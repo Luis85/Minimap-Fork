@@ -13,7 +13,7 @@ import { offeredLevels, offeredTerms } from '../../agent-access/access-view'
 import { currentLocale, useMessages } from '../../composables/use-i18n'
 import { clockTime } from '../../settings/mcp-server-rows'
 
-const props = defineProps<{ request: WindowRequest; folder: string; count: number }>()
+const props = defineProps<{ request: WindowRequest; folder: string; count: number; failure?: string | undefined }>()
 const emit = defineEmits<{ grant: [level: GrantLevel, duration: AccessDuration]; decline: [] }>()
 
 const t = useMessages()
@@ -22,6 +22,11 @@ const level = ref<GrantLevel>(props.request.level)
 const term = ref<AccessDuration>(DEFAULT_ACCESS_DURATION)
 const levels = computed(() => offeredLevels(props.request.level, props.request.holder.kind))
 const terms = computed(() => offeredTerms(level.value))
+/**
+ * Die Zeile der Frist steht, sobald die erbetene Stufe eine hat; bei „Ansicht“ bleibt ihr Platz leer, damit die Stufen
+ * beim Umschalten nicht springen (die Karte wächst von unten).
+ */
+const termRow = computed(() => offeredTerms(props.request.level))
 const since = computed(() => clockTime(props.request.since, currentLocale(), false))
 </script>
 
@@ -47,17 +52,18 @@ const since = computed(() => clockTime(props.request.since, currentLocale(), fal
           </button>
         </div>
       </dd>
-      <template v-if="terms.length">
-        <dt>{{ t.agentAccess.request.term }}</dt>
-        <dd>
+      <template v-if="termRow.length">
+        <dt :class="{ hidden: !terms.length }">{{ t.agentAccess.request.term }}</dt>
+        <dd :class="{ hidden: !terms.length }">
           <div class="segmented" role="group" :aria-label="t.agentAccess.request.term" data-access-terms>
-            <button v-for="one in terms" :key="one" type="button" :aria-pressed="term === one" @click="term = one">
+            <button v-for="one in termRow" :key="one" type="button" :aria-pressed="term === one" @click="term = one">
               {{ t.agentAccess.terms[one] }}
             </button>
           </div>
         </dd>
       </template>
     </dl>
+    <p v-if="failure" class="failure" role="status">{{ failure }}</p>
     <div class="actions">
       <button type="button" class="button quiet" @click="emit('decline')">{{ t.agentAccess.request.decline }}</button>
       <button type="button" class="button primary" @click="emit('grant', level, term)">
@@ -115,6 +121,10 @@ dd {
   overflow-wrap: anywhere;
 }
 
+.hidden {
+  visibility: hidden;
+}
+
 dd.caller,
 .level {
   font-weight: 600;
@@ -128,6 +138,12 @@ dd.caller,
 .segmented > button {
   min-height: 24px;
   font-size: var(--text-s);
+}
+
+.failure {
+  margin: 0;
+  color: var(--text);
+  overflow-wrap: anywhere;
 }
 
 .actions {

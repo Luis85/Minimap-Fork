@@ -146,6 +146,14 @@ describe('agentDoorClient', () => {
     expect(await client.ask({})).toEqual({ reason: 'no-answer' })
   })
 
+  it('lässt sich die Datei der Tür nicht schreiben, bleibt sie mit file-failed zu', async () => {
+    // Ein Ordner, wo die Datei hin soll: Die Zwischendatei lässt sich anlegen, das Umbenennen nicht.
+    await mkdir(doorFile(), { recursive: true })
+    const host = agentDoorHost({ file: doorFile(), system: platform.id })
+    expect(await host.open(async () => ({}))).toEqual({ reason: 'file-failed' })
+    expect(await agentDoorClient({ address: host.address }).ask({})).toEqual({ reason: 'app-not-running' })
+  })
+
   it('findet die Datei der ausgelieferten App unter den Nutzerdaten', () => {
     expect(defaultDoorFile('win32', { APPDATA: root })).toBe(join(root, 'Minimap', 'agent-api', 'door.json'))
     expect(defaultDoorFile('win32', {})).toBeUndefined()

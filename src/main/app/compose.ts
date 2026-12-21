@@ -133,7 +133,7 @@ function build(parts: AppParts, shell: AppShell<AppIpcEvent>, failure: StartFail
       mcpEndpoint.environment,
       {
         ...endpointParts,
-        // `--safe-mode` der Turns nimmt `minimap` heute aus `--mcp-config` (agentenwerkzeuge/04 in #115 ändert das).
+        // Turns ohne `claudeSafeMode` bekommen `minimap`; fehlt er im init trotzdem, steht das im Protokoll.
         serverMissing: () => log.warn('agent-api.session-server', { reason: 'agent-api-server-missing' })
       }
     )
@@ -386,6 +386,7 @@ function build(parts: AppParts, shell: AppShell<AppIpcEvent>, failure: StartFail
       mcpEndpoint,
       agentAccess: agentApi.agentAccess,
       clientTokens: agentApi.clientTokens,
+      agentDoor: agentApi.agentDoor,
       layouts: createLayoutStore(appData, log),
       rightSidebars: createRightSidebarStore(appData, log),
       workspaceLibrary: createWorkspaceLibrary(appData, log),

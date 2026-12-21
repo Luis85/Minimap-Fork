@@ -1,9 +1,8 @@
 import { blockedRuntime, type RuntimeReport } from '../../../shared/sessions/native-runtime'
-import { isolated, type Print } from './access'
+import { isolated, SAFE_MODE, type Print } from './access'
 
 const required = [
   '--print',
-  '--safe-mode',
   '--restricted',
   '--setting-sources',
   '--settings',
@@ -42,9 +41,11 @@ export function unattendedModes(help: string): ClaudeModes {
   }
 }
 
-function qualifiedFlags(help: string) {
+/** `--safe-mode` gehört nur dazu, wenn die Turns ihn mit `claudeSafeMode` setzen (agenten-zugriff/11). */
+function qualifiedFlags(help: string, safeMode: boolean) {
   const flags = new Set(help.match(/--[A-Za-z][A-Za-z-]*/g))
-  return required.every((name) => flags.has(name)) && help.includes('stream-json')
+  const needed = safeMode ? [...required, SAFE_MODE] : required
+  return needed.every((name) => flags.has(name)) && help.includes('stream-json')
 }
 
 async function probe(print: Print, signal: AbortSignal, flag: '--version' | '--help') {
@@ -70,9 +71,10 @@ export async function inspectClaude(
   print: Print | undefined,
   available: () => Promise<boolean>,
   signal: AbortSignal,
-  sealed = false
+  sealed = false,
+  safeMode = false
 ): Promise<RuntimeReport> {
-  const { version, protocol, reason } = await probeClaude(print, available, signal, sealed)
+  const { version, protocol, reason } = await probeClaude(print, available, signal, sealed, safeMode)
   return { version, protocol, reason }
 }
 
@@ -81,7 +83,8 @@ export async function probeClaude(
   print: Print | undefined,
   available: () => Promise<boolean>,
   signal: AbortSignal,
-  sealed = false
+  sealed = false,
+  safeMode = false
 ): Promise<ClaudeRuntime> {
   const blocked = (...args: Parameters<typeof blockedRuntime>) => ({ ...blockedRuntime(...args), modes: noModes })
   if (!print) return blocked('not-installed')
@@ -96,7 +99,7 @@ export async function probeClaude(
     const help = await probe(print, signal, '--help')
     if ('reason' in help) return blocked(help.reason, version)
     if (sealed && !supportsSealedReview(help.value)) return blocked('incompatible', version)
-    if (!qualifiedFlags(help.value)) return blocked('incompatible', version)
+    if (!qualifiedFlags(help.value, safeMode)) return blocked('incompatible', version)
     return { version, protocol: 'approval', reason: null, modes: unattendedModes(help.value) }
   } catch {
     return blocked('unavailable')

@@ -17,6 +17,10 @@ export async function claudeQuota(platform: Pick<ClaudeProcess, 'printClaude'>, 
   const result = await platform.printClaude(
     [
       ...isolated,
+      // Ohne --safe-mode (agenten-zugriff/11) startet die Abfrage ausdrücklich keinen MCP-Server des Nutzers.
+      '--strict-mcp-config',
+      '--mcp-config',
+      JSON.stringify({ mcpServers: {} }),
       '-p',
       '--no-session-persistence',
       '--verbose',

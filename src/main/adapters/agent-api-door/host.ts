@@ -15,6 +15,7 @@ import { readFileSync, rmSync } from 'node:fs'
 import { chmod, mkdir, rename, writeFile } from 'node:fs/promises'
 import { dirname } from 'node:path'
 import { AGENT_DOOR_MAX_LINE } from '../../../shared/agent-api/door-frames'
+import type { AgentDoorClosedReason } from '../../../shared/agent-api/door-state'
 import type { AgentDoorHost, AgentDoorListener } from '../../ports/agent-api-door'
 import type { PlatformId } from '../../ports/host-platform'
 import { listenForLines, reserveLineAddress } from '../pipe-lines'
@@ -81,19 +82,28 @@ export function agentDoorHost({ file, system, access }: AgentDoorHostOptions): A
   const at = reserveLineAddress(names)
   return {
     address: at.address,
-    async open(answer): Promise<AgentDoorListener | { reason: 'failed' }> {
+    async open(answer): Promise<AgentDoorListener | { reason: AgentDoorClosedReason }> {
+      // `listenForLines` sagt nur „nicht offen“; ob es an der Zugriffsliste lag, merkt sich die Hülle um `access`.
+      let unsecured = false
+      const secure =
+        access &&
+        (async (address: string) => {
+          const safe = await access(address).catch(() => false)
+          unsecured = !safe
+          return safe
+        })
       const listening = await listenForLines({
         ...names,
         at,
-        ...(access && { secure: access }),
+        ...(secure && { secure }),
         maxLine: AGENT_DOOR_MAX_LINE,
         accept: () => ({ receive: answer })
       })
-      if (!listening) return { reason: 'failed' }
+      if (!listening) return { reason: unsecured ? 'access-list-failed' : 'listen-failed' }
       const { address, close } = listening
       if (!(await writeDoorFile(file, address))) {
         close()
-        return { reason: 'failed' }
+        return { reason: 'file-failed' }
       }
       return {
         address,

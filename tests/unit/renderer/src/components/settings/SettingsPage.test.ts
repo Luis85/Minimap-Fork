@@ -125,6 +125,8 @@ describe('Seite Einstellungen: ein Abschnitt zur Zeit (app-rahmen/84, Entscheidu
         ...RIBBON_AREAS.map((area) => `ribbon-${area}`),
         // Die Kontexthinweise im nativen Chat (M15, D41).
         ...[0, 1, 2].map((index) => `context-threshold-${index}`),
+        // Abgesicherter Modus von Claude Code (agenten-zugriff/11).
+        'claude-safe-mode',
         'extension-system-monitor',
         'extension-inbox',
         'extension-canvas',

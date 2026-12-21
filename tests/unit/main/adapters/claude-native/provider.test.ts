@@ -281,9 +281,7 @@ it('verwendet nur die bestehende Abo-Anmeldung ohne An- oder Abmeldung', async (
     expect(info).toMatchObject({ state: 'ready', subscription: true })
     expect(JSON.stringify(info)).not.toContain(auth.email)
   }
-  expect(
-    print.mock.calls.every(([args]) => args.join(' ') === '--safe-mode --setting-sources  auth status --json')
-  ).toBe(true)
+  expect(print.mock.calls.every(([args]) => args.join(' ') === '--setting-sources  auth status --json')).toBe(true)
   for (const denied of [
     { authMethod: 'api_key' },
     { apiProvider: 'thirdParty' },

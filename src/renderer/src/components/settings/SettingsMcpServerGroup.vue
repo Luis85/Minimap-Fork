@@ -54,6 +54,7 @@ function toggle(server: McpServerName, on: boolean): void {
 <template>
   <SettingsMcpServer
     :endpoint="endpoint.state"
+    :door="endpoint.door"
     :with-app="settings.values.mcpEndpointAutoStart"
     :port="settings.values.mcpEndpointPort"
     :token="endpoint.token"

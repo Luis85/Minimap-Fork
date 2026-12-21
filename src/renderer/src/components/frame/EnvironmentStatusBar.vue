@@ -55,7 +55,7 @@ onBeforeUnmount(() => {
 
 <template>
   <footer class="statusbar">
-    <AppIcon name="folder" /> <span :title="path">{{ path }}</span>
+    <AppIcon name="folder" /> <span class="path" :title="path">{{ path }}</span>
     <button
       v-if="gitBranch"
       type="button"
@@ -108,6 +108,15 @@ onBeforeUnmount(() => {
 
 .statusbar > .git-toggle {
   margin-inline-start: auto;
+}
+
+/*
+ * Wird es eng, kürzt sich zuerst der Pfad: Den Ordner nennt auch die Titelzeile, die Wörter rechts (wer zugreift,
+ * Branch) stehen nur hier (agenten-zugriff/17, Live-Prüfung bei 1030 px). Ganz steht er im Tooltip.
+ */
+.statusbar > .path {
+  flex: 0 100000 auto;
+  min-width: 4ch;
 }
 
 /* Abgesicherter Start (erweiterungen/12): ein leises Wort, nie gekürzt, ohne eigene Farbe. */

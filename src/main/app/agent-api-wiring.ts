@@ -9,7 +9,8 @@
  * sonst die Zugriffe aller.
  *
  * Hinter dem Tor liegt auch die lokale Tür der CLI (Ticket 16, `agent-door-parts.ts`); sie endet mit der App.
- * `doorVariables` nennt ihre Adresse für die Sessions, die Minimap startet, neben ihrem Token je Session.
+ * `doorVariables` nennt ihre Adresse für die Sessions, die Minimap startet, neben ihrem Token je Session;
+ * `agentDoor` ihren Zustand für die Einstellungen, jeden Wechsel bekommen alle Fenster.
  *
  * Heraus gehen die Client-Tokens (für ihre Route, Ticket 15b, und den E2E-Einstieg) und das Tor.
  */
@@ -25,11 +26,13 @@ import {
 } from '../agent-api'
 import type { McpEndpoint } from '../mcp-endpoint'
 import type { AgentDoorHost } from '../ports/agent-api-door'
+import type { AgentDoorState } from '../../shared/agent-api/door-state'
 import type { ClientTokenFile } from '../ports/client-tokens'
 import type { Logger } from '../ports/logger'
 import type { WindowRegistry } from '../ports/window-registry'
 import { publish } from '../page/publish'
 import { clientTokens as clientTokensContract } from '../../shared/contract/client-tokens'
+import { agentDoor as agentDoorContract } from '../../shared/contract/agent-door'
 import { pathPlatformFor, sameFolder } from '../../shared/path-containment'
 import { composeAccess } from './access-parts'
 import { composeAgentApi, gateWhileOn } from './agent-api-parts'
@@ -85,6 +88,7 @@ export function composeAgentApiWiring(
   gate: AgentApiGate
   clientTokens: ClientTokens
   doorVariables(): Record<string, string>
+  agentDoor: { state(): AgentDoorState }
 } {
   // `access` steht erst nach dem Register; widerrufen wird ein Token frühestens aus der Oberfläche.
   const clients = createClientTokens({
@@ -125,7 +129,11 @@ export function composeAgentApiWiring(
       userData: api.door.userData,
       system: sources.platform,
       host: api.door.host,
-      onFailed: () => api.log.error('agent-api.door', 'open-failed')
+      onFailed: (reason) => api.log.error('agent-api.door', reason),
+      // Das Wort „Lokale Tür“ in Einstellungen › MCP-Server folgt jedem Wechsel, in jedem Fenster.
+      onStateChanged: (state) => {
+        for (const page of sources.registry.pages()) publish(page, agentDoorContract.stateChanged, state)
+      }
     })
   )
   // Der Blick des eigenen Fensters für den Verweis „Bild“ im Composer (agenten-zugriff/11), ohne Tor.
@@ -135,6 +143,7 @@ export function composeAgentApiWiring(
     agentAccess: { ...composed.agentAccess, glance },
     gate,
     clientTokens: announced(clients, composed, sources.registry),
-    doorVariables: () => door.variables()
+    doorVariables: () => door.variables(),
+    agentDoor: { state: () => door.state() }
   }
 }

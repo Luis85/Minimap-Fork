@@ -2,12 +2,16 @@ import { defineStore } from 'pinia'
 import { shallowRef } from 'vue'
 import type { AccessDuration, AccessLevel, GrantLevel } from '../../../shared/agent-api/access'
 import type { PreGrantRow, WindowAccess } from '../../../shared/agent-api/access-overview'
-import type { AccessHolder } from '../../../shared/agent-api/caller'
+import { holderKey, type AccessHolder } from '../../../shared/agent-api/caller'
 import { api } from '../app/api'
 import { followOnce } from '../composables/use-followers'
+import { errorText } from '../errors/readable-error'
 import { reportError } from '../errors/report-error'
 
 const EMPTY: WindowAccess = { grants: [], requests: [] }
+
+/** Wo ein Fehlschlag steht: auf der Karte der Anfrage, unter der Liste der Zugriffe oder unter „Vorab erteilt“. */
+type AccessFailure = { where: 'request' | 'list' | 'pregrant'; text: string; holder?: string }
 
 /**
  * Der Zugriff der Agenten-API in diesem Fenster (agenten-zugriff/17): erteilte Zugriffe und offene Anfragen seiner Umgebung,
@@ -17,6 +21,8 @@ const EMPTY: WindowAccess = { grants: [], requests: [] }
 export const useAgentAccessStore = defineStore('agent-access', () => {
   const access = shallowRef<WindowAccess>(EMPTY)
   const preGrants = shallowRef<readonly PreGrantRow[]>([])
+  /** Der letzte Fehlschlag, als Satz aus dem Katalog; der nächste Erfolg nimmt ihn weg. */
+  const failure = shallowRef<AccessFailure>()
   /** Die Zeilen „Vorab erteilt“ werden nur gelesen, solange der Abschnitt zu sehen ist. */
   let preGrantsShown = 0
 
@@ -47,23 +53,37 @@ export const useAgentAccessStore = defineStore('agent-access', () => {
     return () => void preGrantsShown--
   }
 
-  const run = (operation: string, work: Promise<unknown>): Promise<void> =>
+  /** Ergebnis `true`, wenn der Hauptprozess die Änderung angenommen hat. */
+  const run = (
+    operation: string,
+    where: AccessFailure['where'],
+    work: Promise<unknown>,
+    holder?: AccessHolder
+  ): Promise<boolean> =>
     work.then(
-      () => undefined,
-      (error: unknown) => reportError(operation, error)
+      () => {
+        failure.value = undefined
+        return true
+      },
+      (error: unknown) => {
+        reportError(operation, error)
+        failure.value = { where, text: errorText(error), ...(holder ? { holder: holderKey(holder) } : {}) }
+        return false
+      }
     )
 
   return {
     access,
     preGrants,
+    failure,
     follow,
     showPreGrants,
     grant: (holder: AccessHolder, level: GrantLevel, duration: AccessDuration) =>
-      run('Zugriff erteilen', api.agentAccess.grant({ holder, level, duration })),
-    decline: (holder: AccessHolder) => run('Zugriff ablehnen', api.agentAccess.decline({ holder })),
-    revoke: (holder: AccessHolder) => run('Zugriff beenden', api.agentAccess.revoke({ holder })),
-    revokeAll: () => run('Alle Zugriffe beenden', api.agentAccess.revokeAll()),
+      run('Zugriff erteilen', 'request', api.agentAccess.grant({ holder, level, duration }), holder),
+    decline: (holder: AccessHolder) => run('Zugriff ablehnen', 'request', api.agentAccess.decline({ holder }), holder),
+    revoke: (holder: AccessHolder) => run('Zugriff beenden', 'list', api.agentAccess.revoke({ holder })),
+    revokeAll: () => run('Alle Zugriffe beenden', 'list', api.agentAccess.revokeAll()),
     setPreGrant: (holder: AccessHolder, level: AccessLevel) =>
-      run('Vorab erteilen', api.agentAccess.setPreGrant({ holder, level }))
+      run('Vorab erteilen', 'pregrant', api.agentAccess.setPreGrant({ holder, level }))
   }
 })

@@ -154,8 +154,15 @@ export function composeProviders(
   endpoint?: { tokenOfSession: SessionVariables; inEnvironment(cwd: string): boolean; serverMissing?(): void }
 ) {
   const sessionTokens = endpoint?.tokenOfSession
+  const claudeSafeMode = () => settings().get('claudeSafeMode')
   const agentApis =
-    endpoint && sessionServersOf(parts.agentApiServer?.(appFiles), endpoint, () => settings().get('mcpServerMinimap'))
+    endpoint &&
+    sessionServersOf(
+      parts.agentApiServer?.(appFiles),
+      endpoint,
+      () => settings().get('mcpServerMinimap'),
+      claudeSafeMode
+    )
   function fallback(): ProviderTarget {
     if (settings().get('preferredSessionKind') === 'native') return targets.chat
     return settings().get('defaultProvider') === 'gemini' ? targets.gemini : targets.background
@@ -169,7 +176,8 @@ export function composeProviders(
     status,
     preferences.active,
     parts.directTerminal?.(preferences.codexTerminal),
-    parts.native.claude && own(parts.native.claude(owners, environment, sessionTokens, agentApis?.claude)),
+    parts.native.claude &&
+      own(parts.native.claude(owners, environment, sessionTokens, agentApis?.claude, claudeSafeMode)),
     parts.accountQuotas?.(() => preferences.codexTerminal().file)
   )
   own(providers.quota)

@@ -10,6 +10,10 @@ it('liest aufgeteilte Claude-Antworten ohne Prompt oder gespeicherte Session', a
   const signal = new AbortController().signal
   const printClaude: ClaudeProcess['printClaude'] = async (args, options, write) => {
     expect(args).toContain('--no-session-persistence')
+    // Ohne --safe-mode, aber ohne MCP-Server des Nutzers (agenten-zugriff/11).
+    expect(args).not.toContain('--safe-mode')
+    expect(args).toContain('--strict-mcp-config')
+    expect(JSON.parse(args[args.indexOf('--mcp-config') + 1]!)).toEqual({ mcpServers: {} })
     expect(options.signal).toBe(signal)
     expect(JSON.parse(options.stdin)).toEqual({
       type: 'control_request',

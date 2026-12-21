@@ -3,6 +3,7 @@
  * Pipe als JSON-Text hin und zurück; ohne offene Tür antwortet der Client `app-not-running`. `failOpen` lässt das
  * nächste Öffnen scheitern.
  */
+import type { AgentDoorClosedReason } from '../../src/shared/agent-api/door-state'
 import type { AgentDoorAnswer, AgentDoorClient, AgentDoorHost } from '../../src/main/ports/agent-api-door'
 
 export interface MemoryAgentDoor {
@@ -10,7 +11,7 @@ export interface MemoryAgentDoor {
   client: AgentDoorClient
   /** Ist die Tür gerade offen? */
   isOpen(): boolean
-  failOpen: boolean
+  failOpen: AgentDoorClosedReason | undefined
 }
 
 const asLine = (value: unknown): unknown => {
@@ -26,12 +27,12 @@ export function memoryAgentDoor(address = 'memory-door-1'): MemoryAgentDoor {
   let open: { answer: AgentDoorAnswer; address: string } | undefined
   let queue = Promise.resolve()
   const door: MemoryAgentDoor = {
-    failOpen: false,
+    failOpen: undefined,
     isOpen: () => open !== undefined,
     host: {
       address,
       async open(answer) {
-        if (door.failOpen) return { reason: 'failed' }
+        if (door.failOpen) return { reason: door.failOpen }
         const mine = { answer, address }
         open = mine
         return {

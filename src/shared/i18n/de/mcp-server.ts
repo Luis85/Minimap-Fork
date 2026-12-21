@@ -1,3 +1,4 @@
+import type { AgentDoorClosedReason, AgentDoorStateName } from '../../agent-api/door-state'
 import type { McpEndpointStateName, McpServerName } from '../../mcp/endpoint'
 import type { McpCallOutcome } from '../../mcp/monitor'
 import type { ProjectAgentFile, ProjectEntryState } from '../../mcp/project-setup'
@@ -38,6 +39,16 @@ export const mcpServer = {
     copied: 'Kopiert',
     copyFailed: 'Nicht kopiert',
     renew: 'Token erneuern …'
+  },
+  /** Die lokale Tür der CLI (agenten-zugriff/16): ihr Zustand als Wort, geschlossen mit dem Grund als kurzem Wort. */
+  door: {
+    label: 'Lokale Tür',
+    states: { opening: 'öffnet', open: 'offen', closed: 'geschlossen' } satisfies Record<AgentDoorStateName, string>,
+    reasons: {
+      'listen-failed': 'Lauschen',
+      'access-list-failed': 'Zugriffsliste',
+      'file-failed': 'Datei'
+    } satisfies Record<AgentDoorClosedReason, string>
   },
   renew: {
     title: (connections: number) =>

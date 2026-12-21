@@ -201,7 +201,7 @@ Skydive ist eine Funktion der ChatGPT-Desktop-App, beschrieben in den Codex-Doku
 
 | Anliegen | Zuständig | Hier |
 | --- | --- | --- |
-| Werkzeuge in nativen Claude-Sessions, `--safe-mode` | agentenwerkzeuge/04 (mit Sicherheitsprüfung) | agenten-zugriff/11 wartet darauf für Claude nativ |
+| Werkzeuge in nativen Claude-Sessions, `--safe-mode` | agentenwerkzeuge/04 (mit Sicherheitsprüfung) | agenten-zugriff/11: Turns ohne `--safe-mode`, Einstellung `claudeSafeMode` (Vorgabe aus) setzt ihn wieder (Entscheidung des Nutzers vom 2026-12-21) |
 | Register der Werkzeuge | ADR 0034 für Minimaps eigene; agentenwerkzeuge/03 für gebaute und fremde | Katalog `src/shared/agent-api/catalog.ts` |
 | Recht eines Werkzeugs | agentenwerkzeuge/02 | Die Stufe des Aufrufers (Aus, Ansicht, Sehen, Steuern) ist sein Recht in der Schnittmenge |
 | Grenzen unbeaufsichtigter Läufe | laufgrenzen | Zugriff begrenzt Aufrufer, nicht Läufe |

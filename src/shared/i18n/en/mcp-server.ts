@@ -33,6 +33,11 @@ export const mcpServer: McpServerMessages = {
     copyFailed: 'Not copied',
     renew: 'Renew token …'
   },
+  door: {
+    label: 'Local door',
+    states: { opening: 'opening', open: 'open', closed: 'closed' },
+    reasons: { 'listen-failed': 'listening', 'access-list-failed': 'access list', 'file-failed': 'file' }
+  },
   renew: {
     title: (connections: number) =>
       connections

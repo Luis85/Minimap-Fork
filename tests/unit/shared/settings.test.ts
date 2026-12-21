@@ -37,6 +37,7 @@ describe('Liste der Einstellungen (app-rahmen/50)', () => {
       defaultProvider: 'claude',
       preferredSessionKind: 'terminal',
       providerActions: {},
+      claudeSafeMode: false,
       recentSessionTemplates: [],
       sessionsLayout: 'cards',
       backlogCollapsed: {},

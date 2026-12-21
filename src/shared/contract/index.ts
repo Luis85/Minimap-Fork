@@ -2,6 +2,7 @@
 import type { HostInfo } from '../host'
 import type { Language } from '../i18n'
 import { agentAccess } from './agent-access'
+import { agentDoor } from './agent-door'
 import { app } from './app'
 import { browser } from './browser'
 import { autopilot } from './autopilot'
@@ -112,6 +113,7 @@ const coreContract = {
   recent,
   view,
   agentAccess,
+  agentDoor,
   clientTokens,
   workContexts,
   workContextSources,

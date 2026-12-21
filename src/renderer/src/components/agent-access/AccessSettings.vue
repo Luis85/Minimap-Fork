@@ -8,7 +8,8 @@
 import { computed, onBeforeUnmount, useId } from 'vue'
 import { ACCESS_LEVELS, type AccessLevel } from '../../../../shared/agent-api/access'
 import { holderKey } from '../../../../shared/agent-api/caller'
-import type { PreGrantRow, WindowGrant } from '../../../../shared/agent-api/access-overview'
+import type { PreGrantRow } from '../../../../shared/agent-api/access-overview'
+import { useEndAccess } from '../../agent-access/access-focus'
 import { preGrantOptions } from '../../agent-access/access-view'
 import { useFollowers } from '../../composables/use-followers'
 import { useMessages } from '../../composables/use-i18n'
@@ -26,6 +27,9 @@ const t = useMessages()
 const now = useNow()
 const id = useId()
 const folder = computed(() => environments.environment?.name ?? '')
+const failureAt = (where: 'list' | 'pregrant') => (store.failure?.where === where ? store.failure.text : undefined)
+const listFailure = computed(() => failureAt('list'))
+const preGrantFailure = computed(() => failureAt('pregrant'))
 
 const groups = computed(() =>
   (['agent', 'client'] as const)
@@ -42,22 +46,25 @@ const groups = computed(() =>
 const shownLevel = (row: PreGrantRow): AccessLevel =>
   row.holder.kind === 'agent' && row.level === 'off' ? 'view' : row.level
 
-function change(row: PreGrantRow, event: Event): void {
-  const value = (event.target as HTMLSelectElement).value
-  const level = ACCESS_LEVELS.find((one) => one === value)
-  if (level) void store.setPreGrant(row.holder, level)
+/** Schlägt das Speichern fehl, zeigt die Auswahl wieder, was gilt; darunter steht der Grund. */
+async function change(row: PreGrantRow, event: Event): Promise<void> {
+  const select = event.target as HTMLSelectElement
+  const level = ACCESS_LEVELS.find((one) => one === select.value)
+  if (level && !(await store.setPreGrant(row.holder, level))) select.value = shownLevel(row)
 }
 
-function end(grant: WindowGrant): void {
-  void store.revoke(grant.holder)
-}
+const { end } = useEndAccess(
+  () => store.access,
+  (holder) => store.revoke(holder),
+  () => document.querySelector('[data-section="access"]')
+)
 </script>
 
 <template>
   <section class="access-settings" :aria-labelledby="id" data-section="access">
     <h3 :id="id">{{ t.agentAccess.settings.section }}</h3>
     <h4>{{ t.agentAccess.settings.active }}</h4>
-    <AccessList :grants="store.access.grants" :folder="folder" :now="now" @end="end" />
+    <AccessList :grants="store.access.grants" :folder="folder" :now="now" :failure="listFailure" @end="end" />
     <h4>{{ t.agentAccess.settings.pregrant }}</h4>
     <div v-for="group in groups" :key="group.kind" class="pregrants" role="group" :aria-label="group.title">
       <h5>{{ group.title }}</h5>
@@ -75,6 +82,7 @@ function end(grant: WindowGrant): void {
       </SettingsRow>
     </div>
     <p v-if="!groups.length" class="settings-empty">{{ t.agentAccess.settings.none }}</p>
+    <p v-if="preGrantFailure" class="failure" role="status">{{ preGrantFailure }}</p>
   </section>
 </template>
 
@@ -88,6 +96,12 @@ h4 {
   color: var(--muted);
   font-size: var(--text-s);
   font-weight: 600;
+}
+
+.failure {
+  margin: 6px 0 0;
+  color: var(--text);
+  font-size: var(--text-s);
 }
 
 h5 {

@@ -38,6 +38,7 @@ import { routeSearch } from './search'
 import { routeSessions } from './sessions'
 import { routeSettings } from './settings'
 import { routeMcpEndpoint } from './mcp-endpoint'
+import { routeAgentDoor } from './agent-door'
 import { routeAgentAccess } from './agent-access'
 import { routeClientTokens } from './client-tokens'
 import { routeEnvironmentFile } from './environment-file'
@@ -237,6 +238,7 @@ export function routeAll(router: AppRouter, parts: RouteDependencies): Disposabl
       routeMcpEndpoint(router, parts.mcpEndpoint),
       routeAgentAccess(router, parts.agentAccess, registry),
       routeClientTokens(router, parts.clientTokens, registry, parts.platform.id),
+      routeAgentDoor(router, parts.agentDoor),
       routeMcpProject(router, { files, registry, port: () => parts.settings.get('mcpEndpointPort') }),
       routeEnvironmentFile(router, { environmentFile: parts.environmentFile, registry }),
       routeRecent(router, appData, files, registry, log),
