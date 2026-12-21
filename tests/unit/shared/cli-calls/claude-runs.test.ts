@@ -32,7 +32,12 @@ function composed(path: string, perCall: Parameters<typeof composeCall>[2], over
 }
 
 function turnPlan(input: TurnInput, command?: string) {
-  const { values, env } = claudeTurnCall(input, { allow: ['Read'] }, '{}', command)
+  const { values, env } = claudeTurnCall(
+    input,
+    { allow: ['Read'] },
+    '{}',
+    command && { command, args: ['inbox', '--environment', input.cwd] }
+  )
   return composed('claude.turn', { values, input: { kind: 'stdin-text', value: 'x' }, ...(env && { env }) })
 }
 

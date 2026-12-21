@@ -191,9 +191,14 @@ export const CLAUDE_AUTH_STATUS: CallValues = { auth: { value: ['status'] }, jso
 /**
  * Die Werte je Aufruf des Agenten-Turns: das Profil (`read-only` → `plan`, `edit` → `acceptEdits`, `full` → `dontAsk`
  * mit den Regeln aus `settings.json` des Nutzers), die MCP-Konfiguration und die Zuordnung des Inbox-Turns.
- * `command`: das Programm der verwalteten Inbox-Werkzeuge.
+ * `inbox`: das Programm der verwalteten Inbox-Werkzeuge mit seinem Aufruf aus dem Weg `minimap.inbox` (cli-aufrufe/06).
  */
-export function claudeTurnCall(input: TurnInput, permissions: object, schema: string, command?: string) {
+export function claudeTurnCall(
+  input: TurnInput,
+  permissions: object,
+  schema: string,
+  inbox?: { command: string; args: readonly string[] }
+) {
   const { capabilityProfile: profile, model, effort, session } = input
   const configs: string[] = []
   const allowed: string[] = []
@@ -201,10 +206,10 @@ export function claudeTurnCall(input: TurnInput, permissions: object, schema: st
     configs.push(input.studioMcpConfig)
     allowed.push(REPORT_RESULT_TOOL)
   }
-  if (command) {
+  if (inbox) {
     const server = {
-      command,
-      args: ['inbox', '--environment', input.cwd],
+      command: inbox.command,
+      args: [...inbox.args],
       env: { MINIMAP_INBOX_TURN: '${MINIMAP_INBOX_TURN}' }
     }
     configs.push(JSON.stringify({ mcpServers: { inbox: server } }))

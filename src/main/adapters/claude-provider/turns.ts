@@ -2,6 +2,8 @@ import * as v from 'valibot'
 import { turnInputSchema, type TurnEvent, type TurnInput } from '../../../shared/agent-provider'
 import { CLAUDE_AUTH_STATUS, claudeTurnCall } from '../../../shared/cli-calls/claude-runs'
 import type { CallRequest } from '../../../shared/cli-calls/types'
+import { composeCall } from '../../../shared/cli-calls/compose'
+import { inboxServerValues } from '../../../shared/cli-calls/minimap'
 import type { AgentTurns } from '../../ports/agent-provider'
 import type { AgentCliOptions, CliCalls } from '../../ports/agent-cli'
 import { parsedJson } from '../../../shared/workflow/repo-config'
@@ -63,6 +65,16 @@ function checkedTurn(candidate: TurnInput, promptText: PromptText) {
 }
 
 /** `promptText`: die Texte des Katalogs in der Sprache der App (cli-aufrufe/17); ohne ihn die englischen Vorgaben. */
+/**
+ * Der Server der verwalteten Inbox-Werkzeuge: das Programm mit dem Aufruf aus dem Weg `minimap.inbox` des Katalogs
+ * (cli-aufrufe/06); ohne Programm oder mit einem Ordner, der sich nicht zusammensetzen lässt, keiner.
+ */
+function inboxServer(command: string | undefined, cwd: string) {
+  if (!command) return undefined
+  const call = composeCall('minimap.inbox', {}, { values: inboxServerValues(cwd) })
+  return 'reason' in call ? undefined : { command, args: call.args }
+}
+
 export function claudeTurns(
   calls: Calls,
   policy: ClaudeTurnSettings,
@@ -77,12 +89,14 @@ export function claudeTurns(
       }
       const { input, composed } = checked
       const { cwd, deadline } = input
-      const command = input.managedMcp ? await policy.managedMcpCommand?.().catch(() => undefined) : undefined
+      const inbox = input.managedMcp
+        ? inboxServer(await policy.managedMcpCommand?.().catch(() => undefined), cwd)
+        : undefined
       if (
         input.managedMcp &&
-        (!command ||
+        (!inbox ||
           input.session.kind !== 'new' ||
-          [cwd, command].some((path) => path.includes('${') || path.includes('\0')))
+          [cwd, inbox.command].some((path) => path.includes('${') || path.includes('\0')))
       ) {
         yield { kind: 'failure', reason: 'invalid-input' }
         return
@@ -103,7 +117,7 @@ export function claudeTurns(
       }
       yield { kind: 'started' }
       // Autopilot, Inbox und Antwort nur lesend: ein Weg, verschieden nur in den Werten je Aufruf (Q6).
-      const { values, env } = claudeTurnCall(input, permissions, composed.schema, command)
+      const { values, env } = claudeTurnCall(input, permissions, composed.schema, inbox)
       const request = { values, input: { kind: composed.kind, value: composed.value }, ...(env && { env }) }
       yield* stream(calls, input, request, { cwd, deadline, signal })
     }
