@@ -193,7 +193,7 @@ export function routeNewSession(router: AppRouter, dependencies: NewSessionRoute
       })
       if ('reason' in result)
         return result.reason === 'incomplete' ? { ok: false, incomplete: result.worktree } : { ok: false }
-      return { ok: true, path: result.path }
+      return { ok: true, path: result.path, branch: result.branch, base: result.base }
     },
     provision: async ({ worktree, providerId, requestId }, sender) => {
       const root = environmentPathOf(sender)

@@ -116,7 +116,7 @@ export const newSession = {
   packageWorktree: request('new-session.package-worktree', {
     in: v.strictObject({ title: v.pipe(v.string(), v.trim(), v.nonEmpty(), v.maxLength(200)) }),
     out: v.variant('ok', [
-      v.object({ ok: v.literal(true), path: filledPath }),
+      v.object({ ok: v.literal(true), path: filledPath, branch: refName, base: refName }),
       v.object({ ok: v.literal(false), incomplete: v.optional(filledPath) })
     ])
   }),
