@@ -8,7 +8,7 @@ import type { EventId } from '../../../shared/brands'
 import type { CoreEvent } from '../../../shared/contract/events'
 import type { WorkflowRun } from '../../../shared/workflows/journal'
 import { detects, scheduleDue, type Trigger } from '../../../shared/workflows/triggers'
-import { wakes, wakesOf } from '../../../shared/workflows/trigger-events'
+import { carriesRun, wakes, wakesOf } from '../../../shared/workflows/trigger-events'
 import type { Activation } from './storage'
 import type { TriggerSources } from './sources'
 import { ancestry, commitLineage } from './cycles'
@@ -96,7 +96,7 @@ export function after(id: EventId, cursor: EventId | undefined) {
  */
 function eventLineage(event: CoreEvent, all: WorkflowRun[], target: string): string[] | undefined {
   const payload = event.payload as Record<string, unknown>
-  if (typeof payload['run'] === 'string') {
+  if (carriesRun(event.name)) {
     // Ein Lauf, der nicht in diesem Laufjournal steht, gehört einer anderen Umgebung.
     const run = all.find((item) => item.runId === payload['run'])
     return run ? ancestry(run, all, target) : undefined
@@ -114,8 +114,9 @@ function occurrence(row: Activation, event: CoreEvent, all: WorkflowRun[]): Occu
 
 /** Ob ein Ereignis eines Laufs (`run`) einen Lauf dieser Umgebung meint; andere Ereignisse ja. */
 export function ownRun(event: CoreEvent, all: WorkflowRun[]) {
+  if (!carriesRun(event.name)) return true
   const run = (event.payload as Record<string, unknown>)['run']
-  return typeof run !== 'string' || all.some((item) => item.runId === run)
+  return typeof run === 'string' && all.some((item) => item.runId === run)
 }
 
 /** Ob das Ereignis die Aktivierung weckt und neu für sie ist. */

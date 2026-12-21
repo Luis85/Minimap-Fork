@@ -1,3 +1,5 @@
+import { ownRun } from '@src/main/workflows/triggers/events'
+import { eventIdOf } from '@src/shared/brands'
 import { jsonWorkflows } from '@src/main/adapters/app-data/workflow-profile'
 import { afterEach, beforeEach, describe, it, expect, vi } from 'vitest'
 import { mkdtempSync, rmSync } from 'node:fs'
@@ -30,6 +32,31 @@ const rows = () =>
   createActivations(jsonWorkflows(createAppData((name) => join(directory, name))), environment).read()?.entries ?? []
 
 describe('Auslöser kind: event (architecture/129)', () => {
+  it.each([
+    ['workflow.run-ended', false],
+    ['workflow.task-started', false],
+    ['workflow.activation-changed', true],
+    ['git.head-moved', true],
+    ['ext.demo.done', true]
+  ] as const)('prüft run nur für Laufereignisse: %s', (name, expected) => {
+    expect(ownRun({ name, id: eventIdOf('a', 1), at: 1, payload: { run: 'finished' } }, [])).toBe(expected)
+  })
+
+  it('startet bei einem eigenen Feld run nur im gebundenen Ordner', async () => {
+    const context = harness(directory, { kind: 'event', event: 'ext.demo.done' })
+    ok(await context.activate())
+    const event = {
+      name: 'ext.demo.done',
+      id: eventIdOf('a', 1),
+      at: 1,
+      payload: { run: 'finished', environment: '/b' }
+    }
+    await context.monitor.wake(event)
+    expect(context.list()).toHaveLength(0)
+    await context.monitor.wake({ ...event, origin: { version: 1, environment } })
+    await vi.waitFor(() => expect(context.list()).toHaveLength(1))
+  })
+
   it('startet einmal je passendem Ereignis und meldet trigger: event; ein anderes where startet nichts', async () => {
     const context = harness(directory, { kind: 'event', event: 'ticket.moved', where: { to: 'done' } })
     ok(await context.activate())

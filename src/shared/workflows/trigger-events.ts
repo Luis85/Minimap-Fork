@@ -39,6 +39,11 @@ function payloadFields(name: string): string[] {
   return Object.keys((coreEventEntry(name).payload as unknown as { entries?: Record<string, unknown> }).entries ?? {})
 }
 
+/** Nur die Ereignisse der Workflow-Läufe bezeichnen mit run einen Eintrag im Laufjournal. */
+export function carriesRun(name: string) {
+  return name.startsWith('workflow.') && payloadFields(name).includes('run')
+}
+
 /** Ob die Nutzlast des Ereignisses `name` die Umgebung nennt. */
 function carriesEnvironment(name: string): boolean {
   return payloadFields(name).includes(ENVIRONMENT_FIELD)
