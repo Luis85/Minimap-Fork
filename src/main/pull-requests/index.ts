@@ -19,6 +19,7 @@ import type { WorkflowProfile } from '../ports/workflow-profile'
 import type { EnvironmentFiles } from '../ports/environment-files'
 import type { Git } from '../ports/git'
 import type { CheckoutLease } from '../ports/native-folders'
+import type { PersonalGit } from '../ports/personal-git'
 import type { PullRequestGit, PrWrite } from '../ports/pull-request-git'
 import type { WorkContexts } from '../work-contexts'
 import { checkouts, persist, scan, type Catalog } from './files'
@@ -31,7 +32,7 @@ export interface PrParts {
   prProfile: PullRequestProfile
   workflows: WorkflowProfile
   workContexts: Pick<WorkContexts, 'projectId' | 'as' | 'assign' | 'assignments'>
-  ports: { pullRequestGit: PullRequestGit }
+  ports: { pullRequestGit: PullRequestGit; prPersonalGit?: PersonalGit }
 }
 interface Workspace {
   root: AbsolutePath
