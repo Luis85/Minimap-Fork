@@ -78,7 +78,6 @@ interface InteractionParts {
   system?: { dialog: Pick<SystemHost['dialog'], 'chooseSaveFile'> } | undefined
 }
 
-/** Baut die Dienste; was sie besitzen, endet mit dem Bereich der Erweiterung (`scope.own`). */
 /**
  * Die Ereignisse der Interaktionsseiten im Katalog, ohne Nutzlast (architecture/135, statt der Kanäle `*.changed`):
  * Jedes Fenster liest seinen Stand selbst neu. Abgeschaltet meldet die Erweiterung nichts.
@@ -93,6 +92,7 @@ function noticesOf(scope: PluginScope<typeof interactionsWithContract>) {
   }
 }
 
+/** Baut die Dienste; was sie besitzen, endet mit dem Bereich der Erweiterung (`scope.own`). */
 function provideInteractions(parts: InteractionParts, scope: PluginScope<typeof interactionsWithContract>) {
   const { own } = scope
   const notify = noticesOf(scope)
@@ -104,7 +104,7 @@ function provideInteractions(parts: InteractionParts, scope: PluginScope<typeof 
     files: parts.files,
     sameEnvironment: (stored, asked) => sameFolder(stored, asked, pathPlatform)
   })
-  const core = composeInteractions(
+  const composed = composeInteractions(
     { ...parts.ports, platform: parts.platform },
     {
       profile: parts.interactionProfile,
@@ -117,11 +117,11 @@ function provideInteractions(parts: InteractionParts, scope: PluginScope<typeof 
       library
     }
   )
-  const frame = core.frame({ scopeOf: parts.scopes.scopeOf, changed: notify.questions })
+  const frame = composed.frame({ scopeOf: parts.scopes.scopeOf, changed: notify.questions })
   // Wahl je Umgebung oder Vorgabe geändert: Jedes Fenster liest seinen Stand neu (Ticket 10); offene Aufrufe einer
   // Umgebung, die jetzt aus ist, enden (R8).
   const changed = () => {
-    core.gateway.recheck()
+    composed.gateway.recheck()
     notify.access()
   }
   const unlisten = parts.settings.onSet((key) => {
@@ -129,9 +129,9 @@ function provideInteractions(parts: InteractionParts, scope: PluginScope<typeof 
   })
   own({ dispose: unlisten })
   // Eine neue Definition eines Agenten (Ticket 59) erscheint im Katalog „Komponenten“ jedes Fensters (Ticket 60).
-  const unsaved = core.components.onSaved(notify.library)
+  const unsaved = composed.components.onSaved(notify.library)
   own({ dispose: () => void unsaved() })
-  const access = interactionAccessOf(core.settings, { available: !!core.launch, globalDefault, changed })
+  const access = interactionAccessOf(composed.settings, { available: !!composed.launch, globalDefault, changed })
   // Die Übernahme in die Spezifikation schreibt nur nach Bestätigung im Rahmen (Ticket 16).
   const adoption = createDocumentAdoption({
     files: parts.files,
@@ -140,11 +140,11 @@ function provideInteractions(parts: InteractionParts, scope: PluginScope<typeof 
     reportWords: () => messages().interactions.report.record,
     // Ticket 53: ADR-Entwurf gegen den Modellstand der Architekturseite, je Vorschau und Schreiben gelesen.
     adrWords: () => messages().interactions.adr.record,
-    interactionOf: (id) => core.controller.book().interactions[id]
+    interactionOf: (id) => composed.controller.book().interactions[id]
   })
   // Versionshistorie (Ticket 17): Liste und Vergleich lesen, Wiederherstellen schreibt über den Controller.
-  const history = createVersionHistory(core.controller)
-  const exchange = studioExchangeOf(parts, core)
+  const history = createVersionHistory(composed.controller)
+  const exchange = studioExchangeOf(parts, composed)
   // Designregeln einer Stilauswahl ins Studio (Ticket 48), nur nach Vorschau; ins Projekt über `adoption`.
   const rules = createStyleRules({ studio: exchange, words: () => messages().interactions.styleChecks.rules })
   // Verknüpfungen von Hand mit Feature und Ticket (Ticket 19): nur in den App-Daten, nie im Projekt.
@@ -158,25 +158,25 @@ function provideInteractions(parts: InteractionParts, scope: PluginScope<typeof 
   }
   // Übergabe an einen Agenten der Inbox (Ticket 21): Empfänger und Nachricht über den Beitrag der Inbox.
   const handover = createInteractionHandover({
-    controller: core.controller,
+    controller: composed.controller,
     inbox: () => parts.contributions?.handoverInbox(),
-    released: (interaction) => releasedGrants(core, interaction),
-    release: (interaction) => core.live.release(interaction, []),
+    released: (interaction) => releasedGrants(composed, interaction),
+    release: (interaction) => composed.live.release(interaction, []),
     words: () => ({
       notice: messages().interactions.handover.notice,
       headings: messages().agentMessages.handoffHeadings
     })
   })
   // Jedes Warten einer Session auf ihre Seite geht an den Behälter: die blockierende Frage eines Autopilot-Laufs (Q94).
-  own({ dispose: core.controller.onWait((wait) => parts.contributions?.decisionWaits(wait)) })
+  own({ dispose: composed.controller.onWait((wait) => parts.contributions?.decisionWaits(wait)) })
   // Vergleich und Folgeauftrag eines Berichts (Ticket 31): schreibt nur über die Übernahme, nach Bestätigung.
-  const followUp = createReportFollowUp({ adoption, controller: core.controller, now: Date.now })
+  const followUp = createReportFollowUp({ adoption, controller: composed.controller, now: Date.now })
   // Architekturprüfung und Auftrag (Ticket 52): liest kein Projekt; ohne freigegebene Kopie bleibt jeder Beleg ungeprüft.
-  const architecture = createArchitectureOrder({ controller: core.controller, now: Date.now })
+  const architecture = createArchitectureOrder({ controller: composed.controller, now: Date.now })
   // Export einer gemerkten Fassung (Ticket 24): schreibt nur nach dem Speicherdialog, atomar.
-  const exporter = interactionExportOf(parts, core)
+  const exporter = interactionExportOf(parts, composed)
   return {
-    ...core,
+    ...composed,
     library,
     notify,
     frame,
@@ -192,7 +192,7 @@ function provideInteractions(parts: InteractionParts, scope: PluginScope<typeof 
     architecture,
     rules,
     exporter,
-    workflowDecisions: createWorkflowDecisions({ interactionsOf: (id) => core.controller.interactionsOf(id) })
+    workflowDecisions: createWorkflowDecisions({ interactionsOf: (id) => composed.controller.interactionsOf(id) })
   }
 }
 

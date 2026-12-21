@@ -219,7 +219,61 @@ export const ALLOWED: { readonly [id: string]: readonly Allowed[] } = {
     {
       member: 'settings',
       reason: 'Schalter `mcpServerInbox` des Kerns (mcp-server/05); `api.settings` liest nur eigene Einstellungen.'
+    },
+    {
+      member: 'contributions',
+      reason:
+        'Entscheidungen der Workflows und Tokens von `minimap-interactions` vor dem Wecken (agent-driven-interactions/22, Q96); Dienste einer anderen Kern-Erweiterung, die API v1 kennt sie nicht.'
+    },
+    {
+      member: 'autopilot',
+      reason: 'Stand des Autopiloten je Ordner für die Zustellung (Q94); Innenleben des Workflows.'
+    },
+    {
+      member: 'autopilotDecisions',
+      reason: 'Entscheidungsläufe des Autopiloten (Port `AutopilotDecisionRuns`, Q94); Innenleben des Workflows.'
     }
+  ],
+  // Die Interaktionsseiten (agent-driven-interactions): Speicher im Profil, MCP-Server, Gäste und Übernahme ins Projekt.
+  interactions: [
+    { member: 'platform', reason: 'Plattform der App für Pfade und Vergleich der Ordner; Innenleben des Kerns.' },
+    {
+      member: 'interactionProfile',
+      reason:
+        'Fragen, Wahl je Umgebung, Vorlagen, Komponenten, Verknüpfungen und Dateien der Sessions (Port `InteractionProfile`); die API v1 hat nur eigene Einstellungen.'
+    },
+    {
+      member: 'studioProfile',
+      reason: 'Zuordnung Prototyp zu Session des Studios (Port `StudioProfile`, Ticket 20); Innenleben des Studios.'
+    },
+    {
+      member: 'appFiles',
+      reason:
+        'Ordner des MCP-Servers `minimap-interactions` und der Dateien für `--mcp-config`; die API v1 schreibt keine Dateien der App.'
+    },
+    { member: 'log', reason: 'Protokoll der App mit Fehlerobjekt; `api.logger` nimmt nur Text.' },
+    {
+      member: 'registry',
+      reason: 'Fenster und Ordner der Umgebungen für Läufe und Gäste; die API v1 kennt keine Fenster.'
+    },
+    { member: 'opener', reason: 'Zuletzt geöffnete Umgebungen für die Zuordnung eines Laufs; Innenleben des Kerns.' },
+    { member: 'worktrees', reason: 'Worktrees je Umgebung für die Zuordnung eines Laufs; rohes Git schließt Q21 aus.' },
+    { member: 'scopes', reason: 'Bereich je Verbindung (`scopeOf`) für die Gäste eines Fensters.' },
+    {
+      member: 'settings',
+      reason: 'Die Vorgabe `interactionsDefault` und der Skill mit `onSet`; `api.settings` meldet keine Änderung.'
+    },
+    {
+      member: 'files',
+      reason:
+        'Übernahme in die Spezifikation, Kopie ins Studio und Teamvorlagen mit Schreibregeln; `api.files` liest nur Text.'
+    },
+    {
+      member: 'contributions',
+      reason:
+        'Übergabe über die Inbox und Warten des Autopiloten (Ticket 21, Q94); Dienste einer anderen Kern-Erweiterung.'
+    },
+    { member: 'system', reason: 'Speicherdialog des Exports (Ticket 24); außerhalb der Gurte von Q6.' }
   ],
   // Die Pull Requests (native-pull-requests): Datensätze im Ordner, private Rangfolge, GitHub-Abgleich.
   'pull-requests': [
