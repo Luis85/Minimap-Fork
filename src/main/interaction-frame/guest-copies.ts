@@ -10,7 +10,13 @@
  */
 import { grantedFileUrl } from '../../shared/interactions/guest-package'
 import type { Interaction } from '../../shared/interactions/interaction'
-import { copyTypeOf, isTextCopy, TEXT_COPY_BYTES, type SharedCopy } from '../../shared/interactions/project-content'
+import {
+  copyTypeOf,
+  isTextCopy,
+  TEXT_COPY_BYTES,
+  type CopyUnavailable,
+  type SharedCopy
+} from '../../shared/interactions/project-content'
 import type { GuestCopies, InteractionFileCopies } from '../ports/interaction-packages'
 import type { FileGrants } from './file-grants'
 
@@ -46,8 +52,11 @@ export function createGuestCopies(
           const read = await copies.read(provided.root, file.id, TEXT_COPY_BYTES)
           if ('reason' in read && read.reason === 'missing') continue
           const text = 'reason' in read ? undefined : textOf(read)
-          const part = text !== undefined ? { text } : { unavailable: 'reason' in read ? read.reason : 'not-text' }
-          shared[file.id] = { kind: file.kind, path: file.path, ...part }
+          const unavailable: CopyUnavailable = 'reason' in read ? 'too-large' : 'not-text'
+          shared[file.id] =
+            text === undefined
+              ? { kind: file.kind, path: file.path, unavailable }
+              : { kind: file.kind, path: file.path, text }
         }
       }
       own.set(instance, { root: provided.root, types })
