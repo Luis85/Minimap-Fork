@@ -17,6 +17,7 @@ import { useSidebarActions } from '../../composables/use-sidebar-actions'
 import { useAgentAccessStore } from '../../stores/agent-access'
 import { useEnvironmentStore } from '../../stores/environment'
 import AccessList from './AccessList.vue'
+import AccessWord from './AccessWord.vue'
 
 const store = useAgentAccessStore()
 const environments = useEnvironmentStore()
@@ -70,15 +71,11 @@ function settings(): void {
 <template>
   <div v-if="word || asking" class="access-status" data-access-status>
     <button v-if="asking" type="button" class="asking" :title="asking" @click="showRequest">
-      <span v-if="words.asking.before" class="verb">{{ words.asking.before }}</span
-      ><span v-if="words.asking.name" class="name">{{ words.asking.name }}</span
-      ><span class="verb">{{ words.asking.after }}</span>
+      <AccessWord :parts="words.asking" />
     </button>
     <template v-if="word">
       <button type="button" class="word" :popovertarget="id" :aria-label="label" :title="word.text">
-        <span v-if="words.word.before" class="verb">{{ words.word.before }}</span
-        ><span v-if="words.word.name" class="name">{{ words.word.name }}</span
-        ><span class="verb">{{ words.word.after }}</span><span v-if="word.more" class="more">{{ word.more }}</span>
+        <AccessWord :parts="words.word" :more="word.more" />
       </button>
       <section
         :id="id"
@@ -146,24 +143,6 @@ function settings(): void {
 
 .access-status > button:focus-visible {
   outline-offset: -2px;
-}
-
-/* Wird es eng, kürzt sich nur der Name; das Verb bleibt mit seinem Leerzeichen stehen (Live-Prüfung bei 1030 px). */
-.access-status .name {
-  min-width: 0;
-  overflow: hidden;
-  white-space: nowrap;
-  text-overflow: ellipsis;
-}
-
-.access-status .verb {
-  flex: none;
-  white-space: pre;
-}
-
-.access-status .more {
-  flex: none;
-  margin-inline-start: 6px;
 }
 
 /* Wie das Feld der Kontingente, ohne Schatten (DESIGN.md): Ton und Linie trennen. */
