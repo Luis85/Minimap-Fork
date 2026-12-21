@@ -107,4 +107,26 @@ describe('useNewSessionStart (ob und wie der Dialog startet)', () => {
     start.keydown(press({}))
     expect(services.start).toHaveBeenCalledTimes(1)
   })
+
+  it('ein Wechsel von Art, Anbieter oder Berechtigung verwirft die offene Bestätigung von `full` (cli-aufrufe/41)', async () => {
+    const { start, input, state, services } = setup()
+    input.permissionMode = 'bypassPermissions'
+    await nextTick()
+    for (const change of [
+      () => (input.permissionMode = 'acceptEdits'),
+      () => (input.providerId = 'gemini'),
+      () => (state.kind.value = 'anders')
+    ]) {
+      start.submit()
+      expect(start.fullPending.value).toBe(true)
+      change()
+      await nextTick()
+      expect(start.fullPending.value).toBe(false)
+      input.permissionMode = 'bypassPermissions'
+      input.providerId = 'claude'
+      await nextTick()
+    }
+    start.confirmFull()
+    expect(services.start).not.toHaveBeenCalled()
+  })
 })

@@ -10,6 +10,7 @@ import type { ClaudeData } from '../../ports/claude-data'
 import { createBackgroundTurns } from './background-turns'
 import { claudePrintAuth, claudeTurns } from './turns'
 import type { ClaudeTurnSettings } from './turn-settings'
+import type { PromptText } from '../../../shared/prompts/compose'
 export { claudeTurnSettings } from './turn-settings'
 
 const authSchema = v.object({ loggedIn: v.boolean(), authMethod: v.optional(v.string()) })
@@ -49,7 +50,8 @@ export function claudeProvider(
   platform: ClaudeProcess,
   cli: ClaudeCli,
   data: ClaudeData,
-  turnSettings?: ClaudeTurnSettings
+  turnSettings?: ClaudeTurnSettings,
+  promptText?: PromptText
 ): AgentProvider & { sessions: AgentSessions } {
   const {
     listSessions,
@@ -62,7 +64,7 @@ export function claudeProvider(
   return {
     id: 'claude',
     authStatus: () => (print ? printAuthStatus(print, turnSettings) : authStatus(platform)),
-    ...(print && turnSettings ? { turns: claudeTurns(print, turnSettings) } : {}),
+    ...(print && turnSettings ? { turns: claudeTurns(print, turnSettings, promptText) } : {}),
     sessions: {
       ...(print && turnSettings ? { backgroundTurns: createBackgroundTurns(print, turnSettings) } : {}),
       listAgents: (options) => fromSession(() => cli.listAgents(options)),

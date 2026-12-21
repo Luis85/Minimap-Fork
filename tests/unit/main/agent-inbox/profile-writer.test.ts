@@ -148,6 +148,30 @@ describe('Agentenprofile schreiben', () => {
     })
   })
 
+  it('schreibt `full` nur mit Freigabe; ohne sie bleibt die Datei unverändert (cli-aufrufe/41)', async () => {
+    const create = { kind: 'new', fields: { ...fields, provider: 'claude-code', capabilityProfile: 'full' } }
+    expect(await saveInboxProfile(environmentFiles, root, create)).toEqual({ reason: 'denied' })
+    await expect(readFile(profile, 'utf8')).rejects.toThrow()
+    expect(
+      await saveInboxProfile(environmentFiles, root, {
+        ...create,
+        fields: { ...create.fields, capabilityProfile: 'read-only' }
+      })
+    ).toHaveProperty('ok')
+    const before = await readFile(profile, 'utf8')
+    const opened = await readAgentProfile(environmentFiles, root, 'code-pruefer')
+    if ('reason' in opened) throw new Error(opened.reason)
+    const update = { kind: 'edit', id: 'code-pruefer', version: opened.version, fields: create.fields }
+    expect(await saveInboxProfile(environmentFiles, root, update)).toEqual({ reason: 'denied' })
+    expect(await readFile(profile, 'utf8')).toBe(before)
+  })
+
+  it('ein Postfach bleibt nur lesend, auch wenn `full` ankommt (cli-aufrufe/41)', async () => {
+    const command = { kind: 'new', fields: { ...fields, provider: 'mailbox', capabilityProfile: 'full' } }
+    expect(await saveInboxProfile(environmentFiles, root, command)).toHaveProperty('ok')
+    expect(await readFile(profile, 'utf8')).toContain('capability_profile: read-only')
+  })
+
   it('legt ein Profil exklusiv an und liest die deklarierten Felder wieder', async () => {
     const saved = await saveInboxProfile(environmentFiles, root, { kind: 'new', fields })
     expect(saved).toEqual({ ok: true, id: 'code-pruefer' })

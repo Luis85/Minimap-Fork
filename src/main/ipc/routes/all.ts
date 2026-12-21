@@ -58,6 +58,7 @@ import { routeEvents } from './events'
 import { extensionEventsOf, routeExtensionEvents } from './extension-events'
 import { routeExtensionApi } from './extension-api'
 import { routeExtensionDevelopment } from './extension-development'
+import { routePrompts } from './prompts'
 import { extensionApiParts } from './extension-api-parts'
 import { routeUserExtensions } from './user-extensions'
 import { routeExtensionHost } from './extension-host'
@@ -124,6 +125,8 @@ export function routeAll(router: AppRouter, parts: RouteDependencies): Disposabl
       routeExtensionApi(router, extensionApiParts(parts)),
       routeUserExtensions(router, parts.userExtensions, registry, parts.extensionHost),
       routeExtensionDevelopment(router, parts.userExtensions, registry, system.dialog),
+      // Die Prompttexte (cli-aufrufe/15); der Dienst entsteht im Zusammenbau, die Wege nehmen ihn von dort (17).
+      routePrompts(router, parts.prompts, registry),
       routeExtensionHost(router, parts.extensionHost),
       jobs,
       routeNative(

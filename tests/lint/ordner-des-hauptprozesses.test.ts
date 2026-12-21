@@ -33,7 +33,9 @@ const forbidden: [string, string, string][] = [
   ['ipc → Inneres der Ansicht', 'src/main/ipc/routes/probe.ts', inside('view')],
   ['view → windows', inside('view'), entry('windows')],
   // Der Startdienst der CLI-Aufrufe (cli-aufrufe/02) kennt keine andere Funktion
-  ['cli-calls → sessions', inside('cli-calls'), entry('sessions')]
+  ['cli-calls → sessions', inside('cli-calls'), entry('sessions')],
+  // Die Prompttexte (cli-aufrufe/15) kennen nur Ports und shared
+  ['prompts → sessions', inside('prompts'), entry('sessions')]
 ]
 
 const allowed: [string, string][] = [
@@ -55,6 +57,8 @@ const allowed: [string, string][] = [
   [inside('windows'), entry('view')],
   ['src/main/app/probe.ts', entry('view')],
   ['src/main/app/probe.ts', entry('cli-calls')],
+  ['src/main/ipc/routes/probe.ts', entry('prompts')],
+  [inside('prompts'), 'src/main/ports/probe.ts'],
   // Ports, Adapter und shared regelt .fallowrc.jsonc.
   [inside('workflow'), 'src/main/ports/probe.ts'],
   [inside('workflow'), 'src/shared/probe.ts'],

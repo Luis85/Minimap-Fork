@@ -177,4 +177,31 @@ describe('Agent-Provider für Claude-Sessions', () => {
       )
     ).toMatchObject({ ok: false, failure: { kind: 'unexpected' } })
   })
+
+  it('gibt dem Turn die Prompttexte des Zusammenbaus weiter (cli-aufrufe/17)', async () => {
+    const stdin: string[] = []
+    const printClaude = vi.fn<NonNullable<ClaudeProcess['printClaude']>>(async (args, options, output) => {
+      if (args.includes('auth')) output(JSON.stringify({ loggedIn: true, authMethod: 'claude.ai' }))
+      else stdin.push(options.stdin)
+      return { exitCode: 0, stderr: '' }
+    })
+    const platform = { runClaude: vi.fn(), claudeTerminal: vi.fn(), printClaude }
+    const settings = { available: async () => true, permissions: async () => ({}) }
+    const promptText = vi.fn(() => 'Entscheidung')
+    const provider = claudeProvider(platform, claudeCli(platform), fakeClaudeData().data, settings, promptText)
+    const input = {
+      cwd: absolutePath('/projekt'),
+      threadId: 't',
+      agentId: 'a',
+      deliveryId: 'd',
+      runId: 'r',
+      session: { kind: 'new' as const, id: sessionId },
+      prompt: 'Auftrag',
+      capabilityProfile: 'read-only' as const,
+      deadline: Date.now() + 60_000
+    }
+    for await (const _ of provider.turns!.startTurn(input, new AbortController().signal));
+    expect(promptText).toHaveBeenCalledWith('turn.decision')
+    expect(stdin).toEqual(['Entscheidung\n\nAuftrag'])
+  })
 })

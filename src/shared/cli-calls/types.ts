@@ -4,6 +4,7 @@
  */
 import type { Refused } from '../file-problem'
 import type { Messages } from '../i18n'
+import type { ComposedInput } from '../prompts/compose'
 
 /** Gründe statt Ausnahmen (Spec „Gründe“), geschlossen. */
 const CLI_CALL_REASONS = [
@@ -55,15 +56,6 @@ export interface CallEntry {
 
 /** Wie der Startdienst den Prozess startet (Spec „Zusammensetzung und Start“); bisher nur über Pipes. */
 type CallMode = 'pipe'
-
-/**
- * Die fertige Eingabe aus dem Prompt-Modul (ADR 0046); für den Startdienst undurchsichtig. Bis cli-aufrufe/16 baut sie
- * der heutige Code unverändert; bisher nur die Zeile für stdin im Format stream-json.
- */
-interface ComposedInput {
-  readonly kind: 'stream-json' | 'argument'
-  readonly value: string
-}
 
 export interface CallPath {
   /** `<anbieter>.<weg>` */
