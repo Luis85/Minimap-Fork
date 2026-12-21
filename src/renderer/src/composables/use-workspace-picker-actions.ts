@@ -127,6 +127,16 @@ export function useWorkspacePickerActions(onOpened: () => void) {
     if (purpose === 'preset' && main.arrangement)
       return library.createPreset(value, workspaceGeometry(main.arrangement))
     if (purpose === 'new' && shape) return library.createPreset(value, shape)
+    return changeEntry(purpose, entry, value, shape)
+  }
+
+  /** Bearbeiten, Duplizieren und Umbenennen eines gespeicherten Eintrags. */
+  async function changeEntry(
+    purpose: Purpose,
+    entry: Entry | undefined,
+    value: string,
+    shape: StoredLayout | undefined
+  ): Promise<Result> {
     // Die ungespeicherte Ansicht bekommt Name und Kopie erst mit „Als Ansicht speichern …“.
     if (!entry || entry.kind === 'draft') return { ok: false, reason: 'invalid-layout' }
     if (purpose === 'edit') return library.editPreset(entry.id, value, shape)
