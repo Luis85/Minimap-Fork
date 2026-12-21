@@ -3,7 +3,12 @@ import { computed, nextTick, ref, watch } from 'vue'
 import { useObjectMessages } from '../../../composables/use-object-messages'
 import type { ObjectModel, ObjectType, ObjectField, ObjectEntry } from '../../../../../shared/studio/ecs-objects'
 import ObjectEntryForm from './ObjectEntryForm.vue'
-const props = defineProps<{ data: ObjectModel; type: ObjectType; allowed?: readonly string[] | undefined }>()
+const props = defineProps<{
+  data: ObjectModel
+  type: ObjectType
+  allowed?: readonly string[] | undefined
+  displayRevision?: ReadonlyMap<string, string>
+}>()
 const emit = defineEmits<{ change: [json: string] }>()
 const t = useObjectMessages()
 const permitted = computed(() => (props.allowed ? new Set(props.allowed) : undefined))
@@ -67,7 +72,9 @@ async function back() {
   await nextTick()
   if (index.value) {
     index.value.scrollTop = position
-    index.value.querySelector<HTMLButtonElement>('[data-id="' + id + '"]')?.focus({ preventScroll: true })
+    Array.from(index.value.querySelectorAll<HTMLButtonElement>('[data-id]'))
+      .find((row) => row.dataset['id'] === id)
+      ?.focus({ preventScroll: true })
   }
 }
 function save(row: ObjectEntry) {
@@ -90,7 +97,7 @@ function save(row: ObjectEntry) {
   <article v-else-if="current">
     <button type="button" @click="back">{{ t.back }}</button>
     <h3>{{ current.title }}</h3>
-    <p>{{ t.revision }} {{ current.revision }}</p>
+    <p>{{ t.revision }} {{ displayRevision?.get(current.id) ?? current.revision }}</p>
     <dl>
       <template v-for="f in type.fields" :key="f.id"
         ><dt>{{ f.title }}</dt>
@@ -123,7 +130,7 @@ function save(row: ObjectEntry) {
     </nav>
     <div class="entry-list" ref="index">
       <button v-for="row in filtered" :key="row.id" type="button" :data-id="row.id" @click="open(row.id)">
-        <strong>{{ row.title }}</strong><span>{{ t.revision }} {{ row.revision }}</span>
+        <strong>{{ row.title }}</strong><span>{{ t.revision }} {{ displayRevision?.get(row.id) ?? row.revision }}</span>
       </button>
       <p v-if="!filtered.length">{{ t.empty }}</p>
     </div>
@@ -149,7 +156,8 @@ dt {
   color: var(--muted);
 }
 span {
-  white-space: nowrap;
+  overflow-wrap: anywhere;
+  min-width: 0;
 }
 article {
   overflow-wrap: anywhere;

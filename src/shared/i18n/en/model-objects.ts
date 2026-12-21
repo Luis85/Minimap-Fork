@@ -1,5 +1,12 @@
 import type { modelObjects as de } from '../de/model-objects'
 export const modelObjects: typeof de = {
+  marker: 'Marker',
+  workflow: 'Workflow',
+  nodes: 'Steps',
+  connections: 'Connections',
+  review: 'In review',
+  refresh: 'Refresh',
+  loading: 'Loading…',
   type: 'Object type',
   newType: 'Create object type',
   properties: 'Properties',

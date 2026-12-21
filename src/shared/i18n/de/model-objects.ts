@@ -1,4 +1,11 @@
 export const modelObjects = {
+  marker: 'Markierung',
+  workflow: 'Ablauf',
+  nodes: 'Schritte',
+  connections: 'Verbindungen',
+  review: 'Zur Prüfung',
+  refresh: 'Neu laden',
+  loading: 'Wird geladen …',
   type: 'Objekttyp',
   newType: 'Objekttyp anlegen',
   properties: 'Eigenschaften',
