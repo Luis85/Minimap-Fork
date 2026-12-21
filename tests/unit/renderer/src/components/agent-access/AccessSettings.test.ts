@@ -18,6 +18,8 @@ it('zeigt Aktiv und Vorab erteilt je Agent und Client; eigene Agenten ohne „Au
   const { wrapper } = mountWithApp(AccessSettings, { api })
   await flushPromises()
   expect(wrapper.get('[data-access-list]').text()).toContain('vorab erteilt')
+  // „Beenden“ so groß wie „Widerrufen“ der Client-Tokens darunter, nicht klein wie im Feld der Statusleiste.
+  expect(wrapper.get('[data-access-list] button').classes()).toEqual(['button', 'quiet'])
   const [agents, clients] = wrapper.findAll('.pregrants')
   expect(agents!.get('h5').text()).toBe('Minimap-Agenten')
   expect(agents!.findAll('option').map((o) => o.text())).toEqual(['Ansicht', 'Sehen', 'Steuern'])

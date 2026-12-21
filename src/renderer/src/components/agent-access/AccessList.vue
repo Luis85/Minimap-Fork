@@ -2,7 +2,8 @@
 /**
  * Die Liste der Zugriffe mit „Beenden“ je Eintrag (agenten-zugriff/17, Spec „Sichtbar und widerrufbar“): dieselbe im
  * Feld der Statusleiste (`AccessStatus.vue`) und im Abschnitt *Zugriff* der Einstellungen (`AccessSettings.vue`).
- * Höchste Stufe zuerst; feste Höhe, die rollt.
+ * Höchste Stufe zuerst; feste Höhe, die rollt. „Beenden“ ist im Feld der Statusleiste klein (`compact`), in den
+ * Einstellungen so groß wie „Widerrufen“ der Client-Tokens darunter.
  */
 import { computed } from 'vue'
 import type { WindowGrant } from '../../../../shared/agent-api/access-overview'
@@ -10,7 +11,7 @@ import { holderKey } from '../../../../shared/agent-api/caller'
 import { doingWord, grantMeta, shownGrants } from '../../agent-access/access-view'
 import { useMessages } from '../../composables/use-i18n'
 
-const props = defineProps<{ grants: readonly WindowGrant[]; folder: string; now: number }>()
+const props = defineProps<{ grants: readonly WindowGrant[]; folder: string; now: number; compact?: boolean }>()
 const emit = defineEmits<{ end: [grant: WindowGrant] }>()
 
 const t = useMessages()
@@ -31,7 +32,7 @@ const rows = computed(() =>
         <span class="access-word">{{ row.word }}</span>
         <span class="access-meta">{{ row.meta }}</span>
       </span>
-      <button type="button" class="button quiet small" @click="emit('end', row.grant)">
+      <button type="button" class="button quiet" :class="{ small: compact }" @click="emit('end', row.grant)">
         {{ t.agentAccess.list.end }}
       </button>
     </li>
