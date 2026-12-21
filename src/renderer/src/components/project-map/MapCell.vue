@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed } from 'vue'
+import { cellText } from '../../project-map/cell'
 import { m } from '../../composables/use-i18n'
 import type { MapNode, SessionStatus } from '../../../../shared/project-map'
 import {
@@ -49,22 +50,7 @@ function feature(id: string) {
     .filter(Boolean)
     .join(' · ')
 }
-const description = computed(() => {
-  const cell = props.cell
-  const t = props.texts
-  switch (cell.kind) {
-    case 'node':
-      return ''
-    case 'summary':
-      return feature(cell.feature.id)
-    case 'folded':
-      return t.folded(cell.count)
-    case 'lane':
-      return cell.title
-    case 'more':
-      return [cell.hidden && t.more(cell.hidden), cell.ended && t.endedSessions(cell.ended)].filter(Boolean).join(' · ')
-  }
-})
+const description = computed(() => cellText(props.cell, props.texts, feature))
 const title = computed(() => {
   const row = node.value
   if (!row) return ''
