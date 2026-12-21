@@ -25,6 +25,10 @@
  * - Worktree (`worktree`, „Zusammenführen …“): `{{worktree}}`, `{{branch}}`,
  *   `{{base}}` (worktree-management/07), ohne Branch oder Basis leer.
  * - „Prototyp erstellen“ im Studio (`prototype`): ohne Platzhalter.
+ * Dazu für Benutzervorlagen die Variablen aus cli-aufrufe/36 (Verzeichnis
+ * `template-variables/registry.ts`): im Ticket, Feature und Epic etwa
+ * `{{feature}}`, `{{ticket-titel}}`, `{{spalte}}`, `{{epic-titel}}`; beim Start
+ * jeder Session `{{branch}}`, `{{base}}`, `{{projekt}}`, `{{datum}}`, `{{modell}}`.
  * Vorlagen für mehrere Arten von Einstiegen (Grilling, Recherche) nutzen nur
  * `{{ticket}}` und `{{spezifikation}}`, die in beiden gelten.
  *

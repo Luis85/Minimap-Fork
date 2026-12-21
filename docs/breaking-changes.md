@@ -18,7 +18,7 @@ Die Schlüssel in `userData/settings.json` sind die Schlüssel der Liste `SETTIN
 
 ## Liste der Brüche
 
-Noch keiner.
+- **Neue Vorlagenvariablen** (cli-aufrufe/36, Stand 21. Dezember 2026): Diese Namen sind jetzt belegt und werden eingesetzt, wo sie vorher als Text stehen blieben: in Sitzungsvorlagen (`.minimap/templates`, `userData/templates`) `{{feature}}`, `{{feature-ordner}}`/`{{feature-folder}}`, `{{epic-titel}}`/`{{epic-title}}`, `{{ticket-titel}}`/`{{ticket-title}}`, `{{ticket-status}}`, `{{ticket-typ}}`/`{{ticket-type}}`, `{{spalte}}`/`{{column}}`; beim Start jeder Session, auch im getippten Prompt von „Neue Session“, `{{projekt}}`/`{{project}}`, `{{umgebung}}`/`{{environment}}`, `{{datum}}`/`{{date}}`, `{{sprache}}`/`{{language}}`, `{{anbieter}}`/`{{provider}}`, `{{modell}}`/`{{model}}`; in Setup-Vorlagen (`userData/setup-templates/`) zusätzlich `{{projekt}}`. `{{branch}}` und `{{base}}` sind außerhalb von Worktrees nicht mehr leer, sondern Branch und Hauptzweig des Repositorys. Eine Vorlage, die einen dieser Namen als Text meinte, schreibt ihn anders (etwa ohne doppelte Klammern). Die eingebauten Vorlagen ändern sich nicht. Liste und Werte: `src/shared/template-variables/`.
 
 ## Erweiterungs-API
 

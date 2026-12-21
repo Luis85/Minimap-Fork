@@ -4,8 +4,12 @@
  * Eine neue Variable ist ein Eintrag in einer der Dateien je Kontext und ein
  * Text unter `templateVariables` im Katalog; `registry.test.ts` prüft jeden.
  */
+import { appVariables } from './app'
+import { environmentVariables } from './environment'
 import { epicVariables } from './epic'
 import { featureVariables } from './feature'
+import { gitVariables } from './git'
+import { providerVariables } from './provider'
 import { setupVariables } from './setup'
 import { ticketVariables } from './ticket'
 import type { TemplateUseId, TemplateVariable } from './types'
@@ -16,7 +20,11 @@ export const templateVariables: readonly TemplateVariable[] = [
   ...featureVariables,
   ...epicVariables,
   ...worktreeVariables,
-  ...setupVariables
+  ...gitVariables,
+  ...environmentVariables,
+  ...setupVariables,
+  ...appVariables,
+  ...providerVariables
 ]
 
 const byName = new Map<string, TemplateVariable>(

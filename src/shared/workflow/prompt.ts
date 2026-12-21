@@ -70,16 +70,24 @@ export const defaultBoardPrompts: Record<Language, string> = {
     'I am testing the feature and will send you what I notice next, often as a screenshot. Wait for my next message. Make small fixes directly; if it turns into more, first propose a ticket under {{folder}}/issues/.'
 }
 
+/** Ein Feature als Gegenstand von „Neue Session“ im Board; `epic` für `{{epic-titel}}`. */
+type BoardFeature = Pick<Feature, 'title' | 'path' | 'hasSpec'> & Partial<Pick<Feature, 'epic'>>
+
+/** Das Feature eines Tickets; Titel und Epic für `{{feature}}` und `{{epic-titel}}`. */
+type TicketFeature = Pick<Feature, 'path' | 'hasSpec'> & Partial<Pick<Feature, 'title' | 'epic'>>
+
 /**
  * Füllt den Text einer Vorlage für „Neue Session“ im Board. Platzhalter: `{{name}}`,
- * `{{ordner}}`/`{{folder}}`, `{{spezifikation}}`/`{{spec}}`.
+ * `{{ordner}}`/`{{folder}}`, `{{spezifikation}}`/`{{spec}}`, dazu `{{feature}}`,
+ * `{{feature-ordner}}` und `{{epic-titel}}` (Titel aus `config`, sonst die ID).
  */
 export function boardSessionPrompt(
   text: string,
-  feature: Pick<Feature, 'title' | 'path' | 'hasSpec'>,
-  language: Language
+  feature: BoardFeature,
+  language: Language,
+  config?: WorkflowConfig
 ): string {
-  return substitute(text, 'board-session', { feature, language }).text
+  return substitute(text, 'board-session', { feature, language, config }).text
 }
 
 /** Der Vermerk unter „Comments“, wenn „Feature einstellen“ ein offenes Ticket auf `wontfix` setzt. Text der Datei. */
@@ -156,7 +164,7 @@ export const bugCriteria: Record<Language, string[]> = {
 export function sessionPrompt(
   text: string,
   ticket: PromptTicket,
-  feature: Pick<Feature, 'path' | 'hasSpec'> | undefined,
+  feature: TicketFeature | undefined,
   config: WorkflowConfig,
   language: Language
 ): string {
@@ -211,9 +219,9 @@ export function freeSessionPrompt(text: string, file?: string): string {
  * `epicSessionPrompt`, `freeSessionPrompt` oder `fillWorktreePlaceholders`.
  */
 export type PromptSubject =
-  | { kind: 'ticket'; ticket: PromptTicket; feature: Pick<Feature, 'path' | 'hasSpec'> | undefined }
+  | { kind: 'ticket'; ticket: PromptTicket; feature: TicketFeature | undefined }
   | { kind: 'feature'; feature: PromptFeature }
-  | { kind: 'board'; feature: Pick<Feature, 'title' | 'path' | 'hasSpec'> }
+  | { kind: 'board'; feature: BoardFeature }
   | { kind: 'epic'; epic: PromptEpic }
   | { kind: 'session'; file?: string | undefined }
   | { kind: 'worktree'; worktree: Pick<AgentWorktree, 'name' | 'branch' | 'base'> }
@@ -225,7 +233,7 @@ export function fillPrompt(text: string, subject: PromptSubject, config: Workflo
   if (subject.kind === 'session') return freeSessionPrompt(text, subject.file)
   if (subject.kind === 'epic') return epicSessionPrompt(text, subject.epic, language)
   if (subject.kind === 'worktree') return fillWorktreePlaceholders(text, subject.worktree)
-  return boardSessionPrompt(text, subject.feature, language)
+  return boardSessionPrompt(text, subject.feature, language, config)
 }
 
 /** Der vorgeschlagene Name einer Session. */

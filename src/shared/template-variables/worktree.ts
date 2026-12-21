@@ -1,4 +1,4 @@
-/** Die Variablen eines Worktrees (worktree-management/10); ohne Worktree ohne Wert, also leer. */
+/** Die Variable eines Worktrees (worktree-management/10); ohne Worktree ohne Wert, also leer. Branch und Basis: `git.ts`. */
 import type { TemplateVariable } from './types'
 
 export const worktreeVariables: readonly TemplateVariable[] = [
@@ -7,23 +7,7 @@ export const worktreeVariables: readonly TemplateVariable[] = [
     names: { de: 'worktree', en: 'worktree' },
     description: 'worktree',
     context: 'worktree',
-    uses: [{ use: 'worktree' }],
+    uses: [{ use: 'worktree' }, { use: 'start' }],
     resolve: ({ worktree }) => worktree?.name
-  },
-  {
-    id: 'branch',
-    names: { de: 'branch', en: 'branch' },
-    description: 'branch',
-    context: 'worktree',
-    uses: [{ use: 'worktree' }],
-    resolve: ({ worktree }) => worktree?.branch
-  },
-  {
-    id: 'base',
-    names: { de: 'base', en: 'base' },
-    description: 'base',
-    context: 'worktree',
-    uses: [{ use: 'worktree' }],
-    resolve: ({ worktree }) => worktree?.base
   }
 ]
