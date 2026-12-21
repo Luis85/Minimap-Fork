@@ -78,7 +78,8 @@ export function hostEvents(events: EventsApi): HostEvents {
     known.set(own, where)
     const mine = known
     return () => {
-      if (mine.delete(own)) stop()
+      if (!mine.delete(own)) return
+      stop()
       if (!mine.size) handlers.delete(name)
     }
   }

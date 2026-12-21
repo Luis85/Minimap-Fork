@@ -42,6 +42,10 @@ describe('hostEvents mit where', () => {
     second()
     fake.emitChannel('ticket.moved', moved(3, 'a.md', 'verify'))
     expect(receive).toHaveBeenCalledTimes(2)
+    events.on('ticket.moved', receive, filter)
+    off()
+    fake.emitChannel('ticket.moved', moved(4, 'a.md', 'verify'))
+    expect(receive).toHaveBeenCalledTimes(3)
   })
 
   it('hört nach not-running weiter, während ein falscher Filter auch beim Nachlesen nichts liefert', async () => {
