@@ -1,5 +1,5 @@
 import { flushPromises } from '@vue/test-utils'
-import { afterEach, describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import SystemMonitorPage from '@src/renderer/src/components/system-monitor/SystemMonitorPage.vue'
 import { mountWithApp } from '@tests/unit/mount'
 import { sampleAppProcesses } from '@tests/fakes/process-metrics'
@@ -111,6 +111,7 @@ describe('Seite „Systemmonitor“ (systemmonitor/01)', () => {
       api.emit('monitor.snapshot', { instance: 1, app: [], terminals: [], claudeCode: none })
       await flushPromises()
       await send(1, first)
+      await vi.waitFor(() => expect(wrapper.find('details.trace-history').exists()).toBe(true))
       const history = wrapper.get('details.trace-history')
       await history.get('select[name=source]').setValue('1')
       expect(cellsOf(history.get('tbody tr')).slice(1)).toEqual(['2', '0', '1', '1', '0 ms'])

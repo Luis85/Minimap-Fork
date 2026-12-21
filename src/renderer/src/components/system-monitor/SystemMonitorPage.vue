@@ -14,13 +14,12 @@
  *
  * Tastatur: die Tabelle als Fläche, die mit den Pfeiltasten rollt.
  */
-import { computed } from 'vue'
+import { computed, defineAsyncComponent } from 'vue'
 import { useMessages } from '../../composables/use-i18n'
 import { useSystemMonitor } from '../../composables/use-system-monitor'
 import { monitorRows, resourceRows } from '../../system-monitor/monitor-rows'
 import { terminalRows } from '../../system-monitor/terminal-rows'
 import { claudeCodeRow } from '../../system-monitor/claude-code-row'
-import SystemMonitorHistory from './SystemMonitorHistory.vue'
 import SystemMonitorTrace from './SystemMonitorTrace.vue'
 import SystemMonitorHead from './SystemMonitorHead.vue'
 import SystemMonitorProcess from './SystemMonitorProcess.vue'
@@ -34,6 +33,8 @@ const props = withDefaults(defineProps<{ hidden?: boolean }>(), { hidden: false 
 const LINE = { width: 60, height: 16 }
 
 const t = useMessages()
+// Die Überschrift erhält sofort den Fokus. Erst der erste Stand benötigt den Verlauf.
+const SystemMonitorHistory = defineAsyncComponent(() => import('./SystemMonitorHistory.vue'))
 const { snapshot, history, traces } = useSystemMonitor(() => props.hidden)
 // `t` im computed: Ein Wechsel der Sprache schreibt die Werte neu.
 const resources = computed(() => (t.value && snapshot.value ? resourceRows(snapshot.value) : []))
