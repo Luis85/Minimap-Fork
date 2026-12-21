@@ -18,3 +18,5 @@ Plan: [workflows-als-skills](../specs/workflows-als-skills.md) · S19 · [Recher
 ## Comments
 
 20.12.2026 · Nicht an den Autopilot übergeben: zurückgestellt (S19).
+
+21.12.2026 · Aus dem Umfang von PR 276 genommen (Entscheidung des Nutzers): bleibt zurückgestellt (S19) und bekommt einen eigenen PR, wenn es aufgegriffen wird.
