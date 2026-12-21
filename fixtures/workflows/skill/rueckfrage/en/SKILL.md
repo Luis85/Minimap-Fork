@@ -1,10 +1,10 @@
 ---
 name: "entwurf-abstimmen"
-description: "Runs the workflow \"Entwurf abstimmen\". Use when the user wants to start the workflow \"Entwurf abstimmen\"."
+description: 'Runs the workflow "Entwurf abstimmen". Use when the user wants to start the workflow "Entwurf abstimmen".'
 metadata:
   minimap-workflow: "wf-rueckfrage"
   minimap-version: "3"
-  minimap-fingerprint: "268271f5598012cf"
+  minimap-fingerprint: "08ad2acd5f4897ff"
 ---
 
 # Entwurf abstimmen

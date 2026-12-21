@@ -1,10 +1,10 @@
 ---
 name: "projekt-aufsetzen"
-description: "Richtet ein frisch geklontes Projekt ein: Abhängigkeiten, Umgebung, erster Build und Test, Konventionen, offene Fragen. Use when the user wants to start the workflow \"Projekt aufsetzen\"."
+description: 'Richtet ein frisch geklontes Projekt ein: Abhängigkeiten, Umgebung, erster Build und Test, Konventionen, offene Fragen. Use when the user wants to start the workflow "Projekt aufsetzen".'
 metadata:
   minimap-workflow: "wf-projekt-aufsetzen"
   minimap-version: "3"
-  minimap-fingerprint: "eb6e3b36eca20908"
+  minimap-fingerprint: "56dfa23411ada79e"
 ---
 
 # Projekt aufsetzen
