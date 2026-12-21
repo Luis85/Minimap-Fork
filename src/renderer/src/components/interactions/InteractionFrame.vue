@@ -62,7 +62,7 @@ let generation = 0
 const session = computed(() => sessions.sessions?.find((row) => row.id === props.item.sessionId))
 /** Der Adressat der Antwort: die Session mit ihrem Namen, ohne bekannte Session Claude (bedienung.md). */
 const recipient = computed(() => t.value.interactions.recipient(session.value && titleOf(session.value)))
-const busy = computed(() => store.sending === props.item.interactionId)
+const busy = computed(() => store.isSending(props.item.interactionId))
 const open = computed(() => props.item.state === 'pending')
 const problem = computed(() => store.problems[props.item.interactionId])
 /** Der Gast liegt in einem anderen Fenster: Dort öffnete jemand dieselbe Frage. */

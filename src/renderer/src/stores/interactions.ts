@@ -36,8 +36,9 @@ export interface QuizSharePreview {
 
 export const useInteractionsStore = defineStore('interactions', () => {
   const items = shallowRef<FrameItem[]>([])
-  /** Welche Frage gerade sendet; solange ist jede Aktion an ihr aus. */
-  const sending = ref<string>()
+  /** Welche Fragen gerade senden; solange ist jede Aktion an ihnen aus, an anderen nicht. */
+  const sending = ref(new Set<string>())
+  const isSending = (interactionId: string) => sending.value.has(interactionId)
   /** Der Grund des letzten gescheiterten Versands je Frage. */
   const problems = ref<Record<string, SendProblem>>({})
   /** Die ID je Frage, Fassung, Aktion und Text, bis die Aktion angekommen ist. */
@@ -197,11 +198,11 @@ export const useInteractionsStore = defineStore('interactions', () => {
     parts: readonly (string | null)[],
     call: (eventId: string) => Promise<FrameItem | { reason: InteractionRefusalReason }>
   ): Promise<boolean> {
-    if (sending.value === item.interactionId) return false
+    if (isSending(item.interactionId)) return false
     const key = JSON.stringify([item.interactionId, item.version, ...parts])
     const eventId = pendingIds.get(key) ?? crypto.randomUUID()
     pendingIds.set(key, eventId)
-    sending.value = item.interactionId
+    sending.value.add(item.interactionId)
     forget(item.interactionId)
     try {
       const result = await call(eventId)
@@ -218,7 +219,7 @@ export const useInteractionsStore = defineStore('interactions', () => {
       problems.value = { ...problems.value, [item.interactionId]: readableFailure(error) }
       return false
     } finally {
-      sending.value = undefined
+      sending.value.delete(item.interactionId)
     }
   }
 
@@ -232,7 +233,7 @@ export const useInteractionsStore = defineStore('interactions', () => {
    */
   async function select(item: FrameItem, choice: BlockChoice): Promise<void> {
     const { interactionId, version } = item
-    if (sending.value === interactionId) return
+    if (isSending(interactionId)) return
     forget(interactionId)
     const call = (selections.get(interactionId) ?? 0) + 1
     selections.set(interactionId, call)
@@ -364,7 +365,7 @@ export const useInteractionsStore = defineStore('interactions', () => {
   return {
     items,
     open,
-    sending,
+    isSending,
     problems,
     chosen,
     filters,

@@ -115,6 +115,26 @@ describe('Store der Custom-Fragen', () => {
     expect(ids[2]).not.toBe(ids[1])
   })
 
+  it('hält jede Frage für sich gesperrt, solange ihre Aktion läuft, auch wenn eine andere vorher endet', async () => {
+    const other: FrameItem = { ...item, interactionId: 'i2' }
+    const replies = new Map<string, (value: FrameItem) => void>()
+    api.answer(interactions.send, (input) => new Promise<FrameItem>((done) => replies.set(input.interactionId, done)))
+    const store = useInteractionsStore()
+    const first = store.act(item, 'send')
+    const second = store.act(other, 'send')
+    expect(store.isSending('i1')).toBe(true)
+    expect(store.isSending('i2')).toBe(true)
+    replies.get('i1')!({ ...item, state: 'answered' })
+    expect(await first).toBe(true)
+    expect(store.isSending('i1')).toBe(false)
+    expect(store.isSending('i2')).toBe(true)
+    expect(await store.act(other, 'send')).toBe(false)
+    expect(api.interactions.send).toHaveBeenCalledTimes(2)
+    replies.get('i2')!({ ...other, state: 'answered' })
+    expect(await second).toBe(true)
+    expect(store.isSending('i2')).toBe(false)
+  })
+
   it('nimmt für eine geänderte eigene Antwort eine neue eventId', async () => {
     api.answer(interactions.send, () => ({ reason: 'unavailable' }))
     const store = useInteractionsStore()

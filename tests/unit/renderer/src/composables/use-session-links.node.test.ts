@@ -1,9 +1,7 @@
 import type { IBuffer, IBufferRange } from '@xterm/xterm'
 import { describe, expect, it, vi } from 'vitest'
 import { useSessionLinks } from '@src/renderer/src/composables/use-session-links'
-
-const openExternal = vi.hoisted(() => vi.fn())
-vi.mock('@src/renderer/src/app/api', () => ({ api: { app: { openExternal } } }))
+import { fakeApi } from '../../../api-module'
 
 function setup(fullscreen = true, internal: { open: (uri: string) => void } | undefined = undefined) {
   const services = {
@@ -69,7 +67,7 @@ describe('useSessionLinks: Links im Terminal einer Session (infrastructure/27)',
     links.linkHandler.activate(click, 'minimap://interaction/a', range)
     links.linkHandler.activate(click, 'minimap://interaction/b', range)
     expect(internal.open.mock.calls).toEqual([['minimap://interaction/a'], ['minimap://interaction/b']])
-    expect(openExternal).not.toHaveBeenCalled()
+    expect(fakeApi().app.openExternal).not.toHaveBeenCalled()
     expect(services.existing).not.toHaveBeenCalled()
     expect(services.open).not.toHaveBeenCalled()
   })
@@ -80,7 +78,7 @@ describe('useSessionLinks: Links im Terminal einer Session (infrastructure/27)',
     links.linkHandler.hover({ clientX: 1, clientY: 2 } as MouseEvent, 'minimap://interaction/a')
     expect(links.linkTip.value).toBeUndefined()
     expect(links.linkQuestion.value).toBeUndefined()
-    expect(openExternal).not.toHaveBeenCalled()
+    expect(fakeApi().app.openExternal).not.toHaveBeenCalled()
     expect(services.existing).not.toHaveBeenCalled()
   })
 })

@@ -10,7 +10,7 @@ import type { FrameItem } from '../../../../shared/interactions/frame'
 import { useMessages } from '../../composables/use-i18n'
 import { anchorLabel, markerGroups, markTargetsOf } from '../../interactions/feedback-view'
 
-/** `askRefusal`: warum die Rückfrage gerade nicht geht; steht als Titel am Knopf. */
+/** `askRefusal`: warum die Rückfrage gerade nicht geht; das Wort dazu zeigt der Aufrufer einmal (Karte im Chat). */
 const props = defineProps<{ item: FrameItem; askRefusal?: string | undefined }>()
 const emit = defineEmits<{ ask: [place: string] }>()
 
@@ -58,7 +58,6 @@ const placeOf = (one: Annotation) => `${words.value.version(one.version)} · ${l
             type="button"
             class="button quiet small"
             :disabled="askRefusal !== undefined"
-            :title="askRefusal"
             @click="emit('ask', placeOf(one))"
           >
             {{ words.ask }}

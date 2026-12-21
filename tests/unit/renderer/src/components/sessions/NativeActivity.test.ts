@@ -74,6 +74,21 @@ it('zeigt die Git-Basis eines Diffs schon eingeklappt und springt an die geände
   expect(wrapper.emitted('copy')?.[0]).toEqual([diff.text])
 })
 
+it('meldet „Kopiert“ nur am kopierten Teil, Ausgabe und Diff getrennt', async () => {
+  const diff = { base: 'HEAD', coverage: 'complete', text: '+c\n' }
+  const output = { text: 'ok', truncated: false }
+  const wrapper = change({ action: 'file', target: 'src/parse.ts', diff, output })
+  const labels = () => wrapper.findAll('.output button').map((button) => button.text())
+  expect(labels()).toEqual(['Ausgabe kopieren', 'Diff kopieren'])
+  await wrapper.findAll('.output button')[1]!.trigger('click')
+  await wrapper.setProps({ copied: true })
+  expect(labels()).toEqual(['Ausgabe kopieren', 'Kopiert'])
+  await wrapper.setProps({ copied: false })
+  await wrapper.findAll('.output button')[0]!.trigger('click')
+  await wrapper.setProps({ copied: true })
+  expect(labels()).toEqual(['Kopiert', 'Diff kopieren'])
+})
+
 it('nennt eine unbekannte Basis und einen fehlenden Exit-Code schon eingeklappt', () => {
   const unknown = change({ action: 'file', target: 'a.ts', diff: { base: null, coverage: 'unknown', text: '+a' } })
   expect(unknown.get('summary').text()).toContain('Vom Anbieter gemeldete Basis · unbekannt')
@@ -104,22 +119,6 @@ it('zeigt eine frühere Anfrage im Verlauf nur als Text, ohne Freigabe', () => {
   const { wrapper } = mountWithApp(NativeActivity, { props: { event } })
   expect(wrapper.text()).toBe('npm test')
   expect(wrapper.find('button').exists()).toBe(false)
-})
-
-it('klappt die Denkschritte eines Modells ein, unter dem Wort „Denken“ (ollama-integration/08, G20)', () => {
-  const event = parse(nativeEvent, {
-    sessionId: '75cc9116-cc41-48df-a12e-8daf5cd164a1',
-    runId: 'run',
-    sequence: 2,
-    kind: 'thinking-delta',
-    text: 'Erst die Datei lesen.'
-  })
-  const { wrapper } = mountWithApp(NativeActivity, { props: { event } })
-  const details = wrapper.get<HTMLDetailsElement>('details.thinking')
-  expect(details.element.open).toBe(false)
-  expect(wrapper.get('summary').text()).toBe('Denken')
-  expect(details.get('p').text()).toBe('Erst die Datei lesen.')
-  wrapper.unmount()
 })
 
 it('bietet nach „Kontext voll“ eine neue Session an (ollama-integration/08, G7)', () => {

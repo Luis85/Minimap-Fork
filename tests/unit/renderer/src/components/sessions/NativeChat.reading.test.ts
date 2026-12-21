@@ -119,6 +119,20 @@ it('hält mit der Anzeigepause nur die Darstellung an; der Lauf geht weiter und 
   expect(wrapper.get('footer').text()).not.toContain('Anzeige pausiert')
 })
 
+// Gesamtreview N7: Nach dem regulären Ende bleibt die Pause (siehe unten); beginnt danach ein neuer Lauf, zeigt der
+// Verlauf ihn weiterhin nicht. Hält fest, was heute geschieht, bis darüber entschieden ist.
+it('hält die Anzeige nach dem Ende auch über den Beginn eines neuen Laufs hinweg an', async () => {
+  conversations[first] = running
+  const wrapper = await open()
+  await button(wrapper, 'Anzeige pausieren')!.trigger('click')
+  emit({ ...run, kind: 'completed', sequence: 3 })
+  emit({ ...started, runId: 'next', sequence: 4 })
+  emit({ ...delta, runId: 'next', text: 'Zweiter Lauf', sequence: 5 })
+  await flushPromises()
+  expect(wrapper.get('.history').text()).not.toContain('Zweiter Lauf')
+  expect(wrapper.get('footer').text()).toContain('Anzeige pausiert')
+})
+
 it('unterbricht nur mit „Unterbrechen“ und hebt dann auch die Anzeigepause auf', async () => {
   conversations[first] = running
   const wrapper = await open()

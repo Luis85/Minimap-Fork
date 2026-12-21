@@ -15,3 +15,18 @@ describe('Warteschlange nach einem Lauf mit Inhaltsblöcken', () => {
     expect(advanceQueue(queue, event(3, { kind: 'completed' }))).toEqual({ runId: 'one', sequence: 3 })
   })
 })
+
+describe('Warteschlange nach einem Lauf mit Überlegung oder Verbrauch', () => {
+  it('schickt den Folgeauftrag nach einer Überlegung vor dem Abschluss hinaus', () => {
+    const queue = { waiting: 'one' } as unknown as Draft['queue']
+    expect(advanceQueue(queue, event(2, { kind: 'reasoning', text: '', observedAt: 1 }))).toBeUndefined()
+    expect(advanceQueue(queue, event(3, { kind: 'reasoning', text: 'Erst lesen.', observedAt: 2 }))).toBeUndefined()
+    expect(advanceQueue(queue, event(4, { kind: 'completed' }))).toEqual({ runId: 'one', sequence: 4 })
+  })
+
+  it('schickt den Folgeauftrag nach dem Verbrauch vor dem Abschluss hinaus', () => {
+    const queue = { waiting: 'one' } as unknown as Draft['queue']
+    expect(advanceQueue(queue, event(2, { kind: 'usage', inputTokens: 146, outputTokens: 21 }))).toBeUndefined()
+    expect(advanceQueue(queue, event(3, { kind: 'completed' }))).toEqual({ runId: 'one', sequence: 3 })
+  })
+})

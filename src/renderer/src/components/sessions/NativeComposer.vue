@@ -23,7 +23,7 @@ import NativeAttachmentNotices from './NativeAttachmentNotices.vue'
 import NativeComposerWork from './NativeComposerWork.vue'
 import NativePageContext from './NativePageContext.vue'
 import { imageFile } from '../../../../shared/sessions/native-context'
-import { composerKey, composerSettings, offersInteractions } from '../../sessions/native-composer'
+import { composerKey, composerSettings, composing, offersInteractions } from '../../sessions/native-composer'
 import { useNativeComposerTexts } from '../../composables/use-native-composer-texts'
 import { sessionModel, sessionTools } from '../../sessions/native-options'
 
@@ -135,7 +135,7 @@ function togglePicker() {
 const addressable = computed(() => allowed.value && query.value?.tab === 'files')
 defineExpose({ focus })
 function enter(event: KeyboardEvent) {
-  if (addressable.value && event.key === 'Tab' && !event.shiftKey && !event.isComposing) {
+  if (addressable.value && event.key === 'Tab' && !event.shiftKey && !composing(event)) {
     event.preventDefault()
     address()
     return

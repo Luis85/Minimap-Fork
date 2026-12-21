@@ -13,6 +13,8 @@ import {
 } from '@src/renderer/src/sessions/native-handoff-scope'
 import { nativeBlocks } from '@src/shared/i18n/de/native-blocks'
 import { nativeHandoff } from '@src/shared/i18n/de/native-handoff'
+import { nativeBlocks as enBlocks } from '@src/shared/i18n/en/native-blocks'
+import { nativeHandoff as enHandoff } from '@src/shared/i18n/en/native-handoff'
 
 const words = { blocks: nativeBlocks, handoff: nativeHandoff }
 const envelope = { messageId: 'm-1', author: 'agent', origin: 'provider', status: 'complete' } as const
@@ -67,6 +69,29 @@ describe('Übergabe im Gespräch: wählbare Ergebnisse und Belege', () => {
     expect(evidence?.sources[0]?.state).toBe('Ungeprüft · andere Revision')
     const table = items.find((item) => item.key === 'd-1')
     expect(table?.sources.map((source) => source.sourceId)).toEqual(data.pilot.sources.map((source) => source.sourceId))
+  })
+
+  it('trägt Quelle, Revision und Ort eines Mediums in die Übergabe', () => {
+    const page = row({
+      blockId: 'm-1',
+      type: 'media',
+      alt: 'Seite 3 des Berichts',
+      title: 'Bericht',
+      kind: 'pdf-page',
+      source: { label: 'Jahresbericht', revision: 'v2', path: 'docs/bericht.pdf' },
+      excerpt: { page: 3, pageCount: 12 }
+    })
+    const items = scopeCandidates([page], words, 'de')
+    expect(items[0]?.sources).toEqual([
+      {
+        sourceId: 'docs/bericht.pdf',
+        label: 'Jahresbericht',
+        revision: 'v2',
+        location: 'docs/bericht.pdf · Seite 3 von 12'
+      }
+    ])
+    const text = scopeText(items, ['m-1'], words)
+    expect(text).toContain('Quelle: Jahresbericht · Revision v2 · docs/bericht.pdf · Seite 3 von 12')
   })
 })
 
@@ -125,6 +150,16 @@ describe('Übergabe im Gespräch: Text und Prüfung', () => {
     const now = scopeCandidates([newer, pilot], words, 'de')
     const restored = restoreScope(now, stored, words)
     expect(restored.keys).toEqual(['d-1/r-2'])
+    expect(restored.changed).toBe(true)
+    expect(restored.text).toContain('Block n-1 · Fassung 1')
+  })
+
+  it('meldet einen Eintrag im gespeicherten Text auch, wenn er in einer anderen Sprache steht', () => {
+    const items = scopeCandidates(rows, words, 'de')
+    const stored = scopeText(items, ['n-1'], words)
+    const english = { blocks: enBlocks, handoff: enHandoff }
+    const restored = restoreScope(scopeCandidates(rows, english, 'en'), stored, english)
+    expect(restored.keys).toEqual([])
     expect(restored.changed).toBe(true)
     expect(restored.text).toContain('Block n-1 · Fassung 1')
   })
