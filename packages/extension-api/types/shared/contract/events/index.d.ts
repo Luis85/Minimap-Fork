@@ -12,17 +12,17 @@ export declare const coreEvents: readonly [CoreEventEntry<"session.status-change
     environment?: (string & v.Brand<"AbsolutePath">) | undefined;
     parent?: (string & v.Brand<"SessionId">) | undefined;
     sessionId: string & v.Brand<"SessionId">;
-    kind: "cli" | "native";
+    kind: "native" | "cli";
     provider?: (string & v.Brand<"NativeProviderId">) | undefined;
 }>, CoreEventEntry<"session.run-finished", {
     environment?: (string & v.Brand<"AbsolutePath">) | undefined;
     result: "unknown" | "failed" | "completed" | "interrupted";
     sessionId: string & v.Brand<"SessionId">;
-    kind: "cli" | "native";
+    kind: "native" | "cli";
     provider?: (string & v.Brand<"NativeProviderId">) | undefined;
 }>, CoreEventEntry<"session.ended", {
     sessionId: string & v.Brand<"SessionId">;
-    kind: "cli" | "native";
+    kind: "native" | "cli";
     provider?: (string & v.Brand<"NativeProviderId">) | undefined;
 }>, CoreEventEntry<"ticket.created", {
     environment: string & v.Brand<"AbsolutePath">;

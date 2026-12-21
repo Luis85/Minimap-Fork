@@ -8,12 +8,12 @@ export declare const reportedEvidence: v.SchemaWithPipe<readonly [v.ObjectSchema
     readonly commit: v.OptionalSchema<v.SchemaWithPipe<readonly [v.StringSchema<undefined>, v.RegexAction<string, undefined>]>, undefined>;
 }, undefined>, v.CheckAction<{
     source: "implementer";
-    kind: "test" | "commit" | "manuell" | "befehl" | "screenshot";
+    kind: "test" | "manuell" | "befehl" | "screenshot" | "commit";
     text: string;
     commit?: string | undefined;
 }, undefined>, v.CheckAction<{
     source: "implementer";
-    kind: "test" | "commit" | "manuell" | "befehl" | "screenshot";
+    kind: "test" | "manuell" | "befehl" | "screenshot" | "commit";
     text: string;
     commit?: string | undefined;
 }, undefined>]>;

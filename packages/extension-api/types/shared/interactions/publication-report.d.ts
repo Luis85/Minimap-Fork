@@ -86,21 +86,21 @@ export declare const publicationReportSchema: v.StrictObjectSchema<{
         readonly status: v.PicklistSchema<["passed", "failed", "skipped"], undefined>;
         readonly skipped: v.ExactOptionalSchema<v.PicklistSchema<readonly ["not_applicable", "unavailable", "prerequisite_failed"], undefined>, undefined>;
     }, undefined>, undefined>, v.MaxLengthAction<{
-        check: "model" | "answer" | "paths" | "resources" | "render";
+        check: "model" | "resources" | "paths" | "answer" | "render";
         status: "failed" | "passed" | "skipped";
         skipped?: "unavailable" | "not_applicable" | "prerequisite_failed" | undefined;
     }[], 5, undefined>]>;
     readonly findings: v.SchemaWithPipe<readonly [v.ArraySchema<v.StrictObjectSchema<{
         readonly check: v.PicklistSchema<readonly ["paths", "resources", "answer", "model", "render"], undefined>;
-        readonly kind: v.PicklistSchema<["cycle" | "path_escape" | "linked_file" | "foreign_resource" | "missing_package" | "missing_entry" | "missing_resource" | "too_large" | "no_answer_path" | "load_failed" | "runtime_error" | "invalid_jump" | "unreachable_required" | "contradictory_scoring" | "invalid_model" | "unserved_file" | "no_viewport" | "fixed_width" | "overflow", ...("cycle" | "path_escape" | "linked_file" | "foreign_resource" | "missing_package" | "missing_entry" | "missing_resource" | "too_large" | "no_answer_path" | "load_failed" | "runtime_error" | "invalid_jump" | "unreachable_required" | "contradictory_scoring" | "invalid_model" | "unserved_file" | "no_viewport" | "fixed_width" | "overflow")[]], undefined>;
+        readonly kind: v.PicklistSchema<["too_large" | "path_escape" | "linked_file" | "foreign_resource" | "missing_package" | "missing_entry" | "missing_resource" | "no_answer_path" | "load_failed" | "runtime_error" | "cycle" | "invalid_jump" | "unreachable_required" | "contradictory_scoring" | "invalid_model" | "unserved_file" | "no_viewport" | "fixed_width" | "overflow", ...("too_large" | "path_escape" | "linked_file" | "foreign_resource" | "missing_package" | "missing_entry" | "missing_resource" | "no_answer_path" | "load_failed" | "runtime_error" | "cycle" | "invalid_jump" | "unreachable_required" | "contradictory_scoring" | "invalid_model" | "unserved_file" | "no_viewport" | "fixed_width" | "overflow")[]], undefined>;
         readonly severity: v.PicklistSchema<readonly ["security", "function", "design"], undefined>;
         readonly file: v.ExactOptionalSchema<v.SchemaWithPipe<readonly [v.StringSchema<undefined>, v.MaxLengthAction<string, 1024, undefined>]>, undefined>;
         readonly target: v.ExactOptionalSchema<v.SchemaWithPipe<readonly [v.StringSchema<undefined>, v.MaxLengthAction<string, 1024, undefined>]>, undefined>;
         readonly at: v.ExactOptionalSchema<v.SchemaWithPipe<readonly [v.StringSchema<undefined>, v.MaxLengthAction<string, 1024, undefined>]>, undefined>;
         readonly width: v.ExactOptionalSchema<v.SchemaWithPipe<readonly [v.NumberSchema<undefined>, v.SafeIntegerAction<number, undefined>, v.MinValueAction<number, 1, undefined>, v.MaxValueAction<number, 10000, undefined>]>, undefined>;
     }, undefined>, undefined>, v.MaxLengthAction<{
-        check: "model" | "answer" | "paths" | "resources" | "render";
-        kind: "cycle" | "path_escape" | "linked_file" | "foreign_resource" | "missing_package" | "missing_entry" | "missing_resource" | "too_large" | "no_answer_path" | "load_failed" | "runtime_error" | "invalid_jump" | "unreachable_required" | "contradictory_scoring" | "invalid_model" | "unserved_file" | "no_viewport" | "fixed_width" | "overflow";
+        check: "model" | "resources" | "paths" | "answer" | "render";
+        kind: "too_large" | "path_escape" | "linked_file" | "foreign_resource" | "missing_package" | "missing_entry" | "missing_resource" | "no_answer_path" | "load_failed" | "runtime_error" | "cycle" | "invalid_jump" | "unreachable_required" | "contradictory_scoring" | "invalid_model" | "unserved_file" | "no_viewport" | "fixed_width" | "overflow";
         severity: "function" | "design" | "security";
         file?: string | undefined;
         target?: string | undefined;

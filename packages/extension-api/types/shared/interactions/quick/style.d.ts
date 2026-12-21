@@ -45,14 +45,14 @@ declare const styleContent: v.StrictObjectSchema<{
         layout: "dashboard" | "editorial" | "ledger";
         palette: "ink" | "paper" | "mint";
         typeface: "sans" | "serif" | "mono";
-        density: "compact" | "normal" | "airy";
+        density: "normal" | "airy" | "compact";
         id: string;
         label: string;
     }[], 2, undefined>, v.MaxLengthAction<{
         layout: "dashboard" | "editorial" | "ledger";
         palette: "ink" | "paper" | "mint";
         typeface: "sans" | "serif" | "mono";
-        density: "compact" | "normal" | "airy";
+        density: "normal" | "airy" | "compact";
         id: string;
         label: string;
     }[], 50, undefined>]>;
@@ -72,14 +72,14 @@ export declare const styleFrameSchema: v.ObjectSchema<{
         layout: "dashboard" | "editorial" | "ledger";
         palette: "ink" | "paper" | "mint";
         typeface: "sans" | "serif" | "mono";
-        density: "compact" | "normal" | "airy";
+        density: "normal" | "airy" | "compact";
         id: string;
         label: string;
     }[], 2, undefined>, v.MaxLengthAction<{
         layout: "dashboard" | "editorial" | "ledger";
         palette: "ink" | "paper" | "mint";
         typeface: "sans" | "serif" | "mono";
-        density: "compact" | "normal" | "airy";
+        density: "normal" | "airy" | "compact";
         id: string;
         label: string;
     }[], 50, undefined>]>;
