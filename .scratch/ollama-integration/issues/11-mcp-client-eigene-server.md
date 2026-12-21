@@ -9,7 +9,7 @@ stage: verify
 
 **Blocked by:** 09, 10
 
-**Status:** ready-for-agent
+**Status:** resolved
 
 [Spec](../spec.md) · [ADR 0029](../../../docs/adr/0029-ollama-als-eigener-anbieter.md)
 
@@ -34,3 +34,4 @@ stage: verify
 - 2026-12-19, Review: abnehmen — Server nur aus Minimaps Einstellungen, mit Valibot gelesen, Start beim ersten Lauf mit Werkzeugen über argv ohne Shell, `foreign-mcp` immer mit Freigabe, Freigabe je Werkzeug nur im Speicher und an den Eintrag gebunden (G35), Server enden mit Session und App, geschlossene Gründe gegen den Fake getestet.
 - 2026-12-19, Nacharbeit: Server je Ordner gelten auch für Worktrees am Ort ab Werk `<Umgebung>.worktrees/<Name>` (1bdbcd3da; ein eigener Ort aus „Workflow konfigurieren“ nicht); fremde Werkzeugnamen bekommen einen Hash des Originals, wenn das Bereinigen oder Kürzen sie ändert, und der Fingerabdruck der Freigabe nennt Eintrag und Werkzeug (8159df4f2); das Formular markiert und nennt das falsche Feld (07eb344b0). Nur lokal geprüft, CI steht aus.
 - 2026-12-19, Orchestrator: Nacharbeit aus den Reviews und Merge von main (afba17575) volle CI grün auf ab3885d5c (Lauf 50507357497, macOS, Windows, Paket, alle E2E-Stufen).
+- 2026-12-20, Nutzer: geschlossen. PR #126 in main (eb6fa67d6), CI grün. Offen: Fremde Server sind nicht auf den Arbeitsordner begrenzt (G38); der Start mit `npx` aus dem Finder unter macOS wird in 12 geprüft.

@@ -1,6 +1,7 @@
 ---
 title: "Kosten und Analytics"
 description: "Tokens, Kosten und Dauer der Sessions eines Ordners, nach Epic, Feature, Ticket, Ticket-Typ, Session, Provider, Modell und Effort."
+sessions: ["c7e2929c-bb11-4ad2-aa14-fec5d328e19a"]
 ---
 
 # Kosten und Analytics
