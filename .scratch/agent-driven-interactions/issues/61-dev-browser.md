@@ -1,3 +1,7 @@
+---
+stage: verify
+---
+
 # 61: Dev-Browser aus der Session öffnen
 
 **What to build:** Öffne über open_dev_browser die registrierte Studio-Quelle der Session und erhalte die Gesprächsposition.
@@ -24,10 +28,12 @@ Die bestehenden Tests um die folgenden Fälle erweitern. Nur isolierte Fixtures 
 
 ## Abnahmekriterien
 
-- [ ] Ein zweiter Aufruf nutzt dieselbe Instanz. Fremde Session, freie URL und ungeprüfter Pfad werden abgelehnt. Die Quelle stammt aus dem vorhandenen Studio-Register.
+- [x] Ein zweiter Aufruf nutzt dieselbe Instanz. Fremde Session, freie URL und ungeprüfter Pfad werden abgelehnt. Die Quelle stammt aus dem vorhandenen Studio-Register.
 - [ ] Der Einstieg ist aus nativem Composer, Terminal und Interaktionsrahmen erreichbar. Kein Agentenaufruf öffnet einen zweiten Schreiber.
-- [ ] Ein Test weist nach, dass beim Öffnen noch keine Prüffreigabe besteht. Nicht verfügbare Provider zeigen einen Grund.
-- [ ] Zwei parallele Aufrufe derselben Bindung öffnen genau eine Ansicht. Zwei Sessions mit gleichnamigen Prototypen bleiben getrennt. Ein fehlendes oder mehrdeutiges Ziel liefert einen lokalisierten Grund.
-- [ ] dev_status enthält weder Nutzereingaben noch Dokumentinhalt. dev_close und Verbindungsende entziehen nur den eigenen Zugriff. Der Nutzerentwurf, Composer mit Anhängen und Leseposition bleiben erhalten.
+- [x] Ein Test weist nach, dass beim Öffnen noch keine Prüffreigabe besteht. Nicht verfügbare Provider zeigen einen Grund.
+- [x] Zwei parallele Aufrufe derselben Bindung öffnen genau eine Ansicht. Zwei Sessions mit gleichnamigen Prototypen bleiben getrennt. Ein fehlendes oder mehrdeutiges Ziel liefert einen lokalisierten Grund.
+- [x] dev_status enthält weder Nutzereingaben noch Dokumentinhalt. dev_close und Verbindungsende entziehen nur den eigenen Zugriff. Der Nutzerentwurf, Composer mit Anhängen und Leseposition bleiben erhalten.
 
 ## Comments
+
+**2026-12-21, Übergabe (implement-feature):** Kriterien geprüft, Ticket in der Prüfspalte. Belege: 1 `tests/unit/main/studio/dev-browser.test.ts:99`, `:112`, `tests/unit/main/studio/sources.test.ts:64-124`. 3 `dev-browser.test.ts:140`, `DevBrowserEntry.test.ts:63`. 4 `dev-browser.test.ts:123`, `:149`, `:163`, `tests/unit/renderer/src/stores/studio-dev.test.ts:81`. 5 `dev-browser.test.ts:189-278`, `studio-dev.test.ts:30` (Entwurf, Composer mit Anhang, Leseposition; c99d593c3), A7 behoben (`dev-browser.test.ts:251`, `:265`), I10 behoben (`tool-gateway.ts:131-135`, `dev-browser.test.ts:278`); der Lesepositionstest ersetzt `navigate` durch einen Mock. Offen: 2 Einstieg aus Terminal-Kopf und Interaktionsrahmen vorhanden, aus dem nativen Composer nicht; `DevBrowserEntry.vue:36` blendet ihn für native Sessions aus und `DevBrowserEntry.test.ts:54` legt das fest (Plus-Menü laut `specs/dev-browser.md:7` fehlt). Kein zweiter Schreiber ist belegt (`dev-browser.test.ts:301`); A15 behoben (`replaces`, `DevBrowserEntry.test.ts:79`, `:93`). Endstand auf feature/agent-driven-interactions (9e84d00a5): npm run check — Tests 25473 grün, Typecheck/Lint grün, Einstiegsbudget nach Fix 948945 von 960203 Bytes; npm run quality grün (dead-code, Zyklen, Grenzen, Duplikate, Komplexität/CRAP mit frischer Coverage); E2E fake parallel bis auf Zwischenablage-Fälle grün (Windows-Zwischenablage auf dem Rechner gesperrt, Get-Clipboard scheitert ebenfalls; im Lauf davor grün), Lastfälle einzeln grün, E2E real 32/32.
