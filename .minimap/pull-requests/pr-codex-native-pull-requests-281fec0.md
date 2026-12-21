@@ -85,3 +85,8 @@ Alle Änderungen liegen unter `.scratch/native-pull-requests/`. Die Produktiv-Ap
 Die visuelle Abnahme steht aus. Die vollständige App-Test-Suite wurde für diesen Konzept-PR nicht ausgeführt.
 
 ## Übergaben
+
+## Kommentare
+
+- 2026-12-21 · Luis85 · Fortgesetzt: design, Arbeitsstand mit Haupt-Worktree und zusätzlichen Worktrees für parallele PRs, projektweite Übersicht und PR-Detailseite. Keine neuen Blocker oder Feedbackanfrage.
+- 2026-12-21 · Schnellprüfung nach Merge von main (`npm run check:fast -- 3054bbca8`) fehlgeschlagen. Hauptprozess und Tests meldeten `TS2307: Cannot find module 'fast-check'`. Nach Installation der fehlenden Pakete bestand diese Typprüfung. Die Oberfläche meldete `RangeError: Maximum call stack size exceeded` in vue-tsc.
