@@ -55,6 +55,14 @@ describe('Einträge der Kern-Erweiterungen für die Liste (erweiterungen/07)', (
         state: { kind: 'on' },
         parts: 'main'
       },
+      // Die Assistenten des Studios seit erweiterungen/31, frisch an; nach dem Studio, das sie nutzen.
+      {
+        id: 'studio-assistants',
+        name: { de: 'Assistenten des Studios', en: 'Studio assistants' },
+        origin: 'core',
+        state: { kind: 'on' },
+        parts: 'main'
+      },
       {
         id: 'system-monitor',
         name: { de: 'Systemmonitor', en: 'System monitor' },

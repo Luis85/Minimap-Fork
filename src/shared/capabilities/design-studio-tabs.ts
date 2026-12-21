@@ -5,8 +5,10 @@
  * `design-studio` sie stehen lässt. Kern- und Nutzer-Erweiterungen dürfen sie anbieten (Nutzer über `userParts`,
  * erweiterungen/26), eigene Fähigkeiten erklären dürfen Nutzer nicht (erweiterungen/38).
  *
- * Ein Reiter hat bis zu drei Teile: `entry` steht im Bereich „Studio“ der Seitenleiste über den Prototypen (Knopf,
- * Liste), `panel` nimmt die Seitenleiste ein, solange er offen ist, `stage` die Bühne der Studio-Seite. Die
+ * Ein Reiter hat bis zu vier Teile: `entry` steht im Bereich „Studio“ der Seitenleiste über den Prototypen (Knopf,
+ * Liste), `panel` nimmt die Seitenleiste ein, solange er offen ist, `stage` die Bühne der Studio-Seite, und `start`
+ * steht als Knopf auf der leeren Bühne vor „Prototyp öffnen“ (erweiterungen/31; vor seinem Klick zeigt das Studio die
+ * Liste und schließt offene Seitenleisten der Reiter). Die
  * Komponenten stehen in den Daten von `tabs()`, weil Komponenten einer Fähigkeit sonst Pflicht sind (`components`).
  *
  * Synchron: Das Studio liest die Reiter reaktiv. Ohne Node und Vue.
@@ -31,7 +33,9 @@ const studioTabSchema = v.object({
   /** Nimmt die Seitenleiste ein, solange der Reiter offen ist. */
   panel: v.optional(loadSchema),
   /** Nimmt die Bühne der Studio-Seite ein, solange der Reiter offen ist. */
-  stage: v.optional(loadSchema)
+  stage: v.optional(loadSchema),
+  /** Ein Knopf auf der leeren Bühne (erweiterungen/31). */
+  start: v.optional(componentSchema)
 })
 
 export type StudioTabParts = v.InferOutput<typeof studioTabSchema>

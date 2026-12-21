@@ -163,7 +163,11 @@ export const AREAS = [
   ['src/main/studio-assistants/', STUDIO],
   [`${RENDERER}studio/`, STUDIO],
   [`${COMPONENTS}studio/`, STUDIO],
-  [`${RENDERER}stores/personas`, STUDIO],
+  // Die Assistenten des Studios (erweiterungen/31): Interviews, Personas, Ideen und Recherche.
+  [`${RENDERER}studio-assistants/`, STUDIO],
+  [`${COMPONENTS}studio-assistants/`, STUDIO],
+  [`${RENDERER}stores/studio-assistants/`, STUDIO],
+  [`${RENDERER}plugins/studio-assistants/`, STUDIO],
   [`${RENDERER}composables/use-studio-`, STUDIO],
   [`${RENDERER}browser/`, BROWSER],
   [`${COMPONENTS}browser/`, BROWSER],

@@ -7,6 +7,11 @@ import { interviewMessages } from './studio-interview'
  * Schlüssel, damit sie mit ihrer Kern-Erweiterung (erweiterungen/31) ziehen können.
  */
 export const studioAssistants = {
+  /** Der Name der Kern-Erweiterung in der Liste der Erweiterungen (erweiterungen/31). */
+  title: 'Assistenten des Studios',
+  /** Rückfrage vor dem Beenden oder Abschalten (erweiterungen/31): Züge der Interviews und Ideen, die noch laufen. */
+  closing: (count: number) =>
+    count === 1 ? '1 Zug eines Assistenten wird abgebrochen.' : `${count} Züge der Assistenten werden abgebrochen.`,
   ...interviewMessages,
   insight,
   ideaConsent: {

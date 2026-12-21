@@ -63,6 +63,10 @@ Jedes Ereignis geht an jede dieser Arten von Verbindungen: window, extension-hos
 
 Keine Ereignisse.
 
+### `studio-assistants`
+
+Keine Ereignisse.
+
 ### `system-monitor`
 
 | Ereignis | Was geschah | Nutzlast | Beispiel der Nutzlast | Herkunft |

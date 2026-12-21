@@ -1,16 +1,17 @@
 <script setup lang="ts">
 /**
  * Der Bereich „Studio“ der Seitenleiste (design-studio/08, Q7, Q8, Q17, wie im
- * Clickdummy): erst Ideation und Interviews, dann Prototypen, darunter
+ * Clickdummy): erst die Einstiege der Reiter, dann Prototypen, darunter
  * „Nicht eingerichtet“ mit den Clickdummies ohne Prototyp. Über den Prototypen
  * der Abschnitt „Designsysteme“ (design-systems/05). Fehlerhafte Dateien
  * stehen mit ihrem Grund am Ende; sie halten die anderen nicht auf.
  * Ein Klick wählt (`studio.open`), ein Clickdummy wird dabei erst zum Prototyp.
  * Das Plus steht in der Kopfzeile des Bereichs (app-rahmen/66) und öffnet hier sein Menü.
  *
- * Über den Prototypen stehen die Einstiege der Reiter (erweiterungen/36): die eigenen (`builtInTabs`) und die aus
- * `design-studio.tabs`. Ist ein Reiter mit `panel` offen, nimmt er den Bereich ein; meldet er `back`, schließt er,
- * und der Fokus geht an seinen Einstieg (`data-studio-tab-entry`).
+ * Über den Prototypen stehen die Einstiege der Reiter aus `design-studio.tabs` (erweiterungen/36), etwa Interview,
+ * Ideen und Recherche der Assistenten (erweiterungen/31); das Studio hat keine eigenen. Ist ein Reiter mit `panel`
+ * offen, nimmt er den Bereich ein; meldet er `back`, schließt er, und der Fokus geht an seinen Einstieg
+ * (`data-studio-tab-entry`).
  */
 import { computed, nextTick, useId, useTemplateRef, watch } from 'vue'
 import { menuEntries } from '../../../../shared/commands'
@@ -21,13 +22,7 @@ import { useAnchoredMenu } from '../../composables/use-row-menu'
 import { toMenuItems, type MenuItem } from '../../menus/menu-items'
 import { useSessionsStore } from '../../stores/sessions'
 import { openWith, partComponent, useStudioTabs, type StudioTab } from '../../composables/use-studio-tabs'
-import { useInterviewsStore } from '../../stores/interviews'
-import { useResearchPoolStore } from '../../stores/research-pool'
-import { useStudioIdeasStore } from '../../stores/studio-ideas'
-import StudioAssistantEntries from './StudioAssistantEntries.vue'
-import StudioIdeas from './StudioIdeas.vue'
 import StudioOtherFiles from './StudioOtherFiles.vue'
-import StudioResearch from './StudioResearch.vue'
 import { useStudioDesignSystemApplyStore } from '../../stores/studio-design-system-apply'
 import { useStudioDesignSystemsStore } from '../../stores/studio-design-systems'
 import { useStudioStore } from '../../stores/studio'
@@ -41,41 +36,7 @@ const studio = useStudioStore()
 const designSystems = useStudioDesignSystemsStore()
 const designSystemApply = useStudioDesignSystemApplyStore()
 const home = useTemplateRef('home')
-const interviews = useInterviewsStore()
-const pool = useResearchPoolStore()
-const ideas = useStudioIdeasStore()
-/**
- * Die eigenen Reiter, soweit sie hier stehen (die Bühne des Interviews steht in `StudioView.vue`): der Einstieg der
- * Assistenten am Interview, Recherche vor Ideen (sind beide offen, steht die Recherche).
- */
-const builtInTabs = (): readonly StudioTab[] => [
-  {
-    key: 'studio:interview',
-    id: 'interview',
-    entry: StudioAssistantEntries,
-    open: () => interviews.visible,
-    close: () => {
-      interviews.visible = false
-    }
-  },
-  {
-    key: 'studio:research',
-    id: 'research',
-    panel: { component: StudioResearch },
-    open: () => pool.visible,
-    close: pool.close
-  },
-  {
-    key: 'studio:ideas',
-    id: 'ideas',
-    panel: { component: StudioIdeas },
-    open: () => ideas.visible,
-    close: () => {
-      ideas.visible = false
-    }
-  }
-]
-const tabs = useStudioTabs(builtInTabs)
+const tabs = useStudioTabs()
 const panel = computed(() => openWith(tabs.value, 'panel'))
 const panelView = computed(() => panel.value?.panel && partComponent(panel.value.panel))
 const entries = computed(() => tabs.value.filter((tab) => tab.entry !== undefined))

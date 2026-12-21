@@ -151,6 +151,23 @@ export const ALLOWED: { readonly [id: string]: readonly Allowed[] } = {
     },
     { member: 'localTools', reason: 'Das Werkzeug im Prozess für Ollama (G12), solange das Studio läuft.' }
   ],
+  'studio-assistants': [
+    {
+      member: 'assistants',
+      reason:
+        'Dienst des Kerns (Anbieter, Dialog, Bereich, Leasing eines Terminals), geteilt mit dem Workflow-Assistenten; Provider-Port und PTY schließen Q21 aus.'
+    },
+    {
+      member: 'research',
+      reason:
+        'Interviews, Recherche und Belege der Personas im lokalen Profil (Port `ResearchProfile`); die API v1 hat nur eigene Einstellungen.'
+    },
+    {
+      member: 'files',
+      reason: 'Personas und Fassungen der Ideen unter `.minimap/studio/` mit Schreibregeln; `api.files` liest nur Text.'
+    },
+    { member: 'registry', reason: 'Ordner des Fensters je Anfrage; die API v1 kennt keine Fenster.' }
+  ],
   inbox: [
     {
       member: 'ports.systemNotice',

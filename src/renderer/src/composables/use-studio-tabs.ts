@@ -1,9 +1,8 @@
 /**
- * Die Reiter des Studios (erweiterungen/36, Entscheidung 5): die eigenen (`builtIn`, heute die Assistenten
- * Interview, Recherche und Ideen, je Komponente der Teil, den sie zeigt; 31 verschiebt sie in eine eigene
- * Kern-Erweiterung) und die, die andere Erweiterungen über `design-studio.tabs` anbieten, in der Folge des
- * Registers. Nur die Komponenten des Studios (`StudioPanel.vue`, `StudioView.vue`) und sein Store lesen die
- * Fähigkeit.
+ * Die Reiter des Studios (erweiterungen/36, Entscheidung 5): die, die andere Erweiterungen über `design-studio.tabs`
+ * anbieten, in der Folge des Registers. Das Studio hat keine eigenen mehr; die Assistenten Interview, Recherche und
+ * Ideen sind die Kern-Erweiterung `studio-assistants` (erweiterungen/31). Nur die Komponenten des Studios
+ * (`StudioPanel.vue`, `StudioView.vue`) und sein Store lesen die Fähigkeit.
  *
  * Ein Anbieter, der `unavailable` antwortet (Bündel einer Nutzer-Erweiterung noch nicht geladen), hat keine Reiter;
  * er rechnet reaktiv neu, sobald es da ist. Geht ein Anbieter aus, fällt er aus dem Store `capabilities`; war einer
@@ -17,8 +16,8 @@ import type { ImplOf } from '../../../shared/capabilities'
 import type { StudioTabParts } from '../../../shared/capabilities/design-studio-tabs'
 import { useCapabilitiesStore } from '../stores/capabilities'
 
-/** Ein Teil, der die Seitenleiste oder die Bühne einnimmt: gleich da (eigene Reiter) oder erst beim Zeigen geladen. */
-type TabPart = { readonly component: object } | { readonly load: () => Promise<{ default: object }> }
+/** Ein Teil, der die Seitenleiste oder die Bühne einnimmt: erst beim Zeigen geladen. */
+type TabPart = { readonly load: () => Promise<{ default: object }> }
 
 export interface StudioTab {
   /** Eindeutig über alle Anbieter: Anbieter und `id`. */
@@ -27,6 +26,8 @@ export interface StudioTab {
   readonly entry?: object | undefined
   readonly panel?: TabPart | undefined
   readonly stage?: TabPart | undefined
+  /** Ein Knopf auf der leeren Bühne (erweiterungen/31). */
+  readonly start?: object | undefined
   readonly open: () => boolean
   readonly close: () => void
 }
@@ -71,11 +72,11 @@ export function closeProvidedStages(): void {
 }
 
 /**
- * Alle Reiter: erst die eigenen, dann die der Anbieter. Geht ein Anbieter aus, während einer seiner Reiter offen
- * ist, schließt das Studio ihn (sein Store bleibt sonst offen und zeigte ihn beim Wiederkommen).
+ * Alle Reiter der Anbieter. Geht ein Anbieter aus, während einer seiner Reiter offen ist, schließt das Studio ihn
+ * (sein Store bleibt sonst offen und zeigte ihn beim Wiederkommen).
  */
-export function useStudioTabs(builtIn: () => readonly StudioTab[]): ComputedRef<readonly StudioTab[]> {
-  const tabs = computed(() => [...builtIn(), ...providedTabs()])
+export function useStudioTabs(): ComputedRef<readonly StudioTab[]> {
+  const tabs = computed(() => providedTabs())
   watch(tabs, (now, before) => {
     const keys = new Set(now.map(({ key }) => key))
     for (const tab of before) if (!keys.has(tab.key) && tab.open()) tab.close()
@@ -88,12 +89,19 @@ const loaded = new WeakMap<object, Component>()
 
 /** Die Komponente eines Teils. Anbieter geben `load` als feste Funktion (Konstante im Modul). */
 export function partComponent(part: TabPart): Component {
-  if ('component' in part) return part.component as Component
   const known = loaded.get(part.load)
   if (known) return known
   const component = defineAsyncComponent(async () => (await part.load()).default as Component)
   loaded.set(part.load, component)
   return component
+}
+
+/**
+ * Ein Einstieg oder ein Knopf der leeren Bühne, der erst beim Zeigen lädt (erweiterungen/31): Anbieter geben ihn so
+ * in `tabs()`, ohne selbst Vue zu importieren.
+ */
+export function lazyTabComponent(load: () => Promise<{ default: object }>): object {
+  return defineAsyncComponent(async () => (await load()).default as Component)
 }
 
 /** Der erste offene Reiter mit diesem Teil. */

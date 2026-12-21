@@ -6,8 +6,9 @@ import { browser } from '@src/shared/contract/browser'
 import { emptyGuest, type GuestState } from '@src/shared/browser'
 import { surfaceOf } from '@src/renderer/src/browser/tabs'
 import { useBrowserTabsStore } from '@src/renderer/src/stores/browser-tabs'
-import { useInterviewsStore } from '@src/renderer/src/stores/interviews'
+import { useInterviewsStore } from '@src/renderer/src/stores/studio-assistants/interviews'
 import { useStudioStore } from '@src/renderer/src/stores/studio'
+import { providePluginSlots } from '@src/renderer/src/plugins'
 import { useViewStore } from '@src/renderer/src/stores/view'
 import { fakeApi } from '../../../api-module'
 
@@ -46,7 +47,9 @@ describe('Browser-Tabs des Studios', () => {
 
   it('öffnet eine Quelle als Tab, zeigt das Studio und merkt sich die Tabs', async () => {
     answerOpen()
-    // Das Studio meldet seinen Sprung mit seinem Store an (bis erweiterungen/36).
+    // Das Studio meldet seinen Sprung mit seinem Store an (bis erweiterungen/36). Das Interview ist ein Reiter der
+    // Assistenten auf der Bühne (`design-studio.tabs`, erweiterungen/31): Ihre Beiträge stehen wie im Fenster.
+    providePluginSlots()
     useStudioStore()
     const interviews = useInterviewsStore()
     interviews.visible = true

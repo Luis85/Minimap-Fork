@@ -131,9 +131,9 @@
       // Der Haupt-Teil des Design-Studios (erweiterungen/36) mit seinen Routen: der einzige Teil des Zusammenbaus, der
       // `src/main/studio` kennt. Die Liste `plugins/index.ts` bleibt im Zusammenbau.
       { "name": "design-studio", "patterns": ["src/main/ipc/plugins/design-studio/**"] },
-      // Die Ideen der Assistenten lesen das Designsystem im Studio (`ideaDesignSystem`); bis die Assistenten eine
-      // Kern-Erweiterung mit `uses: ['design-studio']` sind (erweiterungen/31), eine eigene Zone statt `assembly`.
-      { "name": "ideation-routes", "patterns": ["src/main/ipc/routes/ideation.ts"] },
+      // Der Haupt-Teil der Assistenten des Studios (erweiterungen/31) mit seinen Routen: der einzige Teil des
+      // Zusammenbaus, der `src/main/studio-assistants` kennt. Er nutzt das Studio (`uses: ['design-studio']`).
+      { "name": "studio-assistants-plugin", "patterns": ["src/main/ipc/plugins/studio-assistants/**"] },
       // Der Host der Haupt-Teile (ohne die Liste `index.ts`) und der Router (erweiterungen/36): Haupt-Teile wie das
       // Studio nutzen ihn, ohne den Zusammenbau zu kennen.
       {
@@ -257,19 +257,14 @@
       // Das Studio: seine Logik, die Gäste der Chat-Vorschau, Sessions, Terminals und der Host der Teile.
       {
         "from": "design-studio",
-        "allow": [
-          "chat-preview",
-          "diagnostics",
-          "host",
-          "page",
-          "sessions",
-          "studio",
-          "studio-assistants",
-          "terminal",
-          "plugin-host"
-        ]
+        "allow": ["chat-preview", "diagnostics", "host", "page", "sessions", "studio", "terminal", "plugin-host"]
       },
-      { "from": "ideation-routes", "allow": ["page", "studio", "studio-assistants", "terminal", "plugin-host"] },
+      // Die Assistenten: ihre Logik, das Studio, das sie nutzen (Designsystem der Ideen, Hash der Leitlinien), und der
+      // Host der Teile.
+      {
+        "from": "studio-assistants-plugin",
+        "allow": ["page", "studio", "studio-assistants", "terminal", "plugin-host"]
+      },
       {
         "from": "assembly",
         "allow": [
@@ -295,7 +290,6 @@
           "sessions",
           "settings",
           "setup",
-          "studio-assistants",
           "system-monitor",
           "terminal",
           "windows",
@@ -306,7 +300,7 @@
           "page",
           "git-plugin",
           "design-studio",
-          "ideation-routes",
+          "studio-assistants-plugin",
           "plugin-host",
           "platform"
         ]

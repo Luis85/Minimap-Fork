@@ -26,7 +26,6 @@ import { useEnvironmentStore } from './environment'
 import { useNewSessionStore } from './new-session'
 import { NOTICE_TTL, useNoticesStore } from './notices'
 import { useSessionsStore } from './sessions'
-import { useInterviewsStore } from './interviews'
 import { useSidebarStore } from './sidebar'
 import { useViewStore } from './view'
 import { useWorkflowTemplatesStore } from './workflow-templates'
@@ -96,10 +95,10 @@ export const useStudioStore = defineStore('studio', () => {
     )
   })
 
-  // Ein Browser-Tab öffnet im Studio: Interview und die Reiter anderer Erweiterungen auf der Bühne zu, Seite auf
-  // (erweiterungen/30, 36). Die Gäste kennen das Studio nicht; dieser Store meldet es an.
+  // Ein Browser-Tab öffnet im Studio: die Reiter anderer Erweiterungen auf der Bühne zu (etwa das Interview der
+  // Assistenten, erweiterungen/31), Seite auf (erweiterungen/30, 36). Die Gäste kennen das Studio nicht; dieser Store
+  // meldet es an.
   useBrowserTabsStore().onStudioTab(async () => {
-    useInterviewsStore().visible = false
     closeProvidedStages()
     // Läuft das Studio nicht, öffnet keine Seite (erweiterungen/36).
     await useViewStore().navigatePluginPage(STUDIO_PAGE)

@@ -38,6 +38,7 @@ describe('Haupt-Teil der Worktrees (erweiterungen/08)', () => {
     expect(orderedMainPlugins.map(({ plugin }) => plugin.id)).toEqual([
       'git',
       'design-studio',
+      'studio-assistants',
       'system-monitor',
       'inbox',
       'canvas',

@@ -4,6 +4,9 @@ import { interviewMessages } from './studio-interview'
 import type { StudioAssistantsMessages } from '../de/studio-assistants'
 
 export const studioAssistants: StudioAssistantsMessages = {
+  title: 'Studio assistants',
+  closing: (count) =>
+    count === 1 ? '1 assistant turn will be cancelled.' : `${count} assistant turns will be cancelled.`,
   ...interviewMessages,
   insight,
   ideaConsent: {

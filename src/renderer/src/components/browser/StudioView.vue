@@ -2,18 +2,16 @@
 /**
  * Die Studio-Ansicht im Hauptbereich (design-studio/09, Q2): Tableiste,
  * Navigation, Modusleiste und darunter die Seite oder eine Fehlerfläche. Beim
- * ersten Zeigen kommen die Tabs der Umgebung zurück (Q18). Ist ein Reiter mit Bühne offen (eigener: das Interview;
- * sonst aus `design-studio.tabs`, erweiterungen/36), steht er statt Tableiste und Seite.
+ * ersten Zeigen kommen die Tabs der Umgebung zurück (Q18). Ist ein Reiter mit Bühne aus `design-studio.tabs` offen
+ * (erweiterungen/36; etwa das Interview der Assistenten, erweiterungen/31), steht er statt Tableiste und Seite. Auf
+ * der leeren Bühne stehen die Knöpfe `start` der Reiter (etwa „Ideen“) vor „Prototyp öffnen“.
  */
 import { computed, nextTick, onMounted, useTemplateRef } from 'vue'
-import { openWith, partComponent, providedTabs, useStudioTabs, type StudioTab } from '../../composables/use-studio-tabs'
-import { useInterviewsStore } from '../../stores/interviews'
+import { openWith, partComponent, providedTabs, useStudioTabs } from '../../composables/use-studio-tabs'
 import { useMessages } from '../../composables/use-i18n'
 import { useKeys } from '../../composables/use-keys'
 import { useBrowserMarkingStore } from '../../stores/browser-marking'
 import { useBrowserTabsStore } from '../../stores/browser-tabs'
-import { useResearchPoolStore } from '../../stores/research-pool'
-import { useStudioIdeasStore } from '../../stores/studio-ideas'
 import { useStudioStore } from '../../stores/studio'
 import { useStudioHandoffsStore } from '../../stores/studio-handoffs'
 import { useStudioNotesStore } from '../../stores/studio-notes'
@@ -25,7 +23,6 @@ import BrowserNavBar from './BrowserNavBar.vue'
 import BrowserTabBar from './BrowserTabBar.vue'
 import StudioDraftActions from './StudioDraftActions.vue'
 import StudioStage from './StudioStage.vue'
-import StudioInterview from '../studio/StudioInterview.vue'
 import StudioSideColumn from '../studio/StudioSideColumn.vue'
 import StudioDesignSystemBar from '../studio/StudioDesignSystemBar.vue'
 import StudioDesignSystemApplyPreview from '../studio/StudioDesignSystemApplyPreview.vue'
@@ -38,12 +35,8 @@ const store = useBrowserTabsStore()
 const comparison = useVisualReviewStore()
 const marking = useBrowserMarkingStore()
 const studio = useStudioStore()
-const ideas = useStudioIdeasStore()
-const pool = useResearchPoolStore()
 
 function showPrototypes(): void {
-  pool.visible = false
-  ideas.visible = false
   for (const tab of providedTabs()) if (tab.panel && tab.open()) tab.close()
   studio.showList()
 }
@@ -56,24 +49,13 @@ const secondary = computed(() => !!notes.draftNote || !!handoffs.preview)
 const showColumn = computed(
   () => notes.placement === 'column' && !notes.columnClosed && !!store.active?.prototypeId && !store.active.chat
 )
-const interviews = useInterviewsStore()
 const t = useMessages()
 const nav = useTemplateRef('nav')
-/** Der eigene Reiter mit Bühne (der Einstieg steht in `StudioPanel.vue`). */
-const builtInTabs = (): readonly StudioTab[] => [
-  {
-    key: 'studio:interview',
-    id: 'interview',
-    stage: { component: StudioInterview },
-    open: () => interviews.visible,
-    close: () => {
-      interviews.visible = false
-    }
-  }
-]
-const tabs = useStudioTabs(builtInTabs)
+const tabs = useStudioTabs()
 const staged = computed(() => openWith(tabs.value, 'stage'))
 const stageView = computed(() => staged.value?.stage && partComponent(staged.value.stage))
+/** Die Knöpfe der Reiter auf der leeren Bühne. */
+const starts = computed(() => tabs.value.filter((tab) => tab.start !== undefined))
 
 const visibleTab = computed(() => (stageView.value ? undefined : store.active))
 /** Ein Designsystem als Tab (design-systems/07): die Leiste und unter ihr die Vorschau von „Übernehmen“. */
@@ -132,17 +114,10 @@ useKeys({ 'studio-escape': () => !props.hidden && !stageView.value && marking.es
       <div class="state-card">
         <h2>{{ t.browser.empty.title }}</h2>
         <div class="row-buttons">
-          <button
-            type="button"
-            class="button primary"
-            data-idea-open
-            @click="
-              showPrototypes();
-              ideas.show()
-            "
-          >
-            {{ t.studioAssistants.ideas.heading }}
-          </button>
+          <!-- Vor dem Klick des Knopfs: die Liste und keine offene Seitenleiste eines Reiters. -->
+          <span v-for="tab in starts" :key="tab.key" class="tab-start" @click.capture="showPrototypes()">
+            <component :is="tab.start" />
+          </span>
           <button type="button" class="button open-prototype" @click="showPrototypes()">
             {{ t.browser.empty.open }}
           </button>
@@ -160,6 +135,10 @@ useKeys({ 'studio-escape': () => !props.hidden && !stageView.value && marking.es
 </template>
 
 <style scoped>
+.tab-start {
+  display: contents;
+}
+
 .studio {
   position: relative;
   display: flex;

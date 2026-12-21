@@ -11,6 +11,8 @@
  *   Quellen finden, bevor das Fenster sie wiederherstellt.
  * - Das Werkzeug im Prozess für Ollama bietet es dem Kern an (`localTools.offerStudio`), solange es läuft.
  * - Aufträge, die warten oder getippt werden, sind laufende Arbeit (`running`): Beenden und Abschalten fragen vorher.
+ * - Die Assistenten des Studios (erweiterungen/31) nutzen es und bieten den Hash der Leitlinien ihrer Fassungen an
+ *   (`ideaGuidance`); das Studio kennt sie nicht.
  */
 import { messages } from '../../../../shared/i18n/current'
 import { pathPlatformFor } from '../../../../shared/path-containment'
@@ -35,6 +37,7 @@ import { createHandoffsPending, studioSessionTools } from '../../../studio'
 import type { FolderLog } from '../../../diagnostics'
 import type { CoreContext } from '../core-context'
 import { defineMainPlugin } from '../define'
+import { createIdeaGuidance } from './guidance'
 import { routeStudioAreas } from './routes'
 import { browserTabsOf } from './sources'
 import { createAppStudioTool } from './tool'
@@ -81,7 +84,14 @@ function provide({ core, own }: Context) {
     })
   )
   own(core.localTools.offerStudio(tool.inProcess))
-  return { browser, tool, sessionTools: studioSessionTools(tool), handoffs: createHandoffsPending() }
+  return {
+    browser,
+    tool,
+    sessionTools: studioSessionTools(tool),
+    handoffs: createHandoffsPending(),
+    // Die Assistenten bieten den Hash der Leitlinien ihrer Fassungen an, solange sie laufen (erweiterungen/31).
+    ideaGuidance: createIdeaGuidance()
+  }
 }
 
 export const designStudioMain = defineMainPlugin(designStudioPlugin, {
@@ -95,7 +105,8 @@ export const designStudioMain = defineMainPlugin(designStudioPlugin, {
       dialog: core.system.dialog,
       browser: provided.browser,
       studioTool: provided.tool,
-      handoffs: provided.handoffs
+      handoffs: provided.handoffs,
+      guidanceOf: provided.ideaGuidance.of
     }),
   contributes: {
     environmentOpened: () => ({ dispose: () => undefined }),

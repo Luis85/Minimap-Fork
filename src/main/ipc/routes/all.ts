@@ -37,8 +37,7 @@ import type { Terminals } from '../../terminal'
 import { routeApp, type AppWindowShell } from './app'
 import type { AgentProvider } from '../../ports/agent-provider'
 import { routeWorkflowAssistant } from './workflow-assistant'
-import { routeInterviews } from './interviews'
-import { routeIdeation } from './ideation'
+import { assistantsOf } from './assistants'
 import { prAutomation } from './pr-automation'
 import { routeAutopilot } from './autopilot'
 import { routeClipboard } from './clipboard'
@@ -77,8 +76,6 @@ import { routeMcpProject } from './mcp-project'
 import { routeSetup } from './setup'
 import { routeBrowser } from './browser'
 import { routeShell } from './shell'
-import { routePersonas } from './personas'
-import { routeResearchPool } from './research-pool'
 import { routeTerminal } from './terminal'
 import { routeWorkflow, type WorkflowParts } from './workflow'
 import { routeWorkflowRuns, type RunActors } from './workflow-runs'
@@ -279,7 +276,9 @@ export function routeAll(router: AppRouter, parts: RouteDependencies): Disposabl
   })
   // Was die Kern-Erweiterungen aus dem Zusammenbau bekommen; fehlt eine, bleibt der Rest unberührt. Die Routen von
   // Git meldet die feste Erweiterung Git an (architecture/130).
-  const pluginParts = { ...parts, worktreeHolds, setupAllowed }
+  // Der Dienst der Assistenten (erweiterungen/31): für den Workflow-Assistenten und die Assistenten des Studios.
+  const assistants = assistantsOf(parts)
+  const pluginParts = { ...parts, worktreeHolds, setupAllowed, assistants }
   // Der Katalog eigener Ereignisse der Erweiterungen: Senden und Nachlesen (erweiterungen/16).
   const extensionEvents = extensionEventsOf(parts, registry)
   // Vor dem Abschalten einer Kern-Erweiterung: Felder aller Fenster, dann ihre laufende Arbeit (erweiterungen/08).
@@ -306,8 +305,6 @@ export function routeAll(router: AppRouter, parts: RouteDependencies): Disposabl
   const pluginEvents = pluginEventCatalog(plugins.running)
   // `events_since` für Agenten liest mit demselben Katalog (architecture/126).
   connectExtensionEvents(parts, accepted)
-  const lease: Terminals['withBackgroundLease'] = (id, work) => terminals.withBackgroundLease(id, work)
-  const assistants = { provider: parts.assistantProvider, registry, files, dialog: system.dialog, scopeOf, lease }
   // Auslöser und Warteknoten der Workflows hören auf den Strom und lesen nach wie eine Verbindung (architecture/129).
   const feed = parts.localEvents && { every: parts.localEvents.every, since }
   const runRoutes = routeWorkflowRuns(router, { ...parts, feed, interceptors })
@@ -370,10 +367,6 @@ export function routeAll(router: AppRouter, parts: RouteDependencies): Disposabl
         log
       }),
       routeWorkflowAssistant(router, assistants),
-      routeInterviews(router, assistants, parts.research),
-      routeIdeation(router, assistants),
-      routePersonas(router, files, registry, parts.research),
-      routeResearchPool(router, parts.research, registry),
       routeSearch(router, files, registry, scopeOf, log, parts.searches, parts.texts),
       runRoutes,
       routeWorkflows(router, files, registry, projectWrites),

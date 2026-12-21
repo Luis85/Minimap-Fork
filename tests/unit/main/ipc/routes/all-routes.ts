@@ -30,10 +30,17 @@ export function allRoutes(parts: Record<string, unknown> = {}) {
       sessionIdOf: () => undefined,
       pty: {},
       preview: { studio: {} },
-      // Die Gäste des Kerns (erweiterungen/30); das Studio meldet sich erst beim Start an (36).
-      guests: { studio: {} },
-      // Die Inbox baut ihre Dienste beim Start (erweiterungen/08): ihr Journal antwortet nicht.
-      ports: { inboxJournal: () => async () => ({ reason: 'unavailable' }) },
+      // Die Gäste des Kerns (erweiterungen/30); das Studio meldet sich erst beim Start an (36). Die Assistenten des
+      // Studios (erweiterungen/31) starten es mit, darum melden Gäste und Ollama-Werkzeug sich an und ab.
+      guests: {
+        studio: { onHostEvent: () => ({ dispose() {} }) },
+        register: () => ({ dispose() {} }),
+        isChat: () => false
+      },
+      localTools: { offerStudio: () => ({ dispose() {} }) },
+      // Die Inbox baut ihre Dienste beim Start (erweiterungen/08): ihr Journal antwortet nicht. Das Studio legt seine
+      // Aufnahmen erst bei Gebrauch ab.
+      ports: { inboxJournal: () => async () => ({ reason: 'unavailable' }), captureStore: () => ({}) },
       agentProvider: {},
       policy: {},
       log: { error: () => {}, warn: () => {}, info: () => {} },

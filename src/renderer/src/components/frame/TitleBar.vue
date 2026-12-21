@@ -22,7 +22,6 @@ import type { Environment } from '../../../../shared/environment'
 import { api } from '../../app/api'
 import { historyShortcut } from '../../frame/history-keys'
 import { rightToggle } from '../../frame/right-draft'
-import { useInterviewsStore } from '../../stores/interviews'
 import { useMessages } from '../../composables/use-i18n'
 import { useDocumentFocusStore } from '../../stores/document-focus'
 import { useDrawerStore } from '../../stores/drawer'
@@ -33,7 +32,6 @@ import ProjectSetup from '../setup/ProjectSetup.vue'
 import TitleBarShell from './TitleBarShell.vue'
 defineProps<{ environment?: Environment | undefined }>()
 
-const interviews = useInterviewsStore()
 const t = useMessages()
 // Der Ordnerumschalter wird wie der Zähler erst in einer geöffneten Umgebung gebraucht.
 const FolderSwitcher = defineAsyncComponent(() => import('../start/FolderSwitcher.vue'))
@@ -104,19 +102,6 @@ onScopeDispose(drawer.handleRightFocus(() => rightToggleButton.value?.focus()))
       <span class="space"></span>
       <!-- Hinweis und Dialog „Projekt einrichten …“ (setup-onboarding/01). -->
       <ProjectSetup :environment-name="environment.name" />
-      <!-- Das Interview steht auf der Seite des Studios: ohne Studio kein Knopf (erweiterungen/36). -->
-      <button
-        v-if="interviews.available"
-        type="button"
-        class="bar-button"
-        data-ideate-global
-        :title="t.studioAssistants.interview.open"
-        :aria-label="t.studioAssistants.interview.open"
-        :inert="drawerOpen"
-        @click="interviews.open()"
-      >
-        <AppIcon name="chat" />
-      </button>
     </div>
     <template #end>
       <button
