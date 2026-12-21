@@ -8,6 +8,7 @@ import { useEnvironmentStore } from '../../stores/environment'
 import { usePrDraftsStore } from '../../stores/pr-drafts'
 import { useProviderSettingsStore } from '../../stores/provider-settings'
 import { useWorkContextsStore } from '../../stores/work-contexts'
+import { canApprove } from '../../sessions/native-options'
 import { draftTarget } from '../../sessions/sidebar-chat'
 import { draftBranch, draftTitle, fillPrPrompt, suggestedBase } from '../../work-contexts/pr-draft'
 
@@ -32,6 +33,26 @@ const creating = computed(() => !props.pr && !props.planning)
 const key = computed(() => (props.pr ? 'pr:' + props.pr.id : (props.planning ? 'plan:' : 'new:') + context.value))
 const draft = computed(() =>
   drafts.get(key.value, draftTarget(providers.preferred, providers.current?.disabled ?? []).instanceId)
+)
+const models = ref<string[]>([])
+const approval = ref(false)
+let pending = 0
+watch(
+  () => draft.value.provider,
+  async (provider) => {
+    const version = ++pending
+    models.value = []
+    approval.value = false
+    try {
+      const reply = await api.native.capabilities(provider)
+      if (version !== pending || !('value' in reply)) return
+      models.value = reply.value.models.map((model) => model.id)
+      approval.value = canApprove(reply.value)
+    } catch {
+      /* Beim Senden wird die Verfügbarkeit erneut geprüft. */
+    }
+  },
+  { immediate: true }
 )
 const baseId = useId()
 const input = ref<HTMLTextAreaElement>()
@@ -185,11 +206,29 @@ async function send() {
           <option value="">{{ words.template }}</option>
           <option v-for="item in templates" :key="item.title" :value="item.text">{{ item.title }}</option>
         </select>
-        <select v-model="draft.provider" :disabled="!!draft.session" :aria-label="words.agent">
+        <select
+          v-model="draft.provider"
+          @change="
+            draft.model = undefined;
+            draft.approval = false
+          "
+          :disabled="!!draft.session"
+          :aria-label="words.agent"
+        >
           <option :value="targets.claudeChat.instanceId">{{ words.claude }}</option>
           <option :value="targets.chat.instanceId">{{ words.codex }}</option>
         </select>
-        <span>{{ pr?.branch || (planning ? words.planning : words.local) }} · {{ words.readOnly }}</span>
+        <select v-if="models.length" v-model="draft.model" :aria-label="messages.nativeOptions.model">
+          <option :value="undefined">{{ messages.nativeOptions.providerDefault }}</option>
+          <option v-for="model in models" :key="model" :value="model">{{ model }}</option>
+        </select>
+        <label v-if="approval && !planning"
+          ><input type="checkbox" v-model="draft.approval" />{{ messages.nativeOptions.profiles.approval }}</label
+        >
+        <span
+          >{{ pr?.branch || (planning ? words.planning : words.local) }} ·
+          {{ draft.approval ? messages.nativeOptions.profiles.approval : words.readOnly }}</span
+        >
         <button class="button" type="button" v-if="!inline && creating" @click="emit('cancel')">
           {{ messages.workContexts.cancel }}
         </button>

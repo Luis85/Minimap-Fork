@@ -59,7 +59,7 @@ onMounted(() => void prs.load())
 
 <template>
   <section class="pr-home">
-    <template v-if="!locked">
+    <template v-if="!locked && prs.snapshot">
       <label class="row"
         >{{ words.target }}
         <select v-model="selection">
