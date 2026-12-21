@@ -5,6 +5,7 @@ import { useMessages } from '../../composables/use-i18n'
 import type { usePrRanking } from '../../composables/use-pr-ranking'
 import { usePullRequestsStore } from '../../stores/pull-requests'
 import { active, nameOf } from '../../pull-requests/list'
+import { useSidebarActions } from '../../composables/use-sidebar-actions'
 import AppIcon from '../ui/AppIcon.vue'
 const props = defineProps<{
   pr: PullRequest
@@ -14,6 +15,7 @@ const props = defineProps<{
   ranking: ReturnType<typeof usePrRanking>
 }>()
 const store = usePullRequestsStore()
+const actions = useSidebarActions()
 const t = useMessages()
 const m = computed(() => t.value.pullRequests)
 const { editing, moving, marker, peers, move, step, start, over, drop, finish } = props.ranking
@@ -74,7 +76,12 @@ const status = computed(() => {
     >
       {{ pr.favorite ? '★' : '☆' }}
     </button>
-    <button class="pr-entry" @click="store.open(pr.id)">{{ nameOf(pr) }}<small>{{ subtitle }}</small></button>
+    <div class="pr-entry">
+      <button class="pr-title" @click="store.open(pr.id)">{{ nameOf(pr) }}</button>
+      <button v-if="pr.contextId" class="pr-source" @click="actions.openWorkContext(pr.contextId)">
+        {{ subtitle }}</button
+      ><small v-else>{{ subtitle }}</small>
+    </div>
     <div class="state">{{ stage }}<small>{{ status }}</small></div>
     <div v-if="expanded" class="pr-row controls" @keydown.esc="editing = undefined">
       <button class="button" :disabled="first" @click="move(pr, 0)">
@@ -134,6 +141,25 @@ const status = computed(() => {
 .pr-entry {
   flex: 1;
   min-width: 100px;
+}
+.pr-title,
+.pr-source {
+  display: block;
+  text-align: start;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+  overflow-wrap: anywhere;
+}
+.pr-source {
+  font-size: var(--text-s);
+  color: var(--muted);
+}
+.pr-source:hover,
+.pr-title:hover {
+  text-decoration: underline;
 }
 .state {
   text-align: end;

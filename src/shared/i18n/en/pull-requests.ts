@@ -2,6 +2,10 @@ import type { PullRequestsMessages } from '../de/pull-requests'
 
 export const pullRequests: PullRequestsMessages = {
   title: 'Pull requests',
+  result: 'Review result',
+  ciReady: 'GitHub checks passed',
+  ciOpen: 'GitHub checks pending or failed',
+  recheck: 'Earlier findings refer to a different commit. Reassess the review scope.',
   allPullRequests: 'All pull requests',
   newWorkContext: 'Create work context with PR',
   newPr: 'New PR',

@@ -2,6 +2,7 @@ import { mount, flushPromises } from '@vue/test-utils'
 import { createPinia, setActivePinia } from 'pinia'
 import { describe, expect, it, vi } from 'vitest'
 import type { PrSnapshot, PullRequest } from '@src/shared/pull-requests'
+import PrFilters from '@src/renderer/src/components/pull-requests/PrFilters.vue'
 import PrList from '@src/renderer/src/components/pull-requests/PrList.vue'
 import { usePullRequestsStore } from '@src/renderer/src/stores/pull-requests'
 import PrIntegration from '@src/renderer/src/components/pull-requests/PrIntegration.vue'
@@ -53,6 +54,32 @@ async function prepare() {
 }
 
 describe('PR-Liste', () => {
+  it('zählt offene und blockierte PRs je Arbeitsstand unabhängig von Suchbegriff und Rang', async () => {
+    const { store, pinia } = await prepare()
+    store.snapshot = {
+      ...store.snapshot!,
+      items: [
+        { ...item('a'), contextId: 'a' },
+        { ...item('b'), contextId: 'a', blockers: ['#9'] },
+        { ...item('c'), contextId: 'a', closed: true, blockers: ['#9'] },
+        { ...item('d'), contextId: 'b' },
+        item('e')
+      ]
+    }
+    store.query = 'anderer Titel'
+    const wrapper = mount(PrFilters, {
+      props: {
+        names: new Map([
+          ['a', 'Export'],
+          ['b', 'Import']
+        ])
+      },
+      global: { plugins: [pinia] }
+    })
+    expect(wrapper.get('option[value="a"]').text()).toBe('Export · 2 Offen · 1 Blockiert')
+    expect(wrapper.get('option[value="b"]').text()).toBe('Import · 1 Offen · 0 Blockiert')
+    wrapper.unmount()
+  })
   it('sendet bei gefiltertem Ziehen nur die geänderte Teilmenge mit der Revision', async () => {
     const { store, pinia } = await prepare()
     store.filter = 'favorites'

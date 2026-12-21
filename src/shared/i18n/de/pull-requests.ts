@@ -1,5 +1,9 @@
 export const pullRequests = {
   title: 'Pull Requests',
+  result: 'Prüfergebnis',
+  ciReady: 'GitHub-Prüfungen bestanden',
+  ciOpen: 'GitHub-Prüfungen offen oder fehlgeschlagen',
+  recheck: 'Ältere Befunde beziehen sich auf einen anderen Commit. Prüfumfang erneut bewerten.',
   allPullRequests: 'Alle Pull Requests',
   newWorkContext: 'Arbeitsstand mit PR anlegen',
   newPr: 'Neuer PR',

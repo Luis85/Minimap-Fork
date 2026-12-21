@@ -3,12 +3,29 @@ import { computed } from 'vue'
 import { prStages } from '../../../../shared/pull-requests'
 import { useMessages } from '../../composables/use-i18n'
 import { usePullRequestsStore } from '../../stores/pull-requests'
-import { filters } from '../../pull-requests/list'
+import { active, matchesFilter, filters } from '../../pull-requests/list'
 import AppIcon from '../ui/AppIcon.vue'
 const store = usePullRequestsStore()
 defineProps<{ names: ReadonlyMap<string, string> }>()
 const t = useMessages()
 const m = computed(() => t.value.pullRequests)
+const counts = computed(() => {
+  const groups = new Map<string, { open: number; blocked: number }>()
+  for (const item of store.items.filter(active)) {
+    if (!item.contextId) continue
+    const tally = groups.get(item.contextId) ?? { open: 0, blocked: 0 }
+    tally.open++
+    if (matchesFilter(item, 'blocked', null)) tally.blocked++
+    groups.set(item.contextId, tally)
+  }
+  return groups
+})
+function scope(id: string, title: string) {
+  const count = counts.value.get(id)
+  return count
+    ? title + ' · ' + count.open + ' ' + m.value.open + ' · ' + count.blocked + ' ' + m.value.filters.blocked
+    : title
+}
 const owners = computed(() => [...new Set(store.items.flatMap((p) => (p.owner ? [p.owner] : [])))].sort())
 </script>
 <template>
@@ -20,7 +37,7 @@ const owners = computed(() => [...new Set(store.items.flatMap((p) => (p.owner ? 
     <select :aria-label="m.context" v-model="store.context">
       <option value="">{{ m.allContexts }}</option>
       <option v-if="store.context && !names.has(store.context)" :value="store.context">{{ store.context }}</option>
-      <option v-for="[id, title] in names" :key="id" :value="id">{{ title }}</option>
+      <option v-for="[id, title] in names" :key="id" :value="id">{{ scope(id, title) }}</option>
     </select>
     <select v-model="store.stage" :aria-label="m.stage">
       <option value="">{{ m.stage }} · {{ m.filters.all }}</option>

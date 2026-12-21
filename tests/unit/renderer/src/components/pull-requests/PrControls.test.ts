@@ -172,6 +172,37 @@ describe('PR-Details und bestätigte GitHub-Aktionen', () => {
 })
 
 describe('Prüfung am Commit', () => {
+  it('trennt aktuelle Folgearbeit von älteren Befunden und der Freigabe', () => {
+    const { global, inspection } = setup()
+    const pr = item({
+      approvedAt: 100,
+      approval: inspection.head + ':' + inspection.base,
+      notes: [
+        {
+          text: 'Alter Hinweis',
+          verdict: 'correction',
+          head: 'alt',
+          base: inspection.base,
+          createdAt: 1,
+          resolved: true
+        },
+        {
+          text: 'PDF ergänzen',
+          verdict: 'followUp',
+          head: inspection.head,
+          base: inspection.base,
+          createdAt: 2,
+          resolved: true
+        }
+      ]
+    })
+    const view = mount(PrApproval, { props: { pr, inspection }, global })
+    expect(view.text()).toContain('PDF ergänzen')
+    expect(view.text()).toContain('Freigegeben')
+    expect(view.text()).toContain('Ältere Befunde')
+    expect(view.find('button').exists()).toBe(false)
+    view.unmount()
+  })
   it('verweigert die Freigabe mit offenen Punkten und lässt den sauberen Stand explizit freigeben', async () => {
     const { pr, store, global, inspection, changes } = setup()
     const view = mount(PrApproval, { props: { pr, inspection }, global })

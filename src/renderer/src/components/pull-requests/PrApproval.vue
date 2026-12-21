@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import PrReviewSummary from './PrReviewSummary.vue'
 import { usePullRequestsStore } from '../../stores/pull-requests'
 import { passed } from '../../../../shared/pr-checks'
 import { computed } from 'vue'
@@ -21,9 +22,9 @@ const unavailable = computed(
 )
 </script>
 <template>
-  <p v-if="approved" role="status">{{ m.approved }} · {{ inspection.head }}</p>
+  <PrReviewSummary :pr="pr" :inspection="inspection" />
   <button
-    v-else
+    v-if="!approved"
     class="button primary"
     :disabled="unavailable"
     @click="store.change({ kind: 'approve', id: pr.id, head: inspection.head, base: inspection.base })"

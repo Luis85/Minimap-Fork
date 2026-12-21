@@ -2,7 +2,7 @@
 schema_version: 2
 id: "pr-codex-native-pull-requests-281fec0"
 title: "Pull Requests im Arbeitsstand entwickeln, priorisieren und prüfen"
-stage: "in-development"
+stage: "in-review"
 owner: null
 claim:
   status: "open"
@@ -14,19 +14,19 @@ branch: "codex/native-pull-requests"
 base: "main"
 worktree: null
 created_at: "2026-12-18T06:02:18Z"
-updated_at: "2026-12-21T14:16:47.166Z"
+updated_at: "2026-12-21T14:56:40.546Z"
 github:
   number: 112
   url: "https://github.com/MichaelKayos/Minimap/pull/112"
   node_id: "PR_kwDOWAAyNc8AAAABX8UmCg"
   state: "open"
-  draft: true
+  draft: false
   author: "Luis85"
   assignees: []
   labels:
-    - "stage:in-development"
+    - "stage:in-review"
   milestone: null
-  head_sha: "9f83f23f03246aea0f18f015ee3b23e9d52d7563"
+  head_sha: "dea6cdda7974d8b5b8cbe4f4ae7d630ff82f76da"
   head_repository: "MichaelKayos/Minimap"
   cross_repository: false
   maintainer_can_modify: false
@@ -37,30 +37,28 @@ github:
   review_requests: []
   reviews: []
   checks:
-    passing: 11
-    failing: 2
-    pending: 0
-    skipped: 12
-    failing_names:
-      - "Coverage und fallow (Linux)"
-      - "CI grün"
-  additions: 13384
-  deletions: 404
-  changed_files: 205
+    passing: 14
+    failing: 0
+    pending: 1
+    skipped: 24
+    failing_names: []
+  additions: 14715
+  deletions: 407
+  changed_files: 218
   commits: 100
   comments: 0
   closing_issues: []
   created_at: "2026-12-18T06:02:18Z"
-  updated_at: "2026-12-21T14:16:44Z"
+  updated_at: "2026-12-21T14:56:08Z"
   closed_at: null
   merged_at: null
   merged_by: null
-  synced_at: "2026-12-21T14:16:47.166Z"
+  synced_at: "2026-12-21T14:56:40.546Z"
 ---
 
 # Pull Requests im Arbeitsstand entwickeln, priorisieren und prüfen
 
-`pr-codex-native-pull-requests-281fec0` · [#112](https://github.com/MichaelKayos/Minimap/pull/112) · Stufe: in-development
+`pr-codex-native-pull-requests-281fec0` · [#112](https://github.com/MichaelKayos/Minimap/pull/112) · Stufe: in-review
 
 ## Worum es geht
 
@@ -99,9 +97,10 @@ Ein Arbeitsstand bündelt mehrere Inkremente. Beim ersten Senden im PR-Composer 
 - [x] Prototyp visuell abgenommen. [Review mit Vorher-Nachher-Vergleich](https://github.com/MichaelKayos/Minimap/blob/codex/native-pull-requests/.scratch/native-pull-requests/research/arbeitsstand/review.md).
 - [x] Gezielte Tests zu PR-Datensätzen, Wiederanlauf, Rangfolge, lokalen Git-Merges, simuliertem GitHub und geschützter Agentenübergabe.
 - [x] Electron mit Testprofil unter Windows. Rang per Drag-and-drop geändert, nach Neustart geprüft, Review ohne Stufenwechsel geöffnet und Worktree-Aufräumen geprüft.
-- [x] `npm run quality:change -- --base dafd60385` auf dem integrierten Zwischenstand.
+- [x] `npm run quality:change -- --base dafd60385` auf dem integrierten Stand 6d89f6170, 212 geänderte Dateien ohne neue blockierende Befunde.
 - [ ] `npm run check:fast` lokal. Die vollständige Vue-Typprüfung stößt unter Windows auf `RangeError: Maximum call stack size exceeded`. Die Typprüfung unter Linux läuft in der CI.
-- [ ] Abschließende CI und Definition of Done am aktuellen Commit prüfen.
+- [x] [CI grün für 6d89f6170](https://github.com/MichaelKayos/Minimap/actions/runs/50820858055). Der Electron-Test zum Fortsetzen des Autopiloten traf beim ersten Lauf auf unvollständiges JSON. Die isolierte Wiederholung und der erneute Lauf der betroffenen CI-Gruppe bestanden.
+- [ ] Manuelle Abnahme, lokale Gesamtprüfung und abschließender Nachweis der Definition of Done sind noch offen.
 
 ## Von Hand prüfen
 
