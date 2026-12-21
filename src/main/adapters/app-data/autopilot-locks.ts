@@ -12,6 +12,7 @@ import type { AutopilotLocks } from '../../ports/autopilot-locks'
  * Löschen verwaister Dateien und kein Schreiben in die Datenbank.
  */
 export function autopilotLocks(directory: string): AutopilotLocks {
+  const acquired = new Map<string, string>()
   const held = new Map<string, DatabaseSync>()
   function key(root: string) {
     return folderKey(realpathSync.native(root), pathPlatform)
@@ -20,12 +21,14 @@ export function autopilotLocks(directory: string): AutopilotLocks {
     let db: DatabaseSync | undefined
     try {
       const id = key(root)
-      if (held.has(id)) return false
+      const requested = folderKey(root, pathPlatform)
+      if (held.has(id) || acquired.has(requested)) return false
       mkdirSync(directory, { recursive: true })
       db = new DatabaseSync(join(directory, createHash('sha256').update(id).digest('hex') + '.lock'))
       db.exec('BEGIN IMMEDIATE')
       if (!probe) {
         held.set(id, db)
+        acquired.set(requested, id)
         db = undefined
       }
       return true
@@ -39,18 +42,17 @@ export function autopilotLocks(directory: string): AutopilotLocks {
     acquire: (root) => take(root, false),
     busy: (root) => !take(root, true),
     release(root) {
-      let id: string
-      try {
-        id = key(root)
-      } catch {
-        return
-      }
+      const requested = folderKey(root, pathPlatform)
+      const id = acquired.get(requested)
+      if (!id) return
+      acquired.delete(requested)
       held.get(id)?.close()
       held.delete(id)
     },
     dispose() {
       for (const db of held.values()) db.close()
       held.clear()
+      acquired.clear()
     }
   }
 }

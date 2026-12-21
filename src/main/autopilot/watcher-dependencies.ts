@@ -18,6 +18,7 @@ import type { SyncHooks } from './sync'
 export interface AutopilotDependencies extends SyncHooks {
   /** Der Start ohne Klick (always-on-agents/03). */
   start(environmentPath: AbsolutePath, ticket: string, settings: TicketStartSettings): Promise<UnattendedStartOutcome>
+  merged?(root: AbsolutePath, tip: string): Promise<boolean>
   locks?: AutopilotLocks | undefined
   store: AutopilotStore
   /** Der Verlauf der Läufe (always-on-agents/07). */

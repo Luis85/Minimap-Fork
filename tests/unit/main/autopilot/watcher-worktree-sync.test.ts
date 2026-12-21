@@ -13,6 +13,8 @@ it('lässt geänderte Autopilot-Worktrees hängen und startet nach dem Vorspulen
   await settled()
   expect(started(w.start)).toEqual([])
   expect(w.autopilot.stateOf(ENV).stuck).toEqual([{ ticket: path('01'), worktree: tree.path, syncProblem: 'dirty' }])
+  expect(await w.autopilot.retry(ENV, path('01'))).toEqual({ reason: 'unknown' })
+  expect(started(w.start)).toEqual([])
   w.deps.afterFetch = async () => new Map()
   w.wakes.find((one) => !one.cancelled)!.run()
   await settled()

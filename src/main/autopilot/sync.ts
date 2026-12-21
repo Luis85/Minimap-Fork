@@ -23,8 +23,7 @@ function tracked(refs: string) {
 
 /** Der Ordner bleibt bei lokalen Änderungen unberührt, auch bei unversionierten Dateien. */
 export async function advance(git: GitCli, root: string, commit?: string, active: () => boolean = () => true) {
-  const status = parseCheckoutStatus(output(await git.status(root, 'removal')) ?? '')
-  if (!status || status.changes || status.conflicts) return 'dirty'
+  if (await dirty(git, root)) return 'dirty'
   if (!active()) return undefined
   if (output(await git.fastForward(root, commit)) === undefined) return 'diverged'
   return undefined
@@ -134,4 +133,9 @@ export function syncReader(hooks: SyncHooks, root: AbsolutePath, active: () => b
 export const afterTimeout = (ms: number, run: () => void): (() => void) => {
   const timer = setTimeout(run, ms)
   return () => clearTimeout(timer)
+}
+
+export async function dirty(git: GitCli, root: string) {
+  const status = parseCheckoutStatus(output(await git.status(root, 'removal')) ?? '')
+  return !status || !!status.changes || !!status.conflicts
 }

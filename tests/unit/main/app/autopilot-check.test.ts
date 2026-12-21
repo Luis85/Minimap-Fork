@@ -1,5 +1,13 @@
+import { writeFileSync } from 'node:fs'
+import { join } from 'node:path'
 import { expect, it } from 'vitest'
-import { checkStart, trustedProject } from '@src/main/app/autopilot-check'
+import { checkStart } from '@src/main/app/autopilot-check'
+import { reachable, trust, trustedProject } from '@src/main/app/autopilot-project'
+import { fakeGitCli, gitOutput } from '@tests/fakes/git-cli'
+import { listing } from '../git/worktree-watch-fakes'
+import { parts, run, useComposeFolder } from './compose-fakes'
+useComposeFolder()
+
 it.each(['git', 'claude', 'auth', 'trust', 'offline', 'locked'] as const)(
   'lehnt den Start bei %s ab',
   async (problem) => {
@@ -15,4 +23,24 @@ it('berücksichtigt nur bestätigtes Vertrauen für den eigenen Ordner', () => {
   expect(trustedProject(settings, ['/a'], 'posix')).toBe(true)
   expect(trustedProject(settings, ['/b'], 'posix')).toBe(false)
   expect(trustedProject(null, ['/a'], 'posix')).toBe(false)
+})
+
+it('prüft das Vertrauen des Hauptordners im konfigurierten Profil', async () => {
+  const app = parts()
+  const project = {
+    ...app,
+    gitCli: fakeGitCli({ listWorktrees: listing([]) }),
+    platform: { ...app.platform, shellVariables: async () => Object.fromEntries([['CLAUDE_CONFIG_DIR', run.folder]]) }
+  }
+  const file = join(run.folder, '.claude.json')
+  writeFileSync(file, JSON.stringify({ projects: { '/repo': { hasTrustDialogAccepted: true } } }))
+  expect(await trust(project, '/worktree')).toBe(true)
+  writeFileSync(file, '{}')
+  expect(await trust(project, '/worktree')).toBe(false)
+})
+it('prüft nur ein konfiguriertes Remote und meldet den fehlenden Upstream', async () => {
+  const upstream = gitOutput('*\0refs/heads/main\0origin\0refs/heads/main')
+  expect(await reachable(fakeGitCli({ upstream: gitOutput('') }), '/repo')).toBe(true)
+  expect(await reachable(fakeGitCli({ upstream, checkUpstream: gitOutput('ok') }), '/repo')).toBe(true)
+  expect(await reachable(fakeGitCli({ upstream, checkUpstream: { reason: 'timeout' } }), '/repo')).toBe(false)
 })

@@ -28,3 +28,22 @@ it.each([undefined, 0, 1])('zählt nur eigene ungemergte Prüfungen bei Grenze %
   await settled()
   expect(started(w.start)).toEqual([path('07')])
 })
+
+it('prüft den aktuellen HEAD auch nach einem Wechsel der Basis', async () => {
+  const w = world()
+  const tree = worktreeOf('01')
+  tree.automaticBranch = tree.branch!
+  tree.head = 'a'.repeat(40)
+  tree.state = { kind: 'merged' }
+  w.worktrees.push(tree)
+  w.board.tickets = [ticket('01', { stage: 'verify' }), ticket('02')]
+  w.deps.merged = async () => false
+  w.configure({ on: true, reviewLimit: 1 })
+  w.open()
+  await settled()
+  expect(started(w.start)).toEqual([])
+  w.deps.merged = async () => true
+  w.refresh()
+  await settled()
+  expect(started(w.start)).toEqual([path('02')])
+})

@@ -19,5 +19,8 @@ it('hält den fremden Anspruch genau sieben Tage und beachtet den lokalen Worktr
   const input = { tickets: [ticket('01')], claims, now: 100 + 7 * 86400000 }
   expect(queue(input)).toMatchObject({ remote: [{ branch: claims[0]?.branch }], pickable: [], stuck: [] })
   expect(queue({ ...input, now: input.now + 1 })).toMatchObject({ expired: [ticket('01').path], pickable: [] })
-  expect(queue({ ...input, worktrees: [ticketWorktree('01')] }).pickable).toHaveLength(1)
+  expect(queue({ ...input, worktrees: [ticketWorktree('01')] }).pickable).toHaveLength(0)
+  expect(
+    queue({ ...input, worktrees: [{ ...ticketWorktree('01'), branch: 'minimap/f/01-test' }] }).pickable
+  ).toHaveLength(1)
 })

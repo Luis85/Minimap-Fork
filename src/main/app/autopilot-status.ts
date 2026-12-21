@@ -10,16 +10,17 @@ export function statusLine(
   locks: AutopilotLocks | undefined,
   json: boolean
 ) {
+  const singleLine = (value: string) => value.replace(/[\r\n]/g, ' ')
   const locked = locks?.busy(root) ?? false
   const runs = runsView(history)
   if (json) return JSON.stringify({ version: 1, root, config, locked, runs })
   const { autopilotCli: words, autopilotRun } = messages().status
   const options = optionLine(config)
   return [
-    [config.on ? words.on : words.off, locked ? words.locked : words.free, root].join(' · '),
+    [config.on ? words.on : words.off, locked ? words.locked : words.free, singleLine(root)].join(' · '),
     options,
     ...runs.map((run) =>
-      [new Date(run.start).toJSON(), run.ticket, autopilotRun[run.result], run.cleanedAt && words.cleaned]
+      [new Date(run.start).toJSON(), singleLine(run.ticket), autopilotRun[run.result], run.cleanedAt && words.cleaned]
         .filter(Boolean)
         .join(' · ')
     )

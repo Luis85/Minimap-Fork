@@ -28,7 +28,7 @@ import type { AbsolutePath, ConnectionId } from '../../shared/brands'
 import type { AutopilotConfig } from '../../shared/autopilot/config'
 import { selectionOffer, type AdoptOutcome } from '../../shared/autopilot/selection-offer'
 import { adoptSelection } from './adopt-selection'
-import { ownedWorktrees } from './owned-worktrees'
+import { watcherRead } from './watcher-read'
 import { queueFor, selectedSettings, type Look } from './start-selection'
 import type { TicketStartSettings } from './start-ticket'
 import { manualRetry } from './retry'
@@ -78,6 +78,7 @@ interface Folder {
   on: boolean
   /** Der Fingerabdruck der Sessions der letzten Lesung oder Meldung; `undefined` vor der ersten. */
   print: string | undefined
+  readonly reader: ReturnType<typeof syncReader>
   readonly sync: ReturnType<typeof syncSchedule>
   readonly follower: Follower
   state: AutopilotView | undefined
@@ -137,27 +138,7 @@ export function createAutopilot(deps: AutopilotDependencies) {
     folder.cancelWake = later(Math.max(0, until - now()), () => touch(environmentPath))
   }
 
-  async function look(environmentPath: AbsolutePath): Promise<Look | undefined> {
-    const seenSince = now()
-    const sessions = await deps.sessionsOf(environmentPath)
-    remember(environmentPath, sessionPrint(sessions))
-    if (!sessions) return undefined
-    const workflow = await deps.workflowConfigOf(environmentPath)
-    // Unmittelbar vor dem Board: Es liest die Worktrees, die es in diesem Augenblick kennt.
-    const worktrees = deps.worktreesOf(environmentPath)
-    if (!worktrees) return undefined
-    const snapshot = await deps.boardOf(environmentPath, workflow.root)
-    if (snapshot.problem) return undefined
-    return {
-      owned: ownedWorktrees(worktrees),
-      claims: folders.get(keyOf(environmentPath))?.sync.claims(),
-      seenSince,
-      workflow,
-      snapshot,
-      worktrees,
-      sessions
-    }
-  }
+  const look = watcherRead(deps, remember, (root) => folders.get(keyOf(root)))
 
   /** Der Stand mit den Läufen des Ordners, wie die Fenster ihn bekommen. */
   const withRuns = (environmentPath: AbsolutePath, state: AutopilotState): AutopilotView => ({
@@ -243,7 +224,8 @@ export function createAutopilot(deps: AutopilotDependencies) {
     const candidates = ticketsToStart(facts)
     for (const ticket of folder && deps.sync ? folder.sync.pick(candidates, synced) : candidates) {
       const settings = selectedSettings(ticket, queue, config, () => currentQueue(environmentPath))
-      if (settings) void launch(environmentPath, ticket, { manual: false, settings })
+      if (settings)
+        void store.writing(environmentPath, () => launch(environmentPath, ticket, { manual: false, settings }))
     }
     // Solange eine alte lokale Auswahl gespeichert ist, das Angebot, sie zu übernehmen (Q109).
     const offer = selectionOffer(config.scope, snapshot.features)
@@ -402,6 +384,7 @@ export function createAutopilot(deps: AutopilotDependencies) {
     let synced = false
     return {
       sync,
+      reader,
       environmentPath,
       pages: new Map(),
       dialogs: new Set(),
@@ -413,8 +396,7 @@ export function createAutopilot(deps: AutopilotDependencies) {
       follower: follow<Look | undefined>({
         read: async () => {
           synced = await sync.beforeRead(() => store.writing(environmentPath, reader.run), config)
-          const found = await look(environmentPath)
-          return found && { ...found, issues: reader.issues() }
+          return look(environmentPath)
         },
         same: () => false,
         publish: (found) => decide(environmentPath, found, synced),

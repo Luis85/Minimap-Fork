@@ -22,7 +22,7 @@ import {
   createRunsStore,
   type UnattendedStart
 } from '../autopilot'
-import { remoteClaims, type Worktrees } from '../git'
+import { mergedIntoHead, remoteClaims, type Worktrees } from '../git'
 import type { NativeSessions, Sessions } from '../sessions'
 import { ticketClaim } from '../../shared/autopilot/queue'
 import { sessionLookup } from '../../shared/workflow/board'
@@ -81,7 +81,9 @@ function autopilotOf({
   const runs = createRunsStore(appData, log, pathPlatform)
   const store = createAutopilotStore(appData, log, pathPlatform)
   const autopilot = createAutopilot({
+    merged: (root, tip) => mergedIntoHead(gitCli, root, tip),
     afterFetch: async (root, remote, active) => {
+      const cleanupEnabled = () => active() && (headless?.config ?? store.config(root)).cleanupMerged
       const trees = ownedWorktrees(worktrees.viewsOf(root))
       const issues = await advanceOwned(
         gitCli,
@@ -89,9 +91,10 @@ function autopilotOf({
         trees,
         await activity.sessionsOf(root, true),
         pathPlatform,
-        active
+        active,
+        () => headless?.synced?.('advanced')
       )
-      if ((headless?.config ?? store.config(root)).cleanupMerged) {
+      if (cleanupEnabled()) {
         await cleanupOwned(
           root,
           trees.filter((tree) => !issues.has(tree.path)),
@@ -99,8 +102,7 @@ function autopilotOf({
           pathPlatform,
           () => activity.sessionsOf(root, true),
           async (tree) => {
-            if (!active() || !tree.head || !tree.branch || !(headless?.config ?? store.config(root)).cleanupMerged)
-              return false
+            if (!tree.head || !tree.branch || !cleanupEnabled()) return false
             return worktrees.cleanUpAutomatic(
               root,
               tree.path,

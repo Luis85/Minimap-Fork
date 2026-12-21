@@ -39,7 +39,7 @@ type QueueSession = Pick<Session, 'id' | 'status'> &
   Partial<Pick<Session, 'replaces' | 'archived' | 'location' | 'worktree'>>
 
 /** Ein Worktree aus `git worktree list`, wie der Beobachter ihn meldet. */
-type QueueWorktree = Pick<WorktreeView, 'path' | 'owner' | 'state' | 'since'>
+type QueueWorktree = Pick<WorktreeView, 'path' | 'owner' | 'state' | 'since'> & Partial<Pick<WorktreeView, 'branch'>>
 
 export interface RemoteClaim {
   feature: string
@@ -251,8 +251,12 @@ function ticketState(ticket: Ticket, input: QueueInput, column: string | undefin
 
 /** Neuester Anspruch zuerst. Mit Worktree gilt der lokale Stand (Q108). */
 function remoteTicket(input: QueueInput, ticket: Ticket, queue: AutopilotQueue) {
-  if (!input.claims || !isOpenWork(ticket) || ticketWorktreeAmong(input.worktrees, ticket)) return false
-  const claim = input.claims.find(({ feature, number }) => ownsTicket({ kind: 'ticket', feature, number }, ticket))
+  if (!input.claims || !isOpenWork(ticket)) return false
+  const claim = input.claims.find(
+    ({ feature, number, branch }) =>
+      ownsTicket({ kind: 'ticket', feature, number }, ticket) &&
+      !input.worktrees.some((tree) => tree.branch === branch && tree.state?.kind !== 'missing')
+  )
   if (!claim) return false
   const until = claim.time + 7 * 24 * 60 * 60 * 1000 + 1
   if (until <= (input.now ?? 0)) (queue.expired ??= []).push(ticket.path)

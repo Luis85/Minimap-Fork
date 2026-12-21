@@ -33,8 +33,9 @@ export function manualRetry({ look, startsOf, launch, store, platform }: RetryPa
   return async function retry(environmentPath: AbsolutePath, ticket: string): Promise<RetryOutcome> {
     const current = await look(environmentPath)
     if (!current) return { reason: 'unknown' }
-    if (queueFor(current, store.config(environmentPath)).remote?.some((entry) => entry.ticket === ticket))
-      return { reason: 'working' }
+    const queue = queueFor(current, store.config(environmentPath))
+    if (queue.stuck.some((entry) => entry.ticket.path === ticket && entry.syncProblem)) return { reason: 'unknown' }
+    if (queue.remote?.some((entry) => entry.ticket === ticket)) return { reason: 'working' }
     const { sessions, worktrees, snapshot } = current
     // Nach dem Warten geprüft: Ein zweites „Erneut starten“ kann inzwischen gestartet sein.
     const { starting, settling } = startsOf(environmentPath)
@@ -46,9 +47,11 @@ export function manualRetry({ look, startsOf, launch, store, platform }: RetryPa
     const last = store.memory(environmentPath).failures.find((failed) => failed.ticket === ticket)
     const settings = retrySettings(store.config(environmentPath), last)
     if (!store.take(environmentPath)) return { reason: 'unknown' }
-    const result = await launch(environmentPath, ticket, { manual: true, settings }).finally(() => {
-      if (!starting.size && !store.config(environmentPath).on) store.release(environmentPath)
-    })
+    const result = await store
+      .writing(environmentPath, () => launch(environmentPath, ticket, { manual: true, settings }))
+      .finally(() => {
+        if (!starting.size && !store.config(environmentPath).on) store.release(environmentPath)
+      })
     return 'reason' in result ? { reason: result.reason } : { sessionId: result.sessionId }
   }
 }

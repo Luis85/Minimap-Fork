@@ -1,4 +1,4 @@
-import { mkdtempSync, rmSync } from 'node:fs'
+import { mkdtempSync, rmSync, renameSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { expect, it } from 'vitest'
@@ -20,6 +20,23 @@ it('nur ein Wächter hält den Ordner, auch bei einer zweiten Verbindung oder an
   } finally {
     first.dispose()
     second.dispose()
+    rmSync(root, { recursive: true })
+  }
+})
+
+it('gibt auch nach dem Umbenennen genau die ursprüngliche Sperre frei', () => {
+  const root = mkdtempSync(join(tmpdir(), 'autopilot-'))
+  const before = mkdtempSync(join(root, 'ordner-'))
+  const after = join(root, 'neu')
+  const locks = autopilotLocks(root)
+  try {
+    expect(locks.acquire(before)).toBe(true)
+    renameSync(before, after)
+    locks.release(before)
+    renameSync(after, before)
+    expect(locks.busy(before)).toBe(false)
+  } finally {
+    locks.dispose()
     rmSync(root, { recursive: true })
   }
 })

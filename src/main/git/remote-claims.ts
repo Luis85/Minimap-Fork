@@ -15,8 +15,7 @@ export async function remoteClaims(git: GitCli, root: string, remote: string, ba
   for (const { name, tip, time } of branches.remote) {
     const owner = ownerOfBranch(name)
     if (owner?.kind !== 'ticket' || !tip) continue
-    if (commitCountOf(await git.countCommits(root, 'HEAD', tip)) === 0 || (await matchesSquash(root, 'HEAD', tip, git)))
-      continue
+    if (await mergedIntoHead(git, root, tip)) continue
     claims.push({ feature: owner.feature, number: owner.number, branch: name, time })
   }
   if (links && claims.length) await linkClaims(git, root, remote, base, links, claims)
@@ -35,4 +34,12 @@ async function linkClaims(
     const pulls = await links(urls.stdout.trim(), base)
     for (const claim of claims) claim.url = pulls.get(claim.branch)
   }
+}
+
+/** Maßstab für Remote-Ansprüche und Prüfbremse ist der ausgecheckte Stand, unabhängig von der gemerkten Basis. */
+export async function mergedIntoHead(git: GitCli, root: string, tip: string) {
+  return (
+    commitCountOf(await git.countCommits(root, 'HEAD', tip)) === 0 ||
+    (await matchesSquash(root, 'HEAD', tip, git)) === true
+  )
 }

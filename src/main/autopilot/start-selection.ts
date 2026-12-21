@@ -11,9 +11,10 @@ import type { TicketStartSettings } from './start-ticket'
 /** Was eine Lesung findet; ohne Lesung (`look` gibt `undefined`), solange der Wächter nicht alles kennt. */
 export interface Look {
   claims?: RemoteClaim[] | undefined
-  /** Wann die Lesung begann: Was danach scheiterte, kann sie nicht sehen. */
+  /** Eigene Worktrees, deren Stand noch nicht in HEAD steckt. */
   owned?: readonly WorktreeView[]
   issues?: ReadonlyMap<string, 'dirty' | 'diverged'> | undefined
+  /** Wann die Lesung begann: Was danach scheiterte, kann sie nicht sehen. */
   seenSince: number
   workflow: WorkflowConfig
   snapshot: WorkflowSnapshot
@@ -43,7 +44,7 @@ export function queueFor(
     const count = snapshot.tickets.filter((ticket) => {
       if (!isReviewColumn(columnOf(ticket, workflow), workflow)) return false
       const tree = ticketWorktreeAmong(owned, ticket)
-      return tree && tree.state?.kind !== 'merged' && tree.state?.kind !== 'missing'
+      return !!tree
     }).length
     if (count >= limit) queue.waitingReview = count
   }

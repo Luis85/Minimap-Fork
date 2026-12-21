@@ -1,5 +1,5 @@
 import { writeFile, rm } from 'node:fs/promises'
-import { expect, it } from 'vitest'
+import { expect, it, vi } from 'vitest'
 import { advanceOwned } from '@src/main/autopilot/advance-owned'
 import { realGitRepo } from '../git/real-git'
 import { worktreeOf } from './watcher-world'
@@ -17,16 +17,19 @@ it('spult nur saubere eigene Worktrees auf den passenden Remote-Branch vor', asy
   const before = await head()
   await git('-C', '../peer', ...commit)
   await git('fetch', 'team')
-  const advance = () => advanceOwned(cli, 'team', [tree], [], 'posix')
+  const advanced = vi.fn()
+  const advance = () => advanceOwned(cli, 'team', [tree], [], 'posix', () => true, advanced)
   await advance()
   expect(await head()).toEqual(before)
   tree.automaticBranch = branch
   await writeFile(tree.path + '/ungespeichert', 'Text')
   expect((await advance()).get(tree.path)).toBe('dirty')
+  expect((await advanceOwned(cli, 'unbekannt', [tree], [], 'posix')).get(tree.path)).toBe('dirty')
   expect(await head()).toEqual(before)
   await rm(tree.path + '/ungespeichert')
   expect((await advance()).size).toBe(0)
   expect(await head()).not.toBe(before)
+  expect(advanced).toHaveBeenCalledOnce()
   await git('-C', '../peer', ...commit)
   await git('fetch', 'team')
   await git('-C', '../tree', ...commit, '-m', 'lokal')
