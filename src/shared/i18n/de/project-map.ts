@@ -1,5 +1,8 @@
 import type { IdeaStatus, PrState, Stage } from '../../project-map'
 export const projectMap = {
+  locale: 'de-DE',
+  noTime: 'Stand unbekannt',
+  missingIdea: 'Unbekannte Idee',
   older: 'Auch Älteres',
   product: 'Im Studio öffnen',
   follow: 'fortgesetzt',

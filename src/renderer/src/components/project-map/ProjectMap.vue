@@ -40,7 +40,8 @@ const overviewSpace = ref(24)
 const showOverview = computed(() => !list.value && !!store.data.nodes.length)
 const synthetic = computed(() => node.value?.id.startsWith('group:'))
 const canOpen = computed(
-  () => node.value && !synthetic.value && node.value.stage !== 'idea' && node.value.stage !== 'pr'
+  () =>
+    node.value && !synthetic.value && node.value.stage !== 'idea' && (node.value.stage !== 'pr' || !!node.value.path)
 )
 const product = computed(() => !synthetic.value && (node.value?.stage === 'feature' || node.value?.stage === 'ticket'))
 const empty = computed(() => !store.data.nodes.length)
@@ -51,7 +52,31 @@ function refresh() {
 }
 watch([() => props.hidden, () => props.days, older], refresh, { immediate: true })
 onBeforeUnmount(() => store.reset())
-watch(node, (value) => emit('selected', value))
+watch(
+  () => node.value?.id,
+  () => emit('selected', node.value)
+)
+function deep() {
+  return node.value && node.value.stage !== 'feature' && node.value.stage !== 'idea'
+}
+function fitSelection() {
+  if (list.value) return
+  if (deep()) zoom.value = 'in'
+  if (selected.value)
+    void nextTick(() =>
+      scroller.value
+        ?.querySelector<HTMLElement>('[data-id="' + CSS.escape(selected.value ?? '') + '"]')
+        ?.scrollIntoView?.({ block: 'nearest', inline: 'nearest', behavior: 'instant' })
+    )
+}
+watch(list, fitSelection)
+watch(selected, fitSelection)
+function changeZoom(value: 'in' | 'out') {
+  if (value === 'out' && deep() && selected.value)
+    selected.value = lineage(index.value, selected.value).origin.find((item) => item.stage === 'feature')?.id
+  zoom.value = value
+  list.value = false
+}
 function restoreFocus() {
   void nextTick(() => (opener.value ?? heading.value)?.focus({ preventScroll: true }))
 }
@@ -76,8 +101,8 @@ function modified(event: KeyboardEvent) {
 }
 function onKey(event: KeyboardEvent) {
   if (modified(event)) return
-  if (event.key === '+' || event.key === '=') zoom.value = 'in'
-  else if (event.key === '-') zoom.value = 'out'
+  if (event.key === '+' || event.key === '=') changeZoom('in')
+  else if (event.key === '-') changeZoom('out')
   else if (event.key === 'Escape') selected.value = undefined
   else if (event.key.toLowerCase() === 'n') nextWaiting()
   else return
@@ -103,7 +128,8 @@ function studio() {
         <h1 id="project-map-title" ref="heading" tabindex="-1" class="page-title">{{ t.title }}</h1>
         <MapActions
           v-model:list="list"
-          v-model:zoom="zoom"
+          :zoom="zoom"
+          @update:zoom="changeZoom"
           v-model:older="older"
           :count="waiting.length"
           @next="nextWaiting"

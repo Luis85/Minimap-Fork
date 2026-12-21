@@ -20,7 +20,7 @@ export function edgePaths(index: Index, rects: Map<string, DOMRect>, box: DOMRec
     const node = index.byId.get(id)
     if (!node || (zoom === 'in' && node.stage === 'feature')) continue
     const sources = new Set(index.parents.get(id)?.map((n) => n.id))
-    const parent = parentId(node)
+    const parent = parentId(index, node)
     if (parent) sources.add(parent)
     for (const source of sources) {
       const from = rects.get(source)

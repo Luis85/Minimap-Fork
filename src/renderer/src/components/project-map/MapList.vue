@@ -20,7 +20,7 @@ const table = ref<HTMLElement>()
 const collapsed = ref(new Set<string>())
 const focused = ref<string>()
 
-const rows = computed(() => listRows(props, collapsed.value))
+const rows = computed(() => listRows(props, collapsed.value, selected.value))
 watch(selected, (id) => {
   if (id && !rows.value.some((row) => row.id === id)) collapsed.value = new Set()
 })

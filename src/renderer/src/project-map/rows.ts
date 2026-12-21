@@ -1,3 +1,4 @@
+import { numbered, timestamp } from './labels'
 import type { MapData, MapNode, TicketNode, SessionStatus } from '../../../shared/project-map'
 import type { MapTexts } from '../../../shared/i18n/de/project-map'
 import { providerName, inherited, lanesOf, sessionTree, statusTone, statusWord, type Index } from './layout'
@@ -32,7 +33,7 @@ function attachments(node: MapNode | undefined, { index, texts, sessionWord }: P
   return {
     provider: session ? [providerName(texts, session.provider), session.agent].filter(Boolean).join(' · ') : '',
     worktree: tree ? tree.title + ' · ' + statusWord(tree, texts, sessionWord) : '',
-    pullRequest: pr ? '#' + pr.number + ' ' + statusWord(pr, texts, sessionWord) + ' · ' + texts.asOf(pr.asOf) : ''
+    pullRequest: pr ? numbered(pr) + ' · ' + statusWord(pr, texts, sessionWord) + ' · ' + timestamp(pr.asOf, texts) : ''
   }
 }
 function name(row: Row, props: Parts) {
@@ -45,12 +46,24 @@ function name(row: Row, props: Parts) {
 function parentInTree(id: string | undefined, visible: Set<string>, fallback: string) {
   return id && visible.has(id) ? id : fallback
 }
-function unlinked(node: MapNode, index: Index) {
-  if (node.stage === 'worktree') return !index.byId.has(node.session)
-  if (node.stage === 'pr') return !index.byId.has(node.worktree)
-  return false
+function shownInColumn(node: MapNode, index: Index): boolean {
+  if (node.stage === 'worktree') {
+    const session = index.byId.get(node.session)
+    return session?.stage === 'session' && session.status !== 'ended' && index.worktreeOf.get(session.id) === node
+  }
+  if (node.stage !== 'pr') return false
+  const tree = index.byId.get(node.worktree)
+  return tree?.stage === 'worktree' && index.prOf.get(tree.id) === node && shownInColumn(tree, index)
 }
-export function listRows(props: Parts, collapsed: Set<string>) {
+function appendOthers(props: Parts, out: Row[], selected?: string) {
+  for (const node of props.data.nodes) {
+    if (node.stage !== 'pr' && node.stage !== 'worktree') continue
+    if (node.id !== selected && shownInColumn(node, props.index)) continue
+    const title = node.stage === 'pr' ? numbered(node) + ' · ' + timestamp(node.asOf, props.texts) : node.title
+    out.push({ id: node.id, node, title, level: 1, children: false })
+  }
+}
+export function listRows(props: Parts, collapsed: Set<string>, selected?: string) {
   function appendTicket(ticket: TicketNode, out: Row[]) {
     const all = sessionTree(props.index, ticket.id)
     const tree = all.filter((item) => item.session.status !== 'ended')
@@ -58,9 +71,7 @@ export function listRows(props: Parts, collapsed: Set<string>) {
     out.push({
       id: ticket.id,
       node: ticket,
-      title: [`#${ticket.number} ${ticket.title}`, ended && props.texts.endedSessions(ended)]
-        .filter(Boolean)
-        .join(' · '),
+      title: [numbered(ticket), ended && props.texts.endedSessions(ended)].filter(Boolean).join(' · '),
       level: 3,
       parent: ticket.feature,
       children: tree.length > 0
@@ -117,8 +128,7 @@ export function listRows(props: Parts, collapsed: Set<string>) {
     appendFeatures(lane)
   }
 
-  for (const node of props.data.nodes)
-    if (unlinked(node, props.index)) out.push({ id: node.id, node, title: node.title, level: 1, children: false })
+  appendOthers(props, out, selected)
   return out.map((row) => ({
     ...row,
     ...values(row.node, props),

@@ -31,9 +31,9 @@ function sample(): MapData {
     ]
   }
 }
-async function setup(list = false) {
+async function setup(list = false, data = sample()) {
   const api = createFakeApi()
-  api.answer(projectMap.show, () => sample())
+  api.answer(projectMap.show, () => data)
   api.answer(projectMap.hide, () => undefined)
   const { wrapper } = mountWithApp(ProjectMap, { api, props: { list } })
   onTestFinished(() => wrapper.unmount())
@@ -150,4 +150,76 @@ it('hält Verweise auf abgelöste Pull Requests ohne zweiten Knoten sichtbar', (
   expect(
     layoutMap(index, data, 'in', '').cells.pr?.filter((c) => c.kind === 'node' && c.node.id === 'extra')
   ).toHaveLength(1)
+})
+
+it('überspringt die gefaltete erste Session bei der Navigation und behält die Auswahl bei Aktualisierung', async () => {
+  const data = sample()
+  const ended = data.nodes.splice(5, 1)[0]!
+  data.nodes.splice(3, 0, ended)
+  const api = createFakeApi()
+  api.answer(projectMap.show, () => data)
+  api.answer(projectMap.hide, () => undefined)
+  const { wrapper: w } = mountWithApp(ProjectMap, { api, props: {} })
+  onTestFinished(() => w.unmount())
+  await flushPromises()
+  await w.get('.project-map').trigger('keydown', { key: '+' })
+  await w.get('[data-id="a/1"]').trigger('click')
+  const before = w.emitted('selected')?.length
+  api.emit('projectMap.snapshot', structuredClone(data))
+  await flushPromises()
+  expect(w.emitted('selected')?.length).toBe(before)
+  await w.get('.map-cells').trigger('keydown', { key: 'ArrowRight' })
+  await flushPromises()
+  expect(w.get('.node[tabindex="0"]').attributes('data-id')).toBe('s')
+})
+
+it('wechselt aus der Liste mit tiefer Auswahl nach Nah und bei Minus zum sichtbaren Feature', async () => {
+  const w = await setup(true)
+  await w.get('[data-id="f"]').trigger('click')
+  const map = w.findAll('.actions button').find((button) => button.text().includes('Karte'))
+  await map?.trigger('click')
+  await flushPromises()
+  expect(w.get('[data-id="f"]').attributes('aria-pressed')).toBe('true')
+  await w.get('.project-map').trigger('keydown', { key: '-' })
+  await flushPromises()
+  expect(w.get('[data-id="a"]').attributes('aria-pressed')).toBe('true')
+  expect(w.find('[data-id="s"]').exists()).toBe(false)
+})
+it('verliert weder ein Feature mit fehlender erster Idee noch einen Arbeitsstand beim Falten', async () => {
+  const data = sample()
+  const feature = data.nodes.find((node) => node.stage === 'feature')
+  feature?.ideas.unshift('fehlt')
+  data.nodes.push({
+    id: 'extra',
+    stage: 'pr',
+    title: 'Neu',
+    path: 'neu.md',
+    number: 0,
+    worktree: 'w',
+    state: 'open',
+    asOf: ''
+  })
+  data.nodes.push({ id: 'tree', stage: 'worktree', session: 'e', title: 'Beendeter Zweig', state: 'clean' })
+  data.nodes.push({
+    id: 'older',
+    stage: 'pr',
+    title: 'Offline',
+    number: 2,
+    worktree: 'tree',
+    state: 'open',
+    asOf: '2026-02-04T11:05:00Z'
+  })
+  const w = await setup(false, data)
+  await w.get('[data-id="a"]').trigger('click')
+  expect(w.get('.map-details').text()).toContain('Unbekannte Idee')
+  await w.get('.project-map').trigger('keydown', { key: '+' })
+  await w.get('[data-id="extra"]').trigger('dblclick')
+  expect(w.emitted('open')?.[0]?.[0]).toMatchObject({ path: 'neu.md' })
+  expect(w.text()).not.toContain('#0')
+  expect(w.text()).toContain('Stand unbekannt')
+  expect(w.text()).not.toContain('T11:05')
+  await w.setProps({ list: true })
+  expect(w.text()).toContain('Beendeter Zweig')
+  expect(w.text()).toContain('Offline')
+  expect(w.text()).toContain('Änderung')
 })

@@ -2,6 +2,7 @@
 // Details der Auswahl (projektkarte/04): Art, Name, Status als Wort, Anbieter; darunter Herkunft (links davon) und
 // was daraus wurde (rechts davon), jede Zeile wählt ihren Knoten. „Öffnen“ führt in die gewohnte Ansicht
 // (Session, Ticket, Board, Worktree).
+import { prLabel } from '../../project-map/labels'
 import { computed } from 'vue'
 import AppIcon from '../ui/AppIcon.vue'
 import type { MapNode, SessionStatus } from '../../../../shared/project-map'
@@ -23,9 +24,14 @@ const tone = (item: MapNode): string | undefined => statusTone(item, props.index
 const facts = computed(() => {
   const current = node.value
   if (!current) return ''
+  if (current.stage === 'feature')
+    return current.ideas
+      .filter((id) => !props.index.byId.has(id))
+      .map((id) => props.texts.missingIdea + ' · ' + id)
+      .join(', ')
   if (current.stage === 'session')
     return [providerName(props.texts, current.provider), current.agent].filter(Boolean).join(' · ')
-  if (current.stage === 'pr') return '#' + current.number + ' · ' + props.texts.asOf(current.asOf)
+  if (current.stage === 'pr') return prLabel(current, props.texts)
   return ''
 })
 const groups = computed(() => sections.value.filter((section) => section.items.length))

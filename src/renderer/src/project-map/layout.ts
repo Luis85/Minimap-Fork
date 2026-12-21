@@ -10,6 +10,7 @@ import type {
   TicketNode,
   WorktreeNode
 } from '../../../shared/project-map'
+import { prLabel } from './labels'
 import type { MapTexts } from '../../../shared/i18n/de/project-map'
 
 export interface Index {
@@ -31,6 +32,17 @@ const push = <T>(map: Map<string, T[]>, key: string, value: T): void => {
   else map.set(key, [value])
 }
 
+function addNode(index: Index, node: MapNode) {
+  index.byId.set(node.id, node)
+  if (node.stage === 'idea') index.ideas.push(node)
+  else if (node.stage === 'feature') index.features.push(node)
+  else if (node.stage === 'ticket') push(index.ticketsOf, node.feature, node)
+  else if (node.stage === 'session') {
+    if (node.from) push(index.childrenOf, node.from.session, node)
+    else push(index.sessionsOf, node.ticket, node)
+  } else if (node.stage === 'worktree') index.worktreeOf.set(node.session, node)
+  else index.prOf.set(node.worktree, node)
+}
 export function indexMap(data: MapData): Index {
   const index: Index = {
     parents: new Map(),
@@ -44,17 +56,7 @@ export function indexMap(data: MapData): Index {
     worktreeOf: new Map(),
     prOf: new Map()
   }
-  for (const node of data.nodes) {
-    index.byId.set(node.id, node)
-    if (node.stage === 'idea') index.ideas.push(node)
-    else if (node.stage === 'feature') index.features.push(node)
-    else if (node.stage === 'ticket') push(index.ticketsOf, node.feature, node)
-    else if (node.stage === 'session') {
-      if (node.from) push(index.childrenOf, node.from.session, node)
-      else push(index.sessionsOf, node.ticket, node)
-    } else if (node.stage === 'worktree') index.worktreeOf.set(node.session, node)
-    else index.prOf.set(node.worktree, node)
-  }
+  for (const node of data.nodes) addNode(index, node)
   for (const edge of data.edges ?? []) {
     const from = index.byId.get(edge.from)
     const to = index.byId.get(edge.to)
@@ -117,15 +119,21 @@ export function sessionTree(index: Index, ticket: string): { session: SessionNod
 }
 
 /** Bahnen in fester Folge: Ideen nach Nummer, dann „Ohne Idee“. Ein Feature steht bei seiner ersten Idee. */
+function firstIdea(index: Index, node: FeatureNode) {
+  return node.ideas.find((id) => {
+    const idea = index.byId.get(id)
+    return idea?.stage === 'idea' && idea.status !== 'dropped'
+  })
+}
 export function lanesOf(index: Index): { id: string; idea?: IdeaNode | undefined; features: FeatureNode[] }[] {
   const lanes = index.ideas
     .filter((idea) => idea.status !== 'dropped')
     .map((idea) => ({
       id: idea.id,
       idea,
-      features: index.features.filter((feature) => feature.ideas[0] === idea.id)
+      features: index.features.filter((feature) => firstIdea(index, feature) === idea.id)
     }))
-  const orphans = index.features.filter((feature) => !lanes.some((lane) => lane.id === feature.ideas[0]))
+  const orphans = index.features.filter((feature) => !firstIdea(index, feature))
   const all: { id: string; idea?: IdeaNode | undefined; features: FeatureNode[] }[] = lanes
   if (orphans.length) all.push({ id: 'without-idea', features: orphans })
   return all
@@ -293,8 +301,8 @@ function sessionChildren(index: Index, id: string) {
   const worktree = index.worktreeOf.get(id)
   return [...(index.childrenOf.get(id) ?? []), ...(worktree ? [worktree] : [])]
 }
-export function parentId(node: MapNode): string | undefined {
-  if (node.stage === 'feature') return node.ideas[0]
+export function parentId(index: Index, node: MapNode): string | undefined {
+  if (node.stage === 'feature') return firstIdea(index, node)
   if (node.stage === 'ticket') return node.feature
   if (node.stage === 'session') return node.from?.session ?? node.ticket
   if (node.stage === 'worktree') return node.session
@@ -381,7 +389,7 @@ export function spokenLabel(
     if (node.automatic) parts.push(texts.automatic)
     if (node.agent) parts.push(node.agent)
   }
-  if (node.stage === 'pr') parts.push(`#${node.number}`, texts.asOf(node.asOf))
+  if (node.stage === 'pr') parts.push(prLabel(node, texts))
   return parts.filter(Boolean).join(', ')
 }
 
@@ -406,16 +414,21 @@ export function featureSummary(
   return { tickets: tickets.length, sessions, prs }
 }
 
-function nextOf(primary: MapNode[], others?: MapNode[]) {
-  return primary[0]?.id ?? others?.[0]?.id
+function nextOf(layout: Layout, primary: MapNode[], others?: MapNode[]) {
+  const visible = new Set(
+    [...layout.headers, ...Object.values(layout.cells).flat()].flatMap((cell) =>
+      cell.kind === 'node' ? [cell.node.id] : []
+    )
+  )
+  return [...primary, ...(others ?? [])].find((n) => visible.has(n.id))?.id
 }
 
 /** Nachbar beim Bewegen mit Pfeilen: links Herkunft, rechts erste Folge, hoch und runter in derselben Spalte. */
 export function neighbour(index: Index, layout: Layout, id: string, key: string): string | undefined {
   const node = index.byId.get(id)
   if (!node) return undefined
-  if (key === 'ArrowLeft') return nextOf(parentsOf(index, node), index.parents.get(id))
-  if (key === 'ArrowRight') return nextOf(childrenOf(index, node), index.children.get(id))
+  if (key === 'ArrowLeft') return nextOf(layout, parentsOf(index, node), index.parents.get(id))
+  if (key === 'ArrowRight') return nextOf(layout, childrenOf(index, node), index.children.get(id))
   const column = (
     node.stage === 'idea' && layout.headers.length ? layout.headers : (layout.cells[node.stage] ?? [])
   ).flatMap((cell) => (cell.kind === 'node' ? [cell.node.id] : []))

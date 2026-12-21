@@ -1,5 +1,8 @@
 import type { MapTexts } from '../de/project-map'
 export const projectMap: MapTexts = {
+  locale: 'en-US',
+  noTime: 'Timestamp unknown',
+  missingIdea: 'Unknown idea',
   older: 'Include older items',
   product: 'Open in Studio',
   follow: 'continued',

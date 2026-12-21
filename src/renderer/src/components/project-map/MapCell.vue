@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { numbered, timestamp } from '../../project-map/labels'
 import { computed } from 'vue'
 import { cellText } from '../../project-map/cell'
 import { m } from '../../composables/use-i18n'
@@ -54,14 +55,13 @@ const description = computed(() => cellText(props.cell, props.texts, feature))
 const title = computed(() => {
   const row = node.value
   if (!row) return ''
-  if (row.stage === 'ticket' || row.stage === 'pr') return '#' + row.number + ' ' + row.title
-  return row.stage === 'session' && row.from ? '↳ ' + row.title : row.title
+  return row.stage === 'session' && row.from ? '↳ ' + row.title : numbered(row)
 })
 const facts = computed(() => {
   const row = node.value
   if (!row) return ''
   const t = props.texts
-  if (row.stage === 'pr') return t.asOf(row.asOf)
+  if (row.stage === 'pr') return timestamp(row.asOf, t)
   if (row.stage !== 'session') return ''
   return [
     providerName(t, row.provider),

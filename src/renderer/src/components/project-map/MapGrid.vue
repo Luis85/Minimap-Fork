@@ -81,16 +81,19 @@ async function drawEdges(): Promise<void> {
  * Nur bis zum sichtbaren Rand scrollen, ohne Schwenk (Entscheidung 4). Oben halten die
  * stehenden Köpfe Platz frei, unten die Übersicht und, im schmalen Fenster, die Details.
  */
+function visibleBottom(scroller: HTMLElement, view: DOMRect) {
+  const covers = [...(scroller.parentElement ?? scroller).querySelectorAll<HTMLElement>('.map-overview')]
+    .map((cover) => cover.getBoundingClientRect().top)
+    .filter((top) => top > view.top && top < view.bottom)
+  return Math.min(view.bottom, ...covers) - 12
+}
 function revealRow(id: string): void {
   const el = grid.value?.querySelector<HTMLElement>(`[data-id="${CSS.escape(id)}"]`)
   const scroller = root.value?.parentElement
   if (!el || !scroller) return
   const box = el.getBoundingClientRect()
   const view = scroller.getBoundingClientRect()
-  const covers = [...(scroller.parentElement ?? scroller).querySelectorAll<HTMLElement>('.map-overview')]
-    .map((cover) => cover.getBoundingClientRect().top)
-    .filter((top) => top > view.top && top < view.bottom)
-  const bottom = Math.min(view.bottom, ...covers) - 12
+  const bottom = visibleBottom(scroller, view)
   const top = view.top + (props.zoom === 'in' ? 76 : 40)
   if (box.left < view.left) scroller.scrollLeft -= view.left - box.left
   else if (box.right > view.right) scroller.scrollLeft += box.right - view.right
