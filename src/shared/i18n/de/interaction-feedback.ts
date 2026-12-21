@@ -40,7 +40,7 @@ export const interactionFeedback = {
   liveRelease: 'Freigeben',
   liveStop: 'Beenden',
   bar: 'Nachricht an die Session',
-  barSend: 'Senden',
+  barSend: 'Rückfrage senden',
   barRevise: 'Überarbeiten lassen',
   barSent: 'Gesendet',
   barFailed: 'Nicht gesendet',

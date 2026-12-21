@@ -29,7 +29,7 @@ export const interactionFeedback: InteractionFeedbackMessages = {
   liveRelease: 'Release',
   liveStop: 'Stop',
   bar: 'Message to the session',
-  barSend: 'Send',
+  barSend: 'Send follow-up',
   barRevise: 'Request revision',
   barSent: 'Sent',
   barFailed: 'Not sent',
