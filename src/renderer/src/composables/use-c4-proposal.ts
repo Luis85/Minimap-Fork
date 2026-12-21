@@ -8,18 +8,20 @@
 import { computed, ref, shallowRef, watch } from 'vue'
 import type { C4Edit, C4EditRefusal } from '../../../shared/interactions/c4/edit'
 import {
+  adoptReasonOf,
   proposalOf,
   proposalState,
   rebaseProposal,
   withEdit,
+  type C4AdoptReason,
   type C4Proposal
 } from '../../../shared/interactions/c4/proposal'
 import type { FrameItem } from '../../../shared/interactions/frame'
 import { reportError } from '../errors/report-error'
 import { useInteractionsStore } from '../stores/interactions'
 
-/** Ausgang der letzten Übernahme: die neue Fassung oder ein Grund. */
-type C4Outcome = { adopted: number } | { reason: string }
+/** Ausgang der letzten Übernahme: die neue Fassung oder ein Grund aus der geschlossenen Menge. */
+type C4Outcome = { adopted: number } | { reason: C4AdoptReason }
 
 export function useC4Proposal(item: () => FrameItem) {
   const store = useInteractionsStore()
@@ -93,10 +95,13 @@ export function useC4Proposal(item: () => FrameItem) {
     busy.value = true
     try {
       const result = await store.reviseModel(item(), current.model, current.baseVersion)
-      if ('reason' in result) outcome.value = { reason: result.reason }
+      if ('reason' in result) outcome.value = { reason: adoptReasonOf(result.reason) }
       else {
         outcome.value = { adopted: result.version }
         proposal.value = undefined
+        // Die neue Fassung kann schon vor der Antwort da sein (`interactions.changed`): dann gleich an sie binden,
+        // sonst tut es der Beobachter, sobald sie kommt.
+        if (item().version >= result.version) bind()
       }
     } catch (error) {
       reportError('C4-Editor: Übernahme', error)
