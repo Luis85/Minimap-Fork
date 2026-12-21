@@ -157,6 +157,18 @@ describe('Baustein report', () => {
     expect(opened).toHaveBeenCalledWith(INIT, undefined)
   })
 
+  // Wie Review A17 bei den Datenknoten: Ein gescheiterter Abruf ist keine fehlende Datei.
+  it('nennt einen gescheiterten Abruf beim Öffnen als eigenes Wort, nicht als fehlende Datei', async () => {
+    const { wrapper, api } = mount()
+    await flushPromises()
+    await pick(wrapper, 'server')
+    api.explorer.existingFiles.mockRejectedValue(new Error('IPC'))
+    await wrapper.get('[data-test="open-source"]').trigger('click')
+    await flushPromises()
+    expect(opened).not.toHaveBeenCalled()
+    expect(wrapper.get('[data-test="report-evidence"] [role="status"]').text()).toBe('Stelle nicht geöffnet')
+  })
+
   it('geht mit den Pfeiltasten durch die Tabelle und zeigt den Beleg der Zeile', async () => {
     const { wrapper } = mount()
     await flushPromises()
