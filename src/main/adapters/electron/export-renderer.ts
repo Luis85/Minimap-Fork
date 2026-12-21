@@ -121,7 +121,7 @@ export function electronExportRenderer(): ExportRenderer {
         return { reason: 'unavailable' }
       } finally {
         // Auch nach einer Zeitüberschreitung: Die Datei kann private Antworten enthalten.
-        if (folder) await rm(folder, { recursive: true, force: true }).catch(() => undefined)
+        if (folder) await rm(folder, { recursive: true, force: true, maxRetries: 3 }).catch(() => undefined)
       }
     }
   }
