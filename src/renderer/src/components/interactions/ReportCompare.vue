@@ -41,6 +41,7 @@ watch(
   async ([interactionId, version]) => {
     comparison.value = undefined
     chosen.value = undefined
+    failed.value = false
     const listed = await api.interactions.versions({ interactionId }).catch(() => [])
     if (version !== props.item.version) return
     earlier.value = Array.isArray(listed) ? listed.filter((entry) => !entry.current).map((entry) => entry.version) : []

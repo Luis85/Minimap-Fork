@@ -158,4 +158,18 @@ describe('Vergleich im Baustein report', () => {
     expect(wrapper.get('[data-test="compare-scope"]').text()).toContain('Nur im früheren Stand geprüft')
     expect(wrapper.get('[data-test="compare-scope"]').text()).toContain('Alte Anforderung')
   })
+
+  // Review A14: Ein gescheiterter Vergleich gilt nicht für die nächste Fassung.
+  it('eine neue Fassung nimmt die Meldung eines gescheiterten Vergleichs weg', async () => {
+    const { wrapper, api } = mount()
+    api.answer(interactionReport.compare, () => ({ reason: 'invalid_input' as const, path: '/version' }))
+    await flushPromises()
+    await wrapper.get('[data-test="compare-version"]').setValue('1')
+    await flushPromises()
+    expect(wrapper.find('[data-test="report-compare"] [role="alert"]').exists()).toBe(true)
+    await wrapper.setProps({ item: { ...itemOf(), version: 3 } })
+    await flushPromises()
+    expect(wrapper.find('[data-test="report-compare"]').exists()).toBe(true)
+    expect(wrapper.find('[data-test="report-compare"] [role="alert"]').exists()).toBe(false)
+  })
 })
