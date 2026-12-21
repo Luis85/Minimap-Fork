@@ -2,6 +2,7 @@ import { hasCredentials } from '../../../shared/util/credentials'
 import { caller, inheritedEnd, interruptChildren } from './family'
 import * as v from 'valibot'
 import { isRecord } from '../../../shared/util/as-object'
+import { renameStored } from '../../../shared/util/rename-stored'
 import type { AbsolutePath } from '../../../shared/brands'
 import type { EngineCommand, EngineReason } from '../../../shared/workflows/engine'
 import { restartedFrom, workflowRunSchema, type WorkflowRun } from '../../../shared/workflows/journal'
@@ -30,8 +31,12 @@ export function sensitive(input: unknown, containsSecret: ContainsSecret): boole
   )
 }
 
+/** Freigaben von vor cli-aufrufe/28 nennen die Stufe `workspace` noch `edit` (Q10); sie bleiben lesbar. */
 function decode(value: unknown) {
-  const read = v.safeParse(journal, value === undefined ? { runs: [] } : value)
+  const read = v.safeParse(
+    journal,
+    value === undefined ? { runs: [] } : renameStored(value, 'level', 'edit', 'workspace')
+  )
   if (!read.success) return undefined
   const keys = read.output.runs.map(({ environment, run }) => JSON.stringify([environment, run.runId]))
   return keys.length === new Set(keys).size ? read.output.runs : undefined

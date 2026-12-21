@@ -7,6 +7,7 @@
 import type { Refused } from '../file-problem'
 import { CLI_CALL_PATHS, cliCallPath } from './catalog'
 import { profileValues } from './profiles'
+import { isRecord } from '../util/as-object'
 import type { ComposedInput } from '../prompts/compose'
 import type { CallEntry, CallPath, CallPlan, CallValue, CliCallReason, PathOverrides, PerCall } from './types'
 
@@ -103,8 +104,9 @@ function place(settings: Record<string, unknown>, name: string, value: unknown) 
   const key = head!
   if (rest.length) {
     const inner = settings[key]
-    const level = typeof inner === 'object' && inner !== null && !Array.isArray(inner) ? inner : (settings[key] = {})
-    place(level as Record<string, unknown>, rest.join('.'), value)
+    const level: Record<string, unknown> = isRecord(inner) ? inner : {}
+    settings[key] = level
+    place(level, rest.join('.'), value)
   } else settings[key] = key in settings ? [settings[key], value].flat() : value
 }
 
