@@ -4,7 +4,7 @@ import { occupyingSessions, reservedSlots, occupiedSlots } from '../../shared/au
 import { ticketsToStart, type WatchFacts } from '../../shared/autopilot/watch'
 import type { UnattendedStartOutcome } from '../../shared/autopilot/unattended-start'
 import type { guardStore } from './guard-store'
-import type { RunsStore } from './runs-store'
+import type { AutopilotProfile } from '../ports/autopilot-profile'
 import { queueFor, type Look, selectedSettings } from './start-selection'
 import type { TicketStartSettings } from './start-ticket'
 
@@ -57,7 +57,7 @@ interface Parts {
   store: ReturnType<typeof guardStore>
   look(env: AbsolutePath): Promise<Look | undefined>
   now(): number
-  runs: RunsStore
+  runs: AutopilotProfile['runs']
   startsOf(env: AbsolutePath): Pick<WatchFacts, 'starting' | 'settling' | 'waiting'>
   launch(
     env: AbsolutePath,

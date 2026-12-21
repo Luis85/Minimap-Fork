@@ -18,8 +18,9 @@ import type { Recents } from './recents'
 import type { NativeHistory } from './native-history'
 import type { SettingsStore } from './settings-store'
 
-/** Nur für den Zusammenbau. Fachmodule erhalten jeweils ihre eigenen Ausschnitte. */
 import type { PullRequestProfile } from './pull-request-profile'
+
+/** Nur für den Zusammenbau. Fachmodule erhalten jeweils ihre eigenen Ausschnitte. */
 export interface Profile {
   pullRequests: PullRequestProfile
   extensions: ExtensionProfile
