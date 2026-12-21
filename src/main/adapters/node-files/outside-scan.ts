@@ -3,12 +3,15 @@ import { basename, join, posix } from 'node:path'
 import type { ImportItem, ImportOptions, ImportReason } from '../../../shared/outside-import'
 import type { OutsideFiles } from '../../ports/outside-files'
 import { pathPlatform } from '../platform'
+import { fileDigest } from './import-digest'
 import { inspectSource, inspectTarget } from './outside-paths'
 
 type Scan = {
   env: string
   options: ImportOptions
   signal: AbortSignal
+  known: Map<string, ImportItem>
+  previous: Map<string, ImportItem>
   seen: Map<string, boolean>
   complete: boolean
   push: (item: ImportItem) => void
@@ -52,6 +55,21 @@ function reserve(s: Scan, target: string, directory: boolean): ImportItem['confl
   return directory ? 'none' : 'duplicate'
 }
 
+function detectedConflict(
+  s: Scan,
+  target: string,
+  directory: boolean,
+  dest: { directory: boolean; stamp: string },
+  digest?: string
+) {
+  const conflict = reserve(s, target, directory)
+  if (conflict === 'blocked' || (dest.stamp && directory !== dest.directory)) return 'blocked'
+  if (directory) return conflict
+  const prior = s.known.get(targetKey(target))
+  if (prior && (prior.written !== dest.stamp || (prior.digest && prior.digest !== digest))) return 'local'
+  return dest.stamp && conflict === 'none' ? 'exists' : conflict
+}
+
 async function preview(
   s: Scan,
   source: string,
@@ -61,11 +79,12 @@ async function preview(
   const dest = await inspectTarget(s.env, target)
   if ('reason' in dest) return blocked(s, source, target, dest.reason)
   const { directory, size, stamp } = entry
-  let conflict = reserve(s, target, directory)
-  if (dest.value.stamp) {
-    if (directory !== dest.value.directory) conflict = 'blocked'
-    else if (!directory && conflict === 'none') conflict = 'exists'
-  }
+  const targetDigest =
+    dest.value.stamp && !dest.value.directory
+      ? await fileDigest(dest.value.path, s.signal).catch(() => null)
+      : undefined
+  if (targetDigest === null) return blocked(s, source, target, 'io')
+  const conflict = detectedConflict(s, target, directory, dest.value, targetDigest)
   const skip = conflict === 'blocked' || (directory && !!dest.value.stamp)
   s.push({
     source,
@@ -73,6 +92,8 @@ async function preview(
     directory,
     size,
     sourceStamp: stamp,
+    targetDigest,
+    deselected: s.previous.get(source)?.status === 'skipped' && !directory,
     targetStamp: dest.value.stamp,
     sensitive: sensitive.test(target) || sensitive.test(source),
     git: 'unknown',
@@ -106,11 +127,11 @@ async function visit(s: Scan, source: string, target: string, relative: string) 
   const path = relative || basename(source)
   if (!contents && matches(path, s.options.exclude)) return
   if (!contents && (!s.options.include.length || matches(path, s.options.include)))
-    await preview(s, source, target, read.value)
+    await preview(s, source, s.previous.get(source)?.target ?? target, read.value)
   if (directory) await children(s, source, contents ? s.options.target : target, relative)
 }
 
-export const scan: OutsideFiles['scan'] = async (env, sources, options, signal, emit) => {
+export const scan: OutsideFiles['scan'] = async (env, sources, options, signal, emit, history) => {
   if (options.target) {
     const check = await inspectTarget(env, options.target)
     if ('reason' in check) return check
@@ -121,7 +142,11 @@ export const scan: OutsideFiles['scan'] = async (env, sources, options, signal, 
     page.push(item)
     if (page.length === 64) emit(page.splice(0))
   }
-  const s: Scan = { env, options, signal, seen: new Map(), complete: true, push }
+  const known = new Map<string, ImportItem>()
+  for (const item of history?.copied ?? [])
+    if (!known.has(targetKey(item.target))) known.set(targetKey(item.target), item)
+  const previous = new Map(history?.previous.map((item) => [item.source, item]))
+  const s: Scan = { env, known, previous, options, signal, seen: new Map(), complete: true, push }
   for (const source of sources) {
     if (signal.aborted) return { reason: 'cancelled' }
     await visit(s, source, below(options.target, basename(source)), '')

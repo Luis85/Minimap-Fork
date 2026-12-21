@@ -33,38 +33,38 @@ interface Scan {
 const expired = { reason: 'expired' } as const
 const denied = { reason: 'denied' } as const
 
-function localChanges(state: ImportState) {
-  const known = new Map<string, string>()
-  for (const run of state.runs) {
-    for (const item of run.items) {
-      if (item.status === 'copied' && item.written && !known.has(item.target)) known.set(item.target, item.written)
-    }
-  }
-  return known
+function priorEntries(state: ImportState, options: ImportOptions, id?: string) {
+  const run = state.runs.find((r) => r.id === id)
+  const previous =
+    run && run.options.target === options.target && run.options.contents === options.contents ? run.items : []
+  return { previous, copied: state.runs.flatMap((r) => r.items.filter((item) => item.status === 'copied')) }
 }
 
-async function inventory(parts: ImportParts, env: AbsolutePath, sources: string[], scan: Scan) {
+async function inventory(parts: ImportParts, env: AbsolutePath, sources: string[], scan: Scan, repeat?: string) {
   const loaded = await parts.store.state(env)
   if ('reason' in loaded) {
     scan.reason = loaded.reason
     return
   }
-  const known = localChanges(loaded.value)
+  const history = priorEntries(loaded.value, scan.options, repeat)
   const signal = scan.abort.signal
   let queue = Promise.resolve()
-  const result = await parts.files.scan(env, sources, scan.options, signal, (items) => {
-    if (signal.aborted) return
-    for (const item of items) {
-      const prior = known.get(item.target)
-      if (prior && prior !== item.targetStamp && item.conflict === 'exists') item.conflict = 'local'
-    }
-    scan.items.push(...items)
-    queue = queue.then(async () => {
+  const result = await parts.files.scan(
+    env,
+    sources,
+    scan.options,
+    signal,
+    (items) => {
       if (signal.aborted) return
-      await parts.git(env, items, signal)
-      scan.ready += items.length
-    })
-  })
+      scan.items.push(...items)
+      queue = queue.then(async () => {
+        if (signal.aborted) return
+        await parts.git(env, items, signal)
+        scan.ready += items.length
+      })
+    },
+    history
+  )
   await queue
   if ('reason' in result) scan.reason = result.reason
   else scan.partial = !result.value
@@ -84,7 +84,7 @@ function writers(store: ImportStore) {
       active.delete(env)
     }
   }
-  function begin(env: AbsolutePath, id: string, run?: ImportRun) {
+  function begin(env: AbsolutePath, id: string, run?: ImportRun): ImportResult<boolean> {
     if (active.size > 0) return { reason: 'busy' } as const
     void launch(env, id, run)
       .then((result) => {
@@ -132,7 +132,7 @@ function writers(store: ImportStore) {
 }
 
 function createSession(parts: ImportParts, jobs: ReturnType<typeof writers>, scope: WindowScope, env: AbsolutePath) {
-  let selection: { token: string; sources: string[] } | undefined
+  let selection: { token: string; sources: string[]; repeat?: string | undefined } | undefined
   let preview: Scan | undefined
   function dispose() {
     preview?.abort.abort()
@@ -161,10 +161,10 @@ function createSession(parts: ImportParts, jobs: ReturnType<typeof writers>, sco
     env,
     dispose,
     start,
-    grant(sources: string[]) {
+    grant(sources: string[], repeat?: string) {
       dispose()
-      selection = { token: randomUUID(), sources }
-      return selection
+      selection = { token: randomUUID(), sources, repeat }
+      return { token: selection.token, sources }
     },
     scan({ token, options }: { token: string; options: ImportOptions }): ImportResult<string> {
       if (!scope.alive || !selection || selection.token !== token) return denied
@@ -179,7 +179,7 @@ function createSession(parts: ImportParts, jobs: ReturnType<typeof writers>, sco
         abort: new AbortController()
       }
       preview = scan
-      void inventory(parts, env, selection.sources, scan).catch(() => {
+      void inventory(parts, env, selection.sources, scan, selection.repeat).catch(() => {
         scan.reason = 'io'
       })
       return { value: scan.id }

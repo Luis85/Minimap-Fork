@@ -17,7 +17,8 @@ async function renameTarget(env: string, item: ImportItem, names: Set<string>): 
     if (names.has(targetKey(target))) continue
     const check = await inspectTarget(env, target)
     if ('reason' in check) return check
-    if (!check.value.stamp) return { value: { ...item, target, targetStamp: '', git: 'unknown' } }
+    if (!check.value.stamp)
+      return { value: { ...item, target, targetStamp: '', targetDigest: undefined, git: 'unknown' } }
   }
 }
 
@@ -63,7 +64,7 @@ async function select(
   const previous = state.entries.get(targetKey(item.target))
   if (previous && previous.directory !== item.directory) return { reason: 'conflict' }
   if (previous?.directory) return { value: { ...item, status: 'skipped' } }
-  if (previous || item.targetStamp) {
+  if (previous || item.targetStamp || item.conflict === 'local') {
     if (decision.choice === 'ask') return { reason: 'conflict' }
     if (decision.choice === 'both') return renameTarget(env, item, state.names)
     if (previous) previous.status = 'skipped'

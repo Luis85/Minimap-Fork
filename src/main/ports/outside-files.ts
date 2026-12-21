@@ -8,7 +8,8 @@ export interface OutsideFiles {
     sources: string[],
     options: ImportOptions,
     signal: AbortSignal,
-    emit: (items: ImportItem[]) => void
+    emit: (items: ImportItem[]) => void,
+    history?: { copied: ImportItem[]; previous: ImportItem[] }
   ): Promise<ImportResult<boolean>>
   plan(env: AbsolutePath, items: ImportItem[], decisions: ImportDecision[]): Promise<ImportResult<ImportItem[]>>
 }

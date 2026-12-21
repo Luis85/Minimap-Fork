@@ -61,7 +61,7 @@ export function routeImports(
       if (!(await confirm(dialog, page, sources))) return cancelled
     }
     if (!sources.length || current !== session(page)) return cancelled
-    return { value: current.grant(sources) }
+    return { value: current.grant(sources, kind === 'repeat' ? id : undefined) }
   }
   async function control({ id, action }: Control, page: Page) {
     if (!imports) return unavailable
