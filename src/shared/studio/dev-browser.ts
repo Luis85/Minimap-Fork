@@ -108,8 +108,8 @@ export type DevTargetProblem = (typeof DEV_TARGET_REASONS)[number]
 /**
  * Ob der Agent der Session den Dev-Browser über den Server „studio“ bedienen kann, nach seinem Anbieter: dieselbe
  * Fähigkeit „MCP“ wie der Prüftab (N15), mit demselben Grund. `via` sagt, ob die Session das Werkzeug hat (aus dem
- * Studio gestartet, Grant dieses Laufs); ohne Angabe zählt nur der Anbieter. Claude nativ bedient ihn noch nicht; der
- * Nutzer öffnet ihn dort aus dem Plus-Menü des Composers.
+ * Studio gestartet, Grant dieses Laufs); ohne Angabe zählt nur der Anbieter. Claude nativ bedient ihn noch nicht, und
+ * eine native Session bekommt keinen Prototyp zugeordnet (`receivesStudioFeedback`).
  */
 export function devProviderCapability(session: Partial<Pick<Session, 'kind' | 'providerId'>>, via?: ResultWay) {
   const instance = session.providerId ?? 'claude'
