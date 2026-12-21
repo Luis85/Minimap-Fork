@@ -26,6 +26,7 @@ import type { PtyHandle, PtyPort } from '../ports/pty'
 import { namedTimers, ptyEnvironment } from './terminal-pty'
 import { terminalTimings, type TerminalTimings } from './terminal-timings'
 import { terminalReplay, type TerminalReplay } from './terminal-replay'
+import { observeTerminal, type TerminalObserver } from './terminal-observer'
 import type { SessionId, TerminalId } from '../../shared/brands'
 import { terminalIdOf } from './terminal-ids'
 
@@ -56,6 +57,7 @@ export interface Runtime {
   /** Erfüllt sich, sobald niemand mehr auf das Ende warten muss. */
   settled: Promise<void>
   settle(): void
+  lost(): void
   endOutput(): void
   /** Das Protokoll, das das Terminal bekam. */
   log: Pick<Logger, 'info'>
@@ -82,7 +84,7 @@ export interface Runtime {
 }
 
 /** Was ein Terminal mitbringt; Zeitgeber, das Warten aufs Ende und die Ereignisse der PTY kommen in `trackPty` dazu. */
-export type RuntimeParts = Omit<Runtime, 'terminalId' | 'flow' | 'timers' | 'settled' | 'settle' | 'endOutput'>
+export type RuntimeParts = Omit<Runtime, 'terminalId' | 'flow' | 'timers' | 'settled' | 'settle' | 'lost' | 'endOutput'>
 
 /** Startet die PTY zur Wirkung `spawn`. */
 export type Spawn = (effect: Extract<LifecycleEffect, { kind: 'spawn' }>) => Runtime
@@ -106,7 +108,7 @@ export interface AttachTarget {
 }
 
 /** Was eine PTY zum Anhängen von außen braucht. Kommt aus dem Zusammenbau (app/compose.ts). */
-export interface PtyParts {
+export interface PtyParts extends TerminalObserver {
   attachSession(id: AttachId): TerminalCommand
   pty: PtyPort
   log: Pick<Logger, 'info'>
@@ -190,7 +192,7 @@ export function lifecyclePerformers(
     changed: ({ exitedId }) => changed(exitedId),
     refused() {},
     settled: ({ pty }) => runtime(pty)?.settle(),
-    lost: ({ pty }) => runtime(pty)?.log.info('Terminal verloren', { afterForceMs: LOST_AFTER_MS }),
+    lost: ({ pty }) => runtime(pty)?.lost(),
     'start-ended'({ pty, exit }) {
       const own = runtime(pty)
       // Ging es nicht wie gewohnt zu Ende, schreibt das Fenster den Grund ins Terminal.
@@ -247,9 +249,15 @@ export function pendingExitsOf(lifecycle: Lifecycle, runtimes: ReadonlyMap<numbe
 }
 
 /** Hängt die PTY an den Lebenszyklus: Ihre Ereignisse und Zeitgeber gehen an `dispatch`. */
-export function trackPty(id: number, parts: RuntimeParts, dispatch: (event: LifecycleEvent) => void): Runtime {
+export function trackPty(
+  id: number,
+  parts: RuntimeParts,
+  dispatch: (event: LifecycleEvent) => void,
+  observer: TerminalObserver
+): Runtime {
   const { pty, timings, directWriter, folderUse, kind, log } = parts
   const terminalId = terminalIdOf(id)
+  const observation = observeTerminal(observer, parts.owner, terminalId)
   // Start und Ende als Zeile `info` (architecture/120): Kennung, Art und wie es endete; nie Ordner, Befehl oder Ausgabe.
   log.info('terminal.start', { terminal: terminalId, kind })
   let settle!: () => void
@@ -260,6 +268,7 @@ export function trackPty(id: number, parts: RuntimeParts, dispatch: (event: Life
     dispatch({ type: 'output', pty: id, data })
   })
   pty.onExit((exit, processEnd) => {
+    observation.ended(exit.kind === 'exited' ? 'ended' : 'unknown')
     log.info('terminal.end', {
       terminal: terminalId,
       kind,
@@ -272,7 +281,11 @@ export function trackPty(id: number, parts: RuntimeParts, dispatch: (event: Life
     const processEnded = processEnd === 'never-started' || (directWriter && processEnd === 'root-exited')
     dispatch({ type: 'exit', pty: id, exit, ...(processEnded && { processEnded: true }) })
   })
-  void pty.started.then((started) => started && dispatch({ type: 'started', pty: id }))
+  void pty.started.then((started) => {
+    if (!started) return
+    observation.started()
+    dispatch({ type: 'started', pty: id })
+  })
   return {
     ...parts,
     terminalId,
@@ -280,6 +293,10 @@ export function trackPty(id: number, parts: RuntimeParts, dispatch: (event: Life
     timers,
     settled,
     settle,
+    lost() {
+      observation.ended('unknown')
+      log.info('Terminal verloren', { afterForceMs: LOST_AFTER_MS })
+    },
     endOutput: () => {
       output.dispose()
       parts.cursor.end()
@@ -333,7 +350,7 @@ function watchDirectDiscovery(
 
 /** Startet `claude attach` für die Session in der PTY `id`; ihre Ausgabe geht an `owner`. */
 export function openAttachPty(
-  { attachSession, pty: ptyPort, log }: PtyParts,
+  { attachSession, pty: ptyPort, log, ...observer }: PtyParts,
   session: AttachTarget,
   { pty: id, size, connection }: { pty: number; size: TerminalSize; connection?: string | undefined },
   owner: WindowConnection,
@@ -387,7 +404,8 @@ export function openAttachPty(
       cursor,
       log
     },
-    dispatch
+    dispatch,
+    observer
   )
   announceTerminal(tracked)
   return tracked
@@ -420,7 +438,7 @@ export function shellOpeningEvent(
 }
 
 export function openShellPty(
-  { pty: port, log }: PtyParts,
+  { pty: port, log, ...observer }: PtyParts,
   { owner, shellId, opening }: { owner: WindowConnection; shellId: string; opening: ShellOpening },
   { pty: id, size }: { pty: number; size: TerminalSize },
   current: () => Runtime | undefined,
@@ -457,7 +475,8 @@ export function openShellPty(
       replay,
       shellInfo: { shell: command.name, folder: cwd, ...(opening.agent && { agent: opening.agent }) }
     },
-    dispatch
+    dispatch,
+    observer
   )
   announceTerminal(tracked)
   return tracked

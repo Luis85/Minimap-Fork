@@ -1,7 +1,8 @@
 import type { WindowConnection as Page } from '@src/main/ports/connection'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { fakePtyPort } from '../../../fakes/pty'
-import { type Terminals } from '@src/main/terminal/terminals'
+import { absolutePath } from '@src/shared/brands'
+import { createTerminals, type Terminals } from '@src/main/terminal/terminals'
 import { RECONNECT_WITHIN_MS } from '@src/shared/terminal/terminal-lifecycle'
 import type { PtyPort } from '@src/main/ports/pty'
 import { sid } from '@tests/fakes/session-id'
@@ -38,6 +39,40 @@ describe('Shell: ein Terminal ohne Claude im Fenster (terminal/42)', () => {
   }
 
   const page = window
+
+  it('meldet nur bestätigte Starts und unterscheidet ein schnelles Ende vom Verlust des Helfers', async () => {
+    const ptys = fakePtyPort({ startedAtOnce: false })
+    const finish = vi.fn()
+    const runtime = vi.fn(() => finish)
+    const environment = absolutePath('/projekt')
+    const shells = createTerminals({
+      attachSession: () => platform.claudeTerminal([]),
+      pty: ptys.port,
+      log,
+      scopeOf: scopes.scopeOf,
+      runtime,
+      runtimeEnvironment: () => environment
+    })
+    const owner = page()
+    const open = (id: string) => shells.openShell(owner, id, size, { command, cwd: '/anderer-ordner' })
+    open('a')
+    ptys.last().exit({ kind: 'open-failed', error: 'Fehler' })
+    await settle()
+    expect(runtime).not.toHaveBeenCalled()
+    open('b')
+    ptys.last().start()
+    ptys.last().exit()
+    await settle()
+    open('c')
+    ptys.last().start()
+    await settle()
+    ptys.port.shutdown()
+    expect(runtime.mock.calls).toEqual([
+      [expect.stringMatching(/^t[0-9]+$/), environment],
+      [expect.stringMatching(/^t[0-9]+$/), environment]
+    ])
+    expect(finish.mock.calls).toEqual([['ended'], ['unknown']])
+  })
 
   it('startet den Befehl der Plattform im Ordner, ohne Filter, und meldet keine Session', () => {
     const ptys = fakePtyPort()

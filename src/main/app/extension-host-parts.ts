@@ -14,6 +14,7 @@
  * - Neu starten (Q23): Der Neustart ist ein Schritt beim Beenden (`Shutdown`), damit er nur kommt, wenn die App über
  *   den Ablauf zum Beenden wirklich endet (Rückfrage bei laufenden Sessions).
  */
+import type { RuntimeObserver } from '../ports/runtime-observer'
 import type { AbsolutePath } from '../../shared/brands'
 import type { HostInfo } from '../../shared/host'
 import { corePlugins } from '../../shared/plugins'
@@ -61,6 +62,7 @@ export interface ExtensionHostAppParts {
 }
 
 interface Options {
+  runtime?: RuntimeObserver | undefined
   parts: ExtensionHostAppParts | undefined
   router: AppRouter
   /** Kern und Host nennen denselben Build: die Version der App. */
@@ -113,6 +115,7 @@ export function extensionHostParts(options: Options): Disposable &
     environmentOf: userExtensions.environmentOf
   })
   const host = createExtensionHost({
+    runtime: parts ? options.runtime : undefined,
     start: () => (parts ? parts.ipc.start(build) : { dispose() {}, onExit() {} }),
     parts: async () => (parts ? userExtensions.mainParts() : []),
     disabled: () => settings.get('disabledPlugins'),

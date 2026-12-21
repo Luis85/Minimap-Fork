@@ -23,6 +23,7 @@
  * endet er, gilt die Antwort als Absturz; die App und die übrigen Erweiterungen stört das nicht. Im abgesicherten
  * Start (`safeMode`) startet sie nichts.
  */
+import type { RuntimeObserver } from '../../ports/runtime-observer'
 import type { EventId } from '../../../shared/brands'
 import type { CallReason } from '../../../shared/extension-api/own-contract'
 import { idOfInstance } from '../../../shared/extension-api/discover'
@@ -58,6 +59,7 @@ interface HostProcess extends Disposable {
 }
 
 interface Options {
+  runtime?: RuntimeObserver | undefined
   /** Startet einen neuen Host-Prozess (`extensionHostIpc(...).start(build)`). */
   start(): HostProcess
   /** Die Haupt-Teile der bereiten Erweiterungen (`UserExtensions.mainParts`). */
@@ -115,7 +117,9 @@ export function createExtensionHost(options: Options): ExtensionHost {
   const failures = new Map<string, Failure>()
   const pending = new Map<number, { resolve(answer: Answer): void; timer: ReturnType<typeof setTimeout> }>()
   /** Der laufende Host und seine Haupt-Teile in Startfolge (`hostOrder`). */
-  let current: { readonly handle: Disposable; parts: readonly MainPart[] } | undefined
+  let current:
+    | { readonly handle: Disposable; finish: ReturnType<RuntimeObserver> | undefined; parts: readonly MainPart[] }
+    | undefined
   let connection: Connection | undefined
   /** Wann der Host zuletzt abstürzte bzw. wegen `slow-consumer` getrennt wurde, nur die jüngsten. */
   const crashes = recentTimes(CRASH_LIMIT.crashes, CRASH_LIMIT.withinMs)
@@ -135,12 +139,14 @@ export function createExtensionHost(options: Options): ExtensionHost {
     }
   }
 
-  function stop(): void {
+  function stop(outcome: 'ended' | 'unknown' = 'ended'): void {
     clearInterval(pinger)
     pinger = undefined
     connection = undefined
-    current?.handle.dispose()
+    const stopped = current
     current = undefined
+    stopped?.finish?.(outcome)
+    stopped?.handle.dispose()
     settleAll()
   }
 
@@ -185,7 +191,7 @@ export function createExtensionHost(options: Options): ExtensionHost {
   function start(parts: readonly MainPart[]): void {
     lastEntered = undefined
     const handle = options.start()
-    const started = { handle, parts }
+    const started = { handle, parts, finish: options.runtime?.('host') }
     current = started
     handle.onExit((code, stderr) => {
       if (current !== started) return
@@ -198,7 +204,7 @@ export function createExtensionHost(options: Options): ExtensionHost {
   async function lost(slowConsumer: boolean): Promise<void> {
     const parts = current?.parts ?? []
     const blamed = lastEntered
-    stop()
+    stop('unknown')
     const reason = slowConsumer ? 'too-slow' : 'crashed'
     if ((slowConsumer ? slow : crashes).tooOften())
       for (const { key, code } of blamed ? parts.filter((one) => one.key === blamed) : parts) record(key, reason, code)
