@@ -3,6 +3,8 @@ import { expect, it, vi } from 'vitest'
 import { claudeAgentCli } from '@src/main/adapters/platform/agent-cli'
 import type { ClaudeProcess } from '@src/main/ports/claude-cli'
 import type { CallPlan } from '@src/shared/cli-calls/types'
+import { CLAUDE_PRINT_ENVIRONMENT } from '@src/shared/cli-calls/claude'
+import { printEnvironment } from '@src/main/adapters/platform/claude-print-process'
 
 type PrintClaude = NonNullable<ClaudeProcess['printClaude']>
 const plan: CallPlan = { path: 'claude.chat', provider: 'claude', mode: 'pipe', args: ['-p'], env: {}, stdin: 'x\n' }
@@ -20,4 +22,10 @@ it('gibt Argumente und stdin an printClaude, Variablen nur, wenn der Aufruf welc
 
 it('meldet ohne printClaude, dass Claude Code fehlt', async () => {
   expect(await claudeAgentCli({}).spawn(plan, options, () => {})).toEqual({ reason: 'not-installed' })
+})
+
+it('filtert die Umgebung genau mit der Allowlist des Katalogs, dazu LC_*', () => {
+  const names = [...CLAUDE_PRINT_ENVIRONMENT, 'LC_ALL', 'MINIMAP_AGENT_TOKEN', 'GITHUB_TOKEN']
+  const base = Object.fromEntries(names.map((name) => [name, 'x']))
+  expect(Object.keys(printEnvironment(base))).toEqual([...CLAUDE_PRINT_ENVIRONMENT, 'LC_ALL'])
 })

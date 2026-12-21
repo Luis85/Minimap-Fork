@@ -3,10 +3,48 @@ import { join } from 'node:path'
 import { parentPort, workerData } from 'node:worker_threads'
 import { fileURLToPath } from 'node:url'
 import type { ClaudePrintOptions, ClaudePrintResult } from '../../ports/claude-cli'
-import { CLAUDE_PRINT_ENVIRONMENT } from '../../../shared/cli-calls/claude'
 
-// Die Allowlist steht im Aufrufkatalog (cli-aufrufe/02): nur Betriebssystem, eigene Anmeldung, Netz und Zeichensatz.
-const ENV_NAMES: ReadonlySet<string> = new Set(CLAUDE_PRINT_ENVIRONMENT)
+// Nur Betriebssystem, eigene Anmeldung, Netz- und Zeichensatzkonfiguration. Dieselbe Liste steht im Aufrufkatalog
+// (`CLAUDE_PRINT_ENVIRONMENT`, cli-aufrufe/02); hier eigen, weil der Windows-Worker diese Datei ohne Bündel lädt und
+// keine Module von Minimap importiert. Ein Test hält beide gleich.
+const ENV_NAMES = new Set([
+  'PATH',
+  'HOME',
+  'USER',
+  'LOGNAME',
+  'USERPROFILE',
+  'HOMEDRIVE',
+  'HOMEPATH',
+  'USERNAME',
+  'SYSTEMROOT',
+  'WINDIR',
+  'COMSPEC',
+  'PATHEXT',
+  'TEMP',
+  'TMP',
+  'TMPDIR',
+  'APPDATA',
+  'LOCALAPPDATA',
+  'PROGRAMDATA',
+  'PROGRAMFILES',
+  'PROGRAMFILES(X86)',
+  'PROGRAMW6432',
+  'XDG_CONFIG_HOME',
+  'XDG_DATA_HOME',
+  'XDG_CACHE_HOME',
+  'XDG_RUNTIME_DIR',
+  'DBUS_SESSION_BUS_ADDRESS',
+  'CLAUDE_CONFIG_DIR',
+  'CLAUDE_CODE_GIT_BASH_PATH',
+  'SSL_CERT_FILE',
+  'SSL_CERT_DIR',
+  'NODE_EXTRA_CA_CERTS',
+  'HTTPS_PROXY',
+  'HTTP_PROXY',
+  'NO_PROXY',
+  'ALL_PROXY',
+  'LANG'
+])
 
 export function printEnvironment(base: Readonly<Record<string, string | undefined>>): NodeJS.ProcessEnv {
   return Object.fromEntries(
