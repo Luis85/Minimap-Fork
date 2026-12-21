@@ -20,7 +20,7 @@ import {
   type PrepareWorkspace
 } from '../../workflows'
 import type { AppRouter } from '../sender'
-import { environmentPathIn } from './window'
+import { environmentPathIn, windowStillIn } from './window'
 import { createBackgroundChecks, workflowConfigOf, type Board } from '../../workflow'
 import type { GitReview, GitWorkflow, GitWorktrees } from '../../ports/git'
 import { planIndexes, matchesRepeat, type RepeatInput } from '../../../shared/workflow/repeat-check'
@@ -125,7 +125,7 @@ export function routeWorkflowRuns(router: AppRouter, parts: Options) {
         since: parts.feed?.since,
         accepts: parts.feed?.accepts
       },
-      owns: (page) => !closed && !!page && !page.isClosed() && parts.registry.environmentOf(page)?.path === environment,
+      owns: (page) => !closed && !!page && windowStillIn(parts.registry, page, environment),
       data: parts.workflows,
       library: createWorkflowLibrary(parts.files, environment),
       cipher: parts.workflowCipher,
@@ -155,7 +155,7 @@ export function routeWorkflowRuns(router: AppRouter, parts: Options) {
     return local
   }
   function live(root: AbsolutePath, sender: WindowConnection) {
-    return !closed && !sender.isClosed() && parts.registry.environmentOf(sender)?.path === root
+    return !closed && windowStillIn(parts.registry, sender, root)
   }
   async function repeat(root: AbsolutePath, sender: WindowConnection, input: RepeatInput, automatic = false) {
     if (!live(root, sender)) return { reason: 'changed' as const }

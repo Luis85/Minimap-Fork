@@ -91,7 +91,11 @@ describe('Auslöser kind: event (architecture/129)', () => {
     const ends = [nodes[0], nodes.at(-1)].flatMap((node) => (node ? [node] : []))
     const flows = [{ id: 'f', sourceId: 'start', targetId: 'end' }]
     ok(runsOf().start({ ...context.document.definition, id: 'other', nodes: ends, flows }, 'x'))
+    // Eine identische Kennung in einem anderen Projekt darf den lokalen Lauf nicht auslösen.
+    await context.deliver('workflow.run-ended', { environment: '/b', run: 'x', outcome: 'completed' })
     await context.deliver('workflow.run-ended', { run: 'x', outcome: 'completed' })
+    expect(context.list()).toHaveLength(2)
+    await context.deliver('workflow.run-ended', { environment, run: 'x', outcome: 'completed' })
     // Der Lauf von `other` und der ausgelöste.
     await vi.waitFor(() => expect(context.list()).toHaveLength(3))
   })
@@ -135,7 +139,7 @@ describe('Gespeicherte Definitionen mit Kurzform starten wie vorher', () => {
     const ends = [nodes[0], nodes.at(-1)].flatMap((node) => (node ? [node] : []))
     const flows = [{ id: 'f', sourceId: 'start', targetId: 'end' }]
     ok(runsOf().start({ ...context.document.definition, id: 'Upstream', nodes: ends, flows }, 'up'))
-    await context.deliver('workflow.run-ended', { run: 'up', outcome: 'completed' })
+    await context.deliver('workflow.run-ended', { environment, run: 'up', outcome: 'completed' })
     await vi.waitFor(() => expect(context.list()).toHaveLength(2))
     expectEvent(context.sink, 'workflow.run-started', { trigger: 'completion', source: 'up' })
   })
@@ -388,7 +392,7 @@ describe('Zyklen über das Laufjournal', () => {
   it('startet nicht auf das Ende eines Laufs einer anderen Umgebung', async () => {
     const context = harness(directory, { kind: 'event', event: 'workflow.run-ended' })
     ok(await context.activate())
-    await context.deliver('workflow.run-ended', { run: 'elsewhere', outcome: 'completed' })
+    await context.deliver('workflow.run-ended', { environment: '/b', run: 'elsewhere', outcome: 'completed' })
     expect(context.list()).toHaveLength(0)
   })
 

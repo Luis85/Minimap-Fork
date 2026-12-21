@@ -35,7 +35,7 @@ describe('Gespeicherte Kurzformen werden auf Ereignisse abgebildet (architecture
       where: { environment: env, ticket: '.scratch/board/issues/01-start.md' }
     })),
     git: ['git.head-moved', 'git.branch-changed'].map((name) => ({ name, where: { environment: env, checkout: '' } })),
-    completion: [{ name: 'workflow.run-ended', where: { outcome: 'completed' } }]
+    completion: [{ name: 'workflow.run-ended', where: { environment: env, outcome: 'completed' } }]
   }
   it.each(Object.keys(expected))('liest die Fixture %s, prüft sie gültig und bildet Start und Warten ab', (kind) => {
     const definition = fixture(kind)
@@ -77,6 +77,14 @@ describe('Auslöser kind: event', () => {
       expect(v.is(triggerSchema, trigger)).toBe(false)
   })
 
+  it('lässt einen expliziten Filter die Projektgrenze nicht erweitern', () => {
+    const trigger = { kind: 'event', event: 'workflow.run-ended' } as const
+    expect(wakesOf({ ...trigger, where: { environment: '/b' } }, env)).toEqual([])
+    expect(wakesOf({ ...trigger, where: { environment: { prefix: '/' } } }, env)).toEqual([
+      { name: trigger.event, where: { environment: env } }
+    ])
+  })
+
   it('bindet eigene Ereignisse an die geprüfte Herkunft, unabhängig von gleichnamigen Nutzdaten', () => {
     const trigger = { kind: 'event', event: 'ext.acme.done' } as const
     const signal = { name: trigger.event, payload: { environment: '/b' } }
@@ -94,7 +102,7 @@ describe('Auslöser kind: event', () => {
       { name: 'ticket.moved', where: { to: 'done', environment: env } }
     ])
     expect(wakesOf({ kind: 'event', event: 'workflow.run-ended' }, env)).toEqual([
-      { name: 'workflow.run-ended', where: {} }
+      { name: 'workflow.run-ended', where: { environment: env } }
     ])
     expect(wakesOf({ kind: 'event', event: 'ext.acme.done' }, env)).toEqual([
       { name: 'ext.acme.done', where: {}, project: env }

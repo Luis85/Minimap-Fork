@@ -75,27 +75,32 @@ export declare const kernelEvents: readonly [CoreEventEntry<"session.status-chan
     trigger: "manual" | "event" | "schedule" | "completion";
     source?: (string & v.Brand<"RunId">) | undefined;
 }>, CoreEventEntry<"workflow.run-waiting", {
-    run: string & v.Brand<"RunId">;
     for: "human" | "event" | "limit" | "agent" | "timer" | "interceptor";
     limit?: "steps" | "budget" | undefined;
+    environment?: (string & v.Brand<"AbsolutePath">) | undefined;
+    run: string & v.Brand<"RunId">;
 }>, CoreEventEntry<"workflow.run-resumed", {
+    environment?: (string & v.Brand<"AbsolutePath">) | undefined;
     run: string & v.Brand<"RunId">;
 }>, CoreEventEntry<"workflow.run-ended", {
     by?: (string & v.Brand<"InterceptorId">) | undefined;
     reason?: (string & v.Brand<"RejectReason">) | undefined;
-    run: string & v.Brand<"RunId">;
     outcome: "unknown" | "failed" | "cancelled" | "stopped" | "rejected" | "completed";
     limit?: "steps" | "budget" | undefined;
-}>, CoreEventEntry<"workflow.task-started", {
+    environment?: (string & v.Brand<"AbsolutePath">) | undefined;
     run: string & v.Brand<"RunId">;
+}>, CoreEventEntry<"workflow.task-started", {
     task: string & v.Brand<"WorkflowTaskId">;
     kind: "prompt" | "human" | "agent" | "service" | "call";
+    environment?: (string & v.Brand<"AbsolutePath">) | undefined;
+    run: string & v.Brand<"RunId">;
 }>, CoreEventEntry<"workflow.task-ended", {
     by?: (string & v.Brand<"InterceptorId">) | undefined;
     reason?: (string & v.Brand<"RejectReason">) | undefined;
-    run: string & v.Brand<"RunId">;
     task: string & v.Brand<"WorkflowTaskId">;
     outcome: "unknown" | "failed" | "rejected" | "completed" | "skipped";
+    environment?: (string & v.Brand<"AbsolutePath">) | undefined;
+    run: string & v.Brand<"RunId">;
 }>, CoreEventEntry<"workflow.activation-changed", {
     environment: string & v.Brand<"AbsolutePath">;
     workflow: string & v.Brand<"WorkflowId">;
@@ -201,27 +206,32 @@ export declare const coreEvents: (CoreEventEntry<"git.branch-changed", {
     trigger: "manual" | "event" | "schedule" | "completion";
     source?: (string & v.Brand<"RunId">) | undefined;
 }> | CoreEventEntry<"workflow.run-waiting", {
-    run: string & v.Brand<"RunId">;
     for: "human" | "event" | "limit" | "agent" | "timer" | "interceptor";
     limit?: "steps" | "budget" | undefined;
+    environment?: (string & v.Brand<"AbsolutePath">) | undefined;
+    run: string & v.Brand<"RunId">;
 }> | CoreEventEntry<"workflow.run-resumed", {
+    environment?: (string & v.Brand<"AbsolutePath">) | undefined;
     run: string & v.Brand<"RunId">;
 }> | CoreEventEntry<"workflow.run-ended", {
     by?: (string & v.Brand<"InterceptorId">) | undefined;
     reason?: (string & v.Brand<"RejectReason">) | undefined;
-    run: string & v.Brand<"RunId">;
     outcome: "unknown" | "failed" | "cancelled" | "stopped" | "rejected" | "completed";
     limit?: "steps" | "budget" | undefined;
-}> | CoreEventEntry<"workflow.task-started", {
+    environment?: (string & v.Brand<"AbsolutePath">) | undefined;
     run: string & v.Brand<"RunId">;
+}> | CoreEventEntry<"workflow.task-started", {
     task: string & v.Brand<"WorkflowTaskId">;
     kind: "prompt" | "human" | "agent" | "service" | "call";
+    environment?: (string & v.Brand<"AbsolutePath">) | undefined;
+    run: string & v.Brand<"RunId">;
 }> | CoreEventEntry<"workflow.task-ended", {
     by?: (string & v.Brand<"InterceptorId">) | undefined;
     reason?: (string & v.Brand<"RejectReason">) | undefined;
-    run: string & v.Brand<"RunId">;
     task: string & v.Brand<"WorkflowTaskId">;
     outcome: "unknown" | "failed" | "rejected" | "completed" | "skipped";
+    environment?: (string & v.Brand<"AbsolutePath">) | undefined;
+    run: string & v.Brand<"RunId">;
 }> | CoreEventEntry<"workflow.activation-changed", {
     environment: string & v.Brand<"AbsolutePath">;
     workflow: string & v.Brand<"WorkflowId">;

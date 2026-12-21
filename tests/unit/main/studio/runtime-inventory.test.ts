@@ -87,6 +87,39 @@ it('entfernt die alte Zuordnung beim Wechsel über einen unbekannten Ordner', ()
   inventory.dispose()
 })
 
+it('trennt gleichnamige Läufe beim Warten, Fortsetzen und Beenden nach Umgebung', () => {
+  const { events, inventory, rows } = setup()
+  const other = absolutePath('/anderes')
+  const start = v.parse(coreEventEntry('workflow.run-started').payload, {
+    environment,
+    workflow: 'test',
+    run: 'gleich',
+    trigger: 'manual'
+  })
+  const { run } = start
+  events.publish('workflow.run-started', start)
+  events.publish('workflow.run-started', { ...start, environment: other })
+  const second = () => inventory.read(other).instances[0]
+  expect(second()).toMatchObject({ state: 'running' })
+  expect(second()?.instance).not.toBe(rows()[0]?.instance)
+  events.publish('workflow.run-waiting', { environment, run, for: 'human' })
+  events.publish('workflow.run-resumed', { environment: other, run })
+  events.publish('workflow.run-waiting', { run, for: 'human' })
+  events.publish('workflow.run-resumed', { run })
+  events.publish('workflow.run-ended', { run, outcome: 'completed' })
+  expect(rows()[0]).toMatchObject({ state: 'waiting' })
+  expect(second()).toMatchObject({ state: 'running' })
+  events.publish('workflow.run-ended', { environment: other, run, outcome: 'completed' })
+  expect(second()).toMatchObject({ state: 'ended' })
+  expect(rows()[0]).toMatchObject({ state: 'waiting' })
+  events.publish('workflow.run-resumed', { environment, run })
+  expect(rows()[0]).toMatchObject({ state: 'running' })
+  events.publish('workflow.run-ended', { environment, run, outcome: 'unknown' })
+  expect(rows()[0]).toMatchObject({ state: 'unknown' })
+  expect(second()).toMatchObject({ state: 'ended' })
+  inventory.dispose()
+})
+
 it('bewahrt die Laufkennung über ein Warten und trennt die Wiederaufnahme nach dem Ende', () => {
   const { events, inventory, rows } = setup()
   const start = v.parse(coreEventEntry('workflow.run-started').payload, {
@@ -96,21 +129,21 @@ it('bewahrt die Laufkennung über ein Warten und trennt die Wiederaufnahme nach 
     trigger: 'manual'
   })
   const { run } = start
-  events.publish('workflow.run-ended', { run, outcome: 'rejected' })
-  events.publish('workflow.run-resumed', { run })
+  events.publish('workflow.run-ended', { environment, run, outcome: 'rejected' })
+  events.publish('workflow.run-resumed', { environment, run })
   expect(rows()).toEqual([])
   expect(inventory.read().instances[0]).toMatchObject({ state: 'unknown', scope: 'unknown' })
-  events.publish('workflow.run-ended', { run, outcome: 'completed' })
+  events.publish('workflow.run-ended', { environment, run, outcome: 'completed' })
   expect(inventory.read().instances[0]?.state).toBe('ended')
   events.publish('workflow.run-started', start)
   expect(inventory.read().instances).toEqual([])
   const first = rows()[0]?.instance
-  events.publish('workflow.run-waiting', { run, for: 'human' })
+  events.publish('workflow.run-waiting', { environment, run, for: 'human' })
   expect(rows()[0]?.state).toBe('waiting')
-  events.publish('workflow.run-resumed', { run })
+  events.publish('workflow.run-resumed', { environment, run })
   expect(rows()[0]).toMatchObject({ state: 'running', instance: first })
-  events.publish('workflow.run-ended', { run, outcome: 'completed' })
-  events.publish('workflow.run-resumed', { run })
+  events.publish('workflow.run-ended', { environment, run, outcome: 'completed' })
+  events.publish('workflow.run-resumed', { environment, run })
   expect(rows()[0]?.instance).not.toBe(first)
   expect(rows()[0]?.environment).toBe(environment)
   inventory.dispose()
