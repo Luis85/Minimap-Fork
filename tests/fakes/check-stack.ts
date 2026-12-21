@@ -88,12 +88,14 @@ export async function checkStack(session: SessionId, env: AbsolutePath, options:
   const versions = createDevVersions(() => now)
   const announced: { pageId: number; prototypeId: string; version: number }[] = []
   const discarded: string[] = []
+  /** Der Weg echter Ergebnisse (`report_result`): Eine Prüfeingabe darf ihn nie erreichen. */
+  const report = vi.fn(async () => ({ ok: true as const }))
   const gateway = createToolGateway({
     now: () => now,
     token: () => `token-${now}`,
     platform: pathPlatformFor('win32'),
     pidOf: async () => undefined,
-    report: async () => ({ ok: true }),
+    report,
     check: (grant, tool, input, serial) => approvals.check(grant, tool, input, serial),
     approvalEnded: (grant) => approvals.ended(grant)
   })
@@ -151,6 +153,7 @@ export async function checkStack(session: SessionId, env: AbsolutePath, options:
     gateway,
     approvals,
     recordCheck,
+    report,
     start,
     approve: (scope: CheckScope, who: SessionId = session) =>
       approvals.approve(owner, { session: who, tabId: 'c1', scope }, env),
