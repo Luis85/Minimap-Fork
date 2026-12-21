@@ -172,6 +172,7 @@ const snapshot = schemaOf<PublishedWorkflowSnapshot>()(
         sunset: v.boolean(),
         sunsetReason: v.string(),
         epic: v.string(),
+        ideas: v.exactOptional(v.array(v.string())),
         sessions: v.array(sessionId),
         specHash: v.string(),
         autopilot: v.boolean()

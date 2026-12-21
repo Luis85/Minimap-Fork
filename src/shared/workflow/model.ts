@@ -220,6 +220,8 @@ export interface Feature {
    * `WorkflowConfig.epics` gibt, sagt `featureEpic` (`epics.ts`).
    */
   epic: string
+  /** Verweise der spec.md auf Produktideen, auch auf noch fehlende Dateien. */
+  ideas?: string[]
   /**
    * Sessions, die am Feature selbst hängen (`sessions:` im Frontmatter von
    * `spec.md`, sessions/54), ohne Doppelte; leer ohne die Zeile.
