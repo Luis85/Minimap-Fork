@@ -150,6 +150,7 @@ export function routeAll(router: AppRouter, parts: RouteDependencies): Disposabl
         parts.preview,
         parts.extensions,
         parts.agentAccess?.glance,
+        promptText,
         // Erst beim Versand: Die Route meldet sich auch ohne Bestand der Arbeitsstände an.
         { prepare: (item, draft) => parts.workContexts.gate.prepare(item, draft) },
         { prepare: (item, draft) => parts.workContexts.sourceGate.prepare(item, draft) }
