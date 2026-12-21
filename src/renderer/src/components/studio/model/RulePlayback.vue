@@ -40,7 +40,8 @@ watch([playing, speed, frame], (_, __, cleanup) => {
   cleanup(() => clearTimeout(timer))
 })
 const result = computed(() => {
-  const value = current.value?.data['result']
+  const item = current.value
+  const value = item?.data[item.kind === 'completed' ? item.node + '.result' : 'result']
   switch (value) {
     case 'attached':
     case 'ambiguous':

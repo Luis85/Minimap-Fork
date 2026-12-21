@@ -82,7 +82,7 @@ function cyclic(edges: RuleEdge[], edge: RuleEdge) {
   return false
 }
 
-export function problem(graph: RuleGroup, edge: RuleEdge) {
+export function problem(graph: RuleGroup, edge: RuleEdge): 'cycle' | 'type' | 'branch' | undefined {
   const a = graph.nodes.find((n) => n.id === edge.source)
   const b = graph.nodes.find((n) => n.id === edge.target)
   if (cyclic(graph.edges, edge)) return 'cycle'
@@ -94,7 +94,7 @@ export function problem(graph: RuleGroup, edge: RuleEdge) {
 export function pathOf(graph: RuleGroup) {
   for (const edge of graph.edges) {
     const reason = problem(graph, edge)
-    if (reason) return { reason }
+    if (reason) return { reason } as const
   }
   const path: RuleNode[] = []
   let node = graph.nodes.find((n) => !connections[n.kind].input)
