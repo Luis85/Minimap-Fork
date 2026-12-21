@@ -227,6 +227,23 @@ export const ALLOWED: { readonly [id: string]: readonly Allowed[] } = {
       member: 'ports.pullRequestGit',
       reason: 'GitHub-Abgleich, Push und Merge über `gh` und Git; außerhalb der Gurte von Q6.'
     },
+    {
+      member: 'ports.prPersonalGit',
+      reason: 'Der persönliche Stand je Arbeitsbereich über Git und `gh` (native-pull-requests/20); außerhalb von Q6.'
+    },
+    {
+      member: 'board',
+      reason: 'Liest das Board für die Tickets eines Arbeitspakets (native-pull-requests/19); Innenleben des Workflows.'
+    },
+    {
+      member: 'boardConfig',
+      reason:
+        'Die Board-Einstellung des Ordners für das Arbeitspaket (native-pull-requests/19); Innenleben des Workflows.'
+    },
+    {
+      member: 'autopilot',
+      reason: 'Weckt den Autopiloten nach einer Änderung am PR (`touch`); Innenleben des Workflows.'
+    },
     { member: 'registry', reason: 'Ordner einer Verbindung (`environmentOf`); die API v1 kennt keine Fenster.' }
   ]
 }

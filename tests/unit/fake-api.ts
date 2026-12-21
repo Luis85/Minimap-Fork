@@ -127,6 +127,7 @@ export function createFakeApi(overrides: FakeApiOverrides = {}): FakeApi {
   // Arbeitsstände (M15, Ticket 53): Die Seitenleiste lädt die Liste, sobald ihr Bereich zu sehen ist.
   fake.answer(contract.workContexts.list, () => ({ value: [] }))
   // Die Probe-Erweiterung ersetzt alle Kern-Erweiterungen, dann fehlt auch der PR-Kanal.
+  if ('pullRequests' in contract) fake.answer(contract.pullRequests.personal, () => ({ reason: 'unsupported' }))
   if ('pullRequests' in contract)
     fake.answer(contract.pullRequests.list, () => ({
       value: { items: [], invalid: 0, revision: 0, login: null, syncedAt: null }

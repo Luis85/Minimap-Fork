@@ -48,6 +48,11 @@ export const board = {
       back: 'Zurück zum Backlog',
       clear: 'Auswahl leeren',
       hint: 'Offene Tickets auswählen. Spätere Änderungen am Backlog erweitern das Paket nicht.',
+      withPr: 'Minimap legt Arbeitsstand, Worktree, Branch und einen unveröffentlichten PR an.',
+      showPr: 'PR öffnen',
+      createPr: 'Lokalen PR anlegen',
+      prFailure:
+        'Die Tickets sind verknüpft. Der PR wurde nicht gespeichert. Prüfe den Branch und gleiche abweichende Ticketfassungen in der Arbeitskopie ab.',
       automatic: 'Minimap legt einen eigenen Worktree und einen Arbeitsstand an.',
       empty: 'Keine weiteren offenen Tickets verfügbar.',
       saving: 'Speichern …',

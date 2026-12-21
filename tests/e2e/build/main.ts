@@ -15,6 +15,7 @@ import { compose } from '../../../src/main/app/compose'
 import { hostParts, hostShell } from '../../../src/main/app/host-parts'
 import { exposedAppTray } from '../../fakes/app-tray'
 import { fakeAutopilotQuestionRuns } from '../../fakes/autopilot-questions'
+import type { PersonalGit } from '../../../src/main/ports/personal-git'
 import { fixtureRoot, platform, terminalFixture } from '../../fakes/platform'
 import { withEarlyAttachFailures } from '../../fakes/pty'
 import { replaceableSystemHost } from '../../fakes/system-host'
@@ -33,7 +34,14 @@ const turns = claudeTurns(platform.printClaude.bind(platform), {
 })
 // Die Ports der Kern-Erweiterungen als eigenes Objekt, nicht als Literal in `compose`: Ohne die Inbox (Probe
 // „Entfernen“, erweiterungen/22) bleibt ihr Ersatz übrig, statt dass der Testbuild nicht übersetzt.
-const pluginPorts = { ...parts.pluginPorts, autopilotQuestions: fakeAutopilotQuestionRuns(fixtureRoot) }
+const prPersonalGit: PersonalGit = {
+  once: (_project, operation) => operation(),
+  username: async () => 'fixture',
+  checkout: async () => ({ reason: 'unsupported' }),
+  advance: async () => ({ reason: 'unavailable' })
+}
+// Die normalen Journeys simulieren ein Projekt ohne persönliches Git-Ziel (`prPersonalGit`).
+const pluginPorts = { ...parts.pluginPorts, prPersonalGit, autopilotQuestions: fakeAutopilotQuestionRuns(fixtureRoot) }
 compose(
   {
     ...parts,

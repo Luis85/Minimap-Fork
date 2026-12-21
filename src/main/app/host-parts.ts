@@ -57,6 +57,9 @@ import { electronWindowHost, windowOfPage } from '../adapters/electron/windows'
 import { claudeData, usageTranscripts } from '../adapters/claude-data'
 import { fileWatcher, realPathOf } from '../adapters/chokidar/file-watcher'
 import { createWatchHubs } from '../environment'
+import { createGitHubClient } from '../adapters/github-cli'
+import type { GitHubClient } from '../ports/github-client'
+import { createPersonalGit } from '../adapters/git-cli/personal'
 import { createPullRequestGit } from '../adapters/git-cli/pr-git'
 import { gitCliOn } from '../adapters/git-cli/git-cli'
 import { nativeIndex } from '../adapters/git-cli/native-index'
@@ -104,6 +107,7 @@ import { SAFE_MODE_SWITCH } from '../../shared/extension-api/host-process'
  */
 export function hostParts(host: HostPlatform = systemPlatform): AppParts {
   const platform = withRequiredGit(host)
+  const github = host === systemPlatform ? createGitHubClient() : createGitHubClient(async () => undefined)
   // Das Hauptbündel neben `extension-host.js`: Beim Entwickeln startet Electron damit die MCP-Prozesse (P1-9).
   const mainEntry = join(import.meta.dirname, 'index.js')
   const executable = (file?: string) => resolveCodex(platform.id, file)
@@ -112,6 +116,7 @@ export function hostParts(host: HostPlatform = systemPlatform): AppParts {
   const watcher = createWatchHubs({ watcher: fileWatcher, realpath: realPathOf })
   return {
     platform,
+    github,
     autopilotLocks,
     // Der Katalog der Umgebungsvariablen (architecture/119): hier am Rand gelesen, `compose` schreibt die Befunde ins Protokoll.
     env: readEnv(process.env),
@@ -154,7 +159,7 @@ export function hostParts(host: HostPlatform = systemPlatform): AppParts {
     native: {
       inventory: nativeInventory(platform, environmentFiles),
       extensions: nativeExtensions(platform, environmentFiles),
-      index: nativeIndex(platform),
+      index: nativeIndex(platform, github),
       owners: (appFiles) => checkoutOwners(appFiles.file('checkout-writers'), nodeGitFiles),
       codex: (appFiles, owners, environment) =>
         codexProvider(platform.id, appFiles.file('codex'), appFiles.info().version, owners, environment),
@@ -188,7 +193,7 @@ export function hostParts(host: HostPlatform = systemPlatform): AppParts {
     menus: electronMenuHost(platform.id),
     menu: installMenu,
     diagnostics: electronDiagnostics,
-    pluginPorts: pluginPortsOn(platform.id, processList, mainEntry, platform),
+    pluginPorts: pluginPortsOn(platform.id, processList, mainEntry, platform, github, host === systemPlatform),
     logged: (log, environment = noEndpointVariables, appFiles, settings, localTools) => {
       const data = claudeData(platform, log, watcher)
       // Turns und Hintergrund-Sessions ohne Terminal bekommen die Variablen des MCP-Endpunkts (mcp-server/03, Q9).
@@ -294,7 +299,14 @@ export function ptyOn(system: PlatformId, processList: SharedProcessList): AppPa
  * von `AppParts`: So bleibt ein Port stehen dürfen, dessen Erweiterung herausgenommen ist (keine Prüfung auf
  * überzählige Felder); er bleibt im Kern wie seine Adapter.
  */
-function pluginPortsOn(system: PlatformId, processList: SharedProcessList, mainEntry: string, platform: HostPlatform) {
+function pluginPortsOn(
+  system: PlatformId,
+  processList: SharedProcessList,
+  mainEntry: string,
+  platform: HostPlatform,
+  github: GitHubClient,
+  personal: boolean
+) {
   return {
     // Die Werkzeuge „extensions“ der Erweiterungs-Entwicklung (erweiterungen/17, 32): Pipe, Dateien für `--mcp-config`
     // unter den Nutzerdaten und die Vorlage aus dem Typenpaket (erweiterungen/09).
@@ -318,7 +330,8 @@ function pluginPortsOn(system: PlatformId, processList: SharedProcessList, mainE
         execPath: process.execPath,
         entry: mainEntry
       }),
-    pullRequestGit: createPullRequestGit(platform),
+    pullRequestGit: createPullRequestGit(platform, github),
+    ...(personal && { prPersonalGit: createPersonalGit(platform, () => github.login()) }),
     processMetrics: electronProcessMetrics(system),
     systemProcesses: systemProcessesOn(system, processList),
     inboxJournal,

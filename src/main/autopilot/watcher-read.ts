@@ -11,6 +11,12 @@ interface FolderSync {
   sync: ReturnType<typeof syncSchedule>
 }
 
+async function readPlan(deps: AutopilotDependencies, root: AbsolutePath, tickets: Look['snapshot']['tickets']) {
+  if (!deps.increments || !deps.store.config(root).on) return {}
+  const increments = await deps.increments(root, tickets)
+  if (increments) return { increments }
+}
+
 /** Auch die letzte Startprüfung und ein manueller Versuch sehen dieselben Ansprüche und Git-Probleme. */
 export function watcherRead(
   deps: AutopilotDependencies,
@@ -28,7 +34,10 @@ export function watcherRead(
     if (!worktrees) return undefined
     const snapshot = await deps.boardOf(environmentPath, workflow.root)
     if (snapshot.problem) return undefined
+    const plan = await readPlan(deps, environmentPath, snapshot.tickets)
+    if (!plan) return
     return {
+      ...plan,
       owned: await pendingReviews(
         worktrees,
         deps.store.config(environmentPath).reviewLimit ?? DEFAULT_REVIEW_LIMIT,

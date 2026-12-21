@@ -10,7 +10,13 @@ import { studioHandoffs, type HandoffResult } from '../../../../shared/contract/
 import { messages } from '../../../../shared/i18n/current'
 import { LANGUAGES, messagesFor } from '../../../../shared/i18n'
 import type { PathPlatform } from '../../../../shared/path-containment'
-import { applyFor, createHandoffQueue, createHandoffResults, type HandoffsPending, type StudioTool } from '../../../studio'
+import {
+  applyFor,
+  createHandoffQueue,
+  createHandoffResults,
+  type HandoffsPending,
+  type StudioTool
+} from '../../../studio'
 import type { Sessions } from '../../../sessions'
 import type { Terminals } from '../../../terminal'
 import { publish } from '../../../page/publish'

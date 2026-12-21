@@ -138,7 +138,9 @@ it('legt für das Arbeitspaket einen Worktree auf der Vorgabe des Projekts an', 
   const route = routeHarness<Page>((router) => routeNewSession(router, dependencies))
   expect(await route.call(newSession.packageWorktree, { title: 'Test' }, fakePage(1))).toEqual({
     ok: true,
-    path: '/repo.worktrees/package-test'
+    path: '/repo.worktrees/package-test',
+    branch: 'minimap/package/test',
+    base: 'main'
   })
   expect(create).toHaveBeenCalledWith('/repo', { kind: 'new', base: 'main', short: 'abcd', packageTitle: 'Test' })
 })

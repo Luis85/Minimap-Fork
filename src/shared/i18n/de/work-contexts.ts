@@ -1,5 +1,19 @@
 /** Arbeitsstände (M15, Ticket 50): Rückfrage, wenn ein Entwurf beim Schließen nicht gesichert ist. */
 export const workContexts = {
+  personal: {
+    title: 'Persönlicher Arbeitsstand',
+    unavailable:
+      'Die persönliche Arbeitskopie ist nicht verfügbar. Erneut prüfen oder einen anderen Arbeitsstand wählen.',
+    ahead: 'Dieser Branch hat eigene Commits. Mit dem vorhandenen Stand weiterarbeiten?',
+    diverged:
+      'Dieser Branch und main sind auseinandergelaufen. Ohne Abgleich weiterarbeiten oder abbrechen und die Änderungen manuell zusammenführen?',
+    dirty: 'Die Arbeitskopie enthält ungesicherte Änderungen. Ohne Abgleich weiterarbeiten?',
+    busy: 'Arbeitskopie belegt',
+    current: 'Aktuell',
+    advanced: 'Aktualisiert',
+    continueHere: 'Ohne Abgleich weiterarbeiten',
+    retry: 'Erneut prüfen'
+  },
   prDraft: {
     remoteReview: 'Review ohne lokale PR-Arbeitskopie',
     remotePath: 'Nur lesen im Projektordner',
