@@ -21,6 +21,7 @@ const words = computed(() => t.value.workflow.features.workPackage)
 const title = ref(packages.pending?.title ?? '')
 const target = ref('')
 const selected = ref(new Set<string>(packages.pending?.paths))
+const automatic = computed(() => (packages.enabled ? words.value.withPr : words.value.automatic))
 const saved = ref(false)
 const failed = ref(!!packages.pending)
 const showResult = computed(() => saved.value || packages.busy || failed.value)
@@ -118,7 +119,7 @@ function close() {
           >{{ words.name }} <input v-model="title" type="text" :maxlength="WORK_CONTEXT_LIMITS.title"
         /></label>
       </div>
-      <p>{{ words.hint }} <span v-if="!target">{{ packages.enabled ? words.withPr : words.automatic }}</span></p>
+      <p>{{ words.hint }} <span v-if="!target">{{ automatic }}</span></p>
       <WorkPackagePr v-if="attached" :pr="attached" />
       <div class="row toolbar">
         <span aria-live="polite"

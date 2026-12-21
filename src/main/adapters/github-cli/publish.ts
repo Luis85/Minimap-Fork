@@ -69,6 +69,9 @@ function collectChecks(result: Feedback, runs: unknown, legacy: unknown) {
         job.conclusion ?? job.status
       )
   } else result.partial = true
+  collectLegacyChecks(result, legacy)
+}
+function collectLegacyChecks(result: Feedback, legacy: unknown) {
   const old = v.safeParse(statuses, legacy)
   if (old.success) {
     if (old.output.total_count > old.output.statuses.length) result.partial = true
@@ -210,6 +213,9 @@ async function create(
     '-f',
     'body=' + input.body
   )
+  return createdPull(reply, state, repository)
+}
+function createdPull(reply: unknown, state: GitPublishStatus, repository: string): NativeReply<GitPublishOutcome> {
   const created = v.safeParse(pull, reply)
   if (!created.success || !matches(created.output, state, repository) || created.output.base.ref !== state.base)
     return { reason: 'unclear' }
