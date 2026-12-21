@@ -3,6 +3,7 @@ import { computed, ref } from 'vue'
 import { useMessages } from '../../composables/use-i18n'
 import { traceView, traceDetails, type TraceHistory } from '../../system-monitor/trace-history'
 import SystemMonitorStats from './SystemMonitorStats.vue'
+import SystemMonitorSteps from './SystemMonitorSteps.vue'
 
 const props = defineProps<{ history: TraceHistory }>()
 const messages = useMessages()
@@ -65,14 +66,7 @@ const available = computed(
     </label>
     <article v-if="current">
       <p>{{ t.time(current.timestamp) }} · {{ monitor.title }} {{ current.instance }} · {{ current.traceId }}</p>
-      <div v-for="step in steps" :key="step.spanId" class="step">
-        <strong>{{ t.operation[step.operation] }}</strong> · {{ t.duration(step.durationMs) }} ·
-        {{ t.level[step.level] }} · {{ t.outcome[step.outcome] }}
-        <div v-if="step.parent">{{ t.parent }} · {{ t.operation[step.parent] }}</div>
-        <div v-if="step.children.length">
-          {{ t.children }} · {{ step.children.map((name) => t.operation[name]).join(', ') }}
-        </div>
-      </div>
+      <SystemMonitorSteps :steps="steps" />
     </article>
     <p v-else>{{ selected ? t.outside : t.empty }}</p>
   </details>
@@ -110,13 +104,8 @@ select {
   padding: 6px 8px;
 }
 label,
-p,
-.step div {
+p {
   color: var(--muted);
   font-size: var(--text-s);
-}
-.step {
-  padding-block: 6px;
-  border-top: 1px solid var(--line);
 }
 </style>
