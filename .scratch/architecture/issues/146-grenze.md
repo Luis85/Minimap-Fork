@@ -25,3 +25,5 @@ stage: verify
 [Prüfmatrix](../specs/persistenz-pruefung.md) und [Ausgabe der gemeinsamen Prüfungen](165-abschluss.md#comments).
 
 21.12.2026 · Die anfängliche Liste der direkten Zugriffe ist bis auf die expliziten Infrastrukturgrenzen abgebaut. tests/lint/profilzugriffe.test.ts prüft die verbleibende Grenze und das Inventar enthält alle 38 festen und sechs dynamischen Bestände.
+
+Integration in PR #300 auf main dafd60385. 2ba175369 enthält den vollständigen Portumbau und bestand npm run quality:change. Die GitHub-Prüfung auf fb8905a6d bestand die drei Linux-Unit-Testgruppen, die beiden Windows-Testgruppen und ESLint. Der E2E-Befund zur Testattrappe und die offenen Grenzen stehen in [der Prüfmatrix](../specs/persistenz-pruefung.md).
