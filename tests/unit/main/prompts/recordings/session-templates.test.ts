@@ -28,32 +28,33 @@ const ticket = (type: string) => ({
   references: ['docs/login.md', 'src/login.ts']
 })
 
-function subjectFor(entry: TemplateEntry): PromptSubject | undefined {
-  if (entry === 'bug-ticket' || entry === 'new-bug' || entry === 'auto-bug-ticket')
-    return { kind: 'ticket', ticket: ticket('bug'), feature }
-  if (entry === 'ticket' || entry === 'new-ticket' || entry === 'auto-ticket')
-    return { kind: 'ticket', ticket: ticket('task'), feature }
-  if (entry === 'new-feature')
-    return {
-      kind: 'feature',
-      feature: {
-        title: 'Anmeldung',
-        path: '.scratch/anmeldung',
-        description: 'Ein Login mit Passkey.',
-        ticket: '.scratch/anmeldung/issues/01-erstes-konzept.md'
-      }
+const bugTicket: PromptSubject = { kind: 'ticket', ticket: ticket('bug'), feature }
+const taskTicket: PromptSubject = { kind: 'ticket', ticket: ticket('task'), feature }
+const SUBJECTS: Partial<Record<TemplateEntry, PromptSubject>> = {
+  'bug-ticket': bugTicket,
+  'new-bug': bugTicket,
+  'auto-bug-ticket': bugTicket,
+  ticket: taskTicket,
+  'new-ticket': taskTicket,
+  'auto-ticket': taskTicket,
+  'new-feature': {
+    kind: 'feature',
+    feature: {
+      title: 'Anmeldung',
+      path: '.scratch/anmeldung',
+      description: 'Ein Login mit Passkey.',
+      ticket: '.scratch/anmeldung/issues/01-erstes-konzept.md'
     }
-  if (entry === 'feature-session') return { kind: 'board', feature }
-  if (entry === 'epic-session')
-    return {
-      kind: 'epic',
-      epic: { id: 'konto', title: 'Konto', description: 'Alles rund ums Konto.', features: [feature] }
-    }
-  if (entry === 'session') return { kind: 'session', file: '@docs/notiz.md' }
-  if (entry === 'worktree')
-    return { kind: 'worktree', worktree: { name: 'terminal-35', branch: 'minimap/terminal-35', base: 'main' } }
-  return undefined
+  },
+  'feature-session': { kind: 'board', feature },
+  'epic-session': {
+    kind: 'epic',
+    epic: { id: 'konto', title: 'Konto', description: 'Alles rund ums Konto.', features: [feature] }
+  },
+  session: { kind: 'session', file: '@docs/notiz.md' },
+  worktree: { kind: 'worktree', worktree: { name: 'terminal-35', branch: 'minimap/terminal-35', base: 'main' } }
 }
+const subjectFor = (entry: TemplateEntry): PromptSubject | undefined => SUBJECTS[entry]
 
 describe.each<Language>(['de', 'en'])('eingebaute Sitzungsvorlagen (%s)', (language) => {
   it.each(builtinTemplates(language, config).map((template) => [template.id, template] as const))(

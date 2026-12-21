@@ -8,8 +8,8 @@ import type { Refused } from '../file-problem'
 import { skillId } from '../sessions/native-context'
 import type { PromptReason } from './reasons'
 
-export const IMAGE_KINDS = ['png', 'jpeg', 'webp'] as const
-export type ImageKind = (typeof IMAGE_KINDS)[number]
+const IMAGE_KINDS = ['png', 'jpeg', 'webp'] as const
+type ImageKind = (typeof IMAGE_KINDS)[number]
 
 /** Die Art nach den ersten Bytes, wie heute beim nativen Chat: PNG, JPEG, WebP; sonst `undefined`. */
 export function imageKindOf(bytes: Uint8Array): ImageKind | undefined {
@@ -53,7 +53,7 @@ const image = v.pipe(
 
 const skill = v.strictObject({ id: skillId, instructions: v.pipe(v.string(), v.nonEmpty()) })
 
-export const promptInput = v.strictObject({
+const promptInput = v.strictObject({
   text: v.string(),
   references: v.array(reference),
   images: v.array(image),
@@ -61,9 +61,6 @@ export const promptInput = v.strictObject({
 })
 
 export type PromptInput = v.InferOutput<typeof promptInput>
-export type PromptReference = PromptInput['references'][number]
-export type PromptImage = PromptInput['images'][number]
-export type PromptSkill = PromptInput['skills'][number]
 
 type InputReason = Extract<PromptReason, 'unsupported-part' | 'invalid-reference' | 'invalid-image'>
 
