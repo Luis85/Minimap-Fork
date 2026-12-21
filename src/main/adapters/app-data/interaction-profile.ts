@@ -10,7 +10,7 @@ import { folderEntries } from './folder-entries'
 import { createInteractionStore } from './interaction-store'
 
 /** Eine Datei der App-Daten als `ProfileDocument`. */
-export const profileDocument = (data: Pick<AppData, 'read' | 'update'>, file: AppFile): ProfileDocument => ({
+const profileDocument = (data: Pick<AppData, 'read' | 'update'>, file: AppFile): ProfileDocument => ({
   read: () => data.read(file),
   update: (change) => data.update(file, change)
 })
