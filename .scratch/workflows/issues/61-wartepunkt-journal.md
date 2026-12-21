@@ -1,3 +1,7 @@
+---
+stage: build
+---
+
 # 61: Live-Auswahl und Journal am Wartepunkt angleichen
 
 **What to build:** Nach dem Wiederöffnen kann ein fremder Lauf die Wartebedingung erfüllen und ein gültiger Treffer ab Seite zwei ausbleiben.
@@ -8,7 +12,7 @@
 
 **Blocked by:** 60
 
-**Status:** needs-triage
+**Status:** ready-for-agent
 
 ## Was passiert
 
@@ -32,5 +36,7 @@ PR #288, zuletzt 11c648cd7. In src/main/workflows/triggers/wait.ts, events.ts un
   - Prüfung: critical · Abbruchgrund und Fortsetzung sind prüfbar. Erneutes Öffnen beantwortet den Warteknoten nicht zweimal. · manual
 
 ## Comments
+
+21.12.2026 · 0b9512fba · Live-Strom und Journal verwerfen denselben fremden Lauf. Die zweite Seite des Journals liefert den erwarteten Treffer. Freigabe zur Umsetzung nach dem [Abgleich des Zielstands](../../architecture/research/plugin-app-core/ausgangsstand.md). Persönliche Abnahme von Prozesse und Zusammenbau 13 bleibt offen.
 
 21.12.2026 · Vor der Triage den Zielstand prüfen. Ist die Korrektur dort bereits enthalten, mit dem angegebenen Gegenfall belegen und keine zweite Implementation anlegen.

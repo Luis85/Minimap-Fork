@@ -1,3 +1,7 @@
+---
+stage: build
+---
+
 # 44: Pflichtprüfungen beim Hostwechsel erhalten
 
 **What to build:** Während eines Host-Neustarts erscheint eine angemeldete Pflichtprüfung vorübergehend als nicht vorhanden.
@@ -8,7 +12,7 @@
 
 **Blocked by:** prozesse-und-zusammenbau/13
 
-**Status:** needs-triage
+**Status:** ready-for-agent
 
 ## Was passiert
 
@@ -32,5 +36,7 @@ PR #288, zuletzt 11c648cd7. In src/main/ipc/plugins/extension-host.ts und src/ma
   - Prüfung: critical · Ohne angemeldete Pflichtprüfung gibt es keinen künstlichen Wartezustand. Der Prozessausfall einer erforderlichen Prüfung erzeugt ihn dagegen zuverlässig. · manual
 
 ## Comments
+
+21.12.2026 · 8f40e2a11 · Die Pflichtprüfung bleibt beim Neustart im Sollbestand. Der Lauf wartet, bis der berechtigte Host wieder antworten kann. Freigabe zur Umsetzung nach dem [Abgleich des Zielstands](../../architecture/research/plugin-app-core/ausgangsstand.md). Persönliche Abnahme von Prozesse und Zusammenbau 13 bleibt offen.
 
 21.12.2026 · Vor der Triage den Zielstand prüfen. Ist die Korrektur dort bereits enthalten, mit dem angegebenen Gegenfall belegen und keine zweite Implementation anlegen.

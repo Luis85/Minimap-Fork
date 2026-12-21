@@ -1,3 +1,7 @@
+---
+stage: build
+---
+
 # 10: Git hinter einem öffentlichen Port verdrahten
 
 **What to build:** Die vier Direktimporte in die Git-Erweiterung auf einen dokumentierten Einstieg über den Plugin-Zusammenbau zurückführen.
@@ -8,7 +12,7 @@
 
 **Blocked by:** prozesse-und-zusammenbau/13
 
-**Status:** needs-triage
+**Status:** ready-for-agent
 
 ## Umfang
 
@@ -24,5 +28,7 @@ PR #288, zuletzt 11c648cd7. In src/main/app/app-parts.ts, compose.ts, inbox-stdi
   - Prüfung: review · Der bestehende Git-Workflow und die Prüfungen der Worktree-Vorbereitung bleiben mit Testadaptern gültig. · manual
 
 ## Comments
+
+21.12.2026 · 3fb4fbe8e und 5bfdc2eec · Gemeinsamer Git-Zugang für App, fensterlosen Autopilot und Inbox. Die privaten Adapter bleiben im Zusammenbau des festen Plugins. Direkte und indirekte Imports werden geprüft. Freigabe zur Umsetzung nach dem [Abgleich des Zielstands](../../architecture/research/plugin-app-core/ausgangsstand.md). Persönliche Abnahme von Prozesse und Zusammenbau 13 bleibt offen.
 
 21.12.2026 · Vor der Triage den Zielstand prüfen. Ist die Korrektur dort bereits enthalten, mit dem angegebenen Gegenfall belegen und keine zweite Implementation anlegen.

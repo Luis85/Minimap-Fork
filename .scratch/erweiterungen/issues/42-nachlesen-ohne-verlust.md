@@ -1,3 +1,7 @@
+---
+stage: build
+---
+
 # 42: Live-Ereignisse beim Nachlesen einmal zustellen
 
 **What to build:** Ein während des Nachlesens eingehendes Ereignis kann in src/extension-host/events.ts als schon verarbeitet entfallen.
@@ -8,7 +12,7 @@
 
 **Blocked by:** prozesse-und-zusammenbau/13
 
-**Status:** needs-triage
+**Status:** ready-for-agent
 
 ## Was passiert
 
@@ -32,5 +36,7 @@ PR #288, zuletzt 11c648cd7. Im Host den Eingangspuffer von der Duplikaterkennung
   - Prüfung: review · Zwei Nachlesezyklen einschließlich expired hinterlassen keine liegengebliebenen Ereignisse. · manual
 
 ## Comments
+
+21.12.2026 · cab670ae0 · Meldungen während des Nachlesens bleiben erhalten. Die Gegenprobe liefert start:2 einmal. Freigabe zur Umsetzung nach dem [Abgleich des Zielstands](../../architecture/research/plugin-app-core/ausgangsstand.md). Persönliche Abnahme von Prozesse und Zusammenbau 13 bleibt offen.
 
 21.12.2026 · Vor der Triage den Zielstand prüfen. Ist die Korrektur dort bereits enthalten, mit dem angegebenen Gegenfall belegen und keine zweite Implementation anlegen.
