@@ -44,6 +44,43 @@ async function setup() {
   const action = { kind: 'merge', id: pr.id, head, base, repository } as const
   return { git, gh, pr, action, list: list.value }
 }
+describe('Bestätigte GitHub-Interaktion', () => {
+  const version = { login: 'Luis', number: 1, head, repository }
+  const post = { op: 'comment', ...version, body: 'Rückfrage', reply: null } as const
+  it('sendet keine doppelten Kommentare und erhält private Notizen', async () => {
+    const { git, pr, gh } = await setup()
+    const publicComment = { id: 5, user: { login: 'Luis' }, body: post.body }
+    gh.mockResolvedValueOnce({ login: 'Luis' }).mockResolvedValueOnce(entry(1)).mockResolvedValueOnce([publicComment])
+    expect(await git.interact?.('env', pr, post)).toEqual({ value: pr })
+    expect(gh.mock.calls.every(([args]) => !args.includes('POST'))).toBe(true)
+  })
+  it('antwortet nur auf einen vorhandenen Thread des PRs', async () => {
+    const { git, pr, gh } = await setup()
+    const reply = { ...post, reply: 12 }
+    expect(await git.interact?.('env', pr, reply)).toEqual({ reason: 'missing' })
+    gh.mockResolvedValueOnce({ login: 'Luis' })
+      .mockResolvedValueOnce(entry(1))
+      .mockResolvedValueOnce([{ id: 12, user: { login: 'Kim' }, body: 'Frage' }])
+      .mockResolvedValueOnce({ id: 15, user: { login: 'Luis' }, body: post.body, in_reply_to_id: 12 })
+    expect(await git.interact?.('env', pr, reply)).toEqual({ value: pr })
+    expect(gh.mock.calls.at(-1)?.[0]).toContain(root + '/pulls/1/comments/12/replies')
+  })
+  it('verweigert geänderte Identität und veraltete Vorschau', async () => {
+    const { git, pr, gh } = await setup()
+    expect(await git.interact?.('env', pr, { ...post, login: 'other' })).toEqual({ reason: 'forbidden' })
+    expect(await git.interact?.('env', pr, { ...post, head: base })).toEqual({ reason: 'stale' })
+    const local = { ...pr, local: true, description: 'Lokal' }
+    const sync = { op: 'push', ...version, previous: 'Vorher', local: 'Lokal' } as const
+    expect(await git.interact?.('env', local, sync)).toEqual({ reason: 'conflict' })
+    expect(gh.mock.calls.every(([args]) => !args.includes('-X'))).toBe(true)
+    expect(await git.interact?.('env', local, { ...sync, op: 'pull', previous: 'Beschreibung' })).toMatchObject({
+      value: { description: 'Beschreibung', approval: null }
+    })
+    expect(await git.interact?.('env', local, { ...version, op: 'unpair' })).toMatchObject({
+      value: { github: null, approval: null }
+    })
+  })
+})
 describe('GitHub-PRs ohne Arbeitskopie', () => {
   it('lädt mehrere Seiten einschließlich fremder und gemergter PRs und liest den entfernten Prüfstand', async () => {
     const { git, pr, list, gh } = await setup()
@@ -55,6 +92,7 @@ describe('GitHub-PRs ohne Arbeitskopie', () => {
         head,
         base,
         repository,
+        discussion: { login: 'Luis', number: 1, head, repository, description: 'Beschreibung', threads: [] },
         commits: ['aaaaaaaa Nachricht'],
         comments: ['Kim · Feedback'],
         diff: 'file\n+neu',
