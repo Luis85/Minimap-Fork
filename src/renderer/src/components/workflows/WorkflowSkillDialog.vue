@@ -124,11 +124,11 @@ const stop = watch(loading, async (now) => {
       </div>
       <footer class="dialog-actions">
         <button class="button quiet" type="button" :disabled="busy" @click="emit('close')">
-          {{ l.cancel }} <kbd>{{ keys.cancel }}</kbd>
+          {{ l.cancel }} <kbd aria-hidden="true">{{ keys.cancel }}</kbd>
         </button>
         <button type="submit" class="button" :class="danger ? 'danger' : 'primary'" :disabled="blocked">
           {{ confirmText(mode, plan.replace, l) }}
-          <kbd v-if="!busy">{{ keys.submit }}</kbd>
+          <kbd v-if="!busy" aria-hidden="true">{{ keys.submit }}</kbd>
         </button>
       </footer>
     </form>

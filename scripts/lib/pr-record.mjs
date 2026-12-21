@@ -63,11 +63,14 @@ export function stageOf(labels) {
   return labels.map((l) => RETIRED_LABELS[l]).find(Boolean) ?? null
 }
 
+/** Ergebnis eines Checks: Abschluss, sonst Zustand, sonst Status, sonst ausstehend. */
+function resultOf(check) {
+  const value = [check.conclusion, check.state, check.status].find(Boolean) ?? 'PENDING'
+  return value.toLowerCase()
+}
+
 function checksOf(rollup) {
-  const checks = (rollup ?? []).map((c) => ({
-    name: c.name ?? c.context,
-    result: (c.conclusion || c.state || c.status || 'PENDING').toLowerCase()
-  }))
+  const checks = (rollup ?? []).map((c) => ({ name: c.name ?? c.context, result: resultOf(c) }))
   const count = (results) => checks.filter((c) => results.includes(c.result)).length
   return {
     passing: count(['success', 'neutral']),
