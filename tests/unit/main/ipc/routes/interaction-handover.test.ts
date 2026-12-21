@@ -7,6 +7,7 @@ import type { WindowConnection } from '@src/main/ports/connection'
 import { absolutePath } from '@src/shared/brands'
 import { interactionHandover } from '@src/shared/contract/interaction-handover'
 import type { Interaction } from '@src/shared/interactions/interaction'
+import { refuse } from '@src/shared/interactions/reasons'
 import { fakePage } from '@tests/fakes/connection'
 import { routeHarness } from '@tests/support/route-harness'
 import { sid } from '@tests/fakes/session-id'
@@ -14,13 +15,15 @@ import { opened, owner } from '../../../shared/interactions/interactions.testuti
 
 const here = fakePage(1)
 const elsewhere = fakePage(2)
+// Ein Fenster derselben Umgebung, das die Frage vorher zeigte (Ticket 09/2).
+const stale = fakePage(3)
 const reviewer = { agent: 'agent:pruefer', name: 'Prüfer', principal: 'claude', sessionId: sid('s2') }
 
 function setup() {
   const inWorktree = { ...opened(undefined, 'i1'), owner: { ...owner, environmentId: '/wt/projekt-a' } }
   const foreign = { ...opened(undefined, 'i2'), owner: { ...owner, environmentId: '/anders' } }
   const interactions: Record<string, Interaction> = { i1: inWorktree, i2: foreign }
-  const paths: Record<string, string> = { [here.id]: '/projekt', [elsewhere.id]: '/anders' }
+  const paths: Record<string, string> = { [here.id]: '/projekt', [elsewhere.id]: '/anders', [stale.id]: '/projekt' }
   const handover: InteractionHandover = {
     recipients: vi.fn(() => Promise.resolve([reviewer])),
     preview: vi.fn(() => Promise.resolve({ reason: 'unavailable' as const })),
@@ -29,6 +32,10 @@ function setup() {
   const route = routeHarness<WindowConnection>((router) =>
     routeInteractionHandover(router, {
       handover,
+      frame: {
+        shownTo: (shower: Pick<WindowConnection, 'id'>, id: string, version: number) =>
+          shower.id !== here.id ? refuse('unauthorized') : version !== 1 ? refuse('conflict') : interactions[id]!
+      },
       registry: {
         environmentOf: (sender: Pick<WindowConnection, 'id'>) => {
           const path = paths[sender.id]
@@ -50,7 +57,14 @@ describe('Routen der Übergabe', () => {
     expect(
       await route.call(interactionHandover.preview, { interactionId: 'i1', agent: 'agent:pruefer' }, here)
     ).toEqual({ reason: 'unavailable' })
-    const confirm = { interactionId: 'i1', agent: 'agent:pruefer', carry: true, expected: 3, confirmed: true as const }
+    const confirm = {
+      interactionId: 'i1',
+      version: 1,
+      agent: 'agent:pruefer',
+      carry: true,
+      expected: 3,
+      confirmed: true as const
+    }
     expect(await route.call(interactionHandover.confirm, confirm, here)).toEqual({
       recipient: reviewer,
       notice: 'sent'
@@ -63,8 +77,32 @@ describe('Routen der Übergabe', () => {
     expect(await route.call(interactionHandover.recipients, { interactionId: 'i2' }, here)).toEqual({
       reason: 'unauthorized'
     })
-    const confirm = { interactionId: 'i2', agent: 'agent:pruefer', carry: false, expected: 1, confirmed: true as const }
+    const confirm = {
+      interactionId: 'i2',
+      version: 1,
+      agent: 'agent:pruefer',
+      carry: false,
+      expected: 1,
+      confirmed: true as const
+    }
     expect(await route.call(interactionHandover.confirm, confirm, here)).toEqual({ reason: 'unauthorized' })
+    expect(handover.confirm).not.toHaveBeenCalled()
+  })
+
+  it('übergibt nur aus dem Fenster, das die Frage in dieser Fassung zeigt', async () => {
+    const { route, handover } = setup()
+    const confirm = {
+      interactionId: 'i1',
+      version: 1,
+      agent: 'agent:pruefer',
+      carry: false,
+      expected: 3,
+      confirmed: true as const
+    }
+    expect(await route.call(interactionHandover.confirm, confirm, stale)).toEqual({ reason: 'unauthorized' })
+    expect(await route.call(interactionHandover.confirm, { ...confirm, version: 2 }, here)).toEqual({
+      reason: 'conflict'
+    })
     expect(handover.confirm).not.toHaveBeenCalled()
   })
 })

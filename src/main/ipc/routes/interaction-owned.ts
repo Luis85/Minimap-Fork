@@ -3,7 +3,9 @@
  * oder einer ihrer Worktrees ist; sonst `undefined`, und die Route antwortet `unauthorized`, ohne zu verraten, ob es
  * sie gibt.
  */
+import type { InteractionId } from '../../../shared/interactions/ids'
 import type { Interaction } from '../../../shared/interactions/interaction'
+import { refuse, type Refusal } from '../../../shared/interactions/reasons'
 import { pathPlatformFor, sameFolder } from '../../../shared/path-containment'
 import type { WindowConnection } from '../../ports/connection'
 import type { WindowRegistry } from '../../ports/window-registry'
@@ -25,6 +27,23 @@ export function ownedInteractions(parts: OwnedParts) {
     const roots = [environment, ...(parts.worktrees?.rootsOf(environment) ?? [])]
     const here = roots.some((root) => sameFolder(root, interaction.owner.environmentId, pathPlatform))
     return here ? interaction : undefined
+  }
+}
+
+export interface ShownParts extends OwnedParts {
+  /** Die Frage, wenn dieses Fenster sie in dieser Fassung zeigt (`frame.ts`); sonst der Grund. */
+  frame: { shownTo(owner: WindowConnection, id: InteractionId, version: number): Interaction | Refusal }
+}
+
+/**
+ * Die Frage einer Bestätigung (Ticket 09/2): aus der Umgebung des Fensters und von dem Fenster, das sie in der
+ * bestätigten Fassung zeigt, wie Senden und Folgeaktionen im Rahmen. Ein früherer Fensterbesitzer bestätigt nichts.
+ */
+export function shownInteractions(parts: ShownParts) {
+  const owned = ownedInteractions(parts)
+  return (sender: WindowConnection, id: string, version: number): Interaction | Refusal => {
+    const interaction = owned(sender, id)
+    return interaction ? parts.frame.shownTo(sender, interaction.id, version) : refuse('unauthorized')
   }
 }
 

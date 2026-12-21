@@ -34,12 +34,7 @@ import { createFrameFeedback, type LiveGrants } from './frame-feedback'
 import { frameSubmission } from '../../shared/interactions/frame-send'
 import { commentSubmission, type FrameComment } from '../../shared/interactions/quick/compose-comment'
 import { researchSubmission, type FrameResearch } from '../../shared/interactions/quick/grilling-research'
-import {
-  frameItemOf,
-  type FrameItem,
-  type FrameSend,
-  type GuestRequest
-} from '../../shared/interactions/frame'
+import { frameItemOf, type FrameItem, type FrameSend, type GuestRequest } from '../../shared/interactions/frame'
 import { canonicalJson, sameJson } from '../../shared/interactions/canonical-json'
 import type { GuestProposal } from '../../shared/interactions/guest-bridge'
 import type { InteractionEventId, InteractionId } from '../../shared/interactions/ids'
@@ -535,6 +530,8 @@ export function createInteractionFrame(parts: FrameParts) {
     /** Markierungen, Live-Freigabe und Einfrieren zum Markieren (Ticket 18): wie eine Aktion nur aus dem Fenster. */
     ...feedback.routes({ claimBlock, shownTo, itemAfter, changed }),
     confirmRequest,
+    /** Für Bestätigungen außerhalb des Rahmens (Übergabe, Bericht, Architektur): nur aus dem zeigenden Fenster. */
+    shownTo,
     place,
     stop,
     restoreOf,
