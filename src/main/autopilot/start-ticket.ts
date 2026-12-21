@@ -31,7 +31,7 @@ import { promptForWorktree } from '../../shared/git/worktree-agent'
 import type { PrepareResult } from '../../shared/git/worktree-preparation'
 import { gitFolder } from '../../shared/git/worktrees'
 import type { Language } from '../../shared/i18n'
-import type { PromptTextOf } from '../../shared/prompts/text-of'
+import { catalogueTexts, type PromptTextOf } from '../../shared/prompts/text-of'
 import type { WorktreeForm } from '../../shared/new-session'
 import { pathPlatformFor, sameFolder } from '../../shared/path-containment'
 import { canStartSession, columnOf, inTriage, sessionMove } from '../../shared/workflow/board'
@@ -211,7 +211,7 @@ async function planStart(
     { kind: 'ticket', ticket, feature },
     config,
     language,
-    deps.promptTexts?.(language)
+    textsOf(deps, language)
   )
   const prompt = promptForWorktree(filled, { inWorktree: true, ticket: entry, language })
   // Eine während der Vorbereitung gelöschte eigene Fassung nicht aus dem Hauptordner ersetzen.
@@ -227,6 +227,12 @@ async function planStart(
     stage
   }
 }
+
+/** Die wirksamen Prompttexte für Bausteine der Vorlage; ohne Quelle die Vorgaben der Sprache (cli-aufrufe/23). */
+const textsOf = (
+  { promptTexts = catalogueTexts }: Pick<UnattendedStartDependencies, 'promptTexts'>,
+  language: Language
+): PromptTextOf => promptTexts(language)
 
 /**
  * Bliebe das Ticket nach dem Start in der Auslöserspalte (Q76)? Ziel der
