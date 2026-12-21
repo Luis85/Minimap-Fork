@@ -10,6 +10,7 @@
 
 ## Abnahmekriterien
 
+- [ ] Aufräumen ist standardmäßig abgewählt. PR-Integration und Merge in den Zielbranch sind getrennt. Repository-Regeln werden beachtet.
 - [ ] Vorschau nennt beide Branches, Commit-IDs, Strategie und Auswirkungen. Squash ist vorausgewählt. Abbruch ändert Git nicht.
 - [ ] Konflikte, laufende Schreiber, unsichere Zielzustände oder geänderte Spitzen verhindern die Ausführung. Prüfungen erfolgen erneut unter Reservierung.
 - [ ] Beide Strategien sind in temporären Repositories geprüft. Bei verlorenem Ergebnis wird der Git-Stand abgeglichen und der Merge nie blind wiederholt.
@@ -17,3 +18,5 @@
 ## Comments
 
 Grundlage sind die [Spezifikation](../spec.md) und der [Umsetzungsplan](../specs/umsetzung.md).
+
+2026-12-21 · [Interview](../specs/entscheidungen.md), Fragen 84–85.

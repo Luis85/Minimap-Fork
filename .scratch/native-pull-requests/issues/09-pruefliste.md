@@ -10,6 +10,7 @@
 
 ## Abnahmekriterien
 
+- [ ] Die Abschlussübersicht trennt offene Punkte, Folgearbeit, Done-Nachweise und persönliche Freigabe mit Zeitpunkt und Commit.
 - [ ] Ticket und PR erscheinen getrennt und öffnen jeweils die richtige Seite. Die Rückkehr erhält den Filter.
 - [ ] Weder Freigabe noch Merge schließt verknüpfte Tickets. Die letzte Ticketabnahme ändert den PR nicht.
 - [ ] Die PR-Ansicht bleibt ohne verfügbare Ticketprüfseite benutzbar.
@@ -17,3 +18,5 @@
 ## Comments
 
 Grundlage sind die [Spezifikation](../spec.md) und der [Umsetzungsplan](../specs/umsetzung.md).
+
+2026-12-21 · [Interview](../specs/entscheidungen.md), Fragen 73–75.

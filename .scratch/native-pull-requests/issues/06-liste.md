@@ -10,6 +10,7 @@
 
 ## Abnahmekriterien
 
+- [ ] Ribbon, sortierbare Liste, Board mit fünf Stufen und sieben Schnellfilter verwenden denselben Bestand. Favoriten sind sortierbar. Weiterarbeiten fokussiert den passenden Composer.
 - [ ] Die ungefilterte Übersicht umfasst lokale und bei verbundenem GitHub auch entfernte PRs aller Zustände. Ein verknüpfter PR erscheint genau einmal.
 - [ ] Favoriten lassen sich in Liste und Arbeitsstand setzen und entfernen. Das Sidepanel öffnet direkt das Detail. Die persönliche Auswahl übersteht Neustart und Merge.
 - [ ] Zwei Arbeitsstände mit mehreren PRs zeigen korrekte offene und blockierte Anzahlen. Lokale und nicht zugeordnete PRs bleiben auffindbar.
@@ -19,3 +20,5 @@
 ## Comments
 
 Grundlage sind die [Spezifikation](../spec.md) und der [Umsetzungsplan](../specs/umsetzung.md).
+
+2026-12-21 · [Interview](../specs/entscheidungen.md), Fragen 25–34.

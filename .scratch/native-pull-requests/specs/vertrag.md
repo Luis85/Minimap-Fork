@@ -24,7 +24,7 @@ Maßgeblich sind [PrMeta](../../../scripts/lib/pr-record.d.mts) und die [Record-
 
 ## Anlage und persönliche Ansicht
 
-Die Neuanlage reserviert eine Arbeitsstand-ID, einen freien Branch, einen neuen Haupt-Worktree und eine PR-ID. Der erste Record erhält `stage: ideation`, `github: null` und die Arbeitsstand-ID. Ein Fehler zeigt die bereits angelegten Teile. Wiederholen ergänzt nur Fehlendes. Die Startseite öffnet nach erfolgreicher Verknüpfung. Bei einem vorhandenen Stand ohne PR entsteht beim bloßen Öffnen kein Draft.
+Erst das Absenden der ersten Nachricht reserviert eine Arbeitsstand-ID, einen freien Branch, einen neuen Haupt-Worktree und eine PR-ID. Der erste Record erhält `stage: ideation`, `github: null` und die Arbeitsstand-ID. Ein Fehler zeigt die bereits angelegten Teile. Wiederholen ergänzt nur Fehlendes. Nach erfolgreicher Verknüpfung öffnet die erste Session. Der Rückweg führt zur Startseite. Bei einem vorhandenen Stand ohne PR entsteht beim bloßen Öffnen kein Draft.
 
 Die Gesamtansicht vereinigt lokale Records mit allen Seiten der GitHub-Liste für alle Zustände. Maßgeblich für den Abgleich ist die explizite Verknüpfung über Repository und PR-Nummer oder GitHub-Node-ID. Ein gleicher Titel oder Branch genügt nicht. GitHub-PRs ohne lokalen Record benötigen zum Lesen weder Worktree noch Import. Ohne Verbindung bleiben lokale Records verfügbar. Ein abgebrochener Abruf zeigt den unvollständigen Stand mit Zeitpunkt.
 

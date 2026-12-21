@@ -10,9 +10,12 @@
 
 ## Abnahmekriterien
 
+- [ ] Fehlende CI bleibt offen. Ein neuer Commit verlangt eine Bewertung der betroffenen Nachweise und bei Unsicherheit eine Empfehlung zur Gesamtprüfung.
 - [ ] Erfolg, Fehler, laufende, fehlende und veraltete Ergebnisse sind als Wort sichtbar. Nur aktuelle Erfolge erfüllen Pflichtchecks.
 - [ ] Tests unterscheiden optionale Checks, blockierende Diskussionen, menschliche Freigabe und unverzichtbare technische Prüfungen.
 
 ## Comments
 
 Grundlage sind die [Spezifikation](../spec.md) und der [Umsetzungsplan](../specs/umsetzung.md).
+
+2026-12-21 · [Interview](../specs/entscheidungen.md), Fragen 56, 61–63.

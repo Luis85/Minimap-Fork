@@ -10,6 +10,7 @@
 
 ## Abnahmekriterien
 
+- [ ] Produkt-, Design- und Codereview teilen einen Prüfstand. Übersprungene Schritte bleiben offen. Nachweise zeigen Commit und Herkunft.
 - [ ] Geführt prüfen zeigt im PR-Detail Erwartung, Ergebnis, Nachweis und nach einer Korrektur die Änderung seit der letzten Prüfung.
 - [ ] Eine Zeilennotiz bleibt nach einer Verschiebung am ursprünglichen Diff auffindbar. Blockierende Diskussionen können beantwortet und erledigt werden.
 - [ ] Ein neuer Quellcommit entwertet die Freigabe. Eine geänderte Zielspitze verlangt eine erneute Integrationsprüfung.
@@ -18,3 +19,5 @@
 ## Comments
 
 Grundlage sind die [Spezifikation](../spec.md) und der [Umsetzungsplan](../specs/umsetzung.md).
+
+2026-12-21 · [Interview](../specs/entscheidungen.md), Fragen 65–72.

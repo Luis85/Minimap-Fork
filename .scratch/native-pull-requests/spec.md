@@ -6,6 +6,8 @@ epic: "feature-backlog"
 
 # Pull Requests im Arbeitsstand
 
+[Gesamtablauf und Domänenmodell](specs/ablauf.md) · [110 Entscheidungen](specs/entscheidungen.md) · [Interaktiver Entwurf](prototype/arbeitsstand/README.md)
+
 Ich verfolge „Rechnungen exportieren“ und „Anmeldung vereinfachen“ parallel. Im ersten Arbeitsstand plane ich den Export, liefere das CSV-Format aus und arbeite während des Reviews schon an der Vorschau. Die beiden PRs teilen Ziel und Kontext. Jeder hat seinen eigenen Branch, seine eigene Prüfung und seinen eigenen Abschluss. Nach dem ersten Merge bleibt der Arbeitsstand offen.
 
 ## Was gehört wohin?
@@ -17,9 +19,11 @@ Ich verfolge „Rechnungen exportieren“ und „Anmeldung vereinfachen“ paral
 
 ## Einen Arbeitsstand starten
 
-Ich wähle **Neuer Arbeitsstand**, gebe „Rechnungen exportieren“ ein und prüfe Basis, vorgeschlagenen Branch und Ort des neuen Worktrees. **Arbeitsstand erstellen** legt in einem Vorgang den Arbeitsstand, seinen eigenen Haupt-Worktree und darin den ersten **unveröffentlichten Draft** an. Der Draft übernimmt zunächst den Titel des Arbeitsstands und startet in der Ideenphase. Auch bei verbundenem GitHub bleibt er lokal. Es gibt weder Push noch GitHub-Nummer. „Auf GitHub veröffentlichen“ ist eine spätere, bewusste Aktion.
+Ich wähle **Neuer Arbeitsstand** in der Liste oder per Kürzel. Der leere Composer kann bereits Kontext aus einem Epic, Feature, Ticket oder einer Session enthalten. Die Basis ist der Default-Branch. Alternativ wähle ich einen anderen Branch oder PR.
 
-Die Startseite öffnet sich mit dem Eingabefokus im Chat-Composer. Der Draft ist bereits verknüpft. Ich kann sofort mein Vorhaben beschreiben. Titel, Umfang und PR-Beschreibung lassen sich später präzisieren.
+Ich schreibe „Ich möchte Rechnungen als CSV exportieren“. Erst **Senden** erzeugt Arbeitsstand, Haupt-Worktree, Branch, unveröffentlichten Draft und Session. Der Prompt liefert editierbare Vorschläge für Titel, Branch und Beschreibung. Auch mit GitHub-Verbindung bleibt der Draft lokal. Ein Abbruch vor dem Senden hinterlässt nichts.
+
+Die neue Session öffnet sich direkt. Über die Navigation kehre ich zur Startseite zurück. Senden beginnt dort eine weitere Session. Die Historie setzt eine bestehende Session fort. Ein Zielwechsel lässt laufende Sessions und ihre Arbeitskopien unverändert. Jeder PR behält seinen eigenen Nachrichtenentwurf.
 
 ## Startseite eines Arbeitsstands
 
@@ -34,12 +38,12 @@ Die Reihenfolge bleibt bei jedem Öffnen gleich, auch bei leerem Verlauf oder vi
 
 1. Im Arbeitsstand „Rechnungen exportieren“ öffne ich **Pull Requests**. Ich öffne den ersten Draft und benenne ihn in „CSV-Format“ um. Für ein weiteres Inkrement oder einen bisherigen Stand ohne PR wähle ich **PR erstellen**.
 2. Ich wähle aus dem Umfang zwei Tickets und prüfe Quelle, Ziel und Arbeitskopie. Der Arbeitsstand ist vorausgewählt. Der Draft bleibt bis zur ausdrücklichen Veröffentlichung lokal.
-3. Ich bestätige die angezeigten Schritte. Die Detailseite öffnet sich. Bei einem Fehler bleiben angelegte Teile sichtbar und ich kann am fehlenden Schritt fortsetzen.
+3. Für ein neues Inkrement sende ich die Nachricht im Composer ab. Die neue Session öffnet sich. Von dort erreiche ich die Detailseite. Bei einem Fehler bleiben angelegte Teile sichtbar und ich kann am fehlenden Schritt fortsetzen.
 4. Ich lege „Exportvorschau“ parallel an. Der erste PR läuft im Haupt-Worktree. Minimap schlägt einen neuen Branch mit eigenem Worktree vor und zeigt die Basis. Beide PRs erscheinen im Arbeitsstand. Ich kann die Vorschau unabhängig entwickeln oder ausdrücklich auf dem CSV-Branch aufbauen.
 
 ## PR-Übersicht im Projekt
 
-**Pull Requests** zeigt zunächst alle lokalen PRs des Projekts und bei verbundenem GitHub alle zugänglichen PRs des verbundenen Repositories, auch fremde, geschlossene und gemergte PRs ohne lokale Arbeitskopie. Verknüpfte PRs erscheinen einmal. „Unveröffentlicht“, „GitHub-Draft“, „Offen“, „Geschlossen“ und „Gemergt“ machen den Unterschied sichtbar. Ich kann die Liste auf offene PRs beschränken, nach Titel oder Nummer suchen und nach Arbeitsstand, Stufe, Verantwortung und Blockierung filtern.
+**Pull Requests** zeigt zunächst alle lokalen PRs des Projekts und bei verbundenem GitHub alle zugänglichen PRs des verbundenen Repositories, auch fremde, geschlossene und gemergte PRs ohne lokale Arbeitskopie. Verknüpfte PRs erscheinen einmal. Abgeschlossene PRs sind zunächst eingeklappt. „Unveröffentlicht“, „GitHub-Draft“, „Offen“, „Geschlossen“ und „Gemergt“ machen den Unterschied sichtbar. Ich kann die Liste auf offene PRs beschränken, nach Titel oder Nummer suchen und nach Arbeitsstand, Stufe, Verantwortung und Blockierung filtern.
 
 | Pull Request | Arbeitsstand | Stufe | Verantwortung | Stand |
 | --- | --- | --- | --- | --- |

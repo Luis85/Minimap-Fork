@@ -10,6 +10,7 @@
 
 ## Abnahmekriterien
 
+- [ ] Alle sechs Tabs verwenden denselben Kopf und PR-Composer. Die hervorgehobene Aktion passt zur Stufe. Die Diskussion trennt private und ausgehende Beiträge.
 - [ ] Das Detail lässt sich auch für reine GitHub-PRs aus dem Sidepanel öffnen. Der Favoritenstatus ist in allen Ansichten synchron. Fehlende lokale Arbeitskopien verhindern nur lokale Aktionen.
 - [ ] Kopf, Quell- und Zielbranch, Stufe, Verantwortung und Blocker passen zum PR. Arbeitsstand, Tickets, Sessions und Übergaben sind erreichbar.
 - [ ] Öffnen bleibt lesend. Fortsetzen zeigt Ziel-Worktree und mögliche Änderungen durch continue-pr vor Ausführung. Andere PRs bleiben unberührt.
@@ -18,3 +19,5 @@
 ## Comments
 
 Grundlage sind die [Spezifikation](../spec.md) und der [Umsetzungsplan](../specs/umsetzung.md).
+
+2026-12-21 · [Interview](../specs/entscheidungen.md), Fragen 35–46.

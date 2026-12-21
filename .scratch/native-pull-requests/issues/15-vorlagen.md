@@ -10,9 +10,12 @@
 
 ## Abnahmekriterien
 
+- [ ] Skill-Aufträge sind vor Ausführung editierbar. Kontextwechsel eröffnet eine neue Session mit Zusammenfassung. Die originale Session bleibt unverändert.
 - [ ] Vorschau und Start lösen {{pr}}, {{branch}}, {{base}} und {{comments}} konsistent auf. Nur ausgewählte Kommentare werden übergeben.
 - [ ] Eine Vorlage startet weder Merge noch Veröffentlichung und hebt keine Schreibsperre auf.
 
 ## Comments
 
 Grundlage sind die [Spezifikation](../spec.md) und der [Umsetzungsplan](../specs/umsetzung.md).
+
+2026-12-21 · [Interview](../specs/entscheidungen.md), Fragen 47–57, 64, 92–94.

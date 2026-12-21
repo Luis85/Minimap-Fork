@@ -10,6 +10,7 @@
 
 ## Abnahmekriterien
 
+- [ ] Ein zweiter Schreiber erhält eine eigene Arbeitskopie oder wartet. Wiederanlauf und Übernahme prüfen die laufenden Prozesse. Leser dürfen dieselbe Kopie nutzen.
 - [ ] Ein neuer Arbeitsstand erhält einen neuen Haupt-Worktree. Der erste Draft verwendet diesen Worktree ohne eine weitere Arbeitskopie anzulegen.
 - [ ] Ein erster PR kann den freien Haupt-Worktree nutzen. Zwei parallele PRs haben getrennte Quellbranches und Arbeitskopien.
 - [ ] Die Auswahl eines PRs ändert weder Checkout noch laufende Sessions. Ein belegter Branch verhindert eine doppelte Anlage.
@@ -18,3 +19,5 @@
 ## Comments
 
 Grundlage sind die [Spezifikation](../spec.md) und der [Umsetzungsplan](../specs/umsetzung.md).
+
+2026-12-21 · [Interview](../specs/entscheidungen.md), Fragen 16, 18, 87, 95–98, 105–106.

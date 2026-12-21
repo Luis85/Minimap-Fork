@@ -10,9 +10,12 @@
 
 ## Abnahmekriterien
 
+- [ ] Ein unabhängiger Agent rekonstruiert für fremde PRs einen Prüfplan und markiert Annahmen. Während einer Korrektur bleibt der bisherige Prüfstand lesbar.
 - [ ] Der Auftrag zeigt den Prüfstand und die ausgewählten Inhalte vor dem Start. Abbruch startet keine Session.
 - [ ] Veraltete Befunde bleiben am ursprünglichen Stand. Eine Empfehlung gilt nie als menschliche Freigabe.
 
 ## Comments
 
 Grundlage sind die [Spezifikation](../spec.md) und der [Umsetzungsplan](../specs/umsetzung.md).
+
+2026-12-21 · [Interview](../specs/entscheidungen.md), Fragen 67–76.

@@ -23,9 +23,15 @@ Der erste nutzbare Ablauf umfasst 01 bis 07. In einem Projekt mit zwei Arbeitsst
 | [17 · GitHub-Verknüpfung](../issues/17-github.md) | 07 |
 | [18 · Abgleich mit GitHub](../issues/18-sync.md) | 08, 11, 17 |
 
+## Prüfumfang des Entwurfs
+
+Der [Durchlauf](ablauf.md) verbindet die zehn Interviewrunden. [Q1–Q110](entscheidungen.md) sind Produktentscheidungen. Die Verweise in den Tickets zeigen den fachlichen Zusammenhang. Vor automatisierter Umsetzung müssen große Aufgaben weiter zerlegt und konkrete Prüfbefehle ergänzt werden.
+
+Der [Clickdummy](../prototype/arbeitsstand/README.md) zeigt die Kernwege mit Beispieldaten. Die folgenden Prüffälle betreffen die spätere Produktumsetzung.
+
 ## Prüfung über die Ticketgrenzen hinweg
 
-1. „Rechnungen exportieren“ bei verbundenem GitHub neu anlegen. Ein Haupt-Worktree und genau ein unveröffentlichter Draft entstehen. Vom Composer über Historie und PRs zu Änderungen gehen. Im Arbeitsstand „Rechnungen exportieren“ ein Epic, eines seiner Features und ein zugehöriges Ticket auswählen. Die Anzahl enthält das Ticket einmal. Für „CSV-Format“ nur dieses Ticket übernehmen.
+1. „Rechnungen exportieren“ bei verbundenem GitHub über die erste Nachricht anlegen. Aus der Session zurück zur Startseite wechseln. Ein Haupt-Worktree und genau ein unveröffentlichter Draft entstehen. Vom Composer über Historie und PRs zu Änderungen gehen. Im Arbeitsstand „Rechnungen exportieren“ ein Epic, eines seiner Features und ein zugehöriges Ticket auswählen. Die Anzahl enthält das Ticket einmal. Für „CSV-Format“ nur dieses Ticket übernehmen.
 2. „Exportvorschau“ in einer zusätzlichen Arbeitskopie anlegen. Den ersten PR blockieren. Im zweiten PR bleiben Stufe und Bearbeitung unverändert.
 3. Den lokalen Draft und einen reinen GitHub-PR favorisieren. Nach Veröffentlichung und Neustart stehen beide genau einmal im Sidepanel. Über die Projektübersicht einen fremden PR ohne Zuordnung öffnen. Nach bewusster Zuordnung zum zweiten Arbeitsstand „Anmeldung vereinfachen“ bleibt seine lokale ID erhalten.
 4. Den CSV-PR nach Aufhebung des Blockers prüfen und mergen. Die Vorschau bleibt offen. Weder das Ticket noch der Arbeitsstand schließt sich. Keine Arbeitskopie wird automatisch entfernt.

@@ -10,6 +10,8 @@
 
 ## Abnahmekriterien
 
+- [ ] Die bestätigte Teilmenge eines PRs begrenzt den Auftrag unabhängig vom geöffneten Ordner. Ein fremdes Ticket desselben Bereichs bleibt unverändert.
+- [ ] Manuell, Assistiert, Automatisch und Bis zum Review beachten Projektgrenzen und Ressourcenbudgets. Nur betroffene Aufgaben warten auf Entscheidungen. Wiederanlauf erzeugt keine doppelten Aufträge.
 - [ ] Ein Lauf behält die ursprüngliche Zuordnung zu Arbeitsstand, PR und Worktree. Pausierte Arbeitsstände erhalten keine automatischen Änderungen.
 - [ ] Mit deaktivierten Optionen bleibt der bisherige Ticketablauf erhalten. Wiederanlauf erzeugt weder einen zweiten Draft noch ein doppeltes Review.
 - [ ] Manuelle Beschreibungsteile bleiben erhalten. Fehler sind sichtbar. Der Autopilot erteilt keine Freigabe und führt keinen Merge aus.
@@ -17,3 +19,5 @@
 ## Comments
 
 Grundlage sind die [Spezifikation](../spec.md) und der [Umsetzungsplan](../specs/umsetzung.md).
+
+2026-12-21 · [Interview](../specs/entscheidungen.md), Fragen 58–60, 99–105.
