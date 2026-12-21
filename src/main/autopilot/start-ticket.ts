@@ -272,6 +272,12 @@ async function newWorktree(
     undefined,
     'autopilot'
   )
+  return worktreeResult(created)
+}
+
+function worktreeResult(
+  created: Awaited<ReturnType<UnattendedStartDependencies['worktrees']['create']>>
+): { path: string } | StartFailure {
   // Den Grund von Git nennt die Oberfläche als Wort (Q78); eine Ausgabe gibt es nicht. Halb angelegt
   // (`incomplete`, worktree-management/17) hat kein eigenes Wort: Der Lauf scheitert ohne Grund von Git.
   if ('reason' in created)
@@ -335,6 +341,33 @@ async function findWorktree(
   return { existing: found }
 }
 
+async function checkedPlan(
+  deps: UnattendedStartDependencies,
+  environmentPath: AbsolutePath,
+  ticketPath: string,
+  existing: string | undefined,
+  settings: TicketStartSettings
+): Promise<StartFailure | { plan: StartPlan; permitted: (folder: string) => boolean }> {
+  if (!(await allowsSelection(existing, settings))) return denied()
+  const plan = await planStart(deps, environmentPath, ticketPath, existing, settings)
+  if ('reason' in plan) return plan
+  if ((await deps.ticketAvailable?.(environmentPath, plan.ticket)) === false)
+    return { reason: 'start-failed', failure: 'busy' }
+  const permitted = (folder: string) =>
+    !sameFolder(environmentPath, folder, pathPlatformFor(deps.platform.id)) &&
+    !plan.owner.isClosed() &&
+    deps.ownerOf(environmentPath)?.id === plan.owner.id &&
+    (deps.terminalAllowed?.(environmentPath, folder, settings.model, settings.provider) ?? true)
+  const { assignments } = deps.board
+  if (assignments && !(await assignments.capture(environmentPath, plan.base, plan.ticket, plan.config))) return denied()
+
+  return { plan, permitted }
+}
+
+async function allowsSelection(existing: string | undefined, settings: TicketStartSettings) {
+  return !settings.pullRequest || (existing === undefined && (await settings.selection?.eligible()))
+}
+
 /**
  * Startet das Ticket `ticketPath` (relativ zur Umgebung) ohne Klick, mit
  * Modell, Effort, Berechtigungsmodus und Vorlage aus `settings`. Gibt die
@@ -351,18 +384,9 @@ export async function startTicketUnattended(
   const found = await findWorktree(deps, environmentPath, ticketPath, settings)
   if ('reason' in found) return found
   const { existing } = found
-  if (settings.pullRequest && (existing !== undefined || !(await settings.selection?.eligible()))) return denied()
-  const plan = await planStart(deps, environmentPath, ticketPath, existing, settings)
-  if ('reason' in plan) return plan
-  if ((await deps.ticketAvailable?.(environmentPath, plan.ticket)) === false)
-    return { reason: 'start-failed', failure: 'busy' }
-  const permitted = (folder: string) =>
-    !sameFolder(environmentPath, folder, pathPlatformFor(deps.platform.id)) &&
-    !plan.owner.isClosed() &&
-    deps.ownerOf(environmentPath)?.id === plan.owner.id &&
-    (deps.terminalAllowed?.(environmentPath, folder, settings.model, settings.provider) ?? true)
-  const { assignments } = deps.board
-  if (assignments && !(await assignments.capture(environmentPath, plan.base, plan.ticket, plan.config))) return denied()
+  const checked = await checkedPlan(deps, environmentPath, ticketPath, existing, settings)
+  if ('reason' in checked) return checked
+  const { plan, permitted } = checked
   const place =
     existing === undefined
       ? await newWorktree(deps, environmentPath, plan, permitted, settings.pullRequest?.head)
