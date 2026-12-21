@@ -1,10 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import {
-  draftBranch,
-  draftTitle,
-  fillPrPrompt,
-  suggestedBase
-} from '../../../../../src/renderer/src/work-contexts/pr-draft'
+import { draftBranch, draftTitle, fillPrPrompt, suggestedBase } from '@src/renderer/src/work-contexts/pr-draft'
 describe('PR-Auftrag', () => {
   it('bildet aus der ersten Zeile editierbare Vorschläge', () => {
     expect(draftTitle('  Grüße senden\nDetails')).toBe('Grüße senden')
