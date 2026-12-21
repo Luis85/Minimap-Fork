@@ -6,11 +6,19 @@
  */
 import * as v from 'valibot'
 import { agentProviderIdSchema } from '../agent-provider'
-import { MAX_CONCURRENCY, NO_TRIGGER_REASONS, nameSchema, scopeSchema, type AutopilotConfig } from '../autopilot/config'
+import {
+  fetchMinutesSchema,
+  MAX_CONCURRENCY,
+  NO_TRIGGER_REASONS,
+  nameSchema,
+  scopeSchema,
+  type AutopilotConfig
+} from '../autopilot/config'
 import { HOLD_REASONS } from '../autopilot/queue'
 import { MAX_RUNS, RUN_OUTCOMES, type AutopilotRunView, type AutopilotView } from '../autopilot/runs'
 import { affectedSchema, autopilotPermissionModes, UNATTENDED_START_REASONS } from '../autopilot/unattended-start'
 import {
+  SYNC_PROBLEMS,
   pauseSchema,
   RETRY_REASONS,
   type AutopilotState,
@@ -33,6 +41,7 @@ const autopilotConfig = schemaOf<AutopilotConfig>()(
   v.object({
     trigger: id,
     scope: scopeSchema,
+    fetchMinutes: v.optional(fetchMinutesSchema),
     on: v.boolean(),
     concurrency: v.pipe(v.number(), v.integer(), v.minValue(1), v.maxValue(MAX_CONCURRENCY)),
     templates: v.object({ 'auto-ticket': v.optional(id), 'auto-bug-ticket': v.optional(id) }),
@@ -85,6 +94,7 @@ const autopilotRun = schemaOf<AutopilotRunView>()(
 const autopilotState = schemaOf<AutopilotState>()(
   v.object({
     known: v.boolean(),
+    syncProblem: v.optional(v.picklist(SYNC_PROBLEMS)),
     on: v.boolean(),
     paused: v.optional(pauseSchema),
     concurrency: v.number(),

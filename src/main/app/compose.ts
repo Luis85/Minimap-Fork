@@ -273,6 +273,7 @@ function build(parts: AppParts, shell: AppShell<AppIpcEvent>, failure: StartFail
   const { autopilot } = own(
     autopilotWiring(
       {
+        gitCli,
         platform,
         cli,
         ...automaticTurns(providers, policy, ownership, own),

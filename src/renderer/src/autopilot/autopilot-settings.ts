@@ -43,6 +43,7 @@ function normalized(draft: AutopilotDraft): string {
     trigger,
     provider: draft.provider,
     concurrency,
+    fetchMinutes: draft.fetchMinutes,
     scope:
       scope.kind === 'all' ? scope : { ...scope, features: [...scope.features].sort(), epics: [...scope.epics].sort() },
     ticket: templates['auto-ticket'],

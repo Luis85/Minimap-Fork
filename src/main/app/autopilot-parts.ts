@@ -8,7 +8,8 @@ import type { AbsolutePath } from '../../shared/brands'
  * seines Ordners am Leben, bis es schließt oder neu lädt. `autopilotWiring` baut
  * davor den Start ohne Klick (always-on-agents/03, `unattended-start-parts.ts`).
  */
-import { createAutopilot, createAutopilotStore, createRunsStore, type UnattendedStart } from '../autopilot'
+import type { GitCli } from '../ports/git-cli'
+import { synchronize, createAutopilot, createAutopilotStore, createRunsStore, type UnattendedStart } from '../autopilot'
 import type { Worktrees } from '../git'
 import type { NativeSessions, Sessions } from '../sessions'
 import { ticketClaim } from '../../shared/autopilot/queue'
@@ -28,6 +29,7 @@ import { setFeatureAutopilot, workflowConfigOf, type Board } from '../workflow'
 import { unattendedStartOf, type UnattendedStartParts } from './unattended-start-parts'
 
 interface AutopilotParts {
+  gitCli: GitCli
   platform: Pick<HostPlatform, 'id'>
   appData: AppData
   files: EnvironmentFiles
@@ -44,6 +46,7 @@ interface AutopilotParts {
 
 /** Die Wächter und ihre Anmeldungen; der Abbau meldet ab und beendet jeden Wächter. */
 function autopilotOf({
+  gitCli,
   platform,
   appData,
   files,
@@ -58,6 +61,7 @@ function autopilotOf({
 }: AutopilotParts) {
   const pathPlatform = pathPlatformFor(platform.id)
   const autopilot = createAutopilot({
+    sync: (root) => synchronize(gitCli, root),
     start: start.start,
     store: createAutopilotStore(appData, log, pathPlatform),
     runs: createRunsStore(appData, log, pathPlatform),
