@@ -70,6 +70,13 @@ describe('Einträge der Kern-Erweiterungen für die Liste (erweiterungen/07)', (
         origin: 'core',
         state: { kind: 'on' },
         parts: 'main'
+      },
+      {
+        id: 'pull-requests',
+        name: { de: 'Pull Requests', en: 'Pull requests' },
+        origin: 'core',
+        state: { kind: 'on' },
+        parts: 'main'
       }
     ])
   })
