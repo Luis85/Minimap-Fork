@@ -9,6 +9,8 @@ import type { AbsolutePath } from '../../shared/brands'
  * davor den Start ohne Klick (always-on-agents/03, `unattended-start-parts.ts`).
  */
 import { createAutopilot, createAutopilotStore, createRunsStore, type UnattendedStart } from '../autopilot'
+import type { HeadlessRun } from './headless'
+import type { AutopilotLocks } from '../ports/autopilot-locks'
 import type { Worktrees } from '../git'
 import type { NativeSessions, Sessions } from '../sessions'
 import { ticketClaim } from '../../shared/autopilot/queue'
@@ -28,6 +30,8 @@ import { setFeatureAutopilot, workflowConfigOf, type Board } from '../workflow'
 import { unattendedStartOf, type UnattendedStartParts } from './unattended-start-parts'
 
 interface AutopilotParts {
+  locks?: AutopilotLocks | undefined
+  headless?: HeadlessRun | undefined
   platform: Pick<HostPlatform, 'id'>
   appData: AppData
   files: EnvironmentFiles
@@ -44,6 +48,8 @@ interface AutopilotParts {
 
 /** Die Wächter und ihre Anmeldungen; der Abbau meldet ab und beendet jeden Wächter. */
 function autopilotOf({
+  locks,
+  headless,
   platform,
   appData,
   files,
@@ -57,9 +63,11 @@ function autopilotOf({
   changed
 }: AutopilotParts) {
   const pathPlatform = pathPlatformFor(platform.id)
+  const store = createAutopilotStore(appData, log, pathPlatform)
   const autopilot = createAutopilot({
+    locks,
     start: start.start,
-    store: createAutopilotStore(appData, log, pathPlatform),
+    store: headless ? { ...store, config: () => ({ ...headless.config, on: true }) } : store,
     runs: createRunsStore(appData, log, pathPlatform),
     workflowConfigOf: (environmentPath) => workflowConfigOf({ appData, files }, environmentPath),
     boardOf: (environmentPath, root) => board.read(environmentPath, root),
@@ -81,6 +89,7 @@ function autopilotOf({
         { autopilot: true, features }
       ),
     publish: (page, state) => {
+      if (headless) return headless.changed(state)
       publish(page, contract.changed, state)
       changed?.()
     },

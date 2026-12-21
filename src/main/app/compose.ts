@@ -12,7 +12,7 @@
  * Alles steht in einer Liste (`lifecycle.ts`, architecture/89); das Beenden der App
  * leitet seine Schritte daraus ab und endet mit dem Abbau.
  */
-import { createAppFiles, type SystemHost } from '../host'
+import { type SystemHost } from '../host'
 import {
   createExplorerWatch,
   createFileSearch,
@@ -42,9 +42,9 @@ import { createEnvironmentOpener } from '../environment'
 import { broadcaster } from '../page/publish'
 import { ownTerminalDrain, quitWaitMs, terminalDrain } from './quit-drain'
 import { nothingToAsk, quitFlow, quitTimeouts } from './quit-flow'
-import { createLifecycle } from './lifecycle'
+import { appEntry, prepareProcess } from './app-entry'
 import { closeBehavior, quitsWhenAllClosed, showOnActivate } from './window-lifecycle'
-import { logUncaught, createStartReport, processLog, processStartClock } from '../diagnostics'
+import { logUncaught, createStartReport, processStartClock } from '../diagnostics'
 import { failStart, type StartFailure } from './start-failure'
 import { createRouter } from '../ipc/router'
 import { withWorkflowActors } from './workflow-actors'
@@ -52,7 +52,6 @@ import { routeAll, type RouteDependencies } from '../ipc/routes/all'
 import { autopilotWiring } from './autopilot-parts'
 import { fromAppWindow, type AppIpcEvent } from '../ipc/sender'
 import { detailOf, showNotice } from '../page/window-notice'
-import type { Disposable } from '../ports/disposable'
 import type { WindowConnection } from '../ports/connection'
 import { createAppStudio } from './studio-parts'
 import { createConnectionScopes } from '../page/connection-scope'
@@ -62,49 +61,18 @@ import { handleSchemes, schemeParts } from './scheme-parts'
 import { extensionHostParts } from './extension-host-parts'
 import { environmentEventSources } from './event-sources'
 import { guardEveryPage } from '../page/page-guards'
+import { startHeadless, type HeadlessRun } from './headless'
 import { followWorkflow } from '../workflow'
 import type { AppParts } from './app-parts'
 export type { AppParts } from './app-parts'
 
-/** Wie `appId` in electron-builder.yml: Taskleiste und Blinken gehören so zum Programm Minimap. */
-const APP_USER_MODEL_ID = 'io.github.michaelkayos.minimap'
+export const { compose, composeHeadless } = appEntry(build)
 
-/**
- * Baut den Hauptprozess und startet ihn, sobald die Hülle bereit ist. Einmal je
- * Prozess; der Abbau gibt frei, was der Zusammenbau angemeldet hat.
- */
-export function compose(parts: AppParts, shell: AppShell<AppIpcEvent>): Disposable {
-  // Vor jedem Fenster und vor allem Weiteren, wie vorher in index.ts.
-  if (parts.platform.id === 'win32') shell.setAppUserModelId(APP_USER_MODEL_ID)
-  // Nur eine Instanz je Profil: Zwei schrieben dieselben Dateien und öffneten
-  // dieselben Sessions doppelt. Der zweite Start endet sofort.
-  if (!shell.requestSingleInstance()) {
-    shell.exit(0)
-    return { dispose() {} }
-  }
-  const failure: StartFailure = {}
-  try {
-    return build(parts, shell, failure)
-  } catch (error) {
-    failStart(error, failure, shell)
-    return failure.lifecycle ?? { dispose() {} }
-  }
-}
-
-/** Der Zusammenbau nach der Instanz; ein Fehler darin endet in `failStart`. */
-function build(parts: AppParts, shell: AppShell<AppIpcEvent>, failure: StartFailure): Disposable {
+function build(parts: AppParts, shell: AppShell<AppIpcEvent>, failure: StartFailure, headless?: HeadlessRun) {
   const { platform, files, watcher, gitFiles, gitCli, setupShell, logged, startClock = processStartClock } = parts
-  // So früh wie möglich: Auch Fehler beim Start landen in der Datei.
-  // Vor dem Protokoll: Die Ordner der App kennt sonst nur die Hülle.
-  const appFiles = createAppFiles(shell.info())
-  // Das eine Protokoll des Prozesses; jeder Teil bekommt es von hier (architecture/80). Jede Zeile auch auf
-  // stdout, mit der Kennung der Anfrage, die der Router vergibt; Stufe und Befunde aus dem Katalog (architecture/120).
-  const { log, requests } = processLog(appFiles.logFolder(), parts.env, { ...appFiles.info(), platform: platform.id })
-  failure.log = log
-  // Die eine Liste der Ressourcen: Abbau und Beenden entstehen daraus (architecture/89).
-  const lifecycle = createLifecycle(log)
-  failure.lifecycle = lifecycle
-  const { own } = lifecycle
+  const setup = prepareProcess(parts, shell, failure, headless)
+  if (setup.locked) return setup.lifecycle
+  const { local, locks, appFiles, log, requests, lifecycle, own } = setup
   /** Die Ereignisse der Hülle, so angemeldet, dass der Abbau sie wieder abmeldet. */
   const on = <E extends keyof AppShellEvents>(event: E, listener: AppShellEvents[E]): void =>
     void own(shell.on(event, listener))
@@ -232,6 +200,7 @@ function build(parts: AppParts, shell: AppShell<AppIpcEvent>, failure: StartFail
   // Ändern sich die Worktrees einer Umgebung, liest ihr Board neu und beobachtet deren Ticket-Ordner.
   own(worktrees.onViewsChanged((environmentPath) => board.watch.worktreesChanged(environmentPath)))
   const sessions = createSessions({
+    headless: !!headless,
     enabled: () => providers.agents().some(({ id }) => preferences.active(id)),
     platform,
     cli,
@@ -270,6 +239,7 @@ function build(parts: AppParts, shell: AppShell<AppIpcEvent>, failure: StartFail
   const chat = registeredChat(providers, nativeProvider.id, policy.allows)
   const nativeSessions = own(chats.nativeRegistry(chat, appData, nativeFolders, files, ownership, parts.native))
   // Der Start ohne Klick (always-on-agents/03) und die Wächter des Autopilots, einer je offenem Ordner (04).
+  const mode = { locks, headless, local }
   const { autopilot } = own(
     autopilotWiring(
       {
@@ -286,6 +256,7 @@ function build(parts: AppParts, shell: AppShell<AppIpcEvent>, failure: StartFail
         log,
         terminalAllowed: policy.automation,
         nativeFolders,
+        ...mode,
         changed: tray.refresh
       },
       { board, sessions, nativeSessions, worktrees: { ...worktrees, prepare: preparation.prepare } },
@@ -293,12 +264,17 @@ function build(parts: AppParts, shell: AppShell<AppIpcEvent>, failure: StartFail
     )
   )
 
-  const historyGuard = chats.nativeHistoryGuard(nativeSessions, registry, dialog)
-  const preview = own(chats.nativePreview(parts, appData, scopeOf, log, pty, nativeFolders, guests))
-
   // Anbieter werden im Hintergrund geprüft; kein Fenster wartet darauf (app-rahmen/32, gemini-integration/02).
   const startupStatus = composeStartupStatus({ platform, cli, log, providers, broadcast })
   const { claudeReady, claudeStatus, providersStatus } = startupStatus
+
+  if (headless && local) {
+    const context = { shell, language, claudeStatus, appData, files, log, scopeOf }
+    startHeadless(headless, local, context, { sessions, worktrees, board, autopilot })
+    return lifecycle
+  }
+  const historyGuard = chats.nativeHistoryGuard(nativeSessions, registry, dialog)
+  const preview = own(chats.nativePreview(parts, appData, scopeOf, log, pty, nativeFolders, guests))
 
   /** Alle Anfragen der Oberfläche laufen über den Vertrag (`shared/contract`). */
   const failedNotice = (sender: AppIpcEvent['sender'], error: unknown) =>

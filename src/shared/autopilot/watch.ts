@@ -432,6 +432,7 @@ interface StuckEntry {
  * Dialog bietet einmal „Auswahl ins Repo übernehmen“ an (always-on-agents/20, Q109).
  */
 export interface AutopilotState {
+  runningHeadless?: boolean
   known: boolean
   on: boolean
   paused?: AutopilotPause | undefined

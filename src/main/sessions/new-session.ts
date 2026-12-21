@@ -34,7 +34,7 @@ import type { ClaudeData } from '../ports/claude-data'
 import type { EnvironmentFiles } from '../ports/environment-files'
 import type { HostPlatform } from '../ports/host-platform'
 import type { Terminals } from '../terminal'
-import type { WindowConnection } from '../ports/connection'
+import type { Connection, WindowConnection } from '../ports/connection'
 
 export type { StartInput }
 
@@ -443,7 +443,7 @@ export function startNewSession(
   dependencies: NewSessionDependencies,
   environmentPath: AbsolutePath,
   input: StartInput,
-  owner: WindowConnection,
+  owner: Connection,
   progress: (phase: StartPhase) => void = () => {},
   viaTerminal?: RunInTerminal,
   worktree?: WorktreeRequest,

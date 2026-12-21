@@ -48,7 +48,7 @@ import {
 import { ticketTarget } from '../../shared/workflow/write-plan'
 import type { EnvironmentFiles } from '../ports/environment-files'
 import type { Disposable } from '../ports/disposable'
-import type { WindowConnection } from '../ports/connection'
+import type { Connection } from '../ports/connection'
 import { lendWriter, startNewSession, type NewSessionDependencies, type StartInput } from '../sessions'
 import { DEFAULT_PROVIDER_ID } from '../../shared/agent-provider'
 import { linkStarted } from './link-started'
@@ -90,7 +90,7 @@ export interface UnattendedStartDependencies extends NewSessionDependencies, Tic
    * anhängt (`beginStart`, wie bei jedem Start). Ohne Fenster startet nichts:
    * Der Autopilot lebt nur, solange eines offen ist (Q10).
    */
-  ownerOf(environmentPath: AbsolutePath): WindowConnection | undefined
+  ownerOf(environmentPath: AbsolutePath): Connection | undefined
   /** Blendet die Claude-Konfiguration für diesen Startordner `auto` aus (Q15)? */
   autoModeHidden(startFolder: string): Promise<boolean>
 }
@@ -147,7 +147,7 @@ interface StartPlan extends SelectedTicket {
   entry: EntryPath
   needed: EntryPath[]
   config: WorkflowConfig
-  owner: WindowConnection
+  owner: Connection
   input: Omit<StartInput, 'permissionMode'>
   stage: string | undefined
 }

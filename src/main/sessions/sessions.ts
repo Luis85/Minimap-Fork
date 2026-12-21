@@ -44,6 +44,7 @@ interface ListState {
 
 /** Was die Sessions-Daten von außen brauchen. Kommt aus dem Zusammenbau (app/compose.ts). */
 interface SessionSources {
+  headless?: boolean
   enabled?(): boolean
   platform: Pick<HostPlatform, 'id'>
   cli: Pick<ClaudeCli, 'listAgents'>
@@ -96,6 +97,7 @@ interface SessionSources {
  * beobachten und zwischenspeichern, gehört zu diesem Objekt; ein Test legt sein eigenes an.
  */
 export function createSessions({
+  headless = false,
   platform,
   cli,
   data,
@@ -184,7 +186,7 @@ export function createSessions({
   }
 
   function hasOpenWindow(): boolean {
-    return !!registry.startPage() || registry.environmentPages().length > 0
+    return headless || !!registry.startPage() || registry.environmentPages().length > 0
   }
 
   // Ohne offenes Fenster ruht die Abfrage.

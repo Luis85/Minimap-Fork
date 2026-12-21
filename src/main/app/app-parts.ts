@@ -1,3 +1,4 @@
+import type { AutopilotLocks } from '../ports/autopilot-locks'
 import type { CheckoutOwners } from '../ports/checkout-owners'
 import type { UnattendedStart } from '../autopilot'
 import type { WorkflowHttp } from '../ports/workflow-http'
@@ -40,6 +41,7 @@ import type { EndpointVariables } from '../mcp-endpoint'
 
 /** Was der Hauptprozess von außen bekommt. */
 export interface AppParts extends StudioAppParts {
+  autopilotLocks?(directory: string): AutopilotLocks
   workflowHttp?: WorkflowHttp
   workflowCipher?: WorkflowCipher
   resolveCodex?: ResolveExecutable
