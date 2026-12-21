@@ -100,7 +100,7 @@ describe('dev_refresh: die letzte gültige Fassung bleibt (agent-driven-interact
     stack.approve('test')
     stack.setStamp('sha-2')
     stack.host.reject((address) => address.isolation === 'c1', 'failed')
-    expect(await call('dev_refresh')).toMatchObject({ result: { failed: 'load-failed', version: 1 } })
+    expect(await call('dev_refresh')).toMatchObject({ result: { failed: 'load-failed', version: 1, check: 'unsettled' } })
     expect(stack.versions.checked(`${grant.id}\u0000${PROTO}`).version).toBe(1)
     expect(stack.announced).toEqual([])
     expect(userCalls(stack.host.calls)).toEqual([])
@@ -112,12 +112,13 @@ describe('dev_refresh: die letzte gültige Fassung bleibt (agent-driven-interact
     stack.approve('test')
     stack.setStamp('sha-2')
     expect(await call('dev_refresh', { expect: 3 })).toMatchObject({
-      result: { failed: 'version-changed', version: 1 }
+      result: { failed: 'version-changed', version: 1, check: 'kept' }
     })
     expect(stack.host.calls).not.toContain('navigate c1 reload')
     stack.onReload(() => stack.setStamp('sha-3'))
+    // Der Prüftab lud schon neu: Er zeigt nicht mehr sicher die geprüfte Fassung (A8).
     expect(await call('dev_refresh', { expect: 1 })).toMatchObject({
-      result: { failed: 'version-changed', version: 1 }
+      result: { failed: 'version-changed', version: 1, check: 'unsettled' }
     })
     expect(stack.announced).toEqual([])
   })
