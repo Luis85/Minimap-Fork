@@ -157,7 +157,7 @@ function excluded({ starting, settling, memory, waiting = [] }: WatchFacts) {
  */
 export function ticketsToStart(facts: WatchFacts): string[] {
   const { queue, config, memory } = facts
-  if (!config.on || memory.paused || queue.trigger.kind === 'none') return []
+  if (queue.waitingReview || !config.on || memory.paused || queue.trigger.kind === 'none') return []
   const free = clamp(config.concurrency) - occupiedSlots(facts)
   if (free <= 0) return []
   const skip = excluded(facts)
@@ -432,6 +432,7 @@ interface StuckEntry {
  * Dialog bietet einmal „Auswahl ins Repo übernehmen“ an (always-on-agents/20, Q109).
  */
 export interface AutopilotState {
+  waitingReview?: number | undefined
   known: boolean
   on: boolean
   paused?: AutopilotPause | undefined
@@ -501,6 +502,7 @@ export function watchState(facts: WatchFacts): AutopilotState {
   const blockedFailures = queue.unpicked.filter(({ ticket, reason }) => reason === 'blocked' && failedOf(ticket.path))
   return {
     known: true,
+    ...(queue.waitingReview && { waitingReview: queue.waitingReview }),
     on: config.on,
     ...(memory.paused && { paused: memory.paused }),
     concurrency: config.concurrency,

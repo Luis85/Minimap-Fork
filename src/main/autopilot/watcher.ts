@@ -29,6 +29,7 @@ import type { AutopilotConfig } from '../../shared/autopilot/config'
 import { selectionOffer, type AdoptOutcome } from '../../shared/autopilot/selection-offer'
 import type { FeatureAutopilotWrite } from '../../shared/workflow/model'
 import { adoptSelection } from './adopt-selection'
+import { ownedWorktrees } from './owned-worktrees'
 import { queueFor, selectedSettings, retrySettings, type Look } from './start-selection'
 import type { TicketStartSettings } from './start-ticket'
 import { ticketClaim } from '../../shared/autopilot/queue'
@@ -193,7 +194,14 @@ export function createAutopilot(deps: AutopilotDependencies) {
     if (!worktrees) return undefined
     const snapshot = await deps.boardOf(environmentPath, workflow.root)
     if (snapshot.problem) return undefined
-    return { seenSince, workflow, snapshot, worktrees, sessions }
+    return {
+      owned: ownedWorktrees(worktrees, deps.runs.runs(environmentPath), deps.platform),
+      seenSince,
+      workflow,
+      snapshot,
+      worktrees,
+      sessions
+    }
   }
 
   /** Der Stand mit den Läufen des Ordners, wie die Fenster ihn bekommen. */

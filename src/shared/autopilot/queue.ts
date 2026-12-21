@@ -117,6 +117,7 @@ type UnpickedTicket = PickableTicket & { reason?: HoldReason }
  * - `claimed` (beansprucht, Q12, Q24): die übrigen mit Worktree außerhalb der Auslöserspalte.
  */
 export interface AutopilotQueue {
+  waitingReview?: number
   trigger: TriggerColumn
   pickable: PickableTicket[]
   held: HeldTicket[]

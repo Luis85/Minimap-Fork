@@ -6,7 +6,14 @@
  */
 import * as v from 'valibot'
 import { agentProviderIdSchema } from '../agent-provider'
-import { MAX_CONCURRENCY, NO_TRIGGER_REASONS, nameSchema, scopeSchema, type AutopilotConfig } from '../autopilot/config'
+import {
+  reviewLimitSchema,
+  MAX_CONCURRENCY,
+  NO_TRIGGER_REASONS,
+  nameSchema,
+  scopeSchema,
+  type AutopilotConfig
+} from '../autopilot/config'
 import { HOLD_REASONS } from '../autopilot/queue'
 import { MAX_RUNS, RUN_OUTCOMES, type AutopilotRunView, type AutopilotView } from '../autopilot/runs'
 import { affectedSchema, autopilotPermissionModes, UNATTENDED_START_REASONS } from '../autopilot/unattended-start'
@@ -34,6 +41,7 @@ const autopilotConfig = schemaOf<AutopilotConfig>()(
     trigger: id,
     scope: scopeSchema,
     on: v.boolean(),
+    reviewLimit: v.optional(reviewLimitSchema),
     concurrency: v.pipe(v.number(), v.integer(), v.minValue(1), v.maxValue(MAX_CONCURRENCY)),
     templates: v.object({ 'auto-ticket': v.optional(id), 'auto-bug-ticket': v.optional(id) }),
     provider: v.optional(agentProviderIdSchema),
@@ -84,6 +92,7 @@ const autopilotRun = schemaOf<AutopilotRunView>()(
 
 const autopilotState = schemaOf<AutopilotState>()(
   v.object({
+    waitingReview: v.optional(v.number()),
     known: v.boolean(),
     on: v.boolean(),
     paused: v.optional(pauseSchema),

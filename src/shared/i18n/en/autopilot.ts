@@ -5,6 +5,7 @@ export const autopilot: AutopilotMessages = {
   off: 'off',
   on: 'on',
   paused: 'paused',
+  waitingReview: (count: number) => `waiting for review (${count})`,
   pausedReason: (count: number) => `${count} starts failed`,
   running: (running: number, concurrency: number) => `${running} of ${concurrency} running`,
   inColumn: (count: number, column: string) => `${count} in ${column}`,
