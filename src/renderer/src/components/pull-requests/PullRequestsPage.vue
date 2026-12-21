@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, nextTick, onMounted, ref, watch } from 'vue'
+import { usePageHeading } from '../../composables/use-page-heading'
 import { useMessages, currentLocale } from '../../composables/use-i18n'
 import { usePullRequestsStore } from '../../stores/pull-requests'
 import { useWorkContextsStore } from '../../stores/work-contexts'
@@ -13,6 +14,7 @@ const m = computed(() => t.value.pullRequests)
 const store = usePullRequestsStore()
 const contexts = useWorkContextsStore()
 const body = ref<HTMLElement>()
+usePageHeading(computed(() => body.value?.querySelector('h1') ?? null))
 const listing = computed(() => !store.id && !store.creating)
 const busy = computed(() => store.saving || store.loading)
 async function refresh() {

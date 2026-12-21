@@ -13,6 +13,7 @@ const workflow = useWorkflowStateStore()
 const t = useMessages()
 const m = computed(() => t.value.pullRequests)
 const inspection = computed(() => store.inspection)
+
 const head = computed(() => inspection.value?.head ?? props.pr.github?.head ?? '')
 const notes = computed(() => props.pr.notes)
 const unresolved = computed(() => notes.value.filter((n) => !n.resolved).length)
@@ -21,7 +22,7 @@ const mode = ref<'product' | 'design' | 'code'>('product')
 const template = ref<'reviewPrompt' | 'fixPrompt' | 'describePrompt'>('reviewPrompt')
 const verdict = ref<'accept' | 'question' | 'correction' | 'followUp' | 'skip'>('question')
 const index = ref(0)
-const line = ref('')
+
 const status = ref<HTMLElement>()
 const previousResult = ref('')
 const criteria = computed(() =>
@@ -32,7 +33,19 @@ const criteria = computed(() =>
     )
 )
 const current = computed(() => criteria.value[index.value])
-const key = computed(() => JSON.stringify([props.pr.id, head.value, store.tab, current.value?.label, mode.value]))
+const key = computed(() =>
+  JSON.stringify([props.pr.id, head.value, store.tab, current.value?.path, current.value?.label, mode.value])
+)
+watch(
+  () => props.pr.notes,
+  () => {
+    selected.value = []
+  }
+)
+const line = computed({
+  get: () => store.drafts.get('line:' + key.value) ?? '',
+  set: (v: string) => store.drafts.set('line:' + key.value, v)
+})
 const draft = computed({
   get: () => store.drafts.get(key.value) ?? '',
   set: (v) => {
@@ -52,16 +65,20 @@ async function record() {
   if (store.tab === 'review') {
     lines.push(m.value.modes[mode.value] + ' · ' + m.value[verdict.value])
     if (current.value) lines.push(current.value.path, current.value.label)
+    if (inspection.value) lines.push(m.value.target + ' · ' + inspection.value.base)
   }
   if (line.value.trim()) lines.push(line.value)
   if (!draft.value.trim()) return
   lines.push(draft.value)
   const draftKey = key.value
   const text = draft.value
+  const anchor = line.value
+  const recordedHead = head.value
   if (await store.change({ kind: 'note', id: props.pr.id, head: head.value, text: lines.join('\n') })) {
     if (store.drafts.get(draftKey) === text) store.drafts.delete(draftKey)
-    line.value = ''
-    previousResult.value = m.value.reviewed + ' · ' + head.value
+    if (store.drafts.get('line:' + draftKey) === anchor) store.drafts.delete('line:' + draftKey)
+    if (key.value !== draftKey) return
+    previousResult.value = m.value.reviewed + ' · ' + recordedHead
     await nextTick()
     status.value?.focus()
   }

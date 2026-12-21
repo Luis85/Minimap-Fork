@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { computed, toRef } from 'vue'
 import { prStages, type PullRequest } from '../../../../shared/pull-requests'
 import { useMessages } from '../../composables/use-i18n'
 import { usePrRanking } from '../../composables/use-pr-ranking'
@@ -22,7 +22,8 @@ function status(p: PullRequest) {
   if (!p.github) return m.value.unpublished
   return p.github.draft ? m.value.draft : m.value.open
 }
-const sort = ref<'rank' | 'owner' | 'context' | 'name' | 'stage'>('rank')
+const sort = toRef(store, 'sort')
+const owners = computed(() => [...new Set(store.items.flatMap((p) => (p.owner ? [p.owner] : [])))].sort())
 function sortValue(p: PullRequest) {
   switch (sort.value) {
     case 'rank':
@@ -39,6 +40,8 @@ function sortValue(p: PullRequest) {
 }
 function matches(p: PullRequest) {
   if (store.context && store.context !== p.contextId) return false
+  if (store.stage && store.stage !== p.stage) return false
+  if (store.owner && store.owner !== p.owner) return false
   if (!matchesFilter(p, store.filter, store.snapshot?.login ?? null)) return false
   const text = [nameOf(p), p.owner, contextName(p), p.branch, p.github?.repository].join(' ')
   return text.toLowerCase().includes(store.query.trim().toLowerCase())
@@ -49,12 +52,13 @@ const rows = computed(() => {
   return [...items.filter(active), ...items.filter((p) => store.includeClosed && !active(p))]
 })
 const groups = computed(() => {
-  if (!store.grouped) return [{ key: 'all', title: '', items: rows.value }]
+  if (!store.grouped) return [{ key: 'all', title: '', items: rows.value, count: rows.value.filter(active).length }]
   return [...prStages, null]
     .map((stage) => ({
       key: stage ?? 'unknown',
       title: stage ? m.value.stages[stage] : m.value.unknown,
-      items: rows.value.filter((p) => p.stage === stage)
+      items: rows.value.filter((p) => p.stage === stage),
+      count: rows.value.filter((p) => p.stage === stage && active(p)).length
     }))
     .filter((group) => group.items.length)
 })
@@ -66,6 +70,8 @@ function reset() {
   store.filter = 'all'
   store.query = ''
   store.context = ''
+  store.stage = ''
+  store.owner = ''
   store.includeClosed = true
 }
 </script>
@@ -79,6 +85,14 @@ function reset() {
       <option value="">{{ m.allContexts }}</option>
       <option v-if="store.context && !names.has(store.context)" :value="store.context">{{ store.context }}</option>
       <option v-for="c in contexts.contexts" :key="c.id" :value="c.id">{{ c.title }}</option>
+    </select>
+    <select v-model="store.stage" :aria-label="m.stage">
+      <option value="">{{ m.stage }} · {{ m.filters.all }}</option>
+      <option v-for="s in prStages" :key="s" :value="s">{{ m.stages[s] }}</option>
+    </select>
+    <select v-model="store.owner" :aria-label="m.owner">
+      <option value="">{{ m.owner }} · {{ m.filters.all }}</option>
+      <option v-for="name in owners" :key="name" :value="name">{{ name }}</option>
     </select>
     <select :aria-label="m.sort" v-model="sort">
       <option v-for="key in ['rank', 'name', 'stage', 'owner', 'context'] as const" :key="key" :value="key">
@@ -103,7 +117,7 @@ function reset() {
           ? m.rank + ' ' + store.ranks.get(changed)
           : store.grouped
             ? m.within
-            : store.filter !== 'all' || store.query || store.context
+            : store.filter !== 'all' || store.query || store.context || store.stage || store.owner
               ? m.restricted
               : ''
       }}</span>
@@ -137,7 +151,7 @@ function reset() {
             :aria-label="m.rank + ' ' + store.ranks.get(pr.id) + ' · ' + nameOf(pr)"
             :title="m.grip"
             :aria-expanded="editing === pr.id"
-            :disabled="busy || peers(pr).length < 2"
+            :disabled="busy || group.count < 2"
             aria-keyshortcuts="Alt+ArrowUp Alt+ArrowDown"
             draggable="true"
             @dragstart="start($event, pr)"
