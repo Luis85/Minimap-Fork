@@ -1,0 +1,104 @@
+import { join } from 'node:path'
+import type { ImportStore } from '../../ports/import-store'
+import type { ImportReason, ImportResult, ImportRun, ImportItem } from '../../../shared/outside-import'
+import { openJournal, type ImportJournal } from './import-journal'
+import { preflight } from '../node-files/import-backup'
+import { copyItem } from '../node-files/import-copy'
+
+type Task = { root: string; env: string; run: ImportRun; db: ImportJournal }
+type Reply = ImportResult<boolean>
+function finish({ db, env, run }: Task, reason?: ImportReason): Reply {
+  run.reason = reason
+  run.status = reason ? 'interrupted' : run.items.some((i) => i.status === 'failed') ? 'partial' : 'complete'
+  db.update(env, run)
+  return reason ? { reason } : { value: true }
+}
+
+function remaining(item: ImportItem) {
+  return item.status === 'pending' || item.status === 'failed' || item.status === 'copying'
+}
+
+async function transfer(task: Task, signal: AbortSignal): Promise<Reply> {
+  const { root, db, env, run } = task
+  const problem = await preflight(root, env, run.items.filter(remaining), db.budget(), signal)
+  if (problem) return finish(task, problem)
+  // Ein Schreiber hält die Reihenfolge von Eltern und Kindern auch bei Abbruch ein.
+  for (const [index, item] of run.items.entries()) {
+    if (!remaining(item)) continue
+    if (signal.aborted) return finish(task, 'cancelled')
+    const record = () => db.item(env, run.id, index, item)
+    item.status = 'copying'
+    record()
+    const reason = await copyItem({ ...task, item, signal, record })
+    item.status = reason ? 'failed' : 'copied'
+    item.reason = reason
+    record()
+    if (reason === 'cancelled' || reason === 'space') return finish(task, reason)
+  }
+  return finish(task)
+}
+
+export function createImportStore(root: string): ImportStore {
+  let opened: ImportJournal | undefined
+  let closed = false
+  const active = new Map<string, string>()
+  const backups = join(root, 'backups')
+  async function use<T>(
+    action: (db: ImportJournal) => ImportResult<T> | Promise<ImportResult<T>>
+  ): Promise<ImportResult<T>> {
+    if (closed) return { reason: 'storage' }
+    try {
+      opened ??= openJournal(root)
+      return await action(opened)
+    } catch {
+      return { reason: 'storage' }
+    }
+  }
+
+  function edit(change: (db: ImportJournal) => void) {
+    return use<boolean>((db) => {
+      change(db)
+      return { value: true }
+    })
+  }
+
+  function write(env: string, id: string, action: (db: ImportJournal) => Promise<Reply>) {
+    return use<boolean>(async (db) => {
+      if (active.has(env)) return { reason: 'busy' }
+      active.set(env, id)
+      try {
+        return await action(db)
+      } finally {
+        active.delete(env)
+      }
+    })
+  }
+
+  return {
+    dispose() {
+      closed = true
+      opened?.close()
+    },
+    state: (env) =>
+      use((db) => {
+        const state = db.state(env)
+        for (const run of state.runs) {
+          if (run.status === 'running' && active.get(env) !== run.id) run.status = 'interrupted'
+        }
+        return { value: state }
+      }),
+    saveProfile: (env, profile) => edit((db) => db.saveProfile(env, profile)),
+    removeProfile: (env, id) => edit((db) => db.removeProfile(env, id)),
+    setBudget: (_env, bytes) =>
+      Number.isSafeInteger(bytes) && bytes >= 0
+        ? edit((db) => db.setBudget(bytes))
+        : Promise.resolve({ reason: 'invalid' }),
+    execute: (env, run, signal) =>
+      write(env, run.id, (db) => {
+        db.insert(env, run)
+        return transfer({ db, env, run, root: backups }, signal)
+      }),
+    resume: () => Promise.resolve({ reason: 'invalid' }),
+    undo: () => Promise.resolve({ reason: 'invalid' })
+  }
+}
