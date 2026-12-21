@@ -8,6 +8,8 @@ import type { AnswerSchema } from '../answer-schema'
 import type { ComposeValues } from './compose-tree'
 import type { QuickFrame } from './quick-type'
 import { breach, inputBreach, type Refusal } from '../reasons'
+import { grillingAnswersOf } from './grilling'
+import type { GrillingAnswer } from './grilling-round'
 import { quickTypeOf } from './index'
 
 /** Ein Inhalt mit Typ, wie `Content` in `interaction.ts` (ohne Import, damit kein Kreis entsteht). */
@@ -54,3 +56,12 @@ export const quickSentValuesOf = (
   content: Content,
   payload: Readonly<Record<string, unknown>>
 ): ComposeValues | undefined => quickTypeOf(content.type)?.valuesOf?.(content, payload)
+
+/**
+ * Die gesendeten Antworten einer Fragerunde mit Kommentaren (Ticket 16): Die Werte je Blatt verlieren Kommentare und
+ * machen einen eigenen Text, der wie eine Options-ID heißt, zur Option. `undefined` bei anderem Typ oder fremder Form.
+ */
+export const quickSentAnswersOf = (
+  content: Content,
+  payload: Readonly<Record<string, unknown>>
+): GrillingAnswer[] | undefined => (content.type === 'grilling' ? grillingAnswersOf(payload) : undefined)

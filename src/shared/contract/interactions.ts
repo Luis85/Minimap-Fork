@@ -31,6 +31,7 @@ import { componentFrameSchema } from '../interactions/quick/component'
 import { styleFrameSchema } from '../interactions/quick/style'
 import { grillingDraftSchema, grillingOpSchema } from '../interactions/quick/grilling-round'
 import { grillingFrameSchema } from '../interactions/quick/grilling-steps'
+import { grillingAnswersSchema } from '../interactions/quick/grilling'
 import { INTERACTION_REASONS } from '../interactions/reasons'
 import { annotationAnchorSchema, annotationsSchema } from '../interactions/annotations'
 import { event, message, none, request, schemaOf } from './define'
@@ -47,6 +48,7 @@ const sent = schemaOf<SentAnswer>()(
     kind: v.picklist(['answer', 'declined', 'custom_answer']),
     optionId: v.exactOptional(localIdSchema),
     values: v.exactOptional(composeValuesSchema),
+    answers: v.exactOptional(grillingAnswersSchema),
     text: v.exactOptional(text(OWN_ANSWER_MAX)),
     delivery: v.picklist(['stored', 'delivered'])
   })

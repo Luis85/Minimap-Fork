@@ -232,6 +232,25 @@ describe('Stilauswahl: Designregeln', () => {
     expect(api.interactions.adopt).not.toHaveBeenCalled()
   })
 
+  it('bricht die Übergabe ans Studio ab, ohne etwas anzulegen oder zu schreiben', async () => {
+    const { wrapper, api, click } = mountRules()
+    await click('style-rules-target-studio')
+    await click('style-rules-review')
+    expect(wrapper.find('[data-test="style-rules-preview"]').exists()).toBe(true)
+    await click('style-rules-cancel')
+    expect(wrapper.find('[data-test="style-rules-preview"]').exists()).toBe(false)
+    expect(wrapper.find('[data-test="style-rules-status"]').exists()).toBe(false)
+    expect(wrapper.find('[data-test="style-rules-location"]').exists()).toBe(false)
+    // Auch ein Zielwechsel während der Vorschau verwirft sie nur.
+    await click('style-rules-review')
+    await click('style-rules-target-project')
+    expect(wrapper.find('[data-test="style-rules-preview"]').exists()).toBe(false)
+    expect(api.styleRules.preview).toHaveBeenCalledTimes(2)
+    expect(api.styleRules.toStudio).not.toHaveBeenCalled()
+    expect(api.interactions.adopt).not.toHaveBeenCalled()
+    expect(api.interactions.adoptionPreview).not.toHaveBeenCalled()
+  })
+
   it('bietet die Übergabe vor dem Senden nicht an', () => {
     const api = createFakeApi()
     const { wrapper } = mountWithApp(QuickStyle, {

@@ -74,8 +74,9 @@ export const interactionLibrary = {
   } satisfies Record<ToolFunction, string>,
   local: 'Lokal',
   needsAgent: 'Braucht Agent',
-  connected: 'Agent verbunden',
-  offline: 'Agent nicht verbunden'
+  /** Ob die Session des Werkzeugs läuft; eine Bindung an den Agenten zeigt die Liste nicht. */
+  connected: 'Session läuft',
+  offline: 'Ohne laufende Session'
 }
 
 export type InteractionLibraryMessages = typeof interactionLibrary

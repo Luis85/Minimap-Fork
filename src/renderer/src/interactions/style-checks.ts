@@ -6,7 +6,7 @@
  * Komponente.
  */
 import type { StyleLook } from '../../../shared/interactions/quick/style'
-import { paletteContrast, type ContrastResult } from '../../../shared/interactions/quick/style-rules'
+import { paletteContrast, type PairContrast } from '../../../shared/interactions/quick/style-rules'
 
 /** Die Zustände der Beispieldaten: mit Daten, leer, lädt, Fehler, lange Texte. */
 export const STYLE_STATES = ['ready', 'empty', 'loading', 'error', 'long'] as const
@@ -34,7 +34,7 @@ export const overflowingOf = (measures: readonly Measure[]): number =>
 export interface StyleCheck {
   state: StyleState
   width: StyleWidth
-  contrast: ContrastResult[]
+  contrast: PairContrast[]
   overflow: { width: number; checked: number; overflowing: number }
 }
 

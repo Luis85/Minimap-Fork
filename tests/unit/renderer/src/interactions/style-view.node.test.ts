@@ -129,6 +129,15 @@ describe('Stilauswahl: Vorschau vor dem Senden', () => {
     )
   })
 
+  it('nennt ohne Kommentar den Bezug, den die Antwort trägt', () => {
+    const values = valuesOf({ ...start('journal').draft, target: 'chart', comment: '' })
+    expect(stylePayloadOf(frame, values)).toMatchObject({ target: 'chart' })
+    expect(stylePreviewOf(frame, words, values)).toBe(
+      'Richtung: Journal · Aufbau: Magazin · Farbwelt: Papier · Schrift: Serif · Abstände: Luftig · ' +
+        'Keine Abweichungen · Bezug: Diagramm'
+    )
+  })
+
   it('lässt einen leeren Kommentar weg', () => {
     expect(valuesOf({ ...start().draft, comment: '   ' })).not.toHaveProperty('comment')
   })

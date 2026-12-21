@@ -46,7 +46,7 @@ export const CONTRAST_PAIRS = ['text', 'accent'] as const
 type ContrastPair = (typeof CONTRAST_PAIRS)[number]
 
 /** Ein gemessenes Paar: Verhältnis auf zwei Stellen und ob es die Grenze erreicht. */
-export interface ContrastResult {
+export interface PairContrast {
   pair: ContrastPair
   ratio: number
   passes: boolean
@@ -66,7 +66,7 @@ export function contrastRatio(one: string, two: string): number {
 }
 
 /** Der Kontrast einer Farbwelt: genau die Paare aus `CONTRAST_PAIRS`, sonst nichts. */
-export function paletteContrast(palette: StyleLook['palette']): ContrastResult[] {
+export function paletteContrast(palette: StyleLook['palette']): PairContrast[] {
   const colors = STYLE_COLORS[palette]
   return CONTRAST_PAIRS.map((pair) => {
     const ratio = contrastRatio(colors[pair], colors.ground)

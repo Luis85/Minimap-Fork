@@ -76,6 +76,26 @@ describe('list_templates', () => {
     expect(reports.structured).not.toHaveProperty('recommended')
   })
 
+  // Kriterium 3: Die Empfehlung nennt den Einsatzfall ihrer Vorlage, gerechnet im lokalen Katalog ohne Modell.
+  it.each([
+    ['Selbsttest zum Lernen', 'quiz'],
+    ['Reihenfolge der Prioritäten', 'ranking'],
+    ['Varianten vergleichen', 'compare']
+  ])('„%s“ empfiehlt %s mit dem Einsatzfall dieser Vorlage, bei jedem Aufruf gleich', async (query, id) => {
+    const agent = await harness.agent()
+    const template = STANDARD_TEMPLATES.find((each) => each.id === id)!
+    const first = await agent.call('list_templates', { query })
+    expect(first.structured['recommended']).toEqual({
+      id,
+      version: template.version,
+      useCase: template.useCase
+    })
+    const [best] = first.structured['templates'] as Record<string, unknown>[]
+    expect(best).toMatchObject({ id, useCase: template.useCase })
+    const again = await agent.call('list_templates', { query })
+    expect(again.structured).toEqual(first.structured)
+  })
+
   it('weist eine andere Hauptversion und unbekannte Ziele ab', async () => {
     const agent = await harness.agent()
     expect((await agent.call('list_templates', { majorVersion: 2 })).structured).toEqual({

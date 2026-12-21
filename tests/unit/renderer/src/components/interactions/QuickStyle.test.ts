@@ -191,4 +191,43 @@ describe('Baustein style im App-Rahmen', () => {
     ).toBe(1)
     expect(mounted.wrapper.findAll('[data-test="style-controls"] select')).toHaveLength(4)
   })
+
+  it('unterscheidet die drei Richtungen in jeder der vier Eigenschaften', async () => {
+    const mounted = mountFrame()
+    await flushPromises()
+    const specimens = mounted.wrapper.findAll('[data-test="style-directions"] [data-test="style-specimen"]')
+    for (const prefix of ['layout-', 'palette-', 'face-', 'density-']) {
+      const keys = specimens.map((specimen) => specimen.classes().filter((name) => name.startsWith(prefix)))
+      expect(keys.every((each) => each.length === 1)).toBe(true)
+      expect(new Set(keys.flat()).size).toBe(3)
+    }
+  })
+
+  it('bleibt in der schmalen Ansicht bedienbar und zeigt dieselben Daten', async () => {
+    const mounted = mountFrame()
+    await flushPromises()
+    await direction(mounted, 'journal').setValue(true)
+    await mounted.sync()
+    const wide = mounted.wrapper.get('[data-test="style-current"] [data-test="style-specimen"]').text()
+    await mounted.wrapper.get('[data-test="style-width-narrow"]').trigger('click')
+    const viewport = mounted.wrapper.get('[data-test="style-current"] .viewport')
+    expect(viewport.attributes('data-width')).toBe('narrow')
+    expect(viewport.attributes('style')).toContain('width: 320px')
+    expect(mounted.wrapper.get('[data-test="style-width-narrow"]').attributes('aria-pressed')).toBe('true')
+    expect(mounted.wrapper.get('[data-test="style-current"] [data-test="style-specimen"]').text()).toBe(wide)
+    await property(mounted, 'density').get('select').setValue('compact')
+    await mounted.sync()
+    expect(mounted.current()).toMatchObject({ directionId: 'journal', density: 'compact' })
+  })
+
+  it('nennt ohne Kommentar den Bezug, der mit der Antwort geht', async () => {
+    const mounted = mountFrame()
+    await flushPromises()
+    await direction(mounted, 'studio').setValue(true)
+    await mounted.sync()
+    await mounted.wrapper.get('[data-test="style-target"]').setValue('figures')
+    await mounted.sync()
+    expect(mounted.current()).toMatchObject({ target: 'figures' })
+    expect(mounted.wrapper.get('[data-test="draft"]').text()).toContain('Bezug: Zahlen')
+  })
 })
