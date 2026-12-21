@@ -10,7 +10,9 @@
  * - Öffnet ein Fenster einen Ordner, startet das Studio (`environmentOpened`), damit gemerkte Studio-Tabs ihre
  *   Quellen finden, bevor das Fenster sie wiederherstellt.
  * - Das Werkzeug im Prozess für Ollama bietet es dem Kern an (`localTools.offerStudio`), solange es läuft.
+ * - Aufträge, die warten oder getippt werden, sind laufende Arbeit (`running`): Beenden und Abschalten fragen vorher.
  */
+import { messages } from '../../../../shared/i18n/current'
 import { pathPlatformFor } from '../../../../shared/path-containment'
 import { designStudioPlugin } from '../../../../shared/plugins/design-studio'
 import type { PreviewGuests } from '../../../chat-preview'
@@ -29,7 +31,7 @@ import type { StudioToolHost } from '../../../ports/studio-tool'
 import type { WindowRegistry } from '../../../ports/window-registry'
 import type { Sessions } from '../../../sessions'
 import type { Terminals } from '../../../terminal'
-import { studioSessionTools } from '../../../studio'
+import { createHandoffsPending, studioSessionTools } from '../../../studio'
 import type { FolderLog } from '../../../diagnostics'
 import type { CoreContext } from '../core-context'
 import { defineMainPlugin } from '../define'
@@ -79,7 +81,7 @@ function provide({ core, own }: Context) {
     })
   )
   own(core.localTools.offerStudio(tool.inProcess))
-  return { browser, tool, sessionTools: studioSessionTools(tool) }
+  return { browser, tool, sessionTools: studioSessionTools(tool), handoffs: createHandoffsPending() }
 }
 
 export const designStudioMain = defineMainPlugin(designStudioPlugin, {
@@ -92,10 +94,14 @@ export const designStudioMain = defineMainPlugin(designStudioPlugin, {
       scopeOf: core.scopes.scopeOf,
       dialog: core.system.dialog,
       browser: provided.browser,
-      studioTool: provided.tool
+      studioTool: provided.tool,
+      handoffs: provided.handoffs
     }),
   contributes: {
-    environmentOpened: () => ({ dispose: () => undefined })
+    environmentOpened: () => ({ dispose: () => undefined }),
+    // Aufträge, die warten oder getippt werden: Beenden und Abschalten fragen vorher (`runningWorkOf`).
+    running: ({ provided }) => provided.handoffs.running(),
+    closing: (_own, count) => messages().studio.handoff.closing(count)
   },
   capabilities: {
     'session-tools': ({ provided }) => provided.sessionTools

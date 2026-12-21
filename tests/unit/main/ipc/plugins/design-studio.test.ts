@@ -9,6 +9,7 @@ import { absolutePath } from '@src/shared/brands'
 import { STUDIO_ALLOWED_TOOLS } from '@src/shared/studio/studio-tool'
 import type { PluginSwitches } from '@src/shared/plugins/order'
 import { createCapabilities } from '@src/main/ipc/plugins/capabilities'
+import { createPluginContributions } from '@src/main/ipc/plugins/contributions'
 import { designStudioMain } from '@src/main/ipc/plugins/design-studio'
 import { switchMainPlugins } from '@src/main/ipc/plugins/switch'
 import { createConnectionScopes } from '@src/main/page/connection-scope'
@@ -28,6 +29,7 @@ function started(switches: PluginSwitches) {
   const settings = createSettings({ appData: fakeAppData(), broadcast: vi.fn(), log })
   settings.set('pluginSwitches', switches)
   const capabilities = createCapabilities(() => ['design-studio'])
+  const contributions = createPluginContributions(log)
   const host = fakeStudioToolHost()
   const listening = vi.spyOn(host, 'listen')
   const registration = { dispose: vi.fn() }
@@ -56,10 +58,10 @@ function started(switches: PluginSwitches) {
     localTools: { offerStudio }
   }
   routeHarness<Page>((router) =>
-    switchMainPlugins([designStudioMain], router, core as never, log, { settings, capabilities })
+    switchMainPlugins([designStudioMain], router, core as never, log, { settings, capabilities, contributions })
   )
   const switchTo = (state: 'on' | 'off') => settings.set('pluginSwitches', { 'design-studio': state })
-  return { capabilities, guests, registration, offer, offerStudio, listening, switchTo }
+  return { capabilities, contributions, guests, registration, offer, offerStudio, listening, switchTo }
 }
 
 const startOf = (capabilities: ReturnType<typeof createCapabilities>, start: object) =>
@@ -102,5 +104,15 @@ describe('Design-Studio am Schalter (erweiterungen/36)', () => {
     expect(await startOf(capabilities, { studio: true })).toEqual([])
     switchTo('on')
     expect(capabilities.all('session-tools')).toHaveLength(1)
+  })
+})
+
+describe('Laufende Aufträge des Studios (erweiterungen/36, Kriterium 3)', () => {
+  it('vor dem Start und ohne wartenden Auftrag keine laufende Arbeit; der Start bleibt dabei aus', async () => {
+    const { contributions, guests, capabilities } = started({})
+    expect(contributions.runningWorkOf('design-studio')).toEqual([])
+    expect(guests.register).not.toHaveBeenCalled()
+    await startOf(capabilities, {})
+    expect(contributions.runningWorkOf('design-studio')).toEqual([])
   })
 })

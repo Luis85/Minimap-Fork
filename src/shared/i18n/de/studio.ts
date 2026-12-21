@@ -157,6 +157,11 @@ export const studio = {
   },
   /** Auftrag und Zustellung an eine Terminal-Session (design-studio/17, Q10, N2, N5). */
   handoff: {
+    /** Rückfrage vor dem Beenden oder Abschalten (erweiterungen/36): Aufträge, die warten oder gerade getippt werden. */
+    closing: (count: number) =>
+      count === 1
+        ? '1 Auftrag des Studios wird nicht zugestellt.'
+        : `${count} Aufträge des Studios werden nicht zugestellt.`,
     create: 'Auftrag erstellen …',
     heading: 'Auftrag',
     back: 'Zurück zur Liste',

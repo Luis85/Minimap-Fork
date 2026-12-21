@@ -4,7 +4,7 @@
  * (`routeBrowser` in `routeAll`), weil die Chat-Vorschau ihn ohne Studio nutzt.
  */
 import type { GuestTabs } from '../../../chat-preview'
-import { createAssignmentChanges, createHandoffsPending, type CheckApprovals, type StudioTool } from '../../../studio'
+import { createAssignmentChanges, type CheckApprovals, type HandoffsPending, type StudioTool } from '../../../studio'
 import type { Disposable } from '../../../ports/disposable'
 import type { AppRouter } from '../../sender'
 import { routeStudio } from '../../routes/studio'
@@ -24,6 +24,8 @@ type Parts = Pick<
     browser: GuestTabs
     dialog: Parameters<typeof routeStudioDesignSystems>[1]['dialog']
     studioTool: StudioTool & { checks: Pick<CheckApprovals, 'state' | 'approve' | 'revoke'> }
+    /** Was aussteht, geteilt mit dem Beitrag `running` des Haupt-Teils. */
+    handoffs: HandoffsPending
   }
 
 export function routeStudioAreas(router: AppRouter, parts: Parts) {
@@ -34,7 +36,7 @@ export function routeStudioAreas(router: AppRouter, parts: Parts) {
     scopeOf,
     sessionsOf: (...args: Parameters<typeof sessions.environmentSessions>) => sessions.environmentSessions(...args),
     assignmentChanges: createAssignmentChanges(),
-    handoffs: createHandoffsPending()
+    handoffs: parts.handoffs
   }
   return {
     studio: routeStudio(router, studioParts),

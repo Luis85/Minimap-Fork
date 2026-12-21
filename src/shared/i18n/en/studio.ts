@@ -146,6 +146,8 @@ export const studio: StudioMessages = {
   },
   /** Request and delivery to a terminal session (design-studio/17, Q10, N2, N5). */
   handoff: {
+    closing: (count) =>
+      count === 1 ? '1 studio request will not be delivered.' : `${count} studio requests will not be delivered.`,
     create: 'Create request …',
     heading: 'Request',
     back: 'Back to the list',
