@@ -21,6 +21,7 @@ async function confirm() {
       id: props.pr.id,
       head: content.head,
       base: content.base,
+      ...(content.login ? { login: content.login } : {}),
       ...(content.repository ? { repository: content.repository } : {}),
       strategy: strategy.value
     })
@@ -32,6 +33,7 @@ async function confirm() {
   <div class="pr-panel">
     <h3>{{ m.preview }} · {{ m[intent] }}</h3>
     <p>{{ m.repo }} · {{ intent === 'merge' && !pr.github ? m.onlyLocal : review.repository }}</p>
+    <p v-if="review.login">{{ m.account }} · {{ review.login }}</p>
     <p>{{ m.source }} · {{ pr.branch }} · <code>{{ review.head }}</code></p>
     <p>{{ m.target }} · {{ pr.base }} · <code>{{ review.base }}</code></p>
     <template v-if="intent === 'publish'"

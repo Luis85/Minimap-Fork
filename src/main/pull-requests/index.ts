@@ -21,7 +21,7 @@ import type { PullRequestGit, PrWrite } from '../ports/pull-request-git'
 import type { WorkContexts } from '../work-contexts'
 import { checkouts, persist, scan, type Catalog } from './files'
 import { newRecord } from './records'
-import { combine, loadState, remember, reorder, saveState, snapshot, type ProjectState } from './state'
+import { joinIdentity, combine, loadState, remember, reorder, saveState, snapshot, type ProjectState } from './state'
 
 export interface PrParts {
   git: Git
@@ -103,7 +103,6 @@ export function createPullRequests(parts: PrParts) {
   const { files, git, workContexts, appData } = parts
   const busy = new Set<string>()
   const remote = parts.ports.pullRequestGit
-  const pending = new Map<string, AbsolutePath>()
 
   async function read(root: AbsolutePath, project: string): Promise<PrResult<Workspace>> {
     const state = loadState(appData, project)
@@ -149,7 +148,6 @@ export function createPullRequests(parts: PrParts) {
     if (action.kind === 'merge') {
       if (p.blockers.length) return { reason: 'blocked' }
       if (!reviewed(p, action)) return { reason: 'unapproved' }
-      if (!passed(await prChecks(parts, w.root, p, action.head))) return { reason: 'blocked' }
     }
     return withWriters(w, p, action)
   }
@@ -163,6 +161,8 @@ export function createPullRequests(parts: PrParts) {
         if ('reason' in lease) return { reason: 'busy' }
         leases.push(lease.value)
       }
+      if (action.kind === 'merge' && !passed(await prChecks(parts, w.root, p, action.head)))
+        return { reason: 'blocked' }
       return await remote.run(w.root, p, action)
     } finally {
       for (const lease of leases) lease.dispose()
@@ -179,6 +179,7 @@ export function createPullRequests(parts: PrParts) {
     if ('reason' in checked) return checked.reason
     if (checked.value.head !== action.head || checked.value.base !== action.base) return 'stale'
     if (checked.value.dirty) return 'dirty'
+    if (p.github && !checked.value.checksPassed) return 'blocked'
     if (!passed(await prChecks(parts, w.root, p, action.head))) return 'blocked'
     p.approvedAt = Date.now()
     p.approval = action.head + ':' + action.base
@@ -210,6 +211,7 @@ export function createPullRequests(parts: PrParts) {
     if ('reason' in result) return result.reason
     if (request.op === 'comment' || request.op === 'push') return
     Object.assign(p, result.value)
+    if (request.op === 'pair') joinIdentity(w.state, p)
     p.approval = null
     return saveRecord(w, p)
   }
@@ -219,9 +221,8 @@ export function createPullRequests(parts: PrParts) {
     if ('reason' in current) return current.reason
     if (current.value.dirty) return 'dirty'
     if (current.value.head !== head || current.value.base !== base || head === base) return 'stale'
-    p.merged = true
-    p.closed = true
-    return saveRecord(w, p)
+    w.state.integrated.push(p.id)
+    return
   }
   async function edit(w: Workspace, p: PullRequest, action: PrAction): Promise<PrReason | undefined> {
     if (action.kind === 'assign' && action.contextId) {
@@ -234,29 +235,24 @@ export function createPullRequests(parts: PrParts) {
     return saveRecord(w, p)
   }
   async function apply(w: Workspace, p: PullRequest, action: PrAction): Promise<PrReason | undefined> {
-    switch (action.kind) {
-      case 'dependencies': {
-        const problem = await changeDependencies(p, w.view.items, action.request, w.root, git)
-        return problem ?? saveRecord(w, p)
-      }
-      case 'remote':
-        return interaction(w, p, action.request)
-      case 'integrated':
-        return finishMerge(w, p, action.head, action.base)
-      case 'approve':
-        return approve(w, p, action)
-      case 'push':
-      case 'publish':
-      case 'merge':
-        return runAction(w, p, action)
-      default:
-        return edit(w, p, action)
+    if (action.kind === 'push' || action.kind === 'publish' || action.kind === 'merge') return runAction(w, p, action)
+    if (action.kind === 'dependencies') {
+      const problem = await changeDependencies(p, w.view.items, action.request, w.root, git)
+      return problem ?? saveRecord(w, p)
     }
+    if (action.kind === 'remote') return interaction(w, p, action.request)
+    if (action.kind === 'integrated') return finishMerge(w, p, action.head, action.base)
+    if (action.kind === 'approve') return approve(w, p, action)
+    return edit(w, p, action)
   }
   async function runAction(w: Workspace, p: PullRequest, action: PrWrite): Promise<PrReason | undefined> {
     const result = await execute(w, p, action)
     if ('reason' in result) return result.reason
     if (action.kind === 'push') return
+    if (action.kind === 'merge') {
+      w.state.integrated.push(p.id)
+      return
+    }
     Object.assign(p, result.value)
     return saveRecord(w, p)
   }
@@ -288,8 +284,11 @@ export function createPullRequests(parts: PrParts) {
   }
 
   async function reserve(w: Workspace, branch: string, base: string, key: string): Promise<PrResult<AbsolutePath>> {
-    const previous = pending.get(key)
-    if (previous) return w.catalog.branches.get(branch) === previous ? { value: previous } : { reason: 'stale' }
+    const previous = w.state.pending[key]
+    if (previous) {
+      const real = w.catalog.branches.get(branch)
+      return real && real === previous ? { value: real } : { reason: 'stale' }
+    }
     if (w.catalog.branches.has(branch)) return { reason: 'conflict' }
     const made = await git.worktrees.create(w.root, {
       kind: 'new',
@@ -300,7 +299,8 @@ export function createPullRequests(parts: PrParts) {
     if ('reason' in made) return { reason: made.reason === 'exists' ? 'conflict' : 'unavailable' }
     const path = (await checkouts(w.root, git)).get(branch)
     if (!path) return { reason: 'missing' }
-    pending.set(key, path)
+    w.state.pending[key] = path
+    if (!saveState(appData, w.project, w.state)) return { reason: 'stale' }
     return { value: path }
   }
   async function validate(w: Workspace, input: PrCreate): Promise<PrReason | undefined> {
@@ -337,7 +337,7 @@ export function createPullRequests(parts: PrParts) {
     item.worktree = path
     const stored = await persist(files, path, item)
     if ('value' in stored) {
-      pending.delete(key)
+      delete w.state.pending[key]
       w.state.order = [...w.view.items.filter(open).map((p) => p.id), item.id]
       if (!saveState(appData, w.project, w.state)) return { reason: 'stale' }
     }
@@ -350,6 +350,7 @@ export function createPullRequests(parts: PrParts) {
       using<PrInspection>(root, false, async (w) => {
         const pr = w.view.items.find((item) => item.id === id)
         if (!pr) return { reason: 'missing' }
+        if (w.catalog.conflicts.has(id)) return { reason: 'conflict' }
         const result = await remote.inspect(root, pr)
         if ('reason' in result) return result
         const workflows = await prChecks(parts, root, pr, result.value.head)

@@ -45,6 +45,7 @@ export const pullRequests = {
   cancel: 'Abbrechen',
   save: 'Speichern',
   confirm: 'Bestätigen',
+  account: 'GitHub-Konto',
   externalMerge: 'Externen Merge bestätigen',
   included: 'Die Basis enthält den Quellcommit.',
   confirmIntegrated: 'Ich habe geprüft, dass die Änderungen bereits im Ziel sind. Nur den lokalen PR abschließen.',

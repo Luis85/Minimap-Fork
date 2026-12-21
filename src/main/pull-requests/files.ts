@@ -36,12 +36,24 @@ function addSource(catalog: Catalog, next: Source) {
   const prior = catalog.records.get(id)
   const here = branch ? catalog.branches.get(branch) : undefined
   next.item.worktree = here ?? null
+  if (prior && prior.item.branch !== branch) {
+    catalog.conflicts.add(id)
+    return
+  }
   if (!prior || here === next.root) {
     catalog.records.set(id, next)
-    if (here === next.root) catalog.conflicts.delete(id)
+
     return
   }
   if (prior.root !== here && prior.version !== next.version) catalog.conflicts.add(id)
+}
+
+async function readSource(files: Files, root: AbsolutePath, path: EntryPath, name: string) {
+  const read = await files.readText(root, path, { maxBytes: 1024 * 1024 })
+  if ('reason' in read) return
+  const content = parseRecord(read.text)
+  if (!content || name !== content.item.id + '.md') return
+  return { ...content, root, path, version: read.version }
 }
 
 async function collect(files: Files, root: AbsolutePath, catalog: Catalog) {
@@ -57,13 +69,9 @@ async function collect(files: Files, root: AbsolutePath, catalog: Catalog) {
       catalog.invalid++
       continue
     }
-    const read = await files.readText(root, path, { maxBytes: 1024 * 1024 })
-    const content = 'text' in read ? parseRecord(read.text) : undefined
-    if (!content || !('version' in read) || file.name !== content.item.id + '.md') {
-      catalog.invalid++
-      continue
-    }
-    addSource(catalog, { ...content, root, path, version: read.version })
+    const source = await readSource(files, root, path, file.name)
+    if (source) addSource(catalog, source)
+    else catalog.invalid++
   }
 }
 

@@ -47,6 +47,7 @@ export const pullRequests: PullRequestsMessages = {
   cancel: 'Cancel',
   save: 'Save',
   confirm: 'Confirm',
+  account: 'GitHub account',
   externalMerge: 'Confirm external merge',
   included: 'The base contains the source commit.',
   confirmIntegrated: 'I verified that the changes are already in the target. Close only the local PR.',

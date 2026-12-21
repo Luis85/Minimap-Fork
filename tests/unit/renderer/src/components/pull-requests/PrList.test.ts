@@ -145,10 +145,14 @@ describe('PR-Liste', () => {
       checks: [],
       comments: [],
       commits: [],
+      login: 'luis',
       repository: 'example/repo'
     }
     const wrapper = mount(PrIntegration, { props: { pr: item('a') }, global: { plugins: [pinia] } })
-    await wrapper.findAll('button')[1]!.trigger('click')
+    await wrapper
+      .findAll('button')
+      .find((button) => button.text() === 'Als Draft veröffentlichen')!
+      .trigger('click')
     expect(wrapper.text()).toContain('example/repo')
     expect(calls.change).not.toHaveBeenCalled()
     await wrapper.get('.primary').trigger('click')
@@ -159,6 +163,7 @@ describe('PR-Liste', () => {
         id: 'a',
         head: 'abc',
         base: 'def',
+        login: 'luis',
         repository: 'example/repo'
       })
     })

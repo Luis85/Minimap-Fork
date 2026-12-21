@@ -15,11 +15,15 @@ const m = computed(() => t.value.pullRequests)
 type Intent = 'push' | 'publish' | 'merge'
 const intent = ref<Intent>()
 const review = computed(() => store.inspection)
+const localOnly = computed(() => active(props.pr) && props.pr.local && !props.pr.github)
+const noPush = computed(() => !review.value?.login || !review.value.repository || review.value.dirty)
+const checked = computed(() => (approved.value ? m.value.approved : m.value.errors.unapproved))
 const approved = computed(() => review.value && props.pr.approval === review.value.head + ':' + review.value.base)
 const mergeBlocked = computed(
   () =>
     !passed(review.value?.workflows ?? []) ||
     !approved.value ||
+    (props.pr.github !== null && !review.value?.checksPassed) ||
     !!props.pr.blockers.length ||
     props.pr.notes.some((n) => !n.resolved)
 )
@@ -39,23 +43,13 @@ const cannotMerge = computed(
     <p v-if="pr.approval && !approved" class="pr-warning">{{ m.staleApproval }}</p>
     <p v-if="!review">{{ m.unavailable }}</p>
     <template v-else>
-      <p>{{ review.dirty ? m.dirty : m.clean }} · {{ approved ? m.approved : m.errors.unapproved }}</p>
-      <PrExternalMerge v-if="active(pr) && pr.local && !pr.github" :pr="pr" :review="review" />
+      <p>{{ review.dirty ? m.dirty : m.clean }} · {{ checked }}</p>
+      <PrExternalMerge v-if="localOnly" :pr="pr" :review="review" />
       <div v-if="active(pr)" class="pr-row">
-        <button
-          v-if="!pr.github"
-          class="button"
-          :disabled="!review.repository || review.dirty"
-          @click="intent = 'push'"
-        >
+        <button v-if="localOnly" class="button" :disabled="noPush" @click="intent = 'push'">
           {{ m.push }}
         </button>
-        <button
-          v-if="!pr.github"
-          class="button"
-          :disabled="!review.repository || review.dirty"
-          @click="intent = 'publish'"
-        >
+        <button v-if="localOnly" class="button" :disabled="noPush" @click="intent = 'publish'">
           {{ m.publish }}
         </button>
         <button class="button" :disabled="cannotMerge" @click="intent = 'merge'">

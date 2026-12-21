@@ -243,11 +243,9 @@ export async function createWorktree(
     { platform: sources.platform, location }
   )
   if (!names || !previewMatches(names, request.expected)) return { reason: 'exists' }
-  if (request.pullRequestBranch) {
-    if (branches.includes(request.pullRequestBranch)) return { reason: 'exists' }
-    names.branch = request.pullRequestBranch
-  }
-  const added = { path: names.path, branch: names.branch, base: request.base }
+  const branch = request.pullRequestBranch ?? names.branch
+  if (branches.includes(branch)) return { reason: 'exists' }
+  const added = { path: names.path, branch, base: request.base }
   // Ohne Signal kein drittes Argument: Der Aufruf bleibt, wie er war.
   const run = await sources.cli.addWorktree(environmentPath, added, ...(signal ? [signal] : []))
   const remembered = { owner: worktreeOwnerOf(purpose), base: request.base }
@@ -256,7 +254,7 @@ export async function createWorktree(
   if ('reason' in run || run.exitCode !== 0) {
     const failed = await failedAdd(environmentPath, { path: names.path, run, remember, cancelled }, sources)
     if (!cancelled || failed.reason === 'incomplete') return failed
-    await dropFreshBranch(environmentPath, names.branch, request.base, sources.cli)
+    await dropFreshBranch(environmentPath, branch, request.base, sources.cli)
     return { reason: 'cancelled' }
   }
   memory.remember(environmentPath, names.path, { ...remembered, ...automaticOrigin(origin, names.branch) })

@@ -79,6 +79,9 @@ function ticketsIn(body: string) {
 }
 
 /** Nur der lokale Git-Bestand darf einen Pfad liefern. Die Datei enthält ausschließlich den Verweis. */
+function isMerged(meta: RecordContent['meta']) {
+  return Boolean(meta.local_merged_at || meta.github?.merged_at || meta.github?.state.toLowerCase() === 'merged')
+}
 export function parseRecord(source: string): RecordContent | undefined {
   const parts = /^---\n([\s\S]+?)\n---\n([\s\S]*)$/.exec(source.replaceAll('\r\n', '\n'))
   if (!parts) return
@@ -99,9 +102,7 @@ export function parseRecord(source: string): RecordContent | undefined {
   const body = (split < 0 ? content : content.slice(0, split)).trim()
   const sections = split < 0 ? '' : content.slice(split)
   const github = meta.github ? githubOf(meta.github) : null
-  const merged = Boolean(
-    meta.local_merged_at || meta.github?.merged_at || meta.github?.state.toLowerCase() === 'merged'
-  )
+  const merged = isMerged(meta)
   const item: PullRequest = {
     id: meta.id,
     title: meta.title,
@@ -125,14 +126,31 @@ export function parseRecord(source: string): RecordContent | undefined {
   return { meta, item, sections, body }
 }
 
-function withTickets(item: PullRequest, original?: RecordContent) {
+function withTickets(item: PullRequest) {
   const selected = item.tickets
-  if (original && selected.join('\n') === original.item.tickets.join('\n')) return item.description
+  if (selected.join('\n') === ticketsIn(item.description).join('\n')) return item.description
   const section = selected.map((t) => '- `' + t + '`').join('\n')
   const heading = '## Tickets\n\n' + section
   if (/^## Tickets\s*$/m.test(item.description))
     return item.description.replace(/^## Tickets\s*$[\s\S]*?(?=^## |(?![\s\S]))/m, () => heading + '\n\n')
   return selected.length ? item.description.trimEnd() + '\n\n' + heading : item.description
+}
+
+function githubFields(item: PullRequest, original?: RecordContent) {
+  const gh = item.github
+  return gh
+    ? {
+        ...original?.meta.github,
+        number: gh.number,
+        url: gh.url,
+        head_sha: gh.head,
+        draft: gh.draft,
+        author: gh.author,
+        labels: gh.labels,
+        head_repository: original?.meta.github?.head_repository ?? gh.repository,
+        state: item.merged ? 'merged' : item.closed ? 'closed' : 'open'
+      }
+    : null
 }
 
 export function writeRecord(item: PullRequest, original?: RecordContent) {
@@ -164,19 +182,7 @@ export function writeRecord(item: PullRequest, original?: RecordContent) {
     arbeitsstand: item.contextId,
     updated_at: now,
     ...(item.merged && !gh ? { local_merged_at: now } : {}),
-    github: gh
-      ? {
-          ...original?.meta.github,
-          number: gh.number,
-          url: gh.url,
-          head_sha: gh.head,
-          draft: gh.draft,
-          author: gh.author,
-          labels: gh.labels,
-          head_repository: original?.meta.github?.head_repository ?? gh.repository,
-          state: item.merged ? 'merged' : item.closed ? 'closed' : 'open'
-        }
-      : null
+    github: githubFields(item, original)
   }
   const label = gh ? ' · [#' + gh.number + '](' + gh.url + ')' : ''
   return [
@@ -188,7 +194,7 @@ export function writeRecord(item: PullRequest, original?: RecordContent) {
     '',
     '`' + item.id + '`' + label + ' · Stufe: ' + (item.stage ?? '–'),
     '',
-    withTickets(item, original).trim(),
+    withTickets(item).trim(),
     '',
     original?.sections || '## Kommentare',
     ''

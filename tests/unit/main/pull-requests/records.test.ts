@@ -1,7 +1,8 @@
 import { describe, it, expect } from 'vitest'
 import { parseRecord, writeRecord, newRecord } from '@src/main/pull-requests/records'
-import { reorder } from '@src/main/pull-requests/state'
+import { combine, loadState, remember, reorder } from '@src/main/pull-requests/state'
 
+import { memoryAppData } from '@tests/fakes/app-data'
 const draft = {
   contextId: 'work',
   title: 'Müller',
@@ -29,4 +30,45 @@ describe('PR-Datensatz', () => {
     expect(reorder(['a', 'b'], ['x'])).toBeUndefined()
     expect(reorder(['a', 'b'], ['a', 'a'])).toBeUndefined()
   })
+})
+
+it('behält beim Abgleich die lokale Auswahl, auch bei fremdem Ticketabschnitt', () => {
+  const original = parseRecord(writeRecord(newRecord('csv', draft)))!
+  for (const description of ['Ohne Abschnitt', '## Tickets\n\n- `.scratch/b/issues/77-fremd.md`\n\n## Ziel\nInhalt']) {
+    const next = parseRecord(writeRecord({ ...original.item, description }, original))
+    expect(next?.item.tickets).toEqual(draft.tickets)
+  }
+  const edited = parseRecord(writeRecord({ ...original.item, tickets: ['.scratch/b/issues/02-neu.md'] }, original))
+  expect(edited?.item.tickets).toEqual(['.scratch/b/issues/02-neu.md'])
+})
+
+it('erhält lokale Session, entfernte Markierung, Rang und Befunde beim Verknüpfen', () => {
+  const state = loadState(memoryAppData().appData, 'p')!
+  const github = {
+    number: 1,
+    url: 'https://github.com/x/y/pull/1',
+    author: 'test',
+    repository: 'x/y',
+    draft: false,
+    head: 'h',
+    labels: []
+  }
+  const local = { ...newRecord('local', draft), github, sessions: ['abc'] }
+  const remote = {
+    ...local,
+    id: 'remote',
+    local: false,
+    favorite: true,
+    notes: [{ head: 'h', text: 'noch offen', createdAt: 2, resolved: false }]
+  }
+  state.remote = [remote]
+  state.order = ['remote', 'other', 'local']
+  remember(state, local)
+  remember(state, remote)
+  const items = combine(state, [local])
+  expect(items).toHaveLength(1)
+  expect(items[0]).toMatchObject({ favorite: true, notes: remote.notes, sessions: ['abc'] })
+  expect(state.order).toEqual(['local', 'other'])
+  expect(combine(state, [local])[0]?.notes).toHaveLength(1)
+  expect(local.notes).toHaveLength(0)
 })

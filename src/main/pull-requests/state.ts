@@ -4,6 +4,8 @@ import type { AppData } from '../ports/app-data'
 
 const localSchema = v.object({
   revision: v.number(),
+  pending: v.optional(v.record(v.string(), v.string()), {}),
+  integrated: v.optional(v.array(v.string()), []),
   syncedAt: v.nullable(v.number()),
   login: v.nullable(v.string()),
   order: v.array(v.string()),
@@ -28,7 +30,17 @@ export function loadState(data: AppData, project: string): ProjectState | undefi
   const read = data.readChecked(path)
   if (!read.ok) return
   const stored = read.value?.[project]
-  if (stored === undefined) return { revision: 0, order: [], remote: [], personal: {}, syncedAt: null, login: null }
+  if (stored === undefined)
+    return {
+      revision: 0,
+      pending: {},
+      integrated: [],
+      order: [],
+      remote: [],
+      personal: {},
+      syncedAt: null,
+      login: null
+    }
   const decoded = v.safeParse(localSchema, stored)
   if (decoded.success) return decoded.output
 }
@@ -50,6 +62,7 @@ export function saveState(data: AppData, project: string, state: ProjectState) {
     },
     { onCorrupt: 'preserve' }
   )
+  if (saved) state.revision++
   return saved
 }
 
@@ -79,28 +92,54 @@ export function remember(state: ProjectState, p: PullRequest) {
   }
 }
 
-/** Lokale Identität hat Vorrang. Beim Verknüpfen bleibt auch ein bisher nur auf GitHub markierter Stern erhalten. */
+/** Bei einer Kopplung gehören Sterne und offene Befunde beider IDs weiter zum Inkrement. */
+export function joinIdentity(state: ProjectState, p: PullRequest) {
+  const key = linkKey(p)
+  if (!key) return
+  const linked = state.remote.find((other) => linkKey(other) === key)
+  if (!linked || linked.id === p.id) return
+  const saved = state.personal[linked.id]
+  if (saved) {
+    p.favorite ||= saved.favorite
+    const seen = new Set(p.notes.map((n) => JSON.stringify(n)))
+    p.notes.push(...saved.notes.filter((n) => !seen.has(JSON.stringify(n))))
+    p.sessions = [...new Set([...(p.sessions ?? []), ...saved.sessions])]
+    delete state.personal[linked.id]
+  }
+  if (state.order.includes(linked.id)) {
+    state.order = state.order.filter((id) => id !== p.id).map((id) => (id === linked.id ? p.id : id))
+  }
+}
+function personalCopy(state: ProjectState, p: PullRequest): PullRequest {
+  const personal = state.personal[p.id]
+  const item = {
+    ...p,
+    merged: p.merged || state.integrated.includes(p.id),
+    closed: p.closed || state.integrated.includes(p.id)
+  }
+  if (!personal) return item
+  const { favorite, notes, approval, sessions, approvedAt, assignments = [] } = personal
+  return p.local
+    ? { ...item, favorite, notes: [...notes], approval, sessions, approvedAt, assignments }
+    : { ...item, ...personal }
+}
+
 export function combine(state: ProjectState, local: PullRequest[]): PullRequest[] {
   const remote = new Map(state.remote.map((p) => [linkKey(p), p]))
-  const items = local.map((p) => {
+  const items = local.map((row) => {
+    const p = personalCopy(state, row)
     const key = linkKey(p)
-    const linked = key ? remote.get(key) : undefined
+    if (!key) return p
+    const linked = remote.get(key)
     if (!linked) return p
     remote.delete(key)
-    const seen = state.personal[linked.id]
-    if (seen && !state.personal[p.id]) {
-      state.personal[p.id] = { ...seen, contextId: p.contextId, stage: p.stage }
-      state.order = state.order.map((id) => (id === linked.id ? p.id : id))
-    }
+    joinIdentity(state, p)
+    remember(state, p)
     return { ...p, github: linked.github, merged: p.merged || linked.merged, closed: p.closed || linked.closed }
   })
-  for (const p of remote.values()) if (!items.some((x) => x.id === p.id)) items.push(p)
-  return items.map((p) => {
-    const personal = state.personal[p.id]
-    if (!personal) return p
-    const { favorite, notes, approval, sessions, approvedAt, assignments = [] } = personal
-    return p.local ? { ...p, favorite, notes, approval, sessions, approvedAt, assignments } : { ...p, ...personal }
-  })
+  const known = new Set(items.map((item) => item.id))
+  for (const p of remote.values()) if (!known.has(p.id)) items.push(personalCopy(state, p))
+  return items
 }
 
 export function snapshot(state: ProjectState, items: PullRequest[], invalid: number, revision: number): PrSnapshot {
