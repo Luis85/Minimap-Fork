@@ -97,6 +97,9 @@ describe('Lokale Anbietereinstellungen', () => {
   it('erlaubt keine Programmdatei im Entwurf und übernimmt nur geprüfte lokale Wahlen für neue Starts', async () => {
     const { preferences, program } = setup()
     expect(safeParse(providers.savePreferences.input, { ...initial, file: '/tmp/other' }).success).toBe(false)
+    // Die Route nimmt nur die Handlung, nie einen Pfad von der Seite (cli-aufrufe/07).
+    expect(safeParse(providers.executable.input, '/tmp/other').success).toBe(false)
+    expect(safeParse(providers.executable.input, { action: 'choose', file: '/tmp/other' }).success).toBe(false)
     const dialog = (file: string | null) => async () => file
     expect(await preferences.executable('test', dialog(null), () => true)).toEqual({ value: '/auto/codex' })
     expect(await preferences.executable('choose', dialog('/local/codex'), () => true)).toEqual({

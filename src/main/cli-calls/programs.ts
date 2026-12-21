@@ -26,7 +26,7 @@ import type { AgentPrograms, FoundProgram, ProgramReason } from '../ports/agent-
 import { APP_FILES, type AppData } from '../ports/app-data'
 import type { Logger } from '../ports/logger'
 
-export type Located = FoundProgram | Refused<ProgramReason>
+type Located = FoundProgram | Refused<ProgramReason>
 type Saved = { saved: true } | Refused<'unsaved'>
 
 const missing = { reason: 'program-missing' } as const
