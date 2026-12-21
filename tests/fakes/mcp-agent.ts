@@ -1,6 +1,6 @@
 /**
  * Der nachgebaute Agent mit MCP-Werkzeugen (agent-driven-interactions/63, docs/electron-testing.md): Liegt
- * `mcp-agent.json` im Testprofil (`{ sessionId, id }`), startet das nachgebaute `claude --bg` mit `--mcp-config` statt
+ * `mcp-agent.json` im Testprofil (`{ sessionId, id }`), startet das nachgebaute `claude --bg` mit einem oder mehreren `--mcp-config` statt
  * der Rückfrage nach dem Vertrauen den Spieler `tests/e2e/fixtures/fake-claude-mcp.cjs`: Er startet die Server aus
  * der Datei wie Claude Code und spielt die Aufrufe ab, die der Test an `mcp-agent/calls.jsonl` anhängt. Die Session
  * steht danach in `claude agents --json`. `claude stop` und das Ende der App beenden ihn.
@@ -25,21 +25,29 @@ async function requested(fixtureRoot: string): Promise<v.InferOutput<typeof requ
   return read.success ? read.output : undefined
 }
 
+/** Die Angaben aller `--mcp-config`, ob als `--mcp-config <Datei>` (Studio) oder `--mcp-config=<Datei>` (Q96). */
+function mcpConfigsOf(args: readonly string[]): string[] {
+  return args.flatMap((arg, index) => {
+    if (arg.startsWith('--mcp-config=')) return [arg.slice('--mcp-config='.length)]
+    const next = args[index + 1]
+    return arg === '--mcp-config' && next !== undefined && !next.startsWith('--') ? [next] : []
+  })
+}
+
 /** Startet den Spieler für diesen Start, wenn der Test ihn verlangt und der Start Server mitbringt; sonst nichts. */
 export async function startMcpAgent(
   fixtureRoot: string,
   args: readonly string[],
   cwd: string | undefined
 ): Promise<{ sessionId: string; id: string } | undefined> {
-  const at = args.indexOf('--mcp-config')
-  const config = at >= 0 ? args[at + 1] : undefined
-  const wanted = config && (await requested(fixtureRoot))
+  const configs = mcpConfigsOf(args)
+  const wanted = configs.length > 0 && (await requested(fixtureRoot))
   const node = process.env['MINIMAP_E2E_NODE']
   if (!wanted || !node) return undefined
   const folder = join(fixtureRoot, 'mcp-agent')
   await rm(folder, { recursive: true, force: true })
   await mkdir(folder, { recursive: true })
-  const child = spawn(node, [player, config, folder], {
+  const child = spawn(node, [player, folder, ...configs], {
     cwd: cwd ?? process.cwd(),
     stdio: ['pipe', 'ignore', 'ignore'],
     windowsHide: true

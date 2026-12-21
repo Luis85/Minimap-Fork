@@ -3,9 +3,10 @@
 // dessen Werkzeuge, wenn der Test sie an `mcp-agent/calls.jsonl` anhängt. Seine Dateien ändert er auf seinem eigenen
 // Weg; hier schreibt der Test die Quelle. Bindung, Fassungen und Übernahme im Einzelnen prüfen dev-browser.test.ts,
 // dev-refresh.test.ts und studio-dev.test.ts.
-import { appendFile, mkdir, readFile, rm, writeFile } from 'node:fs/promises'
+import { mkdir, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
-import { byRole, e2eRoot, expect, page, test, waitUntil } from '../../support/harness.mjs'
+import { byRole, expect, page, test } from '../../support/harness.mjs'
+import { agentCall, agentCallOnceBound, agentTools, clearAgent, requestAgent } from '../../support/mcp-agent.mjs'
 import { host } from '../../support/driver.mjs'
 import { nordlicht } from '../../support/nordlicht.mjs'
 import { project, sidebarTab } from '../../support/shared.mjs'
@@ -18,7 +19,6 @@ const task = 'ho-01m9j8wh4r6m9wcn63'
 const note = 'an-01m9j631vryj1tbm63'
 const source = '.minimap/studio/anmeldung.html'
 const studio = join(project, '.minimap', 'studio')
-const agentFolder = join(e2eRoot, 'mcp-agent')
 // Skripte in der Seite des Prototyps (Gast des Studios), keine Selektoren der App.
 const title = 'document.title'
 const field = "document.querySelector('input').value"
@@ -48,26 +48,10 @@ async function placePrototype() {
     via: { kind: 'tool' }
   }
   await writeFile(await profileFile('studio-handoffs.json'), JSON.stringify({ [project]: { [task]: record } }))
-  await writeFile(join(e2eRoot, 'mcp-agent.json'), JSON.stringify({ sessionId: session, id: 'devbrowser63' }))
+  await requestAgent(session, 'devbrowser63')
 }
 
-async function clearAgent() {
-  await writeFile(join(agentFolder, 'stop'), '').catch(() => undefined)
-  await rm(join(e2eRoot, 'mcp-agent.json'), { force: true })
-}
-
-const lines = async (file) => (await readFile(file, 'utf8').catch(() => '')).split('\n').filter(Boolean)
-
-/** Ein Aufruf des Agenten an den Server „studio“; die Antwort, sobald der Spieler sie schrieb. */
-async function agent(tool, input = {}) {
-  const index = (await lines(join(agentFolder, 'calls.jsonl'))).length
-  await appendFile(join(agentFolder, 'calls.jsonl'), `${JSON.stringify({ server: 'studio', tool, input })}\n`)
-  const answer = await waitUntil(
-    async () => (await lines(join(agentFolder, 'answers.jsonl'))).map((line) => JSON.parse(line))[index],
-    { timeout: 40_000, timeoutMsg: `Keine Antwort auf ${tool}.` }
-  )
-  return answer
-}
+const agent = (tool, input) => agentCall('studio', tool, input)
 
 /** Die Gäste, die eine Seite „Anmeldung …“ zeigen, mit Titel und Eingabe. */
 async function pages() {
@@ -111,22 +95,12 @@ nordlicht(({ restartAndOpenProject }) => {
         await prototypeRow().click({ button: 'right' })
         await byRole('menuitem', 'Neue Session …').click()
         await byRole('button', /^Starten/, byRole('dialog', 'Neue Session')).click()
-        const ready = await waitUntil(() => readFile(join(agentFolder, 'ready.json'), 'utf8').catch(() => undefined), {
-          timeout: 40_000,
-          timeoutMsg: 'Der Agent hat den Server nicht gestartet.'
-        })
-        expect(JSON.parse(ready).studio).toContain('open_dev_browser')
+        expect((await agentTools()).studio).toContain('open_dev_browser')
       })
 
       await test.step('`open_dev_browser`: die Nutzeransicht zeigt Fassung 1', async () => {
         // Bis die App die Session kennt, weist das Gateway ab; der Agent fragt wie Claude Code noch einmal.
-        const opened = await waitUntil(
-          async () => {
-            const answer = await agent('open_dev_browser')
-            return answer.isError ? undefined : answer
-          },
-          { timeout: 60_000, timeoutMsg: 'open_dev_browser blieb abgewiesen.' }
-        )
+        const opened = await agentCallOnceBound('studio', 'open_dev_browser')
         expect(opened.value).toMatchObject({ prototype: prototypeId, scope: 'none' })
         await expect.poll(async () => (await pages()).map((shown) => shown.title)).toEqual(['Anmeldung 1'])
       })
