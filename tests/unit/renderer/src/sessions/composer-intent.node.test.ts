@@ -1,6 +1,6 @@
 // native-agent-sessions/47: Was eine Taste im Feld einer Absicht tut, und was die Session gerade zulässt.
 import { describe, expect, it } from 'vitest'
-import { chatState, intentKey } from '@src/renderer/src/sessions/composer-intent'
+import { chatState, composing, intentKey } from '@src/renderer/src/sessions/composer-intent'
 
 const key = (key: string, parts: { shiftKey?: boolean; isComposing?: boolean } = {}) => ({
   key,
@@ -20,6 +20,14 @@ describe('Tasten im Feld einer Absicht', () => {
     expect(intentKey(key('Escape'), true)).toBe('leave')
     expect(intentKey(key('Escape', { isComposing: true }), true)).toBe('none')
     expect(intentKey(key('Enter', { isComposing: true }), true)).toBe('none')
+  })
+
+  it('erkennt die Komposition auch an keyCode 229 ohne `isComposing` (Safari, Electron)', () => {
+    expect(intentKey({ ...key('Enter'), keyCode: 229 }, true)).toBe('none')
+    expect(intentKey({ ...key('Escape'), keyCode: 229 }, true)).toBe('none')
+    expect(composing({ isComposing: false, keyCode: 229 })).toBe(true)
+    expect(composing({ isComposing: true })).toBe(true)
+    expect(composing({ isComposing: false, keyCode: 13 })).toBe(false)
   })
 })
 

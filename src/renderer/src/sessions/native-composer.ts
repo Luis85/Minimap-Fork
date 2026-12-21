@@ -3,6 +3,7 @@ import type { NativeCapabilities } from '../../../shared/sessions/native-provide
 import type { NativeSnapshot } from '../../../shared/sessions/native-session'
 import type { NativeDraft } from '../../../shared/contract/native'
 import type { OptionsState } from './native-options'
+import { composing } from './composer-intent'
 
 /**
  * Bietet der Anbieter dieser Session den Server `minimap-interactions` an (agent-driven-interactions/41)? Nur dann
@@ -40,8 +41,7 @@ export function composerKey(
   picking: boolean,
   canSend: boolean
 ): 'none' | 'picker' | 'send' | 'hold' {
-  // keyCode 229: Manche Eingabemethoden melden das Bestätigen mit Enter schon ohne `isComposing` (Safari, Electron).
-  if (event.isComposing || event.keyCode === 229) return 'none'
+  if (composing(event)) return 'none'
   if (picking) return 'picker'
   if (event.key !== 'Enter' || event.shiftKey) return 'none'
   return canSend ? 'send' : 'hold'

@@ -44,15 +44,23 @@ export function chatState(parts: {
 }
 
 /**
+ * Ob eine Taste zum Zusammensetzen gehört (IME). Manche Eingabemethoden melden das Bestätigen mit Enter schon ohne
+ * `isComposing`, nur mit `keyCode` 229 (Safari, Electron).
+ */
+export function composing(event: { isComposing: boolean; keyCode?: number }): boolean {
+  return event.isComposing || event.keyCode === 229
+}
+
+/**
  * Was eine Taste im Feld einer Absicht tut: Enter bedient nur die beschriftete Aktion des Felds (`act`, darf sie
  * nicht: `hold`), nie eine Freigabe; Umschalt+Enter macht eine Zeile. Escape führt zur Nachricht (`leave`).
  * Während der Komposition (IME) nichts.
  */
 export function intentKey(
-  event: Pick<KeyboardEvent, 'key' | 'shiftKey' | 'isComposing'>,
+  event: Pick<KeyboardEvent, 'key' | 'shiftKey' | 'isComposing'> & { keyCode?: number },
   canAct: boolean
 ): 'act' | 'hold' | 'leave' | 'none' {
-  if (event.isComposing) return 'none'
+  if (composing(event)) return 'none'
   if (event.key === 'Escape') return 'leave'
   if (event.key !== 'Enter' || event.shiftKey) return 'none'
   return canAct ? 'act' : 'hold'
