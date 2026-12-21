@@ -3,7 +3,8 @@
  * Anbieter und Weg setzt, als Einträge mit `profile`. Die Wege nehmen ihre Tabelle als `profiles`; die Zusammensetzung
  * legt die Werte des gewählten Profils vor die Werte je Aufruf, und die Prüfungen der Adapter (Modus im `init`,
  * Werkzeuge, Rückmeldung von Codex) lesen dieselben Werte. Ergebnis Argument für Argument wie vor dem Umzug
- * (`fixtures/cli-aufrufe/`). Einträge, die in `read-only` Schreiben sperren, sind `protocol` (Q16: nicht einstellbar).
+ * (`fixtures/cli-aufrufe/`). Einträge, die in `read-only` Schreiben sperren, sind `protocol` (Q16: nicht einstellbar);
+ * die übrigen sind `policy` und lassen sich je Weg in `cli-calls.json` ändern (`profile-overrides.ts`, cli-aufrufe/29).
  */
 import type { CallValue, CallValues, ChosenProfile, ProfileEntry, ProfileId, ProfileSource } from './types'
 
@@ -105,6 +106,9 @@ export const ANTIGRAVITY_PROFILES: readonly ProfileEntry[] = [
   ...rows('full', { mode: text('auto') })
 ]
 
+/** Werte, die das Protokoll prüft oder die nur lesend gezeigt werden: in jedem Profil fest (cli-aufrufe/29, Q16). */
+const fixed = (table: readonly ProfileEntry[]): ProfileEntry[] => table.map((row) => ({ ...row, role: 'protocol' }))
+
 const readOnlySandbox = { type: 'readOnly', networkAccess: false }
 /** Mit Shell stellt Codex Anfragen auch im Leseprofil, und Minimap lehnt sie dort stets ab. */
 const askWithShell = (profile: ProfileId) => rows(profile, { 'turn-approval-policy': json('untrusted') }, true)
@@ -116,9 +120,10 @@ const readOnlyTurn = (profile: ProfileId) => [
 /**
  * Codex-Chat (`codex.chat`): `approvalPolicy` und `sandboxPolicy` je Turn, Art `rpc`, nur lesend (Q7). `workspace`
  * schreibt nur im Arbeitsordner; `writableRoots` setzt der Turn (`codexTurnPolicy`). `approval` und `full` bleiben
- * lesend wie vor dem Umzug: Codex bietet `full` nicht an, und `approval` fragt nur mit Shell.
+ * lesend wie vor dem Umzug: Codex bietet `full` nicht an, und `approval` fragt nur mit Shell. Fest, weil Codex beide
+ * Werte zurückmelden muss (`runtime.ts`).
  */
-export const CODEX_CHAT_PROFILES: readonly ProfileEntry[] = [
+export const CODEX_CHAT_PROFILES: readonly ProfileEntry[] = fixed([
   ...readOnlyTurn('read-only'),
   ...readOnlyTurn('approval'),
   ...rows('workspace', {
@@ -132,16 +137,16 @@ export const CODEX_CHAT_PROFILES: readonly ProfileEntry[] = [
     })
   }),
   ...readOnlyTurn('full')
-]
+])
 
 /**
  * Ollama (Q16): welche Werkzeuge angeboten werden, nach ihrer Freigabe (`none`, `required`), ohne Weg mit Prozess.
- * `read-only` bietet nur die ohne Freigabe, `approval` alle; Shell und die übrigen Profile gibt es nicht.
+ * `read-only` bietet nur die ohne Freigabe, `approval` alle; Shell und die übrigen Profile gibt es nicht. Nur lesend.
  */
-export const OLLAMA_PROFILES: readonly ProfileEntry[] = [
+export const OLLAMA_PROFILES: readonly ProfileEntry[] = fixed([
   ...rows('read-only', { tools: { value: ['none'] } }),
   ...rows('approval', { tools: { value: ['none', 'required'] } })
-]
+])
 
 /** Die Profile, die eine Abbildung anbietet, in ihrer Folge. */
 export const offeredProfiles = (table: readonly ProfileEntry[]): ProfileId[] => [
@@ -154,13 +159,22 @@ function chosenRows(table: readonly ProfileEntry[], chosen: Pick<ChosenProfile, 
   return [...own.filter((row) => !row.shell), ...own.filter((row) => row.shell && chosen.shell)]
 }
 
-/** Die Werte eines Profils; `undefined` für ein Profil, das der Weg nicht anbietet, oder fehlende Nutzerregeln. */
-export function profileValues(table: readonly ProfileEntry[], chosen: ChosenProfile): CallValues | undefined {
+/**
+ * Die Werte eines Profils, `changed` darüber (geprüfte Abweichungen, cli-aufrufe/29); `undefined` für ein Profil, das
+ * der Weg nicht anbietet, oder fehlende Nutzerregeln, die keine Abweichung ersetzt.
+ */
+export function profileValues(
+  table: readonly ProfileEntry[],
+  chosen: ChosenProfile,
+  changed: CallValues = {}
+): CallValues | undefined {
   const chosenOnes = chosenRows(table, chosen)
   if (!chosenOnes.length) return undefined
   const values: Record<string, CallValue> = {}
   for (const { entry, value } of chosenOnes) {
-    if (typeof value === 'string' || !('source' in value)) values[entry] = value
+    const own = changed[entry]
+    if (own !== undefined) values[entry] = own
+    else if (typeof value === 'string' || !('source' in value)) values[entry] = value
     else if (chosen.userRules === undefined) return undefined
     else values[entry] = { value: chosen.userRules }
   }

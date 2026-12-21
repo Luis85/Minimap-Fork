@@ -134,7 +134,12 @@ export interface PathOverrides {
   readonly extra?: readonly string[]
   /** Zusatzvariablen, Name und Wert, vor den Protokollvariablen. */
   readonly env?: readonly ExtraVariable[]
+  /** Abweichungen der Profilabbildung je Profil und Eintrag (cli-aufrufe/29); `read-only` nie. */
+  readonly profiles?: ProfileOverrides
 }
+
+/** Je Profil die geänderten oder entfernten Werte seiner Abbildung (`paths.<weg>.profiles`, cli-aufrufe/29). */
+export type ProfileOverrides = Readonly<Partial<Record<ProfileId, CallValues>>>
 
 /** Die gespeicherten Abweichungen eines Wegs, wie der Startdienst sie je Start fragt. */
 export type StoredOverrides = (pathId: string) => PathOverrides

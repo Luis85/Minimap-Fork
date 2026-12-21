@@ -6,7 +6,8 @@
  */
 import type { Refused } from '../file-problem'
 import { CLI_CALL_PATHS, cliCallPath } from './catalog'
-import { profileValues } from './profiles'
+import { profileOverridesProblem, effectiveProfile } from './profile-overrides'
+import { hasNul, valueProblem } from './values'
 import { isRecord } from '../util/as-object'
 import type { ComposedInput } from '../prompts/compose'
 import type { CallEntry, CallPath, CallPlan, CallValue, CliCallReason, PathOverrides, PerCall } from './types'
@@ -28,9 +29,6 @@ const FIXED_VARIABLES = new Set(
     .filter((entry) => entry.kind === 'env' && entry.name !== '*')
     .map((entry) => entry.name.toUpperCase())
 )
-
-const hasNul = (value: CallValue): boolean =>
-  typeof value === 'object' && [value.value].flat().some((part) => part.includes('\0'))
 
 /** Wer einen Eintrag setzen darf: Abweichungen nur `policy`, Werte je Aufruf nur `call` und `perCall`. */
 function checkSetter(entry: CallEntry | undefined, role: 'policy' | 'call'): CliCallReason | 'unknown' | undefined {
@@ -67,10 +65,21 @@ function applyValues(byId: Map<string, CallEntry>, effective: Effective, values:
   return undefined
 }
 
-/** Die Werte des gewählten Profils aus der Abbildung des Wegs; ein Profil, das er nicht anbietet, ist ungültig. */
-function applyProfile(byId: Map<string, CallEntry>, effective: Effective, path: CallPath, profile: PerCall['profile']) {
+/**
+ * Die Werte des gewählten Profils aus der Abbildung des Wegs mit ihren Abweichungen (cli-aufrufe/29); ein Profil, das
+ * er nicht anbietet, ist ungültig, eine Abweichung auf einem festen Wert `flag-locked`.
+ */
+function applyProfile(
+  byId: Map<string, CallEntry>,
+  effective: Effective,
+  path: CallPath,
+  overrides: PathOverrides,
+  profile: PerCall['profile']
+) {
   if (!profile) return undefined
-  const values = profileValues(path.profiles ?? [], profile)
+  const problem = profileOverridesProblem(path.id, profile.id, overrides.profiles?.[profile.id])
+  if (problem) return problem
+  const values = effectiveProfile(path.id, profile, overrides)
   return values ? applyValues(byId, effective, values) : 'value-invalid'
 }
 
@@ -85,7 +94,7 @@ function effectiveValues(
   const effective: Effective = new Map(path.entries.map((entry) => [entry.id, entry.default]))
   const problem =
     applyOverrides(byId, effective, overrides) ??
-    applyProfile(byId, effective, path, perCall.profile) ??
+    applyProfile(byId, effective, path, overrides, perCall.profile) ??
     applyValues(byId, effective, perCall.values)
   if (problem) return refuse(problem)
   for (const entry of path.entries) if (entry.takes) effective.set(entry.id, takenValue(entry, input))
@@ -226,31 +235,15 @@ export function extraProblems(pathId: string, extra: readonly string[]): (CliCal
   return extra.map((arg, index) => extraProblem(arg, extra[index - 1], rules))
 }
 
-const isSwitch = (value: CallValue) => value === 'present' || value === 'absent'
-
 /**
  * Der Grund gegen eine Abweichung eines Eintrags: `unknown` für einen Eintrag, den der Weg nicht kennt, `flag-locked`
- * für einen festen oder je Aufruf gesetzten, `value-invalid`, wenn der Wert nicht zur Vorgabe passt (Schalter bleibt
- * Schalter, Text bleibt Text, Liste bleibt Liste; entfernen geht immer), NUL enthält oder in `--settings` oder `-c`
- * kein JSON ist.
+ * für einen festen oder je Aufruf gesetzten, sonst `valueProblem` (Form der Vorgabe, NUL, JSON).
  */
 export function entryProblem(pathId: string, id: string, value: CallValue): CliCallReason | 'unknown' | undefined {
   const entry = cliCallPath(pathId)?.entries.find((candidate) => candidate.id === id)
   const setter = checkSetter(entry, 'policy')
   if (setter || !entry) return setter ?? 'unknown'
-  if (hasNul(value)) return 'value-invalid'
-  if (value === 'absent') return undefined
-  const fallback = entry.default
-  if (isSwitch(fallback) || isSwitch(value)) return isSwitch(fallback) && isSwitch(value) ? undefined : 'value-invalid'
-  if (typeof fallback.value !== typeof value.value) return 'value-invalid'
-  const json = entry.kind === 'settings-key' || entry.kind === 'config'
-  if (!json || typeof value.value !== 'string') return undefined
-  try {
-    JSON.parse(value.value)
-    return undefined
-  } catch {
-    return 'value-invalid'
-  }
+  return valueProblem(entry.kind, entry.default, value)
 }
 
 /** Zusatzvariablen: gültiger Name ohne NUL im Wert, nie eine Variable, die Minimap selbst setzt. */
