@@ -1,7 +1,7 @@
-import { numbered, timestamp } from './labels'
+import { numbered, timestamp, inherited, providerName } from './labels'
 import type { MapData, MapNode, TicketNode, SessionStatus } from '../../../shared/project-map'
 import type { MapTexts } from '../../../shared/i18n/de/project-map'
-import { providerName, inherited, lanesOf, sessionTree, statusTone, statusWord, type Index } from './layout'
+import { lanesOf, sessionTree, statusTone, statusWord, type Index } from './layout'
 interface Row {
   id: string
   node?: MapNode | undefined

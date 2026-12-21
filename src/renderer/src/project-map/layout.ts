@@ -10,13 +10,14 @@ import type {
   TicketNode,
   WorktreeNode
 } from '../../../shared/project-map'
-import { prLabel } from './labels'
+import { inherited, providerName, prLabel } from './labels'
 import type { MapTexts } from '../../../shared/i18n/de/project-map'
 
 export interface Index {
   parents: Map<string, MapNode[]>
   children: Map<string, MapNode[]>
   byId: Map<string, MapNode>
+  activeIdeas: Set<string>
   ideas: IdeaNode[]
   features: FeatureNode[]
   ticketsOf: Map<string, TicketNode[]>
@@ -48,6 +49,7 @@ export function indexMap(data: MapData): Index {
     parents: new Map(),
     children: new Map(),
     byId: new Map(),
+    activeIdeas: new Set(),
     ideas: [],
     features: [],
     ticketsOf: new Map(),
@@ -57,6 +59,7 @@ export function indexMap(data: MapData): Index {
     prOf: new Map()
   }
   for (const node of data.nodes) addNode(index, node)
+  for (const idea of index.ideas) if (idea.status !== 'dropped') index.activeIdeas.add(idea.id)
   for (const edge of data.edges ?? []) {
     const from = index.byId.get(edge.from)
     const to = index.byId.get(edge.to)
@@ -120,10 +123,7 @@ export function sessionTree(index: Index, ticket: string): { session: SessionNod
 
 /** Bahnen in fester Folge: Ideen nach Nummer, dann „Ohne Idee“. Ein Feature steht bei seiner ersten Idee. */
 function firstIdea(index: Index, node: FeatureNode) {
-  return node.ideas.find((id) => {
-    const idea = index.byId.get(id)
-    return idea?.stage === 'idea' && idea.status !== 'dropped'
-  })
+  return node.ideas.find((id) => index.activeIdeas.has(id))
 }
 export function lanesOf(index: Index): { id: string; idea?: IdeaNode | undefined; features: FeatureNode[] }[] {
   const lanes = index.ideas
@@ -393,14 +393,6 @@ export function spokenLabel(
   return parts.filter(Boolean).join(', ')
 }
 
-/** Unbekannte Anbieter bleiben unter ihrem eigenen Namen sichtbar. */
-export function providerName(texts: MapTexts, provider: string): string {
-  return (Object.hasOwn(texts.provider, provider) ? texts.provider[provider] : undefined) ?? provider
-}
-export function inherited(t: MapTexts, n: SessionNode): string {
-  if (n.from?.how === 'successor') return t.follow
-  return n.from?.how === 'fork' ? t.fork : t.started
-}
 export function featureSummary(
   index: Index,
   feature: string

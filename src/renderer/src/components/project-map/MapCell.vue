@@ -1,19 +1,10 @@
 <script setup lang="ts">
-import { numbered, timestamp } from '../../project-map/labels'
+import { numbered, timestamp, inherited, providerName } from '../../project-map/labels'
 import { computed } from 'vue'
 import { cellText } from '../../project-map/cell'
 import { m } from '../../composables/use-i18n'
 import type { MapNode, SessionStatus } from '../../../../shared/project-map'
-import {
-  featureSummary,
-  spokenLabel,
-  statusWord,
-  statusTone,
-  inherited,
-  providerName,
-  type Index,
-  type Cell
-} from '../../project-map/layout'
+import { featureSummary, spokenLabel, statusWord, statusTone, type Index, type Cell } from '../../project-map/layout'
 import type { MapTexts } from '../../../../shared/i18n/de/project-map'
 const props = defineProps<{
   cell: Cell

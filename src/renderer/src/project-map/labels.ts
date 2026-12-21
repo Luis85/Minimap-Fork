@@ -1,4 +1,4 @@
-import type { PrNode, MapNode } from '../../../shared/project-map'
+import type { PrNode, MapNode, SessionNode } from '../../../shared/project-map'
 import type { MapTexts } from '../../../shared/i18n/de/project-map'
 
 export function numbered(node: MapNode) {
@@ -13,4 +13,13 @@ export function timestamp(value: string, t: MapTexts) {
 }
 export function prLabel(pr: PrNode, t: MapTexts) {
   return [pr.number ? '#' + pr.number : '', timestamp(pr.asOf, t)].filter(Boolean).join(' · ')
+}
+
+/** Unbekannte Anbieter bleiben unter ihrem eigenen Namen sichtbar. */
+export function providerName(texts: MapTexts, provider: string): string {
+  return (Object.hasOwn(texts.provider, provider) ? texts.provider[provider] : undefined) ?? provider
+}
+export function inherited(t: MapTexts, n: SessionNode): string {
+  if (n.from?.how === 'successor') return t.follow
+  return n.from?.how === 'fork' ? t.fork : t.started
 }

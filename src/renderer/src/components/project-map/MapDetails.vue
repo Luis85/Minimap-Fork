@@ -2,11 +2,11 @@
 // Details der Auswahl (projektkarte/04): Art, Name, Status als Wort, Anbieter; darunter Herkunft (links davon) und
 // was daraus wurde (rechts davon), jede Zeile wählt ihren Knoten. „Öffnen“ führt in die gewohnte Ansicht
 // (Session, Ticket, Board, Worktree).
-import { prLabel } from '../../project-map/labels'
+import { prLabel, providerName } from '../../project-map/labels'
 import { computed } from 'vue'
 import AppIcon from '../ui/AppIcon.vue'
 import type { MapNode, SessionStatus } from '../../../../shared/project-map'
-import { providerName, lineage, statusTone, statusWord, type Index } from '../../project-map/layout'
+import { lineage, statusTone, statusWord, type Index } from '../../project-map/layout'
 import type { MapTexts } from '../../../../shared/i18n/de/project-map'
 
 const props = defineProps<{ index: Index; texts: MapTexts; sessionWord: (status: SessionStatus) => string }>()
