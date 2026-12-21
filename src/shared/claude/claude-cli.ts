@@ -10,7 +10,7 @@ import type { Messages } from '../i18n'
 import type { AttachId, ListedAgent, ShellResult, StartInput } from '../sessions/provider-io'
 import { backgroundStartCall } from '../cli-calls/claude-runs'
 import { composeCall } from '../cli-calls/compose'
-import type { CallValues, PerCall } from '../cli-calls/types'
+import type { PerCall } from '../cli-calls/types'
 
 export type { AttachId, ListedAgent, ShellResult, StartInput } from '../sessions/provider-io'
 import { stripVTControlCharacters } from '../terminal/vt-control'
@@ -33,19 +33,19 @@ export function newSessionArguments(input: StartInput): string[] {
   return 'reason' in plan ? [] : [...plan.args]
 }
 
+/** Ein Aufruf des Wegs `claude.terminal`: Werte und Eingabe, die der Startdienst zusammensetzt. */
+export type TerminalCall = Pick<PerCall, 'values' | 'input'>
+
 /**
- * Die Argumente eines Starts in der PTY (`claude.terminal`): `claude --bg` mit den Werten des Dialogs, oder
- * `bypass-disclaimer`: interaktiv gestartet zeigt Claude Code damit den Hinweis zu `bypassPermissions`, den `--bg` nur
- * verlangt, aber nie selbst zeigt (Claude Code 2.1.337). `undefined`, wenn sich der Aufruf nicht zusammensetzen lässt.
+ * Ein Start in der PTY (`claude.terminal`): `claude --bg` mit den Werten des Dialogs, oder `bypass-disclaimer`:
+ * interaktiv gestartet zeigt Claude Code damit den Hinweis zu `bypassPermissions`, den `--bg` nur verlangt, aber nie
+ * selbst zeigt (Claude Code 2.1.337).
  */
-export function terminalArguments(start: StartInput | 'bypass-disclaimer'): readonly string[] | undefined {
-  const { values, input }: Pick<PerCall, 'values' | 'input'> =
-    start === 'bypass-disclaimer'
-      ? { values: { 'dangerously-skip-permissions': 'present' }, input: { kind: 'argument', value: '' } }
-      : backgroundStartCall(start)
-  const background: CallValues = start === 'bypass-disclaimer' ? {} : { background: 'present' }
-  const plan = composeCall('claude.terminal', {}, { values: { ...background, ...values }, input })
-  return 'reason' in plan ? undefined : plan.args
+export function terminalCall(start: StartInput | 'bypass-disclaimer'): TerminalCall {
+  if (start === 'bypass-disclaimer')
+    return { values: { 'dangerously-skip-permissions': 'present' }, input: { kind: 'argument', value: '' } }
+  const { values, input } = backgroundStartCall(start)
+  return { values: { background: 'present', ...values }, input }
 }
 
 /**

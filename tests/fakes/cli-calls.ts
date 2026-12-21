@@ -6,6 +6,8 @@ import { claudeAgentCli } from '@src/main/adapters/platform/agent-cli'
 import { createCliCalls } from '@src/main/cli-calls'
 import type { AgentCli, CliCalls } from '@src/main/ports/agent-cli'
 import type { ClaudeProcess } from '@src/main/ports/claude-cli'
+import type { TerminalCall } from '@src/shared/claude/claude-cli'
+import { composeCall } from '@src/shared/cli-calls/compose'
 
 export const cliCallsOn = (process: Partial<ClaudeProcess>): CliCalls => createCliCalls(claudeAgentCli(process))
 
@@ -17,3 +19,14 @@ export const pipeOnly = (spawn: AgentCli['spawn']): AgentCli => ({ spawn })
 
 /** Der echte Startdienst über einem beliebigen Port, für Anbieter, die ihn selbst bauen (`launch`, cli-aufrufe/05). */
 export const launchCliCalls: (cli: AgentCli) => CliCalls = createCliCalls
+
+/**
+ * Ein Start im Terminal, der die Argumente sieht, die der Startdienst aus dem Aufruf des Wegs `claude.terminal`
+ * zusammensetzt (cli-aufrufe/03); so prüfen die Tests weiter die Befehlszeile.
+ */
+export const byArgs =
+  <R>(run: (args: readonly string[], cwd: string, stop?: AbortSignal, env?: Readonly<Record<string, string>>) => R) =>
+  (call: TerminalCall, cwd: string, stop?: AbortSignal, env?: Readonly<Record<string, string>>): R => {
+    const plan = composeCall('claude.terminal', {}, call)
+    return run('reason' in plan ? [] : plan.args, cwd, stop, env)
+  }

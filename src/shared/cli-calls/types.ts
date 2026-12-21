@@ -80,7 +80,7 @@ export interface CallPath {
   readonly mode: CallMode
   /** Nur auf diesen Systemen (`<plattform>-<arch>`, etwa `win32-x64`); sonst `path-unsupported`. Fehlt: überall. */
   readonly systems?: readonly string[]
-  /** Wohin und in welcher Art die Eingabe geht; ohne nimmt der Weg keine (Proben, Kontingent). */
+  /** Wohin und in welcher Art die Eingabe geht; ohne nimmt der Weg keine (Proben, `agy usage`, Befehle der Sessions). */
   readonly input?: ComposedInput['kind']
   /** In der Folge der Befehlszeile. */
   readonly entries: readonly CallEntry[]

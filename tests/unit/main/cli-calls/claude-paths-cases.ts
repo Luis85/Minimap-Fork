@@ -13,7 +13,7 @@ import { createCommitSuggest } from '@src/main/git/commit-suggest'
 import type { AttachId, ClaudeProcess, StartInput } from '@src/main/ports/claude-cli'
 import type { TurnInput } from '@src/shared/agent-provider'
 import { absolutePath } from '@src/shared/brands'
-import { terminalArguments } from '@src/shared/claude/claude-cli'
+import { terminalCall } from '@src/shared/claude/claude-cli'
 import { fakeClaudeData } from '@tests/fakes/claude-data'
 import { cliCallsOn } from '@tests/fakes/cli-calls'
 
@@ -41,8 +41,10 @@ export const claudeCase = {
   },
   backgroundTurns: (platform: Platform) => createBackgroundTurns(cliCallsOn(platform), policy),
   cli: (platform: Platform) => claudeCli(cliCallsOn(platform)),
-  terminal: (platform: Platform, input: StartInput) => platform.claudeTerminal(terminalArguments(input) ?? []),
-  disclaimer: (platform: Platform) => platform.claudeTerminal(terminalArguments('bypass-disclaimer') ?? []),
+  terminal: (platform: Platform, input: StartInput) =>
+    cliCallsOn(platform).terminal('claude.terminal', terminalCall(input)),
+  disclaimer: (platform: Platform) =>
+    cliCallsOn(platform).terminal('claude.terminal', terminalCall('bypass-disclaimer')),
   attach: (platform: Platform, attachId: AttachId) => attachCommand(cliCallsOn(platform), attachId),
   runAuth: (platform: Platform) =>
     claudeProvider(
@@ -60,6 +62,6 @@ export const claudeCase = {
   probe: (platform: Platform, safeMode: boolean) =>
     probeClaude(cliCallsOn(platform), async () => true, signal(), false, safeMode),
   quota: (platform: Platform) => claudeQuota(cliCallsOn(platform), signal()),
-  commit: (platform: Platform, parts: Omit<Parameters<typeof createCommitSuggest>[0], 'print'>) =>
-    createCommitSuggest({ ...parts, print: platform.printClaude }).suggest(absolutePath('/repo'), 1, 1)
+  commit: (platform: Platform, parts: Omit<Parameters<typeof createCommitSuggest>[0], 'calls'>) =>
+    createCommitSuggest({ ...parts, calls: cliCallsOn(platform) }).suggest(absolutePath('/repo'), 1, 1)
 }

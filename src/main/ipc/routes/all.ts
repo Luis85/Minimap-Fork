@@ -188,6 +188,7 @@ export function routeAll(router: AppRouter, parts: RouteDependencies): Disposabl
         gitFiles,
         pty,
         platform,
+        claudeCalls: parts.claudeCalls,
         pathPlatform: pathPlatformFor(platform.id),
         registry,
         scopeOf,

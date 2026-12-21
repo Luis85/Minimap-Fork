@@ -53,6 +53,7 @@ import type { WindowCapture } from '../ports/window-capture'
 import type { ClientTokenFile } from '../ports/client-tokens'
 import type { ClientTokens } from '../agent-api'
 import type { Prompts } from '../prompts'
+import type { CliCalls } from '../ports/agent-cli'
 
 /** Was der Hauptprozess von außen bekommt. */
 export interface AppParts extends StudioAppParts {
@@ -71,6 +72,8 @@ export interface AppParts extends StudioAppParts {
    */
   costs(needs: CostBookNeeds): CostParts
   platform: HostPlatform
+  /** Der Startdienst über `claude` der Plattform, ohne Endpunkt der Agenten: Menü, Start im Terminal, Commit-Vorschlag. */
+  claudeCalls: CliCalls
   accountQuotas?: (configured: () => string | undefined) => import('../ports/account-quota').AccountQuota[]
   files: EnvironmentFiles
   /** Der eine Wächter der App: Explorer, Board und die Dateien von Claude Code (architecture/91). */

@@ -1,6 +1,8 @@
 import { describe, expect, it, vi } from 'vitest'
 import { catalogueTexts } from '@src/shared/prompts/text-of'
-import { createCommitSuggest } from '@src/main/git/commit-suggest'
+import { createCommitSuggest as createWithCalls } from '@src/main/git/commit-suggest'
+import type { ClaudeProcess } from '@src/main/ports/claude-cli'
+import { cliCallsOver } from '@tests/fakes/cli-calls'
 import type { ClaudePrintOptions, ClaudePrintResult } from '@src/main/ports/claude-cli'
 import type { GitFiles } from '@src/main/ports/git-files'
 import { absolutePath } from '@src/shared/brands'
@@ -15,6 +17,11 @@ const worktreeFiles: GitFiles = {
   kind: async (at) => (at === '/wt/.git' ? 'file' : undefined),
   readText: async () => 'gitdir: /repo/.git/worktrees/wt\n'
 }
+
+/** Der echte Startdienst über `print` (`claude -p`), wie ihn der Zusammenbau gibt (cli-aufrufe/03). */
+type Parts = Omit<Parameters<typeof createWithCalls>[0], 'calls'> & { print?: ClaudeProcess['printClaude'] }
+const createCommitSuggest = ({ print, ...parts }: Parts) =>
+  createWithCalls({ ...parts, calls: print && cliCallsOver(print) })
 
 const SAMPLE_DIFF = 'diff --git a/a.ts b/a.ts\n+export const ok = true\n'
 

@@ -88,8 +88,6 @@ export const cliCalls: Messages['cliCalls'] = {
     'codex-home': 'Profile folder',
     'access-token': 'Access token',
     'generate-json-schema': 'Protocol schema',
-    'schema-out': 'Output folder',
-    version: 'Version',
-    help: 'Help'
+    'schema-out': 'Output folder'
   }
 }

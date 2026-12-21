@@ -87,8 +87,6 @@ export const cliCalls = {
     'codex-home': 'Profilordner',
     'access-token': 'Zugangstoken',
     'generate-json-schema': 'Protokollschema',
-    'schema-out': 'Zielordner',
-    version: 'Version',
-    help: 'Hilfe'
+    'schema-out': 'Zielordner'
   }
 }

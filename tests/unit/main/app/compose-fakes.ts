@@ -272,6 +272,7 @@ export function parts(id: PlatformId = 'linux') {
     browserHost: () => fakeBrowserHost(),
     native: { codex: () => ({ ...fakeNativeProvider(), dispose: vi.fn() }) },
     windows: fakeWindows,
+    claudeCalls: cliCallsOn(platform),
     menus: fakeMenus(),
     menu: fakeMenu,
     diagnostics: fakeDiagnostics,

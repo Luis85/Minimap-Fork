@@ -121,16 +121,17 @@ export function hostParts(host: HostPlatform = systemPlatform): AppParts {
   const mainEntry = join(import.meta.dirname, 'index.js')
   const executable = (file?: string) => resolveCodex(platform.id, file)
   const processList = sharedProcessList(listProcesses)
+  const claudeCalls = createCliCalls(claudeAgentCli(platform))
   return {
     platform,
+    claudeCalls,
     // Der Katalog der Umgebungsvariablen (architecture/119): hier am Rand gelesen, `compose` schreibt die Befunde ins Protokoll.
     env: readEnv(process.env),
     fixedLanguage: () => envValue(process.env, 'MINIMAP_LANGUAGE'),
     resolveCodex: executable,
     ...directTerminalOn(platform, executable),
     ...(host === systemPlatform && {
-      accountQuotas: (configured: () => string | undefined) =>
-        accountQuotas(platform, configured, createCliCalls(claudeAgentCli(platform)))
+      accountQuotas: (configured: () => string | undefined) => accountQuotas(platform, configured, claudeCalls)
     }),
     imageNetwork,
     costs: (needs) => costParts({ usageTranscripts: usageTranscripts(() => platform.claudeDir()), platform }, needs),
