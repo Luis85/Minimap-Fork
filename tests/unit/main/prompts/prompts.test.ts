@@ -116,6 +116,20 @@ describe('Überschreiben und Zurücksetzen je Text und Sprache', () => {
   })
 })
 
+describe('Neue Vorgabe in einer neuen Fassung', () => {
+  it('ein überschriebener Text bleibt und zeigt „Vorgabe geändert“, ein nicht überschriebener folgt der Vorgabe', () => {
+    service().setOverride('mail.summary', 'en', 'Kurz.')
+    const catalogue = {
+      ...PROMPT_CATALOGUE,
+      texts: { de: { ...texts.de, 'mail.summary': 'Neu.' }, en: { ...texts.en, 'mail.summary': 'New.' } }
+    }
+    const next = createPrompts({ appData: data, language: () => language, log, catalogue })
+    expect(view(next, 'mail.summary', 'en')).toMatchObject({ text: 'Kurz.', default: 'New.', state: 'default-changed' })
+    expect(view(next, 'mail.summary', 'de')).toMatchObject({ text: 'Neu.', state: 'default' })
+    expect(next.text('mail.summary', 'de')).toBe('Neu.')
+  })
+})
+
 describe('Sprache der App', () => {
   it('wählt den Text in der Sprache, die die Einstellungen ergeben', () => {
     const prompts = service()

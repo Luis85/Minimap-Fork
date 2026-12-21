@@ -31,7 +31,6 @@ import * as chats from './native-lifecycle'
 import { composeProviders, automaticTurns, composeStartupStatus, registeredChat } from './provider-registry'
 import { pathPlatformFor } from '../../shared/path-containment'
 import { createLayoutStore, createLeave, createRightSidebarStore, createWorkspaceLibrary } from '../windows'
-import { createPrompts } from '../prompts'
 import type { AppShell, AppShellEvents } from '../ports/app-shell'
 import { createEnvironmentOpener } from '../environment'
 import { broadcaster } from '../page/publish'
@@ -388,7 +387,6 @@ function build(parts: AppParts, shell: AppShell<AppIpcEvent>, failure: StartFail
       agentAccess: agentApi.agentAccess,
       clientTokens: agentApi.clientTokens,
       layouts: createLayoutStore(appData, log),
-      prompts: createPrompts({ appData, language: () => language.chosenLanguage(), log }),
       rightSidebars: createRightSidebarStore(appData, log),
       workspaceLibrary: createWorkspaceLibrary(appData, log),
       log,

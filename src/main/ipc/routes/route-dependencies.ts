@@ -53,7 +53,6 @@ import type { WorkflowParts } from './workflow'
 import type { RunActors } from './workflow-runs'
 import type { ImportSources } from './workflow-import'
 import type { HostRoutes } from './user-extensions'
-import type { Prompts } from '../../prompts'
 import type { routeExtensionHost } from './extension-host'
 
 /**
@@ -156,8 +155,6 @@ export interface RouteDependencies extends ImportSources, AgentAccessDependencie
   list: Sessions
   opener: EnvironmentOpener
   language: AppLanguage
-  /** Die Prompttexte mit ihren Abweichungen (cli-aufrufe/15). */
-  prompts: Prompts
   claudeReady: ClaudeReady
   /** Die Einstellungen der App (app-rahmen/50). */
   settings: Settings
