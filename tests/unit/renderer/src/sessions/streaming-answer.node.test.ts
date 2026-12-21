@@ -141,6 +141,26 @@ describe('Markdown beim Streamen', () => {
     expect(html(states[3]) + render(states[3]!.rest)).toBe(render(whole))
   })
 
+  it('setzt einen Referenzlink schon mit einer Definition im offenen Rest am Ende der Antwort', () => {
+    const draw = vi.fn(render)
+    const states = stream(['Siehe [Doku][d].\n\n', '[d]: https://example.com\n'], draw)
+    expect(states[1]?.rest).toBe('[d]: https://example.com\n')
+    const streamed = html(states[1])
+    expect(streamed).toContain('<a href="https://example.com"')
+    const text = 'Siehe [Doku][d].\n\n[d]: https://example.com\n'
+    const done = shownAnswer(
+      { text, language: 'de', html: streamed, stream: states[1]! },
+      { text, language: 'de', streaming: false },
+      draw
+    )
+    expect(done.html).toBe(streamed.trimEnd())
+  })
+
+  it('übernimmt keine Definition aus einem offenen Codeblock', () => {
+    const states = stream(['Siehe [Doku][d].\n\n', '```\n[d]: https://example.com\n'])
+    expect(html(states[1])).not.toContain('<a ')
+  })
+
   it('rendert fertige Blöcke nur neu, wenn eine neue Linkdefinition dazukommt', () => {
     const draw = vi.fn(render)
     stream(['Siehe [Doku][d].\n\n', '[d]: https://example.com\n\n', 'Mehr\n\n', 'Ende'], draw)

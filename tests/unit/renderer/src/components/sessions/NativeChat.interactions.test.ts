@@ -5,6 +5,7 @@ import { flushPromises } from '@vue/test-utils'
 import * as v from 'valibot'
 import { afterEach, expect, it, vi } from 'vitest'
 import { mountWithApp } from '@tests/unit/mount'
+import { interactions as interactionContract } from '@src/shared/contract/interactions'
 import { conversation } from '@src/shared/contract/native'
 import type { FrameItem } from '@src/shared/interactions/frame'
 import NativeChat from '@src/renderer/src/components/sessions/NativeChat.vue'
@@ -274,7 +275,8 @@ it('beantwortet und lehnt eine Interaktion direkt aus der Chat-Karte ab, gebunde
   const { draft: _draft, ...rest } = decision
   const second: FrameItem = { ...rest, interactionId: 'theme-choice', version: 4, title: 'Farbschema' }
   const { wrapper, api, start, store, pinia } = await open(free, [decision, second])
-  const send = vi.spyOn(api.interactions, 'send').mockImplementation(async (request) => ({
+  // Über den Vertrag: Anfrage und Antwort werden gegen ihre Schemas geprüft.
+  api.answer(interactionContract.send, (request) => ({
     ...(store.items.find((one) => one.interactionId === request.interactionId) ?? decision),
     state: request.action === 'decline' ? 'declined' : 'answered'
   }))
@@ -282,7 +284,7 @@ it('beantwortet und lehnt eine Interaktion direkt aus der Chat-Karte ab, gebunde
   await flushPromises()
   await button(card(wrapper, 'theme-choice'), 'Ablehnen').trigger('click')
   await flushPromises()
-  expect(send.mock.calls.map(([request]) => request)).toEqual([
+  expect(api.interactions.send.mock.calls.map(([request]) => request)).toEqual([
     expect.objectContaining({ interactionId: 'layout-choice', version: 2, action: 'send', optionId: 'top' }),
     expect.objectContaining({ interactionId: 'theme-choice', version: 4, action: 'decline' })
   ])

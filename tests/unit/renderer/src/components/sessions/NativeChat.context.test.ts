@@ -5,7 +5,7 @@
 import bug from '@fixtures/agent-driven-interactions/quick/bug.json'
 import handoff from '@fixtures/agent-driven-interactions/quick/handoff.json'
 import sources from '@fixtures/agent-driven-interactions/quick/sources.json'
-import { flushPromises, type VueWrapper } from '@vue/test-utils'
+import { flushPromises, type BaseWrapper } from '@vue/test-utils'
 import type { Pinia } from 'pinia'
 import * as v from 'valibot'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -22,6 +22,9 @@ import { quickFrameOf } from '@src/shared/interactions/quick/read'
 import { createFakeApi, type FakeApi } from '@tests/unit/fake-api'
 import { mountWithApp } from '@tests/unit/mount'
 import { sid } from '@tests/fakes/session-id'
+
+/** Ein Ausschnitt der Ansicht: die ganze Ansicht oder eine Karte darin. */
+type Scope = BaseWrapper<Node>
 
 const sessionId = sid('0b2bcfa8-161a-4896-ae95-df56a14b722f')
 const free = v.parse(conversation, {
@@ -112,14 +115,14 @@ function inOverview(api: FakeApi, pinia: Pinia, item: FrameItem) {
 }
 
 /** Was ein Feld zeigt: die gewählten IDs der Mehrfachauswahl oder den Text. */
-function shownValue(wrapper: VueWrapper, id: string): string | string[] {
+function shownValue(wrapper: Scope, id: string): string | string[] {
   const boxes = wrapper.findAll<HTMLInputElement>(`[data-field="${id}"] input[type="checkbox"]`)
   if (boxes.length) return boxes.filter((box) => box.element.checked).map((box) => box.element.value)
   return wrapper.get<HTMLInputElement>(`[data-field="${id}"] textarea, [data-field="${id}"] input`).element.value
 }
-const text = (id: string, value: string) => (wrapper: VueWrapper) =>
+const text = (id: string, value: string) => (wrapper: Scope) =>
   wrapper.get(`[data-field="${id}"] textarea, [data-field="${id}"] input`).setValue(value)
-const box = (id: string, checked: boolean) => (wrapper: VueWrapper) =>
+const box = (id: string, checked: boolean) => (wrapper: Scope) =>
   wrapper.get(`input[type="checkbox"][value="${id}"]`).setValue(checked)
 
 /** Die Funktionen der API, die eine Ansicht aufgerufen hat, als `bereich.name`. */
@@ -133,11 +136,27 @@ function called(api: FakeApi): string[] {
   )
 }
 /**
- * Lesen, Öffnen und Schließen des Rahmens, lokale Auswahl und das eine Senden an den Hauptprozess. Die Listen der
- * angefragten Dateien und Netzzugriffe werden nur gelesen (`reads`); Freigeben, Kopieren oder Senden an andere fehlt.
+ * Alles, was Session und Übersicht dabei aufrufen dürfen: Lesen (`reads` im Vertrag) und Abonnieren des eigenen
+ * Stands, Sichern des eigenen Nachrichtenentwurfs, Öffnen und Schließen des Rahmens, lokale Auswahl und das eine
+ * Senden an den Hauptprozess. Freigaben, Dateikopien, Netzzugriffe, Mails oder ein Lauf stehen nicht darin.
  */
-const ALLOWED =
-  /^(?:native\.|settings\.|providers\.|workflow\.|interactions\.(?:items|open|close|select|send)$|interactionAccess\.(?:files|network)$)/
+const ALLOWED = new Set([
+  'native.snapshot',
+  'native.capabilities',
+  'native.changes',
+  'native.mail',
+  'native.onMailChanged',
+  'native.onResynced',
+  'native.onUpdated',
+  'native.unsubscribe',
+  'native.saveDraft',
+  'interactions.open',
+  'interactions.close',
+  'interactions.select',
+  'interactions.send',
+  'interactionAccess.files',
+  'interactionAccess.network'
+])
 
 const CASES = [
   {
@@ -173,7 +192,7 @@ describe.each(CASES)('Baustein $name beim Wechsel zwischen Session und Übersich
     useInteractionsStore(session.pinia).items = [item()]
     useNativeChatStore(session.pinia).draftFor(sessionId).text = 'Normale Nachricht'
     await flushPromises()
-    await one.inChat(session.wrapper.get(`[data-interaction="${item().interactionId}"]`) as VueWrapper)
+    await one.inChat(session.wrapper.get(`[data-interaction="${item().interactionId}"]`))
     await flushPromises()
     session.wrapper.unmount()
 
@@ -187,7 +206,7 @@ describe.each(CASES)('Baustein $name beim Wechsel zwischen Session und Übersich
     const back = inSession(api, session.pinia)
     useInteractionsStore(back.pinia).items = [item()]
     await flushPromises()
-    const card = back.wrapper.get(`[data-interaction="${item().interactionId}"]`) as VueWrapper
+    const card = back.wrapper.get(`[data-interaction="${item().interactionId}"]`)
     for (const [id, value] of Object.entries(one.kept)) expect(shownValue(card, id)).toEqual(value)
     expect(card.find('script, b').exists()).toBe(false)
     expect(useNativeChatStore(back.pinia).draftFor(sessionId).text).toBe('Normale Nachricht')
@@ -207,6 +226,6 @@ describe.each(CASES)('Baustein $name beim Wechsel zwischen Session und Übersich
       expect.objectContaining({ action: 'send', values: { ...one.fixture.answer, ...one.kept } })
     )
     expect(api.native.start).not.toHaveBeenCalled()
-    expect(called(api).filter((name) => !ALLOWED.test(name))).toEqual([])
+    expect(called(api).filter((name) => !ALLOWED.has(name))).toEqual([])
   })
 })

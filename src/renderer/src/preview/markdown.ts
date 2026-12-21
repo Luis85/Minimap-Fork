@@ -3,7 +3,7 @@
  * erscheint als Text, Bilder bleiben inaktive Platzhalter, und nur Adressen aus dem Netz
  * bleiben Ziel eines Links. Mermaid-Blöcke werden zu Diagrammen.
  */
-import MarkdownIt, { type Token } from 'markdown-it'
+import MarkdownIt, { type Env, type Token } from 'markdown-it'
 import { messagesFor, type Language } from '../../../shared/i18n'
 import type { FilesMessages } from '../../../shared/i18n/de/files'
 import { type Diagram, isDiagram, renderDiagram } from './diagram'
@@ -121,14 +121,14 @@ function lazyDocumentParser() {
 const loadParser = lazyDocumentParser()
 
 /** Linkdefinitionen (`[name]: ziel`) einer Nachricht, wie markdown-it sie in `env.references` sammelt. */
-export type LinkReferences = Readonly<Record<string, unknown>>
+export type LinkReferences = Readonly<NonNullable<Env['references']>>
 
 /**
  * Die Agent-Inbox bleibt ohne Callouts, Diagramme und nachladende Syntaxhervorhebung. `references` sind
  * Linkdefinitionen aus anderen Teilen derselben Nachricht (native-agent-sessions/55); eigene gehen vor.
  */
 export function renderMessageMarkdown(source: string, language: Language, references?: LinkReferences): string {
-  const env: RenderEnv & { references?: Record<string, unknown> } = { texts: messagesFor(language).files.markdown }
+  const env: RenderEnv & Env = { texts: messagesFor(language).files.markdown }
   // Eine Kopie: markdown-it trägt die Definitionen des Blocks in `env.references` nach.
   if (references) env.references = { ...references }
   return markdown.render(source, env)
@@ -136,7 +136,7 @@ export function renderMessageMarkdown(source: string, language: Language, refere
 
 /** Die Linkdefinitionen einer Nachricht, ohne sie darzustellen. */
 export function messageReferences(source: string): LinkReferences {
-  const env: { references?: LinkReferences } = {}
+  const env: Env = {}
   markdown.parse(source, env)
   return env.references ?? {}
 }

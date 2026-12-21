@@ -18,7 +18,7 @@ export interface StreamingAnswer {
   readonly blocks: readonly string[]
   /** Der Quelltext je Eintrag in `blocks`, zum erneuten Setzen bei einer neuen Linkdefinition. */
   readonly sources: readonly string[]
-  /** Die Linkdefinitionen aus `done` und den gerade fertigen Blöcken. */
+  /** Die Linkdefinitionen der Antwort bis zur letzten ganzen Zeile. */
   readonly references: LinkReferences
   /** Der offene Rest als Klartext, ohne führende Leerzeilen. */
   readonly rest: string
@@ -74,9 +74,7 @@ export function advanceAnswer(
   const open = source.slice(done.length)
   const complete = open.slice(0, open.lastIndexOf('\n') + 1)
   const cuts = complete ? finishedCuts(complete) : []
-  const known = kept?.references ?? {}
-  // Die neuen Blöcke beginnen an einer Blockgrenze; bei gleichem Namen gilt wie in markdown-it die erste Definition.
-  const references = cuts.length ? { ...messageReferences(complete.slice(0, cuts.at(-1))), ...known } : known
+  const references = referencesOf(kept?.references ?? {}, complete)
   const sources = [...(kept?.sources ?? [])]
   const blocks = rerendered(kept, references, render)
   let from = 0
@@ -91,6 +89,15 @@ export function advanceAnswer(
   const finished = done + complete.slice(0, from)
   const rest = source.slice(finished.length).replace(/^(?:[ \t]*\n)+/, '')
   return { language, done: finished, blocks, sources, references, rest }
+}
+
+/**
+ * Die Linkdefinitionen bis zur letzten ganzen Zeile, auch im offenen Rest: Steht die Definition am Ende der Antwort,
+ * ist der Link schon beim Streamen gesetzt. `complete` beginnt an einer Blockgrenze; bei gleichem Namen gilt wie in
+ * markdown-it die erste Definition.
+ */
+function referencesOf(known: LinkReferences, complete: string): LinkReferences {
+  return complete.includes(']:') ? { ...messageReferences(complete), ...known } : known
 }
 
 /** Die fertigen Blöcke, neu gesetzt nur bei einer neuen Linkdefinition; ein Block, der dann scheitert, bleibt wie er war. */
