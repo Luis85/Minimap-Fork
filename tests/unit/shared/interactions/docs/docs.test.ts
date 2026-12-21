@@ -152,6 +152,31 @@ describe('Skill minimap-interactions', () => {
     expect(valueOf('skill')).toMatchObject({ text, rules: SKILL_RULES, cases: SKILL_CASES })
   })
 
+  // Kriterium 2: Der Skill erklärt Auswahl der Stufe, visuelle Qualität und zurückhaltenden Einsatz.
+  it('erklärt in eigenen Abschnitten die Stufe, die visuelle Qualität und die Zurückhaltung', () => {
+    const sections = new Map(
+      skillText()
+        .split(/^## /m)
+        .slice(1)
+        .map((part) => [part.slice(0, part.indexOf('\n')), part.slice(part.indexOf('\n'))] as const)
+    )
+    expect([...sections.keys()]).toEqual(
+      expect.arrayContaining(['Which level', 'Visual quality', 'Restraint', 'Examples'])
+    )
+    const level = sections.get('Which level')!
+    expect(level).toContain(SKILL_RULES['lowest-level'])
+    for (const name of ['quick:', 'compose:', 'custom:']) expect(level).toContain(name)
+    const visual = sections.get('Visual quality')!
+    expect(visual).toContain('own tokens')
+    expect(visual).toContain('never a preselection')
+    expect(visual).toContain('360 px')
+    expect(visual).toContain('light and dark')
+    const restraint = sections.get('Restraint')!
+    expect(restraint).toContain('At most one open page per topic')
+    expect(restraint).toContain('pending is not a no')
+    expect(restraint).toContain('Do not poll')
+  })
+
   it('zeigt drei Beispiele: Sachfrage im Gespräch, Angebot und Benutzerauftrag', () => {
     expect(SKILL_CASES).toHaveLength(3)
     expect(SKILL_CASES.map((each) => (each.form === 'conversation' ? each.form : each.origin))).toEqual([

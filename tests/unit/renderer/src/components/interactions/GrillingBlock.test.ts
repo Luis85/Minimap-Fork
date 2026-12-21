@@ -159,6 +159,43 @@ describe('Baustein grilling im App-Rahmen', () => {
     expect(mounted.wrapper.text()).toContain('Rückfrage gesendet')
   })
 
+  // Kriterium 4: Pausieren („Später“), Überspringen, Rückfrage und Ablehnen haben verschiedene Ergebnisse.
+  it('Später behält den Entwurf ohne Anfrage; Überspringen, Rückfrage und Ablehnen sind eigene Ergebnisse', async () => {
+    const mounted = mountFrame()
+    await flushPromises()
+    await mounted.choose('audience', 'pilot')
+    const button = (label: string) => mounted.wrapper.findAll('button').find((each) => each.text() === label)!
+    await button('Später').trigger('click')
+    await flushPromises()
+    expect(mounted.wrapper.emitted('later')).toHaveLength(1)
+    expect(mounted.api.interactions.select).toHaveBeenCalledTimes(1)
+    expect(mounted.api.interactions.send).not.toHaveBeenCalled()
+    expect(mounted.api.interactions.research).not.toHaveBeenCalled()
+    // Wieder geöffnet zeigt die Frage den pausierten Entwurf, ohne dass etwas gesendet wurde.
+    const paused = mounted.wrapper.props('item') as FrameItem
+    const again = mountWithApp(InteractionFrame, { props: { item: paused }, attach: true, api: mounted.api })
+    await flushPromises()
+    const pilot = again.wrapper.get<HTMLInputElement>('[data-test="grilling-step-audience"] input[value="pilot"]')
+    expect(pilot.element.checked).toBe(true)
+    expect(again.wrapper.text()).not.toContain('Übersprungen')
+    again.wrapper.unmount()
+
+    await mounted.click('grilling-skip')
+    expect(mounted.api.interactions.select).toHaveBeenLastCalledWith(
+      expect.objectContaining({ grilling: { op: 'skip', stepId: 'audience' } })
+    )
+    // Überspringen geht zur nächsten Frage; die Rückfrage betrifft nur diese.
+    await mounted.click('grilling-research')
+    await mounted.click('grilling-research-send')
+    expect(mounted.api.interactions.research).toHaveBeenCalledWith(expect.objectContaining({ stepId: 'feedback' }))
+    expect(mounted.api.interactions.send).not.toHaveBeenCalled()
+    await button('Ablehnen').trigger('click')
+    await flushPromises()
+    expect(mounted.api.interactions.send).toHaveBeenCalledTimes(1)
+    expect(mounted.api.interactions.send).toHaveBeenCalledWith(expect.objectContaining({ action: 'decline' }))
+    expect(mounted.wrapper.emitted('later')).toHaveLength(1)
+  })
+
   it('die Sammelwahl warnt vor dem Ersetzen einer abweichenden Antwort', async () => {
     const mounted = mountFrame()
     await flushPromises()
