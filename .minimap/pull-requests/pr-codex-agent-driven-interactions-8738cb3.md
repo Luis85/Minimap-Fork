@@ -1,52 +1,60 @@
 ---
-schema_version: 1
-number: 75
+schema_version: 2
+id: "pr-codex-agent-driven-interactions-8738cb3"
 title: "Agent Driven Interactions – Spezifikation und interaktiver Clickdummy"
-url: "https://github.com/MichaelKayos/Minimap/pull/75"
-node_id: "PR_kwDOWAAyNc8AAAABW_wMZg"
-state: "open"
-draft: true
-author: "Luis85"
-assignees: []
-labels: []
-milestone: null
-base: "main"
-head: "codex/agent-driven-interactions"
-head_sha: "3b5325da95b579d3463ea916515e9d06b4cf5dc3"
-head_repository: "MichaelKayos/Minimap"
-cross_repository: false
-maintainer_can_modify: false
-mergeable: "conflicting"
-merge_state: "dirty"
-auto_merge: false
-review_decision: null
-review_requests: []
-reviews: []
-checks:
-  passing: 13
-  failing: 0
-  pending: 0
-  skipped: 12
-  failing_names: []
-additions: 32417
-deletions: 186
-changed_files: 345
-commits: 100
-closing_issues: []
-created_at: "2026-12-15T07:08:25Z"
-updated_at: "2026-12-18T19:43:27Z"
-closed_at: null
-merged_at: null
-merged_by: null
+stage: null
+owner: null
+collaborators: []
 claim:
-  owner: null
   status: "open"
   since: null
-  worktree: null
-synced_at: "2026-12-20T14:24:21.387Z"
+arbeitsstand: null
+branch: "codex/agent-driven-interactions"
+base: "main"
+worktree: null
+created_at: "2026-12-15T07:08:25Z"
+updated_at: "2026-12-20T14:24:21.387Z"
+github:
+  number: 75
+  url: "https://github.com/MichaelKayos/Minimap/pull/75"
+  node_id: "PR_kwDOWAAyNc8AAAABW_wMZg"
+  state: "open"
+  draft: true
+  author: "Luis85"
+  assignees: []
+  labels: []
+  milestone: null
+  head_sha: "3b5325da95b579d3463ea916515e9d06b4cf5dc3"
+  head_repository: "MichaelKayos/Minimap"
+  cross_repository: false
+  maintainer_can_modify: false
+  mergeable: "conflicting"
+  merge_state: "dirty"
+  auto_merge: false
+  review_decision: null
+  review_requests: []
+  reviews: []
+  checks:
+    passing: 13
+    failing: 0
+    pending: 0
+    skipped: 12
+    failing_names: []
+  additions: 32417
+  deletions: 186
+  changed_files: 345
+  commits: 100
+  closing_issues: []
+  updated_at: "2026-12-18T19:43:27Z"
+  closed_at: null
+  merged_at: null
+  merged_by: null
+  synced_at: "2026-12-20T14:24:21.387Z"
 ---
 
-# #75: Agent Driven Interactions – Spezifikation und interaktiver Clickdummy
+# Agent Driven Interactions – Spezifikation und interaktiver Clickdummy
+
+`pr-codex-agent-driven-interactions-8738cb3` · [#75](https://github.com/MichaelKayos/Minimap/pull/75) · Stufe: keine
 
 ## Summary
 

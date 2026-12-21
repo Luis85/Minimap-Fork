@@ -8,7 +8,7 @@ After implementing a ticket (also via `/implement`), tick the met acceptance cri
 
 ### Handoff to the Autopilot
 
-When a grilling or clickdummy session ends, ask the user how to go on: `implement-feature` builds all of the area's tickets now, as orchestrator with subagents; `ready-for-orchestrator` records the session, checks the tickets for unattended work and hands the ready ones to the Autopilot.
+A grilling or clickdummy session works on a PR in the stage `design` (`start-pr` opens one, `stage-pr` moves an earlier one forward). When it ends, ask the user how to go on: `implement-feature` builds all of the area's tickets now, as orchestrator with subagents; `ready-for-orchestrator` records the session, checks the tickets for unattended work and hands the ready ones to the Autopilot.
 
 ### Triage labels
 
@@ -16,7 +16,7 @@ Default vocabulary: `needs-triage`, `needs-info`, `ready-for-agent`, `ready-for-
 
 ### Pull requests
 
-PR labels: `ready-for-dev` (open to developers, `ready-for-dev-pr`), `claimed` with `owner:<login>` (one owner, `claim-pr`, released with `release-pr`), `contributor:<login>` (`contribute-to-pr`), `ready-for-feedback` (an increment to look at and comment on, beside any other label and state, `ready-for-feedback-pr`), `ready-for-review` (`prepare-pr-review`), `done` (proven by `prove-pr-done`, only on a PR with `ready-for-review`, which it removes), `autopilot` (its tickets were handed to the Autopilot, `ready-for-orchestrator`), `in-development` (an `implement-feature` run builds on it, set at its start and removed at its hand-over). Each PR has a record in `.minimap/pull-requests/`; `sync-prs` brings all of them up to date, and the label definitions in line with `.minimap/pr-labels.json`. The rules for ready and done live in `DEFINITION_OF_READY.md` and `DEFINITION_OF_DONE.md` in the root; the user maintains them, and the skills check each rule. A PR description follows `PULL_REQUEST_TEMPLATE.md` in the root (GitHub fills it into new pull requests); `update-pr` brings an existing description back in line with it and syncs the PR's labels.
+A pull request is one increment of the product and the entry point to how it got built (**Pull Request**, **Stufe** in `GLOSSARY.md`). It starts locally and early (`start-pr`: branch, worktree, record, GitHub draft); its record `.minimap/pull-requests/<id>.md` is the PR. Exactly one stage label per PR, `stage:ideation`, `stage:design`, `stage:refinement`, `stage:in-development`, `stage:in-review`, moved forward by the skills through `stage-pr` (its table says which skill sets which). Markers beside the stage: `ready-for-dev` (open to developers, `ready-for-dev-pr`), `claimed` with `owner:<login>` (one owner, `claim-pr`, released with `release-pr`), `contributor:<login>` (`contribute-to-pr`), `ready-for-feedback` (an increment to comment on, `ready-for-feedback-pr`), `autopilot` (its tickets were handed to the Autopilot), `done` (proven by `prove-pr-done` on a PR in `stage:in-review`, which stays). `sync-prs` brings all records up to date, and the label definitions in line with `.minimap/pr-labels.json`. The rules for ready and done live in `DEFINITION_OF_READY.md` and `DEFINITION_OF_DONE.md` in the root; the user maintains them, and the skills check each rule. A PR description follows `PULL_REQUEST_TEMPLATE.md` in the root; `update-pr` brings an existing description back in line with it and syncs the PR's labels.
 
 ### Domain docs
 

@@ -5,7 +5,7 @@ description: Labels a GitHub pull request `ready-for-feedback` and posts a short
 
 # Ask for feedback on a pull request increment
 
-`ready-for-feedback` says: there is a progress increment to look at, and input is welcome now. It is not a review request for finished work (that is `ready-for-review`). It sits beside every other label and does not change the PR's state, claim or draft. Run the steps in order; each ends on its criterion.
+`ready-for-feedback` says: there is a progress increment to look at, and input is welcome now. It is not a review request for finished work (that is the stage `in-review`). It sits beside every other label and does not change the PR's state, claim or draft. Run the steps in order; each ends on its criterion.
 
 ## 1. Read the PR
 
