@@ -109,9 +109,13 @@ async function run(
   let bound = false
   const send = (text: string) =>
     session.emit({ kind: 'text-delta', text, runId, sessionId, sequence: ++session.state.sequence })
+  const shell = config.shell === true
+  const call = printCall(input, session.resume, false, active.server, active.safeMode, stdin)
   const output = readOutput(sessionId, send, () => stop.abort(), {
     profile: config.profile,
-    shell: config.shell === true,
+    shell,
+    // Dieselbe Abbildung, die der Start gleich zusammensetzt (cli-aufrufe/29).
+    mapping: calls.profile(call.path, { id: config.profile, shell }),
     agentApi: active.server !== undefined,
     serverMissing() {
       if (session.serverMissingReported) return
@@ -149,7 +153,6 @@ async function run(
     denied: answers.denied,
     result: answers.end
   })
-  const call = printCall(input, session.resume, false, active.server, active.safeMode, stdin)
   const { accountId, threadId } = session.state
   let denied = false
   const beforeInput = async (pid: number | undefined, exited: Promise<void>) => {
