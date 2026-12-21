@@ -1,6 +1,29 @@
 import { expect, it } from 'vitest'
 import type { ImportItem } from '@src/shared/outside-import'
-import { changeSelection, visibleRows, createRows, totals } from '@src/renderer/src/outside-import/plan'
+import {
+  decisions,
+  applyChoice,
+  changeSelection,
+  visibleRows,
+  createRows,
+  totals
+} from '@src/renderer/src/outside-import/plan'
+it('erteilt keine pauschale Zustimmung bei lokalen Änderungen', () => {
+  const rows = createRows(
+    [
+      { ...base, conflict: 'local' },
+      { ...base, conflict: 'exists' }
+    ],
+    'ask'
+  )
+  applyChoice(rows, 'overwrite')
+  expect(decisions(rows)).toBeUndefined()
+  rows[0]!.approved = true
+  expect(decisions(rows)).toEqual([
+    { index: 0, choice: 'overwrite', confirmed: true },
+    { index: 1, choice: 'overwrite', confirmed: false }
+  ])
+})
 const base: ImportItem = {
   directory: false,
   source: 'a',
