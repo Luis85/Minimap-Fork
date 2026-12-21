@@ -21,7 +21,7 @@ import type { GitCli } from '../../ports/git-cli'
 import type { GitFiles } from '../../ports/git-files'
 import type { HostPlatform } from '../../ports/host-platform'
 import type { AppCommands, MenuHost } from '../../ports/menu-host'
-import type { FolderLog, StartReporter } from '../../diagnostics'
+import type { FolderLog, StartReporter, TracePorts } from '../../diagnostics'
 import type { PtyPort } from '../../ports/pty'
 import type { WindowRegistry } from '../../ports/window-registry'
 import type { NativeSessions, Sessions } from '../../sessions'
@@ -228,7 +228,7 @@ export interface RouteDependencies extends ImportSources {
 }
 
 /** Meldet alle Routen an. Der Abbau meldet sie wieder ab (architecture/64). */
-export function routeAll(router: AppRouter, parts: RouteDependencies): Disposable {
+export function routeAll(router: AppRouter, parts: RouteDependencies, traces: TracePorts): Disposable {
   const { platform, claudeStatus, data, pty, terminals, sessions } = parts
   const { gitFiles, gitCli, files, watcher, registry, system, appData, appFiles, list, log, scopes } = parts
   const { scopeOf } = scopes
@@ -267,7 +267,7 @@ export function routeAll(router: AppRouter, parts: RouteDependencies): Disposabl
   // Vor dem Abschalten einer Kern-Erweiterung: Felder aller Fenster, dann ihre laufende Arbeit (erweiterungen/08).
   const switchOff = createSwitchOff({ ...parts, dialog: system.dialog })
   // Die Routen der Kern-Erweiterungen, je eine in ihrem Bereich (erweiterungen/03), mit dem Schalter der Liste (07).
-  const plugins = switchMainPlugins(mainPlugins, router, pluginParts, log, {
+  const plugins = switchMainPlugins(mainPlugins(traces), router, pluginParts, log, {
     contributions: parts.contributions,
     settings: parts.settings
   })

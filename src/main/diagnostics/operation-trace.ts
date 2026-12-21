@@ -20,7 +20,7 @@ export interface Sample {
   level: 'info' | 'warn'
 }
 
-export interface Recorder {
+interface Recorder {
   source: string
   accepts(operation: string): boolean
   requestId(): string | undefined

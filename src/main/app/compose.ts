@@ -390,11 +390,11 @@ function build(parts: AppParts, shell: AppShell<AppIpcEvent>, failure: StartFail
         nativeSessions,
         broadcast
       }),
-      ports: { ...parts.pluginPorts, ...traces.ports },
+      ports: parts.pluginPorts,
       contributions,
       ...studio
     }
-    own(routeAll(router, withWorkflowActors(dependencies, setupShell, gitFiles, parts.workflowHttp)))
+    own(routeAll(router, withWorkflowActors(dependencies, setupShell, gitFiles, parts.workflowHttp), traces.ports))
     hostProcess.start()
   }
 
