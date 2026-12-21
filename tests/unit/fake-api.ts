@@ -126,6 +126,9 @@ export function createFakeApi(overrides: FakeApiOverrides = {}): FakeApi {
   fake.answer(contract.recent.list, () => [])
   // Arbeitsstände (M15, Ticket 53): Die Seitenleiste lädt die Liste, sobald ihr Bereich zu sehen ist.
   fake.answer(contract.workContexts.list, () => ({ value: [] }))
+  fake.answer(contract.pullRequests.list, () => ({
+    value: { items: [], invalid: 0, revision: 0, login: null, syncedAt: null }
+  }))
   // Ein Entwurf, den ein Test nebenbei sichert, gilt als gesichert: Sonst lehnte `save` nach dem Test unbehandelt ab.
   fake.answer(contract.workContexts.saveDraft, ({ draft }) => ({ value: { ...draft, saved: 0 } }))
   fake.answer(contract.environments.recent, () => [])
