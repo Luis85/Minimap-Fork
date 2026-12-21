@@ -52,6 +52,10 @@ export type SkillHint = {
 } | {
     reason: 'loop-without-limit';
     flowId: string;
+} | {
+    reason: 'placeholder-command';
+    elementId: string;
+    command: string;
 };
 /** Was im Projekt da ist; der Aufrufer schaut nach, die Prüfung bleibt rein. */
 export interface SkillLookup {

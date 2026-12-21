@@ -79,6 +79,12 @@ export interface SkillStateInput {
     others?: readonly (readonly SkillFile[])[];
 }
 /**
+ * Von Hand geändert, ohne zu wissen, was Minimap schriebe (Entfernen, auch ohne gültige Fassung): der
+ * Fingerabdruck passt nicht, oder unter `.agents/skills/` steht eine Zeile `disable-model-invocation`,
+ * die Minimap dort nie schreibt. Den Marker prüft der Aufrufer vorher.
+ */
+export declare function editedOnDisk(target: SkillTarget, files: readonly SkillFile[]): boolean;
+/**
  * Der Zustand eines Ziels. Vorrang: fremd, von Hand geändert, umbenannt, andere Fassung, gleiche Bytes.
  * Zeilenenden zählen nicht (ein Checkout mit `autocrlf` ist aktuell).
  */
@@ -96,8 +102,10 @@ export declare function skillInstallState(input: SkillStateInput): SkillInstallS
  * - `rollback-failed`: Das Schreiben ging nicht, und auch das Zurücknehmen nicht ganz.
  * - `rename-incomplete`: Der Skill steht vollständig unter dem neuen Namen, der alte Ordner ließ sich
  *   nicht (ganz) löschen; er bleibt unter seinem Namen und lässt sich einzeln entfernen.
+ * - `not-published`: Die Fassung wurde zurückgezogen, während ein früheres Ziel derselben Anfrage schon
+ *   geschrieben war; dieses Ziel bleibt, wie es war.
  */
-export declare const SKILL_WRITE_REASONS: readonly ["foreign", "skill-modified", "skill-invalid", "file-changed", "not-installed", "not-renamed", "name-taken", "write-failed", "rollback-failed", "rename-incomplete"];
+export declare const SKILL_WRITE_REASONS: readonly ["foreign", "skill-modified", "skill-invalid", "file-changed", "not-installed", "not-renamed", "name-taken", "write-failed", "rollback-failed", "rename-incomplete", "not-published"];
 export type SkillWriteReason = (typeof SKILL_WRITE_REASONS)[number];
 /** Warum es gar keinen Zustand gibt: kein Ordner offen, oder die Fassung ist nicht (mehr) veröffentlicht. */
 type SkillStatusReason = 'folder-not-open' | 'not-published';
