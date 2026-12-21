@@ -1,9 +1,10 @@
 <script setup lang="ts">
 import { computed, nextTick, onMounted, ref, watch } from 'vue'
 import { usePageHeading } from '../../composables/use-page-heading'
-import { useMessages, currentLocale } from '../../composables/use-i18n'
+import { useMessages } from '../../composables/use-i18n'
 import { usePullRequestsStore } from '../../stores/pull-requests'
 import { useWorkContextsStore } from '../../stores/work-contexts'
+import PrHeading from './PrHeading.vue'
 import PrList from './PrList.vue'
 import PrDetail from './PrDetail.vue'
 import PrComposer from './PrComposer.vue'
@@ -16,7 +17,7 @@ const contexts = useWorkContextsStore()
 const body = ref<HTMLElement>()
 usePageHeading(computed(() => body.value?.querySelector('h1') ?? null))
 const listing = computed(() => !store.id && !store.creating)
-const busy = computed(() => store.saving || store.loading)
+
 async function refresh() {
   await store.load()
   if (store.selected) void store.inspect()
@@ -48,24 +49,7 @@ async function created(id: string) {
 <template>
   <section class="pr-page" ref="body" @scroll.passive="remember">
     <div class="pr-content">
-      <header class="pr-row">
-        <h1 v-if="listing" tabindex="-1">{{ m.title }}</h1>
-        <button v-else class="button quiet" @click="store.showList()">{{ m.back }}</button>
-        <span v-if="store.snapshot?.syncedAt" class="pr-muted"
-          >{{ m.synced }} · {{ new Date(store.snapshot.syncedAt).toLocaleString(currentLocale()) }}</span
-        >
-        <button class="button" :disabled="busy" @click="refresh">{{ m.refresh }}</button>
-        <button class="button" :disabled="busy || !store.snapshot" @click="store.change({ kind: 'sync' })">
-          {{ m.sync }}
-        </button>
-        <button v-if="listing" class="button primary" :disabled="busy" @click="store.creating = true">
-          {{ m.newPr }}
-        </button>
-      </header>
-      <p v-if="busy" role="status">{{ store.loading ? m.loading : m.saving }}</p>
-      <p v-if="store.problem" class="pr-warning" role="alert">{{ m.errors[store.problem] }}</p>
-      <p v-if="store.snapshot?.invalid" class="pr-warning">{{ m.invalid }} · {{ store.snapshot.invalid }}</p>
-      <template v-if="store.creating"
+      <PrHeading :listing="listing" @refresh="refresh" /><template v-if="store.creating"
         ><h1 tabindex="-1">{{ m.newPr }}</h1>
         <PrComposer :context-id="store.context || undefined" @created="created" @cancel="store.showList()"
       /></template>

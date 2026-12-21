@@ -1,0 +1,57 @@
+<script setup lang="ts">
+import { computed } from 'vue'
+import { prStages } from '../../../../shared/pull-requests'
+import { useMessages } from '../../composables/use-i18n'
+import { usePullRequestsStore } from '../../stores/pull-requests'
+import { useWorkContextsStore } from '../../stores/work-contexts'
+import { filters } from '../../pull-requests/list'
+import AppIcon from '../ui/AppIcon.vue'
+const store = usePullRequestsStore()
+const contexts = useWorkContextsStore()
+const t = useMessages()
+const m = computed(() => t.value.pullRequests)
+const names = computed(() => new Map(contexts.contexts.map((c) => [c.id, c.title])))
+const owners = computed(() => [...new Set(store.items.flatMap((p) => (p.owner ? [p.owner] : [])))].sort())
+</script>
+<template>
+  <div class="pr-row filters">
+    <input type="search" v-model="store.query" :placeholder="m.search" :aria-label="m.search" />
+    <select :aria-label="m.filter" v-model="store.filter">
+      <option v-for="name in filters" :key="name" :value="name">{{ m.filters[name] }}</option>
+    </select>
+    <select :aria-label="m.context" v-model="store.context">
+      <option value="">{{ m.allContexts }}</option>
+      <option v-if="store.context && !names.has(store.context)" :value="store.context">{{ store.context }}</option>
+      <option v-for="c in contexts.contexts" :key="c.id" :value="c.id">{{ c.title }}</option>
+    </select>
+    <select v-model="store.stage" :aria-label="m.stage">
+      <option value="">{{ m.stage }} · {{ m.filters.all }}</option>
+      <option v-for="s in prStages" :key="s" :value="s">{{ m.stages[s] }}</option>
+    </select>
+    <select v-model="store.owner" :aria-label="m.owner">
+      <option value="">{{ m.owner }} · {{ m.filters.all }}</option>
+      <option v-for="name in owners" :key="name" :value="name">{{ name }}</option>
+    </select>
+    <select :aria-label="m.sort" v-model="store.sort">
+      <option v-for="key in ['rank', 'name', 'stage', 'owner', 'context'] as const" :key="key" :value="key">
+        {{ m[key] }}
+      </option>
+    </select>
+    <button class="button" :aria-pressed="store.grouped" @click="store.grouped = !store.grouped">
+      <AppIcon :name="store.grouped ? 'list' : 'board'" />{{ store.grouped ? m.list : m.board }}
+    </button>
+    <label><input type="checkbox" v-model="store.includeClosed" /> {{ m.includeClosed }}</label>
+  </div>
+</template>
+<style scoped>
+.filters {
+  margin: 16px 0;
+}
+.filters input[type='search'] {
+  flex: 1;
+  min-width: 145px;
+}
+.filters select {
+  max-width: min(100%, 240px);
+}
+</style>

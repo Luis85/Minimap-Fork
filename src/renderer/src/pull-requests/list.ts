@@ -34,26 +34,20 @@ export function dependencies<T extends Branch>(items: readonly T[], item: T) {
 
 export const filters = ['all', 'mine', 'participating', 'review', 'favorites', 'blocked', 'local'] as const
 export type Filter = (typeof filters)[number]
-export function matchesFilter(p: PullRequest, filter: Filter, login: string | null) {
-  const labels = p.github?.labels ?? []
-  switch (filter) {
-    case 'all':
-      return true
-    case 'favorites':
-      return p.favorite
-    case 'mine':
-      return login !== null && (p.owner === login || p.github?.author === login)
-    case 'participating':
-      return login !== null && labels.includes('contributor:' + login)
-    case 'review':
-      return p.stage === 'in-review' || labels.includes('ready-for-feedback')
-    case 'local':
-      return !p.github
-    case 'blocked':
-      return p.blockers.length > 0 || labels.includes('blocked')
-  }
+type FilterRule = (p: PullRequest, login: string | null) => boolean
+const filtersByName: Record<Filter, FilterRule> = {
+  all: () => true,
+  favorites: (p) => p.favorite,
+  mine: (p, login) => login !== null && (p.owner === login || p.github?.author === login),
+  participating: (p, login) => login !== null && !!p.github?.labels.includes('contributor:' + login),
+  review: (p) => p.stage === 'in-review' || !!p.github?.labels.includes('ready-for-feedback'),
+  local: (p) => !p.github,
+  blocked: (p) => p.blockers.length > 0 || !!p.github?.labels.includes('blocked')
 }
 
+export function matchesFilter(p: PullRequest, filter: Filter, login: string | null) {
+  return filtersByName[filter](p, login)
+}
 export function nameOf(pr: PullRequest) {
   return (pr.github ? '#' + pr.github.number + ' ' : '') + pr.title
 }
