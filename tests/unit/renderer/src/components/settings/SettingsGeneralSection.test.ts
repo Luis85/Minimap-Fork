@@ -227,6 +227,7 @@ describe('Einstellungen › Allgemein › Ribbon: Arbeitsstände (M15, 74)', () 
       'workflows',
       'explorer',
       'pull-requests',
+      'projectMap',
       'monitor'
     ])
     const contexts = wrapper.get<HTMLInputElement>('input[name="ribbon-workContexts"]')

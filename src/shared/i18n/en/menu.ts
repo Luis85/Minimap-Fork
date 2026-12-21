@@ -35,6 +35,7 @@ export const menu: MenuMessages = {
     workContexts: 'Work Contexts',
     worktrees: 'Worktrees',
     studio: 'Studio',
+    projectMap: 'Project map',
     settings: 'Settings',
     splitRight: 'Split Right',
     splitDown: 'Split Down',

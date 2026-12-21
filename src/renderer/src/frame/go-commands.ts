@@ -42,6 +42,7 @@ const AREA_STEPS: Record<CoreRibbonArea, AreaStep> = {
   explorer: { overview: false, focus: true },
   // Arbeitsstände zeigen ihre Übersicht und die Liste (M15, Ticket 53), wie Studio.
   workContexts: { overview: true, focus: true },
+  projectMap: { overview: true, focus: false },
   studio: { overview: true, focus: true }
 }
 

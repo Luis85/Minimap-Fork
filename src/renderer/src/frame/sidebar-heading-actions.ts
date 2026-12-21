@@ -85,6 +85,7 @@ const AREA_ACTIONS: Record<Exclude<HeadingArea, PluginRibbonArea> | 'settings', 
   // Das Plus legt einen Arbeitsstand an; die Liste trägt das Feld für den Namen (M15, Ticket 53).
   workContexts: (s) => [plus(m().workContexts.create, () => s.addWorkContext())],
   studio: (s) => [plus(m().studio.add, (opener) => s.addPrototype(opener), { popup: 'menu' })],
+  projectMap: () => [],
   settings: () => []
 }
 

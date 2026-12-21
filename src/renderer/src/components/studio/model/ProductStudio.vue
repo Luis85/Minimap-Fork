@@ -12,7 +12,11 @@ const RuleVariants = defineAsyncComponent(() => import('./RuleVariants.vue'))
 const WorkflowModel = defineAsyncComponent(() => import('./WorkflowModel.vue'))
 const ObjectEditor = defineAsyncComponent(() => import('./ObjectEditor.vue'))
 const IdeaModel = defineAsyncComponent(() => import('./IdeaModel.vue'))
-const props = defineProps<{ environment?: string | undefined }>()
+const props = defineProps<{
+  environment?: string | undefined
+  initial?: string | undefined
+  backLabel?: string | undefined
+}>()
 const emit = defineEmits<{ close: [] }>()
 const t = useProductMessages()
 const {
@@ -74,6 +78,7 @@ function close() {
 <template>
   <section class="product" :aria-label="t.title">
     <ModelActions
+      :back-label="backLabel"
       :blocked="blocked"
       :busy="busy"
       :status="statusText"
@@ -109,6 +114,7 @@ function close() {
       </div>
       <div v-if="ready" :inert="frozen" class="pane">
         <ModelLibrary
+          :initial="initial"
           v-show="page === 'library'"
           :model="draft"
           :revision="revision"

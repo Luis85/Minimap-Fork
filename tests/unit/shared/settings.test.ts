@@ -33,6 +33,7 @@ describe('Liste der Einstellungen (app-rahmen/50)', () => {
       ribbonOrder: [],
       ribbonHidden: [],
       sidebarTabs: {},
+      projectMapView: {},
       nativeCompanions: {},
       defaultProvider: 'claude',
       preferredSessionKind: 'terminal',

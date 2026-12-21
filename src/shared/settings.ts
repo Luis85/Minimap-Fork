@@ -176,6 +176,16 @@ const CORE_SETTINGS = {
    * Schlüssel bleibt aus der Zeit der Reiter; deren Werte gelten weiter (Entscheidung 14),
    * auch das frühere `sessions`, das die Oberfläche als Workspace liest (`ribbonAreaOf`).
    */
+  projectMapView: v.optional(
+    perFolder(
+      v.object({
+        list: v.boolean(),
+        overview: v.boolean(),
+        days: v.optional(v.pipe(v.number(), v.safeInteger(), v.minValue(0), v.maxValue(3650)), 30)
+      })
+    ),
+    () => ({})
+  ),
   sidebarTabs: v.optional(perFolder(v.picklist(STORED_RIBBON_AREAS)), () => ({})),
   /** Die Git-Leiste je Umgebung (git/06). */
   gitBar: v.optional(perFolder(gitBar), () => ({})),

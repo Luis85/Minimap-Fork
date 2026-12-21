@@ -29,6 +29,7 @@ describe('Reihenfolge des Ribbons (app-rahmen/77)', () => {
       'explorer',
       'workContexts',
       'pull-requests',
+      'projectMap',
       'monitor'
     ])
     expect(isCustomised(orderedAreas(before), [])).toBe(false)

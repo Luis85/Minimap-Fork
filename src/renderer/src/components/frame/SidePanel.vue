@@ -16,7 +16,7 @@
  * die Suche mit „Sessions“, in Dateien mit „Dateien“ (suche/07, app-rahmen/63). Ein Ribbon-Bereich einer
  * Erweiterung zeigt ihre Liste aus dem Renderer-Teil (`sidebarLists`, erweiterungen/18) unter seiner Kopfzeile.
  */
-import { computed, nextTick, useTemplateRef, watch } from 'vue'
+import { computed, defineAsyncComponent, nextTick, useTemplateRef, watch } from 'vue'
 import { isCoreRibbonArea, type CoreRibbonArea, type RibbonArea } from '../../../../shared/ribbon-areas'
 import { useMessages } from '../../composables/use-i18n'
 import { useSidebarActions } from '../../composables/use-sidebar-actions'
@@ -69,6 +69,8 @@ function slashSearch(event: KeyboardEvent, filter: 'sessions' | 'files'): void {
   event.preventDefault()
   dialogs.openAppSearch(filter)
 }
+const ProjectMapPanel = defineAsyncComponent(() => import('../project-map/ProjectMapPanel.vue'))
+const mapPanel = useTemplateRef('mapPanel')
 const sessionTree = useTemplateRef('sessionTree')
 const workContexts = useTemplateRef('workContexts')
 const studioPanel = useTemplateRef('studioPanel')
@@ -104,6 +106,7 @@ const keepList = (area: string) => (list: unknown) =>
   list ? pluginLists.set(area, list as { focusList?: () => void }) : pluginLists.delete(area)
 /** Je Bereich des Kerns, wie der Fokus in seinen Baum oder seine Liste kommt. */
 const focusers: Record<CoreRibbonArea, () => void> = {
+  projectMap: () => mapPanel.value?.focusList(),
   workContexts: () => workContexts.value?.focusList(),
   studio: () => studioPanel.value?.focusList(),
   workspace: () => workspaceList.value?.focusList(),
@@ -197,6 +200,16 @@ defineExpose({ reveal, focusCurrent })
     >
       <SidebarHeading area="features" />
       <SidebarFeatureList ref="featureList" />
+    </div>
+    <div
+      v-if="shown === 'projectMap'"
+      id="sidebar-panel-projectMap"
+      class="area-panel"
+      role="region"
+      aria-labelledby="sidebar-heading-name-projectMap"
+    >
+      <SidebarHeading area="projectMap" />
+      <ProjectMapPanel ref="mapPanel" :key="environmentPath" :folder="environmentPath" />
     </div>
     <div v-show="shown === 'workContexts'" id="sidebar-panel-workContexts" class="area-panel">
       <WorkContextsPanel ref="workContexts" :shown="shown === 'workContexts'" />

@@ -174,6 +174,8 @@ export interface Ticket {
   statusText: string
   /** Spalten-ID aus dem Frontmatter. */
   stage: string
+  /** Direkter Verweis auf eine Definition im Produktmodell derselben Umgebung. */
+  studio?: string
   /** Abhängigkeiten: `04` im selben Feature, `sessions/28` in einem anderen (siehe `blockerId`). */
   blockedBy: string[]
   criteria: Criterion[]
@@ -222,6 +224,7 @@ export interface Feature {
   epic: string
   /** Verweise der spec.md auf Produktideen, auch auf noch fehlende Dateien. */
   ideas?: string[]
+  studio?: string
   /**
    * Sessions, die am Feature selbst hängen (`sessions:` im Frontmatter von
    * `spec.md`, sessions/54), ohne Doppelte; leer ohne die Zeile.

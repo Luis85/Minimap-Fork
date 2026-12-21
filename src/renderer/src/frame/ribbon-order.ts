@@ -11,11 +11,10 @@ import { RIBBON_AREAS, storedRibbonAreas, type ListedRibbonArea, type RibbonArea
 export function orderedAreas(stored: readonly ListedRibbonArea[]): RibbonArea[] {
   const areas = storedRibbonAreas(stored)
   // Frühere vollständige Vorgaben übernehmen den neuen Platz. Eigene Reihenfolgen bleiben unverändert.
-  const previous = RIBBON_AREAS.filter((id) => id !== 'pull-requests')
-  if (
-    (areas.length === previous.length || areas.length === previous.length - 1) &&
-    areas.every((id, i) => previous[i] === id)
-  )
+  const previous = RIBBON_AREAS.filter((id) => id !== 'projectMap')
+  const legacy = previous.filter((id) => id !== 'pull-requests')
+  const defaults = [previous, legacy, legacy.slice(0, -1)]
+  if (defaults.some((order) => areas.length === order.length && areas.every((id, i) => order[i] === id)))
     return [...RIBBON_AREAS]
   return [...new Set([...areas, ...RIBBON_AREAS])]
 }

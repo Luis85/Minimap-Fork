@@ -262,6 +262,7 @@ export function useSidebarActions() {
     },
     workflows: () => actions.workflows(),
     workContexts: () => actions.openWorkContext(),
+    projectMap: () => actions.openPage('projectMap'),
     studio: () => actions.studio()
   }
 

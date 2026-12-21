@@ -12,7 +12,7 @@ import {
 } from '@src/shared/ribbon-areas'
 
 describe('Ribbon-Bereiche als Modell (app-rahmen/64)', () => {
-  it('nennt die neun Bereiche in der Reihenfolge des Ribbons; Sessions steht im Workspace, Worktrees unter Arbeitsstände, der Systemmonitor am Ende (systemmonitor/04)', () => {
+  it('nennt die zehn Bereiche in der Reihenfolge des Ribbons; Sessions steht im Workspace, Worktrees unter Arbeitsstände, der Systemmonitor am Ende (systemmonitor/04)', () => {
     expect(ribbonAreas.map(({ id }) => id)).toEqual([
       'workspace',
       'features',
@@ -22,6 +22,7 @@ describe('Ribbon-Bereiche als Modell (app-rahmen/64)', () => {
       'workContexts',
       'pull-requests',
       'studio',
+      'projectMap',
       'monitor'
     ])
     expect(RIBBON_AREAS).toEqual(ribbonAreas.map(({ id }) => id))
@@ -36,6 +37,7 @@ describe('Ribbon-Bereiche als Modell (app-rahmen/64)', () => {
       'workContexts',
       'pull-requests',
       'studio',
+      'projectMap',
       'monitor'
     ])
   })
@@ -50,6 +52,7 @@ describe('Ribbon-Bereiche als Modell (app-rahmen/64)', () => {
       workContexts: 'go-workContexts',
       'pull-requests': 'go-pull-requests',
       studio: 'go-studio',
+      projectMap: 'go-projectMap',
       monitor: 'go-monitor'
     })
     for (const { command } of ribbonAreas) expect(appMenuCommands[command].menu).toBe('go')
@@ -75,6 +78,7 @@ describe('Ribbon-Bereiche als Modell (app-rahmen/64)', () => {
       'explorer',
       'pull-requests',
       'studio',
+      'projectMap',
       'monitor'
     ])
     expect(RIBBON_AREAS.indexOf('workContexts')).toBe(RIBBON_AREAS.indexOf('explorer') + 1)

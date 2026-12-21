@@ -41,6 +41,7 @@ describe('Gehe zu: Befehle aus dem Menü und über Kürzel', () => {
     expect(planGo('workflows', state())).toEqual({ do: 'area', area: 'workflows', overview: true, focus: false })
     expect(planGo('workContexts', state())).toEqual({ do: 'area', area: 'workContexts', overview: true, focus: true })
     expect(planGo('studio', state())).toEqual({ do: 'area', area: 'studio', overview: true, focus: true })
+    expect(planGo('projectMap', state())).toEqual({ do: 'area', area: 'projectMap', overview: true, focus: false })
   })
 
   it('„Gehe zu › Worktrees“ wählt Arbeitsstände und bringt den Fokus in die Gruppe Worktrees, ohne die Seite zu wechseln (M15, 74)', () => {
@@ -84,6 +85,7 @@ describe('Gehe zu: Befehle aus dem Menü und über Kürzel', () => {
       'workflows',
       'worktrees',
       'studio',
+      'projectMap',
       'nextNeedsYou',
       'splitRight',
       'splitDown',

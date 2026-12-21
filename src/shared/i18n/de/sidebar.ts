@@ -48,6 +48,13 @@ export const sidebar = {
     label: 'Bereiche',
     /** Der Name eines Bereichs für Vorleser, mit dem Wort seines Zählers (app-rahmen/69). */
     areaLabel: (name: string, count: string) => `${name}, ${count}`,
+    mapGap: 'Für diesen Eintrag ist noch keine Funktion im Produktmodell verknüpft.',
+    mapBack: 'Zurück zur Projektkarte',
+    mapFeatures: 'Features auf der Karte',
+    mapDays: 'Verlauf in Tagen',
+    mapAll: '0 zeigt den gesamten Verlauf.',
+    mapEmpty: 'Keine Features im Projekt.',
+    mapUnavailable: 'Dieser Eintrag ist nicht mehr verfügbar.',
     areas: {
       workspace: 'Workspace',
       sessions: 'Sessions',
@@ -55,7 +62,8 @@ export const sidebar = {
       workflows: 'Workflows',
       explorer: 'Dateien',
       workContexts: 'Arbeitsstände',
-      studio: 'Studio'
+      studio: 'Studio',
+      projectMap: 'Projektkarte'
     },
     settings: 'Einstellungen',
     expand: 'Leiste ausklappen',

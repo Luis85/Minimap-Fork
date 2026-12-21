@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { useProductMessages } from '../../../composables/use-product-messages'
 defineProps<{
+  backLabel?: string | undefined
   blocked: boolean
   busy: boolean
   status: string
@@ -14,7 +15,9 @@ const t = useProductMessages()
 </script>
 <template>
   <header class="heading">
-    <button class="button" type="button" @click="emit('close')" :disabled="blocked">← {{ t.close }}</button>
+    <button class="button" type="button" @click="emit('close')" :disabled="blocked">
+      ← {{ backLabel ?? t.close }}
+    </button>
     <div class="save-tools">
       <span v-if="status" role="status">{{ status }}</span>
       <button v-if="hasPast" class="button" type="button" :disabled="busy" @click="emit('move', 'undo')">

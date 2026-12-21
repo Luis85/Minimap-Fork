@@ -35,7 +35,7 @@ describe('Ribbon-Bereiche aus der Liste (erweiterungen/18)', () => {
       { id: 'inbox', before: 'workflows' },
       { id: 'pull-requests', before: 'studio' }
     ])
-    expect(RIBBON_AREAS).toEqual([...core.slice(0, -1), 'pull-requests', 'studio', 'monitor'])
+    expect(RIBBON_AREAS).toEqual([...core.slice(0, -1), 'pull-requests', 'studio', 'projectMap', 'monitor'])
   })
 
   it('der Platz im Ribbon: vor dem genannten Bereich des Kerns, ohne Angabe am Ende; ein unbekannter scheitert', () => {

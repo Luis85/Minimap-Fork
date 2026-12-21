@@ -5,16 +5,21 @@ import { useProductMessages } from '../../../composables/use-product-messages'
 import { library, visibleEntries, type EntryKind, type ModelEntry } from '../../../studio/model-library'
 import type { ProductModel } from '../../../../../shared/studio/product-model'
 
-const props = defineProps<{ model: ProductModel; revision: number; environment?: string | undefined }>()
+const props = defineProps<{
+  model: ProductModel
+  revision: number
+  environment?: string | undefined
+  initial?: string | undefined
+}>()
 const emit = defineEmits<{ open: [entry: ModelEntry] }>()
 const t = useProductMessages()
 const filter = ref<EntryKind | 'all'>('all')
 const query = ref('')
 const rows = computed(() => library(props.model, t.value))
 const matches = computed(() => visibleEntries(rows.value, filter.value, query.value))
-const selected = ref('studio:assignTarget')
+const selected = ref(props.initial ?? 'studio:assignTarget')
 const previous = ref<string[]>([])
-const current = computed(() => rows.value.find((item) => item.id === selected.value) ?? matches.value[0])
+const current = computed(() => rows.value.find((item) => item.id === selected.value))
 const related = computed(() => {
   const entry = current.value
   if (!entry || entry.status === 'denied') return []
@@ -78,6 +83,7 @@ const kinds = ['all', 'object', 'property', 'action', 'test'] as const
         </button>
       </section>
     </LibraryDetail>
+    <p v-else role="status">{{ t.missing }}</p>
   </div>
 </template>
 <style scoped>

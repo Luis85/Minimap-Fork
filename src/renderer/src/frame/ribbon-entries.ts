@@ -15,6 +15,7 @@ const ICONS = {
   workflows: 'workflow',
   explorer: 'folder',
   workContexts: 'layers',
+  projectMap: 'cards',
   studio: 'studio'
 } as const satisfies Record<CoreRibbonArea, RibbonIcon>
 
