@@ -118,10 +118,10 @@ Was darunter liegt: Liste, Status als Wort de/en, Tastatur und Summenzeile (`tes
 
 Datei: `studio-aus-und-an.e2e.mjs` (erweiterungen/36).
 
-1. Umgebung Nordlicht öffnen → „Studio“ im Ribbon und „Idee ausarbeiten“ in der Titelleiste.
-2. „Einstellungen“, „Erweiterungen“, das Design-Studio abhaken → „aus“; „Studio“ fehlt im Ribbon, „Idee ausarbeiten“ in der Titelleiste.
-3. Das Design-Studio anhaken → „an“; „Studio“ und „Idee ausarbeiten“ sind zurück.
-4. „Studio“ im Ribbon → die Liste „Prototypen“ in der Seitenleiste.
+1. Umgebung Nordlicht öffnen → „Studio“ im Ribbon.
+2. „Einstellungen“, „Erweiterungen“, das Design-Studio abhaken → „aus“; „Studio“ fehlt im Ribbon.
+3. Das Design-Studio anhaken → „an“; „Studio“ ist zurück.
+4. „Studio“ im Ribbon → die Liste „Prototypen“ und „Idee ausarbeiten“ (Assistenten, erweiterungen/31) in der Seitenleiste.
 
 Rückfragen in allen Fenstern und die Felder der Canvas prüfen `tests/unit/main/ipc/plugins/switch-off.test.ts` und `tests/unit/renderer/src/plugins/leaving.node.test.ts`.
 
