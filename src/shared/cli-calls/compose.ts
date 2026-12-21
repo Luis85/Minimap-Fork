@@ -131,18 +131,29 @@ function configKey(arg: string, previous: string | undefined): string | undefine
   return inline ? inline[1]!.split('=', 1)[0] : undefined
 }
 
+interface ExtraRules {
+  locked: Set<string>
+  config: Set<string>
+  known: Set<string> | undefined
+}
+
+/** Der Grund gegen ein Zusatzargument; `previous` ist das Argument davor (für `-c schlüssel=wert`). */
+function extraProblem(arg: string, previous: string | undefined, rules: ExtraRules): CliCallReason | undefined {
+  if (!arg || arg.includes('\0')) return 'value-invalid'
+  const key = configKey(arg, previous)
+  if (key !== undefined && rules.config.has(key)) return 'flag-locked'
+  if (!arg.startsWith('-')) return undefined
+  const name = arg.split('=', 1)[0]!
+  if (rules.locked.has(name)) return 'flag-locked'
+  return rules.known && !rules.known.has(name) ? 'flag-unknown' : undefined
+}
+
 function extraArgs(path: CallPath, extra: readonly string[], help: string | undefined): Composed<readonly string[]> {
-  const locked = lockedFlags(path)
-  const config = lockedConfig(path)
   const known = help === undefined ? undefined : new Set(help.match(/--?[A-Za-z][A-Za-z0-9-]*/g))
+  const rules = { locked: lockedFlags(path), config: lockedConfig(path), known }
   for (const [index, arg] of extra.entries()) {
-    if (!arg || arg.includes('\0')) return refuse('value-invalid')
-    const key = configKey(arg, extra[index - 1])
-    if (key !== undefined && config.has(key)) return refuse('flag-locked')
-    if (!arg.startsWith('-')) continue
-    const name = arg.split('=', 1)[0]!
-    if (locked.has(name)) return refuse('flag-locked')
-    if (known && !known.has(name)) return refuse('flag-unknown')
+    const problem = extraProblem(arg, extra[index - 1], rules)
+    if (problem) return refuse(problem)
   }
   return extra
 }

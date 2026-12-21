@@ -77,16 +77,8 @@ export function localServer(
     if (!file) return { reason: 'not-installed' } as const
     try {
       const env = planEnvironment(root, '')
-      const probe = codexProbe(codexProbeValues('version'))
-      if ('reason' in probe) return { reason: 'failed' } as const
       await mkdir(root, { recursive: true })
-      const { stdout } = await promisify(execFile)(file, [...probe.args], {
-        env,
-        cwd: root,
-        windowsHide: true,
-        timeout: 5000
-      })
-      const version = /^codex-cli (\d{1,5}\.\d{1,5}\.\d{1,5})$/.exec(stdout.trim())?.[1]
+      const version = await probeVersion(file, root, env)
       if (!version) return { reason: 'incompatible' } as const
       if (!version.startsWith('0.') || Number(version.split('.')[1]) < 175)
         return { reason: 'incompatible', version } as const
@@ -117,6 +109,19 @@ export function localServer(
     }
   }
 }
+/** `codex --version` aus dem Katalog (`codex.probe`); `undefined`, wenn die Ausgabe keine Version nennt. */
+async function probeVersion(file: string, root: string, env: NodeJS.ProcessEnv) {
+  const probe = codexProbe(codexProbeValues('version'))
+  if ('reason' in probe) return undefined
+  const { stdout } = await promisify(execFile)(file, [...probe.args], {
+    env,
+    cwd: root,
+    windowsHide: true,
+    timeout: 5000
+  })
+  return /^codex-cli (\d{1,5}\.\d{1,5}\.\d{1,5})$/.exec(stdout.trim())?.[1]
+}
+
 async function fileIdentity(file: string, version: string) {
   const info = await stat(file)
   return JSON.stringify([file, version, info.ino, info.size, info.mtimeMs, info.ctimeMs])
