@@ -49,7 +49,7 @@ async function show(id?: string) {
 </script>
 <template>
   <section class="pr-sidebar">
-    <button class="button" @click="show()">{{ m.title }}</button>
+    <button class="button" @click="show()">{{ m.allPullRequests }}</button>
     <details open>
       <summary>{{ m.filters.favorites }} · {{ favorites.length }}</summary>
       <p v-if="!favorites.length">{{ store.loading ? m.loading : m.emptyFavorites }}</p>

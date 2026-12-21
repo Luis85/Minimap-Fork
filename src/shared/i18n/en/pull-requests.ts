@@ -2,6 +2,7 @@ import type { PullRequestsMessages } from '../de/pull-requests'
 
 export const pullRequests: PullRequestsMessages = {
   title: 'Pull requests',
+  allPullRequests: 'All pull requests',
   newWorkContext: 'Create work context with PR',
   newPr: 'New PR',
   loading: 'Loading …',

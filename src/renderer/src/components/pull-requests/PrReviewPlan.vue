@@ -20,7 +20,9 @@ const m = computed(() => t.value.pullRequests)
       <option v-for="(label, value) in m.modes" :key="value" :value="value">{{ label }}</option>
     </select>
   </div>
-  <p><code>{{ head }}</code> · {{ m.unresolved }} · {{ unresolved }}</p>
+  <p>
+    <template v-if="head"><code>{{ head }}</code> · </template>{{ m.unresolved }} · {{ unresolved }}
+  </p>
   <div class="pr-panel" v-if="current">
     <div class="pr-row">
       <button class="button" :disabled="index === 0" @click="index--">{{ m.previous }}</button>

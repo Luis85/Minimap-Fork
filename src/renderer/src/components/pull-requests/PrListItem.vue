@@ -23,7 +23,7 @@ const rankable = computed(() => active(props.pr) && store.sort === 'rank')
 const expanded = computed(() => editing.value === props.pr.id && rankable.value)
 const first = computed(() => busy.value || peers(props.pr)[0] === props.pr.id)
 const last = computed(() => busy.value || peers(props.pr).at(-1) === props.pr.id)
-const owner = computed(() => props.pr.owner || props.pr.github?.author || m.value.unassigned)
+const subtitle = computed(() => [props.context, props.pr.owner || props.pr.github?.author].filter(Boolean).join(' · '))
 const status = computed(() => {
   const p = props.pr
   if (p.merged) return m.value.merged
@@ -74,9 +74,7 @@ const status = computed(() => {
     >
       {{ pr.favorite ? '★' : '☆' }}
     </button>
-    <button class="pr-entry" @click="store.open(pr.id)">
-      {{ nameOf(pr) }}<small>{{ context }} · {{ owner }}</small>
-    </button>
+    <button class="pr-entry" @click="store.open(pr.id)">{{ nameOf(pr) }}<small>{{ subtitle }}</small></button>
     <div class="state">{{ stage }}<small>{{ status }}</small></div>
     <div v-if="expanded" class="pr-row controls" @keydown.esc="editing = undefined">
       <button class="button" :disabled="first" @click="move(pr, 0)">

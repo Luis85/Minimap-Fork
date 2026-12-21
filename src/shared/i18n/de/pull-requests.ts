@@ -1,5 +1,6 @@
 export const pullRequests = {
   title: 'Pull Requests',
+  allPullRequests: 'Alle Pull Requests',
   newWorkContext: 'Arbeitsstand mit PR anlegen',
   newPr: 'Neuer PR',
   loading: 'Lädt …',

@@ -1,3 +1,4 @@
+import { localChange } from './notes'
 import type { AbsolutePath } from '../../shared/brands'
 import type { PrRemote } from '../../shared/pr-remote'
 import { changeDependencies } from './dependencies'
@@ -68,52 +69,6 @@ function editable(p: PullRequest, action: PrAction) {
   } else return false
   p.approval = null
   return true
-}
-
-function noteDetails(action: Extract<PrAction, { kind: 'note' }>) {
-  return {
-    ...(action.base ? { base: action.base } : {}),
-    ...(action.excerpt ? { excerpt: action.excerpt } : {}),
-    ...(action.verdict ? { verdict: action.verdict } : {})
-  }
-}
-function localChange(p: PullRequest, action: PrAction): PrReason | undefined {
-  if (action.kind === 'link-session') {
-    p.sessions = [...new Set([...(p.sessions ?? []), action.session])]
-    return
-  }
-  if (action.kind === 'favorite') {
-    p.favorite = !p.favorite
-    return
-  }
-  return reviewNote(p, action)
-}
-function reviewNote(p: PullRequest, action: PrAction): PrReason | undefined {
-  if (action.kind === 'note') {
-    if (!action.text.trim()) return 'invalid'
-    p.notes.push({
-      text: action.text,
-      head: action.head,
-      resolved: action.resolved ?? false,
-      createdAt: Date.now(),
-      ...noteDetails(action)
-    })
-    p.approval = null
-    return
-  }
-  if (action.kind === 'reply') {
-    const note = p.notes[action.index]
-    if (!note || !action.text.trim()) return 'invalid'
-    note.replies = [...(note.replies ?? []), { text: action.text, at: Date.now() }]
-    return
-  }
-  if (action.kind === 'resolve') {
-    const note = p.notes[action.index]
-    if (!note) return 'missing'
-    note.resolved = true
-    return
-  }
-  return 'unsupported'
 }
 
 async function guarded<T>(work: () => Promise<PrResult<T>>): Promise<PrResult<T>> {
@@ -281,13 +236,17 @@ export function createPullRequests(parts: PrParts) {
     Object.assign(p, result.value)
     return saveRecord(w, p)
   }
+  function sortFavorites(w: Workspace, ids: string[]): PrReason | undefined {
+    const sorted = reorder(w.view.favoriteOrder ?? [], ids)
+    if (!sorted) return 'invalid'
+    w.state.favoriteOrder = sorted
+  }
+  function markFavorite(w: Workspace, p: PullRequest) {
+    const order = w.view.favoriteOrder ?? []
+    w.state.favoriteOrder = p.favorite ? [...order, p.id] : order.filter((id) => id !== p.id)
+  }
   async function update(w: Workspace, action: PrAction): Promise<PrReason | undefined> {
-    if (action.kind === 'favorite-order') {
-      const sorted = reorder(w.view.favoriteOrder ?? [], action.ids)
-      if (!sorted) return 'invalid'
-      w.state.favoriteOrder = sorted
-      return
-    }
+    if (action.kind === 'favorite-order') return sortFavorites(w, action.ids)
     if (action.kind === 'rank') return priority(w, action.ids)
     if (action.kind === 'sync') {
       const result = await remote.sync(w.root)
@@ -302,10 +261,7 @@ export function createPullRequests(parts: PrParts) {
     if (w.catalog.conflicts.has(p.id)) return 'conflict'
     const failure = await apply(w, p, action)
     if (failure) return failure
-    if (action.kind === 'favorite')
-      w.state.favoriteOrder = p.favorite
-        ? [...(w.view.favoriteOrder ?? []), p.id]
-        : (w.view.favoriteOrder ?? []).filter((id) => id !== p.id)
+    if (action.kind === 'favorite') markFavorite(w, p)
     remember(w.state, p)
   }
 

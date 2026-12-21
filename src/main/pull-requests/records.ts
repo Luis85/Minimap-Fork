@@ -97,7 +97,7 @@ export function parseRecord(source: string): RecordContent | undefined {
   const meta = parsed.output
   const content = parts[2]!
     .trim()
-    .replace(/^# [^\n]*\n+/, '')
+    .replace(/^# [^\n]*(?:\n+|$)/, '')
     .replace(/^`[a-zA-Z0-9._-]+` · [^\n]*\n+/, '')
   const split = content.search(/^## (?:Kommentare|Übergaben|Mitarbeit)(?: |$)/m)
   const body = (split < 0 ? content : content.slice(0, split)).trim()
