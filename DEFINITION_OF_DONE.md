@@ -9,7 +9,7 @@ updated: 2026-12-20
 
 # Definition of Done
 
-Ein Pull Request ist fertig, wenn jede Regel unten auf seinem letzten Commit erfüllt ist. `prepare-pr-review` setzt `ready-for-review` erst, wenn es jede Regel erfüllt sieht; `prove-pr-done` belegt jede Regel einzeln, bevor es `done` setzt. Regeln sind die Punkte unter `## Regeln`, je eine Zeile, prüfbar ohne Rückfrage. Pflegen: Punkte ergänzen, ändern oder streichen und `updated` setzen.
+Ein Pull Request ist fertig, wenn jede Regel unten auf seinem letzten Commit erfüllt ist. `prepare-pr-review` setzt die Stufe `stage:in-review` erst, wenn es jede Regel erfüllt sieht; `prove-pr-done` belegt jede Regel einzeln, bevor es `done` setzt. Regeln sind die Punkte unter `## Regeln`, je eine Zeile, prüfbar ohne Rückfrage. Pflegen: Punkte ergänzen, ändern oder streichen und `updated` setzen.
 
 ## Regeln
 

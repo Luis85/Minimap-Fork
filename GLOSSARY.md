@@ -99,6 +99,16 @@ Eine isolierte Arbeitskopie eines Ordners, in der eine oder mehrere Sessions arb
 _Avoid_: Arbeitsbereich, Workspace, Sandbox, Kopie (allein; das ist eine Umsetzung)
 _English_: Worktree
 
+**Pull Request** (PR):
+Ein **Inkrement**, das das Team dem Produkt hinzufügen will, und der Einstieg dazu, wie es gebaut wurde. Er entsteht lokal und so früh wie möglich (Skill `start-pr`): Sein Datensatz `.minimap/pull-requests/<id>.md` ist der PR, mit eindeutiger, nie wiederverwendeter ID (`pr-<slug>-<hash>`), einem Besitzer, optional Mitarbeitenden, einer *Stufe*, seinem *Arbeitsstand* (Branch, Basis, Worktree; je PR ein Worktree, damit mehrere Inkremente nebeneinander laufen), Kommentaren und, sobald gepusht, der Verknüpfung mit GitHub (Nummer und Adresse, sonst keine). Regeln für bereit und fertig in `DEFINITION_OF_READY.md` und `DEFINITION_OF_DONE.md`, Labels in `.minimap/pr-labels.json`.
+_Avoid_: Merge Request, Änderung (allein), Branch (das ist nur sein Teil im Git)
+_English_: pull request
+
+**Stufe** (eines Pull Requests):
+Wie weit ein Pull Request ist, genau eine zur Zeit: *ideation* (umrissen), *design* (Grilling, Clickdummy), *refinement* (in baubare Tickets geschnitten), *in-development* (wird gebaut), *in-review* (fertig und geprüft, wartet auf Review). Auf GitHub das Label `stage:<stufe>`, im Datensatz das Feld `stage`. Die Skills rücken sie nur vorwärts (Skill `stage-pr`); zurück geht es auf Wort des Nutzers oder nach einer abgelehnten Abnahme. `done` ist keine Stufe, sondern das Zeichen der Abnahme neben *in-review*. Nicht zu verwechseln mit der *Spalte* eines Tickets, die im Ticket ebenfalls `stage` heißt.
+_Avoid_: Phase, Status (das ist der Triage-Stand eines Tickets), Spalte
+_English_: stage
+
 **Hauptordner**:
 Der Ordner, den das Fenster zeigt, im Unterschied zu seinen Worktrees. Bei Git der Haupt-Checkout. Steht er auf dem Branch, von dem Worktrees abzweigen, heißt es *Basis von n Worktrees*.
 _Avoid_: Main-Checkout (in der Oberfläche), Original
