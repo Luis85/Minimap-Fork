@@ -1,6 +1,6 @@
-# 06: PR-Übersicht und Navigation bauen
+# 06: PR-Übersicht im Projekt und im Arbeitsstand
 
-**What to build:** Die abgenommene Ansicht mit Einstieg, Filtern und unabhängiger PR-Anlage umsetzen.
+**What to build:** Eine gemeinsame Liste projektweit und auf einen Arbeitsstand gefiltert anbieten.
 
 **Type:** task
 
@@ -10,9 +10,9 @@
 
 ## Abnahmekriterien
 
-- [ ] Die Navigation zählt nur PRs mit Handlungsbedarf und jeden davon einmal. Leere Listen und fehlende Treffer haben eigene Texte.
-- [ ] Status, Feature, Autor, Reviewer und Zielbranch sind kombinierbar. Der Rückweg erhält Filter und Auswahl.
-- [ ] Anlage ohne Ticket und Feature prüft Quelle, Ziel und aktive PRs.
+- [ ] Zwei Arbeitsstände mit mehreren PRs zeigen korrekte offene und blockierte Anzahlen. Lokale und nicht zugeordnete PRs bleiben auffindbar.
+- [ ] Suche, Arbeitsstand, Stufe, Verantwortung, Blockierung und abgeschlossene PRs sind kombinierbar. Leerstand und keine Treffer sind unterscheidbar.
+- [ ] Der Arbeitsstand öffnet das Vorhaben, der Titel die Detailseite. Rückkehr erhält Filter, Auswahl und Scrollposition.
 
 ## Comments
 

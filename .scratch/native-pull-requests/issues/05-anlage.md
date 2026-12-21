@@ -1,6 +1,6 @@
-# 05: Feature oder Ticket mit Draft anlegen
+# 05: PR aus einem Arbeitsstand erstellen
 
-**What to build:** Die Anlage um Worktree, lokalen Draft und anschließende Session mit persönlichen Vorgaben erweitern.
+**What to build:** Die Anlage nach start-pr mit dem aktuellen Arbeitsstand und einer optionalen Auswahl aus seinem Umfang beginnen.
 
 **Type:** task
 
@@ -10,9 +10,9 @@
 
 ## Abnahmekriterien
 
-- [ ] Feature und Ticket lassen sich jeweils mit und ohne Session anlegen. Ein Draft ist vor dem ersten eigenen Commit möglich.
-- [ ] Ein Fehler nach Worktree-Anlage bietet Wiederholen und Fortfahren ohne PR. Beides erhält die Arbeit und startet höchstens eine Session im richtigen Ordner.
-- [ ] Bereits vorhandene Features, Tickets und Worktrees öffnen oder verknüpfen den PR. Der Draft ist lokal einsehbar und editierbar, auch ohne Remote.
+- [ ] Im leeren und im belegten Stand ist PR erstellen erreichbar. Die Vorschau zeigt Titel, Umfang, Branch, Basis, Arbeitskopie und Veröffentlichungsziel.
+- [ ] Nach Bestätigung verweist der neue Record auf den Stand. Der PR öffnet sich im Detail und erscheint in beiden Listen.
+- [ ] Abbruch vor Bestätigung bleibt folgenlos. Nach Teilerfolg setzt ein erneuter Versuch ohne doppelte Records oder Worktrees fort. Die lokale Anlage funktioniert ohne GitHub.
 
 ## Comments
 

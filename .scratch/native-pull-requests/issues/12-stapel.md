@@ -10,6 +10,7 @@
 
 ## Abnahmekriterien
 
+- [ ] Explizite Blocker aus blocked_by sind von Branch-Abhängigkeiten unterscheidbar. Zwei PRs im selben Arbeitsstand sind zunächst unabhängig.
 - [ ] Ein dreistufiger Stapel zeigt direkte Nachfolger. Zyklische oder mehrdeutige Daten führen zu einem Hinweis statt einer Endlosschleife.
 - [ ] Nach Zielwechsel werden Abhängigkeiten aktualisiert. Ein noch benötigter Branch ist gegen Aufräumen geschützt.
 

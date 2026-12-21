@@ -10,6 +10,7 @@
 
 ## Abnahmekriterien
 
+- [ ] sync-prs bewahrt arbeitsstand und die Ticketauswahl. Ein importierter PR ohne Arbeitsstand erscheint unter „Ohne Zuordnung“.
 - [ ] Zwei Änderungen seit dem letzten Abgleich fordern eine Auswahl. Wiederholung verdoppelt keine Kommentare.
 - [ ] Lokale Checks, interne Prüfnotizen und Sessions fehlen in jeder ausgehenden Nutzlast. Eine Veröffentlichung braucht Bestätigung.
 - [ ] Tests mit simuliertem GitHub decken Offlinebetrieb, Verbindungswechsel und widersprüchliche Zustände ab. Ein externer Status startet keinen lokalen Merge.

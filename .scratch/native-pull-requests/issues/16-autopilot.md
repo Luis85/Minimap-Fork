@@ -10,6 +10,7 @@
 
 ## Abnahmekriterien
 
+- [ ] Ein Lauf behält die ursprüngliche Zuordnung zu Arbeitsstand, PR und Worktree. Pausierte Arbeitsstände erhalten keine automatischen Änderungen.
 - [ ] Mit deaktivierten Optionen bleibt der bisherige Ticketablauf erhalten. Wiederanlauf erzeugt weder einen zweiten Draft noch ein doppeltes Review.
 - [ ] Manuelle Beschreibungsteile bleiben erhalten. Fehler sind sichtbar. Der Autopilot erteilt keine Freigabe und führt keinen Merge aus.
 

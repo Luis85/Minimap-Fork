@@ -1,6 +1,6 @@
-# 03: PRs im Hauptordner sicher verwalten
+# 03: PR-Records über Worktrees hinweg lesen
 
-**What to build:** Eine gemeinsame Ablage für Hauptordner und verknüpfte Worktrees über Dateiport und IPC bereitstellen.
+**What to build:** Die versionierten Records des Projekts über die Arbeitskopien hinweg zusammenführen.
 
 **Type:** task
 
@@ -10,9 +10,9 @@
 
 ## Abnahmekriterien
 
-- [ ] Zwei gleichzeitige Anlagen vergeben verschiedene Nummern. Für denselben Quellbranch entsteht höchstens ein aktiver PR.
-- [ ] Externe Änderungen werden sichtbar. Eine veraltete Bearbeitung überschreibt keine fremde Fassung. Fehlerhafte Dateien lassen sich öffnen und reparieren.
-- [ ] Die lokale Ausschlussregel wird nur nach Zustimmung einmal ergänzt. Bereits erfasste Dateien werden gemeldet und bleiben erfasst.
+- [ ] Ein nur im zusätzlichen Worktree vorhandener Draft erscheint in der Übersicht. Kopien derselben ID erscheinen einmal.
+- [ ] Abweichende konkurrierende Fassungen, fehlerhafte Records und unbekannte Versionen werden sichtbar und nicht ungefragt überschrieben.
+- [ ] Eine bestätigte Zuordnung übersteht erneutes Lesen und sync-prs. Bestehende Abschnitte und fremde Felder bleiben erhalten.
 
 ## Comments
 

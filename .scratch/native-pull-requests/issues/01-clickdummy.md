@@ -1,6 +1,6 @@
-# 01: PR-Abläufe im Clickdummy abnehmen
+# 01: Vom Arbeitsstand zum PR und zurück
 
-**What to build:** Erproben, wie leicht der Wechsel zwischen Überblick, Review und Merge fällt.
+**What to build:** Den bisherigen geführten Review in einen neuen Clickdummy mit zwei Arbeitsständen einbetten.
 
 **Type:** prototype
 
@@ -8,13 +8,14 @@
 
 ## Abnahmekriterien
 
-- [ ] Im [Clickdummy](../prototype/pr-fluss/clickdummy.html) A, B und C mit den Pfeiltasten vergleichen und die bevorzugte Ansicht mit Begründung festhalten.
-- [ ] Ein Feature mit Worktree und Draft anlegen, den Fehler beim Speichern simulieren und ohne Duplikat erneut versuchen.
-- [ ] Den Stapel aufklappen, einen Diff kommentieren, Agenten-Feedback bearbeiten und als Mensch freigeben.
-- [ ] Checks abschließen, Squash bestätigen, aufräumen und den Verlauf wiederfinden. GitHub-Verknüpfung herstellen und trennen.
-- [ ] Abweichungen und offene Bedienfragen vor der Umsetzung im Kommentar festhalten.
+- [ ] Im leeren Arbeitsstand einen PR anlegen und für den zweiten, parallelen PR einen zusätzlichen Worktree wählen.
+- [ ] Von der gefilterten zur projektweiten Übersicht wechseln, ein Detail öffnen und mit erhaltener Auswahl zurückkehren.
+- [ ] Den CSV-Fall geführt prüfen. Nach dem simulierten Merge bleiben Arbeitsstand, Haupt-Worktree und zweiter PR sichtbar.
 
 ## Comments
+
+2026-12-21 · Die folgenden Beobachtungen betreffen den früheren Feature-Einstieg.
+
 
 Grundlage sind die [Spezifikation](../spec.md) und der [Umsetzungsplan](../specs/umsetzung.md).
 

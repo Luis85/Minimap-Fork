@@ -10,6 +10,7 @@
 
 ## Abnahmekriterien
 
+- [ ] Geführt prüfen zeigt im PR-Detail Erwartung, Ergebnis, Nachweis und nach einer Korrektur die Änderung seit der letzten Prüfung.
 - [ ] Eine Zeilennotiz bleibt nach einer Verschiebung am ursprünglichen Diff auffindbar. Blockierende Diskussionen können beantwortet und erledigt werden.
 - [ ] Ein neuer Quellcommit entwertet die Freigabe. Eine geänderte Zielspitze verlangt eine erneute Integrationsprüfung.
 - [ ] Ein Agent kann Befunde melden. Ein geändertes Statusfeld allein autorisiert keinen Merge.

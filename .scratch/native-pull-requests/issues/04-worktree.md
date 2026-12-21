@@ -1,6 +1,6 @@
-# 04: PRs an Branch und Worktree finden
+# 04: Haupt-Worktree und parallele PRs verwalten
 
-**What to build:** Vorhandene und fremde Worktrees über ihren aktuellen Branch zuordnen und fehlende Verknüpfungen reparieren.
+**What to build:** Im Arbeitsstand die Hauptarbeitskopie und die Arbeitskopien der einzelnen PRs unterscheiden.
 
 **Type:** task
 
@@ -10,9 +10,9 @@
 
 ## Abnahmekriterien
 
-- [ ] Branchwechsel zeigt den passenden PR, ohne den bisherigen umzuhängen. Ein fehlender Branch und ein fehlender Worktree sind unterscheidbar.
-- [ ] Ein PR bleibt nach Aufräumen lesbar. Wiederherstellung und erneute Zuordnung erfordern eine eindeutige Auswahl.
-- [ ] Ein Worktree ohne Branch erhält einen Hinweis. Das erneute Öffnen eines geschlossenen PRs berücksichtigt aktive Konkurrenten.
+- [ ] Ein erster PR kann den freien Haupt-Worktree nutzen. Zwei parallele PRs haben getrennte Quellbranches und Arbeitskopien.
+- [ ] Die Auswahl eines PRs ändert weder Checkout noch laufende Sessions. Ein belegter Branch verhindert eine doppelte Anlage.
+- [ ] Fehlende Arbeitskopie, fehlender Branch und Ordner ohne Git sind unterscheidbar. Erneute Verknüpfung erhält die Arbeitsstand-ID.
 
 ## Comments
 

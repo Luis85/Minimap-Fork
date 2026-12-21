@@ -1,6 +1,6 @@
-# 07: PR-Details und Branchvergleich anzeigen
+# 07: PR-Detailseite mit Kontext und Vergleich
 
-**What to build:** Beschreibung, Verlauf, Kontext, Commits und Änderungen im Hauptbereich zugänglich machen.
+**What to build:** Dasselbe Detail aus Arbeitsstand und Übersicht öffnen. Überblick und Änderungen beziehen sich auf das gewählte Inkrement.
 
 **Type:** task
 
@@ -10,9 +10,9 @@
 
 ## Abnahmekriterien
 
-- [ ] Der Diff vergleicht den gemeinsamen Vorfahren mit der Quellspitze. Uncommittierte Arbeit wird getrennt ausgewiesen.
-- [ ] Leerer Draft, Binärdatei und fehlender Vergleichsstand haben unterscheidbare Anzeigen. Die Session bleibt parallel nutzbar.
-- [ ] Zielwechsel aktualisiert den Vergleich, protokolliert den Wechsel und entwertet die Freigabe.
+- [ ] Kopf, Quell- und Zielbranch, Stufe, Verantwortung und Blocker passen zum PR. Arbeitsstand, Tickets, Sessions und Übergaben sind erreichbar.
+- [ ] Öffnen bleibt lesend. Fortsetzen zeigt Ziel-Worktree und mögliche Änderungen durch continue-pr vor Ausführung. Andere PRs bleiben unberührt.
+- [ ] Der Diff vergleicht gemeinsamen Vorfahren und Quellspitze. Lokale Änderungen, leerer Draft, Binärdatei und fehlende Basis sind unterscheidbar. Ein Zielwechsel entwertet die Freigabe.
 
 ## Comments
 

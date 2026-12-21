@@ -1,6 +1,6 @@
-# 02: PR-Dateien und Zustandswechsel modellieren
+# 02: Arbeitsstand mit Board-Umfang und PRs verbinden
 
-**What to build:** Den [Vertragsentwurf](../specs/vertrag.md) als versioniertes Schema mit reinen Übergangsregeln umsetzen.
+**What to build:** Den vorhandenen PR-Record v2 und die Arbeitsstand-ID gemäß [Vertrag](../specs/vertrag.md) zusammenführen.
 
 **Type:** task
 
@@ -8,9 +8,9 @@
 
 ## Abnahmekriterien
 
-- [ ] Eine Datei mit Umlauten, mehrzeiliger Diskussion und unbekannten Feldern übersteht Lesen und Schreiben ohne Inhaltsverlust.
-- [ ] Tests decken alle sieben Zustände, erneutes Öffnen, ungültige Übergänge und neue Quellcommits ab.
-- [ ] Ein fremder Versionsstand, doppelte IDs oder ungültige Pflichtfelder liefern einen unterscheidbaren Fehler und lösen keinen Schreibvorgang aus.
+- [ ] Tests zeigen null, einen und mehrere PRs je Stand sowie importierte Records ohne Bezug. Fremde IDs bleiben erhalten.
+- [ ] Epic, Feature und einzelnes Ticket lassen sich kombinieren. Überlappungen zählen einmal. Änderungen am Epic erweitern keine gespeicherte PR-Auswahl.
+- [ ] Die fünf Stufen, fehlende Stufe, Draft, Blocker und done sind unabhängig voneinander lesbar. Ein Wechsel wirkt nur auf den ausgewählten PR.
 
 ## Comments
 

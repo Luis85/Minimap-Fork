@@ -10,6 +10,7 @@
 
 ## Abnahmekriterien
 
+- [ ] Der Arbeitsstand bleibt offen. Der Haupt-Worktree bleibt erhalten. Vor dem Entfernen einer zusätzlichen Arbeitskopie sind laufende Sessions, andere PRs und ungesicherte Records geprüft.
 - [ ] Gleiche Spitzen eines neuen Drafts gelten nicht als Merge. Uneindeutiger Squash fordert Bestätigung.
 - [ ] Umhängen, nötiger Rebase und Löschen sind getrennte Entscheidungen. Bei Abbruch bleibt die bisherige Basis erhalten.
 - [ ] Nach Erfolg bleiben Diskussionen lesbar. Aufräumen beachtet offene Arbeit und bietet die Ticketabnahme separat an.
