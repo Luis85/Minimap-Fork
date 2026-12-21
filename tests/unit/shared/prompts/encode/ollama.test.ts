@@ -92,7 +92,7 @@ describe('ollamaUserText', () => {
   })
 
   it('prüft den Text mit dem Schutzsatz', () => {
-    expect(ollamaUserText(input({ text: ' \n' }), [])).toEqual({ reason: 'empty' })
+    expect(ollamaUserText(input({ text: ' \n' }), [])).toEqual({ text: ' \n' })
     expect(ollamaUserText(input({ text: 'x'.repeat(100_001) }), [])).toEqual({ reason: 'too-large' })
     expect(ollamaUserText(input({ text: 'a\r\nb\u0000' }), [])).toEqual({ text: 'a\nb' })
   })

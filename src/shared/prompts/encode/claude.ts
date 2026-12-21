@@ -6,15 +6,15 @@
  *   seine Anweisung aus `SKILL.md` als `instructions`, ein Bild (Anhang oder Blick) folgt als Block `image` in base64.
  *   `PromptInput` kennt die Felder der Oberfläche (Art, Version, Seite …) nicht, darum kommen die Verweise in ihrer
  *   Reihenfolge neben der Eingabe; Inhalte, Bilder und Anweisungen nimmt der Kodierer der Reihe nach aus der Eingabe.
- * - Der Schutzsatz prüft die ganze Eingabe: Text bis `MAX_PROMPT` Zeichen, Steuerzeichen außer `\n` und `\t`
- *   entfernt, der ganze Auftrag bis 16 MiB. Höchstens 50 Verweise prüft schon `nativeStart`.
+ * - Der Schutzsatz prüft die ganze Eingabe: Text bis `MAX_PROMPT` Zeichen, sonst `USER_TEXT` (Steuerzeichen außer `\n`
+ *   und `\t` entfernt), der ganze Auftrag bis 16 MiB. Höchstens 50 Verweise prüft schon `nativeStart`.
  * - Inhalte des Nutzers gehen als JSON hinaus und werden nie nach Platzhaltern gelesen.
  */
 import { MAX_PROMPT } from '../../contract/values'
 import type { Refused } from '../../file-problem'
 import { imageNameOf, maxContextBytes } from '../../sessions/native-context'
 import type { ComposedInput } from '../compose'
-import { guardInput, type GuardRules } from '../guards'
+import { guardInput, USER_TEXT, type GuardRules } from '../guards'
 import type { PromptInput } from '../input'
 import type { PromptReason } from '../reasons'
 import type { WireReference } from './references'
@@ -23,7 +23,9 @@ const RULES: GuardRules = {
   limit: MAX_PROMPT,
   unit: 'chars',
   overflow: 'refuse',
-  controls: 'strip',
+  ...USER_TEXT,
+  // Die Messages-API weist einen Textblock nur aus Leerraum ab: hier bleibt ein leerer Text abgelehnt (`empty`).
+  allowEmpty: false,
   parts: { references: true, images: true, skills: true },
   contextBytes: maxContextBytes
 }

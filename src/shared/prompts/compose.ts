@@ -7,7 +7,7 @@
  */
 import type { Refused } from '../file-problem'
 import { PROMPT_CATALOGUE } from './catalogue'
-import { guardText, type GuardRules } from './guards'
+import { guardText, USER_TEXT, type GuardRules } from './guards'
 import type { PromptReason } from './reasons'
 import type { PromptTextId } from './texts/ids'
 
@@ -50,7 +50,7 @@ export const DECISION_JSON = JSON.stringify({
  * und Ende. Steuerzeichen außer `\n` und `\t` werden entfernt, nicht abgelehnt: Bisher ging jeder Turn durch, und als
  * Argument von `agy` wäre ein NUL ein Fehler beim Start.
  */
-const TURN_RULES: GuardRules = { limit: 64 * 1024, unit: 'bytes', overflow: 'clip', controls: 'strip' }
+const TURN_RULES: GuardRules = { limit: 64 * 1024, unit: 'bytes', overflow: 'clip', ...USER_TEXT }
 
 /** Entscheidung (`turn.decision`) vor dem Prompt; die Grenze gilt für beides, der Kopf mit der Entscheidung bleibt. */
 export function composeTurnPrompt(
