@@ -102,9 +102,9 @@ async function resolve(scope: Scope): Promise<Result> {
   if (found.value === root) return conflict
   const result = saved.output ? { value: saved.output } : await provision(scope, found.value, username)
   if ('reason' in result) return result
-  return read(scope, found.value, result.value)
+  return readTarget(scope, found.value, result.value)
 }
-async function read(scope: Scope, path: AbsolutePath, saved: Binding): Promise<Result> {
+async function readTarget(scope: Scope, path: AbsolutePath, saved: Binding): Promise<Result> {
   const list = await scope.service.list(scope.root)
   if ('reason' in list) return list
   const pr = list.value.items.find((item) => item.id === saved.id)
