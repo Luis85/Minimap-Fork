@@ -61,7 +61,7 @@ export function workContextParts(sources: WorkContextSources) {
         const listed = (await cli.listAgents()).find(({ sessionId }) => sessionId === session)
         return typeof listed?.pid === 'number' && listed.pid === ppid
       },
-      changed: () => broadcast(mcpEntries.changed, {})
+      changed: () => broadcast(mcpEntries.changed, { at: Date.now() })
     })
   )
   return { workContexts, workContextMcp }

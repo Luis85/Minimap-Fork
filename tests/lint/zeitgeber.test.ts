@@ -14,7 +14,7 @@ const TIMERS: Record<string, string> = {
     'Der Takt für files.poll der API v1: Eine Erweiterung sieht nach einer Datei, nicht nach einer Tatsache.',
   'src/main/adapters/electron/diagnostics.ts': 'Messwerte jede Sekunde, solange die Diagnose aufzeichnet.',
   'src/main/agent-inbox/autopilot-questions.ts':
-    'Wiederholt das Übernehmen offener Fragen, das an Läufen und Sessions scheitern kann; neue Stände der Inbox kommen über subscribe, nicht über die Uhr.',
+    'Wiederholt das Übernehmen offener Fragen, das an einer belegten Hintergrund-Session oder am Lauf scheitern kann; ob sie frei ist, fragt inspect beim Anbieter, und der Stand des Laufs steht in einer Datei, die kein Ereignis meldet. Neue Stände der Inbox kommen über subscribe, nicht über die Uhr (architecture/138 geprüft).',
   'src/main/agent-inbox/delivery-service.ts':
     'Sieht bei belegter Session oder fehlender Anmeldung erneut nach; beides meldet der Katalog nicht.',
   'src/main/agent-inbox/index.ts':
@@ -38,11 +38,11 @@ const TIMERS: Record<string, string> = {
   'src/main/sessions/native-verification.ts':
     'Sicherung neben dem Abo der Unterhaltung, bis der eigene Zug läuft; ein Zug ist keine Tatsache des Katalogs.',
   'src/main/studio/handoff-queue.ts':
-    'Status, Ort und Terminal der empfangenden Session vor dem Tippen; session.status-changed kennt weder Ort noch Terminal noch andere Anbieter.',
+    'Status, Ort und Terminal der empfangenden Session vor dem Tippen; session.status-changed kennt weder Ort noch Terminal noch andere Anbieter, und beides gehört nach Q31 nicht in die Nutzlast (architecture/138 geprüft).',
   'src/main/studio/handoff-results.ts':
-    'Status der Sessions aller Anbieter nach dem Senden; session.status-changed kommt nur aus der Abfrage von claude agents.',
+    'Status der Sessions aller Anbieter nach dem Senden; session.status-changed kommt für Terminal-Sessions nur aus der Abfrage von claude agents, andere Anbieter fehlen (architecture/138 geprüft).',
   'src/main/studio/token-blocks.ts':
-    'Wartende Token-Blöcke, bis die Session frisch gefragt frei ist und kein Auftrag wartet (design-systems/08); das fragt der Block selbst, session.status-changed trägt weder Aufträge noch andere Anbieter.',
+    'Wartende Token-Blöcke, bis die Session frisch gefragt frei ist und kein Auftrag wartet (design-systems/08); das fragt der Block selbst, session.status-changed trägt weder Aufträge noch andere Anbieter (architecture/138 geprüft).',
   'src/main/system-monitor/monitor.ts': 'Quelle von system-monitor.pressure-changed: Sie misst die Last des Systems.',
   'src/renderer/src/components/sessions/NativeAutomations.vue':
     'Liest die Automationen einer nativen Session alle 10 s nach, solange niemand bearbeitet; sie stehen in den Daten des Anbieters, nicht im Katalog.',

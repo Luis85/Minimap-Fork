@@ -95,7 +95,10 @@ describe('Route des lokalen MCP-Zugangs (Ticket 69)', () => {
     })
     expect(await route.redeem()).toMatchObject({ reply: { bound: true } })
     expect(await route.call(workContextMcp.grant, { id, binding, use: 'target' }, page)).toMatchObject({ value: {} })
-    expect(route.sent).toContainEqual({ channel: workContexts.accessChanged.channel, value: { id } })
+    expect(route.sent).toContainEqual({
+      channel: workContexts.accessChanged.channel,
+      value: { id, at: expect.any(Number) }
+    })
     expect(await route.call(workContextMcp.revoke, { binding }, page)).toMatchObject({ value: { state: 'revoked' } })
     const access = await route.call(workContexts.access, { id }, page)
     expect(access).toMatchObject({ value: { grants: [{ revoked: expect.any(Number) }] } })

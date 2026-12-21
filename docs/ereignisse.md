@@ -150,11 +150,25 @@ Reine Änderungssignale („lies neu“) gibt es nicht: Ein Kanal `state` ohne W
 
 Seit architecture/135 laufen diese Tatsachen über den Katalog statt über eigene Kanäle: `extension.disabled` (statt `user-extensions.disabled`), `extension.reloaded` (statt `user-extensions.reloaded`), `ticket.review-changed` (statt `workflow.independent-review-changed`) und `mcp-endpoint.token-renewed` (statt `mcp-endpoint.token-changed`, ohne Token). Zwei Signale wurden Zustand: `native.mail-changed` trägt den Stand der Post, `workflow-runs.changed` die Revision des Teils der Ansicht (`runs` oder `triggers`). Dieser bleibt neben `workflow.*`, weil die Ereignisse der Läufe nur Wechsel der Phase melden, keine Testläufe und keine Prüfläufe im Hintergrund. `browser.closed` und `browser.source-changed` sind Befehle an das Fenster, dem der Tab gehört.
 
-**Offen:** Die Kanäle der Arbeitskontexte (`work-contexts.*` außer `work-contexts.changed`, `work-context-continuations.changed`, `work-context-events.changed`, `work-context-mcp.changed`, `work-context-sources.changed`, `work-context-deletion.deleted`) kamen mit `main` nach architecture/135. Sie sagen den Fenstern „lies dieses Element neu“ und stehen deshalb vorerst als `command`; nach der Regel oben werden sie Ereignisse des Katalogs oder tragen ihren Stand.
+**Arbeitskontexte (architecture/138):** Ihre Kanäle sagten den Fenstern „lies dieses Element neu“ und standen als `command`. Seit architecture/138 sind sie `state` und tragen ihren Stand: `at`, wann der Kern die Transaktion bestätigt hat (`confirmedAt` in `src/shared/contract/work-contexts.ts`), dazu die Kennung (`id` oder `session`), wo es eine gibt. Das sind `work-contexts.lifecycle-changed`, `.relinked`, `.structure-changed`, `.milestones-changed`, `.access-changed`, `.assignments-changed`, `.sessions-changed`, `.suggestions-changed`, `work-context-continuations.changed`, `work-context-events.changed`, `work-context-mcp.changed`, `work-context-sources.changed` und `work-context-deletion.deleted`. Ereignisse des Katalogs wurden sie nicht: Sie gehen nur an die Fenster der Umgebung, Erweiterungen und Workflows sollen die Kennungen der Arbeitsstände nicht sehen.
+
+**Befehle mit Grund:** Unter `command` sagt kein Kanal nur „lies neu“. Der Lint-Test findet jeden Befehl, dessen Name eine Tatsache nennt (Perfekt auf `-ed`, oder `exit`) oder der nichts trägt; er muss in dieser Liste stehen (`COMMANDS` im Test):
+
+| Kanal | Grund |
+|---|---|
+| `browser.closed` | An das eine Fenster, dem der Tab gehört: die Fläche des Gasts schließen. |
+| `browser.source-changed` | An das eine Fenster des Tabs: neu laden oder „Neue Version verfügbar“ zeigen; die Datei meldet `files.changed` allen. |
+| `extension-api.start-asked` | An das Fenster der Umgebung: den Dialog „Neue Session“ mit der Vorlage der Erweiterung öffnen. |
+| `extension-host.called` | Aufruf des eigenen Vertrags einer Instanz im Host, vom Renderer-Teil über den Kern. |
+| `extension-host.ping` | Bitte um ein Lebenszeichen; die Antwort `alive` ist die Auskunft. |
+| `app.command-requested` | Befehl aus dem Menü an das eine Fenster, das ihn ausführt. |
+| `app.leave-requested` | Frage an die Oberfläche, ob sie gehen darf, mit der Kennung der Antwort. |
+| `terminal.opened`, `git.looked` | Wie unter „Paare mit Grund“. |
+| `preview.link-requested` | Ein Link aus der HTML-Vorschau an das Fenster, das sie zeigt; das Fenster fragt erst. |
 
 ### Abonnenten im Hauptprozess
 
-Wer im Hauptprozess auf eine Tatsache des Katalogs wartet, abonniert sie über `localEvents` (`src/main/page/local-events.ts`, `on`, `once`, `every`, mit `where`), nicht über eine eigene Hörerliste. Seit architecture/135 folgen das Menü der App (`src/main/menu/menu.ts`) und der Erweiterungs-Host (`src/main/app/extension-host-parts.ts`) dem Schalter der Liste über `extension.enabled` und `extension.disabled` mit `where: { reason: 'switched-off' }`, statt `settings.onSet('disabledPlugins')`. Diese Hörerlisten bleiben, mit Grund:
+Wer im Hauptprozess auf eine Tatsache des Katalogs wartet, abonniert sie über `localEvents` (`src/main/page/local-events.ts`, `on`, `once`, `every`, mit `where`), nicht über eine eigene Hörerliste. Wer einen ganzen Stand meldet, den andere Teile des Hauptprozesses brauchen, meldet ihn über die eine Form `createStateSource` (`src/main/page/state-source.ts`, architecture/138): so `board.watch.onSnapshot`, `worktrees.onViewsChanged`, `sessions.onListed` und die Übersicht der nativen Sessions (`native.onChanged`, `sessions.overview.onChanged`). Jede andere Menge von Zuhörern im Hauptprozess außerhalb der Adapter steht mit Grund in `tests/lint/zustandsquellen.test.ts`; eine neue scheitert dort, ebenso ein überholter Eintrag (Probe im Test). Seit architecture/135 folgen das Menü der App (`src/main/menu/menu.ts`) und der Erweiterungs-Host (`src/main/app/extension-host-parts.ts`) dem Schalter der Liste über `extension.enabled` und `extension.disabled` mit `where: { reason: 'switched-off' }`, statt `settings.onSet('disabledPlugins')`. Diese Hörerlisten bleiben, mit Grund:
 
 | Hörerliste | Wer hört | Grund |
 |---|---|---|
@@ -167,7 +181,7 @@ Wer im Hauptprozess auf eine Tatsache des Katalogs wartet, abonniert sie über `
 
 ### Zeitgeber mit Grund
 
-Polling, das eine Tatsache des Katalogs sucht, gibt es nicht. Jede Datei unter `src/` mit `setInterval(`, `useInterval(` oder `poll` aus `src/shared/util/follow.ts` steht mit Grund in `tests/lint/zeitgeber.test.ts`; eine neue Datei ohne Eintrag scheitert, ein überholter Eintrag auch. Erlaubt sind Uhren und Zeitpläne, Lebenszeichen, die Quellen eines Ereignisses selbst (die Wächter von Git und Arbeitskopien, die Messung der Systemlast) und Blicke auf etwas, das der Katalog nicht meldet (eine offene Vorschau, Stashes, Kontingente, Teams einer nativen Session). Der Takt von 5 s der Workflows bedient seit architecture/129 nur Zeitpläne und Zeitgeber.
+Polling, das eine Tatsache des Katalogs sucht, gibt es nicht. Jede Datei unter `src/` mit `setInterval(`, `useInterval(` oder `poll` aus `src/shared/util/follow.ts` steht mit Grund in `tests/lint/zeitgeber.test.ts`; eine neue Datei ohne Eintrag scheitert, ein überholter Eintrag auch. Erlaubt sind Uhren und Zeitpläne, Lebenszeichen, die Quellen eines Ereignisses selbst (die Wächter von Git und Arbeitskopien, die Messung der Systemlast) und Blicke auf etwas, das der Katalog nicht meldet (eine offene Vorschau, Stashes, Kontingente, Teams einer nativen Session). Der Takt von 5 s der Workflows bedient seit architecture/129 nur Zeitpläne und Zeitgeber. Geprüft in architecture/138 und geblieben, weil die Ereignisse ihre Bedingung nicht abdecken: die Übernahme offener Fragen durch den Autopiloten (`agent-inbox/autopilot-questions.ts`: ob die Hintergrund-Session frei ist, fragt sie beim Anbieter, der Lauf steht in einer Datei) und die Zustellung des Studios (`studio/handoff-queue.ts`, `handoff-results.ts`, `token-blocks.ts`: Ort, Terminal, Aufträge und andere Anbieter trägt `session.status-changed` nicht, und Ort oder Terminal gehören nach Q31 nicht in eine Nutzlast).
 
 ## Ereignisse der Kern-Erweiterungen
 
