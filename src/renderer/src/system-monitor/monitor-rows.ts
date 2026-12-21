@@ -5,7 +5,7 @@
  * Linie hat für jede Zeile dieselbe Skala von 0 bis 100 %.
  */
 import { m, currentLocale } from '../composables/use-i18n'
-import { memoryText } from '../util/format'
+import { memoryText } from '../util/memory-text'
 import {
   appProcessOrder,
   monitorProcesses,
