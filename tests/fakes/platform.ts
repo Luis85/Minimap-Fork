@@ -76,6 +76,7 @@ async function addWorktree(args: readonly string[], answers: RecordedGit[], repo
   if (repo) await copyCheckedIn(repo, path)
   if (repo && answers.some((item) => item.linkedCheckout && argsMatch(item.args, args))) {
     await writeFile(join(path, '.git'), 'gitdir: ' + join(repo, '.git') + '\n')
+    answers.push({ args: ['symbolic-ref', '--quiet', '--short', 'HEAD'], cwd: path, stdout: branch + '\n' })
   }
   const gitPath = isWindows ? path.replaceAll('\\', '/') : path
   const entry = `worktree ${gitPath}\nHEAD ${'e'.repeat(40)}\nbranch refs/heads/${branch}\nlocked\n\n`

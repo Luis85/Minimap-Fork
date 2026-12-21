@@ -305,9 +305,16 @@ export function usePackageRepo(startPage) {
 async function packageDraft(folder) {
   const names = (await readdir(folder)).filter((name) => name.startsWith('package-lieferung-'))
   expect(names).toHaveLength(1)
-  const dir = join(folder, names[0], '.minimap', 'pull-requests')
+  if (!names[0]) throw new Error('Der Paket-Worktree fehlt.')
+  const checkout = join(folder, names[0])
+  const dir = join(checkout, '.minimap', 'pull-requests')
   const files = await readdir(dir)
   expect(files).toHaveLength(1)
+  if (!files[0]) throw new Error('Der lokale PR fehlt.')
+  for (const ticketName of ['02-zwei.md', '03-drei.md']) {
+    const copied = await readFile(join(checkout, '.scratch', 'alpha', 'issues', ticketName), 'utf8')
+    expect(copied).toBe(await readTicket(ticketName))
+  }
   const text = await readFile(join(dir, files[0]), 'utf8')
   expect(text).toContain('branch: minimap/' + names[0])
   return text
