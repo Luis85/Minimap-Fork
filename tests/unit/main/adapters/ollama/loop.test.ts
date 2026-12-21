@@ -121,6 +121,19 @@ describe('Die Schleife von Ollama', () => {
     expect(record.kinds().indexOf('thinking-delta')).toBeLessThan(record.kinds().indexOf('text-delta'))
   })
 
+  it.each([
+    ['ein Skill', { kind: 'skill', id: 'pruefen' }, 'unsupported'],
+    ['ein angehängtes Bild', { kind: 'attachment', name: 'bild.PNG' }, 'unsupported'],
+    ['der Blick des Fensters', { kind: 'glance' }, 'unsupported'],
+    ['eine Datei ohne Inhalt', { kind: 'file', entry: 'README.md' }, 'invalid-input']
+  ] as const)('lehnt %s vor dem Senden ab (cli-aufrufe/21)', async (_, reference, reason) => {
+    const { fake, cwd, made, record, sessionId } = await opened()
+    const input = { ...startInput(sessionId, cwd, 'Sieh dir das an'), references: [reference] }
+    expect(await made.native.start(input)).toEqual({ reason })
+    expect(chatBodies(fake.requests)).toEqual([])
+    expect(record.events).toEqual([])
+  })
+
   it('bietet im Profil „nur lesen“ nur die lesenden Werkzeuge an', async () => {
     const { fake, cwd, made, record, sessionId } = await opened()
     const input = startInput(sessionId, cwd, 'Lies', { profile: 'read-only' })

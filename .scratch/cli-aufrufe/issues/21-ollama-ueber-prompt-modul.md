@@ -18,3 +18,4 @@
   - Prüfung: review · Suche im Code · manual
 
 ## Comments
+- 2026-12-21 (Umsetzung, Writer): Kodierer `shared/prompts/encode/ollama.ts` (`ollamaSystem`, `ollamaUserText`), Texte `ollama.*` in de und en; `AGENTS.md` über `{{agents}}` in `ollama.agents`, gekürzt mit Kopf, `[…]` und Ende (einziger englischer Unterschied: `system-schreibend-lang.en.txt`); Bilder (auch der Blick) und Skills `unsupported-part`, am Anbieter weiter `unsupported`; Verweise kommen als Objekte der Oberfläche neben dem `PromptInput`, damit die JSON-Zeilen Byte für Byte bleiben.

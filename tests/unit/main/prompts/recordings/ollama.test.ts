@@ -1,18 +1,23 @@
 /**
- * Aufzeichnung des heutigen Texts (cli-aufrufe/14): Ollama, eigene Schleife.
- * - Systemprompt aus `systemPrompt` (`adapters/ollama/prompt.ts`), mit festem Arbeitsordner, mit und ohne Werkzeuge,
- *   mit `AGENTS.md` und mit einer über 16 000 Zeichen langen, die heute am Ende abgeschnitten wird.
+ * Aufzeichnung (cli-aufrufe/14, umgestellt in 21): Ollama, eigene Schleife, in beiden Sprachen.
+ * - Systemprompt aus `systemPrompt` (`adapters/ollama/prompt.ts`, Kodierer `shared/prompts/encode/ollama.ts`), mit
+ *   festem Arbeitsordner, mit und ohne Werkzeuge, mit `AGENTS.md`, mit einer genau an der Grenze von 16 000 Zeichen und
+ *   mit einer längeren, die der Schutzsatz kürzt (Kopf, `[…]`, Ende; bis 21 am Ende abgeschnitten).
  * - Der Körper der ersten Anfrage an `/api/chat` (`chatBody` in `chat-wire.ts`, Nachricht des Nutzers aus `userText`
  *   in `conversation.ts`), aufgenommen am Fake-Server wie in `loop.test.ts`. Der Arbeitsordner ist dort ein
  *   temporärer Ordner; er steht in der Aufzeichnung als `<arbeitsordner>`.
- * Die Werkzeuge in der Anfrage kommen aus dem Ersatz des Registers (`tests/fakes/local-tools.ts`), nicht aus dem echten.
- * Bilder und Skills nimmt der Weg nicht (heute `unsupported`), darum ohne Fall dafür.
+ * Englisch ist der Wortlaut von vor dem Umzug in den Katalog, Deutsch ist neu (P2). Die Texte kommen über
+ * `createPrompts` wie in der App. Die Werkzeuge in der Anfrage kommen aus dem Ersatz des Registers
+ * (`tests/fakes/local-tools.ts`), nicht aus dem echten. Bilder und Skills ergeben keinen Text (`encode/ollama.test.ts`).
  */
-import { afterEach, expect, it } from 'vitest'
+import { afterEach, describe, expect, it } from 'vitest'
 import { parse } from 'valibot'
 import { nativeStart } from '@src/shared/sessions/native-provider'
 import { systemPrompt } from '@src/main/adapters/ollama/prompt'
+import { createPrompts } from '@src/main/prompts'
+import { LANGUAGES, type Language } from '@src/shared/i18n'
 import type { AbsolutePath } from '@src/shared/brands'
+import type { PromptTextOf } from '@src/shared/prompts/text-of'
 import {
   chatBodies,
   cleanUp,
@@ -28,28 +33,50 @@ import { expectGolden } from '@tests/unit/shared/prompts/golden'
 
 afterEach(cleanUp)
 
+/** Die Texte in `language` wie in der App, ohne Abweichungen. */
+function textIn(language: Language): PromptTextOf {
+  const appData = { readChecked: () => ({ ok: true as const, value: {} }), update: () => {} }
+  const prompts = createPrompts({ appData, language: () => language, log: { info: () => {}, warn: () => {} } })
+  return (id) => prompts.filled(id)
+}
+
 const cwd = '/projekt' as AbsolutePath
 const files = (text?: string) => ({
   readText: async () => (text === undefined ? { reason: 'missing' as const } : { text, version: 'v1' })
 })
 const tools = ['read_file', 'list_files', 'search', 'write_file', 'edit_file']
 
-it('Systemprompt ohne Werkzeuge und ohne AGENTS.md', async () => {
-  expectGolden('ollama/system-ohne-werkzeuge.en.txt', await systemPrompt(files(), { cwd, tools: [], writes: false }))
-})
+describe.each(LANGUAGES)('Systemprompt (%s)', (language) => {
+  const text = textIn(language)
 
-it('Systemprompt nur lesend, mit AGENTS.md', async () => {
-  const prompt = await systemPrompt(files('# Regeln\nKurz antworten.\n'), {
-    cwd,
-    tools: tools.slice(0, 3),
-    writes: false
+  it('ohne Werkzeuge und ohne AGENTS.md', async () => {
+    const prompt = await systemPrompt(files(), { cwd, tools: [], writes: false }, text)
+    expectGolden(`ollama/system-ohne-werkzeuge.${language}.txt`, prompt)
   })
-  expectGolden('ollama/system-lesend-agents.en.txt', prompt)
-})
 
-it('Systemprompt mit Einzelfreigabe und langer AGENTS.md', async () => {
-  const agents = 'Regel. '.repeat(2300) + 'Letzte Regel.'
-  expectGolden('ollama/system-schreibend-lang.en.txt', await systemPrompt(files(agents), { cwd, tools, writes: true }))
+  it('nur lesend, mit AGENTS.md', async () => {
+    const prompt = await systemPrompt(
+      files('# Regeln\nKurz antworten.\n'),
+      { cwd, tools: tools.slice(0, 3), writes: false },
+      text
+    )
+    expectGolden(`ollama/system-lesend-agents.${language}.txt`, prompt)
+  })
+
+  it('mit Einzelfreigabe und langer AGENTS.md, gekürzt mit Kopf, Marke und Ende', async () => {
+    const agents = 'Regel. '.repeat(2300) + 'Letzte Regel.'
+    const prompt = await systemPrompt(files(agents), { cwd, tools, writes: true }, text)
+    expect(prompt).toContain('\n[…]\n')
+    expect(prompt.endsWith('Letzte Regel.')).toBe(true)
+    expectGolden(`ollama/system-schreibend-lang.${language}.txt`, prompt)
+  })
+
+  it('mit AGENTS.md genau an der Grenze von 16 000 Zeichen', async () => {
+    const agents = 'Regel. '.repeat(2284) + 'Letzte Regel'
+    expect(agents).toHaveLength(16_000)
+    const prompt = await systemPrompt(files(agents), { cwd, tools, writes: true }, text)
+    expectGolden(`ollama/system-agents-grenze.${language}.txt`, prompt)
+  })
 })
 
 /** Ersetzt den temporären Arbeitsordner in allen Zeichenketten. */
@@ -61,21 +88,16 @@ function placeholder(value: unknown, folder: string): unknown {
   return value
 }
 
-it('Systemprompt mit AGENTS.md genau an der Grenze von 16 000 Zeichen', async () => {
-  const agents = 'Regel. '.repeat(2284) + 'Letzte Regel'
-  expect(agents).toHaveLength(16_000)
-  expectGolden('ollama/system-agents-grenze.en.txt', await systemPrompt(files(agents), { cwd, tools, writes: true }))
-})
-
 /** Der Körper der ersten Anfrage an `/api/chat` für einen Start mit Verweisen und ihren Inhalten. */
 async function firstChat(
   prompt: string,
   references: unknown[],
-  contents: { index: number; text: string }[]
+  contents: { index: number; text: string }[],
+  text?: PromptTextOf
 ): Promise<unknown> {
   const fake = await server()
   const { data, cwd: folder } = await folders()
-  const made = provider(fake.port, data)
+  const made = provider(fake.port, data, undefined, undefined, text)
   const record = recorder()
   const sessionId = newSession()
   expect(await made.native.open({ sessionId, accountId: local, cwd: folder }, record.emit)).toHaveProperty('value')
@@ -86,16 +108,17 @@ async function firstChat(
   return placeholder(first, folder)
 }
 
-it('erste Anfrage an /api/chat mit Verweisen als JSON-Zeilen', async () => {
+it.each(LANGUAGES)('erste Anfrage an /api/chat mit Verweisen als JSON-Zeilen (%s)', async (language) => {
   const body = await firstChat(
     'Wie heißt das Projekt?',
     [
       { kind: 'file', entry: 'README.md' },
       { kind: 'quote', text: 'Zitat aus dem Gespräch' }
     ],
-    [{ index: 0, text: '# Projekt\n' }]
+    [{ index: 0, text: '# Projekt\n' }],
+    textIn(language)
   )
-  expectGolden('ollama/chat-verweise.en.json', body)
+  expectGolden(`ollama/chat-verweise.${language}.json`, body)
 })
 
 it('erste Anfrage mit Zeilen, Prüfzeile und Anhang ohne Bild', async () => {
