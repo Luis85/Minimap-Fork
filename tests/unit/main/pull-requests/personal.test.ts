@@ -126,6 +126,8 @@ it('behält nach Neustart den eingerichteten Stand auch bei geändertem Login un
     await writeFile(join(pr.worktree!, '.minimap', 'pull-requests', pr.id + '.md'), '\nNotiz', { flag: 'a' })
     await run(root, 'commit', '--allow-empty', '-m', 'Basis')
     expect(ok(await resume()).sync).toBe('dirty')
+    parts.workContexts.assignments = async () => ({ value: [] })
+    expect(await resume()).toEqual({ reason: 'conflict' })
   } finally {
     await rm(folder, { recursive: true, force: true })
   }

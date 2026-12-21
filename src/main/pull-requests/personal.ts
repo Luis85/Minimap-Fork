@@ -63,6 +63,13 @@ async function provision(scope: Scope, path: AbsolutePath, username: string): Pr
   return saved === 'saved' ? { value } : unavailable
 }
 
+async function assigned(scope: Scope, path: AbsolutePath, saved: Binding) {
+  const links = await scope.parts.workContexts.assignments(scope.root)
+  if (!('value' in links)) return false
+  return links.value.some(
+    (link) => link.contextId === saved.contextId && link.path === path && link.status === 'present'
+  )
+}
 async function advance(scope: Scope, path: AbsolutePath, saved: Binding, pr: PullRequest): Promise<Result> {
   const { parts, root } = scope
   const { username } = saved
@@ -74,6 +81,7 @@ async function advance(scope: Scope, path: AbsolutePath, saved: Binding, pr: Pul
   return synchronize(scope, path, saved, pr)
 }
 async function synchronize(scope: Scope, path: AbsolutePath, saved: Binding, pr: PullRequest): Promise<Result> {
+  if (!(await assigned(scope, path, saved))) return conflict
   const { parts, root, git } = scope
   const { username } = saved
   const branch = 'workspaces/' + username
