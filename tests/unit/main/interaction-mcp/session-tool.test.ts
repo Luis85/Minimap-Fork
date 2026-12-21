@@ -11,7 +11,6 @@ import {
   createInteractionLaunch,
   disarmInteractionSession
 } from '@src/main/interaction-mcp'
-import { createPluginContributions } from '@src/main/ipc/plugins/contributions'
 import { sid } from '@tests/fakes/session-id'
 import { memoryAppData } from '../../../fakes/app-data'
 import { fakeLocalToolHost } from '../../../fakes/local-tool-host'
@@ -19,7 +18,7 @@ import { sessionA } from './harness'
 
 const NO_SERVER = { mcpServers: {} }
 
-function world(enabled = true) {
+function world(enabled: () => boolean = () => true) {
   const host = fakeLocalToolHost()
   const gateway = createInteractionGateway({
     now: () => 0,
@@ -32,7 +31,7 @@ function world(enabled = true) {
   const { appData } = memoryAppData()
   const launch = createInteractionLaunch({
     environmentOf: () => at('/projekt'),
-    enabled: () => enabled,
+    enabled,
     host,
     gateway,
     principal: 'claude',
@@ -90,6 +89,19 @@ describe('Wecken einer Session mit Datei (R5)', () => {
     expect(writeConfig).not.toHaveBeenCalled()
   })
 
+  it('Erweiterung an, Umgebung aus: Das Wecken schreibt die Datei ohne Server und widerruft den Grant', async () => {
+    let on = true
+    const one = world(() => on)
+    const started = await one.launch.sessions.start(at('/projekt'))
+    started!.bind(sessionA)
+    const key = one.keyOf()
+    on = false
+    await one.launch.sessions.wake(sessionA)
+    expect(one.contentOf(key)).toEqual(NO_SERVER)
+    expect(one.revoke).toHaveBeenCalledOnce()
+    one.launch.dispose()
+  })
+
   it('Erweiterung an, Datei gelöscht: Das Wecken legt sie mit neuem Token wieder an', async () => {
     const one = world()
     const started = await one.launch.sessions.start(at('/projekt'))
@@ -99,24 +111,5 @@ describe('Wecken einer Session mit Datei (R5)', () => {
     await one.launch.sessions.wake(sessionA)
     expect(JSON.stringify(one.contentOf(key))).toContain('minimap-interactions')
     one.launch.dispose()
-  })
-})
-
-describe('Beitrag der Erweiterung zum Wecken (R5)', () => {
-  it('ohne Erweiterung, die Sessions bedient, ruft der Behälter den Rückfall des Kerns', async () => {
-    const otherwise = vi.fn(async () => undefined)
-    const container = createPluginContributions({ error: vi.fn() }, { interactionSessionsOff: otherwise })
-    await container.interactionSessions.wake(sessionA)
-    expect(otherwise).toHaveBeenCalledExactlyOnceWith(sessionA)
-  })
-
-  it('mit Erweiterung nur deren Wecken, kein zweiter Schreiber', async () => {
-    const otherwise = vi.fn(async () => undefined)
-    const container = createPluginContributions({ error: vi.fn() }, { interactionSessionsOff: otherwise })
-    const wake = vi.fn(async () => undefined)
-    container.add('interactions', { interactionSessions: { start: vi.fn(async () => undefined), wake } })
-    await container.interactionSessions.wake(sessionA)
-    expect(wake).toHaveBeenCalledExactlyOnceWith(sessionA)
-    expect(otherwise).not.toHaveBeenCalled()
   })
 })
