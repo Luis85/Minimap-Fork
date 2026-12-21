@@ -103,7 +103,7 @@ export function findPrRecord<T extends { branch?: unknown; github?: { number?: u
   records: (T | null | undefined)[],
   target: string
 ): T | null | undefined
-export function prRefOf(sources: { target: string; record?: any; remote?: any; also?: string[] }): ResolvedPr
+export function prRefOf(sources: { target: string; record?: unknown; remote?: unknown; also?: string[] }): ResolvedPr
 export function prWorktrees(porcelain: string, pr: PrRef): string[]
 export function projectDirs(
   names: string[],
