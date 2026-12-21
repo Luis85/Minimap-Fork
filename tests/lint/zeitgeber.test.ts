@@ -19,6 +19,8 @@ const TIMERS: Record<string, string> = {
     'Sieht bei belegter Session oder fehlender Anmeldung erneut nach; beides meldet der Katalog nicht.',
   'src/main/agent-inbox/index.ts':
     'Der Branch der Arbeitskopie für die Ablage der Inbox, auch ohne Fenster (Agenten über MCP); git.branch-changed kommt nur vom Wächter eines Fensters.',
+  'src/main/autopilot/guard-store.ts':
+    'Die Sperre des Ordners kann ein anderer Prozess ohne Fenster freigeben, auch durch einen Absturz. Dafür gibt es kein Ereignis im Prozess der App.',
   'src/main/explorer/preview-watch.ts':
     'Stand der einen offenen Vorschau, auch bei Ersetzen und Verweisen (performance/01); files.changed folgt keinem Verweis.',
   'src/main/git/branch-watch.ts':

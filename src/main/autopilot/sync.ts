@@ -1,14 +1,14 @@
 import type { AbsolutePath } from '../../shared/brands'
 import type { RemoteClaim } from '../../shared/autopilot/queue'
 import type { AutopilotConfig } from '../../shared/autopilot/config'
-import type { SyncResult } from '../ports/git-autopilot'
+import type { SyncState } from '../ports/git-autopilot'
 /** Je Ordner eine Frist. Geholt wird in der seriellen Lesung des Wächters. */
 export function syncSchedule(later: (ms: number, run: () => void) => () => void, read: () => void) {
   let cancel: (() => void) | undefined
   let closed = false
   let claims: RemoteClaim[] = []
   let pending = false
-  let problem: SyncResult['problem']
+  let problem: SyncState['problem']
   function request() {
     pending = true
     read()
@@ -40,7 +40,7 @@ export function syncSchedule(later: (ms: number, run: () => void) => () => void,
       cancel?.()
     },
     problem: () => problem,
-    async beforeRead(sync: () => Promise<SyncResult>, config: () => AutopilotConfig) {
+    async beforeRead(sync: () => Promise<SyncState>, config: () => AutopilotConfig) {
       if (!pending || !config().on) return false
       pending = false
       const result = await sync()
@@ -57,12 +57,12 @@ type Issues = ReadonlyMap<string, 'dirty' | 'diverged'>
 export interface SyncHooks {
   synced?(root: AbsolutePath, event: 'fetched' | 'advanced' | 'offline'): void
   afterFetch?(root: AbsolutePath, remote: string, active: () => boolean): Promise<Issues>
-  sync?(root: AbsolutePath, active: () => boolean): Promise<SyncResult>
+  sync?(root: AbsolutePath, active: () => boolean): Promise<SyncState>
 }
 
 export function syncReader(hooks: SyncHooks, root: AbsolutePath, active: () => boolean) {
   let issues: Issues | undefined
-  function report(result: SyncResult) {
+  function report(result: SyncState) {
     if (result.problem === 'offline') hooks.synced?.(root, 'offline')
     if (result.remote) hooks.synced?.(root, 'fetched')
     if (result.advanced) hooks.synced?.(root, 'advanced')

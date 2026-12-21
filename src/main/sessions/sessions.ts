@@ -46,7 +46,7 @@ interface ListState {
 
 /** Was die Sessions-Daten von außen brauchen. Kommt aus dem Zusammenbau (app/compose.ts). */
 interface SessionSources {
-  headless?: boolean
+  headlessRoot?: AbsolutePath | undefined
   enabled?(): boolean
   platform: Pick<HostPlatform, 'id'>
   cli: Pick<ClaudeCli, 'listAgents'>
@@ -102,7 +102,7 @@ interface SessionSources {
  * beobachten und zwischenspeichern, gehört zu diesem Objekt; ein Test legt sein eigenes an.
  */
 export function createSessions({
-  headless = false,
+  headlessRoot,
   platform,
   cli,
   data,
@@ -190,16 +190,14 @@ export function createSessions({
     schedulePush()
   }
 
-  function hasOpenWindow(): boolean {
-    return headless || !!registry.startPage() || registry.environmentPages().length > 0
-  }
+  const hasSubscribers = () => !!headlessRoot || !!registry.startPage() || registry.environmentPages().length > 0
 
-  // Ohne offenes Fenster ruht die Abfrage.
+  // Ohne Fenster und ohne Autopilot ruht die Abfrage.
   function watchedActivity(): ActivityWatch {
     if (!activity) {
       const created = watchActivity(
         { cli, data, log, background, events: sessionSource },
-        () => hasOpenWindow() && enabled(),
+        () => hasSubscribers() && enabled(),
         schedulePush,
         isAttached,
         isStopping,
@@ -433,7 +431,7 @@ export function createSessions({
 
   /** Liest den Stand jedes offenen Fensters; ohne offenes Fenster nichts. */
   async function readListState(): Promise<ListState | undefined> {
-    if (!hasOpenWindow()) return undefined
+    if (!hasSubscribers()) return undefined
     // Vor dem Lesen vergeben (architecture/82), siehe `revision`.
     const counted = ++revision
     try {
@@ -472,6 +470,7 @@ export function createSessions({
 
   /** Meldet `onListed` jede Umgebung, deren Fenster eben ihren Stand bekamen. */
   function announceListed(state: ListState): void {
+    if (headlessRoot) listedListeners.emit(headlessRoot)
     for (const { path } of state.windows) listedListeners.emit(path)
   }
 

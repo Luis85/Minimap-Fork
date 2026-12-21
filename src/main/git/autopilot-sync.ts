@@ -2,7 +2,7 @@ import type { RemoteClaim } from '../../shared/autopilot/queue'
 import { parseCheckoutStatus } from '../../shared/git/checkout-status'
 import type { GitCli, GitRun } from '../ports/git-cli'
 
-import type { SyncResult } from '../ports/git-autopilot'
+import type { SyncState } from '../ports/git-autopilot'
 import { parseWorktreeList } from '../../shared/git/worktree-output'
 function output(run: GitRun) {
   return 'reason' in run || run.exitCode !== 0 ? undefined : run.stdout
@@ -27,7 +27,7 @@ export async function synchronize(
   root: string,
   readClaims: ReadClaims,
   active: () => boolean = () => true
-): Promise<SyncResult> {
+): Promise<SyncState> {
   const refs = output(await git.upstream(root))
   if (refs === undefined) return { problem: 'offline' }
   const branch = tracked(refs)

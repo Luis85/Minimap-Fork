@@ -210,7 +210,7 @@ function build(parts: AppParts, shell: AppShell<AppIpcEvent>, failure: StartFail
   const { sessions, actions } = wireSessions(
     { platform, cli, data: claudeData, terminals, worktrees: git.worktrees },
     {
-      headless: !!headless,
+      headlessRoot: headless?.root,
       enabled: () => providers.agents().some(({ id }) => preferences.active(id)),
       appData,
       registry,

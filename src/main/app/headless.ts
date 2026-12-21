@@ -34,7 +34,7 @@ function observeHeadless(
     sessions: Pick<Sessions, 'watchStatus'>
     worktrees: Pick<GitInternals['worktrees'], 'show'>
     board: Pick<Board, 'watch'>
-    autopilot: Pick<Autopilot, 'attach' | 'touch'>
+    autopilot: Pick<Autopilot, 'attach'>
   },
   boardRoot: string
 ) {
@@ -43,9 +43,6 @@ function observeHeadless(
   worktrees.show(run.root, owner, scopeOf)
   board.watch.showWorkflow(run.root, boardRoot, owner)
   autopilot.attach(run.root, owner)
-  // Es gibt keinen Renderer, der bei einer neuen Sessionliste nachfragt.
-  const timer = setInterval(() => autopilot.touch(run.root), 2500)
-  scopeOf(owner).own({ dispose: () => clearInterval(timer) })
   run.ready()
 }
 
