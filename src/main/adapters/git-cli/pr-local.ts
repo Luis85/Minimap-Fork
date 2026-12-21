@@ -70,7 +70,7 @@ export async function compare(run: GitCall, env: string, pr: BranchPair): Promis
   ])
   if (!head || !base) return { reason: 'missing' }
   if (folder === undefined) return { reason: 'busy' }
-  const [diff, log, dirty, integrated] = await Promise.all([
+  const [integrated, diff, log, dirty] = await Promise.all([
     integratedHead(run, env, head, base),
     run(env, ['diff', '--no-ext-diff', '--no-textconv', '--no-color', base + '...' + head, '--']),
     run(env, ['log', '--no-show-signature', '--format=%h %s', '-100', base + '..' + head, '--']),
