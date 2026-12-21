@@ -16,10 +16,10 @@ const WHERE_TEXT = 4_096
 
 const whereText = v.pipe(v.string(), v.maxLength(WHERE_TEXT))
 
-/**
- * Ein Präfix für eine Kennung. Exportiert, weil die Deklarationen von `events.subscribe` ihn beim Namen nennen
- * (Typenpaket, `scripts/lib/extension-api-types.mjs`); ohne Export bricht ihr Erzeugen, `EventsApi` würde `unknown`.
- */
+/** Ein Präfix für eine Kennung. */
+// Exportiert, weil die Deklaration von `events` (subscribe.ts) den Namen braucht; sonst erzeugt das Typenpaket
+// `subscribe.d.ts` nicht (scripts/lib/extension-api-types.mjs).
+// fallow-ignore-next-line unused-type
 export interface WherePrefix {
   readonly prefix: string
 }

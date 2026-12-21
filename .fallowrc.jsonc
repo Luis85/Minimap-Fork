@@ -100,10 +100,7 @@
   // Exporte bleiben gemeldet (quality/12, Entscheidung 4).
   "ignoreExports": [
     { "file": "src/shared/i18n/de/**", "exports": ["*"] },
-    { "file": "src/shared/i18n/en/**", "exports": ["*"] },
-    // Nur für die Deklarationen des Typenpakets (scripts/lib/extension-api-types.mjs): `events` nennt den Typ beim
-    // Namen; ohne Export fiele `EventsApi` dort auf `unknown` (tests/unit/main/adapters/extension-tools/vendor.test.ts).
-    { "file": "src/shared/contract/events/where.ts", "exports": ["WherePrefix"] }
+    { "file": "src/shared/i18n/en/**", "exports": ["*"] }
   ],
   // Schwellen ausdrücklich (fallow-Standard, quality/12, Entscheidungen 5 und 6):
   // Duplikate ab 5 Zeilen / 50 Tokens, Komplexität zyklomatisch 20, kognitiv 15.
