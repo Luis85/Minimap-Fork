@@ -36,6 +36,21 @@ export const PROMPT_TEXT_SPECS = {
     placeholders: [],
     locked: ['reply', 'no_reply', 'delegate', 'request_human'].map(schema)
   },
+  // Inbox (cli-aufrufe/18, `shared/prompts/inbox.ts`): Rahmen und Abschnittsnamen; Rolle, Vorlage, Auftrag und Verlauf
+  // sind Inhalte des Nutzers, die der Code dahinter setzt.
+  /** Werkzeugsatz des verwalteten Turns; die Namen der Werkzeuge braucht das Modell wörtlich. */
+  'inbox.frame': { placeholders: [], locked: [schema('read_thread'), schema('send_message')] },
+  /** Satz zur parallelen Delegation (`continuation`); die Felder liest das Schema der Entscheidung. */
+  'inbox.delegation': { placeholders: [], locked: [schema('delegate'), schema('targets')] },
+  'inbox.section.role': { placeholders: [] },
+  'inbox.section.recipients': { placeholders: [] },
+  'inbox.section.assignment': { placeholders: ['from'] },
+  'inbox.section.references': { placeholders: [] },
+  'inbox.section.history': { placeholders: [] },
+  'inbox.section.thread': { placeholders: ['thread', 'message', 'actor'] },
+  'inbox.section.requirements': { placeholders: [] },
+  'inbox.section.parent': { placeholders: ['id'] },
+  'inbox.section.recent-history': { placeholders: [] },
   /** Auftrag der unabhängigen Prüfung; die Urteilswörter liest `latestReviewVerdict`. */
   'review.independent': {
     placeholders: [],
