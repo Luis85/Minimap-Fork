@@ -56,7 +56,7 @@ function markOf(kind: 'added' | 'removed' | 'context'): { symbol: string; label:
         <td class="text">{{ line.text }}</td>
       </tr>
       <tr v-if="hunk.header" class="hunk">
-        <td v-for="side in sides" :key="side" class="number"></td>
+        <td :colspan="sides.length" class="number"></td>
         <td class="mark"></td>
         <td class="text">{{ hunk.header }}</td>
       </tr>

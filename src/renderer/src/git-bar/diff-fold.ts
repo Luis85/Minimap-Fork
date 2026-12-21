@@ -14,7 +14,7 @@ const MIN_GAP = 3
 /** So viele gleiche Zeilen bleiben neben einer Änderung stehen. */
 const KEEP = 1
 
-export interface FoldedDiff {
+interface FoldedDiff {
   view: DiffView
   gaps: ReviewLine[][]
 }

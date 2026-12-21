@@ -12,7 +12,7 @@ type Labels = Messages['workflows']['skillDialog']
 type Setting = Extract<SkillHint, { reason: 'setting-dropped' }>['setting']
 
 /** Der Name eines Elements zu seiner ID; ohne Namen die ID. */
-export type ElementName = (id: string) => string
+type ElementName = (id: string) => string
 
 const named = (name: string | undefined) => name?.trim() || undefined
 
@@ -78,8 +78,7 @@ export function splitShared(lists: readonly (readonly string[])[]): { shared: st
 }
 
 /** Ein Ziel, für das der Dialog schreibt: nicht beim Entfernen und nicht gesperrt. */
-export const writesTarget = (target: SkillTargetStatus, mode: SkillMode) =>
-  mode !== 'remove' && !targetLocked(target, mode)
+const writesTarget = (target: SkillTargetStatus, mode: SkillMode) => mode !== 'remove' && !targetLocked(target, mode)
 
 /** Formfehler und Hinweise als Zeilen. */
 export interface SkillFindings {
