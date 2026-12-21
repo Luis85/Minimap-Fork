@@ -1,4 +1,5 @@
-// Der Projekt-Workflow .minimap/workflows/pr-lebenszyklus.bpmn: freie Stufen um eine Drehscheibe, je ein Skill, Entscheidungen bei Menschen.
+// Der Projekt-Workflow .minimap/workflows/pr-lebenszyklus.bpmn: freie Stufen um eine Drehscheibe, je ein Skill, Entscheidungen bei Menschen;
+// vor jeder Wahl holt ein Agent den Stand von main und fragt, wie es weitergeht.
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
@@ -16,6 +17,8 @@ function definition() {
 const HUB = 'wahl'
 const GATEWAY = 'wohin'
 const BACK = 'zurueck'
+const FETCH = 'holen'
+const INTERVIEW = 'interview'
 const STAGES = ['ideation', 'design', 'refinement', 'in-development', 'in-review']
 
 function target(value: string) {
@@ -35,6 +38,8 @@ describe('Projekt-Workflow PR-Lebenszyklus', () => {
     )
     expect(skills).toEqual([
       'start-pr',
+      'continue-pr',
+      'continue-pr',
       'ready-for-orchestrator',
       'implement-feature',
       'prepare-pr-review',
@@ -46,9 +51,7 @@ describe('Projekt-Workflow PR-Lebenszyklus', () => {
 
   it('erreicht von der Drehscheibe jede Stufe, und jede Stufe setzt sich mit stage-pr und führt zurück', () => {
     const { nodes, flows } = definition()
-    expect(flows).toContainEqual(expect.objectContaining({ sourceId: 'starten', targetId: HUB }))
     expect(flows).toContainEqual(expect.objectContaining({ sourceId: HUB, targetId: GATEWAY }))
-    expect(flows.filter((f) => f.sourceId === BACK).map((f) => [f.targetId, f.condition])).toEqual([[HUB, undefined]])
     for (const [index, stage] of STAGES.entries()) {
       const id = target(stage)
       const task = nodes.find((n) => n.id === id)
@@ -56,6 +59,25 @@ describe('Projekt-Workflow PR-Lebenszyklus', () => {
       expect(flows.find((f) => f.sourceId === GATEWAY && f.targetId === id)?.name).toBe(`${index + 1} ${stage}`)
       expect(flows.filter((f) => f.sourceId === id).map((f) => f.targetId)).toEqual([BACK])
     }
+  })
+
+  it('holt nach dem Start und auf jedem Rückweg erst den Stand von main und fragt, bevor die Stufe gewählt wird', () => {
+    const { nodes, flows } = definition()
+    const into = (id: string) => flows.filter((f) => f.targetId === id).map((f) => f.sourceId)
+    const out = (id: string) => flows.filter((f) => f.sourceId === id).map((f) => [f.targetId, f.condition])
+    expect(into(FETCH)).toEqual(['starten', BACK])
+    expect(out('starten')).toEqual([[FETCH, undefined]])
+    expect(out(BACK)).toEqual([[FETCH, undefined]])
+    expect(out(FETCH)).toEqual([[INTERVIEW, undefined]])
+    expect(out(INTERVIEW)).toEqual([[HUB, undefined]])
+    expect(into(HUB)).toEqual([INTERVIEW])
+    for (const id of [FETCH, INTERVIEW]) {
+      const task = nodes.find((n) => n.id === id)
+      expect(task?.kind).toBe('prompt')
+      expect(task?.settings?.['skill']).toBe('continue-pr')
+    }
+    expect(nodes.find((n) => n.id === FETCH)?.name).toBe('Stand von main holen')
+    expect(nodes.find((n) => n.id === INTERVIEW)?.name).toBe('Wie weiter? (Interview)')
   })
 
   it('erreicht Zwischenstand und Blocker jederzeit, ohne die Stufe zu ändern', () => {
@@ -103,13 +125,18 @@ describe('Projekt-Workflow PR-Lebenszyklus', () => {
     const def = definition()
     let { state, commands } = ok(startWorkflow(def, 'r'))
     const visited: string[] = []
+    const resume = [undefined, undefined]
     for (const outputs of [
       undefined,
+      ...resume,
       { ziel: 'in-development' },
       undefined,
+      ...resume,
       { ziel: 'design' },
       undefined,
+      ...resume,
       { ziel: 'tippfehler' },
+      ...resume,
       { ziel: 'done' },
       undefined,
       { fertig: true },
@@ -118,7 +145,19 @@ describe('Projekt-Workflow PR-Lebenszyklus', () => {
       visited.push(commands[0]?.nodeId ?? '')
       ;({ state, commands } = next(def, state, { kind: 'complete', ...ref(state), ...(outputs ? { outputs } : {}) }))
     }
-    expect(visited).toEqual(['starten', HUB, 'bauen', HUB, 'entwerfen', HUB, HUB, 'abnahme', 'urteil', 'mergen'])
+    const choice = [FETCH, INTERVIEW, HUB]
+    expect(visited).toEqual([
+      'starten',
+      ...choice,
+      'bauen',
+      ...choice,
+      'entwerfen',
+      ...choice,
+      ...choice,
+      'abnahme',
+      'urteil',
+      'mergen'
+    ])
     expect(state.status).toBe('completed')
   })
 })

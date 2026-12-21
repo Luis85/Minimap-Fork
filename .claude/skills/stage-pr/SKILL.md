@@ -15,7 +15,7 @@ A PR is in exactly one **stage** at a time (**Stufe** in `GLOSSARY.md`), as the 
 | `in-development` | is being built | `implement-feature`, `implement-ticket`; back from review by `prove-pr-done` or `ready-for-dev-pr` |
 | `in-review` | is done and checked, waits for review | `prepare-pr-review` |
 
-The order is a recommendation that shows the product-development lifecycle, not a gate: a PR moves to any stage, forward or back, whenever the work changes (back to `design` after a finding in review, `refinement` again for a next increment, `in-development` early for a spike). A skill sets the stage of the work it does; when that moves the PR back, it says so in one line, and the user may keep the current stage instead. `done` is no stage: `prove-pr-done` sets it beside `stage:in-review`. Run the steps in order; each ends on its criterion.
+The order is a recommendation that shows the product-development lifecycle, not a gate: a PR moves to any stage, forward or back, whenever the work changes (back to `design` after a finding in review, `refinement` again for a next increment, `in-development` early for a spike). A skill sets the stage of the work it does; when that moves the PR back, it says so in one line, and the user may keep the current stage instead. `done` is no stage: `prove-pr-done` sets it beside `stage:in-review`. `continue-pr` recommends the next stage from this table after bringing in `main`. Run the steps in order; each ends on its criterion.
 
 ## 1. Find the PR
 
