@@ -190,6 +190,17 @@ describe('Baustein architecture', () => {
     expect(mounted.wrapper.get('[data-test="c4-details"] [role="status"]').text()).toBe('Datei nicht in der Umgebung')
   })
 
+  // Wie Review A17 bei den Datenknoten: Ein gescheiterter Abruf ist keine fehlende Datei.
+  it('nennt einen gescheiterten Abruf beim Öffnen eines Belegs als eigenes Wort', async () => {
+    const mounted = mount()
+    await mounted.wrapper.get<HTMLSelectElement>('[data-test="c4-view-select"]').setValue('code')
+    await press(element(mounted, 'entry'))
+    mounted.api.explorer.existingFiles.mockRejectedValue(new Error('IPC'))
+    await press(mounted.wrapper.get('[data-test="c4-open-source"]'))
+    expect(opened).not.toHaveBeenCalled()
+    expect(mounted.wrapper.get('[data-test="c4-details"] [role="status"]').text()).toBe('Stelle nicht geöffnet')
+  })
+
   // I14: Der Export nimmt die Sicht, die hier gezeigt ist; sie bleibt dabei lokal, nichts geht an den Hauptprozess.
   it('nennt dem Export die gezeigte Sicht', async () => {
     const mounted = mount()

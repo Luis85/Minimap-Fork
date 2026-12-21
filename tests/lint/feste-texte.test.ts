@@ -32,6 +32,14 @@ const allowed: { file: string; text: string; why: string }[] = [
   { file: '**/studio-handoffs.ts', text: 'Auftrag zurückhalten', why: 'Log: Name der Anfrage im Protokoll' },
   { file: '**/studio-notes.ts', text: 'Löschen', why: 'Log: Name der Anfrage im Protokoll' },
   { file: '**/stores/studio.ts', text: 'Prototyp öffnen', why: 'Log: Name der Anfrage im Protokoll' },
+  { file: '**/delivery-resume.ts', text: 'Lauf für eine Antwort starten', why: 'Log: Name des Schritts im Protokoll' },
+  { file: '**/use-interaction-handover.ts', text: 'Empfänger', why: 'Log: Name der Anfrage im Protokoll' },
+  { file: '**/use-interaction-handover.ts', text: 'Bestätigung', why: 'Log: Name der Anfrage im Protokoll' },
+  {
+    file: 'src/shared/interactions/c4/findings.ts',
+    text: 'ruft auf',
+    why: 'Daten: vage Aktion, die der Hinweis im Modell des Agenten erkennt, kein Oberflächentext'
+  },
   { file: '**/studio-design-system-apply.ts', text: 'Übernehmen-Auftrag', why: 'Log: Name der Anfrage im Protokoll' },
   { file: '**/studio-design-system-apply.ts', text: 'Hash zurücksetzen', why: 'Log: Name der Anfrage im Protokoll' },
   { file: '**/studio-design-system-apply.ts', text: 'Verknüpfung ändern', why: 'Log: Name der Anfrage im Protokoll' },

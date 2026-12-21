@@ -20,7 +20,7 @@ interface ExchangeSources {
 }
 
 /** Ohne Stände (Build ohne Pakete) ist jede Kopie ins Studio `missing`. */
-const NO_STANDS = { files: async () => ({ reason: 'missing' as const }) }
+const NO_SNAPSHOTS = { files: async () => ({ reason: 'missing' as const }) }
 
 export function studioExchangeOf(parts: ExchangeSources, core: ReturnType<typeof composeInteractions>) {
   const assignments = createStudioAssignments(parts.appData)
@@ -29,7 +29,7 @@ export function studioExchangeOf(parts: ExchangeSources, core: ReturnType<typeof
     now: Date.now,
     random: (bytes) => new Uint8Array(randomBytes(bytes)),
     files: parts.files,
-    stands: parts.ports.interactionStands?.(parts.appFiles) ?? NO_STANDS,
+    snapshots: parts.ports.interactionSnapshots?.(parts.appFiles) ?? NO_SNAPSHOTS,
     versions: (id) => core.controller.versions(id),
     sessionOf: (environment, prototypeId) => assignments.of(environment)[prototypeId],
     boundCaller: (environment, session) => core.gateway.boundCaller(environment, session),

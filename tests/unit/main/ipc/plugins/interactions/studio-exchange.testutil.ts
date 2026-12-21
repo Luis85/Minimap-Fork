@@ -12,7 +12,7 @@ import { composeInteractions } from '@src/main/ipc/plugins/interactions/parts'
 import { Scope } from '@src/main/lifecycle'
 import { createPrototype, prototypeEntry } from '@src/main/studio'
 import type { EnvironmentFiles } from '@src/main/ports/environment-files'
-import type { FrozenStands, InteractionFileCopies } from '@src/main/ports/interaction-packages'
+import type { FrozenSnapshots, InteractionFileCopies } from '@src/main/ports/interaction-packages'
 import { absolutePath, type EntryPath, type SessionId } from '@src/shared/brands'
 import { interactionIdFrom } from '@src/shared/interactions/ids'
 import type { Interaction } from '@src/shared/interactions/interaction'
@@ -112,7 +112,7 @@ const page = {
 
 /** `packages`: weitere Paketordner der Entwürfe, auch nach dem Aufbau ergänzbar (etwa eine Kopie unter `imports/`). */
 export async function exchangeSetup(
-  options: { stand?: FrozenStands; packages?: Record<string, Record<string, string>> } = {}
+  options: { snapshot?: FrozenSnapshots; packages?: Record<string, Record<string, string>> } = {}
 ) {
   const log = { error: vi.fn(), warn: vi.fn(), info: vi.fn(), debug: vi.fn() }
   const drafts = fakePackageDrafts(
@@ -153,7 +153,7 @@ export async function exchangeSetup(
   const project = projectFiles()
   const assigned = new Map<string, SessionId>()
   const live = createLiveGrants()
-  const stand: FrozenStands = options.stand ?? {
+  const snapshot: FrozenSnapshots = options.snapshot ?? {
     files: async (id, version) =>
       id === sourceId && version === 1
         ? new Map([['index.html' as EntryPath, encode('<h1>Fassung 1</h1>')]])
@@ -165,7 +165,7 @@ export async function exchangeSetup(
     now: () => tick++,
     random: (bytes) => new Uint8Array(bytes).fill(++random),
     files: project.port,
-    stands: stand,
+    snapshots: snapshot,
     versions: (id) => core.controller.versions(id),
     sessionOf: (_env, id) => assigned.get(id),
     boundCaller: (env, session) => core.gateway.boundCaller(env, session),

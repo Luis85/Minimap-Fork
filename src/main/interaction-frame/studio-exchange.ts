@@ -31,7 +31,7 @@ import { MAX_PROTOTYPE_NAME, readPrototypeText, type Prototype } from '../../sha
 import type { PrototypeSource } from '../../shared/studio/source'
 import type { InteractionAnswer, InteractionCaller } from '../ports/interaction-controller'
 import type { EnvironmentFiles } from '../ports/environment-files'
-import type { FrozenStands } from '../ports/interaction-packages'
+import type { FrozenSnapshots } from '../ports/interaction-packages'
 import type { SessionId } from '../../shared/brands'
 
 /** So oft sucht die Kopie eine freie ID, wenn der Ordner schon belegt ist. */
@@ -46,7 +46,7 @@ interface StudioExchangeParts {
   now(): number
   random(bytes: number): Uint8Array
   files: Pick<EnvironmentFiles, 'makeFolder' | 'createExclusive' | 'remove' | 'readText'>
-  stands: FrozenStands
+  snapshots: FrozenSnapshots
   /** Die gemerkten Fassungen einer Frage (Ticket 17). */
   versions(id: InteractionId): readonly StoredVersion[]
   /** Die Session eines Prototyps aus den App-Daten (N14); nie aus der Datei. */
@@ -94,7 +94,7 @@ async function freeFolder(
 }
 
 /** Schreibt die Dateien des Stands; scheitert eine, geht der neue Ordner wieder weg. */
-async function writeStand(
+async function writeSnapshot(
   parts: StudioExchangeParts,
   environment: AbsolutePath,
   folder: EntryPath,
@@ -116,12 +116,12 @@ async function writeStand(
 }
 
 /** Die gewählte Fassung mit ihrem eingefrorenen Stand und dessen Einstieg, sonst warum nicht. */
-async function standOf(parts: StudioExchangeParts, interaction: Interaction, version: number) {
+async function snapshotOf(parts: StudioExchangeParts, interaction: Interaction, version: number) {
   const chosen = versionOf(parts, interaction, version)
   if (!chosen) return fail('gone')
   const page = copyablePage(chosen.content)
   if ('reason' in page) return page
-  const files = await parts.stands.files(interaction.id, version)
+  const files = await parts.snapshots.files(interaction.id, version)
   if ('reason' in files) return files
   const entry = page.html === undefined ? page.entry : 'index.html'
   return [...files.keys()].includes(entry as EntryPath) ? { chosen, files, entry } : fail('missing')
@@ -145,7 +145,7 @@ async function createOffer(
 }
 
 /** Was ein neuer Prototyp unter `imports/` mitbringt: Titel der Fassung, Dateien und die Quelle zur neuen ID. */
-interface NewStand {
+interface NewSnapshot {
   title: string | undefined
   files: ReadonlyMap<EntryPath, Uint8Array>
   sourceOf(id: string): PrototypeSource | null
@@ -159,18 +159,18 @@ async function storePrototype(
   parts: StudioExchangeParts,
   environment: AbsolutePath,
   origin: { interactionId: InteractionId; title?: string | undefined; version: number },
-  stand: NewStand
+  snapshot: NewSnapshot
 ): Promise<{ prototype: Prototype; folder: EntryPath } | Failed> {
   const at = parts.now()
   const place = await freeFolder(parts, environment, at)
   if ('reason' in place) return place
-  if (!(await writeStand(parts, environment, place.folder, stand.files))) return fail('failed')
+  if (!(await writeSnapshot(parts, environment, place.folder, snapshot.files))) return fail('failed')
   const copiedAt = new Date(at).toISOString()
   const prototype: Prototype = {
     id: place.id,
-    name: (stand.title ?? parts.words().untitled).slice(0, MAX_PROTOTYPE_NAME),
+    name: (snapshot.title ?? parts.words().untitled).slice(0, MAX_PROTOTYPE_NAME),
     createdAt: copiedAt,
-    source: stand.sourceOf(place.id),
+    source: snapshot.sourceOf(place.id),
     origin: { ...origin, copiedAt }
   }
   const created = await parts.studio.createPrototype(parts.files, environment, prototype)
@@ -188,9 +188,9 @@ export function createStudioExchange(parts: StudioExchangeParts) {
     interaction: Interaction,
     version: number
   ): Promise<{ prototypeId: string; source: PrototypeSource } | Failed> {
-    const stand = await standOf(parts, interaction, version)
-    if ('reason' in stand) return stand
-    const { chosen, files, entry } = stand
+    const snapshot = await snapshotOf(parts, interaction, version)
+    if ('reason' in snapshot) return snapshot
+    const { chosen, files, entry } = snapshot
     const source = (id: string): PrototypeSource => ({ kind: 'file', path: importPathOf(id, entry) })
     const stored = await storePrototype(
       parts,
@@ -236,14 +236,14 @@ export function createStudioExchange(parts: StudioExchangeParts) {
   /** Der Inhalt zur Entscheidung: der Paketordner der Datei oder, wo der nicht geht, ihr HTML. */
   async function contentOf(workdir: AbsolutePath, path: string) {
     const segments = path.split('/')
-    const stand = { folder: segments.slice(0, -1).join('/'), entry: segments.at(-1) ?? '' }
+    const snapshot = { folder: segments.slice(0, -1).join('/'), entry: segments.at(-1) ?? '' }
     const words = parts.words()
-    const packaged = offerContentOf(stand, undefined, words)
+    const packaged = offerContentOf(snapshot, undefined, words)
     if (packaged) return { content: packaged }
     const entry = childEntry(ROOT_ENTRY, ...segments)
     const read = entry && (await parts.files.readText(workdir, entry, { maxBytes: INLINE_BYTES }))
     if (!read || 'reason' in read) return fail(read?.reason === 'too-large' ? 'too-large' : 'missing')
-    const inline = offerContentOf(stand, read.text, words)
+    const inline = offerContentOf(snapshot, read.text, words)
     return inline ? { content: inline } : fail('too-large')
   }
 

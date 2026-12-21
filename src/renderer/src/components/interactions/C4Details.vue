@@ -24,7 +24,8 @@ const emit = defineEmits<{ go: [viewId: string] }>()
 const messages = useMessages()
 const t = computed(() => messages.value.interactions.architecture)
 const openFile = useOpenFile()
-const notFound = ref(false)
+/** Warum der Beleg nicht aufging: Datei fehlt, oder der Abruf scheiterte (wie Review A17 bei den Datenknoten). */
+const notOpened = ref<'notFound' | 'openFailed'>()
 
 const element = computed(() => props.selected.element)
 const source = computed(() => sourceOf(element.value))
@@ -33,15 +34,20 @@ const touching = computed(() =>
 )
 
 watch(element, () => {
-  notFound.value = false
+  notOpened.value = undefined
 })
 
 async function open(): Promise<void> {
   const shown = source.value
   if (!shown) return
-  const [entry] = await api.explorer.existingFiles([shown.path]).catch(() => [null])
-  notFound.value = !entry
-  if (entry) await openFile(entry, { line: shown.line })
+  notOpened.value = undefined
+  const found = await api.explorer.existingFiles([shown.path]).catch(() => undefined)
+  const entry = found?.[0]
+  if (!entry) {
+    notOpened.value = found ? 'notFound' : 'openFailed'
+    return
+  }
+  await openFile(entry, { line: shown.line })
 }
 </script>
 
@@ -63,7 +69,7 @@ async function open(): Promise<void> {
           <button type="button" class="button quiet small" data-test="c4-open-source" @click="open">
             {{ t.openSource }}
           </button>
-          <span v-if="notFound" class="muted" role="status">{{ t.notFound }}</span>
+          <span v-if="notOpened" class="muted" role="status">{{ t[notOpened] }}</span>
         </template>
         <span v-else class="assumption" data-test="c4-assumption">{{ t.assumption }}</span>
       </dd>

@@ -144,7 +144,7 @@ export function exportHtml(document: ExportDocument, words: ExportDocumentWords,
     '<!DOCTYPE html>',
     `<html lang="${escapeHtml(words.document.lang)}"><head><meta charset="utf-8">`,
     `<meta http-equiv="Content-Security-Policy" content="${EXPORT_CSP}">`,
-    `<meta name="${EXPORT_FORMAT_NAME}" content="${escapeHtml(document.stand)}">`,
+    `<meta name="${EXPORT_FORMAT_NAME}" content="${escapeHtml(document.snapshot)}">`,
     `<title>${escapeHtml(name)}</title><style>${STYLE}</style></head>`,
     `<body>${parts.join('')}</body></html>`,
     ''

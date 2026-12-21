@@ -56,7 +56,7 @@ describe('Fassung ins Studio', () => {
     expect(await exchange.toStudio(ENV, source(), 2)).toEqual({ reason: 'gone' })
     const quick = { ...source(), content: { type: 'choice', question: 'x', options: [] } }
     expect(await exchange.toStudio(ENV, quick, 1)).toEqual({ reason: 'unsupported' })
-    const empty = await exchangeSetup({ stand: { files: async () => ({ reason: 'missing' }) } })
+    const empty = await exchangeSetup({ snapshot: { files: async () => ({ reason: 'missing' }) } })
     expect(await empty.exchange.toStudio(ENV, empty.source(), 1)).toEqual({ reason: 'missing' })
   })
 })

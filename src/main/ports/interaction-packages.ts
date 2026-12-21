@@ -135,7 +135,7 @@ export interface GuestCopies {
  * Studio. Liest nur, was unter `<Frage>/v<Fassung>/` schon liegt, nie neu aus dem Arbeitsordner: Eine Fassung ohne
  * Stand ist `missing`, statt die heutigen Dateien als frühere Fassung auszugeben.
  */
-export interface FrozenStands {
+export interface FrozenSnapshots {
   files(
     interactionId: string,
     version: number

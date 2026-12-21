@@ -19,8 +19,9 @@ import { QUICK_TYPE_NAMES } from '../quick'
  * 22: Kurztyp component, eine gespeicherte Definition mit neuem Gegenstand verwenden; Herkunft own (60, Q95).
  * 23: architecture nennt den Auftrag request architecture_order aus bestätigten Hinweisen (52).
  * 24: der Verweis `link` aus create_interaction im Einstieg (34); content.network noch nicht verfügbar in security (35).
+ * 25: `minimap.file` nennt auch `too-large` und `not-text` (Review B34).
  */
-export const DOCS_VERSION = 24
+export const DOCS_VERSION = 25
 
 export const DOC_TOPICS = [
   'index',
