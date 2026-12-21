@@ -3,12 +3,22 @@
  * zwei Ausnahmen von „gezeigt = gestartet“: Werte je Aufruf stehen als Platzhalter `<kennung>` (die Eingabe als
  * `<prompt>`), und geheime Werte (Tokens, als geheim markierte Zusatzvariablen) stehen gekürzt. Ohne Beispiel steht
  * jeder Eintrag je Aufruf mit Platzhalter da; mit einem Beispiel (`sample`) nur die, die dieser Aufruf setzt, in seiner
- * Form, so dass Einsetzen der Werte den gestarteten Aufruf ergibt.
+ * Form, so dass Einsetzen der Werte den gestarteten Aufruf ergibt. Mit einem Profil (cli-aufrufe/29) setzt seine
+ * Abbildung mit ihren Abweichungen die Werte, die sie nennt; Nutzerregeln stehen als Platzhalter.
  */
 import type { Refused } from '../file-problem'
 import { cliCallPath } from './catalog'
 import { composeCall } from './compose'
-import type { CallEntry, CallPath, CallValue, CallValues, CliCallReason, PathOverrides, PerCall } from './types'
+import type {
+  CallEntry,
+  CallPath,
+  CallValue,
+  CallValues,
+  ChosenProfile,
+  CliCallReason,
+  PathOverrides,
+  PerCall
+} from './types'
 
 interface PreviewVariable {
   name: string
@@ -49,10 +59,14 @@ function masked(entry: CallEntry, value: CallValue): CallValue {
 const settable = (entry: CallEntry) =>
   entry.kind !== 'env' && !entry.takes && (entry.role === 'call' || (entry.role === 'protocol' && entry.perCall))
 
-/** Die Werte je Aufruf als Platzhalter: aus dem Beispiel in seiner Form, ohne Beispiel jeder Eintrag als Wert. */
-function placeholderValues(path: CallPath, sample: CallValues | undefined): CallValues {
+/**
+ * Die Werte je Aufruf als Platzhalter: aus dem Beispiel in seiner Form, ohne Beispiel jeder Eintrag als Wert; ohne die
+ * Einträge, die das gewählte Profil setzt (die Werte je Aufruf kämen sonst nach ihm).
+ */
+function placeholderValues(path: CallPath, sample: CallValues | undefined, profile?: ChosenProfile): CallValues {
+  const mapped = new Set(profile ? (path.profiles ?? []).map((row) => row.entry) : [])
   const values: Record<string, CallValue> = {}
-  for (const entry of path.entries.filter(settable)) {
+  for (const entry of path.entries.filter((candidate) => settable(candidate) && !mapped.has(candidate.id))) {
     const value = sample ? sample[entry.id] : { value: '' }
     if (value !== undefined) values[entry.id] = masked(entry, value)
   }
@@ -88,14 +102,17 @@ function variables(path: CallPath, overrides: PathOverrides, sample: PerCall['en
 export function previewCall(
   pathId: string,
   overrides: PathOverrides,
-  sample?: PerCall
+  sample?: PerCall,
+  profile?: Pick<ChosenProfile, 'id' | 'shell'>
 ): CallPreview | Refused<CliCallReason> {
   const path = cliCallPath(pathId)
   if (!path) return { reason: 'path-unsupported' }
   const input = path.input && { kind: path.input, value: placeholder('prompt'), schema: placeholder('schema') }
-  const values = placeholderValues(path, sample?.values)
+  const values = placeholderValues(path, sample?.values, profile)
   const system = path.systems?.[0]
-  const plan = composeCall(pathId, overrides, { values, ...(input && { input }), ...(system && { system }) })
+  const chosen = profile && { ...profile, userRules: JSON.stringify(placeholder('permissions')) }
+  const perCall = { values, ...(input && { input }), ...(system && { system }), ...(chosen && { profile: chosen }) }
+  const plan = composeCall(pathId, overrides, perCall)
   if ('reason' in plan) return plan
   return {
     path: pathId,

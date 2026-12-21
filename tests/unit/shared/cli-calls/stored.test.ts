@@ -6,7 +6,14 @@ import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
 import { readCliCallFile } from '@src/shared/cli-calls/overrides'
-import { pathsOf, readCliCallPaths, withEntry, withPaths } from '@src/shared/cli-calls/stored'
+import {
+  pathsOf,
+  readCliCallPaths,
+  withEntry,
+  withPaths,
+  withProfile,
+  withProfileEntry
+} from '@src/shared/cli-calls/stored'
 
 const FIXTURES = join(import.meta.dirname, '../../../../fixtures/cli-aufrufe/cli-calls-json')
 const fixture = (name: string) => JSON.parse(readFileSync(join(FIXTURES, name), 'utf8')) as unknown
@@ -72,6 +79,52 @@ describe('paths lesen (cli-aufrufe/08)', () => {
       ['safe-mode', 'value-invalid'],
       ['setting-sources', 'value-invalid']
     ])
+  })
+})
+
+describe('Abweichungen der Profilabbildung lesen (cli-aufrufe/29)', () => {
+  it('ein ungültiger Wert fällt weg, der Rest wirkt; read-only und Codex-RPC wirken nie', () => {
+    const { paths, invalid } = readCliCallPaths(fixture('profile.json'))
+    expect(paths).toEqual({
+      'claude.chat': {
+        entries: { 'safe-mode': 'present' },
+        profiles: { workspace: { 'permission-mode': { value: 'dontAsk' } } }
+      },
+      'claude.background': { profiles: { approval: { 'permission-mode': { value: 'auto' } } } }
+    })
+    expect(invalid).toEqual([
+      { path: 'claude.chat', part: 'profiles', profile: 'workspace', entry: 'tools', reason: 'value-invalid' },
+      { path: 'claude.chat', part: 'profiles', profile: 'workspace', entry: 'model', reason: 'unknown-entry' },
+      { path: 'claude.chat', part: 'profiles', profile: 'read-only', entry: 'tools', reason: 'flag-locked' },
+      { path: 'claude.chat', part: 'profiles', reason: 'unknown-profile' },
+      { path: 'claude.chat', part: 'profiles', profile: 'full', reason: 'shape' },
+      {
+        path: 'codex.chat',
+        part: 'profiles',
+        profile: 'workspace',
+        entry: 'turn-sandbox-policy',
+        reason: 'flag-locked'
+      },
+      { path: 'claude.turn', part: 'profiles', reason: 'shape' }
+    ])
+    expect(JSON.stringify(invalid)).not.toMatch(/dangerFullAccess|opus|admin|Bash/)
+  })
+
+  it('Schreiben an einem anderen Weg behält die Abweichungen der Abbildung', () => {
+    const next = withPaths(fixture('profile.json'), () => ({ 'claude.turn': { extra: ['--add-dir', 'x'] } }))
+    expect(readCliCallPaths(next).paths['claude.chat']?.profiles).toEqual({
+      workspace: { 'permission-mode': { value: 'dontAsk' } }
+    })
+  })
+
+  it('ändern und zurücksetzen je Wert und je Profil; ein leeres Profil fällt weg', () => {
+    const set = withProfileEntry(undefined, 'workspace', 'tools', { value: 'Read' })
+    expect(set.profiles).toEqual({ workspace: { tools: { value: 'Read' } } })
+    const both = withProfileEntry(set, 'full', 'permission-mode', { value: 'acceptEdits' })
+    const without = withProfileEntry(both, 'workspace', 'tools', undefined)
+    expect(without.profiles).toEqual({ full: { 'permission-mode': { value: 'acceptEdits' } } })
+    const next = withPaths({}, () => ({ 'claude.chat': withProfile(both, 'full', undefined) }))
+    expect(next).toEqual({ paths: { 'claude.chat': { profiles: { workspace: { tools: { value: 'Read' } } } } } })
   })
 })
 

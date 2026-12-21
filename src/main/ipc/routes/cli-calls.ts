@@ -1,5 +1,6 @@
 /**
- * Die CLI-Aufrufe für das Fenster (cli-aufrufe/08): Vorschau, Ändern und Zurücksetzen der Abweichungen je Weg. Der
+ * Die CLI-Aufrufe für das Fenster (cli-aufrufe/08, 29): Vorschau, Ändern und Zurücksetzen der Abweichungen je Weg und
+ * der Abbildung seiner Profile. Der
  * Vertrag nimmt nur Fenster an; jede Änderung geht als `cli-calls.changed` an alle offenen Seiten und wirkt auf den
  * nächsten Start.
  */
@@ -9,7 +10,8 @@ import { broadcaster } from '../../page/publish'
 import type { Disposable } from '../../ports/disposable'
 import type { WindowRegistry } from '../../ports/window-registry'
 import type { AppRouter } from '../sender'
-import type { CallValue, PathOverrides } from '../../../shared/cli-calls/types'
+import type { ProfilePreview } from '../../../shared/cli-calls/profile-preview'
+import type { CallValue, CallValues, PathOverrides, ProfileSource } from '../../../shared/cli-calls/types'
 
 const plainValue = (value: CallValue) =>
   typeof value === 'string'
@@ -18,13 +20,27 @@ const plainValue = (value: CallValue) =>
       ? { value: value.value }
       : { value: [...value.value] }
 
+const plainMapped = (value: CallValue | ProfileSource) =>
+  typeof value === 'object' && 'source' in value ? { source: value.source } : plainValue(value)
+
+/** Die Abbildung der Profile als einfache Daten; Nutzerregeln bleiben Quelle. */
+const plainProfiles = (profiles: readonly ProfilePreview[]) =>
+  profiles.map(({ rows, ...profile }) => ({
+    ...profile,
+    rows: rows.map((row) => ({ ...row, default: plainMapped(row.default), value: plainMapped(row.value) }))
+  }))
+
+const plainValues = (values: CallValues) =>
+  Object.fromEntries(Object.entries(values).map(([id, value]) => [id, plainValue(value)]))
+
 /** Die Abweichungen als einfache Daten für den Vertrag. */
-const plain = ({ entries, extra, env }: PathOverrides) => ({
-  ...(entries && {
-    entries: Object.fromEntries(Object.entries(entries).map(([id, value]) => [id, plainValue(value)]))
-  }),
+const plain = ({ entries, extra, env, profiles }: PathOverrides) => ({
+  ...(entries && { entries: plainValues(entries) }),
   ...(extra && { extra: [...extra] }),
-  ...(env && { env: env.map((variable) => ({ ...variable })) })
+  ...(env && { env: env.map((variable) => ({ ...variable })) }),
+  ...(profiles && {
+    profiles: Object.fromEntries(Object.entries(profiles).map(([id, values]) => [id, plainValues(values ?? {})]))
+  })
 })
 
 export function routeCliCalls(
@@ -35,9 +51,10 @@ export function routeCliCalls(
   const broadcast = broadcaster(() => registry.pages())
   const unfollow = overrides.onChanged((paths) => broadcast(contract.changed, { paths: [...paths] }))
   const area = router.area(contract, {
-    preview({ path }) {
-      const preview = overrides.preview(path)
-      return 'reason' in preview ? preview : { preview, overrides: plain(overrides.of(path)) }
+    preview({ path, profile, shell }) {
+      const preview = overrides.preview(path, profile && { id: profile, shell })
+      if ('reason' in preview) return preview
+      return { preview, overrides: plain(overrides.of(path)), profiles: plainProfiles(overrides.profiles(path)) }
     },
     setOverride: ({ path, change }) => overrides.set(path, change),
     resetOverride: (target) => overrides.reset(target)

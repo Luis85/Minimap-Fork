@@ -3,7 +3,8 @@
  * (`composeCall`) und startet ihn über den Port `AgentCli`, je Art des Wegs (cli-aufrufe/03): über Pipes, einmal ausgeführt
  * mit der Umgebung der Plattform oder als Befehl für die PTY. Kein Anbieter baut Argumente selbst.
  * Programm und Umgebung löst die Plattform hinter dem Port auf (cli-aufrufe/07); die gespeicherten Abweichungen je Weg
- * (`stored`, cli-aufrufe/08) fragt jeder Start neu, so wirkt eine Änderung auf den nächsten Start.
+ * (`stored`, cli-aufrufe/08) fragt jeder Start neu, so wirkt eine Änderung auf den nächsten Start; ebenso die
+ * wirksame Abbildung eines Profils (`profile`, cli-aufrufe/29), die die Prüfungen der Adapter nehmen.
  *
  * Hat ein Weg von Claude Zusatzargumente, fragt der Dienst vor dem Start `claude --help` (Probe des Katalogs); ein
  * Flag, das die Hilfe nicht nennt, ist `flag-unknown`. Der Befehl für die PTY entsteht ohne Warten: Er nimmt die
@@ -11,7 +12,15 @@
  */
 import { composeCall } from '../../shared/cli-calls/compose'
 import { inheritance } from '../../shared/cli-calls/environment'
-import type { CallPlan, CallRequest, PathOverrides, StoredOverrides } from '../../shared/cli-calls/types'
+import { effectiveProfile } from '../../shared/cli-calls/profile-overrides'
+import type {
+  CallPlan,
+  CallRequest,
+  CallValues,
+  PathOverrides,
+  ProfileId,
+  StoredOverrides
+} from '../../shared/cli-calls/types'
 import { cliCallPath } from '../../shared/cli-calls/catalog'
 import type { AgentCli, CliCalls } from '../ports/agent-cli'
 
@@ -36,13 +45,17 @@ function planned(path: string, { overrides = {}, ...perCall }: CallRequest, want
 
 const unsupported = { reason: 'path-unsupported' } as const
 
-/** Die gespeicherten Abweichungen, darüber die des Aufrufs. */
+/** Die gespeicherten Abweichungen, darüber die des Aufrufs; die Abbildung je Profil Wert für Wert. */
 function merged(own: PathOverrides, given: PathOverrides | undefined): PathOverrides {
   if (!given) return own
+  const profiles: Partial<Record<ProfileId, CallValues>> = { ...own.profiles }
+  for (const [id, values] of Object.entries(given.profiles ?? {}) as [ProfileId, CallValues][])
+    profiles[id] = { ...profiles[id], ...values }
   return {
     entries: { ...own.entries, ...given.entries },
     extra: [...(own.extra ?? []), ...(given.extra ?? [])],
-    env: [...(own.env ?? []), ...(given.env ?? [])]
+    env: [...(own.env ?? []), ...(given.env ?? [])],
+    profiles
   }
 }
 
@@ -81,6 +94,7 @@ export function createCliCalls(cli: AgentCli, stored: StoredOverrides = () => ({
 
   return {
     pipes: cli.pipes ?? true,
+    profile: (path, chosen) => effectiveProfile(path, chosen, stored(path)),
     async start(path, request, options, stdout) {
       const plan = planned(path, await prepared(path, request), 'spawn')
       return 'reason' in plan ? plan : cli.spawn(plan, options, stdout)
@@ -112,6 +126,7 @@ export function withStoredOverrides(calls: CliCalls, stored?: StoredOverrides): 
   })
   return {
     pipes: calls.pipes,
+    profile: (path, chosen) => effectiveProfile(path, chosen, stored(path)),
     start: (path, request, options, stdout) => calls.start(path, withStored(path, request), options, stdout),
     run: (path, request, options) => calls.run(path, withStored(path, request), options),
     terminal: (path, request) => calls.terminal(path, withStored(path, request))

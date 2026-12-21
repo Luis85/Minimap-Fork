@@ -2,7 +2,8 @@
  * Die Abweichungen je Weg in `userData/cli-calls.json` (cli-aufrufe/08, ADR 0045), rein: lesen, ändern, zurücksetzen.
  *
  * Form: `paths.<weg>` mit `entries` (Richtlinieneinträge: geändert oder `absent`), `extra` (Zusatzargumente) und `env`
- * (Zusatzvariablen, optional `secret`); `profiles` kommt mit cli-aufrufe/29. Jeder Teil wird für sich gelesen
+ * (Zusatzvariablen, optional `secret`) und `profiles` (Abweichungen der Profilabbildung je Profil, cli-aufrufe/29,
+ * geprüft in `profile-overrides.ts`). Jeder Teil wird für sich gelesen
  * (Valibot) und mit denselben Regeln geprüft wie beim Speichern: Ein ungültiger Teil fällt weg und steht in `invalid`,
  * der Rest wirkt. Eine Abweichung für einen Weg oder Eintrag, den der Katalog nicht kennt oder der jetzt fest ist,
  * wirkt nicht und fällt beim nächsten Schreiben weg. Geschrieben wird nur `paths`; `programs` (cli-aufrufe/07) und
@@ -12,16 +13,29 @@ import * as v from 'valibot'
 import { asObject, isRecord } from '../util/as-object'
 import { CLI_CALL_PATHS, cliCallPath } from './catalog'
 import { entryProblem, extraProblems, variableProblem } from './compose'
-import type { CallPath, CallValue, CallValues, CliCallReason, ExtraVariable, PathOverrides } from './types'
+import { profileEntryProblem } from './profile-overrides'
+import {
+  PROFILE_IDS,
+  type CallPath,
+  type CallValue,
+  type CallValues,
+  type CliCallReason,
+  type ExtraVariable,
+  type PathOverrides,
+  type ProfileId,
+  type ProfileOverrides
+} from './types'
 
 export type StoredPaths = Readonly<Record<string, PathOverrides>>
 
 /** Ein Teil, der nicht wirkt; ohne Werte, das Protokoll nennt nur Weg, Teil und Grund. */
 interface InvalidPathPart {
   path?: string
-  part?: 'entries' | 'extra' | 'env'
+  part?: 'entries' | 'extra' | 'env' | 'profiles'
+  /** Nur eine Kennung aus `PROFILE_IDS`; ein unbekanntes Profil steht ohne Namen da. */
+  profile?: ProfileId
   entry?: string
-  reason: 'shape' | 'unknown-path' | 'unknown-entry' | CliCallReason
+  reason: 'shape' | 'unknown-path' | 'unknown-profile' | 'unknown-entry' | CliCallReason
 }
 
 const callValue = v.union([
@@ -74,13 +88,51 @@ function readEnv(pathId: string, stored: unknown, invalid: Invalid): readonly Ex
   return kept.length ? kept : undefined
 }
 
+const isProfile = (key: string): key is ProfileId => (PROFILE_IDS as readonly string[]).includes(key)
+
+function readProfile(pathId: string, profile: ProfileId, stored: unknown, invalid: Invalid): CallValues | undefined {
+  const where = { path: pathId, part: 'profiles', profile } as const
+  if (!isRecord(stored)) return void invalid.push({ ...where, reason: 'shape' })
+  const values: Record<string, CallValue> = {}
+  for (const [entry, value] of Object.entries(stored)) {
+    if (!v.is(callValue, value)) {
+      invalid.push({ ...where, entry, reason: 'shape' })
+      continue
+    }
+    const problem = profileEntryProblem(pathId, profile, entry, value)
+    if (problem) invalid.push({ ...where, entry, reason: unknownEntry(problem) })
+    else values[entry] = value
+  }
+  return Object.keys(values).length ? values : undefined
+}
+
+function readProfiles(pathId: string, stored: unknown, invalid: Invalid): ProfileOverrides | undefined {
+  if (stored === undefined) return undefined
+  if (!isRecord(stored)) return void invalid.push({ path: pathId, part: 'profiles', reason: 'shape' })
+  const profiles: Partial<Record<ProfileId, CallValues>> = {}
+  for (const [profile, values] of Object.entries(stored)) {
+    if (!isProfile(profile)) invalid.push({ path: pathId, part: 'profiles', reason: 'unknown-profile' })
+    else {
+      const read = readProfile(pathId, profile, values, invalid)
+      if (read) profiles[profile] = read
+    }
+  }
+  return Object.keys(profiles).length ? profiles : undefined
+}
+
 function readPath(pathId: string, stored: unknown, invalid: Invalid): PathOverrides | undefined {
   if (!cliCallPath(pathId)) return void invalid.push({ path: pathId, reason: 'unknown-path' })
   if (!isRecord(stored)) return void invalid.push({ path: pathId, reason: 'shape' })
   const entries = readEntries(pathId, stored['entries'], invalid)
   const extra = readExtra(pathId, stored['extra'], invalid)
   const env = readEnv(pathId, stored['env'], invalid)
-  const read = { ...(entries && { entries }), ...(extra && { extra }), ...(env && { env }) }
+  const profiles = readProfiles(pathId, stored['profiles'], invalid)
+  const read = {
+    ...(entries && { entries }),
+    ...(extra && { extra }),
+    ...(env && { env }),
+    ...(profiles && { profiles })
+  }
   return Object.keys(read).length ? read : undefined
 }
 
@@ -98,13 +150,21 @@ export function readCliCallPaths(value: unknown): { paths: StoredPaths; invalid:
   return { paths, invalid }
 }
 
+/** Ohne leere Profile; `undefined`, wenn keines bleibt. */
+function compactProfiles(profiles: ProfileOverrides | undefined): ProfileOverrides | undefined {
+  const kept = Object.entries(profiles ?? {}).filter(([, values]) => values && Object.keys(values).length)
+  return kept.length ? Object.fromEntries(kept) : undefined
+}
+
 /** Ohne leere Teile; ein Weg ohne Abweichung ist keiner. */
 function compact(overrides: PathOverrides): PathOverrides | undefined {
   const { entries, extra, env } = overrides
+  const profiles = compactProfiles(overrides.profiles)
   const read = {
     ...(entries && Object.keys(entries).length && { entries }),
     ...(extra?.length && { extra }),
-    ...(env?.length && { env })
+    ...(env?.length && { env }),
+    ...(profiles && { profiles })
   }
   return Object.keys(read).length ? read : undefined
 }
@@ -131,6 +191,28 @@ export function withPaths(
 export function withEntry(overrides: PathOverrides | undefined, id: string, value: CallValue | undefined) {
   const { [id]: _old, ...others } = overrides?.entries ?? {}
   return { ...overrides, entries: value === undefined ? others : { ...others, [id]: value } }
+}
+
+/** Eine Abweichung der Profilabbildung ändern (`value`) oder zurücksetzen (`undefined`). */
+export function withProfileEntry(
+  overrides: PathOverrides | undefined,
+  profile: ProfileId,
+  entry: string,
+  value: CallValue | undefined
+): PathOverrides {
+  const { [entry]: _old, ...others } = overrides?.profiles?.[profile] ?? {}
+  const next = value === undefined ? others : { ...others, [entry]: value }
+  return withProfile(overrides, profile, Object.keys(next).length ? next : undefined)
+}
+
+/** Die Abweichungen eines Profils setzen; `undefined` setzt das ganze Profil zurück. */
+export function withProfile(
+  overrides: PathOverrides | undefined,
+  profile: ProfileId,
+  values: CallValues | undefined
+): PathOverrides {
+  const { [profile]: _old, ...others } = overrides?.profiles ?? {}
+  return { ...overrides, profiles: values === undefined ? others : { ...others, [profile]: values } }
 }
 
 /** Die Wege eines Anbieters, für „Alle zurücksetzen“. */

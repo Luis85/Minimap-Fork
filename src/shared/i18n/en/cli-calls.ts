@@ -101,5 +101,12 @@ export const cliCalls: Messages['cliCalls'] = {
     'user-data-dir': 'Own profile',
     'ozone-platform': 'Without display',
     'environment-folder': 'Environment'
+  },
+  loosens: {
+    mode: 'Loosens: fewer prompts',
+    tools: 'Loosens: more tools',
+    asks: 'Loosens: tools without prompting',
+    folder: 'Loosens: access outside the working folder',
+    other: 'May loosen the profile'
   }
 }

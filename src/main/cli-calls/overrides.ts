@@ -1,6 +1,6 @@
 /**
- * Die Abweichungen je Weg (cli-aufrufe/08, ADR 0045): Richtlinienwerte, Zusatzargumente und Zusatzvariablen aus
- * `userData/cli-calls.json` (Form und Prüfung in `shared/cli-calls/stored.ts`). Jeder Start fragt `of(weg)` und setzt
+ * Die Abweichungen je Weg (cli-aufrufe/08, ADR 0045): Richtlinienwerte, Zusatzargumente, Zusatzvariablen und die
+ * Abbildung der Profile (cli-aufrufe/29) aus `userData/cli-calls.json` (Form und Prüfung in `shared/cli-calls/stored.ts`). Jeder Start fragt `of(weg)` und setzt
  * damit zusammen, die Vorschau ebenso; eine Änderung wirkt auf den nächsten Start, laufende Prozesse bleiben.
  *
  * Gelesen wird erst, wenn jemand fragt, und dann einmal, wie die Prompttexte (`prompts/index.ts`). Ist die Datei kaputt
@@ -13,9 +13,27 @@
  */
 import { entryProblem, extraProblems, variableProblem } from '../../shared/cli-calls/compose'
 import { previewCall } from '../../shared/cli-calls/preview'
-import { pathsOf, readCliCallPaths, withEntry, withPaths, type StoredPaths } from '../../shared/cli-calls/stored'
+import { profileEntryProblem } from '../../shared/cli-calls/profile-overrides'
+import { previewProfiles } from '../../shared/cli-calls/profile-preview'
+import {
+  pathsOf,
+  readCliCallPaths,
+  withEntry,
+  withPaths,
+  withProfile,
+  withProfileEntry,
+  type StoredPaths
+} from '../../shared/cli-calls/stored'
 import { cliCallPath } from '../../shared/cli-calls/catalog'
-import type { CallPath, CallValue, CliCallReason, ExtraVariable, PathOverrides } from '../../shared/cli-calls/types'
+import type {
+  CallPath,
+  CallValue,
+  ChosenProfile,
+  CliCallReason,
+  ExtraVariable,
+  PathOverrides,
+  ProfileId
+} from '../../shared/cli-calls/types'
 import type { Refused } from '../../shared/file-problem'
 import { APP_FILES, type AppData } from '../ports/app-data'
 import type { Logger } from '../ports/logger'
@@ -23,16 +41,22 @@ import type { Logger } from '../ports/logger'
 type Saved = { saved: true } | Refused<'unsaved'>
 type Checked = Saved | Refused<CliCallReason>
 
-/** Was sich ändert: ein Richtlinienwert, die Zusatzargumente oder die Zusatzvariablen eines Wegs. */
+/** Was sich ändert: ein Richtlinienwert, die Zusatzargumente, die Zusatzvariablen oder ein Wert eines Profils. */
 type OverrideChange =
   | { part: 'entry'; entry: string; value: CallValue }
   | { part: 'extra'; args: readonly string[] }
   | { part: 'env'; variables: readonly ExtraVariable[] }
+  | { part: 'profile'; profile: ProfileId; entry: string; value: CallValue }
 
-/** Was zurückgesetzt wird: ein Wert, die Zusatzargumente, die Zusatzvariablen, ein Weg oder alle eines Anbieters. */
+/**
+ * Was zurückgesetzt wird: ein Wert, die Zusatzargumente, die Zusatzvariablen, ein Wert eines Profils, ein Profil, alle
+ * Profile, ein Weg oder alle eines Anbieters.
+ */
 type OverrideReset =
   | { scope: 'entry'; path: string; entry: string }
-  | { scope: 'extra' | 'env' | 'path'; path: string }
+  | { scope: 'profile-entry'; path: string; profile: ProfileId; entry: string }
+  | { scope: 'profile'; path: string; profile: ProfileId }
+  | { scope: 'extra' | 'env' | 'profiles' | 'path'; path: string }
   | { scope: 'provider'; provider: CallPath['provider'] }
 
 /** Die Wege, die heute `--safe-mode` setzen können (Einstellung `claudeSafeMode`, agenten-zugriff/11). */
@@ -43,8 +67,11 @@ const unsupported = { reason: 'path-unsupported' } as const
 
 /** Der Grund gegen eine Änderung, wie ihn auch das Lesen gäbe; ein unbekannter Eintrag ist ein ungültiger Wert. */
 function changeProblem(path: string, change: OverrideChange): CliCallReason | undefined {
-  if (change.part === 'entry') {
-    const problem = entryProblem(path, change.entry, change.value)
+  if (change.part === 'entry' || change.part === 'profile') {
+    const problem =
+      change.part === 'entry'
+        ? entryProblem(path, change.entry, change.value)
+        : profileEntryProblem(path, change.profile, change.entry, change.value)
     return problem === 'unknown' ? 'value-invalid' : problem
   }
   if (change.part === 'extra') return extraProblems(path, change.args).find((reason) => reason !== undefined)
@@ -54,6 +81,7 @@ function changeProblem(path: string, change: OverrideChange): CliCallReason | un
 function changed(current: PathOverrides | undefined, change: OverrideChange): PathOverrides {
   if (change.part === 'entry') return withEntry(current, change.entry, change.value)
   if (change.part === 'extra') return { ...current, extra: change.args }
+  if (change.part === 'profile') return withProfileEntry(current, change.profile, change.entry, change.value)
   return { ...current, env: change.variables }
 }
 
@@ -62,6 +90,9 @@ function reset(paths: StoredPaths, target: OverrideReset): Record<string, PathOv
   const current = paths[target.path]
   if (target.scope === 'path') return { [target.path]: undefined }
   if (target.scope === 'entry') return { [target.path]: withEntry(current, target.entry, undefined) }
+  if (target.scope === 'profile-entry')
+    return { [target.path]: withProfileEntry(current, target.profile, target.entry, undefined) }
+  if (target.scope === 'profile') return { [target.path]: withProfile(current, target.profile, undefined) }
   return { [target.path]: { ...current, [target.scope]: undefined } }
 }
 
@@ -134,8 +165,11 @@ export function createCliCallOverrides({
     of: (path: string): PathOverrides => current()[path] ?? {},
     /** Ob Claude-Chat mit `--safe-mode` startet; dann bekommt ein Turn den Server `minimap` nicht (agenten-zugriff/11). */
     safeMode: (): boolean => current()['claude.chat']?.entries?.['safe-mode'] === 'present',
-    /** Die Vorschau eines Wegs mit seinen Abweichungen. */
-    preview: (path: string) => previewCall(path, current()[path] ?? {}),
+    /** Die Vorschau eines Wegs mit seinen Abweichungen; mit `profile` der Aufruf dieses Profils (cli-aufrufe/29). */
+    preview: (path: string, profile?: Pick<ChosenProfile, 'id' | 'shell'>) =>
+      previewCall(path, current()[path] ?? {}, undefined, profile),
+    /** Die Abbildung der Profile eines Wegs mit Zustand, Folge einer Lockerung und Warnung. */
+    profiles: (path: string) => previewProfiles(path, current()[path] ?? {}),
     /** Ändert einen Teil eines Wegs; eine Änderung, die Minimap nicht zulässt, wird nicht gespeichert. */
     set(path: string, change: OverrideChange): Checked {
       if (!cliCallPath(path)) return unsupported

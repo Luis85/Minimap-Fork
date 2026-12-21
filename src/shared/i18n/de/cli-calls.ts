@@ -100,5 +100,13 @@ export const cliCalls = {
     'user-data-dir': 'Eigenes Profil',
     'ozone-platform': 'Ohne Anzeige',
     'environment-folder': 'Umgebung'
+  },
+  // Die Folge einer Abweichung, die ein Profil lockert (cli-aufrufe/29, `PROFILE_CONSEQUENCES`).
+  loosens: {
+    mode: 'Lockert: weniger Rückfragen',
+    tools: 'Lockert: mehr Werkzeuge',
+    asks: 'Lockert: Werkzeuge ohne Rückfrage',
+    folder: 'Lockert: Zugriff außerhalb des Arbeitsordners',
+    other: 'Lockert womöglich das Profil'
   }
 }

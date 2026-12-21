@@ -7,6 +7,7 @@ import { routeCliCalls } from '@src/main/ipc/routes/cli-calls'
 import { createCliCallOverrides } from '@src/main/cli-calls'
 import type { Connection } from '@src/main/ports/connection'
 import { AGENT_OPERATIONS } from '@src/shared/agent-api/catalog'
+import type { ProfileId } from '@src/shared/cli-calls/types'
 import { cliCalls as contract } from '@src/shared/contract/cli-calls'
 import { CLIENT_KINDS } from '@src/shared/contract/define'
 import { Failed } from '@src/shared/failure'
@@ -27,6 +28,13 @@ const variables = {
   variables: [{ name: 'HTTPS_PROXY', value: 'http://proxy', secret: true as const }]
 }
 
+const profileChange = {
+  part: 'profile' as const,
+  profile: 'workspace' as ProfileId,
+  entry: 'permission-mode',
+  value: { value: 'dontAsk' }
+}
+
 describe('Vertrag cliCalls.* (cli-aufrufe/08)', () => {
   it('jeder Eintrag nimmt nur Fenster an', () => {
     for (const entry of Object.values(contract)) expect(entry.clients, entry.channel).toEqual(['window'])
@@ -44,7 +52,15 @@ describe('Vertrag cliCalls.* (cli-aufrufe/08)', () => {
           { path: 'claude.chat', change: { part: 'entry', entry: 'setting-sources', value: 'absent' } },
           sender
         ),
+        harness.call(contract.setOverride, { path: 'claude.chat', change: profileChange }, sender),
         harness.call(contract.resetOverride, { scope: 'provider', provider: 'claude' }, sender),
+        harness.call(contract.resetOverride, { scope: 'profiles', path: 'claude.chat' }, sender),
+        harness.call(
+          contract.resetOverride,
+          { scope: 'profile-entry', path: 'claude.chat', profile: 'workspace', entry: 'permission-mode' },
+          sender
+        ),
+        harness.call(contract.resetOverride, { scope: 'profile', path: 'claude.chat', profile: 'workspace' }, sender),
         harness.call(contract.preview, { path: 'claude.chat' }, sender)
       ])
         await expect(call).rejects.toSatisfy((error) => error instanceof Failed && error.failure.kind === 'refused')
@@ -75,6 +91,28 @@ describe('Vertrag cliCalls.* (cli-aufrufe/08)', () => {
     await expect(harness.call(contract.resetOverride, { scope: 'env', path: 'claude.chat' }, page)).resolves.toEqual({
       saved: true
     })
+    expect(await harness.call(contract.preview, { path: 'claude.chat' }, page)).toMatchObject({ overrides: {} })
+  })
+
+  it('ein Fenster ändert die Abbildung eines Profils, sieht sie in der Vorschau und setzt sie zurück (cli-aufrufe/29)', async () => {
+    const { harness, page } = setup()
+    const set = (change: typeof profileChange) =>
+      harness.call(contract.setOverride, { path: 'claude.chat', change }, page)
+    await expect(set(profileChange)).resolves.toEqual({ saved: true })
+    await expect(set({ ...profileChange, profile: 'read-only' })).resolves.toEqual({ reason: 'flag-locked' })
+    expect(page.send).toHaveBeenCalledWith(contract.changed.channel, { paths: ['claude.chat'] })
+    const read = await harness.call(contract.preview, { path: 'claude.chat', profile: 'workspace' }, page)
+    if ('reason' in read) throw new Error(read.reason)
+    expect(read.overrides.profiles).toEqual({ workspace: { 'permission-mode': { value: 'dontAsk' } } })
+    expect(read.preview.args[read.preview.args.indexOf('--permission-mode') + 1]).toBe('dontAsk')
+    const workspace = read.profiles.find((item) => item.profile === 'workspace')
+    expect(workspace?.rows.find((row) => row.entry === 'permission-mode')).toMatchObject({
+      state: 'changed',
+      loosens: 'mode'
+    })
+    expect(read.profiles.find((item) => item.profile === 'full')?.warns).toBe(true)
+    const reset = { scope: 'profile' as const, path: 'claude.chat' as const, profile: 'workspace' as const }
+    await expect(harness.call(contract.resetOverride, reset, page)).resolves.toEqual({ saved: true })
     expect(await harness.call(contract.preview, { path: 'claude.chat' }, page)).toMatchObject({ overrides: {} })
   })
 })

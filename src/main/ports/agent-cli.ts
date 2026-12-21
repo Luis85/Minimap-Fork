@@ -7,7 +7,7 @@
  */
 import type { Refused } from '../../shared/file-problem'
 import type { ProgramProvider } from '../../shared/cli-calls/overrides'
-import type { CallPlan, CallRequest, CliCallReason } from '../../shared/cli-calls/types'
+import type { CallPlan, CallRequest, CallValues, ChosenProfile, CliCallReason } from '../../shared/cli-calls/types'
 import type { ClaudePrintOptions, ClaudePrintResult, ShellResult, TerminalCommand } from './claude-cli'
 
 /**
@@ -66,6 +66,11 @@ export interface AgentCli {
 export interface CliCalls {
   /** Ob `start` einen Prozess starten kann. */
   readonly pipes: boolean
+  /**
+   * Die wirksame Abbildung eines Profils mit den gespeicherten Abweichungen (cli-aufrufe/29), wie der nächste Start
+   * sie nimmt; für die Prüfungen eines Adapters (Modus und Werkzeuge im `init`). `undefined` wie `profileValues`.
+   */
+  profile(path: string, chosen: ChosenProfile): CallValues | undefined
   /**
    * Setzt den Aufruf zusammen und startet ihn mit stdin und stdout: Wege `pipe` und Wege `run`, die nur die Allowlist
    * erben (bei Claude `claude -p`); ein Grund, wenn er sich nicht zusammensetzen lässt oder der Weg anders startet.
