@@ -39,6 +39,8 @@ const props = defineProps<{
   choose: (area: RibbonArea) => Promise<void>
 }>()
 
+import { useImportStore } from '../../stores/outside-import'
+const imports = useImportStore()
 const t = useMessages()
 const sidebar = useSidebarStore()
 const mainView = useViewStore()
@@ -72,6 +74,7 @@ const groups = computed(() =>
       host: api.host,
       current: current.value,
       visible: visible.value,
+      alertImports: !!imports.reason || imports.state?.runs[0]?.status === 'partial',
       onImports: mainView.page === 'imports',
       onSettings: mainView.page === 'settings',
       expanded: expanded.value,

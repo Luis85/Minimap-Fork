@@ -1,10 +1,11 @@
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, ref } from 'vue'
 import type { ImportRun } from '../../../../shared/outside-import'
 import { useMessages } from '../../composables/use-i18n'
 import { useImportStore } from '../../stores/outside-import'
 import { report } from '../../outside-import/report'
 import { bytesLabel } from '../../outside-import/plan'
+const limit = ref(100)
 const props = defineProps<{ run: ImportRun }>()
 const store = useImportStore()
 const messages = useMessages()
@@ -28,9 +29,34 @@ const counts = computed(() => report(props.run.items))
         {{ t.cancel }}
       </button>
     </div>
+    <details v-if="store.history">
+      <summary>{{ t.details }}</summary>
+      <div v-for="(item, index) in run.items.slice(0, limit)" :key="index" class="detail">
+        {{ t.step[item.status] }} · {{ item.source }} → {{ item.target }}
+        <span v-if="item.reason">{{ t.reason[item.reason] }}</span>
+      </div>
+      <button type="button" v-if="limit < run.items.length" class="button" @click="limit += 100">{{ t.more }}</button>
+    </details>
+    <button
+      v-if="run.status !== 'running'"
+      type="button"
+      class="button"
+      data-import="repeat"
+      :disabled="store.busy"
+      @click="store.repeat(run)"
+    >
+      {{ t.repeat }}
+    </button>
   </article>
 </template>
 <style scoped>
+details {
+  margin: 12px 0;
+}
+.detail {
+  padding: 6px 0;
+  font-size: var(--text-s);
+}
 article {
   padding: 14px 0;
   border-top: 1px solid var(--line);

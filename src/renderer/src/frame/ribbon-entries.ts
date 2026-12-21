@@ -44,6 +44,7 @@ export interface RibbonState {
   /** Die sichtbaren Bereiche in ihrer Reihenfolge (app-rahmen/77). */
   visible: readonly RibbonArea[]
   /** Die Einstellungen stehen im Hauptbereich. */
+  alertImports?: boolean
   onImports: boolean
   onSettings: boolean
   expanded: boolean
@@ -110,7 +111,9 @@ function endEntries(texts: RibbonTexts, state: RibbonState, actions: RibbonActio
     id: 'ribbon-imports',
     icon: 'imports',
     name: texts.imports,
-    label: texts.imports,
+    badge: state.alertImports ? '!' : undefined,
+    word: state.alertImports ? { text: texts.warning, tone: 'needs-you' } : undefined,
+    label: state.alertImports ? texts.areaLabel(texts.imports, texts.warning) : texts.imports,
     title: texts.imports,
     current: state.onImports ? 'page' : undefined,
     run: actions.imports
