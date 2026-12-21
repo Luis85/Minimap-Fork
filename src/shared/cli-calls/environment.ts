@@ -9,8 +9,12 @@ import type { CallPlan } from './types'
 
 type Source = Readonly<Record<string, string | undefined>>
 
+/** Was ein Weg erbt: der Wert seines Eintrags `*` (`present`: alles, eine Liste: nur diese Namen), sonst nichts. */
+export const inheritance = (pathId: string) =>
+  cliCallPath(pathId)?.entries.find((entry) => entry.kind === 'env' && entry.name === '*')?.default
+
 function inheritedVariables(pathId: string, source: Source): Record<string, string> {
-  const inherit = cliCallPath(pathId)?.entries.find((entry) => entry.kind === 'env' && entry.name === '*')?.default
+  const inherit = inheritance(pathId)
   const defined = Object.entries(source).filter((pair): pair is [string, string] => pair[1] !== undefined)
   if (inherit === 'present') return Object.fromEntries(defined)
   if (typeof inherit !== 'object') return {}

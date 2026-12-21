@@ -33,26 +33,39 @@ function takenValue(entry: CallEntry, input: ComposedInput | undefined): CallVal
   return value ? { value } : 'absent'
 }
 
+type Effective = Map<string, CallValue>
+
+/** Die Abweichungen (nur `policy`); eine für einen Eintrag, den der Katalog nicht mehr kennt, wirkt nicht. */
+function applyOverrides(byId: Map<string, CallEntry>, effective: Effective, overrides: PathOverrides) {
+  for (const [id, value] of Object.entries(overrides.entries ?? {})) {
+    const problem = checkSetter(byId.get(id), 'policy')
+    if (problem === 'flag-locked') return problem
+    if (!problem) effective.set(id, value)
+  }
+  return undefined
+}
+
+/** Die Werte je Aufruf (nur `call` und `perCall`); ein unbekannter Eintrag ist ein ungültiger Wert. */
+function applyValues(byId: Map<string, CallEntry>, effective: Effective, values: PerCall['values']) {
+  for (const [id, value] of Object.entries(values)) {
+    const problem = checkSetter(byId.get(id), 'call')
+    if (problem) return problem === 'unknown' ? 'value-invalid' : problem
+    effective.set(id, value)
+  }
+  return undefined
+}
+
 /** Der wirksame Wert je Eintrag: Vorgabe, Abweichung (nur `policy`) oder Wert je Aufruf (nur `call`). */
 function effectiveValues(
   path: CallPath,
   overrides: PathOverrides,
   values: PerCall['values'],
   input?: ComposedInput
-): Composed<Map<string, CallValue>> {
+): Composed<Effective> {
   const byId = new Map(path.entries.map((entry) => [entry.id, entry]))
-  const effective = new Map(path.entries.map((entry) => [entry.id, entry.default]))
-  for (const [id, value] of Object.entries(overrides.entries ?? {})) {
-    const problem = checkSetter(byId.get(id), 'policy')
-    if (problem === 'flag-locked') return refuse(problem)
-    // Eine Abweichung für einen Eintrag, den der Katalog nicht mehr kennt, wirkt nicht.
-    if (!problem) effective.set(id, value)
-  }
-  for (const [id, value] of Object.entries(values)) {
-    const problem = checkSetter(byId.get(id), 'call')
-    if (problem) return refuse(problem === 'unknown' ? 'value-invalid' : problem)
-    effective.set(id, value)
-  }
+  const effective: Effective = new Map(path.entries.map((entry) => [entry.id, entry.default]))
+  const problem = applyOverrides(byId, effective, overrides) ?? applyValues(byId, effective, values)
+  if (problem) return refuse(problem)
   for (const entry of path.entries) if (entry.takes) effective.set(entry.id, takenValue(entry, input))
   return [...effective.values()].some(hasNul) ? refuse('value-invalid') : effective
 }

@@ -1,25 +1,27 @@
 import * as v from 'valibot'
-import { managedInboxTools, turnInputSchema, type TurnEvent, type TurnInput } from '../../../shared/agent-provider'
+import { turnInputSchema, type TurnEvent, type TurnInput } from '../../../shared/agent-provider'
+import { CLAUDE_AUTH_STATUS, claudeTurnCall } from '../../../shared/cli-calls/claude-runs'
+import type { CallRequest } from '../../../shared/cli-calls/types'
 import type { AgentTurns } from '../../ports/agent-provider'
-import type { ClaudePrintOptions, ClaudeProcess } from '../../ports/claude-cli'
+import type { AgentCliOptions, CliCalls } from '../../ports/agent-cli'
 import { parsedJson } from '../../../shared/workflow/repo-config'
 import { ClaudeTurnOutput } from './turn-output'
-import { REPORT_RESULT_TOOL } from '../../../shared/studio/studio-tool'
 import { composeTurnPrompt, defaultPromptText, type PromptText } from '../../../shared/prompts/compose'
 import { streamTurnEvents } from '../turn-stream'
+import { startPrint } from '../claude-native/request'
+import { probePrint } from '../claude-native/access'
 import type { ClaudeTurnSettings } from './turn-settings'
 
-type Print = NonNullable<ClaudeProcess['printClaude']>
+type Calls = Pick<CliCalls, 'start'>
 const authSchema = v.object({
   loggedIn: v.boolean(),
   authMethod: v.optional(v.string()),
   apiProvider: v.optional(v.string())
 })
-const scopeArgs = ['--setting-sources', '']
 
-export async function claudePrintAuth(print: Print, options: ClaudePrintOptions) {
+export async function claudePrintAuth(calls: Calls, options: AgentCliOptions) {
   let text = ''
-  const outcome = await print([...scopeArgs, 'auth', 'status', '--json'], options, (part) => {
+  const outcome = await probePrint(calls, CLAUDE_AUTH_STATUS, options, (part) => {
     text = (text + part).slice(0, 16384)
   })
   if ('reason' in outcome) return outcome.reason
@@ -34,74 +36,17 @@ export async function claudePrintAuth(print: Print, options: ClaudePrintOptions)
     : 'signed-out'
 }
 
-/**
- * Nie die MCP-Server des Nutzers (`--strict-mcp-config`); erlaubt sind nur das
- * Studio-Werkzeug `report_result` (design-studio/24) und die verwalteten
- * Inbox-Werkzeuge, sonst gar kein MCP-Werkzeug.
- */
-function mcpArgs(input: TurnInput, command?: string): string[] {
-  const configs: string[] = []
-  const allowed: string[] = []
-  if (input.studioMcpConfig) {
-    configs.push(input.studioMcpConfig)
-    allowed.push(REPORT_RESULT_TOOL)
-  }
-  if (command) {
-    const server = {
-      command,
-      args: ['inbox', '--environment', input.cwd],
-      env: { MINIMAP_INBOX_TURN: '${MINIMAP_INBOX_TURN}' }
-    }
-    configs.push(JSON.stringify({ mcpServers: { inbox: server } }))
-    allowed.push(...managedInboxTools.map((name) => 'mcp__inbox__' + name))
-  }
-  if (configs.length === 0) return ['--strict-mcp-config', '--disallowedTools', 'mcp__*']
-  return ['--mcp-config', ...configs, '--strict-mcp-config', '--allowedTools', allowed.join(',')]
-}
-function turnArgs(input: TurnInput, permissions: object, schema: string, command?: string): string[] {
-  const { capabilityProfile: profile, model, effort, session } = input
-  const mode = profile === 'read-only' ? 'plan' : profile === 'edit' ? 'acceptEdits' : 'dontAsk'
-  const rules =
-    profile === 'full'
-      ? permissions
-      : {
-          blockReadsOutsideWorkingDirectories: true,
-          blockWritesOutsideWorkingDirectories: true
-        }
-  const args = [
-    ...scopeArgs,
-    '-p',
-    '--verbose',
-    '--output-format',
-    'stream-json',
-    '--include-partial-messages',
-    '--permission-mode',
-    mode,
-    '--permission-prompts',
-    'none',
-    ...mcpArgs(input, command),
-    '--settings',
-    JSON.stringify({ disableAllHooks: true, permissions: rules }),
-    '--json-schema',
-    schema,
-    session.kind === 'new' ? '--session-id' : '--resume',
-    session.id
-  ]
-  if (profile !== 'full') args.push('--tools', profile === 'edit' ? 'Read,Glob,Grep,Edit,Write' : 'Read,Glob,Grep')
-  if (model) args.push('--model', model)
-  if (effort) args.push('--effort', effort)
-  return args
-}
-
 async function* stream(
-  print: Print,
+  calls: Calls,
   input: TurnInput,
-  args: string[],
-  options: ClaudePrintOptions
+  request: CallRequest,
+  options: AgentCliOptions
 ): AsyncGenerator<TurnEvent> {
   yield* streamTurnEvents(options.signal, async (signal, emit) => {
     const output = new ClaudeTurnOutput(input.session, emit)
-    const result = await print(args, { ...options, signal }, (text) => output.read(text))
+    const result = await startPrint(calls, { path: 'claude.turn', request }, { ...options, signal }, (text) =>
+      output.read(text)
+    )
     return output.end(result)
   })
 }
@@ -116,7 +61,7 @@ function checkedTurn(candidate: TurnInput, promptText: PromptText) {
 
 /** `promptText`: die Texte des Katalogs in der Sprache der App (cli-aufrufe/17); ohne ihn die englischen Vorgaben. */
 export function claudeTurns(
-  print: Print,
+  calls: Calls,
   policy: ClaudeTurnSettings,
   promptText: PromptText = defaultPromptText
 ): AgentTurns {
@@ -143,7 +88,7 @@ export function claudeTurns(
         yield { kind: 'failure', reason: 'permission-required' }
         return
       }
-      const auth = await claudePrintAuth(print, { cwd, deadline, signal, stdin: '' }).catch(() => 'failed' as const)
+      const auth = await claudePrintAuth(calls, { cwd, deadline, signal }).catch(() => 'failed' as const)
       if (auth !== 'signed-in') {
         yield { kind: 'failure', reason: auth === 'unsupported' ? 'not-installed' : auth }
         return
@@ -154,13 +99,10 @@ export function claudeTurns(
         return
       }
       yield { kind: 'started' }
-      yield* stream(print, input, turnArgs(input, permissions, composed.schema, command), {
-        cwd,
-        deadline,
-        signal,
-        stdin: composed.value,
-        inboxTurn: input.managedMcp?.handle
-      })
+      // Autopilot, Inbox und Antwort nur lesend: ein Weg, verschieden nur in den Werten je Aufruf (Q6).
+      const { values, env } = claudeTurnCall(input, permissions, composed.schema, command)
+      const request = { values, input: { kind: composed.kind, value: composed.value }, ...(env && { env }) }
+      yield* stream(calls, input, request, { cwd, deadline, signal })
     }
   }
 }

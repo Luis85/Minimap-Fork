@@ -15,7 +15,8 @@ import { exitCodeOfPty, type StartScreen } from '../../shared/terminal'
 import { startFilter, steadyCursor } from '../../shared/terminal/terminal-output'
 import type { WindowConnection } from '../ports/connection'
 import type { ShellResult } from '../ports/claude-cli'
-import type { HostPlatform } from '../ports/host-platform'
+import type { CliCalls } from '../ports/agent-cli'
+import type { TerminalCall } from '../../shared/claude/claude-cli'
 import type { Logger } from '../ports/logger'
 import type { PtyPort } from '../ports/pty'
 import { ptyEnvironment } from './terminal-pty'
@@ -28,14 +29,15 @@ import type { Terminals } from './terminals'
 export const COLLECTED_LIMIT = 64 * 1024
 
 /**
- * Führt `claude <args>` in einer PTY aus und schickt die Ausgabe dem Fenster.
+ * Führt den Aufruf des Wegs `claude.terminal` über den Startdienst in einer PTY aus und schickt die Ausgabe dem
+ * Fenster; lässt er sich nicht zusammensetzen, startet nichts (cli-aufrufe/03).
  * Das Ergebnis sieht aus wie das eines Aufrufs über Pipes, mit allem in
  * `stdout`. Schließt, stürzt oder lädt das Fenster neu, endet der Prozess.
  * Gibt die App ihn nach dem harten Beenden verloren, endet der Start mit 1.
  */
 export function runInStartTerminal(
-  platform: Pick<HostPlatform, 'claudeTerminal'>,
-  args: readonly string[],
+  calls: Pick<CliCalls, 'terminal'>,
+  call: TerminalCall,
   cwd: string,
   { size, connection }: StartScreen,
   owner: WindowConnection,
@@ -47,10 +49,14 @@ export function runInStartTerminal(
   env?: Readonly<Record<string, string>>
 ): Promise<ShellResult & { failure?: Failure }> {
   if (owner.isClosed()) return Promise.resolve({ stdout: '', stderr: '', exitCode: 1 })
+  const command = calls.terminal('claude.terminal', call)
+  if ('reason' in command) {
+    const failure: Failure = { kind: 'cli-failed', message: messages().failures.newSession.unclear }
+    return Promise.resolve({ stdout: '', stderr: '', exitCode: 1, failure })
+  }
   return new Promise((resolve) => {
     let done = false
     let collected = ''
-    const command = platform.claudeTerminal(args)
     const pty = terminals.openStartTerminal(owner, requestId, size, (start, show) => {
       // Nur fürs Fenster, mit Flusskontrolle (terminal/78): Das Ergebnis bekommt die Ausgabe, wie sie kam (terminal/26).
       const cursor = steadyCursor(show)

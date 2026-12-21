@@ -2,6 +2,7 @@ import { lstat, open, realpath } from 'node:fs/promises'
 import { isAbsolute, join } from 'node:path'
 import * as v from 'valibot'
 import { parsedJson } from '../../../shared/workflow/repo-config'
+import { CLAUDE_RESPAWN_FLAGS } from '../../../shared/cli-calls/claude-runs'
 
 const maxJobBytes = 64 * 1024
 const jobSchema = v.object({
@@ -14,21 +15,9 @@ const jobSchema = v.object({
   providerEnv: v.optional(v.strictObject({ CLAUDE_BG_SESSION_CREDENTIAL: v.optional(v.unknown()) }))
 })
 const settingsSchema = v.strictObject({ disableAllHooks: v.literal(true) })
-const switches = ['--strict-mcp-config', '--disable-slash-commands', '--no-chrome', '--restricted', '--safe-mode']
-const options = [
-  '--setting-sources',
-  '--settings',
-  '--permission-mode',
-  '--permission-prompts',
-  '--model',
-  '--effort',
-  '--name',
-  '--system-prompt',
-  '--append-system-prompt',
-  '--tools',
-  '--disallowedTools',
-  '--disallowed-tools'
-]
+// Die erlaubten Flags stehen im Aufrufkatalog (cli-aufrufe/03); ein fremdes sperrt die Antwort.
+const switches: readonly string[] = CLAUDE_RESPAWN_FLAGS.switches
+const options: readonly string[] = CLAUDE_RESPAWN_FLAGS.options
 
 function parseFlags(args: readonly string[]): Map<string, string | true> | undefined {
   const values = new Map<string, string | true>()

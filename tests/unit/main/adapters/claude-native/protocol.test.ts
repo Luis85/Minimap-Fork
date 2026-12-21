@@ -2,13 +2,17 @@ import { expect, it, vi } from 'vitest'
 import type { Print } from '@src/main/adapters/claude-native/access'
 import { inspectClaude } from '@src/main/adapters/claude-native/protocol'
 import { help } from './test-protocol'
+import { cliCallsOver } from '@tests/fakes/cli-calls'
 function fixture(text: string, version = '2.1.346 (Claude Code)') {
   const print = vi.fn<Print>(async (args, options, stdout) => {
     expect(options.stdin).toBe('')
     stdout(args.includes('--version') ? version : text)
     return { exitCode: 0, stderr: '' }
   })
-  return { print, inspect: (allowed = true) => inspectClaude(print, async () => allowed, new AbortController().signal) }
+  return {
+    print,
+    inspect: (allowed = true) => inspectClaude(cliCallsOver(print), async () => allowed, new AbortController().signal)
+  }
 }
 it.each(['--strict-mcp-config', '--permission-prompt-tool', 'stream-json'])(
   'sperrt bei fehlendem %s selbst die bekannte Version',
@@ -37,7 +41,7 @@ it.each([
 it('verlangt --safe-mode nur für den abgesicherten Modus der Turns (agenten-zugriff/11)', async () => {
   const { print } = fixture(help.replace('--safe-mode', ''))
   const inspect = (safeMode: boolean) =>
-    inspectClaude(print, async () => true, new AbortController().signal, false, safeMode)
+    inspectClaude(cliCallsOver(print), async () => true, new AbortController().signal, false, safeMode)
   expect(await inspect(false)).toMatchObject({ protocol: 'approval', reason: null })
   expect(await inspect(true)).toEqual({ version: '2.1.346', reason: 'incompatible', protocol: 'blocked' })
   for (const [args] of print.mock.calls) expect(args).not.toContain('--safe-mode')

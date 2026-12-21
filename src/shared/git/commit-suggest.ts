@@ -35,9 +35,6 @@ export const MAX_SUGGEST_OUTPUT_CHARS = 8_192
 /** Zeitlimit für einen Vorschlag in Millisekunden. */
 export const SUGGEST_TIMEOUT_MS = 60_000
 
-/** Die Argumente für den normalen `claude`-Aufruf im Print-Modus ohne Konfigurationsänderung. */
-export const CLAUDE_SUGGEST_ARGS = ['-p'] as const
-
 /**
  * Baut die Eingabe für `stdin` von `claude -p` aus dem vorgemerkten Diff. Ein langer Diff wird über den Schutzsatz
  * gekürzt (`clip`: Kopf, `[…]`, Ende, an Zeichengrenzen); sonst bleibt er Byte für Byte, wie Git ihn liefert.

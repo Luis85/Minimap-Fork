@@ -5,6 +5,7 @@ import { it, expect, vi } from 'vitest'
 import { accountQuotas } from '@src/main/adapters/quota'
 import { claudeQuota } from '@src/main/adapters/quota/claude'
 import type { ClaudeProcess } from '@src/main/ports/claude-cli'
+import { cliCallsOn } from '@tests/fakes/cli-calls'
 
 it('liest aufgeteilte Claude-Antworten ohne Prompt oder gespeicherte Session', async () => {
   const signal = new AbortController().signal
@@ -32,11 +33,14 @@ it('liest aufgeteilte Claude-Antworten ohne Prompt oder gespeicherte Session', a
     write(line.slice(20) + '\n')
     return { exitCode: 0, stderr: '' }
   }
-  const windows = await claudeQuota({ printClaude }, signal)
+  const windows = await claudeQuota(cliCallsOn({ printClaude }), signal)
   expect(windows).toMatchObject([{ minutes: 10080, used: 42 }])
 })
 it('verwirft fehlgeschlagene Claude-Abfragen', async () => {
-  const windows = await claudeQuota({ printClaude: async () => ({ reason: 'failed' }) }, new AbortController().signal)
+  const windows = await claudeQuota(
+    cliCallsOn({ printClaude: async () => ({ reason: 'failed' }) }),
+    new AbortController().signal
+  )
   expect(windows).toEqual([])
 })
 it('erkennt Antigravity im Installationsordner ohne die CLI zu starten', async () => {
@@ -46,7 +50,7 @@ it('erkennt Antigravity im Installationsordner ohne die CLI zu starten', async (
     const dir = join(root, 'agy', 'bin')
     await mkdir(dir, { recursive: true })
     await writeFile(join(dir, 'agy.exe'), '', { mode: 0o755 })
-    const source = accountQuotas({ id: 'win32' }, () => undefined).find((s) => s.id === 'antigravity')
+    const source = accountQuotas({ id: 'win32' }, () => undefined, cliCallsOn({})).find((s) => s.id === 'antigravity')
     expect(source?.installed).toBeDefined()
     expect(await source?.installed?.()).toBe(true)
   } finally {
