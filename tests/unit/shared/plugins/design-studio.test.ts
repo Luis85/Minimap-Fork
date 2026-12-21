@@ -29,6 +29,6 @@ describe('Design-Studio als Kern-Erweiterung (erweiterungen/36)', () => {
     expect(contract.studioCheck).toBe(designStudioPlugin.contract.studioCheck)
     expect(messagesFor('de').studio.title).toBe('Design-Studio')
     expect(messagesFor('en').studio.title).toBe('Design Studio')
-    expect(designStudioPlugin.capabilities).toEqual(['session-tools'])
+    expect(designStudioPlugin.capabilities).toEqual(['session-tools', 'visual-check'])
   })
 })

@@ -27,5 +27,6 @@ export const designStudioPlugin = definePlugin({
   pages: {},
   // Das Studio meldet nichts, was andere ohne Frage wissen wollen.
   events: [],
-  capabilities: ['session-tools']
+  // Die Prüfspalte fragt den Prüftab über `visual-check` (Entscheidung 3).
+  capabilities: ['session-tools', 'visual-check']
 })

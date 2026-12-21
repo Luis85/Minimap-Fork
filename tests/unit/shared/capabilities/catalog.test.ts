@@ -33,8 +33,22 @@ describe('Katalog der Fähigkeiten (erweiterungen/26)', () => {
       'worktree-view': 'one',
       'review-threads': 'one',
       'trust-exemption': 'one',
-      'session-tools': 'many'
+      'session-tools': 'many',
+      'visual-check': 'one'
     })
+  })
+
+  it('visual-check: Renderer, ein Anbieter, auch von Nutzern; die Prüfspalte fragt nur sie (erweiterungen/36)', () => {
+    expect(capabilities['visual-check']).toMatchObject({ rule: 'one', renderer: expect.any(Object) })
+    expect(Object.keys(capabilities['visual-check'].renderer.methods)).toEqual([
+      'approval',
+      'current',
+      'resolve',
+      'activate'
+    ])
+    expect(CAPABILITY_SIDES['visual-check']).toEqual(['renderer'])
+    expect(OFFERED_BY['visual-check']).toBe('any')
+    expect(userMayOffer('visual-check')).toBe(true)
   })
 
   it('jede Methode hat Valibot-Schemas für Ein- und Ausgabe', () => {

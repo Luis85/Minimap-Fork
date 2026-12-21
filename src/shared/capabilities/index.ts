@@ -14,6 +14,7 @@ import type { CapabilityName, OFFERED_BY } from './names'
 import { reviewThreads } from './review-threads'
 import { sessionTools } from './session-tools'
 import { trustExemption } from './trust-exemption'
+import { visualCheck } from './visual-check'
 import { worktreeView } from './worktree-view'
 
 export const capabilities = {
@@ -22,7 +23,8 @@ export const capabilities = {
   'worktree-view': worktreeView,
   'review-threads': reviewThreads,
   'trust-exemption': trustExemption,
-  'session-tools': sessionTools
+  'session-tools': sessionTools,
+  'visual-check': visualCheck
 } as const satisfies { readonly [N in CapabilityName]: CapabilitySpec<N> }
 
 type Catalog = typeof capabilities

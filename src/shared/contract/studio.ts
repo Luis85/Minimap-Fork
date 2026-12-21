@@ -18,7 +18,7 @@ import { prototypeSourceSchema } from '../studio/source'
 import { event, none, nothing, request, schemaOf } from './define'
 import { path, revision, sessionId } from './values'
 
-const prototypeId = v.pipe(
+export const prototypeId = v.pipe(
   v.string(),
   v.check((id) => isStudioId('pr', id))
 )
@@ -96,7 +96,7 @@ export type ResolvedSource =
   | { kind: 'file'; root: string; path: string; where: 'session' | 'window' }
   | { kind: 'url'; url: string }
   | { kind: 'none' }
-const resolvedSource = schemaOf<ResolvedSource | Refused<'gone'>>()(
+export const resolvedSource = schemaOf<ResolvedSource | Refused<'gone'>>()(
   v.union([
     v.object({ kind: v.literal('file'), root: path, path, where: v.picklist(['session', 'window']) }),
     v.object({ kind: v.literal('url'), url: path }),
