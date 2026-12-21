@@ -12,6 +12,7 @@ import AppIcon from '../ui/AppIcon.vue'
 import BacklogMoreMenu from './BacklogMoreMenu.vue'
 import FeatureNeedsYouLine from './FeatureNeedsYouLine.vue'
 
+defineEmits<{ package: [] }>()
 const props = defineProps<{
   epicMode: boolean
   epicCount: number
@@ -65,6 +66,15 @@ function newEpic(): void {
         <FeatureNeedsYouLine v-if="needsYou.length" :entries="needsYou" />
       </div>
       <div class="actions">
+        <button
+          v-if="board.features.length"
+          type="button"
+          class="button quiet"
+          data-work-package
+          @click="$emit('package')"
+        >
+          <AppIcon name="layers" /> {{ t.workflow.features.workPackage.open }}
+        </button>
         <button type="button" class="button quiet" data-ideate-backlog @click="interviews.open()">
           <AppIcon name="chat" />{{ t.studio.interview.open }}
         </button>

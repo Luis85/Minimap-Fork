@@ -1,5 +1,7 @@
 import { flushPromises, type VueWrapper } from '@vue/test-utils'
 import { afterEach, describe, expect, it } from 'vitest'
+import { entryPath } from '@src/shared/brands'
+import { contract } from '@src/shared/contract'
 import { defaultConfig } from '@src/shared/workflow/config'
 import { settingDefaults } from '@src/shared/settings'
 import type { FakeApiOverrides } from '@tests/unit/fake-api'
@@ -160,4 +162,30 @@ describe('Board aus einem Epic', () => {
     await flushPromises()
     expect(wrapper.find('.back-link').exists()).toBe(false)
   })
+})
+
+it('wählt im Backlog ein ganzes Epic, lässt einzelne Tickets weg und übernimmt spätere Zugänge nicht', async () => {
+  const { wrapper, api, workflow } = await mountList()
+  api.answer(contract.workContexts.list, () => ({ value: [] }))
+  await wrapper.get('[data-work-package]').trigger('click')
+  const group = wrapper.get('.package-panel .group')
+  const epic = group.get<HTMLInputElement>('label > input')
+  await epic.setValue(true)
+  const tickets = group.findAll<HTMLInputElement>('details input')
+  expect(tickets.length).toBeGreaterThan(1)
+  expect(tickets.every((item) => item.element.checked)).toBe(true)
+  await tickets[0]!.setValue(false)
+  expect(epic.element.indeterminate).toBe(true)
+  const first = workflow.tickets[0]!
+  workflow.snapshot = snapshot({
+    features: gameFeatures,
+    tickets: [
+      ...gameTickets,
+      { ...first, title: 'Später', path: entryPath('.scratch', first.feature, 'issues', '999-neu.md') }
+    ]
+  })
+  await flushPromises()
+  expect(wrapper.findAll<HTMLInputElement>('details input').filter((item) => item.element.checked)).toHaveLength(
+    tickets.length - 1
+  )
 })

@@ -7,7 +7,7 @@
  * in einem Abschnitt „Epics“ über „Weitere Features“; ein Klick öffnet das Epic:
  * dieselbe Seite mit nur seinen Features. Mit Suchbegriff ist die Übersicht flach.
  */
-import { computed, useTemplateRef } from 'vue'
+import { computed, ref, useTemplateRef } from 'vue'
 import {
   epicCardOf,
   epicCards,
@@ -26,6 +26,7 @@ import LoadingNotice from '../ui/LoadingNotice.vue'
 import EpicMemberList from './EpicMemberList.vue'
 import EpicSearchResults from './EpicSearchResults.vue'
 import EpicSections from './EpicSections.vue'
+import WorkPackagePanel from './WorkPackagePanel.vue'
 import FeatureBacklogHeader from './FeatureBacklogHeader.vue'
 import FeatureEpicHeader from './FeatureEpicHeader.vue'
 import {
@@ -43,6 +44,7 @@ import PlainFeatureList from './PlainFeatureList.vue'
 /** `environmentPath`: Bezug für die gemerkten Abschnitte; ohne sie gilt der Zustand nur, solange die Ansicht offen ist. */
 defineProps<{ environmentPath?: string | undefined }>()
 
+const packaging = ref(false)
 const board = useWorkflowStateStore()
 const boardSessions = useWorkflowSessionsStore()
 const navigation = useWorkflowNavigationStore()
@@ -140,6 +142,7 @@ useKeys({
     <FeatureEpicHeader v-if="openCard" :card="openCard" :configure-title="configureTitle" />
     <FeatureBacklogHeader
       v-else
+      @package="packaging = true"
       :epic-mode="epicMode"
       :epic-count="cards.length"
       :visible-count="visible.length"
@@ -147,7 +150,8 @@ useKeys({
       :needs-you="needsYou"
       :configure-title="configureTitle"
     />
-    <div class="body">
+    <div v-if="packaging" class="body"><WorkPackagePanel @close="packaging = false" /></div>
+    <div v-else class="body">
       <LoadingNotice v-if="!board.snapshot" :label="t.workflow.features.loading" />
       <template v-else>
         <BacklogActivity

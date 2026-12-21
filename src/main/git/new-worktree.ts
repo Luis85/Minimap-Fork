@@ -218,7 +218,7 @@ async function copyTicket(
  */
 export async function createWorktree(
   environmentPath: string,
-  request: Extract<WorktreeRequest, { kind: 'new' }>,
+  request: Extract<WorktreeRequest, { kind: 'new' }> & { packageTitle?: string },
   sources: NewWorktreeSources,
   memory: Pick<WorktreeMemory, 'remember'>,
   signal?: AbortSignal
@@ -226,7 +226,7 @@ export async function createWorktree(
   const found = await inspect(environmentPath, sources)
   if ('unavailable' in found) return { reason: 'unavailable' }
   const ticket = request.ticket !== undefined && isRelativeInside(request.ticket) ? request.ticket : undefined
-  const purpose = purposeOf(request)
+  const purpose = request.packageTitle ? { kind: 'package' as const, title: request.packageTitle } : purposeOf(request)
   const [branches, location] = await Promise.all([
     branchesIn(environmentPath, sources.cli),
     settingOf(environmentPath, sources)
