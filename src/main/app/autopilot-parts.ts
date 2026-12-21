@@ -82,7 +82,7 @@ function autopilotOf({
   const store = createAutopilotStore(appData, log, pathPlatform)
   const autopilot = createAutopilot({
     afterFetch: async (root, remote, active) => {
-      const trees = ownedWorktrees(worktrees.viewsOf(root), runs.runs(root), pathPlatform)
+      const trees = ownedWorktrees(worktrees.viewsOf(root))
       const issues = await advanceOwned(
         gitCli,
         remote,

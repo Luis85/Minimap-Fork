@@ -14,7 +14,9 @@ it.each([undefined, 0, 1])('zählt nur eigene ungemergte Prüfungen bei Grenze %
   w.worktrees.push(...ids.map(worktreeOf))
   for (const tree of w.worktrees.slice(0, 5)) tree.automaticBranch = tree.branch!
   w.deps.runs.update(ENV, () =>
-    ids.map((id) => ({ ticket: path(id), worktree: worktreeOf(id).path, start: 10, result: 'running' as const }))
+    ids
+      .slice(3)
+      .map((id) => ({ ticket: path(id), worktree: worktreeOf(id).path, start: 10, result: 'running' as const }))
   )
   w.configure({ on: true, reviewLimit })
   w.open()

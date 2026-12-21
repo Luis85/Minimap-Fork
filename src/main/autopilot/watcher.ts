@@ -154,7 +154,7 @@ export function createAutopilot(deps: AutopilotDependencies) {
     const snapshot = await deps.boardOf(environmentPath, workflow.root)
     if (snapshot.problem) return undefined
     return {
-      owned: ownedWorktrees(worktrees, deps.runs.runs(environmentPath), deps.platform),
+      owned: ownedWorktrees(worktrees),
       claims: folders.get(keyOf(environmentPath))?.sync.claims(),
       seenSince,
       workflow,
