@@ -4,7 +4,7 @@
 
 **Type:** task
 
-**Plan:** [Entscheidungen D6, D11, D12](../spec.md#bedienung) · [Arbeitsvertrag und PR-Abgleich](../specs/autopilot.md) · [Prüfwege](../../projektkarte/prototype/projektkarte/README.md)
+**Plan:** [Entscheidungen D6, D11, D12](../spec.md#bedienung) · [Arbeitsvertrag und PR-Abgleich](../specs/autopilot.md) · [Prüfwege](../../projektkarte/prototype/projektkarte/README.md) · [App, Kern und Plugins](../../architecture/specs/plugin-app-core.md)
 
 **Blocked by:** 05, 17
 
@@ -13,6 +13,8 @@
 ## Umsetzungsschnitt
 
 Bestehende Quellen in src/main/workflows/triggers um die Modellbezüge ergänzen. Ereignisse mit eigener Herkunft nicht erneut auslösen. Keine automatische Aktivierung beim Öffnen. Prüfen mit virtueller Zeit und doppelter Antwort.
+
+Die Anbindung setzt die über 05 abgesicherte Auswahl aus workflows/59–61 voraus. Proben mit zwei Umgebungen und einem gültigen Treffer auf der zweiten Journalseite wiederholen.
 
 ## Abnahmekriterien
 

@@ -19,12 +19,14 @@ Die Nummern D1–D6 bezeichnen die Bedienentscheidungen in der [Spec](../spec.md
 
 ## Prüfung der PRs
 
+**Nachtrag nach dem Architekturreview.** Der [Umsetzungsplan](../../architecture/specs/plugin-app-core.md) enthält die fachlichen Voraussetzungen für 05 und 34. Es gibt zwei zusätzliche direkte Blocker je Ticket. Sie sind im vorliegenden Branch tatsächlich angelegt. Ihr Status beginnt in der Triage. Die Rollen der 48 Studio-Tickets ändern sich nicht.
+
 Die Prüfung verglich die geöffneten PRs, die Ticketdateien ihrer Git-Stände und die vorhandenen Quellen im Zielzweig. Eine PR-Nummer ist keine gültige Tracker-Abhängigkeit. Eine automatisch auflösbare Kante hat die Form Bereich/Nummer. Im Zielzweig fehlende Vorgänger blockieren in `src/shared/workflow/board.ts` über `openBlockers` ebenfalls. Ein Commit in einem fremden Worktree oder eine grüne CI allein löst einen Blocker nicht auf. Bei einem umnummerierten Ticket zuerst Überschrift und Vertrag vergleichen und die Kante berichtigen.
 
 | PR und Stand | Befund | Auswirkung auf studio-ecs |
 | --- | --- | --- |
 | [#268](https://github.com/MichaelKayos/Minimap/pull/268) · 2058a44da | Die Karte ist ein Clickdummy. Seite und Liste sind offene Aufgaben 04 und 05. | 14 wartet explizit auf beide Aufgaben. |
-| [#288](https://github.com/MichaelKayos/Minimap/pull/288) · 4c55041f8 | Mergekonflikt. Der Zielzweig hat ADR 0027, aber noch keine Workflow-Ereignisse im Katalog. 123/124 liefern Erweiterungsereignisse, 128/129 Workflow und Auslöser, 136 Eingriffe, 137 den gemeinsamen Dateiwächter. | Für 05, 07 und 18 die exakte Zuordnung nach Integration prüfen. Die Nummern 123–138 von architecture sind im parallelen Persistenzentwurf anderweitig belegt. Keine blinde Nummernfreigabe. 08 ist eine isolierte Simulation ohne Produktionsbus. |
+| [#288](https://github.com/MichaelKayos/Minimap/pull/288) · 11c648cd7 | Die frühere Konfliktmeldung gegen main ist überholt. Die Probe auf 1d784d2ec ergibt dort null Konfliktdateien, gemeinsam mit #289 jedoch 68. Die A-Proben zeigen weiter sieben Abweichungen. | prozesse-und-zusammenbau/13 ordnet die kollidierenden Nummern zu. Gemeinsame Absicherung über testarchitektur/95. |
 | [#280](https://github.com/MichaelKayos/Minimap/pull/280) · 1049c9e15 | Katalog, Gate, Token und CLI liegen beim Agentenzugriff. Die Grundoperationen decken noch keine Schreibaktivierung für ECS ab. | 33 benötigt agenten-zugriff/07 und /14. 35 benötigt /15 und /16. Eigene Freigabe je Folgeaktion. |
 | [#289](https://github.com/MichaelKayos/Minimap/pull/289) · c7474ec88 | Fähigkeiten in erweiterungen/26 und Host in /35. Der Studio-Umzug in /30 und /36 betrifft Dateipfade. | 34 benötigt die Fähigkeiten. Bei 09, 11 und 24 den gültigen Studio-Einstieg verwenden. Der Umzug selbst ist keine Voraussetzung. |
 | [#276](https://github.com/MichaelKayos/Minimap/pull/276) · 0facb2681 | workflows/29–32 stehen auf der PR-Fassung in Verify. Der lokale Stand enthält nur 01–26. | 23 bindet die vier Skill-Aufgaben ein. 16 ordnet auch geplante Funktionen zu, ohne deren Umsetzung abzuwarten. |
@@ -47,7 +49,7 @@ Die bestehenden Workflow-Module und `verified-delivery` liefern bereits Code. Ei
 | [02 · Komponenten und Systeme registrieren](../issues/02-register.md) | task | 01 | Autopilot | Vertrag und negative Fälle mit zwei Anbietern. |
 | [03 · Sicht aus Fachquellen aufbauen](../issues/03-projektion.md) | task | 02 | Autopilot | Startstand und Lücken per Testquelle prüfbar. |
 | [04 · Änderungen und Varianten speichern](../issues/04-revisionen.md) | task | 01, 02 | Autopilot | Konflikt und Wiederanlauf mit temporärer Ablage. |
-| [05 · Ereignisse mit dem Kern verbinden](../issues/05-ereignisse.md) | task | 03 | Klärung | #288 kollidiert bei den Nummern. Katalog 123/124 und Trennung der Eingriffe 136 auf dem Zielstand verifizieren. |
+| [05 · Ereignisse mit dem Kern verbinden](../issues/05-ereignisse.md) | task | 03, testarchitektur/95, erweiterungen/51 | Klärung | Gemeinsamen Stand und Leserechte prüfen, danach neu triagieren. |
 | [06 · Laufzeiten erfassen und abgleichen](../issues/06-runtimes.md) | task | 03 | Autopilot | Registrierung je Start mit Testanbietern. |
 | [07 · Watcher und Abonnements bilanzieren](../issues/07-watcher.md) | task | 05, 06 | Klärung | #288 muss den gemeinsamen Dateiwächter 137 liefern. Titel und Pfad nach Integration prüfen. |
 | [08 · Simulation und Ereignisspur](../issues/08-simulation.md) | task | 03, 04 | Autopilot | Virtuelle Uhr und isolierte Spur ohne produktiven Bus. |
@@ -76,7 +78,7 @@ Die bestehenden Workflow-Module und `verified-delivery` liefern bereits Code. Ei
 | [31 · Prüfnachweise an Verhalten binden](../issues/31-nachweise.md) | task | 22, 29 | Autopilot | Vorhandene Belegbasis und fester Standvergleich. |
 | [32 · Review nach längerer Abwesenheit](../issues/32-review-uebersicht.md) | task | 14, 30, 31 | Autopilot | Vergleichsbestand mit offenen Punkten statt subjektivem Test. |
 | [33 · Gemeinsamer Operationskatalog für ECS](../issues/33-operationskatalog.md) | task | 02, 04, 08, agenten-zugriff/07, agenten-zugriff/14 | Autopilot | Katalog und Zugriffsprüfung aus #280 abwarten. |
-| [34 · Nutzererweiterungen mit ECS verbinden](../issues/34-extensions.md) | task | 33, erweiterungen/26, erweiterungen/35 | Autopilot | Fähigkeitsvertrag und Host aus #289 abwarten. |
+| [34 · Nutzererweiterungen mit ECS verbinden](../issues/34-extensions.md) | task | 33, erweiterungen/26, erweiterungen/35, testarchitektur/95, erweiterungen/51 | Autopilot | Host, Anbieterwahl, Leserechte und gemeinsame Vertragsprüfung abwarten. |
 | [35 · CLI und MCP aus dem Katalog ableiten](../issues/35-cli-mcp.md) | task | 33, agenten-zugriff/15, agenten-zugriff/16 | Autopilot | CLI und Aufrufer aus #280 abwarten. |
 | [36 · Objekttypen und Eigenschaften ohne Code definieren](../issues/36-objekttypen.md) | task | 02, 04, 09 | Autopilot | Geschlossene Feldtypen und Migrationsvorschau. |
 | [37 · Index und Detailseite automatisch erzeugen](../issues/37-objektindex.md) | task | 03, 36 | Autopilot | Index aus freigegebenen Typen und Daten. |
@@ -87,7 +89,7 @@ Die bestehenden Workflow-Module und `verified-delivery` liefern bereits Code. Ei
 | [42 · Vollständigkeit der vier Zugänge sichern](../issues/42-paritaet.md) | task | 34, 35, 38, 39, 41 | Autopilot | Paritätsmatrix je Operation und Adapter. |
 | [43 · Pakete exportieren und isoliert erproben](../issues/43-pakete.md) | task | 12, 23, 34, 39 | Autopilot | Deklarative Pakete ohne Fremdcode. |
 | [44 · Paketupdates und Rückkehr verwalten](../issues/44-updates.md) | task | 43 | Autopilot | Update und Rückkehr in zwei Testprofilen. |
-| [45 · Veröffentlichung und Vertrauen für den Marktplatz klären](../issues/45-vertrauen.md) | grilling | 43 | Person | Verantwortliche entscheiden über Herausgeber, Moderation und Widerruf. |
+| [45 · Veröffentlichung und Vertrauen für den Marktplatz klären](../issues/45-vertrauen.md) | grilling | 43, erweiterungen/50 | Person | Verantwortliche entscheiden über Herausgeber, Moderation und Widerruf. |
 | [46 · Marktplatz für deklarative Pakete](../issues/46-marktplatz.md) | task | 44, 45 | Klärung | Betrieb und Transport hängen vom Ergebnis 45 ab. Vor Implementierung Dienst, Endpunkte und autorisierte Testumgebung festlegen. |
 | [47 · Umstellung eingebauter Funktionen planen und prüfen](../issues/47-migration.md) | task | 12, 15, 16, 42 | Autopilot | Inventar und verlinkte Lücken kontrollierbar. |
 | [48 · Gesamtabnahme von der Idee zum Nachweis](../issues/48-gesamtabnahme.md) | review | 26, 32, 41, 42, 44, 47 | Person | Abnahme und Beurteilung durch Beteiligte erforderlich. |
@@ -103,3 +105,5 @@ Zur Kontrolle die 48 Markdown-Dateien mit readTicket und die Auswahl mit autopil
 Im Probelauf mit den vorgeschlagenen Rollen startete allein 01. Die 39 anderen Aufgaben in Ready blieben gesperrt. Bei serieller Ausführung und angenommener Abnahme jeder jeweils verfügbaren Arbeit, aber ohne Auflösung der fremden Blocker und Klärfälle, ergab sich im Prüfszenario die Folge 01 → 02 → 03 → 04 → 06 → 08 → 09 → 13 → 16 → 17 → 36 → 10 → 11 → 12 → 24 → 37 → 39. Das ist keine Ausführung der Tickets.
 
 15 benötigte fremde Ticketdateien liegen erst in den offenen PRs. Das betrifft workflows/29–32, whiteboard-canvas/27–28, always-on-agents/23, /24 und /27, agenten-zugriff/07 und /14–16 sowie erweiterungen/26 und /35. Die vorhandenen projektkarte/04 und /05, workflows/21 und workflows/26 sind ebenfalls noch offen.
+
+Der zusätzliche Plan für App, Kern und Erweiterungen führt zwei weitere, hier noch nicht vorliegende Vorgänger aus #289 ein (erweiterungen/25 und /37). Zusammen mit den 15 direkten Fremdbezügen oben sind es 17 für den Gesamtplan. Die Abholfolge der 48 Studio-Tickets wurde mit den neuen Kanten erneut geprüft und bleibt bei unveränderten Fremdständen gleich.

@@ -4,15 +4,17 @@
 
 **Type:** grilling
 
-**Plan:** [Entscheidungen D6, D15](../spec.md#bedienung) · [Arbeitsvertrag und PR-Abgleich](../specs/autopilot.md) · [Prüfwege](../../projektkarte/prototype/projektkarte/README.md)
+**Plan:** [Entscheidungen D6, D15](../spec.md#bedienung) · [Arbeitsvertrag und PR-Abgleich](../specs/autopilot.md) · [Prüfwege](../../projektkarte/prototype/projektkarte/README.md) · [App, Kern und Plugins](../../architecture/specs/plugin-app-core.md)
 
-**Blocked by:** 43
+**Blocked by:** 43, erweiterungen/50
 
 **Status:** ready-for-human
 
 ## Umsetzungsschnitt
 
 Herausgeber, Rechte, Moderation, Widerruf, Aufbewahrung und Betrieb anhand eines Missbrauchsfalls abstimmen. Freigabe durch die verantwortliche Person dokumentieren. Keine Veröffentlichung und kein Nutzerkonto anlegen.
+
+Die Entscheidung aus erweiterungen/50 zur Trennung von Lese- und Eingriffsrechten als Grundlage verwenden. Sie ersetzt nicht die Marktplatzentscheidung über Herausgeber und Rückruf.
 
 ## Abnahmekriterien
 

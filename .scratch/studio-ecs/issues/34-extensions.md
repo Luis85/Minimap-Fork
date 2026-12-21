@@ -4,15 +4,17 @@
 
 **Type:** task
 
-**Plan:** [Entscheidungen D3, D6, D12](../spec.md#bedienung) · [Arbeitsvertrag und PR-Abgleich](../specs/autopilot.md) · [Prüfwege](../../projektkarte/prototype/projektkarte/README.md)
+**Plan:** [Entscheidungen D3, D6, D12](../spec.md#bedienung) · [Arbeitsvertrag und PR-Abgleich](../specs/autopilot.md) · [Prüfwege](../../projektkarte/prototype/projektkarte/README.md) · [App, Kern und Plugins](../../architecture/specs/plugin-app-core.md)
 
-**Blocked by:** 33, erweiterungen/26, erweiterungen/35
+**Blocked by:** 33, erweiterungen/26, erweiterungen/35, testarchitektur/95, erweiterungen/51
 
 **Status:** ready-for-agent
 
 ## Umsetzungsschnitt
 
 Den Erweiterungs-Host aus #289 mit einem typisierten Adapter anbinden. Keine neue Plugin-Laufzeit. Der Anbieter erhält nur freigegebene Projektionen. Ein deaktiviertes Modul hinterlässt weder Listener noch aktive Beiträge.
+
+Ein reines Anzeige-Plugin darf keinen Workflow-Eingriff erhalten. Die Anbieterwahl bei A mit z und B mit a,z muss in B unabhängig von der Öffnungsfolge a.B ergeben. Vor dem Abschalten registrierte alte Handler dürfen danach keine Meldung erhalten.
 
 ## Abnahmekriterien
 

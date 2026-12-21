@@ -4,7 +4,7 @@
 
 **Type:** task
 
-**Plan:** [Entscheidungen D6, D12, D13](../spec.md#bedienung) · [Arbeitsvertrag und PR-Abgleich](../specs/autopilot.md) · [Prüfwege](../../projektkarte/prototype/projektkarte/README.md)
+**Plan:** [Entscheidungen D6, D12, D13](../spec.md#bedienung) · [Arbeitsvertrag und PR-Abgleich](../specs/autopilot.md) · [Prüfwege](../../projektkarte/prototype/projektkarte/README.md) · [App, Kern und Plugins](../../architecture/specs/plugin-app-core.md)
 
 **Blocked by:** 34, 35, 38, 39, 41
 
@@ -13,6 +13,8 @@
 ## Umsetzungsschnitt
 
 Aus dem Register alle zum Prüfzeitpunkt verfügbaren Operationen aufzählen und dieselben fachlichen Szenarien über die vier Eingänge ausführen. Unterschiede der Transporthülle normalisieren, fachliche Ergebnisse und Fehlergründe exakt vergleichen.
+
+Nach testarchitektur/95 über 34 die Paritätsmatrix zusätzlich mit einem Hostwechsel und zwei Projektordnern ausführen. Ablehnung, unbekannter Ausgang und unberechtigter Zugriff dürfen auf keinem Weg zu einer zweiten Aktion führen.
 
 ## Abnahmekriterien
 

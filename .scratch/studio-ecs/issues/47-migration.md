@@ -4,7 +4,7 @@
 
 **Type:** task
 
-**Plan:** [Entscheidungen D6, D8, D10](../spec.md#bedienung) · [Arbeitsvertrag und PR-Abgleich](../specs/autopilot.md) · [Prüfwege](../../projektkarte/prototype/projektkarte/README.md)
+**Plan:** [Entscheidungen D6, D8, D10](../spec.md#bedienung) · [Arbeitsvertrag und PR-Abgleich](../specs/autopilot.md) · [Prüfwege](../../projektkarte/prototype/projektkarte/README.md) · [App, Kern und Plugins](../../architecture/specs/plugin-app-core.md)
 
 **Blocked by:** 12, 15, 16, 42
 
@@ -13,6 +13,8 @@
 ## Umsetzungsschnitt
 
 Als Inventar die registrierten Produkteinstiege und ECS-Definitionen je Produktbereich auswerten. Zuordnung, Quelle und Umstellungsstand als überprüfbaren Bericht erzeugen. Methoden und rein interne Hilfsfunktionen sind keine eigenen Produkteinstiege. Die Bestandsaufnahme begründet sichtbare Lücken. Vor dem Anlegen eines Folgetickets nach einer bereits offenen Migration derselben Funktion suchen. Keine automatische Übergabe der Folgetickets. Keine neue ECS-Laufzeit und keine Migration laufender Sessions in dieser Aufgabe.
+
+Den geprüften Zuschnitt aus prozesse-und-zusammenbau/15 und testarchitektur/94 beim Inventarvergleich verwenden. Neue Funktionen dürfen weder App-Interna noch nicht deklarierte Ports voraussetzen.
 
 ## Abnahmekriterien
 

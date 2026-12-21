@@ -4,7 +4,7 @@
 
 **Type:** task
 
-**Plan:** [Entscheidungen D8, D11](../spec.md#bedienung) · [Arbeitsvertrag und PR-Abgleich](../specs/autopilot.md) · [Prüfwege](../../projektkarte/prototype/projektkarte/README.md)
+**Plan:** [Entscheidungen D8, D11](../spec.md#bedienung) · [Arbeitsvertrag und PR-Abgleich](../specs/autopilot.md) · [Prüfwege](../../projektkarte/prototype/projektkarte/README.md) · [App, Kern und Plugins](../../architecture/specs/plugin-app-core.md)
 
 **Blocked by:** 05, 06
 
@@ -13,6 +13,8 @@
 ## Umsetzungsschnitt
 
 Am vorhandenen FileWatcher-Port und dessen Verbrauchern instrumentieren. Einen Ordner mit zwei Verbrauchern öffnen und in beiden Reihenfolgen schließen. Einen gemeinsam genutzten Wächter liefert #288. Abos und Timer nach Eigentümer zählen.
+
+Den durch prozesse-und-zusammenbau/13 identifizierten gemeinsamen Wächter verwenden. Zwei Verbraucher und ein abgemeldeter Listener sind getrennt auszuweisen. Die gemeinsame Prüfung und die Rechteentscheidung sind über 05 vorgeschaltet.
 
 ## Abnahmekriterien
 

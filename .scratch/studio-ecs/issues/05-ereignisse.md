@@ -4,15 +4,17 @@
 
 **Type:** task
 
-**Plan:** [Entscheidungen D6, D11, D12](../spec.md#bedienung) · [Arbeitsvertrag und PR-Abgleich](../specs/autopilot.md) · [Prüfwege](../../projektkarte/prototype/projektkarte/README.md)
+**Plan:** [Entscheidungen D6, D11, D12](../spec.md#bedienung) · [Arbeitsvertrag und PR-Abgleich](../specs/autopilot.md) · [Prüfwege](../../projektkarte/prototype/projektkarte/README.md) · [App, Kern und Plugins](../../architecture/specs/plugin-app-core.md)
 
-**Blocked by:** 03
+**Blocked by:** 03, testarchitektur/95, erweiterungen/51
 
 **Status:** needs-info
 
 ## Umsetzungsschnitt
 
 Die Ereignisse aus src/shared/contract/events und die Anmeldung aus #288 nutzen. Nur Tatsachen abonnieren. Test mit Lücke, doppelter Zustellung und einem Leser ohne Eingriffsrecht. Keine Einführung eines Ersatzkatalogs.
+
+Die produktive Anbindung verwendet den integrierten Katalog und den bestätigten Lesepfad. Projektfremde und alte Ereignisse ohne eindeutig zuordenbare Herkunft dürfen keine Ausführung auslösen. Vor einer erneuten Freigabe den Integrationsnachweis und die Rechteentscheidung prüfen.
 
 ## Abnahmekriterien
 
@@ -26,3 +28,5 @@ Die Ereignisse aus src/shared/contract/events und die Anmeldung aus #288 nutzen.
 ## Comments
 
 21.12.2026 · Zurückgestellt. #288 kollidiert bei den Nummern. Katalog 123/124 und Trennung der Eingriffe 136 auf dem Zielstand verifizieren.
+
+21.12.2026 · Nachtrag zur Klärung. Die Zuordnung läuft über prozesse-und-zusammenbau/13. Erst nach den beiden neuen Blockern und einem Abgleich am Zielstand neu entscheiden.

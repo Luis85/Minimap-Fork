@@ -1,0 +1,36 @@
+# 42: Live-Ereignisse beim Nachlesen einmal zustellen
+
+**What to build:** Ein während des Nachlesens eingehendes Ereignis kann in src/extension-host/events.ts als schon verarbeitet entfallen.
+
+**Type:** bug
+
+**Plan:** [Umsetzungsplan · A](../../architecture/specs/plugin-app-core.md#a-ereignisse-und-workflows) · [Review · A1](../../architecture/research/plugin-app-core/README.md)
+
+**Blocked by:** prozesse-und-zusammenbau/13
+
+**Status:** needs-triage
+
+## Was passiert
+
+Ein während des Nachlesens eingehendes Ereignis kann in src/extension-host/events.ts als schon verarbeitet entfallen.
+
+## Erwartet
+
+Eine leere Journalantwort mit einem parallel empfangenen Ereignis liefert es genau einmal aus.
+
+## Umfang
+
+PR #288, zuletzt 11c648cd7. Im Host den Eingangspuffer von der Duplikaterkennung trennen. Die zuletzt empfangene ID ist kein Beleg für eine Auslieferung. Den bestehenden Cursor und die Filter aus #288 weiterverwenden. Testort tests/unit/extension-host/events.test.ts.
+
+## Abnahmekriterien
+
+- [ ] Eine leere Journalantwort mit einem parallel empfangenen Ereignis liefert es genau einmal aus.
+  - Prüfung: review · Zwischen Abruf ab start:1 und Auflösung einmal start:2 zustellen. Die beobachtete Folge ist ausschließlich start:2. · manual
+- [ ] Ein Journalereignis und mehrere passende Filter erzeugen je aktiver Anmeldung genau eine Zustellung derselben ID.
+  - Prüfung: review · Zwei angemeldete Empfänger erhalten jeweils genau einen Treffer. Weitere IDs folgen in Eingangsreihenfolge. · manual
+- [ ] Nach abgelaufenem Cursor bleibt der vorgesehene Abgleich sichtbar. Der nächste Abruf erbt keinen alten Eingangspuffer.
+  - Prüfung: review · Zwei Nachlesezyklen einschließlich expired hinterlassen keine liegengebliebenen Ereignisse. · manual
+
+## Comments
+
+21.12.2026 · Vor der Triage den Zielstand prüfen. Ist die Korrektur dort bereits enthalten, mit dem angegebenen Gegenfall belegen und keine zweite Implementation anlegen.
