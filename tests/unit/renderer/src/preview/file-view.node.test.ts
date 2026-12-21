@@ -1,6 +1,7 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, expectTypeOf, it } from 'vitest'
 import { m } from '@src/renderer/src/composables/use-i18n'
-import { failedSave, fileViewOf } from '@src/renderer/src/preview/file-view'
+import { failedSave, fileViewOf, type ViewMode } from '@src/renderer/src/preview/file-view'
+import { isPaneViewMode } from '@src/shared/extension-api/pane-kinds'
 import type { FilePreview } from '@src/shared/explorer'
 import type { ReaderSettings } from '@src/shared/settings'
 
@@ -90,4 +91,12 @@ describe('failedSave', () => {
     expect(failedSave(new Error('kaputt'))).toEqual({ ok: false, reason: 'failed', message: 'kaputt' })
     expect(failedSave('weg')).toEqual({ ok: false, reason: 'failed', message: 'weg' })
   })
+})
+
+/** `PaneViewMode` der API, über die Prüfung `isPaneViewMode` gelesen. */
+type PaneViewMode = typeof isPaneViewMode extends ((mode: unknown) => mode is infer M) ? M : never
+
+it('kennt dieselben Stände wie die Ansichten von Nutzer-Erweiterungen (`PaneViewMode`, erweiterungen/24)', () => {
+  expectTypeOf<ViewMode>().toEqualTypeOf<PaneViewMode>()
+  expect(isPaneViewMode('tooLarge')).toBe(true)
 })

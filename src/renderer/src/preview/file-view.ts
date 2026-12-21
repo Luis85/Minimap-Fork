@@ -12,7 +12,6 @@ import {
   type FilePreview,
   type FileSaveResult
 } from '../../../shared/explorer'
-import type { PaneViewMode } from '../../../shared/extension-api/api'
 import type { Language, Messages } from '../../../shared/i18n'
 import type { ReaderSettings, SettingValue } from '../../../shared/settings'
 import { m } from '../composables/use-i18n'
@@ -82,9 +81,10 @@ export function shownText(editable: boolean, draft: string, preview: FilePreview
 
 /**
  * In welchem Stand die eigene Ansicht einer Inhaltsart ist (erweiterungen/08, etwa die Canvas): Ohne brauchbaren
- * Stand zeigt die Vorschau den Quelltext. Dieselben Stände melden Ansichten von Nutzer-Erweiterungen (erweiterungen/24).
+ * Stand zeigt die Vorschau den Quelltext. Dieselben Stände melden Ansichten von Nutzer-Erweiterungen (erweiterungen/24,
+ * `PaneViewMode` der API); dass beide gleich bleiben, prüft `tests/unit/renderer/src/preview/file-view.node.test.ts`.
  */
-export type ViewMode = PaneViewMode
+export type ViewMode = 'loading' | 'edit' | 'readOnly' | 'invalidAtStart' | 'tooLarge' | 'unavailable'
 
 /** Die eigene Ansicht (etwa die Canvas) hat einen brauchbaren Stand oder ist dabei, ihn zu laden. */
 export const isCanvasUsable = (mode: ViewMode): boolean => mode === 'loading' || mode === 'edit' || mode === 'readOnly'
