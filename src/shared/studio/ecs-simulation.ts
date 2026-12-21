@@ -1,7 +1,7 @@
 import { advanceWorkflow, startWorkflow, type EngineState, type EngineValues } from '../workflows/engine'
 import type { WorkflowDefinition } from '../workflows/model'
 
-export interface TestSignal {
+interface TestSignal {
   at: number
   name: string
   node: string
