@@ -129,6 +129,7 @@ describe('Seite Einstellungen: ein Abschnitt zur Zeit (app-rahmen/84, Entscheidu
         'extension-inbox',
         'extension-canvas',
         'extension-worktrees',
+        'extension-pull-requests',
         'extensions-developer',
         'mcp-with-app',
         'mcp-port',

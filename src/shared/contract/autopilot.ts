@@ -5,6 +5,8 @@
  * always-on-agents/08) baut darauf. Der Ordner ist der des Fensters.
  */
 import * as v from 'valibot'
+import { prOptionRequest, prOptionResult } from '../autopilot/pr-options'
+import { prBatch, prPreview, prOutcome, prBinding } from '../autopilot/pull-request'
 import { agentProviderIdSchema } from '../agent-provider'
 import {
   fetchMinutesSchema,
@@ -91,6 +93,7 @@ const autopilotRun = schemaOf<AutopilotRunView>()(
     result: v.picklist(RUN_OUTCOMES),
     reason: v.optional(v.picklist(UNATTENDED_START_REASONS)),
     ...runFacts,
+    pullRequest: v.optional(prBinding),
     manual: v.optional(v.literal(true))
   })
 )
@@ -158,6 +161,18 @@ const retryOutcome = schemaOf<RetryOutcome>()(
 )
 
 export const autopilot = {
+  prOptions: request('autopilot.pr-options', {
+    in: v.object({ id: prBinding.entries.id }),
+    out: prOptionResult,
+    reads: true
+  }),
+  savePrOptions: request('autopilot.save-pr-options', { in: prOptionRequest, out: prOptionResult }),
+  prPreview: request('autopilot.pr-preview', {
+    in: v.object({ id: prBinding.entries.id }),
+    out: prPreview,
+    reads: true
+  }),
+  prStart: request('autopilot.pr-start', { in: prBatch, out: prOutcome }),
   /** Die Konfiguration des Ordners; ohne gespeicherte die Vorgaben. */
   config: request('autopilot.config', { in: none, out: autopilotConfig, reads: true }),
   /** „Übernehmen“ im Dialog (Q31): speichert lokal je Rechner und Ordner (Q4); der Wächter holt danach. */

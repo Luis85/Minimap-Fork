@@ -54,6 +54,7 @@ export interface GitAdapters {
 }
 
 interface GitServiceParts extends GitAdapters {
+  protectRemoval?: ((root: string, branch: string | null, path?: string) => Promise<boolean>) | undefined
   previousWriter?: ((path: string) => Promise<boolean>) | undefined
   platform: Pick<HostPlatform, 'id'>
   files: EnvironmentFiles
@@ -96,6 +97,7 @@ export function createGit(parts: GitServiceParts) {
   const { gitCli: cli, gitFiles, setupShell, files, reviewProfile, log } = parts
   const platform = pathPlatformFor(parts.platform.id)
   const worktrees = createWorktrees({
+    protectRemoval: parts.protectRemoval,
     previousWriter: parts.previousWriter,
     cli,
     files: gitFiles,

@@ -41,7 +41,7 @@ describe('Behälter des Rahmens mit dem Schalter der Liste (erweiterungen/08)', 
       status: 2,
       // Die Inbox hat seit app-rahmen/87 ihre eigene Gruppe der Einstellungen statt eines Verweises.
       stdio: 1,
-      lists: ['monitor', 'inbox'],
+      lists: ['monitor', 'inbox', 'pull-requests'],
       counts: ['inbox'],
       overview: 1,
       agents: true
@@ -55,7 +55,7 @@ describe('Behälter des Rahmens mit dem Schalter der Liste (erweiterungen/08)', 
       sources: 1,
       status: 1,
       stdio: 0,
-      lists: ['monitor'],
+      lists: ['monitor', 'pull-requests'],
       counts: [],
       overview: 0,
       agents: false

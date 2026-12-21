@@ -24,8 +24,9 @@ nordlicht(({ openProject }) => {
       await test.step('Umgebung Nordlicht öffnen', async () => {
         await openProject()
         await expect(buttons().first()).toHaveAccessibleName(/^Workspace/)
-        // Acht Bereiche (mit dem Systemmonitor, systemmonitor/04), Einstellungen und Ausklappen.
-        await expect(buttons()).toHaveCount(10)
+        // Neun Bereiche (mit Pull Requests und Systemmonitor), Einstellungen und Ausklappen.
+        await expect(buttons()).toHaveCount(11)
+        await expect(ribbonArea('pull-requests')).toBeAttached()
       })
 
       await test.step('„Studio“ vor „Workspace“ ziehen', async () => {
