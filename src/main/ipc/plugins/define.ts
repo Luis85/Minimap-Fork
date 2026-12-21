@@ -292,7 +292,7 @@ export function mainPluginStarter<L extends readonly AnyMainPlugin[]>(
     })
     const own = { provided: part.provides?.(context), used: used as never }
     provided.set(id, own.provided)
-    const recording = recordingRouter(routedChannels(part.plugin.contract ?? {}))
+    const recording = recordingRouter(routedChannels(part.plugin.contract))
     for (const area of Object.values<Disposable>(
       part.routes(recording.router, context, ...([own] as OwnArgs<unknown, Readonly<Record<string, unknown>>>))
     ))
@@ -327,7 +327,7 @@ export function mainPluginStarter<L extends readonly AnyMainPlugin[]>(
       const activator = () => activate() !== undefined
       activators.set(id, activator)
       scope.own({ dispose: () => void (activators.get(id) === activator && activators.delete(id)) })
-      for (const area of proxyRoutes(router, part.plugin.contract ?? {}, () => activate()?.handlers)) scope.own(area)
+      for (const area of proxyRoutes(router, part.plugin.contract, () => activate()?.handlers)) scope.own(area)
       const started = () => (typeof state === 'object' ? state.own : undefined)
       if (part.contributes && contributions)
         scope.own(

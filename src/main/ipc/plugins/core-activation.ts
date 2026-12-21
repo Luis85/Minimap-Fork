@@ -51,7 +51,8 @@ export function recordingRouter(channels: ReadonlySet<string>) {
 }
 
 /** Die Kanäle eines Vertrags, je Eintrag mit Handler (Anfragen und Nachrichten). */
-export const routedChannels = (contract: Readonly<Record<string, Readonly<Record<string, Entry>>>>): Set<string> =>
+/** Ohne Vertrag (`contract` ist in `definePlugin` optional) meldet eine Erweiterung keinen Kanal an. */
+export const routedChannels = (contract: Readonly<Record<string, Readonly<Record<string, Entry>>>> = {}): Set<string> =>
   new Set(
     Object.values(contract).flatMap((area) =>
       Object.values(area).flatMap((entry) => (entry.kind === 'event' ? [] : [entry.channel]))
@@ -64,10 +65,10 @@ export const routedChannels = (contract: Readonly<Record<string, Readonly<Record
  */
 export function proxyRoutes(
   router: AppRouter,
-  contract: Readonly<Record<string, Readonly<Record<string, Entry>>>>,
+  contract: Readonly<Record<string, Readonly<Record<string, Entry>>>> | undefined,
   activate: () => ReadonlyMap<string, Handler> | undefined
 ): Disposable[] {
-  return Object.values(contract).map((area) => {
+  return Object.values(contract ?? {}).map((area) => {
     const proxies = Object.fromEntries(
       Object.entries(area).flatMap(([name, entry]) => {
         if (entry.kind === 'event') return []

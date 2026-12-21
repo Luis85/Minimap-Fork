@@ -170,8 +170,6 @@ defineExpose({ focusList, showAddMenu, addMenu })
     :label="menuLabel"
     @close="closeMenu"
   />
-  <!-- „Zur Entscheidung stellen“ aus den Entscheidungen (Ticket 20), nur wenn sie laufen. -->
-  <component :is="slots.studioOffer.dialog" v-if="slots.studioOffer" />
 </template>
 
 <style scoped>

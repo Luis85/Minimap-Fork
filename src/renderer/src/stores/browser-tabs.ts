@@ -382,7 +382,7 @@ export const useBrowserTabsStore = defineStore('browser-tabs', () => {
   }
 
   // Prototypen mit Dev-Browser (agent-driven-interactions/63): laden nur nach Übernahme bzw. `dev_refresh`.
-  const { hold, holds, offerVersion, reloadViews } = createDevHolds({
+  const { hold, sourceChanged, offerVersion, reloadViews } = createDevHolds({
     tabs: () => tabs.value,
     patch,
     reload: async (tabId) => void settle(tabId, await api.browser.navigate({ tabId, action: { kind: 'reload' } }))
@@ -395,12 +395,10 @@ export const useBrowserTabsStore = defineStore('browser-tabs', () => {
    */
   function onSourceChanged(tabId: string): void {
     const tab = tabs.value.find((tab) => tab.id === tabId)
-    if (!tab?.opened) return
-    const bound = holds(tab)
-    if (bound && tab.check) return
+    if (!tab?.opened || sourceChanged(tab)) return
     const busy =
       (draft.value && showsOrigin(tab, draft.value.tab)) || (tabId === activeId.value && mode.value !== 'browse')
-    if (bound || busy) return patch(tabId, (item) => ({ ...item, newVersion: true }))
+    if (busy) return patch(tabId, (item) => ({ ...item, newVersion: true }))
     void api.browser.navigate({ tabId, action: { kind: 'reload' } }).then((result) => settle(tabId, result))
   }
 

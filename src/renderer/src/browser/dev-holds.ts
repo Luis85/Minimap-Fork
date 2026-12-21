@@ -16,13 +16,22 @@ export function createDevHolds({ tabs, patch, reload }: HoldParts) {
   const held = new Set<string>()
   /** Die Nutzeransichten des Prototyps (ohne Prüftab). */
   const userViews = (prototypeId: string) => tabs().filter((tab) => tab.prototypeId === prototypeId && !tab.check)
+  /** Hängt der Tab an einem Prototyp mit Dev-Browser? */
+  const holds = (tab: BrowserTab): boolean => tab.prototypeId !== undefined && held.has(tab.prototypeId)
   return {
     hold(prototypeId: string, on: boolean): void {
       if (on) held.add(prototypeId)
       else held.delete(prototypeId)
     },
-    /** Hängt der Tab an einem Prototyp mit Dev-Browser? */
-    holds: (tab: BrowserTab): boolean => tab.prototypeId !== undefined && held.has(tab.prototypeId),
+    /**
+     * Die Quelle eines gehaltenen Tabs änderte sich: Er lädt nicht von selbst, ein Prüftab gar nicht, eine Ansicht
+     * zeigt „Neue Version verfügbar“. `true`, wenn der Tab gehalten ist und damit erledigt.
+     */
+    sourceChanged(tab: BrowserTab): boolean {
+      if (!holds(tab)) return false
+      if (!tab.check) patch(tab.id, (item) => ({ ...item, newVersion: true }))
+      return true
+    },
     offerVersion(prototypeId: string): void {
       for (const tab of userViews(prototypeId)) patch(tab.id, (item) => ({ ...item, newVersion: true }))
     },
