@@ -7,20 +7,33 @@
 import type { AbsolutePath } from '../../shared/brands'
 import { app } from '../../shared/contract/app'
 import { createPluginContributions } from '../ipc/plugins/contributions'
+import { disarmInteractionSession } from '../interaction-mcp'
+import type { AppData } from '../ports/app-data'
 import type { Broadcast } from '../page/publish'
 import type { AppTray } from '../ports/app-tray'
 import type { Disposable } from '../ports/disposable'
 import type { Logger } from '../ports/logger'
+import type { LocalToolHost } from '../ports/studio-tool'
 import { createAppTray, type TrayParts } from './tray-parts'
 
 export function composeContributions(
   log: Pick<Logger, 'error'>,
   port: AppTray | undefined,
-  /** Mit `folders`: Schließt ein Ordner, enden auch die Erweiterungen aus ihm (erweiterungen/12, `extensionHostParts`). */
-  parts: Omit<TrayParts, 'sections' | 'arrived'> & { folders?: () => { closed(root: AbsolutePath): void } },
+  /**
+   * Mit `folders`: Schließt ein Ordner, enden auch die Erweiterungen aus ihm (erweiterungen/12, `extensionHostParts`).
+   * Mit `interactionFiles`: Ist die Erweiterung „Interaktionen“ aus, leert der Kern vor dem Wecken die Datei einer
+   * Session mit `minimap-interactions` (R5).
+   */
+  parts: Omit<TrayParts, 'sections' | 'arrived'> & {
+    folders?: () => { closed(root: AbsolutePath): void }
+    interactionFiles?: { host: LocalToolHost | undefined; appData: AppData }
+  },
   broadcast: Broadcast
 ) {
-  const container = createPluginContributions(log)
+  const files = parts.interactionFiles
+  const container = createPluginContributions(log, {
+    interactionSessionsOff: files?.host && disarmInteractionSession({ host: files.host, appData: files.appData, log })
+  })
   // Der Tray der App (ADR 0025, app-rahmen/78); er steht ab `ready` bis zum Abbau.
   // Kommt das Symbol später (Linux, app-rahmen/81), fragen Erweiterungen und Einstellungen erneut.
   const tray = createAppTray(port, {

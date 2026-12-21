@@ -50,18 +50,39 @@ interface SessionToolParts {
   log: Pick<Logger, 'error'>
 }
 
+/** Welche Session welche Datei hat; unlesbar keine. */
+function sessionsIn(appData: AppData): Record<string, Entry> {
+  try {
+    return readSessionConfigs(appData.read(APP_FILES.interactionSessions), entrySchema, MAX_SESSIONS)
+  } catch {
+    return {}
+  }
+}
+
+/**
+ * Vor dem Wecken, wenn die Erweiterung aus ist (R5): Die Datei einer Session mit Datei bekommt keinen Server, statt
+ * widerrufenem Token und alter Pipe; fehlt sie, entsteht sie so neu. Sonst scheitert Claude beim Wecken am Server
+ * oder an der Datei. Eine Session ohne Eintrag bleibt unberührt. Wirft nie.
+ */
+export function disarmInteractionSession(parts: {
+  host: Pick<LocalToolHost, 'writeConfig'>
+  appData: AppData
+  log: Pick<Logger, 'error'>
+}): (session: SessionId) => Promise<void> {
+  return async (session) => {
+    const entry = sessionsIn(parts.appData)[session]
+    if (!entry) return
+    const path = await parts.host.writeConfig(entry.key, NO_MCP_SERVERS).catch(() => ({ reason: 'failed' as const }))
+    if (typeof path !== 'string') parts.log.error('Datei von minimap-interactions vor dem Wecken leeren', path.reason)
+  }
+}
+
 export function createInteractionSessionTool(parts: SessionToolParts): InteractionSessions {
   const { host, gateway, appData, log } = parts
   /** Der jüngste Grant je Datei; ein neuer ersetzt ihn. */
   const current = new Map<string, string>()
 
-  const sessions = (): Record<string, Entry> => {
-    try {
-      return readSessionConfigs(appData.read(APP_FILES.interactionSessions), entrySchema, MAX_SESSIONS)
-    } catch {
-      return {}
-    }
-  }
+  const sessions = () => sessionsIn(appData)
 
   const remember = (session: SessionId, entry: Entry): void => {
     try {

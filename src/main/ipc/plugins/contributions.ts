@@ -105,7 +105,13 @@ interface OpenRoot {
   readonly root: AbsolutePath
 }
 
-export function createPluginContributions(log: Pick<Logger, 'error'>) {
+/** Was der Kern selbst tut, wenn keine Erweiterung den Dienst bietet. */
+interface CoreFallbacks {
+  /** Vor dem Wecken ohne Erweiterung „Interaktionen“: die Datei der Session ohne Server (R5). */
+  interactionSessionsOff?: ((session: SessionId) => Promise<void>) | undefined
+}
+
+export function createPluginContributions(log: Pick<Logger, 'error'>, fallbacks: CoreFallbacks = {}) {
   // Je Anmeldung ein Eintrag: Abmelden nimmt genau ihn heraus.
   const all = new Set<Entry>()
   const roots = new Set<OpenRoot>()
@@ -198,16 +204,18 @@ export function createPluginContributions(log: Pick<Logger, 'error'>) {
       each()
         .find((one) => one.interactionLaunch)
         ?.interactionLaunch?.(run) ?? Promise.resolve(undefined),
-    /** Der Server für Sessions aus `claude --bg` der ersten Erweiterung, die ihn bietet; ohne einen keiner (Q96). */
+    /**
+     * Der Server für Sessions aus `claude --bg` der ersten Erweiterung, die ihn bietet; ohne einen keiner (Q96). Ohne
+     * Erweiterung leert der Kern vor dem Wecken die Datei der Session (`interactionSessionsOff`, R5).
+     */
     interactionSessions: {
       start: (cwd: AbsolutePath): Promise<InteractionSessionStart | undefined> =>
         each()
           .find((one) => one.interactionSessions)
           ?.interactionSessions?.start(cwd) ?? Promise.resolve(undefined),
       wake: async (session: SessionId): Promise<void> => {
-        await each()
-          .find((one) => one.interactionSessions)
-          ?.interactionSessions?.wake(session)
+        const sessions = each().find((one) => one.interactionSessions)?.interactionSessions
+        await (sessions ? sessions.wake(session) : fallbacks.interactionSessionsOff?.(session))
       }
     },
     /** Ist die Seite ein Gast einer Erweiterung? */

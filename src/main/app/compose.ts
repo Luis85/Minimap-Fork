@@ -120,7 +120,13 @@ function build(parts: AppParts, shell: AppShell<AppIpcEvent>, failure: StartFail
   const { contributions, tray, environmentOpened } = composeContributions(
     log,
     parts.appTray,
-    { windows: () => windows, quitting: () => quitting, autopilot: () => autopilot, folders: () => hostProcess },
+    {
+      windows: () => windows,
+      quitting: () => quitting,
+      autopilot: () => autopilot,
+      folders: () => hostProcess,
+      interactionFiles: { host: parts.pluginPorts.interactionsTool?.(appFiles), appData }
+    },
     (entry, value) => broadcast(entry, value)
   )
   const { preferences, providers, agentProvider, nativeProvider, previousWriter, ownership, session, policy } =

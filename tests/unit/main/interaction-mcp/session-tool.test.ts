@@ -5,7 +5,14 @@
  */
 import { describe, expect, it, vi } from 'vitest'
 import { absolutePath as at } from '@src/shared/brands'
-import { createBookController, createInteractionGateway, createInteractionLaunch } from '@src/main/interaction-mcp'
+import {
+  createBookController,
+  createInteractionGateway,
+  createInteractionLaunch,
+  disarmInteractionSession
+} from '@src/main/interaction-mcp'
+import { createPluginContributions } from '@src/main/ipc/plugins/contributions'
+import { sid } from '@tests/fakes/session-id'
 import { memoryAppData } from '../../../fakes/app-data'
 import { fakeLocalToolHost } from '../../../fakes/local-tool-host'
 import { sessionA } from './harness'
@@ -48,5 +55,68 @@ describe('Abbruch eines Starts (R1)', () => {
     expect(host.removed).not.toContain(key)
     expect(revoke).toHaveBeenCalledOnce()
     launch.dispose()
+  })
+})
+
+describe('Wecken einer Session mit Datei (R5)', () => {
+  /** Eine gebundene Session mit Datei; danach `launch` ab, wie wenn die Erweiterung aus ist. */
+  async function boundSession() {
+    const one = world()
+    const started = await one.launch.sessions.start(at('/projekt'))
+    started!.bind(sessionA)
+    const key = one.keyOf()
+    one.launch.dispose()
+    return { ...one, key }
+  }
+
+  it('Erweiterung aus: Der Kern schreibt vor dem Wecken die Datei ohne Server, kein altes Token bleibt', async () => {
+    const { host, appData, key, contentOf } = await boundSession()
+    expect(JSON.stringify(contentOf(key))).toContain('token-1')
+    await disarmInteractionSession({ host, appData, log: { error: vi.fn() } })(sessionA)
+    expect(contentOf(key)).toEqual(NO_SERVER)
+  })
+
+  it('Erweiterung aus und Datei gelöscht: Sie entsteht neu, ohne Server, damit das Fortsetzen nicht scheitert', async () => {
+    const { host, appData, key, contentOf } = await boundSession()
+    host.configs.delete(key)
+    await disarmInteractionSession({ host, appData, log: { error: vi.fn() } })(sessionA)
+    expect(contentOf(key)).toEqual(NO_SERVER)
+  })
+
+  it('eine Session ohne Datei bleibt unberührt', async () => {
+    const { host, appData } = await boundSession()
+    const writeConfig = vi.spyOn(host, 'writeConfig')
+    await disarmInteractionSession({ host, appData, log: { error: vi.fn() } })(sid('ohne-datei'))
+    expect(writeConfig).not.toHaveBeenCalled()
+  })
+
+  it('Erweiterung an, Datei gelöscht: Das Wecken legt sie mit neuem Token wieder an', async () => {
+    const one = world()
+    const started = await one.launch.sessions.start(at('/projekt'))
+    started!.bind(sessionA)
+    const key = one.keyOf()
+    one.host.configs.delete(key)
+    await one.launch.sessions.wake(sessionA)
+    expect(JSON.stringify(one.contentOf(key))).toContain('minimap-interactions')
+    one.launch.dispose()
+  })
+})
+
+describe('Beitrag der Erweiterung zum Wecken (R5)', () => {
+  it('ohne Erweiterung, die Sessions bedient, ruft der Behälter den Rückfall des Kerns', async () => {
+    const otherwise = vi.fn(async () => undefined)
+    const container = createPluginContributions({ error: vi.fn() }, { interactionSessionsOff: otherwise })
+    await container.interactionSessions.wake(sessionA)
+    expect(otherwise).toHaveBeenCalledExactlyOnceWith(sessionA)
+  })
+
+  it('mit Erweiterung nur deren Wecken, kein zweiter Schreiber', async () => {
+    const otherwise = vi.fn(async () => undefined)
+    const container = createPluginContributions({ error: vi.fn() }, { interactionSessionsOff: otherwise })
+    const wake = vi.fn(async () => undefined)
+    container.add('interactions', { interactionSessions: { start: vi.fn(async () => undefined), wake } })
+    await container.interactionSessions.wake(sessionA)
+    expect(wake).toHaveBeenCalledExactlyOnceWith(sessionA)
+    expect(otherwise).not.toHaveBeenCalled()
   })
 })
