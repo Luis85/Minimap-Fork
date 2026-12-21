@@ -31,3 +31,4 @@ Gekürzt wird an einer Zeichengrenze, mit Kopf, Ende und `[…]` (Spec, Abschnit
   - Prüfung: standard · Schritte mit Fake-Claude nachgestellt · manual
 
 ## Comments
+- 2026-12-21 (Umsetzung, Writer): `formatTurnPrompt` kürzt jetzt an einer Zeichengrenze (Kopf mit `PROVIDER_CONTEXT`, Marke `[…]`, Ende, unter 64 KiB Bytes); neuer Test `tests/unit/main/adapters/turn-stream.test.ts` war vorher rot (4 von 5). Claude- und Gemini-Turn-Tests grün.
