@@ -228,7 +228,7 @@ export async function createWorktree(
 ): Promise<NewWorktreeResult> {
   const found = await inspect(environmentPath, sources)
   if ('unavailable' in found) return { reason: 'unavailable' }
-  const ticket = request.ticket !== undefined && isRelativeInside(request.ticket) ? request.ticket : undefined
+  const ticket = relativeTicket(request.ticket)
   const purpose = purposeOf(request)
   const [branches, location] = await Promise.all([
     branchesIn(environmentPath, sources.cli),
@@ -263,6 +263,10 @@ export async function createWorktree(
       ? await copyTicket(environmentPath, names.path, ticket, sources)
       : undefined
   return { ...added, ...(copied && { ticket: copied }) }
+}
+
+function relativeTicket(ticket: string | undefined) {
+  return ticket !== undefined && isRelativeInside(ticket) ? ticket : undefined
 }
 
 function preferredBranch(fallback: string, requested: string | undefined, taken: string[]) {

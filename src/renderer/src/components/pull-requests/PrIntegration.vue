@@ -17,7 +17,7 @@ const intent = ref<Intent>()
 const review = computed(() => store.inspection)
 const localOnly = computed(() => active(props.pr) && props.pr.local && !props.pr.github)
 const noPush = computed(() => !review.value?.login || !review.value.repository || review.value.dirty)
-const actions = computed<Intent[]>(() => (localOnly.value ? ['push', 'publish', 'merge'] : ['merge']))
+const choices = computed<Intent[]>(() => (localOnly.value ? ['push', 'publish', 'merge'] : ['merge']))
 const checked = computed(() => (approved.value ? m.value.approved : m.value.errors.unapproved))
 const approved = computed(() => review.value && props.pr.approval === review.value.head + ':' + review.value.base)
 const mergeBlocked = computed(
@@ -37,24 +37,33 @@ const cannotMerge = computed(
     review.value?.dirty ||
     !!(props.pr.github && (!review.value?.repository || props.pr.github.draft))
 )
+const actions = computed(() =>
+  choices.value.map((kind) => ({
+    kind,
+    disabled: kind === 'merge' ? cannotMerge.value : noPush.value,
+    title: kind === 'merge' && !props.pr.github ? m.value.localMerge : m.value[kind]
+  }))
+)
+const comparison = computed(() => (review.value?.dirty ? m.value.dirty : m.value.clean))
+const outdated = computed(() => !!props.pr.approval && !approved.value)
 </script>
 <template>
   <section>
     <h2>{{ m.actions }}</h2>
-    <p v-if="pr.approval && !approved" class="pr-warning">{{ m.staleApproval }}</p>
+    <p v-if="outdated" class="pr-warning">{{ m.staleApproval }}</p>
     <p v-if="!review">{{ m.unavailable }}</p>
     <template v-else>
-      <p>{{ review.dirty ? m.dirty : m.clean }} · {{ checked }}</p>
+      <p>{{ comparison }} · {{ checked }}</p>
       <PrExternalMerge v-if="localOnly" :pr="pr" :review="review" />
       <div v-if="active(pr)" class="pr-row">
         <button
-          v-for="kind in actions"
+          v-for="{ kind, disabled, title } in actions"
           :key="kind"
           class="button"
-          :disabled="kind === 'merge' ? cannotMerge : noPush"
+          :disabled="disabled"
           @click="intent = kind"
         >
-          {{ kind === 'merge' && !pr.github ? m.localMerge : m[kind] }}
+          {{ title }}
         </button>
       </div>
       <PrConfirmation
