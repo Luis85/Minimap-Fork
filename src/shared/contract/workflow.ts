@@ -23,7 +23,7 @@ import {
   type EpicAssignment,
   type WorkflowConfigState,
   type RootProblem,
-  type TicketChange,
+  type BoardTicketChange,
   type WorkflowConfig,
   type PublishedWorkflowSnapshot
 } from '../workflow/model'
@@ -123,7 +123,7 @@ const sharedChanges = [
 ] as const
 
 /** Eine Änderung an einem Ticket, wie das Board sie schreibt. */
-export const ticketChange = schemaOf<TicketChange>()(
+const ticketChange = schemaOf<BoardTicketChange>()(
   v.variant('kind', [
     ...sharedChanges,
     v.object({ kind: v.literal('criterionPlan'), index, label: criterionLabel, plan: v.nullable(checkPlan) }),

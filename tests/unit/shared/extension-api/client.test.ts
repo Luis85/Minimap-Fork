@@ -6,7 +6,7 @@ import type { TicketChange as ApiChange } from '@src/shared/extension-api/api'
 import { createExtensionApi, type ExtensionApiClient, type Repeat } from '@src/shared/extension-api/client'
 import type { LastRunInfo } from '@src/shared/extension-api/api'
 import type { SettingSpec } from '@src/shared/extension-api/manifest'
-import type { TicketChange as BoardChange } from '@src/shared/workflow/model'
+import type { BoardTicketChange as BoardChange } from '@src/shared/workflow/model'
 import { sid } from '@tests/fakes/session-id'
 
 const root = '/repo'
