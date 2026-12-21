@@ -2,7 +2,8 @@
 /**
  * Zeile „Lokale Tür“ im Abschnitt *Endpunkt* (agenten-zugriff/16): der Zustand der Tür der CLI als Wort, unabhängig
  * vom Endpunkt. Öffnet und offen stehen ruhig da; geschlossen kräftiger, mit dem Grund als kurzem Wort, ohne Farbe
- * der Warnung: CLI und stdio-Server `minimap` antworten dann `app-not-running`.
+ * der Warnung: CLI und stdio-Server `minimap` antworten dann `app-not-running`. Ohne `role="status"`: Den einen
+ * Status des Abschnitts hat der Zustand des Endpunkts (E2E `16-minimap-einstellen`).
  */
 import { computed } from 'vue'
 import type { AgentDoorState } from '../../../../shared/agent-api/door-state'
@@ -25,7 +26,7 @@ const word = computed(() => {
       <span>{{ words.label }}</span>
       <span
         class="door"
-        role="status"
+        aria-live="polite"
         :data-state="door.state"
         :data-reason="door.state === 'closed' ? door.reason : undefined"
         >{{ word }}</span

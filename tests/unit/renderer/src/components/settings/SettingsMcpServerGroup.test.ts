@@ -159,8 +159,10 @@ describe('Einstellungen › MCP-Server: lokale Tür (agenten-zugriff/16)', () =>
     await flushPromises()
     const door = () => wrapper.get('[data-section="endpoint"] [data-setting="agent-door"]')
     expect(door().text()).toBe('Lokale Türgeschlossen · Zugriffsliste')
+    // Den einen Status des Abschnitts behält der Endpunkt (E2E sucht ihn per Rolle).
+    expect(wrapper.findAll('[data-section="endpoint"] [role="status"]')).toHaveLength(1)
     api.emit('agentDoor.stateChanged', { state: 'open' })
     await flushPromises()
-    expect(door().get('[role="status"]').text()).toBe('offen')
+    expect(door().get('.door').text()).toBe('offen')
   })
 })

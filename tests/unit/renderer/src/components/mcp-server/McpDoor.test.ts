@@ -10,8 +10,8 @@ describe('Zeile „Lokale Tür“', () => {
   it('nennt öffnet und offen als ruhiges Wort', () => {
     expect(line({ state: 'opening' }).get('[data-setting="agent-door"]').text()).toBe('Lokale Türöffnet')
     const open = line({ state: 'open' })
-    expect(open.get('[role="status"]').text()).toBe('offen')
-    expect(open.get('[role="status"]').attributes('data-state')).toBe('open')
+    expect(open.get('.door').text()).toBe('offen')
+    expect(open.get('.door').attributes('data-state')).toBe('open')
   })
 
   it.each([
@@ -20,7 +20,7 @@ describe('Zeile „Lokale Tür“', () => {
     ['file-failed', 'geschlossen · Datei']
   ] as const)('geschlossen mit Grund %s: „%s“', (reason, text) => {
     const closed = line({ state: 'closed', reason })
-    const status = closed.get('[role="status"]')
+    const status = closed.get('.door')
     expect(status.text()).toBe(text)
     expect(status.attributes('data-state')).toBe('closed')
     expect(status.attributes('data-reason')).toBe(reason)
