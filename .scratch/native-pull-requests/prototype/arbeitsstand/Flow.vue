@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref, watch } from 'vue'
+import { computed, nextTick, ref, watch } from 'vue'
 import { useClickdummy } from '@clickdummy/kit'
 import RibbonButton from '@src/renderer/src/components/frame/RibbonButton.vue'
 import AppIcon from '@src/renderer/src/components/ui/AppIcon.vue'
@@ -24,16 +24,23 @@ const make = (name: string, area: string, branch: string, number = 0, stage = 0)
   star: number === 41,
   merged: false,
   proof: 0,
-  history: [] as string[],
+  history: [] as Entry[],
+  base: 'main',
   notes: [] as string[],
   jobs: [] as string[],
-  draft: '',
+  note: '',
   author: number === 52 ? 'Kim' : 'Luis'
 })
+type Entry = { text: string; provider: string; sequence: number }
+let sequence = 0
+function entry(text: string, provider: string): Entry {
+  return { text, provider, sequence: ++sequence }
+}
 type Pr = ReturnType<typeof make>
 const home = 'Rechnungen exportieren'
 const csv = make('CSV-Format', home, 'feature/csv', 41, 4)
-csv.history.push('Sonderzeichen prüfen', 'CSV-Format implementieren')
+csv.history.unshift(entry('CSV-Format implementieren', 'Claude Code'))
+csv.history.unshift(entry('Sonderzeichen prüfen', 'Codex'))
 const prs = ref([
   csv,
   make('Exportvorschau', home, 'feature/vorschau', 0, 1),
@@ -55,10 +62,20 @@ const grouped = ref(false)
 const closed = ref(false)
 const drafts = ref<Record<string, string>>({})
 const target = ref('pr')
-const base = ref('main')
-const chat = ref('')
+const bases = ref<Record<string, string>>({})
+const chat = ref<Entry>()
+const reading = ref(false)
 const author = ref('Claude Code')
-const note = ref('')
+const composer = ref<HTMLTextAreaElement>()
+const main = ref<HTMLElement>()
+const drawer = ref(false)
+const result = ref<HTMLElement>()
+const reviewSteps = ['Abweichung erkannt', 'Werte stimmen überein', 'Nachprüfung akzeptiert', 'PR freigegeben']
+const reviewActions = ['Korrektur anfordern', 'Nachprüfung akzeptieren', 'PR freigeben', 'Merge vorbereiten']
+const announcement = ref('')
+const newOrigin = ref('start')
+const lastTab = ref(0)
+let listTop = 0
 const archived = ref<string[]>([])
 const paused = ref<string[]>([])
 const tickets = ['Zeichensatz festlegen', 'Export implementieren', 'Export testen']
@@ -81,16 +98,89 @@ const visible = computed(() =>
   )
 )
 const key = computed(() =>
-  page.value === 'neu' ? 'neu' : target.value === 'pr' ? current.value.branch : area.value + target.value
+  page.value === 'neu' ? 'neu' : target.value === 'pr' ? 'pr:' + current.value.branch : target.value + ':' + area.value
+)
+const base = computed({
+  get: () => bases.value[key.value] ?? 'main',
+  set: (value) => {
+    bases.value[key.value] = value
+  }
+})
+const readOnly = computed(() => current.value.merged || archived.value.includes(current.value.area))
+const canSend = computed(
+  () =>
+    page.value === 'neu' ||
+    (!archived.value.includes(area.value) &&
+      (target.value !== 'pr' || (!current.value.merged && current.value.area === area.value)))
+)
+const hold = computed(() =>
+  archived.value.includes(current.value.area)
+    ? 'Arbeitsstand archiviert'
+    : paused.value.includes(current.value.area)
+      ? 'Arbeitsstand pausiert'
+      : current.value.jobs.length
+        ? 'Aufträge laufen bereits'
+        : ''
+)
+const plans = ref<(Entry & { area: string })[]>([])
+const historyItems = computed(() =>
+  [
+    ...related.value.flatMap((pr) => pr.history.map((item) => ({ item, pr }))),
+    ...plans.value.filter((item) => item.area === area.value).map((item) => ({ item, pr: undefined }))
+  ].sort((a, b) => b.item.sequence - a.item.sequence)
 )
 function go(to: string) {
+  if (page.value === 'liste') listTop = main.value?.scrollTop ?? 0
+  drawer.value = false
+  announcement.value = ''
   page.value = to
+  nextTick(() => {
+    if (!main.value) return
+    main.value.scrollTop = to === 'liste' ? listTop : 0
+    if (to === 'neu') composer.value?.focus()
+    else main.value.focus({ preventScroll: true })
+  })
+}
+function begin() {
+  if (page.value !== 'neu') {
+    newOrigin.value = page.value
+    lastTab.value = tab.value
+  }
+  go('neu')
+}
+function read(item: Entry, pr?: Pr) {
+  chat.value = item
+  reading.value = true
+  viewed.value = pr
+  go('chat')
+}
+const viewed = ref<Pr>()
+function reset() {
+  search.value = ''
+  filter.value = 'Alle'
+  closed.value = false
+}
+function changeStage(stage: number) {
+  current.value.stage = stage
+  if (current.value.proof > 1) current.value.proof = 1
+  announcement.value = 'Stufe geändert · ' + stages[stage]
+}
+function review() {
+  const p = current.value
+  if (readOnly.value || hold.value || p.stage !== 4) return
+  if (p.proof === 3) {
+    if (!offline) go('merge')
+    return
+  }
+  p.proof++
+  if (p.proof === 1) p.history.unshift(entry('Zeichensatz korrigiert', 'Codex'))
+  nextTick(() => result.value?.focus())
 }
 function choose(p: Pr) {
   current.value = p
   if (p.area) {
     area.value = p.area
-    recent.value[p.area] = p.branch
+    if (!p.merged) recent.value[p.area] = p.branch
   }
   target.value = p.merged ? 'plan' : 'pr'
 }
@@ -110,24 +200,39 @@ function enter(a: string) {
 }
 function send() {
   const text = drafts.value[key.value]?.trim()
-  if (!text) return
+  if (!text || !canSend.value) return
   drafts.value[key.value] = ''
   if (page.value === 'neu' || target.value === 'new') {
     const title = text.split(/[.!?]/)[0]?.slice(0, 48) || text.slice(0, 48)
     let name = title
     if (page.value === 'neu' && areas.value.includes(name)) name += ' · ' + (prs.value.length + 1)
     const p = make(title, page.value === 'neu' ? name : area.value, 'feature/pr-' + (prs.value.length + 1))
-    p.notes.push('Basis · ' + base.value)
+    p.base = base.value
+    delete bases.value[key.value]
     prs.value.push(p)
     choose(prs.value[prs.value.length - 1]!)
-    base.value = 'main'
   }
-  chat.value = text
-  if (target.value === 'plan') plans.value.unshift({ area: area.value, text })
-  else current.value.history.unshift(text)
+  chat.value = entry(text, author.value)
+  reading.value = false
+  viewed.value = target.value === 'plan' ? undefined : current.value
+  if (!viewed.value) plans.value.unshift({ ...chat.value, area: area.value })
+  else current.value.history.unshift(chat.value)
   go('chat')
 }
-const plans = ref<{ area: string; text: string }[]>([])
+function confirmAction() {
+  if (offline || readOnly.value) return
+  if (page.value === 'merge') {
+    if (hold.value || current.value.proof !== 3 || current.value.stage !== 4) return
+    current.value.merged = true
+    enter(area.value)
+    announcement.value =
+      'PR zusammengeführt · ' + (target.value === 'pr' ? 'Aktiv · ' + label(current.value) : 'Übergreifende Planung')
+  } else {
+    current.value.number = Math.max(...prs.value.map((p) => p.number)) + 1
+    go('detail')
+    announcement.value = 'Draft veröffentlicht'
+  }
+}
 function prepare() {
   if (current.value.stage === 4) {
     tab.value = 4
@@ -137,20 +242,24 @@ function prepare() {
     go('pilot')
     return
   }
-  drafts.value[key.value] = actions[current.value.stage] + ' · ' + current.value.name
+  if (!drafts.value[key.value]?.trim())
+    drafts.value[key.value] = actions[current.value.stage] + ' · ' + current.value.name
+  else announcement.value = 'Dein Entwurf bleibt erhalten'
+  composer.value?.focus()
 }
 function showState(s: string) {
   choose(prs.value[0]!)
+  newOrigin.value = 'start'
   tab.value = s === 'review' ? 4 : 0
   go(s === 'review' ? 'detail' : s)
 }
 watch(state, showState, { immediate: true })
 </script>
 <template>
-  <div class="flow">
+  <div class="flow" @keydown.esc="drawer = false">
     <aside>
       <div class="brand"><AppIcon name="folder" /> Werkstatt</div>
-      <RibbonButton icon="plus" name="Neuer Arbeitsstand" open @click="go('neu')" />
+      <RibbonButton icon="plus" name="Neuer Arbeitsstand" open @click="begin" />
       <RibbonButton icon="diff" name="Pull Requests" open @click="go('liste')" />
       <h3>Arbeitsstände</h3>
       <button
@@ -169,7 +278,7 @@ watch(state, showState, { immediate: true })
       </details>
       <RibbonButton icon="archive" name="Archiv" open @click="go('archiv')" />
     </aside>
-    <main>
+    <main ref="main" tabindex="-1">
       <header>
         <span
           >Werkstatt　/　{{
@@ -188,7 +297,15 @@ watch(state, showState, { immediate: true })
         <template v-if="page === 'start' || page === 'neu'">
           <div class="row">
             <h1>{{ page === 'neu' ? 'Neuer Arbeitsstand' : area }}</h1>
-            <template v-if="page === 'start'">
+            <button
+              v-if="page === 'neu'"
+              @click="
+                tab = lastTab;
+                go(newOrigin)
+              "
+            >
+              Abbrechen</button
+            ><template v-if="page === 'start'">
               <button v-if="archived.includes(area)" @click="archived = archived.filter((a) => a !== area)">
                 Reaktivieren
               </button>
@@ -203,17 +320,13 @@ watch(state, showState, { immediate: true })
             >
           </div>
         </template>
-        <template v-if="page === 'chat'">
+        <template v-if="page === 'chat' && chat">
           <button @click="go('start')">← {{ area }}</button>
-          <h1>{{ target === 'plan' ? 'Übergreifende Planung' : label(current) }}</h1>
-          <div class="box">{{ chat }}</div>
-          <h3>{{ author }}</h3>
-          <p>
-            {{
-              target === 'plan' ? 'Planung über alle PRs · kein Schreibziel' : current.branch + ' · Session gestartet'
-            }}
-          </p>
-          <button v-if="target !== 'plan'" @click="open(current)">Zum PR →</button>
+          <h1>{{ viewed ? label(viewed) : 'Übergreifende Planung' }}</h1>
+          <p>{{ chat.provider }} · {{ reading ? 'Historie · Nur lesen' : 'Session gestartet' }}</p>
+          <div class="box">{{ chat.text }}</div>
+          <p>{{ viewed ? viewed.branch : 'Kein Schreibziel' }}</p>
+          <button v-if="viewed" @click="open(viewed)">Zum PR →</button>
         </template>
         <template v-if="page === 'liste'">
           <div class="row">
@@ -241,11 +354,15 @@ watch(state, showState, { immediate: true })
               </div>
             </section>
           </div>
-          <p v-if="!visible.length">Keine Treffer</p>
+          <div v-if="!visible.length" class="row">
+            <p role="status">Keine Treffer</p>
+            <button @click="reset">Filter zurücksetzen</button>
+          </div>
         </template>
         <template v-if="page === 'pick'">
           <h1>Neuer PR</h1>
-          <button @click="go('neu')">+ Neuer Arbeitsstand</button>
+          <button @click="go('liste')">Abbrechen</button>
+          <button @click="begin">+ Neuer Arbeitsstand</button>
           <button
             class="block"
             v-for="a in areas.filter((x) => !archived.includes(x))"
@@ -262,7 +379,9 @@ watch(state, showState, { immediate: true })
           <button @click="origin === 'liste' || !current.area ? go('liste') : go('start')">← Zurück</button>
           <div class="row">
             <h1>{{ label(current) }}</h1>
-            <button aria-label="Favorit" @click="current.star = !current.star">{{ current.star ? '★' : '☆' }}</button>
+            <button :aria-pressed="current.star" aria-label="Favorit" @click="current.star = !current.star">
+              {{ current.star ? '★' : '☆' }}
+            </button>
             <button
               v-if="!current.number && !archived.includes(current.area)"
               :disabled="offline"
@@ -271,29 +390,42 @@ watch(state, showState, { immediate: true })
               Veröffentlichen
             </button>
           </div>
-          <p>
-            {{ current.branch }} → {{ current.notes.find((n) => n.startsWith('Basis'))?.slice(8) || 'main' }} ·
-            {{ current.author }} · {{ status(current) }}
-          </p>
-          <div class="row" v-if="!current.merged">
-            <button
-              :aria-label="'Stufe ' + s"
-              v-for="(s, i) in stages"
-              :key="s"
-              :class="{ active: i === current.stage }"
-              @click="current.stage = i"
+          <div class="row metadata">
+            <label v-if="!readOnly && current.area" class="selector"
+              >Stufe
+              <select
+                :value="current.stage"
+                aria-label="Stufe"
+                @change="changeStage(Number(($event.target as HTMLSelectElement).value))"
+              >
+                <option v-for="(s, i) in stages" :key="s" :value="i">{{ s }}</option>
+              </select></label
             >
-              {{ s }}
-            </button>
+            <span v-else>{{ status(current) }}</span>
+            <span>{{ current.branch }} → {{ current.base }}</span><span>{{ current.author }}</span>
+            <span v-if="!current.number && !readOnly">Unveröffentlicht</span>
           </div>
-          <nav>
-            <button v-for="(t, i) in tabs" :key="t" :class="{ active: tab === i }" @click="tab = i">{{ t }}</button>
+          <p v-if="offline && !current.number" class="warn">Veröffentlichen erfordert eine GitHub-Verbindung.</p>
+          <nav aria-label="PR-Bereiche">
+            <button
+              v-for="(t, i) in tabs"
+              :key="t"
+              :aria-current="tab === i ? 'page' : undefined"
+              :class="{ active: tab === i }"
+              @click="
+                tab = i;
+                announcement = ''
+              "
+            >
+              {{ t }}
+            </button>
           </nav>
           <template v-if="tab === 0">
-            <h2>{{ current.name }}</h2>
+            <h2>Ziel</h2>
+            <p v-if="current.number !== 41">{{ current.history.at(-1)?.text || current.name }}</p>
             <p v-if="current.number === 41">Rechnungen als CSV exportieren und Firmennamen unverändert übernehmen.</p>
             <div class="row" v-if="!current.merged && current.area && !archived.includes(current.area)">
-              <button @click="prepare">{{ actions[current.stage] }}</button>
+              <button :disabled="current.stage === 3 && !!hold" @click="prepare">{{ actions[current.stage] }}</button>
               <button @click="go('start')">Im Arbeitsstand öffnen</button>
             </div>
             <button
@@ -310,9 +442,9 @@ watch(state, showState, { immediate: true })
             <h2>Aufträge</h2>
             <p v-if="!current.jobs.length">Keine laufenden Aufträge</p>
             <button
-              v-if="current.jobs.length"
+              v-if="current.jobs.length && !paused.includes(area)"
               @click="
-                current.history.unshift('Aufträge geprüft');
+                current.history.unshift(entry('Aufträge geprüft', 'Autopilot'));
                 current.jobs = []
               "
             >
@@ -321,9 +453,7 @@ watch(state, showState, { immediate: true })
             <div class="item" v-for="(j, i) in current.jobs" :key="j">
               {{ j }} · {{ paused.includes(area) ? 'Pausiert' : i ? 'Wartet' : 'In Arbeit' }}
             </div>
-            <button v-if="current.area && !current.merged && !archived.includes(current.area)" @click="go('pilot')">
-              Autopilot konfigurieren
-            </button>
+            <button v-if="current.area && !readOnly && !hold" @click="go('pilot')">Autopilot konfigurieren</button>
           </template>
           <template v-if="tab === 2"
             ><h2>{{ current.branch }}</h2>
@@ -332,11 +462,11 @@ watch(state, showState, { immediate: true })
           <template v-if="tab === 3"
             ><h2>Diskussion</h2>
             <p v-for="(n, i) in current.notes" :key="i">{{ n }}</p>
-            <input v-model="note" aria-label="Lokale Notiz" placeholder="Lokale Notiz" /><button
-              :disabled="!note.trim()"
+            <input v-model="current.note" aria-label="Lokale Notiz" placeholder="Lokale Notiz" /><button
+              :disabled="!current.note.trim()"
               @click="
-                current.notes.push(note);
-                note = ''
+                current.notes.push(current.note);
+                current.note = ''
               "
             >
               Speichern
@@ -345,37 +475,45 @@ watch(state, showState, { immediate: true })
           <template v-if="tab === 4">
             <h2 v-if="current.merged">Gemergt</h2>
             <template v-else-if="current.number === 41">
-              <h3>Produktreview · 1 von 1</h3>
-              <h2>Sonderzeichen im Firmennamen</h2>
-              <div class="box">
-                <small>Erwartet</small>Müller &amp; Söhne GmbH
-                <hr />
-                <small>CSV · {{ current.proof ? 'Nachprüfung' : 'Erster Export' }}</small>
-                <strong :class="current.proof ? 'good' : 'warn'">{{
-                  current.proof ? 'Müller & Söhne GmbH' : 'MÃ¼ller & Söhne GmbH'
-                }}</strong>
+              <div class="review">
+                <div class="row">
+                  <span>Produktreview · 1 von 1</span>
+                  <strong role="status" tabindex="-1" ref="result">{{ reviewSteps[current.proof] }}</strong>
+                </div>
+                <h2>Sonderzeichen im Firmennamen</h2>
+                <div class="comparison">
+                  <div><small>Erwartet</small>Müller &amp; Söhne GmbH</div>
+                  <div>
+                    <small>CSV · {{ current.proof ? 'Nachprüfung' : 'Erster Export' }}</small>M<mark
+                      v-if="!current.proof"
+                      >Ã¼</mark
+                    ><template v-else>ü</template>ller &amp; Söhne GmbH
+                  </div>
+                </div>
+                <button
+                  v-if="!readOnly && current.stage === 4"
+                  class="button primary"
+                  :disabled="!!hold || (offline && current.proof === 3)"
+                  @click="review"
+                >
+                  {{ reviewActions[current.proof] }}
+                </button>
+                <p v-if="current.stage !== 4">Prüfung erst in Stufe Review verfügbar.</p>
+                <p v-if="offline && current.proof === 3" class="warn">Merge erfordert eine GitHub-Verbindung.</p>
               </div>
-              <button
-                v-if="!current.proof"
-                @click="
-                  current.proof = 1;
-                  current.history.unshift('Zeichensatz korrigiert')
-                "
-              >
-                Korrektur anfordern
-              </button>
-              <button v-else-if="current.proof === 1" @click="current.proof = 2">Nachprüfung akzeptieren</button>
-              <button v-else-if="current.proof === 2" @click="current.proof = 3">PR freigeben</button>
-              <button v-else :disabled="offline" @click="go('merge')">Merge vorbereiten</button>
             </template>
             <p v-else>Prüfplan ausstehend</p>
           </template>
-          <template v-if="tab === 5"
-            ><h2>Historie</h2>
-            <p v-for="(h, i) in current.history" :key="i">{{ h }}</p></template
-          >
+          <template v-if="tab === 5">
+            <h2>Historie</h2>
+            <p v-if="!current.history.length">Noch keine Sessions</p>
+            <button v-for="h in current.history" :key="h.sequence" class="block" @click="read(h, current)">
+              {{ h.text }}<small>{{ h.provider }}</small>
+            </button>
+          </template>
+          <p v-if="hold" class="warn">{{ hold }}</p>
         </template>
-
+        <p v-if="announcement" role="status">{{ announcement }}</p>
         <form
           v-if="
             page === 'neu' ||
@@ -387,6 +525,7 @@ watch(state, showState, { immediate: true })
           @submit.prevent="send"
         >
           <textarea
+            ref="composer"
             v-model="drafts[key]"
             :placeholder="page === 'neu' ? 'Was möchtest du erreichen?' : 'Was möchtest du als Nächstes tun?'"
             aria-label="Nachricht"
@@ -419,41 +558,19 @@ watch(state, showState, { immediate: true })
               <option>Claude Code</option>
               <option>Codex</option>
             </select>
-            <button class="submit" :disabled="!drafts[key]?.trim()">Senden ↑</button>
+            <button class="submit" :disabled="!canSend || !drafts[key]?.trim()">Senden ↑</button>
           </div>
         </form>
         <template v-if="page === 'start'">
           <h2>Historie</h2>
-          <button
-            class="block"
-            v-for="(plan, i) in plans.filter((x) => x.area === area)"
-            :key="i"
-            @click="
-              target = 'plan';
-              chat = plan.text;
-              go('chat')
-            "
-          >
-            {{ plan.text }} · Planung
+          <p v-if="!historyItems.length">Noch keine Sessions</p>
+          <button class="block" v-for="{ item, pr } in historyItems" :key="item.sequence" @click="read(item, pr)">
+            {{ item.text }}<small>{{ pr ? label(pr) : 'Planung' }} · {{ item.provider }}</small>
           </button>
-          <template v-for="p in related" :key="p.branch"
-            ><button
-              class="block"
-              v-for="(h, i) in p.history"
-              :key="i"
-              @click="
-                choose(p);
-                target = 'pr';
-                chat = h;
-                go('chat')
-              "
-            >
-              {{ h }} <small>{{ label(p) }}</small>
-            </button></template
-          >
           <h2>Zugehörige Pull Requests</h2>
           <div class="item" v-for="p in related" :key="p.branch">
-            <button :aria-label="'Favorit ' + p.name" @click="p.star = !p.star">{{ p.star ? '★' : '☆' }}</button
+            <button :aria-label="'Favorit ' + p.name" :aria-pressed="p.star" @click="p.star = !p.star">
+              {{ p.star ? '★' : '☆' }}</button
             ><button class="grow" @click="open(p)">{{ label(p) }}</button><span>{{ status(p) }}</span>
           </div>
           <h2>Änderungen</h2>
@@ -479,8 +596,10 @@ watch(state, showState, { immediate: true })
             ><input type="checkbox" v-model="selected" :value="t" /> {{ t }}</label
           >
           <p>Darstellung abnehmen · Person erforderlich</p>
+          <p v-if="hold" class="warn">{{ hold }}</p>
+          <p v-else-if="mode === 'Manuell'">Manueller Start je Ticket</p>
           <button
-            :disabled="!selected.length || paused.includes(area) || mode === 'Manuell'"
+            :disabled="!selected.length || !!hold || mode === 'Manuell' || readOnly"
             @click="
               if (mode === 'Assistiert') {
                 current.notes.push('Vorgemerkt · ' + selected.join(', '))
@@ -500,22 +619,14 @@ watch(state, showState, { immediate: true })
         <template v-if="page === 'publish' || page === 'merge'">
           <h1>{{ page === 'merge' ? 'Merge bestätigen' : 'Auf GitHub veröffentlichen' }}</h1>
           <div class="box">
-            {{ current.name }} · {{ current.branch }}
-            <p>{{ page === 'merge' ? 'Squash · Ziel main · Freigegeben' : 'Draft · Beschreibung und Stufe' }}</p>
+            {{ current.name }} · {{ current.branch }} → {{ current.base }}
+            <p>
+              {{
+                page === 'merge' ? 'Squash · Ziel ' + current.base + ' · Freigegeben' : 'Draft · Beschreibung und Stufe'
+              }}
+            </p>
           </div>
-          <button
-            :disabled="offline"
-            @click="
-              if (page === 'merge') {
-                current.merged = true
-                current.jobs = []
-                enter(area)
-              } else {
-                current.number = Math.max(...prs.map((p) => p.number)) + 1
-                go('detail')
-              };
-            "
-          >
+          <button :disabled="offline" @click="confirmAction">
             {{ page === 'merge' ? 'Zusammenführen' : 'Draft veröffentlichen' }}
           </button>
           <button @click="go('detail')">Abbrechen</button></template
