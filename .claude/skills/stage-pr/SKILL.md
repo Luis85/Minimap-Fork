@@ -15,7 +15,7 @@ A PR is in exactly one **stage** at a time (**Stufe** in `GLOSSARY.md`), as the 
 | `in-development` | is being built | `implement-feature`, `implement-ticket`; back from review by `prove-pr-done` or `ready-for-dev-pr` |
 | `in-review` | is done and checked, waits for review | `prepare-pr-review` |
 
-A move from another skill goes **forward** only: a PR already at the target stage or past it stays where it is, and the calling skill says so. A move backward comes from the user's word, a rejected proof (`prove-pr-done`) or `ready-for-dev-pr`. `done` is no stage: `prove-pr-done` sets it beside `stage:in-review`. Run the steps in order; each ends on its criterion.
+The order is a recommendation that shows the product-development lifecycle, not a gate: a PR moves to any stage, forward or back, whenever the work changes (back to `design` after a finding in review, `refinement` again for a next increment, `in-development` early for a spike). A skill sets the stage of the work it does; when that moves the PR back, it says so in one line, and the user may keep the current stage instead. `done` is no stage: `prove-pr-done` sets it beside `stage:in-review`. Run the steps in order; each ends on its criterion.
 
 ## 1. Find the PR
 
@@ -24,7 +24,7 @@ The arguments are the PR (record id, GitHub number or branch; without one, the r
 - No record, but a GitHub PR: write it first (`gh pr view <pr> --json "$(node .claude/skills/claim-pr/pr-record.mjs --fields)" | node .claude/skills/claim-pr/pr-record.mjs --sync --dir <worktree>`).
 - No PR at all: offer `start-pr` with the stage as its argument.
 
-Done when: you have the record, its current stage, and a target that is one of the five stages and passes the forward rule above.
+Done when: you have the record, its current stage, and a target that is one of the five stages.
 
 ## 2. Set the label
 

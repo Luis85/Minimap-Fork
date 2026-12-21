@@ -7,6 +7,7 @@
 //                      [--stage <stufe>] [--dir <worktree>]           legt den Datensatz an, gibt den Pfad aus
 //   node pr-record.mjs --set --id <id> [--stage <stufe>] [--owner <login> | --event released]
 //                      [--contributor <login>] [--worktree <pfad>] [--dir <worktree>]   ändert ihn
+//                      [--block <verweis> [--reason <grund>] | --unblock <verweis|all>]  Blocker setzen oder lösen
 //   node pr-record.mjs --migrate [--dir <checkout>]                  hebt Datensätze der Fassung 1 auf Fassung 2
 // Mit GitHub (stdin: `gh pr view <pr> --json "$(node pr-record.mjs --fields)"`, mit --sync auch eine Liste):
 //   … | node pr-record.mjs [--owner <login> | --event released | --contributor <login> | --sync]
@@ -71,7 +72,8 @@ function checkStage() {
 }
 
 function options() {
-  return { now, owner: args.owner, event: args.event, contributor: args.contributor, worktree: args.worktree, stage: args.stage }
+  const { owner, event, contributor, worktree, stage, block, reason, unblock } = args
+  return { now, owner, event, contributor, worktree, stage, block, reason, unblock }
 }
 
 function create() {

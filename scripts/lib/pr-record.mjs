@@ -157,6 +157,7 @@ export function newMeta({
     owner,
     collaborators: [],
     claim: { status: owner ? 'claimed' : 'open', since: owner ? now : null },
+    blocked_by: [],
     arbeitsstand: null,
     branch,
     base,
@@ -184,6 +185,7 @@ export function migrate(meta, body = '') {
     owner: meta.claim?.owner ?? null,
     collaborators: contributors(labels),
     claim: { status: meta.claim?.status ?? 'open', since: meta.claim?.since ?? null },
+    blocked_by: [],
     arbeitsstand: null,
     branch: meta.head,
     base: meta.base,
@@ -238,6 +240,32 @@ export function claimOf(previous, { event, owner, labels, now }) {
   return { owner: next, claim: { status: 'claimed', since } }
 }
 
+export const BLOCKER_KINDS = ['pr', 'ticket', 'issue', 'other']
+
+/** Art eines Blockers aus seinem Verweis: PR-ID oder `#<n>`, Ticketpfad unter `.scratch/`, Issue-URL, sonst `other`. */
+export function blockerKind(ref) {
+  if (/^pr-/.test(ref) || /^#\d+$/.test(ref) || /\/pull\/\d+/.test(ref)) return 'pr'
+  if (/^\.scratch\/.+\.md$/.test(ref)) return 'ticket'
+  if (/\/issues\/\d+/.test(ref)) return 'issue'
+  return 'other'
+}
+
+/**
+ * Blocker nach einem Schritt: `block` fügt einen Verweis hinzu (derselbe Verweis bekommt nur den neuen Grund),
+ * `unblock` nimmt einen weg, `all` alle.
+ */
+export function blockersOf(previous, { block, reason, unblock, now }) {
+  let list = (previous ?? []).filter((b) => unblock !== 'all' && b.ref !== unblock)
+  if (block) {
+    const since = list.find((b) => b.ref === block)?.since ?? now
+    list = [
+      ...list.filter((b) => b.ref !== block),
+      { ref: block, kind: blockerKind(block), reason: reason ?? null, since }
+    ]
+  }
+  return list
+}
+
 /** Was ein Schritt von GitHub übernimmt; ohne `pr` nichts. */
 function fromGitHub(pr, now) {
   if (!pr) return {}
@@ -254,7 +282,7 @@ function fromGitHub(pr, now) {
 
 /**
  * Fassung 2 nach einem Schritt. `pr`: die Ausgabe von `gh pr view --json` oder null (nur lokal). `options`: `owner`,
- * `event`, `contributor`, `worktree`, `stage` (ausdrücklich gesetzt), `now`. Die ID und das Erstelldatum bleiben.
+ * `event`, `contributor`, `worktree`, `stage` (ausdrücklich gesetzt), `block`, `reason`, `unblock`, `now`. Die ID und das Erstelldatum bleiben.
  */
 export function updateMeta(previous, pr, options) {
   const { now } = options
@@ -268,6 +296,7 @@ export function updateMeta(previous, pr, options) {
     stage: options.stage ?? (remote.labels && stageOf(remote.labels)) ?? kept.stage ?? null,
     ...claimOf(previous, { event: options.event, owner: options.owner, labels: remote.labels, now }),
     collaborators: union(kept.collaborators ?? [], contributors(remote.labels ?? []), options.contributor),
+    blocked_by: blockersOf(kept.blocked_by, options),
     arbeitsstand: kept.arbeitsstand ?? null,
     branch: latest('branch'),
     base: latest('base'),

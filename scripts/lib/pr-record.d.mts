@@ -8,6 +8,8 @@ export interface PrMeta {
   owner: string | null
   collaborators: string[]
   claim: { status: 'claimed' | 'open' | 'released'; since: string | null }
+  /** Was den PR aufhält; leer heißt nicht blockiert. */
+  blocked_by: Blocker[]
   /** Verweis auf den Arbeitsstand (M15), sobald Minimap ihn führt. */
   arbeitsstand: string | null
   branch: string | null
@@ -16,6 +18,15 @@ export interface PrMeta {
   created_at: string
   updated_at: string
   github: ({ number: number; url: string; node_id: string; labels: string[] } & Record<string, unknown>) | null
+}
+
+export type BlockerKind = 'pr' | 'ticket' | 'issue' | 'other'
+
+export interface Blocker {
+  ref: string
+  kind: BlockerKind
+  reason: string | null
+  since: string
 }
 
 export interface ParsedRecord {
@@ -31,10 +42,19 @@ export interface UpdateOptions {
   contributor?: string
   worktree?: string
   stage?: string
+  block?: string
+  reason?: string
+  unblock?: string
 }
 
 export declare const FIELDS: string
 export declare const STAGES: Stage[]
+export declare const BLOCKER_KINDS: BlockerKind[]
+export declare function blockerKind(ref: string): BlockerKind
+export declare function blockersOf(
+  previous: Blocker[] | null | undefined,
+  input: { block?: string; reason?: string; unblock?: string; now: string }
+): Blocker[]
 export declare function idFor(branch: string, seed: unknown): string
 export declare function idMarker(id: string): string
 export declare function idFromBody(body: string | null | undefined): string | null

@@ -4,6 +4,8 @@ import {
   FIELDS,
   STAGES,
   addLine,
+  blockerKind,
+  blockersOf,
   claimOf,
   findRecord,
   idFor,
@@ -236,5 +238,34 @@ describe('migrate', () => {
   it('lässt Fassung 2 unverändert', () => {
     const meta = newMeta({ title: 'T', branch: 'b', now })
     expect(migrate(meta as unknown as Record<string, unknown>)).toBe(meta)
+  })
+})
+
+describe('Blocker', () => {
+  it('erkennt die Art eines Verweises', () => {
+    expect(blockerKind('pr-claude-x-1234567')).toBe('pr')
+    expect(blockerKind('#281')).toBe('pr')
+    expect(blockerKind('https://github.com/o/r/pull/9')).toBe('pr')
+    expect(blockerKind('.scratch/workflows/issues/35-x.md')).toBe('ticket')
+    expect(blockerKind('https://github.com/o/r/issues/4')).toBe('issue')
+    expect(blockerKind('Freigabe der Rechtsabteilung')).toBe('other')
+  })
+
+  it('fügt hinzu, behält das Datum beim neuen Grund und löst einzeln oder alle', () => {
+    const one = blockersOf([], { block: '#281', reason: 'braucht die API', now })
+    expect(one).toEqual([{ ref: '#281', kind: 'pr', reason: 'braucht die API', since: now }])
+    const later = '2026-12-22T10:00:00.000Z'
+    const two = blockersOf(one, { block: '#281', reason: 'braucht API v2', now: later })
+    expect(two).toEqual([{ ref: '#281', kind: 'pr', reason: 'braucht API v2', since: now }])
+    const three = blockersOf(two, { block: '.scratch/a/issues/01-x.md', now: later })
+    expect(blockersOf(three, { unblock: '#281', now }).map((b) => b.ref)).toEqual(['.scratch/a/issues/01-x.md'])
+    expect(blockersOf(three, { unblock: 'all', now })).toEqual([])
+  })
+
+  it('übersteht einen Abgleich mit GitHub und das Schreiben', () => {
+    const meta = updateMeta(newMeta({ title: 'T', branch: 'b', now }), null, { now, block: '#7', reason: 'wartet' })
+    const reread = parseRecord(renderRecord(meta, 'Beschreibung', ''))
+    expect(reread?.meta.blocked_by).toEqual([{ ref: '#7', kind: 'pr', reason: 'wartet', since: now }])
+    expect(updateMeta(reread!.meta, null, { now }).blocked_by).toHaveLength(1)
   })
 })

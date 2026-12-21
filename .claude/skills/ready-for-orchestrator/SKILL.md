@@ -58,7 +58,7 @@ gh pr edit <pr> --add-label autopilot
 
 If its record exists (`.minimap/pull-requests/`), refresh it with `pr-record.mjs --sync` (see `sync-prs`). No related PR: offer `start-pr "<title>" refinement` on the branch the tickets landed on; without one, say so in the report.
 
-Done when: the commit exists, the user knows on which branch the tickets wait, and a related PR is in `stage:refinement` (or further) and carries `autopilot`.
+Done when: the commit exists, the user knows on which branch the tickets wait, and a related PR is in `stage:refinement` and carries `autopilot`.
 
 ## 6. Report
 
