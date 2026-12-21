@@ -3,12 +3,15 @@
  * neuen Adresse je Start, unabhängig vom MCP-Endpunkt (ADR 0034). Hinter ihr liegt dasselbe Tor wie am Endpunkt
  * (`composeAgentApi`); den Aufrufer erkennt sie an denselben Tokens (Ticket 15), mit dem Weg `cli`.
  *
- * Scheitert das Öffnen, läuft die App weiter; die CLI antwortet dann `app-not-running`. `variables()` nennt die
+ * Scheitert das Öffnen, läuft die App weiter; die CLI antwortet dann `app-not-running`. `state()` sagt, ob die Tür
+ * öffnet, offen oder zu ist (mit Grund), für das Wort in Einstellungen › MCP-Server; jeden Wechsel meldet
+ * `onStateChanged`. `variables()` nennt die
  * Adresse für Sessions, die Minimap startet (`MINIMAP_AGENT_DOOR`), damit die CLI darin auch bei einem eigenen
  * Profil die Tür findet, und zwar ab dem Zusammenbau, nicht erst, wenn die Tür lauscht (P2-8).
  */
 import { join } from 'node:path'
 import { AGENT_DOOR_FILE, AGENT_DOOR_VARIABLE } from '../../shared/agent-api/door-frames'
+import type { AgentDoorClosedReason, AgentDoorState } from '../../shared/agent-api/door-state'
 import { agentDoorHost, agentDoorOptions } from '../adapters/agent-api-door/host'
 import { callerOfTokens, createAgentDoor, type AgentApiGate, type ClientTokens, type SessionTokens } from '../agent-api'
 import type { AgentDoorHost } from '../ports/agent-api-door'
@@ -24,13 +27,17 @@ interface AgentDoorWiring {
   system: PlatformId
   /** Ohne: Pipe oder Socket (`agentDoorHost`); Tests geben den Ersatz. */
   host?: AgentDoorHost
-  /** Das Öffnen scheiterte (für das Protokoll); ohne Grund im Text, nur dass es scheiterte. */
-  onFailed?: () => void
+  /** Das Öffnen scheiterte (für das Protokoll), mit dem Grund aus der geschlossenen Menge. */
+  onFailed?: (reason: AgentDoorClosedReason) => void
+  /** Die Tür ist offen oder zu (nach `opening`); für die Fenster. */
+  onStateChanged?: (state: AgentDoorState) => void
 }
 
 interface AgentDoorParts extends Disposable {
   /** Die Adresse, sobald die Tür offen ist. */
   address(): string | undefined
+  /** Öffnet sie noch, ist sie offen oder zu? */
+  state(): AgentDoorState
   /** Die Variable für Sessions, die Minimap startet, ab dem Zusammenbau; leer nach einem Scheitern und dem Ende. */
   variables(): Record<string, string>
 }
@@ -47,10 +54,16 @@ export function composeAgentDoor(parts: AgentDoorWiring): AgentDoorParts {
   let address: string | undefined
   let disposed = false
   let close = () => {}
+  let state: AgentDoorState = { state: 'opening' }
+  const settle = (next: AgentDoorState): void => {
+    state = next
+    parts.onStateChanged?.(next)
+  }
   void host.open(door).then((listener) => {
     if ('reason' in listener) {
       reserved = undefined
-      parts.onFailed?.()
+      parts.onFailed?.(listener.reason)
+      if (!disposed) settle({ state: 'closed', reason: listener.reason })
       return
     }
     if (disposed) {
@@ -59,9 +72,11 @@ export function composeAgentDoor(parts: AgentDoorWiring): AgentDoorParts {
     }
     address = listener.address
     close = () => listener.dispose()
+    settle({ state: 'open' })
   })
   return {
     address: () => address,
+    state: () => state,
     variables: (): Record<string, string> => (reserved === undefined ? {} : { [AGENT_DOOR_VARIABLE]: reserved }),
     dispose() {
       disposed = true
