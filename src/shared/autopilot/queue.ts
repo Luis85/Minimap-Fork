@@ -1,5 +1,5 @@
 /**
- * Welche Tickets der Wächter holt (always-on-agents/02, Spec Q2, Q9, Q12,
+ * Welche Tickets der Wächter holt (always-on-agents/02, Spec Q2, Q87, Q12,
  * Q13, Q24, Q35, Q37; Markierung „Autopilot“ statt Geltungsbereich Q3:
  * always-on-agents/20, Q86): aus Board, Worktrees und Sessions, welche Tickets
  * abholbar, zurückgehalten, beansprucht oder hängengeblieben sind, in der
@@ -29,7 +29,7 @@ import {
   openBlockers,
   sessionLookup
 } from '../workflow/board'
-import { unlistedEpicIds } from '../workflow/epics'
+import { priorityOrder } from '../workflow/priority'
 import type { Feature, Ticket, WorkflowConfig } from '../workflow/model'
 import { triggerColumn, type AutopilotConfig, type TriggerColumn } from './config'
 import { autopilotEntryOf } from './unattended-start'
@@ -45,7 +45,7 @@ export interface QueueInput {
   workflow: WorkflowConfig
   autopilot: Pick<AutopilotConfig, 'trigger'>
   /** Für Epic, Einstellen und die Markierung „Autopilot“ (Q86). */
-  features: readonly Pick<Feature, 'id' | 'epic' | 'sunset' | 'autopilot'>[]
+  features: readonly Pick<Feature, 'id' | 'title' | 'epic' | 'sunset' | 'autopilot'>[]
   /** Die geltenden Fassungen aller Tickets, auch nicht markierter Features (für `Blocked by`). */
   tickets: readonly Ticket[]
   /**
@@ -101,7 +101,7 @@ interface WorktreeTicket {
 type UnpickedTicket = PickableTicket & { reason?: HoldReason }
 
 /**
- * Die Warteschlange, jede Liste in der Reihenfolge von Q9. Jedes Ticket steht
+ * Die Warteschlange, jede Liste in der Reihenfolge von Q87. Jedes Ticket steht
  * in höchstens einer Liste; eingestellte Features fehlen ganz. Die
  * Markierung „Autopilot“ (Q86) begrenzt nur, was abgeholt wird (Q51):
  * `pickable` und `held` nennen nur Tickets markierter Features (außer
@@ -130,22 +130,10 @@ type FeatureFacts = QueueInput['features'][number]
 /** Holt der Autopilot aus diesem Feature (Q86, Q51)? Nur markiert; eins, das das Board nicht kennt, nie. */
 const isMarked = (feature: FeatureFacts | undefined): boolean => feature?.autopilot === true
 
-/**
- * Der Rang des Epics eines Features (Q9): die Epics in der Reihenfolge von
- * `workflow.json`, danach die nur über `epic:` bekannten alphabetisch (wie die
- * Epic-Karten, `epicCards`), zuletzt die Features ohne Epic.
- */
-function epicRank(features: QueueInput['features'], config: WorkflowConfig): (feature: string) => number {
-  const order = [...config.epics.map(({ id }) => id), ...unlistedEpicIds(features, config.epics)]
-  const epicOf = new Map(features.map(({ id, epic }) => [id, epic]))
-  return (feature) => {
-    const at = order.indexOf(epicOf.get(feature) ?? '')
-    return at < 0 ? order.length : at
-  }
-}
-
-/** Epic, dann Feature alphabetisch, dann kleinste Ticketnummer (Q9). */
-function byQueueOrder(rank: (feature: string) => number): (a: Ticket, b: Ticket) => number {
+/** Wie im Feature Backlog, dann kleinste Ticketnummer (Q87). */
+function byQueueOrder(features: QueueInput['features'], workflow: WorkflowConfig): (a: Ticket, b: Ticket) => number {
+  const ranks = new Map(priorityOrder(features, workflow).map(({ id }, index) => [id, index]))
+  const rank = (id: string): number => ranks.get(id) ?? ranks.size
   return (a, b) =>
     rank(a.feature) - rank(b.feature) ||
     compareText(a.feature, b.feature) ||
@@ -248,7 +236,7 @@ export function autopilotQueue(input: QueueInput): AutopilotQueue {
   const queue: AutopilotQueue = { trigger, pickable: [], held: [], unpicked: [], claimed: [], stuck: [] }
   const tickets = input.tickets
     .filter((ticket) => !features.get(ticket.feature)?.sunset)
-    .sort(byQueueOrder(epicRank(input.features, workflow)))
+    .sort(byQueueOrder(input.features, workflow))
   for (const ticket of tickets) {
     const state = ticketState(ticket, input, column, find)
     if (state) place(queue, ticket, state, isMarked(features.get(ticket.feature)))

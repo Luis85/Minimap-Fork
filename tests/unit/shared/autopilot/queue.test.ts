@@ -454,36 +454,34 @@ describe('Spalte aus der Fassung im Worktree (worktree-management Q10)', () => {
   })
 })
 
-describe('Reihenfolge (Q9)', () => {
-  it('folgt den Epics aus workflow.json, dann nicht eingetragenen Epics, zuletzt Features ohne Epic', () => {
+describe('Reihenfolge (Q87)', () => {
+  it('folgt den Listen, dann den übrigen Titeln je Epic und zuletzt der Liste ohne Epic', () => {
     const features = [
       feature('a'),
+      feature('z'),
       feature('b', { epic: 'zweit' }),
-      feature('c', { epic: 'erst' }),
+      feature('c', { epic: 'erst', title: 'Zoo' }),
+      feature('e', { epic: 'erst', title: 'Auto' }),
+      feature('x', { epic: 'erst' }),
       feature('d', { epic: 'fremd' })
     ]
     const config: WorkflowConfig = {
       ...workflow,
       epics: [
-        { id: 'erst', title: 'Erst', description: '', features: [] },
+        { id: 'erst', title: 'Erst', description: '', features: ['x'] },
         { id: 'zweit', title: 'Zweit', description: '', features: [] }
-      ]
+      ],
+      looseFeatures: ['z']
     }
-    const result = queue({
-      workflow: config,
-      features,
-      tickets: [ticket('a/01'), ticket('b/01'), ticket('c/01'), ticket('d/01')]
-    })
-    expect(numbers(result.pickable)).toEqual(['c/01', 'b/01', 'd/01', 'a/01'])
+    const tickets = features.map(({ id }) => ticket(id + '/01'))
+    const result = queue({ workflow: config, features, tickets })
+    expect(numbers(result.pickable)).toEqual(['x/01', 'e/01', 'c/01', 'b/01', 'd/01', 'z/01', 'a/01'])
   })
 
-  it('ordnet im selben Epic die Features alphabetisch, dann die Tickets nach kleinster Nummer', () => {
-    const features = [feature('beta'), feature('Alpha'), feature('alpha')]
-    const tickets = [ticket('beta/01'), ticket('alpha/100'), ticket('alpha/10'), ticket('alpha/09'), ticket('Alpha/02')]
-    const result = queue({ features, tickets })
-    expect(numbers(result.pickable)).toEqual(['Alpha/02', 'alpha/09', 'alpha/10', 'alpha/100', 'beta/01'])
+  it('ordnet innerhalb des Features nach kleinster Ticketnummer', () => {
+    const tickets = [ticket('100'), ticket('10'), ticket('09')]
+    expect(numbers(queue({ tickets }).pickable)).toEqual(['09', '10', '100'])
   })
-
   it('gilt auch für beanspruchte, hängengebliebene und zurückgehaltene Tickets', () => {
     const tickets = [
       ticket('03', { stage: 'build' }),
