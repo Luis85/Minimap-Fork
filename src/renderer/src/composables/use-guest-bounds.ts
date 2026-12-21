@@ -9,7 +9,8 @@ type GuestBounds = Parameters<typeof api.browser.reportBounds>[0]
 /**
  * Die Gastfläche meldet ihr Rechteck in CSS-Pixeln des Fensters, ohne Zoom (den
  * rechnet der Hauptprozess, Spike 03), mit steigender Generation: bei
- * `ResizeObserver`, `resize` und Wechsel von `devicePixelRatio`. Ist sie verborgen,
+ * `ResizeObserver`, `resize` und Wechsel von `devicePixelRatio`; rollt ein Vorfahr oder das
+ * Dokument, einmal je Frame und nur, wenn sich das Rechteck geändert hat. Ist sie verborgen,
  * leer oder weg, meldet sie `shown: false`, damit die native View nicht über
  * einer anderen Ansicht stehen bleibt. `layout` ist die Layoutgröße eines
  * Viewport-Presets (design-studio/12); sie geht mit jedem Rechteck mit.
@@ -25,6 +26,9 @@ export function useGuestBounds(
   send: (bounds: GuestBounds) => void = (bounds) => void api.browser.reportBounds(bounds)
 ): { report(): void } {
   let reported: string | undefined
+  /** Das zuletzt gemeldete Rechteck; Rollen meldet nur, wenn es sich geändert hat. */
+  let lastRect: string | undefined
+  let scrollFrame: number | undefined
   let observer: ResizeObserver | undefined
   let media: MediaQueryList | undefined
 
@@ -40,10 +44,12 @@ export function useGuestBounds(
     const box = element.value?.getBoundingClientRect()
     if (!shown() || !box || box.width <= 0 || box.height <= 0) return hide(id)
     const size = layout()
+    const rect = { x: box.x, y: box.y, width: box.width, height: box.height }
+    lastRect = JSON.stringify(rect)
     send({
       tabId: id,
       generation: nextGeneration(),
-      rect: { x: box.x, y: box.y, width: box.width, height: box.height },
+      rect,
       ...(size && { layout: { width: size.width, height: size.height } })
     })
   }
@@ -59,7 +65,22 @@ export function useGuestBounds(
     report()
   }
 
+  /** Rollt ein Vorfahr der Fläche oder das Dokument, wandert sie mit: im nächsten Frame melden, wenn sie sich bewegt hat. */
+  function onScroll(event: Event): void {
+    const scrolled = event.target
+    const surface = element.value
+    if (!surface || !shown() || scrollFrame !== undefined) return
+    if (!(scrolled instanceof Node) || !scrolled.contains(surface)) return
+    scrollFrame = requestAnimationFrame(() => {
+      scrollFrame = undefined
+      const box = element.value?.getBoundingClientRect()
+      const rect = box && JSON.stringify({ x: box.x, y: box.y, width: box.width, height: box.height })
+      if (rect !== lastRect) report()
+    })
+  }
+
   useDomEvent('window', 'resize', report)
+  useDomEvent('window', 'scroll', onScroll, { capture: true, passive: true })
   watch([tabId, shown], report, { flush: 'post' })
   onMounted(() => {
     observer = new ResizeObserver(report)
@@ -70,6 +91,8 @@ export function useGuestBounds(
   onScopeDispose(() => {
     observer?.disconnect()
     media?.removeEventListener('change', onRatio)
+    if (scrollFrame !== undefined) cancelAnimationFrame(scrollFrame)
+    scrollFrame = undefined
     hide(reported)
     reported = undefined
   })
