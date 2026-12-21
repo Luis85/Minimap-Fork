@@ -20,6 +20,7 @@ import type { FailureReason } from '../../../shared/plugins/failure'
 import { switchedOff, switchedOrder } from '../../../shared/plugins/order'
 import { userKeys } from '../../../shared/plugins/user-keys'
 import type { UserCommands, UserMenuEntry } from '../../ports/menu-host'
+import { createStateSource } from '../../page/state-source'
 import type { Settings } from '../../settings'
 import { registerUserExtensions } from './user-register'
 
@@ -74,10 +75,8 @@ function goEntriesOf(running: readonly Plugin[], language: Language): UserMenuEn
 
 export function createUserMenu(options: Options): UserMenu {
   const { extensions, settings, host } = options
-  const listeners = new Set<() => void>()
-  const changed = () => {
-    for (const listener of [...listeners]) listener()
-  }
+  const changes = createStateSource<[]>()
+  const changed = () => changes.emit()
   const unsubscribe = [
     extensions.onChanged(changed),
     settings.onSet((key) => {
@@ -104,8 +103,8 @@ export function createUserMenu(options: Options): UserMenu {
   return {
     commands,
     onChanged(listener) {
-      listeners.add(listener)
-      return () => void listeners.delete(listener)
+      const subscription = changes.on(listener)
+      return () => subscription.dispose()
     },
     changed,
     dispose: () => unsubscribe.forEach((stop) => stop())

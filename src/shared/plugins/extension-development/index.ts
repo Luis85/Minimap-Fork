@@ -21,6 +21,8 @@ export const extensionDevelopmentPlugin = definePlugin({
   settings: {},
   menuCommands: {},
   pages: {},
+  // Meldet keine Ereignisse: Entwicklungsordner und Vorlage ändern nur den eigenen Zustand.
+  events: [],
   capabilities: ['trust-exemption'],
   uiCommands: {
     // Springt zur eigenen Zeile in Einstellungen › Erweiterungen und klappt den Abschnitt auf; ohne Kürzel.

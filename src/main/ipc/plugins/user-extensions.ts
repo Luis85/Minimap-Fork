@@ -44,6 +44,7 @@ import { parsedJson } from '../../../shared/workflow/repo-config'
 import type { AppData } from '../../ports/app-data'
 import type { SchemeResponse } from '../../ports/app-shell'
 import type { EnvironmentFiles } from '../../ports/environment-files'
+import { createStateSource } from '../../page/state-source'
 import { createExtensionTrust, digestOf, FILE_BYTES, type ExtensionContent, type SaveResult } from './extension-trust'
 
 /** Der Ort der Erweiterungen im Ordner einer Umgebung. */
@@ -151,10 +152,10 @@ export function createUserExtensions(options: Options): UserExtensions {
     string,
     { root: AbsolutePath; ready: ReadonlyMap<string, Served>; present: readonly string[] }
   >()
-  const listeners = new Set<() => void>()
+  const changes = createStateSource<[]>()
   /** Gibt `result` zurück, nachdem jeder Hörer von `onChanged` es erfuhr. */
   const told = <T>(result: T): T => {
-    for (const listener of [...listeners]) listener()
+    changes.emit()
     return result
   }
 
@@ -316,8 +317,8 @@ export function createUserExtensions(options: Options): UserExtensions {
       return [...own, ...trusted].flatMap(({ manifest }) => (manifest ? [manifest] : []))
     },
     onChanged(listener) {
-      listeners.add(listener)
-      return () => void listeners.delete(listener)
+      const subscription = changes.on(listener)
+      return () => subscription.dispose()
     },
     readyManifests: () =>
       // Je Ordner in der Folge der Liste (`present`), wie das Fenster sie einträgt: `served` füllt sich in der Folge,
