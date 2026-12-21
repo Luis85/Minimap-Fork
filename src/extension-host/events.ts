@@ -14,7 +14,8 @@
  */
 import type { EventId } from '../shared/brands'
 import type { CoreEvent } from '../shared/contract/events'
-import { onceVia, type EventsApi, type OnOptions } from '../shared/contract/events/subscribe'
+import { onceVia, type EventName, type EventsApi, type OnOptions } from '../shared/contract/events/subscribe'
+import { fitsWhere } from '../shared/contract/events/fits-where'
 import { matchesWhere, type WhereData } from '../shared/contract/events/where'
 import { catchUp } from '../shared/extension-api/catch-up'
 
@@ -62,8 +63,10 @@ export function hostEvents(events: EventsApi): HostEvents {
     deliver(event)
   }
 
-  function on(name: string, handler: Handler, options?: OnOptions<unknown>): () => void {
+  function on(name: EventName, handler: Handler, options?: OnOptions<unknown>): () => void {
     const where = options?.where as WhereData | undefined
+    // Ein breiteres Abo darf einen ungültigen Filter nicht über die lokale Verteilung bedienen.
+    if (!fitsWhere(name, where)) return () => {}
     // Nur eventsApi kennt den Erfolg des Transportabos. Dort teilen identische
     // Filter eine Anfrage und dort wird die nächste nach einem Fehler möglich.
     const listen = events.on as (name: string, handler: Handler, options?: OnOptions<unknown>) => () => void

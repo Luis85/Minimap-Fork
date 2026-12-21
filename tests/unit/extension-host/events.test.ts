@@ -63,6 +63,23 @@ describe('hostEvents mit where', () => {
     expect(other).not.toHaveBeenCalled()
   })
 
+  it('gibt einem unzulässigen Präfix auf einer Auswahl auch über das ungefilterte Abo keinen Treffer', () => {
+    const { fake, events } = connected()
+    const receive = vi.fn()
+    const invalid = vi.fn()
+    events.on('session.status-changed', receive)
+    // @ts-expect-error Eine JavaScript-Erweiterung kann trotz der Auswahl ein Präfix schicken.
+    events.on('session.status-changed', invalid, { where: { status: { prefix: 'r' } } })
+    fake.emitChannel('session.status-changed', {
+      name: 'session.status-changed',
+      id: 'b:1',
+      at: 1,
+      payload: { sessionId: 's1', kind: 'cli', status: 'running' }
+    })
+    expect(receive).toHaveBeenCalledTimes(1)
+    expect(invalid).not.toHaveBeenCalled()
+  })
+
   it('gibt auch bei leerem Journal das einzige live empfangene Ereignis weiter', async () => {
     const { fake, events } = connected()
     const seen: string[] = []
