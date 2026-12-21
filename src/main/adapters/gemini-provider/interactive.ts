@@ -1,11 +1,15 @@
 /**
  * Interaktive Gemini-Sessions (`agy`) direkt im Minimap-PTY:
  * Start- und Resume-Befehle, Status-Ermittlung aktiver Unterhaltungen sowie
- * Erkennung neu entstandener Conversation-IDs.
+ * Erkennung neu entstandener Conversation-IDs. Die Argumente kommen aus dem Weg `antigravity.terminal` des Katalogs
+ * (cli-aufrufe/05); die Umgebung der Session legt sich wie bisher über die des Prozesses.
  */
 import { readFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import type { SessionId } from '../../../shared/brands'
+import { antigravityTerminalInput, antigravityTerminalValues } from '../../../shared/cli-calls/antigravity'
+import { composeCall } from '../../../shared/cli-calls/compose'
+import type { CallValues } from '../../../shared/cli-calls/types'
 import { cwdMatches, pathPlatformFor } from '../../../shared/path-containment'
 import type { ListedAgent, StartInput } from '../../../shared/sessions/provider-io'
 import type { DirectTerminalSessions, SessionResult, TerminalCommand } from '../../ports/agent-provider'
@@ -18,9 +22,24 @@ type SessionEnv = Readonly<Record<string, string>>
 type BaseEnv = Readonly<Record<string, string | undefined>>
 
 const NOT_INSTALLED_MESSAGE = 'Antigravity CLI (agy) not found.'
+const INVALID_CALL_MESSAGE = 'Antigravity CLI (agy) call could not be composed.'
 
 function mergeEnvironment(env?: SessionEnv, baseEnv: BaseEnv = process.env): Record<string, string | undefined> {
   return { ...baseEnv, ...(env ?? {}) }
+}
+
+/** Die Argumente des Wegs `antigravity.terminal`; `undefined`, wenn er sich nicht zusammensetzen lässt (NUL). */
+function terminalArgs(values: CallValues, input = antigravityTerminalInput(undefined)): string[] | undefined {
+  const plan = composeCall('antigravity.terminal', {}, { values, input })
+  return 'reason' in plan ? undefined : [...plan.args]
+}
+
+const startArgs = (input: StartInput) =>
+  terminalArgs(antigravityTerminalValues(input), antigravityTerminalInput(input.prompt))
+const resumeArgs = (sessionId: SessionId) => terminalArgs({ resume: { value: sessionId } })
+
+function command(binary: string, args: string[] | undefined, env?: SessionEnv, baseEnv?: BaseEnv): TerminalCommand {
+  return { file: binary, args: args ?? [], env: mergeEnvironment(env, baseEnv), startMarker: null }
 }
 
 /** Baut den direkten `agy`-Startbefehl inkl. gewählter Flags und Worktree-Umgebung. */
@@ -30,18 +49,7 @@ export function buildGeminiStartCommand(
   env?: SessionEnv,
   baseEnv?: BaseEnv
 ): TerminalCommand {
-  const args: string[] = []
-  const model = input.model?.trim()
-  if (model) args.push('--model', model)
-  if (input.mode) args.push('--mode', input.mode)
-  if (input.effort) args.push('--effort', input.effort)
-  if (input.prompt && input.prompt.trim().length > 0) args.push('-i', input.prompt)
-  return {
-    file: binary,
-    args,
-    env: mergeEnvironment(env, baseEnv),
-    startMarker: null
-  }
+  return command(binary, startArgs(input), env, baseEnv)
 }
 
 /** Baut den direkten `agy --resume <id>`-Befehl inkl. Worktree-Umgebung. */
@@ -51,12 +59,7 @@ export function buildGeminiResumeCommand(
   env?: SessionEnv,
   baseEnv?: BaseEnv
 ): TerminalCommand {
-  return {
-    file: binary,
-    args: ['--resume', sessionId],
-    env: mergeEnvironment(env, baseEnv),
-    startMarker: null
-  }
+  return command(binary, resumeArgs(sessionId), env, baseEnv)
 }
 
 /**
@@ -110,15 +113,17 @@ export function createGeminiDirectTerminal(
 ): DirectTerminalSessions {
   const pathPlatform = pathPlatformFor(platformId)
 
-  async function withBinary(build: (binary: string) => TerminalCommand): Promise<SessionResult<TerminalCommand>> {
+  /** Ein Aufruf, der sich nicht zusammensetzen lässt, startet nicht. */
+  async function withBinary(args: string[] | undefined, env?: SessionEnv): Promise<SessionResult<TerminalCommand>> {
     const binary = await resolveBinary().catch(() => undefined)
     if (!binary) return { ok: false, failure: { kind: 'not-started', message: NOT_INSTALLED_MESSAGE } }
-    return { ok: true, value: build(binary) }
+    if (!args) return { ok: false, failure: { kind: 'not-started', message: INVALID_CALL_MESSAGE } }
+    return { ok: true, value: command(binary, args, env) }
   }
 
   return {
-    startCommand: (input, _cwd, env) => withBinary((binary) => buildGeminiStartCommand(binary, input, env)),
-    resumeCommand: (sessionId, _cwd, env) => withBinary((binary) => buildGeminiResumeCommand(binary, sessionId, env)),
+    startCommand: (input, _cwd, env) => withBinary(startArgs(input), env),
+    resumeCommand: (sessionId, _cwd, env) => withBinary(resumeArgs(sessionId), env),
     async snapshotKnownIds(cwd) {
       const history = await readGeminiHistory(resolveDataDir())
       const known = new Set<SessionId>()

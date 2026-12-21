@@ -32,6 +32,11 @@ export const cliCalls = {
     'mcp-token': 'Token des MCP-Endpunkts',
     'mcp-port': 'Port des MCP-Endpunkts',
     'agent-token': 'Token der Agenten-API',
-    'agent-door': 'Tür der Agenten-API'
+    'agent-door': 'Tür der Agenten-API',
+    'json-schema': 'Ausgabeschema',
+    mode: 'Modus',
+    'print-timeout': 'Zeitlimit',
+    prompt: 'Prompt',
+    command: 'Befehl'
   }
 }

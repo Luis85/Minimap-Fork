@@ -251,7 +251,7 @@ export function hostParts(host: HostPlatform = systemPlatform): AppParts {
       // aber kein Token je Session: Sie bekommen den Server `minimap` nicht (agenten-zugriff/15, `session-servers.ts`).
       const agents = withAgentEnvironment(platform, environment)
       const claude = claudeProvider(agents, claudeCli(agents), data, claudeTurnSettings(platform), promptText)
-      const gemini = geminiProvider(platform, fileWatcher, { environment, promptText })
+      const gemini = geminiProvider(platform, fileWatcher, { environment, promptText, launch: createCliCalls })
       // Eigene MCP-Server nur aus Minimaps Einstellungen (ollama-integration/11, G12); sie enden mit der App.
       const foreign = foreignServers(mcpClientsOn(platform), settings ? ollamaMcpServers(settings) : () => [])
       const ollama = ollamaParts(
