@@ -1,52 +1,60 @@
 ---
-schema_version: 1
-number: 163
+schema_version: 2
+id: "pr-studio-methoden-grilling-zu-aa71455"
 title: "Studio-Methoden: Grilling zu Deliverables, Methoden und Artefakten"
-url: "https://github.com/MichaelKayos/Minimap/pull/163"
-node_id: "PR_kwDOWAAyNc8AAAABYP0auQ"
-state: "open"
-draft: true
-author: "Luis85"
-assignees: []
-labels: []
-milestone: null
-base: "main"
-head: "feature/studio-methoden"
-head_sha: "d6d6048dba744ff71c8d223c9885dd5eb8c38ab7"
-head_repository: "MichaelKayos/Minimap"
-cross_repository: false
-maintainer_can_modify: false
-mergeable: "unknown"
-merge_state: "unknown"
-auto_merge: false
-review_decision: null
-review_requests: []
-reviews: []
-checks:
-  passing: 11
-  failing: 0
-  pending: 0
-  skipped: 12
-  failing_names: []
-additions: 2904
-deletions: 0
-changed_files: 17
-commits: 3
-closing_issues: []
-created_at: "2026-12-19T10:27:31Z"
-updated_at: "2026-12-19T11:02:43Z"
-closed_at: null
-merged_at: null
-merged_by: null
+stage: null
+owner: null
+collaborators: []
 claim:
-  owner: null
   status: "open"
   since: null
+arbeitsstand:
+  branch: "feature/studio-methoden"
+  base: "main"
   worktree: null
-synced_at: "2026-12-20T14:24:02.587Z"
+created_at: "2026-12-19T10:27:31Z"
+updated_at: "2026-12-20T14:24:02.587Z"
+github:
+  number: 163
+  url: "https://github.com/MichaelKayos/Minimap/pull/163"
+  node_id: "PR_kwDOWAAyNc8AAAABYP0auQ"
+  state: "open"
+  draft: true
+  author: "Luis85"
+  assignees: []
+  labels: []
+  milestone: null
+  head_sha: "d6d6048dba744ff71c8d223c9885dd5eb8c38ab7"
+  head_repository: "MichaelKayos/Minimap"
+  cross_repository: false
+  maintainer_can_modify: false
+  mergeable: "unknown"
+  merge_state: "unknown"
+  auto_merge: false
+  review_decision: null
+  review_requests: []
+  reviews: []
+  checks:
+    passing: 11
+    failing: 0
+    pending: 0
+    skipped: 12
+    failing_names: []
+  additions: 2904
+  deletions: 0
+  changed_files: 17
+  commits: 3
+  closing_issues: []
+  updated_at: "2026-12-19T11:02:43Z"
+  closed_at: null
+  merged_at: null
+  merged_by: null
+  synced_at: "2026-12-20T14:24:02.587Z"
 ---
 
-# #163: Studio-Methoden: Grilling zu Deliverables, Methoden und Artefakten
+# Studio-Methoden: Grilling zu Deliverables, Methoden und Artefakten
+
+`pr-studio-methoden-grilling-zu-aa71455` · [#163](https://github.com/MichaelKayos/Minimap/pull/163) · Stufe: keine
 
 ## Worum es geht
 

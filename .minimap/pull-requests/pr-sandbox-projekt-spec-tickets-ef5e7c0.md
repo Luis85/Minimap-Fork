@@ -1,52 +1,60 @@
 ---
-schema_version: 1
-number: 278
+schema_version: 2
+id: "pr-sandbox-projekt-spec-tickets-ef5e7c0"
 title: "Sandbox-Projekt: Spec, Tickets, ADR 0039 und Clickdummy"
-url: "https://github.com/MichaelKayos/Minimap/pull/278"
-node_id: "PR_kwDOWAAyNc8AAAABYalkTQ"
-state: "open"
-draft: true
-author: "Luis85"
-assignees: []
-labels: []
-milestone: null
-base: "main"
-head: "claude/sandbox-projekt-9ca4c4"
-head_sha: "512b49b2d23f6f315e608d1f5cacb988a4ffd880"
-head_repository: "MichaelKayos/Minimap"
-cross_repository: false
-maintainer_can_modify: false
-mergeable: "mergeable"
-merge_state: "clean"
-auto_merge: false
-review_decision: null
-review_requests: []
-reviews: []
-checks:
-  passing: 11
-  failing: 0
-  pending: 0
-  skipped: 12
-  failing_names: []
-additions: 1080
-deletions: 0
-changed_files: 21
-commits: 3
-closing_issues: []
-created_at: "2026-12-20T07:57:16Z"
-updated_at: "2026-12-20T07:57:16Z"
-closed_at: null
-merged_at: null
-merged_by: null
+stage: null
+owner: null
+collaborators: []
 claim:
-  owner: null
   status: "open"
   since: null
+arbeitsstand:
+  branch: "claude/sandbox-projekt-9ca4c4"
+  base: "main"
   worktree: null
-synced_at: "2026-12-20T14:23:48.274Z"
+created_at: "2026-12-20T07:57:16Z"
+updated_at: "2026-12-20T14:23:48.274Z"
+github:
+  number: 278
+  url: "https://github.com/MichaelKayos/Minimap/pull/278"
+  node_id: "PR_kwDOWAAyNc8AAAABYalkTQ"
+  state: "open"
+  draft: true
+  author: "Luis85"
+  assignees: []
+  labels: []
+  milestone: null
+  head_sha: "512b49b2d23f6f315e608d1f5cacb988a4ffd880"
+  head_repository: "MichaelKayos/Minimap"
+  cross_repository: false
+  maintainer_can_modify: false
+  mergeable: "mergeable"
+  merge_state: "clean"
+  auto_merge: false
+  review_decision: null
+  review_requests: []
+  reviews: []
+  checks:
+    passing: 11
+    failing: 0
+    pending: 0
+    skipped: 12
+    failing_names: []
+  additions: 1080
+  deletions: 0
+  changed_files: 21
+  commits: 3
+  closing_issues: []
+  updated_at: "2026-12-20T07:57:16Z"
+  closed_at: null
+  merged_at: null
+  merged_by: null
+  synced_at: "2026-12-20T14:23:48.274Z"
 ---
 
-# #278: Sandbox-Projekt: Spec, Tickets, ADR 0039 und Clickdummy
+# Sandbox-Projekt: Spec, Tickets, ADR 0039 und Clickdummy
+
+`pr-sandbox-projekt-spec-tickets-ef5e7c0` · [#278](https://github.com/MichaelKayos/Minimap/pull/278) · Stufe: keine
 
 ## Was
 

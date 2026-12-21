@@ -1,52 +1,60 @@
 ---
-schema_version: 1
-number: 267
+schema_version: 2
+id: "pr-mehrere-konten-recherche-d0c161f"
 title: "Mehrere Konten: Recherche, Entwurf und Tickets"
-url: "https://github.com/MichaelKayos/Minimap/pull/267"
-node_id: "PR_kwDOWAAyNc8AAAABYZ8Meg"
-state: "open"
-draft: true
-author: "Luis85"
-assignees: []
-labels: []
-milestone: null
-base: "main"
-head: "claude/mehrere-konten-b9ebbe"
-head_sha: "3e23a2ee7fc578dc57242e695e4cf845ca03023b"
-head_repository: "MichaelKayos/Minimap"
-cross_repository: false
-maintainer_can_modify: false
-mergeable: "mergeable"
-merge_state: "clean"
-auto_merge: false
-review_decision: null
-review_requests: []
-reviews: []
-checks:
-  passing: 11
-  failing: 0
-  pending: 0
-  skipped: 12
-  failing_names: []
-additions: 1999
-deletions: 0
-changed_files: 29
-commits: 4
-closing_issues: []
-created_at: "2026-12-20T06:22:10Z"
-updated_at: "2026-12-20T08:11:27Z"
-closed_at: null
-merged_at: null
-merged_by: null
+stage: null
+owner: null
+collaborators: []
 claim:
-  owner: null
   status: "open"
   since: null
+arbeitsstand:
+  branch: "claude/mehrere-konten-b9ebbe"
+  base: "main"
   worktree: null
-synced_at: "2026-12-20T14:23:58.156Z"
+created_at: "2026-12-20T06:22:10Z"
+updated_at: "2026-12-20T14:23:58.156Z"
+github:
+  number: 267
+  url: "https://github.com/MichaelKayos/Minimap/pull/267"
+  node_id: "PR_kwDOWAAyNc8AAAABYZ8Meg"
+  state: "open"
+  draft: true
+  author: "Luis85"
+  assignees: []
+  labels: []
+  milestone: null
+  head_sha: "3e23a2ee7fc578dc57242e695e4cf845ca03023b"
+  head_repository: "MichaelKayos/Minimap"
+  cross_repository: false
+  maintainer_can_modify: false
+  mergeable: "mergeable"
+  merge_state: "clean"
+  auto_merge: false
+  review_decision: null
+  review_requests: []
+  reviews: []
+  checks:
+    passing: 11
+    failing: 0
+    pending: 0
+    skipped: 12
+    failing_names: []
+  additions: 1999
+  deletions: 0
+  changed_files: 29
+  commits: 4
+  closing_issues: []
+  updated_at: "2026-12-20T08:11:27Z"
+  closed_at: null
+  merged_at: null
+  merged_by: null
+  synced_at: "2026-12-20T14:23:58.156Z"
 ---
 
-# #267: Mehrere Konten: Recherche, Entwurf und Tickets
+# Mehrere Konten: Recherche, Entwurf und Tickets
+
+`pr-mehrere-konten-recherche-d0c161f` · [#267](https://github.com/MichaelKayos/Minimap/pull/267) · Stufe: keine
 
 ## Mehrere Konten: Recherche, Entwurf und Tickets
 
