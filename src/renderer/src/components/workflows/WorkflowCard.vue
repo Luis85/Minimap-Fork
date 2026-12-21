@@ -37,8 +37,10 @@ function taskCount(entry: Entry) {
           <span v-if="!templates">{{ state }}</span>
           <span>{{ l.tasks(taskCount(entry)) }}</span>
         </span>
-        <span v-if="!templates" class="meta skill-line"
-          ><span v-if="skillWords" class="skill" :class="skill?.word" :title="skillDetail">{{ skillWords }}</span
+        <span v-if="!templates && (layout === 'gallery' || skillWords)" class="meta skill-line"
+          ><span v-if="skillWords" class="skill" :class="{ marked: skill?.word !== 'current' }" :title="skillDetail">{{
+            skillWords
+          }}</span
           ><span v-if="skillDetail" class="visually-hidden">{{ skillDetail }}</span></span
         >
       </span>
@@ -104,8 +106,8 @@ function taskCount(entry: Entry) {
   overflow: hidden;
   text-overflow: ellipsis;
 }
-.skill.outdated,
-.skill.modified {
+/* Veraltet und abweichend heben sich ab wie ein Wort, das Arbeit verlangt; aktuell bleibt leise. */
+.marked {
   color: var(--text);
   font-weight: 600;
 }
@@ -134,9 +136,6 @@ function taskCount(entry: Entry) {
 }
 .list .caption strong {
   margin-right: auto;
-}
-.list .skill-line:empty {
-  display: none;
 }
 .list .more {
   top: 50%;

@@ -19,7 +19,7 @@ import type { Entry } from './library'
 type Labels = Messages['workflows']['skillDialog']
 export type SkillMode = 'save' | 'update' | 'remove'
 /** Das Wort an der Zeile: nur, wenn ein eigener Skill liegt. */
-export type SkillRowWord = 'current' | 'outdated' | 'modified'
+type SkillRowWord = 'current' | 'outdated' | 'modified'
 /** Was die Bibliothek je Workflow weiß: das Wort, ob es etwas zu entfernen gibt, und die Sprache des Skills (S10). */
 export interface SkillRow {
   word: SkillRowWord | undefined

@@ -73,6 +73,7 @@ describe('Zeile des Skills in der Bibliothek (workflows/32, S4, S15)', () => {
     const { wrapper, card } = await library(status({ state: 'current' }, { state: 'missing' }))
     const word = card('v2').get('.skill')
     expect(word.text()).toBe('Skill · aktuell · 1 von 2')
+    expect(word.classes()).not.toContain('marked')
     expect(word.attributes('title')).toBe('.claude/skills/ · aktuell, .agents/skills/ · nicht eingerichtet')
     expect(card('v2').get('.entry-open .visually-hidden').text()).toBe(word.attributes('title'))
     expect(card('v1').find('.skill').exists()).toBe(false)
@@ -83,7 +84,7 @@ describe('Zeile des Skills in der Bibliothek (workflows/32, S4, S15)', () => {
     const outdated = { state: 'outdated', installed: 'v1' } as const
     const { wrapper, card } = await library(status(outdated, outdated))
     expect(card('v2').get('.skill').text()).toBe('Skill · veraltet · v1')
-    expect(card('v2').get('.skill').classes()).toContain('outdated')
+    expect(card('v2').get('.skill').classes()).toContain('marked')
     wrapper.unmount()
   })
 
