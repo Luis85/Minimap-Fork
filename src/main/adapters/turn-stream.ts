@@ -37,10 +37,21 @@ const PROVIDER_CONTEXT = [
   'reply and request_human require a body. delegate requires a body and a target from the allowed recipients.'
 ].join(' ')
 
+const CLIP_MARK = '\n[…]\n'
+
+const isContinuation = (byte: number | undefined): boolean => byte !== undefined && (byte & 0xc0) === 0x80
+
+/** Kürzt nach Bytes an einer Zeichengrenze: Kopf (mit `PROVIDER_CONTEXT`) und Ende bleiben, dazwischen `[…]`. */
 export function formatTurnPrompt(prompt: string, maxBytes = MAX_PROMPT_BYTES): string {
-  return Buffer.from(PROVIDER_CONTEXT + '\n\n' + prompt, 'utf8')
-    .subarray(0, maxBytes)
-    .toString('utf8')
+  const bytes = Buffer.from(PROVIDER_CONTEXT + '\n\n' + prompt, 'utf8')
+  if (bytes.byteLength <= maxBytes) return bytes.toString('utf8')
+  const mark = Buffer.from(CLIP_MARK, 'utf8')
+  const tailBudget = Math.floor(maxBytes / 4)
+  let headEnd = Math.max(0, maxBytes - tailBudget - mark.byteLength)
+  while (headEnd > 0 && isContinuation(bytes[headEnd])) headEnd -= 1
+  let tailStart = bytes.byteLength - tailBudget
+  while (tailStart < bytes.byteLength && isContinuation(bytes[tailStart])) tailStart += 1
+  return bytes.subarray(0, headEnd).toString('utf8') + CLIP_MARK + bytes.subarray(tailStart).toString('utf8')
 }
 
 class TurnLineReader {
