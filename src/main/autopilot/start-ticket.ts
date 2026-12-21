@@ -37,6 +37,7 @@ import { canStartSession, columnOf, inTriage, sessionMove } from '../../shared/w
 import { adoptsConfigPrompts, builtinTemplates } from '../../shared/workflow/builtin-templates'
 import { intoWorktree, startingTicket, sameRevision, type SelectedTicket } from './start-files'
 import type { Ticket, WorkflowConfig } from '../../shared/workflow/model'
+import { featureInfo } from '../../shared/workflow/markdown'
 import { relativePath } from '../../shared/workflow/paths'
 import { fillPrompt, sessionName } from '../../shared/workflow/prompt'
 import {
@@ -113,7 +114,11 @@ async function featureOf(files: EnvironmentFiles, base: AbsolutePath, config: Wo
   const path = root && childEntry(root, ticket.feature)
   if (path === undefined) return undefined
   const spec = childEntry(path, 'spec.md')
-  return { path, hasSpec: spec !== undefined && (await files.kind(base, spec)) === 'file' }
+  const hasSpec = spec !== undefined && (await files.kind(base, spec)) === 'file'
+  // Titel und Epic für `{{feature}}` und `{{epic-titel}}` (cli-aufrufe/36), wie das Board sie liest.
+  const read = hasSpec ? await files.readText(base, spec) : undefined
+  const { title, epic } = featureInfo(ticket.feature, read && !('reason' in read) ? read.text : undefined)
+  return { path, hasSpec, title, epic }
 }
 
 /**
