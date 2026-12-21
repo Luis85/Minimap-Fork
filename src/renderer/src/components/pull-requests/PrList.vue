@@ -25,18 +25,7 @@ function status(p: PullRequest) {
 const sort = toRef(store, 'sort')
 const owners = computed(() => [...new Set(store.items.flatMap((p) => (p.owner ? [p.owner] : [])))].sort())
 function sortValue(p: PullRequest) {
-  switch (sort.value) {
-    case 'rank':
-      return ''
-    case 'name':
-      return p.title
-    case 'context':
-      return contextName(p)
-    case 'owner':
-      return p.owner ?? ''
-    case 'stage':
-      return stageName(p)
-  }
+  return { rank: '', name: p.title, context: contextName(p), owner: p.owner ?? '', stage: stageName(p) }[sort.value]
 }
 function matches(p: PullRequest) {
   if (store.context && store.context !== p.contextId) return false

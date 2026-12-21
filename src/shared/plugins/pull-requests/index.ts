@@ -18,7 +18,7 @@ export const pullRequestsPlugin = definePlugin({
       searchIcon: 'branch',
       overview: true,
       page: 'pullRequests',
-      before: 'workflows'
+      before: 'studio'
     }
   }
 })

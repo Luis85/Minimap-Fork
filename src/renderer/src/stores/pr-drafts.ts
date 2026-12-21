@@ -5,7 +5,7 @@ import { useWorkContextsStore } from './work-contexts'
 import { useWorkContextSessionsStore } from './work-context-sessions'
 import { useNativeChatStore } from './native-chat'
 import { useRightSidebarStore } from './right-sidebar'
-import { nextOptions } from '../sessions/native-options'
+import { canApprove, nextOptions, selectModel } from '../sessions/native-options'
 import { pathPlatformFor, sameFolder } from '../../../shared/path-containment'
 import type { PullRequest, PrCreate } from '../../../shared/pull-requests'
 import type { SessionId } from '../../../shared/brands'
@@ -18,6 +18,8 @@ export interface PrDraft {
   branch: string
   base: string
   tickets: string
+  model?: string | undefined
+  approval?: boolean | undefined
   provider: string
   busy: boolean
   error?: 'context' | 'create' | 'session' | 'checkout' | 'unknown' | 'conflict' | 'agent' | undefined
@@ -45,6 +47,23 @@ export const usePrDraftsStore = defineStore('pr-drafts', () => {
       })
     return drafts.get(key)!
   }
+  async function active(id: string) {
+    const context = await api.workContexts.read({ id })
+    return 'value' in context && (context.value.state ?? 'active') === 'active'
+  }
+  async function matches(pr: PullRequest) {
+    const listed = await api.pullRequests.list()
+    if (!('value' in listed)) return false
+    return listed.value.items.some(
+      (item) =>
+        item.id === pr.id &&
+        item.branch === pr.branch &&
+        item.worktree === pr.worktree &&
+        item.contextId === pr.contextId &&
+        !item.closed &&
+        !item.merged
+    )
+  }
   async function create(draft: PrDraft, context: string | undefined, fields: Omit<PrCreate, 'contextId'>) {
     if (draft.created) return draft.created
     const id = context ?? draft.context ?? (await useWorkContextsStore().add(fields.title, [], 'feature'))?.id
@@ -62,11 +81,11 @@ export const usePrDraftsStore = defineStore('pr-drafts', () => {
     return draft.created
   }
   async function open(draft: PrDraft, path: string) {
-    if (draft.session) return draft.session
     const folders = await api.native.folders()
     if ('reason' in folders) return
     const folder = folders.value.find((item) => sameFolder(item.path, path, pathPlatformFor(api.host.id)))
-    if (!folder) return
+    if (!folder || (folder.busy && draft.approval)) return
+    if (draft.session) return draft.session
     const reply = await api.native.open({ folder: folder.key, providerId: draft.provider })
     if ('reason' in reply) return
     draft.session = reply.value.snapshot.sessionId
@@ -75,13 +94,23 @@ export const usePrDraftsStore = defineStore('pr-drafts', () => {
   async function start(draft: PrDraft, contextId: string, path: string) {
     const capabilities = await api.native.capabilities(draft.provider)
     const options = 'value' in capabilities && nextOptions(capabilities.value)
-    if (!options) return false
+    if (!options || !('value' in capabilities)) return false
+    const model = capabilities.value.models.find((item) => item.id === draft.model)
+    if (draft.model && !model) return false
+    if (model) {
+      options.model = model.id
+      options.effort = selectModel(model, null).effort
+    }
+    if (draft.approval) {
+      if (!canApprove(capabilities.value)) return false
+      options.profile = 'approval'
+    }
     const sessionId = await open(draft, path)
     if (!sessionId) return false
     const links = useWorkContextSessionsStore()
     if (!(await links.choose(sessionId, contextId)) || links.blocks(sessionId)) return false
     const session = (await api.native.overview()).sessions.find((item) => item.id === sessionId)
-    if (!session) return false
+    if (!session || !sameFolder(session.cwd, path, pathPlatformFor(api.host.id))) return false
     const sidebar = useRightSidebarStore()
     await sidebar.showSession(session)
     if (sidebar.sessionId !== sessionId) return false
@@ -113,11 +142,17 @@ export const usePrDraftsStore = defineStore('pr-drafts', () => {
     draft.busy = true
     draft.error = undefined
     try {
+      const resumed = !!draft.created
+      const existingContext = input.pr?.contextId ?? input.contextId ?? draft.context
+      if (existingContext && !(await active(existingContext))) {
+        draft.error = 'checkout'
+        return
+      }
       const pr = input.planningPath ? undefined : (input.pr ?? (await create(draft, input.contextId, input.fields)))
       if (!input.planningPath && !pr) return
       const path = pr?.worktree ?? input.planningPath
       const id = pr?.contextId ?? input.contextId
-      if (!id || !path || pr?.closed || pr?.merged) {
+      if (!id || !path || pr?.closed || pr?.merged || (pr && (input.pr || resumed) && !(await matches(pr)))) {
         draft.error = 'checkout'
         return
       }

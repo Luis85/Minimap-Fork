@@ -62,6 +62,10 @@ function editable(p: PullRequest, action: PrAction) {
 }
 
 function localChange(p: PullRequest, action: PrAction): PrReason | undefined {
+  if (action.kind === 'link-session') {
+    p.sessions = [...new Set([...(p.sessions ?? []), action.session])]
+    return
+  }
   if (action.kind === 'favorite') {
     p.favorite = !p.favorite
     return

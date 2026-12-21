@@ -1,4 +1,5 @@
 import * as v from 'valibot'
+import {prDiscussionSchema,prRemoteSchema} from './pr-remote'
 
 export const prStages = ['ideation', 'design', 'refinement', 'in-development', 'in-review'] as const
 export type PrStage = (typeof prStages)[number]
@@ -50,6 +51,7 @@ export const pullRequestSchema = v.object({
   tickets: v.array(v.string()),
   favorite: v.boolean(),
   notes: v.array(noteSchema),
+  sessions: v.exactOptional(v.array(v.string())),
   approval: optionalText,
   local: v.boolean()
 })
@@ -69,6 +71,7 @@ export const prInspectionSchema = v.object({
   dirty: v.boolean(),
   commits: v.array(v.string()),
   checks: v.array(v.string()),
+  discussion:v.exactOptional(prDiscussionSchema),
   comments: v.array(v.string()),
   repository: v.exactOptional(v.string())
 })
@@ -81,8 +84,10 @@ const fields = { title: short, description: text, tickets }
 export const prCreateSchema = v.object({ contextId: short, ...fields, base: short, branch: short })
 export type PrCreate = v.InferOutput<typeof prCreateSchema>
 export const prActionSchema = v.union([
+  v.object({kind:v.literal('remote'),id:short,request:prRemoteSchema}),
   v.object({ kind: v.literal('rank'), ids: v.pipe(v.array(short), v.maxLength(50000)) }),
   v.object({ kind: v.literal('favorite'), id: short }),
+  v.object({ kind: v.literal('link-session'), id: short, session: short }),
   v.object({ kind: v.literal('note'), id: short, head: v.string(), text: v.pipe(text, v.nonEmpty()) }),
   v.object({ kind: v.literal('resolve'), id: short, index: v.pipe(v.number(), v.integer(), v.minValue(0)) }),
   v.object({ kind: v.literal('approve'), id: short, head: short, base: short }),

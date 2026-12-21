@@ -12,6 +12,7 @@ const localSchema = v.object({
     v.string(),
     v.object({
       favorite: v.boolean(),
+      sessions: v.optional(v.array(v.string()), []),
       notes: pullRequestSchema.entries.notes,
       approval: v.nullable(v.string()),
       contextId: v.nullable(v.string()),
@@ -64,7 +65,7 @@ export function linkKey(p: PullRequest) {
 
 export function remember(state: ProjectState, p: PullRequest) {
   const { favorite, approval, notes, contextId, stage } = p
-  state.personal[p.id] = { favorite, approval, notes, contextId, stage }
+  state.personal[p.id] = { favorite, approval, notes, contextId, stage, sessions: p.sessions ?? [] }
 }
 
 /** Lokale Identität hat Vorrang. Beim Verknüpfen bleibt auch ein bisher nur auf GitHub markierter Stern erhalten. */
@@ -86,7 +87,7 @@ export function combine(state: ProjectState, local: PullRequest[]): PullRequest[
   return items.map((p) => {
     const personal = state.personal[p.id]
     if (!personal) return p
-    const { favorite, notes, approval } = personal
+    const { favorite, notes, approval, sessions } = personal
     return p.local ? { ...p, favorite, notes, approval } : { ...p, ...personal }
   })
 }
