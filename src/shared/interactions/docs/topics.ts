@@ -103,6 +103,7 @@ export const COMPONENT_DOCS = {
 
 export const QUICKSTART = `Ask in one call: create_interaction with requestKey and content, e.g. {"requestKey":"release-1","content":{"type":"choice","question":"Who tests first?","options":[{"id":"pilot","label":"Pilot team"},{"id":"all","label":"All users"}]}}.
 Minimap adds title, purpose, mode and level and binds the page to this session. waitMs (0 to ${MAX_WAIT_MS}) waits for the first answer; without it you get the id at once.
+The result carries link (minimap://interaction/<id>): in a terminal session print it with the title, and a click opens the page; the link holds no credentials and grants nothing.
 state pending means the user has not answered yet: call wait_for_response with the same interactionId and cursor. Never create the same question again; reuse the requestKey only to retry the same call.
 After you processed an event, call get_response with ackThrough set to its sequence. Reading alone confirms nothing.
 Errors are tool errors {reason,path,rule?,docs?}; fix the field under path (docs names the part of get_docs that describes it) and call again with the same requestKey.
@@ -120,7 +121,7 @@ Sequences start at 1; cursor 0 means nothing processed. Acknowledge only contigu
 
 export const SECURITY = `Minimap binds every call to the session and run that started this server; an interaction id alone grants nothing, and another session's ids are refused.
 Quick and compose pages render in the Minimap frame. A custom page runs in its own sandbox without file, network or session access; it only proposes a selection or a request through minimap.select and minimap.request. Only the user's confirmation in the frame creates an answer.
-Files and network calls a page needs are listed in content.files and content.network; each needs the user's grant in the frame. Never put credentials, tokens or personal data into content.
+Files a page needs are listed in content.files; each needs the user's grant in the frame. content.network is not available yet: this Minimap carries out no network call for a page, so put the data the page needs into content. Never put credentials, tokens or personal data into content.
 Project content reaches a custom page only as a granted copy: content.files entries take kind ${PROJECT_CONTENT_KINDS.join(', ')} with a path relative to your working folder (a ticket lies under issues/ and starts with its number; diff, research and answer are files you saved before). The page reads a granted copy with await minimap.file(id): {ok:true, kind, path, text}, for an image {ok:true, kind, path, url}; without a grant {ok:false, reason:'not-granted'}. The original file stays unchanged.
 An answer is bound to the version the user saw; a new version needs a new confirmation. sources, batch and handoff payloads grant no access and send nothing.
 Templates of origin personal, project and team (list_templates scope) are the user's own: saved from a cleaned page without answers, drafts, session or grants, or read from .minimap/templates/ in the repository. They are checked like create_interaction on every read and get no extra rights; a file that fails the check is not listed.

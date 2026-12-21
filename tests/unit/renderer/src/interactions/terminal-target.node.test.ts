@@ -40,6 +40,21 @@ describe('Ziel eines Verweises im Terminal', () => {
   })
 })
 
+describe('Kette einer Session nach /bg und /clear (I13)', () => {
+  // Die Seite gehört der früheren ID s1; die Session läuft jetzt als s9 weiter (`replaces`).
+  const chain = { id: sid('s9'), replaces: [sid('s1')] }
+
+  it('der Verweis öffnet die Seite der früheren ID derselben Session', () => {
+    expect(linkTarget(items, chain, 'minimap://interaction/nav')).toEqual({ item: nav })
+    expect(linkTarget(items, chain, 'minimap://interaction/fremd')).toEqual({ reason: 'other-session' })
+  })
+
+  it('der Eintrag im Sessionkopf findet die Seiten der früheren ID', () => {
+    expect(headerTarget(items, chain, 'stil')).toBe(style)
+    expect(headerTarget(items, { id: sid('s9') }, undefined)).toBeUndefined()
+  })
+})
+
 describe('Eintrag im Sessionkopf', () => {
   it('nimmt die gewählte Interaktion der Session, damit ihr Entwurf bleibt, sonst die dringendste', () => {
     expect(headerTarget(items, sid('s1'), 'stil')).toBe(style)

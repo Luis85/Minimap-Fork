@@ -18,7 +18,13 @@ import type { WindowConnection } from '../../ports/connection'
 import type { Disposable } from '../../ports/disposable'
 import type { HandoverInbox } from '../../ports/handover-inbox'
 import type { InteractionWait } from '../../ports/interaction-controller'
-import type { InteractionLaunch, InteractionRun, PreparedInteractions } from '../../ports/interaction-launch'
+import type {
+  InteractionLaunch,
+  InteractionRun,
+  InteractionSessions,
+  InteractionSessionStart,
+  PreparedInteractions
+} from '../../ports/interaction-launch'
 import type { Logger } from '../../ports/logger'
 import type { WorkflowDecisions } from '../../ports/workflow-decisions'
 import type { ReviewParts, ReturnSources } from '../../workflow'
@@ -72,6 +78,11 @@ export interface MainContributions {
    * Beitrag startet der Lauf ohne ihn.
    */
   interactionLaunch?: InteractionLaunch['prepare']
+  /**
+   * Der Server `minimap-interactions` für Sessions aus `claude --bg` (Interaktionsseiten, Q96): die Datei für
+   * `--mcp-config` beim ersten Start und ein neues Token vor jedem Wecken; ohne Beitrag starten sie ohne ihn.
+   */
+  interactionSessions?: InteractionSessions
   /** Ist die Seite ein Gast der Erweiterung (Interaktionsseiten)? Gäste setzen ihre Policy selbst (S9). */
   isGuest?(page: Pick<WindowConnection, 'pageId'>): boolean
 }
@@ -187,6 +198,18 @@ export function createPluginContributions(log: Pick<Logger, 'error'>) {
       each()
         .find((one) => one.interactionLaunch)
         ?.interactionLaunch?.(run) ?? Promise.resolve(undefined),
+    /** Der Server für Sessions aus `claude --bg` der ersten Erweiterung, die ihn bietet; ohne einen keiner (Q96). */
+    interactionSessions: {
+      start: (cwd: AbsolutePath): Promise<InteractionSessionStart | undefined> =>
+        each()
+          .find((one) => one.interactionSessions)
+          ?.interactionSessions?.start(cwd) ?? Promise.resolve(undefined),
+      wake: async (session: SessionId): Promise<void> => {
+        await each()
+          .find((one) => one.interactionSessions)
+          ?.interactionSessions?.wake(session)
+      }
+    },
     /** Ist die Seite ein Gast einer Erweiterung? */
     isGuest: (page: Pick<WindowConnection, 'pageId'>): boolean => each().some((one) => one.isGuest?.(page) === true)
   }
@@ -205,4 +228,5 @@ export type CoreContributions = Pick<
   | 'handoverInbox'
   | 'workflowDecisions'
   | 'decisionWaits'
+  | 'interactionSessions'
 >
