@@ -10,7 +10,7 @@ import type { AgentWorktree } from '../../shared/git/worktree-agent'
 import { processLanguage } from '../../shared/i18n/current'
 import { fillStartPlaceholders, startNeedsGit } from '../../shared/template-variables/start'
 import type { TemplateContext } from '../../shared/template-variables/types'
-import { readBranchAndBase, type BranchReads } from '../git/branch-and-base'
+import { readBranchAndBase, type BranchReads } from './branch-and-base'
 import type { StartInput } from '../ports/claude-cli'
 
 interface StartPlace {

@@ -1,7 +1,8 @@
 /**
  * Branch und Basis eines Startordners außerhalb eines Worktrees, für
  * `{{branch}}` und `{{base}}` (cli-aufrufe/36, Q12). Nur Lesebefehle, die der
- * Git-Port schon hat: `currentBranch`, `listBranches`, `remoteBranches`.
+ * Git-Port schon hat: `currentBranch`, `listBranches`, `remoteBranches`. Hier im
+ * Ordner der Sessions, weil nur der Start sie braucht (kein Import ins Innere von `git/`).
  */
 import { mainBranchOf, remoteBranchesOf } from '../../shared/git/branches'
 import { branchesOf } from '../../shared/git/new-worktree'

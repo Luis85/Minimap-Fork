@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { readBranchAndBase } from '@src/main/git/branch-and-base'
+import { readBranchAndBase } from '@src/main/sessions/branch-and-base'
 import { fakeGitCli, gitOutput } from '@tests/fakes/git-cli'
 
 const heads = (...names: string[]) => gitOutput(names.map((name) => `refs/heads/${name}`).join('\n'))

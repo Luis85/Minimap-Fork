@@ -1,7 +1,7 @@
 /**
  * Branch und Basis (cli-aufrufe/36, Q12): im Worktree die des Worktrees, wie
  * bisher; sonst liest der Hauptprozess sie beim Start im Startordner über den
- * Git-Port (`main/git/branch-and-base.ts`). Ohne Repository ohne Wert, also leer.
+ * Git-Port (`main/sessions/branch-and-base.ts`). Ohne Repository ohne Wert, also leer.
  */
 import type { TemplateVariable } from './types'
 
