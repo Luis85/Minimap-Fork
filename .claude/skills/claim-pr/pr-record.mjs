@@ -1,136 +1,114 @@
 #!/usr/bin/env node
-// Schreibt .minimap/pull-requests/<nummer>-<slug>.md aus `gh pr view --json` (stdin).
-// Aufruf: gh pr view <pr> --json <FIELDS> | node pr-record.mjs --owner <login> [--event claimed|released] [--dir <worktree>]
-//     oder: … | node pr-record.mjs --contributor <login> [--worktree <pfad>] [--dir <worktree>]
-// Mit --contributor bleibt der Anspruch, wie er ist (aus der Datei oder dem Label owner:<login>), und die Mitarbeit
-// kommt als Zeile unter „## Mitarbeit“ dazu.
-//     oder: gh pr list --state open --json <FIELDS> | node pr-record.mjs --sync [--dir <checkout>]
-// Mit --sync nimmt das Skript auch eine Liste und schreibt je PR einen Datensatz; der Anspruch kommt aus dem Label
-// owner:<login>, ein vorhandener Block desselben Besitzers bleibt (seit wann, Worktree).
-// Die Frontmatter ist reines YAML (Zeichenketten als JSON-Zeichenketten, die gültiges YAML sind).
-// Eine bestehende Datei behält ihren Abschnitt „## Übergaben“; die Frontmatter und die Beschreibung werden ersetzt.
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
+// Schreibt den Datensatz eines PRs: .minimap/pull-requests/<id>.md. Der Datensatz ist der PR (lokal zuerst); GitHub
+// ist eine Verknüpfung, die dazukommt. Die Logik steht in scripts/lib/pr-record.mjs, hier nur Dateien und Aufruf.
+//
+// Ohne GitHub (liest nichts von stdin):
+//   node pr-record.mjs --new --title <titel> --branch <branch> [--base <ref>] [--owner <login>] [--worktree <pfad>]
+//                      [--stage <stufe>] [--dir <worktree>]           legt den Datensatz an, gibt den Pfad aus
+//   node pr-record.mjs --set --id <id> [--stage <stufe>] [--owner <login> | --event released]
+//                      [--contributor <login>] [--worktree <pfad>] [--dir <worktree>]   ändert ihn
+//   node pr-record.mjs --migrate [--dir <checkout>]                  hebt Datensätze der Fassung 1 auf Fassung 2
+// Mit GitHub (stdin: `gh pr view <pr> --json "$(node pr-record.mjs --fields)"`, mit --sync auch eine Liste):
+//   … | node pr-record.mjs [--owner <login> | --event released | --contributor <login> | --sync]
+//                          [--stage <stufe>] [--worktree <pfad>] [--id <id>] [--dir <worktree>]
+// Den Datensatz findet das Skript über --id, die GitHub-Nummer, den Branch eines noch nicht verknüpften Datensatzes
+// oder die Markierung `<!-- minimap-pr: <id> -->` in der Beschreibung; sonst legt es ihn an. Die Abschnitte
+// „## Kommentare“, „## Übergaben“ und „## Mitarbeit“ bleiben; „## Kommentare auf GitHub“ spiegelt die Kommentare neu.
+import { existsSync, mkdirSync, readdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
+import {
+  FIELDS,
+  STAGES,
+  addLine,
+  findRecord,
+  idFromBody,
+  mirrorOf,
+  newMeta,
+  parseRecord,
+  renderRecord,
+  updateMeta
+} from '../../../scripts/lib/pr-record.mjs'
 
-export const FIELDS =
-  'number,title,url,id,state,isDraft,closed,closedAt,createdAt,updatedAt,mergedAt,mergedBy,author,assignees,labels,milestone,baseRefName,headRefName,headRefOid,headRepository,headRepositoryOwner,isCrossRepository,maintainerCanModify,mergeable,mergeStateStatus,reviewDecision,reviewRequests,latestReviews,statusCheckRollup,additions,deletions,changedFiles,commits,closingIssuesReferences,autoMergeRequest,body'
-
+const FLAGS = ['new', 'set', 'migrate', 'sync', 'fields']
+const argv = process.argv.slice(2)
 const args = Object.fromEntries(
-  process.argv.slice(2).reduce((pairs, arg, i, all) => (arg.startsWith('--') ? [...pairs, [arg.slice(2), all[i + 1]]] : pairs), [])
+  argv.flatMap((arg, i) => (arg.startsWith('--') ? [[arg.slice(2), FLAGS.includes(arg.slice(2)) ? true : argv[i + 1]]] : []))
 )
-if ('fields' in args) {
-  process.stdout.write(FIELDS)
-  process.exit(0)
-}
-const input = JSON.parse(readFileSync(0, 'utf8'))
 const now = new Date().toISOString()
-const login = (u) => u?.login ?? u?.name ?? u?.slug ?? null
-const CLAIM = /\nclaim:\n(?: {2}.*\n)+/
-
-function record(pr) {
-const checks = (pr.statusCheckRollup ?? []).map((c) => ({
-  name: c.name ?? c.context,
-  result: (c.conclusion || c.state || c.status || 'PENDING').toLowerCase()
-}))
-const labelOwner = () => (pr.labels ?? []).map((l) => l.name).find((n) => n.startsWith('owner:'))?.slice(6) ?? null
-const count = (r) => checks.filter((c) => r.includes(c.result)).length
-
-const meta = {
-  schema_version: 1,
-  number: pr.number,
-  title: pr.title,
-  url: pr.url,
-  node_id: pr.id,
-  state: pr.state?.toLowerCase(),
-  draft: pr.isDraft,
-  author: login(pr.author),
-  assignees: (pr.assignees ?? []).map(login),
-  labels: (pr.labels ?? []).map((l) => l.name),
-  milestone: pr.milestone?.title ?? null,
-  base: pr.baseRefName,
-  head: pr.headRefName,
-  head_sha: pr.headRefOid,
-  head_repository: pr.headRepositoryOwner && pr.headRepository ? `${login(pr.headRepositoryOwner)}/${pr.headRepository.name}` : null,
-  cross_repository: pr.isCrossRepository,
-  maintainer_can_modify: pr.maintainerCanModify,
-  mergeable: pr.mergeable?.toLowerCase(),
-  merge_state: pr.mergeStateStatus?.toLowerCase(),
-  auto_merge: !!pr.autoMergeRequest,
-  review_decision: pr.reviewDecision ? pr.reviewDecision.toLowerCase() : null,
-  review_requests: (pr.reviewRequests ?? []).map(login),
-  reviews: (pr.latestReviews ?? []).map((r) => ({ by: login(r.author), state: r.state?.toLowerCase(), at: r.submittedAt })),
-  checks: {
-    passing: count(['success', 'neutral']),
-    failing: count(['failure', 'error', 'timed_out', 'action_required', 'startup_failure']),
-    pending: count(['pending', 'queued', 'in_progress', 'expected', 'waiting', 'requested']),
-    skipped: count(['skipped', 'cancelled', 'stale']),
-    failing_names: checks.filter((c) => ['failure', 'error', 'timed_out', 'action_required', 'startup_failure'].includes(c.result)).map((c) => c.name)
-  },
-  additions: pr.additions,
-  deletions: pr.deletions,
-  changed_files: pr.changedFiles,
-  commits: (pr.commits ?? []).length,
-  closing_issues: (pr.closingIssuesReferences ?? []).map((i) => i.url ?? i.number),
-  created_at: pr.createdAt,
-  updated_at: pr.updatedAt,
-  closed_at: pr.closedAt || null,
-  merged_at: pr.mergedAt || null,
-  merged_by: login(pr.mergedBy),
-  claim: {
-    owner: args.event === 'released' ? null : (args.owner ?? labelOwner()),
-    status: args.event ?? (args.owner ?? labelOwner() ? 'claimed' : 'open'),
-    since: args.owner ? now : null,
-    worktree: args.owner ? (args.worktree ?? null) : null
-  },
-  synced_at: now
-}
-
-return writeRecord(pr, meta)
-}
-
-function yaml(value, indent = '') {
-  if (value === null || value === undefined) return 'null'
-  if (typeof value === 'string') return JSON.stringify(value)
-  if (typeof value !== 'object') return String(value)
-  if (Array.isArray(value)) {
-    if (!value.length) return '[]'
-    return value.map((v) => `\n${indent}- ${typeof v === 'object' && v ? yaml(v, indent + '  ').trimStart() : yaml(v)}`).join('')
-  }
-  const keys = Object.keys(value)
-  if (!keys.length) return '{}'
-  return keys
-    .map((k, i) => {
-      const v = value[k]
-      const nested = v && typeof v === 'object' && (Array.isArray(v) ? v.length : Object.keys(v).length)
-      return `${i || indent ? '\n' + indent : ''}${k}:${nested ? yaml(v, indent + '  ') : ' ' + yaml(v)}`
-    })
-    .join('')
-}
-
-function writeRecord(pr, meta) {
-const slug = String(pr.title).toLowerCase().normalize('NFKD').replace(/[^\w\s-]/g, '').trim().replace(/[\s_]+/g, '-').replace(/^(.{0,48})(-.*)?$/, (m, cut) => (m.length <= 48 ? m : cut))
 const folder = join(args.dir ?? '.', '.minimap', 'pull-requests')
-mkdirSync(folder, { recursive: true })
-const file = join(folder, `${pr.number}-${slug}.md`)
-const previous = existsSync(file) ? readFileSync(file, 'utf8') : ''
-let handover = previous.match(/\n## Übergaben\n[\s\S]*$/)?.[0] ?? '\n## Übergaben\n'
-let head = yaml(meta)
-if (args.contributor) {
-  // Der Anspruch gehört dem Besitzer: einen vorhandenen Block unverändert übernehmen.
-  const claim = previous.match(CLAIM)?.[0]
-  if (claim) head = head.replace(CLAIM, claim)
-  const line = `- ${now.slice(0, 10)} · ${args.contributor}${args.worktree ? ` · ${args.worktree}` : ''}`
-  if (!handover.includes('\n## Mitarbeit\n')) handover = handover.replace(/\n*$/, '\n\n## Mitarbeit\n')
-  if (!handover.includes(line)) handover = handover.replace(/\n*$/, `\n${line}\n`)
-}
-if ('sync' in args) {
-  // Derselbe Besitzer: seit wann und Worktree aus dem vorhandenen Datensatz behalten.
-  const claim = previous.match(CLAIM)?.[0]
-  if (claim && meta.claim.owner && claim.includes(`  owner: ${JSON.stringify(meta.claim.owner)}\n`)) head = head.replace(CLAIM, claim)
-}
-const body = (pr.body ?? '').trim() || '_Keine Beschreibung._'
-writeFileSync(file, `---\n${head}\n---\n\n# #${pr.number}: ${pr.title}\n\n${body}\n${handover}`)
-return file
+
+function fail(message) {
+  process.stderr.write(`${message}\n`)
+  process.exit(1)
 }
 
-for (const pr of Array.isArray(input) ? input : [input]) process.stdout.write(record(pr) + '\n')
+function readRecords() {
+  if (!existsSync(folder)) return []
+  return readdirSync(folder)
+    .filter((name) => name.endsWith('.md'))
+    .map((name) => ({ file: join(folder, name), parsed: parseRecord(readFileSync(join(folder, name), 'utf8')) }))
+    .filter((r) => r.parsed)
+    .map((r) => ({ file: r.file, meta: r.parsed.meta, parsed: r.parsed }))
+}
+
+/** Schreibt unter <id>.md; eine Datei unter altem Namen (Fassung 1) wird umbenannt, damit Git die Spur behält. */
+function write(meta, description, sections, mirror, previousFile) {
+  mkdirSync(folder, { recursive: true })
+  const file = join(folder, `${meta.id}.md`)
+  if (previousFile && previousFile !== file) renameSync(previousFile, file)
+  writeFileSync(file, renderRecord(meta, description, sections, mirror))
+  return file
+}
+
+function withContributor(sections) {
+  if (!args.contributor) return sections
+  const line = `- ${now.slice(0, 10)} · ${args.contributor}${args.worktree ? ` · ${args.worktree}` : ''}`
+  return addLine(sections, 'Mitarbeit', line)
+}
+
+function checkStage() {
+  if (args.stage !== undefined && !STAGES.includes(args.stage)) fail(`Unbekannte Stufe „${args.stage}“: ${STAGES.join(', ')}`)
+}
+
+function options() {
+  return { now, owner: args.owner, event: args.event, contributor: args.contributor, worktree: args.worktree, stage: args.stage }
+}
+
+function create() {
+  if (!args.title || !args.branch) fail('--new braucht --title und --branch')
+  const meta = newMeta({ ...options(), title: args.title, branch: args.branch, base: args.base, stage: args.stage ?? 'ideation' })
+  const template = join(args.dir ?? '.', 'PULL_REQUEST_TEMPLATE.md')
+  const description = existsSync(template) ? readFileSync(template, 'utf8').replace(/<!--[\s\S]*?-->\n*/g, '').trim() : ''
+  return write(meta, description, '', '', null)
+}
+
+function update() {
+  const found = findRecord(readRecords(), { id: args.id })
+  if (!found) fail(`Kein Datensatz mit der ID ${args.id}`)
+  const meta = updateMeta(found.meta, null, options())
+  return write(meta, found.parsed.description, withContributor(found.parsed.sections), '', found.file)
+}
+
+function migrateAll() {
+  return readRecords()
+    .filter((r) => !r.file.endsWith(`${r.meta.id}.md`) || !readFileSync(r.file, 'utf8').includes('schema_version: 2'))
+    .map((r) => write(r.meta, r.parsed.description, r.parsed.sections, '', r.file))
+}
+
+function fromGitHub(pr) {
+  const records = readRecords()
+  const found = findRecord(records, { id: args.id, number: pr.number, branch: pr.headRefName, marker: idFromBody(pr.body) })
+  const meta = updateMeta(found?.meta ?? null, pr, options())
+  const description = (pr.body ?? '').trim()
+  return write(meta, description, withContributor(found?.parsed.sections ?? ''), mirrorOf(pr.comments), found?.file ?? null)
+}
+
+checkStage()
+if (args.fields) process.stdout.write(FIELDS)
+else if (args.new) process.stdout.write(`${create()}\n`)
+else if (args.set) process.stdout.write(`${update()}\n`)
+else if (args.migrate) process.stdout.write(migrateAll().map((f) => `${f}\n`).join(''))
+else {
+  const input = JSON.parse(readFileSync(0, 'utf8'))
+  for (const pr of Array.isArray(input) ? input : [input]) process.stdout.write(`${fromGitHub(pr)}\n`)
+}

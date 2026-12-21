@@ -1,0 +1,345 @@
+// Der Datensatz eines Pull Requests unter .minimap/pull-requests/<id>.md: reine Auswertung, ohne Dateien und gh.
+// Der Datensatz ist der PR (lokal zuerst): eigene ID, Stufe, Besitzer, Mitarbeitende, Arbeitsstand (Branch, Basis,
+// Worktree), Kommentare; `github` bleibt null, bis der PR auf GitHub verknüpft ist. Das Kommandozeilenprogramm dazu ist
+// .claude/skills/claim-pr/pr-record.mjs. Fassung 1 (Datei <nummer>-<slug>.md, GitHub-Felder oben) wird beim Lesen
+// zu Fassung 2.
+import { createHash } from 'node:crypto'
+import { parse } from 'yaml'
+
+export const SCHEMA_VERSION = 2
+
+export const FIELDS =
+  'number,title,url,id,state,isDraft,closed,closedAt,createdAt,updatedAt,mergedAt,mergedBy,author,assignees,labels,milestone,baseRefName,headRefName,headRefOid,headRepository,headRepositoryOwner,isCrossRepository,maintainerCanModify,mergeable,mergeStateStatus,reviewDecision,reviewRequests,latestReviews,statusCheckRollup,additions,deletions,changedFiles,commits,closingIssuesReferences,autoMergeRequest,comments,body'
+
+/** Die Stufen in ihrer Reihenfolge; auf GitHub je ein Label `stage:<stufe>`. */
+export const STAGES = ['ideation', 'design', 'refinement', 'in-development', 'in-review']
+
+/** Abgelöste Labels und die Stufe, die an ihre Stelle tritt. */
+export const RETIRED_LABELS = { 'in-development': 'in-development', 'ready-for-review': 'in-review' }
+
+/** Abschnitte unter der Beschreibung, die das Schreiben behält. Der Spiegel der GitHub-Kommentare entsteht neu. */
+const KEPT_SECTIONS = ['Kommentare', 'Übergaben', 'Mitarbeit']
+const MIRROR = '## Kommentare auf GitHub'
+const MARKER = /<!--\s*minimap-pr:\s*([\w-]+)\s*-->/
+const FAILING = ['failure', 'error', 'timed_out', 'action_required', 'startup_failure']
+
+const login = (u) => u?.login ?? u?.name ?? u?.slug ?? null
+
+/** Kurzer Slug aus dem Titel, höchstens `max` Zeichen, an einer Wortgrenze gekürzt. */
+export function slugOf(title, max = 48) {
+  const slug = String(title)
+    .toLowerCase()
+    .normalize('NFKD')
+    .replace(/[^\w\s-]/g, '')
+    .trim()
+    .replace(/[\s_]+/g, '-')
+  if (slug.length <= max) return slug || 'pr'
+  return slug.slice(0, max).replace(/-[^-]*$/, '') || slug.slice(0, max)
+}
+
+/** Die ID eines PRs: `pr-<slug>-<7 Zeichen Hash>`. `seed` ist stabil (node_id auf GitHub, sonst Branch und Zeit). */
+export function idFor(title, seed) {
+  const hash = createHash('sha1').update(String(seed)).digest('hex').slice(0, 7)
+  return `pr-${slugOf(title, 32)}-${hash}`
+}
+
+/** Die Zeile, die eine lokal entstandene ID in der Beschreibung auf GitHub festhält. */
+export function idMarker(id) {
+  return `<!-- minimap-pr: ${id} -->`
+}
+
+/** Die ID aus der Markierung einer Beschreibung, oder null. */
+export function idFromBody(body) {
+  return MARKER.exec(body ?? '')?.[1] ?? null
+}
+
+/** Die Stufe aus den Labels: `stage:<stufe>` geht vor, sonst ein abgelöstes Label, sonst null. */
+export function stageOf(labels) {
+  const stage = labels.find((l) => l.startsWith('stage:'))?.slice(6)
+  if (stage && STAGES.includes(stage)) return stage
+  return labels.map((l) => RETIRED_LABELS[l]).find(Boolean) ?? null
+}
+
+function checksOf(rollup) {
+  const checks = (rollup ?? []).map((c) => ({
+    name: c.name ?? c.context,
+    result: (c.conclusion || c.state || c.status || 'PENDING').toLowerCase()
+  }))
+  const count = (results) => checks.filter((c) => results.includes(c.result)).length
+  return {
+    passing: count(['success', 'neutral']),
+    failing: count(FAILING),
+    pending: count(['pending', 'queued', 'in_progress', 'expected', 'waiting', 'requested']),
+    skipped: count(['skipped', 'cancelled', 'stale']),
+    failing_names: checks.filter((c) => FAILING.includes(c.result)).map((c) => c.name)
+  }
+}
+
+function headRepository(pr) {
+  return pr.headRepositoryOwner && pr.headRepository
+    ? `${login(pr.headRepositoryOwner)}/${pr.headRepository.name}`
+    : null
+}
+
+/** Der Block `github` aus `gh pr view --json`. */
+export function githubBlock(pr, now) {
+  return {
+    number: pr.number,
+    url: pr.url,
+    node_id: pr.id,
+    state: pr.state?.toLowerCase(),
+    draft: pr.isDraft,
+    author: login(pr.author),
+    assignees: (pr.assignees ?? []).map(login),
+    labels: (pr.labels ?? []).map((l) => l.name),
+    milestone: pr.milestone?.title ?? null,
+    head_sha: pr.headRefOid,
+    head_repository: headRepository(pr),
+    cross_repository: pr.isCrossRepository,
+    maintainer_can_modify: pr.maintainerCanModify,
+    mergeable: pr.mergeable?.toLowerCase(),
+    merge_state: pr.mergeStateStatus?.toLowerCase(),
+    auto_merge: !!pr.autoMergeRequest,
+    review_decision: pr.reviewDecision ? pr.reviewDecision.toLowerCase() : null,
+    review_requests: (pr.reviewRequests ?? []).map(login),
+    reviews: (pr.latestReviews ?? []).map((r) => ({
+      by: login(r.author),
+      state: r.state?.toLowerCase(),
+      at: r.submittedAt
+    })),
+    checks: checksOf(pr.statusCheckRollup),
+    additions: pr.additions,
+    deletions: pr.deletions,
+    changed_files: pr.changedFiles,
+    commits: (pr.commits ?? []).length,
+    comments: (pr.comments ?? []).length,
+    closing_issues: (pr.closingIssuesReferences ?? []).map((i) => i.url ?? i.number),
+    created_at: pr.createdAt,
+    updated_at: pr.updatedAt,
+    closed_at: pr.closedAt || null,
+    merged_at: pr.mergedAt || null,
+    merged_by: login(pr.mergedBy),
+    synced_at: now
+  }
+}
+
+/** Ein neuer Datensatz ohne GitHub. */
+export function newMeta({
+  title,
+  branch,
+  base = 'main',
+  owner = null,
+  worktree = null,
+  stage = 'ideation',
+  now,
+  seed
+}) {
+  return {
+    schema_version: SCHEMA_VERSION,
+    id: idFor(title, seed ?? `${branch}@${now}`),
+    title,
+    stage,
+    owner,
+    collaborators: [],
+    claim: { status: owner ? 'claimed' : 'open', since: owner ? now : null },
+    arbeitsstand: { branch, base, worktree },
+    created_at: now,
+    updated_at: now,
+    github: null
+  }
+}
+
+const contributors = (labels) => labels.filter((l) => l.startsWith('contributor:')).map((l) => l.slice(12))
+const union = (...lists) => [...new Set(lists.flat().filter(Boolean))]
+
+/** Fassung 1 (GitHub-Felder oben, `claim` mit Besitzer und Worktree) als Fassung 2. Fassung 2 bleibt, wie sie ist. */
+export function migrate(meta, body = '') {
+  if (meta.schema_version === SCHEMA_VERSION) return meta
+  const labels = meta.labels ?? []
+  const { number, url, node_id, state, draft, author, assignees, milestone, head_sha, synced_at } = meta
+  const rest = { head_repository: meta.head_repository, cross_repository: meta.cross_repository }
+  return {
+    schema_version: SCHEMA_VERSION,
+    id: idFromBody(body) ?? idFor(meta.title, node_id ?? number),
+    title: meta.title,
+    stage: stageOf(labels),
+    owner: meta.claim?.owner ?? null,
+    collaborators: contributors(labels),
+    claim: { status: meta.claim?.status ?? 'open', since: meta.claim?.since ?? null },
+    arbeitsstand: { branch: meta.head, base: meta.base, worktree: meta.claim?.worktree ?? null },
+    created_at: meta.created_at,
+    updated_at: synced_at,
+    github: {
+      ...{ number, url, node_id, state, draft, author, assignees, labels, milestone, head_sha, ...rest },
+      ...pick(meta, GITHUB_TAIL),
+      synced_at
+    }
+  }
+}
+
+const GITHUB_TAIL = [
+  'maintainer_can_modify',
+  'mergeable',
+  'merge_state',
+  'auto_merge',
+  'review_decision',
+  'review_requests',
+  'reviews',
+  'checks',
+  'additions',
+  'deletions',
+  'changed_files',
+  'commits',
+  'closing_issues',
+  'updated_at',
+  'closed_at',
+  'merged_at',
+  'merged_by'
+]
+
+function pick(object, keys) {
+  return Object.fromEntries(keys.filter((k) => k in object).map((k) => [k, object[k]]))
+}
+
+/**
+ * Anspruch nach einem Ereignis: `released` gibt frei, `owner` beansprucht, sonst gilt das Label `owner:<login>`
+ * (auf GitHub) oder der vorhandene Anspruch (lokal). Derselbe Besitzer behält `since`.
+ */
+export function claimOf(previous, { event, owner, labels, now }) {
+  if (event === 'released') return { owner: null, claim: { status: 'released', since: null } }
+  const labelOwner = labels?.find((l) => l.startsWith('owner:'))?.slice(6)
+  const next = owner ?? (labels ? labelOwner : previous?.owner) ?? null
+  if (!next)
+    return { owner: null, claim: { status: previous?.claim?.status === 'released' ? 'released' : 'open', since: null } }
+  const since = previous?.owner === next && previous.claim?.since ? previous.claim.since : owner ? now : null
+  return { owner: next, claim: { status: 'claimed', since } }
+}
+
+/**
+ * Fassung 2 nach einem Schritt. `pr`: die Ausgabe von `gh pr view --json` oder null (nur lokal). `options`: `owner`,
+ * `event`, `contributor`, `worktree`, `stage` (ausdrücklich gesetzt), `now`.
+ */
+export function updateMeta(previous, pr, options) {
+  const { now } = options
+  const labels = pr ? (pr.labels ?? []).map((l) => l.name) : undefined
+  const base = previous ?? { collaborators: [], created_at: pr?.createdAt ?? now }
+  const stage = options.stage ?? (labels && stageOf(labels)) ?? previous?.stage ?? null
+  const previousWorktree = previous?.arbeitsstand?.worktree ?? null
+  return {
+    schema_version: SCHEMA_VERSION,
+    id: previous?.id ?? idFromBody(pr?.body) ?? idFor(pr?.title, pr?.id ?? pr?.number),
+    title: pr?.title ?? previous?.title,
+    stage,
+    ...claimOf(previous, { event: options.event, owner: options.owner, labels, now }),
+    collaborators: union(base.collaborators, labels ? contributors(labels) : [], options.contributor),
+    arbeitsstand: {
+      branch: pr?.headRefName ?? previous?.arbeitsstand?.branch ?? null,
+      base: pr?.baseRefName ?? previous?.arbeitsstand?.base ?? null,
+      worktree: options.worktree ?? previousWorktree
+    },
+    created_at: base.created_at,
+    updated_at: now,
+    github: pr ? githubBlock(pr, now) : (previous?.github ?? null)
+  }
+}
+
+/** Liest einen Datensatz: Frontmatter (als Fassung 2), Beschreibung und die behaltenen Abschnitte. */
+export function parseRecord(text) {
+  const normalized = text.replace(/\r\n/g, '\n')
+  const match = /^---\n([\s\S]*?)\n---\n/.exec(normalized)
+  if (!match) return null
+  const { description, sections } = splitBody(normalized.slice(match[0].length))
+  return { meta: migrate(parse(match[1] ?? '') ?? {}, description), description, sections }
+}
+
+function splitBody(rest) {
+  const lines = rest.replace(/^\n*# .*\n/, '').split('\n')
+  if (/^\n*`pr-/.test(lines.slice(0, 2).join('\n'))) lines.splice(0, lines.findIndex((l) => l.startsWith('`pr-')) + 1)
+  const start = lines.findIndex((l) => KEPT_SECTIONS.some((s) => l === `## ${s}`) || l === MIRROR)
+  const cut = start === -1 ? lines.length : start
+  return { description: lines.slice(0, cut).join('\n').trim(), sections: keptSections(lines.slice(cut)) }
+}
+
+/** Die behaltenen Abschnitte als Text, ohne den Spiegel der GitHub-Kommentare. */
+function keptSections(lines) {
+  const kept = []
+  let keep = true
+  for (const line of lines) {
+    if (line.startsWith('## ')) keep = line !== MIRROR
+    if (keep) kept.push(line)
+  }
+  return kept.join('\n').trim()
+}
+
+/** Fügt eine Zeile unter `## <section>` an, legt den Abschnitt bei Bedarf an; eine vorhandene Zeile bleibt einmal. */
+export function addLine(sections, section, line) {
+  const heading = `## ${section}`
+  const text = sections.includes(heading) ? sections : `${sections}\n\n${heading}\n`.trim()
+  if (text.split('\n').includes(line)) return text
+  const lines = text.split('\n')
+  const at = lines.indexOf(heading)
+  const end = lines.findIndex((l, i) => i > at && l.startsWith('## '))
+  lines.splice(end === -1 ? lines.length : end, 0, line)
+  return lines.join('\n').replace(/\n{3,}/g, '\n\n')
+}
+
+/** Der Spiegel der GitHub-Kommentare: je Kommentar Datum, Autor, erste Zeile und Verweis. */
+export function mirrorOf(comments) {
+  if (!comments?.length) return ''
+  const line = (c) => {
+    const first = (c.body ?? '').trim().split('\n')[0].slice(0, 120)
+    return `- ${String(c.createdAt).slice(0, 10)} · ${login(c.author)} · ${first}${c.url ? ` ([Link](${c.url}))` : ''}`
+  }
+  return `${MIRROR}\n\n${comments.map(line).join('\n')}`
+}
+
+/** Frontmatter als YAML; Zeichenketten als JSON-Zeichenketten, die gültiges YAML sind. */
+export function yaml(value, indent = '') {
+  if (value === null || value === undefined) return 'null'
+  if (typeof value === 'string') return JSON.stringify(value)
+  if (typeof value !== 'object') return String(value)
+  if (Array.isArray(value)) {
+    if (!value.length) return '[]'
+    return value
+      .map((v) => `\n${indent}- ${typeof v === 'object' && v ? yaml(v, indent + '  ').trimStart() : yaml(v)}`)
+      .join('')
+  }
+  const keys = Object.keys(value)
+  if (!keys.length) return '{}'
+  return keys
+    .map((k, i) => {
+      const v = value[k]
+      const nested = v && typeof v === 'object' && (Array.isArray(v) ? v.length : Object.keys(v).length)
+      return `${i || indent ? '\n' + indent : ''}${k}:${nested ? yaml(v, indent + '  ') : ' ' + yaml(v)}`
+    })
+    .join('')
+}
+
+/** Der ganze Datensatz als Text. `mirror`: der Spiegel der GitHub-Kommentare (leer ohne GitHub). */
+export function renderRecord(meta, description, sections, mirror = '') {
+  const where = meta.github ? `[#${meta.github.number}](${meta.github.url})` : 'noch nicht auf GitHub'
+  const parts = [
+    `---\n${yaml(meta)}\n---`,
+    `# ${meta.title}`,
+    `\`${meta.id}\` · ${where} · Stufe: ${meta.stage ?? 'keine'}`,
+    description || '_Keine Beschreibung._',
+    sections || '## Kommentare',
+    mirror
+  ]
+  return `${parts.filter(Boolean).join('\n\n')}\n`
+}
+
+/**
+ * Der passende Datensatz unter `records` ({ file, meta }): erst die ID, dann die GitHub-Nummer, dann ein noch nicht
+ * verknüpfter Datensatz desselben Branchs, dann die Markierung in der Beschreibung.
+ */
+export function findRecord(records, { id, number, branch, marker }) {
+  const by = (test) => records.find((r) => test(r.meta))
+  return (
+    (id && by((m) => m.id === id)) ||
+    (number !== undefined && by((m) => m.github?.number === number)) ||
+    (branch && by((m) => !m.github && m.arbeitsstand?.branch === branch)) ||
+    (marker && by((m) => m.id === marker)) ||
+    null
+  )
+}

@@ -1,0 +1,213 @@
+// Der Datensatz eines PRs (.minimap/pull-requests/<id>.md): lokal zuerst, Stufen, Verknüpfung mit GitHub, Fassung 1.
+import { describe, expect, it } from 'vitest'
+import {
+  addLine,
+  claimOf,
+  findRecord,
+  idFor,
+  idMarker,
+  migrate,
+  mirrorOf,
+  newMeta,
+  parseRecord,
+  renderRecord,
+  stageOf,
+  updateMeta
+} from '../../../scripts/lib/pr-record.mjs'
+
+const now = '2026-12-21T10:00:00.000Z'
+
+const v1 = `---
+schema_version: 1
+number: 276
+title: "workflows: Workflows als Skills"
+url: "https://github.com/o/r/pull/276"
+node_id: "PR_abc"
+state: "open"
+draft: true
+author: "luis"
+assignees: []
+labels:
+  - "claimed"
+  - "owner:luis"
+  - "contributor:kim"
+  - "in-development"
+milestone: null
+base: "main"
+head: "claude/workflows"
+head_sha: "abc123"
+checks:
+  passing: 1
+  failing: 0
+  pending: 0
+  skipped: 0
+  failing_names: []
+created_at: "2026-12-20T07:29:32Z"
+updated_at: "2026-12-21T03:47:53Z"
+claim:
+  owner: "luis"
+  status: "claimed"
+  since: "2026-12-20T09:37:50.906Z"
+  worktree: ".claude/worktrees/workflows"
+synced_at: "2026-12-21T03:47:55.255Z"
+---
+
+# #276: workflows: Workflows als Skills
+
+## Worum es geht
+
+Text.
+
+## Übergaben
+
+### 2026-12-20 · luis
+
+Weiter mit Ticket 31.
+`
+
+function gh(overrides: Record<string, unknown> = {}) {
+  return {
+    number: 301,
+    title: 'PR-Lebenszyklus',
+    url: 'https://github.com/o/r/pull/301',
+    id: 'PR_xyz',
+    state: 'OPEN',
+    isDraft: true,
+    labels: [{ name: 'stage:design' }, { name: 'claimed' }, { name: 'owner:luis' }],
+    headRefName: 'pr-lebenszyklus',
+    baseRefName: 'main',
+    createdAt: '2026-12-21T09:00:00Z',
+    comments: [],
+    body: 'Beschreibung',
+    ...overrides
+  }
+}
+
+describe('Fassung 1 wird zu Fassung 2', () => {
+  const parsed = parseRecord(v1)
+
+  it('gibt dem PR eine stabile ID aus der node_id und behält die Nummer unter github', () => {
+    expect(parsed?.meta.id).toBe(idFor('workflows: Workflows als Skills', 'PR_abc'))
+    expect(parsed?.meta.github).toMatchObject({ number: 276, node_id: 'PR_abc', head_sha: 'abc123' })
+    expect(parsed?.meta.github?.checks).toMatchObject({ passing: 1 })
+  })
+
+  it('übernimmt Besitzer, Mitarbeitende und Arbeitsstand', () => {
+    expect(parsed?.meta).toMatchObject({
+      owner: 'luis',
+      collaborators: ['kim'],
+      claim: { status: 'claimed', since: '2026-12-20T09:37:50.906Z' },
+      arbeitsstand: { branch: 'claude/workflows', base: 'main', worktree: '.claude/worktrees/workflows' }
+    })
+  })
+
+  it('leitet die Stufe aus dem abgelösten Label ab', () => {
+    expect(parsed?.meta.stage).toBe('in-development')
+  })
+
+  it('behält Beschreibung und Übergaben beim Schreiben, auch beim zweiten Mal gleich', () => {
+    const text = renderRecord(parsed!.meta, parsed!.description, parsed!.sections)
+    expect(text).toContain('## Worum es geht\n\nText.')
+    expect(text).toContain('## Übergaben\n\n### 2026-12-20 · luis\n\nWeiter mit Ticket 31.')
+    const again = parseRecord(text)!
+    expect(renderRecord(again.meta, again.description, again.sections)).toBe(text)
+  })
+})
+
+describe('Stufe aus Labels', () => {
+  it('nimmt stage:<stufe> vor einem abgelösten Label', () => {
+    expect(stageOf(['ready-for-review', 'stage:in-development'])).toBe('in-development')
+    expect(stageOf(['ready-for-review'])).toBe('in-review')
+  })
+
+  it('kennt nur die fünf Stufen', () => {
+    expect(stageOf(['stage:shipping', 'claimed'])).toBeNull()
+  })
+})
+
+describe('lokal zuerst', () => {
+  const local = newMeta({ title: 'PR-Lebenszyklus', branch: 'pr-lebenszyklus', owner: 'luis', now })
+
+  it('legt den PR ohne GitHub an, Stufe ideation, beansprucht vom Besitzer', () => {
+    expect(local).toMatchObject({
+      stage: 'ideation',
+      owner: 'luis',
+      claim: { status: 'claimed', since: now },
+      github: null
+    })
+    expect(local.id).toMatch(/^pr-pr-lebenszyklus-[0-9a-f]{7}$/)
+  })
+
+  it('verknüpft GitHub später, behält ID und Erstellzeit und nimmt die Stufe vom Label', () => {
+    const linked = updateMeta(local, gh(), { now: '2026-12-21T11:00:00.000Z' })
+    expect(linked).toMatchObject({ id: local.id, created_at: now, stage: 'design', owner: 'luis' })
+    expect(linked.github).toMatchObject({ number: 301, url: 'https://github.com/o/r/pull/301' })
+    expect(linked.claim.since).toBe(now)
+  })
+
+  it('findet den Datensatz über ID, Nummer, Branch eines unverknüpften PRs und Markierung, in dieser Folge', () => {
+    const linked = { meta: updateMeta(local, gh(), { now }) }
+    const loose = { meta: newMeta({ title: 'Anderes', branch: 'pr-lebenszyklus', now }) }
+    expect(findRecord([loose, linked], { number: 301, branch: 'pr-lebenszyklus' })).toBe(linked)
+    expect(findRecord([linked, loose], { branch: 'pr-lebenszyklus' })).toBe(loose)
+    expect(findRecord([linked], { marker: local.id })).toBe(linked)
+    expect(findRecord([linked], { number: 999 })).toBeNull()
+  })
+
+  it('übernimmt die ID aus der Markierung, wenn ein anderer Checkout den PR zuerst von GitHub liest', () => {
+    const fresh = updateMeta(null, gh({ body: `Text\n\n${idMarker(local.id)}` }), { now })
+    expect(fresh.id).toBe(local.id)
+  })
+
+  it('ändert die Stufe ohne GitHub', () => {
+    expect(updateMeta(local, null, { now, stage: 'refinement' }).stage).toBe('refinement')
+  })
+})
+
+describe('Anspruch', () => {
+  const owned = newMeta({ title: 'T', branch: 'b', owner: 'luis', now })
+
+  it('gibt frei', () => {
+    expect(claimOf(owned, { event: 'released', now })).toEqual({
+      owner: null,
+      claim: { status: 'released', since: null }
+    })
+  })
+
+  it('folgt auf GitHub dem Label owner:<login>, derselbe Besitzer behält seit wann', () => {
+    expect(claimOf(owned, { labels: ['owner:luis'], now: 'später' }).claim.since).toBe(now)
+    expect(claimOf(owned, { labels: ['owner:kim'], now })).toEqual({
+      owner: 'kim',
+      claim: { status: 'claimed', since: null }
+    })
+    expect(claimOf(owned, { labels: [], now }).owner).toBeNull()
+  })
+
+  it('behält lokal den vorhandenen Besitzer', () => {
+    expect(claimOf(owned, { now }).owner).toBe('luis')
+  })
+})
+
+describe('Kommentare', () => {
+  it('fügt eine Mitarbeit einmal an und legt den Abschnitt an', () => {
+    const once = addLine('## Übergaben', 'Mitarbeit', '- 2026-12-21 · kim')
+    expect(once).toBe('## Übergaben\n\n## Mitarbeit\n- 2026-12-21 · kim')
+    expect(addLine(once, 'Mitarbeit', '- 2026-12-21 · kim')).toBe(once)
+  })
+
+  it('spiegelt GitHub-Kommentare neu und lässt den Spiegel beim Lesen weg', () => {
+    const mirror = mirrorOf([{ author: { login: 'kim' }, body: 'Sieht gut aus\nDetails', createdAt: now, url: 'u' }])
+    expect(mirror).toBe('## Kommentare auf GitHub\n\n- 2026-12-21 · kim · Sieht gut aus ([Link](u))')
+    const meta = newMeta({ title: 'T', branch: 'b', now })
+    const parsed = parseRecord(renderRecord(meta, 'Text', '## Kommentare\n\n- lokal', mirror))
+    expect(parsed?.sections).toBe('## Kommentare\n\n- lokal')
+    expect(parsed?.description).toBe('Text')
+  })
+})
+
+describe('migrate', () => {
+  it('lässt Fassung 2 unverändert', () => {
+    const meta = newMeta({ title: 'T', branch: 'b', now })
+    expect(migrate(meta as unknown as Record<string, unknown>)).toBe(meta)
+  })
+})
