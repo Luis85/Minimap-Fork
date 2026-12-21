@@ -40,7 +40,7 @@ import { intoWorktree, startingTicket, sameRevision, type SelectedTicket } from 
 import type { Ticket, WorkflowConfig } from '../../shared/workflow/model'
 import { featureInfo } from '../../shared/workflow/markdown'
 import { relativePath } from '../../shared/workflow/paths'
-import { fillPrompt, sessionName } from '../../shared/workflow/prompt'
+import { fillPrompt, sessionName, type PromptSubject } from '../../shared/workflow/prompt'
 import {
   mergeTemplates,
   templateTarget,
@@ -206,13 +206,7 @@ async function planStart(
   const spec = feature?.hasSpec ? childEntry(feature.path, 'spec.md') : undefined
   const stage = sessionMove(ticket, config, templateTarget(template, config))
   if (staysInTrigger({ ticket, template, stage, config }, settings.trigger)) return early('no-move')
-  const filled = fillPrompt(
-    template.prompt,
-    { kind: 'ticket', ticket, feature },
-    config,
-    language,
-    textsOf(deps, language)
-  )
+  const filled = filledPrompt(deps, template.prompt, { kind: 'ticket', ticket, feature }, config, language)
   const prompt = promptForWorktree(filled, { inWorktree: true, ticket: entry, language })
   // Eine während der Vorbereitung gelöschte eigene Fassung nicht aus dem Hauptordner ersetzen.
   const needed = base === environmentPath ? [entry] : []
@@ -228,11 +222,16 @@ async function planStart(
   }
 }
 
-/** Die wirksamen Prompttexte für Bausteine der Vorlage; ohne Quelle die Vorgaben der Sprache (cli-aufrufe/23). */
-const textsOf = (
+/** Die gefüllte Vorlage; Bausteine mit den wirksamen Prompttexten, ohne Quelle die Vorgaben (cli-aufrufe/23). */
+function filledPrompt(
   { promptTexts = catalogueTexts }: Pick<UnattendedStartDependencies, 'promptTexts'>,
+  text: string,
+  subject: PromptSubject,
+  config: WorkflowConfig,
   language: Language
-): PromptTextOf => promptTexts(language)
+): string {
+  return fillPrompt(text, subject, config, language, promptTexts(language))
+}
 
 /**
  * Bliebe das Ticket nach dem Start in der Auslöserspalte (Q76)? Ziel der
