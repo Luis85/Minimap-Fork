@@ -13,6 +13,16 @@ describe('fillPlaceholders (cli-aufrufe/22)', () => {
   it('nimmt Werte wörtlich: kein `$`-Muster, keine zweite Runde über eingesetzte Werte', () => {
     expect(fillPlaceholders('A {{x}} B', { x: "$& $1 $' {{x}}" })).toBe("A $& $1 $' {{x}} B")
   })
+
+  it('ein leerer Wert ist ein Wert: Leerraum am Zeilenende bleibt (cli-aufrufe/35)', () => {
+    expect(fillPlaceholders('A {{column}}  \nB', { column: '' })).toBe('A   \nB')
+  })
+
+  it('Vorlagenvariablen gelten in Prompttexten nicht, auch nicht mit gleichem Namen (cli-aufrufe/35)', () => {
+    expect(fillPlaceholders('{{branch}} {{column}} {{baustein:warten}}', { column: 'Prüfen' })).toBe(
+      '{{branch}} Prüfen {{baustein:warten}}'
+    )
+  })
 })
 
 describe('withBlocks (cli-aufrufe/22)', () => {

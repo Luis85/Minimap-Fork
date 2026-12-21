@@ -8,6 +8,7 @@
  * gelesen, so bleibt ein `{{…}}` in den Daten stehen.
  */
 import type { Language } from '../i18n'
+import { replaceOnce } from '../template-variables/replace'
 import { PROMPT_CATALOGUE } from './catalogue'
 import { PROMPT_TEXT_SPECS, type PromptTextId } from './texts/ids'
 
@@ -15,9 +16,15 @@ export type PromptTextOf = (id: PromptTextId) => string
 
 const PLACEHOLDER = /\{\{([^{}]+)\}\}/g
 
-/** Setzt die genannten Platzhalter ein, wörtlich und in einem Durchgang; andere bleiben stehen. */
+/**
+ * Setzt die genannten Platzhalter ein, wörtlich und in einem Durchgang der einen Ersetzung (`replaceOnce`,
+ * cli-aufrufe/35); andere bleiben stehen. Ein leerer Wert ist ein Wert: Leerraum davor bleibt. Welche Namen ein Text
+ * tragen darf, sperrt der Katalog (`checkOverride`); Vorlagenvariablen gelten hier nicht.
+ */
 export function fillPlaceholders(text: string, values: Readonly<Record<string, string>>): string {
-  return text.replace(PLACEHOLDER, (whole, name: string) => (Object.hasOwn(values, name) ? values[name]! : whole))
+  return replaceOnce(text, new RegExp(PLACEHOLDER), (name) =>
+    Object.hasOwn(values, name) ? { value: values[name]! } : undefined
+  )
 }
 
 const isBlock = (name: string): name is PromptTextId =>
