@@ -13,6 +13,7 @@ export { createStudioTool, type StudioTool } from './tool'
 export { createCheckApprovals, type CheckApprovals } from './check-approvals'
 export { ideaHistory, previousIdea, saveIdea } from './idea-files'
 export { generateIdea, researchIdea } from './ideation'
+export { ideaDesignSystem, type IdeaDesignSystem } from './idea-design-system'
 export { listPersonas, savePersona } from './personas'
 export { accessResearchPool } from './research-pool'
 export { interviewStore } from './interview-store'
@@ -20,3 +21,21 @@ export { interviewTurn } from './interview-turn'
 
 export { bindEvidence, readEvidence, validSources } from './persona-evidence'
 export { localDraft } from './persona-drafts'
+export { createDesignSystemsWatch } from './design-systems-watch'
+export { setDefaultDesignSystem } from './design-systems-default'
+export { chosenLinkFor, createDesignSystemWorktrees, defaultLinkFor } from './design-system-links'
+export { createTokenBlocks } from './token-blocks'
+export {
+  createDesignSystemFolder,
+  duplicateDesignSystem,
+  importDesignSystem,
+  linkDesignSystem,
+  readProjectDesign,
+  type NewDesignSystem
+} from './design-systems-create'
+export { deleteDesignSystem } from './design-systems-delete'
+export { MAX_DESIGN_BYTES } from './design-systems-read'
+export { applyFor, chooseDesignSystem, ignoreDesignSystemChange, restoreGuidanceHash } from './design-system-prototype'
+export { readDesignText } from './design-system-text'
+export { createAssignmentChanges, type AssignmentChanges } from './assignment-changes'
+export { createHandoffsPending, type HandoffsPending } from './handoffs-pending'

@@ -43,4 +43,3 @@ npm run clickdummy:build -- workflow-board/priorisieren   # dist/clickdummy.html
 | `&lange-namen` | lange Namen |
 | `&last` | Lastdaten |
 | `&lang=en`, `&host=darwin` | Sprache, System |
-

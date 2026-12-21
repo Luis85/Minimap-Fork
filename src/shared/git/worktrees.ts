@@ -58,7 +58,7 @@ export interface WorktreeFacts {
 }
 
 const PREFIX = 'minimap/'
-const FREE_SESSION = /^session-[^/]+$/
+const FREE_SESSION = /^(?:session|package)-[^/]+$/
 /** Das Blatt eines Feature-Branches (Q33), auch mit Zusatz: `feature`, `feature-2`. */
 const FEATURE_LEAF = /^feature(?:-\d+)?$/
 const TICKET = /^(\d+)(?:-[^/]+)?$/

@@ -77,7 +77,6 @@ const text = computed(() => JSON.stringify({ previous: previous.value, current: 
 <template>
   <details>
     <summary>{{ words.diagnostics }}</summary>
-    <p>{{ words.localNote }}</p>
     <button class="button inspect" type="button" :disabled="pending" @click="inspect">
       {{ pending ? words.waiting : words.inspect }}
     </button>
@@ -92,7 +91,6 @@ const text = computed(() => JSON.stringify({ previous: previous.value, current: 
         {{ preview ? words.hidePreview : words.preview }}
       </button>
       <template v-if="preview">
-        <p>{{ words.privateNote }}</p>
         <pre>{{ text }}</pre>
       </template>
     </template>
@@ -103,7 +101,6 @@ const text = computed(() => JSON.stringify({ previous: previous.value, current: 
 summary {
   cursor: pointer;
 }
-p,
 dd {
   color: var(--muted);
   font-size: var(--text-s);

@@ -6,8 +6,8 @@ import {
   HISTORY_MS,
   memoryText,
   monitorRows,
-  sparkline,
-  totalText
+  resourceRows,
+  sparkline
 } from '@src/renderer/src/system-monitor/monitor-rows'
 import type { AppProcess, MonitorSnapshot } from '@src/shared/system-monitor/snapshot'
 
@@ -35,13 +35,27 @@ describe('Systemmonitor: Werte als Text', () => {
     expect([cpuText(3.25), memoryText(240 * MB), memoryText(1536 * MB)]).toEqual(['3.3%', '240 MB', '1.5 GB'])
   })
 
-  it('die Summe oben zählt alle Prozesse zusammen', () => {
+  it('die Ressourcen oben: RAM des Rechners mit Anteil, Minimap zählt alle Prozesse zusammen (systemmonitor/04)', () => {
     const snapshot: MonitorSnapshot = {
       claudeCode: none,
       app: [process(1, 'main', 1, 100 * MB), process(2, 'gpu', 2.5, 50 * MB)],
-      terminals: []
+      terminals: [],
+      memory: { totalBytes: 16 * 1024 * MB, usedBytes: 4 * 1024 * MB }
     }
-    expect(totalText(snapshot)).toBe('Zusammen: 3,5\u00a0% CPU, 150 MB Speicher')
+    expect(resourceRows(snapshot).map(({ label, value }) => `${label}: ${value}`)).toEqual([
+      'RAM gesamt: 16\u00a0GB',
+      'RAM belegt: 4\u00a0GB (25\u00a0%)',
+      'RAM Minimap: 150 MB',
+      'CPU Minimap: 3,5\u00a0%'
+    ])
+    setLanguage('en')
+    const { memory: _memory, ...without } = snapshot
+    expect(resourceRows(without).map(({ value }) => value)).toEqual([
+      'not available',
+      'not available',
+      '150 MB',
+      '3.5%'
+    ])
   })
 })
 

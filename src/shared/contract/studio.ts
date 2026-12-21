@@ -8,7 +8,12 @@ import type { Refused } from '../file-problem'
 import { CLICKDUMMY_FILE } from '../studio/clickdummy'
 import { isStudioId } from '../studio/ids'
 import { STUDIO_WRITE_REASONS, type StudioSnapshot, type StudioWriteReason } from '../studio/model'
-import { MAX_PROTOTYPE_NAME, STUDIO_SCHEMA_VERSION, prototypeNameSchema } from '../studio/prototype-file'
+import {
+  MAX_PROTOTYPE_NAME,
+  PROTOTYPE_KINDS,
+  PROTOTYPE_SCHEMA_VERSION,
+  prototypeNameSchema
+} from '../studio/prototype-file'
 import { prototypeSourceSchema } from '../studio/source'
 import { event, none, nothing, request, schemaOf } from './define'
 import { path, revision, sessionId } from './values'
@@ -33,7 +38,17 @@ const editable = v.object({
   id: prototypeId,
   name: shownName,
   createdAt: isoTime,
-  source: v.nullable(prototypeSourceSchema)
+  source: v.nullable(prototypeSourceSchema),
+  prototypeKind: v.optional(v.picklist(PROTOTYPE_KINDS)),
+  designSystem: v.optional(
+    v.object({
+      id: v.pipe(
+        v.string(),
+        v.check((id) => isStudioId('ds', id))
+      ),
+      guidanceHash: v.nullable(version)
+    })
+  )
 })
 const newer = v.object({
   kind: v.literal('newer'),
@@ -43,7 +58,7 @@ const newer = v.object({
   session: v.optional(sessionId),
   id: v.pipe(v.string(), v.maxLength(200)),
   name: v.optional(shownName),
-  schemaVersion: v.pipe(v.number(), v.minValue(STUDIO_SCHEMA_VERSION + 1))
+  schemaVersion: v.pipe(v.number(), v.minValue(PROTOTYPE_SCHEMA_VERSION + 1))
 })
 
 const snapshot = schemaOf<StudioSnapshot>()(
@@ -96,13 +111,26 @@ export const studio = {
   snapshot: event('studio.snapshot', snapshot),
   /**
    * Legt einen Prototyp an. Die ID entsteht einmal je Absicht in der
-   * Oberfläche; ein zweiter Aufruf mit ihr bekommt `exists` (S7).
+   * Oberfläche; ein zweiter Aufruf mit ihr bekommt `exists` (S7). Die
+   * Verknüpfung mit dem Standard setzt der Hauptprozess (D11), nie die Oberfläche.
+   * Nur eine Fassung der Ideation nennt ihr Designsystem (design-systems/11,
+   * D19): `designSystem` verknüpft mit ihm, wenn es es gibt (sonst `missing`),
+   * `null` („Keins“) mit keinem; ohne das Feld gilt der Standard, aber nur
+   * für einen Prototyp ohne Quelle: Eine geöffnete Datei bleibt ohne (D37).
    */
   create: request('studio.create', {
     in: v.object({
       id: prototypeId,
       name: prototypeNameSchema,
-      source: v.nullable(prototypeSourceSchema)
+      source: v.nullable(prototypeSourceSchema),
+      designSystem: v.optional(
+        v.nullable(
+          v.pipe(
+            v.string(),
+            v.check((id) => isStudioId('ds', id))
+          )
+        )
+      )
     }),
     out: writeResult
   }),

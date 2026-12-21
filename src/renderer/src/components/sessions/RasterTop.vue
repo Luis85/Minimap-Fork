@@ -24,7 +24,6 @@ defineProps<{
 }>()
 const emit = defineEmits<{
   list: [kind: 'archive' | 'ended']
-  openLayout: []
   toggle: [status: SessionStatus]
   showAll: []
 }>()
@@ -53,7 +52,6 @@ defineExpose({ focusHeading: () => (overviewTop.value ?? worktreeTop.value)?.foc
     :show-counts="showCounts"
     :status-filter="statusFilter"
     @list="emit('list', $event)"
-    @open-layout="emit('openLayout')"
     @toggle="emit('toggle', $event)"
     @show-all="emit('showAll')"
   />

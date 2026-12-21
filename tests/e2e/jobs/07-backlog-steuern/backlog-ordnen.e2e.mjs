@@ -1,4 +1,4 @@
-// Job 07 „Backlog steuern“, Use Case 10 (job.md). Echt sind das Ziehen im Fenster und `.minimap/workflow.json`
+// Job 07 „Backlog steuern“, Use Case 12 (job.md). Echt sind das Ziehen im Fenster und `.minimap/workflow.json`
 // auf der Platte; Tastatur, Menü, Zurückspringen und „lokal gespeichert“ prüft
 // tests/unit/renderer/src/components/workflow/FeatureList.priority.test.ts.
 import { mkdir, readFile, writeFile } from 'node:fs/promises'

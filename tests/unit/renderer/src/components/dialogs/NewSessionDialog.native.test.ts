@@ -30,7 +30,7 @@ it('das Zahnrad bei der Session-Art schließt den Dialog wie Abbrechen und öffn
   expect(wrapper.emitted('cancel')).toHaveLength(1)
   expect(closedBefore).toBe(1)
   expect(view.page).toBe('settings')
-  expect(useSettingsPageStore().jump).toBe('providers')
+  expect(useSettingsPageStore().section).toBe('providers')
   expect(wrapper.emitted('start')).toBeUndefined()
   wrapper.unmount()
 })

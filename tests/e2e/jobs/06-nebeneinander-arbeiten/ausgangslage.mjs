@@ -6,7 +6,7 @@ import { readFile, rm, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { sessionTitles } from '../../fixtures/fixtures.mjs'
 import { byRole, e2eRoot, find, findAll, inPage, pointer, test } from '../../support/harness.mjs'
-import { project } from '../../support/shared.mjs'
+import { goTo, project } from '../../support/shared.mjs'
 import {
   attachStarted,
   restoreAgents,
@@ -56,7 +56,10 @@ export const divider = () => byRole('separator', 'Teiler zwischen den Feldern')
 /** Die Vorschau über der Randzone, an der das neue Feld entstünde, mit ihrem Text („Rechts öffnen“). */
 export const zonePreview = (side) => find(`[data-target="${side}"]`)
 export const closeField = (field) => byRole('button', 'Feld schließen', field)
-export const openWorkspace = () => byRole('button', 'Workspace öffnen')
+/** „Gehe zu › Workspace“, wie der Bereich im Ribbon: öffnet den aktiven Workspace mit seiner Anordnung. */
+export const openWorkspace = () => goTo('workspace')
+// ohne Namen: Die Überschrift des Rasters; das Raster steht, solange sie sichtbar ist.
+export const gridHeading = () => find('h1=Sessions')
 // ohne Namen: Die Rückfrage hat keinen festen Titel, nur ihre Frage.
 export const askDialog = () => find('dialog.ask-dialog')
 /** Der Text der Datei im Feld `field`. */

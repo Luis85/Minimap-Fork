@@ -1,15 +1,16 @@
 /**
  * Dateien der Umgebung im Speicher für Unit-Tests ohne Platte (architecture/53). Ausgeführt
  * sind `kind`, `list`, `readText`, `writeText`, `update` und `stat` (dasselbe `update` wie im
- * Node-Adapter, `adapters/node-files/update.ts`); jede andere Methode wirft, damit ein
+ * Node-Adapter, `adapters/node-files/update.ts`), dazu `resolve` ohne Verweise und `readLines`; jede andere Methode wirft, damit ein
  * Test, der mehr braucht, es merkt. Diese Methoden bestehen dieselbe Konformitätssuite
  * wie der Node-Adapter (`tests/files/conformance.ts`, architecture/90). Einträge: Pfad
  * relativ zur Umgebung mit `/` und Inhalt als Text oder Bytes; Ordner ergeben sich aus
  * den Pfaden. Verweise kennt der Fake nicht; schreibgeschützt ist nur, was `readOnly` nennt. Übergeben wie der
  * Node-Adapter, etwa `readWorkflow(memoryFiles({ … }), umgebung, root)`.
  */
-import type { AbsolutePath, EntryPath } from '@src/shared/brands'
+import { absolutePath, entryPath, type AbsolutePath, type EntryPath } from '@src/shared/brands'
 import { sha1OfBytes, sha256OfBytes, sha256OfText } from '../../src/main/adapters/node-hash'
+import { LINES_BYTES } from '../../src/main/adapters/node-files/read-lines'
 import { updateText } from '../../src/main/adapters/node-files/update'
 import { decodeText } from '../../src/shared/text-shape'
 import type {
@@ -17,6 +18,7 @@ import type {
   EntryStat,
   EnvironmentFiles,
   FolderEntry,
+  ReadLinesResult,
   ReadTextResult,
   Refused,
   UpdateChange,
@@ -116,6 +118,15 @@ export function memoryFiles(
       const text = decodeText(data)
       return text === undefined ? { reason: 'not-text' } : { text, version: sha256OfBytes(data) }
     },
+    // Wie der Node-Adapter, aber aus dem ganzen Text; außerhalb der Konformitätssuite (`MEMORY_FILES_METHODS`).
+    async readLines(environment, entry, { from, count }, options = {}): Promise<ReadLinesResult> {
+      const read = await self.readText(environment, entry, { maxBytes: options.maxBytes ?? LINES_BYTES })
+      if ('reason' in read) return read
+      const all = read.text === '' ? [] : read.text.split(/\r?\n/)
+      if (all.length > 1 && all.at(-1) === '') all.pop()
+      const to = from - 1 + count
+      return { lines: all.slice(from - 1, to), more: all.length > to, total: all.length }
+    },
     async writeText(_environment, entry, text, expect: WriteExpectation): Promise<WriteTextResult> {
       const path = normalized(entry)
       if (!path) return outside
@@ -148,10 +159,18 @@ export function memoryFiles(
     createExclusive: unsupported('createExclusive'),
     makeFolder: unsupported('makeFolder'),
     remove: unsupported('remove'),
+    removeEmptyFolder: unsupported('removeEmptyFolder'),
     probeMove: unsupported('probeMove'),
     checkReference: unsupported('checkReference'),
     writing: unsupported('writing'),
-    resolve: unsupported('resolve'),
+    // Ohne Verweise ist das Ziel der Eintrag selbst; außerhalb der Konformitätssuite (`MEMORY_FILES_METHODS`).
+    async resolve(environment, entry) {
+      const path = typeof entry === 'string' ? normalized(entry) : undefined
+      if (!path) return { kind: 'outside' }
+      const at = absolutePath(`${environment.replace(/\/+$/, '')}/${path}`)
+      if (!files.has(path) && !isFolder(path)) return { kind: 'absent', path: at }
+      return { kind: 'entry', path: at, target: at, entry: entryPath(path) }
+    },
     readTextAt: unsupported('readTextAt'),
     folderAt: unsupported('folderAt'),
     hash: { sha1OfBytes, sha256OfText },

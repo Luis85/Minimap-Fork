@@ -469,7 +469,7 @@ export function createAutopilot(deps: AutopilotDependencies) {
         )
       ),
     configOf: (environmentPath: AbsolutePath): AutopilotConfig => store.config(environmentPath),
-    /** „Übernehmen“ im Dialog (Q31): speichert, der Wächter liest neu und holt danach. */
+    /** Dialog und Abschnitt Autopilot (app-rahmen/89): speichert, der Wächter liest neu und holt danach. */
     saveConfig,
     /** „Auswahl ins Repo übernehmen“ (Q109): markiert die Features der lokalen Auswahl, dann fällt sie weg. */
     adoptSelection: (environmentPath: AbsolutePath): Promise<AdoptOutcome> =>

@@ -1,7 +1,6 @@
 import { describe, expect, it, vi } from 'vitest'
 import { nextTick, shallowRef } from 'vue'
 import { useConfigDraft, type ConfigDraftServices } from '@src/renderer/src/composables/use-config-draft'
-import { m } from '@src/renderer/src/composables/use-i18n'
 import type { RootProblem, WorkflowConfig } from '@src/shared/workflow/model'
 import { config } from '../components/workflow/workflow-fixture'
 
@@ -16,57 +15,74 @@ const settled = () => new Promise((done) => setTimeout(done, 0))
 
 function setup(start: WorkflowConfig = config) {
   const stored = shallowRef<WorkflowConfig | undefined>(start)
-  const written: WorkflowConfig[] = []
   const services = {
     config: () => stored.value,
     stages: () => ['build'],
     checkRoot: vi.fn(async (): Promise<RootProblem | undefined> => undefined),
-    /** Wie der Store: baut aus dem Stand, wenn das Speichern dran ist; `written` hält, was hinausging. */
+    // Wie der Store: Der geschriebene Stand gilt sofort als neuer Stand.
     updateConfig: vi.fn(async (build: (current: WorkflowConfig | undefined) => WorkflowConfig) => {
-      written.push(build(stored.value))
+      stored.value = build(stored.value)
       return { kind: 'saved' } as const
-    }),
-    saved: vi.fn(),
-    close: vi.fn()
+    })
   }
   const form = useConfigDraft(services as unknown as ConfigDraftServices)
-  return { form, services, stored, written }
+  return { form, services, stored }
 }
-
-const epic = (id: string, features: string[] = []) => ({ id, title: id, description: '', features })
 
 const renamed = (from: WorkflowConfig, title: string): WorkflowConfig => ({
   ...from,
   columns: from.columns.map((column, index) => (index === 0 ? { ...column, title } : column))
 })
 
-describe('useConfigDraft (Workflow konfigurieren)', () => {
-  it('ändert eine Kopie; erst Speichern schreibt, meldet sich und schließt', async () => {
-    const { form, services, written } = setup()
+describe('useConfigDraft (Workflow › Board, app-rahmen/90)', () => {
+  it('ändert eine Kopie; Speichern schreibt sie, danach gilt sie als Stand, ohne Konflikt mit sich selbst', async () => {
+    const { form, services, stored } = setup()
     await settled()
     expect(form.draft.value).not.toBe(config)
     form.change(renamed(form.draft.value!, 'Ganz anders'))
     expect(form.dirty.value).toBe(true)
     await form.save()
-    expect(written).toEqual([expect.objectContaining({ root: config.root })])
-    expect(services.saved).toHaveBeenCalledWith(m().workflow.config.saved)
-    expect(services.close).toHaveBeenCalled()
+    await nextTick()
+    expect(services.updateConfig).toHaveBeenCalledOnce()
+    expect(stored.value?.root).toBe(config.root)
+    expect(form.conflict.value).toBeUndefined()
+    expect(form.dirty.value).toBe(false)
   })
 
-  it('nimmt Epics und Prioritätslisten aus dem Stand, wenn das Speichern dran ist (workflow-board/61)', async () => {
-    const { form, services, stored, written } = setup({ ...config, epics: [epic('welt')], looseFeatures: [] })
+  it('was während des Schreibens getippt wird, bleibt und kommt mit dem nächsten Schreiben, ohne Konflikt', async () => {
+    const { form, services, stored } = setup()
     await settled()
-    form.change(renamed(form.draft.value!, 'Ganz anders'))
-    // Vor dem Speichern wartet eine Bewegung; sie schreibt erst, dann baut der Dialog.
-    services.updateConfig.mockImplementationOnce(async (build) => {
-      stored.value = { ...stored.value!, epics: [epic('welt', ['karte'])], looseFeatures: ['ideen'] }
-      written.push(build(stored.value))
-      return { kind: 'saved' } as const
-    })
+    const pending = deferred<{ kind: 'saved' }>()
+    services.updateConfig.mockImplementationOnce(
+      async (build: (current: WorkflowConfig | undefined) => WorkflowConfig) => {
+        await pending.promise
+        stored.value = build(stored.value)
+        return { kind: 'saved' } as const
+      }
+    )
+    form.change(renamed(form.draft.value!, 'Erst'))
+    const first = form.save()
+    form.change(renamed(form.draft.value!, 'Dann'))
+    // Ein Schreiben läuft: Dieses folgt ihm.
     await form.save()
-    expect(written[0]!.epics).toEqual([epic('welt', ['karte'])])
-    expect(written[0]!.looseFeatures).toEqual(['ideen'])
-    expect(written[0]!.columns[0]!.title).toBe('Ganz anders')
+    pending.resolve({ kind: 'saved' })
+    await first
+    await nextTick()
+    expect(services.updateConfig).toHaveBeenCalledTimes(2)
+    expect(stored.value!.columns[0]!.title).toBe('Dann')
+    expect(form.draft.value?.columns[0]?.title).toBe('Dann')
+    expect(form.conflict.value).toBeUndefined()
+    expect(form.dirty.value).toBe(false)
+  })
+
+  it('kommt die Konfiguration erst nach dem Einhängen, beginnt der Entwurf mit ihr', async () => {
+    const stored = shallowRef<WorkflowConfig | undefined>()
+    const form = useConfigDraft({ ...setup().services, config: () => stored.value })
+    expect(form.draft.value).toBeUndefined()
+    stored.value = config
+    await nextTick()
+    expect(form.draft.value?.columns).toEqual(config.columns)
+    expect(form.dirty.value).toBe(false)
   })
 
   it('ein neuer Stand lädt einen unveränderten Entwurf still neu, ein geänderter fragt', async () => {
@@ -91,6 +107,18 @@ describe('useConfigDraft (Workflow konfigurieren)', () => {
     expect(form.dirty.value).toBe(false)
   })
 
+  it('solange die Wahl offen ist, schreibt Speichern nichts, auch nicht beim Verlassen', async () => {
+    const { form, services, stored } = setup()
+    await settled()
+    form.change(renamed(config, 'Meins'))
+    stored.value = renamed(config, 'Von außen')
+    await nextTick()
+    await form.save()
+    await form.save(true)
+    expect(services.updateConfig).not.toHaveBeenCalled()
+    expect(form.conflict.value).toBe('outside')
+  })
+
   it('nur die letzte Prüfung des Ordners zählt; bis dahin geht Speichern nicht', async () => {
     const { form, services } = setup()
     await settled()
@@ -102,6 +130,8 @@ describe('useConfigDraft (Workflow konfigurieren)', () => {
     form.change({ ...form.draft.value!, root: 'neu' })
     await nextTick()
     expect(form.valid.value).toBe(false)
+    await form.save()
+    expect(services.updateConfig).not.toHaveBeenCalled()
     second.resolve(undefined)
     await settled()
     first.resolve('unreadable')
@@ -110,35 +140,34 @@ describe('useConfigDraft (Workflow konfigurieren)', () => {
     expect(form.valid.value).toBe(true)
   })
 
-  it('ein ungültiger Ordner hält das Speichern auf und steht neben dem Knopf', async () => {
+  it('ein ungültiger Ordner hält das Speichern auf', async () => {
     const { form, services } = setup()
     form.change({ ...form.draft.value!, root: '../draußen' })
     await settled()
     expect(form.rootError.value).toBe(true)
-    expect(form.note.value).toBeTruthy()
     await form.save()
+    await form.save(true)
     expect(services.updateConfig).not.toHaveBeenCalled()
   })
 
-  it('bemerkt Speichern einen neuen Stand, bleibt der Entwurf und der Dialog fragt; ein Fehler steht im Fuß', async () => {
+  it('bemerkt Speichern einen neuen Stand, bleibt der Entwurf und der Abschnitt fragt; ein Fehler steht als Fehler', async () => {
     const { form, services } = setup()
     await settled()
+    form.change(renamed(form.draft.value!, 'Meins'))
     services.updateConfig.mockResolvedValueOnce({ kind: 'changed', message: 'x' } as never)
     await form.save()
     expect(form.conflict.value).toBe('save')
-    expect(services.close).not.toHaveBeenCalled()
+    form.keepEditing()
     services.updateConfig.mockRejectedValueOnce(new Error('voll'))
     await form.save()
-    expect(form.note.value?.text).toContain('voll')
+    expect(form.failure.value).toContain('voll')
     expect(form.busy.value).toBe(false)
   })
 
-  it('eine neue Spalte kommt in den Entwurf und nimmt die Frage beim Schließen zurück', async () => {
+  it('eine neue Spalte kommt in den Entwurf', () => {
     const { form } = setup()
-    form.confirming.value = true
     const before = form.draft.value!.columns.length
     form.addColumn()
     expect(form.draft.value!.columns.length).toBe(before + 1)
-    expect(form.confirming.value).toBe(false)
   })
 })

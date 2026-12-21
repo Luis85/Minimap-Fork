@@ -16,6 +16,7 @@ import { nativeDesk } from './native-desk'
 import { nativeActions } from './native-actions'
 import { browser } from './browser'
 import { nativeHandoff } from './native-handoff'
+import { nativeExcerpts } from './native-excerpts'
 import { nativeFork } from './native-fork'
 import { nativeExecution } from './native-execution'
 import { nativeInventory } from './native-inventory'
@@ -41,7 +42,11 @@ import { workflows } from './workflows'
 import { workspace } from './workspace'
 import { search } from './search'
 import { keyOverview } from './key-overview'
+import { workContextsDe } from './work-context-catalog'
+import { environmentFile } from './environment-file'
 import { mcpServer } from './mcp-server'
+import { costs } from './costs'
+import { costPrices } from './cost-prices'
 import { corePlugins } from '../../plugins'
 import { messagesOf, withPlugins } from '../../plugins/registry'
 
@@ -61,6 +66,7 @@ const coreDe = {
   nativeDesk,
   browser,
   nativeHandoff,
+  nativeExcerpts,
   nativeFork,
   nativeExecution,
   nativeInventory,
@@ -69,7 +75,10 @@ const coreDe = {
     command: 'Befehl ausführen?',
     file: 'Dateiänderung erlauben?',
     question: 'Rückfrage',
+    tool: 'Werkzeug ausführen?',
     approve: 'Einmal erlauben',
+    session: 'Für diese Session erlauben',
+    granted: { file: 'Bearbeiten erlaubt', tool: (name: string) => `${name} erlaubt` },
     deny: 'Ablehnen',
     reply: 'Antworten',
     waiting: 'Warte auf Bestätigung …',
@@ -97,8 +106,12 @@ const coreDe = {
   studio,
   search,
   keyOverview,
+  environmentFile,
   mcpServer,
-  autopilot
+  costs,
+  costPrices,
+  autopilot,
+  ...workContextsDe
 }
 
 /** Der Katalog: der Kern und die Teile der Kern-Erweiterungen (erweiterungen/03); ein Name beider scheitert beim Übersetzen. */

@@ -12,7 +12,7 @@ import type { Environment } from '../environment'
 import type { Language, LanguageSetting } from '../i18n'
 import * as v from 'valibot'
 import { event, message, none, nothing, request, schemaOf } from './define'
-import { MAX_STORED_PANES, storedLayout } from './stored-layout'
+import { MAX_STORED_PANES, storedLayout, storedSidebarContent } from './stored-layout'
 import { CLI_NAME } from '../plugins/define'
 import { FAILURE_REASONS } from '../plugins/failure'
 import { entry, MAX_PATH, requestId } from './values'
@@ -176,6 +176,13 @@ export const app = {
     in: v.union([v.nullable(storedLayout), v.object({ layout: v.nullable(storedLayout), ifStored: storedLayout })]),
     out: layoutWriteOutcome
   }),
+  /**
+   * Was der Nutzer zuletzt in die rechte Seitenleiste der Umgebung dieses Fensters
+   * gelegt hat (native-agent-sessions/53, D50); `null` ohne gemerkte oder lesbare Wahl.
+   */
+  rightSidebar: request('app.right-sidebar', { in: none, out: v.nullable(storedSidebarContent), reads: true }),
+  /** Merkt die Wahl der rechten Seitenleiste für die Umgebung dieses Fensters; `null` vergisst sie. */
+  setRightSidebar: message('app.set-right-sidebar', { in: v.nullable(storedSidebarContent) }),
   /** Lokale Vorlagen sowie gespeicherte Ansichten und der Vorlagenentwurf für die Umgebung des Fensters. */
   workspaceLibrary: request('app.workspace-library', { in: none, out: workspaceLibraryRead, reads: true }),
   /** Bestätigt die Änderung erst nach dem atomaren Schreiben der betroffenen Einträge. */

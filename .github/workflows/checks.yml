@@ -189,7 +189,7 @@ jobs:
       # Der Pilot der Clickdummy-Werkbank als eine Datei (user-interface/16, 17): das ganze Fenster der App mit der Übersicht
       # der Tastenkürzel. Bricht eine Änderung an Komponenten die Werkbank, scheitert der Build. Etwa fünf Sekunden,
       # darum hier statt in einem eigenen Job.
-      - run: npm run clickdummy:build -- hotkeys-anzeigen/uebersicht
+      - run: npm run clickdummy:build -- hotkeys-anzeigen/uebersicht --app
       # Echtes node-pty (testarchitektur/54), hier der Unix-Adapter.
       - run: npm run test:pty
 

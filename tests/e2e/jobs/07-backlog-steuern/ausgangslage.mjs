@@ -26,7 +26,14 @@ export const readSettings = async () =>
   JSON.parse(await readFile(join(await host.paths.userData(), 'settings.json'), 'utf8'))
 
 /** Was die Journeys an Einstellungen ändern; `afterEach` setzt sie zurück. */
-const settingKeys = ['workflowOpenOnly', 'workflowLayout', 'workflowTicketSession', 'workflowBugSession', 'sidebarTabs']
+const settingKeys = [
+  'workflowOpenOnly',
+  'workflowLayout',
+  'workflowTicketSession',
+  'workflowBugSession',
+  'sidebarTabs',
+  'requirementsImport'
+]
 export const ticketTwo =
   '# 02: Zwei\n\n**What to build:** Baut auf Eins auf.\n\n**Blocked by:** 01\n\n' +
   '**Status:** ready-for-agent — mit Kommentar\n\n## Abnahmekriterien\n\n- [ ] a\n- [ ] b\n\n## Comments\n'

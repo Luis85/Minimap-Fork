@@ -19,6 +19,7 @@ import { appPageMatcher } from './app-page'
 import { APP_CONTENT_SECURITY_POLICY, APP_PAGE_URL, APP_SCHEME, appFileOf } from './app-protocol'
 import { dotImage } from './attention-dot'
 import { pageOf } from './window-connection'
+import { loadPage } from './window-load'
 import { changeZoom, fitTitleBarOverlay, frameOptions } from './title-bar'
 
 /**
@@ -194,8 +195,7 @@ export function electronWindowHost({ headless, host, packaged, log }: WindowHost
         protocol.handle(APP_SCHEME, serveAppFile)
         serving = true
       }
-      const loaded = window.loadURL(devServerUrl ?? APP_PAGE_URL)
-      loaded.catch((error: unknown) => log.error('Fenster laden', error))
+      loadPage(window, devServerUrl ?? APP_PAGE_URL, log)
       return appWindowOf(window)
     },
 

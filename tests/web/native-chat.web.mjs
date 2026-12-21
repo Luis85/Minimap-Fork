@@ -108,6 +108,13 @@ test('Modellmenü und Kontext bleiben über der Eingabe und geben den Fokus zur�
   await field.click()
   await expect(menu).toHaveCount(0)
   const context = page.locator('.context-meter')
+  // Die Messung gehört zu „demo“ (ca24a69b8): Für „compact“ ist der Kontext unbekannt, mit „demo“ gilt sie wieder.
+  await expect(context).toContainText('—')
+  await model.press('ArrowDown')
+  await expect(page.getByRole('menuitemradio', { name: 'compact' })).toBeFocused()
+  await page.keyboard.press('ArrowUp')
+  await page.keyboard.press('Enter')
+  await expect(model).toHaveText(/demo/)
   await expect(context).toContainText('38%')
   await context.click()
   const popover = page.locator('.context-popup')

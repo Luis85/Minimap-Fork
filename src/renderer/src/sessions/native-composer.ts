@@ -1,4 +1,8 @@
 import type { Messages } from '../../../shared/i18n'
+import type { NativeCapabilities } from '../../../shared/sessions/native-provider'
+import type { NativeSnapshot } from '../../../shared/sessions/native-session'
+import type { NativeDraft } from '../../../shared/contract/native'
+import type { OptionsState } from './native-options'
 
 /**
  * Die Beschriftungen der Eingabe einer nativen Session (aus NativeComposer.vue gezogen,
@@ -31,4 +35,20 @@ export function composerKey(
   if (picking) return 'picker'
   if (event.key !== 'Enter' || event.shiftKey) return 'none'
   return canSend ? 'send' : 'hold'
+}
+
+/**
+ * Was die Einstellungen der Eingabe (`NativeOptions.vue`) zeigen: den Stand der Session oder, im Entwurf einer neuen
+ * Session, ihren Anbieter. Ohne Optionen, ohne Fähigkeiten oder mit einer Mail im Entwurf: keine.
+ */
+export function composerSettings(
+  snapshot: NativeSnapshot | undefined,
+  draftProvider: NativeSnapshot['providerId'] | undefined,
+  options: NativeDraft['options'] | undefined,
+  capabilities: NativeCapabilities | undefined,
+  mail: boolean
+): { snapshot: OptionsState; capabilities: NativeCapabilities; modelValue: NativeDraft['options'] } | undefined {
+  const state: OptionsState | undefined = snapshot ?? (draftProvider && { phase: 'draft', providerId: draftProvider })
+  if (state && options && capabilities && !mail) return { snapshot: state, capabilities, modelValue: options }
+  return undefined
 }

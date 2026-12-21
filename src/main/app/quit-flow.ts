@@ -202,9 +202,15 @@ export function quitFlow(app: QuitApp, options: QuitFlowOptions): QuitFlow {
       return false
     }
     phase = 'running'
+    // Erst nach `will-quit`: Sind alle Schritte schon in derselben Runde fertig (etwa der MCP-Endpunkt ohne
+    // offene Verbindung), überhörte Electron ein `app.quit()` noch während `will-quit`, danach gälte das
+    // angehaltene `will-quit`, und die App liefe ohne Fenster weiter.
     void waiting.then(() => {
       phase = 'done'
-      quit()
+      // In einer neuen Aufgabe, nicht in der Kette des letzten Schritts: Unter Windows überging Electron ein
+      // app.quit() aus der Kette, die das Schließen des HTTP-Servers des MCP-Endpunkts erfüllt; ohne Fenster blieb
+      // der Prozess stehen und hielt die Sperre aufs Profil (testarchitektur/82).
+      setTimeout(quit, 0)
     })
     return true
   }

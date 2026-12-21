@@ -116,6 +116,8 @@ const corePlaces: Omit<CommandPlaces, keyof OverviewPlacesOf<typeof corePlugins>
   'go-explorer': { area: 'go' },
   'go-sessions': { area: 'go' },
   'go-nextNeedsYou': { area: 'go' },
+  // Die Seite Einstellungen mit dem Fokus im Filter (app-rahmen/84).
+  'go-settings': { area: 'go' },
   'git-bar-toggle': { area: 'go' },
   'history-back': { area: 'go' },
   'history-forward': { area: 'go' },

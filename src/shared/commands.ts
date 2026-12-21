@@ -18,7 +18,12 @@ import type { Command, Group } from './command-types'
 import { paneMenuCommands } from './pane-menu-commands'
 import type { GitCommitMenuCommandId } from './git-commit-commands'
 import type { RibbonMenuCommandId } from './ribbon-menu-commands'
-import type { StudioAddCommandId, StudioMenuCommandId } from './studio-menu-commands'
+import type {
+  DesignSystemAddCommandId,
+  DesignSystemMenuCommandId,
+  StudioAddCommandId,
+  StudioMenuCommandId
+} from './studio-menu-commands'
 import { corePlugins, type CorePlugins } from './plugins'
 import { uiCommandsOf, withPlugins } from './plugins/registry'
 
@@ -114,7 +119,12 @@ export const sessionMenuCommands = {
     section: 'stop',
     danger: true
   },
-  'session-archive': { title: (m) => m.sidebar.menu.archive, visible: (s) => inTree(s) && !s.native, section: 'stop' }
+  // Eine Agenten-Session nur beendet (native-agent-sessions/81).
+  'session-archive': {
+    title: (m) => m.sidebar.menu.archive,
+    visible: (s) => inTree(s) && (!s.native || s.ended),
+    section: 'stop'
+  }
 } as const satisfies Group<string, SessionMenuState>
 
 export type SessionMenuCommandId = keyof typeof sessionMenuCommands
@@ -308,13 +318,14 @@ export const boardNewMenuCommands = {
 
 export type BoardNewMenuCommandId = keyof typeof boardNewMenuCommands
 
-/** Aktionen für gespeicherte Ansichten und Vorlagen im Workspace-Menü. */
+/** Aktionen für Vorlagen, gespeicherte Ansichten und die ungespeicherte Ansicht im Workspace-Menü. */
 export const workspaceMenuCommands = {
   'workspace-edit': { title: (m) => m.workspace.edit, visible: (kind) => kind === 'preset' },
-  'workspace-rename': { title: (m) => m.workspace.rename },
-  'workspace-duplicate': { title: (m) => m.workspace.duplicate },
+  // Die ungespeicherte Ansicht lässt sich nur verwerfen; Name und Kopie gibt ihr erst „Als Ansicht speichern …“.
+  'workspace-rename': { title: (m) => m.workspace.rename, visible: (kind) => kind !== 'draft' },
+  'workspace-duplicate': { title: (m) => m.workspace.duplicate, visible: (kind) => kind !== 'draft' },
   'workspace-remove': { title: (m) => m.workspace.remove, danger: true }
-} as const satisfies Group<string, 'preset' | 'view'>
+} as const satisfies Group<string, 'preset' | 'view' | 'draft'>
 
 type WorkspaceMenuCommandId = keyof typeof workspaceMenuCommands
 /**
@@ -349,6 +360,8 @@ const coreUiCommands = {
   'document-focus': { title: (m) => m.files.preview.focusMode, keys: 'Mod+Shift+Y', scope: 'window' },
   'native-find': { title: (m) => m.nativeChat.find, keys: 'Mod+F', scope: 'native-chat' },
   'features-search': { title: (m) => m.workflow.features.search, keys: 'Mod+F', scope: 'features' },
+  // „⋯“ in der Kopfzeile des Feature Backlogs, auch in der Suche als Aktion (workflow-board/62).
+  'requirements-import': { title: (m) => m.workflow.requirementsImport.open },
   'board-search': { title: (m) => m.workflow.board.search, keys: 'Mod+F', scope: 'board' },
   'history-back': {
     title: (m) => m.environment.titleBar.back,
@@ -386,6 +399,8 @@ export type CommandId =
   | RibbonMenuCommandId
   | StudioMenuCommandId
   | StudioAddCommandId
+  | DesignSystemMenuCommandId
+  | DesignSystemAddCommandId
   | ShellMenuCommandId
   | FolderMenuCommandId
   | BoardNewMenuCommandId

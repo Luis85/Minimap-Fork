@@ -13,7 +13,9 @@ const workflow = v.object({
       with: v.optional(v.record(v.string(), v.unknown())),
       'runs-on': v.optional(v.unknown()),
       permissions: v.optional(v.record(v.string(), v.string())),
-      strategy: v.optional(v.object({ 'fail-fast': v.optional(v.boolean()), matrix: v.unknown() })),
+      strategy: v.optional(
+        v.object({ 'fail-fast': v.optional(v.union([v.boolean(), v.string()])), matrix: v.unknown() })
+      ),
       steps: v.optional(
         v.array(
           v.object({
@@ -106,9 +108,9 @@ describe('Electron-E2E in CI (infrastructure/19)', () => {
       expect(step.run).not.toContain('${{')
       expect(step).toMatchObject({ shell: 'bash', env: { TEIL: '${{ matrix.shard }}' } })
     }
-    // Ohne Auswahl (`alle`) ist die Ausgabe leer: dann wie bisher drei Teile.
+    // Ohne Auswahl (`alle`) ist die Ausgabe leer: dann wie bisher drei Teile. Nachts ohne fail-fast (testarchitektur/86).
     expect(platform['electron']?.strategy).toEqual({
-      'fail-fast': true,
+      'fail-fast': "${{ github.event_name != 'schedule' }}",
       matrix: { shard: "${{ fromJSON(needs.build.outputs.teile || '[1, 2, 3]') }}" }
     })
   })
@@ -188,7 +190,7 @@ describe('macOS und Windows sparsam (infrastructure/22, infrastructure/23)', () 
       'node tests/autopilot-cli/linux.mjs',
       'npm run budget',
       // Der statische Build des Piloten der Clickdummy-Werkbank (user-interface/16, 17): Bricht eine Komponente ihn, scheitert er.
-      'npm run clickdummy:build -- hotkeys-anzeigen/uebersicht',
+      'npm run clickdummy:build -- hotkeys-anzeigen/uebersicht --app',
       'npm run test:pty'
     ])
     expect(needsOf(checks['build']?.needs)).not.toContain('unit')

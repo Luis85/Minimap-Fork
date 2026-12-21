@@ -13,7 +13,7 @@ Aus der Produktrecherche vom 2026-12-10 (lokal unter `docs/research/`, nicht ver
 - **Für Agenten gebaut:** Ausgabe als JSON, stabile Exitcodes, eine Version des Formats.
 - **Keine zweite Logik:** Die CLI nutzt dieselben Module wie die App (`src/shared`, Ports), keine eigene Geschäftslogik daneben.
 - **Autorisierung:** Schreibende Befehle brauchen eine klare Regel, wer sie aufrufen darf; Repo-Inhalte und Agentenausgaben gelten als nicht vertrauenswürdig (Recherche 5.2).
-- **Verwandt:** Der Autopilot (`always-on-agents`) und ein Betrieb ohne Fenster (`always-on-agents/09`) würden davon profitieren.
+- **Verwandt:** Der Autopilot (`always-on-agents`) und ein Betrieb ohne Fenster (`autopilot-ohne-fenster/01`) würden davon profitieren.
 
 ## Entschieden: Autopilot ohne Fenster (Grilling 2026-12-19)
 

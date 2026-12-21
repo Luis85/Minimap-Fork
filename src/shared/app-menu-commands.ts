@@ -185,11 +185,16 @@ const coreAppMenuCommands = {
   'go-sessions': go('sessions', 'view', 'Mod+Shift+S'),
   'go-nextNeedsYou': go('nextNeedsYou', 'view', 'Mod+Shift+A'),
   // Die übrigen Ribbon-Bereiche in seiner Reihenfolge (`ribbon-areas.ts`); kein Kürzel, auch später nicht.
+  // Ausnahme ist „Einstellungen“ unten.
   'go-workspace': goArea('workspace', 'areas'),
   'go-workflows': goArea('workflows', 'areas'),
+  'go-workContexts': goArea('workContexts', 'areas'),
+  'go-worktrees': goArea('worktrees', 'areas'),
   'go-studio': goArea('studio', 'areas'),
-  // Die Seite Einstellungen (app-rahmen/75, Entscheidung 27): ohne Kürzel, wie die Bereiche ohne.
-  'go-settings': goArea('settings', 'areas'),
+  // Die Seite Einstellungen (app-rahmen/75, 84): Strg+, (macOS Cmd+,) als Konvention der Systeme, Ausnahme von
+  // Entscheidung 16 (Plan einstellungen-neu, Entscheidung 7). Nur mit geöffnetem Ordner, nicht auf der Startseite. Das
+  // Terminal lässt die Taste dem Menü (`menuPunctuationWithCtrl`).
+  'go-settings': go('settings', 'areas', 'Mod+,'),
   // Das aktive Feld teilen und vergrößern (app-rahmen/38, 42): dieselben Tasten wie im ⋯-Menü des Feldes.
   'go-splitRight': go('splitRight', 'pane', paneMenuCommands['pane-split-right'].keys),
   'go-splitDown': go('splitDown', 'pane', paneMenuCommands['pane-split-down'].keys),
@@ -311,6 +316,19 @@ export function menuLettersWithCtrlShift(host: PlatformId): ReadonlySet<string> 
     return match ? [match[1]!.toLowerCase()] : []
   })
   return new Set(letters)
+}
+
+/**
+ * Satzzeichen, die mit Strg allein zum Menü gehören (Strg+, für die Einstellungen). Das Terminal schickt für sie kein
+ * Steuerzeichen an `claude`; ohne Abfangen bliebe die Taste bei xterm.js. Strg+- und Strg+0 gehören nicht dazu: Für sie
+ * hat das Terminal eigene Zeichen.
+ */
+export function menuPunctuationWithCtrl(host: PlatformId): ReadonlySet<string> {
+  const keys = appMenuIds.flatMap((id) => {
+    const match = /^Control\+([,.;])$/.exec(appMenuKeys(host, id))
+    return match ? [match[1]!] : []
+  })
+  return new Set(keys)
 }
 
 /**

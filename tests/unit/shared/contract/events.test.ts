@@ -44,8 +44,18 @@ describe('Quittung (erweiterungen/15)', () => {
     const api = createApi(fake.transport)
     api.events.on('session.ended', (event) => order.push(`handler ${event.id}`))
 
-    fake.emitChannel('session.ended', { name: 'session.ended', id: 'b:1', at: 1, payload: { sessionId: 's1' } })
-    fake.emitChannel('session.ended', { name: 'session.ended', id: 'b:2', at: 1, payload: { sessionId: 's2' } })
+    fake.emitChannel('session.ended', {
+      name: 'session.ended',
+      id: 'b:1',
+      at: 1,
+      payload: { sessionId: 's1', kind: 'cli' }
+    })
+    fake.emitChannel('session.ended', {
+      name: 'session.ended',
+      id: 'b:2',
+      at: 1,
+      payload: { sessionId: 's2', kind: 'cli' }
+    })
     await Promise.resolve()
 
     expect(order).toEqual(['handler b:1', 'handler b:2', 'ack b:2'])
@@ -59,7 +69,12 @@ describe('Quittung (erweiterungen/15)', () => {
     const api = createApi(fake.transport)
     api.events.on('session.ended', vi.fn())()
 
-    fake.emitChannel('session.ended', { name: 'session.ended', id: 'b:3', at: 1, payload: { sessionId: 's1' } })
+    fake.emitChannel('session.ended', {
+      name: 'session.ended',
+      id: 'b:3',
+      at: 1,
+      payload: { sessionId: 's1', kind: 'cli' }
+    })
     await Promise.resolve()
 
     expect(ack).toHaveBeenCalledWith({ id: 'b:3' })
@@ -71,14 +86,17 @@ describe('events.since', () => {
     const fake = createFakeTransport()
     const since = vi.fn((input: { cursor: string }) =>
       input.cursor === 'b:1'
-        ? { events: [{ name: 'session.ended', id: 'b:2', at: 1, payload: { sessionId: 's1' } }], more: false }
+        ? {
+            events: [{ name: 'session.ended', id: 'b:2', at: 1, payload: { sessionId: 's1', kind: 'cli' } }],
+            more: false
+          }
         : { reason: 'expired' as const }
     )
     fake.answer(contract.events.since, since as never)
     const api = createApi(fake.transport)
 
     expect(await api.events.since(eventIdOf('b', 1))).toEqual({
-      events: [{ name: 'session.ended', id: 'b:2', at: 1, payload: { sessionId: 's1' } }],
+      events: [{ name: 'session.ended', id: 'b:2', at: 1, payload: { sessionId: 's1', kind: 'cli' } }],
       more: false
     })
     expect(await api.events.since(eventIdOf('b', 7))).toEqual({ reason: 'expired' })
@@ -92,7 +110,7 @@ describe('events.on', () => {
     fake.answer(contract.events.subscribe, subscribed)
     return { fake, subscribed, api: createApi(fake.transport) }
   }
-  const ended = { name: 'session.ended', id: 'b:1', at: 1, payload: { sessionId: 's1' } }
+  const ended = { name: 'session.ended', id: 'b:1', at: 1, payload: { sessionId: 's1', kind: 'cli' } }
 
   it('meldet einen Namen dem Kern einmal, beim ersten Abo, und verteilt an jede Anmeldung', () => {
     const { fake, subscribed, api } = connected()

@@ -22,10 +22,6 @@ export const autopilot: AutopilotMessages = {
     'no-target': 'no target column',
     'no-fallback': 'no trigger column'
   },
-  tabs: {
-    tickets: 'Tickets',
-    settings: 'Settings'
-  },
   tickets: {
     stuck: 'Stuck',
     working: 'In progress',
@@ -100,8 +96,7 @@ export const autopilot: AutopilotMessages = {
     switchOff: 'Turn off',
     resume: 'Resume',
     close: 'Close',
-    discard: 'Discard',
-    apply: 'Apply'
+    settings: 'Settings'
   },
   failed: (error: string) => `That did not work: ${error}`
 }

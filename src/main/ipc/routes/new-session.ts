@@ -87,7 +87,9 @@ function dialogInput(
   sender: WindowConnection
 ): StartInput {
   const choices = toChoices(request)
-  if (request.remember === false) return { ...choices, name: request.name, prompt: request.prompt }
+  // Den Arbeitsstand-Zugang (Ticket 69) merkt sich die App nie: Er gilt nur für diesen Start.
+  const access = request.workContexts && { workContexts: true as const }
+  if (request.remember === false) return { ...choices, name: request.name, prompt: request.prompt, ...access }
   try {
     rememberChoices(appData, environmentPath, choices)
     void announceChoices(appData, files, sender, environmentPath).catch((error: unknown) =>
@@ -97,7 +99,7 @@ function dialogInput(
     // Der Start geht vor.
     log.error('Wahl für den Schnellstart merken', error)
   }
-  return { ...choices, name: request.name, prompt: request.prompt, ...(request.studio && { studio: true }) }
+  return { ...choices, name: request.name, prompt: request.prompt, ...(request.studio && { studio: true }), ...access }
 }
 
 /** Löst Anbieter und Modell beim Schnellstart ohne Dialog auf (gemini-integration). */
@@ -175,6 +177,27 @@ export function routeNewSession(router: AppRouter, dependencies: NewSessionRoute
   let shellVariables: Promise<Record<string, string | undefined>> | undefined
   const cancels = startCancels()
   return router.area(newSession, {
+    // Ein Paket braucht eine Arbeitskopie, aber weder Anbieter noch Startfreigabe für eine Session.
+    packageWorktree: async ({ title }, sender) => {
+      const root = environmentPathOf(sender)
+      const form = await dependencies.worktrees.form(root, {})
+      if (
+        form.unavailable ||
+        !form.base ||
+        sender.isClosed() ||
+        dependencies.registry.environmentOf(sender)?.path !== root
+      )
+        return { ok: false }
+      const result = await dependencies.worktrees.create(root, {
+        kind: 'new',
+        base: form.base,
+        short: form.short,
+        packageTitle: title
+      })
+      if ('reason' in result)
+        return result.reason === 'incomplete' ? { ok: false, incomplete: result.worktree } : { ok: false }
+      return { ok: true, path: result.path }
+    },
     provision: async ({ worktree, providerId, requestId }, sender) => {
       const root = environmentPathOf(sender)
       const permitted = (path: string) =>

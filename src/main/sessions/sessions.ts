@@ -23,7 +23,8 @@ import type { ListedNow } from '../../shared/sessions/listed-activity'
 import { watchActivity, type ActivityWatch, type Whereabouts } from './activity'
 import { pendingBackground } from './background-writer'
 import { cacheSessionList } from './session-inventory'
-import { inRemoved, isSessionInside, overviewOf, type EnvironmentFolders } from './session-list'
+import { environmentFolders, inRemoved, isSessionInside, overviewOf, type EnvironmentFolders } from './session-list'
+import { createSessionEvents } from './session-events'
 import { sessionOrigins } from './session-origins'
 import type { AppData } from '../ports/app-data'
 import type { WindowRegistry } from '../ports/window-registry'
@@ -86,7 +87,10 @@ interface SessionSources {
   removedWorktreesOf?(environmentPath: string): readonly string[]
   /** Die Arbeitsordner der gemeldeten Sessions einer Umgebung sind andere, oder eine Session in einem Worktree hat einen anderen Status. */
   sessionCwdsChanged?(environmentPath: string): void
-  /** Der Sink der Ereignisse: Status und Ende der Sessions (erweiterungen/14). */
+  /**
+   * Der Sink der Ereignisse: Status und Ende der Sessions (erweiterungen/14, Quelle `session-events.ts`). Die nativen
+   * Sessions melden über `watchNative` (session-ereignisse/02).
+   */
   events?: Pick<EventSink, 'publish'> | undefined
   log: Pick<Logger, 'error' | 'info'>
 }
@@ -119,11 +123,11 @@ export function createSessions({
   log
 }: SessionSources) {
   /** Die Umgebung mit ihren Worktrees, wie die Zuordnung der Sessions sie braucht. */
-  const foldersOf = (path: AbsolutePath): EnvironmentFolders => ({
-    path,
-    roots: worktreeRootsOf(path),
-    removed: removedWorktreesOf(path)
-  })
+  const foldersOf = (path: AbsolutePath) => environmentFolders(path, worktreeRootsOf, removedWorktreesOf)
+
+  /** Die eine Quelle von `session.*`; die Umgebung einer Session folgt aus den offenen Fenstern (session-ereignisse/01). */
+  const openFolders = () => registry.environmentPages().map(({ environment }) => foldersOf(environment.path))
+  const sessionSource = createSessionEvents({ sink: events, environments: openFolders, cliIgnores: nativeClaudeIds })
 
   const noHiddenSessions = new Set<SessionId>()
   const hiddenSessionIds = async () => {
@@ -193,7 +197,7 @@ export function createSessions({
   function watchedActivity(): ActivityWatch {
     if (!activity) {
       const created = watchActivity(
-        { cli, data, log, background, events },
+        { cli, data, log, background, events: sessionSource },
         () => hasOpenWindow() && enabled(),
         schedulePush,
         isAttached,
@@ -550,7 +554,8 @@ export function createSessions({
     invalidateSessionMetadata,
     pushNow,
     onListed,
-    statusKnown
+    statusKnown,
+    watchNative: sessionSource.watchNative
   }
 }
 

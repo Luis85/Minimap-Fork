@@ -1,4 +1,4 @@
-// Job 07 „Backlog steuern“, Use Case 11 (job.md). Echt sind der Klick im Fenster, IPC und die `spec.md` der
+// Job 07 „Backlog steuern“, Use Case 13 (job.md). Echt sind der Klick im Fenster, IPC und die `spec.md` der
 // Features auf der Platte samt Dateiwächter; „n/m“, gesperrte Schalter, Zurückspringen und Fehlertexte prüft
 // tests/unit/renderer/src/components/workflow/FeatureList.autopilot.test.ts.
 import { mkdir, readFile, writeFile } from 'node:fs/promises'

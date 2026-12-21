@@ -10,7 +10,9 @@ import { fileURLToPath } from 'node:url'
 import vue from '@vitejs/plugin-vue'
 import { defineConfig, type Plugin } from 'vite'
 import { contentSecurityPolicy } from '../lib/app-csp.mjs'
-import { singleFile } from './single-file'
+import { scopedShikiLanguages } from './scoped-deps.ts'
+import { singleFile } from './single-file.ts'
+import { sizeReport } from './size-report.ts'
 
 const here = fileURLToPath(new URL('.', import.meta.url))
 const repo = fileURLToPath(new URL('../..', import.meta.url))
@@ -39,13 +41,13 @@ if (!entry) throw new Error('Kein Clickdummy gewählt: npm run clickdummy -- <be
 
 export default defineConfig(({ command }) => ({
   root: here,
-  plugins: [vue(), clickdummyEntry(entry, command), singleFile()],
+  plugins: [vue(), scopedShikiLanguages(), clickdummyEntry(entry, command), singleFile(), sizeReport()],
   // Dieselben Aliase wie die Tests (tsconfig.base.json); `@clickdummy` ist das Kit.
   resolve: {
     alias: { '@src': at('src'), '@tests': at('tests'), '@fixtures': at('fixtures'), '@clickdummy': here }
   },
   define: { __MINIMAP_E2E__: 'false' },
-  worker: { format: 'es' },
+  worker: { format: 'es', plugins: () => [scopedShikiLanguages(), sizeReport()] },
   server: {
     host: '127.0.0.1',
     // 5173 und 5174 gehören der Dev-App und `dev:web`; ist 5175 belegt, nimmt Vite den nächsten freien.

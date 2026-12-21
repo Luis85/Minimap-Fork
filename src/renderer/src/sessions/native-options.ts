@@ -1,5 +1,6 @@
 import { permittedNativeProfiles, type NativeCapabilities } from '../../../shared/sessions/native-provider'
 import type { NativeDraft } from '../../../shared/contract/native'
+import type { NativeSnapshot } from '../../../shared/sessions/native-session'
 import { m } from '../composables/use-i18n'
 
 /** Ein Eintrag in einem Menü der Optionen einer nativen Session. */
@@ -81,6 +82,25 @@ function nextProfile(
   if (previous.shell && data.features['command-approval'] === 'confirmed') return { profile: 'approval', shell: true }
   return { profile: 'approval' }
 }
+/** Was das Optionsmenü vom Gespräch braucht; vor dem Start (rechte Seitenleiste) gibt es nur den Anbieter. */
+export type OptionsState = NativeSnapshot | { phase: 'draft'; providerId: NativeSnapshot['providerId'] }
+
+/** Das Modell, mit dem die Session lief (G22): des laufenden Laufs, sonst des letzten; vor dem ersten Lauf keines. */
+export function sessionModel(snapshot: OptionsState | undefined): string | undefined {
+  if (!snapshot || snapshot.phase === 'draft') return undefined
+  return snapshot.phase === 'active' ? snapshot.config.model : snapshot.lastRun?.config.model
+}
+
+/**
+ * Ob das Modell der Session Werkzeuge kann, aus ihrer Laufkonfiguration (G37): des laufenden Laufs, sonst des letzten.
+ * Vor dem ersten Lauf, und bei Anbietern ohne Angabe, `undefined`.
+ */
+export function sessionTools(snapshot: OptionsState | undefined): boolean | undefined {
+  if (!snapshot || snapshot.phase === 'draft') return undefined
+  const config = snapshot.phase === 'active' ? snapshot.config : snapshot.lastRun?.config
+  return config?.abilities?.tools
+}
+
 export function nextOptions(data: NativeCapabilities, previous?: NativeDraft['options']) {
   const model = data.models.find((item) => item.id === previous?.model) ?? data.models[0]
   if (!model || !data.profiles.includes('read-only')) return
