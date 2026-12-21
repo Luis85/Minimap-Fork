@@ -3,6 +3,7 @@ import { describe, expect, it, vi } from 'vitest'
 import { autopilot as autopilotContract } from '@src/shared/contract/autopilot'
 import { DEFAULT_AUTOPILOT, readAutopilotConfig, startSettingsOf } from '@src/shared/autopilot/config'
 import { startCause } from '@src/shared/autopilot/unattended-start'
+import { messagesFor } from '@src/shared/i18n'
 import { startTicketUnattended } from '@src/main/autopilot/start-ticket'
 import type { ClaudeProcess } from '@src/main/ports/claude-cli'
 import { sid } from '@tests/fakes/session-id'
@@ -97,6 +98,19 @@ describe('Autopilot-Konfiguration mit Anbieter-Wahl', () => {
     const result = await startTicketUnattended(deps, environment, TICKET, { provider: 'gemini' })
     expect(result).toEqual({ reason: 'start-failed', failure: 'too-large', worktree })
     expect(startCause({ reason: 'start-failed', failure: 'too-large' })).toBe('too-large')
+  })
+
+  it('hält bei einem Grund des Startdiensts an und nennt ihn als Wort am Ticket (cli-aufrufe/08)', async () => {
+    const { deps } = startDependencies(vi.fn<ClaudeProcess['runClaude']>(started))
+    deps.turnsFor = () => ({
+      async *startTurn() {
+        yield { kind: 'failure', reason: 'flag-unknown' }
+      }
+    })
+    const result = await startTicketUnattended(deps, environment, TICKET, { provider: 'gemini' })
+    expect(result).toEqual({ reason: 'start-failed', failure: 'flag-unknown', worktree })
+    expect(startCause({ reason: 'start-failed', failure: 'flag-unknown' })).toBe('flag-unknown')
+    expect(messagesFor('de').autopilot.tickets.causes['flag-unknown']).toBe('Flag unbekannt')
   })
 
   it('jeder andere Grund des Turns bleibt ein gescheiterter Aufruf', async () => {

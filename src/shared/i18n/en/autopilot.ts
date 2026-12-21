@@ -51,6 +51,11 @@ export const autopilot: AutopilotMessages = {
       'workspace-trust': 'folder not trusted',
       'not-found': 'session not found',
       'too-large': 'prompt too long',
+      'flag-locked': 'flag locked',
+      'flag-unknown': 'flag unknown',
+      'value-invalid': 'value invalid',
+      'program-incompatible': 'program incompatible',
+      'path-unsupported': 'call unavailable',
       'link-failed': 'could not update ticket'
     },
     open: 'Open',

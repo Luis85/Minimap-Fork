@@ -9,7 +9,7 @@ export interface Failure {
     message: string;
 }
 /** Jede Art eines Fehlers, einmal; `FailureKind` und `failureSchema` (auch im Vertrag, `contract/values.ts`) kommen daraus. */
-declare const FAILURE_KINDS: readonly ["workspace-trust", "bypass-disclaimer", "ended-in-terminal", "not-started", "cli-failed", "unclear-start", "invalid-input", "too-large", "refused", "busy", "elsewhere", "not-running", "gone", "not-ready", "preparation-failed", "setup-approval", "worktree-incomplete", "worktree-cancelled", "preparation-cancelled", "unexpected"];
+declare const FAILURE_KINDS: readonly ["workspace-trust", "bypass-disclaimer", "ended-in-terminal", "not-started", "cli-failed", "unclear-start", "invalid-input", "too-large", "flag-locked", "flag-unknown", "value-invalid", "program-incompatible", "path-unsupported", "refused", "busy", "elsewhere", "not-running", "gone", "not-ready", "preparation-failed", "setup-approval", "worktree-incomplete", "worktree-cancelled", "preparation-cancelled", "unexpected"];
 export type FailureKind = (typeof FAILURE_KINDS)[number];
 /** Für einen Fehler ohne bekannte Art, auch eine abgelehnte Anfrage. */
 export declare function unexpected(error: unknown): Failure;
@@ -34,7 +34,7 @@ export declare class Failed extends Error {
  * aus dem Hauptprozess und als Schema `failure` des Vertrags (`contract/values.ts`).
  */
 export declare const failureSchema: v.ObjectSchema<{
-    readonly kind: v.PicklistSchema<readonly ["workspace-trust", "bypass-disclaimer", "ended-in-terminal", "not-started", "cli-failed", "unclear-start", "invalid-input", "too-large", "refused", "busy", "elsewhere", "not-running", "gone", "not-ready", "preparation-failed", "setup-approval", "worktree-incomplete", "worktree-cancelled", "preparation-cancelled", "unexpected"], undefined>;
+    readonly kind: v.PicklistSchema<readonly ["workspace-trust", "bypass-disclaimer", "ended-in-terminal", "not-started", "cli-failed", "unclear-start", "invalid-input", "too-large", "flag-locked", "flag-unknown", "value-invalid", "program-incompatible", "path-unsupported", "refused", "busy", "elsewhere", "not-running", "gone", "not-ready", "preparation-failed", "setup-approval", "worktree-incomplete", "worktree-cancelled", "preparation-cancelled", "unexpected"], undefined>;
     readonly message: v.StringSchema<undefined>;
 }, undefined>;
 /** Der Fehler, mit dem eine Anfrage über IPC ablehnt: immer markiert, ohne Art als `unexpected`. */

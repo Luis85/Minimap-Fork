@@ -1,7 +1,7 @@
 import * as v from 'valibot'
-import { turnInputSchema, type TurnEvent, type TurnInput } from '../../../shared/agent-provider'
+import { callRefusalReason, turnInputSchema, type TurnEvent, type TurnInput } from '../../../shared/agent-provider'
 import { CLAUDE_AUTH_STATUS, claudeTurnCall } from '../../../shared/cli-calls/claude-runs'
-import type { CallRequest } from '../../../shared/cli-calls/types'
+import { isCliCallRefusal, type CallRequest } from '../../../shared/cli-calls/types'
 import { composeCall } from '../../../shared/cli-calls/compose'
 import { inboxServerValues } from '../../../shared/cli-calls/minimap'
 import type { AgentTurns } from '../../ports/agent-provider'
@@ -10,7 +10,6 @@ import { parsedJson } from '../../../shared/workflow/repo-config'
 import { ClaudeTurnOutput } from './turn-output'
 import { composeTurnPrompt, defaultPromptText, turnRefusal, type PromptText } from '../../../shared/prompts/compose'
 import { streamTurnEvents } from '../turn-stream'
-import { startPrint } from '../claude-native/request'
 import { probePrint } from '../claude-native/access'
 import type { ClaudeTurnSettings } from './turn-settings'
 
@@ -46,9 +45,9 @@ async function* stream(
 ): AsyncGenerator<TurnEvent> {
   yield* streamTurnEvents(options.signal, async (signal, emit) => {
     const output = new ClaudeTurnOutput(input.session, emit)
-    const result = await startPrint(calls, { path: 'claude.turn', request }, { ...options, signal }, (text) =>
-      output.read(text)
-    )
+    const result = await calls.start('claude.turn', request, { ...options, signal }, (text) => output.read(text))
+    // Ein Grund des Startdiensts (cli-aufrufe/08) hält den Turn an und steht als Wort am Lauf.
+    if (isCliCallRefusal(result)) return { kind: 'failure', reason: callRefusalReason(result.reason) }
     return output.end(result)
   })
 }

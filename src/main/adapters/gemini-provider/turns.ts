@@ -7,13 +7,19 @@ import { spawn, type ChildProcess } from 'node:child_process'
 import { isRecord } from '../../../shared/util/as-object'
 import * as v from 'valibot'
 import {
+  callRefusalReason,
   turnInputSchema,
   type ProviderAuthStatus,
   type TurnEvent,
   type TurnInput
 } from '../../../shared/agent-provider'
 import { antigravityTurnValues } from '../../../shared/cli-calls/antigravity'
-import type { CallRequest, CliCallReason, PathOverrides } from '../../../shared/cli-calls/types'
+import {
+  isCliCallRefusal,
+  type CallRequest,
+  type CliCallReason,
+  type PathOverrides
+} from '../../../shared/cli-calls/types'
 import type { Refused } from '../../../shared/file-problem'
 import type { AgentTurns } from '../../ports/agent-provider'
 import type { AgentCli, AgentCliOptions, CliCalls } from '../../ports/agent-cli'
@@ -176,6 +182,8 @@ async function* streamTurn(
   yield* streamTurnEvents(options.signal, async (signal, emit) => {
     const output = new GeminiTurnOutput(input.session, emit)
     const result = await calls.start('antigravity.turn', request, { ...options, signal }, (chunk) => output.read(chunk))
+    // Ein Grund des Startdiensts (cli-aufrufe/08) hält den Turn an und steht als Wort am Lauf.
+    if (isCliCallRefusal(result)) return { kind: 'failure', reason: callRefusalReason(result.reason) }
     return output.end(printOutput(result))
   })
 }

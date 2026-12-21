@@ -181,7 +181,8 @@ export const storedFailureFacts = {
  * weiß: `setup-approval` (die Befehle der Vorbereitung sind nicht zugelassen),
  * `workspace-trust` (Claude Code verlangt die Bestätigung des Ordners),
  * `not-found` (`claude --bg` lief, die Session fand sich nicht), `too-large`
- * (der Agenten-Turn lehnte den Prompt als zu groß ab). Die Wörter
+ * (der Agenten-Turn lehnte den Prompt als zu groß ab), die Gründe des Startdiensts (cli-aufrufe/08: `flag-unknown`
+ * und die übrigen aus `CALL_FAILURES`). Die Wörter
  * stehen in `autopilot.tickets.causes` der Kataloge; bei `worktree-failed` mit
  * Grund von Git nennt die Oberfläche dessen Wort.
  */
@@ -192,6 +193,18 @@ export type StartCause =
   | 'checkout-busy'
   | 'not-found'
   | 'too-large'
+  | (typeof CALL_FAILURES)[number]
+
+/** Gründe des Startdiensts, die einen unbeaufsichtigten Start anhalten (cli-aufrufe/08). */
+const CALL_FAILURES = [
+  'flag-locked',
+  'flag-unknown',
+  'value-invalid',
+  'program-incompatible',
+  'path-unsupported'
+] as const
+const isCallFailure = (failure: unknown): failure is (typeof CALL_FAILURES)[number] =>
+  CALL_FAILURES.some((reason) => reason === failure)
 
 export function startCause(
   failed: { reason: Exclude<UnattendedStartReason, 'no-window'> } & StartFailureFacts
@@ -203,6 +216,7 @@ export function startCause(
   if (failure === 'busy') return 'checkout-busy'
   if (failure === 'unclear-start') return 'not-found'
   if (failure === 'too-large') return 'too-large'
+  if (isCallFailure(failure)) return failure
   return launched ? 'not-found' : reason
 }
 

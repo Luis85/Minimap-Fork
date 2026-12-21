@@ -22,7 +22,10 @@ function setup() {
   return { harness, page }
 }
 
-const variables = { part: 'env', variables: [{ name: 'HTTPS_PROXY', value: 'http://proxy', secret: true }] } as const
+const variables = {
+  part: 'env' as const,
+  variables: [{ name: 'HTTPS_PROXY', value: 'http://proxy', secret: true as const }]
+}
 
 describe('Vertrag cliCalls.* (cli-aufrufe/08)', () => {
   it('jeder Eintrag nimmt nur Fenster an', () => {
@@ -65,7 +68,7 @@ describe('Vertrag cliCalls.* (cli-aufrufe/08)', () => {
     if ('reason' in read) throw new Error(read.reason)
     expect(read.preview.env[0]).toEqual({ name: 'HTTPS_PROXY', value: '…', secret: true, fixed: false })
     expect(read.overrides.env).toEqual(variables.variables)
-    const locked = { part: 'extra', args: ['--permission-mode', 'acceptEdits'] } as const
+    const locked = { part: 'extra' as const, args: ['--permission-mode', 'acceptEdits'] }
     await expect(harness.call(contract.setOverride, { path: 'claude.chat', change: locked }, page)).resolves.toEqual({
       reason: 'flag-locked'
     })

@@ -148,7 +148,7 @@ export declare const AGENT_OPERATIONS: readonly [AgentOperation<"view.windows", 
         kind: "session";
         sessionId: string & import("valibot").Brand<"SessionId">;
         title: string;
-        status: "unknown" | "running" | "needs-you" | "free" | "ended";
+        status: "running" | "needs-you" | "unknown" | "free" | "ended";
     } | {
         kind: "shell";
         terminalId: string;
@@ -309,7 +309,7 @@ export declare const AGENT_OPERATIONS: readonly [AgentOperation<"view.windows", 
         kind: "session";
         sessionId: string & import("valibot").Brand<"SessionId">;
         title: string;
-        status: "unknown" | "running" | "needs-you" | "free" | "ended";
+        status: "running" | "needs-you" | "unknown" | "free" | "ended";
     } | {
         kind: "shell";
         terminalId: string;

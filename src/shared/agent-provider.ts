@@ -1,3 +1,4 @@
+import type { CliCallReason } from './cli-calls/types'
 import * as v from 'valibot'
 import { sessionIdSchema, type AbsolutePath } from './brands'
 
@@ -42,6 +43,19 @@ export type CapabilityProfile = v.InferOutput<typeof capabilityProfileSchema>
 export const providerAuthStatusSchema = v.picklist(['signed-in', 'signed-out', 'unavailable', 'unknown'])
 export type ProviderAuthStatus = v.InferOutput<typeof providerAuthStatusSchema>
 
+/** Die Gründe des Startdiensts, die einen Turn anhalten; `program-missing` ist `not-installed`. */
+const CALL_REFUSALS = [
+  'flag-locked',
+  'flag-unknown',
+  'value-invalid',
+  'program-incompatible',
+  'path-unsupported'
+] as const
+
+/** Ein Grund des Startdiensts als Grund des Turns, damit er als Wort am Lauf steht (cli-aufrufe/08). */
+export const callRefusalReason = (reason: CliCallReason): TurnFailureReason =>
+  reason === 'program-missing' ? 'not-installed' : reason
+
 export const turnFailureReasonSchema = v.picklist([
   'not-installed',
   'signed-out',
@@ -53,6 +67,8 @@ export const turnFailureReasonSchema = v.picklist([
   'invalid-input',
   // Der Prompt ist mit der Entscheidung über der Grenze des Agenten-Turns; er wird nicht gekürzt (Entscheidung P6).
   'too-large',
+  // Gründe des Startdiensts (cli-aufrufe/08): Der Aufruf ließ sich mit den Abweichungen des Nutzers nicht zusammensetzen.
+  ...CALL_REFUSALS,
   'timeout',
   'canceled',
   'failed',

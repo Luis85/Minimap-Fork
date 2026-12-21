@@ -14,6 +14,8 @@ import { absolutePath } from '@src/shared/brands'
 import { sid } from '@tests/fakes/session-id'
 import { inboxPrintFixture } from '@tests/fakes/claude-inbox-print'
 import { cliCallsOver } from '@tests/fakes/cli-calls'
+import { createCliCalls } from '@src/main/cli-calls'
+import { claudeAgentCli } from '@src/main/adapters/platform/agent-cli'
 
 const sessionId = sid('b0cd45e0-0e91-4775-ac6e-a02cfaec1cb4')
 const input: TurnInput = {
@@ -157,6 +159,23 @@ describe('Claude-Turn mit Ersatz-CLI', () => {
       { kind: 'failure', reason: 'too-large' }
     ])
     expect(print).not.toHaveBeenCalled()
+  })
+
+  it('hält an einem Zusatzargument, das claude --help nicht nennt, mit flag-unknown an (cli-aufrufe/08)', async () => {
+    const auth = { loggedIn: true, authMethod: 'claude.ai', apiProvider: 'firstParty' }
+    const print = vi.fn<NonNullable<ClaudeProcess['printClaude']>>(async (args, _options, stdout) => {
+      stdout(args.includes('--help') ? '  --add-dir <dirs>\n' : JSON.stringify(auth))
+      return { exitCode: 0, stderr: '' }
+    })
+    const calls = createCliCalls(claudeAgentCli({ printClaude: print }), (path) =>
+      path === 'claude.turn' ? { extra: ['--erfunden'] } : {}
+    )
+    const adapter = claudeTurns(calls, policy)
+    expect(await events({}, undefined, adapter)).toEqual([
+      { kind: 'started' },
+      { kind: 'failure', reason: 'flag-unknown' }
+    ])
+    expect(print.mock.calls.some(([args]) => args.includes('--erfunden'))).toBe(false)
   })
 
   it('unterscheidet fehlenden Verlauf beim Fortsetzen von einem unbekannten Fehler', async () => {

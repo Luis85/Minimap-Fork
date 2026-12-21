@@ -16,7 +16,7 @@ export declare const coreEvents: readonly [CoreEventEntry<"session.status-change
     provider?: (string & v.Brand<"NativeProviderId">) | undefined;
 }>, CoreEventEntry<"session.run-finished", {
     environment?: (string & v.Brand<"AbsolutePath">) | undefined;
-    result: "unknown" | "failed" | "completed" | "interrupted";
+    result: "failed" | "unknown" | "completed" | "interrupted";
     sessionId: string & v.Brand<"SessionId">;
     kind: "cli" | "native";
     provider?: (string & v.Brand<"NativeProviderId">) | undefined;

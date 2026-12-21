@@ -15,11 +15,22 @@ export interface TicketTurns {
 type TicketTurnOutcome = { sessionId: SessionId } | { failure: FailureKind }
 const failedTurn: TicketTurnOutcome = { failure: 'cli-failed' }
 const outcomeOf = (sessionId: SessionId | undefined) => (sessionId ? { sessionId } : failedTurn)
-const failureOf = (reason: TurnFailureReason) => (reason === 'too-large' ? { failure: reason } : failedTurn)
+/** Was als Wort am Lauf stehen soll, behält seine Art: zu langer Prompt (P6) und Gründe des Startdiensts (cli-aufrufe/08). */
+const KEPT = [
+  'too-large',
+  'flag-locked',
+  'flag-unknown',
+  'value-invalid',
+  'program-incompatible',
+  'path-unsupported'
+] as const satisfies readonly FailureKind[]
+const kept = (reason: TurnFailureReason): reason is (typeof KEPT)[number] => KEPT.some((known) => known === reason)
+const failureOf = (reason: TurnFailureReason) => (kept(reason) ? { failure: reason } : failedTurn)
 
 /**
  * Kein Fenster muss eine PTY öffnen. Nur die vom Anbieter bestätigte ID darf ins Ticket. Sonst die Art des Fehlers:
- * `too-large`, wenn der Turn den Prompt als zu groß ablehnt (P6), jede andere als `cli-failed`.
+ * `too-large`, wenn der Turn den Prompt als zu groß ablehnt (P6), ein Grund des Startdiensts wie `flag-unknown`
+ * (cli-aufrufe/08), jede andere als `cli-failed`.
  */
 export async function ticketTurn(
   deps: TicketTurns,

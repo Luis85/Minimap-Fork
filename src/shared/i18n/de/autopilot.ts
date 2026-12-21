@@ -73,6 +73,11 @@ export const autopilot = {
       'workspace-trust': 'Ordner nicht vertraut',
       'not-found': 'Session nicht gefunden',
       'too-large': 'Prompt zu lang',
+      'flag-locked': 'Flag gesperrt',
+      'flag-unknown': 'Flag unbekannt',
+      'value-invalid': 'Wert ungültig',
+      'program-incompatible': 'Programm unpassend',
+      'path-unsupported': 'Aufruf nicht verfügbar',
       'link-failed': 'Eintrag ins Ticket gescheitert'
     } satisfies Record<StartCause, string>,
     open: 'Öffnen',
