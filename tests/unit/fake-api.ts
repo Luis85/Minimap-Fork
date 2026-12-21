@@ -25,6 +25,8 @@ import { settingDefaults } from '../../src/shared/settings'
 import { targets } from '../../src/shared/provider-settings'
 import { models, efforts } from '../../src/shared/new-session'
 import { emptyCostData } from '../fakes/cost-data'
+import { PROMPT_CATALOGUE } from '../../src/shared/prompts/catalogue'
+import { promptTextViews } from '../../src/shared/prompts/prompt-file'
 
 /** Die Bereiche mit Einträgen je Name; `events` ist `events.on` (erweiterungen/14). */
 type Section = Exclude<keyof typeof contract, 'events'>
@@ -88,6 +90,8 @@ export function createFakeApi(overrides: FakeApiOverrides = {}): FakeApi {
   fake.answer(contract.workflow.returnHistory, () => ({ entries: [] }))
   fake.answer(contract.native.overview, () => ({ revision: 0, sessions: [] }))
   fake.answer(contract.settings.all, settingDefaults)
+  // Die Prompttexte ohne Abweichungen (cli-aufrufe/22): der Dokument-Prüfprompt holt sie beim Öffnen.
+  fake.answer(contract.prompts.texts, () => ({ language: 'de', texts: promptTextViews(PROMPT_CATALOGUE, {}) }))
   fake.answer(contract.providers.preferences, () => ({
     value: {
       primary: targets.background,

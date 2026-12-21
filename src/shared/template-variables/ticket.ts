@@ -1,5 +1,5 @@
 /** Die Variablen einer Sitzung im Ticket. Werte samt Formatierung, wie sie heute in die Vorlage gehen. */
-import { sessionPhase } from '../workflow/board'
+import { columnOf, sessionPhase } from '../workflow/board'
 import { taskFor } from '../workflow/session-tasks'
 import { labelsOf } from './labels'
 import type { TemplateVariable } from './types'
@@ -45,5 +45,43 @@ export const ticketVariables: readonly TemplateVariable[] = [
     // Erst die Phase aus Status und Spalte, dann der Typ (`sessionPhase`).
     resolve: ({ ticket, config, language }) =>
       ticket && config && taskFor(ticket, sessionPhase(ticket, config), config, language ?? 'de')
+  },
+  {
+    id: 'ticket-title',
+    names: { de: 'ticket-titel', en: 'ticket-title' },
+    description: 'ticketTitle',
+    context: 'ticket',
+    uses: [{ use: 'ticket-session' }],
+    resolve: ({ ticket }) => ticket?.title
+  },
+  {
+    id: 'ticket-status',
+    names: { de: 'ticket-status', en: 'ticket-status' },
+    description: 'ticketStatus',
+    context: 'ticket',
+    uses: [{ use: 'ticket-session' }],
+    // Das Statuswort, wie es das Board liest (erstes Wort, klein).
+    resolve: ({ ticket }) => ticket?.status
+  },
+  {
+    id: 'ticket-type',
+    names: { de: 'ticket-typ', en: 'ticket-type' },
+    description: 'ticketType',
+    context: 'ticket',
+    uses: [{ use: 'ticket-session' }],
+    resolve: ({ ticket }) => ticket?.type
+  },
+  {
+    id: 'column',
+    names: { de: 'spalte', en: 'column' },
+    description: 'column',
+    context: 'ticket',
+    uses: [{ use: 'ticket-session' }],
+    // Der Titel der Spalte, in der die Karte steht (`columnOf`).
+    resolve: ({ ticket, config }) => {
+      if (!ticket || !config) return undefined
+      const id = columnOf(ticket, config)
+      return config.columns.find((column) => column.id === id)?.title ?? id
+    }
   }
 ]

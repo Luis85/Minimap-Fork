@@ -53,7 +53,7 @@ export const PROMPT_TEXT_SPECS = {
   'inbox.section.recent-history': { placeholders: [] },
   /** Auftrag der unabhängigen Prüfung; die Urteilswörter liest `latestReviewVerdict`. */
   'review.independent': {
-    placeholders: [],
+    placeholders: ['block.untrusted'],
     locked: [
       ...['revision', 'observations', 'unchecked', 'recommendation'].map(schema),
       marker('Review: abnehmen — …'),
@@ -72,7 +72,72 @@ export const PROMPT_TEXT_SPECS = {
     locked: [marker('- Korrektur: <ID>@<')]
   },
   /** Zusammenfassung der Antworten eines Rats (Mail). */
-  'mail.summary': { placeholders: [] }
+  'mail.summary': { placeholders: [] },
+  // Studio (cli-aufrufe/22): Zeilen der Prompts für Clickdummy, Recherche und Interview; Kopfzeile und Daten setzt der Code.
+  /** Rahmen von Clickdummy und Recherche. */
+  'studio.frame': { placeholders: ['block.untrusted'] },
+  /** Clickdummy; die Prüfung der Antwort (`documentSchema`) liest Anfang und Ende des Dokuments. */
+  'studio.clickdummy': {
+    placeholders: [],
+    locked: [schema('<!doctype html><html>'), schema('</body></html>')]
+  },
+  'studio.clickdummy.first': { placeholders: [] },
+  'studio.clickdummy.revise': { placeholders: [] },
+  /** Mit Designsystem; Minimap ersetzt den Block mit `data-design-system` und rechnet ihn aus der Grenze heraus. */
+  'studio.design-system': { placeholders: [], locked: [schema('tokenBlock'), schema('data-design-system')] },
+  'studio.no-design-system': { placeholders: [], locked: [schema('data-design-system')] },
+  /** Recherche; die Antwort liest `insights`. */
+  'studio.research': { placeholders: [], locked: [schema('{"insights":["...","...","..."]}')] },
+  /** Interview mit einer Persona (`{{persona}}`). */
+  'studio.interview': { placeholders: ['block.untrusted', 'persona'] },
+  'studio.interview.ask': { placeholders: [] },
+  'studio.interview.note': { placeholders: [] },
+  'studio.interview.active': { placeholders: [] },
+  'studio.interview.critique': { placeholders: [] },
+  /** Form der Antwort des Interviews (`interviewReply`). */
+  'studio.interview.shape': {
+    placeholders: [],
+    locked: [
+      schema(
+        '{"text":"short reflection","question":"next question","key":"direction","choices":["short option"],"notes":[]}'
+      ),
+      schema('problem, audience, outcome, today, assumptions, questions, flow, extra'),
+      schema('{"key":"idea","kind":"conflict","text":"reason","question":"possible follow-up","hidden":false}'),
+      ...['conflict', 'blind', 'alternative'].map(schema)
+    ]
+  },
+  'studio.persona.alex': { placeholders: [] },
+  'studio.persona.robin': { placeholders: [] },
+  'studio.persona.sam': { placeholders: [] },
+  // Workflow-Assistent (cli-aufrufe/22); `{{task}}` ist die Form einer Aufgabe aus dem Code.
+  'assistant.frame': { placeholders: ['block.untrusted'] },
+  'assistant.analysis': { placeholders: [], locked: [schema('{"notes":[string]}')] },
+  'assistant.draft': { placeholders: ['task'], locked: [schema('{"changes":[...]}')] },
+  'assistant.edit': {
+    placeholders: ['task'],
+    locked: [
+      schema('{"changes":[...]}'),
+      schema('"after":node'),
+      schema('{"kind":"rename","id":id,"name":string}'),
+      schema('{"kind":"instruction","id":id,"prompt":string}'),
+      schema('{"kind":"condition","id":flowId,"condition":string}')
+    ]
+  },
+  /** Anweisung des Commit-Vorschlags; der gekürzte Diff folgt im Code. */
+  'commit.suggest': { placeholders: [] },
+  // Dokument-Prüfprompt (cli-aufrufe/22), Teile in `renderer/src/preview/review-prompt.ts`.
+  'document-review.intro': { placeholders: [] },
+  'document-review.kind.question': { placeholders: [] },
+  'document-review.kind.change': { placeholders: [] },
+  'document-review.kind.problem': { placeholders: [] },
+  'document-review.kind.suggestion': { placeholders: [] },
+  'document-review.kind.comment': { placeholders: [] },
+  'document-review.extra': { placeholders: [] },
+  'document-review.context': { placeholders: [] },
+  'document-review.file': { placeholders: [] },
+  'document-review.lines': { placeholders: [] },
+  'document-review.missing': { placeholders: [] },
+  'document-review.uncertain': { placeholders: [] }
 } as const satisfies Record<string, PromptTextSpec>
 
 export type PromptTextId = keyof typeof PROMPT_TEXT_SPECS

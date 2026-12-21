@@ -1,10 +1,12 @@
 /**
  * Aufzeichnung des heutigen Texts (cli-aufrufe/14): Commit-Vorschlag, die Eingabe für stdin von `claude -p` aus
- * `buildCommitSuggestPrompt` (`shared/git/commit-suggest.ts`): englische Anweisung und der Diff, über 32 000 Zeichen
- * an einer Zeilengrenze gekürzt.
+ * `buildCommitSuggestPrompt` (`shared/git/commit-suggest.ts`): Anweisung aus dem Katalog der Prompttexte und der Diff,
+ * über 32 000 Zeichen über den Schutzsatz gekürzt (Kopf, `[…]`, Ende; cli-aufrufe/22). Englisch wie heute, Deutsch neu.
  */
-import { it } from 'vitest'
+import { describe, it } from 'vitest'
 import { buildCommitSuggestPrompt } from '@src/shared/git/commit-suggest'
+import type { Language } from '@src/shared/i18n'
+import { catalogueTexts } from '@src/shared/prompts/text-of'
 import { expectGolden } from '@tests/unit/shared/prompts/golden'
 
 const diff = [
@@ -17,11 +19,18 @@ const diff = [
   ' const b = 2'
 ].join('\n')
 
-it('kurzer Diff', () => {
-  expectGolden('commit-suggest/diff.en.txt', buildCommitSuggestPrompt(diff))
-})
+describe.each<Language>(['de', 'en'])('%s', (language) => {
+  const texts = catalogueTexts(language)
 
-it('langer Diff, an einer Zeilengrenze gekürzt', () => {
-  const lines = Array.from({ length: 1200 }, (_, index) => `+Zeile ${index} mit Inhalt für den Diff`)
-  expectGolden('commit-suggest/diff-lang.en.txt', buildCommitSuggestPrompt([diff, ...lines].join('\n')))
+  it('kurzer Diff', () => {
+    expectGolden(`commit-suggest/diff.${language}.txt`, buildCommitSuggestPrompt(diff, texts))
+  })
+
+  it('langer Diff, Kopf und Ende mit […]', () => {
+    const lines = Array.from({ length: 1200 }, (_, index) => `+Zeile ${index} mit Inhalt für den Diff`)
+    expectGolden(
+      `commit-suggest/diff-lang.${language}.txt`,
+      buildCommitSuggestPrompt([diff, ...lines].join('\n'), texts)
+    )
+  })
 })

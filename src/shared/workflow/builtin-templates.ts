@@ -25,6 +25,10 @@
  * - Worktree (`worktree`, „Zusammenführen …“): `{{worktree}}`, `{{branch}}`,
  *   `{{base}}` (worktree-management/07), ohne Branch oder Basis leer.
  * - „Prototyp erstellen“ im Studio (`prototype`): ohne Platzhalter.
+ * Dazu für Benutzervorlagen die Variablen aus cli-aufrufe/36 (Verzeichnis
+ * `template-variables/registry.ts`): im Ticket, Feature und Epic etwa
+ * `{{feature}}`, `{{ticket-titel}}`, `{{spalte}}`, `{{epic-titel}}`; beim Start
+ * jeder Session `{{branch}}`, `{{base}}`, `{{projekt}}`, `{{datum}}`, `{{modell}}`.
  * Vorlagen für mehrere Arten von Einstiegen (Grilling, Recherche) nutzen nur
  * `{{ticket}}` und `{{spezifikation}}`, die in beiden gelten.
  *
@@ -37,6 +41,7 @@
  */
 import { CHECK_RED_LINE } from '../autopilot/check-red'
 import { messagesFor, type Language } from '../i18n'
+import { catalogueTexts, fillPlaceholders } from '../prompts/text-of'
 import { reviewColumn } from './board'
 import type { WorkflowConfig } from './model'
 import { defaultBoardPrompts, defaultFeaturePrompts, defaultPrompts } from './prompt'
@@ -328,7 +333,7 @@ function autoWords(language: Language, id: AutoId): Words {
       parts.steps.join('\n'),
       parts.red,
       parts.report,
-      messagesFor(language).workflow.delivery.explainChanges
+      catalogueTexts(language)('delivery.explain-changes')
     ].join('\n\n')
   }
 }
@@ -370,6 +375,8 @@ const configured = (value: string | undefined, fallback: string): string => (val
 export function builtinTemplates(language: Language, source: BuiltinSource, adoptPrompts = true): SessionTemplate[] {
   const own = starters[language]
   const labels = messagesFor(language).workflow.templates.builtin
+  // Sätze aus dem Katalog der Prompttexte (cli-aufrufe/22), in der Vorgabe; Abweichungen in Vorlagen folgen mit 23.
+  const texts = catalogueTexts(language)
   const review = reviewColumn(source as WorkflowConfig)
   const make = (
     id: (typeof builtinTemplateIds)[number],
@@ -391,13 +398,15 @@ export function builtinTemplates(language: Language, source: BuiltinSource, adop
     make('grilling', own.grilling, ['ticket', 'new-feature']),
     make(
       'umsetzen',
-      { prompt: own.umsetzen.prompt + '\n\n' + messagesFor(language).workflow.delivery.explainChanges },
+      { prompt: own.umsetzen.prompt + '\n\n' + texts('delivery.explain-changes') },
       ['ticket', 'new-ticket'],
       [],
       review?.id
     ),
     make('review', own.review, ['ticket']),
-    make('nacharbeit', { prompt: messagesFor(language).workflow.delivery.reworkPrompt(review?.id ?? '') }, ['ticket']),
+    make('nacharbeit', { prompt: fillPlaceholders(texts('delivery.rework'), { column: review?.id ?? '' }) }, [
+      'ticket'
+    ]),
     make('bug-diagnose', own['bug-diagnose'], ['bug-ticket', 'new-bug'], ['bug-ticket', 'new-bug']),
     make('recherche', own.recherche, ['ticket', 'new-feature']),
     make(

@@ -7,6 +7,7 @@ import { reserveSessionFolder, type SessionFolderUse } from './session-folder'
 import { DEFAULT_PROVIDER_ID, type AgentProviderId } from '../../shared/agent-provider'
 import type { AbsolutePath, SessionId } from '../../shared/brands'
 import type { DirectTerminalSessions } from '../ports/agent-provider'
+import type { BranchReads } from './branch-and-base'
 import { Failed, failureOf, type Failure } from '../../shared/failure'
 import { messages } from '../../shared/i18n/current'
 import type { StartSessionResult } from '../../shared/session'
@@ -25,7 +26,8 @@ import { gitFolder } from '../../shared/git/worktrees'
 import type { WorktreeRequest } from '../../shared/new-session'
 import { launch } from './launch-background'
 import { startTools, type StartToolParts, type StartTools } from './start-tools'
-import { launchDirect, prepareStartInput, type DirectStartOutcome } from './direct-start'
+import { launchDirect, type DirectStartOutcome } from './direct-start'
+import { fillStartInput } from './start-context'
 import { backgroundWriter, type ManualWriter } from './background-writer'
 import { resolveFolder } from '../environment'
 import type { AttachId, ClaudeCli, ShellResult, StartInput } from '../ports/claude-cli'
@@ -40,6 +42,8 @@ export type { StartInput }
 /** Was der Start von außen braucht. Kommt aus dem Zusammenbau (app/compose.ts). */
 export interface NewSessionDependencies extends ManualWriter, StartToolParts {
   literalPrompt?: boolean
+  /** Liest `{{branch}}` und `{{base}}` außerhalb eines Worktrees (cli-aufrufe/36); ohne ihn bleiben sie dort leer. */
+  gitCli?: BranchReads | undefined
   terminalAllowed?: (root: string, cwd?: string, model?: string, instanceId?: string) => boolean
   /** Bei verwalteten Starts unmittelbar vor dem CLI-Aufruf erneut prüfen. */
   canLaunch?: () => Promise<boolean>
@@ -359,9 +363,9 @@ async function start(
     failure: { kind: 'invalid-input' as const, message: messages().failures.common.executionDenied }
   })
   if (!allowed()) return denied()
-  // Was der Agent über seinen Worktree erfährt: Platzhalter jeder Vorlage, ohne Worktree leer, und die Variablen.
+  // Was der Agent über seinen Worktree erfährt: die Variablen des Starts (cli-aufrufe/36) und die Umgebungsvariablen.
   const env = worktree && worktreeEnvironment(worktree)
-  const filled = prepareStartInput(input, worktree, dependencies.literalPrompt)
+  const filled = await fillStartInput(dependencies, input, { environmentPath, cwd, worktree })
   // Studio-Werkzeug und Arbeitsstand-Zugang nur bei diesem ersten Start (design-studio/24, Ticket 69).
   const direct = !!dependencies.directTerminalFor?.(input.providerId)
   const tools = await startTools(dependencies, { environment: environmentPath, root, cwd, direct }, input)

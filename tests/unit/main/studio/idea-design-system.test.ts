@@ -1,4 +1,5 @@
 import { describe, expect, it, vi } from 'vitest'
+import { catalogueTexts } from '@src/shared/prompts/text-of'
 import type { TurnEvent, TurnInput } from '@src/shared/agent-provider'
 import { absolutePath } from '@src/shared/brands'
 import { IDEA_DESIGN_LIMIT_BYTES } from '@src/shared/studio/design-system'
@@ -28,6 +29,7 @@ function reply(body: string) {
   const started = vi.fn<(input: TurnInput) => void>()
   const ports = {
     lease: async <T>(_: string, run: () => Promise<T>) => run(),
+    promptText: catalogueTexts('en'),
     provider: {
       id: 'test',
       authStatus: async (): Promise<'signed-in'> => 'signed-in',

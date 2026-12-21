@@ -18,6 +18,7 @@ import {
   type CommitSuggestReason
 } from '../../shared/git/commit-suggest'
 import { locateGit } from '../../shared/git/git-location'
+import type { PromptTextOf } from '../../shared/prompts/text-of'
 import { pathRulesFor } from './path-rules'
 import { isWorktreeGitDir } from '../../shared/git/repo-path'
 import { folderKey, type PathPlatform } from '../../shared/path-containment'
@@ -29,6 +30,8 @@ interface CommitSuggestParts {
   cli: Pick<GitBarCli, 'stagedDiff'>
   files: GitFiles
   print?: ClaudeProcess['printClaude'] | undefined
+  /** Die Texte des Katalogs der Prompts in der Sprache der App (cli-aufrufe/22). */
+  promptText: PromptTextOf
   platform: PathPlatform
   paths?: path.PlatformPath
   now?: () => number
@@ -69,7 +72,7 @@ export function createCommitSuggest(parts: CommitSuggestParts) {
       CLAUDE_SUGGEST_ARGS,
       {
         cwd: repo,
-        stdin: buildCommitSuggestPrompt(diffRun.stdout),
+        stdin: buildCommitSuggestPrompt(diffRun.stdout, parts.promptText),
         deadline: now() + timeoutMs,
         signal
       },

@@ -135,6 +135,8 @@ it('trennt eine Absatzfrage vom zitierten Markdown und zeigt den Pfad und die Ze
     props: { path, source: markdown, selection },
     global: { stubs: { ModalDialog: { template: '<div><slot /></div>' } } }
   })
+  // Den Kontext baut der Dialog, sobald die Prompttexte aus dem Vertrag da sind (cli-aufrufe/22).
+  await flushPromises()
   await wrapper.get('textarea').setValue('Warum?')
   const preview = wrapper.get('pre').text()
   expect(preview).toContain('Warum?')

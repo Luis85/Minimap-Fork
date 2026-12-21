@@ -35,7 +35,7 @@ import { createEnvironmentOpener } from '../environment'
 import { broadcaster } from '../page/publish'
 import { composeQuitting } from './quit-parts'
 import { createLifecycle } from './lifecycle'
-import { closeBehavior, showOnActivate } from './window-lifecycle'
+import { APP_USER_MODEL_ID, closeBehavior, showOnActivate } from './window-lifecycle'
 import { logUncaught, createStartReport, processLog, processStartClock } from '../diagnostics'
 import { failStart, type StartFailure } from './start-failure'
 import { createRouter } from '../ipc/router'
@@ -57,9 +57,6 @@ import { guardEveryPage } from '../page/page-guards'
 import { followWorkflow } from '../workflow'
 import { workContextParts } from './work-context-parts'
 import type { AppParts } from './app-parts'
-
-/** Wie `appId` in electron-builder.yml: Taskleiste und Blinken gehören so zum Programm Minimap. */
-const APP_USER_MODEL_ID = 'io.github.michaelkayos.minimap'
 
 /**
  * Baut den Hauptprozess und startet ihn, sobald die Hülle bereit ist. Einmal je
@@ -298,6 +295,7 @@ function build(parts: AppParts, shell: AppShell<AppIpcEvent>, failure: StartFail
         log,
         terminalAllowed: policy.automation,
         nativeFolders,
+        gitCli,
         changed: tray.refresh
       },
       { board, sessions, nativeSessions, worktrees: { ...worktrees, prepare: preparation.prepare } },

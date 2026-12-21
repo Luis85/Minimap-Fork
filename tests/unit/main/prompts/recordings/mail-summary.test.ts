@@ -2,17 +2,16 @@
  * Aufzeichnung des heutigen Texts (cli-aufrufe/14): Rat und Mail der nativen Sessions (`main/sessions/mail-journal.ts`).
  * - `question`: die Frage an ein Ziel, Herkunft als JSON, Rolle oder Anweisung eines neuen Ziels, Text; ohne
  *   eigenen Wortlaut, darum nur `.en`.
- * - `synthesis`: die Zusammenfassung mit `nativeMail.summaryPrompt` aus dem Katalog der UI je Sprache und den Antworten
- *   als JSON (Antwort je Stimme auf 3 600 Zeichen gekürzt).
+ * - `synthesis`: die Zusammenfassung mit `mail.summary` aus dem Katalog der Prompttexte je Sprache (cli-aufrufe/22,
+ *   vorher `nativeMail.summaryPrompt` im Katalog der UI, gleicher Wortlaut) und den Antworten als JSON (Antwort je
+ *   Stimme auf 3 600 Zeichen gekürzt). Der wörtliche Test der Zusammenfassung, den 22 verlangt.
  */
-import { afterEach, it } from 'vitest'
+import { it } from 'vitest'
 import { parse } from 'valibot'
 import { question, synthesis } from '@src/main/sessions/mail-journal'
 import { mailJob } from '@src/shared/sessions/native-mail'
-import { useLanguage } from '@src/shared/i18n/current'
+import { catalogueTexts } from '@src/shared/prompts/text-of'
 import { expectGolden } from '@tests/unit/shared/prompts/golden'
-
-afterEach(() => useLanguage('de'))
 
 const ids = {
   job: '0b6f3c1e-6a43-4b8e-9d1b-1f2a3b4c5d6e',
@@ -68,6 +67,8 @@ it('Frage an ein neues Ziel mit Anweisung', () => {
 })
 
 it.each(['de', 'en'] as const)('Zusammenfassung mit einer nicht aufgenommenen Stimme (%s)', (language) => {
-  useLanguage(language)
-  expectGolden(`mail-summary/zusammenfassung.${language}.txt`, synthesis(job, job.summaries[0]!))
+  expectGolden(
+    `mail-summary/zusammenfassung.${language}.txt`,
+    synthesis(job, job.summaries[0]!, catalogueTexts(language))
+  )
 })
