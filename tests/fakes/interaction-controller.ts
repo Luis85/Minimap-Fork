@@ -32,6 +32,11 @@ export interface FakeInteractionController extends InteractionController {
 const ownerKey = ({ environmentId, principal, sessionId }: InteractionCaller) =>
   JSON.stringify([environmentId, principal, sessionId])
 
+type AppToolRequest = Extract<
+  InteractionRequest,
+  { tool: 'list_templates' | 'get_template' | 'create_from_template' | 'get_docs' | 'define_component' }
+>
+
 function brandedId(text: string): InteractionId {
   const id = interactionIdFrom(text)
   if (!id) throw new Error(`Keine Interaktions-ID: ${text}`)
@@ -143,16 +148,24 @@ export function fakeInteractionController(): FakeInteractionController {
       case 'update_interaction':
       case 'close_interaction':
         return byId(caller, request.input.interactionId)
-      // Der Katalog (Ticket 13) läuft in der App vor dem Controller; der Ersatz bestätigt nur den Weg über die Pipe.
+      default:
+        return appTool(request)
+    }
+  }
+
+  // Werkzeuge, die in der App vor dem Controller laufen; der Ersatz bestätigt nur den Weg über die Pipe.
+  function appTool(request: AppToolRequest) {
+    switch (request.tool) {
+      // Der Katalog (Ticket 13).
       case 'list_templates':
         return { value: { templates: [] } }
       case 'get_template':
       case 'create_from_template':
         return refuse('unsupported', '/id')
-      // Die Doku (Ticket 14) liegt in der App ebenfalls vor dem Controller.
+      // Die Doku (Ticket 14).
       case 'get_docs':
         return { value: { path: request.input.path ?? 'index' } }
-      // Eigene Komponenten (Ticket 59) ebenso; der Ersatz bestätigt nur den Weg über die Pipe.
+      // Eigene Komponenten (Ticket 59).
       case 'define_component':
         return { value: { componentId: request.input.definition.id, version: request.input.definition.version } }
     }

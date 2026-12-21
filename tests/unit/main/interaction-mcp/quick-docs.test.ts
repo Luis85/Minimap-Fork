@@ -57,6 +57,10 @@ afterEach(async () => {
 /** Die elf Basistypen aus quick.mjs all (ohne style und architecture) mit ihren abgewiesenen Inhalten. */
 const BASE = { choice, budget, scope, sources, matrix, batch, bug, handoff, grilling, quiz, report }
 
+const recordOf = (value: unknown): Record<string, unknown> => (isRecord(value) ? value : {})
+/** Typen, die ohne Antwort gleich veröffentlicht sind. */
+const INFORMATIONAL: ReadonlySet<string> = new Set(['quiz', 'report', 'architecture'])
+
 describe('Typauskunft über MCP', () => {
   it('get_capabilities nennt die Typen mit Handler und die Fassung der Doku', async () => {
     const agent = await harness.agent()
@@ -70,16 +74,15 @@ describe('Typauskunft über MCP', () => {
     const agent = await harness.agent()
     // Ticket 60: Das Beispiel von quick/component verwendet die Definition aus dem Beispiel von definitions.
     const definitions = (await agent.call('get_docs', { path: 'definitions' })).structured
-    const define = isRecord(definitions['example']) ? definitions['example'] : {}
-    const saved = await agent.call('define_component', isRecord(define['arguments']) ? define['arguments'] : {})
+    const define = recordOf(definitions['example'])
+    const saved = await agent.call('define_component', recordOf(define['arguments']))
     expect(saved.structured).toMatchObject({ state: 'saved' })
     for (const type of QUICK_TYPE_NAMES) {
       const doc = (await agent.call('get_docs', { path: `quick/${type}` })).structured
-      const call = isRecord(doc['example']) && isRecord(doc['example']['call']) ? doc['example']['call'] : {}
-      const created = await agent.call('create_interaction', isRecord(call['arguments']) ? call['arguments'] : {})
+      const call = recordOf(recordOf(doc['example'])['call'])
+      const created = await agent.call('create_interaction', recordOf(call['arguments']))
       expect(created, type).toMatchObject({ isError: false, structured: { version: 1 } })
-      const informational = type === 'quiz' || type === 'report' || type === 'architecture'
-      expect(created.structured['state'], type).toBe(informational ? 'published' : 'pending')
+      expect(created.structured['state'], type).toBe(INFORMATIONAL.has(type) ? 'published' : 'pending')
     }
     const listed = (await agent.call('list_interactions')).structured['interactions']
     expect(listed).toHaveLength(QUICK_TYPE_NAMES.length)

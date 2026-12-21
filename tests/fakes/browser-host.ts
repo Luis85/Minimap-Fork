@@ -13,8 +13,13 @@ import type {
   DocumentRef,
   FrozenId,
   Geometry,
-  GuestAddress
+  GuestAddress,
+  GuestControl
 } from '../../src/main/ports/browser-host'
+
+type GuestInteraction = Parameters<GuestControl>[1]
+type PageInteraction = Extract<GuestInteraction, { kind: 'viewport' | 'scroll' }>
+type FieldInteraction = Extract<GuestInteraction, { kind: 'type' | 'select' }>
 
 /** Ein Element der nachgebauten Seite: Rahmen im Viewport, Rolle und Name. */
 export interface FakeElement {
@@ -169,6 +174,34 @@ export function fakeBrowserHost({ hangsAfterCrash = false }: FakeOptions = {}): 
     if (tab.crashed) return hangsAfterCrash ? new Promise<never>(() => {}) : Promise.resolve(refused('crashed'))
     if (document.documentEpoch !== tab.epoch) return Promise.resolve(refused('stale-document'))
     return Promise.resolve(answer(tab))
+  }
+
+  /** Layoutgröße und Scrollen: ohne Element der Seite. */
+  function pageInteraction(tab: FakeTab, action: PageInteraction, at: string): true {
+    if (action.kind === 'scroll') {
+      calls.push(`interact ${at} ${action.deltaY}${action.at ? ` @${action.at.x},${action.at.y}` : ''}`)
+      return true
+    }
+    if (tab.geometry && 'rect' in tab.geometry)
+      tab.geometry = { ...tab.geometry, layout: { width: action.width, height: action.height } }
+    calls.push(`interact ${at} ${action.width}x${action.height}`)
+    return true
+  }
+
+  /** Text in ein einfaches Feld oder genau eine Option einer Auswahlliste nach ihrem Namen. */
+  function fieldInteraction(action: FieldInteraction, at: string): true | Refused<BrowserReason> {
+    const element = elementOf(action.node)
+    if (action.kind === 'type') {
+      if (element?.field !== 'text') return refused<BrowserReason>('failed')
+      calls.push(`interact ${at} ${action.node} ${action.text.length}`)
+      return true
+    }
+    const found = (element?.field === 'select' ? (element.options ?? []) : []).filter(
+      (option) => option.trim() === action.label.trim()
+    )
+    if (found.length !== 1) return refused<BrowserReason>('failed')
+    calls.push(`interact ${at} ${action.node}`)
+    return true
   }
 
   function close(tabId: string): void {
@@ -352,28 +385,8 @@ export function fakeBrowserHost({ hangsAfterCrash = false }: FakeOptions = {}): 
       return cdp(document, (tab) => {
         if (!allowed()) return refused<BrowserReason>('blocked-origin')
         const at = `${document.tabId} ${action.kind}`
-        if (action.kind === 'viewport') {
-          if (tab.geometry && 'rect' in tab.geometry)
-            tab.geometry = { ...tab.geometry, layout: { width: action.width, height: action.height } }
-          calls.push(`interact ${at} ${action.width}x${action.height}`)
-          return true
-        }
-        if (action.kind === 'scroll') {
-          calls.push(`interact ${at} ${action.deltaY}${action.at ? ` @${action.at.x},${action.at.y}` : ''}`)
-          return true
-        }
-        const element = elementOf(action.node)
-        if (action.kind === 'type') {
-          if (element?.field !== 'text') return refused<BrowserReason>('failed')
-          calls.push(`interact ${at} ${action.node} ${action.text.length}`)
-          return true
-        }
-        const found = (element?.field === 'select' ? (element.options ?? []) : []).filter(
-          (option) => option.trim() === action.label.trim()
-        )
-        if (found.length !== 1) return refused<BrowserReason>('failed')
-        calls.push(`interact ${at} ${action.node}`)
-        return true
+        if (action.kind === 'viewport' || action.kind === 'scroll') return pageInteraction(tab, action, at)
+        return fieldInteraction(action, at)
       })
     },
     focusHost(tabId) {

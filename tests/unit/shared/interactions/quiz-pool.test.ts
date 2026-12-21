@@ -75,18 +75,7 @@ describe('Pool: reproduzierbare Auswahl und Reihenfolge', () => {
     const attempt = started.run.attempt!
     expect(attempt.seed).toBe('s-1')
     expect(attempt.order).toEqual(drawOrder(content, quiz, 's-1'))
-    let run: QuizRunState = started.run
-    for (const id of attempt.order) {
-      const task = quiz.tasks.find((each) => each.id === id)!
-      const value = task.kind === 'true_false' ? true : task.kind === 'single' ? 'again' : '1'
-      for (const action of [
-        { type: 'answer', taskId: id, value },
-        { type: 'check', taskId: id }
-      ] as const) {
-        const next = applyQuizAction(quiz, run, action, () => false, context)
-        if (!('reason' in next)) run = next.run
-      }
-    }
+    const run = answeredAndChecked(started.run, attempt.order, context)
     const submitted = applyQuizAction(quiz, run, { type: 'submit' }, () => false, context)
     if ('reason' in submitted) throw new Error(submitted.reason)
     expect(submitted.run.quiz?.attempts[0]?.seed).toBe('s-1')
@@ -96,6 +85,29 @@ describe('Pool: reproduzierbare Auswahl und Reihenfolge', () => {
     expect(retried.run.attempt?.order.every((id) => attempt.order.includes(id))).toBe(true)
   })
 })
+
+const guessFor = (task: (typeof quiz.tasks)[number]) =>
+  task.kind === 'true_false' ? true : task.kind === 'single' ? 'again' : '1'
+
+/** Beantwortet und prüft jede Aufgabe des Versuchs der Reihe nach, mit einer festen Antwort je Art. */
+function answeredAndChecked(
+  start: QuizRunState,
+  order: readonly string[],
+  context: Parameters<typeof applyQuizAction>[4]
+): QuizRunState {
+  let run = start
+  for (const id of order) {
+    const value = guessFor(quiz.tasks.find((each) => each.id === id)!)
+    for (const action of [
+      { type: 'answer', taskId: id, value },
+      { type: 'check', taskId: id }
+    ] as const) {
+      const next = applyQuizAction(quiz, run, action, () => false, context)
+      if (!('reason' in next)) run = next.run
+    }
+  }
+  return run
+}
 
 describe('Pool: Vorabprüfung beim Anlegen', () => {
   it('nimmt das Beispiel an', () => {
