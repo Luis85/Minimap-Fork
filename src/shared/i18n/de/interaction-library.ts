@@ -48,6 +48,7 @@ export const interactionLibrary = {
   cancel: 'Abbrechen',
   saved: 'Gespeichert',
   remove: 'Entfernen',
+  removeForever: 'Endgültig entfernen',
   checked: 'Geprüft',
   blocked: 'Gesperrt',
   rejected: 'Abgewiesene Dateien',

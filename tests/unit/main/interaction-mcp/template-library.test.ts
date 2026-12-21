@@ -29,10 +29,19 @@ function setup(repository: Record<string, string> = {}) {
       const written = await disk.writeText(environment, entry, String(data), 'absent')
       return 'version' in written ? written : { reason: written.reason === 'exists' ? 'exists' : 'failed' }
     },
-    remove: async () => 'removed'
+    // Löscht wirklich und prüft `expect` wie der Node-Adapter; jeder Aufruf steht in `removed`.
+    remove: async (environment, entry, options) => {
+      removed.push({ entry, ...(options?.expect && { expect: options.expect }) })
+      const read = await disk.readText(environment, entry)
+      if ('reason' in read) return { reason: 'missing' }
+      if (options?.expect && options.expect.version !== read.version) return { reason: 'changed' }
+      ;(disk.contents() as Map<string, Uint8Array>).delete(entry)
+      return 'removed'
+    }
   }
+  const removed: { entry: string; expect?: { version: string } }[] = []
   const library = createTemplateLibrary({ appData, files, sameEnvironment: (a, b) => a === b })
-  return { library, stored, disk }
+  return { library, stored, disk, removed }
 }
 
 describe('Eigene Vorlagen (Ticket 23)', () => {
@@ -104,5 +113,27 @@ describe('Eigene Vorlagen (Ticket 23)', () => {
     expect(await library.remove('/projekt', 'project.pilot')).toBe(true)
     expect((await library.list('/projekt')).templates).toEqual([])
     expect(await library.remove('/projekt', 'decision')).toEqual({ reason: 'invalid_input', path: '/id' })
+  })
+
+  it('entfernt eine Teamvorlage aus genau der gelesenen Datei, auch wenn ihr Name nicht errechnet ist (B24 A)', async () => {
+    const { library, disk, removed } = setup({
+      '.minimap/templates/review.json': JSON.stringify(made('team', 'Review'))
+    })
+    expect(await library.remove('/projekt', 'team.review')).toBe(true)
+    expect(removed.map(({ entry }) => entry)).toEqual(['.minimap/templates/review.json'])
+    expect(removed[0]?.expect?.version).toEqual(expect.any(String))
+    expect([...disk.contents().keys()]).not.toContain('.minimap/templates/review.json')
+  })
+
+  it('entfernt nie die Datei einer anderen Vorlage, deren Name zur ID passt (B24 B)', async () => {
+    const { library, disk } = setup({
+      '.minimap/templates/a.json': JSON.stringify(made('team', 'B')),
+      '.minimap/templates/b-v1.json': JSON.stringify(made('team', 'C'))
+    })
+    expect(await library.remove('/projekt', 'team.b')).toBe(true)
+    const left = [...disk.contents().keys()]
+    expect(left).not.toContain('.minimap/templates/a.json')
+    expect(left).toContain('.minimap/templates/b-v1.json')
+    expect((await library.list('/projekt')).templates.map(({ id }) => id)).toEqual(['team.c'])
   })
 })

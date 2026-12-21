@@ -39,6 +39,7 @@ export const interactionLibrary: InteractionLibraryMessages = {
   cancel: 'Cancel',
   saved: 'Saved',
   remove: 'Remove',
+  removeForever: 'Remove permanently',
   checked: 'Checked',
   blocked: 'Blocked',
   rejected: 'Rejected files',
