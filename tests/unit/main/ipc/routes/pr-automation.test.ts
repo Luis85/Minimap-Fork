@@ -9,7 +9,7 @@ import { automaticLimit } from '@src/main/autopilot'
 import { incrementReader } from '@src/main/pull-requests/automatic'
 import { loadState, saveState } from '@src/main/pull-requests/state'
 import { prAutomation } from '@src/main/ipc/routes/pr-automation'
-import { absolutePath } from '@src/shared/brands'
+import { absolutePath, entryPath } from '@src/shared/brands'
 import { prDefaults } from '@src/shared/autopilot/pr-options'
 import { environmentFiles } from '@src/main/adapters/node-files/text-files'
 import { nodeGitFiles } from '@src/main/adapters/node-files/git-files'
@@ -27,7 +27,7 @@ vi.mock('@src/main/pull-requests', async (original) => ({
 const id = 'pr-1'
 const branch = 'feature/csv'
 const head = 'a'.repeat(40)
-const file = 'ticket.md'
+const file = entryPath('ticket.md')
 const checkout = { changes: 0, conflicts: 0, ahead: null, behind: null, operation: null }
 
 async function setup(clean: (cleanup: () => Promise<void>) => void) {

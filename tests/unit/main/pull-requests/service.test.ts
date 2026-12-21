@@ -13,7 +13,7 @@ it('legt im echten Git-Projekt je Branch nur einen Draft an und merkt Rang und p
     const input = { title: 'CSV', description: 'Umlaute', branch: 'feature/csv', base: 'main', tickets: [], contextId }
     const noDisk = createPullRequests({
       ...parts,
-      files: { ...environmentFiles, writeText: async () => ({ reason: 'no-space' }) }
+      files: { ...parts.files, writeText: async () => ({ reason: 'no-space' }) }
     })
     expect(await noDisk.create(root, input)).toEqual({ reason: 'unavailable' })
     const first = ok(await service.create(root, input))

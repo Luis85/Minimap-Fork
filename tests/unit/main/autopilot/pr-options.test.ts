@@ -1,7 +1,7 @@
 import { jsonPullRequests } from '@src/main/adapters/app-data/pull-request-profile'
 import { describe, it, expect } from 'vitest'
 import { memoryAppData } from '@tests/fakes/app-data'
-import { readOptions, writeOptions } from '@src/main/autopilot/pr-options'
+import { readOptions, writeOptions, automaticLimit } from '@src/main/autopilot/pr-options'
 import { effectiveOptions, prDefaults, type PrOptionReply } from '@src/shared/autopilot/pr-options'
 
 function policy(result: PrOptionReply) {
@@ -20,6 +20,19 @@ describe('Lokale Vorgaben für die PR-Übergabe', () => {
       request: false,
       agentReview: false
     })
+  })
+  it('trennt eine ausdrückliche Betriebsart von der Freigabe ohne eigene Richtlinie', () => {
+    const profile = jsonPullRequests(memoryAppData().appData)
+    const limit = () => automaticLimit(profile, 'one', 'a', 'work')
+    expect(limit()).toBe(4)
+    const input = { id: 'a', contextId: 'work', scope: 'project' as const }
+    writeOptions(profile, 'one', { ...input, revision: 0, options: prDefaults })
+    expect(limit()).toBe(0)
+    writeOptions(profile, 'one', { ...input, revision: 1, options: { ...prDefaults, mode: 'automatic', parallel: 2 } })
+    expect(limit()).toBe(2)
+    writeOptions(profile, 'one', { ...input, scope: 'pr', revision: 2, options: { ...prDefaults, mode: 'manual' } })
+    expect(limit()).toBe(0)
+    expect(automaticLimit(profile, 'one', 'b', 'work')).toBe(2)
   })
   it('vererbt in den Stand und den PR und begrenzt Ressourcen mit der Projektvorgabe', () => {
     const { appData } = memoryAppData()
