@@ -2,19 +2,12 @@
 // die PR-Datei und die lokale Auswahl schreibt Minimap selbst.
 import { byRole, expect, find, test } from '../../support/harness.mjs'
 import { nordlicht } from '../../support/nordlicht.mjs'
-import {
-  openBacklog,
-  useStartState,
-  usePackageRepo,
-  packageDraft,
-  markedPackageTickets,
-  autopilotRuns
-} from './ausgangslage.mjs'
+import { openBacklog, useStartState, usePackageRepo, markedPackageTickets } from './ausgangslage.mjs'
 
-nordlicht(({ openProject, startPage }) => {
+nordlicht(({ startPage }) => {
   test.describe('Backlog steuern › Ein Inkrement planen', () => {
     useStartState()
-    usePackageRepo(startPage)
+    const repo = usePackageRepo(startPage)
     // 1. Im Backlog ein Paket beginnen → Name und offene Tickets sind verfügbar.
     // 2. Alpha als Paket „Lieferung“ speichern → unveröffentlichter Draft in derselben Arbeitskopie.
     // 3. Das Paket vormerken → beide offenen Tickets stehen in der lokalen Auswahl.
@@ -22,7 +15,7 @@ nordlicht(({ openProject, startPage }) => {
     test('Das Arbeitspaket erhält einen lokalen Draft und merkt nur die gewählten Tickets vor', async () => {
       test.setTimeout(120000)
       await test.step('Paket im Backlog beginnen', async () => {
-        await openProject()
+        await repo.open()
         await openBacklog()
         await byRole('button', 'Arbeitspaket').click()
         await expect(byRole('textbox', 'Name des Arbeitspakets')).toBeVisible()
@@ -32,7 +25,7 @@ nordlicht(({ openProject, startPage }) => {
         await byRole('checkbox', 'Alpha').check()
         await byRole('button', 'Arbeitspaket erstellen').click()
         await expect(byRole('button', 'PR öffnen · Lieferung')).toBeVisible({ timeout: 30000 })
-        const draft = await packageDraft()
+        const draft = await repo.draft()
         expect(draft).toContain('github: null')
         expect(draft).toContain('.scratch/alpha/issues/02-zwei.md')
         expect(draft).toContain('.scratch/alpha/issues/03-drei.md')
@@ -48,7 +41,7 @@ nordlicht(({ openProject, startPage }) => {
         await find('summary=Tickets auswählen').click()
         await byRole('checkbox', 'Drei').uncheck()
         await expect.poll(markedPackageTickets).toEqual(['.scratch/alpha/issues/02-zwei.md'])
-        expect(await autopilotRuns()).toEqual([])
+        expect(await repo.runs()).toEqual([])
       })
     })
   })
