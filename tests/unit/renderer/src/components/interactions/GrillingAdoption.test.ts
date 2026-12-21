@@ -143,4 +143,13 @@ describe('Fragerunde nach dem Senden', () => {
       target: { kind: 'ticket', path: ticket }
     })
   })
+
+  // Ticket 38/1: Bei einer Konfiguration gehört die Stelle zum Ziel; der Kopf nennt Datei und Mitglied.
+  it('nennt bei einer Konfiguration Datei und Stelle des Mitglieds', () => {
+    const config = { kind: 'config' as const, path: 'tsconfig.json', pointer: '/compilerOptions/strict' }
+    const { wrapper } = mountBlock({ ...item, grilling: { ...grilling, document: config } })
+    const head = wrapper.get('[data-test="grilling-adoption"] .head').text()
+    expect(head).toContain('tsconfig.json')
+    expect(head).toContain('/compilerOptions/strict')
+  })
 })
