@@ -35,6 +35,8 @@ const recipient = computed(() => {
   const session = sessions.sessions?.find((row) => row.id === props.item.sessionId)
   return messages.value.interactions.recipient(session && titleOf(session))
 })
+// Zeigt ein anderes Fenster den Bericht, bleiben Prüfen und Übernehmen hier gesperrt.
+const elsewhere = computed(() => props.item.shownHere === false)
 const shown = computed(() => (phase.value === 'review' || phase.value === 'writing' ? preview.value : undefined))
 </script>
 
@@ -78,7 +80,7 @@ const shown = computed(() => (phase.value === 'review' || phase.value === 'writi
         <button
           type="button"
           class="button primary"
-          :disabled="phase === 'writing'"
+          :disabled="phase === 'writing' || elsewhere"
           data-test="ticket-confirm"
           @click="confirm"
         >
@@ -87,7 +89,13 @@ const shown = computed(() => (phase.value === 'review' || phase.value === 'writi
       </div>
     </template>
     <div v-else-if="phase !== 'writing'" class="actions">
-      <button type="button" class="button" :disabled="!picks.length" data-test="ticket-review" @click="review()">
+      <button
+        type="button"
+        class="button"
+        :disabled="!picks.length || elsewhere"
+        data-test="ticket-review"
+        @click="review()"
+      >
         {{ t.ticketReview }}
       </button>
     </div>

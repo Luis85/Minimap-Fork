@@ -148,6 +148,22 @@ describe('Folgeauftrag im Baustein report', () => {
     expect(wrapper.get('[data-test="ticket-version"]').text()).toBe('Aus Version 2 · Neue Datei')
   })
 
+  // Zeigt ein anderes Fenster den Bericht, sind Prüfen und Übernehmen hier gesperrt.
+  it('zeigt ein anderes Fenster den Bericht, lassen sich Entwurf und Übernehmen hier nicht auslösen', async () => {
+    const { wrapper, api } = mount()
+    await flushPromises()
+    await wrapper.get('[data-test="pick-server"]').setValue(true)
+    await wrapper.get('[data-test="ticket-review"]').trigger('click')
+    await flushPromises()
+    await wrapper.setProps({ item: { ...itemOf(), shownHere: false } })
+    await flushPromises()
+    expect(wrapper.get<HTMLButtonElement>('[data-test="ticket-confirm"]').element.disabled).toBe(true)
+    await wrapper.get('[data-test="ticket-cancel"]').trigger('click')
+    await flushPromises()
+    expect(wrapper.get<HTMLButtonElement>('[data-test="ticket-review"]').element.disabled).toBe(true)
+    expect(api.interactionReport.ticket).not.toHaveBeenCalled()
+  })
+
   it('ein geänderter Stand der Datei steht als Wort da und zeigt die Vorschau neu', async () => {
     const { wrapper, api } = mount()
     api.interactionReport.ticket.mockResolvedValue({ reason: 'conflict', path: '/fileVersion' })
