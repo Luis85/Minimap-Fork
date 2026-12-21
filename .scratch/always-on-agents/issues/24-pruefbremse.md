@@ -1,5 +1,5 @@
 ---
-stage: build
+stage: verify
 ---
 
 # 24: Prüfbremse
@@ -16,9 +16,9 @@ Plan: [specs/rechneruebergreifend.md](../specs/rechneruebergreifend.md), Q96.
 
 ## Abnahmekriterien
 
-- [ ] Lokale Einstellung „Prüfbremse“, ab Werk 5, 0 = ohne Grenze.
+- [x] Lokale Einstellung „Prüfbremse“, ab Werk 5, 0 = ohne Grenze.
   - Prüfung: standard · Unit-Test der Einstellungen · manual
-- [ ] Gezählt werden Tickets mit Autopilot-Worktree dieses Rechners in einer Prüfspalte, deren Branch nicht in den ausgecheckten Branch gemergt ist (Prüfung aus ADR 0016, auch Squash-Merge); bei erreichter Zahl kein Abholen und Zustand „wartet auf Prüfung (n)“.
+- [x] Gezählt werden Tickets mit Autopilot-Worktree dieses Rechners in einer Prüfspalte, deren Branch nicht in den ausgecheckten Branch gemergt ist (Prüfung aus ADR 0016, auch Squash-Merge); bei erreichter Zahl kein Abholen und Zustand „wartet auf Prüfung (n)“.
   - Prüfung: standard · Unit-Tests der Zählung und des Wächters · manual
 
 ## Comments
@@ -28,3 +28,5 @@ Plan: [specs/rechneruebergreifend.md](../specs/rechneruebergreifend.md), Q96.
 2026-12-21: Gebaut in Welle 2 (8b4570244), gemeinsame Prüfung in [PR 296](https://github.com/MichaelKayos/Minimap/pull/296).
 
 Erste Integrationsläufe: [Schnellprüfung](https://github.com/MichaelKayos/Minimap/actions/runs/50772290630/job/156677706049) meldete „Unused type exports: SyncResult“, [Typprüfung](https://github.com/MichaelKayos/Minimap/actions/runs/50773286897/job/156681020074) „cleanup.test.ts(13,3): error TS2532: Object is possibly undefined“. Beides korrigiert. Windows-E2E abgebrochen nach Zeitüberschreitungen. Der Einzeltest mcp-endpunkt-endet-mit-der-app scheitert auch auf der unveränderten Basis d41ea2072 mit „Test timeout of 45000ms exceeded“.
+
+2026-12-21: [CI grün für 5c0e1b0f6](https://github.com/MichaelKayos/Minimap/actions/runs/50779960722). Alle drei Linux-E2E-Teile, Unit-Tests, Build, ESLint, Coverage und fallow bestanden. Lokal bestanden quality:change gegen d41ea2072 und beide E2E-Fälle „Tickets ohne Klick starten lassen“. Die letzte inkrementelle Schnellprüfung ist grün. Im breiten Windows-Lauf scheiterte ein Symlink an EPERM (auch auf der Basis). Der Zeitablauf in start-ticket-revision.test.ts („Test timed out in 5000ms“) trat im Einzellauf nicht mehr auf, alle zehn Tests bestanden.
