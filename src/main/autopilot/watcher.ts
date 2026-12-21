@@ -166,6 +166,10 @@ export function createAutopilot(deps: AutopilotDependencies) {
     return queueFor(fresh, current)
   }
 
+  function pendingTickets(folder: Folder | undefined, candidates: string[], synced: boolean) {
+    return folder && deps.sync ? folder.sync.pick(candidates, synced) : candidates
+  }
+
   /** Entscheidet nach einer Lesung: Gedächtnis aufräumen, starten, Stand melden. */
   function decide(environmentPath: AbsolutePath, found: Look | undefined, synced: boolean): void {
     const config = store.config(environmentPath)
@@ -223,7 +227,7 @@ export function createAutopilot(deps: AutopilotDependencies) {
     }
     const facts = { queue, config, memory, starting, settling, waiting, running, reserved }
     const candidates = ticketsToStart(facts)
-    for (const ticket of folder && deps.sync ? folder.sync.pick(candidates, synced) : candidates) {
+    for (const ticket of pendingTickets(folder, candidates, synced)) {
       const settings = selectedSettings(ticket, queue, config, () => currentQueue(environmentPath))
       if (settings)
         void store.writing(environmentPath, () => launch(environmentPath, ticket, { manual: false, settings }))

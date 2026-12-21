@@ -5,7 +5,7 @@ import type { PrReply } from '../../ports/pull-request-git'
 import type { GitHubCall } from './publish-github'
 import type { GitCall } from './publish-status'
 import { remote, paired, compare } from './pr-local'
-import { api, item, readPull } from './pr-remote'
+import { api, item, readPull, sameBranches } from './pr-remote'
 
 type Comment = Extract<PrRemote, { op: 'comment' }>
 const user = v.object({ login: v.string() })
@@ -43,12 +43,21 @@ async function send(gh: GitHubCall, pr: PullRequest, input: Comment): Promise<Pr
     if (result.some((row) => row.id === input.reply && !row.in_reply_to_id)) found = true
     if (result.length === 100) continue
     if (!found) return { reason: 'missing' }
-    const destination = input.reply === null ? path : pull + '/' + input.reply + '/replies'
-    const answer = await api(gh, destination, '-X', 'POST', '-f', 'body=' + input.body)
-    if (!v.is(comment, answer) || !identical(answer, input)) return { reason: 'unavailable' }
-    return { value: pr }
+    return post(gh, pr, input, path, pull)
   }
   return { reason: 'unsupported' }
+}
+async function post(
+  gh: GitHubCall,
+  pr: PullRequest,
+  input: Comment,
+  path: string,
+  pull: string
+): Promise<PrReply<PullRequest>> {
+  const destination = input.reply === null ? path : pull + '/' + input.reply + '/replies'
+  const answer = await api(gh, destination, '-X', 'POST', '-f', 'body=' + input.body)
+  if (!v.is(comment, answer) || !identical(answer, input)) return { reason: 'unavailable' }
+  return { value: pr }
 }
 
 async function pair(
@@ -62,17 +71,18 @@ async function pair(
   const local = await compare(run, env, pr)
   if ('reason' in local) return local
   if (local.value.head !== input.head || local.value.base !== input.base) return { reason: 'stale' }
+  return pairRemote(gh, pr, input)
+}
+async function pairRemote(
+  gh: GitHubCall,
+  pr: PullRequest,
+  input: Extract<PrRemote, { op: 'pair' }>
+): Promise<PrReply<PullRequest>> {
   const row = await readPull(gh, input.repository, input.number)
   if (!row) return { reason: 'offline' }
   if (row.state !== 'open' || row.head.repo?.full_name.toLowerCase() !== input.repository.toLowerCase())
     return { reason: 'forbidden' }
-  if (
-    row.head.sha !== input.head ||
-    row.base.sha !== input.base ||
-    row.head.ref !== pr.branch ||
-    row.base.ref !== pr.base
-  )
-    return { reason: 'stale' }
+  if (!sameBranches(row, pr, input)) return { reason: 'stale' }
   return { value: { ...pr, github: item(input.repository, row).github, approval: null } }
 }
 
@@ -87,6 +97,13 @@ async function syncText(
   if (input.op === 'push' && body === input.local) return { value: pr }
   if (body !== input.previous) return { reason: 'conflict' }
   if (input.op === 'pull') return { value: { ...pr, description: body, approval: null } }
+  return updateDescription(gh, pr, input)
+}
+async function updateDescription(
+  gh: GitHubCall,
+  pr: PullRequest,
+  input: Extract<PrRemote, { op: 'pull' | 'push' }>
+): Promise<PrReply<PullRequest>> {
   const result = await api(
     gh,
     'repos/' + input.repository + '/pulls/' + input.number,
@@ -115,6 +132,13 @@ export async function interact(
   if (!origin || origin.repository !== input.repository) return { reason: 'forbidden' }
   if (input.op === 'pair') return pair(run, gh, env, pr, input)
   if (!matches(pr, input)) return { reason: 'stale' }
+  return authenticatedInteraction(gh, pr, input)
+}
+async function authenticatedInteraction(
+  gh: GitHubCall,
+  pr: PullRequest,
+  input: Exclude<PrRemote, { op: 'pair' | 'unpair' }>
+): Promise<PrReply<PullRequest>> {
   const authenticated = await api(gh, 'user')
   if (!v.is(user, authenticated)) return { reason: 'offline' }
   if (authenticated.login !== input.login) return { reason: 'forbidden' }
