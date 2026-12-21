@@ -41,7 +41,7 @@ const keptText = (part: Preview['kept'][number]): string => {
       </div>
     </div>
     <p v-if="preview.blocked" class="problem" role="status" :data-test="`blocked-${preview.blocked}`">
-      {{ words.blocks[preview.blocked] }} · {{ words.notCleanable }}
+      {{ words.templateBlocks[preview.blocked] }} · {{ words.notCleanable }}
     </p>
   </section>
 </template>

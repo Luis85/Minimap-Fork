@@ -11,7 +11,7 @@
  *
  * Private Teile nur nach ausdrücklicher Auswahl: Antworten (`answers`), der Lösungsschlüssel eines Quiz (`quizKey`)
  * und seine Versuche (`quizAttempts`). Ohne `quizKey` steht ein Quiz so im Export, wie der Rahmen es zeigt
- * (`quizFrameOf`): ohne Lösung, Erklärung, Beleg und Hinweistext.
+ * (`quizFrameOf`): ohne Lösung, Erklärung, Beleg und Hinweistext, und Versuche ohne Bewertung je Aufgabe.
  *
  * Eine Custom-Seite bringt eigenen Code mit. Der Export nimmt ihn nicht mit (weder `html` noch Paketpfad), dazu
  * nicht die erbetenen Dateien, Netzaufrufe und die App-Antwort; er kennzeichnet sie als aktiven Inhalt
@@ -28,6 +28,7 @@ import { QUICK_TYPE_NAMES } from '../quick'
 import { quizContentSchema } from '../quick/quiz-content'
 import { isRecord } from '../../util/as-object'
 import { quizFrameOf } from '../quick/quiz'
+import type { QuizScoreRecord } from '../quiz-attempt'
 import type { StoredVersion } from '../versions'
 
 /** `svg` und `model` nur für eine Architekturansicht (Ticket 52): eine Sicht als SVG und das Modell als JSON. */
@@ -196,14 +197,22 @@ const resultsOf = (events: readonly InteractionEvent[], version: number) =>
       : []
   )
 
-const attemptsOf = (view: CheckpointView | undefined, version: number): ExportedAttempt[] =>
+/** Die Bewertung ohne `tasks`: Status und Punkte je Aufgabe verrieten zu jeder Antwort die Lösung (B10). */
+function scoreWithoutKey(score: QuizScoreRecord): Record<string, unknown> {
+  if (score.state === 'no_scorable_tasks') return { state: score.state }
+  const { tasks: _tasks, ...total } = score
+  return structuredClone(total)
+}
+
+/** Die abgegebenen Versuche der Fassung; die Bewertung je Aufgabe nur mit dem Lösungsschlüssel (`keyed`). */
+const attemptsOf = (view: CheckpointView | undefined, version: number, keyed = false): ExportedAttempt[] =>
   (view?.quiz?.attempts ?? [])
     .filter((attempt) => attempt.quizVersion === version)
     .map(({ attemptId, mode, answers, score }) => ({
       attemptId,
       mode,
       answers: structuredClone(answers),
-      score: structuredClone(score)
+      score: keyed ? structuredClone(score) : scoreWithoutKey(score)
     }))
 
 /** Ob der Inhalt etwas nennt, das der Export ohne App nicht mitbringt. */
@@ -279,7 +288,7 @@ export function exportDocumentOf({ interaction, stored, view, selection, exporte
     selection: chosen,
     ...(chosen.answers && { answers: answersOf(interaction.events, stored.version) }),
     ...(chosen.quizAttempts && {
-      quizAttempts: attemptsOf(view, stored.version),
+      quizAttempts: attemptsOf(view, stored.version, chosen.quizKey),
       quizResults: resultsOf(interaction.events, stored.version)
     }),
     ...(isCustom(content) && { active: 'embedded_code' as const }),

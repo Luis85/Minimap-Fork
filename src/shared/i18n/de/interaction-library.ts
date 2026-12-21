@@ -43,7 +43,7 @@ export const interactionLibrary = {
   keptType: (type: string) => `Typ ${type}`,
   keptField: (name: string) => `Feld ${name}`,
   keptPath: (path: string) => `Pfad ${path}`,
-  blocks: {
+  templateBlocks: {
     embedded_code: 'Eingebetteter Code',
     component_definition: 'Komponente dieser Umgebung'
   } satisfies Record<TemplateBlock, string>,

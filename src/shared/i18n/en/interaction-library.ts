@@ -34,7 +34,7 @@ export const interactionLibrary: InteractionLibraryMessages = {
   keptType: (type: string) => `Type ${type}`,
   keptField: (name: string) => `Field ${name}`,
   keptPath: (path: string) => `Path ${path}`,
-  blocks: { embedded_code: 'Embedded code', component_definition: 'Component of this environment' },
+  templateBlocks: { embedded_code: 'Embedded code', component_definition: 'Component of this environment' },
   notCleanable: 'Cannot be cleaned',
   save: 'Save template',
   cancel: 'Cancel',
