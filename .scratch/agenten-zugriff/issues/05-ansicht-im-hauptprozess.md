@@ -10,15 +10,17 @@
 
 ## Abnahmekriterien
 
-- [ ] Vertragseintrag `view.changed` (Valibot) mit `PageContext`, nur Kennungen und kurze Texte; die Oberfläche sendet ihn bei jeder Änderung von `usePageContextStore().context`, höchstens alle 250 ms.
+- [x] Vertragseintrag `view.changed` (Valibot) mit `PageContext`, nur Kennungen und kurze Texte; die Oberfläche sendet ihn bei jeder Änderung von `usePageContextStore().context`, höchstens alle 250 ms.
   - Prüfung: standard · Unit-Test der Entprellung, Schema weist Fremdes ab · manual
-- [ ] Mit der Ansicht meldet die Oberfläche den Schalter „Seite mitsenden“ des Fensters (`included`); `accessFor` aus 07 liest ihn je Fenster (Q2).
+- [x] Mit der Ansicht meldet die Oberfläche den Schalter „Seite mitsenden“ des Fensters (`included`); `accessFor` aus 07 liest ihn je Fenster (Q2).
   - Prüfung: standard · Test: Schalter aus, eigener Agent bekommt `no-access` für dieses Fenster · manual
-- [ ] Der Hauptprozess hält je Fensterverbindung den letzten Stand und die Sichtbarkeit `shown`, `minimized`, `tray`, `unfocused`; mit dem Fenster-Bereich endet der Stand.
+- [x] Der Hauptprozess hält je Fensterverbindung den letzten Stand und die Sichtbarkeit `shown`, `minimized`, `tray`, `unfocused`; mit dem Fenster-Bereich endet der Stand.
   - Prüfung: standard · Test mit Fake-Fenster: Schließen entfernt den Stand · manual
-- [ ] `whichWindow` in `src/shared/` nach E6, Fälle als Tabelle: genannte Kennung, zuletzt fokussiertes der Umgebung, keine (`no-window`).
+- [x] `whichWindow` in `src/shared/` nach E6, Fälle als Tabelle: genannte Kennung, zuletzt fokussiertes der Umgebung, keine (`no-window`).
   - Prüfung: standard · `*.node.test.ts` deckt jede Zeile der Tabelle · manual
 - [ ] Die Oberfläche meldet typisierte Angaben für `ViewSubject` (Datei mit Zeile und Auswahl, Session mit Kennung und Status als Wort, Board mit Feature und Ticket, Raster mit Zahl je Status), nicht nur die Art der Seite.
   - Prüfung: review · Text der Ansicht nennt die Angaben · studio
 
 ## Comments
+
+- 2026-12-21 (Prüfung: Übergabe, Orchestrator): CI grün auf 2f6a7c3f5 ([Lauf 50675038144](https://github.com/MichaelKayos/Minimap/actions/runs/50675038144): Format, Typen, oxlint, ESLint, Unit-Tests mit Coverage, fallow, Build, E2E der betroffenen Specs unter Linux; HEAD b1a039ea1 ändert danach nur die Notiz in Ticket 17); lokal `node tests/e2e/run.mjs --affected=7918934d2` 190/190 bestanden, `npm run quality:change -- --base origin/main` ohne neue Befunde. Abgehakt: 05.1 Entprellung `tests/unit/renderer/src/sessions/view-report.node.test.ts` und `tests/unit/renderer/src/stores/page-context.test.ts`, Schema weist Fremdes ab `tests/unit/shared/agent-api/view.test.ts`, Route `tests/unit/main/ipc/routes/view.test.ts`; 05.2 `tests/unit/main/agent-api/view/view-handlers.test.ts` („Seite mitsenden“ aus: no-access für dieses Fenster) und `tests/unit/main/agent-api/access-register.test.ts`; 05.3 `tests/unit/main/view/views.test.ts` (Sichtbarkeit je Zustand, Schließen und Neuladen entfernen den Stand) und `tests/unit/main/windows/windows.view.test.ts`; 05.4 `tests/unit/shared/agent-api/which-window.node.test.ts` (Tabelle mit genannter Kennung, zuletzt fokussiertem, `no-window`, `outside-scope`). Offen: 05.5. Schema (`src/shared/agent-api/view.ts`) und `viewText` kennen Zeile und Auswahl einer Datei, aber die Oberfläche meldet für eine Datei nur `{ kind: 'file', entry }` (`src/renderer/src/stores/page-context.ts`, `file()`); Zeile und Auswahl des Editors fehlen. Session, Board und Raster melden ihre Angaben. Darum kein `stage`. Von Hand: eine Datei mit Auswahl öffnen und `view_show` lesen.
