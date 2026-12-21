@@ -127,7 +127,7 @@ it('verankert einen Interaktionsblock an seiner Stelle und zeigt ihn nicht noch 
   const shown = wrapper.findAll('[data-interaction="layout-choice"]')
   expect(shown).toHaveLength(1)
   expect(shown[0]!.element.closest('.native-block')).not.toBeNull()
-  expect(shown[0]!.text()).toContain('Neue Fassung 3')
+  expect(shown[0]!.text()).toContain('Neue Version 3')
 })
 
 it('zeigt ohne laufende Erweiterung nur die Textalternative und kein „Interaktiv darstellen“', async () => {
@@ -211,7 +211,7 @@ it('prüft die Bindung beim Senden erneut: Eine neue Fassung hält die Rückfrag
   await field.trigger('keydown', { key: 'Enter' })
   await flushPromises()
   expect(start).not.toHaveBeenCalled()
-  expect(wrapper.get('.native-intent').text()).toContain('Neue Fassung')
+  expect(wrapper.get('.native-intent').text()).toContain('Neue Version')
   expect((wrapper.get('.native-intent textarea').element as HTMLTextAreaElement).value).toBe('Und jetzt?')
 })
 
