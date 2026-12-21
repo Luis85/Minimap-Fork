@@ -2,7 +2,7 @@
 schema_version: 2
 id: "pr-codex-native-pull-requests-281fec0"
 title: "Native Pull Requests – Konzept, geführter Review und 18 Tickets"
-stage: "design"
+stage: "in-development"
 owner: null
 claim:
   status: "open"
@@ -14,7 +14,7 @@ branch: "codex/native-pull-requests"
 base: "main"
 worktree: null
 created_at: "2026-12-18T06:02:18Z"
-updated_at: "2026-12-21T11:16:47.183Z"
+updated_at: "2026-12-21T12:39:26.795Z"
 github:
   number: 112
   url: "https://github.com/MichaelKayos/Minimap/pull/112"
@@ -24,41 +24,41 @@ github:
   author: "Luis85"
   assignees: []
   labels:
-    - "stage:design"
+    - "stage:in-development"
   milestone: null
-  head_sha: "3054bbca828d59524258859a8567171592a30f79"
+  head_sha: "1e2f0099a106bbe8258104e6f26babc53f7fe9b4"
   head_repository: "MichaelKayos/Minimap"
   cross_repository: false
   maintainer_can_modify: false
   mergeable: "mergeable"
-  merge_state: "clean"
+  merge_state: "unstable"
   auto_merge: false
   review_decision: null
   review_requests: []
   reviews: []
   checks:
-    passing: 3
+    passing: 2
     failing: 0
-    pending: 0
-    skipped: 22
+    pending: 6
+    skipped: 13
     failing_names: []
-  additions: 1571
-  deletions: 0
-  changed_files: 24
-  commits: 1
+  additions: 3482
+  deletions: 21
+  changed_files: 34
+  commits: 11
   comments: 0
   closing_issues: []
   created_at: "2026-12-18T06:02:18Z"
-  updated_at: "2026-12-21T11:16:44Z"
+  updated_at: "2026-12-21T12:39:23Z"
   closed_at: null
   merged_at: null
   merged_by: null
-  synced_at: "2026-12-21T11:16:47.183Z"
+  synced_at: "2026-12-21T12:39:26.795Z"
 ---
 
 # Native Pull Requests – Konzept, geführter Review und 18 Tickets
 
-`pr-codex-native-pull-requests-281fec0` · [#112](https://github.com/MichaelKayos/Minimap/pull/112) · Stufe: design
+`pr-codex-native-pull-requests-281fec0` · [#112](https://github.com/MichaelKayos/Minimap/pull/112) · Stufe: in-development
 
 ## Worum es geht
 
