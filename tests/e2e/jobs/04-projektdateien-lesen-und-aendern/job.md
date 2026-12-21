@@ -15,7 +15,7 @@ Aus Nordlicht (`seedFixtures`): Umgebung Nordlicht mit `README.md`, `docs/Konzep
 - **Fenster:** Ansicht (`host.viewport`) und Größe (`resizeContent`) stellt `afterEach` zurück.
 - **Freigaben** (`releaseAfter`): Lauscher am Netz, eine offen gehaltene Datei unter `.minimap`.
 
-Jede Journey öffnet den Ribbon „Dateien“ selbst.
+Jede Journey öffnet den Ribbon „Dateien“ oder „Import & Sync“ selbst.
 
 ## 1. Datei ansehen
 
@@ -203,3 +203,18 @@ Datei: `im-standardprogramm-oeffnen.e2e.mjs`
 3. „Abbrechen“ → nichts startet, nichts wird gezeigt.
 4. Noch einmal, die Vorgabe → im Ordner gezeigt, nicht gestartet.
 5. Noch einmal, „Öffnen“ → erst jetzt gestartet.
+
+## 7. Ordner importieren
+
+Datei: `ordner-importieren.e2e.mjs`
+
+- **Auslöser:** Im Ribbon „Import & Sync“ einen externen Ordner auswählen.
+- **Ergebnis:** Die Vorschau warnt vor sensiblen Dateien. Der Verlauf ermöglicht nach Neustart die Rücknahme ohne Verlust lokaler Änderungen.
+- **Grenzen:** Dateisystem, IPC, SQLite und App-Neustart. Dialog und Git-Antworten sind ersetzt. Der Test räumt Quelle, Ziel und Git-Antworten auf.
+
+### Journey: Nach dem Neustart stellt Rückgängig das Original wieder her und bewahrt die lokale Änderung
+
+1. Ordnerinhalt für `material` prüfen. `.env` bleibt abgewählt, das Protokoll ist als ignoriert gekennzeichnet.
+2. Überschreiben wählen und das Ergebnis im Verlauf prüfen.
+3. Eine neue Datei bearbeiten, Minimap neu starten und den Verlauf öffnen.
+4. Rückgängig machen. Die frühere Fassung der überschriebenen Datei und die lokale Bearbeitung sind vorhanden, das Protokoll ist entfernt. Die Quelle bleibt unverändert.
