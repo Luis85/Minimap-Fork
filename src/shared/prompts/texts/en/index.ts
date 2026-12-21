@@ -77,5 +77,12 @@ export const en: Record<PromptTextId, string> = {
   'document-review.file': 'File',
   'document-review.lines': 'Lines',
   'document-review.missing': 'No text anchor. This feedback applies to the document.',
-  'document-review.uncertain': 'Earlier quote without a unique current match. Ask before making any change.'
+  'document-review.uncertain': 'Earlier quote without a unique current match. Ask before making any change.',
+  'block.claude-md-zuerst': 'Read CLAUDE.md and docs/agents/issue-tracker.md first',
+  'block.claude-md-und-agents': 'Read CLAUDE.md first and, if it exists, docs/agents/',
+  'block.eine-frage': 'one question at a time',
+  'block.warten': 'Wait for my next message',
+  'block.bericht': 'Report the result, the checks you ran and open decisions',
+  'block.autopilot-worktree':
+    'You are working without me: the Autopilot started you in a worktree of your own that Minimap already created. Work in the current folder; do not create another worktree and do not switch branches. Instead of asking, these answers apply: the base is the current HEAD, the result stays on this branch, no merge, no push. Ask only on real ambiguity.'
 }

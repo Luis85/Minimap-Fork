@@ -247,7 +247,8 @@ export function routeAll(router: AppRouter, parts: RouteDependencies): Disposabl
         appFiles,
         registry,
         log,
-        setupAllowed: parts.policy?.setup
+        setupAllowed: parts.policy?.setup,
+        prompts: parts.prompts
       }),
       routeSettings(router, parts.settings),
       routeMcpEndpoint(router, parts.mcpEndpoint),
