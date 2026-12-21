@@ -29,7 +29,7 @@ it('führt jeden -c-Schlüssel als eigenen Eintrag mit Rolle, app-server --liste
   expect(role('features.shell_tool')).toBe('call')
   expect(role('mcp_servers.minimap.command')).toBe('call')
   expect(chat.entries.slice(0, 2)).toMatchObject([
-    { kind: 'flag', name: 'app-server', role: 'protocol', help: false },
+    { kind: 'argument', name: 'app-server', role: 'protocol', default: { value: ['app-server'] }, help: false },
     { kind: 'flag', name: '--listen', role: 'protocol', default: { value: 'stdio://' } }
   ])
   expect(requiredFlags('codex.chat', {})).toEqual(['--listen'])

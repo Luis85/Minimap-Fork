@@ -63,12 +63,18 @@ const flag = (id: string, label: Label, name: string, role: Role, value: CallVal
   default: value,
   ...(help === false && { help })
 })
-/** Ein Unterbefehl steht als Flag ohne Wert im Katalog; `--help` nennt ihn nicht. */
-const subcommand = (
-  name: Extract<Label, 'app-server' | 'generate-json-schema'>,
-  role: Role,
-  value: CallValue = 'present'
-) => flag(name, name, name, role, value, false)
+type Subcommand = Extract<Label, 'app-server' | 'generate-json-schema'>
+/** Ein Unterbefehl ist ein Wort ohne Flag (Art `argument`, wie bei agy); `--help` nennt ihn nicht. */
+const words = (name: Subcommand): CallValue => ({ value: [name] })
+const subcommand = (name: Subcommand, role: Role, set = true): CallEntry => ({
+  id: name,
+  kind: 'argument',
+  role,
+  name,
+  label: name,
+  default: set ? words(name) : absent,
+  help: false
+})
 const config = (label: Label, name: string, role: Role, value?: unknown): CallEntry => ({
   id: 'config.' + name,
   kind: 'config',
@@ -163,8 +169,8 @@ const chatEntries: CallEntry[] = [
 
 /** Die Proben setzen je Aufruf, was sie fragen: `--version`, das Protokollschema oder `--help` eines Unterbefehls. */
 const probeEntries: CallEntry[] = [
-  subcommand('app-server', 'call', absent),
-  subcommand('generate-json-schema', 'call', absent),
+  subcommand('app-server', 'call', false),
+  subcommand('generate-json-schema', 'call', false),
   flag('out', 'schema-out', '--out', 'call', absent),
   flag('version', 'version', '--version', 'call', absent),
   flag('help', 'help', '--help', 'call', absent),
@@ -215,7 +221,9 @@ const present = 'present'
 /** Was eine Probe fragt; `--help` je Weg für seinen Unterbefehl (Q14: `app-server` für Chat und Kontingent). */
 export function codexProbeValues(probe: Probe, out?: string): CallValues {
   if (probe === 'version') return { version: present }
-  if (probe === 'schema') return { 'app-server': present, 'generate-json-schema': present, out: { value: out ?? '' } }
-  if (probe === 'chat-help') return { 'app-server': present, help: present }
+  const appServer = { 'app-server': words('app-server') }
+  if (probe === 'schema')
+    return { ...appServer, 'generate-json-schema': words('generate-json-schema'), out: { value: out ?? '' } }
+  if (probe === 'chat-help') return { ...appServer, help: present }
   return { help: present }
 }
