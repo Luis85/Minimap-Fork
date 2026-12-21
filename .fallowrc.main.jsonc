@@ -144,6 +144,9 @@
       // Der Haupt-Teil der Assistenten des Studios (erweiterungen/31) mit seinen Routen: der einzige Teil des
       // Zusammenbaus, der `src/main/studio-assistants` kennt. Er nutzt das Studio (`uses: ['design-studio']`).
       { "name": "studio-assistants-plugin", "patterns": ["src/main/ipc/plugins/studio-assistants/**"] },
+      // Der Haupt-Teil der Interaktionsseiten (agent-driven-interactions/04): Für den Austausch mit dem Studio (Ticket 20)
+      // legt er Prototypen an und kennt dazu `src/main/studio`.
+      { "name": "interactions-plugin", "patterns": ["src/main/ipc/plugins/interactions/**"] },
       // Der Host der Haupt-Teile (ohne die Liste `index.ts`) und der Router (erweiterungen/36): Haupt-Teile wie das
       // Studio nutzen ihn, ohne den Zusammenbau zu kennen.
       {
@@ -281,6 +284,48 @@
         "from": "studio-assistants-plugin",
         "allow": ["page", "studio", "studio-assistants", "terminal", "plugin-host"]
       },
+      // Die Interaktionsseiten: was der Zusammenbau kennt, dazu das Studio (Prototyp aus einem Stand, Ticket 20).
+      {
+        "from": "interactions-plugin",
+        "allow": [
+          "agent-inbox",
+          "agent-profiles",
+          "chat-preview",
+          "autopilot",
+          "claude-check",
+          "costs",
+          "diagnostics",
+          "environment",
+          "explorer",
+          "host",
+          "i18n",
+          "interaction-frame",
+          "interaction-mcp",
+          "independent-review",
+          "lifecycle",
+          "local-agent",
+          "mcp-endpoint",
+          "menu",
+          "providers",
+          "quit",
+          "rename",
+          "sessions",
+          "settings",
+          "setup",
+          "studio",
+          "system-monitor",
+          "terminal",
+          "windows",
+          "workflow",
+          "workflows",
+          "work-contexts",
+          "pull-requests",
+          "page",
+          "platform",
+          "assembly",
+          "plugin-host"
+        ]
+      },
       {
         "from": "assembly",
         "allow": [
@@ -319,6 +364,7 @@
           "git-plugin",
           "design-studio",
           "studio-assistants-plugin",
+          "interactions-plugin",
           "plugin-host",
           "platform"
         ]
