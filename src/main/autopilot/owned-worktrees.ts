@@ -10,11 +10,10 @@ export function ownedWorktrees(
   runs: readonly AutopilotRun[],
   platform: PathPlatform
 ) {
-  return worktrees.filter((tree) =>
-    runs.some((run) => {
-      if (!run.worktree || run.reason || !sameFolder(run.worktree, tree.path, platform)) return false
-      const ticket = ticketLocation(run.ticket)
-      return ticket && ownsTicket(tree.owner, ticket)
-    })
-  )
+  return worktrees.filter((tree) => {
+    const run = runs.findLast((item) => item.worktree && !item.reason && sameFolder(item.worktree, tree.path, platform))
+    if (!run || run.cleanedAt !== undefined || run.start < tree.since - 60000) return false
+    const ticket = ticketLocation(run.ticket)
+    return ticket && ownsTicket(tree.owner, ticket)
+  })
 }

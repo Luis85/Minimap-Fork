@@ -44,6 +44,7 @@ const autopilotConfig = schemaOf<AutopilotConfig>()(
     scope: scopeSchema,
     fetchMinutes: v.optional(fetchMinutesSchema),
     on: v.boolean(),
+    cleanupMerged: v.optional(v.boolean()),
     reviewLimit: v.optional(reviewLimitSchema),
     concurrency: v.pipe(v.number(), v.integer(), v.minValue(1), v.maxValue(MAX_CONCURRENCY)),
     templates: v.object({ 'auto-ticket': v.optional(id), 'auto-bug-ticket': v.optional(id) }),
@@ -84,6 +85,7 @@ const autopilotRun = schemaOf<AutopilotRunView>()(
   v.object({
     ticket: path,
     title: v.optional(v.string()),
+    cleanedAt: v.optional(v.number()),
     start: v.number(),
     end: v.optional(v.number()),
     result: v.picklist(RUN_OUTCOMES),

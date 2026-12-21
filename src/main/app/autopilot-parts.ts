@@ -12,6 +12,7 @@ import type { GitCli } from '../ports/git-cli'
 import type { HeadlessRun } from './headless'
 import type { AutopilotLocks } from '../ports/autopilot-locks'
 import {
+  cleanupOwned,
   advanceOwned,
   ownedWorktrees,
   synchronize,
@@ -39,6 +40,7 @@ import { setFeatureAutopilot, workflowConfigOf, type Board } from '../workflow'
 import { unattendedStartOf, type UnattendedStartParts } from './unattended-start-parts'
 
 interface AutopilotParts {
+  terminals: Pick<import('../terminal').Terminals, 'isStartingIn' | 'isResuming' | 'shellFolders'>
   gitCli: GitCli
   locks?: AutopilotLocks | undefined
   headless?: HeadlessRun | undefined
@@ -47,8 +49,8 @@ interface AutopilotParts {
   files: EnvironmentFiles
   start: UnattendedStart
   board: Pick<Board, 'read' | 'watch' | 'state'>
-  worktrees: Pick<Worktrees, 'viewsOf' | 'hasViews' | 'onViewsChanged' | 'ticketWorktree'>
-  sessions: Pick<Sessions, 'markAutomatic'>
+  worktrees: Pick<Worktrees, 'cleanUpAutomatic' | 'viewsOf' | 'hasViews' | 'onViewsChanged' | 'ticketWorktree'>
+  sessions: Pick<Sessions, 'markAutomatic' | 'environmentSessions'>
   activity: ReturnType<typeof autopilotSessions>
   scopeOf: ScopeOf
   log: Pick<Logger, 'error'>
@@ -58,6 +60,7 @@ interface AutopilotParts {
 
 /** Die Wächter und ihre Anmeldungen; der Abbau meldet ab und beendet jeden Wächter. */
 function autopilotOf({
+  terminals,
   gitCli,
   locks,
   headless,
@@ -79,9 +82,28 @@ function autopilotOf({
   const autopilot = createAutopilot({
     afterFetch: async (root, remote) => {
       const trees = ownedWorktrees(worktrees.viewsOf(root), runs.runs(root), pathPlatform)
-      return advanceOwned(gitCli, remote, trees, await activity.sessionsOf(root, true), pathPlatform)
+      const issues = await advanceOwned(gitCli, remote, trees, await activity.sessionsOf(root, true), pathPlatform)
+      if ((headless?.config ?? store.config(root)).cleanupMerged) {
+        await cleanupOwned(
+          root,
+          trees.filter((tree) => !issues.has(tree.path)),
+          runs,
+          pathPlatform,
+          () => activity.sessionsOf(root, true),
+          async (tree) => {
+            if (!tree.head || !tree.branch || !(headless?.config ?? store.config(root)).cleanupMerged) return false
+            return worktrees.cleanUpAutomatic(
+              root,
+              tree.path,
+              { branch: tree.branch, head: tree.head },
+              { sessions, terminals, end: async () => 'failed' }
+            )
+          }
+        )
+      }
+      return issues
     },
-    synced: (_root,event)=>headless?.synced?.(event),
+    synced: (_root, event) => headless?.synced?.(event),
     sync: (root) => synchronize(gitCli, root),
     locks,
     start: start.start,

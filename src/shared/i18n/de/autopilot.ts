@@ -15,6 +15,7 @@ export const autopilot = {
   /** Ein Fehlerzustand (Q14, Q34): rot. */
   paused: 'angehalten',
   /** Warum er angehalten hat, im Untertitel: „angehalten · 3 Starts gescheitert“. */
+  cleaned: 'Worktree entfernt',
   waitingReview: (count: number) => `wartet auf Prüfung (${count})`,
   pausedReason: (count: number) => `${count} Starts gescheitert`,
   /** Die belegten Plätze (Q8, Q32): „1 von 1 läuft“. */

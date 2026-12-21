@@ -44,6 +44,7 @@ export interface AutopilotConfig {
   /** Der Schalter (Q10): bleibt gespeichert; beim nächsten Öffnen macht der Wächter weiter. */
   on: boolean
   /** Wie viele Sessions mit Status *läuft* der Autopilot zugleich hält (Q8): 1 bis `MAX_CONCURRENCY`. */
+  cleanupMerged?: boolean | undefined
   reviewLimit?: number | undefined
   concurrency: number
   /** Ohne Wert nur vor jedem Abholen (Q89). */
@@ -99,6 +100,7 @@ const storedConfig = v.object({
   trigger: orUndefined(nameSchema),
   scope: orUndefined(scopeSchema),
   on: orUndefined(v.boolean()),
+  cleanupMerged: orUndefined(v.boolean()),
   reviewLimit: orUndefined(reviewLimitSchema),
   concurrency: orUndefined(v.pipe(v.number(), v.integer(), v.minValue(1), v.maxValue(MAX_CONCURRENCY))),
   templates: orUndefined(
@@ -125,6 +127,7 @@ export function readAutopilotConfig(stored: unknown): AutopilotConfig {
     trigger: trigger ?? DEFAULT_AUTOPILOT.trigger,
     scope: scope ?? DEFAULT_AUTOPILOT.scope,
     on: on ?? DEFAULT_AUTOPILOT.on,
+    ...(parsed.output.cleanupMerged !== undefined && { cleanupMerged: parsed.output.cleanupMerged }),
     ...(parsed.output.reviewLimit !== undefined && { reviewLimit: parsed.output.reviewLimit }),
     concurrency: concurrency ?? DEFAULT_AUTOPILOT.concurrency,
     templates: {

@@ -164,6 +164,7 @@ export interface BlockedRow {
 }
 
 export interface RecentRow {
+  cleanedAt?: number | undefined
   label: TicketLabel
   result: RunOutcome
   start: number
@@ -322,6 +323,7 @@ export function ticketSections(
     .map((run) => ({
       label: ticketLabel(run.ticket, tickets, run.title),
       result: run.result,
+      ...(run.cleanedAt !== undefined && { cleanedAt: run.cleanedAt }),
       start: run.start,
       end: run.end ?? run.start
     }))

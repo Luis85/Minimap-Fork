@@ -66,6 +66,7 @@ export interface AutopilotRun extends StartFailureFacts {
   result: RunOutcome
   reason?: UnattendedStartReason | undefined
   manual?: true | undefined
+  cleanedAt?: number | undefined
   checkRedSeen?: number | undefined
 }
 
@@ -84,6 +85,7 @@ const storedRun = v.object({
   reason: orUndefined(v.picklist(UNATTENDED_START_REASONS)),
   ...storedFailureFacts,
   manual: orUndefined(v.literal(true)),
+  cleanedAt: orUndefined(v.number()),
   checkRedSeen: orUndefined(v.pipe(v.number(), v.integer(), v.minValue(1)))
 })
 

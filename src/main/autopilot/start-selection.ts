@@ -21,7 +21,10 @@ export interface Look {
 }
 
 /** Die gleiche Entscheidung bei der Auswahl und unmittelbar vor dem CLI-Aufruf. */
-export function queueFor({ owned = [], issues, workflow, snapshot, worktrees, sessions }: Look, autopilot: AutopilotConfig) {
+export function queueFor(
+  { owned = [], issues, workflow, snapshot, worktrees, sessions }: Look,
+  autopilot: AutopilotConfig
+) {
   const queue = autopilotQueue({
     issues,
     workflow,
