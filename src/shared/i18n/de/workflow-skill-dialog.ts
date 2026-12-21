@@ -49,7 +49,8 @@ export const workflowSkillDialog = {
     'skill-missing': (skill: string, element: string) => `Skill fehlt · ${skill} · ${element}`,
     'setting-dropped': (setting: 'model' | 'effort', element: string) =>
       `${setting === 'model' ? 'Modell' : 'Aufwand'} entfällt · ${element}`,
-    'loop-without-limit': (flow: string) => `Grenze setzen · ${flow}`
+    'loop-without-limit': (flow: string) => `Grenze setzen · ${flow}`,
+    'placeholder-command': (command: string, element: string) => `Platzhalter ersetzen · ${command} · ${element}`
   },
   reasons: {
     foreign: 'fremder Ordner',

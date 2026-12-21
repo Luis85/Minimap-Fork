@@ -191,6 +191,7 @@ export function hintText(hint: SkillHint, labels: Labels): string {
   if (hint.reason === 'file-missing') return t[hint.reason](hint.path, hint.elementId)
   if (hint.reason === 'skill-missing') return t[hint.reason](hint.skill, hint.elementId)
   if (hint.reason === 'setting-dropped') return t[hint.reason](hint.setting, hint.elementId)
+  if (hint.reason === 'placeholder-command') return t[hint.reason](hint.command, hint.elementId)
   return t[hint.reason](hint.flowId)
 }
 

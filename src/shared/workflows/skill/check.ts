@@ -37,6 +37,7 @@ export type SkillHint =
   | { reason: 'skill-missing'; elementId: string; skill: string; workflowId?: string }
   | { reason: 'setting-dropped'; elementId: string; setting: 'model' | 'effort' }
   | { reason: 'loop-without-limit'; flowId: string }
+  | { reason: 'placeholder-command'; elementId: string; command: string }
 
 /** Was im Projekt da ist; der Aufrufer schaut nach, die Prüfung bleibt rein. */
 export interface SkillLookup {
@@ -169,6 +170,8 @@ function hintsOf(note: SkillNote, lookup: SkillLookup | undefined): SkillHint[] 
       return callHint(note, lookup)
     case 'skill':
       return skillHint(note.elementId, note.skill, lookup)
+    case 'placeholder':
+      return [{ reason: 'placeholder-command', elementId: note.elementId, command: note.command }]
     case 'file':
       return lookup && !lookup.fileExists(note.path)
         ? [{ reason: 'file-missing', elementId: note.elementId, path: note.path }]

@@ -49,7 +49,8 @@ export const workflowSkillDialog = {
     'skill-missing': (skill: string, element: string) => `Skill missing · ${skill} · ${element}`,
     'setting-dropped': (setting: 'model' | 'effort', element: string) =>
       `${setting === 'model' ? 'Model' : 'Effort'} dropped · ${element}`,
-    'loop-without-limit': (flow: string) => `Set a limit · ${flow}`
+    'loop-without-limit': (flow: string) => `Set a limit · ${flow}`,
+    'placeholder-command': (command: string, element: string) => `Replace placeholder · ${command} · ${element}`
   },
   reasons: {
     foreign: 'foreign folder',
