@@ -151,13 +151,24 @@ describe('Controller auf dem Buch', () => {
     const created = await agent.call('create_interaction', choice('nav-1'))
     const interactionId = String(created.structured['interactionId'])
     const before = real.book()
+    // Ohne Uhr: Abbruch und Widerruf erst, wenn das Warten am Buch begonnen hat (`onWait`).
+    const begun = () =>
+      new Promise<void>((done) => {
+        const off = real.onWait((wait) => {
+          if (wait.kind !== 'waiting') return
+          off()
+          done()
+        })
+      })
     const stop = new AbortController()
+    const first = begun()
     const waiting = agent.call('wait_for_response', { interactionId, afterSequence: 0, waitMs: 30_000 }, stop.signal)
-    await new Promise((done) => setTimeout(done, 50))
+    await first
     stop.abort()
     await expect(waiting).rejects.toThrow()
+    const second = begun()
     const revoked = agent.call('wait_for_response', { interactionId, afterSequence: 0, waitMs: 30_000 })
-    await new Promise((done) => setTimeout(done, 50))
+    await second
     harness.gateway.revoke(agent.grant.id)
     expect((await revoked).structured).toMatchObject({ state: 'pending', cursor: 0 })
     expect(real.book()).toBe(before)
