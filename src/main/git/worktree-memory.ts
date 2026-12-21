@@ -20,6 +20,7 @@ import type { Logger } from '../ports/logger'
 /** Was zu einem Worktree und seinem Branch gilt. */
 interface Recalled {
   owner?: WorktreeOwner | undefined
+  automaticBranch?: string | undefined
   base?: string | undefined
   /** Hatte genau dieser Branch hier schon einmal Commits voraus? Ein neuer Branch im Ordner beginnt ohne. */
   hadCommits: boolean
@@ -54,8 +55,13 @@ export function createWorktreeMemory(profile: WorktreeProfile, log: Pick<Logger,
 
   /** Was zu diesem Worktree der Umgebung und seinem Branch gemerkt ist. */
   function recall(environmentPath: string, worktreePath: string, branch: string | null): Recalled {
-    const { owner, base, commitsOn } = all()[key(environmentPath)]?.[key(worktreePath)] ?? {}
-    return { owner, base, hadCommits: branch !== null && commitsOn === branch }
+    const { owner, base, commitsOn, automaticBranch } = all()[key(environmentPath)]?.[key(worktreePath)] ?? {}
+    return {
+      owner,
+      base,
+      ...(automaticBranch && { automaticBranch }),
+      hadCommits: branch !== null && commitsOn === branch
+    }
   }
 
   /** Merkt, dass der Branch im Worktree Commits voraus hatte; geschrieben wird nur, was neu ist. */
@@ -75,12 +81,13 @@ export function createWorktreeMemory(profile: WorktreeProfile, log: Pick<Logger,
   function remember(
     environmentPath: string,
     worktreePath: string,
-    known: { owner: WorktreeOwner; base: string }
+    known: { owner: WorktreeOwner; base: string; automaticBranch?: string }
   ): void {
     const environment = { ...all()[key(environmentPath)] }
     const seen = environment[key(worktreePath)]?.seen
     environment[key(worktreePath)] = {
       owner: known.owner,
+      ...(known.automaticBranch && { automaticBranch: known.automaticBranch }),
       base: known.base,
       ...(seen === undefined ? {} : { seen }),
       prepared: false

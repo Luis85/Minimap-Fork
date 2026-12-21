@@ -12,7 +12,7 @@ import { DEFAULT_AUTOPILOT, type AutopilotConfig } from '@src/shared/autopilot/c
 import type { TicketStartSettings } from '@src/main/autopilot/start-ticket'
 import type { UnattendedStartOutcome } from '@src/shared/autopilot/unattended-start'
 import type { AutopilotView } from '@src/shared/autopilot/runs'
-import { absolutePath, type ConnectionId } from '@src/shared/brands'
+import { absolutePath, type AbsolutePath, type ConnectionId } from '@src/shared/brands'
 import type { WorktreeView } from '@src/shared/git/worktrees'
 import type { PathPlatform } from '@src/shared/path-containment'
 import type { Session } from '@src/shared/session'
@@ -63,7 +63,10 @@ interface Wake {
  */
 /** Ein zweiter Wächter auf denselben App-Daten ist ein Neustart der App. */
 export function world(appData: AppData = memoryAppData().appData, platform: PathPlatform = 'posix') {
-  const board: { tickets: Ticket[]; doneInMain?: string[] } = { tickets: [] }
+  /** `autopilot`: die Markierung des Features `f` in seiner `spec.md` (always-on-agents/20); hier ab Werk an. */
+  const board: { tickets: Ticket[]; doneInMain?: string[]; autopilot: boolean } = { tickets: [], autopilot: true }
+  /** Was der Umzug der lokalen Auswahl markiert (Q109); `failing`: Features, deren `spec.md` sich nicht schreiben lässt. */
+  const marking = { failing: [] as string[] }
   const known = { worktrees: true, sessions: true }
   /** Lesungen, die scheitern: das Board als nicht lesbar, die Sessions mit einem Wurf, `git worktree list` ohne Antwort. */
   const broken = { board: false, sessions: false, git: false }
@@ -94,7 +97,7 @@ export function world(appData: AppData = memoryAppData().appData, platform: Path
     },
     boardOf: async () => ({
       root: '.scratch',
-      features: [feature({ id: 'f', path: '.scratch/f', title: 'f' })],
+      features: [feature({ id: 'f', path: '.scratch/f', title: 'f', autopilot: board.autopilot })],
       tickets: board.tickets,
       unreadable: [],
       doneInMain: board.doneInMain,
@@ -112,6 +115,17 @@ export function world(appData: AppData = memoryAppData().appData, platform: Path
       return [...worktrees, ...hidden].find(({ owner }) => owner.kind === 'ticket' && owner.number === number)?.path
     },
     markAutomatic,
+    markFeatures: vi.fn(async (_environment: AbsolutePath, ids: readonly string[]) =>
+      ids.map((id) => {
+        if (marking.failing.includes(id))
+          return {
+            feature: id,
+            result: { kind: 'failed' as const, reason: 'locked' as const, entry: `.scratch/${id}/spec.md` }
+          }
+        if (id === 'f') board.autopilot = true
+        return { feature: id, result: { kind: 'saved' as const } }
+      })
+    ),
     publish: (_page, state) => published.push(state),
     whenClosed: (page, closed) => closers.set(page.id, closed),
     now: () => clock,
@@ -130,7 +144,9 @@ export function world(appData: AppData = memoryAppData().appData, platform: Path
   return {
     appData,
     autopilot,
+    deps,
     board,
+    marking,
     known,
     broken,
     log,

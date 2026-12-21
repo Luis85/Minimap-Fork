@@ -1,5 +1,6 @@
 import type { Profile } from '../ports/profile'
 import type { PathPlatform } from '../../shared/path-containment'
+import type { AutopilotLocks } from '../ports/autopilot-locks'
 import type { CheckoutOwners } from '../ports/checkout-owners'
 import type { UnattendedStart } from '../autopilot'
 import type { WorkflowHttp } from '../ports/workflow-http'
@@ -49,6 +50,7 @@ import type { EndpointVariables } from '../mcp-endpoint'
 
 /** Was der Hauptprozess von außen bekommt. */
 export interface AppParts extends StudioAppParts {
+  autopilotLocks?(directory: string): AutopilotLocks
   workflowHttp?: WorkflowHttp
   /**
    * Die Ports des Workflows, wie sie die Routen nehmen: Verschlüsselung der Geheimnisse, dazu Quelle
@@ -104,7 +106,7 @@ export interface AppParts extends StudioAppParts {
     claude?(owners?: CheckoutOwners, environment?: EndpointVariables): NativeAgentProvider & Disposable
   }
   /** Die Fenster der App (`windows/windows.ts` über den Port `WindowHost`). */
-  windows(parts: WindowParts): AppWindows
+  windows(parts: WindowParts, headless?: boolean): AppWindows
   /** Das native Menü und die Kontextmenüs (Port `MenuHost`, architecture/93). */
   menus: MenuHost
   /** Das Menü der App (`menu/menu.ts`); der Abbau nimmt seine Zuhörer ab. */

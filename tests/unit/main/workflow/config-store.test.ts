@@ -77,7 +77,7 @@ describe('Workflow-Einstellungen je Umgebung', () => {
     }
     await writeFile(file, JSON.stringify({ '/env/a': stored }))
     const read = workflowConfig(data, absolutePath('/env/a'), 'de')
-    expect(read.epics).toEqual([{ id: 'farm', title: 'Farm', description: 'Felder.' }])
+    expect(read.epics).toEqual([{ id: 'farm', title: 'Farm', description: 'Felder.', features: [] }])
     const saved = saveWorkflowConfig(data, absolutePath('/env/a'), { ...read, root: 'docs' }, 'de')
     expect(saved).not.toHaveProperty('team')
     const written = (JSON.parse(await readFile(file, 'utf8')) as Record<string, Record<string, unknown>>)['/env/a']!
@@ -85,7 +85,29 @@ describe('Workflow-Einstellungen je Umgebung', () => {
     expect(written).toMatchObject({
       root: 'docs',
       team: 'Dorf',
-      epics: [{ id: 'farm', title: 'Farm', description: 'Felder.', farbe: 'moss' }]
+      epics: [{ id: 'farm', title: 'Farm', description: 'Felder.', features: [], farbe: 'moss' }]
+    })
+    expect(workflowConfig(data, absolutePath('/env/a'), 'de')).toEqual(saved)
+  })
+
+  it('speichert die Prioritätslisten lokal und liest sie nach einem Neustart (workflow-board/60)', async () => {
+    const defaults = workflowDefaults('de')
+    const ranked: WorkflowConfig = {
+      ...defaults,
+      epics: [{ id: 'farm', title: 'Farm', description: '', features: ['acker', 'tiere'] }],
+      looseFeatures: ['notizen']
+    }
+    await writeFile(
+      file,
+      JSON.stringify({ '/env/a': { ...defaults, epics: [{ id: 'farm', title: 'Farm', farbe: 'moss' }], team: 1 } })
+    )
+    const saved = saveWorkflowConfig(data, absolutePath('/env/a'), ranked, 'de')
+    expect(saved).toMatchObject({ epics: ranked.epics, looseFeatures: ['notizen'] })
+    const written = (JSON.parse(await readFile(file, 'utf8')) as Record<string, Record<string, unknown>>)['/env/a']!
+    expect(written).toMatchObject({
+      epics: [{ id: 'farm', features: ['acker', 'tiere'], farbe: 'moss' }],
+      looseFeatures: ['notizen'],
+      team: 1
     })
     expect(workflowConfig(data, absolutePath('/env/a'), 'de')).toEqual(saved)
   })

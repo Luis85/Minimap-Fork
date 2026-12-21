@@ -8,6 +8,7 @@ import type { WorktreeProfile } from '../../ports/worktree-profile'
 
 const remembered = v.object({
   owner: orUndefined(worktreeOwner),
+  automaticBranch: orUndefined(v.string()),
   base: orUndefined(v.string()),
   commitsOn: orUndefined(v.string()),
   seen: orUndefined(v.pipe(v.number(), v.minValue(0))),

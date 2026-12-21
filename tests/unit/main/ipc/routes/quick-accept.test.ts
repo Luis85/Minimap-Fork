@@ -1,3 +1,4 @@
+import { jsonBoardConfig } from '@src/main/adapters/app-data/board-config'
 import { jsonWorkflows } from '@src/main/adapters/app-data/workflow-profile'
 import { sid } from '@tests/fakes/session-id'
 import { acceptedReview, fileReviews } from '@src/main/git'
@@ -54,6 +55,8 @@ function setup(depth = 'standard') {
   const parts = {
     files,
     appData,
+    workflows: jsonWorkflows(appData),
+    boardConfig: jsonBoardConfig(appData),
     reviewBusy: () => false,
     registry: { environmentOf: () => ({ path: root, name: 'Test' }) },
     inboxCoordinator: { reviewRoot: async () => ({ value: { root, id: uid(1), context: root, checkout: null } }) },

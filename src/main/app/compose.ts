@@ -31,14 +31,14 @@ import * as chats from './native-lifecycle'
 import { wireSessions } from './session-wiring'
 import { composeProviders, automaticTurns, composeStartupStatus, registeredChat } from './provider-registry'
 import { createLayoutStore, createLeave, createRightSidebarStore } from '../windows'
-import type { AppShell } from '../ports/app-shell'
+import type { AppShell, AppShellEvents } from '../ports/app-shell'
 import { createEnvironmentOpener } from '../environment'
 import { broadcaster } from '../page/publish'
 import { ownQuitDrain } from './quit-drain'
 import { nothingToAsk, quitFlow, quitTimeouts } from './quit-flow'
-import { startContext } from './start-context'
+import { appEntry, prepareProcess } from './app-entry'
 import { closeBehavior, quitsWhenAllClosed, showOnActivate } from './window-lifecycle'
-import { createStartReport, processStartClock } from '../diagnostics'
+import { logUncaught, createStartReport, processStartClock } from '../diagnostics'
 import { failStart, type StartFailure } from './start-failure'
 import { createRouter } from '../ipc/router'
 import { withWorkflowActors } from './workflow-actors'
@@ -46,7 +46,6 @@ import { routeAll, type RouteDependencies } from '../ipc/routes/all'
 import { autopilotWiring } from './autopilot-parts'
 import { fromAppWindow, type AppIpcEvent } from '../ipc/sender'
 import { messageFailedNotice } from '../page/window-notice'
-import type { Disposable } from '../ports/disposable'
 import type { WindowConnection } from '../ports/connection'
 import { createAppStudio } from './studio-parts'
 import { createConnectionScopes } from '../page/connection-scope'
@@ -56,44 +55,26 @@ import { handleSchemes, schemeParts } from './scheme-parts'
 import { extensionHostParts } from './extension-host-parts'
 import { environmentEventSources } from './event-sources'
 import { guardEveryPage } from '../page/page-guards'
+import { startHeadless, type HeadlessRun } from './headless'
 import { followWorkflow } from '../workflow'
 import { workContextParts } from './work-context-parts'
 import type { AppParts } from './app-parts'
 
-/** Wie `appId` in electron-builder.yml: Taskleiste und Blinken gehören so zum Programm Minimap. */
-const APP_USER_MODEL_ID = 'io.github.michaelkayos.minimap'
+export const { compose, composeHeadless } = appEntry(build)
 
-/**
- * Baut den Hauptprozess und startet ihn, sobald die Hülle bereit ist. Einmal je
- * Prozess; der Abbau gibt frei, was der Zusammenbau angemeldet hat.
- */
-export function compose(parts: AppParts, shell: AppShell<AppIpcEvent>): Disposable {
-  // Vor jedem Fenster und vor allem Weiteren, wie vorher in index.ts.
-  if (parts.platform.id === 'win32') shell.setAppUserModelId(APP_USER_MODEL_ID)
-  // Nur eine Instanz je Profil: Zwei schrieben dieselben Dateien und öffneten
-  // dieselben Sessions doppelt. Der zweite Start endet sofort.
-  if (!shell.requestSingleInstance()) {
-    shell.exit(0)
-    return { dispose() {} }
-  }
-  const failure: StartFailure = {}
-  try {
-    return build(parts, shell, failure)
-  } catch (error) {
-    failStart(error, failure, shell)
-    return failure.lifecycle ?? { dispose() {} }
-  }
-}
-
-/** Der Zusammenbau nach der Instanz; ein Fehler darin endet in `failStart`. */
-function build(parts: AppParts, shell: AppShell<AppIpcEvent>, failure: StartFailure): Disposable {
+function build(parts: AppParts, shell: AppShell<AppIpcEvent>, failure: StartFailure, headless?: HeadlessRun) {
   const { platform, files, watcher, gitFiles, setupShell, logged, startClock = processStartClock } = parts
-  const { appFiles, log, requests, lifecycle, on } = startContext(parts, shell, failure)
-  const { own } = lifecycle
+  const setup = prepareProcess(parts, shell, failure, headless)
+  if (setup.locked) return setup.lifecycle
+  const { local, locks, appFiles, log, requests, lifecycle, own } = setup
+  /** Die Ereignisse der Hülle, so angemeldet, dass der Abbau sie wieder abmeldet. */
+  const on = <E extends keyof AppShellEvents>(event: E, listener: AppShellEvents[E]): void =>
+    void own(shell.on(event, listener))
+  own(logUncaught(process, log))
   // Angemeldet vor den Bereichen der Fenster: Die Liste endet rückwärts, die Terminals darin enden so vor dem Port.
   // Der Abbau beendet jedes Terminal (und unter Windows den Helfer).
   // Der MCP-Endpunkt (mcp-server/03), ab Werk aus; jede PTY und jeder Agent bekommt MINIMAP_MCP_TOKEN und _PORT (Q9).
-  const { mcpEndpoint, pty } = composeMcpEndpoint(parts, { appFiles, log, own }, () => ({
+  const { mcpEndpoint, pty } = composeMcpEndpoint(parts, { appFiles, log, own, headless: !!headless }, () => ({
     settings,
     broadcast,
     events
@@ -184,25 +165,28 @@ function build(parts: AppParts, shell: AppShell<AppIpcEvent>, failure: StartFail
     chats.closeNativeWindow(page, registry, nativeSessions, terminals, quit, dialog, scopeOf, (root) =>
       historyGuard.closing(page, root, closing)
     )
-  const windows = parts.windows({
-    // Der Rahmen der Fenster hängt vom System ab (app-rahmen/28).
-    host: platform.id,
-    appFiles,
-    bounds: profile.windows.bounds,
-    language,
-    dialog,
-    scopeOf,
-    leave,
-    mayCloseShells: (page) => mayCloseShells(page, true),
-    onEnvironmentOpen: (root) => sources.opened(root, environmentOpened(root)),
-    events,
-    log,
-    workAreas: () => shell.workAreas(),
-    // Erst beim Schließen eines Fensters gefragt; der Ablauf steht weiter unten.
-    quitting: () => quitting.isQuitting(),
-    // Mit Tray verbirgt Schließen das Fenster (ADR 0025, app-rahmen/79), ohne schließt es (Ticket 81).
-    ...closeBehavior(tray, settings)
-  })
+  const windows = parts.windows(
+    {
+      // Der Rahmen der Fenster hängt vom System ab (app-rahmen/28).
+      host: platform.id,
+      appFiles,
+      bounds: profile.windows.bounds,
+      language,
+      dialog,
+      scopeOf,
+      leave,
+      mayCloseShells: (page) => mayCloseShells(page, true),
+      onEnvironmentOpen: (root) => sources.opened(root, environmentOpened(root)),
+      events,
+      log,
+      workAreas: () => shell.workAreas(),
+      // Erst beim Schließen eines Fensters gefragt; der Ablauf steht weiter unten.
+      quitting: () => quitting.isQuitting(),
+      // Mit Tray verbirgt Schließen das Fenster (ADR 0025, app-rahmen/79), ohne schließt es (Ticket 81).
+      ...closeBehavior(tray, settings)
+    },
+    !!headless
+  )
   const registry = windows.registry
   const images = createImageResources({ files, registry, scopeOf, rootsOf: (path) => git.worktrees.rootsOf(path) })
   const broadcast = broadcaster(() => registry.pages())
@@ -215,7 +199,7 @@ function build(parts: AppParts, shell: AppShell<AppIpcEvent>, failure: StartFail
   })
   const diagnostics = parts.diagnostics(appFiles, log)
   // Vor `ready`; die Berichte bleiben auf dem Rechner (reliability/11).
-  diagnostics.startCrashReports()
+  if (!headless) diagnostics.startCrashReports()
 
   // Der eine Weg zu Git (architecture/134): Die feste Erweiterung Git baut den Port aus den rohen Ports. Darin die
   // Worktrees der Umgebungen (worktree-management/08), deren Ordner zur Zuordnung der Sessions gehören, die Zustimmung
@@ -241,6 +225,7 @@ function build(parts: AppParts, shell: AppShell<AppIpcEvent>, failure: StartFail
   const { sessions, actions } = wireSessions(
     { platform, cli, data: claudeData, terminals, worktrees: git.worktrees },
     {
+      headlessRoot: headless?.root,
       enabled: () => providers.agents().some(({ id }) => preferences.active(id)),
       origins: profile.origins,
       registry,
@@ -257,9 +242,11 @@ function build(parts: AppParts, shell: AppShell<AppIpcEvent>, failure: StartFail
   const chat = registeredChat(providers, nativeProvider.id, policy.allows)
   const nativeSessions = own(chats.nativeRegistry(chat, profile.history, git.nativeFolders, parts, ownership, sessions))
   // Der Start ohne Klick (always-on-agents/03) und die Wächter des Autopilots, einer je offenem Ordner (04).
+  const mode = { locks, headless, local }
   const { autopilot } = own(
     autopilotWiring(
       {
+        automation: gitService.automation,
         platform,
         cli,
         ...automaticTurns(providers, policy, ownership, own),
@@ -274,6 +261,7 @@ function build(parts: AppParts, shell: AppShell<AppIpcEvent>, failure: StartFail
         log,
         terminalAllowed: policy.automation,
         nativeFolders: git.nativeFolders,
+        ...mode,
         changed: tray.refresh
       },
       { board, sessions, nativeSessions, worktrees: git.worktrees },
@@ -281,12 +269,17 @@ function build(parts: AppParts, shell: AppShell<AppIpcEvent>, failure: StartFail
     )
   )
 
-  const historyGuard = chats.nativeHistoryGuard(nativeSessions, registry, dialog)
-  const preview = own(chats.nativePreview(parts, profile.windows.tabs, scopeOf, log, pty, git.nativeFolders, guests))
-
   // Anbieter werden im Hintergrund geprüft; kein Fenster wartet darauf (app-rahmen/32, gemini-integration/02).
   const startupStatus = composeStartupStatus({ platform, cli, log, providers, broadcast })
   const { claudeReady, claudeStatus, providersStatus } = startupStatus
+
+  if (headless && local) {
+    const context = { shell, language, claudeStatus, boardConfig, files, log, scopeOf }
+    startHeadless(headless, local, context, { sessions, worktrees: gitInternals.worktrees, board, autopilot })
+    return lifecycle
+  }
+  const historyGuard = chats.nativeHistoryGuard(nativeSessions, registry, dialog)
+  const preview = own(chats.nativePreview(parts, profile.windows.tabs, scopeOf, log, pty, git.nativeFolders, guests))
 
   /** Alle Anfragen der Oberfläche laufen über den Vertrag (`shared/contract`). */
   const router = createRouter(shell.ipc, fromAppWindow(windows), log.error, messageFailedNotice(dialog), requests.run)

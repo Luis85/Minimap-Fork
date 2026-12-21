@@ -8,12 +8,21 @@ import type { StartCause } from '../../autopilot/unattended-start'
 
 export const autopilot = {
   name: 'Autopilot',
+  headlessNote: (marker: string) =>
+    'Du arbeitest ohne Fenster. Bei einer offenen Frage warte nicht. Schreibe im Ticket unter ## Comments eine neue Zeile mit ' +
+    marker +
+    ' und der Frage. Committe und pushe, öffne oder ergänze den Draft-PR mit der Frage und beende den Lauf.',
+  remoteClaim: 'Auf anderem Rechner',
+  runningHeadless: 'läuft ohne Fenster',
+  syncProblem: { offline: 'offline', dirty: 'ungespeicherte Änderungen', diverged: 'auseinandergelaufen' },
   /** Der Schalter als Wort: im Knopf „Autopilot aus“, im Untertitel „aus“ bzw. „an“. */
   off: 'aus',
   on: 'an',
   /** Ein Fehlerzustand (Q14, Q34): rot. */
   paused: 'angehalten',
   /** Warum er angehalten hat, im Untertitel: „angehalten · 3 Starts gescheitert“. */
+  cleaned: 'Worktree entfernt',
+  waitingReview: (count: number) => `wartet auf Prüfung (${count})`,
   pausedReason: (count: number) => `${count} Starts gescheitert`,
   /** Die belegten Plätze (Q8, Q32): „1 von 1 läuft“. */
   running: (running: number, concurrency: number) => `${running} von ${concurrency} läuft`,

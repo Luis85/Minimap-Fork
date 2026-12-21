@@ -12,6 +12,17 @@ function memoryOf(stored: unknown, read = () => stored, platform: PathPlatform =
 }
 
 describe('Gedächtnis der Worktrees im Benutzerdatenordner', () => {
+  it('merkt den vom Autopiloten angelegten Branch über den Neustart bis zur Wiederverwendung des Pfades', () => {
+    const { memory, setKey } = memoryOf({})
+    const owner = { kind: 'ticket' as const, feature: 'f', number: '01' }
+    const branch = 'minimap/f/01-test'
+    memory.remember('/repo', '/tree', { owner, base: 'main', automaticBranch: branch })
+    const restored = memoryOf({ '/repo': setKey.mock.calls[0]![2] }).memory
+    expect(restored.recall('/repo', '/tree', branch).automaticBranch).toBe(branch)
+    restored.remember('/repo', '/tree', { owner, base: 'main' })
+    expect(restored.recall('/repo', '/tree', branch).automaticBranch).toBeUndefined()
+  })
+
   it('liest je Umgebung und Worktree Besitzer, Basis und den Branch, der Commits voraus hatte', () => {
     const { memory } = memoryOf({
       '/repo': {

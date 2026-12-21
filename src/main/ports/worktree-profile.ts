@@ -2,6 +2,7 @@ import type { WorktreeOwner } from '../../shared/git/worktrees'
 /** Was zu einem Worktree gemerkt ist; jede Angabe kann fehlen. */
 export interface Remembered {
   owner?: WorktreeOwner | undefined
+  automaticBranch?: string | undefined
   /** Wovon der Branch abzweigte; ohne Angabe gilt der Branch des Hauptordners. */
   base?: string | undefined
   /** Der Branch, der in diesem Worktree schon einmal Commits voraus hatte. */
