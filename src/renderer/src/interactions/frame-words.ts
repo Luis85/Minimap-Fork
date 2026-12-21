@@ -63,6 +63,17 @@ function valuesPreviewOf(item: FrameItem, words: InteractionMessages, values = i
   return composePreviewOf(item, words, values)
 }
 
+/**
+ * Die Option, die eine Einzelwahl gewählt zeigt: der Entwurf; nach dem Senden die gesendete Option, nach
+ * Ablehnung oder eigener Antwort keine. Ohne gesendete Antwort (etwa abgelaufen) bleibt der Entwurf stehen; ist die
+ * Frage noch offen, geht ein neuer Entwurf vor.
+ */
+export function shownOptionOf(item: FrameItem): string | undefined {
+  if (!item.sent) return item.draft
+  const sent = item.sent.kind === 'answer' ? item.sent.optionId : undefined
+  return item.state === 'pending' ? (item.draft ?? sent) : sent
+}
+
 const labelOf = (item: FrameItem, optionId: string | undefined): string | undefined =>
   item.question.options.find((option) => option.id === optionId)?.label
 

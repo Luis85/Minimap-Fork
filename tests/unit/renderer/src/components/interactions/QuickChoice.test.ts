@@ -107,6 +107,32 @@ describe('Baustein choice im App-Rahmen', () => {
     expect(api.interactions.send).toHaveBeenCalledWith(expect.objectContaining({ action: 'send', optionId: 'all' }))
   })
 
+  it('zeigt nach dem Senden die gesendete Option gewählt und gesperrt, auch ohne Entwurf', async () => {
+    const answered: FrameItem = {
+      ...base,
+      state: 'answered',
+      sent: { kind: 'answer', optionId: 'all', delivery: 'stored' }
+    }
+    const { wrapper } = mountFrame(answered)
+    await flushPromises()
+    expect(radio(wrapper, 'all').element.checked).toBe(true)
+    expect(radio(wrapper, 'pilot').element.checked).toBe(false)
+    expect(wrapper.get('[data-test="block-choice"]').attributes('disabled')).toBeDefined()
+    expect(wrapper.get('[data-test="sent-answer"]').text()).toContain('Alle Nutzer')
+  })
+
+  it('zeigt nach Ablehnung oder eigener Antwort keine Option gewählt', async () => {
+    for (const sent of [
+      { kind: 'declined', delivery: 'stored' },
+      { kind: 'custom_answer', text: 'Erst nächste Woche', delivery: 'delivered' }
+    ] as const) {
+      const { wrapper } = mountFrame({ ...base, state: 'answered', draft: 'pilot', sent })
+      await flushPromises()
+      expect(wrapper.findAll('input:checked')).toHaveLength(0)
+      wrapper.unmount()
+    }
+  })
+
   it('sperrt die Auswahl, solange ein anderes Fenster die Frage zeigt', async () => {
     const { wrapper, api } = mountFrame()
     await flushPromises()

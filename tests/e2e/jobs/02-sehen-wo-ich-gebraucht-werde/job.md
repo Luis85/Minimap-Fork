@@ -283,3 +283,18 @@ Datei: `entscheidung-exportieren.e2e.mjs` (agent-driven-interactions/24, Gesamtr
 3. JSON, „Exportieren“, im Speicherdialog abbrechen → „Abgebrochen“, die bestehende Datei ist unverändert.
 4. JSON, „Exportieren“, die bestehende Datei wählen → „Exportiert“, die Datei ist der Exportstand der Frage.
 5. HTML, „Exportieren“, einen Namen ohne Endung wählen → „Exportiert“, die Datei mit „.html“ trägt den Stand.
+
+## 12. Eine markierte Frage beantworten
+
+Datei: `markierte-frage-beantworten.e2e.mjs` (agent-driven-interactions/18, Fund aus 05). Die Journey legt die Frage als Kurztyp `choice` der wartenden Session mit drei Markierungen (Ereignisse `feedback`) in `interactions.json` an. Im niedrigen Fenster der E2E passen Rahmen und Rückmeldung nur übereinander, wenn die Rückmeldung nachgibt. Markieren, Liste und Leiste im Einzelnen prüfen `InteractionFeedback.test.ts` und `InteractionMarkers.test.ts`, die gewählte Option nach dem Senden `QuickChoice.test.ts`. `afterEach` löscht `interactions.json`, `afterAll` startet die App neu.
+
+- **Auslöser:** Auf der Seite „Entscheidungen“ die Frage wählen, eine Option wählen, „Senden“ mit der Maus.
+- **Ergebnis:** Die Markierungen stehen unter dem Rahmen, nie über seiner Fußzeile; der Mausklick trifft „Senden“, im Profil steht genau eine Antwort. Danach steht „Gesendet“, und die gesendete Option bleibt gewählt.
+- **Grenzen:** `interactions.json` im Profil, Layout im echten Fenster, Mausklick.
+
+### Journey: „Senden“ bleibt neben den Markierungen klickbar, die Wahl steht nach dem Senden
+
+1. Der Agent fragt „Welche Variante?“, drei Markierungen → unter dem Rahmen „Markierungen“ mit drei Einträgen.
+2. „Variante B“ → „Senden“ frei; die Rückmeldung beginnt unter „Senden“, der Klick trifft den Knopf.
+3. „Senden“ mit der Maus → im Profil genau eine Antwort `b` nach den drei Markierungen.
+4. → „Gesendet“ unter der Wahl, „Variante B“ bleibt gewählt; die Rückmeldung beginnt darunter.
