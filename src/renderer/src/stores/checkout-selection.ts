@@ -51,5 +51,6 @@ export const useCheckoutSelectionStore = defineStore('checkout-selection', () =>
     return sessionFolder(cwd, current.value, roots, platform)
   }
 
-  return { current, preview, isCurrent, choose, folderOf }
+  const explicit = computed(() => (root.value ? chosen.value[root.value] : undefined))
+  return { current, explicit, preview, isCurrent, choose, folderOf }
 })
