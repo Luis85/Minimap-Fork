@@ -89,7 +89,13 @@ const short = v.pipe(v.string(), v.nonEmpty(), v.maxLength(512))
 const text = v.pipe(v.string(), v.maxLength(100000))
 const tickets = v.pipe(v.array(short), v.maxLength(2000))
 const fields = { title: short, description: text, tickets }
-export const prCreateSchema = v.object({ contextId: short, ...fields, base: short, branch: short })
+export const prCreateSchema = v.object({
+  contextId: short,
+  ...fields,
+  base: short,
+  branch: short,
+  reuse: v.exactOptional(v.boolean())
+})
 export type PrCreate = v.InferOutput<typeof prCreateSchema>
 export const prActionSchema = v.union([
   v.object({ kind: v.literal('dependencies'), id: short, request: prDependencySchema }),

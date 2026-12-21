@@ -27,7 +27,7 @@ export interface PrParts {
   git: Git
   files: EnvironmentFiles
   appData: AppData
-  workContexts: Pick<WorkContexts, 'projectId' | 'as' | 'assign'>
+  workContexts: Pick<WorkContexts, 'projectId' | 'as' | 'assign' | 'assignments'>
   ports: { pullRequestGit: PullRequestGit }
 }
 interface Workspace {
@@ -283,6 +283,21 @@ export function createPullRequests(parts: PrParts) {
     return 'reason' in updated ? updated : { value: updated.value.view }
   }
 
+  async function existing(w: Workspace, input: PrCreate): Promise<PrResult<AbsolutePath>> {
+    const path = w.catalog.branches.get(input.branch)
+    if (!path) return { reason: 'missing' }
+    const assigned = await workContexts.assignments(w.root)
+    if (!('value' in assigned)) return { reason: 'unavailable' }
+    const match = assigned.value.some(
+      (link) => link.contextId === input.contextId && link.status === 'present' && link.path === path
+    )
+    if (!match) return { reason: 'forbidden' }
+    const choices = await git.nativeFolders.list(w.root)
+    if (!('value' in choices) || !choices.value.some((choice) => choice.path === path && !choice.busy))
+      return { reason: 'busy' }
+    return { value: path }
+  }
+
   async function reserve(w: Workspace, branch: string, base: string, key: string): Promise<PrResult<AbsolutePath>> {
     const previous = w.state.pending[key]
     if (previous) {
@@ -328,7 +343,7 @@ export function createPullRequests(parts: PrParts) {
     const found = w.view.items.find((p) => open(p) && p.branch === branch)
     if (found) return duplicate(found, input)
     const key = files.hash.sha256OfText(JSON.stringify([w.project, contextId, branch, base]))
-    const checkout = await reserve(w, branch, base, key)
+    const checkout = input.reuse ? await existing(w, input) : await reserve(w, branch, base, key)
     if ('reason' in checkout) return checkout
     const path = checkout.value
     const assigned = await workContexts.assign(w.root, contextId, path)
