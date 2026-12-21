@@ -155,7 +155,7 @@ describe('useNativeOptions: Bestätigung von Ohne Rückfragen (cli-aufrufe/40, Q
     expect(api.profileLabel.value).toBe('Arbeitsordner freigeben')
     api.confirmFull()
     expect(options.value.profile).toBe('bypass')
-    expect(api.menu('access').pending).toBeUndefined()
+    expect(api.pending.value).toBeUndefined()
   })
 
   it('lässt beim Abbrechen das vorige Profil und auch das Planen', () => {
@@ -180,7 +180,7 @@ describe('useNativeOptions: Bestätigung von Ohne Rückfragen (cli-aufrufe/40, Q
     const { api, options } = setup('claude')
     api.choose('access', 'bypass')
     api.choose('access', 'workspace')
-    expect(api.menu('access').pending).toBeUndefined()
+    expect(api.pending.value).toBeUndefined()
     api.confirmFull()
     expect(options.value.profile).toBe('workspace')
   })
@@ -192,10 +192,10 @@ describe('useNativeOptions: Bestätigung von Ohne Rückfragen (cli-aufrufe/40, Q
     a.choose('access', 'read-only')
     a.choose('access', 'bypass')
     expect(first.value.profile).toBe('bypass')
-    expect(a.menu('access').pending).toBeUndefined()
+    expect(a.pending.value).toBeUndefined()
     b.choose('access', 'bypass')
     expect(second.value.profile).toBe('read-only')
-    expect(b.menu('access').pending).toBe('bypass')
+    expect(b.pending.value).toBe('bypass')
   })
 
   it('behält die Bestätigung, wenn der Entwurf vor dem Start an die neue Session geht', () => {
@@ -213,7 +213,7 @@ describe('useNativeOptions: Bestätigung von Ohne Rückfragen (cli-aufrufe/40, Q
       const { api, options } = setup(id)
       api.choose('access', 'bypass')
       expect(options.value.profile).toBe('read-only')
-      expect(api.menu('access').pending).toBe('bypass')
+      expect(api.pending.value).toBe('bypass')
       api.confirmFull()
       expect(options.value.profile).toBe('bypass')
     }

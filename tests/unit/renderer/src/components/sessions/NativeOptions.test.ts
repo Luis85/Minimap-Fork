@@ -13,6 +13,7 @@ import { newDraft } from '@src/renderer/src/sessions/native-queue'
 import type { NativeDraft } from '@src/shared/contract/native'
 import type { NativeCapabilities } from '@src/shared/sessions/native-provider'
 import type { SessionId } from '@src/shared/brands'
+import type { NativeSnapshot } from '@src/shared/sessions/native-session'
 
 const sessionId = '75cc9116-cc41-48df-a12e-8daf5cd164a1'
 const run = { sessionId, runId: 'run' }
@@ -325,7 +326,7 @@ describe('Bestätigung von Ohne Rückfragen in der Zeile der Wahl (cli-aufrufe/4
             h(NativeOptions, {
               sessionId: ('sitzung-' + id) as SessionId,
               capabilities: offered,
-              snapshot: { phase: 'draft', providerId: 'claude' },
+              snapshot: { phase: 'draft', providerId: 'claude' as NativeSnapshot['providerId'] },
               draft: newDraft(),
               busy: false,
               modelValue: values[id].value,
