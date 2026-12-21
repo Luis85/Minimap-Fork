@@ -1,4 +1,5 @@
 import type { AbsolutePath } from '../../shared/brands'
+import type { PrRemote } from '../../shared/pr-remote'
 import { changeDependencies } from './dependencies'
 import { prChecks } from './checks'
 import { passed } from '../../shared/pr-checks'
@@ -150,6 +151,9 @@ export function createPullRequests(parts: PrParts) {
       if (!reviewed(p, action)) return { reason: 'unapproved' }
       if (!passed(await prChecks(parts, w.root, p, action.head))) return { reason: 'blocked' }
     }
+    return withWriters(w, p, action)
+  }
+  async function withWriters(w: Workspace, p: PullRequest, action: PrWrite): Promise<PrResult<PullRequest>> {
     const leases: CheckoutLease[] = []
     try {
       for (const branch of [p.branch, ...(action.kind === 'merge' ? [p.base] : [])]) {
@@ -190,40 +194,36 @@ export function createPullRequests(parts: PrParts) {
     if ('reason' in result) return result.reason
   }
 
-  async function apply(w: Workspace, p: PullRequest, action: PrAction): Promise<PrReason | undefined> {
-    if (action.kind === 'dependencies') {
-      const problem = await changeDependencies(p, w.view.items, action.request, w.root, git)
-      return problem ?? saveRecord(w, p)
-    }
-    if (action.kind === 'remote') {
-      if (!remote.interact) return 'unsupported'
-      const request = action.request
-      if (
-        request.op === 'pair' &&
-        w.view.items.some(
-          (row) =>
-            row.local &&
-            row.id !== p.id &&
-            row.github?.number === request.number &&
-            row.github.repository.toLowerCase() === request.repository.toLowerCase()
-        )
-      )
-        return 'conflict'
-      const result = await remote.interact(w.root, p, request)
-      if ('reason' in result) return result.reason
-      if (request.op === 'comment' || request.op === 'push') return
-      Object.assign(p, result.value)
-      p.approval = null
-      return saveRecord(w, p)
-    }
-    if (action.kind === 'approve') return approve(w, p, action)
-    if (action.kind === 'push' || action.kind === 'publish' || action.kind === 'merge') {
-      const result = await execute(w, p, action)
-      if ('reason' in result) return result.reason
-      if (action.kind === 'push') return
-      Object.assign(p, result.value)
-      return saveRecord(w, p)
-    }
+  function alreadyLinked(w: Workspace, id: string, request: Extract<PrRemote, { op: 'pair' }>) {
+    return w.view.items.some(
+      (row) =>
+        row.local &&
+        row.id !== id &&
+        row.github?.number === request.number &&
+        row.github.repository.toLowerCase() === request.repository.toLowerCase()
+    )
+  }
+  async function interaction(w: Workspace, p: PullRequest, request: PrRemote): Promise<PrReason | undefined> {
+    if (!remote.interact) return 'unsupported'
+    if (request.op === 'pair' && alreadyLinked(w, p.id, request)) return 'conflict'
+    const result = await remote.interact(w.root, p, request)
+    if ('reason' in result) return result.reason
+    if (request.op === 'comment' || request.op === 'push') return
+    Object.assign(p, result.value)
+    p.approval = null
+    return saveRecord(w, p)
+  }
+  async function finishMerge(w: Workspace, p: PullRequest, head: string, base: string): Promise<PrReason | undefined> {
+    if (!open(p) || p.github || !p.local) return 'blocked'
+    const current = await remote.inspect(w.root, p)
+    if ('reason' in current) return current.reason
+    if (current.value.dirty) return 'dirty'
+    if (current.value.head !== head || current.value.base !== base || head === base) return 'stale'
+    p.merged = true
+    p.closed = true
+    return saveRecord(w, p)
+  }
+  async function edit(w: Workspace, p: PullRequest, action: PrAction): Promise<PrReason | undefined> {
     if (action.kind === 'assign' && action.contextId) {
       const target = await workContexts.as({ kind: 'user' }).read(w.root, action.contextId)
       if (!('value' in target)) return 'missing'
@@ -233,7 +233,33 @@ export function createPullRequests(parts: PrParts) {
     if (!p.local && action.kind === 'edit') return 'unsupported'
     return saveRecord(w, p)
   }
-
+  async function apply(w: Workspace, p: PullRequest, action: PrAction): Promise<PrReason | undefined> {
+    switch (action.kind) {
+      case 'dependencies': {
+        const problem = await changeDependencies(p, w.view.items, action.request, w.root, git)
+        return problem ?? saveRecord(w, p)
+      }
+      case 'remote':
+        return interaction(w, p, action.request)
+      case 'integrated':
+        return finishMerge(w, p, action.head, action.base)
+      case 'approve':
+        return approve(w, p, action)
+      case 'push':
+      case 'publish':
+      case 'merge':
+        return runAction(w, p, action)
+      default:
+        return edit(w, p, action)
+    }
+  }
+  async function runAction(w: Workspace, p: PullRequest, action: PrWrite): Promise<PrReason | undefined> {
+    const result = await execute(w, p, action)
+    if ('reason' in result) return result.reason
+    if (action.kind === 'push') return
+    Object.assign(p, result.value)
+    return saveRecord(w, p)
+  }
   async function update(w: Workspace, action: PrAction): Promise<PrReason | undefined> {
     if (action.kind === 'rank') return priority(w, action.ids)
     if (action.kind === 'sync') {
@@ -261,34 +287,50 @@ export function createPullRequests(parts: PrParts) {
     return 'reason' in updated ? updated : { value: updated.value.view }
   }
 
+  async function reserve(w: Workspace, branch: string, base: string, key: string): Promise<PrResult<AbsolutePath>> {
+    const previous = pending.get(key)
+    if (previous) return w.catalog.branches.get(branch) === previous ? { value: previous } : { reason: 'stale' }
+    if (w.catalog.branches.has(branch)) return { reason: 'conflict' }
+    const made = await git.worktrees.create(w.root, {
+      kind: 'new',
+      base,
+      short: key.slice(0, 10),
+      pullRequestBranch: branch
+    })
+    if ('reason' in made) return { reason: made.reason === 'exists' ? 'conflict' : 'unavailable' }
+    const path = (await checkouts(w.root, git)).get(branch)
+    if (!path) return { reason: 'missing' }
+    pending.set(key, path)
+    return { value: path }
+  }
+  async function validate(w: Workspace, input: PrCreate): Promise<PrReason | undefined> {
+    const { branch, base, contextId } = input
+    if (!input.title.trim() || !isSafeRefName(branch) || !isSafeRefName(base) || branch === base) return 'invalid'
+    const context = await workContexts.as({ kind: 'user' }).read(w.root, contextId)
+    if (!('value' in context)) return 'missing'
+    if (context.value.state && context.value.state !== 'active') return 'blocked'
+  }
+  function duplicate(found: PullRequest, input: PrCreate): PrResult<PullRequest> {
+    if (
+      found.local &&
+      found.contextId === input.contextId &&
+      found.base === input.base &&
+      found.worktree &&
+      found.title === input.title
+    )
+      return { value: found }
+    return { reason: 'conflict' }
+  }
   async function create(w: Workspace, input: PrCreate): Promise<PrResult<PullRequest>> {
     const { contextId, branch, base } = input
-    if (!input.title.trim() || !isSafeRefName(branch) || !isSafeRefName(base) || branch === base)
-      return { reason: 'invalid' }
-    const context = await workContexts.as({ kind: 'user' }).read(w.root, contextId)
-    if (!('value' in context)) return { reason: 'missing' }
-    if (context.value.state && context.value.state !== 'active') return { reason: 'blocked' }
+    const failure = await validate(w, input)
+    if (failure) return { reason: failure }
     const found = w.view.items.find((p) => open(p) && p.branch === branch)
-    if (found)
-      return found.local && found.contextId === contextId && found.base === base && found.worktree
-        ? { value: found }
-        : { reason: 'conflict' }
+    if (found) return duplicate(found, input)
     const key = files.hash.sha256OfText(JSON.stringify([w.project, contextId, branch, base]))
-    let path = pending.get(key)
-    if (!path) {
-      if (w.catalog.branches.has(branch)) return { reason: 'conflict' }
-      const made = await git.worktrees.create(w.root, {
-        kind: 'new',
-        base,
-        short: key.slice(0, 10),
-        pullRequestBranch: branch
-      })
-      if ('reason' in made) return { reason: made.reason === 'exists' ? 'conflict' : 'unavailable' }
-      path = (await checkouts(w.root, git)).get(branch)
-      if (!path) return { reason: 'missing' }
-      pending.set(key, path)
-    }
-    if ((await checkouts(w.root, git)).get(branch) !== path) return { reason: 'stale' }
+    const checkout = await reserve(w, branch, base, key)
+    if ('reason' in checkout) return checkout
+    const path = checkout.value
     const assigned = await workContexts.assign(w.root, contextId, path)
     if (!('value' in assigned)) return { reason: 'conflict' }
     const item = newRecord('pr-' + key.slice(0, 20), input)

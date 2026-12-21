@@ -1,0 +1,32 @@
+<script setup lang="ts">
+import { usePullRequestsStore } from '../../stores/pull-requests'
+import { passed } from '../../../../shared/pr-checks'
+import { computed } from 'vue'
+import { useMessages } from '../../composables/use-i18n'
+import type { PullRequest, PrInspection } from '../../../../shared/pull-requests'
+const store = usePullRequestsStore()
+const t = useMessages()
+const m = computed(() => t.value.pullRequests)
+const busy = computed(() => store.saving || store.loading)
+const props = defineProps<{ pr: PullRequest; inspection: PrInspection }>()
+const approved = computed(() => props.pr.approval === props.inspection.head + ':' + props.inspection.base)
+const unavailable = computed(
+  () =>
+    busy.value ||
+    props.pr.notes.some((n) => !n.resolved) ||
+    props.inspection.dirty ||
+    !!props.pr.blockers.length ||
+    !passed(props.inspection.workflows ?? [])
+)
+</script>
+<template>
+  <p v-if="approved" role="status">{{ m.approved }} · {{ inspection.head }}</p>
+  <button
+    v-else
+    class="button primary"
+    :disabled="unavailable"
+    @click="store.change({ kind: 'approve', id: pr.id, head: inspection.head, base: inspection.base })"
+  >
+    {{ m.approve }}
+  </button>
+</template>

@@ -98,7 +98,7 @@ export function combine(state: ProjectState, local: PullRequest[]): PullRequest[
   return items.map((p) => {
     const personal = state.personal[p.id]
     if (!personal) return p
-    const { favorite, notes, approval, sessions, approvedAt, assignments } = personal
+    const { favorite, notes, approval, sessions, approvedAt, assignments = [] } = personal
     return p.local ? { ...p, favorite, notes, approval, sessions, approvedAt, assignments } : { ...p, ...personal }
   })
 }

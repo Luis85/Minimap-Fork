@@ -11,6 +11,7 @@ export const pullRequestsPlugin = definePlugin({
   id: 'pull-requests',
   title: (m) => m.pullRequests.title,
   contract: { pullRequests },
+  events: [],
   messages: {
     de: { pullRequests: de, prChecks: checksDe, prDependencies: depsDe },
     en: { pullRequests: en, prChecks: checksEn, prDependencies: depsEn }

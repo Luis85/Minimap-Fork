@@ -1,4 +1,5 @@
 import * as v from 'valibot'
+import type { Refused } from './file-problem'
 import { prDependencySchema } from './pr-dependencies'
 import { prCheckSchema } from './pr-checks'
 import { prDiscussionSchema, prRemoteSchema } from './pr-remote'
@@ -20,7 +21,7 @@ export const prReasons = [
   'unsupported'
 ] as const
 export type PrReason = (typeof prReasons)[number]
-export type PrResult<T> = { value: T } | { reason: PrReason }
+export type PrResult<T> = { value: T } | Refused<PrReason>
 
 const githubSchema = v.object({
   number: v.number(),
@@ -72,6 +73,7 @@ export const prInspectionSchema = v.object({
   base: v.string(),
   diff: v.string(),
   dirty: v.boolean(),
+  integrated: v.exactOptional(v.boolean()),
   commits: v.array(v.string()),
   checks: v.array(v.string()),
   workflows: v.exactOptional(v.array(prCheckSchema)),
@@ -101,6 +103,7 @@ export const prActionSchema = v.union([
     resolved: v.exactOptional(v.boolean())
   }),
   v.object({ kind: v.literal('resolve'), id: short, index: v.pipe(v.number(), v.integer(), v.minValue(0)) }),
+  v.object({ kind: v.literal('integrated'), id: short, head: short, base: short }),
   v.object({ kind: v.literal('approve'), id: short, head: short, base: short }),
   v.object({ kind: v.literal('stage'), id: short, stage: v.picklist(prStages) }),
   v.object({ kind: v.literal('sync') }),
