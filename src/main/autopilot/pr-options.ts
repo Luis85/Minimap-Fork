@@ -2,7 +2,7 @@ import * as v from 'valibot'
 import {
   prOptionsSchema,
   prDefaults,
-  type PrOptionResult,
+  type PrOptionReply,
   type PrOptionRequest
 } from '../../shared/autopilot/pr-options'
 import type { AppData } from '../ports/app-data'
@@ -20,7 +20,7 @@ function decode(value: unknown) {
   const parsed = v.safeParse(policySchema, value)
   return parsed.success ? parsed.output : undefined
 }
-function snapshot(data: Policy, id: string, contextId: string | null): PrOptionResult {
+function snapshot(data: Policy, id: string, contextId: string | null): PrOptionReply {
   return {
     value: {
       revision: data.revision,
@@ -31,7 +31,7 @@ function snapshot(data: Policy, id: string, contextId: string | null): PrOptionR
     }
   }
 }
-export function readOptions(appData: AppData, project: string, id: string, contextId: string | null): PrOptionResult {
+export function readOptions(appData: AppData, project: string, id: string, contextId: string | null): PrOptionReply {
   const loaded = appData.readChecked(file)
   const value = loaded.ok ? decode(loaded.value?.[project]) : undefined
   return value ? snapshot(value, id, contextId) : { reason: 'unavailable' }
@@ -47,9 +47,9 @@ function change(data: Policy, action: PrOptionRequest) {
   }
   data.revision++
 }
-export function writeOptions(appData: AppData, project: string, action: PrOptionRequest): PrOptionResult {
+export function writeOptions(appData: AppData, project: string, action: PrOptionRequest): PrOptionReply {
   if (action.scope === 'context' && !action.contextId) return { reason: 'unavailable' }
-  let result: PrOptionResult = { reason: 'unavailable' }
+  let result: PrOptionReply = { reason: 'unavailable' }
   appData.update(
     file,
     (raw) => {
