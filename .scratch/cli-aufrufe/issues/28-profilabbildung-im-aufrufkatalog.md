@@ -1,0 +1,24 @@
+# 28: Abbildung der Berechtigungsprofile im Aufrufkatalog, genau wie heute
+
+**What to build:** Was jedes Profil je Anbieter und Weg setzt (Claude-Chat, Agenten-Turn Claude, `agy --mode`, Codex-RPC; Ollama-Werkzeuge nur, wenn 27 sie in den Katalog legt), steht als Einträge mit `profile` im Aufrufkatalog; die Adapter lesen die Abbildung nur noch dort; Ergebnis Argument für Argument wie heute.
+
+**Type:** task
+
+**Blocked by:** 03, 04, 05, 27
+
+**Status:** needs-triage
+
+## Abnahmekriterien
+
+- [ ] `permissionMode`, `writeTools` (`claude-native/request.ts:57-69`), Modus und Werkzeuge in `claude-provider/turns.ts:61-89`, `modeFlags` (`gemini-provider/turns.ts:48-51`) und `policy` (`codex/turn.ts:21-38`) sind Einträge des Katalogs; die Adapter haben keine Abbildung mehr.
+  - Prüfung: review · Suche im Code · manual
+- [ ] Ein Profilmodell nach der Entscheidung aus 27; gespeicherte alte Namen (`capability_profile`, Optionen gespeicherter Chats) werden beim Lesen umbenannt und bleiben lesbar.
+  - Prüfung: standard · Test: alte Inbox-Profildatei und alter Chat gelesen · manual
+- [ ] Aufrufe je Profil genau wie heute: Aufzeichnung unter `fixtures/cli-aufrufe/` je Weg und Profil; `claude-native/{request,permission-modes}.test.ts`, `claude-provider/turns.test.ts`, `gemini-provider/turns.test.ts`, `codex/provider.test.ts` (und `ollama/provider.test.ts`, falls Ollama dazugehört) ohne Änderung der Erwartung grün.
+  - Prüfung: standard · Vergleichstest je Weg und Profil · manual
+- [ ] Die Prüfung des Modus im `init` (`request.ts:56`) und der Rückmeldung von Codex (`runtime.ts:125-129`) nimmt den Wert aus der Abbildung.
+  - Prüfung: standard · Test: Fake-CLI meldet anderen Modus → Abbruch wie heute · manual
+- [ ] Turn-`full` nimmt die Regeln aus `settings.json` des Nutzers wie heute (`turn-settings.ts:109-120`), als Wert mit Quelle „Nutzerregeln“.
+  - Prüfung: standard · `claude-provider/turns.test.ts` grün · manual
+
+## Comments

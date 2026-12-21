@@ -1,6 +1,6 @@
 # 09: Clickdummy: Teil „Aufruf“ in Einstellungen › Anbieter
 
-**What to build:** Ein Clickdummy unter `prototype/aufruf/` aus den echten Komponenten: je Anbieter Programm, Weg, Vorschau des Aufrufs, Werte mit Zustand als Wort, Zusatzargumente und Zurücksetzen.
+**What to build:** Ein Clickdummy unter `prototype/aufruf/` aus den echten Komponenten: je Anbieter Programm, Weg, Vorschau des Aufrufs (bei Codex mit den lesenden RPC-Werten je Profil), Werte mit Zustand als Wort, Zusatzargumente, Zusatzvariablen und Zurücksetzen.
 
 **Type:** prototype
 
@@ -10,7 +10,7 @@
 
 ## Abnahmekriterien
 
-- [ ] Clickdummy mit `npm run clickdummy -- cli-aufrufe/aufruf`, auf `ProviderExecutable.vue`, `ProviderCliStatus.vue` und `ProviderPolicyRows.vue` aufgebaut; Zustände: Vorgabe, geändert, entfernt, fest, Programm gewählt, Programm fehlt, `flag-locked`, `flag-unknown`.
+- [ ] Clickdummy mit `npm run clickdummy -- cli-aufrufe/aufruf`, auf `ProviderExecutable.vue`, `ProviderCliStatus.vue` und `ProviderPolicyRows.vue` aufgebaut; Zustände: Vorgabe, geändert, entfernt, fest, Programm gewählt, Programm fehlt, `flag-locked`, `flag-unknown`, „nicht prüfbar“, Zusatzvariable normal und geheim, feste Variablen gekürzt; der Weg `claude.turn` als ein Weg „Agenten-Turn“.
   - Prüfung: standard · Alle Zustände erreichbar · studio
 - [ ] Vorschau mit Platzhaltern und gekürzten Tokens; lange Aufrufe bleiben lesbar und kopierbar, auch bei schmaler Seite.
   - Prüfung: standard · Breiten 1280 und 1030 px · studio

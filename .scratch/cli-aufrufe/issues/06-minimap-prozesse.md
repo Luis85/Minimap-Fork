@@ -16,7 +16,7 @@
   - Prüfung: standard · Format-Test der Einträge · manual
 - [ ] Geklärt und in der Spec ergänzt, wo der Aufruf des Inbox-Programms entsteht: `src/main/adapters/inbox-stdio/launch.ts` liest nur seine Argumente (`inbox|provision --environment <pfad>`), das Inventar nennt keinen Start durch Minimap; startet Minimap es nicht selbst, ist nur der Eintrag für Clients ein Weg im Katalog.
   - Prüfung: review · Fundstelle im Code oder Begründung in der Spec · manual
-- [ ] Die Vorschau dieser Wege zeigt Tokens nur gekürzt.
+- [ ] Die Vorschau dieser Wege zeigt Tokens nur gekürzt; `MINIMAP_AGENT_TOKEN`/`_DOOR` sind feste `env`-Einträge, eine Zusatzvariable mit diesem Namen ergibt `flag-locked`.
   - Prüfung: standard · Test der Vorschau · manual
 
 ## Comments

@@ -10,7 +10,7 @@
 
 ## Abnahmekriterien
 
-- [ ] Eine Suche je Anbieter; alle Wege eines Anbieters nehmen sie, auch das Kontingent von Antigravity (`quota/index.ts:71` sucht nicht mehr selbst).
+- [ ] Eine Suche je Anbieter; alle Wege eines Anbieters nehmen sie, auch das Kontingent von Antigravity (`quota/index.ts:71` sucht nicht mehr selbst) und die Proben `--help` (03–05).
   - Prüfung: review · Keine zweite Suche im Code · manual
 - [ ] `HostPlatform.findClaude` geht in `locate` auf; der Rückfall über die Login-Shell bei Alias oder Funktion (ADR 0007) bleibt, `claude.exe` vor `.cmd` unter Windows.
   - Prüfung: standard · `platform/{win32,darwin,linux}.test.ts` grün · manual
