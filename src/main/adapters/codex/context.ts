@@ -35,8 +35,9 @@ export async function listSkills(rpc: Rpc, cwd: string): Promise<NativeReply<Map
 }
 
 /**
- * Die Elemente von `turn/start` über den Kodierer `codex`. Vor jedem Aufruf: ein Verweis ohne nötigen Inhalt oder ein
- * Steuerzeichen im Text ergibt `invalid-input`. Gewählte Skills prüft `skills/list` gegen die bekannten Pfade.
+ * Die Elemente von `turn/start` über den Kodierer `codex`. Vor jedem Aufruf: ein Verweis ohne nötigen Inhalt oder
+ * Überlänge ergibt `invalid-input`; Steuerzeichen im Text entfernt der Kodierer. Gewählte Skills prüft `skills/list`
+ * gegen die bekannten Pfade.
  */
 export async function codexInputs(
   input: NativeStart,

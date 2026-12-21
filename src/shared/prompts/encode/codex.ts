@@ -6,8 +6,8 @@
  * - Der Text des Nutzers: `/name` eines gewählten Skills wird `$name`; ein Skill ohne Nennung steht als `$name` vorn.
  * - Je Skill ein `skill`-Element mit Name und Pfad. Den Pfad prüft der Adapter über `skills/list` gegen den bekannten.
  *
- * Neu ist nur der Schutzsatz: Steuerzeichen außer `\n` und `\t` (mit NUL) ergeben `control-character`, Windows-
- * Zeilenenden werden `\n`. Ein Text nur aus Leerraum geht wie bisher durch.
+ * Neu ist nur der Schutzsatz: Steuerzeichen außer `\n` und `\t` (mit NUL) werden wie bei Ollama entfernt, Windows-
+ * Zeilenenden werden `\n`, abgelehnt wird nur Überlänge. Ein Text nur aus Leerraum geht wie bisher durch.
  */
 import { MAX_PROMPT } from '../../contract/values'
 import type { Refused } from '../../file-problem'
@@ -26,7 +26,7 @@ const USER_RULES: GuardRules = {
   limit: MAX_PROMPT,
   unit: 'chars',
   overflow: 'refuse',
-  controls: 'refuse',
+  controls: 'strip',
   allowEmpty: true
 }
 
