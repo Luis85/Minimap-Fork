@@ -70,6 +70,11 @@ describe('Leistungsvertrag: Messungen des Systemmonitors', () => {
     await vi.advanceTimersByTimeAsync(0)
     expect(metrics.measured).toBe(1)
     expect(page.send).toHaveBeenCalledWith(monitor.snapshot.channel, {
+      observations: [
+        expect.objectContaining({ operation: 'measure', spanId: 1, outcome: 'ok' }),
+        expect.objectContaining({ operation: 'processTrees', parentSpanId: 1, outcome: 'ok' }),
+        expect.objectContaining({ operation: 'systemList', parentSpanId: 1, outcome: 'unavailable' })
+      ],
       app: metrics.processes,
       memory: metrics.memory,
       terminals: [],
@@ -78,6 +83,19 @@ describe('Leistungsvertrag: Messungen des Systemmonitors', () => {
     await vi.advanceTimersByTimeAsync(60_000)
     expect(metrics.measured).toBe(31)
     expect(page.send).toHaveBeenCalledTimes(31)
+  })
+
+  it('verwirft eine laufende Messung, wenn das Fenster inzwischen verborgen ist', async () => {
+    const { system, systemMonitor } = setUp()
+    const page = fakePage(15)
+    system.list.mockImplementationOnce(async () => {
+      hiddenPages.add(page.pageId)
+      return undefined
+    })
+    systemMonitor.watch(page)
+    await vi.advanceTimersByTimeAsync(0)
+    expect(system.list).toHaveBeenCalledOnce()
+    expect(page.send).not.toHaveBeenCalled()
   })
 
   it('ein zweites Abo desselben Fensters misst nicht doppelt', async () => {

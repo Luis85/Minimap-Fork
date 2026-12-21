@@ -20,6 +20,7 @@ import { useSystemMonitor } from '../../composables/use-system-monitor'
 import { monitorRows, resourceRows } from '../../system-monitor/monitor-rows'
 import { terminalRows } from '../../system-monitor/terminal-rows'
 import { claudeCodeRow } from '../../system-monitor/claude-code-row'
+import SystemMonitorTrace from './SystemMonitorTrace.vue'
 import SystemMonitorHead from './SystemMonitorHead.vue'
 import SystemMonitorProcess from './SystemMonitorProcess.vue'
 import SystemMonitorTerminals from './SystemMonitorTerminals.vue'
@@ -71,6 +72,7 @@ const claudeCode = computed(() =>
         <SystemMonitorTerminals :groups="terminals" :line="LINE" />
       </template>
       <SystemMonitorOutside v-if="claudeCode" :row="claudeCode" :line="LINE" />
+      <SystemMonitorTrace v-if="snapshot?.observations?.length" :observations="snapshot.observations" />
     </div>
   </section>
 </template>

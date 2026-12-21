@@ -1,0 +1,61 @@
+import { expect, it } from 'vitest'
+import { startOperationTrace } from '@src/main/diagnostics'
+import * as v from 'valibot'
+import { monitor } from '@src/shared/contract/monitor'
+
+it('misst überlappende Schritte in Startreihenfolge und übernimmt keine Nutzdaten', async () => {
+  let time = 4
+  const trace = startOperationTrace('system-monitor', 'measure', () => time)
+  let release!: (value: string) => void
+  const trees = trace.child(
+    'processTrees',
+    () =>
+      new Promise<string>((resolve) => {
+        release = resolve
+      })
+  )
+  time = 5
+  const list = await trace.child(
+    'systemList',
+    async () => undefined,
+    () => 'unavailable'
+  )
+  expect(list).toBeUndefined()
+  time = 12
+  release('/secret')
+  expect(await trees).toBe('/secret')
+  time = 14
+  const observations = trace.finish('ok')
+  const traceId = observations[0]?.traceId
+  expect(traceId).toBeTruthy()
+  const common = { traceId, source: 'system-monitor', level: 'info', outcome: 'ok' }
+  expect(observations).toEqual([
+    { ...common, operation: 'measure', durationMs: 10, spanId: 1 },
+    { ...common, operation: 'processTrees', durationMs: 8, spanId: 2, parentSpanId: 1 },
+    {
+      ...common,
+      operation: 'systemList',
+      durationMs: 0,
+      spanId: 3,
+      parentSpanId: 1,
+      level: 'warn',
+      outcome: 'unavailable'
+    }
+  ])
+  expect(startOperationTrace('system-monitor', 'measure').finish('ok')[0]?.traceId).not.toBe(traceId)
+  const base = { app: [], terminals: [], claudeCode: { state: 'none' } }
+  expect(
+    v.safeParse(monitor.snapshot.value, { ...base, observations: [...observations, observations[0]] }).success
+  ).toBe(false)
+  for (const invalid of [
+    { operation: '/secret' },
+    { source: '/secret' },
+    { traceId: '/secret' },
+    { message: '/secret' },
+    { durationMs: -1 }
+  ]) {
+    expect(
+      v.safeParse(monitor.snapshot.value, { ...base, observations: [{ ...observations[0], ...invalid }] }).success
+    ).toBe(false)
+  }
+})

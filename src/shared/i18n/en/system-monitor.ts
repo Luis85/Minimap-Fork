@@ -7,6 +7,15 @@ export const systemMonitor: SystemMonitorMessages = {
   caption: 'Processes of Minimap',
   region: 'Process table',
   waiting: 'Measuring …',
+  trace: {
+    title: 'Latest measurement diagnostics',
+    operation: { measure: 'Full measurement', processTrees: 'Terminal process trees', systemList: 'System processes' },
+    level: { info: 'Info', warn: 'Warning' },
+    outcome: { ok: 'successful', unavailable: 'unavailable' },
+    duration: (ms: number) => ms.toLocaleString('en-US', { maximumFractionDigits: 2 }) + ' ms',
+    span: (id: number, parent?: number) => (parent === undefined ? 'Span ' + id : 'Span ' + id + ' under ' + parent),
+    id: (source: string, id: string) => source + ' · Trace ' + id
+  },
   columns: {
     process: 'Process',
     kind: 'Kind',

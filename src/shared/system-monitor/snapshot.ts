@@ -6,6 +6,7 @@
  * „Claude Code“ (systemmonitor/03) sind weitere Felder an `MonitorSnapshot`,
  * keine neue Art hier.
  */
+import type { Observation } from '../diagnostics/observation'
 import type { TerminalId } from '../brands'
 import type { TerminalKind } from '../terminal'
 
@@ -80,6 +81,7 @@ export interface SystemMemory {
 
 /** Ein Stand des Monitors, alle 2 s neu, solange eine Seite ihn zeigt. */
 export interface MonitorSnapshot {
+  observations?: Observation[]
   app: AppProcess[]
   /** Fehlt, wenn das System ihn nicht nennt; die Seite zeigt dann „nicht verfügbar“. */
   memory?: SystemMemory

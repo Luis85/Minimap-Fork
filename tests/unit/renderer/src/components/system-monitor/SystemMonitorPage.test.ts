@@ -39,6 +39,45 @@ const cellsOf = (row: { findAll(selector: string): { text(): string }[] }) =>
   row.findAll('th, td').map((cell) => cell.text())
 
 describe('Seite „Systemmonitor“ (systemmonitor/01)', () => {
+  it('zeigt die Diagnose nur mit Beobachtungen und anfangs eingeklappt', async () => {
+    const { wrapper, api } = mountPage()
+    const base = { app: [], terminals: [], claudeCode: none }
+    api.emit('monitor.snapshot', base)
+    await flushPromises()
+    expect(wrapper.find('details').exists()).toBe(false)
+    const traceId = '801dfa32-9122-48cb-a255-5ada8c402517'
+    api.emit('monitor.snapshot', {
+      ...base,
+      observations: [
+        {
+          source: 'system-monitor',
+          operation: 'measure',
+          spanId: 1,
+          traceId,
+          durationMs: 12,
+          outcome: 'ok',
+          level: 'info'
+        },
+        {
+          source: 'system-monitor',
+          operation: 'systemList',
+          spanId: 2,
+          parentSpanId: 1,
+          traceId,
+          durationMs: 8,
+          outcome: 'unavailable',
+          level: 'warn'
+        }
+      ]
+    })
+    await flushPromises()
+    const details = wrapper.get('details')
+    expect(details.attributes('open')).toBeUndefined()
+    for (const label of [traceId, 'Systemprozesse', '8 ms', 'nicht verfügbar', 'Warnung'])
+      expect(details.text()).toContain(label)
+    expect(details.find('button').exists()).toBe(false)
+  })
+
   it('misst erst nach dem Abo und zeigt bis zum ersten Stand „Messe …“', async () => {
     const { wrapper, api } = mountPage()
     await flushPromises()

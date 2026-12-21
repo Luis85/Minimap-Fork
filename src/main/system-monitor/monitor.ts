@@ -21,11 +21,11 @@
  * Prozessliste des Systems (Port `SystemProcesses`), ohne die Prozesse von
  * Electron und der Terminals. Unter Unix ist das dasselbe `ps` wie für `tree()`.
  */
+import type { MonitorSnapshot } from '../../shared/system-monitor/snapshot'
 import type { TerminalId } from '../../shared/brands'
 import { monitor } from '../../shared/contract/monitor'
 import { shell } from '../../shared/contract/shell'
 import { terminal } from '../../shared/contract/terminal'
-import { PROCESS_COMMAND_MAX, type MonitoredTerminal, type MonitorSnapshot } from '../../shared/system-monitor/snapshot'
 import { poll } from '../../shared/util/follow'
 import { outsideRequests } from '../diagnostics'
 import { publish } from '../page/publish'
@@ -33,11 +33,9 @@ import { WindowPart, type ScopeOf } from '../page/connection-scope'
 import type { Disposable } from '../ports/disposable'
 import type { Logger } from '../ports/logger'
 import type { WindowConnection } from '../ports/connection'
-import type { ProcessMetrics } from '../ports/process-metrics'
-import type { SystemProcesses } from '../ports/system-processes'
 import type { WindowRegistry } from '../ports/window-registry'
-import type { Terminals, TerminalTree } from '../terminal'
-import { claudeCodeEstimate } from './claude-code'
+import type { Terminals } from '../terminal'
+import { measure, type MeasurementParts } from './measure'
 
 /** So oft misst der Monitor, solange eine Seite ihn zeigt (Q28). */
 const MONITOR_MS = 2_000
@@ -55,57 +53,17 @@ class MonitorOfWindow implements Disposable {
   }
 }
 
-interface SystemMonitorParts {
-  metrics: ProcessMetrics
-  system: SystemProcesses
+interface SystemMonitorParts extends MeasurementParts {
   terminals: Pick<Terminals, 'processTrees' | 'terminalToShow'>
   registry: Pick<WindowRegistry, 'environmentOf' | 'focusPage' | 'pageShown'>
   scopeOf: ScopeOf
   log: Pick<Logger, 'error'>
 }
 
-/** Ein Terminal für den Stand: mit dem Ordner seines Fensters, die Werte unter den Namen des Stands. */
-function monitoredOf(
-  { terminalId, kind, owner, label, processes }: TerminalTree,
-  registry: SystemMonitorParts['registry']
-): MonitoredTerminal {
-  const environment = registry.environmentOf(owner)
-  return {
-    terminalId,
-    kind,
-    ...(environment && { folder: { name: environment.name, path: environment.path } }),
-    ...(label !== undefined && { label }),
-    ...(processes && {
-      processes: processes.map(({ pid, command, cpu, memory }) => ({
-        pid,
-        command: command.slice(0, PROCESS_COMMAND_MAX),
-        ...(cpu !== undefined && { cpuPercent: cpu }),
-        ...(memory !== undefined && { memoryBytes: memory })
-      }))
-    })
-  }
-}
-
 /** Der Zusammenbau baut das einmal; so teilen zwei Zusammenbauten kein Abo (architecture/99). */
-export function createSystemMonitor({ metrics, system, terminals, registry, scopeOf, log }: SystemMonitorParts) {
+export function createSystemMonitor(parts: SystemMonitorParts) {
+  const { terminals, registry, scopeOf, log } = parts
   const watchers = new WindowPart<MonitorOfWindow>()
-
-  async function measure(): Promise<MonitorSnapshot> {
-    const app = metrics.appProcesses()
-    // Zugleich gefragt: Unter Unix teilen sich beide ein `ps` (terminal/74).
-    const [trees, all] = await Promise.all([terminals.processTrees(), system.list()])
-    const minimap = new Set([
-      ...app.map(({ pid }) => pid),
-      ...trees.flatMap(({ processes }) => (processes ?? []).map(({ pid }) => pid))
-    ])
-    const memory = metrics.systemMemory()
-    return {
-      app,
-      ...(memory && { memory }),
-      terminals: trees.map((tree) => monitoredOf(tree, registry)),
-      claudeCode: claudeCodeEstimate(all, minimap)
-    }
-  }
 
   /** Ab jetzt misst er für dieses Fenster; der erste Stand kommt sofort. Ein zweites Abo ändert nichts. */
   function watch(page: WindowConnection): void {
@@ -116,10 +74,11 @@ export function createSystemMonitor({ metrics, system, terminals, registry, scop
     const poller = poll<MonitorSnapshot | typeof NOT_SHOWN>({
       // Die Seite meldet das Verbergen nicht ab (app-rahmen/79): Der Hauptprozess fragt je Takt selbst. So bleibt
       // es beim Grundabstand, und wieder zu sehen kommt der nächste Stand binnen 2 s.
-      look: async () => (registry.pageShown(page.pageId) ? measure() : NOT_SHOWN),
+      look: async () => (registry.pageShown(page.pageId) ? measure(parts) : NOT_SHOWN),
       same: () => false,
       async apply(snapshot, live) {
-        if (live() && snapshot !== NOT_SHOWN) publish(page, monitor.snapshot, snapshot)
+        if (live() && snapshot !== NOT_SHOWN && registry.pageShown(page.pageId))
+          publish(page, monitor.snapshot, snapshot)
         return true
       },
       ms: MONITOR_MS,
