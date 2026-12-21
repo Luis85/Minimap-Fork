@@ -59,6 +59,7 @@ describe('Einstellungen im Hauptprozess (app-rahmen/50)', () => {
       defaultProvider: 'claude',
       preferredSessionKind: 'terminal',
       providerActions: {},
+      claudeSafeMode: false,
       recentSessionTemplates: [],
       workflowLibraryLayout: 'gallery',
       sessionsLayout: 'cards',
