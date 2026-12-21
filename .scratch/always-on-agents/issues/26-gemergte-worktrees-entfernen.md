@@ -1,3 +1,7 @@
+---
+stage: build
+---
+
 # 26: Gemergte Worktrees entfernen
 
 **What to build:** Mit der lokalen Einstellung „Gemergte Worktrees entfernen“ (ab Werk aus) entfernt der Wächter nach dem Holen eigene, saubere Autopilot-Worktrees, deren Branch in den ausgecheckten gemergt ist.
@@ -24,3 +28,7 @@ Plan: [specs/rechneruebergreifend.md](../specs/rechneruebergreifend.md), Q101; A
 **Manuelle Prüfung nach dem Bau (Person, Q115):** Squash-Merge und Junction einmal auf einem echten Rechner unter Windows bestätigen.
 
 2026-12-19: Übergabe an den Autopilot.
+
+2026-12-21: Gebaut in Welle 2 (7c80a3b9d), gemeinsame Prüfung in [PR 296](https://github.com/MichaelKayos/Minimap/pull/296). Windows-Test mit echtem Git, Squash, geänderter Datei und Junction bestanden. Persönliche Bestätigung nach Q115 steht aus.
+
+Erste Integrationsläufe: [Schnellprüfung](https://github.com/MichaelKayos/Minimap/actions/runs/50772290630/job/156677706049) meldete „Unused type exports: SyncResult“, [Typprüfung](https://github.com/MichaelKayos/Minimap/actions/runs/50773286897/job/156681020074) „cleanup.test.ts(13,3): error TS2532: Object is possibly undefined“. Beides korrigiert. Windows-E2E abgebrochen nach Zeitüberschreitungen. Der Einzeltest mcp-endpunkt-endet-mit-der-app scheitert auch auf der unveränderten Basis d41ea2072 mit „Test timeout of 45000ms exceeded“.

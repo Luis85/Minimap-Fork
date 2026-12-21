@@ -1,3 +1,7 @@
+---
+stage: build
+---
+
 # 01: Hauptprozess ohne Fenster
 
 **What to build:** Ein Einstieg startet den Hauptprozess von Minimap für einen Ordner ohne Fenster, mit Wächter des Autopilots, und hält den Ordner per Sperre für genau einen Prozess.
@@ -24,3 +28,7 @@ Plan: [always-on-agents/specs/rechneruebergreifend.md](../../always-on-agents/sp
 **Manuelle Prüfung nach dem Bau (Person, Q115):** auf einem Linux-Rechner ohne Display einmal starten.
 
 2026-12-19: Übergabe an den Autopilot.
+
+2026-12-21: Gebaut in Welle 1 (42ccb99cb), gemeinsame Prüfung in [PR 296](https://github.com/MichaelKayos/Minimap/pull/296). Windows x64, Electron 45.7.0 mit Fake-Claude im leeren Test-Repo nach 30 s ohne Sessions: 182,8 MiB Arbeitssatz, 128,4 MiB privat. Zweiter Prozess mit --check abgewiesen (Exitcode 8).
+
+Erste Integrationsläufe: [Schnellprüfung](https://github.com/MichaelKayos/Minimap/actions/runs/50772290630/job/156677706049) meldete „Unused type exports: SyncResult“, [Typprüfung](https://github.com/MichaelKayos/Minimap/actions/runs/50773286897/job/156681020074) „cleanup.test.ts(13,3): error TS2532: Object is possibly undefined“. Beides korrigiert. Windows-E2E abgebrochen nach Zeitüberschreitungen. Der Einzeltest mcp-endpunkt-endet-mit-der-app scheitert auch auf der unveränderten Basis d41ea2072 mit „Test timeout of 45000ms exceeded“.
