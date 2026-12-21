@@ -237,8 +237,10 @@ export function createAutopilot(deps: AutopilotDependencies) {
       gone: [...starts.gone]
     })
     if (failures.length !== memory.failures.length) {
-      for (const ticket of starts.gone)
-        if (!failures.some((failed) => failed.ticket === ticket)) starts.gone.delete(ticket)
+      const remaining = new Set(failures.map((failed) => failed.ticket))
+      starts.gone.forEach((ticket) => {
+        if (!remaining.has(ticket)) starts.gone.delete(ticket)
+      })
       memory = { ...memory, failures }
       store.saveMemory(environmentPath, memory)
     }

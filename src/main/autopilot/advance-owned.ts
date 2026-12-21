@@ -17,16 +17,24 @@ export async function advanceOwned(
   const issues = new Map<string, 'dirty' | 'diverged'>()
   if (!sessions) return issues
   for (const tree of trees) {
-    const { path, branch } = tree
-    if (!branch || tree.automaticBranch !== branch || tree.lockedByOther || tree.state?.kind === 'missing') continue
-    if (sessions.some((s) => s.worktree && sameFolder(s.worktree, path, platform) && isLiveSession(s))) continue
-    const checked = await git.currentBranch(path)
-    if ('reason' in checked || checked.exitCode !== 0 || checked.stdout.trim() !== branch) continue
-    const tip = await git.remoteTip(path, remote, branch)
-    if ('reason' in tip || tip.exitCode !== 0) continue
     if (!active()) break
-    const reason = await advance(git, path, tip.stdout.trim(), active)
-    if (reason) issues.set(path, reason)
+    if (!available(tree, sessions, platform)) continue
+    const tip = await target(git, remote, tree)
+    if (!tip) continue
+    const reason = await advance(git, tree.path, tip, active)
+    if (reason) issues.set(tree.path, reason)
   }
   return issues
+}
+
+function available(tree: WorktreeView, sessions: readonly Session[], platform: PathPlatform) {
+  if (tree.lockedByOther || tree.state?.kind === 'missing') return false
+  return !sessions.some((s) => s.worktree && sameFolder(s.worktree, tree.path, platform) && isLiveSession(s))
+}
+async function target(git: GitCli, remote: string, { path, branch, automaticBranch }: WorktreeView) {
+  if (!branch || automaticBranch !== branch) return
+  const checked = await git.currentBranch(path)
+  if ('reason' in checked || checked.exitCode !== 0 || checked.stdout.trim() !== branch) return
+  const tip = await git.remoteTip(path, remote, branch)
+  if (!('reason' in tip) && tip.exitCode === 0) return tip.stdout.trim()
 }

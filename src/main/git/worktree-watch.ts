@@ -161,8 +161,15 @@ async function readWorktrees(
     changed[entry.path] = listed ?? last[entry.path] ?? []
     const feature = await featureCommits(entry, { owner, folder, base }, commits)
     if (feature) committed[entry.path] = feature
-    const view: WorktreeView = { path: entry.path, branch: entry.branch, base, owner, state, since: since[at]! }
-    if (known.automaticBranch) view.automaticBranch = known.automaticBranch
+    const view: WorktreeView = {
+      path: entry.path,
+      branch: entry.branch,
+      base,
+      owner,
+      state,
+      since: since[at]!,
+      ...automaticBranchOf(known.automaticBranch)
+    }
     return withExtras(view, {
       behind: await behindOf(entry, base, state, inputs),
       main: list.main,
@@ -546,3 +553,7 @@ export function createWorktrees({ appData, rootsChanged, ...parts }: WorktreesPa
 
 /** Die Worktrees, wie `createWorktrees` sie anlegt. */
 export type Worktrees = ReturnType<typeof createWorktrees>
+
+function automaticBranchOf(automaticBranch: string | undefined) {
+  return automaticBranch ? { automaticBranch } : {}
+}

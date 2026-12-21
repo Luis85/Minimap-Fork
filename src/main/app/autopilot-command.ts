@@ -67,9 +67,8 @@ function collect(args: readonly string[], status: boolean) {
     }
     if (seen.has(arg)) return
     seen.add(arg)
-    if (arg === '--json') continue
-    if (status) return
-    if (['--check', '--save'].includes(arg)) continue
+    if (status && arg !== '--json') return
+    if (['--json', '--check', '--save'].includes(arg)) continue
     if (arg === '--cleanup-merged') {
       flags['cleanupMerged'] = true
       continue

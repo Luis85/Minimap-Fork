@@ -89,7 +89,7 @@ async function targetInside(root: string, relative: string): Promise<string | un
 
 export const nodeGitFiles: GitFiles & WorktreeFiles & PreparationFiles = {
   async detachModules(root) {
-    if (process.platform !== 'win32') return true
+    if (pathPlatform !== 'win32') return true
     const modules = join(root, 'node_modules')
     try {
       if ((await lstat(modules)).isSymbolicLink()) await rmdir(modules)

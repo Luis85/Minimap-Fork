@@ -56,10 +56,16 @@ function reportChange(
   emit: (event: CommandEvent) => void
 ) {
   const { ticket, result } = run
-  if (!old) {
-    if (!announced.has(ticket)) emit({ event: 'picked', ticket })
-    if (run.sessionId) emit({ event: 'started', ticket })
-  }
+  if (!old) reportStart(run, announced, emit)
   if (old?.result !== result && result !== 'running') emit({ event: 'result', ticket, result })
-  if (run.cleanedAt && !old?.cleanedAt) emit({ event: 'cleaned', ticket })
+  if (run.cleanedAt !== old?.cleanedAt && run.cleanedAt !== undefined) emit({ event: 'cleaned', ticket })
+}
+
+function reportStart(
+  { ticket, sessionId }: AutopilotRunView,
+  announced: Set<string>,
+  emit: (event: CommandEvent) => void
+) {
+  if (!announced.has(ticket)) emit({ event: 'picked', ticket })
+  if (sessionId) emit({ event: 'started', ticket })
 }

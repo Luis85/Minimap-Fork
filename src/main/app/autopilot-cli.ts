@@ -1,7 +1,8 @@
 import { statusLine } from './autopilot-status'
 import { inspectStart, exitCodes } from './autopilot-check'
 import { realpath, stat } from 'node:fs/promises'
-import { absolutePath, type AbsolutePath } from '../../shared/brands'
+import * as v from 'valibot'
+import type { AbsolutePath } from '../../shared/brands'
 import { pathPlatformFor } from '../../shared/path-containment'
 import { createAutopilotStore, createRunsStore } from '../autopilot'
 import { createAppFiles } from '../host'
@@ -18,7 +19,7 @@ import { eventLine, reportRuns, type CommandEvent } from './autopilot-report'
 async function directory(folder: string): Promise<AbsolutePath | undefined> {
   try {
     const path = await realpath(folder)
-    return (await stat(path)).isDirectory() ? absolutePath(path) : undefined
+    return (await stat(path)).isDirectory() ? v.parse(v.pipe(v.string(), v.brand('AbsolutePath')), path) : undefined
   } catch {
     return undefined
   }

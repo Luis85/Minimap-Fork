@@ -2,7 +2,7 @@ import { mkdtempSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { expect, it } from 'vitest'
-import { autopilotLocks } from '../../../../../src/main/adapters/app-data/autopilot-locks'
+import { autopilotLocks } from '@src/main/adapters/app-data/autopilot-locks'
 
 it('nur ein Wächter hält den Ordner, auch bei einer zweiten Verbindung oder anderer Schreibweise', () => {
   const root = mkdtempSync(join(tmpdir(), 'autopilot-'))

@@ -2,7 +2,8 @@ import { createHash } from 'node:crypto'
 import { mkdirSync, realpathSync } from 'node:fs'
 import { join } from 'node:path'
 import { DatabaseSync } from 'node:sqlite'
-import { folderKey, pathPlatformFor } from '../../../shared/path-containment'
+import { pathPlatform } from '../platform'
+import { folderKey } from '../../../shared/path-containment'
 import type { AutopilotLocks } from '../../ports/autopilot-locks'
 
 /**
@@ -13,7 +14,7 @@ import type { AutopilotLocks } from '../../ports/autopilot-locks'
 export function autopilotLocks(directory: string): AutopilotLocks {
   const held = new Map<string, DatabaseSync>()
   function key(root: string) {
-    return folderKey(realpathSync.native(root), pathPlatformFor(process.platform))
+    return folderKey(realpathSync.native(root), pathPlatform)
   }
   function take(root: string, probe: boolean) {
     let db: DatabaseSync | undefined

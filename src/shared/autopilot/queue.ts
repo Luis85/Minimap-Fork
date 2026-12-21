@@ -231,8 +231,8 @@ function triggerState(ticket: Ticket, facts: Facts): TicketState {
 
 function stateOf(ticket: Ticket, facts: Facts): TicketState {
   const { input, column, worktree, working } = facts
-  const syncProblem = worktree && input.issues?.get(worktree.path)
-  if (worktree && syncProblem && !working) return { kind: 'stuck', worktree: worktree.path, syncProblem }
+  const failed = syncFailure(facts)
+  if (failed) return failed
   const at = columnOf(ticket, input.workflow)
   if (column !== undefined && at === column) return triggerState(ticket, facts)
   if (!worktree) return undefined
@@ -305,4 +305,10 @@ const pickableOf = (ticket: Ticket, worktree: string | undefined): PickableTicke
 
 function syncDetails(syncProblem: 'dirty' | 'diverged' | undefined) {
   return syncProblem ? { syncProblem } : {}
+}
+
+function syncFailure({ worktree, input, working }: Facts): TicketState {
+  if (!worktree || working) return
+  const syncProblem = input.issues?.get(worktree.path)
+  if (syncProblem) return { kind: 'stuck', worktree: worktree.path, syncProblem }
 }

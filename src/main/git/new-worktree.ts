@@ -253,12 +253,14 @@ export async function createWorktree(
     await dropFreshBranch(environmentPath, names.branch, request.base, sources.cli)
     return { reason: 'cancelled' }
   }
-  if (origin === 'autopilot')
-    memory.remember(environmentPath, names.path, { ...remembered, automaticBranch: names.branch })
-  else remember()
+  memory.remember(environmentPath, names.path, { ...remembered, ...automaticOrigin(origin, names.branch) })
   const copied =
     ticket !== undefined && purpose.kind === 'ticket'
       ? await copyTicket(environmentPath, names.path, ticket, sources)
       : undefined
   return { path: names.path, branch: names.branch, base: request.base, ...(copied && { ticket: copied }) }
+}
+
+function automaticOrigin(origin: 'autopilot' | undefined, branch: string) {
+  return origin === 'autopilot' ? { automaticBranch: branch } : {}
 }

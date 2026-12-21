@@ -5,7 +5,7 @@ import type { AutopilotState } from '../../shared/autopilot/watch'
 import { parseCheckoutStatus } from '../../shared/git/checkout-status'
 import type { GitCli, GitRun } from '../ports/git-cli'
 
-export interface SyncResult {
+interface SyncResult {
   advanced?: boolean
   remote?: string
   claims?: RemoteClaim[]

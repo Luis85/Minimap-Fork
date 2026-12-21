@@ -244,7 +244,7 @@ export function prepareAutopilotProcess() {
   claimCache()
   app.disableHardwareAcceleration()
   app.commandLine.appendSwitch('disable-gpu-shader-disk-cache')
-  if (process.platform === 'linux') app.commandLine.appendSwitch('ozone-platform', 'headless')
+  if (systemPlatform.id === 'linux') app.commandLine.appendSwitch('ozone-platform', 'headless')
 }
 
 /** Die Hülle der App von Electron (architecture/64). */
