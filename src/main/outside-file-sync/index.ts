@@ -75,7 +75,7 @@ function writers(store: ImportStore) {
   const active = new Map<AbsolutePath, { id: string; abort: AbortController }>()
   const failures = new Map<AbsolutePath, ImportReason>()
   async function launch(env: AbsolutePath, id: string, run?: ImportRun) {
-    if (active.has(env)) return { reason: 'busy' } as const
+    if (active.size > 0) return { reason: 'busy' } as const
     const abort = new AbortController()
     active.set(env, { id, abort })
     try {
@@ -85,7 +85,7 @@ function writers(store: ImportStore) {
     }
   }
   function begin(env: AbsolutePath, id: string, run?: ImportRun) {
-    if (active.has(env)) return { reason: 'busy' } as const
+    if (active.size > 0) return { reason: 'busy' } as const
     void launch(env, id, run)
       .then((result) => {
         // Unterbrechungen stehen im Verlauf. Nur ein fehlender Eintrag braucht einen separaten Hinweis.
@@ -110,7 +110,7 @@ function writers(store: ImportStore) {
     },
     resume: (env: AbsolutePath, id: string) => begin(env, id),
     async undo(env: AbsolutePath, id: string) {
-      if (active.has(env)) return { reason: 'busy' } as const
+      if (active.size > 0) return { reason: 'busy' } as const
       active.set(env, { id, abort: new AbortController() })
       try {
         return await store.undo(env, id)
