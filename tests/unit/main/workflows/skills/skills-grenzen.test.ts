@@ -66,6 +66,43 @@ describe('Grenzen', () => {
     expect(results(await skills.remove({ id: 'wf-lang', replace: true, targets: removal }))).toEqual({ agents: 'ok' })
   })
 
+  it('Entfernen sieht eine von Hand gesetzte Zeile disable-model-invocation unter .agents/skills/, auch ohne Fassung', async () => {
+    const { state, skills, request, raw, own, publish } = setup()
+    await skills.write({ ...request, replace: false, targets: tokens(await state(), 'agents') })
+    const path = `.agents/skills/${NAME}/SKILL.md`
+    const text = raw.contents().get(path)
+    await raw.writeText(
+      ROOT,
+      path as never,
+      new TextDecoder().decode(text).replace('\nmetadata:', '\ndisable-model-invocation: true\nmetadata:'),
+      'any'
+    )
+    const edited = (await state())['agents']!
+    expect(edited.status).toEqual({ state: 'modified', reason: 'edited' })
+    const removal = [{ target: 'agents' as const, folder: NAME, token: edited.removeToken }]
+    expect(results(await skills.remove({ id: 'wf-lang', replace: false, targets: removal }))).toEqual({
+      agents: 'skill-modified'
+    })
+    publish(undefined)
+    const status = await skills.status(request)
+    if (!('removable' in status)) throw new Error('removable fehlt')
+    expect(status.removable).toMatchObject([{ target: 'agents', status: { state: 'modified', reason: 'edited' } }])
+    expect(own(`.agents/skills/${NAME}/`)).toHaveLength(2)
+  })
+
+  it('Entfernen verlangt den Marker dieser ID, auch wenn der Fingerabdruck stimmt', async () => {
+    const { state, skills, request, raw, own } = setup()
+    await skills.write({ ...request, replace: false, targets: tokens(await state(), 'agents') })
+    const read = (await state())['agents']!
+    expect(read.status).toEqual({ state: 'current' })
+    const removal = [{ target: 'agents' as const, folder: NAME, token: read.removeToken }]
+    expect(results(await skills.remove({ id: 'wf-anderer', replace: true, targets: removal }))).toEqual({
+      agents: 'foreign'
+    })
+    expect(own(`.agents/skills/${NAME}/`)).toHaveLength(2)
+    expect(raw.contents().size).toBeGreaterThan(0)
+  })
+
   it('Entfernen mit dem Stand eines anderen Workflows trifft nie dessen Ordner', async () => {
     const { skills, publish, own } = setup()
     publish({ ...dienste })

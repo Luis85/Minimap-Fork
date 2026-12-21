@@ -53,13 +53,15 @@ describe('hintLines', () => {
       { reason: 'loop-without-limit', flowId: 'f1' },
       { reason: 'setting-dropped', elementId: 'draft', setting: 'model' },
       { reason: 'setting-dropped', elementId: 'check', setting: 'model' },
-      { reason: 'file-missing', elementId: 'check', path: 'docs/a.md' }
+      { reason: 'file-missing', elementId: 'check', path: 'docs/a.md' },
+      { reason: 'placeholder-command', elementId: 'check', command: '<Testbefehl>' }
     ] as const
     expect(hintLines(hints, name, l)).toEqual([
       'Modell, Aufwand entfallen · Entwurf',
       'Grenze setzen · Prüfen → Entwurf',
       'Modell entfällt · Prüfen',
-      'Datei fehlt · docs/a.md · Prüfen'
+      'Datei fehlt · docs/a.md · Prüfen',
+      'Platzhalter ersetzen · <Testbefehl> · Prüfen'
     ])
     expect(hintLines(hints.slice(0, 1), name, en.workflows.skillDialog)).toEqual(['Effort dropped · Entwurf'])
   })
@@ -100,7 +102,8 @@ function target(name: 'claude' | 'agents', after: string, status = missing): Ski
     errors: [],
     hints: [],
     language: null,
-    unchanged: false
+    unchanged: false,
+    lost: null
   }
 }
 

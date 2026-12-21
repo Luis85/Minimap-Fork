@@ -8,9 +8,9 @@
 import type { AbsolutePath } from '../../../shared/brands'
 import {
   checkSkill,
+  editedOnDisk,
   readSkillMarker,
   SKILL_FILE,
-  verifySkill,
   type SkillStatus,
   type SkillTarget,
   type SkillTargetOutcome,
@@ -73,12 +73,17 @@ function renameRefusal(view: TargetView, replace: boolean): SkillWriteReason | u
 }
 
 /** Darf Entfernen den gelesenen Ordner löschen? Nur mit Marker für diese ID; *abweichend* nur nach Bestätigung. */
-function removeRefusal(read: DiskRead, id: string, replace: boolean): SkillWriteReason | undefined {
+function removeRefusal(
+  read: DiskRead,
+  target: SkillTarget,
+  id: string,
+  replace: boolean
+): SkillWriteReason | undefined {
   if (read.kind === 'missing') return 'not-installed'
   if (read.kind === 'blocked') return 'foreign'
   const skillMd = read.files.find((file) => file.path === SKILL_FILE)
   if (!skillMd || readSkillMarker(skillMd.text)?.workflow !== id) return 'foreign'
-  return verifySkill(read.files) || replace ? undefined : 'skill-modified'
+  return editedOnDisk(target, read.files) && !replace ? 'skill-modified' : undefined
 }
 
 export function createWorkflowSkills({ files, published }: SkillSources, environment: AbsolutePath) {
@@ -94,7 +99,11 @@ export function createWorkflowSkills({ files, published }: SkillSources, environ
     return { name: found[0].derived, targets: found.map(targetStatus) }
   }
 
-  /** Je gewähltem Ziel einmal, der Reihe nach; jedes rechnet gegen einen frischen Stand. */
+  /**
+   * Je gewähltem Ziel einmal, der Reihe nach; jedes rechnet gegen einen frischen Stand. Ist die Fassung
+   * vor dem ersten Ziel nicht (mehr) veröffentlicht, `not-published` für alles; wird sie danach
+   * zurückgezogen, bleibt das Teilergebnis, und jedes weitere Ziel meldet `not-published`.
+   */
   async function perTarget(
     command: SkillRequest & { targets: readonly TargetToken[] },
     run: (view: TargetView) => Promise<SkillWriteReason | undefined>
@@ -102,8 +111,8 @@ export function createWorkflowSkills({ files, published }: SkillSources, environ
     const results: SkillTargetOutcome[] = []
     for (const { target, token } of command.targets) {
       const view = (await views(command))?.find((item) => item.target === target)
-      if (!view) return notPublished
-      const reason = view.token === token ? await run(view) : 'file-changed'
+      if (!view && !results.length) return notPublished
+      const reason = !view ? 'not-published' : view.token === token ? await run(view) : 'file-changed'
       results.push(reason ? { target, reason } : { target, ok: true })
     }
     return { results }
@@ -149,7 +158,8 @@ export function createWorkflowSkills({ files, published }: SkillSources, environ
       const reason =
         removeTokenOf(files, target, folder, read) !== token || !path
           ? 'file-changed'
-          : (removeRefusal(read, command.id, command.replace) ?? (await removeSkillFolder(files, environment, path)))
+          : (removeRefusal(read, target, command.id, command.replace) ??
+            (await removeSkillFolder(files, environment, path)))
       results.push(reason ? { target, reason } : { target, ok: true })
     }
     return { results }

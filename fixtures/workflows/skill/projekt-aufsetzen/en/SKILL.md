@@ -1,10 +1,10 @@
 ---
 name: "projekt-aufsetzen"
-description: "Richtet ein frisch geklontes Projekt ein: Abhängigkeiten, Umgebung, erster Build und Test, Konventionen, offene Fragen. Use when the user wants to start the workflow \"Projekt aufsetzen\"."
+description: 'Richtet ein frisch geklontes Projekt ein: Abhängigkeiten, Umgebung, erster Build und Test, Konventionen, offene Fragen. Use when the user wants to start the workflow "Projekt aufsetzen".'
 metadata:
   minimap-workflow: "wf-projekt-aufsetzen"
   minimap-version: "3"
-  minimap-fingerprint: "009e9a5e6c2bad20"
+  minimap-fingerprint: "56dfa23411ada79e"
 ---
 
 # Projekt aufsetzen
@@ -65,11 +65,11 @@ Replace placeholders in angle brackets with the matching command of this project
 
 Go on with step 5.
 
-### 5. Konventionen lesen
+### 5. Ticket-Konventionen lesen
 
 Instruction:
 
-> Lies AGENTS.md und die Ticket-Konventionen unter docs/agents/ und fasse sie zusammen.
+> Lies AGENTS.md und die Dateien unter docs/agents/. Fasse zusammen, wo Tickets liegen, welche Status es gibt und wie eine Abnahme abläuft.
 
 Go on with step 6.
 
@@ -79,7 +79,7 @@ Stop and ask the user.
 
 Ask for these values:
 
-- `ask.antworten` (text)
+- `task-5.answers` (text, required)
 
 Possible answers:
 
@@ -96,7 +96,7 @@ After this, the process is done.
 - [ ] Step 3: the command has finished without error (exit code 0)
 - [ ] Step 4: the command has finished without error (exit code 0)
 - [ ] Step 5: the user has confirmed the result
-- [ ] Step 6: the result is available
+- [ ] Step 6: the user has confirmed the result
 
 ## If it fails
 

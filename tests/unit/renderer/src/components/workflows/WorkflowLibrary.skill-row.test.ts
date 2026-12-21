@@ -32,7 +32,8 @@ const status = (claude: SkillInstallState, agents: SkillInstallState): SkillStat
     errors: [],
     hints: [],
     language: null,
-    unchanged: false
+    unchanged: false,
+    lost: null
   }))
 })
 

@@ -87,7 +87,8 @@ const skillHint = schemaOf<SkillHint>()(
       workflowId: v.exactOptional(v.string())
     }),
     v.object({ reason: v.literal('setting-dropped'), elementId: v.string(), setting: v.picklist(['model', 'effort']) }),
-    v.object({ reason: v.literal('loop-without-limit'), flowId: v.string() })
+    v.object({ reason: v.literal('loop-without-limit'), flowId: v.string() }),
+    v.object({ reason: v.literal('placeholder-command'), elementId: v.string(), command: v.string() })
   ])
 )
 
@@ -121,7 +122,8 @@ export const skillStatus = schemaOf<SkillStatus>()(
           errors: v.array(skillError),
           hints: v.array(skillHint),
           language: v.nullable(v.picklist(LANGUAGES)),
-          unchanged: v.boolean()
+          unchanged: v.boolean(),
+          lost: v.nullable(v.array(change))
         })
       )
     })

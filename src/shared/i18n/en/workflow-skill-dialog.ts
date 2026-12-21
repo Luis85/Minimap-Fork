@@ -51,7 +51,8 @@ export const workflowSkillDialog = {
     'skill-missing': (skill: string, element: string) => `Skill missing · ${skill} · ${element}`,
     'setting-dropped': (settings: readonly ('model' | 'effort')[], element: string) =>
       `${settings.includes('model') ? (settings.includes('effort') ? 'Model, effort' : 'Model') : 'Effort'} dropped · ${element}`,
-    'loop-without-limit': (flow: string) => `Set a limit · ${flow}`
+    'loop-without-limit': (flow: string) => `Set a limit · ${flow}`,
+    'placeholder-command': (command: string, element: string) => `Replace placeholder · ${command} · ${element}`
   },
   reasons: {
     foreign: "folder not Minimap's",
@@ -63,7 +64,8 @@ export const workflowSkillDialog = {
     'name-taken': 'name taken',
     'write-failed': 'write failed',
     'rollback-failed': 'write failed, not fully undone',
-    'rename-incomplete': 'old folder remains'
+    'rename-incomplete': 'old folder remains',
+    'not-published': 'no longer published'
   },
   changed: 'Folder changed · new state',
   loading: 'Reading …',

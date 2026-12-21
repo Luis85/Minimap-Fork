@@ -10,6 +10,7 @@ import { TICKETS_SKILL_ID, ticketsSkill } from '@src/shared/setup/tickets-skill'
 import { createWorkflowSkills, standardSkillFolders } from '@src/main/workflows'
 import { ticketsSkillItems, writeTicketsSkill } from '@src/main/setup/tickets-skill'
 import { memoryFiles } from '@tests/fakes/memory-files'
+import { createSerially } from '@src/shared/util/serially'
 
 const ROOT = absolutePath('/projekt')
 const PLAN = { root: '.scratch', agentFile: 'AGENTS.md' } as const
@@ -119,5 +120,26 @@ describe('Standard-Skill in der Einrichtung (setup-onboarding/07)', () => {
       failed: { path: CLAUDE, reason: 'error', skill: 'write-failed' }
     })
     expect(paths()).toEqual(before)
+  })
+})
+
+describe('Eine Warteschlange mit den Skills der Bibliothek', () => {
+  it('schreibt erst, wenn ein vorher begonnenes Schreiben im selben Projekt fertig ist', async () => {
+    const { files, paths } = setup()
+    const serially = createSerially()
+    let release = () => {}
+    const blocker = serially(ROOT, () => new Promise<void>((resolve) => (release = resolve)))
+    const skill = {
+      id: TICKETS_SKILL_ID,
+      version: '1',
+      name: 'minimap-tickets',
+      files: ticketsSkill('de', { project: 'projekt', tickets: '.scratch', agentFile: 'AGENTS.md' })
+    }
+    const writing = standardSkillFolders(files, serially).write(ROOT, skill)
+    await new Promise((resolve) => setTimeout(resolve, 10))
+    expect(paths().filter((path) => path.includes('minimap-tickets'))).toEqual([])
+    release()
+    await blocker
+    expect((await writing).map((entry) => entry.outcome)).toEqual(['written', 'written'])
   })
 })

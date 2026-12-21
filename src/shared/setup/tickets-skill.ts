@@ -7,7 +7,7 @@
  * gleiche Bytes.
  */
 import type { Language } from '../i18n'
-import { assembleSkill, splitFrontmatter, yamlString, type SkillFile } from '../workflows/skill/document'
+import { assembleSkill, splitFrontmatter, yamlDoubleQuoted, type SkillFile } from '../workflows/skill/document'
 import { readFrontmatter } from '../workflows/skill/frontmatter'
 import { content, fillPlaceholders } from './templates'
 
@@ -34,7 +34,7 @@ interface TicketsSkillValues {
 }
 
 /** Ein Wert innerhalb eines YAML-Strings in doppelten Anführungszeichen: `"` und `\` escaped, eine Zeile. */
-const inYamlString = (value: string): string => yamlString(value).slice(1, -1)
+const inYamlString = (value: string): string => yamlDoubleQuoted(value).slice(1, -1)
 
 /** Ein Wert im Text: eine Zeile, damit er keine Überschrift oder Liste zerreißt. */
 const inLine = (value: string): string => value.replace(/[\r\n\u2028\u2029]+/g, ' ')

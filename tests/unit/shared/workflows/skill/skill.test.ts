@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import {
+  checkSkill,
   MAX_BODY_LINES,
   REFERENCE_CHARS,
   verifySkill,
@@ -80,6 +81,24 @@ describe('Ziele', () => {
 
   it.each(['teilablauf', 'projekt-aufsetzen'])('%s mit Aufruf oder Befehl gilt als Workflow mit Wirkung', (name) => {
     expect(text(build({ definition: fixture(name), target: 'claude' }))).toContain('disable-model-invocation: true')
+  })
+
+  it('Platzhalterbefehle der Vorlage (S23) sind Hinweise, die das Schreiben nicht sperren', () => {
+    const skill = build({ definition: fixture('projekt-aufsetzen') })
+    const check = checkSkill({ files: skill.files, target: 'agents', folder: skill.name, notes: skill.notes })
+    expect(check.hints.filter((hint) => hint.reason === 'placeholder-command')).toEqual([
+      { reason: 'placeholder-command', elementId: 'task-0', command: '<Installationsbefehl>' },
+      { reason: 'placeholder-command', elementId: 'task-1', command: '<Prüfbefehl>' },
+      { reason: 'placeholder-command', elementId: 'task-2', command: '<Build-Befehl>' },
+      { reason: 'placeholder-command', elementId: 'task-3', command: '<Testbefehl>' }
+    ])
+    expect(check.writable).toBe(true)
+    const replaced = structuredClone(fixture('projekt-aufsetzen')) as {
+      nodes: { settings?: Record<string, unknown> }[]
+    }
+    for (const node of replaced.nodes)
+      if (node.settings?.['action']) node.settings['action'] = { kind: 'command', target: 'npm ci' }
+    expect(build({ definition: replaced }).notes.some((note) => note.kind === 'placeholder')).toBe(false)
   })
 
   it('dieselbe Fassung ergibt Byte für Byte dieselbe Ausgabe, und der Fingerabdruck passt', () => {

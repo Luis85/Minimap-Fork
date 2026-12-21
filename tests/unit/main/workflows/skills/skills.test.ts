@@ -230,6 +230,28 @@ describe('Fehler beim Schreiben', () => {
     expect(after['agents']?.status).toEqual({ state: 'missing' })
   })
 
+  it('wird die Fassung zwischen zwei Zielen zurückgezogen, meldet es das Teilergebnis', async () => {
+    let withdraw = () => {}
+    const fail = (method: string, entry: string) => {
+      if (method === 'createExclusive' && entry.startsWith(`.claude/skills/${NAME}/references`)) withdraw()
+      return false
+    }
+    const { state, skills, request, own, publish } = setup({ fail })
+    withdraw = () => publish(undefined)
+    const result = await skills.write({ ...request, replace: false, targets: tokens(await state()) })
+    expect(results(result)).toEqual({ claude: 'ok', agents: 'not-published' })
+    expect(own(`.claude/skills/${NAME}/`)).toHaveLength(2)
+    expect(own('.agents/skills/')).toEqual([])
+  })
+
+  it('ist die Fassung schon vor dem ersten Ziel zurückgezogen, bleibt es bei not-published', async () => {
+    const { state, skills, request, publish, calls } = setup()
+    const shown = tokens(await state())
+    publish(undefined)
+    expect(await skills.write({ ...request, replace: false, targets: shown })).toEqual({ reason: 'not-published' })
+    expect(calls).toEqual([])
+  })
+
   it('beim Aktualisieren stellt ein Fehler die alten Bytes wieder her', async () => {
     let failing = false
     const fail = (method: string, entry: string) => failing && method === 'remove' && entry.includes('/references/')

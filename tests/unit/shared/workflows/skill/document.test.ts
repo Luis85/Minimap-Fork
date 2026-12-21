@@ -4,8 +4,10 @@ import {
   skillFingerprint,
   storedFingerprint,
   verifySkill,
+  yamlString,
   type SkillParts
 } from '@src/shared/workflows/skill/document'
+import { readFrontmatter } from '@src/shared/workflows/skill/frontmatter'
 
 const parts = (disableModelInvocation: boolean): SkillParts => ({
   name: 'beispiel',
@@ -14,6 +16,30 @@ const parts = (disableModelInvocation: boolean): SkillParts => ({
   disableModelInvocation,
   body: '# Beispiel\n\nText\n',
   references: [{ path: 'references/b.md', text: '# B\n' }]
+})
+
+describe('yamlString', () => {
+  it('schreibt Anführungszeichen und Backslashes in einfachen Anführungszeichen, ohne Escapes', () => {
+    expect(yamlString('Use when "E2E Review" starts')).toBe(`'Use when "E2E Review" starts'`)
+    expect(yamlString('C:\\Pfad')).toBe(`'C:\\Pfad'`)
+    expect(yamlString(`Max' "Review"`)).toBe(`'Max'' "Review"'`)
+  })
+
+  it('bleibt in doppelten Anführungszeichen ohne " und \\ oder mit Zeichen, die ein Escape brauchen', () => {
+    expect(yamlString('beispiel')).toBe('"beispiel"')
+    expect(yamlString("it's")).toBe('"it\'s"')
+    expect(yamlString('"a"\u2028b')).toBe('"\\"a\\"\\u2028b"')
+    expect(yamlString('"a" !`x`')).toBe('"\\"a\\" \\u0021`x`"')
+    expect(yamlString('"a"\nb')).toBe('"\\"a\\"\\nb"')
+  })
+
+  it.each(['Use when "E2E Review"', 'Max\' "x"', 'a\\b', 'Wert: mit # und "x"', '"', "'", 'a \\" b'])(
+    'liest %j unverändert zurück',
+    (value) => {
+      const head = readFrontmatter('---\ndescription: ' + yamlString(value) + '\n---\n')
+      expect(head?.entries.get('description')).toBe(value)
+    }
+  )
 })
 
 describe('assembleSkill', () => {

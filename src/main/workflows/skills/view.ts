@@ -6,12 +6,17 @@ import { childEntry, ROOT_ENTRY, type AbsolutePath } from '../../../shared/brand
 import { LANGUAGES, type Language } from '../../../shared/i18n'
 import { lineDiff } from '../../../shared/util/line-diff'
 import {
+  alternateSkillName,
   checkSkill,
+  editedOnDisk,
+  normalised,
   readSkillMarker,
   sameSkillFiles,
   SKILL_FILE,
   SKILL_TARGETS,
+  skillFingerprint,
   skillInstallState,
+  storedFingerprint,
   workflowSkill,
   type SkillCheck,
   type SkillFile,
@@ -20,8 +25,7 @@ import {
   type SkillRemovable,
   type SkillTarget,
   type SkillTargetStatus,
-  type WorkflowSkill,
-  verifySkill
+  type WorkflowSkill
 } from '../../../shared/workflows/skill'
 import type { EnvironmentFiles } from '../../ports/environment-files'
 import { readSkillFolder, scanSkills, type DiskFile, type DiskRead, type ReadFiles } from './read'
@@ -47,6 +51,8 @@ export interface TargetView {
   language: Language | null
   /** Schreiben in der gewählten Sprache änderte nichts. */
   unchanged: boolean
+  /** Was Entfernen eines von Hand geänderten Ordners verwirft (`SkillTargetStatus.lost`). */
+  lost: SkillFileChange[] | null
   check: SkillCheck
   token: string
   removeToken: string
@@ -60,6 +66,21 @@ type Owners = Record<SkillTarget, Map<string, string | undefined>>
 const ownedBy = (map: Map<string, string | undefined>, id: string) =>
   [...map].flatMap(([name, owner]) => (owner === id ? [name] : [])).sort()
 
+/**
+ * Der Name, den der Workflow-Name für diese ID ergibt (S5). Gehört der abgeleitete in einem Ziel schon
+ * einem anderen Workflow (sein Marker), der feste Name mit der ID (`alternateSkillName`); hat die ID
+ * schon einen Ordner unter einem der beiden, bleibt es bei dem, auch wenn der andere wieder geht. Ein
+ * Ordner ohne Marker gleichen Namens zählt nicht: er bleibt fremd und wird nie geschrieben.
+ */
+function derivedName(owners: Owners, id: string, plain: string): string {
+  const alternate = alternateSkillName(plain, id)
+  const ownerIs = (name: string, test: (owner: string | undefined) => boolean) =>
+    SKILL_TARGETS.some((target) => owners[target].has(name) && test(owners[target].get(name)))
+  if (ownerIs(plain, (owner) => owner === id)) return plain
+  if (ownerIs(alternate, (owner) => owner === id)) return alternate
+  return ownerIs(plain, (owner) => owner !== undefined && owner !== id) ? alternate : plain
+}
+
 /** Der Name, an den die ID gebunden ist (S5): ein Ordner mit ihrem Marker, im Ziel selbst zuerst, sonst abgeleitet. */
 function remembered(owners: Owners, target: SkillTarget, id: string, derived: string): string {
   const pick = (names: string[]) => (names.includes(derived) ? derived : names[0])
@@ -71,7 +92,7 @@ const snapshot = (read: DiskRead | undefined) =>
   read?.kind === 'folder' ? read.files.map((file) => [file.path, file.text]) : (read ?? null)
 
 /** Was Schreiben an den Dateien änderte, je Datei mit Diff; gleiche Dateien fehlen. */
-function changesOf(before: readonly DiskFile[], next: readonly SkillFile[]): SkillFileChange[] {
+function changesOf(before: readonly SkillFile[], next: readonly SkillFile[]): SkillFileChange[] {
   const changes: SkillFileChange[] = []
   for (const file of next) {
     const old = before.find((item) => item.path === file.path)
@@ -155,6 +176,34 @@ async function writtenIn(
   return definition === undefined ? null : languageOf(context, definition, target, folder, read)
 }
 
+/**
+ * Was Minimap in den Ordner schrieb, aus der eingerichteten Fassung (Marker) in der Sprache, deren
+ * Fingerabdruck der getragene ist; sonst `undefined`.
+ */
+async function installedFiles(context: Context, target: SkillTarget, folder: string, files: readonly DiskFile[]) {
+  const skillMd = files.find((file) => file.path === SKILL_FILE)?.text ?? ''
+  const stored = storedFingerprint(skillMd)
+  const version = readSkillMarker(skillMd)?.version
+  const definition = stored && version !== undefined ? await definitionOf(context, version) : undefined
+  if (definition === undefined) return undefined
+  const matches = (language: Language) => generate(context, target, folder, language, definition)?.files
+  return languagesFrom(context.request.language)
+    .map(matches)
+    .find((found) => !!found && skillFingerprint(found) === stored)
+}
+
+/** Die Fassung `version` derselben ID: die gewählte oder eine frühere. */
+const definitionOf = (context: Context, version: string) =>
+  version === context.request.version ? Promise.resolve(context.definition) : context.earlier(version)
+
+/** Was Entfernen verwirft: nur bei einem von Hand geänderten Ordner, dessen Eingerichtetes sich erzeugen lässt. */
+async function lostOf(context: Context, target: SkillTarget, folder: string, read: DiskRead, state: SkillInstallState) {
+  if (read.kind !== 'folder' || state.state !== 'modified' || state.reason !== 'edited') return null
+  const installed = await installedFiles(context, target, folder, read.files)
+  const lf = (files: readonly SkillFile[]) => files.map((file) => ({ path: file.path, text: normalised(file.text) }))
+  return installed ? changesOf(lf(installed), lf(read.files)) : null
+}
+
 /** Der Zustand eines Ziels, mit derselben Fassung in den anderen Sprachen (S10). */
 function stateOf(context: Context, target: SkillTarget, folder: string, read: DiskRead, skill: WorkflowSkill) {
   const others = languagesFrom(context.request.language)
@@ -186,6 +235,7 @@ async function targetView(context: Context, target: SkillTarget): Promise<Target
   const status = stateOf(context, target, folder, read, skill)
   const language = await writtenIn(context, target, folder, read, status)
   const unchanged = status.state === 'current' && language === request.language
+  const lost = await lostOf(context, target, folder, read, status)
   const check = checkSkill({ files: skill.files, target, folder, notes: skill.notes, lookup: context.lookup })
   const token = files.hash.sha256OfText(
     JSON.stringify([
@@ -200,7 +250,7 @@ async function targetView(context: Context, target: SkillTarget): Promise<Target
     ])
   )
   const removeToken = removeTokenOf(files, target, folder, read)
-  const view = { target, folder, derived, read, renameRead, skill, renamed, status, language, unchanged }
+  const view = { target, folder, derived, read, renameRead, skill, renamed, status, language, unchanged, lost }
   return { ...view, check, token, removeToken }
 }
 
@@ -234,7 +284,7 @@ export async function targetViews(
     fileExists: (path: string) => present.has(path),
     skillExists: (name: string) => SKILL_TARGETS.some((target) => owners[target].has(name))
   }
-  const derived = base.name
+  const derived = derivedName(owners, request.id, base.name)
   const context: Context = { files, environment, request, definition, owners, standards, derived, lookup, earlier }
   const views: TargetView[] = []
   for (const target of SKILL_TARGETS) {
@@ -246,8 +296,8 @@ export async function targetViews(
 }
 
 /** Ohne gültige Fassung: von Hand geändert (Entfernen nur mit Bestätigung) oder die eingerichtete Fassung. */
-function removableState(files: readonly DiskFile[]): SkillInstallState {
-  if (!verifySkill(files)) return { state: 'modified', reason: 'edited' }
+function removableState(target: SkillTarget, files: readonly DiskFile[]): SkillInstallState {
+  if (editedOnDisk(target, files)) return { state: 'modified', reason: 'edited' }
   const skillMd = files.find((file) => file.path === SKILL_FILE)
   return { state: 'outdated', installed: (skillMd && readSkillMarker(skillMd.text)?.version) ?? '' }
 }
@@ -264,7 +314,7 @@ export async function removableFolders(
       const read = await readSkillFolder(files, environment, target, folder)
       const removes = diskFiles(read).map((file) => file.path)
       const removeToken = removeTokenOf(files, target, folder, read)
-      removable.push({ target, folder, status: removableState(diskFiles(read)), removeToken, removes })
+      removable.push({ target, folder, status: removableState(target, diskFiles(read)), removeToken, removes })
     }
   }
   return removable
@@ -288,6 +338,7 @@ export function targetStatus(view: TargetView): SkillTargetStatus {
     errors: view.check.errors,
     hints: view.check.hints,
     language: view.language,
-    unchanged: view.unchanged
+    unchanged: view.unchanged,
+    lost: view.lost
   }
 }

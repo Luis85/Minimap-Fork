@@ -18,7 +18,8 @@ function target(target: 'claude' | 'agents', status: SkillInstallState): SkillTa
     errors: [],
     hints: [],
     language: null,
-    unchanged: status.state === 'current'
+    unchanged: status.state === 'current',
+    lost: null
   }
 }
 const status = (claude: SkillInstallState, agents: SkillInstallState): SkillStatus => ({

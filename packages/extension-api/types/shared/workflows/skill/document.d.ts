@@ -17,8 +17,14 @@ export interface SkillParts {
 export declare const SKILL_FILE = "SKILL.md";
 /**
  * Ein YAML-Wert in doppelten Anführungszeichen, immer eine Zeile. JSON ist dafür gültiges YAML; dazu
- * werden Zeichen escaped, die YAML 1.1 als Zeilenumbruch liest oder nicht druckbar nennt, und ein `!`
- * neben einem Backtick, damit kein Befehlseinschub entsteht. Der gelesene Wert bleibt derselbe.
+ * werden die Zeichen aus `NEEDS_ESCAPE` escaped, damit kein Befehlseinschub entsteht. Der gelesene Wert
+ * bleibt derselbe.
+ */
+export declare function yamlDoubleQuoted(value: string): string;
+/**
+ * Ein YAML-Wert in einer Zeile. Mit `"` oder `\`, aber ohne Zeichen, die ein Escape brauchen, in
+ * einfachen Anführungszeichen (`'` als `''`), damit ein Mensch `"E2E Review"` statt `\"E2E Review\"`
+ * liest; sonst in doppelten (`yamlDoubleQuoted`).
  */
 export declare function yamlString(value: string): string;
 export declare const normalised: (text: string) => string;

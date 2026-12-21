@@ -26,6 +26,8 @@ export type SkillNote =
   | { kind: 'call'; elementId: string; workflowId: string; skill: string; resolved: boolean }
   | { kind: 'skill'; elementId: string; skill: string }
   | { kind: 'file'; elementId: string; path: string }
+  /** Ein Befehl mit Platzhalter in spitzen Klammern (S23), den der Nutzer vor dem Veröffentlichen ersetzen sollte. */
+  | { kind: 'placeholder'; elementId: string; command: string }
 
 export interface WorkflowSkill {
   name: string

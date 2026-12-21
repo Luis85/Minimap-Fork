@@ -67,6 +67,7 @@ function hintLine(hint: Exclude<SkillHint, { reason: 'setting-dropped' }>, name:
   const t = labels.hint
   if (hint.reason === 'file-missing') return t[hint.reason](hint.path, name(hint.elementId))
   if (hint.reason === 'skill-missing') return t[hint.reason](hint.skill, name(hint.elementId))
+  if (hint.reason === 'placeholder-command') return t[hint.reason](hint.command, name(hint.elementId))
   return t[hint.reason](name(hint.flowId))
 }
 

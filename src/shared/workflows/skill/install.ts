@@ -99,6 +99,15 @@ function disableEdited(input: SkillStateInput, files: readonly SkillFile[], vers
 }
 
 /**
+ * Von Hand geändert, ohne zu wissen, was Minimap schriebe (Entfernen, auch ohne gültige Fassung): der
+ * Fingerabdruck passt nicht, oder unter `.agents/skills/` steht eine Zeile `disable-model-invocation`,
+ * die Minimap dort nie schreibt. Den Marker prüft der Aufrufer vorher.
+ */
+export function editedOnDisk(target: SkillTarget, files: readonly SkillFile[]): boolean {
+  return !verifySkill(files) || (target === 'agents' && disableOf(files) !== undefined)
+}
+
+/**
  * Der Zustand eines Ziels. Vorrang: fremd, von Hand geändert, umbenannt, andere Fassung, gleiche Bytes.
  * Zeilenenden zählen nicht (ein Checkout mit `autocrlf` ist aktuell).
  */
@@ -131,6 +140,8 @@ export function skillInstallState(input: SkillStateInput): SkillInstallState {
  * - `rollback-failed`: Das Schreiben ging nicht, und auch das Zurücknehmen nicht ganz.
  * - `rename-incomplete`: Der Skill steht vollständig unter dem neuen Namen, der alte Ordner ließ sich
  *   nicht (ganz) löschen; er bleibt unter seinem Namen und lässt sich einzeln entfernen.
+ * - `not-published`: Die Fassung wurde zurückgezogen, während ein früheres Ziel derselben Anfrage schon
+ *   geschrieben war; dieses Ziel bleibt, wie es war.
  */
 export const SKILL_WRITE_REASONS = [
   'foreign',
@@ -142,7 +153,8 @@ export const SKILL_WRITE_REASONS = [
   'name-taken',
   'write-failed',
   'rollback-failed',
-  'rename-incomplete'
+  'rename-incomplete',
+  'not-published'
 ] as const
 export type SkillWriteReason = (typeof SKILL_WRITE_REASONS)[number]
 
@@ -179,6 +191,13 @@ export interface SkillTargetStatus {
   language: Language | null
   /** Schreiben in der gewählten Sprache änderte nichts: aktuell und in dieser Sprache. */
   unchanged: boolean
+  /**
+   * Was Entfernen eines *abweichenden* (von Hand geänderten) Ordners verwirft: je Datei der Diff vom
+   * Eingerichteten (aus der eingerichteten Fassung neu erzeugt, erkannt am getragenen Fingerabdruck) zum
+   * Stand auf der Platte. `null`, wenn der Ordner nicht von Hand geändert ist oder sich das Eingerichtete
+   * nicht mehr erzeugen lässt (Fassung fehlt, Fingerabdruck passt in keiner Sprache).
+   */
+  lost: SkillFileChange[] | null
 }
 
 /** Ein eigener Ordner, den Entfernen löschen kann, auch ohne gültige veröffentlichte Fassung. */

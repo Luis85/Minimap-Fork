@@ -51,7 +51,8 @@ export const workflowSkillDialog = {
     'skill-missing': (skill: string, element: string) => `Skill fehlt · ${skill} · ${element}`,
     'setting-dropped': (settings: readonly ('model' | 'effort')[], element: string) =>
       `${settings.includes('model') ? (settings.includes('effort') ? 'Modell, Aufwand entfallen' : 'Modell entfällt') : 'Aufwand entfällt'} · ${element}`,
-    'loop-without-limit': (flow: string) => `Grenze setzen · ${flow}`
+    'loop-without-limit': (flow: string) => `Grenze setzen · ${flow}`,
+    'placeholder-command': (command: string, element: string) => `Platzhalter ersetzen · ${command} · ${element}`
   },
   reasons: {
     foreign: 'fremder Ordner',
@@ -63,7 +64,8 @@ export const workflowSkillDialog = {
     'name-taken': 'Name vergeben',
     'write-failed': 'Schreiben gescheitert',
     'rollback-failed': 'Schreiben gescheitert, nicht ganz zurückgenommen',
-    'rename-incomplete': 'alter Ordner bleibt'
+    'rename-incomplete': 'alter Ordner bleibt',
+    'not-published': 'nicht mehr veröffentlicht'
   },
   changed: 'Ordner geändert · neuer Stand',
   loading: 'Wird gelesen …',

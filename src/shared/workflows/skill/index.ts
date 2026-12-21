@@ -28,8 +28,19 @@ export {
   type SkillHint,
   type SkillLookup
 } from './check'
-export { assembleSkill, SKILL_FILE, verifySkill, type SkillFile, type SkillParts } from './document'
+export { alternateSkillName } from './name'
 export {
+  assembleSkill,
+  normalised,
+  SKILL_FILE,
+  skillFingerprint,
+  storedFingerprint,
+  verifySkill,
+  type SkillFile,
+  type SkillParts
+} from './document'
+export {
+  editedOnDisk,
   FOREIGN_REASONS,
   MODIFIED_REASONS,
   readSkillMarker,

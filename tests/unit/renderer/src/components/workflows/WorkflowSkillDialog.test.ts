@@ -41,6 +41,7 @@ function target(name: 'claude' | 'agents', status: SkillInstallState, more: Part
     hints: [],
     language: status.state === 'current' ? 'de' : null,
     unchanged: status.state === 'current',
+    lost: null,
     ...more
   } satisfies SkillTargetStatus
 }

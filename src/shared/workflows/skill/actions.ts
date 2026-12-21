@@ -30,11 +30,14 @@ function messageLines(r: Render, node: WorkflowNode, target: string, text: strin
   return [intro, longText(r, node, text, 'quote')]
 }
 
-function shellLines(r: Render, action: Extract<ServiceAction, { kind: 'command' | 'script' }>) {
+function shellLines(r: Render, node: WorkflowNode, action: Extract<ServiceAction, { kind: 'command' | 'script' }>) {
   const command = action.kind === 'script' ? 'node ' + action.target : action.target
   const lines = [action.kind === 'script' ? r.t.script : r.t.command, exact(command)]
   if (action.cwd) lines.push(r.t.cwd(code(action.cwd)))
-  if (placeholder.test(action.target)) lines.push(r.t.placeholder)
+  if (placeholder.test(action.target)) {
+    lines.push(r.t.placeholder)
+    r.note({ kind: 'placeholder', elementId: node.id, command: action.target })
+  }
   return lines
 }
 
@@ -42,7 +45,7 @@ function actionLines(r: Render, node: WorkflowNode, action: ServiceAction): stri
   switch (action.kind) {
     case 'command':
     case 'script':
-      return shellLines(r, action)
+      return shellLines(r, node, action)
     case 'file':
       return [r.t.file(code(action.target)), longText(r, node, action.text, 'exact')]
     case 'ticket':

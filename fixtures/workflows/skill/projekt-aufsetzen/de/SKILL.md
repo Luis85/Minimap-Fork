@@ -4,7 +4,7 @@ description: "Richtet ein frisch geklontes Projekt ein: Abhängigkeiten, Umgebun
 metadata:
   minimap-workflow: "wf-projekt-aufsetzen"
   minimap-version: "3"
-  minimap-fingerprint: "76ee3b896042f5a7"
+  minimap-fingerprint: "2c5749ccf86cb2ba"
 ---
 
 # Projekt aufsetzen
@@ -65,11 +65,11 @@ Ersetze Platzhalter in spitzen Klammern durch den passenden Befehl dieses Projek
 
 Weiter mit Schritt 5.
 
-### 5. Konventionen lesen
+### 5. Ticket-Konventionen lesen
 
 Anweisung:
 
-> Lies AGENTS.md und die Ticket-Konventionen unter docs/agents/ und fasse sie zusammen.
+> Lies AGENTS.md und die Dateien unter docs/agents/. Fasse zusammen, wo Tickets liegen, welche Status es gibt und wie eine Abnahme abläuft.
 
 Weiter mit Schritt 6.
 
@@ -79,7 +79,7 @@ Halte an und frage den Nutzer.
 
 Frag nach diesen Angaben:
 
-- `ask.antworten` (Text)
+- `task-5.answers` (Text, Pflicht)
 
 Mögliche Antworten:
 
@@ -96,7 +96,7 @@ Danach ist der Ablauf fertig.
 - [ ] Schritt 3: der Befehl ist ohne Fehler beendet (Exit-Code 0)
 - [ ] Schritt 4: der Befehl ist ohne Fehler beendet (Exit-Code 0)
 - [ ] Schritt 5: der Nutzer hat das Ergebnis bestätigt
-- [ ] Schritt 6: das Ergebnis liegt vor
+- [ ] Schritt 6: der Nutzer hat das Ergebnis bestätigt
 
 ## Wenn es scheitert
 

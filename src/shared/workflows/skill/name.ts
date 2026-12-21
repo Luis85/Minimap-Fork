@@ -35,3 +35,15 @@ export function slug(text: string, length = MAX_LENGTH): string {
 export function skillName(workflowName: string, workflowId: string): string {
   return slug(workflowName) || slug(workflowId) || 'workflow-' + textDigest(workflowId).slice(0, 8)
 }
+
+/** Acht Hexziffern der ID; mit `-` davor bleibt ein abgeleiteter Name darunter höchstens 64 Zeichen lang. */
+const SUFFIX_LENGTH = 9
+
+/**
+ * Der Name eines Workflow-Skills, wenn der abgeleitete schon einem anderen Workflow gehört (S5): der
+ * abgeleitete, gekürzt, mit `-` und acht Hexziffern der ID. Fest für die ID, wie der abgeleitete.
+ */
+export function alternateSkillName(derived: string, workflowId: string): string {
+  const base = derived.slice(0, MAX_LENGTH - SUFFIX_LENGTH).replace(/-+$/, '')
+  return base + '-' + textDigest(workflowId).slice(0, 8)
+}

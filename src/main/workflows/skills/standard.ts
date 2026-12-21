@@ -15,6 +15,7 @@ import {
   type SkillTarget,
   type SkillWriteReason
 } from '../../../shared/workflows/skill'
+import { createSerially, type Serially } from '../../../shared/util/serially'
 import type { EnvironmentFiles } from '../../ports/environment-files'
 import { folderEntry, readSkillFolder } from './read'
 import { writeSkillFolder } from './write'
@@ -43,7 +44,11 @@ interface StandardTarget {
 /** `written`: angelegt; `skipped`: lag schon da und bleibt; sonst der Grund, warum es nicht ging. */
 type StandardOutcome = { target: SkillTarget; path: string; outcome: 'written' | 'skipped' | SkillWriteReason }
 
-export function standardSkillFolders(files: StandardFiles) {
+/**
+ * `serially` ist die Warteschlange der Schreibvorgänge je Projekt, die auch die Bibliothek nimmt
+ * (`routeWorkflows`): Zwei Schreibvorgänge in einen Skill-Ordner laufen nie verschränkt.
+ */
+export function standardSkillFolders(files: StandardFiles, serially: Serially = createSerially()) {
   async function stateOf(environment: AbsolutePath, skill: StandardSkill, target: SkillTarget) {
     const read = await readSkillFolder(files, environment, target, skill.name)
     const status = skillInstallState({
@@ -65,14 +70,16 @@ export function standardSkillFolders(files: StandardFiles) {
     return targets
   }
 
-  /** Legt den Skill in jedem Ziel an, in dem es ihn nicht gibt; die Ziele einzeln, der Reihe nach. */
-  async function write(environment: AbsolutePath, skill: StandardSkill): Promise<StandardOutcome[]> {
-    const outcomes: StandardOutcome[] = []
-    for (const target of SKILL_TARGETS) {
-      const { path, status } = await stateOf(environment, skill, target)
-      outcomes.push({ target, path, outcome: await writeMissing(environment, skill, target, status) })
-    }
-    return outcomes
+  /** Legt den Skill in jedem Ziel an, in dem es ihn nicht gibt; die Ziele einzeln, der Reihe nach, in der Warteschlange. */
+  function write(environment: AbsolutePath, skill: StandardSkill): Promise<StandardOutcome[]> {
+    return serially(environment, async () => {
+      const outcomes: StandardOutcome[] = []
+      for (const target of SKILL_TARGETS) {
+        const { path, status } = await stateOf(environment, skill, target)
+        outcomes.push({ target, path, outcome: await writeMissing(environment, skill, target, status) })
+      }
+      return outcomes
+    })
   }
 
   async function writeMissing(

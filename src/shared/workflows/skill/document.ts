@@ -23,16 +23,28 @@ const DISABLE_KEY = 'disable-model-invocation'
 const FINGERPRINT_LINE = new RegExp('^ {2}' + FINGERPRINT_KEY + ':')
 const DISABLE_LINE = new RegExp('^' + DISABLE_KEY + ':')
 
+/** Zeichen, die YAML 1.1 als Zeilenumbruch liest oder nicht druckbar nennt, und ein `!` neben einem Backtick. */
+const NEEDS_ESCAPE = /[\u007f-\u009f\u2028\u2029\ufeff]|!(?=`)|(?<=`{3}|~{3})!/g
+/** Was nur in doppelten Anführungszeichen geht: Steuerzeichen (auch Zeilenumbrüche) und `NEEDS_ESCAPE`. */
+const DOUBLE_ONLY = new RegExp('\\p{Cc}|' + NEEDS_ESCAPE.source, 'u')
+
 /**
  * Ein YAML-Wert in doppelten Anführungszeichen, immer eine Zeile. JSON ist dafür gültiges YAML; dazu
- * werden Zeichen escaped, die YAML 1.1 als Zeilenumbruch liest oder nicht druckbar nennt, und ein `!`
- * neben einem Backtick, damit kein Befehlseinschub entsteht. Der gelesene Wert bleibt derselbe.
+ * werden die Zeichen aus `NEEDS_ESCAPE` escaped, damit kein Befehlseinschub entsteht. Der gelesene Wert
+ * bleibt derselbe.
+ */
+export function yamlDoubleQuoted(value: string): string {
+  return JSON.stringify(value).replace(NEEDS_ESCAPE, (char) => '\\u' + char.charCodeAt(0).toString(16).padStart(4, '0'))
+}
+
+/**
+ * Ein YAML-Wert in einer Zeile. Mit `"` oder `\`, aber ohne Zeichen, die ein Escape brauchen, in
+ * einfachen Anführungszeichen (`'` als `''`), damit ein Mensch `"E2E Review"` statt `\"E2E Review\"`
+ * liest; sonst in doppelten (`yamlDoubleQuoted`).
  */
 export function yamlString(value: string): string {
-  return JSON.stringify(value).replace(
-    /[\u007f-\u009f\u2028\u2029\ufeff]|!(?=`)|(?<=`{3}|~{3})!/g,
-    (char) => '\\u' + char.charCodeAt(0).toString(16).padStart(4, '0')
-  )
+  const single = /["\\]/.test(value) && !DOUBLE_ONLY.test(value)
+  return single ? "'" + value.replace(/'/g, "''") + "'" : yamlDoubleQuoted(value)
 }
 
 function frontmatter(parts: SkillParts, fingerprint: string): string {
