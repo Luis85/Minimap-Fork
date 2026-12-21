@@ -99,6 +99,15 @@ function disableEdited(input: SkillStateInput, files: readonly SkillFile[], vers
 }
 
 /**
+ * Von Hand geändert, ohne zu wissen, was Minimap schriebe (Entfernen, auch ohne gültige Fassung): der
+ * Fingerabdruck passt nicht, oder unter `.agents/skills/` steht eine Zeile `disable-model-invocation`,
+ * die Minimap dort nie schreibt. Den Marker prüft der Aufrufer vorher.
+ */
+export function editedOnDisk(target: SkillTarget, files: readonly SkillFile[]): boolean {
+  return !verifySkill(files) || (target === 'agents' && disableOf(files) !== undefined)
+}
+
+/**
  * Der Zustand eines Ziels. Vorrang: fremd, von Hand geändert, umbenannt, andere Fassung, gleiche Bytes.
  * Zeilenenden zählen nicht (ein Checkout mit `autocrlf` ist aktuell).
  */

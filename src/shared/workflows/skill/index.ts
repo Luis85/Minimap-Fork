@@ -30,6 +30,7 @@ export {
 } from './check'
 export { assembleSkill, SKILL_FILE, verifySkill, type SkillFile, type SkillParts } from './document'
 export {
+  editedOnDisk,
   FOREIGN_REASONS,
   MODIFIED_REASONS,
   readSkillMarker,

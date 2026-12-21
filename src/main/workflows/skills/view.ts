@@ -7,6 +7,7 @@ import { LANGUAGES, type Language } from '../../../shared/i18n'
 import { lineDiff } from '../../../shared/util/line-diff'
 import {
   checkSkill,
+  editedOnDisk,
   readSkillMarker,
   sameSkillFiles,
   SKILL_FILE,
@@ -20,8 +21,7 @@ import {
   type SkillRemovable,
   type SkillTarget,
   type SkillTargetStatus,
-  type WorkflowSkill,
-  verifySkill
+  type WorkflowSkill
 } from '../../../shared/workflows/skill'
 import type { EnvironmentFiles } from '../../ports/environment-files'
 import { readSkillFolder, scanSkills, type DiskFile, type DiskRead, type ReadFiles } from './read'
@@ -246,8 +246,8 @@ export async function targetViews(
 }
 
 /** Ohne gültige Fassung: von Hand geändert (Entfernen nur mit Bestätigung) oder die eingerichtete Fassung. */
-function removableState(files: readonly DiskFile[]): SkillInstallState {
-  if (!verifySkill(files)) return { state: 'modified', reason: 'edited' }
+function removableState(target: SkillTarget, files: readonly DiskFile[]): SkillInstallState {
+  if (editedOnDisk(target, files)) return { state: 'modified', reason: 'edited' }
   const skillMd = files.find((file) => file.path === SKILL_FILE)
   return { state: 'outdated', installed: (skillMd && readSkillMarker(skillMd.text)?.version) ?? '' }
 }
@@ -264,7 +264,7 @@ export async function removableFolders(
       const read = await readSkillFolder(files, environment, target, folder)
       const removes = diskFiles(read).map((file) => file.path)
       const removeToken = removeTokenOf(files, target, folder, read)
-      removable.push({ target, folder, status: removableState(diskFiles(read)), removeToken, removes })
+      removable.push({ target, folder, status: removableState(target, diskFiles(read)), removeToken, removes })
     }
   }
   return removable
