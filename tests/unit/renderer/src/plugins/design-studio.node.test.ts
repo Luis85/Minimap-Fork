@@ -24,6 +24,7 @@ describe('Renderer-Teil des Design-Studios (erweiterungen/36)', () => {
   it('Seite und Liste laden erst beim Zeigen; der Bereich hat Übersicht, Fokus und „+“', () => {
     expect(designStudioRenderer.pages.studio).toEqual({ load: expect.any(Function) })
     expect(designStudioRenderer.sidebarLists?.studio).toEqual({ load: expect.any(Function) })
+    expect(designStudioRenderer.pageAside?.studio).toEqual({ load: expect.any(Function) })
     expect(pluginRibbonArea('studio')).toMatchObject({
       plugin: 'design-studio',
       page: 'studio',
@@ -43,7 +44,7 @@ describe('Renderer-Teil des Design-Studios (erweiterungen/36)', () => {
     expect(studioRibbonCount()).toEqual({ word: '2 offen' })
   })
 
-  it('abgeschaltet fehlen Liste, Zähler, Folger, Dialoge und Hinweis am Ticket, eingeschaltet sind sie zurück', async () => {
+  it('abgeschaltet fehlen Liste, Zähler, Folger, Dialoge, Hinweis am Ticket und rechte Seitenleiste, eingeschaltet sind sie zurück', async () => {
     providePluginSlots()
     const slots = usePluginSlotsStore()
     const own = () => ({
@@ -51,13 +52,14 @@ describe('Renderer-Teil des Design-Studios (erweiterungen/36)', () => {
       count: 'studio' in slots.counts,
       followers: slots.followers.some(([id]) => id === 'design-studio'),
       dialog: slots.dialogs.includes(designStudioRenderer.dialogs?.[0] as object),
-      hint: slots.ticketHints.includes(designStudioRenderer.ticketHints?.[0] as object)
+      hint: slots.ticketHints.includes(designStudioRenderer.ticketHints?.[0] as object),
+      aside: slots.pageAside('studio') !== undefined
     })
-    const on = { list: true, count: true, followers: true, dialog: true, hint: true }
+    const on = { list: true, count: true, followers: true, dialog: true, hint: true, aside: true }
     expect(own()).toEqual(on)
     usePluginStates().setEnabled('design-studio', false)
     await nextTick()
-    expect(own()).toEqual({ list: false, count: false, followers: false, dialog: false, hint: false })
+    expect(own()).toEqual({ list: false, count: false, followers: false, dialog: false, hint: false, aside: false })
     usePluginStates().setEnabled('design-studio', true)
     await nextTick()
     expect(own()).toEqual(on)
