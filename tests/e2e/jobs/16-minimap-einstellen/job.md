@@ -123,6 +123,15 @@ Datei: `studio-aus-und-an.e2e.mjs` (erweiterungen/36).
 3. Das Design-Studio anhaken → „an“; „Studio“ und „Idee ausarbeiten“ sind zurück.
 4. „Studio“ im Ribbon → die Liste „Prototypen“ in der Seitenleiste.
 
+### Journey: Wartet ein Auftrag, fragt das Abschalten vorher; „Abbrechen“ lässt das Studio an
+
+Datei: `studio-aus-und-an.e2e.mjs` (erweiterungen/36, Kriterium 3). Prototyp, Rückmeldung und Auftrag legt die Journey über die Kanäle des Studios an (der Weg über Gast und Notiz gehört zu Job 17) und löscht sie danach samt `studio-handoffs.json` im Profil. Dass die Pipe des MCP-Servers „studio“ mit dem Abschalten schließt, prüfen `tests/unit/main/ipc/plugins/design-studio.test.ts` und `tests/unit/main/adapters/studio-tool/server-run.test.ts`.
+
+1. Umgebung Nordlicht mit einem Prototyp öffnen, ein Auftrag an „Dateiliste überarbeiten“ → er wartet (die Session ist beschäftigt).
+2. „Einstellungen“, „Erweiterungen“, das Design-Studio abhaken → die Rückfrage „1 Auftrag des Studios wird nicht zugestellt. Design-Studio abschalten?“.
+3. „Abbrechen“ → das Design-Studio bleibt „an“, „Studio“ steht im Ribbon.
+4. Das Design-Studio abhaken, „Design-Studio abschalten“ → „aus“; „Studio“ fehlt im Ribbon.
+
 Rückfragen in allen Fenstern und die Felder der Canvas prüfen `tests/unit/main/ipc/plugins/switch-off.test.ts` und `tests/unit/renderer/src/plugins/leaving.node.test.ts`.
 
 ## 6. Erweiterungen eines Ordners vertrauen

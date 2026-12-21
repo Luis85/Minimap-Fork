@@ -63,7 +63,7 @@ function started(switches: PluginSwitches) {
     switchMainPlugins([designStudioMain], router, core as never, log, { settings, capabilities, contributions })
   )
   const switchTo = (state: 'on' | 'off') => settings.set('pluginSwitches', { 'design-studio': state })
-  return { capabilities, contributions, guests, registration, offer, offerStudio, listening, switchTo }
+  return { capabilities, contributions, guests, registration, offer, offerStudio, host, listening, switchTo }
 }
 
 const startOf = (capabilities: ReturnType<typeof createCapabilities>, start: object) =>
@@ -106,6 +106,14 @@ describe('Design-Studio am Schalter (erweiterungen/36)', () => {
     expect(await startOf(capabilities, { studio: true })).toEqual([])
     switchTo('on')
     expect(capabilities.all('session-tools')).toHaveLength(1)
+  })
+
+  it('abgeschaltet: Die Pipe des MCP-Servers „studio“ schließt, an ihr lauscht niemand mehr (Kriterium 3)', async () => {
+    const { capabilities, host, switchTo } = started({})
+    await startOf(capabilities, { studio: true })
+    expect(() => host.connect()).not.toThrow()
+    switchTo('off')
+    await vi.waitFor(() => expect(() => host.connect()).toThrow())
   })
 })
 
