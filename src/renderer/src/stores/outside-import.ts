@@ -1,7 +1,12 @@
 import { defineStore } from 'pinia'
-import { createRows, type PlanRow } from '../outside-import/plan'
-import { ref, watch, toRaw } from 'vue'
-import { defaultImportOptions, type ImportReason, type ImportResult } from '../../../shared/outside-import'
+import { decisions, createRows, type PlanRow } from '../outside-import/plan'
+import { computed, shallowRef, onScopeDispose, ref, watch, toRaw } from 'vue'
+import {
+  defaultImportOptions,
+  type ImportState,
+  type ImportReason,
+  type ImportResult
+} from '../../../shared/outside-import'
 import { api } from '../app/api'
 export const useImportStore = defineStore('outside-import', () => {
   const options = ref(defaultImportOptions())
@@ -80,5 +85,65 @@ export const useImportStore = defineStore('outside-import', () => {
       await new Promise((resolve) => setTimeout(resolve, page.items.length ? 0 : 80))
     }
   }
-  return { scanId, rows, partial, scanning, clear, preview, options, source, reason, busy, select, request }
+  const state = shallowRef<ImportState>()
+  const choices = computed(() => decisions(rows.value))
+  const pending = ref('')
+  let timer: ReturnType<typeof setTimeout> | undefined
+  let revision = 0
+  function stop() {
+    revision++
+    clearTimeout(timer)
+  }
+  onScopeDispose(stop)
+  async function refresh() {
+    stop()
+    const current = revision
+    const result = await request(api.outsideImport.state())
+    if (!result || current !== revision) return
+    state.value = result
+    if (result.runs.some((run) => run.id === pending.value)) pending.value = ''
+    if (pending.value || result.runs.some((run) => run.status === 'running'))
+      timer = setTimeout(() => void refresh(), 600)
+  }
+  async function start() {
+    if (!choices.value?.length || scanning.value || busy.value) return
+    busy.value = true
+    reason.value = undefined
+    const id = await request(api.outsideImport.start({ id: scanId.value, decisions: choices.value }))
+    if (id) {
+      pending.value = id
+      scanId.value = ''
+      source.value = undefined
+      await refresh()
+    }
+    busy.value = false
+  }
+  async function control(id: string, action: 'cancel' | 'resume' | 'undo' | 'removeProfile') {
+    if (busy.value) return
+    busy.value = true
+    reason.value = undefined
+    await request(api.outsideImport.control({ id, action }))
+    await refresh()
+    busy.value = false
+  }
+  return {
+    state,
+    pending,
+    refresh,
+    start,
+    control,
+    choices,
+    scanId,
+    rows,
+    partial,
+    scanning,
+    clear,
+    preview,
+    options,
+    source,
+    reason,
+    busy,
+    select,
+    request
+  }
 })

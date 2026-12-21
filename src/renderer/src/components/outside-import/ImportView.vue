@@ -3,6 +3,7 @@ import { computed, onMounted, useTemplateRef } from 'vue'
 import { useMessages } from '../../composables/use-i18n'
 import { useImportDrop } from '../../composables/use-import-drop'
 import { useImportStore } from '../../stores/outside-import'
+import ImportReport from './ImportReport.vue'
 import ImportTree from './ImportTree.vue'
 import { patterns } from '../../outside-import/plan'
 const messages = useMessages()
@@ -10,6 +11,7 @@ const t = computed(() => messages.value.outsideImport)
 const store = useImportStore()
 const drop = useImportDrop()
 const heading = useTemplateRef('heading')
+onMounted(() => void store.refresh())
 onMounted(() => heading.value?.focus({ preventScroll: true }))
 </script>
 <template>
@@ -17,6 +19,7 @@ onMounted(() => heading.value?.focus({ preventScroll: true }))
     <section>
       <h1 ref="heading" tabindex="-1">{{ t.title }}</h1>
       <p v-if="store.reason" role="alert">{{ t.reason[store.reason] }}</p>
+      <ImportReport v-for="run in store.state?.runs.slice(0, 1)" :key="run.id" :run="run" />
       <fieldset :disabled="store.busy">
         <div class="sources">
           <div class="actions">
@@ -60,6 +63,18 @@ onMounted(() => heading.value?.focus({ preventScroll: true }))
           </button>
         </div>
         <ImportTree v-if="store.scanId" />
+        <div v-if="store.scanId && !store.scanning" class="actions">
+          <button
+            type="button"
+            class="button primary"
+            :disabled="!store.choices?.some((d) => d.choice !== 'skip') || !!store.pending"
+            data-import="start"
+            @click="store.start"
+          >
+            {{ t.start }}
+          </button>
+          <span v-if="!store.choices">{{ t.resolve }}</span>
+        </div>
       </fieldset>
     </section>
   </main>
