@@ -32,6 +32,7 @@ export const interactionReport = {
   /** Ein veralteter Beleg öffnet die Datei, wie sie heute ist, ohne die Zeile der alten Revision. */
   openCurrent: 'Heutigen Stand öffnen',
   notFound: 'Datei nicht in dieser Umgebung',
+  openFailed: 'Stelle nicht geöffnet',
   checks: 'Prüfungen',
   checked: (checked: number, total: number) => `${checked} von ${total} Anforderungen geprüft`,
   requirement: 'Anforderung',

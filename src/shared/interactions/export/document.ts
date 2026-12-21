@@ -105,7 +105,7 @@ export interface ExportDocument {
    * Die Kennung des Stands: Frage, Fassung und bei einem Bericht seine Revision. HTML (`<meta>`), PDF und PNG tragen
    * dieselbe, auch wenn sie zu verschiedenen Zeiten exportiert wurden.
    */
-  stand: string
+  snapshot: string
   interactionId: InteractionId
   title?: string
   purpose: Purpose
@@ -247,7 +247,7 @@ function limitsOf(content: StoredVersion['content']): OfflineLimit[] {
 }
 
 /** Frage, Fassung und bei einem Bericht seine Revision. */
-function standOf(id: InteractionId, content: StoredVersion['content'], version: number): string {
+function snapshotOf(id: InteractionId, content: StoredVersion['content'], version: number): string {
   const revision =
     content.type === 'report' && typeof content['revision'] === 'string' ? content['revision'] : undefined
   return revision === undefined ? `${id}/v${version}` : `${id}/v${version}/${revision}`
@@ -289,7 +289,7 @@ export function exportDocumentOf({ interaction, stored, view, selection, exporte
   return {
     format: EXPORT_FORMAT_NAME,
     formatVersion: EXPORT_FORMAT_VERSION,
-    stand: standOf(interaction.id, content, stored.version),
+    snapshot: snapshotOf(interaction.id, content, stored.version),
     interactionId: interaction.id,
     ...(stored.title !== undefined && { title: stored.title }),
     purpose: interaction.purpose,

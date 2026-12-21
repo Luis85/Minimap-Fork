@@ -36,8 +36,10 @@ describe('Typenpaket ohne Repository', () => {
   }
 
   it('die Deklarationen unter packages/extension-api/types/ sind auf dem Stand von src/shared/', () => {
-    expect([...written().keys()].sort()).toEqual([...types.keys()].sort())
-    for (const [path, text] of types) expect(written().get(path), path).toBe(text)
+    // Einmal lesen: je Datei neu gelesen dauert der Vergleich auf einem ausgelasteten Rechner länger als die Zeitgrenze.
+    const actual = written()
+    expect([...actual.keys()].sort()).toEqual([...types.keys()].sort())
+    for (const [path, text] of types) expect(actual.get(path), path).toBe(text)
   })
 
   it('jeder Verweis von index.d.ts nach src/shared/ hat dort seine Deklaration', () => {

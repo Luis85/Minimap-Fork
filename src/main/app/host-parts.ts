@@ -45,7 +45,7 @@ import { createSourcePolicy } from '../adapters/electron/guest-policy'
 import { createDenyProxy } from '../adapters/electron/guest-proxy'
 import { createInteractionStore } from '../adapters/app-data/interaction-store'
 import { createInteractionPolicy } from '../adapters/electron/interaction-policy'
-import { frozenStands, interactionPackages, packageFiles } from '../adapters/node-files/interaction-packages'
+import { frozenSnapshots, interactionPackages, packageFiles } from '../adapters/node-files/interaction-packages'
 import { interactionFileCopies, readFileCopy } from '../adapters/node-files/interaction-file-copies'
 import { interactionsToolHost } from '../adapters/interactions-mcp/host'
 import { electronClipboard } from '../adapters/electron/clipboard'
@@ -393,7 +393,7 @@ function interactionPorts(system: PlatformId, mainEntry: string) {
       return guests
     },
     interactionPackages: (appFiles: AppFiles) => interactionPackages(appFiles.file('interaction-packages')),
-    interactionStands: (appFiles: AppFiles) => frozenStands(appFiles.file('interaction-packages')),
+    interactionSnapshots: (appFiles: AppFiles) => frozenSnapshots(appFiles.file('interaction-packages')),
     interactionFileCopies: (appFiles: AppFiles) => interactionFileCopies(appFiles.file('interaction-packages')),
     interactionExportRenderer: electronExportRenderer,
     interactionExportFiles: () => exportFiles(),

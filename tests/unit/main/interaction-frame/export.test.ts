@@ -62,7 +62,7 @@ describe('Export: Formate aus demselben Stand (Ticket 24)', () => {
     const html = written.get('C:/Ziel/Wer-soll-zuerst-testen-v1.html') ?? ''
     expect(json).toMatchObject({ interactionId: 'i7', version: 1, exportedAt: T0 + 9, contentType: 'choice' })
     expect(html).toContain('<meta name="minimap-interaction-export" content="i7/v1">')
-    expect(json).toMatchObject({ stand: 'i7/v1' })
+    expect(json).toMatchObject({ snapshot: 'i7/v1' })
     expect(seen).toEqual([
       { html, format: 'pdf' },
       { html, format: 'png' }
@@ -79,14 +79,14 @@ describe('Export: Formate aus demselben Stand (Ticket 24)', () => {
     await exporter.run(interaction, request('pdf'), 'w1')
     await exporter.run(interaction, request('html'), 'w1')
     const [jsonText = '', pdf = '', html = ''] = [...written.values()]
-    const json = JSON.parse(jsonText) as { stand: string; content: { findings: { id: string }[] } }
+    const json = JSON.parse(jsonText) as { snapshot: string; content: { findings: { id: string }[] } }
     const ids = report.example.content.findings.map(({ id }) => id)
-    expect(json.stand).toBe(`i30/v1/${report.example.content.revision}`)
+    expect(json.snapshot).toBe(`i30/v1/${report.example.content.revision}`)
     expect(json.content.findings.map(({ id }) => id)).toEqual(ids)
-    expect(html).toContain(`content="${json.stand}"`)
+    expect(html).toContain(`content="${json.snapshot}"`)
     for (const id of ids) expect(html).toContain(`<dt>id</dt><dd><span>${id}</span></dd>`)
     expect(pdf).toBe(`pdf:${seen[0]?.html}`)
-    expect(seen[0]?.html).toContain(`content="${json.stand}"`)
+    expect(seen[0]?.html).toContain(`content="${json.snapshot}"`)
   })
 
   it('exportiert eine frühere Fassung aus dem Verlauf, nicht die gezeigte', async () => {

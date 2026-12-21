@@ -44,6 +44,7 @@ export const interactionArchitecture: InteractionArchitectureMessages = {
   source: 'Source',
   openSource: 'Open location',
   notFound: 'File not in this environment',
+  openFailed: 'Location not opened',
   assumption: 'Assumption',
   outside: 'No boundary',
   connections: 'Connections',

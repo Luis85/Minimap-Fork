@@ -67,7 +67,7 @@ describe('HTML des Exports (Ticket 24)', () => {
   it('trägt die Kennung des Stands, die das JSON aus denselben Feldern hat', () => {
     const document = documentOf(hostile)
     const html = exportHtml(document, words)
-    expect(document.stand).toBe('i7/v1')
+    expect(document.snapshot).toBe('i7/v1')
     expect(html).toContain('<meta name="minimap-interaction-export" content="i7/v1">')
   })
 
