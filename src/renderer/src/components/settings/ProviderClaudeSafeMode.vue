@@ -1,17 +1,43 @@
 <script setup lang="ts">
 /**
  * Zeile „Claude Code im abgesicherten Modus starten“ in Anbieter › Vorgaben (agenten-zugriff/11, Entscheidung vom
- * 2026-12-21): setzt `claudeSafeMode` sofort, für alle Ordner, ohne den Entwurf des Abschnitts. Die Folge steht als ein
+ * 2026-12-21): setzt `--safe-mode` sofort, für alle Ordner, ohne den Entwurf des Abschnitts. Die Folge steht als ein
  * Satz darunter, weil sie nicht offensichtlich ist: Mit `--safe-mode` bekommen die Turns keinen MCP-Server.
+ * Seit cli-aufrufe/08 steht der Wert als Eintrag `safe-mode` der Wege `claude.chat` und `claude.sealed-review` in
+ * `cli-calls.json`; aus setzt beide auf die Vorgabe zurück. Die Zeile folgt `cliCalls.changed`.
  */
-import { computed } from 'vue'
+import { computed, onMounted, onUnmounted, ref } from 'vue'
+import { api } from '../../app/api'
 import { useMessages } from '../../composables/use-i18n'
-import { useSettingsStore } from '../../stores/settings'
 import SettingsRow from './SettingsRow.vue'
 
 const t = useMessages()
 const p = computed(() => t.value.providerSettings)
-const settings = useSettingsStore()
+const PATHS = ['claude.chat', 'claude.sealed-review'] as const
+const on = ref(false)
+
+async function load(): Promise<void> {
+  const read = await Promise.resolve()
+    .then(() => api.cliCalls.preview({ path: 'claude.chat' }))
+    .catch(() => undefined)
+  if (read && !('reason' in read)) on.value = read.overrides.entries?.['safe-mode'] === 'present'
+}
+
+async function toggle(checked: boolean): Promise<void> {
+  on.value = checked
+  for (const path of PATHS)
+    await (checked
+      ? api.cliCalls.setOverride({ path, change: { part: 'entry', entry: 'safe-mode', value: 'present' } })
+      : api.cliCalls.resetOverride({ scope: 'entry', path, entry: 'safe-mode' }))
+  await load()
+}
+
+let unfollow: (() => void) | undefined
+onMounted(() => {
+  unfollow = api.cliCalls.onChanged(() => void load())
+  void load()
+})
+onUnmounted(() => unfollow?.())
 </script>
 
 <template>
@@ -19,8 +45,8 @@ const settings = useSettingsStore()
     <input
       type="checkbox"
       name="claude-safe-mode"
-      :checked="settings.values.claudeSafeMode"
-      @change="settings.set('claudeSafeMode', ($event.target as HTMLInputElement).checked)"
+      :checked="on"
+      @change="toggle(($event.target as HTMLInputElement).checked)"
     />
   </SettingsRow>
 </template>
