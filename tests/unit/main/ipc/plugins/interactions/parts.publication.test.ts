@@ -33,7 +33,8 @@ describe('Veröffentlichungsprüfung im Zusammenbau', () => {
       }
     )
     expect(sweep).toHaveBeenCalledTimes(1)
-    // Über das Gateway wie ein MCP-Prozess: Lauf ausgeben, einlösen, Werkzeug rufen.
+    // Über das Gateway wie ein MCP-Prozess: Lauf ausgeben, einlösen, Werkzeug rufen; die Umgebung ist an (Ticket 10).
+    core.settings.setEnabled('/projekt', true)
     const { token } = core.gateway.issue({
       environmentId: absolutePath('/projekt'),
       root: absolutePath('/projekt'),

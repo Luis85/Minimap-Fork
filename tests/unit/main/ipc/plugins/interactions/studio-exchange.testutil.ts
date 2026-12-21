@@ -136,6 +136,8 @@ export async function exchangeSetup(options: { stand?: FrozenStands } = {}) {
     }
   )
   const run = { environmentId: ENV, root: ENV, principal: 'claude', sessionId: SESSION, runId: 'r1' }
+  // Ein Lauf bekommt den Server nur in einer Umgebung, die an ist (Ticket 10); das Gateway prüft es bei jedem Aufruf.
+  core.settings.setEnabled(ENV, true)
   const { token } = core.gateway.issue(run)
   const peer = core.gateway.connect()
   await peer.receive({ id: 1, op: 'redeem', token, pid: 1, ppid: 2, cwd: '/projekt' })
