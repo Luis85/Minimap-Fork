@@ -9,11 +9,14 @@ import {
   alternateSkillName,
   checkSkill,
   editedOnDisk,
+  normalised,
   readSkillMarker,
   sameSkillFiles,
   SKILL_FILE,
   SKILL_TARGETS,
+  skillFingerprint,
   skillInstallState,
+  storedFingerprint,
   workflowSkill,
   type SkillCheck,
   type SkillFile,
@@ -48,6 +51,8 @@ export interface TargetView {
   language: Language | null
   /** Schreiben in der gewählten Sprache änderte nichts. */
   unchanged: boolean
+  /** Was Entfernen eines von Hand geänderten Ordners verwirft (`SkillTargetStatus.lost`). */
+  lost: SkillFileChange[] | null
   check: SkillCheck
   token: string
   removeToken: string
@@ -87,7 +92,7 @@ const snapshot = (read: DiskRead | undefined) =>
   read?.kind === 'folder' ? read.files.map((file) => [file.path, file.text]) : (read ?? null)
 
 /** Was Schreiben an den Dateien änderte, je Datei mit Diff; gleiche Dateien fehlen. */
-function changesOf(before: readonly DiskFile[], next: readonly SkillFile[]): SkillFileChange[] {
+function changesOf(before: readonly SkillFile[], next: readonly SkillFile[]): SkillFileChange[] {
   const changes: SkillFileChange[] = []
   for (const file of next) {
     const old = before.find((item) => item.path === file.path)
@@ -171,6 +176,32 @@ async function writtenIn(
   return definition === undefined ? null : languageOf(context, definition, target, folder, read)
 }
 
+/**
+ * Was Minimap in den Ordner schrieb, aus der eingerichteten Fassung (Marker) in der Sprache, deren
+ * Fingerabdruck der getragene ist; sonst `undefined`.
+ */
+async function installedFiles(context: Context, target: SkillTarget, folder: string, files: readonly DiskFile[]) {
+  const skillMd = files.find((file) => file.path === SKILL_FILE)?.text ?? ''
+  const stored = storedFingerprint(skillMd)
+  const version = readSkillMarker(skillMd)?.version
+  if (!stored || version === undefined) return undefined
+  const definition = version === context.request.version ? context.definition : await context.earlier(version)
+  if (definition === undefined) return undefined
+  for (const language of languagesFrom(context.request.language)) {
+    const skill = generate(context, target, folder, language, definition)
+    if (skill && skillFingerprint(skill.files) === stored) return skill.files
+  }
+  return undefined
+}
+
+/** Was Entfernen verwirft: nur bei einem von Hand geänderten Ordner, dessen Eingerichtetes sich erzeugen lässt. */
+async function lostOf(context: Context, target: SkillTarget, folder: string, read: DiskRead, state: SkillInstallState) {
+  if (read.kind !== 'folder' || state.state !== 'modified' || state.reason !== 'edited') return null
+  const installed = await installedFiles(context, target, folder, read.files)
+  const lf = (files: readonly SkillFile[]) => files.map((file) => ({ path: file.path, text: normalised(file.text) }))
+  return installed ? changesOf(lf(installed), lf(read.files)) : null
+}
+
 /** Der Zustand eines Ziels, mit derselben Fassung in den anderen Sprachen (S10). */
 function stateOf(context: Context, target: SkillTarget, folder: string, read: DiskRead, skill: WorkflowSkill) {
   const others = languagesFrom(context.request.language)
@@ -202,6 +233,7 @@ async function targetView(context: Context, target: SkillTarget): Promise<Target
   const status = stateOf(context, target, folder, read, skill)
   const language = await writtenIn(context, target, folder, read, status)
   const unchanged = status.state === 'current' && language === request.language
+  const lost = await lostOf(context, target, folder, read, status)
   const check = checkSkill({ files: skill.files, target, folder, notes: skill.notes, lookup: context.lookup })
   const token = files.hash.sha256OfText(
     JSON.stringify([
@@ -216,7 +248,7 @@ async function targetView(context: Context, target: SkillTarget): Promise<Target
     ])
   )
   const removeToken = removeTokenOf(files, target, folder, read)
-  const view = { target, folder, derived, read, renameRead, skill, renamed, status, language, unchanged }
+  const view = { target, folder, derived, read, renameRead, skill, renamed, status, language, unchanged, lost }
   return { ...view, check, token, removeToken }
 }
 
@@ -304,6 +336,7 @@ export function targetStatus(view: TargetView): SkillTargetStatus {
     errors: view.check.errors,
     hints: view.check.hints,
     language: view.language,
-    unchanged: view.unchanged
+    unchanged: view.unchanged,
+    lost: view.lost
   }
 }

@@ -122,7 +122,8 @@ export const skillStatus = schemaOf<SkillStatus>()(
           errors: v.array(skillError),
           hints: v.array(skillHint),
           language: v.nullable(v.picklist(LANGUAGES)),
-          unchanged: v.boolean()
+          unchanged: v.boolean(),
+          lost: v.nullable(v.array(change))
         })
       )
     })
