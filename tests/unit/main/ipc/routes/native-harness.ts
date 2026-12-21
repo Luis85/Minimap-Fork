@@ -10,6 +10,9 @@ import { nativeAppData } from '@tests/fakes/native-app-data'
 import { fakeNativeProvider } from '@tests/fakes/native-agent-provider'
 import { routeHarness } from '@tests/support/route-harness'
 import { fakePage } from '@tests/fakes/connection'
+import type { InventoryReader } from '@src/main/ports/native-inventory'
+import type { NativeIndex } from '@src/main/ports/native-index'
+import type { NativeAgentProvider } from '@src/main/ports/native-agent-provider'
 
 export function page(id: number) {
   return { ...fakePage(id), isClosed: () => false, isLoading: () => false, isCrashed: () => false, send: vi.fn() }
@@ -18,11 +21,11 @@ export function setup(
   mode: 'wait' | 'complete' | 'question' = 'wait',
   data = nativeAppData(),
   allows?: Parameters<typeof createNativeSessions>[4],
-  inventory?: Parameters<typeof createNativeSessions>[8],
-  index?: Parameters<typeof createNativeSessions>[7],
+  inventory?: InventoryReader,
+  index?: NativeIndex,
   folders = fakeNativeFolders(),
   transfer?: Parameters<typeof routeNative>[4],
-  provider = fakeNativeProvider(mode)
+  provider: NativeAgentProvider = fakeNativeProvider(mode)
 ) {
   const a = page(1),
     b = page(2),
@@ -35,17 +38,10 @@ export function setup(
   }
   const scopes = createConnectionScopes(vi.fn())
   const claude = fakeNativeProvider(mode, 'claude')
-  const sessions = createNativeSessions(
-    data,
-    provider,
-    folders,
-    undefined,
-    allows,
-    undefined,
-    [claude],
+  const sessions = createNativeSessions(data, provider, folders, undefined, allows, undefined, [claude], {
     index,
-    inventory
-  )
+    readInventory: inventory
+  })
   const { call, send } = routeHarness<Page>((router) =>
     routeNative(router, sessions, registry, scopes.scopeOf, transfer)
   )

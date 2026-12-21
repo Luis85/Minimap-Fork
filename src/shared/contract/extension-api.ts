@@ -17,6 +17,7 @@ import { runnableCommandIds, type RunnableCommandId } from '../app-menu-commands
 import { FILE_REASONS } from '../file-problem'
 import type { TicketChange } from '../extension-api/api'
 import { sessionStatuses } from '../session'
+import { identifier, nativeReason } from '../sessions/native-values'
 import { environment } from './events/define'
 import { event, message, none, request, schemaOf } from './define'
 import { cliName, filledEntry, sessionId } from './values'
@@ -44,6 +45,25 @@ const UPDATE_REASONS = ['expect-required', 'blocked', 'not-open', ...FILE_REASON
 
 /** Der Status einer Session als Wort; `unknown`, wenn er sich nicht feststellen lässt. */
 const SESSION_WORDS = [...sessionStatuses, 'unknown'] as const
+
+/** Was jeder Eintrag von `sessions` trägt, CLI wie nativ: Kennung, Status als Wort, Titel (Q13, Q14). */
+const sessionBase = { id: sessionId, status: v.picklist(SESSION_WORDS), title: v.optional(v.string()) }
+
+/**
+ * Wie der letzte Lauf einer nativen Session ausging (session-ereignisse/07, Q15): das Ergebnis wie in
+ * `session.run-finished`, bei `failed` dazu das Wort aus `nativeReason`; kein Text, keine Zahl (ADR 0027).
+ */
+const lastRun = v.union([
+  v.object({ result: v.picklist(['completed', 'interrupted', 'unknown']) }),
+  v.object({ result: v.literal('failed'), reason: nativeReason })
+])
+
+/** Ein Eintrag von `sessions`: aus `claude agents` (`cli`, immer Anbieter `claude`) oder aus dem Register (`native`). */
+const sessionEntry = v.variant('kind', [
+  v.object({ ...sessionBase, kind: v.literal('cli'), provider: v.literal('claude') }),
+  v.object({ ...sessionBase, kind: v.literal('native'), provider: identifier, lastRun: v.optional(lastRun) })
+])
+export type ExtensionSession = v.InferOutput<typeof sessionEntry>
 
 const reason = <const R extends readonly [string, ...string[]]>(reasons: R) => v.object({ reason: v.picklist(reasons) })
 const notOpen = reason(['not-open'])
@@ -86,15 +106,13 @@ export const extensionApi = {
     out: v.union([v.object({ version: v.string() }), reason(UPDATE_REASONS)]),
     ...both
   }),
-  /** Die Sessions der Umgebung mit ihrem Status als Wort; ohne Terminal, ohne Inhalt. */
+  /**
+   * Die Sessions der Umgebung, CLI und nativ (session-ereignisse/07), mit ihrem Status als Wort; ohne Terminal, ohne
+   * Inhalt. Sessions einer Erweiterung fehlen.
+   */
   sessions: request('extension-api.sessions', {
     in: v.object(inEnvironment),
-    out: v.union([
-      v.object({
-        sessions: v.array(v.object({ id: sessionId, status: v.picklist(SESSION_WORDS), title: v.optional(v.string()) }))
-      }),
-      notOpen
-    ]),
+    out: v.union([v.object({ sessions: v.array(sessionEntry) }), notOpen]),
     reads: true,
     ...both
   }),

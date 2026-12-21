@@ -115,6 +115,8 @@ describe('Zählregel: Wort je Bereich im ausgeklappten Ribbon (app-rahmen/69)', 
   it('Workspace ohne laufende Sessions als Zahl, Studio „n offen“ oder die Zahl der Prototypen', () => {
     const counts = areaCounts({ ...none, panes: 3, prototypes: 4 })
     expect(counts.workspace).toEqual({ text: '3', spoken: false })
+    // Die Zahl der Worktrees steht seit M15, 74 am Kopf ihrer Gruppe unter Arbeitsstände, nicht im Ribbon.
+    expect(counts.workContexts).toBeUndefined()
     expect(counts.studio).toEqual({ text: '4', spoken: false })
     expect(areaCounts({ ...none, prototypes: 4, openNotes: 2 }).studio).toEqual({ text: '2 offen', spoken: true })
   })

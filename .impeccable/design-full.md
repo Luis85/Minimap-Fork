@@ -195,6 +195,8 @@ A low-contrast blue-gray night palette, with four status hues and one cool accen
 
 **The Word Beside the Colour Rule.** A status colour never appears alone: the status word (*needs you*, *running*, *ready*, *ended*) is always on screen with it, and frames and dots are a second signal, not the first. *One exception:* the session tree in the side panel (sessions/42) shows only the 7px dot beside a title, because the narrow column has no room for words; the word is in the row's `aria-label` and in its tooltip (mouse and keyboard focus), and headings carry only an amber dot when a session below needs you.
 
+**The Quiet End Rule.** In a chat, a run that ends without errors shows only a small check in `hidden` grey, never a status colour; the sentence (*Task completed*) stays in the check's status for screen readers and in its tooltip. A run with errors or retries keeps its sentence on screen (native-agent-sessions/78).
+
 **The One Light Rule.** Each view has at most one primary (pale blue) button. If two actions seem primary, one of them is not.
 
 ## Typography

@@ -44,11 +44,12 @@ import type { AppData } from '../ports/app-data'
 import type { Disposable } from '../ports/disposable'
 import type { EventSink } from '../ports/event-sink'
 import type { ExtensionToolsHttpParts, McpToolServer } from '../ports/mcp-endpoint'
+import type { ExtensionToolCalls } from '../ports/local-tools'
 import type { Logger } from '../ports/logger'
 import type { StudioToolHost } from '../ports/studio-tool'
 import type { WindowRegistry } from '../ports/window-registry'
 import type { Settings } from '../settings'
-import { serveExtensionToolsOverHttp } from './extension-tools-http'
+import { extensionToolsServed, serveExtensionToolsOverHttp } from './extension-tools-http'
 import type { Shutdown } from './lifecycle'
 
 /** Was die App von außen für den Host bekommt (`AppParts.extensionHost`). */
@@ -63,6 +64,8 @@ export interface ExtensionHostAppParts {
   tools?(appFiles: Pick<AppFiles, 'file' | 'info' | 'bundled'>): StudioToolHost
   /** Der Server „extensions“ am MCP-Endpunkt (mcp-server/04); ohne hängt unter `/mcp/extensions` nichts. */
   httpServer?(parts: ExtensionToolsHttpParts): McpToolServer
+  /** Dieselben Werkzeuge im Prozess für die Schleife von Ollama (ollama-integration/10); ohne bietet sie keine an. */
+  inProcess?(parts: ExtensionToolsHttpParts): ExtensionToolCalls
 }
 
 interface Options {
@@ -124,6 +127,8 @@ export function extensionHostParts(options: Options): Disposable &
      * Kern-Erweiterungen (`coreApi`, erweiterungen/19).
      */
     routes: { extensionHost: ExtensionHost & HostRoutes; extensionTools: ExtensionTools; coreApi: CoreApiClient }
+    /** Die Werkzeuge „extensions“ im Prozess für die Schleife von Ollama (ollama-integration/10). */
+    inProcess: ExtensionToolCalls | undefined
     start(): void
     /** Das letzte Fenster der Umgebung `root` ist zu. */
     closed(root: AbsolutePath): void
@@ -187,6 +192,9 @@ export function extensionHostParts(options: Options): Disposable &
     reloaded: (id) => options.broadcast(userExtensionsContract.reloaded, { id }),
     platform: pathPlatformFor(options.platform.id)
   })
+  const template = options.appFiles.bundled('packages', 'extension-api', 'template')
+  const platform = pathPlatformFor(options.platform.id)
+  const inProcess = parts?.inProcess?.(extensionToolsServed({ tools, registry: options.registry, platform, template }))
   const httpServer = parts?.httpServer
   const overHttp =
     httpServer &&
@@ -196,8 +204,8 @@ export function extensionHostParts(options: Options): Disposable &
       settings,
       tools,
       registry: options.registry,
-      platform: pathPlatformFor(options.platform.id),
-      template: options.appFiles.bundled('packages', 'extension-api', 'template')
+      platform,
+      template
     })
   let served: Disposable | undefined
   const unsubscribe = settings.onSet((key) => {
@@ -219,6 +227,7 @@ export function extensionHostParts(options: Options): Disposable &
   return {
     host: routed,
     routes: { extensionHost: routed, extensionTools: tools, coreApi },
+    inProcess,
     start() {
       if (!parts) return
       served = router.serve(parts.ipc, { build, boot: boot(), scopes: options.scopes, opened: host.opened })

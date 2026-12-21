@@ -179,8 +179,17 @@ onBeforeUnmount(() => {
   background: var(--base);
 }
 
+/* Name und Hinweise in einer Zeile: Die Hinweise kürzen zuerst, dann der Name. */
 .file-label {
+  display: flex;
   flex: 1 1 125px;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.name {
+  flex: 0 1 auto;
   min-width: 0;
 }
 
@@ -192,8 +201,10 @@ onBeforeUnmount(() => {
 
 .path-line {
   display: flex;
+  flex: 0 1000 auto;
   min-width: 0;
-  margin: 3px 0 0;
+  margin: 0;
+  overflow: hidden;
 }
 
 .preview-actions {

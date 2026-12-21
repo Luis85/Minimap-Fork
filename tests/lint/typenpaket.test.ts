@@ -39,7 +39,9 @@ const ALLOWED = [
   'shared/contract/listen.d.ts',
   'shared/extension-api/api.d.ts',
   'shared/extension-api/guards.d.ts',
-  'shared/extension-api/own-contract.d.ts'
+  'shared/extension-api/own-contract.d.ts',
+  // `LastRunInfo.reason` in `sessions.list` (session-ereignisse/07): nur die Liste `nativeReason`.
+  'shared/sessions/native-reason.d.ts'
 ]
 
 const written = () =>

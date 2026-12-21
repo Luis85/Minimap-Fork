@@ -24,6 +24,7 @@ import type { Language } from '../../src/shared/i18n'
 import { settingDefaults } from '../../src/shared/settings'
 import { targets } from '../../src/shared/provider-settings'
 import { models, efforts } from '../../src/shared/new-session'
+import { emptyCostData } from '../fakes/cost-data'
 
 /** Die Bereiche mit Einträgen je Name; `events` ist `events.on` (erweiterungen/14). */
 type Section = Exclude<keyof typeof contract, 'events'>
@@ -118,6 +119,10 @@ export function createFakeApi(overrides: FakeApiOverrides = {}): FakeApi {
   }))
   // Die Suche lädt beim Öffnen, was zuletzt verwendet wurde (suche/05); ohne Vorgabe ist nichts gemerkt.
   fake.answer(contract.recent.list, () => [])
+  // Arbeitsstände (M15, Ticket 53): Die Seitenleiste lädt die Liste, sobald ihr Bereich zu sehen ist.
+  fake.answer(contract.workContexts.list, () => ({ value: [] }))
+  // Ein Entwurf, den ein Test nebenbei sichert, gilt als gesichert: Sonst lehnte `save` nach dem Test unbehandelt ab.
+  fake.answer(contract.workContexts.saveDraft, ({ draft }) => ({ value: { ...draft, saved: 0 } }))
   fake.answer(contract.environments.recent, () => [])
   // Ohne Vorgabe gibt es keine Nutzer-Erweiterungen (erweiterungen/10).
   fake.answer(contract.userExtensions.list, () => [])
@@ -143,6 +148,15 @@ export function createFakeApi(overrides: FakeApiOverrides = {}): FakeApi {
   fake.answer(contract.mcpProject.status, () => ({ reason: 'folder-not-open' }))
   // Die Antworten der Kern-Erweiterungen, je eine Datei unter `tests/web/plugins/` (erweiterungen/05).
   pluginDefaults(fake)
+  // Die Ansicht „Kosten“ (kosten/06): ein Ordner ohne Sessions; Speichern als CSV bricht ab.
+  fake.answer(contract.costs.snapshot, () => emptyCostData())
+  fake.answer(contract.costs.exportCsv, () => ({ kind: 'cancelled' }))
+  fake.answer(contract.costs.saveTeamSnapshot, () => ({ kind: 'saved', file: '.minimap/usage/rechner.json' }))
+  fake.answer(contract.costs.machineLabel, () => ({ label: 'Rechner' }))
+  fake.answer(contract.costs.renameMachine, ({ label }) => ({ kind: 'saved', label: label.trim() }))
+  // „Preise konfigurieren“ (kosten/08): keine eigenen Preise; Übernehmen gelingt.
+  fake.answer(contract.costs.prices, () => emptyCostData().prices)
+  fake.answer(contract.costs.setPrices, () => ({ kind: 'saved' }))
   fake.answer(contract.preview.reviewNotes, () => ({ notes: [], invalid: 0 }))
   fake.answer(contract.preview.readMarkdownDraft, () => ({ draft: null }))
   fake.answer(contract.preview.writeMarkdownDraft, ({ draft }) => ({ revision: draft ? 'test' : null }))

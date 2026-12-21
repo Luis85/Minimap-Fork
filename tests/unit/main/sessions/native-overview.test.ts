@@ -83,3 +83,17 @@ it('unterscheidet fehlende Daten, leere Ordner und verweigerte Titeländerungen'
     ).list(root)
   ).toMatchObject({ unavailable: true, reason: 'storage' })
 })
+
+it('meldet das Archiv aus dem Register, nur solange die Session beendet ist', () => {
+  const row = entry(['Beispiel'])
+  const overview = nativeOverview(
+    () => ({ value: [row] }),
+    () => ({ value: true })
+  )
+  const archived = () => overview.list(root).sessions[0]?.archived
+  expect(archived()).toBe(false)
+  row.archived = true
+  expect(archived()).toBe(false)
+  row.conversation.snapshot = { ...row.conversation.snapshot, phase: 'ended' } as typeof row.conversation.snapshot
+  expect(archived()).toBe(true)
+})

@@ -4,6 +4,7 @@ import { extensionApi as contractArea } from '@src/shared/contract/extension-api
 import { workflow } from '@src/shared/contract/workflow'
 import type { TicketChange as ApiChange } from '@src/shared/extension-api/api'
 import { createExtensionApi, type ExtensionApiClient, type Repeat } from '@src/shared/extension-api/client'
+import type { LastRunInfo } from '@src/shared/extension-api/api'
 import type { SettingSpec } from '@src/shared/extension-api/manifest'
 import type { TicketChange as BoardChange } from '@src/shared/workflow/model'
 import { sid } from '@tests/fakes/session-id'
@@ -17,7 +18,18 @@ function fakeClient() {
     active: vi.fn(async () => ({ environment: root })),
     readFile: vi.fn(async () => ({ text: 'hallo', version: 'v1' })),
     updateFile: vi.fn(async () => ({ version: 'v2' })),
-    sessions: vi.fn(async () => ({ sessions: [{ id: sid('a'), status: 'running' as const }] })),
+    sessions: vi.fn(async () => ({
+      sessions: [
+        { id: sid('a'), kind: 'cli' as const, provider: 'claude' as const, status: 'running' as const },
+        {
+          id: sid('n'),
+          kind: 'native' as const,
+          provider: 'codex',
+          status: 'needs-you' as const,
+          lastRun: { result: 'completed' as const }
+        }
+      ]
+    })),
     startSession: vi.fn(async () => ({ asked: true as const })),
     tickets: vi.fn(async () => ({ tickets: [] })),
     writeTicket: vi.fn(async () => ({ kind: 'changed' as const })),
@@ -195,6 +207,27 @@ describe('API v1 aus dem Vertrag (erweiterungen/09, Q21)', () => {
     expect(await api.sessions.status(root, sid('z'))).toEqual({ reason: 'unknown' })
     expect(await api.sessions.start(root, { template: 'review' })).toEqual({ asked: true })
     expect(area.startSession).toHaveBeenCalledWith({ environment: root, template: 'review' })
+  })
+
+  it('Sessions: status einer nativen Kennung kommt aus der Liste, eine unbekannte bleibt unknown (session-ereignisse/07)', async () => {
+    const { client } = fakeClient()
+    const { api } = createExtensionApi(client, { id: 'probe' }, repeat)
+    expect(await api.sessions.status(root, sid('n'))).toEqual({ status: 'needs-you' })
+    expect(await api.sessions.status(root, sid('fehlt'))).toEqual({ reason: 'unknown' })
+    const listed = await api.sessions.list(root)
+    expect('sessions' in listed && listed.sessions.map(({ kind, provider }) => [kind, provider])).toEqual([
+      ['cli', 'claude'],
+      ['native', 'codex']
+    ])
+  })
+
+  it('LastRunInfo: ein Grund nur bei failed, failed nur mit Grund (session-ereignisse/07, Q15)', () => {
+    const runs: LastRunInfo[] = [{ result: 'completed' }, { result: 'failed', reason: 'connection-lost' }]
+    // @ts-expect-error -- ein Grund gehört nur zu failed
+    runs.push({ result: 'completed', reason: 'storage' })
+    // @ts-expect-error -- failed trägt immer einen Grund
+    runs.push({ result: 'failed' })
+    expect(runs.map(({ result }) => result)).toEqual(['completed', 'failed', 'completed', 'failed'])
   })
 
   it('writeTicket gibt einen Grund statt der Art des Boards', async () => {

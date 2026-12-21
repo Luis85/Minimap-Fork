@@ -13,13 +13,14 @@ import {
   type Component,
   type ComponentPublicInstance
 } from 'vue'
-import { isSimplePage, isUserPage, pageWantsHidden, type PageKind } from '../../frame/pages'
+import { providePageHeading } from '../../composables/use-page-heading'
+import { headingFocusKey, isUserPage, pageWantsHidden, type PageKind } from '../../frame/pages'
 import { viaOf } from '../../frame/main-view'
 import { useViewStore } from '../../stores/view'
 import ArchiveList from '../sessions/ArchiveList.vue'
 import EndedList from '../sessions/EndedList.vue'
 import PageLoading from './PageLoading.vue'
-import SettingsPage from './SettingsPage.vue'
+import SettingsPage from '../settings/SettingsPage.vue'
 import ExtensionPage from '../extensions/ExtensionPage.vue'
 import type { CorePlugins } from '../../../../shared/plugins'
 import type { PagesOf } from '../../../../shared/plugins/registry'
@@ -48,6 +49,13 @@ const WorkflowsView = defineAsyncComponent({
   delay: PAGE_LOADING_DELAY_MS
 })
 
+// Arbeitsstände (M15, Ticket 53): Übersicht und Editor, erst beim Öffnen geladen.
+const WorkContextPage = defineAsyncComponent({
+  loader: () => import('../work-contexts/WorkContextPage.vue'),
+  loadingComponent: PageLoading,
+  delay: PAGE_LOADING_DELAY_MS
+})
+
 /** Die Seiten der Kern-Erweiterungen (erweiterungen/03): gleich geladen oder erst beim Öffnen; welche fehlt, prüft `rendererPlugins`. */
 const pluginComponents = Object.fromEntries(
   pluginPages.map(([kind, page]) => [
@@ -71,6 +79,12 @@ const components: Record<PageKind, Component> = {
     loadingComponent: PageLoading,
     delay: PAGE_LOADING_DELAY_MS
   }),
+  // Die Kosten (kosten/06) laden erst beim Öffnen.
+  costs: defineAsyncComponent({
+    loader: () => import('../costs/CostsPage.vue'),
+    loadingComponent: PageLoading,
+    delay: PAGE_LOADING_DELAY_MS
+  }),
   archive: ArchiveList,
   ended: EndedList,
   workflows: WorkflowsView,
@@ -78,7 +92,8 @@ const components: Record<PageKind, Component> = {
   settings: SettingsPage,
   ...pluginComponents,
   features: WorkflowView,
-  board: WorkflowView
+  board: WorkflowView,
+  workContext: WorkContextPage
 }
 
 /** Die Seite, auch das Board unter einem Vollbild. */
@@ -92,29 +107,54 @@ const pageProps = computed(() => {
   if (isUserPage(page.value)) return { page: page.value }
   if (page.value === 'features' || page.value === 'board' || page.value === 'workflows')
     return { environmentPath: props.environmentPath }
+  if (page.value === 'workContext') {
+    const shown = mainView.view
+    return { id: shown.kind === 'workContext' ? shown.id : undefined, hidden: props.hidden }
+  }
   return pageWantsHidden(page.value) ? { hidden: props.hidden } : {}
 })
 
+/** Hat die Seite den Fokus schon oder setzt sie ihn selbst? */
+function keepsFocus(root: HTMLElement): boolean {
+  return (
+    root.contains(document.activeElement) || !!(current.value as { ownsFocus?: () => boolean } | null)?.ownsFocus?.()
+  )
+}
+
+/** Der Schlüssel der gezeigten Seite, wenn ihre Überschrift den Fokus bekommen soll. */
+const focusKey = () => (mainView.page ? headingFocusKey(mainView.view) : undefined)
+
 /**
- * Zeigt sich eine Seite ohne Angaben, auch per Zurück und Vor, bekommt ihre Überschrift den
- * Fokus. Hat die Seite ihn schon selbst gesetzt (Einstellungen mit Sprung zu einer Gruppe,
- * app-rahmen/75), bleibt er dort.
+ * Gilt `key` noch und ist die Seite sichtbar, bekommt die Überschrift den Fokus (`found`, sonst die erste `h1`
+ * der Seite). Hat die Seite ihn schon selbst gesetzt oder setzt sie ihn selbst (`ownsFocus`: Einstellungen mit
+ * Strg+, im Filter der Seitenleiste, app-rahmen/84), bleibt er dort.
  */
-watch(
-  () => mainView.page,
-  async (kind) => {
-    if (!isSimplePage(kind)) return
-    await nextTick()
-    if (mainView.page !== kind || props.hidden) return
-    const root: unknown = current.value?.$el
-    if (root instanceof HTMLElement && root.contains(document.activeElement)) return
-    const heading = root instanceof HTMLElement ? root.querySelector<HTMLHeadingElement>('h1') : undefined
-    if (heading) {
-      heading.tabIndex = -1
-      heading.focus({ preventScroll: true })
-    }
+function focusHeading(key: string, found?: HTMLElement): void {
+  if (focusKey() !== key || props.hidden) return
+  const root: unknown = current.value?.$el
+  if (!(root instanceof HTMLElement) || keepsFocus(root)) return
+  const heading = found ?? root.querySelector<HTMLHeadingElement>('h1')
+  if (heading) {
+    heading.tabIndex = -1
+    heading.focus({ preventScroll: true })
   }
-)
+}
+
+/**
+ * Zeigt sich eine Seite ohne Angaben oder eine Kostenseite (`headingFocusKey`), auch per Zurück
+ * und Vor, bekommt ihre Überschrift den Fokus.
+ */
+watch(focusKey, async (key) => {
+  if (key === undefined) return
+  await nextTick()
+  focusHeading(key)
+})
+
+// Eine Seite, deren Code erst lädt (Kostenseiten), meldet ihre Überschrift, sobald sie da ist (`usePageHeading`).
+providePageHeading((heading) => {
+  const key = focusKey()
+  if (key !== undefined) focusHeading(key, heading)
+})
 </script>
 
 <template>

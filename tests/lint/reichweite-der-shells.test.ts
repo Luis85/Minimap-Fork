@@ -62,6 +62,8 @@ it('nur die benannten Ansichten und Aktionen für Shells lesen ihren Store', () 
     'stores/layout-memory.ts',
     // Nur ein bereits zugeordnetes CLI-Ziel der Übergabe wieder öffnen (native-agent-sessions/27).
     'stores/native-handoff.ts',
+    // Seitenkontext des Composers in der rechten Seitenleiste: nur der Name des sichtbaren Terminals.
+    'stores/page-context.ts',
     'stores/right-sidebar.ts',
     'stores/terminals.ts',
     // „Im Terminal öffnen“ im Worktree und offene Shells, die das Aufräumen sperren (worktree-management/22).

@@ -18,9 +18,17 @@ import { inboxJournal } from '../adapters/app-data/inbox-journal'
 import { fileEventJournal } from '../adapters/event-journal'
 import { studioCaptures } from '../adapters/app-data/studio-captures'
 import { createAppData } from '../adapters/app-data'
+import { createSqliteWorkContexts } from '../adapters/sqlite/work-contexts'
+import { workContextMcpHost } from '../adapters/work-context-mcp/host'
 import { claudeCli } from '../adapters/claude-cli'
 import { claudeProvider, claudeTurnSettings } from '../adapters/claude-provider'
 import { geminiProvider } from '../adapters/gemini-provider'
+import { ollamaOn } from '../adapters/ollama'
+import { mcpClients } from '../adapters/mcp-client'
+import { createToolRegistry, foreignServers, minimapTools, ownTools, type ForeignServers } from '../local-agent'
+import type { Disposable } from '../ports/disposable'
+import type { SessionId } from '../../shared/brands'
+import type { LocalToolSources, ToolRun } from '../ports/local-tools'
 import { nativeClaudeProvider } from '../adapters/claude-native'
 import { accountQuotas } from '../adapters/quota'
 import { nativeInventory } from '../adapters/node-files/native-inventory'
@@ -42,12 +50,14 @@ import { electronProcessMetrics } from '../adapters/electron/process-metrics'
 import { electronMenuHost } from '../adapters/electron/menus'
 import { electronShell } from '../adapters/electron/shell'
 import { electronWindowHost, windowOfPage } from '../adapters/electron/windows'
-import { claudeData } from '../adapters/claude-data'
+import { claudeData, usageTranscripts } from '../adapters/claude-data'
 import { fileWatcher } from '../adapters/chokidar/file-watcher'
 import { gitCliOn } from '../adapters/git-cli/git-cli'
 import { nativeIndex } from '../adapters/git-cli/native-index'
 import { nodeGitFiles } from '../adapters/node-files/git-files'
 import { environmentFiles } from '../adapters/node-files/text-files'
+import { nodeMarkdownSource } from '../adapters/node-files/markdown-source'
+import { createImportPlanner } from '../adapters/import-planner'
 import {
   listProcesses,
   noSystemProcesses,
@@ -63,6 +73,7 @@ import { withRequiredGit } from '../adapters/platform/required-git'
 import { setupShellOn } from '../adapters/setup-shell/setup-shell'
 import { extensionToolsHost } from '../adapters/extension-tools/host'
 import { extensionToolsHttpServer } from '../adapters/extension-tools/http-server'
+import { extensionToolsInProcess } from '../adapters/extension-tools/in-process'
 import { nodeMcpHttpHost } from '../adapters/mcp-http/http-host'
 import { nodeMcpTokenFile } from '../adapters/mcp-http/token-file'
 import { mcpTokenPath } from './mcp-endpoint-parts'
@@ -75,7 +86,9 @@ import type { AppShell } from '../ports/app-shell'
 import type { AppTray } from '../ports/app-tray'
 import type { HostPlatform, PlatformId } from '../ports/host-platform'
 import { createWindows } from '../windows'
-import type { AppParts } from './compose'
+import { ollamaMcpServers, ollamaSettings } from '../settings'
+import type { AppParts } from './app-parts'
+import { costParts } from './cost-parts'
 import { envValue, readEnv } from '../../shared/env-catalog'
 import { SAFE_MODE_SWITCH } from '../../shared/extension-api/host-process'
 
@@ -100,6 +113,7 @@ export function hostParts(host: HostPlatform = systemPlatform): AppParts {
       accountQuotas: (configured: () => string | undefined) => accountQuotas(platform, configured)
     }),
     imageNetwork,
+    costs: (needs) => costParts({ usageTranscripts: usageTranscripts(() => platform.claudeDir()), platform }, needs),
     files: environmentFiles,
     browserHost: (log, consoleLine) =>
       electronBrowserHost({
@@ -115,6 +129,16 @@ export function hostParts(host: HostPlatform = systemPlatform): AppParts {
     setupShell: setupShellOn(platform),
     pty: ptyOn(platform.id, processList),
     appData: createAppData,
+    workContexts: (file) => createSqliteWorkContexts(file('work-contexts.sqlite')),
+    // Der optionale MCP-Zugang (M15, Ticket 69): Pipe und Dateien erst nach ausdrücklicher Aktivierung.
+    workContextMcp: (appFiles) =>
+      workContextMcpHost({
+        folder: appFiles.file('work-context-mcp'),
+        packaged: appFiles.info().packaged,
+        system: platform.id,
+        execPath: process.execPath,
+        entry: mainEntry
+      }),
     eventJournal: (folder, log) => fileEventJournal({ folder, log }),
     // Der MCP-Endpunkt (mcp-server/03): ab Werk aus; die Token-Datei liegt unter den Nutzerdaten.
     mcpEndpoint: (appFiles) => ({ http: nodeMcpHttpHost(), tokenFile: nodeMcpTokenFile(mcpTokenPath(appFiles)) }),
@@ -129,15 +153,21 @@ export function hostParts(host: HostPlatform = systemPlatform): AppParts {
         nativeClaudeProvider(withAgentEnvironment(platform, environment), undefined, environmentFiles, owners)
     },
     workflowHttp,
-    workflowCipher: electronWorkflowCipher(safeStorage, platform.id),
+    workflowPorts: {
+      workflowCipher: electronWorkflowCipher(safeStorage, platform.id),
+      markdownSource: nodeMarkdownSource,
+      importPlanner: createImportPlanner()
+    },
     // Der Erweiterungs-Host-Prozess (erweiterungen/12): gebaut neben `index.js` (`mainInputs` in
     // `electron.vite.config.ts`); `--safe-mode` startet ohne ihn (Q23).
     extensionHost: {
       ipc: extensionHostIpc(electronHostSpawn(join(import.meta.dirname, 'extension-host.js'))),
       safeMode: process.argv.includes(SAFE_MODE_SWITCH),
       relaunch: relaunchApp,
-      // Dieselben Werkzeuge am MCP-Endpunkt unter `/mcp/extensions` (mcp-server/04).
+      // Dieselben Werkzeuge am MCP-Endpunkt unter `/mcp/extensions` (mcp-server/04) und im Prozess für die Schleife
+      // von Ollama (ollama-integration/10).
       httpServer: extensionToolsHttpServer,
+      inProcess: extensionToolsInProcess,
       // Die Werkzeuge „extensions“ für Agenten (erweiterungen/17): Pipe, Dateien für `--mcp-config` unter den
       // Nutzerdaten und die Vorlage aus dem Typenpaket (erweiterungen/09).
       tools: (appFiles) =>
@@ -172,15 +202,20 @@ export function hostParts(host: HostPlatform = systemPlatform): AppParts {
         execPath: process.execPath,
         entry: mainEntry
       }),
-    logged: (log, environment = noEndpointVariables) => {
+    logged: (log, environment = noEndpointVariables, appFiles, settings, localTools) => {
       const data = claudeData(platform, log, fileWatcher)
       // Turns und Hintergrund-Sessions ohne Terminal bekommen die Variablen des MCP-Endpunkts (mcp-server/03, Q9).
       const agents = withAgentEnvironment(platform, environment)
       const claude = claudeProvider(agents, claudeCli(agents), data, claudeTurnSettings(platform))
       const gemini = geminiProvider(platform, fileWatcher, { environment })
+      // Eigene MCP-Server nur aus Minimaps Einstellungen (ollama-integration/11, G12); sie enden mit der App.
+      const foreign = foreignServers(mcpClientsOn(platform), settings ? ollamaMcpServers(settings) : () => [])
+      const ollama = ollamaParts(platform.id, appFiles, settings, localTools, foreign)
       return {
         agentProvider: claude,
-        additionalProviders: [gemini],
+        additionalProviders: [gemini, ollama.instance],
+        ollama,
+        localServers: localAgentEnd(ollama, foreign),
         sessionPreferences: data,
         dialog: electronDialog(windowOfPage),
         shell: electronShell,
@@ -188,6 +223,56 @@ export function hostParts(host: HostPlatform = systemPlatform): AppParts {
       }
     }
   }
+}
+
+/**
+ * Das Ende der Schleife von Ollama mit der App: erst die Gespräche (ein Lauf endet, sein Werkzeug läuft zu Ende), dann
+ * die MCP-Server, die ihre Werkzeuge noch brauchten (ollama-integration/11).
+ */
+export function localAgentEnd(
+  ollama: { dispose(): Promise<void> },
+  foreign: Pick<ForeignServers, 'dispose'>
+): Disposable {
+  return { dispose: () => void ollama.dispose().then(async () => foreign.dispose()) }
+}
+
+/**
+ * Der MCP-Client der eigenen Server (ollama-integration/11): Unter macOS und Linux bekommen sie je Start den PATH der
+ * Login-Shell, denn eine aus dem Finder gestartete App kennt nur den des Systems. Unter Windows stimmt der des Prozesses.
+ */
+export function mcpClientsOn(platform: Pick<HostPlatform, 'id' | 'shellVariables'>) {
+  if (platform.id === 'win32') return mcpClients({})
+  return mcpClients({ loginPath: () => platform.shellVariables(['PATH']).then((found) => found.PATH) })
+}
+
+/** Ollama nur als Chat (G1, ADR 0029); Port und `num_ctx` je Modell aus den Einstellungen (ollama-integration/09). */
+export function ollamaParts(
+  system: PlatformId,
+  appFiles: { file(...parts: string[]): string } | undefined,
+  settings: Parameters<typeof ollamaSettings>[0] | undefined,
+  localTools: (() => LocalToolSources) | undefined,
+  foreign: ForeignServers
+) {
+  const stored = settings && ollamaSettings(settings)
+  const chat = appFiles && { ...ollamaChatParts(appFiles, localTools, foreign), contextLength: stored?.contextLength }
+  return ollamaOn(system, stored?.port, chat)
+}
+
+/**
+ * Kontextdateien, `AGENTS.md` und die Werkzeuge der Schleife von Ollama: die eigenen (ollama-integration/05, /06),
+ * Minimaps eigene MCP-Werkzeuge, die die Session gerade darf (ollama-integration/10, G12, G28), und zuletzt die
+ * selbst eingetragener MCP-Server (ollama-integration/11); deren Server enden mit der Session (`ended`).
+ */
+function ollamaChatParts(
+  appFiles: { file(...parts: string[]): string },
+  localTools: (() => LocalToolSources) | undefined,
+  foreign: ForeignServers
+) {
+  const own = ownTools({ files: environmentFiles, search: ripgrepTextSearch })
+  const tools = async (run: ToolRun) =>
+    createToolRegistry([...own, ...(await minimapTools(localTools?.() ?? {}, run)), ...(await foreign.tools(run))])
+  const ended = (sessionId: SessionId) => void foreign.end(sessionId)
+  return { folder: appFiles.file('ollama'), files: environmentFiles, tools, ended }
 }
 
 /** Unter Windows x64 startet Codex direkt im Terminal (`directTerminal`), sonst gibt es den Baustein nicht. */
@@ -224,7 +309,7 @@ export function ptyOn(system: PlatformId, processList: SharedProcessList): AppPa
  */
 function pluginPortsOn(system: PlatformId, processList: SharedProcessList) {
   return {
-    processMetrics: electronProcessMetrics(),
+    processMetrics: electronProcessMetrics(system),
     systemProcesses: systemProcessesOn(system, processList),
     inboxJournal,
     inboxHost,

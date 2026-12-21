@@ -99,6 +99,15 @@ describe('useRibbonAreas: Bereiche wählen (app-rahmen/65)', () => {
     expect(context.reveal).toHaveBeenCalledOnce()
   })
 
+  it('„Gehe zu › Worktrees“: Arbeitsstände ohne ihre Übersicht, der Fokus in die Gruppe Worktrees (M15, 74)', async () => {
+    const { context, navigate, areas } = setup()
+    await areas.show('workContexts', { overview: false, focus: true, section: 'worktrees' })
+    expect(useSidebarStore().areaOf(folder)).toBe('workContexts')
+    expect(navigate).not.toHaveBeenCalled()
+    expect(context.reveal).toHaveBeenCalledExactlyOnceWith()
+    expect(context.focusPanel).toHaveBeenCalledExactlyOnceWith('worktrees')
+  })
+
   it('„Gehe zu › Sessions“ wählt den Workspace, klappt aus und bringt den Fokus in den Session-Baum', async () => {
     const { context, navigate, areas } = setup()
     useSidebarStore().setArea(folder, 'explorer')

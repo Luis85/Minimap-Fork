@@ -3,6 +3,7 @@ import { join } from 'node:path'
 import type { AbsolutePath } from '../../../shared/brands'
 import { workflow } from '../../../shared/contract/workflow'
 import { processLanguage } from '../../../shared/i18n/current'
+import type { PathPlatform } from '../../../shared/path-containment'
 import { normalizeConfig } from '../../../shared/workflow/config'
 import type { Logger } from '../../ports/logger'
 import type { AppData } from '../../ports/app-data'
@@ -12,11 +13,13 @@ import type { EnvironmentFiles } from '../../ports/environment-files'
 import type { ShellHost } from '../../ports/host-shell'
 import type { PreviewWatch } from '../../explorer'
 import type { RootProblem } from '../../../shared/workflow/model'
-import { mergeTemplates, type TemplateFileOrigin } from '../../../shared/workflow/templates'
+import type { TemplateFileOrigin } from '../../../shared/workflow/templates'
 import {
-  saveWorkflowConfig,
+  saveConfigState,
+  keepsConfigPrompts,
   extraDecisions,
   createReviewNotes,
+  createEpicSessions,
   decideTicket,
   createSerially,
   storedWorkflowEntry,
@@ -57,7 +60,7 @@ import {
   type ReviewParts
 } from '../../workflow'
 import { forgetLink, pendingLinks, rememberLink } from '../../../shared/workflow/pending-links'
-import { adoptsConfigPrompts, builtinTemplates } from '../../../shared/workflow/builtin-templates'
+import { builtinTemplates } from '../../../shared/workflow/builtin-templates'
 import type { AppRouter } from '../sender'
 import type { Disposable } from '../../ports/disposable'
 import type { ImageResources } from '../../page/image-resources'
@@ -88,6 +91,8 @@ export interface WorkflowParts extends ReviewParts {
   /** Die Vorschau der Worktree-Kopie eines Tickets (worktree-management/23). */
   previews: Pick<PreviewWatch, 'showPreview' | 'begin'>
   scopeOf: ScopeOf
+  /** Wie Ordner verglichen werden, etwa die Umgebungen in `epic-sessions.json` (kosten/13). */
+  pathPlatform: PathPlatform
   log: Logger
 }
 
@@ -107,17 +112,6 @@ async function seedSet(
   environmentPath: AbsolutePath
 ): Promise<ReturnType<typeof builtinTemplates>> {
   return builtinTemplates(processLanguage(), await workflowConfigOf(parts, environmentPath))
-}
-
-/**
- * Kommen `prompt`, `featurePrompt` und `boardPrompt` noch in
- * `.minimap/workflow.json`? Nur solange sie Quelle sind: keine Datei-Vorlage
- * (Repo oder lokal) bietet einen Einstieg der Vorgaben an, die sie übernehmen
- * (`adoptsConfigPrompts`, session-templates/04, always-on-agents/05).
- */
-async function keepsConfigPrompts(parts: WorkflowParts, environmentPath: AbsolutePath): Promise<boolean> {
-  const lists = await readTemplateLists(parts.files, environmentPath, localTemplates(parts))
-  return adoptsConfigPrompts(mergeTemplates(lists.repo, lists.local))
 }
 
 /** Was ein Schreiber des Boards braucht, einmal je Anfrage gebaut (architecture/98). */
@@ -158,6 +152,7 @@ export function routeWorkflow(router: AppRouter, parts: WorkflowParts): Disposab
     return binding === 'none' ? environmentPathOf(sender) : binding?.root
   }
   const extras = extraDecisions(appData)
+  const epicSessions = createEpicSessions(appData, parts.pathPlatform)
   const history = parts.board?.state?.reviewHistory
   return router.area(workflow, {
     reviewHistory: (_, sender) => history?.read(environmentPathOf(sender)) ?? null,
@@ -250,38 +245,11 @@ export function routeWorkflow(router: AppRouter, parts: WorkflowParts): Disposab
     },
     saveConfig: async ({ config: input, hash }, sender) => {
       const environmentPath = environmentPathOf(sender)
-      const language = processLanguage()
-      const wanted = normalizeConfig(input, workflowDefaults(language))
+      const wanted = normalizeConfig(input, workflowDefaults(processLanguage()))
       const problem = await rootProblem(files, environmentPath, input.root)
       if (problem) return { kind: 'invalid' as const, problem }
-      const before = await workflowState(parts, environmentPath)
       // Der Dialog hat einen anderen Stand bearbeitet: Die Datei im Repository ist entstanden, verschwunden oder geändert.
-      if (before.hash !== hash) {
-        publishConfig(parts, environmentPath, before)
-        return { kind: 'changed' as const, state: before }
-      }
-      if (before.source === 'repo') {
-        const written = await writeRepoConfig(
-          files,
-          environmentPath,
-          wanted,
-          before.hash ?? '',
-          await keepsConfigPrompts(parts, environmentPath)
-        )
-        const after = await workflowState(parts, environmentPath)
-        if (written.kind === 'failed') return written
-        if (written.kind !== 'saved') {
-          publishConfig(parts, environmentPath, after)
-          return { kind: 'changed' as const, state: after }
-        }
-        publishConfig(parts, environmentPath, after)
-        return { kind: 'saved' as const, state: after }
-      }
-      saveWorkflowConfig(appData, environmentPath, wanted, language)
-      const after = await workflowState(parts, environmentPath)
-      // Alle Fenster dieser Umgebung lesen vom neuen Ordner.
-      publishConfig(parts, environmentPath, after)
-      return { kind: 'saved' as const, state: after }
+      return saveConfigState(parts, environmentPath, wanted, hash)
     },
     storeConfigInRepo: async (_input, sender) => {
       const environmentPath = environmentPathOf(sender)
@@ -378,6 +346,7 @@ export function routeWorkflow(router: AppRouter, parts: WorkflowParts): Disposab
       parts.board.watch.refreshWorkflow(sender)
       return result
     },
+    linkEpicSession: ({ epic, sessionId }, sender) => epicSessions.link(environmentPathOf(sender), epic, sessionId),
     unlinkFeatureSession: async (input, sender) => {
       const environmentPath = environmentPathOf(sender)
       const result = await unlinkFeatureSession(await boardWriteOf(parts, environmentPath), input)

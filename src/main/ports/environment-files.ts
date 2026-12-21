@@ -73,9 +73,22 @@ export interface TextVersion {
   version: string
 }
 
-export type ReadTextResult =
-  | TextVersion
-  | Refused<'missing' | 'not-a-file' | 'outside' | 'too-large' | 'not-text' | 'failed'>
+/** Warum eine Textdatei nicht lesbar ist, ganz oder als Ausschnitt. */
+type TextReason = 'missing' | 'not-a-file' | 'outside' | 'too-large' | 'not-text' | 'failed'
+
+export type ReadTextResult = TextVersion | Refused<TextReason>
+
+/**
+ * Ein Ausschnitt der Zeilen einer Textdatei (`readLines`): `lines` ohne Zeilenende, `more`, ob danach noch Zeilen
+ * kommen, `total` die Zahl aller Zeilen, nur wenn sie ohne weiteres Lesen bekannt ist.
+ */
+export interface LineRange {
+  lines: string[]
+  more: boolean
+  total?: number | undefined
+}
+
+export type ReadLinesResult = LineRange | Refused<TextReason>
 
 /**
  * Unter welcher Bedingung `writeText` ersetzt:
@@ -228,6 +241,19 @@ export interface EnvironmentFiles {
    */
   readText(environment: AbsolutePath, entry: EntryPath, options?: TextOptions): Promise<ReadTextResult>
   /**
+   * Die Zeilen `from` (ab 1) bis `from + count - 1` der Textdatei `entry`, ohne sie ganz zu laden: Das Lesen hört
+   * nach der ersten Zeile hinter dem Ausschnitt auf (ollama-integration/05, G14). Zeilen enden an `\n` oder `\r\n`; ein
+   * Zeilenende am Schluss ist keine weitere Zeile. Eine Zeile kommt auf ein Zeichen über `OWN_TOOL_LIMITS.lineLength`
+   * gekürzt. `maxBytes` (Vorgabe 256 MiB): größer gilt als `too-large`. `not-text` für ein Nullbyte oder kein UTF-8 im
+   * gelesenen Teil. Verweisen folgt es wie `readText`.
+   */
+  readLines(
+    environment: AbsolutePath,
+    entry: EntryPath,
+    range: { from: number; count: number },
+    options?: TextOptions
+  ): Promise<ReadLinesResult>
+  /**
    * Die Bytes der Datei `entry`. `whole` (Vorgabe): ganz, höchstens `limit`
    * Bytes, sonst `too-large`. `start`: höchstens `limit` Bytes vom Anfang, auch
    * wenn die Datei größer ist. Verweisen folgt es wie `readText`; aus einer
@@ -307,6 +333,13 @@ export interface EnvironmentFiles {
     entry: EntryPath,
     options?: { recursive?: boolean; expect?: { version: string } }
   ): Promise<'removed' | Refused>
+  /**
+   * Löscht einen leeren Ordner, nie etwas darin und nie rekursiv (mcp-server/13):
+   * `exists`, wenn noch etwas darin liegt; `not-a-file`, wenn dort kein Ordner
+   * liegt, auch ein Verweis. Für Aufrufer, die einen eben angelegten Ordner
+   * wieder wegräumen.
+   */
+  removeEmptyFolder(environment: AbsolutePath, entry: EntryPath): Promise<'removed' | Refused>
   /**
    * Ließe sich `entry` bewegen (in den Papierkorb)? Benennt ihn kurz um und
    * zurück. `locked` oder `failed`, wenn nicht; ging das Zurückbenennen schief,

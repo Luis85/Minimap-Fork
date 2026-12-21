@@ -118,7 +118,7 @@
         "followUp": "39"
       },
       {
-        "pattern": "tests/unit/renderer/src/components/frame/SettingsPage.links.test.ts",
+        "pattern": "tests/unit/renderer/src/components/settings/SettingsPage.links.test.ts",
         "why": "nutzt den Vertrag der Inbox im Ersatz der API",
         "followUp": "39"
       },
@@ -133,8 +133,8 @@
         "followUp": "39"
       },
       {
-        "pattern": "tests/unit/renderer/src/components/settings/SettingsGeneral.test.ts",
-        "why": "nutzt den Bereich `inbox` als Beispiel",
+        "pattern": "tests/unit/renderer/src/components/settings/SettingsGeneralSection.test.ts",
+        "why": "nutzt den Bereich `inbox` als Beispiel und den Austausch der Inbox (app-rahmen/85)",
         "followUp": "39"
       },
       {
@@ -334,8 +334,6 @@
       "tests/unit/shared/git/worktree-step.test.ts",
       "tests/unit/main/ipc/plugins/worktrees.test.ts",
       "tests/unit/renderer/src/plugins/worktrees.node.test.ts",
-      "tests/unit/renderer/src/plugins/worktrees.frame.node.test.ts",
-      "tests/unit/renderer/src/plugins/worktrees.frame.test.ts",
       "tests/unit/renderer/src/plugins/worktrees.switched.node.test.ts",
       "tests/unit/renderer/src/stores/worktree-commits.test.ts",
       "tests/unit/renderer/src/stores/worktrees.feedback.test.ts",
@@ -344,7 +342,6 @@
       "tests/unit/renderer/src/search/sources/worktrees.node.test.ts",
       "tests/unit/renderer/src/composables/use-step-announcer.test.ts",
       "tests/unit/renderer/src/components/frame/EnvironmentView.worktree*.test.ts",
-      "tests/unit/renderer/src/components/frame/SidePanel.worktrees.test.ts",
       "tests/unit/renderer/src/components/worktrees/**",
       "tests/unit/renderer/src/components/sessions/WorktreeCommitList.test.ts",
       "tests/unit/renderer/src/components/sessions/WorktreeDetails.test.ts",

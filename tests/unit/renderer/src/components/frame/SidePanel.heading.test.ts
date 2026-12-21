@@ -49,7 +49,7 @@ describe('Kopfzeile je Bereich: Name und genau seine Aktionen (app-rahmen/66)', 
     expect(heading(wrapper, area).find('h2 button').exists()).toBe(false)
   })
 
-  it('keine eigene Kopfzeile mehr in Studio und keine Zeile mit der Anzahl in Worktrees', async () => {
+  it('keine eigene Kopfzeile mehr in Studio und keine Zeile mit der Anzahl in der Worktree-Liste', async () => {
     const wrapper = await panel('studio')
     expect(region(wrapper, 'studio').findAll('h2')).toHaveLength(1)
     expect(wrapper.find('.studio-panel .head').exists()).toBe(false)

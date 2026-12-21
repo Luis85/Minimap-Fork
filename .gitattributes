@@ -4,6 +4,9 @@
 # Aufzeichnungen der CLI bleiben Byte für Byte, wie claude sie schrieb.
 fixtures/claude-cli/** -text
 
+# Eine Quelldatei des Imports bleibt mit Windows-Zeilenenden (workflow-board/59).
+fixtures/workflow-board/import/quelle/Formate/*Windows.md -text
+
 *.png binary
 *.jpg binary
 *.ico binary

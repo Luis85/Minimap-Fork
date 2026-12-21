@@ -36,9 +36,11 @@ describe('Einstellungen im Hauptprozess (app-rahmen/50)', () => {
     expect(fresh().all()).toEqual({
       ...stored,
       gitBar: {},
+      requirementsImport: {},
       rightSidebarWidth: null,
       markdownImageAccess: {},
       markdownPositions: {},
+      contextThresholds: [70, 85, 95],
       markdownHistory: { enabled: true, days: 30, perFile: 50, mib: 250 },
       markdownFolds: {},
       markdownSelection: true,
@@ -50,6 +52,7 @@ describe('Einstellungen im Hauptprozess (app-rahmen/50)', () => {
       markdownReader: settingDefaults().markdownReader,
       sessionTreeCollapsed: {},
       sessionTreeGrouping: {},
+      studioDesignSystemsCollapsed: {},
       worktreeSections: {},
       nativeCompanions: {},
       defaultProvider: 'claude',
@@ -67,7 +70,13 @@ describe('Einstellungen im Hauptprozess (app-rahmen/50)', () => {
       mcpEndpointAutoStart: false,
       mcpEndpointPort: 47615,
       mcpServerExtensions: true,
-      mcpServerInbox: true
+      mcpServerInbox: true,
+      ollamaPort: 11434,
+      ollamaModel: null,
+      ollamaFolderModels: {},
+      ollamaContexts: {},
+      ollamaMcpServers: [],
+      ollamaFolderMcpServers: {}
     })
     expect(log.info).not.toHaveBeenCalled()
     expect(log.error).not.toHaveBeenCalled()

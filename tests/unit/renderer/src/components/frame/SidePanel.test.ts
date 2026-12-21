@@ -8,6 +8,7 @@ import { useSessionFilters } from '@src/renderer/src/stores/session-filters'
 import { useSessionsStore } from '@src/renderer/src/stores/sessions'
 import { useSettingsStore } from '@src/renderer/src/stores/settings'
 import { useSidebarStore } from '@src/renderer/src/stores/sidebar'
+import { useViewStore } from '@src/renderer/src/stores/view'
 import type { Session } from '@src/shared/session'
 import { settingDefaults } from '@src/shared/settings'
 import type { RibbonArea } from '@src/shared/ribbon-areas'
@@ -27,7 +28,7 @@ const FileExplorerStub = defineComponent({
 })
 
 /** Ohne Angabe Workspace mit dem Session-Baum; `sessions` ist der gemerkte Wert von früher. */
-async function panel(area: RibbonArea | 'sessions' = 'workspace', attach = false) {
+async function panel(area: RibbonArea | 'sessions' | 'worktrees' = 'workspace', attach = false) {
   const { wrapper } = mountWithApp(SidePanel, {
     attach,
     props: { environmentName: 'demo', environmentPath: '/projekte/demo' },
@@ -74,6 +75,8 @@ describe('SidePanel: Inhalt des gewählten Ribbon-Bereichs (app-rahmen/65)', () 
 
   it.each([
     ['explorer', 'Dateien'],
+    ['workContexts', 'Arbeitsstände'],
+    ['worktrees', 'Arbeitsstände'],
     ['studio', 'Studio'],
     ['workspace', 'Workspace'],
     ['features', 'Feature Backlog'],
@@ -105,7 +108,7 @@ describe('SidePanel: Inhalt des gewählten Ribbon-Bereichs (app-rahmen/65)', () 
     expect(wrapper.get('#sidebar-panel-sessions').element.contains(document.activeElement)).toBe(true)
   })
 
-  it.each(['studio', 'workspace', 'features', 'inbox'] as const)(
+  it.each(['workContexts', 'studio', 'workspace', 'features', 'inbox'] as const)(
     '„%s“: der Fokus in den Bereich scheitert nicht, auch ohne Baum',
     async (area) => {
       const wrapper = await panel(area)
@@ -115,9 +118,26 @@ describe('SidePanel: Inhalt des gewählten Ribbon-Bereichs (app-rahmen/65)', () 
 
   it('wechselt den Inhalt, wenn sich der gewählte Bereich ändert, etwa zu Studio', async () => {
     const wrapper = await panel()
-    useSidebarStore().setArea('/projekte/demo', 'studio')
+    useSidebarStore().setArea('/projekte/demo', 'workContexts')
     await flushPromises()
-    expect(shown(wrapper).map((one) => one.attributes('id'))).toEqual(['sidebar-panel-studio'])
+    expect(shown(wrapper).map((one) => one.attributes('id'))).toEqual(['sidebar-panel-workContexts'])
+  })
+
+  it('ein gemerktes „worktrees“ öffnet Arbeitsstände mit aufgeklappter Gruppe Worktrees, nie eine leere Seite (M15, 74)', async () => {
+    const wrapper = await panel('worktrees')
+    expect(useSidebarStore().areaOf('/projekte/demo')).toBe('workContexts')
+    const group = shown(wrapper)[0]!.get('#sidebar-panel-worktrees')
+    expect(group.get('button[aria-expanded]').attributes('aria-expanded')).toBe('true')
+    expect(group.findComponent({ name: 'WorktreeList' }).exists()).toBe(true)
+    expect(wrapper.find('#ribbon-worktrees').exists()).toBe(false)
+  })
+
+  it('Worktrees unter Arbeitsstände: ein Eintrag meldet die Ansicht des Worktrees (worktree-management/09)', async () => {
+    const wrapper = await panel('workContexts')
+    wrapper.findComponent({ name: 'WorktreeList' }).vm.$emit('open-worktree', null)
+    await flushPromises()
+    // Die Seitenleiste führt es selbst aus (`use-sidebar-actions.ts`): die Ansicht des Hauptordners.
+    expect(useViewStore().worktree).toEqual({ path: null })
   })
 })
 

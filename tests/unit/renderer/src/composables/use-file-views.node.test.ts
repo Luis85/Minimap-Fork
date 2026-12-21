@@ -32,7 +32,6 @@ function emptySlots() {
     followers: [],
     searchSources: [],
     statusItems: [],
-    folderSettings: [],
     stdioSettings: [],
     sidebarLists: [],
     ribbonCounts: {},

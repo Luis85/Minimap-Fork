@@ -40,11 +40,6 @@ interface RendererPlugin<P extends Plugin = Plugin> {
   /** Wörter in der Fußzeile der Umgebung, hinter Ordner und Git (`EnvironmentStatusBar.vue`). */
   readonly statusItems?: readonly object[]
   /**
-   * Verweise in der Gruppe „Dieser Ordner“ der Einstellungen, je ein Listeneintrag; vor Autopilot und Workflow
-   * (`SettingsFolder.vue`).
-   */
-  readonly folderSettings?: readonly object[]
-  /**
    * Teile des Abschnitts *Ohne laufende App (stdio)*, zuletzt in der Gruppe „MCP-Server“ der Einstellungen
    * (mcp-server/09, Q19, Q28; die Inbox: ihre MCP-Konfiguration zum Kopieren und Prüfen). Ohne Teil fehlt der
    * Abschnitt (`SettingsMcpServer.vue`).
@@ -111,7 +106,6 @@ type SlotPart = Pick<
   | 'followers'
   | 'searchSources'
   | 'statusItems'
-  | 'folderSettings'
   | 'stdioSettings'
   | 'sidebarLists'
   | 'ribbonCount'
@@ -136,7 +130,6 @@ const slotsOfOne = (one: SlotPart): PluginSlots => ({
   followers: listOf(one.followers),
   searchSources: listOf(one.searchSources),
   statusItems: orEmpty(one.statusItems),
-  folderSettings: orEmpty(one.folderSettings),
   stdioSettings: orEmpty(one.stdioSettings),
   sidebarLists: perName<object>(one, byName(one.sidebarLists)),
   ribbonCounts: Object.fromEntries(perName<() => PluginAreaCount>(one, byName(one.ribbonCount))),

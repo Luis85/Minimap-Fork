@@ -27,7 +27,6 @@ describe('Behälter des Rahmens mit dem Schalter der Liste (erweiterungen/08)', 
       followers: slots.followers.map(([id]) => id),
       sources: slots.searchSources.length,
       status: slots.statusItems.length,
-      settings: slots.folderSettings.length,
       stdio: slots.stdioSettings.length,
       lists: slots.sidebarLists.map(([area]) => area),
       counts: Object.keys(slots.counts),
@@ -35,15 +34,16 @@ describe('Behälter des Rahmens mit dem Schalter der Liste (erweiterungen/08)', 
       // Die Agenten der Workflows kommen über die Fähigkeit `agent-directory` (erweiterungen/26).
       agents: useCapabilitiesStore().get('agent-directory') !== undefined
     })
-    // Die Worktrees tragen ebenso bei (erweiterungen/08): eine Quelle, Liste und Zähler ihres Bereichs.
+    // Die Worktrees tragen ebenso bei (erweiterungen/08): eine Quelle; ihre Liste steht unter Arbeitsstände (M15, 74).
+    // Der Systemmonitor bringt nur seine Liste (systemmonitor/04).
     const on = {
       followers: ['inbox'],
       sources: 2,
       status: 1,
-      settings: 1,
+      // Die Inbox hat seit app-rahmen/87 ihre eigene Gruppe der Einstellungen statt eines Verweises.
       stdio: 1,
-      lists: ['inbox', 'worktrees'],
-      counts: ['inbox', 'worktrees'],
+      lists: ['monitor', 'inbox'],
+      counts: ['inbox'],
       overview: 1,
       agents: true
     }
@@ -55,10 +55,9 @@ describe('Behälter des Rahmens mit dem Schalter der Liste (erweiterungen/08)', 
       followers: [],
       sources: 1,
       status: 0,
-      settings: 0,
       stdio: 0,
-      lists: ['worktrees'],
-      counts: ['worktrees'],
+      lists: ['monitor'],
+      counts: [],
       overview: 0,
       agents: false
     })

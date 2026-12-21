@@ -19,7 +19,7 @@
     "dev:web": "vite --config vite.config.web.ts",
     "clickdummy": "node scripts/clickdummy/serve.mjs",
     "clickdummy:build": "node scripts/clickdummy/build.mjs",
-    "test:web": "npm run clickdummy:build -- hotkeys-anzeigen/uebersicht && playwright test --config tests/web/playwright.config.mjs",
+    "test:web": "npm run clickdummy:build -- hotkeys-anzeigen/uebersicht --app && playwright test --config tests/web/playwright.config.mjs",
     "build": "electron-vite build",
     "build:inbox": "node scripts/package/inbox-bundle.mjs && node scripts/package/inbox-sea.mjs",
     "build:win": "npm run build && npm run build:inbox && node scripts/package/licenses.mjs && electron-builder --win --x64 --dir --publish never && node scripts/package/check-win-package.mjs",

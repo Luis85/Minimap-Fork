@@ -124,3 +124,21 @@ it('löst beim Schnellstart ohne Dialog den verfügbaren Anbieter auf und entfer
   expect(startCommand.mock.calls[0]?.[0]).toMatchObject({ providerId: 'gemini' })
   expect(startCommand.mock.calls[0]?.[0]).not.toHaveProperty('model')
 })
+
+it('legt für das Arbeitspaket einen Worktree auf der Vorgabe des Projekts an', async () => {
+  const create = vi.fn(async () => ({
+    path: '/repo.worktrees/package-test',
+    branch: 'minimap/package/test',
+    base: 'main'
+  }))
+  const dependencies = {
+    registry: { environmentOf: () => ({ path: '/repo' }) },
+    worktrees: { form: async () => ({ base: 'main', short: 'abcd' }), create }
+  } as unknown as NewSessionRouteDependencies
+  const route = routeHarness<Page>((router) => routeNewSession(router, dependencies))
+  expect(await route.call(newSession.packageWorktree, { title: 'Test' }, fakePage(1))).toEqual({
+    ok: true,
+    path: '/repo.worktrees/package-test'
+  })
+  expect(create).toHaveBeenCalledWith('/repo', { kind: 'new', base: 'main', short: 'abcd', packageTitle: 'Test' })
+})

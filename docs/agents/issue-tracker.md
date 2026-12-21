@@ -81,8 +81,20 @@ The board adds these to a ticket's frontmatter. Leave them as they are, and keep
 - `archived_from`: the status line before archiving; restoring brings it back
 - `resolved_from`: the status line before the board closed the ticket; "Wieder öffnen" (Reopen) brings it back and removes the field. A ticket reopened without it becomes `needs-triage`. Closing a ticket by hand (editing `Status:`) does not write it.
 - `sunset_from`: the status line before the feature was sunset and the ticket became `wontfix`; reviving the feature with "restore tickets" brings it back for every ticket that is still `wontfix` and removes the field. Reviving without that option leaves the tickets and the field as they are.
+- `imported_from`: in a ticket or `spec.md` that "Anforderungen importieren" created, the path of its source file relative to the imported folder (with `/`). A later import of the same folder skips every file named here, so nothing is created twice.
+- `source_id`: in an imported ticket, the source's own ID (field `pbl-id` or `id`), when it had one.
 
 Because of that precedence, the board does not move a ticket that is `needs-triage` or `needs-info` to another column: a triage (or setting the status by hand) moves it by changing the status. New tickets start as `needs-triage` without `stage`.
+
+### Imported requirements
+
+"Anforderungen importieren …" in the Feature Backlog reads a folder of Markdown files with frontmatter (for example an Obsidian vault) and creates epics, features and tickets from it in the base folder (spec `.scratch/workflow-board/specs/anforderungen-importieren.md`). It writes only new files and never into the source. A source file whose frontmatter cannot be read (YAML error, duplicate key) is not imported and is listed on its own in the preview.
+
+- **`spec.md` of an imported feature:** frontmatter `title`, `description`, `epic` (when it has one), `imported_from` and `source_id` (when the source has one), then the title as heading. A feature whose status maps to `wontfix` gets `**Status:** sunset`, and its open tickets are created as `wontfix` with their mapped status in `sunset_from`, as when a feature is sunset on the board. Then the source's text and `## Herkunft` (`## Origin`), as in a ticket.
+- **Imported ticket:** the usual tracker lines (`**What to build:**` only when the source has a description), "Teil von #NN" when it hung under another ticket, the source's text with `## Akzeptanzkriterien` or `## Acceptance Criteria` renamed to the criteria heading of the app's language, then `## Herkunft` (`## Origin`) with the rest of the source's frontmatter as `- key: value` lines (empty values left out, the section left out when nothing remains), then `## Comments`. Its frontmatter holds only `imported_from`, `source_id` and, under a sunset feature, `sunset_from`.
+- **"Ohne Feature":** tickets without a feature they can be found under go into a feature named "Ohne Feature" ("Without feature"), whose `spec.md` carries `imported_bucket: "without-feature"` and no `imported_from`. A later import finds this folder by that marker, in any app language, and adds to it.
+- **A second import** skips a source file whose path is already in an `imported_from`, or whose `source_id` already stands on an imported ticket (for a ticket) or feature (for a feature), so importing a subfolder first and the whole vault later creates nothing twice. It reads every `imported_from` and `source_id` in the base folder, only the frontmatter of each file, and refuses when the base folder holds too many features or tickets, or cannot be read completely.
+- **Tracker lines in the source's text:** the board reads the first `Status:`, `Type:`, `Blocked by:`, `What to build:` or `Sunset reason:` line it finds. In a ticket the import always writes status and type above the text, so such lines in the text stay as they are; `What to build:` and `Blocked by:` lines in the text (also in bold) have their colon written as `&#58;`. In a `spec.md` the same holds for `Status:` and `Sunset reason:`. `&#58;` shows as the same colon in the preview but is no longer read as a tracker line.
 
 ### Check plan per criterion
 
@@ -109,7 +121,7 @@ Screenshots and other images of a ticket live in the feature's `issues/assets/` 
 
 ### Workflow configuration: `.minimap/workflow.json`
 
-The board's columns, status mapping, base folder and session templates are stored per computer by default. A repository can share them with the team in `.minimap/workflow.json` (always this path, relative to the folder opened in Minimap, even when `root` names another base folder). When the file exists, the board reads its configuration from it, follows changes made outside the app, and "Workflow konfigurieren" saves into it, but only onto the state it read; "Im Repository speichern" creates it from the local configuration and never overwrites an existing file. Without the file, the local configuration applies. A file that cannot be read, or that has a newer `version`, is ignored and the local configuration applies.
+The board's columns, status mapping, base folder and session templates are stored per computer by default. A repository can share them with the team in `.minimap/workflow.json` (always this path, relative to the folder opened in Minimap, even when `root` names another base folder). When the file exists, the board reads its configuration from it, follows changes made outside the app, and the settings section "Workflow › Board" saves into it, but only onto the state it read; "Im Repository speichern" creates it from the local configuration and never overwrites an existing file. Without the file, the local configuration applies. A file that cannot be read, or that has a newer `version`, is ignored and the local configuration applies.
 
 ```json
 {
@@ -152,9 +164,67 @@ The board's columns, status mapping, base folder and session templates are store
 - `columns`: 2 to 12 columns in board order. `id` is lowercase letters, digits, `-` and `_` (at most 40) and is what `stage` holds; `title` is at most 40 characters; `color` is one of `slate`, `violet`, `teal`, `orchid`, `moss`, `stone` (the former `blue`, `amber`, `green` are converted).
 - `mapping`: the column of each status; `resolved` names the closed column. `fallback`: the column for a missing or unknown status. `sessionTarget`: the column a ticket moves to when a build session starts (`""` keeps it); the columns right of it, before the closed one, are the review columns ("Nachprüfen"; _Prüfspalte_, see **Spalte** in `GLOSSARY.md`). A column's `id` stays when its title changes.
 - `epics`: the epics, a group of features shown as a card on the feature overview (_Epic_, see `GLOSSARY.md`). Each entry has `id`, `title` and an optional `description` (one sentence, without Markdown). The order of the list is the order on the board. `id` is lowercase letters, digits, `-` and `_` (at most 40) and is what `epic:` in a feature's `spec.md` holds; it stays fixed after creation, only `title` and `description` change. `title` is at most 80 characters and `description` at most 1000; a longer description is cut. Invalid entries are ignored when reading and dropped when Minimap next writes the file. The file holds no assignment of features; that is `epic:` in the `spec.md`.
-- `ticketSession`, `featureSession`: whether "Neues Ticket" and "Neues Feature" start a session by default. `prompt`, `featurePrompt`, `boardPrompt`: the former single session prompts. As long as no template file (in `.minimap/templates/` or locally) offers any of the entries `ticket`, `new-ticket`, `new-feature` or `feature-session`, they fill the built-in templates "Ticket bearbeiten", "Feature klären" and "Feature testen"; "Workflow konfigurieren" no longer edits them, its "Vorlagen" tab edits the template files instead. This is decided for all three together, not per prompt: once a template file offers one of these four entries, none of the three is the source of the built-in set any more and the board no longer writes them to this file. Template files for other entries only (`epic-session`, `session`, `worktree`, `auto-ticket`, `auto-bug-ticket`) change nothing here. The offer in the "Vorlagen" tab to store the built-in templates as files, and the question on saving the first template, still only appear while no template file exists at all.
+- `ticketSession`, `featureSession`: whether "Neues Ticket" and "Neues Feature" start a session by default. `prompt`, `featurePrompt`, `boardPrompt`: the former single session prompts. As long as no template file (in `.minimap/templates/` or locally) offers any of the entries `ticket`, `new-ticket`, `new-feature` or `feature-session`, they fill the built-in templates "Ticket bearbeiten", "Feature klären" and "Feature testen"; the settings no longer edit them, the section "Workflow › Vorlagen" edits the template files instead. This is decided for all three together, not per prompt: once a template file offers one of these four entries, none of the three is the source of the built-in set any more and the board no longer writes them to this file. Template files for other entries only (`epic-session`, `session`, `worktree`, `auto-ticket`, `auto-bug-ticket`) change nothing here. The offer in the section "Workflow › Vorlagen" to store the built-in templates as files, and the question on saving the first template, still only appear while no template file exists at all.
 - `worktreeDefault`, `worktreeLocation` (worktree-management/05): whether new sessions start in a new worktree by default when neither ticket nor feature has one (default `false`), and where worktrees live, absolute or relative to the folder (empty: next to the folder under `<folder name>.worktrees`).
 - Missing or invalid values fall back to the defaults, the same way as for the local configuration. The board writes the known keys in this order, indented by two spaces, with a newline at the end. Keys it does not know, at the top level and inside `epics` entries, are kept after the known ones when it writes the file.
+
+### Sessions in an epic: `epic-sessions.json` in the user data folder
+
+A session started with "Neue Session in diesem Epic" (an epic card's menu) hangs on no ticket and no feature, and the Sessions tab shows no epics (workflow-board, decision 14). So that its cost counts in the epic, Minimap remembers it locally, in `epic-sessions.json` in its user data folder, next to `started-from.json` and `automatic-sessions.json`. Nothing of this goes into the repository: not into `.minimap/workflow.json`, not into a `spec.md`. Others see the link only through a usage snapshot (kosten/09).
+
+```json
+{
+  "version": 1,
+  "/home/me/projects/minimap": {
+    "kosten": ["8f0c2a7e-…", "1b9d4c33-…"]
+  }
+}
+```
+
+- `version`: the format of Minimap's user data files, currently `1`, set when Minimap writes the file. A file with a newer `version` stays untouched.
+- Every other key is the path of an environment (the folder opened in Minimap); its value maps an epic `id` (as in `epics` of `workflow.json` or `epic:` in a `spec.md`) to the session IDs, oldest first, at most 500 per epic (the oldest drop out).
+- Only "Neue Session in diesem Epic" writes here, as soon as the new session's ID is known, also after "Mit Optionen …". There is no other way to link a session with an epic for now.
+- Read with a schema: an invalid file, environment entry, epic ID, list or session ID counts as empty and is dropped; the rest stays. The file is written atomically, all environments in one file.
+- Deleting an epic leaves the file as it is. Readers only take epics that exist (an entry in `epics` or an `epic:` line of a feature); the sessions of a deleted epic count as "Ohne Ticket" again. Unknown session IDs do no harm.
+
+### Usage snapshot for the team: `.minimap/usage/<label>.json`
+
+The page "Kosten" counts the sessions of this computer only. "Für das Team speichern" on that page writes the sums of this computer into the repository, one file per computer, so that others see the cost of the whole team per ticket and feature once the file is committed and pulled (kosten/09). Minimap writes it only on that click, never in the background, and does not commit it.
+
+- Label: what this computer is called in the snapshot. It defaults to the host name up to the first `.` (`Luis-MacBook.local` becomes `Luis-MacBook`); the button next to "Für das Team speichern" shows it and changes it (non-empty, at most 63 characters). Label and a random `machineId`, made once, are kept locally in `machine-label.json` in Minimap's user data folder, never in the repository. Only the label goes into the file name and the snapshot, so a user who does not want the host name (often with the owner's name) in the shared repository renames it before saving.
+- Path: `.minimap/usage/<label>.json`, relative to the folder opened in Minimap. `<label>` is the label made into a safe file name: the part before the first `.`, accents removed, lowercase, every run of characters other than `a`–`z`, `0`–`9`, `-` and `_` turned into one `-`, no `-` or `_` at either end, at most 63 characters; a Windows device name (`con`, `nul`, `com1` …) gets `-machine` appended, and when nothing is left the name is `machine`. `Luis-MacBook` becomes `luis-macbook`. When a file of that name belongs to another computer (another `machineId`), the name gets `-` and the first 8 characters of this computer's `machineId` appended. Saving again replaces the file of this computer; after a new label it writes the new name and removes the old file of this computer.
+- Reading: the page reads every other `*.json` in that folder whenever it reads its state, and follows the folder while it is open. The files of this computer are skipped: those with its `machineId`, and a file without `machineId` (written before labels existed) named after this computer's host name. Two computers with the same host name therefore see each other. A file that is not valid JSON, has another `version` or lacks `machine` is ignored as a whole; an invalid session is dropped alone. A session this computer knows itself always counts from its own data; a session in several snapshots counts once, from the one with the latest `writtenAt`.
+- The switch "Nur ich" / "Team" appears on all cost pages once there is a snapshot of another computer. "Team" adds the sessions of the other computers to the sums, the history per day, features, epics, tickets, top sessions and breakdowns; each session (by its ID) counts once.
+
+```json
+{
+  "version": 1,
+  "machine": "Luis-MacBook",
+  "machineId": "3f2a9c1e-5b7d-4e8a-9c0f-1d2e3f4a5b6c",
+  "writtenAt": "2026-12-19T10:00:00.000Z",
+  "sessions": [
+    {
+      "sessionId": "8f0c2a7e-…",
+      "startedAt": "2026-12-18T08:00:00.000Z",
+      "endedAt": "2026-12-18T09:12:00.000Z",
+      "own": [{ "model": "claude-opus-4-5-20251101", "effort": "high", "day": "2026-12-18", "tokens": { "input": 2000, "output": 2000, "cacheWrite5m": 0, "cacheWrite1h": 0, "cacheRead": 20000, "webSearch": 0, "webFetch": 0, "answers": 2 } }],
+      "subagents": [],
+      "reported": { "kind": "own", "cost": { "totalCostUSD": 0.12, "byModel": { "claude-opus-4-5-20251101": 0.12 }, "totalDuration": 4320000, "hasUnknownModelCost": false } },
+      "runtime": { "ms": 4320000, "source": "reported" },
+      "route": { "provider": "anthropic", "credential": "login" },
+      "metrics": { "tools": { "Read": 10 }, "failedTools": {}, "changedFiles": 3, "outsideFiles": 0, "prompts": 2, "turns": 2, "turnMs": 60000, "compactions": {}, "skills": {}, "webSearches": 0, "webFetches": 0, "prs": 1, "worktree": false, "subagents": 0, "subagentTypes": {}, "reported": { "kind": "missing" } },
+      "links": { "tickets": [{ "feature": "kosten", "number": "09", "name": "09-momentaufnahme-fuers-team" }], "features": [], "epics": [] }
+    }
+  ]
+}
+```
+
+- `version`: the format, currently `1`. `machine`: the label of the computer, the only readable mark of origin. `machineId`: the random ID of the computer, nothing derived from it (optional: files written before labels lack it). `writtenAt`: when it was saved (ISO 8601, UTC).
+- Sessions without tokens and without a reported amount are left out.
+- Per session: `sessionId`; `startedAt`, `endedAt` (first and last timestamp, optional); `own` and `subagents`: tokens per model, requested model (`requestedModel`, optional), effort and calendar day, and `serviceTier`, `speed` and `inferenceGeo` only when they differ from `standard`, `standard` and `global` (such tokens have no estimated price), for the session's transcript and for its subagents together; `reported`: the cost Claude Code reported (`missing`, `own`, or for a fork `without-origin` / `includes-origin` with `origin`); `runtime` and `modelTime` (ms, optional); `route`: provider and kind of login; `forkOf` for a fork (optional).
+- `metrics`: the figures of kosten/12 as numbers only: tool calls and failures per tool, changed files and pull requests as counts, files outside the folder, prompts, turns and their time, compactions, skills, web searches and fetches, whether it ran in a worktree, subagents per type, and the reported lines and times.
+- `links`: where the session counts. `tickets` names each ticket by feature folder, number and file name without `.md`; a reader finds it by feature and file name, after a rename by feature and number when that number is unique there, and drops what it cannot find. `features` and `epics` are the features and epics the session hangs on itself, including the local link with an epic from `epic-sessions.json`, so others see it without that file. A session that inherits its links from the session that started it carries the inherited ones.
+- Never included: user name or e-mail, session titles, prompts, answers or other content, tool inputs, paths of changed files, URLs of pull requests, the worktree path, the transcript path, or the folder's own path.
 
 ### Session templates: `.minimap/templates/`
 
@@ -244,7 +314,7 @@ Implementing a ticket, including via `/implement`, ends in review, not in closin
 
 When implementing:
 
-- Before ticking any criterion, run locally the fast loop: `npm run check:fast`, the E2E specs your diff touches (`npm run build:e2e`, then `node tests/e2e/run.mjs --affected`; without hits it runs the core) and `npm run quality:change` (`fallow audit` against the merge base with `main`; pass `-- --base <ref>` if the work builds on another branch): a change adds no new finding. Then push the commit to its pull request (a draft is enough) and tick only after its CI run is green (`CI grün` in `checks.yml`: format, types, lint, unit tests with coverage, fallow, build and the Linux E2E of the affected specs; testarchitektur/65, ADR 0023). A green draft does not cover the E2E stages `real`, `sprache` and `englisch`, the package, macOS and Windows; they run when the pull request is ready and nightly. Without a CI run (no remote, no pull request) or on request run `npm run check` locally instead. A failed run goes under `## Comments` with its output (for CI: the link to the run, the failing job and its error lines), and the criteria it affects stay unticked. This is a rule, not a hook (decision in `.scratch/quality/spec.md`, "Nutzer"; user decision in testarchitektur/65).
+- Before ticking any criterion, run locally the fast loop: `npm run check:fast`, the E2E specs your diff touches (`npm run build:e2e`, then `node tests/e2e/run.mjs --affected`; without hits it runs the core) and `npm run quality:change` (`fallow audit` against the merge base with `main`; pass `-- --base <ref>` if the work builds on another branch): a change adds no new finding. Then push the commit to its pull request (a draft is enough) and tick only after its CI run is green (`CI grün` in `checks.yml`: format, types, lint, unit tests with coverage, fallow, build and the Linux E2E of the affected specs; testarchitektur/65, ADR 0023). A green draft does not cover the E2E stages `real`, `sprache` and `englisch`, the package, macOS and Windows: the Linux stages and the package run when the pull request is ready, the E2E on macOS and Windows and the browser smoke test only nightly or with the label `alle-systeme` (ADR 0023). A criterion that needs them waits for that run. Without a CI run (no remote, no pull request) or on request run `npm run check` locally instead. A failed run goes under `## Comments` with its output (for CI: the link to the run, the failing job and its error lines), and the criteria it affects stay unticked. This is a rule, not a hook (decision in `.scratch/quality/spec.md`, "Nutzer"; user decision in testarchitektur/65).
 - Tick each acceptance criterion (`- [x]`) that is implemented and was checked. Leave every other one unticked.
 - All criteria ticked: move the ticket to the review column by setting `stage` in its frontmatter to that column's ID (`verify`, "Nachprüfen", in the board's default configuration; see `.minimap/workflow.json` or the board's configuration). Keep the status; do not set `resolved`.
 - Otherwise keep the current status and column, and add a note under `## Comments` saying what is missing and why.

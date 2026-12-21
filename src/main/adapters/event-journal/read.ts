@@ -13,6 +13,7 @@ import { join } from 'node:path'
 import * as v from 'valibot'
 import type { CoreEvent } from '../../../shared/contract/events'
 import { anyEventSchema } from '../../../shared/contract/events/extension'
+import { isRecord } from '../../../shared/util/as-object'
 import { byAge, fileName, journalFile } from './files'
 
 /** Die Dateien des Journals in `folder`, älteste zuerst; ein fehlender Ordner hat keine. */
@@ -43,8 +44,19 @@ export function parseJournalLine(line: string): CoreEvent | undefined {
   } catch {
     return undefined
   }
-  const parsed = v.safeParse(anyEventSchema, value)
+  const parsed = v.safeParse(anyEventSchema, withSessionKind(value))
   return parsed.success ? parsed.output : undefined
+}
+
+/**
+ * Zeilen von `session.*` vor session-ereignisse/01 (bis 18. Dezember 2026) haben kein `kind`. Damals gab es nur
+ * Sessions aus `claude agents`: Sie gelten als `kind: 'cli'`, statt beim Nachlesen still wegzufallen (ADR 0027).
+ */
+function withSessionKind(value: unknown): unknown {
+  if (!isRecord(value) || typeof value['name'] !== 'string' || !value['name'].startsWith('session.')) return value
+  const payload = value['payload']
+  if (!isRecord(payload) || 'kind' in payload) return value
+  return { ...value, payload: { ...payload, kind: 'cli' } }
 }
 
 /** Alle Ereignisse des Journals in `folder`, in der Reihenfolge, wie die CLI sie ohne App liest. */
