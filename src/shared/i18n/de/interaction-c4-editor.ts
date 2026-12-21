@@ -1,6 +1,7 @@
 /** Bearbeitung des C4-Modells im Baustein `architecture` (agent-driven-interactions/51): Vorschlag, Formulare, Gründe. */
 import type { C4EditRule } from '../../interactions/c4/edit'
 import type { C4Rule } from '../../interactions/c4/model'
+import type { C4AdoptReason } from '../../interactions/c4/proposal'
 
 export const interactionC4Editor = {
   edit: 'Bearbeiten',
@@ -106,7 +107,7 @@ export const interactionC4Editor = {
     unsupported: 'Nicht möglich',
     invalid_input: 'Ungültig',
     other: 'Fehlgeschlagen'
-  }
+  } satisfies Record<C4AdoptReason, string>
 }
 
 export type InteractionC4EditorMessages = typeof interactionC4Editor

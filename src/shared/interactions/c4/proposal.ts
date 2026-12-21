@@ -82,3 +82,11 @@ export function rebaseProposal(
   if ('refusal' in replayed) return { refusal: replayed.refusal, applied: 'applied' in replayed ? replayed.applied : 0 }
   return { proposal: { baseVersion: version, base, edits: proposal.edits, model: replayed.model } }
 }
+
+/** Die Gründe, die die Übernahme als Wort nennt; jeder andere Grund des Hauptprozesses ist `other`. */
+export const C4_ADOPT_REASONS = ['conflict', 'closed', 'expired', 'unsupported', 'invalid_input', 'other'] as const
+export type C4AdoptReason = (typeof C4_ADOPT_REASONS)[number]
+
+/** Ein Grund der Übernahme aus der geschlossenen Menge. */
+export const adoptReasonOf = (reason: string): C4AdoptReason =>
+  C4_ADOPT_REASONS.find((each) => each === reason) ?? 'other'
