@@ -12,7 +12,7 @@ import type { PromptReason } from './reasons'
 import type { PromptTextId } from './texts/ids'
 
 /** Wo der Aufruf den Wert einsetzt (Spec „Übergabe an den Startdienst“); der Startdienst (cli-aufrufe/02) nimmt ihn. */
-export type ComposedKind = 'stdin-text' | 'stream-json' | 'argument' | 'rpc-items' | 'http-messages' | 'pty-text'
+type ComposedKind = 'stdin-text' | 'stream-json' | 'argument' | 'rpc-items' | 'http-messages' | 'pty-text'
 
 export interface ComposedInput {
   kind: ComposedKind
