@@ -31,6 +31,8 @@ description: "Find a ticket by its wording."
 
 In the frontmatter of each feature's `spec.md`, list its ideas once, for example `ideas: ["ideen/03", "ideen/12"]`. Keep the number when renaming the file. Do not list features in the idea. Unknown numbers remain references. Only write `offen` or `verworfen`. The map derives `verfolgt` when a feature refers to the idea and `umgesetzt` when all such features are closed. A manual `verworfen` takes precedence.
 
+An optional `studio: "studio:assignTarget"` in the frontmatter of a feature or ticket opens that exact definition in the current project's product model. Use the identifier shown under technical details. Multiple references point to one definition. Opening an unlinked item never creates a draft.
+
 ### Feature: `spec.md`
 
 Every feature folder has a `spec.md` that starts with frontmatter:

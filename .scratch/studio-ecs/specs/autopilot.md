@@ -8,15 +8,17 @@ Stand 21.12.2026 · [Bereich](../spec.md) · [Prüfwege im Clickdummy](../../pro
 
 Die allgemeine Freigabe fremder Pakete bleibt von der [gefilterten Lesesicht](../../../docs/adr/0040-gefilterte-ereignissicht.md) und dem gemeinsamen Host abhängig. Laufidentität und Umgebungstrennung aus #301 und #302 wurden gemeinsam geprüft. Bei Erweiterungsereignissen stammt die Umgebung aus der geprüften Herkunft, bei Kernereignissen aus dem jeweils festgelegten Vertrag.
 
-### Was die 31 weiteren Studio-Aufträge aufhält
+### Abgleich der 31 weiteren Studio-Aufträge
+
+Stand 21.12.2026 auf main `f55e43140`, Ausgangsstand von #292 `0027580be`. [Prüfprotokoll und Ausführungsfolge](../research/blocker-292.md). Die vier Vorarbeiten der Projektkarte sind auf #292 umgesetzt. 14 ist damit im Produkt erreichbar. Für 38 funktionieren lokale Einträge einschließlich bestätigter Löschung, die Anbindung an alle Eigentümer und den gemeinsamen Katalog ist noch offen. Von den ursprünglichen 31 verbleiben 30 mit mindestens einer offenen Voraussetzung.
 
 | Erste offene Grundlage | Direkt und nachgelagert betroffene Tickets | Voraussetzung |
 |---|---|---|
 | Gemeinsamer Host und Lesesicht | 05, 07, 15, 18, 19, 20, 21, 22, 23 | Nach Integration der Korrekturen in #289 müssen erweiterungen/51 und testarchitektur/95 den Vertrag für reine Anzeigen belegen. 19 benötigt zusätzlich workflows/21. |
-| Produktive Projektkarte | 14 | In #268 fehlen Seite und Liste aus projektkarte/04 und /05. Keine zweite Karte aufbauen. |
+| Produktive Projektkarte | 14 | In #292 über projektkarte/02–05 umgesetzt. Feature und Ticket verweisen mit dem gleichen Schlüssel auf dieselbe Definition. |
 | Whiteboard und gemeinsame Bearbeitung | 25, 26 | whiteboard-canvas/27 und /28 sowie der Dienst in workflows/26. Lokale Konfliktprüfung über 04 und 24 bleibt nutzbar. |
 | Rekonstruktion und Abnahme | 27, 28, 29, 30, 31, 32 | Laufzeitquellen, Projektkarte, Whiteboard und für 29 die produktive Grundlage aus #163. Keine Abnahmekopien aus dem Prototyp ableiten. |
-| Einheitlicher Zugriff und Übergabe | 33, 34, 35, 38, 40, 41, 42 | Gemeinsamer Operationskatalog und Aufruferrechte aus #280, Erweiterungs-Host aus #289 und die jeweiligen vorgelagerten Studio-Aufgaben. Die lokale Eingabe eigener Objekte ersetzt nicht den Zugriff über alle Schnittstellen. |
+| Einheitlicher Zugriff und Übergabe | 33, 34, 35, 38, 40, 41, 42 | Gemeinsamer Operationskatalog und Aufruferrechte aus #280, Erweiterungs-Host aus #289 und die jeweiligen vorgelagerten Studio-Aufgaben. 38 hat eine nutzbare lokale Teilumsetzung. |
 | Pakete, Veröffentlichung, Migration und Endabnahme | 43, 44, 45, 46, 47, 48 | Die Einzelabhängigkeiten unten gelten weiter. Herausgeber, Moderation, Widerruf und Betrieb sind vor einer Veröffentlichung persönlich zu entscheiden. |
 
 Seit f5654391c enthält [#292](https://github.com/MichaelKayos/Minimap/pull/292) main (dafd60385) einschließlich #125, #276 und #288. Zielzweig ist main. Die Projektkarte aus [#268](https://github.com/MichaelKayos/Minimap/pull/268) bleibt enthalten. Die Liste unten ist eine Planung, kein Startprotokoll. Den aktuellen Stand der Durchführung zeigen die Tickets.
@@ -40,10 +42,10 @@ Die Prüfung verglich die geöffneten PRs, die Ticketdateien ihrer Git-Stände u
 
 | PR und Stand | Befund | Auswirkung auf studio-ecs |
 | --- | --- | --- |
-| [#268](https://github.com/MichaelKayos/Minimap/pull/268) · 2058a44da | Die Karte ist ein Clickdummy. Seite und Liste sind offene Aufgaben 04 und 05. | 14 wartet explizit auf beide Aufgaben. |
+| [#268](https://github.com/MichaelKayos/Minimap/pull/268) · 2058a44da | Der Entwurf stammt aus #268. Ideen, Graph, Seite und Liste wurden in #292 implementiert. | Für 14 die beiden Wege zu derselben Definition und den Fall ohne Bezug prüfen. |
 | [#288](https://github.com/MichaelKayos/Minimap/pull/288) · integriert in main | Stand 499e3d8a0 vom 21.12.2026. [Integrationsprobe gegen #292](../../architecture/specs/plugin-app-core.md). | prozesse-und-zusammenbau/13 ordnet die kollidierenden Nummern zu. Für 07 und 18 die tatsächlichen Dienste und Tests auf dem Zielzweig prüfen. |
 | [#280](https://github.com/MichaelKayos/Minimap/pull/280) · 9b9ca7015 | Auf dem Quellzweig sind agenten-zugriff/07 und /14 in der Prüfspalte. /15 und /16 sind noch offen. Der Katalog fehlt in #292. | 33 setzt die Übernahme des gemeinsamen Katalogs und seiner Rechteprüfung voraus. 35 benötigt zusätzlich /15 und /16. Keine zweite Tür aufbauen. |
-| [#289](https://github.com/MichaelKayos/Minimap/pull/289) · 39e7ac046 | erweiterungen/19, /25, /26, /35 und /37 stehen im Backlog. /30 ist in Arbeit. Gemeinsamer Vorfahr mit main ist dafd60385. | 34 braucht die Fähigkeiten des gemeinsamen Hosts. Vor dem Umzug von Studio die Bibliothek, die Markierungsregel und die Vorschläge gegen den neuen Einstieg prüfen. |
+| [#289](https://github.com/MichaelKayos/Minimap/pull/289) · 3edf89aa8 | Gemeinsamer Stand mit main f55e43140. Host und Aktivierung sind vorhanden. B1–B3 schlagen weiter fehl. | Vor 34 die nachgewiesenen Fehler aus erweiterungen/45–46 beheben und den gemeinsamen Host absichern. |
 | [#276](https://github.com/MichaelKayos/Minimap/pull/276) · integriert | workflows/29–32 stehen auch in #292 in der Prüfspalte. | Für 23 bleibt die Abnahme der vier Aufgaben offen. |
 | [#79](https://github.com/MichaelKayos/Minimap/pull/79) · 77c279746 | Mergekonflikt. whiteboard-canvas/27–30 warten auf Klärung. | 25 braucht 27 und 28 für Quellen und Auswahl. /29 und /30 betreffen spätere Actor- und Abnahmewege. |
 | [#72](https://github.com/MichaelKayos/Minimap/pull/72) · b5b1c416d | Mergekonflikt. Teamräume und Übergaben sind Ideen ohne ausführbare Dienstaufgabe. workflows/26 wartet auf den Koordinationsdienst. | Keine verteilte Exklusivität ohne vereinbarten Dienst. |
@@ -73,7 +75,7 @@ Die bestehenden Workflow-Module und `verified-delivery` liefern bereits Code. Ei
 | [11 · Eingebaute Entscheidung über Markierungen ausführen](../issues/11-markierungen.md) | task | 08, 10 | Autopilot | Grenzfälle der bestehenden Produktregel liegen vor. |
 | [12 · Kopien vergleichen und lokal aktivieren](../issues/12-varianten.md) | task | 04, 11 | Autopilot | Original und Kopie mit festem Punktepaar. |
 | [13 · Visualisierungen und Animationen ableiten](../issues/13-visualisierung.md) | task | 08, 09 | Autopilot | Gleiche Schritt-ID für Liste und Wiedergabe. |
-| [14 · Projektkarte mit Studio verbinden](../issues/14-projektkarte.md) | task | 09, 13, projektkarte/04, projektkarte/05 | Autopilot | Wartet auf beide produktiven Ansichten aus #268. |
+| [14 · Projektkarte mit Studio verbinden](../issues/14-projektkarte.md) | task | 09, 13, projektkarte/04, projektkarte/05 | Umsetzung | In #292 mit produktiver Karte und Liste verbunden. |
 | [15 · Inventar im Studio untersuchen](../issues/15-inventar.md) | task | 06, 07, 09 | Autopilot | Projektion aus 06/07, keine Live-Prozesssuche. |
 | [16 · BPMN und ECS zusammenführen](../issues/16-workflow-modell.md) | task | 03, 09 | Autopilot | BPMN-Modell ist im Zielzweig vorhanden. |
 | [17 · Workflow-Varianten und Veröffentlichung](../issues/17-workflow-version.md) | task | 04, 16 | Autopilot | Fassungsvergleich und Validierung sind definiert. |
@@ -97,7 +99,7 @@ Die bestehenden Workflow-Module und `verified-delivery` liefern bereits Code. Ei
 | [35 · CLI und MCP aus dem Katalog ableiten](../issues/35-cli-mcp.md) | task | 33, agenten-zugriff/15, agenten-zugriff/16 | Autopilot | CLI und Aufrufer aus #280 abwarten. |
 | [36 · Objekttypen und Eigenschaften ohne Code definieren](../issues/36-objekttypen.md) | task | 02, 04, 09 | Autopilot | Geschlossene Feldtypen und Migrationsvorschau. |
 | [37 · Index und Detailseite automatisch erzeugen](../issues/37-objektindex.md) | task | 03, 36 | Autopilot | Index aus freigegebenen Typen und Daten. |
-| [38 · Einträge anlegen, bearbeiten und löschen](../issues/38-eintraege.md) | task | 33, 37 | Autopilot | Eigentümerbefehle und Konfliktfälle festgelegt. |
+| [38 · Einträge anlegen, bearbeiten und löschen](../issues/38-eintraege.md) | task | 33, 37 | Teilumsetzung | Lokale Eingabe und Löschvorschau vorhanden. Nach 33 die Eigentümerbefehle im Katalog registrieren. |
 | [39 · Eigenschaften und Aktionen im Detail untersuchen](../issues/39-bausteindetails.md) | task | 10, 37 | Autopilot | Detail und Rückweg über stabile Bezüge. |
 | [40 · Geführter Einstieg für Design und Technik](../issues/40-einstieg.md) | task | 24, 38, 39 | Autopilot | Tastaturpfad prüfbar. Nutzertest folgt separat. |
 | [41 · Maschinenlesbarer Auftrag ohne stille Annahmen](../issues/41-auftrag.md) | task | 29, 30, 31, 40 | Autopilot | Versionierter Export mit Negativfällen. |
@@ -121,6 +123,6 @@ Zur Kontrolle die 48 Markdown-Dateien mit readTicket und die Auswahl mit autopil
 
 Im Probelauf mit den vorgeschlagenen Rollen startete allein 01. Die 39 anderen Aufgaben in Ready blieben gesperrt. Bei serieller Ausführung und angenommener Abnahme jeder jeweils verfügbaren Arbeit, aber ohne Auflösung der fremden Blocker und Klärfälle, ergab sich im Prüfszenario die Folge 01 → 02 → 03 → 04 → 06 → 08 → 09 → 13 → 16 → 17 → 36 → 10 → 11 → 12 → 24 → 37 → 39. Das ist keine Ausführung der Tickets.
 
-Seit f5654391c fehlen acht fremde Ticketdateien im Studio-Zweig. Das sind whiteboard-canvas/27–28, agenten-zugriff/07 und /14–16 sowie erweiterungen/26 und /35. Die vorhandenen projektkarte/04 und /05, workflows/21 und workflows/26 sind ebenfalls noch offen.
+Es fehlen acht fremde Ticketdateien im Studio-Zweig. Das sind whiteboard-canvas/27–28, agenten-zugriff/07 und /14–16 sowie erweiterungen/26 und /35. Die produktive Projektkarte ist in #292 enthalten. workflows/21 und workflows/26 sind weiterhin offen.
 
 Der zusätzliche Plan für App, Kern und Erweiterungen führt zwei weitere, hier noch nicht vorliegende Vorgänger aus #289 ein (erweiterungen/25 und /37). Damit fehlen zehn Ticketdateien im Gesamtplan. Eine vorhandene Datei in der Prüfspalte bleibt ein offener Vorgänger.

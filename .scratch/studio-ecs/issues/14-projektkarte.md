@@ -25,4 +25,6 @@ An Details und Listenansicht aus projektkarte/04 und /05 anschließen. Keine zwe
 
 ## Comments
 
+21.12.2026 · 97657302c verbindet die Karte über das optionale Frontmatter-Feld `studio` mit der Bibliothek. Der Wert `studio:assignTarget` steht am Feature Design Studio und an Ticket 19. Beide Wege, die benannte Lücke, Rückkehr und unveränderte Dateien sind in der Electron-Journey projektkarte.e2e.mjs geprüft.
+
 21.12.2026 · Übergabe an den Autopilot. Wartet auf beide produktiven Ansichten aus #268.
