@@ -44,7 +44,19 @@ it('Erteilen mit niedrigerer Stufe und gewählter Frist; Ansicht ohne Frist', as
   await flushPromises()
   expect(grant).toHaveBeenCalledWith({ holder: codex, level: 'see', duration: '1h' })
   await levels[0]!.trigger('click')
+  // Ansicht ohne Frist: die Zeile bleibt leer stehen, damit die Stufen beim Umschalten nicht springen.
+  expect(wrapper.get('[data-access-terms]').element.parentElement!.classList).toContain('hidden')
+  expect(wrapper.findAll('dt.hidden').map((dt) => dt.text())).toEqual(['Frist'])
+  await levels[1]!.trigger('click')
+  expect(wrapper.find('.hidden').exists()).toBe(false)
+  wrapper.unmount()
+})
+
+it('eine Anfrage um die Ansicht hat keine Zeile für die Frist', async () => {
+  const { wrapper } = mountStack([requestOf({ level: 'view' })])
+  await flushPromises()
   expect(wrapper.find('[data-access-terms]').exists()).toBe(false)
+  expect(wrapper.get('.level').text()).toBe('Ansicht')
   wrapper.unmount()
 })
 

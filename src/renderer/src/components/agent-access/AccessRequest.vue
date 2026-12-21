@@ -22,6 +22,11 @@ const level = ref<GrantLevel>(props.request.level)
 const term = ref<AccessDuration>(DEFAULT_ACCESS_DURATION)
 const levels = computed(() => offeredLevels(props.request.level, props.request.holder.kind))
 const terms = computed(() => offeredTerms(level.value))
+/**
+ * Die Zeile der Frist steht, sobald die erbetene Stufe eine hat; bei „Ansicht“ bleibt ihr Platz leer, damit die Stufen
+ * beim Umschalten nicht springen (die Karte wächst von unten).
+ */
+const termRow = computed(() => offeredTerms(props.request.level))
 const since = computed(() => clockTime(props.request.since, currentLocale(), false))
 </script>
 
@@ -47,11 +52,11 @@ const since = computed(() => clockTime(props.request.since, currentLocale(), fal
           </button>
         </div>
       </dd>
-      <template v-if="terms.length">
-        <dt>{{ t.agentAccess.request.term }}</dt>
-        <dd>
+      <template v-if="termRow.length">
+        <dt :class="{ hidden: !terms.length }">{{ t.agentAccess.request.term }}</dt>
+        <dd :class="{ hidden: !terms.length }">
           <div class="segmented" role="group" :aria-label="t.agentAccess.request.term" data-access-terms>
-            <button v-for="one in terms" :key="one" type="button" :aria-pressed="term === one" @click="term = one">
+            <button v-for="one in termRow" :key="one" type="button" :aria-pressed="term === one" @click="term = one">
               {{ t.agentAccess.terms[one] }}
             </button>
           </div>
@@ -113,6 +118,10 @@ dd {
   min-width: 0;
   margin: 0;
   overflow-wrap: anywhere;
+}
+
+.hidden {
+  visibility: hidden;
 }
 
 dd.caller,
