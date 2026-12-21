@@ -15,12 +15,15 @@ const m = computed(() => t.value.autopilot.pr)
 const modes = ['manual', 'assisted', 'automatic', 'review'] as const
 const mode = ref<(typeof modes)[number]>('assisted')
 const busy = ref(false)
+const parallel = ref(1)
+const minutes = ref(15)
+const validBudget = computed(() => Number.isInteger(minutes.value) && minutes.value >= 1 && minutes.value <= 120)
 const plan = ref<PrPreview>()
 const result = ref<PrOutcome>()
 const selected = ref<string[]>([])
 const runs = computed(() => pilot.view?.runs.filter((run) => run.pullRequest?.id === props.pr.id) ?? [])
 const limit = computed(() =>
-  Math.min(mode.value === 'manual' ? 1 : 4, plan.value && 'free' in plan.value ? plan.value.free : 0)
+  Math.min(mode.value === 'manual' ? 1 : parallel.value, plan.value && 'free' in plan.value ? plan.value.free : 0)
 )
 let generation = 0
 watch(
@@ -31,10 +34,12 @@ watch(
     result.value = undefined
     selected.value = []
     mode.value = 'assisted'
+    parallel.value = 1
+    minutes.value = 15
     busy.value = false
   }
 )
-watch(mode, () => {
+watch([mode, parallel], () => {
   selected.value = []
 })
 
@@ -45,7 +50,10 @@ async function preview() {
   selected.value = []
   try {
     const reply = await api.autopilot.prPreview({ id: props.pr.id })
-    if (key === generation) plan.value = reply
+    if (key === generation) {
+      plan.value = reply
+      parallel.value = 'free' in reply ? Math.max(1, reply.free) : 1
+    }
   } catch {
     if (key === generation) plan.value = { reason: 'unavailable' }
   } finally {
@@ -59,13 +67,19 @@ async function start() {
   const batch = tickets
     .filter((t) => t.eligible && selected.value.includes(t.path))
     .map(({ path, hash }) => ({ path, hash }))
-  if (batch.length === 0 || batch.length > limit.value) return
+  if (batch.length === 0 || batch.length > limit.value || !validBudget.value) return
   const key = ++generation
   busy.value = true
   try {
-    const reply = await api.autopilot.prStart({ binding, tickets: batch })
+    const reply = await api.autopilot.prStart({
+      binding,
+      tickets: batch,
+      parallel: limit.value,
+      startMinutes: minutes.value
+    })
     if (key !== generation) return
     result.value = reply
+    if ('started' in reply && reply.started.length) await store.load()
     if (
       'started' in reply &&
       reply.started.length &&
@@ -99,6 +113,18 @@ async function start() {
             <option v-for="name in modes" :key="name" :value="name">{{ m[name] }}</option>
           </select></label
         >
+        <div v-if="mode !== 'assisted' && plan.free" class="budgets">
+          <label v-if="mode !== 'manual'"
+            >{{ m.parallel }}
+            <select :disabled="busy" v-model="parallel">
+              <option v-for="n in plan.free" :key="n" :value="n">{{ n }}</option>
+            </select></label
+          >
+          <label
+            >{{ m.startMinutes }} <input type="number" min="1" max="120" v-model.number="minutes" :disabled="busy"
+          /></label>
+        </div>
+        <p v-if="!plan.free">{{ m.capacity }}</p>
         <label v-for="ticket in plan.tickets" :key="ticket.path" class="candidate">
           <input
             v-model="selected"
@@ -117,7 +143,11 @@ async function start() {
         <p v-if="mode === 'assisted'">{{ m.previewOnly }}</p>
         <template v-else>
           <p v-if="mode === 'review'">{{ m.separation }}</p>
-          <button class="button" :disabled="busy || !selected.length" @click="start">
+          <button
+            class="button"
+            :disabled="busy || !selected.length || !validBudget || selected.length > limit"
+            @click="start"
+          >
             {{ mode === 'manual' ? m.single : m.start }} ({{ selected.length }})
           </button>
         </template>
@@ -127,6 +157,7 @@ async function start() {
       <p v-if="'reason' in result">{{ m[result.reason] }}</p>
       <template v-else>
         <p v-for="path in result.started" :key="path">{{ m.started }} · {{ path }}</p>
+        <p v-for="path in result.unlinked" :key="'unlinked-' + path">{{ m.unlinked }} · {{ path }}</p>
         <p v-for="path in result.failed" :key="path">{{ m.failed }} · {{ path }}</p>
       </template>
     </div>
@@ -136,6 +167,15 @@ async function start() {
   </section>
 </template>
 <style scoped>
+.budgets {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin: 10px 0;
+}
+.budgets input {
+  width: 7em;
+}
 .candidate {
   display: flex;
   align-items: center;

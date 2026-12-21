@@ -1,18 +1,26 @@
 import type { AbsolutePath } from '../../shared/brands'
 import type { PrBatch, PrBinding, PrOutcome, PrPreview, PrRefusal } from '../../shared/autopilot/pull-request'
-import { occupiedSlots } from '../../shared/autopilot/slots'
+import { occupyingSessions, reservedSlots, occupiedSlots } from '../../shared/autopilot/slots'
 import { ticketsToStart, type WatchFacts } from '../../shared/autopilot/watch'
 import type { UnattendedStartOutcome } from '../../shared/autopilot/unattended-start'
-import { selectedSettings } from './start-selection'
+import type { guardStore } from './guard-store'
+import type { RunsStore } from './runs-store'
+import { queueFor, type Look, selectedSettings } from './start-selection'
 import type { TicketStartSettings } from './start-ticket'
 
-type Scope = { binding: PrBinding; paths: string[]; verify: (path: string, hash: string) => Promise<boolean> }
+type Scope = {
+  binding: PrBinding
+  paths: string[]
+  link?: (session: string) => Promise<boolean>
+  verify: (path: string, hash: string) => Promise<boolean>
+}
 type Check = () => Promise<Scope | PrRefusal>
 
 function planSelection(scope: Scope, facts: WatchFacts): PrPreview {
   if (facts.config.on) return { reason: 'busy' }
   if (facts.memory.paused) return { reason: 'inactive' }
   const { queue, config } = facts
+  if (queue.waitingReview) return { reason: 'reviewLimit' }
   const free = Math.max(0, config.concurrency - occupiedSlots(facts))
   const allowed = new Map<string, (typeof queue.pickable)[number]>(
     queue.pickable.filter((x) => !x.worktree && x.ticket.status === 'ready-for-agent').map((x) => [x.ticket.path, x])
@@ -45,48 +53,119 @@ function sameBinding(a: PrBinding, b: PrBinding) {
   return a.id === b.id && a.contextId === b.contextId && a.branch === b.branch && a.head === b.head
 }
 
-export function createPrSelection(
-  factsOf: (env: AbsolutePath) => Promise<(() => WatchFacts) | undefined>,
-  launch: (
+interface Parts {
+  store: ReturnType<typeof guardStore>
+  look(env: AbsolutePath): Promise<Look | undefined>
+  now(): number
+  runs: RunsStore
+  startsOf(env: AbsolutePath): Pick<WatchFacts, 'starting' | 'settling' | 'waiting'>
+  launch(
     env: AbsolutePath,
-    ticket: string,
+    path: string,
     options: { manual: boolean; settings: TicketStartSettings }
-  ) => Promise<UnattendedStartOutcome>
-) {
-  return async function select(env: AbsolutePath, check: Check, batch?: PrBatch): Promise<PrPreview | PrOutcome> {
+  ): Promise<UnattendedStartOutcome>
+}
+
+function current(parts: Parts, env: AbsolutePath, found: Look): WatchFacts {
+  const config = parts.store.config(env)
+  const memory = parts.store.memory(env)
+  return {
+    ...parts.startsOf(env),
+    config,
+    memory,
+    queue: queueFor(found, config),
+    running: occupyingSessions(found.sessions, { failures: memory.failures, runs: parts.runs.runs(env) }),
+    reserved: reservedSlots(memory.failures, parts.now())
+  }
+}
+
+async function verified(scope: Scope, batch: PrBatch) {
+  if (!sameBinding(scope.binding, batch.binding)) return false
+  for (const row of batch.tickets)
+    if (!scope.paths.includes(row.path) || !(await scope.verify(row.path, row.hash))) return false
+  return true
+}
+
+async function report(
+  scope: Scope,
+  batch: PrBatch,
+  results: (UnattendedStartOutcome | undefined)[]
+): Promise<PrOutcome> {
+  const started: string[] = [],
+    failed: string[] = [],
+    unlinked: string[] = []
+  for (const [index, result] of results.entries()) {
+    const path = batch.tickets[index]!.path
+    if (!result || 'reason' in result) {
+      failed.push(path)
+      continue
+    }
+    started.push(path)
+    // Eine verlorene Bestätigung der Verknüpfung darf niemals einen zweiten Agenten starten.
+    if (scope.link && !(await scope.link(result.sessionId).catch(() => false))) unlinked.push(path)
+  }
+  return { started, failed, ...(unlinked.length ? { unlinked } : {}) }
+}
+
+interface Dispatch {
+  env: AbsolutePath
+  check: Check
+  batch: PrBatch
+  deadline: number
+  facts: WatchFacts
+}
+
+async function refresh(parts: Parts, { check, batch, env, deadline }: Dispatch, path: string, hash: string) {
+  const fresh = await check()
+  if ('reason' in fresh || !sameBinding(fresh.binding, batch.binding) || !fresh.paths.includes(path)) return
+  if (!(await fresh.verify(path, hash))) return
+  const found = await parts.look(env)
+  if (!found || parts.now() >= deadline || !parts.store.take(env)) return
+  const facts = current(parts, env, found)
+  if (facts.config.on || facts.memory.paused || occupiedSlots(facts) > facts.config.concurrency) return
+  return facts.queue
+}
+
+function launchBatch(parts: Parts, scope: Scope, dispatch: Dispatch) {
+  const { env, batch, facts } = dispatch
+  const tasks = batch.tickets.map(({ path, hash }) => {
+    const settings = selectedSettings(path, facts.queue, facts.config, () => refresh(parts, dispatch, path, hash))
+    if (!settings) return
+    // launch reserviert den Pfad synchron vor dem ersten await.
+    return parts.launch(env, path, { manual: true, settings: { ...settings, pullRequest: scope.binding } })
+  })
+  return Promise.all(tasks).then((results) => report(scope, batch, results))
+}
+
+export function createPrSelection(parts: Parts) {
+  const { store } = parts
+  async function dispatch(env: AbsolutePath, check: Check, batch: PrBatch): Promise<PrOutcome> {
+    const deadline = parts.now() + (batch.startMinutes ?? 15) * 60_000
     const scope = await check()
     if ('reason' in scope) return scope
-    if (batch) {
-      if (!sameBinding(scope.binding, batch.binding)) return { reason: 'stale' }
-      for (const row of batch.tickets)
-        if (!scope.paths.includes(row.path) || !(await scope.verify(row.path, row.hash))) return { reason: 'stale' }
-    }
-    const facts = (await factsOf(env))?.()
-    if (!facts) return { reason: 'unavailable' }
-    const plan = planSelection(scope, facts)
-    if (!batch) return plan
-    const refusal = validSelection(plan, batch)
+    if (!(await verified(scope, batch))) return { reason: 'stale' }
+    const found = await parts.look(env)
+    if (!found || !store.take(env)) return { reason: 'unavailable' }
+    if (parts.now() >= deadline) return { reason: 'expired' }
+    const facts = current(parts, env, found)
+    const refusal = validSelection(planSelection(scope, facts), batch)
     if (refusal) return refusal
-    const tasks = batch.tickets.map(({ path, hash }) => {
-      const settings = selectedSettings(path, facts.queue, facts.config, async () => {
-        const fresh = await check()
-        if ('reason' in fresh || !sameBinding(fresh.binding, scope.binding) || !fresh.paths.includes(path)) return
-        if (!(await fresh.verify(path, hash))) return
-        const current = (await factsOf(env))?.()
-        if (!current || current.config.on || current.memory.paused) return
-        return current.queue
-      })
-      if (!settings) return
-      // launch reserviert den Pfad synchron vor dem ersten await.
-      return launch(env, path, { manual: true, settings: { ...settings, pullRequest: scope.binding } })
-    })
-    const started: string[] = [],
-      failed: string[] = []
-    const results = await Promise.all(tasks)
-    results.forEach((result, index) => {
-      const list = result && !('reason' in result) ? started : failed
-      list.push(batch.tickets[index]!.path)
-    })
-    return { started, failed }
+    if (batch.tickets.length > (batch.parallel ?? facts.config.concurrency)) return { reason: 'capacity' }
+    return launchBatch(parts, scope, { env, batch, check, deadline, facts })
+  }
+  return async function select(env: AbsolutePath, check: Check, batch?: PrBatch): Promise<PrPreview | PrOutcome> {
+    if (store.busy(env)) return { reason: 'headless' }
+    if (!batch) {
+      const scope = await check()
+      if ('reason' in scope) return scope
+      const found = await parts.look(env)
+      return found ? planSelection(scope, current(parts, env, found)) : { reason: 'unavailable' }
+    }
+    if (!store.take(env)) return { reason: 'headless' }
+    try {
+      return await store.writing(env, () => dispatch(env, check, batch))
+    } finally {
+      if (!parts.startsOf(env).starting.size && !store.config(env).on) store.release(env)
+    }
   }
 }
