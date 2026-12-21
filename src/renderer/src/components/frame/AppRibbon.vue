@@ -72,6 +72,7 @@ const groups = computed(() =>
       host: api.host,
       current: current.value,
       visible: visible.value,
+      onImports: mainView.page === 'imports',
       onSettings: mainView.page === 'settings',
       expanded: expanded.value,
       narrow: drawer.narrow,
@@ -79,7 +80,12 @@ const groups = computed(() =>
       badges: badges.value,
       focused: focused.value
     },
-    { pick, settings: () => actions.settings(), setExpanded: (open) => sidebar.setRibbonExpanded(open) }
+    {
+      pick,
+      imports: () => mainView.navigate({ type: 'page', kind: 'imports' }),
+      settings: () => actions.settings(),
+      setExpanded: (open) => sidebar.setRibbonExpanded(open)
+    }
   )
 )
 

@@ -23,7 +23,7 @@ interface RibbonEntry {
   id: string
   /** Nur an einem Bereich: Er lässt sich ziehen und hat Aktionen im Kontextmenü. */
   area?: RibbonArea | undefined
-  icon: (typeof ICONS)[RibbonArea] | 'settings' | 'left' | 'right'
+  icon: (typeof ICONS)[RibbonArea] | 'imports' | 'settings' | 'left' | 'right'
   name: string
   /** Der Name für Vorleser, mit dem Wort des Zählers. */
   label: string
@@ -44,6 +44,7 @@ export interface RibbonState {
   /** Die sichtbaren Bereiche in ihrer Reihenfolge (app-rahmen/77). */
   visible: readonly RibbonArea[]
   /** Die Einstellungen stehen im Hauptbereich. */
+  onImports: boolean
   onSettings: boolean
   expanded: boolean
   /** Im schmalen Fenster fehlt Ein-/Ausklappen. */
@@ -57,6 +58,7 @@ export interface RibbonState {
 /** Was ein Klick auf einen Knopf auslöst. */
 interface RibbonActions {
   pick: (area: RibbonArea) => unknown
+  imports: () => unknown
   settings: () => unknown
   setExpanded: (expanded: boolean) => unknown
 }
@@ -104,7 +106,16 @@ function endEntries(texts: RibbonTexts, state: RibbonState, actions: RibbonActio
     current: state.onSettings ? 'page' : undefined,
     run: () => actions.settings()
   }
-  if (state.narrow) return [settings]
+  const imports: RibbonEntry = {
+    id: 'ribbon-imports',
+    icon: 'imports',
+    name: texts.imports,
+    label: texts.imports,
+    title: texts.imports,
+    current: state.onImports ? 'page' : undefined,
+    run: actions.imports
+  }
+  if (state.narrow) return [imports, settings]
   const toggleLabel = state.expanded ? texts.collapse : texts.expand
   const toggle: RibbonEntry = {
     id: 'ribbon-toggle',
@@ -115,7 +126,7 @@ function endEntries(texts: RibbonTexts, state: RibbonState, actions: RibbonActio
     controls: 'environment-ribbon',
     run: () => actions.setExpanded(!state.expanded)
   }
-  return [settings, toggle]
+  return [imports, settings, toggle]
 }
 
 /**
