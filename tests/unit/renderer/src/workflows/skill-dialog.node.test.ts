@@ -104,11 +104,17 @@ describe('Zeile und Menü', () => {
 })
 
 describe('Vorwahl der Ziele', () => {
-  it('ordnet Claude Code `.claude/skills/` zu, jeden anderen Anbieter `.agents/skills/`', () => {
+  it('ordnet Claude Code `.claude/skills/` zu, Codex und Gemini `.agents/skills/`', () => {
     expect(connectedTargets(['claude'])).toEqual(['claude'])
     expect(connectedTargets(['codex'])).toEqual(['agents'])
     expect(connectedTargets(['gemini', 'claude', 'codex'])).toEqual(['claude', 'agents'])
     expect(connectedTargets([])).toEqual([])
+  })
+
+  it('Ollama liest keine Skills und wählt kein Ziel vor, ein unbekannter Anbieter auch nicht', () => {
+    expect(connectedTargets(['ollama'])).toEqual([])
+    expect(connectedTargets(['ollama', 'claude'])).toEqual(['claude'])
+    expect(connectedTargets(['anderer-anbieter'])).toEqual([])
   })
 
   it('wählt beim Speichern nach den verbundenen Anbietern, nie fremd, aktuell oder abweichend', () => {

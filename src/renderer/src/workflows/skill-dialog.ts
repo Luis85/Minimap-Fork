@@ -79,9 +79,14 @@ export function skillMenu(row: SkillRow | undefined): SkillMode[] {
   return row.installed ? ['update', 'remove'] : ['save']
 }
 
-/** Welche Anbieter welches Ziel lesen (S12): Claude Code nur `.claude/skills/`, alle anderen `.agents/skills/`. */
+/**
+ * Welche Anbieter welches Ziel lesen (S12): Claude Code nur `.claude/skills/`, Codex und Gemini CLI
+ * `.agents/skills/`. Ollama liest keine Skills, ein unbekannter Anbieter zählt nicht.
+ */
+const SKILL_READERS: Readonly<Record<string, SkillTarget>> = { claude: 'claude', codex: 'agents', gemini: 'agents' }
+
 export function connectedTargets(instanceIds: readonly string[]): SkillTarget[] {
-  const targets = new Set<SkillTarget>(instanceIds.map((id) => (id === 'claude' ? 'claude' : 'agents')))
+  const targets = new Set(instanceIds.flatMap((id) => (Object.hasOwn(SKILL_READERS, id) ? [SKILL_READERS[id]] : [])))
   return (['claude', 'agents'] as const).filter((target) => targets.has(target))
 }
 
