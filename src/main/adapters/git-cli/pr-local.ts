@@ -55,6 +55,12 @@ async function clean(run: GitCall, path: string) {
   )
 }
 
+// Gleiche Spitzen können ein neuer Draft sein. Nur eine echte Vorfahrenbeziehung
+// liefert einen Hinweis auf externe Integration. Bei Squash bleibt die Entscheidung offen.
+async function integratedHead(run: GitCall, env: string, head: string, base: string) {
+  return head !== base && (await run(env, ['merge-base', '--is-ancestor', head, base])) === ''
+}
+
 export async function compare(run: GitCall, env: string, pr: BranchPair): Promise<PrReply<PrInspection>> {
   const [head, base, folder, origin] = await Promise.all([
     resolve(run, env, pr.branch),
@@ -64,7 +70,8 @@ export async function compare(run: GitCall, env: string, pr: BranchPair): Promis
   ])
   if (!head || !base) return { reason: 'missing' }
   if (folder === undefined) return { reason: 'busy' }
-  const [diff, log, dirty] = await Promise.all([
+  const [diff, log, dirty, integrated] = await Promise.all([
+    integratedHead(run, env, head, base),
     run(env, ['diff', '--no-ext-diff', '--no-textconv', '--no-color', base + '...' + head, '--']),
     run(env, ['log', '--no-show-signature', '--format=%h %s', '-100', base + '..' + head, '--']),
     folder === null ? false : clean(run, folder).then((ok) => !ok)
@@ -76,6 +83,7 @@ export async function compare(run: GitCall, env: string, pr: BranchPair): Promis
       base,
       diff,
       dirty,
+      integrated,
       commits: log.split(/\r?\n/).filter(Boolean),
       checks: [],
       comments: [],

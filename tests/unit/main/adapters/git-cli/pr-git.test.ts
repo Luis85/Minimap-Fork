@@ -28,10 +28,10 @@ async function setup() {
   const gh = vi.fn<(args: string[]) => Promise<unknown>>(async () => undefined)
   const port = createPullRequestGit(
     {
-      runGit: async (args) => {
+      runGit: async (args, { cwd }) => {
         if (args.includes('push')) return { reason: 'failed' }
         try {
-          return { ...(await repo.git(args)), exitCode: 0 }
+          return { ...(await repo.git(['-C', cwd ?? repo.cwd, ...args])), exitCode: 0 }
         } catch {
           return { reason: 'failed' }
         }
@@ -47,11 +47,30 @@ async function setup() {
 }
 
 describe('Pull Requests mit echtem Git', () => {
+  it('prüft gesperrte Arbeitskopien und schlägt eine Übernahme erst bei echter Abstammung vor', async () => {
+    const r = await setup()
+    try {
+      const draft = { ...pr, branch: 'draft' }
+      await r.git(['worktree', 'add', '--lock', '-b', 'draft', 'locked', 'main'])
+      expect(await r.port.inspect(r.cwd, draft)).toMatchObject({
+        value: { dirty: false, integrated: false, commits: [] }
+      })
+      await r.git(['-C', 'locked', 'commit', '--allow-empty', '-qm', 'Neue Arbeit'])
+      await r.git(['switch', '-q', 'main'])
+      await r.git(['merge', '--no-ff', '-m', 'Extern integriert', 'draft'])
+      expect(await r.port.inspect(r.cwd, draft)).toMatchObject({
+        value: { dirty: false, integrated: true, commits: [] }
+      })
+    } finally {
+      await r.dispose()
+    }
+  }, 60000)
   it.each(['merge', 'squash'] as const)(
     'prüft den Diff, integriert einmal per %s und lässt die Arbeitskopie in Ruhe',
     async (strategy) => {
       const r = await setup()
       try {
+        expect(r.info).toMatchObject({ integrated: false })
         expect(r.info.diff).toContain('+working')
         expect(r.info.commits).toHaveLength(1)
         const action = { ...r.merge, strategy }
@@ -59,13 +78,14 @@ describe('Pull Requests mit echtem Git', () => {
         const line = (await r.git(['rev-list', '--parents', '-1', 'main'])).stdout.trim().split(' ')
         expect(line).toHaveLength(strategy === 'merge' ? 3 : 2)
         expect(line[1]).toBe(r.info.base)
+        expect(await r.port.inspect(r.cwd, pr)).toMatchObject({ value: { integrated: strategy === 'merge' } })
         expect(await r.port.run(r.cwd, pr, action)).toMatchObject({ reason: 'stale' })
         expect(r.gh).not.toHaveBeenCalled()
       } finally {
         await r.dispose()
       }
     },
-    45000
+    60000
   )
   it('weist unsichere Namen, geänderte Spitzen und ungesicherte Arbeit zurück', async () => {
     const r = await setup()
