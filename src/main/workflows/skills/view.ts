@@ -6,6 +6,7 @@ import { childEntry, ROOT_ENTRY, type AbsolutePath } from '../../../shared/brand
 import { LANGUAGES, type Language } from '../../../shared/i18n'
 import { lineDiff } from '../../../shared/util/line-diff'
 import {
+  alternateSkillName,
   checkSkill,
   editedOnDisk,
   readSkillMarker,
@@ -59,6 +60,21 @@ type Owners = Record<SkillTarget, Map<string, string | undefined>>
 
 const ownedBy = (map: Map<string, string | undefined>, id: string) =>
   [...map].flatMap(([name, owner]) => (owner === id ? [name] : [])).sort()
+
+/**
+ * Der Name, den der Workflow-Name für diese ID ergibt (S5). Gehört der abgeleitete in einem Ziel schon
+ * einem anderen Workflow (sein Marker), der feste Name mit der ID (`alternateSkillName`); hat die ID
+ * schon einen Ordner unter einem der beiden, bleibt es bei dem, auch wenn der andere wieder geht. Ein
+ * Ordner ohne Marker gleichen Namens zählt nicht: er bleibt fremd und wird nie geschrieben.
+ */
+function derivedName(owners: Owners, id: string, plain: string): string {
+  const alternate = alternateSkillName(plain, id)
+  const ownerIs = (name: string, test: (owner: string | undefined) => boolean) =>
+    SKILL_TARGETS.some((target) => owners[target].has(name) && test(owners[target].get(name)))
+  if (ownerIs(plain, (owner) => owner === id)) return plain
+  if (ownerIs(alternate, (owner) => owner === id)) return alternate
+  return ownerIs(plain, (owner) => owner !== undefined && owner !== id) ? alternate : plain
+}
 
 /** Der Name, an den die ID gebunden ist (S5): ein Ordner mit ihrem Marker, im Ziel selbst zuerst, sonst abgeleitet. */
 function remembered(owners: Owners, target: SkillTarget, id: string, derived: string): string {
@@ -234,7 +250,7 @@ export async function targetViews(
     fileExists: (path: string) => present.has(path),
     skillExists: (name: string) => SKILL_TARGETS.some((target) => owners[target].has(name))
   }
-  const derived = base.name
+  const derived = derivedName(owners, request.id, base.name)
   const context: Context = { files, environment, request, definition, owners, standards, derived, lookup, earlier }
   const views: TargetView[] = []
   for (const target of SKILL_TARGETS) {

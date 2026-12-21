@@ -28,6 +28,7 @@ export {
   type SkillHint,
   type SkillLookup
 } from './check'
+export { alternateSkillName } from './name'
 export { assembleSkill, SKILL_FILE, verifySkill, type SkillFile, type SkillParts } from './document'
 export {
   editedOnDisk,

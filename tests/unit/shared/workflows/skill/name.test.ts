@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { isSkillName, skillName } from '@src/shared/workflows/skill/name'
+import { alternateSkillName, isSkillName, skillName } from '@src/shared/workflows/skill/name'
 
 describe('skillName', () => {
   it.each([
@@ -34,5 +34,21 @@ describe('skillName', () => {
 
   it.each(['', '-a', 'a-', 'a--b', 'A', 'a_b', 'ä', 'a'.repeat(65)])('%j ist kein gültiger Name', (name) => {
     expect(isSkillName(name)).toBe(false)
+  })
+})
+
+describe('alternateSkillName', () => {
+  it('hängt acht Hexziffern der ID an, gleich für dieselbe ID, verschieden für eine andere', () => {
+    const name = alternateSkillName('review', 'wf-b')
+    expect(name).toMatch(/^review-[0-9a-f]{8}$/)
+    expect(alternateSkillName('review', 'wf-b')).toBe(name)
+    expect(alternateSkillName('review', 'wf-c')).not.toBe(name)
+  })
+
+  it('bleibt bei einem langen Namen ein gültiger Name mit höchstens 64 Zeichen', () => {
+    const name = alternateSkillName('a'.repeat(54) + '-bc', 'wf')
+    expect(name).toHaveLength(63)
+    expect(isSkillName(name)).toBe(true)
+    expect(isSkillName(alternateSkillName('a'.repeat(64), 'wf'))).toBe(true)
   })
 })
