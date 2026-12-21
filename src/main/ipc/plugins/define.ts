@@ -7,14 +7,20 @@
  *
  * Jeder Teil läuft in einem eigenen Kind-`Scope`: Abschalten (`dispose`) gibt frei, was er angemeldet hat (Q11).
  */
-import type { Plugin } from '../../../shared/plugins/define'
+import type { CoreEventEntry } from '../../../shared/contract/events/define'
+import type { EventsOf, InterceptsOf, Plugin } from '../../../shared/plugins/define'
+import type { InterceptHandler, InterceptLevel } from '../../../shared/extension-api/intercept'
+import { localInterceptor, type Interceptors } from '../../workflows'
 import type { FailureReason } from '../../../shared/plugins/failure'
 import { startOrder } from '../../../shared/plugins/order'
 import { Scope, type ParentScope } from '../../lifecycle'
 import type { Disposable } from '../../ports/disposable'
 import type { Logger } from '../../ports/logger'
+import type { OwnEventSink } from '../../page/event-sink'
 import type { AppRouter } from '../sender'
 import type { MainContributions } from './contributions'
+import { publishPluginEvent, type PluginPublishResult } from './plugin-events'
+import { scopedEvents, type PluginEventFeed, type PluginEvents } from './plugin-scope-events'
 
 /** Die Erweiterungen, die `P` in seinen Daten nutzt (`uses`). */
 type UsesOf<P extends Plugin> = NonNullable<P['uses']>[number]
@@ -43,12 +49,48 @@ interface Closable {
   close(): Promise<void>
 }
 
+/** Die Nutzlast des Ereignisses `N` der Erweiterung `P`. */
+type EventPayloadOf<P extends Plugin, N> =
+  Extract<EventsOf<P>, { name: N }> extends CoreEventEntry<string, infer Payload> ? Payload : never
+
+/** Die Ebenen, die `P` unter `intercepts` erklärt. */
+type LevelOf<P extends Plugin> = keyof InterceptsOf<P> & InterceptLevel
+
+/** Die Gründe einer Ablehnung, die `P` für die Ebene `L` erklärt. */
+type ReasonOf<P extends Plugin, L extends InterceptLevel> = InterceptsOf<P>[L] extends {
+  readonly reasons: readonly (infer R extends string)[]
+}
+  ? R
+  : never
+
+/** Eingriffe in Workflows (architecture/136), wie Nutzer-Erweiterungen sie mit `api.workflows` haben. */
+interface PluginWorkflows<P extends Plugin = Plugin> {
+  /**
+   * Meldet den Handler vor dem Lauf (`run`) oder vor jeder Aufgabe (`task`) an, nur für eine Ebene aus `intercepts`
+   * der Daten. Er antwortet mit `{ allow: true }`, `{ allow: true, change }` oder `{ reject }` mit einem erklärten
+   * Grund, binnen 5 s; sonst läuft der Schritt nicht. Endet mit dem Bereich der Erweiterung.
+   */
+  intercept<L extends LevelOf<P>>(level: L, handler: InterceptHandler<L, ReasonOf<P, L>>): Disposable
+}
+
 /**
  * Der Bereich der Erweiterung für ihre Dienste: Was `own` bekommt, endet mit ihr. Was `closes` bekommt, schließt
  * mit ihr; eingeschaltet startet sie erst wieder, wenn das fertig ist, sonst öffnete sie es zweimal (erweiterungen/08).
  */
-export interface PluginScope extends Pick<Scope, 'own'> {
+export interface PluginScope<P extends Plugin = Plugin> extends Pick<Scope, 'own'> {
   closes<T extends Closable>(resource: T): T
+  /**
+   * Meldet ein Ereignis aus `events` der Erweiterung (architecture/123, `./plugin-events.ts`): Zurück kommt seine
+   * `id`, oder ein Grund. Endet ihr Bereich, meldet sie nichts mehr (`not-running`).
+   */
+  publish<N extends EventsOf<P>['name']>(name: N, payload: EventPayloadOf<P, N>): PluginPublishResult
+  /**
+   * Ereignisse lesen wie jede Verbindung (architecture/124): `on` und `once` mit `where`, `since` aus dem Journal.
+   * Abos enden mit dem Bereich der Erweiterung (`./plugin-scope-events.ts`).
+   */
+  readonly events: PluginEvents
+  /** Eingriffe vor Lauf und Aufgabe (architecture/136). */
+  readonly workflows: PluginWorkflows<P>
 }
 
 interface MainPlugin<P extends Plugin, Parts, Provided, U> {
@@ -62,7 +104,7 @@ interface MainPlugin<P extends Plugin, Parts, Provided, U> {
    * Baut die Dienste der Erweiterung, bevor ihre Routen und die Erweiterungen starten, die sie nutzen. Was
    * `scope.own` bekommt, endet mit der Erweiterung, auch beim Abschalten (Q11).
    */
-  provides?(parts: Parts, used: UsedOf<U>, scope: PluginScope): Provided
+  provides?(parts: Parts, used: UsedOf<U>, scope: PluginScope<P>): Provided
   /**
    * @unstable `parts` reicht Ports und Dienste des Kerns durch, bis API v1 (erweiterungen/09) ein Kontextobjekt
    * bringt; nur für Kern-Erweiterungen (`docs/breaking-changes.md`, erweiterungen/04).
@@ -120,6 +162,12 @@ type ContributionSink = { add(id: string, contributions: MainContributions): Dis
 export interface StartOptions {
   parent?: ParentScope | undefined
   contributions?: ContributionSink | undefined
+  /** Wohin die Ereignisse der Erweiterungen gehen (architecture/123); ohne ihn meldet keine etwas. */
+  events?: Pick<OwnEventSink, 'publishPlugin'> | undefined
+  /** Woher die Haupt-Teile Ereignisse lesen (architecture/124); ohne ihn bekommen sie keine. */
+  feed?: PluginEventFeed | undefined
+  /** Wo Eingreifer sich anmelden (architecture/136); ohne sie meldet `intercept` nichts an. */
+  interceptors?: Interceptors | undefined
 }
 
 /** Gestartet mit seinem Bereich, oder fehlgeschlagen mit Grund: Ein Start, der wirft, gibt seinen Bereich frei. */
@@ -137,7 +185,7 @@ export function mainPluginStarter<L extends readonly AnyMainPlugin[]>(
   router: AppRouter,
   parts: PartsOf<L>,
   log: Pick<Logger, 'error'>,
-  { parent, contributions }: StartOptions = {}
+  { parent, contributions, events, feed, interceptors }: StartOptions = {}
 ) {
   // Je Teil mit seinen eigenen Typen; hier zählt nur, dass `parts` allen genügt (geprüft an der Signatur).
   type Runnable = MainPlugin<Plugin, PartsOf<L>, unknown, Readonly<Record<string, unknown>>>
@@ -153,9 +201,28 @@ export function mainPluginStarter<L extends readonly AnyMainPlugin[]>(
     closing.set(id, all)
   }
 
-  function pluginScope(id: string, scope: Scope): PluginScope {
+  /** Eingreifer der Erweiterung `id`, an ihrem Platz in der Liste; nur erklärte Ebenen, solange ihr Bereich lebt. */
+  function workflows(id: string, plugin: Plugin, scope: Scope): PluginWorkflows {
+    const rank = list.findIndex((part) => part.plugin.id === id)
     return {
+      intercept(level, handler) {
+        const declared = plugin.intercepts?.[level]
+        if (!declared || !interceptors || !scope.alive) return { dispose: () => undefined }
+        const entry = { id, level, reasons: declared.reasons }
+        const local = localInterceptor(entry, (step) => handler(step as Parameters<typeof handler>[0]))
+        return scope.own(interceptors.add(local, rank))
+      }
+    }
+  }
+
+  function pluginScope(id: string, plugin: Plugin, scope: Scope): PluginScope {
+    return {
+      workflows: workflows(id, plugin, scope),
       own: scope.own,
+      // An die `id` gebunden: Sie meldet nur ihre eigenen, und nur, solange ihr Bereich lebt.
+      publish: (name, payload) =>
+        scope.alive && events ? publishPluginEvent(events, id, name, payload) : { reason: 'not-running' },
+      events: scopedEvents(scope, feed),
       closes(resource) {
         scope.own({
           dispose: () =>
@@ -171,7 +238,10 @@ export function mainPluginStarter<L extends readonly AnyMainPlugin[]>(
 
   function run(id: string, part: Runnable, scope: Scope): void {
     const used = Object.fromEntries((part.plugin.uses ?? []).map((name) => [name, provided.get(name)]))
-    const own = { provided: part.provides?.(parts, used as never, pluginScope(id, scope)), used: used as never }
+    const own = {
+      provided: part.provides?.(parts, used as never, pluginScope(id, part.plugin, scope)),
+      used: used as never
+    }
     provided.set(id, own.provided)
     for (const area of Object.values<Disposable>(
       part.routes(router, parts, ...([own] as OwnArgs<unknown, Readonly<Record<string, unknown>>>))

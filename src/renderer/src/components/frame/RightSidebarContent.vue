@@ -8,9 +8,8 @@ import { useShownBuild } from '../../composables/use-shown-build'
 import { startSessionDrag, startShellDrag } from '../../explorer/file-drag'
 import { startTitle } from '../../sessions/session-facts'
 import { sessionStatusWord } from '../../sessions/status'
-import GitBar from '../git-bar/GitBar.vue'
-import { useGitBarStore } from '../../stores/git-bar'
 import { useDrawerStore } from '../../stores/drawer'
+import { usePluginSlotsStore } from '../../stores/plugin-slots'
 import { useDragStore } from '../../stores/drag'
 import { useRightSidebarStore } from '../../stores/right-sidebar'
 import { useShellsStore } from '../../stores/shells'
@@ -31,10 +30,12 @@ import { useViewStore } from '../../stores/view'
 const props = defineProps<{ sessions: Session[] }>()
 const sidebar = useRightSidebarStore()
 const drawer = useDrawerStore()
-const git = useGitBarStore()
+// Eine offene Leiste einer Erweiterung (Git: die Git-Leiste, architecture/130) steht statt des Inhalts.
+const slots = usePluginSlotsStore()
+const bar = computed(() => slots.openRightBar)
 const notes = useStudioNotesStore()
 const designSystem = useStudioDesignSystemTabStore()
-const showStandard = computed(() => !git.open && !notes.notesInSidebar && !designSystem.prototypesInSidebar)
+const showStandard = computed(() => !bar.value && !notes.notesInSidebar && !designSystem.prototypesInSidebar)
 const drag = useDragStore()
 const shells = useShellsStore()
 const terminals = useTerminalsStore()
@@ -112,8 +113,8 @@ defineExpose({ stage })
 
 <template>
   <div class="right-body">
-    <StudioSidebarTabs v-if="!git.open" />
-    <GitBar v-if="git.open" />
+    <StudioSidebarTabs v-if="!bar" />
+    <component :is="bar.component" v-if="bar" />
     <div v-if="title" v-show="showStandard" class="sidebar-content">
       <div class="sidebar-heading">
         <div

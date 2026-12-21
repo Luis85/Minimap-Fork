@@ -96,6 +96,7 @@ function humanLines(r: Render, step: PlannedStep, settings: SkillTaskSettings): 
 function waitEvent(r: Render, wait: NonNullable<SkillTaskSettings['wait']>): string {
   if (wait.kind === 'timer') return r.t.events.timer(wait.minutes)
   if (wait.kind === 'git') return r.t.events.git
+  if (wait.kind === 'event') return r.t.events.event(code(wait.event))
   return r.t.events[wait.kind](code(wait.path))
 }
 

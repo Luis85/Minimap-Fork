@@ -10,7 +10,7 @@ import { relativePath } from '../../shared/workflow/paths'
 import { ticketTarget } from '../../shared/workflow/write-plan'
 import { APP_FILES, type AppData } from '../ports/app-data'
 import type { EnvironmentFiles } from '../ports/environment-files'
-import type { GitCli } from '../ports/git-cli'
+import type { GitWorkflow } from '../ports/git'
 import type { BoardState } from './board'
 import { copyOfTicket } from './worktree-board'
 
@@ -75,7 +75,7 @@ function isImplementation(ticket: Ticket, config: WorkflowConfig) {
   return ['task', 'bug'].includes(ticket.type) && sessionPhase(ticket, config) === 'build'
 }
 
-export function createAssignments(files: EnvironmentFiles, data: AppData, git: Pick<GitCli, 'head'>) {
+export function createAssignments(files: EnvironmentFiles, data: AppData, git: Pick<GitWorkflow, 'head'>) {
   function read(environment: AbsolutePath, path: string) {
     const stored = data.readChecked(file)
     if (!stored.ok) return null
@@ -87,7 +87,7 @@ export function createAssignments(files: EnvironmentFiles, data: AppData, git: P
     const startedAt = Date.now()
     const { path, hash, title, description, sections } = ticket
     const head = await git.head(base)
-    const commit = 'reason' in head || head.exitCode !== 0 ? null : head.stdout.trim() || null
+    const commit = 'reason' in head ? null : head.value.trim() || null
     return {
       format: 1,
       startedAt,

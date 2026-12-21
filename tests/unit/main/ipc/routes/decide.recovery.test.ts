@@ -1,4 +1,5 @@
 import { it, expect, vi } from 'vitest'
+import { acceptedReview, fileReviews } from '@src/main/git'
 import { absolutePath, entryPath } from '@src/shared/brands'
 import { workflow } from '@src/shared/contract/workflow'
 import { APP_FILES } from '@src/main/ports/app-data'
@@ -114,6 +115,7 @@ it('nennt eine noch nicht zugestellte Frage im verknüpften Prüfchat als eigene
   parts.inboxCoordinator = { reviewRoot: async () => ({ value: { root, id, context: root, checkout: null } }) }
   parts.returnSources = {
     sessions: async () => [],
+    review: acceptedReview(fileReviews(parts.appData)),
     inbox: { current: () => snapshot([]) },
     trees: { viewsOf: () => [], details: vi.fn(), reviewDiff: vi.fn(), reviewText: vi.fn() }
   }

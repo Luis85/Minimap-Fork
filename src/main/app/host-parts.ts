@@ -50,7 +50,8 @@ import { electronMenuHost } from '../adapters/electron/menus'
 import { electronShell } from '../adapters/electron/shell'
 import { electronWindowHost, windowOfPage } from '../adapters/electron/windows'
 import { claudeData, usageTranscripts } from '../adapters/claude-data'
-import { fileWatcher } from '../adapters/chokidar/file-watcher'
+import { fileWatcher, realPathOf } from '../adapters/chokidar/file-watcher'
+import { createWatchHubs } from '../environment'
 import { gitCliOn } from '../adapters/git-cli/git-cli'
 import { nativeIndex } from '../adapters/git-cli/native-index'
 import { nodeGitFiles } from '../adapters/node-files/git-files'
@@ -101,6 +102,8 @@ export function hostParts(host: HostPlatform = systemPlatform): AppParts {
   const mainEntry = join(import.meta.dirname, 'index.js')
   const executable = (file?: string) => resolveCodex(platform.id, file)
   const processList = sharedProcessList(listProcesses)
+  // Ein Wächter je Wurzel: Den Adapter bekommt nur der Verteiler, alle anderen ihn (architecture/137).
+  const watcher = createWatchHubs({ watcher: fileWatcher, realpath: realPathOf })
   return {
     platform,
     // Der Katalog der Umgebungsvariablen (architecture/119): hier am Rand gelesen, `compose` schreibt die Befunde ins Protokoll.
@@ -120,7 +123,7 @@ export function hostParts(host: HostPlatform = systemPlatform): AppParts {
         ...(consoleLine && { consoleLine }),
         policy: createSourcePolicy({ files: environmentFiles, proxy: createDenyProxy() })
       }),
-    watcher: fileWatcher,
+    watcher,
     textSearch: ripgrepTextSearch,
     appTray: trayOn(platform.id),
     gitFiles: nodeGitFiles,
@@ -200,11 +203,11 @@ export function hostParts(host: HostPlatform = systemPlatform): AppParts {
         entry: mainEntry
       }),
     logged: (log, environment = noEndpointVariables, appFiles, settings, localTools) => {
-      const data = claudeData(platform, log, fileWatcher)
+      const data = claudeData(platform, log, watcher)
       // Turns und Hintergrund-Sessions ohne Terminal bekommen die Variablen des MCP-Endpunkts (mcp-server/03, Q9).
       const agents = withAgentEnvironment(platform, environment)
       const claude = claudeProvider(agents, claudeCli(agents), data, claudeTurnSettings(platform))
-      const gemini = geminiProvider(platform, fileWatcher, { environment })
+      const gemini = geminiProvider(platform, watcher, { environment })
       // Eigene MCP-Server nur aus Minimaps Einstellungen (ollama-integration/11, G12); sie enden mit der App.
       const foreign = foreignServers(mcpClientsOn(platform), settings ? ollamaMcpServers(settings) : () => [])
       const ollama = ollamaParts(platform.id, appFiles, settings, localTools, foreign)

@@ -252,7 +252,7 @@ export const workflow = {
    * Scheitert das Lesen der Konfiguration, lehnt die Anfrage ab; kein Stand kommt.
    */
   show: request('workflow.show', { in: none, out: nothing, reads: true }),
-  snapshot: event('workflow.snapshot', snapshot),
+  snapshot: event('workflow.snapshot', snapshot, { role: 'state' }),
   /**
    * Die Einstellungen der Umgebung dieses Fensters und woher sie kommen:
    * `.minimap/workflow.json` im Ordner (`repo`) oder die lokale (workflow-board/41).
@@ -270,7 +270,7 @@ export const workflow = {
   /** Legt `.minimap/workflow.json` aus der lokalen Konfiguration an. Eine vorhandene bleibt. */
   storeConfigInRepo: request('workflow.store-config-in-repo', { in: none, out: storeInRepoResult }),
   /** Die Einstellungen haben sich geändert: aus einem anderen Fenster derselben Umgebung oder in `.minimap/workflow.json`. */
-  configChanged: event('workflow.config-changed', configState),
+  configChanged: event('workflow.config-changed', configState, { role: 'state' }),
   /** Prüft einen Basisordner, ohne zu speichern. `null`: taugt. */
   checkRoot: request('workflow.check-root', { in: path, out: v.nullable(rootProblem), reads: true }),
   /** Ändert ein Ticket, wenn die Datei noch den Stand `hash` hat. */
@@ -446,7 +446,7 @@ export const workflow = {
   }),
   forgetLink: message('workflow.forget-link', { in: v.object({ sessionId }) }),
   /** Die gescheiterten Verknüpfungen haben sich geändert, auch aus einem anderen Fenster. */
-  pendingLinksChanged: event('workflow.pending-links-changed', pendingLinks),
+  pendingLinksChanged: event('workflow.pending-links-changed', pendingLinks, { role: 'state' }),
   /**
    * Die Session-Vorlagen der Umgebung dieses Fensters: aus `.minimap/templates/`
    * und aus `templates/` im Benutzerdatenordner, noch nicht zusammengeführt
@@ -455,7 +455,7 @@ export const workflow = {
    */
   templates: request('workflow.templates', { in: none, out: templateLists, reads: true }),
   /** Die Vorlagen haben sich geändert: von außen, aus einem anderen Fenster oder durch eigenes Schreiben. */
-  templatesChanged: event('workflow.templates-changed', templateLists),
+  templatesChanged: event('workflow.templates-changed', templateLists, { role: 'state' }),
   /**
    * Schreibt eine Vorlage nach `<id>.md` im Repository (`repo`) oder lokal.
    * `hash`: `null` legt nur an und überschreibt nie; ein Kennzeichen schreibt nur

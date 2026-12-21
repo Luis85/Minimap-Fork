@@ -25,14 +25,14 @@ interface PluginStates {
 export function usePluginStates(): PluginStates {
   const settings = useSettingsStore()
   const failed = usePluginFailuresStore()
-  const order = computed(() =>
-    switchedOrder(corePlugins, [...settings.values.disabledPlugins, ...failed.failures.keys()])
-  )
+  const order = computed(() => switchedOrder(corePlugins, settings.values.disabledPlugins, [...failed.failures.keys()]))
   return {
     states: computed(() => order.value.states),
     failures: computed(() => failed.failures),
     running: computed(() => new Set(order.value.start)),
     setEnabled(id, on) {
+      // Eine feste hat keinen Schalter (architecture/130).
+      if (corePlugins.some((plugin) => plugin.id === id && plugin.switch === 'fixed')) return
       const others = settings.values.disabledPlugins.filter((one) => one !== id)
       settings.set('disabledPlugins', on ? others : [...others, id])
     }

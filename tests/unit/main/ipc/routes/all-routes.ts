@@ -27,6 +27,10 @@ export function allRoutes(parts: Record<string, unknown> = {}) {
         observe: () => ({ dispose() {} })
       },
       windows: {},
+      // Git (`git.*`, architecture/131) und die Erweiterung Worktrees (architecture/127) hören beim Start auf die Listen der Wächter.
+      worktrees: { onViewsChanged: () => ({ dispose() {} }) },
+      // Das Innenleben der Erweiterung Git aus ihrer Zusammenbau-Datei (architecture/134), dieselben Platzhalter.
+      gitInternals: { worktrees: { onViewsChanged: () => ({ dispose() {} }) } },
       files: {},
       scopes: createConnectionScopes(() => {}),
       system: {},

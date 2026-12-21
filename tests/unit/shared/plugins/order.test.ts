@@ -1,10 +1,21 @@
 import { describe, expect, it } from 'vitest'
 import { definePlugin } from '@src/shared/plugins/define'
-import { startOrder, switchedOrder } from '@src/shared/plugins/order'
+import { effectiveDisabled, startOrder, switchedOrder } from '@src/shared/plugins/order'
 
 // Probe-Erweiterungen nur mit dem, was die Folge braucht (erweiterungen/05, Q22).
 const plugin = <const Id extends string, const U extends readonly string[]>(id: Id, uses: U) =>
   definePlugin({ id, uses, contract: {}, messages: { de: {}, en: {} }, settings: {}, menuCommands: {}, pages: {} })
+/** Eine feste Erweiterung (architecture/130): ohne Schalter in der Liste. */
+const fixed = <const Id extends string>(id: Id) =>
+  definePlugin({
+    id,
+    switch: 'fixed',
+    contract: {},
+    messages: { de: {}, en: {} },
+    settings: {},
+    menuCommands: {},
+    pages: {}
+  })
 
 describe('Abhängigkeiten zwischen Erweiterungen (erweiterungen/05, Q22)', () => {
   it('ohne Abhängigkeiten bleibt die Folge der Liste', () => {
@@ -58,5 +69,26 @@ describe('Abgeschaltete Erweiterungen (erweiterungen/07, Q11)', () => {
 
   it('unbekannte Kennungen in der Liste der abgeschalteten stören nicht', () => {
     expect(switchedOrder([plugin('a', [])], ['weg']).start).toEqual(['a'])
+  })
+})
+
+describe('Feste Erweiterungen (architecture/130)', () => {
+  it('ein gespeichertes „aus“ für eine feste hat keine Wirkung: Sie und wer sie nutzt starten', () => {
+    // Der Nutzer steht vor ihr in der Liste: Er startet trotzdem nach ihr.
+    const order = switchedOrder([plugin('worktrees', ['git']), fixed('git')], ['git'])
+    expect(order.start).toEqual(['git', 'worktrees'])
+    expect(order.states.get('git')).toEqual({ state: 'ready' })
+    expect(order.states.get('worktrees')).toEqual({ state: 'ready' })
+  })
+
+  it('schlug ihr Start fehl, zählt das trotzdem: Wer sie nutzt, braucht sie', () => {
+    const order = switchedOrder([plugin('worktrees', ['git']), fixed('git')], ['git'], ['git'])
+    expect(order.start).toEqual([])
+    expect(order.states.get('git')).toEqual({ state: 'off' })
+    expect(order.states.get('worktrees')).toEqual({ state: 'needs', missing: ['git'] })
+  })
+
+  it('die wirksam abgeschalteten: ohne feste, unbekannte bleiben stehen', () => {
+    expect(effectiveDisabled([plugin('a', []), fixed('git')], ['a', 'git', 'weg'])).toEqual(['a', 'weg'])
   })
 })

@@ -1,7 +1,8 @@
 /**
  * Baut aus dem Zusammenbau, was die Routen der API v1 brauchen (erweiterungen/09): Tickets lesen wie die Karten
  * (`board.read`), schreiben über `writeTicket` (`updateTicket`, mit dem Worktree der geltenden Fassung), danach den
- * Stand den Fenstern der Umgebung melden; Vorlagen aus Repository und lokalem Ordner zusammengeführt.
+ * Stand den Fenstern der Umgebung melden; Vorlagen aus Repository und lokalem Ordner zusammengeführt; Git lesen mit
+ * `checkout.state` des Ports `Git` (architecture/132, 134).
  */
 import type { AbsolutePath } from '../../../shared/brands'
 import { processLanguage } from '../../../shared/i18n/current'
@@ -13,7 +14,9 @@ import type { ExtensionApiParts } from './extension-api'
 type Parts = Pick<
   RouteDependencies,
   'registry' | 'files' | 'list' | 'board' | 'commands' | 'appData' | 'appFiles' | 'log' | 'contributions'
-> & { nativeSessions?: Pick<RouteDependencies['nativeSessions'], 'overview' | 'list'> } & {
+> & { git: Pick<RouteDependencies['git'], 'checkout'> } & {
+  nativeSessions?: Pick<RouteDependencies['nativeSessions'], 'overview' | 'list'>
+} & {
   board: Pick<Board, 'read' | 'state' | 'watch'>
 }
 
@@ -48,6 +51,7 @@ export function extensionApiParts(parts: Parts): ExtensionApiParts {
       const lists = await readTemplateLists(files, environment, localTemplates(parts))
       return mergeTemplates(lists.repo, lists.local)
     },
+    git: { state: (environment, checkout) => parts.git.checkout.state(environment, checkout) },
     commands: parts.commands,
     appData,
     log: parts.log

@@ -16,7 +16,7 @@ Der Zusammenbau `src/main/app/compose.ts` importiert keinen Adapter (architectur
 
 Der E2E-Einstieg `tests/e2e/build/main.ts` nimmt `hostParts(platform)` und braucht für einen neuen Port nichts. Der Unit-Test `tests/unit/main/app/compose.test.ts` gibt jedes Feld selbst (ohne `vi.mock`); dort kommt ein Ersatz dazu.
 
-Erreicht eine Route den Nutzer: Feld in `RouteDependencies` in `src/main/ipc/routes/all.ts` und Parameter der Route, etwa `src/main/ipc/routes/git.ts`.
+Erreicht eine Route den Nutzer: Feld in `RouteDependencies` in `src/main/ipc/routes/all.ts` und Parameter der Route, etwa `src/main/ipc/routes/explorer.ts`.
 
 ## Je nach Fall
 

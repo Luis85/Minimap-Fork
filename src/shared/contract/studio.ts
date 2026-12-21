@@ -108,7 +108,7 @@ const resolvedSource = schemaOf<ResolvedSource | Refused<'gone'>>()(
 export const studio = {
   /** Das Fenster zeigt das Studio; der Stand kommt über `snapshot`. */
   show: request('studio.show', { in: none, out: nothing, reads: true }),
-  snapshot: event('studio.snapshot', snapshot),
+  snapshot: event('studio.snapshot', snapshot, { role: 'state' }),
   /**
    * Legt einen Prototyp an. Die ID entsteht einmal je Absicht in der
    * Oberfläche; ein zweiter Aufruf mit ihr bekommt `exists` (S7). Die

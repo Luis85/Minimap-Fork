@@ -191,11 +191,13 @@ export const browser = {
     in: v.object({ captureId: v.pipe(v.string(), v.regex(/^cp-[0-9a-hjkmnp-tv-z]{18}$/)) })
   }),
   /** Der Stand eines Gastes, mit Sequenznummer; die Oberfläche verwirft ältere. */
-  snapshotChanged: event('browser.snapshot-changed', v.object({ seq: v.number(), guest: guestStateSchema })),
+  snapshotChanged: event('browser.snapshot-changed', v.object({ seq: v.number(), guest: guestStateSchema }), {
+    role: 'state'
+  }),
   /** Esc im Gast; die Oberfläche behandelt es wie Esc in der App. */
-  escape: event('browser.escape', tab),
+  escape: event('browser.escape', tab, { role: 'command' }),
   /** Der Gast ist weg (geschlossen oder das Fenster endet). */
-  closed: event('browser.closed', tab),
+  closed: event('browser.closed', tab, { role: 'command' }),
   /** Die Datei des Tabs wurde gespeichert (gebündelt); die Oberfläche lädt neu oder zeigt „Neue Version verfügbar“. */
-  sourceChanged: event('browser.source-changed', tab)
+  sourceChanged: event('browser.source-changed', tab, { role: 'command' })
 }

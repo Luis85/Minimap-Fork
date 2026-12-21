@@ -84,5 +84,5 @@ export const setup = {
   /** Der Dialog wurde für diesen Ordner von selbst geöffnet; er öffnet sich dort nicht noch einmal (setup-onboarding/02). */
   markOffered: message('setup.mark-offered', { in: none }),
   /** Der Stand hat sich geändert, etwa nach dem Einrichten in einem anderen Fenster. */
-  statusChanged: event('setup.status-changed', setupStatus)
+  statusChanged: event('setup.status-changed', setupStatus, { role: 'state' })
 }
