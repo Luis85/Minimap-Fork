@@ -4,6 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { usePageContextStore } from '@src/renderer/src/stores/page-context'
 import { useSessionsStore } from '@src/renderer/src/stores/sessions'
 import { useEnvironmentStore } from '@src/renderer/src/stores/environment'
+import { useFileCursorStore } from '@src/renderer/src/stores/file-cursor'
 import { useViewStore } from '@src/renderer/src/stores/view'
 import { useWorkflowNavigationStore } from '@src/renderer/src/stores/workflow-navigation'
 import { useWorkflowStateStore } from '@src/renderer/src/stores/workflow-state'
@@ -77,6 +78,37 @@ describe('typisierte Ansicht aus den Stores (agenten-zugriff/05)', () => {
     })
     expect(subject()).toEqual({ kind: 'file', entry: 'issues/01.md' })
     expect(usePageContextStore().context.file).toBeUndefined()
+  })
+
+  it('nennt Zeile und Auswahl nur für die Datei, in der sie gemeldet wurden', async () => {
+    useEnvironmentStore().environment = { path: 'C:/repo', name: 'repo' }
+    await useViewStore().open({ kind: 'file', path: 'C:/repo/src/a.ts' })
+    const cursors = useFileCursorStore()
+    cursors.report('C:/repo/src/a.ts', { line: 7, selection: { from: 5, to: 7 } })
+    expect(subject()).toEqual({ kind: 'file', entry: 'src/a.ts', line: 7, selection: { from: 5, to: 7 } })
+    cursors.report('C:/repo/src/b.ts', { line: 2 })
+    expect(subject()).toEqual({ kind: 'file', entry: 'src/a.ts' })
+    cursors.report('C:/repo/src/a.ts', { line: 3 })
+    cursors.forget('C:/repo/src/a.ts')
+    expect(subject()).toEqual({ kind: 'file', entry: 'src/a.ts' })
+  })
+
+  it('meldet die letzte Auswahl einer schnellen Folge nach Ablauf der Frist', async () => {
+    useEnvironmentStore().environment = { path: 'C:/repo', name: 'repo' }
+    await useViewStore().open({ kind: 'file', path: 'C:/repo/src/a.ts' })
+    const scope = effectScope()
+    scope.run(() => usePageContextStore().follow())
+    const cursors = useFileCursorStore()
+    for (const line of [2, 3, 4]) {
+      cursors.report('C:/repo/src/a.ts', { line })
+      await nextTick()
+    }
+    vi.advanceTimersByTime(250)
+    expect(api.view.changed).toHaveBeenLastCalledWith({
+      subject: { kind: 'file', entry: 'src/a.ts', line: 4 },
+      included: true
+    })
+    scope.stop()
   })
 
   it('nennt den Vergleich eines Diffs', async () => {
