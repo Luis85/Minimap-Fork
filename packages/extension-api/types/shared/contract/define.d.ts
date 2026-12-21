@@ -80,7 +80,7 @@ export type ClientsOf<E> = E extends RequestEntry<v.GenericSchema, unknown, infe
  * prüft jeden Kanal.
  */
 export declare const CHANNEL_ROLES: readonly ["state", "stream", "command"];
-export type ChannelRole = (typeof CHANNEL_ROLES)[number];
+type ChannelRole = (typeof CHANNEL_ROLES)[number];
 /** Die Klasse, die `event()` verlangt. */
 interface Role {
     readonly role: ChannelRole;

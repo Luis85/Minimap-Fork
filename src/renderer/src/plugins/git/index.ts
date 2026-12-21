@@ -5,7 +5,6 @@
  * `components/git-bar/` und `stores/git-*`; Prüfung eines Tickets, Diff im Feld und Worktrees lesen sie mit. Die
  * Felder aus Git meldet sie als `panes` an (architecture/134), `LayoutPane.vue` importiert sie nicht.
  */
-import { defineAsyncComponent } from 'vue'
 import { gitPlugin } from '../../../../shared/plugins/git'
 import GitBar from '../../components/git-bar/GitBar.vue'
 import GitStatusToggle from '../../components/git-bar/GitStatusToggle.vue'
@@ -19,9 +18,9 @@ export const gitRenderer = defineRendererPlugin(gitPlugin, {
   rightBars: [{ open: () => useGitBarStore().open, component: GitBar }],
   // Die Felder aus Git (architecture/134): Sie laden erst, wenn es eins gibt (Budget für den Einstieg, performance/02).
   panes: {
-    worktreeReview: defineAsyncComponent(() => import('../../components/git-bar/WorktreeReview.vue')),
-    gitDiff: defineAsyncComponent(() => import('../../components/git-bar/GitDiffPane.vue')),
-    gitRemote: defineAsyncComponent(() => import('../../components/git-bar/GitRemoteBranchesPane.vue')),
-    ticketChanges: defineAsyncComponent(() => import('../../components/git-bar/TicketChanges.vue'))
+    worktreeReview: () => import('../../components/git-bar/WorktreeReview.vue'),
+    gitDiff: () => import('../../components/git-bar/GitDiffPane.vue'),
+    gitRemote: () => import('../../components/git-bar/GitRemoteBranchesPane.vue'),
+    ticketChanges: () => import('../../components/git-bar/TicketChanges.vue')
   }
 })

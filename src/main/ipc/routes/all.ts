@@ -229,7 +229,7 @@ export interface RouteDependencies extends ImportSources {
 /** Meldet alle Routen an. Der Abbau meldet sie wieder ab (architecture/64). */
 export function routeAll(router: AppRouter, parts: RouteDependencies): Disposable {
   const { platform, claudeStatus, data, pty, terminals, sessions } = parts
-  const { gitFiles, files, watcher, registry, system, appData, appFiles, list, log, scopes } = parts
+  const { files, watcher, registry, system, appData, appFiles, list, log, scopes } = parts
   const { scopeOf } = scopes
   const setupAllowed = setupPolicy(parts)
   const checkout = { nativeSessions: parts.nativeSessions }

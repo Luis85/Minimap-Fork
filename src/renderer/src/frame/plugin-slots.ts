@@ -39,10 +39,12 @@ export interface RightBar {
 /**
  * Was ein Feld aus einer Erweiterung zeigt (architecture/134; Git: die Prüfung einer Datei im Worktree, der Diff der
  * Git-Leiste, die Remote-Branches, dazu die Änderungen eines Tickets in seiner Prüfung). `LayoutPane.vue` und die
- * Prüfung eines Tickets importieren diese Komponenten nicht selbst.
+ * Prüfung eines Tickets importieren diese Komponenten nicht selbst. Je Art ein Lader (`() => import(…)`): Das Feld
+ * lädt erst, wenn es eins gibt; zur Komponente macht ihn der Store `plugin-slots`.
  */
-type PluginPaneKind = 'worktreeReview' | 'gitDiff' | 'gitRemote' | 'ticketChanges'
-export type PluginPanes = Readonly<Partial<Record<PluginPaneKind, object>>>
+export type PluginPaneKind = 'worktreeReview' | 'gitDiff' | 'gitRemote' | 'ticketChanges'
+export type PaneLoader = () => Promise<object>
+export type PluginPanes = Readonly<Partial<Record<PluginPaneKind, PaneLoader>>>
 
 /** Die Behälter, in der Folge der Liste; Komponenten als `object` (`plugins/define.ts`). */
 export interface PluginSlots {
