@@ -40,6 +40,11 @@ interface PluginMenuCommand<M> {
   overview?: { area: OverviewAreaId; before?: string }
   /** Sein Symbol in der Suche der App. */
   icon?: SearchIcon
+  /**
+   * Im Terminal bleibt die Taste beim Prozess (`claude`, Shell), das Menü bekommt sie dort nicht: für Befehle, die im
+   * Terminal nichts täten. Terminal-Sessions verlieren durch eine Erweiterung keine Taste (Pro-Modus).
+   */
+  terminalKeeps?: true
 }
 
 /**
