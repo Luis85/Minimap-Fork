@@ -184,15 +184,17 @@ async function installedFiles(context: Context, target: SkillTarget, folder: str
   const skillMd = files.find((file) => file.path === SKILL_FILE)?.text ?? ''
   const stored = storedFingerprint(skillMd)
   const version = readSkillMarker(skillMd)?.version
-  if (!stored || version === undefined) return undefined
-  const definition = version === context.request.version ? context.definition : await context.earlier(version)
+  const definition = stored && version !== undefined ? await definitionOf(context, version) : undefined
   if (definition === undefined) return undefined
-  for (const language of languagesFrom(context.request.language)) {
-    const skill = generate(context, target, folder, language, definition)
-    if (skill && skillFingerprint(skill.files) === stored) return skill.files
-  }
-  return undefined
+  const matches = (language: Language) => generate(context, target, folder, language, definition)?.files
+  return languagesFrom(context.request.language)
+    .map(matches)
+    .find((found) => !!found && skillFingerprint(found) === stored)
 }
+
+/** Die Fassung `version` derselben ID: die gewählte oder eine frühere. */
+const definitionOf = (context: Context, version: string) =>
+  version === context.request.version ? Promise.resolve(context.definition) : context.earlier(version)
 
 /** Was Entfernen verwirft: nur bei einem von Hand geänderten Ordner, dessen Eingerichtetes sich erzeugen lässt. */
 async function lostOf(context: Context, target: SkillTarget, folder: string, read: DiskRead, state: SkillInstallState) {
