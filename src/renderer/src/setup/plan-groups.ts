@@ -7,7 +7,7 @@ import type { SetupPlanItem } from '../../../shared/setup/model'
 import { shownPath } from './setup-state'
 
 /** Wer den Skill-Ordner liest: Claude Code `.claude/skills/`, die übrigen Agenten `.agents/skills/`. */
-export type SkillAgent = 'claude' | 'agents'
+type SkillAgent = 'claude' | 'agents'
 
 export type SetupGroupId = 'agents' | 'tickets' | 'board'
 
@@ -69,7 +69,7 @@ export const skillRows = (items: readonly SetupPlanItem[]): SetupRow[] =>
   })
 
 /** Das Zustandswort der Skill-Gruppe: Zahl der neuen Ordner, oder „schon da“, wenn keiner fehlt; ohne Plan leer. */
-export type SkillState = { kind: 'none' } | { kind: 'present' } | { kind: 'new'; created: number }
+type SkillState = { kind: 'none' } | { kind: 'present' } | { kind: 'new'; created: number }
 
 export function skillState(checked: boolean, items: readonly SetupPlanItem[]): SkillState {
   if (!checked || items.length === 0) return { kind: 'none' }

@@ -49,7 +49,6 @@ export interface UpdateOptions {
 
 export declare const FIELDS: string
 export declare const STAGES: Stage[]
-export declare const BLOCKER_KINDS: BlockerKind[]
 export declare function blockerKind(ref: string): BlockerKind
 export declare function blockersOf(
   previous: Blocker[] | null | undefined,

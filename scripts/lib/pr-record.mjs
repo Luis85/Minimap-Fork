@@ -240,8 +240,6 @@ export function claimOf(previous, { event, owner, labels, now }) {
   return { owner: next, claim: { status: 'claimed', since } }
 }
 
-export const BLOCKER_KINDS = ['pr', 'ticket', 'issue', 'other']
-
 /** Art eines Blockers aus seinem Verweis: PR-ID oder `#<n>`, Ticketpfad unter `.scratch/`, Issue-URL, sonst `other`. */
 export function blockerKind(ref) {
   if (/^pr-/.test(ref) || /^#\d+$/.test(ref) || /\/pull\/\d+/.test(ref)) return 'pr'
