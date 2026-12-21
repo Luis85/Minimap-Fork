@@ -14,6 +14,7 @@ The PR is a record id, a GitHub number or a branch. Without one, take the curren
 ```bash
 npm run worktree:list -- --pr <n>    # the head branch's worktree ("Kopf"); for a local PR: git worktree list
 npm run worktree:add -- --pr <n>     # only when the head branch has no worktree
+npm run worktree:add -- <branch>     # the same for a local PR, with the record's branch
 ```
 
 Read the record `.minimap/pull-requests/<id>.md` in that worktree. No record, but a GitHub PR: write it first (`gh pr view <pr> --json "$(node .claude/skills/claim-pr/pr-record.mjs --fields)" | node .claude/skills/claim-pr/pr-record.mjs --sync --dir <worktree>`). No PR at all: offer `start-pr`. An agent that works in it enters it with `EnterWorktree` (`path`).
@@ -51,6 +52,8 @@ Done when: the user has the block.
 
 ## 4. Interview
 
+Without the summary of step 3 in context (a new session, or the workflow's interview step), rebuild it as in step 3 without merging again; "Von main" then comes from the last merge of `origin/main` (`git log -1 --merges`).
+
 Ask with `AskUserQuestion`, up to four questions in one call, recommendation first in each:
 
 1. **Nächste Stufe:** recommend from the summary with the table of `stage-pr` (open design questions: `design`; tickets not yet buildable: `refinement`; buildable tickets open: `in-development`; all tickets in the review column and CI green: `in-review`; proven ready: `done`). Name all five stages and `done` in the question; the options are the recommended one, staying in the current stage, and the next two in the table's order, and the free answer takes any other.
@@ -62,7 +65,7 @@ Done when: every question has an answer.
 
 ## 5. Act on it
 
-- Write the decision under `## Kommentare` of the record, one line in the existing format: `- <YYYY-MM-DD> · <login> · Fortgesetzt: <Stufe>, <Inkrement>`, and commit it with the merge (`PR <id>: fortgesetzt`).
+- Write the decision under `## Kommentare` of the record, one line in the existing format with all four answers: `- <YYYY-MM-DD> · <login> · Fortgesetzt: <Stufe>, <Inkrement>[, Blocker: <dazu/gelöst>][, Rückmeldung]`, and commit it on its own (`PR <id>: fortgesetzt`).
 - As a step of the PR workflow (`.minimap/workflows/pr-lebenszyklus.bpmn`), end here: the workflow's stage choice and its stage step follow; give the chosen stage as the value `ziel` for it.
 - Standalone, call in this order: `block-pr` for blocker changes, `stage-pr <stage>` when the stage changes, then the stage's skill (the "Set by" column of `stage-pr`; `done` is `prove-pr-done`), and `ready-for-feedback-pr` when asked for.
 - Push the merge and the record only when the user agrees (`git -C <worktree> push`); a local-only PR has nothing to push.
