@@ -46,7 +46,13 @@ function fail(message) {
 function run(program, args) {
   const result = spawnSync(program, args, { encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 })
   const code = result.error && 'code' in result.error ? String(result.error.code) : undefined
-  return { ok: result.status === 0, stdout: result.stdout ?? '', stderr: result.stderr ?? '', code, status: result.status }
+  return {
+    ok: result.status === 0,
+    stdout: result.stdout ?? '',
+    stderr: result.stderr ?? '',
+    code,
+    status: result.status
+  }
 }
 
 /**
