@@ -94,14 +94,14 @@ export interface NetworkResponse {
 }
 
 /** Keine Antwort: der Grund aus `NETWORK_FAILURES`; `ok: false` gehört zum Vertrag mit der Seite (`minimap.response`). */
-export interface NetworkRefusal extends Refused<NetworkFailure> {
+interface NetworkRefusal extends Refused<NetworkFailure> {
   ok: false
 }
 
 export type NetworkResult = NetworkResponse | NetworkRefusal
 
 /** Ein gescheiterter Abruf über den Host: Freigabe und Verfügbarkeit sind da schon geprüft. */
-export interface RelayRefusal extends Refused<Exclude<NetworkFailure, 'not-granted'>> {
+interface RelayRefusal extends Refused<Exclude<NetworkFailure, 'not-granted'>> {
   ok: false
 }
 
