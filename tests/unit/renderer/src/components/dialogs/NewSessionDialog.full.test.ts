@@ -1,3 +1,4 @@
+import { flushPromises } from '@vue/test-utils'
 import { describe, expect, it } from 'vitest'
 import { mountDialog, startButton, ticketPreset, type Mounted } from './new-session-dialog-fakes'
 
@@ -73,6 +74,19 @@ describe('NewSessionDialog: Start mit „Alles erlauben“', () => {
     await startButton(wrapper).trigger('click')
     expect(wrapper.emitted('start')).toBeUndefined()
     expect(confirmation(wrapper).exists()).toBe(true)
+    wrapper.unmount()
+  })
+
+  it('Gemini mit „Automatisch“ fragt ebenso, unter dem Namen dieser Wahl', async () => {
+    const { wrapper } = await mountDialog()
+    await wrapper.get('select.session-provider').setValue('gemini')
+    await flushPromises()
+    await wrapper.findAll('#new-session-options select')[2]!.setValue('auto')
+    await startButton(wrapper).trigger('click')
+    expect(wrapper.emitted('start')).toBeUndefined()
+    expect(confirmation(wrapper).attributes('aria-label')).toBe('Automatisch')
+    await button(wrapper, 'Bestätigen').trigger('click')
+    expect(wrapper.emitted('start')![0]![0]).toMatchObject({ providerId: 'gemini', mode: 'auto' })
     wrapper.unmount()
   })
 })

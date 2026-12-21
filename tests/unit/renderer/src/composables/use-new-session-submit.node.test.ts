@@ -165,6 +165,21 @@ describe('useNewSessionSubmit (Neue Session starten)', () => {
       }
     })
 
+    it('Gemini mit „Automatisch“ (`full` bei `agy -i`) fragt ebenso, andere Modi nicht', () => {
+      const auto = setup('terminal', { input: { providerId: 'gemini', mode: 'auto' } })
+      auto.form.submit()
+      expect(auto.form.fullPending.value).toBe(true)
+      expect(auto.services.start).not.toHaveBeenCalled()
+      auto.form.confirmFull()
+      expect(auto.services.start).toHaveBeenCalledWith(expect.objectContaining({ mode: 'auto' }), expect.anything())
+      const plan = setup('terminal', { input: { providerId: 'gemini', mode: 'plan' } })
+      plan.form.submit()
+      expect(plan.form.fullPending.value).toBe(false)
+      const claude = setup('terminal', { input: { mode: 'auto' } })
+      claude.form.submit()
+      expect(claude.form.fullPending.value).toBe(false)
+    })
+
     it('ohne „Alles erlauben“ startet es sofort', () => {
       const { form, services } = setup('terminal', { input: { permissionMode: 'acceptEdits' } })
       form.submit()
