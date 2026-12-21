@@ -82,8 +82,8 @@ interface Shown {
 /** Die Aufrufe je Art: lesen, eine Eingabe, davon die mit Feld, Option, Scrollen oder Breite. */
 type ReadCall = Extract<CheckCall, { tool: 'check_snapshot' | 'check_expect' | 'check_capture' }>
 type ActCall = Exclude<CheckCall, ReadCall | { tool: 'dev_refresh' }>
-const READS = new Set<CheckTool>(['check_snapshot', 'check_expect', 'check_capture'])
-const isRead = (call: CheckCall): call is ReadCall => READS.has(call.tool)
+const READS: readonly CheckTool[] = ['check_snapshot', 'check_expect', 'check_capture']
+const isRead = (call: CheckCall): call is ReadCall => READS.includes(call.tool)
 
 /** Ob der Rahmen `box` sichtbar im Viewport liegt. */
 function visibleIn(
