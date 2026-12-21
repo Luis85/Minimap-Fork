@@ -12,7 +12,7 @@ import { corePlugins } from '../../shared/plugins'
 import { createCapabilities } from '../ipc/plugins/capabilities'
 import { createPluginContributions } from '../ipc/plugins/contributions'
 import { disarmInteractionSession } from '../interaction-mcp'
-import type { AppData } from '../ports/app-data'
+import type { ProfileDocument } from '../ports/interaction-profile'
 import type { Broadcast } from '../page/publish'
 import type { AppTray } from '../ports/app-tray'
 import type { Disposable } from '../ports/disposable'
@@ -27,10 +27,11 @@ export function composeContributions(
   parts: Omit<TrayParts, 'sections' | 'arrived'> & { folders?: () => { closed(root: AbsolutePath): void } },
   broadcast: Broadcast,
   /** Ist die Erweiterung „Interaktionen“ aus, leert der Kern vor dem Wecken die Datei einer Session damit (R5). */
-  files?: { host: LocalToolHost | undefined; appData: AppData }
+  files?: { host: LocalToolHost | undefined; sessionFiles: ProfileDocument }
 ) {
   const container = createPluginContributions(log, {
-    interactionSessionsOff: files?.host && disarmInteractionSession({ host: files.host, appData: files.appData, log })
+    interactionSessionsOff:
+      files?.host && disarmInteractionSession({ host: files.host, sessionFiles: files.sessionFiles, log })
   })
   // Der Tray der App (ADR 0025, app-rahmen/78); er steht ab `ready` bis zum Abbau.
   // Kommt das Symbol später (Linux, app-rahmen/81), fragen Erweiterungen und Einstellungen erneut.

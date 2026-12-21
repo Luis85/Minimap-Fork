@@ -20,7 +20,7 @@ import { interactionsMcpServers } from '../../shared/interactions/mcp'
 import type { InteractionLaunch, InteractionRun, InteractionServerOutcome } from '../ports/interaction-launch'
 import type { Logger } from '../ports/logger'
 import type { StudioPipeListener, LocalToolHost } from '../ports/studio-tool'
-import type { AppData } from '../ports/app-data'
+import type { ProfileDocument } from '../ports/interaction-profile'
 import type { InteractionGateway } from './gateway'
 import { createInteractionSessionTool } from './session-tool'
 
@@ -36,7 +36,7 @@ interface InteractionLaunchParts {
   /** Wer aufruft, wenn der Lauf es nicht selbst nennt; für native Claude-Läufe `claude`. */
   principal: string
   /** Wo die App sich merkt, welche Session aus `claude --bg` welche Datei hat (Q96). */
-  appData: AppData
+  sessionFiles: ProfileDocument
   log: Pick<Logger, 'error'>
 }
 

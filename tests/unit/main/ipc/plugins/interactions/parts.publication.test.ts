@@ -2,7 +2,6 @@
 // durch die Prüfung, und der Start räumt Reste früherer Läufe weg.
 import { describe, expect, it, vi } from 'vitest'
 import { composeInteractions } from '@src/main/ipc/plugins/interactions/parts'
-import { createInteractionStore } from '@src/main/adapters/app-data/interaction-store'
 import { Scope } from '@src/main/lifecycle'
 import type { AppFiles } from '@src/main/host'
 import { memoryAppData } from '@tests/fakes/app-data'
@@ -10,6 +9,7 @@ import { fakeInteractionPackages } from '@tests/fakes/interaction-packages'
 import { fakePackageDrafts } from '@tests/fakes/package-drafts'
 import { sid } from '@tests/fakes/session-id'
 import { absolutePath } from '@src/shared/brands'
+import { interactionProfileOf } from '@tests/fakes/interaction-profile'
 
 describe('Veröffentlichungsprüfung im Zusammenbau', () => {
   it('prüft Custom-Seiten vor dem Controller und räumt beim Start auf', async () => {
@@ -20,12 +20,11 @@ describe('Veröffentlichungsprüfung im Zusammenbau', () => {
     const core = composeInteractions(
       {
         platform: { id: 'linux' },
-        interactionStore: (data) => createInteractionStore(data),
         canonicalPath: async (path) => path,
         interactionPackages: () => packages
       },
       {
-        appData: memoryAppData().appData,
+        profile: interactionProfileOf(memoryAppData().appData),
         appFiles: {} as AppFiles,
         log,
         own: new Scope(log).own,

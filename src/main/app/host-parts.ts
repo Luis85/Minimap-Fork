@@ -48,7 +48,6 @@ import { relaunchApp } from '../adapters/electron/relaunch'
 import { electronBrowserHost } from '../adapters/electron/browser-host'
 import { createSourcePolicy } from '../adapters/electron/guest-policy'
 import { createDenyProxy } from '../adapters/electron/guest-proxy'
-import { createInteractionStore } from '../adapters/app-data/interaction-store'
 import { createInteractionPolicy } from '../adapters/electron/interaction-policy'
 import { frozenSnapshots, interactionPackages, packageFiles } from '../adapters/node-files/interaction-packages'
 import { interactionFileCopies, readFileCopy } from '../adapters/node-files/interaction-file-copies'
@@ -100,7 +99,6 @@ import { ripgrepTextSearch } from '../adapters/ripgrep/text-search'
 import type { AppIpcEvent } from '../ipc/sender'
 import { installMenu } from '../menu'
 import type { AppShell } from '../ports/app-shell'
-import type { AppData } from '../ports/app-data'
 import type { BrowserHost } from '../ports/browser-host'
 import type { GuestCopies } from '../ports/interaction-packages'
 import type { AppTray } from '../ports/app-tray'
@@ -158,7 +156,6 @@ export function hostParts(host: HostPlatform = systemPlatform): AppParts {
     setupShell: setupShellOn(platform),
     pty: ptyOn(platform.id, processList),
     profile: (file, log, paths) => jsonProfile(createAppData(file, log), log, paths),
-    appData: (file, log) => createAppData(file, log),
     workContexts: (file) => createSqliteWorkContexts(file('work-contexts.sqlite')),
     // Der optionale MCP-Zugang (M15, Ticket 69): Pipe und Dateien erst nach ausdrücklicher Aktivierung.
     workContextMcp: (appFiles) =>
@@ -382,8 +379,6 @@ function interactionPorts(system: PlatformId, mainEntry: string) {
   let currentRestore: Restore = () => undefined
   let currentNetwork: Network | undefined
   return {
-    interactionStore: (appData: AppData, sameEnvironment: (stored: string, asked: string) => boolean) =>
-      createInteractionStore(appData, Date.now, sameEnvironment),
     canonicalPath: (path: string) => realpath(path).catch(() => undefined),
     interactionGuests(
       log: Pick<Logger, 'error'>,

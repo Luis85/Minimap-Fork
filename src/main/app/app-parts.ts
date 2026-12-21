@@ -1,5 +1,4 @@
 import type { Profile } from '../ports/profile'
-import type { AppData } from '../ports/app-data'
 import type { PathPlatform } from '../../shared/path-containment'
 import type { AutopilotLocks } from '../ports/autopilot-locks'
 import type { CheckoutOwners } from '../ports/checkout-owners'
@@ -90,8 +89,6 @@ export interface AppParts {
   pty(log: Logger, appFiles: AppFiles): PtyPort
   /** Die Dateien der App im Ordner `userData`; den Ordner kennt erst die Hülle. */
   profile(file: AppFiles['file'], log: Logger, paths: PathPlatform): Profile
-  /** Übergang: der rohe Speicher der App-Daten für die Interaktionsseiten, bis sie eigene Profil-Ports haben. */
-  appData(file: AppFiles['file'], log: Logger): AppData
   /** Der private Bestand der Arbeitsstände im Ordner `userData` (M15, Ticket 49). */
   workContexts(file: AppFiles['file']): WorkContextStore
   /** Pipe und Dateien des optionalen MCP-Zugangs (M15, Ticket 69); ohne bleibt der Textweg. */

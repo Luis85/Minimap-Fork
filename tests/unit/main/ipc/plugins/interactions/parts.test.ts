@@ -1,11 +1,11 @@
 // Zusammenbau der Interaktionsseiten: Änderungen gehen gesammelt und ohne Pfad an die Fenster.
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { CHANGE_BATCH_MS, composeInteractions } from '@src/main/ipc/plugins/interactions/parts'
-import { createInteractionStore } from '@src/main/adapters/app-data/interaction-store'
 import { Scope } from '@src/main/lifecycle'
 import type { AppFiles } from '@src/main/host'
 import { createConnectionScopes } from '@src/main/page/connection-scope'
 import { memoryAppData } from '@tests/fakes/app-data'
+import { interactionProfileOf } from '@tests/fakes/interaction-profile'
 
 afterEach(() => void vi.useRealTimers())
 
@@ -18,11 +18,10 @@ describe('interactions.changed', () => {
     const core = composeInteractions(
       {
         platform: { id: 'linux' },
-        interactionStore: (data) => createInteractionStore(data),
         canonicalPath: async (path) => path
       },
       {
-        appData,
+        profile: interactionProfileOf(appData),
         appFiles: {} as AppFiles,
         log,
         own: lifecycle.own,

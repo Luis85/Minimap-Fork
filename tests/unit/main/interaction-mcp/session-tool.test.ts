@@ -15,6 +15,7 @@ import { sid } from '@tests/fakes/session-id'
 import { memoryAppData } from '../../../fakes/app-data'
 import { fakeLocalToolHost } from '../../../fakes/local-tool-host'
 import { sessionA } from './harness'
+import { interactionProfileOf } from '@tests/fakes/interaction-profile'
 
 const NO_SERVER = { mcpServers: {} }
 
@@ -35,7 +36,7 @@ function world(enabled: () => boolean = () => true) {
     host,
     gateway,
     principal: 'claude',
-    appData,
+    sessionFiles: interactionProfileOf(appData).sessions,
     log: { error: vi.fn() }
   })
   const keyOf = () => [...host.configs.keys()].find((key) => key.startsWith('session-'))!
@@ -71,21 +72,33 @@ describe('Wecken einer Session mit Datei (R5)', () => {
   it('Erweiterung aus: Der Kern schreibt vor dem Wecken die Datei ohne Server, kein altes Token bleibt', async () => {
     const { host, appData, key, contentOf } = await boundSession()
     expect(JSON.stringify(contentOf(key))).toContain('token-1')
-    await disarmInteractionSession({ host, appData, log: { error: vi.fn() } })(sessionA)
+    await disarmInteractionSession({
+      host,
+      sessionFiles: interactionProfileOf(appData).sessions,
+      log: { error: vi.fn() }
+    })(sessionA)
     expect(contentOf(key)).toEqual(NO_SERVER)
   })
 
   it('Erweiterung aus und Datei gelöscht: Sie entsteht neu, ohne Server, damit das Fortsetzen nicht scheitert', async () => {
     const { host, appData, key, contentOf } = await boundSession()
     host.configs.delete(key)
-    await disarmInteractionSession({ host, appData, log: { error: vi.fn() } })(sessionA)
+    await disarmInteractionSession({
+      host,
+      sessionFiles: interactionProfileOf(appData).sessions,
+      log: { error: vi.fn() }
+    })(sessionA)
     expect(contentOf(key)).toEqual(NO_SERVER)
   })
 
   it('eine Session ohne Datei bleibt unberührt', async () => {
     const { host, appData } = await boundSession()
     const writeConfig = vi.spyOn(host, 'writeConfig')
-    await disarmInteractionSession({ host, appData, log: { error: vi.fn() } })(sid('ohne-datei'))
+    await disarmInteractionSession({
+      host,
+      sessionFiles: interactionProfileOf(appData).sessions,
+      log: { error: vi.fn() }
+    })(sid('ohne-datei'))
     expect(writeConfig).not.toHaveBeenCalled()
   })
 

@@ -8,14 +8,12 @@
 import { readManualLinks, sameTarget, MAX_MANUAL_LINKS, type LinkTarget } from '../../shared/interactions/links'
 import { refuse, type Refusal } from '../../shared/interactions/reasons'
 import { isRecord } from '../../shared/util/as-object'
-import { APP_FILES, type AppData } from '../ports/app-data'
+import type { ProfileDocument } from '../ports/interaction-profile'
 
-const FILE = APP_FILES.interactionLinks
-
-export function createManualLinks(appData: Pick<AppData, 'read' | 'update'>) {
+export function createManualLinks(saved: ProfileDocument) {
   function stored(): Record<string, unknown> {
     try {
-      const raw = appData.read(FILE)
+      const raw = saved.read()
       return isRecord(raw) ? raw : {}
     } catch {
       return {}
@@ -39,7 +37,7 @@ export function createManualLinks(appData: Pick<AppData, 'read' | 'update'>) {
   ): LinkTarget[] | Refusal<'limit_exceeded' | 'unavailable'> {
     let result: LinkTarget[] | Refusal<'limit_exceeded'> = []
     try {
-      appData.update(FILE, (current) => {
+      saved.update((current) => {
         const all = isRecord(current) ? current : {}
         const own = Object.hasOwn(all, id) ? readManualLinks(all[id]) : []
         const rest = own.filter((one) => !sameTarget(one, target))

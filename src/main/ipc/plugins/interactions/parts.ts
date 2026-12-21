@@ -47,7 +47,7 @@ import {
 } from '../../../interaction-mcp'
 import type { ScopeOf } from '../../../page/connection-scope'
 import type { Broadcast } from '../../../page/publish'
-import type { AppData } from '../../../ports/app-data'
+import type { InteractionProfile } from '../../../ports/interaction-profile'
 import type { BrowserHost } from '../../../ports/browser-host'
 import type { HostPlatform } from '../../../ports/host-platform'
 import type {
@@ -59,7 +59,6 @@ import type {
 } from '../../../ports/interaction-packages'
 import { NO_REACH } from '../../../ports/interaction-reach'
 import type { ExportFiles, ExportRenderer } from '../../../ports/interaction-export'
-import type { InteractionStore } from '../../../ports/interaction-store'
 import type { Logger } from '../../../ports/logger'
 import type { WindowConnection } from '../../../ports/connection'
 import type { LocalToolHost } from '../../../ports/studio-tool'
@@ -71,11 +70,6 @@ import type { PluginScope } from '../define'
  * (`AppParts.pluginPorts`, erweiterungen/05).
  */
 export interface InteractionPorts {
-  /**
-   * Der Speicher der Interaktionen in den App-Daten (`APP_FILES.interactions`);
-   * `sameEnvironment` findet den Eintrag einer Umgebung in jeder Schreibung.
-   */
-  interactionStore(appData: AppData, sameEnvironment: (stored: string, asked: string) => boolean): InteractionStore
   /** Der Pfad in kanonischer Form (realpath), ohne ihn `undefined`; das Gateway vergleicht Ordner so. */
   canonicalPath(path: string): Promise<string | undefined>
   /** Pipe und Dateien für `--mcp-config` des Servers `minimap-interactions`; ohne bleibt die Fähigkeit aus. */
@@ -138,7 +132,7 @@ export const placesOf = ({ registry, opener, worktrees }: PlaceSources): RunPlac
 export function composeInteractions(
   parts: InteractionPorts & { platform: Pick<HostPlatform, 'id'> },
   {
-    appData,
+    profile,
     appFiles,
     log,
     own,
@@ -147,7 +141,8 @@ export function composeInteractions(
     skill,
     library
   }: {
-    appData: AppData
+    /** Die Dateien der Erweiterung im Profil (`Profile.interactions`). */
+    profile: InteractionProfile
     appFiles: AppFiles
     log: Logger
     own: Own
@@ -169,7 +164,7 @@ export function composeInteractions(
         newId: () => v.parse(interactionIdSchema, fresh('i')),
         newEventId: () => v.parse(interactionEventIdSchema, fresh('e'))
       },
-      parts.interactionStore(appData, (stored, asked) => sameFolder(stored, asked, platform))
+      profile.questions((stored, asked) => sameFolder(stored, asked, platform))
     )
   )
   // Zustellung wiederaufnehmen (08): ohne Push und ohne Erlaubnis zum Start bleibt ein Auftrag ausstehend; mit
@@ -187,11 +182,11 @@ export function composeInteractions(
   void packages?.sweep(Date.now()).catch((error: unknown) => log.error('Interaktionspakete aufräumen', error))
   const publication =
     packages && createPublication({ controller, drafts: packages, repeats: repeatsInController(controller) })
-  const settings = createInteractionSettings(appData, log, platform, globalDefault)
+  const settings = createInteractionSettings(profile.settings, globalDefault)
   const host = parts.interactionsTool?.(appFiles)
   // Eigene Komponenten (Ticket 59): je Umgebung in den App-Daten, nur über define_component geschrieben.
   const components = createComponentLibrary({
-    appData,
+    stored: profile.components,
     sameEnvironment: (stored, asked) => sameFolder(stored, asked, platform)
   })
   // Live-Freigaben einzelner Felder nur im Speicher (Ticket 18): get_state liest sie, der Rahmen setzt sie.
@@ -234,7 +229,7 @@ export function composeInteractions(
         host,
         gateway,
         principal: 'claude',
-        appData,
+        sessionFiles: profile.sessions,
         log
       })
     )
@@ -245,7 +240,7 @@ export function composeInteractions(
   const transport = parts.networkTransport?.()
   const networkGrants = transport && createNetworkGrants(transport)
   // Angeheftete Favoriten und Werkzeuge (Ticket 23): bleiben auch geschlossen in der Liste des Rahmens.
-  const pins = createInteractionPins(appData)
+  const pins = createInteractionPins(profile.pins)
   /** Der App-Rahmen mit den Bereichen der Fenster und dem Senden an alle Fenster. */
   function frame({ scopeOf, broadcast }: Pick<FrameSources, 'scopeOf' | 'broadcast'>): InteractionFrame {
     const copies = fileCopies && fileGrants && createGuestCopies(fileCopies, fileGrants)

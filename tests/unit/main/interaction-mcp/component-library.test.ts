@@ -6,6 +6,7 @@ import { createComponentLibrary, MAX_COMPONENTS } from '@src/main/interaction-mc
 import type { AppFile } from '@src/main/ports/app-data'
 import { readDefinition, type ComponentDefinition } from '@src/shared/interactions/components/definition'
 import { failingAppData, memoryAppData } from '../../../fakes/app-data'
+import { interactionProfileOf } from '@tests/fakes/interaction-profile'
 
 const FILE: AppFile = 'interaction-components.json'
 const read = readDefinition(release.definition)
@@ -16,7 +17,7 @@ const libraryOf = (initial: Partial<Record<AppFile, unknown>> = {}) => {
   const memory = memoryAppData(initial)
   // Zwei Schreibweisen derselben Umgebung gelten gleich, wie `sameFolder` unter Windows.
   const library = createComponentLibrary({
-    appData: memory.appData,
+    stored: interactionProfileOf(memory.appData).components,
     sameEnvironment: (stored, asked) => stored.toLowerCase() === asked.toLowerCase()
   })
   return { library, files: memory.files }
@@ -69,7 +70,7 @@ describe('Komponentenbibliothek (Ticket 59)', () => {
       reason: 'limit_exceeded'
     })
     const broken = createComponentLibrary({
-      appData: failingAppData({ read: new Error('io'), write: new Error('voll') }),
+      stored: interactionProfileOf(failingAppData({ read: new Error('io'), write: new Error('voll') })).components,
       sameEnvironment: () => true
     })
     expect(broken.save('/p', 'k-1', definition)).toEqual({ reason: 'unavailable' })

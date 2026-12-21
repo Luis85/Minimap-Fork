@@ -31,6 +31,7 @@ import {
   useStartWorld,
   worktree
 } from '@tests/unit/main/autopilot/start-ticket-world'
+import { interactionProfileOf } from '@tests/fakes/interaction-profile'
 
 useStartWorld()
 
@@ -65,7 +66,7 @@ function interactionsWorld(on = { value: true }) {
     host,
     gateway,
     principal: 'claude',
-    appData: memoryAppData().appData,
+    sessionFiles: interactionProfileOf(memoryAppData().appData).sessions,
     log: { error: vi.fn() }
   })
   /** Der Inhalt der Datei hinter `--mcp-config=<Pfad>`. */

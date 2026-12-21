@@ -18,6 +18,7 @@ import { memoryFiles } from '../../../fakes/memory-files'
 import { memoryInteractionStore } from '../../../fakes/interaction-store'
 import { opened } from '../../shared/interactions/interactions.testutil'
 import { startHarness, type Harness } from './harness'
+import { interactionProfileOf } from '@tests/fakes/interaction-profile'
 
 const T0 = Date.parse('2026-12-20T10:00:00Z')
 let controller: StoredController
@@ -46,7 +47,11 @@ beforeEach(async () => {
     list: (...args: Parameters<EnvironmentFiles['list']>) => memoryFiles(repository).list(...args),
     readText: (...args: Parameters<EnvironmentFiles['readText']>) => memoryFiles(repository).readText(...args)
   } as Pick<EnvironmentFiles, 'list' | 'readText' | 'makeFolder' | 'createExclusive' | 'remove'>
-  const library = createTemplateLibrary({ appData, files, sameEnvironment: () => true })
+  const library = createTemplateLibrary({
+    stored: interactionProfileOf(appData).templates,
+    files,
+    sameEnvironment: () => true
+  })
   await library.save('/egal', made('personal', 'Rollout'))
   harness = await startHarness(createCatalog({ controller, library }))
 })

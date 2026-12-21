@@ -26,13 +26,14 @@ import type { PathPlatform } from '@src/shared/path-containment'
 import { memoryAppData } from '../../../fakes/app-data'
 import { fakeLocalToolHost } from '../../../fakes/local-tool-host'
 import { sid } from '../../../fakes/session-id'
+import { interactionProfileOf } from '@tests/fakes/interaction-profile'
 
 const sessionId = sid('11111111-1111-4111-8111-111111111111')
 
 describe('Aktivierung je Umgebung', () => {
   it('ist ohne Eintrag aus, gilt nur für die aktivierte Umgebung und lässt ungültige Einträge aus', () => {
     const { appData, files } = memoryAppData({ [APP_FILES.interactionSettings]: { '/kaputt': { enabled: 'ja' } } })
-    const settings = createInteractionSettings(appData, { error: vi.fn() }, 'posix')
+    const settings = createInteractionSettings(interactionProfileOf(appData, { error: vi.fn() }, 'posix').settings)
     expect(settings.enabled('/test')).toBe(false)
     settings.setEnabled('/test', true)
     expect(settings.enabled('/test')).toBe(true)
@@ -77,7 +78,7 @@ function launchWith(enabled: boolean, options: LaunchOptions = {}) {
     host,
     gateway,
     principal: 'claude',
-    appData: memoryAppData().appData,
+    sessionFiles: interactionProfileOf(memoryAppData().appData).sessions,
     log
   })
   return { host, launch, listen, issue, log }
@@ -235,7 +236,7 @@ describe('Pipe und Reste', () => {
       host,
       gateway,
       principal: 'claude',
-      appData: memoryAppData().appData,
+      sessionFiles: interactionProfileOf(memoryAppData().appData).sessions,
       log: { error: vi.fn() }
     })
     await launch.prepare(run)

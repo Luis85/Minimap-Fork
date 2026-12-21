@@ -17,6 +17,7 @@ import { eventIdFrom, interactionIdFrom } from '@src/shared/interactions/ids'
 import { memoryAppData } from '../../../fakes/app-data'
 import { memoryInteractionStore } from '../../../fakes/interaction-store'
 import { sessionB, startHarness, type Harness } from './harness'
+import { interactionProfileOf } from '@tests/fakes/interaction-profile'
 
 const T0 = Date.parse('2026-12-20T10:00:00Z')
 const FILE: AppFile = 'interaction-components.json'
@@ -35,7 +36,10 @@ beforeEach(async () => {
   )
   const memory = memoryAppData()
   files = memory.files
-  const library = createComponentLibrary({ appData: memory.appData, sameEnvironment: (a, b) => a === b })
+  const library = createComponentLibrary({
+    stored: interactionProfileOf(memory.appData).components,
+    sameEnvironment: (a, b) => a === b
+  })
   // Wie in der App: Doku vor den Komponenten vor dem Katalog.
   const components = createComponents({ controller: createCatalog({ controller }), library })
   harness = await startHarness(createDocs({ controller: components }))
@@ -329,7 +333,10 @@ describe('Suche und Abruf eigener Komponenten (Ticket 59)', () => {
 describe('Bereich der Verbindung (Ticket 59)', () => {
   it('zeigt einer anderen Umgebung weder Liste noch Definition: gleich wie eine unbekannte', async () => {
     const memory = memoryAppData()
-    const library = createComponentLibrary({ appData: memory.appData, sameEnvironment: (a, b) => a === b })
+    const library = createComponentLibrary({
+      stored: interactionProfileOf(memory.appData).components,
+      sameEnvironment: (a, b) => a === b
+    })
     const layer = createComponents({ controller: createCatalog({ controller }), library })
     const signal = new AbortController().signal
     const callerIn = (environmentId: string) => ({

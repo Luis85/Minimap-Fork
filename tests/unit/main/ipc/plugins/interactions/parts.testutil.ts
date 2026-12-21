@@ -32,6 +32,7 @@ import { fakeBrowserHost } from '@tests/fakes/browser-host'
 import { fakePage } from '@tests/fakes/connection'
 import { fakeInteractionPackages } from '@tests/fakes/interaction-packages'
 import { SERVER_SCRIPT } from '../../../interaction-mcp/server-bundle.testutil'
+import { interactionProfileOf } from '@tests/fakes/interaction-profile'
 
 /** Ein Werkzeugergebnis, wie es der Agent sieht. */
 interface ToolReply {
@@ -130,7 +131,8 @@ export async function startApp() {
     debug: () => undefined
   }
   const appData = createAppData((file) => join(userData, file), log)
-  const settings = createInteractionSettings(appData, log, pathPlatformFor(process.platform))
+  const profile = interactionProfileOf(appData, log, pathPlatformFor(process.platform))
+  const settings = createInteractionSettings(profile.settings)
   settings.setEnabled(projects.eins, true)
   settings.setEnabled(projects.zwei, true)
   const appFiles = createAppFiles({
@@ -146,7 +148,6 @@ export async function startApp() {
   const { controller, launch } = composeInteractions(
     {
       platform: { id: v.parse(v.picklist(['darwin', 'win32', 'linux']), process.platform) },
-      interactionStore: (data) => createInteractionStore(data, Date.now),
       // Wie `host-parts.ts`: der echte Pfad, sonst gälte jeder Ordner als ein anderer.
       canonicalPath: (path) => realpath(path).catch(() => undefined),
       interactionsTool: (files) =>
@@ -159,7 +160,7 @@ export async function startApp() {
         })
     },
     {
-      appData,
+      profile,
       appFiles,
       log,
       own: lifecycle.own,

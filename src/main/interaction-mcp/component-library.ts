@@ -16,9 +16,7 @@ import { readDefinition, type ComponentDefinition } from '../../shared/interacti
 import type { Owner } from '../../shared/interactions/interaction'
 import { refuse, type Refusal } from '../../shared/interactions/reasons'
 import { isRecord } from '../../shared/util/as-object'
-import { APP_FILES, type AppData } from '../ports/app-data'
-
-const FILE = APP_FILES.interactionComponents
+import type { ProfileDocument } from '../ports/interaction-profile'
 
 /** Höchstens so viele Definitionen (alle Versionen zusammen) je Umgebung. */
 export const MAX_COMPONENTS = 200
@@ -73,7 +71,7 @@ export const writeKeyOf = (caller: Pick<Owner, 'principal' | 'sessionId'>, reque
   JSON.stringify([caller.principal, caller.sessionId, requestKey])
 
 interface ComponentLibraryParts {
-  appData: Pick<AppData, 'read' | 'update'>
+  stored: ProfileDocument
   /** Ob zwei Schreibweisen dieselbe Umgebung meinen. */
   sameEnvironment(stored: string, asked: string): boolean
 }
@@ -86,7 +84,7 @@ export function createComponentLibrary(parts: ComponentLibraryParts) {
 
   function stored(): Stored {
     try {
-      return readStored(parts.appData.read(FILE))
+      return readStored(parts.stored.read())
     } catch {
       return {}
     }
@@ -117,7 +115,7 @@ export function createComponentLibrary(parts: ComponentLibraryParts) {
     let result: true | Refusal<'conflict' | 'limit_exceeded'> = true
     let written = false
     try {
-      parts.appData.update(FILE, (current) => {
+      parts.stored.update((current) => {
         const all = readStored(current)
         const key = keyOf(all, environment)
         const raw = all[key] ?? []

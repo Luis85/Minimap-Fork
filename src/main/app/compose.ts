@@ -55,7 +55,7 @@ import { createImageResources } from '../page/image-resources'
 import { handleSchemes, schemeParts } from './scheme-parts'
 import { hostOf } from './extension-host-parts'
 import { environmentEventSources } from './event-sources'
-import { guardEveryPage } from '../page/page-guards'
+import { anyGuest, guardEveryPage } from '../page/page-guards'
 import { startHeadless, type HeadlessRun } from './headless'
 import { followWorkflow } from '../workflow'
 import { workContextParts, workContextStorage } from './work-context-parts'
@@ -89,8 +89,6 @@ function build(parts: AppParts, shell: AppShell<AppIpcEvent>, failure: StartFail
     dialog.fatal(messages().dialogs.appStart.failed, messages().dialogs.appStart.detail(reason, appFiles.logFolder()))
   const profile = parts.profile(appFiles.file, log, pathPlatformFor(platform.id))
   const { reviews: reviewProfile, boardConfig } = profile
-  // Übergang: Die Speicher der Interaktionsseiten lesen die App-Daten noch direkt, bis sie eigene Profil-Ports haben.
-  const appData = parts.appData(appFiles.file, log)
   // Die Beiträge der Erweiterungen zu Beenden, Hintergrund, Sessions, offenen Ordnern und Tray: Der Zusammenbau
   // fragt nur diesen Behälter (erweiterungen/05). Die Haupt-Teile melden sich mit ihren Routen an.
   // Dazu der Tray der App (ADR 0025), dem Erweiterungen Abschnitte zuliefern.
@@ -99,7 +97,7 @@ function build(parts: AppParts, shell: AppShell<AppIpcEvent>, failure: StartFail
     parts.appTray,
     { windows: () => windows, quitting: () => quitting, autopilot: () => autopilot, folders: () => hosted },
     (entry, value) => broadcast(entry, value),
-    { host: parts.pluginPorts.interactionsTool?.(appFiles), appData }
+    { host: parts.pluginPorts.interactionsTool?.(appFiles), sessionFiles: profile.interactions.sessions }
   )
   const { preferences, providers, agentProvider, nativeProvider, previousWriter, ownership, session, policy } =
     composeProviders(
@@ -125,8 +123,6 @@ function build(parts: AppParts, shell: AppShell<AppIpcEvent>, failure: StartFail
   const { events, ownEvents, liveEvents, localEvents } = createEvents(scopeOf, log.error, eventJournal)
   // Die Gäste gehören dem Kern (erweiterungen/30): Die Chat-Vorschau läuft ohne Studio, das Studio meldet sich an.
   const guests = own(createGuests({ parts, watcher, log, tabStore: profile.windows.tabs, scopeOf }))
-  // Gäste des Studios und der Erweiterungen (Interaktionsseiten) setzen ihre Policy selbst (S9).
-  const isGuest = (page: Pick<WindowConnection, 'pageId'>) => guests.studio.isGuest(page) || contributions.isGuest(page)
   // Die Terminals und der Zugang zu den Sessions: ein Zustand für alle Fenster (sessions/48).
   const terminals = createTerminals({
     ownership,
@@ -247,15 +243,8 @@ function build(parts: AppParts, shell: AppShell<AppIpcEvent>, failure: StartFail
       onFocus: (listener) => shell.on('browser-window-focus', listener),
       log
     },
-    // Vor jedem Wecken neue Tokens: Werkzeugsätze und `minimap-interactions` (Q96).
-    {
-      files,
-      dialog,
-      scopeOf,
-      sessionTools: capabilities,
-      wakeInteractions: (id) => contributions.interactionSessions.wake(id),
-      directTerminalOf: session.directTerminalOf
-    }
+    // Vor jedem Wecken neue Tokens: Werkzeugsätze und `minimap-interactions` (Q96, aus `contributions`).
+    { files, dialog, scopeOf, sessionTools: capabilities, contributions, directTerminalOf: session.directTerminalOf }
   )
   own(sessions)
   const chat = registeredChat(providers, nativeProvider.id, policy.allows)
@@ -318,8 +307,6 @@ function build(parts: AppParts, shell: AppShell<AppIpcEvent>, failure: StartFail
   function handleRequests(): void {
     const contextFiles = { appFiles, gitFiles, files, own, parts, platform, cli }
     const dependencies: RouteDependencies = {
-      appData,
-      interactionsTool: contributions.interactionSessions,
       automaticReview: own(
         wireReviews({ board, boardConfig, reviewProfile, nativeSessions, files, registry, events, log, git })
       ),
@@ -407,9 +394,9 @@ function build(parts: AppParts, shell: AppShell<AppIpcEvent>, failure: StartFail
   own(scopes.track(shell))
   // Kein Weg weg von der App, kein neues Fenster, kein `webview`: für jede Seite an einer Stelle (security/07).
   // Gäste des Studios und der Erweiterungen (Interaktionsseiten) sind ausgenommen: Ihre Policy setzt ihr Host (S9).
-  own(guardEveryPage(shell, isGuest))
+  own(guardEveryPage(shell, anyGuest(guests.studio, contributions)))
   // Die Rahmen der HTML-Vorschau kommen nur zu einem gültigen Ticket; ein Link wird zur Anfrage (html-vorschau 4.3).
-  own(guardPreviewFrames(shell, { tickets: previewTickets, log, isGuest }))
+  own(guardPreviewFrames(shell, { tickets: previewTickets, log, isGuest: anyGuest(guests.studio, contributions) }))
   // Beim Beenden: Terminals trennen, währenddessen die Aufzeichnung speichern,
   // dann höchstens `quitWaitMs` auf die Terminals warten.
   const meanwhile = [{ name: 'diagnostics.stop', shutdown: diagnostics.finishDiagnostics }]

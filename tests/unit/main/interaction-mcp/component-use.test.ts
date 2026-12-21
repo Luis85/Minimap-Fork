@@ -18,6 +18,7 @@ import { frameQuestionOf } from '@src/shared/interactions/frame-question'
 import { memoryAppData } from '../../../fakes/app-data'
 import { memoryInteractionStore } from '../../../fakes/interaction-store'
 import { sessionB, startHarness, type Harness } from './harness'
+import { interactionProfileOf } from '@tests/fakes/interaction-profile'
 
 const T0 = Date.parse('2026-12-20T10:00:00Z')
 let controller: StoredController
@@ -45,7 +46,10 @@ beforeEach(async () => {
     { now: () => T0, newId: () => interactionIdFrom(`i${++ids}`)!, newEventId: () => eventIdFrom(`e${ids}`)! },
     memoryInteractionStore(() => T0).store
   )
-  const library = createComponentLibrary({ appData: memoryAppData().appData, sameEnvironment: (a, b) => a === b })
+  const library = createComponentLibrary({
+    stored: interactionProfileOf(memoryAppData().appData).components,
+    sameEnvironment: (a, b) => a === b
+  })
   harness = await startHarness(layers(controller, library))
 })
 
@@ -131,7 +135,10 @@ describe('Verwendung einer eigenen Komponente (Ticket 60)', () => {
     })
     expect(controller.book().interactions).toEqual({})
     // Eine andere Umgebung sieht die Definition nicht: gleich wie eine unbekannte.
-    const library = createComponentLibrary({ appData: memoryAppData().appData, sameEnvironment: (a, b) => a === b })
+    const library = createComponentLibrary({
+      stored: interactionProfileOf(memoryAppData().appData).components,
+      sameEnvironment: (a, b) => a === b
+    })
     const layer = layers(controller, library)
     const signal = new AbortController().signal
     const callerIn = (environmentId: string) => ({
@@ -210,7 +217,10 @@ describe('Angebot im Katalog (Ticket 60)', () => {
         return { value: { ...value, contentTypes: value.contentTypes.filter((type) => type !== 'component') } }
       }
     }
-    const library = createComponentLibrary({ appData: memoryAppData().appData, sameEnvironment: (a, b) => a === b })
+    const library = createComponentLibrary({
+      stored: interactionProfileOf(memoryAppData().appData).components,
+      sameEnvironment: (a, b) => a === b
+    })
     const other = await startHarness(layers(without, library))
     try {
       const older = await other.agent()

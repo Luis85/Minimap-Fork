@@ -19,7 +19,7 @@ import * as v from 'valibot'
 import type { AbsolutePath, SessionId } from '../../shared/brands'
 import { interactionsMcpConfig, interactionsMcpServers } from '../../shared/interactions/mcp'
 import { NO_MCP_SERVERS } from '../../shared/mcp/server-switch'
-import { APP_FILES, type AppData } from '../ports/app-data'
+import type { ProfileDocument } from '../ports/interaction-profile'
 import type { InteractionSessions, InteractionSessionStart } from '../ports/interaction-launch'
 import type { Logger } from '../ports/logger'
 import type { LocalToolHost, StudioPipeListener } from '../ports/studio-tool'
@@ -42,7 +42,8 @@ interface SessionToolParts {
   enabled(environmentPath: AbsolutePath): boolean
   host: LocalToolHost
   gateway: InteractionGateway
-  appData: AppData
+  /** Welche Session welche Datei hat (`InteractionProfile.sessions`). */
+  sessionFiles: ProfileDocument
   /** Die Pipe des Servers, geteilt mit den nativen Läufen (`launch.ts`). */
   listen(): Promise<StudioPipeListener | undefined>
   /** Das Aufräumen beim Start; erst danach entsteht eine Datei. */
@@ -51,9 +52,9 @@ interface SessionToolParts {
 }
 
 /** Welche Session welche Datei hat; unlesbar keine. */
-function sessionsIn(appData: AppData): Record<string, Entry> {
+function sessionsIn(sessionFiles: Pick<ProfileDocument, 'read'>): Record<string, Entry> {
   try {
-    return readSessionConfigs(appData.read(APP_FILES.interactionSessions), entrySchema, MAX_SESSIONS)
+    return readSessionConfigs(sessionFiles.read(), entrySchema, MAX_SESSIONS)
   } catch {
     return {}
   }
@@ -66,11 +67,11 @@ function sessionsIn(appData: AppData): Record<string, Entry> {
  */
 export function disarmInteractionSession(parts: {
   host: Pick<LocalToolHost, 'writeConfig'>
-  appData: AppData
+  sessionFiles: Pick<ProfileDocument, 'read'>
   log: Pick<Logger, 'error'>
 }): (session: SessionId) => Promise<void> {
   return async (session) => {
-    const entry = sessionsIn(parts.appData)[session]
+    const entry = sessionsIn(parts.sessionFiles)[session]
     if (!entry) return
     const path = await parts.host.writeConfig(entry.key, NO_MCP_SERVERS).catch(() => ({ reason: 'failed' as const }))
     if (typeof path !== 'string') parts.log.error('Datei von minimap-interactions vor dem Wecken leeren', path.reason)
@@ -78,15 +79,15 @@ export function disarmInteractionSession(parts: {
 }
 
 export function createInteractionSessionTool(parts: SessionToolParts): InteractionSessions {
-  const { host, gateway, appData, log } = parts
+  const { host, gateway, sessionFiles, log } = parts
   /** Der jüngste Grant je Datei; ein neuer ersetzt ihn. */
   const current = new Map<string, string>()
 
-  const sessions = () => sessionsIn(appData)
+  const sessions = () => sessionsIn(sessionFiles)
 
   const remember = (session: SessionId, entry: Entry): void => {
     try {
-      appData.update(APP_FILES.interactionSessions, (now) => withSessionConfig(now, session, entry, MAX_SESSIONS))
+      sessionFiles.update((now) => withSessionConfig(now, session, entry, MAX_SESSIONS))
     } catch (error) {
       log.error('Session mit Server minimap-interactions merken', error)
     }

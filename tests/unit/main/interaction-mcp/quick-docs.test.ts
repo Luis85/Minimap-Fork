@@ -27,6 +27,7 @@ import { isRecord } from '@src/shared/util/as-object'
 import { memoryAppData } from '../../../fakes/app-data'
 import { memoryInteractionStore } from '../../../fakes/interaction-store'
 import { startHarness, type Harness } from './harness'
+import { interactionProfileOf } from '@tests/fakes/interaction-profile'
 
 const T0 = Date.parse('2026-12-19T10:00:00Z')
 let controller: StoredController
@@ -44,7 +45,10 @@ beforeEach(async () => {
     memoryInteractionStore(() => T0).store
   )
   // Wie in der App: eigene Komponenten (Ticket 59) und ihre Verwendungen (Ticket 60) vor dem Controller.
-  const library = createComponentLibrary({ appData: memoryAppData().appData, sameEnvironment: (a, b) => a === b })
+  const library = createComponentLibrary({
+    stored: interactionProfileOf(memoryAppData().appData).components,
+    sameEnvironment: (a, b) => a === b
+  })
   const uses = createComponentUses({ controller, library })
   harness = await startHarness(createDocs({ controller: createComponents({ controller: uses, library }) }))
 })

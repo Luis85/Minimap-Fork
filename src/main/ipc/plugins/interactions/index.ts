@@ -17,7 +17,7 @@ import { interactionsWithContract } from '../../../../shared/plugins/interaction
 import type { AppFiles } from '../../../host'
 import type { ConnectionScopes } from '../../../page/connection-scope'
 import { broadcaster } from '../../../page/publish'
-import type { AppData } from '../../../ports/app-data'
+import type { InteractionProfile } from '../../../ports/interaction-profile'
 import type { StudioProfile } from '../../../ports/studio-profile'
 import type { HostPlatform } from '../../../ports/host-platform'
 import type { Logger } from '../../../ports/logger'
@@ -60,7 +60,8 @@ import { studioExchangeOf } from './studio-exchange'
 interface InteractionParts {
   ports: InteractionPorts
   platform: Pick<HostPlatform, 'id'>
-  appData: AppData
+  /** Die Dateien der Erweiterung im Profil (`Profile.interactions`). */
+  interactionProfile: InteractionProfile
   /** Die Zuordnung Prototyp → Session des Studios (Ticket 20). */
   studioProfile: Pick<StudioProfile, 'assignments'>
   appFiles: AppFiles
@@ -90,14 +91,14 @@ function provideInteractions(parts: InteractionParts, { own }: PluginScope) {
   // Eigene Vorlagen (Ticket 23): persönlich und je Projekt in den App-Daten, Team im Repository; jedes Lesen prüft.
   const pathPlatform = pathPlatformFor(parts.platform.id)
   const library = createTemplateLibrary({
-    appData: parts.appData,
+    stored: parts.interactionProfile.templates,
     files: parts.files,
     sameEnvironment: (stored, asked) => sameFolder(stored, asked, pathPlatform)
   })
   const core = composeInteractions(
     { ...parts.ports, platform: parts.platform },
     {
-      appData: parts.appData,
+      profile: parts.interactionProfile,
       appFiles: parts.appFiles,
       log: parts.log,
       own,
@@ -139,7 +140,7 @@ function provideInteractions(parts: InteractionParts, { own }: PluginScope) {
   // Designregeln einer Stilauswahl ins Studio (Ticket 48), nur nach Vorschau; ins Projekt über `adoption`.
   const rules = createStyleRules({ studio: exchange, words: () => messages().interactions.styleChecks.rules })
   // Verknüpfungen von Hand mit Feature und Ticket (Ticket 19): nur in den App-Daten, nie im Projekt.
-  const links = createManualLinks(parts.appData)
+  const links = createManualLinks(parts.interactionProfile.links)
   const linksChanged = () => broadcast(interactionLinks.changed, {})
   // Angeheftet (Ticket 23): Eine gelöste geschlossene Frage verschwindet aus der Liste, darum liest jedes Fenster
   // auch seine Fragen neu.

@@ -1,4 +1,3 @@
-import type { AppData } from '../../ports/app-data'
 import type { NativeExtensions } from '../../ports/native-extensions'
 /**
  * Alle Routen der App an einer Stelle. Je Bereich prüft `router.area` beim Übersetzen, dass jeder Eintrag einen
@@ -53,7 +52,6 @@ import type { CoreContributions } from '../plugins/contributions'
 import type { ExtensionToolAnswers } from '../plugins/extension-tool-answers'
 import type { CoreApiClient } from '../plugins/core-context'
 import { pluginEventCatalog } from '../plugins/plugin-events'
-import type { InteractionSessions } from '../../ports/interaction-launch'
 import { switchMainPlugins } from '../plugins/switch'
 import { createSwitchOff } from '../plugins/switch-off'
 import { routeEnvironments } from './environments'
@@ -105,8 +103,6 @@ import type { EventJournal } from '../../ports/event-journal'
  * `ImportSources`: Quelle und Planer von „Anforderungen importieren“ (workflow-board/60).
  */
 export interface RouteDependencies extends ImportSources, ProfileRoutes {
-  /** Übergang: der rohe Speicher für die Erweiterung Interaktionsseiten, bis sie eigene Profil-Ports hat. */
-  appData: AppData
   /** Die Abos der Ereignisse des Katalogs je Verbindung (erweiterungen/14). */
   liveEvents: Pick<LiveEvents, 'subscribe' | 'ack'>
   /** Das Journal der Ereignisse zum Nachlesen (erweiterungen/15). */
@@ -222,8 +218,6 @@ export interface RouteDependencies extends ImportSources, ProfileRoutes {
   extensionToolAnswers: Pick<ExtensionToolAnswers, 'answer' | 'folderOf' | 'keyOf' | 'connectEvents'>
   /** Ob die App gerade endet (`quitFlow`). */
   quitting(): boolean
-  /** Der Server `minimap-interactions` für Starts aus dem Dialog im Terminal und Hintergrund (Q96). */
-  interactionsTool?: Pick<InteractionSessions, 'start'>
   /** Die Ports, die nur Erweiterungen brauchen (`AppParts.pluginPorts`, erweiterungen/05). */
   ports: PluginPorts
   /** Der Behälter für die Beiträge der Erweiterungen zu Diensten des Kerns (erweiterungen/05). */
@@ -245,7 +239,9 @@ function sessionRouteParts(
     ...parts,
     holdBackground: parts.list?.holdBackground,
     chatAllowed: setupAllowed,
-    terminalAllowed: parts.policy?.terminal
+    terminalAllowed: parts.policy?.terminal,
+    // Der Server `minimap-interactions` für Starts aus dem Dialog im Terminal und Hintergrund (Q96).
+    interactionsTool: parts.contributions?.interactionSessions
   }
 }
 function connectExtensionEvents(parts: RouteDependencies, accepted: (event: CoreEvent) => boolean) {

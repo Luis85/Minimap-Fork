@@ -12,6 +12,7 @@ import { memoryAppData } from '@tests/fakes/app-data'
 import { fakePage } from '@tests/fakes/connection'
 import { routeHarness } from '@tests/support/route-harness'
 import { opened, owner } from '../../../shared/interactions/interactions.testutil'
+import { interactionProfileOf } from '@tests/fakes/interaction-profile'
 
 const here = fakePage(1)
 const elsewhere = fakePage(2)
@@ -26,7 +27,7 @@ function setup() {
   const changed = vi.fn()
   const route = routeHarness<WindowConnection>((router) =>
     routeInteractionLinks(router, {
-      links: createManualLinks(appData),
+      links: createManualLinks(interactionProfileOf(appData).links),
       registry: {
         environmentOf: (sender: Pick<WindowConnection, 'id'>) => {
           const path = paths[sender.id]

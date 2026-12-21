@@ -14,6 +14,7 @@ import type { Interaction } from '@src/shared/interactions/interaction'
 import { opened, owner } from '../../../shared/interactions/interactions.testutil'
 import { fakePage } from '@tests/fakes/connection'
 import { fakeNetworkTransport } from '@tests/fakes/network-transport'
+import { interactionProfileOf } from '@tests/fakes/interaction-profile'
 
 const here = fakePage(1)
 const elsewhere = fakePage(2)
@@ -21,7 +22,10 @@ const empty = fakePage(3)
 
 function setup(interactions: Record<string, Interaction> = {}, fileGrants?: FileGrants, networkGrants?: NetworkGrants) {
   const { appData, files } = memoryAppData()
-  const settings = createInteractionSettings(appData, { error: vi.fn() }, 'posix', () => false)
+  const settings = createInteractionSettings(
+    interactionProfileOf(appData, { error: vi.fn() }, 'posix').settings,
+    () => false
+  )
   const changed = vi.fn()
   const access = interactionAccessOf(settings, { available: true, globalDefault: () => false, changed })
   const paths: Record<string, string> = { [here.id]: '/projekt', [elsewhere.id]: '/anders' }

@@ -7,13 +7,12 @@
  */
 import { jsonSettings } from '@src/main/adapters/app-data/settings'
 import { describe, expect, it, vi } from 'vitest'
-import { createInteractionStore } from '@src/main/adapters/app-data/interaction-store'
 import { mainPlugins } from '@src/main/ipc/plugins'
 import { createPluginContributions } from '@src/main/ipc/plugins/contributions'
 import { interactionsMain } from '@src/main/ipc/plugins/interactions'
 import { switchMainPlugins } from '@src/main/ipc/plugins/switch'
 import { createConnectionScopes } from '@src/main/page/connection-scope'
-import { APP_FILES, type AppData } from '@src/main/ports/app-data'
+import { APP_FILES } from '@src/main/ports/app-data'
 import { createSettings } from '@src/main/settings'
 import { absolutePath as at } from '@src/shared/brands'
 import { messages } from '@src/shared/i18n/current'
@@ -31,6 +30,7 @@ import { fakeInteractionPackages } from '@tests/fakes/interaction-packages'
 import { fakeNetworkTransport } from '@tests/fakes/network-transport'
 import { fakePackageDrafts } from '@tests/fakes/package-drafts'
 import { memoryFiles } from '@tests/fakes/memory-files'
+import { interactionProfileOf } from '@tests/fakes/interaction-profile'
 
 const run = { cwd: at('/projekt'), sessionId: sid('11111111-1111-4111-8111-111111111111'), runId: 'r1' }
 
@@ -60,13 +60,12 @@ function setUp({ tool = true, enabled = true, extra = {} as Record<string, unkno
   const log = { error: vi.fn(), warn: vi.fn(), info: vi.fn() }
   const parts = {
     ports: {
-      interactionStore: (data: AppData) => createInteractionStore(data),
       canonicalPath: async (path: string) => path,
       ...(tool && { interactionsTool: () => host }),
       ...extra
     },
     platform: { id: 'linux' },
-    appData,
+    interactionProfile: interactionProfileOf(appData, log, 'posix'),
     // Die Teamvorlagen (Ticket 23) liest der Katalog aus dem Projekt; hier gibt es keine.
     files: memoryFiles({}),
     appFiles: { file: (name: string) => `/profil/${name}` },

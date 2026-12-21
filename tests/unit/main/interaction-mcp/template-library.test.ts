@@ -10,6 +10,7 @@ import type { InteractionTemplate, UserTemplateScope } from '@src/shared/interac
 import { memoryAppData } from '@tests/fakes/app-data'
 import { memoryFiles } from '@tests/fakes/memory-files'
 import { opened } from '../../shared/interactions/interactions.testutil'
+import { interactionProfileOf } from '@tests/fakes/interaction-profile'
 
 const made = (origin: UserTemplateScope, name: string, version = 1): InteractionTemplate => {
   const template = cleanTemplate(opened(), { origin, name, version })
@@ -40,7 +41,11 @@ function setup(repository: Record<string, string> = {}) {
     }
   }
   const removed: { entry: string; expect?: { version: string } }[] = []
-  const library = createTemplateLibrary({ appData, files, sameEnvironment: (a, b) => a === b })
+  const library = createTemplateLibrary({
+    stored: interactionProfileOf(appData).templates,
+    files,
+    sameEnvironment: (a, b) => a === b
+  })
   return { library, stored, disk, removed }
 }
 

@@ -17,19 +17,27 @@ import { fakePage } from '@tests/fakes/connection'
 import { memoryFiles } from '@tests/fakes/memory-files'
 import { routeHarness } from '@tests/support/route-harness'
 import { opened, owner } from '../../../shared/interactions/interactions.testutil'
+import { interactionProfileOf } from '@tests/fakes/interaction-profile'
 
 const here = fakePage(1)
 const elsewhere = fakePage(2)
 
 function setup(repository: Record<string, string> = {}, withComponents = true) {
   const { appData } = memoryAppData()
-  const components = createComponentLibrary({ appData, sameEnvironment: (a, b) => a === b })
+  const components = createComponentLibrary({
+    stored: interactionProfileOf(appData).components,
+    sameEnvironment: (a, b) => a === b
+  })
   const disk = memoryFiles(repository)
   const files = {
     list: disk.list.bind(disk),
     readText: disk.readText.bind(disk)
   } as Pick<EnvironmentFiles, 'list' | 'readText' | 'makeFolder' | 'createExclusive' | 'remove'>
-  const library = createTemplateLibrary({ appData, files, sameEnvironment: (a, b) => a === b })
+  const library = createTemplateLibrary({
+    stored: interactionProfileOf(appData).templates,
+    files,
+    sameEnvironment: (a, b) => a === b
+  })
   const mine = { ...opened(undefined, 'i1'), owner: { ...owner, environmentId: '/projekt' } }
   const foreign = { ...opened(undefined, 'i2'), owner: { ...owner, environmentId: '/anders' } }
   const book: Record<string, Interaction> = { i1: mine, i2: foreign }

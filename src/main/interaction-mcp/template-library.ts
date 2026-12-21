@@ -17,10 +17,8 @@ import { refuse, type Refusal } from '../../shared/interactions/reasons'
 import type { InteractionTemplate, UserTemplateScope } from '../../shared/interactions/templates'
 import { checkTemplate, latestOf, MAX_USER_TEMPLATES } from '../../shared/interactions/templates/library'
 import { isRecord } from '../../shared/util/as-object'
-import { APP_FILES, type AppData } from '../ports/app-data'
+import type { ProfileDocument } from '../ports/interaction-profile'
 import type { EnvironmentFiles } from '../ports/environment-files'
-
-const FILE = APP_FILES.interactionTemplates
 
 /** Der Ordner der Teamvorlagen im Repository. */
 const TEAM_FOLDER = childEntry(ROOT_ENTRY, '.minimap', 'templates')
@@ -55,7 +53,7 @@ interface LibraryListing {
 }
 
 interface LibraryParts {
-  appData: Pick<AppData, 'read' | 'update'>
+  stored: ProfileDocument
   files: Pick<EnvironmentFiles, 'list' | 'readText' | 'makeFolder' | 'createExclusive' | 'remove'>
   /** Ob zwei Schreibweisen dieselbe Umgebung meinen. */
   sameEnvironment(stored: string, asked: string): boolean
@@ -88,7 +86,7 @@ const teamEntry = (template: InteractionTemplate): EntryPath | undefined =>
 export function createTemplateLibrary(parts: LibraryParts) {
   function stored(): Stored {
     try {
-      return readStored(parts.appData.read(FILE))
+      return readStored(parts.stored.read())
     } catch {
       return readStored(undefined)
     }
@@ -174,7 +172,7 @@ export function createTemplateLibrary(parts: LibraryParts) {
   ): true | Refusal<'limit_exceeded' | 'unavailable'> {
     let result: true | Refusal<'limit_exceeded'> = true
     try {
-      parts.appData.update(FILE, (current) => {
+      parts.stored.update((current) => {
         const all = readStored(current)
         const key = projectKey(all, environment)
         const list = origin === 'personal' ? all.personal : (all.projects[key] ?? [])
@@ -231,7 +229,7 @@ export function createTemplateLibrary(parts: LibraryParts) {
       return true
     }
     try {
-      parts.appData.update(FILE, (current) => {
+      parts.stored.update((current) => {
         const all = readStored(current)
         const keep = (entry: unknown) => !isRecord(entry) || entry['id'] !== id
         const key = projectKey(all, environment)

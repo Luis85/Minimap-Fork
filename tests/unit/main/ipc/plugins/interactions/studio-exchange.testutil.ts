@@ -4,7 +4,6 @@
  * eingelöste Bindung der Session und die Dateien der Umgebung im Speicher.
  */
 import { vi } from 'vitest'
-import { createInteractionStore } from '@src/main/adapters/app-data/interaction-store'
 import type { AppFiles } from '@src/main/host'
 import { createLiveGrants } from '@src/main/interaction-frame/live-grants'
 import { createStudioExchange } from '@src/main/interaction-frame/studio-exchange'
@@ -22,6 +21,7 @@ import { fakeInteractionPackages } from '@tests/fakes/interaction-packages'
 import { fakeNetworkTransport } from '@tests/fakes/network-transport'
 import { fakePackageDrafts } from '@tests/fakes/package-drafts'
 import { sid } from '@tests/fakes/session-id'
+import { interactionProfileOf } from '@tests/fakes/interaction-profile'
 
 export const ENV = absolutePath('/projekt')
 export const SESSION = sid('11111111-1111-4111-8111-111111111111')
@@ -126,14 +126,13 @@ export async function exchangeSetup(
   const core = composeInteractions(
     {
       platform: { id: 'linux' },
-      interactionStore: (data) => createInteractionStore(data),
       canonicalPath: async (path) => path,
       interactionPackages: () => ({ ...fakeInteractionPackages(), read: vi.fn(), ...drafts }),
       interactionFileCopies: () => copies,
       networkTransport: () => net.transport
     },
     {
-      appData: memoryAppData().appData,
+      profile: interactionProfileOf(memoryAppData().appData),
       appFiles: {} as AppFiles,
       log,
       own: new Scope(log).own,

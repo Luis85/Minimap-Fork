@@ -16,10 +16,7 @@ import {
   type ActivationChoice
 } from '../../shared/interactions/activation'
 import type { InteractionAccessState } from '../../shared/contract/interaction-access'
-import type { PathPlatform } from '../../shared/path-containment'
-import { APP_FILES, type AppData } from '../ports/app-data'
-import type { Logger } from '../ports/logger'
-import { folderEntries } from '../adapters/app-data/folder-entries'
+import type { FolderDocument } from '../ports/interaction-profile'
 
 interface InteractionSettings {
   /** Die gespeicherte Wahl der Umgebung. */
@@ -35,13 +32,11 @@ interface InteractionSettings {
 }
 
 export function createInteractionSettings(
-  appData: AppData,
-  log: Pick<Logger, 'error'>,
-  platform: PathPlatform,
+  /** Je Umgebung die Wahl (`InteractionProfile.settings`). */
+  entries: FolderDocument,
   /** Die globale Vorgabe; ohne aus. */
   globalDefault: () => boolean = () => false
 ): InteractionSettings {
-  const entries = folderEntries(appData, APP_FILES.interactionSettings, { platform, log, name: 'interaction-settings' })
   const choice = (environmentPath: string) => storedChoiceOf(entries.read(environmentPath))
   const activation = (environmentPath: string) =>
     resolveActivation({ choice: choice(environmentPath), globalDefault: globalDefault() })

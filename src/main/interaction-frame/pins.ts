@@ -6,19 +6,17 @@
 import { MAX_PINS, readPin, type PinKind } from '../../shared/interactions/pins'
 import { refuse, type Refusal } from '../../shared/interactions/reasons'
 import { isRecord } from '../../shared/util/as-object'
-import { APP_FILES, type AppData } from '../ports/app-data'
+import type { ProfileDocument } from '../ports/interaction-profile'
 
-const FILE = APP_FILES.interactionPins
-
-function readSafely(appData: Pick<AppData, 'read'>): unknown {
+function readSafely(saved: Pick<ProfileDocument, 'read'>): unknown {
   try {
-    return appData.read(FILE)
+    return saved.read()
   } catch {
     return undefined
   }
 }
 
-export function createInteractionPins(appData: Pick<AppData, 'read' | 'update'>) {
+export function createInteractionPins(saved: ProfileDocument) {
   /**
    * Der gespeicherte Stand, einmal gelesen und nach jedem Schreiben neu: Nur dieses Modul schreibt die Datei, und
    * der Rahmen fragt beim Auflisten je geschlossener Frage (`has`). Ein unlesbarer Stand gilt als leer.
@@ -26,7 +24,7 @@ export function createInteractionPins(appData: Pick<AppData, 'read' | 'update'>)
   let cached: Record<string, unknown> | undefined
   const stored = (): Record<string, unknown> => {
     if (cached) return cached
-    const raw = readSafely(appData)
+    const raw = readSafely(saved)
     cached = isRecord(raw) ? raw : {}
     return cached
   }
@@ -51,7 +49,7 @@ export function createInteractionPins(appData: Pick<AppData, 'read' | 'update'>)
   function set(id: string, kind: PinKind | undefined): { kind?: PinKind } | Refusal<'limit_exceeded' | 'unavailable'> {
     let result: { kind?: PinKind } | Refusal<'limit_exceeded'> = {}
     try {
-      appData.update(FILE, (current) => {
+      saved.update((current) => {
         const all = isRecord(current) ? current : {}
         const { [id]: _old, ...others } = all
         if (kind === undefined) return others
