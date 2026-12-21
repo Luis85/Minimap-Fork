@@ -74,8 +74,9 @@ const turnEntries: CallEntry[] = [
   setting('permissions', 'permissions', 'call', undefined),
   allowlist,
   ...endpoint,
-  // Nur der verifizierte Turn liefert diese einmalige Zuordnung, kein geerbter Client.
-  variable('inbox-turn', 'MINIMAP_INBOX_TURN')
+  // Nur der verifizierte Turn liefert diese einmalige Zuordnung, kein geerbter Client; geheim wie in `env-catalog.ts`
+  // und im Weg `minimap.inbox` (cli-aufrufe/20).
+  variable('inbox-turn', 'MINIMAP_INBOX_TURN', true)
 ]
 
 /**

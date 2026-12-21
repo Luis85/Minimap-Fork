@@ -1,6 +1,7 @@
 /** Der Aufrufkatalog (cli-aufrufe/02, ADR 0045): eindeutige Kennungen, jeder Text in beiden Sprachen. */
 import { expect, it } from 'vitest'
 import { CLI_CALL_PATHS } from '@src/shared/cli-calls/catalog'
+import { ENV_CATALOG, ENV_HANDOFFS } from '@src/shared/env-catalog'
 import { de } from '@src/shared/i18n/de'
 import { en } from '@src/shared/i18n/en'
 
@@ -35,4 +36,15 @@ it('führt --safe-mode als Richtlinie mit Vorgabe „entfernt“, Allowlist und 
     ['MINIMAP_AGENT_TOKEN', 'protocol', true],
     ['MINIMAP_AGENT_DOOR', 'protocol', false]
   ])
+})
+
+it('hält jede eigene Variable so geheim wie das Verzeichnis der Umgebung (env-catalog), in jedem Weg', () => {
+  const known: Record<string, { secret: boolean }> = { ...ENV_CATALOG, ...ENV_HANDOFFS }
+  const entries = CLI_CALL_PATHS.flatMap((path) =>
+    path.entries
+      .filter((entry) => entry.kind === 'env' && known[entry.name])
+      .map((entry) => [path.id, entry.name, entry.secret ?? false] as const)
+  )
+  expect(entries.some(([path, name]) => path === 'claude.turn' && name === 'MINIMAP_INBOX_TURN')).toBe(true)
+  for (const [path, name, secret] of entries) expect(secret, path + ' ' + name).toBe(known[name]!.secret)
 })
