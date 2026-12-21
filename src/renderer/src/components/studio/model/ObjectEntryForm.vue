@@ -7,11 +7,14 @@ import { valueIssue, type ObjectEntry, type ObjectType } from '../../../../../sh
 const props = defineProps<{ type: ObjectType; current?: ObjectEntry | undefined; entries: ObjectEntry[] }>()
 const emit = defineEmits<{ save: [row: ObjectEntry]; cancel: [] }>()
 const t = useObjectMessages()
+const basis = () => JSON.stringify([props.type, props.current])
+const before = basis()
+const changed = computed(() => basis() !== before)
 const title = ref(props.current?.title ?? '')
 const values = ref<Record<string, string>>({ ...props.current?.values })
 
 const issues = computed(() => props.type.fields.map((f) => valueIssue(props.entries, f, values.value[f.id])))
-const invalid = computed(() => !title.value.trim() || issues.value.some(Boolean))
+const invalid = computed(() => changed.value || !title.value.trim() || issues.value.some(Boolean))
 function save() {
   if (invalid.value) return
   emit('save', {
@@ -25,6 +28,7 @@ function save() {
 </script>
 <template>
   <form @submit.prevent="save">
+    <p v-if="changed" role="alert">{{ t.changed }}</p>
     <label>{{ t.name }}<input v-model="title" required /></label>
     <label v-for="(f, i) in type.fields" :key="f.id">
       {{ f.title }}

@@ -56,6 +56,20 @@ export function objectTypes(model: string) {
   return readObjects(model)?.types.map(({ id, title }) => ({ id, title })) ?? []
 }
 
+/** Nur typisierte, tatsächlich gesetzte Verweise zählen. Die zu löschende Zeile
+ * selbst hinterlässt auch bei einem Selbstverweis keine verwaiste Kante. */
+export function incomingReferences(model: ObjectModel, target: ObjectEntry) {
+  const fields = new Map(
+    model.types.map((type) => [type.id, type.fields.filter((f) => f.kind === 'reference' && f.target === target.type)])
+  )
+  return model.entries.flatMap((source) => {
+    if (source.id === target.id) return []
+    return (fields.get(source.type) ?? [])
+      .filter((f) => source.values[f.id] === target.id)
+      .map((f) => ({ entry: source.id, title: source.title, field: f.id, name: f.title }))
+  })
+}
+
 export function newField(): ObjectField {
   return { id: crypto.randomUUID(), title: '', kind: 'text', required: false, target: '' }
 }

@@ -3,6 +3,7 @@ import { computed, nextTick, ref, watch } from 'vue'
 import { useObjectMessages } from '../../../composables/use-object-messages'
 import type { ObjectModel, ObjectType, ObjectField, ObjectEntry } from '../../../../../shared/studio/ecs-objects'
 import ObjectEntryForm from './ObjectEntryForm.vue'
+import ObjectEntryActions from './ObjectEntryActions.vue'
 const props = defineProps<{
   data: ObjectModel
   type: ObjectType
@@ -59,8 +60,7 @@ watch(permitted, reset)
 watch(
   () => props.data,
   () => {
-    editing.value = false
-    if (!current.value && selected.value) reset()
+    if (!current.value && selected.value && !editing.value) reset()
     if (!props.type.fields.some((f) => f.id === field.value)) field.value = ''
   }
 )
@@ -88,6 +88,11 @@ function save(row: ObjectEntry) {
   selected.value = row.id
   editing.value = false
 }
+function remove(json: string) {
+  if (props.allowed) return
+  void back()
+  emit('change', json)
+}
 </script>
 <template>
   <ObjectEntryForm
@@ -108,12 +113,19 @@ function save(row: ObjectEntry) {
         <dd>{{ display(current, f) }}</dd></template
       >
     </dl>
-    <button v-if="!allowed" type="button" @click="editing = true">{{ t.edit }}</button>
+    <ObjectEntryActions
+      :current="current"
+      :data="data"
+      :read-only="!!allowed"
+      @edit="editing = true"
+      @remove="remove"
+    />
   </article>
   <template v-else>
     <header>
       <strong aria-live="polite">{{ t.entries }} · {{ filtered.length }}</strong>
       <button type="button" v-if="!allowed" @click="open('')">{{ t.newEntry }}</button>
+      <small v-else>{{ t.readOnly }}</small>
     </header>
     <nav :aria-label="t.entries">
       <label>{{ t.search }}<input type="search" v-model="search" /></label>
