@@ -18,8 +18,9 @@ import { QUICK_TYPE_NAMES } from '../quick'
  * 21: eigene Komponenten mit define_component unter `definitions` (59);
  * 22: Kurztyp component, eine gespeicherte Definition mit neuem Gegenstand verwenden; Herkunft own (60, Q95).
  * 23: architecture nennt den Auftrag request architecture_order aus bestätigten Hinweisen (52).
+ * 24: der Verweis `link` aus create_interaction im Einstieg (34); content.network noch nicht verfügbar in security (35).
  */
-export const DOCS_VERSION = 23
+export const DOCS_VERSION = 24
 
 export const DOC_TOPICS = [
   'index',

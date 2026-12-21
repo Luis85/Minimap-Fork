@@ -11,6 +11,7 @@ import { readEvent } from '@src/shared/interactions/events'
 import { eventIdFrom, interactionIdFrom, type InteractionId } from '@src/shared/interactions/ids'
 import { INTERACTION_STATES } from '@src/shared/interactions/interaction'
 import { INTERACTION_REASONS } from '@src/shared/interactions/reasons'
+import { interactionLink } from '@src/shared/interactions/terminal-link'
 import { createBookController } from '@src/main/interaction-mcp'
 import type { InteractionController } from '@src/main/ports/interaction-controller'
 import { fakeInteractionController } from '../../../fakes/interaction-controller'
@@ -27,6 +28,8 @@ const view = v.strictObject({
   cursor: counter,
   event: v.optional(event)
 })
+// create_interaction nennt dazu den Verweis für das Terminal (Ticket 34).
+const created = v.strictObject({ ...view.entries, link: v.pipe(v.string(), v.startsWith('minimap://interaction/')) })
 const stateView = v.strictObject({
   interactionId: v.string(),
   version: counter,
@@ -43,7 +46,7 @@ const stateView = v.strictObject({
 const refusal = v.strictObject({ reason: v.picklist(INTERACTION_REASONS), path: v.optional(v.string()) })
 const OUTPUT = {
   get_capabilities: v.looseObject({ contract: v.literal(1), tools: v.array(v.string()) }),
-  create_interaction: view,
+  create_interaction: created,
   update_interaction: stateView,
   wait_for_response: view,
   get_response: v.strictObject({
@@ -173,6 +176,16 @@ describe('Controller auf dem Buch', () => {
     expect((await revoked).structured).toMatchObject({ state: 'pending', cursor: 0 })
     expect(real.book()).toBe(before)
     expect(real.book().interactions[interactionId]?.events).toEqual([])
+  })
+
+  it('create_interaction liefert den Verweis minimap://interaction/<id> für das Terminal (I2)', async () => {
+    harness = await startHarness(book())
+    const agent = await harness.agent()
+    const made = await agent.call('create_interaction', choice('nav-1'))
+    const interactionId = interactionIdFrom(String(made.structured['interactionId']))!
+    expect(made.structured['link']).toBe(interactionLink(interactionId))
+    // Dieselbe Anlage noch einmal (gleicher requestKey) nennt denselben Verweis.
+    expect((await agent.call('create_interaction', choice('nav-1'))).structured['link']).toBe(interactionLink(interactionId))
   })
 
   it('Wiederholung mit gleichem requestKey gibt dieselbe ID, andere Nutzdaten conflict; fremde Sessions zählen getrennt', async () => {

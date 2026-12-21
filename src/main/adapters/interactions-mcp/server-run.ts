@@ -104,8 +104,11 @@ const serverInstructions = (skill: boolean): string =>
  *   Antwort {componentId, version, values}; Herkunft `own` der Definitionen (agent-driven-interactions/60, Q95).
  * 1.60: architecture mit Prüfung der Belege und dem Ereignis request architecture_order aus bestätigten Hinweisen
  *   nach Vorschau, höchstens einmal je Bestätigung (agent-driven-interactions/52).
+ * 1.61: create_interaction nennt `link` (`minimap://interaction/<id>`) für das Terminal (agent-driven-interactions/34);
+ *   get_docs 24 nennt ihn und sagt, dass content.network noch nicht verfügbar ist (35). Auch Terminal- und
+ *   Hintergrund-Starts von Claude bekommen den Server über `--mcp-config` (Q96).
  */
-const SERVER_VERSION = '1.60.0'
+const SERVER_VERSION = '1.61.0'
 
 type Reply = { value: Record<string, unknown> } | Refusal
 const gone: Reply = refuse('unavailable')

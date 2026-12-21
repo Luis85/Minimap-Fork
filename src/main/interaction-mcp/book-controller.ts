@@ -56,6 +56,7 @@ import {
   interactionCapabilities,
   LIST_PAGE_SIZE,
   stateView,
+  withTerminalLink,
   type ListPage,
   type ResponsePage
 } from '../../shared/interactions/mcp-results'
@@ -316,7 +317,7 @@ export function createBookController(parts: BookControllerParts, keeping: BookKe
       case 'get_capabilities':
         return capabilities(request.input)
       case 'create_interaction':
-        return create(caller, request.input, signal)
+        return withTerminalLink(await create(caller, request.input, signal))
       case 'update_interaction':
         return restoredWrite(caller, () => reviseInBook(book, ownerOf(caller), request.input, parts.now()))
       case 'wait_for_response': {
