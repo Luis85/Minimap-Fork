@@ -65,4 +65,12 @@ describe.each<Language>(['de', 'en'])('eingebaute Sitzungsvorlagen (%s)', (langu
       expectGolden(`session-templates/${id}.${language}.txt`, text)
     }
   )
+
+  // Ohne `adoptPrompts` gelten die Vorgaben aus `prompt.ts` statt `prompt`, `featurePrompt` und `boardPrompt` der
+  // Konfiguration (cli-aufrufe/23: Sie nehmen Bausteine, ihr gefüllter Text bleibt gleich).
+  it.each(['ticket-bearbeiten', 'feature-klaeren', 'feature-testen'])('%s mit der Vorgabe', (id) => {
+    const template = builtinTemplates(language, config, false).find((entry) => entry.id === id)!
+    const text = fillPrompt(template.prompt, subjectFor(template.entries[0]!)!, config, language)
+    expectGolden(`session-templates/${id}-vorgabe.${language}.txt`, text)
+  })
 })
