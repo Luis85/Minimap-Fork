@@ -35,7 +35,7 @@ import type { StudioPipeListener, LocalToolHost } from '../ports/studio-tool'
 import { createHandoffJournal } from './handoff-journal'
 import { createToolGateway, type ToolGatewayParts, type ToolGrant } from './tool-gateway'
 import { reportResult } from './tool-report'
-import { sessionConfigs } from '../sessions/session-configs'
+import { readSessionConfigs, withSessionConfig } from '../../shared/sessions/session-configs'
 
 /** So viele Sessions mit Werkzeug merkt sich die App höchstens. */
 const MAX_SESSIONS = 500
@@ -114,14 +114,21 @@ export function createStudioTool(parts: StudioToolParts) {
     connectionEnded: (grant) => parts.connectionEnded?.(grant)
   })
 
-  const { all: sessions, remember } = sessionConfigs({
-    appData,
-    file: APP_FILES.studioTool,
-    schema: toolSessionSchema,
-    limit: MAX_SESSIONS,
-    log,
-    failed: 'Studio-Werkzeug merken'
-  })
+  function sessions(): Record<string, ToolSession> {
+    try {
+      return readSessionConfigs(appData.read(APP_FILES.studioTool), toolSessionSchema, MAX_SESSIONS)
+    } catch {
+      return {}
+    }
+  }
+
+  function remember(session: SessionId, entry: ToolSession): void {
+    try {
+      appData.update(APP_FILES.studioTool, (now) => withSessionConfig(now, session, entry, MAX_SESSIONS))
+    } catch (error) {
+      log.error('Studio-Werkzeug merken', error)
+    }
+  }
 
   function listen(): Promise<StudioPipeListener | undefined> {
     listening ??= (host?.listen(() => gateway.connect()) ?? Promise.resolve(undefined)).then((listener) => {

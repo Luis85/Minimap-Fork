@@ -21,7 +21,7 @@ import { APP_FILES, type AppData } from '../ports/app-data'
 import type { InteractionSessions, InteractionSessionStart } from '../ports/interaction-launch'
 import type { Logger } from '../ports/logger'
 import type { LocalToolHost, StudioPipeListener } from '../ports/studio-tool'
-import { sessionConfigs } from '../sessions/session-configs'
+import { readSessionConfigs, withSessionConfig } from '../../shared/sessions/session-configs'
 import type { InteractionGateway } from './gateway'
 
 /** So viele Sessions mit Datei merkt sich die App höchstens. */
@@ -56,14 +56,21 @@ export function createInteractionSessionTool(parts: SessionToolParts): Interacti
   /** Der jüngste Grant je Datei; ein neuer ersetzt ihn. */
   const current = new Map<string, string>()
 
-  const { all: sessions, remember } = sessionConfigs({
-    appData,
-    file: APP_FILES.interactionSessions,
-    schema: entrySchema,
-    limit: MAX_SESSIONS,
-    log,
-    failed: 'Session mit Server minimap-interactions merken'
-  })
+  const sessions = (): Record<string, Entry> => {
+    try {
+      return readSessionConfigs(appData.read(APP_FILES.interactionSessions), entrySchema, MAX_SESSIONS)
+    } catch {
+      return {}
+    }
+  }
+
+  const remember = (session: SessionId, entry: Entry): void => {
+    try {
+      appData.update(APP_FILES.interactionSessions, (now) => withSessionConfig(now, session, entry, MAX_SESSIONS))
+    } catch (error) {
+      log.error('Session mit Server minimap-interactions merken', error)
+    }
+  }
 
   /** Widerruft den jüngsten Grant der Datei `key`. */
   function release(key: string): void {
