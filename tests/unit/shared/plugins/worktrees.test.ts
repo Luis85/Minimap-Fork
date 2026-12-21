@@ -13,6 +13,7 @@ import { worktrees } from '@src/shared/contract/worktrees'
 import { messagesFor } from '@src/shared/i18n'
 import { corePlugins } from '@src/shared/plugins'
 import { worktreesPlugin } from '@src/shared/plugins/worktrees'
+import { startOrder } from '@src/shared/plugins/order'
 import { contractOf, iconsOf, ribbonAreasOf, settingsOf } from '@src/shared/plugins/registry'
 import { isCoreRibbonArea, RIBBON_AREAS } from '@src/shared/ribbon-areas'
 
@@ -86,5 +87,12 @@ describe('Worktrees als Kern-Erweiterung (erweiterungen/08)', () => {
       'removeWorktree',
       'worktreeCommit'
     ])
+  })
+
+  it('nutzt `git` und startet nach ihr (architecture/130)', () => {
+    expect(worktreesPlugin.uses).toEqual(['git'])
+    const { start, states } = startOrder(corePlugins)
+    expect(start.indexOf('git')).toBeLessThan(start.indexOf('worktrees'))
+    expect(states.get('worktrees')).toEqual({ state: 'ready' })
   })
 })
