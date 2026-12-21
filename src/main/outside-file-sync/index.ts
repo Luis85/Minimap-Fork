@@ -84,6 +84,17 @@ function writers(store: ImportStore) {
       active.delete(env)
     }
   }
+  function begin(env: AbsolutePath, id: string, run?: ImportRun) {
+    if (active.has(env)) return { reason: 'busy' } as const
+    void launch(env, id, run)
+      .then((result) => {
+        // Unterbrechungen stehen im Verlauf. Nur ein fehlender Eintrag braucht einen separaten Hinweis.
+        if ('reason' in result && ['storage', 'invalid', 'missing', 'busy'].includes(result.reason))
+          failures.set(env, result.reason)
+      })
+      .catch(() => failures.set(env, 'io'))
+    return { value: true }
+  }
   return {
     async state(env: AbsolutePath) {
       const reason = failures.get(env)
@@ -94,15 +105,10 @@ function writers(store: ImportStore) {
       return store.state(env)
     },
     start(env: AbsolutePath, run: ImportRun) {
-      if (active.has(env)) return { reason: 'busy' } as const
-      void launch(env, run.id, run)
-        .then((result) => {
-          if ('reason' in result && result.reason !== 'cancelled') failures.set(env, result.reason)
-        })
-        .catch(() => failures.set(env, 'io'))
-      return { value: run.id }
+      const started = begin(env, run.id, run)
+      return 'reason' in started ? started : { value: run.id }
     },
-    resume: (env: AbsolutePath, id: string) => launch(env, id),
+    resume: (env: AbsolutePath, id: string) => begin(env, id),
     async undo(env: AbsolutePath, id: string) {
       if (active.has(env)) return { reason: 'busy' } as const
       active.set(env, { id, abort: new AbortController() })

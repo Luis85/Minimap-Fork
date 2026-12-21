@@ -27,6 +27,17 @@ function valid(entry: string): boolean {
 
 const inside = (root: string, path: string) => containsPath(root, path, pathPlatform)
 
+async function inspected(path: string, stat: Stats): Promise<Inspection> {
+  if (!sameFolder(path, await realpath(path), pathPlatform)) return denied
+  return {
+    value: { path, stamp: outsideStamp(stat), size: stat.isDirectory() ? 0 : stat.size, directory: stat.isDirectory() }
+  }
+}
+
+function permitted(stat: Stats, last: boolean) {
+  return !stat.isSymbolicLink() && (stat.isDirectory() || (last && stat.isFile()))
+}
+
 async function inspect(root: string, entry: string, target: boolean): Promise<Inspection> {
   const path = join(root, entry)
   const parts = entry.split('/')
@@ -38,18 +49,9 @@ async function inspect(root: string, entry: string, target: boolean): Promise<In
     )
     if (stat === null) return { reason: 'io' }
     if (!stat) return target ? { value: { path, stamp: '', directory: false, size: 0 } } : { reason: 'missing' }
-    if (stat.isSymbolicLink() || (!stat.isDirectory() && (!stat.isFile() || index !== parts.length - 1))) return denied
-    if (index === parts.length - 1) {
-      if (!sameFolder(path, await realpath(path), pathPlatform)) return denied
-      return {
-        value: {
-          path,
-          stamp: outsideStamp(stat),
-          size: stat.isDirectory() ? 0 : stat.size,
-          directory: stat.isDirectory()
-        }
-      }
-    }
+    const last = index === parts.length - 1
+    if (!permitted(stat, last)) return denied
+    if (last) return inspected(path, stat)
   }
   return denied
 }
