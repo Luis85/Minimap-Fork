@@ -23,10 +23,7 @@ const base: InboxPrompt = {
   role: 'Arbeite an der gestellten Frage.',
   recipients: ['human:owner', 'agent:tester'],
   from: 'human:owner',
-  assignment: assignmentInput('Prüfe die Anmeldung.', [
-    { kind: 'ticket', path: '.scratch/a/issues/01.md' },
-    { kind: 'epic', id: 'konto' }
-  ]),
+  assignment: assignmentInput('Prüfe die Anmeldung.', [{ path: '.scratch/a/issues/01.md' }, { id: 'konto' }]),
   history: [{ from: 'human:owner', body: 'Erste Frage.' }]
 }
 
