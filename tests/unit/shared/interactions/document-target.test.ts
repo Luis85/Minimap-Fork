@@ -47,6 +47,47 @@ describe('Ziel einer Übernahme', () => {
     for (const path of ['CLAUDE.md', 'sub/AGENTS.md', 'GEMINI.md', '.codex/config.toml', '.gemini/settings.json'])
       expect(lockedTarget(path)).toBe(true)
     expect(lockedTarget('docs/claude-notizen.md')).toBe(false)
+    // Die Umgebung (ADR 0038), was unter .minimap/ nur der Kern schreibt, Agenten anderer Anbieter und Editoren.
+    for (const path of [
+      'ENVIRONMENT.md',
+      'environment.md',
+      'sub/Environment.md.',
+      '.minimap/extensions/x/extension.json',
+      '.Minimap/Extension-Settings/x.json',
+      '.cursor/rules/x.md',
+      '.Cursor/mcp.json',
+      '.cursorrules',
+      '.vscode/settings.json',
+      '.VSCode./mcp.json',
+      '.github/copilot-instructions.md',
+      'pkg/.GitHub/Copilot-Instructions.md',
+      '.github/instructions/x.instructions.md',
+      '.github/prompts/x.prompt.md',
+      'opencode.json',
+      'opencode.jsonc',
+      '.opencode/agent/x.md',
+      '.windsurf/rules/x.md',
+      '.windsurfrules',
+      '.clinerules',
+      '.aider.conf.yml',
+      '.amazonq/rules/x.md',
+      '.kiro/steering/x.md',
+      '.roo/rules/x.md',
+      '.continue/config.json',
+      '.junie/guidelines.md'
+    ])
+      expect(lockedTarget(path), path).toBe(true)
+    for (const path of [
+      '.github/workflows/ci.md',
+      'docs/github.md',
+      'docs/environment-notizen.md',
+      'docs/cursor.md',
+      // Die Konfiguration des Boards bleibt ein Ziel (Ticket 38).
+      '.minimap/workflow.json'
+    ])
+      expect(lockedTarget(path), path).toBe(false)
+    expect(accepts({ kind: 'config', path: 'opencode.json', pointer: '/mcp' })).toBe(false)
+    expect(accepts({ kind: 'spec', path: 'ENVIRONMENT.md' })).toBe(false)
     expect(accepts({ kind: 'config', path: '.mcp.json', pointer: '/mcpServers' })).toBe(false)
     expect(accepts({ kind: 'spec', path: '.claude/agents/x.md' })).toBe(false)
   })
