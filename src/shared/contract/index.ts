@@ -37,6 +37,7 @@ import { sessions } from './sessions'
 import { settings } from './settings'
 import { setup } from './setup'
 import { shell } from './shell'
+import { projectMap } from './project-map'
 import { studio } from './studio'
 import { studioNotes } from './studio-notes'
 import { studioHandoffs } from './studio-handoffs'
@@ -94,6 +95,7 @@ const coreContract = {
   environmentFile,
   mcpProject,
   settings,
+  projectMap,
   studio,
   studioNotes,
   studioHandoffs,
