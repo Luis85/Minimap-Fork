@@ -98,8 +98,8 @@ const customPageSchema = v.pipe(
     ),
     ['package']
   ),
-  v.check((page) => (page.package === undefined) !== (page.html === undefined), 'Genau eines von package und html.'),
-  v.check((page) => page.html === undefined || page.entry === 'index.html', 'Inline-HTML ist index.html.')
+  v.check((page) => (page.package === undefined) !== (page.html === undefined)),
+  v.check((page) => page.html === undefined || page.entry === 'index.html')
 )
 
 /** Der Inhalt einer Custom-Seite mit einer Auswahl. */
