@@ -6,10 +6,13 @@ import { claudeAgentCli } from '@src/main/adapters/platform/agent-cli'
 import { createCliCalls } from '@src/main/cli-calls'
 import type { AgentCli, CliCalls } from '@src/main/ports/agent-cli'
 import type { ClaudeProcess } from '@src/main/ports/claude-cli'
+import type { StoredOverrides } from '@src/shared/cli-calls/types'
 import type { TerminalCall } from '@src/shared/claude/claude-cli'
 import { composeCall } from '@src/shared/cli-calls/compose'
 
-export const cliCallsOn = (process: Partial<ClaudeProcess>): CliCalls => createCliCalls(claudeAgentCli(process))
+/** Mit `stored` die gespeicherten Abweichungen je Weg (cli-aufrufe/08). */
+export const cliCallsOn = (process: Partial<ClaudeProcess>, stored?: StoredOverrides): CliCalls =>
+  createCliCalls(claudeAgentCli(process), stored)
 
 export const cliCallsOver = (printClaude: NonNullable<ClaudeProcess['printClaude']>): CliCalls =>
   cliCallsOn({ printClaude })

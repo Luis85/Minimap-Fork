@@ -10,7 +10,7 @@ import { cliCallPath } from './catalog'
 import { composeCall } from './compose'
 import type { CallEntry, CallPath, CallValue, CallValues, CliCallReason, PathOverrides, PerCall } from './types'
 
-export interface PreviewVariable {
+interface PreviewVariable {
   name: string
   value: string
   /** Gekürzt gezeigt. */
@@ -19,7 +19,7 @@ export interface PreviewVariable {
   fixed: boolean
 }
 
-export interface CallPreview {
+interface CallPreview {
   readonly path: string
   readonly args: string[]
   /** Zusatzvariablen des Nutzers, dann Minimaps eigene. */
@@ -35,7 +35,7 @@ export interface CallPreview {
 export const placeholder = (id: string) => '<' + id + '>'
 
 /** Ein geheimer Wert, gekürzt: lange zeigen ihren Anfang, kurze nichts. */
-export const shortSecret = (value: string) => (value.length >= 16 ? value.slice(0, 4) + '…' : '…')
+const shortSecret = (value: string) => (value.length >= 16 ? value.slice(0, 4) + '…' : '…')
 
 /** In `--settings`, `-c` und RPC steht der Wert als JSON-Text; dort ist der Platzhalter ein JSON-Text. */
 const asJson = (entry: CallEntry) => entry.kind === 'settings-key' || entry.kind === 'config' || entry.kind === 'rpc'

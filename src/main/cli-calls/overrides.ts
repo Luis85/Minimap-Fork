@@ -24,13 +24,13 @@ type Saved = { saved: true } | Refused<'unsaved'>
 type Checked = Saved | Refused<CliCallReason>
 
 /** Was sich ändert: ein Richtlinienwert, die Zusatzargumente oder die Zusatzvariablen eines Wegs. */
-export type OverrideChange =
+type OverrideChange =
   | { part: 'entry'; entry: string; value: CallValue }
   | { part: 'extra'; args: readonly string[] }
   | { part: 'env'; variables: readonly ExtraVariable[] }
 
 /** Was zurückgesetzt wird: ein Wert, die Zusatzargumente, die Zusatzvariablen, ein Weg oder alle eines Anbieters. */
-export type OverrideReset =
+type OverrideReset =
   | { scope: 'entry'; path: string; entry: string }
   | { scope: 'extra' | 'env' | 'path'; path: string }
   | { scope: 'provider'; provider: CallPath['provider'] }

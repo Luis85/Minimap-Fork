@@ -119,4 +119,4 @@ export function withStoredOverrides(calls: CliCalls, stored?: StoredOverrides): 
 }
 
 export { createProgramLookup, type ProgramLookup } from './programs'
-export { createCliCallOverrides, type CliCallOverrides, type OverrideChange, type OverrideReset } from './overrides'
+export { createCliCallOverrides, type CliCallOverrides } from './overrides'

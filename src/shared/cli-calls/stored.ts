@@ -17,7 +17,7 @@ import type { CallPath, CallValue, CallValues, CliCallReason, ExtraVariable, Pat
 export type StoredPaths = Readonly<Record<string, PathOverrides>>
 
 /** Ein Teil, der nicht wirkt; ohne Werte, das Protokoll nennt nur Weg, Teil und Grund. */
-export interface InvalidPathPart {
+interface InvalidPathPart {
   path?: string
   part?: 'entries' | 'extra' | 'env'
   entry?: string

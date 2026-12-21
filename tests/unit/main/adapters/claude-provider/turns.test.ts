@@ -13,9 +13,7 @@ import type { TurnEvent, TurnInput } from '@src/shared/agent-provider'
 import { absolutePath } from '@src/shared/brands'
 import { sid } from '@tests/fakes/session-id'
 import { inboxPrintFixture } from '@tests/fakes/claude-inbox-print'
-import { cliCallsOver } from '@tests/fakes/cli-calls'
-import { createCliCalls } from '@src/main/cli-calls'
-import { claudeAgentCli } from '@src/main/adapters/platform/agent-cli'
+import { cliCallsOn, cliCallsOver } from '@tests/fakes/cli-calls'
 
 const sessionId = sid('b0cd45e0-0e91-4775-ac6e-a02cfaec1cb4')
 const input: TurnInput = {
@@ -167,7 +165,7 @@ describe('Claude-Turn mit Ersatz-CLI', () => {
       stdout(args.includes('--help') ? '  --add-dir <dirs>\n' : JSON.stringify(auth))
       return { exitCode: 0, stderr: '' }
     })
-    const calls = createCliCalls(claudeAgentCli({ printClaude: print }), (path) =>
+    const calls = cliCallsOn({ printClaude: print }, (path) =>
       path === 'claude.turn' ? { extra: ['--erfunden'] } : {}
     )
     const adapter = claudeTurns(calls, policy)

@@ -76,7 +76,8 @@ it('startet ein Zusatzargument, das die Hilfe nennt, vor dem Prompt', async () =
 it('startet nicht mit einem Zusatzargument, das die Hilfe nicht nennt (flag-unknown)', async () => {
   const { print, events } = await turnWith(['--unbekannt'], HELP)
   expect(print).not.toHaveBeenCalled()
-  expect(events.at(-1)).toEqual({ kind: 'failure', reason: 'failed' })
+  // Der Grund steht als Wort am Lauf (cli-aufrufe/08), nicht als bloßes Scheitern.
+  expect(events.at(-1)).toEqual({ kind: 'failure', reason: 'flag-unknown' })
 })
 
 it('prüft ohne lesbare Hilfe nicht und startet', async () => {
