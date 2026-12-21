@@ -21,10 +21,11 @@ const outlineEntry = (name) => byRole('button', name, byRole('navigation', 'Eins
 /** Der Schalter der Probe; sein Name trägt dahinter die Kennung. */
 const probeSwitch = () => byRole('checkbox', /^Ansicht-Probe/, byRole('region', 'Erweiterungen'))
 
+/** Die Seite zeigt den Abschnitt, den sie zuletzt zeigte (app-rahmen/84): beim zweiten Mal ohne neuen Fokus. */
 async function openExtensions() {
   await settingsButton().click()
   await outlineEntry('Erweiterungen').click()
-  await expect(byRole('heading', 'Erweiterungen')).toBeFocused()
+  await expect(byRole('heading', 'Erweiterungen')).toBeVisible()
 }
 
 async function openCount() {
