@@ -106,6 +106,14 @@ async function* stream(
   })
 }
 
+/** Die geprüfte Eingabe und der Text für stdin aus dem Prompt-Modul (cli-aufrufe/17); `undefined` heißt ungültig. */
+function checkedTurn(candidate: TurnInput, promptText: PromptText) {
+  const read = v.safeParse(turnInputSchema, candidate)
+  if (!read.success || !v.is(v.pipe(v.string(), v.uuid()), candidate.session?.id)) return undefined
+  const composed = composeTurnPrompt(read.output.prompt, promptText('turn.decision'), 'stdin-text')
+  return 'reason' in composed ? undefined : { input: read.output, composed }
+}
+
 /** `promptText`: die Texte des Katalogs in der Sprache der App (cli-aufrufe/17); ohne ihn die englischen Vorgaben. */
 export function claudeTurns(
   print: Print,
@@ -114,12 +122,12 @@ export function claudeTurns(
 ): AgentTurns {
   return {
     async *startTurn(candidate, signal) {
-      const read = v.safeParse(turnInputSchema, candidate)
-      if (!read.success || !v.is(v.pipe(v.string(), v.uuid()), candidate.session?.id)) {
+      const checked = checkedTurn(candidate, promptText)
+      if (!checked) {
         yield { kind: 'failure', reason: 'invalid-input' }
         return
       }
-      const input = read.output
+      const { input, composed } = checked
       const { cwd, deadline } = input
       const command = input.managedMcp ? await policy.managedMcpCommand?.().catch(() => undefined) : undefined
       if (
@@ -143,11 +151,6 @@ export function claudeTurns(
       const permissions = input.capabilityProfile === 'full' ? await policy.permissions().catch(() => undefined) : {}
       if (!permissions) {
         yield { kind: 'failure', reason: 'permission-required' }
-        return
-      }
-      const composed = composeTurnPrompt(input.prompt, promptText('turn.decision'), 'stdin-text')
-      if ('reason' in composed) {
-        yield { kind: 'failure', reason: 'invalid-input' }
         return
       }
       yield { kind: 'started' }
