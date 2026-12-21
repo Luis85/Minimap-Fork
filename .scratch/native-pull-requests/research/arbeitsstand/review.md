@@ -72,4 +72,4 @@ Wie lässt sich die Stufe beim Lesen schützen? Wo bleibt das Ziel auch nach dem
 - **F11–F14** · Den Projektzugriff bei 390 px, den Abbruch beider Neuanlagen, die Rückkehr aus der leeren Suche und die Offline-Sperre vor dem Merge geprüft. Der Eingabeentwurf bleibt beim Wechsel des PRs erhalten.
 - **F15–F17** · Vergleich, Überschriftenfolge und Layout anhand von Screenshots und Markup geprüft. Der erneute Quellscan von Flow.vue und main.ts liefert keine Treffer.
 
-Die Ausgangsbewertung wurde nicht erneut erhoben. Die Browserläufe verwenden Beispieldaten. Die simulierten Übergaben belegen weder ein echtes GitHub-Ergebnis noch eine Sperre im Hauptprozess. Die visuelle Abnahme durch den Nutzer steht aus.
+Die Ausgangsbewertung wurde nicht erneut erhoben. Die Browserläufe verwenden Beispieldaten. Die simulierten Übergaben belegen weder ein echtes GitHub-Ergebnis noch eine Sperre im Hauptprozess. Der Nutzer hat den Entwurf am 21. Dezember 2026 auf Stand 79e653204 visuell abgenommen.

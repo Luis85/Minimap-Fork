@@ -4,7 +4,7 @@
 
 **Type:** prototype
 
-**Status:** needs-triage
+**Status:** resolved
 
 ## Abnahmekriterien
 
@@ -25,4 +25,8 @@ Grundlage sind die [Spezifikation](../spec.md) und der [Umsetzungsplan](../specs
 
 2026-12-15 · [Review und Redesign des Prüfablaufs](../research/pr-fluss/pruefablauf.md). Bei „Geführt prüfen“ am CSV-Beispiel testen, ob die Abweichung ohne Codelektüre erkennbar ist. Einen anderen Schritt aufklappen, zur Korrektur zurückkehren, erneut prüfen und freigeben. Vor dem Bestätigen des Merges muss erkennbar sein, dass der Zielbranch noch unverändert ist.
 
-2026-12-21 · [Interview](../specs/entscheidungen.md), Fragen 1–110. [Neuer Clickdummy zum Arbeitsstand](../prototype/arbeitsstand/README.md). Visuelle Abnahme offen.
+2026-12-21 · [Interview](../specs/entscheidungen.md), Fragen 1–110. [Neuer Clickdummy zum Arbeitsstand](../prototype/arbeitsstand/README.md). Visuell abgenommen, siehe Antwort.
+
+## Answer
+
+2026-12-21 · Der Nutzer hat den Clickdummy auf Stand 79e653204 nach [Review und Feinschliff](../research/arbeitsstand/review.md) visuell abgenommen. Die Stufenauswahl bleibt im PR-Kopf, der Composer direkt unter dem Prüfpunkt. Die Abnahme gilt für den Entwurf mit simulierten Daten. Die Produktumsetzung bleibt offen.
