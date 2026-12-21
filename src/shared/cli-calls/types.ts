@@ -37,8 +37,11 @@ type CliCallLabel = keyof Messages['cliCalls']['entries']
 export interface CallEntry {
   /** Stabil je Weg; Schlüssel der Abweichungen in `cli-calls.json` (cli-aufrufe/08). */
   readonly id: string
-  /** `config` (Codex `-c`) und `rpc` (Codex) kommen mit cli-aufrufe/04. */
-  readonly kind: 'flag' | 'config' | 'settings-key' | 'env' | 'rpc'
+  /**
+   * `config` (Codex `-c`) und `rpc` (Codex) kommen mit cli-aufrufe/04. `argument`: Wörter ohne Flag, etwa ein
+   * Unterbefehl (`agy usage --json`); sein Wert ist die Liste der Wörter, `name` nur die Bezeichnung.
+   */
+  readonly kind: 'flag' | 'config' | 'settings-key' | 'env' | 'rpc' | 'argument'
   readonly role: CallRole
   /** Flag, Schlüssel in `--settings` oder Name der Variable; `*` bei der Allowlist, ihr Wert sind die Namen. */
   readonly name: string
@@ -52,23 +55,27 @@ export interface CallEntry {
   readonly gathers?: 'settings-key'
   /** Entfällt, solange ein anderer Eintrag diesen Wert hat (Regel der Zusammensetzung). */
   readonly dropWith?: { readonly entry: string; readonly value: string }
-  /** Flag und Wert als ein Wort (`--model=opus`, cli-aufrufe/03); sonst zwei. */
+  /** Flag und Wert in einem Argument (`--print=<prompt>`), nicht in zweien. */
   readonly joined?: true
+  /** Der Wert kommt aus der fertigen Eingabe des Prompt-Moduls: ihr Text oder ihr Ausgabeschema (cli-aufrufe/05). */
+  readonly takes?: 'input' | 'schema'
+  /** Nur bei `protocol`: Minimap setzt den Wert je Aufruf (`--print-timeout`); einstellbar ist er nie. */
+  readonly perCall?: true
 }
 
 /**
- * Wie der Startdienst den Prozess startet (Spec „Zusammensetzung und Start“): über Pipes, einmal ausgeführt (Proben,
- * `--bg`, Kontingent, Commit-Vorschlag) oder als Befehl für die PTY (cli-aufrufe/03).
+ * Wie der Startdienst den Prozess startet (Spec „Zusammensetzung und Start“): über Pipes, einmal ausgeführt mit
+ * gesammelter Ausgabe (`run`) oder als Befehl für die PTY (`terminal`).
  */
 type CallMode = 'pipe' | 'run' | 'terminal'
 
 export interface CallPath {
   /** `<anbieter>.<weg>` */
   readonly id: string
-  readonly provider: 'claude'
+  readonly provider: 'claude' | 'antigravity'
   readonly mode: CallMode
-  /** Wohin und in welcher Art die Eingabe geht; `argument` steht nach `--` am Ende, `none`: keine Eingabe. */
-  readonly input: ComposedInput['kind'] | 'none'
+  /** Wohin und in welcher Art die Eingabe geht; ohne nimmt der Weg keine (Proben, Kontingent). */
+  readonly input?: ComposedInput['kind']
   /** In der Folge der Befehlszeile. */
   readonly entries: readonly CallEntry[]
 }
@@ -86,7 +93,7 @@ export interface PathOverrides {
 export interface PerCall {
   /** Werte der Einträge mit Rolle `call`. */
   readonly values: CallValues
-  /** Fehlt bei Wegen ohne Eingabe (`input: 'none'`). */
+  /** Fehlt, wenn der Weg keine Eingabe nimmt oder dieser Aufruf keine hat (Terminal ohne Prompt). */
   readonly input?: ComposedInput
   /** Werte der Protokollvariablen, die der Weg nennt; sie kommen zuletzt. */
   readonly env?: Readonly<Record<string, string>>
@@ -102,11 +109,6 @@ export interface CallPlan {
   readonly args: readonly string[]
   /** Zusatz- und Protokollvariablen; die Allowlist wendet die Plattform auf ihre Umgebung an. */
   readonly env: Readonly<Record<string, string>>
-  /**
-   * Was der Prozess erbt (cli-aufrufe/03): die Allowlist des Wegs (`claude -p`) oder die Umgebung der Plattform
-   * (Login-Shell, unter Windows `claudeEnvironment()`), wie heute je Weg verschieden.
-   */
-  readonly environment: 'allowlist' | 'platform'
   readonly stdin: string
 }
 

@@ -13,7 +13,6 @@ const plan: CallPlan = {
   mode: 'pipe',
   args: ['-p'],
   env: {},
-  environment: 'allowlist',
   stdin: 'x\n'
 }
 const options = { cwd: '/repo', deadline: 1, signal: new AbortController().signal }

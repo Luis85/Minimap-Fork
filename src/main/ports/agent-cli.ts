@@ -18,14 +18,14 @@ export interface AgentRunOptions {
 }
 
 export interface AgentCli {
-  /** Ob die Plattform über Pipes starten kann (`printClaude`); sonst nur `run` und `terminal`. */
-  readonly pipes: boolean
+  /** Ob der Port über Pipes starten kann (bei Claude `printClaude`); fehlt es, kann er es. */
+  readonly pipes?: boolean
   /** Startet `plan` mit stdin und stdout; ein Exit-Code ungleich 0 ist ein Ergebnis. */
   spawn(plan: CallPlan, options: AgentCliOptions, stdout: (text: string) => void): Promise<ClaudePrintResult>
   /** Führt `plan` einmal mit der Umgebung der Plattform aus; scheitert der Start, wirft es wie `runClaude`. */
-  run(plan: CallPlan, options?: AgentRunOptions): Promise<ShellResult>
+  run?(plan: CallPlan, options?: AgentRunOptions): Promise<ShellResult>
   /** Der Befehl für die PTY; die PTY bleibt beim Terminal-Vertrag (ADR 0026). */
-  terminal(plan: CallPlan): TerminalCommand
+  terminal?(plan: CallPlan): TerminalCommand
 }
 
 /** Der Startdienst, wie ein Anbieter ihn sieht; der Zusammenbau gibt ihn dem Anbieter. */
@@ -33,8 +33,8 @@ export interface CliCalls {
   /** Ob `start` einen Prozess starten kann. */
   readonly pipes: boolean
   /**
-   * Setzt den Aufruf des Wegs zusammen und startet ihn mit der Allowlist und stdout (Wege `pipe` und `run` über
-   * `claude -p`); ein Grund, wenn er sich nicht zusammensetzen lässt oder der Weg anders startet.
+   * Setzt den Aufruf eines Wegs `pipe` zusammen und startet ihn mit stdin und stdout (bei Claude `claude -p` mit der
+   * Allowlist); ein Grund, wenn er sich nicht zusammensetzen lässt oder der Weg anders startet.
    */
   start(
     path: string,
@@ -42,7 +42,7 @@ export interface CliCalls {
     options: AgentCliOptions,
     stdout: (text: string) => void
   ): Promise<ClaudePrintResult | Refused<CliCallReason>>
-  /** Führt einen Weg `run` mit der Umgebung der Plattform einmal aus. */
+  /** Führt einen Weg `run` mit der Umgebung der Plattform einmal aus; ohne `run` am Port `path-unsupported`. */
   run(path: string, request: CallRequest, options?: AgentRunOptions): Promise<ShellResult | Refused<CliCallReason>>
   /** Der Befehl für die PTY eines Wegs `terminal`. */
   terminal(path: string, request: CallRequest): TerminalCommand | Refused<CliCallReason>

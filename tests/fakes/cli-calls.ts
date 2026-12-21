@@ -13,11 +13,7 @@ export const cliCallsOver = (printClaude: NonNullable<ClaudeProcess['printClaude
   cliCallsOn({ printClaude })
 
 /** Ein Port, der nur über Pipes startet; `run` und `terminal` gibt es hier nicht. */
-export const pipeOnly = (spawn: AgentCli['spawn']): AgentCli => ({
-  pipes: true,
-  spawn,
-  run: () => Promise.reject(new Error('run')),
-  terminal: () => {
-    throw new Error('terminal')
-  }
-})
+export const pipeOnly = (spawn: AgentCli['spawn']): AgentCli => ({ spawn })
+
+/** Der echte Startdienst über einem beliebigen Port, für Anbieter, die ihn selbst bauen (`launch`, cli-aufrufe/05). */
+export const launchCliCalls: (cli: AgentCli) => CliCalls = createCliCalls

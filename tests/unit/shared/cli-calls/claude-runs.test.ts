@@ -56,26 +56,30 @@ it('Antwort nur lesend, Autopilot und Inbox nehmen denselben Weg und unterscheid
   ])
 })
 
-it('nennt je Weg seine Art und die Umgebung, die der Prozess erbt', () => {
+it('nennt je Weg seine Art und was der Prozess erbt: die Allowlist von `claude -p` oder alles', () => {
   const kinds = Object.fromEntries(
     CLAUDE_RUN_PATHS.map((path) => {
       const plan = composeCall(
         path.id,
         {},
-        { values: {}, ...(path.input !== 'none' && { input: { kind: path.input, value: '' } }) }
+        { values: {}, ...(path.input && { input: { kind: path.input, value: '' } }) }
       )
-      return [path.id, 'reason' in plan ? plan.reason : `${plan.mode} ${plan.environment}`]
+      const inherits = path.entries.find((entry) => entry.kind === 'env' && entry.name === '*')?.default
+      return [
+        path.id,
+        'reason' in plan ? plan.reason : `${plan.mode} ${inherits === 'present' ? 'alles' : 'Allowlist'}`
+      ]
     })
   )
   expect(kinds).toEqual({
-    'claude.turn': 'pipe allowlist',
-    'claude.background': 'run platform',
-    'claude.background-answer': 'run allowlist',
-    'claude.terminal': 'terminal platform',
-    'claude.sessions': 'run platform',
-    'claude.probe': 'run allowlist',
-    'claude.quota': 'run allowlist',
-    'claude.commit-suggestion': 'run allowlist'
+    'claude.turn': 'pipe Allowlist',
+    'claude.background': 'run alles',
+    'claude.background-answer': 'pipe Allowlist',
+    'claude.terminal': 'terminal alles',
+    'claude.sessions': 'run alles',
+    'claude.probe': 'pipe Allowlist',
+    'claude.quota': 'pipe Allowlist',
+    'claude.commit-suggestion': 'pipe Allowlist'
   })
 })
 

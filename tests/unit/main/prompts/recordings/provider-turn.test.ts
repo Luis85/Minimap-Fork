@@ -17,6 +17,7 @@ import { DECISION_JSON } from '@src/shared/prompts/compose'
 import { sid } from '@tests/fakes/session-id'
 import { expectGolden } from '@tests/unit/shared/prompts/golden'
 import { cliCallsOver } from '@tests/fakes/cli-calls'
+import { createCliCalls } from '@src/main/cli-calls'
 
 const prompt = 'Role:\nReview the change.\n\nAssignment from human:owner:\nCheck the login form.'
 
@@ -68,6 +69,7 @@ async function agyPrintArgument(language: Language) {
   }
   const prompts = promptsIn(language)
   const turns = geminiTurns({
+    launch: createCliCalls,
     findBinary: async () => '/opt/agy',
     authStatus: async () => 'signed-in',
     print,

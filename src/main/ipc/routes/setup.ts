@@ -8,6 +8,7 @@ import { USER_SETUP_TEMPLATES_FOLDER } from '../../../shared/setup/templates'
 import type { AppFiles } from '../../host'
 import type { Settings } from '../../settings'
 import type { Logger } from '../../ports/logger'
+import type { Prompts } from '../../prompts'
 import { sessionTemplateSeeder, planSetup, runSetup, setupState, type SetupContext } from '../../setup'
 import type { WindowRegistry } from '../../ports/window-registry'
 import { publish } from '../../page/publish'
@@ -31,6 +32,8 @@ export interface SetupParts {
   appFiles: Pick<AppFiles, 'file' | 'info'>
   registry: Pick<WindowRegistry, 'environmentOf' | 'environmentPages'>
   log: Pick<Logger, 'error'>
+  /** Die Prompttexte mit Abweichungen, für Bausteine der Setup-Vorlagen (cli-aufrufe/23); fehlt: die Vorgaben. */
+  prompts?: Pick<Prompts, 'filled'> | undefined
 }
 
 /** Merkt den Ordner unter `key`; die übrigen Einstellungen bleiben, wie sie sind. */
@@ -40,11 +43,12 @@ function addFolder({ settings }: Pick<SetupParts, 'settings'>, key: FolderKey, e
 }
 
 /** Die Dateien entstehen in der Sprache, die der Dialog wählt; ohne Wahl in der der Oberfläche (setup-onboarding/05). */
-const context = ({ files, appFiles }: SetupParts, language: Language = processLanguage()): SetupContext => ({
+const context = ({ files, appFiles, prompts }: SetupParts, language: Language = processLanguage()): SetupContext => ({
   userTemplatePath: (name) => appFiles.file(USER_SETUP_TEMPLATES_FOLDER, name),
   appVersion: appFiles.info().version,
   language,
-  sessionTemplates: sessionTemplateSeeder(files, language)
+  sessionTemplates: sessionTemplateSeeder(files, language),
+  texts: prompts && ((id) => prompts.filled(id, language))
 })
 
 async function statusOf(parts: SetupParts, environmentPath: AbsolutePath): Promise<SetupStatus> {

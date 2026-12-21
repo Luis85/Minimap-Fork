@@ -55,6 +55,10 @@ export const cliCalls = {
     'worktree-branch': 'Branch des Worktrees',
     'worktree-base': 'Basis des Worktrees',
     'port-base': 'Erster Port des Worktrees',
-    'inbox-turn': 'Zuordnung des Inbox-Turns'
+    'inbox-turn': 'Zuordnung des Inbox-Turns',
+    mode: 'Modus',
+    'print-timeout': 'Zeitlimit',
+    prompt: 'Prompt',
+    command: 'Befehl'
   }
 }

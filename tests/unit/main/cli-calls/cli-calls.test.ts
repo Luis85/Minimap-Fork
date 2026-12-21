@@ -49,7 +49,7 @@ it('startet je Art über den passenden Weg des Ports: Pipes, einmal ausgeführt 
   const version = { values: { version: 'present' } } as const
   const attach = { values: { attach: { value: ['0b2bcfa8'] } }, input: { kind: 'argument', value: '' } } as const
 
-  // Die Proben laufen als `run` mit der Allowlist über `claude -p`, die Befehle der Sessions mit der Umgebung der Plattform.
+  // Die Proben laufen über Pipes (`claude -p`, Allowlist), die Befehle der Sessions einmal mit der Umgebung der Plattform.
   expect(await calls.start('claude.probe', version, options, () => {})).toEqual({ exitCode: 0, stderr: '' })
   expect(printClaude).toHaveBeenLastCalledWith(
     ['--setting-sources', '', '--version'],

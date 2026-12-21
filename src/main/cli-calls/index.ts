@@ -1,7 +1,7 @@
 /**
  * Der Startdienst der CLI-Aufrufe (cli-aufrufe/02, ADR 0045): setzt den Aufruf eines Wegs aus dem Katalog zusammen
- * (`composeCall`) und startet ihn über den Port `AgentCli`, je Art des Wegs (cli-aufrufe/03): mit der Allowlist über
- * Pipes, einmal mit der Umgebung der Plattform oder als Befehl für die PTY. Kein Anbieter baut Argumente selbst.
+ * (`composeCall`) und startet ihn über den Port `AgentCli`, je Art des Wegs (cli-aufrufe/03): über Pipes (`pipe`), einmal
+ * ausgeführt mit der Umgebung der Plattform (`run`) oder als Befehl für die PTY (`terminal`). Kein Anbieter baut Argumente selbst.
  * Programm und Umgebung löst bisher die Plattform hinter dem Port auf (cli-aufrufe/07); gespeicherte Abweichungen
  * folgen mit cli-aufrufe/08.
  */
@@ -9,27 +9,31 @@ import { composeCall } from '../../shared/cli-calls/compose'
 import type { CallPlan, CallRequest } from '../../shared/cli-calls/types'
 import type { AgentCli, CliCalls } from '../ports/agent-cli'
 
-/** Der Aufruf, wenn er sich zusammensetzen lässt und so startet, wie der Aufrufer ihn starten will. */
-function planned(path: string, { overrides = {}, ...perCall }: CallRequest, fits: (plan: CallPlan) => boolean) {
+/** Der Aufruf, wenn er sich zusammensetzen lässt und der Weg in der Art `mode` startet. */
+function planned(path: string, { overrides = {}, ...perCall }: CallRequest, mode: CallPlan['mode']) {
   const plan = composeCall(path, overrides, perCall)
   if ('reason' in plan) return plan
-  return fits(plan) ? plan : ({ reason: 'path-unsupported' } as const)
+  return plan.mode === mode ? plan : unsupported
 }
+
+const unsupported = { reason: 'path-unsupported' } as const
 
 export function createCliCalls(cli: AgentCli): CliCalls {
   return {
-    pipes: cli.pipes,
+    pipes: cli.pipes ?? true,
     async start(path, request, options, stdout) {
-      const plan = planned(path, request, (it) => it.mode !== 'terminal' && it.environment === 'allowlist')
+      const plan = planned(path, request, 'pipe')
       return 'reason' in plan ? plan : cli.spawn(plan, options, stdout)
     },
     async run(path, request, options) {
-      const plan = planned(path, request, (it) => it.mode === 'run' && it.environment === 'platform')
-      return 'reason' in plan ? plan : cli.run(plan, options)
+      const plan = planned(path, request, 'run')
+      if ('reason' in plan) return plan
+      return cli.run ? cli.run(plan, options) : unsupported
     },
     terminal(path, request) {
-      const plan = planned(path, request, (it) => it.mode === 'terminal')
-      return 'reason' in plan ? plan : cli.terminal(plan)
+      const plan = planned(path, request, 'terminal')
+      if ('reason' in plan) return plan
+      return cli.terminal ? cli.terminal(plan) : unsupported
     }
   }
 }

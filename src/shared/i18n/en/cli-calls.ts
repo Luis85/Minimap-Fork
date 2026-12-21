@@ -56,6 +56,10 @@ export const cliCalls: Messages['cliCalls'] = {
     'worktree-branch': 'Worktree branch',
     'worktree-base': 'Worktree base',
     'port-base': 'First worktree port',
-    'inbox-turn': 'Inbox turn binding'
+    'inbox-turn': 'Inbox turn binding',
+    mode: 'Mode',
+    'print-timeout': 'Time limit',
+    prompt: 'Prompt',
+    command: 'Command'
   }
 }
