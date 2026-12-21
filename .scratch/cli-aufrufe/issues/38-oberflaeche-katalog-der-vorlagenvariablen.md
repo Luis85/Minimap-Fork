@@ -1,12 +1,12 @@
 # 38: Katalog der Vorlagenvariablen in den Einstellungen
 
-**What to build:** Der abgenommene Clickdummy als Teil der App: der Katalog liest das Verzeichnis, Beispielwerte kommen aus der aktuellen Umgebung über den Vertrag.
+**What to build:** Der abgenommene Clickdummy als Reiter „Variablen“ in Einstellungen › Workflow › Vorlagen: der Katalog liest das Verzeichnis, Beispielwerte kommen aus der aktuellen Umgebung über den Vertrag.
 
 **Type:** task
 
 **Blocked by:** 34, 36, 37
 
-**Status:** needs-triage
+**Status:** ready-for-agent
 
 ## Abnahmekriterien
 

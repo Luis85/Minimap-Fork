@@ -1,12 +1,12 @@
 # 25: Prompttexte bearbeiten und zurücksetzen in den Einstellungen
 
-**What to build:** Der abgenommene Clickdummy als Teil der App: jeder Prompttext je Sprache sichtbar, überschreibbar und zurücksetzbar, mit Gründen als Wort.
+**What to build:** Der abgenommene Clickdummy als Reiter „Prompt-Texte“ in Einstellungen › Workflow › Vorlagen: jeder Prompttext je Sprache sichtbar, überschreibbar und zurücksetzbar, mit Gründen als Wort.
 
 **Type:** task
 
 **Blocked by:** 15, 24
 
-**Status:** needs-triage
+**Status:** ready-for-agent
 
 ## Abnahmekriterien
 

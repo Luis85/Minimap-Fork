@@ -1,16 +1,16 @@
 # 37: Clickdummy: Katalog der Vorlagenvariablen in den Einstellungen
 
-**What to build:** Ein Clickdummy unter `prototype/vorlagenvariablen/` aus den echten Komponenten: lesender Katalog aller Variablen mit Namen, Beschreibung, wo verfügbar und Beispielwert der aktuellen Umgebung; im Entwurf einer Vorlage bekannte und unbekannte Variablen.
+**What to build:** Ein Clickdummy unter `prototype/vorlagenvariablen/` aus den echten Komponenten, im Reiter „Variablen“ von Einstellungen › Workflow › Vorlagen (Q13): lesender Katalog aller Variablen mit Namen, Beschreibung, wo verfügbar und Beispielwert der aktuellen Umgebung; im Entwurf einer Vorlage bekannte und unbekannte Variablen.
 
 **Type:** prototype
 
-**Blocked by:** 33
+**Blocked by:** 01
 
-**Status:** needs-triage
+**Status:** ready-for-agent
 
 ## Abnahmekriterien
 
-- [ ] Clickdummy mit `npm run clickdummy -- cli-aufrufe/vorlagenvariablen` am entschiedenen Ort (Vorschlag: Einstellungen › Workflow › Vorlagen, Teil „Variablen“).
+- [ ] Clickdummy mit `npm run clickdummy -- cli-aufrufe/vorlagenvariablen` im Reiter „Variablen“ von Einstellungen › Workflow › Vorlagen, mit allen heutigen Variablen und denen aus Q12.
   - Prüfung: standard · erreichbar · studio
 - [ ] Zustände: Beispielwert vorhanden, leer (Kontext fehlt, etwa kein Ticket), kein Repository; im Entwurf „unbekannt“ als Wort.
   - Prüfung: standard · alle Zustände erreichbar · studio

@@ -5,7 +5,7 @@ description: "Ein Modul startet jede Agenten-CLI, eines baut jeden Prompt; Aufru
 
 # CLI-Aufrufe
 
-Stand: 2026-12-21 · entworfen nach den Antworten des Nutzers (Q1–Q9 zum Aufrufmodul, P1–P4 zum Prompt-Modul); Berechtigungsprofile und Vorlagenvariablen als Vorschlag ohne Grilling; nichts gebaut · ADR-Entwürfe [0045](../../docs/adr/0045-ein-modul-fuer-alle-cli-aufrufe.md) (Aufrufe und Profile) und [0046](../../docs/adr/0046-ein-modul-fuer-alle-prompts.md) (Prompts und Vorlagenvariablen), beide vorgeschlagen · Inventare: [Aufrufe](research/inventar.md), [Prompts](research/prompt-inventar.md), [Profile](research/profile-inventar.md), [Variablen](research/variablen-inventar.md) · Tickets: [issues/](issues/)
+Stand: 2026-12-21 · entworfen nach den Antworten des Nutzers (Q1–Q9 zum Aufrufmodul, P1–P4 zum Prompt-Modul, Q10–Q13 zu Profilen, Bestätigung, Variablen und Ort); nichts gebaut · ADR-Entwürfe [0045](../../docs/adr/0045-ein-modul-fuer-alle-cli-aufrufe.md) (Aufrufe und Profile) und [0046](../../docs/adr/0046-ein-modul-fuer-alle-prompts.md) (Prompts und Vorlagenvariablen), beide vorgeschlagen · Inventare: [Aufrufe](research/inventar.md), [Prompts](research/prompt-inventar.md), [Profile](research/profile-inventar.md), [Variablen](research/variablen-inventar.md) · Tickets: [issues/](issues/)
 
 Pläne in diesem Bereich: noch keiner unter `specs/`; diese Spec ist der Plan für alle vier Teile.
 
@@ -281,17 +281,17 @@ Je Weg ein Test „genau der Text, der ans Modell geht“: `fixtures/prompts/<we
 1. Fehler `formatTurnPrompt` sofort beheben (13).
 2. Eingabemodell, Schutzsatz, wörtliche Tests mit dem heutigen Text (14), Katalog mit Lader und Abweichungen (15).
 3. Wege einzeln: Claude-Chat und Prüfung (16), Agenten-Turn (17), Inbox (18), Codex (19), Startprompts von Terminal und Hintergrund (20), Ollama (21), übrige feste Texte (22), Bausteine in Vorlagen (23).
-4. Oberfläche (24, 25), Doku (26).
+4. Oberfläche (24, 25) im Reiter „Prompt-Texte“ von Einstellungen › Workflow › Vorlagen (Q13), Doku (26). Der Teil „Aufruf“ mit Flags und Profilen bleibt in Einstellungen › Anbieter.
 
 Die Prompt-Tickets hängen nicht am Startdienst (02): Das Modul liefert zuerst den Text an die heutigen Adapter, und der Startdienst übernimmt `ComposedInput`, sobald er da ist.
 
 ## Berechtigungsprofile (drittes Teil)
 
-Anforderung 5. Grundlage: [Profil-Inventar](research/profile-inventar.md). Vorschlag ohne Grilling; die offenen Punkte klärt Ticket 27.
+Anforderung 5. Grundlage: [Profil-Inventar](research/profile-inventar.md). Profilmodell und Bestätigung entschieden (Q10, Q11); offen bleiben die Modi von `--bg`/`agy -i`, der Ort der Abbildung von Ollama und die Sperre von `read-only` (Ticket 27).
 
 ### Ein Profilmodell
 
-Heute: Chat `read-only`, `approval` (mit `shell`), `workspace`, `bypass`; Turn `read-only`, `edit`, `full`. Vorschlag: **ein Satz Kennungen, je Weg eine Teilmenge**, statt zwei Sätzen oder einem Satz für alles.
+Heute: Chat `read-only`, `approval` (mit `shell`), `workspace`, `bypass`; Turn `read-only`, `edit`, `full`. Entschieden (Q10): **ein Satz Kennungen, je Weg eine Teilmenge**; keine eigenen zusätzlichen Profile des Nutzers.
 
 | Kennung | Bedeutung | Chat | Agenten-Turn |
 |---|---|---|---|
@@ -300,7 +300,7 @@ Heute: Chat `read-only`, `approval` (mit `shell`), `workspace`, `bypass`; Turn `
 | `workspace` | ändert Dateien im Arbeitsordner ohne Rückfrage | ja | ja (heute `edit`) |
 | `full` | ohne Rückfrage, auch Befehle | ja (heute `bypass`) | ja |
 
-Das führt `edit` und `workspace` zu einem Wort zusammen und `bypass` und `full`, weil sie dasselbe meinen; ihre Abbildungen bleiben je Weg verschieden (Chat-`full` ohne die Regeln des Nutzers, Turn-`full` mit ihnen). Die gespeicherten Werte (`capability_profile` der Inbox-Agenten, Optionen gespeicherter Chats) werden beim Lesen umbenannt; der alte Name bleibt lesbar. Die Modi von `claude --bg` und `agy -i` bleiben die Wörter der CLIs (`call`), nicht dieses Modell (offene Frage).
+`edit` heißt künftig `workspace`, `bypass` heißt `full`, weil sie dasselbe meinen; Agenten-Turns bieten `read-only`, `workspace`, `full`; ihre Abbildungen bleiben je Weg verschieden (Chat-`full` ohne die Regeln des Nutzers, Turn-`full` mit ihnen). Die gespeicherten Werte (`capability_profile` der Inbox-Agenten, Optionen gespeicherter Chats) werden beim Lesen umbenannt; der alte Name bleibt lesbar. Die Modi von `claude --bg` und `agy -i` bleiben vorerst die Wörter der CLIs (`call`), nicht dieses Modell (offene Frage).
 
 ### Abbildung im Aufrufkatalog
 
@@ -316,17 +316,17 @@ Was ein Profil je Anbieter und Weg bedeutet, steht im Aufrufkatalog als Einträg
 
 **`read-only` bleibt lesend.** Inbox (Postfächer, Austausch, Entwurf), Studio und Antwort nur lesend verlassen sich darauf (`profile-writer.ts:43`, `exchange.ts:185`, `dispatch-plan.ts:87,109`, `continuation.ts:92`, `read-only-reply.ts:69`), ebenso die Regel `readOnly` der Umgebung (`provider-policy.ts:41-53`). Die Einträge, die Schreiben sperren (keine Schreibwerkzeuge, `deny`, Planmodus, Sandbox `readOnly`), sind in `read-only` `protocol`; eine Abweichung, die dort Schreiben erlaubt, ergibt `flag-locked`. Lockern lassen sich nur die übrigen Profile; dann steht die Zeile mit der Folge daneben.
 
-**`full` behält seine ausdrückliche Wahl.** Heute: angeboten nur bei bestätigtem Merkmal `bypass`, Warnung `bypassHint`/`bypassWarning`, rot in Dialog und Zusammenfassung; ein eigener Bestätigungsschritt fehlt: die Wahl setzt das Profil sofort (`use-native-options.ts:111-113`). Eine Abweichung der Abbildung nimmt diese Warnung nie weg; ob ein Bestätigungsschritt dazukommt, ist offen.
+**`full` wird bestätigt (Q11).** Heute: angeboten nur bei bestätigtem Merkmal `bypass`, Warnung `bypassHint`/`bypassWarning`, rot in Dialog und Zusammenfassung; die Wahl setzt das Profil sofort (`use-native-options.ts:111-113`). Künftig fragt die Wahl von `full` einmal je Session nach, an Ort und Stelle (kein Dialog des Systems), bevor sie wirkt; bis zur Bestätigung bleibt das vorige Profil. Eine Abweichung der Abbildung nimmt Warnung und Bestätigung nie weg (Ticket 40).
 
 ### Speicher und Oberfläche
 
 Abweichungen in `cli-calls.json` unter `paths.<weg>.profiles.<profil>`, gleiche Regeln wie die übrigen Abweichungen (Valibot, Rückfall, nur aus dem Fenster, Zurücksetzen je Wert, je Profil und mit „Alle zurücksetzen“). Im Teil „Aufruf“ je Weg ein Block „Profile“ mit der Abbildung je Profil und demselben Zustand als Wort. Die Wahl des Profils bleibt im Chat und Dialog.
 
-Tickets: 27 (Grilling), 28 (Abbildung im Katalog, genau wie heute), 29 (einstellen und zurücksetzen), 30 (Clickdummy), 31 (Oberfläche), 32 (Doku).
+Tickets: 27 (Grilling, Rest), 28 (Abbildung im Katalog, genau wie heute), 29 (einstellen und zurücksetzen), 30 (Clickdummy), 31 (Oberfläche), 32 (Doku), 40 (Bestätigung von `full`).
 
 ## Vorlagenvariablen (viertes Teil)
 
-Anforderung 6. Grundlage: [Variablen-Inventar](research/variablen-inventar.md). Vorschlag ohne Grilling; die Liste der neuen Variablen und die offenen Punkte klärt Ticket 33.
+Anforderung 6. Grundlage: [Variablen-Inventar](research/variablen-inventar.md). Liste, Verhalten bei Unbekanntem, Erweiterungen und Ort entschieden (Q12, Q13); offen bleiben Variablen in Zusatzargumenten des Aufrufs (Ticket 33).
 
 ### Ein Verzeichnis, eine Ersetzung
 
@@ -356,7 +356,7 @@ Die Ersetzung nehmen: Sitzungs- und Einstiegsvorlagen (`workflow/prompt.ts`), Wo
 
 **Einfach erweiterbar** heißt: eine neue Variable ist ein Eintrag im Verzeichnis, ein Resolver und ein Text im Katalog der UI. Ein Test prüft für jede Variable: Namen in de und en, keine Kollision mit einer anderen (auch nicht über Aliase), Beschreibung in beiden Sprachen, ein Resolver, mindestens ein `uses`, und ein Beispielwert aus einem festen Kontext unter `fixtures/vorlagenvariablen/`.
 
-### Neue Variablen (Vorschlag)
+### Neue Variablen (Q12)
 
 | de | en | Wert | Kontext |
 |---|---|---|---|
@@ -376,13 +376,13 @@ Die Ersetzung nehmen: Sitzungs- und Einstiegsvorlagen (`workflow/prompt.ts`), Wo
 | `ticket-typ` | `ticket-type` | Typ des Tickets | ticket |
 | `spalte` | `column` | Spalte des Boards | ticket |
 
-`name` bleibt als Alias (im Feature dessen Titel, im Epic dessen Titel); `ticket` behält beide heutigen Bedeutungen. Alles in dieser Tabelle ist Vorschlag.
+`name` bleibt als Alias (im Feature dessen Titel, im Epic dessen Titel); `ticket` behält beide heutigen Bedeutungen. Die Liste ist entschieden (Q12), `branch` und `base` gelten auch außerhalb von Worktrees. Erweiterungen tragen in der ersten Fassung keine Variablen ein.
 
 ### Oberfläche
 
-Einstellungen › Workflow › Vorlagen bekommt einen Teil „Variablen“ (Vorschlag; offene Frage): ein lesender Katalog aller Variablen mit Namen (de, en, Aliase), Beschreibung, wo verfügbar, und einem Beispielwert aus der aktuellen Umgebung (leer, wo der Kontext fehlt, etwa kein Ticket gewählt). Der Entwurf einer Vorlage hebt bekannte Variablen hervor und markiert unbekannte als Wort „unbekannt“. Zuerst ein Clickdummy (37).
+Einstellungen › Workflow › Vorlagen bekommt drei Reiter (Q13): „Vorlagen“ (die Sitzungsvorlagen wie heute), „Prompt-Texte“ (zweites Teil) und „Variablen“: ein lesender Katalog aller Variablen mit Namen (de, en, Aliase), Beschreibung, wo verfügbar, und einem Beispielwert aus der aktuellen Umgebung (leer, wo der Kontext fehlt, etwa kein Ticket gewählt). Der Entwurf einer Vorlage hebt bekannte Variablen hervor und markiert unbekannte als Wort „unbekannt“. Zuerst ein Clickdummy (37).
 
-Tickets: 33 (Grilling), 34 (Verzeichnis und Ersetzung, genau wie heute), 35 (Workflow-Knoten, Prompttexte, Zusatzargumente), 36 (neue Variablen), 37 (Clickdummy), 38 (Oberfläche), 39 (Doku). 34 hängt nur an 01 und kann vor dem Grilling laufen, weil es nur die heutigen Variablen trägt.
+Tickets: 33 (Grilling, Rest), 34 (Verzeichnis und Ersetzung, genau wie heute), 35 (Workflow-Knoten, Prompttexte, Zusatzargumente), 36 (neue Variablen), 37 (Clickdummy), 38 (Oberfläche), 39 (Doku).
 
 ## Entscheidungen (2026-12-21)
 
@@ -399,7 +399,10 @@ Tickets: 33 (Grilling), 34 (Verzeichnis und Ersetzung, genau wie heute), 35 (Wor
 - **P2 Sprache:** jeder Text in de und en, die Sprache der App wählt; das Modell antwortet weiter in der Sprache des Nutzers; geparste Marker bleiben fest. (Antwort im Grilling, empfohlen.)
 - **P3 Eingaben:** ein Eingabemodell (Text, Verweise, Bilder, Skills) mit kleinen Kodierern je Anbieter. (Antwort im Grilling, empfohlen.)
 - **P4 Schutz:** ein Schutzsatz für jeden Prompt, Kürzen an Zeichengrenzen mit Kopf, Ende und `[…]`, geschlossene Gründe. (Antwort im Grilling, empfohlen.)
-- **Berechtigungsprofile** und **Vorlagenvariablen:** Anforderungen 5 und 6; der Entwurf oben ist Vorschlag, die Entscheidungen fallen in 27 und 33.
+- **Q10 Profilmodell:** ein Satz mit Teilmengen je Weg, Kennungen `read-only`, `approval`, `workspace`, `full`; Agenten-Turns bieten `read-only`, `workspace`, `full`; `edit` → `workspace`, `bypass` → `full`; keine eigenen zusätzlichen Profile. (Antwort im Grilling, empfohlen.)
+- **Q11 Bestätigung von `full`:** einmal je Session, an Ort und Stelle (kein Dialog des Systems), bevor die Wahl wirkt. (Antwort im Grilling, empfohlen.)
+- **Q12 Vorlagenvariablen:** die ganze vorgeschlagene Liste (`branch`, `base`, `feature`, `feature-ordner`, `epic-titel`, `projekt`, `umgebung`, `datum`, `sprache`, `anbieter`, `modell`, `ticket-titel`, `ticket-status`, `ticket-typ`, `spalte`); `branch`/`base` auch außerhalb von Worktrees; Unbekanntes bleibt stehen wie heute; Erweiterungen tragen in der ersten Fassung keine Variablen ein. (Antwort im Grilling, empfohlen.)
+- **Q13 Ort:** Prompttexte und Variablenkatalog in Einstellungen › Workflow › Vorlagen neben den Sitzungsvorlagen, Reiter „Vorlagen“, „Prompt-Texte“, „Variablen“; „Aufruf“ mit Flags und Profilen bleibt in Einstellungen › Anbieter. (Antwort im Grilling, empfohlen.)
 
 ## Offene Fragen
 
@@ -412,17 +415,12 @@ Tickets: 33 (Grilling), 34 (Verzeichnis und Ersetzung, genau wie heute), 35 (Wor
 - Zusatzvariablen: darf ein Nutzer Variablen der Allowlist (etwa `PATH`) überschreiben, oder nur neue Namen setzen? Vorschlag: nur neue Namen, `flag-locked` sonst.
 - **Prompts:** Ist der Schutzblock vor eingebetteten Anweisungen (`block.untrusted`) gesperrt wie Platzhalter, oder überschreibbar? Vorschlag: gesperrt, sonst kann ein überschriebener Text ihn still entfernen.
 - **Prompts:** Bekommt das Modell mit App-Sprache `de` deutsche Anweisungen auch im Agenten-Turn und in der Inbox, oder bleiben diese Englisch, bis ein Vergleich die Qualität zeigt?
-- **Prompts:** Ort der Oberfläche: Einstellungen › Workflow › Vorlagen (Teil „Prompttexte“, neben den Sitzungsvorlagen) oder Einstellungen › Anbieter neben „Aufruf“? Vorschlag: Vorlagen, weil die Texte für alle Anbieter gelten; der Teil „Aufruf“ verweist mit einem Link.
 - **Prompts:** Werden Abweichungen beim Wechsel der App-Sprache je Sprache gehalten (Vorschlag) oder gilt eine für beide?
-- **Profile:** Zusammenführen zu einem Satz mit Teilmengen je Weg (Vorschlag), zwei Sätze lassen oder ein Satz ohne Teilmengen?
-- **Profile:** Eigene zusätzliche Profile des Nutzers? Vorschlag: nicht in der ersten Fassung; sie bräuchten eigene Nachweise der Fähigkeiten und eine Stelle in jedem Chat-Dialog.
-- **Profile:** Bekommt `full` einen eigenen Bestätigungsschritt, oder bleibt die Wahl mit roter Warnung die Bestätigung?
+- **Profile:** Gilt die Bestätigung von `full` (Q11) auch für `bypassPermissions` im Dialog „Neue Session“ und für `full` im Profil eines Inbox-Agenten (dort gibt es keine Session)? Vorschlag: im Dialog ja, je Start; im Inbox-Profil beim Speichern.
+- **Profile:** Ist `read-only` wie vorgeschlagen nicht lockerbar?
 - **Profile:** Gehören die Modi von `claude --bg` und `agy -i` ins Profilmodell, oder bleiben sie durchgereichte Wörter der CLIs?
 - **Profile:** Wo steht die Abbildung von Ollama (Werkzeugangebot), das keinen Teil „Aufruf“ hat?
 - **Bausteine in eingebauten Vorlagen:** Zeigt der Entwurf einer eingebauten Vorlage `{{baustein:…}}` statt des Satzes (dann ändert sich der rohe Text, den der Nutzer kopiert), oder bleibt der Satz im rohen Text und nur Benutzervorlagen nehmen Bausteine?
-- **Variablen:** Die Liste der neuen Variablen; `branch`/`base` außerhalb von Worktrees braucht einen Git-Lesezugriff je Vorschau.
-- **Variablen:** Dürfen Erweiterungen eigene Variablen eintragen? Vorschlag: nicht in der ersten Fassung; das Verzeichnis ist so gebaut, dass ein späterer Eintrag aus einer Erweiterung nur Daten liefert (Name, Beschreibung, fester Wert), keinen Code im Hauptprozess.
-- **Variablen:** Bleibt Unbekanntes stehen (heute, Vorschlag) oder wird es im Entwurf abgewiesen?
 - **Variablen:** Gelten Variablen auch in Zusatzargumenten und Zusatzvariablen des Aufrufs? Vorschlag: ja, nur Kontext `environment`, `worktree`, `git`, `app`, ohne Inhalte aus Tickets (sonst kann Text aus einem Repository in Argumente gelangen).
 
 ## Begriffe (Vorschlag für `GLOSSARY.md`, nicht eingetragen)

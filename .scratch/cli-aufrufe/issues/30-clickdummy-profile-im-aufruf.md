@@ -10,7 +10,7 @@
 
 ## Abnahmekriterien
 
-- [ ] Zustände: Vorgabe, geändert, fest (`read-only`, Codex-RPC), `flag-locked`, Folge bei Lockerung, Warnung bei `full`.
+- [ ] Zustände: Vorgabe, geändert, fest (`read-only`, Codex-RPC), `flag-locked`, Folge bei Lockerung, Warnung bei `full`; Profile mit den Kennungen aus Q10 je Weg (Agenten-Turn ohne `approval`).
   - Prüfung: standard · alle Zustände erreichbar · studio
 - [ ] Kein erklärender Hinweistext; Status immer als Wort.
   - Prüfung: review · Impeccable-Kritik ohne Befund dazu · studio

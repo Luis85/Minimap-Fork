@@ -6,13 +6,13 @@
 
 **Blocked by:** 03, 04, 05, 27
 
-**Status:** needs-triage
+**Status:** needs-triage — wartet auf den Rest von 27 (Modi von `--bg`/`agy -i`, Ort von Ollama)
 
 ## Abnahmekriterien
 
 - [ ] `permissionMode`, `writeTools` (`claude-native/request.ts:57-69`), Modus und Werkzeuge in `claude-provider/turns.ts:61-89`, `modeFlags` (`gemini-provider/turns.ts:48-51`) und `policy` (`codex/turn.ts:21-38`) sind Einträge des Katalogs; die Adapter haben keine Abbildung mehr.
   - Prüfung: review · Suche im Code · manual
-- [ ] Ein Profilmodell nach der Entscheidung aus 27; gespeicherte alte Namen (`capability_profile`, Optionen gespeicherter Chats) werden beim Lesen umbenannt und bleiben lesbar.
+- [ ] Ein Profilmodell nach Q10: Kennungen `read-only`, `approval`, `workspace`, `full`, je Weg eine Teilmenge (Chat alle vier, Agenten-Turn `read-only`, `workspace`, `full`); `capabilityProfileSchema` und `profile` in `native-values.ts:15` nehmen die neuen Namen; gespeicherte alte Namen (`edit`, `bypass`) (`capability_profile`, Optionen gespeicherter Chats) werden beim Lesen umbenannt und bleiben lesbar.
   - Prüfung: standard · Test: alte Inbox-Profildatei und alter Chat gelesen · manual
 - [ ] Aufrufe je Profil genau wie heute: Aufzeichnung unter `fixtures/cli-aufrufe/` je Weg und Profil; `claude-native/{request,permission-modes}.test.ts`, `claude-provider/turns.test.ts`, `gemini-provider/turns.test.ts`, `codex/provider.test.ts` (und `ollama/provider.test.ts`, falls Ollama dazugehört) ohne Änderung der Erwartung grün.
   - Prüfung: standard · Vergleichstest je Weg und Profil · manual
