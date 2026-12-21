@@ -48,6 +48,12 @@ const current = computed(() => graph.value.nodes.find((n) => n.id === selected.v
 const kind = ref<RuleNode['kind']>('confirm')
 const revision = ref(1)
 const list = ref(false)
+const scope = computed(() => props.environment ?? '')
+const pickerSize = computed(() => (list.value ? Math.min(8, graph.value.nodes.length + 1) : 1))
+const gap = computed(() => (standard.value ? props.minimumGap : testGap.value))
+const notice = computed(() => (standard.value ? t.value.activation : t.value.sandbox))
+const resetLabel = computed(() => (dirty.value ? t.value.discard : t.value.reset))
+const showGraph = computed(() => !list.value && graph.value.nodes.length > 0)
 const picker = ref<HTMLSelectElement>()
 const positions = ref<Record<string, { x: number; y: number }>>({})
 const groups = shallowRef<readonly string[]>(props.groups ?? [])
@@ -164,13 +170,13 @@ watch([() => props.environment, () => props.openGroup], ([environment, raw], [be
   <section class="rule-editor">
     <div class="line">
       <button type="button" @click="toggle">{{ list ? t.graph : t.list }}</button>
-      <button type="button" @click="reset">{{ dirty ? t.discard : t.reset }}</button>
+      <button type="button" @click="reset">{{ resetLabel }}</button>
       <button type="button" @click="newCheck">{{ t.new }}</button>
       <button type="button" :disabled="!previous.length" @click="undo">{{ t.undo }}</button>
     </div>
-    <p role="status">{{ standard ? t.activation : t.sandbox }}</p>
+    <p role="status">{{ notice }}</p>
     <RuleSurface
-      v-if="!list && graph.nodes.length"
+      v-if="showGraph"
       :graph="graph"
       :positions="positions"
       :selected="selected"
@@ -191,7 +197,7 @@ watch([() => props.environment, () => props.openGroup], ([environment, raw], [be
     <template v-if="current">
       <label
         >{{ t.pick }}
-        <select ref="picker" v-model="selected" :size="list ? Math.min(8, graph.nodes.length + 1) : 1">
+        <select ref="picker" v-model="selected" :size="pickerSize">
           <option v-for="node in graph.nodes" :key="node.id" :value="node.id">{{ names[node.id] }}</option>
         </select></label
       >
@@ -219,7 +225,7 @@ watch([() => props.environment, () => props.openGroup], ([environment, raw], [be
     </template>
     <output v-else>{{ t.empty }}</output>
     <RuleGroups
-      :key="'groups:' + (environment ?? '')"
+      :key="'groups:' + scope"
       :graph="graph"
       :groups="groups"
       :names="names"
@@ -230,10 +236,10 @@ watch([() => props.environment, () => props.openGroup], ([environment, raw], [be
     <strong v-if="checked.reason" role="status">{{ t[checked.reason] }}</strong>
     <RuleSimulation
       v-else-if="checked.path"
-      :key="'simulation:' + (environment ?? '')"
+      :key="'simulation:' + scope"
       :path="checked.path"
       :names="names"
-      :minimum-gap="standard ? minimumGap : testGap"
+      :minimum-gap="gap"
       :revision="revision"
       @gap="changeGap"
       @select="selected = $event"
