@@ -155,13 +155,14 @@ export const leavesOf = (nodes: readonly ComposeNode[]): ComposeLeaf[] =>
 const isPermutation = (order: readonly string[], ids: readonly string[]): boolean =>
   order.length === ids.length && new Set(order).size === order.length && order.every((id) => ids.includes(id))
 
-/** Ob ein Wert zu diesem Blatt passt: eine angebotene Option, eine volle Reihenfolge, eine Zahl auf dem Raster. */
-export function valueFits(leaf: ComposeLeaf, value: unknown): boolean {
-  if (leaf.kind === 'text') return textFits(leaf, value)
-  if (leaf.kind === 'plan') return planFits(leaf, value)
-  if (leaf.kind === 'many' || leaf.kind === 'single') return fieldFits(leaf, value)
-  if (leaf.kind === 'choice') return leaf.options.some((option) => option.id === value)
-  if (leaf.kind === 'compare') return compareFits(leaf, value)
+/** Blätter der eigenen Kurztypen (Tickets 44 bis 60); die Zahl bleibt als letzte übrig. */
+function shortTypeLeafFits(
+  leaf: Exclude<
+    ComposeLeaf,
+    { kind: 'text' | 'plan' | 'many' | 'single' | 'choice' | 'compare' | 'ranking' | 'slider' }
+  >,
+  value: unknown
+): boolean {
   if (leaf.kind === 'failure') return failureFits(value)
   if (leaf.kind === 'weights') return weightsFits(leaf, value)
   if (leaf.kind === 'matrix') return matrixFits(leaf, value)
@@ -171,16 +172,25 @@ export function valueFits(leaf: ComposeLeaf, value: unknown): boolean {
   if (leaf.kind === 'impact') return impactRootFits(leaf.nodes, value)
   if (leaf.kind === 'impact-tests') return impactTestsFits(leaf.ids, value)
   if (leaf.kind === 'access') return accessFits(leaf, value)
-  if (leaf.kind === 'number') return numberFits(value)
+  return numberFits(value)
+}
+
+const rankingValueFits = (ids: readonly string[], value: unknown): boolean =>
+  Array.isArray(value) && value.every((entry) => typeof entry === 'string') && isPermutation(value, ids)
+
+/** Ob ein Wert zu diesem Blatt passt: eine angebotene Option, eine volle Reihenfolge, eine Zahl auf dem Raster. */
+export function valueFits(leaf: ComposeLeaf, value: unknown): boolean {
+  if (leaf.kind === 'text') return textFits(leaf, value)
+  if (leaf.kind === 'plan') return planFits(leaf, value)
+  if (leaf.kind === 'many' || leaf.kind === 'single') return fieldFits(leaf, value)
+  if (leaf.kind === 'choice') return leaf.options.some((option) => option.id === value)
+  if (leaf.kind === 'compare') return compareFits(leaf, value)
   if (leaf.kind === 'ranking')
-    return (
-      Array.isArray(value) &&
-      value.every((entry) => typeof entry === 'string') &&
-      isPermutation(
-        value,
-        leaf.items.map((entry) => entry.id)
-      )
+    return rankingValueFits(
+      leaf.items.map((entry) => entry.id),
+      value
     )
+  if (leaf.kind !== 'slider') return shortTypeLeafFits(leaf, value)
   if (typeof value !== 'number' || !Number.isSafeInteger(value)) return false
   return value >= leaf.min && value <= leaf.max && (value - leaf.min) % (leaf.step ?? 1) === 0
 }

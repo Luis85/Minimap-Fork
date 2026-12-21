@@ -14,10 +14,7 @@ import { useMessages } from '../../composables/use-i18n'
 import { taskOfPath } from '../../interactions/quiz-view'
 import { useInteractionsStore } from '../../stores/interactions'
 import QuizHistory from './QuizHistory.vue'
-import QuizResult from './QuizResult.vue'
-import QuizReview from './QuizReview.vue'
-import QuizStart from './QuizStart.vue'
-import QuizTask from './QuizTask.vue'
+import QuizStage from './QuizStage.vue'
 import QuizTimer from './QuizTimer.vue'
 
 /** `locked`: Eine Aktion läuft, ein anderes Fenster zeigt das Quiz, oder es ist nicht mehr veröffentlicht. */
@@ -73,32 +70,14 @@ function flagMissing(ids: readonly string[]): void {
   <div v-if="run && frame" class="quiz-block" data-test="block-quiz" :data-stage="run.stage">
     <!-- Die Zeit steht über Aufgabe und Übersicht, nicht an ihrer Stelle. -->
     <QuizTimer v-if="time" :time="time" :locked="locked" @act="act" />
-    <QuizStart v-if="run.stage === 'start'" :frame="frame" :locked="locked" @act="act" />
-    <QuizTask
-      v-else-if="run.stage === 'task' && run.attempt"
+    <QuizStage
+      :item="item"
+      :run="run"
       :frame="frame"
-      :attempt="run.attempt"
-      :errors="errors"
-      :locked="locked"
-      @act="act"
-    />
-    <QuizReview
-      v-else-if="run.stage === 'review' && run.attempt"
-      :frame="frame"
-      :attempt="run.attempt"
       :errors="errors"
       :locked="locked"
       @act="act"
       @missing="flagMissing"
-    />
-    <QuizResult
-      v-else-if="run.stage === 'result' && run.result"
-      :item="item"
-      :frame="frame"
-      :result="run.result"
-      :history="run.history"
-      :locked="locked"
-      @act="act"
     />
     <QuizHistory v-if="run.history.length" :history="run.history" />
     <p v-if="!sharedShown" class="local">{{ t.interactions.quiz.local }}</p>

@@ -27,12 +27,26 @@ const numeric = computed(() => props.block.columns.map((column) => column.kind =
 const lines = computed(() =>
   props.rows.map((row) => {
     const [head, ...rest] = row.cells.map((value) => dataCellText(value, currentLocale()))
-    return { rowId: row.rowId, head, rest }
+    return {
+      rowId: row.rowId,
+      head: head ?? t.value.missing,
+      rest: rest.map((value) => ({ text: value ?? t.value.missing, missing: value === undefined }))
+    }
   })
 )
 function sorted(index: number) {
   if (props.order?.column !== index) return undefined
   return props.order.descending ? 'descending' : 'ascending'
+}
+/** Der Pfeil einer sortierten Spalte; ohne Sortierung keiner. */
+function arrow(index: number): string | undefined {
+  const order = sorted(index)
+  if (!order) return undefined
+  return order === 'ascending' ? ' ↑' : ' ↓'
+}
+/** `data-selected` steht nur an der gewählten Zeile. */
+function selectedMark(rowId: string): true | undefined {
+  return rowId === props.selected || undefined
 }
 </script>
 <template>
@@ -42,17 +56,16 @@ function sorted(index: number) {
         <tr>
           <th v-for="(column, index) in block.columns" :key="column.key" scope="col" :aria-sort="sorted(index)">
             <button class="button quiet small" type="button" @click="emit('sort', index)">
-              {{ columnTitle(column)
-              }}<span v-if="sorted(index)" aria-hidden="true">{{ sorted(index) === 'ascending' ? ' ↑' : ' ↓' }}</span>
+              {{ columnTitle(column) }}<span v-if="arrow(index)" aria-hidden="true">{{ arrow(index) }}</span>
             </button>
           </th>
           <th v-if="!plain" scope="col">{{ t.evidence }}</th>
         </tr>
       </thead>
       <tbody>
-        <tr v-for="line in lines" :key="line.rowId" :data-selected="line.rowId === selected || undefined">
+        <tr v-for="line in lines" :key="line.rowId" :data-selected="selectedMark(line.rowId)">
           <th scope="row">
-            <span v-if="plain" dir="auto">{{ line.head ?? t.missing }}</span>
+            <span v-if="plain" dir="auto">{{ line.head }}</span>
             <button
               v-else
               class="button quiet small"
@@ -60,15 +73,15 @@ function sorted(index: number) {
               :aria-pressed="line.rowId === selected"
               @click="emit('select', line.rowId)"
             >
-              {{ line.head ?? t.missing }}
+              {{ line.head }}
             </button>
           </th>
           <td
-            v-for="(value, index) in line.rest"
+            v-for="(cell, index) in line.rest"
             :key="index"
-            :class="{ number: numeric[index + 1], missing: value === undefined }"
+            :class="{ number: numeric[index + 1], missing: cell.missing }"
           >
-            {{ value ?? t.missing }}
+            {{ cell.text }}
           </td>
           <td v-if="!plain" class="state">{{ states.get(line.rowId) }}</td>
         </tr>

@@ -11,7 +11,7 @@ import {
 } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { afterEach, describe, expect, it } from 'vitest'
+import { afterEach, beforeAll, describe, expect, it } from 'vitest'
 import { absolutePath } from '@src/shared/brands'
 import type { McpServer } from '@src/shared/local-agent/mcp-servers'
 import { mcpClients } from '@src/main/adapters/mcp-client'
@@ -100,12 +100,15 @@ describe('MCP-Client über stdio (ollama-integration/11)', () => {
 })
 
 describe.skipIf(process.platform === 'win32')('MCP-Client mit dem PATH der Login-Shell (ollama-integration/11)', () => {
-  // Nur über den eingegebenen PATH zu finden: `fake-mcp` und das `fake-node`, das es aufruft.
+  // Nur über den eingegebenen PATH zu finden: `fake-mcp` und das `fake-node`, das es aufruft. Angelegt erst in
+  // beforeAll: Den Rumpf eines übersprungenen describe sammelt Vitest auch unter Windows, und dort scheitert symlinkSync.
   const bin = join(folder, 'login-bin')
-  mkdirSync(bin)
-  symlinkSync(process.execPath, join(bin, 'fake-node'))
-  writeFileSync(join(bin, 'fake-mcp'), `#!/bin/sh\nexec fake-node "${script}" "$@"\n`)
-  chmodSync(join(bin, 'fake-mcp'), 0o755)
+  beforeAll(() => {
+    mkdirSync(bin)
+    symlinkSync(process.execPath, join(bin, 'fake-node'))
+    writeFileSync(join(bin, 'fake-mcp'), `#!/bin/sh\nexec fake-node "${script}" "$@"\n`)
+    chmodSync(join(bin, 'fake-mcp'), 0o755)
+  })
   const bare: McpServer = { name: 'bloß', transport: { type: 'stdio', command: 'fake-mcp', args: [] } }
 
   it('findet einen bloßen Befehl und seine Helfer im PATH der Login-Shell', async () => {

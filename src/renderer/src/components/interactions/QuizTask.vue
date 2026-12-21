@@ -12,6 +12,7 @@ import { useMessages } from '../../composables/use-i18n'
 import { neighbours, runTask, type QuizValue } from '../../interactions/quiz-view'
 import QuizAnswer from './QuizAnswer.vue'
 import QuizFeedback from './QuizFeedback.vue'
+import QuizTaskActions from './QuizTaskActions.vue'
 
 const props = defineProps<{
   frame: QuizFrame
@@ -65,6 +66,18 @@ function main(): void {
   emit('act', learn.value ? { type: 'submit' } : { type: 'review' })
 }
 
+/** Hinweis und Rückmeldung zeigt nur das Lernen. */
+const hint = computed(() => (learn.value ? state.value?.hint : undefined))
+const feedback = computed(() => (learn.value ? state.value?.feedback : undefined))
+const canHint = computed(() => learn.value && Boolean(task.value?.hint) && !state.value?.hint && !checked.value)
+const reviewable = computed(() => !learn.value && Boolean(place.value.next))
+const answerDisabled = computed(() => props.locked || checked.value)
+const answerError = computed(() => (failed.value ? errorId : undefined))
+
+function act(type: 'hint' | 'mark'): void {
+  if (taskId.value) emit('act', { type, taskId: taskId.value })
+}
+
 const mainLabel = computed(() => {
   if (learn.value && !checked.value) return words.value.check
   if (place.value.next) return words.value.next
@@ -83,57 +96,31 @@ const mainLabel = computed(() => {
     <QuizAnswer
       :task="task"
       :value="state?.answer"
-      :disabled="locked || checked"
-      :error-id="failed ? errorId : undefined"
+      :disabled="answerDisabled"
+      :error-id="answerError"
       @answer="answer"
     />
     <p v-if="failed" :id="errorId" class="error" role="alert" data-test="quiz-error">
       {{ words.missing }}
     </p>
-    <template v-if="learn">
-      <p v-if="state?.hint" class="hint" data-test="quiz-hint">
-        <strong>{{ words.hint }}</strong> · <span dir="auto">{{ state.hint }}</span>
-      </p>
-      <QuizFeedback v-if="state?.feedback" :task="task" :feedback="state.feedback" />
-    </template>
-    <div class="actions">
-      <button v-if="place.previous" type="button" class="button quiet" :disabled="locked" @click="go(place.previous)">
-        {{ words.back }}
-      </button>
-      <button
-        v-if="learn && task.hint && !state?.hint && !checked"
-        type="button"
-        class="button quiet"
-        :disabled="locked"
-        data-test="quiz-show-hint"
-        @click="emit('act', { type: 'hint', taskId })"
-      >
-        {{ words.showHint }}
-      </button>
-      <button
-        v-if="!learn"
-        type="button"
-        class="button quiet"
-        :aria-pressed="marked"
-        :disabled="locked"
-        data-test="quiz-mark"
-        @click="emit('act', { type: 'mark', taskId })"
-      >
-        {{ marked ? words.unmark : words.mark }}
-      </button>
-      <button
-        v-if="!learn && place.next"
-        type="button"
-        class="button quiet"
-        :disabled="locked"
-        @click="emit('act', { type: 'review' })"
-      >
-        {{ words.toReview }}
-      </button>
-      <button type="button" class="button primary" :disabled="locked" data-test="quiz-main" @click="main">
-        {{ mainLabel }}
-      </button>
-    </div>
+    <p v-if="hint" class="hint" data-test="quiz-hint">
+      <strong>{{ words.hint }}</strong> · <span dir="auto">{{ hint }}</span>
+    </p>
+    <QuizFeedback v-if="feedback" :task="task" :feedback="feedback" />
+    <QuizTaskActions
+      :locked="locked"
+      :back="Boolean(place.previous)"
+      :hint="canHint"
+      :markable="!learn"
+      :marked="marked"
+      :reviewable="reviewable"
+      :main-label="mainLabel"
+      @back="go(place.previous)"
+      @hint="act('hint')"
+      @mark="act('mark')"
+      @review="emit('act', { type: 'review' })"
+      @main="main"
+    />
   </section>
 </template>
 
@@ -168,12 +155,5 @@ h3 {
 
 .hint {
   margin: 0;
-}
-
-.actions {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: flex-end;
-  gap: 8px;
 }
 </style>

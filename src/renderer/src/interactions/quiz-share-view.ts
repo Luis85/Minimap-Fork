@@ -7,7 +7,7 @@
 import { isRecord } from '../../../shared/util/as-object'
 import type { QuizFrame } from '../../../shared/interactions/quick/quiz'
 
-interface ShareField {
+export interface ShareField {
   name: string
   value: string
   /** Die Frage zu einer geteilten Antwort. */

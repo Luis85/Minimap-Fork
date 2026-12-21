@@ -15,6 +15,7 @@ import { shareFieldsOf } from '../../interactions/quiz-share-view'
 import { titleOf } from '../../sessions/status'
 import { useInteractionsStore, type QuizSharePreview } from '../../stores/interactions'
 import { useSessionsStore } from '../../stores/sessions'
+import QuizShareFields from './QuizShareFields.vue'
 
 const props = defineProps<{
   item: FrameItem
@@ -44,6 +45,9 @@ const picked = ref<string[]>([])
 /** Flach gehalten: Die Vorschau geht unverändert als bestätigte Nutzlast zurück an den Hauptprozess. */
 const preview = shallowRef<QuizSharePreview>()
 const busy = ref(false)
+/** Gesperrt oder mitten im Teilen: Umfang und Auswahl stehen still. */
+const frozen = computed(() => props.locked || busy.value)
+const unconfirmable = computed(() => frozen.value || !preview.value)
 
 /** Aufgaben mit Antwort; nur sie lassen sich teilen. */
 const answered = computed(() =>
@@ -109,7 +113,7 @@ async function confirm(): Promise<void> {
       {{ words.share }}
     </button>
     <template v-else>
-      <fieldset :disabled="locked || busy">
+      <fieldset :disabled="frozen">
         <legend>{{ words.shareScope }}</legend>
         <label v-for="each in ['aggregate', 'selected'] as const" :key="each">
           <input v-model="scope" type="radio" :value="each" :data-test="`quiz-share-${each}`" />
@@ -122,19 +126,7 @@ async function confirm(): Promise<void> {
           </label>
         </div>
       </fieldset>
-      <div v-if="preview && fields" class="preview" data-test="quiz-share-preview">
-        <p class="recipient">{{ recipient }}</p>
-        <p class="label">{{ words.shareFields }}</p>
-        <dl>
-          <template v-for="field in fields" :key="field.name">
-            <dt>
-              <code>{{ field.name }}</code>
-              <span v-if="field.question" dir="auto"> · {{ field.question }}</span>
-            </dt>
-            <dd dir="auto">{{ field.value }}</dd>
-          </template>
-        </dl>
-      </div>
+      <QuizShareFields v-if="fields" :recipient="recipient" :fields="fields" />
       <div class="actions">
         <button type="button" class="button quiet" data-test="quiz-share-cancel" @click="cancel">
           {{ words.shareCancel }}
@@ -142,7 +134,7 @@ async function confirm(): Promise<void> {
         <button
           type="button"
           class="button primary"
-          :disabled="locked || busy || !preview"
+          :disabled="unconfirmable"
           data-test="quiz-share-confirm"
           @click="confirm"
         >
@@ -159,9 +151,7 @@ async function confirm(): Promise<void> {
   gap: 8px;
 }
 
-.shared,
-.recipient,
-.label {
+.shared {
   margin: 0;
   color: var(--muted);
 }
@@ -178,19 +168,6 @@ fieldset {
   display: grid;
   gap: 4px;
   padding-inline-start: 20px;
-}
-
-dl {
-  display: grid;
-  grid-template-columns: minmax(0, max-content) minmax(0, 1fr);
-  gap: 4px 12px;
-  margin: 0;
-}
-
-dt,
-dd {
-  margin: 0;
-  overflow-wrap: anywhere;
 }
 
 .actions {

@@ -24,6 +24,7 @@
  * Formularwerte und Fokusanker. Ein Checkpoint zählt wie ein Vorschlag nur von
  * der aktiven Instanz.
  */
+import type { EntryPath } from '../../shared/brands'
 import type { Refused } from '../../shared/file-problem'
 import type { BrowserReason } from '../../shared/browser'
 import { optionOfProposal, pageOf, pageSourceOf } from '../../shared/interactions/custom-page'
@@ -254,6 +255,18 @@ export function createInteractionFrame(parts: FrameParts) {
     })
     if ('reason' in snapshot) return packageRefusal(snapshot.reason)
     if (interactionOf(id)?.version !== version || shown.get(id)?.owner.id !== owner.id) return refuse('conflict')
+    return launchGuest(owner, interaction, page.entry, snapshot.root)
+  }
+
+  /** Startet den Gast einer Fassung aus ihrem Stand: Instanz, Dateien, Tab; ersetzt oder geschlossen heißt Konflikt. */
+  async function launchGuest(
+    owner: BrowserOwner,
+    interaction: Interaction,
+    entry: EntryPath,
+    root: string
+  ): Promise<Opened | FrameRefusal> {
+    if (!host) return refuse('unavailable')
+    const { id, version } = interaction
     const instance = parts.newInstance()
     // Über der Obergrenze lebender Gäste weicht zuerst der am längsten verborgene (Ticket 09).
     for (const victim of activity.roomFor([...guests.keys()].filter((other) => other !== id).length)) unload(victim)
@@ -266,7 +279,7 @@ export function createInteractionFrame(parts: FrameParts) {
       parts.files?.released(instance)
       return refuse('conflict')
     }
-    const address = { kind: 'file' as const, root: snapshot.root, entry: page.entry, isolation: instance }
+    const address = { kind: 'file' as const, root, entry, isolation: instance }
     const opened = await host.open(owner, { tabId: instance, slot: 0, address })
     if (guests.get(id) !== guest) return refuse('conflict')
     if (!('reason' in opened)) return { tabId: instance }

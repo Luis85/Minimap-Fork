@@ -32,12 +32,11 @@ import {
   type FindingPick,
   type Picks
 } from '../../interactions/report-picks'
-import ReportChart from './ReportChart.vue'
 import ReportChecks from './ReportChecks.vue'
 import ReportCompare from './ReportCompare.vue'
 import ReportEvidence from './ReportEvidence.vue'
+import ReportFindings from './ReportFindings.vue'
 import ReportPick from './ReportPick.vue'
-import ReportTable from './ReportTable.vue'
 import ReportTicket from './ReportTicket.vue'
 
 // `QuickBlock` reicht `locked` an jeden Baustein; ein Bericht hat keine Antwort, darum gilt es hier nicht und soll nicht
@@ -61,6 +60,9 @@ const row = computed(() => rows.value.find((each) => each.finding.id === selecte
 const evidenced = computed(() => rows.value.filter((each) => each.state === 'evidenced').length)
 const picks = shallowRef<Picks>(new Map())
 const ticket = computed(() => report.value?.ticket)
+/** Auswahl für den Folgeauftrag gibt es nur, wenn der Bericht ein Ticket nennt. */
+const tablePicks = computed(() => (ticket.value ? picks.value : undefined))
+const pickRow = computed(() => (ticket.value ? row.value : undefined))
 const chosen = computed(() => (report.value ? ticketPicks(picks.value, report.value) : []))
 const hidden = computed(() =>
   report.value
@@ -112,43 +114,18 @@ async function select(id: string, focus = true): Promise<void> {
       </p>
       <p v-if="report.summary" dir="auto">{{ report.summary }}</p>
     </header>
-    <div class="control-row">
-      <div class="segmented" role="group" :aria-label="t.filter">
-        <button
-          v-for="each in REPORT_FILTERS"
-          :key="each"
-          type="button"
-          :aria-pressed="filter === each"
-          :data-test="`filter-${each}`"
-          @click="filter = each"
-        >
-          {{ t.filters[each] }}
-        </button>
-      </div>
-      <div class="segmented" role="group" :aria-label="t.view">
-        <button
-          v-for="each in ['table', 'chart'] as const"
-          :key="each"
-          type="button"
-          :aria-pressed="view === each"
-          @click="view = each"
-        >
-          {{ t[each] }}
-        </button>
-      </div>
-    </div>
-    <p v-if="!shown.length" class="note">{{ t.noneShown }}</p>
-    <ReportTable
-      v-else-if="view === 'table'"
-      :rows="shown"
+    <ReportFindings
+      v-model:filter="filter"
+      v-model:view="view"
+      :shown="shown"
+      :groups="groups"
       :selected="selected"
-      :picks="ticket ? picks : undefined"
+      :picks="tablePicks"
       @select="select"
       @pick="(id, picked) => change(id, { picked })"
     />
-    <ReportChart v-else :groups="groups" :rows="shown" :selected="selected" @select="select" />
     <ReportEvidence v-if="row" ref="evidence" :row="row" />
-    <ReportPick v-if="row && ticket" :id="row.finding.id" :pick="pickOf(picks, row.finding.id)" @change="change" />
+    <ReportPick v-if="pickRow" :id="pickRow.finding.id" :pick="pickOf(picks, pickRow.finding.id)" @change="change" />
     <ReportChecks v-if="report.checks?.length" :checks="report.checks" :rows="rows" @select="select" />
     <ReportCompare :item="item" />
     <ReportTicket v-if="ticket" :item="item" :path="ticket" :picks="chosen" :hidden="hidden" />
@@ -169,11 +146,6 @@ async function select(id: string, focus = true): Promise<void> {
   display: flex;
   flex-wrap: wrap;
   gap: 0 12px;
-  color: var(--muted);
-  font-size: var(--text-s);
-}
-.note {
-  margin: 0;
   color: var(--muted);
   font-size: var(--text-s);
 }

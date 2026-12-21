@@ -1,16 +1,20 @@
 // Ticket 51: Die Formulare des C4-Editors als reine Daten. Leere optionale Felder fallen weg, Pflichtfelder bleiben für
 // die Modellprüfung; die Schrittliste ordnet nach Stelle, auch bei einer wiederholten Beziehung.
+import c4 from '@fixtures/agent-driven-interactions/c4/architecture.json'
+import * as v from 'valibot'
 import { describe, expect, it } from 'vitest'
 import {
   elementDraftOf,
   elementEditOf,
   movedStep,
+  relationDraftOf,
   relationEditOf,
   toggledMember,
   viewDraftOf,
   viewEditOf,
   withStep
 } from '@src/renderer/src/interactions/c4-edit-form'
+import { c4ModelSchema } from '@src/shared/interactions/c4/model'
 
 describe('Formulare des C4-Editors', () => {
   it('macht aus dem Entwurf eines Elements eine Änderung ohne leere optionale Felder', () => {
@@ -46,5 +50,13 @@ describe('Formulare des C4-Editors', () => {
     const relation = { id: 'r', from: 'a', to: 'b', label: 'ruft', protocol: 'IPC' }
     expect(withStep(draft, relation)).toMatchObject({ members: ['a', 'b'], links: ['r'] })
     expect(toggledMember(toggledMember(draft, 'c'), 'a').members).toEqual(['c'])
+  })
+
+  it('füllt den Entwurf einer Beziehung aus ihr, sonst mit dem ersten Element als beiden Enden', () => {
+    const model = v.parse(c4ModelSchema, c4.model)
+    const relation = model.relations[0]!
+    expect(relationDraftOf(relation, model)).toEqual(relation)
+    expect(relationDraftOf(undefined, model)).toEqual({ id: '', from: 'user', to: 'user', label: '', protocol: '' })
+    expect(relationDraftOf()).toEqual({ id: '', from: '', to: '', label: '', protocol: '' })
   })
 })

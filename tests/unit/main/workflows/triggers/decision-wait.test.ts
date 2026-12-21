@@ -106,6 +106,25 @@ function setup(wait: Record<string, unknown> = gate, withPort = true, prep = fal
   return { monitor, fresh, decisions, ran, list, last, start, gatePending }
 }
 
+type Setup = ReturnType<typeof setup>
+
+/** Die Antwort steht im Journal, die Fortsetzung lief nie: wie ein Absturz direkt nach dem Schreiben. */
+function journalAnswer(
+  runId: Awaited<ReturnType<Setup['start']>>['runId'],
+  gatePending: Setup['gatePending'],
+  last: Setup['last']
+) {
+  const pending = gatePending()
+  const point = last()
+  if (!pending?.questionId || !point) throw new Error('Frage fehlt')
+  const journal = createWorkflowRuns(
+    createAppData((name) => join(directory, name)),
+    environment
+  )
+  const { revision, invocationId, questionId } = pending
+  ok(journal.apply({ kind: 'answer', runId, revision, invocationId, questionId, answer: 'released' }, point.sequence))
+}
+
 describe('Warten auf eine benannte Entscheidung', () => {
   it('lässt nur den betroffenen Zweig warten, der unabhängige läuft weiter', async () => {
     const { monitor, ran, start, gatePending, last } = setup()
@@ -190,16 +209,7 @@ describe('Warten auf eine benannte Entscheidung', () => {
     const { runId } = await start()
     await vi.waitFor(() => expect(gatePending()?.status).toBe('waiting'))
     decisions.answer('yes')
-    // Die Antwort steht im Journal, die Fortsetzung lief nie: wie ein Absturz direkt nach dem Schreiben.
-    const pending = gatePending()
-    const point = last()
-    if (!pending?.questionId || !point) throw new Error('Frage fehlt')
-    const journal = createWorkflowRuns(
-      createAppData((name) => join(directory, name)),
-      environment
-    )
-    const { revision, invocationId, questionId } = pending
-    ok(journal.apply({ kind: 'answer', runId, revision, invocationId, questionId, answer: 'released' }, point.sequence))
+    journalAnswer(runId, gatePending, last)
     const restarted = fresh()
     expect(last()?.state.status).toBe('blocked')
     const resumed = gatePending()
@@ -223,15 +233,7 @@ describe('Warten auf eine benannte Entscheidung', () => {
     const { fresh, decisions, ran, start, gatePending, last } = setup()
     const { runId } = await start()
     await vi.waitFor(() => expect(gatePending()?.status).toBe('waiting'))
-    const pending = gatePending()
-    const point = last()
-    if (!pending?.questionId || !point) throw new Error('Frage fehlt')
-    const journal = createWorkflowRuns(
-      createAppData((name) => join(directory, name)),
-      environment
-    )
-    const { revision, invocationId, questionId } = pending
-    ok(journal.apply({ kind: 'answer', runId, revision, invocationId, questionId, answer: 'released' }, point.sequence))
+    journalAnswer(runId, gatePending, last)
     decisions.decline()
     const restarted = fresh()
     await restarted.tick()

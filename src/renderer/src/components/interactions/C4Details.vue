@@ -33,6 +33,18 @@ const touching = computed(() =>
   props.links.filter((link) => link.from.id === element.value.id || link.to.id === element.value.id)
 )
 
+/** Grenze und ausgeführtes System oder Container in einer Zeile; leer, wenn das Element beides nicht hat. */
+const context = computed(() => {
+  const { boundary, instanceOf } = props.selected
+  const parts = [boundary && t.value.boundary(boundary.label), instanceOf && t.value.runs(instanceOf.label)]
+  return parts.filter(Boolean).join(' · ')
+})
+
+function linkWord(link: C4TextLink): string {
+  const word = t.value.link(link.from.label, link.to.label, link.label, link.protocol)
+  return link.step === undefined ? word : t.value.stepped(link.step, word)
+}
+
 watch(element, () => {
   notOpened.value = undefined
 })
@@ -74,18 +86,10 @@ async function open(): Promise<void> {
         <span v-else class="assumption" data-test="c4-assumption">{{ t.assumption }}</span>
       </dd>
     </dl>
-    <p v-if="selected.boundary || selected.instanceOf" class="muted">
-      <template v-if="selected.boundary">{{ t.boundary(selected.boundary.label) }}</template>
-      <template v-if="selected.boundary && selected.instanceOf"> · </template>
-      <template v-if="selected.instanceOf">{{ t.runs(selected.instanceOf.label) }}</template>
-    </p>
+    <p v-if="context" class="muted">{{ context }}</p>
     <ul v-if="touching.length" class="compact-list" :aria-label="t.connections">
       <li v-for="link in touching" :key="link.index">
-        {{
-          link.step === undefined
-            ? t.link(link.from.label, link.to.label, link.label, link.protocol)
-            : t.stepped(link.step, t.link(link.from.label, link.to.label, link.label, link.protocol))
-        }}
+        {{ linkWord(link) }}
       </li>
     </ul>
     <div v-if="lower" class="control-row">

@@ -11,6 +11,7 @@ import { replacedByRecommended, type GrillingOp } from '../../../../shared/inter
 import { stepOf } from '../../../../shared/interactions/quick/grilling-steps'
 import { useMessages } from '../../composables/use-i18n'
 import { answerWordOf, consequenceOf, entryIn, stepName, type RoundView } from '../../interactions/grilling-view'
+import GrillingBulk from './GrillingBulk.vue'
 import GrillingSummary from './GrillingSummary.vue'
 
 const props = defineProps<{ view: RoundView; disabled?: boolean }>()
@@ -31,6 +32,16 @@ const sections = computed(() => [
   { key: 'confirmed', title: words.value.confirmed, ids: round.value.confirmed }
 ])
 
+/** Antwort, Folge und Kommentar einer Zeile, nur die vorhandenen, in dieser Reihenfolge. */
+function detailsOf(answer: string | undefined, consequence: string | undefined, comment: string | undefined) {
+  const details = [
+    { key: 'answer', class: 'answer', text: answer },
+    { key: 'consequence', class: 'muted', text: consequence },
+    { key: 'comment', class: 'muted', text: comment ? words.value.commentValue(comment) : undefined }
+  ]
+  return details.filter((detail) => detail.text)
+}
+
 function rowOf(id: string) {
   const step = stepOf(props.view.frame, id)
   const entry = entryIn(props.view, id)
@@ -39,12 +50,13 @@ function rowOf(id: string) {
   return {
     name: stepName(step, id),
     state: cause ? `${words.value.states[state]} · ${words.value.stale[cause]}` : words.value.states[state],
-    answer: answerWordOf(step, entry, t.value.interactions),
-    consequence: consequenceOf(step, entry),
-    comment: entry.comment,
+    details: detailsOf(answerWordOf(step, entry, t.value.interactions), consequenceOf(step, entry), entry.comment),
     action: state === 'confirmed' ? words.value.edit : words.value.check
   }
 }
+
+/** Die Zusammenfassung steht erst, wenn die Runde vollständig ist und Antworten hat. */
+const summarized = computed(() => round.value.complete && round.value.answers.length > 0)
 
 function takeRecommended(): void {
   const replaced = replacedByRecommended(props.view.frame, props.view.draft)
@@ -74,10 +86,8 @@ function takeRecommended(): void {
           <div class="text">
             <span class="name" dir="auto">{{ rowOf(id).name }}</span>
             <span class="state">{{ rowOf(id).state }}</span>
-            <span v-if="rowOf(id).answer" class="answer" dir="auto">{{ rowOf(id).answer }}</span>
-            <span v-if="rowOf(id).consequence" class="muted" dir="auto">{{ rowOf(id).consequence }}</span>
-            <span v-if="rowOf(id).comment" class="muted" dir="auto">{{
-              words.commentValue(rowOf(id).comment ?? '')
+            <span v-for="detail in rowOf(id).details" :key="detail.key" :class="detail.class" dir="auto">{{
+              detail.text
             }}</span>
           </div>
           <button
@@ -92,26 +102,14 @@ function takeRecommended(): void {
         </li>
       </ul>
     </section>
-    <GrillingSummary v-if="round.complete && round.answers.length > 0" :frame="view.frame" :answers="round.answers" />
-    <div v-if="recommendable" class="bulk">
-      <template v-if="replacing">
-        <span role="alert" data-test="grilling-replaces">{{ words.replaces(replacing.length) }}</span>
-        <button type="button" class="button quiet" @click="replacing = undefined">{{ words.cancel }}</button>
-        <button type="button" class="button" :disabled="disabled" data-test="grilling-replace" @click="takeRecommended">
-          {{ words.replace }}
-        </button>
-      </template>
-      <button
-        v-else
-        type="button"
-        class="button quiet"
-        :disabled="disabled"
-        data-test="grilling-recommended"
-        @click="takeRecommended"
-      >
-        {{ words.takeRecommended }}
-      </button>
-    </div>
+    <GrillingSummary v-if="summarized" :frame="view.frame" :answers="round.answers" />
+    <GrillingBulk
+      v-if="recommendable"
+      :replacing="replacing?.length"
+      :disabled="disabled"
+      @cancel="replacing = undefined"
+      @take="takeRecommended"
+    />
   </section>
 </template>
 
@@ -164,13 +162,5 @@ function takeRecommended(): void {
 
 .name {
   font-weight: 600;
-}
-
-.bulk {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: flex-end;
-  gap: 8px;
 }
 </style>

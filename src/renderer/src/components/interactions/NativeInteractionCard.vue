@@ -18,6 +18,7 @@ import { problemWordOf } from '../../interactions/frame-words'
 import { hasDraft } from '../../interactions/compose-view'
 import { useInteractionsStore } from '../../stores/interactions'
 import InteractionMarkers from './InteractionMarkers.vue'
+import NativeInteractionOptions from './NativeInteractionOptions.vue'
 import InteractionStatus from './InteractionStatus.vue'
 import QuickBlock from './QuickBlock.vue'
 
@@ -57,6 +58,16 @@ const busy = computed(() => store.isSending(props.item.interactionId))
 const ownDraft = computed(() => store.ownDrafts[props.item.interactionId])
 const problem = computed(() => store.problems[props.item.interactionId])
 const newer = computed(() => props.anchored !== undefined && props.item.version > props.anchored)
+const inLarge = computed(() => store.chosen === props.item.interactionId && Boolean(store.returnTo))
+/** Ein Bericht wie architecture (Ticket 50) zeigt seinen Baustein auch ohne Antwort, nur zum Betrachten. */
+const block = computed(() =>
+  answerable.value || props.item.state === 'published' ? props.item.block || undefined : undefined
+)
+const blockLocked = computed(() => busy.value || props.item.shownHere === false || !answerable.value)
+const problemWord = computed(() => problem.value && problemWordOf(problem.value, words.value))
+const canSend = computed(() => hasDraft(props.item) && answerable.value)
+const canSendOwn = computed(() => Boolean(ownDraft.value) && answerable.value)
+const mainLabel = computed(() => props.item.mainAction ?? words.value.send)
 
 function own(): void {
   const seen = target.value
@@ -112,42 +123,36 @@ onMounted(() => {
       <strong class="name" dir="auto">{{ name }}</strong>
       <InteractionStatus :item="item" />
       <span v-if="newer" class="note">{{ chat.newer(item.version) }}</span>
-      <span v-if="store.chosen === item.interactionId && store.returnTo" class="note">{{ chat.inLarge }}</span>
+      <span v-if="inLarge" class="note">{{ chat.inLarge }}</span>
       <button ref="openButton" type="button" class="button quiet small open" @click="openLarge">
         {{ chat.open }}
       </button>
     </header>
     <p v-if="item.question.text" class="question" dir="auto">{{ item.question.text }}</p>
-    <!-- Ein Bericht wie architecture (Ticket 50) zeigt seinen Baustein auch ohne Antwort, nur zum Betrachten. -->
-    <QuickBlock
-      v-if="item.block && (answerable || item.state === 'published')"
-      :item="item"
-      :block="item.block"
-      :locked="busy || item.shownHere === false || !answerable"
+    <QuickBlock v-if="block" :item="item" :block="block" :locked="blockLocked" />
+    <NativeInteractionOptions
+      v-else-if="item.question.options.length"
+      :options="item.question.options"
+      :draft="item.draft"
+      :chosen-word="chat.chosen"
     />
-    <ul v-else-if="item.question.options.length" class="options">
-      <li v-for="option in item.question.options" :key="option.id" :class="{ chosen: option.id === item.draft }">
-        <span dir="auto">{{ option.label }}</span>
-        <span v-if="option.id === item.draft" class="status-word"> · {{ chat.chosen }}</span>
-      </li>
-    </ul>
     <p v-if="ownDraft" class="own" dir="auto">{{ chat.own }}: {{ ownDraft }}</p>
     <!-- Dieselben Markierungen wie in der Großansicht, auch die verwaisten (Ticket 18). -->
     <InteractionMarkers :item="item" :ask-refusal="askRefusal" @ask="ask" />
-    <p v-if="problem" class="problem" role="alert">{{ problemWordOf(problem, words) }}</p>
+    <p v-if="problem" class="problem" role="alert">{{ problemWord }}</p>
     <p v-else-if="shownRefusal" class="refusal" role="status">{{ shownRefusal }}</p>
     <div class="actions">
       <button
-        v-if="hasDraft(item) && answerable"
+        v-if="canSend"
         type="button"
         class="button primary small"
         :disabled="busy"
         @click="store.act(item, 'send')"
       >
-        {{ item.mainAction ?? words.send }}
+        {{ mainLabel }}
       </button>
       <button
-        v-if="ownDraft && answerable"
+        v-if="canSendOwn"
         type="button"
         class="button small"
         :disabled="busy"
@@ -155,18 +160,14 @@ onMounted(() => {
       >
         {{ words.sendOwn }}
       </button>
-      <button v-if="answerable" type="button" class="button quiet small" :disabled="busy" @click="own">
-        {{ chat.own }}
-      </button>
-      <button
-        v-if="answerable"
-        type="button"
-        class="button quiet small"
-        :disabled="busy"
-        @click="store.act(item, 'decline')"
-      >
-        {{ words.decline }}
-      </button>
+      <template v-if="answerable">
+        <button type="button" class="button quiet small" :disabled="busy" @click="own">
+          {{ chat.own }}
+        </button>
+        <button type="button" class="button quiet small" :disabled="busy" @click="store.act(item, 'decline')">
+          {{ words.decline }}
+        </button>
+      </template>
       <button type="button" class="button quiet small" :disabled="askRefusal !== undefined" @click="ask()">
         {{ chat.ask }}
       </button>
@@ -211,14 +212,5 @@ header,
 .problem,
 .refusal {
   margin: 0;
-}
-
-.options {
-  margin: 0;
-  padding-inline-start: 18px;
-}
-
-.chosen {
-  font-weight: 600;
 }
 </style>

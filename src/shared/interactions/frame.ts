@@ -140,6 +140,22 @@ type LocalParts = Pick<
   | 'live'
 >
 
+/** Was die gezeigte Frage an Baustein, Baum und Inhalt mitbringt; Fehlendes entfällt. */
+function shownPartsOf(shown: NonNullable<ReturnType<typeof frameQuestionOf>>): Partial<FrameItem> {
+  return {
+    ...(shown.block && { block: shown.block }),
+    ...(shown.recommendedId !== undefined && { recommendedId: shown.recommendedId }),
+    ...(shown.compose && { compose: shown.compose }),
+    ...(shown.style && { style: shown.style }),
+    ...(shown.architecture && { architecture: shown.architecture }),
+    ...(shown.quiz && { quiz: shown.quiz }),
+    ...(shown.grilling && { grilling: shown.grilling }),
+    ...(shown.report && { report: shown.report }),
+    ...(shown.adr && { adr: shown.adr }),
+    ...(shown.component && { component: shown.component })
+  }
+}
+
 /** Die Frage im Rahmen oder `undefined`, wenn die Interaktion weder Custom-Seite noch Kurztyp mit Baustein ist. */
 export function frameItemOf(interaction: Interaction, draft?: string, local: LocalParts = {}): FrameItem | undefined {
   const shown = frameQuestionOf(interaction)
@@ -152,16 +168,7 @@ export function frameItemOf(interaction: Interaction, draft?: string, local: Loc
     sessionId: interaction.owner.sessionId,
     state: interaction.state,
     question: shown.question,
-    ...(shown.block && { block: shown.block }),
-    ...(shown.recommendedId !== undefined && { recommendedId: shown.recommendedId }),
-    ...(shown.compose && { compose: shown.compose }),
-    ...(shown.style && { style: shown.style }),
-    ...(shown.architecture && { architecture: shown.architecture }),
-    ...(shown.quiz && { quiz: shown.quiz }),
-    ...(shown.grilling && { grilling: shown.grilling }),
-    ...(shown.report && { report: shown.report }),
-    ...(shown.adr && { adr: shown.adr }),
-    ...(shown.component && { component: shown.component }),
+    ...shownPartsOf(shown),
     ...(draft !== undefined && { draft }),
     ...(sent && { sent }),
     ...(interaction.mainAction !== undefined && { mainAction: interaction.mainAction }),

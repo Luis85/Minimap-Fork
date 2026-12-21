@@ -8,8 +8,8 @@ import { grouped, type NativeRow } from '../../sessions/native-timeline'
 import NativeActivity from './NativeActivity.vue'
 import NativeExploration from './NativeExploration.vue'
 import { useEnvironmentStore } from '../../stores/environment'
-import AppIcon from '../ui/AppIcon.vue'
-import { GitFork } from '@lucide/vue'
+import NativeForkButton from './NativeForkButton.vue'
+import NativeTranscriptIntro from './NativeTranscriptIntro.vue'
 import { mailTranscript } from '../../sessions/mail-transcript'
 import type { MailJob } from '../../../../shared/sessions/native-mail'
 import type { NativeSnapshot } from '../../../../shared/sessions/native-session'
@@ -92,6 +92,12 @@ const displayRows = computed(() => {
     }
   })
 })
+type DisplayRow = (typeof displayRows.value)[number]
+/** Gleichartige Aktionen in Folge stehen als eine Gruppe. */
+const isGroup = (row: DisplayRow): row is Extract<DisplayRow, { kind: 'exploration' | 'changes' }> =>
+  row.kind === 'exploration' || row.kind === 'changes'
+/** Beendet oder nur beobachtet: Die Nachrichten bieten kein Fortsetzen an. */
+const closed = computed(() => !!props.ended || !!props.observing)
 async function copy(id: string, text: string) {
   copied.value = undefined
   try {
@@ -104,15 +110,11 @@ async function copy(id: string, text: string) {
 </script>
 <template>
   <div class="column transcript">
-    <div v-if="showIntro" class="empty">
-      <h2>{{ t.empty }}</h2>
-      <p v-if="folder" class="folder"><AppIcon name="folder" /><bdi>{{ folder }}</bdi></p>
-      <p>{{ t.emptyHint }}</p>
-    </div>
+    <NativeTranscriptIntro v-if="showIntro" :folder="folder" />
     <template v-for="row in displayRows" :key="row.id">
       <NativeExploration
         :data-row="row.id"
-        v-if="row.kind === 'exploration' || row.kind === 'changes'"
+        v-if="isGroup(row)"
         :kind="row.kind"
         :items="row.items"
         :copied="copied"
@@ -160,21 +162,12 @@ async function copy(id: string, text: string) {
         :copied="copied === row.id"
         :references="row.references"
         :cwd="row.cwd"
-        :ended="ended || observing"
+        :ended="closed"
         @copy="copy(row.id, $event)"
         @quote="emit('quote', $event)"
         @restore="emit('restore', row.text!, false, $event)"
       >
-        <button
-          v-if="row.fork"
-          class="icon-button fork"
-          type="button"
-          :aria-label="messages.nativeFork.action"
-          :title="messages.nativeFork.action"
-          @click="emit('fork', row.id.slice(1))"
-        >
-          <GitFork aria-hidden="true" />
-        </button>
+        <NativeForkButton :shown="row.fork" @fork="emit('fork', row.id.slice(1))" />
       </NativeMessage>
     </template>
     <p v-if="copyFailed" role="alert">{{ t.copyFailed }}</p>
@@ -189,29 +182,5 @@ async function copy(id: string, text: string) {
 p {
   white-space: pre-wrap;
   margin: 0;
-}
-.empty {
-  margin-block: clamp(12px, 8vh, 72px);
-  display: grid;
-  gap: 8px;
-  color: var(--muted);
-}
-.empty h2 {
-  font-size: var(--text-l);
-  margin: 0;
-  color: var(--text);
-  text-wrap: balance;
-}
-.folder {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  font-size: var(--text-m);
-  overflow-wrap: anywhere;
-}
-.folder :deep(svg) {
-  flex: none;
-  width: 16px;
-  height: 16px;
 }
 </style>

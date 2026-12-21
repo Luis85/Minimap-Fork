@@ -27,15 +27,33 @@ function ipv4Of(text: string): number[] | undefined {
   return parts.every((part) => part <= 255) ? parts : undefined
 }
 
+/** Bereiche über `a.b.c`: erstes Byte, kleinstes und größtes zweites Byte, wenn angegeben das dritte Byte. */
+const LOCAL_IPV4_RANGES: readonly (readonly [number, number, number, number?])[] = [
+  [100, 64, 127],
+  [169, 254, 254],
+  [172, 16, 31],
+  [192, 168, 168],
+  [192, 0, 0, 0],
+  [192, 0, 0, 2],
+  [192, 88, 88, 99],
+  [198, 18, 19],
+  [198, 51, 51, 100],
+  [203, 0, 0, 113]
+]
+
+function inIpv4Range(
+  [first, low, high, third]: readonly [number, number, number, number?],
+  a: number,
+  b: number,
+  c: number
+): boolean {
+  return a === first && b >= low && b <= high && (third === undefined || c === third)
+}
+
 /** Lokal, privat, geteilt, reserviert, Dokumentation, Benchmark, Multicast oder Broadcast (RFC 6890). */
 function isLocalIpv4([a = 0, b = 0, c = 0]: readonly number[]): boolean {
   if (a === 0 || a === 10 || a === 127 || a >= 224) return true
-  if (a === 100 && b >= 64 && b <= 127) return true
-  if (a === 169 && b === 254) return true
-  if (a === 172 && b >= 16 && b <= 31) return true
-  if (a === 192 && (b === 168 || (b === 0 && (c === 0 || c === 2)) || (b === 88 && c === 99))) return true
-  if (a === 198 && (b === 18 || b === 19 || (b === 51 && c === 100))) return true
-  return a === 203 && b === 0 && c === 113
+  return LOCAL_IPV4_RANGES.some((range) => inIpv4Range(range, a, b, c))
 }
 
 /** Ein IPv6-Text als acht 16-Bit-Gruppen, auch mit `::` und eingebettetem IPv4; mit Zonen-ID `undefined`. */

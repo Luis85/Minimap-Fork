@@ -1,12 +1,10 @@
 <script setup lang="ts">
 /**
- * Der vertrauenswürdige App-Rahmen einer Custom-Seite (agent-driven-interactions/04,
- * bedienung.md, Q53): Kopf mit Titel, Herkunft, Statuswort und Fassung, in der
- * Mitte die Seite des Agenten als eigener Gast, im Fuß Antwortvorschau und
- * Aktionen. Was die Seite meldet, ist nur ein Entwurf; erst „Senden“ im Rahmen
- * schickt ihn. Über der Fläche des Gastes liegt nichts aus der App: Die native
- * Ansicht des Gastes stünde darüber. Ein Kurztyp hat keinen Gast: Sein Baustein (`QuickBlock`, Ticket 11, Q89)
- * steht in derselben Fläche, mit demselben Kopf, Fuß, Sperre und Rückweg; Werte zur erneuten Prüfung (Ticket 17).
+ * Der vertrauenswürdige App-Rahmen einer Custom-Seite (agent-driven-interactions/04, bedienung.md, Q53): Kopf mit Titel,
+ * Herkunft, Statuswort und Fassung, in der Mitte die Seite des Agenten als eigener Gast, im Fuß Antwortvorschau und
+ * Aktionen. Was die Seite meldet, ist nur ein Entwurf; erst „Senden“ im Rahmen schickt ihn. Über der Fläche des Gastes
+ * liegt nichts aus der App: Die native Ansicht des Gastes stünde darüber. Ein Kurztyp hat keinen Gast: Sein Baustein
+ * (`QuickBlock`, Ticket 11, Q89) steht in derselben Fläche, mit Kopf, Fuß, Sperre, Rückweg und Prüfung (Ticket 17).
  */
 import { computed, nextTick, ref, useTemplateRef, watch } from 'vue'
 import { OWN_ANSWER_MAX } from '../../../../shared/contract/interactions'
@@ -16,13 +14,15 @@ import { useMessages } from '../../composables/use-i18n'
 import { useGuestBounds } from '../../composables/use-guest-bounds'
 import { useInteractionGuest } from '../../composables/use-interaction-guest'
 import { appShortcut } from '../../app/shortcut'
-import { hasDraft, previewOf, problemWordOf, requestWordOf, technicalOf } from '../../interactions/frame-words'
+import { hasDraft, previewOf, requestWordOf, technicalOf } from '../../interactions/frame-words'
+import { quickLockedOf, surfaceLoadingOf, surfaceWordsOf } from '../../interactions/frame-surface'
 import { titleOf } from '../../sessions/status'
 import { useInteractionsStore } from '../../stores/interactions'
 import { useSessionsStore } from '../../stores/sessions'
 import LoadingNotice from '../ui/LoadingNotice.vue'
 import InteractionGrants from './InteractionGrants.vue'
 import InteractionFrameHead from './InteractionFrameHead.vue'
+import InteractionFramePreview from './InteractionFramePreview.vue'
 import InteractionRecheck from './InteractionRecheck.vue'
 import QuickBlock from './QuickBlock.vue'
 
@@ -35,7 +35,7 @@ const store = useInteractionsStore()
 const sessions = useSessionsStore()
 const frame = useTemplateRef<HTMLElement>('frame')
 const head = useTemplateRef<InstanceType<typeof InteractionFrameHead>>('head')
-const surface = useTemplateRef<HTMLElement>('surface')
+const surfaceElement = useTemplateRef<HTMLElement>('surface')
 const ownField = useTemplateRef<HTMLTextAreaElement>('ownField')
 const ownButton = useTemplateRef<HTMLButtonElement>('ownButton')
 const reopenButton = useTemplateRef<HTMLButtonElement>('reopenButton')
@@ -67,10 +67,7 @@ const problem = computed(() => store.problems[props.item.interactionId])
 /** Der Gast liegt in einem anderen Fenster: Dort öffnete jemand dieselbe Frage. */
 const elsewhere = computed(() => problem.value === 'unauthorized' || props.item.shownHere === false)
 const stoppable = computed(() => !open.value && Boolean(tabId.value) && !elsewhere.value)
-/** Lädt: Der Gast öffnet noch, oder sein Dokument ist nicht fertig; solange bleibt seine Ansicht weg. */
-const loading = computed(
-  () => !local.value && (tabId.value === undefined || (tabId.value !== false && props.item.guestReady === false))
-)
+const loading = computed(() => surfaceLoadingOf(props.item, local.value, tabId.value))
 /** Die Hauptaktion mit der Beschriftung, die der Agent vorschlägt (Q54), sonst „Senden“. */
 const mainLabel = computed(() => props.item.mainAction || t.value.interactions.send)
 /** Die Folgeaktion, die der Gast vorschlägt, als Vorschau: Aktion und Felder. */
@@ -86,9 +83,15 @@ const ariaKey = appShortcut.modifier === 'metaKey' ? 'Meta+Enter' : 'Control+Ent
 const locked = computed(() => busy.value || elsewhere.value)
 const canSend = computed(() => !locked.value && hasDraft(props.item))
 const canSendOwn = computed(() => !locked.value && Boolean(ownText.value.trim()))
+const surfaceWords = computed(() =>
+  surfaceWordsOf(props.item, { elsewhere: elsewhere.value, failure: guestFailure.value?.message }, t.value.interactions)
+)
+const technicalShown = computed(() => showTechnical.value && Boolean(technical.value))
+const writingOwn = computed(() => writing.value && open.value)
+const stopHere = computed(() => Boolean(tabId.value) && !elsewhere.value)
 
 useGuestBounds(
-  surface,
+  surfaceElement,
   () => tabId.value || undefined,
   () => !props.hidden && !loading.value,
   () => ++generation,
@@ -115,11 +118,8 @@ function reopen(restart = false): void {
   void openGuest()
 }
 
-/**
- * Setzt den Fokus nach einer Aktion, wenn er im Rahmen lag oder mit einem
- * verschwundenen Knopf verloren ging: auf `preferred`, sonst „Eigene Antwort“,
- * sonst die Überschrift.
- */
+// Setzt den Fokus nach einer Aktion, wenn er im Rahmen lag oder mit einem verschwundenen Knopf verloren ging: auf
+// `preferred`, sonst „Eigene Antwort“, sonst die Überschrift.
 async function settleFocus(preferred?: HTMLButtonElement | null): Promise<void> {
   await nextTick()
   const active = document.activeElement
@@ -168,64 +168,46 @@ function mainShortcut(event: KeyboardEvent): void {
   <section ref="frame" class="frame" :aria-labelledby="`frame-${item.interactionId}`" @keydown.enter="mainShortcut">
     <InteractionFrameHead ref="head" :item="item" :session="session" />
 
-    <div
-      ref="surface"
-      class="frame-surface"
-      :class="{ local }"
-      role="region"
-      :aria-label="item.block ? t.interactions.block[item.block] : t.interactions.page"
-    >
+    <div ref="surface" class="frame-surface" :class="{ local }" role="region" :aria-label="surfaceWords.label">
       <div v-if="loading" class="surface-notice">
         <LoadingNotice :label="t.interactions.pageLoading" />
       </div>
-      <!-- Ein Quiz übt lokal, solange es veröffentlicht ist (Ticket 28); jeder andere Baustein nur bei offener Frage. -->
       <QuickBlock
         v-else-if="local && item.block"
         :item="item"
         :block="item.block"
-        :locked="locked || !(open || (item.quiz && item.state === 'published'))"
+        :locked="quickLockedOf(item, locked, open)"
       />
       <div v-else-if="tabId === false" class="surface-notice">
-        <p class="notice">
-          {{
-            elsewhere
-              ? t.interactions.elsewhere
-              : item.guestEnded
-                ? t.interactions.pageEnded[item.guestEnded]
-                : (guestFailure?.message ?? t.interactions.pageUnavailable)
-          }}
-        </p>
+        <p class="notice">{{ surfaceWords.unavailable }}</p>
         <button ref="reopenButton" type="button" class="button" data-test="reopen" @click="reopen()">
-          {{ elsewhere ? t.interactions.reopen : t.interactions.reload }}
+          {{ surfaceWords.reopen }}
         </button>
       </div>
     </div>
 
     <footer class="frame-foot">
       <InteractionGrants v-if="open" :item="item" :locked="locked" :guest="tabId" @decided="reopen(true)" />
-      <InteractionRecheck :item="item" :disabled="locked || busy" />
-      <!-- Ein Bericht, der nur informiert (Ticket 50), hat keine Antwort und darum keine Vorschau. -->
-      <div v-if="item.state !== 'published'" class="preview" :aria-label="t.interactions.preview" role="group">
-        <span class="preview-label" data-test="recipient">{{ recipient }}</span>
-        <span class="preview-value" :data-test="preview.test">{{ preview.text }}</span>
-        <span v-if="problem" class="problem" role="alert">{{ problemWordOf(problem, t.interactions) }}</span>
-      </div>
-      <div v-if="request" class="preview" :aria-label="t.interactions.request" role="group">
-        <span class="preview-label">{{ t.interactions.request }}</span>
-        <span class="preview-value" data-test="request">{{ request }}</span>
-        <button type="button" class="button" :disabled="locked" data-test="confirm" @click="act('confirm', $event)">
-          {{ t.interactions.confirm }}
-        </button>
-      </div>
+      <!-- `locked` umfasst `busy`. -->
+      <InteractionRecheck :item="item" :disabled="locked" />
+      <InteractionFramePreview
+        :answered="item.state !== 'published'"
+        :recipient="recipient"
+        :preview="preview"
+        :problem="problem"
+        :request="request"
+        :locked="locked"
+        @confirm="act('confirm', $event)"
+      />
       <pre
-        v-if="showTechnical && technical"
+        v-if="technicalShown"
         :id="`technical-${item.interactionId}`"
         class="technical"
         :aria-label="t.interactions.technical"
         data-test="technical"
         >{{ technical }}</pre>
 
-      <form v-if="writing && open" class="own" @submit.prevent="sendOwn" @keydown.esc.prevent="cancelOwn">
+      <form v-if="writingOwn" class="own" @submit.prevent="sendOwn" @keydown.esc.prevent="cancelOwn">
         <label class="own-label" :for="`own-${item.interactionId}`">{{ t.interactions.own }}</label>
         <textarea
           :id="`own-${item.interactionId}`"
@@ -254,7 +236,7 @@ function mainShortcut(event: KeyboardEvent): void {
       </form>
       <div v-else-if="open" class="actions">
         <button
-          v-if="tabId && !elsewhere"
+          v-if="stopHere"
           type="button"
           class="button quiet"
           data-test="stop-page"
@@ -331,34 +313,6 @@ function mainShortcut(event: KeyboardEvent): void {
   align-items: center;
   justify-content: space-between;
   gap: 8px 14px;
-}
-
-.preview {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 4px 8px;
-  min-width: 0;
-}
-
-.preview-label {
-  color: var(--muted);
-}
-
-.preview-value {
-  overflow-wrap: anywhere;
-}
-
-/* Die eigene Antwort steht beim Schreiben ganz im Feld darunter; die Vorschau nimmt höchstens zwei Zeilen. */
-.preview-value[data-test='own'] {
-  display: -webkit-box;
-  overflow: hidden;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 2;
-  line-clamp: 2;
-}
-
-.problem {
-  color: var(--red);
 }
 
 .technical {

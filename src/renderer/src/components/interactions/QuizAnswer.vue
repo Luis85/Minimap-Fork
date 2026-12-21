@@ -32,6 +32,15 @@ const trueFalse = computed(() => [
   { id: 'true', label: words.value.yes },
   { id: 'false', label: words.value.no }
 ])
+const options = computed(() => props.task.options ?? [])
+const chosenId = computed(() => (typeof props.value === 'string' ? props.value : undefined))
+const chosenBool = computed(() => (typeof props.value === 'boolean' ? String(props.value) : undefined))
+const inputMode = computed(() => (props.task.kind === 'number' ? 'decimal' : 'text'))
+/** Die Einheit hinter dem Textfeld; das Feld nennt sie und den Fehler als Beschreibung. */
+const unit = computed(() => (props.task.units?.length ? props.task.units[0] : undefined))
+const textDescribedBy = computed(
+  () => [props.errorId, unit.value === undefined ? undefined : unitId].filter(Boolean).join(' ') || undefined
+)
 const picked = computed(() => (Array.isArray(props.value) ? props.value : []))
 /** Die Bausteine der Arten aus Ticket 39; sie nehmen dieselben Eigenschaften wie dieses Feld. */
 const EXTENDED: Partial<Record<QuizFrameTask['kind'], Component>> = {
@@ -69,8 +78,8 @@ function toggle(optionId: string, event: Event): void {
     v-if="task.kind === 'single'"
     :legend="task.question"
     legend-hidden
-    :options="task.options ?? []"
-    :value="typeof value === 'string' ? value : undefined"
+    :options="options"
+    :value="chosenId"
     :disabled="disabled"
     :aria-describedby="errorId"
     data-test="quiz-answer"
@@ -81,7 +90,7 @@ function toggle(optionId: string, event: Event): void {
     :legend="task.question"
     legend-hidden
     :options="trueFalse"
-    :value="typeof value === 'boolean' ? String(value) : undefined"
+    :value="chosenBool"
     :disabled="disabled"
     :aria-describedby="errorId"
     data-test="quiz-answer"
@@ -95,12 +104,7 @@ function toggle(optionId: string, event: Event): void {
     data-test="quiz-answer"
   >
     <legend class="visually-hidden">{{ task.question }}</legend>
-    <label
-      v-for="option in task.options ?? []"
-      :key="option.id"
-      class="option"
-      :class="{ chosen: picked.includes(option.id) }"
-    >
+    <label v-for="option in options" :key="option.id" class="option" :class="{ chosen: picked.includes(option.id) }">
       <input
         type="checkbox"
         :value="option.id"
@@ -138,15 +142,15 @@ function toggle(optionId: string, event: Event): void {
         v-else
         :id="fieldId"
         type="text"
-        :inputmode="task.kind === 'number' ? 'decimal' : 'text'"
+        :inputmode="inputMode"
         :value="draft"
         maxlength="2000"
         :disabled="disabled"
-        :aria-describedby="[errorId, task.units?.length ? unitId : undefined].filter(Boolean).join(' ') || undefined"
+        :aria-describedby="textDescribedBy"
         data-test="quiz-answer"
         @input="typed"
       />
-      <span v-if="task.units?.length" :id="unitId" class="unit">{{ task.units[0] }}</span>
+      <span v-if="unit !== undefined" :id="unitId" class="unit">{{ unit }}</span>
     </span>
   </div>
 </template>

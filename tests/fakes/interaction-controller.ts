@@ -32,6 +32,29 @@ export interface FakeInteractionController extends InteractionController {
 const ownerKey = ({ environmentId, principal, sessionId }: InteractionCaller) =>
   JSON.stringify([environmentId, principal, sessionId])
 
+/** Werkzeuge ohne eigene Fragen: Fähigkeiten und was in der App vor dem Controller läuft. */
+const STATELESS_TOOLS: ReadonlySet<string> = new Set([
+  'get_capabilities',
+  'list_templates',
+  'get_template',
+  'create_from_template',
+  'get_docs',
+  'define_component'
+])
+type StatelessRequest = Extract<
+  InteractionRequest,
+  {
+    tool:
+      | 'get_capabilities'
+      | 'list_templates'
+      | 'get_template'
+      | 'create_from_template'
+      | 'get_docs'
+      | 'define_component'
+  }
+>
+const isStateless = (request: InteractionRequest): request is StatelessRequest => STATELESS_TOOLS.has(request.tool)
+
 function brandedId(text: string): InteractionId {
   const id = interactionIdFrom(text)
   if (!id) throw new Error(`Keine Interaktions-ID: ${text}`)
@@ -126,9 +149,8 @@ export function fakeInteractionController(): FakeInteractionController {
 
   async function call(caller: InteractionCaller, request: InteractionRequest, signal: AbortSignal) {
     fake.calls.push({ caller, request })
+    if (isStateless(request)) return statelessTool(request)
     switch (request.tool) {
-      case 'get_capabilities':
-        return { value: interactionCapabilities() }
       case 'create_interaction':
         return create(caller, request.input)
       case 'wait_for_response': {
@@ -143,16 +165,24 @@ export function fakeInteractionController(): FakeInteractionController {
       case 'update_interaction':
       case 'close_interaction':
         return byId(caller, request.input.interactionId)
-      // Der Katalog (Ticket 13) läuft in der App vor dem Controller; der Ersatz bestätigt nur den Weg über die Pipe.
+    }
+  }
+
+  // Die Fähigkeiten und was in der App vor dem Controller läuft; der Ersatz bestätigt nur den Weg über die Pipe.
+  function statelessTool(request: StatelessRequest) {
+    switch (request.tool) {
+      case 'get_capabilities':
+        return { value: interactionCapabilities() }
+      // Der Katalog (Ticket 13).
       case 'list_templates':
         return { value: { templates: [] } }
       case 'get_template':
       case 'create_from_template':
         return refuse('unsupported', '/id')
-      // Die Doku (Ticket 14) liegt in der App ebenfalls vor dem Controller.
+      // Die Doku (Ticket 14).
       case 'get_docs':
         return { value: { path: request.input.path ?? 'index' } }
-      // Eigene Komponenten (Ticket 59) ebenso; der Ersatz bestätigt nur den Weg über die Pipe.
+      // Eigene Komponenten (Ticket 59).
       case 'define_component':
         return { value: { componentId: request.input.definition.id, version: request.input.definition.version } }
     }

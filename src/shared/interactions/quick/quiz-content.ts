@@ -175,6 +175,15 @@ function itemProblem(item: QuizItem, at: string): Refusal<'invalid_input'> | und
   if (kind === 'true_false')
     return typeof item.correct === 'boolean' ? undefined : breach(`${at}/correct`, 'wrong_type')
   if (kind !== 'single' && kind !== 'multiple') return undefined
+  return choiceItemProblem(item, kind, at)
+}
+
+/** Einzel- und Mehrfachwahl: Lösung als Liste, eindeutige Optionen und Lösungen, nur angebotene Optionen. */
+function choiceItemProblem(
+  item: QuizItem,
+  kind: 'single' | 'multiple',
+  at: string
+): Refusal<'invalid_input'> | undefined {
   if (!Array.isArray(item.correct)) return breach(`${at}/correct`, 'wrong_type')
   if (kind === 'single' && item.correct.length > 1) return breach(`${at}/correct`, 'too_many')
   const options = item.options ?? []

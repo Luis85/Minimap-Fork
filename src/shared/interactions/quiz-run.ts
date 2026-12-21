@@ -289,15 +289,22 @@ function onTask(
       if (!learn || !hinted(task.id)) return refuse('conflict', '/type')
       return { ...attempt, hints: withId(attempt.hints, task.id) }
     case 'check':
-      if (!learn) return refuse('conflict', '/type')
-      if (isEmptyAnswer(task, attemptAnswer(attempt.answers, task.id))) return breach(`/tasks/${task.id}`, 'required')
-      return { ...attempt, checked: withId(attempt.checked, task.id) }
-    case 'mark': {
-      if (learn) return refuse('conflict', '/type')
-      const marks = attempt.marks ?? []
-      return { ...attempt, marks: marks.includes(task.id) ? marks.filter((id) => id !== task.id) : [...marks, task.id] }
-    }
+      return learn ? checkTask(task, attempt) : refuse('conflict', '/type')
+    case 'mark':
+      return learn ? refuse('conflict', '/type') : toggleMark(task, attempt)
   }
+}
+
+/** Prüfen im Lernmodus: nur mit Antwort. */
+function checkTask(task: QuizTask, attempt: RunAttempt): RunAttempt | RunRefusal {
+  if (isEmptyAnswer(task, attemptAnswer(attempt.answers, task.id))) return breach(`/tasks/${task.id}`, 'required')
+  return { ...attempt, checked: withId(attempt.checked, task.id) }
+}
+
+/** Markieren im Prüfmodus setzt die Markierung oder nimmt sie zurück. */
+function toggleMark(task: QuizTask, attempt: RunAttempt): RunAttempt {
+  const marks = attempt.marks ?? []
+  return { ...attempt, marks: marks.includes(task.id) ? marks.filter((id) => id !== task.id) : [...marks, task.id] }
 }
 
 /**

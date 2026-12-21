@@ -14,11 +14,9 @@ import { useNativeReview } from '../../composables/use-native-review'
 import { useViewStore } from '../../stores/view'
 import { useSendOnOpen } from '../../composables/use-send-on-open'
 import AppIcon from '../ui/AppIcon.vue'
-import NativeDecision from './NativeDecision.vue'
 import NativeComposer from './NativeComposer.vue'
 import { useDragStore } from '../../stores/drag'
 import NativeTranscript from './NativeTranscript.vue'
-import NativeRunStatus from './NativeRunStatus.vue'
 import NativeReview from './NativeReview.vue'
 import { targets } from '../../../../shared/provider-settings'
 import NativeChatHeader from './NativeChatHeader.vue'
@@ -28,7 +26,7 @@ import NativeWorkspace from './NativeWorkspace.vue'
 import NativeFind from './NativeFind.vue'
 import NativePromptRestore from './NativePromptRestore.vue'
 import NativeQueue from './NativeQueue.vue'
-import NativeHistoryWarning from './NativeHistoryWarning.vue'
+import NativeChatNotices from './NativeChatNotices.vue'
 import NativeComposerIntent from './NativeComposerIntent.vue'
 import { useChatIntent } from '../../composables/use-chat-intent'
 
@@ -60,7 +58,6 @@ const NativeMailSurface = defineAsyncComponent(() => import('./NativeMailSurface
 const header = useTemplateRef('header')
 const showContext = (button: HTMLElement) => header.value?.showContext(button)
 const history = useTemplateRef('history')
-const NativePlanPanel = defineAsyncComponent(() => import('./NativePlanPanel.vue'))
 const NativeFork = defineAsyncComponent(() => import('./NativeFork.vue'))
 const branch = ref<string>()
 const { reviewing, reviewLine, reviewOpen, referenceFull, inspect, leaveReview } = useNativeReview(
@@ -73,6 +70,7 @@ const { reviewing, reviewLine, reviewOpen, referenceFull, inspect, leaveReview }
 )
 const unavailable = computed(() => observing.value || disconnected.value)
 const viewOnly = computed(() => unavailable.value || busy.value)
+const live = computed(() => (unavailable.value ? undefined : snapshot.value))
 const ended = computed(() => status.value === 'ended')
 const provider = computed(() => snapshot.value?.providerId)
 const fork = computed(() =>
@@ -215,7 +213,7 @@ function quote(text: string) {
           :rows="reading.rows"
           :ready="ready"
           :provider="provider"
-          :live="unavailable ? undefined : snapshot"
+          :live="live"
           @quote="quote"
           @fork="branch = $event"
           @restore="restorePrompt"
@@ -227,42 +225,23 @@ function quote(text: string) {
       <NativeFork v-if="fork" v-bind="fork" :rows="rows" :title="title" @close="branch = undefined" />
       <footer>
         <div class="column">
-          <div v-if="!reading.atEnd || reading.canHold" class="reading">
-            <button v-if="!reading.atEnd" type="button" class="button latest" @click="reading.toLatest">
-              {{ t.latest }}
-            </button>
-            <template v-if="reading.canHold">
-              <span v-if="reading.held" role="status">{{ t.reading.held }}</span>
-              <button type="button" class="button quiet hold" @click="reading.toggleHold">
-                {{ reading.held ? t.reading.resume : t.reading.hold }}
-              </button>
-            </template>
-          </div>
-          <NativeHistoryWarning :session-id="sessionId" />
-          <p v-if="observing" role="status">
-            {{ messages.providerSettings.observing }}
-            <button type="button" class="button quiet" @click="retry">
-              {{ messages.providerSettings.recheckOwner }}
-            </button>
-          </p>
-          <NativeRunStatus
-            v-else
+          <NativeChatNotices
+            :session-id="sessionId"
+            :reading="reading"
+            :observing="observing"
             :snapshot="snapshot"
             :reason="reason"
             :busy="busy"
             :disconnected="disconnected"
             :refused="refused"
             :fallback="problem"
+            :plan="inlinePlan"
+            :decision="decision"
             @retry="retry"
             @resume="resume"
-          />
-          <NativePlanPanel
-            v-if="inlinePlan"
-            v-bind="inlinePlan"
             @implement="implement"
             @dismiss="draft.plan = undefined"
           />
-          <NativeDecision v-if="decision" :snapshot="decision" />
           <template v-if="editable"
             ><NativePromptRestore
               ref="promptRestore"
