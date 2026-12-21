@@ -33,6 +33,6 @@ describe('Projekt-Workflows', () => {
     ]
     for (const skill of skills) expect(prompts).toContain(`\`${skill}`)
     const humans = definition.nodes.filter((node) => node.kind === 'human').map((node) => node.name)
-    expect(humans).toEqual(['Entwurf abnehmen', 'Mergen'])
+    expect(humans).toEqual(['Entwurf abnehmen', 'Stand ansehen', 'Urteil freigeben', 'Mergen'])
   })
 })
