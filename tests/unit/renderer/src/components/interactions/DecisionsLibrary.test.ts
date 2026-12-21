@@ -140,7 +140,7 @@ describe('„Komponenten“ mit Werkzeugen, Vorlagen und Bausteinen (Ticket 23)'
     await wrapper.get('[data-test="components"]').trigger('click')
     await flushPromises()
     const shelf = wrapper.get('[data-tool="i3"]')
-    expect(shelf.get('[data-test="tool-connection"]').text()).toBe('Agent nicht verbunden')
+    expect(shelf.get('[data-test="tool-connection"]').text()).toBe('Ohne laufende Session')
     expect(shelf.get('[data-function="draft"]').text()).toBe('Auswahl vorbereiten · Lokal')
     expect(shelf.get('[data-function="send"]').text()).toBe('Antwort senden · Braucht Agent')
     await shelf.get('[data-test="tool-open"]').trigger('click')
@@ -151,11 +151,11 @@ describe('„Komponenten“ mit Werkzeugen, Vorlagen und Bausteinen (Ticket 23)'
     expect(wrapper.get('[data-test="block-choice"]').text()).toContain('Seitenleiste')
   })
 
-  it('nennt die Verbindung als Wort, wenn die Session des Werkzeugs läuft', async () => {
+  it('nennt als Wort, ob die Session des Werkzeugs läuft, ohne eine Verbindung zu behaupten', async () => {
     const { wrapper } = await mountView([{ ...tool, sessionId: sid('s1') }], { i3: 'tool' })
     await wrapper.get('[data-test="components"]').trigger('click')
     await flushPromises()
-    expect(wrapper.get('[data-tool="i3"] [data-test="tool-connection"]').text()).toBe('Agent verbunden')
+    expect(wrapper.get('[data-tool="i3"] [data-test="tool-connection"]').text()).toBe('Session läuft')
   })
 
   it('trennt Vorlagen nach Herkunft und nennt abgewiesene Teamdateien als gesperrt', async () => {

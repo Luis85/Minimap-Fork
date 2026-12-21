@@ -60,6 +60,6 @@ export const interactionLibrary: InteractionLibraryMessages = {
   },
   local: 'Local',
   needsAgent: 'Needs agent',
-  connected: 'Agent connected',
-  offline: 'Agent not connected'
+  connected: 'Session running',
+  offline: 'No running session'
 }
