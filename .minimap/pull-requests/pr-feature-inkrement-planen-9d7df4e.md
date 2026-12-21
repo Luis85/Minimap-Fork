@@ -4,23 +4,63 @@ id: "pr-feature-inkrement-planen-9d7df4e"
 title: "Inkremente im Backlog planen und den Autopiloten nach PR-Rang steuern"
 stage: "in-development"
 owner: "Luis85"
-collaborators: []
 claim:
   status: "claimed"
   since: "2026-12-21T15:33:58.333Z"
+collaborators: []
 blocked_by: []
 arbeitsstand: null
 branch: "feature/inkrement-planen"
 base: "main"
 worktree: ".claude/worktrees/feature-inkrement-planen"
 created_at: "2026-12-21T15:33:58.333Z"
-updated_at: "2026-12-21T15:33:58.333Z"
-github: null
+updated_at: "2026-12-21T15:34:33.355Z"
+github:
+  number: 303
+  url: "https://github.com/MichaelKayos/Minimap/pull/303"
+  node_id: "PR_kwDOWAAyNc8AAAABYvVJOA"
+  state: "open"
+  draft: true
+  author: "Luis85"
+  assignees: []
+  labels:
+    - "claimed"
+    - "owner:Luis85"
+    - "stage:in-development"
+  milestone: null
+  head_sha: "a417687b060077e8d6365563a47027a31e5e31c0"
+  head_repository: "MichaelKayos/Minimap"
+  cross_repository: false
+  maintainer_can_modify: false
+  mergeable: "mergeable"
+  merge_state: "unstable"
+  auto_merge: false
+  review_decision: null
+  review_requests: []
+  reviews: []
+  checks:
+    passing: 0
+    failing: 0
+    pending: 2
+    skipped: 20
+    failing_names: []
+  additions: 171
+  deletions: 0
+  changed_files: 7
+  commits: 1
+  comments: 0
+  closing_issues: []
+  created_at: "2026-12-21T15:34:19Z"
+  updated_at: "2026-12-21T15:34:21Z"
+  closed_at: null
+  merged_at: null
+  merged_by: null
+  synced_at: "2026-12-21T15:34:33.355Z"
 ---
 
 # Inkremente im Backlog planen und den Autopiloten nach PR-Rang steuern
 
-`pr-feature-inkrement-planen-9d7df4e` · noch nicht auf GitHub · Stufe: in-development
+`pr-feature-inkrement-planen-9d7df4e` · [#303](https://github.com/MichaelKayos/Minimap/pull/303) · Stufe: in-development
 
 ## Worum es geht
 
