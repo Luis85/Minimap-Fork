@@ -269,6 +269,17 @@ export function parts(id: PlatformId = 'linux') {
     menus: fakeMenus(),
     menu: fakeMenu,
     diagnostics: fakeDiagnostics,
+    github: {
+      login: async () => undefined,
+      remotePulls: async () => new Map<string, string>(),
+      nativeAction: async () => ({ reason: 'failed' as const }),
+      list: async () => ({ reason: 'offline' as const }),
+      inspect: async () => ({ reason: 'offline' as const }),
+      publish: async () => ({ reason: 'offline' as const }),
+      merge: async () => ({ reason: 'offline' as const }),
+      pair: async () => ({ reason: 'offline' as const }),
+      interact: async () => ({ reason: 'offline' as const })
+    },
     pluginPorts: {
       pullRequestGit: {
         inspect: async () => ({ reason: 'unavailable' as const }),

@@ -10,6 +10,8 @@ import type { ReferenceCatalog } from '../composables/use-native-references'
 import { nextOptions } from '../sessions/native-options'
 import { canPrepare } from '../sessions/native-queue'
 import { draftTarget, rootFolder } from '../sessions/sidebar-chat'
+import { usePersonalTargetStore } from './personal-target'
+import { pathPlatformFor, sameFolder } from '../../../shared/path-containment'
 import { useEnvironmentStore } from './environment'
 import { useNativeChatStore } from './native-chat'
 import { useProviderSettingsStore } from './provider-settings'
@@ -80,11 +82,18 @@ export const useSidebarChatStore = defineStore('sidebarChat', () => {
 
   async function open(id: string): Promise<SessionId | undefined> {
     if (opened?.provider === id) return opened.id
+    const personal = usePersonalTargetStore()
+    const choice = await personal.destination()
+    if (choice === null) return
     const folders = await api.native.folders()
-    const folder = 'value' in folders ? rootFolder(folders.value, environment.environment?.path) : undefined
+    if ('reason' in folders) return
+    const folder = choice
+      ? folders.value.find((item) => sameFolder(item.path, choice.path, pathPlatformFor(api.host.id)))
+      : rootFolder(folders.value, environment.environment?.path)
     if (!folder) return undefined
     const reply = await api.native.open({ providerId: id, folder: folder.key })
     if ('reason' in reply) return undefined
+    if (choice && !(await personal.attach(reply.value.snapshot.sessionId, choice))) return
     opened = { provider: id, id: reply.value.snapshot.sessionId }
     return opened.id
   }

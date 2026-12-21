@@ -33,6 +33,7 @@ import { sameContent, type Pane } from '../frame/layout'
 import { useViewStore, type DropTarget } from './view'
 import { followCommands } from '../menus/window-commands'
 import type { SessionId } from '../../../shared/brands'
+import { usePersonalTargetStore } from './personal-target'
 import { retryRequest } from '../sessions/new-session-form'
 
 type StartDestination = Pick<NewSessionState, 'onStarted'>
@@ -234,9 +235,10 @@ export const useNewSessionStore = defineStore('newSession', () => {
       if (!target && (terminals.newSession?.requestId !== state.requestId || terminals.newSession.build.cancelling))
         return { ok: false, failure: { kind: 'worktree-cancelled', message: m().start.steps.cancelled.worktree } }
     }
-    return api.newSession
-      .start(startInput(state, terminal))
-      .catch((error: unknown) => ({ ok: false as const, failure: readableFailure(error) }))
+    return usePersonalTargetStore().startTerminal(
+      startInput(state, terminal),
+      () => !!target || terminals.newSession?.requestId === state.requestId
+    )
   }
   function completeStart(current: NewSessionState, sessionId: SessionId, target?: BackgroundTarget) {
     void providerSettings.remember(current.request?.providerId === 'gemini' ? targets.gemini : targets.background)

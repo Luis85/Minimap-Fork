@@ -1,3 +1,5 @@
+import type { IncrementPlan } from '../ports/increment-plan'
+import { rankQueue } from './rank-queue'
 import { columnOf, isReviewColumn } from '../../shared/workflow/board'
 import { ticketWorktreeAmong } from '../../shared/git/worktree-preselect'
 import { DEFAULT_REVIEW_LIMIT, startSettingsOf, type AutopilotConfig } from '../../shared/autopilot/config'
@@ -10,6 +12,7 @@ import type { TicketStartSettings } from './start-ticket'
 
 /** Was eine Lesung findet; ohne Lesung (`look` gibt `undefined`), solange der Wächter nicht alles kennt. */
 export interface Look {
+  increments?: IncrementPlan | undefined
   claims?: RemoteClaim[] | undefined
   /** Eigene Worktrees, deren Stand noch nicht in HEAD steckt. */
   owned?: readonly WorktreeView[]
@@ -24,8 +27,9 @@ export interface Look {
 
 /** Die gleiche Entscheidung bei der Auswahl und unmittelbar vor dem CLI-Aufruf. */
 export function queueFor(
-  { claims, seenSince, owned = [], issues, workflow, snapshot, worktrees, sessions }: Look,
-  autopilot: AutopilotConfig
+  { increments, claims, seenSince, owned = [], issues, workflow, snapshot, worktrees, sessions }: Look,
+  autopilot: AutopilotConfig,
+  startingPath?: string
 ) {
   const queue = autopilotQueue({
     issues,
@@ -48,7 +52,7 @@ export function queueFor(
     }).length
     if (count >= limit) queue.waitingReview = count
   }
-  return queue
+  return increments ? rankQueue(queue, increments, startingPath) : queue
 }
 
 export function selectedSettings(

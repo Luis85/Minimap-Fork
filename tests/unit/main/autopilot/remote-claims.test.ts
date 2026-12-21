@@ -1,5 +1,5 @@
 import { remoteClaims } from '@src/main/git/remote-claims'
-import { remotePulls } from '@src/main/adapters/git-cli/publish-github'
+import { createGitHubClient } from '@src/main/adapters/github-cli'
 import { writeFile } from 'node:fs/promises'
 import { expect, it } from 'vitest'
 import { synchronize } from '@src/main/git/autopilot-sync'
@@ -9,10 +9,10 @@ it('ergänzt nur mit Anmeldung den passenden PR aus dem verknüpften Repo', asyn
   const url = 'https://github.com/Test/repo.git'
   const branch = 'minimap/f/01-test'
   const pr = { number: 7, head: { ref: branch, sha: 'a', repo: { full_name: 'Test/repo' } }, base: { ref: 'main' } }
-  expect(await remotePulls(url, 'main', async () => false)).toEqual(new Map())
-  expect((await remotePulls(url, 'main', async (args) => args[0] === 'auth' || [pr])).get(branch)).toBe(
-    'https://github.com/Test/repo/pull/7'
-  )
+  expect(await createGitHubClient(async () => false).remotePulls(url, 'main')).toEqual(new Map())
+  expect(
+    (await createGitHubClient(async (args) => args[0] === 'auth' || [pr]).remotePulls(url, 'main')).get(branch)
+  ).toBe('https://github.com/Test/repo/pull/7')
 })
 
 it('erkennt im zweiten Klon den Anspruch bis zum Squash-Merge', async () => {

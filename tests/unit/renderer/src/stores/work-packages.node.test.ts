@@ -93,6 +93,7 @@ it('legt bei überlappender Auswahl einen Worktree und einen Stand mit eindeutig
     branch,
     base,
     reuse: true,
+    copyPackageTickets: [a, b],
     tickets: [a, b]
   })
 })
@@ -105,7 +106,7 @@ it('ergänzt ausschließlich fehlende Tickets ohne weiteren Stand oder Worktree'
   expect(api.pullRequests.create).not.toHaveBeenCalled()
   expect(api.pullRequests.change).toHaveBeenCalledExactlyOnceWith({
     revision: 2,
-    action: { kind: 'edit', id: draft.id, title, description: '', tickets: [a, b] }
+    action: { kind: 'edit', id: draft.id, title, description: '', tickets: [a, b], copyPackageTickets: [b] }
   })
   expect(api.workContexts.link).toHaveBeenCalledExactlyOnceWith({ id, link: { kind: 'ticket', ref: b } })
   expect(api.newSession.packageWorktree).not.toHaveBeenCalled()
@@ -132,6 +133,7 @@ it('ergänzt einen alten Paketstand auf seiner vorhandenen Arbeitskopie ohne neu
     contextId: id,
     description: '',
     tickets: [a],
+    copyPackageTickets: [a],
     branch,
     base,
     reuse: true

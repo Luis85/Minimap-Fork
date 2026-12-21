@@ -58,6 +58,7 @@ import { guardEveryPage } from '../page/page-guards'
 import { startHeadless, type HeadlessRun } from './headless'
 import { followWorkflow } from '../workflow'
 import { workContextParts, workContextStorage } from './work-context-parts'
+import { createPullRequests, incrementReader } from '../pull-requests'
 import { createRemovalProtection } from './pr-removal'
 import type { AppParts } from './app-parts'
 
@@ -248,10 +249,20 @@ function build(parts: AppParts, shell: AppShell<AppIpcEvent>, failure: StartFail
   const nativeSessions = own(chats.nativeRegistry(chat, profile.history, git.nativeFolders, parts, ownership, sessions))
   // Der Start ohne Klick (always-on-agents/03) und die Wächter des Autopilots, einer je offenem Ordner (04).
   const mode = { locks, headless, local }
+  const prSources = {
+    files,
+    git,
+    prProfile: profile.pullRequests,
+    workflows: profile.workflows,
+    workContexts,
+    ports: parts.pluginPorts
+  }
   const { autopilot } = own(
     autopilotWiring(
       {
         automation: gitService.automation,
+        github: parts.github,
+        increments: incrementReader(prSources, createPullRequests(prSources)),
         platform,
         cli,
         ...automaticTurns(providers, policy, ownership, own),
