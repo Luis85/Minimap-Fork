@@ -133,7 +133,9 @@ nordlicht(({ restartAndOpenProject }) => {
 
       let userView
       await test.step('„Mein Name“ eintippen: `dev_status` nennt weder Eingabe noch Inhalt', async () => {
-        userView = (await pages())[0].id
+        const [shown] = await pages()
+        if (!shown) throw new Error('Die Nutzeransicht fehlt.')
+        userView = shown.id
         await host.browser.run(userView, `${field} = 'Mein Name'`)
         const status = await agent('dev_status')
         expect(status.value.views).toHaveLength(1)

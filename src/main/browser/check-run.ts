@@ -299,7 +299,12 @@ export function createCheckRun(parts: CheckRunParts) {
         // Neu laden ist kein Schritt im Gast: das macht `dev_refresh` in den Freigaben.
         case 'dev_refresh':
           return { reason: 'invalid' }
-        default:
+        case 'check_open':
+        case 'check_click':
+        case 'check_fill':
+        case 'check_select':
+        case 'check_scroll':
+        case 'dev_resize':
           return act(at, tab, call, allowed)
       }
     }
