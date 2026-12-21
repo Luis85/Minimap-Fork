@@ -141,6 +141,13 @@ export interface SkillTargetStatus {
     language: Language | null;
     /** Schreiben in der gewählten Sprache änderte nichts: aktuell und in dieser Sprache. */
     unchanged: boolean;
+    /**
+     * Was Entfernen eines *abweichenden* (von Hand geänderten) Ordners verwirft: je Datei der Diff vom
+     * Eingerichteten (aus der eingerichteten Fassung neu erzeugt, erkannt am getragenen Fingerabdruck) zum
+     * Stand auf der Platte. `null`, wenn der Ordner nicht von Hand geändert ist oder sich das Eingerichtete
+     * nicht mehr erzeugen lässt (Fassung fehlt, Fingerabdruck passt in keiner Sprache).
+     */
+    lost: SkillFileChange[] | null;
 }
 /** Ein eigener Ordner, den Entfernen löschen kann, auch ohne gültige veröffentlichte Fassung. */
 export interface SkillRemovable {
