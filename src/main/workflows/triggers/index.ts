@@ -168,24 +168,34 @@ export function createTriggers(parts: Parts) {
     if (!reserved) return { reason: 'conflict' }
     parts.changed('')
     for (const event of update.events) {
-      const current = await verify(reserved)
-      if (!current) return pause(reserved)
-      const { definition, fields, plan } = current
-      const runId = crypto.randomUUID()
-      const trigger = runTrigger({ definition, occurrence: event })
-      const source = trigger === 'completion' ? event.key : undefined
-      const subject = { definition, runId, origin: 'start' as const, trigger, source, values: fields }
-      const verdict = await parts.beforeRun?.(subject)
-      if (!storage.read()?.entries.some((e) => e.nonce === reserved.nonce) || (parts.owns && !parts.owns(page)))
-        return { reason: 'conflict' }
-      const values = verdict?.values ?? fields
-      const result = accept(
-        runs.start(definition, runId, values, undefined, plan, undefined, event, undefined, verdict?.gate),
-        page
-      )
-      if ('reason' in result) return pause(reserved)
+      const stop = await startOne(reserved, page, event)
+      if (stop) return stop
     }
     return { ok: true }
+  }
+
+  /** Startet einen Lauf für ein reserviertes Ereignis; ein Ergebnis heißt: hier aufhören. */
+  async function startOne(
+    reserved: Activation,
+    page: WindowConnection | undefined,
+    event: Update['events'][number]
+  ): Promise<Outcome | undefined> {
+    const current = await verify(reserved)
+    if (!current) return pause(reserved)
+    const { definition, fields, plan } = current
+    const runId = crypto.randomUUID()
+    const trigger = runTrigger({ definition, occurrence: event })
+    const source = trigger === 'completion' ? event.key : undefined
+    const subject = { definition, runId, origin: 'start' as const, trigger, source, values: fields }
+    const verdict = await parts.beforeRun?.(subject)
+    if (!storage.read()?.entries.some((e) => e.nonce === reserved.nonce) || (parts.owns && !parts.owns(page)))
+      return { reason: 'conflict' }
+    const values = verdict?.values ?? fields
+    const result = accept(
+      runs.start(definition, runId, values, undefined, plan, undefined, event, undefined, verdict?.gate),
+      page
+    )
+    return 'reason' in result ? pause(reserved) : undefined
   }
 
   /** Aktive Aktivierungen; eine mit einem Pfad außerhalb des Wächters setzt aus, mit diesem Grund als Wort. */

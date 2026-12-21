@@ -26,19 +26,28 @@ function rawDiff(paths: readonly string[]): string {
   )
 }
 
+/** Fehlt der Wert in der Lage, fehlt der Befehl; sonst die Antwort zum Wert. */
+const answer = <T>(value: T | undefined, of: (value: T) => GitRun): GitRun =>
+  value === undefined ? missing : of(value)
+
+/** Eine Zeile wie `git rev-parse`; `null`: Exit 1 (kein Commit, kein Branch). */
+const line = (value: string | null): GitRun => (value === null ? exit(1) : gitOutput(value + '\n'))
+
+/** Merge und Rebase: Exit 1 bei einem Konflikt. */
+const halted = (conflict: boolean): GitRun => (conflict ? exit(1) : gitOutput(''))
+
 /** Die Antworten von `git` zu einer Lage; ohne `git` fehlt jeder Befehl. */
 function cliOf(scene: GitScene) {
   if (scene.installed === false) return fakeGitCli()
-  const { head, branch, changed } = scene
   return fakeGitCli({
-    head: head === undefined ? missing : head === null ? exit(1) : gitOutput(head + '\n'),
-    currentBranch: branch === undefined ? missing : branch === null ? exit(1) : gitOutput(branch + '\n'),
-    workflowSafe: scene.safe === undefined ? missing : scene.safe ? exit(1) : gitOutput('core.hooksPath\n', 0),
-    isMerged: scene.merged === undefined ? missing : exit(scene.merged ? 0 : 1),
-    changedFiles: changed === undefined ? missing : gitOutput(changed === 'garbage' ? 'kaputt\0' : rawDiff(changed)),
-    trackedInbox: scene.tracked ? gitOutput(scene.tracked.map((path) => path + '\0').join('')) : missing,
-    workflowMerge: scene.conflict === undefined ? missing : scene.conflict ? exit(1) : gitOutput(''),
-    workflowRebase: scene.conflict === undefined ? missing : scene.conflict ? exit(1) : gitOutput('')
+    head: answer(scene.head, line),
+    currentBranch: answer(scene.branch, line),
+    workflowSafe: answer(scene.safe, (safe) => (safe ? exit(1) : gitOutput('core.hooksPath\n', 0))),
+    isMerged: answer(scene.merged, (merged) => exit(merged ? 0 : 1)),
+    changedFiles: answer(scene.changed, (changed) => gitOutput(changed === 'garbage' ? 'kaputt\0' : rawDiff(changed))),
+    trackedInbox: answer(scene.tracked, (tracked) => gitOutput(tracked.map((path) => path + '\0').join(''))),
+    workflowMerge: answer(scene.conflict, halted),
+    workflowRebase: answer(scene.conflict, halted)
   })
 }
 
