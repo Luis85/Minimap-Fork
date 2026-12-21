@@ -235,31 +235,10 @@ export const useNewSessionStore = defineStore('newSession', () => {
       if (!target && (terminals.newSession?.requestId !== state.requestId || terminals.newSession.build.cancelling))
         return { ok: false, failure: { kind: 'worktree-cancelled', message: m().start.steps.cancelled.worktree } }
     }
-    const input = startInput(state, terminal)
-    const personal = usePersonalTargetStore()
-    const request = input.request
-    const targetPath = request?.worktree?.kind === 'existing' ? request.worktree.path : undefined
-    const choice =
-      personal.managed && !request?.folder && request?.worktree?.kind !== 'new'
-        ? await personal.destination(targetPath)
-        : undefined
-    if (choice === null)
-      return { ok: false, failure: { kind: 'worktree-cancelled', message: m().workContexts.personal.unavailable } }
-    if (choice && !request?.worktree && choice.path !== personal.projectRoot) {
-      input.request = {
-        folder: '',
-        name: '',
-        prompt: '',
-        remember: false,
-        ...request,
-        worktree: { kind: 'existing', path: choice.path }
-      }
-    }
-    const result = await api.newSession
-      .start(input)
-      .catch((error: unknown) => ({ ok: false as const, failure: readableFailure(error) }))
-    if (result.ok && choice?.contextId) void personal.attach(result.sessionId, choice).catch(() => false)
-    return result
+    return usePersonalTargetStore().startTerminal(
+      startInput(state, terminal),
+      () => !!target || terminals.newSession?.requestId === state.requestId
+    )
   }
   function completeStart(current: NewSessionState, sessionId: SessionId, target?: BackgroundTarget) {
     void providerSettings.remember(current.request?.providerId === 'gemini' ? targets.gemini : targets.background)
