@@ -1,3 +1,4 @@
+import { createGitHubClient } from '@src/main/adapters/github-cli'
 import { jsonPullRequests } from '@src/main/adapters/app-data/pull-request-profile'
 import { jsonWorkflows } from '@src/main/adapters/app-data/workflow-profile'
 import { execFile } from 'node:child_process'
@@ -71,7 +72,12 @@ async function repo(path: string) {
     prProfile: jsonPullRequests(appData),
     workflows: jsonWorkflows(appData),
     workContexts,
-    ports: { pullRequestGit: createPullRequestGit({ runGit }) }
+    ports: {
+      pullRequestGit: createPullRequestGit(
+        { runGit },
+        createGitHubClient(async () => undefined)
+      )
+    }
   }
   return { root, parts, contextId: context.value.id }
 }

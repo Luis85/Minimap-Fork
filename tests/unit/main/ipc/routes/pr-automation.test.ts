@@ -1,3 +1,4 @@
+import { createGitHubClient } from '@src/main/adapters/github-cli'
 import { jsonPullRequests } from '@src/main/adapters/app-data/pull-request-profile'
 import { jsonWorkflows } from '@src/main/adapters/app-data/workflow-profile'
 import { describe, it, expect, vi } from 'vitest'
@@ -39,7 +40,10 @@ async function setup(clean: (cleanup: () => Promise<void>) => void) {
   if (!('value' in context)) throw Error(context.reason)
   const contextId = context.value.id
   const { appData } = memoryAppData()
-  const pullRequestGit = createPullRequestGit({ runGit: async () => ({ reason: 'failed' }) }, async () => undefined)
+  const pullRequestGit = createPullRequestGit(
+    { runGit: async () => ({ reason: 'failed' }) },
+    createGitHubClient(async () => undefined)
+  )
   const service = prAutomation({
     git,
     prProfile: jsonPullRequests(appData),

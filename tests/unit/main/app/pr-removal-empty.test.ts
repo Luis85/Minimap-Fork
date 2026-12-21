@@ -1,3 +1,4 @@
+import { createGitHubClient } from '@src/main/adapters/github-cli'
 import { jsonPullRequests } from '@src/main/adapters/app-data/pull-request-profile'
 import { jsonWorkflows } from '@src/main/adapters/app-data/workflow-profile'
 import { describe, expect, it } from 'vitest'
@@ -36,7 +37,12 @@ describe('Aufräumschutz im Bestand ohne PR-Funktion', () => {
           prProfile: jsonPullRequests(memoryAppData().appData),
           workflows: jsonWorkflows(memoryAppData().appData),
           files: environmentFiles,
-          ports: { pullRequestGit: createPullRequestGit({ runGit: async () => ({ reason: 'failed' }) }) }
+          ports: {
+            pullRequestGit: createPullRequestGit(
+              { runGit: async () => ({ reason: 'failed' }) },
+              createGitHubClient(async () => undefined)
+            )
+          }
         },
         () => git
       )

@@ -1,3 +1,4 @@
+import { createGitHubClient } from '@src/main/adapters/github-cli'
 import { describe, it, expect, vi } from 'vitest'
 import type { PullRequest } from '@src/shared/pull-requests'
 import { createPullRequestGit } from '@src/main/adapters/git-cli/pr-git'
@@ -37,7 +38,7 @@ async function setup() {
         }
       }
     },
-    gh
+    createGitHubClient(gh)
   )
   await repo.git(['commit', '-qam', 'Änderung'])
   const info = await port.inspect(repo.cwd, pr)
