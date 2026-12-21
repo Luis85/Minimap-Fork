@@ -49,7 +49,7 @@ function save(json: string, id: string) {
     </header>
     <ObjectProperties
       v-if="editing && !allowed"
-      :key="current?.id"
+      :key="current?.id ?? 'new'"
       :current="editing === 'edit' ? current : undefined"
       :data="data"
       @save="save"
