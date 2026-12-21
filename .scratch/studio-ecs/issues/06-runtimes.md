@@ -4,11 +4,15 @@
 
 **Type:** task
 
-**Plan:** [Studio für interaktive Produktmodelle](../spec.md) · [Prüfwege](../../projektkarte/prototype/projektkarte/README.md)
+**Plan:** [Entscheidungen D8, D11](../spec.md#bedienung) · [Arbeitsvertrag und PR-Abgleich](../specs/autopilot.md) · [Prüfwege](../../projektkarte/prototype/projektkarte/README.md)
 
 **Blocked by:** 03
 
 **Status:** needs-triage
+
+## Umsetzungsschnitt
+
+In src/main/app/compose.ts und den Eigentümern von Sessions, Terminal und Workflow den Lebenszyklus an der Quelle beobachten. Die gemeinsamen Eintrittsstellen instrumentieren, ohne Anbieter intern umzubauen. Eine Instanz pro Start, Ende genau einmal, unbekannt bei Verbindungsverlust. Kein Polling von Prozesslisten.
 
 ## Abnahmekriterien
 

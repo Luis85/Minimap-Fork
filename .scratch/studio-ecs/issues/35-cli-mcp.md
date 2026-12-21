@@ -4,11 +4,15 @@
 
 **Type:** task
 
-**Plan:** [Studio für interaktive Produktmodelle](../spec.md) · [Prüfwege](../../projektkarte/prototype/projektkarte/README.md)
+**Plan:** [Entscheidungen D6, D12](../spec.md#bedienung) · [Arbeitsvertrag und PR-Abgleich](../specs/autopilot.md) · [Prüfwege](../../projektkarte/prototype/projektkarte/README.md)
 
-**Blocked by:** 33
+**Blocked by:** 33, agenten-zugriff/15, agenten-zugriff/16
 
 **Status:** needs-triage
+
+## Umsetzungsschnitt
+
+CLI und MCP über das bestehende Register aus #280 ableiten. Nur die zum Aufruf gehörende Identität verwenden. Tests mit synthetischen Tokens, ohne Änderungen an der Benutzerkonfiguration. Native Provider-Einrichtung ist kein Teil dieser Aufgabe.
 
 ## Abnahmekriterien
 

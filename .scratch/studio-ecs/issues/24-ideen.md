@@ -4,11 +4,15 @@
 
 **Type:** task
 
-**Plan:** [Studio für interaktive Produktmodelle](../spec.md) · [Prüfwege](../../projektkarte/prototype/projektkarte/README.md)
+**Plan:** [Entscheidungen D1, D5, D9](../spec.md#bedienung) · [Arbeitsvertrag und PR-Abgleich](../specs/autopilot.md) · [Prüfwege](../../projektkarte/prototype/projektkarte/README.md)
 
 **Blocked by:** 04, 10, 13
 
 **Status:** needs-triage
+
+## Umsetzungsschnitt
+
+Die bestehende Ideation im Studio mit einem typisierten Vorschlag für die gewählte Modellbasis verbinden. Nur das jüngste Ergebnis darf die Vorschau ändern. Die Tests liefern zeitversetzte Antworten über einen Fake. Kein Zugriff auf unbestätigten Projektkontext.
 
 ## Abnahmekriterien
 

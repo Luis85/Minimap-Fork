@@ -4,11 +4,15 @@
 
 **Type:** task
 
-**Plan:** [Studio für interaktive Produktmodelle](../spec.md) · [Prüfwege](../../projektkarte/prototype/projektkarte/README.md)
+**Plan:** [Entscheidungen D1, D3, D10](../spec.md#bedienung) · [Arbeitsvertrag und PR-Abgleich](../specs/autopilot.md) · [Prüfwege](../../projektkarte/prototype/projektkarte/README.md)
 
-**Blocked by:** 08, 09
+**Blocked by:** 08, 09, 36
 
 **Status:** needs-triage
+
+## Umsetzungsschnitt
+
+Vue-Flow und vorhandene Canvas-Bedienung wiederverwenden. Der Prüffall verbindet Titel, Verweis und Status, gruppiert die Auswahl und öffnet sie nach dem Speichern erneut. Nur deklarative Bausteine zulassen. Fachliche Gleichheit ignoriert Position und Zoom.
 
 ## Abnahmekriterien
 

@@ -4,11 +4,15 @@
 
 **Type:** task
 
-**Plan:** [Studio für interaktive Produktmodelle](../spec.md) · [Prüfwege](../../projektkarte/prototype/projektkarte/README.md)
+**Plan:** [Entscheidungen D8, D11, D14](../spec.md#bedienung) · [Arbeitsvertrag und PR-Abgleich](../specs/autopilot.md) · [Prüfwege](../../projektkarte/prototype/projektkarte/README.md)
 
 **Blocked by:** 05, 13, 27
 
 **Status:** needs-triage
+
+## Umsetzungsschnitt
+
+Nach Offlineänderung und bei Versionswechsel die bestätigten Quellen erneut lesen. Dokumentation und Export von derselben Projektion ableiten. Unbekannte Zuordnungen bleiben sichtbar. Kein automatisches Ändern der Abnahme.
 
 ## Abnahmekriterien
 

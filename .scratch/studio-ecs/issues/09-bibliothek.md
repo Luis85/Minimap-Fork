@@ -4,11 +4,15 @@
 
 **Type:** task
 
-**Plan:** [Studio für interaktive Produktmodelle](../spec.md) · [Prüfwege](../../projektkarte/prototype/projektkarte/README.md)
+**Plan:** [Entscheidungen D1, D3, D10](../spec.md#bedienung) · [Arbeitsvertrag und PR-Abgleich](../specs/autopilot.md) · [Prüfwege](../../projektkarte/prototype/projektkarte/README.md)
 
 **Blocked by:** 03, 04
 
 **Status:** needs-triage
+
+## Umsetzungsschnitt
+
+Unter dem Studio eine lesende Liste mit Filter und Details erstellen. Ohne Projekt ausschließlich synthetische Beispiele. Fachliche Bezeichnungen zuerst, technische IDs erst nach Umschalten. Prüfen über Tastatur und in beiden Sprachen.
 
 ## Abnahmekriterien
 

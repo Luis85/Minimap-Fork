@@ -4,11 +4,15 @@
 
 **Type:** task
 
-**Plan:** [Studio für interaktive Produktmodelle](../spec.md) · [Prüfwege](../../projektkarte/prototype/projektkarte/README.md)
+**Plan:** [Entscheidungen D5, D6, D11](../spec.md#bedienung) · [Arbeitsvertrag und PR-Abgleich](../specs/autopilot.md) · [Prüfwege](../../projektkarte/prototype/projektkarte/README.md)
 
-**Blocked by:** 17, 18
+**Blocked by:** 17, 18, workflows/21
 
 **Status:** needs-triage
+
+## Umsetzungsschnitt
+
+Die bestehende Auswahl aus workflows/21 übernehmen. Interaktive Session, verwalteter Agent und reine Inbox benötigen getrennte Wartegründe. Anfragen nach Lauf, Schritt und Antwortkennung zuordnen. Kein automatischer Wechsel zu einem anderen Anbieter.
 
 ## Abnahmekriterien
 

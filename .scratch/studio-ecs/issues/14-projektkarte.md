@@ -4,11 +4,15 @@
 
 **Type:** task
 
-**Plan:** [Studio für interaktive Produktmodelle](../spec.md) · [Prüfwege](../../projektkarte/prototype/projektkarte/README.md)
+**Plan:** [Entscheidungen D1, D7, D14](../spec.md#bedienung) · [Arbeitsvertrag und PR-Abgleich](../specs/autopilot.md) · [Prüfwege](../../projektkarte/prototype/projektkarte/README.md)
 
 **Blocked by:** 09, 13, projektkarte/04, projektkarte/05
 
 **Status:** needs-triage
+
+## Umsetzungsschnitt
+
+An Details und Listenansicht aus projektkarte/04 und /05 anschließen. Keine zweite Karte bauen. Die Navigation merkt Auswahl, Ansicht, Zoom und Scrollposition pro Fenster. Ohne Bezug kein automatisch erzeugter Entwurf. Bei 700 Pixeln dürfen Übersicht und Detailansicht die Auswahl nicht überdecken.
 
 ## Abnahmekriterien
 

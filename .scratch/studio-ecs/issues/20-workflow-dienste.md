@@ -4,11 +4,15 @@
 
 **Type:** task
 
-**Plan:** [Studio für interaktive Produktmodelle](../spec.md) · [Prüfwege](../../projektkarte/prototype/projektkarte/README.md)
+**Plan:** [Entscheidungen D4, D6, D11](../spec.md#bedienung) · [Arbeitsvertrag und PR-Abgleich](../specs/autopilot.md) · [Prüfwege](../../projektkarte/prototype/projektkarte/README.md)
 
 **Blocked by:** 17, 18
 
 **Status:** needs-triage
+
+## Umsetzungsschnitt
+
+Nur Modell- und Prüfzugriff für die vorhandenen Dienst-, Git- und Kompensationspfade ergänzen. Freigabe unmittelbar vor jeder Wirkung erneut prüfen. Bereits ausgelöste Aktionen nicht blind wiederholen. Tests ausschließlich mit Port-Fakes.
 
 ## Abnahmekriterien
 

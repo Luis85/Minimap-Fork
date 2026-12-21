@@ -4,11 +4,15 @@
 
 **Type:** task
 
-**Plan:** [Studio für interaktive Produktmodelle](../spec.md) · [Prüfwege](../../projektkarte/prototype/projektkarte/README.md)
+**Plan:** [Entscheidungen D1, D8, D11](../spec.md#bedienung) · [Arbeitsvertrag und PR-Abgleich](../specs/autopilot.md) · [Prüfwege](../../projektkarte/prototype/projektkarte/README.md)
 
-**Blocked by:** 07, 09
+**Blocked by:** 06, 07, 09
 
 **Status:** needs-triage
+
+## Umsetzungsschnitt
+
+Bestandsfund und Laufzeitmeldung getrennt filtern. Nur Quellen des gewählten Standes anzeigen. Die Datei inventar.json aus der Werkbank ist ein Beispiel und darf weder importiert noch als aktuelle Laufzeit gelesen werden.
 
 ## Abnahmekriterien
 

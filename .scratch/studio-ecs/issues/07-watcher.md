@@ -4,11 +4,15 @@
 
 **Type:** task
 
-**Plan:** [Studio für interaktive Produktmodelle](../spec.md) · [Prüfwege](../../projektkarte/prototype/projektkarte/README.md)
+**Plan:** [Entscheidungen D8, D11](../spec.md#bedienung) · [Arbeitsvertrag und PR-Abgleich](../specs/autopilot.md) · [Prüfwege](../../projektkarte/prototype/projektkarte/README.md)
 
 **Blocked by:** 05, 06
 
 **Status:** needs-triage
+
+## Umsetzungsschnitt
+
+Am vorhandenen FileWatcher-Port und dessen Verbrauchern instrumentieren. Einen Ordner mit zwei Verbrauchern öffnen und in beiden Reihenfolgen schließen. Einen gemeinsam genutzten Wächter liefert #288. Abos und Timer nach Eigentümer zählen.
 
 ## Abnahmekriterien
 

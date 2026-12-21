@@ -4,11 +4,15 @@
 
 **Type:** task
 
-**Plan:** [Studio für interaktive Produktmodelle](../spec.md) · [Prüfwege](../../projektkarte/prototype/projektkarte/README.md)
+**Plan:** [Entscheidungen D3, D4, D10](../spec.md#bedienung) · [Arbeitsvertrag und PR-Abgleich](../specs/autopilot.md) · [Prüfwege](../../projektkarte/prototype/projektkarte/README.md)
 
-**Blocked by:** 11
+**Blocked by:** 04, 11
 
 **Status:** needs-triage
+
+## Umsetzungsschnitt
+
+Nur die Auswahl der Variante pro Umgebung lokal speichern. Im Vergleich 95 und 64 gegen 30 und 32 prüfen. Beim Umschalten einen bereits gestarteten Aufruf unverändert lassen. Ohne kompatible Variante sicheren Start mit Original anbieten.
 
 ## Abnahmekriterien
 

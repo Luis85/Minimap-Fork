@@ -4,11 +4,15 @@
 
 **Type:** task
 
-**Plan:** [Studio für interaktive Produktmodelle](../spec.md) · [Prüfwege](../../projektkarte/prototype/projektkarte/README.md)
+**Plan:** [Entscheidungen D4, D7, D11](../spec.md#bedienung) · [Arbeitsvertrag und PR-Abgleich](../specs/autopilot.md) · [Prüfwege](../../projektkarte/prototype/projektkarte/README.md)
 
-**Blocked by:** 13, 21
+**Blocked by:** 12, 13, 21
 
 **Status:** needs-triage
+
+## Umsetzungsschnitt
+
+Die vorhandenen Monitor- und Journalabfragen wiederverwenden. Eine Spur gehört genau zu Definition, Fassung und Lauf. Fortsetzen verwendet denselben Lauf, Abzweigen eine neue ID. Das unabhängige Canvas-Beispiel aus #276 ist als solches benannt. Es liefert keinen Beleg für eine eigene Variante.
 
 ## Abnahmekriterien
 

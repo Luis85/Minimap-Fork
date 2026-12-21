@@ -4,11 +4,15 @@
 
 **Type:** task
 
-**Plan:** [Studio für interaktive Produktmodelle](../spec.md) · [Prüfwege](../../projektkarte/prototype/projektkarte/README.md)
+**Plan:** [Entscheidungen D3, D4, D10](../spec.md#bedienung) · [Arbeitsvertrag und PR-Abgleich](../specs/autopilot.md) · [Prüfwege](../../projektkarte/prototype/projektkarte/README.md)
 
-**Blocked by:** 02
+**Blocked by:** 01, 02
 
 **Status:** needs-triage
+
+## Umsetzungsschnitt
+
+Im Hauptprozess den aktuellen Stand vor der Änderung vergleichen. Neue Fassung erst nach vollständiger Validierung sichtbar machen. Befehle mit alter Basis liefern einen Konflikt, nie still überschreiben. In einer temporären Umgebung Neustart und Fehlerfall nachstellen.
 
 ## Abnahmekriterien
 

@@ -4,11 +4,15 @@
 
 **Type:** task
 
-**Plan:** [Studio für interaktive Produktmodelle](../spec.md) · [Prüfwege](../../projektkarte/prototype/projektkarte/README.md)
+**Plan:** [Entscheidungen D1, D11](../spec.md#bedienung) · [Arbeitsvertrag und PR-Abgleich](../specs/autopilot.md) · [Prüfwege](../../projektkarte/prototype/projektkarte/README.md)
 
 **Blocked by:** 08, 09
 
 **Status:** needs-triage
+
+## Umsetzungsschnitt
+
+Aus derselben Schritt-ID und derselben Spur eine Listenzeile und den aktiven Knoten ableiten. Vor- und Rücksprung ändern nur die Darstellung. Mit deaktivierten Animationen müssen alle Zustandswörter erhalten bleiben.
 
 ## Abnahmekriterien
 

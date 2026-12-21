@@ -4,11 +4,15 @@
 
 **Type:** task
 
-**Plan:** [Studio für interaktive Produktmodelle](../spec.md) · [Prüfwege](../../projektkarte/prototype/projektkarte/README.md)
+**Plan:** [Entscheidungen D4, D11](../spec.md#bedienung) · [Arbeitsvertrag und PR-Abgleich](../specs/autopilot.md) · [Prüfwege](../../projektkarte/prototype/projektkarte/README.md)
 
 **Blocked by:** 08, 19, 20
 
 **Status:** needs-triage
+
+## Umsetzungsschnitt
+
+Status und Grenzen aus src/shared/workflows/engine übernehmen. Einen Testablauf mit zwei Zweigen, Join, begrenzter Liste und Rücksprung abspielen. Keine zusätzliche Ausführungslogik im Renderer.
 
 ## Abnahmekriterien
 

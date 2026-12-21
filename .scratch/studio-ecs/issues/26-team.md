@@ -4,11 +4,15 @@
 
 **Type:** task
 
-**Plan:** [Studio für interaktive Produktmodelle](../spec.md) · [Prüfwege](../../projektkarte/prototype/projektkarte/README.md)
+**Plan:** [Entscheidungen D4, D5, D14](../spec.md#bedienung) · [Arbeitsvertrag und PR-Abgleich](../specs/autopilot.md) · [Prüfwege](../../projektkarte/prototype/projektkarte/README.md)
 
-**Blocked by:** 19, 25
+**Blocked by:** 19, 25, workflows/26
 
 **Status:** needs-triage
+
+## Umsetzungsschnitt
+
+Der lokale Vergleich ordnet Vorschläge nach Verfasser, Ziel und Revision zu. Eine zweite lokale Identität simuliert die Gegenstelle. Eine wirkliche Übergabe erfordert einen getrennt abgestimmten Teamdienst.
 
 ## Abnahmekriterien
 

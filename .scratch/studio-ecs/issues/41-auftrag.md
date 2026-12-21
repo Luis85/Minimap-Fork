@@ -4,11 +4,15 @@
 
 **Type:** task
 
-**Plan:** [Studio für interaktive Produktmodelle](../spec.md) · [Prüfwege](../../projektkarte/prototype/projektkarte/README.md)
+**Plan:** [Entscheidungen D5, D13, D14](../spec.md#bedienung) · [Arbeitsvertrag und PR-Abgleich](../specs/autopilot.md) · [Prüfwege](../../projektkarte/prototype/projektkarte/README.md)
 
-**Blocked by:** 29, 30, 40
+**Blocked by:** 29, 30, 31, 40
 
 **Status:** needs-triage
+
+## Umsetzungsschnitt
+
+Den Auftrag mit schema minimap.studio.request/1 aus 29 und 30 als versionierte Datei gegen ein Valibot-Schema validieren. Nur bestätigte Fassungen sind zum Einlesen freigegeben. Erfolgs- und Fehlerfall enthalten je stabile ID, Auslöser, betroffene Schritte, überprüfbare Erwartung und Prüfweg. Keine Instanzinhalte, geheimen Werte oder lokalen Rechte exportieren. Der Import startet keine Agenten.
 
 ## Abnahmekriterien
 

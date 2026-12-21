@@ -4,11 +4,15 @@
 
 **Type:** task
 
-**Plan:** [Studio für interaktive Produktmodelle](../spec.md) · [Prüfwege](../../projektkarte/prototype/projektkarte/README.md)
+**Plan:** [Entscheidungen D1, D2, D3](../spec.md#bedienung) · [Arbeitsvertrag und PR-Abgleich](../specs/autopilot.md) · [Prüfwege](../../projektkarte/prototype/projektkarte/README.md)
 
 **Blocked by:** 02, 04, 09
 
 **Status:** needs-triage
+
+## Umsetzungsschnitt
+
+Im Typeditor wird jeder Feldbezug durch eine stabile Kennung identifiziert. Text, Zahl, Datum, Status und Verweis bilden die erste geschlossene Typmenge. Kommagetrennte Namen aus dem Prototyp sind keine produktiven IDs. Umbenennung erhält Werte, ein verlustbehafteter Wechsel verlangt einen bestätigten Migrationsweg.
 
 ## Abnahmekriterien
 

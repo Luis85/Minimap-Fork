@@ -4,11 +4,15 @@
 
 **Type:** task
 
-**Plan:** [Studio für interaktive Produktmodelle](../spec.md) · [Prüfwege](../../projektkarte/prototype/projektkarte/README.md)
+**Plan:** [Entscheidungen D3, D9, D14](../spec.md#bedienung) · [Arbeitsvertrag und PR-Abgleich](../specs/autopilot.md) · [Prüfwege](../../projektkarte/prototype/projektkarte/README.md)
 
-**Blocked by:** 01, 13, 24
+**Blocked by:** 01, 13, 24, whiteboard-canvas/27, whiteboard-canvas/28
 
 **Status:** needs-triage
+
+## Umsetzungsschnitt
+
+Auf Platzierungen und bestätigte Auswahlen aus #79 aufsetzen. Quelle und Platzierung haben unterschiedliche Eigentümer. Aktuelle und fixierte Referenz gemeinsam prüfen. Private Inhalte auch bei verschachtelten Kopien ausfiltern.
 
 ## Abnahmekriterien
 

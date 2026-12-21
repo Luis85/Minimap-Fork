@@ -4,11 +4,15 @@
 
 **Type:** task
 
-**Plan:** [Studio für interaktive Produktmodelle](../spec.md) · [Prüfwege](../../projektkarte/prototype/projektkarte/README.md)
+**Plan:** [Entscheidungen D4, D14](../spec.md#bedienung) · [Arbeitsvertrag und PR-Abgleich](../specs/autopilot.md) · [Prüfwege](../../projektkarte/prototype/projektkarte/README.md)
 
 **Blocked by:** 22, 29
 
 **Status:** needs-triage
+
+## Umsetzungsschnitt
+
+An src/shared/workflow/evidence-basis.ts und point-evidence.ts anschließen. Nur der exakte fachliche Stand und die Prüfumgebung erlauben eine positive Aussage. Getrennte Belege für maschinelles Ergebnis und menschliche Entscheidung erhalten.
 
 ## Abnahmekriterien
 

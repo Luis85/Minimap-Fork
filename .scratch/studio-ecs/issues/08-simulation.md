@@ -4,11 +4,15 @@
 
 **Type:** task
 
-**Plan:** [Studio für interaktive Produktmodelle](../spec.md) · [Prüfwege](../../projektkarte/prototype/projektkarte/README.md)
+**Plan:** [Entscheidungen D4, D10, D11](../spec.md#bedienung) · [Arbeitsvertrag und PR-Abgleich](../specs/autopilot.md) · [Prüfwege](../../projektkarte/prototype/projektkarte/README.md)
 
-**Blocked by:** 04, 05
+**Blocked by:** 03, 04
 
 **Status:** needs-triage
+
+## Umsetzungsschnitt
+
+Die Simulation liest nur die feste Definition und Testeingaben. Virtuelle Uhr, feste Reihenfolge bei Gleichstand und begrenzte Schritte verwenden. Eingabe ist eine geordnete Testfolge mit Ereignisname, Zeit und Nutzdaten. Der Adapter zu echten Meldungen folgt in 05 und 18. Kein produktiver EventSink, Provider oder Dateischreiber. Bestehende Workflow-Engine unter src/shared/workflows/engine nutzen.
 
 ## Abnahmekriterien
 

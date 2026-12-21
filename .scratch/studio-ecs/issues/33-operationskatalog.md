@@ -1,14 +1,18 @@
 # 33: Gemeinsamer Operationskatalog für ECS
 
-**What to build:** Der Katalog nach PR #280 beschreibt Modellzugriff, Definitionen, Einträge, Darstellung, Simulation, Ereignisse und Pakete. Alle Zugänge nutzen dieselben Handler.
+**What to build:** Den Katalog nach PR #280 um registrierte Typen, Modellabfrage, Revisionsänderung und isolierte Simulation ergänzen. Fachmodule melden spätere Operationen wie Einträge in 38 und Pakete in 43 am selben Vertrag an.
 
 **Type:** task
 
-**Plan:** [Studio für interaktive Produktmodelle](../spec.md) · [Prüfwege](../../projektkarte/prototype/projektkarte/README.md)
+**Plan:** [Entscheidungen D6, D12](../spec.md#bedienung) · [Arbeitsvertrag und PR-Abgleich](../specs/autopilot.md) · [Prüfwege](../../projektkarte/prototype/projektkarte/README.md)
 
-**Blocked by:** 02, 04, 08
+**Blocked by:** 02, 04, 08, agenten-zugriff/07, agenten-zugriff/14
 
 **Status:** needs-triage
+
+## Umsetzungsschnitt
+
+Die Definitionen in den Katalog aus #280 eintragen. Zu jeder Operation Eingabe, Ausgabe, feste Fehlergründe, Fähigkeit, Fensterbedarf und Auswirkungen deklarieren. Keine eigene Tür, kein zweiter MCP-Server. Umfang sind ecs.list, ecs.inspect, ecs.edit und ecs.simulate. 34 und 35 liefern die Adapter. Für Änderungen lokale Freigabe und erwartete Revision voraussetzen, ohne eine Freigabe zu erzeugen.
 
 ## Abnahmekriterien
 

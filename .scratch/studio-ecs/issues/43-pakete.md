@@ -4,11 +4,15 @@
 
 **Type:** task
 
-**Plan:** [Studio für interaktive Produktmodelle](../spec.md) · [Prüfwege](../../projektkarte/prototype/projektkarte/README.md)
+**Plan:** [Entscheidungen D3, D15](../spec.md#bedienung) · [Arbeitsvertrag und PR-Abgleich](../specs/autopilot.md) · [Prüfwege](../../projektkarte/prototype/projektkarte/README.md)
 
 **Blocked by:** 12, 23, 34, 39
 
 **Status:** needs-triage
+
+## Umsetzungsschnitt
+
+Aus einer freigegebenen Definition ein deklaratives Paket mit Manifest, Versionsbindungen und Beispielen erstellen. Vor Aktivierung im zweiten Testprofil importieren. Ausführbare Fremdmodule und echte Projektdaten im Paket ablehnen.
 
 ## Abnahmekriterien
 

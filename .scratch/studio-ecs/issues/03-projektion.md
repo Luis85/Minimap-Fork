@@ -4,11 +4,15 @@
 
 **Type:** task
 
-**Plan:** [Studio für interaktive Produktmodelle](../spec.md) · [Prüfwege](../../projektkarte/prototype/projektkarte/README.md)
+**Plan:** [Entscheidungen D2, D6, D11](../spec.md#bedienung) · [Arbeitsvertrag und PR-Abgleich](../specs/autopilot.md) · [Prüfwege](../../projektkarte/prototype/projektkarte/README.md)
 
 **Blocked by:** 02
 
 **Status:** needs-triage
+
+## Umsetzungsschnitt
+
+Die Lesesicht akzeptiert je Quelle einen Stand und nachfolgende Änderungen mit monotoner Quellrevision. Bei einer Lücke neu lesen. Sichtrechte bereits vor dem Auflösen von Beziehungen anwenden. Mit Ticket- und Studio-Testquellen prüfen.
 
 ## Abnahmekriterien
 

@@ -4,11 +4,15 @@
 
 **Type:** review
 
-**Plan:** [Studio für interaktive Produktmodelle](../spec.md) · [Prüfwege](../../projektkarte/prototype/projektkarte/README.md)
+**Plan:** [Entscheidungen D1, D5, D8, D13, D14](../spec.md#bedienung) · [Arbeitsvertrag und PR-Abgleich](../specs/autopilot.md) · [Prüfwege](../../projektkarte/prototype/projektkarte/README.md)
 
 **Blocked by:** 26, 32, 41, 42, 44, 47
 
 **Status:** needs-triage
+
+## Umsetzungsschnitt
+
+Abnahme am Minimap-Beispiel und an einem zweiten Projekt mit freigegebenen Daten moderieren. Ergebnisse pro Kriterium mit Stand und verbleibenden Fragen dokumentieren. Die Entscheidung bleibt bei der abnehmenden Person.
 
 ## Abnahmekriterien
 

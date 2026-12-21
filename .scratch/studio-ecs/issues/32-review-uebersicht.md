@@ -4,11 +4,15 @@
 
 **Type:** task
 
-**Plan:** [Studio für interaktive Produktmodelle](../spec.md) · [Prüfwege](../../projektkarte/prototype/projektkarte/README.md)
+**Plan:** [Entscheidungen D7, D14](../spec.md#bedienung) · [Arbeitsvertrag und PR-Abgleich](../specs/autopilot.md) · [Prüfwege](../../projektkarte/prototype/projektkarte/README.md)
 
 **Blocked by:** 14, 30, 31
 
 **Status:** needs-triage
+
+## Umsetzungsschnitt
+
+Die bestehenden Review-Daten mit der Projektkarte verknüpfen. Persönlicher Vergleichspunkt und fachlicher Zustand bleiben unabhängig. Eine doppelte Platzierung zählt nur einmal. Das Ergebnis über eine feste Vergleichsmenge prüfen.
 
 ## Abnahmekriterien
 
@@ -17,6 +21,8 @@
 - [ ] Von einem offenen Punkt gelangt die Person zum Unterschied, zur Entscheidung und zum Nachweis. Ohne Netz bleibt der zuletzt bekannte Stand datiert.
   - Prüfung: standard · Offene Punkte bleiben nach dem Lesen sichtbar · studio
 - [ ] Der folgende Prüfweg ist mit Stand, Ergebnis und verbleibenden Grenzen dokumentiert.
-  - Prüfung: review · Nach zwei Wochen simulierter Abwesenheit drei offene Fälle ohne Chatverlauf finden und mit der Ticketansicht vergleichen · studio
+  - Prüfung: review · Ein Test mit eingefrorener Uhr und zwei Wochen Abstand liefert die drei erwarteten offenen IDs auch ohne Sessiondaten · studio
 
 ## Comments
+
+Manuelle Prüfung nach der Umsetzung: Nach der Umsetzung mit einer zurückkehrenden Person die Zeit bis zur richtigen Stelle und übersehene Prüfpunkte erheben.

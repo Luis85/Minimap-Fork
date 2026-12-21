@@ -4,11 +4,15 @@
 
 **Type:** task
 
-**Plan:** [Studio für interaktive Produktmodelle](../spec.md) · [Prüfwege](../../projektkarte/prototype/projektkarte/README.md)
+**Plan:** [Entscheidungen D4, D10, D15](../spec.md#bedienung) · [Arbeitsvertrag und PR-Abgleich](../specs/autopilot.md) · [Prüfwege](../../projektkarte/prototype/projektkarte/README.md)
 
 **Blocked by:** 43
 
 **Status:** needs-triage
+
+## Umsetzungsschnitt
+
+Eine neue Paketfassung zunächst in einem getrennten Stand prüfen. Erst nach gültiger Migration und Freigabe umschalten. Probelauf mit fehlendem Anbieter und Fehlschlag nach Vorbereitung. Bereits laufende Arbeit behält ihre Fassung.
 
 ## Abnahmekriterien
 

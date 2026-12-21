@@ -4,11 +4,15 @@
 
 **Type:** task
 
-**Plan:** [Studio für interaktive Produktmodelle](../spec.md) · [Prüfwege](../../projektkarte/prototype/projektkarte/README.md)
+**Plan:** [Entscheidungen D5, D13](../spec.md#bedienung) · [Arbeitsvertrag und PR-Abgleich](../specs/autopilot.md) · [Prüfwege](../../projektkarte/prototype/projektkarte/README.md)
 
-**Blocked by:** 19, 29
+**Blocked by:** 19, 29, always-on-agents/23, always-on-agents/24, always-on-agents/27
 
 **Status:** needs-triage
+
+## Umsetzungsschnitt
+
+Die Ableitung erzeugt eine Vorschau und nach Bestätigung Umsetzungstickets. Die im Repo vorhandenen Vorlagen und Zustände aus #125 verwenden. Keine automatische Aktivierung oder Übernahme. In einer zweiten Arbeitskopie ohne Fenster prüfen.
 
 ## Abnahmekriterien
 

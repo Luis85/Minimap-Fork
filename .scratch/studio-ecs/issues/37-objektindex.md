@@ -4,11 +4,15 @@
 
 **Type:** task
 
-**Plan:** [Studio für interaktive Produktmodelle](../spec.md) · [Prüfwege](../../projektkarte/prototype/projektkarte/README.md)
+**Plan:** [Entscheidungen D1, D2](../spec.md#bedienung) · [Arbeitsvertrag und PR-Abgleich](../specs/autopilot.md) · [Prüfwege](../../projektkarte/prototype/projektkarte/README.md)
 
-**Blocked by:** 36
+**Blocked by:** 03, 36
 
 **Status:** needs-triage
+
+## Umsetzungsschnitt
+
+Aus den registrierten Schemas jedes Typs dieselbe lesende Index- und Detailansicht erzeugen. Zuordnung nach Typ und Umgebung. Bei Rechteentzug Treffer, Zähler und Verlauf neu berechnen. Sortierung bei gleichem Titel stabil über ID. Neue Typen sind ohne zusätzliche Modulkodierung indexierbar.
 
 ## Abnahmekriterien
 

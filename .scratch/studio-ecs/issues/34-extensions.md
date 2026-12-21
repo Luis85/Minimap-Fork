@@ -4,11 +4,15 @@
 
 **Type:** task
 
-**Plan:** [Studio für interaktive Produktmodelle](../spec.md) · [Prüfwege](../../projektkarte/prototype/projektkarte/README.md)
+**Plan:** [Entscheidungen D3, D6, D12](../spec.md#bedienung) · [Arbeitsvertrag und PR-Abgleich](../specs/autopilot.md) · [Prüfwege](../../projektkarte/prototype/projektkarte/README.md)
 
-**Blocked by:** 33
+**Blocked by:** 33, erweiterungen/26, erweiterungen/35
 
 **Status:** needs-triage
+
+## Umsetzungsschnitt
+
+Den Erweiterungs-Host aus #289 mit einem typisierten Adapter anbinden. Keine neue Plugin-Laufzeit. Der Anbieter erhält nur freigegebene Projektionen. Ein deaktiviertes Modul hinterlässt weder Listener noch aktive Beiträge.
 
 ## Abnahmekriterien
 

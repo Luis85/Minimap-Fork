@@ -4,11 +4,15 @@
 
 **Type:** task
 
-**Plan:** [Studio für interaktive Produktmodelle](../spec.md) · [Prüfwege](../../projektkarte/prototype/projektkarte/README.md)
+**Plan:** [Entscheidungen D2, D6, D12](../spec.md#bedienung) · [Arbeitsvertrag und PR-Abgleich](../specs/autopilot.md) · [Prüfwege](../../projektkarte/prototype/projektkarte/README.md)
 
 **Blocked by:** 33, 37
 
 **Status:** needs-triage
+
+## Umsetzungsschnitt
+
+Aus 36 die Formulare erzeugen und über den Katalog aus 33 mit den Schreibbefehlen des Eigentümers verbinden. Neue Objekte mit leerem Index starten. Speichern aktualisiert den Index, Abbruch erhält Eingaben nur im offenen Entwurf.
 
 ## Abnahmekriterien
 

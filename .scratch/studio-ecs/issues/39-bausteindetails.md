@@ -4,11 +4,15 @@
 
 **Type:** task
 
-**Plan:** [Studio für interaktive Produktmodelle](../spec.md) · [Prüfwege](../../projektkarte/prototype/projektkarte/README.md)
+**Plan:** [Entscheidungen D1, D3](../spec.md#bedienung) · [Arbeitsvertrag und PR-Abgleich](../specs/autopilot.md) · [Prüfwege](../../projektkarte/prototype/projektkarte/README.md)
 
 **Blocked by:** 10, 37
 
 **Status:** needs-triage
+
+## Umsetzungsschnitt
+
+Jede einzelne Komponente unter Eigenschaften und jedes System unter Aktionen direkt adressierbar machen. Verwendungen in beide Richtungen auflösen. Bei fehlender Erweiterung den Verweis erhalten und keine Ausführung anbieten.
 
 ## Abnahmekriterien
 

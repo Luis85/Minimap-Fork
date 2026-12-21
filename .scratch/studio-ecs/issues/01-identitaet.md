@@ -4,9 +4,13 @@
 
 **Type:** task
 
-**Plan:** [Studio für interaktive Produktmodelle](../spec.md) · [Prüfwege](../../projektkarte/prototype/projektkarte/README.md)
+**Plan:** [Entscheidungen D2, D4, D11](../spec.md#bedienung) · [Arbeitsvertrag und PR-Abgleich](../specs/autopilot.md) · [Prüfwege](../../projektkarte/prototype/projektkarte/README.md)
 
 **Status:** needs-triage
+
+## Umsetzungsschnitt
+
+Reine Typen und Valibot-Schemas unter src/shared/studio für Objekt-, Revisions- und Platzierungsverweise. Vorbild ist src/shared/studio/ids.ts. Der Test benennt S um, verschiebt A und löst B nach einem erneuten Laden auf. Keine Umstellung bestehender Dateien.
 
 ## Abnahmekriterien
 

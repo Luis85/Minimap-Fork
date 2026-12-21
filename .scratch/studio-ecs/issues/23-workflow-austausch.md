@@ -4,11 +4,15 @@
 
 **Type:** task
 
-**Plan:** [Studio für interaktive Produktmodelle](../spec.md) · [Prüfwege](../../projektkarte/prototype/projektkarte/README.md)
+**Plan:** [Entscheidungen D6, D11, D15](../spec.md#bedienung) · [Arbeitsvertrag und PR-Abgleich](../specs/autopilot.md) · [Prüfwege](../../projektkarte/prototype/projektkarte/README.md)
 
-**Blocked by:** 17, 20
+**Blocked by:** 17, 20, workflows/29, workflows/30, workflows/31, workflows/32
 
 **Status:** needs-triage
+
+## Umsetzungsschnitt
+
+Die bestehende Paketausgabe mit den Workflow-Skill-Operationen aus #276 verbinden. Den externen Schreibweg nur nach Diff und ausdrücklicher Aktion verwenden. In einer temporären Umgebung Rechte, Fremdordner und unvollständigen Import abprüfen.
 
 ## Abnahmekriterien
 

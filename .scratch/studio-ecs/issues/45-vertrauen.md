@@ -4,11 +4,15 @@
 
 **Type:** grilling
 
-**Plan:** [Studio für interaktive Produktmodelle](../spec.md) · [Prüfwege](../../projektkarte/prototype/projektkarte/README.md)
+**Plan:** [Entscheidungen D6, D15](../spec.md#bedienung) · [Arbeitsvertrag und PR-Abgleich](../specs/autopilot.md) · [Prüfwege](../../projektkarte/prototype/projektkarte/README.md)
 
 **Blocked by:** 43
 
 **Status:** needs-triage
+
+## Umsetzungsschnitt
+
+Herausgeber, Rechte, Moderation, Widerruf, Aufbewahrung und Betrieb anhand eines Missbrauchsfalls abstimmen. Freigabe durch die verantwortliche Person dokumentieren. Keine Veröffentlichung und kein Nutzerkonto anlegen.
 
 ## Abnahmekriterien
 

@@ -4,11 +4,15 @@
 
 **Type:** task
 
-**Plan:** [Studio für interaktive Produktmodelle](../spec.md) · [Prüfwege](../../projektkarte/prototype/projektkarte/README.md)
+**Plan:** [Entscheidungen D5, D13, D14](../spec.md#bedienung) · [Arbeitsvertrag und PR-Abgleich](../specs/autopilot.md) · [Prüfwege](../../projektkarte/prototype/projektkarte/README.md)
 
-**Blocked by:** 24, 25, 28
+**Blocked by:** 04, 24, 25, 28
 
 **Status:** needs-triage
+
+## Umsetzungsschnitt
+
+Das veröffentlichte Deliverable und seine unveränderlichen Kopien aus #163 verwenden. Für jede Abnahme einen unveränderlichen Bezug mit Kriterien und Artefaktständen binden. Keine zweite Ticketablage anlegen.
 
 ## Abnahmekriterien
 

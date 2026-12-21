@@ -4,11 +4,15 @@
 
 **Type:** task
 
-**Plan:** [Studio für interaktive Produktmodelle](../spec.md) · [Prüfwege](../../projektkarte/prototype/projektkarte/README.md)
+**Plan:** [Entscheidungen D4, D7, D11](../spec.md#bedienung) · [Arbeitsvertrag und PR-Abgleich](../specs/autopilot.md) · [Prüfwege](../../projektkarte/prototype/projektkarte/README.md)
 
 **Blocked by:** 04, 16
 
 **Status:** needs-triage
+
+## Umsetzungsschnitt
+
+Die bestehende Veröffentlichung unter src/main/workflows nutzen. Ein Klick zum Öffnen ist rein lesend. Hinzufügen braucht eine eigene Aktion. Bei Freigabe den validierten Stand und die Teilprozessfassungen binden. Fehlgeschlagene Validierung lässt den Entwurf erhalten.
 
 ## Abnahmekriterien
 

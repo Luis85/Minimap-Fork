@@ -4,11 +4,15 @@
 
 **Type:** task
 
-**Plan:** [Studio für interaktive Produktmodelle](../spec.md) · [Prüfwege](../../projektkarte/prototype/projektkarte/README.md)
+**Plan:** [Entscheidungen D3, D6, D11](../spec.md#bedienung) · [Arbeitsvertrag und PR-Abgleich](../specs/autopilot.md) · [Prüfwege](../../projektkarte/prototype/projektkarte/README.md)
 
 **Blocked by:** 03, 09
 
 **Status:** needs-triage
+
+## Umsetzungsschnitt
+
+Die vorhandene WorkflowDefinition aus src/shared/workflows/model.ts auf stabile Bezüge abbilden. Die zehn Bereiche sind eine Navigationshilfe. Die 56 Nummern sind ein Prüfbestand und keine feste Liste produktiver Funktionen. Nicht verfügbare Operationen bleiben sichtbar gesperrt.
 
 ## Abnahmekriterien
 

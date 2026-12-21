@@ -4,11 +4,15 @@
 
 **Type:** task
 
-**Plan:** [Studio für interaktive Produktmodelle](../spec.md) · [Prüfwege](../../projektkarte/prototype/projektkarte/README.md)
+**Plan:** [Entscheidungen D6, D11, D12](../spec.md#bedienung) · [Arbeitsvertrag und PR-Abgleich](../specs/autopilot.md) · [Prüfwege](../../projektkarte/prototype/projektkarte/README.md)
 
 **Blocked by:** 05, 17
 
 **Status:** needs-triage
+
+## Umsetzungsschnitt
+
+Bestehende Quellen in src/main/workflows/triggers um die Modellbezüge ergänzen. Ereignisse mit eigener Herkunft nicht erneut auslösen. Keine automatische Aktivierung beim Öffnen. Prüfen mit virtueller Zeit und doppelter Antwort.
 
 ## Abnahmekriterien
 

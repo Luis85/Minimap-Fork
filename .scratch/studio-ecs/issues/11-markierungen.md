@@ -4,11 +4,15 @@
 
 **Type:** task
 
-**Plan:** [Studio für interaktive Produktmodelle](../spec.md) · [Prüfwege](../../projektkarte/prototype/projektkarte/README.md)
+**Plan:** [Entscheidungen D6, D10](../spec.md#bedienung) · [Arbeitsvertrag und PR-Abgleich](../specs/autopilot.md) · [Prüfwege](../../projektkarte/prototype/projektkarte/README.md)
 
 **Blocked by:** 08, 10
 
 **Status:** needs-triage
+
+## Umsetzungsschnitt
+
+Nur decide in src/shared/studio/reanchor.ts auf die registrierte Standardregel umstellen. Die Prüfung bestätigter Ziele, Kollisionsbehandlung und markerBoxes bleiben an ihrem bisherigen Ort. Die bisherige Entscheidung dient ausschließlich als Testorakel.
 
 ## Abnahmekriterien
 

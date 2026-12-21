@@ -4,11 +4,15 @@
 
 **Type:** task
 
-**Plan:** [Studio für interaktive Produktmodelle](../spec.md) · [Prüfwege](../../projektkarte/prototype/projektkarte/README.md)
+**Plan:** [Entscheidungen D4, D8](../spec.md#bedienung) · [Arbeitsvertrag und PR-Abgleich](../specs/autopilot.md) · [Prüfwege](../../projektkarte/prototype/projektkarte/README.md)
 
-**Blocked by:** 03, 15, 24
+**Blocked by:** 03, 11, 15, 24
 
 **Status:** needs-triage
+
+## Umsetzungsschnitt
+
+Die vorhandenen Code-, Test- und Textquellen nur lesend erfassen. Jede Aussage verlangt Pfad, Stand und Herkunft. Die fünf Markierungsfälle am Beispiel prüfen. Für ein unbeschriebenes Repository eine explizite Lücke zurückgeben.
 
 ## Abnahmekriterien
 

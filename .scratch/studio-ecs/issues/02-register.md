@@ -4,11 +4,15 @@
 
 **Type:** task
 
-**Plan:** [Studio für interaktive Produktmodelle](../spec.md) · [Prüfwege](../../projektkarte/prototype/projektkarte/README.md)
+**Plan:** [Entscheidungen D3, D6, D10](../spec.md#bedienung) · [Arbeitsvertrag und PR-Abgleich](../specs/autopilot.md) · [Prüfwege](../../projektkarte/prototype/projektkarte/README.md)
 
 **Blocked by:** 01
 
 **Status:** needs-triage
+
+## Umsetzungsschnitt
+
+Unter src/shared/studio Kennungen aus Anbieter und lokalem Namen, Schemaversion und Eigentümer prüfen. Registeränderungen vor dem Einsetzen komplett validieren. Die Tests verwenden zwei statische Anbieter. Die echte Host-Anbindung gehört zu 34.
 
 ## Abnahmekriterien
 

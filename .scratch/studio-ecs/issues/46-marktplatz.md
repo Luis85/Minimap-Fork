@@ -4,11 +4,15 @@
 
 **Type:** task
 
-**Plan:** [Studio für interaktive Produktmodelle](../spec.md) · [Prüfwege](../../projektkarte/prototype/projektkarte/README.md)
+**Plan:** [Entscheidungen D6, D15](../spec.md#bedienung) · [Arbeitsvertrag und PR-Abgleich](../specs/autopilot.md) · [Prüfwege](../../projektkarte/prototype/projektkarte/README.md)
 
 **Blocked by:** 44, 45
 
 **Status:** needs-triage
+
+## Umsetzungsschnitt
+
+Nur den in 45 freigegebenen Katalog und Transport verwenden. Lokaler Import und Paketprüfung bleiben die einzige Installation. Prüfen in einer isolierten Testumgebung ohne öffentliche Veröffentlichung.
 
 ## Abnahmekriterien
 
