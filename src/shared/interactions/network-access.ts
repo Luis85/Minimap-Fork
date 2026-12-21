@@ -15,6 +15,7 @@ import { canonicalJson } from './canonical-json'
 import { FILE_DECISIONS, type FileDecision, type GrantBinding } from './file-access'
 import { filledText, localIdSchema } from './ids'
 import { targetProblem } from './network-targets'
+import type { Refused } from '../file-problem'
 
 /** Höchstens so viele Anfragen nennt eine Seite. */
 const MAX_NETWORK_REQUESTS = 8
@@ -92,10 +93,20 @@ export interface NetworkResponse {
   stale: boolean
 }
 
-export type NetworkResult = NetworkResponse | { ok: false; reason: NetworkFailure }
+/** Keine Antwort: der Grund aus `NETWORK_FAILURES`; `ok: false` gehört zum Vertrag mit der Seite (`minimap.response`). */
+export interface NetworkRefusal extends Refused<NetworkFailure> {
+  ok: false
+}
 
-/** Was ein Abruf über den Host ergibt: Freigabe und Verfügbarkeit sind da schon geprüft. */
-export type RelayResult = NetworkResponse | { ok: false; reason: Exclude<NetworkFailure, 'not-granted'> }
+export type NetworkResult = NetworkResponse | NetworkRefusal
+
+/** Ein gescheiterter Abruf über den Host: Freigabe und Verfügbarkeit sind da schon geprüft. */
+export interface RelayRefusal extends Refused<Exclude<NetworkFailure, 'not-granted'>> {
+  ok: false
+}
+
+/** Was ein Abruf über den Host ergibt. */
+export type RelayResult = NetworkResponse | RelayRefusal
 
 /** Wie der letzte Abruf ausging: neu erhalten, letzter Stand statt neuer Antwort, oder der Grund. */
 export type NetworkOutcome = 'received' | 'kept' | Exclude<NetworkFailure, 'not-granted'>
