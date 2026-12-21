@@ -1,7 +1,8 @@
 // Ausgangslage für Job 14 „Abläufe für Agenten entwerfen“ (job.md): Nordlicht ohne `.minimap/workflows/`.
 // Was eine Journey dort anlegt, ob von außen oder über die App (Entwurf, veröffentlichte Fassung), löscht
-// `afterEach` wieder und stellt die Seitenleiste auf „Dateien“ zurück.
-import { copyFile, cp, mkdir, readFile, readdir, rename, rm, writeFile } from 'node:fs/promises'
+// `afterEach` wieder, ebenso den Skill „e2e-review“ unter `.claude/skills/` und `.agents/skills/`, und stellt die
+// Seitenleiste auf „Dateien“ zurück.
+import { copyFile, cp, mkdir, readFile, readdir, rename, rm, rmdir, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { byRole, e2eRoot, exists, expect, find, test } from '../../support/harness.mjs'
@@ -17,6 +18,18 @@ export const readWorkflow = (name) => readFile(workflowFile(name), 'utf8')
 /** Die veröffentlichten Fassungen im Ordner (`<Prüfsumme>.published.bpmn`). */
 export const publishedFiles = async () =>
   (await readdir(workflowFolder).catch(() => [])).filter((name) => name.endsWith('.published.bpmn'))
+/** Der Ordner des Skills „e2e-review“ in einem Ziel (`.claude` oder `.agents`), workflows/32. */
+const skillFolder = (root) => join(project, root, 'skills', 'e2e-review')
+export const readSkill = (root) => readFile(join(skillFolder(root), 'SKILL.md'), 'utf8')
+
+/** Entfernt nur den Skill der Journey und danach leere Ordner, die er angelegt hat; Fremdes bleibt. */
+async function removeSkills() {
+  for (const root of ['.claude', '.agents']) {
+    await rm(skillFolder(root), { recursive: true, force: true })
+    for (const folder of [join(project, root, 'skills'), join(project, root)]) await rmdir(folder).catch(() => {})
+  }
+}
+
 /** Das Journal der Läufe im Profil der App. */
 export const readRuns = async () => readFile(join(await host.paths.userData(), 'workflow-runs.json'), 'utf8')
 
@@ -27,9 +40,11 @@ const approvalFixture = fixture('workflows/human-approval.bpmn')
 export function useStartState() {
   test.beforeEach(async () => {
     await rm(workflowFolder, { recursive: true, force: true })
+    await removeSkills()
   })
   test.afterEach(async () => {
     await rm(workflowFolder, { recursive: true, force: true })
+    await removeSkills()
     if (await exists(ribbonArea('explorer')).catch(() => false)) await sidebarTab('explorer').click()
   })
 
@@ -100,7 +115,7 @@ export async function activationOf(workflowId) {
 }
 
 /**
- * Hängt die Hooks für Use Case 3 an: `afterEach` löscht die Aktivierung, die Probe, Repo und Antworten und stellt die
+ * Hängt die Hooks für Use Case 4 an: `afterEach` löscht die Aktivierung, die Probe, Repo und Antworten und stellt die
  * Inbox im Profil zurück (wie Job 13). Die Läufe bleiben im Journal, beide abgeschlossen.
  */
 export function useCommitTrigger() {

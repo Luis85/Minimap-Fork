@@ -146,6 +146,23 @@ describe('Workspace-Bibliothek', () => {
     })
   })
 
+  it('verwirft die ungespeicherte Ansicht; war sie aktiv, gilt die Arbeitsanordnung', () => {
+    const library = createWorkspaceLibrary(data, log)
+    library.change(north, { kind: 'open-draft', draft })
+    expect(library.change(north, { kind: 'discard-draft', id: first })).toEqual({ ok: false, reason: 'not-found' })
+    expect(library.change(north, { kind: 'discard-draft', id: third })).toEqual({ ok: true })
+    expect(library.read(north)).toEqual({ ok: true, library: { presets: [], views: [], active: null, draft: null } })
+
+    library.change(north, { kind: 'open-draft', draft })
+    library.change(north, { kind: 'create-view', view, activate: false })
+    library.change(north, { kind: 'activate', id: second })
+    expect(library.change(north, { kind: 'discard-draft', id: third })).toEqual({ ok: true })
+    expect(library.read(north)).toEqual({
+      ok: true,
+      library: { presets: [], views: [view], active: second, draft: null }
+    })
+  })
+
   it('meldet einen Schreibfehler und bewahrt die letzte gültige Fassung', () => {
     createWorkspaceLibrary(data, log).change(north, { kind: 'create-view', view })
     const before = readFileSync(file, 'utf8')
