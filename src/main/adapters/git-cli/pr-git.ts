@@ -62,31 +62,35 @@ export function createPullRequestGit(
     if (!origin) return local ?? { reason: 'unsupported' }
     return online(gh, origin.repository, pr, local && 'value' in local ? local.value : undefined)
   }
+  function blocked(pr: PullRequest) {
+    return pr.closed || pr.merged
+  }
   async function write(env: string, pr: PullRequest, action: PrWrite): Promise<PrReply<PullRequest>> {
     if (action.id !== pr.id || !paired(pr)) return { reason: 'invalid' }
-    if (pr.closed || pr.merged) return { reason: 'blocked' }
-    const origin = await remote(run, env)
-    if (action.kind === 'merge' && pr.github && !pr.local) {
-      if (!origin || origin.repository !== action.repository) return { reason: 'forbidden' }
-      return mergeRemote(gh, origin.repository, pr, action)
-    }
-    if (!pr.local) return { reason: 'forbidden' }
+    if (blocked(pr)) return { reason: 'blocked' }
+    if (!pr.local) return remoteOnly(env, pr, action)
     const fresh = await compare(run, env, pr)
     if ('reason' in fresh) return fresh
-    const { head, base, dirty, commits } = fresh.value
-    if (head !== action.head || base !== action.base) return { reason: 'stale' }
-    if (dirty) return { reason: 'dirty' }
-    if (action.kind === 'merge') {
-      if (!commits.length) return { reason: 'blocked' }
-      if (pr.github) {
-        if (!origin || origin.repository !== action.repository) return { reason: 'forbidden' }
-        return mergeRemote(gh, origin.repository, pr, action)
-      }
-      return localMerge(run, policy, env, pr, action)
-    }
-    if (!origin || origin.repository !== action.repository || fresh.value.repository !== action.repository)
+    const refusal = inspectWrite(fresh.value, action)
+    if (refusal) return refusal
+    if (action.kind === 'merge' && !pr.github) return localMerge(run, policy, env, pr, action)
+    return writeOrigin(env, pr, action, fresh.value.repository)
+  }
+  async function remoteOnly(env: string, pr: PullRequest, action: PrWrite): Promise<PrReply<PullRequest>> {
+    if (action.kind !== 'merge' || !pr.github) return { reason: 'forbidden' }
+    return writeOrigin(env, pr, action, action.repository)
+  }
+  async function writeOrigin(
+    env: string,
+    pr: PullRequest,
+    action: PrWrite,
+    repository?: string
+  ): Promise<PrReply<PullRequest>> {
+    const origin = await remote(run, env)
+    if (!origin || origin.repository !== action.repository || origin.repository !== repository)
       return { reason: 'forbidden' }
-    if (action.kind === 'push' && pr.github) return { reason: 'unsupported' }
+    if (action.kind === 'merge') return mergeRemote(gh, origin.repository, pr, action)
+    if (pr.github) return { reason: 'unsupported' }
     if (action.kind === 'push') return push(run, policy, env, origin.url, pr, action)
     return publish(gh, origin.repository, pr, action)
   }
@@ -100,4 +104,11 @@ export function createPullRequestGit(
       }),
     run: (env, pr, action) => guard(() => write(env, pr, action))
   }
+}
+
+function inspectWrite({ head, base, dirty, commits }: PrInspection, action: PrWrite) {
+  if (head !== action.head || base !== action.base) return { reason: 'stale' } as const
+  if (dirty) return { reason: 'dirty' } as const
+  if (action.kind === 'merge' && !commits.length) return { reason: 'blocked' } as const
+  return
 }

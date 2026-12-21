@@ -35,8 +35,9 @@ async function tree(run: GitCall, env: string, branch: string) {
   if (!rows) return
   const hit = rows.filter((t) => t.branch === branch)
   if (hit.length === 0) return null
-  const first = hit[0]
-  if (!first || hit.length !== 1 || first.prunable) return
+  if (hit.length !== 1) return
+  const first = hit[0]!
+  if (first.prunable) return
   const path = await realpath(first.path)
   const common = async (cwd: string) => {
     const folder = (await run(cwd, ['rev-parse', '--path-format=absolute', '--git-common-dir']))?.trim()
@@ -115,6 +116,16 @@ export async function localMerge(
   if (target && !(await clean(run, target))) return { reason: 'dirty' }
   const hash = await integration(run, target ?? env, pr, action)
   if (!hash) return { reason: 'conflict' }
+  return integrateCommit(run, env, pr, action, target, hash)
+}
+async function integrateCommit(
+  run: GitCall,
+  env: string,
+  pr: BranchPair,
+  action: PrWrite,
+  target: string | null,
+  hash: string
+): Promise<PrReply<PullRequest>> {
   const [head, base, checkedOut] = await Promise.all([
     resolve(run, env, pr.branch),
     resolve(run, env, pr.base),

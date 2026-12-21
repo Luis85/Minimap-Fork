@@ -1,3 +1,4 @@
+import type { PullRequest } from '../../../shared/pull-requests'
 import type { AbsolutePath } from '../../../shared/brands'
 import type { PrRefusal } from '../../../shared/autopilot/pull-request'
 import { relativePath } from '../../../shared/workflow/paths'
@@ -10,25 +11,15 @@ export function prAutomation(parts: PrParts) {
     const result = await prs.list(root)
     if ('reason' in result) return refuse('unavailable')
     const pr = result.value.items.find((p) => p.id === id)
-    if (!pr?.local || pr.closed || pr.merged || pr.blockers.length) return refuse('blocked')
+    if (!available(pr)) return refuse('blocked')
     if (!pr.contextId || !pr.branch || !pr.worktree) return refuse('wrongBranch')
     const { contextId, branch, worktree } = pr
-    const [context, folders, current, head, checkout] = await Promise.all([
-      parts.workContexts.as({ kind: 'user' }).read(root, contextId),
-      parts.git.nativeFolders.list(root),
-      parts.git.workflow.currentBranch(worktree),
-      parts.git.workflow.head(worktree),
-      parts.git.checkout.status(worktree)
-    ])
-    if ('reason' in context || (context.value.state ?? 'active') !== 'active') return refuse('inactive')
-    if ('reason' in folders || 'reason' in head || 'reason' in current || 'reason' in checkout)
-      return refuse('unavailable')
-    const source = folders.value.find((item) => item.path === worktree)?.path
-    if (!source || current.value.trim() !== branch || !/^([a-f0-9]{40}|[a-f0-9]{64})$/.test(head.value.trim()))
-      return refuse('wrongBranch')
-    if (checkout.value.conflicts || checkout.value.operation) return refuse('busy')
+    if (!(await active(parts, root, contextId))) return refuse('inactive')
+    const checked = await validateCheckout(parts, root, branch, worktree)
+    if ('reason' in checked) return checked
+    const { head, source } = checked
     return {
-      binding: { id, contextId, branch, head: head.value.trim() },
+      binding: { id, contextId, branch, head },
       paths: pr.tickets,
       async link(session: string) {
         const latest = await prs.list(root)
@@ -50,4 +41,30 @@ export function prAutomation(parts: PrParts) {
 
 function refuse(reason: PrRefusal['reason']): PrRefusal {
   return { reason }
+}
+
+function available(pr?: PullRequest): pr is PullRequest {
+  return !!pr?.local && !pr.closed && !pr.merged && !pr.blockers.length
+}
+async function validateCheckout(parts: PrParts, root: AbsolutePath, branch: string, worktree: string) {
+  const folders = await parts.git.nativeFolders.list(root)
+  if ('reason' in folders) return refuse('unavailable')
+  const source = folders.value.find((item) => item.path === worktree)?.path
+  if (!source) return refuse('wrongBranch')
+  const checkout = await parts.git.checkout.status(source)
+  if ('reason' in checkout) return refuse('unavailable')
+  if (checkout.value.conflicts || checkout.value.operation) return refuse('busy')
+  return checkedHead(parts, source, branch)
+}
+async function checkedHead(parts: PrParts, source: AbsolutePath, branch: string) {
+  const [current, head] = await Promise.all([parts.git.workflow.currentBranch(source), parts.git.workflow.head(source)])
+  if ('reason' in current || 'reason' in head) return refuse('unavailable')
+  if (current.value.trim() !== branch || !/^([a-f0-9]{40}|[a-f0-9]{64})$/.test(head.value.trim()))
+    return refuse('wrongBranch')
+  return { source, head: head.value.trim() }
+}
+
+async function active(parts: PrParts, root: AbsolutePath, contextId: string) {
+  const context = await parts.workContexts.as({ kind: 'user' }).read(root, contextId)
+  return 'value' in context && (context.value.state ?? 'active') === 'active'
 }

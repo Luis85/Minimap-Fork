@@ -42,7 +42,7 @@ function planSelection(scope: Scope, facts: WatchFacts): PrPreview {
 function validSelection(plan: PrPreview, batch: PrBatch): PrRefusal | undefined {
   if ('reason' in plan) return plan
   if (!sameBinding(plan.binding, batch.binding)) return { reason: 'stale' }
-  if (batch.tickets.length > plan.free) return { reason: 'capacity' }
+  if (batch.tickets.length > Math.min(plan.free, batch.parallel ?? plan.free)) return { reason: 'capacity' }
   if (new Set(batch.tickets.map((t) => t.path)).size !== batch.tickets.length) return { reason: 'blocked' }
   const candidates = new Map(plan.tickets.filter((t) => t.eligible).map((t) => [t.path, t.hash]))
   if (!batch.tickets.every((t) => candidates.get(t.path) === t.hash)) return { reason: 'stale' }
@@ -115,6 +115,9 @@ interface Dispatch {
   facts: WatchFacts
 }
 
+function withinBudget(facts: WatchFacts) {
+  return !facts.config.on && !facts.memory.paused && occupiedSlots(facts) <= facts.config.concurrency
+}
 async function refresh(parts: Parts, { check, batch, env, deadline }: Dispatch, path: string, hash: string) {
   const fresh = await check()
   if ('reason' in fresh || !sameBinding(fresh.binding, batch.binding) || !fresh.paths.includes(path)) return
@@ -122,8 +125,7 @@ async function refresh(parts: Parts, { check, batch, env, deadline }: Dispatch, 
   const found = await parts.look(env)
   if (!found || parts.now() >= deadline || !parts.store.take(env)) return
   const facts = current(parts, env, found)
-  if (facts.config.on || facts.memory.paused || occupiedSlots(facts) > facts.config.concurrency) return
-  return facts.queue
+  return withinBudget(facts) ? facts.queue : undefined
 }
 
 function launchBatch(parts: Parts, scope: Scope, dispatch: Dispatch) {
@@ -150,17 +152,18 @@ export function createPrSelection(parts: Parts) {
     const facts = current(parts, env, found)
     const refusal = validSelection(planSelection(scope, facts), batch)
     if (refusal) return refusal
-    if (batch.tickets.length > (batch.parallel ?? facts.config.concurrency)) return { reason: 'capacity' }
+
     return launchBatch(parts, scope, { env, batch, check, deadline, facts })
+  }
+  async function preview(env: AbsolutePath, check: Check): Promise<PrPreview> {
+    const scope = await check()
+    if ('reason' in scope) return scope
+    const found = await parts.look(env)
+    return found ? planSelection(scope, current(parts, env, found)) : { reason: 'unavailable' }
   }
   return async function select(env: AbsolutePath, check: Check, batch?: PrBatch): Promise<PrPreview | PrOutcome> {
     if (store.busy(env)) return { reason: 'headless' }
-    if (!batch) {
-      const scope = await check()
-      if ('reason' in scope) return scope
-      const found = await parts.look(env)
-      return found ? planSelection(scope, current(parts, env, found)) : { reason: 'unavailable' }
-    }
+    if (!batch) return preview(env, check)
     if (!store.take(env)) return { reason: 'headless' }
     try {
       return await store.writing(env, () => dispatch(env, check, batch))

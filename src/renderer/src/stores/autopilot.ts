@@ -10,6 +10,7 @@
  */
 import { defineStore } from 'pinia'
 import { ref, shallowRef } from 'vue'
+import type { PrBatch } from '../../../shared/autopilot/pull-request'
 import type { AutopilotConfig } from '../../../shared/autopilot/config'
 import type { AutopilotView } from '../../../shared/autopilot/runs'
 import type { RetryOutcome } from '../../../shared/autopilot/watch'
@@ -121,5 +122,21 @@ export const useAutopilotStore = defineStore('autopilot', () => {
     }
   }
 
-  return { view, config, follow, loadConfig, switchTo, resume, apply, retry, dialogOpen, isRetrying, refusalOf }
+  const previewPullRequest = (id: string) => api.autopilot.prPreview({ id })
+  const startPullRequest = (batch: PrBatch) => api.autopilot.prStart(batch)
+  return {
+    previewPullRequest,
+    startPullRequest,
+    view,
+    config,
+    follow,
+    loadConfig,
+    switchTo,
+    resume,
+    apply,
+    retry,
+    dialogOpen,
+    isRetrying,
+    refusalOf
+  }
 })

@@ -147,6 +147,9 @@ export async function online(
   const row = await current(gh, repository, pr)
   if (!row) return local ? { value: local } : { reason: 'offline' }
   if (local && (local.head !== row.head.sha || local.base !== row.base.sha)) return { value: local }
+  return reviewData(gh, repository, row, local)
+}
+async function reviewData(gh: GitHubCall, repository: string, row: Entry, local?: PrInspection) {
   const root = 'repos/' + repository + '/'
   const path = root + 'pulls/' + row.number
   const [account, runs, thread, inline, patches, history] = await Promise.all([
@@ -216,7 +219,9 @@ export async function publish(
     )
   )
   if (!result.success) return { reason: 'unavailable' }
-  const p = result.output
+  return confirmedDraft(result.output, pr, repository, head)
+}
+function confirmedDraft(p: Entry, pr: PullRequest, repository: string, head: string): PrReply<PullRequest> {
   if (
     !p.draft ||
     p.head.repo?.full_name.toLowerCase() !== repository.toLowerCase() ||
@@ -238,13 +243,7 @@ export async function mergeRemote(
   const row = await current(gh, repository, pr)
   if (!row) return { reason: 'offline' }
   if (row.state !== 'open' || row.draft || row.labels.some((l) => l.name === 'blocked')) return { reason: 'blocked' }
-  if (
-    row.head.sha !== action.head ||
-    row.base.sha !== action.base ||
-    row.head.ref !== pr.branch ||
-    row.base.ref !== pr.base
-  )
-    return { reason: 'stale' }
+  if (!sameBranches(row, pr, action)) return { reason: 'stale' }
   const result = await api(
     gh,
     'repos/' + repository + '/pulls/' + row.number + '/merge',
@@ -257,4 +256,13 @@ export async function mergeRemote(
   )
   if (!v.is(v.object({ merged: v.literal(true) }), result)) return { reason: 'conflict' }
   return { value: { ...pr, merged: true, closed: true } }
+}
+
+export function sameBranches(row: Entry, pr: PullRequest, expected: { head: string; base: string }) {
+  return (
+    row.head.sha === expected.head &&
+    row.base.sha === expected.base &&
+    row.head.ref === pr.branch &&
+    row.base.ref === pr.base
+  )
 }
