@@ -1,52 +1,60 @@
 ---
-schema_version: 1
-number: 279
+schema_version: 2
+id: "pr-claude-agenten-nach-aussen-d2f9d25"
 title: "Agenten nach außen: Spec, ADR 0041, Tickets 69–73"
-url: "https://github.com/MichaelKayos/Minimap/pull/279"
-node_id: "PR_kwDOWAAyNc8AAAABYbFD2g"
-state: "open"
-draft: true
-author: "Luis85"
-assignees: []
-labels: []
-milestone: null
-base: "main"
-head: "claude/agenten-nach-aussen"
-head_sha: "19e8211d2e1220096c37266c62a4de153451137c"
-head_repository: "MichaelKayos/Minimap"
-cross_repository: false
-maintainer_can_modify: false
-mergeable: "mergeable"
-merge_state: "clean"
-auto_merge: false
-review_decision: null
-review_requests: []
-reviews: []
-checks:
-  passing: 3
-  failing: 0
-  pending: 0
-  skipped: 14
-  failing_names: []
-additions: 248
-deletions: 0
-changed_files: 8
-commits: 5
-closing_issues: []
-created_at: "2026-12-20T09:02:36Z"
-updated_at: "2026-12-20T09:26:31Z"
-closed_at: null
-merged_at: null
-merged_by: null
+stage: null
+owner: null
+collaborators: []
 claim:
-  owner: null
   status: "open"
   since: null
-  worktree: null
-synced_at: "2026-12-20T14:23:45.103Z"
+arbeitsstand: null
+branch: "claude/agenten-nach-aussen"
+base: "main"
+worktree: null
+created_at: "2026-12-20T09:02:36Z"
+updated_at: "2026-12-20T14:23:45.103Z"
+github:
+  number: 279
+  url: "https://github.com/MichaelKayos/Minimap/pull/279"
+  node_id: "PR_kwDOWAAyNc8AAAABYbFD2g"
+  state: "open"
+  draft: true
+  author: "Luis85"
+  assignees: []
+  labels: []
+  milestone: null
+  head_sha: "19e8211d2e1220096c37266c62a4de153451137c"
+  head_repository: "MichaelKayos/Minimap"
+  cross_repository: false
+  maintainer_can_modify: false
+  mergeable: "mergeable"
+  merge_state: "clean"
+  auto_merge: false
+  review_decision: null
+  review_requests: []
+  reviews: []
+  checks:
+    passing: 3
+    failing: 0
+    pending: 0
+    skipped: 14
+    failing_names: []
+  additions: 248
+  deletions: 0
+  changed_files: 8
+  commits: 5
+  closing_issues: []
+  updated_at: "2026-12-20T09:26:31Z"
+  closed_at: null
+  merged_at: null
+  merged_by: null
+  synced_at: "2026-12-20T14:23:45.103Z"
 ---
 
-# #279: Agenten nach außen: Spec, ADR 0041, Tickets 69–73
+# Agenten nach außen: Spec, ADR 0041, Tickets 69–73
+
+`pr-claude-agenten-nach-aussen-d2f9d25` · [#279](https://github.com/MichaelKayos/Minimap/pull/279) · Stufe: keine
 
 Die Agenten aus `.minimap/agents/` sollen auch in Agenten-Werkzeugen außerhalb der App zur Verfügung stehen, so wie Claude Code `.claude/agents/` liest. Gegenstück zu den Workflows als Skills (#276, ADR 0035). Nur Doku, gegrillt am 20. Dezember 2026 (G1 bis G15).
 

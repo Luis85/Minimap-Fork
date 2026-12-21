@@ -1,55 +1,63 @@
 ---
-schema_version: 1
-number: 276
+schema_version: 2
+id: "pr-claude-workflows-als-skills-0539178"
 title: "workflows: Workflows als Skills (Plan, ADR 0035, Tickets) und Clickdummy mit Projekt-Skills"
-url: "https://github.com/MichaelKayos/Minimap/pull/276"
-node_id: "PR_kwDOWAAyNc8AAAABYaZELg"
-state: "open"
-draft: true
-author: "Luis85"
-assignees: []
-labels:
-  - "claimed"
-  - "owner:Luis85"
-  - "ready-for-feedback"
-milestone: null
-base: "main"
-head: "claude/workflows-als-skills-6e7bc2"
-head_sha: "a2181fef858ee4f189f63ecfd2396b70bd815dbf"
-head_repository: "MichaelKayos/Minimap"
-cross_repository: false
-maintainer_can_modify: false
-mergeable: "unknown"
-merge_state: "unknown"
-auto_merge: false
-review_decision: null
-review_requests: []
-reviews: []
-checks:
-  passing: 0
-  failing: 0
-  pending: 0
-  skipped: 0
-  failing_names: []
-additions: 15369
-deletions: 185
-changed_files: 213
-commits: 97
-closing_issues: []
-created_at: "2026-12-20T07:29:32Z"
-updated_at: "2026-12-21T03:47:53Z"
-closed_at: null
-merged_at: null
-merged_by: null
+stage: null
+owner: "Luis85"
+collaborators: []
 claim:
-  owner: "Luis85"
   status: "claimed"
   since: "2026-12-20T09:37:50.906Z"
-  worktree: ".claude/worktrees/agent-harness-freehand-b64312"
-synced_at: "2026-12-21T03:47:55.255Z"
+arbeitsstand: null
+branch: "claude/workflows-als-skills-6e7bc2"
+base: "main"
+worktree: ".claude/worktrees/agent-harness-freehand-b64312"
+created_at: "2026-12-20T07:29:32Z"
+updated_at: "2026-12-21T03:47:55.255Z"
+github:
+  number: 276
+  url: "https://github.com/MichaelKayos/Minimap/pull/276"
+  node_id: "PR_kwDOWAAyNc8AAAABYaZELg"
+  state: "open"
+  draft: true
+  author: "Luis85"
+  assignees: []
+  labels:
+    - "claimed"
+    - "owner:Luis85"
+    - "ready-for-feedback"
+  milestone: null
+  head_sha: "a2181fef858ee4f189f63ecfd2396b70bd815dbf"
+  head_repository: "MichaelKayos/Minimap"
+  cross_repository: false
+  maintainer_can_modify: false
+  mergeable: "unknown"
+  merge_state: "unknown"
+  auto_merge: false
+  review_decision: null
+  review_requests: []
+  reviews: []
+  checks:
+    passing: 0
+    failing: 0
+    pending: 0
+    skipped: 0
+    failing_names: []
+  additions: 15369
+  deletions: 185
+  changed_files: 213
+  commits: 97
+  closing_issues: []
+  updated_at: "2026-12-21T03:47:53Z"
+  closed_at: null
+  merged_at: null
+  merged_by: null
+  synced_at: "2026-12-21T03:47:55.255Z"
 ---
 
-# #276: workflows: Workflows als Skills (Plan, ADR 0035, Tickets) und Clickdummy mit Projekt-Skills
+# workflows: Workflows als Skills (Plan, ADR 0035, Tickets) und Clickdummy mit Projekt-Skills
+
+`pr-claude-workflows-als-skills-0539178` · [#276](https://github.com/MichaelKayos/Minimap/pull/276) · Stufe: keine
 
 ## Worum es geht
 
