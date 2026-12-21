@@ -1,0 +1,23 @@
+---
+stage: build
+---
+
+# 11: Importprofile speichern und anwenden
+
+**What to build:** Wiederverwendbare Vorlagen für eine oder alle Umgebungen anbieten.
+
+**Type:** task
+
+**Blocked by:** 06
+
+**Status:** ready-for-agent
+
+[Ausbaustufe 1.0](../specs/import-plan.md) · [Spezifikation](../specs/import.md)
+
+## Abnahmekriterien
+
+- [ ] Erstellen, Ändern, Anwenden und Löschen funktionieren unabhängig von einer Verbindung. Ein lokales Profil bleibt auf seine Umgebung begrenzt.
+- [ ] Projektrelatives Ziel, Filter, Ordnerstruktur und Konfliktstrategie überstehen einen Neustart. Im zweiten Projekt wird das Ziel dort neu aufgelöst.
+- [ ] Tests zeigen, dass ein Profil keine Quellfreigaben, Bestätigungen für sensible Dateien oder Freigaben zum Ersetzen lokaler Arbeit überträgt.
+
+## Comments

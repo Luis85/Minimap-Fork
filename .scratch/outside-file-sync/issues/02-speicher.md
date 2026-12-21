@@ -1,0 +1,21 @@
+---
+stage: build
+---
+
+# 02: Importdaten lokal und getrennt speichern
+
+**What to build:** Einen eigenen SQLite-Adapter über einen fachlichen Profilport anbinden.
+
+**Type:** task
+
+**Status:** ready-for-agent
+
+[Ausbaustufe 1.0](../specs/import-plan.md) · [Spezifikation](../specs/import.md)
+
+## Abnahmekriterien
+
+- [ ] Zwei Umgebungen mit gleichnamigen Zielen sehen nach erneutem Öffnen jeweils nur ihre Zuordnungen, Vorgänge und Dateistände. Globale Profile sind separat adressierbar.
+- [ ] Der Speicher verknüpft Vorgang, Quellpfad, tatsächlich gewählten Zielpfad und letzten erfolgreichen Stand beider Seiten. Teilerfolge sind dauerhaft unterscheidbar.
+- [ ] Vertragstests prüfen konkurrierende Fenster, defekte und neuere Schemata sowie Schreibfehler im isolierten Profil. Sessiondaten und Projekt bleiben unverändert.
+
+## Comments

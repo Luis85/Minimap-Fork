@@ -1,0 +1,23 @@
+---
+stage: build
+---
+
+# 06: Namenskonflikte vor dem Schreiben lösen
+
+**What to build:** Kollisionen mit dem Ziel und zwischen mehreren Quellen auflösen.
+
+**Type:** task
+
+**Blocked by:** 05, 02
+
+**Status:** ready-for-agent
+
+[Ausbaustufe 1.0](../specs/import-plan.md) · [Spezifikation](../specs/import.md)
+
+## Abnahmekriterien
+
+- [ ] Überschreiben, Überspringen und Beide behalten funktionieren einzeln und für alle geeigneten Konflikte. Abbrechen beendet die Planung ohne Schreibzugriff.
+- [ ] Beide behalten reserviert einen freien Namen auch bei mehreren gleichen Namen und berücksichtigt die Großschreibung des Zieldateisystems. Datei gegen Ordner ersetzt keinen Teilbaum.
+- [ ] Lokale Änderungen erfordern eine gezielte Bestätigung. Pauschales Überschreiben und Profile umgehen den Schutz nicht. Tests decken zwischenzeitliche Zieländerungen ab.
+
+## Comments

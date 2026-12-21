@@ -1,0 +1,23 @@
+---
+stage: build
+---
+
+# 03: Import im Modul und Explorer starten
+
+**What to build:** Den Navigationseintrag Import & Sync und die drei Wege zur Quellauswahl einrichten.
+
+**Type:** task
+
+**Blocked by:** 01
+
+**Status:** ready-for-agent
+
+[Ausbaustufe 1.0](../specs/import-plan.md) · [Spezifikation](../specs/import.md)
+
+## Abnahmekriterien
+
+- [ ] Datei- und Ordnerdialog, externe Drops und eingefügte Dateilisten führen zur gleichen Auswahl. Reiner Text löst keinen Import aus.
+- [ ] Beim Drop ist der Zielordner vorbelegt. Projektwurzel, andere Unterordner und neu anzulegende Pfade sind wählbar. Abbruch hinterlässt keine Ordner.
+- [ ] Tastaturbedienung und beide Sprachen sind geprüft. Interne Dateidrags, Terminal-Drops und das Einfügen im Editor funktionieren weiter.
+
+## Comments
