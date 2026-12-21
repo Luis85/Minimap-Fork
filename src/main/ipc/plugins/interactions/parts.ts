@@ -199,6 +199,8 @@ export function composeInteractions(
   // Endet die Erweiterung, verliert jeder Lauf seinen Grant (`dispose`).
   const gateway = own(
     createInteractionGateway({
+      // Ausschalten wirkt auch auf laufende Läufe (Ticket 10); `settings` steht schon oben.
+      enabled: (environmentId) => settings.enabled(environmentId),
       now: Date.now,
       token: () => randomBytes(32).toString('base64url'),
       platform,

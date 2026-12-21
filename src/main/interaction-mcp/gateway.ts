@@ -57,6 +57,11 @@ interface InteractionGatewayParts {
   /** Die kanonische Form eines Ordners (realpath); `undefined`, wenn es ihn nicht gibt. */
   canonical(path: string): Promise<string | undefined>
   controller: InteractionController
+  /**
+   * Sind die Interaktionen für die Umgebung noch an (Ticket 10)? Bei jedem Einlösen und Aufruf gefragt: Ausschalten
+   * wirkt auch auf laufende Läufe, ihre Aufrufe sind dann `unavailable`. Ohne Angabe an.
+   */
+  enabled?(environmentId: AbsolutePath): boolean
 }
 
 const callerOf = ({ environmentId, root, principal, sessionId, runId }: InteractionGrant): InteractionCaller => ({
@@ -105,12 +110,15 @@ export function createInteractionGateway(parts: InteractionGatewayParts) {
     return refuse('unauthorized')
   }
 
+  const switchedOff = (grant: InteractionGrant): boolean => parts.enabled?.(grant.environmentId) === false
+
   async function redeem(message: {
     token: string
     cwd: string
   }): Promise<InteractionGrant | Refusal<'unauthorized' | 'unavailable'>> {
     const issued = issuedFor(message.token)
     if ('reason' in issued) return issued
+    if (switchedOff(issued)) return refuse('unavailable')
     const [root, cwd] = await Promise.all([parts.canonical(issued.root), parts.canonical(message.cwd)])
     // Während des Wartens kann eine andere Verbindung eingelöst oder der Lauf geendet haben.
     const grant = issuedFor(message.token)
@@ -152,6 +160,7 @@ export function createInteractionGateway(parts: InteractionGatewayParts) {
         return { value: { cancelled: open.has(message.call) } }
       }
       if (bound?.state !== 'bound') return refuse('unauthorized')
+      if (switchedOff(bound)) return refuse('unavailable')
       const request = readRequest(message.tool, message.input)
       if ('reason' in request) return request
       const appOnly = agentRefusal(request)
