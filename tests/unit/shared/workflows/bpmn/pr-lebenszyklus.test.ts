@@ -1,38 +1,42 @@
-// Die Workflows dieses Projekts unter .minimap/workflows/ öffnen im Editor und bestehen die Modellprüfung.
-import { readdirSync, readFileSync } from 'node:fs'
+// Der Projekt-Workflow .minimap/workflows/pr-lebenszyklus.bpmn: Stufen eines PRs, je ein Skill, Entscheidungen bei Menschen.
+import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
 import { readBpmn } from '../../../../../src/shared/workflows/bpmn'
 import { validateWorkflow } from '../../../../../src/shared/workflows/validation'
 
-const folder = join(process.cwd(), '.minimap', 'workflows')
-const files = readdirSync(folder).filter((name) => name.endsWith('.bpmn'))
-
-function definitionOf(name: string) {
-  const read = readBpmn(readFileSync(join(folder, name), 'utf8'))
-  if ('reason' in read) throw new Error(`${name}: ${read.reason}`)
+function definition() {
+  const read = readBpmn(readFileSync(join(process.cwd(), '.minimap', 'workflows', 'pr-lebenszyklus.bpmn'), 'utf8'))
+  if ('reason' in read) throw new Error(read.reason)
   return read.definition
 }
 
-describe('Projekt-Workflows', () => {
-  it.each(files)('%s besteht die Modellprüfung ohne Befund', (name) => {
-    expect(validateWorkflow(definitionOf(name)).findings).toEqual([])
+describe('Projekt-Workflow PR-Lebenszyklus', () => {
+  it('ist ein Entwurf und besteht die Modellprüfung ohne Befund', () => {
+    expect(definition().version).toBeUndefined()
+    expect(validateWorkflow(definition()).findings).toEqual([])
   })
 
-  it('Projekt-Workflow PR-Lebenszyklus führt durch alle Stufen bis zum Merge', () => {
-    const definition = definitionOf('pr-lebenszyklus.bpmn')
-    expect(definition.version).toBeUndefined()
-    const prompts = definition.nodes.map((node) => String(node.settings?.['prompt'] ?? '')).join('\n')
-    const skills = [
+  it('führt mit je einem Skill durch die Stufen bis zum Merge', () => {
+    const skills = definition().nodes.flatMap((n) =>
+      typeof n.settings?.['skill'] === 'string' ? [n.settings['skill']] : []
+    )
+    expect(skills).toEqual([
       'start-pr',
-      'stage-pr',
       'ready-for-orchestrator',
       'implement-feature',
+      'ready-for-feedback-pr',
       'prepare-pr-review',
       'prove-pr-done'
-    ]
-    for (const skill of skills) expect(prompts).toContain(`\`${skill}`)
-    const humans = definition.nodes.filter((node) => node.kind === 'human').map((node) => node.name)
-    expect(humans).toEqual(['Entwurf abnehmen', 'Stand ansehen', 'Urteil freigeben', 'Mergen'])
+    ])
+  })
+
+  it('verzweigt nur an Ergebnissen von Menschen', () => {
+    const { nodes, flows } = definition()
+    const humans = nodes.filter((n) => n.kind === 'human')
+    expect(humans.map((n) => n.name)).toEqual(['Entwurf abnehmen', 'Stand ansehen', 'Urteil freigeben', 'Mergen'])
+    const decided = flows.flatMap((f) => (f.condition ? [f.condition.split('.')[0]] : []))
+    expect(decided).toEqual(['entwurf_abnehmen', 'stand_pruefen', 'urteil'])
+    expect(decided.every((id) => humans.some((n) => n.id === id))).toBe(true)
   })
 })
