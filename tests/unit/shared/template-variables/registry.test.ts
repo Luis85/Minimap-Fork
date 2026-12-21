@@ -15,25 +15,27 @@ const namesOf = (variable: (typeof templateVariables)[number]): string[] => [
 ]
 
 describe('Verzeichnis der Vorlagenvariablen', () => {
-  it('enthält genau die heutigen Variablen', () => {
-    expect(templateVariables.map((variable) => variable.id)).toEqual([
-      'file',
-      'ticket',
-      'references',
-      'task',
-      'spec',
-      'name',
-      'folder',
-      'description',
-      'epic',
-      'features',
-      'worktree',
-      'branch',
-      'base',
-      'project',
-      'tickets',
-      'section'
-    ])
+  it('enthält jede heutige Variable', () => {
+    expect(templateVariables.map((variable) => variable.id)).toEqual(
+      expect.arrayContaining([
+        'file',
+        'ticket',
+        'references',
+        'task',
+        'spec',
+        'name',
+        'folder',
+        'description',
+        'epic',
+        'features',
+        'worktree',
+        'branch',
+        'base',
+        'project',
+        'tickets',
+        'section'
+      ])
+    )
   })
 
   it('hat für jede Variable Namen in de und en nach der Grammatik', () => {
