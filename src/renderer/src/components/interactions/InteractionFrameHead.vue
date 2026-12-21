@@ -63,26 +63,30 @@ defineExpose({ focus: () => title.value?.focus() })
 </template>
 
 <style scoped>
+/*
+ * Titel links, die Aktionen rechts daneben. Passen sie nicht mehr in eine Zeile neben einen Titel von mindestens
+ * 24rem, stehen sie als eine Zeile darunter: Der Titel behält seine Breite, die Aktionen stapeln sich nicht.
+ */
 .frame-head {
   display: flex;
+  flex-wrap: wrap;
   align-items: flex-start;
   justify-content: space-between;
-  gap: 12px;
+  gap: 8px 12px;
 }
 
-/* Übergabe und Version rechts im Kopf, nebeneinander. */
 .head-actions {
   display: flex;
   flex-wrap: wrap;
-  justify-content: flex-end;
   flex: 0 1 auto;
   align-items: center;
-  gap: 8px;
+  gap: 4px 8px;
 }
 
-/* Titel über Herkunft und Statuswort; schrumpft vor der Version. */
+/* Titel über Herkunft und Statuswort. */
 .head-main {
   display: grid;
+  flex: 1 1 24rem;
   gap: 4px;
   min-width: 0;
 }
