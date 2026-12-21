@@ -1,3 +1,4 @@
+import { createTraceStore } from '@src/main/diagnostics/trace-store'
 import { onTestFinished } from 'vitest'
 import { routeAll, type RouteDependencies } from '@src/main/ipc/routes/all'
 import { createConnectionScopes } from '@src/main/page/connection-scope'
@@ -7,7 +8,7 @@ import { routeHarness } from '@tests/support/route-harness'
 /** Ungenutzte Abhängigkeiten sind Platzhalter, die Routen greifen erst beim Aufruf darauf zu. */
 export function allRoutes(parts: Record<string, unknown> = {}) {
   return routeHarness<Page>((router) => {
-    const routes = routeAll(router, {
+    const dependencies = {
       platform: { id: 'linux' },
       cli: {},
       data: {},
@@ -38,7 +39,8 @@ export function allRoutes(parts: Record<string, unknown> = {}) {
       // Der Schalter der Liste (erweiterungen/07): keine Erweiterung aus.
       settings: { get: () => [], onSet: () => () => {} },
       ...parts
-    } as unknown as RouteDependencies)
+    } as unknown as RouteDependencies
+    const routes = routeAll(router, dependencies, createTraceStore().ports)
     onTestFinished(() => routes.dispose())
   })
 }

@@ -5,6 +5,7 @@ import { corePlugins } from '@src/shared/plugins'
 import { definePlugin } from '@src/shared/plugins/define'
 import { Scope } from '@src/main/lifecycle'
 import type { WindowConnection as Page } from '@src/main/ports/connection'
+import { createTraceStore } from '@src/main/diagnostics/trace-store'
 import { mainPlugins } from '@src/main/ipc/plugins'
 import { defineMainPlugin, startMainPlugins, type MainPartsOf } from '@src/main/ipc/plugins/define'
 import type { AppRouter } from '@src/main/ipc/sender'
@@ -63,7 +64,7 @@ function started(parent?: Scope) {
 describe('Haupt-Teile der Erweiterungen (erweiterungen/03)', () => {
   it('die Liste der Haupt-Teile folgt den Kern-Erweiterungen', () => {
     // Breit typisiert: Auch eine leere Liste übersetzt, etwa ohne den Systemmonitor (Probe „Entfernen“, erweiterungen/04).
-    const parts: readonly { plugin: { id: string } }[] = mainPlugins
+    const parts: readonly { plugin: { id: string } }[] = mainPlugins(createTraceStore().ports)
     const plugins: readonly { id: string }[] = corePlugins
     expect(parts.map(({ plugin }) => plugin.id)).toEqual(plugins.map(({ id }) => id))
   })

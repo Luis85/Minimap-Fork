@@ -21,7 +21,6 @@ interface MonitorParts {
   ports: {
     processMetrics: ProcessMetrics
     systemProcesses: SystemProcesses
-    openMonitor(): import('../../../diagnostics').MonitorAccess
   }
   terminals: Pick<Terminals, 'processTrees' | 'terminalToShow'>
   registry: Pick<WindowRegistry, 'environmentOf' | 'focusPage' | 'pageShown'>
@@ -29,18 +28,20 @@ interface MonitorParts {
   log: Pick<Logger, 'error'>
 }
 
-export const systemMonitorMain = defineMainPlugin(systemMonitorPlugin, {
-  provides: (parts: MonitorParts, _used, scope) =>
-    scope.own(
-      createSystemMonitor({
-        access: scope.own(parts.ports.openMonitor()),
-        metrics: parts.ports.processMetrics,
-        system: parts.ports.systemProcesses,
-        terminals: parts.terminals,
-        registry: parts.registry,
-        scopeOf: parts.scopes.scopeOf,
-        log: parts.log
-      })
-    ),
-  routes: (router, _parts: MonitorParts, { provided }) => ({ monitor: routeMonitor(router, provided) })
-})
+export function systemMonitorMain(openMonitor: () => import('../../../diagnostics').MonitorAccess) {
+  return defineMainPlugin(systemMonitorPlugin, {
+    provides: (parts: MonitorParts, _used, scope) =>
+      scope.own(
+        createSystemMonitor({
+          access: scope.own(openMonitor()),
+          metrics: parts.ports.processMetrics,
+          system: parts.ports.systemProcesses,
+          terminals: parts.terminals,
+          registry: parts.registry,
+          scopeOf: parts.scopes.scopeOf,
+          log: parts.log
+        })
+      ),
+    routes: (router, _parts: MonitorParts, { provided }) => ({ monitor: routeMonitor(router, provided) })
+  })
+}

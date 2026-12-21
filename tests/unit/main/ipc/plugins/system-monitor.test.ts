@@ -3,6 +3,8 @@
  * den Ports `processMetrics` und `systemProcesses`; der Zusammenbau reicht nur diese Ports durch.
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { defineMainPlugin } from '@src/main/ipc/plugins/define'
+import { definePlugin } from '@src/shared/plugins/define'
 import { mainPlugins } from '@src/main/ipc/plugins'
 import { switchMainPlugins } from '@src/main/ipc/plugins/switch'
 import { systemMonitorMain } from '@src/main/ipc/plugins/system-monitor'
@@ -32,7 +34,7 @@ function setUp() {
   const log = { error: vi.fn(), info: vi.fn() }
   const traces = createTraceStore()
   const parts = {
-    ports: { processMetrics, systemProcesses, ...traces.ports },
+    ports: { processMetrics, systemProcesses },
     terminals,
     registry,
     scopes,
@@ -40,13 +42,45 @@ function setUp() {
   }
   // Mit dem Schalter der Liste, wie im Zusammenbau (erweiterungen/07).
   const settings = createSettings({ appData: fakeAppData(), broadcast: vi.fn(), log })
-  const route = routeHarness((router) => switchMainPlugins([systemMonitorMain], router, parts, log, { settings }))
-  return { processMetrics, systemProcesses, route, settings, traces }
+  const foreign = vi.fn<(shared: typeof parts, scope: object) => void>()
+  const probe = definePlugin({
+    id: 'probe',
+    contract: {},
+    messages: { de: {}, en: {} },
+    settings: {},
+    menuCommands: {},
+    pages: {}
+  })
+  const other = defineMainPlugin(probe, {
+    provides: (shared: typeof parts, _used, scope) => {
+      foreign(shared, scope)
+    },
+    routes: () => ({})
+  })
+  const route = routeHarness((router) =>
+    switchMainPlugins([systemMonitorMain(traces.ports.openMonitor), other], router, parts, log, { settings })
+  )
+  return { processMetrics, systemProcesses, route, settings, traces, foreign }
 }
 
 describe('Haupt-Teil des Systemmonitors (erweiterungen/04)', () => {
   it('steht in der Liste der Haupt-Teile', () => {
-    expect(mainPlugins.map(({ plugin }) => plugin.id)).toContain('system-monitor')
+    expect(mainPlugins(createTraceStore().ports).map(({ plugin }) => plugin.id)).toContain('system-monitor')
+  })
+
+  it('nur der Systemmonitor erhält seinen Diagnosezugang, auch nach erneutem Start', () => {
+    const { traces, foreign, settings } = setUp()
+    expect(foreign).toHaveBeenCalledOnce()
+    const [shared, scope] = foreign.mock.calls[0]!
+    expect(Object.keys(shared.ports).sort()).toEqual(['processMetrics', 'systemProcesses'])
+    expect(shared).not.toHaveProperty('openMonitor')
+    expect(scope).not.toHaveProperty('openMonitor')
+    expect(traces.read().active).toBe(1)
+    settings.set('disabledPlugins', ['system-monitor'])
+    expect(traces.read().active).toBe(0)
+    settings.set('disabledPlugins', [])
+    expect(traces.read().active).toBe(1)
+    expect(foreign).toHaveBeenCalledOnce()
   })
 
   it('misst mit den Ports aus dem Zusammenbau, sobald ein Fenster das Abo beginnt', async () => {

@@ -3,6 +3,7 @@
  * (`src/shared/plugins/index.ts`). `satisfies` prüft, dass jede Erweiterung der Liste hier ihren Teil hat;
  * `routeAll` startet sie.
  */
+import type { TracePorts } from '../../diagnostics'
 import type { CorePlugins } from '../../../shared/plugins'
 import { canvasMain } from './canvas'
 import type { MainPartsOf, PortsOf } from './define'
@@ -10,12 +11,15 @@ import { inboxMain } from './inbox'
 import { systemMonitorMain } from './system-monitor'
 import { worktreesMain } from './worktrees'
 
-export const mainPlugins = [
-  systemMonitorMain,
-  inboxMain,
-  canvasMain,
-  worktreesMain
-] as const satisfies MainPartsOf<CorePlugins>
+/** Nur der zugehörige Haupt-Teil erhält seine Diagnosefabrik. Die gemeinsamen Ports enthalten sie nie. */
+export function mainPlugins(traces: TracePorts) {
+  return [
+    systemMonitorMain(traces.openMonitor),
+    inboxMain,
+    canvasMain,
+    worktreesMain
+  ] as const satisfies MainPartsOf<CorePlugins>
+}
 
 /** Die Ports, die nur Erweiterungen brauchen; die Adapter baut `app/host-parts.ts` (erweiterungen/05). */
-export type PluginPorts = PortsOf<typeof mainPlugins>
+export type PluginPorts = PortsOf<ReturnType<typeof mainPlugins>>
