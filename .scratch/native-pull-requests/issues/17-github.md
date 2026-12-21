@@ -10,6 +10,7 @@
 
 ## Abnahmekriterien
 
+- [ ] Ein unveröffentlichter Draft bleibt bis zur ausdrücklichen Veröffentlichung lokal. Verknüpfen erhält den Favoriten und führt die Listenzeilen zusammen.
 - [ ] Ziel, Branches und veröffentlichter Stand werden geprüft. Push und Veröffentlichung haben getrennte Bestätigungen.
 - [ ] Ein vorhandener PR kann verbunden und getrennt werden. Lokale ID, Nummer und Verlauf bleiben auch offline erhalten.
 

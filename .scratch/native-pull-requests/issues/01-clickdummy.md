@@ -8,6 +8,7 @@
 
 ## Abnahmekriterien
 
+- [ ] Einen Arbeitsstand neu anlegen, direkt im Composer schreiben und über Historie, PRs und Änderungen navigieren. Einen lokalen und einen GitHub-PR aus dem Sidepanel wieder öffnen.
 - [ ] Im leeren Arbeitsstand einen PR anlegen und für den zweiten, parallelen PR einen zusätzlichen Worktree wählen.
 - [ ] Von der gefilterten zur projektweiten Übersicht wechseln, ein Detail öffnen und mit erhaltener Auswahl zurückkehren.
 - [ ] Den CSV-Fall geführt prüfen. Nach dem simulierten Merge bleiben Arbeitsstand, Haupt-Worktree und zweiter PR sichtbar.

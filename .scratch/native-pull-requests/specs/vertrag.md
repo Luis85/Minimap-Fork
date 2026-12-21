@@ -22,11 +22,19 @@ Maßgeblich sind [PrMeta](../../../scripts/lib/pr-record.d.mts) und die [Record-
 
 **Mehrere Arbeitskopien.** Die Übersicht liest auch lokale Records, die nur im jeweiligen PR-Worktree vorliegen. Gleiche IDs erscheinen einmal. Die Fassung im eindeutig zugehörigen Quell-Worktree ist die Arbeitsfassung. Abweichende konkurrierende Bearbeitungen erfordern Klärung. Fehlt die Arbeitskopie, bleibt eine verfügbare Fassung lesbar. Vor dem Entfernen die Sicherung lokaler Records prüfen.
 
+## Anlage und persönliche Ansicht
+
+Die Neuanlage reserviert eine Arbeitsstand-ID, einen freien Branch, einen neuen Haupt-Worktree und eine PR-ID. Der erste Record erhält `stage: ideation`, `github: null` und die Arbeitsstand-ID. Ein Fehler zeigt die bereits angelegten Teile. Wiederholen ergänzt nur Fehlendes. Die Startseite öffnet nach erfolgreicher Verknüpfung. Bei einem vorhandenen Stand ohne PR entsteht beim bloßen Öffnen kein Draft.
+
+Die Gesamtansicht vereinigt lokale Records mit allen Seiten der GitHub-Liste für alle Zustände. Maßgeblich für den Abgleich ist die explizite Verknüpfung über Repository und PR-Nummer oder GitHub-Node-ID. Ein gleicher Titel oder Branch genügt nicht. GitHub-PRs ohne lokalen Record benötigen zum Lesen weder Worktree noch Import. Ohne Verbindung bleiben lokale Records verfügbar. Ein abgebrochener Abruf zeigt den unvollständigen Stand mit Zeitpunkt.
+
+Favoriten liegen pro Nutzer und Projekt lokal außerhalb der versionierten PR-Datei. Ein lokaler Favorit behält seine ID bei Veröffentlichung. Beim Verknüpfen eines reinen GitHub-Favoriten wird dessen Zuordnung auf die lokale ID übertragen und ein doppelter Stern zusammengeführt.
+
 ## Verhalten der Skills in der Oberfläche
 
 | Absicht | Bestehender Ablauf | Ergänzung für den Arbeitsstand |
 | --- | --- | --- |
-| Anlegen | [start-pr](../../../.claude/skills/start-pr/SKILL.md) | Arbeitsstand und Auswahl übergeben. Passenden freien Branch wiederverwenden oder separaten Worktree anlegen. |
+| Anlegen | [start-pr](../../../.claude/skills/start-pr/SKILL.md) | Bei einem neuen Arbeitsstand nur den lokalen Teil ausführen, auch wenn GitHub erreichbar ist. Arbeitsstand und Auswahl übergeben. Passenden freien Branch wiederverwenden oder separaten Worktree anlegen. |
 | Fortsetzen | [continue-pr](../../../.claude/skills/continue-pr/SKILL.md) | Ziel-Worktree prüfen, Änderungen durch das Einholen von main ankündigen. Reines Öffnen liest nur. |
 | Stufe wechseln | [stage-pr](../../../.claude/skills/stage-pr/SKILL.md) | Eine Stufe je PR, Wechsel in beide Richtungen. Keine gemeinsame Stufe für alle PRs eines Stands. |
 | Zusammenarbeiten | claim-pr, release-pr, contribute-to-pr, block-pr | Änderungen gelten nur für den gewählten PR. Ein gemeinsamer Arbeitsstand begründet keine Abhängigkeit. |

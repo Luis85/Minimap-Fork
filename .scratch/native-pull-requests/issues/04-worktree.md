@@ -10,6 +10,7 @@
 
 ## Abnahmekriterien
 
+- [ ] Ein neuer Arbeitsstand erhält einen neuen Haupt-Worktree. Der erste Draft verwendet diesen Worktree ohne eine weitere Arbeitskopie anzulegen.
 - [ ] Ein erster PR kann den freien Haupt-Worktree nutzen. Zwei parallele PRs haben getrennte Quellbranches und Arbeitskopien.
 - [ ] Die Auswahl eines PRs ändert weder Checkout noch laufende Sessions. Ein belegter Branch verhindert eine doppelte Anlage.
 - [ ] Fehlende Arbeitskopie, fehlender Branch und Ordner ohne Git sind unterscheidbar. Erneute Verknüpfung erhält die Arbeitsstand-ID.

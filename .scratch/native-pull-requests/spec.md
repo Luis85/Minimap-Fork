@@ -10,30 +10,51 @@ Ich verfolge „Rechnungen exportieren“ und „Anmeldung vereinfachen“ paral
 
 ## Was gehört wohin?
 
-- **Projekt → Arbeitsstände.** In der Liste sehe ich pro Arbeitsstand Ziel, Status in Worten und die offenen PRs. „Export · aktiv · 2 offen, 1 blockiert“ führt zum Vorhaben. Ein Arbeitsstand kann schon vor dem ersten PR existieren.
+- **Projekt → Arbeitsstände.** In der Liste sehe ich pro Arbeitsstand Ziel, Status in Worten und die offenen PRs. „Export · aktiv · 2 offen, 1 blockiert“ führt zum Vorhaben. Bestehende Arbeitsstände ohne PR bleiben nutzbar.
 - **Arbeitsstand → Umfang.** Ich kann ganze Epics, einzelne Features und einzelne Tickets aufnehmen und kombinieren. Die Verweise zeigen auf das Board. Dort bleiben Hierarchie, Status und Abnahme erhalten. Ein Ticket, das über mehrere Wege dazugehört, erscheint in der Summe einmal.
 - **Arbeitsstand → Arbeitskopien.** Ein Haupt-Worktree bleibt mein Einstieg. Ein erster PR kann ihn mit passendem Branch nutzen. Für parallele PRs kommen eigene Worktrees dazu. Die Auswahl eines anderen PRs wechselt keine Branches.
 - **Arbeitsstand → 0 bis n PRs.** Ein PR beschreibt ein Inkrement. Er kann mehrere Tickets betreffen oder zunächst nur eine Idee enthalten. Im Arbeitsstand angelegte PRs gehören jeweils zu diesem Stand. Importierte PRs ohne Zuordnung bleiben auffindbar.
 
+## Einen Arbeitsstand starten
+
+Ich wähle **Neuer Arbeitsstand**, gebe „Rechnungen exportieren“ ein und prüfe Basis, vorgeschlagenen Branch und Ort des neuen Worktrees. **Arbeitsstand erstellen** legt in einem Vorgang den Arbeitsstand, seinen eigenen Haupt-Worktree und darin den ersten **unveröffentlichten Draft** an. Der Draft übernimmt zunächst den Titel des Arbeitsstands und startet in der Ideenphase. Auch bei verbundenem GitHub bleibt er lokal. Es gibt weder Push noch GitHub-Nummer. „Auf GitHub veröffentlichen“ ist eine spätere, bewusste Aktion.
+
+Die Startseite öffnet sich mit dem Eingabefokus im Chat-Composer. Der Draft ist bereits verknüpft. Ich kann sofort mein Vorhaben beschreiben. Titel, Umfang und PR-Beschreibung lassen sich später präzisieren.
+
+## Startseite eines Arbeitsstands
+
+Die Reihenfolge bleibt bei jedem Öffnen gleich, auch bei leerem Verlauf oder vielen PRs.
+
+1. **Chat-Composer** – die erste sichtbare Arbeitsfläche. Ich kann direkt eine Nachricht im Kontext dieses Arbeitsstands schreiben. Das Öffnen allein startet keine Session.
+2. **Historie** – die bisherige Arbeit mit Zeit und Herkunft. Ich kann eine Unterhaltung wieder öffnen. Ein neuer Stand zeigt einen kurzen Leerzustand.
+3. **Zugehörige Pull Requests** – zuerst der lokale Draft, später alle zugehörigen PRs mit Status, Favoritenaktion, „PR erstellen“ und „Alle anzeigen“.
+4. **Änderungen** – der Haupt-Worktree mit Branch und lokalen Änderungen. Bei paralleler Arbeit kann ich die angezeigte Arbeitskopie wechseln. Der ausgewählte Ort bleibt sichtbar.
+
 ## Aus dem Arbeitsstand einen PR erstellen
 
-1. Im Arbeitsstand „Rechnungen exportieren“ öffne ich **Pull Requests**. Beim ersten Mal sehe ich „Noch keine Pull Requests“ und **PR erstellen**. Später stehen hier offene und abgeschlossene PRs sowie dieselbe Aktion.
-2. Ich gebe „CSV-Format“ ein, wähle aus dem Umfang zwei Tickets und prüfe Quelle, Ziel und Arbeitskopie. Der Arbeitsstand ist vorausgewählt. Ich sehe, ob nur ein lokaler Eintrag entsteht oder zusätzlich ein GitHub-Draft veröffentlicht wird.
+1. Im Arbeitsstand „Rechnungen exportieren“ öffne ich **Pull Requests**. Ich öffne den ersten Draft und benenne ihn in „CSV-Format“ um. Für ein weiteres Inkrement oder einen bisherigen Stand ohne PR wähle ich **PR erstellen**.
+2. Ich wähle aus dem Umfang zwei Tickets und prüfe Quelle, Ziel und Arbeitskopie. Der Arbeitsstand ist vorausgewählt. Der Draft bleibt bis zur ausdrücklichen Veröffentlichung lokal.
 3. Ich bestätige die angezeigten Schritte. Die Detailseite öffnet sich. Bei einem Fehler bleiben angelegte Teile sichtbar und ich kann am fehlenden Schritt fortsetzen.
 4. Ich lege „Exportvorschau“ parallel an. Der erste PR läuft im Haupt-Worktree. Minimap schlägt einen neuen Branch mit eigenem Worktree vor und zeigt die Basis. Beide PRs erscheinen im Arbeitsstand. Ich kann die Vorschau unabhängig entwickeln oder ausdrücklich auf dem CSV-Branch aufbauen.
 
 ## PR-Übersicht im Projekt
 
-**Pull Requests** öffnet alle PRs des Projekts über die Arbeitsstände hinweg. Standardmäßig sehe ich offene PRs inklusive lokaler Entwürfe. Ich kann abgeschlossene PRs einblenden, nach Titel oder Nummer suchen und nach Arbeitsstand, Stufe, Verantwortung und Blockierung filtern.
+**Pull Requests** zeigt zunächst alle lokalen PRs des Projekts und bei verbundenem GitHub alle zugänglichen PRs des verbundenen Repositories, auch fremde, geschlossene und gemergte PRs ohne lokale Arbeitskopie. Verknüpfte PRs erscheinen einmal. „Unveröffentlicht“, „GitHub-Draft“, „Offen“, „Geschlossen“ und „Gemergt“ machen den Unterschied sichtbar. Ich kann die Liste auf offene PRs beschränken, nach Titel oder Nummer suchen und nach Arbeitsstand, Stufe, Verantwortung und Blockierung filtern.
 
 | Pull Request | Arbeitsstand | Stufe | Verantwortung | Stand |
 | --- | --- | --- | --- | --- |
 | #41 CSV-Format | Rechnungen exportieren | In Prüfung | Kim | Checks bestanden |
-| Exportvorschau · lokal | Rechnungen exportieren | Entwicklung | Alex | Blockiert durch #41 |
+| Exportvorschau · unveröffentlicht | Rechnungen exportieren | Entwicklung | Alex | Blockiert durch #41 |
 | #52 Anmeldung per Link | Anmeldung vereinfachen | Entwurf | Offen | Feedback erwünscht |
 | #53 Import korrigieren | Ohne Zuordnung | Unbekannt | Offen | GitHub-Draft |
 
 Der Titel öffnet den PR, der Arbeitsstand das Vorhaben. „Ohne Zuordnung“ bietet eine bewusste Zuordnung an. Beim Zurückgehen bleiben Filter, Scrollposition und Auswahl erhalten. „Alle anzeigen“ aus dem Arbeitsstand setzt dessen Filter. Ich kann ihn lösen.
+
+## Favoriten im Sidepanel
+
+Über den Stern mit „Zu Favoriten hinzufügen“ in Übersicht, Arbeitsstand oder Detail merke ich mir einen PR. Unter **Favorisierte PRs** im Sidepanel sehe ich projektweit meine Auswahl mit Titel, Arbeitsstand und Status. Ein Klick öffnet direkt die Detailseite. „Aus Favoriten entfernen“ entfernt nur den persönlichen Eintrag.
+
+Der Stern bleibt nach Neustart, Veröffentlichen und Merge erhalten. Ohne Verbindung zeigen GitHub-Favoriten den letzten bekannten Stand mit Hinweis. Eine leere Favoritenliste führt zur Übersicht.
 
 ## PR-Detailseite
 

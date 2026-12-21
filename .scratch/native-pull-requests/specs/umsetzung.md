@@ -1,6 +1,6 @@
 # Pull Requests im Arbeitsstand umsetzen
 
-Der erste nutzbare Ablauf umfasst 01 bis 07. In einem Projekt mit zwei Arbeitsständen lege ich zwei parallele lokale PRs an, finde sie projektweit und öffne aus jedem Detail den richtigen Arbeitsstand. Ein bereits synchronisierter Record ist von Anfang an lesbar. Die aktive GitHub-Anbindung folgt in 17 und 18.
+Der erste nutzbare Ablauf umfasst 01 bis 07. In einem Projekt mit zwei Arbeitsständen lege ich zwei parallele lokale PRs an, finde sie projektweit und öffne aus jedem Detail den richtigen Arbeitsstand. 01 bis 07 umfassen Startseite, Favoriten und die Übersicht mit lokalen Records. 17 und 18 ergänzen den vollständigen GitHub-Bestand, die Verknüpfung und den Abgleich.
 
 | Ticket | Wartet auf |
 | --- | --- |
@@ -25,7 +25,7 @@ Der erste nutzbare Ablauf umfasst 01 bis 07. In einem Projekt mit zwei Arbeitsst
 
 ## Prüfung über die Ticketgrenzen hinweg
 
-1. Im Arbeitsstand „Rechnungen exportieren“ ein Epic, eines seiner Features und ein zugehöriges Ticket auswählen. Die Anzahl enthält das Ticket einmal. Für „CSV-Format“ nur dieses Ticket übernehmen.
+1. „Rechnungen exportieren“ bei verbundenem GitHub neu anlegen. Ein Haupt-Worktree und genau ein unveröffentlichter Draft entstehen. Vom Composer über Historie und PRs zu Änderungen gehen. Im Arbeitsstand „Rechnungen exportieren“ ein Epic, eines seiner Features und ein zugehöriges Ticket auswählen. Die Anzahl enthält das Ticket einmal. Für „CSV-Format“ nur dieses Ticket übernehmen.
 2. „Exportvorschau“ in einer zusätzlichen Arbeitskopie anlegen. Den ersten PR blockieren. Im zweiten PR bleiben Stufe und Bearbeitung unverändert.
-3. Über die Projektübersicht einen fremden PR ohne Zuordnung öffnen. Nach bewusster Zuordnung zum zweiten Arbeitsstand „Anmeldung vereinfachen“ bleibt seine lokale ID erhalten.
+3. Den lokalen Draft und einen reinen GitHub-PR favorisieren. Nach Veröffentlichung und Neustart stehen beide genau einmal im Sidepanel. Über die Projektübersicht einen fremden PR ohne Zuordnung öffnen. Nach bewusster Zuordnung zum zweiten Arbeitsstand „Anmeldung vereinfachen“ bleibt seine lokale ID erhalten.
 4. Den CSV-PR nach Aufhebung des Blockers prüfen und mergen. Die Vorschau bleibt offen. Weder das Ticket noch der Arbeitsstand schließt sich. Keine Arbeitskopie wird automatisch entfernt.

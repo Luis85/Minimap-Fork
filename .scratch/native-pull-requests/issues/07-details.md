@@ -10,6 +10,7 @@
 
 ## Abnahmekriterien
 
+- [ ] Das Detail lässt sich auch für reine GitHub-PRs aus dem Sidepanel öffnen. Der Favoritenstatus ist in allen Ansichten synchron. Fehlende lokale Arbeitskopien verhindern nur lokale Aktionen.
 - [ ] Kopf, Quell- und Zielbranch, Stufe, Verantwortung und Blocker passen zum PR. Arbeitsstand, Tickets, Sessions und Übergaben sind erreichbar.
 - [ ] Öffnen bleibt lesend. Fortsetzen zeigt Ziel-Worktree und mögliche Änderungen durch continue-pr vor Ausführung. Andere PRs bleiben unberührt.
 - [ ] Der Diff vergleicht gemeinsamen Vorfahren und Quellspitze. Lokale Änderungen, leerer Draft, Binärdatei und fehlende Basis sind unterscheidbar. Ein Zielwechsel entwertet die Freigabe.
