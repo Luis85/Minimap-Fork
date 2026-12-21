@@ -1,0 +1,36 @@
+import { expect, it } from 'vitest'
+import { workflowObjects, workflowAreas } from '@src/shared/studio/ecs-workflow'
+import type { WorkflowDefinition } from '@src/shared/workflows/model'
+import concepts from '../../../../fixtures/studio/workflow-concepts.json'
+
+const box = { x: 1, y: 1, width: 90, height: 30 }
+const doc: WorkflowDefinition = {
+  id: 'review',
+  name: 'Review',
+  nodes: [
+    { ...box, kind: 'subprocess', id: 'part' },
+    { ...box, kind: 'start', id: 'start', name: 'Start', parentId: 'part' },
+    { ...box, kind: 'end', id: 'end', parentId: 'part' }
+  ],
+  lanes: [{ ...box, id: 'lane' }],
+  flows: [{ id: 'flow', sourceId: 'start', targetId: 'end' }]
+}
+
+it('unterscheidet gleichnamige Elemente nach Prozess, Fassung, Pfad und ID', () => {
+  const rows = workflowObjects(doc, 'a')
+  expect(rows).toHaveLength(5)
+  expect(rows[1]?.path).toEqual(['part'])
+  expect(rows.at(-1)?.path).toEqual(['part'])
+  const key = rows[1]?.key
+  expect(workflowObjects({ ...doc, id: 'other' }, 'a')[1]?.key).not.toBe(key)
+  expect(workflowObjects({ ...doc, version: 'v2' }, 'a')[1]?.key).not.toBe(key)
+  expect(workflowObjects(doc, 'b')[1]?.key).not.toBe(key)
+  expect(workflowObjects({ ...doc, nodes: doc.nodes.map((n) => ({ ...n, name: 'Neu' })) }, 'a')[1]?.key).toBe(key)
+})
+it('deckt alle 56 Bezüge des Prototyps genau einmal mit den zehn Workflow-Bereichen ab', () => {
+  expect(workflowAreas).toHaveLength(10)
+  const ids = workflowAreas.flatMap((area) => concepts[area.id])
+  expect(ids.sort((a, b) => a - b)).toEqual(
+    Array.from({ length: 58 }, (_, i) => i + 1).filter((id) => id !== 27 && id !== 28)
+  )
+})
