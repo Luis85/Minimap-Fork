@@ -1,17 +1,22 @@
 <script setup lang="ts">
 /**
  * „Als Skill speichern …“, „Skill aktualisieren …“ und „Skill entfernen …“ (workflows/32, S10, S12, S15–S17): die
- * Ziele mit Zustand als Wort und Diff, die Sprache (vorbelegt mit der des Skills, sonst der App), Formfehler sperren, Hinweise nicht.
- * Ein abweichender Ordner wird nur mit „Ersetzen“ überschrieben. Geschrieben wird erst auf Klick.
+ * Ziele mit Zustand als Wort, die Diffs je Inhalt, die Sprache (vorbelegt mit der des Skills, sonst der App), Formfehler
+ * sperren, Hinweise nicht; was alle Ziele melden, steht einmal über ihnen. Ein abweichender Ordner wird nur mit
+ * „Ersetzen“ überschrieben. Geschrieben wird erst auf Klick oder mit Strg/Cmd+Enter.
  */
 import { computed, nextTick, useTemplateRef, watch } from 'vue'
 import type { Language } from '../../../../shared/i18n'
 import { useMessages } from '../../composables/use-i18n'
 import { useWorkflowSkillDialog } from '../../composables/use-workflow-skill-dialog'
 import { confirmText, reasonText, skillFolderPath, type SkillMode } from '../../workflows/skill-dialog'
+import { diffGroups, skillFindings } from '../../workflows/skill-dialog-view'
+import { dialogShortcuts, submitOnShortcut } from '../../workflow/dialog-shortcut'
 import AppIcon from '../ui/AppIcon.vue'
 import ModalDialog from '../ui/ModalDialog.vue'
+import WorkflowSkillDiffs from './WorkflowSkillDiffs.vue'
 import WorkflowSkillLanguage from './WorkflowSkillLanguage.vue'
+import WorkflowSkillList from './WorkflowSkillList.vue'
 import WorkflowSkillTarget from './WorkflowSkillTarget.vue'
 
 const props = defineProps<{
@@ -29,8 +34,26 @@ const dialog = useWorkflowSkillDialog(
   () => props,
   () => emit('close')
 )
-const { language, status, targets, selected, plan, loading, failed, busy, changed, failures, lost, toggle, submit } =
-  dialog
+const {
+  language,
+  status,
+  targets,
+  selected,
+  plan,
+  loading,
+  failed,
+  busy,
+  changed,
+  failures,
+  lost,
+  names,
+  toggle,
+  submit
+} = dialog
+const findings = computed(() => skillFindings(targets.value, props.mode, names, l.value))
+const groups = computed(() => diffGroups(targets.value, selected.value ?? [], props.mode))
+const keys = dialogShortcuts()
+const form = useTemplateRef('form')
 const notice = computed(() => {
   if (loading.value && !status.value) return l.value.loading
   if (failed.value) return l.value.failed
@@ -63,8 +86,9 @@ const stop = watch(loading, async (now) => {
     :busy="busy"
     return-focus
     @close="emit('close')"
+    @keydown="submitOnShortcut($event, form, busy)"
   >
-    <form @submit.prevent="submit">
+    <form ref="form" @submit.prevent="submit">
       <header class="dialog-heading">
         <div>
           <h1 id="workflow-skill-title">{{ l.titles[mode] }}</h1>
@@ -78,6 +102,8 @@ const stop = watch(loading, async (now) => {
         <WorkflowSkillLanguage v-if="mode !== 'remove'" v-model="language" :caption="l.language" :busy="busy" />
         <p v-if="notice" role="status" class="notice">{{ notice }}</p>
         <p v-if="changed" role="status" class="notice">{{ l.changed }}</p>
+        <WorkflowSkillList :title="l.errors" :items="findings.shared.errors" error />
+        <WorkflowSkillList :title="l.hints" :items="findings.shared.hints" />
         <fieldset v-if="targets.length" class="targets" :aria-busy="loading">
           <legend class="caption">{{ l.targets }}</legend>
           <WorkflowSkillTarget
@@ -87,17 +113,22 @@ const stop = watch(loading, async (now) => {
             :mode="mode"
             :busy="busy"
             :checked="!!selected?.includes(target.target)"
+            :findings="findings.own[target.target]"
             @toggle="toggle(target.target, $event)"
           />
         </fieldset>
+        <WorkflowSkillDiffs :groups="groups" />
         <ul v-if="alerts.length" role="alert" class="error">
           <li v-for="text in alerts" :key="text">{{ text }}</li>
         </ul>
       </div>
       <footer class="dialog-actions">
-        <button class="button quiet" type="button" :disabled="busy" @click="emit('close')">{{ l.cancel }}</button>
+        <button class="button quiet" type="button" :disabled="busy" @click="emit('close')">
+          {{ l.cancel }} <kbd>{{ keys.cancel }}</kbd>
+        </button>
         <button type="submit" class="button" :class="danger ? 'danger' : 'primary'" :disabled="blocked">
           {{ confirmText(mode, plan.replace, l) }}
+          <kbd v-if="!busy">{{ keys.submit }}</kbd>
         </button>
       </footer>
     </form>
