@@ -74,6 +74,21 @@ it('zeigt die Git-Basis eines Diffs schon eingeklappt und springt an die geände
   expect(wrapper.emitted('copy')?.[0]).toEqual([diff.text])
 })
 
+it('meldet „Kopiert“ nur am kopierten Teil, Ausgabe und Diff getrennt', async () => {
+  const diff = { base: 'HEAD', coverage: 'complete', text: '+c\n' }
+  const output = { text: 'ok', truncated: false }
+  const wrapper = change({ action: 'file', target: 'src/parse.ts', diff, output })
+  const labels = () => wrapper.findAll('.output button').map((button) => button.text())
+  expect(labels()).toEqual(['Ausgabe kopieren', 'Diff kopieren'])
+  await wrapper.findAll('.output button')[1]!.trigger('click')
+  await wrapper.setProps({ copied: true })
+  expect(labels()).toEqual(['Ausgabe kopieren', 'Kopiert'])
+  await wrapper.setProps({ copied: false })
+  await wrapper.findAll('.output button')[0]!.trigger('click')
+  await wrapper.setProps({ copied: true })
+  expect(labels()).toEqual(['Kopiert', 'Diff kopieren'])
+})
+
 it('nennt eine unbekannte Basis und einen fehlenden Exit-Code schon eingeklappt', () => {
   const unknown = change({ action: 'file', target: 'a.ts', diff: { base: null, coverage: 'unknown', text: '+a' } })
   expect(unknown.get('summary').text()).toContain('Vom Anbieter gemeldete Basis · unbekannt')

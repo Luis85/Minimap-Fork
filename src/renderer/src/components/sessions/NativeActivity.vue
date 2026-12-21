@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, ref } from 'vue'
 import { entryInside, isRelativeInside, pathPlatformFor } from '../../../../shared/path-containment'
 import { api } from '../../app/api'
 import { useOpenFile } from '../../composables/use-open-file'
@@ -52,6 +52,13 @@ const path = computed(() => {
   return entryInside(root, absolute, pathPlatformFor(api.host.id))
 })
 const output = computed(() => tool.value?.output?.text)
+// `copied` gilt für die ganze Zeile; „Kopiert“ steht nur an dem Teil, der kopiert wurde.
+const lastCopied = ref<'output' | 'diff'>()
+const copiedPart = (part: 'output' | 'diff') => !!props.copied && lastCopied.value === part
+function copy(part: 'output' | 'diff', text: string) {
+  lastCopied.value = part
+  emit('copy', text)
+}
 const failed = computed(() => tool.value?.status === 'failed' || !!tool.value?.exitCode)
 const reviewable = computed(() => tool.value?.action === 'file' && !!tool.value.target)
 // Die erste geänderte Zeile öffnet das vorhandene Review dort; ohne lesbaren Hunk öffnet es am Anfang.
@@ -155,13 +162,13 @@ const notice = computed(() =>
     <button v-if="path" type="button" class="button quiet open-path" :title="path" @click="preview(path)">
       {{ messages.nativeExecution.open }}
     </button>
-    <NativeToolOutput v-if="output" :text="output" :copied="!!copied" @copy="$emit('copy', $event)" />
+    <NativeToolOutput v-if="output" :text="output" :copied="copiedPart('output')" @copy="copy('output', $event)" />
     <NativeToolOutput
       v-if="tool.diff"
       :text="tool.diff.text"
-      :copied="!!copied"
+      :copied="copiedPart('diff')"
       :label="messages.nativeExecution.copyDiff"
-      @copy="$emit('copy', $event)"
+      @copy="copy('diff', $event)"
     />
   </details>
   <!-- Denkschritte eines Modells, eingeklappt (ollama-integration/08, G20). -->
