@@ -106,11 +106,15 @@ const redraw = (): void => {
     void drawEdges()
   })
 }
+const resize = typeof ResizeObserver === 'undefined' ? undefined : new ResizeObserver(redraw)
 watch(root, (el, old) => {
+  if (old) resize?.unobserve(old)
+  if (el) resize?.observe(el)
   old?.parentElement?.removeEventListener('scroll', redraw)
   el?.parentElement?.addEventListener('scroll', redraw, { passive: true })
 })
 onBeforeUnmount(() => {
+  resize?.disconnect()
   cancelAnimationFrame(frame)
   root.value?.parentElement?.removeEventListener('scroll', redraw)
 })

@@ -29,7 +29,7 @@ const node = computed(() => (selected.value ? index.value.byId.get(selected.valu
 const layout = computed(() => layoutMap(index.value, store.data, zoom.value, t.value.withoutIdea, selected.value))
 const waiting = computed(() => store.data.nodes.filter((n) => n.stage === 'session' && n.status === 'needs-you'))
 const related = computed(() => {
-  if (!selected.value) return
+  if (!selected.value) return undefined
   const { origin, result } = lineage(index.value, selected.value)
   return new Set([selected.value, ...origin.map((n) => n.id), ...result.map((n) => n.id)])
 })
