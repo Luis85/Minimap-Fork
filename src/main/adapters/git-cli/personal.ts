@@ -2,7 +2,7 @@ import { lstat, realpath } from 'node:fs/promises'
 import { userInfo } from 'node:os'
 import { dirname, join } from 'node:path'
 import { gitFolder } from '../../../shared/git/worktrees'
-import { parseWorktreeList } from '../../../shared/git/worktree-output'
+import { parseWorktreeList, type WorktreeEntry } from '../../../shared/git/worktree-output'
 import type { AbsolutePath } from '../../../shared/brands'
 import type { PersonalTarget, PrResult } from '../../../shared/pull-requests'
 import type { PersonalGit } from '../../ports/personal-git'
@@ -36,7 +36,10 @@ async function linked(run: GitCall, root: AbsolutePath, branch: string): Promise
   const raw = await run(root, ['worktree', 'list', '--porcelain'])
   const rows = raw && parseWorktreeList(raw)
   if (!rows || !rows[0]) return failure
-  if (rows[0].bare || (await realpath(rows[0].path)) !== (await realpath(root))) return conflict
+  return fromWorktrees(run, root, branch, rows)
+}
+async function fromWorktrees(run: GitCall, root: AbsolutePath, branch: string, rows: WorktreeEntry[]) {
+  if (rows[0]!.bare || (await realpath(rows[0]!.path)) !== (await realpath(root))) return conflict
   const hit = rows.filter((r) => r.branch === branch)
   if (hit.length === 0) return
   const row = hit[0]!

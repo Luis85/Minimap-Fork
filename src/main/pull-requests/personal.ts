@@ -70,11 +70,12 @@ async function assigned(scope: Scope, path: AbsolutePath, saved: Binding) {
     (link) => link.contextId === saved.contextId && link.path === path && link.status === 'present'
   )
 }
+function matches(saved: Binding, path: AbsolutePath, pr: PullRequest) {
+  return pr.worktree === path && pr.branch === 'workspaces/' + saved.username && pr.contextId === saved.contextId
+}
 async function advance(scope: Scope, path: AbsolutePath, saved: Binding, pr: PullRequest): Promise<Result> {
   const { parts, root } = scope
-  const { username } = saved
-  const branch = 'workspaces/' + username
-  if (pr.worktree !== path || pr.branch !== branch || pr.contextId !== saved.contextId) return conflict
+  if (!matches(saved, path, pr)) return conflict
   if (pr.closed || pr.merged || !pr.local) return { reason: 'blocked' }
   const target = await parts.workContexts.as({ kind: 'user' }).read(root, saved.contextId)
   if (!('value' in target) || (target.value.state ?? 'active') !== 'active') return { reason: 'blocked' }
@@ -98,16 +99,20 @@ async function synchronize(scope: Scope, path: AbsolutePath, saved: Binding, pr:
 }
 
 async function resolve(scope: Scope): Promise<Result> {
-  const { parts, root, key, git } = scope
+  const { parts, key } = scope
   const read = parts.prProfile.records.read()
   if ('reason' in read) return unavailable
   const saved = v.safeParse(v.optional(binding), read.value?.[key])
   if (!saved.success) return unavailable
-  const username = saved.output?.username ?? (await git.username())
+  return prepare(scope, saved.output)
+}
+async function prepare(scope: Scope, saved: Binding | undefined): Promise<Result> {
+  const { root, git } = scope
+  const username = saved?.username ?? (await git.username())
   const found = await git.checkout(root, username)
   if ('reason' in found) return found
   if (found.value === root) return conflict
-  const result = saved.output ? { value: saved.output } : await provision(scope, found.value, username)
+  const result = saved ? { value: saved } : await provision(scope, found.value, username)
   if ('reason' in result) return result
   return readTarget(scope, found.value, result.value)
 }

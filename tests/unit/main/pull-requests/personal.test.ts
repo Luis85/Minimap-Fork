@@ -1,5 +1,10 @@
+import { gitCliOn } from '@src/main/adapters/git-cli/git-cli'
+import { createNativeFolders } from '@src/main/git/native-folders'
+import { linkedFolders } from '@src/main/git/worktree-list'
+import { pathPlatformFor } from '@src/shared/path-containment'
+import { parseRecord } from '@src/main/pull-requests/records'
 import { execFile } from 'node:child_process'
-import { mkdtemp, mkdir, rm, writeFile, realpath } from 'node:fs/promises'
+import { mkdtemp, mkdir, rm, writeFile, readFile, realpath } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { promisify } from 'node:util'
@@ -47,12 +52,16 @@ async function repo(path: string) {
   const workContexts = createWorkContexts(memoryWorkContextStore(), nodeGitFiles)
   const git = fakeGit()
   const folders = async () => parseWorktreeList(await run(root, 'worktree', 'list', '--porcelain')) ?? []
-  git.nativeFolders.list = async () => ({
-    value: await Promise.all(
-      (await folders()).map(async ({ path }) => ({ key: path, path: absolutePath(await realpath(path)), busy: false }))
-    )
+  const platform = pathPlatformFor(process.platform)
+  const cli = gitCliOn({ runGit })
+  git.nativeFolders = createNativeFolders({
+    platform,
+    realPath: nodeGitFiles.realPath,
+    directoryId: nodeGitFiles.directoryId,
+    linked: (root) => linkedFolders(root, { cli, files: nodeGitFiles, platform }),
+    occupied: async () => () => false,
+    reserve: () => ({ dispose: vi.fn() })
   })
-  git.nativeFolders.claimWriter = async () => ({ value: { dispose: vi.fn() } })
   git.workflow.listWorktrees = async () => ({ value: await run(root, 'worktree', 'list', '--porcelain') })
   const { appData } = memoryAppData()
   const unavailable = async () => ({ reason: 'unavailable' as const })
@@ -83,6 +92,19 @@ it('stellt ein persönliches Ziel einmal bereit, zieht nur saubere Kopien vor un
     expect(first.pr).toMatchObject({ branch: 'workspaces/Luisa', base: 'main', github: null })
     const workspace = first.pr.worktree!
     expect(workspace).not.toBe(root)
+    const source = await readFile(join(workspace, '.minimap', 'pull-requests', first.pr.id + '.md'), 'utf8')
+    expect(parseRecord(source)?.item).toMatchObject({
+      id: first.pr.id,
+      branch: 'workspaces/Luisa',
+      base: 'main',
+      github: null,
+      contextId: first.pr.contextId
+    })
+    const listed = await parts.git.nativeFolders.list(root)
+    expect(listed).toMatchObject({ value: [{ path: root }, { path: workspace, busy: false }] })
+    expect(await parts.workContexts.assignments(root)).toMatchObject({
+      value: [{ path: workspace, contextId: first.pr.contextId, status: 'present' }]
+    })
     expect(await folders()).toHaveLength(2)
     expect((await run(root, 'status', '--porcelain')).trim()).toBe('')
     await run(root, 'commit', '--allow-empty', '-m', 'Neue Basis')
@@ -95,8 +117,13 @@ it('stellt ein persönliches Ziel einmal bereit, zieht nur saubere Kopien vor un
     expect(ok(await ensure()).sync).toBe('diverged')
     await writeFile(join(workspace, 'untracked.txt'), 'behalten')
     expect(ok(await ensure()).sync).toBe('dirty')
-    parts.git.nativeFolders.claimWriter = async () => ({ reason: 'busy' })
-    expect(ok(await ensure()).sync).toBe('busy')
+    const lease = await parts.git.nativeFolders.claimWriter(root, absolutePath(workspace), { kind: 'chat' })
+    if ('reason' in lease) throw Error(lease.reason)
+    try {
+      expect(ok(await ensure()).sync).toBe('busy')
+    } finally {
+      lease.value.dispose()
+    }
     expect(await run(workspace, 'rev-parse', 'HEAD')).toBe(head)
   } finally {
     await rm(folder, { recursive: true, force: true })
@@ -158,3 +185,27 @@ it('verwendet bei fehlgeschlagener Kontoabfrage den lokalen Benutzernamen ohne P
   )
   expect(await adapter.username()).toBe('DOMAIN-Ada-Test')
 })
+
+it('bindet ohne GitHub einen bereits vorhandenen persönlichen Branch an genau einen Entwurf', async () => {
+  const folder = await realpath(await mkdtemp(join(tmpdir(), 'minimap-workspace-existing-')))
+  try {
+    const { root, parts, run, ensure, folders } = await repo(folder)
+    parts.ports.prPersonalGit = createPersonalGit(
+      { runGit },
+      async () => undefined,
+      () => 'Local User'
+    )
+    await run(root, 'branch', 'workspaces/Local-User')
+    const first = ok(await ensure())
+    const reopened = ok(await ensurePersonal(parts, root, createPullRequests(parts)))
+    expect(first).toMatchObject({
+      username: 'Local-User',
+      sync: 'current',
+      pr: { branch: 'workspaces/Local-User', github: null }
+    })
+    expect(reopened.pr.id).toBe(first.pr.id)
+    expect(await folders()).toHaveLength(2)
+  } finally {
+    await rm(folder, { recursive: true, force: true })
+  }
+}, 90000)
