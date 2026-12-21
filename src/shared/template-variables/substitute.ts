@@ -2,11 +2,13 @@
  * Die eine Ersetzung für alle Vorlagen (ADR 0046). In einem Durchgang: Ein
  * Wert wird wörtlich eingesetzt und nicht noch einmal gelesen. Unbekanntes
  * bleibt stehen wie heute, ebenso eine Variable, die in dieser Vorlage nicht
- * gilt (ein späterer Schritt, etwa der Worktree, setzt sie ein).
+ * gilt (ein späterer Schritt, etwa der Worktree, setzt sie ein). Bausteine des
+ * Prompt-Katalogs (`{{baustein:…}}`, cli-aufrufe/23) gelten in jeder Vorlage.
  */
+import { bausteinText } from './bausteine'
 import { placeholderPattern } from './grammar'
 import { variableFor } from './registry'
-import type { TemplateContext, TemplateUseId } from './types'
+import type { TemplateContext, TemplateUseId, TemplateVariable } from './types'
 
 interface Substituted {
   text: string
@@ -32,16 +34,16 @@ export function substitute(text: string, use: TemplateUseId, context: TemplateCo
   let rest = 0
   for (let match = pattern.exec(text); match; match = pattern.exec(text)) {
     const [whole, name = ''] = match
-    const variable = variableFor(name, use)
-    if (!variable) {
+    const found = valueFor(name, use, context)
+    if (!found) {
       unknown.add(name)
       continue
     }
-    pieces.push(text.slice(rest, match.index))
-    const value = variable.resolve(context)
-    pieces.push(value ?? EMPTY)
-    used.add(variable.id)
+    pieces.push(text.slice(rest, match.index), found.value ?? EMPTY)
     rest = match.index + whole.length
+    const { variable } = found
+    if (!variable) continue
+    used.add(variable.id)
     if (variable.takesLineEnd) {
       const lineEnd = /^\r?\n?/.exec(text.slice(rest))?.[0] ?? ''
       rest += lineEnd.length
@@ -50,6 +52,21 @@ export function substitute(text: string, use: TemplateUseId, context: TemplateCo
   }
   pieces.push(text.slice(rest))
   return { text: joinPieces(pieces), unknown: [...unknown], used: [...used] }
+}
+
+/**
+ * Der Wert zu einem Namen: ein Baustein des Katalogs (`baustein:…`, nur mit `context.texts`; nicht in `used`) oder
+ * eine Variable, die in `use` gilt. `undefined`: Der Name bleibt stehen.
+ */
+function valueFor(
+  name: string,
+  use: TemplateUseId,
+  context: TemplateContext
+): { value: string | undefined; variable?: TemplateVariable } | undefined {
+  const baustein = context.texts && bausteinText(name, context.texts)
+  if (baustein !== undefined) return { value: baustein }
+  const variable = variableFor(name, use)
+  return variable && { value: variable.resolve(context), variable }
 }
 
 /** Fügt die Teile zusammen und nimmt Leerraum weg, der an einem leeren Platz am Zeilenende steht. */

@@ -6,13 +6,15 @@
  *
  * Platzhalter: `{{project}}` (Name des Ordners), `{{tickets}}` (der gewählte
  * Ticket-Ordner) und in `agents` `{{section}}` (der Minimap-Abschnitt, wie
- * `agents-section` ihn ergibt). Eine gleichnamige Datei im Benutzerdatenordner
+ * `agents-section` ihn ergibt), dazu Bausteine des Prompt-Katalogs
+ * (`{{baustein:…}}`, cli-aufrufe/23) mit den wirksamen Prompttexten. Eine gleichnamige Datei im Benutzerdatenordner
  * (`setup-templates/<id>.md`) ersetzt die eingebaute.
  *
  * `version` steigt, sobald sich der Inhalt einer Vorlage ändert; eine spätere
  * Aktualisierung vergleicht damit (`templateVersion` in `setup.json`).
  */
 import { LANGUAGES, type Language } from '../i18n'
+import type { PromptTextOf } from '../prompts/text-of'
 import { substitute } from '../template-variables/substitute'
 import { setupTemplateIds, type SetupTemplateId } from './model'
 
@@ -56,9 +58,9 @@ interface SetupPlaceholders {
   tickets: string
 }
 
-/** Setzt `{{project}}` und `{{tickets}}` ein; andere `{{…}}` bleiben stehen. */
-export function fillPlaceholders(text: string, values: SetupPlaceholders): string {
-  return substitute(text, 'setup', { setup: values }).text
+/** Setzt `{{project}}`, `{{tickets}}` und mit `texts` Bausteine ein; andere `{{…}}` bleiben stehen. */
+export function fillPlaceholders(text: string, values: SetupPlaceholders, texts?: PromptTextOf): string {
+  return substitute(text, 'setup', { setup: values, texts }).text
 }
 
 /** Setzt den Minimap-Abschnitt für `{{section}}` ein (samt Zeilenende danach). */

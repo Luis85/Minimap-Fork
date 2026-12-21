@@ -4,6 +4,7 @@
  * einem Eintrag im Verzeichnis (`registry.ts`) dazu.
  */
 import type { Language, Messages } from '../i18n'
+import type { PromptTextOf } from '../prompts/text-of'
 import type { Feature, Ticket, WorkflowConfig } from '../workflow/model'
 
 /**
@@ -94,6 +95,8 @@ export interface TemplateContext {
   provider?: string | undefined
   /** Das gewählte Modell; fehlt ohne Wahl. */
   model?: string | undefined
+  /** Die wirksamen Prompttexte in der Sprache der Vorlage für `{{baustein:…}}` (cli-aufrufe/23); fehlt: Bausteine bleiben stehen. */
+  texts?: PromptTextOf | undefined
 }
 
 export interface TemplateVariable {

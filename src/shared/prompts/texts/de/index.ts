@@ -67,5 +67,12 @@ export const de: Record<PromptTextId, string> = {
   'document-review.file': 'Datei',
   'document-review.lines': 'Zeilen',
   'document-review.missing': 'Kein Textanker. Die Rückmeldung gilt für das Dokument.',
-  'document-review.uncertain': 'Früheres Zitat ohne eindeutige aktuelle Zuordnung. Vor jeder Änderung nachfragen.'
+  'document-review.uncertain': 'Früheres Zitat ohne eindeutige aktuelle Zuordnung. Vor jeder Änderung nachfragen.',
+  'block.claude-md-zuerst': 'Lies zuerst CLAUDE.md und docs/agents/issue-tracker.md',
+  'block.claude-md-und-agents': 'Lies zuerst CLAUDE.md und, falls es sie gibt, docs/agents/',
+  'block.eine-frage': 'immer nur eine Frage auf einmal',
+  'block.warten': 'Warte auf meine nächste Nachricht',
+  'block.bericht': 'Berichte über Ergebnis, Prüfungen und offene Entscheidungen',
+  'block.autopilot-worktree':
+    'Du arbeitest ohne mich: Der Autopilot hat dich in einem eigenen Worktree gestartet, den Minimap schon angelegt hat. Arbeite im aktuellen Ordner, lege keinen weiteren Worktree an und wechsle nicht den Branch. Statt zu fragen, gilt: Basis ist der aktuelle HEAD, das Ergebnis bleibt auf diesem Branch, kein Merge, kein Push. Frag nur bei echter Unklarheit.'
 }

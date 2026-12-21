@@ -122,7 +122,21 @@ export const PROMPT_TEXT_SPECS = {
   'document-review.file': { placeholders: [] },
   'document-review.lines': { placeholders: [] },
   'document-review.missing': { placeholders: [] },
-  'document-review.uncertain': { placeholders: [] }
+  'document-review.uncertain': { placeholders: [] },
+  // Bausteine der Sitzungs- und Setup-Vorlagen (cli-aufrufe/23), dort `{{baustein:<name>}}` (`template-variables/bausteine.ts`).
+  // Satzteile ohne Schlusszeichen, ohne Platzhalter: Eine Vorlage setzt Punkt oder Fortsetzung selbst dahinter.
+  /** „Lies zuerst CLAUDE.md und docs/agents/issue-tracker.md“. */
+  'block.claude-md-zuerst': { placeholders: [] },
+  /** „Lies zuerst CLAUDE.md und, falls es sie gibt, docs/agents/“. */
+  'block.claude-md-und-agents': { placeholders: [] },
+  /** „immer nur eine Frage auf einmal“. */
+  'block.eine-frage': { placeholders: [] },
+  /** „Warte auf meine nächste Nachricht“. */
+  'block.warten': { placeholders: [] },
+  /** „Berichte über Ergebnis, Prüfungen und offene Entscheidungen“. */
+  'block.bericht': { placeholders: [] },
+  /** Der Absatz der Autopilot-Vorlagen zum eigenen Worktree, mit Punkt: ein ganzer Absatz. */
+  'block.autopilot-worktree': { placeholders: [] }
 } as const satisfies Record<string, PromptTextSpec>
 
 export type PromptTextId = keyof typeof PROMPT_TEXT_SPECS

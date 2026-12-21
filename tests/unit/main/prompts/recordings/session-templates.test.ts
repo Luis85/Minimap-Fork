@@ -2,10 +2,12 @@
  * Aufzeichnung des heutigen Texts (cli-aufrufe/14): die eingebauten Sitzungsvorlagen (`builtinTemplates` in
  * `shared/workflow/builtin-templates.ts`), gefüllt mit `fillPrompt` (`shared/workflow/prompt.ts`) für ihren ersten
  * Einstieg, in de und en. Darin auch die Texte aus dem Katalog der UI: `workflow.delivery.explainChanges` (in
- * „Umsetzen“) und `reworkPrompt` („Nacharbeit“). „Clickdummy“ (`prototype`) hat keine Platzhalter und geht roh hinaus.
+ * „Umsetzen“) und `reworkPrompt` („Nacharbeit“). „Clickdummy“ (`prototype`) hat nur Bausteine.
  */
 import { describe, it } from 'vitest'
 import { entryPath } from '@src/shared/brands'
+import { catalogueTexts } from '@src/shared/prompts/text-of'
+import { fillBausteine } from '@src/shared/template-variables/bausteine'
 import type { Language } from '@src/shared/i18n'
 import { builtinTemplates } from '@src/shared/workflow/builtin-templates'
 import { defaultConfig } from '@src/shared/workflow/config'
@@ -61,7 +63,10 @@ describe.each<Language>(['de', 'en'])('eingebaute Sitzungsvorlagen (%s)', (langu
     '%s',
     (id, template) => {
       const subject = subjectFor(template.entries[0]!)
-      const text = subject ? fillPrompt(template.prompt, subject, config, language) : template.prompt
+      // „Clickdummy“ hat keinen Gegenstand; das Studio setzt nur die Bausteine ein (cli-aufrufe/23).
+      const text = subject
+        ? fillPrompt(template.prompt, subject, config, language)
+        : fillBausteine(template.prompt, catalogueTexts(language))
       expectGolden(`session-templates/${id}.${language}.txt`, text)
     }
   )

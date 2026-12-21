@@ -31,6 +31,7 @@ import { promptForWorktree } from '../../shared/git/worktree-agent'
 import type { PrepareResult } from '../../shared/git/worktree-preparation'
 import { gitFolder } from '../../shared/git/worktrees'
 import type { Language } from '../../shared/i18n'
+import type { PromptTextOf } from '../../shared/prompts/text-of'
 import type { WorktreeForm } from '../../shared/new-session'
 import { pathPlatformFor, sameFolder } from '../../shared/path-containment'
 import { canStartSession, columnOf, inTriage, sessionMove } from '../../shared/workflow/board'
@@ -60,6 +61,8 @@ import { ticketTurn, type TicketTurns } from './ticket-turn'
 export interface UnattendedStartDependencies extends NewSessionDependencies, TicketTurns {
   /** Verknüpfungen auch beim erneuten Start und nach der Vorbereitung prüfen. */
   ticketAvailable?: (root: AbsolutePath, ticket: Ticket, verify?: () => Promise<boolean>) => Promise<boolean>
+  /** Die wirksamen Prompttexte für Bausteine der Vorlage (cli-aufrufe/23); fehlt: die Vorgaben der Sprache. */
+  promptTexts?: (language: Language) => PromptTextOf
   /** Dieselbe Schreibreservierung wie im nativen Chat, vor der Vorbereitung und bis zur Verknüpfung. */
   claimAutomationFolder?: (root: AbsolutePath, cwd: AbsolutePath) => Promise<Disposable | undefined>
   /** Dazu, was ein Start ohne Dialog vom Worktree des Tickets wissen muss. */
@@ -203,7 +206,13 @@ async function planStart(
   const spec = feature?.hasSpec ? childEntry(feature.path, 'spec.md') : undefined
   const stage = sessionMove(ticket, config, templateTarget(template, config))
   if (staysInTrigger({ ticket, template, stage, config }, settings.trigger)) return early('no-move')
-  const filled = fillPrompt(template.prompt, { kind: 'ticket', ticket, feature }, config, language)
+  const filled = fillPrompt(
+    template.prompt,
+    { kind: 'ticket', ticket, feature },
+    config,
+    language,
+    deps.promptTexts?.(language)
+  )
   const prompt = promptForWorktree(filled, { inWorktree: true, ticket: entry, language })
   // Eine während der Vorbereitung gelöschte eigene Fassung nicht aus dem Hauptordner ersetzen.
   const needed = base === environmentPath ? [entry] : []

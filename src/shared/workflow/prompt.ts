@@ -3,9 +3,13 @@
  * kommt darum nicht aus dem Katalog der Oberfläche (src/shared/i18n/index.ts):
  * Die Vorlage ist Teil der Workflow-Einstellungen, die Nutzer ändern können.
  * Nur die Vorgabe richtet sich nach der Sprache beim ersten Öffnen.
+ *
+ * Wiederholte Sätze der Vorgaben sind Bausteine des Prompt-Katalogs (`{{baustein:…}}`, cli-aufrufe/23). Jede
+ * Funktion hier füllt sie mit `texts`, den wirksamen Prompttexten; ohne Angabe gelten die Vorgaben der Sprache.
  */
 import { fillWorktreePlaceholders, type AgentWorktree } from '../git/worktree-agent'
 import type { Language } from '../i18n'
+import { catalogueTexts, type PromptTextOf } from '../prompts/text-of'
 import { substitute } from '../template-variables/substitute'
 import type { PromptEpic, PromptFeature, PromptTicket } from '../template-variables/types'
 import type { Feature, Ticket, WorkflowConfig } from './model'
@@ -15,8 +19,8 @@ export { sessionPhase } from './board'
 export type { PromptEpic, PromptFeature } from '../template-variables/types'
 
 export const defaultPrompts: Record<Language, string> = {
-  de: 'Bearbeite {{datei}}.\n\nLies zuerst CLAUDE.md und docs/agents/issue-tracker.md. Ziehe {{spezifikation}} heran.\n\n{{referenzen}}{{auftrag}}\n\nBerichte über Ergebnis, Prüfungen und offene Entscheidungen. Nenne auch Abweichungen.',
-  en: 'Work on {{file}}.\n\nRead CLAUDE.md and docs/agents/issue-tracker.md first. Use {{spec}}.\n\n{{references}}{{task}}\n\nReport the result, the checks you ran and open decisions. Include any deviations.'
+  de: 'Bearbeite {{datei}}.\n\n{{baustein:claude-md-zuerst}}. Ziehe {{spezifikation}} heran.\n\n{{referenzen}}{{auftrag}}\n\n{{baustein:bericht}}. Nenne auch Abweichungen.',
+  en: 'Work on {{file}}.\n\n{{baustein:claude-md-zuerst}}. Use {{spec}}.\n\n{{references}}{{task}}\n\n{{baustein:bericht}}. Include any deviations.'
 }
 
 /**
@@ -25,10 +29,10 @@ export const defaultPrompts: Record<Language, string> = {
  */
 export const defaultFeaturePrompts: Record<Language, string> = {
   de:
-    'Wir beginnen das Feature „{{name}}“ in {{ordner}}/. Dein Ticket ist {{ticket}}.\n\nLies zuerst CLAUDE.md und docs/agents/issue-tracker.md, falls es sie gibt. Die Spezifikation steht in {{spezifikation}}.\n\n{{beschreibung}}Frag mich nach Ziel, Nutzern, Umfang, Grenzen und offenen Fragen, immer nur eine Frage auf einmal. Halte die Antworten in der Spezifikation fest und den Stand im Ticket. Wenn das Bild klar ist, schlag mir Tickets vor und lege sie nach meiner Zustimmung unter {{ordner}}/issues/ an.' +
+    'Wir beginnen das Feature „{{name}}“ in {{ordner}}/. Dein Ticket ist {{ticket}}.\n\n{{baustein:claude-md-zuerst}}, falls es sie gibt. Die Spezifikation steht in {{spezifikation}}.\n\n{{beschreibung}}Frag mich nach Ziel, Nutzern, Umfang, Grenzen und offenen Fragen, {{baustein:eine-frage}}. Halte die Antworten in der Spezifikation fest und den Stand im Ticket. Wenn das Bild klar ist, schlag mir Tickets vor und lege sie nach meiner Zustimmung unter {{ordner}}/issues/ an.' +
     planningTasks.de,
   en:
-    'We are starting the feature "{{name}}" in {{folder}}/. Your ticket is {{ticket}}.\n\nRead CLAUDE.md and docs/agents/issue-tracker.md first, if they exist. The spec is in {{spec}}.\n\n{{description}}Ask me about the goal, users, scope, limits and open questions, one question at a time. Record the answers in the spec and the progress in the ticket. Once the picture is clear, propose tickets and, after I agree, create them under {{folder}}/issues/.' +
+    'We are starting the feature "{{name}}" in {{folder}}/. Your ticket is {{ticket}}.\n\n{{baustein:claude-md-zuerst}}, if they exist. The spec is in {{spec}}.\n\n{{description}}Ask me about the goal, users, scope, limits and open questions, {{baustein:eine-frage}}. Record the answers in the spec and the progress in the ticket. Once the picture is clear, propose tickets and, after I agree, create them under {{folder}}/issues/.' +
     planningTasks.en
 }
 
@@ -63,11 +67,11 @@ export const firstTickets: Record<Language, { title: string; description: string
  */
 export const defaultBoardPrompts: Record<Language, string> = {
   de:
-    'Wir arbeiten am Feature „{{name}}“ in {{ordner}}/. Lies zuerst CLAUDE.md und docs/agents/issue-tracker.md. Die Spezifikation steht in {{spezifikation}}, die Tickets unter {{ordner}}/issues/.\n\n' +
-    'Ich teste das Feature gerade und schicke dir gleich, was mir auffällt, oft als Screenshot. Warte auf meine nächste Nachricht. Kleine Korrekturen setzt du direkt um; wird daraus mehr, schlag mir zuerst ein Ticket unter {{ordner}}/issues/ vor.',
+    'Wir arbeiten am Feature „{{name}}“ in {{ordner}}/. {{baustein:claude-md-zuerst}}. Die Spezifikation steht in {{spezifikation}}, die Tickets unter {{ordner}}/issues/.\n\n' +
+    'Ich teste das Feature gerade und schicke dir gleich, was mir auffällt, oft als Screenshot. {{baustein:warten}}. Kleine Korrekturen setzt du direkt um; wird daraus mehr, schlag mir zuerst ein Ticket unter {{ordner}}/issues/ vor.',
   en:
-    'We are working on the feature "{{name}}" in {{folder}}/. Read CLAUDE.md and docs/agents/issue-tracker.md first. The spec is in {{spec}}, the tickets are under {{folder}}/issues/.\n\n' +
-    'I am testing the feature and will send you what I notice next, often as a screenshot. Wait for my next message. Make small fixes directly; if it turns into more, first propose a ticket under {{folder}}/issues/.'
+    'We are working on the feature "{{name}}" in {{folder}}/. {{baustein:claude-md-zuerst}}. The spec is in {{spec}}, the tickets are under {{folder}}/issues/.\n\n' +
+    'I am testing the feature and will send you what I notice next, often as a screenshot. {{baustein:warten}}. Make small fixes directly; if it turns into more, first propose a ticket under {{folder}}/issues/.'
 }
 
 /** Ein Feature als Gegenstand von „Neue Session“ im Board; `epic` für `{{epic-titel}}`. */
@@ -85,9 +89,10 @@ export function boardSessionPrompt(
   text: string,
   feature: BoardFeature,
   language: Language,
-  config?: WorkflowConfig
+  config?: WorkflowConfig,
+  texts: PromptTextOf = catalogueTexts(language)
 ): string {
-  return substitute(text, 'board-session', { feature, language, config }).text
+  return substitute(text, 'board-session', { feature, language, config, texts }).text
 }
 
 /** Der Vermerk unter „Comments“, wenn „Feature einstellen“ ein offenes Ticket auf `wontfix` setzt. Text der Datei. */
@@ -166,9 +171,10 @@ export function sessionPrompt(
   ticket: PromptTicket,
   feature: TicketFeature | undefined,
   config: WorkflowConfig,
-  language: Language
+  language: Language,
+  texts: PromptTextOf = catalogueTexts(language)
 ): string {
-  return substitute(text, 'ticket-session', { ticket, feature, config, language }).text
+  return substitute(text, 'ticket-session', { ticket, feature, config, language, texts }).text
 }
 
 /**
@@ -177,8 +183,13 @@ export function sessionPrompt(
  * `{{beschreibung}}`/`{{description}}` (leer ohne Beschreibung), `{{ticket}}`
  * (das Ticket „Erstes Konzept“, sonst die Spezifikation).
  */
-export function featureSessionPrompt(text: string, feature: PromptFeature, language: Language): string {
-  return substitute(text, 'feature-session', { newFeature: feature, language }).text
+export function featureSessionPrompt(
+  text: string,
+  feature: PromptFeature,
+  language: Language,
+  texts: PromptTextOf = catalogueTexts(language)
+): string {
+  return substitute(text, 'feature-session', { newFeature: feature, language, texts }).text
 }
 
 /**
@@ -187,8 +198,8 @@ export function featureSessionPrompt(text: string, feature: PromptFeature, langu
  * `{{beschreibung}}`/`{{description}}` (leer ohne Beschreibung) und `{{features}}`,
  * je Feature eine Zeile mit Titel und Spezifikation, sonst Ordner.
  */
-function epicSessionPrompt(text: string, epic: PromptEpic, language: Language): string {
-  return substitute(text, 'epic-session', { epic, language }).text
+function epicSessionPrompt(text: string, epic: PromptEpic, language: Language, texts: PromptTextOf): string {
+  return substitute(text, 'epic-session', { epic, language, texts }).text
 }
 
 /**
@@ -199,12 +210,13 @@ function epicSessionPrompt(text: string, epic: PromptEpic, language: Language): 
  * ihn nicht, steht die Erwähnung am Anfang; ohne Vorlage (leerer Text) steht
  * nur sie da, mit Leerzeichen zum Weiterschreiben. Andere Platzhalter bleiben
  * stehen. Leerraum am Zeilenende, den ein leerer Platzhalter hinterlässt,
- * fällt weg, ebenso Leerzeilen am Anfang.
+ * fällt weg, ebenso Leerzeilen am Anfang. Bausteine nur mit `texts`: Die Session
+ * ohne Feature kennt keine Sprache.
  */
-export function freeSessionPrompt(text: string, file?: string): string {
+export function freeSessionPrompt(text: string, file?: string, texts?: PromptTextOf): string {
   const mention = file ?? ''
   if (mention && !text.trim()) return `${mention} `
-  const { text: substituted, used } = substitute(text, 'free-session', { file: mention })
+  const { text: substituted, used } = substitute(text, 'free-session', { file: mention, texts })
   const filled = substituted.replace(/[ \t]+$/gm, '').replace(/^\n+/, '')
   return mention && !used.includes('file') ? `${mention}\n\n${filled}` : filled
 }
@@ -226,14 +238,20 @@ export type PromptSubject =
   | { kind: 'session'; file?: string | undefined }
   | { kind: 'worktree'; worktree: Pick<AgentWorktree, 'name' | 'branch' | 'base'> }
 
-/** Füllt den Text einer Vorlage für ihren Einstieg (session-templates/05). */
-export function fillPrompt(text: string, subject: PromptSubject, config: WorkflowConfig, language: Language): string {
-  if (subject.kind === 'ticket') return sessionPrompt(text, subject.ticket, subject.feature, config, language)
-  if (subject.kind === 'feature') return featureSessionPrompt(text, subject.feature, language)
-  if (subject.kind === 'session') return freeSessionPrompt(text, subject.file)
-  if (subject.kind === 'epic') return epicSessionPrompt(text, subject.epic, language)
-  if (subject.kind === 'worktree') return fillWorktreePlaceholders(text, subject.worktree)
-  return boardSessionPrompt(text, subject.feature, language, config)
+/** Füllt den Text einer Vorlage für ihren Einstieg (session-templates/05), Bausteine mit `texts`. */
+export function fillPrompt(
+  text: string,
+  subject: PromptSubject,
+  config: WorkflowConfig,
+  language: Language,
+  texts: PromptTextOf = catalogueTexts(language)
+): string {
+  if (subject.kind === 'ticket') return sessionPrompt(text, subject.ticket, subject.feature, config, language, texts)
+  if (subject.kind === 'feature') return featureSessionPrompt(text, subject.feature, language, texts)
+  if (subject.kind === 'session') return freeSessionPrompt(text, subject.file, texts)
+  if (subject.kind === 'epic') return epicSessionPrompt(text, subject.epic, language, texts)
+  if (subject.kind === 'worktree') return fillWorktreePlaceholders(text, subject.worktree, texts)
+  return boardSessionPrompt(text, subject.feature, language, config, texts)
 }
 
 /** Der vorgeschlagene Name einer Session. */
