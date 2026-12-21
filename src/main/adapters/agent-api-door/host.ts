@@ -3,10 +3,9 @@
  * und schreibt die Adresse in die Datei der Tür unter den Nutzerdaten.
  *
  * - **Windows:** eine benannte Pipe `\\.\pipe\minimap-agent-api-<uuid>`, je Start ein neuer zufälliger Name. Node
- *   setzt keine eigene Zugriffsliste; es gilt die Vorgabe von Windows (voller Zugriff für den eigenen Nutzer, System
- *   und Administratoren, für andere nur Lesen, also keine Anfrage). libuv legt die erste Instanz mit
- *   `FILE_FLAG_FIRST_PIPE_INSTANCE` an; den zufälligen Namen kennt nur, wer die Datei der Tür lesen kann, und die
- *   liegt in `%APPDATA%`, das nur dem Nutzer gehört.
+ *   setzt keine eigene Zugriffsliste (Vorgabe von Windows: Lesen für Everyone und ANONYMOUS LOGON); im Zusammenbau
+ *   setzt `access` (`pipe-access.ts`) sie gleich nach dem Lauschen auf das eigene Konto, ohne Zugriff über das Netz.
+ *   libuv legt die erste Instanz mit `FILE_FLAG_FIRST_PIPE_INSTANCE` an.
  * - **macOS, Linux:** ein Socket 0600 in einem neuen Ordner 0700 unter dem Temp-Ordner (kurzer Pfad, Grenze etwa
  *   104 Zeichen), wie die Pipe des Studios.
  *
@@ -18,12 +17,18 @@ import { dirname } from 'node:path'
 import { AGENT_DOOR_MAX_LINE } from '../../../shared/agent-api/door-frames'
 import type { AgentDoorHost, AgentDoorListener } from '../../ports/agent-api-door'
 import type { PlatformId } from '../../ports/host-platform'
-import { listenForLines } from '../pipe-lines'
+import { listenForLines, reserveLineAddress } from '../pipe-lines'
+import { ownerOnlyPipeAccess, type PipeAccess } from './pipe-access'
 
 interface AgentDoorHostOptions {
   /** Die Datei der Tür (`userData/agent-api/door.json`). */
   file: string
   system: PlatformId
+  /**
+   * Schützt die Pipe nach dem Lauschen, bevor eine Anfrage gilt und die Datei entsteht; scheitert es, öffnet die Tür
+   * nicht. Der Zusammenbau gibt unter Windows `ownerOnlyPipeAccess` (16.4); Tests ohne bleiben bei der Vorgabe.
+   */
+  access?: PipeAccess
 }
 
 /** Windows weist `rename` ab (EPERM, EBUSY), solange ein anderer die Datei gerade liest; dann kurz erneut. */
@@ -65,14 +70,22 @@ function removeDoorFile(file: string, address: string): void {
   }
 }
 
-export function agentDoorHost({ file, system }: AgentDoorHostOptions): AgentDoorHost {
+/** Die Tür der App: unter Windows mit der Zugriffsliste nur für das eigene Konto (16.4), sonst Socket 0600. */
+export function agentDoorOptions(file: string, system: PlatformId): AgentDoorHostOptions {
+  return { file, system, ...(system === 'win32' && { access: ownerOnlyPipeAccess() }) }
+}
+
+export function agentDoorHost({ file, system, access }: AgentDoorHostOptions): AgentDoorHost {
+  const names = { system, pipeName: 'minimap-agent-api', folderPrefix: 'minimap-door', socketName: 'door.sock' }
+  // Die Adresse steht fest, bevor die Tür lauscht (P2-8); `open` lauscht genau dort.
+  const at = reserveLineAddress(names)
   return {
+    address: at.address,
     async open(answer): Promise<AgentDoorListener | { reason: 'failed' }> {
       const listening = await listenForLines({
-        system,
-        pipeName: 'minimap-agent-api',
-        folderPrefix: 'minimap-door',
-        socketName: 'door.sock',
+        ...names,
+        at,
+        ...(access && { secure: access }),
         maxLine: AGENT_DOOR_MAX_LINE,
         accept: () => ({ receive: answer })
       })

@@ -1,6 +1,7 @@
 /**
  * Der Server `minimap` der Agenten-API für die eigenen Sessions im Zusammenbau (agenten-zugriff/11): Claude nativ
- * bekommt ihn je Turn in `--mcp-config` (das Token je Turn gibt `withPrintSessionTokens`), Codex je App Server mit
+ * bekommt ihn je Turn in `--mcp-config` (das Token je Session, je Turn neu und an die Session gebunden, gibt
+ * `withPrintSessionTokens`), Codex je App Server mit
  * dem Token je Session, das mit dem Prozess endet. Beide nur, solange der Schalter `mcpServerMinimap` an ist und der
  * Ordner in einer offenen Umgebung liegt: Sonst gäbe es kein Token, und der Server antwortete nur `no-caller`.
  */

@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest'
 import { callerScope, createAgentApiGate, createSessionTokens, type OperationHandlers } from '@src/main/agent-api'
 import { composeAgentDoor } from '@src/main/app/agent-door-parts'
 import { AGENT_API_VERSION } from '@src/shared/agent-api/define-operation'
+import type { AgentDoorHost } from '@src/main/ports/agent-api-door'
 import { memoryAgentDoor } from '@tests/fakes/agent-door'
 import { clientId, EXAMPLE_OPERATIONS, U } from '@tests/support/agent-api-example'
 
@@ -46,6 +47,18 @@ describe('composeAgentDoor', () => {
     const { door, parts } = setup()
     await expect.poll(() => parts.address()).toBe('memory-door-1')
     expect(door.isOpen()).toBe(true)
+    expect(parts.variables()).toEqual({ MINIMAP_AGENT_DOOR: 'memory-door-1' })
+  })
+
+  it('nennt die Adresse schon, bevor die Tür lauscht: auch früh gestartete Sessions finden sie (P2-8)', () => {
+    const door = memoryAgentDoor()
+    let opened = false
+    const slow: AgentDoorHost = {
+      address: door.host.address,
+      open: (answer) => new Promise(() => void (opened = answer !== undefined))
+    }
+    const { parts } = setup({ ...door, host: slow })
+    expect(opened).toBe(true)
     expect(parts.variables()).toEqual({ MINIMAP_AGENT_DOOR: 'memory-door-1' })
   })
 

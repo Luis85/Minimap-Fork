@@ -74,9 +74,11 @@ export function withSessionTokens(pty: PtyPort, issue: SessionVariables): PtyPor
 }
 
 /**
- * Die Plattform, deren `printClaude` (Turns nativer und Hintergrund-Sessions) für die Dauer des Turns ein Token je
- * Session bekommt; es endet, wenn der Prozess endet. `runClaude` bleibt ohne: Was es startet (`claude --bg`), läuft
- * nach dem Aufruf weiter, sein Ende sieht dieser Teil nicht.
+ * Die Plattform, deren `printClaude` einem Turn mit Session (`agentSession`, Turns von Claude nativ) für seine Dauer
+ * das Token je Session gibt, gebunden an diese Session wie in der PTY; es endet mit dem Prozess, und der nächste Turn
+ * derselben Session bekommt ein neues. Prüfungen und Anmeldung nennen keine Session und bleiben ohne. Das Feld geht
+ * nicht an die Plattform weiter. `runClaude` bleibt ohne: Was es startet (`claude --bg`), läuft nach dem Aufruf
+ * weiter, sein Ende sieht dieser Teil nicht.
  */
 export function withPrintSessionTokens<P extends Pick<ClaudeProcess, 'printClaude'>>(
   platform: P,
@@ -86,8 +88,11 @@ export function withPrintSessionTokens<P extends Pick<ClaudeProcess, 'printClaud
   if (!printClaude) return platform
   return {
     ...platform,
-    printClaude: async (args, options, stdout) => {
-      const issued = options.cwd === undefined ? undefined : issue({ cwd: options.cwd })
+    printClaude: async (args, { agentSession, ...options }, stdout) => {
+      const issued =
+        options.cwd === undefined || agentSession === undefined
+          ? undefined
+          : issue({ cwd: options.cwd, sessionId: agentSession })
       if (!issued) return printClaude.call(platform, args, options, stdout)
       try {
         return await printClaude.call(

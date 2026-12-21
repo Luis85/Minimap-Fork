@@ -94,40 +94,46 @@ describe('Token je Session in der PTY', () => {
 })
 
 describe('Token je Session für Turns von claude -p (Claude nativ)', () => {
-  it('gilt für die Dauer des Turns und endet danach', async () => {
+  function printing(issue: ReturnType<typeof setup>['issue'], during?: (options: ClaudePrintOptions) => void) {
+    const seen: ClaudePrintOptions[] = []
+    const platform = withPrintSessionTokens(
+      {
+        async printClaude(_args: readonly string[], options: ClaudePrintOptions, _stdout: (text: string) => void) {
+          seen.push(options)
+          during?.(options)
+          return { exitCode: 0, stderr: '' }
+        }
+      },
+      issue
+    )
+    const options = (extra: Partial<ClaudePrintOptions> = {}): ClaudePrintOptions => ({
+      cwd: '/u',
+      stdin: '',
+      deadline: 1,
+      signal: new AbortController().signal,
+      env: { A: '1' },
+      ...extra
+    })
+    const print = (extra?: Partial<ClaudePrintOptions>) => platform.printClaude?.(['-p'], options(extra), () => {})
+    return { seen, print }
+  }
+
+  it('gilt an die Session gebunden für die Dauer des Turns und endet danach', async () => {
     const { issue, callerFor } = setup()
     let during: ReturnType<typeof callerFor> | undefined
-    let token: string | undefined
-    const platform = withPrintSessionTokens(
-      {
-        async printClaude(_args: readonly string[], options: ClaudePrintOptions, _stdout: (text: string) => void) {
-          token = options.env?.[AGENT_TOKEN_VARIABLE]
-          during = callerFor(token)
-          return { exitCode: 0, stderr: '' }
-        }
-      },
-      issue
-    )
-    const options = { cwd: '/u', stdin: '', deadline: 1, signal: new AbortController().signal, env: { A: '1' } }
-    await platform.printClaude?.(['-p'], options, () => {})
-    expect(during).toEqual({ kind: 'minimap-agent', agentId: 'minimap', environment: U })
-    expect(callerFor(token)).toEqual({ reason: 'access-revoked' })
+    const { seen, print } = printing(issue, (options) => (during = callerFor(options.env?.[AGENT_TOKEN_VARIABLE])))
+    await print({ agentSession: sid('s1') })
+    expect(seen.at(-1)).not.toHaveProperty('agentSession')
+    expect(during).toEqual({ kind: 'minimap-agent', agentId: 'minimap', sessionId: 's1', environment: U })
+    expect(callerFor(seen.at(-1)?.env?.[AGENT_TOKEN_VARIABLE])).toEqual({ reason: 'access-revoked' })
   })
 
-  it('ohne Ordner kein Token; ohne printClaude bleibt die Plattform, wie sie ist', async () => {
+  it('ohne Session oder ohne Ordner kein Token; ohne printClaude bleibt die Plattform, wie sie ist', async () => {
     const { issue } = setup()
-    let env: Readonly<Record<string, string>> | undefined
-    const platform = withPrintSessionTokens(
-      {
-        async printClaude(_args: readonly string[], options: ClaudePrintOptions, _stdout: (text: string) => void) {
-          env = options.env
-          return { exitCode: 0, stderr: '' }
-        }
-      },
-      issue
-    )
-    await platform.printClaude?.([], { stdin: '', deadline: 1, signal: new AbortController().signal }, () => {})
-    expect(env).toBeUndefined()
+    const { seen, print } = printing(issue)
+    await print()
+    await print({ cwd: undefined, agentSession: sid('s1') })
+    expect(seen.map((options) => options.env?.[AGENT_TOKEN_VARIABLE])).toEqual([undefined, undefined])
     const bare = {}
     expect(withPrintSessionTokens(bare, issue)).toBe(bare)
   })

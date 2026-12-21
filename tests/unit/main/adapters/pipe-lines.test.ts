@@ -5,10 +5,11 @@
 import { existsSync } from 'node:fs'
 import { connect, type Socket } from 'node:net'
 import { dirname } from 'node:path'
-import { afterEach, describe, expect, it } from 'vitest'
-import { listenForLines } from '@src/main/adapters/pipe-lines'
+import { afterEach, describe, expect, it, vi } from 'vitest'
+import { listenForLines, reserveLineAddress } from '@src/main/adapters/pipe-lines'
 
 const system = process.platform === 'win32' ? 'win32' : process.platform
+const names = { system, pipeName: 'minimap-test-lines', folderPrefix: 'mm-lines', socketName: 'l.sock' }
 const closers: (() => void)[] = []
 
 afterEach(() => {
@@ -71,6 +72,82 @@ describe('listenForLines', () => {
     socket.write(`"${'x'.repeat(40)}"\n`)
     await closed
     expect(socket.destroyed).toBe(true)
+  })
+
+  it('mit secure beantwortet die Pipe erst, wenn die Zugriffsliste steht (agenten-zugriff/16.4)', async () => {
+    let secured!: (ok: boolean) => void
+    const seen: unknown[] = []
+    const at = reserveLineAddress(names)
+    const listening = listenForLines({
+      ...names,
+      maxLine: 1_000,
+      at,
+      secure: () => new Promise<boolean>((done) => (secured = done)),
+      accept: () => ({ receive: (message) => seen.push(message) })
+    })
+    await vi.waitFor(() => expect(secured).toBeDefined())
+    const socket = await client(at.address)
+    const answers = lines(socket, 1)
+    socket.write('"früh"\n')
+    await new Promise((resolve) => setTimeout(resolve, 30))
+    expect(seen).toEqual([])
+    secured(true)
+    const pipe = await listening
+    if (!pipe) throw new Error('Pipe nicht offen')
+    closers.push(pipe.close)
+    expect(await answers).toEqual(['1'])
+    expect(seen).toEqual(['früh'])
+  })
+
+  it('scheitert secure, ist die Pipe zu, und keine Zeile kommt an', async () => {
+    const seen: unknown[] = []
+    const at = reserveLineAddress(names)
+    const listening = await listenForLines({
+      ...names,
+      maxLine: 1_000,
+      at,
+      secure: async () => false,
+      accept: () => ({ receive: (message) => seen.push(message) })
+    })
+    expect(listening).toBeUndefined()
+    const refused = await new Promise((done) => {
+      const socket = connect(at.address)
+      socket.on('error', () => done(true))
+      socket.on('connect', () => {
+        socket.write('"spät"\n')
+        socket.on('close', () => done(false))
+      })
+    })
+    expect(refused).toBe(true)
+    expect(seen).toEqual([])
+  })
+
+  it('eine stille Verbindung während secure endet geschlossen, ohne verworfenes Versprechen', async () => {
+    const rejections: unknown[] = []
+    const record = (reason: unknown) => rejections.push(reason)
+    process.on('unhandledRejection', record)
+    try {
+      const at = reserveLineAddress(names)
+      let silent: Socket | undefined
+      const listening = await listenForLines({
+        ...names,
+        maxLine: 1_000,
+        at,
+        secure: async (address) => {
+          silent = await client(address)
+          // Die Pipe soll die Verbindung angenommen haben, bevor `secure` scheitert.
+          await new Promise((resolve) => setTimeout(resolve, 50))
+          return false
+        },
+        accept: () => ({ receive: (message) => message })
+      })
+      expect(listening).toBeUndefined()
+      await vi.waitFor(() => expect(silent?.destroyed || silent?.readableEnded).toBe(true))
+      await new Promise((resolve) => setTimeout(resolve, 20))
+      expect(rejections).toEqual([])
+    } finally {
+      process.off('unhandledRejection', record)
+    }
   })
 
   it.skipIf(system === 'win32')('close löscht den eigenen Ordner des Sockets', async () => {
