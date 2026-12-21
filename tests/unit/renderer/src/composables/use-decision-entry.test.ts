@@ -1,6 +1,6 @@
 // Ticket 07: „Nächste Entscheidung“ öffnet reihum die nächste ausstehende Entscheidung, nicht beim Schreiben und nicht
-// während einer Komposition. Eine neue Entscheidung der aktiven Session öffnet die Seite ohne Fokusdiebstahl; im
-// Hintergrund, beim Schreiben oder mit offenem Dialog ändert sich nur der Zähler.
+// während einer Komposition. Eine neue Entscheidung öffnet die Seite nie von selbst, auch nicht für die aktive
+// Terminal-Session (Q97, Pro-Modus): nur der Zähler ändert sich.
 import { flushPromises } from '@vue/test-utils'
 import { afterEach, describe, expect, it } from 'vitest'
 import { defineComponent, h } from 'vue'
@@ -112,53 +112,33 @@ describe('Gehe zu → Nächste Entscheidung', () => {
   })
 })
 
-describe('Neue Entscheidung trifft ein', () => {
-  it('öffnet bei aktiver Session ohne Eingabe die Seite und lässt den Fokus, wo er war', async () => {
+describe('Neue Entscheidung trifft ein (Q97: im Terminal bleiben)', () => {
+  it('der aktiven Terminal-Session ohne Eingabe: Die Seite bleibt zu, der Fokus bleibt, nur der Zähler steigt', async () => {
     const { store, view, wrapper, arrive } = await setup([])
     await showSession('s1')
     const button = wrapper.get('#knopf').element as HTMLButtonElement
     button.focus()
     await arrive([item('i1')])
-    expect(view.page).toBe('decisions')
-    expect(store.chosen).toBe('i1')
+    expect(view.page).toBeUndefined()
+    expect(store.open).toBe(1)
     expect(document.activeElement).toBe(button)
   })
 
-  it('öffnet nichts für eine Session im Hintergrund; nur der Zähler steigt', async () => {
+  it('mit leerem Feld im Fokus: Die Seite bleibt zu, der Fokus bleibt im Feld', async () => {
+    const { view, wrapper, arrive } = await setup([])
+    await showSession('s1')
+    const field = wrapper.get('#feld').element as HTMLTextAreaElement
+    field.focus()
+    await arrive([item('i1')])
+    expect(view.page).toBeUndefined()
+    expect(document.activeElement).toBe(field)
+  })
+
+  it('für eine Session im Hintergrund: nur der Zähler steigt', async () => {
     const { store, view, arrive } = await setup([])
     await showSession('s2')
     await arrive([item('i1')])
     expect(view.page).toBeUndefined()
     expect(store.open).toBe(1)
-  })
-
-  it('öffnet nichts, solange im Feld geschrieben wird oder das Terminal den Fokus hat', async () => {
-    const { view, wrapper, arrive } = await setup([])
-    await showSession('s1')
-    const field = wrapper.get('#feld').element as HTMLTextAreaElement
-    field.value = 'Entwurf'
-    field.focus()
-    await arrive([item('i1')])
-    expect(view.page).toBeUndefined()
-    expect(document.activeElement).toBe(field)
-    ;(wrapper.get('#terminal').element as HTMLTextAreaElement).focus()
-    await arrive([item('i1'), item('i2')])
-    expect(view.page).toBeUndefined()
-  })
-
-  it('öffnet mit leerem Feld im Fokus; der Fokus bleibt im Feld', async () => {
-    const { view, wrapper, arrive } = await setup([])
-    await showSession('s1')
-    const field = wrapper.get('#feld').element as HTMLTextAreaElement
-    field.focus()
-    await arrive([item('i1')])
-    expect(view.page).toBe('decisions')
-    expect(document.activeElement).toBe(field)
-  })
-
-  it('öffnet nichts für die Fragen, die beim ersten Lesen schon da waren', async () => {
-    const { view } = await setup([item('i1')])
-    await showSession('s1')
-    expect(view.page).toBeUndefined()
   })
 })

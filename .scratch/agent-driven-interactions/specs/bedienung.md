@@ -4,7 +4,7 @@
 
 Der Ribbon zählt in dieser Umgebung alle offenen Entscheidungen, unabhängig von der Anzahl Sessions. „Später“ klappt ein, die Frage zählt weiter. Informationsseiten, abgelaufene Fragen und bereits abgegebene Antworten zählen nicht. „Zustellung ausstehend“ hat eine eigene Anzeige. Der Sessionstatus „braucht dich“ bleibt erhalten, solange mindestens ein Grund besteht. Die übrigen drei Sessionstatus folgen den bestehenden Regeln.
 
-Im nativen Chat ist der [Inhalt im Verlauf](chatverlauf.md) der primäre Einstieg. Der Composer bleibt erreichbar. Der Terminal-Reiter „Entscheidung“ zeigt bei mehreren Fragen zuerst die kompakte Auswahl. Eine neue Seite darf nur bei aktiver Session ohne Texteingabe, Auswahl oder offenen Dialog in den Vordergrund. Nie den Betriebssystemfokus stehlen. Der Wechsel zurück zum Terminal erhält den Entwurf. Die Kommunikationsleiste benutzt denselben Sessionkanal. Bei fehlendem Schreibrecht zeigt sie den Grund.
+Im nativen Chat ist der [Inhalt im Verlauf](chatverlauf.md) der primäre Einstieg. Der Composer bleibt erreichbar. Der Terminal-Reiter „Entscheidung“ zeigt bei mehreren Fragen zuerst die kompakte Auswahl. Eine neue Seite kommt nie von selbst in den Vordergrund: Bei einer Terminal-Session bleibt die App im Terminal ([Q97](entscheidungen.md)); die Frage ist über den Eintrag im Sessionkopf und den Zähler „Entscheidungen · n offen“ erreichbar. Nie den Betriebssystemfokus stehlen. Der Wechsel zurück zum Terminal erhält den Entwurf. Die Kommunikationsleiste benutzt denselben Sessionkanal. Bei fehlendem Schreibrecht zeigt sie den Grund.
 
 ## Geführte Ansicht, Quiz und Berichte
 
