@@ -4,21 +4,22 @@ id: "pr-feature-ollama-integration-69d7a9a"
 title: "Ollama als eigener Anbieter (ollama-integration)"
 stage: null
 owner: null
-collaborators: []
 claim:
   status: "open"
   since: null
+collaborators: []
+blocked_by: []
 arbeitsstand: null
 branch: "feature/ollama-integration"
 base: "main"
 worktree: null
 created_at: "2026-12-19T06:43:18Z"
-updated_at: "2026-12-20T14:24:08.570Z"
+updated_at: "2026-12-21T08:00:58.443Z"
 github:
   number: 126
   url: "https://github.com/MichaelKayos/Minimap/pull/126"
   node_id: "PR_kwDOWAAyNc8AAAABYOIJOg"
-  state: "open"
+  state: "merged"
   draft: false
   author: "Luis85"
   assignees: []
@@ -28,29 +29,30 @@ github:
   head_repository: "MichaelKayos/Minimap"
   cross_repository: false
   maintainer_can_modify: false
-  mergeable: "mergeable"
-  merge_state: "unstable"
+  mergeable: "unknown"
+  merge_state: "unknown"
   auto_merge: false
   review_decision: null
   review_requests: []
   reviews: []
   checks:
-    passing: 17
-    failing: 1
-    pending: 1
+    passing: 19
+    failing: 0
+    pending: 0
     skipped: 8
-    failing_names:
-      - "Plattform (windows)"
+    failing_names: []
   additions: 13923
   deletions: 461
   changed_files: 275
   commits: 100
+  comments: 0
   closing_issues: []
-  updated_at: "2026-12-20T14:10:54Z"
-  closed_at: null
-  merged_at: null
-  merged_by: null
-  synced_at: "2026-12-20T14:24:08.570Z"
+  created_at: "2026-12-19T06:43:18Z"
+  updated_at: "2026-12-20T14:33:38Z"
+  closed_at: "2026-12-20T14:33:36Z"
+  merged_at: "2026-12-20T14:33:36Z"
+  merged_by: "Luis85"
+  synced_at: "2026-12-21T08:00:58.443Z"
 ---
 
 # Ollama als eigener Anbieter (ollama-integration)

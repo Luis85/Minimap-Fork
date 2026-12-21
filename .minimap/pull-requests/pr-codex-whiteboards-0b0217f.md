@@ -2,18 +2,19 @@
 schema_version: 2
 id: "pr-codex-whiteboards-0b0217f"
 title: "Whiteboards: Clickdummy, Epic und Übergabe an den Autopilot"
-stage: null
+stage: "refinement"
 owner: null
-collaborators: []
 claim:
   status: "open"
   since: null
+collaborators: []
+blocked_by: []
 arbeitsstand: null
 branch: "codex/whiteboards"
 base: "main"
 worktree: null
 created_at: "2026-12-15T11:14:48Z"
-updated_at: "2026-12-20T14:24:19.395Z"
+updated_at: "2026-12-21T08:07:55.140Z"
 github:
   number: 79
   url: "https://github.com/MichaelKayos/Minimap/pull/79"
@@ -22,7 +23,8 @@ github:
   draft: true
   author: "Luis85"
   assignees: []
-  labels: []
+  labels:
+    - "stage:refinement"
   milestone: null
   head_sha: "77c279746158e9b2df6d683ed35b3616d7d9c933"
   head_repository: "MichaelKayos/Minimap"
@@ -44,17 +46,19 @@ github:
   deletions: 44831
   changed_files: 2950
   commits: 100
+  comments: 0
   closing_issues: []
-  updated_at: "2026-12-18T07:55:15Z"
+  created_at: "2026-12-15T11:14:48Z"
+  updated_at: "2026-12-21T08:07:53Z"
   closed_at: null
   merged_at: null
   merged_by: null
-  synced_at: "2026-12-20T14:24:19.395Z"
+  synced_at: "2026-12-21T08:07:55.140Z"
 ---
 
 # Whiteboards: Clickdummy, Epic und Übergabe an den Autopilot
 
-`pr-codex-whiteboards-0b0217f` · [#79](https://github.com/MichaelKayos/Minimap/pull/79) · Stufe: keine
+`pr-codex-whiteboards-0b0217f` · [#79](https://github.com/MichaelKayos/Minimap/pull/79) · Stufe: refinement
 
 ## Umfang
 

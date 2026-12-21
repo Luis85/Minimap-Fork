@@ -2,18 +2,19 @@
 schema_version: 2
 id: "pr-claude-composer-feature-f131915"
 title: "Composer als Feature im neuen Epic „User Interface“, mit Clickdummy des aktuellen Stands"
-stage: null
+stage: "design"
 owner: null
-collaborators: []
 claim:
   status: "open"
   since: null
+collaborators: []
+blocked_by: []
 arbeitsstand: null
 branch: "claude/composer-feature-clickdummy-aaafe1"
 base: "main"
 worktree: null
 created_at: "2026-12-18T05:25:46Z"
-updated_at: "2026-12-20T14:24:14.961Z"
+updated_at: "2026-12-21T08:05:26.948Z"
 github:
   number: 110
   url: "https://github.com/MichaelKayos/Minimap/pull/110"
@@ -22,14 +23,15 @@ github:
   draft: true
   author: "Luis85"
   assignees: []
-  labels: []
+  labels:
+    - "stage:design"
   milestone: null
   head_sha: "f4bc6dc6c9f214a0937f189d83bc737dc5e51041"
   head_repository: "MichaelKayos/Minimap"
   cross_repository: false
   maintainer_can_modify: false
-  mergeable: "unknown"
-  merge_state: "unknown"
+  mergeable: "conflicting"
+  merge_state: "dirty"
   auto_merge: false
   review_decision: null
   review_requests: []
@@ -44,17 +46,19 @@ github:
   deletions: 30
   changed_files: 26
   commits: 5
+  comments: 0
   closing_issues: []
-  updated_at: "2026-12-19T11:52:11Z"
+  created_at: "2026-12-18T05:25:46Z"
+  updated_at: "2026-12-21T08:05:25Z"
   closed_at: null
   merged_at: null
   merged_by: null
-  synced_at: "2026-12-20T14:24:14.961Z"
+  synced_at: "2026-12-21T08:05:26.948Z"
 ---
 
 # Composer als Feature im neuen Epic „User Interface“, mit Clickdummy des aktuellen Stands
 
-`pr-claude-composer-feature-f131915` · [#110](https://github.com/MichaelKayos/Minimap/pull/110) · Stufe: keine
+`pr-claude-composer-feature-f131915` · [#110](https://github.com/MichaelKayos/Minimap/pull/110) · Stufe: design
 
 ## Was
 

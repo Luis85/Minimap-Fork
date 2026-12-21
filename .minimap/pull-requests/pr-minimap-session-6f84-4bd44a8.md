@@ -2,18 +2,19 @@
 schema_version: 2
 id: "pr-minimap-session-6f84-4bd44a8"
 title: "Autopilot über Rechner hinweg: Plan, ADR 0029/0030, Tickets"
-stage: null
+stage: "refinement"
 owner: null
-collaborators: []
 claim:
   status: "open"
   since: null
+collaborators: []
+blocked_by: []
 arbeitsstand: null
 branch: "minimap/session-6f84"
 base: "main"
 worktree: null
 created_at: "2026-12-19T06:02:31Z"
-updated_at: "2026-12-20T14:24:10.220Z"
+updated_at: "2026-12-21T08:07:29.038Z"
 github:
   number: 125
   url: "https://github.com/MichaelKayos/Minimap/pull/125"
@@ -22,14 +23,15 @@ github:
   draft: true
   author: "Luis85"
   assignees: []
-  labels: []
+  labels:
+    - "stage:refinement"
   milestone: null
   head_sha: "d41ea207240e16dca06be7a2e498ad29d71562fb"
   head_repository: "MichaelKayos/Minimap"
   cross_repository: false
   maintainer_can_modify: false
-  mergeable: "unknown"
-  merge_state: "unknown"
+  mergeable: "conflicting"
+  merge_state: "dirty"
   auto_merge: false
   review_decision: null
   review_requests: []
@@ -44,17 +46,19 @@ github:
   deletions: 372
   changed_files: 176
   commits: 55
+  comments: 0
   closing_issues: []
-  updated_at: "2026-12-19T17:08:48Z"
+  created_at: "2026-12-19T06:02:31Z"
+  updated_at: "2026-12-21T08:07:27Z"
   closed_at: null
   merged_at: null
   merged_by: null
-  synced_at: "2026-12-20T14:24:10.220Z"
+  synced_at: "2026-12-21T08:07:29.038Z"
 ---
 
 # Autopilot über Rechner hinweg: Plan, ADR 0029/0030, Tickets
 
-`pr-minimap-session-6f84-4bd44a8` · [#125](https://github.com/MichaelKayos/Minimap/pull/125) · Stufe: keine
+`pr-minimap-session-6f84-4bd44a8` · [#125](https://github.com/MichaelKayos/Minimap/pull/125) · Stufe: refinement
 
 Grilling vom 2026-12-19 (Q85–Q115): Tickets auf einem Rechner schreiben, auf einem anderen – auch ohne Fenster – vom Autopilot umsetzen lassen.
 

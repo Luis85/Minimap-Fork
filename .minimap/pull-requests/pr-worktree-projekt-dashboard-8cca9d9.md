@@ -2,18 +2,19 @@
 schema_version: 2
 id: "pr-worktree-projekt-dashboard-8cca9d9"
 title: "projekt-dashboard: Research und Clickdummy (Entwurf)"
-stage: null
+stage: "design"
 owner: null
-collaborators: []
 claim:
   status: "open"
   since: null
+collaborators: []
+blocked_by: []
 arbeitsstand: null
 branch: "worktree-projekt-dashboard"
 base: "main"
 worktree: null
 created_at: "2026-12-14T01:02:18Z"
-updated_at: "2026-12-20T14:24:28.613Z"
+updated_at: "2026-12-21T08:05:52.300Z"
 github:
   number: 60
   url: "https://github.com/MichaelKayos/Minimap/pull/60"
@@ -22,14 +23,15 @@ github:
   draft: true
   author: "Luis85"
   assignees: []
-  labels: []
+  labels:
+    - "stage:design"
   milestone: null
   head_sha: "cf6bef46e1d8d7742566b7350cb3e9dd2a56f023"
   head_repository: "MichaelKayos/Minimap"
   cross_repository: false
   maintainer_can_modify: false
-  mergeable: "unknown"
-  merge_state: "unknown"
+  mergeable: "conflicting"
+  merge_state: "dirty"
   auto_merge: false
   review_decision: null
   review_requests: []
@@ -46,17 +48,19 @@ github:
   deletions: 43
   changed_files: 105
   commits: 25
+  comments: 0
   closing_issues: []
-  updated_at: "2026-12-18T08:43:48Z"
+  created_at: "2026-12-14T01:02:18Z"
+  updated_at: "2026-12-21T08:05:50Z"
   closed_at: null
   merged_at: null
   merged_by: null
-  synced_at: "2026-12-20T14:24:28.613Z"
+  synced_at: "2026-12-21T08:05:52.300Z"
 ---
 
 # projekt-dashboard: Research und Clickdummy (Entwurf)
 
-`pr-worktree-projekt-dashboard-8cca9d9` · [#60](https://github.com/MichaelKayos/Minimap/pull/60) · Stufe: keine
+`pr-worktree-projekt-dashboard-8cca9d9` · [#60](https://github.com/MichaelKayos/Minimap/pull/60) · Stufe: design
 
 > **Entwurf:** Der Clickdummy ist Runde 1 und muss noch weiter verfeinert werden. Dieser PR enthält keinen Produktcode.
 

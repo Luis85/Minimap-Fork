@@ -2,34 +2,36 @@
 schema_version: 2
 id: "pr-feature-user-manuals-d4c7021"
 title: "Handbuch in Minimap lesen, durchsuchen und aus der Arbeit heraus öffnen"
-stage: null
+stage: "in-development"
 owner: null
-collaborators: []
 claim:
   status: "open"
   since: null
+collaborators: []
+blocked_by: []
 arbeitsstand: null
 branch: "feature/user-manuals"
 base: "main"
 worktree: null
 created_at: "2026-12-18T04:38:04Z"
-updated_at: "2026-12-20T14:24:17.320Z"
+updated_at: "2026-12-21T08:04:35.618Z"
 github:
   number: 109
   url: "https://github.com/MichaelKayos/Minimap/pull/109"
   node_id: "PR_kwDOWAAyNc8AAAABX7e5Eg"
   state: "open"
-  draft: false
+  draft: true
   author: "Luis85"
   assignees: []
-  labels: []
+  labels:
+    - "stage:in-development"
   milestone: null
   head_sha: "65daea43ab28e067a1d4bd2e748379c2246ae5bc"
   head_repository: "MichaelKayos/Minimap"
   cross_repository: false
   maintainer_can_modify: false
-  mergeable: "unknown"
-  merge_state: "unknown"
+  mergeable: "conflicting"
+  merge_state: "dirty"
   auto_merge: false
   review_decision: null
   review_requests: []
@@ -44,17 +46,19 @@ github:
   deletions: 102
   changed_files: 118
   commits: 40
+  comments: 0
   closing_issues: []
-  updated_at: "2026-12-18T05:17:52Z"
+  created_at: "2026-12-18T04:38:04Z"
+  updated_at: "2026-12-21T08:04:33Z"
   closed_at: null
   merged_at: null
   merged_by: null
-  synced_at: "2026-12-20T14:24:17.320Z"
+  synced_at: "2026-12-21T08:04:35.618Z"
 ---
 
 # Handbuch in Minimap lesen, durchsuchen und aus der Arbeit heraus öffnen
 
-`pr-feature-user-manuals-d4c7021` · [#109](https://github.com/MichaelKayos/Minimap/pull/109) · Stufe: keine
+`pr-feature-user-manuals-d4c7021` · [#109](https://github.com/MichaelKayos/Minimap/pull/109) · Stufe: in-development
 
 ## Summary
 

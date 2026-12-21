@@ -2,18 +2,19 @@
 schema_version: 2
 id: "pr-codex-agent-driven-interactions-8738cb3"
 title: "Agent Driven Interactions – Spezifikation und interaktiver Clickdummy"
-stage: null
+stage: "design"
 owner: null
-collaborators: []
 claim:
   status: "open"
   since: null
+collaborators: []
+blocked_by: []
 arbeitsstand: null
 branch: "codex/agent-driven-interactions"
 base: "main"
 worktree: null
 created_at: "2026-12-15T07:08:25Z"
-updated_at: "2026-12-20T14:24:21.387Z"
+updated_at: "2026-12-21T08:05:36.006Z"
 github:
   number: 75
   url: "https://github.com/MichaelKayos/Minimap/pull/75"
@@ -22,7 +23,8 @@ github:
   draft: true
   author: "Luis85"
   assignees: []
-  labels: []
+  labels:
+    - "stage:design"
   milestone: null
   head_sha: "3b5325da95b579d3463ea916515e9d06b4cf5dc3"
   head_repository: "MichaelKayos/Minimap"
@@ -44,17 +46,19 @@ github:
   deletions: 186
   changed_files: 345
   commits: 100
+  comments: 0
   closing_issues: []
-  updated_at: "2026-12-18T19:43:27Z"
+  created_at: "2026-12-15T07:08:25Z"
+  updated_at: "2026-12-21T08:05:34Z"
   closed_at: null
   merged_at: null
   merged_by: null
-  synced_at: "2026-12-20T14:24:21.387Z"
+  synced_at: "2026-12-21T08:05:36.006Z"
 ---
 
 # Agent Driven Interactions – Spezifikation und interaktiver Clickdummy
 
-`pr-codex-agent-driven-interactions-8738cb3` · [#75](https://github.com/MichaelKayos/Minimap/pull/75) · Stufe: keine
+`pr-codex-agent-driven-interactions-8738cb3` · [#75](https://github.com/MichaelKayos/Minimap/pull/75) · Stufe: design
 
 ## Summary
 

@@ -2,18 +2,19 @@
 schema_version: 2
 id: "pr-claude-routinen-e960aab"
 title: "Routinen: Spec, ADR 0043 und Tickets"
-stage: null
+stage: "refinement"
 owner: null
-collaborators: []
 claim:
   status: "open"
   since: null
+collaborators: []
+blocked_by: []
 arbeitsstand: null
 branch: "claude/routinen"
 base: "main"
 worktree: null
 created_at: "2026-12-20T12:29:53Z"
-updated_at: "2026-12-20T14:23:39.112Z"
+updated_at: "2026-12-21T08:06:03.219Z"
 github:
   number: 285
   url: "https://github.com/MichaelKayos/Minimap/pull/285"
@@ -22,7 +23,8 @@ github:
   draft: true
   author: "Luis85"
   assignees: []
-  labels: []
+  labels:
+    - "stage:refinement"
   milestone: null
   head_sha: "3cb2d654ed4c8b86f75cb5e474796310936305d7"
   head_repository: "MichaelKayos/Minimap"
@@ -38,23 +40,25 @@ github:
     passing: 3
     failing: 0
     pending: 0
-    skipped: 14
+    skipped: 19
     failing_names: []
   additions: 367
   deletions: 0
   changed_files: 10
   commits: 2
+  comments: 0
   closing_issues: []
-  updated_at: "2026-12-20T12:34:30Z"
+  created_at: "2026-12-20T12:29:53Z"
+  updated_at: "2026-12-21T08:06:01Z"
   closed_at: null
   merged_at: null
   merged_by: null
-  synced_at: "2026-12-20T14:23:39.112Z"
+  synced_at: "2026-12-21T08:06:03.219Z"
 ---
 
 # Routinen: Spec, ADR 0043 und Tickets
 
-`pr-claude-routinen-e960aab` · [#285](https://github.com/MichaelKayos/Minimap/pull/285) · Stufe: keine
+`pr-claude-routinen-e960aab` · [#285](https://github.com/MichaelKayos/Minimap/pull/285) · Stufe: refinement
 
 Entwurf des Features **Routinen** aus dem Grilling: wiederkehrende Projektaufgaben mit einer zuständigen Person (oder einem Agenten), als Markdown mit Frontmatter in `.minimap/routines/`, mit dem Repository geteilt.
 

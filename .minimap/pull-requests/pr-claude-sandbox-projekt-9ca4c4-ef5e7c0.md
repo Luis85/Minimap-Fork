@@ -2,18 +2,19 @@
 schema_version: 2
 id: "pr-claude-sandbox-projekt-9ca4c4-ef5e7c0"
 title: "Sandbox-Projekt: Spec, Tickets, ADR 0039 und Clickdummy"
-stage: null
+stage: "refinement"
 owner: null
-collaborators: []
 claim:
   status: "open"
   since: null
+collaborators: []
+blocked_by: []
 arbeitsstand: null
 branch: "claude/sandbox-projekt-9ca4c4"
 base: "main"
 worktree: null
 created_at: "2026-12-20T07:57:16Z"
-updated_at: "2026-12-20T14:23:48.274Z"
+updated_at: "2026-12-21T08:06:34.086Z"
 github:
   number: 278
   url: "https://github.com/MichaelKayos/Minimap/pull/278"
@@ -22,7 +23,8 @@ github:
   draft: true
   author: "Luis85"
   assignees: []
-  labels: []
+  labels:
+    - "stage:refinement"
   milestone: null
   head_sha: "512b49b2d23f6f315e608d1f5cacb988a4ffd880"
   head_repository: "MichaelKayos/Minimap"
@@ -38,23 +40,25 @@ github:
     passing: 11
     failing: 0
     pending: 0
-    skipped: 12
+    skipped: 16
     failing_names: []
   additions: 1080
   deletions: 0
   changed_files: 21
   commits: 3
+  comments: 0
   closing_issues: []
-  updated_at: "2026-12-20T07:57:16Z"
+  created_at: "2026-12-20T07:57:16Z"
+  updated_at: "2026-12-21T08:06:32Z"
   closed_at: null
   merged_at: null
   merged_by: null
-  synced_at: "2026-12-20T14:23:48.274Z"
+  synced_at: "2026-12-21T08:06:34.086Z"
 ---
 
 # Sandbox-Projekt: Spec, Tickets, ADR 0039 und Clickdummy
 
-`pr-claude-sandbox-projekt-9ca4c4-ef5e7c0` · [#278](https://github.com/MichaelKayos/Minimap/pull/278) · Stufe: keine
+`pr-claude-sandbox-projekt-9ca4c4-ef5e7c0` · [#278](https://github.com/MichaelKayos/Minimap/pull/278) · Stufe: refinement
 
 ## Was
 

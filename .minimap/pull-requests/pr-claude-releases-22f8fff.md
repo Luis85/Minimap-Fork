@@ -2,18 +2,19 @@
 schema_version: 2
 id: "pr-claude-releases-22f8fff"
 title: "Releases: Spec, ADR 0042 und Tickets"
-stage: null
+stage: "refinement"
 owner: null
-collaborators: []
 claim:
   status: "open"
   since: null
+collaborators: []
+blocked_by: []
 arbeitsstand: null
 branch: "claude/releases"
 base: "main"
 worktree: null
 created_at: "2026-12-20T12:25:54Z"
-updated_at: "2026-12-20T14:23:40.799Z"
+updated_at: "2026-12-21T08:06:14.530Z"
 github:
   number: 284
   url: "https://github.com/MichaelKayos/Minimap/pull/284"
@@ -22,7 +23,8 @@ github:
   draft: true
   author: "Luis85"
   assignees: []
-  labels: []
+  labels:
+    - "stage:refinement"
   milestone: null
   head_sha: "d18146085923bd911c73dc641e539811e5fca34c"
   head_repository: "MichaelKayos/Minimap"
@@ -38,23 +40,25 @@ github:
     passing: 3
     failing: 0
     pending: 0
-    skipped: 14
+    skipped: 20
     failing_names: []
   additions: 387
   deletions: 0
   changed_files: 9
   commits: 2
+  comments: 0
   closing_issues: []
-  updated_at: "2026-12-20T12:34:23Z"
+  created_at: "2026-12-20T12:25:54Z"
+  updated_at: "2026-12-21T08:06:12Z"
   closed_at: null
   merged_at: null
   merged_by: null
-  synced_at: "2026-12-20T14:23:40.799Z"
+  synced_at: "2026-12-21T08:06:14.530Z"
 ---
 
 # Releases: Spec, ADR 0042 und Tickets
 
-`pr-claude-releases-22f8fff` · [#284](https://github.com/MichaelKayos/Minimap/pull/284) · Stufe: keine
+`pr-claude-releases-22f8fff` · [#284](https://github.com/MichaelKayos/Minimap/pull/284) · Stufe: refinement
 
 Entwurf des Features **Releases** aus dem Grilling: Releases planen und festhalten (Version, Name, geplantes und tatsächliches Datum, Status) und ihren Umfang aus Epics, Features und Tickets bilden.
 

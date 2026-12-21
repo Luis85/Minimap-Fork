@@ -2,18 +2,19 @@
 schema_version: 2
 id: "pr-claude-workflows-als-skills-0539178"
 title: "workflows: Workflows als Skills (Plan, ADR 0035, Tickets) und Clickdummy mit Projekt-Skills"
-stage: null
+stage: "in-development"
 owner: "Luis85"
-collaborators: []
 claim:
   status: "claimed"
   since: "2026-12-20T09:37:50.906Z"
+collaborators: []
+blocked_by: []
 arbeitsstand: null
 branch: "claude/workflows-als-skills-6e7bc2"
 base: "main"
 worktree: ".claude/worktrees/agent-harness-freehand-b64312"
 created_at: "2026-12-20T07:29:32Z"
-updated_at: "2026-12-21T03:47:55.255Z"
+updated_at: "2026-12-21T08:04:20.927Z"
 github:
   number: 276
   url: "https://github.com/MichaelKayos/Minimap/pull/276"
@@ -25,39 +26,44 @@ github:
   labels:
     - "claimed"
     - "owner:Luis85"
+    - "stage:in-development"
     - "ready-for-feedback"
   milestone: null
-  head_sha: "a2181fef858ee4f189f63ecfd2396b70bd815dbf"
+  head_sha: "8c47f7e36b63bcb672df8988f29251e11569818a"
   head_repository: "MichaelKayos/Minimap"
   cross_repository: false
   maintainer_can_modify: false
-  mergeable: "unknown"
-  merge_state: "unknown"
+  mergeable: "mergeable"
+  merge_state: "unstable"
   auto_merge: false
   review_decision: null
   review_requests: []
   reviews: []
   checks:
-    passing: 0
-    failing: 0
+    passing: 1
+    failing: 2
     pending: 0
-    skipped: 0
-    failing_names: []
-  additions: 15369
-  deletions: 185
-  changed_files: 213
-  commits: 97
+    skipped: 19
+    failing_names:
+      - "Schnellprüfung / Format, oxlint, fallow und Typprüfung"
+      - "CI grün"
+  additions: 18353
+  deletions: 237
+  changed_files: 244
+  commits: 100
+  comments: 1
   closing_issues: []
-  updated_at: "2026-12-21T03:47:53Z"
+  created_at: "2026-12-20T07:29:32Z"
+  updated_at: "2026-12-21T08:04:19Z"
   closed_at: null
   merged_at: null
   merged_by: null
-  synced_at: "2026-12-21T03:47:55.255Z"
+  synced_at: "2026-12-21T08:04:20.927Z"
 ---
 
 # workflows: Workflows als Skills (Plan, ADR 0035, Tickets) und Clickdummy mit Projekt-Skills
 
-`pr-claude-workflows-als-skills-0539178` · [#276](https://github.com/MichaelKayos/Minimap/pull/276) · Stufe: keine
+`pr-claude-workflows-als-skills-0539178` · [#276](https://github.com/MichaelKayos/Minimap/pull/276) · Stufe: in-development
 
 ## Worum es geht
 
@@ -111,3 +117,7 @@ Clickdummy: alle 17 Workflows bestehen `validate()`; die Skill-Workflows laufen 
 🤖 Generated with [Claude Code](https://claude.com/claude-code)
 
 ## Übergaben
+
+## Kommentare auf GitHub
+
+- 2026-12-20 · Luis85 · ## Zwischenstand zur Rückmeldung · `0c030ed10` ([Link](https://github.com/MichaelKayos/Minimap/pull/276#issuecomment-7891409794))

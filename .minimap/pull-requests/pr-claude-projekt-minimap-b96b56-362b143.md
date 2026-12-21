@@ -2,18 +2,19 @@
 schema_version: 2
 id: "pr-claude-projekt-minimap-b96b56-362b143"
 title: "Projektkarte: Spec, Clickdummy, Tickets 02–08, ADR 0036"
-stage: null
+stage: "refinement"
 owner: null
-collaborators: []
 claim:
   status: "open"
   since: null
+collaborators: []
+blocked_by: []
 arbeitsstand: null
 branch: "claude/projekt-minimap-b96b56"
 base: "main"
 worktree: null
 created_at: "2026-12-20T06:22:36Z"
-updated_at: "2026-12-20T14:23:55.205Z"
+updated_at: "2026-12-21T08:06:51.349Z"
 github:
   number: 268
   url: "https://github.com/MichaelKayos/Minimap/pull/268"
@@ -22,7 +23,8 @@ github:
   draft: true
   author: "Luis85"
   assignees: []
-  labels: []
+  labels:
+    - "stage:refinement"
   milestone: null
   head_sha: "2058a44da961e4dfa87b7bf790b9a524e51bf564"
   head_repository: "MichaelKayos/Minimap"
@@ -38,23 +40,25 @@ github:
     passing: 11
     failing: 0
     pending: 0
-    skipped: 12
+    skipped: 16
     failing_names: []
   additions: 2485
   deletions: 0
   changed_files: 25
   commits: 4
+  comments: 0
   closing_issues: []
-  updated_at: "2026-12-20T06:22:36Z"
+  created_at: "2026-12-20T06:22:36Z"
+  updated_at: "2026-12-21T08:06:49Z"
   closed_at: null
   merged_at: null
   merged_by: null
-  synced_at: "2026-12-20T14:23:55.205Z"
+  synced_at: "2026-12-21T08:06:51.349Z"
 ---
 
 # Projektkarte: Spec, Clickdummy, Tickets 02–08, ADR 0036
 
-`pr-claude-projekt-minimap-b96b56-362b143` · [#268](https://github.com/MichaelKayos/Minimap/pull/268) · Stufe: keine
+`pr-claude-projekt-minimap-b96b56-362b143` · [#268](https://github.com/MichaelKayos/Minimap/pull/268) · Stufe: refinement
 
 ## Worum es geht
 

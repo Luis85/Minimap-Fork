@@ -2,18 +2,19 @@
 schema_version: 2
 id: "pr-claude-agent-harness-freehand-a74e172"
 title: "Epic Agent Harness mit Bereichen und Tickets"
-stage: null
+stage: "refinement"
 owner: null
-collaborators: []
 claim:
   status: "open"
   since: null
+collaborators: []
+blocked_by: []
 arbeitsstand: null
 branch: "claude/agent-harness-freehand-b64312"
-base: "feature/ollama-integration"
+base: "main"
 worktree: null
 created_at: "2026-12-18T08:45:21Z"
-updated_at: "2026-12-20T14:24:11.869Z"
+updated_at: "2026-12-21T08:07:39.327Z"
 github:
   number: 115
   url: "https://github.com/MichaelKayos/Minimap/pull/115"
@@ -22,39 +23,42 @@ github:
   draft: true
   author: "Luis85"
   assignees: []
-  labels: []
+  labels:
+    - "stage:refinement"
   milestone: null
-  head_sha: "1da37e0c30940f356d20c43321c79ec037634ee3"
+  head_sha: "4e0dd469a4cbaa1cbc97fce7e49cd933896f9bdd"
   head_repository: "MichaelKayos/Minimap"
   cross_repository: false
   maintainer_can_modify: false
-  mergeable: "conflicting"
-  merge_state: "dirty"
+  mergeable: "mergeable"
+  merge_state: "clean"
   auto_merge: false
   review_decision: null
   review_requests: []
   reviews: []
   checks:
-    passing: 0
+    passing: 13
     failing: 0
     pending: 0
-    skipped: 0
+    skipped: 18
     failing_names: []
-  additions: 65526
-  deletions: 875
-  changed_files: 874
-  commits: 100
+  additions: 3485
+  deletions: 15
+  changed_files: 63
+  commits: 21
+  comments: 1
   closing_issues: []
-  updated_at: "2026-12-20T07:27:54Z"
+  created_at: "2026-12-18T08:45:21Z"
+  updated_at: "2026-12-21T08:07:37Z"
   closed_at: null
   merged_at: null
   merged_by: null
-  synced_at: "2026-12-20T14:24:11.869Z"
+  synced_at: "2026-12-21T08:07:39.327Z"
 ---
 
 # Epic Agent Harness mit Bereichen und Tickets
 
-`pr-claude-agent-harness-freehand-a74e172` · [#115](https://github.com/MichaelKayos/Minimap/pull/115) · Stufe: keine
+`pr-claude-agent-harness-freehand-a74e172` · [#115](https://github.com/MichaelKayos/Minimap/pull/115) · Stufe: refinement
 
 ## Summary
 
@@ -93,6 +97,25 @@ Nur Markdown und ein neuer Eintrag in `.minimap/workflow.json`. `always-on-agent
 
 Der Autopilot-Bereich erscheint unter dem neuen Epic. Offene Punkte: `always-on-agents/07` und `workflows/14` sind freigegeben, stehen aber noch auf `ready-for-agent`; nicht geändert.
 
+## Bezug zu #280 (Agenten-Zugriff)
+
+Damit nichts doppelt gebaut wird, ist je Anliegen ein Besitzer festgehalten (Zeilen „Bezug“/„Abgrenzung“ in den Tickets, Gegenstück in `.scratch/agenten-zugriff/spec.md` von #280):
+
+| Anliegen | Besitzer | Anderer Teil |
+| --- | --- | --- |
+| Werkzeuge in nativen Claude-Sessions, `--safe-mode` | agentenwerkzeuge/04 hier | #280 (agenten-zugriff/11) gibt `minimap` über `--mcp-config` und wartet auf 04: Spike 01 zeigt, dass `--safe-mode` den Server weglässt |
+| Register der Werkzeuge | #280 (ADR 0034, Katalog der Agenten-API) für Minimaps eigene | agentenwerkzeuge/03 nur für gebaute und fremde |
+| Recht eines Werkzeugs | agentenwerkzeuge/02 | rechnet mit der Stufe des Aufrufers aus #280 |
+| Verhaltensmodell, H2 | agent-harness H2 hier | #280 schlägt in M4 eine Erweiterung vor, Entscheidung in aap/69 |
+| Umgebung gestarteter Sessions | security/11 | #280 trägt `MINIMAP_AGENT_TOKEN`, `MINIMAP_CLIENT_TOKEN`, `MINIMAP_AGENT_DOOR` in `ENV_HANDOFFS` ein |
+| Identität | aap/68 | `Caller` aus #280 ist ein gebauter Verbraucher |
+| „Harness“ | dieser PR (das Ganze) | #280 nennt sein Modul `agents/thought` |
+
+
 🤖 Generated with [Claude Code](https://claude.com/claude-code)
 
 ## Übergaben
+
+## Kommentare auf GitHub
+
+- 2026-12-19 · Luis85 · Hinweis aus dem Bereich `ollama-integration` (Draft-PR #126) für das Grilling agent-harness/01: ([Link](https://github.com/MichaelKayos/Minimap/pull/115#issuecomment-7862609261))

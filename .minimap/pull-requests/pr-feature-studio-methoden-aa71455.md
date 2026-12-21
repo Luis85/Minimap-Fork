@@ -2,18 +2,19 @@
 schema_version: 2
 id: "pr-feature-studio-methoden-aa71455"
 title: "Studio-Methoden: Grilling zu Deliverables, Methoden und Artefakten"
-stage: null
+stage: "design"
 owner: null
-collaborators: []
 claim:
   status: "open"
   since: null
+collaborators: []
+blocked_by: []
 arbeitsstand: null
 branch: "feature/studio-methoden"
 base: "main"
 worktree: null
 created_at: "2026-12-19T10:27:31Z"
-updated_at: "2026-12-20T14:24:02.587Z"
+updated_at: "2026-12-21T08:05:14.985Z"
 github:
   number: 163
   url: "https://github.com/MichaelKayos/Minimap/pull/163"
@@ -22,14 +23,15 @@ github:
   draft: true
   author: "Luis85"
   assignees: []
-  labels: []
+  labels:
+    - "stage:design"
   milestone: null
   head_sha: "d6d6048dba744ff71c8d223c9885dd5eb8c38ab7"
   head_repository: "MichaelKayos/Minimap"
   cross_repository: false
   maintainer_can_modify: false
-  mergeable: "unknown"
-  merge_state: "unknown"
+  mergeable: "mergeable"
+  merge_state: "clean"
   auto_merge: false
   review_decision: null
   review_requests: []
@@ -38,23 +40,25 @@ github:
     passing: 11
     failing: 0
     pending: 0
-    skipped: 12
+    skipped: 14
     failing_names: []
   additions: 2904
   deletions: 0
   changed_files: 17
   commits: 3
+  comments: 0
   closing_issues: []
-  updated_at: "2026-12-19T11:02:43Z"
+  created_at: "2026-12-19T10:27:31Z"
+  updated_at: "2026-12-21T08:05:12Z"
   closed_at: null
   merged_at: null
   merged_by: null
-  synced_at: "2026-12-20T14:24:02.587Z"
+  synced_at: "2026-12-21T08:05:14.985Z"
 ---
 
 # Studio-Methoden: Grilling zu Deliverables, Methoden und Artefakten
 
-`pr-feature-studio-methoden-aa71455` · [#163](https://github.com/MichaelKayos/Minimap/pull/163) · Stufe: keine
+`pr-feature-studio-methoden-aa71455` · [#163](https://github.com/MichaelKayos/Minimap/pull/163) · Stufe: design
 
 ## Worum es geht
 

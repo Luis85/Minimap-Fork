@@ -2,18 +2,19 @@
 schema_version: 2
 id: "pr-claude-native-sessions-display-35fdfff"
 title: "native-agent-sessions: Reiter Umgebung (Clickdummy, Tickets 57–59)"
-stage: null
+stage: "refinement"
 owner: null
-collaborators: []
 claim:
   status: "open"
   since: null
+collaborators: []
+blocked_by: []
 arbeitsstand: null
 branch: "claude/native-sessions-display-aaa928"
 base: "main"
 worktree: null
 created_at: "2026-12-19T11:34:25Z"
-updated_at: "2026-12-20T14:24:00.427Z"
+updated_at: "2026-12-21T08:07:12.665Z"
 github:
   number: 165
   url: "https://github.com/MichaelKayos/Minimap/pull/165"
@@ -22,14 +23,15 @@ github:
   draft: true
   author: "Luis85"
   assignees: []
-  labels: []
+  labels:
+    - "stage:refinement"
   milestone: null
   head_sha: "5e220b2a7c736a9152bd8aaf77526e5dd4ec9f80"
   head_repository: "MichaelKayos/Minimap"
   cross_repository: false
   maintainer_can_modify: false
-  mergeable: "unknown"
-  merge_state: "unknown"
+  mergeable: "mergeable"
+  merge_state: "clean"
   auto_merge: false
   review_decision: null
   review_requests: []
@@ -38,23 +40,25 @@ github:
     passing: 11
     failing: 0
     pending: 0
-    skipped: 12
+    skipped: 14
     failing_names: []
   additions: 827
   deletions: 0
   changed_files: 10
   commits: 4
+  comments: 0
   closing_issues: []
-  updated_at: "2026-12-19T11:34:25Z"
+  created_at: "2026-12-19T11:34:25Z"
+  updated_at: "2026-12-21T08:07:09Z"
   closed_at: null
   merged_at: null
   merged_by: null
-  synced_at: "2026-12-20T14:24:00.427Z"
+  synced_at: "2026-12-21T08:07:12.665Z"
 ---
 
 # native-agent-sessions: Reiter Umgebung (Clickdummy, Tickets 57–59)
 
-`pr-claude-native-sessions-display-35fdfff` · [#165](https://github.com/MichaelKayos/Minimap/pull/165) · Stufe: keine
+`pr-claude-native-sessions-display-35fdfff` · [#165](https://github.com/MichaelKayos/Minimap/pull/165) · Stufe: refinement
 
 ## Worum es geht
 

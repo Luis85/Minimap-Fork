@@ -2,18 +2,19 @@
 schema_version: 2
 id: "pr-claude-mehrere-konten-b9ebbe-d0c161f"
 title: "Mehrere Konten: Recherche, Entwurf und Tickets"
-stage: null
+stage: "refinement"
 owner: null
-collaborators: []
 claim:
   status: "open"
   since: null
+collaborators: []
+blocked_by: []
 arbeitsstand: null
 branch: "claude/mehrere-konten-b9ebbe"
 base: "main"
 worktree: null
 created_at: "2026-12-20T06:22:10Z"
-updated_at: "2026-12-20T14:23:58.156Z"
+updated_at: "2026-12-21T08:07:01.704Z"
 github:
   number: 267
   url: "https://github.com/MichaelKayos/Minimap/pull/267"
@@ -22,7 +23,8 @@ github:
   draft: true
   author: "Luis85"
   assignees: []
-  labels: []
+  labels:
+    - "stage:refinement"
   milestone: null
   head_sha: "3e23a2ee7fc578dc57242e695e4cf845ca03023b"
   head_repository: "MichaelKayos/Minimap"
@@ -38,23 +40,25 @@ github:
     passing: 11
     failing: 0
     pending: 0
-    skipped: 12
+    skipped: 16
     failing_names: []
   additions: 1999
   deletions: 0
   changed_files: 29
   commits: 4
+  comments: 0
   closing_issues: []
-  updated_at: "2026-12-20T08:11:27Z"
+  created_at: "2026-12-20T06:22:10Z"
+  updated_at: "2026-12-21T08:06:59Z"
   closed_at: null
   merged_at: null
   merged_by: null
-  synced_at: "2026-12-20T14:23:58.156Z"
+  synced_at: "2026-12-21T08:07:01.704Z"
 ---
 
 # Mehrere Konten: Recherche, Entwurf und Tickets
 
-`pr-claude-mehrere-konten-b9ebbe-d0c161f` · [#267](https://github.com/MichaelKayos/Minimap/pull/267) · Stufe: keine
+`pr-claude-mehrere-konten-b9ebbe-d0c161f` · [#267](https://github.com/MichaelKayos/Minimap/pull/267) · Stufe: refinement
 
 ## Mehrere Konten: Recherche, Entwurf und Tickets
 
