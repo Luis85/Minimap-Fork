@@ -163,7 +163,15 @@ export function createPersonalGit(
   local = () => userInfo().username
 ): PersonalGit {
   const run = git(platform)
+  const inFlight = new Map<string, Promise<PrResult<PersonalTarget>>>()
   return {
+    once(project, operation) {
+      const previous = inFlight.get(project)
+      if (previous) return previous
+      const next = operation().finally(() => inFlight.delete(project))
+      inFlight.set(project, next)
+      return next
+    },
     async username() {
       const value = (await login().catch(() => undefined)) ?? local()
       return value

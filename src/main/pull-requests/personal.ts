@@ -17,7 +17,6 @@ const binding = v.object({ username: v.string(), contextId: v.string(), id: v.st
 type Binding = v.InferOutput<typeof binding>
 const unavailable = { reason: 'unavailable' } as const
 const conflict = { reason: 'conflict' } as const
-const flights = new WeakMap<PersonalGit, Map<string, Promise<Result>>>()
 
 async function version(parts: PrParts, path: AbsolutePath, id: string) {
   const entry = childEntry(ROOT_ENTRY, '.minimap', 'pull-requests', id + '.md')
@@ -118,13 +117,7 @@ export async function ensurePersonal(parts: PrParts, root: AbsolutePath, service
     const bound = await parts.workContexts.projectId(root)
     if (!('value' in bound)) return unavailable
     const key = 'workspace:' + bound.value
-    const running = flights.get(git) ?? new Map<string, Promise<Result>>()
-    flights.set(git, running)
-    const existing = running.get(key)
-    if (existing) return await existing
-    const pending = resolve({ root, parts, git, key, service }).finally(() => running.delete(key))
-    running.set(key, pending)
-    return await pending
+    return await git.once(key, () => resolve({ root, parts, git, key, service }))
   } catch {
     return unavailable
   }
