@@ -155,6 +155,8 @@ it('behält nach Neustart den eingerichteten Stand auch bei geändertem Login un
     expect(ok(await resume()).sync).toBe('dirty')
     parts.workContexts.assignments = async () => ({ value: [] })
     expect(await resume()).toEqual({ reason: 'conflict' })
+    restarted.ports.prPersonalGit.checkout = async () => ({ reason: 'unsupported' })
+    expect(await resume()).toEqual({ reason: 'unavailable' })
   } finally {
     await rm(folder, { recursive: true, force: true })
   }
@@ -209,3 +211,18 @@ it('bindet ohne GitHub einen bereits vorhandenen persönlichen Branch an genau e
     await rm(folder, { recursive: true, force: true })
   }
 }, 90000)
+
+it('sperrt bei Git-Timeout auch Unterordner eines Repositorys und verknüpfte Worktrees', async () => {
+  const folder = await realpath(await mkdtemp(join(tmpdir(), 'minimap-workspace-timeout-')))
+  try {
+    const adapter = createPersonalGit({ runGit: async () => ({ reason: 'timeout' }) }, async () => undefined)
+    const child = join(folder, 'unterordner')
+    await mkdir(child)
+    await writeFile(join(folder, '.git'), 'gitdir: ../main/.git/worktrees/test')
+    for (const path of [folder, child]) {
+      expect(await adapter.checkout(absolutePath(path), 'Tester')).toEqual({ reason: 'unavailable' })
+    }
+  } finally {
+    await rm(folder, { recursive: true, force: true })
+  }
+})

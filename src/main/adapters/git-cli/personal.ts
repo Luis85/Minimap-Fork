@@ -72,9 +72,23 @@ async function absent(path: string) {
   }
 }
 
+// Nur ein nachweislich Git-freier Ordner darf ohne persönlichen Arbeitsstand geöffnet werden.
+async function withoutRepository(root: AbsolutePath) {
+  let folder = await realpath(root)
+  if (!(await lstat(folder)).isDirectory()) return false
+  for (;;) {
+    if (!(await absent(join(folder, '.git')))) return false
+    const parent = dirname(folder)
+    if (parent === folder) return true
+    folder = parent
+  }
+}
+
 async function checkout(run: GitCall, root: AbsolutePath, user: string): Promise<PrResult<AbsolutePath>> {
   if (!/^[a-zA-Z0-9_][a-zA-Z0-9_-]{0,80}$/.test(user)) return { reason: 'invalid' }
-  if ((await run(root, ['rev-parse', '--is-inside-work-tree']))?.trim() !== 'true') return { reason: 'unsupported' }
+  const inside = (await run(root, ['rev-parse', '--is-inside-work-tree']))?.trim()
+  if (inside === undefined && (await withoutRepository(root))) return { reason: 'unsupported' }
+  if (inside !== 'true') return failure
   const main = await hash(run, root, 'refs/heads/main')
   if (!main) return { reason: 'missing' }
   if (!(await safeConfig(run, root))) return blocked
