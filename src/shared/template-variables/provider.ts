@@ -7,7 +7,7 @@ export const providerVariables: readonly TemplateVariable[] = [
     names: { de: 'anbieter', en: 'provider' },
     description: 'provider',
     context: 'provider',
-    uses: [{ use: 'start' }],
+    uses: [{ use: 'start' }, { use: 'cli' }],
     resolve: ({ provider }) => provider
   },
   {
@@ -15,7 +15,7 @@ export const providerVariables: readonly TemplateVariable[] = [
     names: { de: 'modell', en: 'model' },
     description: 'model',
     context: 'provider',
-    uses: [{ use: 'start' }],
+    uses: [{ use: 'start' }, { use: 'cli' }],
     resolve: ({ model }) => model
   }
 ]

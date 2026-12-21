@@ -11,7 +11,7 @@ export const gitVariables: readonly TemplateVariable[] = [
     names: { de: 'branch', en: 'branch' },
     description: 'branch',
     context: 'git',
-    uses: [{ use: 'worktree' }, { use: 'start' }],
+    uses: [{ use: 'worktree' }, { use: 'start' }, { use: 'cli' }],
     resolve: ({ worktree, git }) => worktree?.branch ?? git?.branch
   },
   {
@@ -19,7 +19,7 @@ export const gitVariables: readonly TemplateVariable[] = [
     names: { de: 'base', en: 'base' },
     description: 'base',
     context: 'git',
-    uses: [{ use: 'worktree' }, { use: 'start' }],
+    uses: [{ use: 'worktree' }, { use: 'start' }, { use: 'cli' }],
     // Im Worktree seine Basis, sonst der Hauptzweig (`origin/HEAD`, `main`, `master`).
     resolve: ({ worktree, git }) => worktree?.base ?? git?.base
   }

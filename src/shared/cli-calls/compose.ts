@@ -1,12 +1,14 @@
 /**
  * Die Zusammensetzung eines Aufrufs (cli-aufrufe/02, ADR 0045): rein, für Start und Vorschau dieselbe. Folge:
  * Protokolleinträge und Richtlinieneinträge (Vorgabe oder Abweichung), die Abbildung des gewählten Profils
- * (cli-aufrufe/28) und die Werte je Aufruf in der Folge des Katalogs, dann Zusatzargumente; Umgebung aus Zusatzvariablen und zuletzt Protokollvariablen, damit keine
+ * (cli-aufrufe/28) und die Werte je Aufruf in der Folge des Katalogs, dann Zusatzargumente (mit gefüllten
+ * Vorlagenvariablen, cli-aufrufe/35); Umgebung aus Zusatzvariablen und zuletzt Protokollvariablen, damit keine
  * Zusatzvariable sie verdeckt. Ergebnis `CallPlan` oder ein Grund, nie eine Ausnahme.
  */
 import type { Refused } from '../file-problem'
 import { CLI_CALL_PATHS, cliCallPath } from './catalog'
 import { profileOverridesProblem, effectiveProfile } from './profile-overrides'
+import { filledOverrides } from './template'
 import { hasNul, valueProblem } from './values'
 import { isRecord } from '../util/as-object'
 import type { ComposedInput } from '../prompts/compose'
@@ -280,9 +282,11 @@ export function pathSupported(pathId: string, system: string | undefined): boole
   return !path.systems || (system !== undefined && path.systems.includes(system))
 }
 
-export function composeCall(pathId: string, overrides: PathOverrides, perCall: PerCall): Composed<CallPlan> {
+export function composeCall(pathId: string, given: PathOverrides, perCall: PerCall): Composed<CallPlan> {
   const path = cliCallPath(pathId)
   if (!path || !pathSupported(pathId, perCall.system)) return refuse('path-unsupported')
+  // Zusatzargumente und Zusatzvariablen mit gefüllten Vorlagenvariablen; geprüft wird danach (cli-aufrufe/35).
+  const overrides = filledOverrides(path, given, perCall.template)
   const { input } = perCall
   // Ein Weg mit Eingabe braucht eine, einer ohne nimmt keine; „kein Prompt“ ist ein leerer Wert.
   if (input?.kind !== path.input) return refuse('value-invalid')

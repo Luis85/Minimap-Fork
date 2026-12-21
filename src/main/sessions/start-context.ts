@@ -8,6 +8,7 @@ import { DEFAULT_PROVIDER_ID } from '../../shared/agent-provider'
 import { worktreeNameOf } from '../../shared/git/branches'
 import type { AgentWorktree } from '../../shared/git/worktree-agent'
 import { processLanguage } from '../../shared/i18n/current'
+import { isoDay } from '../../shared/template-variables/app'
 import { fillStartPlaceholders, startNeedsGit } from '../../shared/template-variables/start'
 import type { TemplateContext } from '../../shared/template-variables/types'
 import { readBranchAndBase, type BranchReads } from './branch-and-base'
@@ -18,10 +19,6 @@ interface StartPlace {
   cwd: string
   worktree: AgentWorktree | undefined
 }
-
-/** Das Datum des Rechners, ISO (`2026-12-21`), in seiner Zeitzone. */
-const isoDay = (now: Date): string =>
-  [now.getFullYear(), now.getMonth() + 1, now.getDate()].map((part) => String(part).padStart(2, '0')).join('-')
 
 /** Ein wörtlicher Prompt (Übergabe an ein Terminal) und ein Start ohne Prompt bleiben, wie sie sind. */
 export async function fillStartInput(

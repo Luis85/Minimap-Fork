@@ -9,6 +9,7 @@
 import type { Refused } from '../file-problem'
 import { cliCallPath } from './catalog'
 import { composeCall } from './compose'
+import { filledOverrides } from './template'
 import type {
   CallEntry,
   CallPath,
@@ -79,9 +80,14 @@ function inherits(path: CallPath): CallPreview['inherits'] {
   return typeof inherit === 'object' ? [inherit.value].flat() : 'none'
 }
 
-function variables(path: CallPath, overrides: PathOverrides, sample: PerCall['env']): PreviewVariable[] {
+function variables(
+  path: CallPath,
+  overrides: PathOverrides,
+  sample: PerCall['env'],
+  template: PerCall['template']
+): PreviewVariable[] {
   const own = path.entries.filter((entry) => entry.kind === 'env' && entry.name !== '*')
-  const extra = (overrides.env ?? []).map(({ name, value, secret }) => ({
+  const extra = (filledOverrides(path, overrides, template).env ?? []).map(({ name, value, secret }) => ({
     name,
     value: secret ? shortSecret(value) : value,
     secret: !!secret,
@@ -97,13 +103,15 @@ function variables(path: CallPath, overrides: PathOverrides, sample: PerCall['en
 
 /**
  * Die Vorschau eines Wegs mit den Abweichungen `overrides`; `sample`: ein Aufruf, dessen Werte als Platzhalter
- * erscheinen. Ohne Hilfe der CLI: `flag-unknown` gibt es erst beim Start.
+ * erscheinen; `template`: der Kontext, mit dem Zusatzargumente und Zusatzvariablen ihre Vorlagenvariablen gefüllt
+ * zeigen, wie der Start sie nimmt (cli-aufrufe/35). Ohne Hilfe der CLI: `flag-unknown` gibt es erst beim Start.
  */
 export function previewCall(
   pathId: string,
   overrides: PathOverrides,
   sample?: PerCall,
-  profile?: Pick<ChosenProfile, 'id' | 'shell'>
+  profile?: Pick<ChosenProfile, 'id' | 'shell'>,
+  template = sample?.template
 ): CallPreview | Refused<CliCallReason> {
   const path = cliCallPath(pathId)
   if (!path) return { reason: 'path-unsupported' }
@@ -111,13 +119,19 @@ export function previewCall(
   const values = placeholderValues(path, sample?.values, profile)
   const system = path.systems?.[0]
   const chosen = profile && { ...profile, userRules: JSON.stringify(placeholder('permissions')) }
-  const perCall = { values, ...(input && { input }), ...(system && { system }), ...(chosen && { profile: chosen }) }
+  const perCall = {
+    values,
+    ...(input && { input }),
+    ...(system && { system }),
+    ...(chosen && { profile: chosen }),
+    ...(template && { template })
+  }
   const plan = composeCall(pathId, overrides, perCall)
   if ('reason' in plan) return plan
   return {
     path: pathId,
     args: [...plan.args],
-    env: variables(path, overrides, sample?.env),
+    env: variables(path, overrides, sample?.env, template),
     inherits: inherits(path),
     stdin: plan.stdin,
     ...(plan.rpc && { rpc: plan.rpc })

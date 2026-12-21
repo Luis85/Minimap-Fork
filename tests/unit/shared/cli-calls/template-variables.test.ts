@@ -1,0 +1,105 @@
+/**
+ * Vorlagenvariablen in Zusatzargumenten und Zusatzvariablen (cli-aufrufe/35, Q17): nur die Variablen ohne Ticketinhalt
+ * (`uses` `cli`), gefüllt in der Zusammensetzung, die Start und Vorschau teilen.
+ */
+import { describe, expect, it } from 'vitest'
+import kontext from '@fixtures/vorlagenvariablen/kontext.json'
+import { composeCall } from '@src/shared/cli-calls/compose'
+import { previewCall } from '@src/shared/cli-calls/preview'
+import type { PathOverrides } from '@src/shared/cli-calls/types'
+import { templateVariables } from '@src/shared/template-variables/registry'
+import type { TemplateContext } from '@src/shared/template-variables/types'
+
+const context = kontext as unknown as TemplateContext
+const input = { kind: 'stream-json', value: '{"type":"user","text":"{{umgebung}}"}\n' } as const
+const values = { tools: { value: 'Read' }, 'permission-mode': { value: 'default' } } as const
+const compose = (overrides: PathOverrides, template: TemplateContext | undefined = context) =>
+  composeCall('claude.chat', overrides, { values, input, ...(template && { template }) })
+
+const argsOf = (plan: ReturnType<typeof compose>) => {
+  if ('reason' in plan) throw new Error(plan.reason)
+  return plan
+}
+
+describe('Vorlagenvariablen im Aufruf (cli-aufrufe/35)', () => {
+  it('gilt im Aufruf genau für die acht Variablen ohne Ticketinhalt', () => {
+    const cli = templateVariables.filter((variable) => variable.uses.some((entry) => entry.use === 'cli'))
+    expect(cli.map((variable) => variable.names.de).sort()).toEqual(
+      ['anbieter', 'base', 'branch', 'datum', 'modell', 'projekt', 'sprache', 'umgebung'].sort()
+    )
+  })
+
+  it('füllt {{umgebung}} in Zusatzargumenten und Zusatzvariablen, {{ticket-titel}} bleibt stehen', () => {
+    const plan = argsOf(
+      compose({
+        extra: ['--add-dir', '{{umgebung}}/docs', '--name={{ticket-titel}}'],
+        env: [{ name: 'MEIN_ORT', value: '{{umgebung}} {{ticket-titel}}' }]
+      })
+    )
+    expect(plan.args).toEqual(
+      expect.arrayContaining(['--add-dir', '/projekte/minimap/docs', '--name={{ticket-titel}}'])
+    )
+    expect(plan.env).toMatchObject({ MEIN_ORT: '/projekte/minimap {{ticket-titel}}' })
+  })
+
+  it('füllt alle acht, auf Deutsch und Englisch; Variablen aus Ticket oder Feature bleiben Text', () => {
+    const de = '{{projekt}}|{{umgebung}}|{{branch}}|{{base}}|{{anbieter}}|{{modell}}|{{datum}}|{{sprache}}'
+    const en = '{{project}}|{{environment}}|{{provider}}|{{model}}|{{date}}|{{language}}'
+    const ticket = '{{ticket}}|{{feature}}|{{auftrag}}|{{spalte}}|{{epic-titel}}|{{worktree}}'
+    const plan = argsOf(
+      compose({
+        env: [
+          { name: 'A', value: de },
+          { name: 'B', value: en },
+          { name: 'C', value: ticket }
+        ]
+      })
+    )
+    expect(plan.env).toMatchObject({
+      A: 'minimap|/projekte/minimap|feature/beispiel|main|claude|opus|2026-12-21|de',
+      B: 'minimap|/projekte/minimap|claude|opus|2026-12-21|de',
+      C: ticket
+    })
+  })
+
+  it('lässt die Eingabe und die Werte des Katalogs unberührt', () => {
+    const plan = argsOf(compose({ extra: ['--add-dir', '{{umgebung}}'] }))
+    expect(plan.stdin).toBe(input.value)
+  })
+
+  it('nimmt den Anbieter aus dem Weg, wenn der Kontext ihn nicht nennt', () => {
+    const plan = argsOf(compose({ env: [{ name: 'A', value: '{{anbieter}}' }] }, { environment: context.environment }))
+    expect(plan.env).toMatchObject({ A: 'claude' })
+  })
+
+  it('prüft nach dem Füllen: ein leeres Argument ist ungültig, ein gesperrtes Flag bleibt gesperrt', () => {
+    expect(compose({ extra: ['{{modell}}'] }, { environment: context.environment })).toEqual({
+      reason: 'value-invalid'
+    })
+    expect(compose({ extra: ['{{branch}}'] }, { git: { branch: '--permission-mode', base: 'main' } })).toEqual({
+      reason: 'flag-locked'
+    })
+  })
+
+  it('die Vorschau zeigt den gefüllten Wert, wie der Start ihn nimmt', () => {
+    const overrides: PathOverrides = {
+      extra: ['--add-dir', '{{umgebung}}', '{{ticket-titel}}'],
+      env: [
+        { name: 'MEIN_ORT', value: '{{projekt}}' },
+        { name: 'GEHEIM', value: '{{umgebung}}/geheimer-pfad', secret: true }
+      ]
+    }
+    const preview = previewCall('claude.chat', overrides, undefined, undefined, context)
+    if ('reason' in preview) throw new Error(preview.reason)
+    expect(preview.args).toEqual(expect.arrayContaining(['--add-dir', '/projekte/minimap', '{{ticket-titel}}']))
+    expect(preview.env).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({ name: 'MEIN_ORT', value: 'minimap' }),
+        expect.objectContaining({ name: 'GEHEIM', value: '/pro…' })
+      ])
+    )
+    const started = argsOf(compose(overrides))
+    const extra = (args: readonly string[]) => args.slice(args.indexOf('--add-dir'), args.indexOf('--add-dir') + 3)
+    expect(extra(preview.args)).toEqual(extra(started.args))
+  })
+})

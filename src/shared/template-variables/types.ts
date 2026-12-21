@@ -11,8 +11,9 @@ import type { Feature, Ticket, WorkflowConfig } from '../workflow/model'
  * Wo eine Variable gilt: je Art der Sitzungsvorlage (`ticket-session` …),
  * die Vorlage „Zusammenführen …“ eines Worktrees (`worktree`), der Schritt
  * jedes Starts im Hauptprozess (`start`, mit Worktree, Git, Umgebung, Datum,
- * Sprache, Anbieter und Modell), die Setup-Vorlagen und der Minimap-Abschnitt
- * in `AGENTS.md` (`setup-agents`). Eine Variable, die in einer Vorlage nicht
+ * Sprache, Anbieter und Modell), die Setup-Vorlagen, der Minimap-Abschnitt
+ * in `AGENTS.md` (`setup-agents`) und Zusatzargumente und Zusatzvariablen eines
+ * Aufrufs (`cli`, nur Variablen ohne Ticketinhalt, cli-aufrufe/35, Q17). Eine Variable, die in einer Vorlage nicht
  * gilt, bleibt dort stehen wie Unbekanntes; so setzt der Start ein, was die
  * Sitzungsvorlage stehen ließ. Ein `use` bekommt eine Variable nur, wenn jeder
  * Aufrufer dieses `use` ihren Wert mitgibt, sonst würde sie dort leer.
@@ -27,6 +28,7 @@ export type TemplateUseId =
   | 'start'
   | 'setup'
   | 'setup-agents'
+  | 'cli'
 
 /** Ein Ort, an dem die Variable gilt; `required`: ohne sie verliert die Vorlage ihren Zweck (Pflichtplatzhalter). */
 interface TemplateUse {

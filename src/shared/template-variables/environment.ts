@@ -10,7 +10,7 @@ export const environmentVariables: readonly TemplateVariable[] = [
     names: { de: 'projekt', en: 'project' },
     description: 'project',
     context: 'environment',
-    uses: [{ use: 'setup' }, { use: 'start' }],
+    uses: [{ use: 'setup' }, { use: 'start' }, { use: 'cli' }],
     resolve: ({ setup, environment }) => setup?.project ?? environment?.name
   },
   {
@@ -18,7 +18,7 @@ export const environmentVariables: readonly TemplateVariable[] = [
     names: { de: 'umgebung', en: 'environment' },
     description: 'environment',
     context: 'environment',
-    uses: [{ use: 'start' }],
+    uses: [{ use: 'start' }, { use: 'cli' }],
     resolve: ({ environment }) => environment?.path
   }
 ]

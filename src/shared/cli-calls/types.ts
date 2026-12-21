@@ -5,6 +5,7 @@
 import type { Refused } from '../file-problem'
 import type { Messages } from '../i18n'
 import type { ComposedInput } from '../prompts/compose'
+import type { TemplateContext } from '../template-variables/types'
 
 /** Gründe statt Ausnahmen (Spec „Gründe“), geschlossen. */
 export const CLI_CALL_REASONS = [
@@ -158,6 +159,8 @@ export interface PerCall {
   readonly help?: string
   /** Das System des Starts (`<plattform>-<arch>`), für Wege mit `systems`. */
   readonly system?: string
+  /** Der Kontext der Vorlagenvariablen für Zusatzargumente und Zusatzvariablen (`uses` `cli`, cli-aufrufe/35). */
+  readonly template?: TemplateContext
 }
 
 /** Der Aufruf, den der Port startet. Das Programm sucht bisher die Plattform (`provider`), cli-aufrufe/07 den Port. */
