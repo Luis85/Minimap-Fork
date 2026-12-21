@@ -61,7 +61,7 @@ export const ownWindowKeys = [
   'src/renderer/src/composables/use-sidebar-drawer.ts',
   'src/renderer/src/composables/use-new-terminal-key.ts',
   'src/renderer/src/composables/use-overlay-escape.ts',
-  'src/renderer/src/components/frame/TitleBar.vue'
+  'src/renderer/src/components/frame/TitleBarShell.vue'
 ]
 const board = ['src/main/workflow/**', 'src/main/setup/**']
 const environmentFilesMessage =

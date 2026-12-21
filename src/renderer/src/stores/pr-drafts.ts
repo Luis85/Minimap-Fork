@@ -50,7 +50,7 @@ function sameReview(review: NonNullable<Submission['review']>, inspection: PrIns
 function reviewPrompt(prompt: string, review: NonNullable<Submission['review']>) {
   return [prompt.trim(), review.head + ' → ' + review.base, review.diff].filter(Boolean).join('\n\n')
 }
-export interface PrDraft {
+interface PrDraft {
   links: NewLink[]
   reuse?: string | undefined
   prompt: string

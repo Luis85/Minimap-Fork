@@ -1,17 +1,18 @@
 <script setup lang="ts">
 import { computed, useId } from 'vue'
-import type { PrDraft } from '../../stores/pr-drafts'
+import { usePrDraft } from '../../composables/use-pr-draft'
 import { useMessages } from '../../composables/use-i18n'
 import PrCheckoutChoice from './PrCheckoutChoice.vue'
-defineProps<{
+const props = defineProps<{
   contextId: string
-  draft: PrDraft
+  draftKey: string
   title: string
   branch: string
   defaultBase: string
   branches: string[]
 }>()
 const baseId = useId()
+const draft = usePrDraft(() => props.draftKey)
 const messages = useMessages()
 const words = computed(() => messages.value.workContexts.prDraft)
 </script>
@@ -32,7 +33,12 @@ const words = computed(() => messages.value.workContexts.prDraft)
     /></label>
     <datalist :id="baseId"><option v-for="name in branches" :key="name" :value="name" /></datalist>
   </div>
-  <PrCheckoutChoice v-if="contextId && !draft.created" :context-id="contextId" :draft="draft" :branches="branches" />
+  <PrCheckoutChoice
+    v-if="contextId && !draft.created"
+    :context-id="contextId"
+    :draft-key="draftKey"
+    :branches="branches"
+  />
   <details>
     <summary>{{ title || words.details }}</summary>
     <label

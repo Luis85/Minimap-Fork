@@ -2,13 +2,15 @@
 import { computed, ref, watch } from 'vue'
 import type { PullRequest } from '../../../../shared/pull-requests'
 import { useMessages } from '../../composables/use-i18n'
-import { usePrDraftsStore, type PrDraft } from '../../stores/pr-drafts'
+import { usePrDraftsStore } from '../../stores/pr-drafts'
+import { usePrDraft } from '../../composables/use-pr-draft'
 import { usePullRequestsStore } from '../../stores/pull-requests'
 import { useEnvironmentStore } from '../../stores/environment'
 import { useWorkContextsStore } from '../../stores/work-contexts'
 import PrAgentOptions from './PrAgentOptions.vue'
 import PrDraftContext from './PrDraftContext.vue'
-const props = defineProps<{ pr: PullRequest; draft: PrDraft }>()
+const props = defineProps<{ pr: PullRequest; draftKey: string }>()
+const draft = usePrDraft(() => props.draftKey)
 const messages = useMessages()
 const words = computed(() => messages.value.workContexts.prDraft)
 const environment = useEnvironmentStore()
@@ -21,8 +23,8 @@ const saving = ref(false)
 const attachDiff = ref(false)
 const inspection = computed(() => (store.id === props.pr.id ? store.inspection : undefined))
 const root = computed(() => environment.environment?.path)
-const allowed = computed(() => !!inspection.value?.head && !!root.value && !props.draft.busy && !props.draft.submitted)
-const disabled = computed(() => !allowed.value || !props.draft.prompt.trim())
+const allowed = computed(() => !!inspection.value?.head && !!root.value && !draft.value.busy && !draft.value.submitted)
+const disabled = computed(() => !allowed.value || !draft.value.prompt.trim())
 watch(inspection, () => {
   attachDiff.value = false
 })
@@ -44,7 +46,7 @@ async function send() {
   const checked = inspection.value
   if (!checked || !root.value || disabled.value) return
   const { head, base, diff } = checked
-  await drafts.submit('review:' + props.pr.id, {
+  await drafts.submit(props.draftKey, {
     pr: props.pr,
     review: { head, base, path: root.value, ...(attachDiff.value ? { diff } : {}) },
     fields: { title: '', description: '', branch: '', base: '', tickets: [] }
@@ -71,7 +73,7 @@ async function send() {
           <label><input type="checkbox" v-model="attachDiff" />{{ words.attachDiff }}</label>
         </details>
         <div class="pr-row">
-          <PrAgentOptions :draft="draft" planning />
+          <PrAgentOptions :draft-key="draftKey" planning />
           <button type="submit" class="button" :disabled="disabled">{{ words.reviewNow }}</button>
         </div>
         <p v-if="draft.error" role="alert">{{ words.errors[draft.error] }}</p>

@@ -2,17 +2,18 @@
 import { computed, ref, watch } from 'vue'
 import { api } from '../../app/api'
 import { useMessages } from '../../composables/use-i18n'
-import type { PrDraft } from '../../stores/pr-drafts'
+import { usePrDraft } from '../../composables/use-pr-draft'
 import { canApprove } from '../../sessions/native-options'
 import { targets } from '../../../../shared/provider-settings'
-const props = defineProps<{ draft: PrDraft; planning: boolean; branch?: string | null | undefined }>()
+const props = defineProps<{ draftKey: string; planning: boolean; branch?: string | null | undefined }>()
+const draft = usePrDraft(() => props.draftKey)
 const messages = useMessages()
 const words = computed(() => messages.value.workContexts.prDraft)
 const models = ref<string[]>([])
 const approval = ref(false)
 let pending = 0
 watch(
-  () => props.draft.provider,
+  () => draft.value.provider,
   async (provider) => {
     const version = ++pending
     models.value = []
