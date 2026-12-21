@@ -7,6 +7,7 @@ import { createPinia, setActivePinia } from 'pinia'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import * as v from 'valibot'
 import { contract } from '@src/shared/contract'
+import type { OutputOf } from '@src/shared/contract/define'
 import { extensionId } from '@src/shared/contract/events/extension-switch'
 import { useUserExtensionsStore } from '@src/renderer/src/stores/user-extensions'
 import { fakeApi } from '../../../api-module'
@@ -83,9 +84,10 @@ describe('Neuladen einer Erweiterung (erweiterungen/13)', () => {
 
 describe('Zwei Lesungen zugleich', () => {
   it('wer auf eine überholte Lesung wartet, sieht danach den Stand der neuesten (Vertrauensfrage beim Öffnen)', async () => {
-    let answerSecond: (value: unknown) => void = () => {}
-    const answers = [Promise.resolve([]), new Promise((done) => (answerSecond = done))]
-    api.answer(contract.userExtensions.list, () => answers.shift())
+    type Listed = OutputOf<typeof contract.userExtensions.list>
+    let answerSecond: (value: Listed) => void = () => {}
+    const answers: Promise<Listed>[] = [Promise.resolve([]), new Promise<Listed>((done) => (answerSecond = done))]
+    api.answer(contract.userExtensions.list, () => answers.shift() ?? Promise.resolve([]))
     const store = useUserExtensionsStore()
     // Die erste Antwort kommt zuerst, ist aber schon überholt: Ihr Aufrufer wartet auf die zweite.
     const seen = store.load().then(() => store.list.map(({ id }) => id))
