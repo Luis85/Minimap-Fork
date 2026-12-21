@@ -42,6 +42,11 @@ const chosen = computed(() => proposals.value[selected.value])
 const preview = computed(() =>
   chosen.value && !stale.value ? previewIdea(props.model, chosen.value, withText.value, withType.value) : undefined
 )
+const cannotGenerate = computed(() => !idea.value.trim() || pending.value)
+const problem = computed(() => (preview.value && 'reason' in preview.value ? t.value[preview.value.reason] : undefined))
+const canApply = computed(() => preview.value && 'model' in preview.value)
+const oldIdea = computed(() => original.value || t.value.none)
+const currentIdea = computed(() => props.model.idea || t.value.none)
 const canUndo = computed(
   () => props.undoAllowed !== false && applied.value === current.value && props.revision === base.value + 1
 )
@@ -130,11 +135,11 @@ function apply() {
     <div v-if="environment"><button type="button" @click="importDraft">{{ t.importDraft }}</button></div>
     <label><input type="checkbox" v-model="include" /> {{ t.include }}</label>
     <small>{{ t.context }} {{ t.scope }}</small>
-    <div><button type="button" :disabled="!idea.trim() || pending" @click="generate">{{ t.generate }}</button></div>
+    <div><button type="button" :disabled="cannotGenerate" @click="generate">{{ t.generate }}</button></div>
     <p v-if="pending" role="status">{{ t.pending }}</p>
     <p v-if="error" role="alert">{{ t.invalid }}</p>
     <template v-if="chosen">
-      <p>{{ t.basis }} {{ base }} · {{ t.before }}: {{ original || t.none }}</p>
+      <p>{{ t.basis }} {{ base }} · {{ t.before }}: {{ oldIdea }}</p>
       <div class="proposals">
         <label v-for="(proposal, i) in proposals" :key="i">
           <strong><input type="radio" v-model="selected" :value="i" /> {{ proposal.role }}</strong>
@@ -145,14 +150,14 @@ function apply() {
           <small>{{ t.assumption }} · {{ proposal.assumption }}</small>
         </label>
       </div>
-      <p v-if="stale" role="status">{{ t.stale }} {{ t.current }} · {{ model.idea || t.none }}</p>
+      <p v-if="stale" role="status">{{ t.stale }} {{ t.current }} · {{ currentIdea }}</p>
       <div v-else>
         <label><input v-model="withText" type="checkbox" /> {{ t.after }}</label>
         <label><input v-model="withType" type="checkbox" /> {{ t.target }}</label>
-        <p v-if="preview && 'reason' in preview" role="status">{{ t[preview.reason] }}</p>
+        <p v-if="problem" role="status">{{ problem }}</p>
       </div>
       <footer>
-        <button type="button" v-if="preview && 'model' in preview" @click="apply">{{ t.apply }}</button>
+        <button type="button" v-if="canApply" @click="apply">{{ t.apply }}</button>
         <button type="button" @click="discard">{{ t.discard }}</button>
       </footer>
     </template>

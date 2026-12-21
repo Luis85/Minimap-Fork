@@ -61,7 +61,7 @@ const allowed: [string, string][] = [
   [inside('workflow'), 'src/shared/probe.ts'],
   // Git: jeder über den Port `Git`, gebaut in der Zusammenbau-Datei der Erweiterung (architecture/134).
   [inside('workflow'), 'src/main/ports/git.ts'],
-  ['src/main/app/probe.ts', gitService],
+  ['src/main/app/probe.ts', 'src/main/ipc/plugins/git-assembly.ts'],
   [gitService, entry('git')],
   [gitService, gitCli],
   [gitPlugin, entry('git')],

@@ -7,4 +7,4 @@ import { gitInbox } from '../../../git/port-commands'
 import type { GitInbox } from '../../../ports/git'
 import type { GitCli } from '../../../ports/git-cli'
 
-export const standaloneGitInbox = (cli: Pick<GitCli, 'trackedInbox' | 'listWorktrees'>): GitInbox => gitInbox(cli)
+export const createInboxReader = (cli: Pick<GitCli, 'trackedInbox' | 'listWorktrees'>): GitInbox => gitInbox(cli)

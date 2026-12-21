@@ -38,8 +38,11 @@ const zaehler = manifest('zaehler', {
 function setup(running: (sender: Connection, id: string) => ExtensionManifest | undefined = () => zaehler) {
   const sink = recordingEvents('b')
   const catalog = createExtensionEvents({
-    running: () => [zaehler],
-    runningFor: async (sender, id) => running(sender, id),
+    running: (id) => (id === zaehler.id ? zaehler : undefined),
+    runningFor: async (sender, id) => {
+      const manifest = running(sender, id)
+      return manifest && { manifest, origin: { version: 1, environment: null } }
+    },
     sink
   })
   return { catalog, sink }
@@ -97,7 +100,13 @@ describe('Senden eigener Ereignisse (erweiterungen/16, Q32)', () => {
 })
 
 describe('Katalog beim Nachlesen: accepts', () => {
-  const event = (name: string, body: unknown): CoreEvent => ({ name, id: eventIdOf('b', 1), at: 1, payload: body })
+  const event = (name: string, body: unknown): CoreEvent => ({
+    name,
+    id: eventIdOf('b', 1),
+    at: 1,
+    origin: { version: 1, environment: null },
+    payload: body
+  })
 
   it('Ereignisse des Kerns gehören immer dazu', () => {
     expect(setup().catalog.accepts(event('session.ended', { sessionId: 's', kind: 'cli' }))).toBe(true)

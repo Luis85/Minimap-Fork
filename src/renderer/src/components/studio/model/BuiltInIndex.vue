@@ -102,37 +102,10 @@ const allowed = computed(() => entries.value.map((row) => row.id))
 const data = computed(() => ({ types: [schema.value], entries: entries.value }))
 </script>
 <template>
-  <section v-if="project" class="built-in">
+  <section v-if="project" class="objects">
     <button v-if="workflow" type="button" class="text-button" @click="refresh">{{ t.refresh }}</button>
     <p v-if="state !== 'ready'" role="status">{{ t[state] }}</p>
     <ObjectIndex v-else :key="type" :type="schema" :data="data" :allowed="allowed" :display-revision="revisions" />
   </section>
 </template>
-<style scoped>
-.built-in {
-  display: grid;
-  min-width: 0;
-  gap: 12px;
-}
-.built-in :deep(:is(header, nav, label)) {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-  align-items: center;
-  min-width: 0;
-}
-.built-in :deep(:is(input, select, button)) {
-  padding: 6px 9px;
-  border-radius: var(--radius-m);
-  color: var(--text);
-  border: 1px solid var(--field-line);
-  background: var(--inset);
-  min-width: 0;
-  max-width: 100%;
-  font: inherit;
-}
-.built-in :deep(button) {
-  cursor: pointer;
-  overflow-wrap: anywhere;
-}
-</style>
+<style scoped src="./object-controls.css"></style>

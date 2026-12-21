@@ -4,11 +4,12 @@
  * Abschluss das Laufjournal, für `kind: 'event'` das Ereignis selbst (Schlüssel ist seine `id`). Derselbe Vergleich
  * läuft einmal beim Öffnen der Umgebung: Was geschah, während die App zu war, steht in keinem Ereignis.
  */
+import { asObject } from '../../../shared/util/as-object'
 import type { EventId } from '../../../shared/brands'
 import type { CoreEvent } from '../../../shared/contract/events'
 import type { WorkflowRun } from '../../../shared/workflows/journal'
-import { detects, scheduleDue, type Trigger } from '../../../shared/workflows/triggers'
-import { wakes, wakesOf } from '../../../shared/workflows/trigger-events'
+import { detects, scheduleDue, type Trigger, type WaitFor } from '../../../shared/workflows/triggers'
+import { carriesRun, wakes, wakesOf } from '../../../shared/workflows/trigger-events'
 import type { Activation } from './storage'
 import type { TriggerSources } from './sources'
 import { ancestry, commitLineage } from './cycles'
@@ -31,7 +32,7 @@ export async function baseline(trigger: Trigger, source: TriggerSources, all: Wo
   return { stamp, completed, next, ...(cursor ? { cursor } : {}) }
 }
 
-type Occurrence = { key: string; lineage: string[] }
+type Occurrence = { key: string; lineage: string[]; signal?: CoreEvent }
 export type Update = { patch: Partial<Activation>; events: Occurrence[] }
 
 function completions(row: Activation, workflowId: string, all: WorkflowRun[]): Update | undefined {
@@ -96,7 +97,7 @@ export function after(id: EventId, cursor: EventId | undefined) {
  */
 function eventLineage(event: CoreEvent, all: WorkflowRun[], target: string): string[] | undefined {
   const payload = event.payload as Record<string, unknown>
-  if (typeof payload['run'] === 'string') {
+  if (carriesRun(event.name)) {
     // Ein Lauf, der nicht in diesem Laufjournal steht, gehört einer anderen Umgebung.
     const run = all.find((item) => item.runId === payload['run'])
     return run ? ancestry(run, all, target) : undefined
@@ -109,18 +110,37 @@ function eventLineage(event: CoreEvent, all: WorkflowRun[], target: string): str
 /** Ein Ereignis für eine Aktivierung `kind: 'event'`: ein Start je passendem Ereignis, außer im Kreis. */
 function occurrence(row: Activation, event: CoreEvent, all: WorkflowRun[]): Occurrence[] {
   const lineage = eventLineage(event, all, row.id)
-  return lineage ? [{ key: event.id, lineage }] : []
+  return lineage ? [{ key: event.id, lineage, signal: event }] : []
 }
 
 /** Ob ein Ereignis eines Laufs (`run`) einen Lauf dieser Umgebung meint; andere Ereignisse ja. */
 export function ownRun(event: CoreEvent, all: WorkflowRun[]) {
+  if (!carriesRun(event.name)) return true
   const run = (event.payload as Record<string, unknown>)['run']
-  return typeof run !== 'string' || all.some((item) => item.runId === run)
+  return typeof run === 'string' && all.some((item) => item.runId === run)
 }
 
-/** Ob das Ereignis die Aktivierung weckt und neu für sie ist. */
-function woken(row: Activation, event: CoreEvent) {
-  return after(event.id, row.cursor) && wakes(event, wakesOf(row.trigger, row.environment))
+/** Gleiche Eingangsprüfung für Live-Strom und Journal. Die Zyklusprüfung
+ * eines Starts bleibt bei der Bildung der Herkunftskette. */
+export function matchesEvent(
+  source: TriggerSources,
+  environment: string,
+  trigger: Trigger | WaitFor,
+  cursor: EventId | undefined,
+  event: CoreEvent,
+  all: WorkflowRun[]
+) {
+  // Eine mitgemeldete Kern-Umgebung darf auch ein ausdrückliches where nicht wechseln.
+  if (!event.name.startsWith('ext.')) {
+    const root = asObject(event.payload)['environment']
+    if (root !== undefined && root !== environment) return false
+  }
+  return (
+    source.accepts?.(event) !== false &&
+    after(event.id, cursor) &&
+    ownRun(event, all) &&
+    wakes(event, wakesOf(trigger, environment))
+  )
 }
 
 /** Ein Ereignis aus dem Strom: Es weckt, die Prüfung entscheidet; der Cursor rückt vor. */
@@ -130,7 +150,7 @@ export async function observe(
   source: TriggerSources,
   all: WorkflowRun[]
 ): Promise<Update | undefined> {
-  if (!woken(row, event)) return undefined
+  if (!matchesEvent(source, row.environment, row.trigger, row.cursor, event, all)) return undefined
   const cursor = { cursor: event.id }
   if (row.trigger.kind === 'event') return { patch: cursor, events: occurrence(row, event, all) }
   const update = await compare(row, source, all)
@@ -156,7 +176,11 @@ async function replay(row: Activation, source: TriggerSources, all: WorkflowRun[
   for (let page = 0; page < REPLAY_PAGES; page++) {
     const result = await source.since(cursor)
     if ('reason' in result) return restart
-    events.push(...result.events.flatMap((event) => (woken(row, event) ? occurrence(row, event, all) : [])))
+    events.push(
+      ...result.events.flatMap((event) =>
+        matchesEvent(source, row.environment, row.trigger, row.cursor, event, all) ? occurrence(row, event, all) : []
+      )
+    )
     cursor = result.events.at(-1)?.id ?? cursor
     if (!result.more) return advanced(row, cursor, events)
   }

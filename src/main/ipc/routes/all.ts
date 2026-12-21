@@ -46,7 +46,6 @@ import { costRequestsOf } from './cost-requests-parts'
 import { routeCosts } from './costs'
 import { disposeAll } from '../../lifecycle'
 import { mainPlugins, type PluginPorts } from '../plugins'
-import type { GitInternals } from '../plugins/git/service'
 import type { PluginContributions } from '../plugins/contributions'
 import type { ExtensionTools } from '../plugins/extension-tools'
 import { pluginEventCatalog } from '../plugins/plugin-events'
@@ -117,7 +116,7 @@ export interface RouteDependencies extends ImportSources, ProfileRoutes {
   /** Der Lader der Nutzer-Erweiterungen (erweiterungen/10), mit dem Entwicklermodus (erweiterungen/13). */
   userExtensions: Pick<
     UserExtensions,
-    'list' | 'trust' | 'revokeTrust' | 'keyOf' | 'manifestOf' | 'readyManifests' | 'development'
+    'list' | 'trust' | 'revokeTrust' | 'keyOf' | 'environmentOf' | 'manifestOf' | 'readyManifests' | 'development'
   >
   /** Die Aufsicht über den Erweiterungs-Host-Prozess und der Neustart der App (erweiterungen/12). */
   extensionHost: HostRoutes & Parameters<typeof routeExtensionHost>[1]
@@ -145,8 +144,6 @@ export interface RouteDependencies extends ImportSources, ProfileRoutes {
   gitFiles: GitFiles
   /** Der eine Weg zu Git (Port `Git`, architecture/134), gebaut in der festen Erweiterung Git. */
   git: Git
-  /** Was nur der Haupt-Teil der Erweiterung Git bekommt: die rohen Ports und die Worktrees mit allem, was sie können. */
-  gitInternals: GitInternals
   /** Die Worktrees der Umgebungen (worktree-management/08), die Gruppe `worktrees` des Ports `Git`. */
   worktrees: Git['worktrees']
   files: EnvironmentFiles
@@ -242,7 +239,12 @@ function connectExtensionEvents(parts: RouteDependencies, accepted: (event: Core
 }
 
 /** Meldet alle Routen an. Der Abbau meldet sie wieder ab (architecture/64). */
-export function routeAll(router: AppRouter, parts: RouteDependencies, traces: TracePorts): Disposable {
+export function routeAll(
+  router: AppRouter,
+  parts: RouteDependencies,
+  traces: TracePorts,
+  gitMain: Parameters<typeof mainPlugins>[1]
+): Disposable {
   const { platform, claudeStatus, data, pty, terminals, sessions } = parts
   const { files, watcher, registry, system, reviewProfile, appFiles, list, log, scopes } = parts
   const { scopeOf } = scopes
@@ -269,7 +271,13 @@ export function routeAll(router: AppRouter, parts: RouteDependencies, traces: Tr
   })
   // Was die Kern-Erweiterungen aus dem Zusammenbau bekommen; fehlt eine, bleibt der Rest unberührt. Die Routen von
   // Git meldet die feste Erweiterung Git an (architecture/130).
-  const pluginParts = { ...parts, worktreeHolds, setupAllowed }
+  // Inbox und Worktrees brauchen nur Dateifakten. Index und Schreibzugänge
+  // bleiben bei der festen Git-Erweiterung.
+  const gitFiles: Pick<GitFiles, 'kind' | 'readText'> = {
+    kind: (path) => parts.gitFiles.kind(path),
+    readText: (path) => parts.gitFiles.readText(path)
+  }
+  const pluginParts = { ...parts, gitFiles, worktreeHolds, setupAllowed }
   // Der Katalog eigener Ereignisse der Erweiterungen: Senden und Nachlesen (erweiterungen/16).
   const extensionEvents = extensionEventsOf(parts, registry)
   // Vor dem Abschalten einer Kern-Erweiterung: Felder aller Fenster, dann ihre laufende Arbeit (erweiterungen/08).
@@ -282,7 +290,7 @@ export function routeAll(router: AppRouter, parts: RouteDependencies, traces: Tr
   // Nachlesen wie eine Verbindung (architecture/124, 129); erst nach dem Zusammenbau gerufen, wenn der Katalog steht.
   const since = (cursor: EventId) => Promise.resolve().then(() => parts.eventJournal.since(cursor, accepted))
   // Die Routen der Kern-Erweiterungen, je eine in ihrem Bereich (erweiterungen/03), mit dem Schalter der Liste (07).
-  const plugins = switchMainPlugins(mainPlugins(traces), router, pluginParts, log, {
+  const plugins = switchMainPlugins(mainPlugins(traces, gitMain), router, pluginParts, log, {
     interceptors,
     contributions: parts.contributions,
     settings: parts.settings,
@@ -296,7 +304,7 @@ export function routeAll(router: AppRouter, parts: RouteDependencies, traces: Tr
   const lease: Terminals['withBackgroundLease'] = (id, work) => terminals.withBackgroundLease(id, work)
   const assistants = { provider: parts.assistantProvider, registry, files, dialog: system.dialog, scopeOf, lease }
   // Auslöser und Warteknoten der Workflows hören auf den Strom und lesen nach wie eine Verbindung (architecture/129).
-  const feed = parts.localEvents && { every: parts.localEvents.every, since }
+  const feed = parts.localEvents && { every: parts.localEvents.every, since, accepts: accepted }
   const runRoutes = routeWorkflowRuns(router, { ...parts, feed, interceptors })
   // Bibliothek und Einrichtung schreiben Skill-Ordner in einer Warteschlange je Projekt.
   const projectWrites = createSerially()

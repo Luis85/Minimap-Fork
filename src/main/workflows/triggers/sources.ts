@@ -14,6 +14,7 @@ export type JournalPage = { events: CoreEvent[]; more: boolean } | { reason: 'ex
  * einer Kurzform (`read`) nur nach einem Ereignis oder einmal beim Öffnen, und das Journal der Ereignisse.
  */
 export interface TriggerSources {
+  accepts?: ((event: CoreEvent) => boolean) | undefined
   now: () => number
   read: (event: WatchedEvent) => Promise<string | undefined>
   /** Die `id` des neuesten Ereignisses, das der Hauptprozess sah: der Cursor einer neuen Aktivierung. */

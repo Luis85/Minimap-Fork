@@ -1,3 +1,7 @@
+---
+stage: build
+---
+
 # 43: Abonnement nach einem Transportfehler erneut anmelden
 
 **What to build:** Nach einem fehlgeschlagenen Abo verhindert der Host die nächste Anfrage für denselben Namen und Filter.
@@ -8,7 +12,7 @@
 
 **Blocked by:** 42
 
-**Status:** needs-triage
+**Status:** ready-for-agent
 
 ## Was passiert
 
@@ -32,5 +36,7 @@ PR #288, zuletzt 11c648cd7. In src/extension-host/events.ts und src/shared/contr
   - Prüfung: review · Ein ungültiger Filter ergibt keinen Treffer. Nach Aktivierung empfängt ein gültiges bestehendes Abo wieder Ereignisse. · manual
 
 ## Comments
+
+21.12.2026 · 5d1a13036, 91c87a40d und e2ee50911 · Eine zweite Anmeldung erreicht den Transport nach einem Fehler erneut. Die alte Abmeldung entfernt keinen neuen Empfänger. Freigabe zur Umsetzung nach dem [Abgleich des Zielstands](../../architecture/research/plugin-app-core/ausgangsstand.md). Persönliche Abnahme von Prozesse und Zusammenbau 13 bleibt offen.
 
 21.12.2026 · Vor der Triage den Zielstand prüfen. Ist die Korrektur dort bereits enthalten, mit dem angegebenen Gegenfall belegen und keine zweite Implementation anlegen.

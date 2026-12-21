@@ -1,5 +1,5 @@
 import { trust } from './autopilot-project'
-import { gitStartChecks } from '../ipc/plugins/git/service'
+import { gitStartChecks } from '../ipc/plugins/git-assembly'
 import type { Logger } from '../ports/logger'
 import type { AppParts } from './app-parts'
 

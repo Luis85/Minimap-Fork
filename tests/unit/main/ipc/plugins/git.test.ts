@@ -6,8 +6,11 @@
 import { readFileSync } from 'node:fs'
 import { describe, expect, it, vi } from 'vitest'
 import { createTraceStore } from '@src/main/diagnostics/trace-store'
+import { gitAssembly } from '@tests/git/real-git'
+import { standaloneGitInbox } from '@src/main/ipc/plugins/git-inbox'
+import { testGitMain } from './test-git-main'
 import { mainPlugins } from '@src/main/ipc/plugins'
-import { gitMain } from '@src/main/ipc/plugins/git'
+import { bindGit } from '@src/main/ipc/plugins/git'
 import { absolutePath } from '@src/shared/brands'
 import { git } from '@src/shared/contract/git'
 import { gitBar } from '@src/shared/contract/git-bar'
@@ -29,8 +32,8 @@ function setUp({ gitCli = {}, gitFiles = {}, ...overrides }: Record<string, unkn
     setupApprovals: approvals,
     reviews: {}
   } as never
+  const gitMain = bindGit(gitInternals)
   const parts = {
-    gitInternals,
     pty: {} as never,
     platform: { id: 'linux' } as never,
     registry: { environmentOf: () => environment, environmentPages: () => [], pages: () => [] } as never,
@@ -58,7 +61,23 @@ function setUp({ gitCli = {}, gitFiles = {}, ...overrides }: Record<string, unkn
 
 describe('Haupt-Teil von Git (architecture/130)', () => {
   it('steht vorn in der Liste der Haupt-Teile, an der Stelle der Daten', () => {
-    expect(mainPlugins(createTraceStore().ports)[0]).toBe(gitMain)
+    const gitMain = testGitMain()
+    expect(mainPlugins(createTraceStore().ports, gitMain)[0]).toBe(gitMain)
+  })
+
+  it('gibt die Adapter nicht weiter und liest die Inbox mit und ohne Fenster gleich', async () => {
+    const cli = fakeGitCli({ trackedInbox: () => gitOutput('A\0') })
+    const assembly = gitAssembly(cli)
+    try {
+      expect(Object.keys(assembly).sort()).toEqual(['automation', 'dispose', 'git', 'headless', 'main'])
+      expect(Object.keys(assembly.headless)).toEqual(['show'])
+      const inbox = standaloneGitInbox(cli)
+      expect(Object.keys(inbox).sort()).toEqual(['listWorktrees', 'trackedInbox'])
+      expect(await inbox.trackedInbox('/repo')).toEqual({ value: 'A\0' })
+      expect(await assembly.git.inbox.trackedInbox('/repo')).toEqual(await inbox.trackedInbox('/repo'))
+    } finally {
+      assembly.dispose()
+    }
   })
 
   it('meldet die Bereiche unter den alten Kanälen an', async () => {

@@ -1,4 +1,4 @@
-import type { AbsolutePath } from '../../../shared/brands'
+import type { AbsolutePath, EventId } from '../../../shared/brands'
 import type { RunReason, RunStart, CatchUp } from '../../../shared/contract/workflow-runs'
 import type { EffectPlan } from '../../../shared/workflows/effects'
 import type { WorkflowDefinition } from '../../../shared/workflows/model'
@@ -19,7 +19,7 @@ import type { TriggerSources } from './sources'
 import { createActivations, type Activation } from './storage'
 import { resumeWaits } from './wait'
 import { circular } from './cycles'
-import { baseline, catchUp as caughtUp, observe, ownRun, scheduled, type Update } from './events'
+import { baseline, catchUp as caughtUp, observe, scheduled, type Update } from './events'
 
 type Failure = { reason: RunReason }
 type Outcome = { ok: true } | Failure
@@ -190,9 +190,20 @@ export function createTriggers(parts: Parts) {
     const verdict = await parts.beforeRun?.(subject)
     if (!storage.read()?.entries.some((e) => e.nonce === reserved.nonce) || (parts.owns && !parts.owns(page)))
       return { reason: 'conflict' }
+    if (event.signal && parts.source.accepts?.(event.signal) === false) return
     const values = verdict?.values ?? fields
     const result = accept(
-      runs.start(definition, runId, values, undefined, plan, undefined, event, undefined, verdict?.gate),
+      runs.start(
+        definition,
+        runId,
+        values,
+        undefined,
+        plan,
+        undefined,
+        { key: event.key, lineage: event.lineage },
+        undefined,
+        verdict?.gate
+      ),
       page
     )
     return 'reason' in result ? pause(reserved) : undefined
@@ -224,13 +235,24 @@ export function createTriggers(parts: Parts) {
     await waits(page, { kind: 'open' })
   }
 
+  let remaining = new Map<string, EventId>()
   async function waits(page: WindowConnection | undefined, mode: Parameters<typeof resumeWaits>[5]) {
     const all = runs.list()
-    if ('reason' in all || (mode.kind === 'event' && !ownRun(mode.event, all.runs))) return
+    if ('reason' in all) return
+    const next = new Map<string, EventId>()
+    const checks = {
+      ...source,
+      environment,
+      all: all.runs,
+      previous: remaining,
+      next,
+      owns: () => !parts.owns || parts.owns(page)
+    }
     for (const run of all.runs) {
       if (parts.owns && !parts.owns(page)) return
-      await resumeWaits({ ...source, environment }, run, runs, accept, page, mode)
+      await resumeWaits(checks, run, runs, accept, page, mode)
     }
+    if (mode.kind !== 'event') remaining = next
   }
 
   /** Nur Zeitpläne und Zeitgeber bleiben an der Uhr; kein Zustand wird abgefragt. */

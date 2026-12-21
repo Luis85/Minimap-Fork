@@ -92,12 +92,12 @@ export interface ExtensionHost extends Disposable {
   parts(): Promise<readonly MainPart[]>
   enter(key: string): void
   failed(key: string, reason: 'load-failed'): void
-  reply(call: number, answer: Answer): void
+  reply(call: number, answer: Answer, sender?: Connection): void
   alive(): void
   /** Ruft `name` des eigenen Vertrags der Instanz `key`; ohne Instanz oder Host `not-running`. */
   call(key: string | undefined, name: string, input: unknown): Promise<Answer>
   /**
-   * Die Eingreifer der laufenden Instanzen (architecture/136), in der Folge des Hosts: je Instanz und Ebene aus
+   * Die Eingreifer der vorgesehenen Instanzen (architecture/136), in der Folge des Hosts: je Instanz und Ebene aus
    * `intercepts` ihres Manifests einer, mit ihren Gründen.
    */
   interceptors(): readonly Interceptor[]
@@ -115,6 +115,9 @@ interface Failure {
 export function createExtensionHost(options: Options): ExtensionHost {
   const { log, safeMode } = options
   const failures = new Map<string, Failure>()
+  // Ein Ausfall nimmt der Instanz die Verbindung, nicht die Pflichtprüfung.
+  // Erst ein neuer Sollstand darf eine Erklärung entfernen (z. B. bewusst abgeschaltet).
+  let required: readonly Pick<MainPart, 'key' | 'manifest'>[] = []
   const pending = new Map<number, { resolve(answer: Answer): void; timer: ReturnType<typeof setTimeout> }>()
   /** Der laufende Host und seine Haupt-Teile in Startfolge (`hostOrder`). */
   let current:
@@ -181,8 +184,10 @@ export function createExtensionHost(options: Options): ExtensionHost {
 
   async function wanted(): Promise<readonly MainPart[]> {
     if (safeMode || disposed) return []
-    const off = new Set(options.disabled())
     const parts = await options.parts()
+    if (disposed) return []
+    const off = new Set(options.disabled())
+    required = ordered(parts.filter(({ id }) => !off.has(id))).map(({ key, manifest }) => ({ key, manifest }))
     forgetChanged(parts, off)
     failOversized(parts)
     return ordered(parts.filter(({ id, key }) => !off.has(id) && !failures.has(key)))
@@ -270,7 +275,7 @@ export function createExtensionHost(options: Options): ExtensionHost {
   }
 
   function interceptors(): readonly Interceptor[] {
-    return (current?.parts ?? []).flatMap(({ key, manifest }) =>
+    return required.flatMap(({ key, manifest }) =>
       (['run', 'task'] as const).flatMap((level) => {
         const declared = manifest.intercepts[level]
         if (!declared) return []
@@ -306,7 +311,8 @@ export function createExtensionHost(options: Options): ExtensionHost {
       lastEntered = key
     },
     failed: fail,
-    reply(call, answer) {
+    reply(call, answer, sender) {
+      if (sender && sender !== connection) return
       const waiting = pending.get(call)
       if (!waiting) return
       clearTimeout(waiting.timer)
@@ -331,6 +337,7 @@ export function createExtensionHost(options: Options): ExtensionHost {
     },
     dispose() {
       disposed = true
+      required = []
       stop()
     }
   }

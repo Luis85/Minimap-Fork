@@ -1,3 +1,4 @@
+import { absolutePath } from '@src/shared/brands'
 import * as v from 'valibot'
 import { describe, expect, it } from 'vitest'
 import { readBpmn } from '@src/shared/workflows/bpmn'
@@ -84,6 +85,18 @@ describe('Auslöser kind: event', () => {
     ])
   })
 
+  it('bindet eigene Ereignisse an die geprüfte Herkunft, unabhängig von gleichnamigen Nutzdaten', () => {
+    const trigger = { kind: 'event', event: 'ext.acme.done' } as const
+    const signal = { name: trigger.event, payload: { environment: '/b' } }
+    const scoped = { ...signal, origin: { version: 1 as const, environment: absolutePath('/a') } }
+    const global = { ...signal, origin: { version: 1 as const, environment: null } }
+    expect(wakes(signal, wakesOf(trigger, '/a'))).toBe(false)
+    expect(wakes(scoped, wakesOf(trigger, '/a'))).toBe(true)
+    expect(wakes(scoped, wakesOf(trigger, '/b'))).toBe(false)
+    expect(wakes(global, wakesOf(trigger, '/b'))).toBe(true)
+    expect(wakes(global, wakesOf({ ...trigger, where: { environment: '/a' } }, '/b'))).toBe(false)
+  })
+
   it('setzt die eigene Umgebung dazu, wenn die Nutzlast sie trägt', () => {
     expect(wakesOf({ kind: 'event', event: 'ticket.moved', where: { to: 'done' } }, env)).toEqual([
       { name: 'ticket.moved', where: { to: 'done', environment: env } }
@@ -91,7 +104,9 @@ describe('Auslöser kind: event', () => {
     expect(wakesOf({ kind: 'event', event: 'workflow.run-ended' }, env)).toEqual([
       { name: 'workflow.run-ended', where: { environment: env } }
     ])
-    expect(wakesOf({ kind: 'event', event: 'ext.acme.done' }, env)).toEqual([{ name: 'ext.acme.done', where: {} }])
+    expect(wakesOf({ kind: 'event', event: 'ext.acme.done' }, env)).toEqual([
+      { name: 'ext.acme.done', where: {}, project: env }
+    ])
   })
 })
 

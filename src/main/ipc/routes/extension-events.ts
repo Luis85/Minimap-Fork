@@ -16,7 +16,7 @@ import type { UserExtensions } from '../plugins/user-extensions'
 import type { AppRouter } from '../sender'
 
 interface CatalogParts {
-  userExtensions: Pick<UserExtensions, 'readyManifests' | 'manifestOf'>
+  userExtensions: Pick<UserExtensions, 'keyOf' | 'environmentOf' | 'manifestOf'>
   extensionHost: Pick<ExtensionHost, 'parts' | 'failures' | 'safeMode'>
   settings: Pick<Settings, 'get'>
   ownEvents: Pick<OwnEventSink, 'publishOwn'>
@@ -33,20 +33,31 @@ export function extensionEventsOf(
   const { userExtensions, extensionHost: host } = parts
   const off = (id: string) =>
     host.safeMode || parts.settings.get('disabledPlugins').includes(id) || host.failures().has(id)
-  /** Im Host die Instanz, die er hat, solange die Aufsicht sie nicht abschaltete (je Instanz). */
-  const inHost = async (id: string) => {
-    const part = (await host.parts()).find((one) => one.id === id)
-    return part && !host.failures().has(part.key) ? part.manifest : undefined
-  }
-  const inWindow = (sender: Connection, id: string) =>
-    userExtensions.manifestOf(id, registry.environmentOf(sender)?.path)
-  const forSender = (sender: Connection, id: string) => {
-    if (sender.kind === 'extension-host') return inHost(id)
-    return sender.kind === 'window' ? inWindow(sender, id) : undefined
+  function instance(id: string, environment?: import('../../../shared/brands').AbsolutePath) {
+    if (off(id)) return
+    const key = userExtensions.keyOf(id, environment)
+    if (!key || host.failures().has(key)) return
+    const root = key === id ? null : userExtensions.environmentOf(key)
+    if (root === undefined || (root !== null && root !== environment)) return
+    const manifest = userExtensions.manifestOf(id, environment)
+    if (!manifest) return
+    return { key, manifest, origin: { version: 1 as const, environment: root } }
   }
   return createExtensionEvents({
-    running: () => userExtensions.readyManifests().filter(({ id }) => !off(id)),
-    runningFor: async (sender, id) => (off(id) ? undefined : forSender(sender, id)),
+    running(id, origin) {
+      const current = instance(id, origin.environment ?? undefined)
+      if (current?.origin.environment === origin.environment) return current.manifest
+    },
+    async runningFor(sender, id) {
+      if (sender.kind === 'window') return instance(id, registry.environmentOf(sender)?.path)
+      if (sender.kind !== 'extension-host' || off(id)) return
+      // Alte Host-Aufrufe tragen nur die ID. Bei mehreren Instanzen nie eine erraten.
+      const candidates = (await host.parts()).filter((part) => part.id === id)
+      const part = candidates[0]
+      if (!part || candidates.length !== 1) return
+      const current = instance(id, userExtensions.environmentOf(part.key))
+      if (current?.key === part.key) return current
+    },
     sink: parts.ownEvents
   })
 }

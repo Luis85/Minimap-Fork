@@ -35,7 +35,11 @@ interface EventSinkParts {
 /** Der Sink für eigene Ereignisse der Erweiterungen (erweiterungen/16): dieselbe Folge von `id`, dieselben Ausgänge. */
 export interface OwnEventSink {
   /** Gibt ein geprüftes Ereignis `ext.<id>.*` weiter; zurück kommt seine `id`, oder nichts, wenn die Hülle nicht passt. */
-  publishOwn(name: ExtEventName, payload: ExtPayload): { readonly id: EventId } | undefined
+  publishOwn(
+    name: ExtEventName,
+    payload: ExtPayload,
+    origin?: CoreEvent['origin']
+  ): { readonly id: EventId } | undefined
   /**
    * Gibt ein Ereignis einer Kern-Erweiterung weiter (architecture/123); zurück kommt seine `id`, oder nichts, wenn
    * der Name keiner Kern-Erweiterung gehört oder die Nutzlast nicht passt. Wer sendet, prüft `publishPluginEvent`.
@@ -64,8 +68,13 @@ function bootId(startedAt: number): string {
 export function createEventSink({ boot, now, outlets, log }: EventSinkParts): EventSink & OwnEventSink {
   let last = 0
   const report = log ?? ((operation, error) => console.error(operation, error))
-  function emit(entry: EventEntry<unknown>, name: string, payload: unknown): { id: EventId } | undefined {
-    const event: CoreEvent = { name, id: eventIdOf(boot, last + 1), at: now(), payload }
+  function emit(
+    entry: EventEntry<unknown>,
+    name: string,
+    payload: unknown,
+    origin?: CoreEvent['origin']
+  ): { id: EventId } | undefined {
+    const event: CoreEvent = { name, id: eventIdOf(boot, last + 1), at: now(), payload, ...(origin && { origin }) }
     // Immer geprüft, auch im ausgelieferten Build: Ereignisse sind selten, und ins Journal darf kein Inhalt.
     const problem = outgoingProblem(entry, event)
     if (problem !== undefined) {
@@ -91,7 +100,7 @@ export function createEventSink({ boot, now, outlets, log }: EventSinkParts): Ev
       emit(coreEventEntry(name), name, payload)
     },
     // Immer gegen die Hülle eigener Ereignisse: Ein Name des Kerns passt nicht und geht nicht hinaus.
-    publishOwn: (name, payload) => emit(eventsArea.extension, name, payload),
+    publishOwn: (name, payload, origin) => emit(eventsArea.extension, name, payload, origin),
     publishPlugin: (name, payload) =>
       ofPlugin(name) ? emit(coreEventEntry(name as CoreEventName), name, payload) : undefined
   }

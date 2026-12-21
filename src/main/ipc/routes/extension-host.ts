@@ -16,7 +16,7 @@ export function routeExtensionHost(
     cursor: () => ({ cursor: host.cursor() ?? null }),
     enter: ({ key }) => host.enter(key),
     failed: ({ key, reason }) => host.failed(key, reason),
-    reply: ({ call, answer }) => host.reply(call, answer),
+    reply: ({ call, answer }, sender) => host.reply(call, answer, sender),
     alive: () => host.alive()
   })
 }

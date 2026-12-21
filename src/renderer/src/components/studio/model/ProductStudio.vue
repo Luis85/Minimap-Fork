@@ -1,9 +1,11 @@
 <script setup lang="ts">
-import { computed, defineAsyncComponent, reactive, ref } from 'vue'
+import ModelPanel from './ModelPanel.vue'
+import { computed, defineAsyncComponent, ref } from 'vue'
 import { useProductMessages } from '../../../composables/use-product-messages'
 import { useProductDocument } from '../../../composables/use-product-document'
 import { useStudioAnchoringStore } from '../../../stores/studio-anchoring'
 import type { ModelEntry } from '../../../studio/model-library'
+import ModelActions from './ModelActions.vue'
 import ModelLibrary from './ModelLibrary.vue'
 
 const RuleVariants = defineAsyncComponent(() => import('./RuleVariants.vue'))
@@ -35,7 +37,7 @@ const {
 const pages = ['library', 'idea', 'objects', 'rules', 'workflows'] as const
 type Page = (typeof pages)[number]
 const page = ref<Page>('library')
-const visited = reactive(new Set<Page>(['library']))
+
 const objectId = ref<string>()
 const leaving = ref(false)
 const workflow = ref({ busy: false, dirty: false })
@@ -50,7 +52,6 @@ const status = computed(() => {
   return revision.value ? t.value.saved + ' · ' + t.value.version + ' ' + revision.value : t.value.unsaved
 })
 function show(name: Page) {
-  visited.add(name)
   page.value = name
 }
 function open(entry: ModelEntry) {
@@ -61,6 +62,10 @@ function open(entry: ModelEntry) {
 async function activate(copy: boolean) {
   if (await select(copy)) await useStudioAnchoringStore().search()
 }
+const frozen = computed(() => busy.value || leaving.value)
+const blocked = computed(() => busy.value || workflow.value.busy)
+const statusText = computed(() => (reason.value ? '' : status.value))
+const canSave = computed(() => dirty.value && !busy.value && ready.value && reason.value !== 'conflict')
 function close() {
   if (unsaved.value) leaving.value = true
   else emit('close')
@@ -68,27 +73,18 @@ function close() {
 </script>
 <template>
   <section class="product" :aria-label="t.title">
-    <header class="heading">
-      <button class="button" type="button" @click="close" :disabled="busy || workflow.busy">← {{ t.close }}</button>
-      <div class="save-tools">
-        <span v-if="!reason" role="status">{{ status }}</span>
-        <button v-if="past.length" class="button" type="button" :disabled="busy" @click="move('undo')">
-          {{ t.undo }}
-        </button>
-        <button v-if="future.length" class="button" type="button" :disabled="busy" @click="move('redo')">
-          {{ t.redo }}
-        </button>
-        <button
-          v-if="environment"
-          class="button primary"
-          type="button"
-          :disabled="!dirty || busy || !ready || reason === 'conflict'"
-          @click="save"
-        >
-          {{ t.save }}
-        </button>
-      </div>
-    </header>
+    <ModelActions
+      :blocked="blocked"
+      :busy="busy"
+      :status="statusText"
+      :has-past="!!past.length"
+      :has-future="!!future.length"
+      :project="!!environment"
+      :can-save="canSave"
+      @close="close"
+      @move="move"
+      @save="save"
+    />
     <div class="content">
       <h2>{{ t.title }}</h2>
       <nav :aria-label="t.title">
@@ -111,7 +107,7 @@ function close() {
         <span>{{ status }}</span>
         <button type="button" class="button" :disabled="busy" @click="load">{{ t.reload }}</button>
       </div>
-      <div v-if="ready" :inert="busy || leaving" class="pane">
+      <div v-if="ready" :inert="frozen" class="pane">
         <ModelLibrary
           v-show="page === 'library'"
           :model="draft"
@@ -119,44 +115,38 @@ function close() {
           :environment="environment"
           @open="open"
         />
-        <IdeaModel
-          v-if="visited.has('idea')"
-          v-show="page === 'idea'"
-          :model="draft"
-          :revision="revision"
-          :environment="environment"
-          @apply="apply"
-          :undo-allowed="undoAllowed"
-          @undo="undoProposal"
-        />
-        <ObjectEditor
-          v-if="visited.has('objects')"
-          v-show="page === 'objects'"
-          :environment="environment"
-          :model="draft.objects"
-          :selected="objectId"
-          @change="(objects) => edit({ ...draft, objects })"
-          @select="(id) => (objectId = id)"
-        />
-        <RuleVariants
-          v-if="visited.has('rules')"
-          v-show="page === 'rules'"
-          :model="draft"
-          :active="base.active"
-          :dirty="dirty"
-          :open-group="group"
-          @dirty="(value) => (graphDirty = value)"
-          @blocked="group = undefined"
-          :environment="environment"
-          @edit="(value) => edit(value, 'copy')"
-          @select="activate"
-        />
-        <WorkflowModel
-          v-if="visited.has('workflows')"
-          v-show="page === 'workflows'"
-          :environment="environment"
-          @state="(value) => (workflow = value)"
-        />
+        <ModelPanel :active="page === 'idea'"
+          ><IdeaModel
+            :model="draft"
+            :revision="revision"
+            :environment="environment"
+            @apply="apply"
+            :undo-allowed="undoAllowed"
+            @undo="undoProposal"
+        /></ModelPanel>
+        <ModelPanel :active="page === 'objects'"
+          ><ObjectEditor
+            :environment="environment"
+            :model="draft.objects"
+            :selected="objectId"
+            @change="(objects) => edit({ ...draft, objects })"
+            @select="(id) => (objectId = id)"
+        /></ModelPanel>
+        <ModelPanel :active="page === 'rules'"
+          ><RuleVariants
+            :model="draft"
+            :active="base.active"
+            :dirty="dirty"
+            :open-group="group"
+            @dirty="(value) => (graphDirty = value)"
+            @blocked="group = undefined"
+            :environment="environment"
+            @edit="(value) => edit(value, 'copy')"
+            @select="activate"
+        /></ModelPanel>
+        <ModelPanel :active="page === 'workflows'"
+          ><WorkflowModel :environment="environment" @state="(value) => (workflow = value)"
+        /></ModelPanel>
       </div>
     </div>
   </section>
@@ -171,8 +161,6 @@ function close() {
   color: var(--text);
   font-size: var(--text-m);
 }
-.heading,
-.save-tools,
 .notice,
 nav {
   display: flex;
@@ -180,20 +168,10 @@ nav {
   gap: 8px;
   flex-wrap: wrap;
 }
-.heading {
-  justify-content: space-between;
-  padding: 10px 16px;
-  border-bottom: 1px solid var(--line);
-  background: var(--sidebar);
-}
-.save-tools span {
-  font-size: var(--text-s);
-  color: var(--muted);
-}
 .content {
   max-width: 1220px;
   margin: auto;
-  padding: clamp(16px, 4cqi, 40px);
+  padding: clamp(14px, 3cqi, 28px);
 }
 h2 {
   font-size: 1.55rem;
