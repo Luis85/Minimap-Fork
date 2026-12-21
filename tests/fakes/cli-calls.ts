@@ -4,8 +4,11 @@
  */
 import { claudeAgentCli } from '@src/main/adapters/platform/agent-cli'
 import { createCliCalls } from '@src/main/cli-calls'
-import type { CliCalls } from '@src/main/ports/agent-cli'
+import type { AgentCli, CliCalls } from '@src/main/ports/agent-cli'
 import type { ClaudeProcess } from '@src/main/ports/claude-cli'
 
 export const cliCallsOver = (printClaude: NonNullable<ClaudeProcess['printClaude']>): CliCalls =>
   createCliCalls(claudeAgentCli({ printClaude }))
+
+/** Der echte Startdienst über einem beliebigen Port, für Anbieter, die ihn selbst bauen (`launch`, cli-aufrufe/05). */
+export const launchCliCalls: (cli: AgentCli) => CliCalls = createCliCalls

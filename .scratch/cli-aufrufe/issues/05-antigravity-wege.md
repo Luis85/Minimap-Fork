@@ -20,3 +20,4 @@
   - Prüfung: standard · Unit-Test des Katalogs · manual
 
 ## Comments
+- 2026-12-21 (Umsetzung, Writer): Wege `antigravity.turn`, `probe`, `terminal`, `quota` in `src/shared/cli-calls/antigravity.ts`; Aufzeichnung vor der Migration unter `fixtures/cli-aufrufe/antigravity-*` (Turn, fünf Proben, Terminal, Kontingent), seither byte-gleich. Der Turn startet über `createCliCalls` mit einem Port über `agy` (Zusammenbau gibt `launch`); Proben, Terminal und Kontingent nehmen ihre Argumente über `composeCall` aus dem Katalog, bis der Port `run`/`terminal` (03/07) hat. Zusammensetzung additiv erweitert (`joined`, `takes`, `perCall`, Art `argument`, Wege ohne Eingabe; Eingabe nach den Zusatzargumenten). Probe `agy --help` je Programm und Version im Speicher, nur gefragt, wenn Zusatzargumente da sind; ohne lesbare Hilfe keine Prüfung. Die Umgebung des Terminals (Worktree) bleibt außerhalb der Zusammensetzung.

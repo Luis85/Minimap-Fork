@@ -4,6 +4,7 @@ import { constants } from 'node:fs'
 import { homedir, tmpdir } from 'node:os'
 import { delimiter, isAbsolute, join } from 'node:path'
 import { promisify } from 'node:util'
+import { composeCall } from '../../../shared/cli-calls/compose'
 import { parsedJson } from '../../../shared/workflow/repo-config'
 import type { AccountQuota } from '../../ports/account-quota'
 import type { HostPlatform } from '../../ports/host-platform'
@@ -39,10 +40,12 @@ async function locate(platform: QuotaPlatform, name: string) {
   return undefined
 }
 
+/** `agy usage --json` aus dem Weg `antigravity.quota` des Katalogs (cli-aufrufe/05); erbt die Umgebung. */
 async function antigravity(platform: QuotaPlatform, signal: AbortSignal) {
   const file = await locate(platform, 'agy')
-  if (!file) return []
-  const child = promisify(execFile)(file, ['usage', '--json'], {
+  const plan = composeCall('antigravity.quota', {}, { values: {} })
+  if (!file || 'reason' in plan) return []
+  const child = promisify(execFile)(file, plan.args, {
     cwd: tmpdir(),
     windowsHide: true,
     signal,

@@ -1,0 +1,127 @@
+/**
+ * Die Aufrufwege von Antigravity (`agy`, Anbieter Gemini) im Katalog (cli-aufrufe/05, ADR 0045): der Agenten-Turn ohne
+ * Terminal (`antigravity.turn`), die Proben (`antigravity.probe`, dazu `--help`, Q9), das Terminal
+ * (`antigravity.terminal`) und das Kontingent (`antigravity.quota`), Argument für Argument der heutige Aufruf
+ * (`fixtures/cli-aufrufe/antigravity-*`). `agy` erbt die ganze Umgebung des Prozesses; was zum Terminal dazukommt
+ * (Worktree, Endpunkt, Token je Session), legt der PTY-Port darüber.
+ */
+import type { CapabilityProfile, TurnInput } from '../agent-provider'
+import { MCP_PORT_VARIABLE, MCP_TOKEN_VARIABLE } from '../mcp/endpoint'
+import type { ComposedInput } from '../prompts/compose'
+import type { StartInput } from '../sessions/provider-io'
+import type { CallEntry, CallPath, CallValues } from './types'
+
+type Label = CallEntry['label']
+
+const entry = (
+  id: Label,
+  kind: CallEntry['kind'],
+  name: string,
+  rest: Omit<CallEntry, 'id' | 'kind' | 'name' | 'label'>
+) => ({ id, kind, name, label: id, ...rest }) as const satisfies CallEntry
+
+/** Ein Wert, den Minimap je Aufruf setzt (Modell, Modus, Effort, Session). */
+const perCallFlag = (id: Label, name: string) => entry(id, 'flag', name, { role: 'call', default: 'absent' })
+
+/** Die ganze Umgebung des Prozesses, wie heute; keine Allowlist. */
+const inherited = entry('environment', 'env', '*', { role: 'protocol', default: 'present' })
+
+const turnEntries: readonly CallEntry[] = [
+  entry('output-format', 'flag', '--output-format', { role: 'protocol', default: { value: 'stream-json' } }),
+  entry('disable-slash-commands', 'flag', '--disable-slash-commands', { role: 'policy', default: 'present' }),
+  entry('json-schema', 'flag', '--json-schema', { role: 'protocol', default: 'absent', joined: true, takes: 'schema' }),
+  perCallFlag('mode', '--mode'),
+  entry('print-timeout', 'flag', '--print-timeout', { role: 'protocol', default: 'absent', perCall: true }),
+  perCallFlag('model', '--model'),
+  perCallFlag('effort', '--effort'),
+  perCallFlag('resume', '--resume'),
+  // Der Prompt als Wert des Flags, nie `--print --output-format`.
+  entry('print', 'flag', '--print', { role: 'protocol', default: 'absent', joined: true, takes: 'input' }),
+  inherited,
+  // Der MCP-Endpunkt für Turns ohne Terminal (mcp-server/03, Q9).
+  entry('mcp-token', 'env', MCP_TOKEN_VARIABLE, { role: 'protocol', default: 'absent', secret: true }),
+  entry('mcp-port', 'env', MCP_PORT_VARIABLE, { role: 'protocol', default: 'absent' })
+]
+
+const terminalEntries: readonly CallEntry[] = [
+  perCallFlag('model', '--model'),
+  perCallFlag('mode', '--mode'),
+  perCallFlag('effort', '--effort'),
+  perCallFlag('resume', '--resume'),
+  entry('prompt', 'flag', '-i', { role: 'protocol', default: 'absent', takes: 'input' }),
+  inherited
+]
+
+/** Unterbefehle ohne Flag in `--help`; die Wörter je Probe stehen in `AGY_PROBES`. */
+const command = (role: CallEntry['role'], words?: readonly string[]) =>
+  entry('command', 'argument', 'command', { role, default: words ? { value: words } : 'absent', help: false })
+
+export const ANTIGRAVITY_PATHS: readonly CallPath[] = [
+  { id: 'antigravity.turn', provider: 'antigravity', mode: 'pipe', input: 'argument', entries: turnEntries },
+  { id: 'antigravity.probe', provider: 'antigravity', mode: 'run', entries: [command('call'), inherited] },
+  {
+    id: 'antigravity.terminal',
+    provider: 'antigravity',
+    mode: 'terminal',
+    input: 'argument',
+    entries: terminalEntries
+  },
+  {
+    id: 'antigravity.quota',
+    provider: 'antigravity',
+    mode: 'run',
+    entries: [command('protocol', ['usage', '--json']), inherited]
+  }
+]
+
+/** Die Proben von `agy`: nur lesende Befehle; `help` ist die Probe `agy --help` (Q9). */
+export const AGY_PROBES = {
+  auth: ['login', '--status'],
+  models: ['models'],
+  version: ['--version'],
+  help: ['--help'],
+  conversations: ['conversations', 'list', '--limit', '0'],
+  'conversations-probe': ['conversations', 'list', '--limit', '1']
+} as const satisfies Record<string, readonly string[]>
+
+export const agyProbeValues = (probe: keyof typeof AGY_PROBES): CallValues => ({
+  command: { value: AGY_PROBES[probe] }
+})
+
+/** Der Modus von `agy` je Profil des Turns. */
+function turnMode(profile: CapabilityProfile): string {
+  if (profile === 'read-only') return 'plan'
+  if (profile === 'edit') return 'accept-edits'
+  return 'auto'
+}
+
+/** Die Werte je Turn; `--print-timeout` ist die verbleibende Zeit bis zur Frist, aufgerundet, mindestens 1 s. */
+export function antigravityTurnValues(
+  turn: Pick<TurnInput, 'capabilityProfile' | 'model' | 'effort' | 'session' | 'deadline'>,
+  now: number
+): CallValues {
+  const seconds = Math.max(1, Math.ceil((turn.deadline - now) / 1000))
+  return {
+    mode: { value: turnMode(turn.capabilityProfile) },
+    'print-timeout': { value: `${seconds}s` },
+    ...(turn.model && { model: { value: turn.model } }),
+    ...(turn.effort && { effort: { value: turn.effort } }),
+    ...(turn.session.kind === 'resume' && { resume: { value: turn.session.id } })
+  }
+}
+
+/** Die Werte für den Start im Terminal; ein Modell aus Leerzeichen zählt nicht. */
+export function antigravityTerminalValues({ model, mode, effort }: Pick<StartInput, 'model' | 'mode' | 'effort'>) {
+  const trimmed = model?.trim()
+  return {
+    ...(trimmed && { model: { value: trimmed } }),
+    ...(mode && { mode: { value: mode } }),
+    ...(effort && { effort: { value: effort } })
+  } satisfies CallValues
+}
+
+/** Der Prompt des Terminals als `-i`, nur wenn er mehr als Leerzeichen ist; sonst leer, dann entfällt `-i`. */
+export const antigravityTerminalInput = (prompt: string | undefined): ComposedInput => ({
+  kind: 'argument',
+  value: prompt && prompt.trim().length > 0 ? prompt : ''
+})
