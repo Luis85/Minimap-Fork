@@ -16,6 +16,21 @@ The workflow board in Minimap reads and writes these files (`.scratch/workflow-b
 
 ## File formats
 
+### Product ideas
+
+Keep one idea per file, for example `.scratch/ideen/03-search.md`. Use a unique number of at least two digits. The `ideen/` folder never counts as a feature.
+
+```markdown
+---
+title: "Search the project"
+description: "Find a ticket by its wording."
+---
+
+**Status:** offen
+```
+
+In the frontmatter of each feature's `spec.md`, list its ideas once, for example `ideas: ["ideen/03", "ideen/12"]`. Keep the number when renaming the file. Do not list features in the idea. Unknown numbers remain references. Only write `offen` or `verworfen`. The map derives `verfolgt` when a feature refers to the idea and `umgesetzt` when all such features are closed. A manual `verworfen` takes precedence.
+
 ### Feature: `spec.md`
 
 Every feature folder has a `spec.md` that starts with frontmatter:

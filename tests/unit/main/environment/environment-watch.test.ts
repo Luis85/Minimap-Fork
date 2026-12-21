@@ -31,6 +31,14 @@ beforeEach(() => vi.useFakeTimers())
 afterEach(() => vi.useRealTimers())
 
 describe('Wächter je Umgebung', () => {
+  it('meldet eine extern bearbeitete Idee im gemeinsamen Ereignisstrom', async () => {
+    const { watcher, watch, folders } = setup()
+    watch.open(environment)
+    watcher.at(environment)!.touch(join('.scratch', 'ideen', '03-suche.md'))
+    await vi.advanceTimersByTimeAsync(COLLECT_MS)
+    expect(folders()).toEqual(['.scratch/ideen'])
+  })
+
   it('beobachtet den Ordner der Umgebung tief, ohne .git, node_modules, .claude und .minimap', () => {
     const { watcher, watch } = setup()
     watch.open(environment)
