@@ -7,7 +7,7 @@ import { useNativeChatStore } from './native-chat'
 import { useRightSidebarStore } from './right-sidebar'
 import { canApprove, nextOptions, selectModel } from '../sessions/native-options'
 import { pathPlatformFor, sameFolder } from '../../../shared/path-containment'
-import type { PullRequest, PrCreate } from '../../../shared/pull-requests'
+import type { PullRequest, PrCreate, PrInspection } from '../../../shared/pull-requests'
 import type { SessionId } from '../../../shared/brands'
 import type { NewLink } from '../../../shared/work-contexts/links'
 import { usePullRequestsStore } from './pull-requests'
@@ -22,6 +22,7 @@ interface Submission {
   contextId?: string | undefined
   fields: Omit<PrCreate, 'contextId'>
   planningPath?: string | undefined
+  review?: { path: string; head: string; base: string; diff?: string } | undefined
 }
 function canSubmit(draft: PrDraft, input: Submission) {
   if (draft.busy || draft.submitted || !draft.prompt.trim()) return false
@@ -38,8 +39,20 @@ function sameMetadata(pr: PullRequest, fields: Submission['fields']) {
     JSON.stringify(pr.tickets) === JSON.stringify(fields.tickets)
   )
 }
+function sameReview(review: NonNullable<Submission['review']>, inspection: PrInspection) {
+  return (
+    !!review.head &&
+    review.head === inspection.head &&
+    review.base === inspection.base &&
+    (review.diff === undefined || review.diff === inspection.diff)
+  )
+}
+function reviewPrompt(prompt: string, review: NonNullable<Submission['review']>) {
+  return [prompt.trim(), review.head + ' → ' + review.base, review.diff].filter(Boolean).join('\n\n')
+}
 export interface PrDraft {
   links: NewLink[]
+  reuse?: string | undefined
   prompt: string
   title: string
   description: string
@@ -101,8 +114,8 @@ export const usePrDraftsStore = defineStore('pr-drafts', () => {
     }
     return true
   }
-  async function create(draft: PrDraft, context: string | undefined, fields: Omit<PrCreate, 'contextId'>) {
-    const id = context ?? draft.context ?? (await useWorkContextsStore().add(fields.title, [], 'feature'))?.id
+  async function prepareContext(draft: PrDraft, context: string | undefined, title: string) {
+    const id = context ?? draft.context ?? (await useWorkContextsStore().add(title, [], 'feature'))?.id
     if (!id) {
       draft.error = 'context'
       return
@@ -112,6 +125,11 @@ export const usePrDraftsStore = defineStore('pr-drafts', () => {
       draft.error = 'context'
       return
     }
+    return id
+  }
+  async function create(draft: PrDraft, context: string | undefined, fields: Omit<PrCreate, 'contextId'>) {
+    const id = await prepareContext(draft, context, fields.title)
+    if (!id) return
     const result = await api.pullRequests.create({ ...fields, contextId: id })
     if ('reason' in result) {
       draft.error = result.reason === 'conflict' ? 'conflict' : 'create'
@@ -181,9 +199,16 @@ export const usePrDraftsStore = defineStore('pr-drafts', () => {
     if (!(await showSession(sessionId, path))) return false
     return !pr || associate(pr, sessionId)
   }
-  async function start(draft: PrDraft, contextId: string, path: string, pr?: PullRequest) {
+  async function start(
+    draft: PrDraft,
+    contextId: string,
+    path: string,
+    pr?: PullRequest,
+    review?: Submission['review']
+  ) {
     const options = await chatOptions(draft)
     if (!options) return false
+    if (review && options.profile !== 'read-only') return false
     const sessionId = await open(draft, path)
     if (!sessionId) return false
     if (!(await linkedSession(sessionId, contextId, path, pr))) return false
@@ -191,7 +216,7 @@ export const usePrDraftsStore = defineStore('pr-drafts', () => {
     const reply = await useNativeChatStore().start({
       sessionId,
       commandId: crypto.randomUUID(),
-      prompt: draft.prompt.trim(),
+      prompt: review ? reviewPrompt(draft.prompt, review) : draft.prompt.trim(),
       references: [],
       options
     })
@@ -201,10 +226,21 @@ export const usePrDraftsStore = defineStore('pr-drafts', () => {
     }
     return true
   }
+  async function reviewTarget(pr: PullRequest | undefined, review: NonNullable<Submission['review']>) {
+    if (!pr?.contextId || pr.worktree || !pr.github || !review.path) return
+    if (!(await matches(pr))) return
+    const inspected = await api.pullRequests.inspect({ id: pr.id })
+    if ('reason' in inspected || !sameReview(review, inspected.value)) return
+    return { id: pr.contextId, path: review.path, pr }
+  }
   async function target(draft: PrDraft, input: Submission) {
     const id = assignedContext(input, draft)
     if (id && !(await active(id))) return
+    if (input.review) return reviewTarget(input.pr, input.review)
     if (input.planningPath && input.contextId) return { id: input.contextId, path: input.planningPath, pr: undefined }
+    return currentTarget(draft, input)
+  }
+  async function currentTarget(draft: PrDraft, input: Submission) {
     const existing = input.pr ?? draft.created
     if (existing && !(await matches(existing))) return
     const pr = existing ?? (await create(draft, input.contextId, input.fields))
@@ -226,7 +262,7 @@ export const usePrDraftsStore = defineStore('pr-drafts', () => {
         return
       }
       const { id, path, pr } = resolved
-      if (!(await start(draft, id, path, pr))) {
+      if (!(await start(draft, id, path, pr, input.review))) {
         draft.error = 'session'
         return
       }

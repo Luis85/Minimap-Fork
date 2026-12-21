@@ -1,6 +1,13 @@
 /** Arbeitsstände (M15, Ticket 50): Rückfrage, wenn ein Entwurf beim Schließen nicht gesichert ist. */
 export const workContexts = {
   prDraft: {
+    remoteReview: 'Review ohne lokale PR-Arbeitskopie',
+    remotePath: 'Nur lesen im Projektordner',
+    diff: 'Diff prüfen',
+    attachDiff: 'Diesen Diff mitsenden',
+    reviewNow: 'Mit Kontext schreibgeschützt prüfen',
+    checkout: 'Freie Arbeitskopie',
+    newCheckout: 'Neue Arbeitskopie anlegen',
     noSessions: 'Keine Sessions zu diesem PR',
     transfer: 'In anderem PR fortsetzen',
     summary: 'Zusammenfassung für die neue Session',

@@ -131,3 +131,62 @@ describe('Aufträge am PR', () => {
     expect(api.native.open).not.toHaveBeenCalled()
   })
 })
+
+function remote() {
+  const { api, store, draft } = setup()
+  const github = {
+    head: 'a'.repeat(40),
+    repository: 'org/example',
+    url: 'https://github.com/org/example/pull/42',
+    draft: true,
+    author: 'test',
+    number: 42,
+    labels: []
+  }
+  const foreign = { ...pr, github, local: false, worktree: null }
+  const review = { head: github.head, base: 'b'.repeat(40), path: '/export' }
+  const snapshot = { items: [foreign], revision: 1, syncedAt: null, invalid: 0, login: null }
+  api.answer(contract.pullRequests.list, () => ({ value: snapshot }))
+  api.answer(contract.pullRequests.change, () => ({ value: snapshot }))
+  api.answer(contract.pullRequests.inspect, () => ({
+    value: {
+      head: review.head,
+      base: review.base,
+      diff: 'Auswahl',
+      dirty: false,
+      checks: [],
+      comments: [],
+      commits: []
+    }
+  }))
+  return { api, store, draft, review, foreign }
+}
+describe('Review ohne eigene PR-Arbeitskopie', () => {
+  it('sendet nur die bestätigte Auswahl und startet schreibgeschützt im Projektordner', async () => {
+    const { api, store, review, foreign } = remote()
+    const result = await store.submit('new:', { fields, pr: foreign, review })
+    expect(result?.pr?.id).toBe(foreign.id)
+    expect(api.native.start).toHaveBeenCalledWith(
+      expect.objectContaining({
+        prompt: 'CSV\n\n' + review.head + ' → ' + review.base,
+        options: expect.objectContaining({ profile: 'read-only' })
+      })
+    )
+    expect(api.pullRequests.create).not.toHaveBeenCalled()
+  })
+  it('blockiert geänderte Diffs und Schreibprofile', async () => {
+    const { api, store, draft, review, foreign } = remote()
+    await store.submit('new:', { fields, pr: foreign, review: { ...review, diff: 'Anderer Stand' } })
+    expect(draft.error).toBe('checkout')
+    draft.approval = true
+    await store.submit('new:', { fields, pr: foreign, review })
+    expect(api.native.start).not.toHaveBeenCalled()
+  })
+  it('übernimmt einen freigegebenen Diff nur nach erneuter Prüfung', async () => {
+    const { api, store, review, foreign } = remote()
+    await store.submit('new:', { fields, pr: foreign, review: { ...review, diff: 'Auswahl' } })
+    expect(api.native.start).toHaveBeenCalledWith(
+      expect.objectContaining({ prompt: expect.stringContaining('Auswahl') })
+    )
+  })
+})
