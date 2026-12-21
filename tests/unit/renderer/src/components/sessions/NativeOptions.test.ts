@@ -1,5 +1,6 @@
 import { flushPromises } from '@vue/test-utils'
-import { expect, it, vi } from 'vitest'
+import { defineComponent, h, ref } from 'vue'
+import { describe, expect, it, vi } from 'vitest'
 import { parse } from 'valibot'
 import { mountWithApp } from '@tests/unit/mount'
 import NativeChat from '@src/renderer/src/components/sessions/NativeChat.vue'
@@ -7,6 +8,11 @@ import { conversation } from '@src/shared/contract/native'
 import { useNoticesStore } from '@src/renderer/src/stores/notices'
 import { nativeEvent } from '@src/shared/sessions/native-session'
 import { formatTime } from '@src/renderer/src/util/format'
+import NativeOptions from '@src/renderer/src/components/sessions/NativeOptions.vue'
+import { newDraft } from '@src/renderer/src/sessions/native-queue'
+import type { NativeDraft } from '@src/shared/contract/native'
+import type { NativeCapabilities } from '@src/shared/sessions/native-provider'
+import type { SessionId } from '@src/shared/brands'
 
 const sessionId = '75cc9116-cc41-48df-a12e-8daf5cd164a1'
 const run = { sessionId, runId: 'run' }
@@ -301,4 +307,86 @@ it.each([
   const { wrapper } = await setup('confirmed', value)
   expect(wrapper.get('.native-options .selection').attributes('title')).toBe(title)
   wrapper.unmount()
+})
+
+describe('Bestätigung von Ohne Rückfragen in der Zeile der Wahl (cli-aufrufe/40)', () => {
+  const offered = {
+    ...catalog,
+    profiles: ['read-only', 'approval', 'workspace', 'bypass'],
+    features: { ...catalog.features, 'workspace-write': 'confirmed', bypass: 'confirmed' }
+  } as NativeCapabilities
+  /** Zwei Chats nebeneinander, je mit eigener Session und eigenen Optionen. */
+  function mountTwo() {
+    const values = { a: ref(startOptions()), b: ref(startOptions()) }
+    const Host = defineComponent({
+      setup() {
+        const one = (id: 'a' | 'b') =>
+          h('div', { class: 'chat-' + id }, [
+            h(NativeOptions, {
+              sessionId: ('sitzung-' + id) as SessionId,
+              capabilities: offered,
+              snapshot: { phase: 'draft', providerId: 'claude' },
+              draft: newDraft(),
+              busy: false,
+              modelValue: values[id].value,
+              'onUpdate:modelValue': (value: NativeDraft['options']) => (values[id].value = value)
+            })
+          ])
+        return () => h('div', [one('a'), one('b')])
+      }
+    })
+    return { ...mountWithApp(Host, { attach: true, language: 'de' }), values }
+  }
+  const startOptions = (): NativeDraft['options'] => ({ model: 'original', effort: 'high', profile: 'read-only' })
+
+  it('fragt an Ort und Stelle, setzt erst mit Bestätigen und nur einmal je Session', async () => {
+    const { wrapper, values } = mountTwo()
+    const chat = wrapper.get('.chat-a')
+    await chat.get('.access').trigger('click')
+    await chat.get('[data-option="bypass"]').trigger('click')
+    const row = chat.get('.full-confirmation')
+    expect(chat.find('[role=menu]').exists()).toBe(true)
+    expect(row.text()).toContain('Bestätigung offen')
+    expect(chat.get('[role=menu]').text()).toContain('ohne jede Rückfrage')
+    expect(values.a.value.profile).toBe('read-only')
+    expect(chat.get('.access').text()).toBe('Nur lesen')
+    await row.get('.confirm').trigger('click')
+    expect(values.a.value.profile).toBe('bypass')
+    expect(chat.find('[role=menu]').exists()).toBe(false)
+    expect(chat.get('.access').text()).toBe('Ohne Rückfragen')
+
+    await chat.get('.access').trigger('click')
+    await chat.get('[data-option="read-only"]').trigger('click')
+    await chat.get('.access').trigger('click')
+    await chat.get('[data-option="bypass"]').trigger('click')
+    expect(values.a.value.profile).toBe('bypass')
+    expect(chat.find('.full-confirmation').exists()).toBe(false)
+
+    const other = wrapper.get('.chat-b')
+    await other.get('.access').trigger('click')
+    await other.get('[data-option="bypass"]').trigger('click')
+    expect(other.find('.full-confirmation').exists()).toBe(true)
+    expect(values.b.value.profile).toBe('read-only')
+    wrapper.unmount()
+  })
+
+  it('lässt beim Abbrechen und beim Schließen des Menüs das vorige Profil', async () => {
+    const { wrapper, values } = mountTwo()
+    const chat = wrapper.get('.chat-a')
+    await chat.get('.access').trigger('click')
+    await chat.get('[data-option="workspace"]').trigger('click')
+    await chat.get('.access').trigger('click')
+    await chat.get('[data-option="bypass"]').trigger('click')
+    await chat.get('.full-confirmation .cancel').trigger('click')
+    expect(chat.find('.full-confirmation').exists()).toBe(false)
+    expect(values.a.value.profile).toBe('workspace')
+    await chat.get('[data-option="bypass"]').trigger('click')
+    await chat.get('[role=menu]').trigger('keydown', { key: 'Escape' })
+    await flushPromises()
+    expect(values.a.value.profile).toBe('workspace')
+    await chat.get('.access').trigger('click')
+    expect(chat.find('.full-confirmation').exists()).toBe(false)
+    expect(chat.get('[data-option="workspace"]').attributes('aria-checked')).toBe('true')
+    wrapper.unmount()
+  })
 })

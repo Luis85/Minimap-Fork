@@ -66,6 +66,14 @@ export function permissionItems(state: {
   return rows
 }
 
+/**
+ * Ob die Wahl eines Profils erst nach einer Bestätigung an Ort und Stelle wirkt (cli-aufrufe/40, Q11): `full`, heute
+ * noch `bypass`. Hängt nur an der Kennung, nicht an der Abbildung je Anbieter; eine Abweichung nimmt sie nicht weg.
+ */
+export function confirmsProfile(key: string): key is 'bypass' {
+  return key === 'bypass'
+}
+
 export function selectModel(model: NativeCapabilities['models'][number], previous: string | null) {
   const effort = previous && model.efforts.includes(previous) ? previous : model.defaultEffort
   return { model: model.id, effort, adjusted: previous !== null && previous !== effort }
