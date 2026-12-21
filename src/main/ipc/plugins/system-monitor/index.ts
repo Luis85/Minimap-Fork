@@ -18,7 +18,11 @@ import { defineMainPlugin } from '../define'
 /** Was der Teil aus dem Zusammenbau braucht; `routeAll` prüft beim Übersetzen, dass `RouteDependencies` es hat. */
 interface MonitorParts {
   /** Seine Ports: Nur er braucht sie, darum stehen sie im Bündel der Erweiterungen (erweiterungen/05). */
-  ports: { processMetrics: ProcessMetrics; systemProcesses: SystemProcesses }
+  ports: {
+    processMetrics: ProcessMetrics
+    systemProcesses: SystemProcesses
+    openMonitor(): import('../../../diagnostics').MonitorAccess
+  }
   terminals: Pick<Terminals, 'processTrees' | 'terminalToShow'>
   registry: Pick<WindowRegistry, 'environmentOf' | 'focusPage' | 'pageShown'>
   scopes: Pick<ConnectionScopes, 'scopeOf'>
@@ -29,6 +33,7 @@ export const systemMonitorMain = defineMainPlugin(systemMonitorPlugin, {
   provides: (parts: MonitorParts, _used, scope) =>
     scope.own(
       createSystemMonitor({
+        access: scope.own(parts.ports.openMonitor()),
         metrics: parts.ports.processMetrics,
         system: parts.ports.systemProcesses,
         terminals: parts.terminals,

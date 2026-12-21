@@ -9,6 +9,7 @@
  * mit `tree()` (unter Unix dasselbe `ps`); ohne Abo keine.
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { createTraceStore } from '@src/main/diagnostics/trace-store'
 import { createConnectionScopes } from '@src/main/page/connection-scope'
 import { createSystemMonitor } from '@src/main/system-monitor'
 import { monitor } from '@src/shared/contract/monitor'
@@ -41,7 +42,15 @@ function setUp() {
     log,
     scopeOf: scopes.scopeOf
   })
-  const systemMonitor = createSystemMonitor({ metrics, system, terminals, registry, scopeOf: scopes.scopeOf, log })
+  const systemMonitor = createSystemMonitor({
+    access: createTraceStore().ports.openMonitor(),
+    metrics,
+    system,
+    terminals,
+    registry,
+    scopeOf: scopes.scopeOf,
+    log
+  })
   return { metrics, system, systemMonitor, terminals, ptys }
 }
 

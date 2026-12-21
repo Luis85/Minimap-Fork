@@ -113,7 +113,7 @@ export interface AppParts extends StudioAppParts {
    * systemmonitor/01) und `systemProcesses` (Zeile „Claude Code“, systemmonitor/03); Inbox: `inboxJournal`,
    * `inboxHost`, `systemNotice` und `autopilotQuestions` (erweiterungen/08).
    */
-  pluginPorts: PluginPorts
+  pluginPorts: Omit<PluginPorts, keyof import('../diagnostics').TracePorts>
   /** Der eine Tray der App (ADR 0025); Erweiterungen liefern ihm Abschnitte zu (erweiterungen/05). */
   appTray?: AppTray
   /** Der Erweiterungs-Host-Prozess für Haupt-Teile von Nutzer-Erweiterungen (erweiterungen/12); ohne ihn läuft keiner. */

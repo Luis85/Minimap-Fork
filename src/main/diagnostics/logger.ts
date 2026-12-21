@@ -16,6 +16,7 @@ import { join } from 'node:path'
 import type { Disposable } from '../ports/disposable'
 import type { Logger } from '../ports/logger'
 import type { rateLimit } from './rate-limit'
+import { createTraceStore } from './trace-store'
 import { createRequestContext } from './request-context'
 import { reportEnvNotes, type EnvReading } from '../../shared/env-catalog'
 
@@ -195,7 +196,7 @@ export function processLog(folder: string | undefined, env: EnvReading | undefin
   const log = folderLog(folder, { level: env?.values.MINIMAP_LOG_LEVEL ?? 'info', requestId: requests.current })
   log.info('app.start', start)
   reportEnvNotes(log, env?.notes ?? [])
-  return { log, requests }
+  return { log, requests, traces: createTraceStore(requests.current) }
 }
 
 /**
