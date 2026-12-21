@@ -30,7 +30,6 @@ export interface InteractionRun {
 export type InteractionServerOutcome = 'connected' | 'missing' | 'refused'
 
 export interface PreparedInteractions {
-  configPath: AbsolutePath
   servers: InteractionsMcpServers
   release(): Promise<void>
   /** Meldet, ob der Lauf den Server bekam; ohne ihn steht es im Protokoll, und das Token endet sofort. */

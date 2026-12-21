@@ -5,11 +5,10 @@
  * Umgebung ergibt sich aus dem Arbeitsordner wie im Fenster (`environment-of.ts`):
  * auch ein Worktree oder Unterordner gehört zu ihr, und ihre Fragen liegen unter
  * ihrem Pfad, gleich in welcher Schreibung der Lauf startet. Dann ein Token je
- * Lauf, der Eintrag des Servers (für `mcp_set_servers` über stdin, Ticket 05), dieselbe
- * Angabe als Datei für `--mcp-config` (0600) und beim Ende des Laufs Widerruf und
- * Löschen. Die Pipe geht beim ersten Lauf auf und bleibt offen; scheitert sie,
- * versucht der nächste Lauf es wieder. Reste früherer Programmläufe (etwa nach
- * einem Absturz) räumt der Start weg, bevor die erste Datei entsteht. Meldet
+ * Lauf, der Eintrag des Servers (für `mcp_set_servers` über stdin, Ticket 05) und beim
+ * Ende des Laufs der Widerruf; eine Datei bekommt ein Lauf nicht (B22). Die Pipe geht beim
+ * ersten Lauf auf und bleibt offen; scheitert sie, versucht der nächste Lauf es wieder.
+ * Dateien früherer Fassungen (`interactions-*.json`) räumt der Start weg. Meldet
  * der Lauf, dass er den Server nicht bekam (`report`), steht das im Protokoll
  * und das Token endet sofort (Ticket 10).
  *
@@ -17,7 +16,7 @@
  * beim Aufräumen stehen.
  */
 import type { AbsolutePath } from '../../shared/brands'
-import { interactionsMcpConfig, interactionsMcpServers } from '../../shared/interactions/mcp'
+import { interactionsMcpServers } from '../../shared/interactions/mcp'
 import type { InteractionLaunch, InteractionRun, InteractionServerOutcome } from '../ports/interaction-launch'
 import type { Logger } from '../ports/logger'
 import type { StudioPipeListener, LocalToolHost } from '../ports/studio-tool'
@@ -41,7 +40,7 @@ interface InteractionLaunchParts {
   log: Pick<Logger, 'error'>
 }
 
-/** Die Dateien der Läufe; die Dateien der Sessions aus `claude --bg` beginnen anders und bleiben. */
+/** Dateien der Läufe früherer Fassungen; die Dateien der Sessions aus `claude --bg` beginnen anders und bleiben. */
 const RUN_KEY_PREFIX = 'interactions-'
 
 export function createInteractionLaunch(parts: InteractionLaunchParts) {
@@ -70,22 +69,13 @@ export function createInteractionLaunch(parts: InteractionLaunchParts) {
     if (!listener) return undefined
     await swept
     const { token, grant } = gateway.issue({ environmentId, root: cwd, principal, sessionId, runId })
-    // Je Grant eine Datei: Zwei Läufe überschreiben nie gegenseitig ihr Token.
-    const key = `${RUN_KEY_PREFIX}${grant.id.toLowerCase()}`
-    // Der Skill steht nur in der Umgebung des MCP-Prozesses dieses Laufs: keine Datei, kein Hook (ADR 0028).
+    // Der Skill steht nur in der Umgebung des MCP-Prozesses dieses Laufs: keine Datei, kein Hook (ADR 0028). Die
+    // Server gehen als Daten in den Lauf (`mcp_set_servers`, Codex-Schalter); eine Datei liest kein Lauf (B22).
     const servers = interactionsMcpServers(server, listener.address, token, { skill: parts.skill?.() === true })
-    const configPath = await host.writeConfig(key, interactionsMcpConfig(servers))
-    if (typeof configPath !== 'string') {
-      gateway.revoke(grant.id)
-      log.error('Konfiguration des Servers minimap-interactions schreiben', configPath.reason)
-      return undefined
-    }
     return {
-      configPath,
       servers,
       async release() {
         gateway.revoke(grant.id)
-        await host.removeConfig(key)
       },
       // Ohne Server im Lauf braucht niemand das Token mehr; der Lauf selbst geht weiter (Ticket 05, 10).
       report(outcome: InteractionServerOutcome) {

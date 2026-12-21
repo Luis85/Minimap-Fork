@@ -21,6 +21,7 @@ import {
   environmentOfRun,
   type RunPlaces
 } from '@src/main/interaction-mcp'
+import type { PreparedInteractions } from '@src/main/ports/interaction-launch'
 import type { PathPlatform } from '@src/shared/path-containment'
 import { memoryAppData } from '../../../fakes/app-data'
 import { fakeLocalToolHost } from '../../../fakes/local-tool-host'
@@ -99,24 +100,19 @@ describe('Vorbereitung eines Laufs', () => {
     expect(host.configs.size).toBe(0)
   })
 
-  it('aktiviert: genau dieser Server mit eigenem Token und eigener Datei je Lauf, auch bei gleicher Lauf-ID; nach dem Lauf entzogen und gelöscht', async () => {
+  it('aktiviert: genau dieser Server mit eigenem Token je Lauf, auch bei gleicher Lauf-ID, ohne Datei; nach dem Lauf entzogen', async () => {
     const { host, launch, listen } = launchWith(true)
     const first = await launch.prepare(run)
     const second = await launch.prepare({ ...run, runId: 'Lauf_1' })
-    expect(first?.configPath).toBe('/daten/studio-tool/interactions-g1.json')
     expect(listen).toHaveBeenCalledOnce()
-    const config = JSON.parse(host.configs.get('interactions-g1')!) as {
-      mcpServers: Record<string, { env: Record<string, string> }>
-    }
-    expect(Object.keys(config.mcpServers)).toEqual([INTERACTIONS_SERVER])
-    const token = config.mcpServers[INTERACTIONS_SERVER]!.env[INTERACTIONS_TOKEN_VARIABLE]
+    // Der Eintrag geht als `mcp_set_servers` über stdin an den Lauf (Ticket 05); eine Datei liest kein Lauf (B22).
+    expect(Object.keys(first!.servers)).toEqual([INTERACTIONS_SERVER])
+    const token = first!.servers[INTERACTIONS_SERVER]!.env[INTERACTIONS_TOKEN_VARIABLE]
     expect(token).toBe('token-1')
-    // Derselbe Eintrag geht als `mcp_set_servers` über stdin an den Lauf (Ticket 05).
-    expect(first?.servers).toEqual(config.mcpServers)
+    expect(second!.servers[INTERACTIONS_SERVER]!.env[INTERACTIONS_TOKEN_VARIABLE]).toBe('token-2')
+    expect(host.configs.size).toBe(0)
     const pipe = host.connect()
     await first?.release()
-    expect(host.configs.has('interactions-g1')).toBe(false)
-    expect(host.configs.has('interactions-g2')).toBe(true)
     const redeemed = await pipe.send({ id: 1, op: 'redeem', token, pid: 1, ppid: 2, cwd: '/test' })
     expect(redeemed).toEqual({ id: 1, reason: 'unauthorized' })
     await second?.release()
@@ -126,21 +122,17 @@ describe('Vorbereitung eines Laufs', () => {
 
 describe('Skill minimap-interactions (Ticket 14)', () => {
   const run = { cwd: at('/test'), sessionId, runId: 'Lauf_1' }
-  const envOf = (config: string | undefined) =>
-    (JSON.parse(config!) as { mcpServers: Record<string, { env: Record<string, string> }> }).mcpServers[
-      INTERACTIONS_SERVER
-    ]!.env
+  const envOf = (prepared: PreparedInteractions | undefined) => prepared!.servers[INTERACTIONS_SERVER]!.env
 
   it('steht eingeschaltet nur in der Umgebung des MCP-Prozesses; ausgeschaltet fehlt er im nächsten Lauf', async () => {
     let skill = true
     const { host, launch } = launchWith(true, { skill: () => skill })
     const on = await launch.prepare(run)
-    expect(envOf(host.configs.get('interactions-g1'))[INTERACTIONS_SKILL_VARIABLE]).toBe('1')
-    expect(on?.servers[INTERACTIONS_SERVER]?.env[INTERACTIONS_SKILL_VARIABLE]).toBe('1')
+    expect(envOf(on)[INTERACTIONS_SKILL_VARIABLE]).toBe('1')
     skill = false
     const off = await launch.prepare({ ...run, runId: 'Lauf_2' })
-    expect(envOf(host.configs.get('interactions-g2'))).not.toHaveProperty(INTERACTIONS_SKILL_VARIABLE)
-    // Deaktivierung lässt nichts zurück: nach den Läufen keine Datei, und der Start bekommt nie Hooks oder Settings.
+    expect(envOf(off)).not.toHaveProperty(INTERACTIONS_SKILL_VARIABLE)
+    // Deaktivierung lässt nichts zurück: keine Datei, und der Start bekommt nie Hooks oder Settings.
     await on?.release()
     await off?.release()
     expect(host.configs.size).toBe(0)
@@ -149,9 +141,8 @@ describe('Skill minimap-interactions (Ticket 14)', () => {
   })
 
   it('ohne Einstellung aus', async () => {
-    const { host, launch } = launchWith(true)
-    await launch.prepare(run)
-    expect(envOf(host.configs.get('interactions-g1'))).not.toHaveProperty(INTERACTIONS_SKILL_VARIABLE)
+    const { launch } = launchWith(true)
+    expect(envOf(await launch.prepare(run))).not.toHaveProperty(INTERACTIONS_SKILL_VARIABLE)
     launch.dispose()
   })
 })
@@ -218,16 +209,19 @@ describe('Pipe und Reste', () => {
   })
 
   it('ein Fehler beim Vorbereiten steht im Protokoll, der Lauf startet ohne Server', async () => {
-    const { launch, host, log } = launchWith(true)
-    vi.spyOn(host, 'writeConfig').mockRejectedValueOnce(new Error('voll'))
+    const { launch, issue, log } = launchWith(true)
+    issue.mockImplementationOnce(() => {
+      throw new Error('voll')
+    })
     expect(await launch.prepare(run)).toBeUndefined()
     expect(log.error).toHaveBeenCalledWith('Lauf für minimap-interactions vorbereiten', expect.any(Error))
     launch.dispose()
   })
 
-  it('Dateien eines früheren Programmlaufs verschwinden vor der ersten neuen', async () => {
+  it('Dateien der Läufe früherer Fassungen verschwinden beim Start, die der Sessions aus claude --bg bleiben', async () => {
     const host = fakeLocalToolHost()
     host.configs.set('interactions-g7', 'altes Token')
+    host.configs.set('session-1', 'Session')
     const gateway = createInteractionGateway({
       now: () => 0,
       token: () => 'neu',
@@ -245,17 +239,14 @@ describe('Pipe und Reste', () => {
       log: { error: vi.fn() }
     })
     await launch.prepare(run)
-    expect([...host.configs.keys()]).toEqual(['interactions-g1'])
+    expect([...host.configs.keys()]).toEqual(['session-1'])
     launch.dispose()
   })
 
   it('ein neu gestarteter MCP-Prozess desselben Laufs bekommt unavailable, ein fremdes Token unauthorized', async () => {
     const { launch, host } = launchWith(true)
     const prepared = await launch.prepare(run)
-    const config = JSON.parse(host.configs.get('interactions-g1')!) as {
-      mcpServers: Record<string, { env: Record<string, string> }>
-    }
-    const token = config.mcpServers[INTERACTIONS_SERVER]!.env[INTERACTIONS_TOKEN_VARIABLE]
+    const token = prepared?.servers[INTERACTIONS_SERVER]?.env[INTERACTIONS_TOKEN_VARIABLE]
     const first = host.connect()
     expect(await first.send({ id: 1, op: 'redeem', token, pid: 1, ppid: 2, cwd: '/test' })).toEqual({
       id: 1,
@@ -283,21 +274,17 @@ describe('Pipe und Reste', () => {
 describe('Rückmeldung des Laufs (Ticket 10)', () => {
   const run = { cwd: at('/test'), sessionId, runId: 'Lauf_1' }
 
-  it.each(['missing', 'refused'] as const)(
-    '%s: steht im Protokoll, das Token endet sofort, die Datei bleibt bis zum Ende des Laufs',
-    async (outcome) => {
-      const { host, launch, log } = launchWith(true)
-      const prepared = await launch.prepare(run)
-      const pipe = host.connect()
-      prepared?.report?.(outcome)
-      expect(log.error).toHaveBeenCalledExactlyOnceWith('Lauf ohne Server minimap-interactions', outcome)
-      const redeemed = await pipe.send({ id: 1, op: 'redeem', token: 'token-1', pid: 1, ppid: 2, cwd: '/test' })
-      expect(redeemed).toEqual({ id: 1, reason: 'unauthorized' })
-      expect(host.configs.has('interactions-g1')).toBe(true)
-      await prepared?.release()
-      launch.dispose()
-    }
-  )
+  it.each(['missing', 'refused'] as const)('%s: steht im Protokoll, das Token endet sofort', async (outcome) => {
+    const { host, launch, log } = launchWith(true)
+    const prepared = await launch.prepare(run)
+    const pipe = host.connect()
+    prepared?.report?.(outcome)
+    expect(log.error).toHaveBeenCalledExactlyOnceWith('Lauf ohne Server minimap-interactions', outcome)
+    const redeemed = await pipe.send({ id: 1, op: 'redeem', token: 'token-1', pid: 1, ppid: 2, cwd: '/test' })
+    expect(redeemed).toEqual({ id: 1, reason: 'unauthorized' })
+    await prepared?.release()
+    launch.dispose()
+  })
 
   it('connected: nichts im Protokoll, das Token gilt weiter', async () => {
     const { host, launch, log } = launchWith(true)
