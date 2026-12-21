@@ -133,6 +133,21 @@ describe('Baustein choice im App-Rahmen', () => {
     }
   })
 
+  it('leert und sperrt die Optionen, solange die eigene Antwort geschrieben wird; Abbrechen bringt die Wahl zurück', async () => {
+    const { wrapper } = mountFrame({ ...base, draft: 'all' })
+    await flushPromises()
+    const button = (text: string) => wrapper.findAll('button').find((each) => each.text() === text)!
+    await button('Eigene Antwort').trigger('click')
+    await flushPromises()
+    expect(wrapper.get('[data-test="own"]').text()).toBe('Keine Auswahl')
+    expect(wrapper.findAll('input:checked')).toHaveLength(0)
+    expect(wrapper.get('[data-test="block-choice"]').attributes('disabled')).toBeDefined()
+    await button('Abbrechen').trigger('click')
+    await flushPromises()
+    expect(radio(wrapper, 'all').element.checked).toBe(true)
+    expect(wrapper.get('[data-test="block-choice"]').attributes('disabled')).toBeUndefined()
+  })
+
   it('sperrt die Auswahl, solange ein anderes Fenster die Frage zeigt', async () => {
     const { wrapper, api } = mountFrame()
     await flushPromises()

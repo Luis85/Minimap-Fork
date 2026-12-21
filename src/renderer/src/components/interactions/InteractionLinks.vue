@@ -80,6 +80,11 @@ const unlink = (target: LinkTarget) => void store.set(props.item.interactionId, 
   color: var(--muted);
 }
 
+/* Ohne Verknüpfung davor steht „Verknüpfen …“ bündig mit der Zeile darüber: der Innenabstand ragt nach links. */
+.links > .button:first-child {
+  margin-inline-start: -8px;
+}
+
 .link {
   display: inline-flex;
   align-items: center;

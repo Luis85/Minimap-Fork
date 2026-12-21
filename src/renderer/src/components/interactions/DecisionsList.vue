@@ -145,7 +145,8 @@ const sessionFilter = computed({
   flex: 0 1 auto;
   flex-direction: column;
   gap: 12px;
-  min-height: 0;
+  /* Bei wenig Höhe bleiben Überschrift und ein Eintrag sichtbar; dann rollt die Seite. */
+  min-height: 7.5rem;
   overflow: hidden auto;
 }
 
@@ -155,10 +156,11 @@ const sessionFilter = computed({
   color: var(--muted);
 }
 
+/* Zwischen den Einträgen mehr Luft als zwischen Frage und ihrer Session (`DecisionsEntry.vue`). */
 ul {
   display: flex;
   flex-direction: column;
-  gap: 2px;
+  gap: 10px;
   margin: 0;
   padding: 0;
   list-style: none;

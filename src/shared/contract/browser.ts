@@ -129,11 +129,12 @@ export const browser = {
   closeTab: request('browser.close-tab', { in: tab, out: nothing }),
   /**
    * Das Rechteck der Gastfläche in CSS-Pixeln (ohne Zoom) oder verborgen, mit
-   * steigender Generation; `layout` ist die Layoutgröße eines Viewport-Presets.
+   * steigender Generation; `clip` ist ihr sichtbarer Teil, wenn ein rollender Vorfahr sie anschneidet, `layout` die
+   * Layoutgröße eines Viewport-Presets.
    */
   reportBounds: message('browser.report-bounds', {
     in: v.union([
-      v.object({ tabId: tabIdSchema, generation, rect, layout: v.exactOptional(layout) }),
+      v.object({ tabId: tabIdSchema, generation, rect, clip: v.exactOptional(rect), layout: v.exactOptional(layout) }),
       v.object({ tabId: tabIdSchema, generation, shown: v.literal(false) })
     ]),
     reads: true

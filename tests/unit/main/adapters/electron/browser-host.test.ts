@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { dev, electron, owner, setup as setupWith, shown } from './guest-electron-fake'
+import { boxOf, dev, electron, owner, setup as setupWith, shown } from './guest-electron-fake'
 
 vi.mock('electron', async () => (await import('./guest-electron-fake')).electronModule)
 
@@ -8,6 +8,7 @@ const setup = () => setupWith(electronBrowserHost)
 
 beforeEach(() => {
   electron.views.length = 0
+  electron.boxes.length = 0
   electron.sessions.clear()
 })
 afterEach(() => void vi.useRealTimers())
@@ -266,7 +267,7 @@ describe('View-Adapter: Navigation und Dokumentgeneration', () => {
     expect(first.webContents.close).toHaveBeenCalledOnce()
     expect(electron.sessions.get('studio:1:http://localhost:5173')!.clearStorageData).toHaveBeenCalledOnce()
     expect(view().options.webPreferences['session']).toBe(electron.sessions.get('studio:1:http://127.0.0.1:4000'))
-    expect(window.contentView.addChildView).toHaveBeenLastCalledWith(view())
+    expect(window.contentView.addChildView).toHaveBeenLastCalledWith(boxOf(view()))
     view().webContents.navigateTo('http://127.0.0.1:4000/')
     expect(await loaded).toEqual({ tabId: 't1', documentEpoch: 2 })
   })

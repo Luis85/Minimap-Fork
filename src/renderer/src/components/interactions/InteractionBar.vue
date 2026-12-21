@@ -5,6 +5,7 @@
  * Schreiber und kein neuer Lauf. „Senden“ ist eine Rückfrage mit Bezug, „Überarbeiten lassen“ der ausdrückliche
  * Auftrag an genau die gezeigte Fassung (`baseVersion`). Beides trägt nur Name, ID, Fassung, Frage und Fundstelle.
  * Kann die Leiste nicht senden (Terminal-Session, Chat nicht offen, Auftrag läuft, neue Fassung), steht der Grund da.
+ * Die Hauptaktion der Ansicht bleibt „Senden“ im Rahmen: Die Leiste hat keinen primären Knopf (DESIGN.md).
  */
 import { computed, ref } from 'vue'
 import type { FrameItem } from '../../../../shared/interactions/frame'
@@ -103,12 +104,7 @@ async function send(revise: boolean): Promise<void> {
       >
         {{ words.barRevise }}
       </button>
-      <button
-        type="submit"
-        class="button primary small"
-        :disabled="!!refusal || sending || !text.trim()"
-        data-test="bar-send"
-      >
+      <button type="submit" class="button small" :disabled="!!refusal || sending || !text.trim()" data-test="bar-send">
         {{ words.barSend }}
       </button>
     </div>

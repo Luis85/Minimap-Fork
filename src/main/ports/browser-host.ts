@@ -83,10 +83,12 @@ export interface CaptureBytes {
  * Wo die View steht. `layout` ist die Layoutgröße der Seite in CSS-Pixeln
  * (Viewport-Preset, design-studio/12); ohne sie folgt die Seite der Größe der
  * View („An Fläche anpassen“). Ist das Rechteck kleiner als `layout`, zeigt die
- * View die Seite verkleinert.
+ * View die Seite verkleinert. `clip` ist der sichtbare Teil des Rechtecks, wenn
+ * ein rollender Vorfahr der Fläche es anschneidet: Die View behält ihre Größe,
+ * gezeigt wird nur dieser Teil.
  */
 export type Geometry =
-  | { generation: number; rect: CssRect; layout?: ViewportSize }
+  | { generation: number; rect: CssRect; clip?: CssRect; layout?: ViewportSize }
   | { generation: number; shown: false }
 
 type BrowserNavigation = { kind: 'load'; address: GuestAddress } | { kind: 'back' | 'forward' | 'reload' | 'stop' }
