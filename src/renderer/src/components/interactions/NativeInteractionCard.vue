@@ -47,7 +47,7 @@ function refusalOf(action: 'answer' | 'ask', seen: ChatTarget = target.value): s
 const answerRefusal = computed(() => refusalOf('answer'))
 const askRefusal = computed(() => refusalOf('ask'))
 const answerable = computed(() => props.item.state === 'pending' && answerRefusal.value === undefined)
-const busy = computed(() => store.sending === props.item.interactionId)
+const busy = computed(() => store.isSending(props.item.interactionId))
 const ownDraft = computed(() => store.ownDrafts[props.item.interactionId])
 const problem = computed(() => store.problems[props.item.interactionId])
 const newer = computed(() => props.anchored !== undefined && props.item.version > props.anchored)
