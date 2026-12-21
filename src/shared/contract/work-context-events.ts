@@ -39,5 +39,5 @@ export const workContextEvents = {
     out: one
   }),
   /** Erst nach der bestätigten Transaktion: Ein Stand hat neue Fakten oder eine Antwort. */
-  changed: event('work-context-events.changed', v.object({ id: idSchema }))
+  changed: event('work-context-events.changed', v.object({ id: idSchema }), { role: 'command' })
 }

@@ -7,7 +7,7 @@
  */
 import type { ImplOf, RendererCapabilityName } from '../../../shared/capabilities'
 import { nameIn, type Plugin } from '../../../shared/plugins/define'
-import { mergeSlots, type PaneKindView, type PluginSlots } from '../frame/plugin-slots'
+import { mergeSlots, type PaneKindView, type PluginSlots, type PluginPanes, type RightBar } from '../frame/plugin-slots'
 import type { PluginAreaCount } from '../frame/ribbon-counts'
 import type { SearchSource } from '../search/app-search'
 
@@ -82,6 +82,16 @@ interface RendererPlugin<P extends Plugin = Plugin> {
    * lesen Stores, keine Composables; der Kern fragt sie über den Store `capabilities`.
    */
   readonly capabilities?: { readonly [N in RendererCapabilityName]?: ImplOf<N, 'renderer'> }
+  /**
+   * Leisten der rechten Seitenleiste (architecture/130; Git: die Git-Leiste): Ist eine offen (`open`, liest
+   * Stores), steht ihre Komponente statt des Inhalts der Seitenleiste (`RightSidebarContent.vue`).
+   */
+  readonly rightBars?: readonly RightBar[]
+  /**
+   * Was ein Feld aus der Erweiterung zeigt (architecture/134; Git: `worktreeReview`, `gitDiff`, `gitRemote`), als
+   * Komponente mit `defineAsyncComponent`, damit sie erst lädt, wenn es ein solches Feld gibt.
+   */
+  readonly panes?: PluginPanes
 }
 
 /** Die Renderer-Fähigkeiten, die die Daten nennen. */
@@ -114,6 +124,8 @@ type SlotPart = Pick<
   | 'dialogs'
   | 'ticketHints'
   | 'capabilities'
+  | 'rightBars'
+  | 'panes'
 >
 
 /** Je Bereich oder Inhaltsart der Beitrag eines Teils, mit seinem Namen im Register (`nameIn`). */
@@ -136,7 +148,9 @@ const slotsOfOne = (one: SlotPart): PluginSlots => ({
   sessionOverviewItems: orEmpty(one.sessionOverviewItems),
   paneKinds: perName<PaneKindView>(one, byName(one.paneKinds)),
   dialogs: orEmpty(one.dialogs),
-  ticketHints: orEmpty(one.ticketHints)
+  ticketHints: orEmpty(one.ticketHints),
+  rightBars: orEmpty(one.rightBars),
+  panes: one.panes ?? {}
 })
 
 /**

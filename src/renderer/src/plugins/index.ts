@@ -16,12 +16,14 @@ import { usePluginSlotsStore } from '../stores/plugin-slots'
 import { useViewStore } from '../stores/view'
 import { canvasRenderer } from './canvas'
 import { slotsByPlugin, type PageLoader, type RendererPartsById } from './define'
+import { gitRenderer } from './git'
 import { inboxRenderer } from './inbox'
 import { useAnswerPluginLeaving } from './leaving'
 import { systemMonitorRenderer } from './system-monitor'
 import { worktreesRenderer } from './worktrees'
 
 export const rendererPlugins = {
+  git: gitRenderer,
   'system-monitor': systemMonitorRenderer,
   inbox: inboxRenderer,
   canvas: canvasRenderer,

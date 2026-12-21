@@ -1,4 +1,15 @@
 {
+  "git": {
+    "files": [
+      "src/shared/plugins/git/**",
+      "src/main/ipc/plugins/git/**",
+      "src/renderer/src/plugins/git/**",
+      "tests/unit/shared/plugins/git.test.ts",
+      "tests/unit/main/ipc/plugins/git.test.ts",
+      "tests/unit/main/ipc/plugins/git/**",
+      "tests/unit/renderer/src/plugins/git.node.test.ts"
+    ]
+  },
   "system-monitor": {
     "files": [
       "src/shared/plugins/system-monitor/**",

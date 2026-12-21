@@ -41,5 +41,5 @@ export const workContextMcp = {
     out: access<{ grant: string }>(v.object({ grant: idSchema }))
   }),
   /** Die Bindungen eines Ordners haben sich geändert. */
-  changed: event('work-context-mcp.changed', v.object({}))
+  changed: event('work-context-mcp.changed', v.object({}), { role: 'command' })
 }

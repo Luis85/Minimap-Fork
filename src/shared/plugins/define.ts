@@ -9,12 +9,21 @@ import type * as v from 'valibot'
 import type { AppMenuState, AppSubmenu } from '../app-menu-commands'
 import type { KeySpec } from '../command-keys'
 import type { Entry } from '../contract/define'
+import type { CoreEventEntry } from '../contract/events/define'
+import type { InterceptLevel } from '../extension-api/intercept'
 import type { OverviewAreaId } from '../key-catalog'
 import type { RibbonIcon, SearchIcon } from '../search-icon'
 import { isCapabilityName, userMayOffer, type CapabilityName } from '../capabilities/names'
 
 /** Ein Bereich des Vertrags: Name des Eintrags → Eintrag. */
 type ContractArea = Readonly<Record<string, Entry>>
+
+/**
+ * Wo eine Erweiterung in Workflows eingreift (architecture/136): je Ebene (`run` vor dem Lauf, `task` vor jeder
+ * Aufgabe) die geschlossene Menge ihrer Gründe einer Ablehnung. Nur erklärte Ebenen nimmt `intercept` an; die
+ * Einstellungen zeigen danach, dass sie eingreift.
+ */
+export type PluginIntercepts = { readonly [L in InterceptLevel]?: { readonly reasons: readonly string[] } }
 
 /** Ein Teil des Katalogs: Text, Funktion oder tiefer. */
 export type CatalogPart = Readonly<Record<string, unknown>>
@@ -134,7 +143,9 @@ interface PluginSpec<
   R extends Readonly<Record<string, PluginRibbonArea<M, keyof P & string>>> = Readonly<
     Record<string, PluginRibbonArea<M, keyof P & string>>
   >,
-  Caps extends readonly string[] = readonly string[]
+  Caps extends readonly string[] = readonly string[],
+  E extends readonly PluginEvent<Id>[] = readonly PluginEvent<Id>[],
+  I extends PluginIntercepts = PluginIntercepts
 > {
   /** Kleinbuchstaben, Ziffern und `-`: taugt für die CLI (Q24). */
   readonly id: Id
@@ -185,7 +196,34 @@ interface PluginSpec<
    * ihr Teil (`capabilities: { '<name>': … }`). Nennen die Daten eine, verlangt der Teil sie beim Übersetzen.
    */
   readonly capabilities?: Caps
+  /**
+   * Die Ereignisse der Erweiterung (architecture/123, ADR 0033), mit `coreEvent()` wie die des Kerns. Ihr Name ist
+   * `<id>.<was-geschah>`: Ein anderer erster Teil scheitert beim Übersetzen. Pflicht für jede Kern-Erweiterung, auch
+   * leer (`tests/lint/ereignisse-der-erweiterungen.test.ts`); der Katalog (`contract/events/index.ts`) nimmt sie auf.
+   */
+  readonly events?: E
+  /**
+   * `'fixed'`: eine feste Kern-Erweiterung (architecture/130, Git). Die Liste der Erweiterungen zeigt sie ohne
+   * Schalter als „fest“; ein gespeichertes „aus“ in `pluginSwitches` (oder ein altes `disabledPlugins`) hat keine
+   * Wirkung (`switchedOff` in `./order.ts`). Schlägt ihr Start fehl, gilt sie trotzdem als fehlgeschlagen. Ohne
+   * Angabe ist sie schaltbar. Nur Kern-Erweiterungen; `manifestToPlugin` setzt es nie.
+   */
+  readonly switch?: 'fixed'
+  /**
+   * Eingriffe vor Lauf und Aufgabe (architecture/136): je Ebene die Gründe einer Ablehnung. Der Haupt-Teil meldet
+   * seinen Handler mit `workflows.intercept` an (`src/main/ipc/plugins/define.ts`).
+   */
+  readonly intercepts?: I
 }
+
+/** Die Ebenen, auf denen `P` eingreift, und je Ebene ihre Gründe. */
+export type InterceptsOf<P extends Plugin> = NonNullable<P['intercepts']>
+
+/** Ein Ereignis einer Kern-Erweiterung `Id`: ein Eintrag aus `coreEvent()` mit dem Namen `<id>.<was-geschah>`. */
+export type PluginEvent<Id extends string = string> = CoreEventEntry<`${Id}.${string}`>
+
+/** Die Ereignisse einer Erweiterung, oder keine. */
+export type EventsOf<P extends Plugin> = NonNullable<P['events']>[number]
 
 /** Eine erklärte Erweiterung. */
 export type Plugin = PluginSpec<
@@ -217,11 +255,13 @@ export function definePlugin<
   const UI extends Readonly<Record<string, PluginUiCommand<M, keyof P & string>>>,
   const R extends Readonly<Record<string, PluginRibbonArea<M, keyof P & string>>>,
   const U extends readonly string[] = readonly [],
-  const Caps extends readonly CapabilityName[] = readonly []
+  const Caps extends readonly CapabilityName[] = readonly [],
+  const E extends readonly PluginEvent<NoInfer<Id>>[] = readonly [],
+  const I extends PluginIntercepts = Record<never, never>
 >(
-  spec: PluginSpec<Id, 'core', C, M, S, Cmd, P, U, UI, R, Caps>
-): PluginSpec<Id, 'core', C, M, S, Cmd, P, U, Given<UI>, Given<R>, Caps> {
-  return spec as PluginSpec<Id, 'core', C, M, S, Cmd, P, U, Given<UI>, Given<R>, Caps>
+  spec: PluginSpec<Id, 'core', C, M, S, Cmd, P, U, UI, R, Caps, E, I>
+): PluginSpec<Id, 'core', C, M, S, Cmd, P, U, Given<UI>, Given<R>, Caps, E, I> {
+  return spec as PluginSpec<Id, 'core', C, M, S, Cmd, P, U, Given<UI>, Given<R>, Caps, E, I>
 }
 
 /**

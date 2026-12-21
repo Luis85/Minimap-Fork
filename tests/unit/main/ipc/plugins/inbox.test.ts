@@ -7,7 +7,7 @@ import { randomUUID } from 'node:crypto'
 import { describe, expect, it, vi } from 'vitest'
 import { mainPlugins } from '@src/main/ipc/plugins'
 import { mainPluginStarter } from '@src/main/ipc/plugins/define'
-import { inboxMain, inboxNotice } from '@src/main/ipc/plugins/inbox'
+import { inboxMain, inboxMessageDelivery, inboxNotice } from '@src/main/ipc/plugins/inbox'
 import type { MainContributions } from '@src/main/ipc/plugins/contributions'
 import type { ImplOf } from '@src/shared/capabilities'
 import { createConnectionScopes } from '@src/main/page/connection-scope'
@@ -189,5 +189,21 @@ describe('Haupt-Teil der Inbox (erweiterungen/08)', () => {
     inboxNotice(show)(2)
     const text = messages().inboxAlerts
     expect(show).toHaveBeenCalledWith({ title: text.title, body: text.count(2) })
+  })
+
+  it('die Zustellung eines Workflows nennt das angelegte Gespräch für die Ereignisse (architecture/127)', async () => {
+    const done = vi.fn()
+    const create = vi.fn(async () => ({ ok: true as const, id: 'gespraech' }))
+    const { deliver } = inboxMessageDelivery({ create } as never, () => ({ done }))
+    const environment = '/projekte/demo' as never
+    const target = 'agent:architekt'
+    expect(await deliver({ environment, text: 'Bitte prüfen', target })).toEqual({ value: { threadId: 'gespraech' } })
+    expect(done).toHaveBeenLastCalledWith('gespraech')
+    create.mockResolvedValueOnce({ reason: 'failed' } as never)
+    expect(await deliver({ environment, text: 'Nochmal', target })).toEqual({ reason: 'uncertain' })
+    expect(done).toHaveBeenLastCalledWith(undefined)
+    create.mockRejectedValueOnce(new Error('weg'))
+    await expect(deliver({ environment, text: 'Zuletzt', target })).rejects.toThrow('weg')
+    expect(done).toHaveBeenCalledTimes(3)
   })
 })

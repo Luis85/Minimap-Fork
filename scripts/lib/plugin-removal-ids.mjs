@@ -61,3 +61,11 @@ export function listedIds(sharedListText) {
     .map((part) => part.trim())
   return entries.flatMap((name) => (idOf.has(name) ? [idOf.get(name)] : []))
 }
+
+/**
+ * Ob die Daten einer Erweiterung (Text von `src/shared/plugins/<id>/index.ts`) sie fest machen (`switch: 'fixed'`,
+ * architecture/130): Eine feste geht nie aus, die Probe „Entfernen“ prüft sie nicht (`--list` lässt sie weg).
+ */
+export function isFixed(dataText) {
+  return /\bswitch:\s*'fixed'/.test(dataText.replace(/\/\/[^\n]*|\/\*[\s\S]*?\*\//g, ''))
+}

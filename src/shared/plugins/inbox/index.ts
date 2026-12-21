@@ -29,6 +29,7 @@ import { inboxExchange as inboxExchangeEn } from '../../i18n/en/inbox-exchange'
 import { inboxJobs as inboxJobsEn } from '../../i18n/en/inbox-jobs'
 import { inboxProfile as inboxProfileEn } from '../../i18n/en/inboxProfile'
 import { definePlugin } from '../define'
+import { inboxEvents } from './events'
 
 export const inboxPlugin = definePlugin({
   id: 'inbox',
@@ -73,6 +74,8 @@ export const inboxPlugin = definePlugin({
   pages: { inbox: { filter: true } },
   // Zustellung für den Workflow und die Agenten der Workflows und der Rollenwahl (erweiterungen/26).
   capabilities: ['message-delivery', 'agent-directory', 'review-threads'],
+  // `inbox.message-received` und `inbox.message-answered` (architecture/127, `./events.ts`).
+  events: inboxEvents,
   // Im Ribbon nach dem Feature Backlog, vor Workflows; ihre Seite ist die Übersicht (app-rahmen/64).
   ribbonAreas: {
     inbox: {

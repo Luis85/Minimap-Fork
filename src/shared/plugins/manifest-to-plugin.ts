@@ -93,6 +93,11 @@ export function manifestToPlugin(manifest: ExtensionManifest): UserPlugin {
     ),
     pages: Object.fromEntries(Object.entries(contributes.pages).map(([name, page]) => [name, pageOf(page)])),
     uses: manifest.uses,
-    capabilities: manifest.capabilities
+    capabilities: manifest.capabilities,
+    // Eingriffe in Workflows (architecture/136), wie bei Kern-Erweiterungen in den Daten.
+    intercepts: {
+      ...(manifest.intercepts.run && { run: manifest.intercepts.run }),
+      ...(manifest.intercepts.task && { task: manifest.intercepts.task })
+    }
   }
 }

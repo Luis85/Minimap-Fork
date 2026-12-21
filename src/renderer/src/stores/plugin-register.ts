@@ -1,8 +1,8 @@
 /**
  * Das Register der Erweiterungen im Fenster (erweiterungen/25, Q1, Q11): Kern- und Nutzer-Erweiterungen in einer
  * Liste (`registerPlugins`), mit einem Schalter für beide. Der Zustand jeder Erweiterung (läuft, aus, braucht X)
- * kommt aus derselben Folge `switchedOrder` über `pluginSwitches` mit der Vorgabe aus den Daten (`switchedOff`); was im Hauptprozess beim Start fehlschlug (Store
- * `plugin-failures`), zählt wie aus. Eine Nutzer-Erweiterung mit einem Namen, der schon im Register steht, steht in
+ * kommt aus derselben Folge `switchedOrder` über `pluginSwitches` mit der Vorgabe aus den Daten (`switchedOff`); was
+ * im Hauptprozess beim Start fehlschlug (Store `plugin-failures`), zählt wie aus. Eine Nutzer-Erweiterung mit einem Namen, der schon im Register steht, steht in
  * `failed` (`name-conflict`), die übrigen laufen.
  *
  * Die Nutzer-Erweiterungen meldet der Store `user-extensions` als Quelle an (`connectUsers`): nur die bereiten, als
@@ -25,7 +25,8 @@ export const usePluginRegisterStore = defineStore('plugin-register', () => {
   const register = computed(() => registerPlugins(corePlugins, users.value()))
   const order = computed(() => {
     const off = switchedOff(register.value.plugins, settings.values.pluginSwitches)
-    return switchedOrder(register.value.plugins, [...off, ...coreFailures.failures.keys()])
+    // Fehlschläge getrennt: Eine feste Erweiterung (architecture/130) ist nie aus, fehlgeschlagen aber doch.
+    return switchedOrder(register.value.plugins, off, [...coreFailures.failures.keys()])
   })
   return {
     /** Kern und eingetragene Nutzer-Erweiterungen. */
@@ -45,6 +46,8 @@ export const usePluginRegisterStore = defineStore('plugin-register', () => {
      * ausdrücklich `'on'` oder `'off'`; ohne Eintrag gälte wieder die Vorgabe (erweiterungen/37).
      */
     setEnabled(id: string, on: boolean): void {
+      // Eine feste hat keinen Schalter (architecture/130).
+      if (register.value.plugins.some((plugin) => plugin.id === id && plugin.switch === 'fixed')) return
       settings.set('pluginSwitches', { ...settings.values.pluginSwitches, [id]: on ? 'on' : 'off' })
     }
   }

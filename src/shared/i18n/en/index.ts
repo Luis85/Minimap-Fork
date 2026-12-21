@@ -7,7 +7,6 @@ import { dialogs } from './dialogs'
 import { environment } from './environment'
 import { failures } from './failures'
 import { files } from './files'
-import { gitEn } from './git'
 import { language } from './language'
 import { menu } from './menu'
 import { nativeChat } from './native-chat'
@@ -95,7 +94,6 @@ export const en: Messages = {
   failures,
   environment,
   files,
-  ...gitEn,
   sessionDialogs,
   agentDefaults,
   workflow,

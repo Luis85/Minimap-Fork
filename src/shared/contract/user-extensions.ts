@@ -16,7 +16,7 @@ import { CLI_NAME } from '../plugins/define'
 import { FAILURE_REASONS } from '../plugins/failure'
 import { HASH } from '../extension-api/trust'
 import { callAnswer } from './extension-host'
-import { event, none, nothing, request } from './define'
+import { none, nothing, request } from './define'
 
 const loadState = v.variant('kind', [
   v.object({ kind: v.literal('ready') }),
@@ -67,22 +67,5 @@ export const userExtensions = {
     out: v.object({ safeMode: v.boolean(), announce: v.boolean() })
   }),
   /** Startet die App neu, mit oder ohne Erweiterungen von Nutzern; über den Ablauf zum Beenden (Rückfrage). */
-  restart: request('user-extensions.restart', { in: v.object({ safeMode: v.boolean() }), out: nothing }),
-  /**
-   * Eine Erweiterung im Entwicklungsordner wurde neu geladen, über das Werkzeug `reload_extension` (erweiterungen/13):
-   * Jedes Fenster liest die Liste neu und lädt ihr Renderer-Bündel beim nächsten Gebrauch frisch.
-   */
-  reloaded: event('user-extensions.reloaded', v.object({ id: v.pipe(v.string(), v.maxLength(200)) })),
-  /**
-   * Der Kern hat eine Instanz mit Grund abgeschaltet (Absturz, lädt nicht); das Fenster meldet es leise, wenn es
-   * diese Instanz zeigt (`key`: `<id>` oder `<id>.<scope>`, `instanceKeyOf`).
-   */
-  disabled: event(
-    'user-extensions.disabled',
-    v.object({
-      id: v.pipe(v.string(), v.maxLength(200)),
-      key: v.pipe(v.string(), v.maxLength(200)),
-      reason: v.picklist(FAILURE_REASONS)
-    })
-  )
+  restart: request('user-extensions.restart', { in: v.object({ safeMode: v.boolean() }), out: nothing })
 }

@@ -36,6 +36,7 @@ import { app as appContract } from '../../shared/contract/app'
 import type { Settings } from '../settings'
 import type { AppShell } from '../ports/app-shell'
 import type { Disposable } from '../ports/disposable'
+import type { LocalEvents } from '../page/local-events'
 
 /** Was das Menü der App von außen braucht. Kommt aus dem Zusammenbau (`app/compose.ts`). */
 export interface MenuParts {
@@ -55,6 +56,11 @@ export interface MenuParts {
   log: Pick<Logger, 'error'>
   /** Die Ereignisse der App; das Menü meldet sich nur hierüber an, nicht direkt an `app` (architecture/81). */
   shell: Pick<AppShell, 'on'>
+  /**
+   * Die Abonnenten im Hauptprozess (architecture/135): Die Einträge der Erweiterungen folgen `extension.enabled` und
+   * `extension.disabled` aus der Liste, nicht einer eigenen Hörerin an den Einstellungen.
+   */
+  events: Pick<LocalEvents, 'on'>
   /** „Ohne Erweiterungen neu starten“ (erweiterungen/12, Q23): über den Ablauf zum Beenden. */
   restartWithoutExtensions?: () => void
 }
@@ -80,6 +86,7 @@ export function installMenu(parts: MenuParts): Disposable & AppCommands {
     registry,
     language,
     claudeReady,
+    events,
     log
   } = parts
   const { dialog, shell } = parts.host
@@ -255,8 +262,10 @@ export function installMenu(parts: MenuParts): Disposable & AppCommands {
       if (key === 'sidebarCollapsed') syncSidebarMenuItem()
       // Auch von der Seite Einstellungen (app-rahmen/75): Das Häkchen folgt.
       if (key === 'autoSave') menus.setChecked(AUTO_SAVE_MENU_ID, settings.get('autoSave'))
-      if (key === 'pluginSwitches') updateEnvironmentItems()
     }),
+    // Aus- und Einschalten in der Liste; ein Fehlschlag der Aufsicht ändert die Einstellung nicht.
+    events.on('extension.enabled', updateEnvironmentItems),
+    events.on('extension.disabled', updateEnvironmentItems, { where: { reason: 'switched-off' } }),
     language.onLanguageChanged((chosen) => {
       buildMenu()
       broadcast(appContract.languageChanged, chosen)

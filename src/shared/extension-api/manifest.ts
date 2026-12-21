@@ -92,6 +92,9 @@ const ownEventSpec = v.object({
 
 type OwnEventSpec = v.InferOutput<typeof ownEventSpec>
 
+/** Eine Ebene eines Eingriffs: die Gründe einer Ablehnung, je ein Wort wie ein Befehl (architecture/136). */
+const interceptSpec = v.object({ reasons: names(cliName) })
+
 /** Ein Teil des Katalogs: Schlüssel → Text. */
 const catalog = v.pipe(v.record(key, v.pipe(v.string(), v.maxLength(500))), v.maxEntries(500))
 
@@ -147,6 +150,11 @@ const manifestSchema = v.object({
   activation: v.optional(v.object({ events: v.optional(names(v.pipe(v.string(), v.maxLength(200))), []) }), {
     events: []
   }),
+  /**
+   * Eingriffe in Workflows (architecture/136): je Ebene (`run` vor dem Lauf, `task` vor jeder Aufgabe) die
+   * geschlossene Menge der Gründe einer Ablehnung. Nur erklärte Ebenen nimmt `api.workflows.intercept` an.
+   */
+  intercepts: v.optional(v.object({ run: v.optional(interceptSpec), task: v.optional(interceptSpec) }), {}),
   messages: v.object({ en: catalog, de: v.optional(catalog) })
 })
 

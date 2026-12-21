@@ -9,13 +9,15 @@ import { createCapabilities, type Capabilities } from '@src/main/ipc/plugins/cap
 import { createExtensionDevelopment } from '@src/main/ipc/plugins/extension-development'
 import { absolutePath, eventIdOf } from '@src/shared/brands'
 import { fakeConnection } from '@tests/fakes/connection'
-import { userExtensions } from '@src/shared/contract/user-extensions'
 import { memoryAppData } from '@tests/fakes/app-data'
 import { readManifest } from '@src/shared/extension-api/manifest'
 import { probeManifest } from '@tests/support/user-probe'
 import { fakeStudioToolHost } from '@tests/fakes/studio-tool-host'
-import { recordingEvents } from '@tests/fakes/event-sink'
+import { expectEvent, recordingEvents } from '@tests/fakes/event-sink'
+import { localEvents } from '@src/main/page/local-events'
+import type { SettingKey } from '@src/shared/settings'
 import { emptyToolServer } from '@tests/fakes/mcp-endpoint'
+import { switchesOff } from '@tests/support/switched-plugins'
 
 /** Der Ordner der einen Erweiterung im Repo `/projekt` (erweiterungen/13). */
 const zaehler = absolutePath('/projekt/.minimap/extensions/zaehler')
@@ -55,7 +57,15 @@ function built(
     userFolder: absolutePath('/daten/extensions'),
     platform: 'posix'
   })
-  const broadcast = vi.fn()
+  const events = recordingEvents()
+  const local = localEvents(vi.fn())
+  // Wie im Sink: Was veröffentlicht wird, erreicht danach die Abonnenten im Hauptprozess (architecture/135).
+  const publish: typeof events.publish = (name, payload) => {
+    const before = events.events.length
+    events.publish(name, payload)
+    for (const event of events.events.slice(before)) local.deliver(event)
+  }
+  const switchList = { off: [] as string[], listeners: new Set<(key: SettingKey) => void>() }
   const listed = [{ id: 'zaehler', place: 'folder' as const, state: { kind: 'ready' as const } }]
   const userExtensions = {
     list: vi.fn(async () => listed),
@@ -83,15 +93,21 @@ function built(
     scopes: { endScopeOf: vi.fn() },
     registry: { environmentPages: () => open.map((path) => ({ environment: { path } })) as never },
     userExtensions,
-    settings: { get: () => [] as never, onSet: () => () => {} },
+    settings: {
+      get: ((key: string) => (key === 'pluginSwitches' ? switchesOff(switchList.off) : [])) as never,
+      onSet: (listener) => {
+        switchList.listeners.add(listener)
+        return () => void switchList.listeners.delete(listener)
+      }
+    },
     liveEvents: {
       onSlowConsumer: (listener) => {
         slow = listener
         return () => {}
       }
     },
-    broadcast,
-    events: recordingEvents(),
+    events: { publish },
+    localEvents: local,
     log: { error: vi.fn(), info: vi.fn() },
     quit: () => ({ request: quit }),
     mcpEndpoint: { mount }
@@ -104,7 +120,8 @@ function built(
     quit,
     tools,
     development,
-    broadcast,
+    events,
+    switchList,
     userExtensions,
     mount,
     httpServer,
@@ -186,6 +203,18 @@ describe('Erweiterungs-Host im Zusammenbau (erweiterungen/12)', () => {
     await vi.waitFor(() => expect(start.mock.results[0]?.value.dispose).toHaveBeenCalled())
   })
 
+  it('schaltet die Liste eine Erweiterung aus, gleicht der Host über den Katalog ab (architecture/135)', async () => {
+    const { made, start, userExtensions, switchList, events } = built()
+    made.start()
+    await vi.waitFor(() => expect(start).toHaveBeenCalledTimes(1))
+    userExtensions.mainParts.mockResolvedValue([])
+    // Der Weg wie in der App: Einstellung → extension.disabled → localEvents → Abgleich des Hosts.
+    switchList.off = ['zaehler']
+    for (const listener of switchList.listeners) listener('pluginSwitches')
+    expectEvent(events, 'extension.disabled', { extension: 'zaehler', reason: 'switched-off' })
+    await vi.waitFor(() => expect(start.mock.results[0]?.value.dispose).toHaveBeenCalled())
+  })
+
   it('trennt der Kern den Host wegen slow-consumer, bekommt der nächste den Cursor (ADR 0027)', () => {
     const { made, slow } = built()
     slow()(fakeConnection('lokal', 'local'), eventIdOf('q', 3))
@@ -221,7 +250,7 @@ describe('Erweiterungs-Host im Zusammenbau (erweiterungen/12)', () => {
   })
 
   it('Neuladen über die Werkzeuge gilt im Entwicklungsordner des Entwicklermodus; die Fenster erfahren es (erweiterungen/13)', async () => {
-    const { made, tools, development, broadcast } = built()
+    const { made, tools, development, events } = built()
     await made.routes.extensionTools.start(absolutePath('/projekt'), { id: 'zaehler', place: 'folder' })
     const grant = [...tools.configs.entries()].find(([key]) => key.endsWith('-grant'))?.[1] ?? '{}'
     const { token } = JSON.parse(grant) as { token: string }
@@ -233,7 +262,7 @@ describe('Erweiterungs-Host im Zusammenbau (erweiterungen/12)', () => {
     expect(await reload()).toEqual({ reason: 'not-development-folder' })
     development.setOn(true)
     expect(await reload()).toMatchObject({ ok: true, result: { id: 'zaehler' } })
-    expect(broadcast).toHaveBeenCalledWith(userExtensions.reloaded, { id: 'zaehler' })
+    expectEvent(events, 'extension.reloaded', { extension: 'zaehler', kind: 'user' })
   })
 
   it('ohne Adapter bekommt keine Session die Werkzeuge', async () => {

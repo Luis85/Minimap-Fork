@@ -49,5 +49,5 @@ export const workContextSources = {
     out: done
   }),
   /** Erst nach der bestätigten Transaktion: Quellen oder Verwendungen einer Session haben sich geändert. */
-  changed: event('work-context-sources.changed', v.object({ session }))
+  changed: event('work-context-sources.changed', v.object({ session }), { role: 'command' })
 }

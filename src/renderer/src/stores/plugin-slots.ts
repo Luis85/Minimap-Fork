@@ -60,6 +60,10 @@ export const usePluginSlotsStore = defineStore('plugin-slots', () => {
     dialogs: computed(() => slots.value.dialogs),
     /** Hinweise an einem Ticket (erweiterungen/08; die Worktrees). */
     ticketHints: computed(() => slots.value.ticketHints),
+    /** Die offene Leiste der rechten Seitenleiste (architecture/130; Git); keine offen: `undefined`. */
+    openRightBar: computed(() => slots.value.rightBars.find((bar) => bar.open())),
+    /** Was ein Feld aus einer Erweiterung zeigt (architecture/134). */
+    panes: computed(() => slots.value.panes),
     /** Hinweise über dem Raster „Alle Sessions“ (erweiterungen/08). */
     sessionOverviewItems: computed(() => slots.value.sessionOverviewItems),
     /**

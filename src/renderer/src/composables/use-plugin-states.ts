@@ -1,7 +1,7 @@
 /**
  * Der Schalter der Liste in der Oberfläche (erweiterungen/07, Q11): Welche Erweiterung aus ist, steht in der
- * Einstellung `pluginSwitches` mit der Vorgabe aus den Daten (`switchedOff`, für alle Fenster, über einen Neustart); daraus der Zustand jeder Erweiterung
- * (`switchedOrder`: läuft, aus, braucht X). Der Hauptprozess liest dieselbe Einstellung (`switchMainPlugins`). Was
+ * Einstellung `pluginSwitches` mit der Vorgabe aus den Daten (`switchedOff`, für alle Fenster, über einen Neustart);
+ * daraus der Zustand jeder Erweiterung (`switchedOrder`: läuft, aus, braucht X). Der Hauptprozess liest dieselbe Einstellung (`switchMainPlugins`). Was
  * dort beim Start fehlschlug (Store `plugin-failures`), zählt wie aus: Wer es nutzt, braucht es.
  *
  * Eine dünne Fassade über dem Register (Store `plugin-register`, erweiterungen/25): Kern- und Nutzer-Erweiterungen

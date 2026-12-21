@@ -6,7 +6,10 @@
 import { createPinia, setActivePinia } from 'pinia'
 import * as v from 'valibot'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
+import type { AbsolutePath } from '@src/shared/brands'
 import { contract } from '@src/shared/contract'
+import type { PayloadOf } from '@src/shared/contract/events'
+import { extensionId } from '@src/shared/contract/events/extension-switch'
 import type { ExtensionContext } from '@src/shared/extension-api/api'
 import { useNoticesStore } from '@src/renderer/src/stores/notices'
 import { useSettingsStore } from '@src/renderer/src/stores/settings'
@@ -190,11 +193,21 @@ describe('Erweiterungs-Host und abgesicherter Start im Fenster (erweiterungen/12
     await store.load()
     const release = store.listen()
     // Dieselbe Erweiterung aus dem Ordner eines anderen Fensters betrifft dieses nicht.
-    fakeApi().emit('userExtensions.disabled', { id: 'zaehler', key: 'zaehler.f2', reason: 'crashed' })
+    const disabled = (payload: Partial<PayloadOf<'extension.disabled'>>) =>
+      fakeApi().emitEvent('extension.disabled', {
+        extension: v.parse(extensionId, 'zaehler'),
+        kind: 'user',
+        reason: 'crashed',
+        ...payload
+      })
+    disabled({ environment: '/anderes-projekt' as AbsolutePath })
     expect(store.entries('de')[0]?.state).toEqual({ kind: 'on' })
-    fakeApi().emit('userExtensions.disabled', { id: 'zaehler', key: 'zaehler', reason: 'crashed' })
+    // Aus der Liste abgeschaltet ist kein Fehlschlag (architecture/135).
+    disabled({ reason: 'switched-off' })
+    expect(store.entries('de')[0]?.state).toEqual({ kind: 'on' })
+    disabled({})
     release()
-    expect(fakeApi().listeners('userExtensions.disabled')).toBe(0)
+    expect(fakeApi().listeners('extension.disabled')).toBe(0)
     expect(store.entries('de')[0]?.state).toEqual({ kind: 'failed', reason: 'crashed' })
     expect(store.actions('de')).toEqual([])
     expect(useNoticesStore().items.map(({ text }) => text)).toEqual(['„zaehler“ ist abgestürzt und wurde abgeschaltet'])

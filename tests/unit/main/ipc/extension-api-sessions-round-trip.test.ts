@@ -67,6 +67,7 @@ async function connected() {
     },
     tickets: { read: vi.fn(async () => []), write: vi.fn(async () => ({ kind: 'changed' as const })) },
     templates: vi.fn(async () => []),
+    git: { state: vi.fn() },
     commands: { run: vi.fn() },
     appData: memoryAppData().appData,
     log: { error: vi.fn(), warn: vi.fn(), info: vi.fn(), debug: vi.fn() }

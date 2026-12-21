@@ -1,4 +1,5 @@
 import { createHash } from 'node:crypto'
+import { acceptedReview, fileReviews } from '@src/main/git'
 import { patchVersion } from '@src/shared/git/ticket-changes'
 import { it, expect, vi } from 'vitest'
 import { absolutePath, entryPath } from '@src/shared/brands'
@@ -82,6 +83,7 @@ it('verweigert fremde Notizen und veraltete Fassungen, übergibt nur ausgewählt
   parts.reviewThreads = () => threads
   parts.returnSources = {
     sessions: async () => [],
+    review: acceptedReview(fileReviews(appData)),
     trees: { viewsOf: () => [], details: vi.fn(), reviewDiff: vi.fn(), reviewText: vi.fn() }
   }
   const next = text + '\n- [x] Dialog\n  - Beleg: test · OK · 123abcd\n'
@@ -227,7 +229,7 @@ function decisionWorld() {
   const parts = {
     files,
     appData,
-    returnSources: { sessions: async () => [], trees },
+    returnSources: { sessions: async () => [], trees, review: acceptedReview(fileReviews(appData)) },
     registry: { environmentOf: () => ({ path: root }) },
     board: { state: { readWorkflow: createWorkflowReader() }, watch: { refreshWorkflow: vi.fn() } }
   } as unknown as WorkflowParts

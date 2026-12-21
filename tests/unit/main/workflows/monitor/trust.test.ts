@@ -150,7 +150,7 @@ it('erkennt einen eingebetteten Wert in einer Antwort einschließlich Sonderzeic
   const credential = 'Sonderzeichen-🍀-42'
   value(await monitor.saveSecret('key', credential))
   expect(
-    monitor.control({
+    await monitor.control({
       kind: 'answer',
       runId: 'demo',
       sequence: 1,

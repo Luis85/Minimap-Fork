@@ -13,25 +13,67 @@ import type { FrameConnectResult } from '../../../shared/contract/frame-transpor
 import type { Boot } from '../../../shared/contract/frames'
 import type { ExtensionApi } from '../../../shared/extension-api/api'
 import { createExtensionApi, type ExtensionApiClient, type Repeat } from '../../../shared/extension-api/client'
+import type { CoreEventEntry } from '../../../shared/contract/events/define'
+import type { InterceptHandler, InterceptLevel } from '../../../shared/extension-api/intercept'
 import { ipcError } from '../../../shared/failure'
 import { messages } from '../../../shared/i18n/current'
+import type { EventsOf, InterceptsOf, Plugin } from '../../../shared/plugins/define'
 import type { Scope } from '../../lifecycle'
+import type { Disposable } from '../../ports/disposable'
+import type { PluginPublishResult } from './plugin-events'
+import type { PluginEvents } from './plugin-scope-events'
 
 /** Was nur mit einem `close()` zu Ende geht, etwa ein Journal auf der Platte. */
 interface Closable {
   close(): Promise<void>
 }
 
+/** Die Nutzlast des Ereignisses `N` der Erweiterung `P`. */
+type EventPayloadOf<P extends Plugin, N> =
+  Extract<EventsOf<P>, { name: N }> extends CoreEventEntry<string, infer Payload> ? Payload : never
+
+/** Die Ebenen, die `P` unter `intercepts` erklärt. */
+type LevelOf<P extends Plugin> = keyof InterceptsOf<P> & InterceptLevel
+
+/** Die Gründe einer Ablehnung, die `P` für die Ebene `L` erklärt. */
+type ReasonOf<P extends Plugin, L extends InterceptLevel> = InterceptsOf<P>[L] extends {
+  readonly reasons: readonly (infer R extends string)[]
+}
+  ? R
+  : never
+
+/** Eingriffe in Workflows (architecture/136), wie Nutzer-Erweiterungen sie mit `api.workflows` haben. */
+export interface PluginWorkflows<P extends Plugin = Plugin> {
+  /**
+   * Meldet den Handler vor dem Lauf (`run`) oder vor jeder Aufgabe (`task`) an, nur für eine Ebene aus `intercepts`
+   * der Daten. Er antwortet mit `{ allow: true }`, `{ allow: true, change }` oder `{ reject }` mit einem erklärten
+   * Grund, binnen 5 s; sonst läuft der Schritt nicht. Endet mit dem Bereich der Erweiterung.
+   */
+  intercept<L extends LevelOf<P>>(level: L, handler: InterceptHandler<L, ReasonOf<P, L>>): Disposable
+}
+
 /**
  * Der Bereich der Erweiterung für ihre Dienste: Was `own` bekommt, endet mit ihr. Was `closes` bekommt, schließt
  * mit ihr; eingeschaltet startet sie erst wieder, wenn das fertig ist, sonst öffnete sie es zweimal (erweiterungen/08).
  */
-export interface PluginScope extends Pick<Scope, 'own'> {
+export interface PluginScope<P extends Plugin = Plugin> extends Pick<Scope, 'own'> {
   closes<T extends Closable>(resource: T): T
+  /**
+   * Meldet ein Ereignis aus `events` der Daten (architecture/123, `./plugin-events.ts`): Zurück kommt seine `id`,
+   * oder ein Grund. Endet ihr Bereich, meldet sie nichts mehr (`not-running`).
+   */
+  publish<N extends EventsOf<P>['name']>(name: N, payload: EventPayloadOf<P, N>): PluginPublishResult
+  /**
+   * Ereignisse lesen im Prozess (architecture/124): `on` und `once` mit `where`, `since` aus dem Journal, wie
+   * `api.events`, nur ohne Verbindung. Abos enden mit dem Bereich der Erweiterung (`./plugin-scope-events.ts`).
+   */
+  readonly events: PluginEvents
+  /** Eingriffe vor Lauf und Aufgabe (architecture/136). */
+  readonly workflows: PluginWorkflows<P>
 }
 
 /** Was ein Kern-Haupt-Teil in `provides` und `routes` bekommt. */
-export interface CoreContext<Core, Used = Record<never, never>> extends PluginScope {
+export interface CoreContext<Core, Used = Record<never, never>, P extends Plugin = Plugin> extends PluginScope<P> {
   /** Die API v1 (Q21), dieselbe wie im Erweiterungs-Host; gebaut beim ersten Zugriff. */
   readonly api: ExtensionApi
   /** Je Erweiterung aus `uses` ihr Dienst (Q22). */
@@ -109,6 +151,9 @@ export function coreContext<Core, Used>(options: ContextOptions<Core, Used>): Co
     },
     own: scope.own,
     closes: (resource) => scope.closes(resource),
+    publish: scope.publish,
+    events: scope.events,
+    workflows: scope.workflows,
     used: options.used,
     core: options.core
   }

@@ -1,10 +1,9 @@
-import { workflow } from '../../shared/contract/workflow'
-import type { Worktrees } from '../git'
+import type { GitReview, GitWorkflow, GitWorktrees } from '../ports/git'
 import type { NativeSessions } from '../sessions'
 import type { AppParts } from './app-parts'
 import type { ScopeOf } from '../page/connection-scope'
 import { createAssignments, createBoard, workflowConfigOf, type Board } from '../workflow'
-import { publish } from '../page/publish'
+import type { EventSink } from '../ports/event-sink'
 import type { AppData } from '../ports/app-data'
 import type { WindowRegistry } from '../ports/window-registry'
 import type { Logger } from '../ports/logger'
@@ -13,6 +12,7 @@ import { createAutomaticReview, reviewMaterial } from '../independent-review'
 import type { AbsolutePath } from '../../shared/brands'
 import { providerId } from '../../shared/sessions/native-values'
 import * as v from 'valibot'
+import { entry } from '../../shared/contract/values'
 
 const claude = v.parse(providerId, 'claude')
 
@@ -49,16 +49,20 @@ interface Parts {
   appData: AppData
   files: EnvironmentFiles
   registry: WindowRegistry
-  worktrees: Worktrees
+  /** Die eigene Lesung des Worktrees für das Material der Review (Port `Git`, architecture/134). */
+  git: { review: Pick<GitReview, 'read'>; worktrees: Pick<GitWorktrees, 'ticketWorktree' | 'onViewsChanged'> }
   nativeSessions: NativeSessions
+  /** Der Sink: Ein neuer Stand eines Reviews ist `ticket.review-changed` (architecture/135). */
+  events: Pick<EventSink, 'publish'>
   log: Logger
 }
 
 /** Das Board und das Gedächtnis des vereinbarten Auftrags lesen dieselben Dateien. */
 export function createReviewBoard(
-  { files, watcher, gitCli }: Pick<AppParts, 'files' | 'watcher' | 'gitCli'>,
+  { files, watcher }: Pick<AppParts, 'files' | 'watcher'>,
   { appData, scopeOf, log }: Pick<Parts, 'appData' | 'log'> & { scopeOf: ScopeOf },
-  worktreesOf: Worktrees['viewsOf']
+  /** Der Port `Git` entsteht nach dem Board; es fragt Worktrees und HEAD erst beim Lesen (architecture/134). */
+  git: () => { worktrees: Pick<GitWorktrees, 'viewsOf'>; workflow: Pick<GitWorkflow, 'head'> }
 ): Board {
   return createBoard({
     appData,
@@ -66,13 +70,14 @@ export function createReviewBoard(
     watcher,
     scopeOf,
     log,
-    worktreesOf,
-    assignments: createAssignments(files, appData, gitCli)
+    worktreesOf: (path) => git().worktrees.viewsOf(path),
+    assignments: createAssignments(files, appData, { head: (repo) => git().workflow.head(repo) })
   })
 }
 
 export function wireReviews(parts: Parts) {
-  const { board, worktrees, appData, nativeSessions, registry, log } = parts
+  const { board, git, appData, nativeSessions, registry, events, log } = parts
+  const { worktrees } = git
   const service = createAutomaticReview({
     appData,
     review: nativeSessions.review,
@@ -84,12 +89,15 @@ export function wireReviews(parts: Parts) {
       if (!original) return
       const path = item.worktree ?? (await worktrees.ticketWorktree(root, item.path))
       if (typeof path !== 'string') return
-      return reviewMaterial(root, { ...item, worktree: path }, original, worktrees)
+      return reviewMaterial(root, { ...item, worktree: path }, original, { reviewRead: git.review.read })
     },
     notify(root, path) {
-      for (const { page, environment } of registry.environmentPages()) {
-        if (environment.path === root) publish(page, workflow.independentReviewChanged, path)
-      }
+      // Leer heißt: jedes Ticket der Umgebung, etwa nach dem Schalter.
+      const ticket = v.safeParse(entry, path)
+      events.publish('ticket.review-changed', {
+        environment: root,
+        ...(path && ticket.success && { ticket: ticket.output })
+      })
     }
   })
   const boardWatch = board.watch.onSnapshot((root, page, snapshot) => {

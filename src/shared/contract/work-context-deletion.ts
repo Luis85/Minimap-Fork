@@ -28,5 +28,5 @@ export const workContextDeletion = {
     reads: true
   }),
   /** Erst nach der bestätigten Transaktion: Der Stand ist gelöscht; offene Ansichten räumen ihn weg. */
-  deleted: event('work-context-deletion.deleted', v.object({ id: idSchema }))
+  deleted: event('work-context-deletion.deleted', v.object({ id: idSchema }), { role: 'command' })
 }

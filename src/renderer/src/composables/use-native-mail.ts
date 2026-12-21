@@ -76,8 +76,12 @@ export function useNativeMail(sessionId: SessionId, ready: () => boolean, focus:
     },
     { immediate: true }
   )
-  const off = api.native.onMailChanged((id) => {
-    if (id === sessionId && ready()) void load(loading.value || !!mode.value)
+  // Der Kern schickt den neuen Stand (architecture/135); die Liste der Sessions dazu liest nur ein offenes Feld neu.
+  const off = api.native.onMailChanged(({ sessionId: id, mail }) => {
+    if (id !== sessionId || !ready()) return
+    if (loading.value || mode.value) return void load(true)
+    generation++
+    if ('value' in mail) state.value = mail.value
   })
   onScopeDispose(() => {
     generation++

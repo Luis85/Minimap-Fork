@@ -10,7 +10,8 @@
  * `activate` an Ereignissen kommt, wartet und kommt danach, in der Folge des Eingangs, ohne Doppel.
  */
 import type { CoreEvent } from '../shared/contract/events'
-import type { EventsApi } from '../shared/contract/events/subscribe'
+import { onceVia, type EventsApi, type OnOptions } from '../shared/contract/events/subscribe'
+import { matchesWhere, type WhereData } from '../shared/contract/events/where'
 import type { ExtensionManifest } from '../shared/extension-api/manifest'
 import type { HostEvents } from './events'
 
@@ -28,20 +29,27 @@ type State = 'idle' | Promise<boolean> | boolean
 
 /** Die Ereignisse einer Erweiterung, solange sie startet: Was ihre Handler verpassten, kommt danach. */
 function gatedEvents(events: HostEvents, triggers: ReadonlySet<string>) {
-  const handlers: { name: string; handler: Handler }[] = []
+  const handlers: { name: string; handler: Handler; where: WhereData | undefined }[] = []
   const arrivals: CoreEvent[] = []
   const waiting = new Map<Handler, CoreEvent[]>()
   let open = false
-  return {
-    /** Für die API der Erweiterung: wie `events.on`, aber bis zum Ende von `activate` aufgehalten. */
-    on: ((name: string, handler: Handler) => {
-      handlers.push({ name, handler })
-      return (events.on as (name: string, handler: Handler) => () => void)(name, (event) => {
+  /** Für die API der Erweiterung: wie `events.on` (mit `where`), aber bis zum Ende von `activate` aufgehalten. */
+  const on = ((name: string, handler: Handler, options?: OnOptions<unknown>) => {
+    handlers.push({ name, handler, where: options?.where as WhereData | undefined })
+    const subscribe = events.on as (name: string, handler: Handler, options?: OnOptions<unknown>) => () => void
+    return subscribe(
+      name,
+      (event) => {
         if (open) return handler(event)
         // Ereignisse der Auslöser sammelt `arrived` vollständig; die übrigen je Handler.
         if (!triggers.has(name)) waiting.set(handler, [...(waiting.get(handler) ?? []), event])
-      })
-    }) as EventsApi['on'],
+      },
+      options
+    )
+  }) as EventsApi['on']
+  return {
+    on,
+    once: onceVia(on),
     since: ((cursor) => events.since(cursor)) as EventsApi['since'],
     /** Ein Ereignis eines Auslösers kam, bevor sie lief. */
     arrived(event: CoreEvent): void {
@@ -56,8 +64,10 @@ function gatedEvents(events: HostEvents, triggers: ReadonlySet<string>) {
     /** Nach `activate`: jedem Handler, was er verpasste, dann live. */
     flush(): void {
       open = true
-      for (const { name, handler } of handlers) {
-        const missed = triggers.has(name) ? arrivals.filter((event) => event.name === name) : waiting.get(handler)
+      for (const { name, handler, where } of handlers) {
+        const missed = triggers.has(name)
+          ? arrivals.filter((event) => event.name === name && matchesWhere(event.payload, where))
+          : waiting.get(handler)
         for (const event of missed ?? []) handler(event)
       }
       arrivals.length = 0

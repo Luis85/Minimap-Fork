@@ -77,5 +77,5 @@ export const monitor = {
    * Shell). `false`: Das Terminal ist nicht mehr offen. Ändert nichts im Backend.
    */
   show: request('monitor.show', { in: v.object({ terminalId: terminalIdSchema }), out: v.boolean(), reads: true }),
-  snapshot: event('monitor.snapshot', snapshot)
+  snapshot: event('monitor.snapshot', snapshot, { role: 'state' })
 }

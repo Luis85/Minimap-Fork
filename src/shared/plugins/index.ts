@@ -6,11 +6,13 @@
  */
 import { canvasPlugin } from './canvas'
 import { checkedPlugins, type Plugin } from './define'
+import { gitPlugin } from './git'
 import { inboxPlugin } from './inbox'
 import { systemMonitorPlugin } from './system-monitor'
 import { worktreesPlugin } from './worktrees'
 
 export const corePlugins = checkedPlugins([
+  gitPlugin,
   systemMonitorPlugin,
   inboxPlugin,
   canvasPlugin,

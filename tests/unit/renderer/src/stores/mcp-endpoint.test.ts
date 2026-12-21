@@ -46,11 +46,11 @@ describe('Store des MCP-Endpunkts (mcp-server/07)', () => {
     await flushPromises()
     const renewed = `mm_${'N'.repeat(43)}`
     api.answer(mcpEndpoint.token, () => ({ token: renewed }))
-    api.emit('mcpEndpoint.tokenChanged', {})
+    api.emitEvent('mcp-endpoint.token-renewed', {})
     await flushPromises()
     expect(store.token).toBe(renewed)
     scope.stop()
-    expect(api.listeners('mcpEndpoint.tokenChanged')).toBe(0)
+    expect(api.listeners('mcp-endpoint.token-renewed')).toBe(0)
   })
 
   it('ein Ereignis vor der ersten Antwort ist neuer und bleibt stehen', async () => {

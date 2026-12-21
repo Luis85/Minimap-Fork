@@ -18,7 +18,7 @@ import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { corePlugins } from '@src/shared/plugins'
-import { listedIds, PLUGIN_LISTS, SHARED_LIST } from '../../../scripts/lib/plugin-removal-ids.mjs'
+import { isFixed, listedIds, PLUGIN_LISTS, SHARED_LIST } from '../../../scripts/lib/plugin-removal-ids.mjs'
 import { probeRemoval, releaseJunction, reportLines } from '../../../scripts/lib/plugin-removal-run.mjs'
 import {
   foreignErrors,
@@ -105,6 +105,14 @@ describe('listedIds', () => {
       ']'
     ].join('\n')
     expect(listedIds(text)).toEqual(['a', 'b'])
+  })
+})
+
+describe('isFixed', () => {
+  it("erkennt eine feste Erweiterung an `switch: 'fixed'` in ihren Daten, nicht in einem Kommentar", () => {
+    expect(isFixed(read(repo, 'src/shared/plugins/git/index.ts'))).toBe(true)
+    expect(isFixed(read(repo, 'src/shared/plugins/canvas/index.ts'))).toBe(false)
+    expect(isFixed("definePlugin({ id: 'a' }) // switch: 'fixed'")).toBe(false)
   })
 })
 
@@ -285,11 +293,11 @@ describe('Lauf in der Wegwerf-Kopie', { timeout: 120_000 }, () => {
 })
 
 describe('CLI', () => {
-  it('--list gibt genau die IDs aus corePlugins als JSON aus', () => {
+  it('--list gibt die IDs aus corePlugins ohne die festen als JSON aus', () => {
     const out = execFileSync(process.execPath, [join(repo, 'scripts/quality/plugin-removal.mjs'), '--list'], {
       encoding: 'utf8'
     })
-    expect(JSON.parse(out)).toEqual(coreIds)
+    expect(JSON.parse(out)).toEqual(coreIds.filter((id) => id !== 'git'))
     expect(existsSync(join(repo, 'scripts/quality/plugin-removal.json'))).toBe(true)
   })
 })

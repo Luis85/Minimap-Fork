@@ -39,5 +39,5 @@ export const workContextContinuations = {
     out: done
   }),
   drop: request('work-context-continuations.drop', { in: v.object({ session }), out: done }),
-  changed: event('work-context-continuations.changed', v.object({ session }))
+  changed: event('work-context-continuations.changed', v.object({ session }), { role: 'command' })
 }

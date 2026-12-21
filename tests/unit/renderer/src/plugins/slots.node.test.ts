@@ -78,9 +78,11 @@ describe('Behälter des Rahmens (erweiterungen/05)', () => {
     })
   })
 
-  it('ein Teil ohne Beiträge trägt nichts bei; von den Kern-Erweiterungen von heute nur die Inbox', () => {
+  it('ein Teil ohne Beiträge trägt nichts bei; von den Kern-Erweiterungen von heute Git und die Inbox', () => {
     expect(slotsOf([defineRendererPlugin(probe, { pages: {} })]).statusItems).toEqual([])
-    // Das Wort der Inbox, solange ihre Zustellung pausiert (erweiterungen/08).
-    expect(slotsOf(Object.values(rendererPlugins)).statusItems).toHaveLength(1)
+    expect(slotsOf([defineRendererPlugin(probe, { pages: {} })]).rightBars).toEqual([])
+    // Branch und Zustand von Git (architecture/130) vor dem Wort der Inbox, solange ihre Zustellung pausiert (erweiterungen/08).
+    expect(slotsOf(Object.values(rendererPlugins)).statusItems).toHaveLength(2)
+    expect(slotsOf(Object.values(rendererPlugins)).rightBars).toHaveLength(1)
   })
 })

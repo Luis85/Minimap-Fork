@@ -35,10 +35,14 @@ const ALLOWED = [
   'shared/contract/events/index.d.ts',
   'shared/contract/events/since.d.ts',
   'shared/contract/events/subscribe.d.ts',
+  // `where` von `events.on` (architecture/124).
+  'shared/contract/events/where.d.ts',
   'shared/contract/extension-events.d.ts',
   'shared/contract/listen.d.ts',
   'shared/extension-api/api.d.ts',
   'shared/extension-api/guards.d.ts',
+  // `api.workflows.intercept` (architecture/136).
+  'shared/extension-api/intercept.d.ts',
   'shared/extension-api/own-contract.d.ts',
   // `LastRunInfo.reason` in `sessions.list` (session-ereignisse/07): nur die Liste `nativeReason`.
   'shared/sessions/native-reason.d.ts'

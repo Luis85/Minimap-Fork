@@ -13,9 +13,11 @@ import { runnableCommandIds } from '../app-menu-commands'
 import type { ContractApi } from '../contract'
 import { MAX_EXTENSION_TEXT } from '../contract/extension-api'
 import { ownerOf } from '../contract/events/extension'
+import { onceVia, type OnOptions } from '../contract/events/subscribe'
 import { sessionIdFrom, type EventId } from '../brands'
 import { environment as environmentSchema } from '../contract/events/define'
 import { filledEntry } from '../contract/values'
+import { checkoutId } from '../git/checkout-ids'
 import type { Ticket, TicketWriteResult } from '../workflow/model'
 import type {
   ExtensionApi,
@@ -61,6 +63,11 @@ interface Options {
   readonly runOwn?: (name: string) => Promise<{ readonly ran: true } | { readonly reason: string }>
   /** Vor jedem Ereignis-Handler der Erweiterung: Im Erweiterungs-Host sagt er dem Kern, wem ein Absturz gälte. */
   readonly enter?: () => void
+  /**
+   * Meldet einen Eingreifer an (architecture/136): nur im Erweiterungs-Host, für Ebenen aus `intercepts` des
+   * Manifests. Ohne ihn, etwa im Fenster, ist `workflows.intercept` `not-main`.
+   */
+  readonly intercept?: ExtensionApi['workflows']['intercept']
 }
 
 /** Die Antwort des Kerns auf `user-extensions.call`, gelesen wie alles Fremde. */
@@ -157,11 +164,17 @@ export function createExtensionApi(
     const owner = ownerOf(name)?.id
     return owner === undefined || owner === extension || (options.uses ?? []).includes(owner)
   }
-  const on = (name: string, handler: (event: never) => void): Unsubscribe => {
+  const on = (name: string, handler: (event: never) => void, filter?: OnOptions<unknown>): Unsubscribe => {
     const { enter } = options
     const entered = enter ? (event: never) => (enter(), handler(event)) : handler
     if (visible(name))
-      return own((client.events.on as (n: string, h: (event: never) => void) => Unsubscribe)(name, entered))
+      return own(
+        (client.events.on as (n: string, h: (event: never) => void, o?: OnOptions<unknown>) => Unsubscribe)(
+          name,
+          entered,
+          filter
+        )
+      )
     api.logger.warn(`events.on ${name}: ${ownerOf(name)?.id ?? ''} steht nicht in uses`)
     return () => {}
   }
@@ -178,6 +191,7 @@ export function createExtensionApi(
   }
   const events: ExtensionApi['events'] = {
     on: on as ExtensionApi['events']['on'],
+    once: onceVia(on as ExtensionApi['events']['on']),
     since,
     async publish(name, payload) {
       if (ownerOf(name)?.id !== extension) return { reason: 'not-own' }
@@ -304,7 +318,23 @@ export function createExtensionApi(
       info: (text) => area.log({ extension, level: 'info', text }),
       debug: (text) => area.log({ extension, level: 'debug', text })
     },
+    git: {
+      async state(raw, rawCheckout) {
+        const environment = asEnvironment(raw)
+        if (!environment) return { reason: 'unknown-environment' }
+        if (rawCheckout === undefined) return area.gitState({ environment })
+        const checkout = branded(checkoutId, rawCheckout)
+        return checkout === undefined ? { reason: 'unknown-checkout' } : area.gitState({ environment, checkout })
+      }
+    },
     events,
+    workflows: {
+      intercept(level, handler) {
+        if (!options.intercept) return { reason: 'not-main' }
+        const added = options.intercept(level, handler)
+        return typeof added === 'function' ? own(added) : added
+      }
+    },
     ext: {
       async call(entry, input) {
         const sent = await checked(entry.input, input)

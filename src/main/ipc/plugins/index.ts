@@ -7,11 +7,13 @@ import { corePlugins, type CorePlugins } from '../../../shared/plugins'
 import { inPluginOrder } from '../../../shared/plugins/parts-by-id'
 import { canvasMain } from './canvas'
 import type { MainPartsById, PortsOf } from './define'
+import { gitMain } from './git'
 import { inboxMain } from './inbox'
 import { systemMonitorMain } from './system-monitor'
 import { worktreesMain } from './worktrees'
 
 export const mainPlugins = {
+  git: gitMain,
   'system-monitor': systemMonitorMain,
   inbox: inboxMain,
   canvas: canvasMain,

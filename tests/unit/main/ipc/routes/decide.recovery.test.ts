@@ -1,4 +1,5 @@
 import { it, expect, vi } from 'vitest'
+import { acceptedReview, fileReviews } from '@src/main/git'
 import { absolutePath, entryPath } from '@src/shared/brands'
 import { workflow } from '@src/shared/contract/workflow'
 import { APP_FILES } from '@src/main/ports/app-data'
@@ -110,6 +111,7 @@ it('nennt eine noch nicht zugestellte Frage im verknüpften Prüfchat als eigene
   parts.reviewThreads = () => fakeReviewThreads({ root, id, links: [{ path, link }] })
   parts.returnSources = {
     sessions: async () => [],
+    review: acceptedReview(fileReviews(parts.appData)),
     trees: { viewsOf: () => [], details: vi.fn(), reviewDiff: vi.fn(), reviewText: vi.fn() }
   }
   await route.call(workflow.returnHistory, path, sender)

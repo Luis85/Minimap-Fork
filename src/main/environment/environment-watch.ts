@@ -11,16 +11,13 @@
 import { dirname, relative, sep } from 'node:path'
 import { childEntry, ROOT_ENTRY, type AbsolutePath, type EntryPath } from '../../shared/brands'
 import { collect } from '../../shared/util/collect'
+import { ENVIRONMENT_DEPTH, ENVIRONMENT_SKIP } from '../../shared/environment/watch-scope'
 import type { Disposable } from '../ports/disposable'
 import type { EventSink } from '../ports/event-sink'
 import type { FileWatch, FileWatcher, WatchEvent, WatchRule } from '../ports/file-watcher'
 import type { Logger } from '../ports/logger'
 
-/** So tief beobachtet der Wächter: Tiefe 0 sind die Einträge direkt im Ordner der Umgebung. */
-export const ENVIRONMENT_DEPTH = 7
-
-/** Diese Ordner beobachtet er in keiner Tiefe. */
-export const ENVIRONMENT_SKIP: readonly string[] = ['.git', 'node_modules', '.claude', '.minimap']
+export { ENVIRONMENT_DEPTH, ENVIRONMENT_SKIP }
 
 /** So lange sammelt er Meldungen, bevor die Ereignisse gehen. */
 export const COLLECT_MS = 250

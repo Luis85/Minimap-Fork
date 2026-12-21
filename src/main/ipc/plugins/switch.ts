@@ -22,6 +22,8 @@ interface SwitchOptions extends StartOptions {
 interface Switched extends Disposable {
   /** Je fehlgeschlagener Erweiterung ihr Grund. */
   failures(): ReadonlyMap<string, FailureReason>
+  /** Ob die Erweiterung `id` gerade läuft: an, gestartet, nicht fehlgeschlagen und nicht „braucht X“. */
+  running(id: string): boolean
 }
 
 export function switchMainPlugins<L extends readonly AnyMainPlugin[]>(
@@ -52,10 +54,11 @@ export function switchMainPlugins<L extends readonly AnyMainPlugin[]>(
 
   function apply(): void {
     if (ended) return
+    // Ein gespeichertes „aus“ einer festen Erweiterung zählt nicht (architecture/130, `switchedOff`).
     const disabled = switchedOff(starter.plugins, settings.get('pluginSwitches'))
-    // Abgeschaltet vergisst sie ihren Fehlschlag: Einschalten versucht es neu.
+    // Abgeschaltet vergisst sie ihren Fehlschlag: Einschalten versucht es neu. Eine feste bleibt fehlgeschlagen.
     for (const id of disabled) failures.delete(id)
-    const { start, states } = switchedOrder(starter.plugins, [...disabled, ...failures.keys()])
+    const { start, states } = switchedOrder(starter.plugins, disabled, [...failures.keys()])
     for (const [id, scope] of [...running].reverse()) if (states.get(id)?.state !== 'ready') stop(id, scope)
     const failed = startAll(start.filter((id) => !running.has(id) && !failures.has(id)))
     // Fehlgeschlagen: ab jetzt wie aus für die, die sie nutzen; die übrigen starten weiter.
@@ -92,6 +95,7 @@ export function switchMainPlugins<L extends readonly AnyMainPlugin[]>(
   })
   return {
     failures: () => failures,
+    running: (id) => running.has(id),
     dispose() {
       ended = true
       unsubscribe()

@@ -38,7 +38,9 @@ function emptySlots() {
     sessionOverviewItems: [],
     paneKinds: [],
     dialogs: [],
-    ticketHints: []
+    ticketHints: [],
+    rightBars: [],
+    panes: {}
   }
 }
 

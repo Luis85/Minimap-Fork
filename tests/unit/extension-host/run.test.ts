@@ -55,6 +55,8 @@ async function hosted(
         const list = (text: string) => (text ? text.split(',') : [])
         return { key, manifest: manifest(key.split('.')[0] ?? key, list(uses), list(on)), code: key, start }
       }),
+    // Der Kern abonniert jeden Namen (architecture/123: eine Anfrage mit `refused`).
+    [events.subscribe.channel]: () => ({ refused: [] }),
     ...answers,
     [extensionHost.cursor.channel]: (input) => ((prepared = true), cursor(input))
   })

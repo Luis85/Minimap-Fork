@@ -12,6 +12,11 @@
  * Nach einer Trennung wegen `slow-consumer` (ADR 0027) gibt der Kern einen Cursor (`extension-host.cursor`): Sind alle
  * bereitgelegt, liest der Host damit nach (`./events.ts`): Handler bekommen, was dazwischen kam, und Auslöser starten.
  *
+ * Eingriffe (architecture/136): Ein Haupt-Teil meldet mit `api.workflows.intercept` je Ebene, die sein Manifest unter
+ * `intercepts` erklärt, einen Handler an. Fragt der Kern (`intercept`), antwortet der Host mit `reply`: mit der Antwort
+ * des Handlers (geprüft wird im Kern), `{ allow: true }`, wenn die Instanz für die Ebene keinen anmeldete, oder einem
+ * Grund, wenn sie nicht läuft oder der Handler wirft. Vorher sagt er dem Kern, wem ein Absturz gälte (`enter`).
+ *
  * Ohne Node und Electron: Den Code lädt `load` (im Prozess ein `import()`, `./index.ts`), den Transport gibt
  * `connectToCore`. Endet die Verbindung, gibt er alle Erweiterungen frei und nennt den Grund.
  */
@@ -23,7 +28,8 @@ import type { CloseReason } from '../shared/contract/frames'
 import { createExtensionApi, type Repeat } from '../shared/extension-api/client'
 import { HOST_ACTIVATE_MS } from '../shared/extension-api/host-process'
 import { lazyExtension } from '../shared/extension-api/lazy'
-import { readManifest } from '../shared/extension-api/manifest'
+import { readManifest, type ExtensionManifest } from '../shared/extension-api/manifest'
+import type { InterceptHandler, InterceptLevel } from '../shared/extension-api/intercept'
 import { hostActivation } from './activation'
 import { capabilityAnswers } from './capabilities'
 import { hostEvents, type HostEvents } from './events'
@@ -43,11 +49,26 @@ interface MainPart {
 type CoreApi = ReturnType<typeof createApi>
 
 interface Running {
+  readonly key: string
   readonly extension: ReturnType<typeof lazyExtension>
   /** Die Fähigkeiten aus ihrem Manifest (erweiterungen/35) und ihr Protokoll. */
   readonly offers: readonly string[]
   readonly log: { error(message: string): void }
+  /** Die angemeldeten Eingreifer der Instanz, je Ebene (architecture/136). */
+  readonly intercepts: Map<InterceptLevel, InterceptHandler<InterceptLevel>>
   dispose(): void
+}
+
+/** Meldet für eine Instanz Eingreifer an: nur Ebenen aus `intercepts` des Manifests, einer je Ebene. */
+function interceptsOf(manifest: ExtensionManifest, intercepts: Running['intercepts']) {
+  return <L extends InterceptLevel>(level: L, handler: InterceptHandler<L>) => {
+    if (!manifest.intercepts[level]) return { reason: 'not-declared' } as const
+    const own = handler as InterceptHandler<InterceptLevel>
+    intercepts.set(level, own)
+    return () => {
+      if (intercepts.get(level) === own) intercepts.delete(level)
+    }
+  }
 }
 
 /** Der Takt für `files.poll`: Der Prozess hat kein Fenster, das ihn beendet; das tut `dispose` der API. */
@@ -100,10 +121,19 @@ async function prepareAll(
     const enter = () => area.enter({ key: part.key })
     const gate = activation.gatedEvents(manifest.activation.events)
     const client = { extensionApi: core.extensionApi, extensionEvents: core.extensionEvents, events: gate }
-    const made = createExtensionApi(client, { ...manifest, enter }, repeat)
+    const intercepts: Running['intercepts'] = new Map()
+    const intercept = interceptsOf(manifest, intercepts)
+    const made = createExtensionApi(client, { ...manifest, enter, intercept }, repeat)
     const extension = lazyExtension(() => load(part), made.api)
-    const dispose = () => (extension.dispose(), made.dispose())
-    running.set(part.key, { extension, offers: manifest.capabilities, log: made.api.logger, dispose })
+    const dispose = () => (extension.dispose(), made.dispose(), intercepts.clear())
+    running.set(part.key, {
+      key: part.key,
+      extension,
+      offers: manifest.capabilities,
+      log: made.api.logger,
+      intercepts,
+      dispose
+    })
     activation.add(
       {
         key: part.key,
@@ -161,6 +191,28 @@ export async function runHost(session: HostSession, load: (part: MainPart) => Pr
     const call = v.safeParse(extensionHost.capability.value, raw)
     if (call.success) capability(call.output)
   })
+
+  area.onIntercept((raw) => {
+    const asked = v.safeParse(extensionHost.intercept.value, raw)
+    if (!asked.success) return
+    const { call, key, level, step } = asked.output
+    void answerIntercept(key, level, step).then((answer) => area.reply({ call, answer }))
+  })
+  /** Erst nach `activate` (erweiterungen/19): Vorher hat die Instanz ihre Eingreifer vielleicht nicht angemeldet. */
+  async function answerIntercept(key: string, level: InterceptLevel, step: unknown) {
+    const { activation } = await prepared
+    if (!running.has(key) || !(await activation.activate(key))) return { reason: 'not-running' } as const
+    const one = running.get(key)
+    if (!one) return { reason: 'not-running' } as const
+    const handler = one.intercepts.get(level)
+    if (!handler) return { output: { allow: true } }
+    area.enter({ key })
+    try {
+      return { output: await handler(step as never) }
+    } catch {
+      return { reason: 'failed' } as const
+    }
+  }
 
   const { activation, atOnce } = await prepared
   // Gleich zu starten (`start`) der Reihe nach und vor dem Nachlesen: Ihre Handler aus `activate` bekommen die Lücke.

@@ -22,6 +22,7 @@ import { manifestToPlugin } from '../../../shared/plugins/manifest-to-plugin'
 import { switchedOrder } from '../../../shared/plugins/order'
 import { registerPlugins } from '../../../shared/plugins/register'
 import {
+  declaresIntercepts,
   localized,
   switchedState,
   type ExtensionEntry,
@@ -84,7 +85,11 @@ function orderOf(list: readonly LoadedExtension[], { disabled, core }: Switches)
   const ready = list.flatMap(({ state, manifest }) =>
     state.kind === 'ready' && manifest ? [manifestToPlugin(manifest)] : []
   )
-  return switchedOrder([...core.map((id) => ({ id })), ...registerPlugins([], ready).plugins], disabled)
+  // Eine Kern-Erweiterung, die läuft, ist da, auch mit gespeichertem „aus“ (eine feste, architecture/130).
+  return switchedOrder(
+    [...core.map((id) => ({ id })), ...registerPlugins([], ready).plugins],
+    disabled.filter((id) => !core.includes(id))
+  )
 }
 
 /** Ein Text des eigenen Katalogs in beiden Sprachen; fehlt er im Englischen, keiner (Q19). */
@@ -174,6 +179,7 @@ export function userEntries(list: readonly LoadedExtension[], input: EntryInput)
       parts: partsOf(manifest),
       ...(extension.state.kind === 'untrusted' && extension.state.change && { change: extension.state.change }),
       ...(extension.development && { development: true as const }),
+      ...(declaresIntercepts(manifest?.intercepts) && { intercepts: true as const }),
       ...(settings.length > 0 && { settings })
     }
   })

@@ -1,4 +1,5 @@
 import { sid } from '@tests/fakes/session-id'
+import { acceptedReview, fileReviews } from '@src/main/git'
 import { it, expect, vi } from 'vitest'
 import { absolutePath, entryPath } from '@src/shared/brands'
 import { workflow } from '@src/shared/contract/workflow'
@@ -65,6 +66,7 @@ function setup(depth = 'standard') {
     automaticReview: { read: async () => ({ enabled: false, state: 'idle', head: null, report: null }) },
     returnSources: {
       sessions: async () => [],
+      review: acceptedReview(fileReviews(appData)),
       trees: {
         viewsOf: () => [
           {

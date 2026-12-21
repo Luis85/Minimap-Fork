@@ -9,7 +9,6 @@ import { useMessages } from '../../composables/use-i18n'
 import type { ExtraChange } from '../../../../shared/workflow/extra-changes'
 import ReviewCoverage from './ReviewCoverage.vue'
 import { useReviewOverview } from '../../composables/use-review-overview'
-import TicketChanges from '../git-bar/TicketChanges.vue'
 import QuickUndo from './QuickUndo.vue'
 import GuidedReview from './GuidedReview.vue'
 import RecheckPanel from './RecheckPanel.vue'
@@ -41,7 +40,7 @@ const t = useMessages()
 const words = computed(() => t.value.workflow.review)
 const tab = ref<'overview' | 'changes' | 'notes' | 'runbook'>('overview')
 const state = useReviewOverview(props, () => tab.value === 'notes')
-const { changes, model, notes, extras, repeats, guide, recheck } = state
+const { changes, model, notes, extras, repeats, guide, recheck, changesView } = state
 function detail() {
   guide.leave()
   tab.value = 'overview'
@@ -232,14 +231,20 @@ function focusCriterion(index: number | undefined) {
         <button v-if="extraFile" type="button" class="button quiet" @click="tab = 'overview'">
           {{ t.workflow.extraChanges.back }}
         </button>
-        <TicketChanges :ticket="ticket" :changes="changes" :notes="notes" v-bind="selectedFile"
+        <component
+          :is="changesView"
+          v-if="changesView"
+          :ticket="ticket"
+          :changes="changes"
+          :notes="notes"
+          v-bind="selectedFile"
           ><template #line="data"><slot name="line" v-bind="data" :notes="notes" /></template>
           <template #unavailable>
             <button type="button" class="button quiet inspect-criteria" @click="inspectCriterion()">
               {{ words.showCriteria }}
             </button>
           </template>
-        </TicketChanges>
+        </component>
       </div>
       <div v-else class="body">
         <div class="review-content"><slot :name="tab" v-bind="context" /></div>

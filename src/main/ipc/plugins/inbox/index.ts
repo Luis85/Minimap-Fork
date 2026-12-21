@@ -3,7 +3,8 @@
  * ihren Ports und Teilen des Kerns (`core`, erweiterungen/19) beim ersten Gebrauch, `routes` meldet ihre fünf Bereiche an, `contributes` gibt ihre Beiträge zu
  * Beenden, Hintergrund, Sessions, offenen Ordnern und Tray, `capabilities` die Zustellung des Workflows
  * (`message-delivery`, erweiterungen/26) und die Gespräche der Prüfung (`review-threads`, erweiterungen/27). Der Zusammenbau kennt die Inbox nicht mehr; was sie besitzt, endet mit ihrem
- * Bereich (Abschalten, Q11).
+ * Bereich (Abschalten, Q11). Ihre Ereignisse `inbox.*` (architecture/127) entstehen in `./events.ts` aus den Ständen
+ * je offenem Ordner.
  */
 import type { AbsolutePath, SessionId } from '../../../../shared/brands'
 import type { ImplOf } from '../../../../shared/capabilities'
@@ -29,7 +30,7 @@ import type { AppTraySection } from '../../../ports/app-tray'
 import type { AutopilotQuestionRuns } from '../../../ports/autopilot-questions'
 import type { EnvironmentFiles } from '../../../ports/environment-files'
 import type { FileWatcher } from '../../../ports/file-watcher'
-import type { GitCli } from '../../../ports/git-cli'
+import type { Git } from '../../../ports/git'
 import type { GitFiles } from '../../../ports/git-files'
 import type { HostPlatform } from '../../../ports/host-platform'
 import type { InboxHost, InboxHttpParts, InboxHttpServer } from '../../../ports/inbox-host'
@@ -47,6 +48,7 @@ import { routeInboxJobs } from '../../routes/inbox-jobs'
 import type { MainContributions } from '../contributions'
 import type { CoreContext, PluginScope } from '../core-context'
 import { defineMainPlugin } from '../define'
+import { createInboxEvents } from './events'
 
 /** Die Ports der Inbox: Nur sie braucht sie, darum stehen sie im Bündel der Erweiterungen (erweiterungen/05). */
 interface InboxPorts {
@@ -67,7 +69,8 @@ interface InboxCore {
   appFiles: AppFiles
   files: EnvironmentFiles
   gitFiles: GitFiles
-  gitCli: GitCli
+  /** Was die Inbox von Git liest: Stand des Ordners, verfolgte Dateien, Worktrees (Port `Git`, architecture/134). */
+  git: Pick<Git, 'inbox' | 'checkout'>
   watcher: FileWatcher
   log: Logger
   agentProvider: AgentProvider
@@ -114,18 +117,30 @@ function traySection(entries: TrayEntries): AppTraySection {
  * Die Zustellung einer Nachricht des Workflows als neues Gespräch der Inbox (erweiterungen/18): Der Kern fragt sie
  * über die Fähigkeit `message-delivery` (erweiterungen/26), nicht über den Schreiber der Inbox.
  */
-export function inboxMessageDelivery(writer: Pick<InboxThreadWriter, 'create'>): ImplOf<'message-delivery', 'main'> {
+export function inboxMessageDelivery(
+  writer: Pick<InboxThreadWriter, 'create'>,
+  /** Die Zustellung beginnt; `done` nennt das angelegte Gespräch für `from: 'workflow'` (architecture/127). */
+  delivery?: () => { done(threadId?: string): void }
+): ImplOf<'message-delivery', 'main'> {
   return {
     async deliver({ environment, text, target }) {
-      const chat = await writer.create(environment, {
-        kind: 'message',
-        body: text,
-        to: [target],
-        mode: 'addressed',
-        expectsResponse: false,
-        references: []
-      })
-      return 'reason' in chat ? { reason: 'uncertain' } : { value: { threadId: chat.id } }
+      const running = delivery?.()
+      let threadId: string | undefined
+      try {
+        const chat = await writer.create(environment, {
+          kind: 'message',
+          body: text,
+          to: [target],
+          mode: 'addressed',
+          expectsResponse: false,
+          references: []
+        })
+        if ('reason' in chat) return { reason: 'uncertain' }
+        threadId = chat.id
+        return { value: { threadId } }
+      } finally {
+        running?.done(threadId)
+      }
     }
   }
 }
@@ -135,7 +150,7 @@ export function inboxMessageDelivery(writer: Pick<InboxThreadWriter, 'create'>):
  * schließt ihre Journale mit `closes`: Wieder eingeschaltet startet die Inbox erst danach, sonst schrieben zwei
  * Zustellungen in ein Journal (erweiterungen/08).
  */
-function provideInbox(core: InboxCore, scope: PluginScope) {
+function provideInbox(core: InboxCore, scope: PluginScope<typeof inboxPlugin>) {
   const { own } = scope
   const { file } = core.appFiles
   let entries: TrayEntries | undefined
@@ -173,9 +188,11 @@ function provideInbox(core: InboxCore, scope: PluginScope) {
   own(services.inbox)
   scope.closes({ close: async () => void (await inboxDelivery.shutdown()) })
   const inboxBackground = own(createInboxBackground({ tray: slot, data: core.appData, delivery: inboxDelivery }))
+  // Die Ereignisse der Inbox aus den Ständen je offenem Ordner (architecture/127); abgeschaltet enden die Abos.
+  const events = createInboxEvents(scope)
   function environmentOpened(root: AbsolutePath) {
     let active = true
-    const attention = watchInbox(root, (ids) => core.registry.showPluginAttention?.(root, ids))
+    const attention = watchInbox(root, (ids) => core.registry.showPluginAttention?.(root, ids), events.receive)
     if (inboxCoordinator) void inboxBackground.change(inboxCoordinator, root, () => active)
     return {
       dispose() {
@@ -195,11 +212,14 @@ function provideInbox(core: InboxCore, scope: PluginScope) {
   } satisfies MainContributions
   // Die Gespräche der Prüfung für den Workflow; ohne Koordinator führt die Inbox keine (`root` → `none`).
   const reviewThreads = inboxReviewThreads({ coordinator: inboxCoordinator, model: services.inbox, data: core.appData })
-  return { ...services, inboxBackground, contributions, reviewThreads }
+  // Die Zustellung des Workflows meldet ihr Gespräch als `from: 'workflow'` (architecture/127).
+  const messageDelivery = inboxMessageDelivery(services.inboxWriter, events.workflowDelivery)
+  return { ...services, inboxBackground, contributions, reviewThreads, messageDelivery }
 }
 
 export const inboxMain = defineMainPlugin(inboxPlugin, {
-  provides: (context: CoreContext<InboxCore>) => provideInbox(context.core, context),
+  provides: (context: CoreContext<InboxCore, Record<never, never>, typeof inboxPlugin>) =>
+    provideInbox(context.core, context),
   routes: (router, { core }, { provided }) => {
     const services = { ...core, ...provided }
     return {
@@ -236,7 +256,7 @@ export const inboxMain = defineMainPlugin(inboxPlugin, {
   },
   // Die Fähigkeiten aus den Daten; der Stellvertreter startet die Inbox beim ersten Aufruf (erweiterungen/26).
   capabilities: {
-    'message-delivery': ({ provided }) => inboxMessageDelivery(provided.inboxWriter),
+    'message-delivery': ({ provided }) => provided.messageDelivery,
     'review-threads': ({ provided }) => provided.reviewThreads
   },
   // Vor dem Start liest die Startseite nur die Sessions aus den Journalen; die Inbox startet dafür nicht.

@@ -21,7 +21,7 @@ interface CatalogParts {
   userExtensions: Pick<UserExtensions, 'readyManifests' | 'manifestOf'>
   extensionHost: Pick<ExtensionHost, 'parts' | 'failures' | 'safeMode'>
   settings: Pick<Settings, 'get'>
-  ownEvents: OwnEventSink
+  ownEvents: Pick<OwnEventSink, 'publishOwn'>
 }
 
 /**

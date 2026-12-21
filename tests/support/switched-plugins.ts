@@ -26,7 +26,7 @@ export function startSwitched<L extends readonly AnyMainPlugin[]>(
   const switched = switchMainPlugins(list, router, parts, log, { ...options, settings })
   const plugins = list.map(({ plugin }) => plugin)
   const off = switchedOff(plugins, settings.get('pluginSwitches'))
-  const { states } = switchedOrder(plugins, [...off, ...switched.failures().keys()])
+  const { states } = switchedOrder(plugins, off, [...switched.failures().keys()])
   const switchOff = (id: string) => () =>
     settings.set('pluginSwitches', { ...settings.get('pluginSwitches'), [id]: 'off' })
   return new Map(

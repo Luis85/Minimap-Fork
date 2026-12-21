@@ -8,7 +8,7 @@
  *   (Tests) startet nie einer.
  * - Die Werkzeuge „extensions“ für Agenten (erweiterungen/17): ihr Gateway fragt Lader und Aufsicht; nach dem Start
  *   bekommen gespeicherte Grants die Pipe dieses Laufs (`resume`). `reload` und `status` gelten für die Erweiterung, deren
- *   Ordner der Entwicklungsordner des Entwicklermodus ist (erweiterungen/13); nach `reload` erfahren es die Fenster (`user-extensions.reloaded`).
+ *   Ordner der Entwicklungsordner des Entwicklermodus ist (erweiterungen/13); nach `reload` erfahren es die Fenster (`extension.reloaded`).
  * - Schließt das letzte Fenster einer Umgebung (`closed`), vergisst der Lader ihren Ordner, und der Host gleicht ab:
  *   Haupt-Teile aus diesem Ordner enden. Der Host startet nur neu, wenn sich die Menge der Haupt-Teile ändert.
  * - Fähigkeiten aus Haupt-Teilen (erweiterungen/35): Stellvertreter im Register `capabilities`, solange die
@@ -17,8 +17,6 @@
  *   den Ablauf zum Beenden wirklich endet (Rückfrage bei laufenden Sessions).
  */
 import type { AbsolutePath } from '../../shared/brands'
-import { userExtensions as userExtensionsContract } from '../../shared/contract/user-extensions'
-import { idOfInstance } from '../../shared/extension-api/discover'
 import type { HostInfo } from '../../shared/host'
 import { corePlugins } from '../../shared/plugins'
 import { switchedOff, switchedOrder } from '../../shared/plugins/order'
@@ -38,11 +36,11 @@ import type { HostRoutes } from '../ipc/routes/user-extensions'
 import type { AppRouter } from '../ipc/sender'
 import type { McpEndpoint } from '../mcp-endpoint'
 import type { LiveEvents } from '../page/event-sink'
-import type { Broadcast } from '../page/publish'
 import type { ConnectionScopes } from '../page/connection-scope'
 import type { AppData } from '../ports/app-data'
 import type { Disposable } from '../ports/disposable'
 import type { EventSink } from '../ports/event-sink'
+import type { LocalEvents } from '../page/local-events'
 import type { ExtensionToolsHttpParts, McpToolServer } from '../ports/mcp-endpoint'
 import type { ExtensionToolCalls } from '../ports/local-tools'
 import type { Logger } from '../ports/logger'
@@ -92,7 +90,8 @@ interface Options {
   liveEvents: Pick<LiveEvents, 'onSlowConsumer'>
   /** Der Sink: Erweiterung an oder aus (erweiterungen/20, `extension-switch-events.ts`). */
   events: Pick<EventSink, 'publish'>
-  broadcast: Broadcast
+  /** Die Abonnenten im Hauptprozess: Der Host gleicht ab, wenn die Liste eine Erweiterung an- oder ausschaltet (architecture/135). */
+  localEvents: Pick<LocalEvents, 'on'>
   log: Pick<Logger, 'error' | 'info'>
   /** Der MCP-Endpunkt: Die Werkzeuge „extensions“ hängen sich unter `/mcp/extensions` ein (mcp-server/04). */
   mcpEndpoint: Pick<McpEndpoint, 'mount'>
@@ -165,10 +164,8 @@ export function extensionHostParts(options: Options): Disposable &
       const root = userExtensions.environmentOf(key)
       return root ? pages.some((page) => page.environment.path === root) : pages.length > 0
     },
-    notify(key, reason) {
-      options.broadcast(userExtensionsContract.disabled, { id: idOfInstance(key), key, reason })
-      switchEvents.failed(key, reason)
-    },
+    // Die Fenster hören auf `extension.disabled` (architecture/135); kein eigener Kanal daneben.
+    notify: (key, reason) => switchEvents.failed(key, reason),
     log: options.log
   })
   const offered =
@@ -189,7 +186,7 @@ export function extensionHostParts(options: Options): Disposable &
     supervisor: host,
     // Den Entwicklungsordner wählt der Nutzer im Entwicklermodus (erweiterungen/13); nur solange er an ist.
     developmentFolder: () => userExtensions.development.folder(),
-    reloaded: (id) => options.broadcast(userExtensionsContract.reloaded, { id }),
+    reloaded: (id) => switchEvents.reloaded(id),
     platform: pathPlatformFor(options.platform.id)
   })
   const template = options.appFiles.bundled('packages', 'extension-api', 'template')
@@ -208,9 +205,12 @@ export function extensionHostParts(options: Options): Disposable &
       template
     })
   let served: Disposable | undefined
-  const unsubscribe = settings.onSet((key) => {
-    if (key === 'pluginSwitches') void host.refresh()
-  })
+  // Über den Katalog statt an den Einstellungen; ein Fehlschlag der Aufsicht gleicht sie selbst ab.
+  const switched = [
+    options.localEvents.on('extension.enabled', () => void host.refresh()),
+    options.localEvents.on('extension.disabled', () => void host.refresh(), { where: { reason: 'switched-off' } })
+  ]
+  const unsubscribe = () => switched.forEach((off) => off())
   const unwatchSlow = options.liveEvents.onSlowConsumer((connection, cursor) => {
     // Die Kern-Verbindung hat dieselbe Art, wird aber nie getrennt; sie zählt nie für den Host.
     if (connection.kind === 'extension-host' && !connection.core) host.slowConsumer(cursor)

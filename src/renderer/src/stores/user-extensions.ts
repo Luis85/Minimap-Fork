@@ -35,7 +35,6 @@ import { manifestToPlugin, textIn, type UserPlugin } from '../../../shared/plugi
 import { switchedOff } from '../../../shared/plugins/order'
 import { ownerOf, pagesOf, uiCommandsOf } from '../../../shared/plugins/registry'
 import type { SettingValue } from '../../../shared/extension-api/api'
-import { instanceKeyOf } from '../../../shared/extension-api/discover'
 import { createExtensionApi } from '../../../shared/extension-api/client'
 import { extensionUrl, SHARED_KEY, type SharedModule } from '../../../shared/extension-api/hosting'
 import { lazyExtension } from '../../../shared/extension-api/lazy'
@@ -184,20 +183,24 @@ export const useUserExtensionsStore = defineStore('user-extensions', () => {
   }
 
   /**
-   * Hört, wenn der Kern eine abschaltet (erweiterungen/12); nach einem Absturz ein leiser Hinweis, ohne Aktion. Dazu,
-   * wenn ein Agent eine Erweiterung neu lud (erweiterungen/13).
+   * Hört im Katalog (architecture/135), wenn der Kern eine abschaltet (`extension.disabled` mit einem Grund der
+   * Aufsicht, erweiterungen/12); nach einem Absturz ein leiser Hinweis, ohne Aktion. Dazu, wenn ein Agent eine
+   * Erweiterung neu lud (`extension.reloaded`, erweiterungen/13).
    */
   function listen(): () => void {
-    const disabled = api.userExtensions.onDisabled(({ id, key, reason }) => {
-      // Nur die Instanz dieses Fensters: Aus einem anderen Ordner betrifft sie es nicht.
+    const disabled = api.events.on('extension.disabled', ({ payload }) => {
+      const { extension: id, reason } = payload
+      // Der Schalter der Liste ist kein Fehlschlag; den liest die Liste selbst.
+      if (reason === 'switched-off') return
+      // Nur die Instanz dieses Fensters: aus seinem Ordner mit dessen Umgebung, aus den Nutzerdaten ohne.
       const shown = list.value.find((one) => one.id === id)
-      if (!shown || instanceKeyOf(shown) !== key) return
+      if (!shown || (shown.scope ? payload.environment !== environment() : payload.environment !== undefined)) return
       const { manifest } = shown
       markFailed(id, reason)
       const name = manifest ? localized(nameOf(manifest), currentLanguage()).text : id
       if (reason === 'crashed') useNoticesStore().showNotice(m().extensions.crashNotice(name))
     })
-    const reloaded = api.userExtensions.onReloaded(({ id }) => void reload(id))
+    const reloaded = api.events.on('extension.reloaded', ({ payload }) => void reload(payload.extension))
     return () => (disabled(), reloaded())
   }
 

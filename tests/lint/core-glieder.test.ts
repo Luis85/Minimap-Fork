@@ -20,6 +20,41 @@ interface Allowed {
 }
 
 const ALLOWED: { readonly [id: string]: readonly Allowed[] } = {
+  git: [
+    {
+      member: 'gitInternals',
+      reason: 'Rohe Ports von Git und der Port `Git` (architecture/134); rohes Git schließt Q21 aus.'
+    },
+    {
+      member: 'registry',
+      reason: 'Ordner und Seiten der Fenster für Wächter und Prüfung; die API v1 kennt keine Fenster.'
+    },
+    {
+      member: 'system',
+      reason: 'Shell und Dialog des Systems (Ordner öffnen, Rückfragen); außerhalb der Gurte von Q6.'
+    },
+    { member: 'scopes', reason: 'Bereich je Verbindung (`scopeOf`) für die Wächter von Branch und Checkout.' },
+    { member: 'platform', reason: 'Plattform der App für Pfade und Befehle; Innenleben des Kerns.' },
+    {
+      member: 'nativeSessions',
+      reason:
+        'Wer in eine native Session schreibt, bevor Git schreibt (`gitWriterAuthorization`); Innenleben des Kerns.'
+    },
+    { member: 'pty', reason: 'Befehle der Git-Leiste im PTY; PTY schließt Q21 aus.' },
+    {
+      member: 'list',
+      reason: 'Sessions je Ordner, die einen Worktree nutzen; die API v1 liest Sessions nur als Liste.'
+    },
+    { member: 'appData', reason: 'Gespeicherte Freigaben der Vorbereitung; die API v1 hat nur eigene Einstellungen.' },
+    { member: 'terminals', reason: 'Terminals eines Worktrees vor dem Entfernen; PTY schließt Q21 aus.' },
+    { member: 'sessions', reason: 'Sessions anhalten, bevor ein Worktree geht; Innenleben des Kerns.' },
+    { member: 'worktreeHolds', reason: 'Was einen Worktree hält, geteilt mit Worktrees; Innenleben des Kerns.' },
+    {
+      member: 'setupAllowed',
+      reason: 'Regel der Anbieter, ob die Vorbereitung Befehle ausführt (Q34); Provider-Port.'
+    },
+    { member: 'previews', reason: 'Vorschauen der Dateien im Worktree; Innenleben des Kerns.' }
+  ],
   'system-monitor': [
     { member: 'ports.processMetrics', reason: 'Messwerte der Prozesse der App; die API v1 kennt keine Prozesse.' },
     { member: 'ports.systemProcesses', reason: 'Prozesse des Systems; außerhalb der Gurte von Q6.' },
@@ -39,7 +74,9 @@ const ALLOWED: { readonly [id: string]: readonly Allowed[] } = {
     { member: 'worktrees', reason: 'Worktrees des Kerns anlegen und entfernen; rohes Git schließt Q21 aus.' },
     { member: 'registry', reason: 'Ordner der Fenster, deren Worktrees sie zeigt; die API v1 kennt keine Fenster.' },
     { member: 'system', reason: 'Shell des Systems (Ordner öffnen); außerhalb der Gurte von Q6.' },
-    { member: 'worktreeHeld', reason: 'Was einen Worktree hält (Sessions, Vorbereitung); Innenleben des Kerns.' }
+    { member: 'worktreeHolds', reason: 'Was einen Worktree hält (Sessions, Vorbereitung); Innenleben des Kerns.' },
+    { member: 'git', reason: 'Kennung des Checkouts für `worktrees.*` (architecture/127); der Port `Git` des Kerns.' },
+    { member: 'gitFiles', reason: 'Liste der Worktrees aus Git für `worktrees.*`; rohes Git schließt Q21 aus.' }
   ],
   inbox: [
     {
@@ -57,7 +94,7 @@ const ALLOWED: { readonly [id: string]: readonly Allowed[] } = {
     { member: 'appFiles', reason: 'Dateien der App (Journale); die API v1 schreibt keine Dateien der App.' },
     { member: 'files', reason: 'Dateien des Ordners mit Wächter; `api.files` liest nur Text.' },
     { member: 'gitFiles', reason: 'Dateien aus Git lesen; rohes Git schließt Q21 aus.' },
-    { member: 'gitCli', reason: 'Git-Befehle; rohes Git schließt Q21 aus.' },
+    { member: 'git', reason: 'Der Port `Git` (Inbox, Checkout, architecture/134); rohes Git schließt Q21 aus.' },
     { member: 'watcher', reason: 'Dateiwächter des Kerns; `api.files.poll` reicht für Journale nicht.' },
     { member: 'log', reason: 'Protokoll der App mit Fehlerobjekt; `api.logger` nimmt nur Text.' },
     { member: 'agentProvider', reason: 'Turns der Agenten; Provider-Port schließt Q21 aus.' },
