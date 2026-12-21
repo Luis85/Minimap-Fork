@@ -35,7 +35,6 @@ import { frameSubmission } from '../../shared/interactions/frame-send'
 import { commentSubmission, type FrameComment } from '../../shared/interactions/quick/compose-comment'
 import { researchSubmission, type FrameResearch } from '../../shared/interactions/quick/grilling-research'
 import {
-  draftView,
   frameItemOf,
   type FrameItem,
   type FrameSend,
@@ -54,7 +53,7 @@ import type { WindowConnection } from '../ports/connection'
 import { createViewWrites } from './view-writes'
 import { createGuestActivity } from './activity'
 import { createGuestStates } from './guest-states'
-import { EMPTY_VIEW } from '../../shared/interactions/checkpoint'
+import { keepsGuestState, keptView } from './kept-view'
 import type { GuestState } from '../../shared/interactions/guest-checkpoint'
 import type { GuestEnd, NextVersion } from '../../shared/interactions/frame'
 
@@ -338,26 +337,16 @@ export function createInteractionFrame(parts: FrameParts) {
     changed(interaction.owner.environmentId)
   }
 
-  /**
-   * Schreibt die Auswahl der Frage, solange sie für die aktuelle Fassung gilt; gemerkt
-   * auch über einen Neustart. Scheitert der Speicher, bleibt sie für diesen Lauf im Rahmen.
-   */
+  /** Schreibt Auswahl und Checkpoint der Frage (`kept-view.ts`); scheitert der Speicher, bleiben sie für diesen Lauf im Rahmen. */
   function keepDraft(id: InteractionId): void {
     const interaction = interactionOf(id)
-    const question = interaction && frameQuestionOf(interaction)?.question
-    if (!question || interaction.state !== 'pending') return
-    const draft = drafts.stored(id, question.id)
-    const guest = states.checkpoint(id, interaction.version)
-    const current = draft?.version === interaction.version ? draft : undefined
-    if (!current && !guest) return
-    const view = current ? draftView(question.id, current) : EMPTY_VIEW
-    controller.keepView(id, guest ? { ...view, guest } : view)
+    const view = interaction && keptView(interaction, drafts, states, controller.viewOf(id))
+    if (view) controller.keepView(id, view)
   }
 
-  /** Der Checkpoint des aktiven Gastes, nur für eine offene Frage; gespeichert gedrosselt wie die Auswahl. */
+  /** Der Checkpoint des aktiven Gastes in jedem offenen Zustand; gespeichert gedrosselt wie die Auswahl. */
   function keepState(interaction: Interaction, version: number, state: GuestState): void {
-    if (interaction.state !== 'pending') return
-    if (states.keep(interaction.id, version, state)) views.changed(interaction.id)
+    if (keepsGuestState(interaction) && states.keep(interaction.id, version, state)) views.changed(interaction.id)
   }
 
   /** Beendet den Gast, ohne den Rahmen zu schließen; der nächste bekommt den Checkpoint (Ticket 09). */
