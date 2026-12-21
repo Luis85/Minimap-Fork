@@ -6,7 +6,6 @@ import {
   confirmText,
   connectedTargets,
   errorText,
-  hintText,
   keepSelection,
   newestPublished,
   preselect,
@@ -206,12 +205,8 @@ describe('Wörter', () => {
     expect(stateWords(current, l)).toBe('aktuell')
   })
 
-  it('nennt Formfehler und Hinweise mit ihren Werten', () => {
+  it('nennt Formfehler mit ihren Werten', () => {
     expect(errorText({ reason: 'too-many-lines', lines: 612 }, l)).toBe('SKILL.md zu lang · 612 / 500 Zeilen')
     expect(errorText({ reason: 'name-invalid' }, l)).toBe('Name ungültig')
-    expect(hintText({ reason: 'loop-without-limit', flowId: 'f1' }, l)).toBe('Grenze setzen · f1')
-    expect(hintText({ reason: 'file-missing', elementId: 'task', path: 'docs/a.md' }, l)).toBe(
-      'Datei fehlt · docs/a.md · task'
-    )
   })
 })

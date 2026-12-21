@@ -1,39 +1,39 @@
 <script setup lang="ts">
 /**
- * Ein Ziel im Dialog „Als Skill speichern …“ (workflows/32, S12, S16, S17): Ordner, Zustand als Wort, Formfehler
- * und Hinweise, der Diff je Datei oder beim Entfernen, was wegfällt. Ein fremder Ordner steht da, lässt sich aber
- * nicht wählen.
+ * Ein Ziel im Dialog „Als Skill speichern …“ (workflows/32, S12, S16, S17): Ordner, die Agenten, die ihn lesen, und
+ * der Zustand als Wort. Gewählt dazu die Umbenennung, Formfehler und Hinweise, die nur dieses Ziel hat, und beim
+ * Entfernen, was wegfällt; ungewählt nur die Kopfzeile. Die Diffs stehen gesammelt darunter (WorkflowSkillDiffs).
+ * Ein fremder Ordner steht da, lässt sich aber nicht wählen.
  */
 import { computed } from 'vue'
 import type { SkillTargetStatus } from '../../../../shared/workflows/skill'
 import { useMessages } from '../../composables/use-i18n'
-import {
-  errorText,
-  hintText,
-  renamesFolder,
-  skillFolderPath,
-  targetLocked,
-  targetWords,
-  type SkillMode
-} from '../../workflows/skill-dialog'
-import DiffBody from '../ui/DiffBody.vue'
+import { renamesFolder, skillFolderPath, targetLocked, targetWords, type SkillMode } from '../../workflows/skill-dialog'
+import { agentLabel, type SkillFindings } from '../../workflows/skill-dialog-view'
 import WorkflowSkillList from './WorkflowSkillList.vue'
 
-const props = defineProps<{ target: SkillTargetStatus; mode: SkillMode; checked: boolean; busy: boolean }>()
+const props = defineProps<{
+  target: SkillTargetStatus
+  mode: SkillMode
+  checked: boolean
+  busy: boolean
+  /** Formfehler und Hinweise nur dieses Ziels; was alle teilen, steht über den Zielen. */
+  findings: SkillFindings | undefined
+}>()
 defineEmits<{ toggle: [on: boolean] }>()
 const t = useMessages()
 const l = computed(() => t.value.workflows.skillDialog)
 const path = computed(() => skillFolderPath(props.target.target, props.target.folder))
+const agents = computed(() => agentLabel(props.target.target, t.value.providerSettings, l.value))
 const locked = computed(() => targetLocked(props.target, props.mode))
-const rename = computed(() => (renamesFolder(props.target) ? props.target.rename : null))
-const changes = computed(() => rename.value?.changes ?? props.target.changes)
-const writing = computed(() => props.mode !== 'remove' && !locked.value)
-const renameTo = computed(() =>
-  writing.value && rename.value ? l.value.renameTo(skillFolderPath(props.target.target, rename.value.folder)) : ''
-)
-const errors = computed(() => (writing.value ? props.target.errors.map((error) => errorText(error, l.value)) : []))
-const hints = computed(() => (writing.value ? props.target.hints.map((hint) => hintText(hint, l.value)) : []))
-const removes = computed(() => (props.mode === 'remove' && !locked.value ? props.target.removes : []))
+const open = computed(() => props.checked && !locked.value)
+const renameTo = computed(() => {
+  const rename = renamesFolder(props.target) ? props.target.rename : null
+  return open.value && props.mode !== 'remove' && rename
+    ? l.value.renameTo(skillFolderPath(props.target.target, rename.folder))
+    : ''
+})
+const removes = computed(() => (open.value && props.mode === 'remove' ? props.target.removes : []))
 </script>
 <template>
   <div class="skill-target" role="group" :aria-label="path" :data-target="target.target">
@@ -42,28 +42,17 @@ const removes = computed(() => (props.mode === 'remove' && !locked.value ? props
         <input type="checkbox" :checked="checked" :disabled="locked || busy" @change="$emit('toggle', !checked)" />
         <code>{{ path }}</code>
       </label>
+      <span class="agents">{{ agents }}</span>
       <span class="state" :class="target.status.state">{{ targetWords(target, l) }}</span>
     </div>
-    <p v-if="renameTo" class="rename">
-      <code>{{ renameTo }}</code>
-    </p>
-    <WorkflowSkillList :title="l.errors" :items="errors" error />
-    <WorkflowSkillList :title="l.hints" :items="hints" />
-    <template v-if="writing">
-      <p v-if="!changes.length" class="quiet">{{ l.noChanges }}</p>
-      <div v-for="change in changes" :key="change.path" class="file">
-        <p class="file-name"><code>{{ change.path }}</code> <span>{{ l.changes[change.change] }}</span></p>
-        <DiffBody
-          :label="l.diff(change.path)"
-          :view="change.diff"
-          :truncated="false"
-          :failure="undefined"
-          :words="{ binary: '', empty: l.noChanges, truncated: '' }"
-          wrap
-        />
-      </div>
+    <template v-if="open">
+      <p v-if="renameTo" class="rename">
+        <code>{{ renameTo }}</code>
+      </p>
+      <WorkflowSkillList :title="l.errors" :items="findings?.errors ?? []" error />
+      <WorkflowSkillList :title="l.hints" :items="findings?.hints ?? []" />
+      <WorkflowSkillList :title="l.removes" :items="removes" code />
     </template>
-    <WorkflowSkillList :title="l.removes" :items="removes" code />
   </div>
 </template>
 <style scoped>
@@ -71,14 +60,13 @@ const removes = computed(() => (props.mode === 'remove' && !locked.value ? props
   display: flex;
   flex-direction: column;
   gap: 8px;
-  padding: 8px 0 12px;
+  padding: 8px 0;
   border-bottom: 1px solid var(--line);
 }
 .head {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  justify-content: space-between;
   gap: 4px 12px;
 }
 .pick {
@@ -95,10 +83,12 @@ code {
   color: var(--text);
   font-weight: 600;
 }
+.state {
+  margin-left: auto;
+}
+.agents,
 .state,
-.quiet,
-.rename,
-.file-name span {
+.rename {
   color: var(--muted);
 }
 /* „abweichend“ wartet auf den Nutzer, ist aber kein Fehler: Text statt Grau, ohne Farbe (wie MCP-Server). */
@@ -106,12 +96,7 @@ code {
   color: var(--text);
   font-weight: 600;
 }
-.rename,
-.quiet,
-.file-name {
+.rename {
   margin: 0;
-}
-.file .diff {
-  max-height: min(320px, 40vh);
 }
 </style>

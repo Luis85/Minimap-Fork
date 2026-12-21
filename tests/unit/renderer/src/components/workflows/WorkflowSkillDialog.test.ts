@@ -12,7 +12,13 @@ import { lineDiff } from '@src/shared/util/line-diff'
 import type { WorkflowDefinition } from '@src/shared/workflows/model'
 import type { SkillInstallState, SkillStatus, SkillTargetStatus } from '@src/shared/workflows/skill'
 
-const definition: WorkflowDefinition = { id: 'review', name: 'Review', nodes: [], flows: [], lanes: [] }
+const definition: WorkflowDefinition = {
+  id: 'review',
+  name: 'Review',
+  nodes: [{ kind: 'prompt', id: 'draft', name: 'Entwurf', x: 0, y: 0, width: 10, height: 10 }],
+  flows: [],
+  lanes: []
+}
 const doc = (file: string, version?: string): WorkflowDocument => ({
   file,
   revision: '1',
@@ -111,7 +117,11 @@ describe('Als Skill speichern in der Bibliothek', () => {
     expect(boxes.map((box) => box.element.checked)).toEqual([true, false])
     expect(dialog.text()).toContain('.claude/skills/review/')
     expect(dialog.text()).toContain('nicht eingerichtet')
-    expect(dialog.findAll('table').length).toBe(2)
+    expect(dialog.text()).toContain('Claude Code')
+    expect(dialog.text()).toContain('Codex · Gemini · weitere')
+    // Das ungewählte Ziel bleibt bei seiner Kopfzeile: ein Diff, der des gewählten.
+    expect(dialog.findAll('table').length).toBe(1)
+    expect(dialog.get('.skill-diff .paths').text()).toBe('.claude/skills/review/')
     await dialog.get('form').trigger('submit')
     await flushPromises()
     expect(api.workflows.skillWrite).toHaveBeenCalledWith({
@@ -245,7 +255,7 @@ describe('Als Skill speichern in der Bibliothek', () => {
     expect(current.attributes('disabled')).toBeDefined()
     expect(modified.element.checked).toBe(false)
     await modified.setValue(true)
-    expect(dialog.get('[type=submit]').text()).toBe('Ersetzen')
+    expect(dialog.get('[type=submit]').text()).toContain('Ersetzen')
     expect(dialog.get('[type=submit]').classes()).toContain('danger')
     await dialog.get('form').trigger('submit')
     await flushPromises()
@@ -268,7 +278,7 @@ describe('Als Skill speichern in der Bibliothek', () => {
     await flushPromises()
     const dialog = wrapper.get('dialog.workflow-skill')
     expect(dialog.find('.segmented').exists()).toBe(false)
-    expect(dialog.text()).toContain('Entfällt')
+    expect(dialog.text()).toContain('Wird entfernt')
     await dialog.get('form').trigger('submit')
     await flushPromises()
     expect(api.workflows.skillRemove).toHaveBeenCalledWith({
@@ -308,6 +318,51 @@ describe('Als Skill speichern in der Bibliothek', () => {
     expect(dialog.text()).toContain('Ordner geändert · neuer Stand')
     expect(dialog.get('[role=alert]').text()).toContain('.claude/skills/review/ · Ordner geändert')
     expect(api.workflows.skillState.mock.calls.length).toBeGreaterThan(calls)
+    wrapper.unmount()
+  })
+
+  it('zeigt gleichen Inhalt in einem Diff, Geteiltes einmal und Namen statt IDs, und bestätigt mit Strg+Enter', async () => {
+    const dropped = [
+      { reason: 'setting-dropped', elementId: 'draft', setting: 'model' },
+      { reason: 'setting-dropped', elementId: 'draft', setting: 'effort' }
+    ] as const
+    const { wrapper, api, main } = setup(
+      () => ({
+        name: 'review',
+        targets: [
+          target('claude', missing, { hints: [...dropped], errors: [{ reason: 'key-not-allowed', key: 'x' }] }),
+          target('agents', missing, { hints: [...dropped] })
+        ]
+      }),
+      [providerTargets.background, providerTargets.chat]
+    )
+    await main.navigate({ type: 'workflows' })
+    await flushPromises()
+    await openMenu(wrapper, 'v2')
+    await wrapper.get('dialog [data-action=skill-save]').trigger('click')
+    await flushPromises()
+    const dialog = wrapper.get('dialog.workflow-skill')
+    expect(dialog.findAll('table').length).toBe(1)
+    expect(dialog.findAll('.skill-diff .paths code').map((code) => code.text())).toEqual([
+      '.claude/skills/review/',
+      '.agents/skills/review/'
+    ])
+    expect(dialog.text().split('Modell, Aufwand entfallen · Entwurf').length).toBe(2)
+    expect(dialog.get('[data-target=claude]').text()).toContain('Schlüssel nicht erlaubt · x')
+    expect(dialog.findAll('.button kbd').map((kbd) => kbd.text())[0]).toBe('Esc')
+    const checkbox = dialog.get('input[type=checkbox]').element
+    const enter = new KeyboardEvent('keydown', { key: 'Enter', ctrlKey: true, bubbles: true, cancelable: true })
+    checkbox.dispatchEvent(enter)
+    await flushPromises()
+    // Der Formfehler sperrt: Auch das Kürzel schreibt nicht.
+    expect(enter.defaultPrevented).toBe(true)
+    expect(api.workflows.skillWrite).not.toHaveBeenCalled()
+    await dialog.findAll('input[type=checkbox]')[0]?.setValue(false)
+    checkbox.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', ctrlKey: true, bubbles: true }))
+    await flushPromises()
+    expect(api.workflows.skillWrite).toHaveBeenCalledWith(
+      expect.objectContaining({ targets: [{ target: 'agents', token: 'w-agents' }] })
+    )
     wrapper.unmount()
   })
 })

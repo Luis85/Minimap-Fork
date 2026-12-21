@@ -10,6 +10,7 @@ export const workflowSkillDialog = {
   close: 'Schließen',
   language: 'Sprache',
   targets: 'Ziele',
+  otherAgents: 'weitere',
   row: 'Skill',
   states: {
     missing: 'nicht eingerichtet',
@@ -30,7 +31,7 @@ export const workflowSkillDialog = {
   changes: { added: 'neu', changed: 'geändert', removed: 'entfällt' },
   diff: (path: string) => 'Diff ' + path,
   noChanges: 'Keine Änderungen',
-  removes: 'Entfällt',
+  removes: 'Wird entfernt',
   errors: 'Formfehler',
   hints: 'Hinweise',
   error: {
@@ -47,8 +48,8 @@ export const workflowSkillDialog = {
   hint: {
     'file-missing': (path: string, element: string) => `Datei fehlt · ${path} · ${element}`,
     'skill-missing': (skill: string, element: string) => `Skill fehlt · ${skill} · ${element}`,
-    'setting-dropped': (setting: 'model' | 'effort', element: string) =>
-      `${setting === 'model' ? 'Modell' : 'Aufwand'} entfällt · ${element}`,
+    'setting-dropped': (settings: readonly ('model' | 'effort')[], element: string) =>
+      `${settings.includes('model') ? (settings.includes('effort') ? 'Modell, Aufwand entfallen' : 'Modell entfällt') : 'Aufwand entfällt'} · ${element}`,
     'loop-without-limit': (flow: string) => `Grenze setzen · ${flow}`
   },
   reasons: {

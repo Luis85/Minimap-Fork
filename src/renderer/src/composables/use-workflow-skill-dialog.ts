@@ -2,10 +2,11 @@ import { computed, ref, shallowRef, watch } from 'vue'
 import type { Language } from '../../../shared/i18n'
 import type { SkillStatus, SkillTarget } from '../../../shared/workflows/skill'
 import { useWorkflowSkillsStore } from '../stores/workflow-skills'
+import { useWorkflowsStore } from '../stores/workflows'
 import { currentLanguage } from './use-i18n'
+import { dialogPreselect, elementNames } from '../workflows/skill-dialog-view'
 import {
   dialogTargets,
-  preselect,
   skillFailures,
   skillPlan,
   keepSelection,
@@ -25,10 +26,15 @@ interface SkillSubject {
  * Der Dialog „Als Skill speichern …“ (workflows/32): liest den Stand je Ziel in der gewählten Sprache (vorbelegt mit
  * der des eingerichteten Skills, sonst der App), wählt einmal
  * vor, schreibt nach Bestätigung und bleibt bei `file-changed` mit dem neuen Stand offen. Nur die letzte Lesung
- * zählt; Schreiben nimmt genau die Anfrage, deren Stand der Dialog zeigt.
+ * zählt; Schreiben nimmt genau die Anfrage, deren Stand der Dialog zeigt. Die Namen der Elemente für die Hinweise
+ * kommen aus der geöffneten Fassung, wenn sie die des Dialogs ist; sonst stehen die IDs da.
  */
 export function useWorkflowSkillDialog(subject: () => SkillSubject, done: () => void) {
   const store = useWorkflowSkillsStore()
+  const opened = useWorkflowsStore().base?.definition
+  const names = elementNames(
+    opened && opened.id === subject().id && opened.version === subject().version ? opened : undefined
+  )
   const language = ref<Language>(subject().initialLanguage ?? currentLanguage())
   const status = shallowRef<SkillStatus>()
   const shown = shallowRef<{ id: string; version: string; language: Language }>()
@@ -57,7 +63,9 @@ export function useWorkflowSkillDialog(subject: () => SkillSubject, done: () => 
     failed.value = !next
     const found = dialogTargets(next)
     if (found.length)
-      selected.value = selected.value ? keepSelection(selected.value, found, mode) : preselect(found, connected, mode)
+      selected.value = selected.value
+        ? keepSelection(selected.value, found, mode)
+        : dialogPreselect(found, connected, mode)
   }
   watch(language, load, { immediate: true })
 
@@ -86,5 +94,20 @@ export function useWorkflowSkillDialog(subject: () => SkillSubject, done: () => 
     await load()
   }
 
-  return { language, status, targets, selected, plan, loading, failed, busy, changed, failures, lost, toggle, submit }
+  return {
+    language,
+    status,
+    targets,
+    selected,
+    plan,
+    loading,
+    failed,
+    busy,
+    changed,
+    failures,
+    lost,
+    names,
+    toggle,
+    submit
+  }
 }

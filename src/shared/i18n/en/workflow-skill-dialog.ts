@@ -10,13 +10,14 @@ export const workflowSkillDialog = {
   close: 'Close',
   language: 'Language',
   targets: 'Targets',
+  otherAgents: 'others',
   row: 'Skill',
   states: {
     missing: 'not set up',
     current: 'current',
     outdated: 'outdated',
     modified: 'modified',
-    foreign: 'foreign'
+    foreign: "not Minimap's"
   },
   modified: { edited: 'edited by hand', renamed: 'workflow renamed' },
   foreign: {
@@ -30,8 +31,8 @@ export const workflowSkillDialog = {
   changes: { added: 'new', changed: 'changed', removed: 'removed' },
   diff: (path: string) => 'Diff ' + path,
   noChanges: 'No changes',
-  removes: 'Removed',
-  errors: 'Form errors',
+  removes: 'Will be removed',
+  errors: 'Format errors',
   hints: 'Notes',
   error: {
     'skill-file-missing': 'SKILL.md missing',
@@ -47,14 +48,14 @@ export const workflowSkillDialog = {
   hint: {
     'file-missing': (path: string, element: string) => `File missing · ${path} · ${element}`,
     'skill-missing': (skill: string, element: string) => `Skill missing · ${skill} · ${element}`,
-    'setting-dropped': (setting: 'model' | 'effort', element: string) =>
-      `${setting === 'model' ? 'Model' : 'Effort'} dropped · ${element}`,
+    'setting-dropped': (settings: readonly ('model' | 'effort')[], element: string) =>
+      `${settings.includes('model') ? (settings.includes('effort') ? 'Model, effort' : 'Model') : 'Effort'} dropped · ${element}`,
     'loop-without-limit': (flow: string) => `Set a limit · ${flow}`
   },
   reasons: {
-    foreign: 'foreign folder',
+    foreign: "folder not Minimap's",
     'skill-modified': 'modified',
-    'skill-invalid': 'form errors',
+    'skill-invalid': 'format errors',
     'file-changed': 'folder changed',
     'not-installed': 'not set up',
     'not-renamed': 'not renamed',

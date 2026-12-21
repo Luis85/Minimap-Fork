@@ -6,7 +6,6 @@
 import { languageNames, type Language, type Messages } from '../../../shared/i18n'
 import type {
   SkillError,
-  SkillHint,
   SkillInstallState,
   SkillStatus,
   SkillTarget,
@@ -179,14 +178,6 @@ export function errorText(error: SkillError, labels: Labels): string {
   if (error.reason === 'too-many-lines') return t[error.reason](error.lines)
   if (error.reason === 'reference-too-deep') return t[error.reason](error.path)
   return t[error.reason]
-}
-
-export function hintText(hint: SkillHint, labels: Labels): string {
-  const t = labels.hint
-  if (hint.reason === 'file-missing') return t[hint.reason](hint.path, hint.elementId)
-  if (hint.reason === 'skill-missing') return t[hint.reason](hint.skill, hint.elementId)
-  if (hint.reason === 'setting-dropped') return t[hint.reason](hint.setting, hint.elementId)
-  return t[hint.reason](hint.flowId)
 }
 
 /** Ein gescheitertes Ziel: Pfad und Grund als Wort. */
