@@ -123,6 +123,15 @@ describe('Bausteine je Plattform', () => {
     expect(fake.ollamaOn).toHaveBeenLastCalledWith('darwin', undefined, undefined)
   })
 
+  it('Ollama bekommt die Prompttexte der App für den Systemprompt (cli-aufrufe/21)', () => {
+    const noForeign = { tools: async () => [], end: async () => {}, dispose: async () => {} } as never
+    const folder = { file: (...parts: string[]) => `/daten/${parts.join('/')}` }
+    const promptText = () => 'Text'
+    ollamaParts('linux', folder, undefined, undefined, noForeign, promptText)
+    const [, , chat] = fake.ollamaOn.mock.calls.at(-1) as [string, unknown, { promptText: unknown }]
+    expect(chat.promptText).toBe(promptText)
+  })
+
   it('eigene MCP-Server bekommen unter macOS und Linux je Start den PATH der Login-Shell, unter Windows nicht', async () => {
     const shellVariables = vi.fn(async (names: readonly string[]) => ({ [names[0] ?? '']: '/opt/homebrew/bin' }))
     for (const id of ['darwin', 'linux'] as const) {

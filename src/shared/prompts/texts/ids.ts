@@ -151,7 +151,18 @@ export const PROMPT_TEXT_SPECS = {
   /** „Berichte über Ergebnis, Prüfungen und offene Entscheidungen“. */
   'block.bericht': { placeholders: [] },
   /** Der Absatz der Autopilot-Vorlagen zum eigenen Worktree, mit Punkt: ein ganzer Absatz. */
-  'block.autopilot-worktree': { placeholders: [] }
+  'block.autopilot-worktree': { placeholders: [] },
+  // Systemprompt der eigenen Schleife von Ollama (cli-aufrufe/21, `shared/prompts/encode/ollama.ts`): `{{tools}}` sind
+  // die Zeilen `ollama.tools.*` der Session; `{{agents}}` ist `AGENTS.md` des Arbeitsordners, gekürzt, nie nach
+  // Platzhaltern gelesen.
+  'ollama.system': { placeholders: ['cwd', 'tools'] },
+  'ollama.tools.none': { placeholders: [] },
+  /** `{{names}}`: die angebotenen Werkzeuge, mit Komma getrennt. */
+  'ollama.tools.offered': { placeholders: ['names'] },
+  'ollama.tools.approval': { placeholders: [] },
+  'ollama.tools.read-only': { placeholders: [] },
+  'ollama.tools.excerpts': { placeholders: [] },
+  'ollama.agents': { placeholders: ['agents'] }
 } as const satisfies Record<string, PromptTextSpec>
 
 export type PromptTextId = keyof typeof PROMPT_TEXT_SPECS

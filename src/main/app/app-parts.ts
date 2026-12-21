@@ -155,8 +155,8 @@ export interface AppParts extends StudioAppParts {
    * gefragt, etwa für Port und `num_ctx` je Modell von Ollama (ollama-integration/09); fehlt, gelten die Vorgaben.
    * `localTools`: Minimaps eigene Werkzeuge (Erweiterungen, Studio) für die Schleife von Ollama, erst bei einem
    * Lauf gefragt, denn sie entstehen nach diesen Teilen (ollama-integration/10). `prompts`: die Prompttexte in der
-   * Sprache der App für die Agenten-Turns (cli-aufrufe/17), erst beim Turn gefragt; fehlt, gelten die englischen
-   * Vorgaben.
+   * Sprache der App für die Agenten-Turns (cli-aufrufe/17) und den Systemprompt von Ollama (cli-aufrufe/21), erst beim
+   * Turn gefragt; fehlt, gelten die englischen Vorgaben.
    */
   logged(
     log: Logger,
@@ -164,7 +164,7 @@ export interface AppParts extends StudioAppParts {
     appFiles?: Pick<AppFiles, 'file'>,
     settings?: () => Pick<Settings, 'get'>,
     localTools?: () => LocalToolSources,
-    prompts?: () => Pick<Prompts, 'text'>
+    prompts?: () => Pick<Prompts, 'text' | 'filled'>
   ): LoggedParts
   /** Die Uhr für die Zeile `start`; nur Tests geben eine andere (performance/03). */
   startClock?: StartClock
