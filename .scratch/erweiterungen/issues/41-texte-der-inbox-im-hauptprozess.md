@@ -9,7 +9,7 @@ stage: backlog
 
 **Blocked by:** 27, 35
 
-**Status:** ready-for-agent
+**Status:** claimed
 
 Plan: [spec.md](../spec.md) (Q2, Q11, Q17, Q19; Nachtrag 2026-12-20), [mcp-server/spec.md](../../mcp-server/spec.md) (Q1, Q5, Q18, Q20), [22](22-probe-entfernen-automatisiert.md) (Liste `scripts/quality/plugin-removal.json`, Regel zu `followUp`), [27](27-pruef-domaene-des-workflows-von-der-inbox-loesen.md) (Kommentar „Probe ‚Entfernen‘“, Commit 065be4466), `src/shared/i18n/{de,en}/index.ts`, `src/main/ipc/plugins/inbox/index.ts`, `src/main/ipc/plugins/inbox/http.ts`.
 
@@ -36,13 +36,13 @@ Vom Nutzer am 2026-12-20 entschieden.
 ## Abnahmekriterien
 
 - [ ] `npm run probe:remove -- inbox` endet mit Exit 0, also grün in allen drei Typprüfungen (`tsconfig.node.json`, `tsconfig.web.json`, `tests/e2e/tsconfig.e2e.json`). Prüfweg: Befehl nach dem Commit, Ausgabe im Kommentar.
-- [ ] Die vier Dateien unter `src/main/agent-inbox/` und `src/main/app/inbox-stdio.ts` lesen keinen Text aus dem Katalog der Inbox. Prüfweg: Grep `t\.inbox|inboxJobs` in den fünf Dateien leer, dazu `\.inbox(Jobs)?\b` (siehe Abweichungen).
+- [x] Die vier Dateien unter `src/main/agent-inbox/` und `src/main/app/inbox-stdio.ts` lesen keinen Text aus dem Katalog der Inbox. Prüfweg: Grep `t\.inbox|inboxJobs` in den fünf Dateien leer, dazu `\.inbox(Jobs)?\b` (siehe Abweichungen).
 - [ ] Die Probe bleibt für `worktrees` und `system-monitor` grün. Prüfweg: `npm run probe:remove -- worktrees` und `npm run probe:remove -- system-monitor`, Ausgabe im Kommentar.
-- [ ] Der Lint `feste-texte` meldet nichts Neues. Prüfweg: `npx vitest run --project lint tests/lint/feste-texte.test.ts` grün.
-- [ ] Ein Test hält fest, dass `/mcp/inbox` erst mit der Inbox eingehängt wird: Vor dem ersten Ordner und vor der ersten Route ist der Server nicht eingehängt (`mounted: false`, Anfragen bekommen `server-disabled`). Nach `environmentOpened` ist er eingehängt. Prüfweg: neuer Fall in `tests/unit/main/ipc/plugins/inbox/http.test.ts` oder `tests/unit/main/ipc/plugins/core-activation.test.ts`, dazu `statusParts` mit `mounted: false` → `unavailable` in `tests/unit/renderer/src/settings/` (falls noch kein Fall besteht).
-- [ ] `docs/breaking-changes.md` nennt den späten Start von `/mcp/inbox`. Prüfweg: Grep nach `/mcp/inbox` im Abschnitt „MCP-Endpunkt und Projekteinträge“.
-- [ ] Die Testregel hält gegenüber `main` (Entscheidung 5). Prüfweg: `git diff main -U0 --diff-filter=MD -- tests/ | grep -E '^-[^-].*\bexpect\('` ohne Treffer, außer den im Kommentar zeilengenau begründeten.
-- [ ] `npm run quality:change` ohne neuen Befund (kein Duplikat der Texte, kein toter Schlüssel).
+- [x] Der Lint `feste-texte` meldet nichts Neues. Prüfweg: `npx vitest run --project lint tests/lint/feste-texte.test.ts` grün.
+- [x] Ein Test hält fest, dass `/mcp/inbox` erst mit der Inbox eingehängt wird: Vor dem ersten Ordner und vor der ersten Route ist der Server nicht eingehängt (`mounted: false`, Anfragen bekommen `server-disabled`). Nach `environmentOpened` ist er eingehängt. Prüfweg: neuer Fall in `tests/unit/main/ipc/plugins/inbox/http.test.ts` oder `tests/unit/main/ipc/plugins/core-activation.test.ts`, dazu `statusParts` mit `mounted: false` → `unavailable` in `tests/unit/renderer/src/settings/` (falls noch kein Fall besteht).
+- [x] `docs/breaking-changes.md` nennt den späten Start von `/mcp/inbox`. Prüfweg: Grep nach `/mcp/inbox` im Abschnitt „MCP-Endpunkt und Projekteinträge“.
+- [x] Die Testregel hält gegenüber `main` (Entscheidung 5). Prüfweg: `git diff main -U0 --diff-filter=MD -- tests/ | grep -E '^-[^-].*\bexpect\('` ohne Treffer, außer den im Kommentar zeilengenau begründeten.
+- [x] `npm run quality:change` ohne neuen Befund (kein Duplikat der Texte, kein toter Schlüssel).
 
 ## Plan
 
@@ -127,3 +127,14 @@ Kein Test unter `tests/` liest die drei Schlüssel. Der Text „Freigabe nötig�
 ## Comments
 
 2026-12-20: Angelegt nach der Entscheidung des Nutzers zu 27 (Kriterium 7 verengt, Entscheidung 6). Dazu kommt die Entscheidung zu `/mcp/inbox` (Entscheidung 4). Läuft in Stufe 10 nach 35, vor 32; in der Folge 35 → 41 → 28 (spec.md, Lieferstufen).
+
+2026-12-21: Umgesetzt (Commit siehe `git log`, Nachricht „erweiterungen/41: …“).
+- Neuer Katalogteil des Kerns `src/shared/i18n/{de,en}/agent-messages.ts` (`permissionQuestion`, `handoffHeadings`, `jobOutcome`, Texte wörtlich übernommen; `jobOutcome` mit `satisfies Record<JobAction['kind'], string>`), eingetragen in beiden `index.ts` hinter `providerSettings` (nicht hinter `mcpServer`: dort verlängerte die Zeile die vorhandene Klon-Gruppe der beiden `index.ts` von 29 auf 30 Zeilen). `permissionQuestion` und `handoffHeadings` fallen aus `inbox.ts`; `inboxJobs.outcome` kommt aus dem Kern (`outcome: agentMessages.jobOutcome`), für `InboxJobDialog.vue`.
+- Die vier Leser lesen `agentMessages`; beide Greps des Prüfwegs über die fünf Dateien sind leer.
+- `plugin-removal.json`: zwei Ausnahmen unter `inbox.except` (`Einstellungen.vue`, `main.ts` des Klickdummys) mit `followUp: "41"`, Grund in `why` (Empfehlung a; Bestätigung des Nutzers beim Review offen). Befund: `Einstellungen.vue` importiert seit app-rahmen/87 weder `use-inbox-sidebar` noch `stores/inbox-view`; ob sie ohne die Inbox noch bricht, zeigt erst die Probe. Die Ausnahme bleibt, weil die Probe `main.ts` löscht und `Einstellungen.vue` sonst ohne ihren Einstieg stünde; der Lint „jede Ausnahme wird noch gebraucht“ ist grün.
+- Später Start von `/mcp/inbox`: neuer `describe` in `tests/unit/main/ipc/plugins/inbox/http.test.ts` mit echtem Schalter der Haupt-Teile (`switchMainPlugins`), echtem Endpunkt und einer Probe, die wie die Inbox in `provides` `serveInboxOverHttp` aufruft: vor Ordner und Route `mounted: false` und `server-disabled`, nach `environmentOpened` eingehängt (ein zweiter Ordner hängt nicht noch einmal ein), ebenso nach der ersten Route; mit `mcpServerInbox` aus bleibt er ausgehängt. Den Fall `statusParts` mit `mounted: false` → `unavailable` gibt es schon (`mcp-server-rows.node.test.ts:62`). Kommentar in `mcp-server-rows.ts` ergänzt. Den echten Zusammenbau der Inbox (Koordinator, Host) baut der Test nicht nach; dass `serveInboxOverHttp` nur in `provideInbox` läuft, steht am Code (`plugins/inbox/index.ts`). Nichts gefunden, was die Inbox ohne Ordner startet; geprüft nur am Code, nicht live.
+- `docs/breaking-changes.md`: Eintrag „`/mcp/inbox` startet mit der Inbox“ im Abschnitt „MCP-Endpunkt und Projekteinträge“.
+- Lokal grün: `tsc -p tsconfig.node.json`; `vitest --project node` für `tests/unit/main/agent-inbox`, `tests/unit/main/ipc/plugins/inbox*`, `core-activation.test.ts`, `tests/unit/shared/i18n` (243 + 12 Tests); `--project renderer-node tests/unit/renderer/src/settings`; `--project lint` `feste-texte` und `plugin-removal-list`; ESLint und oxlint auf den geänderten Dateien. `quality:change`: kein neuer Befund aus diesem Ticket (die Klon-Gruppe der `index.ts` bestand vorher mit 29 Zeilen; die übrigen Befunde stammen aus dem Merge mit #288 und gehen im Folge-Commit „erweiterungen: fallow-Befunde nach Merge“).
+- Testregel: Dieser Commit entfernt oder ändert keine `expect(`-Zeile (`git diff <Basis vor 41> -U0 --diff-filter=MD -- tests/` ohne Treffer). Gegen `main` trifft der Prüfweg Zeilen früherer Tickets des Branches und des Merges mit #288 (etwa `disabledPlugins` aus 37); als Basis gilt nach spec.md Punkt 9 die des Tickets.
+- Offen, nur CI: Kriterien 1 und 3 (`npm run probe:remove -- inbox|worktrees|system-monitor`) brauchen `vue-tsc` auf `tsconfig.web.json`, das auf diesem Rechner nicht läuft (7 GB); der CI-Job „Probe Entfernen“ beweist sie. Ebenso `vue-tsc` allgemein und der Bau des Einzelprogramms `inbox` (Risiko im Plan). Darum bleibt das Ticket in seiner Spalte.
+

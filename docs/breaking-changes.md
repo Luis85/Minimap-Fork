@@ -158,3 +158,5 @@ Der MCP-Endpunkt (Bereich `.scratch/mcp-server/`, [ADR 0028](adr/0028-eigene-ein
 - der Platz `stdioSettings` im Renderer-Teil einer Erweiterung (`src/renderer/src/plugins/define.ts`): Teile des Abschnitts *Ohne laufende App (stdio)* in der Einstellungsgruppe „MCP-Server“. Die Inbox nutzt ihn für ihre MCP-Konfiguration; sie steht nicht mehr unter „MCP und Verbindungen“.
 
 Ein Name wird nicht umbenannt; ein Eintrag im Projekt bleibt lesbar, weil Minimap ihn am Namen erkennt. Weg für bestehende Nutzer: keiner nötig, es kommt nur etwas hinzu; die stdio-Wege (`--minimap-mcp-server=…`, `minimap-inbox`) bleiben, wie sie sind.
+
+**`/mcp/inbox` startet mit der Inbox** (erweiterungen/41, Stand 21. Dezember 2026): Der Server hängt sich ein, wenn die Inbox startet, also beim ersten offenen Ordner oder bei der ersten Route der Inbox, nicht schon mit der App (Start beim ersten Gebrauch, erweiterungen/19). Bis dahin antwortet der Endpunkt `server-disabled` (vorher ohne offenen Ordner `folder-not-open`), und die Gruppe „MCP-Server“ zeigt den Server als *nicht verfügbar*. Weg für Clients: einen Ordner in Minimap öffnen; der stdio-Weg ist unverändert.

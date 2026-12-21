@@ -45,6 +45,7 @@ import { keyOverview } from './key-overview'
 import { workContextsDe } from './work-context-catalog'
 import { environmentFile } from './environment-file'
 import { mcpServer } from './mcp-server'
+import { agentMessages } from './agent-messages'
 import { costs } from './costs'
 import { costPrices } from './cost-prices'
 import { corePlugins } from '../../plugins'
@@ -57,6 +58,7 @@ const coreDe = {
   nativeGit,
   nativeReferences,
   providerSettings,
+  agentMessages,
   nativePlan,
   nativeOptions,
   nativeChat,

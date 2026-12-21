@@ -46,7 +46,7 @@ function notification(inboxId: string, origin: Origin, recipient: string, decisi
   const { thread, message } = origin
   const action = decision.action
   const target = action.kind === 'reassign' ? ' → ' + action.target : ''
-  const title = messagesFor(decision.language).inboxJobs.outcome[action.kind]
+  const title = messagesFor(decision.language).agentMessages.jobOutcome[action.kind]
   const to = [...new Set([recipient, message.from])].filter((person) => person !== INBOX_OWNER)
   return {
     inboxId,
