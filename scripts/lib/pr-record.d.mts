@@ -33,16 +33,12 @@ export interface UpdateOptions {
   stage?: string
 }
 
-export declare const SCHEMA_VERSION: 2
 export declare const FIELDS: string
 export declare const STAGES: Stage[]
-export declare const RETIRED_LABELS: Record<string, Stage>
-export declare function slugOf(title: string, max?: number): string
 export declare function idFor(branch: string, seed: unknown): string
 export declare function idMarker(id: string): string
 export declare function idFromBody(body: string | null | undefined): string | null
 export declare function stageOf(labels: string[]): Stage | null
-export declare function githubBlock(pr: Record<string, unknown>, now: string): NonNullable<PrMeta['github']>
 export declare function newMeta(input: {
   title: string
   branch: string
@@ -68,7 +64,6 @@ export declare function addLine(sections: string, section: string, line: string)
 export declare function mirrorOf(
   comments: { author?: { login?: string }; body?: string; createdAt?: string; url?: string }[] | undefined
 ): string
-export declare function yaml(value: unknown, indent?: string): string
 export declare function renderRecord(meta: PrMeta, description: string, sections: string, mirror?: string): string
 export declare function findRecord<R extends { meta: PrMeta }>(
   records: R[],

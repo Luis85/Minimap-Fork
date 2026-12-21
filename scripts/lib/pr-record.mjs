@@ -6,7 +6,7 @@
 import { createHash } from 'node:crypto'
 import { parse } from 'yaml'
 
-export const SCHEMA_VERSION = 2
+const SCHEMA_VERSION = 2
 
 export const FIELDS =
   'number,title,url,id,state,isDraft,closed,closedAt,createdAt,updatedAt,mergedAt,mergedBy,author,assignees,labels,milestone,baseRefName,headRefName,headRefOid,headRepository,headRepositoryOwner,isCrossRepository,maintainerCanModify,mergeable,mergeStateStatus,reviewDecision,reviewRequests,latestReviews,statusCheckRollup,additions,deletions,changedFiles,commits,closingIssuesReferences,autoMergeRequest,comments,body'
@@ -15,7 +15,7 @@ export const FIELDS =
 export const STAGES = ['ideation', 'design', 'refinement', 'in-development', 'in-review']
 
 /** Abgelöste Labels und die Stufe, die an ihre Stelle tritt. */
-export const RETIRED_LABELS = { 'in-development': 'in-development', 'ready-for-review': 'in-review' }
+const RETIRED_LABELS = { 'in-development': 'in-development', 'ready-for-review': 'in-review' }
 
 /** Abschnitte unter der Beschreibung, die das Schreiben behält. Der Spiegel der GitHub-Kommentare entsteht neu. */
 const KEPT_SECTIONS = ['Kommentare', 'Übergaben', 'Mitarbeit']
@@ -26,7 +26,7 @@ const FAILING = ['failure', 'error', 'timed_out', 'action_required', 'startup_fa
 const login = (u) => u?.login ?? u?.name ?? u?.slug ?? null
 
 /** Kurzer Slug aus Titel oder Branch, höchstens `max` Zeichen, an einer Wortgrenze gekürzt. */
-export function slugOf(title, max = 48) {
+function slugOf(title, max = 48) {
   const slug = String(title)
     .toLowerCase()
     .normalize('NFKD')
@@ -84,33 +84,41 @@ function headRepository(pr) {
     : null
 }
 
-/** Der Block `github` aus `gh pr view --json`. */
-export function githubBlock(pr, now) {
+const lower = (value) => value?.toLowerCase()
+const logins = (list) => (list ?? []).map(login)
+
+function prIdentity(pr) {
   return {
     number: pr.number,
     url: pr.url,
     node_id: pr.id,
-    state: pr.state?.toLowerCase(),
+    state: lower(pr.state),
     draft: pr.isDraft,
     author: login(pr.author),
-    assignees: (pr.assignees ?? []).map(login),
+    assignees: logins(pr.assignees),
     labels: (pr.labels ?? []).map((l) => l.name),
     milestone: pr.milestone?.title ?? null,
     head_sha: pr.headRefOid,
     head_repository: headRepository(pr),
     cross_repository: pr.isCrossRepository,
-    maintainer_can_modify: pr.maintainerCanModify,
-    mergeable: pr.mergeable?.toLowerCase(),
-    merge_state: pr.mergeStateStatus?.toLowerCase(),
+    maintainer_can_modify: pr.maintainerCanModify
+  }
+}
+
+function prReview(pr) {
+  return {
+    mergeable: lower(pr.mergeable),
+    merge_state: lower(pr.mergeStateStatus),
     auto_merge: !!pr.autoMergeRequest,
-    review_decision: pr.reviewDecision ? pr.reviewDecision.toLowerCase() : null,
-    review_requests: (pr.reviewRequests ?? []).map(login),
-    reviews: (pr.latestReviews ?? []).map((r) => ({
-      by: login(r.author),
-      state: r.state?.toLowerCase(),
-      at: r.submittedAt
-    })),
-    checks: checksOf(pr.statusCheckRollup),
+    review_decision: lower(pr.reviewDecision) || null,
+    review_requests: logins(pr.reviewRequests),
+    reviews: (pr.latestReviews ?? []).map((r) => ({ by: login(r.author), state: lower(r.state), at: r.submittedAt })),
+    checks: checksOf(pr.statusCheckRollup)
+  }
+}
+
+function prHistory(pr) {
+  return {
     additions: pr.additions,
     deletions: pr.deletions,
     changed_files: pr.changedFiles,
@@ -121,9 +129,13 @@ export function githubBlock(pr, now) {
     updated_at: pr.updatedAt,
     closed_at: pr.closedAt || null,
     merged_at: pr.mergedAt || null,
-    merged_by: login(pr.mergedBy),
-    synced_at: now
+    merged_by: login(pr.mergedBy)
   }
+}
+
+/** Der Block `github` aus `gh pr view --json`. */
+function githubBlock(pr, now) {
+  return { ...prIdentity(pr), ...prReview(pr), ...prHistory(pr), synced_at: now }
 }
 
 /** Ein neuer Datensatz ohne GitHub. */
@@ -226,29 +238,43 @@ export function claimOf(previous, { event, owner, labels, now }) {
   return { owner: next, claim: { status: 'claimed', since } }
 }
 
+/** Was ein Schritt von GitHub übernimmt; ohne `pr` nichts. */
+function fromGitHub(pr, now) {
+  if (!pr) return {}
+  return {
+    labels: (pr.labels ?? []).map((l) => l.name),
+    id: idFromBody(pr.body) ?? idFor(pr.headRefName ?? pr.title, pr.id ?? pr.number),
+    title: pr.title,
+    branch: pr.headRefName,
+    base: pr.baseRefName,
+    created_at: pr.createdAt,
+    github: githubBlock(pr, now)
+  }
+}
+
 /**
  * Fassung 2 nach einem Schritt. `pr`: die Ausgabe von `gh pr view --json` oder null (nur lokal). `options`: `owner`,
- * `event`, `contributor`, `worktree`, `stage` (ausdrücklich gesetzt), `now`.
+ * `event`, `contributor`, `worktree`, `stage` (ausdrücklich gesetzt), `now`. Die ID und das Erstelldatum bleiben.
  */
 export function updateMeta(previous, pr, options) {
   const { now } = options
-  const labels = pr ? (pr.labels ?? []).map((l) => l.name) : undefined
-  const base = previous ?? { collaborators: [], created_at: pr?.createdAt ?? now }
-  const stage = options.stage ?? (labels && stageOf(labels)) ?? previous?.stage ?? null
+  const remote = fromGitHub(pr, now)
+  const kept = previous ?? {}
+  const latest = (key) => remote[key] ?? kept[key] ?? null
   return {
     schema_version: SCHEMA_VERSION,
-    id: previous?.id ?? idFromBody(pr?.body) ?? idFor(pr?.headRefName ?? pr?.title, pr?.id ?? pr?.number),
-    title: pr?.title ?? previous?.title,
-    stage,
-    ...claimOf(previous, { event: options.event, owner: options.owner, labels, now }),
-    collaborators: union(base.collaborators, labels ? contributors(labels) : [], options.contributor),
-    arbeitsstand: previous?.arbeitsstand ?? null,
-    branch: pr?.headRefName ?? previous?.branch ?? null,
-    base: pr?.baseRefName ?? previous?.base ?? null,
-    worktree: options.worktree ?? previous?.worktree ?? null,
-    created_at: base.created_at,
+    id: kept.id ?? remote.id,
+    title: latest('title'),
+    stage: options.stage ?? (remote.labels && stageOf(remote.labels)) ?? kept.stage ?? null,
+    ...claimOf(previous, { event: options.event, owner: options.owner, labels: remote.labels, now }),
+    collaborators: union(kept.collaborators ?? [], contributors(remote.labels ?? []), options.contributor),
+    arbeitsstand: kept.arbeitsstand ?? null,
+    branch: latest('branch'),
+    base: latest('base'),
+    worktree: options.worktree ?? kept.worktree ?? null,
+    created_at: kept.created_at ?? remote.created_at ?? now,
     updated_at: now,
-    github: pr ? githubBlock(pr, now) : (previous?.github ?? null)
+    github: latest('github')
   }
 }
 
@@ -303,7 +329,7 @@ export function mirrorOf(comments) {
 }
 
 /** Frontmatter als YAML; Zeichenketten als JSON-Zeichenketten, die gültiges YAML sind. */
-export function yaml(value, indent = '') {
+function yaml(value, indent = '') {
   if (value === null || value === undefined) return 'null'
   if (typeof value === 'string') return JSON.stringify(value)
   if (typeof value !== 'object') return String(value)
