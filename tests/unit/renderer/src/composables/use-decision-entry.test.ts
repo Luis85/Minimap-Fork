@@ -3,8 +3,8 @@
 // Terminal-Session (Q97, Pro-Modus): nur der Zähler ändert sich.
 import { flushPromises } from '@vue/test-utils'
 import { afterEach, describe, expect, it } from 'vitest'
-import { defineComponent, h } from 'vue'
-import { useDecisionEntry } from '@src/renderer/src/composables/use-decision-entry'
+import { defineComponent, effectScope, h } from 'vue'
+import { decisionEntryFollowers, useDecisionEntry } from '@src/renderer/src/composables/use-decision-entry'
 import { useInteractionsStore } from '@src/renderer/src/stores/interactions'
 import { useViewStore } from '@src/renderer/src/stores/view'
 import { interactions } from '@src/shared/contract/interactions'
@@ -140,5 +140,22 @@ describe('Neue Entscheidung trifft ein (Q97: im Terminal bleiben)', () => {
     await arrive([item('i1')])
     expect(view.page).toBeUndefined()
     expect(store.open).toBe(1)
+  })
+})
+
+describe('„Nächste Entscheidung“ aus Menü und Kürzel (erweiterungen/19)', () => {
+  it('folgt dem Befehl im Bereich der Erweiterung; endet er (abgeschaltet), tut der Befehl nichts mehr', async () => {
+    const { store, view, api } = await setup([item('i1'), item('i2')])
+    const scope = effectScope()
+    scope.run(() => decisionEntryFollowers().forEach((follower) => follower.follow()))
+    api.emit('app.commandRequested', 'next-decision')
+    await flushPromises()
+    expect(store.chosen).toBe('i1')
+    expect(view.page).toBe('decisions')
+
+    scope.stop()
+    api.emit('app.commandRequested', 'next-decision')
+    await flushPromises()
+    expect(store.chosen).toBe('i1')
   })
 })

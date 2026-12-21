@@ -7,9 +7,11 @@
  * Eine neu eintreffende Entscheidung öffnet die Seite nie von selbst (Q97): Bei einer Terminal-Session bleibt die App im
  * Terminal (Pro-Modus), im nativen Chat steht die Frage im Gespräch. Es ändert sich nur der Zähler.
  *
- * Im Bereich der Erweiterung gerufen (Fabrik ihres Befehls in `plugins/interactions`): Die Hörer enden mit ihr.
+ * Im Bereich der Erweiterung gerufen (`decisionEntryFollowers` unter `followers` in `plugins/interactions`): Die Hörer
+ * enden mit ihr.
  */
 import { onScopeDispose } from 'vue'
+import { followCommands } from '../menus/window-commands'
 import { nextPending } from '../interactions/decision-list'
 import { useInteractionsStore } from '../stores/interactions'
 import { useViewStore } from '../stores/view'
@@ -56,4 +58,16 @@ export function useDecisionEntry() {
   })
 
   return { next }
+}
+
+/** Der Befehl `next-decision` aus Menü und Kürzel, gefolgt im Bereich der Erweiterung; abgeschaltet endet das Folgen. */
+export function decisionEntryFollowers() {
+  const entry = useDecisionEntry()
+  return [
+    {
+      follow() {
+        onScopeDispose(followCommands({ 'next-decision': entry.next }))
+      }
+    }
+  ]
 }

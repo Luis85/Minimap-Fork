@@ -26,16 +26,6 @@ import type { SearchSource } from '../search/app-search'
  */
 export type PageLoader = { readonly component: object } | { readonly load: () => Promise<{ default: object }> }
 
-/** Die Befehle der Erweiterung, die ans Fenster gehen, ohne Seite in `opens`: Ihren Handler bringt der Teil mit. */
-type HandledCommands<P extends Plugin> = {
-  [K in keyof P['menuCommands']]: P['menuCommands'][K] extends { window: true; opens: string | object }
-    ? never
-    : P['menuCommands'][K] extends { window: true }
-      ? K
-      : never
-}[keyof P['menuCommands']] &
-  string
-
 /** Die Ribbon-Bereiche der Erweiterung, mit dem Namen aus ihren Daten. */
 type AreasOf<P extends Plugin> = keyof NonNullable<P['ribbonAreas']> & string
 
@@ -48,12 +38,6 @@ interface RendererPlugin<P extends Plugin = Plugin> {
    * Vorgabe des Rahmens (`RightSidebarContent.vue`). Ohne Eintrag, oder läuft die Erweiterung nicht, die Vorgabe.
    */
   readonly pageAside?: { readonly [K in keyof P['pages']]?: PageLoader }
-  /**
-   * Je Befehl des Fensters ohne `opens` eine Fabrik für den Handler, im Bereich der Erweiterung gerufen (darf
-   * Composables nutzen, `usePluginScopes`); die Interaktionsseiten: „Nächste Entscheidung“. Befehle mit `opens` baut
-   * der Rahmen (`opensCommands`). Nur für Kern-Erweiterungen (`docs/breaking-changes.md`, erweiterungen/04).
-   */
-  readonly commands?: { readonly [K in HandledCommands<P>]: () => () => void }
   /**
    * Behälter für Beiträge an Stellen des Rahmens (erweiterungen/05): genau die, an denen heute die Inbox hängt,
    * jeweils an ihrem Platz. Komponenten als `object` wie bei den Seiten.

@@ -78,11 +78,7 @@ export function pluginWindowCommands(): Readonly<Record<string, () => void>> {
   }
   // Nutzer-Erweiterungen mit Inhaltsarten (erweiterungen/24): ihre Felder schließen über das Register.
   useClosingUserPanes()
-  // Befehle mit `opens` baut der Rahmen, die übrigen bringt der Teil mit (`commands`, die Interaktionsseiten).
-  const parts = ordered.map((part) => ({
-    plugin: part.plugin,
-    commands: { ...opensCommands(part.plugin), ...('commands' in part ? part.commands : {}) }
-  }))
+  const parts = ordered.map(({ plugin }) => ({ plugin, commands: opensCommands(plugin) }))
   return usePluginScopes(parts, { running: () => running.value, stopped: closePages }).commands
 }
 

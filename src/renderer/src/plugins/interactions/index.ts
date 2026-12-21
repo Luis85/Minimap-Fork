@@ -15,7 +15,7 @@ import TerminalDecisionEntry from '../../components/interactions/TerminalDecisio
 import StudioOfferDialog from '../../components/interactions/StudioOfferDialog.vue'
 import TicketDecisionsHint from '../../components/interactions/TicketDecisionsHint.vue'
 import FeatureDecisionsHint from '../../components/interactions/FeatureDecisionsHint.vue'
-import { useDecisionEntry } from '../../composables/use-decision-entry'
+import { decisionEntryFollowers } from '../../composables/use-decision-entry'
 import { openTerminalLink } from '../../composables/use-terminal-decisions'
 import { useInteractionsStore } from '../../stores/interactions'
 import { useInteractionLinksStore } from '../../stores/interaction-links'
@@ -26,16 +26,16 @@ import { defineRendererPlugin } from '../define'
 
 export const interactionsRenderer = defineRendererPlugin(interactionsPlugin, {
   pages: { decisions: { load: () => import('../../components/interactions/DecisionsView.vue') } },
-  // „Gehe zu → Nächste Entscheidung“ (Ticket 07); dieselbe Fabrik hört im Bereich der Erweiterung auf neu
-  // eintreffende Entscheidungen der aktiven Session (`useDecisionEntry`).
-  commands: { 'next-decision': () => useDecisionEntry().next },
   // Die Custom-Fragen der Umgebung für die Übersicht und „Entscheidungen“, dazu ihre Verknüpfungen von Hand mit
   // Feature und Ticket (Ticket 19) die angehefteten Favoriten und Werkzeuge und die eigenen Vorlagen (Ticket 23).
+  // „Gehe zu → Nächste Entscheidung“ (Ticket 07) folgt dem Befehl im Bereich der Erweiterung wie „Neuer Arbeitsstand
+  // mit PR“ (`prEntryFollowers`): Der Befehl öffnet nicht nur die Seite, abgeschaltet endet das Folgen.
   followers: () => [
     useInteractionsStore(),
     useInteractionLinksStore(),
     useInteractionPinsStore(),
-    useInteractionLibraryStore()
+    useInteractionLibraryStore(),
+    ...decisionEntryFollowers()
   ],
   overviewButtons: [DecisionsButton],
   // Interaktionen im nativen Chat und „Interaktiv darstellen“ im Plus-Menü (native-agent-sessions/47).
