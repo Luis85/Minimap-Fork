@@ -1,4 +1,22 @@
 export const outsideImport = {
+  start: 'Import starten',
+  resolve: 'Bitte zuerst über die Konflikte entscheiden.',
+  status: {
+    running: 'Import läuft',
+    complete: 'Abgeschlossen',
+    interrupted: 'Unterbrochen',
+    partial: 'Teilweise abgeschlossen',
+    undone: 'Rückgängig gemacht'
+  },
+  step: {
+    pending: 'Offen',
+    copying: 'In Arbeit',
+    copied: 'Kopiert',
+    skipped: 'Übersprungen',
+    failed: 'Fehler',
+    undone: 'Zurückgenommen'
+  },
+  report: (n: number, size: string) => `${n} Dateien · ${size}`,
   all: 'Für alle Konflikte',
   confirm: 'Lokal ersetzen',
   choices: { ask: 'Nachfragen', overwrite: 'Überschreiben', skip: 'Überspringen', both: 'Beide behalten' },

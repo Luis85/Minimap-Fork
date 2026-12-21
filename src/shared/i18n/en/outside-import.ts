@@ -1,4 +1,22 @@
 export const outsideImport = {
+  start: 'Start import',
+  resolve: 'Resolve conflicts first.',
+  status: {
+    running: 'Importing',
+    complete: 'Complete',
+    interrupted: 'Interrupted',
+    partial: 'Partially complete',
+    undone: 'Undone'
+  },
+  step: {
+    pending: 'Pending',
+    copying: 'Copying',
+    copied: 'Copied',
+    skipped: 'Skipped',
+    failed: 'Failed',
+    undone: 'Undone'
+  },
+  report: (n: number, size: string) => `${n} files · ${size}`,
   all: 'All conflicts',
   confirm: 'Replace local edits',
   choices: { ask: 'Ask', overwrite: 'Overwrite', skip: 'Skip', both: 'Keep both' },
