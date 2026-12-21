@@ -77,7 +77,7 @@ Ein Aufrufweg hat die Kennung `<anbieter>.<weg>`. Vorschlag nach dem Inventar:
 | `claude` | `chat` (nativ, je Turn), `sealed-review`, `turn` („Agenten-Turn“: Autopilot, Inbox, Antwort nur lesend; ein Weg, Q6), `background` (`--bg` Start und Fortsetzen), `background-answer`, `terminal`, `sessions` (`agents --json`, `attach`, `stop`, `rm`), `probe` (`--version`, `--help`, `auth status --json`), `quota`, `commit-suggestion` |
 | `codex` | `chat` (App Server je Gespräch), `probe` (mit `--help`, Q9), `terminal`, `quota` |
 | `antigravity` | `turn`, `probe` (mit `--help`, Q9), `terminal`, `quota` |
-| `minimap` | `mcp-server` (`--minimap-mcp-server=<art>`), `inbox` (Inbox-Programm `inbox --environment <pfad>`; wo Minimap diesen Aufruf baut, klärt 06) |
+| `minimap` | `mcp-server` (`--minimap-mcp-server=<art>`), `inbox` (Inbox-Programm `inbox --environment <pfad>`; Minimap startet es nie selbst, sondern schreibt den Aufruf in den Eintrag für Clients und in die MCP-Konfiguration der Inbox-Turns, siehe Migration) |
 
 **Ein Weg „Agenten-Turn“ (Q6).** Autopilot, Inbox und Antwort nur lesend sind ein Weg `claude.turn` mit einem Satz Abweichungen. Was sie unterscheidet, ist das Profil (`read-only`, `edit`, `full`) und die MCP-Konfiguration; beides ist `call` und folgt der Verwendung.
 
@@ -199,7 +199,7 @@ Zuerst ein Clickdummy (Ticket 09). Keine erklärenden Sätze; nur die eine Zeile
 | `claude.turn`, `background`, `background-answer`, `terminal`, `sessions`, `probe`, `quota`, `commit-suggestion` | `claude-provider/turns.ts:60`, `background-turns.ts:58`, `claude-cli/index.ts`, `shared/claude/claude-cli.ts:98`, `claude-native/protocol.ts:80`, `access.ts:43`, `quota/claude.ts:14`, `git/commit-suggest.ts:68` | 03 |
 | `codex.*` | `codex/process.ts:54,185,118`, `protocol.ts:114`, `terminal.ts:44`, `quota/codex.ts:16` | 04 |
 | `antigravity.*` | `gemini-provider/turns.ts:54`, `cli.ts:144`, `interactive.ts:28`, `quota/index.ts:99` | 05 |
-| `minimap.*` | `shared/mcp/server-switch.ts:39`, `adapters/mcp-server-process.ts`; Inbox: `adapters/inbox-stdio/launch.ts` liest nur die Argumente, der Ort des Aufrufs ist offen | 06 |
+| `minimap.*` | `shared/mcp/server-switch.ts:39`, `adapters/mcp-server-process.ts`; Inbox: `adapters/inbox-stdio/launch.ts` liest nur die Argumente; den Aufruf baut Minimap an zwei Stellen, beide für einen Client, der das Programm über stdio startet: im Eintrag für Clients (`ipc/routes/inbox-access.ts`, „Konfiguration“ im Inbox-Zugang) und in `--mcp-config` der Inbox-Turns von Claude (`claude-provider/turns.ts`, `mcpArgs`, mit `MINIMAP_INBOX_TURN`). `provision` ruft Minimap nirgends auf. Beide sind der Weg `minimap.inbox` (06; die Stelle in `turns.ts` folgt mit `claude.turn`) | 06 |
 
 Je Weg ein Test mit dem genauen heutigen Aufruf (Argumente, Umgebungsnamen, stdin), aufgezeichnet vor der Migration unter `fixtures/cli-aufrufe/`; die Tests aus dem Abschnitt „Tests mit festen Argumenten“ des Inventars bleiben grün ohne Änderung ihrer Erwartung. Den Wortlaut des Prompts in stdin oder im Argument behandeln diese Aufzeichnungen als undurchsichtigen Wert (`<prompt>`); den Wortlaut prüfen die wörtlichen Tests des Prompt-Moduls. Erst danach (07, 08) wirken Abweichungen.
 
@@ -414,7 +414,7 @@ Tickets: 33 (Grilling, erledigt), 34 (Verzeichnis und Ersetzung, genau wie heute
 Keine. Die kleineren Fragen sind nach dem Vorschlag entschieden (Q14), die übrigen in Q15–Q17:
 
 - `respawnFlags` der Antwort an Hintergrund-Sessions: verglichen mit dem wirksamen Aufruf, sobald es Abweichungen gibt (03, 08). Vorschlag gilt (Q14).
-- Aufruf des Inbox-Programms: 06 sucht die Stelle; startet Minimap es nicht selbst, ist nur der Eintrag für Clients ein Weg im Katalog. Vorschlag gilt (Q14).
+- Aufruf des Inbox-Programms: 06 sucht die Stelle; startet Minimap es nicht selbst, ist nur der Eintrag für Clients ein Weg im Katalog. Vorschlag gilt (Q14). Geklärt in 06: Minimap startet es nicht selbst; der Weg `minimap.inbox` ist der Eintrag für Clients (siehe Migration).
 - Die Rolle `call` neben `protocol` und `policy` bleibt. Vorschlag gilt (Q14).
 - Epic des Bereichs: `integrations` (wie `agent-providers` und `agenten-zugriff`). Vorschlag gilt (Q14).
 - Probe `--help` von Codex: je Weg die Hilfe seines Unterbefehls (`codex app-server --help` für Chat und Kontingent, `codex --help` für das Terminal) (04). Vorschlag gilt (Q14).

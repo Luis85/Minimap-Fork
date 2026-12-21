@@ -72,7 +72,7 @@ type CallMode = 'pipe' | 'run' | 'terminal'
 export interface CallPath {
   /** `<anbieter>.<weg>` */
   readonly id: string
-  readonly provider: 'claude' | 'antigravity'
+  readonly provider: 'claude' | 'antigravity' | 'minimap'
   readonly mode: CallMode
   /** Wohin und in welcher Art die Eingabe geht; ohne nimmt der Weg keine (Proben, Kontingent). */
   readonly input?: ComposedInput['kind']

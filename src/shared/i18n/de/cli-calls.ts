@@ -37,6 +37,12 @@ export const cliCalls = {
     mode: 'Modus',
     'print-timeout': 'Zeitlimit',
     prompt: 'Prompt',
-    command: 'Befehl'
+    command: 'Befehl',
+    'app-entry': 'Hauptbündel',
+    'mcp-server': 'MCP-Server',
+    'user-data-dir': 'Eigenes Profil',
+    'ozone-platform': 'Ohne Anzeige',
+    'environment-folder': 'Umgebung',
+    'inbox-turn': 'Token des Inbox-Turns'
   }
 }

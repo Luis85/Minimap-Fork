@@ -38,6 +38,12 @@ export const cliCalls: Messages['cliCalls'] = {
     mode: 'Mode',
     'print-timeout': 'Time limit',
     prompt: 'Prompt',
-    command: 'Command'
+    command: 'Command',
+    'app-entry': 'Main bundle',
+    'mcp-server': 'MCP server',
+    'user-data-dir': 'Own profile',
+    'ozone-platform': 'Without display',
+    'environment-folder': 'Environment',
+    'inbox-turn': 'Inbox turn token'
   }
 }

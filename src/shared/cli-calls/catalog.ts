@@ -4,8 +4,9 @@
  */
 import { ANTIGRAVITY_PATHS } from './antigravity'
 import { CLAUDE_PATHS } from './claude'
+import { MINIMAP_PATHS } from './minimap'
 import type { CallPath } from './types'
 
-export const CLI_CALL_PATHS: readonly CallPath[] = [...CLAUDE_PATHS, ...ANTIGRAVITY_PATHS]
+export const CLI_CALL_PATHS: readonly CallPath[] = [...CLAUDE_PATHS, ...ANTIGRAVITY_PATHS, ...MINIMAP_PATHS]
 
 export const cliCallPath = (id: string): CallPath | undefined => CLI_CALL_PATHS.find((path) => path.id === id)
