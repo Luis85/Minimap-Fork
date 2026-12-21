@@ -122,7 +122,7 @@ export const CLAUDE_RUN_PATHS: readonly CallPath[] = [
     ...worktree
   ]),
   // Über `claude -p` wie die Turns: `stop` und das Fortsetzen mit der Antwort nach `--`.
-  path('claude.background-answer', 'pipe', 'argument', [
+  path('claude.background-answer', 'run', 'argument', [
     flag('--bg', call('background')),
     flag('--resume', call('resume')),
     flag('stop', call('stop')),
@@ -154,7 +154,7 @@ export const CLAUDE_RUN_PATHS: readonly CallPath[] = [
     ...endpoint
   ]),
   // Proben und Anmeldung ohne `--safe-mode` (agenten-zugriff/11); `claudeSafeMode` ändert nur die Pflichtliste.
-  path('claude.probe', 'pipe', undefined, [
+  path('claude.probe', 'run', undefined, [
     isolated,
     flag('auth', call('auth')),
     flag('--json', call('json')),
@@ -164,7 +164,7 @@ export const CLAUDE_RUN_PATHS: readonly CallPath[] = [
     ...endpoint
   ]),
   // Steueranfrage des Agent SDK auf stdin; ohne `--safe-mode` startet die Abfrage ausdrücklich keinen MCP-Server.
-  path('claude.quota', 'pipe', 'stream-json', [
+  path('claude.quota', 'run', 'stream-json', [
     isolated,
     flag('--strict-mcp-config', policy('strict-mcp-config')),
     flag('--mcp-config', policy('mcp-config', { value: JSON.stringify({ mcpServers: {} }) })),
@@ -176,7 +176,7 @@ export const CLAUDE_RUN_PATHS: readonly CallPath[] = [
     allowlist
   ]),
   // Mit der eigenen Konfiguration des Nutzers; der Diff geht als Prompt auf stdin.
-  path('claude.commit-suggestion', 'pipe', 'stdin-text', [
+  path('claude.commit-suggestion', 'run', 'stdin-text', [
     flag('-p', { ...protocol('print'), help: '--print' }),
     allowlist
   ])

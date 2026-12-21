@@ -74,12 +74,12 @@ it('nennt je Weg seine Art und was der Prozess erbt: die Allowlist von `claude -
   expect(kinds).toEqual({
     'claude.turn': 'pipe Allowlist',
     'claude.background': 'run alles',
-    'claude.background-answer': 'pipe Allowlist',
+    'claude.background-answer': 'run Allowlist',
     'claude.terminal': 'terminal alles',
     'claude.sessions': 'run alles',
-    'claude.probe': 'pipe Allowlist',
-    'claude.quota': 'pipe Allowlist',
-    'claude.commit-suggestion': 'pipe Allowlist'
+    'claude.probe': 'run Allowlist',
+    'claude.quota': 'run Allowlist',
+    'claude.commit-suggestion': 'run Allowlist'
   })
 })
 

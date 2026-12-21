@@ -33,8 +33,8 @@ export interface CliCalls {
   /** Ob `start` einen Prozess starten kann. */
   readonly pipes: boolean
   /**
-   * Setzt den Aufruf eines Wegs `pipe` zusammen und startet ihn mit stdin und stdout (bei Claude `claude -p` mit der
-   * Allowlist); ein Grund, wenn er sich nicht zusammensetzen lässt oder der Weg anders startet.
+   * Setzt den Aufruf zusammen und startet ihn mit stdin und stdout: Wege `pipe` und Wege `run`, die nur die Allowlist
+   * erben (bei Claude `claude -p`); ein Grund, wenn er sich nicht zusammensetzen lässt oder der Weg anders startet.
    */
   start(
     path: string,
@@ -42,7 +42,7 @@ export interface CliCalls {
     options: AgentCliOptions,
     stdout: (text: string) => void
   ): Promise<ClaudePrintResult | Refused<CliCallReason>>
-  /** Führt einen Weg `run` mit der Umgebung der Plattform einmal aus; ohne `run` am Port `path-unsupported`. */
+  /** Führt einen Weg `run`, der die ganze Umgebung erbt, einmal aus; ohne `run` am Port `path-unsupported`. */
   run(path: string, request: CallRequest, options?: AgentRunOptions): Promise<ShellResult | Refused<CliCallReason>>
   /** Der Befehl für die PTY eines Wegs `terminal`. */
   terminal(path: string, request: CallRequest): TerminalCommand | Refused<CliCallReason>

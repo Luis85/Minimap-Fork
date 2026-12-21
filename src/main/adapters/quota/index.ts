@@ -56,13 +56,15 @@ async function antigravity(platform: QuotaPlatform, signal: AbortSignal) {
   const { stdout } = await child
   return antigravityWindows(parsedJson(stdout))
 }
+
 export function accountQuotas(
   platform: QuotaPlatform,
   configured: () => string | undefined,
-  calls: CliCalls
+  /** Der Startdienst für `claude.quota`; ohne ihn liest Claude kein Kontingent. */
+  calls?: CliCalls
 ): AccountQuota[] {
   return [
-    { id: 'claude', read: (signal) => claudeQuota(calls, signal) },
+    { id: 'claude', read: async (signal) => (calls ? claudeQuota(calls, signal) : []) },
     {
       id: 'codex',
       async read(signal) {
