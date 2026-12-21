@@ -2,7 +2,8 @@
  * Port `ExportFiles` mit `node:fs` (agent-driven-interactions/24): Die Zieldatei eines Exports entsteht als Temp-Datei
  * im selben Ordner (`wx`, nie über eine fremde) und ersetzt die alte erst mit dem Umbenennen. Scheitert ein Schritt,
  * geht die Temp-Datei weg, und eine bestehende Zieldatei bleibt, wie sie war. Ein Ordner oder ein Verweis als Ziel
- * ist `unavailable`: Ein Export ersetzt nur eine normale Datei oder legt eine neue an.
+ * ist `unavailable`: Ein Export ersetzt nur eine normale Datei oder legt eine neue an. Fehlt das Schreibrecht am
+ * Ziel oder in seinem Ordner, ist das `denied` (I17).
  */
 import { randomBytes } from 'node:crypto'
 import { lstat, open, rename, rm } from 'node:fs/promises'
@@ -30,6 +31,9 @@ async function writeThrough(temp: string, bytes: Uint8Array): Promise<void> {
   }
 }
 
+/** Die Fehlercodes eines fehlenden Schreibrechts (auch ein schreibgeschütztes Laufwerk). */
+const DENIED = new Set(['EACCES', 'EPERM', 'EROFS'])
+
 /** `rename` als Schritt, damit ein Test das Ersetzen scheitern lassen kann. */
 type Rename = (from: string, to: string) => Promise<void>
 
@@ -44,9 +48,9 @@ export function exportFiles(move: Rename = rename): ExportFiles {
           await move(temp, path)
         })
         return { written: true }
-      } catch {
+      } catch (error) {
         await rm(temp, { force: true }).catch(() => undefined)
-        return refuse('unavailable')
+        return DENIED.has(codeOf(error) ?? '') ? { reason: 'denied' } : refuse('unavailable')
       }
     }
   }

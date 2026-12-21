@@ -31,7 +31,9 @@ export const interactionExport = {
     unavailable: 'Nicht geschrieben',
     unsupported: 'Format nicht verfügbar',
     invalid_input: 'Version nicht mehr vorhanden',
-    unauthorized: 'Nicht erlaubt'
+    unauthorized: 'Nicht erlaubt',
+    denied: 'Kein Schreibrecht',
+    too_large: 'Zu groß für dieses Format'
   } satisfies Record<ExportReason, string>,
   /** Die Wörter in der exportierten Datei selbst. */
   document: {

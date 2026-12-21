@@ -46,6 +46,20 @@ describe('Zieldatei des Exports (Ticket 24)', () => {
     expect((await readdir(folder)).sort()).toEqual(['ordner.json'])
   })
 
+  // I17: Fehlt das Schreibrecht, ist das ein anderes Wort als ein Ziel, das es nicht gibt.
+  it('nennt ein fehlendes Schreibrecht denied und lässt die bestehende Datei unverändert', async () => {
+    const target = join(folder, 'bericht.json')
+    await writeFile(target, 'alt')
+    for (const code of ['EACCES', 'EPERM', 'EROFS']) {
+      const refused = exportFiles(async () => {
+        throw Object.assign(new Error('kein Recht'), { code })
+      })
+      expect(await refused.write(target, bytes('neu'))).toEqual({ reason: 'denied' })
+    }
+    expect(await readFile(target, 'utf8')).toBe('alt')
+    expect(await readdir(folder)).toEqual(['bericht.json'])
+  })
+
   it('nimmt nur absolute Pfade', async () => {
     expect(await exportFiles().write('bericht.json', bytes('{}'))).toEqual({ reason: 'unavailable' })
   })

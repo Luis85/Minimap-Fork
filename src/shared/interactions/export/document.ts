@@ -35,9 +35,26 @@ import type { StoredVersion } from '../versions'
 export const EXPORT_FORMATS = ['html', 'pdf', 'png', 'json', 'svg', 'model'] as const
 export type ExportFormat = (typeof EXPORT_FORMATS)[number]
 
-/** Warum ein Export nicht geschah: kein Weg zum Schreiben oder Darstellen, Format, Fassung oder fremde Frage. */
-export const EXPORT_REASONS = ['unavailable', 'unsupported', 'invalid_input', 'unauthorized'] as const
+/**
+ * Warum ein Export nicht geschah: kein Weg zum Schreiben oder Darstellen, Format, Fassung oder fremde Frage; dazu
+ * fehlendes Schreibrecht am Ziel (`denied`, I17) und eine Seite über der Grenze der Darstellung (`too_large`, I18).
+ * Die beiden letzten gibt es nur im Export, nicht in den Gründen der MCP-Werkzeuge.
+ */
+export const EXPORT_REASONS = [
+  'unavailable',
+  'unsupported',
+  'invalid_input',
+  'unauthorized',
+  'denied',
+  'too_large'
+] as const
 export type ExportReason = (typeof EXPORT_REASONS)[number]
+
+/** Ein Export, der nicht geschah, mit Grund und Stelle. */
+export interface ExportRefusal<R extends ExportReason = ExportReason> {
+  reason: R
+  path?: string
+}
 
 /** Die Dateiendung je Format. */
 export const EXPORT_EXTENSIONS: Readonly<Record<ExportFormat, string>> = {
