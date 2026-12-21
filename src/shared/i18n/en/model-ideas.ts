@@ -1,10 +1,17 @@
 import type { modelIdeas as de } from '../de/model-ideas'
 export const modelIdeas: typeof de = {
+  ask: 'Ask Claude for two proposals …',
+  approve: 'Send your idea and selected type names to Claude?',
+  detail:
+    'One request to Claude Sonnet without access to project files or tools. Charges may apply. The following data will be sent',
+  unavailable: 'No agent proposals received. Check permission and whether Claude is available in isolated mode.',
+  declined: 'Permission was not granted for this request.',
+  sensitive: 'The request or response may contain credentials.',
   label: 'What would you like to build?',
   importDraft: 'Use text from the idea draft',
   include: 'Include existing object type names',
-  context: 'Only your text and approved type names will be used.',
-  generate: 'Compare two proposals',
+  context: 'After confirmation, Claude receives the text, revision and selected type names.',
+  generate: 'Compare two local proposals',
   basis: 'Base revision',
   author: 'Author',
   role: 'Role',
@@ -30,6 +37,6 @@ export const modelIdeas: typeof de = {
   status: 'Status',
   date: 'Due date',
   waiting: 'Task',
-  scope: 'Local draft only. No team handoff.',
+  scope: 'Proposals change the draft only after you choose to apply them.',
   current: 'Current idea'
 }

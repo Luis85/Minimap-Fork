@@ -1,9 +1,16 @@
 export const modelIdeas = {
+  ask: 'Claude um zwei Vorschläge bitten …',
+  approve: 'Idee und ausgewählte Typnamen an Claude senden?',
+  detail:
+    'Einmalige Anfrage an Claude Sonnet ohne Zugriff auf Projektdateien oder Werkzeuge. Es können Kosten entstehen. Folgende Daten werden gesendet',
+  unavailable: 'Keine Agentenvorschläge erhalten. Prüfe die Freigabe und ob Claude im isolierten Modus verfügbar ist.',
+  declined: 'Keine Freigabe für diese Anfrage.',
+  sensitive: 'Die Anfrage oder Antwort enthält möglicherweise Zugangsdaten.',
   label: 'Was möchtest du entwickeln?',
   importDraft: 'Text aus dem Ideenentwurf einsetzen',
   include: 'Namen der vorhandenen Objekttypen einbeziehen',
-  context: 'Nur der eingegebene Text und freigegebene Typnamen werden verwendet.',
-  generate: 'Zwei Vorschläge vergleichen',
+  context: 'Claude erhält nach Bestätigung den Text, die Fassung und ausgewählte Typnamen.',
+  generate: 'Zwei lokale Vorschläge vergleichen',
   basis: 'Grundlage',
   author: 'Verfasser',
   role: 'Rolle',
@@ -29,6 +36,6 @@ export const modelIdeas = {
   status: 'Status',
   date: 'Frist',
   waiting: 'Aufgabe',
-  scope: 'Nur lokaler Entwurf. Keine Teamübergabe.',
+  scope: 'Die Vorschläge ändern den Entwurf erst nach deiner Auswahl.',
   current: 'Aktuelle Idee'
 }

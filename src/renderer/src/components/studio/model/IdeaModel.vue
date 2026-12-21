@@ -1,5 +1,7 @@
 <script setup lang="ts">
 import { computed, ref, watch, onBeforeUnmount } from 'vue'
+import { useStudioModelStore } from '../../../stores/studio-model'
+import { localProposals } from '../../../studio/local-proposals'
 import { currentLanguage } from '../../../composables/use-i18n'
 import { useEnvironmentStore } from '../../../stores/environment'
 import { useStudioIdeasStore } from '../../../stores/studio-ideas'
@@ -26,7 +28,7 @@ const proposals = ref<IdeaProposal[]>([])
 const selected = ref(0)
 const withText = ref(true)
 const withType = ref(true)
-const error = ref(false)
+const error = ref<'declined' | 'unavailable' | 'sensitive' | 'invalid'>()
 const pending = ref(false)
 const base = ref(0)
 const original = ref('')
@@ -54,7 +56,7 @@ function discard() {
   reader.invalidate()
   proposals.value = []
   pending.value = false
-  error.value = false
+  error.value = undefined
   selected.value = 0
 }
 watch([idea, include], discard, { flush: 'sync' })
@@ -76,33 +78,23 @@ function importDraft() {
     idea.value = useStudioIdeasStore().draft.slice(0, 4000)
   }
 }
-const local: ProposeIdea = async (input) => {
-  const words = t.value
-  const name =
-    input.idea
-      .split(/[.!?\n]/)[0]
-      ?.trim()
-      .slice(0, 64) || words.waiting
-  const existing = input.types?.some((entry) => entry.title === name)
-  const target = existing ? name + ' · ' + words.waiting : name
-  const common = { author: words.local, target, idea: input.idea }
-  const description = { title: words.description, kind: 'text' }
-  return [
-    {
-      ...common,
-      role: words.design,
-      assumption: words.question,
-      fields: [description, { title: words.status, kind: 'status' }]
-    },
-    {
-      ...common,
-      role: words.review,
-      assumption: words.deadline,
-      fields: [description, { title: words.date, kind: 'date' }]
+async function generate(agent = false) {
+  let failure: 'declined' | 'sensitive' | 'unavailable' | 'invalid' = agent ? 'unavailable' : 'invalid'
+  const ask: ProposeIdea = async (input) => {
+    if (!props.environment) return
+    const reply = await useStudioModelStore().proposals(
+      props.environment,
+      input.idea,
+      input.revision,
+      input.types?.map(({ title }) => title) ?? []
+    )
+    if ('reason' in reply) {
+      if (reply.reason === 'denied') failure = 'declined'
+      else if (reply.reason === 'sensitive' || reply.reason === 'invalid') failure = reply.reason
+      return
     }
-  ]
-}
-async function generate() {
+    return JSON.parse(reply.body)
+  }
   discard()
   pending.value = true
   applied.value = undefined
@@ -112,14 +104,14 @@ async function generate() {
   withText.value = true
   withType.value = true
   const result = await reader.request(
-    props.propose ?? local,
+    agent ? ask : (props.propose ?? localProposals(t.value)),
     idea.value.trim(),
     base.value,
     include.value ? props.model.objects : undefined
   )
   if ('reason' in result && result.reason === 'stale') return
   pending.value = false
-  if ('reason' in result) error.value = true
+  if ('reason' in result) error.value = failure
   else proposals.value = result.value
 }
 function apply() {
@@ -135,9 +127,12 @@ function apply() {
     <div v-if="environment"><button type="button" @click="importDraft">{{ t.importDraft }}</button></div>
     <label><input type="checkbox" v-model="include" /> {{ t.include }}</label>
     <small>{{ t.context }} {{ t.scope }}</small>
-    <div><button type="button" :disabled="cannotGenerate" @click="generate">{{ t.generate }}</button></div>
+    <div class="sources">
+      <button type="button" :disabled="cannotGenerate" @click="generate()">{{ t.generate }}</button>
+      <button v-if="environment" type="button" :disabled="cannotGenerate" @click="generate(true)">{{ t.ask }}</button>
+    </div>
     <p v-if="pending" role="status">{{ t.pending }}</p>
-    <p v-if="error" role="alert">{{ t.invalid }}</p>
+    <p v-if="error" role="alert">{{ t[error] }}</p>
     <template v-if="chosen">
       <p>{{ t.basis }} {{ base }} · {{ t.before }}: {{ oldIdea }}</p>
       <div class="proposals">
@@ -210,6 +205,7 @@ small {
   color: var(--muted);
 }
 footer,
+.sources,
 .selection {
   display: flex;
   flex-wrap: wrap;

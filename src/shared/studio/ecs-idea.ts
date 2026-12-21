@@ -16,6 +16,7 @@ const suggestion = v.strictObject({
   )
 })
 export type IdeaProposal = v.InferOutput<typeof suggestion>
+export const proposalPair = v.strictTuple([suggestion, suggestion])
 interface Request {
   idea: string
   revision: number
@@ -36,7 +37,7 @@ export function proposalReader() {
       try {
         const response = await ask(input)
         if (turn !== current) return { reason: 'stale' } as const
-        const result = v.safeParse(v.tuple([suggestion, suggestion]), response)
+        const result = v.safeParse(proposalPair, response)
         return result.success ? { value: result.output } : ({ reason: 'invalid' } as const)
       } catch {
         return { reason: turn === current ? 'invalid' : 'stale' } as const

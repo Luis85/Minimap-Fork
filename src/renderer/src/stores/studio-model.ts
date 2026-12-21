@@ -14,6 +14,8 @@ export const useStudioModelStore = defineStore('studio-model', () => {
     return source.definition.version ? api.workflows.restore(input) : api.workflows.copy(input)
   }
   return {
+    proposals: (environment: string, idea: string, revision: number, types: string[]) =>
+      api.ideation.proposals({ environment, idea, revision, types }),
     create,
     save: ({ file, revision }: WorkflowDocument, definition: WorkflowDefinition) =>
       api.workflows.save({ file, revision, definition }),

@@ -368,7 +368,7 @@ export function routeAll(
       }),
       routeWorkflowAssistant(router, assistants),
       routeInterviews(router, assistants, parts.research),
-      routeIdeation(router, assistants),
+      routeIdeation(router, { ...assistants, providers: parts.providers, policy: parts.policy }),
       routePersonas(router, files, registry, parts.research),
       routeResearchPool(router, parts.research, registry),
       routeSearch(router, files, registry, scopeOf, log, parts.searches, parts.texts),

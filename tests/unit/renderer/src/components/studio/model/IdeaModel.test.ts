@@ -1,5 +1,8 @@
 import { mount, flushPromises } from '@vue/test-utils'
 import { it, expect, vi } from 'vitest'
+import { mountWithApp } from '@tests/unit/mount'
+import { createFakeApi } from '@tests/unit/fake-api'
+import { ideation } from '@src/shared/contract/ideation'
 import IdeaModel from '@src/renderer/src/components/studio/model/IdeaModel.vue'
 import { emptyModel } from '@src/shared/studio/product-model'
 import { objectTypes } from '@src/shared/studio/ecs-objects'
@@ -14,6 +17,26 @@ const proposal = {
   fields: [{ title: 'Ende', kind: 'date' }]
 }
 const pair = [proposal, { ...proposal, author: 'B', role: 'Review' }]
+it('fragt den Agenten nur ausdrücklich und ersetzt eine Ablehnung nicht durch Vorlagen', async () => {
+  const api = createFakeApi()
+  const ask = vi.fn(() => ({ reason: 'denied' as const }))
+  api.answer(ideation.proposals, ask)
+  const { wrapper } = mountWithApp(IdeaModel, {
+    api,
+    props: { environment: '/projekt', model: emptyModel(), revision: 2 }
+  })
+  await wrapper.get('textarea').setValue('Idee')
+  expect(ask).not.toHaveBeenCalled()
+  await wrapper.get('.sources button').trigger('click')
+  await flushPromises()
+  expect(ask).not.toHaveBeenCalled()
+  await wrapper.get('.sources button:last-child').trigger('click')
+  await flushPromises()
+  expect(ask).toHaveBeenCalledOnce()
+  expect(wrapper.get('[role=alert]').text()).toContain('Freigabe')
+  expect(wrapper.find('.proposals').exists()).toBe(false)
+  wrapper.unmount()
+})
 it('übermittelt nur bestätigte Typnamen und verwirft veraltete oder ungültige Antworten', async () => {
   const pending: ((value: unknown) => void)[] = []
   const propose = vi.fn<ProposeIdea>(() => new Promise((resolve) => pending.push(resolve)))
