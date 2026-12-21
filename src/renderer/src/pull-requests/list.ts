@@ -32,7 +32,6 @@ export function dependencies<T extends Branch>(items: readonly T[], item: T) {
   return { parent, children, ambiguous: false }
 }
 
-export const stages = ['ideation', 'design', 'refinement', 'in-development', 'in-review'] as const
 export const filters = ['all', 'mine', 'participating', 'review', 'favorites', 'blocked', 'local'] as const
 export type Filter = (typeof filters)[number]
 export function matchesFilter(p: PullRequest, filter: Filter, login: string | null) {
