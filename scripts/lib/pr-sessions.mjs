@@ -129,40 +129,65 @@ export function isCorrection(text) {
 
 const SAFE_TOKEN = /^[\w.:@/-]+$/
 
+/** Programme, deren erstes Wort ein Unterbefehl ist; bei allen anderen wäre es ein Argument und bleibt weg. */
+const WITH_SUBCOMMAND = new Set(['git', 'npm', 'pnpm', 'yarn', 'npx', 'docker', 'cargo', 'go'])
+
 /** @param {string} token */
 function base(token) {
   return (token.split(/[\\/]/).pop() ?? token).replace(/\.(exe|cmd|ps1|bat)$/i, '')
 }
 
 /**
- * Der Schlüssel eines Shell-Befehls ohne Argumente: Programm und Unterbefehl (`npm run check:fast`, `gh pr checks`,
- * `git push`, `node pr-record.mjs`). Vorangestellte `cd …`-Teile und Umgebungsvariablen fallen weg.
+ * Der Schlüssel eines Shell-Befehls ohne Argumente: das Programm, bei bekannten Werkzeugen mit Unterbefehl
+ * (`npm run check:fast`, `gh pr checks`, `git push`, `node pr-record.mjs`), sonst allein (`echo`, `grep`).
+ * Vorangestellte `cd …`-Teile und Umgebungsvariablen fallen weg.
  * @param {string} command
  */
 export function commandKey(command) {
-  const segments = command
-    .split(/&&|\|\||;|\n/)
-    .map((segment) => (segment.split('|')[0] ?? '').trim())
-    .filter(
-      (segment) => segment && !/^(cd|pushd|set|export|Set-Location)\b/i.test(segment) && !/^\$env:/i.test(segment)
-    )
-  const first = segments[0] ?? ''
-  const quoted = /^(["'])(.*?)\1\s*(.*)$/.exec(first)
-  const tokens = (quoted ? [quoted[2] ?? '', ...(quoted[3] ?? '').split(/\s+/)] : first.split(/\s+/))
-    .map((token) => token.replace(/^["']|["']$/g, ''))
-    .filter((token) => token && !/^[A-Z_][A-Z0-9_]*=/.test(token))
+  const tokens = tokensOf(firstSegment(command))
   const program = tokens[0] ? base(tokens[0]) : ''
   if (!program || !SAFE_TOKEN.test(program)) return '?'
-  const rest = tokens.slice(1)
-  const word = (/** @type {string | undefined} */ token) =>
-    token && /^[a-z][\w:.-]*$/i.test(token) ? token : undefined
-  /** @type {(string | undefined)[]} */
-  let parts
-  if (['npm', 'pnpm', 'yarn'].includes(program) && rest[0] === 'run') parts = [program, 'run', word(rest[1])]
-  else if (program === 'gh') parts = [program, word(rest[0]), word(rest[1])]
-  else if (program === 'node' && rest[0]) parts = [program, SAFE_TOKEN.test(base(rest[0])) ? base(rest[0]) : undefined]
-  else parts = [program, word(rest[0])]
-  return parts.filter(Boolean).join(' ')
+  return keyParts(program, tokens.slice(1)).filter(Boolean).join(' ')
+}
+
+/**
+ * Der erste Teil eines Befehls, der etwas tut: ohne `cd …`, Variablen und was nach einer Pipe kommt.
+ * @param {string} command
+ */
+function firstSegment(command) {
+  const segments = command.split(/&&|\|\||;|\n/).map((segment) => (segment.split('|')[0] ?? '').trim())
+  const setup = /^(cd|pushd|set|export|Set-Location)\b|^\$env:/i
+  return segments.find((segment) => segment && !setup.test(segment)) ?? ''
+}
+
+/**
+ * Die Wörter eines Befehls ohne Anführungszeichen und Umgebungsvariablen; ein Programm in Anführungszeichen bleibt
+ * ein Wort.
+ * @param {string} segment
+ */
+function tokensOf(segment) {
+  const quoted = /^(["'])(.*?)\1\s*(.*)$/.exec(segment)
+  const words = quoted ? [quoted[2] ?? '', ...(quoted[3] ?? '').split(/\s+/)] : segment.split(/\s+/)
+  return words
+    .map((token) => token.replace(/^["']|["']$/g, ''))
+    .filter((token) => token && !/^[A-Z_][A-Z0-9_]*=/.test(token))
+}
+
+/** @param {string | undefined} token */
+function word(token) {
+  return token && /^[a-z][\w:.-]*$/i.test(token) ? token : undefined
+}
+
+/**
+ * @param {string} program
+ * @param {string[]} rest
+ * @returns {(string | undefined)[]}
+ */
+function keyParts(program, rest) {
+  if (['npm', 'pnpm', 'yarn'].includes(program) && rest[0] === 'run') return [program, 'run', word(rest[1])]
+  if (program === 'gh') return [program, word(rest[0]), word(rest[1])]
+  if (program === 'node') return [program, rest[0] && SAFE_TOKEN.test(base(rest[0])) ? base(rest[0]) : undefined]
+  return WITH_SUBCOMMAND.has(program) ? [program, word(rest[0])] : [program]
 }
 
 /** @param {unknown} value */
@@ -175,6 +200,204 @@ function time(value) {
  * @typedef {{ slowToolMs?: number, idleMs?: number, since?: number, until?: number, wholeSession?: boolean }} Limits
  */
 
+const COUNTED = /** @type {const} */ ([
+  'humanMessages',
+  'corrections',
+  'assistantMessages',
+  'toolCalls',
+  'toolErrors',
+  'rejections',
+  'interruptions',
+  'compactions',
+  'slowTools',
+  'ciChecks',
+  'ciFailuresSeen'
+])
+
+/** @typedef {typeof COUNTED[number]} Counted */
+
+/** @param {Record<string, number>} counts @param {string} key */
+function bump(counts, key) {
+  counts[key] = (counts[key] ?? 0) + 1
+}
+
+/** @param {Record<string, unknown>} line @param {{ number?: number }} pr */
+function isPrLink(line, pr) {
+  return line['type'] === 'pr-link' && pr.number !== undefined && line['prNumber'] === pr.number
+}
+
+/**
+ * Die Zeilen ab dem Beitritt zum PR (oder alle, mit `wholeSession`) im Zeitfenster `since`…`until`.
+ * @param {Record<string, unknown>[]} lines
+ * @param {{ head: string, number?: number, also?: string[] }} pr
+ * @param {Limits} limits
+ */
+function linesInScope(lines, pr, limits) {
+  const joined = lines.findIndex((line) => branchOfPr(stringOr(line['gitBranch']), pr) || isPrLink(line, pr))
+  const since = limits.since ?? -Infinity
+  const until = limits.until ?? Infinity
+  return lines.slice(limits.wholeSession || joined === -1 ? 0 : joined).filter((line) => {
+    const at = time(line['timestamp']) ?? since
+    return at >= since && at <= until
+  })
+}
+
+function newTally() {
+  return {
+    /** @type {Record<string, number>} */
+    counts: Object.fromEntries(COUNTED.map((key) => [key, 0])),
+    prLinked: false,
+    matchedLines: 0,
+    /** @type {Map<string, { key: string, at: number | undefined }>} */
+    calls: new Map(),
+    /** @type {Record<string, number>} */
+    failing: {},
+    /** @type {Record<string, number>} */
+    skills: {},
+    /** @type {Record<string, number>} */
+    tools: {},
+    /** @type {Set<string>} */
+    otherBranches: new Set(),
+    /** @type {string[]} */
+    errorTimes: [],
+    /** @type {number[]} */
+    stamps: []
+  }
+}
+
+/** @typedef {ReturnType<typeof newTally>} Tally */
+
+/** @param {Tally} tally @param {unknown[]} blocks @param {number | undefined} at */
+function countToolUses(tally, blocks, at) {
+  for (const block of blocks) {
+    if (!isRecord(block) || block['type'] !== 'tool_use') continue
+    bump(tally.counts, 'toolCalls')
+    const name = stringOr(block['name'], '?')
+    bump(tally.tools, name)
+    const input = isRecord(block['input']) ? block['input'] : {}
+    if (name === 'Skill' && typeof input['skill'] === 'string') bump(tally.skills, input['skill'])
+    const key = typeof input['command'] === 'string' ? commandKey(input['command']) : name
+    tally.calls.set(stringOr(block['id']), { key, at })
+  }
+}
+
+/**
+ * Wie ein Werkzeugergebnis endete: abgebrochen, abgelehnt (Berechtigung), gescheitert oder gut.
+ * @param {Record<string, unknown>} line
+ * @param {Record<string, unknown>} block
+ */
+function outcomeOf(line, block) {
+  if (INTERRUPTED.test(textOf(block['content']).trim())) return 'interruptions'
+  const decision = isRecord(line['permissionDecision']) ? line['permissionDecision']['decision'] : undefined
+  if (line['toolDenialKind'] || decision === 'reject') return 'rejections'
+  return block['is_error'] === true ? 'toolErrors' : undefined
+}
+
+/**
+ * @param {Tally} tally
+ * @param {Record<string, unknown>} line
+ * @param {Record<string, unknown>} block
+ * @param {{ at: number | undefined, slowToolMs: number }} context
+ */
+function countResult(tally, line, block, { at, slowToolMs }) {
+  const call = tally.calls.get(stringOr(block['tool_use_id']))
+  const key = call?.key ?? '?'
+  if (call?.at !== undefined && at !== undefined && at - call.at > slowToolMs) bump(tally.counts, 'slowTools')
+  countCi(tally, key, block)
+  const outcome = outcomeOf(line, block)
+  if (outcome) bump(tally.counts, outcome)
+  if (outcome === 'toolErrors') countFailure(tally, key, at)
+}
+
+/**
+ * Ein Blick auf die CI (`gh run …`, `gh pr checks`, `npm run ci:fehler`) und ob er Rotes zeigte.
+ * @param {Tally} tally
+ * @param {string} key
+ * @param {Record<string, unknown>} block
+ */
+function countCi(tally, key, block) {
+  if (!/^(gh run|gh pr checks|npm run ci:fehler)/.test(key)) return
+  bump(tally.counts, 'ciChecks')
+  if (/\b(fail|failed|failure|failing)\b/i.test(textOf(block['content']))) bump(tally.counts, 'ciFailuresSeen')
+}
+
+/** @param {Tally} tally @param {string} key @param {number | undefined} at */
+function countFailure(tally, key, at) {
+  bump(tally.failing, key)
+  if (at !== undefined) tally.errorTimes.push(new Date(at).toISOString())
+}
+
+/**
+ * @param {Tally} tally
+ * @param {Record<string, unknown>} line
+ * @param {{ at: number | undefined, slowToolMs: number }} context
+ */
+function countUser(tally, line, context) {
+  if (context.at !== undefined) tally.stamps.push(context.at)
+  const human = humanText(line)
+  if (human !== undefined) bump(tally.counts, 'humanMessages')
+  if (human !== undefined && isCorrection(human)) bump(tally.counts, 'corrections')
+  const content = isRecord(line['message']) ? line['message']['content'] : undefined
+  if (INTERRUPTED.test(textOf(content).trim())) bump(tally.counts, 'interruptions')
+  for (const block of blocksOf(content)) if (block['type'] === 'tool_result') countResult(tally, line, block, context)
+}
+
+/**
+ * @param {Tally} tally
+ * @param {Record<string, unknown>} line
+ * @param {{ head: string, number?: number, also?: string[] }} pr
+ * @param {number} slowToolMs
+ */
+function countLine(tally, line, pr, slowToolMs) {
+  countBranch(tally, line, pr)
+  if (line['type'] === 'system' && line['subtype'] === 'compact_boundary') bump(tally.counts, 'compactions')
+  const at = time(line['timestamp'])
+  if (line['type'] === 'assistant') countAssistant(tally, line, at)
+  if (line['type'] === 'user') countUser(tally, line, { at, slowToolMs })
+}
+
+/**
+ * Auf welchem Branch die Zeile lief und ob sie die Sitzung mit dem PR verknüpft.
+ * @param {Tally} tally
+ * @param {Record<string, unknown>} line
+ * @param {{ head: string, number?: number, also?: string[] }} pr
+ */
+function countBranch(tally, line, pr) {
+  const branch = stringOr(line['gitBranch'])
+  if (branchOfPr(branch, pr)) tally.matchedLines++
+  else if (branch) tally.otherBranches.add(branch)
+  if (isPrLink(line, pr)) tally.prLinked = true
+}
+
+/** @param {Tally} tally @param {Record<string, unknown>} line @param {number | undefined} at */
+function countAssistant(tally, line, at) {
+  bump(tally.counts, 'assistantMessages')
+  if (at !== undefined) tally.stamps.push(at)
+  countToolUses(tally, blocksOf(isRecord(line['message']) ? line['message']['content'] : undefined), at)
+}
+
+/**
+ * Beginn, Ende und aktive Zeit: Pausen länger als `idleMs` zählen nicht als aktiv.
+ * @param {number[]} stamps
+ * @param {number} idleMs
+ */
+function timeOf(stamps, idleMs) {
+  const sorted = [...stamps].sort((a, b) => a - b)
+  const gaps = sorted
+    .slice(1)
+    .map((stamp, i) => stamp - (sorted[i] ?? stamp))
+    .filter((gap) => gap > idleMs)
+  const start = sorted[0]
+  const end = sorted.at(-1)
+  const span = start === undefined || end === undefined ? 0 : end - start
+  return {
+    start: start === undefined ? null : new Date(start).toISOString(),
+    end: end === undefined ? null : new Date(end).toISOString(),
+    activeMinutes: Math.round((span - gaps.reduce((sum, gap) => sum + gap, 0)) / 60000),
+    idleGaps: gaps.length
+  }
+}
+
 /**
  * Zählt die Signale einer Sitzung (oder eines Subagenten). Eine Sitzung tritt dem PR mit ihrer ersten Zeile auf
  * dessen Branch (oder ihrem `pr-link`) bei; was davor lag, gehörte zu anderer Arbeit im selben Ordner und zählt nicht
@@ -184,119 +407,19 @@ function time(value) {
  * @param {Limits} [limits]
  */
 export function summarizeSession(allLines, pr, limits = {}) {
-  const slowToolMs = limits.slowToolMs ?? 5 * 60 * 1000
-  const idleMs = limits.idleMs ?? 30 * 60 * 1000
-  const joined = allLines.findIndex(
-    (line) =>
-      branchOfPr(stringOr(line['gitBranch']), pr) ||
-      (line['type'] === 'pr-link' && pr.number !== undefined && line['prNumber'] === pr.number)
-  )
-  const lines = allLines.slice(limits.wholeSession || joined === -1 ? 0 : joined).filter((line) => {
-    const at = time(line['timestamp'])
-    if (at === undefined) return true
-    return (limits.since === undefined || at >= limits.since) && (limits.until === undefined || at <= limits.until)
-  })
-  /** @type {Map<string, { key: string, at: number | undefined, tool: string }>} */
-  const calls = new Map()
-  /** @type {Record<string, number>} */
-  const failing = {}
-  /** @type {Record<string, number>} */
-  const skills = {}
-  /** @type {Record<string, number>} */
-  const tools = {}
-  const otherBranches = new Set()
-  const s = {
-    prLinked: false,
-    matchedLines: 0,
-    humanMessages: 0,
-    corrections: 0,
-    assistantMessages: 0,
-    toolCalls: 0,
-    toolErrors: 0,
-    rejections: 0,
-    interruptions: 0,
-    compactions: 0,
-    slowTools: 0,
-    ciChecks: 0,
-    ciFailuresSeen: 0
-  }
-  /** @type {number[]} */
-  const stamps = []
-  for (const line of lines) {
-    const branch = stringOr(line['gitBranch'])
-    if (branch && branchOfPr(branch, pr)) s.matchedLines++
-    else if (branch) otherBranches.add(branch)
-    if (line['type'] === 'pr-link' && pr.number !== undefined && line['prNumber'] === pr.number) s.prLinked = true
-    if (line['type'] === 'system' && line['subtype'] === 'compact_boundary') s.compactions++
-    const at = time(line['timestamp'])
-    if ((line['type'] === 'user' || line['type'] === 'assistant') && at !== undefined) stamps.push(at)
-    const message = isRecord(line['message']) ? line['message'] : {}
-    if (line['type'] === 'assistant') {
-      s.assistantMessages++
-      for (const block of blocksOf(message['content'])) {
-        if (block['type'] !== 'tool_use') continue
-        s.toolCalls++
-        const name = stringOr(block['name'], '?')
-        tools[name] = (tools[name] ?? 0) + 1
-        const input = isRecord(block['input']) ? block['input'] : {}
-        if (name === 'Skill' && typeof input['skill'] === 'string')
-          skills[input['skill']] = (skills[input['skill']] ?? 0) + 1
-        const key = typeof input['command'] === 'string' ? commandKey(input['command']) : name
-        calls.set(stringOr(block['id']), { key, at, tool: name })
-      }
-      continue
-    }
-    if (line['type'] !== 'user') continue
-    const human = humanText(line)
-    if (human !== undefined) {
-      s.humanMessages++
-      if (isCorrection(human)) s.corrections++
-    }
-    if (INTERRUPTED.test(textOf(message['content']).trim())) s.interruptions++
-    for (const block of blocksOf(message['content'])) {
-      if (block['type'] !== 'tool_result') continue
-      const call = calls.get(stringOr(block['tool_use_id']))
-      const text = textOf(block['content']).trim()
-      if (call?.at !== undefined && at !== undefined && at - call.at > slowToolMs) s.slowTools++
-      const ci = call && /^(gh run|gh pr checks|npm run ci:fehler)/.test(call.key)
-      if (ci) s.ciChecks++
-      if (ci && /\b(fail|failed|failure|failing)\b/i.test(text)) s.ciFailuresSeen++
-      if (INTERRUPTED.test(text)) s.interruptions++
-      else if (
-        line['toolDenialKind'] ||
-        (isRecord(line['permissionDecision']) && line['permissionDecision']['decision'] === 'reject')
-      )
-        s.rejections++
-      else if (block['is_error'] === true) {
-        s.toolErrors++
-        const key = call?.key ?? '?'
-        failing[key] = (failing[key] ?? 0) + 1
-      }
-    }
-  }
-  stamps.sort((a, b) => a - b)
-  let idleGaps = 0
-  let idle = 0
-  for (let i = 1; i < stamps.length; i++) {
-    const gap = (stamps[i] ?? 0) - (stamps[i - 1] ?? 0)
-    if (gap > idleMs) {
-      idleGaps++
-      idle += gap
-    }
-  }
-  const start = stamps[0]
-  const end = stamps.at(-1)
-  const span = start !== undefined && end !== undefined ? end - start : 0
+  const tally = newTally()
+  for (const line of linesInScope(allLines, pr, limits)) countLine(tally, line, pr, limits.slowToolMs ?? 5 * 60 * 1000)
+  const counts = /** @type {Record<Counted, number>} */ (tally.counts)
   return {
-    ...s,
-    start: start === undefined ? null : new Date(start).toISOString(),
-    end: end === undefined ? null : new Date(end).toISOString(),
-    activeMinutes: Math.round((span - idle) / 60000),
-    idleGaps,
-    otherBranches: [...otherBranches].sort(),
-    failingCommands: failing,
-    skills,
-    tools
+    prLinked: tally.prLinked,
+    matchedLines: tally.matchedLines,
+    ...counts,
+    ...timeOf(tally.stamps, limits.idleMs ?? 30 * 60 * 1000),
+    otherBranches: [...tally.otherBranches].sort(),
+    failingCommands: tally.failing,
+    errorTimes: tally.errorTimes,
+    skills: tally.skills,
+    tools: tally.tools
   }
 }
 
@@ -316,51 +439,54 @@ function addCounts(target, source) {
   return target
 }
 
-const SUMMED = /** @type {const} */ ([
-  'humanMessages',
-  'corrections',
-  'toolCalls',
-  'toolErrors',
-  'rejections',
-  'interruptions',
-  'compactions',
-  'slowTools',
-  'ciChecks',
-  'ciFailuresSeen'
-])
+const SUMMED = COUNTED.filter((key) => key !== 'assistantMessages')
+
+/**
+ * @param {{ totals: Record<string, number>, failing: Record<string, number>, skills: Record<string, number> }} acc
+ * @param {SessionSummary} part
+ */
+function addPart(acc, part) {
+  addCounts(acc.totals, Object.fromEntries(SUMMED.map((key) => [key, part[key]])))
+  addCounts(acc.failing, part.failingCommands)
+  addCounts(acc.skills, part.skills)
+}
 
 /**
  * Fasst Sitzungen samt Subagenten zusammen. Ein Befehl gilt als wiederholt gescheitert ab zwei Fehlschlägen.
  * @param {{ id: string, summary: SessionSummary, subagents: { type: string, summary: SessionSummary }[] }[]} sessions
  */
 export function totalsOf(sessions) {
-  /** @type {Record<string, number>} */
-  const totals = { sessions: sessions.length, mixedSessions: 0, subagents: 0, activeMinutes: 0, idleGaps: 0 }
-  for (const key of SUMMED) totals[key] = 0
-  /** @type {Record<string, number>} */
-  const failing = {}
-  /** @type {Record<string, number>} */
-  const skills = {}
+  const acc = {
+    /** @type {Record<string, number>} */
+    totals: { sessions: sessions.length, mixedSessions: 0, subagents: 0, activeMinutes: 0, idleGaps: 0 },
+    /** @type {Record<string, number>} */
+    failing: {},
+    /** @type {Record<string, number>} */
+    skills: {}
+  }
+  for (const key of SUMMED) acc.totals[key] = 0
   /** @type {Record<string, number>} */
   const subagentTypes = {}
-  for (const session of sessions) {
-    if (session.summary.otherBranches.length > 0) totals['mixedSessions'] = (totals['mixedSessions'] ?? 0) + 1
-    totals['activeMinutes'] = (totals['activeMinutes'] ?? 0) + session.summary.activeMinutes
-    totals['idleGaps'] = (totals['idleGaps'] ?? 0) + session.summary.idleGaps
-    for (const part of [session.summary, ...session.subagents.map((sub) => sub.summary)]) {
-      for (const key of SUMMED) totals[key] = (totals[key] ?? 0) + part[key]
-      addCounts(failing, part.failingCommands)
-      addCounts(skills, part.skills)
+  for (const { summary, subagents } of sessions) {
+    addCounts(acc.totals, {
+      mixedSessions: summary.otherBranches.length > 0 ? 1 : 0,
+      activeMinutes: summary.activeMinutes,
+      idleGaps: summary.idleGaps,
+      subagents: subagents.length
+    })
+    addPart(acc, summary)
+    for (const sub of subagents) {
+      addPart(acc, sub.summary)
+      bump(subagentTypes, sub.type)
     }
-    totals['subagents'] = (totals['subagents'] ?? 0) + session.subagents.length
-    for (const sub of session.subagents) subagentTypes[sub.type] = (subagentTypes[sub.type] ?? 0) + 1
   }
-  const repeatedFailures = Object.fromEntries(
-    Object.entries(failing)
-      .filter(([, count]) => count >= 2)
-      .sort((a, b) => b[1] - a[1])
-  )
-  return { totals, repeatedFailures, skills, subagentTypes }
+  const repeated = Object.entries(acc.failing).filter(([, count]) => count >= 2)
+  return {
+    totals: acc.totals,
+    repeatedFailures: Object.fromEntries(repeated.sort((a, b) => b[1] - a[1])),
+    skills: acc.skills,
+    subagentTypes
+  }
 }
 
 /**
@@ -389,9 +515,10 @@ export function summarizeCommits(log, number) {
     mainMerges: merges.filter((c) => /Merge (remote-tracking )?branch '(origin\/)?main'/.test(c.subject)).length,
     partMerges: number === undefined ? 0 : merges.filter((c) => c.subject.includes(`'pr-${number}/`)).length,
     reverts: plain.filter((c) => /^Revert\b/.test(c.subject)).length,
-    fixups: plain.filter((c) =>
-      /^(fixup!|squash!|amend!)|\b(fix|fixes|behebt|korrigiert|repariert|nachgezogen|nachtrag)\b/i.test(c.subject)
-    ).length,
+    fixups:
+      plain.filter((c) =>
+        /^(fixup!|squash!|amend!)|\b(fix|fixes|behebt|korrigiert|repariert|nachgezogen|nachtrag)\b/i.test(c.subject)
+      ).length + merges.filter((c) => /Merge branch '[^']*\/fix[-/]/.test(c.subject)).length,
     first: dates[0] ?? null,
     last: dates.at(-1) ?? null
   }
@@ -447,11 +574,11 @@ export function formatReport(report) {
   )
   out.push(
     '',
-    'Sitzungen (Beginn · aktiv min · Nachrichten/Korrekturen · Aufrufe/Fehler/abgelehnt · Abbrüche · Kompaktierungen · Subagenten):'
+    'Sitzungen (Beginn – Ende · aktiv min · Nachrichten/Korrekturen · Antworten · Aufrufe/Fehler/abgelehnt · Abbrüche · Kompaktierungen · Subagenten):'
   )
   for (const { id, file, summary: s, subagents } of report.sessions) {
     out.push(
-      `- ${id} · ${s.start ?? '-'} · ${s.activeMinutes} · ${s.humanMessages}/${s.corrections} · ${s.toolCalls}/${s.toolErrors}/${s.rejections} · ${s.interruptions} · ${s.compactions} · ${subagents.length}` +
+      `- ${id} · ${s.start ?? '-'} – ${s.end ?? '-'} · ${s.activeMinutes} · ${s.humanMessages}/${s.corrections} · ${s.assistantMessages} · ${s.toolCalls}/${s.toolErrors}/${s.rejections} · ${s.interruptions} · ${s.compactions} · ${subagents.length}` +
         (s.otherBranches.length ? ` · auch: ${s.otherBranches.join(', ')}` : '') +
         ` · ${file}`
     )
@@ -472,4 +599,140 @@ export function formatReport(report) {
     )
   if (report.reviews) out.push(`Reviews: ${list(report.reviews, false)}`)
   return out.join('\n')
+}
+
+const VALUED = ['--also', '--projects', '--since']
+
+/**
+ * Die Argumente von `npm run pr:sitzungen`.
+ * @param {string[]} argv
+ */
+export function parseArgs(argv) {
+  /** @param {string} name */
+  const values = (name) => argv.flatMap((arg, i) => (arg === `--${name}` && argv[i + 1] ? [argv[i + 1] ?? ''] : []))
+  const since = values('since')[0]
+  return {
+    target: argv.find((arg, i) => !arg.startsWith('--') && !VALUED.includes(argv[i - 1] ?? '')),
+    also: values('also'),
+    projects: values('projects')[0],
+    since: since ? time(since) : undefined,
+    all: argv.includes('--all'),
+    json: argv.includes('--json'),
+    gh: !argv.includes('--no-gh')
+  }
+}
+
+/**
+ * Der Datensatz zum Ziel: über die GitHub-Nummer (`276`, `#276`) oder den Branch.
+ * @template {{ branch?: unknown, github?: { number?: unknown } | null }} T
+ * @param {(T | null | undefined)[]} records
+ * @param {string} target
+ */
+export function findPrRecord(records, target) {
+  const number = /^#?\d+$/.test(target) ? Number(target.replace('#', '')) : undefined
+  return records.find((meta) => (number === undefined ? meta?.branch === target : meta?.github?.number === number))
+}
+
+/**
+ * Kopf-Branch, Nummer, Basis und Anlagedatum: aus GitHub (`gh pr view --json number,headRefName,baseRefName,createdAt`),
+ * sonst aus dem Datensatz, sonst ist das Ziel selbst der Branch. Ohne Branch fehlt `head`.
+ * @param {{ target: string, record?: any, remote?: any, also?: string[] }} sources
+ */
+export function prRefOf({ target, record, remote, also = [] }) {
+  const fromGitHub = isRecord(remote) ? remote : {}
+  const local = isRecord(record) ? record : {}
+  const linked = isRecord(local['github']) ? local['github'] : {}
+  const number = /^#?\d+$/.test(target) ? Number(target.replace('#', '')) : undefined
+  return {
+    head: /** @type {string | undefined} */ (
+      firstOf(fromGitHub['headRefName'], local['branch'], number === undefined ? target : undefined)
+    ),
+    number: /** @type {number | undefined} */ (firstOf(fromGitHub['number'], number, linked['number'])),
+    createdAt: /** @type {string | null} */ (firstOf(fromGitHub['createdAt'], local['created_at']) ?? null),
+    base: /** @type {string} */ (firstOf(fromGitHub['baseRefName'], local['base'], 'main')),
+    worktree: /** @type {string | null} */ (firstOf(local['worktree']) ?? null),
+    also
+  }
+}
+
+/**
+ * Der erste Wert, der weder `undefined` noch `null` ist.
+ * @param {...unknown} values
+ */
+function firstOf(...values) {
+  return values.find((value) => value !== undefined && value !== null)
+}
+
+/**
+ * Die Pfade der Worktrees des PRs aus `git worktree list --porcelain`.
+ * @param {string} porcelain
+ * @param {{ head: string, number?: number, also?: string[] }} pr
+ */
+export function prWorktrees(porcelain, pr) {
+  return porcelain
+    .split(/\r?\n\r?\n+/)
+    .map((block) => ({
+      path: /^worktree (.+)$/m.exec(block)?.[1]?.trim() ?? '',
+      branch: /^branch refs\/heads\/(.+)$/m.exec(block)?.[1]?.trim() ?? ''
+    }))
+    .filter((wt) => wt.path && branchOfPr(wt.branch, pr))
+    .map((wt) => wt.path)
+}
+
+/**
+ * Die Sitzungsordner, in denen der PR Sitzungen haben kann: der Hauptcheckout, seine Worktrees, die Ordner der
+ * Teil-Worktrees `…--claude-worktrees-pr-<n>-*` (auch entfernter) und mit `all` jeder Ordner des Repositorys.
+ * @param {string[]} names
+ * @param {{ prefix: string, wanted: string[], number?: number | undefined, all?: boolean }} scope
+ */
+export function projectDirs(names, { prefix, wanted, number, all = false }) {
+  const parts = number === undefined ? undefined : `${prefix}--claude-worktrees-pr-${number}-`
+  return names.filter(
+    (name) =>
+      wanted.includes(name) || (parts !== undefined && name.startsWith(parts)) || (all && name.startsWith(prefix))
+  )
+}
+
+/**
+ * Textstellen, an denen eine Sitzungsdatei den PR erwähnen muss; ohne sie wird sie nicht zerlegt.
+ * @param {{ head: string, number?: number | undefined, also?: string[] }} pr
+ */
+export function needlesOf(pr) {
+  const branches = [pr.head, ...(pr.also ?? [])].map((branch) => `"gitBranch":"${branch}"`)
+  return pr.number === undefined ? branches : [...branches, `"gitBranch":"pr-${pr.number}/`, `"prNumber":${pr.number}`]
+}
+
+/**
+ * Subagenten, die nach dem Beitritt der Sitzung zum PR noch liefen; frühere gehörten zu anderer Arbeit.
+ * @template {{ summary: { end: string | null } }} T
+ * @param {{ start: string | null }} session
+ * @param {T[]} subagents
+ */
+export function joinedSubagents(session, subagents) {
+  const start = session.start
+  if (!start) return subagents
+  return subagents.filter((sub) => !sub.summary.end || sub.summary.end >= start)
+}
+
+/**
+ * Der Typ eines Subagenten aus seiner `<agent>.meta.json`.
+ * @param {unknown} meta
+ */
+export function subagentType(meta) {
+  return isRecord(meta) && typeof meta['agentType'] === 'string' ? meta['agentType'] : '?'
+}
+
+/**
+ * Reviews und Kommentare aus `gh pr view --json reviews,comments` und den IDs der Zeilenkommentare (eine je Zeile).
+ * @param {unknown} view
+ * @param {string} inlineIds
+ */
+export function reviewCounts(view, inlineIds) {
+  const record = isRecord(view) ? view : {}
+  const length = (/** @type {unknown} */ value) => (Array.isArray(value) ? value.length : 0)
+  return {
+    reviews: length(record['reviews']),
+    comments: length(record['comments']),
+    reviewComments: inlineIds.split('\n').filter((line) => line.trim()).length
+  }
 }

@@ -5,6 +5,15 @@ import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
 import {
   belongsToPr,
+  findPrRecord,
+  joinedSubagents,
+  needlesOf,
+  parseArgs,
+  projectDirs,
+  prRefOf,
+  prWorktrees,
+  reviewCounts,
+  subagentType,
   branchOfPr,
   commandKey,
   encodeProjectDir,
@@ -81,6 +90,9 @@ describe('commandKey', () => {
     expect(commandKey('FOO=1 npx vitest run tests/x.test.ts')).toBe('npx vitest')
     expect(commandKey('$env:CI = "1"; npm test')).toBe('npm test')
     expect(commandKey('"C:/Program Files/x.exe" --flag')).toBe('x')
+    expect(commandKey('echo geheim')).toBe('echo')
+    expect(commandKey('grep -rn suchwort src')).toBe('grep')
+    expect(commandKey('mkdir neuer-ordner')).toBe('mkdir')
     expect(commandKey('&& ||')).toBe('?')
   })
 })
@@ -105,6 +117,7 @@ describe('summarizeSession', () => {
       start: '2026-01-10T08:10:00.000Z',
       otherBranches: [],
       failingCommands: { 'npm run check:fast': 2 },
+      errorTimes: ['2026-01-10T08:18:00.000Z', '2026-01-10T08:20:00.000Z'],
       skills: { 'continue-pr': 1 }
     })
     expect(belongsToPr(summary)).toBe(true)
@@ -137,10 +150,11 @@ describe('totalsOf', () => {
 })
 
 describe('summarizeCommits', () => {
-  it('zählt Merges von main und Teilen, Reverts und Nachbesserungen', () => {
+  it('zählt Merges von main und Teilen, Reverts und Nachbesserungen samt Fix-Teilen', () => {
     const log = [
       ['a', 'p1 p2', '2026-01-11T10:00:00+01:00', "Merge branch 'pr-7/teil' into feature/kopf"],
       ['b', 'p1 p2', '2026-01-11T09:00:00+01:00', "Merge remote-tracking branch 'origin/main' into feature/kopf"],
+      ['f', 'p1 p2', '2026-01-11T08:00:00+01:00', "Merge branch 'pr-7/fix-pfad' into feature/kopf"],
       ['c', 'p1', '2026-01-10T12:00:00+01:00', 'Revert "werkzeug: neu"'],
       ['d', 'p1', '2026-01-10T11:00:00+01:00', 'werkzeug: korrigiert den Pfad'],
       ['e', 'p1', '2026-01-10T10:00:00+01:00', 'werkzeug: neu']
@@ -148,12 +162,12 @@ describe('summarizeCommits', () => {
       .map((fields) => fields.join('\x1f'))
       .join('\n')
     expect(summarizeCommits(log, 7)).toEqual({
-      commits: 5,
-      merges: 2,
+      commits: 6,
+      merges: 3,
       mainMerges: 1,
-      partMerges: 1,
+      partMerges: 2,
       reverts: 1,
-      fixups: 1,
+      fixups: 2,
       first: '2026-01-10T10:00:00+01:00',
       last: '2026-01-11T10:00:00+01:00'
     })
@@ -196,5 +210,124 @@ describe('formatReport', () => {
     expect(text).toContain('aaaaaaaa')
     for (const secret of ['Bitte bauen', 'nicht so', 'geheim', 'C:/repo', 'Exit code'])
       expect(text).not.toContain(secret)
+  })
+})
+
+describe('parseArgs', () => {
+  it('liest Ziel, Branches, Zeitpunkt und Schalter', () => {
+    expect(parseArgs(['--also', 'schreiber', '276', '--since', '2026-01-10T00:00:00Z', '--all', '--no-gh'])).toEqual({
+      target: '276',
+      also: ['schreiber'],
+      projects: undefined,
+      since: Date.parse('2026-01-10T00:00:00Z'),
+      all: true,
+      json: false,
+      gh: false
+    })
+  })
+})
+
+describe('findPrRecord und prRefOf', () => {
+  const records = [
+    null,
+    {
+      branch: 'feature/kopf',
+      base: 'main',
+      github: { number: 7 },
+      created_at: '2026-01-09',
+      worktree: '.claude/worktrees/kopf'
+    }
+  ]
+
+  it('findet den Datensatz über Nummer oder Branch', () => {
+    expect(findPrRecord(records, '#7')).toBe(records[1])
+    expect(findPrRecord(records, 'feature/kopf')).toBe(records[1])
+    expect(findPrRecord(records, '8')).toBeUndefined()
+  })
+
+  it('nimmt GitHub vor dem Datensatz und das Ziel als Branch zuletzt', () => {
+    const remote = { number: 7, headRefName: 'feature/neu', baseRefName: 'release', createdAt: '2026-01-08' }
+    expect(prRefOf({ target: '7', record: records[1], remote })).toMatchObject({
+      head: 'feature/neu',
+      number: 7,
+      base: 'release',
+      createdAt: '2026-01-08',
+      worktree: '.claude/worktrees/kopf'
+    })
+    expect(prRefOf({ target: '7', record: records[1] })).toMatchObject({ head: 'feature/kopf', base: 'main' })
+    expect(prRefOf({ target: 'feature/x' })).toMatchObject({ head: 'feature/x', number: undefined, base: 'main' })
+    expect(prRefOf({ target: '9' }).head).toBeUndefined()
+  })
+})
+
+describe('prWorktrees und projectDirs', () => {
+  it('nimmt die Worktrees der Branches des PRs', () => {
+    const porcelain = [
+      'worktree C:/repo\nHEAD a\nbranch refs/heads/main',
+      'worktree C:/repo/.claude/worktrees/kopf\nHEAD b\nbranch refs/heads/feature/kopf',
+      'worktree C:/repo/.claude/worktrees/pr-7-teil\nHEAD c\nbranch refs/heads/pr-7/teil',
+      'worktree C:/repo/.claude/worktrees/los\nHEAD d\ndetached'
+    ].join('\n\n')
+    expect(prWorktrees(porcelain, pr)).toEqual([
+      'C:/repo/.claude/worktrees/kopf',
+      'C:/repo/.claude/worktrees/pr-7-teil'
+    ])
+  })
+
+  it('wählt Hauptcheckout, Worktrees, entfernte Teil-Worktrees und mit all jeden Ordner des Repositorys', () => {
+    const names = [
+      'C--repo',
+      'C--repo--claude-worktrees-kopf',
+      'C--repo--claude-worktrees-pr-7-alt',
+      'C--repo--claude-worktrees-x',
+      'C--anderes'
+    ]
+    const scope = { prefix: 'C--repo', wanted: ['C--repo', 'C--repo--claude-worktrees-kopf'], number: 7 }
+    expect(projectDirs(names, scope)).toEqual([
+      'C--repo',
+      'C--repo--claude-worktrees-kopf',
+      'C--repo--claude-worktrees-pr-7-alt'
+    ])
+    expect(projectDirs(names, { ...scope, all: true })).toHaveLength(4)
+  })
+})
+
+describe('needlesOf', () => {
+  it('sucht Kopf-, Teil- und genannte Branches und die Verknüpfung', () => {
+    expect(needlesOf({ ...pr, also: ['schreiber'] })).toEqual([
+      '"gitBranch":"feature/kopf"',
+      '"gitBranch":"schreiber"',
+      '"gitBranch":"pr-7/',
+      '"prNumber":7'
+    ])
+    expect(needlesOf({ head: 'x' })).toEqual(['"gitBranch":"x"'])
+  })
+})
+
+describe('joinedSubagents und subagentType', () => {
+  it('lässt Subagenten weg, die vor dem Beitritt endeten', () => {
+    const subs = [
+      { summary: { end: '2026-01-10T07:00:00Z' } },
+      { summary: { end: '2026-01-10T09:00:00Z' } },
+      { summary: { end: null } }
+    ]
+    expect(joinedSubagents({ start: '2026-01-10T08:00:00Z' }, subs)).toEqual(subs.slice(1))
+    expect(joinedSubagents({ start: null }, subs)).toEqual(subs)
+  })
+
+  it('liest den Typ aus der Meta-Datei', () => {
+    expect(subagentType({ agentType: 'Explore' })).toBe('Explore')
+    expect(subagentType(undefined)).toBe('?')
+  })
+})
+
+describe('reviewCounts', () => {
+  it('zählt Reviews, Kommentare und Zeilenkommentare', () => {
+    expect(reviewCounts({ reviews: [{}], comments: [{}, {}] }, '11\n12\n')).toEqual({
+      reviews: 1,
+      comments: 2,
+      reviewComments: 2
+    })
+    expect(reviewCounts(undefined, '')).toEqual({ reviews: 0, comments: 0, reviewComments: 0 })
   })
 })

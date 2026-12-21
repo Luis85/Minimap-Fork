@@ -17,6 +17,8 @@ npm run pr:sitzungen -- <number|branch> [--also <branch>]… [--all] [--json]
 
 The script (`scripts/dev/pr-sessions.mjs`) finds every Claude Code session under `~/.claude/projects/` with a line on the head branch or a part branch `pr-<n>/…`, or linked to the PR, folds in its subagents, and counts its signals. A session joins the PR at its first such line; earlier work in the same folder is left out. `auch:` names other branches a session touched after joining: writer branches without the `pr-<n>/` prefix belong to the PR (rerun with `--also <branch>`); anything else is mixed work, which the retro names. Sessions outside the repository's folders need `--all`; sessions of other providers (Codex under `~/.codex/sessions/`, Gemini) are not counted, so ask the user in step 4 whether any took part.
 
+`--json` adds per session the times of its failed tool calls (`errorTimes`), the way into the transcript for step 3.
+
 Done when: you have the session list, and every branch under `auch:` is either added with `--also` or named as foreign.
 
 ## 2. Gather the signals
@@ -76,6 +78,6 @@ Done when: every friction point of step 3 appears with its cause, every improvem
 
 Ask with `AskUserQuestion` (multi-select) which improvements become tickets. For each pick, write a ticket in the area whose files it changes (`.scratch/<area>/issues/NN-<slug>.md`, next free number, format of `docs/agents/issue-tracker.md`) with `**Status:** needs-triage`, a criterion that makes the improvement checkable, and a link to the retro. Add the ticket paths to the retro's table.
 
-Commit retro, record and tickets on the PR's branch (`<area>: Retro zu PR <id>`), after checking that the diff holds no transcript text, no quote without consent and no personal data. Push only when the user asks.
+Check the diff first: no transcript text, no quote without consent, no personal data. Then commit (`<area>: Retro zu PR <id>`) where it does not disturb the PR: on its branch while it is open and has no `done` (a new head after `prove-pr-done` would need a new proof and a green CI run); for a merged or `done` PR on a new branch from `main` (`npm run worktree:add -- retro/<id> --from origin/main`), or uncommitted when the user prefers. Push only when the user asks.
 
 Done when: the picked improvements are tickets, the rest stay in the retro, and the commit is made or the user declined it.

@@ -30,6 +30,7 @@ export interface SessionSummary {
   idleGaps: number
   otherBranches: string[]
   failingCommands: Record<string, number>
+  errorTimes: string[]
   skills: Record<string, number>
   tools: Record<string, number>
 }
@@ -80,3 +81,41 @@ export function formatReport(report: {
   runs?: RunSummary | undefined
   reviews?: { reviews: number; reviewComments: number; comments: number } | undefined
 }): string
+export interface Args {
+  target: string | undefined
+  also: string[]
+  projects: string | undefined
+  since: number | undefined
+  all: boolean
+  json: boolean
+  gh: boolean
+}
+export interface ResolvedPr {
+  head: string | undefined
+  number: number | undefined
+  createdAt: string | null
+  base: string
+  worktree: string | null
+  also: string[]
+}
+export function parseArgs(argv: string[]): Args
+export function findPrRecord<T extends { branch?: unknown; github?: { number?: unknown } | null }>(
+  records: (T | null | undefined)[],
+  target: string
+): T | null | undefined
+export function prRefOf(sources: { target: string; record?: any; remote?: any; also?: string[] }): ResolvedPr
+export function prWorktrees(porcelain: string, pr: PrRef): string[]
+export function projectDirs(
+  names: string[],
+  scope: { prefix: string; wanted: string[]; number?: number | undefined; all?: boolean }
+): string[]
+export function needlesOf(pr: PrRef): string[]
+export function joinedSubagents<T extends { summary: { end: string | null } }>(
+  session: { start: string | null },
+  subagents: T[]
+): T[]
+export function subagentType(meta: unknown): string
+export function reviewCounts(
+  view: unknown,
+  inlineIds: string
+): { reviews: number; comments: number; reviewComments: number }

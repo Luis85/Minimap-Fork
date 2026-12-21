@@ -6,7 +6,7 @@
 // (`~/.claude/projects/<pfad mit - statt Trennzeichen>`) des Hauptcheckouts, der Worktrees des PRs und der Ordner
 // `…--claude-worktrees-pr-<n>-*` (auch wenn die Worktrees schon entfernt sind); `--all` nimmt jeden Ordner des
 // Repositorys. Subagenten (`<sitzung>/subagents/agent-*.jsonl`) zählen bei ihrer Sitzung. Die Ausgabe enthält nur
-// Zählungen, Sitzungs-IDs und Befehlsschlüssel, nie Text aus den Nachrichten. Die Logik steht in
+// Zählungen, Sitzungs-IDs, Zeitpunkte und Befehlsschlüssel, nie Text aus den Nachrichten. Die Logik steht in
 // scripts/lib/pr-sessions.mjs.
 import { spawnSync } from 'node:child_process'
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs'
@@ -16,25 +16,26 @@ import { ghFailure, parseJson, reasonText } from '../lib/ci-failures.mjs'
 import { parseRecord } from '../lib/pr-record.mjs'
 import {
   belongsToPr,
-  branchOfPr,
   encodeProjectDir,
+  findPrRecord,
   formatReport,
+  joinedSubagents,
+  needlesOf,
+  parseArgs,
   parseLines,
+  projectDirs,
+  prRefOf,
+  prWorktrees,
+  reviewCounts,
   searchFrom,
+  subagentType,
   summarizeCommits,
   summarizeRuns,
   summarizeSession,
   totalsOf
 } from '../lib/pr-sessions.mjs'
 
-const argv = process.argv.slice(2)
-/** @param {string} name */
-const flag = (name) => argv.includes(`--${name}`)
-/** @param {string} name */
-const values = (name) => argv.flatMap((arg, i) => (arg === `--${name}` && argv[i + 1] ? [argv[i + 1] ?? ''] : []))
-const VALUED = new Set(['--also', '--projects', '--since'])
-const target = argv.find((arg, i) => !arg.startsWith('--') && !VALUED.has(argv[i - 1] ?? ''))
-const useGh = !flag('no-gh')
+const args = parseArgs(process.argv.slice(2))
 
 /** @param {string} message @returns {never} */
 function fail(message) {
@@ -42,107 +43,85 @@ function fail(message) {
   process.exit(1)
 }
 
-/** @param {string} program @param {string[]} args */
-function run(program, args) {
-  const result = spawnSync(program, args, { encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 })
+/** @param {string} program @param {string[]} argv */
+function run(program, argv) {
+  const result = spawnSync(program, argv, { encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 })
   const code = result.error && 'code' in result.error ? String(result.error.code) : undefined
   return {
     ok: result.status === 0,
-    stdout: result.stdout ?? '',
-    stderr: result.stderr ?? '',
+    stdout: String(result.stdout),
+    stderr: String(result.stderr),
     code,
     status: result.status
   }
 }
 
 /**
- * @param {string[]} args
+ * @param {string[]} argv
  * @returns {any}
  */
-function gh(args) {
-  const result = run('gh', args)
+function gh(argv) {
+  if (!args.gh) return undefined
+  const result = run('gh', argv)
   if (result.ok) return parseJson(result.stdout)
   console.error(
-    `gh ${args.slice(0, 2).join(' ')}: ${reasonText(ghFailure({ code: result.code, status: result.status, stderr: result.stderr }))}`
+    `gh ${argv.slice(0, 2).join(' ')}: ${reasonText(ghFailure(result))} ${result.stderr.trim().split('\n')[0] ?? ''}`
   )
   return undefined
 }
 
-/** @param {string[]} args */
-function git(args) {
-  const result = run('git', args)
+/** @param {string[]} argv */
+function git(argv) {
+  const result = run('git', argv)
   return result.ok ? result.stdout.trim() : ''
 }
 
-if (!target)
-  fail(
-    'Aufruf: npm run pr:sitzungen -- <pr-nummer|branch> [--also <branch>] [--all] [--since <iso>] [--json] [--no-gh]'
-  )
-
-const main = dirname(git(['rev-parse', '--path-format=absolute', '--git-common-dir']))
-const records = (() => {
-  const folder = join(process.cwd(), '.minimap', 'pull-requests')
+/** @param {string} folder */
+function readRecords(folder) {
   if (!existsSync(folder)) return []
-  return readdirSync(folder)
-    .filter((name) => name.endsWith('.md'))
-    .map((name) => parseRecord(readFileSync(join(folder, name), 'utf8'))?.meta)
-    .filter(Boolean)
-})()
-
-/** Kopf-Branch, Nummer und Anlagedatum: aus GitHub, sonst aus dem Datensatz. */
-function resolvePr() {
-  const number = /^#?\d+$/.test(target ?? '') ? Number(String(target).replace('#', '')) : undefined
-  const record = records.find((meta) =>
-    number !== undefined ? meta?.github?.number === number : meta?.branch === target
-  )
-  const remote = useGh
-    ? gh(['pr', 'view', String(number ?? target), '--json', 'number,headRefName,createdAt'])
-    : undefined
-  const head = remote?.headRefName ?? record?.branch ?? (number === undefined ? target : undefined)
-  if (!head) fail(`Kein Branch für PR ${target}: weder GitHub noch ein Datensatz in .minimap/pull-requests/ kennt ihn.`)
-  return {
-    head,
-    number: remote?.number ?? number ?? record?.github?.number ?? undefined,
-    createdAt: remote?.createdAt ?? record?.created_at ?? null,
-    worktree: record?.worktree ?? null,
-    also: values('also')
-  }
+  const names = readdirSync(folder).filter((name) => name.endsWith('.md'))
+  return names.map((name) => parseRecord(readFileSync(join(folder, name), 'utf8'))?.meta)
 }
 
-const pr = resolvePr()
-const headRef = git(['rev-parse', '--verify', '--quiet', pr.head]) ? pr.head : `origin/${pr.head}`
-const commits = summarizeCommits(git(['log', '--format=%H%x1f%P%x1f%aI%x1f%s', `origin/main..${headRef}`]), pr.number)
-const since = values('since')[0] ? Date.parse(values('since')[0] ?? '') : searchFrom([commits.first, pr.createdAt])
+const target =
+  args.target ?? fail('Aufruf: npm run pr:sitzungen -- <pr-nummer|branch> [--also <branch>] [--all] [--json]')
+const record = findPrRecord(readRecords(join(process.cwd(), '.minimap', 'pull-requests')), target)
+const remote = gh(['pr', 'view', target.replace('#', ''), '--json', 'number,headRefName,baseRefName,createdAt'])
+const ref = prRefOf({ target, record, remote, also: args.also })
+const head = ref.head ?? fail(`Kein Branch für PR ${target}: weder GitHub noch ein Datensatz kennt ihn.`)
+const pr = { ...ref, head }
 
-const worktrees = git(['worktree', 'list', '--porcelain'])
-  .split(/\n\n+/)
-  .map((block) => ({
-    path: /^worktree (.+)$/m.exec(block)?.[1] ?? '',
-    branch: /^branch refs\/heads\/(.+)$/m.exec(block)?.[1] ?? ''
-  }))
-  .filter((wt) => wt.path && branchOfPr(wt.branch, pr))
-  .map((wt) => resolve(wt.path))
-
-const projects = values('projects')[0] ?? join(homedir(), '.claude', 'projects')
-if (!existsSync(projects)) fail(`Kein Sitzungsordner unter ${projects}.`)
-const prefix = encodeProjectDir(resolve(main))
-const wanted = new Set([prefix, ...worktrees.map(encodeProjectDir)])
-if (pr.worktree) wanted.add(encodeProjectDir(resolve(main, pr.worktree)))
-const dirs = readdirSync(projects).filter(
-  (name) =>
-    wanted.has(name) ||
-    (pr.number !== undefined && name.startsWith(`${prefix}--claude-worktrees-pr-${pr.number}-`)) ||
-    (flag('all') && name.startsWith(prefix))
+const headRef = git(['rev-parse', '--verify', '--quiet', head]) ? head : `origin/${head}`
+const commits = summarizeCommits(
+  git(['log', '--format=%H%x1f%P%x1f%aI%x1f%s', `origin/${pr.base}..${headRef}`]),
+  pr.number
 )
+const since = args.since ?? searchFrom([commits.first, pr.createdAt])
+const limits = args.since === undefined ? {} : { since: args.since }
 
-const needles = [`"gitBranch":"${pr.head}"`, ...pr.also.map((b) => `"gitBranch":"${b}"`)]
-if (pr.number !== undefined) needles.push(`"gitBranch":"pr-${pr.number}/`, `"prNumber":${pr.number}`)
-/** @type {import('../lib/pr-sessions.mjs').Limits} */
-const limits = values('since')[0] ? { since } : {}
+const main = dirname(git(['rev-parse', '--path-format=absolute', '--git-common-dir']))
+const prefix = encodeProjectDir(resolve(main))
+const wanted = [
+  prefix,
+  ...prWorktrees(git(['worktree', 'list', '--porcelain']), pr).map((p) => encodeProjectDir(resolve(p)))
+]
+if (pr.worktree) wanted.push(encodeProjectDir(resolve(main, pr.worktree)))
+const projects = args.projects ?? join(homedir(), '.claude', 'projects')
+if (!existsSync(projects)) fail(`Kein Sitzungsordner unter ${projects}.`)
+const dirs = projectDirs(readdirSync(projects), { prefix, wanted, number: pr.number, all: args.all })
+const needles = needlesOf(pr)
+const scanned = { dirs: dirs.length, files: 0, badLines: 0 }
 
 /** @param {string} file */
 function linesOf(file) {
-  return parseLines(readFileSync(file, 'utf8'))
+  const parsed = parseLines(readFileSync(file, 'utf8'))
+  scanned.badLines += parsed.bad
+  return parsed.lines
+}
+
+/** @param {string} file */
+function metaOf(file) {
+  return existsSync(file) ? parseJson(readFileSync(file, 'utf8')) : undefined
 }
 
 /**
@@ -153,59 +132,40 @@ function subagentsOf(folder) {
   if (!existsSync(folder)) return []
   return readdirSync(folder)
     .filter((name) => name.endsWith('.jsonl'))
-    .map((name) => {
-      const sub = linesOf(join(folder, name))
-      scanned.badLines += sub.bad
-      const metaFile = join(folder, name.replace(/\.jsonl$/, '.meta.json'))
-      const meta = /** @type {any} */ (existsSync(metaFile) ? parseJson(readFileSync(metaFile, 'utf8')) : undefined)
-      return {
-        type: typeof meta?.agentType === 'string' ? meta.agentType : '?',
-        summary: summarizeSession(sub.lines, pr, { ...limits, wholeSession: true })
-      }
-    })
+    .map((name) => ({
+      type: subagentType(metaOf(join(folder, name.replace(/\.jsonl$/, '.meta.json')))),
+      summary: summarizeSession(linesOf(join(folder, name)), pr, { ...limits, wholeSession: true })
+    }))
 }
 
-const scanned = { dirs: dirs.length, files: 0, badLines: 0 }
+/** @param {string} file */
+function isCandidate(file) {
+  if (since !== undefined && statSync(file).mtimeMs < since) return false
+  scanned.files++
+  const text = readFileSync(file, 'utf8')
+  return needles.some((needle) => text.includes(needle))
+}
+
 const sessions = []
 for (const dir of dirs) {
-  const folder = join(projects, dir)
-  for (const name of readdirSync(folder).filter((n) => n.endsWith('.jsonl'))) {
-    const file = join(folder, name)
-    if (since !== undefined && statSync(file).mtimeMs < since) continue
-    scanned.files++
-    const text = readFileSync(file, 'utf8')
-    if (!needles.some((needle) => text.includes(needle))) continue
-    const { lines, bad } = parseLines(text)
-    scanned.badLines += bad
-    const summary = summarizeSession(lines, pr, limits)
+  const names = readdirSync(join(projects, dir)).filter((name) => name.endsWith('.jsonl'))
+  for (const name of names.filter((n) => isCandidate(join(projects, dir, n)))) {
+    const summary = summarizeSession(linesOf(join(projects, dir, name)), pr, limits)
     if (!belongsToPr(summary)) continue
     const id = name.replace(/\.jsonl$/, '')
-    const subFolder = join(folder, id, 'subagents')
-    // Subagenten aus der Zeit vor dem Beitritt der Sitzung gehörten zu anderer Arbeit.
-    const subagents = subagentsOf(subFolder).filter(
-      (sub) => !summary.start || !sub.summary.end || sub.summary.end >= summary.start
-    )
+    const subagents = joinedSubagents(summary, subagentsOf(join(projects, dir, id, 'subagents')))
     sessions.push({ id, file: `${dir}/${name}`, summary, subagents })
   }
 }
 sessions.sort((a, b) => String(a.summary.start).localeCompare(String(b.summary.start)))
 
-const runs = useGh
-  ? summarizeRuns(
-      gh(['run', 'list', '--branch', pr.head, '--limit', '500', '--json', 'conclusion,status,workflowName'])
-    )
+const runList = gh(['run', 'list', '--branch', head, '--limit', '500', '--json', 'conclusion,status,workflowName'])
+const runs = args.gh ? summarizeRuns(runList) : undefined
+const view = pr.number === undefined ? undefined : gh(['pr', 'view', String(pr.number), '--json', 'reviews,comments'])
+const inline = view
+  ? run('gh', ['api', `repos/{owner}/{repo}/pulls/${pr.number}/comments`, '--paginate', '--jq', '.[].id'])
   : undefined
-const reviews = (() => {
-  if (!useGh || pr.number === undefined) return undefined
-  const view = gh(['pr', 'view', String(pr.number), '--json', 'reviews,comments'])
-  const inline = run('gh', ['api', `repos/{owner}/{repo}/pulls/${pr.number}/comments`, '--paginate', '--jq', '.[].id'])
-  return {
-    reviews: Array.isArray(view?.reviews) ? view.reviews.length : 0,
-    comments: Array.isArray(view?.comments) ? view.comments.length : 0,
-    reviewComments: inline.ok ? inline.stdout.split('\n').filter((line) => line.trim()).length : 0
-  }
-})()
+const reviews = view ? reviewCounts(view, inline?.ok ? inline.stdout : '') : undefined
 
-const report = { pr: { head: pr.head, number: pr.number }, sessions, scanned, commits, runs, reviews }
-if (flag('json')) console.log(JSON.stringify({ ...report, ...totalsOf(sessions) }, null, 2))
-else console.log(formatReport(report))
+const report = { pr: { head, number: pr.number }, sessions, scanned, commits, runs, reviews }
+console.log(args.json ? JSON.stringify({ ...report, ...totalsOf(sessions) }, null, 2) : formatReport(report))
