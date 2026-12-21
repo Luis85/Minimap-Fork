@@ -27,6 +27,10 @@ function setup() {
   const { appData } = memoryAppData()
   const files = memoryFiles({ [path]: text })
   const parts = { appData, files, git: fakeGit() }
+  parts.git.nativeFolders.list = async () => ({ value: [{ key: 'root', path: root }] })
+  parts.git.workflow.listWorktrees = async () => ({
+    value: 'worktree /test\nHEAD ' + head + '\nbranch refs/heads/feature/csv\n\n'
+  })
   const runs = createWorkflowRuns(appData, root)
   function run(runId: string, hash = files.hash.sha256OfText(text)) {
     const started = runs.start(
@@ -85,6 +89,15 @@ describe('Lokale Pflichtprüfungen im Pull Request', () => {
     expect(checks[0]?.state).toBe('failed')
     expect(passed(checks)).toBe(false)
     expect(passed(checks.map((check) => ({ ...check, required: false })))).toBe(true)
+  })
+  it('übernimmt beim Verlust des Quellbranches keinen bestandenen Lauf aus dem Hauptordner', async () => {
+    const { pr, read, run, runs } = setup()
+    const { revision, invocationId } = run('one')
+    runs.apply({ kind: 'complete', revision, invocationId, runId: 'one' }, 1)
+    expect(passed(await read())).toBe(true)
+    pr.branch = 'fehlend'
+    expect(await read()).toMatchObject([{ state: 'unavailable', required: true }])
+    expect(passed(await read())).toBe(false)
   })
   it('vertraut keinem Arbeitskopiepfad aus den PR-Daten', async () => {
     const { pr, read } = setup()

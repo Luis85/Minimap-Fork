@@ -1,6 +1,8 @@
 <script setup lang="ts">
 import { computed, nextTick, ref, watch } from 'vue'
 import type { PullRequest } from '../../../../shared/pull-requests'
+import PrPromptTemplates from './PrPromptTemplates.vue'
+import PrDraftContext from './PrDraftContext.vue'
 import PrDraftFields from './PrDraftFields.vue'
 import PrAgentOptions from './PrAgentOptions.vue'
 import { api } from '../../app/api'
@@ -11,7 +13,7 @@ import { useProviderSettingsStore } from '../../stores/provider-settings'
 import { useWorkContextsStore } from '../../stores/work-contexts'
 
 import { draftTarget } from '../../sessions/sidebar-chat'
-import { draftBranch, draftTitle, fillPrPrompt, suggestedBase } from '../../work-contexts/pr-draft'
+import { draftBranch, draftTitle, suggestedBase } from '../../work-contexts/pr-draft'
 
 const props = defineProps<{
   pr?: PullRequest | undefined
@@ -39,7 +41,6 @@ const draft = computed(() =>
 const input = ref<HTMLTextAreaElement>()
 const branches = ref<string[]>([])
 const defaultBase = ref('')
-const selectedNotes = ref<number[]>([])
 const disabled = computed(() => draft.value.busy || draft.value.submitted)
 const title = computed(() => draft.value.title.trim() || draftTitle(draft.value.prompt))
 const branch = computed(() => draft.value.branch.trim() || draftBranch(title.value))
@@ -51,7 +52,6 @@ const ready = computed(
 const unavailable = computed(
   () => props.pr && (!props.pr.contextId || !props.pr.worktree || props.pr.closed || props.pr.merged)
 )
-const templates = computed(() => words.value.templates)
 function insert(value: string) {
   const current = draft.value
   if (disabled.value || !value) return
@@ -61,22 +61,6 @@ function insert(value: string) {
     input.value?.scrollIntoView({ block: 'nearest' })
   })
 }
-function template(event: Event) {
-  const control = event.currentTarget
-  if (!props.pr || !(control instanceof HTMLSelectElement)) return
-  const notes = props.pr.notes.filter((_, index) => selectedNotes.value.includes(index))
-  insert(
-    fillPrPrompt(
-      control.value,
-      props.pr,
-      notes.map((n) => n.text)
-    )
-  )
-  control.value = ''
-}
-watch(key, () => {
-  selectedNotes.value = []
-})
 watch(
   () => props.prompt,
   (text) => {
@@ -101,18 +85,20 @@ watch(
   { immediate: true }
 )
 const planningPath = computed(() => (props.planning ? environment.environment?.path : undefined))
-const activeContexts = computed(() => contexts.contexts.filter((row) => !row.state || row.state === 'active'))
 const chooseContext = computed(() => creating.value && !props.contextId && !props.newContext)
+const canSend = computed(() => ready.value && !unavailable.value)
+const sendLabel = computed(() => (draft.value.busy ? words.value.starting : words.value.send))
+const contextIdForSubmit = computed(() => context.value || undefined)
 const showCancel = computed(() => !props.inline && creating.value)
 async function send() {
-  if (!ready.value || unavailable.value) return
+  if (!canSend.value) return
   if (props.planning && !planningPath.value) {
     draft.value.error = 'checkout'
     return
   }
   const submitting = key.value
   const result = await drafts.submit(key.value, {
-    contextId: context.value || undefined,
+    contextId: contextIdForSubmit.value,
     pr: props.pr,
     planningPath: planningPath.value,
     fields: {
@@ -135,15 +121,7 @@ async function send() {
   <p v-if="unavailable" role="status">{{ words.unavailable }}</p>
   <form v-else class="pr-draft" @submit.prevent="send">
     <fieldset :disabled="disabled">
-      <label v-if="chooseContext"
-        >{{ messages.workContexts.title }}
-        <select v-model="selected">
-          <option value="">{{ messages.workContexts.newContext }}</option>
-          <option v-for="c in activeContexts" :key="c.id" :value="c.id">
-            {{ c.title }}
-          </option>
-        </select></label
-      >
+      <PrDraftContext v-if="chooseContext" v-model="selected" :locked="!!draft.created" />
       <textarea
         ref="input"
         v-model="draft.prompt"
@@ -160,28 +138,19 @@ async function send() {
         :default-base="defaultBase"
         :branches="branches"
       />
-      <details v-if="pr?.notes.length">
-        <summary>{{ words.notes }} · {{ selectedNotes.length }}</summary>
-        <label v-for="(note, index) in pr.notes" :key="index"
-          ><input type="checkbox" v-model="selectedNotes" :value="index" /> {{ note.text }}</label
-        >
-      </details>
+      <PrPromptTemplates v-if="pr" :key="pr.id" :pr="pr" @insert="insert" />
       <div class="line">
-        <select v-if="pr" :aria-label="words.template" @change="template">
-          <option value="">{{ words.template }}</option>
-          <option v-for="item in templates" :key="item.title" :value="item.text">{{ item.title }}</option>
-        </select>
         <PrAgentOptions :draft="draft" :planning="planning" :branch="pr?.branch" />
         <button class="button" type="button" v-if="showCancel" @click="emit('cancel')">
           {{ messages.workContexts.cancel }}
         </button>
         <button type="submit" class="button primary" :disabled="!ready">
-          {{ draft.busy ? words.starting : words.send }}
+          {{ sendLabel }}
         </button>
       </div>
     </fieldset>
     <p v-if="draft.error" role="alert">{{ words.errors[draft.error] }}</p>
-    <p v-if="draft.error && draft.created">{{ draft.created.title }} · {{ draft.created.branch }}</p>
+    <p v-if="draft.created">{{ draft.created.title }} · {{ draft.created.branch }} → {{ draft.created.base }}</p>
   </form>
 </template>
 <style scoped>
@@ -192,8 +161,7 @@ async function send() {
   background: var(--composer-background);
   overflow-wrap: anywhere;
 }
-fieldset,
-details[open] {
+fieldset {
   display: grid;
   min-width: 0;
   gap: 8px;
@@ -201,22 +169,15 @@ details[open] {
   margin: 0;
   padding: 0;
 }
-.line,
-label {
+.line {
   display: flex;
-  flex-wrap: wrap;
   align-items: center;
+  flex-wrap: wrap;
   gap: 8px;
   min-width: 0;
   color: var(--muted);
 }
-label {
-  flex: 1 1 155px;
-}
-label select {
-  flex: 1;
-  min-width: 90px;
-}
+
 textarea {
   width: 100%;
   resize: vertical;
@@ -225,10 +186,6 @@ textarea {
 select,
 input {
   max-width: 100%;
-}
-summary {
-  cursor: pointer;
-  color: var(--muted);
 }
 [role='alert'] {
   color: var(--amber);

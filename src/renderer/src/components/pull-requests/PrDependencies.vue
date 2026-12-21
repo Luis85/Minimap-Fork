@@ -30,6 +30,10 @@ const blockers = computed<PrDependency>(() => ({
 const changed = computed(() => base.value.trim() && base.value.trim() !== props.pr.base)
 const invalid = computed(() => changed.value && !validDependencies(props.pr, store.items, retarget.value))
 const invalidRefs = computed(() => !validDependencies(props.pr, store.items, blockers.value))
+const editable = computed(() => props.pr.local && active(props.pr))
+const forbidBase = computed(() => busy.value || !changed.value || !!invalid.value)
+const forbidRefs = computed(() => busy.value || invalidRefs.value || refs.value === props.pr.blockers.join('\n'))
+const error = computed(() => invalid.value || invalidRefs.value)
 watch(
   () => props.pr.id,
   () => {
@@ -57,7 +61,7 @@ async function apply(request: PrDependency) {
 }
 </script>
 <template>
-  <details v-if="pr.local && active(pr)" @toggle="branches">
+  <details v-if="editable" @toggle="branches">
     <summary>{{ words.heading }}</summary>
     <p>{{ words.impact }}</p>
     <p v-if="pr.github">{{ words.remote }}</p>
@@ -67,15 +71,15 @@ async function apply(request: PrDependency) {
       <button type="button" class="button quiet" v-if="suggested" @click="base = suggested">
         {{ words.merged }} → {{ suggested }}
       </button>
-      <button class="button" :disabled="busy || !changed || !!invalid">{{ words.change }}</button>
+      <button class="button" :disabled="forbidBase">{{ words.change }}</button>
     </form>
     <form @submit.prevent="apply(blockers)">
       <label>{{ words.refs }}<textarea v-model="refs" rows="3" /></label>
-      <button class="button" :disabled="busy || invalidRefs || refs === pr.blockers.join('\n')">
+      <button class="button" :disabled="forbidRefs">
         {{ words.apply }}
       </button>
     </form>
-    <p v-if="invalid || invalidRefs" class="pr-warning" role="alert">{{ words.invalid }}</p>
+    <p v-if="error" class="pr-warning" role="alert">{{ words.invalid }}</p>
     <p v-else-if="updated" role="status">{{ words.updated }}</p>
   </details>
 </template>
