@@ -134,6 +134,26 @@ describe('Baustein architecture', () => {
     expect(mounted.wrapper.findAll('[data-test="c4-element"] strong').map((name) => name.text())).toEqual(names)
   })
 
+  it('zeigt im Element Elementart, Name, Technik und Verantwortung als Text', async () => {
+    const mounted = mount()
+    await mounted.wrapper.get<HTMLSelectElement>('[data-test="c4-view-select"]').setValue('container')
+    const lines = element(mounted, 'main')
+      .findAll(':scope > span, :scope > strong')
+      .map((line) => line.text())
+    expect(lines).toEqual([
+      'Container',
+      'Hauptprozess',
+      '[Node.js]',
+      'Prüft die aktive Anfrage und vermittelt die Antwort.'
+    ])
+    // Ohne Technik fehlt nur diese Zeile; die Person bleibt als Elementart lesbar.
+    const person = element(mounted, 'user').text()
+    expect(person).toContain('Person')
+    expect(person).toContain('Entwicklerin')
+    expect(person).toContain('Beantwortet eine Frage zu ihrer laufenden Session.')
+    expect(element(mounted, 'user').find('strong + .clamp-one').exists()).toBe(false)
+  })
+
   it('öffnet einen Beleg an der Zeile und markiert quellenlose Angaben als Annahme', async () => {
     const mounted = mount()
     expect(element(mounted, 'user').text()).toContain('Annahme')
