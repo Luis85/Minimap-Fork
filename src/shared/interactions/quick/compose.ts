@@ -54,38 +54,45 @@ function placesOf(
   })
 }
 
-/** Die Fachregel, die ein Blatt bricht: doppelte Einträge, eine fremde Empfehlung, ein schiefes Raster. */
-function leafProblem(leaf: ComposeLeaf, path: string): Refusal<'invalid_input'> | undefined {
-  if (leaf.kind === 'compare') return compareProblem(leaf, path)
-  if (leaf.kind === 'slider') {
-    const step = leaf.step ?? 1
-    if (leaf.max <= leaf.min) return breach(`${path}/max`, 'out_of_range')
-    if ((leaf.max - leaf.min) % step !== 0) return breach(`${path}/step`, 'invalid_value')
-    return (leaf.max - leaf.min) / step > COMPOSE_LIMITS.sliderPositions
-      ? breach(`${path}/step`, 'too_many')
-      : undefined
-  }
-  if (leaf.kind === 'text') return undefined
-  // Der Ausfall (Ticket 56) gehört zum Kurztyp failure.
-  if (leaf.kind === 'failure') return breach(`${path}/kind`, 'allowed_value')
-  // Gewichte, Matrix und Sammelreview (Ticket 44) gehören zu den Kurztypen matrix und batch, nicht in einen freien Baum.
-  if (leaf.kind === 'weights' || leaf.kind === 'matrix' || leaf.kind === 'batch')
-    return breach(`${path}/kind`, 'allowed_value')
-  // Der API-Vergleich (Ticket 54) gehört zum Kurztyp api.
-  if (leaf.kind === 'api') return breach(`${path}/kind`, 'allowed_value')
-  // Das Datenmodell (Ticket 55) gehört zum Kurztyp database.
-  if (leaf.kind === 'database') return breach(`${path}/kind`, 'allowed_value')
-  // Die Änderungsfolgen (Ticket 58) gehören zum Kurztyp impact.
-  if (leaf.kind === 'impact' || leaf.kind === 'impact-tests') return breach(`${path}/kind`, 'allowed_value')
-  // Die Berechtigungsmatrix (Ticket 57) gehört zum Kurztyp access.
-  if (leaf.kind === 'access') return breach(`${path}/kind`, 'allowed_value')
-  // Die Zahl (Ticket 60) gehört zum Kurztyp component.
-  if (leaf.kind === 'number') return breach(`${path}/kind`, 'allowed_value')
-  // Ticket 45: Mehrfach- und Einzelwahl prüfen ihre Optionen wie eine Auswahl.
-  if (leaf.kind === 'many' || leaf.kind === 'single') {
-    const repeat = firstRepeat(leaf.options.map((option) => option.id))
-    return repeat === undefined ? undefined : breach(`${path}/options/${repeat}/id`, 'unique_ids')
-  }
+/**
+ * Blattarten, die zu einem eigenen Kurztyp gehören und nicht in einen freien Baum: Ausfall (Ticket 56) zu failure;
+ * Gewichte, Matrix und Sammelreview (Ticket 44) zu matrix und batch; API-Vergleich (Ticket 54) zu api; Datenmodell
+ * (Ticket 55) zu database; Änderungsfolgen (Ticket 58) zu impact; Berechtigungsmatrix (Ticket 57) zu access; Zahl
+ * (Ticket 60) zu component.
+ */
+const FOREIGN_COMPOSE_LEAF_KINDS = [
+  'failure',
+  'weights',
+  'matrix',
+  'batch',
+  'api',
+  'database',
+  'impact',
+  'impact-tests',
+  'access',
+  'number'
+] as const
+
+type ForeignComposeLeaf = Extract<ComposeLeaf, { kind: (typeof FOREIGN_COMPOSE_LEAF_KINDS)[number] }>
+
+const isForeignComposeLeaf = (leaf: ComposeLeaf): leaf is ForeignComposeLeaf =>
+  (FOREIGN_COMPOSE_LEAF_KINDS as readonly string[]).includes(leaf.kind)
+
+function sliderLeafProblem(
+  leaf: Extract<ComposeLeaf, { kind: 'slider' }>,
+  path: string
+): Refusal<'invalid_input'> | undefined {
+  const step = leaf.step ?? 1
+  if (leaf.max <= leaf.min) return breach(`${path}/max`, 'out_of_range')
+  if ((leaf.max - leaf.min) % step !== 0) return breach(`${path}/step`, 'invalid_value')
+  return (leaf.max - leaf.min) / step > COMPOSE_LIMITS.sliderPositions ? breach(`${path}/step`, 'too_many') : undefined
+}
+
+/** Auswahl, Schritte und Ranking: eindeutige IDs, die Empfehlung einer Auswahl nennt eine ihrer Optionen. */
+function entriesLeafProblem(
+  leaf: Exclude<ComposeLeaf, ForeignComposeLeaf | { kind: 'compare' | 'slider' | 'text' | 'many' | 'single' }>,
+  path: string
+): Refusal<'invalid_input'> | undefined {
   const entries = leaf.kind === 'choice' ? leaf.options : leaf.items
   const field = leaf.kind === 'choice' ? 'options' : 'items'
   const twice = firstRepeat(entries.map((entry) => entry.id))
@@ -94,6 +101,20 @@ function leafProblem(leaf: ComposeLeaf, path: string): Refusal<'invalid_input'> 
     if (!leaf.options.some((option) => option.id === leaf.recommendedId))
       return breach(`${path}/recommendedId`, 'known_option')
   return undefined
+}
+
+/** Die Fachregel, die ein Blatt bricht: doppelte Einträge, eine fremde Empfehlung, ein schiefes Raster. */
+function leafProblem(leaf: ComposeLeaf, path: string): Refusal<'invalid_input'> | undefined {
+  if (leaf.kind === 'compare') return compareProblem(leaf, path)
+  if (leaf.kind === 'slider') return sliderLeafProblem(leaf, path)
+  if (leaf.kind === 'text') return undefined
+  if (isForeignComposeLeaf(leaf)) return breach(`${path}/kind`, 'allowed_value')
+  // Ticket 45: Mehrfach- und Einzelwahl prüfen ihre Optionen wie eine Auswahl.
+  if (leaf.kind === 'many' || leaf.kind === 'single') {
+    const repeat = firstRepeat(leaf.options.map((option) => option.id))
+    return repeat === undefined ? undefined : breach(`${path}/options/${repeat}/id`, 'unique_ids')
+  }
+  return entriesLeafProblem(leaf, path)
 }
 
 /** Der Zeitrahmen eines Plans (Ticket 43) nennt, wenn überhaupt, ein Slider-Blatt desselben Baums. */
