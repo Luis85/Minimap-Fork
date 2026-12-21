@@ -6,7 +6,7 @@ import { ribbonArea } from '../../support/shared.mjs'
 import { nordlicht } from '../../support/nordlicht.mjs'
 import { group, settingsButton, useStartState } from './ausgangslage.mjs'
 
-/** Die Knöpfe im Ribbon in ihrer Reihenfolge, Einstellungen und Ausklappen am Ende. */
+/** Die Knöpfe im Ribbon in ihrer Reihenfolge, Import & Sync, Einstellungen und Ausklappen am Ende. */
 const buttons = () => byRole('navigation', 'Bereiche').getByRole('button')
 
 nordlicht(({ openProject }) => {
@@ -22,7 +22,8 @@ nordlicht(({ openProject }) => {
       await test.step('Umgebung Nordlicht öffnen', async () => {
         await openProject()
         await expect(buttons().first()).toHaveAccessibleName(/^Workspace/)
-        await expect(buttons()).toHaveCount(9)
+        await expect(buttons()).toHaveCount(10)
+        await expect(buttons().nth(7)).toHaveAccessibleName('Import & Sync')
       })
 
       await test.step('„Studio“ vor „Workspace“ ziehen', async () => {

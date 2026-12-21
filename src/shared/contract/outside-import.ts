@@ -23,7 +23,7 @@ const paths = v.array(
   )
 )
 export const outsideImport = {
-  progress: request('outsideImport.progress', {
+  progress: request('outside-import.progress', {
     in: v.object({ id }),
     out: v.nullable(
       v.object({
@@ -39,25 +39,25 @@ export const outsideImport = {
     ),
     reads: true
   }),
-  state: request('outsideImport.state', { in: none, out: result(importStateSchema), reads: true }),
-  select: request('outsideImport.select', {
+  state: request('outside-import.state', { in: none, out: result(importStateSchema), reads: true }),
+  select: request('outside-import.select', {
     in: v.object({ kind: v.picklist(['files', 'folders', 'paths', 'repeat']), paths, id }),
     out: result(v.object({ token: id, sources: paths }))
   }),
-  scan: request('outsideImport.scan', { in: v.object({ token: id, options: importOptionsSchema }), out: result(id) }),
-  page: request('outsideImport.page', {
+  scan: request('outside-import.scan', { in: v.object({ token: id, options: importOptionsSchema }), out: result(id) }),
+  page: request('outside-import.page', {
     in: v.object({ id, offset: count }),
     out: result(v.object({ items: v.array(importItemSchema), done: v.boolean(), partial: v.boolean() })),
     reads: true
   }),
-  start: request('outsideImport.start', {
+  start: request('outside-import.start', {
     in: v.object({ id, decisions: v.array(importDecisionSchema) }),
     out: result(id)
   }),
-  control: request('outsideImport.control', {
+  control: request('outside-import.control', {
     in: v.object({ id, action: v.picklist(['cancel', 'resume', 'undo', 'discard', 'removeProfile']) }),
     out: flag
   }),
-  saveProfile: request('outsideImport.saveProfile', { in: importProfileSchema, out: flag }),
-  budget: request('outsideImport.budget', { in: v.object({ bytes: count }), out: flag })
+  saveProfile: request('outside-import.save-profile', { in: importProfileSchema, out: flag }),
+  budget: request('outside-import.budget', { in: v.object({ bytes: count }), out: flag })
 }

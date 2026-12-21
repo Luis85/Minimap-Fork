@@ -1,3 +1,4 @@
+import type { Refused } from './file-problem'
 import * as v from 'valibot'
 
 const choice = v.picklist(['ask', 'overwrite', 'skip', 'both'])
@@ -40,7 +41,7 @@ export const importReasonSchema = v.picklist([
   'conflict'
 ])
 export type ImportReason = v.InferOutput<typeof importReasonSchema>
-export type ImportResult<T> = { value: T } | { reason: ImportReason }
+export type ImportResult<T> = { value: T } | Refused<ImportReason>
 export const importItemSchema = v.object({
   source: v.string(),
   target: v.string(),

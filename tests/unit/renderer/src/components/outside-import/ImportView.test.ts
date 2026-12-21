@@ -120,9 +120,15 @@ it('sperrt die Ordnerauswahl bis zur letzten Seite und liest nach einem Zielwech
   expect(wrapper.get('[data-target="a"] input').attributes('disabled')).toBeDefined()
   finish()
   await vi.waitFor(() => expect(wrapper.get('[data-target="a"] input').attributes('disabled')).toBeUndefined())
-  await wrapper.get('[data-import="target"]').setValue('fotos')
-  expect(wrapper.find('[data-import="start"]').exists()).toBe(false)
-  await vi.waitFor(() => expect(scan).toHaveBeenCalledTimes(2))
+  vi.useFakeTimers()
+  try {
+    await wrapper.get('[data-import="target"]').setValue('fotos')
+    expect(wrapper.find('[data-import="start"]').exists()).toBe(false)
+    await vi.advanceTimersByTimeAsync(400)
+    expect(scan).toHaveBeenCalledTimes(2)
+  } finally {
+    vi.useRealTimers()
+  }
   await vi.waitFor(() => expect(wrapper.get('[data-target="a"] input').attributes('disabled')).toBeUndefined())
   wrapper.unmount()
 })
