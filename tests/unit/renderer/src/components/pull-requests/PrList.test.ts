@@ -6,9 +6,11 @@ import PrList from '@src/renderer/src/components/pull-requests/PrList.vue'
 import { usePullRequestsStore } from '@src/renderer/src/stores/pull-requests'
 import PrIntegration from '@src/renderer/src/components/pull-requests/PrIntegration.vue'
 
-const calls = vi.hoisted(() => ({ change: vi.fn(), list: vi.fn() }))
-vi.mock('@src/renderer/src/app/api', () => ({ api: { pullRequests: calls } }))
-vi.mock('@src/renderer/src/stores/work-contexts', () => ({ useWorkContextsStore: () => ({ contexts: [] }) }))
+import PullRequestQueue from '@src/renderer/src/components/workflow/PullRequestQueue.vue'
+import { useViewStore } from '@src/renderer/src/stores/view'
+import { fakeApi } from '@tests/unit/api-module'
+import { contract } from '@src/shared/contract'
+const calls = { change: vi.fn() }
 
 function item(id: string): PullRequest {
   return {
@@ -43,7 +45,8 @@ async function prepare() {
     syncedAt: null,
     invalid: 0
   }
-  calls.list.mockResolvedValue({ value: snapshot })
+  fakeApi().answer(contract.pullRequests.list, () => ({ value: snapshot }))
+  fakeApi().answer(contract.pullRequests.change, (args) => calls.change(args))
   calls.change.mockReset().mockResolvedValue({ value: snapshot })
   await store.load()
   return { store, pinia }
@@ -80,6 +83,56 @@ describe('PR-Liste', () => {
     await flushPromises()
     expect(store.problem).toBe('conflict')
     expect(store.items.map((p) => p.id)).toEqual(['a', 'b', 'c'])
+    wrapper.unmount()
+  })
+  it('verschiebt im Board mit der Tastatur nur PRs derselben Stufe', async () => {
+    const { store, pinia } = await prepare()
+    store.grouped = true
+    const before = store.snapshot!
+    const second = { ...before.items[1]!, stage: 'in-development' as const }
+    const first = before.items[0]!,
+      last = before.items[2]!
+    store.snapshot = { ...before, items: [first, second, last] }
+    calls.change.mockResolvedValue({ value: { ...before, items: [last, second, first], revision: 2 } })
+    const wrapper = mount(PrList, { global: { plugins: [pinia] } })
+    await wrapper.get('#pr-rank-c').trigger('keydown', { altKey: true, key: 'ArrowUp' })
+    await flushPromises()
+    expect(calls.change).toHaveBeenCalledWith({ revision: 1, action: { kind: 'rank', ids: ['c', 'a'] } })
+    expect(wrapper.get('#pr-rank-c').text()).toBe('1')
+    expect(wrapper.get('#pr-rank-b').text()).toBe('2')
+    expect(wrapper.get('#pr-rank-a').text()).toBe('3')
+    wrapper.unmount()
+  })
+  it('zeigt abgeschlossene PRs ohne beweglichen Griff und schützt die Textsortierung', async () => {
+    const { store, pinia } = await prepare()
+    const before = store.snapshot!
+    store.snapshot = { ...before, items: [...before.items, { ...item('d'), closed: true }] }
+    store.includeClosed = true
+    const wrapper = mount(PrList, { global: { plugins: [pinia] } })
+    expect(wrapper.findAll('.item')).toHaveLength(4)
+    expect(wrapper.findAll('button.grip')).toHaveLength(3)
+    await wrapper.get('select[aria-label="Sortierung"]').setValue('name')
+    expect(wrapper.findAll('button.grip')).toHaveLength(0)
+    expect(calls.change).not.toHaveBeenCalled()
+    wrapper.unmount()
+  })
+  it('zählt nur offene Prüffälle und führt unabhängig von der Ticketprüfung zur gefilterten PR-Liste', async () => {
+    const { store, pinia } = await prepare()
+    const first = { ...item('a'), stage: 'in-review' as const }
+    const snapshot = { ...store.snapshot!, items: [first, { ...first, id: 'b', closed: true }, item('c')] }
+    fakeApi().answer(contract.pullRequests.list, () => ({ value: snapshot }))
+    store.query = 'anderer Titel'
+    store.includeClosed = true
+    const wrapper = mount(PullRequestQueue, { global: { plugins: [pinia] } })
+    await flushPromises()
+    expect(wrapper.text()).toContain('Review (1)')
+    await wrapper.get('button').trigger('click')
+    await flushPromises()
+    expect(useViewStore().view.kind).toBe('pullRequests')
+    expect(store.filter).toBe('review')
+    expect(store.query).toBe('')
+    expect(store.includeClosed).toBe(false)
+    expect(calls.change).not.toHaveBeenCalled()
     wrapper.unmount()
   })
   it('veröffentlicht erst nach getrennter Bestätigung mit geprüftem Repository', async () => {

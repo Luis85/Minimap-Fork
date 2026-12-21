@@ -136,7 +136,8 @@ describe('KeyOverviewDialog (hotkeys-anzeigen/03)', () => {
     const mounted = mountOverview()
     await type(mounted, 'board')
     expect(mounted.wrapper.get('#key-area-board mark').text()).toBe('Board')
-    expect(mounted.wrapper.get('#key-area-board').element.closest('section')!.querySelectorAll('li')).toHaveLength(5)
+    // Mit „Nach oben“ und „Nach unten“ im Feature Backlog (workflow-board/61).
+    expect(mounted.wrapper.get('#key-area-board').element.closest('section')!.querySelectorAll('li')).toHaveLength(7)
     mounted.wrapper.unmount()
   })
 

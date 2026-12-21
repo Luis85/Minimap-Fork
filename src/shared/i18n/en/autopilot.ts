@@ -2,9 +2,42 @@ import type { AutopilotMessages } from '../de/autopilot'
 
 export const autopilot: AutopilotMessages = {
   name: 'Autopilot',
+  pr: {
+    preview: 'Check eligibility',
+    single: 'Start ticket',
+    start: 'Start selection',
+    manual: 'Manual',
+    assisted: 'Assisted',
+    automatic: 'Automatic',
+    review: 'Until review',
+    mode: 'Mode',
+    empty: 'No tickets linked',
+    free: 'Free slots',
+    held: 'Not eligible',
+    started: 'Started',
+    failed: 'Start failed',
+    previewOnly: 'Preview only, no launch',
+    unavailable: 'Handoff unavailable',
+    wrongBranch: 'PR branch or checkout unavailable',
+    inactive: 'Work context missing or inactive',
+    busy: 'Folder autopilot enabled or Git busy',
+    stale: 'State changed. Check selection again.',
+    blocked: 'PR or ticket blocked',
+    capacity: 'Not enough free slots',
+    separation: 'Review and merge remain separate decisions'
+  },
+  headlessNote: (marker: string) =>
+    'You are running without a window. If a question remains, do not wait. In the ticket under ## Comments write a new line starting with ' +
+    marker +
+    ' (exactly these words) followed by the question. Commit and push, open or update the draft PR with the question and end the run.',
+  remoteClaim: 'On another computer',
+  runningHeadless: 'running without a window',
+  syncProblem: { offline: 'offline', dirty: 'unsaved changes', diverged: 'diverged' },
   off: 'off',
   on: 'on',
   paused: 'paused',
+  cleaned: 'Worktree removed',
+  waitingReview: (count: number) => `waiting for review (${count})`,
   pausedReason: (count: number) => `${count} starts failed`,
   running: (running: number, concurrency: number) => `${running} of ${concurrency} running`,
   inColumn: (count: number, column: string) => `${count} in ${column}`,

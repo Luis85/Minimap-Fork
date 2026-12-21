@@ -38,6 +38,7 @@ import { adoptsConfigPrompts, builtinTemplates } from '../../shared/workflow/bui
 import { intoWorktree, startingTicket, sameRevision, type SelectedTicket } from './start-files'
 import type { Ticket, WorkflowConfig } from '../../shared/workflow/model'
 import { relativePath } from '../../shared/workflow/paths'
+import { headlessNote } from '../../shared/workflow/builtin-templates'
 import { fillPrompt, sessionName } from '../../shared/workflow/prompt'
 import {
   mergeTemplates,
@@ -48,7 +49,7 @@ import {
 import { ticketTarget } from '../../shared/workflow/write-plan'
 import type { EnvironmentFiles } from '../ports/environment-files'
 import type { Disposable } from '../ports/disposable'
-import type { WindowConnection } from '../ports/connection'
+import type { Connection } from '../ports/connection'
 import { lendWriter, startNewSession, type NewSessionDependencies, type StartInput } from '../sessions'
 import { DEFAULT_PROVIDER_ID } from '../../shared/agent-provider'
 import { linkStarted } from './link-started'
@@ -84,19 +85,21 @@ export interface UnattendedStartDependencies extends NewSessionDependencies, Tic
   templatesOf(environmentPath: AbsolutePath): Promise<TemplateLists>
   /** Der Zustand des Boards, für das Schreiben ins Ticket (`writeTicket`). */
   board: BoardWrite['state']
+  withoutWindow?: boolean
   language(): Language
   /**
    * Ein Fenster der Umgebung: Ihm ist die neue Session reserviert, bis es sie
    * anhängt (`beginStart`, wie bei jedem Start). Ohne Fenster startet nichts:
    * Der Autopilot lebt nur, solange eines offen ist (Q10).
    */
-  ownerOf(environmentPath: AbsolutePath): WindowConnection | undefined
+  ownerOf(environmentPath: AbsolutePath): Connection | undefined
   /** Blendet die Claude-Konfiguration für diesen Startordner `auto` aus (Q15)? */
   autoModeHidden(startFolder: string): Promise<boolean>
 }
 
 /** Nur der Wächter kennt die ausgewählte Revision und kann die Warteschlange erneut prüfen. */
 export interface TicketStartSettings extends AutopilotStartSettings {
+  pullRequest?: import('../../shared/autopilot/pull-request').PrBinding
   selection?: { hash: string; eligible(): Promise<boolean> }
   verifyCopy?: boolean
 }
@@ -147,7 +150,7 @@ interface StartPlan extends SelectedTicket {
   entry: EntryPath
   needed: EntryPath[]
   config: WorkflowConfig
-  owner: WindowConnection
+  owner: Connection
   input: Omit<StartInput, 'permissionMode'>
   stage: string | undefined
 }
@@ -199,7 +202,11 @@ async function planStart(
   const stage = sessionMove(ticket, config, templateTarget(template, config))
   if (staysInTrigger({ ticket, template, stage, config }, settings.trigger)) return early('no-move')
   const filled = fillPrompt(template.prompt, { kind: 'ticket', ticket, feature }, config, language)
-  const prompt = promptForWorktree(filled, { inWorktree: true, ticket: entry, language })
+  const prompt = promptForWorktree(deps.withoutWindow ? filled + '\n\n' + headlessNote(language) : filled, {
+    inWorktree: true,
+    ticket: entry,
+    language
+  })
   // Eine während der Vorbereitung gelöschte eigene Fassung nicht aus dem Hauptordner ersetzen.
   const needed = base === environmentPath ? [entry] : []
   if (spec !== undefined) needed.push(spec)
@@ -264,18 +271,24 @@ async function newWorktree(
   { worktrees }: Pick<UnattendedStartDependencies, 'worktrees'>,
   environmentPath: AbsolutePath,
   { entry, ticket }: Pick<StartPlan, 'entry' | 'ticket'>,
-  permitted: (folder: string) => boolean
+  permitted: (folder: string) => boolean,
+  prHead?: string
 ): Promise<{ path: string } | StartFailure> {
   const form = await worktrees.form(environmentPath, { ticket: entry, feature: ticket.feature })
   if (form.unavailable || !form.names || form.base === undefined) return early('worktree-unavailable')
   if (!permitted(form.names.path)) return denied()
-  const created = await worktrees.create(environmentPath, {
-    kind: 'new',
-    base: form.base,
-    ticket: entry,
-    feature: ticket.feature,
-    short: form.short
-  })
+  const created = await worktrees.create(
+    environmentPath,
+    {
+      kind: 'new',
+      base: prHead ?? form.base,
+      ticket: entry,
+      feature: ticket.feature,
+      short: form.short
+    },
+    undefined,
+    'autopilot'
+  )
   // Den Grund von Git nennt die Oberfläche als Wort (Q78); eine Ausgabe gibt es nicht. Halb angelegt
   // (`incomplete`, worktree-management/17) hat kein eigenes Wort: Der Lauf scheitert ohne Grund von Git.
   if ('reason' in created)
@@ -355,6 +368,7 @@ export async function startTicketUnattended(
   const found = await findWorktree(deps, environmentPath, ticketPath, settings)
   if ('reason' in found) return found
   const { existing } = found
+  if (settings.pullRequest && (existing !== undefined || !(await settings.selection?.eligible()))) return denied()
   const plan = await planStart(deps, environmentPath, ticketPath, existing, settings)
   if ('reason' in plan) return plan
   if ((await deps.ticketAvailable?.(environmentPath, plan.ticket)) === false)
@@ -366,7 +380,10 @@ export async function startTicketUnattended(
     (deps.terminalAllowed?.(environmentPath, folder, settings.model, settings.provider) ?? true)
   const { assignments } = deps.board
   if (assignments && !(await assignments.capture(environmentPath, plan.base, plan.ticket, plan.config))) return denied()
-  const place = existing === undefined ? await newWorktree(deps, environmentPath, plan, permitted) : { path: existing }
+  const place =
+    existing === undefined
+      ? await newWorktree(deps, environmentPath, plan, permitted, settings.pullRequest?.head)
+      : { path: existing }
   if ('reason' in place) return place
   return launchInWorktree(deps, environmentPath, plan, settings, {
     path: place.path,

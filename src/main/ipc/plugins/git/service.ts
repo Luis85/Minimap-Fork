@@ -11,6 +11,12 @@ import { gitFolder } from '../../../../shared/git/worktrees'
 import { pathPlatformFor, type PathPlatform } from '../../../../shared/path-containment'
 import type { Occupancy } from '../../../../shared/sessions/checkout-occupancy'
 import {
+  mainFolder,
+  reachable,
+  advanceOwned,
+  mergedIntoHead,
+  remoteClaims,
+  synchronize,
   acceptedReview,
   checkoutIdOfWorktree,
   createNativeFolders,
@@ -156,8 +162,23 @@ export function createGit(parts: GitServiceParts) {
   }
   const internals = { cli, files: gitFiles, worktrees: prepared, setupApprovals, reviews }
   // Endet mit der App: die laufenden Vorbereitungen neuer Worktrees.
-  return { git, internals, dispose: () => preparation.dispose() }
+  const automation = {
+    merged: (root: string, tip: string) => mergedIntoHead(cli, root, tip),
+    advance: advanceOwned.bind(undefined, cli),
+    sync: (root: string, active: () => boolean, links: Parameters<typeof remoteClaims>[4]) =>
+      synchronize(cli, root, (git, path, remote, base) => remoteClaims(git, path, remote, base, links), active)
+  }
+  return { git, internals, automation, dispose: () => preparation.dispose() }
 }
 
 /** Was nur der Haupt-Teil der Erweiterung Git bekommt: die rohen Ports und die Worktrees mit allem, was sie können. */
 export type GitInternals = ReturnType<typeof createGit>['internals']
+
+export type GitAutomation = ReturnType<typeof createGit>['automation']
+/** Die CLI prüft den Ordner vor dem Aufbau der Wächter und ihrer Abonnements. */
+export function gitStartChecks({ gitCli }: Pick<GitAdapters, 'gitCli'>, root: string) {
+  return {
+    mainFolder: () => mainFolder(gitCli, root),
+    reachable: () => reachable(gitCli, root)
+  }
+}

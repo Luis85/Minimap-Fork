@@ -35,13 +35,14 @@ import { useDrawerStore } from '../../stores/drawer'
 import { useSidebarStore } from '../../stores/sidebar'
 import { useViewHistoryStore } from '../../stores/view-history'
 import AppIcon from '../ui/AppIcon.vue'
-import FolderSwitcher from '../start/FolderSwitcher.vue'
 import ProjectSetup from '../setup/ProjectSetup.vue'
 
 defineProps<{ environment?: Environment | undefined }>()
 
 const interviews = useInterviewsStore()
 const t = useMessages()
+// Der Ordnerumschalter wird wie der Zähler erst in einer geöffneten Umgebung gebraucht.
+const FolderSwitcher = defineAsyncComponent(() => import('../start/FolderSwitcher.vue'))
 // Erst im Projekt braucht der Zähler die Stores der Sessions und der Erweiterungen.
 const TitleAttention = defineAsyncComponent(() => import('./TitleAttention.vue'))
 const drawer = useDrawerStore()

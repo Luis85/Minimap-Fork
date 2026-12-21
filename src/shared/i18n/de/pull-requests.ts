@@ -161,6 +161,31 @@ export const pullRequests = {
   syncPreview: 'PRs und Status von GitHub abrufen',
   awaiting: 'Ausstehend',
   newNote: 'Neue Notiz',
-  staleApproval: 'Frühere Freigabe nicht mehr gültig'
+  staleApproval: 'Frühere Freigabe nicht mehr gültig',
+  remoteActions: {
+    heading: 'GitHub · Diskussion',
+    pair: 'Mit GitHub-PR verknüpfen',
+    unpair: 'Verknüpfung lösen',
+    comment: 'GitHub-Kommentar',
+    preview: 'Kommentar vorschauen',
+    send: 'Auf GitHub senden',
+    newComment: 'Neuer Kommentar',
+    reply: 'Antwort auf Review-Kommentar',
+    pull: 'GitHub-Beschreibung verwenden',
+    push: 'Lokale Beschreibung veröffentlichen',
+    differs: 'Unterschiedliche Beschreibungen',
+    local: 'Lokal',
+    github: 'Auf GitHub',
+    confirm: 'Vorschau bestätigen',
+    cancel: 'Abbrechen',
+    refresh: 'GitHub-Stand neu laden',
+    offline: 'Kein bestätigter GitHub-Stand',
+    sent: 'GitHub-Kommentar gesendet',
+    changed: 'Änderung übernommen',
+    shared: 'Kommentar ist auf GitHub für alle mit Zugriff sichtbar',
+    account: 'Anmeldung',
+    previewPair: 'Verknüpfung prüfen',
+    prNumber: 'PR-Nummer'
+  }
 }
 export type PullRequestsMessages = typeof pullRequests
