@@ -56,6 +56,17 @@ export const useSidebarChatStore = defineStore('sidebarChat', () => {
     return { files: () => api.native.folderFiles(id), skills: () => api.native.folderSkills(id) }
   })
 
+  function applyCapabilities(result: Awaited<ReturnType<typeof api.native.capabilities>>) {
+    const options = 'value' in result ? nextOptions(result.value, draft.value.options) : undefined
+    if (!options || !('value' in result)) {
+      capabilities.value = undefined
+      // Die Regeln des Ordners erlauben keinen Agenten: ein anderes Wort als ein fehlendes Claude Code.
+      problem.value = 'reason' in result && result.reason === 'permission-required' ? 'denied' : 'unavailable'
+      return
+    }
+    capabilities.value = result.value
+    draft.value.options = options
+  }
   async function prepare(): Promise<void> {
     const current = ++generation
     checking.value = true
@@ -64,15 +75,7 @@ export const useSidebarChatStore = defineStore('sidebarChat', () => {
       if (!providers.current) await providers.load().catch(() => undefined)
       const result = await api.native.capabilities(provider.value)
       if (current !== generation) return
-      const options = 'value' in result ? nextOptions(result.value, draft.value.options) : undefined
-      if (!options || !('value' in result)) {
-        capabilities.value = undefined
-        // Die Regeln des Ordners erlauben keinen Agenten: ein anderes Wort als ein fehlendes Claude Code.
-        problem.value = 'reason' in result && result.reason === 'permission-required' ? 'denied' : 'unavailable'
-        return
-      }
-      capabilities.value = result.value
-      draft.value.options = options
+      applyCapabilities(result)
     } catch {
       if (current === generation) problem.value = 'unavailable'
     } finally {
