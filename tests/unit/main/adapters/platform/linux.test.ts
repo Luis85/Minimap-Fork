@@ -93,7 +93,7 @@ describe('Linux: claude einmal auflösen, dann direkt starten', () => {
     const platform = createLinuxPlatform(shell, direct, '/bin/bash')
 
     expect(platform.id).toBe('linux')
-    expect(await platform.findClaude()).toEqual(ok('/home/alice/.local/bin/claude'))
+    expect(await platform.locateClaude()).toEqual({ file: '/home/alice/.local/bin/claude' })
     await platform.runClaude(['agents', '--json'])
     expect(direct).toHaveBeenCalledWith(
       '/home/alice/.local/bin/claude',
