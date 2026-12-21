@@ -56,18 +56,13 @@ import { folderKey } from '../../shared/path-containment'
 import type { Session } from '../../shared/session'
 import { follow, type Follower } from '../../shared/util/follow'
 import type { Connection } from '../ports/connection'
-import { syncSchedule, syncReader } from './sync'
+import { afterTimeout, syncSchedule, syncReader } from './sync'
 import type { AutopilotDependencies } from './watcher-dependencies'
 export type { AutopilotDependencies } from './watcher-dependencies'
 import { guardStore } from './guard-store'
 
 /** So lange sammelt der Wächter Meldungen, bevor er liest. */
 const COLLECT_MS = 150
-
-const afterTimeout = (ms: number, run: () => void): (() => void) => {
-  const timer = setTimeout(run, ms)
-  return () => clearTimeout(timer)
-}
 
 /**
  * Ein beobachteter Ordner: seine Fenster, seine Lesung, der zuletzt gemeldete

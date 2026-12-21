@@ -130,3 +130,8 @@ export function syncReader(hooks: SyncHooks, root: AbsolutePath, active: () => b
     }
   }
 }
+
+export const afterTimeout = (ms: number, run: () => void): (() => void) => {
+  const timer = setTimeout(run, ms)
+  return () => clearTimeout(timer)
+}

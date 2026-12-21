@@ -167,10 +167,10 @@ async function readWorktrees(
       base,
       owner,
       state,
-      since: since[at]!,
-      ...automaticBranchOf(known.automaticBranch)
+      since: since[at]!
     }
     return withExtras(view, {
+      automaticBranch: known.automaticBranch,
       behind: await behindOf(entry, base, state, inputs),
       main: list.main,
       head: entry.head,
@@ -553,7 +553,3 @@ export function createWorktrees({ appData, rootsChanged, ...parts }: WorktreesPa
 
 /** Die Worktrees, wie `createWorktrees` sie anlegt. */
 export type Worktrees = ReturnType<typeof createWorktrees>
-
-function automaticBranchOf(automaticBranch: string | undefined) {
-  return automaticBranch ? { automaticBranch } : {}
-}
