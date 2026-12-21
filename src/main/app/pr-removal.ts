@@ -50,6 +50,11 @@ export async function recordsAtRisk(
 
 async function protectedCheckout(parts: Parts, root: AbsolutePath, path: string) {
   const { workContexts } = parts
+  // Ein von Git gemeldeter Ordner ohne eigene Projektbindung ist noch kein Arbeitsstand.
+  // Gibt es im Projekt gar keine Zuordnungen, bleibt nur die Sicherung der lokalen Records.
+  const known = await workContexts.assignments(root)
+  if (!('value' in known)) return true
+  if (!known.value.length) return recordsAtRisk(parts.files, root, gitFolder(path))
   const project = await workContexts.projectId(root)
   const linked = await workContexts.projectId(path)
   if (!('value' in project) || !('value' in linked) || project.value !== linked.value) return true
