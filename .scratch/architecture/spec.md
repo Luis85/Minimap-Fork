@@ -11,6 +11,12 @@ Teil des Epics „Software Design“ (bis 18. Dezember 2026 „Cross Cutting Con
 
 Am 18. Dezember 2026 zogen die offenen Tickets, die klar zu einem Baustein gehören, in die Bausteine des Epics „Software Design“; die Zuordnung steht in [software-design.tsv](../../docs/agents/scratch-migration/software-design.tsv), die Karten der Bausteine nennen, was hier bleibt.
 
+## Offene Architekturfragen
+
+- [Minimap als erstes Bestandsprojekt](research/minimap-bestand.html) zeigt fünf Fälle aus dem Design-Studio. Der [Anschluss an die Projektkarte aus PR #268](research/ecs-studio.md#bestehende-projekte-erschließen) beschreibt die agentische Erstanalyse.
+- [Vom Entwurf zur überprüfbaren Änderung](research/ecs-studio.md) verbindet Studio-Methoden, Whiteboards, Agenten, Ereignisse und Autopilot mit der ECS-Bibliothek und dem geplanten Marktplatz.
+- [Ein erweiterbares Entity Component System für Minimap](research/ecs.md) untersucht, wie Minimap seine eigene Bibliothek nutzt und Nutzer eingebaute Funktionen im Studio einsehen, kopieren und anpassen können.
+
 ## Spezifikationen
 
 - [Architektur](specs/architektur.md) (früher `architektur`): Die Architektur ordnet den Code von Minimap in klare Grenzen, einen Vertrag zwischen Oberfläche und Hauptprozess, Ports mit Adaptern und Tests.

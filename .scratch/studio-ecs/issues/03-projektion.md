@@ -1,0 +1,22 @@
+# 03: Sicht aus Fachquellen aufbauen
+
+**What to build:** Eine Quelle liefert Anfangsstand und Änderungen für eine Umgebung. Die abfragbare ECS-Sicht kombiniert Komponenten nach Identität und respektiert die Sichtrechte des Aufrufers.
+
+**Type:** task
+
+**Plan:** [Studio für interaktive Produktmodelle](../spec.md) · [Prüfwege](../../projektkarte/prototype/projektkarte/README.md)
+
+**Blocked by:** 02
+
+**Status:** needs-triage
+
+## Abnahmekriterien
+
+- [ ] Anfangsstand plus Änderungen ergibt dieselben Treffer wie ein Neuaufbau. Änderungen zwischen Lesen und Abonnieren gehen nicht verloren.
+  - Prüfung: critical · Neustart und laufende Aktualisierung liefern dieselbe ID-Menge · manual
+- [ ] Eine private Quelle bleibt auch über verschachtelte Verweise verborgen. Beim Schließen der Umgebung enden die Abos.
+  - Prüfung: critical · Nach dem Schließen ist die Zahl aktiver Abos null · manual
+- [ ] Der folgende Prüfweg ist mit Stand, Ergebnis und verbleibenden Grenzen dokumentiert.
+  - Prüfung: review · Konformitätstest mit zwei Quellen, vertauschten Meldungen, Lücke und Rechteentzug · manual
+
+## Comments

@@ -15,7 +15,7 @@ const emit = defineEmits<{ space: [px: number] }>()
 const frame = ref({ top: 0, height: 0 })
 const fits = ref(true)
 /** Ausgeblendet oder nicht; in der App gemerkt je Ordner (Entscheidung 21), hier nur für die Sitzung. */
-const hidden = ref(false)
+const hidden = ref(true)
 const nav = ref<HTMLElement>()
 const bars = ref<HTMLElement[]>([])
 
@@ -115,9 +115,11 @@ onBeforeUnmount(() => {
 <style scoped>
 .map-overview,
 .overview-toggle {
-  position: absolute;
-  inset-block-end: 14px;
-  inset-inline-start: 14px;
+  position: relative;
+  order: -1;
+  flex: none;
+  align-self: flex-end;
+  margin: 0 0 12px 12px;
   z-index: 5;
   background: var(--sidebar);
   border: 1px solid var(--line-strong);
@@ -190,5 +192,9 @@ onBeforeUnmount(() => {
   flex: none;
   width: 24px;
   height: 24px;
+}
+@container (max-width:760px) {
+  .map-overview,.overview-toggle {order:0;align-self:start;margin:4px 12px}
+  .lanes {max-height:100px;overflow:auto}
 }
 </style>

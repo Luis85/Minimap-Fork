@@ -442,7 +442,7 @@ watch(selected, (id) => {
 }
 
 .node.faint {
-  opacity: 0.6;
+  opacity: 0.86;
 }
 
 /* Was dich braucht, bleibt auch neben einer Auswahl lesbar. */
@@ -523,4 +523,9 @@ watch(selected, (id) => {
   color: var(--muted);
   font-size: var(--text-m);
 }
+.map-grid.out {
+  min-width: 0;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1.4fr) !important;
+}
+.map-grid.out .summary { min-width: 0; overflow-wrap: anywhere; }
 </style>

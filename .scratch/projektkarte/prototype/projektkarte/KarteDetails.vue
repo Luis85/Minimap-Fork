@@ -33,7 +33,9 @@ const tone = (item: MapNode): string | undefined => statusTone(item, props.index
       <span v-if="node.stage === 'session' && node.agent">{{ node.agent }}</span>
       <span v-if="node.stage === 'pr'">#{{ node.number }} · {{ texts.asOf(node.asOf) }}</span>
     </p>
-    <button type="button" class="button primary">{{ texts.details.open }}</button>
+    <slot>
+      <button type="button" class="button primary">{{ texts.details.open }}</button>
+    </slot>
     <section v-for="part in (['origin', 'result'] as const)" v-show="lines[part].length" :key="part">
       <h3>{{ texts.details[part] }}</h3>
       <ul>
@@ -125,7 +127,7 @@ li .status-label {
 /* Schmal: die Details unten über die ganze Breite, damit der gewählte Knoten darüber sichtbar bleibt. */
 @container (max-width: 760px) {
   .map-details {
-    position: absolute;
+    position: static;
     inset-inline: 0;
     inset-block-end: 0;
     z-index: 6;

@@ -1,0 +1,22 @@
+# 28: Lebende Dokumentation mit Standvergleich
+
+**What to build:** Modell und gesicherte Beobachtungen liefern interaktive Dokumentation mit Stand, Konfiguration, Quellen und Rückweg. Der Nutzer wechselt zwischen Entwicklung und Release.
+
+**Type:** task
+
+**Plan:** [Studio für interaktive Produktmodelle](../spec.md) · [Prüfwege](../../projektkarte/prototype/projektkarte/README.md)
+
+**Blocked by:** 05, 13, 27
+
+**Status:** needs-triage
+
+## Abnahmekriterien
+
+- [ ] Eine Änderung außerhalb der App wird nach dem Wiederöffnen erkannt. Nicht zuordenbare Änderungen bleiben sichtbar. Ein fehlender Release-Bezug ergibt unbekannt.
+  - Prüfung: standard · Eine nicht zugeordnete Änderung bleibt im Überblick · studio
+- [ ] Verschieben einer Karte lässt fachliche Belege gültig. Ein aktiver Regelwechsel betrifft nur abhängige Schritte. Export enthält dieselben Fassungen wie die Ansicht.
+  - Prüfung: standard · Ansicht und Export nennen dieselben Revisionen · studio
+- [ ] Der folgende Prüfweg ist mit Stand, Ergebnis und verbleibenden Grenzen dokumentiert.
+  - Prüfung: review · Wiederaufbau nach Offlineänderung und Wechsel zwischen zwei Commits mit lokalem Entwurf · studio
+
+## Comments

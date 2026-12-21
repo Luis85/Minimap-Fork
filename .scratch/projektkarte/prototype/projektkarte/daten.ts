@@ -4,6 +4,8 @@
  * Beim Bau zieht das Modell nach `src/shared/project-map/`; die Daten bleiben hier.
  */
 
+import workflowTickets from './workflow-tickets.json'
+
 /** Die Stufen von links nach rechts, eine Spalte je Stufe (Entscheidung 1, 8). */
 export const STAGES = ['idea', 'feature', 'ticket', 'session', 'worktree', 'pr'] as const
 export type Stage = (typeof STAGES)[number]
@@ -120,6 +122,15 @@ export function sampleMap(longNames = false): MapData {
   return {
     folded: { kosten: 12, git: 7 },
     nodes: [
+      // Die Idee ist ein Beispiel. Feature und Ticket stammen aus dem Minimap-Bestand.
+      idea('ideen/studio', 'Feedback am Prototyp behalten', 'pursued'),
+      feature('design-studio', 'Design-Studio', ['ideen/studio']),
+      ticket('design-studio', '19', 'Markierungen nach Änderungen wiederfinden', 'verify'),
+      idea('ideen/workflows', 'Abläufe mit Agenten gestalten', 'pursued'),
+      feature('workflows', 'Workflows', ['ideen/workflows']),
+      ...workflowTickets.map(item => ticket('workflows',String(item.id).padStart(2,'0'),item.title,
+        item.state === 'verify' ? 'verify' : item.state.startsWith('needs-info') ? 'clarify' :
+        item.state.startsWith('ready-') ? 'ready' : 'inbox')),
       idea('ideen/01', long('Projekt als Karte sehen'), 'pursued'),
       idea('ideen/02', 'Agenten von außen steuern', 'pursued'),
       idea('ideen/03', 'Kosten je Ticket sehen', 'pursued'),

@@ -1,0 +1,22 @@
+# 21: Kontrollfluss und Laufgrenzen abbilden
+
+**What to build:** Die ECS-Darstellung nutzt Entscheidungen der Workflow-Engine für Gateways, Parallelität, Listen, Schleifen und Aufrufaktivitäten.
+
+**Type:** task
+
+**Plan:** [Studio für interaktive Produktmodelle](../spec.md) · [Prüfwege](../../projektkarte/prototype/projektkarte/README.md)
+
+**Blocked by:** 08, 19, 20
+
+**Status:** needs-triage
+
+## Abnahmekriterien
+
+- [ ] Zwei parallele Zweige vereinigen sich erst nach beiden Ergebnissen. Ein Unterprozess zeigt Rückweg, gebundene Version und Ergebnis im Elternlauf.
+  - Prüfung: critical · Ein Zweig allein schließt die Parallelphase nicht · manual
+- [ ] Schritt-, Zeit-, Kosten- und Wiederholungsgrenzen zeigen ihre Ursache. Unbekannter Verbrauch bleibt als unbekannt sichtbar.
+  - Prüfung: critical · Jede Grenze meldet ihren Auslöser · manual
+- [ ] Der folgende Prüfweg ist mit Stand, Ergebnis und verbleibenden Grenzen dokumentiert.
+  - Prüfung: review · Integration mit parallelem Review, Schleifenlimit und nicht auflösbarem Teilprozess · manual
+
+## Comments

@@ -14,6 +14,10 @@ import KarteDetails from './KarteDetails.vue'
 import KarteListe from './KarteListe.vue'
 import KarteRaster from './KarteRaster.vue'
 import KarteUebersicht from './KarteUebersicht.vue'
+import ProduktStudio from './ProduktStudio.vue'
+import WorkflowStudio from './WorkflowStudio.vue'
+import SystemStudio from './SystemStudio.vue'
+import { studioTexts, type StudioPage } from './studio-texte'
 
 const workbench = useClickdummy()
 const t = mapTexts(workbench.language)
@@ -24,6 +28,21 @@ const index = indexMap(data)
 const view = ref<'map' | 'list'>('map')
 const zoom = ref<'out' | 'in'>('out')
 const selected = ref<string>()
+const studio = ref<StudioPage>()
+const workflow = ref(false)
+const systems = ref<InstanceType<typeof SystemStudio>>()
+const workflowTicket = ref(0)
+const hasWorkflow = computed(() => selected.value === 'workflows' || selected.value?.startsWith('workflows/'))
+const opener = ref<HTMLButtonElement>()
+const words = studioTexts(workbench.language)
+const hasStudio = computed(() => selected.value === 'design-studio' || selected.value === 'design-studio/19')
+
+function backToMap(): void {
+  workflowTicket.value = 0
+  workflow.value = false
+  studio.value = undefined
+  void nextTick(() => opener.value?.focus())
+}
 const scroller = ref<HTMLElement>()
 const overviewSpace = ref(24)
 const layout = computed(() => layoutMap(index, data, zoom.value, t.withoutIdea))
@@ -40,7 +59,17 @@ watch(
     const wanted = stateView(name, waiting.value[0]?.id)
     view.value = wanted.view
     zoom.value = wanted.zoom
-    selected.value = wanted.selected
+    selected.value = data.nodes.length ? wanted.selected : undefined
+    workflow.value = name === 'workflows' && selected.value === 'workflows'
+    void nextTick(() => {
+      if (name === 'systeme' || name === 'inventar' || name === 'zugriff' || name === 'objekte' || name === 'auftrag')
+        systems.value?.open(name)
+      else systems.value?.close()
+    })
+    studio.value =
+      hasStudio.value && (name === 'funktion' || name === 'ecs' || name === 'graph' || name === 'nachweise')
+        ? name
+        : undefined
   },
   { immediate: true }
 )
@@ -69,10 +98,45 @@ function onKey(event: KeyboardEvent): void {
 </script>
 
 <template>
-  <main class="project-map page" @keydown="onKey">
+  <SystemStudio
+    ref="systems"
+    :language="workbench.language"
+    @workflow="
+      (id) => {
+        workflowTicket = id
+        studio = undefined
+        workflow = true
+      }
+    "
+    @annotation="
+      workflow = false;
+      studio = 'graph'
+    "
+  />
+  <KeepAlive>
+    <ProduktStudio
+      v-if="studio"
+      :key="studio"
+      :start="studio"
+      :t="words"
+      @back="backToMap"
+      @systems="systems?.open('systeme', 0, words.title)"
+    />
+  </KeepAlive>
+  <KeepAlive>
+    <WorkflowStudio
+      v-if="workflow"
+      :ticket="workflowTicket || Number(selected?.split('/')[1]) || 0"
+      @systems="(id) => systems?.open('systeme', id)"
+      :language="workbench.language"
+      @back="backToMap"
+    />
+  </KeepAlive>
+  <main v-show="!studio && !workflow" class="project-map page" @keydown="onKey">
     <header>
       <div class="title-row">
         <h1 class="page-title">{{ t.title }}</h1>
+        <button type="button" class="button" @click="systems?.open('systeme')">{{ words.systems }}</button>
         <div v-if="data.nodes.length" class="actions">
           <button
             type="button"
@@ -123,13 +187,22 @@ function onKey(event: KeyboardEvent): void {
           :session-word="sessionWord"
         />
       </div>
-      <KarteDetails
-        v-if="selected"
-        v-model:selected="selected"
-        :index="index"
-        :texts="t"
-        :session-word="sessionWord"
-      />
+      <KarteDetails v-if="selected" v-model:selected="selected" :index="index" :texts="t" :session-word="sessionWord">
+        <template v-if="hasStudio || hasWorkflow" #default>
+          <div v-if="hasWorkflow" class="studio-entry">
+            <strong>{{ words.workflowTitle }}</strong>
+            <span>{{ words.workflowSummary }}</span>
+            <button ref="opener" type="button" class="button primary" @click="workflow = true">{{ words.open }}</button>
+          </div>
+          <div v-else class="studio-entry">
+            <strong v-if="selected === 'design-studio'">{{ words.title }}</strong>
+            <span>{{ words.summary }}</span>
+            <button ref="opener" type="button" class="button primary" @click="studio = 'funktion'">
+              {{ words.open }}
+            </button>
+          </div>
+        </template>
+      </KarteDetails>
       <KarteUebersicht
         v-if="view === 'map' && data.nodes.length"
         :index="index"
@@ -146,6 +219,16 @@ function onKey(event: KeyboardEvent): void {
 .project-map {
   height: 100vh;
   container-type: inline-size;
+}
+
+.studio-entry {
+  display: grid;
+  gap: 8px;
+  border-block-start: 1px solid var(--line);
+  padding-block: 14px;
+}
+.studio-entry span {
+  color: var(--muted);
 }
 
 .map-body {
@@ -168,5 +251,13 @@ function onKey(event: KeyboardEvent): void {
 
 .needs-you.status-needs-you {
   border-color: var(--amber-line);
+}
+@container (max-width:760px) {
+  .map-body {
+    flex-direction: column;
+  }
+  .map-scroll {
+    min-height: 0;
+  }
 }
 </style>

@@ -43,3 +43,8 @@ Entstanden im Grilling vom 20. Dezember 2026 (Nutzerwunsch: „a visual minimap 
 24. **Erster Schnitt:** (1) Ideen lesen, (2) Modell der Karte mit abgeleiteten Kanten aus Board, Sessions aller Anbieter und Worktrees, (3) Seite Projektkarte mit Zoom, Herkunft und Übersicht, (4) Liste, (5) Eintrag in der Statusleiste, (6) „Neue Idee“ und „Mit Idee verknüpfen“ im Feature Backlog, (7) Pull Requests auf der Karte mit `prs:` und ADR. Später: Knopf „Von GitHub aktualisieren“, Spalte Release, Entwürfe des Studios unter einer Idee, Feld im Workspace. Prüftiefe: standard für die meisten Kriterien, review für Modell und Kanten (2, 7), critical für die Seite (3) mit Abnahme durch den Nutzer.
 25. **Zoom Weit | Nah** (nach der Critique, F7): Die Zoomstufen heißen *Weit* und *Nah* (en: *Wide*, *Detail*); *Übersicht* heißt nur noch die Ecke mit Sichtfenster. Wo frühere Entscheidungen die Stufe *Übersicht* nennen, gilt *Weit*.
 26. **Ticketstatus mit Spaltennamen** (F20): Ein Ticket zeigt seinen Status mit dem Namen seiner Spalte im Board, so geschrieben wie dort („Bauen“); Sessions und Ideen behalten ihre kleingeschriebenen Wörter.
+
+## Anschluss an das Studio
+
+27. Das Feature und sein Ticket öffnen über die Details dieselbe Produktfunktion. Zurück erhält Karte oder Liste und die Auswahl. Die Umsetzung steht in [studio-ecs/14](../studio-ecs/issues/14-projektkarte.md).
+28. „Idee entwickeln“ öffnet den geführten Weg vom Objekt bis zum prüfbaren Auftrag. Die Karte bleibt lesend. Der [Clickdummy](prototype/projektkarte/README.md) und die [Review](../studio-ecs/research/review.md) dokumentieren den Versuch.

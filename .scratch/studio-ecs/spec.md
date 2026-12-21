@@ -1,0 +1,102 @@
+---
+title: "Studio für interaktive Produktmodelle"
+description: "Ideen mit Agenten in verständliche Abläufe, Objekte und prüfbare Aufträge übersetzen und das Produkt über seine Entwicklung hinweg nachvollziehen."
+epic: "software-design"
+---
+
+# Studio für interaktive Produktmodelle
+
+[Clickdummy und Prüfwege](../projektkarte/prototype/projektkarte/README.md) · [Review und Feinschliff](research/review.md) · [Architektur](../architecture/research/ecs.md) · [Produktmodell](../architecture/research/ecs-studio.md)
+
+## Bedienung
+
+Eine Designerin beschreibt eine Kundenanfrage. Sie erstellt das Objekt „Anfrage“ mit Absender, Frist und Status. In seiner Detailansicht legt sie zwei Beispiele an. Sie öffnet die Eigenschaft „Status“, folgt dem Verweis zur Aktion „Antwort anfordern“ und spielt den Fehlerfall durch. Vor der Übergabe legt sie fest, was bei einer fehlenden Frist passieren soll. Ein Entwickler öffnet die technische Sicht auf dieselben Daten. Der Orchestrator erhält einen eindeutig gebundenen Auftrag mit Akzeptanzfällen.
+
+1. Idee, Objekte, Ablauf und Übergabe sind die Einstiege. Technische Kennungen, Ereignisse und Schnittstellen sind bei Bedarf sichtbar. Alle Zustände haben ein Wort.
+2. Jedes Objekt erhält automatisch einen Index seiner sichtbaren Einträge und Ansichten zum Anlegen, Lesen, Bearbeiten und Löschen. Fachrechte, Validierung und Versionen gelten für alle Wege. Referenzierte Daten und Instanzen gehören nicht automatisch in eine Vorlage oder einen Agentenauftrag.
+3. Jede Komponente und jedes System haben eine Detailansicht. Die Oberfläche nennt sie Eigenschaften und Aktionen. Ein Nutzer kann sowohl einzelne Regeln als auch ganze Systeme in einer lokalen Kopie verändern. Navigieren bleibt ohne Schreibwirkung.
+4. Eine Vorschau nennt ihre Grundlage. Die eigene Simulation und das fremde BPMN-Beispiel sind getrennt. Beobachtete Ergebnisse, manuelle Prüfungen, Produktentscheidungen und Entwürfe behalten ihre Herkunft.
+5. Der geführte Ablauf soll vermeidbare Rückfragen verhindern. Ein Agent bereitet Änderungen mit ihren Folgen vor. Ein offener Zielkonflikt bleibt eine Frage, bis eine zuständige Person entscheidet. Jede neue Grundlage erfordert eine neue Zuordnung der Nachweise.
+6. Das ECS ist der gemeinsame Unterbau für die Ansichten. Die fachlichen Schreibwege und die Hoheit über laufende Sessions bleiben bei ihren Modulen. Das Studio nutzt dieselben Definitionen wie Erweiterungen. Kopien erhalten keine zusätzlichen Rechte.
+
+## Integration und Reihenfolge
+
+Erster vertikaler Durchstich sind 01–05, 08–12, 33 und 36–40 mit ihren Vorgängern. Er belegt die Entscheidung im laufenden Studio, die Eintragsverwaltung und den geführten Weg. Danach folgen vollständige Workflow-Anbindung, Bestandsanalyse, Zusammenarbeit und Übergabe. Die Reihenfolge pro Ticket steht unter „Blocked by“. Die Nummern sind keine lineare Baufolge. Der Marktplatz setzt eine gesonderte Entscheidung voraus.
+
+Die offenen PRs sind Abgleichpunkte. Vor der Triage jedes Anschlusses die verfügbare Fassung feststellen und fehlende Verträge benennen. Keine zweite Implementierung eines fremden Vertrags. [#268](https://github.com/MichaelKayos/Minimap/pull/268) trägt die Karte, [#163](https://github.com/MichaelKayos/Minimap/pull/163) die Abnahmen, [#115](https://github.com/MichaelKayos/Minimap/pull/115) die Laufgrenzen, [#125](https://github.com/MichaelKayos/Minimap/pull/125) die verteilte Übernahme, [#276](https://github.com/MichaelKayos/Minimap/pull/276) die Skills, [#280](https://github.com/MichaelKayos/Minimap/pull/280) den Agentenkatalog und [#288](https://github.com/MichaelKayos/Minimap/pull/288) die Ereignisse. Eigene Tickets hier betreffen jeweils die ECS-Anbindung.
+
+## Prüfbasis
+
+Alle neuen Tickets beginnen in der Triage. Der Clickdummy ist ein lokaler Entwurf. Keine simulierte Prüfung gilt als Produktabnahme. Die Implementierung folgt [Architektur](../../docs/architecture.md) und [Tracker](../../docs/agents/issue-tracker.md). Für sichtbare Änderungen gehören deutsche und englische Texte, Tastaturbedienung und ein Prüfweg in der App dazu. Für Agenten- und Laufzeitpfade werden isolierte Testdaten und Port-Adapter verwendet.
+
+## Gemeinsame Daten und sichere Ausführung
+
+- [01 · Identität und Verweise je Umgebung](issues/01-identitaet.md)
+- [02 · Komponenten und Systeme registrieren](issues/02-register.md)
+- [03 · Sicht aus Fachquellen aufbauen](issues/03-projektion.md)
+- [04 · Änderungen und Varianten speichern](issues/04-revisionen.md)
+- [05 · Ereignisse mit dem Kern verbinden](issues/05-ereignisse.md)
+- [06 · Laufzeiten erfassen und abgleichen](issues/06-runtimes.md)
+- [07 · Watcher und Abonnements bilanzieren](issues/07-watcher.md)
+- [08 · Simulation und Ereignisspur](issues/08-simulation.md)
+
+## Bibliothek, Regelgraph und Projektkarte
+
+- [09 · Studio-Bibliothek und Inspektor](issues/09-bibliothek.md)
+- [10 · Regelgraph visuell bearbeiten](issues/10-editor.md)
+- [11 · Eingebaute Entscheidung über Markierungen ausführen](issues/11-markierungen.md)
+- [12 · Kopien vergleichen und lokal aktivieren](issues/12-varianten.md)
+- [13 · Visualisierungen und Animationen ableiten](issues/13-visualisierung.md)
+- [14 · Projektkarte mit Studio verbinden](issues/14-projektkarte.md)
+- [15 · Inventar im Studio untersuchen](issues/15-inventar.md)
+
+## Workflows und Automationen
+
+- [16 · BPMN und ECS zusammenführen](issues/16-workflow-modell.md)
+- [17 · Workflow-Varianten und Veröffentlichung](issues/17-workflow-version.md)
+- [18 · Workflow-Auslöser und Wartepunkte](issues/18-workflow-ausloeser.md)
+- [19 · Menschen, Prompts und Agenten binden](issues/19-workflow-akteure.md)
+- [20 · Dienste, Git und Kompensation absichern](issues/20-workflow-dienste.md)
+- [21 · Kontrollfluss und Laufgrenzen abbilden](issues/21-workflow-steuerung.md)
+- [22 · Monitor, Journal und Wiederanlauf](issues/22-workflow-monitor.md)
+- [23 · Workflow-Austausch und Skill-Ausgabe](issues/23-workflow-austausch.md)
+
+## Vom Entwurf zur überprüfbaren Umsetzung
+
+- [24 · Visualisierung aus der Produktidee vorschlagen](issues/24-ideen.md)
+- [25 · Whiteboard-Platzierungen anbinden](issues/25-whiteboard.md)
+- [26 · Parallele Beiträge und Teamübergaben](issues/26-team.md)
+- [27 · Bestehende Projekte erschließen](issues/27-rekonstruktion.md)
+- [28 · Lebende Dokumentation mit Standvergleich](issues/28-dokumentation.md)
+- [29 · Methoden und Abnahmen versionieren](issues/29-abnahme.md)
+- [30 · Aufträge für den Autopiloten ableiten](issues/30-autopilot.md)
+- [31 · Prüfnachweise an Verhalten binden](issues/31-nachweise.md)
+- [32 · Review nach längerer Abwesenheit](issues/32-review-uebersicht.md)
+
+## Zugänge für Erweiterungen und Agenten
+
+- [33 · Gemeinsamer Operationskatalog für ECS](issues/33-operationskatalog.md)
+- [34 · Nutzererweiterungen mit ECS verbinden](issues/34-extensions.md)
+- [35 · CLI und MCP aus dem Katalog ableiten](issues/35-cli-mcp.md)
+
+## Objekte, Detailansichten und Übergabe
+
+- [36 · Objekttypen und Eigenschaften ohne Code definieren](issues/36-objekttypen.md)
+- [37 · Index und Detailseite automatisch erzeugen](issues/37-objektindex.md)
+- [38 · Einträge anlegen, bearbeiten und löschen](issues/38-eintraege.md)
+- [39 · Eigenschaften und Aktionen im Detail untersuchen](issues/39-bausteindetails.md)
+- [40 · Geführter Einstieg für Design und Technik](issues/40-einstieg.md)
+- [41 · Maschinenlesbarer Auftrag ohne stille Annahmen](issues/41-auftrag.md)
+- [42 · Vollständigkeit der vier Zugänge sichern](issues/42-paritaet.md)
+
+## Pakete und Marktplatz
+
+- [43 · Pakete exportieren und isoliert erproben](issues/43-pakete.md)
+- [44 · Paketupdates und Rückkehr verwalten](issues/44-updates.md)
+- [45 · Veröffentlichung und Vertrauen für den Marktplatz klären](issues/45-vertrauen.md)
+- [46 · Marktplatz für deklarative Pakete](issues/46-marktplatz.md)
+
+## Migration und Abnahme
+
+- [47 · Umstellung eingebauter Funktionen planen und prüfen](issues/47-migration.md)
+- [48 · Gesamtabnahme von der Idee zum Nachweis](issues/48-gesamtabnahme.md)
