@@ -2,6 +2,7 @@
 import type { AbsolutePath } from '../../../shared/brands'
 import { setup } from '../../../shared/contract/setup'
 import type { Language } from '../../../shared/i18n'
+import type { Serially } from '../../../shared/util/serially'
 import { processLanguage } from '../../../shared/i18n/current'
 import type { SetupStatus, SetupResult } from '../../../shared/setup/model'
 import { USER_SETUP_TEMPLATES_FOLDER } from '../../../shared/setup/templates'
@@ -32,6 +33,8 @@ export interface SetupParts {
   appFiles: Pick<AppFiles, 'file' | 'info'>
   registry: Pick<WindowRegistry, 'environmentOf' | 'environmentPages'>
   log: Pick<Logger, 'error'>
+  /** Die Warteschlange der Schreibvorgänge je Projekt, geteilt mit `routeWorkflows`. */
+  skillWrites: Serially
 }
 
 /** Merkt den Ordner unter `key`; die übrigen Einstellungen bleiben, wie sie sind. */
@@ -45,7 +48,7 @@ function addFolder({ settings }: Pick<SetupParts, 'settings'>, key: FolderKey, e
  * Den Skill `minimap-tickets` nur mit Haken (setup-onboarding/07).
  */
 const context = (
-  { files, appFiles }: SetupParts,
+  { files, appFiles, skillWrites }: SetupParts,
   language: Language = processLanguage(),
   ticketsSkill = false
 ): SetupContext => ({
@@ -54,7 +57,7 @@ const context = (
   language,
   sessionTemplates: sessionTemplateSeeder(files, language),
   ticketsSkill,
-  standardSkills: standardSkillFolders(files)
+  standardSkills: standardSkillFolders(files, skillWrites)
 })
 
 async function statusOf(parts: SetupParts, environmentPath: AbsolutePath): Promise<SetupStatus> {

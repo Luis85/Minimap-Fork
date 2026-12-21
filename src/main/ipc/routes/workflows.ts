@@ -6,28 +6,26 @@ import { processLanguage } from '../../../shared/i18n/current'
 import { createWorkflowLibrary, createWorkflowSkills, createWorkflowTransfer } from '../../workflows'
 import { readAgentProfile } from '../../agent-profiles'
 import type { Language } from '../../../shared/i18n'
+import type { Serially } from '../../../shared/util/serially'
 import type { AppRouter } from '../sender'
 import { environmentPathIn } from './window'
 
 export function routeWorkflows(
   router: AppRouter,
   files: EnvironmentFiles,
-  registry: Pick<WindowRegistry, 'environmentOf'>
+  registry: Pick<WindowRegistry, 'environmentOf'>,
+  serially: Serially
 ) {
   const path = environmentPathIn(registry)
   const project = (sender: Connection) => createWorkflowLibrary(files, path(sender))
-  // Eine Vergabe der Workflow- und Versionskennungen je Projekt, auch bei mehreren Fenstern.
-  const pending = new Map<string, Promise<unknown>>()
+  /**
+   * Eine Vergabe der Workflow- und Versionskennungen je Projekt, auch bei mehreren Fenstern. Dieselbe
+   * Warteschlange nimmt die Einrichtung für den Standard-Skill (`routeSetup`), damit zwei Schreibvorgänge
+   * in einen Skill-Ordner nie verschränkt laufen.
+   */
   function change<T>(sender: Connection, run: (library: ReturnType<typeof project>) => Promise<T>) {
     const root = path(sender)
-    const previous = pending.get(root) ?? Promise.resolve()
-    const result = previous.then(() => run(createWorkflowLibrary(files, root)))
-    const done = () => {
-      if (pending.get(root) === tail) pending.delete(root)
-    }
-    const tail = result.then(done, done)
-    pending.set(root, tail)
-    return result
+    return serially(root, () => run(createWorkflowLibrary(files, root)))
   }
   function transfer(sender: Connection) {
     const root = path(sender)
