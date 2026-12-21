@@ -1,13 +1,12 @@
 /**
  * Haupt-Teil der festen Kern-Erweiterung Git (architecture/130, Plan E3): Er meldet die Bereiche `git`,
  * `gitActions` und `gitBar` mit den alten Kanälen an und besitzt die Wächter von Branch und Checkout je Fenster
- * (`provides`, sie enden mit ihm), und meldet aus ihnen die Ereignisse `git.*` (`./events.ts`, architecture/131). Was Worktrees hält, mit einer laufenden Vorbereitung (`worktreeHolds`), baut
+ * (`provides`, beim ersten Gebrauch, erweiterungen/19; sie enden mit ihm), und meldet aus ihnen die Ereignisse `git.*` (`./events.ts`, architecture/131). Was Worktrees hält, mit einer laufenden Vorbereitung (`worktreeHolds`), baut
  * `routeAll` einmal für sie und die Erweiterung Worktrees: Eine Erweiterung importiert keine andere, auch nicht für
  * den Typ ihres Dienstes. `GitCli` und `GitFiles` bleiben Ports des Kerns; Anlegen und Vorbereiten von Worktrees für
  * Sessions und Autopilot bleiben bei ihren Besitzern im Zusammenbau.
  */
 import { pathPlatformFor } from '../../../../shared/path-containment'
-import { gitWithContract } from '../../../../shared/plugins/git/contract'
 import { createBranchWatch, createCheckoutWatch } from '../../../git'
 import type { ConnectionScopes } from '../../../page/connection-scope'
 import type { DialogHost } from '../../../ports/host-dialog'
@@ -20,13 +19,15 @@ import { routeGit, type WorktreeRouteParts } from './routes/git'
 import { routeGitBarAreas, type GitBarRouteParts } from './routes/git-bar-routes'
 import { gitWriterAuthorization } from './routes/git-writer'
 import type { WorktreeHoldChecks } from '../../routes/worktree-holds'
+import type { CoreContext } from '../core-context'
+import { gitWithContract } from '../../../../shared/plugins/git/contract'
 import { defineMainPlugin } from '../define'
 import { createGitEvents } from './events'
 import type { GitInternals } from './service'
 import { followLinkedCheckouts } from './worktree-checkouts'
 
-/** Was der Teil aus dem Zusammenbau braucht; `routeAll` prüft beim Übersetzen, dass es da ist. */
-interface GitParts {
+/** Was der Teil aus dem Zusammenbau braucht (`core`); `routeAll` prüft beim Übersetzen, dass es da ist. */
+interface GitCore {
   /** Die rohen Ports und die Worktrees aus dem Zusammenbau des Ports `Git` (`./service.ts`, architecture/134). */
   gitInternals: GitInternals
   pty: GitBarRouteParts['pty']
@@ -49,13 +50,14 @@ interface GitParts {
 export const gitMain = defineMainPlugin(gitWithContract, {
   // Die Wächter von Branch und Checkout je Fenster: einmal je Start, sie enden mit der Erweiterung. Was sie und der
   // Beobachter der Worktrees sehen, meldet sie als `git.*` (architecture/131).
-  provides: (parts: GitParts, _used, scope) => {
-    const events = scope.own(createGitEvents(scope))
-    scope.own(followLinkedCheckouts(parts.gitInternals.worktrees, parts.gitInternals.files, events))
-    const checkouts = scope.own(createCheckoutWatch(events))
-    return { checkouts, branches: scope.own(createBranchWatch(checkouts)) }
+  provides: (context: CoreContext<GitCore, Record<never, never>, typeof gitWithContract>) => {
+    const { core: parts, own } = context
+    const events = own(createGitEvents(context))
+    own(followLinkedCheckouts(parts.gitInternals.worktrees, parts.gitInternals.files, events))
+    const checkouts = own(createCheckoutWatch(events))
+    return { checkouts, branches: own(createBranchWatch(checkouts)) }
   },
-  routes: (router, parts, { provided }) => {
+  routes: (router, { core: parts }, { provided }) => {
     const { files: gitFiles, cli: gitCli, worktrees, setupApprovals } = parts.gitInternals
     const { registry, system } = parts
     const { scopeOf } = parts.scopes

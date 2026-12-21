@@ -52,26 +52,21 @@ export function studioMcpConfig(server: StudioServerCommand, pipe: string, token
   return `${JSON.stringify(config, null, 2)}\n`
 }
 
+/** Der Name des Servers in der Datei für `--mcp-config` (Werkzeugsatz „studio“, erweiterungen/36). */
+export const STUDIO_TOOLS_SERVER = STUDIO_SERVER
+
 /**
  * Alle Werkzeuge des Servers für `--allowedTools`, einzeln genannt wie gemessen:
  * `report_result`, die des Prüftabs (design-studio/20) und die des Dev-Browsers
  * (agent-driven-interactions/61). Die gespeicherten
  * Optionen einer Session gelten ab dem ersten Start; ob ein Prüftab-Werkzeug
- * etwas darf, entscheidet allein die Freigabe am Gateway.
+ * etwas darf, entscheidet allein die Freigabe am Gateway. Die Schalter baut
+ * `sessionToolArguments` (`shared/claude/claude-cli.ts`), nur beim ersten Start.
  */
-const STUDIO_TOOLS = [
+export const STUDIO_ALLOWED_TOOLS: readonly string[] = [
   REPORT_RESULT_TOOL,
   ...[...CHECK_TOOL_NAMES, ...DEV_TOOL_NAMES].map((name) => `mcp__${STUDIO_SERVER}__${name}`)
 ]
-
-/**
- * Die Schalter für den ersten Start einer Session, die das Studio startet
- * (Spike 06 §2.3): nur dieser Server, nur seine Werkzeuge. Beim Fortsetzen
- * fehlen sie; mit ihnen entstünde eine Kopie.
- */
-export function studioStartArguments(configPath: string): string[] {
-  return ['--mcp-config', configPath, '--strict-mcp-config', '--allowedTools', ...STUDIO_TOOLS]
-}
 
 const idOf = (prefix: 'ho' | 'an') =>
   v.pipe(

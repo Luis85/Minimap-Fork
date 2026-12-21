@@ -3,7 +3,21 @@
  * Zustand als Wort, Einstellungen aus dem Manifest, Name in der Sprache des Fensters mit Rückfall auf Englisch.
  */
 import { describe, expect, it } from 'vitest'
-import { readUserExtensions, userEntries, userRunning } from '@src/renderer/src/extensions/user-entries'
+import { readUserExtensions, userEntries, type LoadedExtension } from '@src/renderer/src/extensions/user-entries'
+
+/**
+ * Welche laufen, wie die Liste sie zeigt (`on`). Seit erweiterungen/25 rechnet das Register des Fensters die
+ * laufenden für Kern und Nutzer (Store `plugin-register`); `userEntries` rechnet mit denselben Funktionen.
+ */
+const userRunning = (
+  list: readonly LoadedExtension[],
+  switches: { disabled: readonly string[]; core: readonly string[] }
+): ReadonlySet<string> =>
+  new Set(
+    userEntries(list, { ...switches, values: {}, language: 'en' }).flatMap(({ id, state }) =>
+      state.kind === 'on' ? [id] : []
+    )
+  )
 
 const zaehler = {
   id: 'zaehler',
@@ -61,7 +75,7 @@ describe('userEntries (erweiterungen/10)', () => {
     ])
   })
 
-  it('abgeschaltet über disabledPlugins: aus; wer sie nutzt, braucht sie', () => {
+  it('abgeschaltet über den Schalter (pluginSwitches): aus; wer sie nutzt, braucht sie', () => {
     const withUses = readUserExtensions([
       { id: 'zaehler', place: 'user', state: { kind: 'ready' }, manifest: zaehler },
       {

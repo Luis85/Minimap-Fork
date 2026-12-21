@@ -654,8 +654,9 @@ export default tseslint.config(
   {
     // `packages/extension-api/types` erzeugt scripts/lib/extension-api-types.mjs aus `src/shared/` (geprüft in
     // tests/lint/typenpaket.test.ts); dort bleibt von einer Konstante, die nur ein Typ nennt, `declare const` übrig.
+    // fixtures/erweiterungen/entfernen-probe ist ein Mini-Projekt für die Probe „Entfernen“ (erweiterungen/22).
     ignores:
-      'out out-e2e out-e2e-real dist release artifacts coverage .scratch .claude/worktrees tests/lint/typbasiert-proben packages/extension-api/types'
+      'out out-e2e out-e2e-real dist release artifacts coverage .scratch .claude/worktrees tests/lint/typbasiert-proben packages/extension-api/types fixtures/erweiterungen/entfernen-probe'
         .split(' ')
         .map((folder) => `${folder}/**`)
   },

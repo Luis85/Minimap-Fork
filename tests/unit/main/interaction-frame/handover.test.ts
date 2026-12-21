@@ -68,7 +68,7 @@ async function setup(inbox: HandoverInbox | undefined, released: ReleasedGrant[]
     release,
     words: () => ({
       notice: messagesFor('de').interactions.handover.notice,
-      headings: messagesFor('de').inbox.handoffHeadings
+      headings: messagesFor('de').agentMessages.handoffHeadings
     })
   })
   const current = () => controller.book().interactions[I1]!

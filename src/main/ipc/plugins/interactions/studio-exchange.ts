@@ -23,7 +23,6 @@ interface ExchangeSources {
 const NO_SNAPSHOTS = { files: async () => ({ reason: 'missing' as const }) }
 
 export function studioExchangeOf(parts: ExchangeSources, core: ReturnType<typeof composeInteractions>) {
-  const { assignments } = parts.studioProfile
   const create = core.publication ?? core.controller
   return createStudioExchange({
     now: Date.now,
@@ -31,7 +30,8 @@ export function studioExchangeOf(parts: ExchangeSources, core: ReturnType<typeof
     files: parts.files,
     snapshots: parts.ports.interactionSnapshots?.(parts.appFiles) ?? NO_SNAPSHOTS,
     versions: (id) => core.controller.versions(id),
-    sessionOf: (environment, prototypeId) => assignments.of(environment)[prototypeId],
+    // Erst beim Austausch gelesen: Das Studio-Profil braucht nur, wer einen Stand ins Studio gibt.
+    sessionOf: (environment, prototypeId) => parts.studioProfile.assignments.of(environment)[prototypeId],
     boundCaller: (environment, session) => core.gateway.boundCaller(environment, session),
     create: (caller, request) => create.call(caller, request, new AbortController().signal),
     words: () => messages().studioExchange,

@@ -126,9 +126,13 @@ describe('Argumente eines Terminal-Starts mit dem Server (Q96)', () => {
     expect(added.filter((arg) => arg !== '--mcp-config=/d/session-1.json')).toEqual(plain)
     expect(added).toHaveLength(plain.length + 1)
     // Neben Studio und Erweiterung (eigener Server, `--strict-mcp-config`) kommt er nicht dazu.
-    expect(newSessionArguments({ folder: '', mcpConfig: '/d/s.json', interactionsConfig: '/d/i.json' })).not.toContain(
-      '--mcp-config=/d/i.json'
-    )
+    expect(
+      newSessionArguments({
+        folder: '',
+        toolConfigs: [{ server: 'studio', config: '/d/s.json', allowedTools: ['mcp__studio__report_result'] }],
+        interactionsConfig: '/d/i.json'
+      })
+    ).not.toContain('--mcp-config=/d/i.json')
   })
 })
 

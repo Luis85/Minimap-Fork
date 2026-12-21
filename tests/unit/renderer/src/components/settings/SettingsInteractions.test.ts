@@ -62,7 +62,7 @@ describe('Gruppe Entscheidungen der Seite Einstellungen (agent-driven-interactio
   })
 
   it('ist die Erweiterung aus, fehlt die Gruppe; stand ihr Abschnitt da, steht Allgemein da', async () => {
-    const wrapper = await page({ sidebarCollapsed: true, disabledPlugins: ['interactions'] })
+    const wrapper = await page({ sidebarCollapsed: true, pluginSwitches: { interactions: 'off' } })
     expect(pickOptions(wrapper)).not.toContain('Entscheidungen')
     expect(useSettingsPageStore().section).toBe('general')
     expect(wrapper.find('select[name="interactions-folder"]').exists()).toBe(false)

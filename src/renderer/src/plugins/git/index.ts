@@ -13,7 +13,6 @@ import { defineRendererPlugin } from '../define'
 
 export const gitRenderer = defineRendererPlugin(gitPlugin, {
   pages: {},
-  commands: {},
   statusItems: [GitStatusToggle],
   rightBars: [{ open: () => useGitBarStore().open, component: GitBar }],
   // Die Felder aus Git (architecture/134): Sie laden erst, wenn es eins gibt (Budget für den Einstieg, performance/02).

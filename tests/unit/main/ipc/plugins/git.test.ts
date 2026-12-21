@@ -5,7 +5,7 @@
  */
 import { readFileSync } from 'node:fs'
 import { describe, expect, it, vi } from 'vitest'
-import { mainPlugins } from '@src/main/ipc/plugins'
+import { mainPlugins, orderedMainPlugins } from '@src/main/ipc/plugins'
 import { gitMain } from '@src/main/ipc/plugins/git'
 import { absolutePath } from '@src/shared/brands'
 import { git } from '@src/shared/contract/git'
@@ -46,18 +46,20 @@ function setUp({ gitCli = {}, gitFiles = {}, ...overrides }: Record<string, unkn
     ...overrides
   }
   const owned: { dispose(): void }[] = []
-  const scope = {
+  const context = {
+    core: parts,
     own: <T extends { dispose(): void }>(resource: T): T => (owned.push(resource), resource),
     publish
   }
-  const provided = gitMain.provides!(parts, {} as never, scope as never)
-  const route = routeHarness((router) => gitMain.routes(router, parts, { provided, used: {} as never }))
+  const provided = gitMain.provides!(context as never)
+  const route = routeHarness((router) => gitMain.routes(router, context as never, { provided, used: {} as never }))
   return { approvals, owned, route }
 }
 
 describe('Haupt-Teil von Git (architecture/130)', () => {
   it('steht vorn in der Liste der Haupt-Teile, an der Stelle der Daten', () => {
-    expect(mainPlugins[0]).toBe(gitMain)
+    expect(mainPlugins.git).toBe(gitMain)
+    expect(orderedMainPlugins[0]).toBe(gitMain)
   })
 
   it('meldet die Bereiche unter den alten Kanälen an', async () => {

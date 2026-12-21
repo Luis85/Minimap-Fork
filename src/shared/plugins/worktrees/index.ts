@@ -21,6 +21,8 @@ export const worktreesPlugin = definePlugin({
   menuCommands: {},
   // Kein eigener Ribbon-Bereich: Die Worktrees stehen als Gruppe unter Arbeitsstände (M15, Ticket 74, ADR 0032).
   pages: {},
+  // Kopf und Teil unter dem Raster in der Ansicht eines Worktrees (erweiterungen/26).
+  capabilities: ['worktree-view'],
   // `worktrees.added` und `worktrees.removed` (architecture/127, `./events.ts`).
   events: worktreeEvents
 })

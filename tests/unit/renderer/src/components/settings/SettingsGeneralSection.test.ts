@@ -182,7 +182,7 @@ describe('Einstellungen › Allgemein › Ribbon (app-rahmen/85, Entscheidung 10
   })
 
   it('Bereiche einer Erweiterung, die nicht läuft, stehen nicht da', async () => {
-    const { wrapper } = await general({ disabledPlugins: ['inbox'] })
+    const { wrapper } = await general({ pluginSwitches: { inbox: 'off' } })
     expect(ribbonRows(wrapper)).not.toContain('inbox')
     expect(wrapper.find('[data-setting="ribbon-workspace"]').exists()).toBe(true)
   })
@@ -209,7 +209,7 @@ describe('Einstellungen › Allgemein › Austausch und globale Vorlagen (app-ra
   })
 
   it('ohne laufende Inbox fehlt der Unterabschnitt', async () => {
-    const { wrapper } = await general({ disabledPlugins: ['inbox'] })
+    const { wrapper } = await general({ pluginSwitches: { inbox: 'off' } })
     expect(wrapper.find('[data-setting="inbox-exchange"]').exists()).toBe(false)
     expect(wrapper.find('select[data-exchange]').exists()).toBe(false)
   })

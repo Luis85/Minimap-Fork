@@ -67,7 +67,7 @@ describe('Einstellungen im Hauptprozess (app-rahmen/50)', () => {
       closeButton: 'tray',
       ribbonOrder: [],
       ribbonHidden: [],
-      disabledPlugins: [],
+      pluginSwitches: {},
       mcpEndpointAutoStart: false,
       mcpEndpointPort: 47615,
       mcpServerExtensions: true,
@@ -91,6 +91,18 @@ describe('Einstellungen im Hauptprozess (app-rahmen/50)', () => {
     const before = onDisk()
     fresh().set('workflowLayout', 'board')
     expect(onDisk()).toEqual({ ...before, workflowLayout: 'board' })
+  })
+
+  it('ein altes disabledPlugins bleibt in der Datei; eingeschaltet bleibt die Erweiterung über einen Neustart an (erweiterungen/37)', () => {
+    writeFileSync(file(), JSON.stringify({ disabledPlugins: ['inbox', 'canvas'] }))
+    const settings = fresh()
+    expect(settings.get('pluginSwitches')).toEqual({ inbox: 'off', canvas: 'off' })
+    settings.set('pluginSwitches', { ...settings.get('pluginSwitches'), inbox: 'on' })
+    expect(onDisk()).toMatchObject({
+      disabledPlugins: ['inbox', 'canvas'],
+      pluginSwitches: { inbox: 'on', canvas: 'off' }
+    })
+    expect(fresh().get('pluginSwitches')).toEqual({ inbox: 'on', canvas: 'off' })
   })
 
   it('merkt die Wahl im Lesemenü über einen Neustart', () => {

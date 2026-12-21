@@ -1,6 +1,6 @@
 /**
  * Der Prüfweg ganz (agent-driven-interactions/62): echtes Gateway mit Testuhr, echte Prüftab-Freigaben, echtes
- * Browser-Studio mit dem Fake-Host (anhaltbar über `host.hold()`), ein Prüftab `c1` und eine Nutzeransicht `u1`
+ * Gast-Tabs (`createGuestTabs`) mit dem Fake-Host (anhaltbar über `host.hold()`), ein Prüftab `c1` und eine Nutzeransicht `u1`
  * im Fenster 1. Nur isolierte Testdaten: keine Session, kein Konto, kein Netz.
  *
  * Für `dev_refresh` (agent-driven-interactions/63) zeigen Prüftab und Nutzeransicht wahlweise eine Datei
@@ -8,7 +8,7 @@
  * kann sich beim Neuladen ändern (`onReload`). Die neue Fassung an das Fenster steht in `announced`.
  */
 import { vi } from 'vitest'
-import { createBrowserStudio, createSourceResolver } from '../../src/main/browser'
+import { createGuestTabs, createSourceResolver } from '../../src/main/chat-preview'
 import { createConnectionScopes } from '../../src/main/page/connection-scope'
 import { createCheckApprovals } from '../../src/main/studio/check-approvals'
 import { createDevVersions } from '../../src/main/studio/dev-versions'
@@ -54,7 +54,7 @@ export async function checkStack(session: SessionId, env: AbsolutePath, options:
   let stampGate: Promise<void> | undefined
   const host = fakeBrowserHost()
   host.setPage(CHECK_FIELDS)
-  const studio = createBrowserStudio({
+  const studio = createGuestTabs({
     host,
     captureStore: fakeCaptureStore(),
     tabStore: { read: vi.fn(), save: vi.fn() },

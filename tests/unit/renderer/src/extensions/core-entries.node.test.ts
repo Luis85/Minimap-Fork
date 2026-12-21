@@ -4,6 +4,7 @@ import { corePlugins } from '@src/shared/plugins'
 import { definePlugin } from '@src/shared/plugins/define'
 import { switchedOrder } from '@src/shared/plugins/order'
 import { coreEntries } from '@src/renderer/src/extensions/core-entries'
+import { probeManifest, userProbe } from '@tests/support/user-probe'
 import { hasSwitch } from '@src/renderer/src/extensions/extension-view'
 
 // Probe-Erweiterungen mit Einstellungen aus ihrem Schema (erweiterungen/07, Q18).
@@ -30,16 +31,8 @@ const probe = definePlugin({
   menuCommands: {},
   pages: {}
 })
-const user = definePlugin({
-  id: 'user-probe',
-  origin: 'user',
-  uses: ['probe'],
-  contract: {},
-  messages: { de: {}, en: {} },
-  settings: {},
-  menuCommands: {},
-  pages: {}
-})
+// Eine Nutzer-Erweiterung entsteht aus ihrem Manifest (erweiterungen/25); hier ohne Titel, wie ohne `name` im Katalog.
+const { title: _title, ...user } = userProbe(probeManifest('user-probe', { uses: ['probe'] }))
 
 describe('Einträge der Kern-Erweiterungen für die Liste (erweiterungen/07)', () => {
   it('der Systemmonitor steht mit seinem Namen aus dem Katalog, ohne Version, als „an“', () => {
@@ -53,6 +46,22 @@ describe('Einträge der Kern-Erweiterungen für die Liste (erweiterungen/07)', (
         state: { kind: 'fixed' },
         parts: 'main',
         fixed: true
+      },
+      // Das Design-Studio ist seit erweiterungen/36 eine Kern-Erweiterung, frisch an; vor dem Systemmonitor wie im Ribbon.
+      {
+        id: 'design-studio',
+        name: { de: 'Design-Studio', en: 'Design Studio' },
+        origin: 'core',
+        state: { kind: 'on' },
+        parts: 'main'
+      },
+      // Die Assistenten des Studios seit erweiterungen/31, frisch an; nach dem Studio, das sie nutzen.
+      {
+        id: 'studio-assistants',
+        name: { de: 'Assistenten des Studios', en: 'Studio assistants' },
+        origin: 'core',
+        state: { kind: 'on' },
+        parts: 'main'
       },
       {
         id: 'system-monitor',
@@ -97,6 +106,14 @@ describe('Einträge der Kern-Erweiterungen für die Liste (erweiterungen/07)', (
       {
         id: 'pull-requests',
         name: { de: 'Pull Requests', en: 'Pull requests' },
+        origin: 'core',
+        state: { kind: 'on' },
+        parts: 'main'
+      },
+      // Die Erweiterungs-Entwicklung ist seit erweiterungen/32 eine Kern-Erweiterung; hier ist keine abgeschaltet.
+      {
+        id: 'extension-development',
+        name: { de: 'Erweiterungs-Entwicklung', en: 'Extension development' },
         origin: 'core',
         state: { kind: 'on' },
         parts: 'main'

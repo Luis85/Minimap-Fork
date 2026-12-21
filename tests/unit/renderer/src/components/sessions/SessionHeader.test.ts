@@ -181,7 +181,7 @@ describe('SessionHeader', () => {
     }
     const live = await shown({ sessionId: sid('s1'), sessions: [finished] })
     expect(live.find('.terminal-decision').text()).toBe('Entscheidung Offen')
-    useSettingsStore().set('disabledPlugins', ['interactions'])
+    useSettingsStore().set('pluginSwitches', { interactions: 'off' })
     await flushPromises()
     expect(live.find('.terminal-decision').exists()).toBe(false)
     const reading = await shown({ sessionId: sid('s1'), sessions: [finished], reading: true })

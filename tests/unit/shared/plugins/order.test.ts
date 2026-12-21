@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { definePlugin } from '@src/shared/plugins/define'
-import { effectiveDisabled, startOrder, switchedOrder } from '@src/shared/plugins/order'
+import { effectiveDisabled, startOrder, switchedOff, switchedOrder } from '@src/shared/plugins/order'
 
 // Probe-Erweiterungen nur mit dem, was die Folge braucht (erweiterungen/05, Q22).
 const plugin = <const Id extends string, const U extends readonly string[]>(id: Id, uses: U) =>
@@ -72,6 +72,39 @@ describe('Abgeschaltete Erweiterungen (erweiterungen/07, Q11)', () => {
   })
 })
 
+describe('Schalter mit Vorgabe (erweiterungen/37)', () => {
+  const probe = (defaultSwitch: 'on' | 'off') =>
+    definePlugin({
+      id: 'probe',
+      defaultSwitch,
+      contract: {},
+      messages: { de: {}, en: {} },
+      settings: {},
+      menuCommands: {},
+      pages: {}
+    })
+
+  it('Vorgabe aus: nie gesetzt aus, ausdrücklich an läuft', () => {
+    expect(switchedOff([probe('off')], {})).toEqual(['probe'])
+    expect(switchedOff([probe('off')], { probe: 'on' })).toEqual([])
+    expect(switchedOrder([probe('off')], switchedOff([probe('off')], {})).states.get('probe')).toEqual({ state: 'off' })
+  })
+
+  it('ohne Vorgabe an; ausdrücklich aus ist aus', () => {
+    expect(switchedOff([plugin('a', [])], {})).toEqual([])
+    expect(switchedOff([plugin('a', [])], { a: 'off' })).toEqual(['a'])
+  })
+
+  it('eine geänderte Vorgabe erreicht einen nie gesetzten Schalter, ein gesetzter bleibt', () => {
+    expect(switchedOff([probe('on')], {})).toEqual([])
+    expect(switchedOff([probe('on')], { probe: 'off' })).toEqual(['probe'])
+  })
+
+  it('Kennungen ohne Erweiterung in der Liste (Nutzer) zählen nur mit ausdrücklichem „aus“', () => {
+    expect(switchedOff([probe('off')], { zaehler: 'off', andere: 'on' })).toEqual(['zaehler', 'probe'])
+  })
+})
+
 describe('Feste Erweiterungen (architecture/130)', () => {
   it('ein gespeichertes „aus“ für eine feste hat keine Wirkung: Sie und wer sie nutzt starten', () => {
     // Der Nutzer steht vor ihr in der Liste: Er startet trotzdem nach ihr.
@@ -86,6 +119,10 @@ describe('Feste Erweiterungen (architecture/130)', () => {
     expect(order.start).toEqual([])
     expect(order.states.get('git')).toEqual({ state: 'off' })
     expect(order.states.get('worktrees')).toEqual({ state: 'needs', missing: ['git'] })
+  })
+
+  it('ein „aus“ im Schalter der Liste gilt für eine feste nicht (erweiterungen/37)', () => {
+    expect(switchedOff([plugin('a', []), fixed('git')], { a: 'off', git: 'off' })).toEqual(['a'])
   })
 
   it('die wirksam abgeschalteten: ohne feste, unbekannte bleiben stehen', () => {

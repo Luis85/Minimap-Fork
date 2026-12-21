@@ -51,6 +51,7 @@ import { releasedGrants } from './handover'
 import { routeInteractions } from '../../routes/interactions'
 import { routeStudioExchange } from '../../routes/studio-exchange'
 import { routeStyleRules } from '../../routes/style-rules'
+import type { CoreContext } from '../core-context'
 import { defineMainPlugin, type PluginScope } from '../define'
 import { composeInteractions, placesOf, type InteractionPorts } from './parts'
 import { studioExchangeOf } from './studio-exchange'
@@ -152,7 +153,10 @@ function provideInteractions(parts: InteractionParts, { own }: PluginScope) {
     inbox: () => parts.contributions?.handoverInbox(),
     released: (interaction) => releasedGrants(core, interaction),
     release: (interaction) => core.live.release(interaction, []),
-    words: () => ({ notice: messages().interactions.handover.notice, headings: messages().inbox.handoffHeadings })
+    words: () => ({
+      notice: messages().interactions.handover.notice,
+      headings: messages().agentMessages.handoffHeadings
+    })
   })
   // Jedes Warten einer Session auf ihre Seite geht an den Behälter: die blockierende Frage eines Autopilot-Laufs (Q94).
   own({ dispose: core.controller.onWait((wait) => parts.contributions?.decisionWaits(wait)) })
@@ -178,15 +182,17 @@ function provideInteractions(parts: InteractionParts, { own }: PluginScope) {
     followUp,
     architecture,
     rules,
-    exporter
+    exporter,
+    workflowDecisions: createWorkflowDecisions({ interactionsOf: (id) => core.controller.interactionsOf(id) })
   }
 }
 
 export const interactionsMain = defineMainPlugin(interactionsWithContract, {
-  provides: (parts: InteractionParts, _used, scope) => provideInteractions(parts, scope),
-  routes: (router, parts: InteractionParts, { provided }) => ({
+  provides: (context: CoreContext<InteractionParts, Record<never, never>, typeof interactionsWithContract>) =>
+    provideInteractions(context.core, context),
+  routes: (router, { core }, { provided }) => ({
     interactions: routeInteractions(router, {
-      ...parts,
+      ...core,
       interactionFrame: provided.frame,
       adoption: provided.adoption,
       history: provided.history,
@@ -194,73 +200,74 @@ export const interactionsMain = defineMainPlugin(interactionsWithContract, {
       interactionOf: (id) => provided.controller.book().interactions[id]
     }),
     studioExchange: routeStudioExchange(router, {
-      ...parts,
+      ...core,
       exchange: provided.exchange,
       interactionOf: (id) => provided.controller.book().interactions[id]
     }),
     styleRules: routeStyleRules(router, {
-      ...parts,
+      ...core,
       rules: provided.rules,
       interactionOf: (id) => provided.controller.book().interactions[id]
     }),
     interactionAccess: routeInteractionAccess(router, {
-      ...parts,
+      ...core,
       access: provided.access,
       fileGrants: provided.fileGrants,
       networkGrants: provided.networkGrants,
       interactionOf: (id) => provided.controller.book().interactions[id]
     }),
     interactionHandover: routeInteractionHandover(router, {
-      ...parts,
+      ...core,
       handover: provided.handover,
       frame: provided.frame,
       interactionOf: (id) => provided.controller.book().interactions[id]
     }),
     interactionReport: routeInteractionReport(router, {
-      ...parts,
+      ...core,
       followUp: provided.followUp,
       frame: provided.frame,
       interactionOf: (id) => provided.controller.book().interactions[id]
     }),
     interactionArchitecture: routeInteractionArchitecture(router, {
-      ...parts,
+      ...core,
       order: provided.architecture,
       frame: provided.frame,
       interactionOf: (id) => provided.controller.book().interactions[id]
     }),
     interactionExport: routeInteractionExport(router, {
-      ...parts,
+      ...core,
       exporter: provided.exporter,
       interactionOf: (id) => provided.controller.book().interactions[id]
     }),
     interactionLinks: routeInteractionLinks(router, {
-      ...parts,
+      ...core,
       links: provided.links,
       interactions: () => Object.values(provided.controller.book().interactions),
       changed: provided.linksChanged
     }),
     interactionPins: routeInteractionPins(router, {
-      ...parts,
+      ...core,
       pins: provided.pins,
       interactions: () => Object.values(provided.controller.book().interactions),
       changed: provided.pinsChanged
     }),
     interactionLibrary: routeInteractionLibrary(router, {
-      ...parts,
+      ...core,
       library: provided.library,
       components: provided.components,
       interactionOf: (id) => provided.controller.book().interactions[id],
       changed: () => provided.broadcast(interactionLibrary.changed, {})
     })
   }),
-  contributes: ({ provided: { launch, frame, gateway, controller } }) => ({
-    ...(launch && { interactionLaunch: (run) => launch.prepare(run), interactionSessions: launch.sessions }),
-    isGuest: (page) => frame.isGuest(page),
+  contributes: {
+    interactionLaunch: ({ provided }, run) => provided.launch?.prepare(run) ?? Promise.resolve(undefined),
+    interactionSessions: ({ provided }) => provided.launch?.sessions,
+    isGuest: ({ provided }, page) => provided.frame.isGuest(page),
     // Wartende Workflow-Zweige lesen benannte Entscheidungen, nie den Speicher (Ticket 22).
-    workflowDecisions: createWorkflowDecisions({ interactionsOf: (id) => controller.interactionsOf(id) }),
+    workflowDecisions: ({ provided }) => provided.workflowDecisions,
     // Vor dem Abschalten fragen, solange eine Session über das Gateway verbunden ist (wie die Inbox mit ihren Turns);
     // nicht beim Beenden: Dort fragt der Kern schon nach den laufenden Sessions selbst.
-    switchOffWork: () => gateway.live(),
-    closing: (count) => messages().interactions.closing(count)
-  })
+    switchOffWork: ({ provided }) => provided.gateway.live(),
+    closing: (_own, count) => messages().interactions.closing(count)
+  }
 })

@@ -68,7 +68,7 @@ export interface McpToolServer {
 
 /**
  * Was der Server „extensions“ am Endpunkt braucht (mcp-server/04): die Vorlage aus dem Paket der App, die offenen
- * Umgebungen (für `X-Minimap-Folder`, Q18) und je Umgebung die eine Erweiterung (`ExtensionTools.atEndpoint`). Der
+ * Umgebungen (für `X-Minimap-Folder`, Q18) und je Umgebung die eine Erweiterung (`ExtensionToolAnswers.atEndpoint`). Der
  * Adapter dazu kommt aus den Teilen der App (`ExtensionHostAppParts.httpServer`), wie bei der Inbox.
  */
 export interface ExtensionToolsHttpParts {

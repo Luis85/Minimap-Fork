@@ -4,7 +4,7 @@
  * (architecture/130), was Worktrees hält, teilt sie mit ihr.
  */
 import { describe, expect, it, vi } from 'vitest'
-import { mainPlugins } from '@src/main/ipc/plugins'
+import { orderedMainPlugins } from '@src/main/ipc/plugins'
 import { worktreesMain } from '@src/main/ipc/plugins/worktrees'
 import { absolutePath } from '@src/shared/brands'
 import { worktrees as area } from '@src/shared/contract/worktrees'
@@ -26,22 +26,26 @@ function setUp() {
     system: { shell },
     worktreeHolds: { held: held as never }
   }
+  // Nur die Routen: Gestartet bräuchte sie Git (`uses`) und die Wächter für `worktrees.*` (architecture/127).
   const route = routeHarness((router) =>
-    worktreesMain.routes(router, parts as never, { provided: { seed: vi.fn() }, used: {} as never })
+    worktreesMain.routes(router, { core: parts } as never, { provided: { seed: vi.fn() }, used: {} as never })
   )
   return { worktrees, held, shell, route }
 }
 
 describe('Haupt-Teil der Worktrees (erweiterungen/08)', () => {
   it('steht in der Liste der Haupt-Teile, an der Stelle der Daten', () => {
-    expect(mainPlugins.map(({ plugin }) => plugin.id)).toEqual([
+    expect(orderedMainPlugins.map(({ plugin }) => plugin.id)).toEqual([
       'git',
+      'design-studio',
+      'studio-assistants',
       'system-monitor',
       'inbox',
       'canvas',
       'worktrees',
       'interactions',
-      'pull-requests'
+      'pull-requests',
+      'extension-development'
     ])
   })
 

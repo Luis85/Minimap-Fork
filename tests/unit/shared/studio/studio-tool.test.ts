@@ -5,20 +5,16 @@ import {
   fileInside,
   pipeRequestSchema,
   reportResultSchema,
-  studioMcpConfig,
-  studioStartArguments
+  STUDIO_ALLOWED_TOOLS,
+  studioMcpConfig
 } from '@src/shared/studio/studio-tool'
 
 const task = 'ho-01m9j8wh4r6m9wcn36'
 const feedback = 'an-01m9j631vryj1tbam6'
 
 describe('Schalter und Konfiguration für Claude im Terminal (S4)', () => {
-  it('nur der Server „studio“ und nur seine Werkzeuge, einzeln genannt (design-studio/20, Dev-Browser aus 61)', () => {
-    expect(studioStartArguments('C:\\daten\\studio-tool\\k.json')).toEqual([
-      '--mcp-config',
-      'C:\\daten\\studio-tool\\k.json',
-      '--strict-mcp-config',
-      '--allowedTools',
+  it('nur die Werkzeuge des Servers „studio“, einzeln genannt (design-studio/20, Dev-Browser aus 61)', () => {
+    expect(STUDIO_ALLOWED_TOOLS).toEqual([
       'mcp__studio__report_result',
       'mcp__studio__check_snapshot',
       'mcp__studio__check_expect',

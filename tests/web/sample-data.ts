@@ -333,10 +333,9 @@ export function createSampleTransport(view: WebView, language: 'de' | 'en' = 'de
   // Ohne Hauptprozess hat keine Erweiterung laufende Arbeit: Abschalten geht ohne Rückfrage (erweiterungen/08).
   answer(app.mayDisablePlugin, same(true))
   answer(app.pluginFailures, same([]))
-  // Die Gruppe „Erweiterungen“ der Einstellungen: keine Nutzer-Erweiterungen, kein abgesicherter Start, Entwicklermodus aus.
+  // Die Gruppe „Erweiterungen“ der Einstellungen: keine Nutzer-Erweiterungen, kein abgesicherter Start.
   answer(contract.userExtensions.list, same([]))
   answer(contract.userExtensions.mode, same({ safeMode: false, announce: false }))
-  answer(contract.extensionDevelopment.state, same({ on: false, here: false }))
   answer(app.language, same(language))
   answer(settings.all, sampleSettings)
   answer(environments.recent, same(recent))

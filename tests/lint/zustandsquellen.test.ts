@@ -45,6 +45,8 @@ const LISTENER_SETS: Record<string, string> = {
     'Bestätigte Transaktionen der Arbeitsstände an ihre Ansichten (announceSettled), ein Zustand je Stand.',
   'src/main/work-contexts/events.ts':
     'Geänderte Fakten eines Arbeitsstands (FactChange) an die Ansage der bestätigten Transaktionen; nicht im Katalog.',
+  'src/main/ipc/plugins/extension-host.ts':
+    'Wer auf die Verbindung des Hosts wartet (callCapability) und wer die laufenden Haupt-Teile hört (onParts, Stellvertreter der Fähigkeiten, erweiterungen/35); ein Zustand der Aufsicht, kein Ereignis des Katalogs.',
   'src/main/workflow/watch.ts':
     'Wächter der lokalen Vorlagen, die mehrere Fenster teilen; Rückrufe eines Wächters, keine Meldungen.'
 }

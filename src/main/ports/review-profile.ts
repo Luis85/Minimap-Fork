@@ -9,7 +9,7 @@ import type { EvidenceReply } from '../../shared/workflow/point-evidence'
 import type { ReviewNotes, reviewNotesReply } from '../../shared/workflow/review-notes'
 import { returnSnapshot } from '../../shared/workflow/return-history'
 import { inboxIdSchema } from '../../shared/agent-inbox/model'
-import { reviewQuestion } from '../../shared/agent-inbox/review-thread'
+import { reviewLink as workflowLink } from '../../shared/workflow/review-thread'
 
 export const independentEntry = v.object({
   head: v.string(),
@@ -25,13 +25,9 @@ export type ReviewEntry = v.InferOutput<typeof independentEntry>
 
 export const reviewKey = (root: string, path: string) => JSON.stringify([root, path])
 
-export const reviewLink = v.object({
-  threadId: inboxIdSchema,
-  chatId: v.optional(inboxIdSchema),
-  pending: v.optional(reviewQuestion),
-  last: v.optional(inboxIdSchema)
-})
-export type ReviewLink = v.InferOutput<typeof reviewLink>
+/** Die Verknüpfung des Workflows (`reviewLink`, erweiterungen/27) und die zuletzt gesendete Nachricht der Inbox. */
+export const storedReviewLink = v.object({ ...workflowLink.entries, last: v.optional(inboxIdSchema) })
+export type StoredReviewLink = v.InferOutput<typeof storedReviewLink>
 
 const marker = v.array(v.object({ line: v.string(), count: v.pipe(v.number(), v.safeInteger(), v.minValue(1)) }))
 export const returnLedger = v.object({
@@ -92,6 +88,6 @@ export interface ReviewProfile {
     path: string,
     change?: (before: Extract<EvidenceReply, { entries: unknown }>) => EvidenceReply
   ): EvidenceReply
-  links(root: string): { links: Map<string, ReviewLink>; broken: Set<string> } | undefined
-  saveLink(root: string, path: string, link: ReviewLink): boolean
+  links(root: string): { links: Map<string, StoredReviewLink>; broken: Set<string> } | undefined
+  saveLink(root: string, path: string, link: StoredReviewLink): boolean
 }

@@ -30,7 +30,7 @@ import type { Connection } from '../ports/connection'
 import { DESIGN_SETTINGS_FILE, readDesignSettings } from './design-systems-default'
 import { findUnsetDesignFiles } from './design-systems-discover'
 import { readDesignSystems, writeTokens, type WorktreeOf } from './design-systems-read'
-import { STUDIO_FOLDER } from './read'
+import { STUDIO_FOLDER } from '../../shared/studio/folder'
 import { tokensById, type TokenBlocks } from './token-blocks'
 import { switchesEnvironment } from './environment-switch'
 

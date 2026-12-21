@@ -30,14 +30,13 @@ import { nativeMail } from './native-mail'
 import { nativeGit } from './native-git'
 import { nativeReferences } from './native-references'
 import { sessionDialogs } from './sessionDialogs'
+import { agentDefaults } from './agentDefaults'
 import { setup } from './setup'
 import { settingsPage } from './settings-page'
 import { extensions } from './extensions'
 import { sessionFilters } from './session-filters'
 import { sidebar } from './sidebar'
 import { start } from './start'
-import { studio } from './studio'
-import { studioDev } from './studio-dev'
 import { status } from './status'
 import { workflow } from './workflow'
 import { workflows } from './workflows'
@@ -47,6 +46,7 @@ import { keyOverview } from './key-overview'
 import { workContextsEn } from './work-context-catalog'
 import { environmentFile } from './environment-file'
 import { mcpServer } from './mcp-server'
+import { agentMessages } from './agent-messages'
 import { costs } from './costs'
 import { costPrices } from './cost-prices'
 import { corePlugins } from '../../plugins'
@@ -59,6 +59,7 @@ export const en: Messages = {
   nativeGit,
   nativeReferences,
   providerSettings,
+  agentMessages,
   nativePlan,
   nativeOptions,
   nativeChat,
@@ -97,6 +98,7 @@ export const en: Messages = {
   environment,
   files,
   sessionDialogs,
+  agentDefaults,
   workflow,
   workflows,
   workspace,
@@ -105,8 +107,6 @@ export const en: Messages = {
   settingsPage,
   extensions,
   sessionFilters,
-  studio,
-  studioDev,
   search,
   keyOverview,
   environmentFile,

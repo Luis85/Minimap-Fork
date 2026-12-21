@@ -109,7 +109,7 @@ Datei: `zitat-ins-feedback.e2e.mjs`
 7. `.minimap/studio/ideas/` → v2 trägt genau Rückmeldung und Zitat, ohne ANFANG77, ENDE77 und Kürzel77.
 8. „Research“, die Notiz öffnen → ihr Wortlaut ist unverändert.
 
-Ein entferntes Zitat bleibt aus der Version: prüft der Komponententest in `tests/unit/renderer/src/components/studio/StudioIdeas.test.ts`.
+Ein entferntes Zitat bleibt aus der Version: prüft der Komponententest in `tests/unit/renderer/src/components/studio-assistants/StudioIdeas.test.ts`.
 
 ## 6. Persona anlegen und bearbeiten
 

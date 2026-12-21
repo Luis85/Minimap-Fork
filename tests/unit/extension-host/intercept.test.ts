@@ -28,12 +28,13 @@ const manifest = (id: string) => ({
   messages: { en: {} }
 })
 
-async function hosted(modules: Record<string, { activate?: (context: ExtensionContext) => unknown }>) {
+/** `start`: Der Kern lässt die Instanzen gleich starten (`parts`, erweiterungen/19); ohne starten sie beim ersten Gebrauch. */
+async function hosted(modules: Record<string, { activate?: (context: ExtensionContext) => unknown }>, start = true) {
   const { port1, port2 } = channelMain()
   cleanups.push(() => (port1.close(), port2.close()))
   const core = fakeCore(portStream(port1), {
     [extensionHost.parts.channel]: () =>
-      Object.keys(modules).map((key) => ({ key, manifest: manifest(key), code: key })),
+      Object.keys(modules).map((key) => ({ key, manifest: manifest(key), code: key, start })),
     [events.subscribe.channel]: () => ({ refused: [] })
   })
   const connected = await connectFrames(portStream(port2), { build: 'build-1' })
@@ -119,6 +120,19 @@ describe('Eingreifer im Erweiterungs-Host', () => {
     off?.()
     ask(1, 'wache')
     await vi.waitFor(() => expect(replies()).toEqual([{ call: 1, answer: { output: { allow: true } } }]))
+  })
+
+  it('noch nicht gestartet, startet die Frage die Instanz und beantwortet sie dann (erweiterungen/19)', async () => {
+    const { ask, replies, entered } = await hosted(
+      { wache: { activate: ({ api }) => void api.workflows.intercept('task', () => ({ reject: 'gesperrt' })) } },
+      false
+    )
+    await new Promise((resolve) => setTimeout(resolve, 20))
+    expect(entered()).toEqual([])
+    ask(1, 'wache')
+    await vi.waitFor(() => expect(replies()).toEqual([{ call: 1, answer: { output: { reject: 'gesperrt' } } }]))
+    // Vor `activate` und vor dem Handler sagt er, wem ein Absturz gälte.
+    expect(entered()).toEqual([{ key: 'wache' }, { key: 'wache' }])
   })
 
   it('während activate noch läuft, wartet die Antwort auf die Anmeldung, statt zu erlauben', async () => {

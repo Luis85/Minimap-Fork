@@ -8,8 +8,6 @@ import { sessionIdFrom } from '../brands'
 import type { Failure } from '../failure'
 import type { Messages } from '../i18n'
 import type { AttachId, ListedAgent, ShellResult, StartInput } from '../sessions/provider-io'
-import { extensionToolsStartArguments } from '../extension-tools/tools'
-import { studioStartArguments } from '../studio/studio-tool'
 
 export type { AttachId, ListedAgent, ShellResult, StartInput } from '../sessions/provider-io'
 import { stripVTControlCharacters } from '../terminal/vt-control'
@@ -96,15 +94,31 @@ export function isAttachHelp(output: string): boolean {
  * die zusätzliche Datei, rein additiv (Terminal-Sessions sind der Pro-Modus, ohne Einschränkungen).
  */
 function interactionsArguments(input: StartInput): string[] {
-  if (!input.interactionsConfig || input.mcpConfig || input.extensionToolsConfig) return []
+  if (!input.interactionsConfig || input.toolConfigs?.length) return []
   return [`--mcp-config=${input.interactionsConfig}`]
 }
 
 /**
- * Argumente für `claude --bg`. Ohne Wahl fehlt der Schalter. Mit `mcpConfig` nur der Server „studio“, mit
- * `extensionToolsConfig` nur der Server „extensions“ (erweiterungen/17); ohne beide kein MCP-Schalter. Mit
+ * Die Schalter für die Werkzeugsätze eines ersten Starts (`session-tools`, erweiterungen/32): nur ihre Server, nur
+ * ihre Werkzeuge (`--strict-mcp-config`). Die Konfiguration von Claude Code bleibt unberührt; beim Fortsetzen gelten
+ * die gespeicherten. Ohne Werkzeugsatz kein Schalter.
+ */
+export function sessionToolArguments(configs: StartInput['toolConfigs']): string[] {
+  if (!configs?.length) return []
+  return [
+    '--mcp-config',
+    ...configs.map(({ config }) => config),
+    '--strict-mcp-config',
+    '--allowedTools',
+    ...configs.flatMap(({ allowedTools }) => allowedTools)
+  ]
+}
+
+/**
+ * Argumente für `claude --bg`. Ohne Wahl fehlt der Schalter. Die Werkzeugsätze aus `toolConfigs` („studio“,
+ * „extensions“; erweiterungen/17, 32 und 36); ohne sie kein MCP-Schalter. Mit
  * `interactionsConfig` kommt `minimap-interactions` nur hinzu (Q96): Terminal-Sessions bleiben ohne Einschränkungen,
- * keine Werkzeugliste, kein Modus, die Server des Nutzers bleiben. Nicht neben Studio oder „extensions“.
+ * keine Werkzeugliste, kein Modus, die Server des Nutzers bleiben. Nicht neben einem Werkzeugsatz.
  */
 export function newSessionArguments(input: StartInput): string[] {
   // Ein Nullzeichen passt in keinen Befehl.
@@ -118,9 +132,8 @@ export function newSessionArguments(input: StartInput): string[] {
     ...option('--permission-mode', input.permissionMode),
     // `-n` in der Langform: Mit „=“ gilt auch ein Name mit „-“ am Anfang als Name.
     ...option('--name', clean(input.name).trim()),
-    // Nur beim ersten Start einer Session aus dem Studio; Fortsetzen geht ohne (Spike 06 §2.3).
-    ...(input.mcpConfig ? studioStartArguments(input.mcpConfig) : []),
-    ...(input.extensionToolsConfig && !input.mcpConfig ? extensionToolsStartArguments(input.extensionToolsConfig) : []),
+    // Nur beim ersten Start, etwa aus dem Studio („studio“); Fortsetzen geht ohne (Spike 06 §2.3).
+    ...sessionToolArguments(input.toolConfigs),
     // Arbeitsstand-Zugang (Ticket 69): nur dazu, ohne `--strict-mcp-config`; die Server des Nutzers bleiben.
     ...option('--mcp-config', input.workContextConfig),
     ...interactionsArguments(input)

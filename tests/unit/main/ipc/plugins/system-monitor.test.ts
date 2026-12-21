@@ -43,7 +43,7 @@ function setUp() {
 
 describe('Haupt-Teil des Systemmonitors (erweiterungen/04)', () => {
   it('steht in der Liste der Haupt-Teile', () => {
-    expect(mainPlugins.map(({ plugin }) => plugin.id)).toContain('system-monitor')
+    expect(Object.values(mainPlugins).map(({ plugin }) => plugin.id)).toContain('system-monitor')
   })
 
   it('misst mit den Ports aus dem Zusammenbau, sobald ein Fenster das Abo beginnt', async () => {
@@ -64,11 +64,11 @@ describe('Haupt-Teil des Systemmonitors (erweiterungen/04)', () => {
     await vi.advanceTimersByTimeAsync(0)
     expect(processMetrics.measured).toBe(1)
 
-    settings.set('disabledPlugins', ['system-monitor'])
+    settings.set('pluginSwitches', { 'system-monitor': 'off' })
     await vi.advanceTimersByTimeAsync(10_000)
     expect(processMetrics.measured).toBe(1)
 
-    settings.set('disabledPlugins', [])
+    settings.set('pluginSwitches', {})
     await route.call(monitor.watch, undefined, page)
     await vi.advanceTimersByTimeAsync(0)
     expect(processMetrics.measured).toBe(2)
@@ -125,12 +125,12 @@ describe('Ereignis system-monitor.pressure-changed (architecture/127)', () => {
     processMetrics.memory = used(50)
     await route.call(monitor.watch, undefined, page)
     await vi.advanceTimersByTimeAsync(0)
-    settings.set('disabledPlugins', ['system-monitor'])
+    settings.set('pluginSwitches', { 'system-monitor': 'off' })
     processMetrics.memory = used(97)
     await vi.advanceTimersByTimeAsync(10_000)
     expect(events.events).toEqual([])
 
-    settings.set('disabledPlugins', [])
+    settings.set('pluginSwitches', {})
     await route.call(monitor.watch, undefined, page)
     await vi.advanceTimersByTimeAsync(0)
     expect(events.events).toEqual([])

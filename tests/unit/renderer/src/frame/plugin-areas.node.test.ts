@@ -16,10 +16,11 @@ import type { SessionId } from '@src/shared/brands'
 import { de } from '@src/shared/i18n/de'
 import type { RibbonArea } from '@src/shared/ribbon-areas'
 
-vi.mock('@src/shared/plugins', async () => (await import('@tests/support/ribbon-probe')).withRibbonProbe())
+vi.mock('@src/shared/plugins', async () => (await import('@tests/support/ribbon-probe')).withBothProbes())
 
 // Mit leerer Liste der Kern-Erweiterungen kennt der Typ die Probe nicht.
 const probe = 'probe' as RibbonArea
+const list = 'list-probe' as RibbonArea
 const texts = de.sidebar.ribbon
 const goState: GoState = {
   covered: false,
@@ -33,9 +34,7 @@ const sources: CountSources = {
   sessions: [],
   features: 0,
   runs: 0,
-  panes: 0,
-  prototypes: 0,
-  openNotes: 0
+  panes: 0
 }
 
 describe('Ribbon-Bereich einer Erweiterung in der Oberfläche (erweiterungen/18)', () => {
@@ -92,5 +91,19 @@ describe('Ribbon-Bereich einer Erweiterung in der Oberfläche (erweiterungen/18)
     expect(areaCounts(word)[probe]).toEqual({ text: '4 neu', spoken: true })
     expect(ribbonBadges(word)).toEqual({})
     expect(areaCounts({ ...sources, plugins: { [probe]: {} } })[probe]).toBeUndefined()
+  })
+
+  it('ohne Übersicht (`overview: false`): ein Klick und „Gehe zu“ zeigen nur die Liste mit dem Fokus darin', () => {
+    expect(hasOverview(list)).toBe(false)
+    expect(chooseArea(list, 'workspace')).toEqual({ do: 'show', area: 'list-probe', overview: false })
+    expect(planGo(list as GoCommand, goState)).toEqual({ do: 'area', area: 'list-probe', overview: false, focus: true })
+    expect(headingLink(list, { kind: 'grid', sessionOpen: false })).toBeUndefined()
+  })
+
+  it('Zähler als bloße Zahl (`count`): ohne Ton, nicht gesprochen, ohne Zahl auf dem Symbol; 0 zeigt nichts', () => {
+    const counted = { ...sources, plugins: { [list]: { count: 2 } } }
+    expect(areaCounts(counted)[list]).toEqual({ text: '2', spoken: false })
+    expect(ribbonBadges(counted)).toEqual({})
+    expect(areaCounts({ ...sources, plugins: { [list]: { count: 0 } } })[list]).toBeUndefined()
   })
 })

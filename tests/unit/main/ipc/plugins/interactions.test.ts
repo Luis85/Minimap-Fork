@@ -79,7 +79,7 @@ function setUp({ tool = true, enabled = true, extra = {} as Record<string, unkno
     opener: { recentEnvironments: () => [] },
     worktrees: { rootsOf: () => [] },
     scopes: createConnectionScopes(() => {})
-  } as unknown as Parameters<typeof interactionsMain.routes>[1]
+  } as unknown as Parameters<typeof interactionsMain.routes>[1]['core']
   const contributions = createPluginContributions({ error: vi.fn() })
   const settings = createSettings({ store: jsonSettings(fakeAppData()), broadcast: vi.fn(), log })
   // Die globale Vorgabe `interactionsDefault` (Ticket 10) liest der Teil aus den Einstellungen; den Behälter wie im
@@ -106,7 +106,7 @@ async function connectedRun(given: ReturnType<typeof setUp>, asked: object = que
 
 describe('Haupt-Teil der Interaktionsseiten', () => {
   it('steht in der Liste der Haupt-Teile', () => {
-    expect(mainPlugins.map(({ plugin }) => plugin.id)).toContain('interactions')
+    expect(Object.keys(mainPlugins)).toContain('interactions')
   })
 
   it('meldet jeden Kanal des Bereichs `interactions` genau einmal an', () => {
@@ -167,7 +167,7 @@ describe('Haupt-Teil der Interaktionsseiten', () => {
       kind: 'open',
       cause: 'missing'
     })
-    given.settings.set('disabledPlugins', ['interactions'])
+    given.settings.set('pluginSwitches', { interactions: 'off' })
     expect(given.contributions.workflowDecisions()).toBeUndefined()
     await prepared?.release()
   })
@@ -185,14 +185,14 @@ describe('Haupt-Teil der Interaktionsseiten', () => {
     const kept = structuredClone(given.files.get(APP_FILES.interactions))
     expect(kept).toBeDefined()
 
-    given.settings.set('disabledPlugins', ['interactions'])
+    given.settings.set('pluginSwitches', { interactions: 'off' })
     expect(await given.contributions.interactionLaunch(run)).toBeUndefined()
     expect(given.contributions.isGuest({ pageId: 1 })).toBe(false)
     expect(await ask(3)).toEqual({ id: 3, reason: 'unauthorized' })
     expect(given.files.get(APP_FILES.interactions)).toEqual(kept)
 
     // Wieder eingeschaltet liest die Erweiterung die gespeicherte Frage neu.
-    given.settings.set('disabledPlugins', [])
+    given.settings.set('pluginSwitches', { interactions: 'on' })
     const items = await given.route.call(interactions.items, undefined, fakePage(1))
     expect(items.map((item) => item.state)).toEqual(['pending'])
     expect(await given.contributions.interactionLaunch(run)).toBeDefined()

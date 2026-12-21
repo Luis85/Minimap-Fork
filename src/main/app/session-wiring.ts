@@ -1,4 +1,11 @@
-import { createSessions, sessionActions, type Sessions } from '../sessions'
+import type { SessionId } from '../../shared/brands'
+import {
+  createSessions,
+  sessionActions,
+  sessionToolsWaker,
+  type SessionToolsRegister,
+  type Sessions
+} from '../sessions'
 
 type SessionOptions = Parameters<typeof createSessions>[0]
 type ActionOptions = Parameters<typeof sessionActions>[1]
@@ -28,7 +35,12 @@ type OwnSessionOptions = Omit<
   | 'removedWorktreesOf'
   | 'sessionCwdsChanged'
 >
-type OwnActionOptions = Omit<ActionOptions, keyof Shared | 'terminals' | 'worktrees'>
+/** `sessionTools`: die Anbieter von `session-tools`; vor jedem Fortsetzen fragt `wake` sie alle (erweiterungen/36). */
+type OwnActionOptions = Omit<ActionOptions, keyof Shared | 'terminals' | 'worktrees' | 'wake'> & {
+  sessionTools?: SessionToolsRegister | undefined
+  /** Danach ein neues Token für `minimap-interactions` (Q96); ohne Erweiterung leert der Behälter die Datei (R5). */
+  wakeInteractions?: ((sessionId: SessionId) => Promise<void>) | undefined
+}
 
 /**
  * Die Sessions und die Bündel für Fortsetzen, Beenden, Umbenennen und Archivieren: Terminals und Worktrees
@@ -51,5 +63,11 @@ export function wireSessions(
     removedWorktreesOf: worktrees.removedOf,
     sessionCwdsChanged: worktrees.sessionsChanged
   })
-  return { sessions, actions: sessionActions(sessions, { ...common, ...action, terminals, worktrees }) }
+  const { sessionTools, wakeInteractions, ...actionParts } = action
+  const tools = sessionToolsWaker(sessionTools)
+  const wake = async (sessionId: SessionId): Promise<void> => {
+    await tools(sessionId)
+    await wakeInteractions?.(sessionId)
+  }
+  return { sessions, actions: sessionActions(sessions, { ...common, ...actionParts, wake, terminals, worktrees }) }
 }

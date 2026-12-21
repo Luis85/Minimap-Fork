@@ -82,7 +82,6 @@ describe('Gehe zu: Befehle aus dem Menü und über Kürzel', () => {
       'workspace',
       'inbox',
       'workflows',
-      'worktrees',
       'studio',
       'nextNeedsYou',
       'splitRight',

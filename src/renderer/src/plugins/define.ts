@@ -1,10 +1,11 @@
 /**
  * Der Renderer-Teil einer Kern-Erweiterung (erweiterungen/03, Architektur §2, Spike 02): je Seite der Erweiterung
- * ihre Komponente und je Befehl des Fensters eine Fabrik für seinen Handler. Ohne Vue: Der Rahmen
+ * ihre Komponente und ihre Beiträge zu den Behältern des Rahmens. Befehle des Fensters sind Daten (`opens`,
+ * erweiterungen/19); vor dem Gebrauch läuft kein Code der Erweiterung außer ihrer Beschreibung. Ohne Vue: Der Rahmen
  * (`components/frame/MainPages.vue`, `EnvironmentView.vue`) setzt die Teile ein; nur er importiert diesen Ordner
  * (Zone `renderer-plugins`). Symbole der Befehle stehen in den Daten (`icon` in `src/shared/plugins/define.ts`).
  */
-import type { AgentProfile } from '../../../shared/agent-profiles/model'
+import type { ImplOf, RendererCapabilityName } from '../../../shared/capabilities'
 import { nameIn, type Plugin } from '../../../shared/plugins/define'
 import {
   mergeSlots,
@@ -14,8 +15,7 @@ import {
   type PluginPanes,
   type RightBar,
   type StudioOfferPart,
-  type TerminalSessionParts,
-  type WorktreeViewParts
+  type TerminalSessionParts
 } from '../frame/plugin-slots'
 import type { PluginAreaCount } from '../frame/ribbon-counts'
 import type { SearchSource } from '../search/app-search'
@@ -26,9 +26,13 @@ import type { SearchSource } from '../search/app-search'
  */
 export type PageLoader = { readonly component: object } | { readonly load: () => Promise<{ default: object }> }
 
-/** Die Befehle der Erweiterung, die ans Fenster gehen. */
-type WindowCommands<P extends Plugin> = {
-  [K in keyof P['menuCommands']]: P['menuCommands'][K] extends { window: true } ? K : never
+/** Die Befehle der Erweiterung, die ans Fenster gehen, ohne Seite in `opens`: Ihren Handler bringt der Teil mit. */
+type HandledCommands<P extends Plugin> = {
+  [K in keyof P['menuCommands']]: P['menuCommands'][K] extends { window: true; opens: string | object }
+    ? never
+    : P['menuCommands'][K] extends { window: true }
+      ? K
+      : never
 }[keyof P['menuCommands']] &
   string
 
@@ -40,12 +44,16 @@ interface RendererPlugin<P extends Plugin = Plugin> {
   /** Je Seite der Erweiterung ihre Komponente; fehlt eine, scheitert die Typprüfung. */
   readonly pages: { readonly [K in keyof P['pages']]: PageLoader }
   /**
-   * Je Befehl des Fensters eine Fabrik für den Handler, im Setup der Umgebung im Effekt-Bereich der Erweiterung
-   * gerufen (darf Composables nutzen, `usePluginScopes`); fehlt einer, scheitert die Typprüfung.
-   * @unstable Composables des Kerns (etwa `useSidebarActions().openPage`) bis API v1 (erweiterungen/09); nur für
-   * Kern-Erweiterungen (`docs/breaking-changes.md`, erweiterungen/04).
+   * Je Seite der Erweiterung die rechte Seitenleiste, solange der Hauptbereich sie zeigt (erweiterungen/30): statt der
+   * Vorgabe des Rahmens (`RightSidebarContent.vue`). Ohne Eintrag, oder läuft die Erweiterung nicht, die Vorgabe.
    */
-  readonly commands: { readonly [K in WindowCommands<P>]: () => () => void }
+  readonly pageAside?: { readonly [K in keyof P['pages']]?: PageLoader }
+  /**
+   * Je Befehl des Fensters ohne `opens` eine Fabrik für den Handler, im Bereich der Erweiterung gerufen (darf
+   * Composables nutzen, `usePluginScopes`); die Interaktionsseiten: „Nächste Entscheidung“. Befehle mit `opens` baut
+   * der Rahmen (`opensCommands`). Nur für Kern-Erweiterungen (`docs/breaking-changes.md`, erweiterungen/04).
+   */
+  readonly commands?: { readonly [K in HandledCommands<P>]: () => () => void }
   /**
    * Behälter für Beiträge an Stellen des Rahmens (erweiterungen/05): genau die, an denen heute die Inbox hängt,
    * jeweils an ihrem Platz. Komponenten als `object` wie bei den Seiten.
@@ -70,6 +78,7 @@ interface RendererPlugin<P extends Plugin = Plugin> {
   /**
    * Je Ribbon-Bereich der Erweiterung seine Liste in der Seitenleiste (erweiterungen/18), unter der Kopfzeile mit
    * dem Namen aus den Daten (`SidePanel.vue`). Die Komponente bietet `focusList()` für „Gehe zu“ und die Schublade.
+   * Gleich geladen (die Komponente) oder erst beim Zeigen (`{ load }` wie eine Seite, das Studio, erweiterungen/36).
    */
   readonly sidebarLists?: { readonly [K in AreasOf<P>]?: object }
   /**
@@ -88,11 +97,6 @@ interface RendererPlugin<P extends Plugin = Plugin> {
    */
   readonly overviewButtons?: readonly object[]
   /**
-   * Die Agenten, die Workflows als Schritt wählen (erweiterungen/08; die Inbox: ihre Profile): liest Stores, keine
-   * Composables, wie `ribbonCount`. Es gilt die erste Erweiterung, die welche bietet; ohne keine.
-   */
-  readonly agentProfiles?: () => readonly AgentProfile[]
-  /**
    * Je Inhaltsart der Felder aus den Daten (`paneKinds`, erweiterungen/08) ihre Ansicht: Das Feld einer passenden
    * Datei zeigt sie statt des Textes (`FilePreview.vue`).
    */
@@ -104,7 +108,8 @@ interface RendererPlugin<P extends Plugin = Plugin> {
   readonly dialogs?: readonly object[]
   /**
    * Hinweise an einem Ticket (erweiterungen/08; die Worktrees: „in Worktree <Name>“) in der Zeile des Boards, in den
-   * Details und über der Kopie eines Tickets; die Komponente bekommt `ticket` (`{ worktree?: string }`).
+   * Details und über der Kopie eines Tickets; die Komponente bekommt `ticket` (`TicketRef` aus
+   * `src/shared/workflow/ticket-ref.ts`, erweiterungen/26) und leitet selbst ab, was sie zeigt.
    */
   readonly ticketHints?: readonly object[]
   /**
@@ -113,11 +118,11 @@ interface RendererPlugin<P extends Plugin = Plugin> {
    */
   readonly featureHints?: readonly object[]
   /**
-   * Die Ansicht eines Worktrees (`{ type: 'worktree' }`, erweiterungen/08): Kopf über dem gefilterten Raster und
-   * der Teil darunter (`WorktreeViewParts`). Ohne sie zeigt die Ansicht nur das Raster; geht die Erweiterung aus,
-   * schließt eine offene Ansicht zum Raster. Es gilt die erste Erweiterung, die eine bietet.
+   * Je Renderer-Fähigkeit aus den Daten ihre Umsetzung (erweiterungen/26, `src/shared/capabilities/`): die Agenten
+   * der Workflows und der Rollenwahl (`agent-directory`), die Ansicht eines Worktrees (`worktree-view`). Methoden
+   * lesen Stores, keine Composables; der Kern fragt sie über den Store `capabilities`.
    */
-  readonly worktreeView?: WorktreeViewParts
+  readonly capabilities?: { readonly [N in RendererCapabilityName]?: ImplOf<N, 'renderer'> }
   /**
    * Teile des nativen Chats (native-agent-sessions/47): ein Interaktionsblock im Verlauf, die übrigen Interaktionen
    * der Session am Ende des Verlaufs und ein Eintrag im Plus-Menü des Composers (`NativeChatParts`). Ohne sie bleibt
@@ -138,15 +143,30 @@ interface RendererPlugin<P extends Plugin = Plugin> {
    */
   readonly rightBars?: readonly RightBar[]
   /**
-   * Was ein Feld aus der Erweiterung zeigt (architecture/134; Git: `worktreeReview`, `gitDiff`, `gitRemote`), als
-   * Komponente mit `defineAsyncComponent`, damit sie erst lädt, wenn es ein solches Feld gibt.
+   * Was ein Feld aus der Erweiterung zeigt (architecture/134; Git: `worktreeReview`, `gitDiff`, `gitRemote`), je Art
+   * ein Lader (`() => import(…)`), damit sie erst lädt, wenn es ein solches Feld gibt; zur Komponente macht ihn der
+   * Store `plugin-slots`.
    */
   readonly panes?: PluginPanes
+  /**
+   * Der eigene Abschnitt in den Einstellungen (erweiterungen/29): unter der Zeile der Erweiterung in der Liste der
+   * Erweiterungen, unter den Feldern aus dem Schema, solange sie läuft und die Zeile offen ist. Nur mit dem eigenen
+   * Schlüssel (`id`); die Typprüfung erzwingt das.
+   */
+  readonly settingsSections?: { readonly [K in P['id']]?: object }
 }
+
+/** Die Renderer-Fähigkeiten, die die Daten nennen. */
+type RendererOffered<P extends Plugin> = Extract<NonNullable<P['capabilities']>[number], RendererCapabilityName>
+
+/** Nennen die Daten Renderer-Fähigkeiten, ist ihre Umsetzung Pflicht; sonst gibt es keine. */
+type OfferedPart<P extends Plugin> = [RendererOffered<P>] extends [never]
+  ? { readonly capabilities?: never }
+  : { readonly capabilities: { readonly [N in RendererOffered<P>]: ImplOf<N, 'renderer'> } }
 
 export function defineRendererPlugin<P extends Plugin>(
   plugin: P,
-  part: Omit<RendererPlugin<P>, 'plugin'>
+  part: Omit<RendererPlugin<P>, 'plugin' | 'capabilities'> & OfferedPart<P>
 ): RendererPlugin<P> {
   return { plugin, ...part }
 }
@@ -155,6 +175,7 @@ export function defineRendererPlugin<P extends Plugin>(
 type SlotPart = Pick<
   RendererPlugin,
   | 'plugin'
+  | 'pageAside'
   | 'followers'
   | 'searchSources'
   | 'statusItems'
@@ -163,17 +184,17 @@ type SlotPart = Pick<
   | 'ribbonCount'
   | 'sessionOverviewItems'
   | 'overviewButtons'
-  | 'agentProfiles'
   | 'paneKinds'
   | 'dialogs'
   | 'ticketHints'
   | 'featureHints'
-  | 'worktreeView'
+  | 'capabilities'
   | 'nativeChat'
   | 'terminalSession'
   | 'studioOffer'
   | 'rightBars'
   | 'panes'
+  | 'settingsSections'
 >
 
 /** Je Bereich oder Inhaltsart der Beitrag eines Teils, mit seinem Namen im Register (`nameIn`). */
@@ -195,17 +216,20 @@ const slotsOfOne = (one: SlotPart): PluginSlots => ({
   ribbonCounts: Object.fromEntries(perName<() => PluginAreaCount>(one, byName(one.ribbonCount))),
   sessionOverviewItems: orEmpty(one.sessionOverviewItems),
   overviewButtons: orEmpty(one.overviewButtons),
-  agentProfiles: one.agentProfiles,
   paneKinds: perName<PaneKindView>(one, byName(one.paneKinds)),
   dialogs: orEmpty(one.dialogs),
   ticketHints: orEmpty(one.ticketHints),
   featureHints: orEmpty(one.featureHints),
-  worktreeView: one.worktreeView,
   nativeChat: one.nativeChat,
   terminalSession: one.terminalSession,
   studioOffer: one.studioOffer,
   rightBars: orEmpty(one.rightBars),
-  panes: one.panes ?? {}
+  panes: one.panes ?? {},
+  // Nur gesetzte Schlüssel (`exactOptionalPropertyTypes`): ein Abschnitt je `id`.
+  settingsSections: Object.fromEntries(
+    Object.entries(one.settingsSections ?? {}).filter((entry): entry is [string, object] => entry[1] !== undefined)
+  ),
+  pageAsides: perName<PageLoader>(one, byName(one.pageAside))
 })
 
 /**
@@ -214,9 +238,17 @@ const slotsOfOne = (one: SlotPart): PluginSlots => ({
  */
 export const slotsOf = (list: readonly SlotPart[]): PluginSlots => mergeSlots(list.map(slotsOfOne))
 
-/** Je Teil seine Erweiterung (`id`) und seine Beiträge: Der Store `plugin-slots` legt die laufenden zusammen. */
+/**
+ * Je Teil seine Erweiterung (`id`), seine Beiträge und seine Fähigkeiten: Der Store `plugin-slots` legt die Beiträge
+ * der laufenden zusammen, der Store `capabilities` wählt die Anbieter.
+ */
 export const slotsByPlugin = (list: readonly SlotPart[]) =>
-  list.map((one) => ({ id: one.plugin.id, slots: slotsOfOne(one) }))
+  list.map((one) => ({ id: one.plugin.id, slots: slotsOfOne(one), capabilities: one.capabilities ?? {} }))
 
-/** Je Erweiterung der Liste ihr Renderer-Teil, in derselben Folge. */
-export type RendererPartsOf<L extends readonly Plugin[]> = { readonly [I in keyof L]: RendererPlugin<L[I]> }
+/**
+ * Je Erweiterung der Liste ihr Renderer-Teil unter ihrer `id` (erweiterungen/19); die Folge gibt die Liste
+ * (`inPluginOrder`, `src/shared/plugins/parts-by-id.ts`).
+ */
+export type RendererPartsById<L extends readonly Plugin[]> = {
+  readonly [P in L[number] as P['id']]: RendererPlugin<P>
+}

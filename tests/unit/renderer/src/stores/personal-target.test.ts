@@ -164,7 +164,7 @@ describe('Persönliche Arbeitskopie', () => {
   it('ruft abgeschaltete Erweiterungen nicht auf', async () => {
     const query = vi.fn(() => ({ value: target }))
     api.answer(contract.pullRequests.personal, query)
-    useSettingsStore().values.disabledPlugins = ['pull-requests']
+    useSettingsStore().values.pluginSwitches = { 'pull-requests': 'off' }
     expect(await usePersonalTargetStore().destination()).toBeUndefined()
     expect(query).not.toHaveBeenCalled()
   })

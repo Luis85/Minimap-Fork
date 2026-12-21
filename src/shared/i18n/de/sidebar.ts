@@ -54,8 +54,7 @@ export const sidebar = {
       features: 'Feature Backlog',
       workflows: 'Workflows',
       explorer: 'Dateien',
-      workContexts: 'Arbeitsstände',
-      studio: 'Studio'
+      workContexts: 'Arbeitsstände'
     },
     settings: 'Einstellungen',
     expand: 'Leiste ausklappen',

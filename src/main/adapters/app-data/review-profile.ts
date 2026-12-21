@@ -2,7 +2,7 @@ import * as v from 'valibot'
 import { asObject } from '../../../shared/util/as-object'
 import { evidenceState, type EvidenceReply } from '../../../shared/workflow/point-evidence'
 import { APP_FILES, type AppData } from '../../ports/app-data'
-import { reviewLink, type ReviewLink, type ReviewProfile } from '../../ports/review-profile'
+import { storedReviewLink, type StoredReviewLink, type ReviewProfile } from '../../ports/review-profile'
 import { jsonAssignments } from './assignments-review'
 import { createReviewHistory } from './review-history'
 import { extraDecisions } from './extra-choices'
@@ -26,12 +26,12 @@ function decode(value: unknown): EvidenceReply {
 function chatLinks(data: AppData, environment: string) {
   const stored = data.readChecked(APP_FILES.reviewChatLinks)
   if (!stored.ok) return
-  const links = new Map<string, ReviewLink>()
+  const links = new Map<string, StoredReviewLink>()
   const broken = new Set<string>()
   for (const [name, value] of Object.entries(stored.value ?? {})) {
     const parts = v.safeParse(v.pipe(v.string(), v.parseJson(), v.tuple([v.string(), v.string()])), name)
     if (!parts.success || parts.output[0] !== environment) continue
-    const parsed = v.safeParse(reviewLink, value)
+    const parsed = v.safeParse(storedReviewLink, value)
     if (parsed.success) links.set(parts.output[1], parsed.output)
     else broken.add(parts.output[1])
   }

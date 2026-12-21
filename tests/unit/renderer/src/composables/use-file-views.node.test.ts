@@ -18,11 +18,13 @@ vi.mock('@src/renderer/src/composables/use-rendered-preview', () => ({
 }))
 
 // Die Canvas bringt ihre Erweiterung als Inhaltsart der Felder (erweiterungen/08): hier eine Ansicht zum Schein.
-const banner = (mode: string) => `Hinweis ${mode}`
+const banner = (mode: string) => ({ text: `Hinweis ${mode}` })
 beforeEach(() => {
   setActivePinia(createPinia())
   const view = { load: () => Promise.resolve({ default: {} }), banner }
-  usePluginSlotsStore().parts = [{ id: 'canvas', slots: { ...emptySlots(), paneKinds: [['canvas', view]] } }]
+  usePluginSlotsStore().parts = [
+    { id: 'canvas', slots: { ...emptySlots(), paneKinds: [['canvas', view]] }, capabilities: {} }
+  ]
 })
 
 function emptySlots() {
@@ -35,16 +37,16 @@ function emptySlots() {
     ribbonCounts: {},
     sessionOverviewItems: [],
     overviewButtons: [],
-    agentProfiles: undefined,
     paneKinds: [],
     dialogs: [],
     ticketHints: [],
     featureHints: [],
-    worktreeView: undefined,
     nativeChat: undefined,
     terminalSession: undefined,
     rightBars: [],
-    panes: {}
+    panes: {},
+    settingsSections: {},
+    pageAsides: []
   }
 }
 
@@ -91,7 +93,7 @@ describe('useFileViews (Zustand der Vorschau einer Datei)', () => {
     const canvas = setup('Board.canvas')
     canvas.views.canvasMode.value = 'tooLarge'
     expect(canvas.views.showCanvas.value).toBe(false)
-    expect(canvas.views.canvasBanner.value).toBe('Hinweis tooLarge')
+    expect(canvas.views.canvasBanner.value).toEqual({ text: 'Hinweis tooLarge' })
   })
 
   it('läuft die Canvas nicht, ist eine Canvas-Datei Text, den der Editor bearbeitet (erweiterungen/08)', () => {

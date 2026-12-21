@@ -77,6 +77,8 @@ export function createStudioTool(parts: StudioToolParts) {
   /** Das letzte Schreiben je Datei: nie zwei zugleich, sie teilten sich `<key>.json.part`. */
   const writing = new Map<string, Promise<AbsolutePath | undefined>>()
   let listening: Promise<StudioPipeListener | undefined> | undefined
+  /** Nach `dispose` gibt das Werkzeug keinen Grant mehr (erweiterungen/36). */
+  let disposed = false
 
   const gateway = createToolGateway({
     now: parts.now ?? (() => Date.now()),
@@ -208,7 +210,7 @@ export function createStudioTool(parts: StudioToolParts) {
     available: (): boolean => !!host?.server,
     /** Ein Start aus dem Studio: die Datei für `--mcp-config`; `undefined` ohne Werkzeug (Dateiweg). */
     async start(environment: AbsolutePath, root: AbsolutePath): Promise<ToolStart | undefined> {
-      if (!host?.server) return undefined
+      if (!host?.server || disposed) return undefined
       const entry: ToolSession = { key: randomUUID(), environment, root }
       const issued = await issue(entry)
       if (!issued) return undefined
@@ -230,7 +232,7 @@ export function createStudioTool(parts: StudioToolParts) {
     /** Vor dem Wecken einer Session mit Werkzeug: nur der Inhalt ihrer Datei, mit neuem Token. */
     async wake(session: SessionId): Promise<void> {
       const entry = sessions()[session]
-      if (entry) await issue(entry, session)
+      if (entry && !disposed) await issue(entry, session)
     },
     /** Wie das Ergebnis eines Auftrags an diese Session zurückkommt (Q15, N4, N15). */
     resultWay(session: SessionId): ResultWay {
@@ -280,7 +282,15 @@ export function createStudioTool(parts: StudioToolParts) {
       listeners.add(listener)
       return { dispose: () => listeners.delete(listener) }
     },
+    /**
+     * Ende mit der App oder beim Abschalten des Studios (erweiterungen/36): Die Pipe schließt, die Grants dieses Laufs
+     * sind widerrufen, und weder `start` noch `wake` geben einen neuen. Die Dateien bleiben; wieder eingeschaltet weckt
+     * ein neues Werkzeug die Sessions mit neuem Token.
+     */
     dispose(): void {
+      disposed = true
+      for (const grant of current.values()) gateway.revoke(grant.id, 'revoked')
+      current.clear()
       listeners.clear()
       void listening?.then((listener) => listener?.dispose())
       listening = undefined

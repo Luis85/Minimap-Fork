@@ -415,6 +415,12 @@ export function createHandoffQueue(parts: HandoffQueueParts) {
     },
 
     /**
+     * Wie viele Aufträge dieses Laufs angelegt werden, warten oder gerade getippt werden (N5, wie `pending`):
+     * Arbeit, nach der Beenden und Abschalten des Studios fragen (erweiterungen/36).
+     */
+    running: (): number => creating.size + live.size,
+
+    /**
      * Ob für den Prototyp oder die Session in dieser Umgebung ein Auftrag
      * angelegt wird, wartet oder gerade getippt wird (N5): Gleich ist sie nicht
      * mehr frei. Die Token-Blöcke warten dann (design-systems/08, D23).

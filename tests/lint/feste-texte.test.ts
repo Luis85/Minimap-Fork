@@ -230,6 +230,11 @@ const allowed: { file: string; text: string; why: string }[] = [
     why: 'Log: Name des Vorgangs im Protokoll, wenn das Lesen oder Schreiben scheitert'
   })),
   { file: '**/stores/extension-trust.ts', text: 'Vertrauen zurücknehmen', why: 'Log: Name der Anfrage im Protokoll' },
+  ...['Teile aus dem Manifest fehlen im Bündel', 'Zähler ${area} gescheitert'].map((text) => ({
+    file: '**/extension-api/lazy.ts',
+    text,
+    why: 'Log der Erweiterung (`api.logger.error`) für ihren Autor, nicht der Oberfläche (erweiterungen/29)'
+  })),
   {
     file: '**/extension-api/client.ts',
     text: 'steht nicht in uses',
@@ -244,6 +249,21 @@ const allowed: { file: string; text: string; why: string }[] = [
     file: '**/contract/manifest.ts',
     text: 'Manifest für',
     why: 'Diagnose: Ein Eintrag des Vertrags lässt sich nicht als JSON Schema beschreiben (Programmierfehler)'
+  },
+  ...['Kanal außerhalb des Vertrags', 'serve gehört nicht in eine Erweiterung'].map((text) => ({
+    file: 'src/main/ipc/plugins/core-activation.ts',
+    text,
+    why: 'Programmierfehler beim Start einer Kern-Erweiterung (erweiterungen/19); der Start fängt ihn und protokolliert'
+  })),
+  {
+    file: 'src/main/ipc/plugins/core-context.ts',
+    text: 'keine Verbindung des Kerns',
+    why: 'Programmierfehler: `context.api` ohne Client im Zusammenbau (erweiterungen/19); nie an der Oberfläche'
+  },
+  {
+    file: 'src/main/ipc/plugins/define.ts',
+    text: 'läuft nicht',
+    why: 'Start einer Kern-Erweiterung ohne ihre `uses`; `activate` fängt ihn, protokolliert und meldet `load-failed`'
   }
 ]
 

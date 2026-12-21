@@ -99,6 +99,8 @@ describe('Arten von Clients über den ganzen Vertrag (architecture/113)', () => 
       'extension-host.cursor',
       'extension-host.enter',
       'extension-host.failed',
+      // Das Statuswort eines Haupt-Teils (erweiterungen/28).
+      'extension-host.status',
       'extension-host.reply',
       'extension-host.alive'
     ])
