@@ -11,6 +11,8 @@ import type { Disposable } from '../../ports/disposable'
 import type { WindowRegistry } from '../../ports/window-registry'
 import type { AppRouter } from '../sender'
 import type { ProfilePreview } from '../../../shared/cli-calls/profile-preview'
+import { previewTemplate } from '../../../shared/cli-calls/template'
+import { environmentContext } from '../../../shared/template-variables/environment'
 import type { CallValue, CallValues, PathOverrides, ProfileSource } from '../../../shared/cli-calls/types'
 
 const plainValue = (value: CallValue) =>
@@ -46,13 +48,16 @@ const plain = ({ entries, extra, env, profiles }: PathOverrides) => ({
 export function routeCliCalls(
   router: AppRouter,
   overrides: CliCallOverrides,
-  registry: Pick<WindowRegistry, 'pages'>
+  registry: Pick<WindowRegistry, 'pages' | 'environmentOf'>
 ): Disposable {
   const broadcast = broadcaster(() => registry.pages())
   const unfollow = overrides.onChanged((paths) => broadcast(contract.changed, { paths: [...paths] }))
   const area = router.area(contract, {
-    preview({ path, profile, shell }) {
-      const preview = overrides.preview(path, profile && { id: profile, shell })
+    preview({ path, profile, shell }, sender) {
+      // Vorlagenvariablen mit der Umgebung des Fensters, was erst der Start kennt als Platzhalter (cli-aufrufe/35).
+      const environment = registry.environmentOf(sender)?.path
+      const template = previewTemplate(environment && environmentContext(environment))
+      const preview = overrides.preview(path, profile && { id: profile, shell }, template)
       if ('reason' in preview) return preview
       return { preview, overrides: plain(overrides.of(path)), profiles: plainProfiles(overrides.profiles(path)) }
     },

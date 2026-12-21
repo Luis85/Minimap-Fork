@@ -35,6 +35,7 @@ import type {
   ProfileId
 } from '../../shared/cli-calls/types'
 import type { Refused } from '../../shared/file-problem'
+import type { TemplateContext } from '../../shared/template-variables/types'
 import { APP_FILES, type AppData } from '../ports/app-data'
 import type { Logger } from '../ports/logger'
 
@@ -165,9 +166,12 @@ export function createCliCallOverrides({
     of: (path: string): PathOverrides => current()[path] ?? {},
     /** Ob Claude-Chat mit `--safe-mode` startet; dann bekommt ein Turn den Server `minimap` nicht (agenten-zugriff/11). */
     safeMode: (): boolean => current()['claude.chat']?.entries?.['safe-mode'] === 'present',
-    /** Die Vorschau eines Wegs mit seinen Abweichungen; mit `profile` der Aufruf dieses Profils (cli-aufrufe/29). */
-    preview: (path: string, profile?: Pick<ChosenProfile, 'id' | 'shell'>) =>
-      previewCall(path, current()[path] ?? {}, undefined, profile),
+    /**
+     * Die Vorschau eines Wegs mit seinen Abweichungen; mit `profile` der Aufruf dieses Profils (cli-aufrufe/29), mit
+     * `template` die Vorlagenvariablen in Zusatzargumenten und Zusatzvariablen gefüllt (cli-aufrufe/35).
+     */
+    preview: (path: string, profile?: Pick<ChosenProfile, 'id' | 'shell'>, template?: TemplateContext) =>
+      previewCall(path, current()[path] ?? {}, undefined, profile, template),
     /** Die Abbildung der Profile eines Wegs mit Zustand, Folge einer Lockerung und Warnung. */
     profiles: (path: string) => previewProfiles(path, current()[path] ?? {}),
     /** Ändert einen Teil eines Wegs; eine Änderung, die Minimap nicht zulässt, wird nicht gespeichert. */

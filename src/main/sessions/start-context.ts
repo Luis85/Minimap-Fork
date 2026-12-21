@@ -5,10 +5,10 @@
  * Branch und Basis über den Git-Port im Startordner, nur wenn der Text sie nennt.
  */
 import { DEFAULT_PROVIDER_ID } from '../../shared/agent-provider'
-import { worktreeNameOf } from '../../shared/git/branches'
 import type { AgentWorktree } from '../../shared/git/worktree-agent'
 import { processLanguage } from '../../shared/i18n/current'
 import { isoDay } from '../../shared/template-variables/app'
+import { environmentContext } from '../../shared/template-variables/environment'
 import { fillStartPlaceholders, startNeedsGit } from '../../shared/template-variables/start'
 import type { TemplateContext } from '../../shared/template-variables/types'
 import { readBranchAndBase, type BranchReads } from './branch-and-base'
@@ -36,7 +36,7 @@ export async function fillStartInput(
   const context: TemplateContext = {
     worktree,
     git,
-    environment: { name: worktreeNameOf(environmentPath) ?? environmentPath, path: environmentPath },
+    environment: environmentContext(environmentPath),
     date: isoDay(now),
     language: processLanguage(),
     provider: input.providerId ?? DEFAULT_PROVIDER_ID,

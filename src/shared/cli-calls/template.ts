@@ -45,3 +45,15 @@ export function filledOverrides(
     ...(env && { env: env.map((variable) => ({ ...variable, value: fill(variable.value) })) })
   }
 }
+
+/**
+ * Der Kontext der Vorschau in den Einstellungen: die Umgebung des Fensters, wo es eine hat; was erst der Start kennt
+ * (Branch, Basis, Modell, ohne Fenster auch die Umgebung), steht als Platzhalter `<kennung>` wie die Werte je Aufruf.
+ */
+export function previewTemplate(environment: TemplateContext['environment']): TemplateContext {
+  return {
+    environment: environment ?? { name: '<project>', path: '<environment>' },
+    git: { branch: '<branch>', base: '<base>' },
+    model: '<model>'
+  }
+}

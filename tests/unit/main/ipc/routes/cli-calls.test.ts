@@ -15,11 +15,15 @@ import { memoryAppData } from '@tests/fakes/app-data'
 import { fakeConnection, fakePage } from '@tests/fakes/connection'
 import { routeHarness } from '@tests/support/route-harness'
 
-function setup() {
+function setup(environment?: string) {
   const { appData } = memoryAppData()
   const overrides = createCliCallOverrides({ appData, log: { info: vi.fn(), warn: vi.fn() } })
   const page = fakePage(1)
-  const harness = routeHarness<Connection>((router) => routeCliCalls(router, overrides, { pages: () => [page] }))
+  const registry = {
+    pages: () => [page],
+    environmentOf: () => (environment ? ({ path: environment } as never) : null)
+  }
+  const harness = routeHarness<Connection>((router) => routeCliCalls(router, overrides, registry))
   return { harness, page }
 }
 
@@ -114,5 +118,22 @@ describe('Vertrag cliCalls.* (cli-aufrufe/08)', () => {
     const reset = { scope: 'profile' as const, path: 'claude.chat' as const, profile: 'workspace' as const }
     await expect(harness.call(contract.resetOverride, reset, page)).resolves.toEqual({ saved: true })
     expect(await harness.call(contract.preview, { path: 'claude.chat' }, page)).toMatchObject({ overrides: {} })
+  })
+
+  it('die Vorschau füllt Vorlagenvariablen mit der Umgebung des Fensters, was erst der Start kennt als Platzhalter (cli-aufrufe/35)', async () => {
+    const { harness, page } = setup('/projekte/minimap')
+    const extra = { part: 'extra' as const, args: ['--add-dir', '{{umgebung}}/{{branch}}', '--name={{ticket-titel}}'] }
+    await harness.call(contract.setOverride, { path: 'claude.chat', change: extra }, page)
+    const env = { part: 'env' as const, variables: [{ name: 'PROJEKT', value: '{{projekt}} {{modell}}' }] }
+    await harness.call(contract.setOverride, { path: 'claude.chat', change: env }, page)
+    const read = await harness.call(contract.preview, { path: 'claude.chat' }, page)
+    if ('reason' in read) throw new Error(read.reason)
+    expect(read.preview.args).toEqual(
+      expect.arrayContaining(['--add-dir', '/projekte/minimap/<branch>', '--name={{ticket-titel}}'])
+    )
+    expect(read.preview.env).toEqual(
+      expect.arrayContaining([expect.objectContaining({ name: 'PROJEKT', value: 'minimap <model>' })])
+    )
+    expect(read.overrides.extra).toEqual(extra.args)
   })
 })
