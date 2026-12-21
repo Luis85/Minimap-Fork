@@ -6,6 +6,7 @@
  */
 import { autopilotLocks } from '../adapters/app-data/autopilot-locks'
 import { join } from 'node:path'
+import { mkdtempSync, rmSync } from 'node:fs'
 import { app, safeStorage } from 'electron'
 import { workflowHttp } from '../adapters/node-https/workflow-http'
 import { electronWorkflowCipher } from '../adapters/electron/workflow-cipher'
@@ -236,14 +237,24 @@ export function systemProcessesOn(system: PlatformId, processList: SharedProcess
   return system === 'win32' ? noSystemProcesses : psSystemProcesses(processList)
 }
 
-/** Die Hülle der App von Electron (architecture/64). */
 /** Vor „bereit“: auch unter Linux ohne Display, kein Dock und kein gemeinsamer GPU-Cache. */
 export function prepareAutopilotProcess() {
   app.dock?.hide()
   if (app.isReady()) return
+  // Chromium hält seinen Cache exklusiv. Die Dateien der App bleiben dagegen im gemeinsamen userData.
+  const cache = mkdtempSync(join(app.getPath('temp'), 'minimap-cli-'))
+  app.setPath('sessionData', cache)
+  app.once('quit', () => {
+    try {
+      rmSync(cache, { recursive: true, force: true })
+    } catch {
+      // Windows gibt von Chromium noch geöffnete Dateien erst beim Prozessende frei.
+    }
+  })
   app.disableHardwareAcceleration()
   app.commandLine.appendSwitch('disable-gpu-shader-disk-cache')
   if (process.platform === 'linux') app.commandLine.appendSwitch('ozone-platform', 'headless')
 }
 
+/** Die Hülle der App von Electron (architecture/64). */
 export const hostShell: AppShell<AppIpcEvent> = electronAppShell
