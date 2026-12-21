@@ -6,7 +6,7 @@ import type { WorkflowRun } from '../../../shared/workflows/journal'
 import { triggerOf } from '../../../shared/workflows/triggers'
 import { unwatchedPath } from '../../../shared/workflows/trigger-events'
 import type { CoreEvent } from '../../../shared/contract/events'
-import type { AppData } from '../../ports/app-data'
+import type { WorkflowProfile } from '../../ports/workflow-profile'
 import type { EventSink } from '../../ports/event-sink'
 import type { WindowConnection } from '../../ports/connection'
 import type { createWorkflowLibrary } from '../library'
@@ -25,7 +25,7 @@ type Failure = { reason: RunReason }
 type Outcome = { ok: true } | Failure
 interface Parts {
   environment: AbsolutePath
-  data: AppData
+  data: WorkflowProfile
   ready?: Promise<void> | undefined
   owns?: ((page: WindowConnection | undefined) => boolean) | undefined
   library: Pick<ReturnType<typeof createWorkflowLibrary>, 'version'>

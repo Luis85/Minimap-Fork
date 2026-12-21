@@ -27,7 +27,6 @@ import { createHash, randomBytes } from 'node:crypto'
 import * as v from 'valibot'
 import type { AbsolutePath, EventId } from '../../../shared/brands'
 import type { CoreEvent } from '../../../shared/contract/events'
-import { environment } from '../../../shared/contract/events/define'
 import { instanceKeyOf, type UserExtension } from '../../../shared/extension-api/discover'
 import type { ExtensionManifest } from '../../../shared/extension-api/manifest'
 import { ownEventCatalog } from '../../../shared/extension-tools/catalog'
@@ -43,7 +42,7 @@ import {
 } from '../../../shared/extension-tools/tools'
 import { samePath, type PathPlatform } from '../../../shared/path-containment'
 import type { FailureReason } from '../../../shared/plugins/failure'
-import { APP_FILES, type AppData } from '../../ports/app-data'
+import type { ExtensionProfile, StoredGrant } from '../../ports/extension-profile'
 import { pathRulesFor } from '../../platform'
 import type { Disposable } from '../../ports/disposable'
 import type { EventJournal } from '../../ports/event-journal'
@@ -52,7 +51,7 @@ import type { StudioPipeListener, StudioToolHost } from '../../ports/studio-tool
 interface Options {
   /** Pipe und Dateien (`extensionToolsHost`); ohne bekommt keine Session den Server. */
   host: StudioToolHost | undefined
-  appData: Pick<AppData, 'read' | 'setKey'>
+  extensionProfile: ExtensionProfile
   /** `userData/extensions`. */
   userFolder: AbsolutePath
   /** Der Lader der Nutzer-Erweiterungen (`UserExtensions`). */
@@ -92,13 +91,8 @@ export interface ExtensionTools extends Disposable, ExtensionToolsStart {
   connectEvents(read: ReadEvents): void
 }
 
-const storedGrant = v.object({ environment, target: extensionTarget })
-type StoredGrant = v.InferOutput<typeof storedGrant>
-
-const GRANTS = 'grants'
-
 export function createExtensionTools(options: Options): ExtensionTools {
-  const { host, appData, platform } = options
+  const { host, extensionProfile, platform } = options
   /** Ordner nach den Regeln von `platform`, wie `containsPath` sie vergleicht, nicht nach denen des Rechners. */
   const { join, basename } = pathRulesFor(platform)
   const token = options.token ?? (() => randomBytes(32).toString('hex'))
@@ -107,20 +101,7 @@ export function createExtensionTools(options: Options): ExtensionTools {
   let listening: Promise<StudioPipeListener | undefined> | undefined
   let readEvents: ReadEvents | undefined
 
-  function stored(): Record<string, StoredGrant> {
-    const read = v.safeParse(
-      v.object({ [GRANTS]: v.record(v.string(), v.unknown()) }),
-      appData.read(APP_FILES.extensionTools)
-    )
-    if (!read.success) return {}
-    const grants: Record<string, StoredGrant> = {}
-    for (const [key, value] of Object.entries(read.output[GRANTS])) {
-      const grant = v.safeParse(storedGrant, value)
-      if (grant.success) grants[key] = grant.output
-    }
-    return grants
-  }
-
+  const stored = extensionProfile.grants
   const folderOf = ({ environment, target }: StoredGrant): string =>
     target.place === 'user'
       ? join(options.userFolder, target.id)
@@ -221,7 +202,7 @@ export function createExtensionTools(options: Options): ExtensionTools {
       const key = keyOf(grant)
       const config = await issue(key, grant)
       if (!config) return undefined
-      appData.setKey(APP_FILES.extensionTools, GRANTS, { ...stored(), [key]: grant })
+      if ('reason' in extensionProfile.grant(key, grant)) return undefined
       return { config }
     },
     atEndpoint(environment) {

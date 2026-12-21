@@ -27,7 +27,7 @@ import { cacheSessionList } from './session-inventory'
 import { environmentFolders, inRemoved, isSessionInside, overviewOf, type EnvironmentFolders } from './session-list'
 import { createSessionEvents } from './session-events'
 import { sessionOrigins } from './session-origins'
-import type { AppData } from '../ports/app-data'
+import type { OriginStores } from '../ports/session-origins'
 import type { WindowRegistry } from '../ports/window-registry'
 import type { WindowConnection } from '../ports/connection'
 import type { Logger } from '../ports/logger'
@@ -51,7 +51,7 @@ interface SessionSources {
   platform: Pick<HostPlatform, 'id'>
   cli: Pick<ClaudeCli, 'listAgents'>
   data: ClaudeData
-  appData: AppData
+  origins: OriginStores
   registry: Pick<WindowRegistry, 'startPage' | 'environmentPages' | 'showAttention' | 'focusedPage'>
   /** Ein Fenster der App bekommt den Fokus. Die Abfrage des Status läuft dann sofort (sessions/47). */
   onFocus(listener: () => void): Disposable
@@ -106,7 +106,7 @@ export function createSessions({
   platform,
   cli,
   data,
-  appData,
+  origins,
   registry,
   isAttached,
   onAttachmentsChanged,
@@ -150,7 +150,7 @@ export function createSessions({
   const accessReuseMs = platform.id === 'win32' ? 2_500 : 0
   const sessionList = cacheSessionList(data, schedulePush)
 
-  const { markAutomatic, listedSessions } = sessionOrigins(appData, log, schedulePush, visibleFoldersOf)
+  const { markAutomatic, listedSessions } = sessionOrigins(origins, log, schedulePush, visibleFoldersOf)
 
   let transcripts: Promise<TranscriptIndex> | undefined
   let desktopArchive: Promise<DesktopArchive> | undefined

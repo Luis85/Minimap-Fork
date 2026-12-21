@@ -1,3 +1,5 @@
+import { jsonReviews } from '@src/main/adapters/app-data/review-profile'
+import { jsonWorktrees } from '@src/main/adapters/app-data/worktree-profile'
 import { describe, expect, it, vi } from 'vitest'
 import { createBranchWatch, createCheckoutWatch, createWorktrees, createPrepareAgain } from '@src/main/git'
 import { routeGit } from '@src/main/ipc/plugins/git/routes/git'
@@ -66,10 +68,10 @@ function world({ startedAtOnce = true } = {}) {
     cli,
     files: gitFiles,
     platform: 'posix',
-    appData: {
+    worktreeProfile: jsonWorktrees({
       ...fakeAppData(),
       read: () => ({ [repo]: { [listedFolder]: { commitsOn: 'thema' }, [sibling]: { commitsOn: 'anderes' } } })
-    },
+    }),
     log,
     rootsChanged: vi.fn()
   })
@@ -143,7 +145,7 @@ function world({ startedAtOnce = true } = {}) {
       createBranchWatch(checkouts),
       checkouts,
       {
-        appData: fakeAppData(),
+        reviewProfile: jsonReviews(fakeAppData()),
         // Vorbereiten kommt hier nicht vor.
         worktrees: { ...worktrees, prepare: vi.fn() },
         platform: 'posix',

@@ -1,3 +1,4 @@
+import { jsonSettings } from '@src/main/adapters/app-data/settings'
 /**
  * Der Haupt-Teil des Systemmonitors (erweiterungen/04): Er steht in `mainPlugins` und baut seinen Dienst selbst aus
  * den Ports `processMetrics` und `systemProcesses`; der Zusammenbau reicht nur diese Ports durch.
@@ -32,7 +33,7 @@ function setUp() {
   const log = { error: vi.fn(), info: vi.fn() }
   const parts = { ports: { processMetrics, systemProcesses }, terminals, registry, scopes, log }
   // Mit dem Schalter der Liste, wie im Zusammenbau (erweiterungen/07).
-  const settings = createSettings({ appData: fakeAppData(), broadcast: vi.fn(), log })
+  const settings = createSettings({ store: jsonSettings(fakeAppData()), broadcast: vi.fn(), log })
   const events = recordingEvents()
   const route = routeHarness((router) =>
     switchMainPlugins([systemMonitorMain], router, parts, log, { settings, events })

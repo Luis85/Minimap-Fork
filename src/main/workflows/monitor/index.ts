@@ -14,7 +14,7 @@ import { createChildCalls } from './children'
 import type { EngineEvent } from '../../../shared/workflows/engine'
 import type { CoreEvent } from '../../../shared/contract/events'
 import type { WindowConnection } from '../../ports/connection'
-import type { AppData } from '../../ports/app-data'
+import type { WorkflowProfile } from '../../ports/workflow-profile'
 import type { EventSink } from '../../ports/event-sink'
 import type { WorkflowCipher } from '../../ports/workflow-cipher'
 import type { PrepareWorkspace, WorkflowExecutor } from '../executor'
@@ -32,7 +32,7 @@ import { intercepted, type WorkflowRun } from '../../../shared/workflows/journal
 interface Parts {
   manualRepeat?: (path: string) => void
   triggers?: TriggerSources
-  data: AppData
+  data: WorkflowProfile
   environment: AbsolutePath
   owns?: (page: WindowConnection | undefined) => boolean
   library: Pick<ReturnType<typeof createWorkflowLibrary>, 'version'>

@@ -6,7 +6,6 @@
 import { describe, expect, it, vi } from 'vitest'
 import { createBrowserStudio, createSourceResolver } from '@src/main/browser'
 import { createConnectionScopes } from '@src/main/page/connection-scope'
-import type { AppData } from '@src/main/ports/app-data'
 import type { AbsolutePath } from '@src/shared/brands'
 import { fakeBrowserHost } from '@tests/fakes/browser-host'
 import { fakeCaptureStore } from '@tests/fakes/capture-store'
@@ -15,19 +14,13 @@ import { fakePage } from '@tests/fakes/connection'
 
 const root = 'C:/Projekte/kunden' as AbsolutePath
 const dev = { kind: 'url', origin: 'http://localhost:5173', route: '/kunden' } as const
-const noAppData = {
-  read: () => undefined,
-  readChecked: () => undefined,
-  setKey() {},
-  update() {}
-} as unknown as AppData
 
 async function checkTab() {
   const host = fakeBrowserHost()
   const studio = createBrowserStudio({
     host,
     captureStore: fakeCaptureStore(),
-    appData: noAppData,
+    tabStore: { read: vi.fn(), save: vi.fn() },
     scopeOf: createConnectionScopes(vi.fn()).scopeOf,
     log: { error: vi.fn() },
     watcher: fakeFileWatcher(),

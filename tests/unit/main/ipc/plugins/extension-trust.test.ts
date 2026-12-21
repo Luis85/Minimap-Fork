@@ -1,3 +1,4 @@
+import { jsonExtensions } from '@src/main/adapters/app-data/extension-profile'
 /**
  * Die Vertrauensfrage im Lader (erweiterungen/11, Q7): Erweiterungen aus `.minimap/extensions/` starten erst nach dem
  * Vertrauen für den Ordner, gebunden an den Hash über ihren Inhalt. Ändert sich eine Datei, liefert das Protokoll
@@ -48,7 +49,7 @@ function loader(appData = memoryAppData().appData) {
     userFolder: absolutePath(join(temp, 'nutzerdaten')),
     appVersion: '0.1.0',
     reserved: [],
-    data: appData
+    data: jsonExtensions(appData, { error: () => {} })
   })
 }
 

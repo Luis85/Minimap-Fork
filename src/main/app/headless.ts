@@ -8,7 +8,7 @@ import type { GitInternals } from '../ipc/plugins/git/service'
 import type { Sessions } from '../sessions'
 import type { Autopilot } from '../autopilot'
 import { workflowConfigOf, type Board } from '../workflow'
-import type { AppData } from '../ports/app-data'
+import type { BoardConfig } from '../ports/board-config'
 import type { EnvironmentFiles } from '../ports/environment-files'
 import type { Logger } from '../ports/logger'
 
@@ -50,7 +50,7 @@ interface HeadlessContext {
   shell: { whenReady(): Promise<unknown> }
   language: { useChosenLanguage(): void }
   claudeStatus: { start(): void }
-  appData: AppData
+  boardConfig: BoardConfig
   files: EnvironmentFiles
   log: Pick<Logger, 'error'>
   scopeOf: ScopeOf
@@ -61,14 +61,14 @@ export function startHeadless(
   context: HeadlessContext,
   sources: Parameters<typeof observeHeadless>[3]
 ) {
-  const { shell, language, claudeStatus, appData, files, log, scopeOf } = context
+  const { shell, language, claudeStatus, boardConfig, files, log, scopeOf } = context
   void shell
     .whenReady()
     .then(async () => {
       if (owner.isClosed()) return
       language.useChosenLanguage()
       claudeStatus.start()
-      const config = await workflowConfigOf({ appData, files }, run.root)
+      const config = await workflowConfigOf({ boardConfig, files }, run.root)
       if (!owner.isClosed()) observeHeadless(run, owner, scopeOf, sources, config.root)
     })
     .catch((error: unknown) => {

@@ -1,24 +1,24 @@
 import type { AbsolutePath } from '../../shared/brands'
 import type { Session } from '../../shared/session'
 import { type createBrowserStudio, createSourceResolver, previewGuests } from '../browser'
-import type { AppData } from '../ports/app-data'
+import type { StudioProfile } from '../ports/studio-profile'
 import type { AppFiles } from '../host'
 import type { BrowserHost } from '../ports/browser-host'
 import type { CaptureStore } from '../ports/capture-store'
 import type { EnvironmentFiles } from '../ports/environment-files'
 import type { Connection } from '../ports/connection'
-import { createStudioAssignments, createStudioSources } from '../studio'
+import { createStudioSources } from '../studio'
 
 type StudioDependencies = Parameters<typeof createBrowserStudio>[0]
 
-interface BrowserStudioParts extends Pick<StudioDependencies, 'scopeOf' | 'log' | 'watcher'> {
+interface BrowserStudioParts extends Pick<StudioDependencies, 'scopeOf' | 'log' | 'watcher' | 'tabStore'> {
   parts: {
     browserHost(log: StudioDependencies['log'], consoleLine?: (tabId: string, line: string) => void): BrowserHost
     captureStore(file: AppFiles['file']): CaptureStore
   }
   appFiles: Pick<AppFiles, 'file'>
   files: Pick<EnvironmentFiles, 'list' | 'readText'>
-  appData: AppData
+  studioProfile: StudioProfile
 }
 
 /** Was erst nach dem Studio entsteht und darum erst beim Öffnen eines Tabs gefragt wird. */
@@ -38,7 +38,7 @@ interface Later {
 export function browserTabsOf({ parts, appFiles, files, ...studio }: BrowserStudioParts, later: () => Later) {
   const sources = createStudioSources({
     files,
-    assignments: createStudioAssignments(studio.appData),
+    assignments: studio.studioProfile.assignments,
     sessionsOf: (environment) => later().sessions.environmentSessions(environment)
   })
   const resolve = createSourceResolver({

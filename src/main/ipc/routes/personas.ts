@@ -1,4 +1,4 @@
-import type { AppData } from '../../ports/app-data'
+import type { ResearchProfile } from '../../ports/research-profile'
 import { personas } from '../../../shared/contract/personas'
 import type { Disposable } from '../../ports/disposable'
 import type { EnvironmentFiles } from '../../ports/environment-files'
@@ -10,7 +10,7 @@ export function routePersonas(
   router: AppRouter,
   files: EnvironmentFiles,
   registry: Pick<WindowRegistry, 'environmentOf'>,
-  data: AppData
+  data: ResearchProfile
 ): Disposable {
   const unavailable = { reason: 'unavailable' } as const
   return router.area(personas, {

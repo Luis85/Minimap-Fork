@@ -5,7 +5,8 @@ import type { LocatedSession, TranscriptChange } from '@src/main/ports/claude-da
 import type { WindowRegistry } from '@src/main/ports/window-registry'
 import type { EventSink } from '@src/main/ports/event-sink'
 import type { AbsolutePath, SessionId } from '@src/shared/brands'
-import { fakeAppData } from './app-data'
+import { memoryAppData } from './app-data'
+import { jsonProfile } from '@src/main/adapters/app-data/profile'
 import { fakeClaudeData, fakeDesktopArchive, fakeTranscriptIndex } from './claude-data'
 
 export type EnvironmentPage = ReturnType<WindowRegistry['environmentPages']>[number]
@@ -41,7 +42,7 @@ export function sessionsWithFakes(
     platform: { id: 'win32' },
     cli: { listAgents },
     data,
-    appData: fakeAppData(),
+    origins: jsonProfile(memoryAppData().appData, { error: vi.fn() }, 'posix').origins,
     registry: { startPage: () => null, environmentPages, showAttention: vi.fn(), focusedPage: () => null },
     onFocus: () => ({ dispose: vi.fn() }),
     isAttached: () => false,

@@ -1,3 +1,4 @@
+import { jsonWorkflows } from '@src/main/adapters/app-data/workflow-profile'
 import { afterEach, beforeEach, it, expect, vi } from 'vitest'
 import { mkdtempSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
@@ -55,7 +56,7 @@ it('ein Lauf über Warten bis zum Ende meldet Aufgaben und Übergänge in der Fo
     }
   }
   const monitor = createRunMonitor({
-    data: createAppData((name) => join(folder, name)),
+    data: jsonWorkflows(createAppData((name) => join(folder, name))),
     environment: absolutePath('/a'),
     library: {
       version: async () => ({ file: 'snapshot', definition, revision: 'one', metadata: { targetNamespace: 'test' } })
@@ -92,7 +93,7 @@ it('Neustart der App über den Monitor: ein laufender Auftrag endet einmal unkla
   const data = createAppData((name) => join(folder, name))
   const open = (events: ReturnType<typeof recordingEvents>, execute: WorkflowExecutor['execute']) =>
     createRunMonitor({
-      data,
+      data: jsonWorkflows(data),
       environment: absolutePath('/a'),
       library: {
         version: async () => ({ file: 'snapshot', definition, revision: 'one', metadata: { targetNamespace: 'test' } })

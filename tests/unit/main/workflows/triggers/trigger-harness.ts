@@ -1,3 +1,4 @@
+import { jsonWorkflows } from '@src/main/adapters/app-data/workflow-profile'
 /**
  * Ein Laufmonitor mit Auslöser für die Tests der Auslöser (architecture/129): ein aufzeichnender Sink, dessen
  * Ereignisse auch im Journal stehen (`since`), eine Quelle mit zählendem `read`, und `deliver`, das ein Ereignis meldet
@@ -77,7 +78,7 @@ export function harness(
   }
   const fresh = () =>
     createRunMonitor({
-      data: createAppData((name) => join(directory, name)),
+      data: jsonWorkflows(createAppData((name) => join(directory, name))),
       environment,
       library: { version: async () => document },
       executors: [actor],

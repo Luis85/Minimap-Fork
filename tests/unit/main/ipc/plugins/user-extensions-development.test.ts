@@ -1,3 +1,4 @@
+import { jsonExtensions } from '@src/main/adapters/app-data/extension-profile'
 /**
  * Die Ausnahme von der Vertrauensfrage im Entwicklermodus (erweiterungen/13, Q36): Nach jedem Bau ändert sich der Hash
  * einer Erweiterung; im Entwicklungsordner, den der Nutzer wählte, lädt sie trotzdem, solange der Modus an ist. Jeder
@@ -56,7 +57,7 @@ afterEach(async () => {
 async function loader(on: boolean, folder: string = join(inFolder(project), 'kosten')) {
   const { appData } = memoryAppData()
   const development = createExtensionDevelopment({
-    data: appData,
+    data: jsonExtensions(appData, { error: () => {} }),
     files: environmentFiles,
     userFolder: users,
     platform: pathPlatformFor(process.platform)
@@ -68,7 +69,7 @@ async function loader(on: boolean, folder: string = join(inFolder(project), 'kos
     userFolder: users,
     appVersion: '0.1.0',
     reserved: [],
-    data: appData,
+    data: jsonExtensions(appData, { error: () => {} }),
     development
   })
   return { extensions, development, chosen }

@@ -1,10 +1,11 @@
+import type { BoardConfig } from '../../ports/board-config'
 import { poll } from '../../../shared/util/follow'
 import { asObject } from '../../../shared/util/as-object'
 import type { AbsolutePath, EventId } from '../../../shared/brands'
 import { workflowRuns } from '../../../shared/contract/workflow-runs'
 import type { WindowRegistry } from '../../ports/window-registry'
 import type { Connection, WindowConnection } from '../../ports/connection'
-import type { AppData } from '../../ports/app-data'
+import type { WorkflowProfile } from '../../ports/workflow-profile'
 import type { EventSink } from '../../ports/event-sink'
 import type { EnvironmentFiles } from '../../ports/environment-files'
 import type { WorkflowCipher } from '../../ports/workflow-cipher'
@@ -39,7 +40,8 @@ interface Options {
   /** HEAD für die Auslöser auf Git und der geprüfte Commit eines Tickets (Port `Git`, architecture/134). */
   git: { workflow: Pick<GitWorkflow, 'head'>; review?: Pick<GitReview, 'head'> | undefined }
   files: EnvironmentFiles
-  appData: AppData
+  boardConfig: BoardConfig
+  workflows: WorkflowProfile
   registry: WindowRegistry
   workflowCipher?: WorkflowCipher | undefined
   workflowActors?: RunActors | undefined
@@ -122,7 +124,7 @@ export function routeWorkflowRuns(router: AppRouter, parts: Options) {
         since: parts.feed?.since
       },
       owns: (page) => !closed && !!page && !page.isClosed() && parts.registry.environmentOf(page)?.path === environment,
-      data: parts.appData,
+      data: parts.workflows,
       library: createWorkflowLibrary(parts.files, environment),
       cipher: parts.workflowCipher,
       prepareWorkspace: parts.workflowActors?.prepareWorkspace,
@@ -219,7 +221,7 @@ export function routeWorkflowRuns(router: AppRouter, parts: Options) {
       const owner = parts.registry.environmentPages().find(({ environment }) => environment.path === root)?.page
       const local = monitors.get(root) ?? (owner && live(root, owner) ? monitor(owner) : undefined)
       await local?.ready
-      return checks.busy(root, ticket) || runningInJournal(parts.appData, root, ticket)
+      return checks.busy(root, ticket) || runningInJournal(parts.workflows, root, ticket)
     },
     dispose() {
       closed = true

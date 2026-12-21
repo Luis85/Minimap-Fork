@@ -1,3 +1,4 @@
+import { workflowStores } from '@tests/fakes/workflow-profile'
 import { expect, it, vi } from 'vitest'
 import { createBranchWatch, createCheckoutWatch } from '@src/main/git'
 import { routeGit } from '@src/main/ipc/plugins/git/routes/git'
@@ -38,7 +39,11 @@ function setup(environment: string | undefined) {
       scopes.scopeOf,
       createBranchWatch(checkouts),
       checkouts,
-      { worktrees: { diff, commitContent, announceNextLook }, platform: 'posix' } as unknown as RouteGit[7]
+      {
+        reviewProfile: workflowStores().reviewProfile,
+        worktrees: { diff, commitContent, announceNextLook },
+        platform: 'posix'
+      } as unknown as RouteGit[7]
     )
   })
   const page = { ...fakePage(1), isClosed: () => false } as unknown as Page

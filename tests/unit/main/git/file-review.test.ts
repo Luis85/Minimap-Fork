@@ -1,6 +1,7 @@
+import { fileReviews } from '@src/main/adapters/app-data/file-review'
 import { it, expect, vi } from 'vitest'
 import { fakeAppData, memoryAppData } from '@tests/fakes/app-data'
-import { acceptedReview, fileReviews } from '@src/main/git/file-review'
+import { acceptedReview } from '@src/main/git/file-review'
 import { reviewPatch } from '@src/main/git/review-diff'
 it('trennt die lokale Dateiprüfung nach Umgebung, Ticket und Worktree', () => {
   const state = { accepted: [], position: null }

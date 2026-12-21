@@ -1,3 +1,4 @@
+import { jsonResearch } from '@src/main/adapters/app-data/research-profile'
 import { researchPool } from '@src/shared/contract/research-pool'
 import { createAppData } from '@src/main/adapters/app-data'
 import { mkdtemp, realpath, readFile, rm, writeFile } from 'node:fs/promises'
@@ -103,7 +104,7 @@ it('behält Entwürfe im App-Profil, auch nach einem Konflikt', async () => {
   if ('reason' in saved) throw new Error('Profil fehlt')
   function local(root: string) {
     const { call } = allRoutes({
-      appData: createAppData((name) => join(environment, root + name)),
+      research: jsonResearch(createAppData((name) => join(environment, root + name))),
       registry: { environmentOf: () => ({ name: 'Test', path: environment }) }
     })
     return (
@@ -155,7 +156,7 @@ it('verknüpft B-05 erst nach Freigabe und ausschließlich im ersten App-Profil'
   function client(root: string) {
     return allRoutes({
       files: environmentFiles,
-      appData: createAppData((name) => join(environment, root + name)),
+      research: jsonResearch(createAppData((name) => join(environment, root + name))),
       registry: { environmentOf: () => ({ name: 'Test', path: environment }) }
     }).call
   }

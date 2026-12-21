@@ -1,3 +1,4 @@
+import { jsonProfile } from '../adapters/app-data/profile'
 /**
  * Die echten Bausteine für `compose`: Plattform des laufenden Systems, CLI, Agent SDK,
  * Dateien von Claude Code und der Umgebung, der Wächter (chokidar), die Textsuche (ripgrep), PTY, App-Daten, Fenster, Menüs und
@@ -133,7 +134,7 @@ export function hostParts(host: HostPlatform = systemPlatform): AppParts {
     gitCli: gitCliOn(platform),
     setupShell: setupShellOn(platform),
     pty: ptyOn(platform.id, processList),
-    appData: createAppData,
+    profile: (file, log, paths) => jsonProfile(createAppData(file, log), log, paths),
     workContexts: (file) => createSqliteWorkContexts(file('work-contexts.sqlite')),
     // Der optionale MCP-Zugang (M15, Ticket 69): Pipe und Dateien erst nach ausdrücklicher Aktivierung.
     workContextMcp: (appFiles) =>

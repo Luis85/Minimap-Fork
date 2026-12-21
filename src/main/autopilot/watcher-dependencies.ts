@@ -1,10 +1,9 @@
+import type { AutopilotProfile } from '../ports/autopilot-profile'
 import type { FeatureAutopilotWrite } from '../../shared/workflow/model'
 import type { WorktreeView } from '../../shared/git/worktrees'
 import type { WorkflowConfig, WorkflowSnapshot } from '../../shared/workflow/model'
 import type { Logger } from '../ports/logger'
-import type { AutopilotStore } from './autopilot-store'
 import type { AutopilotLocks } from '../ports/autopilot-locks'
-import type { RunsStore } from './runs-store'
 import type { AbsolutePath, SessionId } from '../../shared/brands'
 import type { TicketStartSettings } from './start-ticket'
 import type { UnattendedStartOutcome } from '../../shared/autopilot/unattended-start'
@@ -20,9 +19,9 @@ export interface AutopilotDependencies extends SyncHooks {
   start(environmentPath: AbsolutePath, ticket: string, settings: TicketStartSettings): Promise<UnattendedStartOutcome>
   merged?(root: AbsolutePath, tip: string): Promise<boolean>
   locks?: AutopilotLocks | undefined
-  store: AutopilotStore
+  store: AutopilotProfile['store']
   /** Der Verlauf der Läufe (always-on-agents/07). */
-  runs: RunsStore
+  runs: AutopilotProfile['runs']
   workflowConfigOf(environmentPath: AbsolutePath): Promise<WorkflowConfig>
   /** Der Stand des Boards mit den geltenden Fassungen aus den Worktrees, wie die Fenster ihn bekommen. */
   boardOf(environmentPath: AbsolutePath, root: string): Promise<WorkflowSnapshot>

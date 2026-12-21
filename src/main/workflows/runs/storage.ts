@@ -5,12 +5,10 @@ import { isRecord } from '../../../shared/util/as-object'
 import type { AbsolutePath } from '../../../shared/brands'
 import type { EngineCommand, EngineReason } from '../../../shared/workflows/engine'
 import { restartedFrom, workflowRunSchema, type WorkflowRun } from '../../../shared/workflows/journal'
-import { APP_FILES, type AppData } from '../../ports/app-data'
+import type { WorkflowProfile } from '../../ports/workflow-profile'
 import type { EventSink } from '../../ports/event-sink'
 import { publishRunEvents, runEvents, type RunEvent } from './events'
 
-const journal = v.strictObject({ runs: v.array(v.strictObject({ environment: v.string(), run: workflowRunSchema })) })
-const file = APP_FILES.workflowRuns
 export type Problem = {
   reason: EngineReason | 'conflict' | 'duplicate' | 'missing' | 'exists' | 'unavailable' | 'corrupt' | 'sensitive'
 }
@@ -32,11 +30,10 @@ export function sensitive(input: unknown, containsSecret: ContainsSecret): boole
   )
 }
 
-function decode(value: unknown) {
-  const read = v.safeParse(journal, value === undefined ? { runs: [] } : value)
-  if (!read.success) return undefined
-  const keys = read.output.runs.map(({ environment, run }) => JSON.stringify([environment, run.runId]))
-  return keys.length === new Set(keys).size ? read.output.runs : undefined
+function decode(value: { runs: { environment: string; run: WorkflowRun }[] } | undefined) {
+  const runs = value?.runs ?? []
+  const keys = runs.map(({ environment, run }) => JSON.stringify([environment, run.runId]))
+  return keys.length === new Set(keys).size ? runs : undefined
 }
 
 function allowed(run: WorkflowRun, all: WorkflowRun[]) {
@@ -66,14 +63,14 @@ function admit(
 }
 
 export function createRunStorage(
-  data: AppData,
+  data: WorkflowProfile,
   environment: AbsolutePath,
   containsSecret: ContainsSecret,
   events?: Pick<EventSink, 'publish'>
 ) {
   function list(): { runs: WorkflowRun[] } | Problem {
-    const read = data.readChecked(file)
-    if (!read.ok) return { reason: 'unavailable' }
+    const read = data.runs.read()
+    if ('reason' in read) return read
     const entries = decode(read.value)
     if (!entries) return { reason: 'corrupt' }
     const runs = entries.filter((item) => item.environment === environment).map((item) => item.run)
@@ -87,7 +84,7 @@ export function createRunStorage(
     return run ? { run } : { reason: 'missing' }
   }
 
-  // AppData.update liest und ersetzt in einem Zug. Erst nach erfolgreichem Ersetzen
+  // Das Journal liest und ersetzt in einem Zug. Erst nach erfolgreichem Ersetzen
   // erhält der Aufrufer die freizugebenden Aufträge. Ein neuerer Stand gewinnt immer.
   function save(change: Change, expected: number, reports: RunEvent[]): Change {
     if ('reason' in change) return change
@@ -97,8 +94,7 @@ export function createRunStorage(
       const parsed = v.safeParse(workflowRunSchema, change.run)
       if (!parsed.success) return { reason: 'invalidState' }
       const run = parsed.output
-      if (!data.readChecked(file).ok) return result
-      data.update(file, (current) => {
+      const saved = data.runs.change((current) => {
         const entries = decode(current)
         if (!entries) {
           result = { reason: 'corrupt' }
@@ -124,6 +120,7 @@ export function createRunStorage(
             reports.push(...runEvents(environment, item, item === run ? expected : (known.get(item.runId) ?? 0)))
         return { runs: entries }
       })
+      if (saved === 'unavailable' || saved === 'corrupt') return { reason: saved }
       return result
     } catch {
       return { reason: 'unavailable' }

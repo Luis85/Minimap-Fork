@@ -11,7 +11,7 @@ import type { ExplorerWatch, FileSearch, PreviewWatch, TextSearches } from '../.
 import type { ClaudeReady, ClaudeStatusKeeper, ProviderStatusKeeper } from '../../claude-check'
 import type { AppLanguage } from '../../i18n'
 import type { EnvironmentFile, EnvironmentOpener } from '../../environment'
-import type { AppData } from '../../ports/app-data'
+import type { ProfileRoutes } from '../profile-routes'
 import type { ClaudeCli } from '../../ports/claude-cli'
 import type { ClaudeData } from '../../ports/claude-data'
 import type { EnvironmentFiles } from '../../ports/environment-files'
@@ -27,7 +27,7 @@ import type { NativeSessions, Sessions } from '../../sessions'
 import type { Settings } from '../../settings'
 import { reviewTreesOf, type Board } from '../../workflow'
 import type { Autopilot } from '../../autopilot'
-import type { LayoutStore, Leave, RightSidebarStore, WorkspaceLibraryStore } from '../../windows'
+import type { Leave } from '../../windows'
 import type { Quit } from '../../quit'
 import type { AppRouter } from '../sender'
 import type { Disposable } from '../../ports/disposable'
@@ -102,7 +102,7 @@ import type { EventJournal } from '../../ports/event-journal'
  * Was der Zusammenbau den Routen gibt (`app/compose.ts`); jede Route nimmt sich ihren Teil.
  * `ImportSources`: Quelle und Planer von „Anforderungen importieren“ (workflow-board/60).
  */
-export interface RouteDependencies extends ImportSources {
+export interface RouteDependencies extends ImportSources, ProfileRoutes {
   /** Die Abos der Ereignisse des Katalogs je Verbindung (erweiterungen/14). */
   liveEvents: Pick<LiveEvents, 'subscribe' | 'ack'>
   /** Das Journal der Ereignisse zum Nachlesen (erweiterungen/15). */
@@ -175,7 +175,6 @@ export interface RouteDependencies extends ImportSources {
   system: SystemHost
   /** Kontextmenüs (Port `MenuHost`, architecture/93). */
   menus: MenuHost
-  appData: AppData
   appFiles: AppFiles
   nativeSessions: NativeSessions
   providers: ProviderRegistry
@@ -193,10 +192,7 @@ export interface RouteDependencies extends ImportSources {
   /** Der MCP-Endpunkt (mcp-server/03). */
   mcpEndpoint: Parameters<typeof routeMcpEndpoint>[1] & Pick<import('../../mcp-endpoint').McpEndpoint, 'mount'>
   /** Die Anordnung der Felder je Umgebung (app-rahmen/43). */
-  layouts: LayoutStore
   /** Die Wahl der rechten Seitenleiste je Umgebung (native-agent-sessions/53). */
-  rightSidebars: RightSidebarStore
-  workspaceLibrary: WorkspaceLibraryStore
   /** Das Protokoll des Prozesses (architecture/80). */
   log: FolderLog
   /** Die Zeile `start` im Protokoll (performance/03). */
@@ -230,7 +226,7 @@ export interface RouteDependencies extends ImportSources {
 /** Meldet alle Routen an. Der Abbau meldet sie wieder ab (architecture/64). */
 export function routeAll(router: AppRouter, parts: RouteDependencies): Disposable {
   const { platform, claudeStatus, data, pty, terminals, sessions } = parts
-  const { files, watcher, registry, system, appData, appFiles, list, log, scopes } = parts
+  const { files, watcher, registry, system, reviewProfile, appFiles, list, log, scopes } = parts
   const { scopeOf } = scopes
   const setupAllowed = setupPolicy(parts)
   const checkout = { nativeSessions: parts.nativeSessions }
@@ -341,7 +337,7 @@ export function routeAll(router: AppRouter, parts: RouteDependencies): Disposabl
       routePreview(router, {
         imageNetwork: parts.imageNetwork,
         settings: parts.settings,
-        appData,
+        editor: parts.editor,
         host: platform.id,
         files,
         registry,
@@ -351,10 +347,10 @@ export function routeAll(router: AppRouter, parts: RouteDependencies): Disposabl
         log
       }),
       routeWorkflowAssistant(router, assistants),
-      routeInterviews(router, assistants, appData),
+      routeInterviews(router, assistants, parts.research),
       routeIdeation(router, assistants),
-      routePersonas(router, files, registry, appData),
-      routeResearchPool(router, appData, registry),
+      routePersonas(router, files, registry, parts.research),
+      routeResearchPool(router, parts.research, registry),
       routeSearch(router, files, registry, scopeOf, log, parts.searches, parts.texts),
       runRoutes,
       routeWorkflows(router, files, registry, projectWrites),
@@ -384,7 +380,10 @@ export function routeAll(router: AppRouter, parts: RouteDependencies): Disposabl
         files,
         board: parts.board,
         images: parts.images,
-        appData,
+        reviewProfile,
+        workflows: parts.workflows,
+        boardConfig: parts.boardConfig,
+        costProfile: parts.costProfile,
         appFiles,
         registry,
         shell: system.shell,
@@ -406,7 +405,7 @@ export function routeAll(router: AppRouter, parts: RouteDependencies): Disposabl
       routeMcpEndpoint(router, parts.mcpEndpoint),
       routeMcpProject(router, { files, registry, port: () => parts.settings.get('mcpEndpointPort') }),
       routeEnvironmentFile(router, { environmentFile: parts.environmentFile, registry }),
-      routeRecent(router, appData, files, registry, log),
+      routeRecent(router, parts.recentItems, files, registry, log),
       ...routeWorkContextAreas(router, parts),
       routeAutopilot(router, parts.autopilot, registry),
       routeTerminal(router, {

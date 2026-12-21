@@ -1,5 +1,8 @@
+import { jsonReviews } from '@src/main/adapters/app-data/review-profile'
+import { workflowStores } from '@tests/fakes/workflow-profile'
+import { fileReviews } from '@src/main/adapters/app-data/file-review'
 import { createHash } from 'node:crypto'
-import { acceptedReview, fileReviews } from '@src/main/git'
+import { acceptedReview } from '@src/main/git'
 import { patchVersion } from '@src/shared/git/ticket-changes'
 import { it, expect, vi } from 'vitest'
 import { absolutePath, entryPath } from '@src/shared/brands'
@@ -25,7 +28,7 @@ it('verweigert fremde Notizen und veraltete Fassungen, übergibt nur ausgewählt
   const parts = {
     reviewBusy: () => true,
     files,
-    appData,
+    ...workflowStores(appData),
     registry: { environmentOf: () => ({ path: root, name: 'Test' }) },
     board: { state: { readWorkflow: createWorkflowReader() }, watch: { refreshWorkflow: vi.fn() } }
   } as unknown as WorkflowParts
@@ -79,7 +82,7 @@ it('verweigert fremde Notizen und veraltete Fassungen, übergibt nur ausgewählt
   expect(prior.entries).toHaveLength(1)
   const inbox = snapshot([message(1)])
   const id = uid(2)
-  await reviewLinks(appData, id, createSerially()).send(
+  await reviewLinks(jsonReviews(appData), id, createSerially()).send(
     { path, recipient: 'agent:tester', body: 'Frage', requestId: uid(3) },
     notes[0]!.id,
     async () => ({ ok: true, id: message(1).threadId })
@@ -158,7 +161,7 @@ it('veröffentlicht nach einem Schreibfehler keine Rückgabe und holt nur einen 
     routeHarness<Page>((router) =>
       routeWorkflow(router, {
         files,
-        appData,
+        ...workflowStores(appData),
         registry: { environmentOf: () => ({ path: root }) },
         board: { state: { readWorkflow: createWorkflowReader() }, watch: { refreshWorkflow: vi.fn() } }
       } as unknown as WorkflowParts)
@@ -189,7 +192,7 @@ it('bezieht den Ordner der Prüfnotizen ausschließlich vom aufrufenden Fenster'
   const east = fakePage(10)
   const west = fakePage(11)
   const parts = {
-    appData: memoryAppData().appData,
+    ...workflowStores(),
     registry: {
       environmentOf: (page: Page) => ({ name: 'Projekt', path: absolutePath(page === east ? '/ost' : '/west') })
     }
@@ -233,7 +236,7 @@ function decisionWorld() {
   }
   const parts = {
     files,
-    appData,
+    ...workflowStores(appData),
     returnSources: { sessions: async () => [], trees, review: acceptedReview(fileReviews(appData)) },
     registry: { environmentOf: () => ({ path: root }) },
     board: { state: { readWorkflow: createWorkflowReader() }, watch: { refreshWorkflow: vi.fn() } }

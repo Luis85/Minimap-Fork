@@ -5,7 +5,7 @@ import {
   type ResearchDraft,
   type ResearchResult
 } from '../../../shared/contract/research-pool'
-import type { AppData } from '../../ports/app-data'
+import type { ResearchProfile } from '../../ports/research-profile'
 import type { Disposable } from '../../ports/disposable'
 import type { Connection } from '../../ports/connection'
 import type { WindowRegistry } from '../../ports/window-registry'
@@ -14,7 +14,7 @@ import type { AppRouter } from '../sender'
 
 export function routeResearchPool(
   router: AppRouter,
-  data: AppData,
+  data: ResearchProfile,
   registry: Pick<WindowRegistry, 'environmentOf'>
 ): Disposable {
   function access(

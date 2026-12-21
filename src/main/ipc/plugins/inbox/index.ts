@@ -1,3 +1,4 @@
+import type { InboxProfile } from '../../../ports/inbox-profile'
 /**
  * Haupt-Teil der Agent Inbox (erweiterungen/08, vorher `app/inbox-lifecycle.ts`): `provides` baut ihre Dienste aus
  * ihren Ports und Teilen des Kerns, `routes` meldet ihre fünf Bereiche an, `contributes` gibt ihre Beiträge zu
@@ -21,7 +22,7 @@ import type { Settings } from '../../../settings'
 import type { AppFiles } from '../../../host'
 import type { ConnectionScopes } from '../../../page/connection-scope'
 import type { AgentProvider } from '../../../ports/agent-provider'
-import type { AppData } from '../../../ports/app-data'
+import type { ReviewProfile } from '../../../ports/review-profile'
 import type { AppTraySection } from '../../../ports/app-tray'
 import type { AutopilotQuestionRuns } from '../../../ports/autopilot-questions'
 import type { EnvironmentFiles } from '../../../ports/environment-files'
@@ -60,7 +61,8 @@ interface InboxPorts {
 interface InboxParts {
   ports: InboxPorts
   policy: ProviderPolicy
-  appData: AppData
+  inboxProfile: InboxProfile
+  reviewProfile: ReviewProfile
   appFiles: AppFiles
   files: EnvironmentFiles
   gitFiles: GitFiles
@@ -158,7 +160,7 @@ function provideInbox(parts: InboxParts, scope: PluginScope<typeof inboxPlugin>)
   const { watchInbox, ...services } = createAppInbox(
     {
       ...parts,
-      data: parts.appData,
+      data: parts.inboxProfile,
       platform: parts.platform.id,
       wake: (id) => parts.studioTool.wake(id),
       host: ports.inboxHost?.(file),
@@ -181,7 +183,7 @@ function provideInbox(parts: InboxParts, scope: PluginScope<typeof inboxPlugin>)
   }
   own(services.inbox)
   scope.closes({ close: async () => void (await inboxDelivery.shutdown()) })
-  const inboxBackground = own(createInboxBackground({ tray: slot, data: parts.appData, delivery: inboxDelivery }))
+  const inboxBackground = own(createInboxBackground({ tray: slot, data: parts.inboxProfile, delivery: inboxDelivery }))
   // Die Ereignisse der Inbox aus den Ständen je offenem Ordner (architecture/127); abgeschaltet enden die Abos.
   const events = createInboxEvents(scope)
   function environmentOpened(root: AbsolutePath) {
@@ -227,13 +229,14 @@ export const inboxMain = defineMainPlugin(inboxPlugin, {
         parts.scopes.scopeOf,
         provided.inboxDelivery,
         parts.files,
-        parts.appData,
+        parts.inboxProfile,
         provided.inboxWriter,
         (id) => parts.list.sessionHistory(id),
         provided.autopilotInbox,
         provided.inboxCoordinator,
         provided.inboxAccess,
-        provided.inboxBackground
+        provided.inboxBackground,
+        parts.reviewProfile
       ),
       inboxAccess: routeInboxAccess(router, services),
       inboxArtifacts: routeInboxArtifacts(router, services),

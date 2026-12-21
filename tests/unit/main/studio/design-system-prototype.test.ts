@@ -1,9 +1,10 @@
+import { createHandoffJournal } from '@src/main/adapters/app-data/handoff-journal'
 import { cp, mkdir, mkdtemp, readFile, realpath, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { environmentFiles as files } from '@src/main/adapters/node-files/text-files'
-import { createHandoffJournal, createHandoffQueue, createHandoffResults } from '@src/main/studio'
+import { createHandoffQueue, createHandoffResults } from '@src/main/studio'
 import {
   applyFor,
   chooseDesignSystem,

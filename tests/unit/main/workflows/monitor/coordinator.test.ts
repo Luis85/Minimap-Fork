@@ -1,3 +1,4 @@
+import { jsonWorkflows } from '@src/main/adapters/app-data/workflow-profile'
 import { afterEach, beforeEach, it, expect, vi } from 'vitest'
 import { mkdtempSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
@@ -55,7 +56,7 @@ function setup(executors: WorkflowExecutor[], prepareWorkspace?: PrepareWorkspac
   const manualRepeat = vi.fn()
   const monitor = createRunMonitor({
     manualRepeat,
-    data: createAppData((name) => join(folder, name)),
+    data: jsonWorkflows(createAppData((name) => join(folder, name))),
     environment: absolutePath('/a'),
     library: {
       version: async () => ({

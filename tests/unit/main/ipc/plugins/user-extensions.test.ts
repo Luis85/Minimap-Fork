@@ -1,3 +1,4 @@
+import { jsonExtensions } from '@src/main/adapters/app-data/extension-profile'
 /**
  * Der Lader der Nutzer-Erweiterungen im Hauptprozess (erweiterungen/10, Q16, Q14): liest die Orte mit dem echten
  * Datei-Port aus `fixtures/erweiterungen/orte/` und liefert Renderer-Bündel über das eigene Protokoll, mit den
@@ -20,7 +21,7 @@ const loader = (appVersion = '0.1.0') =>
     userFolder: absolutePath(resolve(places, 'nutzerdaten')),
     appVersion,
     reserved: ['inbox', 'canvas'],
-    data: fakeAppData()
+    data: jsonExtensions(fakeAppData(), { error: () => {} })
   })
 
 const text = (body: Uint8Array | undefined) => new TextDecoder().decode(body)
@@ -48,7 +49,7 @@ describe('Orte und Vorrang (erweiterungen/10, Q16)', () => {
       userFolder: absolutePath(resolve(places, 'gibt-es-nicht')),
       appVersion: '0.1.0',
       reserved: [],
-      data: fakeAppData()
+      data: jsonExtensions(fakeAppData(), { error: () => {} })
     })
     expect(await none.list(absolutePath(resolve(places, 'gibt-es-auch-nicht')))).toEqual([])
   })
