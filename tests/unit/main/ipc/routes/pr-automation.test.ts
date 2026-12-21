@@ -17,7 +17,10 @@ import { memoryAppData } from '@tests/fakes/app-data'
 import { fakeGit } from '@tests/fakes/git'
 
 const remote = vi.hoisted(() => ({ list: vi.fn(), change: vi.fn() }))
-vi.mock('@src/main/pull-requests', () => ({ createPullRequests: () => remote }))
+vi.mock('@src/main/pull-requests', async (original) => ({
+  ...(await original<typeof import('@src/main/pull-requests')>()),
+  createPullRequests: () => remote
+}))
 const id = 'pr-1'
 const branch = 'feature/csv'
 const head = 'a'.repeat(40)

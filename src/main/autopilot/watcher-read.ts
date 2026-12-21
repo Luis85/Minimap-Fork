@@ -28,7 +28,11 @@ export function watcherRead(
     if (!worktrees) return undefined
     const snapshot = await deps.boardOf(environmentPath, workflow.root)
     if (snapshot.problem) return undefined
+    const ranked = deps.increments && deps.store.config(environmentPath).on
+    const increments = ranked ? await deps.increments?.(environmentPath, snapshot.tickets) : undefined
+    if (ranked && !increments) return
     return {
+      increments,
       owned: await pendingReviews(
         worktrees,
         deps.store.config(environmentPath).reviewLimit ?? DEFAULT_REVIEW_LIMIT,

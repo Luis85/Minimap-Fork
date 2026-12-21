@@ -36,6 +36,8 @@ import {
   type ProjectState
 } from './state'
 
+export { ensurePersonal } from './personal'
+export { incrementReader, prTarget } from './automatic'
 export interface PrParts {
   git: Git
   files: EnvironmentFiles
