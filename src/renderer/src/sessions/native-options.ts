@@ -7,6 +7,17 @@ import { m } from '../composables/use-i18n'
 /** Ein Eintrag in einem Menü der Optionen einer nativen Session. */
 export type OptionItem = { key: string; label: string; detail?: string; disabled?: boolean }
 
+/** Eine Gruppe im Optionsmenü; `pending`: der Eintrag, dessen Wahl in seiner Zeile auf die Bestätigung wartet. */
+export type OptionGroup = {
+  kind: 'selection' | 'effort' | 'access'
+  title: string
+  selected: string
+  items: OptionItem[]
+  locked: boolean
+  hint: string | undefined
+  pending?: string | undefined
+}
+
 type Options = NativeDraft['options']
 
 /**
