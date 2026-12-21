@@ -97,12 +97,12 @@ Schwierig, in dieser Reihenfolge: die Kopplung in `compose.ts`, die Inhaltsarten
 
 | Behälter | Regel |
 |---|---|
-| Befehl (Menü, Kürzel, CLI) | Titel de/en; stabile, namensräumige ID |
+| Befehl (Menü, Kürzel, CLI) | Titel de/en; stabile, namensräumige ID; Nutzer-Erweiterungen mit `menu`, `keys`, `overview` im Manifest, Kürzel: Kern zuerst, dann die frühere (erweiterungen/28) |
 | Hauptseite | eigene Vue-Komponente; Rahmen übernimmt Fokus, Esc, Verlauf |
 | Seitenleisten-Reiter | Reihenfolge legt der Host fest; ein „+“ in der Kopfzeile mit `ribbonAreas.<bereich>.add` öffnet das Menü der Liste (erweiterungen/30) |
 | Rechte Seitenleiste einer Seite (`pageAside`) | je eigene Seite eine Komponente; steht statt der Vorgabe des Rahmens, solange die Seite gezeigt wird und die Erweiterung läuft (erweiterungen/30) |
 | Inhaltsart eines Felds | Endungen im Manifest, Ansicht im Bündel (`paneKinds`), lädt beim ersten Öffnen; Endungen des Kerns reserviert; bei zwei Nutzer-Erweiterungen die frühere (erweiterungen/24). Offen: Ansage und Speicherschlüssel erklärt (nach dem Umbau der Inhaltsarten) |
-| Statuseintrag | ein Wort aus dem Katalog je Erweiterung, ohne eigene Farbe |
+| Statuseintrag | ein Wort aus dem Katalog je Erweiterung, ohne eigene Farbe; für Nutzer-Erweiterungen aus `contributes.status.words` über `status.set` (erweiterungen/28). Bewusste Teilung: das Wort geht über den Store (`user-extension-status`, auch vom Haupt-Teil), nicht über den Behälter `statusItems`, der Komponenten des Kerns trägt |
 | Einstellungen | Schema, eigener Abschnitt in der Einstellungsliste |
 | Benachrichtigung, Ton, Fokus holen | gibt es nicht |
 | Fähigkeit (erweiterungen/26) | der Kern erklärt sie (`src/shared/capabilities/`); Regel ein Anbieter (der erste der Liste, die übrigen „stehen zurück“) oder viele; Schemas für Ein- und Ausgabe, Methoden antworten mit Ergebnis (`unavailable` immer); Nutzer im Renderer direkt, im Hauptprozess über den Erweiterungs-Host (erweiterungen/35: MessagePort, Schemas des Kerns auf beiden Seiten, Frist `HOST_ACTIVATE_MS`; nie gesendet `unavailable`, danach bei schreibenden Methoden `writes.maybe`); offen nur `message-delivery`, synchrone Haupt-Methoden und `review-threads` nur Kern |

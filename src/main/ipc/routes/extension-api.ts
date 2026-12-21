@@ -10,7 +10,7 @@ import { relative, sep } from 'node:path'
 import type { AbsolutePath, EntryPath } from '../../../shared/brands'
 import { extensionApi } from '../../../shared/contract/extension-api'
 import { allowedCommand, blockedWrite, updateRefusal } from '../../../shared/extension-api/guards'
-import type { TicketChange, Ticket, TicketWriteResult } from '../../../shared/workflow/model'
+import type { BoardTicketChange, Ticket, TicketWriteResult } from '../../../shared/workflow/model'
 import type { SessionTemplate } from '../../../shared/workflow/templates'
 import { publish } from '../../page/publish'
 import type { AppData } from '../../ports/app-data'
@@ -35,7 +35,12 @@ export interface ExtensionApiParts {
     /** Die Tickets des Boards, wie die Karten sie zeigen. */
     read(environment: AbsolutePath): Promise<readonly Ticket[]>
     /** Ändert ein Ticket über `writeTicket` (`updateTicket` im Board). */
-    write(environment: AbsolutePath, path: EntryPath, hash: string, change: TicketChange): Promise<TicketWriteResult>
+    write(
+      environment: AbsolutePath,
+      path: EntryPath,
+      hash: string,
+      change: BoardTicketChange
+    ): Promise<TicketWriteResult>
   }
   /** Die Session-Vorlagen der Umgebung, Repository und lokal zusammengeführt. */
   templates(environment: AbsolutePath): Promise<readonly SessionTemplate[]>

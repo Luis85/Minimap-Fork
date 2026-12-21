@@ -112,6 +112,13 @@ export interface UserExtensions {
   manifestOf(id: string, environment?: AbsolutePath): ExtensionManifest | undefined
   /** Die Manifeste aller bereiten der letzten Lesungen, aus den Nutzerdaten und den vertrauten Ordnern. */
   readyManifests(): ExtensionManifest[]
+  /**
+   * Die bereiten Manifeste für ein Fenster mit dem Ordner `environment` (erweiterungen/28): Nutzerdaten, dann der
+   * vertraute Ordner, in der Folge der Liste; ohne Ordner nur die Nutzerdaten. Eine `id` beider zählt einmal (Q16).
+   */
+  shownManifests(environment?: AbsolutePath): ExtensionManifest[]
+  /** Meldet das Ende jeder Lesung, jedes Vertrauen, Zurücknehmen und Vergessen eines Ordners (Menü, erweiterungen/28). */
+  onChanged(listener: () => void): () => void
   /** Die Umgebung, aus deren Ordner die Instanz `key` (`<id>.<scope>`) stammt; aus den Nutzerdaten keine (erweiterungen/20). */
   environmentOf(key: string): AbsolutePath | undefined
   /** Entwicklermodus und Entwicklungsordner (erweiterungen/13): für die Routen des Fensters und die Werkzeuge. */
@@ -144,6 +151,12 @@ export function createUserExtensions(options: Options): UserExtensions {
     string,
     { root: AbsolutePath; ready: ReadonlyMap<string, Served>; present: readonly string[] }
   >()
+  const listeners = new Set<() => void>()
+  /** Gibt `result` zurück, nachdem jeder Hörer von `onChanged` es erfuhr. */
+  const told = <T>(result: T): T => {
+    for (const listener of [...listeners]) listener()
+    return result
+  }
 
   const scopeOf = (environment: AbsolutePath): string => {
     const known = scopes.get(environment) ?? `f${++lastScope}`
@@ -240,13 +253,14 @@ export function createUserExtensions(options: Options): UserExtensions {
       ready = new Map(
         resolved.filter(({ place, state }) => place === 'user' && state.kind === 'ready').map((one) => [one.id, one])
       )
-      return environment ? withTrust(environment, resolved, remember) : resolved
+      return told(environment ? await withTrust(environment, resolved, remember) : resolved)
     },
     release(environment) {
       const scope = scopes.get(environment)
       if (scope) folders.delete(scope)
       scopes.delete(environment)
       changed(environment)
+      told(undefined)
     },
     async respond(url) {
       const target = targetOf(url)
@@ -261,12 +275,12 @@ export function createUserExtensions(options: Options): UserExtensions {
     },
     trust(environment, confirmed) {
       changed(environment)
-      return trust.trust(environment, confirmed, folders.get(scopeOf(environment))?.present ?? [])
+      return told(trust.trust(environment, confirmed, folders.get(scopeOf(environment))?.present ?? []))
     },
     revokeTrust(environment) {
       changed(environment)
       folders.delete(scopeOf(environment))
-      return trust.revoke(environment)
+      return told(trust.revoke(environment))
     },
     async mainParts() {
       const own = [...ready.values()].map(({ id, manifest }) => mainOf(id, manifest, readOwn(id, manifest?.main ?? '')))
@@ -285,6 +299,17 @@ export function createUserExtensions(options: Options): UserExtensions {
     environmentOf: (key) => folders.get(key.split('.')[1] ?? '')?.root,
     manifestOf: (id, environment) => ready.get(id)?.manifest ?? servedIn(scopeKnown(environment), id)?.manifest,
     development,
+    shownManifests(environment) {
+      const scope = scopeKnown(environment)
+      const folder = scope ? folders.get(scope) : undefined
+      const own = [...ready.values()]
+      const trusted = (folder?.present ?? []).flatMap((id) => (ready.has(id) ? [] : (folder?.ready.get(id) ?? [])))
+      return [...own, ...trusted].flatMap(({ manifest }) => (manifest ? [manifest] : []))
+    },
+    onChanged(listener) {
+      listeners.add(listener)
+      return () => void listeners.delete(listener)
+    },
     readyManifests: () =>
       // Je Ordner in der Folge der Liste (`present`), wie das Fenster sie einträgt: `served` füllt sich in der Folge,
       // in der die Lesungen fertig werden (erweiterungen/35, Folge der Anbieter einer Fähigkeit).

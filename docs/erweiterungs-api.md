@@ -49,6 +49,7 @@ Jede Funktion mit `environment` nimmt den Ordner einer Umgebung, wie `environmen
 | `events` | `on(name, handler, { where })` für Ereignisse des Katalogs ([ereignisse.md](ereignisse.md)) und eigene `ext.<id>.*` (eigene und aus `uses`), `once(name, handler, { where })` nur für das erste passende; `where` filtert auf Felder der Nutzlast, ein Wort oder `{ prefix }` für eine Kennung, im Kern vor dem Versand ([Filter](ereignisse.md)); `since(cursor)` liest aus dem Journal nach; `publish(name, nutzlast)` sendet ein eigenes Ereignis `ext.<eigene id>.*` → `{ id }` ([unten](#eigene-ereignisse-erweiterungen16-q32)); Ereignisse des Kerns nie (Q29) | `expired`; beim Senden `PublishReason`: `not-own`, `not-running`, `unknown-event`, `invalid-payload` |
 | `git` | `state(env, checkout?)` → `{ checkout, branch, head, status, upstream }` (architecture/132): der Stand einer Arbeitskopie mit denselben Kennungen und Wörtern wie die Ereignisse `git.*` ([ereignisse.md](ereignisse.md)), damit eine Erweiterung beim Start liest und danach den Ereignissen folgt. `checkout` ist `''` für den Hauptordner, sonst der Name des Worktrees unter `.git/worktrees/` (wie in `git.*` und `worktrees.*`); ohne `checkout` die Umgebung selbst. `branch` ist `''` bei losgelöstem HEAD, `head` der volle Commit oder `null` ohne Commit, `status` `clean`, `changes`, `conflict` oder `operation`, `upstream` `none`, `in-sync`, `ahead`, `behind` oder `diverged`. Verknüpfte Worktrees melden nur `git.branch-changed` und `git.head-moved`: Zustand und Upstream lassen sich für sie lesen, aber nicht über Ereignisse folgen. Nur Lesen: kein Schreiben, kein freier Git-Befehl, kein Pfad. Statt `not-open` heißt eine Umgebung ohne Fenster hier `unknown-environment`; `failed`, solange Git keinen festen Stand nennt (ein anderes `git` hält die Sperre des Index, eine Operation schreibt), später noch einmal | `unknown-environment`, `no-git`, `not-a-repository`, `unknown-checkout`, `failed` |
 
+| `status` | `set(word)` setzt das Statuswort der Erweiterung in der Statusleiste (erweiterungen/28): ein Schlüssel aus `contributes.status.words`, Text aus dem eigenen Katalog; `set(undefined)` nimmt es weg. Im Renderer- und im Haupt-Teil; es gilt das zuletzt gesetzte. Vor dem ersten Gebrauch steht keins ([unten](#menü-kürzel-und-statuswort-erweiterungen28)) | `unknown-word`, `not-running` |
 | `workflows` | `intercept(ebene, handler)` meldet einen Eingreifer vor dem Lauf (`run`) oder vor jeder Aufgabe (`task`) an, nur im Haupt-Teil und nur für Ebenen aus `intercepts` des Manifests ([unten](#eingriffe-in-workflows-architecture136)) → Abmelden | `not-declared`, `not-main` |
 
 Nicht in v1: PTY und Schreiben in Terminals, der Agent-Provider-Port, rohes Git, Benachrichtigungen, Töne, eigene Farben in der Statusleiste. Git nur über die benannten Lesefunktionen in `git`.
@@ -108,9 +109,10 @@ Gelesen mit `readManifest` (`src/shared/extension-api/manifest.ts`), Fixtures un
 | `name` | ja | Name in der Liste der Erweiterungen |
 | `version`, `minAppVersion` | ja | `1.2.0` oder `1.2.0-beta.1` |
 | `renderer`, `main` | nein | Fertige ESM-Bündel relativ zum Ordner, `.js` oder `.mjs`, ohne `..`; ohne beide ist es eine Erweiterung ohne Code (Q9) |
-| `contributes.commands` | nein | je Befehl `{ title }`, ein Schlüssel des Katalogs; die ID wird `<id>.<befehl>` |
+| `contributes.commands` | nein | je Befehl `{ title, keys?, menu?, section?, before?, overview? }`, `title` ein Schlüssel des Katalogs; die ID wird `<id>.<befehl>`. Menü und Kürzel [unten](#menü-kürzel-und-statuswort-erweiterungen28) |
 | `contributes.pages` | nein | je Seite `{ title, filter?, hidden? }` |
 | `contributes.paneKinds` | nein | je Inhaltsart `{ files: ['.endung'] }`, Endungen klein mit Punkt; die Ansicht bringt das Renderer-Bündel unter `paneKinds` (unten). Reserviert sind die Endungen der Kern-Erweiterungen (heute `.canvas`) und die, die die Vorschau selbst darstellt (`.md`, `.markdown`, `.html`, `.htm`): `invalid-manifest`. Belegen zwei Nutzer-Erweiterungen dieselbe, gilt die frühere unter den laufenden (erweiterungen/24) |
+| `contributes.status` | nein | `{ words: ['schluessel', …] }`: die Statuswörter für `status.set`, Schlüssel aus `messages.en` (erweiterungen/28) |
 | `uses` | nein | Erweiterungen, deren Dienst diese nutzt (Q22); den Dienst nennt die `id`; sich selbst nutzen ist ungültig |
 | `capabilities` | nein | Fähigkeiten des Kerns, die sie anbietet (erweiterungen/26, 35): `agent-directory` und `worktree-view` (brauchen `renderer`), `message-delivery` (braucht `main`); ein anderer Name, eine Fähigkeit nur des Kerns (`review-threads`) oder eine Seite ohne ihr Bündel ist `invalid-manifest` mit Pfad `capabilities` |
 | `activation` | nein | `{ events: [...] }`: Ereignisse, bei deren erstem der Haupt-Teil startet (erweiterungen/19): Namen aus dem Katalog des Kerns, eigene `ext.<id>.*` (aus `events`) oder `ext.<id>.*` einer Erweiterung aus `uses`. Ohne startet er erst beim ersten `ext.call` |
@@ -201,6 +203,24 @@ own(api.events.on('ticket.moved', ({ payload }) => api.logger.info(payload.ticke
 - Renderer-Bündel laden als ES-Module über `minimap-extension://<id>/<datei>` (`src/shared/extension-api/hosting.ts`, ausgeliefert von `src/main/ipc/plugins/user-extensions.ts`). Die CSP des Fensters erlaubt Skripte nur von der App und aus diesem Schema (`script-src 'self' minimap-extension:`); der Renderer bleibt abgeschottet (`sandbox`, kein Node). Importe von `vue`, `pinia` und `@minimap/extension-api` biegt der Host auf eigene Module um (`minimap-extension://host/…`), die die Instanzen des Fensters weitergeben: Eine Erweiterung folgt der Vue-Version der App.
 - Befehle und Seiten stehen in der Suche unter „Aktionen“ (`<id>.<befehl>`, `<id>.<seite>`), Titel aus dem Katalog der Erweiterung. Sie kommen aus dem Register des Fensters: `manifestToPlugin` macht aus dem Manifest dasselbe `Plugin` wie für den Kern (Befehle als `uiCommands`), Zustände, Befehle und Seiten leiten sich für beide mit denselben Funktionen ab (erweiterungen/25). Einstellungen stehen als Felder in der Liste der Erweiterungen und werden über `settings.set` nach dem Manifest gespeichert.
 - Den Haupt-Teil (`main`) startet der Erweiterungs-Host-Prozess (erweiterungen/12, unten).
+
+## Menü, Kürzel und Statuswort (erweiterungen/28)
+
+Ein Befehl steht in der Suche; mit den Feldern aus `contributes.commands` auch im App-Menü und auf einer Taste:
+
+```json
+"zaehlen": {
+  "title": "count",
+  "menu": "view",
+  "keys": "Mod+Alt+T",
+  "overview": { "area": "general" }
+}
+```
+
+- `menu`: das Untermenü (`file`, `edit`, `view`, `go`, `window`, `help`). Der Befehl steht dort in einem eigenen Abschnitt (`section`, Vorgabe `ext-<id>`) mit Strich davor, mit `before` vor einem Eintrag des Kerns im selben Untermenü, sonst am Ende. Titel aus dem eigenen Katalog in der Sprache der App (Rückfall Englisch). Auf der Startseite ist er aus; abgeschaltet, nicht vertraut oder vom Host abgeschaltet fehlt er, ohne Neustart. Das Menü des Fensters mit dem Fokus zeigt die Befehle seines Ordners.
+- `keys`: `Mod+Alt+K` (`Mod` ist Cmd unter macOS, sonst Strg) oder `{ "darwin": "Command+Alt+K", "other": "Control+Alt+K" }`. Nötig ist `Mod`, `Control`, `Command` oder `Alt`; nur eine F-Taste darf allein stehen. Ein Kürzel gilt nur, wenn weder der Kern (Befehle, Rollen des Menüs wie Kopieren, unter Windows und Linux jedes Strg+Buchstabe fürs Terminal) noch eine frühere Erweiterung (Nutzerdaten vor Ordner) es hat; die Liste der Erweiterungen nennt ein nicht geltendes als „Kürzel … vergeben“. Das Kürzel löst im Fenster aus und lädt das Bündel beim ersten Mal; das Menü zeigt es nur.
+- `overview`: Pflicht mit `keys`; `area` ist ein Bereich der Übersicht der Kürzel (`general`, `view`, …), `before` die ID einer Zeile dort.
+- Statuswort: `contributes.status.words` nennt die Wörter, `api.status.set('counted')` zeigt eins in der Statusleiste: höchstens eins je Erweiterung, ohne eigene Farbe, mit `lang` der Sprache, in der der Text steht. Ein Klick führt nur zur Liste der Erweiterungen. Vor dem ersten Gebrauch steht keins, und kein Wort lädt ein Bündel beim Start (Q17); wer ein Wort ab Start braucht, setzt es in `activate` eines Haupt-Teils mit `activation.events`. Abschalten, Absturz und Neuladen nehmen es weg.
 
 ## Haupt-Teil im Erweiterungs-Host (erweiterungen/12, Q12, Q23)
 

@@ -6,7 +6,7 @@ import type { TicketChange as ApiChange } from '@src/shared/extension-api/api'
 import { createExtensionApi, type ExtensionApiClient, type Repeat } from '@src/shared/extension-api/client'
 import type { LastRunInfo } from '@src/shared/extension-api/api'
 import type { SettingSpec } from '@src/shared/extension-api/manifest'
-import type { TicketChange as BoardChange } from '@src/shared/workflow/model'
+import type { BoardTicketChange as BoardChange } from '@src/shared/workflow/model'
 import { sid } from '@tests/fakes/session-id'
 
 const root = '/repo'
@@ -97,7 +97,9 @@ describe('API v1 aus dem Vertrag (erweiterungen/09, Q21)', () => {
         // Eingriffe vor Lauf und Aufgabe (architecture/136).
         'workflows',
         // Git nur lesen, mit benannten Funktionen (architecture/132).
-        'git'
+        'git',
+        // Das eigene Statuswort (erweiterungen/28).
+        'status'
       ].toSorted()
     )
     expect(Object.keys(api.files).toSorted()).toEqual(['follow', 'poll', 'read', 'update'])

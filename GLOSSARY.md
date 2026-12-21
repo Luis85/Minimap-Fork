@@ -75,6 +75,11 @@ Was ein Subagent gerade tut. Es gibt genau drei: *läuft*, *fertig* und *unbekan
 _Avoid_: frei, beendet, braucht dich (für Subagents)
 _English_: Subagent status: *running*, *done*, *unknown*
 
+**Statuswort**:
+Das eine Wort einer Nutzer-Erweiterung in der Statusleiste, ein Schlüssel ihres Katalogs aus `contributes.status.words`, gesetzt mit `status.set` (erweiterungen/28). Ohne eigene Farbe, höchstens eins je Erweiterung, vor dem ersten Gebrauch keins. Kein *Status* einer Session.
+_Avoid_: Statusmeldung, Badge
+_English_: Status word
+
 **Ort**:
 Wo eine Session gerade läuft: in der App, im fremden Terminal, im Hintergrund oder nirgends (beendet). Der Ort ist unabhängig vom Status.
 _Avoid_: Modus, Quelle

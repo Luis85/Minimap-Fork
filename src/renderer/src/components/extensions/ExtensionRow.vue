@@ -24,9 +24,19 @@ const t = computed(() => messages.value.extensions)
 const statusId = useId()
 const settingsId = useId()
 const name = computed(() => localized(props.entry.name, currentLanguage()))
-/** Kennung, Version und, wenn sie in Workflows eingreift, das Wort dafür (architecture/136). */
+/**
+ * Kennung, Version, wenn sie in Workflows eingreift das Wort dafür (architecture/136), und je Kürzel, das nicht gilt,
+ * ein Wort (erweiterungen/28).
+ */
 const meta = computed(() =>
-  [props.entry.id, props.entry.version, props.entry.intercepts && t.value.intercepts].filter(Boolean).join(' · ')
+  [
+    props.entry.id,
+    props.entry.version,
+    props.entry.intercepts && t.value.intercepts,
+    ...(props.entry.keysTaken ?? []).map((keys) => t.value.keyTaken(keys))
+  ]
+    .filter(Boolean)
+    .join(' · ')
 )
 
 /**

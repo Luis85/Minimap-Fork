@@ -24,6 +24,10 @@
  * `userSlotOf`), mit Stellvertretern für ihre Renderer-Fähigkeiten; das Bündel lädt erst beim ersten Gebrauch.
  * Ebenso ihre Inhaltsarten der Felder (erweiterungen/24): Das Bündel lädt beim ersten Öffnen einer passenden Datei;
  * fehlt ihm die Ansicht einer Art des Manifests, lädt es nicht (`load-failed`), und das Feld zeigt Text.
+ *
+ * Befehle, Kürzel und Statuswort (erweiterungen/28): Befehle mit `menu` stehen auch in der Suche; die Kürzel der
+ * laufenden entscheidet `userKeyParts` (Kern zuerst, dann die frühere), die Liste nennt vergebene. Das Statuswort
+ * hält der Store `user-extension-status`, gesetzt vom Bündel (`status.set`) oder vom Haupt-Teil (`listen`).
  */
 import * as pinia from 'pinia'
 import { defineStore } from 'pinia'
@@ -31,13 +35,15 @@ import * as vue from 'vue'
 import { computed, defineAsyncComponent, shallowRef, watch } from 'vue'
 import type { Language } from '../../../shared/i18n'
 import type { Refused } from '../../../shared/file-problem'
+import { acceleratorOf, keyLabel } from '../../../shared/command-keys'
 import { nameIn } from '../../../shared/plugins/define'
 import type { FailureReason } from '../../../shared/plugins/failure'
 import { manifestToPlugin, textIn, type UserPlugin } from '../../../shared/plugins/manifest-to-plugin'
 import { switchedOff } from '../../../shared/plugins/order'
-import { ownerOf, pagesOf, uiCommandsOf } from '../../../shared/plugins/registry'
+import { ownerOf, pagesOf } from '../../../shared/plugins/registry'
 import type { SettingValue } from '../../../shared/extension-api/api'
 import { createExtensionApi } from '../../../shared/extension-api/client'
+import { instanceKeyOf } from '../../../shared/extension-api/discover'
 import { extensionUrl, SHARED_KEY, type SharedModule } from '../../../shared/extension-api/hosting'
 import { lazyExtension } from '../../../shared/extension-api/lazy'
 import { bundledPaneKind, missingPaneKinds } from '../../../shared/extension-api/pane-kinds'
@@ -49,8 +55,10 @@ import { extensionPaneShell } from '../composables/use-pane-kind-view'
 import { reportError } from '../errors/report-error'
 import { loadBundle } from '../extensions/load-bundle'
 import { localized, type ExtensionEntry } from '../extensions/extension-view'
+import { statusWords } from '../extensions/status-words'
 import { nameOf, readUserExtensions, userEntries, type LoadedExtension } from '../extensions/user-entries'
 import type { PaneKindHost } from '../extensions/user-pane-kinds'
+import { userKeyParts } from '../extensions/user-keys'
 import { userSlotOf, type StandInReactivity } from '../extensions/user-slots'
 import { useEnvironmentStore } from './environment'
 import { useNoticesStore } from './notices'
@@ -58,6 +66,7 @@ import { usePluginRegisterStore } from './plugin-register'
 import type { PluginPart } from '../frame/plugin-slots'
 import { usePluginSlotsStore } from './plugin-slots'
 import { useSettingsStore } from './settings'
+import { useUserExtensionStatusStore } from './user-extension-status'
 
 type Started = ReturnType<typeof lazyExtension>
 type RunResult = Awaited<ReturnType<Started['run']>> | Refused<'not-running'>
@@ -99,6 +108,7 @@ export const useUserExtensionsStore = defineStore('user-extensions', () => {
   const settings = useSettingsStore()
   const environments = useEnvironmentStore()
   const register = usePluginRegisterStore()
+  const status = useUserExtensionStatusStore()
   const list = shallowRef<readonly LoadedExtension[]>([])
   const values = shallowRef<Readonly<Record<string, Readonly<Record<string, SettingValue>>>>>({})
   const started = new Map<string, { extension: Started; dispose(): void }>()
@@ -145,7 +155,9 @@ export const useUserExtensionsStore = defineStore('user-extensions', () => {
         id,
         ...(manifest && { settings: manifest.settings, uses: manifest.uses }),
         call: (channel, input) => api.userExtensions.call({ channel, input }),
-        runOwn: (command) => run(id, command)
+        runOwn: (command) => run(id, command),
+        statusWords: manifest?.contributes.status?.words ?? [],
+        setStatus: (word) => status.set(id, word)
       },
       ownInterval
     )
@@ -168,6 +180,8 @@ export const useUserExtensionsStore = defineStore('user-extensions', () => {
       if (ticket !== latest) return
       list.value = read
       values.value = stored
+      // Das Wort eines Haupt-Teils, das vor diesem Fenster gesetzt wurde (erweiterungen/28).
+      for (const one of read) if (one.status !== undefined) status.set(one.id, one.status)
     } catch (error) {
       reportError('Nutzer-Erweiterungen laden', error)
     }
@@ -206,7 +220,12 @@ export const useUserExtensionsStore = defineStore('user-extensions', () => {
       if (reason === 'crashed') useNoticesStore().showNotice(m().extensions.crashNotice(name))
     })
     const reloaded = api.events.on('extension.reloaded', ({ payload }) => void reload(payload.extension))
-    return () => (disabled(), reloaded())
+    // Das Statuswort eines Haupt-Teils (erweiterungen/28), nur von der Instanz dieses Fensters.
+    const worded = api.userExtensions.onStatus(({ key, word }) => {
+      const own = list.value.find((one) => instanceKeyOf(one) === key)
+      if (own) status.set(own.id, word)
+    })
+    return () => (disabled(), reloaded(), worded())
   }
 
   /** Fragt den abgesicherten Start ab; das erste Fenster des Laufs sagt ihn einmal an. */
@@ -278,6 +297,7 @@ export const useUserExtensionsStore = defineStore('user-extensions', () => {
 
   /** Geht eine aus (Schalter, `uses`, Fehlschlag), endet, was sie anmeldete (Q11), auch ihre Stellvertreter. */
   watch(running, (now) => {
+    status.retain(now)
     for (const [id, one] of started)
       if (!now.has(id)) {
         one.dispose()
@@ -336,17 +356,23 @@ export const useUserExtensionsStore = defineStore('user-extensions', () => {
     return found ? { text: found.text, lang: found.lang } : { text: name, lang: 'en' as const }
   }
 
-  /** Befehle und Seiten der laufenden, für die Suche; Titel aus ihrem Katalog (Q19). */
+  /** Die laufenden mit ihrem Manifest, in der Folge der Liste. */
+  const runningUsers = computed(() =>
+    described.value.flatMap(({ one, plugin }) =>
+      running.value.has(plugin.id) && one.manifest ? [{ plugin, manifest: one.manifest }] : []
+    )
+  )
+
+  /** Befehle (auch die des Menüs, erweiterungen/28) und Seiten der laufenden, für die Suche; Titel aus ihrem Katalog (Q19). */
   function actions(language: Language): ExtensionAction[] {
-    return described.value.flatMap(({ plugin }) => {
-      if (!running.value.has(plugin.id)) return []
-      const commands = Object.entries(uiCommandsOf([plugin])).flatMap(([id, command]) => {
-        const own = ownerOf([plugin], 'uiCommands', id)?.own
-        if (own === undefined) return []
-        return [
-          { id, own, plugin: plugin.id, kind: 'command' as const, title: command.title(plugin.messages[language]) }
-        ]
-      })
+    return runningUsers.value.flatMap(({ plugin, manifest }) => {
+      const commands = Object.entries(manifest.contributes.commands).map(([own, spec]) => ({
+        id: nameIn(plugin, own),
+        own,
+        plugin: plugin.id,
+        kind: 'command' as const,
+        title: textIn(plugin.messages[language], spec.title)?.text ?? own
+      }))
       const pages = pagesOf([plugin]).flatMap((id) => {
         const own = ownerOf([plugin], 'pages', id)?.own
         if (own === undefined) return []
@@ -369,9 +395,28 @@ export const useUserExtensionsStore = defineStore('user-extensions', () => {
     return owner ? failureOf(owner.plugin.id) : undefined
   }
 
-  /** Die Einträge für die Liste der Erweiterungen. */
-  const entries = (language: Language): ExtensionEntry[] =>
-    userEntries(shown.value, { ...switches(), values: values.value, language })
+  /** Kürzel der laufenden (erweiterungen/28): was das Fenster abfängt, was die Übersicht zeigt, was vergeben ist. */
+  const keyParts = (language: Language) => userKeyParts(runningUsers.value, api.host.id, language)
+
+  /** Die Statuswörter der laufenden in der Sprache des Fensters (erweiterungen/28). */
+  const shownWords = (language: Language) =>
+    statusWords(
+      runningUsers.value.map(({ plugin }) => plugin),
+      status.words,
+      language
+    )
+
+  /** Die Einträge für die Liste der Erweiterungen, mit vergebenen Kürzeln. */
+  function entries(language: Language): ExtensionEntry[] {
+    const host = api.host.id
+    const taken = new Map(
+      [...keyParts(language).taken].map(([id, keys]) => [
+        id,
+        keys.map((one) => keyLabel(acceleratorOf(one.keys, host)))
+      ])
+    )
+    return userEntries(shown.value, { ...switches(), values: values.value, language, taken })
+  }
 
   /** Speichert eine Einstellung nach dem Schema des Manifests; danach zeigt die Liste, was gilt. */
   async function setSetting(id: string, key: string, value: SettingValue): Promise<void> {
@@ -383,6 +428,6 @@ export const useUserExtensionsStore = defineStore('user-extensions', () => {
 
   return {
     ...{ list, running, safeMode, load, reload, loadMode, listen, restart },
-    ...{ run, page, pageTitle, failureOf, pageFailure, actions, entries, setSetting }
+    ...{ run, page, pageTitle, failureOf, pageFailure, actions, entries, setSetting, keyParts, statusWords: shownWords }
   }
 })

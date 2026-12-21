@@ -8,7 +8,10 @@
   "contributes": {
     "commands": {
       "zaehlen": {
-        "title": "count"
+        "title": "count",
+        "menu": "view",
+        "keys": "Mod+Alt+T",
+        "overview": { "area": "general" }
       }
     },
     "pages": {
@@ -20,6 +23,9 @@
       "zaehlung": {
         "files": [".count"]
       }
+    },
+    "status": {
+      "words": ["counted"]
     }
   },
   "activation": {
@@ -38,13 +44,15 @@
       "count": "Count tickets",
       "overview": "Ticket counter",
       "openOnly": "Open tickets only",
-      "countUnreadable": "This count file cannot be shown; this is its source."
+      "countUnreadable": "This count file cannot be shown; this is its source.",
+      "counted": "counted"
     },
     "de": {
       "count": "Tickets zählen",
       "overview": "Ticket-Zähler",
       "openOnly": "Nur offene Tickets",
-      "countUnreadable": "Diese Zähldatei lässt sich nicht zeigen; hier ihr Quelltext."
+      "countUnreadable": "Diese Zähldatei lässt sich nicht zeigen; hier ihr Quelltext.",
+      "counted": "gezählt"
     }
   }
 }

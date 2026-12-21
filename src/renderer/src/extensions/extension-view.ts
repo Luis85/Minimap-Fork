@@ -60,6 +60,8 @@ export interface ExtensionEntry {
   intercepts?: true
   /** Endungen ihrer Inhaltsarten, die eine frühere laufende schon zeigt (erweiterungen/24): „.count vergeben“. */
   endingsTaken?: readonly string[]
+  /** Ihre Kürzel, die nicht gelten, weil der Kern oder eine frühere sie hat (erweiterungen/28), beschriftet. */
+  keysTaken?: readonly string[]
 }
 
 /** Ob eine Erklärung `intercepts` eine Ebene nennt. */

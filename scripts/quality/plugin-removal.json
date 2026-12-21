@@ -212,6 +212,16 @@
         "pattern": "tests/unit/renderer/src/stores/sidebar.test.ts",
         "why": "nutzt den Bereich `inbox` als Beispiel",
         "followUp": "39"
+      },
+      {
+        "pattern": ".scratch/mcp-server/prototype/einstellungen/Einstellungen.vue",
+        "why": "Prototyp aus mcp-server/02 (Zustände inbox-aus, inbox-verweis); geduldet ohne Folgeticket, der Prototyp ist ein Prüfmittel",
+        "followUp": "41"
+      },
+      {
+        "pattern": ".scratch/mcp-server/prototype/einstellungen/main.ts",
+        "why": "Prototyp aus mcp-server/02 (Zustände inbox-aus, inbox-verweis): Antworten über `contract.inboxAccess` und `contract.inbox`; geduldet ohne Folgeticket, der Prototyp ist ein Prüfmittel",
+        "followUp": "41"
       }
     ]
   },

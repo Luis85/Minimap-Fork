@@ -40,6 +40,8 @@ export const extensions: ExtensionMessages = {
     word: 'without extensions'
   },
   crashNotice: (name: string) => `“${name}” crashed and was turned off`,
+  keyTaken: (keys: string) => `shortcut ${keys} taken`,
+  statusWordLabel: (name: string) => `Extension ${name}`,
   panesClosed: (name: string) => `${name} is off: panes closed`,
   endingsTaken: (endings: string) => `${endings} taken`,
   developer: {

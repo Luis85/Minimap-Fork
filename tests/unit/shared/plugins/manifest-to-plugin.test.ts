@@ -5,18 +5,28 @@
  */
 import nurDaten from '@fixtures/erweiterungen/manifeste/gueltig/nur-daten.json'
 import nurEnglisch from '@fixtures/erweiterungen/manifeste/gueltig/nur-englisch.json'
+import mitMenue from '@fixtures/erweiterungen/manifeste/gueltig/mit-menue.json'
 import vollstaendig from '@fixtures/erweiterungen/manifeste/gueltig/vollstaendig.json'
 import * as v from 'valibot'
 import { describe, expect, it } from 'vitest'
 import { readManifest, type ExtensionManifest } from '@src/shared/extension-api/manifest'
 import { checkedPlugins, pluginProblem } from '@src/shared/plugins/define'
 import { manifestToPlugin, textIn } from '@src/shared/plugins/manifest-to-plugin'
-import { pagesOf, paneKindOf, settingsOf, uiCommandsOf } from '@src/shared/plugins/registry'
+import {
+  menuCommandsOf,
+  overviewPlacesOf,
+  pagesOf,
+  paneKindOf,
+  settingsOf,
+  uiCommandsOf
+} from '@src/shared/plugins/registry'
+import { menuOrder } from '@src/shared/app-menu-commands'
 
 /** Die gültigen Manifeste aus `fixtures/erweiterungen/manifeste/gueltig/`. */
 const FIXTURES: Readonly<Record<string, unknown>> = {
   'nur-daten.json': nurDaten,
   'nur-englisch.json': nurEnglisch,
+  'mit-menue.json': mitMenue,
   'vollstaendig.json': vollstaendig
 }
 
@@ -124,6 +134,44 @@ describe('Fähigkeiten im Beschreiber (erweiterungen/26)', () => {
     const core = { ...plugin, origin: 'core' as const, capabilities: ['gibt-es-nicht'] }
     expect(pluginProblem(core)).toBe(`plugin-capability:${plugin.id}:gibt-es-nicht`)
     expect(() => checkedPlugins([core])).toThrow('plugin-capability')
+  })
+
+  it('mit Menü (erweiterungen/28): mit menu ins App-Menü (ans Fenster, Abschnitt ab Werk ext-<id>), ohne als Befehl der Oberfläche, nie beides', () => {
+    const plugin = manifestToPlugin(fixture('mit-menue.json'))
+    const menu = menuCommandsOf([plugin])
+    expect(Object.keys(menu)).toEqual(['menue-zaehler.zaehlen', 'menue-zaehler.leeren'])
+    expect(menu['menue-zaehler.zaehlen']).toMatchObject({
+      menu: 'view',
+      section: 'ext-menue-zaehler',
+      window: true,
+      keys: 'Mod+Alt+K'
+    })
+    expect(menu['menue-zaehler.leeren']).toMatchObject({ menu: 'file', section: 'zaehler', before: 'open-folder' })
+    expect(menu['menue-zaehler.zaehlen']?.title(plugin.messages.de)).toBe('Zählen')
+    expect(
+      menu['menue-zaehler.zaehlen']?.enabled?.({
+        host: 'linux',
+        inEnvironment: false,
+        claudeReady: true,
+        recording: false
+      })
+    ).toBe(false)
+    const ui = uiCommandsOf([plugin])
+    expect(Object.keys(ui)).toEqual(['menue-zaehler.zeigen'])
+    expect(ui['menue-zaehler.zeigen']).toMatchObject({ scope: 'window' })
+    // Englisch als Rückfall für den deutschen Titel (Q19).
+    expect(ui['menue-zaehler.zeigen']?.title(plugin.messages.de)).toBe('Show count')
+    expect(overviewPlacesOf([plugin])).toEqual({
+      'menue-zaehler.zaehlen': { area: 'general', before: 'key-overview' },
+      'menue-zaehler.zeigen': { area: 'view' }
+    })
+    const user = Object.entries(menu).map(([id, command]) => ({ id, ...command }))
+    expect(menuOrder(['about', 'open-folder'], user).map((one) => (typeof one === 'string' ? one : one.id))).toEqual([
+      'about',
+      'menue-zaehler.leeren',
+      'open-folder',
+      'menue-zaehler.zaehlen'
+    ])
   })
 })
 

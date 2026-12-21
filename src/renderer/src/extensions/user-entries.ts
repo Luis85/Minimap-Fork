@@ -42,6 +42,8 @@ export interface LoadedExtension {
   readonly scope?: string
   /** Im Entwicklungsordner bei Entwicklermodus (erweiterungen/13): mit „Neu laden“. */
   readonly development?: true
+  /** Das Statuswort ihres Haupt-Teils, wenn er eins setzte (erweiterungen/28). */
+  readonly status?: string
 }
 
 /** Was der Vertrag liefert: das Manifest als Daten. */
@@ -53,17 +55,19 @@ interface Listed {
   readonly hash?: string | undefined
   readonly scope?: string | undefined
   readonly development?: true | undefined
+  readonly status?: string | undefined
 }
 
 type SettingValue = boolean | string | number
 
 /** Liest die Manifeste noch einmal mit dem Schema (fremde Daten); passt eins nicht, ist die Erweiterung ungültig. */
 export function readUserExtensions(listed: readonly Listed[]): LoadedExtension[] {
-  return listed.map(({ id, place, state, manifest, hash, scope, development }) => {
+  return listed.map(({ id, place, state, manifest, hash, scope, development, status }) => {
     const trust = {
       ...(hash !== undefined && { hash }),
       ...(scope !== undefined && { scope }),
-      ...(development && { development })
+      ...(development && { development }),
+      ...(status !== undefined && { status })
     }
     if (manifest === undefined) return { id, place, state, ...trust }
     const read = readManifest(manifest)
@@ -153,10 +157,19 @@ interface EntryInput extends Switches {
   /** Die gespeicherten Einstellungen je Erweiterung. */
   readonly values: Readonly<Record<string, Readonly<Record<string, SettingValue>>>>
   readonly language: Language
+  /** Je Erweiterung die Kürzel, die nicht gelten, beschriftet für dieses System (erweiterungen/28). */
+  readonly taken?: ReadonlyMap<string, readonly string[]>
 }
 
 const partsOf = (manifest: ExtensionManifest | undefined): ExtensionEntry['parts'] =>
   manifest?.main ? 'main' : manifest?.renderer ? 'renderer' : 'files'
+
+/** Die Merkmale aus Vertrauen, Entwicklungsordner und `intercepts`, nur wenn gesetzt. */
+const marksOf = ({ state, development, manifest }: LoadedExtension) => ({
+  ...(state.kind === 'untrusted' && state.change && { change: state.change }),
+  ...(development && { development: true as const }),
+  ...(declaresIntercepts(manifest?.intercepts) && { intercepts: true as const })
+})
 
 export function userEntries(list: readonly LoadedExtension[], input: EntryInput): ExtensionEntry[] {
   const order = orderOf(list, input)
@@ -167,6 +180,7 @@ export function userEntries(list: readonly LoadedExtension[], input: EntryInput)
   return list.map((extension) => {
     const { id, place, manifest } = extension
     const state = stateOf(extension, order, name)
+    const taken = input.taken?.get(id)
     const settings = Object.entries(manifest?.settings ?? {}).map(([key, spec]) =>
       fieldOf(manifest as ExtensionManifest, key, spec, input.values[id]?.[key])
     )
@@ -177,9 +191,8 @@ export function userEntries(list: readonly LoadedExtension[], input: EntryInput)
       origin: place,
       state,
       parts: partsOf(manifest),
-      ...(extension.state.kind === 'untrusted' && extension.state.change && { change: extension.state.change }),
-      ...(extension.development && { development: true as const }),
-      ...(declaresIntercepts(manifest?.intercepts) && { intercepts: true as const }),
+      ...marksOf(extension),
+      ...(taken?.length && { keysTaken: taken }),
       ...(settings.length > 0 && { settings })
     }
   })

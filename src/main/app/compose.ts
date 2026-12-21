@@ -304,7 +304,7 @@ function build(parts: AppParts, shell: AppShell<AppIpcEvent>, failure: StartFail
     appData,
     capabilities
   }
-  const hosted = own(hostOf(parts, () => quitting, { ...needs, platform, language, registry, mcpEndpoint }))
+  const hosted = own(hostOf(parts, () => quitting, { ...needs, platform, language, registry, mcpEndpoint, broadcast }))
 
   /** Das Menü der App; es entsteht erst nach den Routen, darum fragt `app.runCommand` es erst beim Aufruf. */
   let appMenu: AppCommands | undefined
@@ -478,7 +478,8 @@ function build(parts: AppParts, shell: AppShell<AppIpcEvent>, failure: StartFail
           claudeReady,
           events: localEvents,
           log,
-          restartWithoutExtensions: () => hosted.host.restart(true)
+          restartWithoutExtensions: () => hosted.host.restart(true),
+          userCommands: hosted.userMenu
         })
       )
       // Der eine Tray der App (ADR 0025), solange sie läuft.

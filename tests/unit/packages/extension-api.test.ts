@@ -56,6 +56,7 @@ describe('Typenpaket @minimap/extension-api (erweiterungen/09)', () => {
       | 'ext'
       | 'workflows'
       | 'git'
+      | 'status'
     >()
   })
 
@@ -81,6 +82,7 @@ describe('Typenpaket @minimap/extension-api (erweiterungen/09)', () => {
 
   it('der Host führt das gebaute Bündel beim ersten Befehl aus, mit dem Kontextobjekt (Q17)', async () => {
     const info = vi.fn()
+    const setStatus = vi.fn(async () => ({ set: true as const }))
     const api = {
       environment: { active: async () => ({ environment: '/repo' }) },
       tickets: {
@@ -89,6 +91,8 @@ describe('Typenpaket @minimap/extension-api (erweiterungen/09)', () => {
         })
       },
       settings: { get: async () => ({ nurOffen: true }) },
+      // Das Statuswort nach dem Zählen (erweiterungen/28).
+      status: { set: setStatus },
       logger: { info, warn: vi.fn(), error: vi.fn() }
     } as unknown as ExtensionApi
     const load = vi.fn(() => import(/* @vite-ignore */ hosted('renderer.js')))
@@ -96,6 +100,7 @@ describe('Typenpaket @minimap/extension-api (erweiterungen/09)', () => {
     expect(load).not.toHaveBeenCalled()
     expect(await extension.run('zaehlen')).toEqual({ ran: true })
     expect(info).toHaveBeenCalledWith('Tickets: 2')
+    expect(setStatus).toHaveBeenCalledWith('counted')
   })
 
   it('der Haupt-Teil abonniert beim Start ein Ereignis und gibt das Abo beim Abschalten frei', async () => {

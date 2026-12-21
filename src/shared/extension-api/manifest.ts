@@ -21,6 +21,8 @@ import { PAYLOAD_FIELDS, PAYLOAD_KEY, payloadWord, type ExtPayload } from '../co
 import { coreEventNames } from '../contract/events'
 import { isRecord } from '../util/as-object'
 import { CAPABILITY_SIDES, isCapabilityName, userMayOffer } from '../capabilities/names'
+import { overviewAreas } from '../key-catalog'
+import { placeIssues, USER_SUBMENUS, validUserKeys } from './manifest-places'
 
 /** Eine Version wie `1.2.0` oder `0.3.1-beta.2`. */
 const SEMVER = /^\d{1,9}\.\d{1,9}\.\d{1,9}(?:-[0-9A-Za-z.-]{1,40})?$/
@@ -95,6 +97,28 @@ type OwnEventSpec = v.InferOutput<typeof ownEventSpec>
 /** Eine Ebene eines Eingriffs: die Gründe einer Ablehnung, je ein Wort wie ein Befehl (architecture/136). */
 const interceptSpec = v.object({ reasons: names(cliName) })
 
+/** Ein Kürzel (erweiterungen/28): als Text oder je System; die Schreibweise prüft `validUserKeys`. */
+const keySpec = v.pipe(
+  v.union([v.string(), v.object({ darwin: v.string(), other: v.string() })]),
+  v.check(validUserKeys)
+)
+
+/**
+ * Ein Befehl (erweiterungen/28, Entscheidung 4): Titel aus dem Katalog, dazu als Daten sein Platz im App-Menü
+ * (`menu`, `section`, `before`), sein Kürzel (`keys`) und sein Platz in der Übersicht der Kürzel (`overview`, Pflicht
+ * mit `keys`). Die Bezüge prüft `placeIssues`.
+ */
+const commandSpec = v.object({
+  title: messageKey,
+  keys: v.optional(keySpec),
+  menu: v.optional(v.picklist(USER_SUBMENUS)),
+  section: v.optional(cliName),
+  before: v.optional(v.pipe(v.string(), v.maxLength(100))),
+  overview: v.optional(
+    v.object({ area: v.picklist(overviewAreas), before: v.optional(v.pipe(v.string(), v.maxLength(100))) })
+  )
+})
+
 /** Ein Teil des Katalogs: Schlüssel → Text. */
 const catalog = v.pipe(v.record(key, v.pipe(v.string(), v.maxLength(500))), v.maxEntries(500))
 
@@ -108,7 +132,7 @@ const manifestSchema = v.object({
   main: v.optional(entry),
   contributes: v.optional(
     v.object({
-      commands: v.optional(v.pipe(v.record(cliName, v.object({ title: messageKey })), v.maxEntries(100)), {}),
+      commands: v.optional(v.pipe(v.record(cliName, commandSpec), v.maxEntries(100)), {}),
       pages: v.optional(
         v.pipe(
           v.record(
@@ -128,7 +152,9 @@ const manifestSchema = v.object({
           v.maxEntries(100)
         ),
         {}
-      )
+      ),
+      /** Die Statuswörter (erweiterungen/28): Schlüssel aus dem eigenen Katalog, die `status.set` setzen darf. */
+      status: v.optional(v.object({ words: names(messageKey) }))
     }),
     { commands: {}, pages: {}, paneKinds: {} }
   ),
@@ -167,7 +193,8 @@ type ManifestRead =
 
 /** Jeder Titel des Manifests mit seiner Stelle: Beiträge, Einstellungen, eigene Ereignisse. */
 function titlesOf(manifest: ExtensionManifest): (readonly [string, string])[] {
-  const contributed = Object.entries(manifest.contributes).flatMap(([kind, items]) =>
+  const { status: _status, ...titled } = manifest.contributes
+  const contributed = Object.entries(titled).flatMap(([kind, items]) =>
     Object.entries(items as Record<string, { title?: string }>).flatMap(([name, { title }]) =>
       title === undefined ? [] : [[`contributes.${kind}.${name}.title`, title] as const]
     )
@@ -190,6 +217,10 @@ function crossIssues(manifest: ExtensionManifest): string[] {
   if (!manifest.capabilities.every((name) => offerable(manifest, name))) issues.push('capabilities')
   manifest.activation.events.forEach((name, index) => {
     if (!knownEvent(manifest, name)) issues.push(`activation.events.${index}`)
+  })
+  issues.push(...placeIssues(manifest.contributes.commands))
+  manifest.contributes.status?.words.forEach((word, index) => {
+    if (!(word in manifest.messages.en)) issues.push(`contributes.status.words.${index}`)
   })
   return issues
 }

@@ -28,6 +28,7 @@ import type { ExtensionHostIpc } from '../adapters/electron/extension-host-port'
 import { coreApiClient, type CoreApiClient } from '../ipc/plugins/core-context'
 import type { Capabilities } from '../ipc/plugins/capabilities'
 import { createExtensionHost, type ExtensionHost } from '../ipc/plugins/extension-host'
+import { createExtensionStatus } from '../ipc/plugins/extension-status'
 import { createExtensionSwitchEvents } from '../ipc/plugins/extension-switch-events'
 import { createExtensionTools, type ExtensionTools } from '../ipc/plugins/extension-tools'
 import { hostCapabilities } from '../ipc/plugins/host-capabilities'
@@ -41,6 +42,8 @@ import type { AppData } from '../ports/app-data'
 import type { Disposable } from '../ports/disposable'
 import type { EventSink } from '../ports/event-sink'
 import type { LocalEvents } from '../page/local-events'
+import type { Broadcast } from '../page/publish'
+import { createUserMenu, type UserMenu } from '../ipc/plugins/user-menu'
 import type { ExtensionToolsHttpParts, McpToolServer } from '../ports/mcp-endpoint'
 import type { ExtensionToolCalls } from '../ports/local-tools'
 import type { Logger } from '../ports/logger'
@@ -81,8 +84,18 @@ interface Options {
   scopes: Pick<ConnectionScopes, 'endScopeOf'>
   userExtensions: Pick<
     UserExtensions,
-    'list' | 'mainParts' | 'readyManifests' | 'release' | 'development' | 'environmentOf' | 'keyOf'
+    | 'list'
+    | 'mainParts'
+    | 'readyManifests'
+    | 'release'
+    | 'development'
+    | 'environmentOf'
+    | 'keyOf'
+    | 'shownManifests'
+    | 'onChanged'
   >
+  /** An alle Fenster: die Statuswörter der Haupt-Teile (`user-extensions.status`, erweiterungen/28). */
+  broadcast: Broadcast
   /** Das Register der Fähigkeiten im Hauptprozess: Haupt-Teile bieten über den Host an (erweiterungen/35). */
   capabilities?: Pick<Capabilities, 'add'>
   settings: Pick<Settings, 'get' | 'onSet'>
@@ -128,6 +141,8 @@ export function extensionHostParts(options: Options): Disposable &
     routes: { extensionHost: ExtensionHost & HostRoutes; extensionTools: ExtensionTools; coreApi: CoreApiClient }
     /** Die Werkzeuge „extensions“ im Prozess für die Schleife von Ollama (ollama-integration/10). */
     inProcess: ExtensionToolCalls | undefined
+    /** Die Befehle der Nutzer-Erweiterungen für das App-Menü (erweiterungen/28). */
+    userMenu: UserMenu
     start(): void
     /** Das letzte Fenster der Umgebung `root` ist zu. */
     closed(root: AbsolutePath): void
@@ -164,10 +179,20 @@ export function extensionHostParts(options: Options): Disposable &
       const root = userExtensions.environmentOf(key)
       return root ? pages.some((page) => page.environment.path === root) : pages.length > 0
     },
-    // Die Fenster hören auf `extension.disabled` (architecture/135); kein eigener Kanal daneben.
-    notify: (key, reason) => switchEvents.failed(key, reason),
+    // Die Fenster hören auf `extension.disabled` (architecture/135); kein eigener Kanal daneben. Das Menü baut neu.
+    notify: (key, reason) => {
+      switchEvents.failed(key, reason)
+      userMenu.changed()
+    },
     log: options.log
   })
+  const userMenu = createUserMenu({
+    extensions: userExtensions,
+    failures: () => host.failures(),
+    settings,
+    host: options.platform.id
+  })
+  const status = createExtensionStatus(host, options.broadcast)
   const offered =
     options.capabilities &&
     hostCapabilities({
@@ -186,7 +211,10 @@ export function extensionHostParts(options: Options): Disposable &
     supervisor: host,
     // Den Entwicklungsordner wählt der Nutzer im Entwicklermodus (erweiterungen/13); nur solange er an ist.
     developmentFolder: () => userExtensions.development.folder(),
-    reloaded: (id) => switchEvents.reloaded(id),
+    reloaded: (id) => {
+      switchEvents.reloaded(id)
+      userMenu.changed()
+    },
     platform: pathPlatformFor(options.platform.id)
   })
   const template = options.appFiles.bundled('packages', 'extension-api', 'template')
@@ -218,6 +246,8 @@ export function extensionHostParts(options: Options): Disposable &
   let relaunch: boolean | undefined
   const routed: ExtensionHost & HostRoutes = {
     ...host,
+    status: (key, word) => status.set(key, word),
+    statusOf: (key) => status.wordOf(key),
     restart(safeMode) {
       relaunch = safeMode
       // Bricht der Nutzer das Beenden ab, gilt der Neustart nicht mehr: Ein späteres Beenden endet einfach.
@@ -228,6 +258,7 @@ export function extensionHostParts(options: Options): Disposable &
     host: routed,
     routes: { extensionHost: routed, extensionTools: tools, coreApi },
     inProcess,
+    userMenu,
     start() {
       if (!parts) return
       served = router.serve(parts.ipc, { build, boot: boot(), scopes: options.scopes, opened: host.opened })
@@ -243,6 +274,8 @@ export function extensionHostParts(options: Options): Disposable &
       if (relaunch !== undefined) parts?.relaunch(relaunch)
     },
     dispose() {
+      userMenu.dispose()
+      status.dispose()
       offered?.dispose()
       switchEvents.dispose()
       overHttp?.dispose()
