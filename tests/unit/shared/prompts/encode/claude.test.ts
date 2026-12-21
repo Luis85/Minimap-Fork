@@ -70,6 +70,7 @@ describe('claudeMessage', () => {
     const skill = { id: 'review', instructions: 'x' }
     expect(claudeMessage(sessionId, input(), [{ kind: 'file', entry: 'a' }])).toEqual({ reason: 'invalid-reference' })
     expect(claudeMessage(sessionId, input(), [{ kind: 'glance' }])).toEqual({ reason: 'invalid-image' })
+    expect(claudeMessage(sessionId, input(), [{ kind: 'skill' }])).toEqual({ reason: 'invalid-reference' })
     expect(claudeMessage(sessionId, input({ skills: [skill] }), [{ kind: 'skill', id: 'andere' }])).toEqual({
       reason: 'invalid-reference'
     })

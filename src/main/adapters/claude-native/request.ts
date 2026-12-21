@@ -114,7 +114,7 @@ function imageOf(name: string, text: string): PromptInput['images'][number] | un
   const bytes = Buffer.from(data, 'base64')
   if (bytes.toString('base64') !== data) return
   const found = imageKindOf(bytes)
-  return found === kind ? { kind: found, bytes } : undefined
+  return found && found === kind ? { kind: found, bytes } : undefined
 }
 
 const profiles: readonly NativeStart['config']['profile'][] = ['read-only', 'approval', 'workspace', 'bypass']

@@ -48,7 +48,7 @@ type Cursor = { reference: number; image: number; skill: number }
 function blocksOf(ref: ClaudeReference, input: PromptInput, next: Cursor): Block[] | Refused<PromptReason> {
   if (ref.kind === 'skill') {
     const skill = input.skills[next.skill++]
-    if (skill?.id !== ref.id) return { reason: 'invalid-reference' }
+    if (!skill || skill.id !== ref.id) return { reason: 'invalid-reference' }
     return [textBlock({ ...ref, instructions: skill.instructions })]
   }
   if (imageNameOf(ref) !== undefined) {
