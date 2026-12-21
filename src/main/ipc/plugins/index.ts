@@ -8,6 +8,7 @@ import { inPluginOrder } from '../../../shared/plugins/parts-by-id'
 import { canvasMain } from './canvas'
 import type { MainPartsById, PortsOf } from './define'
 import { designStudioMain } from './design-studio'
+import { studioAssistantsMain } from './studio-assistants'
 import { extensionDevelopmentMain } from './extension-development'
 import { gitMain } from './git'
 import { inboxMain } from './inbox'
@@ -23,7 +24,8 @@ export const mainPlugins = {
   worktrees: worktreesMain,
   'pull-requests': pullRequestsMain,
   'extension-development': extensionDevelopmentMain,
-  'design-studio': designStudioMain
+  'design-studio': designStudioMain,
+  'studio-assistants': studioAssistantsMain
 } as const satisfies MainPartsById<CorePlugins>
 
 /** Die Haupt-Teile in der Folge von `corePlugins`, mit ihren genauen Typen: So liest `routeAll` sie. */

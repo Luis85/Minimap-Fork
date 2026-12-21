@@ -118,14 +118,14 @@ Was darunter liegt: Liste, Status als Wort de/en, Tastatur und Summenzeile (`tes
 
 Datei: `studio-aus-und-an.e2e.mjs` (erweiterungen/36).
 
-1. Umgebung Nordlicht öffnen → „Studio“ im Ribbon und „Idee ausarbeiten“ in der Titelleiste.
-2. „Einstellungen“, „Erweiterungen“, das Design-Studio abhaken → „aus“; „Studio“ fehlt im Ribbon, „Idee ausarbeiten“ in der Titelleiste.
-3. Das Design-Studio anhaken → „an“; „Studio“ und „Idee ausarbeiten“ sind zurück.
-4. „Studio“ im Ribbon → die Liste „Prototypen“ in der Seitenleiste.
+1. Umgebung Nordlicht öffnen → „Studio“ im Ribbon.
+2. „Einstellungen“, „Erweiterungen“, das Design-Studio abhaken → „aus“; „Studio“ fehlt im Ribbon.
+3. Das Design-Studio anhaken → „an“; „Studio“ ist zurück.
+4. „Studio“ im Ribbon → die Liste „Prototypen“ und „Idee ausarbeiten“ (Assistenten, erweiterungen/31) in der Seitenleiste.
 
 ### Journey: Wartet ein Auftrag, fragt das Abschalten vorher; „Abbrechen“ lässt das Studio an
 
-Datei: `studio-aus-und-an.e2e.mjs` (erweiterungen/36, Kriterium 3). Prototyp, Rückmeldung und Auftrag legt die Journey über die Kanäle des Studios an (der Weg über Gast und Notiz gehört zu Job 17) und löscht sie danach samt `studio-handoffs.json` im Profil. Dass die Pipe des MCP-Servers „studio“ mit dem Abschalten schließt, prüfen `tests/unit/main/ipc/plugins/design-studio.test.ts` und `tests/unit/main/adapters/studio-tool/server-run.test.ts`.
+Datei: `studio-aus-und-an.e2e.mjs` (erweiterungen/36, Kriterium 3). Prototyp, Rückmeldung und Auftrag legt die Journey über die Kanäle des Studios an (der Weg über Gast und Notiz gehört zu Job 17) und löscht sie danach samt `studio-handoffs.json` im Profil. Dass die Pipe des MCP-Servers „studio“ mit dem Abschalten schließt, prüfen `tests/unit/main/ipc/plugins/design-studio.test.ts` und `tests/unit/main/studio/tool-server-run.test.ts`.
 
 1. Umgebung Nordlicht mit einem Prototyp öffnen, ein Auftrag an „Dateiliste überarbeiten“ → er wartet (die Session ist beschäftigt).
 2. „Einstellungen“, „Erweiterungen“, das Design-Studio abhaken → die Rückfrage „1 Auftrag des Studios wird nicht zugestellt. Design-Studio abschalten?“.

@@ -30,15 +30,15 @@ Vom Nutzer am 2026-12-18 abgenommen. Befunde am Code tragen Pfad und Zeile.
 
 ## Abnahmekriterien
 
-- [ ] `studio-assistants` steht in den drei Listen mit `uses: ['design-studio']`; `routeAll` ruft `routeInterviews`, `routeIdeation`, `routePersonas` und `routeResearchPool` nicht mehr. Prüfweg: Grep in `src/main/ipc/routes/all.ts` ohne Treffer.
-- [ ] Ist das Studio aus, steht `studio-assistants` als „braucht Design-Studio“; ihre Reiter fehlen, ohne Neustart. Die Reiter kommen über `design-studio.tabs` (`capabilities: ['design-studio.tabs']` in den Daten). Prüfweg: Unit-Test mit `switchedOrder`; Komponenten-Test des Studio-Panels ohne die Reiter.
-- [ ] Der Workflow-Assistent bleibt im Kern (Entscheidung 2): `routeAll` ruft weiter `routeWorkflowAssistant`, und `assistants` ist ein Dienst des Kerns, den der Workflow-Assistent und `studio-assistants` nutzen. Mit abgeschalteten Assistenten oder abgeschaltetem Studio läuft er wie vorher. Prüfweg: Grep nach `routeWorkflowAssistant` in `src/main/ipc/routes/all.ts` mit Treffer; die bestehenden Tests des Workflow-Assistenten grün, ohne entfernte oder geänderte `expect(`-Zeile (`git diff <base> -U0 --diff-filter=MD -- tests/unit/main/ipc/routes | grep -E '^-[^-].*\bexpect\('` ohne Treffer).
-- [ ] Laufende Züge eines Interviews fragen vor dem Abschalten (`runningWorkOf`) und enden danach. Prüfweg: Unit-Test.
+- [x] `studio-assistants` steht in den drei Listen mit `uses: ['design-studio']`; `routeAll` ruft `routeInterviews`, `routeIdeation`, `routePersonas` und `routeResearchPool` nicht mehr. Prüfweg: Grep in `src/main/ipc/routes/all.ts` ohne Treffer.
+- [x] Ist das Studio aus, steht `studio-assistants` als „braucht Design-Studio“; ihre Reiter fehlen, ohne Neustart. Die Reiter kommen über `design-studio.tabs` (`capabilities: ['design-studio.tabs']` in den Daten). Prüfweg: Unit-Test mit `switchedOrder`; Komponenten-Test des Studio-Panels ohne die Reiter.
+- [x] Der Workflow-Assistent bleibt im Kern (Entscheidung 2): `routeAll` ruft weiter `routeWorkflowAssistant`, und `assistants` ist ein Dienst des Kerns, den der Workflow-Assistent und `studio-assistants` nutzen. Mit abgeschalteten Assistenten oder abgeschaltetem Studio läuft er wie vorher. Prüfweg: Grep nach `routeWorkflowAssistant` in `src/main/ipc/routes/all.ts` mit Treffer; die bestehenden Tests des Workflow-Assistenten grün, ohne entfernte oder geänderte `expect(`-Zeile (`git diff <base> -U0 --diff-filter=MD -- tests/unit/main/ipc/routes | grep -E '^-[^-].*\bexpect\('` ohne Treffer).
+- [x] Laufende Züge eines Interviews fragen vor dem Abschalten (`runningWorkOf`) und enden danach. Prüfweg: Unit-Test.
 - [ ] Die Probe „Entfernen“ ([22](22-probe-entfernen-automatisiert.md)) ist für `studio-assistants` grün und lässt Studio und Workflow-Assistent übersetzbar; `npm run probe:remove -- design-studio` bleibt grün (mit `studio-assistants` über die transitive Entfernung aus 22). Prüfweg: Befehle `npm run probe:remove -- studio-assistants` und `-- design-studio`; CI-Job.
-- [ ] Titelzeile und Kopf des Feature Backlogs importieren nichts aus den Assistenten (Entscheidung 5). Prüfweg: Grep nach `stores/interviews` und `studio-assistants` in `components/frame/TitleBar.vue` und `components/workflow/FeatureBacklogHeader.vue` ohne Treffer.
+- [x] Titelzeile und Kopf des Feature Backlogs importieren nichts aus den Assistenten (Entscheidung 5). Prüfweg: Grep nach `stores/interviews` und `studio-assistants` in `components/frame/TitleBar.vue` und `components/workflow/FeatureBacklogHeader.vue` ohne Treffer.
 - [ ] Die Knöpfe „Interview“ in Titelzeile und Kopf des Feature Backlogs entfallen; ein Interview beginnt nur über den Reiter „Interview“ im Studio (Entscheidung 5). `docs/breaking-changes.md` nennt den Wegfall. In bestehenden Testdateien wird keine `expect(`-Zeile entfernt oder geändert, außer der zeilengenauen Ausnahme `tests/unit/renderer/src/components/workflow/FeatureList.test.ts:148` (`data-ideate-backlog`). Prüfweg: Komponenten-Tests ohne Knopf „Interview“; Grep nach „Interview“ in `docs/breaking-changes.md`; `git diff <base> -U0 --diff-filter=MD -- tests | grep -E '^-[^-].*\bexpect\('` trifft nur diese Zeile.
-- [ ] Der Haupt-Teil nutzt nur Glieder von `core`, die `ALLOWED` für `studio-assistants` mit Grund nennt (Entscheidung 6). Prüfweg: `npx vitest run --project lint tests/lint/core-glieder.test.ts` grün.
-- [ ] `docs/howto/neue-kern-erweiterung.md` nennt die Erweiterung als Beispiel für `uses` auf eine andere Kern-Erweiterung. Prüfweg: Grep nach `studio-assistants` im Howto.
+- [x] Der Haupt-Teil nutzt nur Glieder von `core`, die `ALLOWED` für `studio-assistants` mit Grund nennt (Entscheidung 6). Prüfweg: `npx vitest run --project lint tests/lint/core-glieder.test.ts` grün.
+- [x] `docs/howto/neue-kern-erweiterung.md` nennt die Erweiterung als Beispiel für `uses` auf eine andere Kern-Erweiterung. Prüfweg: Grep nach `studio-assistants` im Howto.
 
 ## Plan
 
@@ -246,3 +246,24 @@ Keine neue E2E-Journey; kein Kriterium verlangt sie. Job 17 (`17-produkte-im-stu
 ## Comments
 
 2026-12-18: Review der Pläne eingearbeitet (Entscheidungen des Nutzers, siehe spec.md Nachtrag).
+
+2026-12-21: Umgesetzt (Subagent, Zweig `erw/lane-b`, Commits `erweiterungen/31: …`), noch nicht gepusht; der grüne CI-Lauf fehlt. Angehakt ist, was lokal belegt ist:
+- Kriterium 1: `studio-assistants` in `corePlugins`, `mainPlugins`, `rendererPlugins`; Grep nach den vier Routen in `src/main/ipc/routes/all.ts` ohne Treffer.
+- Kriterium 2: `tests/unit/shared/plugins/studio-assistants.test.ts` (`switchedOrder`, „braucht Design-Studio“), `tests/unit/renderer/src/components/studio-assistants/StudioPanel.assistants.test.ts` (Einstieg und Reiter gehen und kommen ohne Neustart, ein offener schließt), `tests/unit/renderer/src/plugins/studio-assistants.node.test.ts`.
+- Kriterium 3: `routeWorkflowAssistant(router, assistants)` bleibt in `routeAll`; `assistants` ist der Kern-Dienst `src/main/ipc/routes/assistants.ts`. Der Prüfweg mit `-- tests/unit/main/ipc/routes` zählt die vier umgezogenen Testdateien als gelöscht (die Umbenennung reicht über den Pfad hinaus); mit `git diff -M <base> -U0 --diff-filter=MD -- tests` sind sie Umzüge, und in den Tests des Workflow-Assistenten fehlt keine `expect(`-Zeile.
+- Kriterium 4: `tests/unit/main/ipc/plugins/studio-assistants.test.ts` (Zug eines Interviews und einer Idee: `running` 1, `closing`, nach dem Abschalten abgebrochen).
+- Kriterium 6: Grep in `TitleBar.vue` und `FeatureBacklogHeader.vue` ohne Treffer.
+- Kriterium 8: `npx vitest run --project lint tests/lint/core-glieder.test.ts` grün.
+- Kriterium 9: Howto nennt `studio-assistants` als Beispiel für `uses`.
+Lokal außerdem: tsc für Haupt und E2E, Renderer-tsc mit Platzhalter für `.vue` (vue-tsc läuft hier nicht), Projekte `node`, `dom`, `renderer-node`, `ssr`, `clickdummy` (8739 Tests), Lint-Tests core-glieder, zone-der-erweiterungen, ereignisse, typenpaket, plugin-removal-list, feste-texte, `quality:static`, `quality:change`, `build` und `budget` grün. Die E2E-Fake-Stufe lief einmal ganz: 196 bestanden, gescheitert nur `jobs/16-minimap-einstellen/studio-aus-und-an.e2e.mjs` (prüfte den entfallenen Knopf in der Titelleiste; angepasst, prüft „Idee ausarbeiten“ jetzt in der Seitenleiste des Studios); danach `studio-aus-und-an` und `interview-fuehren` einzeln grün.
+
+Offen:
+- Kriterium 5 (Probe „Entfernen“): braucht `vue-tsc`, lief hier nicht; die CI muss `npm run probe:remove -- studio-assistants` und `-- design-studio` zeigen.
+- Kriterium 7: Der Knopf ist weg und `docs/breaking-changes.md` nennt den Wegfall, aber der Prüfweg trifft mehr als die erlaubte Zeile: `tests/unit/renderer/src/components/frame/TitleBar.test.ts` (alte Zeile 50, `data-ideate-global`) steht so auf `main` und prüfte genau den entfallenen Knopf; ein neuer Test prüft, dass er fehlt. Dazu zwei Zeilen `interviews.available` in `view.plugin-page.node.test.ts` (neu in diesem PR, nicht auf `main`). Das Kriterium widerspricht sich für die Titelleiste; zur Entscheidung im Review.
+
+Abweichungen vom Plan:
+- `studio-dialog.css` bleibt beim Studio (`components/studio/`); die Assistenten nutzen es über `uses`.
+- Den Hash der Leitlinien einer Fassung (`ideaGuidanceHash`) importiert das Studio nicht mehr: Die Assistenten bieten ihn über `used['design-studio'].ideaGuidance.offer` an (`src/main/ipc/plugins/design-studio/guidance.ts`); ohne sie gilt `null`. Haupt-Teile importieren einander nach den Zonen nicht, darum liest der Haupt-Teil `used` mit Laufzeitprüfung statt `uses: { 'design-studio': … }`.
+- `design-studio.tabs` hat den neuen optionalen Teil `start` (Knopf auf der leeren Bühne, hier „Ideen ausarbeiten“), damit die Studio-Seite die Ideen nicht mehr kennt.
+- Recherche: `close` (Browser-Tab, Abschalten) behält den Entwurf, „Zurück“ verwirft ihn (`pool.close()` nach `emit('back')`), wie vorher.
+- `useStudioTabs()` liest nur noch angebotene Reiter; Teile laden nur über `load` bzw. als asynchrone Komponente (`lazyTabComponent`), Tests laden sie vorab (`tests/support/studio-tabs.ts`).

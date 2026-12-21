@@ -92,7 +92,9 @@ const shown = (wrapper: VueWrapper) => wrapper.findAll('[data-probe-tab]').map((
 describe('Reiter des Studios über design-studio.tabs (erweiterungen/36)', () => {
   it('Kern- und Nutzer-Probe tragen je einen Einstieg bei, der mit ihr kommt und geht, ohne Neustart', async () => {
     const wrapper = await mountWith(provider('kern'), provider('nutzer'))
-    // Die eigenen Reiter des Studios stehen vorn.
+    // Die Reiter der Assistenten (Kern-Erweiterung vor den Proben, erweiterungen/31) stehen vorn; ihr Einstieg lädt
+    // erst beim Zeigen.
+    await vi.waitFor(() => wrapper.get('[data-ideate-studio]'))
     expect(wrapper.find('[data-ideate-studio]').exists()).toBe(true)
     expect(shown(wrapper)).toEqual(['kern', 'nutzer'])
 

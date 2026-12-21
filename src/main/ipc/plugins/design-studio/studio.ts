@@ -20,9 +20,9 @@ import {
   defaultLinkFor,
   prototypeEntry,
   removePrototype,
-  type AssignmentChanges
+  type AssignmentChanges,
+  type GuidanceOf
 } from '../../../studio'
-import { ideaGuidanceHash } from '../../../studio-assistants'
 import type { Sessions } from '../../../sessions'
 import type { StudioProfile } from '../../../ports/studio-profile'
 import type { Disposable } from '../../../ports/disposable'
@@ -47,6 +47,8 @@ interface StudioParts {
   assignmentChanges: Pick<AssignmentChanges, 'changed'>
   /** Die Uhr beim Anlegen; im Test fest. */
   now?: () => Date
+  /** Der Hash der Leitlinien einer Fassung der Ideen (D38, `./guidance.ts`); ohne hat eine Fassung keinen. */
+  guidanceOf?: GuidanceOf
 }
 
 const noEnvironment: Refused<'no-environment'> = { reason: 'no-environment' }
@@ -58,6 +60,7 @@ export function routeStudio(router: AppRouter, parts: StudioParts): Disposable {
   const { watcher, scopeOf } = parts
   const watch = createStudioWatch({ files, watcher, scopeOf, assignments, sources, log })
   const now = parts.now ?? (() => new Date())
+  const guidanceOf: GuidanceOf = parts.guidanceOf ?? (() => Promise.resolve(null))
 
   /** Führt eine Änderung in der Umgebung des Fensters aus und liest danach gleich neu. */
   async function write(
@@ -122,7 +125,7 @@ export function routeStudio(router: AppRouter, parts: StudioParts): Disposable {
         const link =
           chosen === undefined
             ? { link: await defaultLinkFor(files, environment, source) }
-            : await chosenLinkFor(files, environment, source, chosen, ideaGuidanceHash)
+            : await chosenLinkFor(files, environment, source, chosen, guidanceOf)
         if ('reason' in link) return link
         const designSystem = link.link
         const createdAt = now().toISOString()

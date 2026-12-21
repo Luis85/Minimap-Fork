@@ -43,7 +43,7 @@ export async function defaultLinkFor(
  * Der Hash der Leitlinien, mit denen die Fassung unter `path` entstand (D38): Die Ideen liest der Assistent
  * (`ideaGuidanceHash` in `src/main/studio-assistants`), das Studio kennt ihn nicht (erweiterungen/30).
  */
-type GuidanceOf = (
+export type GuidanceOf = (
   files: Pick<EnvironmentFiles, 'readText'>,
   root: AbsolutePath,
   path: string,

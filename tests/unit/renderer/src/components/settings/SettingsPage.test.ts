@@ -134,6 +134,8 @@ describe('Seite Einstellungen: ein Abschnitt zur Zeit (app-rahmen/84, Entscheidu
         'extension-extension-development',
         // Seit erweiterungen/36 eine Kern-Erweiterung mit Schalter, frisch an.
         'extension-design-studio',
+        // Seit erweiterungen/31 eine Kern-Erweiterung mit Schalter, frisch an.
+        'extension-studio-assistants',
         'mcp-with-app',
         'mcp-port',
         'mcp-server-extensions',

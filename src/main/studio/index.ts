@@ -14,7 +14,7 @@ export { ideaDesignSystem } from './idea-design-system'
 
 export { createDesignSystemsWatch } from './design-systems-watch'
 export { setDefaultDesignSystem } from './design-systems-default'
-export { chosenLinkFor, createDesignSystemWorktrees, defaultLinkFor } from './design-system-links'
+export { chosenLinkFor, createDesignSystemWorktrees, defaultLinkFor, type GuidanceOf } from './design-system-links'
 export { createTokenBlocks } from './token-blocks'
 export {
   createDesignSystemFolder,
