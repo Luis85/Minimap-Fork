@@ -220,7 +220,7 @@ async function copyTicket(
  */
 export async function createWorktree(
   environmentPath: string,
-  request: Extract<WorktreeRequest, { kind: 'new' }> & { packageTitle?: string },
+  request: Extract<WorktreeRequest, { kind: 'new' }> & { packageTitle?: string; pullRequestBranch?: string },
   sources: NewWorktreeSources,
   memory: Pick<WorktreeMemory, 'remember'>,
   signal?: AbortSignal
@@ -242,6 +242,10 @@ export async function createWorktree(
     { platform: sources.platform, location }
   )
   if (!names || !previewMatches(names, request.expected)) return { reason: 'exists' }
+  if (request.pullRequestBranch) {
+    if (branches.includes(request.pullRequestBranch)) return { reason: 'exists' }
+    names.branch = request.pullRequestBranch
+  }
   const added = { path: names.path, branch: names.branch, base: request.base }
   // Ohne Signal kein drittes Argument: Der Aufruf bleibt, wie er war.
   const run = await sources.cli.addWorktree(environmentPath, added, ...(signal ? [signal] : []))

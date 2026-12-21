@@ -36,7 +36,7 @@ async function tree(run: GitCall, env: string, branch: string) {
   const hit = rows.filter((t) => t.branch === branch)
   if (hit.length === 0) return null
   const first = hit[0]
-  if (!first || hit.length !== 1 || first.locked || first.prunable) return
+  if (!first || hit.length !== 1 || first.prunable) return
   const path = await realpath(first.path)
   const common = async (cwd: string) => {
     const folder = (await run(cwd, ['rev-parse', '--path-format=absolute', '--git-common-dir']))?.trim()

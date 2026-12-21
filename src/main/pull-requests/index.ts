@@ -1,0 +1,275 @@
+import type { AbsolutePath } from '../../shared/brands'
+import { isSafeRefName } from '../../shared/git/ref-name'
+import type {
+  PrAction,
+  PrCreate,
+  PrInspection,
+  PrReason,
+  PrResult,
+  PrSnapshot,
+  PullRequest
+} from '../../shared/pull-requests'
+import type { AppData } from '../ports/app-data'
+import type { EnvironmentFiles } from '../ports/environment-files'
+import type { Git } from '../ports/git'
+import type { CheckoutLease } from '../ports/native-folders'
+import type { PullRequestGit, PrWrite } from '../ports/pull-request-git'
+import type { WorkContexts } from '../work-contexts'
+import { checkouts, persist, scan, type Catalog } from './files'
+import { newRecord } from './records'
+import { combine, loadState, remember, reorder, saveState, snapshot, type ProjectState } from './state'
+
+export interface PrParts {
+  git: Git
+  files: EnvironmentFiles
+  appData: AppData
+  workContexts: Pick<WorkContexts, 'projectId' | 'as' | 'assign'>
+  ports: { pullRequestGit: PullRequestGit }
+}
+interface Workspace {
+  root: AbsolutePath
+  project: string
+  catalog: Catalog
+  state: ProjectState
+  view: PrSnapshot
+}
+
+function open(p: PullRequest) {
+  return !p.merged && !p.closed
+}
+function reviewed(p: PullRequest, action: PrWrite) {
+  return p.approval === action.head + ':' + action.base && !p.notes.some((note) => !note.resolved)
+}
+function priority(w: Workspace, ids: string[]): PrReason | undefined {
+  const order = reorder(
+    w.view.items.filter(open).map((p) => p.id),
+    ids
+  )
+  if (!order) return 'invalid'
+  w.state.order = order
+}
+
+function editable(p: PullRequest, action: PrAction) {
+  if (action.kind === 'edit') {
+    p.title = action.title
+    p.description = action.description
+    p.tickets = action.tickets
+  } else if (action.kind === 'stage') p.stage = action.stage
+  else if (action.kind === 'assign') p.contextId = action.contextId
+  else return false
+  p.approval = null
+  return true
+}
+
+function localChange(p: PullRequest, action: PrAction): PrReason | undefined {
+  if (action.kind === 'favorite') {
+    p.favorite = !p.favorite
+    return
+  }
+  if (action.kind === 'note') {
+    if (!action.text.trim()) return 'invalid'
+    p.notes.push({ text: action.text, head: action.head, resolved: false, createdAt: Date.now() })
+    p.approval = null
+    return
+  }
+  if (action.kind === 'resolve') {
+    const note = p.notes[action.index]
+    if (!note) return 'missing'
+    note.resolved = true
+    return
+  }
+  return 'unsupported'
+}
+
+async function guarded<T>(work: () => Promise<PrResult<T>>): Promise<PrResult<T>> {
+  try {
+    return await work()
+  } catch {
+    return { reason: 'unavailable' }
+  }
+}
+
+export function createPullRequests(parts: PrParts) {
+  const { files, git, workContexts, appData } = parts
+  const busy = new Set<string>()
+  const remote = parts.ports.pullRequestGit
+  const pending = new Map<string, AbsolutePath>()
+
+  async function read(root: AbsolutePath, project: string): Promise<PrResult<Workspace>> {
+    const state = loadState(appData, project)
+    if (!state) return { reason: 'unavailable' }
+    const catalog = await scan(files, root, git)
+    const records = [...catalog.records.values()].sort((a, b) => a.item.id.localeCompare(b.item.id))
+    const fingerprint = JSON.stringify([
+      project,
+      state.revision,
+      records.map((r) => [r.item.id, r.version, r.item.worktree])
+    ])
+    const revision = Number.parseInt(files.hash.sha256OfText(fingerprint).slice(0, 12), 16)
+    const items = combine(
+      state,
+      records.map((r) => r.item)
+    )
+    const view = snapshot(state, items, catalog.invalid, revision)
+    return { value: { root, project, state, catalog, view } }
+  }
+
+  async function using<T>(
+    root: AbsolutePath,
+    write: boolean,
+    work: (w: Workspace) => Promise<PrResult<T>>
+  ): Promise<PrResult<T>> {
+    return guarded<T>(async () => {
+      const bound = await workContexts.projectId(root)
+      if (!('value' in bound)) return { reason: 'unavailable' }
+      const project = bound.value
+      if (busy.has(project)) return { reason: 'busy' }
+      if (write) busy.add(project)
+      try {
+        const w = await read(root, project)
+        return 'reason' in w ? w : await work(w.value)
+      } finally {
+        if (write) busy.delete(project)
+      }
+    })
+  }
+
+  async function execute(w: Workspace, p: PullRequest, action: PrWrite): Promise<PrResult<PullRequest>> {
+    if (!open(p)) return { reason: 'blocked' }
+    if (action.kind === 'merge') {
+      if (p.blockers.length) return { reason: 'blocked' }
+      if (!reviewed(p, action)) return { reason: 'unapproved' }
+    }
+    const leases: CheckoutLease[] = []
+    try {
+      for (const branch of [p.branch, ...(action.kind === 'merge' ? [p.base] : [])]) {
+        const path = branch ? w.catalog.branches.get(branch) : undefined
+        if (!path) continue
+        const lease = await git.nativeFolders.claimWriter(w.root, path, { kind: 'git' })
+        if ('reason' in lease) return { reason: 'busy' }
+        leases.push(lease.value)
+      }
+      return await remote.run(w.root, p, action)
+    } finally {
+      for (const lease of leases) lease.dispose()
+    }
+  }
+
+  async function approve(
+    w: Workspace,
+    p: PullRequest,
+    action: Extract<PrAction, { kind: 'approve' }>
+  ): Promise<PrReason | undefined> {
+    if (!open(p) || p.notes.some((n) => !n.resolved) || p.blockers.length) return 'blocked'
+    const checked = await remote.inspect(w.root, p)
+    if ('reason' in checked) return checked.reason
+    if (checked.value.head !== action.head || checked.value.base !== action.base) return 'stale'
+    if (checked.value.dirty) return 'dirty'
+    p.approval = action.head + ':' + action.base
+  }
+
+  async function saveRecord(w: Workspace, p: PullRequest): Promise<PrReason | undefined> {
+    const source = w.catalog.records.get(p.id)
+    if (!source) {
+      w.state.remote = w.state.remote.map((item) => (item.id === p.id ? p : item))
+      return
+    }
+    const result = await persist(files, source.root, p, source)
+    if ('reason' in result) return result.reason
+  }
+
+  async function apply(w: Workspace, p: PullRequest, action: PrAction): Promise<PrReason | undefined> {
+    if (action.kind === 'approve') return approve(w, p, action)
+    if (action.kind === 'push' || action.kind === 'publish' || action.kind === 'merge') {
+      const result = await execute(w, p, action)
+      if ('reason' in result) return result.reason
+      if (action.kind === 'push') return
+      Object.assign(p, result.value)
+      return saveRecord(w, p)
+    }
+    if (action.kind === 'assign' && action.contextId) {
+      const target = await workContexts.as({ kind: 'user' }).read(w.root, action.contextId)
+      if (!('value' in target)) return 'missing'
+    }
+    if (!editable(p, action)) return localChange(p, action)
+    if (!open(p)) return 'blocked'
+    if (!p.local && action.kind === 'edit') return 'unsupported'
+    return saveRecord(w, p)
+  }
+
+  async function update(w: Workspace, action: PrAction): Promise<PrReason | undefined> {
+    if (action.kind === 'rank') return priority(w, action.ids)
+    if (action.kind === 'sync') {
+      const result = await remote.sync(w.root)
+      if ('reason' in result) return result.reason
+      w.state.remote = result.value.items
+      w.state.login = result.value.login
+      w.state.syncedAt = Date.now()
+      return
+    }
+    const p = w.view.items.find((item) => item.id === action.id)
+    if (!p) return 'missing'
+    if (w.catalog.conflicts.has(p.id)) return 'conflict'
+    const failure = await apply(w, p, action)
+    if (failure) return failure
+    remember(w.state, p)
+  }
+
+  async function change(w: Workspace, revision: number, action: PrAction): Promise<PrResult<PrSnapshot>> {
+    if (w.view.revision !== revision) return { reason: 'stale' }
+    const failed = await update(w, action)
+    if (failed) return { reason: failed }
+    if (!saveState(appData, w.project, w.state)) return { reason: 'stale' }
+    const updated = await read(w.root, w.project)
+    return 'reason' in updated ? updated : { value: updated.value.view }
+  }
+
+  async function create(w: Workspace, input: PrCreate): Promise<PrResult<PullRequest>> {
+    const { contextId, branch, base } = input
+    if (!input.title.trim() || !isSafeRefName(branch) || !isSafeRefName(base) || branch === base)
+      return { reason: 'invalid' }
+    const context = await workContexts.as({ kind: 'user' }).read(w.root, contextId)
+    if (!('value' in context)) return { reason: 'missing' }
+    if (context.value.state && context.value.state !== 'active') return { reason: 'blocked' }
+    const found = w.view.items.find((p) => open(p) && p.branch === branch)
+    if (found)
+      return found.local && found.contextId === contextId && found.base === base && found.worktree
+        ? { value: found }
+        : { reason: 'conflict' }
+    const key = files.hash.sha256OfText(JSON.stringify([w.project, contextId, branch, base]))
+    let path = pending.get(key)
+    if (!path) {
+      if (w.catalog.branches.has(branch)) return { reason: 'conflict' }
+      const made = await git.worktrees.create(w.root, {
+        kind: 'new',
+        base,
+        short: key.slice(0, 10),
+        pullRequestBranch: branch
+      })
+      if ('reason' in made) return { reason: made.reason === 'exists' ? 'conflict' : 'unavailable' }
+      path = (await checkouts(w.root, git)).get(branch)
+      if (!path) return { reason: 'missing' }
+      pending.set(key, path)
+    }
+    if ((await checkouts(w.root, git)).get(branch) !== path) return { reason: 'stale' }
+    const assigned = await workContexts.assign(w.root, contextId, path)
+    if (!('value' in assigned)) return { reason: 'conflict' }
+    const item = newRecord('pr-' + key.slice(0, 20), input)
+    item.worktree = path
+    const stored = await persist(files, path, item)
+    if ('value' in stored) pending.delete(key)
+    return stored
+  }
+
+  return {
+    list: (root: AbsolutePath) => using<PrSnapshot>(root, false, async (w) => ({ value: w.view })),
+    inspect: (root: AbsolutePath, id: string) =>
+      using<PrInspection>(root, false, async (w) => {
+        const pr = w.view.items.find((item) => item.id === id)
+        return pr ? remote.inspect(root, pr) : { reason: 'missing' }
+      }),
+    change: (root: AbsolutePath, revision: number, action: PrAction) =>
+      using<PrSnapshot>(root, true, (w) => change(w, revision, action)),
+    create: (root: AbsolutePath, input: PrCreate) => using<PullRequest>(root, true, (w) => create(w, input))
+  }
+}
