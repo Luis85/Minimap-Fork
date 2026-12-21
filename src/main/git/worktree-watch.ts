@@ -68,6 +68,7 @@ const RECHECK_MS = 60_000
 const PARALLEL = 4
 
 interface WorktreeSources {
+  protectRemoval?: ((root: string, branch: string | null, path?: string) => Promise<boolean>) | undefined
   cli: GitCli
   files: WorktreeFiles
   platform: PathPlatform

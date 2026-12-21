@@ -40,7 +40,8 @@ describe('Haupt-Teil der Worktrees (erweiterungen/08)', () => {
       'system-monitor',
       'inbox',
       'canvas',
-      'worktrees'
+      'worktrees',
+      'pull-requests'
     ])
   })
 

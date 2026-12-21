@@ -39,6 +39,7 @@ import type { AgentProvider } from '../../ports/agent-provider'
 import { routeWorkflowAssistant } from './workflow-assistant'
 import { routeInterviews } from './interviews'
 import { routeIdeation } from './ideation'
+import { prAutomation } from './pr-automation'
 import { routeAutopilot } from './autopilot'
 import { routeClipboard } from './clipboard'
 import { costRequestsOf } from './cost-requests-parts'
@@ -223,6 +224,23 @@ export interface RouteDependencies extends ImportSources, ProfileRoutes {
   contributions?: Pick<PluginContributions, 'add' | 'agentDelivery' | 'runningWorkOf' | 'reviewInbox' | 'ownSessions'>
 }
 
+function sessionRouteParts(
+  parts: RouteDependencies,
+  setupAllowed: ReturnType<typeof setupPolicy>
+): NewSessionRouteDependencies {
+  return {
+    ...parts,
+    holdBackground: parts.list?.holdBackground,
+    chatAllowed: setupAllowed,
+    terminalAllowed: parts.policy?.terminal
+  }
+}
+function connectExtensionEvents(parts: RouteDependencies, accepted: (event: CoreEvent) => boolean) {
+  parts.extensionTools?.connectEvents?.((cursor, keep) =>
+    parts.eventJournal.since(cursor, (event) => accepted(event) && keep(event))
+  )
+}
+
 /** Meldet alle Routen an. Der Abbau meldet sie wieder ab (architecture/64). */
 export function routeAll(router: AppRouter, parts: RouteDependencies, traces: TracePorts): Disposable {
   const { platform, claudeStatus, data, pty, terminals, sessions } = parts
@@ -230,12 +248,7 @@ export function routeAll(router: AppRouter, parts: RouteDependencies, traces: Tr
   const { scopeOf } = scopes
   const setupAllowed = setupPolicy(parts)
   const checkout = { nativeSessions: parts.nativeSessions }
-  const newSessionParts: NewSessionRouteDependencies = {
-    ...parts,
-    holdBackground: list?.holdBackground,
-    chatAllowed: setupAllowed,
-    terminalAllowed: parts.policy?.terminal
-  }
+  const newSessionParts = sessionRouteParts(parts, setupAllowed)
   const shellParts = {
     platform,
     terminals,
@@ -279,9 +292,7 @@ export function routeAll(router: AppRouter, parts: RouteDependencies, traces: Tr
   // Ereignisse der Kern-Erweiterungen gehören zum Katalog, solange sie laufen (architecture/123).
   const pluginEvents = pluginEventCatalog(plugins.running)
   // `events_since` für Agenten liest mit demselben Katalog (architecture/126).
-  parts.extensionTools?.connectEvents?.((cursor, keep) =>
-    parts.eventJournal.since(cursor, (event) => accepted(event) && keep(event))
-  )
+  connectExtensionEvents(parts, accepted)
   const lease: Terminals['withBackgroundLease'] = (id, work) => terminals.withBackgroundLease(id, work)
   const assistants = { provider: parts.assistantProvider, registry, files, dialog: system.dialog, scopeOf, lease }
   // Auslöser und Warteknoten der Workflows hören auf den Strom und lesen nach wie eine Verbindung (architecture/129).
@@ -407,7 +418,7 @@ export function routeAll(router: AppRouter, parts: RouteDependencies, traces: Tr
       routeEnvironmentFile(router, { environmentFile: parts.environmentFile, registry }),
       routeRecent(router, parts.recentItems, files, registry, log),
       ...routeWorkContextAreas(router, parts),
-      routeAutopilot(router, parts.autopilot, registry),
+      routeAutopilot(router, parts.autopilot, registry, prAutomation(parts)),
       routeTerminal(router, {
         data,
         sessions: list,

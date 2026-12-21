@@ -104,7 +104,7 @@ export interface GitWorktrees {
   onViewsChanged(listener: (environmentPath: string) => void): Disposable
   create(
     environmentPath: string,
-    request: Extract<WorktreeRequest, { kind: 'new' }> & { packageTitle?: string },
+    request: Extract<WorktreeRequest, { kind: 'new' }> & { packageTitle?: string; pullRequestBranch?: string },
     signal?: AbortSignal,
     origin?: 'autopilot'
   ): Promise<NewWorktreeResult>

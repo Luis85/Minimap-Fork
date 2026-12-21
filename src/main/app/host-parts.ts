@@ -55,6 +55,7 @@ import { electronWindowHost, windowOfPage } from '../adapters/electron/windows'
 import { claudeData, usageTranscripts } from '../adapters/claude-data'
 import { fileWatcher, realPathOf } from '../adapters/chokidar/file-watcher'
 import { createWatchHubs } from '../environment'
+import { createPullRequestGit } from '../adapters/git-cli/pr-git'
 import { gitCliOn } from '../adapters/git-cli/git-cli'
 import { nativeIndex } from '../adapters/git-cli/native-index'
 import { nodeGitFiles } from '../adapters/node-files/git-files'
@@ -194,7 +195,7 @@ export function hostParts(host: HostPlatform = systemPlatform): AppParts {
     menus: electronMenuHost(platform.id),
     menu: installMenu,
     diagnostics: electronDiagnostics,
-    pluginPorts: pluginPortsOn(platform.id, processList),
+    pluginPorts: pluginPortsOn(platform.id, processList, platform),
     // Die Quellpolicy der Gäste (S9): eigenes Schema für Projekt-HTML, abweisender Proxy (design-studio/11).
     captureStore: studioCaptures,
     // Das Studio-Werkzeug `report_result` (design-studio/24): Pipe und Dateien für `--mcp-config`.
@@ -311,8 +312,9 @@ export function ptyOn(system: PlatformId, processList: SharedProcessList): AppPa
  * von `AppParts`: So bleibt ein Port stehen dürfen, dessen Erweiterung herausgenommen ist (keine Prüfung auf
  * überzählige Felder); er bleibt im Kern wie seine Adapter.
  */
-function pluginPortsOn(system: PlatformId, processList: SharedProcessList) {
+function pluginPortsOn(system: PlatformId, processList: SharedProcessList, platform: HostPlatform) {
   return {
+    pullRequestGit: createPullRequestGit(platform),
     processMetrics: electronProcessMetrics(system),
     systemProcesses: systemProcessesOn(system, processList),
     inboxJournal,

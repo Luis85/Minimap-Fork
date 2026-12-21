@@ -5,6 +5,7 @@ import type { ProfileRoutes } from '../ipc/profile-routes'
 
 export function profileRoutes(profile: Profile, log: Logger): ProfileRoutes {
   return {
+    prProfile: profile.pullRequests,
     layouts: createLayoutStore(profile.windows.layouts, log),
     rightSidebars: profile.windows.sidebar,
     workspaceLibrary: profile.windows.library,

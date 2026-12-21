@@ -17,6 +17,7 @@ import { gitRenderer } from './git'
 import { inboxRenderer } from './inbox'
 import { useAnswerPluginLeaving } from './leaving'
 import { systemMonitorRenderer } from './system-monitor'
+import { pullRequestsRenderer } from './pull-requests'
 import { worktreesRenderer } from './worktrees'
 
 export const rendererPlugins = [
@@ -24,7 +25,8 @@ export const rendererPlugins = [
   systemMonitorRenderer,
   inboxRenderer,
   canvasRenderer,
-  worktreesRenderer
+  worktreesRenderer,
+  pullRequestsRenderer
 ] as const satisfies RendererPartsOf<CorePlugins>
 
 /** Je Seite der Kern-Erweiterungen ihr Name und ihr Lader; `MainPages.vue` macht daraus die Komponenten. */

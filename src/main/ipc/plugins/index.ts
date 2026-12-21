@@ -10,6 +10,7 @@ import type { MainPartsOf, PortsOf } from './define'
 import { gitMain } from './git'
 import { inboxMain } from './inbox'
 import { systemMonitorMain } from './system-monitor'
+import { pullRequestsMain } from './pull-requests'
 import { worktreesMain } from './worktrees'
 
 /** Nur der zugehörige Haupt-Teil erhält seine Diagnosefabrik. Die gemeinsamen Ports enthalten sie nie. */
@@ -19,7 +20,8 @@ export function mainPlugins(traces: TracePorts) {
     systemMonitorMain(traces.openMonitor),
     inboxMain,
     canvasMain,
-    worktreesMain
+    worktreesMain,
+    pullRequestsMain
   ] as const satisfies MainPartsOf<CorePlugins>
 }
 

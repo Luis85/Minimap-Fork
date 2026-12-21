@@ -5,6 +5,7 @@ export interface ProfileRoutes extends Pick<
   Profile,
   'automations' | 'sessionChoices' | 'boardConfig' | 'workflows' | 'research' | 'editor'
 > {
+  prProfile: Profile['pullRequests']
   layouts: LayoutStore
   rightSidebars: Profile['windows']['sidebar']
   workspaceLibrary: Profile['windows']['library']

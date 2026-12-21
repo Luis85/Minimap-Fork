@@ -12,7 +12,7 @@ import {
 } from '@src/shared/ribbon-areas'
 
 describe('Ribbon-Bereiche als Modell (app-rahmen/64)', () => {
-  it('nennt die acht Bereiche in der Reihenfolge des Ribbons; Sessions steht im Workspace, Worktrees unter Arbeitsstände, der Systemmonitor am Ende (systemmonitor/04)', () => {
+  it('nennt die neun Bereiche in der Reihenfolge des Ribbons; Sessions steht im Workspace, Worktrees unter Arbeitsstände, der Systemmonitor am Ende (systemmonitor/04)', () => {
     expect(ribbonAreas.map(({ id }) => id)).toEqual([
       'workspace',
       'features',
@@ -20,6 +20,7 @@ describe('Ribbon-Bereiche als Modell (app-rahmen/64)', () => {
       'workflows',
       'explorer',
       'workContexts',
+      'pull-requests',
       'studio',
       'monitor'
     ])
@@ -33,6 +34,7 @@ describe('Ribbon-Bereiche als Modell (app-rahmen/64)', () => {
       'inbox',
       'workflows',
       'workContexts',
+      'pull-requests',
       'studio',
       'monitor'
     ])
@@ -46,6 +48,7 @@ describe('Ribbon-Bereiche als Modell (app-rahmen/64)', () => {
       workflows: 'go-workflows',
       explorer: 'go-explorer',
       workContexts: 'go-workContexts',
+      'pull-requests': 'go-pull-requests',
       studio: 'go-studio',
       monitor: 'go-monitor'
     })
@@ -70,6 +73,7 @@ describe('Ribbon-Bereiche als Modell (app-rahmen/64)', () => {
       'inbox',
       'workflows',
       'explorer',
+      'pull-requests',
       'studio',
       'monitor'
     ])

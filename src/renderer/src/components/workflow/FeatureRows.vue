@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { usePrEntry } from '../../composables/use-pr-entry'
 /**
  * Eine Liste von Feature-Zeilen mit ⋯-Knopf und Menü: Rechtsklick, der ⋯-Knopf
  * (oder Kontextmenü-Taste, Umschalt+F10) auf einer Zeile: Board öffnen, eine
@@ -51,6 +52,7 @@ const workflowDialogs = useWorkflowDialogsStore()
 const workflow = useWorkflowBoardStore()
 const startup = useStartupStore()
 const overlays = useOverlaysStore()
+const prEntry = usePrEntry()
 const t = useMessages()
 const autopilot = useAutopilotSwitch()
 
@@ -92,7 +94,7 @@ const menuItems = computed<MenuItem[]>(() => {
     inOpenEpic,
     place: order.place(feature.id)
   }
-  return toMenuItems(menuEntries(featureMenuCommands, t.value, state, api.host.id), {
+  const entries = toMenuItems(menuEntries(featureMenuCommands, t.value, state, api.host.id), {
     'feature-open': () => navigation.showBoard(feature.id),
     'feature-start-session': () => void workflow.startBoardSession(feature.id),
     'feature-edit': () => workflowDialogs.editFeature(feature.id),
@@ -104,6 +106,12 @@ const menuItems = computed<MenuItem[]>(() => {
     'feature-move-up': () => void order.shift(feature.id, -1),
     'feature-move-down': () => void order.shift(feature.id, 1)
   })
+  return prEntry.withEntry(entries, () => ({
+    title: feature.title,
+    prompt: feature.title + '\n' + feature.description,
+    links: [{ kind: 'feature', ref: feature.path }],
+    tickets: board.tickets.filter((ticket) => ticket.feature === feature.id).map((ticket) => ticket.path)
+  }))
 })
 
 /** „Aus Epic entfernen“: nur die Zeile `epic:` der `spec.md` verschwindet. */
