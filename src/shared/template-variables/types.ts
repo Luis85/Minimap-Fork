@@ -8,9 +8,13 @@ import type { Feature, Ticket, WorkflowConfig } from '../workflow/model'
 
 /**
  * Wo eine Variable gilt: je Art der Sitzungsvorlage (`ticket-session` …),
- * der Worktree-Schritt jedes Starts in einem Worktree, die Setup-Vorlagen und
- * der Minimap-Abschnitt in `AGENTS.md` (`setup-agents`). Eine Variable, die in
- * einer Vorlage nicht gilt, bleibt dort stehen wie Unbekanntes.
+ * die Vorlage „Zusammenführen …“ eines Worktrees (`worktree`), der Schritt
+ * jedes Starts im Hauptprozess (`start`, mit Worktree, Git, Umgebung, Datum,
+ * Sprache, Anbieter und Modell), die Setup-Vorlagen und der Minimap-Abschnitt
+ * in `AGENTS.md` (`setup-agents`). Eine Variable, die in einer Vorlage nicht
+ * gilt, bleibt dort stehen wie Unbekanntes; so setzt der Start ein, was die
+ * Sitzungsvorlage stehen ließ. Ein `use` bekommt eine Variable nur, wenn jeder
+ * Aufrufer dieses `use` ihren Wert mitgibt, sonst würde sie dort leer.
  */
 export type TemplateUseId =
   | 'ticket-session'
@@ -19,6 +23,7 @@ export type TemplateUseId =
   | 'epic-session'
   | 'free-session'
   | 'worktree'
+  | 'start'
   | 'setup'
   | 'setup-agents'
 
@@ -40,7 +45,10 @@ type TemplateVariableContext =
   | 'provider'
 
 /** Ein Ticket als Gegenstand; `path` als Text, weil die Vorschau im Dialog „Neues Ticket“ nur den künftigen Pfad kennt. */
-export type PromptTicket = Pick<Ticket, 'type' | 'status' | 'stage' | 'references'> & { path: string }
+export type PromptTicket = Pick<Ticket, 'type' | 'status' | 'stage' | 'references'> & {
+  path: string
+  title?: string | undefined
+}
 
 /** Ein neues Feature, wie es „Neues Feature“ anlegt; `ticket` ist der Pfad von „Erstes Konzept“. */
 export interface PromptFeature {
@@ -63,17 +71,29 @@ export interface PromptEpic {
  * eine Sitzung im Ticket `ticket` und dessen `feature`, „Neue Session“ im Board
  * `feature`, „Neues Feature“ `newFeature`, ein Epic `epic`, eine freie Session
  * `file` (die Erwähnung `@pfad`), ein Worktree `worktree`, die Einrichtung `setup`.
+ * Der Start im Hauptprozess gibt `git` (außerhalb eines Worktrees gelesen),
+ * `environment`, `date`, `language`, `provider` und `model` mit.
  */
 export interface TemplateContext {
   language?: Language | undefined
   config?: WorkflowConfig | undefined
   ticket?: PromptTicket | undefined
-  feature?: (Pick<Feature, 'path' | 'hasSpec'> & { title?: string | undefined }) | undefined
+  feature?: (Pick<Feature, 'path' | 'hasSpec'> & { title?: string | undefined; epic?: string | undefined }) | undefined
   newFeature?: PromptFeature | undefined
   epic?: PromptEpic | undefined
   file?: string | undefined
   worktree?: { name: string; branch: string; base: string } | undefined
   setup?: { project: string; tickets: string; section?: string | undefined } | undefined
+  /** Branch und Basis im Startordner außerhalb eines Worktrees; fehlt ohne Repository. */
+  git?: { branch: string; base: string } | undefined
+  /** Die Umgebung: Name ihres Ordners und ihr Pfad. */
+  environment?: { name: string; path: string } | undefined
+  /** Das heutige Datum, ISO (`2026-12-21`). */
+  date?: string | undefined
+  /** Anbieter der Session (`claude`, `gemini` …). */
+  provider?: string | undefined
+  /** Das gewählte Modell; fehlt ohne Wahl. */
+  model?: string | undefined
 }
 
 export interface TemplateVariable {

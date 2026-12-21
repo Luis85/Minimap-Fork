@@ -1,19 +1,11 @@
 /**
  * Die Variablen der Setup-Vorlagen (`setup/content/<sprache>/*.md` und
  * Benutzervorlagen in `setup-templates/`). Die Namen sind heute in beiden
- * Sprachen englisch.
+ * Sprachen englisch; `{{project}}` steht unter `environment.ts` (`projekt`).
  */
 import type { TemplateVariable } from './types'
 
 export const setupVariables: readonly TemplateVariable[] = [
-  {
-    id: 'project',
-    names: { de: 'project', en: 'project' },
-    description: 'project',
-    context: 'environment',
-    uses: [{ use: 'setup' }],
-    resolve: ({ setup }) => setup?.project
-  },
   {
     id: 'tickets',
     names: { de: 'tickets', en: 'tickets' },

@@ -1,4 +1,8 @@
-/** Die Variablen eines Features: neues Feature, Board des Features und, für Titel und Beschreibung, Epic. */
+/**
+ * Die Variablen eines Features: neues Feature, Board des Features und, für Titel und Beschreibung, Epic.
+ * `name` bleibt ein eigener Eintrag, kein Alias: Er heißt im Feature dessen Titel, im Epic dessen Titel,
+ * und als Alias von `feature` und `epic-titel` zugleich gehörte ein Name zwei Variablen (cli-aufrufe/36).
+ */
 import { labelsOf } from './labels'
 import type { TemplateVariable } from './types'
 
@@ -35,6 +39,22 @@ export const featureVariables: readonly TemplateVariable[] = [
       { use: 'feature-session', required: true },
       { use: 'board-session', required: true }
     ],
+    resolve: ({ newFeature, feature }) => newFeature?.path ?? feature?.path
+  },
+  {
+    id: 'feature',
+    names: { de: 'feature', en: 'feature' },
+    description: 'feature',
+    context: 'feature',
+    uses: [{ use: 'ticket-session' }, { use: 'feature-session' }, { use: 'board-session' }],
+    resolve: ({ newFeature, feature }) => newFeature?.title ?? feature?.title
+  },
+  {
+    id: 'feature-folder',
+    names: { de: 'feature-ordner', en: 'feature-folder' },
+    description: 'featureFolder',
+    context: 'feature',
+    uses: [{ use: 'ticket-session' }, { use: 'feature-session' }, { use: 'board-session' }],
     resolve: ({ newFeature, feature }) => newFeature?.path ?? feature?.path
   },
   {
