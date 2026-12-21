@@ -44,6 +44,7 @@ describe('SetupDialog: Standard-Skill minimap-tickets', () => {
     expect(box.element.checked).toBe(false)
     expect(wrapper.get('.tickets-skill label').text()).toBe(de.setup.dialog.ticketsSkill)
     expect(wrapper.find('.tickets-skill ul.plan').exists()).toBe(false)
+    expect(wrapper.find('.tickets-skill .group-count').exists()).toBe(false)
     expect(api.setup.plan).toHaveBeenCalledWith({ language: 'de' })
     await wrapper.get('.session-choice input').setValue(false)
     await wrapper.get('form').trigger('submit')
@@ -58,9 +59,10 @@ describe('SetupDialog: Standard-Skill minimap-tickets', () => {
     await flushPromises()
     expect(api.setup.plan).toHaveBeenLastCalledWith({ root: '.scratch', language: 'de', ticketsSkill: true })
     expect(wrapper.findAll('.tickets-skill ul.plan > li').map((row) => row.text())).toEqual([
-      '.claude/skills/minimap-tickets/wird angelegt',
-      '.agents/skills/minimap-tickets/ist da, bleibt unverändert'
+      '.claude/skills/minimap-tickets/Claude Codewird angelegt',
+      '.agents/skills/minimap-tickets/Codex · Gemini · weitereist da, bleibt unverändert'
     ])
+    expect(wrapper.get('.tickets-skill .group-count').text()).toBe('1 neu')
     // Die Ordner stehen nur beim Haken, nicht in den Gruppen darüber.
     expect(wrapper.find('.plan-groups').text()).not.toContain('minimap-tickets')
     await wrapper.get('.session-choice input').setValue(false)
