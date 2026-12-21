@@ -6,6 +6,7 @@
 import { describe, expect, it } from 'vitest'
 import { PROMPT_CATALOGUE } from '@src/shared/prompts/catalogue'
 import { CLIP_MARK, measure } from '@src/shared/prompts/clip'
+import { composeTurnPrompt } from '@src/shared/prompts/compose'
 import {
   assignmentInput,
   legacyInboxPrompt,
@@ -123,5 +124,42 @@ describe('Kürzen je Abschnitt (Kopf, […], Ende)', () => {
     expect(role).toContain(CLIP_MARK)
     expect(role.endsWith('Allowed recipients: human:owner, agent:tester')).toBe(true)
     expect(bytes(role)).toBeLessThanOrEqual(16 * 1024 + bytes('Role:\n'))
+  })
+})
+
+/**
+ * Die Budgets der Abschnitte passen mit der Entscheidung des Turns (`turn.decision`) unter die Grenze des Agenten-Turns
+ * (Entscheidung P6): Der Turn lehnt Überlänge ab, die Inbox kürzt je Abschnitt; jede Zustellung mit den Texten des
+ * Katalogs kommt also durch, auch wenn jeder Abschnitt über seinem Budget liegt.
+ */
+describe('Budgets der Inbox unter der Grenze des Agenten-Turns', () => {
+  const huge = (seed: string) => seed.repeat(70_000)
+  const history = Array.from({ length: 10 }, (_, index) => ({ from: 'agent:tester', body: index + huge('ä') }))
+  const full: ManagedInboxPrompt = {
+    role: huge('ü'),
+    template: huge('😀'),
+    recipients: Array.from({ length: 400 }, (_, index) => 'agent:empfaenger-' + index),
+    from: 'human:owner',
+    assignment: assignmentInput(huge('€'), [{ path: huge('p') }, { id: 'konto' }]),
+    history,
+    thread: 'faden',
+    message: 'nachricht',
+    actor: 'agent:architekt',
+    delegation: true,
+    requirements: huge('{'),
+    parent: { id: 'eltern', body: huge('ö') }
+  }
+  const languages = { de, en }
+
+  it.each(['de', 'en'] as const)('der alte Weg passt mit der Entscheidung (%s)', (language) => {
+    const text = languages[language]
+    const composed = composeTurnPrompt(legacyInboxPrompt(full, text), text('turn.decision'), 'stdin-text')
+    expect(composed).not.toHaveProperty('reason')
+  })
+
+  it.each(['de', 'en'] as const)('der verwaltete Weg passt mit der Entscheidung (%s)', (language) => {
+    const text = languages[language]
+    const composed = composeTurnPrompt(managedInboxPrompt(full, text), text('turn.decision'), 'stdin-text')
+    expect(composed).not.toHaveProperty('reason')
   })
 })

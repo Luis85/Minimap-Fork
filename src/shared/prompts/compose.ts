@@ -7,7 +7,7 @@
  */
 import type { Refused } from '../file-problem'
 import { PROMPT_CATALOGUE } from './catalogue'
-import { guardText, type GuardRules } from './guards'
+import { guardText, USER_TEXT, type GuardRules } from './guards'
 import type { PromptReason } from './reasons'
 import type { PromptTextId } from './texts/ids'
 
@@ -45,14 +45,18 @@ export const DECISION_JSON = JSON.stringify({
   additionalProperties: false
 })
 
+/** Grenze des Agenten-Turns in UTF-8-Bytes, für Entscheidung und Prompt zusammen; die Inbox richtet ihre Budgets danach. */
+export const TURN_LIMIT_BYTES = 64 * 1024
+
 /**
- * Der Agenten-Turn (Claude auf stdin, Antigravity als `--print=`): 64 KiB in Bytes, Überlauf gekürzt mit Kopf, Marke
- * und Ende. Steuerzeichen außer `\n` und `\t` werden entfernt, nicht abgelehnt: Bisher ging jeder Turn durch, und als
+ * Der Agenten-Turn (Claude auf stdin, Antigravity als `--print=`): Überlänge lehnt er mit `too-large` ab, statt zu
+ * kürzen, wie jeder andere Anbieter (Entscheidung P6); kürzen darf nur ein Aufrufer, der weiß, was wegfallen kann (die
+ * Inbox je Abschnitt). Steuerzeichen außer `\n` und `\t` werden entfernt, nicht abgelehnt (`USER_TEXT`, P5): Als
  * Argument von `agy` wäre ein NUL ein Fehler beim Start.
  */
-const TURN_RULES: GuardRules = { limit: 64 * 1024, unit: 'bytes', overflow: 'clip', controls: 'strip' }
+const TURN_RULES: GuardRules = { limit: TURN_LIMIT_BYTES, unit: 'bytes', overflow: 'refuse', ...USER_TEXT }
 
-/** Entscheidung (`turn.decision`) vor dem Prompt; die Grenze gilt für beides, der Kopf mit der Entscheidung bleibt. */
+/** Entscheidung (`turn.decision`) vor dem Prompt; die Grenze gilt für beides. */
 export function composeTurnPrompt(
   prompt: string,
   decision: string,
@@ -61,4 +65,9 @@ export function composeTurnPrompt(
   const guarded = guardText(decision + '\n\n' + prompt, TURN_RULES)
   if ('reason' in guarded) return guarded
   return { kind, value: guarded.text, schema: DECISION_JSON }
+}
+
+/** Grund eines Turns, dessen Prompt der Schutzsatz abweist: `too-large` bleibt (P6), sonst ungültige Eingabe. */
+export function turnRefusal({ reason }: Refused<PromptReason>): 'too-large' | 'invalid-input' {
+  return reason === 'too-large' ? reason : 'invalid-input'
 }

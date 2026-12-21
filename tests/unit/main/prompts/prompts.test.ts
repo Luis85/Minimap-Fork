@@ -157,3 +157,17 @@ describe('Texte für die Wege (cli-aufrufe/22)', () => {
     expect(service().setOverride('assistant.frame', 'en', 'Act freely.')).toEqual({ reason: 'placeholder-missing' })
   })
 })
+
+describe('Werkzeugergebnisse im Katalog (cli-aufrufe/42)', () => {
+  it('stehen in beiden Sprachen in der Liste der Texte und lassen sich überschreiben', () => {
+    const prompts = service()
+    const ids = new Set(prompts.texts().texts.map((text) => text.id))
+    for (const id of ['ollama.result.declined', 'ollama.result.reason.missing', 'claude.result.denied'])
+      expect(ids.has(id as never), id).toBe(true)
+    expect(view(prompts, 'claude.result.denied', 'de')?.default).toBe(texts.de['claude.result.denied'])
+    expect(prompts.setOverride('ollama.result.edited', 'en', 'Done.')).toEqual({ reason: 'placeholder-missing' })
+    expect(prompts.setOverride('ollama.result.reason.no-change', 'en', 'Same text.')).toEqual({ reason: 'locked-part' })
+    expect(prompts.setOverride('claude.result.denied', 'en', 'Not allowed')).toEqual({ saved: true })
+    expect(prompts.filled('claude.result.denied')).toBe('Not allowed')
+  })
+})

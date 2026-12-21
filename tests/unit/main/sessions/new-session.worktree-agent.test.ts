@@ -9,6 +9,7 @@ import { sid } from '@tests/fakes/session-id'
 import { dependencies, folder, noWorktrees, pageId, releaseNewSessionsOf } from './new-session-fakes'
 import { fakePage } from '@tests/fakes/connection'
 import { fakeGitCli, gitOutput } from '@tests/fakes/git-cli'
+import { byArgs } from '@tests/fakes/cli-calls'
 
 describe('Was der Agent über seinen Worktree erfährt (worktree-management/07)', () => {
   const lookup = async (attachId: string) => (attachId === 'e122b841' ? sid('volle-id') : undefined)
@@ -49,7 +50,7 @@ describe('Was der Agent über seinen Worktree erfährt (worktree-management/07)'
         { folder: '', name: 'Im Worktree' },
         owner,
         () => {},
-        viaTerminal,
+        byArgs(viaTerminal),
         { kind: 'new', base: 'main', short: '7f3a' }
       )
       expect(result).toEqual({ ok: true, sessionId: 'volle-id' })
@@ -146,7 +147,7 @@ describe('Was der Agent über seinen Worktree erfährt (worktree-management/07)'
         { folder: '', prompt: 'Los {{worktree}}\n{{branch}}' },
         owner,
         () => {},
-        viaTerminal
+        byArgs(viaTerminal)
       )
       expect(result).toEqual({ ok: true, sessionId: 'volle-id' })
       expect(viaTerminal).toHaveBeenCalledExactlyOnceWith(['--bg', '--', 'Los\n'], folder, undefined, undefined)
@@ -170,7 +171,7 @@ describe('Was der Agent über seinen Worktree erfährt (worktree-management/07)'
         { folder: '', prompt: 'Auf {{branch}} ab {{base}}' },
         owner,
         () => {},
-        viaTerminal
+        byArgs(viaTerminal)
       )
       expect(result).toEqual({ ok: true, sessionId: 'volle-id' })
       expect(viaTerminal).toHaveBeenCalledExactlyOnceWith(

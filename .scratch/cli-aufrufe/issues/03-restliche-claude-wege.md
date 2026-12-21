@@ -26,3 +26,4 @@
   - Prüfung: standard · Test: fremde Flags führen zu keiner Antwort · manual
 
 ## Comments
+- 2026-12-21 (Umsetzung, Writer): Wege `claude.turn`, `background`, `background-answer`, `terminal`, `sessions`, `probe`, `quota`, `commit-suggestion` im Katalog (`shared/cli-calls/claude-runs.ts`), 33 Aufzeichnungen unter `fixtures/cli-aufrufe/` vor der Migration, danach über den Startdienst byte-gleich; Port `AgentCli` mit `run` und `terminal`. Abweichungen: Proben und Kontingent setzen heute kein `--safe-mode` (Test: gleich mit `claudeSafeMode` an und aus); Menü („Über Minimap“), Start im Terminal und Commit-Vorschlag starten über den Startdienst (`AppParts.claudeCalls`); außerhalb der Plattform ruft nichts mehr `printClaude`, `runClaude` oder `claudeTerminal`.

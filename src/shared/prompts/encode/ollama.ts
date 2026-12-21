@@ -12,10 +12,11 @@
 import { MAX_PROMPT } from '../../contract/values'
 import type { Refused } from '../../file-problem'
 import { imageNameOf } from '../../sessions/native-context'
-import { guardInput, guardText, type GuardRules } from '../guards'
+import { guardInput, guardText, USER_TEXT, type GuardRules } from '../guards'
 import type { PromptInput } from '../input'
 import type { PromptReason } from '../reasons'
 import { fillPlaceholders, type PromptTextOf } from '../text-of'
+import type { WireReference } from './references'
 
 export interface OllamaSystem {
   cwd: string
@@ -56,28 +57,22 @@ export function ollamaSystem(parts: OllamaSystem, text: PromptTextOf): string {
   return agents === undefined ? base : base + '\n\n' + fillPlaceholders(text('ollama.agents'), { agents })
 }
 
-/**
- * Ein Verweis auf dem Draht: das Objekt der Oberfläche (`NativeStart.references`), mit seinem Inhalt als `text`, wenn
- * es einen gibt.
- */
-type OllamaReference = Readonly<{ kind: string; name?: string } & Record<string, unknown>>
-
-/** Der Text des Nutzers: Grenze wie die des nativen Chats, Steuerzeichen entfernt; Verweise ja, Bilder und Skills nein. */
+/** Der Text des Nutzers: Grenze wie die des nativen Chats, sonst `USER_TEXT`; Verweise ja, Bilder und Skills nein. */
 const USER_RULES: GuardRules = {
   limit: MAX_PROMPT,
   unit: 'chars',
   overflow: 'refuse',
-  controls: 'strip',
+  ...USER_TEXT,
   parts: { references: true }
 }
 
 /** Ein Bild (angehängt oder der Blick) oder ein Skill: Die Schleife kann beides nicht. */
-const unsupported = (item: OllamaReference) => item.kind === 'skill' || imageNameOf(item) !== undefined
+const unsupported = (item: WireReference) => item.kind === 'skill' || imageNameOf(item) !== undefined
 
 /** Die Nachricht des Nutzers: je Verweis eine JSON-Zeile, dann der Text. */
 export function ollamaUserText(
   input: PromptInput,
-  references: readonly OllamaReference[]
+  references: readonly WireReference[]
 ): { text: string } | Refused<PromptReason> {
   if (references.some(unsupported)) return { reason: 'unsupported-part' }
   const guarded = guardInput(input, USER_RULES)

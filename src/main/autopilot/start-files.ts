@@ -87,3 +87,18 @@ async function copied(
   if (parent !== undefined && typeof (await files.makeFolder(to, parent, { parents: true })) === 'object') return false
   return !('reason' in (await files.createExclusive(to, entry, main.text)))
 }
+
+/**
+ * Was in den Worktree kommen muss: die Spec des Features und, liest der Start aus dem Hauptordner, das Ticket.
+ * Eine während der Vorbereitung gelöschte eigene Fassung nicht aus dem Hauptordner ersetzen.
+ */
+export function neededEntries(
+  entry: EntryPath,
+  fromMain: boolean,
+  feature: { path: EntryPath; hasSpec: boolean } | undefined
+): EntryPath[] {
+  const spec = feature?.hasSpec ? childEntry(feature.path, 'spec.md') : undefined
+  const needed = fromMain ? [entry] : []
+  if (spec !== undefined) needed.push(spec)
+  return needed
+}

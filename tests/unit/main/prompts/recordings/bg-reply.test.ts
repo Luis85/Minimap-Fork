@@ -10,6 +10,7 @@ import type { ClaudeProcess } from '@src/main/ports/claude-cli'
 import { attachIdFrom } from '@src/shared/claude/claude-cli'
 import { sid } from '@tests/fakes/session-id'
 import { expectGolden } from '@tests/unit/shared/prompts/golden'
+import { cliCallsOver } from '@tests/fakes/cli-calls'
 
 const sessionId = sid('19f86d5c-9505-40a8-b0bd-ad153110bcac')
 
@@ -28,7 +29,7 @@ async function argsOf(answer: string) {
     available: async () => true,
     savedBackgroundOptions: async () => true
   } as unknown as ClaudeTurnSettings
-  const turns = createBackgroundTurns(print, policy)
+  const turns = createBackgroundTurns(cliCallsOver(print), policy)
   const result = await turns.resume(sessionId, attachIdFrom('19f86d5c')!, '/projekt', answer, async () => true)
   expect(result).toHaveProperty('value')
   expect(calls).toHaveLength(1)

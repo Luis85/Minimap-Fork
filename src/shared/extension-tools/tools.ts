@@ -68,7 +68,9 @@ export const EXTENSION_TEMPLATE_VARIABLE = 'MINIMAP_EXTENSION_TEMPLATE'
 export const EXTENSION_GRANT_VARIABLE = 'MINIMAP_EXTENSION_GRANT'
 
 /** So heißen die Werkzeuge für `--allowedTools`. */
-const ALLOWED_TOOLS = EXTENSION_TOOL_NAMES.map((name) => `mcp__${EXTENSION_TOOLS_SERVER}__${name}`)
+export const EXTENSION_ALLOWED_TOOLS: readonly string[] = EXTENSION_TOOL_NAMES.map(
+  (name) => `mcp__${EXTENSION_TOOLS_SERVER}__${name}`
+)
 
 /** Wie `claude` den MCP-Prozess startet (`StudioServerCommand`, mit der Vorlage in `env`). */
 interface ServerCommand {
@@ -90,14 +92,6 @@ export function extensionToolsMcpConfig(server: ServerCommand, folder: string, g
     }
   }
   return `${JSON.stringify(config, null, 2)}\n`
-}
-
-/**
- * Die Schalter für den ersten Start einer Session mit dem Werkzeugsatz: nur dieser Server, nur seine Werkzeuge, wie
- * beim Server „studio“. Die Konfiguration von Claude Code bleibt unberührt; beim Fortsetzen gelten die gespeicherten.
- */
-export function extensionToolsStartArguments(configPath: string): string[] {
-  return ['--mcp-config', configPath, '--strict-mcp-config', '--allowedTools', ...ALLOWED_TOOLS]
 }
 
 /** Welche Erweiterung eine Session baut: ihre Kennung und ihr Ort (`.minimap/extensions/` oder Nutzerdaten). */

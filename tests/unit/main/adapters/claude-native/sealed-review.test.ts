@@ -42,7 +42,7 @@ function review(turn: Print) {
     }
     return turn(args, options, stdout)
   })
-  const execute = sealedReview(print, cliCallsOver(print), async () => true, new AbortController().signal)
+  const execute = sealedReview(cliCallsOver(print), async () => true, new AbortController().signal)
   return () =>
     execute({
       sessionId: sessionId as never,

@@ -9,6 +9,8 @@ import { mailProvider } from './mail-provider'
 import { ollamaE2E, withFakeOllamaPort } from './ollama'
 import { resolve } from 'node:path'
 import { claudeTurns } from '../../../src/main/adapters/claude-provider/turns'
+import { claudeAgentCli } from '../../../src/main/adapters/platform/agent-cli'
+import { createCliCalls } from '../../../src/main/cli-calls'
 import { claudeTurnSettings } from '../../../src/main/adapters/claude-provider/turn-settings'
 import { codexTerminal } from '../../../src/main/adapters/codex/terminal'
 import { compose } from '../../../src/main/app/compose'
@@ -27,7 +29,7 @@ const files = { ...parts.files }
 // Die Fake-CLI liest den Startauftrag im Prozess. Nur der Pfad des im Paket
 // enthaltenen Servers ist ersetzt. Alle anderen Prüfungen bleiben aktiv.
 if (!platform.printClaude) throw new Error('Ersatz für Claude fehlt')
-const turns = claudeTurns(platform.printClaude.bind(platform), {
+const turns = claudeTurns(createCliCalls(claudeAgentCli(platform)), {
   ...claudeTurnSettings(platform),
   managedMcpCommand: async () => resolve(import.meta.dirname, '../../tests/e2e/fixtures/fake-minimap-inbox.cjs')
 })

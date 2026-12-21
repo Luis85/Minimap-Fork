@@ -21,7 +21,7 @@ import {
   type SetupTemplateId
 } from './model'
 import { contentItems, type ContentStep, type ResolvedTemplate } from './plan'
-import { builtinTemplates, fillPlaceholders, fillSection, firstFeature } from './templates'
+import { builtinSetupTemplates, fillSetupPlaceholders, fillSection, firstFeature } from './templates'
 
 /**
  * Alle Vorlagen mit eingesetzten Platzhaltern; eine Benutzervorlage gilt statt
@@ -36,9 +36,9 @@ export function resolveTemplates(
   texts: PromptTextOf = catalogueTexts(language)
 ): Record<SetupTemplateId, ResolvedTemplate> {
   const entries = setupTemplateIds.map((id) => {
-    const builtin = builtinTemplates[id]
+    const builtin = builtinSetupTemplates[id]
     const user = userTexts[id] === undefined ? undefined : stripBom(userTexts[id])
-    let text = fillPlaceholders(user ?? builtin.text[language], { project, tickets }, texts)
+    let text = fillSetupPlaceholders(user ?? builtin.text[language], { project, tickets }, texts)
     if (!text.endsWith('\n')) text += '\n'
     // Ohne Kennzeichen fände eine spätere Einrichtung den Abschnitt nicht wieder.
     if (id === 'agents-section' && !text.includes(SECTION_START)) text = `${SECTION_START}\n${text}${SECTION_END}\n`

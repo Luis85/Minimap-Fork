@@ -28,6 +28,8 @@ const FAILURE_KINDS = [
   'unclear-start',
   /** Die Eingabe passt nicht, etwa ein leerer Name. */
   'invalid-input',
+  /** Der Prompt ist über der Grenze des Agenten-Turns; er wird nicht gekürzt (cli-aufrufe, Entscheidung P6). */
+  'too-large',
   /**
    * Diese Art von Verbindung darf den Eintrag nicht rufen (architecture/113,
    * ADR 0024): Er nennt sie nicht in `clients`. Der Router weist ab, kein Handler läuft.

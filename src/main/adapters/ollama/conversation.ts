@@ -7,6 +7,7 @@
 import * as v from 'valibot'
 import type { SessionId } from '../../../shared/brands'
 import { ollamaUserText } from '../../../shared/prompts/encode/ollama'
+import { lacksContent, wireReferences } from '../../../shared/prompts/encode/references'
 import { catalogueTexts, type PromptTextOf } from '../../../shared/prompts/text-of'
 import type { NativeStart, ProviderAnswer } from '../../../shared/sessions/native-provider'
 import { nativeEvent, type NativeEvent, type NativeSnapshot } from '../../../shared/sessions/native-session'
@@ -65,17 +66,10 @@ async function modelOf(api: OllamaApi, name: string): Promise<NativeReply<Ollama
  * (`unsupported-part`) kann die Schleife nicht; ein Bezug ohne Inhalt, der einen braucht, ist ungültig.
  */
 function userText(input: NativeStart): NativeReply<string> {
-  const contents = new Map(input.contents?.map((item) => [item.index, item.text]))
-  const references = input.references.map((ref, index) => {
-    const text = contents.get(index)
-    return text === undefined ? ref : { ...ref, text }
-  })
+  const references = wireReferences(input.references, input.contents)
   const encoded = ollamaUserText({ text: input.prompt, references: [], images: [], skills: [] }, references)
   if ('reason' in encoded) return { reason: encoded.reason === 'unsupported-part' ? 'unsupported' : 'invalid-input' }
-  const missing = input.references.some(
-    (ref, index) => ref.kind !== 'quote' && ref.kind !== 'review-line' && !contents.has(index)
-  )
-  return missing ? { reason: 'invalid-input' } : { value: encoded.text }
+  return lacksContent(input.references, input.contents) ? { reason: 'invalid-input' } : { value: encoded.text }
 }
 
 /** Was ein Start prüft, bevor er etwas sendet: Profil, Shell, festes Modell (G22), Denken nur mit `thinking`. */
@@ -166,6 +160,7 @@ export function ollamaConversation(
         think: input.config.effort === 'high',
         contextLength: deps.contextLength(model.name),
         system,
+        text: deps.promptText ?? catalogueTexts('en'),
         cwd: input.config.cwd,
         context,
         save: () => deps.store.write(threadId, context),

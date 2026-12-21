@@ -18,3 +18,5 @@
   - Prüfung: review · Suche im Code · manual
 
 ## Comments
+- 2026-12-21 (Umsetzung, Writer): Kodierer `shared/prompts/encode/codex.ts` baut die Elemente von `turn/start` (Text über `PromptInput` und den Schutzsatz, Verweise und Skills daneben über das gemeinsame `encode/references.ts`, das jetzt auch Ollama nimmt); `codex/context.ts` prüft nur noch Inhalt, Steuerzeichen und `skills/list`. Englisch Byte für Byte wie die Aufzeichnungen aus 14 und zwei neue aus dem alten Code (`zitat-blick-leeres-bild`, `zwei-skills`). Gewollte Änderungen: Steuerzeichen außer `\n`/`\t` (mit NUL, einzelnem CR, DEL, C1) ergeben `control-character` → `invalid-input` vor jedem RPC; Windows-Zeilenenden werden `\n` (Schutzsatz); beides getestet.
+- 2026-12-21 (Entscheidung, Nutzer): Codex entfernt Steuerzeichen wie Ollama, statt abzulehnen.

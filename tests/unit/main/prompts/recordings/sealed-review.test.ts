@@ -37,7 +37,7 @@ it('Auftrag mit Material auf stdin', async () => {
     )
     return { exitCode: 0, stderr: '' }
   }
-  const review = sealedReview(print, cliCallsOver(print), async () => true, new AbortController().signal)
+  const review = sealedReview(cliCallsOver(print), async () => true, new AbortController().signal)
   const prompt = 'Prüfe das Material.\n{"brief":"Anmeldung","revision":"abc123","sources":[]}'
   const result = await review({
     sessionId: sessionId as never,

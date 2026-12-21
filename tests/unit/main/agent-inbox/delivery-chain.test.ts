@@ -136,3 +136,18 @@ it.each([
   expect(engine.snapshot().deliveries[1]).toMatchObject({ attempt: 0, reason })
   await engine.close()
 })
+
+it('beendet eine Zustellung, deren Prompt der Turn als zu groß ablehnt, als gescheitert mit too-large (P6)', async () => {
+  const { engine } = await fixture(
+    fixtureRuntime({
+      async *startTurn() {
+        yield { kind: 'failure', reason: 'too-large' }
+      }
+    })
+  )()
+  await engine.observe(snapshot([initial]))
+  await vi.waitFor(() =>
+    expect(engine.snapshot().deliveries[0]).toMatchObject({ status: 'failed', reason: 'too-large' })
+  )
+  await engine.close()
+})

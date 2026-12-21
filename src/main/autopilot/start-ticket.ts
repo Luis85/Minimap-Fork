@@ -37,7 +37,7 @@ import type { WorktreeForm } from '../../shared/new-session'
 import { pathPlatformFor, sameFolder } from '../../shared/path-containment'
 import { canStartSession, columnOf, inTriage, sessionMove } from '../../shared/workflow/board'
 import { adoptsConfigPrompts, builtinTemplates } from '../../shared/workflow/builtin-templates'
-import { intoWorktree, startingTicket, sameRevision, type SelectedTicket } from './start-files'
+import { intoWorktree, neededEntries, startingTicket, sameRevision, type SelectedTicket } from './start-files'
 import type { Ticket, WorkflowConfig } from '../../shared/workflow/model'
 import { featureInfo } from '../../shared/workflow/markdown'
 import { relativePath } from '../../shared/workflow/paths'
@@ -54,7 +54,7 @@ import type { Disposable } from '../ports/disposable'
 import type { WindowConnection } from '../ports/connection'
 import { lendWriter, startNewSession, type NewSessionDependencies, type StartInput } from '../sessions'
 import { DEFAULT_PROVIDER_ID } from '../../shared/agent-provider'
-import { linkStarted } from './link-started'
+import { linkStarted, startFailed } from './link-started'
 import type { BoardWrite } from '../workflow'
 
 import { ticketTurn, type TicketTurns } from './ticket-turn'
@@ -207,18 +207,14 @@ async function planStart(
   const owner = deps.ownerOf(environmentPath)
   if (!owner) return { reason: 'no-window' }
   const feature = await featureOf(deps.files, base, config, ticket)
-  const spec = feature?.hasSpec ? childEntry(feature.path, 'spec.md') : undefined
   const stage = sessionMove(ticket, config, templateTarget(template, config))
   if (staysInTrigger({ ticket, template, stage, config }, settings.trigger)) return early('no-move')
   const filled = filledPrompt(deps, template.prompt, { kind: 'ticket', ticket, feature }, config, language)
   const prompt = promptForWorktree(filled, { inWorktree: true, ticket: entry, language })
-  // Eine während der Vorbereitung gelöschte eigene Fassung nicht aus dem Hauptordner ersetzen.
-  const needed = base === environmentPath ? [entry] : []
-  if (spec !== undefined) needed.push(spec)
   return {
     entry,
     ...found,
-    needed,
+    needed: neededEntries(entry, base === environmentPath, feature),
     config,
     owner,
     input: autopilotStartInput(sessionName(ticket), prompt, settings),
@@ -417,17 +413,34 @@ async function launchInWorktree(
   if (deps.claimAutomationFolder && !lease) return { reason: 'start-failed', failure: 'busy', worktree: path }
   const owner = lease && lendWriter(lease)
   try {
-    if (!permitted(path)) return denied(path)
-    if (place.prepare) {
-      const preparedPlace = await prepared(deps, environmentPath, path, permitted)
-      if ('reason' in preparedPlace) return preparedPlace
-    }
-    if (!permitted(path)) return denied(path)
-    const launchParts = owner ? { ...deps, reserveManual: owner.take } : deps
-    return await launchSession(launchParts, environmentPath, plan, settings, place)
+    return await launchClaimed(deps, environmentPath, plan, settings, { ...place, owner })
   } finally {
     owner?.dispose()
   }
+}
+
+/** Unter der Sperre: Vorbereitung, dann der Start; vor jedem Schritt erneut geprüft, ob der Ordner noch erlaubt ist. */
+async function launchClaimed(
+  deps: UnattendedStartDependencies,
+  environmentPath: AbsolutePath,
+  plan: StartPlan,
+  settings: TicketStartSettings,
+  place: {
+    path: string
+    prepare: boolean
+    permitted: (folder: string) => boolean
+    owner: ReturnType<typeof lendWriter> | undefined
+  }
+): Promise<UnattendedStartOutcome> {
+  const { path, permitted, owner } = place
+  if (!permitted(path)) return denied(path)
+  if (place.prepare) {
+    const preparedPlace = await prepared(deps, environmentPath, path, permitted)
+    if ('reason' in preparedPlace) return preparedPlace
+  }
+  if (!permitted(path)) return denied(path)
+  const launchParts = owner ? { ...deps, reserveManual: owner.take } : deps
+  return launchSession(launchParts, environmentPath, plan, settings, place)
 }
 
 function copyFailed(worktree: string, entry: string): StartFailure {
@@ -480,9 +493,9 @@ async function launchSession(
     return allowed && available && progress.verified && place.permitted(place.path)
   }
   if (settings.provider && settings.provider !== DEFAULT_PROVIDER_ID) {
-    const sessionId = await ticketTurn(deps, folder, plan.entry, plan.input, canLaunch)
-    if (!sessionId) return { reason: 'start-failed', failure: 'cli-failed', worktree: place.path }
-    return linkStarted(deps, environmentPath, plan, sessionId, place.path)
+    const turn = await ticketTurn(deps, folder, plan.entry, plan.input, canLaunch)
+    if ('failure' in turn) return { reason: 'start-failed', failure: turn.failure, worktree: place.path }
+    return linkStarted(deps, environmentPath, plan, turn.sessionId, place.path)
   }
   const permissionMode = autopilotPermissionMode(settings.permissionMode, await autoHidden(deps, place.path))
   const started = await startNewSession(
@@ -496,28 +509,7 @@ async function launchSession(
     undefined,
     { kind: 'existing', path: place.path }
   )
-  if (!started.ok) {
-    if (refusal) return refusal
-    const { kind, message } = started.failure
-    const output = keptOutput(toolOutput(message))
-    return {
-      reason: 'start-failed',
-      worktree: place.path,
-      ...(output && { output }),
-      failure: kind,
-      ...(progress.verified && settings.verifyCopy && { copyVerified: true as const }),
-      ...(progress.launched && { launched: true as const })
-    }
-  }
+  if (!started.ok)
+    return refusal ?? startFailed(started.failure, place.path, { ...progress, verifyCopy: settings.verifyCopy })
   return linkStarted(deps, environmentPath, plan, started.sessionId, place.path)
-}
-
-/**
- * Die Ausgabe von Claude in der Meldung eines gescheiterten Starts: Die erste
- * Zeile ist immer ein Satz der App (`Failed`), danach folgt, was Claude schrieb.
- * Den Satz nennt schon das Wort der Ursache (Q78); ohne Ausgabe bleibt nichts.
- */
-function toolOutput(message: string): string {
-  const lineBreak = message.indexOf('\n')
-  return lineBreak < 0 ? '' : message.slice(lineBreak + 1).trim()
 }

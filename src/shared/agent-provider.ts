@@ -51,6 +51,8 @@ export const turnFailureReasonSchema = v.picklist([
   'permission-required',
   'invalid-result',
   'invalid-input',
+  // Der Prompt ist mit der Entscheidung über der Grenze des Agenten-Turns; er wird nicht gekürzt (Entscheidung P6).
+  'too-large',
   'timeout',
   'canceled',
   'failed',

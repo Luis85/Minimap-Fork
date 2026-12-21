@@ -121,15 +121,17 @@ export function hostParts(host: HostPlatform = systemPlatform): AppParts {
   const mainEntry = join(import.meta.dirname, 'index.js')
   const executable = (file?: string) => resolveCodex(platform.id, file)
   const processList = sharedProcessList(listProcesses)
+  const claudeCalls = createCliCalls(claudeAgentCli(platform))
   return {
     platform,
+    claudeCalls,
     // Der Katalog der Umgebungsvariablen (architecture/119): hier am Rand gelesen, `compose` schreibt die Befunde ins Protokoll.
     env: readEnv(process.env),
     fixedLanguage: () => envValue(process.env, 'MINIMAP_LANGUAGE'),
     resolveCodex: executable,
     ...directTerminalOn(platform, executable),
     ...(host === systemPlatform && {
-      accountQuotas: (configured: () => string | undefined) => accountQuotas(platform, configured)
+      accountQuotas: (configured: () => string | undefined) => accountQuotas(platform, configured, claudeCalls)
     }),
     imageNetwork,
     costs: (needs) => costParts({ usageTranscripts: usageTranscripts(() => platform.claudeDir()), platform }, needs),
@@ -186,13 +188,22 @@ export function hostParts(host: HostPlatform = systemPlatform): AppParts {
         codexProvider(platform.id, appFiles.file('codex'), appFiles.info().version, owners, environment, agentApi),
       // Ein Turn mit dem Server `minimap` bekommt dazu sein Token je Session (agenten-zugriff/15), sonst keins.
       // Den Aufruf der Turns setzt der Startdienst zusammen (cli-aufrufe/02); er startet über dieselbe Plattform.
-      claude: (owners, environment = noEndpointVariables, sessionTokens, agentApi, safeMode) => {
+      claude: (owners, environment = noEndpointVariables, sessionTokens, agentApi, safeMode, promptText) => {
         const printing = withSessionTokensOf(
           withAgentEnvironment(platform, environment),
           sessionTokens && agentApi && tokensWithServer(sessionTokens, agentApi)
         )
         const calls = createCliCalls(claudeAgentCli(printing))
-        return nativeClaudeProvider(printing, undefined, environmentFiles, owners, agentApi, safeMode, calls)
+        return nativeClaudeProvider(
+          printing,
+          undefined,
+          environmentFiles,
+          owners,
+          agentApi,
+          safeMode,
+          calls,
+          promptText
+        )
       }
     },
     workflowHttp,
@@ -249,7 +260,7 @@ export function hostParts(host: HostPlatform = systemPlatform): AppParts {
       const promptText = prompts && ((id: PromptTextId) => prompts().text(id))
       // Turns und Hintergrund-Sessions ohne Terminal bekommen die Variablen des MCP-Endpunkts (mcp-server/03, Q9),
       // aber kein Token je Session: Sie bekommen den Server `minimap` nicht (agenten-zugriff/15, `session-servers.ts`).
-      const agents = withAgentEnvironment(platform, environment)
+      const agents = createCliCalls(claudeAgentCli(withAgentEnvironment(platform, environment)))
       const claude = claudeProvider(agents, claudeCli(agents), data, claudeTurnSettings(platform), promptText)
       const gemini = geminiProvider(platform, fileWatcher, { environment, promptText, launch: createCliCalls })
       // Eigene MCP-Server nur aus Minimaps Einstellungen (ollama-integration/11, G12); sie enden mit der App.
@@ -267,6 +278,8 @@ export function hostParts(host: HostPlatform = systemPlatform): AppParts {
         additionalProviders: [gemini, ollama.instance],
         ollama,
         localServers: localAgentEnd(ollama, foreign),
+        // Die Werkzeugergebnisse an Claude (cli-aufrufe/42); die nativen Sessions entstehen erst danach.
+        promptText: prompts && ((id: PromptTextId) => prompts().filled(id)),
         sessionPreferences: data,
         dialog: electronDialog(windowOfPage),
         shell: electronShell,
