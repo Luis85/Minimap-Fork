@@ -7,6 +7,9 @@
  */
 import { managedInboxTools, type TurnInput } from '../agent-provider'
 import { EXTENSION_ALLOWED_TOOLS } from '../extension-tools/tools'
+import type { Refused } from '../file-problem'
+import { terminalArgument } from '../prompts/encode/terminal'
+import type { PromptReason } from '../prompts/reasons'
 import type { StartInput } from '../sessions/provider-io'
 import { REPORT_RESULT_TOOL, STUDIO_TOOLS } from '../studio/studio-tool'
 import { call, CLAUDE_PRINT_ENVIRONMENT, flag, policy, protocol, setting, variable } from './claude'
@@ -239,14 +242,18 @@ export function claudeTurnCall(
 const clean = (value = ''): string => value.replaceAll('\0', '')
 
 /**
- * Die Werte je Aufruf eines Starts mit `--bg` (über Pipes und in der PTY) und sein Prompt als Argument. Nach „--“ ist
- * auch ein Text mit „-“ am Anfang kein Schalter; ein Unterbefehl wäre ein einzelnes Wort wie „update“ trotzdem
- * (`claude -- mcp` ruft `mcp` auf). Mit dem Leerzeichen dahinter ist es keiner.
+ * Die Werte je Aufruf eines Starts mit `--bg` (über Pipes und in der PTY) und sein Prompt als Argument, geformt vom
+ * Kodierer `terminal` (cli-aufrufe/20): Nach „--“ ist auch ein Text mit „-“ am Anfang kein Schalter; ein einzelnes
+ * Wort wie „update“ bekommt ein Leerzeichen und ist so kein Unterbefehl (`claude -- mcp` ruft `mcp` auf).
+ * Steuerzeichen entfernt der Schutzsatz; Überlänge ist `too-large`, dann startet nichts.
  */
-export function backgroundStartCall(start: StartInput) {
+export function backgroundStartCall(
+  start: StartInput
+): { values: CallValues; input: { kind: 'argument'; value: string } } | Refused<PromptReason> {
   const option = (id: string, value: string | undefined): CallValues => (value ? { [id]: text(value) } : {})
   const mcp = start.mcpConfig ? STUDIO_TOOLS : start.extensionToolsConfig ? EXTENSION_ALLOWED_TOOLS : undefined
-  const prompt = clean(start.prompt)
+  const prompt = terminalArgument(start.prompt ?? '')
+  if ('reason' in prompt) return prompt
   const values: CallValues = {
     ...option('model', start.model),
     ...option('effort', start.effort),
@@ -259,8 +266,7 @@ export function backgroundStartCall(start: StartInput) {
     }),
     ...option('work-context-config', start.workContextConfig)
   }
-  const argument = prompt.trim() ? (/\s/.test(prompt) ? prompt : `${prompt} `) : ''
-  return { values, input: { kind: 'argument' as const, value: argument } }
+  return { values, input: { kind: 'argument', value: prompt.value } }
 }
 
 /**

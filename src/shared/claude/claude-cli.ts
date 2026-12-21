@@ -11,6 +11,8 @@ import type { AttachId, ListedAgent, ShellResult, StartInput } from '../sessions
 import { backgroundStartCall } from '../cli-calls/claude-runs'
 import { composeCall } from '../cli-calls/compose'
 import type { PerCall } from '../cli-calls/types'
+import type { Refused } from '../file-problem'
+import type { PromptReason } from '../prompts/reasons'
 
 export type { AttachId, ListedAgent, ShellResult, StartInput } from '../sessions/provider-io'
 import { stripVTControlCharacters } from '../terminal/vt-control'
@@ -29,7 +31,8 @@ export const commandNames = {
  * Aufruf nicht zusammensetzen lässt. Ohne Wahl fehlt der Schalter (`backgroundStartCall`).
  */
 export function newSessionArguments(input: StartInput): string[] {
-  const plan = composeCall('claude.background', {}, backgroundStartCall(input))
+  const call = backgroundStartCall(input)
+  const plan = 'reason' in call ? call : composeCall('claude.background', {}, call)
   return 'reason' in plan ? [] : [...plan.args]
 }
 
@@ -39,13 +42,16 @@ export type TerminalCall = Pick<PerCall, 'values' | 'input'>
 /**
  * Ein Start in der PTY (`claude.terminal`): `claude --bg` mit den Werten des Dialogs, oder `bypass-disclaimer`:
  * interaktiv gestartet zeigt Claude Code damit den Hinweis zu `bypassPermissions`, den `--bg` nur verlangt, aber nie
- * selbst zeigt (Claude Code 2.1.337).
+ * selbst zeigt (Claude Code 2.1.337). Einen Prompt über der Grenze weist der Schutzsatz ab (`too-large`).
  */
-export function terminalCall(start: StartInput | 'bypass-disclaimer'): TerminalCall {
+export function terminalCall(start: 'bypass-disclaimer'): TerminalCall
+export function terminalCall(start: StartInput): TerminalCall | Refused<PromptReason>
+export function terminalCall(start: StartInput | 'bypass-disclaimer'): TerminalCall | Refused<PromptReason> {
   if (start === 'bypass-disclaimer')
     return { values: { 'dangerously-skip-permissions': 'present' }, input: { kind: 'argument', value: '' } }
-  const { values, input } = backgroundStartCall(start)
-  return { values: { background: 'present', ...values }, input }
+  const call = backgroundStartCall(start)
+  if ('reason' in call) return call
+  return { values: { background: 'present', ...call.values }, input: call.input }
 }
 
 /**

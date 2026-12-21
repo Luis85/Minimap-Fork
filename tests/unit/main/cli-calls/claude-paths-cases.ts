@@ -41,8 +41,10 @@ export const claudeCase = {
   },
   backgroundTurns: (platform: Platform) => createBackgroundTurns(cliCallsOn(platform), policy),
   cli: (platform: Platform) => claudeCli(cliCallsOn(platform)),
-  terminal: (platform: Platform, input: StartInput) =>
-    cliCallsOn(platform).terminal('claude.terminal', terminalCall(input)),
+  terminal: (platform: Platform, input: StartInput) => {
+    const call = terminalCall(input)
+    return 'reason' in call ? call : cliCallsOn(platform).terminal('claude.terminal', call)
+  },
   disclaimer: (platform: Platform) =>
     cliCallsOn(platform).terminal('claude.terminal', terminalCall('bypass-disclaimer')),
   attach: (platform: Platform, attachId: AttachId) => attachCommand(cliCallsOn(platform), attachId),

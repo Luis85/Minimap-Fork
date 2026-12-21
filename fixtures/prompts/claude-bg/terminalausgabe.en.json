@@ -3,5 +3,5 @@
   "--model=sonnet",
   "--permission-mode=default",
   "--",
-  "\u001b[32mgrün\u001b[0m\r\nweiter"
+  "[32mgrün[0m\nweiter"
 ]

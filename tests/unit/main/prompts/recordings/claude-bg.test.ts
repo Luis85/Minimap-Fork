@@ -2,6 +2,7 @@
  * Aufzeichnung des heutigen Texts (cli-aufrufe/14): Start einer Hintergrundsession `claude --bg`, die Argumente aus
  * `newSessionArguments` (`shared/claude/claude-cli.ts`). Der Prompt steht hinter `--`, ein einzelnes Wort mit
  * Leerzeichen, NUL entfernt. Aufgezeichnet wird die ganze Liste, weil der Prompt nur in ihr seine Form hat.
+ * Seit cli-aufrufe/20 über den Kodierer `terminal`: Steuerzeichen entfernt, Windows-Zeilenenden `\n` (P5).
  */
 import { it } from 'vitest'
 import { newSessionArguments, type StartInput } from '@src/shared/claude/claude-cli'

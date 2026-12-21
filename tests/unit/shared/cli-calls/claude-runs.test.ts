@@ -7,7 +7,8 @@ import { expect, it } from 'vitest'
 import type { TurnInput } from '@src/shared/agent-provider'
 import { absolutePath } from '@src/shared/brands'
 import { claudeSafeModeOverrides } from '@src/shared/cli-calls/claude'
-import { backgroundStartCall, claudeTurnCall, CLAUDE_RUN_PATHS } from '@src/shared/cli-calls/claude-runs'
+import { MAX_PROMPT } from '@src/shared/contract/values'
+import { backgroundStartCall as startCall, claudeTurnCall, CLAUDE_RUN_PATHS } from '@src/shared/cli-calls/claude-runs'
 import { CLI_CALL_PATHS, cliCallPath } from '@src/shared/cli-calls/catalog'
 import { composeCall } from '@src/shared/cli-calls/compose'
 import type { CallPlan } from '@src/shared/cli-calls/types'
@@ -23,6 +24,13 @@ const turn: TurnInput = {
   prompt: 'Text',
   capabilityProfile: 'read-only',
   deadline: 1
+}
+
+/** Ein Start, dessen Prompt der Schutzsatz annimmt. */
+function backgroundStartCall(input: Parameters<typeof startCall>[0]) {
+  const call = startCall(input)
+  if ('reason' in call) throw new Error('Startprompt abgelehnt: ' + call.reason)
+  return call
 }
 
 function composed(path: string, perCall: Parameters<typeof composeCall>[2], overrides = {}): CallPlan {
@@ -113,6 +121,14 @@ it('setzt Werte mit = als ein Wort und den Prompt nach den Zusatzargumenten hint
   expect(plan.args).toEqual(['--bg', '--model=opus', '--name=-n', '--add-dir', '/d', '--', 'update '])
   expect(plan.stdin).toBe('')
   expect(composed('claude.background', backgroundStartCall({ folder: '', prompt: '  ' })).args).toEqual(['--bg'])
+})
+
+it('weist einen Startprompt über der Grenze ab, statt zu kürzen', () => {
+  expect(startCall({ folder: '', prompt: 'a '.repeat(MAX_PROMPT / 2) + 'b' })).toEqual({ reason: 'too-large' })
+  expect(backgroundStartCall({ folder: '', prompt: '\u001bgrün\r\nweiter\0' }).input).toEqual({
+    kind: 'argument',
+    value: 'grün\nweiter'
+  })
 })
 
 it('weist Variablen ab, die der Weg nicht nennt, und ein Nullzeichen im Argument', () => {

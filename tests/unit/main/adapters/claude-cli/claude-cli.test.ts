@@ -133,3 +133,23 @@ describe('Start mit den Variablen des Worktrees (worktree-management/07)', () =>
     expect(runClaude).toHaveBeenLastCalledWith(['--bg', '--resume', 's1'], { cwd: '/w', timing: 'bg' })
   })
 })
+
+describe('Startprompt über den Schutzsatz (cli-aufrufe/20)', () => {
+  it('startet nicht, wenn der Prompt über der Grenze liegt, und nennt die Überlänge', async () => {
+    const runClaude = vi.fn(async () => ({ stdout: 'backgrounded · e122b841', stderr: '', exitCode: 0 }))
+    const cli = claudeCli(cliCallsOn({ runClaude }))
+    const result = await cli.startInBackground({ folder: '', prompt: 'a '.repeat(50_000) + 'b' }, '/w')
+    expect(result).toEqual({
+      ok: false,
+      failure: { kind: 'too-large', message: 'Der Startprompt ist zu lang. Kürze ihn und starte erneut.' }
+    })
+    expect(runClaude).not.toHaveBeenCalled()
+  })
+
+  it('entfernt Steuerzeichen und schützt ein einzelnes Wort', async () => {
+    const runClaude = vi.fn(async () => ({ stdout: 'backgrounded · e122b841', stderr: '', exitCode: 0 }))
+    const cli = claudeCli(cliCallsOn({ runClaude }))
+    await cli.startInBackground({ folder: '', prompt: '\u001bupdate\0' }, '/w')
+    expect(runClaude).toHaveBeenLastCalledWith(['--bg', '--', 'update '], { cwd: '/w', timing: 'bg' })
+  })
+})

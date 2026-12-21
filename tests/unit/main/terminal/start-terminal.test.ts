@@ -32,7 +32,9 @@ function window() {
 }
 
 /** `claude --bg` über den Weg `claude.terminal` (cli-aufrufe/03). */
-const bg = terminalCall({ folder: '' })
+const call = terminalCall({ folder: '' })
+if ('reason' in call) throw new Error('Start ohne Prompt abgelehnt')
+const bg = call
 
 /** Ein Port, dessen PTYs beim Beenden mit Code 1 enden. Ausgabe und Ende bestimmt der Test. */
 const fakePorts = () => fakePtyPort({ onKill: (pty) => pty.exit({ code: 1 }) })

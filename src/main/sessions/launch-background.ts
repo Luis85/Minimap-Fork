@@ -65,7 +65,11 @@ async function runInTerminal(
     const started = await confirmBypassDisclaimer(run, dependencies, input, cwd, env)
     if (started) return started
   }
-  const { stdout, exitCode, failure: interrupted } = await run(terminalCall(input), cwd, undefined, env)
+  const call = terminalCall(input)
+  // Den Startprompt weist nur Überlänge ab (Schutzsatz, cli-aufrufe/20); dann startet nichts.
+  if ('reason' in call)
+    return { ok: false, failure: { kind: 'too-large', message: messages().failures.newSession.promptTooLong } }
+  const { stdout, exitCode, failure: interrupted } = await run(call, cwd, undefined, env)
   if (interrupted) return { ok: false, failure: interrupted }
   const attachId = exitCode === 0 ? backgroundedAttachId(stdout, true) : undefined
   if (!attachId) {

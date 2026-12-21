@@ -41,6 +41,11 @@ export function checkedAttachId(value: string): AttachId {
 type Calls = Pick<CliCalls, 'run' | 'terminal'>
 /** Ein Aufruf, der sich nicht zusammensetzen lässt, startet nicht und endet wie ein gescheiterter. */
 const refused: ShellResult = { stdout: '', stderr: '', exitCode: 1 }
+/** Den Startprompt weist nur Überlänge ab (Schutzsatz, cli-aufrufe/20); dann startet nichts. */
+const promptRefused = (): SessionResult<Backgrounded> => ({
+  ok: false,
+  failure: { kind: 'too-large', message: messages().failures.newSession.promptTooLong }
+})
 
 /** Ein Befehl der Sessions (`claude.sessions`), einmal mit der Umgebung der Plattform. */
 async function session(calls: Calls, values: CallValues, options?: AgentRunOptions): Promise<ShellResult> {
@@ -73,8 +78,11 @@ export function claudeCli(calls: Calls): ClaudeCli {
       return result.exitCode === 0 ? versionOf(result.stdout) : undefined
     },
     listAgents,
-    startInBackground: (input, cwd, env) =>
-      runInBackground(calls, backgroundStartCall(input), cwd, commandNames.start, env),
+    startInBackground(input, cwd, env) {
+      const call = backgroundStartCall(input)
+      if ('reason' in call) return Promise.resolve(promptRefused())
+      return runInBackground(calls, call, cwd, commandNames.start, env)
+    },
     async resumeInBackground(sessionId, cwd, env) {
       const resume = { values: { resume: { value: sessionId } }, input: { kind: 'argument', value: '' } } as const
       const started = await runInBackground(calls, resume, cwd, commandNames.resume, env)
