@@ -201,3 +201,20 @@ Was darunter liegt: Treffer, Tasten und Esc, Unterpunkte der Gliederung (`tests/
 2. Strg+, → die Seite Einstellungen mit dem Abschnitt „Allgemein“, der Filter der Gliederung hat den Fokus.
 3. „Sprache“ tippen → statt der Gruppen steht der Treffer „Sprache“ mit seinem Abschnitt da.
 4. Enter → das Auswahlfeld „Sprache“ hat den Fokus, der Filter ist leer, die Gruppen stehen wieder da.
+
+## 11. Beiträge einer Nutzer-Erweiterung
+
+Datei: `nutzer-erweiterung-beitraege.e2e.mjs` (erweiterungen/28, 29)
+
+- **Auslöser:** Nordlicht öffnen, während in den Nutzerdaten eine Erweiterung mit Befehl im Menü, Ribbon-Bereich und Statuswort liegt; ihr Befehl im Menü; „Gehe zu“ zu ihrem Bereich; ihr Schalter in der Gruppe „Erweiterungen“.
+- **Ergebnis:** Der Befehl steht im Menü „Ansicht“, ihr Bereich im Ribbon und unter „Gehe zu“. Der Befehl lädt das Bündel und setzt das Statuswort in der Statusleiste; „Gehe zu“ wählt den Bereich, seine Liste aus dem Bündel steht in der Seitenleiste. Abgehakt steht sie als „aus“, und ohne Neustart fehlen Menüeinträge, Bereich und Statuswort.
+- **Grenzen:** Menü des Hauptprozesses, die Dateien in `userData/extensions/`, das Bündel über das Protokoll `minimap-extension:`, der Schalter über IPC.
+
+Die Journey legt die Erweiterung vor dem Fall in die Nutzerdaten und löscht danach `extensions/` im Profil. Was darunter liegt: Platz, Titel aus dem Katalog, Kürzel und Rückfall (`tests/unit/main/ipc/plugins/user-menu.test.ts`), Bereich, Liste und Zähler (`tests/unit/renderer/src/components/frame/user-plugin-area.test.ts`, `tests/unit/renderer/src/frame/user-areas.node.test.ts`), das Statuswort (`tests/unit/renderer/src/components/frame/EnvironmentStatusBar.status.test.ts`).
+
+### Journey: Menü, Ribbon und Statuswort einer Nutzer-Erweiterung stehen da und gehen mit ihrem Schalter ohne Neustart
+
+1. Nordlicht mit der Erweiterung „Notiz-Stapel“ in den Nutzerdaten öffnen, „Einstellungen“, „Erweiterungen“ → sie steht als „an“; „Ansicht › Notizen zeigen“ und „Gehe zu › Notizen“ stehen im Menü, „Notizen“ im Ribbon.
+2. „Ansicht › Notizen zeigen“ → das Bündel lädt, in der Statusleiste steht „gezeigt“.
+3. „Gehe zu › Notizen“ → der Bereich ist gewählt, seine Liste aus dem Bündel steht in der Seitenleiste.
+4. „Einstellungen“, „Erweiterungen“, Notiz-Stapel abhaken → „aus“; ohne Neustart fehlen beide Einträge im Menü, der Bereich im Ribbon und das Statuswort.

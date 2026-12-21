@@ -1,5 +1,5 @@
 ---
-stage: backlog
+stage: verify
 ---
 # 29: Ribbon-Bereich, Liste der Seitenleiste und Einstellungsabschnitt für Nutzer-Erweiterungen
 
@@ -28,7 +28,7 @@ Vom Nutzer am 2026-12-18 abgenommen. Befunde am Code tragen Pfad und Zeile.
 ## Abnahmekriterien
 
 - [x] Das Manifest nimmt `contributes.ribbonAreas` an; ein `page`, das keine eigene Seite ist, ein unbekanntes `before` oder ein Symbol außerhalb von `RibbonIcon` liefert `invalid-manifest` mit Pfad. Prüfweg: Unit-Test in `tests/unit/shared/extension-api/manifest.test.ts`.
-- [ ] Ein Ribbon-Bereich einer laufenden Nutzer-Erweiterung steht im Ribbon an seinem Platz, mit Befehl nach Entscheidung 7 unter „Gehe zu“. Beim ersten Öffnen lädt seine Liste aus dem Bündel in der Seitenleiste. Abgeschaltet verschwindet er ohne Neustart. Prüfweg: Komponenten-Test nach Vorbild `tests/unit/renderer/src/components/frame/plugin-area.test.ts` mit einer Probe über `manifestToPlugin`; E2E-Journey.
+- [x] Ein Ribbon-Bereich einer laufenden Nutzer-Erweiterung steht im Ribbon an seinem Platz, mit Befehl nach Entscheidung 7 unter „Gehe zu“. Beim ersten Öffnen lädt seine Liste aus dem Bündel in der Seitenleiste. Abgeschaltet verschwindet er ohne Neustart. Prüfweg: Komponenten-Test nach Vorbild `tests/unit/renderer/src/components/frame/plugin-area.test.ts` mit einer Probe über `manifestToPlugin`; E2E-Journey.
 - [x] Fehlt im Bündel die Liste zu einem Bereich aus dem Manifest, steht die Erweiterung als `load-failed`, und der Bereich verschwindet. Prüfweg: Unit-Test.
 - [x] Ein Zähler erscheint erst, wenn der Code läuft (Entscheidung 5), und zählt in die Summe der Titelzeile wie die des Kerns. Prüfweg: Unit-Test im Projekt `renderer-node` für `ribbon-counts`.
 - [x] `settingsSection` erscheint in der Liste der Erweiterungen unter dem Eintrag der Erweiterung, unter den Feldern aus dem Schema, und lädt beim Aufklappen. Prüfweg: Komponenten-Test der Liste der Erweiterungen.
@@ -332,3 +332,4 @@ Die Tests aus 25, die Ribbon-Bereiche per Spread auf die Manifest-Probe setzen (
 - Nur die CI zeigt: `vue-tsc` (lief hier nicht, zu wenig Speicher) für `ExtensionRow.vue`, `RibbonButton.vue`, `AppRibbon.vue`, `SidebarHeading.vue`, `SettingsRibbonRows.vue`, `EnvironmentView.vue`; die übrigen Vitest-Projekte und Coverage/CRAP.
 - Abweichungen vom Plan: Die Hüllen von Liste und Abschnitt sind Render-Funktionen in `stores/user-extension-parts.ts` statt `.vue`-Dateien (Zonenregel: Stores importieren keine Komponenten). Die Hülle der Liste lädt, sobald ihr Bereich gewählt ist (SidePanel hält alle Listen mit `v-show`). Statt `goCommandsOf` im Register baut `user-menu.ts` die Einträge „Gehe zu“ (`goEntriesOf`) aus `ribbonAreasOf`; im Fenster nimmt `planUserGo` (`frame/go-commands.ts`) den Befehl. Gemerkte Bereiche einer fehlenden Erweiterung bleiben in `settings.json` (Schema nimmt `<id>.<bereich>` an) und fallen beim Gebrauch weg (`orderedAreas`, `areaRuns`).
 
+2026-12-21: Kriterium 2 angehakt (Subagent auf PR 289). Neue E2E-Journey `tests/e2e/jobs/16-minimap-einstellen/nutzer-erweiterung-beitraege.e2e.mjs` (Job 16, Use Case 11 in `job.md`): eine Nutzer-Erweiterung in den Nutzerdaten mit Befehl im Menü, Ribbon-Bereich mit Liste und Statuswort. Der Befehl über das Menü setzt das Statuswort, „Gehe zu“ wählt den Bereich und zeigt die Liste aus dem Bündel; abgehakt fehlen ohne Neustart beide Menüeinträge, der Bereich und das Statuswort. Lokal grün mit `node tests/e2e/run.mjs --files=jobs/16-minimap-einstellen/nutzer-erweiterung-beitraege` (Stufe `fake`, 1 von 1). Rot sah sie, solange das Manifest ungültig war (Bereich ohne `overview`): Dann fehlten Menüeinträge und Bereich. „Nicht vertraut“ prüfen nur die Unit-Tests, die Journey nicht. Die CI muss den Lauf auf Linux und nachts auf macOS und Windows bestätigen. Alle Kriterien sind angehakt; das Ticket geht in die Prüfspalte.
