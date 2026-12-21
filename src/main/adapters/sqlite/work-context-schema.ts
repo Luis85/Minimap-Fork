@@ -148,7 +148,9 @@ export const SCHEMA_STEPS: SchemaSteps = [
   [
     'CREATE TABLE continuations(session TEXT PRIMARY KEY,owner TEXT NOT NULL,contextId TEXT NOT NULL REFERENCES contexts,derivationId TEXT NOT NULL,digest TEXT NOT NULL,source TEXT NOT NULL,instance TEXT NOT NULL,account TEXT NOT NULL,created INTEGER NOT NULL,commandId TEXT,grantId TEXT,outcome TEXT,blocked TEXT,at INTEGER) STRICT',
     'CREATE INDEX continuations_by_owner ON continuations(owner)'
-  ]
+  ],
+  // Die Herkunft bleibt auch nach Umbenennen und Wechsel der Arbeitskopie erhalten.
+  ['ALTER TABLE contexts ADD COLUMN purpose TEXT']
 ]
 
 const codes: Partial<Record<number, WorkContextReason>> = {
