@@ -29,12 +29,17 @@ const entry = (owner: string): StudioEntry => ({
   source
 })
 
-function mountEntry(owner: string, parts: Parameters<typeof session>[0] = {}, via: ResultWay = { kind: 'tool' }) {
+function mountEntry(
+  owner: string,
+  parts: Parameters<typeof session>[0] = {},
+  via: ResultWay = { kind: 'tool' },
+  composer = false
+) {
   const api = createFakeApi()
   api.answer(studioDev.target, () => ({ prototypeId, source, via }))
   api.answer(browser.restore, () => ({ tabs: [], active: 0, draft: null }))
   api.answer(browser.openTab, () => ({ documentEpoch: 1 }))
-  const mounted = mountWithApp(DevBrowserEntry, { api, props: { sessionId: sid('s1') } })
+  const mounted = mountWithApp(DevBrowserEntry, { api, props: { sessionId: sid('s1'), composer } })
   useSessionsStore().sessions = [session({ id: 's1', ...parts })]
   useStudioStore().snapshot = { ...emptyStudio(), revision: 1, prototypes: [entry(owner)] }
   return { ...mounted, api }
@@ -51,13 +56,23 @@ it('bietet den Einstieg nur mit zugeordnetem Prototyp; ein Klick fragt das Ziel 
   expect(wrapper.find('[data-test="dev-browser-off"]').exists()).toBe(false)
 })
 
-it('ohne Prototyp dieser Session und in einer nativen Session fehlt er', async () => {
+it('ohne Prototyp dieser Session fehlt er; eine native Session hat ihn im Composer statt im Kopf', async () => {
   const foreign = mountEntry('s2')
   await flushPromises()
   expect(foreign.wrapper.find('[data-test="dev-browser-open"]').exists()).toBe(false)
   const native = mountEntry('s1', { kind: 'native' })
   await flushPromises()
   expect(native.wrapper.find('[data-test="dev-browser-open"]').exists()).toBe(false)
+  const composer = mountEntry('s1', { kind: 'native' }, { kind: 'tool' }, true)
+  await flushPromises()
+  await composer.wrapper.get('[data-test="dev-browser-open"]').trigger('click')
+  await flushPromises()
+  expect(composer.api.studioDev.target).toHaveBeenCalledWith({ session: sid('s1') })
+  // Der Agent einer nativen Session bedient den Dev-Browser noch nicht: Der Grund steht als Wort daneben.
+  expect(composer.wrapper.get('[data-test="dev-browser-off"]').text()).toBe('für diesen Anbieter noch nicht')
+  const foreignComposer = mountEntry('s2', { kind: 'native' }, { kind: 'tool' }, true)
+  await flushPromises()
+  expect(foreignComposer.wrapper.find('[data-test="dev-browser-open"]').exists()).toBe(false)
 })
 
 it('ein Anbieter ohne Werkzeug zeigt den Grund als Wort, der Nutzer kann trotzdem öffnen', async () => {

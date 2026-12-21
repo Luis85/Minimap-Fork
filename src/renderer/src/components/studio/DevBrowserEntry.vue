@@ -1,11 +1,12 @@
 <script setup lang="ts">
 /**
- * „Dev-Browser öffnen“ (agent-driven-interactions/61) im Kopf einer Terminal-Session und im Interaktionsrahmen:
- * öffnet den Prototyp, den das Studio-Register dieser Session zuordnet, oder holt seinen Tab zurück. Ohne
- * zugeordneten Prototyp fehlt der Eintrag. Kann der Agent der Session den Dev-Browser nicht bedienen (Anbieter;
- * nach dem ersten Öffnen auch: nicht aus dem Studio gestartet), steht der Grund als Wort daneben. Eine native
- * Session hat ihre eigene Vorschau im Composer (N47). Nach `/bg` läuft dieselbe Session unter einer neuen ID weiter
- * (`replaces`): Kopf, Rahmen und Register dürfen verschiedene IDs dieser Kette nennen.
+ * „Dev-Browser öffnen“ (agent-driven-interactions/61) im Kopf einer Terminal-Session, im Interaktionsrahmen und
+ * (`composer`) im Plus-Menü des nativen Composers: öffnet den Prototyp, den das Studio-Register dieser Session
+ * zuordnet, oder holt seinen Tab zurück. Ohne zugeordneten Prototyp fehlt der Eintrag. Kann der Agent der Session den
+ * Dev-Browser nicht bedienen (Anbieter; nach dem ersten Öffnen auch: nicht aus dem Studio gestartet), steht der Grund
+ * als Wort daneben. Eine native Session zeigt den Eintrag nur im Composer (specs/dev-browser.md, Einstieg). Nach
+ * `/bg` läuft dieselbe Session unter einer neuen ID weiter (`replaces`): Kopf, Rahmen und Register dürfen
+ * verschiedene IDs dieser Kette nennen.
  */
 import { computed, ref } from 'vue'
 import type { SessionId } from '../../../../shared/brands'
@@ -16,7 +17,7 @@ import { useSessionsStore } from '../../stores/sessions'
 import { useStudioDevStore } from '../../stores/studio-dev'
 import { useStudioStore } from '../../stores/studio'
 
-const props = defineProps<{ sessionId?: SessionId | undefined }>()
+const props = defineProps<{ sessionId?: SessionId | undefined; composer?: boolean }>()
 
 const t = useMessages()
 const studio = useStudioStore()
@@ -33,7 +34,7 @@ const ids = computed(() => {
 const shown = computed(
   () =>
     !!props.sessionId &&
-    session.value?.kind !== 'native' &&
+    (props.composer || session.value?.kind !== 'native') &&
     studio.prototypes.some((entry) => entry.kind === 'editable' && ids.value.has(entry.session))
 )
 const off = computed(() => {
