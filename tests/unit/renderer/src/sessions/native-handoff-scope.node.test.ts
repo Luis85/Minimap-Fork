@@ -13,6 +13,8 @@ import {
 } from '@src/renderer/src/sessions/native-handoff-scope'
 import { nativeBlocks } from '@src/shared/i18n/de/native-blocks'
 import { nativeHandoff } from '@src/shared/i18n/de/native-handoff'
+import { nativeBlocks as enBlocks } from '@src/shared/i18n/en/native-blocks'
+import { nativeHandoff as enHandoff } from '@src/shared/i18n/en/native-handoff'
 
 const words = { blocks: nativeBlocks, handoff: nativeHandoff }
 const envelope = { messageId: 'm-1', author: 'agent', origin: 'provider', status: 'complete' } as const
@@ -143,6 +145,16 @@ describe('Übergabe im Gespräch: Text und Prüfung', () => {
     const now = scopeCandidates([newer, pilot], words, 'de')
     const restored = restoreScope(now, stored, words)
     expect(restored.keys).toEqual(['d-1/r-2'])
+    expect(restored.changed).toBe(true)
+    expect(restored.text).toContain('Block n-1 · Fassung 1')
+  })
+
+  it('meldet einen Eintrag im gespeicherten Text auch, wenn er in einer anderen Sprache steht', () => {
+    const items = scopeCandidates(rows, words, 'de')
+    const stored = scopeText(items, ['n-1'], words)
+    const english = { blocks: enBlocks, handoff: enHandoff }
+    const restored = restoreScope(scopeCandidates(rows, english, 'en'), stored, english)
+    expect(restored.keys).toEqual([])
     expect(restored.changed).toBe(true)
     expect(restored.text).toContain('Block n-1 · Fassung 1')
   })

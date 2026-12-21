@@ -194,7 +194,13 @@ export function restoreScope(items: readonly ScopeItem[], stored: string, words:
     keys.push(item.key)
     text = text.replace(chunk, '')
   }
-  const { block, version } = words.handoff
-  const changed = items.some((item) => text.includes(`${block} ${item.blockId} · ${version} `))
+  const changed = items.some((item) => headingOf(item.blockId).test(text))
   return { text: text.trimEnd(), keys, changed }
 }
+
+const escaped = (value: string) => value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+/**
+ * Der Kopf eines Eintrags an seiner Block-ID, ohne die Wörter der Sprache: „· Block <ID> · Fassung <n>“ wie
+ * „· Block <ID> · Version <n>“. So bleibt ein in anderer Sprache gespeicherter Eintrag erkennbar.
+ */
+const headingOf = (blockId: string) => new RegExp(`· \\S+ ${escaped(blockId)} · \\S+ \\d+$`, 'm')
