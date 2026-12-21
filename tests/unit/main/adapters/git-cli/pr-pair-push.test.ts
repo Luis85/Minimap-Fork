@@ -1,3 +1,4 @@
+import { createGitHubClient } from '@src/main/adapters/github-cli'
 import { describe, it, expect, vi } from 'vitest'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
@@ -70,7 +71,7 @@ function setup(folder: string) {
     return { exitCode: 0, stdout: read(args), stderr: '' }
   }
   const gh = vi.fn(async (args: string[]) => (args[3] === 'user' ? { login: status.login } : status.entry))
-  const adapter = createPullRequestGit({ runGit }, gh)
+  const adapter = createPullRequestGit({ runGit }, createGitHubClient(gh))
   return {
     status,
     pushes,

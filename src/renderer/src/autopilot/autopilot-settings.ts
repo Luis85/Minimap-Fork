@@ -76,6 +76,21 @@ export function shownTrigger(wanted: string, workflow: WorkflowConfig): string {
   return found.kind === 'none' ? '' : found.column
 }
 
+type PlannedPr = Pick<
+  import('../../../shared/pull-requests').PullRequest,
+  'scheduledTickets' | 'tickets' | 'worktree' | 'blockers'
+>
+function plannedSelection(items: readonly PlannedPr[]) {
+  const managed = new Set<string>()
+  const marked = new Set<string>()
+  for (const item of items) {
+    if (!item.scheduledTickets) continue
+    for (const path of item.tickets) managed.add(path)
+    if (item.worktree && !item.blockers.length) for (const path of item.scheduledTickets) marked.add(path)
+  }
+  return { managed, marked }
+}
+
 /**
  * Was der Wächter mit dem Entwurf aus der Auslöserspalte holen würde, neben
  * „n ausgewählt“ („· 3 in Ready“): die abholbaren Tickets der Warteschlange
@@ -87,12 +102,18 @@ export function shownTrigger(wanted: string, workflow: WorkflowConfig): string {
 export function draftWaiting(
   draft: Pick<AutopilotDraft, 'trigger'>,
   board: Omit<QueueInput, 'autopilot'>,
-  starting: readonly string[] = []
+  starting: readonly string[] = [],
+  items: readonly PlannedPr[] = []
 ): { count: number; column: string } | undefined {
   const queue = autopilotQueue({ ...board, autopilot: draft })
   if (queue.trigger.kind === 'none') return undefined
   const { column } = queue.trigger
-  const count = queue.pickable.filter(({ ticket }) => !starting.includes(ticket.path)).length
+  const { managed, marked } = plannedSelection(items)
+  const paths = new Set(queue.pickable.map((row) => row.ticket.path))
+  for (const row of queue.unpicked)
+    if (!row.reason && !row.worktree && row.ticket.status === 'ready-for-agent' && marked.has(row.ticket.path))
+      paths.add(row.ticket.path)
+  const count = [...paths].filter((path) => !starting.includes(path) && (!managed.has(path) || marked.has(path))).length
   return { count, column: columnTitleOf(column, board.workflow.columns) }
 }
 

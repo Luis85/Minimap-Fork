@@ -1,14 +1,9 @@
-import { githubRepository } from './publish-status'
-import { execFile } from 'node:child_process'
-import { statSync } from 'node:fs'
-import { homedir } from 'node:os'
-import { join, sep } from 'node:path'
-import { promisify } from 'node:util'
+import { githubRepository } from '../git-cli/publish-status'
+import type { GitHubCall } from './command'
 import * as v from 'valibot'
 import type { GitPublishRequest, GitPublishStatus, GitPublishOutcome } from '../../../shared/sessions/native-git'
 import type { NativeReply } from '../../ports/native-agent-provider'
 
-export type GitHubCall = (args: string[]) => Promise<unknown>
 type Action = Extract<GitPublishRequest, { action: 'create' | 'feedback' }>
 type Feedback = Extract<GitPublishOutcome, { action: 'feedback' }>
 const failed = { reason: 'failed' } as const
@@ -40,64 +35,6 @@ const statuses = v.object({
   statuses: v.array(v.object({ context: v.string(), state: v.string(), description: v.nullable(v.string()) }))
 })
 
-// Nur feste Installationsorte. Das Projekt ist weder Suchpfad noch Arbeitsordner der CLI.
-function executable() {
-  const paths = ['/usr/local/bin/gh', '/opt/homebrew/bin/gh', '/usr/bin/gh']
-  const programFiles = process.env['ProgramFiles']
-  if (sep === '\\')
-    return programFiles && /^[a-z]:\\/i.test(programFiles) ? join(programFiles, 'GitHub CLI', 'gh.exe') : undefined
-  return paths.find((path) => statSync(path, { throwIfNoEntry: false })?.isFile())
-}
-function cliEnvironment() {
-  const env: NodeJS.ProcessEnv = {
-    GH_PROMPT_DISABLED: '1',
-    GH_NO_UPDATE_NOTIFIER: '1',
-    GH_NO_EXTENSION_UPDATE_NOTIFIER: '1',
-    GH_ACCESSIBLE_PROMPTER: '0',
-    GH_HOST: 'github.com'
-  }
-  for (const name of [
-    'SystemRoot',
-    'WINDIR',
-    'HOME',
-    'USERPROFILE',
-    'APPDATA',
-    'LOCALAPPDATA',
-    'XDG_CONFIG_HOME',
-    'GH_CONFIG_DIR',
-    'LANG',
-    'TMPDIR',
-    'TEMP',
-    'TMP',
-    'DBUS_SESSION_BUS_ADDRESS',
-    'XDG_RUNTIME_DIR'
-  ])
-    env[name] = process.env[name]
-
-  return env
-}
-
-export const systemGh: GitHubCall = async (args) => {
-  try {
-    const path = executable()
-    if (!path) return
-    const env = cliEnvironment()
-    const { stdout } = await promisify(execFile)(path, args, {
-      cwd: homedir(),
-      windowsHide: true,
-      env,
-      timeout: 25000,
-      maxBuffer: 2 * 1024 * 1024,
-      encoding: 'utf8'
-    })
-    if (args[0] === 'auth') return true
-    const value: unknown = JSON.parse(stdout)
-    return value
-  } catch {
-    return undefined
-  }
-}
-
 function item(
   result: Feedback,
   kind: 'check' | 'review' | 'comment',
@@ -117,7 +54,7 @@ function item(
 function checkState(state: string) {
   if (['failure', 'error', 'timed_out', 'cancelled', 'action_required', 'startup_failure', 'stale'].includes(state))
     return 'failed' as const
-  return ['success', 'neutral', 'skipped'].includes(state) ? ('passed' as const) : ('pending' as const)
+  return state === 'success' ? ('passed' as const) : ('pending' as const)
 }
 function collectChecks(result: Feedback, runs: unknown, legacy: unknown) {
   const modern = v.safeParse(checks, runs)
@@ -132,6 +69,9 @@ function collectChecks(result: Feedback, runs: unknown, legacy: unknown) {
         job.conclusion ?? job.status
       )
   } else result.partial = true
+  collectLegacyChecks(result, legacy)
+}
+function collectLegacyChecks(result: Feedback, legacy: unknown) {
   const old = v.safeParse(statuses, legacy)
   if (old.success) {
     if (old.output.total_count > old.output.statuses.length) result.partial = true
@@ -162,7 +102,7 @@ function collectComments(result: Feedback, data: unknown) {
   }
 }
 /** Nur offene PRs aus demselben Repo. Bei fehlender Verbindung bleibt der Branch sichtbar. */
-export async function remotePulls(url: string, base: string, gh: GitHubCall = systemGh) {
+export async function remotePulls(url: string, base: string, gh: GitHubCall) {
   const links = new Map<string, string>()
   const repository = githubRepository(url)
   if (!repository) return links
@@ -273,6 +213,9 @@ async function create(
     '-f',
     'body=' + input.body
   )
+  return createdPull(reply, state, repository)
+}
+function createdPull(reply: unknown, state: GitPublishStatus, repository: string): NativeReply<GitPublishOutcome> {
   const created = v.safeParse(pull, reply)
   if (!created.success || !matches(created.output, state, repository) || created.output.base.ref !== state.base)
     return { reason: 'unclear' }

@@ -1,3 +1,4 @@
+import type { IncrementReader } from '../ports/increment-plan'
 import type { AutopilotProfile } from '../ports/autopilot-profile'
 import type { FeatureAutopilotWrite } from '../../shared/workflow/model'
 import type { WorktreeView } from '../../shared/git/worktrees'
@@ -15,6 +16,7 @@ import type { SyncHooks } from './sync'
 
 /** Was der Wächter von außen braucht. Kommt aus dem Zusammenbau (`app/autopilot-parts.ts`). */
 export interface AutopilotDependencies extends SyncHooks {
+  increments?: IncrementReader
   /** Der Start ohne Klick (always-on-agents/03). */
   start(environmentPath: AbsolutePath, ticket: string, settings: TicketStartSettings): Promise<UnattendedStartOutcome>
   merged?(root: AbsolutePath, tip: string): Promise<boolean>

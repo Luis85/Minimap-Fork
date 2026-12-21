@@ -301,3 +301,18 @@ Datei: `features-dem-autopilot-geben.e2e.mjs` (workflow-board/62)
 2. Schalter „Autopilot Wegenetz“ klicken → an.
 3. Die `spec.md` beider Features → `autopilot: true`.
 4. Epic „Wegenetz“ öffnen → die Schalter „Autopilot Pfade“ und „Autopilot Brücken“ an.
+
+## 14. Ein Inkrement planen
+
+Datei: `inkrement-planen.e2e.mjs`
+
+- **Auslöser:** Im Feature Backlog ein Arbeitspaket anlegen.
+- **Ergebnis:** Ein unveröffentlichter Draft auf dem Paket-Branch und nur die bestätigte Teilmenge in der lokalen Autopilot-Auswahl.
+- **Grenzen:** Fenster, IPC, Projektbindung einer nachgebildeten Git-Arbeitskopie, PR-Datei und persistierte Auswahl. Der Autopilot bleibt ausgeschaltet.
+
+### Journey: Das Arbeitspaket erhält einen lokalen Draft und merkt nur die gewählten Tickets vor
+
+1. Im Backlog ein Paket beginnen.
+2. Alpha als Paket „Lieferung“ speichern und die PR-Datei im zugehörigen Worktree prüfen.
+3. Das Paket vormerken und die beiden offenen Tickets in der Auswahl prüfen.
+4. Drei abwählen. Nur Zwei bleibt vorgemerkt. Kein Lauf hat begonnen.

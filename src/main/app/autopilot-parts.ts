@@ -1,5 +1,6 @@
 import type { AutopilotProfile } from '../ports/autopilot-profile'
-import { remotePulls } from '../adapters/git-cli/publish-github'
+import type { GitHubClient } from '../ports/github-client'
+import type { IncrementReader } from '../ports/increment-plan'
 import type { NativeFolders } from '../ports/native-folders'
 import type { AbsolutePath } from '../../shared/brands'
 /**
@@ -14,7 +15,8 @@ import type { GitAutomation } from '../ipc/plugins/git/service'
 import type { GitWorktrees } from '../ports/git'
 import type { HeadlessRun } from './headless'
 import type { AutopilotLocks } from '../ports/autopilot-locks'
-import { cleanupOwned, ownedWorktrees, createAutopilot, type UnattendedStart } from '../autopilot'
+import { createPullRequests, incrementReader, type PrParts } from '../pull-requests'
+import { automaticLimit, cleanupOwned, ownedWorktrees, createAutopilot, type UnattendedStart } from '../autopilot'
 import type { NativeSessions, Sessions } from '../sessions'
 import { ticketClaim } from '../../shared/autopilot/queue'
 import { sessionLookup } from '../../shared/workflow/board'
@@ -32,7 +34,17 @@ import { processLanguage } from '../../shared/i18n/current'
 import { setFeatureAutopilot, workflowConfigOf, type Board } from '../workflow'
 import { unattendedStartOf, type UnattendedStartParts } from './unattended-start-parts'
 
+export function incrementsOf(
+  parts: Pick<PrParts, 'files' | 'git' | 'workContexts' | 'ports'>,
+  profile: { pullRequests: PrParts['prProfile']; workflows: PrParts['workflows'] }
+) {
+  const sources = { ...parts, prProfile: profile.pullRequests, workflows: profile.workflows }
+  return incrementReader(sources, createPullRequests(sources), automaticLimit)
+}
+
 interface AutopilotParts {
+  github: Pick<GitHubClient, 'remotePulls'>
+  increments: IncrementReader
   terminals: Pick<import('../terminal').Terminals, 'isStartingIn' | 'isResuming' | 'shellFolders'>
   automation: GitAutomation
   locks?: AutopilotLocks | undefined
@@ -54,6 +66,8 @@ interface AutopilotParts {
 
 /** Die Wächter und ihre Anmeldungen; der Abbau meldet ab und beendet jeden Wächter. */
 function autopilotOf({
+  github,
+  increments,
   terminals,
   automation,
   locks,
@@ -74,6 +88,7 @@ function autopilotOf({
   const pathPlatform = pathPlatformFor(platform.id)
   const { runs, store } = pilotProfile
   const autopilot = createAutopilot({
+    increments,
     merged: automation.merged,
     afterFetch: async (root, remote, active) => {
       const cleanupEnabled = () => active() && (headless?.config ?? store.config(root)).cleanupMerged
@@ -107,7 +122,7 @@ function autopilotOf({
       return issues
     },
     synced: (_root, event) => headless?.synced?.(event),
-    sync: (root, active) => automation.sync(root, active, remotePulls),
+    sync: (root, active) => automation.sync(root, active, github.remotePulls),
     // Ohne Fenster hält prepareProcess die Sperre bereits bis zum Prozessende.
     locks: headless ? undefined : locks,
     start: start.start,

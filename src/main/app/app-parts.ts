@@ -37,6 +37,7 @@ import type { SessionPreferences } from '../ports/claude-data'
 import type { EnvironmentFiles } from '../ports/environment-files'
 import type { FileWatcher } from '../ports/file-watcher'
 import type { GitAdapters } from '../ipc/plugins/git/service'
+import type { GitHubClient } from '../ports/github-client'
 import type { HostPlatform } from '../ports/host-platform'
 import type { Logger } from '../ports/logger'
 import type { PtyPort } from '../ports/pty'
@@ -65,6 +66,7 @@ export interface AppParts extends StudioAppParts {
    */
   costs(needs: CostBookNeeds): CostParts
   platform: HostPlatform
+  github: GitHubClient
   accountQuotas?: (configured: () => string | undefined) => import('../ports/account-quota').AccountQuota[]
   files: EnvironmentFiles
   /** Der eine Wächter der App: Explorer, Board und die Dateien von Claude Code (architecture/91). */

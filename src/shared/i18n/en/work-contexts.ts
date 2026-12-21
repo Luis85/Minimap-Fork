@@ -1,5 +1,17 @@
 /** Work contexts (M15, ticket 50). */
 export const workContexts = {
+  personal: {
+    title: 'Personal work context',
+    unavailable: 'Your personal checkout is unavailable. Retry or select another work context.',
+    ahead: 'This branch has local commits. Continue with the current state?',
+    diverged: 'This branch and main have diverged. Continue without syncing or cancel and reconcile manually?',
+    dirty: 'This checkout has uncommitted changes. Continue without syncing?',
+    busy: 'Checkout in use',
+    current: 'Up to date',
+    advanced: 'Updated',
+    continueHere: 'Continue without syncing',
+    retry: 'Retry'
+  },
   prDraft: {
     remoteReview: 'Review without a local PR checkout',
     remotePath: 'Read-only in project folder',
