@@ -25,12 +25,13 @@ const status = computed(() => {
   return written.value === false ? words.value.unchangedFile : words.value.done
 })
 
+const NAMED_FAILURES: readonly RulesProblem[] = ['unauthorized', 'unsupported', 'unavailable', 'conflict']
+const isNamedFailure = (reason: RulesProblem): reason is 'unauthorized' | 'unsupported' | 'unavailable' | 'conflict' =>
+  NAMED_FAILURES.includes(reason)
+
 function problemWord(reason: RulesProblem): string {
-  const failed = words.value.failed
   if (reason === 'changed') return words.value.changed
-  if (reason === 'unauthorized' || reason === 'unsupported' || reason === 'unavailable' || reason === 'conflict')
-    return failed[reason]
-  return failed.other
+  return isNamedFailure(reason) ? words.value.failed[reason] : words.value.failed.other
 }
 
 function choose(next: StyleRuleTarget): void {

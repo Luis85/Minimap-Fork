@@ -269,10 +269,17 @@ export function createStudioExchange(parts: StudioExchangeParts) {
   return { toStudio, offer, filesToStudio }
 }
 
+/** Die Gründe des Controllers, die der Austausch eigens nennt; alle übrigen sind `failed`. */
+const EXCHANGE_REASON_OF: ReadonlyMap<string, StudioExchangeReason> = new Map([
+  ['check_failed', 'check_failed'],
+  ['unauthorized', 'unauthorized'],
+  ['unsupported', 'unsupported'],
+  ['limit_exceeded', 'too-large']
+])
+
 /** Ein Grund des Controllers als Grund des Austauschs. */
 function reasonOf(reason: string): StudioExchangeReason {
-  if (reason === 'check_failed' || reason === 'unauthorized' || reason === 'unsupported') return reason
-  return reason === 'limit_exceeded' ? 'too-large' : 'failed'
+  return EXCHANGE_REASON_OF.get(reason) ?? 'failed'
 }
 
 export type StudioExchange = ReturnType<typeof createStudioExchange>

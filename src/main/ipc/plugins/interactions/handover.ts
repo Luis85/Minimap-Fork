@@ -18,13 +18,19 @@ interface Grants {
 const granted = (items: readonly { decision: FileDecision | 'ask' }[]): boolean =>
   items.some(({ decision }) => decision === 'once' || decision === 'interaction')
 
+const RELEASE_ORDER = ['files', 'network', 'live'] as const
+
+const filesGranted = async (grants: Grants, interaction: Interaction): Promise<boolean> =>
+  grants.fileGrants ? granted(await grants.fileGrants.items(interaction)) : false
+
+const networkGranted = (grants: Grants, interaction: Interaction): boolean =>
+  grants.networkGrants ? granted(grants.networkGrants.items(interaction)) : false
+
 export async function releasedGrants(grants: Grants, interaction: Interaction): Promise<ReleasedGrant[]> {
-  const files = grants.fileGrants ? granted(await grants.fileGrants.items(interaction)) : false
-  const network = grants.networkGrants ? granted(grants.networkGrants.items(interaction)) : false
-  const live = grants.live.fieldsOf(interaction) !== undefined
-  return [
-    ...(files ? ['files' as const] : []),
-    ...(network ? ['network' as const] : []),
-    ...(live ? ['live' as const] : [])
-  ]
+  const held: Record<(typeof RELEASE_ORDER)[number], boolean> = {
+    files: await filesGranted(grants, interaction),
+    network: networkGranted(grants, interaction),
+    live: grants.live.fieldsOf(interaction) !== undefined
+  }
+  return RELEASE_ORDER.filter((grant) => held[grant])
 }
