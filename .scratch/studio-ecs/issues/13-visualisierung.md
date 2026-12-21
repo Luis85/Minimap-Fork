@@ -8,7 +8,7 @@
 
 **Blocked by:** 08, 09
 
-**Status:** needs-triage
+**Status:** ready-for-agent
 
 ## Umsetzungsschnitt
 
@@ -24,3 +24,5 @@ Aus derselben Schritt-ID und derselben Spur eine Listenzeile und den aktiven Kno
   - Prüfung: review · Studio-Test mit angehaltener Spur, reduziertem Bewegungsumfang und Rücksprung zum Ereignis · studio
 
 ## Comments
+
+21.12.2026 · Übergabe an den Autopilot. Gleiche Schritt-ID für Liste und Wiedergabe.

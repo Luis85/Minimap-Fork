@@ -8,7 +8,7 @@
 
 **Blocked by:** 19, 29, always-on-agents/23, always-on-agents/24, always-on-agents/27
 
-**Status:** needs-triage
+**Status:** ready-for-agent
 
 ## Umsetzungsschnitt
 
@@ -24,3 +24,5 @@ Die Ableitung erzeugt eine Vorschau und nach Bestätigung Umsetzungstickets. Die
   - Prüfung: review · Test mit frischer Arbeitskopie, fehlender lokaler Quelle und zwei konkurrierenden Übernahmen · manual
 
 ## Comments
+
+21.12.2026 · Übergabe an den Autopilot. Remote-Anspruch, Bremse und Rückfragen aus #125 abwarten.

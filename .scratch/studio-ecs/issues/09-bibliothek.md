@@ -8,7 +8,7 @@
 
 **Blocked by:** 03, 04
 
-**Status:** needs-triage
+**Status:** ready-for-agent
 
 ## Umsetzungsschnitt
 
@@ -24,3 +24,5 @@ Unter dem Studio eine lesende Liste mit Filter und Details erstellen. Ohne Proje
   - Prüfung: review · Studio-Rundgang mit leerer Umgebung, vielen Definitionen und abgeschalteter Erweiterung · studio
 
 ## Comments
+
+21.12.2026 · Übergabe an den Autopilot. Statische Beispiele und gesperrte Werte sind prüfbar.

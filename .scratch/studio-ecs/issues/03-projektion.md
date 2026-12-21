@@ -8,7 +8,7 @@
 
 **Blocked by:** 02
 
-**Status:** needs-triage
+**Status:** ready-for-agent
 
 ## Umsetzungsschnitt
 
@@ -24,3 +24,5 @@ Die Lesesicht akzeptiert je Quelle einen Stand und nachfolgende Änderungen mit 
   - Prüfung: review · Konformitätstest mit zwei Quellen, vertauschten Meldungen, Lücke und Rechteentzug · manual
 
 ## Comments
+
+21.12.2026 · Übergabe an den Autopilot. Startstand und Lücken per Testquelle prüfbar.

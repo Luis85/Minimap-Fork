@@ -8,7 +8,7 @@
 
 **Blocked by:** 17, 20, workflows/29, workflows/30, workflows/31, workflows/32
 
-**Status:** needs-triage
+**Status:** ready-for-agent
 
 ## Umsetzungsschnitt
 
@@ -24,3 +24,5 @@ Die bestehende Paketausgabe mit den Workflow-Skill-Operationen aus #276 verbinde
   - Prüfung: review · Rundlauf mit gebundenem Teilprozess, verändertem Skill-Ordner und verweigerter Ausgabe · manual
 
 ## Comments
+
+21.12.2026 · Übergabe an den Autopilot. Skill-Ausgabe aus #276 als Fremdblocker.

@@ -8,7 +8,7 @@
 
 **Blocked by:** 01, 13, 24, whiteboard-canvas/27, whiteboard-canvas/28
 
-**Status:** needs-triage
+**Status:** ready-for-agent
 
 ## Umsetzungsschnitt
 
@@ -24,3 +24,5 @@ Auf Platzierungen und bestätigte Auswahlen aus #79 aufsetzen. Quelle und Platzi
   - Prüfung: review · Zwei Boards mit einem gemeinsamen Schritt, Rückweg und einer privaten Unterquelle · studio
 
 ## Comments
+
+21.12.2026 · Übergabe an den Autopilot. Bezug und Auswahl aus #79 fehlen noch.

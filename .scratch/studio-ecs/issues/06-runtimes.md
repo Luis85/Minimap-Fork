@@ -8,7 +8,7 @@
 
 **Blocked by:** 03
 
-**Status:** needs-triage
+**Status:** ready-for-agent
 
 ## Umsetzungsschnitt
 
@@ -24,3 +24,5 @@ In src/main/app/compose.ts und den Eigentümern von Sessions, Terminal und Workf
   - Prüfung: review · Zwei Testanbieter starten und beenden, Hostabbruch simulieren und Inventar nach Neustart vergleichen · manual
 
 ## Comments
+
+21.12.2026 · Übergabe an den Autopilot. Registrierung je Start mit Testanbietern.

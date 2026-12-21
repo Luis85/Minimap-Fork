@@ -8,7 +8,7 @@
 
 **Blocked by:** 03, 11, 15, 24
 
-**Status:** needs-triage
+**Status:** ready-for-agent
 
 ## Umsetzungsschnitt
 
@@ -24,3 +24,5 @@ Die vorhandenen Code-, Test- und Textquellen nur lesend erfassen. Jede Aussage v
   - Prüfung: review · Lokale Testprojekte mit fehlender Historie, konkurrierenden Quellen und einem unsichtbaren Ziel · studio
 
 ## Comments
+
+21.12.2026 · Übergabe an den Autopilot. Fünf Referenzfälle mit Codefundstellen.

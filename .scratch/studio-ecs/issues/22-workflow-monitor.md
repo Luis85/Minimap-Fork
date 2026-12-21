@@ -8,7 +8,7 @@
 
 **Blocked by:** 12, 13, 21
 
-**Status:** needs-triage
+**Status:** ready-for-agent
 
 ## Umsetzungsschnitt
 
@@ -24,3 +24,5 @@ Die vorhandenen Monitor- und Journalabfragen wiederverwenden. Eine Spur gehört 
   - Prüfung: review · Journey vom absichtlichen Fehler über den Wartepunkt zur Wiederaufnahme, danach Berichtsexport · studio
 
 ## Comments
+
+21.12.2026 · Übergabe an den Autopilot. Stand der Kopie über Monitor und Journal belegen.

@@ -8,7 +8,7 @@
 
 **Blocked by:** 14, 30, 31
 
-**Status:** needs-triage
+**Status:** ready-for-agent
 
 ## Umsetzungsschnitt
 
@@ -26,3 +26,5 @@ Die bestehenden Review-Daten mit der Projektkarte verknüpfen. Persönlicher Ver
 ## Comments
 
 Manuelle Prüfung nach der Umsetzung: Nach der Umsetzung mit einer zurückkehrenden Person die Zeit bis zur richtigen Stelle und übersehene Prüfpunkte erheben.
+
+21.12.2026 · Übergabe an den Autopilot. Vergleichsbestand mit offenen Punkten statt subjektivem Test.

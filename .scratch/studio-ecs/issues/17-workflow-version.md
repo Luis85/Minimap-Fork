@@ -8,7 +8,7 @@
 
 **Blocked by:** 04, 16
 
-**Status:** needs-triage
+**Status:** ready-for-agent
 
 ## Umsetzungsschnitt
 
@@ -24,3 +24,5 @@ Die bestehende Veröffentlichung unter src/main/workflows nutzen. Ein Klick zum 
   - Prüfung: review · Integration mit ungültiger Kante, alter Bindung, Variantenwechsel und veralteter Ausgangsfassung · manual
 
 ## Comments
+
+21.12.2026 · Übergabe an den Autopilot. Fassungsvergleich und Validierung sind definiert.

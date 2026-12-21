@@ -8,7 +8,7 @@
 
 **Blocked by:** 05, 17
 
-**Status:** needs-triage
+**Status:** needs-info
 
 ## Umsetzungsschnitt
 
@@ -24,3 +24,5 @@ Bestehende Quellen in src/main/workflows/triggers um die Modellbezüge ergänzen
   - Prüfung: review · Test mit Ereignisduplikat, verpasstem Termin, Neustart und entzogenem Recht · manual
 
 ## Comments
+
+21.12.2026 · Zurückgestellt. #288 muss Laufereignisse und Auslöser 128/129 liefern. Kollidierende IDs zuerst zuordnen.

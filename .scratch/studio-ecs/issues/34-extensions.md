@@ -8,7 +8,7 @@
 
 **Blocked by:** 33, erweiterungen/26, erweiterungen/35
 
-**Status:** needs-triage
+**Status:** ready-for-agent
 
 ## Umsetzungsschnitt
 
@@ -24,3 +24,5 @@ Den Erweiterungs-Host aus #289 mit einem typisierten Adapter anbinden. Keine neu
   - Prüfung: review · Test mit zwei Erweiterungen, deaktiviertem Eigentümer und unerlaubtem Schreibversuch · manual
 
 ## Comments
+
+21.12.2026 · Übergabe an den Autopilot. Fähigkeitsvertrag und Host aus #289 abwarten.

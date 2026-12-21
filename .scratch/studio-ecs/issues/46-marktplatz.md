@@ -8,7 +8,7 @@
 
 **Blocked by:** 44, 45
 
-**Status:** needs-triage
+**Status:** needs-info
 
 ## Umsetzungsschnitt
 
@@ -24,3 +24,5 @@ Nur den in 45 freigegebenen Katalog und Transport verwenden. Lokaler Import und 
   - Prüfung: review · Ende-zu-Ende in einer Testumgebung mit zwei Identitäten, Offlinebetrieb und Widerruf · studio
 
 ## Comments
+
+21.12.2026 · Zurückgestellt. Betrieb und Transport hängen vom Ergebnis 45 ab. Vor Implementierung Dienst, Endpunkte und autorisierte Testumgebung festlegen.

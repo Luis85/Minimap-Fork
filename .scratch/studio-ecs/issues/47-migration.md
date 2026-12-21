@@ -8,7 +8,7 @@
 
 **Blocked by:** 12, 15, 16, 42
 
-**Status:** needs-triage
+**Status:** ready-for-agent
 
 ## Umsetzungsschnitt
 
@@ -24,3 +24,5 @@ Als Inventar die registrierten Produkteinstiege und ECS-Definitionen je Produktb
   - Prüfung: review · Inventarvergleich mit Markierungen, Workflow, Projektkarte, Agenten und einem deaktivierten Paket · manual
 
 ## Comments
+
+21.12.2026 · Übergabe an den Autopilot. Inventar und verlinkte Lücken kontrollierbar.

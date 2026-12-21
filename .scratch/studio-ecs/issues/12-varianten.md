@@ -8,7 +8,7 @@
 
 **Blocked by:** 04, 11
 
-**Status:** needs-triage
+**Status:** ready-for-agent
 
 ## Umsetzungsschnitt
 
@@ -24,3 +24,5 @@ Nur die Auswahl der Variante pro Umgebung lokal speichern. Im Vergleich 95 und 6
   - Prüfung: review · Vier Aufrufe vor Änderung, nach Aktivierung, nach Neustart und nach Rückkehr zum Standard · studio
 
 ## Comments
+
+21.12.2026 · Übergabe an den Autopilot. Original und Kopie mit festem Punktepaar.

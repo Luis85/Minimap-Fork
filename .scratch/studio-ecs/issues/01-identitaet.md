@@ -6,7 +6,7 @@
 
 **Plan:** [Entscheidungen D2, D4, D11](../spec.md#bedienung) · [Arbeitsvertrag und PR-Abgleich](../specs/autopilot.md) · [Prüfwege](../../projektkarte/prototype/projektkarte/README.md)
 
-**Status:** needs-triage
+**Status:** ready-for-agent
 
 ## Umsetzungsschnitt
 
@@ -22,3 +22,5 @@ Reine Typen und Valibot-Schemas unter src/shared/studio für Objekt-, Revisions-
   - Prüfung: review · Tabellentests zu S, A und B mit zwei Umgebungen und einer fehlenden Revision · manual
 
 ## Comments
+
+21.12.2026 · Übergabe an den Autopilot. Abgrenzung und zwei Fassungen sind prüfbar.

@@ -8,7 +8,7 @@
 
 **Blocked by:** 43
 
-**Status:** needs-triage
+**Status:** ready-for-agent
 
 ## Umsetzungsschnitt
 
@@ -24,3 +24,5 @@ Eine neue Paketfassung zunächst in einem getrennten Stand prüfen. Erst nach g�
   - Prüfung: review · Aktualisierung mit eigener Variante, gescheiterter Migration und Wiederanlauf · manual
 
 ## Comments
+
+21.12.2026 · Übergabe an den Autopilot. Update und Rückkehr in zwei Testprofilen.

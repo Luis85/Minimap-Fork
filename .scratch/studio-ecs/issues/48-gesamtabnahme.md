@@ -8,7 +8,7 @@
 
 **Blocked by:** 26, 32, 41, 42, 44, 47
 
-**Status:** needs-triage
+**Status:** ready-for-human
 
 ## Umsetzungsschnitt
 
@@ -24,3 +24,5 @@ Abnahme am Minimap-Beispiel und an einem zweiten Projekt mit freigegebenen Daten
   - Prüfung: review · Beobachtete Abnahme mit zwei Personen, unverändertem Original, Neustart und einem Lauf ohne Fenster · manual
 
 ## Comments
+
+21.12.2026 · Übergabe an eine Person. Abnahme und Beurteilung durch Beteiligte erforderlich.

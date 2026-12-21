@@ -8,7 +8,7 @@
 
 **Blocked by:** 06, 07, 09
 
-**Status:** needs-triage
+**Status:** ready-for-agent
 
 ## Umsetzungsschnitt
 
@@ -24,3 +24,5 @@ Bestandsfund und Laufzeitmeldung getrennt filtern. Nur Quellen des gewählten St
   - Prüfung: review · Studio-Test mit zwei Ständen, gleichnamigen Dateien, abgelaufener Beobachtung und Filterwechsel · studio
 
 ## Comments
+
+21.12.2026 · Übergabe an den Autopilot. Projektion aus 06/07, keine Live-Prozesssuche.

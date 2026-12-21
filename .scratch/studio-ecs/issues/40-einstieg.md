@@ -8,7 +8,7 @@
 
 **Blocked by:** 24, 38, 39
 
-**Status:** needs-triage
+**Status:** ready-for-agent
 
 ## Umsetzungsschnitt
 
@@ -26,3 +26,5 @@ Die vier Wege Idee und Ablauf, Objekte, Übergabe und Dokumentation aus derselbe
 ## Comments
 
 Manuelle Prüfung nach der Umsetzung: Gemeinsam mit Design, Produkt und Entwicklung den Weg ohne Fachbegriffe beobachten. Screenreader und reduzierte Bewegung manuell prüfen.
+
+21.12.2026 · Übergabe an den Autopilot. Tastaturpfad prüfbar. Nutzertest folgt separat.

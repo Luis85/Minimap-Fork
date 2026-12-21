@@ -8,7 +8,7 @@
 
 **Blocked by:** 12, 23, 34, 39
 
-**Status:** needs-triage
+**Status:** ready-for-agent
 
 ## Umsetzungsschnitt
 
@@ -24,3 +24,5 @@ Aus einer freigegebenen Definition ein deklaratives Paket mit Manifest, Versions
   - Prüfung: review · Export und Import der Prüfungserweiterung zwischen zwei Profilen mit privater Referenz und deaktiviertem Anbieter · manual
 
 ## Comments
+
+21.12.2026 · Übergabe an den Autopilot. Deklarative Pakete ohne Fremdcode.

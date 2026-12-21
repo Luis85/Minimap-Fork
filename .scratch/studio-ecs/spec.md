@@ -28,6 +28,9 @@ Eine Designerin beschreibt eine Kundenanfrage. Sie erstellt das Objekt „Anfrag
 13. Der Orchestrator erhält einen versionierten, menschen- und maschinenlesbaren Auftrag mit Umfang, Ausschlüssen, Erfolgs- und Fehlerpfaden, Prüfweg, fixierten Quellen und offenen Entscheidungen. Eine geänderte Grundlage entwertet die Bestätigung. Entwurf, Simulation und Export beginnen keine produktive Arbeit.
 14. Ein abgenommenes Ergebnis bleibt bis zum exakten Stand und Prüfnachweis navigierbar. Der persönliche Lesestand erledigt keine Prüfung. Mehrfach platzierte Objekte werden einmal gezählt. Nach Unterbrechungen wird die Sicht aus dauerhaften Quellen abgeglichen.
 15. Eigene Erweiterungen lassen sich als Pakete exportieren, teilen und nach Prüfung lokal einsetzen. Für den späteren Marktplatz liefert Ticket 45 die verantwortliche Entscheidung vor der öffentlichen Umsetzung. Installation und Übernahme lokaler Rechte sind getrennt.
+16. Zwei Beiträge auf demselben lokalen Stand lassen sich ohne Teamdienst vergleichen. 04 prüft die Revision, 24 zeigt die Vorschläge und erhält bei Konflikten die Auswahl. Erst 26 übergibt zwischen Rechnern. Es bleibt bis zum abgestimmten Dienst gesperrt.
+17. Bei 29 ist nur die ECS-Anbindung beauftragt. Die produktive Abnahme mit stabiler Kennung und unveränderlichen Kopien ist eine Voraussetzung aus dem Studio-Methoden-Bereich. Ein Prototyp oder die Spezifikation aus #163 genügt nicht.
+18. Die ursprünglichen 48 Nummern bleiben erhalten. Zu große Aufträge werden bei Bedarf über konkrete Vorgänger und abgegrenzte Teilaufträge geschnitten. Am 21.12.2026 wurden die 40 in der Einzelprüfung als Autopilot ausgewiesenen Aufgaben für Draft-PR #292 bestätigt. Kein Merge und kein Start durch die Übergabe.
 
 ## Integration und Reihenfolge
 

@@ -8,7 +8,7 @@
 
 **Blocked by:** 29, 30, 31, 40
 
-**Status:** needs-triage
+**Status:** ready-for-agent
 
 ## Umsetzungsschnitt
 
@@ -24,3 +24,5 @@ Den Auftrag mit schema minimap.studio.request/1 aus 29 und 30 als versionierte D
   - Prüfung: review · Ein frischer Orchestrator rekonstruiert den Auftrag ohne Chat. Manipulierte Version, private Quelle und veralteter Nachweis ergeben eindeutige Gründe · studio
 
 ## Comments
+
+21.12.2026 · Übergabe an den Autopilot. Versionierter Export mit Negativfällen.

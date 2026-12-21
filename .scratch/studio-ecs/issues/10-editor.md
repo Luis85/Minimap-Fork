@@ -8,7 +8,7 @@
 
 **Blocked by:** 08, 09, 36
 
-**Status:** needs-triage
+**Status:** ready-for-agent
 
 ## Umsetzungsschnitt
 
@@ -24,3 +24,5 @@ Vue-Flow und vorhandene Canvas-Bedienung wiederverwenden. Der Prüffall verbinde
   - Prüfung: review · Studio-Test mit eigenem Prüfauftrag, ungültiger Kante, Gruppierung, Rücknahme und erneutem Öffnen · studio
 
 ## Comments
+
+21.12.2026 · Übergabe an den Autopilot. Schema aus 36, vorhandene Canvas-Bedienung.

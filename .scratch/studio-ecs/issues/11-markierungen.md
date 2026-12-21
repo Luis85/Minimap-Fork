@@ -8,7 +8,7 @@
 
 **Blocked by:** 08, 10
 
-**Status:** needs-triage
+**Status:** ready-for-agent
 
 ## Umsetzungsschnitt
 
@@ -24,3 +24,5 @@ Nur decide in src/shared/studio/reanchor.ts auf die registrierte Standardregel u
   - Prüfung: review · Bestehende Tests reanchor.test.ts und anchoring.node.test.ts plus Integrationsfall mit geänderter Fassung · manual
 
 ## Comments
+
+21.12.2026 · Übergabe an den Autopilot. Grenzfälle der bestehenden Produktregel liegen vor.

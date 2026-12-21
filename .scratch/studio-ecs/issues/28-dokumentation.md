@@ -8,7 +8,7 @@
 
 **Blocked by:** 05, 13, 27
 
-**Status:** needs-triage
+**Status:** ready-for-agent
 
 ## Umsetzungsschnitt
 
@@ -24,3 +24,5 @@ Nach Offlineänderung und bei Versionswechsel die bestätigten Quellen erneut le
   - Prüfung: review · Wiederaufbau nach Offlineänderung und Wechsel zwischen zwei Commits mit lokalem Entwurf · studio
 
 ## Comments
+
+21.12.2026 · Übergabe an den Autopilot. Offlineabgleich und Standvergleich sind prüfbar.

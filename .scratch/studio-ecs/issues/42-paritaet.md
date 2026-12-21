@@ -8,7 +8,7 @@
 
 **Blocked by:** 34, 35, 38, 39, 41
 
-**Status:** needs-triage
+**Status:** ready-for-agent
 
 ## Umsetzungsschnitt
 
@@ -24,3 +24,5 @@ Aus dem Register alle zum Prüfzeitpunkt verfügbaren Operationen aufzählen und
   - Prüfung: review · Matrix über alle Operationen mit fehlender Berechtigung, veralteter Revision und unbekannter Fassung · manual
 
 ## Comments
+
+21.12.2026 · Übergabe an den Autopilot. Paritätsmatrix je Operation und Adapter.

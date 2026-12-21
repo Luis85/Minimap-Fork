@@ -8,7 +8,7 @@
 
 **Blocked by:** 03, 04
 
-**Status:** needs-triage
+**Status:** ready-for-agent
 
 ## Umsetzungsschnitt
 
@@ -24,3 +24,5 @@ Die Simulation liest nur die feste Definition und Testeingaben. Virtuelle Uhr, f
   - Prüfung: review · Deterministische Spur mit verweigerter Freigabe, doppelter Antwort und abgebrochener Schleife · manual
 
 ## Comments
+
+21.12.2026 · Übergabe an den Autopilot. Virtuelle Uhr und isolierte Spur ohne produktiven Bus.

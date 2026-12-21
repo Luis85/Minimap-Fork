@@ -8,7 +8,7 @@
 
 **Blocked by:** 33, 37
 
-**Status:** needs-triage
+**Status:** ready-for-agent
 
 ## Umsetzungsschnitt
 
@@ -24,3 +24,5 @@ Aus 36 die Formulare erzeugen und über den Katalog aus 33 mit den Schreibbefehl
   - Prüfung: review · Journey für alle vier Aktionen über Studio und Katalog mit veraltetem Stand, Pflichtfeld und Löschabbruch · studio
 
 ## Comments
+
+21.12.2026 · Übergabe an den Autopilot. Eigentümerbefehle und Konfliktfälle festgelegt.

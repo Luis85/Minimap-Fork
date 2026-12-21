@@ -8,7 +8,7 @@
 
 **Blocked by:** 43
 
-**Status:** needs-triage
+**Status:** ready-for-human
 
 ## Umsetzungsschnitt
 
@@ -24,3 +24,5 @@ Herausgeber, Rechte, Moderation, Widerruf, Aufbewahrung und Betrieb anhand eines
   - Prüfung: review · Freigabeprotokoll mit Missbrauchsfall, Beschwerde und zurückgezogener Version · manual
 
 ## Comments
+
+21.12.2026 · Übergabe an eine Person. Verantwortliche entscheiden über Herausgeber, Moderation und Widerruf.

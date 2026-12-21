@@ -8,7 +8,7 @@
 
 **Blocked by:** 01
 
-**Status:** needs-triage
+**Status:** ready-for-agent
 
 ## Umsetzungsschnitt
 
@@ -24,3 +24,5 @@ Unter src/shared/studio Kennungen aus Anbieter und lokalem Namen, Schemaversion 
   - Prüfung: review · Vertragstest mit Kernanbieter, Erweiterung, Namenskollision und Versionssprung · manual
 
 ## Comments
+
+21.12.2026 · Übergabe an den Autopilot. Vertrag und negative Fälle mit zwei Anbietern.

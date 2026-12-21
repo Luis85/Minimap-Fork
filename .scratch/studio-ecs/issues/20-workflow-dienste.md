@@ -8,7 +8,7 @@
 
 **Blocked by:** 17, 18
 
-**Status:** needs-triage
+**Status:** ready-for-agent
 
 ## Umsetzungsschnitt
 
@@ -24,3 +24,5 @@ Nur Modell- und Prüfzugriff für die vorhandenen Dienst-, Git- und Kompensation
   - Prüfung: review · Testadapter für Dienst, HTTP und Git mit Zeitüberschreitung und Widerruf zwischen Planung und Ausführung · manual
 
 ## Comments
+
+21.12.2026 · Übergabe an den Autopilot. Bestehende Dienstwege mit Testadaptern prüfen.

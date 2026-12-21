@@ -8,7 +8,7 @@
 
 **Blocked by:** 02, 04, 08, agenten-zugriff/07, agenten-zugriff/14
 
-**Status:** needs-triage
+**Status:** ready-for-agent
 
 ## Umsetzungsschnitt
 
@@ -24,3 +24,5 @@ Die Definitionen in den Katalog aus #280 eintragen. Zu jeder Operation Eingabe, 
   - Prüfung: review · Generierte Vollständigkeitsprüfung und Vertragstests mit unbekannter Operation und fehlendem Fenster · manual
 
 ## Comments
+
+21.12.2026 · Übergabe an den Autopilot. Katalog und Zugriffsprüfung aus #280 abwarten.

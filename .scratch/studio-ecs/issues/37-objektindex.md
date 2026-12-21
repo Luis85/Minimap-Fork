@@ -8,7 +8,7 @@
 
 **Blocked by:** 03, 36
 
-**Status:** needs-triage
+**Status:** ready-for-agent
 
 ## Umsetzungsschnitt
 
@@ -24,3 +24,5 @@ Aus den registrierten Schemas jedes Typs dieselbe lesende Index- und Detailansic
   - Prüfung: review · Test mit zwei Umgebungen, gleichen Namen, leerem Index und Rechtewechsel während der Anzeige · studio
 
 ## Comments
+
+21.12.2026 · Übergabe an den Autopilot. Index aus freigegebenen Typen und Daten.

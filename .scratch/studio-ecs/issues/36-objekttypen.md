@@ -8,7 +8,7 @@
 
 **Blocked by:** 02, 04, 09
 
-**Status:** needs-triage
+**Status:** ready-for-agent
 
 ## Umsetzungsschnitt
 
@@ -24,3 +24,5 @@ Im Typeditor wird jeder Feldbezug durch eine stabile Kennung identifiziert. Text
   - Prüfung: review · Studio-Test mit zwei Objekttypen, einem Querverweis und bestehender Instanz vor der Feldänderung · studio
 
 ## Comments
+
+21.12.2026 · Übergabe an den Autopilot. Geschlossene Feldtypen und Migrationsvorschau.

@@ -8,7 +8,7 @@
 
 **Blocked by:** 05, 06
 
-**Status:** needs-triage
+**Status:** needs-info
 
 ## Umsetzungsschnitt
 
@@ -24,3 +24,5 @@ Am vorhandenen FileWatcher-Port und dessen Verbrauchern instrumentieren. Einen O
   - Prüfung: review · Zehn Öffnungs- und Schließzyklen mit gezählten Registrierungen, Doppellieferung und Quelle ohne Zugriff · manual
 
 ## Comments
+
+21.12.2026 · Zurückgestellt. #288 muss den gemeinsamen Dateiwächter 137 liefern. Titel und Pfad nach Integration prüfen.

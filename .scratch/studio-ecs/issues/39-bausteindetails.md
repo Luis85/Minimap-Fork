@@ -8,7 +8,7 @@
 
 **Blocked by:** 10, 37
 
-**Status:** needs-triage
+**Status:** ready-for-agent
 
 ## Umsetzungsschnitt
 
@@ -24,3 +24,5 @@ Jede einzelne Komponente unter Eigenschaften und jedes System unter Aktionen dir
   - Prüfung: review · Studio-Rundgang von Kundenanfrage über Status zur Freigabeaktion und zurück, zusätzlich nur mit Tastatur · studio
 
 ## Comments
+
+21.12.2026 · Übergabe an den Autopilot. Detail und Rückweg über stabile Bezüge.

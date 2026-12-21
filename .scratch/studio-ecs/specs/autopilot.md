@@ -39,7 +39,7 @@ Die bestehenden Workflow-Module und `verified-delivery` liefern bereits Code. Ei
 
 ## Einzelprüfung
 
-Vorschlag vor Bestätigung für 40 Aufgaben. 2 bleiben bei einer Person, 6 warten auf Klärung. Die automatische Reihenfolge gilt innerhalb dieses Bereichs und bei unveränderter Spaltenzuordnung.
+Übergabe für 40 Aufgaben. 2 bleiben bei einer Person, 6 warten auf Klärung. Die automatische Reihenfolge gilt innerhalb dieses Bereichs und bei unveränderter Spaltenzuordnung.
 
 | Ticket | Typ | Vorgänger | Urteil | Grund |
 |---|---|---|---|---|
@@ -68,10 +68,10 @@ Vorschlag vor Bestätigung für 40 Aufgaben. 2 bleiben bei einer Person, 6 warte
 | [23 · Workflow-Austausch und Skill-Ausgabe](../issues/23-workflow-austausch.md) | task | 17, 20, workflows/29, workflows/30, workflows/31, workflows/32 | Autopilot | Skill-Ausgabe aus #276 als Fremdblocker. |
 | [24 · Visualisierung aus der Produktidee vorschlagen](../issues/24-ideen.md) | task | 04, 10, 13 | Autopilot | Modellantworten mit Testadapter reproduzierbar. |
 | [25 · Whiteboard-Platzierungen anbinden](../issues/25-whiteboard.md) | task | 01, 13, 24, whiteboard-canvas/27, whiteboard-canvas/28 | Autopilot | Bezug und Auswahl aus #79 fehlen noch. |
-| [26 · Parallele Beiträge und Teamübergaben](../issues/26-team.md) | task | 19, 25, workflows/26 | Klärung | #72 enthält keinen verbindlichen Teamdienst. workflows/26 ist ungeklärt. |
+| [26 · Parallele Beiträge und Teamübergaben](../issues/26-team.md) | task | 04, 19, 24, 25, workflows/26 | Klärung | Lokal über 04 und 24. Fernübergabe wartet auf den Koordinationsdienst aus workflows/26 und #72. |
 | [27 · Bestehende Projekte erschließen](../issues/27-rekonstruktion.md) | task | 03, 11, 15, 24 | Autopilot | Fünf Referenzfälle mit Codefundstellen. |
 | [28 · Lebende Dokumentation mit Standvergleich](../issues/28-dokumentation.md) | task | 05, 13, 27 | Autopilot | Offlineabgleich und Standvergleich sind prüfbar. |
-| [29 · Methoden und Abnahmen versionieren](../issues/29-abnahme.md) | task | 04, 24, 25, 28 | Klärung | #163 liefert keinen produktiven Vertrag für Deliverables, Kopien und Abnahme-IDs. Erst den zuständigen Implementierungsauftrag binden. |
+| [29 · Methoden und Abnahmen versionieren](../issues/29-abnahme.md) | task | 04, 24, 25, 28 | Klärung | Nur ECS-Anbindung. Produktive Deliverables und Abnahmekopien aus #163 fehlen. Vor Freigabe den Implementierungsauftrag binden. |
 | [30 · Aufträge für den Autopiloten ableiten](../issues/30-autopilot.md) | task | 19, 29, always-on-agents/23, always-on-agents/24, always-on-agents/27 | Autopilot | Remote-Anspruch, Bremse und Rückfragen aus #125 abwarten. |
 | [31 · Prüfnachweise an Verhalten binden](../issues/31-nachweise.md) | task | 22, 29 | Autopilot | Vorhandene Belegbasis und fester Standvergleich. |
 | [32 · Review nach längerer Abwesenheit](../issues/32-review-uebersicht.md) | task | 14, 30, 31 | Autopilot | Vergleichsbestand mit offenen Punkten statt subjektivem Test. |
@@ -98,7 +98,7 @@ Nur 01 ist zu Beginn frei. Nach Auflösung von 01 folgt 02. Nach 02 sind 03 und 
 
 ## Gegenprobe mit der Warteschlange
 
-Vor der Übergabe die 48 Markdown-Dateien mit readTicket und die Auswahl mit autopilotQueue aus dem Zielbranch prüfen. Für den Prüflauf keine Sessions oder Worktrees simulieren und nur studio-ecs auswählen. Eine gesetzte Rolle ready-for-agent gibt Arbeit frei, sie übergeht keine Vorgänger. Bei jeder Einzelprobe muss ein Vorgänger in Verify den Start verhindern. Beim nächsten Abgleich die PR-Nummern, abweichende Titel und die tatsächlichen Verträge erneut kontrollieren.
+Zur Kontrolle die 48 Markdown-Dateien mit readTicket und die Auswahl mit autopilotQueue aus dem Zielbranch prüfen. Für den Prüflauf keine Sessions oder Worktrees simulieren und nur studio-ecs auswählen. Eine gesetzte Rolle ready-for-agent gibt Arbeit frei, sie übergeht keine Vorgänger. Bei jeder Einzelprobe muss ein Vorgänger in Verify den Start verhindern. Beim nächsten Abgleich die PR-Nummern, abweichende Titel und die tatsächlichen Verträge erneut kontrollieren.
 
 Im Probelauf mit den vorgeschlagenen Rollen startete allein 01. Die 39 anderen Aufgaben in Ready blieben gesperrt. Bei serieller Ausführung und angenommener Abnahme jeder jeweils verfügbaren Arbeit, aber ohne Auflösung der fremden Blocker und Klärfälle, ergab sich im Prüfszenario die Folge 01 → 02 → 03 → 04 → 06 → 08 → 09 → 13 → 16 → 17 → 36 → 10 → 11 → 12 → 24 → 37 → 39. Das ist keine Ausführung der Tickets.
 

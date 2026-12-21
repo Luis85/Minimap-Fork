@@ -8,7 +8,7 @@
 
 **Blocked by:** 09, 13, projektkarte/04, projektkarte/05
 
-**Status:** needs-triage
+**Status:** ready-for-agent
 
 ## Umsetzungsschnitt
 
@@ -24,3 +24,5 @@ An Details und Listenansicht aus projektkarte/04 und /05 anschließen. Keine zwe
   - Prüfung: review · Studio-Rundgang in Weit, Nah und Liste bei 1280, 1030 und 700 Pixeln · studio
 
 ## Comments
+
+21.12.2026 · Übergabe an den Autopilot. Wartet auf beide produktiven Ansichten aus #268.

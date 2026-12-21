@@ -8,7 +8,7 @@
 
 **Blocked by:** 03
 
-**Status:** needs-triage
+**Status:** needs-info
 
 ## Umsetzungsschnitt
 
@@ -24,3 +24,5 @@ Die Ereignisse aus src/shared/contract/events und die Anmeldung aus #288 nutzen.
   - Prüfung: review · Vertragstest für Wiederholung, Initialisierung, fehlende Berechtigung und verspätete Meldung · manual
 
 ## Comments
+
+21.12.2026 · Zurückgestellt. #288 kollidiert bei den Nummern. Katalog 123/124 und Trennung der Eingriffe 136 auf dem Zielstand verifizieren.

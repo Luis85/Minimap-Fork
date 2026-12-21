@@ -8,7 +8,7 @@
 
 **Blocked by:** 03, 09
 
-**Status:** needs-triage
+**Status:** ready-for-agent
 
 ## Umsetzungsschnitt
 
@@ -24,3 +24,5 @@ Die vorhandene WorkflowDefinition aus src/shared/workflows/model.ts auf stabile 
   - Prüfung: review · Abgleich der zehn Bereiche mit der aktuellen Workflow-Spezifikation und Import zweier Modelle mit gleichen Knotennamen · studio
 
 ## Comments
+
+21.12.2026 · Übergabe an den Autopilot. BPMN-Modell ist im Zielzweig vorhanden.

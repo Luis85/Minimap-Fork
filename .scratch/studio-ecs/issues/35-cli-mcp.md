@@ -8,7 +8,7 @@
 
 **Blocked by:** 33, agenten-zugriff/15, agenten-zugriff/16
 
-**Status:** needs-triage
+**Status:** ready-for-agent
 
 ## Umsetzungsschnitt
 
@@ -24,3 +24,5 @@ CLI und MCP über das bestehende Register aus #280 ableiten. Nur die zum Aufruf 
   - Prüfung: review · Zwei Clients mit unterschiedlichen Rechten, Widerruf zwischen Abfrage und Aktion sowie Fehlerausgabe im JSON-Modus · manual
 
 ## Comments
+
+21.12.2026 · Übergabe an den Autopilot. CLI und Aufrufer aus #280 abwarten.

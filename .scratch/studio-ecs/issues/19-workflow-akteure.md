@@ -8,7 +8,7 @@
 
 **Blocked by:** 17, 18, workflows/21
 
-**Status:** needs-triage
+**Status:** ready-for-agent
 
 ## Umsetzungsschnitt
 
@@ -24,3 +24,5 @@ Die bestehende Auswahl aus workflows/21 übernehmen. Interaktive Session, verwal
   - Prüfung: review · Ablauf mit einer belegten Session, zwei Antwortversuchen und einem widerrufenen Agentenprofil · manual
 
 ## Comments
+
+21.12.2026 · Übergabe an den Autopilot. Verwaltete Auswahl braucht workflows/21.

@@ -8,7 +8,7 @@
 
 **Blocked by:** 22, 29
 
-**Status:** needs-triage
+**Status:** ready-for-agent
 
 ## Umsetzungsschnitt
 
@@ -24,3 +24,5 @@ An src/shared/workflow/evidence-basis.ts und point-evidence.ts anschließen. Nur
   - Prüfung: review · Wechsel B nach C mit später Testantwort, offenem Fokusproblem und korrigiertem Prüfweg · manual
 
 ## Comments
+
+21.12.2026 · Übergabe an den Autopilot. Vorhandene Belegbasis und fester Standvergleich.

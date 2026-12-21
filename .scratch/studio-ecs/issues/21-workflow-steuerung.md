@@ -8,7 +8,7 @@
 
 **Blocked by:** 08, 19, 20
 
-**Status:** needs-triage
+**Status:** ready-for-agent
 
 ## Umsetzungsschnitt
 
@@ -24,3 +24,5 @@ Status und Grenzen aus src/shared/workflows/engine übernehmen. Einen Testablauf
   - Prüfung: review · Integration mit parallelem Review, Schleifenlimit und nicht auflösbarem Teilprozess · manual
 
 ## Comments
+
+21.12.2026 · Übergabe an den Autopilot. Nur Projektion vorhandener Engine-Zustände.
