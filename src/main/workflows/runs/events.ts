@@ -130,12 +130,16 @@ function started(environment: AbsolutePath, run: WorkflowRun): RunEvent {
   return { name: 'workflow.run-started', payload }
 }
 
-function phaseEvent(run: Run, phase: Phase, previous: Phase): RunEvent | undefined {
+function phaseEvent(environment: AbsolutePath, run: Run, phase: Phase, previous: Phase): RunEvent | undefined {
   const limit = phase.kind !== 'active' && phase.limit ? { limit: phase.limit } : {}
   if (phase.kind === 'ended')
-    return { name: 'workflow.run-ended', payload: { run, outcome: phase.outcome, ...limit, ...phase.rejection } }
-  if (phase.kind === 'waiting') return { name: 'workflow.run-waiting', payload: { run, for: phase.for, ...limit } }
-  return previous.kind === 'active' ? undefined : { name: 'workflow.run-resumed', payload: { run } }
+    return {
+      name: 'workflow.run-ended',
+      payload: { environment, run, outcome: phase.outcome, ...limit, ...phase.rejection }
+    }
+  if (phase.kind === 'waiting')
+    return { name: 'workflow.run-waiting', payload: { environment, run, for: phase.for, ...limit } }
+  return previous.kind === 'active' ? undefined : { name: 'workflow.run-resumed', payload: { environment, run } }
 }
 
 /** Was ein Prüfpunkt mit dem Ergebnis eines Auftrags über die Aufgabe sagt. */
@@ -163,10 +167,16 @@ function taskOutcome(point: WorkflowCheckpoint): TaskOutcome | undefined {
 }
 
 /** Die Aufgaben, die mit diesem Prüfpunkt enden, je Auftrag; nach einem Neustart jeder laufende als unklar. */
-function tasksEnded(run: WorkflowRun, before: WorkflowCheckpoint | undefined, point: WorkflowCheckpoint): RunEvent[] {
+function tasksEnded(
+  environment: AbsolutePath,
+  run: WorkflowRun,
+  before: WorkflowCheckpoint | undefined,
+  point: WorkflowCheckpoint
+): RunEvent[] {
   const ended = (task: string, outcome: TaskOutcome): RunEvent => ({
     name: 'workflow.task-ended',
     payload: {
+      environment,
       run: run.runId as Run,
       task: task as Task,
       outcome,
@@ -201,8 +211,8 @@ export function runEvents(environment: AbsolutePath, run: WorkflowRun, known: nu
     const next = held ? heldPhase(point) : phaseOf(run, point, phase)
     if (index >= known) {
       if (first) result.push(started(environment, run))
-      result.push(...tasksEnded(run, run.checkpoints[index - 1], point))
-      const event = samePhase(next, phase) ? undefined : phaseEvent(run.runId as Run, next, phase)
+      result.push(...tasksEnded(environment, run, run.checkpoints[index - 1], point))
+      const event = samePhase(next, phase) ? undefined : phaseEvent(environment, run.runId as Run, next, phase)
       if (event) result.push(event)
     }
     phase = next
