@@ -186,6 +186,8 @@ describe('macOS und Windows sparsam (infrastructure/22, infrastructure/23)', () 
   it('baut und prüft PTY neben den Teilen der Unit-Tests', () => {
     expect(runList(checks, 'build')).toEqual([
       'npm run build',
+      'sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0',
+      'node tests/autopilot-cli/linux.mjs',
       'npm run budget',
       // Der statische Build des Piloten der Clickdummy-Werkbank (user-interface/16, 17): Bricht eine Komponente ihn, scheitert er.
       'npm run clickdummy:build -- hotkeys-anzeigen/uebersicht --app',

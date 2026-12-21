@@ -104,8 +104,9 @@ export interface GitWorktrees {
   onViewsChanged(listener: (environmentPath: string) => void): Disposable
   create(
     environmentPath: string,
-    request: Extract<WorktreeRequest, { kind: 'new' }> & { pullRequestBranch?: string },
-    signal?: AbortSignal
+    request: Extract<WorktreeRequest, { kind: 'new' }> & { packageTitle?: string; pullRequestBranch?: string },
+    signal?: AbortSignal,
+    origin?: 'autopilot'
   ): Promise<NewWorktreeResult>
   locationFolderOf(environmentPath: string): string | undefined
   form(
@@ -127,6 +128,12 @@ export interface GitWorktrees {
     | { ok: true; path: string; branch: string | null; ignored: string[]; untracked: string[] }
     | { ok: false; reason: 'unknown' | 'git' }
   >
+  cleanUpAutomatic(
+    root: string,
+    path: string,
+    expected: { branch: string; head: string },
+    activity: WorktreeActivity
+  ): Promise<boolean>
   cleanUp(
     environmentPath: string,
     path: string,

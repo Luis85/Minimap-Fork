@@ -7,17 +7,27 @@
 import * as v from 'valibot'
 import { prBatch, prPreview, prOutcome, prBinding } from '../autopilot/pull-request'
 import { agentProviderIdSchema } from '../agent-provider'
-import { MAX_CONCURRENCY, NO_TRIGGER_REASONS, nameSchema, scopeSchema, type AutopilotConfig } from '../autopilot/config'
+import {
+  fetchMinutesSchema,
+  reviewLimitSchema,
+  MAX_CONCURRENCY,
+  NO_TRIGGER_REASONS,
+  nameSchema,
+  scopeSchema,
+  type AutopilotConfig
+} from '../autopilot/config'
 import { HOLD_REASONS } from '../autopilot/queue'
 import { MAX_RUNS, RUN_OUTCOMES, type AutopilotRunView, type AutopilotView } from '../autopilot/runs'
 import { affectedSchema, autopilotPermissionModes, UNATTENDED_START_REASONS } from '../autopilot/unattended-start'
 import {
+  SYNC_PROBLEMS,
   pauseSchema,
   RETRY_REASONS,
   type AutopilotState,
   type FailedStart,
   type RetryOutcome
 } from '../autopilot/watch'
+import { ADOPT_REASONS, type AdoptOutcome } from '../autopilot/selection-offer'
 import { failureSchema } from '../failure'
 import { NEW_WORKTREE_REASONS } from '../git/worktree-preparation'
 import { efforts, sessionModelSchema } from '../new-session'
@@ -33,7 +43,10 @@ const autopilotConfig = schemaOf<AutopilotConfig>()(
   v.object({
     trigger: id,
     scope: scopeSchema,
+    fetchMinutes: v.optional(fetchMinutesSchema),
     on: v.boolean(),
+    cleanupMerged: v.optional(v.boolean()),
+    reviewLimit: v.optional(reviewLimitSchema),
     concurrency: v.pipe(v.number(), v.integer(), v.minValue(1), v.maxValue(MAX_CONCURRENCY)),
     templates: v.object({ 'auto-ticket': v.optional(id), 'auto-bug-ticket': v.optional(id) }),
     provider: v.optional(agentProviderIdSchema),
@@ -73,6 +86,7 @@ const autopilotRun = schemaOf<AutopilotRunView>()(
   v.object({
     ticket: path,
     title: v.optional(v.string()),
+    cleanedAt: v.optional(v.number()),
     start: v.number(),
     end: v.optional(v.number()),
     result: v.picklist(RUN_OUTCOMES),
@@ -85,7 +99,10 @@ const autopilotRun = schemaOf<AutopilotRunView>()(
 
 const autopilotState = schemaOf<AutopilotState>()(
   v.object({
+    runningHeadless: v.optional(v.boolean()),
+    waitingReview: v.optional(v.number()),
     known: v.boolean(),
+    syncProblem: v.optional(v.picklist(SYNC_PROBLEMS)),
     on: v.boolean(),
     paused: v.optional(pauseSchema),
     concurrency: v.number(),
@@ -101,14 +118,41 @@ const autopilotState = schemaOf<AutopilotState>()(
     starting: listed(path),
     pickable: listed(v.object({ ticket: path, worktree: v.optional(path) })),
     held: listed(v.object({ ticket: path, reason: v.picklist(HOLD_REASONS) })),
+    remote: v.optional(
+      listed(
+        v.object({
+          ticket: path,
+          branch: v.string(),
+          url: v.optional(
+            v.pipe(v.string(), v.regex(/^https:\/\/github\.com\/[a-zA-Z0-9-]+\/[a-zA-Z0-9_.-]+\/pull\/\d+$/))
+          ),
+          until: v.number()
+        })
+      )
+    ),
     claimed: listed(v.object({ ticket: path, worktree: path })),
-    stuck: listed(v.object({ ticket: path, worktree: v.optional(path), failed: v.optional(failedStart) }))
+    stuck: listed(
+      v.object({
+        ticket: path,
+        worktree: v.optional(path),
+        syncProblem: v.optional(v.picklist(['dirty', 'diverged'])),
+        failed: v.optional(failedStart)
+      })
+    ),
+    selectionOffer: v.optional(v.object({ features: listed(id) }))
   })
 )
 
 /** Der Stand mit den letzten Läufen des Ordners, die ältesten zuerst. */
 const autopilotView = schemaOf<AutopilotView>()(
   v.object({ ...autopilotState.entries, runs: v.pipe(v.array(autopilotRun), v.maxLength(MAX_RUNS)) })
+)
+
+const adoptOutcome = schemaOf<AdoptOutcome>()(
+  v.union([
+    v.object({ adopted: listed(id) }),
+    v.object({ reason: v.picklist(ADOPT_REASONS), features: v.optional(listed(id)) })
+  ])
 )
 
 const retryOutcome = schemaOf<RetryOutcome>()(
@@ -137,6 +181,12 @@ export const autopilot = {
   }),
   /** „Fortsetzen“: hebt „angehalten“ auf (Q14). */
   resume: request('autopilot.resume', { in: none, out: nothing }),
+  /**
+   * „Auswahl ins Repo übernehmen“ (always-on-agents/20, Q109): markiert die
+   * Features der lokalen Auswahl in ihrer `spec.md` und löscht danach die
+   * Auswahl; scheitert eine `spec.md`, bleibt die Auswahl (`write-failed`).
+   */
+  adoptSelection: request('autopilot.adopt-selection', { in: none, out: adoptOutcome }),
   /** Der Dialog „Autopilot“ ist auf oder zu (Q47): Solange er offen ist, liest der Wächter auch ausgeschaltet. */
   dialog: message('autopilot.dialog', { in: v.object({ open: v.boolean() }) })
 }

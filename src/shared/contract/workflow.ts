@@ -13,6 +13,7 @@ import {
   MAX_WORKTREE_LOCATION,
   MAX_PROMPT_TEMPLATE
 } from '../workflow/config'
+import { MAX_FEATURE_ID, MAX_PRIORITY_FEATURES } from '../workflow/priority'
 import {
   columnColors,
   manualStatuses,
@@ -21,6 +22,7 @@ import {
   ticketImageTypes,
   triageStatuses,
   type EpicAssignment,
+  type FeatureAutopilotWrite,
   type WorkflowConfigState,
   type RootProblem,
   type TicketChange,
@@ -55,6 +57,12 @@ const MAX_REFERENCE_PATHS = 200
 /** So viele Features ordnet die Oberfläche höchstens auf einmal einem Epic zu. */
 const MAX_ASSIGNED_FEATURES = 1_000
 
+/** Eine Prioritätsliste (workflow-board/60): dieselben Grenzen wie `featureIdList`. */
+const priorityList = v.pipe(
+  v.array(v.pipe(v.string(), v.nonEmpty(), v.maxLength(MAX_FEATURE_ID))),
+  v.maxLength(MAX_PRIORITY_FEATURES)
+)
+
 const epicId = v.pipe(
   v.string(),
   v.check((id) => isEpicId(id))
@@ -88,11 +96,13 @@ const config = schemaOf<WorkflowConfig>()(
         v.object({
           id: epicId,
           title: v.pipe(v.string(), v.trim(), v.nonEmpty(), v.maxLength(MAX_EPIC_TITLE)),
-          description: text(MAX_EPIC_DESCRIPTION)
+          description: text(MAX_EPIC_DESCRIPTION),
+          features: priorityList
         })
       ),
       v.maxLength(MAX_EPICS)
     ),
+    looseFeatures: priorityList,
     worktreeDefault: v.boolean(),
     worktreeLocation: text(MAX_WORKTREE_LOCATION)
   })
@@ -163,7 +173,8 @@ const snapshot = schemaOf<PublishedWorkflowSnapshot>()(
         sunsetReason: v.string(),
         epic: v.string(),
         sessions: v.array(sessionId),
-        specHash: v.string()
+        specHash: v.string(),
+        autopilot: v.boolean()
       })
     ),
     tickets: v.array(ticket),
@@ -367,7 +378,9 @@ export const workflow = {
       title: v.pipe(v.string(), v.trim(), v.nonEmpty(), v.maxLength(MAX_NAME)),
       description: text(2_000),
       /** Fehlt: `epic:` bleibt, wie es ist; leer entfernt die Zeile (workflow-board/50). */
-      epic: v.optional(epicOrNone)
+      epic: v.optional(epicOrNone),
+      /** Fehlt: `autopilot:` bleibt, wie es ist; sonst setzt oder entfernt es die Markierung (always-on-agents/20). */
+      autopilot: v.optional(v.boolean())
     }),
     out: featureEditResult
   }),
@@ -414,6 +427,26 @@ export const workflow = {
       )
     }),
     out: schemaOf<EpicAssignment[]>()(v.array(v.object({ feature: v.string(), result: featureEditResult })))
+  }),
+  /**
+   * Schalter „Autopilot“ an Feature und Epic (always-on-agents/20, Q86, Q116):
+   * setzt (`autopilot: true`) oder entfernt die Markierung in der `spec.md` der
+   * genannten Features oder aller Features des Epics (ohne eingestellte) und
+   * sonst nichts. Ohne gelesenen Stand: Die Zeile gilt für die Datei beim
+   * Schreiben. Das Ergebnis sagt je Feature, was geschah.
+   */
+  setFeatureAutopilot: request('workflow.set-feature-autopilot', {
+    in: v.union([
+      v.object({
+        autopilot: v.boolean(),
+        features: v.pipe(
+          v.array(v.pipe(v.string(), v.nonEmpty(), v.maxLength(200))),
+          v.maxLength(MAX_ASSIGNED_FEATURES)
+        )
+      }),
+      v.object({ autopilot: v.boolean(), epic: epicId })
+    ]),
+    out: schemaOf<FeatureAutopilotWrite[]>()(v.array(v.object({ feature: v.string(), result: featureEditResult })))
   }),
   /**
    * Stellt ein Feature ein (`reason`, auch leer) oder belebt es wieder (ohne):
