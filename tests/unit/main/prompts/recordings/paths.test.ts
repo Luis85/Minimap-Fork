@@ -27,7 +27,8 @@ const INVENTORY: Record<string, readonly string[]> = {
   'Unabhängige Prüfung': ['independent-review'],
   'Dokument-Prüfprompt': ['review-prompt'],
   'Rat / Mail': ['mail-summary'],
-  'PTY-Übergabe': ['pty-delivery']
+  'PTY-Übergabe': ['pty-delivery'],
+  Werkzeugergebnisse: ['tool-results']
 }
 
 /** Ordner ohne Weg: die Dateien `prompts.json` für die Tests des Lesens (cli-aufrufe/15). */
