@@ -1,0 +1,37 @@
+/** Die Einträge des Aufrufkatalogs (cli-aufrufe/02, ADR 0045): je Eintrag sein Name im Teil „Aufruf“ (cli-aufrufe/10). */
+export const cliCalls = {
+  entries: {
+    'safe-mode': 'Abgesicherter Modus',
+    'setting-sources': 'Quellen der Einstellungen',
+    restricted: 'Eingeschränkt',
+    print: 'Ohne Terminal',
+    verbose: 'Ausführliche Ausgabe',
+    'input-format': 'Eingabeformat',
+    'output-format': 'Ausgabeformat',
+    'include-partial-messages': 'Teilnachrichten',
+    tools: 'Werkzeuge',
+    'no-session-persistence': 'Ohne gespeicherte Session',
+    'disallowed-tools': 'Gesperrte Werkzeuge',
+    'disable-slash-commands': 'Ohne Slash-Befehle',
+    'permission-prompt-tool': 'Rückfragen über stdio',
+    'permission-mode': 'Freigabemodus',
+    'allow-dangerously-skip-permissions': 'Ohne Rückfrage erlaubt',
+    'strict-mcp-config': 'Nur eigene MCP-Server',
+    'mcp-config': 'MCP-Server',
+    'no-chrome': 'Ohne Chrome',
+    settings: 'Einstellungen',
+    'disable-all-hooks': 'Hooks aus',
+    'auto-memory': 'Automatisches Gedächtnis',
+    'settings-env': 'Variablen in den Einstellungen',
+    permissions: 'Berechtigungen',
+    model: 'Modell',
+    effort: 'Effort',
+    resume: 'Fortsetzen',
+    'session-id': 'Session-ID',
+    environment: 'Geerbte Variablen',
+    'mcp-token': 'Token des MCP-Endpunkts',
+    'mcp-port': 'Port des MCP-Endpunkts',
+    'agent-token': 'Token der Agenten-API',
+    'agent-door': 'Tür der Agenten-API'
+  }
+}
