@@ -189,3 +189,33 @@ it('wählt im Backlog ein ganzes Epic, lässt einzelne Tickets weg und übernimm
     tickets.length - 1
   )
 })
+
+it('speichert nach fehlgeschlagenem Git-Versuch die Auswahl und öffnet keinen weiteren Stand', async () => {
+  const { wrapper, api } = await mountList()
+  const id = crypto.randomUUID()
+  const projectId = crypto.randomUUID()
+  api.answer(contract.workContexts.list, () => ({ value: [] }))
+  api.answer(contract.newSession.packageWorktree, () => ({ ok: false }))
+  await wrapper.get('[data-work-package]').trigger('click')
+  await wrapper.get('.package-panel input[type="text"]').setValue('Ernte')
+  await wrapper.get('.package-panel .feature input').setValue(true)
+  await wrapper.get('.package-panel .toolbar button:last-child').trigger('click')
+  await flushPromises()
+  expect(wrapper.get('.package-panel [role="alert"]').text()).toContain('Speichern fehlgeschlagen')
+  expect(api.workContexts.create).not.toHaveBeenCalled()
+  api.answer(contract.newSession.packageWorktree, () => ({ ok: true, path: '/repo.worktrees/package-ernte' }))
+  api.answer(contract.workContexts.create, ({ title, entries }) => ({
+    value: { id, projectId, title, entries, revision: 1, created: 1, updated: 1, conflicts: [] }
+  }))
+  api.answer(contract.workContexts.assign, () => ({ value: true }))
+  api.answer(contract.workContexts.assignments, () => ({ value: [] }))
+  api.answer(contract.workContexts.links, () => ({ value: [] }))
+  api.answer(contract.workContexts.link, ({ link }) => ({
+    value: { ...link, id: crypto.randomUUID(), here: true, status: 'current', created: 1 }
+  }))
+  await wrapper.get('.package-panel code + button').trigger('click')
+  await flushPromises()
+  expect(wrapper.get('.package-panel [role="status"]').text()).toContain('Arbeitspaket gespeichert')
+  expect(api.workContexts.create).toHaveBeenCalledTimes(1)
+  expect(api.workContexts.link).toHaveBeenCalledTimes(1)
+})

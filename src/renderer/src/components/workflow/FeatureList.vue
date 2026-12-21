@@ -155,7 +155,7 @@ useKeys({
       <LoadingNotice v-if="!board.snapshot" :label="t.workflow.features.loading" />
       <template v-else>
         <BacklogActivity
-          v-if="!openCard"
+          :in-epic="!!openCard"
           :environment-path="environmentPath"
           :searching="searching"
           :notices="notices"

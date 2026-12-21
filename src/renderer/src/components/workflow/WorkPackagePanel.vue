@@ -2,15 +2,16 @@
 import { computed, ref, watch } from 'vue'
 import { LINK_LIMITS } from '../../../../shared/work-contexts/links'
 import { WORK_CONTEXT_LIMITS } from '../../../../shared/work-contexts/model'
-import { useSidebarActions } from '../../composables/use-sidebar-actions'
+import WorkPackageResult from './WorkPackageResult.vue'
+import WorkPackageTree from './WorkPackageTree.vue'
 import { useMessages } from '../../composables/use-i18n'
 import { useWorkflowStateStore } from '../../stores/workflow-state'
 import { useWorkPackagesStore } from '../../stores/work-packages'
 import { useWorkContextLifecycleStore } from '../../stores/work-context-lifecycle'
-import { packageGroups, selectionState } from '../../workflow/work-package'
+import { packageGroups } from '../../workflow/work-package'
 
 const emit = defineEmits<{ close: [] }>()
-const actions = useSidebarActions()
+
 const board = useWorkflowStateStore()
 const packages = useWorkPackagesStore()
 const lifecycle = useWorkContextLifecycleStore()
@@ -21,6 +22,7 @@ const target = ref('')
 const selected = ref(new Set<string>(packages.pending?.paths))
 const saved = ref(false)
 const failed = ref(!!packages.pending)
+const showResult = computed(() => saved.value || packages.busy || failed.value)
 const loading = ref(false)
 const loadFailed = ref(false)
 void packages.load()
@@ -88,16 +90,7 @@ function close() {
       <h2>{{ words.open }}</h2>
       <button type="button" class="button quiet" :disabled="packages.busy" @click="close">{{ words.back }}</button>
     </div>
-    <p v-if="saved" role="status">
-      {{ words.saved }} · {{ !target ? title : packages.targets.find((row) => row.id === target)?.title }}
-      <button class="button" type="button" @click="actions.openWorkContext(packages.savedId)">{{ words.show }}</button>
-    </p>
-    <p v-else-if="packages.busy" role="status">{{ words.saving }}</p>
-    <template v-else-if="failed">
-      <p role="alert">{{ packages.incomplete ? words.incomplete : words.failure }}</p>
-      <code>{{ packages.incomplete || packages.pending?.checkout }}</code>
-      <button v-if="!packages.incomplete" type="button" class="button" @click="save">{{ words.retry }}</button>
-    </template>
+    <WorkPackageResult v-if="showResult" :saved="saved" :title="title" :target="target" @retry="save" />
     <template v-else>
       <div class="row">
         <label
@@ -127,33 +120,13 @@ function close() {
           {{ target ? words.add : words.create }}
         </button>
       </div>
-      <p v-if="loading">{{ t.workflow.features.loading }}</p>
-      <p v-else-if="loadFailed" role="alert">{{ words.loadFailed }}</p>
-      <p v-else-if="!groups.length">{{ words.empty }}</p>
-      <template v-else>
-        <section v-for="group in groups" :key="group.features[0]?.epic" class="group">
-          <label v-if="group.title">
-            <input type="checkbox" v-bind="selectionState(group.tickets, selected)" @change="toggle(group.tickets)" />
-            <strong>{{ group.title }}</strong> ({{ group.tickets.length }})
-          </label>
-          <strong v-else>{{ words.loose }}</strong>
-          <div v-for="feature in group.features" :key="feature.id" class="feature">
-            <input
-              type="checkbox"
-              :aria-label="feature.title"
-              v-bind="selectionState(feature.tickets, selected)"
-              @change="toggle(feature.tickets)"
-            />
-            <details>
-              <summary>{{ feature.title }} ({{ feature.tickets.length }})</summary>
-              <label v-for="ticket in feature.tickets" :key="ticket.path">
-                <input type="checkbox" :checked="selected.has(ticket.path)" @change="toggle([ticket])" />
-                <code>{{ ticket.number }}</code> {{ ticket.title }}
-              </label>
-            </details>
-          </div>
-        </section>
-      </template>
+      <WorkPackageTree
+        :groups="groups"
+        :selected="selected"
+        :loading="loading"
+        :load-failed="loadFailed"
+        @toggle="toggle"
+      />
     </template>
   </section>
 </template>
@@ -164,8 +137,7 @@ function close() {
   overflow-wrap: anywhere;
 }
 .row,
-label,
-.feature {
+label {
   display: flex;
   align-items: center;
   gap: 8px;
@@ -188,22 +160,8 @@ p,
 code {
   color: var(--muted);
 }
-.group,
 .toolbar {
   padding: 12px 0;
   border-bottom: 1px solid var(--line);
-}
-.feature {
-  align-items: baseline;
-  margin: 8px 0 0 24px;
-}
-details {
-  flex: 1;
-}
-summary {
-  cursor: pointer;
-}
-details label {
-  margin: 8px 0 0 16px;
 }
 </style>
