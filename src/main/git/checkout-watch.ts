@@ -106,7 +106,7 @@ export async function readCheckoutLook(
 }
 
 /** Wer erfährt, was jeder Blick fand, auch ohne Änderung für die Statusleiste: die Ereignisse `git.*`. */
-export interface CheckoutObserver {
+interface CheckoutObserver {
   /** Ein Wächter der Umgebung beginnt; `close`, wenn er endet. */
   open(environmentPath: AbsolutePath): { seen(facts: CheckoutFacts | null): void; close(): void }
 }

@@ -69,11 +69,7 @@ export function scheduled(
  * dieselbe Änderung einen Lauf, nicht zwei. Ein eigener Commit (`commitLineage`) rückt den Stempel vor, startet aber
  * nichts.
  */
-export async function compare(
-  row: Activation,
-  source: TriggerSources,
-  all: WorkflowRun[]
-): Promise<Update | undefined> {
+async function compare(row: Activation, source: TriggerSources, all: WorkflowRun[]): Promise<Update | undefined> {
   const { trigger } = row
   if (trigger.kind === 'completion') return completions(row, trigger.workflowId, all)
   if (trigger.kind !== 'git' && !('path' in trigger)) return undefined
@@ -123,7 +119,7 @@ export function ownRun(event: CoreEvent, all: WorkflowRun[]) {
 }
 
 /** Ob das Ereignis die Aktivierung weckt und neu für sie ist. */
-export function woken(row: Activation, event: CoreEvent) {
+function woken(row: Activation, event: CoreEvent) {
   return after(event.id, row.cursor) && wakes(event, wakesOf(row.trigger, row.environment))
 }
 

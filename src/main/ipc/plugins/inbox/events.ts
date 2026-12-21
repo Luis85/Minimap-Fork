@@ -102,5 +102,3 @@ export function createInboxEvents(scope: Pick<PluginScope<typeof inboxPlugin>, '
     }
   }
 }
-
-export type InboxEvents = ReturnType<typeof createInboxEvents>

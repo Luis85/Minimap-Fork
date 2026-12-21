@@ -52,9 +52,6 @@ export type CoreEventName = Catalog['name']
 /** Der Name eines Ereignisses des Kerns selbst. */
 export type KernelEventName = (typeof kernelEvents)[number]['name']
 
-/** Der Name eines Ereignisses einer Kern-Erweiterung. */
-export type PluginEventName = Exclude<CoreEventName, KernelEventName>
-
 /** Die Nutzlast des Ereignisses `N`. */
 export type PayloadOf<N extends CoreEventName> =
   Extract<Catalog, { name: N }> extends CoreEventEntry<N, infer P> ? P : never

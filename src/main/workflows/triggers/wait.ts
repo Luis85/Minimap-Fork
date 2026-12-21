@@ -24,7 +24,7 @@ import type { WorkflowRun } from '../../../shared/workflows/journal'
 import { after } from './events'
 
 /** Wann ein Warteknoten geprüft wird: von der Uhr, von einem Ereignis oder einmal beim Öffnen. */
-export type WaitCheck = { kind: 'tick' } | { kind: 'open' } | { kind: 'event'; event: CoreEvent }
+type WaitCheck = { kind: 'tick' } | { kind: 'open' } | { kind: 'event'; event: CoreEvent }
 
 type WaitSources = TriggerSources & { environment: string }
 

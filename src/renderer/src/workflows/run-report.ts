@@ -22,7 +22,7 @@ export function activity(run: WorkflowRun, entry: WorkflowCheckpoint, labels: La
 }
 
 /** Ein Eingriff als Zeile (architecture/136): Eingreifer, Ergebnis, Grund, geänderte Felder mit alt und neu. */
-export function intervention(run: WorkflowRun, one: Intervention, labels: Labels): string {
+function intervention(run: WorkflowRun, one: Intervention, labels: Labels): string {
   const words = labels.monitor.interventions
   const changes = (one.changes ?? []).map(({ field, before, after, hidden }) =>
     hidden ? `${field}: ${words.hidden}` : `${field}: ${shown(before)} → ${shown(after)}`

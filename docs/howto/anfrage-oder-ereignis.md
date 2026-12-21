@@ -82,7 +82,7 @@ Hören: `api.events.on('bereich.was-geschah', (event) => …)` im Store; `event.
    expectEvent(events, '<id>.was-geschah', { feld: wert })
    ```
 
-   `mainPluginStarter(liste, router, parts, log, { events })` aus `src/main/ipc/plugins/define.ts` nimmt den Ersatz ebenso. Beispiel mit der Probe `tests/support/event-probe.ts` (Ereignis `probe.done`): `tests/unit/main/ports/event-sink.fake.test.ts`, „Haupt-Teil einer Kern-Erweiterung mit dem Ersatz“. Die Probe braucht `vi.mock('@src/shared/plugins', async () => (await import('@tests/support/event-probe')).withEventProbe())`; weil sie nicht in den Typen des Katalogs steht, braucht `expectEvent` dort `'probe.done' as never`. Eine echte Kern-Erweiterung steht schon in `corePlugins` und braucht weder `vi.mock` noch `as never`.
+   `mainPluginStarter(liste, router, parts, log, { events })` aus `src/main/ipc/plugins/define.ts` nimmt den Ersatz ebenso. Beispiel mit der Probe `tests/support/event-probe.ts` (Ereignis `probe.done`): `tests/unit/main/ipc/plugins/recording-events.fake.test.ts`, „Haupt-Teil einer Kern-Erweiterung mit dem Ersatz“. Die Probe braucht `vi.mock('@src/shared/plugins', async () => (await import('@tests/support/event-probe')).withEventProbe())`; weil sie nicht in den Typen des Katalogs steht, braucht `expectEvent` dort `'probe.done' as never`. Eine echte Kern-Erweiterung steht schon in `corePlugins` und braucht weder `vi.mock` noch `as never`.
 4. **Doku:** die Zeile in der Tabelle „Woher jedes Ereignis kommt“ in `docs/ereignisse.md` mit ihrer `id` in der Spalte „Erweiterung“; Katalog und Typenpaket neu schreiben, mit denselben zwei Befehlen wie beim Kern.
 5. **`docs/breaking-changes.md`:** ein Absatz unter „Erweiterungs-API“ wie beim Kern, mit der `id` der Erweiterung im Titel.
 

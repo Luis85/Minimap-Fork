@@ -92,7 +92,7 @@ export const events = {
 type EventsSince = v.InferOutput<typeof sinceOutput>
 
 /** Die Antwort von `events.subscribe`: was nicht abonniert ist, mit Grund. */
-export type Subscribed = v.InferOutput<typeof events.subscribe.output>
+type Subscribed = v.InferOutput<typeof events.subscribe.output>
 
 /**
  * Ob der Filter zum Ereignis `name` passt: für eines des Katalogs gegen das Schema seiner Nutzlast (`whereProblem`);

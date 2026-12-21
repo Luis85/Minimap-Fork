@@ -19,7 +19,7 @@ import { expectEvent, expectNoEvent, recordingEvents } from '@tests/fakes/event-
 import { sid } from '@tests/fakes/session-id'
 import { eventProbe } from '@tests/support/event-probe'
 import { routeHarness } from '@tests/support/route-harness'
-import { eventSinkConformance } from '../../../event-sink/conformance'
+import { eventSinkConformance } from '@tests/event-sink/conformance'
 
 vi.mock('@src/shared/plugins', async () => (await import('@tests/support/event-probe')).withEventProbe())
 

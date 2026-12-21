@@ -20,7 +20,7 @@ import type { EventJournal } from '../../ports/event-journal'
 import type { AppRouter } from '../sender'
 
 /** Der Katalog zur Laufzeit: was zum Nachlesen gehört und welcher Name gerade nichts bringt. */
-export interface RuntimeCatalog {
+interface RuntimeCatalog {
   accepts(event: CoreEvent): boolean
   /** Der Grund, den die Antwort nennt; abonniert wird der Name trotzdem. Ohne Angabe kein Grund. */
   refusal?(name: string): SubscribeReason | undefined

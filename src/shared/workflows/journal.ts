@@ -78,7 +78,7 @@ const snapshot = v.object({
 export type WorkflowRun = v.InferOutput<typeof snapshot>
 
 /** Der Prüfpunkt, mit dem der Lauf begann; vorher stehen nur die Prüfpunkte der Eingreifer (`intercepted`). */
-export function begun(run: Pick<WorkflowRun, 'checkpoints'>): WorkflowCheckpoint | undefined {
+function begun(run: Pick<WorkflowRun, 'checkpoints'>): WorkflowCheckpoint | undefined {
   return run.checkpoints.find((point) => point.kind !== 'intercepted')
 }
 

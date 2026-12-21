@@ -23,11 +23,10 @@ import { definitionSettingsSchema, validFieldValue } from './settings'
 import type { WorkflowDefinition } from './model'
 
 export const interceptorIdSchema = v.pipe(v.string(), v.maxLength(80), v.regex(INTERCEPTOR_ID))
-export const rejectReasonSchema = v.pipe(v.string(), v.maxLength(64), v.regex(REJECT_REASON))
+const rejectReasonSchema = v.pipe(v.string(), v.maxLength(64), v.regex(REJECT_REASON))
 
 /** Warum ein Eingreifer als ausgefallen gilt: keine Antwort in der Frist, Absturz, ungültige oder verbotene Antwort. */
-export const INTERCEPT_FAILURES = ['timeout', 'crash', 'invalid', 'forbidden'] as const
-export type InterceptFailure = (typeof INTERCEPT_FAILURES)[number]
+const INTERCEPT_FAILURES = ['timeout', 'crash', 'invalid', 'forbidden'] as const
 
 /** So viele Zeichen eines alten oder neuen Werts stehen im Journal. */
 const VALUE_CHARS = 2_000
@@ -38,7 +37,7 @@ const change = v.object({
   after: v.optional(v.pipe(v.string(), v.maxLength(VALUE_CHARS))),
   hidden: v.optional(v.literal(true))
 })
-export type InterventionChange = v.InferOutput<typeof change>
+type InterventionChange = v.InferOutput<typeof change>
 
 export const interventionSchema = v.object({
   interceptor: interceptorIdSchema,

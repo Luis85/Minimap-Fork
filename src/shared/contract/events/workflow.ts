@@ -13,32 +13,32 @@ import { INTERCEPTOR_ID, REJECT_REASON } from '../../extension-api/intercept'
 import { coreEvent, environment } from './define'
 
 /** Die Kennung eines Laufs, gleich welcher Art (Workflow, Autopilot, Agent). */
-export const runId = v.pipe(v.string(), v.nonEmpty(), v.maxLength(4_096), v.brand('RunId'))
+const runId = v.pipe(v.string(), v.nonEmpty(), v.maxLength(4_096), v.brand('RunId'))
 /** Die ID eines Workflows aus seiner Definition. */
-export const workflowId = v.pipe(v.string(), v.regex(/^\S+$/), v.maxLength(4_096), v.brand('WorkflowId'))
+const workflowId = v.pipe(v.string(), v.regex(/^\S+$/), v.maxLength(4_096), v.brand('WorkflowId'))
 /** Die Kennung eines Knotens im Workflow (Aufgabe). */
-export const taskId = v.pipe(v.string(), v.regex(/^\S+$/), v.maxLength(4_096), v.brand('WorkflowTaskId'))
+const taskId = v.pipe(v.string(), v.regex(/^\S+$/), v.maxLength(4_096), v.brand('WorkflowTaskId'))
 
 /** Die Kennung eines Eingreifers (architecture/136): Kern-Erweiterung oder Instanz einer Nutzer-Erweiterung. */
-export const interceptorId = v.pipe(v.string(), v.regex(INTERCEPTOR_ID), v.maxLength(80), v.brand('InterceptorId'))
+const interceptorId = v.pipe(v.string(), v.regex(INTERCEPTOR_ID), v.maxLength(80), v.brand('InterceptorId'))
 /** Der Grund einer Ablehnung, ein Wort aus der Menge, die der Eingreifer erklärt. */
-export const rejectReason = v.pipe(v.string(), v.regex(REJECT_REASON), v.maxLength(64), v.brand('RejectReason'))
+const rejectReason = v.pipe(v.string(), v.regex(REJECT_REASON), v.maxLength(64), v.brand('RejectReason'))
 
-export const RUN_TRIGGERS = ['manual', 'event', 'schedule', 'completion'] as const
+const RUN_TRIGGERS = ['manual', 'event', 'schedule', 'completion'] as const
 /** `interceptor`: Ein Eingreifer fiel aus (Prüfung ausgefallen); eine Person wiederholt oder überspringt ihn. */
-export const RUN_WAITS = ['human', 'event', 'timer', 'agent', 'limit', 'interceptor'] as const
+const RUN_WAITS = ['human', 'event', 'timer', 'agent', 'limit', 'interceptor'] as const
 /** Die Grenzen eines Laufs: Schritte (`maxSteps`) und Budget der Freigabe. */
-export const RUN_LIMITS = ['steps', 'budget'] as const
+const RUN_LIMITS = ['steps', 'budget'] as const
 /** `rejected`: Ein Eingreifer lehnte den Lauf ab, bevor er begann (architecture/136); er meldete kein `run-started`. */
-export const RUN_OUTCOMES = ['completed', 'failed', 'stopped', 'cancelled', 'unknown', 'rejected'] as const
+const RUN_OUTCOMES = ['completed', 'failed', 'stopped', 'cancelled', 'unknown', 'rejected'] as const
 /**
  * Wie eine Aufgabe endet. `skipped`: lief nicht, weil eine Prüfung vor der Ausführung sie anhielt; `rejected`: ein
  * Eingreifer lehnte sie vor der Ausführung ab (architecture/136); `unknown`: Ausgang unklar.
  */
-export const TASK_OUTCOMES = ['completed', 'failed', 'skipped', 'rejected', 'unknown'] as const
+const TASK_OUTCOMES = ['completed', 'failed', 'skipped', 'rejected', 'unknown'] as const
 /** Die Arten der Knoten, die als Aufgabe laufen; Gateways, Start, Ende und Teilprozesse sind keine. */
-export const TASK_KINDS = ['human', 'prompt', 'service', 'agent', 'call'] as const
-export const ACTIVATION_STATES = ['active', 'paused', 'off'] as const
+const TASK_KINDS = ['human', 'prompt', 'service', 'agent', 'call'] as const
+const ACTIVATION_STATES = ['active', 'paused', 'off'] as const
 
 const limit = v.optional(v.picklist(RUN_LIMITS))
 /** Bei `outcome: 'rejected'`: wer ablehnte und warum. */

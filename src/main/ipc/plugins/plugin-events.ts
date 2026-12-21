@@ -36,7 +36,7 @@ export function publishPluginEvent(
   return sink.publishPlugin(name, payload) ?? { reason: 'invalid-payload' }
 }
 
-export interface PluginEventCatalog {
+interface PluginEventCatalog {
   /** Ob ein Ereignis aus dem Journal zum Katalog gehört: jedes, außer dem einer Kern-Erweiterung, die nicht läuft. */
   accepts(event: Pick<CoreEvent, 'name'>): boolean
   /** Warum ein Name gerade nichts bringt; die Antwort nennt den Grund, abonniert wird er trotzdem. */

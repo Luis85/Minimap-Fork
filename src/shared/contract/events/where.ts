@@ -17,7 +17,7 @@ const WHERE_TEXT = 4_096
 const whereText = v.pipe(v.string(), v.maxLength(WHERE_TEXT))
 
 /** Ein Präfix für eine Kennung. */
-export interface WherePrefix {
+interface WherePrefix {
   readonly prefix: string
 }
 

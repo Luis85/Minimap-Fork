@@ -56,7 +56,6 @@ const catalogEvent = v.pipe(
   }),
   v.check((value) => fitsWhere(value.event, value.where))
 )
-export type CatalogEvent = v.InferOutput<typeof catalogEvent>
 export const triggerSchema = v.variant('kind', [
   ...events,
   catalogEvent,

@@ -64,7 +64,7 @@ type ReasonOf<P extends Plugin, L extends InterceptLevel> = InterceptsOf<P>[L] e
   : never
 
 /** Eingriffe in Workflows (architecture/136), wie Nutzer-Erweiterungen sie mit `api.workflows` haben. */
-export interface PluginWorkflows<P extends Plugin = Plugin> {
+interface PluginWorkflows<P extends Plugin = Plugin> {
   /**
    * Meldet den Handler vor dem Lauf (`run`) oder vor jeder Aufgabe (`task`) an, nur für eine Ebene aus `intercepts`
    * der Daten. Er antwortet mit `{ allow: true }`, `{ allow: true, change }` oder `{ reject }` mit einem erklärten
