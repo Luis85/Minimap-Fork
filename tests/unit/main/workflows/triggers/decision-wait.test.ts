@@ -169,8 +169,8 @@ describe('Warten auf eine benannte Entscheidung', () => {
       questionId: pending.questionId,
       answer
     }
-    expect(monitor.control(manual)).toEqual({ reason: 'denied' })
-    expect(monitor.control({ ...manual, answer: 'released' })).toEqual({ reason: 'denied' })
+    await expect(monitor.control(manual)).resolves.toEqual({ reason: 'denied' })
+    await expect(monitor.control({ ...manual, answer: 'released' })).resolves.toEqual({ reason: 'denied' })
     expect(ran).toEqual(['other', 'other2'])
   })
 
@@ -219,7 +219,7 @@ describe('Warten auf eine benannte Entscheidung', () => {
       invocationId: resumed?.invocationId ?? 0
     }
     // Von Hand „erledigt“ gäbe den Zweig ohne Entscheidung frei.
-    expect(restarted.control({ ...uncertain, outcome: 'completed' })).toEqual({ reason: 'denied' })
+    await expect(restarted.control({ ...uncertain, outcome: 'completed' })).resolves.toEqual({ reason: 'denied' })
     await Promise.all([restarted.tick(), monitor.tick()])
     await vi.waitFor(() => expect(last()?.state.status).toBe('completed'))
     await fresh().tick()
