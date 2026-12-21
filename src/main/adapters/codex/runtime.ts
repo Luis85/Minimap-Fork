@@ -10,6 +10,7 @@ import type { Pipe, ServerSession } from './process'
 import { createRpc, type Observer, type Rpc } from './rpc'
 import { codexCapabilities } from './catalogue'
 import { mailTools } from './mail-tools'
+import { CODEX_THREAD_POLICY } from '../../../shared/cli-calls/codex'
 
 type Server = {
   verified?: boolean
@@ -143,7 +144,8 @@ export async function bind(
   mail = false
 ): Promise<NativeReply<v.InferOutput<typeof threadId>>> {
   if (id && !(await rpc.claim(id))) return { reason: 'busy' }
-  const params = { sandbox: 'read-only', approvalPolicy: 'never', cwd, modelProvider: 'openai_chatgpt_plan' }
+  // Die Parameter des Threads aus dem Katalog (`codex.chat`, nur lesend); die Antwort muss sie bestätigen.
+  const params = { ...CODEX_THREAD_POLICY, cwd, modelProvider: 'openai_chatgpt_plan' }
   const result = id
     ? await rpc.call('thread/resume', { ...params, threadId: id })
     : await rpc.call('thread/start', { ...params, ...(mail && { dynamicTools: mailTools }) })

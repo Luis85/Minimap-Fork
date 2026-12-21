@@ -38,12 +38,16 @@ export interface CallEntry {
   /** Stabil je Weg; Schlüssel der Abweichungen in `cli-calls.json` (cli-aufrufe/08). */
   readonly id: string
   /**
-   * `config` (Codex `-c`) und `rpc` (Codex) kommen mit cli-aufrufe/04. `argument`: Wörter ohne Flag, etwa ein
+   * `config`: Codex `-c name=wert`, der Wert als JSON-Text; nie über `--help` geprüft. `rpc`: Parameter im Protokoll
+   * statt in der Befehlszeile (Codex `thread/start`, `turn/start`), nur lesend (Q7), in `CallPlan.rpc`. `argument`: Wörter ohne Flag, etwa ein
    * Unterbefehl (`agy usage --json`); sein Wert ist die Liste der Wörter, `name` nur die Bezeichnung.
    */
   readonly kind: 'flag' | 'config' | 'settings-key' | 'env' | 'rpc' | 'argument'
   readonly role: CallRole
-  /** Flag, Schlüssel in `--settings` oder Name der Variable; `*` bei der Allowlist, ihr Wert sind die Namen. */
+  /**
+   * Flag, Schlüssel in `--settings` oder Name der Variable; `*` bei der Allowlist, ihr Wert sind die Namen, `present`
+   * erbt die ganze Umgebung (`launchEnvironment` in `environment.ts`).
+   */
   readonly name: string
   readonly default: CallValue
   readonly label: CliCallLabel
@@ -72,8 +76,10 @@ type CallMode = 'pipe' | 'run' | 'terminal'
 export interface CallPath {
   /** `<anbieter>.<weg>` */
   readonly id: string
-  readonly provider: 'claude' | 'antigravity'
+  readonly provider: 'claude' | 'codex' | 'antigravity'
   readonly mode: CallMode
+  /** Nur auf diesen Systemen (`<plattform>-<arch>`, etwa `win32-x64`); sonst `path-unsupported`. Fehlt: überall. */
+  readonly systems?: readonly string[]
   /** Wohin und in welcher Art die Eingabe geht; ohne nimmt der Weg keine (Proben, Kontingent). */
   readonly input?: ComposedInput['kind']
   /** In der Folge der Befehlszeile. */
@@ -99,6 +105,8 @@ export interface PerCall {
   readonly env?: Readonly<Record<string, string>>
   /** Die Hilfe der installierten CLI: Zusatzargumente, die sie nicht nennt, ergeben `flag-unknown`. */
   readonly help?: string
+  /** Das System des Starts (`<plattform>-<arch>`), für Wege mit `systems`. */
+  readonly system?: string
 }
 
 /** Der Aufruf, den der Port startet. Das Programm sucht bisher die Plattform (`provider`), cli-aufrufe/07 den Port. */
@@ -110,6 +118,8 @@ export interface CallPlan {
   /** Zusatz- und Protokollvariablen; die Allowlist wendet die Plattform auf ihre Umgebung an. */
   readonly env: Readonly<Record<string, string>>
   readonly stdin: string
+  /** Die Einträge `rpc` mit Wert als JSON-Text, nur lesend (Codex, Q7); fehlt bei Wegen ohne solche Einträge. */
+  readonly rpc?: Readonly<Record<string, string>>
 }
 
 /** Was ein Anbieter dem Startdienst je Aufruf gibt. */
