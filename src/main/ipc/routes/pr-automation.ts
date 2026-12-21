@@ -1,6 +1,6 @@
 import type { PullRequest } from '../../../shared/pull-requests'
 import type { AbsolutePath } from '../../../shared/brands'
-import { effectiveOptions, type PrOptionResult, type PrOptionRequest } from '../../../shared/autopilot/pr-options'
+import { effectiveOptions, type PrOptionReply, type PrOptionRequest } from '../../../shared/autopilot/pr-options'
 import { readOptions, writeOptions } from '../../autopilot'
 import type { PrBatch, PrRefusal } from '../../../shared/autopilot/pull-request'
 import { relativePath } from '../../../shared/workflow/paths'
@@ -9,7 +9,7 @@ import { createPullRequests, type PrParts } from '../../pull-requests'
 /** Der Nutzer benennt nur den PR. Der Hauptprozess prüft Arbeitskopie, Kontext und Branch beim Start erneut. */
 export function prAutomation(parts: PrParts) {
   const prs = createPullRequests(parts)
-  async function options(root: AbsolutePath, id: string, save?: PrOptionRequest): Promise<PrOptionResult> {
+  async function options(root: AbsolutePath, id: string, save?: PrOptionRequest): Promise<PrOptionReply> {
     const project = await parts.workContexts.projectId(root)
     if (!('value' in project)) return { reason: 'unavailable' }
     const result = await prs.list(root)
@@ -24,7 +24,7 @@ export function prAutomation(parts: PrParts) {
     if ('reason' in result) return refuse('unavailable')
     const pr = result.value.items.find((p) => p.id === id)
     if (!available(pr)) return refuse('blocked')
-    if (!pr.contextId || !pr.branch || !pr.worktree) return refuse('wrongBranch')
+    if (!assigned(pr)) return refuse('wrongBranch')
     const { contextId, branch, worktree } = pr
     if (!(await active(parts, root, contextId))) return refuse('inactive')
     const denied = batch && (await admission(parts, root, batch))
@@ -68,6 +68,10 @@ async function admission(parts: PrParts, root: AbsolutePath, batch: PrBatch) {
 
 function refuse(reason: PrRefusal['reason']): PrRefusal {
   return { reason }
+}
+
+function assigned(pr: PullRequest): pr is PullRequest & { contextId: string; branch: string; worktree: string } {
+  return !!pr.contextId && !!pr.branch && !!pr.worktree
 }
 
 function available(pr?: PullRequest): pr is PullRequest {

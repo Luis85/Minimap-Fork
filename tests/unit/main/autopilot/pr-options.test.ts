@@ -1,9 +1,9 @@
 import { describe, it, expect } from 'vitest'
 import { memoryAppData } from '@tests/fakes/app-data'
 import { readOptions, writeOptions } from '@src/main/autopilot/pr-options'
-import { effectiveOptions, prDefaults, type PrOptionResult } from '@src/shared/autopilot/pr-options'
+import { effectiveOptions, prDefaults, type PrOptionReply } from '@src/shared/autopilot/pr-options'
 
-function policy(result: PrOptionResult) {
+function policy(result: PrOptionReply) {
   if ('reason' in result) throw Error(result.reason)
   return effectiveOptions(result.value)
 }

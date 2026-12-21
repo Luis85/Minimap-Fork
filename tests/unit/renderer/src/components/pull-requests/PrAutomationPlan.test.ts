@@ -1,9 +1,34 @@
-import { mount } from '@vue/test-utils'
+import { mount, flushPromises } from '@vue/test-utils'
 import { describe, it, expect } from 'vitest'
 import PrAutomationPlan from '@src/renderer/src/components/pull-requests/PrAutomationPlan.vue'
 import PrRemoteDiscussion from '@src/renderer/src/components/pull-requests/PrRemoteDiscussion.vue'
 import type { PullRequest } from '@src/shared/pull-requests'
 
+import { createPinia } from 'pinia'
+import { fakeApi } from '@tests/unit/api-module'
+import { contract } from '@src/shared/contract'
+import { prDefaults } from '@src/shared/autopilot/pr-options'
+import PrOptionsEditor from '@src/renderer/src/components/pull-requests/PrOptionsEditor.vue'
+const pr: PullRequest = {
+  id: '1',
+  title: 'PR',
+  description: 'Lokal',
+  stage: 'design',
+  owner: null,
+  branch: 'feature',
+  base: 'main',
+  contextId: null,
+  worktree: null,
+  local: true,
+  closed: false,
+  merged: false,
+  approval: null,
+  github: null,
+  tickets: [],
+  notes: [],
+  blockers: [],
+  favorite: false
+}
 describe('Vorbereitung eines PR-Auftrags', () => {
   it('sperrt die Vorschau, berücksichtigt das Budget und übergibt nur die gewählte Fassung', async () => {
     const binding = { id: 'pr', branch: 'feature', contextId: 'work', head: 'abc' }
@@ -24,27 +49,27 @@ describe('Vorbereitung eines PR-Auftrags', () => {
     ])
     view.unmount()
   })
+  it('übergibt nur die gespeicherten PR-Schritte als Entwurf, ohne einen Agenten zu starten', async () => {
+    const value = { revision: 0, contextId: null, project: prDefaults, context: null, pr: null }
+    fakeApi().answer(contract.autopilot.prOptions, () => ({ value }))
+    fakeApi().answer(contract.autopilot.savePrOptions, (input) => ({
+      value: { ...value, revision: 1, pr: input.options }
+    }))
+    const editor = mount(PrOptionsEditor, { props: { pr, busy: false }, global: { plugins: [createPinia()] } })
+    await flushPromises()
+    expect(editor.emitted('prepare')).toBeUndefined()
+    await editor.get('select').setValue('pr')
+    await editor.findAll('input[type=checkbox]')[1]!.setValue(true)
+    await editor.get('form').trigger('submit')
+    await flushPromises()
+    await editor.get('section > button').trigger('click')
+    const text = editor.emitted('prepare')?.[0]?.[0]
+    expect(text).toContain('Ergänzung der PR-Beschreibung')
+    expect(text).not.toContain('Formuliere eine Prüfanfrage')
+    expect(text).toContain('Kein Push')
+    editor.unmount()
+  })
   it('bereitet eine Antwort oder Beschreibung ausschließlich als Vorschau vor', async () => {
-    const pr: PullRequest = {
-      id: '1',
-      title: 'PR',
-      description: 'Lokal',
-      stage: 'design',
-      owner: null,
-      branch: 'feature',
-      base: 'main',
-      contextId: null,
-      worktree: null,
-      local: true,
-      closed: false,
-      merged: false,
-      approval: null,
-      github: null,
-      tickets: [],
-      notes: [],
-      blockers: [],
-      favorite: false
-    }
     const remote = {
       login: 'Ada',
       description: 'GitHub',

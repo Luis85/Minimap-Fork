@@ -40,21 +40,21 @@ watch(scope, () => {
   status.value = undefined
   reset()
 })
+function submit(id: string, contextId: string | null, save: PrOptions | null) {
+  return pilot.savePrOptions({
+    id,
+    contextId,
+    scope: scope.value,
+    revision: view.value?.revision ?? 0,
+    options: save ? { ...save } : null
+  })
+}
 async function load(save?: PrOptions | null) {
   const { id, contextId } = props.pr
   writing.value = true
   status.value = undefined
   try {
-    const result =
-      save === undefined
-        ? await pilot.prOptions(id)
-        : await pilot.savePrOptions({
-            id,
-            contextId,
-            scope: scope.value,
-            revision: view.value?.revision ?? 0,
-            options: save ? { ...save } : null
-          })
+    const result = save === undefined ? await pilot.prOptions(id) : await submit(id, contextId, save)
     if (id !== props.pr.id || contextId !== props.pr.contextId) return
     if ('reason' in result) {
       status.value = result.reason
@@ -94,48 +94,52 @@ function prepare() {
 }
 </script>
 <template>
-  <details>
-    <summary>{{ m.settings }} · {{ m[policy.mode] }}</summary>
-    <form v-if="view" @submit.prevent="load(draft)">
-      <fieldset :disabled="disabled">
-        <label
-          >{{ m.scope }}
-          <select v-model="scope">
-            <option v-for="name in scopes" :key="name" :value="name" :disabled="name === 'context' && !pr.contextId">
-              {{ m[name] }}
-            </option>
-          </select></label
-        >
-        <span v-if="!settings">{{ m.inherited }}</span>
-        <label
-          >{{ m.mode
-          }}<select v-model="draft.mode">
-            <option v-for="name in prModes" :key="name" :value="name">{{ m[name] }}</option>
-          </select></label
-        >
-        <label
-          >{{ m.parallel }}
-          <input type="number" min="1" :max="limits.parallel" v-model.number="draft.parallel" required
-        /></label>
-        <label
-          >{{ m.startMinutes }}
-          <input type="number" min="1" :max="limits.startMinutes" v-model.number="draft.startMinutes" required
-        /></label>
-        <label v-for="step in prSteps" :key="step"><input type="checkbox" v-model="draft[step]" /> {{ m[step] }}</label>
-        <div class="pr-row">
-          <button class="button" type="submit">{{ m.save }}</button>
-          <button class="button quiet" type="button" @click="load(null)">{{ m.reset }}</button>
-        </div>
-      </fieldset>
-    </form>
-  </details>
-  <p v-if="status" role="status">
-    {{ m[status] }}
-    <button class="button quiet" v-if="status !== 'saved'" @click="load()" :disabled="disabled">
-      {{ t.pullRequests.refresh }}
-    </button>
-  </p>
-  <button v-if="steps.length" class="button" :disabled="disabled" @click="prepare">{{ m.prepare }}</button>
+  <section>
+    <details>
+      <summary>{{ m.settings }} · {{ m[policy.mode] }}</summary>
+      <form v-if="view" @submit.prevent="load(draft)">
+        <fieldset :disabled="disabled">
+          <label
+            >{{ m.scope }}
+            <select v-model="scope">
+              <option v-for="name in scopes" :key="name" :value="name" :disabled="name === 'context' && !pr.contextId">
+                {{ m[name] }}
+              </option>
+            </select></label
+          >
+          <span v-if="!settings">{{ m.inherited }}</span>
+          <label
+            >{{ m.mode
+            }}<select v-model="draft.mode">
+              <option v-for="name in prModes" :key="name" :value="name">{{ m[name] }}</option>
+            </select></label
+          >
+          <label
+            >{{ m.parallel }}
+            <input type="number" min="1" :max="limits.parallel" v-model.number="draft.parallel" required
+          /></label>
+          <label
+            >{{ m.startMinutes }}
+            <input type="number" min="1" :max="limits.startMinutes" v-model.number="draft.startMinutes" required
+          /></label>
+          <label v-for="step in prSteps" :key="step"
+            ><input type="checkbox" v-model="draft[step]" /> {{ m[step] }}</label
+          >
+          <div class="pr-row">
+            <button class="button" type="submit">{{ m.save }}</button>
+            <button class="button quiet" type="button" @click="load(null)">{{ m.reset }}</button>
+          </div>
+        </fieldset>
+      </form>
+    </details>
+    <p v-if="status" role="status">
+      {{ m[status] }}
+      <button class="button quiet" v-if="status !== 'saved'" @click="load()" :disabled="disabled">
+        {{ t.pullRequests.refresh }}
+      </button>
+    </p>
+    <button v-if="steps.length" class="button" :disabled="disabled" @click="prepare">{{ m.prepare }}</button>
+  </section>
 </template>
 <style scoped>
 fieldset {

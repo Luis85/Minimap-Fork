@@ -33,7 +33,7 @@ export const prOptionRequest = v.object({
   options: v.nullable(prOptionsSchema)
 })
 export type PrOptionRequest = v.InferOutput<typeof prOptionRequest>
-export const prOptionView = v.object({
+const prOptionView = v.object({
   revision,
   contextId: v.nullable(id),
   project: prOptionsSchema,
@@ -45,7 +45,7 @@ export const prOptionResult = v.union([
   v.object({ value: prOptionView }),
   v.object({ reason: v.picklist(['unavailable', 'stale']) })
 ])
-export type PrOptionResult = v.InferOutput<typeof prOptionResult>
+export type PrOptionReply = v.InferOutput<typeof prOptionResult>
 
 /** Lokale Überschreibungen dürfen das übergeordnete Ressourcenbudget nur einschränken. */
 export function effectiveOptions(view: PrOptionView): PrOptions {
