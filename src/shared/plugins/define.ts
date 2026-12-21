@@ -13,7 +13,7 @@ import type { OverviewAreaId } from '../key-catalog'
 import type { RibbonIcon, SearchIcon } from '../search-icon'
 
 /** Ein Bereich des Vertrags: Name des Eintrags → Eintrag. */
-export type ContractArea = Readonly<Record<string, Entry>>
+type ContractArea = Readonly<Record<string, Entry>>
 
 /** Ein Teil des Katalogs: Text, Funktion oder tiefer. */
 export type CatalogPart = Readonly<Record<string, unknown>>
