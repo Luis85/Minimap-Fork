@@ -127,7 +127,7 @@ export function grillingAnswersOf(payload: unknown): GrillingAnswer[] | undefine
 }
 
 /** Die Werte je Schritt zu einer gesendeten Antwort, für die Vorschau nach dem Senden: Option oder eigener Text. */
-export function grillingValuesOf(answers: readonly GrillingAnswer[]): ComposeValues {
+function grillingValuesOf(answers: readonly GrillingAnswer[]): ComposeValues {
   return Object.fromEntries(
     answers.map((answer) => [answer.stepId, 'optionId' in answer ? answer.optionId : answer.text])
   )

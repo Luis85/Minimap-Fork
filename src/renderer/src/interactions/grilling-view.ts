@@ -66,7 +66,7 @@ export function answersOfValues(frame: GrillingFrame, values: ComposeValues): Gr
 }
 
 /** Die Vorschau der Antworten: Name und Antwort je Schritt, mit Kommentar; ohne Antworten keine. */
-export function grillingPreviewOf(
+function grillingPreviewOf(
   frame: GrillingFrame,
   words: InteractionMessages,
   answers: readonly GrillingAnswer[]

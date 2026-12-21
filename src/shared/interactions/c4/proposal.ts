@@ -84,7 +84,7 @@ export function rebaseProposal(
 }
 
 /** Die Gründe, die die Übernahme als Wort nennt; jeder andere Grund des Hauptprozesses ist `other`. */
-export const C4_ADOPT_REASONS = ['conflict', 'closed', 'expired', 'unsupported', 'invalid_input', 'other'] as const
+const C4_ADOPT_REASONS = ['conflict', 'closed', 'expired', 'unsupported', 'invalid_input', 'other'] as const
 export type C4AdoptReason = (typeof C4_ADOPT_REASONS)[number]
 
 /** Ein Grund der Übernahme aus der geschlossenen Menge. */

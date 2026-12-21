@@ -29,7 +29,7 @@ const NOT_TYPED = ['button', 'checkbox', 'radio', 'submit', 'reset', 'range', 'c
  * Feld oder einem bearbeitbaren Element, sobald dort Text steht. Ein leeres Feld (etwa der leere Composer einer
  * Session) hält das Öffnen nicht auf; das Kürzel prüft strenger (`inTextField`).
  */
-export function typingIn(element: Element | null): boolean {
+function typingIn(element: Element | null): boolean {
   if (!inTextField(element)) return false
   if (element.classList.contains('xterm-helper-textarea')) return true
   if (element.isContentEditable) return (element.textContent ?? '') !== ''
@@ -40,7 +40,7 @@ export function typingIn(element: Element | null): boolean {
  * Liegt der Fokus in einem Textfeld, auch einem leeren, oder im Terminal? Dann nimmt das Kürzel die Taste nicht
  * (Q60, bedienung.md „Keine Übernahme von Tastendrücken aus Textfeldern“).
  */
-export function inTextField(element: Element | null): element is HTMLElement {
+function inTextField(element: Element | null): element is HTMLElement {
   if (!(element instanceof HTMLElement)) return false
   if (element.isContentEditable || element instanceof HTMLTextAreaElement) return true
   return element instanceof HTMLInputElement && !NOT_TYPED.includes(element.type)
