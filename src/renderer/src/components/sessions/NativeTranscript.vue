@@ -2,7 +2,7 @@
 import { computed, ref } from 'vue'
 import { api } from '../../app/api'
 import NativeMessage from './NativeMessage.vue'
-import { renderMessageMarkdown } from '../../preview/markdown'
+import { renderMessageMarkdown, type LinkReferences } from '../../preview/markdown'
 import { currentLanguage, useMessages } from '../../composables/use-i18n'
 import { grouped, type NativeRow } from '../../sessions/native-timeline'
 import NativeActivity from './NativeActivity.vue'
@@ -41,9 +41,9 @@ const folder = computed(() => props.cwd ?? environment.environment?.path)
 const editing = ref(false)
 const messages = useMessages()
 const t = computed(() => messages.value.nativeChat)
-function renderBlock(text: string) {
+function renderBlock(text: string, references?: LinkReferences) {
   try {
-    return inertHtml(renderMessageMarkdown(text, currentLanguage()))
+    return inertHtml(renderMessageMarkdown(text, currentLanguage(), references))
   } catch {
     return undefined
   }

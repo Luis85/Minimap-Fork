@@ -35,9 +35,9 @@ beforeEach(() => {
 })
 afterEach(() => vi.unstubAllGlobals())
 
-function mountView(pinia?: Pinia) {
+function mountView(pinia?: Pinia, shown: FrameItem = item) {
   const api = createFakeApi()
-  api.answer(interactions.items, () => [item])
+  api.answer(interactions.items, () => [shown])
   api.answer(interactions.open, ({ interactionId }) => ({ tabId: `g-${interactionId}` }))
   const mounted = mountWithApp(DecisionsView, { api, ...(pinia && { pinia }) })
   useInteractionsStore().follow()
@@ -83,4 +83,26 @@ it('vergisst den Rücksprung, wenn die Seite anders verlassen wird, und einen al
   store.returnTo = { sessionId: sid('s1'), interactionId: 'i1' }
   wrapper.unmount()
   expect(store.returnTo).toBeUndefined()
+})
+
+// Kriterium 1: Aus dem Chat geöffnet zeigt die Großansicht dieselbe Frage mit ihrer Auswahl in der Vorschau und
+// ihrer Markierung, neben „Zur Session“.
+it('zeigt aus dem Chat geöffnet die Auswahl und die Markierung der Frage', async () => {
+  const marked: FrameItem = {
+    ...item,
+    question: { ...item.question, options: [...item.question.options, { id: 'b', label: 'Kopfleiste' }] },
+    draft: 'b',
+    annotations: [{ eventId: 'm1', version: 1, anchor: { kind: 'page' }, comment: 'Zu schmal' }]
+  }
+  const { wrapper } = mountView(undefined, marked)
+  useSessionsStore().sessions = [session({ id: 's1', kind: 'native' })]
+  const store = useInteractionsStore()
+  store.choose('i1')
+  store.returnTo = { sessionId: sid('s1'), interactionId: 'i1' }
+  await flushPromises()
+  expect(wrapper.get('header button').text()).toContain('Zur Session')
+  expect(wrapper.get('.preview .preview-value').text()).toBe('Kopfleiste')
+  const markers = wrapper.get('[data-test="markers"]')
+  expect(markers.text()).toContain('Zu schmal')
+  expect(markers.text()).toContain('Version 1')
 })

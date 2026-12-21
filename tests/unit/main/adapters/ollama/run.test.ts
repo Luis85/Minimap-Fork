@@ -66,4 +66,23 @@ describe('Überlegung eines Ollama-Laufs', () => {
     expect(await run).toEqual({ kind: 'interrupted' })
     expect(shape(events)).toEqual(['reasoning:', 'reasoning:Erst'])
   })
+
+  it('schneidet die Überlegung an der Grenze des Antworttexts ab, ohne den Lauf zu beenden', async () => {
+    const { run, events } = setup(
+      [
+        { kind: 'thinking', text: 'x'.repeat(150000) },
+        { kind: 'thinking', text: 'y'.repeat(150000) },
+        { kind: 'thinking', text: 'z' },
+        { kind: 'text', text: '4' }
+      ],
+      done
+    )
+    expect(await run).toEqual({ kind: 'completed' })
+    const texts = events.flatMap((event) => (event.kind === 'reasoning' ? [event.text] : []))
+    expect(texts.every((text) => text.length <= 100000)).toBe(true)
+    expect(texts.join('').length).toBe(256 * 1024)
+    expect(texts.join('')).not.toContain('z')
+    expect(texts.at(-1)).toBe('')
+    expect(shape(events).at(-1)).toBe('text-delta:4')
+  })
 })

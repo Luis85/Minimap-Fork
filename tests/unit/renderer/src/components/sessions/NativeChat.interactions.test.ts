@@ -5,6 +5,7 @@ import { flushPromises } from '@vue/test-utils'
 import * as v from 'valibot'
 import { afterEach, expect, it, vi } from 'vitest'
 import { mountWithApp } from '@tests/unit/mount'
+import { interactions as interactionContract } from '@src/shared/contract/interactions'
 import { conversation } from '@src/shared/contract/native'
 import type { FrameItem } from '@src/shared/interactions/frame'
 import NativeChat from '@src/renderer/src/components/sessions/NativeChat.vue'
@@ -266,6 +267,33 @@ it('nimmt einer Eingabe den Fokus nicht, wenn eine neue Seite im Gespräch eintr
   await flushPromises()
   expect(wrapper.find('[data-interaction="layout-choice"]').exists()).toBe(true)
   expect(document.activeElement).toBe(field.element)
+})
+
+// Kriterium 1: Antworten und Ablehnen gehen aus der Karte im Chat, gebunden an ID und gezeigte Fassung, ohne Wechsel
+// in die Übersicht und ohne Nachricht an die Session.
+it('beantwortet und lehnt eine Interaktion direkt aus der Chat-Karte ab, gebunden an ID und Fassung', async () => {
+  const { draft: _draft, ...rest } = decision
+  const second: FrameItem = { ...rest, interactionId: 'theme-choice', version: 4, title: 'Farbschema' }
+  const { wrapper, api, start, store, pinia } = await open(free, [decision, second])
+  // Über den Vertrag: Anfrage und Antwort werden gegen ihre Schemas geprüft.
+  api.answer(interactionContract.send, (request) => ({
+    ...(store.items.find((one) => one.interactionId === request.interactionId) ?? decision),
+    state: request.action === 'decline' ? 'declined' : 'answered'
+  }))
+  await button(card(wrapper, 'layout-choice'), 'Senden').trigger('click')
+  await flushPromises()
+  await button(card(wrapper, 'theme-choice'), 'Ablehnen').trigger('click')
+  await flushPromises()
+  expect(api.interactions.send.mock.calls.map(([request]) => request)).toEqual([
+    expect.objectContaining({ interactionId: 'layout-choice', version: 2, action: 'send', optionId: 'top' }),
+    expect.objectContaining({ interactionId: 'theme-choice', version: 4, action: 'decline' })
+  ])
+  expect(store.items.map((one) => one.state)).toEqual(['answered', 'declined'])
+  // Erledigt verlassen beide das Ende des Verlaufs; offen bleibt nichts zum erneuten Senden.
+  expect(wrapper.find('[data-interaction]').exists()).toBe(false)
+  expect(store.chosen).toBeUndefined()
+  expect(useViewStore(pinia).page).not.toBe('decisions')
+  expect(start).not.toHaveBeenCalled()
 })
 
 it('öffnet die Großansicht mit derselben Frage und merkt den Rücksprung in die Session', async () => {
