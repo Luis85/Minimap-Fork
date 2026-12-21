@@ -8,6 +8,7 @@ import type { StartCause } from '../../autopilot/unattended-start'
 
 export const autopilot = {
   name: 'Autopilot',
+  syncProblem: { offline: 'offline', dirty: 'ungespeicherte Änderungen', diverged: 'auseinandergelaufen' },
   /** Der Schalter als Wort: im Knopf „Autopilot aus“, im Untertitel „aus“ bzw. „an“. */
   off: 'aus',
   on: 'an',

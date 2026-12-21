@@ -431,7 +431,9 @@ interface StuckEntry {
  * `selectionOffer`: Es gibt noch eine lokale Auswahl (alte Regel Q3); der
  * Dialog bietet einmal „Auswahl ins Repo übernehmen“ an (always-on-agents/20, Q109).
  */
+export const SYNC_PROBLEMS = ['offline', 'diverged', 'dirty'] as const
 export interface AutopilotState {
+  syncProblem?: (typeof SYNC_PROBLEMS)[number] | undefined
   known: boolean
   on: boolean
   paused?: AutopilotPause | undefined

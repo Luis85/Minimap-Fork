@@ -45,6 +45,8 @@ export interface AutopilotConfig {
   on: boolean
   /** Wie viele Sessions mit Status *läuft* der Autopilot zugleich hält (Q8): 1 bis `MAX_CONCURRENCY`. */
   concurrency: number
+  /** Ohne Wert nur vor jedem Abholen (Q89). */
+  fetchMinutes?: number | undefined
   /** Die gewählte Vorlage je Einstieg (Q26). */
   templates: AutopilotTemplates
   /** Ohne Wert der Standardanbieter (`DEFAULT_PROVIDER_ID`). */
@@ -58,6 +60,8 @@ export interface AutopilotConfig {
 
 /** Höchstens so viele Sessions zugleich (Q8). */
 export const MAX_CONCURRENCY = 4
+export const DEFAULT_FETCH_MINUTES = 5
+export const fetchMinutesSchema = v.pipe(v.number(), v.integer(), v.minValue(1), v.maxValue(35791))
 
 /** Ab Werk: aus, eine Session zur Zeit, aus „Bereit“, alle Features, Standardvorlagen (Q1, Q3, Q8). */
 export const DEFAULT_AUTOPILOT: AutopilotConfig = {
@@ -88,6 +92,7 @@ export const scopeSchema = v.variant('kind', [
  * Wert fällt auf die Vorgabe zurück, statt die Antwort an den Dialog scheitern zu lassen.
  */
 const storedConfig = v.object({
+  fetchMinutes: orUndefined(fetchMinutesSchema),
   trigger: orUndefined(nameSchema),
   scope: orUndefined(scopeSchema),
   on: orUndefined(v.boolean()),
@@ -112,6 +117,7 @@ export function readAutopilotConfig(stored: unknown): AutopilotConfig {
   const ticket = templates?.['auto-ticket']
   const bug = templates?.['auto-bug-ticket']
   return {
+    ...(parsed.output.fetchMinutes && { fetchMinutes: parsed.output.fetchMinutes }),
     trigger: trigger ?? DEFAULT_AUTOPILOT.trigger,
     scope: scope ?? DEFAULT_AUTOPILOT.scope,
     on: on ?? DEFAULT_AUTOPILOT.on,

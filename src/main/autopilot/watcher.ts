@@ -63,6 +63,7 @@ import type { WorkflowConfig, WorkflowSnapshot } from '../../shared/workflow/mod
 import type { Logger } from '../ports/logger'
 import type { Connection } from '../ports/connection'
 import type { AutopilotStore } from './autopilot-store'
+import { syncSchedule, type SyncResult } from './sync'
 import type { RunsStore } from './runs-store'
 
 /** So lange sammelt der Wächter Meldungen, bevor er liest. */
@@ -72,6 +73,7 @@ const COLLECT_MS = 150
 export interface AutopilotDependencies {
   /** Der Start ohne Klick (always-on-agents/03). */
   start(environmentPath: AbsolutePath, ticket: string, settings: TicketStartSettings): Promise<UnattendedStartOutcome>
+  sync?(root: AbsolutePath): Promise<SyncResult>
   store: AutopilotStore
   /** Der Verlauf der Läufe (always-on-agents/07). */
   runs: RunsStore
@@ -125,6 +127,7 @@ interface Folder {
   on: boolean
   /** Der Fingerabdruck der Sessions der letzten Lesung oder Meldung; `undefined` vor der ersten. */
   print: string | undefined
+  readonly sync: ReturnType<typeof syncSchedule>
   readonly follower: Follower
   state: AutopilotView | undefined
   sent: string
@@ -205,7 +208,7 @@ export function createAutopilot(deps: AutopilotDependencies) {
   function show(environmentPath: AbsolutePath, found: AutopilotState): void {
     const folder = folders.get(keyOf(environmentPath))
     if (!folder) return
-    const state = withRuns(environmentPath, found)
+    const state = withRuns(environmentPath, { ...found, syncProblem: folder.sync.problem() })
     folder.state = state
     const text = JSON.stringify(state)
     if (text === folder.sent) return
@@ -221,7 +224,7 @@ export function createAutopilot(deps: AutopilotDependencies) {
   }
 
   /** Entscheidet nach einer Lesung: Gedächtnis aufräumen, starten, Stand melden. */
-  function decide(environmentPath: AbsolutePath, found: Look | undefined): void {
+  function decide(environmentPath: AbsolutePath, found: Look | undefined, synced: boolean): void {
     const config = store.config(environmentPath)
     let memory = store.memory(environmentPath)
     const starts = startsOf(environmentPath)
@@ -272,7 +275,16 @@ export function createAutopilot(deps: AutopilotDependencies) {
       store.saveMemory(environmentPath, memory)
     }
     const facts = { queue, config, memory, starting, settling, waiting, running, reserved }
-    for (const ticket of ticketsToStart(facts)) {
+    const candidates = ticketsToStart(facts)
+    for (const ticket of candidates) {
+      if (deps.sync && folder) {
+        if (!synced) {
+          folder.sync.request()
+          break
+        }
+        if (folder.sync.problem() === 'offline') break
+        synced = false
+      }
       const settings = selectedSettings(ticket, queue, config, () => currentQueue(environmentPath))
       if (settings) void launch(environmentPath, ticket, { manual: false, settings })
     }
@@ -285,7 +297,10 @@ export function createAutopilot(deps: AutopilotDependencies) {
   function saveConfig(environmentPath: AbsolutePath, config: AutopilotConfig): void {
     store.saveConfig(environmentPath, config)
     const folder = folders.get(keyOf(environmentPath))
-    if (folder) folder.on = config.on
+    if (folder) {
+      folder.on = config.on
+      folder.sync.schedule(config)
+    }
     read(environmentPath)
   }
 
@@ -412,12 +427,18 @@ export function createAutopilot(deps: AutopilotDependencies) {
 
   function close(key: string, folder: Folder): void {
     folder.cancelWake?.()
+    folder.sync.close()
     folder.follower.close()
     if (folders.get(key) === folder) folders.delete(key)
   }
 
   function createFolder(environmentPath: AbsolutePath): Folder {
+    const sync = syncSchedule(later, () => read(environmentPath))
+    const config = () => store.config(environmentPath)
+    sync.schedule(config())
+    let synced = false
     return {
+      sync,
       environmentPath,
       pages: new Map(),
       dialogs: new Set(),
@@ -427,9 +448,12 @@ export function createAutopilot(deps: AutopilotDependencies) {
       sent: '',
       failing: false,
       follower: follow<Look | undefined>({
-        read: () => look(environmentPath),
+        read: async () => {
+          synced = await sync.beforeRead(() => deps.sync?.(environmentPath) ?? Promise.resolve({}), config)
+          return look(environmentPath)
+        },
         same: () => false,
-        publish: (found) => decide(environmentPath, found),
+        publish: (found) => decide(environmentPath, found, synced),
         collectMs: deps.collectMs ?? COLLECT_MS,
         // Einmal ins Protokoll, bis eine Lesung gelingt; erst eine Meldung von Board, Worktrees oder eine
         // geänderte Session liest wieder, nicht jede Meldung der Sessions (always-on-agents/12).
