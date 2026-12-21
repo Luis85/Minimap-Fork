@@ -111,7 +111,7 @@ describe('AppRibbon anpassen: gewählter Bereich ausgeblendet', () => {
   it('sind alle ausgeblendet, bleibt Einstellungen erreichbar', async () => {
     const { wrapper } = await ribbon({ ribbonHidden: [...RIBBON_AREAS] })
     expect(areas(wrapper)).toEqual([])
-    expect(wrapper.get('#ribbon-settings').attributes('tabindex')).toBe('0')
+    expect(wrapper.get('#ribbon-imports').attributes('tabindex')).toBe('0')
   })
 })
 
