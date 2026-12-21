@@ -60,6 +60,14 @@ watch(
   { flush: 'post' }
 )
 
+async function openRequest(path: string) {
+  const project = folder.value
+  if (!running.value.has('pull-requests')) return false
+  if (!(await actions.openPage('pullRequests')) || project !== folder.value) return false
+  requests.open(path)
+  return true
+}
+
 async function open(node: MapNode) {
   issue.value = undefined
   const path = node.path
@@ -80,11 +88,7 @@ async function open(node: MapNode) {
       break
     }
     case 'pr': {
-      const project = folder.value
-      if (running.value.has('pull-requests') && (await actions.openPage('pullRequests')) && project === folder.value) {
-        requests.open(path)
-        return
-      }
+      if (await openRequest(path)) return
       break
     }
     case 'idea':

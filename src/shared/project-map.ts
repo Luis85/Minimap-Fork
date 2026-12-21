@@ -59,7 +59,4 @@ export type WorktreeNode = v.InferOutput<typeof worktree>
 export type PrNode = v.InferOutput<typeof pr>
 export type IdeaStatus = IdeaNode['status']
 export type SessionStatus = SessionNode['status']
-export type Provider = SessionNode['provider']
-export type Column = TicketNode['column']
-export type WorktreeState = WorktreeNode['state']
 export type PrState = PrNode['state']
