@@ -118,10 +118,7 @@ describe('Store der Custom-Fragen', () => {
   it('hält jede Frage für sich gesperrt, solange ihre Aktion läuft, auch wenn eine andere vorher endet', async () => {
     const other: FrameItem = { ...item, interactionId: 'i2' }
     const replies = new Map<string, (value: FrameItem) => void>()
-    api.answer(
-      interactions.send,
-      (input) => new Promise<FrameItem>((done) => replies.set(input.interactionId, done))
-    )
+    api.answer(interactions.send, (input) => new Promise<FrameItem>((done) => replies.set(input.interactionId, done)))
     const store = useInteractionsStore()
     const first = store.act(item, 'send')
     const second = store.act(other, 'send')

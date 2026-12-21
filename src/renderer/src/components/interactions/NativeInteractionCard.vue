@@ -164,12 +164,7 @@ onMounted(() => {
       >
         {{ words.decline }}
       </button>
-      <button
-        type="button"
-        class="button quiet small"
-        :disabled="askRefusal !== undefined"
-        @click="ask()"
-      >
+      <button type="button" class="button quiet small" :disabled="askRefusal !== undefined" @click="ask()">
         {{ chat.ask }}
       </button>
       <span v-if="askWord" class="refusal" role="status">{{ chat.ask }} · {{ askWord }}</span>

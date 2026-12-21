@@ -83,7 +83,12 @@ describe('Übergabe im Gespräch: wählbare Ergebnisse und Belege', () => {
     })
     const items = scopeCandidates([page], words, 'de')
     expect(items[0]?.sources).toEqual([
-      { sourceId: 'docs/bericht.pdf', label: 'Jahresbericht', revision: 'v2', location: 'docs/bericht.pdf · Seite 3 von 12' }
+      {
+        sourceId: 'docs/bericht.pdf',
+        label: 'Jahresbericht',
+        revision: 'v2',
+        location: 'docs/bericht.pdf · Seite 3 von 12'
+      }
     ])
     const text = scopeText(items, ['m-1'], words)
     expect(text).toContain('Quelle: Jahresbericht · Revision v2 · docs/bericht.pdf · Seite 3 von 12')
