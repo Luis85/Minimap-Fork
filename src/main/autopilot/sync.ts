@@ -1,4 +1,3 @@
-import { remoteClaims, type PullLinks } from './remote-claims'
 import type { RemoteClaim } from '../../shared/autopilot/queue'
 import type { AutopilotConfig } from '../../shared/autopilot/config'
 import type { AutopilotState } from '../../shared/autopilot/watch'
@@ -29,7 +28,8 @@ export async function advance(git: GitCli, root: string, commit?: string) {
   return undefined
 }
 
-export async function synchronize(git: GitCli, root: string, links?: PullLinks): Promise<SyncResult> {
+type ReadClaims = (git: GitCli, root: string, remote: string, base: string) => Promise<RemoteClaim[] | undefined>
+export async function synchronize(git: GitCli, root: string, readClaims: ReadClaims): Promise<SyncResult> {
   const refs = output(await git.upstream(root))
   if (refs === undefined) return { problem: 'offline' }
   const branch = tracked(refs)
@@ -41,7 +41,7 @@ export async function synchronize(git: GitCli, root: string, links?: PullLinks):
   const before = output(await git.head(root))
   const problem = await advance(git, root)
   const after = problem ? undefined : output(await git.head(root))
-  const claims = await remoteClaims(git, root, remote, branch?.split('\0')[1]?.slice('refs/heads/'.length) ?? '', links)
+  const claims = await readClaims(git, root, remote, branch?.split('\0')[1]?.slice('refs/heads/'.length) ?? '')
   return claims
     ? { remote, problem, claims, advanced: !!before && !!after && before !== after }
     : { problem: 'offline' }

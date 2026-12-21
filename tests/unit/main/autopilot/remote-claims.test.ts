@@ -1,3 +1,4 @@
+import { remoteClaims } from '@src/main/git/remote-claims'
 import { remotePulls } from '@src/main/adapters/git-cli/publish-github'
 import { writeFile } from 'node:fs/promises'
 import { expect, it } from 'vitest'
@@ -27,8 +28,8 @@ it('erkennt im zweiten Klon den Anspruch bis zum Squash-Merge', async () => {
   await writeFile(repo + '/../peer/work', 'Text')
   await git('-C', '../peer', 'add', 'work')
   await git('-C', '../peer', ...commit)
-  expect((await synchronize(cli, repo)).claims).toMatchObject([{ branch, feature: 'f', number: '01' }])
+  expect((await synchronize(cli, repo, remoteClaims)).claims).toMatchObject([{ branch, feature: 'f', number: '01' }])
   await git('merge', '--squash', 'team/' + branch)
   await git(...commit, '-m', 'Squash')
-  expect((await synchronize(cli, repo)).claims).toEqual([])
+  expect((await synchronize(cli, repo, remoteClaims)).claims).toEqual([])
 })

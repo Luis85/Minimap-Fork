@@ -3,9 +3,9 @@ import { commitCountOf } from '../../shared/git/worktree-output'
 import { ownerOfBranch } from '../../shared/git/worktrees'
 import type { RemoteClaim } from '../../shared/autopilot/queue'
 import type { GitCli } from '../ports/git-cli'
-import { matchesSquash } from '../git/worktree-list'
+import { matchesSquash } from './worktree-list'
 
-export type PullLinks = (url: string, base: string) => Promise<Map<string, string>>
+type PullLinks = (url: string, base: string) => Promise<Map<string, string>>
 
 /** Nach dem Holen nur den Stand des Upstreams lesen. Bei unklarer Zusammenführung bleibt der Anspruch. */
 export async function remoteClaims(git: GitCli, root: string, remote: string, base: string, links?: PullLinks) {

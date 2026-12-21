@@ -22,7 +22,7 @@ import {
   createRunsStore,
   type UnattendedStart
 } from '../autopilot'
-import type { Worktrees } from '../git'
+import { remoteClaims, type Worktrees } from '../git'
 import type { NativeSessions, Sessions } from '../sessions'
 import { ticketClaim } from '../../shared/autopilot/queue'
 import { sessionLookup } from '../../shared/workflow/board'
@@ -105,7 +105,8 @@ function autopilotOf({
       return issues
     },
     synced: (_root, event) => headless?.synced?.(event),
-    sync: (root) => synchronize(gitCli, root, remotePulls),
+    sync: (root) =>
+      synchronize(gitCli, root, (git, path, remote, base) => remoteClaims(git, path, remote, base, remotePulls)),
     locks,
     start: start.start,
     store: headless ? { ...store, config: () => ({ ...headless.config, on: true }) } : store,
