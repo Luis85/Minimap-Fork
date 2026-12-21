@@ -106,20 +106,25 @@ function followSessions(events: Pick<LocalEvents, 'on'>, store: ReturnType<typeo
 }
 
 function followWorkflows(events: Pick<LocalEvents, 'on'>, store: ReturnType<typeof instances>) {
-  const keyOf = (run: string) => `workflow:${run}`
+  // Wie im Laufjournal gilt die Kennung nur innerhalb der Umgebung.
+  // Alte Folgeereignisse ohne Umgebung lassen sich nicht sicher zuordnen.
+  const keyOf = (environment: AbsolutePath, run: string) => 'workflow:' + JSON.stringify([environment, run])
   return [
     events.on('workflow.run-started', ({ payload }) => {
-      const key = keyOf(payload.run)
+      const key = keyOf(payload.environment, payload.run)
       if (!store.active.has(key)) store.start(key, 'workflow', payload.workflow, payload.environment)
     }),
     events.on('workflow.run-waiting', ({ payload }) => {
-      const row = store.active.get(keyOf(payload.run))
+      if (!payload.environment) return
+      const row = store.active.get(keyOf(payload.environment, payload.run))
       if (row) row.state = 'waiting'
     }),
-    events.on('workflow.run-resumed', ({ payload }) => store.resume(keyOf(payload.run))),
+    events.on('workflow.run-resumed', ({ payload }) => {
+      if (payload.environment) store.resume(keyOf(payload.environment, payload.run))
+    }),
     events.on('workflow.run-ended', ({ payload }) => {
-      if (payload.outcome !== 'rejected')
-        store.reconcile(keyOf(payload.run), payload.outcome === 'unknown' ? 'unknown' : 'ended')
+      if (payload.environment && payload.outcome !== 'rejected')
+        store.reconcile(keyOf(payload.environment, payload.run), payload.outcome === 'unknown' ? 'unknown' : 'ended')
     })
   ]
 }
