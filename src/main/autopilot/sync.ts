@@ -1,3 +1,5 @@
+import { remoteClaims, type PullLinks } from './remote-claims'
+import type { RemoteClaim } from '../../shared/autopilot/queue'
 import type { AutopilotConfig } from '../../shared/autopilot/config'
 import type { AutopilotState } from '../../shared/autopilot/watch'
 import { parseCheckoutStatus } from '../../shared/git/checkout-status'
@@ -6,6 +8,7 @@ import type { GitCli, GitRun } from '../ports/git-cli'
 export interface SyncResult {
   advanced?: boolean
   remote?: string
+  claims?: RemoteClaim[]
   problem?: AutopilotState['syncProblem']
 }
 
@@ -26,7 +29,7 @@ export async function advance(git: GitCli, root: string, commit?: string) {
   return undefined
 }
 
-export async function synchronize(git: GitCli, root: string): Promise<SyncResult> {
+export async function synchronize(git: GitCli, root: string, links?: PullLinks): Promise<SyncResult> {
   const refs = output(await git.upstream(root))
   if (refs === undefined) return { problem: 'offline' }
   const branch = tracked(refs)
@@ -38,13 +41,15 @@ export async function synchronize(git: GitCli, root: string): Promise<SyncResult
   const before = output(await git.head(root))
   const problem = await advance(git, root)
   const after = problem ? undefined : output(await git.head(root))
-  return { remote, problem, advanced: !!before && !!after && before !== after }
+  const claims = await remoteClaims(git, root, remote, branch?.split('\0')[1]?.slice('refs/heads/'.length) ?? '', links)
+  return claims ? { remote, problem, claims,advanced:!!before&&!!after&&before!==after } : { problem: 'offline' }
 }
 
 /** Je Ordner eine Frist. Geholt wird in der seriellen Lesung des Wächters. */
 export function syncSchedule(later: (ms: number, run: () => void) => () => void, read: () => void) {
   let cancel: (() => void) | undefined
   let closed = false
+  let claims: RemoteClaim[] = []
   let pending = false
   let problem: SyncResult['problem']
   function request() {
@@ -60,6 +65,7 @@ export function syncSchedule(later: (ms: number, run: () => void) => () => void,
     cancel = config.on && config.fetchMinutes ? later(config.fetchMinutes * 60000, request) : undefined
   }
   return {
+    claims: () => claims,
     schedule,
     request,
     close: () => {
@@ -72,6 +78,7 @@ export function syncSchedule(later: (ms: number, run: () => void) => () => void,
       pending = false
       const result = await sync()
       if (closed) return false
+      if (result.problem !== 'offline') claims = result.claims ?? []
       problem = result.problem
       schedule(config())
       return true

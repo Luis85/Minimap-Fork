@@ -83,7 +83,7 @@ export interface GitBarCli {
   /** `git for-each-ref --sort=-committerdate --format=<LOCAL_BRANCHES_FORMAT> refs/heads`: lokale Branches mit Upstream, Stand und Worktree (git-integration/11). */
   localBranches(repo: string): Promise<GitRun>
   /** `git for-each-ref --sort=-committerdate --format=<REMOTE_BRANCHES_FORMAT> refs/remotes/origin`: Branches auf origin (git-integration/11). */
-  remoteBranches(repo: string): Promise<GitRun>
+  remoteBranches(repo: string, remote?: string): Promise<GitRun>
 }
 
 /** Der Vergleich einer committeten Datei: der Branch (oder Commit) gegen seine Abzweigung von der Basis. */

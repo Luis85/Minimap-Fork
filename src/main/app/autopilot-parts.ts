@@ -1,3 +1,4 @@
+import { remotePulls } from '../adapters/git-cli/publish-github'
 import type { NativeFolders } from '../ports/native-folders'
 import type { AbsolutePath } from '../../shared/brands'
 /**
@@ -104,7 +105,7 @@ function autopilotOf({
       return issues
     },
     synced: (_root, event) => headless?.synced?.(event),
-    sync: (root) => synchronize(gitCli, root),
+    sync: (root) => synchronize(gitCli, root,remotePulls),
     locks,
     start: start.start,
     store: headless ? { ...store, config: () => ({ ...headless.config, on: true }) } : store,

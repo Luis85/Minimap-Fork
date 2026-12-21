@@ -115,6 +115,18 @@ const autopilotState = schemaOf<AutopilotState>()(
     starting: listed(path),
     pickable: listed(v.object({ ticket: path, worktree: v.optional(path) })),
     held: listed(v.object({ ticket: path, reason: v.picklist(HOLD_REASONS) })),
+    remote: v.optional(
+      listed(
+        v.object({
+          ticket: path,
+          branch: v.string(),
+          url: v.optional(
+            v.pipe(v.string(), v.regex(/^https:\/\/github\.com\/[a-zA-Z0-9-]+\/[a-zA-Z0-9_.-]+\/pull\/\d+$/))
+          ),
+          until: v.number()
+        })
+      )
+    ),
     claimed: listed(v.object({ ticket: path, worktree: path })),
     stuck: listed(
       v.object({

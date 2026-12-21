@@ -203,6 +203,7 @@ export function createAutopilot(deps: AutopilotDependencies) {
     if (snapshot.problem) return undefined
     return {
       owned: ownedWorktrees(worktrees, deps.runs.runs(environmentPath), deps.platform),
+      claims: folders.get(keyOf(environmentPath))?.sync.claims(),
       seenSince,
       workflow,
       snapshot,
@@ -255,7 +256,7 @@ export function createAutopilot(deps: AutopilotDependencies) {
     starts.settling = settling
     const waiting = stillWaiting(starts.waiting, queue, now())
     starts.waiting = waiting
-    wake(environmentPath, [...settling, ...waiting])
+    wake(environmentPath, [...settling, ...waiting, ...(queue.remote ?? [])])
     deps.runs.update(environmentPath, (runs) =>
       observedRuns(runs, {
         workflow,

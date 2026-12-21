@@ -26,7 +26,7 @@ import { orUndefined } from '../util/lenient'
 import { isLiveSession, sessionLookup } from '../workflow/board'
 import { ticketLocation } from '../workflow/markdown'
 import { MAX_CONCURRENCY, type AutopilotConfig, type TriggerColumn } from './config'
-import { isWorkingSession, type AutopilotQueue, type HoldReason } from './queue'
+import { isWorkingSession, type AutopilotQueue, type RemoteTicket, type HoldReason } from './queue'
 import { occupiedSlots } from './slots'
 import {
   failureFacts,
@@ -434,6 +434,7 @@ interface StuckEntry {
  */
 export const SYNC_PROBLEMS = ['offline', 'diverged', 'dirty'] as const
 export interface AutopilotState {
+  remote?: RemoteTicket[] | undefined
   syncProblem?: (typeof SYNC_PROBLEMS)[number] | undefined
   waitingReview?: number | undefined
   runningHeadless?: boolean
@@ -484,6 +485,7 @@ export function watchState(facts: WatchFacts): AutopilotState {
   // Was gerade startet oder gelang, ist nicht hängengeblieben: Seine Session ist nur noch nicht gelistet.
   const busy = new Set([...starting, ...settling.map(({ ticket }) => ticket)])
   const stuck: StuckEntry[] = [
+    ...(queue.expired ?? []).map((ticket) => ({ ticket })),
     ...queue.stuck
       .filter(({ ticket }) => !busy.has(ticket.path))
       .map(({ ticket, worktree, syncProblem }) => {
@@ -505,6 +507,7 @@ export function watchState(facts: WatchFacts): AutopilotState {
   // Gescheitert und blockiert steht unter „Blockiert“, auch außerhalb der Auswahl (Q61).
   const blockedFailures = queue.unpicked.filter(({ ticket, reason }) => reason === 'blocked' && failedOf(ticket.path))
   return {
+    ...(queue.remote && { remote: queue.remote }),
     known: true,
     ...(queue.waitingReview && { waitingReview: queue.waitingReview }),
     on: config.on,

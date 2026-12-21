@@ -454,6 +454,14 @@ describe('Spalte aus der Fassung im Worktree (worktree-management Q10)', () => {
   })
 })
 
+it('hält den fremden Anspruch genau sieben Tage und beachtet den lokalen Worktree', () => {
+  const claims = [{ branch: 'minimap/f/01-test', time: 100, feature: 'f', number: '01' }]
+  const input = { tickets: [ticket('01')], claims, now: 100 + 7 * 86400000 }
+  expect(queue(input)).toMatchObject({ remote: [{ branch: claims[0]?.branch }], pickable: [], stuck: [] })
+  expect(queue({ ...input, now: input.now + 1 })).toMatchObject({ expired: [ticket('01').path], pickable: [] })
+  expect(queue({ ...input, worktrees: [ticketWorktree('01')] }).pickable).toHaveLength(1)
+})
+
 describe('Reihenfolge (Q87)', () => {
   it('folgt den Listen, dann den übrigen Titeln je Epic und zuletzt der Liste ohne Epic', () => {
     const features = [

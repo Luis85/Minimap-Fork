@@ -15,7 +15,7 @@
  * wäre das Ticket abholbar für denselben Worktree, danach bis zur nächsten
  * Statusabfrage hängengeblieben. Solche Tickets nimmt der Wächter selbst aus.
  */
-import { ticketWorktreeAmong } from '../git/worktree-preselect'
+import { ownsTicket, ticketWorktreeAmong } from '../git/worktree-preselect'
 import type { WorktreeView } from '../git/worktrees'
 import type { Session } from '../session'
 import { compareText } from '../util/compare'
@@ -41,8 +41,23 @@ type QueueSession = Pick<Session, 'id' | 'status'> &
 /** Ein Worktree aus `git worktree list`, wie der Beobachter ihn meldet. */
 type QueueWorktree = Pick<WorktreeView, 'path' | 'owner' | 'state' | 'since'>
 
+export interface RemoteClaim {
+  feature: string
+  number: string
+  branch: string
+  time: number
+  url?: string | undefined
+}
+export interface RemoteTicket {
+  ticket: string
+  branch: string
+  url?: string | undefined
+  until: number
+}
 export interface QueueInput {
   issues?: ReadonlyMap<string, 'dirty' | 'diverged'> | undefined
+  claims?: readonly RemoteClaim[] | undefined
+  now?: number
   workflow: WorkflowConfig
   autopilot: Pick<AutopilotConfig, 'trigger'>
   /** Für Epic, Einstellen und die Markierung „Autopilot“ (Q86). */
@@ -120,6 +135,8 @@ type UnpickedTicket = PickableTicket & { reason?: HoldReason }
  */
 export interface AutopilotQueue {
   waitingReview?: number
+  remote?: RemoteTicket[]
+  expired?: string[]
   trigger: TriggerColumn
   pickable: PickableTicket[]
   held: HeldTicket[]
@@ -230,6 +247,17 @@ function ticketState(ticket: Ticket, input: QueueInput, column: string | undefin
   return stateOf(ticket, { input, column, worktree, claim, working })
 }
 
+/** Neuester Anspruch zuerst. Mit Worktree gilt der lokale Stand (Q108). */
+function remoteTicket(input: QueueInput, ticket: Ticket, queue: AutopilotQueue) {
+  if (!input.claims?.length || !isOpenWork(ticket) || ticketWorktreeAmong(input.worktrees, ticket)) return false
+  const claim = input.claims.find(({ feature, number }) => ownsTicket({ kind: 'ticket', feature, number }, ticket))
+  if (!claim) return false
+  const until = claim.time + 7 * 24 * 60 * 60 * 1000 + 1
+  if (until <= (input.now ?? 0)) (queue.expired ??= []).push(ticket.path)
+  else (queue.remote ??= []).push({ ticket: ticket.path, branch: claim.branch, url: claim.url, until })
+  return true
+}
+
 /** Die Warteschlange des Wächters; siehe `AutopilotQueue`. */
 export function autopilotQueue(input: QueueInput): AutopilotQueue {
   const { workflow, autopilot } = input
@@ -243,6 +271,7 @@ export function autopilotQueue(input: QueueInput): AutopilotQueue {
     .filter((ticket) => !features.get(ticket.feature)?.sunset)
     .sort(byQueueOrder(input.features, workflow))
   for (const ticket of tickets) {
+    if (remoteTicket(input, ticket, queue)) continue
     const state = ticketState(ticket, input, column, find)
     if (state) place(queue, ticket, state, isMarked(features.get(ticket.feature)))
   }

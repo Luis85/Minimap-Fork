@@ -2,6 +2,7 @@ import type { AutopilotMessages } from '../de/autopilot'
 
 export const autopilot: AutopilotMessages = {
   name: 'Autopilot',
+  remoteClaim: 'On another computer',
   syncProblem: { offline: 'offline', dirty: 'unsaved changes', diverged: 'diverged' },
   off: 'off',
   on: 'on',
