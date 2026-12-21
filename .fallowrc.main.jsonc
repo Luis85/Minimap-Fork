@@ -147,7 +147,7 @@
       { "from": "workflow", "allow": ["agent-inbox", "lifecycle", "page", "workflows"] },
       // Arbeitsstände (M15): nur Ports, kein anderer Ordner.
       { "from": "work-contexts", "allow": [] },
-      { "from": "pull-requests", "allow": ["work-contexts"] },
+      { "from": "pull-requests", "allow": ["work-contexts", "workflows"] },
       { "from": "studio", "allow": ["page", "providers"] },
       // Der Systemmonitor schickt seinen Stand über `publish` und endet mit dem Fensterbereich (systemmonitor/01);
       // die Terminals nennen ihm ihre Prozessbäume und wohin „Zeigen“ führt (systemmonitor/02). Sein Messen

@@ -143,9 +143,18 @@ export function writeRecord(item: PullRequest, original?: RecordContent) {
     created_at: now,
     claim: { status: 'open', since: null },
     collaborators: [],
-    blocked_by: [],
+
     worktree: null,
     ...original?.meta,
+    blocked_by: item.blockers.map(
+      (ref) =>
+        original?.meta.blocked_by.find((b) => b.ref === ref) ?? {
+          ref,
+          kind: ref.startsWith('#') ? 'pr' : 'other',
+          reason: null,
+          since: now
+        }
+    ),
     id: item.id,
     title: item.title,
     stage: item.stage,

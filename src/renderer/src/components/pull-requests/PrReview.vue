@@ -4,6 +4,8 @@ import type { PullRequest } from '../../../../shared/pull-requests'
 import { useMessages, currentLocale } from '../../composables/use-i18n'
 import { usePullRequestsStore } from '../../stores/pull-requests'
 import { useWorkflowStateStore } from '../../stores/workflow-state'
+import PrChecks from './PrChecks.vue'
+import { passed } from '../../../../shared/pr-checks'
 import { active, nameOf } from '../../pull-requests/list'
 
 const props = defineProps<{ pr: PullRequest }>()
@@ -74,7 +76,15 @@ async function record() {
   const text = draft.value
   const anchor = line.value
   const recordedHead = head.value
-  if (await store.change({ kind: 'note', id: props.pr.id, head: head.value, text: lines.join('\n') })) {
+  if (
+    await store.change({
+      kind: 'note',
+      id: props.pr.id,
+      head: head.value,
+      text: lines.join('\n'),
+      resolved: store.tab === 'review' && ['accept', 'followUp'].includes(verdict.value)
+    })
+  ) {
     if (store.drafts.get(draftKey) === text) store.drafts.delete(draftKey)
     if (store.drafts.get('line:' + draftKey) === anchor) store.drafts.delete('line:' + draftKey)
     if (key.value !== draftKey) return
@@ -122,6 +132,7 @@ function prepare() {
       <summary>{{ m.changes }}</summary>
       <pre>{{ inspection.diff || m.emptyDiff }}</pre>
     </details>
+    <PrChecks :checks="inspection?.workflows ?? []" />
     <details open>
       <summary>{{ m.checks }}</summary>
       <p v-if="!inspection?.checks.length">{{ m.emptyChecks }}</p>
@@ -192,7 +203,9 @@ function prepare() {
       <button
         v-else
         class="button primary"
-        :disabled="busy || !!unresolved || inspection.dirty || !!pr.blockers.length"
+        :disabled="
+          busy || !!unresolved || inspection.dirty || !!pr.blockers.length || !passed(inspection.workflows ?? [])
+        "
         @click="store.change({ kind: 'approve', id: pr.id, head, base: inspection.base })"
       >
         {{ m.approve }}

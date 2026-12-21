@@ -6,13 +6,13 @@
  * Liste lädt, sobald der Bereich zum ersten Mal zu sehen ist. Unter dem Abschnitt der Stände
  * steht die Gruppe der Worktrees mit dem Hauptordner (Ticket 74, D46, ADR 0032), auch ohne Stände.
  */
-import { nextTick, ref, useTemplateRef, watch } from 'vue'
+import { defineAsyncComponent, nextTick, ref, useTemplateRef, watch } from 'vue'
 import { usePluginStates } from '../../composables/use-plugin-states'
 import { useSidebarActions } from '../../composables/use-sidebar-actions'
 import { useWorkContextRows } from '../../composables/use-work-context-rows'
 import { useWorkContextsStore } from '../../stores/work-contexts'
 import SidebarHeading from '../frame/SidebarHeading.vue'
-import WorkContextCreate from './WorkContextCreate.vue'
+const WorkContextCreate = defineAsyncComponent(() => import('./WorkContextCreate.vue'))
 import WorkContextList from './WorkContextList.vue'
 import WorkContextRelink from './WorkContextRelink.vue'
 import WorktreeGroup from './WorktreeGroup.vue'

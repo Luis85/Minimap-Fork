@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
 import type { PullRequest } from '../../../../shared/pull-requests'
+import { passed } from '../../../../shared/pr-checks'
 import { active } from '../../pull-requests/list'
 import { useMessages } from '../../composables/use-i18n'
 import { usePullRequestsStore } from '../../stores/pull-requests'
@@ -15,7 +16,11 @@ const strategy = ref<'squash' | 'merge'>('squash')
 const review = computed(() => store.inspection)
 const approved = computed(() => review.value && props.pr.approval === review.value.head + ':' + review.value.base)
 const mergeBlocked = computed(
-  () => !approved.value || !!props.pr.blockers.length || props.pr.notes.some((n) => !n.resolved)
+  () =>
+    !passed(review.value?.workflows ?? []) ||
+    !approved.value ||
+    !!props.pr.blockers.length ||
+    props.pr.notes.some((n) => !n.resolved)
 )
 watch([review, () => props.pr], () => {
   intent.value = undefined

@@ -8,6 +8,7 @@ import { useWorkContextsStore } from '../../stores/work-contexts'
 import { useWorkflowStateStore } from '../../stores/workflow-state'
 import { active, nameOf, dependencies } from '../../pull-requests/list'
 import PrAutomation from './PrAutomation.vue'
+import PrDependencies from './PrDependencies.vue'
 import PrRemote from './PrRemote.vue'
 import PrSessionHistory from './PrSessionHistory.vue'
 import PrComposer from './PrComposer.vue'
@@ -170,11 +171,13 @@ async function switchTab(tab: (typeof tabs)[number]) {
         {{ m.assign }}
       </button>
     </div>
+    <PrDependencies v-if="pr.local && active(pr)" :pr="pr" />
     <PrIntegration :pr="pr" />
   </section>
   <section v-else-if="store.tab === 'development'">
     <h2>{{ m.worktree }}</h2>
-    <code>{{ pr.worktree || m.unavailable }}</code>
+    <button class="button quiet" v-if="pr.worktree" @click="actions.openWorktree(pr.worktree)">{{ pr.worktree }}</button
+    ><span v-else>{{ m.unavailable }}</span>
     <h2>{{ m.reviewPlan }} · {{ paths.length }}</h2>
     <div v-for="{ path, ticket } in paths" :key="path">
       <button class="pr-entry" v-if="ticket" @click="actions.openTicket(ticket.path)">

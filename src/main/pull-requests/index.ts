@@ -1,4 +1,7 @@
 import type { AbsolutePath } from '../../shared/brands'
+import { changeDependencies } from './dependencies'
+import { prChecks } from './checks'
+import { passed } from '../../shared/pr-checks'
 import { isSafeRefName } from '../../shared/git/ref-name'
 import type {
   PrAction,
@@ -55,8 +58,10 @@ function editable(p: PullRequest, action: PrAction) {
     p.description = action.description
     p.tickets = action.tickets
   } else if (action.kind === 'stage') p.stage = action.stage
-  else if (action.kind === 'assign') p.contextId = action.contextId
-  else return false
+  else if (action.kind === 'assign') {
+    p.assignments = [...(p.assignments ?? []), { from: p.contextId, to: action.contextId, at: Date.now() }]
+    p.contextId = action.contextId
+  } else return false
   p.approval = null
   return true
 }
@@ -72,7 +77,7 @@ function localChange(p: PullRequest, action: PrAction): PrReason | undefined {
   }
   if (action.kind === 'note') {
     if (!action.text.trim()) return 'invalid'
-    p.notes.push({ text: action.text, head: action.head, resolved: false, createdAt: Date.now() })
+    p.notes.push({ text: action.text, head: action.head, resolved: action.resolved ?? false, createdAt: Date.now() })
     p.approval = null
     return
   }
@@ -143,6 +148,7 @@ export function createPullRequests(parts: PrParts) {
     if (action.kind === 'merge') {
       if (p.blockers.length) return { reason: 'blocked' }
       if (!reviewed(p, action)) return { reason: 'unapproved' }
+      if (!passed(await prChecks(parts, w.root, p, action.head))) return { reason: 'blocked' }
     }
     const leases: CheckoutLease[] = []
     try {
@@ -169,6 +175,8 @@ export function createPullRequests(parts: PrParts) {
     if ('reason' in checked) return checked.reason
     if (checked.value.head !== action.head || checked.value.base !== action.base) return 'stale'
     if (checked.value.dirty) return 'dirty'
+    if (!passed(await prChecks(parts, w.root, p, action.head))) return 'blocked'
+    p.approvedAt = Date.now()
     p.approval = action.head + ':' + action.base
   }
 
@@ -183,6 +191,10 @@ export function createPullRequests(parts: PrParts) {
   }
 
   async function apply(w: Workspace, p: PullRequest, action: PrAction): Promise<PrReason | undefined> {
+    if (action.kind === 'dependencies') {
+      const problem = await changeDependencies(p, w.view.items, action.request, w.root, git)
+      return problem ?? saveRecord(w, p)
+    }
     if (action.kind === 'remote') {
       if (!remote.interact) return 'unsupported'
       const request = action.request
@@ -295,7 +307,11 @@ export function createPullRequests(parts: PrParts) {
     inspect: (root: AbsolutePath, id: string) =>
       using<PrInspection>(root, false, async (w) => {
         const pr = w.view.items.find((item) => item.id === id)
-        return pr ? remote.inspect(root, pr) : { reason: 'missing' }
+        if (!pr) return { reason: 'missing' }
+        const result = await remote.inspect(root, pr)
+        if ('reason' in result) return result
+        const workflows = await prChecks(parts, root, pr, result.value.head)
+        return { value: { ...result.value, workflows } }
       }),
     change: (root: AbsolutePath, revision: number, action: PrAction) =>
       using<PrSnapshot>(root, true, (w) => change(w, revision, action)),
