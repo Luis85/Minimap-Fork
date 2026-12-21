@@ -13,7 +13,7 @@ import { interactionLibrary } from '../../../../shared/contract/interaction-libr
 import type { SystemHost } from '../../../host'
 import { messages } from '../../../../shared/i18n/current'
 import { interactions } from '../../../../shared/contract/interactions'
-import { interactionsPlugin } from '../../../../shared/plugins/interactions'
+import { interactionsWithContract } from '../../../../shared/plugins/interactions/contract'
 import type { AppFiles } from '../../../host'
 import type { ConnectionScopes } from '../../../page/connection-scope'
 import { broadcaster } from '../../../page/publish'
@@ -179,7 +179,7 @@ function provideInteractions(parts: InteractionParts, { own }: PluginScope) {
   }
 }
 
-export const interactionsMain = defineMainPlugin(interactionsPlugin, {
+export const interactionsMain = defineMainPlugin(interactionsWithContract, {
   provides: (parts: InteractionParts, _used, scope) => provideInteractions(parts, scope),
   routes: (router, parts: InteractionParts, { provided }) => ({
     interactions: routeInteractions(router, {

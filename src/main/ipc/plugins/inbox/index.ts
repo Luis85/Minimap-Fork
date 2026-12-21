@@ -6,7 +6,7 @@
  */
 import type { AbsolutePath, SessionId } from '../../../../shared/brands'
 import { messages } from '../../../../shared/i18n/current'
-import { inboxPlugin } from '../../../../shared/plugins/inbox'
+import { inboxWithContract } from '../../../../shared/plugins/inbox/contract'
 import {
   createInboxBackground,
   type AppTrayInbox,
@@ -230,7 +230,7 @@ function provideInbox(parts: InboxParts, scope: PluginScope) {
   return { ...services, inboxBackground, contributions }
 }
 
-export const inboxMain = defineMainPlugin(inboxPlugin, {
+export const inboxMain = defineMainPlugin(inboxWithContract, {
   provides: (parts: InboxParts, _used, scope) => provideInbox(parts, scope),
   routes: (router, parts: InboxParts, { provided }) => {
     const services = { ...parts, ...provided }

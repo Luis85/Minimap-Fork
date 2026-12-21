@@ -5,7 +5,6 @@
  * `src/main/ipc/plugins/worktrees/` und `src/renderer/src/plugins/worktrees/`. Anlegen und Vorbereiten von
  * Worktrees für Sessions und Autopilot, der Diff und die Liste der Worktrees (`git.worktrees`) bleiben im Kern.
  */
-import { worktrees } from '../../contract/worktrees'
 import { worktrees as de } from '../../i18n/de/worktrees'
 import { worktrees as en } from '../../i18n/en/worktrees'
 import { definePlugin } from '../define'
@@ -13,7 +12,6 @@ import { definePlugin } from '../define'
 export const worktreesPlugin = definePlugin({
   id: 'worktrees',
   title: (m) => m.worktrees.title,
-  contract: { worktrees },
   messages: { de: { worktrees: de }, en: { worktrees: en } },
   settings: {},
   menuCommands: {},

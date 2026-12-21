@@ -13,7 +13,7 @@ import type { OverviewAreaId } from '../key-catalog'
 import type { RibbonIcon, SearchIcon } from '../search-icon'
 
 /** Ein Bereich des Vertrags: Name des Eintrags → Eintrag. */
-type ContractArea = Readonly<Record<string, Entry>>
+export type ContractArea = Readonly<Record<string, Entry>>
 
 /** Ein Teil des Katalogs: Text, Funktion oder tiefer. */
 export type CatalogPart = Readonly<Record<string, unknown>>
@@ -128,8 +128,12 @@ interface PluginSpec<
   title?(m: M): string
   /** Ohne Angabe eine Kern-Erweiterung; sie behält ihre Namen (Kanäle, Befehls-IDs, Schlüssel). */
   readonly origin?: O
-  /** Bereiche des Vertrags. Kanäle einer Nutzer-Erweiterung beginnen mit `ext.<id>.` (Q20). */
-  readonly contract: C
+  /**
+   * Bereiche des Vertrags. Kanäle einer Nutzer-Erweiterung beginnen mit `ext.<id>.` (Q20). Kern-Erweiterungen
+   * geben ihn nicht hier, sondern mit `withContract` in `<id>/contract.ts`: Ihre Schemas brauchen nur Haupt und
+   * Preload, und die Daten lädt die Oberfläche vor dem ersten Bild (Budget des Einstiegs).
+   */
+  readonly contract?: C
   /** Beide Sprachen Pflicht (Q19); `en` hat die Form von `de`. */
   readonly messages: { readonly de: M; readonly en: NoInfer<M> }
   /** Schema mit Vorgabe je Schlüssel; gespeichert als Schlüssel, bei Nutzer-Erweiterungen als `<id>.<schlüssel>`. */
@@ -171,7 +175,6 @@ export type Plugin = PluginSpec<
 
 export function definePlugin<
   const Id extends string,
-  C extends Readonly<Record<string, ContractArea>>,
   M extends CatalogPart,
   const S extends Readonly<Record<string, v.GenericSchema>>,
   const Cmd extends Readonly<Record<string, PluginMenuCommand<M>>>,
@@ -179,10 +182,26 @@ export function definePlugin<
   const UI extends Readonly<Record<string, PluginUiCommand<M>>>,
   const R extends Readonly<Record<string, PluginRibbonArea<M, keyof P & string>>>,
   const O extends PluginOrigin = 'core',
-  const U extends readonly string[] = readonly []
->(spec: PluginSpec<Id, O, C, M, S, Cmd, P, U, UI, R>): PluginSpec<Id, O, C, M, S, Cmd, P, U, Given<UI>, Given<R>> {
-  return spec as PluginSpec<Id, O, C, M, S, Cmd, P, U, Given<UI>, Given<R>>
+  const U extends readonly string[] = readonly [],
+  C extends Readonly<Record<string, ContractArea>> = Record<never, never>
+>(spec: PluginSpec<Id, O, C, M, S, Cmd, P, U, UI, R>): Defined<Id, O, C, M, S, Cmd, P, U, UI, R> {
+  return spec as Defined<Id, O, C, M, S, Cmd, P, U, UI, R>
 }
+
+/** Was `definePlugin` liefert: Mit Vertrag ist `contract` gesetzt, ohne bleibt es offen (Kern-Erweiterungen). */
+type Defined<
+  Id extends string,
+  O extends PluginOrigin,
+  C extends Readonly<Record<string, ContractArea>>,
+  M extends CatalogPart,
+  S extends Readonly<Record<string, v.GenericSchema>>,
+  Cmd extends Readonly<Record<string, PluginMenuCommand<M>>>,
+  P extends Readonly<Record<string, PluginPage>>,
+  U extends readonly string[],
+  UI extends Readonly<Record<string, PluginUiCommand<M>>>,
+  R extends Readonly<Record<string, PluginRibbonArea<M, keyof P & string>>>
+> = PluginSpec<Id, O, C, M, S, Cmd, P, U, Given<UI>, Given<R>> &
+  ([keyof C] extends [never] ? unknown : { readonly contract: C })
 
 /**
  * Ohne `uiCommands` (oder `ribbonAreas`) bleibt der Parameter bei seiner Schranke (ein Index über `string`); dann
@@ -213,8 +232,17 @@ export function checkPlugin(plugin: Plugin): void {
   ])
     if (!CLI_NAME.test(id)) throw new Error(`plugin-command-id:${plugin.id}:${id}`)
   if (plugin.origin !== 'user') return
-  for (const area of Object.values(plugin.contract))
+  for (const area of Object.values(plugin.contract ?? {}))
     for (const entry of Object.values(area))
       if (!entry.channel.startsWith(`ext.${plugin.id}.`))
         throw new Error(`plugin-channel:${plugin.id}:${entry.channel}`)
 }
+
+/**
+ * Die Daten einer Erweiterung samt ihrem Vertrag. Nur Haupt, Preload und `src/shared/contract/index.ts` nehmen sie
+ * (über `<id>/contract.ts` und `../contracts.ts`); die Oberfläche liest die Daten ohne Vertrag aus `corePlugins`.
+ */
+export const withContract = <P extends Plugin, C extends Readonly<Record<string, ContractArea>>>(
+  plugin: P,
+  contract: C
+) => ({ ...plugin, contract })

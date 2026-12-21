@@ -4,7 +4,7 @@
  * wenn eine Seite das Abo beginnt (Q17), und mit dem Fenster endet sein Abo. Der Dienst gehört dem Bereich der
  * Erweiterung: Abgeschaltet endet jedes Messen, eingeschaltet entsteht ein neuer Dienst (Q11).
  */
-import { systemMonitorPlugin } from '../../../../shared/plugins/system-monitor'
+import { systemMonitorWithContract } from '../../../../shared/plugins/system-monitor/contract'
 import type { ConnectionScopes } from '../../../page/connection-scope'
 import type { Logger } from '../../../ports/logger'
 import type { ProcessMetrics } from '../../../ports/process-metrics'
@@ -25,7 +25,7 @@ interface MonitorParts {
   log: Pick<Logger, 'error'>
 }
 
-export const systemMonitorMain = defineMainPlugin(systemMonitorPlugin, {
+export const systemMonitorMain = defineMainPlugin(systemMonitorWithContract, {
   provides: (parts: MonitorParts, _used, scope) =>
     scope.own(
       createSystemMonitor({

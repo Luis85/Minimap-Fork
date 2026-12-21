@@ -152,7 +152,7 @@
       // `patterns` bleibt neben `autoDiscover`: Ohne Ordner (etwa im Stand vor erweiterungen/05, den `fallow audit --base`
       // liest) gäbe es die Zone sonst nicht, und die Regeln, die sie nennen, wären ungültig. Die Warnung „matched 0 files“
       // für den Namen ohne Ordner ist darum erwartet.
-      { "name": "shared-plugin-list", "patterns": ["src/shared/plugins/index.ts"] },
+      { "name": "shared-plugin-list", "patterns": ["src/shared/plugins/index.ts", "src/shared/plugins/contracts.ts"] },
       { "name": "core-plugin-shared", "patterns": ["src/shared/plugins/*/**"], "autoDiscover": ["src/shared/plugins"] },
       { "name": "shared", "patterns": ["src/shared/**"] },
       { "name": "ports", "patterns": ["src/main/ports/**"] },

@@ -17,7 +17,7 @@ type Intersect<U> = (U extends unknown ? (x: U) => void : never) extends (x: inf
 /** Die Schnittmenge als ein Objekt; aus einer leeren Liste ein leeres. */
 type Merge<U> = [U] extends [never] ? Record<never, never> : { [K in keyof Intersect<U>]: Intersect<U>[K] }
 
-type ContractOf<L extends readonly Plugin[]> = Merge<L[number]['contract']>
+type ContractOf<L extends readonly Plugin[]> = Merge<NonNullable<L[number]['contract']>>
 type MessagesOf<L extends readonly Plugin[]> = Merge<L[number]['messages']['de']>
 
 /** Die Seiten der Liste, distributiv. */
@@ -139,7 +139,7 @@ const named = <V>(list: readonly Plugin[], part: (plugin: Plugin) => readonly (r
 export const contractOf = <L extends readonly Plugin[]>(list: L): ContractOf<L> => {
   list.forEach(checkPlugin)
   return merged(
-    list.map((plugin) => plugin.contract),
+    list.map((plugin) => plugin.contract ?? {}),
     'contract'
   )
 }
