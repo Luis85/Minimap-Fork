@@ -9,6 +9,7 @@ import { failures } from './failures'
 import { files } from './files'
 import { gitEn } from './git'
 import { language } from './language'
+import { templateVariables } from './template-variables'
 import { menu } from './menu'
 import { nativeChat } from './native-chat'
 import { nativeExtensions } from './native-extensions'
@@ -89,6 +90,7 @@ export const en: Messages = {
     failed: 'Response unconfirmed. Check the run.'
   },
   language,
+  templateVariables,
   status,
   start,
   menu,

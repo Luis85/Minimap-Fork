@@ -8,6 +8,7 @@ import { failures } from './failures'
 import { files } from './files'
 import { gitDe } from './git'
 import { language } from './language'
+import { templateVariables } from './template-variables'
 import { menu } from './menu'
 import { nativeChat } from './native-chat'
 import { nativeExtensions } from './native-extensions'
@@ -88,6 +89,7 @@ const coreDe = {
     failed: 'Antwort nicht bestätigt. Bitte prüfe den Lauf.'
   },
   language,
+  templateVariables,
   status,
   start,
   menu,

@@ -39,7 +39,8 @@ import { CHECK_RED_LINE } from '../autopilot/check-red'
 import { messagesFor, type Language } from '../i18n'
 import { reviewColumn } from './board'
 import type { WorkflowConfig } from './model'
-import { defaultBoardPrompts, defaultFeaturePrompts, defaultPrompts, planningTasks, reviewTasks } from './prompt'
+import { defaultBoardPrompts, defaultFeaturePrompts, defaultPrompts } from './prompt'
+import { planningTasks, reviewTasks } from './session-tasks'
 import type { SessionTemplate, TemplateEntry } from './templates'
 
 /** Was der eingebaute Satz von der Workflow-Konfiguration braucht. */
