@@ -37,6 +37,8 @@ import { memoryMarkdownSource } from '@tests/fakes/markdown-source'
 import { memoryImportPlanner } from '@tests/fakes/import-planner'
 import { fakeProcessMetrics } from '@tests/fakes/process-metrics'
 import { memoryJournal } from '@tests/fakes/event-journal'
+import { channelMain } from '@tests/connection-ipc/node-port'
+import { coreConnectionIpc } from '@src/main/adapters/electron/core-connection'
 import { fakeMcpHttpHost, memoryTokenFile } from '@tests/fakes/mcp-endpoint'
 
 /** Was beim Start geschieht, in dieser Reihenfolge: Hülle, Fenster, Menü und die Prüfung von Claude Code. */
@@ -244,6 +246,19 @@ export function parts(id: PlatformId = 'linux') {
   const pty = fakePty()
   const platform = platformFor(id)
   const { data } = fakeClaudeData()
+  // Die Ports der Kern-Erweiterungen als eigenes Objekt, nicht als Literal in `satisfies AppParts`: Ohne eine von
+  // ihnen (Probe „Entfernen“, erweiterungen/22) bleibt ihr Port übrig, statt dass der Ersatz nicht übersetzt.
+  const pluginPorts = {
+    pullRequestGit: {
+      inspect: async () => ({ reason: 'unavailable' as const }),
+      sync: async () => ({ reason: 'offline' as const }),
+      run: async () => ({ reason: 'unsupported' as const })
+    },
+    processMetrics: fakeProcessMetrics(),
+    systemProcesses: { list: async () => undefined },
+    inboxJournal: () => async () => ({ reason: 'unavailable' as const }),
+    captureStore: () => fakeCaptureStore()
+  }
   return {
     system,
     pty: vi.fn(() => pty),
@@ -258,7 +273,6 @@ export function parts(id: PlatformId = 'linux') {
     gitFiles: {} as GitFiles & WorktreeFiles & PreparationFiles,
     gitCli: fakeGitCli(),
     setupShell: fakeSetupShell(),
-    captureStore: () => fakeCaptureStore(),
     profile: (file, log, paths) => jsonProfile(createAppData(file, log), log, paths),
     workContexts: () => memoryWorkContextStore(),
     eventJournal: () => memoryJournal(),
@@ -280,16 +294,9 @@ export function parts(id: PlatformId = 'linux') {
       pair: async () => ({ reason: 'offline' as const }),
       interact: async () => ({ reason: 'offline' as const })
     },
-    pluginPorts: {
-      pullRequestGit: {
-        inspect: async () => ({ reason: 'unavailable' as const }),
-        sync: async () => ({ reason: 'offline' as const }),
-        run: async () => ({ reason: 'unsupported' as const })
-      },
-      processMetrics: fakeProcessMetrics(),
-      systemProcesses: { list: async () => undefined },
-      inboxJournal: () => async () => ({ reason: 'unavailable' })
-    },
+    // Die Kern-Erweiterungen sprechen ihre API v1 über ein Kanalpaar von Node (erweiterungen/19).
+    coreConnection: coreConnectionIpc(channelMain),
+    pluginPorts,
     logged: vi.fn(() => ({
       agentProvider: claudeProvider(platform, fakeCli(), data),
       sessionPreferences: data,

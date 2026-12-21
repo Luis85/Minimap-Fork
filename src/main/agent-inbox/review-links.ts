@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto'
-import type { ReviewQuestion } from '../../shared/agent-inbox/review-thread'
+import type { ReviewQuestion } from '../../shared/workflow/review-thread'
 import type {
   NewChatInput,
   SendChatMessage,
@@ -10,7 +10,7 @@ import type { ReviewProfile } from '../ports/review-profile'
 import { ticketLocation } from '../../shared/workflow/markdown'
 import { relativePath } from '../../shared/workflow/paths'
 
-import type { ReviewLink as Link } from '../ports/review-profile'
+import type { StoredReviewLink as Link } from '../ports/review-profile'
 type Post = (input: NewChatInput | SendChatMessage) => Promise<ChatWriteResult>
 const unavailable = { reason: 'unavailable' } as const
 

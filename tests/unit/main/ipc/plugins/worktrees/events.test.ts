@@ -102,6 +102,8 @@ function setUp(names: Record<string, string> = {}) {
   routeHarness((router) =>
     switchMainPlugins([gitStandIn, worktreesMain], router, parts as never, log, { settings, events, contributions })
   )
+  // Sie startet beim ersten Gebrauch (erweiterungen/19): mit dem offenen Ordner wie in der App.
+  contributions.environmentOpened(absolutePath(repo))
   /** Ein Fenster der Umgebung meldet seine Liste; die Ordner der Worktrees gibt es dann. */
   const show = async (...views: ViewWithChanges[]) => {
     git.add(...views.map((shown) => shown.path.split('/').pop() ?? ''))
@@ -194,14 +196,13 @@ describe('Ereignisse der Worktrees (architecture/127)', () => {
   })
 
   it('abgeschaltet meldet sie nichts; eingeschaltet ohne Nachmeldung, die nächste Änderung genau einmal', async () => {
-    const { events, settings, contributions, show } = setUp()
-    contributions.environmentOpened(absolutePath(repo))
+    const { events, settings, show } = setUp()
     await show(view('/w/a'))
-    settings.set('disabledPlugins', ['worktrees'])
+    settings.set('pluginSwitches', { worktrees: 'off' })
     await show(view('/w/a'), view('/w/b'))
     expect(events.events).toEqual([])
 
-    settings.set('disabledPlugins', [])
+    settings.set('pluginSwitches', {})
     await settled()
     expect(events.events).toEqual([])
     await show(view('/w/a'), view('/w/b'), view('/w/c'))

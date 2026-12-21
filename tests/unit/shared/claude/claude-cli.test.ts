@@ -10,6 +10,7 @@ import {
   readAgents
 } from '@src/shared/claude/claude-cli'
 import { messagesFor } from '@src/shared/i18n'
+import { STUDIO_ALLOWED_TOOLS } from '@src/shared/studio/studio-tool'
 
 const german = messagesFor('de')
 
@@ -117,7 +118,9 @@ describe('Argumente für eine neue Claude-Session', () => {
         folder: '',
         model: 'haiku',
         studio: true,
-        mcpConfig: '/daten/studio-tool/k.json',
+        toolConfigs: [
+          { server: 'studio', config: '/daten/studio-tool/k.json', allowedTools: [...STUDIO_ALLOWED_TOOLS] }
+        ],
         prompt: 'Los'
       })
     ).toEqual([

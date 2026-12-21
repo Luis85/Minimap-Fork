@@ -22,8 +22,8 @@ import type { PluginPorts } from '../ipc/plugins'
 import type { AppTray } from '../ports/app-tray'
 import type { AppCommands, MenuHost } from '../ports/menu-host'
 import type { NativeIndex } from '../ports/native-index'
-import type { StudioAppParts } from './studio-parts'
 import type { ExtensionHostAppParts } from './extension-host-parts'
+import type { CoreConnectionIpc } from '../adapters/electron/core-connection'
 import type { McpEndpointHostParts } from './mcp-endpoint-parts'
 import type { InventoryReader } from '../ports/native-inventory'
 import type { NativeExtensions } from '../ports/native-extensions'
@@ -41,6 +41,7 @@ import type { GitHubClient } from '../ports/github-client'
 import type { HostPlatform } from '../ports/host-platform'
 import type { Logger } from '../ports/logger'
 import type { PtyPort } from '../ports/pty'
+import type { BrowserHost } from '../ports/browser-host'
 import type { Disposable } from '../ports/disposable'
 import type { WorkContextStore } from '../ports/work-context-store'
 import type { WorkContextMcpHost } from '../ports/work-context-mcp'
@@ -49,7 +50,9 @@ import type { AbsolutePath } from '../../shared/brands'
 import type { EndpointVariables } from '../mcp-endpoint'
 
 /** Was der Hauptprozess von außen bekommt. */
-export interface AppParts extends StudioAppParts {
+export interface AppParts {
+  /** Die Gastseiten der Chat-Vorschau und der Browser-Tabs (Port `BrowserHost`, design-studio/09, erweiterungen/30). */
+  browserHost(log: Pick<Logger, 'error'>, consoleLine?: (tabId: string, line: string) => void): BrowserHost
   autopilotLocks?(directory: string): AutopilotLocks
   workflowHttp?: WorkflowHttp
   /**
@@ -125,6 +128,11 @@ export interface AppParts extends StudioAppParts {
   appTray?: AppTray
   /** Der Erweiterungs-Host-Prozess für Haupt-Teile von Nutzer-Erweiterungen (erweiterungen/12); ohne ihn läuft keiner. */
   extensionHost?: ExtensionHostAppParts
+  /**
+   * Die Verbindung der Kern-Erweiterungen im Prozess für ihre API v1 (erweiterungen/19); ohne sie scheitert erst eine
+   * Kern-Erweiterung, die `api` nutzt.
+   */
+  coreConnection?: CoreConnectionIpc
   /**
    * Die Teile, die ins Protokoll schreiben. Den Ordner der Protokolle kennt erst
    * die Hülle; `compose` legt das Protokoll an und baut damit diese Teile (architecture/80). `environment`: die

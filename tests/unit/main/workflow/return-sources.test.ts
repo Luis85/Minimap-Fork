@@ -1,10 +1,16 @@
+import { workflowStores } from '@tests/fakes/workflow-profile'
 import { fileReviews } from '@src/main/adapters/app-data/file-review'
-import { it, expect, vi } from 'vitest'
+import { describe, it, expect, vi } from 'vitest'
 import { absolutePath } from '@src/shared/brands'
 import { ticket } from '@tests/unit/builders'
 import { memoryAppData } from '@tests/fakes/app-data'
-import { captureCode, changedSinceReturn } from '@src/main/workflow/return-sources'
+import { captureCode, changedSinceReturn, returnSources } from '@src/main/workflow/return-sources'
+import type { ReviewParts } from '@src/main/workflow/review-parts'
+import type { ReviewThreadsMain } from '@src/main/workflow/review-threads'
 import { gitOutput } from '@tests/fakes/git-cli'
+import { fakePage } from '@tests/fakes/connection'
+import { memoryFiles } from '@tests/fakes/memory-files'
+import { fakeReviewThreads, message, uid } from '@tests/fakes/review-threads'
 import { acceptedReview, gitWorkflow } from '@src/main/git'
 
 /** Die Abnahmen aus `file-reviews.json`, wie der Port `Git` sie liest. */
@@ -78,7 +84,6 @@ it('vergleicht Commits und offene Patches und weist fremde Historien ab', async 
     git: workflowOf(git),
     review: noReviews(),
     trees: { ...trees, reviewDiff: async () => ({ ...(await trees.reviewDiff()), stamp: 'a'.repeat(64) }) },
-    inbox: { current: () => undefined },
     sessions: async () => []
   }
   expect(await changedSinceReturn(sources, root, { code, ticket: item }, head)).toEqual(['b.ts', 'a.ts'])
@@ -132,8 +137,65 @@ it('zählt Prüfartefakte seit der Rückgabe nicht als geänderte Dateien', asyn
     git: workflowOf(git),
     review: noReviews(),
     trees,
-    inbox: { current: () => undefined },
     sessions: async () => []
   }
   expect(await changedSinceReturn(sources, root, { code, ticket: item }, head)).toEqual([])
+})
+
+describe('Gespräch der Prüfung über die Fähigkeit review-threads (erweiterungen/27)', () => {
+  const sender = fakePage(1)
+  const chatId = uid(900)
+  const link = { threadId: uid(3), chatId }
+  function partsWith(threads: () => ReviewThreadsMain | undefined): ReviewParts {
+    return {
+      reviewThreads: threads,
+      files: memoryFiles({}),
+      board: { state: {} } as ReviewParts['board'],
+      ...workflowStores(),
+      registry: { environmentOf: () => ({ path: root, name: 'Test' }) }
+    }
+  }
+  const chatOf = (parts: ReviewParts) => returnSources(parts, sender, root, root).sources(item, undefined)
+
+  it('ohne Anbieter: kein Gespräch, `missing` nennt chat, kein Wurf', async () => {
+    const result = await chatOf(partsWith(() => undefined))
+    expect(result.chat).toBeNull()
+    expect(result.missing).toContain('chat')
+  })
+
+  it('geht der Anbieter aus, gilt beim nächsten Aufruf der Weg ohne Anbieter, ohne Neustart', async () => {
+    const answers: (ReviewThreadsMain | undefined)[] = [
+      fakeReviewThreads({ root, links: [{ path: item.path, link }], messages: { [chatId]: [message(1)] } }),
+      undefined
+    ]
+    const parts = partsWith(() => answers.shift())
+    const first = await chatOf(parts)
+    expect(first.chat).toMatchObject({ chatId, messages: [{ id: uid(1) }] })
+    expect(first.missing).not.toContain('chat')
+    const second = await chatOf(parts)
+    expect(second.chat).toBeNull()
+    expect(second.missing).toContain('chat')
+  })
+
+  it('antwortet root mit unavailable, gibt es kein Gespräch', async () => {
+    const threads = fakeReviewThreads({ reason: 'unavailable', links: [{ path: item.path, link }] })
+    const result = await chatOf(partsWith(() => threads))
+    expect(result.chat).toBeNull()
+    expect(result.missing).toContain('chat')
+  })
+
+  it('fehlt der Chat im Stand, bleibt das Gespräch mit messages: null und `missing` nennt chat', async () => {
+    const threads = fakeReviewThreads({ root, links: [{ path: item.path, link }] })
+    const result = await chatOf(partsWith(() => threads))
+    expect(result.chat).toMatchObject({ chatId, messages: null })
+    expect(result.missing).toContain('chat')
+  })
+
+  it('wirft der Anbieter beim Lesen des Chats, bleibt das Gespräch mit messages: null', async () => {
+    const threads = fakeReviewThreads({ root, links: [{ path: item.path, link }] })
+    const throwing = { ...threads, messages: () => Promise.reject(new Error('weg')) }
+    const result = await chatOf(partsWith(() => throwing))
+    expect(result.chat).toMatchObject({ chatId, messages: null })
+    expect(result.missing).toContain('chat')
+  })
 })

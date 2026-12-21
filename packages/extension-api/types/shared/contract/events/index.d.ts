@@ -24,7 +24,7 @@ export declare const kernelEvents: readonly [CoreEventEntry<"session.status-chan
     provider?: (string & v.Brand<"NativeProviderId">) | undefined;
 }>, CoreEventEntry<"session.run-finished", {
     environment?: (string & v.Brand<"AbsolutePath">) | undefined;
-    result: "unknown" | "failed" | "completed" | "interrupted";
+    result: "unknown" | "failed" | "interrupted" | "completed";
     sessionId: string & v.Brand<"SessionId">;
     kind: "native" | "cli";
     provider?: (string & v.Brand<"NativeProviderId">) | undefined;
@@ -63,7 +63,7 @@ export declare const kernelEvents: readonly [CoreEventEntry<"session.status-chan
 }>, CoreEventEntry<"extension.disabled", {
     extension: string & v.Brand<"ExtensionId">;
     kind: "core" | "user";
-    reason: "crashed" | "load-failed" | "incompatible-version" | "invalid-manifest" | "reserved-id" | "too-slow" | "switched-off";
+    reason: "crashed" | "load-failed" | "incompatible-version" | "invalid-manifest" | "reserved-id" | "too-slow" | "name-conflict" | "switched-off";
     environment?: (string & v.Brand<"AbsolutePath">) | undefined;
 }>, CoreEventEntry<"extension.reloaded", {
     extension: string & v.Brand<"ExtensionId">;
@@ -75,7 +75,7 @@ export declare const kernelEvents: readonly [CoreEventEntry<"session.status-chan
     trigger: "manual" | "event" | "schedule" | "completion";
     source?: (string & v.Brand<"RunId">) | undefined;
 }>, CoreEventEntry<"workflow.run-waiting", {
-    for: "human" | "event" | "limit" | "agent" | "timer" | "interceptor";
+    for: "human" | "event" | "agent" | "limit" | "timer" | "interceptor";
     limit?: "steps" | "budget" | undefined;
     environment?: (string & v.Brand<"AbsolutePath">) | undefined;
     run: string & v.Brand<"RunId">;
@@ -155,7 +155,7 @@ export declare const coreEvents: (CoreEventEntry<"git.branch-changed", {
     provider?: (string & v.Brand<"NativeProviderId">) | undefined;
 }> | CoreEventEntry<"session.run-finished", {
     environment?: (string & v.Brand<"AbsolutePath">) | undefined;
-    result: "unknown" | "failed" | "completed" | "interrupted";
+    result: "unknown" | "failed" | "interrupted" | "completed";
     sessionId: string & v.Brand<"SessionId">;
     kind: "native" | "cli";
     provider?: (string & v.Brand<"NativeProviderId">) | undefined;
@@ -194,7 +194,7 @@ export declare const coreEvents: (CoreEventEntry<"git.branch-changed", {
 }> | CoreEventEntry<"extension.disabled", {
     extension: string & v.Brand<"ExtensionId">;
     kind: "core" | "user";
-    reason: "crashed" | "load-failed" | "incompatible-version" | "invalid-manifest" | "reserved-id" | "too-slow" | "switched-off";
+    reason: "crashed" | "load-failed" | "incompatible-version" | "invalid-manifest" | "reserved-id" | "too-slow" | "name-conflict" | "switched-off";
     environment?: (string & v.Brand<"AbsolutePath">) | undefined;
 }> | CoreEventEntry<"extension.reloaded", {
     extension: string & v.Brand<"ExtensionId">;
@@ -206,7 +206,7 @@ export declare const coreEvents: (CoreEventEntry<"git.branch-changed", {
     trigger: "manual" | "event" | "schedule" | "completion";
     source?: (string & v.Brand<"RunId">) | undefined;
 }> | CoreEventEntry<"workflow.run-waiting", {
-    for: "human" | "event" | "limit" | "agent" | "timer" | "interceptor";
+    for: "human" | "event" | "agent" | "limit" | "timer" | "interceptor";
     limit?: "steps" | "budget" | undefined;
     environment?: (string & v.Brand<"AbsolutePath">) | undefined;
     run: string & v.Brand<"RunId">;

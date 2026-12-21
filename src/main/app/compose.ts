@@ -29,6 +29,7 @@ import { composeMcpEndpoint } from './mcp-endpoint-parts'
 import { messages } from '../../shared/i18n/current'
 import * as chats from './native-lifecycle'
 import { wireSessions } from './session-wiring'
+import { localToolsOf } from './offered'
 import { composeProviders, automaticTurns, composeStartupStatus, registeredChat } from './provider-registry'
 import { createLeave } from '../windows'
 import type { AppShell, AppShellEvents } from '../ports/app-shell'
@@ -47,12 +48,12 @@ import { autopilotWiring, incrementsOf } from './autopilot-parts'
 import { fromAppWindow, type AppIpcEvent } from '../ipc/sender'
 import { messageFailedNotice } from '../page/window-notice'
 import type { WindowConnection } from '../ports/connection'
-import { createAppStudio } from './studio-parts'
+import { createGuests } from './guest-parts'
 import { createConnectionScopes } from '../page/connection-scope'
 import { createEvents } from '../page/event-sink'
 import { createImageResources } from '../page/image-resources'
 import { handleSchemes, schemeParts } from './scheme-parts'
-import { extensionHostParts } from './extension-host-parts'
+import { hostOf } from './extension-host-parts'
 import { environmentEventSources } from './event-sources'
 import { guardEveryPage } from '../page/page-guards'
 import { startHeadless, type HeadlessRun } from './headless'
@@ -81,7 +82,7 @@ function build(parts: AppParts, shell: AppShell<AppIpcEvent>, failure: StartFail
     events
   }))
   // Minimaps eigene Werkzeuge für Ollama entstehen weiter unten; erst ein Lauf fragt sie (ollama-integration/10).
-  const localTools = () => ({ extensions: hostProcess.inProcess, studio: studioTool.inProcess })
+  const { localTools, offers } = localToolsOf(() => hosted.inProcess)
   const loggedParts = logged(log, mcpEndpoint.environment, appFiles, () => settings, localTools)
   const { dialog, shell: systemShell, clipboard } = loggedParts
   failure.report = (reason) =>
@@ -109,12 +110,8 @@ function build(parts: AppParts, shell: AppShell<AppIpcEvent>, failure: StartFail
   // Das Journal (erweiterungen/15) ist ein weiterer Ausgang des Sinks; es schreibt unter `userData/events`.
   const eventJournal = own(parts.eventJournal(appFiles.file('events'), log.error))
   const { events, ownEvents, liveEvents, localEvents } = createEvents(scopeOf, log.error, eventJournal)
-  // Sessions und Fenster entstehen weiter unten; die Quellen fragen sie erst beim Öffnen (design-studio/11).
-  const later = () => ({ sessions, registry })
-  const studioParts = { own, parts, appFiles, files, watcher, log, scopeOf, platform, cli }
-  const storage = { studioProfile: profile.studio, tabStore: profile.windows.tabs }
-  const studio = createAppStudio({ ...studioParts, ...storage }, later)
-  const { browser, studioTool, guests } = studio
+  // Die Gäste gehören dem Kern (erweiterungen/30): Die Chat-Vorschau läuft ohne Studio, das Studio meldet sich an.
+  const guests = own(createGuests({ parts, watcher, log, tabStore: profile.windows.tabs, scopeOf }))
   // Die Terminals und der Zugang zu den Sessions: ein Zustand für alle Fenster (sessions/48).
   const terminals = createTerminals({
     ownership,
@@ -129,10 +126,10 @@ function build(parts: AppParts, shell: AppShell<AppIpcEvent>, failure: StartFail
   // Die Beiträge der Erweiterungen zu Beenden, Hintergrund, Sessions, offenen Ordnern und Tray: Der Zusammenbau
   // fragt nur diesen Behälter (erweiterungen/05). Die Haupt-Teile melden sich mit ihren Routen an.
   // Dazu der Tray der App (ADR 0025), dem Erweiterungen Abschnitte zuliefern.
-  const { contributions, tray, environmentOpened } = composeContributions(
+  const { contributions, capabilities, tray, environmentOpened } = composeContributions(
     log,
     parts.appTray,
-    { windows: () => windows, quitting: () => quitting, autopilot: () => autopilot, folders: () => hostProcess },
+    { windows: () => windows, quitting: () => quitting, autopilot: () => autopilot, folders: () => hosted },
     (entry, value) => broadcast(entry, value)
   )
   const startReport = createStartReport(log, startClock)
@@ -150,7 +147,10 @@ function build(parts: AppParts, shell: AppShell<AppIpcEvent>, failure: StartFail
   const system: SystemHost = { dialog, shell: systemShell, clipboard }
   // Die Tickets der HTML-Vorschau: Die Vorschau stellt sie aus, das Schema löst sie ein, der Wächter prüft sie.
   // Der Lader der Nutzer-Erweiterungen (erweiterungen/10): Die Route liest die Orte, das Schema liefert ihre Bündel.
-  const { previewTickets, userExtensions } = schemeParts(files, appFiles, profile.extensions, parts)
+  const { previewTickets, userExtensions } = schemeParts(files, appFiles, profile.extensions, parts, {
+    capabilities,
+    log
+  })
   // Die Fenster entstehen erst nach der Sprache; gemeldet wird eine Einstellung nur, wenn es sie gibt.
   const settings = createSettings({
     store: profile.settings,
@@ -241,7 +241,7 @@ function build(parts: AppParts, shell: AppShell<AppIpcEvent>, failure: StartFail
       onFocus: (listener) => shell.on('browser-window-focus', listener),
       log
     },
-    { files, dialog, scopeOf, wake: studioTool.wake, directTerminalOf: session.directTerminalOf }
+    { files, dialog, scopeOf, sessionTools: capabilities, directTerminalOf: session.directTerminalOf }
   )
   own(sessions)
   const chat = registeredChat(providers, nativeProvider.id, policy.allows)
@@ -292,10 +292,9 @@ function build(parts: AppParts, shell: AppShell<AppIpcEvent>, failure: StartFail
   const router = createRouter(shell.ipc, fromAppWindow(windows), log.error, messageFailedNotice(dialog), requests.run)
 
   // Der Erweiterungs-Host-Prozess (erweiterungen/12): Kern und Host mit demselben Build; er startet nach den Routen.
-  const needs = { router, scopes, userExtensions, settings, liveEvents, events, localEvents, broadcast }
-  const hostFiles = { log, appFiles, extensionProfile: profile.extensions }
-  const hostOptions = { platform, language, parts: parts.extensionHost, quit: () => quitting, mcpEndpoint, registry }
-  const hostProcess = own(extensionHostParts({ ...needs, ...hostFiles, ...hostOptions }))
+  const needs = { router, scopes, userExtensions, settings, liveEvents, events, localEvents, log, appFiles }
+  const hostOptions = { capabilities, platform, language, registry, mcpEndpoint, broadcast }
+  const hosted = own(hostOf(parts, () => quitting, { ...needs, ...hostOptions }))
 
   /** Das Menü der App; es entsteht erst nach den Routen, darum fragt `app.runCommand` es erst beim Aufruf. */
   let appMenu: AppCommands | undefined
@@ -348,7 +347,7 @@ function build(parts: AppParts, shell: AppShell<AppIpcEvent>, failure: StartFail
       events,
       localEvents,
       userExtensions,
-      ...hostProcess.routes,
+      ...hosted.routes,
       images,
       // Dateien, Vorschau, Suche und Checkout je Fenster.
       ...explorerParts({ files, watcher, scopeOf, log, images, previewTickets, textSearch: parts.textSearch }),
@@ -375,10 +374,13 @@ function build(parts: AppParts, shell: AppShell<AppIpcEvent>, failure: StartFail
       ...workContextParts({ ...contextFiles, workContexts, sessions, nativeSessions, broadcast }),
       ports: parts.pluginPorts,
       contributions,
-      ...studio
+      capabilities,
+      sessionTools: capabilities,
+      guests,
+      localTools: offers
     }
     own(routeAll(router, withWorkflowActors(dependencies, setupShell, gitFiles, parts.workflowHttp)))
-    hostProcess.start()
+    hosted.start()
   }
 
   shell.useDarkTheme()
@@ -387,9 +389,9 @@ function build(parts: AppParts, shell: AppShell<AppIpcEvent>, failure: StartFail
   own(scopes.track(shell))
   // Kein Weg weg von der App, kein neues Fenster, kein `webview`: für jede Seite an einer Stelle (security/07).
   // Gäste des Studios sind ausgenommen: Ihre Quellpolicy setzt der Browser-Host (S9).
-  own(guardEveryPage(shell, browser.isGuest))
+  own(guardEveryPage(shell, guests.studio.isGuest))
   // Die Rahmen der HTML-Vorschau kommen nur zu einem gültigen Ticket; ein Link wird zur Anfrage (html-vorschau 4.3).
-  own(guardPreviewFrames(shell, { tickets: previewTickets, log, isGuest: browser.isGuest }))
+  own(guardPreviewFrames(shell, { tickets: previewTickets, log, isGuest: guests.studio.isGuest }))
   // Beim Beenden: Terminals trennen, währenddessen die Aufzeichnung speichern,
   // dann höchstens `quitWaitMs` auf die Terminals warten.
   const meanwhile = [{ name: 'diagnostics.stop', shutdown: diagnostics.finishDiagnostics }]
@@ -457,7 +459,8 @@ function build(parts: AppParts, shell: AppShell<AppIpcEvent>, failure: StartFail
           claudeReady,
           events: localEvents,
           log,
-          restartWithoutExtensions: () => hostProcess.host.restart(true)
+          restartWithoutExtensions: () => hosted.host.restart(true),
+          userCommands: hosted.userMenu
         })
       )
       // Der eine Tray der App (ADR 0025), solange sie läuft.

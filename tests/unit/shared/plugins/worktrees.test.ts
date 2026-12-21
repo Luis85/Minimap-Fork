@@ -7,11 +7,13 @@
 import { describe, expect, it } from 'vitest'
 import { appMenuCommands } from '@src/shared/app-menu-commands'
 import { contract } from '@src/shared/contract'
+import { createApi, type Transport } from '@src/shared/contract/client'
 import { git } from '@src/shared/contract/git'
 import { worktrees } from '@src/shared/contract/worktrees'
 import { messagesFor } from '@src/shared/i18n'
 import { corePlugins } from '@src/shared/plugins'
 import { worktreesPlugin } from '@src/shared/plugins/worktrees'
+import { startOrder } from '@src/shared/plugins/order'
 import { contractOf, iconsOf, ribbonAreasOf, settingsOf } from '@src/shared/plugins/registry'
 import { isCoreRibbonArea, RIBBON_AREAS } from '@src/shared/ribbon-areas'
 
@@ -65,5 +67,33 @@ describe('Worktrees als Kern-Erweiterung (erweiterungen/08)', () => {
     expect(menu.indexOf('go-pull-requests')).toBe(menu.indexOf('go-studio') - 1)
     expect(appMenuCommands['go-worktrees' as keyof typeof appMenuCommands].title(messagesFor('de'))).toBe('Worktrees')
     expect(iconsOf(corePlugins)).not.toHaveProperty('go-worktrees')
+  })
+
+  it('der Client baut ihren Bereich aus dem Vertrag (aus `client.test.ts`, erweiterungen/22)', () => {
+    const transport = {
+      invoke: () => Promise.resolve(undefined),
+      send: () => {},
+      on: () => {},
+      boot: { host: { id: 'linux' }, language: 'en' }
+    } satisfies Transport
+    const api = createApi(transport)
+    // Die Verwaltung der Worktrees steht im Bereich der Kern-Erweiterung, mit den alten Kanälen (erweiterungen/08).
+    expect(Object.keys(api.worktrees).sort()).toEqual([
+      'cleanUp',
+      'cleanUpPreview',
+      'deleteKeptBranch',
+      'openFolder',
+      'removeEntries',
+      'removeEntriesPreview',
+      'removeWorktree',
+      'worktreeCommit'
+    ])
+  })
+
+  it('nutzt `git` und startet nach ihr (architecture/130)', () => {
+    expect(worktreesPlugin.uses).toEqual(['git'])
+    const { start, states } = startOrder(corePlugins)
+    expect(start.indexOf('git')).toBeLessThan(start.indexOf('worktrees'))
+    expect(states.get('worktrees')).toEqual({ state: 'ready' })
   })
 })

@@ -193,5 +193,13 @@ export const API_SURFACE: { readonly [A in Area]: AreaSpec<ExtensionApi[A]> } = 
         'not-main'
       ])
     }
+  },
+  status: {
+    about:
+      'One word of the own catalog in the status bar of an environment (keys from contributes.status.words), at ' +
+      'most one per extension, no own colour; the last one set applies.',
+    methods: {
+      set: all<Api<'status', 'set'>>()('set(word | undefined) → { set: true }', ['unknown-word', 'not-running'])
+    }
   }
 }

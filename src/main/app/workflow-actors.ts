@@ -22,11 +22,13 @@ async function localMessage(parts: RouteDependencies, input: WorkflowExecution):
   const action = serviceAction(input.node)
   // Keine Zustellung an Agenten ohne bestätigte logische Inbox und aktuelle Verbindung.
   if (action?.kind !== 'message' || action.target !== 'human:local' || input.signal?.aborted) return { kind: 'reject' }
-  // Die Zustellung bietet eine Erweiterung über ihren Beitrag (erweiterungen/18); ohne sie wie ohne Inbox.
-  const delivery = parts.contributions?.agentDelivery(input.environment, { text: action.text, target: action.target })
+  // Die Zustellung bietet eine Erweiterung als Fähigkeit (erweiterungen/26); ohne Anbieter, oder wenn er nicht
+  // erreichbar ist, wie ohne Inbox.
+  const delivery = parts.capabilities?.get('message-delivery')
   if (!delivery) return { kind: 'reject' }
-  const sent = await delivery
-  return sent.ok ? { kind: 'complete', outputs: { threadId: sent.threadId } } : { kind: 'unknown' }
+  const sent = await delivery.deliver({ environment: input.environment, text: action.text, target: action.target })
+  if ('value' in sent) return { kind: 'complete', outputs: { threadId: sent.value.threadId } }
+  return sent.reason === 'uncertain' ? { kind: 'unknown' } : { kind: 'reject' }
 }
 
 function localAuthority(parts: RouteDependencies): WorkflowAuthority {

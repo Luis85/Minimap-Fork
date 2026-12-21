@@ -1,6 +1,6 @@
 import { pullRequestsPlugin } from '../../../../shared/plugins/pull-requests'
 import SidebarPullRequests from '../../components/pull-requests/SidebarPullRequests.vue'
-import { usePrEntry } from '../../composables/use-pr-entry'
+import { prEntryFollowers } from '../../composables/use-pr-entry'
 import { defineRendererPlugin } from '../define'
 
 export const pullRequestsRenderer = defineRendererPlugin(pullRequestsPlugin, {
@@ -8,10 +8,6 @@ export const pullRequestsRenderer = defineRendererPlugin(pullRequestsPlugin, {
   sidebarLists: {
     'pull-requests': SidebarPullRequests
   },
-  commands: {
-    'new-pr-work-context': () => {
-      const { begin } = usePrEntry()
-      return () => void begin()
-    }
-  }
+  // „Neuer Arbeitsstand mit PR“ beginnt den Entwurf, nicht nur die Seite (`prEntryFollowers`).
+  followers: prEntryFollowers
 })

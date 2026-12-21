@@ -3,8 +3,8 @@ import type { AbsolutePath } from '../../shared/brands'
 import type { TrustedHashes } from '../../shared/extension-api/trust'
 import type { extensionTarget } from '../../shared/extension-tools/tools'
 
+/** Der Entwicklungsordner, wenn es einen gibt; einen Modus gibt es seit erweiterungen/32 nicht mehr. */
 export interface DevelopmentState {
-  readonly on: boolean
   readonly folder?: AbsolutePath
 }
 export interface StoredGrant {

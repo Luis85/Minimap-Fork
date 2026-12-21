@@ -8,8 +8,8 @@ const services = (more: Partial<HeadingActionServices> = {}): HeadingActionServi
   newSessionDialog: vi.fn(),
   newFeature: vi.fn(),
   newWorkflow: vi.fn(),
-  addPrototype: vi.fn(),
   addWorkContext: vi.fn(),
+  addInArea: vi.fn(),
   canAddWorkspace: true,
   newSessionTitle: 'Neue Session … (Strg+Umschalt+N)',
   reviewing: false,
@@ -83,11 +83,14 @@ describe('Kopfzeile der Seitenleiste: Aktionen je Bereich (app-rahmen/66)', () =
     run('workflows')
     run('explorer')
     run('studio')
+    run('workContexts')
     expect(s.addWorkspace).toHaveBeenCalledOnce()
     expect(s.newSessionDialog).toHaveBeenCalledOnce()
     expect(s.collapse).toHaveBeenCalledTimes(2)
     expect(s.newFeature).toHaveBeenCalledOnce()
     expect(s.newWorkflow).toHaveBeenCalledOnce()
-    expect(s.addPrototype).toHaveBeenCalledWith(opener)
+    // Das „+“ des Studios kommt aus seinen Daten (`add`, erweiterungen/36) und öffnet das Menü seiner Liste.
+    expect(s.addInArea).toHaveBeenCalledWith(opener)
+    expect(s.addWorkContext).toHaveBeenCalledOnce()
   })
 })

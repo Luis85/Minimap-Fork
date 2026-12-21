@@ -1,8 +1,8 @@
 /**
  * Erweiterung an oder aus als Ereignis (erweiterungen/20, Q29, ADR 0027), an einer Stelle für beide Quellen:
  *
- * - der Schalter der Liste: Jedes Setzen von `disabledPlugins` vergleicht mit dem Stand davor. Eine ID, die
- *   hinzukam, meldet `extension.disabled` mit `switched-off`, eine, die wegfiel, `extension.enabled`. Der Stand beim
+ * - der Schalter der Liste: Jedes Setzen von `pluginSwitches` vergleicht die Abgeschalteten (`switchedOff`) mit dem
+ *   Stand davor. Eine ID, die hinzukam, meldet `extension.disabled` mit `switched-off`, eine, die wegfiel, `extension.enabled`. Der Stand beim
  *   Start meldet nichts; er gilt für alle Instanzen, darum ohne `environment`.
  * - die Aufsicht des Erweiterungs-Hosts, wenn sie eine Instanz nach Fehlschlägen abschaltet (`failed`, Grund aus
  *   `FAILURE_REASONS`), mit der Umgebung, aus deren Ordner die Instanz stammt; aus den Nutzerdaten ohne.
@@ -15,7 +15,9 @@ import * as v from 'valibot'
 import type { AbsolutePath } from '../../../shared/brands'
 import { extensionId, type OFF_REASONS } from '../../../shared/contract/events/extension-switch'
 import { idOfInstance } from '../../../shared/extension-api/discover'
+import { corePlugins } from '../../../shared/plugins'
 import type { FailureReason } from '../../../shared/plugins/failure'
+import { switchedOff } from '../../../shared/plugins/order'
 import type { EventSink } from '../../ports/event-sink'
 import type { Settings } from '../../settings'
 
@@ -33,13 +35,11 @@ interface SwitchEventParts {
   settings: Pick<Settings, 'get' | 'onSet'>
   /** Ist `id` eine Kern-Erweiterung? */
   isCore(id: string): boolean
-  /** Ist `id` eine feste Kern-Erweiterung? Ihr gespeichertes „aus“ meldet nichts (architecture/130). */
-  isFixed?(id: string): boolean
   /** Die Umgebung, aus deren Ordner die Instanz `key` (`<id>.<scope>`) stammt; aus den Nutzerdaten keine. */
   environmentOf(key: string): AbsolutePath | undefined
 }
 
-export function createExtensionSwitchEvents({ events, settings, isCore, isFixed, environmentOf }: SwitchEventParts) {
+export function createExtensionSwitchEvents({ events, settings, isCore, environmentOf }: SwitchEventParts) {
   const kindOf = (id: string) => (isCore(id) ? 'core' : 'user')
   /** Die eine Stelle, an der `extension.disabled` entsteht. */
   const disabled = (id: ExtensionId, reason: OffReason, environment?: AbsolutePath): void =>
@@ -50,7 +50,8 @@ export function createExtensionSwitchEvents({ events, settings, isCore, isFixed,
       ...(environment && { environment })
     })
   const offNow = () =>
-    new Set(settings.get('disabledPlugins').flatMap((id) => (isFixed?.(id) ? [] : (asExtensionId(id) ?? []))))
+    // Feste Kern-Erweiterungen (architecture/130) nimmt `switchedOff` heraus: Ihr gespeichertes „aus“ meldet nichts.
+    new Set(switchedOff(corePlugins, settings.get('pluginSwitches')).flatMap((id) => asExtensionId(id) ?? []))
   let off = offNow()
 
   function compare(): void {
@@ -63,7 +64,7 @@ export function createExtensionSwitchEvents({ events, settings, isCore, isFixed,
   }
 
   const unsubscribe = settings.onSet((key) => {
-    if (key === 'disabledPlugins') compare()
+    if (key === 'pluginSwitches') compare()
   })
 
   return {

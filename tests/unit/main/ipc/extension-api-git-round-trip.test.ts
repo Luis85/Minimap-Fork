@@ -83,6 +83,7 @@ async function hosted() {
   const one = manifest()
   routeExtensionHost(router, {
     parts: async () => [{ key: one.id, id: one.id, manifest: one, code: one.id }],
+    startsAtOnce: () => true,
     cursor: () => undefined,
     enter: () => {},
     failed: () => {},

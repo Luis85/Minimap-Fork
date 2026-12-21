@@ -112,6 +112,10 @@ describe('Werkzeugsatz „extensions“ über stdio (erweiterungen/17)', () => {
     expect(await tools.call('validate_manifest')).toEqual({
       refused: `refused: invalid-manifest\n${JSON.stringify({ issues: ['events.gezaehlt.title'] })}`
     })
+    writeFileSync(path, JSON.stringify({ ...manifest, provides: [] }))
+    expect(await tools.call('validate_manifest')).toEqual({
+      refused: `refused: invalid-manifest\n${JSON.stringify({ issues: ['provides'] })}`
+    })
     await tools.end()
   })
 })

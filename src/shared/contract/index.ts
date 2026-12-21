@@ -5,10 +5,6 @@ import { app } from './app'
 import { browser } from './browser'
 import { autopilot } from './autopilot'
 import { workflowAssistant } from './workflow-assistant'
-import { interviews } from './interviews'
-import { ideation } from './ideation'
-import { personas } from './personas'
-import { researchPool } from './research-pool'
 import { clipboard } from './clipboard'
 import { costs } from './costs'
 import { entriesOf, type ApiOf } from './define'
@@ -19,7 +15,6 @@ import { coreEvents } from './events'
 import { events, type EventsApi } from './events/subscribe'
 import { explorer } from './explorer'
 import { extensionApi } from './extension-api'
-import { extensionDevelopment } from './extension-development'
 import { extensionEvents } from './extension-events'
 import { extensionHost } from './extension-host'
 import { mcpEndpoint } from './mcp-endpoint'
@@ -37,11 +32,6 @@ import { sessions } from './sessions'
 import { settings } from './settings'
 import { setup } from './setup'
 import { shell } from './shell'
-import { studio } from './studio'
-import { studioNotes } from './studio-notes'
-import { studioHandoffs } from './studio-handoffs'
-import { studioCheck } from './studio-check'
-import { studioDesignSystems } from './studio-design-systems'
 import { terminal } from './terminal'
 import { userExtensions } from './user-extensions'
 import { workflow } from './workflow'
@@ -65,7 +55,6 @@ const coreContract = {
   extensionEvents,
   extensionHost,
   userExtensions,
-  extensionDevelopment,
   app,
   environments,
   sessions,
@@ -79,10 +68,6 @@ const coreContract = {
   preview,
   search,
   workflowAssistant,
-  interviews,
-  ideation,
-  personas,
-  researchPool,
   clipboard,
   costs,
   workflow,
@@ -94,11 +79,6 @@ const coreContract = {
   environmentFile,
   mcpProject,
   settings,
-  studio,
-  studioNotes,
-  studioHandoffs,
-  studioCheck,
-  studioDesignSystems,
   autopilot,
   recent,
   workContexts,

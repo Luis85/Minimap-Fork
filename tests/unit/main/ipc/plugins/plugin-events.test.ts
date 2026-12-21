@@ -8,6 +8,7 @@ import { jsonSettings } from '@src/main/adapters/app-data/settings'
 import type * as v from 'valibot'
 import { describe, expect, expectTypeOf, it, vi } from 'vitest'
 import { kernelEvents, type CoreEvent, type KernelEventName } from '@src/shared/contract/events'
+import { createPluginContributions } from '@src/main/ipc/plugins/contributions'
 import { defineMainPlugin, type PluginScope } from '@src/main/ipc/plugins/define'
 import { pluginEventCatalog, publishPluginEvent } from '@src/main/ipc/plugins/plugin-events'
 import { switchMainPlugins } from '@src/main/ipc/plugins/switch'
@@ -91,15 +92,23 @@ describe('Haupt-Teil: PluginScope.publish mit dem Schalter der Liste', () => {
     const settings = createSettings({ store: jsonSettings(fakeAppData()), broadcast: vi.fn(), log })
     let scope: PluginScope<typeof eventProbe> | undefined
     const probeMain = defineMainPlugin(eventProbe, {
-      provides: (_parts, _used, own) => {
+      provides: (own) => {
         scope = own
       },
-      routes: () => ({})
+      routes: () => ({}),
+      contributes: { environmentOpened: () => ({ dispose: () => undefined }) }
     })
+    const contributions = createPluginContributions(log)
     let switched = { running: (_id: string) => false, dispose: () => {} }
     routeHarness<Page>((router) => {
-      switched = switchMainPlugins([probeMain], router, {}, log, { settings, events: withSink ? events : undefined })
+      switched = switchMainPlugins([probeMain], router, {}, log, {
+        settings,
+        contributions,
+        events: withSink ? events : undefined
+      })
     })
+    // Ein Kern-Teil startet beim ersten Gebrauch (erweiterungen/19): hier mit einem offenen Ordner (`environmentOpened`).
+    contributions.environmentOpened(environment)
     return { publish: () => scope!.publish('probe.done', done), delivered, settings, switched }
   }
 
@@ -109,12 +118,12 @@ describe('Haupt-Teil: PluginScope.publish mit dem Schalter der Liste', () => {
     expect(publish()).toEqual({ id: 'b:1' })
 
     const before = publish
-    settings.set('disabledPlugins', ['probe'])
+    settings.set('pluginSwitches', { probe: 'off' })
     expect(switched.running('probe')).toBe(false)
     expect(before()).toEqual({ reason: 'not-running' })
     expect(delivered.map(({ id }) => id)).toEqual(['b:1'])
 
-    settings.set('disabledPlugins', [])
+    settings.set('pluginSwitches', {})
     expect(switched.running('probe')).toBe(true)
     expect(publish()).toEqual({ id: 'b:2' })
   })

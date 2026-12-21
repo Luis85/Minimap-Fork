@@ -11,6 +11,7 @@ import { entryPath, type AbsolutePath } from '@src/shared/brands'
 import { columnId } from '@src/shared/contract/events/ticket'
 import type { CoreEventOf } from '@src/shared/contract/events'
 import type { ExtEvent } from '@src/shared/contract/events/extension'
+import { createPluginContributions } from '@src/main/ipc/plugins/contributions'
 import { defineMainPlugin, type PluginScope } from '@src/main/ipc/plugins/define'
 import { switchMainPlugins } from '@src/main/ipc/plugins/switch'
 import type { WindowConnection as Page } from '@src/main/ports/connection'
@@ -162,14 +163,18 @@ describe('Haupt-Teil einer Kern-Erweiterung mit dem Ersatz', () => {
     const settings = createSettings({ store: jsonSettings(fakeAppData()), broadcast: vi.fn(), log })
     let scope: PluginScope<typeof eventProbe> | undefined
     const probeMain = defineMainPlugin(eventProbe, {
-      provides: (_parts, _used, own) => {
+      provides: (own) => {
         scope = own
       },
-      routes: () => ({})
+      routes: () => ({}),
+      contributes: { environmentOpened: () => ({ dispose: () => undefined }) }
     })
+    const contributions = createPluginContributions(log)
     routeHarness<Page>((router) => {
-      switchMainPlugins([probeMain], router, {}, log, { settings, events })
+      switchMainPlugins([probeMain], router, {}, log, { settings, events, contributions })
     })
+    // Ein Kern-Teil startet beim ersten Gebrauch (erweiterungen/19): hier mit einem offenen Ordner (`environmentOpened`).
+    contributions.environmentOpened(environment)
 
     expect(scope?.publish('probe.done', { environment, result: 'passed' })).toEqual({ id: 'test:1' })
 

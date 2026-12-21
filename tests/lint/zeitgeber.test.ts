@@ -31,6 +31,8 @@ const TIMERS: Record<string, string> = {
     'Quelle von worktrees.* und git.* der verknüpften Arbeitskopien: Sie liest die Liste von Git.',
   'src/main/ipc/plugins/canvas/watch.ts':
     'Stand der offenen Canvas und ihrer Dateiknoten im ganzen Vault, auch bei Ersetzen und Verweisen (wie die Vorschau).',
+  'src/main/ipc/plugins/core-context.ts':
+    'Der Takt für files.poll der API v1 der Kern-Erweiterungen (erweiterungen/19): eine Datei, nicht eine Tatsache.',
   'src/main/ipc/plugins/extension-host.ts': 'Lebenszeichen an den Erweiterungs-Host: Bleibt alive aus, hängt er.',
   'src/main/ipc/routes/workflow-runs.ts':
     'Zeitpläne und Zeitgeber der Workflows (triggers.tick); Ereignisse wecken Auslöser und Warteknoten über localEvents (architecture/129).',
