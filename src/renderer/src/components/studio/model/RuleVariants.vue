@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
+import RuleActivation from './RuleActivation.vue'
 import RuleComparison from './RuleComparison.vue'
 import { THRESHOLDS } from '../../../../../shared/studio/marking-rule'
 import type { ProductModel, ProductView } from '../../../../../shared/studio/product-model'
@@ -18,22 +19,17 @@ const emit = defineEmits<{
   dirty: [value: boolean]
   blocked: []
 }>()
-const standard = ref(false)
+const standard = ref(!props.openGroup)
 function editorState(state: { dirty: boolean; standard: boolean }) {
   standard.value = state.standard
   emit('dirty', state.dirty)
 }
 const t = useProductMessages()
 const copy = computed(() => props.model.copy)
-const activeLabel = computed(() => {
-  const current = props.active
-  return current
-    ? t.value.copy + ' · ' + t.value.version + ' ' + current.revision + ' · ' + t.value.minimum + ' ' + current.gap
-    : t.value.original
-})
 const disabled = computed(() => props.dirty || !standard.value)
 const minimum = computed(() => copy.value?.gap ?? THRESHOLDS.gap)
 const incompatible = computed(() => !!copy.value && copy.value.major !== 1)
+const showMarking = computed(() => standard.value || incompatible.value)
 const rows = computed(() => {
   const base: { label: string; gap: number }[] = [{ label: t.value.original, gap: THRESHOLDS.gap }]
   if (copy.value) {
@@ -50,39 +46,36 @@ function change(gap: number) {
 </script>
 <template>
   <section class="variants">
-    <header>
-      <div>
-        <h3>{{ t.decision }}</h3>
-        <span>{{ t.ruleHelp }}</span>
-      </div>
-      <button v-if="!copy" type="button" class="button" @click="change(THRESHOLDS.gap)">{{ t.makeCopy }}</button>
-      <label v-else
-        >{{ t.minimum
-        }}<input
-          type="number"
-          min="0"
-          max="100"
-          :disabled="incompatible"
-          :value="copy.gap"
-          @change="change(($event.target as HTMLInputElement).valueAsNumber)"
-      /></label>
-    </header>
-    <RuleComparison :rows="rows" />
-    <p v-if="incompatible" role="alert">{{ t.incompatible }}</p>
-    <footer v-if="environment">
-      <span>{{ t.active }} · {{ activeLabel }}</span>
-      <button
-        v-if="copy && !incompatible"
-        class="button"
-        type="button"
+    <div v-if="showMarking" class="marking">
+      <header>
+        <div>
+          <h3>{{ t.decision }}</h3>
+          <span>{{ t.ruleHelp }}</span>
+        </div>
+        <button v-if="!copy" type="button" class="button" @click="change(THRESHOLDS.gap)">{{ t.makeCopy }}</button>
+        <label v-else
+          >{{ t.minimum
+          }}<input
+            type="number"
+            min="0"
+            max="100"
+            :disabled="incompatible"
+            :value="copy.gap"
+            @change="change(($event.target as HTMLInputElement).valueAsNumber)"
+        /></label>
+      </header>
+      <RuleComparison :rows="rows" />
+      <p v-if="incompatible" role="alert">{{ t.incompatible }}</p>
+      <RuleActivation
+        v-if="environment"
+        :copy="copy"
+        :active="active"
+        :incompatible="incompatible"
+        :dirty="dirty"
         :disabled="disabled"
-        @click="emit('select', true)"
-      >
-        {{ t.activate }}
-      </button>
-      <button v-if="active" class="button" type="button" @click="emit('select', false)">{{ t.reset }}</button>
-      <small v-if="copy && dirty">{{ t.saveFirst }}</small>
-    </footer>
+        @select="(value) => emit('select', value)"
+      />
+    </div>
     <RuleEditor
       v-if="!incompatible"
       :environment="environment"
@@ -97,13 +90,13 @@ function change(gap: number) {
   </section>
 </template>
 <style scoped>
+.marking,
 .variants {
   display: grid;
   min-width: 0;
   gap: 14px;
 }
 header,
-footer,
 label {
   display: flex;
   align-items: center;
@@ -113,12 +106,10 @@ label {
 h3 {
   margin: 0 0 4px;
 }
-header > div,
-footer > span {
+header > div {
   margin-right: auto;
 }
-span,
-small {
+span {
   font-size: var(--text-s);
   color: var(--muted);
 }

@@ -1,5 +1,6 @@
 import { mount } from '@vue/test-utils'
 import { expect, it, vi } from 'vitest'
+import RuleActivation from '@src/renderer/src/components/studio/model/RuleActivation.vue'
 import RuleVariants from '@src/renderer/src/components/studio/model/RuleVariants.vue'
 import RuleSurface from '@src/renderer/src/components/studio/model/RuleSurface.vue'
 import { library } from '@src/renderer/src/studio/model-library'
@@ -10,6 +11,27 @@ import { example } from '@src/shared/studio/ecs-graph'
 vi.mock('@xyflow/vue', async () => {
   const { flowState, xyflowModule } = await import('../../canvas/xyflow-stub.testutil')
   return { ...(await xyflowModule(await flowState())), MarkerType: { ArrowClosed: 'closed' } }
+})
+
+it('erlaubt die Aktivierung nur für eine passende gespeicherte Kopie und das Zurücksetzen unabhängig davon', async () => {
+  const wrapper = mount(RuleActivation, {
+    props: {
+      copy: { base: 30, gap: 32, major: 1 },
+      active: null,
+      incompatible: false,
+      dirty: true,
+      disabled: true
+    }
+  })
+  expect(wrapper.get('button').attributes('disabled')).toBeDefined()
+  await wrapper.setProps({ dirty: false, disabled: false })
+  await wrapper.get('button').trigger('click')
+  await wrapper.setProps({ active: { gap: 32, revision: 7 }, incompatible: true })
+  expect(wrapper.text()).toContain('32')
+  expect(wrapper.findAll('button')).toHaveLength(1)
+  await wrapper.get('button').trigger('click')
+  expect(wrapper.emitted('select')).toEqual([[true], [false]])
+  wrapper.unmount()
 })
 
 it('erhält den Vergleichswert der Kopie und lässt nur ganze Abstände von 0 bis 100 zu', async () => {
