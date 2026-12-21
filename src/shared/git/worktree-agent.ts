@@ -9,6 +9,7 @@
  * hier je Sprache, nicht im Katalog (wie die Prompts in `workflow/prompt.ts`).
  */
 import type { Language } from '../i18n'
+import { substitute } from '../template-variables/substitute'
 
 /** Was über einen Worktree feststeht, wenn eine Session darin startet. */
 export interface AgentWorktree {
@@ -69,8 +70,6 @@ export function worktreeEnvironment(worktree: AgentWorktree): Record<string, str
   }
 }
 
-const PLACEHOLDER = /\{\{(worktree|branch|base)\}\}/g
-
 /**
  * Setzt `{{worktree}}` (Name), `{{branch}}` und `{{base}}` ein; ohne Worktree
  * leer. Andere Platzhalter bleiben stehen. Leerraum am Zeilenende, den ein
@@ -81,9 +80,8 @@ export function fillWorktreePlaceholders(
   text: string,
   worktree: Pick<AgentWorktree, 'name' | 'branch' | 'base'> | undefined
 ): string {
-  if (!text.match(PLACEHOLDER)) return text
-  const values = { worktree: worktree?.name ?? '', branch: worktree?.branch ?? '', base: worktree?.base ?? '' }
-  return text.replace(PLACEHOLDER, (_match, key: keyof typeof values) => values[key]).replace(/[ \t]+$/gm, '')
+  const filled = substitute(text, 'worktree', { worktree })
+  return filled.used.length ? filled.text.replace(/[ \t]+$/gm, '') : text
 }
 
 const paragraphTexts: Record<
