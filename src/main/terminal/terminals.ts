@@ -17,7 +17,7 @@ import type { ResumeSessionResult, StopSessionResult } from '../../shared/sessio
 import { nextAccess, noAccess, type AccessEffect, type AccessEvent } from '../../shared/sessions/session-access'
 import { isChanging, isResuming, resumingOwner } from '../../shared/sessions/session-access-queries'
 import { endingOf, type LifecycleEffect, type LifecycleEvent } from '../../shared/terminal/terminal-lifecycle'
-import type { WindowConnection } from '../ports/connection'
+import type { Connection, WindowConnection } from '../ports/connection'
 import type { AttachSessionResult, ShellKept, TerminalScreen, TerminalSize } from '../../shared/terminal'
 import { keptShellsOf } from './shell-queries'
 import { shellAccess } from './shell-access'
@@ -144,7 +144,7 @@ export function createTerminals({
    * Bereich: Schließt das Fenster danach, enden sie mit ihm, ohne auf die Frist zu warten. Besitzer ist die
    * Kennung der Verbindung (architecture/112), die beim Neuladen bleibt und nach dem Schließen nie wiederkommt.
    */
-  function endWithWindow(owner: WindowConnection, scope = scopeOf(owner)): void {
+  function endWithWindow(owner: Connection, scope = scopeOf(owner)): void {
     windows.of(scope, () => ({
       dispose() {
         directCommands.clearForOwner(owner.id)
@@ -247,7 +247,7 @@ export function createTerminals({
    */
 
   function beginStart(
-    owner: WindowConnection,
+    owner: Connection,
     environment: string,
     pathPlatform: PathPlatform,
     also: readonly string[] = []

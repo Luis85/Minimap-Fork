@@ -435,6 +435,7 @@ export const SYNC_PROBLEMS = ['offline', 'diverged', 'dirty'] as const
 export interface AutopilotState {
   syncProblem?: (typeof SYNC_PROBLEMS)[number] | undefined
   waitingReview?: number | undefined
+  runningHeadless?: boolean
   known: boolean
   on: boolean
   paused?: AutopilotPause | undefined

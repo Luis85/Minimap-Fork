@@ -30,10 +30,9 @@ import { selectionOffer, type AdoptOutcome } from '../../shared/autopilot/select
 import type { FeatureAutopilotWrite } from '../../shared/workflow/model'
 import { adoptSelection } from './adopt-selection'
 import { ownedWorktrees } from './owned-worktrees'
-import { queueFor, selectedSettings, retrySettings, type Look } from './start-selection'
+import { queueFor, selectedSettings, type Look } from './start-selection'
 import type { TicketStartSettings } from './start-ticket'
-import { ticketClaim } from '../../shared/autopilot/queue'
-import { sessionLookup } from '../../shared/workflow/board'
+import { manualRetry } from './retry'
 import { observedRuns, runsView, startedRun, type AutopilotView } from '../../shared/autopilot/runs'
 import { sessionPrint } from '../../shared/autopilot/session-print'
 import { keptOutput, type UnattendedStartOutcome } from '../../shared/autopilot/unattended-start'
@@ -42,7 +41,6 @@ import {
   afterStart,
   keptFailures,
   resumed,
-  retryRefusal,
   SETTLE_MS,
   stillSettling,
   stillWaiting,
@@ -52,7 +50,6 @@ import {
   watchState,
   type AutopilotMemory,
   type AutopilotState,
-  type RetryOutcome,
   type SettlingStart,
   type WaitingWorktree
 } from '../../shared/autopilot/watch'
@@ -65,6 +62,8 @@ import type { Logger } from '../ports/logger'
 import type { Connection } from '../ports/connection'
 import type { AutopilotStore } from './autopilot-store'
 import { syncSchedule, type SyncResult } from './sync'
+import { guardStore } from './guard-store'
+import type { AutopilotLocks } from '../ports/autopilot-locks'
 import type { RunsStore } from './runs-store'
 
 /** So lange sammelt der Wächter Meldungen, bevor er liest. */
@@ -75,6 +74,7 @@ export interface AutopilotDependencies {
   /** Der Start ohne Klick (always-on-agents/03). */
   start(environmentPath: AbsolutePath, ticket: string, settings: TicketStartSettings): Promise<UnattendedStartOutcome>
   sync?(root: AbsolutePath): Promise<SyncResult>
+  locks?: AutopilotLocks | undefined
   store: AutopilotStore
   /** Der Verlauf der Läufe (always-on-agents/07). */
   runs: RunsStore
@@ -120,6 +120,7 @@ const afterTimeout = (ms: number, run: () => void): (() => void) => {
  * Stand und wie der Wecker für die nächste Frist abgesagt wird (`wake`).
  */
 interface Folder {
+  endLock?: (() => void) | undefined
   readonly environmentPath: AbsolutePath
   readonly pages: Map<ConnectionId, Connection>
   /** Die Fenster mit offenem Dialog „Autopilot“ (Q47): Solange eines da ist, liest der Wächter auch ausgeschaltet. */
@@ -153,10 +154,11 @@ interface FolderStarts {
 
 /** Die Wächter aller Ordner, einmal im Zusammenbau angelegt. */
 export function createAutopilot(deps: AutopilotDependencies) {
-  const { store, log, now } = deps
+  const { log, now } = deps
   const later = deps.later ?? afterTimeout
   /** Alle Maps je Ordner unter `folderKey`: Fenster und Sessions schreiben denselben Ordner verschieden. */
   const keyOf = (environmentPath: string): string => folderKey(environmentPath, deps.platform)
+  const store = guardStore(deps.store, deps.locks, keyOf)
   const folders = new Map<string, Folder>()
   /** Die Starts je Ordner; gilt über das Fenster hinaus. */
   const startsByFolder = new Map<string, FolderStarts>()
@@ -210,6 +212,7 @@ export function createAutopilot(deps: AutopilotDependencies) {
   /** Der Stand mit den Läufen des Ordners, wie die Fenster ihn bekommen. */
   const withRuns = (environmentPath: AbsolutePath, state: AutopilotState): AutopilotView => ({
     ...state,
+    ...(store.busy(environmentPath) && { runningHeadless: true }),
     runs: runsView(deps.runs.runs(environmentPath))
   })
 
@@ -234,6 +237,8 @@ export function createAutopilot(deps: AutopilotDependencies) {
   /** Entscheidet nach einer Lesung: Gedächtnis aufräumen, starten, Stand melden. */
   function decide(environmentPath: AbsolutePath, found: Look | undefined, synced: boolean): void {
     const config = store.config(environmentPath)
+    if (store.busy(environmentPath))
+      return show(environmentPath, unknownState(config, store.memory(environmentPath), new Set()))
     let memory = store.memory(environmentPath)
     const starts = startsOf(environmentPath)
     const { starting } = starts
@@ -306,8 +311,9 @@ export function createAutopilot(deps: AutopilotDependencies) {
     store.saveConfig(environmentPath, config)
     const folder = folders.get(keyOf(environmentPath))
     if (folder) {
-      folder.on = config.on
-      folder.sync.schedule(config)
+      const saved = store.config(environmentPath)
+      folder.on = saved.on
+      folder.sync.schedule(saved)
     }
     read(environmentPath)
   }
@@ -434,6 +440,7 @@ export function createAutopilot(deps: AutopilotDependencies) {
   }
 
   function close(key: string, folder: Folder): void {
+    folder.endLock?.()
     folder.cancelWake?.()
     folder.sync.close()
     folder.follower.close()
@@ -482,6 +489,12 @@ export function createAutopilot(deps: AutopilotDependencies) {
     if (!folder) {
       folder = createFolder(environmentPath)
       folders.set(key, folder)
+      const current = folder
+      folder.endLock = store.watch(environmentPath, () => {
+        current.on = store.config(environmentPath).on
+        read(environmentPath)
+      })
+      folder.on = store.config(environmentPath).on
     }
     const own = folder
     if (!own.pages.has(page.id)) {
@@ -539,31 +552,7 @@ export function createAutopilot(deps: AutopilotDependencies) {
       store.saveMemory(environmentPath, resumed(store.memory(environmentPath)))
       read(environmentPath)
     },
-    /**
-     * „Erneut starten“ (Q36): startet genau dieses Ticket sofort, auch wenn der
-     * Autopilot aus oder angehalten ist oder alle Plätze belegt sind; zählt
-     * nicht zu den Fehlstarts. Nach *Vorbereitung gescheitert* bereitet der
-     * Start den Worktree noch einmal vor. Läuft ein Start des Tickets, gelang er
-     * gerade, arbeitet in seinem Worktree eine Session, ist ihr Status oder
-     * die Liste unbekannt (Q75) oder fehlt der Ordner seines Worktrees (Q77):
-     * der Grund (`retryRefusal`), kein zweiter Prozess daneben, kein zweiter Worktree.
-     */
-    async retry(environmentPath: AbsolutePath, ticket: string): Promise<RetryOutcome> {
-      const current = await look(environmentPath)
-      if (!current) return { reason: 'unknown' }
-      const { sessions, worktrees, snapshot } = current
-      // Nach dem Warten geprüft: Ein zweites „Erneut starten“ kann inzwischen gestartet sein.
-      const { starting, settling } = startsOf(environmentPath)
-      const refused = retryRefusal(ticket, { starting, settling, worktrees, sessions, platform: deps.platform })
-      if (refused) return { reason: refused }
-      const linked = snapshot.tickets.find((item) => item.path === ticket)
-      const claim = linked && ticketClaim(linked, sessionLookup(sessions))
-      if (claim) return { reason: claim.reason === 'live' ? 'working' : 'unknown' }
-      const last = store.memory(environmentPath).failures.find((failed) => failed.ticket === ticket)
-      const settings = retrySettings(store.config(environmentPath), last)
-      const result = await launch(environmentPath, ticket, { manual: true, settings })
-      return 'reason' in result ? { reason: result.reason } : { sessionId: result.sessionId }
-    },
+    retry: manualRetry({ look, startsOf, launch, store, platform: deps.platform }),
     dispose(): void {
       for (const [key, folder] of [...folders]) close(key, folder)
     }

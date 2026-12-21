@@ -4,6 +4,7 @@
  * Aufzeichnung, Dialoge, Shell und Zwischenablage von Electron, dazu die Hülle der App (`hostShell`).
  * Nur hier werden Adapter für den Zusammenbau gewählt (architecture/92).
  */
+import { autopilotLocks } from '../adapters/app-data/autopilot-locks'
 import { join } from 'node:path'
 import { safeStorage } from 'electron'
 import { workflowHttp } from '../adapters/node-https/workflow-http'
@@ -90,6 +91,7 @@ export function hostParts(host: HostPlatform = systemPlatform): AppParts {
   const processList = sharedProcessList(listProcesses)
   return {
     platform,
+    autopilotLocks,
     // Der Katalog der Umgebungsvariablen (architecture/119): hier am Rand gelesen, `compose` schreibt die Befunde ins Protokoll.
     env: readEnv(process.env),
     fixedLanguage: () => envValue(process.env, 'MINIMAP_LANGUAGE'),

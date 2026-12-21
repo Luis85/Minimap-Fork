@@ -10,6 +10,8 @@ import type { AbsolutePath } from '../../shared/brands'
  */
 import type { GitCli } from '../ports/git-cli'
 import { synchronize, createAutopilot, createAutopilotStore, createRunsStore, type UnattendedStart } from '../autopilot'
+import type { HeadlessRun } from './headless'
+import type { AutopilotLocks } from '../ports/autopilot-locks'
 import type { Worktrees } from '../git'
 import type { NativeSessions, Sessions } from '../sessions'
 import { ticketClaim } from '../../shared/autopilot/queue'
@@ -30,6 +32,8 @@ import { unattendedStartOf, type UnattendedStartParts } from './unattended-start
 
 interface AutopilotParts {
   gitCli: GitCli
+  locks?: AutopilotLocks | undefined
+  headless?: HeadlessRun | undefined
   platform: Pick<HostPlatform, 'id'>
   appData: AppData
   files: EnvironmentFiles
@@ -47,6 +51,8 @@ interface AutopilotParts {
 /** Die Wächter und ihre Anmeldungen; der Abbau meldet ab und beendet jeden Wächter. */
 function autopilotOf({
   gitCli,
+  locks,
+  headless,
   platform,
   appData,
   files,
@@ -60,10 +66,12 @@ function autopilotOf({
   changed
 }: AutopilotParts) {
   const pathPlatform = pathPlatformFor(platform.id)
+  const store = createAutopilotStore(appData, log, pathPlatform)
   const autopilot = createAutopilot({
     sync: (root) => synchronize(gitCli, root),
+    locks,
     start: start.start,
-    store: createAutopilotStore(appData, log, pathPlatform),
+    store: headless ? { ...store, config: () => ({ ...headless.config, on: true }) } : store,
     runs: createRunsStore(appData, log, pathPlatform),
     workflowConfigOf: (environmentPath) => workflowConfigOf({ appData, files }, environmentPath),
     boardOf: (environmentPath, root) => board.read(environmentPath, root),
@@ -85,6 +93,7 @@ function autopilotOf({
         { autopilot: true, features }
       ),
     publish: (page, state) => {
+      if (headless) return headless.changed(state)
       publish(page, contract.changed, state)
       changed?.()
     },
