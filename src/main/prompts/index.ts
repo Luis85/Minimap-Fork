@@ -26,6 +26,7 @@ import {
   setOverride,
   type PromptOverrides
 } from '../../shared/prompts/prompt-file'
+import { withBlocks } from '../../shared/prompts/text-of'
 import type { PromptTextId } from '../../shared/prompts/texts/ids'
 import { APP_FILES, type AppData } from '../ports/app-data'
 import type { Logger } from '../ports/logger'
@@ -93,6 +94,11 @@ export function createPrompts({
     /** Der Text, der wirkt, in der Sprache der App oder in `lang`. */
     text: (id: PromptTextId, lang: Language = language()): string =>
       effectivePromptText(catalogue, current(), id, lang),
+    /** Wie `text`, mit eingesetzten Bausteinen: was ein Weg als `PromptTextOf` bekommt (cli-aufrufe/22). */
+    filled(id: PromptTextId, lang: Language = language()): string {
+      const overrides = current()
+      return withBlocks((part) => effectivePromptText(catalogue, overrides, part, lang))(id)
+    },
     setOverride(id: PromptTextId, lang: Language, text: string): Saved | { reason: OverrideReason } {
       const checked = checkOverride(catalogue, id, text)
       if ('reason' in checked) return checked

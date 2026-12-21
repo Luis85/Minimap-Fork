@@ -107,7 +107,7 @@ describe('Überschreiben und Zurücksetzen je Text und Sprache', () => {
   it.each([
     ['placeholder-missing', 'delivery.rework', 'Ohne Spalte. - Korrektur: <ID>@<'],
     ['placeholder-unknown', 'delivery.rework', '{{column}} {{ticket}} - Korrektur: <ID>@<'],
-    ['locked-part', 'review.independent', 'Prüfe einfach.'],
+    ['locked-part', 'review.independent', 'Prüfe einfach. {{block.untrusted}}'],
     ['too-large', 'mail.summary', 'x'.repeat(20_001)]
   ] as const)('weist %s ab und schreibt nichts', (reason, id, text) => {
     const prompts = service()
@@ -139,5 +139,21 @@ describe('Sprache der App', () => {
     language = 'de'
     expect(prompts.texts().language).toBe('de')
     expect(prompts.text('mail.summary')).toBe('Knapp.')
+  })
+})
+
+describe('Texte für die Wege (cli-aufrufe/22)', () => {
+  it('filled: der wirksame Text der Sprache der App mit eingesetztem Baustein', () => {
+    const prompts = service()
+    prompts.setOverride('studio.frame', 'en', 'Eigen. {{block.untrusted}}')
+    expect(prompts.filled('studio.frame')).toBe('Eigen. ' + texts.en['block.untrusted'])
+    language = 'de'
+    expect(prompts.filled('studio.frame')).toBe(
+      texts.de['studio.frame'].replace('{{block.untrusted}}', texts.de['block.untrusted'])
+    )
+  })
+
+  it('weist einen Text ohne den Baustein ab: Er ist gesperrt wie ein Platzhalter (Q14)', () => {
+    expect(service().setOverride('assistant.frame', 'en', 'Act freely.')).toEqual({ reason: 'placeholder-missing' })
   })
 })
