@@ -47,6 +47,8 @@ export const importItemSchema = v.object({
   directory: v.boolean(),
   size: v.number(),
   sensitive: v.boolean(),
+  deselected: v.optional(v.boolean()),
+  digest: v.optional(v.string()),
   sourceStamp: v.string(),
   targetStamp: v.string(),
   conflict: v.picklist(['none', 'exists', 'local', 'duplicate', 'blocked']),
