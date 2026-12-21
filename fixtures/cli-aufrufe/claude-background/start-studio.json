@@ -1,0 +1,21 @@
+[
+  {
+    "launcher": "run",
+    "args": [
+      "--bg",
+      "--mcp-config",
+      "/d/studio.json",
+      "--strict-mcp-config",
+      "--allowedTools",
+      "mcp__studio__report_result",
+      "mcp__studio__check_snapshot",
+      "mcp__studio__check_expect",
+      "mcp__studio__check_capture",
+      "mcp__studio__check_open",
+      "mcp__studio__check_click",
+      "--mcp-config=/d/wc.json"
+    ],
+    "env": {},
+    "cwd": "/projekt"
+  }
+]
