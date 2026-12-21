@@ -1,7 +1,4 @@
-Implement .scratch/anmeldung/issues/01-login.md test-first.
-
-File references:
-- docs/login.md
+Implement .scratch/board/issues/12-karte.md test-first.
 
 Implement the ticket. Check the acceptance criteria and record the results in the ticket. Then tick every criterion that is met and checked, and move the ticket to the column "Nachprüfen": set stage: verify in the frontmatter. Do not set the status to resolved; the ticket is closed only after the review.
 
@@ -11,7 +8,7 @@ Before building in parallel and before the full checks, check the machine's free
 
 Work in this order:
 
-1. Read and plan: read CLAUDE.md, docs/agents/issue-tracker.md, GLOSSARY.md (if it exists), the ticket and .scratch/anmeldung/spec.md. Cut the work into independent parts.
+1. Read and plan: read CLAUDE.md, docs/agents/issue-tracker.md, GLOSSARY.md (if it exists), the ticket and .scratch/board/spec.md. Cut the work into independent parts.
 2. Build: let subagents work in parallel on parts that touch different files, test-first. Meanwhile run only the fast checks: typecheck, lint and the tests of the touched files; never the full checks, E2E or coverage.
 3. Check: then run the full checks that CLAUDE.md names, once, and fix what is red.
 4. Review: let fresh reviewer subagents review in parallel, one against the acceptance criteria, one against the project standards, with findings ranked by severity. Fix the severe ones.
@@ -24,4 +21,4 @@ Report the result, the checks you ran and open decisions. Add deviations under "
 
 Under ## Comments explain every change outside the original assignment and handed-off review notes, one line per file: `- Zusatzänderung: <project-relative path> · <reason>`. Record unimplemented ideas separately as `- Vorschlag: <text>`.
 
-You are working in the worktree anmeldung-01 (branch minimap/anmeldung-01, base main). Commit on this branch and do not merge it yourself. Your ticket is in the worktree at .scratch/anmeldung/issues/01-login.md.
+You are working in the worktree board-12 (branch minimap/board/12-karte, base main). Commit on this branch and do not merge it yourself. Your ticket is in the worktree at .scratch/board/issues/12-karte.md.
