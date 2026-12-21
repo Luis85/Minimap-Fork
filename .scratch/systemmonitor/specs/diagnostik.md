@@ -23,6 +23,21 @@ Eine Entwicklerin sieht, dass ihr Workflow auf einen Anbieter wartet. Im Systemm
 6. **Korrelation.** `requestId` bezeichnet eine Anfrage. Eine Trace-Kennung bezeichnet einen zusammengehörigen Ablauf. Ein Watcher lebt länger als seine Startanfrage. Ein späterer Takt bekommt einen neuen Trace und kann auf die Ursache verweisen. Prozessübergreifende Elternbezüge werden vom Host geprüft. Ein Fremdmodul darf keine Identität oder fremde Umgebung vorgeben.
 7. **Rückweg.** Einträge können eine fachliche Quelle, Fassung oder Laufkennung referenzieren. Auflösung und Berechtigung erfolgen beim Öffnen erneut im zuständigen Modul. Die Darstellung bleibt lesend. Die Wiedergabe einer Spur darf keine Automation, Session oder Workflow-Aufgabe starten.
 
+## Lokaler Zugang für weitere Quellen
+
+Die App erzeugt Protokoll, Anfragekontext und Diagnosezugang gemeinsam über `processLog`. Wird der Start aus `compose.ts` in ein eigenes Modul verlegt, reicht dieses alle drei Ergebnisse weiter. Es entsteht keine zweite Instanz. Der begrenzte Messspeicher braucht weder einen Profilport noch eine Datenbank.
+
+Der [Speicher pro App](../../../src/main/diagnostics/trace-store.ts) ordnet jeder Quelle einen Zugang zu. Der Zusammenbau gibt dem Monitor nur den dafür vorgesehenen Port. Ein Fachmodul wählt einen registrierten Vorgang. Es kann weder eine fremde Quelle vorgeben noch die Sammlung auslesen. Der Systemmonitor erhält weiterhin die auf drei Schritte begrenzte Projektion seiner aktuellen Messung. Der allgemeine Verlauf für die Anzeige folgt mit 09.
+
+| Grenze des ersten Speichers | Verhalten am Limit |
+| --- | --- |
+| 256 abgeschlossene Schritte pro App | Die älteste Probe weicht, der Zähler für verworfene Proben steigt. |
+| 16 aktive Zugänge pro App | Ein weiterer Zugang bleibt ohne Messung. Ein freigegebener Platz kann erneut vergeben werden. |
+| 32 offene Abläufe je Zugang | Die fachliche Arbeit läuft ohne zusätzliche Spur weiter. |
+| 32 Schritte je Ablauf einschließlich Wurzel | Weitere Messungen entfallen. Sie erzeugen keine zusätzliche fachliche Arbeit. |
+
+Die Werte begrenzen den Speicher der lokalen Implementation. Sie sind keine zugesagten Grenzwerte für eine externe API. Ausgelassene und verdrängte Proben werden getrennt gezählt. Der [Vertragstest](../../../tests/unit/main/diagnostics/trace-store.test.ts) verwendet zwei parallele Anfragen, einen widerrufenen Zugang und absichtlich verspätete Ergebnisse. Eine Abmeldung beendet die Beobachtung. Das Fachmodul entscheidet weiterhin selbst, ob es seinen Auftrag abbricht.
+
 ## Lieferfolge
 
 | Ticket | Umfang | Abhängigkeit |

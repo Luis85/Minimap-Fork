@@ -48,6 +48,35 @@ Der [Router](../../src/main/ipc/router.ts) prüft Aufrufer und Eingabe. Die [Mon
 | Funktion einer Erweiterung | [Neue Kern-Erweiterung](neue-kern-erweiterung.md) | Aktivieren, abschalten und erneut aktivieren ohne doppelte Ressourcen |
 | Regel ohne Zugriff auf System oder Fenster | Reine Funktion wie [ECS-Verweise](../../src/shared/studio/ecs-identity.ts) | [Tabellentest](../../tests/unit/shared/studio/ecs-identity.test.ts) mit zwei Umgebungen und einer fehlenden Revision |
 
+### Wie kommt ein weiterer Messpunkt dazu?
+
+1. Im [Diagnosemodul](../../src/main/diagnostics/trace-store.ts) die Quelle und die erlaubten Operationsnamen deklarieren. Hier liegen die Grenzen für aktive Zugänge und Messdaten.
+2. Der [Zusammenbau der Plugins](../../src/main/ipc/plugins/index.ts) bindet die Fabrik für einen Messzugang direkt an den [Systemmonitor](../../src/main/ipc/plugins/system-monitor/index.ts). Dieser öffnet den Zugang erst beim Start und ordnet ihn seinem Scope zu. Weder die Fabrik noch die Lesemethode des Speichers stehen in den gemeinsamen Ports.
+3. Die fachliche Operation läuft genau einmal, auch wenn keine Messung möglich ist. Der [Trace](../../src/main/diagnostics/operation-trace.ts) ordnet den Schritt einer Anfrage zu und beendet ihn auch bei Fehler oder Abbruch. Der gespeicherte Datensatz enthält weder den Rückgabewert noch die Fehlermeldung.
+4. Für die Anzeige ausdrücklich festlegen, welche Felder in den [Vertrag des Monitors](../../src/shared/contract/monitor.ts) gelangen. Der derzeitige Snapshot enthält nur den aktuellen Messdurchlauf. Keinen weiteren Timer pro Quelle anlegen. Beim Abmelden des Fensters endet seine laufende Beobachtung sofort, auch wenn der Fachaufruf erst später antwortet.
+
+## Ein zweites Beispiel ohne Fenster
+
+Ein Anbieter möchte eine Eigenschaft „Status“ mit einem Wahrheitswert ergänzen. Das [Studio-Register](../../src/shared/studio/ecs-registry.ts) prüft zuerst den ganzen Satz an Definitionen. Der Aufrufer kennt den Eigentümer bereits aus der Registrierung. Ein zweiter Anbieter mit demselben lokalen Namen ist zulässig. Eine Kollision im selben Namensraum lässt den bisherigen Stand vollständig bestehen.
+
+```ts
+const registry = createEcsRegistry()
+const registered = registry.register('studio', [{
+  owner: 'studio',
+  name: 'status',
+  kind: 'component',
+  version: {major: 1, minor: 0},
+  schema: [{name: 'open', type: 'boolean'}],
+  inputs: [],
+  outputs: ['open'],
+  capabilities: []
+}])
+```
+
+Nach erfolgreicher Registrierung bezeichnet `studio:status` den Typ. Die [Objektidentität](../../src/shared/studio/ecs-identity.ts) trennt davon die einzelne Instanz, ihre Umgebung und die angezeigte Revision. Eine gespeicherte Nutzlast besteht aus Typkennung, Version und Daten. Beim Lesen liefert das Register nur die bekannten, gültigen Felder und bewahrt den Originaltext separat. Ein unverändert weitergegebener Block verwendet `raw`. Eine Rekonstruktion aus der gefilterten Sicht würde unbekannte Felder und Formatierung verlieren.
+
+Der [Vertragstest](../../tests/unit/shared/studio/ecs-registry.test.ts) zeigt Anbieterwechsel, doppelte Kennungen und eine neuere Hauptversion. Registrierung ist kein Ausführungsrecht. Der reine Teil liest keine Dateien, aktiviert keine Erweiterung und startet keinen Workflow. Diese Arbeit bleibt bei den jeweiligen Fachmodulen und beim Host.
+
 ## Woran erkenne ich eine falsche Abhängigkeit?
 
 - Eine Vue-Komponente entscheidet, ob ein Benutzer eine fremde Session ändern darf. Diese Prüfung gehört vor die Wirkung in das zuständige Fachmodul.

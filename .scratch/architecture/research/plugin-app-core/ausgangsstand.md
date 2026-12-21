@@ -34,4 +34,10 @@ Unter Windows ergaben sechs gezielt ausgeführte Testdateien des gemeinsamen Com
 
 **Gegenprobe zum Dateiwächter.** Die Testwurzel aus `join('/', 'env')` hat auf Windows keinen Laufwerksbuchstaben. Der Verteiler normalisiert die Wurzel mit `resolve`. Im unveränderten Test öffnet der Fake sechs statt eines Wächters. In einer temporären Kopie mit beiden Testwurzeln aus `resolve` bestanden alle elf Fälle, einschließlich Explorer und Board auf einem gemeinsamen Wächter. Die Kopie wurde entfernt. Vor der Abnahme die Testdaten am zuständigen Branch korrigieren und den unveränderten Gesamtlauf erneut prüfen. Daraus allein folgt keine Freigabe des Produktverhaltens.
 
-Der Prüfauftrag bleibt für eine Person offen. Die Vorprüfung ändert weder fremde Ticketnummern noch die Blocker und bestätigt keine Fehlerbehebung.
+## Nachprüfung auf dem neueren Ereigniszweig
+
+Auf [9de4b1976 aus #288](https://github.com/MichaelKayos/Minimap/commit/9de4b19762c62ae4494e8bcbd22af1937894dc31) liegt inzwischen die Korrektur des Pfadvergleichs aus [65967904f](https://github.com/MichaelKayos/Minimap/commit/65967904f). Sie berücksichtigt die Auflösung und unter Windows die Groß- und Kleinschreibung. Der eigene Test mit ausgetauschten Wurzeln ist auf diesem Stand entbehrlich.
+
+Die sechs ursprünglichen Testdateien und die neuen Regeln in `tests/unit/main/environment/watch-hub-rules.test.ts` liefen in einem separaten, sauberen Windows-Checkout mit einem Worker. 91 Tests bestanden, zwei plattformabhängige Umbenennungsfälle entfielen. Alle elf Fälle in `watch-hub.test.ts` bestanden unverändert. Im separaten Vergleich der sieben A-Fälle mit diesem Stand bestehen A1–A7 als Abweichungen fort.
+
+Der geprüfte gemeinsame Stand abe4cc3e0 aus #289 enthält diese spätere Pfadkorrektur noch nicht. Vor der Abnahme dort den korrigierten Stand nachziehen und die Tests wiederholen. Die Prüfung bleibt bei einer Person. Kein fremdes Ticket und keine Freigabe wurde geändert.

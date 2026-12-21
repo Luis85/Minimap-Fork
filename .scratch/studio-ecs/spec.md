@@ -42,6 +42,10 @@ Die offenen PRs sind Abgleichpunkte. Vor der Triage jedes Anschlusses die verfü
 
 ## Prüfbasis
 
+Für den Schreibweg aus 04 gilt der [Arbeitsvertrag](specs/autopilot.md#arbeitsvertrag). Unveränderte Nutzdatenblöcke im Originaltext lassen. Für geänderte Blöcke die erwartete Revision und das Schema über den zuständigen Dateiport prüfen. Eine unbekannte Hauptversion lässt sich nicht überschreiben. Das Register aus 02 benötigt keinen Profilspeicher.
+
+**Umsetzungsstand für 01 und 02.** Die reine Auflösung und das [Register](../../src/shared/studio/ecs-registry.ts) liegen unter `src/shared/studio/`. Registrierte Namen bestehen aus Anbieter und lokalem Namen, getrennt durch einen Doppelpunkt, und unterscheiden Groß- und Kleinschreibung. Die erste Fassung unterstützt Text, Wahrheitswerte und endliche Zahlen. Für Version 1.x sind die deklarierten Felder Pflicht. Eine fremde Hauptversion wird nicht aktiviert. Die ursprüngliche Zeichenfolge bleibt bei der Weitergabe erhalten. Eine Änderung einzelner Felder und das Speichern gehören zum Schreibweg aus 04, die Anbindung des Erweiterungs-Hosts zu 34.
+
 [Prüfung der 48 Tickets und Abhängigkeiten](specs/autopilot.md). Die Freigabe zur Umsetzung ist keine Abnahme. Der Clickdummy ist ein lokaler Entwurf. Keine simulierte Prüfung gilt als Produktabnahme. Die Implementierung folgt [Architektur](../../docs/architecture.md) und [Tracker](../../docs/agents/issue-tracker.md). Für sichtbare Änderungen gehören deutsche und englische Texte, Tastaturbedienung und ein Prüfweg in der App dazu. Für Agenten- und Laufzeitpfade werden isolierte Testdaten und Port-Adapter verwendet.
 
 ## Gemeinsame Daten und sichere Ausführung

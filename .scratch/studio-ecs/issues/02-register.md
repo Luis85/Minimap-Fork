@@ -1,3 +1,7 @@
+---
+stage: build
+---
+
 # 02: Komponenten und Systeme registrieren
 
 **What to build:** Ein gemeinsames Register nimmt versionierte Definitionen aus Kern, Studio und Nutzererweiterungen auf. Jede Definition nennt Eigentümer, Schema, Ein- und Ausgänge sowie benötigte Fähigkeiten.
@@ -24,5 +28,9 @@ Unter src/shared/studio Kennungen aus Anbieter und lokalem Namen, Schemaversion 
   - Prüfung: review · Vertragstest mit Kernanbieter, Erweiterung, Namenskollision und Versionssprung · manual
 
 ## Comments
+
+21.12.2026 · Register und Vertragstests in 7c62a6bbd. Alle 19 Fälle und die gezielte Qualitätsprüfung bestanden. Unbekannte Nutzdaten werden als unveränderter Originaltext zurückgegeben. Die Prüfung umfasst keine Dateischreiboperation und keine Aktivierung einer fremden Erweiterung.
+
+21.12.2026 · Manuell begonnene Folgearbeit auf 9567906cf in #292. Die Identitätsregeln aus 01 liegen auf diesem Stand vor. Die separate Abnahme von 01 bleibt bestehen.
 
 21.12.2026 · Übergabe an den Autopilot. Vertrag und negative Fälle mit zwei Anbietern.

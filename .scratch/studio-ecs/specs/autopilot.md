@@ -96,6 +96,8 @@ Die bestehenden Workflow-Module und `verified-delivery` liefern bereits Code. Ei
 
 ## Abholreihenfolge
 
+**Fortschritt am 21.12.2026.** 01 und systemmonitor/05 sind auf 9567906cf mit [grüner PR-Prüfung](https://github.com/MichaelKayos/Minimap/actions/runs/50782063175) vorhanden. Die Folgeaufträge 02 und systemmonitor/06 wurden manuell auf diesem Stand begonnen. Die folgenden Angaben beschreiben die ursprüngliche Abholprobe, keine Aufforderung zum erneuten Start. Triage, Prüfung und Abschluss bleiben je Ticket unabhängig.
+
 Nur 01 ist zu Beginn frei. Nach Auflösung von 01 folgt 02. Nach 02 sind 03 und 04 unabhängig. Bei einer gleichzeitigen Session gewinnt unter den jeweils abholbaren Tickets die kleinste Nummer. Andere Bereiche, Sperren, laufende Sessions und eine lokale Feature-Auswahl können die tatsächliche Abholung verändern. In der Repository-Konfiguration ist Ready die Auslöserspalte, Build die Zielspalte, Verify die Prüfspalte. Personenaufgaben sind zusätzlich durch Typ und Status von der automatischen Abholung ausgeschlossen.
 
 ## Gegenprobe mit der Warteschlange

@@ -23,6 +23,8 @@ PR #288, zuletzt 11c648cd7. Basis ist 11c648cd7 oder ein nachweislich gleichwert
 
 ## Comments
 
+21.12.2026 · [Nachprüfung auf #288 bei 9de4b1976](../../architecture/research/plugin-app-core/ausgangsstand.md#nachprüfung-auf-dem-neueren-ereigniszweig). Die elf Watcher-Fälle bestehen auf Windows. A1–A7 bleiben offen. Den gemeinsamen Stand erneut prüfen, sobald die Pfadkorrektur enthalten ist.
+
 21.12.2026 · [Vorprüfung am gemeinsamen Stand abe4cc3e0](../../architecture/research/plugin-app-core/ausgangsstand.md) mit acht Zuordnungen und der Gegenprobe zu den Windows-Testpfaden. Die Abnahme bleibt offen.
 
 21.12.2026 · Prüfauftrag an eine Person. Der Abschluss verlangt den bezeichneten Stand und die dokumentierte Entscheidung.
