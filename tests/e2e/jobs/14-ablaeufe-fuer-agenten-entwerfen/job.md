@@ -57,7 +57,29 @@ Datei: `ablauf-freigeben-und-ausfuehren.e2e.mjs`
 10. → Laufbericht als JSON und Markdown zum Herunterladen.
 11. `workflow-runs.json` im Profil → der Lauf von `E2E_Human_Approval` mit dem Nachweis.
 
-## 3. Ablauf startet auf einen Commit
+## 3. Ablauf als Skill speichern
+
+Datei: `ablauf-als-skill-speichern.e2e.mjs` (workflows/32)
+
+- **Auslöser:** Im Menü der neuesten veröffentlichten Fassung „Als Skill speichern …“, Ziele wählen, Diff ansehen, „Speichern“; nach einer neuen Fassung „Skill aktualisieren …“.
+- **Ergebnis:** Der Skill liegt unter `.claude/skills/e2e-review/` und `.agents/skills/e2e-review/` mit dem Marker der Fassung; die Zeile zeigt den Zustand als Wort (*aktuell*, *veraltet*).
+- **Grenzen:** Dialog im Fenster, IPC, Skill-Ordner im Projekt.
+
+`ausgangslage.mjs` entfernt vor und nach jeder Journey nur `e2e-review` in beiden Zielen und danach die Ordner `skills/`, `.claude/` und `.agents/`, wenn sie leer sind.
+
+### Journey: Der Skill liegt in beiden Zielen, wird nach einer neuen Fassung veraltet und nach dem Diff aktuell
+
+1. „E2E Review“ von außen anlegen, Nordlicht öffnen, Workflows, „v1“ veröffentlichen, „Zurück zu Workflows“ → Karte „E2E Review“ in Fassung v1.
+2. „Weitere Aktionen · E2E Review · v1“ → „Als Skill speichern …“, kein „Skill aktualisieren …“.
+3. „Als Skill speichern …“ → Dialog mit Fokus auf „Deutsch“, „nicht eingerichtet“ und dem Diff von `SKILL.md`.
+4. Beide Ziele ankreuzen, „Speichern“ → Dialog zu, Fokus wieder auf dem Menüknopf.
+5. → Zeile „Skill · aktuell“; beide `SKILL.md` tragen `minimap-version: "v1"`.
+6. „v2“ veröffentlichen → Zeile der Fassung v2 „Skill · veraltet“.
+7. „Weitere Aktionen · E2E Review · v2“ → „Skill entfernen …“ und „Skill aktualisieren …“.
+8. „Skill aktualisieren …“ → „veraltet · installiert v1“, Diff mit `minimap-version: "v2"`, beide Ziele angekreuzt.
+9. „Aktualisieren“ → Zeile „Skill · aktuell“; beide `SKILL.md` tragen `minimap-version: "v2"`.
+
+## 4. Ablauf startet auf einen Commit
 
 Datei: `ablauf-startet-auf-einen-commit.e2e.mjs` (architecture/133)
 

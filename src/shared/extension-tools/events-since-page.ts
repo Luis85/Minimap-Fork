@@ -9,7 +9,7 @@
 import { eventOwner, type CoreEvent, type CoreEventName } from '../contract/events'
 import { isExtEventName } from '../contract/events/extension'
 import { JOURNAL_PAGE } from '../contract/events/since'
-import { fitsWhere } from '../contract/events/subscribe'
+import { fitsWhere } from '../contract/events/fits-where'
 import { matchesWhere } from '../contract/events/where'
 import type { EventsSinceQuery } from './events-since'
 

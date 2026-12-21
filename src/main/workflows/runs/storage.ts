@@ -46,6 +46,25 @@ function allowed(run: WorkflowRun, all: WorkflowRun[]) {
   return !caller(run) || !inheritedEnd(run, all)
 }
 
+/**
+ * Ob der Lauf mit `expected` Prüfpunkten auf den Stand `prior` folgen darf, und welche Aufgerufenen mit ihm enden.
+ * Der alte Prüfpunkt bleibt unverändert; nur der neue Lauf belegt, dass der Auftrag schon angenommen wurde, auch nach
+ * einem App-Neustart.
+ */
+function admit(
+  run: WorkflowRun,
+  local: WorkflowRun[],
+  { prior, expected }: { prior: number; expected: number }
+): { interrupted: string[] } | Problem {
+  if (prior !== expected) return { reason: expected === 0 ? 'exists' : 'conflict' }
+  const source = run.source
+  if (expected === 0 && source?.kind === 'restart' && local.some((item) => restartedFrom(item, source)))
+    return { reason: 'duplicate' }
+  if (!allowed(run, local)) return { reason: 'invalidTransition' }
+  const interrupted = interruptChildren(run, local)
+  return interrupted ? { interrupted } : { reason: 'invalidState' }
+}
+
 export function createRunStorage(
   data: AppData,
   environment: AbsolutePath,
@@ -86,29 +105,15 @@ export function createRunStorage(
           return undefined
         }
         const index = entries.findIndex((item) => item.environment === environment && item.run.runId === run.runId)
-        const prior = entries[index]?.run.checkpoints.length ?? 0
-        if (prior !== expected) {
-          result = { reason: expected === 0 ? 'exists' : 'conflict' }
-          return undefined
-        }
         const local = entries.filter((item) => item.environment === environment).map((item) => item.run)
-        // Der alte Prüfpunkt bleibt unverändert. Nur der neue Lauf belegt, dass
-        // der Auftrag schon angenommen wurde, auch nach einem App-Neustart.
-        const source = run.source
-        if (expected === 0 && source?.kind === 'restart' && local.some((item) => restartedFrom(item, source))) {
-          result = { reason: 'duplicate' }
-          return undefined
-        }
-        if (!allowed(run, local)) {
-          result = { reason: 'invalidTransition' }
-          return undefined
-        }
+        // Vor `admit`: Es beendet die Aufgerufenen in `local`, gemeldet werden nur ihre neuen Prüfpunkte.
         const known = new Map(local.map((item) => [item.runId, item.checkpoints.length]))
-        const interrupted = interruptChildren(run, local)
-        if (!interrupted) {
-          result = { reason: 'invalidState' }
+        const admitted = admit(run, local, { prior: entries[index]?.run.checkpoints.length ?? 0, expected })
+        if ('reason' in admitted) {
+          result = admitted
           return undefined
         }
+        const { interrupted } = admitted
         const entry = { environment, run }
         if (index < 0) entries.push(entry)
         else entries[index] = entry

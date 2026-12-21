@@ -141,25 +141,7 @@ export declare const coreEvents: (CoreEventEntry<"git.branch-changed", {
     environment: string & v.Brand<"AbsolutePath">;
     checkout: string & v.Brand<"CheckoutId">;
     branch: string & v.Brand<"BranchName">;
-}> | CoreEventEntry<"environment.opened", {
-    environment: string & v.Brand<"AbsolutePath">;
-}> | CoreEventEntry<"environment.closed", {
-    environment: string & v.Brand<"AbsolutePath">;
-}> | CoreEventEntry<"extension.enabled", {
-    extension: string & v.Brand<"ExtensionId">;
-    kind: "core" | "user";
-}> | CoreEventEntry<"extension.disabled", {
-    extension: string & v.Brand<"ExtensionId">;
-    kind: "core" | "user";
-    reason: "crashed" | "load-failed" | "incompatible-version" | "invalid-manifest" | "reserved-id" | "too-slow" | "name-conflict" | "switched-off";
-    environment?: (string & v.Brand<"AbsolutePath">) | undefined;
-}> | CoreEventEntry<"extension.reloaded", {
-    extension: string & v.Brand<"ExtensionId">;
-    kind: "core" | "user";
-}> | CoreEventEntry<"files.changed", {
-    environment: string & v.Brand<"AbsolutePath">;
-    folder: string & v.Brand<"EntryPath">;
-}> | CoreEventEntry<"mcp-endpoint.token-renewed", Record<never, never>> | CoreEventEntry<"session.status-changed", {
+}> | CoreEventEntry<"session.status-changed", {
     status: "running" | "needs-you" | "free";
     environment?: (string & v.Brand<"AbsolutePath">) | undefined;
     parent?: (string & v.Brand<"SessionId">) | undefined;
@@ -176,10 +158,6 @@ export declare const coreEvents: (CoreEventEntry<"git.branch-changed", {
     sessionId: string & v.Brand<"SessionId">;
     kind: "native" | "cli";
     provider?: (string & v.Brand<"NativeProviderId">) | undefined;
-}> | CoreEventEntry<"terminal.ended", {
-    terminalId: string & v.Brand<"TerminalId">;
-    kind: "shell" | "start" | "attach" | "direct";
-    end: "exited" | "open-failed" | "start-timeout" | "host-lost" | "killed";
 }> | CoreEventEntry<"ticket.created", {
     environment: string & v.Brand<"AbsolutePath">;
     ticket: string & v.Brand<"EntryPath">;
@@ -194,6 +172,28 @@ export declare const coreEvents: (CoreEventEntry<"git.branch-changed", {
 }> | CoreEventEntry<"ticket.changed", {
     environment: string & v.Brand<"AbsolutePath">;
     ticket: string & v.Brand<"EntryPath">;
+}> | CoreEventEntry<"environment.opened", {
+    environment: string & v.Brand<"AbsolutePath">;
+}> | CoreEventEntry<"environment.closed", {
+    environment: string & v.Brand<"AbsolutePath">;
+}> | CoreEventEntry<"terminal.ended", {
+    terminalId: string & v.Brand<"TerminalId">;
+    kind: "shell" | "start" | "attach" | "direct";
+    end: "exited" | "open-failed" | "start-timeout" | "host-lost" | "killed";
+}> | CoreEventEntry<"files.changed", {
+    environment: string & v.Brand<"AbsolutePath">;
+    folder: string & v.Brand<"EntryPath">;
+}> | CoreEventEntry<"extension.enabled", {
+    extension: string & v.Brand<"ExtensionId">;
+    kind: "core" | "user";
+}> | CoreEventEntry<"extension.disabled", {
+    extension: string & v.Brand<"ExtensionId">;
+    kind: "core" | "user";
+    reason: "crashed" | "load-failed" | "incompatible-version" | "invalid-manifest" | "reserved-id" | "too-slow" | "name-conflict" | "switched-off";
+    environment?: (string & v.Brand<"AbsolutePath">) | undefined;
+}> | CoreEventEntry<"extension.reloaded", {
+    extension: string & v.Brand<"ExtensionId">;
+    kind: "core" | "user";
 }> | CoreEventEntry<"workflow.run-started", {
     environment: string & v.Brand<"AbsolutePath">;
     workflow: string & v.Brand<"WorkflowId">;
@@ -226,7 +226,7 @@ export declare const coreEvents: (CoreEventEntry<"git.branch-changed", {
     environment: string & v.Brand<"AbsolutePath">;
     workflow: string & v.Brand<"WorkflowId">;
     state: "off" | "paused" | "active";
-}>)[];
+}> | CoreEventEntry<"mcp-endpoint.token-renewed", Record<never, never>>)[];
 type Catalog = (typeof coreEvents)[number];
 /** Der Name eines Ereignisses des Katalogs. */
 export type CoreEventName = Catalog['name'];

@@ -1,3 +1,6 @@
+---
+stage: verify
+---
 # 133: Journey: Git-Ereignis startet Workflow, Lauf meldet sich
 
 **What to build:** Eine E2E-Journey beweist das Zusammenspiel: Ein Commit im Terminal löst `git.head-moved` aus, ein aktivierter Workflow startet darauf, eine Probe-Erweiterung empfängt `workflow.run-started` und `workflow.run-ended`, und ein Commit bei geschlossener App startet nach dem nächsten Öffnen genau einen Lauf (Vergleich mit dem Stempel, 129).
@@ -12,11 +15,11 @@ Plan: [Ereignisse je Erweiterung, Workflows und Git](../specs/ereignisse-workflo
 
 ## Abnahmekriterien
 
-- [ ] Die Journey steht unter dem passenden Job in `tests/e2e/jobs/` und läuft gegen den Fake-`claude`.
+- [x] Die Journey steht unter dem passenden Job in `tests/e2e/jobs/` und läuft gegen den Fake-`claude`.
   - Prüfung: standard · grün in der CI (Linux) · manual
 - [x] Ohne lokale Aktivierung startet derselbe Commit keinen Lauf.
   - Prüfung: standard · Schritt der Journey · manual
-- [ ] Ein Commit bei geschlossener App startet nach dem Öffnen genau einen Lauf; Nachlesen und Vergleich starten für ihn keinen zweiten.
+- [x] Ein Commit bei geschlossener App startet nach dem Öffnen genau einen Lauf; Nachlesen und Vergleich starten für ihn keinen zweiten.
   - Prüfung: critical · Schritt der Journey; der Mensch bestätigt den Ablauf einmal in der echten App · manual
 
 ## Comments
@@ -31,3 +34,5 @@ Plan: [Ereignisse je Erweiterung, Workflows und Git](../specs/ereignisse-workflo
 - Abweichung: „Ein Commit im Terminal“ ist ein Commit von außen. In der Stufe `fake` antwortet git aus Aufzeichnungen (`git-antworten.json`), die Shell im Terminal hat kein git; der Wächter des Checkouts sieht beides gleich über `git status`.
 - Lokal geprüft: die Journey allein grün (`node tests/e2e/run.mjs --files=jobs/14-ablaeufe-fuer-agenten-entwerfen/ablauf-startet`, 17 s), ESLint auf Job 14 und `harness.mjs`, `tsc -p tests/e2e/tsconfig.e2e.json`. Rot gesehen habe ich sie nicht (kein zweiter Bau unter dem Speicherlimit). Dass kein zweiter Lauf kommt, prüft der Schritt nur über ein Zeitfenster; die Duplikate selbst prüfen die Unit-Tests unter `tests/unit/main/workflows/triggers/`.
 - Offen: Kriterium 1 wartet auf `CI grün` (Linux) dieses Commits. Bei Kriterium 3 läuft der Schritt grün, aber die Bestätigung durch den Menschen in der echten App steht aus. Darum bleibt das Ticket in seiner Spalte.
+
+- 2026-12-21: CI grün auf 0f62d2380 (https://github.com/MichaelKayos/Minimap/actions/runs/50781060060, PR bereit: Linux-E2E aller Stufen, Paket, macOS, Windows). Kriterien 1 und 3 damit belegt; der Ablauf in der echten App ist noch einmal vom Menschen zu bestätigen. Nachprüfen.

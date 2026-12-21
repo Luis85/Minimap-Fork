@@ -3,7 +3,7 @@
  * Regel der eine Wächter beobachtet, damit jeder Verbraucher alles bekommt, was seine Regel behält, und welche
  * Meldungen ein Verbraucher aus einer Meldung des Wächters bekommt.
  */
-import { isAbsolute, join, relative, resolve, sep } from 'node:path'
+import nodePath, { type PlatformPath } from 'node:path'
 import { ruleKeeps, type WatchEvent, type WatchRule } from '../ports/file-watcher'
 
 /** Tiefer beobachtet kein Wächter (erweiterungen/20). */
@@ -15,12 +15,18 @@ export interface Placed {
   readonly rule: WatchRule
 }
 
+/** Unter Windows sind Namen ohne Groß- und Kleinschreibung derselbe Eintrag (`C:\Env` ist `c:\env`). */
+const nameKey = (name: string, paths: PlatformPath): string => (paths.sep === '\\' ? name.toLowerCase() : name)
+
+/** Der Schlüssel eines Pfads: aufgelöst und unter Windows ohne Groß- und Kleinschreibung; gleich heißt derselbe Ort. */
+export const pathKey = (path: string, paths: PlatformPath = nodePath): string => nameKey(paths.resolve(path), paths)
+
 /** Der Weg von `root` zu `path` in Teilen; `[]` ist die Wurzel selbst, `undefined` liegt außerhalb. */
-function partsUnder(root: string, path: string): string[] | undefined {
-  const rel = relative(resolve(root), resolve(path))
+export function partsUnder(root: string, path: string, paths: PlatformPath = nodePath): string[] | undefined {
+  const rel = paths.relative(paths.resolve(root), paths.resolve(path))
   if (rel === '') return []
-  if (rel === '..' || rel.startsWith(`..${sep}`) || isAbsolute(rel)) return undefined
-  return rel.split(sep)
+  if (rel === '..' || rel.startsWith(`..${paths.sep}`) || paths.isAbsolute(rel)) return undefined
+  return rel.split(paths.sep)
 }
 
 /**
@@ -28,8 +34,13 @@ function partsUnder(root: string, path: string): string[] | undefined {
  * dorthin führt durch keinen Namen, den seine Regel überspringt, und er folgt keinen Verweisen (die beobachtet ein
  * Wächter nur an seiner eigenen Wurzel).
  */
-export function placeUnder(hubRoot: string, root: string, rule: WatchRule): Placed | undefined {
-  const prefix = partsUnder(hubRoot, root)
+export function placeUnder(
+  hubRoot: string,
+  root: string,
+  rule: WatchRule,
+  paths: PlatformPath = nodePath
+): Placed | undefined {
+  const prefix = partsUnder(hubRoot, root, paths)
   if (prefix === undefined || rule.followLinks) return undefined
   if (prefix.length + rule.depth > HUB_DEPTH) return undefined
   const { skip } = rule
@@ -82,10 +93,6 @@ function keepCovers(sub: WatchRule, { prefix, rule }: Placed): boolean {
   })
 }
 
-/**
- * Ob die Regel `sub` des Wächters alles behält, was der Verbraucher braucht. Vorsichtig: Im Zweifel nein, dann hängt
- * der Wächter einmal mit einer weiteren Regel neu an.
- */
 /** Ob `skip` und `prune` der Regel `sub` nichts verdecken, was der Verbraucher braucht. */
 function skipsCovered(sub: WatchRule, { prefix, rule }: Placed): boolean {
   const blocked = [...(sub.skip ?? []), ...(sub.prune ?? [])]
@@ -126,14 +133,19 @@ export const ruleCovers = (rule: WatchRule, placed: Placed): boolean =>
  * behält ihn seine Regel, die Meldung mit seinem Pfad. Ist es seine Wurzel, dazu `rescan`; ist es ein Ordner auf dem
  * Weg dorthin, nur `rescan`: Die Wurzel kann erschienen, verschwunden oder ersetzt sein.
  */
-export function routeTouched(hubRoot: string, root: string, placed: Placed, path: string): WatchEvent[] {
-  const parts = partsUnder(hubRoot, path)
+export function routeTouched(
+  { hubRoot, root, placed }: { hubRoot: string; root: string; placed: Placed },
+  path: string,
+  paths: PlatformPath = nodePath
+): WatchEvent[] {
+  const parts = partsUnder(hubRoot, path, paths)
   if (parts === undefined) return []
   const { prefix, rule } = placed
   const shared = Math.min(parts.length, prefix.length)
-  for (let index = 0; index < shared; index += 1) if (parts[index] !== prefix[index]) return []
+  const apart = parts.slice(0, shared).some((name, index) => nameKey(name, paths) !== nameKey(prefix[index]!, paths))
+  if (apart) return []
   if (parts.length < prefix.length) return [{ kind: 'rescan' }]
   if (parts.length === prefix.length) return [{ kind: 'touched', path: root }, { kind: 'rescan' }]
   const inner = parts.slice(prefix.length)
-  return ruleKeeps(rule, inner) ? [{ kind: 'touched', path: join(root, ...inner) }] : []
+  return ruleKeeps(rule, inner) ? [{ kind: 'touched', path: paths.join(root, ...inner) }] : []
 }

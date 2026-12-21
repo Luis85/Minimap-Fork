@@ -21,7 +21,7 @@
 import { dirname, resolve } from 'node:path'
 import type { Disposable } from '../ports/disposable'
 import type { FileWatch, FileWatcher, WatchEvent, WatchRule } from '../ports/file-watcher'
-import { placeUnder, routeTouched, ruleCovers, unionRule, type Placed } from './watch-hub-rules'
+import { pathKey, placeUnder, routeTouched, ruleCovers, unionRule, type Placed } from './watch-hub-rules'
 
 interface HubParts {
   /** Der Wächter des Adapters. */
@@ -52,10 +52,10 @@ interface OsWatch {
   ready: boolean
 }
 
-/** Der Pfad ohne Verweise; fehlt er, der des nächsten vorhandenen Ordners darüber mit dem Rest. */
+/** Der Pfad ohne Verweise, aufgelöst; fehlt er, der des nächsten vorhandenen Ordners darüber mit dem Rest. */
 async function realOf(path: string, realpath: HubParts['realpath']): Promise<string | undefined> {
   const real = await realpath(path)
-  if (real !== undefined) return real
+  if (real !== undefined) return resolve(real)
   const parent = dirname(path)
   if (parent === path) return undefined
   const above = await realOf(parent, realpath)
@@ -89,7 +89,7 @@ class Hub {
   /** Ob der Verbraucher hier hängen kann, und wie. */
   place(consumer: Consumer): Placed | undefined {
     if (this.followLinks) {
-      return consumer.rule.followLinks && resolve(consumer.root) === resolve(this.root)
+      return consumer.rule.followLinks && pathKey(consumer.root) === pathKey(this.root)
         ? { prefix: [], rule: consumer.rule }
         : undefined
     }
@@ -97,7 +97,7 @@ class Hub {
     if (!placed) return undefined
     // Führt der Weg durch einen Verweis, sähe der Wächter hier nichts davon.
     if (this.real === undefined || consumer.real === undefined) return placed
-    return resolve(this.real, ...placed.prefix) === consumer.real ? placed : undefined
+    return pathKey(resolve(this.real, ...placed.prefix)) === pathKey(consumer.real) ? placed : undefined
   }
 
   /** Nimmt Verbraucher auf; danach `update`. */
@@ -173,7 +173,9 @@ class Hub {
     if (consumer.closed || consumer.hub !== this) return []
     if (event.kind === 'error') return [event]
     if (consumer.owed || !consumer.placed) return []
-    return event.kind === 'rescan' ? [event] : routeTouched(this.root, consumer.root, consumer.placed, event.path)
+    return event.kind === 'rescan'
+      ? [event]
+      : routeTouched({ hubRoot: this.root, root: consumer.root, placed: consumer.placed }, event.path)
   }
 }
 
@@ -185,7 +187,7 @@ interface WatchHubs extends FileWatcher {
 export function createWatchHubs({ watcher, realpath }: HubParts): WatchHubs {
   const hubs = new Map<string, Hub>()
   const anchors = new Map<string, { count: number; real: Promise<string | undefined> }>()
-  const keyOf = (root: string, followLinks: boolean): string => `${followLinks ? 'L' : 'N'}${resolve(root)}`
+  const keyOf = (root: string, followLinks: boolean): string => `${followLinks ? 'L' : 'N'}${pathKey(root)}`
 
   /** Die Wurzeln vom Ordner `root` aufwärts, bis zur obersten. */
   function upwards(root: string): string[] {
@@ -198,7 +200,7 @@ export function createWatchHubs({ watcher, realpath }: HubParts): WatchHubs {
     const key = keyOf(root, followLinks)
     const known = hubs.get(key)
     if (known) return known
-    const hub = new Hub({ root, real, followLinks }, watcher, (closed) => {
+    const hub = new Hub({ root: resolve(root), real, followLinks }, watcher, (closed) => {
       if (hubs.get(key) === closed) hubs.delete(key)
     })
     hubs.set(key, hub)
@@ -279,7 +281,10 @@ export function createWatchHubs({ watcher, realpath }: HubParts): WatchHubs {
     },
     anchor(root) {
       const key = resolve(root)
-      const known = anchors.get(key) ?? { count: 0, real: realpath(key) }
+      const known = anchors.get(key) ?? {
+        count: 0,
+        real: realpath(key).then((real) => (real === undefined ? undefined : resolve(real)))
+      }
       known.count += 1
       anchors.set(key, known)
       let released = false

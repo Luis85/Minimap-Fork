@@ -3,7 +3,7 @@ import { relativePath } from '../workflow/paths'
 import { ticketLocation } from '../workflow/markdown'
 import { coreEventNames } from '../contract/events'
 import { extEventNameSchema } from '../contract/events/extension'
-import { fitsWhere } from '../contract/events/subscribe'
+import { fitsWhere } from '../contract/events/fits-where'
 import { whereSchema } from '../contract/events/where'
 import type { WorkflowDefinition } from './model'
 

@@ -82,6 +82,7 @@ import { routeWorkflow, type WorkflowParts } from './workflow'
 import { routeWorkflowRuns, type RunActors } from './workflow-runs'
 import { routeWorkflows } from './workflows'
 import { createInterceptors } from '../../workflows'
+import { createSerially } from '../../../shared/util/serially'
 import { routeWorkflowImport, type ImportSources } from './workflow-import'
 import { setupPolicy } from './setup-policy'
 import { routeEvents } from './events'
@@ -296,6 +297,8 @@ export function routeAll(router: AppRouter, parts: RouteDependencies): Disposabl
   // Auslöser und Warteknoten der Workflows hören auf den Strom und lesen nach wie eine Verbindung (architecture/129).
   const feed = parts.localEvents && { every: parts.localEvents.every, since }
   const runRoutes = routeWorkflowRuns(router, { ...parts, feed, interceptors })
+  // Bibliothek und Einrichtung schreiben Skill-Ordner in einer Warteschlange je Projekt.
+  const projectWrites = createSerially()
   return disposeAll(
     [
       plugins,
@@ -360,7 +363,7 @@ export function routeAll(router: AppRouter, parts: RouteDependencies): Disposabl
       routeResearchPool(router, appData, registry),
       routeSearch(router, files, registry, scopeOf, log, parts.searches, parts.texts),
       runRoutes,
-      routeWorkflows(router, files, registry),
+      routeWorkflows(router, files, registry, projectWrites),
       routeWorkflowImport(router, parts),
       routeWorkflow(router, {
         returnSources: {
@@ -398,7 +401,8 @@ export function routeAll(router: AppRouter, parts: RouteDependencies): Disposabl
         appFiles,
         registry,
         log,
-        setupAllowed: parts.policy?.setup
+        setupAllowed: parts.policy?.setup,
+        skillWrites: projectWrites
       }),
       routeSettings(router, parts.settings),
       routeMcpEndpoint(router, parts.mcpEndpoint),

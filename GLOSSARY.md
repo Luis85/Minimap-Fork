@@ -104,6 +104,16 @@ Eine isolierte Arbeitskopie eines Ordners, in der eine oder mehrere Sessions arb
 _Avoid_: Arbeitsbereich, Workspace, Sandbox, Kopie (allein; das ist eine Umsetzung)
 _English_: Worktree
 
+**Pull Request** (PR):
+Ein **Inkrement**, das das Team dem Produkt hinzufügen will, und der Einstieg dazu, wie es gebaut wurde. Er entsteht lokal und so früh wie möglich (Skill `start-pr`): Sein Datensatz `.minimap/pull-requests/<id>.md` ist der PR, mit eindeutiger, nie wiederverwendeter ID (`pr-<slug>-<hash>`), einem Besitzer, optional Mitarbeitenden, einer *Stufe*, seinem *Arbeitsstand* (Feld `arbeitsstand`, ein Verweis, sobald Minimap Arbeitsstände führt), Branch, Basis und Worktree (je PR einer, damit mehrere Inkremente nebeneinander laufen), Kommentaren und, sobald gepusht, der Verknüpfung mit GitHub (Nummer und Adresse, sonst keine). Regeln für bereit und fertig in `DEFINITION_OF_READY.md` und `DEFINITION_OF_DONE.md`, Labels in `.minimap/pr-labels.json`.
+_Avoid_: Merge Request, Änderung (allein), Branch (das ist nur sein Teil im Git)
+_English_: pull request
+
+**Stufe** (eines Pull Requests):
+Wie weit ein Pull Request ist, genau eine zur Zeit: *ideation* (umrissen), *design* (Grilling, Clickdummy), *refinement* (in baubare Tickets geschnitten), *in-development* (wird gebaut), *in-review* (fertig und geprüft, wartet auf Review). Auf GitHub das Label `stage:<stufe>`, im Datensatz das Feld `stage`. Die Reihenfolge ist eine Empfehlung, kein Tor: ein PR springt in jede Stufe, vor und zurück, wie Entdeckung, Entwurf und schrittweise Lieferung es brauchen. Die Skills setzen die Stufe ihrer Arbeit (Skill `stage-pr`). `done` ist keine Stufe, sondern das Zeichen der Abnahme neben *in-review*. Nicht zu verwechseln mit der *Spalte* eines Tickets, die im Ticket ebenfalls `stage` heißt.
+_Avoid_: Phase, Status (das ist der Triage-Stand eines Tickets), Spalte
+_English_: stage
+
 **Hauptordner**:
 Der Ordner, den das Fenster zeigt, im Unterschied zu seinen Worktrees. Bei Git der Haupt-Checkout. Steht er auf dem Branch, von dem Worktrees abzweigen, heißt es *Basis von n Worktrees*.
 _Avoid_: Main-Checkout (in der Oberfläche), Original
@@ -204,6 +214,11 @@ _English_: Session tree
 Die Ansicht eines Features mit seinen Tickets in Spalten, erreichbar über das *Feature Backlog* neben dem Session-Raster. Die Spalten haben stabile IDs und sind je Umgebung einstellbar. Hat nichts mit einer Canvas zu tun.
 _Avoid_: Board (allein, wegen Canvas), Kanban
 _English_: Board (in der Oberfläche, wo der Zusammenhang klar ist)
+
+**Workflow-Skill**:
+Ein Skill im offenen Format Agent Skills (`SKILL.md`, dazu `references/*.md`), den Minimap auf Klick aus einer veröffentlichten Fassung eines Workflows erzeugt, damit jeder Agent den Ablauf auch ohne Minimap ausführt. Er liegt als eigene Kopie je Ziel unter `.claude/skills/<name>/` und `.agents/skills/<name>/` und trägt in `metadata` den Marker `minimap-workflow`, `minimap-version` und `minimap-fingerprint`. Nur Ordner mit Marker gehören Minimap. Zustand je Ziel: *nicht eingerichtet*, *aktuell*, *veraltet* (neuere Fassung veröffentlicht) oder *abweichend* (von Hand geändert); geschrieben wird nur nach Diff. Keine Skripte, keine Rechte. Siehe ADR 0035 und `.scratch/workflows/specs/workflows-als-skills.md`.
+_Avoid_: Export (das ist BPMN oder Paket), Befehl, Command
+_English_: workflow skill
 
 **Spalte**:
 Eine Spalte des Workflow-Boards: stabile `id`, Titel und Farbe, eingestellt in `.minimap/workflow.json` oder lokal. Die `id` ändert sich nicht, wenn der Titel sich ändert; sie steht als `stage` im Frontmatter eines Tickets, wenn seine Spalte von der seines Status abweicht. Jeder Status gehört über `mapping` zu einer Spalte, `resolved` zur geschlossenen. Startet eine Session an einem Ticket, rückt es in die Zielspalte (`sessionTarget`, oder `target` der Vorlage). Die Spalten rechts davon, vor der geschlossenen, sind **Prüfspalten** (in der Vorgabe „Nachprüfen“, `verify`): Dorthin schiebt die umsetzende Session ein fertiges Ticket. Eine Review-Session gibt ein Urteil ab. Nur der Nutzer schließt das Ticket, auch bei Boards ohne Prüfspalte. Im Code `WorkflowColumn` (`src/shared/workflow/model.ts`).
