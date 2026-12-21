@@ -154,9 +154,16 @@ export function createTemplateLibrary(parts: LibraryParts) {
     ]
   }
 
-  /** Die nächste Fassung für eine ID: eins über der höchsten vorhandenen. */
-  async function nextVersion(environment: string, id: string): Promise<number> {
+  /**
+   * Die nächste Fassung für eine ID: eins über der höchsten vorhandenen. Trägt eine vorhandene Fassung einen anderen
+   * Namen, der nur dieselbe ID ergibt (`slugOf`), ist das `conflict`, nie still eine neue Fassung (I6).
+   */
+  async function nextVersion(
+    environment: string,
+    { id, title }: Pick<InteractionTemplate, 'id' | 'title'>
+  ): Promise<number | Refusal<'conflict'>> {
     const known = (await versionsOf(environment)).filter((template) => template.id === id)
+    if (known.some((template) => template.title !== title)) return refuse('conflict', '/name')
     return Math.max(0, ...known.map((template) => template.version)) + 1
   }
 

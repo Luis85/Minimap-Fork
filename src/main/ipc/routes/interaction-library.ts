@@ -68,7 +68,8 @@ export function routeInteractionLibrary(router: AppRouter, parts: LibraryRoutePa
       if (interaction.version !== version) return refuse('conflict', '/version')
       const draft = cleanTemplate(interaction, { origin, name, version: 1 })
       if ('reason' in draft) return draft
-      const next = await library.nextVersion(environment, draft.id)
+      const next = await library.nextVersion(environment, draft)
+      if (typeof next !== 'number') return next
       const template = { ...draft, version: next }
       const saved = await library.save(environment, template)
       if (saved !== true) return saved

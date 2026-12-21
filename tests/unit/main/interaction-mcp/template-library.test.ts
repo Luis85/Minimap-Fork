@@ -64,10 +64,21 @@ describe('Eigene Vorlagen (Ticket 23)', () => {
   it('eine neue Fassung desselben Namens kommt dazu, die Liste nennt die neueste', async () => {
     const { library } = setup()
     await library.save('/projekt', made('personal', 'Pilot'))
-    expect(await library.nextVersion('/projekt', 'personal.pilot')).toBe(2)
+    expect(await library.nextVersion('/projekt', { id: 'personal.pilot', title: 'Pilot' })).toBe(2)
     await library.save('/projekt', made('personal', 'Pilot', 2))
     expect((await library.list('/projekt')).templates.map(({ version }) => version)).toEqual([2])
     expect((await library.versionsOf('/projekt')).map(({ version }) => version)).toEqual([1, 2])
+  })
+
+  // I6: Zwei Namen mit derselben ID wären sonst still Fassungen voneinander.
+  it('ein anderer Name mit derselben ID ist conflict statt einer neuen Fassung', async () => {
+    const { library } = setup()
+    await library.save('/projekt', made('personal', 'Pilot'))
+    expect(await library.nextVersion('/projekt', { id: 'personal.pilot', title: 'Pilot' })).toBe(2)
+    expect(await library.nextVersion('/projekt', { id: 'personal.pilot', title: 'Pilot!' })).toEqual({
+      reason: 'conflict',
+      path: '/name'
+    })
   })
 
   it('eine Teamdatei überschreibt nie eine vorhandene', async () => {
