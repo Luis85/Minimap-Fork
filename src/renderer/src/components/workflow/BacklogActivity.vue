@@ -5,7 +5,11 @@ import FeatureProblems from './FeatureProblems.vue'
 import BugLinks from './BugLinks.vue'
 import ReviewList from './ReviewList.vue'
 
-defineProps<{ environmentPath?: string | undefined; searching: boolean; notices: ReturnType<typeof rootNotices> }>()
+defineProps<{
+  environmentPath?: string | undefined
+  searching: boolean
+  notices: ReturnType<typeof rootNotices>
+}>()
 const board = useWorkflowStateStore()
 </script>
 <template>

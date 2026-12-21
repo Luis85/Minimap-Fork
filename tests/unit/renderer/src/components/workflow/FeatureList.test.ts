@@ -148,8 +148,9 @@ describe('FeatureList', () => {
   it('„Neues Epic“ und „Neues Feature“ öffnen ihre Dialoge, „Workflow konfigurieren“ die Einstellungen bei Workflow › Board; ohne „Zurück“ (das ist die Seitenleiste)', async () => {
     const { wrapper } = await mountList()
     expect(wrapper.get('[data-ideate-backlog]').text()).toBe('Idee ausarbeiten')
+    expect(wrapper.get('[data-work-package]').text()).toBe('Arbeitspaket')
     const buttons = wrapper.findAll(
-      '.actions button:not([data-ideate-backlog]):not([data-open-costs]):not([aria-haspopup])'
+      '.actions button:not([data-work-package]):not([data-ideate-backlog]):not([data-open-costs]):not([aria-haspopup])'
     )
     expect(buttons.map((button) => button.text())).toEqual(['Workflow konfigurieren', 'Neues Epic', 'Neues Feature'])
     await buttons[0]!.trigger('click')

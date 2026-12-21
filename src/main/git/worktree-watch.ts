@@ -434,7 +434,7 @@ export function createWorktrees({ appData, rootsChanged, ...parts }: WorktreesPa
    */
   async function create(
     environmentPath: string,
-    request: Extract<WorktreeRequest, { kind: 'new' }>,
+    request: Extract<WorktreeRequest, { kind: 'new' }> & { packageTitle?: string },
     signal?: AbortSignal
   ): Promise<NewWorktreeResult> {
     const added = await createWorktree(environmentPath, request, sources, memory, signal)

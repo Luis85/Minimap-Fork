@@ -82,7 +82,7 @@ export interface NewSessionDependencies extends ManualWriter, StartToolParts {
      */
     create(
       environmentPath: string,
-      request: Extract<WorktreeRequest, { kind: 'new' }>,
+      request: Extract<WorktreeRequest, { kind: 'new' }> & { packageTitle?: string },
       signal?: AbortSignal
     ): Promise<{ path: string; branch: string; base: string; ticket?: TicketCopy } | NewWorktreeFailure>
     /**
