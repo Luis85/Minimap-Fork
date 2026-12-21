@@ -18,7 +18,7 @@ import { designStudioPlugin } from '../../../../shared/plugins/design-studio'
 import type { PreviewGuests } from '../../../chat-preview'
 import type { AppFiles } from '../../../host'
 import type { ConnectionScopes } from '../../../page/connection-scope'
-import type { AppData } from '../../../ports/app-data'
+import type { StudioProfile } from '../../../ports/studio-profile'
 import type { CaptureStore } from '../../../ports/capture-store'
 import type { ClaudeCli } from '../../../ports/claude-cli'
 import type { Disposable } from '../../../ports/disposable'
@@ -50,7 +50,7 @@ interface DesignStudioPorts {
 /** Was der Teil aus dem Zusammenbau braucht (`core`); `routeAll` prüft beim Übersetzen, dass `RouteDependencies` es hat. */
 interface StudioCore {
   ports: DesignStudioPorts
-  appData: AppData
+  studioProfile: StudioProfile
   appFiles: AppFiles
   files: EnvironmentFiles
   watcher: FileWatcher

@@ -10,7 +10,7 @@ import { createGuestTabs, type GuestTabs } from './guest-tabs'
 import { createSourceResolver } from './sources'
 
 type Dependencies = Parameters<typeof createGuestTabs>[0]
-export type GuestParts = Pick<Dependencies, 'watcher' | 'scopeOf' | 'log' | 'appData'> & {
+export type GuestParts = Pick<Dependencies, 'watcher' | 'scopeOf' | 'log' | 'tabStore'> & {
   browserHost: (log: Dependencies['log'], consoleLine: (tabId: string, line: string) => void) => BrowserHost
 }
 /**

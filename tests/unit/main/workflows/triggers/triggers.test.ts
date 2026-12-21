@@ -1,3 +1,4 @@
+import { jsonWorkflows } from '@src/main/adapters/app-data/workflow-profile'
 import { afterEach, beforeEach, it, expect, vi } from 'vitest'
 import { mkdtempSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
@@ -143,10 +144,7 @@ it('verweigert die Übernahme eines Zeitereignisses durch eine manuelle Antwort'
 
 it('überspringt über Aufrufe vermittelte Zyklen und übernimmt unabhängige Abschlüsse nur einmal', async () => {
   const context = setup({ kind: 'completion', workflowId: 'child' })
-  const runs = createWorkflowRuns(
-    createAppData((name) => join(directory, name)),
-    absolutePath('/a')
-  )
+  const runs = createWorkflowRuns(jsonWorkflows(createAppData((name) => join(directory, name))), absolutePath('/a'))
   function finish(id: string, runId: string, parent?: string) {
     const simple: WorkflowDefinition = {
       id,
@@ -165,7 +163,7 @@ it('überspringt über Aufrufe vermittelte Zyklen und übernimmt unabhängige Ab
   ok(await context.activate())
   finish('def', 'parent')
   finish('child', 'nested', 'parent')
-  const ended = (run: string) => context.deliver('workflow.run-ended', { run, outcome: 'completed' })
+  const ended = (run: string) => context.deliver('workflow.run-ended', { environment: '/a', run, outcome: 'completed' })
   await ended('nested')
   expect(context.actor.execute).not.toHaveBeenCalled()
   finish('child', 'independent')

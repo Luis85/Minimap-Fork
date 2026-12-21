@@ -4,6 +4,8 @@
  * „extensions“ für Sessions. An gibt sie ihn nur einer Session, die eine Erweiterung baut und nicht aus dem Studio
  * kommt. Abgeschaltet sind beide ohne Neustart weg, und die Dateien der Grants sagen `{ off: true }`.
  */
+import { jsonExtensions } from '@src/main/adapters/app-data/extension-profile'
+import { jsonSettings } from '@src/main/adapters/app-data/settings'
 import { describe, expect, it, vi } from 'vitest'
 import { absolutePath } from '@src/shared/brands'
 import { EXTENSION_ALLOWED_TOOLS } from '@src/shared/extension-tools/tools'
@@ -23,7 +25,7 @@ const target = { id: 'zaehler', place: 'folder' } as const
 const log = { error: vi.fn(), info: vi.fn() }
 
 function started(switches: PluginSwitches) {
-  const settings = createSettings({ appData: fakeAppData(), broadcast: vi.fn(), log })
+  const settings = createSettings({ store: jsonSettings(fakeAppData()), broadcast: vi.fn(), log })
   settings.set('pluginSwitches', switches)
   const capabilities = createCapabilities(() => ['extension-development'])
   const host = fakeStudioToolHost()
@@ -36,7 +38,7 @@ function started(switches: PluginSwitches) {
   })
   const core = {
     ports: { extensionTools: () => host },
-    appData: memoryAppData().appData,
+    extensionProfile: jsonExtensions(memoryAppData().appData, { error: () => {} }),
     appFiles: {
       file: (...parts: string[]) => absolutePath(`/daten/${parts.join('/')}`),
       info: () => ({ version: '0.1.0', packaged: false }) as never,

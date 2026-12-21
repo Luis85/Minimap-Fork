@@ -36,10 +36,11 @@ describe('Ribbon-Bereiche aus der Liste (erweiterungen/18)', () => {
     expect(pluginRibbonAreas.map(({ id, before }) => ({ id, before }))).toEqual([
       { id: 'studio', before: undefined },
       { id: 'monitor', before: undefined },
-      { id: 'inbox', before: 'workflows' }
+      { id: 'inbox', before: 'workflows' },
+      { id: 'pull-requests', before: 'studio' }
     ])
-    // Das Studio steht wie früher als Bereich des Kerns hinter den Arbeitsständen, vor dem Systemmonitor.
-    expect(RIBBON_AREAS).toEqual([...core, 'studio', 'monitor'])
+    // Das Studio steht wie früher als Bereich des Kerns hinter den Arbeitsständen, vor dem Systemmonitor; die Pull Requests davor.
+    expect(RIBBON_AREAS).toEqual([...core, 'pull-requests', 'studio', 'monitor'])
   })
 
   it('der Platz im Ribbon: vor dem genannten Bereich des Kerns, ohne Angabe am Ende; ein unbekannter scheitert', () => {
@@ -120,6 +121,7 @@ describe('Ribbon-Bereiche von Nutzer-Erweiterungen (erweiterungen/29)', () => {
       'workflows',
       'explorer',
       'workContexts',
+      'pull-requests',
       'studio',
       'monitor',
       'notiz-stapel.stapel'

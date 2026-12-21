@@ -1,3 +1,6 @@
+import { jsonReviews } from '@src/main/adapters/app-data/review-profile'
+import { jsonBoardConfig } from '@src/main/adapters/app-data/board-config'
+import { jsonWorktrees } from '@src/main/adapters/app-data/worktree-profile'
 /**
  * Die echte Umsetzung des Ports `Git` (`createGit` aus der Erweiterung Git, architecture/134) über Ersätze der rohen
  * Ports: Eine Lage der Konformitätssuite wird zu Antworten von `GitCli`, so wie `git` sie gäbe. Liegt unter `tests/`,
@@ -62,6 +65,7 @@ function emptyGitFiles(): GitFiles & WorktreeFiles & PreparationFiles {
 
 /** Der Port, wie die App ihn baut, über die Antworten der Lage. */
 export function realGit(scene: GitScene, cli = cliOf(scene)): Git {
+  const { appData } = memoryAppData()
   return createGit({
     gitCli: cli,
     gitFiles: emptyGitFiles(),
@@ -69,7 +73,9 @@ export function realGit(scene: GitScene, cli = cliOf(scene)): Git {
     platform: { id: 'linux' },
     files: memoryFiles({}),
     watcher: fakeFileWatcher(),
-    appData: memoryAppData().appData,
+    reviewProfile: jsonReviews(appData),
+    boardConfig: jsonBoardConfig(appData),
+    worktreeProfile: jsonWorktrees(appData),
     log: { info: () => undefined, warn: () => undefined, error: () => undefined } as never,
     rootsChanged: () => undefined,
     occupied: async () => () => false

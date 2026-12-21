@@ -1,3 +1,4 @@
+import { jsonSettings } from '@src/main/adapters/app-data/settings'
 import { copyFileSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
@@ -20,7 +21,7 @@ const broadcast = vi.fn()
 
 /** Ein frisches Objekt: wie ein neuer Start der App. */
 const fresh = (appData: AppData = createAppData((name) => join(folder, name))) =>
-  createSettings({ appData, broadcast, log })
+  createSettings({ store: jsonSettings(appData), broadcast, log })
 
 beforeEach(() => {
   folder = mkdtempSync(join(tmpdir(), 'minimap-einstellungen-'))
@@ -150,7 +151,8 @@ describe('Einstellungen im Hauptprozess (app-rahmen/50)', () => {
 
   it('liest die Datei einmal, erst bei der ersten Frage', () => {
     const read = vi.fn(() => ({ autoSave: true }))
-    const settings = fresh(fakeAppData({ read }))
+
+    const settings = fresh(fakeAppData({ readChecked: () => ({ ok: true, value: read() }) }))
     expect(read).not.toHaveBeenCalled()
     expect(settings.get('autoSave')).toBe(true)
     expect(settings.get('language')).toBe('system')
@@ -159,7 +161,7 @@ describe('Einstellungen im Hauptprozess (app-rahmen/50)', () => {
 
   it('ist die Datei nicht lesbar, gelten die Vorgaben und der Fehler steht im Protokoll', () => {
     expect(fresh(failingAppData({ read: new Error('EACCES') })).all()).toEqual(settingDefaults())
-    expect(log.error).toHaveBeenCalledWith('settings.read', expect.any(Error))
+    expect(log.error).toHaveBeenCalledWith('settings.read', 'io')
   })
 
   it('meldet eine Änderung allen Fenstern; ohne Änderung schreibt und meldet es nichts', () => {
@@ -196,7 +198,7 @@ describe('Einstellungen im Hauptprozess (app-rahmen/50)', () => {
     const settings = fresh(failingAppData({ write: new Error('voll') }))
     settings.set('autoSave', true)
     expect(settings.get('autoSave')).toBe(true)
-    expect(log.error).toHaveBeenCalledWith('settings.write', expect.any(Error))
+    expect(log.error).toHaveBeenCalledWith('settings.write', 'io')
     expect(broadcast).toHaveBeenCalledOnce()
   })
 })

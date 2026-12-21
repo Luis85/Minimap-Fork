@@ -1,3 +1,4 @@
+import { jsonProfile } from '@src/main/adapters/app-data/profile'
 /**
  * Ersatzteile für die Tests des Zusammenbaus unter `tests/unit/main/app/compose*.test.ts`
  * (architecture/64): Hülle, Fenster, Menüs, Aufzeichnung, PTY und Plattform als Attrappen.
@@ -248,6 +249,11 @@ export function parts(id: PlatformId = 'linux') {
   // Die Ports der Kern-Erweiterungen als eigenes Objekt, nicht als Literal in `satisfies AppParts`: Ohne eine von
   // ihnen (Probe „Entfernen“, erweiterungen/22) bleibt ihr Port übrig, statt dass der Ersatz nicht übersetzt.
   const pluginPorts = {
+    pullRequestGit: {
+      inspect: async () => ({ reason: 'unavailable' as const }),
+      sync: async () => ({ reason: 'offline' as const }),
+      run: async () => ({ reason: 'unsupported' as const })
+    },
     processMetrics: fakeProcessMetrics(),
     systemProcesses: { list: async () => undefined },
     inboxJournal: () => async () => ({ reason: 'unavailable' as const }),
@@ -267,7 +273,7 @@ export function parts(id: PlatformId = 'linux') {
     gitFiles: {} as GitFiles & WorktreeFiles & PreparationFiles,
     gitCli: fakeGitCli(),
     setupShell: fakeSetupShell(),
-    appData: createAppData,
+    profile: (file, log, paths) => jsonProfile(createAppData(file, log), log, paths),
     workContexts: () => memoryWorkContextStore(),
     eventJournal: () => memoryJournal(),
     mcpEndpoint: () => ({ http: fakeMcpHttpHost(), tokenFile: memoryTokenFile() }),

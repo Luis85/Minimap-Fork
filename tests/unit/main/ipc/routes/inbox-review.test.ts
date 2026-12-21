@@ -3,6 +3,7 @@
  * `none`; Verknüpfungen aus `reviewLinks` ohne ihr eigenes Feld `last`; Nachrichten eines Chats unverändert aus dem
  * Lesemodell. Dazu der Typtest: Ihre Nachrichten und Verknüpfungen passen auf das Modell des Workflows.
  */
+import { jsonReviews } from '@src/main/adapters/app-data/review-profile'
 import { describe, expect, expectTypeOf, it } from 'vitest'
 import { absolutePath } from '@src/shared/brands'
 import type { InboxMessage } from '@src/shared/agent-inbox/model'
@@ -38,8 +39,11 @@ describe('review-threads der Inbox (Haupt)', () => {
   it('links: die Verknüpfungen der Umgebung ohne `last`; ohne Daten unavailable', async () => {
     const { appData } = memoryAppData()
     const question = { path, recipient: 'agent:tester', body: 'Frage', requestId: uid(4) }
-    await reviewLinks(appData, uid(1), createSerially()).send(question, uid(2), async () => ({ ok: true, id: uid(9) }))
-    const threads = inboxReviewThreads({ model: { current: () => undefined }, data: appData })
+    await reviewLinks(jsonReviews(appData), uid(1), createSerially()).send(question, uid(2), async () => ({
+      ok: true,
+      id: uid(9)
+    }))
+    const threads = inboxReviewThreads({ model: { current: () => undefined }, data: jsonReviews(appData) })
     expect(await threads.links({ id: uid(1) })).toEqual({
       value: [{ path, link: { threadId: uid(2), chatId: uid(9) } }]
     })

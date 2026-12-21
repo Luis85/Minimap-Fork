@@ -1,3 +1,4 @@
+import { jsonStudio } from '@src/main/adapters/app-data/studio-profile'
 import { cp, mkdir, mkdtemp, readFile, realpath, rm, writeFile } from 'node:fs/promises'
 import { TOKENS_HEADER, tokenBlockHeader } from '@src/shared/studio/design-tokens'
 import { tmpdir } from 'node:os'
@@ -49,7 +50,7 @@ describe('Route der Designsysteme (design-systems/03)', () => {
     const shared = {
       files,
       watcher,
-      appData,
+      studioProfile: jsonStudio(appData),
       registry: { environmentOf: () => ({ path: env }) as never },
       scopeOf: scopes.scopeOf,
       log: { error: vi.fn() },

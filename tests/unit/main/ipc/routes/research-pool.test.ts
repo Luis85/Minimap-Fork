@@ -1,3 +1,4 @@
+import { jsonResearch } from '@src/main/adapters/app-data/research-profile'
 import { writeFileSync } from 'node:fs'
 import { mkdir, mkdtemp, readdir, readFile, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
@@ -39,7 +40,7 @@ function setup(startTurn = vi.fn(), profile = 'profil') {
   }
   const route = allRoutes({
     registry,
-    appData,
+    research: jsonResearch(appData),
     files: environmentFiles,
     assistantProvider: { turns: { startTurn } }
   })

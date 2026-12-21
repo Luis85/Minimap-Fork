@@ -15,7 +15,7 @@
 import { EXTENSION_ALLOWED_TOOLS, EXTENSION_TOOLS_SERVER } from '../../../../shared/extension-tools/tools'
 import { pathPlatformFor } from '../../../../shared/path-containment'
 import { extensionDevelopmentPlugin } from '../../../../shared/plugins/extension-development'
-import type { AppData } from '../../../ports/app-data'
+import type { ExtensionProfile } from '../../../ports/extension-profile'
 import type { AppFiles } from '../../../host'
 import type { EnvironmentFiles } from '../../../ports/environment-files'
 import type { HostPlatform } from '../../../ports/host-platform'
@@ -39,7 +39,7 @@ interface ExtensionDevelopmentPorts {
 /** Was der Teil aus dem Zusammenbau braucht (`core`); `routeAll` prüft beim Übersetzen, dass `RouteDependencies` es hat. */
 interface DevelopmentCore {
   ports: ExtensionDevelopmentPorts
-  appData: Pick<AppData, 'read' | 'setKey'>
+  extensionProfile: ExtensionProfile
   appFiles: Pick<AppFiles, 'file' | 'info' | 'bundled'>
   files: Pick<EnvironmentFiles, 'readText'>
   platform: Pick<HostPlatform, 'id'>
@@ -63,7 +63,7 @@ type Context = CoreContext<DevelopmentCore, Record<never, never>, typeof extensi
 export const extensionDevelopmentMain = defineMainPlugin(extensionDevelopmentPlugin, {
   provides: ({ core, closes }: Context): Provided => ({
     development: createExtensionDevelopment({
-      data: core.appData,
+      data: core.extensionProfile,
       files: core.files,
       userFolder: core.appFiles.file('extensions'),
       platform: pathPlatformFor(core.platform.id)
@@ -71,7 +71,7 @@ export const extensionDevelopmentMain = defineMainPlugin(extensionDevelopmentPlu
     tools: closes(
       createToolsGateway({
         host: core.ports.extensionTools?.(core.appFiles),
-        appData: core.appData,
+        extensionProfile: core.extensionProfile,
         answers: core.extensionToolAnswers,
         quitting: () => core.quitting()
       })

@@ -1,3 +1,4 @@
+import { jsonInbox } from '../adapters/app-data/inbox-profile'
 import { fileWatcher, realPathOf } from '../adapters/chokidar/file-watcher'
 import { managedInboxTools } from '../../shared/agent-provider'
 import {
@@ -36,7 +37,7 @@ export async function runInboxStdio(): Promise<boolean> {
     writer: createInboxThreadWriter(files)
   })
   try {
-    const data = createAppData(file)
+    const data = jsonInbox(createAppData(file))
     const access = createInboxAccess(data, coordinator)
     const claims = createInboxClaims(coordinator)
     coordinator.onCommand(

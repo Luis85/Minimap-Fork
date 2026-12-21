@@ -3,6 +3,7 @@
  * Dateien unter den Nutzerdaten, Token je Lauf, `resume` je offenem Ordner und `{ off: true }` beim Abschalten, solange
  * die App weiterläuft. Die Antworten geben die Regeln des Kerns (`extension-tool-answers.ts`); hier mit den echten.
  */
+import { jsonExtensions } from '@src/main/adapters/app-data/extension-profile'
 import { describe, expect, it, vi } from 'vitest'
 import { absolutePath } from '@src/shared/brands'
 import { createExtensionToolAnswers } from '@src/main/ipc/plugins/extension-tool-answers'
@@ -35,7 +36,7 @@ function setup(options: { quitting?: boolean; appData?: ReturnType<typeof memory
   const answers = answersFor()
   const tools = createToolsGateway({
     host,
-    appData,
+    extensionProfile: jsonExtensions(appData, { error: () => {} }),
     answers,
     quitting: () => state.quitting,
     token: () => `token-${++tokens}`
@@ -75,7 +76,12 @@ describe('Grant je Erweiterung (erweiterungen/17)', () => {
 
   it('ohne Befehl für den MCP-Prozess (ausgeliefertes Paket) gibt es keinen Grant', async () => {
     const host = { ...fakeStudioToolHost(), server: undefined }
-    const tools = createToolsGateway({ host, appData: fakeAppData(), answers: answersFor(), quitting: () => false })
+    const tools = createToolsGateway({
+      host,
+      extensionProfile: jsonExtensions(fakeAppData(), { error: () => {} }),
+      answers: answersFor(),
+      quitting: () => false
+    })
     expect(await tools.start(environment, target)).toBeUndefined()
     expect(host.configs.size).toBe(0)
   })
@@ -87,7 +93,7 @@ describe('Grant je Erweiterung (erweiterungen/17)', () => {
     const host = fakeStudioToolHost()
     const again = createToolsGateway({
       host,
-      appData: first.appData,
+      extensionProfile: jsonExtensions(first.appData, { error: () => {} }),
       answers: first.answers,
       quitting: () => false,
       token: () => 'neu'
@@ -144,7 +150,13 @@ describe('Abschalten (erweiterungen/32, Kriterium 8)', () => {
     const { host, tools, appData, answers } = setup()
     await tools.start(environment, target)
     await tools.close()
-    const again = createToolsGateway({ host, appData, answers, quitting: () => false, token: () => 'wieder' })
+    const again = createToolsGateway({
+      host,
+      extensionProfile: jsonExtensions(appData, { error: () => {} }),
+      answers,
+      quitting: () => false,
+      token: () => 'wieder'
+    })
     await again.resume(environment)
     expect(grantOf(host, configKey(host))).toEqual({ address: 'fake-pipe', token: 'wieder' })
   })

@@ -13,7 +13,6 @@ import { absolutePath } from '@src/shared/brands'
 import { messages } from '@src/shared/i18n/current'
 import { inboxHost } from '@src/main/adapters/app-data/inbox-host'
 import { nodeGitFiles } from '@src/main/adapters/node-files/git-files'
-import { APP_FILES } from '@src/main/ports/app-data'
 import { fakeAppTray } from '@tests/fakes/app-tray'
 import { compose } from '@src/main/app/compose'
 import { asContents, createFakeWebContents } from '@tests/unit/fake-window'
@@ -368,9 +367,9 @@ describe('compose', () => {
             })
           })
         },
-        appData: (...args) => {
-          const data = given.appData(...args)
-          data.setKey(APP_FILES.inboxBackground, 'genehmigt', true)
+        profile: (...args) => {
+          const data = given.profile(...args)
+          data.inbox.setBackground('genehmigt', true)
           return data
         }
       },

@@ -53,7 +53,7 @@ function gitFor(parts: RouteDependencies, gitFiles: Pick<WorktreeFiles, 'realPat
     get git() {
       return parts.git.workflow
     },
-    data: parts.appData,
+    data: parts.workflows,
     hash: (text) => parts.files.hash.sha256OfText(text),
     async status(folder) {
       const status = await parts.git.checkout.status(folder)

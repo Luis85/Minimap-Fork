@@ -34,13 +34,13 @@ function withoutVersion(value: unknown): unknown {
 }
 
 /** Mehrere Wächter teilen die Dateien. Die Sperre gilt vom Lesen bis zum atomaren Umbenennen. */
-function transaction(file: AppFile, path: string, write: () => void) {
+function transaction<T>(file: AppFile, path: string, write: () => T): T {
   if (file !== 'autopilot.json' && file !== 'autopilot-runs.json' && file !== 'worktrees.json') return write()
   mkdirSync(dirname(path), { recursive: true })
   const lock = new DatabaseSync(path + '.lock')
   try {
     lock.exec('PRAGMA busy_timeout=2500; BEGIN IMMEDIATE')
-    write()
+    return write()
   } finally {
     lock.close()
   }
@@ -106,9 +106,9 @@ export function createAppData(pathOf: (file: AppFile) => string, log?: Logger): 
     },
     setKey(file, key, value) {
       const path = pathOf(file)
-      transaction(file, path, () => {
+      return transaction(file, path, () => {
         const current = contentToChange(file, path)
-        if (!current) return
+        if (!current) return false
         const next = { ...asObject(current.value) }
         if (value === undefined) delete next[key]
         else next[key] = value

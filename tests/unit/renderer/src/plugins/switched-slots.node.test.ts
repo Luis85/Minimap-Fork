@@ -38,12 +38,12 @@ describe('Behälter des Rahmens mit dem Schalter der Liste (erweiterungen/08)', 
     // Der Systemmonitor bringt nur seine Liste (systemmonitor/04), das Studio Liste und Zähler (erweiterungen/36). Git (architecture/130, fest) trägt den Eintrag der
     // Fußzeile bei.
     const on = {
-      followers: ['design-studio', 'inbox'],
+      followers: ['design-studio', 'inbox', 'pull-requests'],
       sources: 2,
       status: 2,
       // Die Inbox hat seit app-rahmen/87 ihre eigene Gruppe der Einstellungen statt eines Verweises.
       stdio: 1,
-      lists: ['studio', 'monitor', 'inbox'],
+      lists: ['studio', 'monitor', 'inbox', 'pull-requests'],
       counts: ['studio', 'inbox'],
       overview: 1,
       agents: true
@@ -53,11 +53,11 @@ describe('Behälter des Rahmens mit dem Schalter der Liste (erweiterungen/08)', 
     usePluginStates().setEnabled('inbox', false)
     await nextTick()
     expect(filled()).toEqual({
-      followers: ['design-studio'],
+      followers: ['design-studio', 'pull-requests'],
       sources: 1,
       status: 1,
       stdio: 0,
-      lists: ['studio', 'monitor'],
+      lists: ['studio', 'monitor', 'pull-requests'],
       counts: ['studio'],
       overview: 0,
       agents: false

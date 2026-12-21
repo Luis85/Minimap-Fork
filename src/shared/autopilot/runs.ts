@@ -9,6 +9,7 @@
  * „Verlauf der Läufe (Schnittstelle)“. Reine Funktionen; Zeit kommt als Parameter.
  */
 import * as v from 'valibot'
+import { prBinding, type PrBinding } from './pull-request'
 import type { Session } from '../session'
 import { orUndefined } from '../util/lenient'
 import { checkRedCount, questionCount } from './check-red'
@@ -66,6 +67,7 @@ export interface AutopilotRun extends StartFailureFacts {
   end?: number | undefined
   result: RunOutcome
   reason?: UnattendedStartReason | undefined
+  pullRequest?: PrBinding | undefined
   manual?: true | undefined
   cleanedAt?: number | undefined
   questionSeen?: number | undefined
@@ -86,6 +88,7 @@ const storedRun = v.object({
   result: v.picklist(RUN_OUTCOMES),
   reason: orUndefined(v.picklist(UNATTENDED_START_REASONS)),
   ...storedFailureFacts,
+  pullRequest: orUndefined(prBinding),
   manual: orUndefined(v.literal(true)),
   cleanedAt: orUndefined(v.number()),
   questionSeen: orUndefined(v.pipe(v.number(), v.integer(), v.minValue(1))),
@@ -138,7 +141,7 @@ export function startedRun(
   runs: readonly AutopilotRun[],
   ticket: string,
   result: UnattendedStartOutcome,
-  { now, manual }: { now: number; manual: boolean }
+  { now, manual, pullRequest }: { now: number; manual: boolean; pullRequest?: PrBinding | undefined }
 ): readonly AutopilotRun[] {
   if ('reason' in result && result.reason === 'no-window') return runs
   const closed = runs.map((run) =>
@@ -155,7 +158,10 @@ export function startedRun(
           ...failureFacts(result)
         }
       : { ticket, sessionId: result.sessionId, worktree: result.worktree, start: now, result: 'running' }
-  return capped([...closed, { ...added, ...(manual && { manual: true as const }) }])
+  return capped([
+    ...closed,
+    { ...added, ...(pullRequest && { pullRequest }), ...(manual && { manual: true as const }) }
+  ])
 }
 
 /** Was der Wächter bei einer Lesung sieht, für `observedRuns`. */

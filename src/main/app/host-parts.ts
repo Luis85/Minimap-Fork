@@ -1,3 +1,4 @@
+import { jsonProfile } from '../adapters/app-data/profile'
 /**
  * Die echten Bausteine für `compose`: Plattform des laufenden Systems, CLI, Agent SDK,
  * Dateien von Claude Code und der Umgebung, der Wächter (chokidar), die Textsuche (ripgrep), PTY, App-Daten, Fenster, Menüs und
@@ -56,6 +57,7 @@ import { electronWindowHost, windowOfPage } from '../adapters/electron/windows'
 import { claudeData, usageTranscripts } from '../adapters/claude-data'
 import { fileWatcher, realPathOf } from '../adapters/chokidar/file-watcher'
 import { createWatchHubs } from '../environment'
+import { createPullRequestGit } from '../adapters/git-cli/pr-git'
 import { gitCliOn } from '../adapters/git-cli/git-cli'
 import { nativeIndex } from '../adapters/git-cli/native-index'
 import { nodeGitFiles } from '../adapters/node-files/git-files'
@@ -135,7 +137,7 @@ export function hostParts(host: HostPlatform = systemPlatform): AppParts {
     gitCli: gitCliOn(platform),
     setupShell: setupShellOn(platform),
     pty: ptyOn(platform.id, processList),
-    appData: createAppData,
+    profile: (file, log, paths) => jsonProfile(createAppData(file, log), log, paths),
     workContexts: (file) => createSqliteWorkContexts(file('work-contexts.sqlite')),
     // Der optionale MCP-Zugang (M15, Ticket 69): Pipe und Dateien erst nach ausdrücklicher Aktivierung.
     workContextMcp: (appFiles) =>
@@ -186,7 +188,7 @@ export function hostParts(host: HostPlatform = systemPlatform): AppParts {
     menus: electronMenuHost(platform.id),
     menu: installMenu,
     diagnostics: electronDiagnostics,
-    pluginPorts: pluginPortsOn(platform.id, processList, mainEntry),
+    pluginPorts: pluginPortsOn(platform.id, processList, mainEntry, platform),
     logged: (log, environment = noEndpointVariables, appFiles, settings, localTools) => {
       const data = claudeData(platform, log, watcher)
       // Turns und Hintergrund-Sessions ohne Terminal bekommen die Variablen des MCP-Endpunkts (mcp-server/03, Q9).
@@ -292,7 +294,7 @@ export function ptyOn(system: PlatformId, processList: SharedProcessList): AppPa
  * von `AppParts`: So bleibt ein Port stehen dürfen, dessen Erweiterung herausgenommen ist (keine Prüfung auf
  * überzählige Felder); er bleibt im Kern wie seine Adapter.
  */
-function pluginPortsOn(system: PlatformId, processList: SharedProcessList, mainEntry: string) {
+function pluginPortsOn(system: PlatformId, processList: SharedProcessList, mainEntry: string, platform: HostPlatform) {
   return {
     // Die Werkzeuge „extensions“ der Erweiterungs-Entwicklung (erweiterungen/17, 32): Pipe, Dateien für `--mcp-config`
     // unter den Nutzerdaten und die Vorlage aus dem Typenpaket (erweiterungen/09).
@@ -316,6 +318,7 @@ function pluginPortsOn(system: PlatformId, processList: SharedProcessList, mainE
         execPath: process.execPath,
         entry: mainEntry
       }),
+    pullRequestGit: createPullRequestGit(platform),
     processMetrics: electronProcessMetrics(system),
     systemProcesses: systemProcessesOn(system, processList),
     inboxJournal,

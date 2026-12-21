@@ -12,6 +12,7 @@ import { extensionDevelopmentMain } from './extension-development'
 import { gitMain } from './git'
 import { inboxMain } from './inbox'
 import { systemMonitorMain } from './system-monitor'
+import { pullRequestsMain } from './pull-requests'
 import { worktreesMain } from './worktrees'
 
 export const mainPlugins = {
@@ -20,6 +21,7 @@ export const mainPlugins = {
   inbox: inboxMain,
   canvas: canvasMain,
   worktrees: worktreesMain,
+  'pull-requests': pullRequestsMain,
   'extension-development': extensionDevelopmentMain,
   'design-studio': designStudioMain
 } as const satisfies MainPartsById<CorePlugins>

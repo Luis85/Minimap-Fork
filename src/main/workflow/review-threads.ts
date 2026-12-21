@@ -10,7 +10,7 @@ import {
   type ReviewLink,
   type ReviewThreadQuery
 } from '../../shared/workflow/review-thread'
-import type { AppData } from '../ports/app-data'
+import type { ReviewProfile } from '../ports/review-profile'
 import type { Connection } from '../ports/connection'
 import type { WindowRegistry } from '../ports/window-registry'
 import type { ReviewNotes } from '../../shared/workflow/review-notes'
@@ -49,7 +49,7 @@ const threadAt = (id: string, path: string, journal: ReviewNotes['journal'], lin
   linkedThread(id, path, projectReviewThread(id, path, journal), links.get(path))
 
 /** Der Verlauf der Prüfung je Ticket und seine Verknüpfung mit dem Chat. */
-export function createReviewThreads(registry: Registry, data: AppData | undefined, threads: ReviewThreadsMain) {
+export function createReviewThreads(registry: Registry, data: ReviewProfile | undefined, threads: ReviewThreadsMain) {
   const notes = data && createReviewNotes(data)
   async function bound(sender: Connection) {
     const binding = await reviewBinding(sender, registry, threads)

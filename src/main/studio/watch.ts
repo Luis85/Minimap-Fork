@@ -20,7 +20,7 @@ import type { FileWatch, FileWatcher, WatchEvent, WatchRule } from '../ports/fil
 import type { Logger } from '../ports/logger'
 import type { Connection } from '../ports/connection'
 import { createAdoption } from './adopt'
-import type { StudioAssignments } from './assignments'
+import type { StudioAssignments } from '../ports/studio-profile'
 import { STUDIO_FOLDER } from '../../shared/studio/folder'
 import { readStudio } from './read'
 import type { StudioSources } from './sources'

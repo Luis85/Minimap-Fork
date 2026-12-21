@@ -4,6 +4,8 @@
  * den Werkzeugsatz „studio“, jeder andere keinen. Abgeschaltet gibt es ohne Neustart keinen Anbieter des Studios mehr,
  * also keinen neuen Grant, die Anmeldung bei den Gästen endet, die Pipe schließt, und Ollama verliert das Werkzeug.
  */
+import { jsonSettings } from '@src/main/adapters/app-data/settings'
+import { jsonStudio } from '@src/main/adapters/app-data/studio-profile'
 import { describe, expect, it, vi } from 'vitest'
 import { absolutePath } from '@src/shared/brands'
 import { STUDIO_ALLOWED_TOOLS } from '@src/shared/studio/studio-tool'
@@ -26,7 +28,7 @@ const environment = absolutePath('/projekt')
 const log = { error: vi.fn(), info: vi.fn(), warn: vi.fn() }
 
 function started(switches: PluginSwitches) {
-  const settings = createSettings({ appData: fakeAppData(), broadcast: vi.fn(), log })
+  const settings = createSettings({ store: jsonSettings(fakeAppData()), broadcast: vi.fn(), log })
   settings.set('pluginSwitches', switches)
   const capabilities = createCapabilities(() => ['design-studio'])
   const contributions = createPluginContributions(log)
@@ -42,7 +44,7 @@ function started(switches: PluginSwitches) {
   const offerStudio = vi.fn(() => offer)
   const core = {
     ports: { captureStore: () => fakeCaptureStore(), studioTool: () => host },
-    appData: memoryAppData().appData,
+    studioProfile: jsonStudio(memoryAppData().appData),
     appFiles: { file: (...parts: string[]) => absolutePath(`/daten/${parts.join('/')}`) },
     files: memoryFiles({}),
     watcher: fakeFileWatcher(),

@@ -21,7 +21,15 @@ export function orderedAreas(
   users: readonly PluginAreaInfo[] = []
 ): RibbonArea[] {
   const known = ribbonOrderWith(users)
-  return [...new Set([...storedRibbonAreas(stored).filter((area) => known.includes(area)), ...known])]
+  const areas = storedRibbonAreas(stored).filter((area) => known.includes(area))
+  // Frühere vollständige Vorgaben übernehmen den neuen Platz der Pull Requests. Eigene Reihenfolgen bleiben unverändert.
+  const previous = known.filter((id) => id !== 'pull-requests')
+  if (
+    (areas.length === previous.length || areas.length === previous.length - 1) &&
+    areas.every((id, i) => previous[i] === id)
+  )
+    return [...known]
+  return [...new Set([...areas, ...known])]
 }
 
 /** Weicht die Reihenfolge oder die Sichtbarkeit von der Vorgabe ab? `known` ist die Vorgabe der laufenden. */

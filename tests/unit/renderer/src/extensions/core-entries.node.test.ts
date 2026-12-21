@@ -72,6 +72,13 @@ describe('Einträge der Kern-Erweiterungen für die Liste (erweiterungen/07)', (
         state: { kind: 'on' },
         parts: 'main'
       },
+      {
+        id: 'pull-requests',
+        name: { de: 'Pull Requests', en: 'Pull requests' },
+        origin: 'core',
+        state: { kind: 'on' },
+        parts: 'main'
+      },
       // Die Erweiterungs-Entwicklung ist seit erweiterungen/32 eine Kern-Erweiterung; hier ist keine abgeschaltet.
       {
         id: 'extension-development',

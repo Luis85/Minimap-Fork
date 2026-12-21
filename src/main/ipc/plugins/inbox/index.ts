@@ -1,3 +1,4 @@
+import type { InboxProfile } from '../../../ports/inbox-profile'
 /**
  * Haupt-Teil der Agent Inbox (erweiterungen/08, vorher `app/inbox-lifecycle.ts`): `provides` baut ihre Dienste aus
  * ihren Ports und Teilen des Kerns (`core`, erweiterungen/19) beim ersten Gebrauch, `routes` meldet ihre fünf Bereiche an, `contributes` gibt ihre Beiträge zu
@@ -25,7 +26,7 @@ import { inboxReviewThreads } from '../../routes/inbox-review'
 import type { AppFiles } from '../../../host'
 import type { ConnectionScopes } from '../../../page/connection-scope'
 import type { AgentProvider } from '../../../ports/agent-provider'
-import type { AppData } from '../../../ports/app-data'
+import type { ReviewProfile } from '../../../ports/review-profile'
 import type { AppTraySection } from '../../../ports/app-tray'
 import type { AutopilotQuestionRuns } from '../../../ports/autopilot-questions'
 import type { EnvironmentFiles } from '../../../ports/environment-files'
@@ -65,7 +66,8 @@ interface InboxPorts {
 interface InboxCore {
   ports: InboxPorts
   policy: ProviderPolicy
-  appData: AppData
+  inboxProfile: InboxProfile
+  reviewProfile: ReviewProfile
   appFiles: AppFiles
   files: EnvironmentFiles
   gitFiles: GitFiles
@@ -164,7 +166,7 @@ function provideInbox(core: InboxCore, scope: PluginScope<typeof inboxPlugin>) {
   const { watchInbox, ...services } = createAppInbox(
     {
       ...core,
-      data: core.appData,
+      data: core.inboxProfile,
       platform: core.platform.id,
       wake: (id) => wakeSessionTools(core.sessionTools, id),
       host: core.ports.inboxHost?.(file),
@@ -187,7 +189,7 @@ function provideInbox(core: InboxCore, scope: PluginScope<typeof inboxPlugin>) {
   }
   own(services.inbox)
   scope.closes({ close: async () => void (await inboxDelivery.shutdown()) })
-  const inboxBackground = own(createInboxBackground({ tray: slot, data: core.appData, delivery: inboxDelivery }))
+  const inboxBackground = own(createInboxBackground({ tray: slot, data: core.inboxProfile, delivery: inboxDelivery }))
   // Die Ereignisse der Inbox aus den Ständen je offenem Ordner (architecture/127); abgeschaltet enden die Abos.
   const events = createInboxEvents(scope)
   function environmentOpened(root: AbsolutePath) {
@@ -211,7 +213,11 @@ function provideInbox(core: InboxCore, scope: PluginScope<typeof inboxPlugin>) {
     trayArrived: () => inboxBackground.trayArrived()
   } satisfies MainContributions
   // Die Gespräche der Prüfung für den Workflow; ohne Koordinator führt die Inbox keine (`root` → `none`).
-  const reviewThreads = inboxReviewThreads({ coordinator: inboxCoordinator, model: services.inbox, data: core.appData })
+  const reviewThreads = inboxReviewThreads({
+    coordinator: inboxCoordinator,
+    model: services.inbox,
+    data: core.reviewProfile
+  })
   // Die Zustellung des Workflows meldet ihr Gespräch als `from: 'workflow'` (architecture/127).
   const messageDelivery = inboxMessageDelivery(services.inboxWriter, events.workflowDelivery)
   return { ...services, inboxBackground, contributions, reviewThreads, messageDelivery }
@@ -230,13 +236,14 @@ export const inboxMain = defineMainPlugin(inboxPlugin, {
         core.scopes.scopeOf,
         provided.inboxDelivery,
         core.files,
-        core.appData,
+        core.inboxProfile,
         provided.inboxWriter,
         (id) => core.list.sessionHistory(id),
         provided.autopilotInbox,
         provided.inboxCoordinator,
         provided.inboxAccess,
-        provided.inboxBackground
+        provided.inboxBackground,
+        core.reviewProfile
       ),
       inboxAccess: routeInboxAccess(router, services),
       inboxArtifacts: routeInboxArtifacts(router, services),

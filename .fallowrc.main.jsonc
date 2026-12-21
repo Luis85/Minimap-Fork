@@ -114,6 +114,11 @@
       { "name": "workflow", "patterns": ["src/main/workflow/**"], "publicFiles": ["src/main/workflow/index.ts"] },
       { "name": "workflows", "patterns": ["src/main/workflows/**"], "publicFiles": ["src/main/workflows/index.ts"] },
       {
+        "name": "pull-requests",
+        "patterns": ["src/main/pull-requests/**"],
+        "publicFiles": ["src/main/pull-requests/index.ts"]
+      },
+      {
         "name": "work-contexts",
         "patterns": ["src/main/work-contexts/**"],
         "publicFiles": ["src/main/work-contexts/index.ts"]
@@ -157,6 +162,7 @@
       { "from": "workflow", "allow": ["lifecycle", "page", "workflows"] },
       // Arbeitsstände (M15): nur Ports, kein anderer Ordner.
       { "from": "work-contexts", "allow": [] },
+      { "from": "pull-requests", "allow": ["work-contexts", "workflows"] },
       { "from": "studio", "allow": ["page", "providers"] },
       // Die Assistenten kennen das Studio nicht, nur den Ordner `.minimap/studio` aus shared und die Anbieter.
       { "from": "studio-assistants", "allow": ["providers"] },
@@ -218,6 +224,7 @@
           "workflow",
           "workflows",
           "work-contexts",
+          "pull-requests",
           "page",
           "platform",
           "assembly",
@@ -258,6 +265,7 @@
           "workflow",
           "workflows",
           "work-contexts",
+          "pull-requests",
           "page",
           "git-plugin",
           "platform"

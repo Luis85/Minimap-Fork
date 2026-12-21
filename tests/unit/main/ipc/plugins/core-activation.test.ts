@@ -3,6 +3,7 @@
  * Schalters stehen nur Stellvertreter; die erste Anfrage startet einmal, zuerst, was der Teil nutzt. Neutrale
  * Beiträge starten nichts, auslösende schon; ein offener Ordner zählt je Ordner genau einmal.
  */
+import { jsonSettings } from '@src/main/adapters/app-data/settings'
 import * as v from 'valibot'
 import { describe, expect, it, vi } from 'vitest'
 import { absolutePath } from '@src/shared/brands'
@@ -51,7 +52,7 @@ function probes() {
 }
 
 function switched(list: Parameters<typeof switchMainPlugins>[0]) {
-  const settings = createSettings({ appData: fakeAppData(), broadcast: vi.fn(), log })
+  const settings = createSettings({ store: jsonSettings(fakeAppData()), broadcast: vi.fn(), log })
   const contributions = createPluginContributions(log)
   let running: ReturnType<typeof switchMainPlugins> | undefined
   const route = routeHarness<Page>((router) => {

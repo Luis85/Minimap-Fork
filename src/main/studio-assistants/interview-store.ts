@@ -1,36 +1,13 @@
-import { isDeepStrictEqual } from 'node:util'
-import * as v from 'valibot'
+import type { ResearchProfile } from '../ports/research-profile'
 import type { AbsolutePath } from '../../shared/brands'
 import {
-  interviewState,
   type InterviewState,
   type InterviewFailure,
   type Interview,
   type Initiative
 } from '../../shared/contract/interviews'
-import { filledPath } from '../../shared/contract/values'
-import { APP_FILES, type AppData } from '../ports/app-data'
 
-const folder = v.strictObject({
-  path: filledPath,
-  revision: v.pipe(v.number(), v.safeInteger(), v.minValue(0)),
-  state: interviewState,
-  grants: v.record(v.pipe(v.string(), v.uuid()), v.pipe(v.string(), v.nonEmpty()))
-})
-type Folder = v.InferOutput<typeof folder>
-function uniqueFolders(folders: Folder[]) {
-  const paths = new Set<string>()
-  for (const { path } of folders) {
-    if (paths.has(path)) return false
-    paths.add(path)
-  }
-  return true
-}
-
-const profile = v.strictObject({ folders: v.pipe(v.array(folder), v.check(uniqueFolders)) })
-const reasons = { io: 'failed', corrupt: 'corrupt', 'unsupported-version': 'newer' } as const
-const file = APP_FILES.interviews
-
+import type { Folder } from '../ports/research-profile'
 function initial(path: AbsolutePath): Folder {
   return {
     path,
@@ -40,36 +17,18 @@ function initial(path: AbsolutePath): Folder {
   }
 }
 
-function loadFolder(
-  data: AppData,
-  path: AbsolutePath
-): { own: Folder; folders: Folder[]; original: unknown } | InterviewFailure {
-  const read = data.readChecked(file)
-  if (!read.ok) return { reason: reasons[read.reason] }
-  const parsed = v.safeParse(profile, read.value ?? { folders: [] })
-  if (!parsed.success) return { reason: 'corrupt' } as const
-  const folders = parsed.output.folders
+function loadFolder(data: ResearchProfile, path: AbsolutePath) {
+  const read = data.interviews()
+  if ('reason' in read) return read
+  const { folders } = read.value
   const own = folders.find((f) => f.path === path) ?? initial(path)
   if (!folders.includes(own)) folders.push(own)
-  return { own, folders, original: read.value }
+  return { own, save: read.save }
 }
 
-function writeFolder(data: AppData, original: unknown, folders: Folder[]): { saved: true } | InterviewFailure {
-  let saved = false
-  try {
-    data.update(
-      file,
-      (current) => {
-        if (!isDeepStrictEqual(current, original)) return undefined
-        saved = true
-        return { folders }
-      },
-      { onCorrupt: 'preserve' }
-    )
-  } catch {
-    return { reason: 'failed' } as const
-  }
-  return saved ? { saved: true } : ({ reason: 'conflict' } as const)
+function writeFolder(save: () => 'saved' | 'conflict' | 'failed'): { saved: true } | InterviewFailure {
+  const result = save()
+  return result === 'saved' ? { saved: true } : { reason: result }
 }
 
 type Snapshot = { revision: number; state: InterviewState }
@@ -90,7 +49,7 @@ function acceptsTurn(talk: Interview, critique: boolean) {
 }
 
 /** Freigaben gehören ausschließlich dem Hauptprozess. Der Renderer erhält nur den Arbeitsstand. */
-export function interviewStore(data: AppData, path: AbsolutePath) {
+export function interviewStore(data: ResearchProfile, path: AbsolutePath) {
   function load(): Snapshot | InterviewFailure {
     const result = loadFolder(data, path)
     if ('reason' in result) return result
@@ -100,12 +59,12 @@ export function interviewStore(data: AppData, path: AbsolutePath) {
   function save({ state, revision }: Snapshot): { revision: number } | InterviewFailure {
     const result = loadFolder(data, path)
     if ('reason' in result) return result
-    const { own, original, folders } = result
+    const { own, save: persist } = result
     if (own.revision !== revision) return { reason: 'conflict' }
     retainGrants(own, state)
     own.state = state
     own.revision++
-    const written = writeFolder(data, original, folders)
+    const written = writeFolder(persist)
     return 'reason' in written ? written : { revision: own.revision }
   }
   function authorize(
@@ -123,13 +82,13 @@ export function interviewStore(data: AppData, path: AbsolutePath) {
     | InterviewFailure {
     const result = loadFolder(data, path)
     if ('reason' in result) return result
-    const { own, original, folders } = result
+    const { own, save: persist } = result
     if (own.revision !== revision) return { reason: 'conflict' } as const
     const talk = own.state.interviews.find((t) => t.id === id)
     if (!talk || !acceptsTurn(talk, critique)) return { reason: 'invalid' }
     if (approve) {
       own.grants[id] = provider
-      const written = writeFolder(data, original, folders)
+      const written = writeFolder(persist)
       if ('reason' in written) return written
     }
     return { talk, initiative: own.state.initiative[talk.actor], approved: own.grants[id] === provider }

@@ -91,7 +91,7 @@ async function captureChat(
 ): Promise<ReturnSnapshot['chat']> {
   const threads = parts.reviewThreads?.()
   if (!threads) return null
-  const found = await createReviewThreads(parts.registry, parts.appData, threads).reviewThread({ path }, sender)
+  const found = await createReviewThreads(parts.registry, parts.reviewProfile, threads).reviewThread({ path }, sender)
   if ('reason' in found) return null
   const { thread } = found
   if (!thread.chatId) return { ...thread, messages: [] }
@@ -113,12 +113,12 @@ export function returnSources(
   }
   return {
     codeOf,
-    data: parts.appData,
+    data: parts.reviewProfile,
     async sources(item: Ticket, selection: ReviewSelection | undefined) {
       const missing: ReturnSnapshot['missing'] = []
       const chat = root ? await captureChat(parts, sender, root, item.path).catch(() => null) : null
       if (!chat?.messages || chat.pending) missing.push('chat')
-      const runs = createWorkflowRuns(parts.appData, environment).list()
+      const runs = createWorkflowRuns(parts.workflows, environment).list()
       const checks =
         'runs' in runs
           ? [
@@ -139,8 +139,8 @@ export function returnSources(
 }
 
 export function readReturns(parts: ReviewParts, root: AbsolutePath, environment: AbsolutePath, path: EntryPath) {
-  const { appData, files } = parts
-  return returnArchive(appData, root, path).history(currentTicket(parts.board.state, files, environment, path))
+  const { reviewProfile, files } = parts
+  return returnArchive(reviewProfile, root, path).history(currentTicket(parts.board.state, files, environment, path))
 }
 
 async function committedSince(

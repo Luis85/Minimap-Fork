@@ -1,3 +1,4 @@
+import { workflowStores } from '@tests/fakes/workflow-profile'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { workflow } from '@src/shared/contract/workflow'
 import { defaultConfig } from '@src/shared/workflow/config'
@@ -36,9 +37,9 @@ beforeEach(() => {
   })
   mocks.refreshWorkflow.mockImplementation(() => mocks.order.push('refresh'))
   const parts = {
+    ...workflowStores(),
     files,
     board,
-    appData: {},
     registry: {
       environmentOf: (page: { environment?: string }) =>
         page.environment ? { path: page.environment, name: '' } : null

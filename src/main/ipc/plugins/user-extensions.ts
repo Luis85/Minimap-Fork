@@ -41,7 +41,7 @@ import { hostedImports, SHARED_HOST, sharedModuleSource, targetOf } from '../../
 import { MANIFEST_BYTES, MANIFEST_FILE, type ExtensionManifest } from '../../../shared/extension-api/manifest'
 import { trustState, type TrustedHashes } from '../../../shared/extension-api/trust'
 import { parsedJson } from '../../../shared/workflow/repo-config'
-import type { AppData } from '../../ports/app-data'
+import type { ExtensionProfile } from '../../ports/extension-profile'
 import type { SchemeResponse } from '../../ports/app-shell'
 import type { EnvironmentFiles } from '../../ports/environment-files'
 import { createStateSource } from '../../page/state-source'
@@ -71,7 +71,7 @@ interface Options {
   /** Die Endungen, die Nutzer nicht als Inhaltsart belegen (erweiterungen/24); ohne keine. */
   reservedFiles?: readonly string[]
   /** Wo das Vertrauen je Ordner steht (erweiterungen/11). */
-  data: Pick<AppData, 'read' | 'setKey'>
+  data: ExtensionProfile
   /** Abgesicherter Start (Q23, erweiterungen/12): nichts von Nutzern läuft. */
   safeMode?: boolean
   /**

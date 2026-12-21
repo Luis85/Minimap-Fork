@@ -1,3 +1,6 @@
+import { jsonReviews } from '@src/main/adapters/app-data/review-profile'
+import { workflowStores } from '@tests/fakes/workflow-profile'
+import { jsonInbox } from '@src/main/adapters/app-data/inbox-profile'
 import { describe, expect, it, vi } from 'vitest'
 import * as v from 'valibot'
 import { absolutePath } from '@src/shared/brands'
@@ -52,11 +55,11 @@ function setup(data = memoryAppData(), current: InboxReadModel['current'] = () =
   const scopes = createConnectionScopes(vi.fn())
   const model = { subscribe, current } as unknown as InboxReadModel
   // Der Workflow liest die Gespräche über die Fähigkeit, die die Inbox anbietet (erweiterungen/27).
-  const threads = inboxReviewThreads({ coordinator, model, data: data.appData })
+  const threads = inboxReviewThreads({ coordinator, model, data: jsonReviews(data.appData) })
   const route = routeHarness<Page>((router) => {
     routeWorkflow(router, {
       registry,
-      appData: data.appData,
+      ...workflowStores(data.appData),
       reviewThreads: () => threads
     } as unknown as WorkflowParts)
     routeInbox(
@@ -66,11 +69,14 @@ function setup(data = memoryAppData(), current: InboxReadModel['current'] = () =
       scopes.scopeOf,
       undefined,
       files,
-      data.appData,
+      jsonInbox(data.appData),
       writer,
       undefined,
       undefined,
-      coordinator
+      coordinator,
+      undefined,
+      undefined,
+      jsonReviews(data.appData)
     )
   })
   return { call: route.call, data, elect, subscribe, coordinator, threads, registry, files }
@@ -161,7 +167,7 @@ describe('lokaler Ticket-Chat', () => {
     const parts = {
       registry,
       files,
-      appData: data.appData,
+      ...workflowStores(data.appData),
       reviewThreads: () => threads,
       board: { state: {} }
     } as unknown as ReviewParts

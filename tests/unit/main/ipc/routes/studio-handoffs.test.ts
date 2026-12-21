@@ -1,3 +1,4 @@
+import { jsonStudio } from '@src/main/adapters/app-data/studio-profile'
 import { cp, mkdir, mkdtemp, realpath, rm } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
@@ -46,7 +47,7 @@ describe('Route der Aufträge', () => {
       routes = routeStudioHandoffs(router, {
         files: environmentFiles,
         watcher: fakeFileWatcher(),
-        appData: memoryAppData(),
+        studioProfile: jsonStudio(memoryAppData()),
         registry: { environmentOf: () => (env ? ({ path: env } as never) : null) },
         // Die Session läuft: Der Auftrag wartet, getippt wird nichts.
         sessions: {

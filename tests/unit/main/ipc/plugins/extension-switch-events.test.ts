@@ -1,3 +1,4 @@
+import { jsonSettings } from '@src/main/adapters/app-data/settings'
 /**
  * `extension.enabled`, `extension.disabled` (erweiterungen/20, Q29) und `extension.reloaded` (architecture/135): Schalter
  * der Liste, Aufsicht des Hosts und `reload_extension`.
@@ -14,7 +15,7 @@ const log = { error: vi.fn(), info: vi.fn() }
 const environment = absolutePath('/env')
 
 function setup(disabled: string[] = []) {
-  const settings = createSettings({ appData: fakeAppData(), broadcast: vi.fn(), log })
+  const settings = createSettings({ store: jsonSettings(fakeAppData()), broadcast: vi.fn(), log })
   settings.set('pluginSwitches', switchesOff(disabled))
   const events = recordingEvents()
   const switchEvents = createExtensionSwitchEvents({

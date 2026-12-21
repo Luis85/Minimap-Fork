@@ -45,7 +45,11 @@ const ALLOWED: { readonly [id: string]: readonly Allowed[] } = {
       member: 'list',
       reason: 'Sessions je Ordner, die einen Worktree nutzen; die API v1 liest Sessions nur als Liste.'
     },
-    { member: 'appData', reason: 'Gespeicherte Freigaben der Vorbereitung; die API v1 hat nur eigene Einstellungen.' },
+    {
+      member: 'reviewProfile',
+      reason:
+        'Gespeicherte Prüfstände der Dateien eines Worktrees (Port `ReviewProfile`); die API v1 hat nur eigene Einstellungen.'
+    },
     { member: 'terminals', reason: 'Terminals eines Worktrees vor dem Entfernen; PTY schließt Q21 aus.' },
     { member: 'sessions', reason: 'Sessions anhalten, bevor ein Worktree geht; Innenleben des Kerns.' },
     { member: 'worktreeHolds', reason: 'Was einen Worktree hält, geteilt mit Worktrees; Innenleben des Kerns.' },
@@ -81,8 +85,9 @@ const ALLOWED: { readonly [id: string]: readonly Allowed[] } = {
   // Die Erweiterungs-Entwicklung (erweiterungen/32): Entwicklermodus, Ausnahme von der Vertrauensfrage.
   'extension-development': [
     {
-      member: 'appData',
-      reason: 'Der Entwicklungsordner in `extension-development.json`; die API v1 hat nur eigene Einstellungen.'
+      member: 'extensionProfile',
+      reason:
+        'Entwicklungsordner und Grants der Werkzeuge (Port `ExtensionProfile`); die API v1 hat nur eigene Einstellungen.'
     },
     { member: 'appFiles', reason: 'Der Ordner `userData/extensions` der Nutzer-Erweiterungen; Innenleben des Kerns.' },
     { member: 'files', reason: 'Liest `extension.json` im gewählten Ordner, der kein offener Ordner sein muss.' },
@@ -118,8 +123,9 @@ const ALLOWED: { readonly [id: string]: readonly Allowed[] } = {
       reason: 'Pipe und Dateien für `--mcp-config` des Werkzeugs `report_result`; außerhalb der Gurte von Q6.'
     },
     {
-      member: 'appData',
-      reason: 'Ablage, Zuordnungen und Grants des Studios; die API v1 hat nur eigene Einstellungen.'
+      member: 'studioProfile',
+      reason:
+        'Ablage, Zuordnungen und Grants des Studios (Port `StudioProfile`); die API v1 hat nur eigene Einstellungen.'
     },
     {
       member: 'appFiles',
@@ -169,7 +175,16 @@ const ALLOWED: { readonly [id: string]: readonly Allowed[] } = {
     },
     { member: 'ports.autopilotQuestions', reason: 'Fragen des Autopiloten; Innenleben des Workflows.' },
     { member: 'policy', reason: 'Regeln der Anbieter je Ordner; Provider-Port schließt Q21 aus.' },
-    { member: 'appData', reason: 'Gespeicherter Zustand der App; die API v1 hat nur eigene Einstellungen.' },
+    {
+      member: 'inboxProfile',
+      reason:
+        'Entwürfe, Ansicht und Zurückgestelltes der Inbox (Port `InboxProfile`); die API v1 hat nur eigene Einstellungen.'
+    },
+    {
+      member: 'reviewProfile',
+      reason:
+        'Verknüpfungen der Prüfgespräche mit Chats (Port `ReviewProfile`, erweiterungen/27); Innenleben des Workflows.'
+    },
     { member: 'appFiles', reason: 'Dateien der App (Journale); die API v1 schreibt keine Dateien der App.' },
     { member: 'files', reason: 'Dateien des Ordners mit Wächter; `api.files` liest nur Text.' },
     { member: 'gitFiles', reason: 'Dateien aus Git lesen; rohes Git schließt Q21 aus.' },
@@ -200,6 +215,31 @@ const ALLOWED: { readonly [id: string]: readonly Allowed[] } = {
       member: 'settings',
       reason: 'Schalter `mcpServerInbox` des Kerns (mcp-server/05); `api.settings` liest nur eigene Einstellungen.'
     }
+  ],
+  // Die Pull Requests (native-pull-requests): Datensätze im Ordner, private Rangfolge, GitHub-Abgleich.
+  'pull-requests': [
+    {
+      member: 'git',
+      reason: 'Der Port `Git` für Branches, Worktrees und Merge (architecture/134); rohes Git schließt Q21 aus.'
+    },
+    {
+      member: 'files',
+      reason: 'Versionierte Datensätze unter `.minimap/pull-requests/` mit Schreibregeln; `api.files` liest nur Text.'
+    },
+    {
+      member: 'prProfile',
+      reason: 'Private Rangfolge und Favoriten (Port `PullRequestProfile`); die API v1 hat nur eigene Einstellungen.'
+    },
+    {
+      member: 'workflows',
+      reason: 'Läufe des Workflows je Ordner (Port `WorkflowProfile`); Innenleben des Workflows.'
+    },
+    { member: 'workContexts', reason: 'Arbeitsstände und ihre Zuordnung (M15); Innenleben des Kerns.' },
+    {
+      member: 'ports.pullRequestGit',
+      reason: 'GitHub-Abgleich, Push und Merge über `gh` und Git; außerhalb der Gurte von Q6.'
+    },
+    { member: 'registry', reason: 'Ordner einer Verbindung (`environmentOf`); die API v1 kennt keine Fenster.' }
   ]
 }
 

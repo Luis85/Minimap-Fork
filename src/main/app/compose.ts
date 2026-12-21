@@ -1,3 +1,4 @@
+import { profileRoutes } from './route-resources'
 /**
  * Zusammenbau der App: Aus den Bausteinen von außen (Plattform, Dateien, Wächter,
  * CLI, PTY, App-Daten, Fenster, Menüs, Aufzeichnung) und der Hülle (`ports/app-shell.ts`) entsteht
@@ -12,8 +13,9 @@
  * Alles steht in einer Liste (`lifecycle.ts`, architecture/89); das Beenden der App
  * leitet seine Schritte daraus ab und endet mit dem Abbau.
  */
+import { pathPlatformFor } from '../../shared/path-containment'
 import type { SystemHost } from '../host'
-import { writeMarkdownDraft, guardPreviewFrames } from '../explorer'
+import { guardPreviewFrames } from '../explorer'
 import { explorerParts } from './explorer-parts'
 import { createGit } from '../ipc/plugins/git/service'
 import { createReviewBoard, wireReviews } from './wire-reviews'
@@ -29,7 +31,7 @@ import * as chats from './native-lifecycle'
 import { wireSessions } from './session-wiring'
 import { localToolsOf } from './offered'
 import { composeProviders, automaticTurns, composeStartupStatus, registeredChat } from './provider-registry'
-import { createLayoutStore, createLeave, createRightSidebarStore, createWorkspaceLibrary } from '../windows'
+import { createLeave } from '../windows'
 import type { AppShell, AppShellEvents } from '../ports/app-shell'
 import { createEnvironmentOpener } from '../environment'
 import { broadcaster } from '../page/publish'
@@ -56,7 +58,8 @@ import { environmentEventSources } from './event-sources'
 import { guardEveryPage } from '../page/page-guards'
 import { startHeadless, type HeadlessRun } from './headless'
 import { followWorkflow } from '../workflow'
-import { workContextParts } from './work-context-parts'
+import { workContextParts, workContextStorage } from './work-context-parts'
+import { createRemovalProtection } from './pr-removal'
 import type { AppParts } from './app-parts'
 
 export const { compose, composeHeadless } = appEntry(build)
@@ -84,12 +87,14 @@ function build(parts: AppParts, shell: AppShell<AppIpcEvent>, failure: StartFail
   const { dialog, shell: systemShell, clipboard } = loggedParts
   failure.report = (reason) =>
     dialog.fatal(messages().dialogs.appStart.failed, messages().dialogs.appStart.detail(reason, appFiles.logFolder()))
-  const appData = parts.appData(appFiles.file, log)
+  const profile = parts.profile(appFiles.file, log, pathPlatformFor(platform.id))
+  const { reviews: reviewProfile, boardConfig } = profile
   const { preferences, providers, agentProvider, nativeProvider, previousWriter, ownership, session, policy } =
     composeProviders(
       parts,
       loggedParts,
-      appData,
+      profile.providers,
+      profile.bindings,
       appFiles,
       own,
       () => settings,
@@ -106,7 +111,7 @@ function build(parts: AppParts, shell: AppShell<AppIpcEvent>, failure: StartFail
   const eventJournal = own(parts.eventJournal(appFiles.file('events'), log.error))
   const { events, ownEvents, liveEvents, localEvents } = createEvents(scopeOf, log.error, eventJournal)
   // Die Gäste gehören dem Kern (erweiterungen/30): Die Chat-Vorschau läuft ohne Studio, das Studio meldet sich an.
-  const guests = own(createGuests({ parts, watcher, log, appData, scopeOf }))
+  const guests = own(createGuests({ parts, watcher, log, tabStore: profile.windows.tabs, scopeOf }))
   // Die Terminals und der Zugang zu den Sessions: ein Zustand für alle Fenster (sessions/48).
   const terminals = createTerminals({
     ownership,
@@ -130,21 +135,29 @@ function build(parts: AppParts, shell: AppShell<AppIpcEvent>, failure: StartFail
   const startReport = createStartReport(log, startClock)
   // Was die Rückfragen und das Board sich merken, gehört zu dieser einen Instanz (architecture/94).
   const leave = createLeave((root, { path, revision }) => {
-    writeMarkdownDraft(appData, root, { path, expected: revision, draft: null })
+    profile.editor.writeDraft(root, { path, expected: revision, draft: null })
   })
   const quit = createQuit(leave)
   // Der Port `Git` mit den aktiven Worktrees entsteht weiter unten. Das Board fragt ihn erst beim Lesen ab.
-  const board = createReviewBoard(parts, { appData, scopeOf, log }, () => git)
+  const board = createReviewBoard(parts, { reviewProfile, boardConfig, scopeOf, log }, () => git)
   // Dateien, Tickets und Sessions je offener Umgebung melden ihre Ereignisse aus dem Kern (erweiterungen/20).
-  const sources = own(environmentEventSources({ watcher, files, appData, events, board, log }, () => sessions))
+  const sources = own(environmentEventSources({ watcher, files, boardConfig, events, board, log }, () => sessions))
 
   // Was der Hauptprozess hält, entsteht hier und wird weitergereicht (architecture/65).
   const system: SystemHost = { dialog, shell: systemShell, clipboard }
   // Die Tickets der HTML-Vorschau: Die Vorschau stellt sie aus, das Schema löst sie ein, der Wächter prüft sie.
   // Der Lader der Nutzer-Erweiterungen (erweiterungen/10): Die Route liest die Orte, das Schema liefert ihre Bündel.
-  const { previewTickets, userExtensions } = schemeParts(files, appFiles, appData, parts, { capabilities, log })
+  const { previewTickets, userExtensions } = schemeParts(files, appFiles, profile.extensions, parts, {
+    capabilities,
+    log
+  })
   // Die Fenster entstehen erst nach der Sprache; gemeldet wird eine Einstellung nur, wenn es sie gibt.
-  const settings = createSettings({ appData, broadcast: (entry, value) => broadcast(entry, value), log })
+  const settings = createSettings({
+    store: profile.settings,
+    broadcast: (entry, value) => broadcast(entry, value),
+    log
+  })
+  own({ name: 'settings', shutdown: settings.shutdown })
   const language = createLanguage(settings, () => shell.preferredLanguages(), parts.fixedLanguage)
   // Erst beim Schließen oder Wechseln gelesen; `registry` steht dann längst (terminal/44).
   const mayCloseShells = (page: WindowConnection, closing = false) =>
@@ -156,7 +169,7 @@ function build(parts: AppParts, shell: AppShell<AppIpcEvent>, failure: StartFail
       // Der Rahmen der Fenster hängt vom System ab (app-rahmen/28).
       host: platform.id,
       appFiles,
-      appData,
+      bounds: profile.windows.bounds,
       language,
       dialog,
       scopeOf,
@@ -177,7 +190,7 @@ function build(parts: AppParts, shell: AppShell<AppIpcEvent>, failure: StartFail
   const images = createImageResources({ files, registry, scopeOf, rootsOf: (path) => git.worktrees.rootsOf(path) })
   const broadcast = broadcaster(() => registry.pages())
   const opener = createEnvironmentOpener({
-    appData,
+    recents: profile.recents.environments,
     dialog,
     registry,
     windows: { show: windows.showEnvironmentWindow, showRecent: windows.updateStartWindow },
@@ -190,9 +203,17 @@ function build(parts: AppParts, shell: AppShell<AppIpcEvent>, failure: StartFail
   // Der eine Weg zu Git (architecture/134): Die feste Erweiterung Git baut den Port aus den rohen Ports. Darin die
   // Worktrees der Umgebungen (worktree-management/08), deren Ordner zur Zuordnung der Sessions gehören, die Zustimmung
   // zu Befehlen aus dem Repo und die Vorbereitung neuer Worktrees.
+  const workContexts = workContextStorage({ own, parts, appFiles, gitFiles, files })
+  const protectRemoval = createRemovalProtection(
+    { files, prProfile: profile.pullRequests, workflows: profile.workflows, workContexts, ports: parts.pluginPorts },
+    () => git
+  )
   const gitService = createGit({
+    protectRemoval,
+    boardConfig,
+    worktreeProfile: profile.worktrees,
     ...parts,
-    appData,
+    reviewProfile,
     log,
     previousWriter,
     rootsChanged: () => {
@@ -211,7 +232,7 @@ function build(parts: AppParts, shell: AppShell<AppIpcEvent>, failure: StartFail
     {
       headlessRoot: headless?.root,
       enabled: () => providers.agents().some(({ id }) => preferences.active(id)),
-      appData,
+      origins: profile.origins,
       registry,
       events,
       recentEnvironments: opener.recentEnvironments,
@@ -224,7 +245,7 @@ function build(parts: AppParts, shell: AppShell<AppIpcEvent>, failure: StartFail
   )
   own(sessions)
   const chat = registeredChat(providers, nativeProvider.id, policy.allows)
-  const nativeSessions = own(chats.nativeRegistry(chat, appData, git.nativeFolders, parts, ownership, sessions))
+  const nativeSessions = own(chats.nativeRegistry(chat, profile.history, git.nativeFolders, parts, ownership, sessions))
   // Der Start ohne Klick (always-on-agents/03) und die Wächter des Autopilots, einer je offenem Ordner (04).
   const mode = { locks, headless, local }
   const { autopilot } = own(
@@ -237,7 +258,8 @@ function build(parts: AppParts, shell: AppShell<AppIpcEvent>, failure: StartFail
         data: claudeData,
         files,
         terminals,
-        appData,
+        boardConfig,
+        pilotProfile: profile.autopilot,
         appFiles,
         registry,
         scopeOf,
@@ -257,40 +279,32 @@ function build(parts: AppParts, shell: AppShell<AppIpcEvent>, failure: StartFail
   const { claudeReady, claudeStatus, providersStatus } = startupStatus
 
   if (headless && local) {
-    const context = { shell, language, claudeStatus, appData, files, log, scopeOf }
+    const context = { shell, language, claudeStatus, boardConfig, files, log, scopeOf }
     startHeadless(headless, local, context, { sessions, worktrees: gitInternals.worktrees, board, autopilot })
     return lifecycle
   }
   const historyGuard = chats.nativeHistoryGuard(nativeSessions, registry, dialog)
-  const preview = own(chats.nativePreview(parts, appData, scopeOf, log, pty, git.nativeFolders, guests))
+  const preview = own(chats.nativePreview(parts, profile.windows.tabs, scopeOf, log, pty, git.nativeFolders, guests))
 
   /** Alle Anfragen der Oberfläche laufen über den Vertrag (`shared/contract`). */
   const router = createRouter(shell.ipc, fromAppWindow(windows), log.error, messageFailedNotice(dialog), requests.run)
 
   // Der Erweiterungs-Host-Prozess (erweiterungen/12): Kern und Host mit demselben Build; er startet nach den Routen.
-  const needs = {
-    router,
-    scopes,
-    userExtensions,
-    settings,
-    liveEvents,
-    events,
-    localEvents,
-    log,
-    appFiles,
-    appData,
-    capabilities
-  }
-  const hosted = own(hostOf(parts, () => quitting, { ...needs, platform, language, registry, mcpEndpoint, broadcast }))
+  const needs = { router, scopes, userExtensions, settings, liveEvents, events, localEvents, log, appFiles }
+  const hostOptions = { capabilities, platform, language, registry, mcpEndpoint, broadcast }
+  const hosted = own(hostOf(parts, () => quitting, { ...needs, ...hostOptions }))
 
   /** Das Menü der App; es entsteht erst nach den Routen, darum fragt `app.runCommand` es erst beim Aufruf. */
   let appMenu: AppCommands | undefined
 
   function handleRequests(): void {
+    const contextFiles = { appFiles, gitFiles, files, own, parts, platform, cli }
     const dependencies: RouteDependencies = {
-      automaticReview: own(wireReviews({ board, appData, nativeSessions, files, registry, events, log, git })),
+      automaticReview: own(
+        wireReviews({ board, boardConfig, reviewProfile, nativeSessions, files, registry, events, log, git })
+      ),
       imageNetwork: parts.imageNetwork,
-      costs: own(parts.costs({ appData, worktrees: git.worktrees, log })),
+      costs: own(parts.costs({ costProfile: profile.costs, worktrees: git.worktrees, log })),
       platform,
       cli,
       directTerminalFor: session.directTerminalFor,
@@ -342,7 +356,6 @@ function build(parts: AppParts, shell: AppShell<AppIpcEvent>, failure: StartFail
       ...parts.workflowPorts,
       system,
       menus: parts.menus,
-      appData,
       appFiles,
       list: sessions,
       opener,
@@ -350,26 +363,13 @@ function build(parts: AppParts, shell: AppShell<AppIpcEvent>, failure: StartFail
       claudeReady,
       settings,
       mcpEndpoint,
-      layouts: createLayoutStore(appData, log),
-      rightSidebars: createRightSidebarStore(appData, log),
-      workspaceLibrary: createWorkspaceLibrary(appData, log),
+      ...profileRoutes(profile, log),
       log,
       startReport,
       tray,
       autopilot,
       // Arbeitsstände und ihr optionaler MCP-Zugang (M15, Tickets 49 und 69).
-      ...workContextParts({
-        appFiles,
-        gitFiles,
-        files,
-        own,
-        parts,
-        platform,
-        cli,
-        sessions,
-        nativeSessions,
-        broadcast
-      }),
+      ...workContextParts({ ...contextFiles, workContexts, sessions, nativeSessions, broadcast }),
       ports: parts.pluginPorts,
       contributions,
       capabilities,
@@ -439,7 +439,7 @@ function build(parts: AppParts, shell: AppShell<AppIpcEvent>, failure: StartFail
       pty.warmUp()
       handleRequests()
       // Änderungen an workflow.json und Vorlagen gehen an alle Fenster (reliability/10).
-      own(followWorkflow({ files, board, appData, appFiles, log }))
+      own(followWorkflow({ files, board, boardConfig, appFiles, log }))
       appMenu = own(
         parts.menu({
           menus: parts.menus,

@@ -1,3 +1,4 @@
+import { jsonSettings } from '@src/main/adapters/app-data/settings'
 /**
  * Ereignisse der Kern-Erweiterungen im Kern (architecture/123, ADR 0033): Die Probe `probe` steht mit ihrem Ereignis
  * `probe.done` in der Liste der Kern-Erweiterungen. Gezeigt wird, wer es senden darf (nur ihr Haupt-Teil, nur ihre
@@ -88,7 +89,7 @@ describe('Haupt-Teil: PluginScope.publish mit dem Schalter der Liste', () => {
 
   function started(withSink = true) {
     const { events, delivered } = sink()
-    const settings = createSettings({ appData: fakeAppData(), broadcast: vi.fn(), log })
+    const settings = createSettings({ store: jsonSettings(fakeAppData()), broadcast: vi.fn(), log })
     let scope: PluginScope<typeof eventProbe> | undefined
     const probeMain = defineMainPlugin(eventProbe, {
       provides: (own) => {

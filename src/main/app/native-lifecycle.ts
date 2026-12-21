@@ -1,3 +1,4 @@
+import type { NativeHistory } from '../ports/native-history'
 import type { AbsolutePath } from '../../shared/brands'
 import { terminalOccupancy } from '../../shared/sessions/checkout-occupancy'
 import { pathPlatformFor, type PathPlatform } from '../../shared/path-containment'
@@ -10,7 +11,7 @@ import type { ClosePermission, WindowRegistry } from '../ports/window-registry'
 import { createNativeSessions, type SessionEventSource, type Sessions } from '../sessions'
 import type { SessionOwnership } from '../providers'
 import type { registeredChat } from './provider-registry'
-import type { AppData } from '../ports/app-data'
+import type { WindowProfile } from '../ports/window-profile'
 import type { CheckoutWriter, NativeFolders } from '../ports/native-folders'
 import type { createTerminals } from '../terminal'
 import type { AppParts } from './app-parts'
@@ -24,7 +25,7 @@ export function nativePreview(
   parts: Pick<AppParts, 'files' | 'watcher' | 'browserHost'> & {
     platform: Parameters<typeof createChatPreview>[0]['platform']
   },
-  appData: AppData,
+  tabStore: WindowProfile['tabs'],
   scopeOf: ScopeOf,
   log: Logger,
   pty: PtyPort,
@@ -35,7 +36,7 @@ export function nativePreview(
   return createChatPreview(
     {
       files,
-      appData,
+      tabStore,
       scopeOf,
       log,
       platform,
@@ -51,13 +52,13 @@ export function nativePreview(
 /** Das Register der nativen Sessions; Status und Ende melden sie über die Quelle `session.*` der Sessions. */
 export function nativeRegistry(
   chat: ReturnType<typeof registeredChat>,
-  appData: AppData,
+  history: NativeHistory,
   folders: NativeFolders,
   { files, native }: Pick<AppParts, 'files' | 'native'>,
   ownership: SessionOwnership,
   sessions: Pick<SessionEventSource, 'watchNative'>
 ) {
-  return createNativeSessions(appData, chat.provider, folders, files, chat.allows, ownership, chat.others, {
+  return createNativeSessions(history, chat.provider, folders, files, chat.allows, ownership, chat.others, {
     index: native.index,
     readInventory: native.inventory,
     sessions

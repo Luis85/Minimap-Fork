@@ -4,6 +4,7 @@
  * abgeschaltet fällt sie ohne Neustart heraus. Vor dem ersten Aufruf läuft ihr `provides` nicht (erweiterungen/19).
  * Bei zwei Anbietern gilt der erste der Liste. Dazu die Fälle, die vorher `agentDelivery` in `probe.test.ts` prüften.
  */
+import { jsonSettings } from '@src/main/adapters/app-data/settings'
 import * as v from 'valibot'
 import { describe, expect, it, vi } from 'vitest'
 import { absolutePath } from '@src/shared/brands'
@@ -100,7 +101,11 @@ describe('Fähigkeiten im Hauptprozess (erweiterungen/26)', () => {
       capabilities: { 'message-delivery': () => ({ deliver }) }
     })
     const capabilities = createCapabilities(() => ['kaputt'])
-    const settings = createSettings({ appData: fakeAppData(), broadcast: vi.fn(), log: { info: vi.fn(), ...log } })
+    const settings = createSettings({
+      store: jsonSettings(fakeAppData()),
+      broadcast: vi.fn(),
+      log: { info: vi.fn(), ...log }
+    })
     let failures: () => ReadonlyMap<string, string> = () => new Map()
     routeHarness<Page>((router) => {
       failures = switchMainPlugins([broken], router, {}, log, { settings, capabilities }).failures

@@ -1,3 +1,4 @@
+import { jsonWorkflows } from '@src/main/adapters/app-data/workflow-profile'
 import { afterEach, beforeEach, describe, it, expect, vi } from 'vitest'
 import { mkdtempSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
@@ -24,16 +25,9 @@ const moved = { environment: '/a', ticket: '.scratch/a/issues/01-a.md', from: 'b
 const own = 'c'.repeat(40)
 const foreign = 'd'.repeat(40)
 const head = (to: string) => ({ environment: '/a', checkout: '', from: 'a'.repeat(40), to, branch: 'main' })
-const runsOf = () =>
-  createWorkflowRuns(
-    createAppData((name) => join(directory, name)),
-    environment
-  )
+const runsOf = () => createWorkflowRuns(jsonWorkflows(createAppData((name) => join(directory, name))), environment)
 const rows = () =>
-  createActivations(
-    createAppData((name) => join(directory, name)),
-    environment
-  ).read()?.entries ?? []
+  createActivations(jsonWorkflows(createAppData((name) => join(directory, name))), environment).read()?.entries ?? []
 
 describe('Auslöser kind: event (architecture/129)', () => {
   it('startet einmal je passendem Ereignis und meldet trigger: event; ein anderes where startet nichts', async () => {
@@ -69,7 +63,11 @@ describe('Auslöser kind: event (architecture/129)', () => {
     const ends = [nodes[0], nodes.at(-1)].flatMap((node) => (node ? [node] : []))
     const flows = [{ id: 'f', sourceId: 'start', targetId: 'end' }]
     ok(runsOf().start({ ...context.document.definition, id: 'other', nodes: ends, flows }, 'x'))
+    // Eine identische Kennung in einem anderen Projekt darf den lokalen Lauf nicht auslösen.
+    await context.deliver('workflow.run-ended', { environment: '/b', run: 'x', outcome: 'completed' })
     await context.deliver('workflow.run-ended', { run: 'x', outcome: 'completed' })
+    expect(context.list()).toHaveLength(2)
+    await context.deliver('workflow.run-ended', { environment, run: 'x', outcome: 'completed' })
     // Der Lauf von `other` und der ausgelöste.
     await vi.waitFor(() => expect(context.list()).toHaveLength(3))
   })
@@ -113,7 +111,7 @@ describe('Gespeicherte Definitionen mit Kurzform starten wie vorher', () => {
     const ends = [nodes[0], nodes.at(-1)].flatMap((node) => (node ? [node] : []))
     const flows = [{ id: 'f', sourceId: 'start', targetId: 'end' }]
     ok(runsOf().start({ ...context.document.definition, id: 'Upstream', nodes: ends, flows }, 'up'))
-    await context.deliver('workflow.run-ended', { run: 'up', outcome: 'completed' })
+    await context.deliver('workflow.run-ended', { environment, run: 'up', outcome: 'completed' })
     await vi.waitFor(() => expect(context.list()).toHaveLength(2))
     expectEvent(context.sink, 'workflow.run-started', { trigger: 'completion', source: 'up' })
   })
@@ -196,10 +194,7 @@ describe('Pfade außerhalb des Wächters', () => {
   it('setzt eine gespeicherte Aktivierung mit unwatched-path aus', async () => {
     const context = harness(directory, { kind: 'file', path: 'docs/a.md' })
     ok(await context.activate())
-    const store = createActivations(
-      createAppData((name) => join(directory, name)),
-      environment
-    )
+    const store = createActivations(jsonWorkflows(createAppData((name) => join(directory, name))), environment)
     const [row] = rows()
     if (!row) throw new Error('Aktivierung fehlt')
     expect(store.replace(row, { trigger: { kind: 'file', path: '.minimap/notes.md' } })).toBeDefined()
@@ -260,7 +255,7 @@ describe('Zyklen über das Laufjournal', () => {
   it('startet nicht auf das Ende eines Laufs einer anderen Umgebung', async () => {
     const context = harness(directory, { kind: 'event', event: 'workflow.run-ended' })
     ok(await context.activate())
-    await context.deliver('workflow.run-ended', { run: 'elsewhere', outcome: 'completed' })
+    await context.deliver('workflow.run-ended', { environment: '/b', run: 'elsewhere', outcome: 'completed' })
     expect(context.list()).toHaveLength(0)
   })
 

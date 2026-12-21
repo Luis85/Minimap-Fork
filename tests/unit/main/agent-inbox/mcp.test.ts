@@ -1,3 +1,4 @@
+import { jsonInbox } from '@src/main/adapters/app-data/inbox-profile'
 import type { FileWatcher } from '@src/main/ports/file-watcher'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { mkdir, mkdtemp, realpath, rm, writeFile, readFile } from 'node:fs/promises'
@@ -96,7 +97,7 @@ describe('Postfächer über das lokale Inbox-MCP', { timeout: 60000 }, () => {
       listWorktrees: async () => ({ value: '' }),
       writer: createInboxThreadWriter(files)
     })
-    const data = createAppData(file)
+    const data = jsonInbox(createAppData(file))
     access = createInboxAccess(data, coordinator)
     const claims = createInboxClaims(coordinator)
     coordinator.onCommand(createInboxMcp({ coordinator, access, claims, files, data, watcher }).handle)

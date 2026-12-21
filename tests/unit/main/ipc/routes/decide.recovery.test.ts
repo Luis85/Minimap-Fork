@@ -1,5 +1,6 @@
+import { workflowStores } from '@tests/fakes/workflow-profile'
 import { it, expect, vi } from 'vitest'
-import { acceptedReview, fileReviews } from '@src/main/git'
+import { acceptedReview } from '@src/main/git'
 import { absolutePath, entryPath } from '@src/shared/brands'
 import { workflow } from '@src/shared/contract/workflow'
 import { APP_FILES } from '@src/main/ports/app-data'
@@ -33,7 +34,7 @@ async function interrupted() {
   const sender = fakePage(2)
   const parts = {
     files,
-    appData,
+    ...workflowStores(appData),
     registry: { environmentOf: () => ({ path: root, name: 'Test' }) },
     board: { state: { readWorkflow: createWorkflowReader() }, watch: { refreshWorkflow: vi.fn() } }
   } as unknown as WorkflowParts
@@ -111,7 +112,7 @@ it('nennt eine noch nicht zugestellte Frage im verknüpften Prüfchat als eigene
   parts.reviewThreads = () => fakeReviewThreads({ root, id, links: [{ path, link }] })
   parts.returnSources = {
     sessions: async () => [],
-    review: acceptedReview(fileReviews(parts.appData)),
+    review: acceptedReview(parts.reviewProfile.files),
     trees: { viewsOf: () => [], details: vi.fn(), reviewDiff: vi.fn(), reviewText: vi.fn() }
   }
   await route.call(workflow.returnHistory, path, sender)

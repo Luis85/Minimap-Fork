@@ -1,3 +1,4 @@
+import { jsonExtensions } from '@src/main/adapters/app-data/extension-profile'
 /**
  * Der Entwicklermodus der Nutzer-Erweiterungen (erweiterungen/13, Q25, Q36): ein Entwicklungsordner, den der Nutzer
  * ausdrücklich wählt; seit erweiterungen/32 ohne eigenen Schalter (Kriterium 3: der Ordner kommt aus
@@ -24,7 +25,12 @@ const manifests = (...folders: string[]) => ({
 
 function development(initial?: unknown, withManifest: string[] = [folder, `${userFolder}/eigen`]) {
   const memory = memoryAppData(initial === undefined ? {} : { [APP_FILES.extensionDevelopment]: initial })
-  const options = { data: memory.appData, files: manifests(...withManifest), userFolder, platform: 'posix' as const }
+  const options = {
+    data: jsonExtensions(memory.appData, { error: () => {} }),
+    files: manifests(...withManifest),
+    userFolder,
+    platform: 'posix' as const
+  }
   return { memory, development: createExtensionDevelopment(options) }
 }
 
@@ -92,7 +98,7 @@ describe('Entwicklermodus und Entwicklungsordner', () => {
     const windowsFolder = absolutePath('C:\\Users\\ada\\code\\kosten\\.minimap\\extensions\\kosten')
     const platform: PathPlatform = 'win32'
     const windows = createExtensionDevelopment({
-      data: memoryAppData().appData,
+      data: jsonExtensions(memoryAppData().appData, { error: () => {} }),
       files: manifests(windowsFolder),
       userFolder: absolutePath('C:\\Users\\ada\\AppData\\Roaming\\Minimap\\extensions'),
       platform
@@ -109,7 +115,7 @@ describe('Entwicklermodus und Entwicklungsordner', () => {
     expect(development({ on: true, folder: '/' }).development.folder()).toBeUndefined()
     expect(development({ on: true, folder: '/home/ada/code' }).development.state()).toEqual({})
     const unreadable = createExtensionDevelopment({
-      data: failingAppData({ read: new Error('EIO'), write: new Error('EIO') }),
+      data: jsonExtensions(failingAppData({ read: new Error('EIO'), write: new Error('EIO') }), { error: () => {} }),
       files: manifests(),
       userFolder,
       platform: 'posix'

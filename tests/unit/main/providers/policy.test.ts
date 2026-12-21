@@ -1,3 +1,4 @@
+import { jsonProviderRules } from '@src/main/adapters/app-data/provider-profile'
 import { describe, expect, it, vi } from 'vitest'
 import { parse } from 'valibot'
 import { createProviderPolicy, createProviderRegistry } from '@src/main/providers'
@@ -18,13 +19,13 @@ const input = parse(turnInputSchema, {
   deadline: 100
 })
 const rules = (value: Record<string, unknown>) =>
-  createProviderPolicy({ readChecked: () => ({ ok: true, value }) }, 'posix', 'test')
+  createProviderPolicy(jsonProviderRules({ readChecked: () => ({ ok: true, value }) }), 'posix', 'test')
 const target = { instanceId: 'test', kind: 'terminal' } as const
 describe('Lokale Grenzen', () => {
   it('fehlendes Git sperrt neue Arbeit und Automatik, ohne eine laufende Sitzung abzutrennen', () => {
     let ready = false
     const policy = createProviderPolicy(
-      { readChecked: () => ({ ok: true, value: {} }) },
+      jsonProviderRules({ readChecked: () => ({ ok: true, value: {} }) }),
       'posix',
       'test',
       undefined,
@@ -72,13 +73,21 @@ describe('Lokale Grenzen', () => {
     expect(policy.setup('/a')).toBe(false)
     expect(rules({ '/a': { trusted: true, program: 'fremd' } }).terminal(root)).toBe(false)
     expect(
-      createProviderPolicy({ readChecked: () => ({ ok: true, value: undefined }) }, 'posix', 'test').terminal(root)
+      createProviderPolicy(
+        jsonProviderRules({ readChecked: () => ({ ok: true, value: undefined }) }),
+        'posix',
+        'test'
+      ).terminal(root)
     ).toBe(true)
   })
   it.each(['io', 'corrupt', 'unsupported-version'] as const)(
     'sperrt bei %s Start, Vorbereitung und Anhängen',
     (reason) => {
-      const policy = createProviderPolicy({ readChecked: () => ({ ok: false, reason }) }, 'posix', 'test')
+      const policy = createProviderPolicy(
+        jsonProviderRules({ readChecked: () => ({ ok: false, reason }) }),
+        'posix',
+        'test'
+      )
       expect(policy.terminal(root)).toBe(false)
       expect(policy.setup(root)).toBe(false)
       expect(policy.attach(root)).toBe(false)

@@ -1,3 +1,4 @@
+import { jsonWindowProfile } from '@src/main/adapters/app-data/window-profile'
 import { describe, expect, it, vi } from 'vitest'
 import { parse } from 'valibot'
 import { absolutePath } from '@src/shared/brands'
@@ -23,12 +24,21 @@ function setup() {
   const captureStore = fakeCaptureStore()
   const update = vi.fn((_file: string, change: (current: unknown) => unknown) => void change(undefined))
   const read = vi.fn(() => ({ [root]: stored }))
+  const appData = {
+    read,
+    inspect: vi.fn(),
+    removeHistoryVersion: vi.fn(),
+    readChecked: vi.fn(),
+    setKey: vi.fn(),
+    update
+  }
+  const log = { error: vi.fn() }
   const guests = previewGuests({
     browserHost: () => host,
     watcher: fakeFileWatcher(),
-    log: { error: vi.fn() },
+    log,
     scopeOf: createConnectionScopes(vi.fn()).scopeOf,
-    appData: { read, inspect: vi.fn(), removeHistoryVersion: vi.fn(), readChecked: vi.fn(), setKey: vi.fn(), update }
+    tabStore: jsonWindowProfile(appData, log).tabs
   })
   const resolve = createSourceResolver({
     environmentOf: () => root,

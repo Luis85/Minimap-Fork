@@ -16,7 +16,7 @@ import type { ChatWriteResult, NewChatInput, SendChatMessage } from '../../../sh
 import type { ImplOf } from '../../../shared/capabilities'
 import type { ReviewQuestion } from '../../../shared/workflow/review-thread'
 import { reviewLinks, type InboxCoordinator, type InboxReadModel } from '../../agent-inbox'
-import type { AppData } from '../../ports/app-data'
+import type { ReviewProfile } from '../../ports/review-profile'
 import type { Connection } from '../../ports/connection'
 import type { WindowRegistry } from '../../ports/window-registry'
 import { createReviewNotes, createSerially, reviewBinding, type ReviewThreadsMain } from '../../workflow'
@@ -28,7 +28,7 @@ interface ThreadParts {
   /** Ohne Koordinator führt die Inbox keine Gespräche: `root` antwortet `none`. */
   coordinator?: Pick<InboxCoordinator, 'reviewRoot'> | undefined
   model: Pick<InboxReadModel, 'current'>
-  data?: AppData | undefined
+  data?: ReviewProfile | undefined
 }
 
 /** Lesen braucht keine Warteschlange; Senden und Verwerfen haben ihre eigene (`inboxReviewRoutes`). */
@@ -55,7 +55,7 @@ export function inboxReviewThreads({ coordinator, model, data }: ThreadParts): I
 
 export function inboxReviewRoutes(
   registry: Pick<WindowRegistry, 'environmentOf'>,
-  data: AppData | undefined,
+  data: ReviewProfile | undefined,
   threads: ReviewThreadsMain,
   post?: Post
 ) {

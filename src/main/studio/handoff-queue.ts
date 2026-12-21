@@ -40,7 +40,7 @@ import type { TerminalScreen } from '../../shared/terminal'
 import { poll } from '../../shared/util/follow'
 import type { EnvironmentFiles } from '../ports/environment-files'
 import type { Logger } from '../ports/logger'
-import type { HandoffJournal } from './handoff-journal'
+import type { HandoffJournal } from '../ports/studio-profile'
 import { freezeHandoff, type HandoffRequest } from './handoff-write'
 
 /** Das `claude attach` einer Session in der App, genau das, was beim Fragen lief. */

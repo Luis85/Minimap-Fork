@@ -26,6 +26,7 @@
  */
 import type { AbsolutePath, ConnectionId } from '../../shared/brands'
 import type { AutopilotConfig } from '../../shared/autopilot/config'
+import { createPrSelection } from './pr-selection'
 import { selectionOffer, type AdoptOutcome } from '../../shared/autopilot/selection-offer'
 import { adoptSelection } from './adopt-selection'
 import { watcherRead } from './watcher-read'
@@ -165,6 +166,10 @@ export function createAutopilot(deps: AutopilotDependencies) {
     return queueFor(fresh, current)
   }
 
+  function pendingTickets(folder: Folder | undefined, candidates: string[], synced: boolean) {
+    return folder && deps.sync ? folder.sync.pick(candidates, synced) : candidates
+  }
+
   /** Entscheidet nach einer Lesung: Gedächtnis aufräumen, starten, Stand melden. */
   function decide(environmentPath: AbsolutePath, found: Look | undefined, synced: boolean): void {
     const config = store.config(environmentPath)
@@ -222,7 +227,7 @@ export function createAutopilot(deps: AutopilotDependencies) {
     }
     const facts = { queue, config, memory, starting, settling, waiting, running, reserved }
     const candidates = ticketsToStart(facts)
-    for (const ticket of folder && deps.sync ? folder.sync.pick(candidates, synced) : candidates) {
+    for (const ticket of pendingTickets(folder, candidates, synced)) {
       const settings = selectedSettings(ticket, queue, config, () => currentQueue(environmentPath))
       if (settings)
         void store.writing(environmentPath, () => launch(environmentPath, ticket, { manual: false, settings }))
@@ -234,7 +239,7 @@ export function createAutopilot(deps: AutopilotDependencies) {
 
   /** Speichert die Konfiguration; der Wächter liest neu und holt danach. */
   function saveConfig(environmentPath: AbsolutePath, config: AutopilotConfig): void {
-    store.saveConfig(environmentPath, config)
+    if (store.saveConfig(environmentPath, config)) return
     const folder = folders.get(keyOf(environmentPath))
     if (folder) {
       const saved = store.config(environmentPath)
@@ -315,7 +320,9 @@ export function createAutopilot(deps: AutopilotDependencies) {
     }
     const at = now()
     store.saveMemory(environmentPath, afterStart(store.memory(environmentPath), ticket, result, { now: at, manual }))
-    deps.runs.update(environmentPath, (runs) => startedRun(runs, ticket, result, { now: at, manual }))
+    deps.runs.update(environmentPath, (runs) =>
+      startedRun(runs, ticket, result, { now: at, manual, pullRequest: settings.pullRequest })
+    )
     if (!('reason' in result)) {
       starts.settling = [...starts.settling, { ticket, sessionId: result.sessionId, until: at + SETTLE_MS }]
     } else if (result.worktree !== undefined || result.reason === 'no-window') {
@@ -445,6 +452,7 @@ export function createAutopilot(deps: AutopilotDependencies) {
   }
 
   return {
+    selectPr: createPrSelection({ store, look, startsOf, launch, now, runs: deps.runs }),
     attach,
     /** Board oder Worktrees des Ordners haben sich geändert: neu lesen, wenn er gerade liest. */
     touch,

@@ -15,7 +15,7 @@ import type { NativeAgentProvider, NativeReply } from '../ports/native-agent-pro
 import type { EnvironmentFiles } from '../ports/environment-files'
 import type { NativeFolders } from '../ports/native-folders'
 import type { NativeIndex } from '../ports/native-index'
-import type { AppData } from '../ports/app-data'
+import type { NativeHistory } from '../ports/native-history'
 import type { HistoryQuery, HistoryPage } from '../../shared/sessions/provider-history'
 import { nativeOverview } from './native-overview'
 import { nativeArchive } from './native-archive'
@@ -25,7 +25,7 @@ import { createSessionOwnership } from '../providers'
 import { createNativeConversation, type NativeConversation } from './native-conversation'
 import { nativeObservers } from './native-observer'
 import type { SessionEventSource } from './session-events'
-import { newEntry, nativeStore, restored, saveNative, type NativeEntry, type NativeSeed } from './native-store'
+import { newEntry, restored, type NativeEntry, type NativeSeed } from './native-store'
 
 type Current = NativeEntry['conversation']
 type Registry = Map<SessionId, NativeConversation>
@@ -37,7 +37,7 @@ interface NativeExtras {
 }
 
 export function createNativeSessions(
-  data: Pick<AppData, 'readChecked' | 'update'>,
+  store: NativeHistory,
   primary: NativeAgentProvider,
   folders: NativeFolders,
   files?: Pick<EnvironmentFiles, 'readText'> & Partial<Pick<EnvironmentFiles, 'list'>>,
@@ -67,17 +67,14 @@ export function createNativeSessions(
   const { save, discard, unsaved, ...history } = nativeCheckpoints(write, (root) => overview.changed(root))
   function write(): NativeReply<true> {
     if (!loaded || 'reason' in loaded || disposed) return { reason: 'storage' }
-    return saveNative(
-      data,
-      Array.from(loaded.value.values(), (item) => item.entry)
-    )
+    return store.replace(Array.from(loaded.value.values(), (item) => item.entry))
   }
 
   // Ein gespeicherter Thread bleibt an seinen Anbieter gebunden. Ohne Adapter
   // bleibt er lesbar, reconnectThread verweigert eine abweichende Anbieter-ID.
   function registry(): NativeReply<Registry> {
     if (loaded) return loaded
-    const read = nativeStore(data)
+    const read = store.load()
     if ('reason' in read) return read
     const value: Registry = new Map()
     for (const entry of read.value)

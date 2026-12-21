@@ -257,9 +257,15 @@ export function goPlace(area: string, order: readonly string[] = RIBBON_AREAS): 
   return `go-${next ?? 'settings'}`
 }
 
-/** „Gehe zu“ je Ribbon-Bereich der Kern-Erweiterungen: ohne Kürzel, Titel aus ihrem Katalog. */
+/**
+ * „Gehe zu“ je Ribbon-Bereich der Kern-Erweiterungen: ohne Kürzel, Titel aus ihrem Katalog. In der Folge des Ribbons,
+ * damit Bereiche vor demselben Befehl (etwa Pull Requests, Studio und Systemmonitor vor „Einstellungen“) wie dort stehen.
+ */
+const ribbonPlace = (area: string): number => (RIBBON_AREAS as readonly string[]).indexOf(area)
 const pluginGoCommands = Object.fromEntries(
-  pluginRibbonAreas.map(({ id, title }) => [`go-${id}`, { ...goWith('areas', (m) => title(m)), before: goPlace(id) }])
+  pluginRibbonAreas
+    .toSorted((one, other) => ribbonPlace(one.id) - ribbonPlace(other.id))
+    .map(({ id, title }) => [`go-${id}`, { ...goWith('areas', (m) => title(m)), before: goPlace(id) }])
 ) as {
   readonly [K in PluginRibbonArea as `go-${K}`]: ReturnType<typeof goWith> & { before: string }
 }

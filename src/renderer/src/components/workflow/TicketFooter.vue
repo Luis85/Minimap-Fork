@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { usePrEntry } from '../../composables/use-pr-entry'
 /**
  * Die Aktionen unten in den Ticket-Details, in einer Zeile. Was ein Knopf
  * bewirkt oder warum er nicht geht, steht in seinem Tooltip. Schließen fragt immer nach, Archivieren bei einem
@@ -26,6 +27,7 @@ const emit = defineEmits<{ ask: [kind: 'resolve' | 'archive'] }>()
 const workflowTemplates = useWorkflowTemplatesStore()
 const writes = useWorkflowWritesStore()
 const workflow = useWorkflowBoardStore()
+const prEntry = usePrEntry()
 const t = useMessages()
 const shortcut = shortcutsFor(api.host)
 
@@ -88,6 +90,22 @@ function archive(): void {
         @click="writes.reopenTicket(ticket.path)"
       >
         <AppIcon name="history" class="small" /> {{ t.workflow.reopen.action }}
+      </button>
+      <button
+        v-if="prEntry.available() && !closed && !archived"
+        type="button"
+        class="button quiet"
+        :disabled="busy"
+        @click="
+          prEntry.begin({
+            title: ticket.title,
+            prompt: ticket.title + '\n' + ticket.description,
+            tickets: [ticket.path],
+            links: [{ kind: 'ticket', ref: ticket.path }]
+          })
+        "
+      >
+        {{ t.pullRequests.newWorkContext }}
       </button>
       <template v-if="!closed">
         <!-- Gesperrt bleibt der Knopf erreichbar (`aria-disabled`): Tastatur und Vorleser erfahren den Grund. -->

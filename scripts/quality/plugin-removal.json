@@ -387,6 +387,13 @@
       "tests/unit/renderer/src/components/dialogs/WorktreeRemoveEntriesDialog.test.ts"
     ]
   },
+  "pull-requests": {
+    "files": [
+      "src/shared/plugins/pull-requests/**",
+      "src/main/ipc/plugins/pull-requests/**",
+      "src/renderer/src/plugins/pull-requests/**"
+    ]
+  },
   "extension-development": {
     "files": [
       "src/shared/plugins/extension-development/**",

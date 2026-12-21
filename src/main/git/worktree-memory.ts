@@ -11,55 +11,11 @@
  * als Schlüssel in einer Schreibweise (`folderKey` in shared/path-containment.ts): unter Windows ohne Groß und
  * klein und mit `/`, wie Git sie nennt.
  */
-import * as v from 'valibot'
-import { worktreeOwner } from '../../shared/contract/git'
-import { freePortBase, isPortBase } from '../../shared/git/worktree-agent'
+import { freePortBase } from '../../shared/git/worktree-agent'
 import type { WorktreeOwner } from '../../shared/git/worktrees'
 import { folderKey, type PathPlatform } from '../../shared/path-containment'
-import { asObject } from '../../shared/util/as-object'
-import { orUndefined } from '../../shared/util/lenient'
-import { APP_FILES, type AppData } from '../ports/app-data'
+import type { WorktreeProfile, Remembered } from '../ports/worktree-profile'
 import type { Logger } from '../ports/logger'
-
-const remembered = v.object({
-  owner: orUndefined(worktreeOwner),
-  automaticBranch: orUndefined(v.string()),
-  base: orUndefined(v.string()),
-  commitsOn: orUndefined(v.string()),
-  seen: orUndefined(v.pipe(v.number(), v.minValue(0))),
-  portBase: orUndefined(v.pipe(v.number(), v.check(isPortBase))),
-  removed: orUndefined(v.literal(true)),
-  prepared: orUndefined(v.literal(false))
-})
-
-/** Was zu einem Worktree gemerkt ist; jede Angabe kann fehlen. */
-interface Remembered {
-  owner?: WorktreeOwner | undefined
-  automaticBranch?: string | undefined
-  /** Wovon der Branch abzweigte; ohne Angabe gilt der Branch des Hauptordners. */
-  base?: string | undefined
-  /** Der Branch, der in diesem Worktree schon einmal Commits voraus hatte. */
-  commitsOn?: string | undefined
-  /** Wann Minimap ihn zuerst sah (ms seit 1970): Der Reiter „Worktrees“ ordnet danach (worktree-management/09). */
-  seen?: number | undefined
-  /** Der erste Port seines Blocks von 10, vergeben beim ersten Start darin. */
-  portBase?: number | undefined
-  /**
-   * Aufgeräumt oder als verwaister Eintrag entfernt (worktree-management/11):
-   * Seine Sessions gehören weiter zur Umgebung, unter „n beendet“ mit dem Ort
-   * „Worktree entfernt“. Bleibt, auch wenn Git ihn nicht mehr nennt.
-   */
-  removed?: true | undefined
-  /**
-   * Nicht vorbereitet (worktree-management/19, gelesen von Ticket 20): Die
-   * Vorbereitung beim Start lief nicht bis zum Ende, abgebrochen, gescheitert
-   * oder ohne Zustimmung (Q34, auch „Ohne Vorbereitung starten“). Fehlt die
-   * Angabe, lief sie oder gab es keine (so auch Einträge aus älteren Läufen); ein
-   * neuer Worktree (`remember`) beginnt mit `false`, bis seine erste Vorbereitung
-   * gelingt: Endet Minimap mittendrin, bleibt er „nicht vorbereitet“.
-   */
-  prepared?: false | undefined
-}
 
 /** Was zu einem Worktree und seinem Branch gilt. */
 interface Recalled {
@@ -73,41 +29,28 @@ interface Recalled {
 /** Ein Pfad als Schlüssel: unter Windows `\` als `/` und ohne Groß und klein. */
 
 /** Das Gedächtnis, einmal im Zusammenbau angelegt. Es liest die Datei erst, wenn jemand fragt. */
-export function createWorktreeMemory(appData: AppData, log: Pick<Logger, 'error'>, platform: PathPlatform) {
+export function createWorktreeMemory(profile: WorktreeProfile, log: Pick<Logger, 'error'>, platform: PathPlatform) {
   let current: Record<string, Record<string, Remembered>> | undefined
   const key = (path: string): string => folderKey(path, platform)
 
-  /** Die Einträge einer Umgebung aus der Datei; ungültige fallen weg. */
-  function readEnvironment(stored: unknown): Record<string, Remembered> {
-    return Object.fromEntries(
-      Object.entries(asObject(stored)).flatMap(([path, value]) => {
-        const parsed = v.safeParse(remembered, value)
-        return parsed.success ? [[key(path), parsed.output]] : []
-      })
-    )
-  }
-
   function all(): Record<string, Record<string, Remembered>> {
-    if (current === undefined) {
-      try {
-        const stored = Object.entries(asObject(appData.read(APP_FILES.worktrees)))
-        current = Object.fromEntries(stored.map(([environment, value]) => [key(environment), readEnvironment(value)]))
-      } catch (error) {
-        log.error('worktrees.read', error)
-        current = {}
-      }
+    if (!current) {
+      const loaded = profile.load()
+      if (!loaded) log.error('worktrees.read', 'io')
+      current = Object.fromEntries(
+        Object.entries(loaded ?? {}).map(([root, entries]) => [
+          key(root),
+          Object.fromEntries(Object.entries(entries).map(([path, value]) => [key(path), value]))
+        ])
+      )
     }
     return current
   }
 
   function write(environmentPath: string, environment: Record<string, Remembered>): void {
-    all()[key(environmentPath)] = environment
-    try {
-      appData.setKey(APP_FILES.worktrees, key(environmentPath), environment)
-    } catch (error) {
-      // Bis zum Beenden gilt es trotzdem.
-      log.error('worktrees.write', error)
-    }
+    const root = key(environmentPath)
+    all()[root] = environment
+    if (!profile.save(root, environment)) log.error('worktrees.write', 'io')
   }
 
   /** Was zu diesem Worktree der Umgebung und seinem Branch gemerkt ist. */

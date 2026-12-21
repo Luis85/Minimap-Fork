@@ -1,3 +1,4 @@
+import { jsonWindowProfile } from '@src/main/adapters/app-data/window-profile'
 import { it, expect, vi } from 'vitest'
 import { absolutePath } from '@src/shared/brands'
 import { parse } from 'valibot'
@@ -223,10 +224,11 @@ it('zeigt die Chat-Vorschau auf den Gästen des Kerns ohne Anmeldung des Studios
     watcher: fakeFileWatcher(),
     browserHost: () => host
   }
-  const guests = createGuests({ parts, watcher: parts.watcher, log, appData, scopeOf })
+  const tabStore = jsonWindowProfile(appData, log).tabs
+  const guests = createGuests({ parts, watcher: parts.watcher, log, tabStore, scopeOf })
   const claim = vi.fn(async () => ({ value: { path: root, key: 'folder', dispose: vi.fn() } }))
   const folders = { claim, list: vi.fn(), claimWriter: vi.fn() }
-  const preview = nativePreview(parts, appData, scopeOf, log, fakePtyPort().port, folders, guests)
+  const preview = nativePreview(parts, tabStore, scopeOf, log, fakePtyPort().port, folders, guests)
   const owner = page(1)
   const run = (action: Parameters<typeof preview.request>[2]['action']) =>
     preview.request(owner, { environment: root, cwd: root }, { sessionId, action }, () => true)

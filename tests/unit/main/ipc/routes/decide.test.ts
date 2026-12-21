@@ -1,5 +1,7 @@
+import { workflowStores } from '@tests/fakes/workflow-profile'
+import { fileReviews } from '@src/main/adapters/app-data/file-review'
 import { createHash } from 'node:crypto'
-import { acceptedReview, fileReviews } from '@src/main/git'
+import { acceptedReview } from '@src/main/git'
 import { patchVersion } from '@src/shared/git/ticket-changes'
 import { it, expect, vi } from 'vitest'
 import { absolutePath, entryPath } from '@src/shared/brands'
@@ -23,7 +25,7 @@ it('verweigert fremde Notizen und veraltete Fassungen, übergibt nur ausgewählt
   const parts = {
     reviewBusy: () => true,
     files,
-    appData,
+    ...workflowStores(appData),
     registry: { environmentOf: () => ({ path: root, name: 'Test' }) },
     board: { state: { readWorkflow: createWorkflowReader() }, watch: { refreshWorkflow: vi.fn() } }
   } as unknown as WorkflowParts
@@ -153,7 +155,7 @@ it('veröffentlicht nach einem Schreibfehler keine Rückgabe und holt nur einen 
     routeHarness<Page>((router) =>
       routeWorkflow(router, {
         files,
-        appData,
+        ...workflowStores(appData),
         registry: { environmentOf: () => ({ path: root }) },
         board: { state: { readWorkflow: createWorkflowReader() }, watch: { refreshWorkflow: vi.fn() } }
       } as unknown as WorkflowParts)
@@ -184,7 +186,7 @@ it('bezieht den Ordner der Prüfnotizen ausschließlich vom aufrufenden Fenster'
   const east = fakePage(10)
   const west = fakePage(11)
   const parts = {
-    appData: memoryAppData().appData,
+    ...workflowStores(),
     registry: {
       environmentOf: (page: Page) => ({ name: 'Projekt', path: absolutePath(page === east ? '/ost' : '/west') })
     }
@@ -228,7 +230,7 @@ function decisionWorld() {
   }
   const parts = {
     files,
-    appData,
+    ...workflowStores(appData),
     returnSources: { sessions: async () => [], trees, review: acceptedReview(fileReviews(appData)) },
     registry: { environmentOf: () => ({ path: root }) },
     board: { state: { readWorkflow: createWorkflowReader() }, watch: { refreshWorkflow: vi.fn() } }

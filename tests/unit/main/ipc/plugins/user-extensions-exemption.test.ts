@@ -1,3 +1,4 @@
+import { jsonExtensions } from '@src/main/adapters/app-data/extension-profile'
 /**
  * Die Ausnahme von der Vertrauensfrage im Entwicklermodus (erweiterungen/13, Q36; seit erweiterungen/32 über die
  * Fähigkeit `trust-exemption`): Nach jedem Bau ändert sich der Hash einer Erweiterung; im Entwicklungsordner, den der
@@ -74,7 +75,7 @@ async function loader(on: boolean, folder: string = join(inFolder(project), 'kos
     userFolder: users,
     appVersion: '0.1.0',
     reserved: [],
-    data: appData,
+    data: jsonExtensions(appData, { error: () => {} }),
     exempt: exemptOf(capabilities, log)
   })
   return { extensions, capabilities, offer, log }

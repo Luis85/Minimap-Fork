@@ -1,19 +1,19 @@
 import type { AbsolutePath } from '../../../../shared/brands'
 import type { Session } from '../../../../shared/session'
 import { createSourceResolver, type PreviewGuests } from '../../../chat-preview'
-import type { AppData } from '../../../ports/app-data'
+import type { StudioProfile } from '../../../ports/studio-profile'
 import type { AppFiles } from '../../../host'
 import type { CaptureStore } from '../../../ports/capture-store'
 import type { EnvironmentFiles } from '../../../ports/environment-files'
 import type { Connection } from '../../../ports/connection'
 import type { Disposable } from '../../../ports/disposable'
-import { createStudioAssignments, createStudioSources } from '../../../studio'
+import { createStudioSources } from '../../../studio'
 
 interface BrowserStudioParts {
   captureStore(file: AppFiles['file']): CaptureStore
   appFiles: Pick<AppFiles, 'file'>
   files: Pick<EnvironmentFiles, 'list' | 'readText'>
-  appData: AppData
+  studioProfile: StudioProfile
   /** Die Gäste des Kerns, bei denen das Studio sich anmeldet. */
   guests: Pick<PreviewGuests, 'register'>
   sessions: {
@@ -33,7 +33,7 @@ export function browserTabsOf(parts: BrowserStudioParts): Disposable {
   const { files, guests, sessions, registry } = parts
   const sources = createStudioSources({
     files,
-    assignments: createStudioAssignments(parts.appData),
+    assignments: parts.studioProfile.assignments,
     sessionsOf: (environment) => sessions.environmentSessions(environment)
   })
   const resolve = createSourceResolver({

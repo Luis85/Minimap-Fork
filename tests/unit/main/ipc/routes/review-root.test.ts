@@ -5,7 +5,7 @@
 import { it, expect, vi } from 'vitest'
 import { absolutePath, entryPath } from '@src/shared/brands'
 import { workflow } from '@src/shared/contract/workflow'
-import { memoryAppData } from '@tests/fakes/app-data'
+import { workflowStores } from '@tests/fakes/workflow-profile'
 import { fakePage } from '@tests/fakes/connection'
 import { fakeReviewThreads } from '@tests/fakes/review-threads'
 import { memoryFiles } from '@tests/fakes/memory-files'
@@ -23,7 +23,7 @@ const sender = fakePage(2)
 function setup(threads: () => ReviewThreadsMain | undefined) {
   const parts = {
     files: memoryFiles({}),
-    appData: memoryAppData().appData,
+    ...workflowStores(),
     registry: { environmentOf: () => ({ path: window, name: 'Test' }) },
     reviewThreads: threads,
     board: { state: {}, watch: { refreshWorkflow: vi.fn() } }

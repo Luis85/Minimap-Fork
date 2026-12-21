@@ -33,11 +33,11 @@ import { appAutopilotQuestions } from './autopilot'
 import type { ProviderRegistry, ProviderPolicy } from '../../../providers'
 import { inboxTurnContext } from './turn-context'
 
-import type { AppData } from '../../../ports/app-data'
+import type { InboxProfile } from '../../../ports/inbox-profile'
 
 type Parts = {
   policy: ProviderPolicy
-  data: AppData
+  data: InboxProfile
   focused: () => AbsolutePath | undefined
   notify: ((count: number) => void) | undefined
   files: EnvironmentFiles

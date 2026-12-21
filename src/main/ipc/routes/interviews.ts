@@ -3,7 +3,7 @@ import { interviews } from '../../../shared/contract/interviews'
 import { messages } from '../../../shared/i18n/current'
 import { WindowPart, type ScopeOf } from '../../page/connection-scope'
 import type { AgentProvider } from '../../ports/agent-provider'
-import type { AppData } from '../../ports/app-data'
+import type { ResearchProfile } from '../../ports/research-profile'
 import type { DialogHost } from '../../ports/host-dialog'
 import type { WindowConnection } from '../../ports/connection'
 import type { WindowRegistry } from '../../ports/window-registry'
@@ -40,7 +40,7 @@ interface Turn {
   current: () => boolean
 }
 
-async function ask(parts: Parts, data: AppData, turn: Turn) {
+async function ask(parts: Parts, data: ResearchProfile, turn: Turn) {
   const { path, page, id, revision, critique, signal, current } = turn
   const provider = parts.provider
   if (!provider?.turns) return unavailable
@@ -73,7 +73,7 @@ async function ask(parts: Parts, data: AppData, turn: Turn) {
   return current() ? result : cancelled
 }
 
-export function routeInterviews(router: AppRouter, parts: Parts, data: AppData) {
+export function routeInterviews(router: AppRouter, parts: Parts, data: ResearchProfile) {
   const windows = new WindowPart<ReturnType<typeof jobs>>()
   function match(page: WindowConnection, environment: string) {
     const path = parts.registry.environmentOf(page)?.path

@@ -23,7 +23,9 @@ function started(exitCode = 0) {
   const studio = { server: 'studio', config: '/daten/studio-tool/k.json', allowedTools: ['mcp__studio__report_result'] }
   const none = async () => ({ value: undefined })
   const provider = {
-    start: async ({ start }: { start: { studio?: boolean | undefined } }) => ({ value: start.studio ? studio : undefined }),
+    start: async ({ start }: { start: { studio?: boolean | undefined } }) => ({
+      value: start.studio ? studio : undefined
+    }),
     bind: none,
     cancel: none,
     wake: none

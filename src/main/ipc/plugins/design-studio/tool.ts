@@ -10,7 +10,7 @@ import type { SessionId } from '../../../../shared/brands'
 import { LANGUAGES, messagesFor } from '../../../../shared/i18n'
 import { messages } from '../../../../shared/i18n/current'
 import { pathPlatformFor } from '../../../../shared/path-containment'
-import type { AppData } from '../../../ports/app-data'
+import type { StudioProfile } from '../../../ports/studio-profile'
 import type { ClaudeCli } from '../../../ports/claude-cli'
 import type { EnvironmentFiles } from '../../../ports/environment-files'
 import type { Logger } from '../../../ports/logger'
@@ -22,7 +22,7 @@ import { createCheckApprovals, createStudioTool, type CheckApprovals, type Studi
 
 interface StudioToolSources {
   host: StudioToolHost | undefined
-  appData: AppData
+  studioProfile: StudioProfile
   files: EnvironmentFiles
   platform: { id: string }
   cli: Pick<ClaudeCli, 'listAgents'>
@@ -41,10 +41,10 @@ async function pidOf(cli: StudioToolSources['cli'], session: SessionId): Promise
 }
 
 export function createAppStudioTool(sources: StudioToolSources): AppStudioTool {
-  const { host, appData, files, platform, cli, log, browser } = sources
+  const { host, studioProfile, files, platform, cli, log, browser } = sources
   const tool: StudioTool = createStudioTool({
     host,
-    appData,
+    studioProfile,
     files,
     platform: pathPlatformFor(platform.id),
     pidOf: (session) => pidOf(cli, session),

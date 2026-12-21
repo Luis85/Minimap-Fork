@@ -1,3 +1,4 @@
+import type { AutopilotProfile } from '../ports/autopilot-profile'
 import { remotePulls } from '../adapters/git-cli/publish-github'
 import type { NativeFolders } from '../ports/native-folders'
 import type { AbsolutePath } from '../../shared/brands'
@@ -13,14 +14,7 @@ import type { GitAutomation } from '../ipc/plugins/git/service'
 import type { GitWorktrees } from '../ports/git'
 import type { HeadlessRun } from './headless'
 import type { AutopilotLocks } from '../ports/autopilot-locks'
-import {
-  cleanupOwned,
-  ownedWorktrees,
-  createAutopilot,
-  createAutopilotStore,
-  createRunsStore,
-  type UnattendedStart
-} from '../autopilot'
+import { cleanupOwned, ownedWorktrees, createAutopilot, type UnattendedStart } from '../autopilot'
 import type { NativeSessions, Sessions } from '../sessions'
 import { ticketClaim } from '../../shared/autopilot/queue'
 import { sessionLookup } from '../../shared/workflow/board'
@@ -29,7 +23,7 @@ import { autopilot as contract } from '../../shared/contract/autopilot'
 import { pathPlatformFor, sameFolder, type PathPlatform } from '../../shared/path-containment'
 import { publish } from '../page/publish'
 import type { ScopeOf } from '../page/connection-scope'
-import type { AppData } from '../ports/app-data'
+import type { BoardConfig } from '../ports/board-config'
 import type { Disposable } from '../ports/disposable'
 import type { EnvironmentFiles } from '../ports/environment-files'
 import type { HostPlatform } from '../ports/host-platform'
@@ -44,7 +38,8 @@ interface AutopilotParts {
   locks?: AutopilotLocks | undefined
   headless?: HeadlessRun | undefined
   platform: Pick<HostPlatform, 'id'>
-  appData: AppData
+  pilotProfile: AutopilotProfile
+  boardConfig: BoardConfig
   files: EnvironmentFiles
   start: UnattendedStart
   board: Pick<Board, 'read' | 'watch' | 'state'>
@@ -64,7 +59,8 @@ function autopilotOf({
   locks,
   headless,
   platform,
-  appData,
+  pilotProfile,
+  boardConfig,
   files,
   start,
   board,
@@ -76,8 +72,7 @@ function autopilotOf({
   changed
 }: AutopilotParts) {
   const pathPlatform = pathPlatformFor(platform.id)
-  const runs = createRunsStore(appData, log, pathPlatform)
-  const store = createAutopilotStore(appData, log, pathPlatform)
+  const { runs, store } = pilotProfile
   const autopilot = createAutopilot({
     merged: automation.merged,
     afterFetch: async (root, remote, active) => {
@@ -118,7 +113,7 @@ function autopilotOf({
     start: start.start,
     store: headless ? { ...store, config: () => ({ ...headless.config, on: true }) } : store,
     runs,
-    workflowConfigOf: (environmentPath) => workflowConfigOf({ appData, files }, environmentPath),
+    workflowConfigOf: (environmentPath) => workflowConfigOf({ boardConfig, files }, environmentPath),
     boardOf: (environmentPath, root) => board.read(environmentPath, root),
     worktreesOf: (environmentPath) =>
       worktrees.hasViews(environmentPath) ? worktrees.viewsOf(environmentPath) : undefined,
@@ -132,7 +127,7 @@ function autopilotOf({
           state: board.state,
           files,
           environmentPath,
-          config: await workflowConfigOf({ appData, files }, environmentPath),
+          config: await workflowConfigOf({ boardConfig, files }, environmentPath),
           language: processLanguage()
         },
         { autopilot: true, features }

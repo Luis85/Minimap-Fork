@@ -26,14 +26,15 @@ import {
   type ExtensionTarget,
   type ExtensionToolAnswer
 } from '../../../../shared/extension-tools/tools'
-import { APP_FILES, type AppData } from '../../../ports/app-data'
+import type { ExtensionProfile } from '../../../ports/extension-profile'
 import type { StudioPipeListener, StudioToolHost } from '../../../ports/studio-tool'
-import { storedGrant, type ExtensionToolAnswers, type StoredGrant } from '../extension-tool-answers'
+import type { ExtensionToolAnswers, StoredGrant } from '../extension-tool-answers'
 
 interface Options {
   /** Pipe und Dateien (`extensionToolsHost`); ohne bekommt keine Session den Server. */
   host: StudioToolHost | undefined
-  appData: Pick<AppData, 'read' | 'setKey'>
+  /** Die Grants (`extension-tools.json`). */
+  extensionProfile: Pick<ExtensionProfile, 'grants' | 'grant'>
   /** Die Regeln des Kerns für jede Frage. */
   answers: Pick<ExtensionToolAnswers, 'answer' | 'folderOf' | 'keyOf'>
   /** Ob die App gerade endet: Dann bleiben die Dateien der Grants, wie sie sind. */
@@ -51,28 +52,14 @@ export interface ToolsGateway {
   close(): Promise<void>
 }
 
-const GRANTS = 'grants'
-
 export function createToolsGateway(options: Options): ToolsGateway {
-  const { host, appData, answers } = options
+  const { host, extensionProfile, answers } = options
   const token = options.token ?? (() => randomBytes(32).toString('hex'))
   /** Token dieses Laufs → Grant. */
   const byToken = new Map<string, StoredGrant>()
   let listening: Promise<StudioPipeListener | undefined> | undefined
 
-  function stored(): Record<string, StoredGrant> {
-    const read = v.safeParse(
-      v.object({ [GRANTS]: v.record(v.string(), v.unknown()) }),
-      appData.read(APP_FILES.extensionTools)
-    )
-    if (!read.success) return {}
-    const grants: Record<string, StoredGrant> = {}
-    for (const [key, value] of Object.entries(read.output[GRANTS])) {
-      const grant = v.safeParse(storedGrant, value)
-      if (grant.success) grants[key] = grant.output
-    }
-    return grants
-  }
+  const stored = () => extensionProfile.grants()
 
   async function answer(message: unknown): Promise<ExtensionToolAnswer> {
     const read = v.safeParse(gatewayRequestSchema, message)
@@ -115,7 +102,7 @@ export function createToolsGateway(options: Options): ToolsGateway {
       const key = answers.keyOf(grant)
       const config = await issue(key, grant)
       if (!config) return undefined
-      appData.setKey(APP_FILES.extensionTools, GRANTS, { ...stored(), [key]: grant })
+      if ('reason' in extensionProfile.grant(key, grant)) return undefined
       return { config }
     },
     async resume(environment) {

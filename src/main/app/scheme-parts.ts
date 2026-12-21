@@ -14,7 +14,7 @@ import type { Capabilities } from '../ipc/plugins/capabilities'
 import { exemptOf } from '../ipc/plugins/trust-exemption'
 import { createUserExtensions, type UserExtensions } from '../ipc/plugins/user-extensions'
 import { IMAGE_SCHEME, type ImageResources } from '../page/image-resources'
-import type { AppData } from '../ports/app-data'
+import type { ExtensionProfile } from '../ports/extension-profile'
 import type { AppShell } from '../ports/app-shell'
 import type { Disposable } from '../ports/disposable'
 import type { EnvironmentFiles } from '../ports/environment-files'
@@ -28,7 +28,7 @@ import type { Logger } from '../ports/logger'
 export function schemeParts(
   files: EnvironmentFiles,
   appFiles: Pick<AppFiles, 'file' | 'info'>,
-  appData: Pick<AppData, 'read' | 'setKey'>,
+  extensionProfile: ExtensionProfile,
   parts: Pick<AppParts, 'extensionHost' | 'platform'>,
   /** Für die Ausnahme von der Vertrauensfrage (Fähigkeit `trust-exemption`, `exemptOf`, erweiterungen/32). */
   exemption?: { capabilities: Pick<Capabilities, 'get'>; log: Pick<Logger, 'error'> }
@@ -42,7 +42,7 @@ export function schemeParts(
       appVersion: appFiles.info().version,
       reserved: corePlugins.map(({ id }) => id),
       reservedFiles: [...paneKindFiles(corePlugins), ...BUILT_IN_VIEW_FILES],
-      data: appData,
+      data: extensionProfile,
       // Abgesicherter Start (erweiterungen/12, Q23): von Nutzern läuft nichts.
       safeMode: parts.extensionHost?.safeMode ?? false,
       ...(exemption && { exempt: exemptOf(exemption.capabilities, exemption.log) })

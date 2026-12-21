@@ -1,3 +1,4 @@
+import { jsonWorkflows } from '@src/main/adapters/app-data/workflow-profile'
 import { afterEach, beforeEach, describe, it, expect, vi } from 'vitest'
 import { mkdtempSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
@@ -54,7 +55,7 @@ function setup(interceptors?: Interceptors) {
     }
   }
   const monitor = createRunMonitor({
-    data: createAppData((name) => join(folder, name)),
+    data: jsonWorkflows(createAppData((name) => join(folder, name))),
     environment: absolutePath('/a'),
     library: {
       version: async () => ({ file: 'snapshot', definition, revision: 'one', metadata: { targetNamespace: 'test' } })
@@ -150,7 +151,7 @@ describe('vor jeder Aufgabe', () => {
     const runId = await start()
     await vi.advanceTimersByTimeAsync(5_000)
     await vi.waitFor(() => expect(last(runId)?.blockedBy).toBe('interceptor'))
-    expectEvent(events, 'workflow.run-waiting', { run: runId, for: 'interceptor' })
+    expectEvent(events, 'workflow.run-waiting', { environment: '/a', run: runId, for: 'interceptor' })
     expect(events.names()).not.toContain('workflow.task-ended')
     expect(last(runId)?.interventions).toEqual([
       { interceptor: 'haengt', task: 'p', result: 'failed', failure: 'timeout' }
@@ -186,7 +187,7 @@ describe('vor jeder Aufgabe', () => {
     await vi.waitFor(() => expect(last(runId)?.blockedBy).toBe('interceptor'))
     expect(seen).toEqual([])
     expect(after).not.toHaveBeenCalled()
-    expectEvent(events, 'workflow.run-waiting', { run: runId, for: 'interceptor' })
+    expectEvent(events, 'workflow.run-waiting', { environment: '/a', run: runId, for: 'interceptor' })
     expect(last(runId)?.interventions).toEqual([
       { interceptor: 'stuerzt', task: 'p', result: 'failed', failure: 'crash' }
     ])
@@ -215,7 +216,10 @@ describe('vor dem Lauf', () => {
     const { events, seen, start, run } = setup(interceptors)
     const runId = await start()
     expect(events.events.map((event) => [event.name, event.payload])).toEqual([
-      ['workflow.run-ended', { run: runId, outcome: 'rejected', by: 'wache', reason: 'ausserhalb-der-zeit' }]
+      [
+        'workflow.run-ended',
+        { environment: '/a', run: runId, outcome: 'rejected', by: 'wache', reason: 'ausserhalb-der-zeit' }
+      ]
     ])
     expect(seen).toEqual([])
     expect(task).not.toHaveBeenCalled()
@@ -260,7 +264,7 @@ describe('vor dem Lauf', () => {
     const { events, seen, monitor, start, run, last } = setup(interceptors)
     const runId = await start()
     expect(events.events.map((event) => [event.name, event.payload])).toEqual([
-      ['workflow.run-waiting', { run: runId, for: 'interceptor' }]
+      ['workflow.run-waiting', { environment: '/a', run: runId, for: 'interceptor' }]
     ])
     expect(last(runId)).toMatchObject({ kind: 'intercepted', state: { status: 'blocked' } })
     // Wiederholen hält wieder an, ohne neues Ereignis.
@@ -302,7 +306,13 @@ describe('vor dem Lauf', () => {
     ])
     expect(run(restarted)?.checkpoints).toMatchObject([{ kind: 'intercepted', state: { status: 'rejected' } }])
     expect(run(forked)?.checkpoints).toMatchObject([{ kind: 'intercepted', state: { status: 'rejected' } }])
-    expectEvent(events, 'workflow.run-ended', { run: restarted, outcome: 'rejected', by: 'wache', reason: 'nein' })
+    expectEvent(events, 'workflow.run-ended', {
+      environment: '/a',
+      run: restarted,
+      outcome: 'rejected',
+      by: 'wache',
+      reason: 'nein'
+    })
     // Ein abgelehnter Neustart sperrt keinen weiteren.
     reject = false
     const again = value(await monitor.control({ kind: 'restart', runId, sequence })).runId

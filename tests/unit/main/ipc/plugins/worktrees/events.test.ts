@@ -1,3 +1,4 @@
+import { jsonSettings } from '@src/main/adapters/app-data/settings'
 /**
  * `worktrees.added` und `worktrees.removed` (architecture/127): aus der Liste, die die Wächter des Kerns je Umgebung
  * melden (`createWorktreeViews`, wie in `worktree-watch.ts`), über den Schalter der Liste und den Ersatz des Sinks.
@@ -96,7 +97,7 @@ function setUp(names: Record<string, string> = {}) {
     worktreeHolds: { held: {} as never }
   }
   const events = recordingEvents()
-  const settings = createSettings({ appData: fakeAppData(), broadcast: vi.fn(), log })
+  const settings = createSettings({ store: jsonSettings(fakeAppData()), broadcast: vi.fn(), log })
   const contributions = createPluginContributions(log)
   routeHarness((router) =>
     switchMainPlugins([gitStandIn, worktreesMain], router, parts as never, log, { settings, events, contributions })

@@ -4,7 +4,7 @@ import { parseWorktreeList } from '../../../shared/git/worktree-output'
 import { uncommittedOf } from '../../../shared/git/worktree-details'
 import { taskEffect } from '../../../shared/workflows/effects'
 import { gitAction, workflowIsolation } from '../../../shared/workflows/git'
-import { APP_FILES, type AppData } from '../../ports/app-data'
+import { checkout, type Checkout, type WorkflowProfile } from '../../ports/workflow-profile'
 import type { GitResult, GitWorkflow } from '../../ports/git'
 import type { PrepareWorkspace } from '../executor'
 
@@ -12,7 +12,7 @@ type Context = Parameters<PrepareWorkspace>[0]
 export interface Sources {
   /** Die Schritte der Workflows aus dem Port `Git` (architecture/134). */
   git: GitWorkflow
-  data: Pick<AppData, 'readChecked' | 'update'>
+  data: WorkflowProfile
   hash: (text: string) => string
   create: (
     root: AbsolutePath,
@@ -25,31 +25,20 @@ export interface Sources {
 }
 const unavailable = { reason: 'unavailable' } as const
 const changed = { reason: 'changed' } as const
-const pathSchema = v.pipe(v.string(), v.nonEmpty(), v.brand('AbsolutePath'))
-const checkout = v.object({ path: pathSchema, branch: v.pipe(v.string(), v.nonEmpty()) })
-type Checkout = v.InferOutput<typeof checkout>
-const schema = v.optional(v.object({ slots: v.record(v.string(), v.nullable(checkout)) }), { slots: {} })
-const file = APP_FILES.workflowWorkspaces
-
 function read(data: Sources['data']) {
-  const value = data.readChecked(file)
-  if (!value.ok) return undefined
-  const parsed = v.safeParse(schema, value.value)
-  return parsed.success ? parsed.output.slots : undefined
+  const value = data.workspaces.read()
+  return 'reason' in value ? undefined : (value.value?.slots ?? {})
 }
 
 /** Vor dem Anlegen reservieren. Eine abgebrochene Anlage bleibt bis zur Klärung gesperrt. */
 function save(data: Sources['data'], key: string, value: Checkout | null) {
-  let written = false
-  data.update(file, (raw) => {
-    const result = v.safeParse(schema, raw)
-    if (!result.success) return undefined
-    const { slots } = result.output
-    if (slots[key] !== (value === null ? undefined : null)) return undefined
-    written = true
-    return { slots: { ...slots, [key]: value } }
-  })
-  return written
+  return (
+    data.workspaces.change((current) => {
+      const slots = current?.slots ?? {}
+      if (slots[key] !== (value === null ? undefined : null)) return undefined
+      return { slots: { ...slots, [key]: value } }
+    }) === 'saved'
+  )
 }
 
 function output(read: GitResult<string, string>) {

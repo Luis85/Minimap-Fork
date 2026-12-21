@@ -28,14 +28,7 @@ it('teilt Host und Tab-IDs zwischen Studio und Chat, trennt jedoch Freigaben und
     watcher: fakeFileWatcher(),
     log: { error: vi.fn() },
     scopeOf: createConnectionScopes(vi.fn()).scopeOf,
-    appData: {
-      read: vi.fn(),
-      inspect: vi.fn(),
-      removeHistoryVersion: vi.fn(),
-      readChecked: vi.fn(),
-      setKey: vi.fn(),
-      update: vi.fn()
-    }
+    tabStore: { read: vi.fn(), save: vi.fn() }
   })
   guests.register({ captureStore, resolve })
   const { studio } = guests

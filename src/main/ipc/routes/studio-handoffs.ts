@@ -10,18 +10,11 @@ import { studioHandoffs, type HandoffResult } from '../../../shared/contract/stu
 import { messages } from '../../../shared/i18n/current'
 import { LANGUAGES, messagesFor } from '../../../shared/i18n'
 import type { PathPlatform } from '../../../shared/path-containment'
-import {
-  applyFor,
-  createHandoffJournal,
-  createHandoffQueue,
-  createHandoffResults,
-  type HandoffsPending,
-  type StudioTool
-} from '../../studio'
+import { applyFor, createHandoffQueue, createHandoffResults, type HandoffsPending, type StudioTool } from '../../studio'
 import type { Sessions } from '../../sessions'
 import type { Terminals } from '../../terminal'
 import { publish } from '../../page/publish'
-import type { AppData } from '../../ports/app-data'
+import type { StudioProfile } from '../../ports/studio-profile'
 import type { Disposable } from '../../ports/disposable'
 import type { EnvironmentFiles } from '../../ports/environment-files'
 import type { FileWatcher } from '../../ports/file-watcher'
@@ -34,7 +27,7 @@ interface StudioHandoffsParts {
   files: EnvironmentFiles
   /** Beobachtet `handoffs/` im Ordner des Fensters und in aktiven Worktrees (design-studio/18). */
   watcher: FileWatcher
-  appData: AppData
+  studioProfile: StudioProfile
   registry: Pick<WindowRegistry, 'environmentOf'>
   sessions: Pick<Sessions, 'environmentSessions' | 'listedNow' | 'listedAfresh' | 'lastTurnInterrupted'>
   terminals: Pick<Terminals, 'terminalForInput' | 'isChanging' | 'beginPrompt' | 'endPrompt'>
@@ -78,7 +71,7 @@ export function routeStudioHandoffs(router: AppRouter, parts: StudioHandoffsPart
     results.keep(new Set([...shown.values()].map(({ environment: of }) => of)))
   }
 
-  const journal = createHandoffJournal(parts.appData)
+  const journal = parts.studioProfile.journal
   const results = createHandoffResults({
     files: parts.files,
     watcher: parts.watcher,

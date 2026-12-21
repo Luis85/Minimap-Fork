@@ -8,6 +8,61 @@ import type { StartCause } from '../../autopilot/unattended-start'
 
 export const autopilot = {
   name: 'Autopilot',
+  pr: {
+    settings: 'PR-Schritte und Grenzen',
+    project: 'Projekt',
+    context: 'Arbeitsstand',
+    pr: 'Pull Request',
+    scope: 'Gültig für',
+    save: 'Speichern',
+    reset: 'Vorgabe übernehmen',
+    draft: 'Lokalen Draft prüfen',
+    description: 'Beschreibung ergänzen',
+    request: 'Prüfanfrage entwerfen',
+    agentReview: 'Unabhängiges Agenten-Review',
+    prepare: 'Auftrag im Composer vorbereiten',
+    instructions: {
+      draft:
+        'Prüfe den vorhandenen lokalen Draft auf Titel, Basis und Umfang. Bestehende PRs wiederverwenden, keinen weiteren Draft erzeugen.',
+      description:
+        'Entwirf eine Ergänzung der PR-Beschreibung aus den zugeordneten Tickets. Behalte manuelle Inhalte vollständig bei.',
+      request: 'Formuliere eine Prüfanfrage mit Ziel, Prüfwegen und offenen Punkten. Gib sie nur als Entwurf aus.',
+      agentReview:
+        'Prüfe die Änderungen unabhängig anhand der Anforderungen. Benenne Abweichungen und Nachweise je Ticket. Ändere keine Dateien.',
+      review: 'Prüfe den Stand gegen die Definition of Done und liste die fehlenden Nachweise für den Review.',
+      private: 'Nur lokal auswerten. Kein Push, keine Veröffentlichung, keine Freigabe und kein Merge.'
+    },
+    saved: 'PR-Einstellungen gespeichert',
+    inherited: 'Geerbt',
+    headless: 'Autopilot ohne Fenster aktiv',
+    reviewLimit: 'Prüflimit erreicht',
+    expired: 'Startfenster abgelaufen',
+    parallel: 'Maximale gleichzeitige Starts',
+    startMinutes: 'Startfenster in Minuten',
+    unlinked: 'Session gestartet, Zuordnung prüfen',
+    preview: 'Übernahme prüfen',
+    single: 'Ticket freigeben',
+    start: 'Auswahl starten',
+    manual: 'Manuell',
+    assisted: 'Assistiert',
+    automatic: 'Automatisch',
+    review: 'Bis zur Prüfung',
+    mode: 'Betriebsart',
+    empty: 'Keine Tickets zugeordnet',
+    free: 'Freie Plätze',
+    held: 'Nicht abholbar',
+    started: 'Gestartet',
+    failed: 'Start fehlgeschlagen',
+    previewOnly: 'Nur Vorschau, kein Start',
+    unavailable: 'Übergabe nicht verfügbar',
+    wrongBranch: 'PR-Branch oder Arbeitskopie nicht verfügbar',
+    inactive: 'Arbeitsstand fehlt oder ist nicht aktiv',
+    busy: 'Ordner-Autopilot aktiv oder Git beschäftigt',
+    stale: 'Stand geändert. Auswahl erneut prüfen.',
+    blocked: 'PR oder Ticket blockiert',
+    capacity: 'Nicht genügend freie Plätze',
+    separation: 'Prüfung und Merge bleiben getrennte Entscheidungen'
+  },
   headlessNote: (marker: string) =>
     'Du arbeitest ohne Fenster. Bei einer offenen Frage warte nicht. Schreibe im Ticket unter ## Comments eine neue Zeile mit ' +
     marker +

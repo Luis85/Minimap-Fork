@@ -38,13 +38,14 @@ compose(
   {
     ...parts,
     native: mail ? { codex: mailProvider } : parts.native,
-    appData: (file, log) =>
-      parts.appData(
+    profile: (file, log, paths) =>
+      parts.profile(
         (...path) =>
           isolated && ['native-sessions.json', 'layouts.json'].includes(path[0] ?? '')
             ? file(isolated + path[0])
             : file(...path),
-        log
+        log,
+        paths
       ),
     browserHost: observableBrowserHost(parts.browserHost),
     files,

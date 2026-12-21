@@ -116,12 +116,13 @@ export interface AppData {
   /** `undefined` nur bei fehlender Datei. Unlesbare, kaputte oder neuere Dateien liefern einen Fehlergrund. */
   readChecked(file: AppFile): CheckedAppData
   /**
+   * Bei einer neueren Fassung meldet false das ausgelassene Schreiben.
    * Setzt einen Schlüssel der Datei (ein Objekt); die übrigen bleiben. `undefined` entfernt ihn.
    * Lesen, Ändern und Schreiben laufen ohne Unterbrechung: Zwei Schreiber derselben Datei
    * verlieren einander keine Schlüssel. Eine Datei, die kein JSON enthält, bleibt vorher als
    * `<name>.corrupt-<Zeitstempel>` erhalten und kommt ins Protokoll.
    */
-  setKey(file: AppFile, key: string, value: unknown): void
+  setKey(file: AppFile, key: string, value: unknown): false | void
   /**
    * Liest die Datei (`undefined`, wenn es sie nicht gibt oder sie kein JSON enthält), ruft `change`
    * mit dem Inhalt auf und ersetzt die Datei durch das Ergebnis, in einem Zug.

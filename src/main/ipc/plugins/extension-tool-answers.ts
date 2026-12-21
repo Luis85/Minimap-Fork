@@ -21,7 +21,6 @@ import { createHash } from 'node:crypto'
 import * as v from 'valibot'
 import type { AbsolutePath, EventId } from '../../../shared/brands'
 import type { CoreEvent } from '../../../shared/contract/events'
-import { environment } from '../../../shared/contract/events/define'
 import { instanceKeyOf, type UserExtension } from '../../../shared/extension-api/discover'
 import type { ExtensionManifest } from '../../../shared/extension-api/manifest'
 import { ownEventCatalog } from '../../../shared/extension-tools/catalog'
@@ -32,6 +31,7 @@ import { samePath, type PathPlatform } from '../../../shared/path-containment'
 import type { FailureReason } from '../../../shared/plugins/failure'
 import { pathRulesFor } from '../../platform'
 import type { EventJournal } from '../../ports/event-journal'
+import type { StoredGrant } from '../../ports/extension-profile'
 
 interface Options {
   /** `userData/extensions`. */
@@ -68,8 +68,7 @@ type ReadEvents = (
 ) => ReturnType<EventJournal['since']>
 
 /** Ein Grant: die Umgebung, in der die Session startete, und die eine Erweiterung, die sie baut. */
-export const storedGrant = v.object({ environment, target: extensionTarget })
-export type StoredGrant = v.InferOutput<typeof storedGrant>
+export type { StoredGrant }
 
 export interface ExtensionToolAnswers {
   /** Die Antwort auf eine Frage einer Session mit Grant (über die Pipe der Erweiterungs-Entwicklung). */

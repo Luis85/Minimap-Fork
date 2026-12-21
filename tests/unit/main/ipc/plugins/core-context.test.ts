@@ -5,6 +5,7 @@
  * (`coreConnectionIpc` über `channelMain`) und der echte Schalter: Die API entsteht beim ersten Gebrauch, Abschalten
  * beendet ihr Abo.
  */
+import { jsonSettings } from '@src/main/adapters/app-data/settings'
 import * as v from 'valibot'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { eventIdOf } from '@src/shared/brands'
@@ -104,7 +105,7 @@ function core(seen: CoreEvent[]) {
     })
   })
   const settings = createSettings({
-    appData: fakeAppData(),
+    store: jsonSettings(fakeAppData()),
     broadcast: vi.fn(),
     log: { error: vi.fn(), info: vi.fn() }
   })

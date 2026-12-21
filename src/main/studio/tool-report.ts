@@ -20,7 +20,7 @@ import type { ReportResultInput } from '../../shared/studio/studio-tool'
 import type { EnvironmentFiles, UpdateResult } from '../ports/environment-files'
 import type { FileReason } from '../../shared/file-problem'
 import type { Logger } from '../ports/logger'
-import type { HandoffJournal } from './handoff-journal'
+import type { HandoffJournal } from '../ports/studio-profile'
 import { HANDOFFS_FOLDER } from './handoff-read'
 
 type Answer = { ok: true; result?: unknown } | { reason: StudioRefusal }

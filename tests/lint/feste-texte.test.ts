@@ -217,7 +217,7 @@ const allowed: { file: string; text: string; why: string }[] = [
     'Daten einer Erweiterung lesen',
     'Daten einer Erweiterung speichern'
   ].map((text) => ({
-    file: '**/extension-api-store.ts',
+    file: 'src/main/adapters/app-data/extension-profile.ts',
     text,
     why: 'Log: Name des Vorgangs im Protokoll, wenn das Lesen oder Schreiben scheitert'
   })),

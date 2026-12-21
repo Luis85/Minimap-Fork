@@ -17,8 +17,7 @@
  * ohne Werkzeug am Leben.
  */
 import { randomBytes, randomUUID } from 'node:crypto'
-import * as v from 'valibot'
-import { sessionIdSchema, type AbsolutePath, type SessionId } from '../../shared/brands'
+import type { AbsolutePath, SessionId } from '../../shared/brands'
 import { sameFolder, type PathPlatform } from '../../shared/path-containment'
 import type { HandoffRecord, ResultWay } from '../../shared/studio/handoff'
 import type { HandoffBodyWords } from '../../shared/studio/handoff-result'
@@ -26,28 +25,17 @@ import { MAX_CHECKS, type CheckEvidence } from '../../shared/studio/check-tab'
 import type { StudioRefusal } from '../../shared/studio/studio-refusal'
 import { studioMcpConfig } from '../../shared/studio/studio-tool'
 import { isRecord } from '../../shared/util/as-object'
-import { APP_FILES, type AppData } from '../ports/app-data'
+import type { StudioProfile, ToolSession } from '../ports/studio-profile'
 import type { Disposable } from '../ports/disposable'
 import type { EnvironmentFiles } from '../ports/environment-files'
 import type { StudioToolCalls } from '../ports/local-tools'
 import type { Logger } from '../ports/logger'
 import type { StudioPipeListener, StudioToolHost } from '../ports/studio-tool'
-import { createHandoffJournal } from './handoff-journal'
 import { createToolGateway, type ToolGatewayParts, type ToolGrant } from './tool-gateway'
 import { reportResult } from './tool-report'
 
-/** So viele Sessions mit Werkzeug merkt sich die App höchstens. */
-const MAX_SESSIONS = 500
 /** So viele Abweisungen stehen je Auftrag im Verlauf. */
 const MAX_REFUSALS = 10
-
-const absolute = v.pipe(v.string(), v.nonEmpty(), v.brand('AbsolutePath'))
-const toolSessionSchema = v.object({
-  key: v.pipe(v.string(), v.regex(/^[a-z0-9-]{1,64}$/)),
-  environment: absolute,
-  root: absolute
-})
-type ToolSession = v.InferOutput<typeof toolSessionSchema>
 
 /** Ein Start mit Werkzeug: die Datei für `--mcp-config`, danach `bind` mit der Session oder `cancel`. */
 interface ToolStart {
@@ -58,7 +46,7 @@ interface ToolStart {
 
 interface StudioToolParts {
   host: StudioToolHost | undefined
-  appData: AppData
+  studioProfile: StudioProfile
   files: EnvironmentFiles
   platform: PathPlatform
   /** Die PID der Session laut `claude agents`. */
@@ -74,8 +62,8 @@ interface StudioToolParts {
 }
 
 export function createStudioTool(parts: StudioToolParts) {
-  const { host, appData, log } = parts
-  const journal = createHandoffJournal(appData)
+  const { host, studioProfile, log } = parts
+  const journal = studioProfile.journal
   const listeners = new Set<(environment: AbsolutePath) => void>()
   /** Der jüngste Grant je Datei; ein neuer ersetzt ihn (`superseded`). */
   const current = new Map<string, ToolGrant>()
@@ -101,30 +89,9 @@ export function createStudioTool(parts: StudioToolParts) {
     approvalEnded: (grant, end) => parts.approvalEnded?.(grant, end)
   })
 
-  function sessions(): Record<string, ToolSession> {
-    try {
-      const all = appData.read(APP_FILES.studioTool)
-      if (!isRecord(all)) return {}
-      const out: Record<string, ToolSession> = {}
-      for (const [id, entry] of Object.entries(all).slice(-MAX_SESSIONS)) {
-        const parsed = v.safeParse(toolSessionSchema, entry)
-        if (v.is(sessionIdSchema, id) && parsed.success) out[id] = parsed.output
-      }
-      return out
-    } catch {
-      return {}
-    }
-  }
-
-  function remember(session: SessionId, entry: ToolSession): void {
-    try {
-      appData.update(APP_FILES.studioTool, (now) => {
-        const kept = Object.entries(isRecord(now) ? now : {}).filter(([id]) => id !== session)
-        return Object.fromEntries([...kept.slice(-(MAX_SESSIONS - 1)), [session, entry]])
-      })
-    } catch (error) {
-      log.error('Studio-Werkzeug merken', error)
-    }
+  const sessions = studioProfile.sessions
+  function remember(session: SessionId, entry: ToolSession) {
+    if (!studioProfile.remember(session, entry)) log.error('Studio-Werkzeug merken', 'io')
   }
 
   function listen(): Promise<StudioPipeListener | undefined> {

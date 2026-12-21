@@ -11,7 +11,7 @@ import type { ExplorerWatch, FileSearch, PreviewWatch, TextSearches } from '../.
 import type { ClaudeReady, ClaudeStatusKeeper, ProviderStatusKeeper } from '../../claude-check'
 import type { AppLanguage } from '../../i18n'
 import type { EnvironmentFile, EnvironmentOpener } from '../../environment'
-import type { AppData } from '../../ports/app-data'
+import type { ProfileRoutes } from '../profile-routes'
 import type { ClaudeCli } from '../../ports/claude-cli'
 import type { ClaudeData } from '../../ports/claude-data'
 import type { EnvironmentFiles } from '../../ports/environment-files'
@@ -27,7 +27,7 @@ import type { NativeSessions, Sessions } from '../../sessions'
 import type { Settings } from '../../settings'
 import { reviewTreesOf, type Board } from '../../workflow'
 import type { Autopilot } from '../../autopilot'
-import type { LayoutStore, Leave, RightSidebarStore, WorkspaceLibraryStore } from '../../windows'
+import type { Leave } from '../../windows'
 import type { Quit } from '../../quit'
 import type { AppRouter } from '../sender'
 import type { Disposable } from '../../ports/disposable'
@@ -39,6 +39,7 @@ import type { AgentProvider } from '../../ports/agent-provider'
 import { routeWorkflowAssistant } from './workflow-assistant'
 import { routeInterviews } from './interviews'
 import { routeIdeation } from './ideation'
+import { prAutomation } from './pr-automation'
 import { routeAutopilot } from './autopilot'
 import { routeClipboard } from './clipboard'
 import { costRequestsOf } from './cost-requests-parts'
@@ -104,7 +105,7 @@ import type { EventJournal } from '../../ports/event-journal'
  * Was der Zusammenbau den Routen gibt (`app/compose.ts`); jede Route nimmt sich ihren Teil.
  * `ImportSources`: Quelle und Planer von „Anforderungen importieren“ (workflow-board/60).
  */
-export interface RouteDependencies extends ImportSources {
+export interface RouteDependencies extends ImportSources, ProfileRoutes {
   /** Die Abos der Ereignisse des Katalogs je Verbindung (erweiterungen/14). */
   liveEvents: Pick<LiveEvents, 'subscribe' | 'ack'>
   /** Das Journal der Ereignisse zum Nachlesen (erweiterungen/15). */
@@ -179,7 +180,6 @@ export interface RouteDependencies extends ImportSources {
   system: SystemHost
   /** Kontextmenüs (Port `MenuHost`, architecture/93). */
   menus: MenuHost
-  appData: AppData
   appFiles: AppFiles
   nativeSessions: NativeSessions
   providers: ProviderRegistry
@@ -197,10 +197,7 @@ export interface RouteDependencies extends ImportSources {
   /** Der MCP-Endpunkt (mcp-server/03). */
   mcpEndpoint: Parameters<typeof routeMcpEndpoint>[1] & Pick<import('../../mcp-endpoint').McpEndpoint, 'mount'>
   /** Die Anordnung der Felder je Umgebung (app-rahmen/43). */
-  layouts: LayoutStore
   /** Die Wahl der rechten Seitenleiste je Umgebung (native-agent-sessions/53). */
-  rightSidebars: RightSidebarStore
-  workspaceLibrary: WorkspaceLibraryStore
   /** Das Protokoll des Prozesses (architecture/80). */
   log: FolderLog
   /** Die Zeile `start` im Protokoll (performance/03). */
@@ -237,19 +234,31 @@ export interface RouteDependencies extends ImportSources {
   sessionTools: SessionToolsRegister
 }
 
-/** Meldet alle Routen an. Der Abbau meldet sie wieder ab (architecture/64). */
-export function routeAll(router: AppRouter, parts: RouteDependencies): Disposable {
-  const { platform, claudeStatus, data, pty, terminals, sessions } = parts
-  const { files, watcher, registry, system, appData, appFiles, list, log, scopes } = parts
-  const { scopeOf } = scopes
-  const setupAllowed = setupPolicy(parts)
-  const checkout = { nativeSessions: parts.nativeSessions }
-  const newSessionParts: NewSessionRouteDependencies = {
+function sessionRouteParts(
+  parts: RouteDependencies,
+  setupAllowed: ReturnType<typeof setupPolicy>
+): NewSessionRouteDependencies {
+  return {
     ...parts,
-    holdBackground: list?.holdBackground,
+    holdBackground: parts.list?.holdBackground,
     chatAllowed: setupAllowed,
     terminalAllowed: parts.policy?.terminal
   }
+}
+function connectExtensionEvents(parts: RouteDependencies, accepted: (event: CoreEvent) => boolean) {
+  parts.extensionToolAnswers.connectEvents((cursor, keep) =>
+    parts.eventJournal.since(cursor, (event) => accepted(event) && keep(event))
+  )
+}
+
+/** Meldet alle Routen an. Der Abbau meldet sie wieder ab (architecture/64). */
+export function routeAll(router: AppRouter, parts: RouteDependencies): Disposable {
+  const { platform, claudeStatus, data, pty, terminals, sessions } = parts
+  const { files, watcher, registry, system, reviewProfile, appFiles, list, log, scopes } = parts
+  const { scopeOf } = scopes
+  const setupAllowed = setupPolicy(parts)
+  const checkout = { nativeSessions: parts.nativeSessions }
+  const newSessionParts = sessionRouteParts(parts, setupAllowed)
   const shellParts = {
     platform,
     terminals,
@@ -296,9 +305,7 @@ export function routeAll(router: AppRouter, parts: RouteDependencies): Disposabl
   // Ereignisse der Kern-Erweiterungen gehören zum Katalog, solange sie laufen (architecture/123).
   const pluginEvents = pluginEventCatalog(plugins.running)
   // `events_since` für Agenten liest mit demselben Katalog (architecture/126).
-  parts.extensionToolAnswers.connectEvents((cursor, keep) =>
-    parts.eventJournal.since(cursor, (event) => accepted(event) && keep(event))
-  )
+  connectExtensionEvents(parts, accepted)
   const lease: Terminals['withBackgroundLease'] = (id, work) => terminals.withBackgroundLease(id, work)
   const assistants = { provider: parts.assistantProvider, registry, files, dialog: system.dialog, scopeOf, lease }
   // Auslöser und Warteknoten der Workflows hören auf den Strom und lesen nach wie eine Verbindung (architecture/129).
@@ -353,7 +360,7 @@ export function routeAll(router: AppRouter, parts: RouteDependencies): Disposabl
       routePreview(router, {
         imageNetwork: parts.imageNetwork,
         settings: parts.settings,
-        appData,
+        editor: parts.editor,
         host: platform.id,
         files,
         registry,
@@ -363,10 +370,10 @@ export function routeAll(router: AppRouter, parts: RouteDependencies): Disposabl
         log
       }),
       routeWorkflowAssistant(router, assistants),
-      routeInterviews(router, assistants, appData),
+      routeInterviews(router, assistants, parts.research),
       routeIdeation(router, assistants),
-      routePersonas(router, files, registry, appData),
-      routeResearchPool(router, appData, registry),
+      routePersonas(router, files, registry, parts.research),
+      routeResearchPool(router, parts.research, registry),
       routeSearch(router, files, registry, scopeOf, log, parts.searches, parts.texts),
       runRoutes,
       routeWorkflows(router, files, registry, projectWrites),
@@ -392,7 +399,10 @@ export function routeAll(router: AppRouter, parts: RouteDependencies): Disposabl
         files,
         board: parts.board,
         images: parts.images,
-        appData,
+        reviewProfile,
+        workflows: parts.workflows,
+        boardConfig: parts.boardConfig,
+        costProfile: parts.costProfile,
         appFiles,
         registry,
         shell: system.shell,
@@ -414,9 +424,9 @@ export function routeAll(router: AppRouter, parts: RouteDependencies): Disposabl
       routeMcpEndpoint(router, parts.mcpEndpoint),
       routeMcpProject(router, { files, registry, port: () => parts.settings.get('mcpEndpointPort') }),
       routeEnvironmentFile(router, { environmentFile: parts.environmentFile, registry }),
-      routeRecent(router, appData, files, registry, log),
+      routeRecent(router, parts.recentItems, files, registry, log),
       ...routeWorkContextAreas(router, parts),
-      routeAutopilot(router, parts.autopilot, registry),
+      routeAutopilot(router, parts.autopilot, registry, prAutomation(parts)),
       routeTerminal(router, {
         data,
         sessions: list,

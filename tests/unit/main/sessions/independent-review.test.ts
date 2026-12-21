@@ -1,3 +1,4 @@
+import { jsonNativeHistory } from '@src/main/adapters/app-data/native-history'
 import { it, expect, vi } from 'vitest'
 import { absolutePath, entryPath } from '@src/shared/brands'
 import { fakeNativeProvider } from '@tests/fakes/native-agent-provider'
@@ -18,7 +19,13 @@ function setup() {
   const files = memoryFiles(fixture)
   const provider = fakeNativeProvider()
   const permit = vi.fn(() => true)
-  const sessions = createNativeSessions(nativeAppData(), provider, fakeNativeFolders(), files, permit)
+  const sessions = createNativeSessions(
+    jsonNativeHistory(nativeAppData()),
+    provider,
+    fakeNativeFolders(),
+    files,
+    permit
+  )
   const input = {
     providerId: provider.id,
     model: 'm',

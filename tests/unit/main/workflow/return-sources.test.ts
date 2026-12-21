@@ -1,3 +1,5 @@
+import { workflowStores } from '@tests/fakes/workflow-profile'
+import { fileReviews } from '@src/main/adapters/app-data/file-review'
 import { describe, it, expect, vi } from 'vitest'
 import { absolutePath } from '@src/shared/brands'
 import { ticket } from '@tests/unit/builders'
@@ -9,7 +11,7 @@ import { gitOutput } from '@tests/fakes/git-cli'
 import { fakePage } from '@tests/fakes/connection'
 import { memoryFiles } from '@tests/fakes/memory-files'
 import { fakeReviewThreads, message, uid } from '@tests/fakes/review-threads'
-import { acceptedReview, fileReviews, gitWorkflow } from '@src/main/git'
+import { acceptedReview, gitWorkflow } from '@src/main/git'
 
 /** Die Abnahmen aus `file-reviews.json`, wie der Port `Git` sie liest. */
 const noReviews = () => acceptedReview(fileReviews(memoryAppData().appData))
@@ -149,7 +151,7 @@ describe('Gespräch der Prüfung über die Fähigkeit review-threads (erweiterun
       reviewThreads: threads,
       files: memoryFiles({}),
       board: { state: {} } as ReviewParts['board'],
-      appData: memoryAppData().appData,
+      ...workflowStores(),
       registry: { environmentOf: () => ({ path: root, name: 'Test' }) }
     }
   }

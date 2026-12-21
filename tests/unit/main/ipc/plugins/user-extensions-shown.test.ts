@@ -2,6 +2,7 @@
  * Was das App-Menü von den Nutzer-Erweiterungen liest (erweiterungen/28): die bereiten Manifeste für ein Fenster
  * (`shownManifests`, Nutzerdaten vor Ordner) und ein Zeichen nach jeder Lesung und jedem Vergessen (`onChanged`).
  */
+import { jsonExtensions } from '@src/main/adapters/app-data/extension-profile'
 import { resolve } from 'node:path'
 import { describe, expect, it, vi } from 'vitest'
 import { absolutePath } from '@src/shared/brands'
@@ -18,7 +19,7 @@ const loader = () =>
     userFolder: absolutePath(resolve(places, 'nutzerdaten')),
     appVersion: '0.1.0',
     reserved: ['inbox', 'canvas'],
-    data: fakeAppData()
+    data: jsonExtensions(fakeAppData(), { error: () => {} })
   })
 
 describe('shownManifests und onChanged (erweiterungen/28)', () => {

@@ -1,3 +1,4 @@
+import { jsonWorkflows } from '@src/main/adapters/app-data/workflow-profile'
 import { afterEach, beforeEach, it, expect, vi } from 'vitest'
 import { mkdtempSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
@@ -55,7 +56,7 @@ it('ein Lauf über Warten bis zum Ende meldet Aufgaben und Übergänge in der Fo
     }
   }
   const monitor = createRunMonitor({
-    data: createAppData((name) => join(folder, name)),
+    data: jsonWorkflows(createAppData((name) => join(folder, name))),
     environment: absolutePath('/a'),
     library: {
       version: async () => ({ file: 'snapshot', definition, revision: 'one', metadata: { targetNamespace: 'test' } })
@@ -82,17 +83,17 @@ it('ein Lauf über Warten bis zum Ende meldet Aufgaben und Übergänge in der Fo
     'workflow.task-ended',
     'workflow.run-ended'
   ])
-  expectEvent(events, 'workflow.task-started', { run: runId, task: 'a', kind: 'human' })
-  expectEvent(events, 'workflow.task-started', { run: runId, task: 'b', kind: 'service' })
-  expectEvent(events, 'workflow.run-waiting', { run: runId, for: 'human' })
-  expectEvent(events, 'workflow.run-ended', { run: runId, outcome: 'completed' })
+  expectEvent(events, 'workflow.task-started', { environment: '/a', run: runId, task: 'a', kind: 'human' })
+  expectEvent(events, 'workflow.task-started', { environment: '/a', run: runId, task: 'b', kind: 'service' })
+  expectEvent(events, 'workflow.run-waiting', { environment: '/a', run: runId, for: 'human' })
+  expectEvent(events, 'workflow.run-ended', { environment: '/a', run: runId, outcome: 'completed' })
 })
 
 it('Neustart der App über den Monitor: ein laufender Auftrag endet einmal unklar, ein weiterer Start meldet nichts', async () => {
   const data = createAppData((name) => join(folder, name))
   const open = (events: ReturnType<typeof recordingEvents>, execute: WorkflowExecutor['execute']) =>
     createRunMonitor({
-      data,
+      data: jsonWorkflows(data),
       environment: absolutePath('/a'),
       library: {
         version: async () => ({ file: 'snapshot', definition, revision: 'one', metadata: { targetNamespace: 'test' } })
@@ -111,8 +112,8 @@ it('Neustart der App über den Monitor: ein laufender Auftrag endet einmal unkla
   const second = recordingEvents()
   open(second, async () => ({ value: { kind: 'complete' } }))
   expect(second.events.map((event) => [event.name, event.payload])).toEqual([
-    ['workflow.task-ended', { run: runId, task: 'a', outcome: 'unknown' }],
-    ['workflow.run-ended', { run: runId, outcome: 'unknown' }]
+    ['workflow.task-ended', { environment: '/a', run: runId, task: 'a', outcome: 'unknown' }],
+    ['workflow.run-ended', { environment: '/a', run: runId, outcome: 'unknown' }]
   ])
   const third = recordingEvents()
   open(third, async () => ({ value: { kind: 'complete' } }))

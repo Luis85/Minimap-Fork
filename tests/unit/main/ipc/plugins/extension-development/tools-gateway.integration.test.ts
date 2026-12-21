@@ -1,3 +1,4 @@
+import { jsonExtensions } from '@src/main/adapters/app-data/extension-profile'
 /**
  * Werkzeuge „extensions“ im Zusammenbau (erweiterungen/17, Abnahme 5; erweiterungen/32): echter Adapter mit Pipe und
  * Dateien unter den Nutzerdaten, das Gateway der Erweiterungs-Entwicklung mit den Regeln des Kerns und der echte
@@ -49,7 +50,7 @@ function gateway(development: string | undefined, quitting = false) {
       entry: 'index.js',
       template
     }),
-    appData: memoryAppData().appData,
+    extensionProfile: jsonExtensions(memoryAppData().appData, { error: () => {} }),
     answers,
     quitting: () => quitting
   })

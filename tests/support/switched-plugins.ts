@@ -5,6 +5,7 @@
  * Fehlschlägen des Schalters als `ready` meldet, dieselbe reine Funktion,
  * mit der der Schalter rechnet. `dispose()` eines Eintrags schaltet die Erweiterung ab: `'off'` in `pluginSwitches`.
  */
+import { jsonSettings } from '@src/main/adapters/app-data/settings'
 import { vi } from 'vitest'
 import { switchedOff, switchedOrder, type PluginSwitches } from '../../src/shared/plugins/order'
 import type { AnyMainPlugin, PartsOf, StartOptions } from '../../src/main/ipc/plugins/define'
@@ -21,7 +22,11 @@ export function startSwitched<L extends readonly AnyMainPlugin[]>(
   log: Pick<Logger, 'error'>,
   options: StartOptions = {}
 ): ReadonlyMap<string, { dispose(): void }> {
-  const settings = createSettings({ appData: fakeAppData(), broadcast: vi.fn(), log: { info: vi.fn(), ...log } })
+  const settings = createSettings({
+    store: jsonSettings(fakeAppData()),
+    broadcast: vi.fn(),
+    log: { info: vi.fn(), ...log }
+  })
   settings.set('pluginSwitches', {})
   const switched = switchMainPlugins(list, router, parts, log, { ...options, settings })
   const plugins = list.map(({ plugin }) => plugin)

@@ -42,11 +42,11 @@ Jedes Ereignis geht an jede dieser Arten von Verbindungen: window, extension-hos
 | `extension.disabled` | An extension is off: switched off in the list, or disabled after failures. | `extension`: Kennung (`^[a-z][a-z0-9-]*$`)<br>`kind`: `core`, `user`<br>`reason`: `switched-off`, `crashed`, `load-failed`, `incompatible-version`, `invalid-manifest`, `reserved-id`, `too-slow`, `name-conflict`<br>`environment`: Kennung (kann fehlen) | `{"extension":"word-count","kind":"user","reason":"crashed","environment":"/projects/demo"}` | `src/main/ipc/plugins/extension-switch-events.ts` |
 | `extension.reloaded` | An agent reloaded an extension from the development folder. | `extension`: Kennung (`^[a-z][a-z0-9-]*$`)<br>`kind`: `core`, `user` | `{"extension":"word-count","kind":"user"}` | `src/main/ipc/plugins/extension-switch-events.ts` |
 | `workflow.run-started` | A workflow run started and its first checkpoint is in the run journal. | `environment`: Kennung<br>`workflow`: Kennung (`^\S+$`)<br>`run`: Kennung<br>`trigger`: `manual`, `event`, `schedule`, `completion`<br>`source`: Kennung (kann fehlen) | `{"environment":"/projects/demo","workflow":"release-check","run":"run-20261220-0001","trigger":"event"}` | `src/main/workflows/runs/events.ts` |
-| `workflow.run-waiting` | A workflow run waits: for you, an event, a timer, an agent, a limit or a failed check. | `run`: Kennung<br>`for`: `human`, `event`, `timer`, `agent`, `limit`, `interceptor`<br>`limit`: `steps`, `budget` (kann fehlen) | `{"run":"run-20261220-0001","for":"human"}` | `src/main/workflows/runs/events.ts` |
-| `workflow.run-resumed` | A workflow run that waited or had ended runs again. | `run`: Kennung | `{"run":"run-20261220-0001"}` | `src/main/workflows/runs/events.ts` |
-| `workflow.run-ended` | A workflow run came to an end, was rejected before it began, or its outcome is unclear after a restart. | `run`: Kennung<br>`outcome`: `completed`, `failed`, `stopped`, `cancelled`, `unknown`, `rejected`<br>`limit`: `steps`, `budget` (kann fehlen)<br>`by`: Kennung (`^[a-z][a-z0-9-]*(?:\.[a-z0-9]+)?$`) (kann fehlen)<br>`reason`: Kennung (`^[a-z][a-z0-9-]*$`) (kann fehlen) | `{"run":"run-20261220-0001","outcome":"rejected","by":"git","reason":"dirty-worktree"}` | `src/main/workflows/runs/events.ts` |
-| `workflow.task-started` | A task of a workflow run is about to run. | `run`: Kennung<br>`task`: Kennung (`^\S+$`)<br>`kind`: `human`, `prompt`, `service`, `agent`, `call` | `{"run":"run-20261220-0001","task":"write-tests","kind":"agent"}` | `src/main/workflows/monitor/dispatch.ts` |
-| `workflow.task-ended` | A task of a workflow run came to an end, did not run, or has an unclear outcome. | `run`: Kennung<br>`task`: Kennung (`^\S+$`)<br>`outcome`: `completed`, `failed`, `skipped`, `rejected`, `unknown`<br>`by`: Kennung (`^[a-z][a-z0-9-]*(?:\.[a-z0-9]+)?$`) (kann fehlen)<br>`reason`: Kennung (`^[a-z][a-z0-9-]*$`) (kann fehlen) | `{"run":"run-20261220-0001","task":"write-tests","outcome":"completed"}` | `src/main/workflows/runs/events.ts` |
+| `workflow.run-waiting` | A workflow run waits: for you, an event, a timer, an agent, a limit or a failed check. | `environment`: Kennung (kann fehlen)<br>`run`: Kennung<br>`for`: `human`, `event`, `timer`, `agent`, `limit`, `interceptor`<br>`limit`: `steps`, `budget` (kann fehlen) | `{"environment":"/projects/demo","run":"run-20261220-0001","for":"human"}` | `src/main/workflows/runs/events.ts` |
+| `workflow.run-resumed` | A workflow run that waited or had ended runs again. | `environment`: Kennung (kann fehlen)<br>`run`: Kennung | `{"environment":"/projects/demo","run":"run-20261220-0001"}` | `src/main/workflows/runs/events.ts` |
+| `workflow.run-ended` | A workflow run came to an end, was rejected before it began, or its outcome is unclear after a restart. | `environment`: Kennung (kann fehlen)<br>`run`: Kennung<br>`outcome`: `completed`, `failed`, `stopped`, `cancelled`, `unknown`, `rejected`<br>`limit`: `steps`, `budget` (kann fehlen)<br>`by`: Kennung (`^[a-z][a-z0-9-]*(?:\.[a-z0-9]+)?$`) (kann fehlen)<br>`reason`: Kennung (`^[a-z][a-z0-9-]*$`) (kann fehlen) | `{"environment":"/projects/demo","run":"run-20261220-0001","outcome":"rejected","by":"git","reason":"dirty-worktree"}` | `src/main/workflows/runs/events.ts` |
+| `workflow.task-started` | A task of a workflow run is about to run. | `environment`: Kennung (kann fehlen)<br>`run`: Kennung<br>`task`: Kennung (`^\S+$`)<br>`kind`: `human`, `prompt`, `service`, `agent`, `call` | `{"environment":"/projects/demo","run":"run-20261220-0001","task":"write-tests","kind":"agent"}` | `src/main/workflows/monitor/dispatch.ts` |
+| `workflow.task-ended` | A task of a workflow run came to an end, did not run, or has an unclear outcome. | `environment`: Kennung (kann fehlen)<br>`run`: Kennung<br>`task`: Kennung (`^\S+$`)<br>`outcome`: `completed`, `failed`, `skipped`, `rejected`, `unknown`<br>`by`: Kennung (`^[a-z][a-z0-9-]*(?:\.[a-z0-9]+)?$`) (kann fehlen)<br>`reason`: Kennung (`^[a-z][a-z0-9-]*$`) (kann fehlen) | `{"environment":"/projects/demo","run":"run-20261220-0001","task":"write-tests","outcome":"completed"}` | `src/main/workflows/runs/events.ts` |
 | `workflow.activation-changed` | The activation of a workflow trigger is now active, paused or off. | `environment`: Kennung<br>`workflow`: Kennung (`^\S+$`)<br>`state`: `active`, `paused`, `off` | `{"environment":"/projects/demo","workflow":"release-check","state":"active"}` | `src/main/workflows/triggers/storage.ts` |
 | `mcp-endpoint.token-renewed` | The token of the MCP endpoint on this computer was renewed; open connections with the old token end. | – | `{}` | `src/main/app/mcp-endpoint-parts.ts` |
 
@@ -58,6 +58,10 @@ Jedes Ereignis geht an jede dieser Arten von Verbindungen: window, extension-hos
 | `git.head-moved` | The commit of HEAD moved while the working copy stayed on its branch: commit, reset, merge, rebase or pull. | `environment`: Kennung<br>`checkout`: Kennung (`^[^/\\]*$`)<br>`from`: Kennung (`^[0-9a-f]{40}(?:[0-9a-f]{24})?$`)<br>`to`: Kennung (`^[0-9a-f]{40}(?:[0-9a-f]{24})?$`)<br>`branch`: Kennung (`^[^\s~^:?*[\\]*$`) | `{"environment":"/projects/demo","checkout":"board-2","from":"3f9a1c0e5b7d2a4f6c8e0b1d3a5f7c9e2b4d6f80","to":"8e2b4d6f803f9a1c0e5b7d2a4f6c8e0b1d3a5f7c","branch":"feature/login"}` | `src/main/ipc/plugins/git/events.ts` |
 | `git.status-changed` | A working copy changed between clean, changes, conflict and a running merge or rebase. | `environment`: Kennung<br>`checkout`: Kennung (`^[^/\\]*$`)<br>`state`: `clean`, `changes`, `conflict`, `operation` | `{"environment":"/projects/demo","checkout":"","state":"changes"}` | `src/main/ipc/plugins/git/events.ts` |
 | `git.upstream-changed` | The branch of a working copy is now in sync, ahead, behind or diverged against its upstream, or has none. | `environment`: Kennung<br>`checkout`: Kennung (`^[^/\\]*$`)<br>`state`: `none`, `in-sync`, `ahead`, `behind`, `diverged` | `{"environment":"/projects/demo","checkout":"","state":"ahead"}` | `src/main/ipc/plugins/git/events.ts` |
+
+### `design-studio`
+
+Keine Ereignisse.
 
 ### `system-monitor`
 
@@ -85,11 +89,11 @@ Jedes Ereignis geht an jede dieser Arten von Verbindungen: window, extension-hos
 | `worktrees.added` | A linked worktree appeared in the worktree list of an environment, created by the app or anyone else. | `environment`: Kennung<br>`checkout`: Kennung (`^[^/\\]*$`)<br>`branch`: Kennung (`^[^\s~^:?*[\\]*$`) | `{"environment":"/projects/demo","checkout":"board-2","branch":"minimap/board-2"}` | `src/main/ipc/plugins/worktrees/events.ts` |
 | `worktrees.removed` | A linked worktree is gone from the worktree list of an environment. | `environment`: Kennung<br>`checkout`: Kennung (`^[^/\\]*$`)<br>`branch`: Kennung (`^[^\s~^:?*[\\]*$`) | `{"environment":"/projects/demo","checkout":"board-2","branch":"minimap/board-2"}` | `src/main/ipc/plugins/worktrees/events.ts` |
 
-### `extension-development`
+### `pull-requests`
 
 Keine Ereignisse.
 
-### `design-studio`
+### `extension-development`
 
 Keine Ereignisse.
 

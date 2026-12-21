@@ -1,3 +1,4 @@
+import { jsonSettings } from '@src/main/adapters/app-data/settings'
 /**
  * Der Ersatz `recordingEvents` (architecture/125): Er besteht die Suite des Ports, nimmt Ereignisse des Kerns, der
  * Kern-Erweiterungen und eigene `ext.<id>.*`, prüft jede Nutzlast gegen den Katalog und lässt den Test scheitern,
@@ -159,7 +160,7 @@ describe('Haupt-Teil einer Kern-Erweiterung mit dem Ersatz', () => {
   it('scope.publish kommt über publishPlugin im Ersatz an', () => {
     const events = recordingEvents()
     const log = { error: vi.fn(), info: vi.fn() }
-    const settings = createSettings({ appData: fakeAppData(), broadcast: vi.fn(), log })
+    const settings = createSettings({ store: jsonSettings(fakeAppData()), broadcast: vi.fn(), log })
     let scope: PluginScope<typeof eventProbe> | undefined
     const probeMain = defineMainPlugin(eventProbe, {
       provides: (own) => {

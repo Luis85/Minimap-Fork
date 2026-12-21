@@ -21,6 +21,7 @@ import { gitRenderer } from './git'
 import { inboxRenderer } from './inbox'
 import { useAnswerPluginLeaving } from './leaving'
 import { systemMonitorRenderer } from './system-monitor'
+import { pullRequestsRenderer } from './pull-requests'
 import { worktreesRenderer } from './worktrees'
 
 export const rendererPlugins = {
@@ -29,6 +30,7 @@ export const rendererPlugins = {
   inbox: inboxRenderer,
   canvas: canvasRenderer,
   worktrees: worktreesRenderer,
+  'pull-requests': pullRequestsRenderer,
   'extension-development': extensionDevelopmentRenderer,
   'design-studio': designStudioRenderer
 } as const satisfies RendererPartsById<CorePlugins>
