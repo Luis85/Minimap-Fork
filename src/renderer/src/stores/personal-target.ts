@@ -6,13 +6,13 @@ import { api } from '../app/api'
 import { usePluginStates } from '../composables/use-plugin-states'
 import { m } from '../composables/use-i18n'
 import { useEnvironmentStore } from './environment'
-import { useCheckoutSelectionStore } from './checkout-selection'
+import { useStartTargetsStore } from './start-targets'
 import { useViewStore } from './view'
 import { useWorkContextAssignmentsStore } from './work-context-assignments'
 import { useWorkContextSessionsStore } from './work-context-sessions'
 import { useWorkContextsStore } from './work-contexts'
 import { usePullRequestsStore } from './pull-requests'
-import { usePrDraftsStore } from './pr-drafts'
+
 import { readableFailure } from '../errors/readable-error'
 import type { StartSessionResult } from '../../../shared/session'
 import { useDialogsStore } from './dialogs'
@@ -39,6 +39,7 @@ export const usePersonalTargetStore = defineStore('personal-target', () => {
     [root, enabled],
     () => {
       failed.value = false
+      useStartTargetsStore().remember()
       current.value = undefined
       unavailable.value = ''
       pending = undefined
@@ -49,35 +50,41 @@ export const usePersonalTargetStore = defineStore('personal-target', () => {
   const isPersonal = (path: string) =>
     !!current.value?.pr.worktree && sameFolder(path, current.value.pr.worktree, platform)
 
+  function setTarget(value: PersonalTarget): Choice {
+    const { pr } = value
+    if (!pr.worktree || !pr.contextId || pr.closed || pr.merged) {
+      failed.value = true
+      return null
+    }
+    const first = current.value?.pr.id !== pr.id
+    current.value = value
+    failed.value = false
+    useStartTargetsStore().remember(pr.worktree)
+    if (first) {
+      const contexts = useWorkContextsStore()
+      if (contexts.loaded) void contexts.load().catch(() => undefined)
+      void useWorkContextAssignmentsStore().load()
+    }
+    return { path: pr.worktree, contextId: pr.contextId, prId: pr.id }
+  }
   async function load(at: string): Promise<Choice> {
     try {
       const reply = await api.pullRequests.personal()
       if (root.value !== at || !enabled.value) return null
       unavailable.value = ''
-      if ('reason' in reply) {
-        if (reply.reason === 'unsupported') unavailable.value = at
+      if ('value' in reply) return setTarget(reply.value)
+      if (reply.reason === 'unsupported') {
+        unavailable.value = at
         current.value = undefined
-        failed.value = reply.reason !== 'unsupported'
-        return failed.value ? null : undefined
+        useStartTargetsStore().remember()
+        failed.value = false
+        return undefined
       }
-      const { pr } = reply.value
-      if (!pr.worktree || !pr.contextId || pr.closed || pr.merged) {
-        failed.value = true
-        return null
-      }
-      const first = current.value?.pr.id !== pr.id
-      current.value = reply.value
-      failed.value = false
-      if (first) {
-        const contexts = useWorkContextsStore()
-        if (contexts.loaded) void contexts.load().catch(() => undefined)
-        void useWorkContextAssignmentsStore().load()
-      }
-      return { path: pr.worktree, contextId: pr.contextId, prId: pr.id }
     } catch {
-      if (root.value === at) failed.value = true
-      return null
+      // Ein Fehler beim Ermitteln der Kopie ist keine Freigabe für den Hauptordner.
     }
+    if (root.value === at) failed.value = true
+    return null
   }
   function refresh() {
     const at = root.value
@@ -99,7 +106,7 @@ export const usePersonalTargetStore = defineStore('personal-target', () => {
   function contextPath(id: string): Destination | undefined {
     const prs = usePullRequestsStore()
     const selected =
-      useViewStore().view.kind === 'pullRequests' ? prs.selected?.id : usePrDraftsStore().selected.get(id)
+      useViewStore().view.kind === 'pullRequests' ? prs.selected?.id : useStartTargetsStore().selected.get(id)
     const linked = prs.items.filter((p) => p.contextId === id && !p.closed && !p.merged && p.worktree)
     const pr = linked.find((p) => p.id === selected) ?? linked[0]
     if (pr?.worktree) return { path: pr.worktree, contextId: id, prId: pr.id }
@@ -111,7 +118,7 @@ export const usePersonalTargetStore = defineStore('personal-target', () => {
   }
   const preferred = computed(() => {
     if (!enabled.value) return
-    const selection = useCheckoutSelectionStore()
+    const selection = useStartTargetsStore()
     if (selection.preview) return selection.preview
     const id = chosenContext()
     return id ? contextPath(id)?.path : (selection.explicit ?? current.value?.pr.worktree ?? undefined)
@@ -126,7 +133,10 @@ export const usePersonalTargetStore = defineStore('personal-target', () => {
     if (target === null) return warning()
     if (!target) return undefined
     if (!current.value || root.value !== at || !enabled.value) return null
-    const { sync, pr } = current.value
+    return confirmSync(current.value, target, at)
+  }
+  async function confirmSync(value: PersonalTarget, target: Destination, at: string) {
+    const { sync, pr } = value
     if (sync === 'busy') return warning()
     if (sync === 'current' || sync === 'advanced') return target
     const labels = m().workContexts.personal
@@ -138,37 +148,37 @@ export const usePersonalTargetStore = defineStore('personal-target', () => {
     })
     return confirmed && root.value === at && current.value?.pr.id === pr.id ? target : null
   }
-
-  /** Erst vor einer neuen Arbeit auffrischen. Eine bereits geöffnete Session bleibt an ihren Ort gebunden. */
+  function explicitChoice(path: string, contextId?: string, id?: string) {
+    const context = contextId ? contextPath(contextId) : undefined
+    return context && sameFolder(context.path, path, platform) ? context : { path, contextId: id }
+  }
+  async function forContext(at: string, id: string): Promise<Choice> {
+    if (id === current.value?.pr.contextId) return checked(at)
+    const result = contextPath(id)
+    if (result) return result
+    const check = await refresh()
+    if (check === undefined) return undefined
+    if (check?.contextId === id) return checked(at)
+    return warning()
+  }
+  /** Eine bestehende Auswahl hat Vorrang. Ein fehlgeschlagener Abgleich wechselt nie in den Hauptordner. */
   async function destination(path?: string, id?: string): Promise<Choice> {
     const at = root.value
     if (!at || !enabled.value) return undefined
-    const selection = useCheckoutSelectionStore()
     const contextId = id ?? chosenContext()
-    const explicit = path ?? (contextId ? undefined : (selection.preview ?? selection.explicit))
-    if (explicit && !isPersonal(explicit)) {
-      const selected = contextId ? contextPath(contextId) : undefined
-      if (selected && sameFolder(selected.path, explicit, platform)) return selected
-      return { path: explicit, contextId: id }
-    }
-    if (!explicit && contextId && contextId !== current.value?.pr.contextId) {
-      const result = contextPath(contextId)
-      if (result) return result
-      const check = await refresh()
-      if (check === undefined) return undefined
-      if (check?.contextId === contextId) return checked(at)
-      return warning()
-    }
+    if (contextId && !path) return forContext(at, contextId)
+    const explicit = path ?? useStartTargetsStore().preview ?? useStartTargetsStore().explicit
+    if (explicit && !isPersonal(explicit)) return explicitChoice(explicit, contextId, id)
     const result = await checked(at)
-    if (explicit && (!result || !sameFolder(result.path, explicit, platform))) return null
-    return result
+    return explicit && result?.path !== explicit ? null : result
   }
-
   async function attach(session: string, target: Destination) {
     if (!target.contextId) return true
     const contexts = useWorkContextSessionsStore()
     if (!(await contexts.choose(session, target.contextId)) || contexts.blocks(session)) return false
-    if (!target.prId) return true
+    return !target.prId || linkSession(session, target)
+  }
+  async function linkSession(session: string, target: Destination) {
     const prs = usePullRequestsStore()
     await prs.load()
     if (prs.problem) return false
@@ -189,21 +199,23 @@ export const usePersonalTargetStore = defineStore('personal-target', () => {
     if (!managed.value || request?.folder || request?.worktree?.kind === 'new') return undefined
     return destination(request?.worktree?.path)
   }
+  function place(input: Input, choice: Destination | undefined) {
+    if (!choice || input.request?.worktree || choice.path === root.value) return
+    input.request = {
+      folder: '',
+      name: '',
+      prompt: '',
+      remember: false,
+      ...input.request,
+      worktree: { kind: 'existing', path: choice.path }
+    }
+  }
   async function startTerminal(input: Input, valid: () => boolean): Promise<StartSessionResult> {
     const choose = terminalChoice(input.request)
     const choice = choose ? await choose : undefined
     if (choice === null || (choose && !valid()))
       return { ok: false, failure: { kind: 'worktree-cancelled', message: m().workContexts.personal.unavailable } }
-    if (choice && !input.request?.worktree && choice.path !== root.value) {
-      input.request = {
-        folder: '',
-        name: '',
-        prompt: '',
-        remember: false,
-        ...input.request,
-        worktree: { kind: 'existing', path: choice.path }
-      }
-    }
+    place(input, choice)
     const result = await api.newSession
       .start(input)
       .catch((error: unknown) => ({ ok: false as const, failure: readableFailure(error) }))

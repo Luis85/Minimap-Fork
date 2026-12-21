@@ -1,3 +1,4 @@
+import { useStartTargetsStore } from './start-targets'
 import { defineStore } from 'pinia'
 import { reactive } from 'vue'
 import { api } from '../app/api'
@@ -73,7 +74,7 @@ interface PrDraft {
 /** Teilerfolge bleiben im Fenster am jeweiligen Entwurf. Eine unklare Sendung wird nie wiederholt. */
 export const usePrDraftsStore = defineStore('pr-drafts', () => {
   const drafts = reactive(new Map<string, PrDraft>())
-  const selected = reactive(new Map<string, string>())
+  const selected = useStartTargetsStore().selected
   function get(key: string, provider = targets.claudeChat.instanceId) {
     if (!drafts.has(key))
       drafts.set(key, {
