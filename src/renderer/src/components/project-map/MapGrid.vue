@@ -5,7 +5,8 @@
 // Ticket bleiben beim Bildlauf oben in ihrem Bereich stehen, damit jede Zeile ihre Herkunft behält.
 import { computed, nextTick, onBeforeUnmount, ref, watch } from 'vue'
 import { STAGES, type SessionStatus, type Stage } from '../../../../shared/project-map'
-import { parentId, neighbour, type Cell, type Index, type Layout } from '../../project-map/layout'
+import { edgePaths } from '../../project-map/edges'
+import { neighbour, type Cell, type Index, type Layout } from '../../project-map/layout'
 import type { MapTexts } from '../../../../shared/i18n/de/project-map'
 import MapCell from './MapCell.vue'
 
@@ -64,41 +65,16 @@ function onKey(event: KeyboardEvent): void {
 }
 
 /** Linien zwischen benachbarten Knoten der Auswahl, gerechnet aus den Kästen; nichts, solange nichts gewählt ist. */
-function connected(parent: string | undefined, header: boolean) {
-  return !!parent && !header && props.related?.has(parent)
-}
-function edgePath(from: DOMRect, to: DOMRect, box: DOMRect) {
-  if (to.left >= from.left && to.left < from.right) {
-    // Abzweigung in derselben Spalte: vom Fuß der Quelle senkrecht hinab, dann waagrecht hinein.
-    const x = from.left - box.left + 7
-    return `M${x} ${from.bottom - box.top} V${to.top + 16 - box.top} H${to.left - box.left}`
-  }
-  const x1 = from.right - box.left
-  const y1 = from.top + Math.min(from.height / 2, 18) - box.top
-  const x2 = to.left - box.left
-  const y2 = to.top + Math.min(to.height / 2, 18) - box.top
-  const mid = x2 > x1 ? (x1 + x2) / 2 : x1 + 8
-  return `M${x1} ${y1} C${mid} ${y1} ${mid} ${y2} ${x2} ${y2}`
-}
-function sourceOf(id: string) {
-  const node = props.index.byId.get(id)
-  const parent = node && parentId(node)
-  return connected(parent, props.zoom === 'in' && node?.stage === 'feature') ? parent : undefined
-}
 async function drawEdges(): Promise<void> {
   await nextTick()
   const box = root.value?.getBoundingClientRect()
   if (!box || !props.related) return void (edges.value = [])
-  const rect = (id: string) => grid.value?.querySelector(`[data-id="${CSS.escape(id)}"]`)?.getBoundingClientRect()
-  const paths: string[] = []
-  for (const id of props.related) {
-    const parent = sourceOf(id)
-    const from = parent && rect(parent)
-    const to = rect(id)
-    if (!from || !to) continue
-    paths.push(edgePath(from, to, box))
+  const rects = new Map<string, DOMRect>()
+  for (const el of grid.value?.querySelectorAll<HTMLElement>('[data-id]') ?? []) {
+    const id = el.dataset['id']
+    if (id && props.related.has(id)) rects.set(id, el.getBoundingClientRect())
   }
-  edges.value = paths
+  edges.value = edgePaths(props.index, rects, box, props.zoom)
 }
 
 /**

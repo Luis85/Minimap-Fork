@@ -1,8 +1,8 @@
 <script setup lang="ts">
-// Die Karte als Liste (projektkarte/04): derselbe Inhalt als Baumtabelle (role="treegrid") mit derselben Auswahl. Idee ›
+// Die Karte als Liste (projektkarte/05): derselbe Inhalt als Baumtabelle (role="treegrid") mit derselben Auswahl. Idee ›
 // Feature › Ticket › Session › abgezweigte Session; Worktree und Pull Request als Spalten der Session. Ein Tabstopp:
 // hoch und runter durch die Zeilen, rechts auf- oder hinein, links zu oder hinaus, Enter wählt.
-import { computed, nextTick, ref } from 'vue'
+import { computed, nextTick, ref, watch } from 'vue'
 import type { MapData, SessionStatus } from '../../../../shared/project-map'
 import { listRows } from '../../project-map/rows'
 import type { Index } from '../../project-map/layout'
@@ -21,6 +21,9 @@ const collapsed = ref(new Set<string>())
 const focused = ref<string>()
 
 const rows = computed(() => listRows(props, collapsed.value))
+watch(selected, (id) => {
+  if (id && !rows.value.some((row) => row.id === id)) collapsed.value = new Set()
+})
 const tabStop = computed(
   () => [focused.value, selected.value].find((id) => rows.value.some((row) => row.id === id)) ?? rows.value[0]?.id
 )

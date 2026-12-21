@@ -13,6 +13,8 @@ import type {
 import type { MapTexts } from '../../../shared/i18n/de/project-map'
 
 export interface Index {
+  parents: Map<string, MapNode[]>
+  children: Map<string, MapNode[]>
   byId: Map<string, MapNode>
   ideas: IdeaNode[]
   features: FeatureNode[]
@@ -31,6 +33,8 @@ const push = <T>(map: Map<string, T[]>, key: string, value: T): void => {
 
 export function indexMap(data: MapData): Index {
   const index: Index = {
+    parents: new Map(),
+    children: new Map(),
     byId: new Map(),
     ideas: [],
     features: [],
@@ -50,6 +54,14 @@ export function indexMap(data: MapData): Index {
       else push(index.sessionsOf, node.ticket, node)
     } else if (node.stage === 'worktree') index.worktreeOf.set(node.session, node)
     else index.prOf.set(node.worktree, node)
+  }
+  for (const edge of data.edges ?? []) {
+    const from = index.byId.get(edge.from)
+    const to = index.byId.get(edge.to)
+    if (from && to) {
+      push(index.parents, to.id, from)
+      push(index.children, from.id, to)
+    }
   }
   return index
 }
@@ -164,6 +176,19 @@ function appendFeature(
   add(layout, 'feature', { kind: 'node', node: feature, row: featureStart, span: row - featureStart, depth: 0 })
   return row
 }
+/** Auch abgelöste Arbeitsstände sind erreichbar, ohne eine erfundene Elternkante. */
+function appendUnlinked(data: MapData, layout: Layout, row: number) {
+  const seen = new Set<string>()
+  for (const column of Object.values(layout.cells)) {
+    for (const cell of column) if (cell.kind === 'node') seen.add(cell.node.id)
+  }
+  for (const node of data.nodes) {
+    if (node.stage !== 'worktree' && node.stage !== 'pr') continue
+    if (seen.has(node.id)) continue
+    add(layout, node.stage, { kind: 'node', node, row: row++, span: 1, depth: 0 })
+  }
+  return row
+}
 export function layoutMap(
   index: Index,
   data: MapData,
@@ -212,6 +237,7 @@ export function layoutMap(
     else add(layout, 'idea', head)
     layout.lanes.push({ id: lane.id, row: laneStart, span, needsYou, running })
   }
+  if (zoom === 'in') row = appendUnlinked(data, layout, row)
   layout.rows = row - 1
   return layout
 }
@@ -223,7 +249,7 @@ export function lineage(index: Index, id: string): { origin: MapNode[]; result: 
   const node = index.byId.get(id)
   if (!node) return { origin, result }
   const up = (current: MapNode): void => {
-    const parents = parentsOf(index, current)
+    const parents = [...parentsOf(index, current), ...(index.parents.get(current.id) ?? [])]
     for (const parent of parents) {
       if (parent.id === id || origin.includes(parent)) continue
       origin.unshift(parent)
@@ -231,7 +257,7 @@ export function lineage(index: Index, id: string): { origin: MapNode[]; result: 
     }
   }
   const down = (current: MapNode): void => {
-    for (const child of childrenOf(index, current)) {
+    for (const child of [...childrenOf(index, current), ...(index.children.get(current.id) ?? [])]) {
       if (child.id === id || result.includes(child)) continue
       result.push(child)
       down(child)
@@ -359,7 +385,7 @@ export function spokenLabel(
   return parts.filter(Boolean).join(', ')
 }
 
-/** Sessions, die dich brauchen, in der Folge der Karte (oben nach unten). */
+/** Unbekannte Anbieter bleiben unter ihrem eigenen Namen sichtbar. */
 export function providerName(texts: MapTexts, provider: string): string {
   return (Object.hasOwn(texts.provider, provider) ? texts.provider[provider] : undefined) ?? provider
 }
@@ -380,12 +406,16 @@ export function featureSummary(
   return { tickets: tickets.length, sessions, prs }
 }
 
+function nextOf(primary: MapNode[], others?: MapNode[]) {
+  return primary[0]?.id ?? others?.[0]?.id
+}
+
 /** Nachbar beim Bewegen mit Pfeilen: links Herkunft, rechts erste Folge, hoch und runter in derselben Spalte. */
 export function neighbour(index: Index, layout: Layout, id: string, key: string): string | undefined {
   const node = index.byId.get(id)
   if (!node) return undefined
-  if (key === 'ArrowLeft') return parentsOf(index, node)[0]?.id
-  if (key === 'ArrowRight') return childrenOf(index, node)[0]?.id
+  if (key === 'ArrowLeft') return nextOf(parentsOf(index, node), index.parents.get(id))
+  if (key === 'ArrowRight') return nextOf(childrenOf(index, node), index.children.get(id))
   const column = (
     node.stage === 'idea' && layout.headers.length ? layout.headers : (layout.cells[node.stage] ?? [])
   ).flatMap((cell) => (cell.kind === 'node' ? [cell.node.id] : []))

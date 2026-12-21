@@ -14,7 +14,7 @@ const props = defineProps<{ index: Index; layout: Layout; scroller: HTMLElement 
 const emit = defineEmits<{ space: [px: number] }>()
 const frame = ref({ top: 0, height: 0 })
 const fits = ref(true)
-/** Ausgeblendet oder nicht; in der App gemerkt je Ordner (Entscheidung 21), hier nur für die Sitzung. */
+/** Die Sichtbarkeit ist eine Vorliebe je Ordner (Entscheidung 21). */
 const visible = defineModel<boolean>('visible', { required: true })
 const nav = ref<HTMLElement>()
 const bars = ref<HTMLElement[]>([])

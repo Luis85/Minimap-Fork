@@ -1,5 +1,5 @@
 <script setup lang="ts">
-// Details der Auswahl (projektkarte/03): Art, Name, Status als Wort, Anbieter; darunter Herkunft (links davon) und
+// Details der Auswahl (projektkarte/04): Art, Name, Status als Wort, Anbieter; darunter Herkunft (links davon) und
 // was daraus wurde (rechts davon), jede Zeile wählt ihren Knoten. „Öffnen“ führt in die gewohnte Ansicht
 // (Session, Ticket, Board, Worktree).
 import { computed } from 'vue'

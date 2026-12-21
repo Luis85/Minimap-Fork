@@ -38,8 +38,11 @@ const scroller = ref<HTMLElement>()
 const opener = ref<HTMLButtonElement>()
 const overviewSpace = ref(24)
 const showOverview = computed(() => !list.value && !!store.data.nodes.length)
-const canOpen = computed(() => node.value && node.value.stage !== 'idea' && node.value.stage !== 'pr')
-const product = computed(() => node.value?.stage === 'feature' || node.value?.stage === 'ticket')
+const synthetic = computed(() => node.value?.id.startsWith('group:'))
+const canOpen = computed(
+  () => node.value && !synthetic.value && node.value.stage !== 'idea' && node.value.stage !== 'pr'
+)
+const product = computed(() => !synthetic.value && (node.value?.stage === 'feature' || node.value?.stage === 'ticket'))
 const empty = computed(() => !store.data.nodes.length)
 const status = computed(() => (store.state === 'ready' ? t.value.empty : t.value[store.state]))
 function refresh() {

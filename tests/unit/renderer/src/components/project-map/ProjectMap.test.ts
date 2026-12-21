@@ -107,3 +107,47 @@ it('faltet 150 Sessions auf 24 Bahnen stabil auf höchstens drei je Ticket', () 
   expect(layout.cells.session?.filter((c) => c.kind === 'node')).toHaveLength(72)
   expect(lineage(index, 's149').origin.map((n) => n.stage)).toEqual(['idea', 'feature', 'ticket'])
 })
+
+it('folgt im Raster Herkunft und Folgen und erreicht jede Spalte mit einem Tabstopp', async () => {
+  const w = await setup()
+  await w.get('.project-map').trigger('keydown', { key: '+' })
+  const key = async (value: string) => {
+    await w.get('.map-cells').trigger('keydown', { key: value })
+    await flushPromises()
+  }
+  const tab = () => w.get('.node[tabindex="0"]').attributes('data-id')
+  expect(tab()).toBe('i')
+  await key('ArrowRight')
+  expect(tab()).toBe('a')
+  await key('ArrowRight')
+  expect(tab()).toBe('a/1')
+  await key('ArrowRight')
+  expect(tab()).toBe('s')
+  await key('ArrowDown')
+  expect(tab()).toBe('f')
+  await key('ArrowLeft')
+  expect(tab()).toBe('s')
+  await key('Enter')
+  expect(w.get('.map-details').text()).toContain('Eins')
+  expect(w.findAll('.node[tabindex="0"]')).toHaveLength(1)
+  for (const node of w.findAll('.node')) expect(node.attributes('aria-label')).toBeTruthy()
+  await key('Escape')
+  expect(w.find('.map-details').exists()).toBe(false)
+  await key('-')
+  expect(w.findAll('.node[tabindex="0"]')).toHaveLength(1)
+})
+
+it('hält Verweise auf abgelöste Pull Requests ohne zweiten Knoten sichtbar', () => {
+  const data = sample()
+  data.nodes.push({ id: 'extra', stage: 'pr', worktree: '', number: 9, state: 'open', title: 'Alt', asOf: '10:23' })
+  data.edges = [
+    { from: 'a/1', to: 'extra', source: 'sessions' },
+    { from: 'a/1', to: 'extra', source: 'branch' }
+  ]
+  const index = indexMap(data)
+  expect(lineage(index, 'a').result.filter((n) => n.id === 'extra')).toHaveLength(1)
+  expect(lineage(index, 'extra').origin.map((n) => n.id)).toEqual(['i', 'a', 'a/1'])
+  expect(
+    layoutMap(index, data, 'in', '').cells.pr?.filter((c) => c.kind === 'node' && c.node.id === 'extra')
+  ).toHaveLength(1)
+})
