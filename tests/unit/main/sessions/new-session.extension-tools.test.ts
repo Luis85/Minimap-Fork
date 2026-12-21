@@ -6,6 +6,7 @@
 import { describe, expect, it, vi } from 'vitest'
 import type { ImplOf } from '@src/shared/capabilities'
 import { EXTENSION_ALLOWED_TOOLS } from '@src/shared/extension-tools/tools'
+import { STUDIO_ALLOWED_TOOLS } from '@src/shared/studio/studio-tool'
 import type { WindowConnection as Page } from '@src/main/ports/connection'
 import { startNewSession } from '@src/main/sessions/new-session'
 import { sid } from '@tests/fakes/session-id'
@@ -32,12 +33,20 @@ function started() {
         : undefined
   }))
   const none = async () => ({ value: undefined })
-  // Wie `Capabilities.all` mit einer Probe als einzigem Anbieter.
-  const capabilities = { all: () => [{ start, bind: none, cancel: none, wake: none }] }
-  const studioTool = {
-    start: vi.fn(async () => ({ config: '/daten/studio-tool/k.json', bind: vi.fn(), cancel: vi.fn() }))
+  // Wie das Studio (erweiterungen/36): nur für Starts aus dem Studio.
+  const studio: ImplOf<'session-tools', 'main'>['start'] = async ({ start }) => ({
+    value: start.studio
+      ? { server: 'studio', config: '/daten/studio-tool/k.json', allowedTools: [...STUDIO_ALLOWED_TOOLS] }
+      : undefined
+  })
+  // Wie `Capabilities.all` mit dem Studio und der Probe als Anbietern.
+  const capabilities = {
+    all: () => [
+      { start: studio, bind: none, cancel: none, wake: none },
+      { start, bind: none, cancel: none, wake: none }
+    ]
   }
-  const deps = { ...dependencies(runClaude, async () => session), capabilities, studioTool }
+  const deps = { ...dependencies(runClaude, async () => session), sessionTools: capabilities }
   const launch = async (request: Parameters<typeof startNewSession>[2]) => {
     const owner = { ...fakePage(pageId()), isClosed: () => false } as Page
     const result = await startNewSession(deps, folder, request, owner)

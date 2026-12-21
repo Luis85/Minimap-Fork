@@ -8,7 +8,7 @@ import { describe, expect, it, vi } from 'vitest'
 import { absolutePath } from '@src/shared/brands'
 import type { ImplOf } from '@src/shared/capabilities'
 import { sessionToolArguments } from '@src/shared/claude/claude-cli'
-import { sessionToolsFor, startTools } from '@src/main/sessions/start-tools'
+import { sessionToolsFor, sessionToolsWith, startTools, wakeSessionTools } from '@src/main/sessions/start-tools'
 import { sid } from '@tests/fakes/session-id'
 
 type Provider = ImplOf<'session-tools', 'main'>
@@ -39,7 +39,7 @@ describe('session-tools beim Start (erweiterungen/32)', () => {
     const first = probe('erste')
     const second = probe('zweite')
     const capabilities = registered(['a', first], ['b', second])
-    const tools = await startTools({ capabilities }, place, {
+    const tools = await startTools({ sessionTools: capabilities }, place, {
       folder: '',
       extension: { id: 'zaehler', place: 'folder' }
     })
@@ -82,12 +82,29 @@ describe('session-tools beim Start (erweiterungen/32)', () => {
     const first = probe('erste')
     const second = probe('zweite')
     const capabilities = registered(['a', first], ['b', second])
-    const tools = await startTools({ capabilities }, place, { folder: '' })
+    const tools = await startTools({ sessionTools: capabilities }, place, { folder: '' })
     tools.bind(session)
     tools.cancel()
     await vi.waitFor(() => expect(second.cancel).toHaveBeenCalled())
     expect(first.bind).toHaveBeenCalledWith({ config: first.config, sessionId: session })
     expect(second.bind).toHaveBeenCalledWith({ config: second.config, sessionId: session })
     expect(first.cancel).toHaveBeenCalledWith({ config: first.config })
+  })
+
+  it('wake erreicht jeden Anbieter vor dem Fortsetzen; einer, der wirft, hält die anderen nicht auf (36)', async () => {
+    const first = probe('erste')
+    const second = probe('zweite')
+    first.wake.mockRejectedValue(new Error('kaputt'))
+    await wakeSessionTools(registered(['a', first], ['b', second]), session)
+    expect(first.wake).toHaveBeenCalledWith({ sessionId: session })
+    expect(second.wake).toHaveBeenCalledWith({ sessionId: session })
+    await expect(wakeSessionTools(undefined, session)).resolves.toBeUndefined()
+  })
+
+  it('sessionToolsWith stellt einen Anbieter vor die des Registers (Studio, bis es selbst anbietet)', () => {
+    const studio = probe('studio')
+    const other = probe('andere')
+    expect(sessionToolsWith(studio, registered(['b', other])).all('session-tools')).toEqual([studio, other])
+    expect(sessionToolsWith(studio, undefined).all('session-tools')).toEqual([studio])
   })
 })

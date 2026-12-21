@@ -137,7 +137,7 @@ function build(parts: AppParts, shell: AppShell<AppIpcEvent>, failure: StartFail
   const eventJournal = own(parts.eventJournal(appFiles.file('events'), log.error))
   const { events, ownEvents, liveEvents, localEvents } = createEvents(scopeOf, log.error, eventJournal)
   // Sessions und Fenster entstehen weiter unten; die Quellen fragen sie erst beim Öffnen (design-studio/11).
-  const later = () => ({ sessions, registry })
+  const later = () => ({ sessions, registry, capabilities })
   // Die Gäste gehören dem Kern (erweiterungen/30): Die Chat-Vorschau läuft ohne Studio, das Studio meldet sich an.
   const guests = own(createGuests({ parts, watcher, log, appData, scopeOf }))
   const studio = createAppStudio({ own, parts, appFiles, files, log, appData, scopeOf, platform, cli, guests }, later)
@@ -250,7 +250,7 @@ function build(parts: AppParts, shell: AppShell<AppIpcEvent>, failure: StartFail
       onFocus: (listener) => shell.on('browser-window-focus', listener),
       log
     },
-    { files, dialog, scopeOf, wake: studio.studioTool.wake, directTerminalOf: session.directTerminalOf }
+    { files, dialog, scopeOf, wake: studio.sessionTools.wake, directTerminalOf: session.directTerminalOf }
   )
   own(sessions)
   const chat = registeredChat(providers, nativeProvider.id, policy.allows)

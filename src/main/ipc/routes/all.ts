@@ -46,6 +46,7 @@ import { routeCosts } from './costs'
 import { disposeAll } from '../../lifecycle'
 import { orderedMainPlugins, type PluginPorts } from '../plugins'
 import type { Capabilities } from '../plugins/capabilities'
+import type { SessionToolsRegister } from '../../sessions'
 import type { GitInternals } from '../plugins/git/service'
 import type { PluginContributions } from '../plugins/contributions'
 import type { ExtensionToolAnswers } from '../plugins/extension-tool-answers'
@@ -229,6 +230,11 @@ export interface RouteDependencies extends ImportSources {
   contributions?: Pick<PluginContributions, 'add' | 'runningWorkOf' | 'ownSessions'>
   /** Die Fähigkeiten des Kerns mit ihren Anbietern (erweiterungen/26), etwa die Zustellung für den Workflow. */
   capabilities?: Pick<Capabilities, 'add' | 'get' | 'all'>
+  /**
+   * Die Anbieter von Werkzeugsätzen für Sessions (`session-tools`, erweiterungen/32 und 36): das Register, davor das
+   * Studio-Werkzeug, solange der Kern es baut (`sessionToolsWith`). Start, Inbox und Autopilot lesen nur diese.
+   */
+  sessionTools: SessionToolsRegister
 }
 
 /** Meldet alle Routen an. Der Abbau meldet sie wieder ab (architecture/64). */

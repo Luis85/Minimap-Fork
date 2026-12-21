@@ -47,6 +47,7 @@ export function allRoutes(parts: Record<string, unknown> = {}) {
       // `events_since` schließt sich beim Zusammenbau an (architecture/126); Grants hat die Erweiterungs-Entwicklung.
       extensionToolAnswers: { connectEvents: () => {} },
       quitting: () => false,
+      sessionTools: { all: () => [] },
       ...parts
     } as unknown as RouteDependencies)
     onTestFinished(() => routes.dispose())

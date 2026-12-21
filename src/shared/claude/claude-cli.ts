@@ -8,7 +8,6 @@ import { sessionIdFrom } from '../brands'
 import type { Failure } from '../failure'
 import type { Messages } from '../i18n'
 import type { AttachId, ListedAgent, ShellResult, StartInput } from '../sessions/provider-io'
-import { studioStartArguments } from '../studio/studio-tool'
 
 export type { AttachId, ListedAgent, ShellResult, StartInput } from '../sessions/provider-io'
 import { stripVTControlCharacters } from '../terminal/vt-control'
@@ -107,8 +106,8 @@ export function sessionToolArguments(configs: StartInput['toolConfigs']): string
 }
 
 /**
- * Argumente für `claude --bg`. Ohne Wahl fehlt der Schalter. Mit `mcpConfig` nur der Server „studio“, sonst die
- * Werkzeugsätze aus `toolConfigs` (etwa „extensions“, erweiterungen/17 und 32); ohne beide kein MCP-Schalter.
+ * Argumente für `claude --bg`. Ohne Wahl fehlt der Schalter. Die Werkzeugsätze aus `toolConfigs` („studio“,
+ * „extensions“; erweiterungen/17, 32 und 36); ohne sie kein MCP-Schalter.
  */
 export function newSessionArguments(input: StartInput): string[] {
   // Ein Nullzeichen passt in keinen Befehl.
@@ -122,9 +121,8 @@ export function newSessionArguments(input: StartInput): string[] {
     ...option('--permission-mode', input.permissionMode),
     // `-n` in der Langform: Mit „=“ gilt auch ein Name mit „-“ am Anfang als Name.
     ...option('--name', clean(input.name).trim()),
-    // Nur beim ersten Start einer Session aus dem Studio; Fortsetzen geht ohne (Spike 06 §2.3).
-    ...(input.mcpConfig ? studioStartArguments(input.mcpConfig) : []),
-    ...(input.mcpConfig ? [] : sessionToolArguments(input.toolConfigs)),
+    // Nur beim ersten Start, etwa aus dem Studio („studio“); Fortsetzen geht ohne (Spike 06 §2.3).
+    ...sessionToolArguments(input.toolConfigs),
     // Arbeitsstand-Zugang (Ticket 69): nur dazu, ohne `--strict-mcp-config`; die Server des Nutzers bleiben.
     ...option('--mcp-config', input.workContextConfig)
   ]

@@ -130,7 +130,10 @@ const ALLOWED: { readonly [id: string]: readonly Allowed[] } = {
     { member: 'providers', reason: 'Instanzen der Anbieter; Provider-Port schließt Q21 aus.' },
     { member: 'platform', reason: 'Plattform der App für Pfade; Innenleben des Kerns.' },
     { member: 'terminals', reason: 'Leasing und Anhängen von PTYs; PTY schließt Q21 aus.' },
-    { member: 'studioTool', reason: 'Token des Studio-Werkzeugs vor dem Fortsetzen; Innenleben des Kerns.' },
+    {
+      member: 'sessionTools',
+      reason: 'Werkzeugsätze vor dem Fortsetzen auffrischen (Token des Studios); Innenleben des Kerns.'
+    },
     { member: 'list', reason: 'Sessions mit Verlauf; die API v1 liest Sessions nur als Liste.' },
     { member: 'registry', reason: 'Fenster und Aufmerksamkeit je Ordner; die API v1 kennt keine Fenster.' },
     { member: 'scopes', reason: 'Bereich je Verbindung (`scopeOf`) für Abos der Seite.' },

@@ -300,3 +300,10 @@ Wie im Plan von 19 (`scripts/measure/measure-start.mjs`), nur mit diesen Abweich
 ## Comments
 
 2026-12-18: Aus 30 abgespalten (Schritte 4–9 des Plans), Review der Pläne eingearbeitet (Entscheidungen des Nutzers, siehe spec.md Nachtrag).
+
+2026-12-21 (Lauf PR #289, Subagent): Erster Teilschritt aus Schritt 2 („`session-tools`“), kein Kriterium angehakt; das Ticket bleibt offen.
+- Das Studio-Werkzeug ist ein Anbieter von `session-tools` (`studioSessionTools`, `src/main/studio/session-tools.ts`): `start` nur mit `start.studio`, `bind`/`cancel` finden den offenen Start an seiner Datei, `wake` gibt das neue Token. Der Sonderweg `StartInput.mcpConfig` und `studioStartArguments` fällt; die Schalter baut `sessionToolArguments` aus `STUDIO_ALLOWED_TOOLS`, Zeichen für Zeichen wie vorher (Tests `new-session.studio-tool.test.ts`, `claude-cli.test.ts`).
+- Die drei Leser im Kern fragen nur noch das Register: Start (`StartToolParts.sessionTools`), Fortsetzen (`wake: studio.sessionTools.wake` in `compose.ts`) und Inbox (`core.sessionTools`, `wakeSessionTools`; `ALLOWED` nennt `sessionTools` statt `studioTool`).
+- Weil das Studio noch keine Kern-Erweiterung ist (die vierte Sperre des Registers lässt `session-tools` nur aus Kern-IDs zu), stellt `createAppStudio` es mit `sessionToolsWith` vor die Anbieter des Registers. Schritt 3 ersetzt das durch `capabilities: { 'session-tools': … }` im Haupt-Teil und `sessionTools: capabilities` in `compose.ts`; dann bekommt eine Session nach dem Abschalten keinen Grant mehr (Kriterium 4).
+- Lokal grün: `tsc` für node und e2e, Vitest `node` (sessions, studio, ipc, app, autopilot, local-agent, shared/claude, shared/studio: 333 Dateien), Lint-Tests `core-glieder` und `typenpaket`, ESLint der geänderten Dateien, `quality:static` ohne neuen Befund.
+- Offen: Schritte 1 und 3 bis 8 und der Rest von 2 (`visual-check`, `ticketHints`, `pageAside`, `studio-menu-commands`), `RouteDependencies.browser` → `guests` (aus 30).
