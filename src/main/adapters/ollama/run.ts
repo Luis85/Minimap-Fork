@@ -33,6 +33,10 @@ export const STEP_LIMIT = 25
  */
 const WINDOW_FULL = 0.85
 
+/** Dieselbe Grenze wie bei Claude und Codex: so viel Überlegung je Lauf hält das Journal, der Rest fällt weg. */
+const REASONING_LIMIT = 256 * 1024
+const REASONING_CHUNK = 100000
+
 type RunEvent = Extract<NativeEvent, { runId: unknown }>
 type DistributiveOmit<T, K extends PropertyKey> = T extends unknown ? Omit<T, K> : never
 export type RunBody = DistributiveOmit<RunEvent, 'sessionId' | 'sequence' | 'runId'>
@@ -85,7 +89,7 @@ function failureOf(reason: OllamaReason, setup: RunSetup, progress: Progress): N
   return failures[reason] ?? 'failed'
 }
 
-async function round(setup: RunSetup, tools: readonly OllamaTool[]) {
+async function round(setup: RunSetup, progress: Progress) {
   const { context, emit } = setup
   let text = ''
   let thinking = ''
@@ -102,7 +106,7 @@ async function round(setup: RunSetup, tools: readonly OllamaTool[]) {
     {
       model: setup.model.name,
       messages,
-      ...(tools.length && { tools: [...tools] }),
+      ...(progress.tools.length && { tools: [...progress.tools] }),
       // Nur an Modelle mit `thinking`: Sonst lehnt Ollama mit 400 ab (Befund §4). Aus ist die Vorgabe (G20).
       ...(setup.model.thinking && { think: setup.think }),
       contextLength: setup.contextLength
@@ -114,7 +118,9 @@ async function round(setup: RunSetup, tools: readonly OllamaTool[]) {
         thinking += part.text
         if (!pondering) ponder('')
         pondering = true
-        ponder(part.text)
+        const kept = part.text.slice(0, Math.max(0, REASONING_LIMIT - progress.pondered))
+        progress.pondered += kept.length
+        for (let i = 0; i < kept.length; i += REASONING_CHUNK) ponder(kept.slice(i, i + REASONING_CHUNK))
         return
       }
       settle()
@@ -181,6 +187,8 @@ interface Progress {
   steps: number
   /** Ob der Server in diesem Lauf schon antwortete. */
   answered: boolean
+  /** Gemeldete Zeichen der Überlegung in diesem Lauf, über alle Runden (`REASONING_LIMIT`). */
+  pondered: number
 }
 
 /** Die Aufrufe einer Antwort. Jeder bekommt eine Antwort, auch ein nicht ausgeführter: So bleibt der Kontext für
@@ -249,7 +257,7 @@ function brokenOff(
 /** Eine Runde: Antwort des Modells, Verbrauch, Werkzeuge. Ein Ende, oder `undefined` für die nächste Runde. */
 async function nextRound(setup: RunSetup, progress: Progress): Promise<RunEnd | undefined> {
   if (setup.signal.aborted) return { kind: 'interrupted' }
-  const { reply, calls } = await round(setup, progress.tools)
+  const { reply, calls } = await round(setup, progress)
   if ('reason' in reply) return brokenOff(setup, progress, reply.reason, calls)
   progress.answered = true
   // Ohne Verdichtung (G7): Voll ist voll, auch wenn die Antwort noch fertig wurde; ihre Aufrufe laufen nicht mehr.
@@ -273,7 +281,8 @@ export async function runLoop(setup: RunSetup, prompt: string): Promise<RunEnd> 
     offered: new Set(tools.map((tool) => tool.name)),
     usage: { input: 0, output: 0 },
     steps: 0,
-    answered: false
+    answered: false,
+    pondered: 0
   }
   setup.context.messages.push({ role: 'user', content: prompt })
   let end: RunEnd | undefined
