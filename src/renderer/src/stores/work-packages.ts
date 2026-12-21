@@ -142,7 +142,8 @@ export const useWorkPackagesStore = defineStore('work-packages', () => {
     return !!savedPr.value
   }
 
-  function validTickets(paths: string[]) {
+  function validTickets(paths: string[], target: string) {
+    if (!paths.length) return !!target && enabled.value
     return (
       paths.length <= LINK_LIMITS.links &&
       paths.every((path) => validRef('ticket', path) && path.length <= LINK_LIMITS.ref)
@@ -150,7 +151,7 @@ export const useWorkPackagesStore = defineStore('work-packages', () => {
   }
   async function plan(title: string, target: string, selected: string[]): Promise<PendingPackage | undefined> {
     const paths = [...new Set(selected)]
-    if ((!paths.length && (!target || !enabled.value)) || !validTickets(paths)) return
+    if (!validTickets(paths, target)) return
     if (!(await load())) return
     const current = targets.value.find((row) => row.id === target)
     if (target && !current) return
