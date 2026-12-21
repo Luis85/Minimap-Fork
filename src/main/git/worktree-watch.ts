@@ -161,14 +161,8 @@ async function readWorktrees(
     changed[entry.path] = listed ?? last[entry.path] ?? []
     const feature = await featureCommits(entry, { owner, folder, base }, commits)
     if (feature) committed[entry.path] = feature
-    const view: WorktreeView = {
-      path: entry.path,
-      branch: entry.branch,
-      base,
-      owner,
-      state,
-      since: since[at]!
-    }
+    const { path, branch } = entry
+    const view: WorktreeView = { path, branch, base, owner, state, since: since[at]! }
     return withExtras(view, {
       automaticBranch: known.automaticBranch,
       behind: await behindOf(entry, base, state, inputs),

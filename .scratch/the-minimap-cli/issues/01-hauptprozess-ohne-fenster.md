@@ -32,3 +32,7 @@ Plan: [always-on-agents/specs/rechneruebergreifend.md](../../always-on-agents/sp
 2026-12-21: Gebaut in Welle 1 (42ccb99cb), gemeinsame Prüfung in [PR 296](https://github.com/MichaelKayos/Minimap/pull/296). Windows x64, Electron 45.7.0 mit Fake-Claude im leeren Test-Repo nach 30 s ohne Sessions: 182,8 MiB Arbeitssatz, 128,4 MiB privat. Zweiter Prozess mit --check abgewiesen (Exitcode 8).
 
 Erste Integrationsläufe: [Schnellprüfung](https://github.com/MichaelKayos/Minimap/actions/runs/50772290630/job/156677706049) meldete „Unused type exports: SyncResult“, [Typprüfung](https://github.com/MichaelKayos/Minimap/actions/runs/50773286897/job/156681020074) „cleanup.test.ts(13,3): error TS2532: Object is possibly undefined“. Beides korrigiert. Windows-E2E abgebrochen nach Zeitüberschreitungen. Der Einzeltest mcp-endpunkt-endet-mit-der-app scheitert auch auf der unveränderten Basis d41ea2072 mit „Test timeout of 45000ms exceeded“.
+
+2026-12-21: [Linux-Probe ohne Display](https://github.com/MichaelKayos/Minimap/actions/runs/50774145743/job/156685194262) mit Fake-Claude im leeren Test-Repo bestanden. Hauptprozess ohne Sessions nach 5 s bei 198164 KiB RSS. SIGINT beendet ihn mit Exitcode 0. Die persönliche Bestätigung nach Q115 bleibt offen.
+
+2026-12-21: [Unit-Tests](https://github.com/MichaelKayos/Minimap/actions/runs/50774145743/job/156685194267) meldeten ci-workflows.test.ts: Die erwartete Liste der Build-Schritte enthielt die neue Linux-Probe noch nicht. Die Liste wurde ergänzt.

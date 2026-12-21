@@ -8,6 +8,10 @@ import type { StartCause } from '../../autopilot/unattended-start'
 
 export const autopilot = {
   name: 'Autopilot',
+  headlessNote: (marker: string) =>
+    'Du arbeitest ohne Fenster. Bei einer offenen Frage warte nicht. Schreibe im Ticket unter ## Comments eine neue Zeile mit ' +
+    marker +
+    ' und der Frage. Committe und pushe, öffne oder ergänze den Draft-PR mit der Frage und beende den Lauf.',
   remoteClaim: 'Auf anderem Rechner',
   runningHeadless: 'läuft ohne Fenster',
   syncProblem: { offline: 'offline', dirty: 'ungespeicherte Änderungen', diverged: 'auseinandergelaufen' },

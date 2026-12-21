@@ -46,6 +46,13 @@ it('behält Änderungen und entfernt nach Squash nur den Worktree, nie das Ziel 
         end: async () => 'failed'
       }
     )
+  // Selbst ein sauberer, gemergter Worktree gehört ohne Herkunftsnachweis dem Nutzer.
+  expect(await clean()).toBe(false)
+  memory.remember(repo, path, {
+    owner: { kind: 'ticket', feature: 'f', number: '01' },
+    base: 'main',
+    automaticBranch: branch
+  })
   await writeFile(path + '/neu', 'lokal')
   expect(await clean()).toBe(false)
   await rm(path + '/neu')

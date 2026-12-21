@@ -30,3 +30,5 @@ Plan: [specs/rechneruebergreifend.md](../specs/rechneruebergreifend.md), Q90, Q9
 2026-12-21: Gebaut in Welle 2 (f33bef9ac), gemeinsame Prüfung in [PR 296](https://github.com/MichaelKayos/Minimap/pull/296).
 
 Erste Integrationsläufe: [Schnellprüfung](https://github.com/MichaelKayos/Minimap/actions/runs/50772290630/job/156677706049) meldete „Unused type exports: SyncResult“, [Typprüfung](https://github.com/MichaelKayos/Minimap/actions/runs/50773286897/job/156681020074) „cleanup.test.ts(13,3): error TS2532: Object is possibly undefined“. Beides korrigiert. Windows-E2E abgebrochen nach Zeitüberschreitungen. Der Einzeltest mcp-endpunkt-endet-mit-der-app scheitert auch auf der unveränderten Basis d41ea2072 mit „Test timeout of 45000ms exceeded“.
+
+2026-12-21: [Unit-Tests](https://github.com/MichaelKayos/Minimap/actions/runs/50774145743/job/156685194352) meldeten feste-texte.test.ts: „Du arbeitest ohne Fenster“ stand außerhalb des Katalogs. Den Hinweis in beide Kataloge verschoben.

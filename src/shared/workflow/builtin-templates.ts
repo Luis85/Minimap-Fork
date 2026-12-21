@@ -261,13 +261,7 @@ interface AutoParts {
 
 /** Auch eigene Vorlagen bekommen den Hinweis, wenn niemand im Fenster antworten kann (Q99). */
 export function headlessNote(language: Language) {
-  return language === 'de'
-    ? 'Du arbeitest ohne Fenster. Bei einer offenen Frage warte nicht. Schreibe im Ticket unter ## Comments eine neue Zeile mit ' +
-        QUESTION_LINE +
-        ' und der Frage. Committe und pushe, öffne oder ergänze den Draft-PR mit der Frage und beende den Lauf.'
-    : 'You are running without a window. If a question remains, do not wait. In the ticket under ## Comments write a new line starting with ' +
-        QUESTION_LINE +
-        ' (exactly these words) followed by the question. Commit and push, open or update the draft PR with the question and end the run.'
+  return messagesFor(language).autopilot.headlessNote(QUESTION_LINE)
 }
 
 const autoParts: Record<Language, AutoParts> = {
