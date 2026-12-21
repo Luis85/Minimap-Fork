@@ -27,7 +27,9 @@ const model = quizModelOf(content)!
 const frame = quickFrameOf(content)!
 const hinted = (id: string) => content.items.some((each) => each.id === id && each.hint !== undefined)
 
-function itemOf(state: QuizRunState): FrameItem {
+const timeLimit = { minutes: 10, extendMinutes: 5 }
+
+function itemOf(state: QuizRunState, timed = false): FrameItem {
   return {
     interactionId: 'i28',
     version: 1,
@@ -37,27 +39,30 @@ function itemOf(state: QuizRunState): FrameItem {
     purpose: 'quiz',
     question: frame.question,
     quiz: frame.quiz!,
-    quizRun: quizRunView(content, model, state)
+    quizRun: timed
+      ? quizRunView({ ...content, timeLimit }, model, state, Date.now())
+      : quizRunView(content, model, state)
   }
 }
 
-function mount({ slow = false } = {}) {
+function mount({ slow = false, timed = false } = {}) {
   let state: QuizRunState = {}
   const api = createFakeApi()
   api.answer(interactions.quiz, async ({ action }) => {
     // Langsamer Hauptprozess: Die Antwort kommt erst, wenn schon die nächste Eingabe da ist.
     if (slow) await new Promise((done) => setTimeout(done, 5))
-    const next = applyQuizAction(model, state, action, hinted)
+    const context = timed ? { now: Date.now(), timeLimit } : {}
+    const next = applyQuizAction(model, state, action, hinted, context)
     if ('reason' in next) return next
     state = next.run
-    return itemOf(state)
+    return itemOf(state, timed)
   })
   const Host = defineComponent(() => {
     const store = useInteractionsStore()
     return () => (store.items[0] ? h(QuickBlock, { item: store.items[0], block: 'quiz' }) : null)
   })
   const mounted = mountWithApp(Host, { api, attach: true })
-  useInteractionsStore().items = [itemOf(state)]
+  useInteractionsStore().items = [itemOf(state, timed)]
   return mounted
 }
 
@@ -172,5 +177,24 @@ describe('Baustein quiz: Selbsttest und Wiederholung', () => {
       'Versuch 2 · Wiederholung von Versuch 1 · 1 von 1 Punkt · Bestanden'
     ])
     expect(mounted.api.interactions.send).not.toHaveBeenCalled()
+  })
+})
+
+describe('Baustein quiz: Selbsttest mit Zeitgrenze', () => {
+  it('zeigt neben der Zeit die Aufgabe und danach die Übersicht', async () => {
+    const mounted = mount({ timed: true })
+    const { wrapper } = mounted
+    await startIn(mounted, 'Selbsttest')
+    expect(wrapper.get('[data-test="block-quiz"]').attributes('data-stage')).toBe('task')
+    expect(wrapper.get('[data-test="quiz-time-left"]').text()).toBe('Noch 10 Min.')
+    expect(wrapper.find('[data-test="quiz-task"]').exists()).toBe(true)
+    await pick(mounted, 'Der Agent hat noch kein Ergebnis.')
+    await click(mounted, '[data-test="quiz-main"]')
+    await click(mounted, '[data-test="quiz-main"]')
+    await type(mounted, 'mcp')
+    await click(mounted, '[data-test="quiz-main"]')
+    expect(wrapper.get('[data-test="block-quiz"]').attributes('data-stage')).toBe('review')
+    expect(wrapper.find('[data-test="quiz-time-left"]').exists()).toBe(true)
+    expect(wrapper.find('[data-test="quiz-review"]').exists()).toBe(true)
   })
 })
