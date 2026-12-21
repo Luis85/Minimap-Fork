@@ -4,26 +4,29 @@
  * Grund, warum eine Aktion nicht ankam; darunter die Folgeaktion, die der Gast vorschlägt, mit „Bestätigen“.
  * Ein Bericht, der nur informiert (Ticket 50), hat keine Antwort und darum keine Vorschau.
  */
+import { computed } from 'vue'
 import { useMessages } from '../../composables/use-i18n'
+import { problemWordOf, type SendProblem } from '../../interactions/frame-words'
 
-defineProps<{
+const props = defineProps<{
   answered: boolean
   recipient: string
   preview: { test: string; text: string }
-  problem: string | undefined
+  problem: SendProblem | undefined
   request: string | undefined
   locked: boolean
 }>()
 defineEmits<{ confirm: [event: Event] }>()
 
 const t = useMessages()
+const problemWord = computed(() => props.problem && problemWordOf(props.problem, t.value.interactions))
 </script>
 
 <template>
   <div v-if="answered" class="preview" :aria-label="t.interactions.preview" role="group">
     <span class="preview-label" data-test="recipient">{{ recipient }}</span>
     <span class="preview-value" :data-test="preview.test">{{ preview.text }}</span>
-    <span v-if="problem" class="problem" role="alert">{{ problem }}</span>
+    <span v-if="problem" class="problem" role="alert">{{ problemWord }}</span>
   </div>
   <div v-if="request" class="preview" :aria-label="t.interactions.request" role="group">
     <span class="preview-label">{{ t.interactions.request }}</span>

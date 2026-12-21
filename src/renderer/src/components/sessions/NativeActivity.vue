@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
-import { entryInside, isRelativeInside, pathPlatformFor } from '../../../../shared/path-containment'
+import { pathPlatformFor } from '../../../../shared/path-containment'
 import { api } from '../../app/api'
 import { useOpenFile } from '../../composables/use-open-file'
 import { useEnvironmentStore } from '../../stores/environment'
@@ -9,7 +9,7 @@ import NativeToolOutput from './NativeToolOutput.vue'
 import NativeNewSession from './NativeNewSession.vue'
 import NativeActivityNotice from './NativeActivityNotice.vue'
 import type { NativeEvent } from '../../../../shared/sessions/native-session'
-import { activityNotice } from '../../sessions/native-activity'
+import { activityNotice, toolOutputsOf, toolPathOf } from '../../sessions/native-activity'
 import { useMessages } from '../../composables/use-i18n'
 import { firstChangedLine, outputEvidence, type ReviewTarget } from '../../sessions/native-review-targets'
 import { languageName, languageOf } from '../../preview/language'
@@ -43,14 +43,7 @@ const t = computed(() => messages.value.nativeChat)
 const tool = computed(() => (props.event.kind === 'tool' ? props.event.tool : undefined))
 const preview = useOpenFile()
 const environment = useEnvironmentStore()
-const path = computed(() => {
-  const item = tool.value
-  const target = item?.previewPath ?? (item?.action === 'file' ? item.target : undefined)
-  const root = environment.environment?.path
-  if (!root || !target || !item?.cwd || item.change === 'deleted') return undefined
-  const absolute = isRelativeInside(target) ? item.cwd + '/' + target : target
-  return entryInside(root, absolute, pathPlatformFor(api.host.id))
-})
+const path = computed(() => toolPathOf(tool.value, environment.environment?.path, pathPlatformFor(api.host.id)))
 const output = computed(() => tool.value?.output?.text)
 // `copied` gilt für die ganze Zeile; „Kopiert“ steht nur an dem Teil, der kopiert wurde.
 const lastCopied = ref<'output' | 'diff'>()
@@ -59,14 +52,7 @@ function copy(part: 'output' | 'diff', text: string) {
   lastCopied.value = part
   emit('copy', text)
 }
-/** Ausgabe und Diff des Werkzeugs, nur die vorhandenen, in dieser Reihenfolge. */
-const outputs = computed(() => {
-  const list: { part: 'output' | 'diff'; props: { text: string; label?: string } }[] = []
-  if (output.value) list.push({ part: 'output', props: { text: output.value } })
-  const diff = tool.value?.diff
-  if (diff) list.push({ part: 'diff', props: { text: diff.text, label: messages.value.nativeExecution.copyDiff } })
-  return list
-})
+const outputs = computed(() => toolOutputsOf(tool.value, messages.value.nativeExecution.copyDiff))
 const failed = computed(() => tool.value?.status === 'failed' || !!tool.value?.exitCode)
 const reviewable = computed(() => tool.value?.action === 'file' && !!tool.value.target)
 // Die erste geänderte Zeile öffnet das vorhandene Review dort; ohne lesbaren Hunk öffnet es am Anfang.
