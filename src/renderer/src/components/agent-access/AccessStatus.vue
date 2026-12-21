@@ -8,7 +8,8 @@
  */
 import { computed, useId, watch } from 'vue'
 import type { WindowGrant } from '../../../../shared/agent-api/access-overview'
-import { accessAnnouncement, askingWord, statusWord, wordParts } from '../../agent-access/access-view'
+import { endButtonNear, useAccessRefocus } from '../../agent-access/access-focus'
+import { accessAnnouncement, askingWord, shownGrants, statusWord, wordParts } from '../../agent-access/access-view'
 import { announce } from '../../composables/use-announcer'
 import { useFollowers } from '../../composables/use-followers'
 import { useMessages } from '../../composables/use-i18n'
@@ -44,13 +45,26 @@ const label = computed(() =>
   [t.value.agentAccess.list.title, word.value?.text, word.value?.more].filter(Boolean).join(' · ')
 )
 const folder = computed(() => environments.environment?.name ?? '')
+const listFailure = computed(() => (store.failure?.where === 'list' ? store.failure.text : undefined))
 
 function showRequest(): void {
   document.querySelector<HTMLElement>('[data-access-request]')?.focus()
 }
 
+/** Verschwindet mit dem letzten Eintrag auch das Feld samt Fokus, geht er weiter (`access-focus.ts`). */
+let endedAt = 0
+const ending = useAccessRefocus(
+  () => store.access,
+  () => endButtonNear(document.getElementById(id), endedAt)
+)
+
 function end(grant: WindowGrant): void {
-  void store.revoke(grant.holder)
+  endedAt = shownGrants(store.access.grants).findIndex((one) => one.holder === grant.holder)
+  void ending(store.revoke(grant.holder))
+}
+
+function endAll(): void {
+  void ending(store.revokeAll())
 }
 
 function settings(): void {
@@ -81,11 +95,18 @@ function settings(): void {
       >
         <header>
           <span>{{ t.agentAccess.list.title }}</span>
-          <button type="button" class="button quiet small" @click="store.revokeAll()">
+          <button type="button" class="button quiet small" @click="endAll">
             {{ t.agentAccess.list.endAll }}
           </button>
         </header>
-        <AccessList :grants="store.access.grants" :folder="folder" :now="now" compact @end="end" />
+        <AccessList
+          :grants="store.access.grants"
+          :folder="folder"
+          :now="now"
+          :failure="listFailure"
+          compact
+          @end="end"
+        />
         <footer>
           <button type="button" class="button quiet small" @click="settings">{{ t.agentAccess.list.settings }}</button>
         </footer>

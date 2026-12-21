@@ -3,17 +3,18 @@ import { expect, it, vi } from 'vitest'
 import { mountWithApp } from '@tests/unit/mount'
 import { createFakeApi } from '@tests/unit/fake-api'
 import { agentAccess } from '@src/shared/contract/agent-access'
+import { Failed } from '@src/shared/failure'
 import OperationStack from '@src/renderer/src/components/frame/OperationStack.vue'
-import { codex, requestOf } from './access-builders'
+import { codex, requestOf, reviewer } from './access-builders'
 
-function mountStack(requests = [requestOf()]) {
+function mountStack(requests = [requestOf()], attach = false) {
   const api = createFakeApi()
   api.answer(agentAccess.list, () => ({ grants: [], requests }))
   const grant = vi.fn(() => ({ ok: true as const }))
   const decline = vi.fn(() => undefined)
   api.answer(agentAccess.grant, grant)
   api.answer(agentAccess.decline, decline)
-  const mounted = mountWithApp(OperationStack, { api })
+  const mounted = mountWithApp(OperationStack, { api, attach })
   return { ...mounted, api, grant, decline }
 }
 
@@ -57,6 +58,57 @@ it('eine Anfrage um die Ansicht hat keine Zeile für die Frist', async () => {
   await flushPromises()
   expect(wrapper.find('[data-access-terms]').exists()).toBe(false)
   expect(wrapper.get('.level').text()).toBe('Ansicht')
+  wrapper.unmount()
+})
+
+it('schlägt Erteilen fehl, bleibt die Karte und nennt den Grund; der nächste Erfolg nimmt ihn weg', async () => {
+  const { wrapper, api } = mountStack()
+  let fail = true
+  api.answer(agentAccess.grant, () => {
+    if (fail) throw new Failed('busy', 'Gerade belegt')
+    return { ok: true as const }
+  })
+  await flushPromises()
+  await wrapper.get('button.primary').trigger('click')
+  await flushPromises()
+  expect(wrapper.get('[data-access-request] .failure').text()).toBe('Gerade belegt')
+  fail = false
+  await wrapper.get('button.primary').trigger('click')
+  await flushPromises()
+  expect(wrapper.find('[data-access-request] .failure').exists()).toBe(false)
+  wrapper.unmount()
+})
+
+it('der Grund eines Fehlschlags steht nur auf der Karte seines Aufrufers', async () => {
+  const { wrapper, api } = mountStack([requestOf(), requestOf({ holder: reviewer, name: 'reviewer', level: 'see' })])
+  api.answer(agentAccess.decline, () => {
+    throw new Failed('busy', 'Gerade belegt')
+  })
+  await flushPromises()
+  await wrapper.get('button.quiet').trigger('click')
+  await flushPromises()
+  expect(wrapper.get('.failure').text()).toBe('Gerade belegt')
+  api.emit('agentAccess.changed', {
+    grants: [],
+    requests: [requestOf({ holder: reviewer, name: 'reviewer', level: 'see' })]
+  })
+  await flushPromises()
+  expect(wrapper.get('.caller').text()).toBe('reviewer')
+  expect(wrapper.find('.failure').exists()).toBe(false)
+  wrapper.unmount()
+})
+
+it('hatte die Karte den Fokus, geht er nach „Ablehnen“ auf die nächste Karte', async () => {
+  const { wrapper, api } = mountStack([requestOf(), requestOf({ name: 'gemini', level: 'see' })], true)
+  await flushPromises()
+  const card = wrapper.get<HTMLElement>('[data-access-request]')
+  card.element.focus()
+  expect(document.activeElement).toBe(card.element)
+  await wrapper.get('button.quiet').trigger('click')
+  api.emit('agentAccess.changed', { grants: [], requests: [requestOf({ name: 'gemini', level: 'see' })] })
+  await flushPromises()
+  expect(wrapper.get('.caller').text()).toBe('gemini')
+  expect(document.activeElement).toBe(wrapper.get('[data-access-request]').element)
   wrapper.unmount()
 })
 

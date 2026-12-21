@@ -9,7 +9,7 @@ import { m } from '../composables/use-i18n'
 
 const MINUTE = 60_000
 
-/** Die Zugriffe, die die Oberfläche nennt: höchste Stufe zuerst, bei gleicher die mit Frist vor den übrigen. */
+/** Die Zugriffe, die die Oberfläche nennt: höchste Stufe zuerst, bei gleicher in der Ordnung des Registers. */
 export function shownGrants(grants: readonly WindowGrant[]): WindowGrant[] {
   return grants
     .filter((grant) => grant.holder.kind !== 'agent' || grant.level !== 'view')

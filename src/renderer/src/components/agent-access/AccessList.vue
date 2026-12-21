@@ -11,7 +11,14 @@ import { holderKey } from '../../../../shared/agent-api/caller'
 import { doingWord, grantMeta, shownGrants } from '../../agent-access/access-view'
 import { useMessages } from '../../composables/use-i18n'
 
-const props = defineProps<{ grants: readonly WindowGrant[]; folder: string; now: number; compact?: boolean }>()
+const props = defineProps<{
+  grants: readonly WindowGrant[]
+  folder: string
+  now: number
+  compact?: boolean
+  /** Warum „Beenden“ oder eine Vorab-Freigabe nicht ging; der nächste Erfolg nimmt den Satz weg. */
+  failure?: string | undefined
+}>()
 const emit = defineEmits<{ end: [grant: WindowGrant] }>()
 
 const t = useMessages()
@@ -38,6 +45,7 @@ const rows = computed(() =>
     </li>
   </ul>
   <p v-else class="settings-empty access-none">{{ t.agentAccess.list.none }}</p>
+  <p v-if="failure" class="access-failure" role="status">{{ failure }}</p>
 </template>
 
 <style scoped>
@@ -86,6 +94,13 @@ const rows = computed(() =>
 .access-none {
   margin: 0;
   color: var(--muted);
+}
+
+.access-failure {
+  margin: 6px 0 0;
+  color: var(--text);
+  font-size: var(--text-s);
+  overflow-wrap: anywhere;
 }
 
 .access-list .button {

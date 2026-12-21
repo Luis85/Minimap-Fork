@@ -5,6 +5,7 @@ import { createFakeApi } from '@tests/unit/fake-api'
 import { agentAccess } from '@src/shared/contract/agent-access'
 import AccessStatus from '@src/renderer/src/components/agent-access/AccessStatus.vue'
 import { liveText } from '@src/renderer/src/composables/use-announcer'
+import { Failed } from '@src/shared/failure'
 import { codex, grantOf, requestOf, reviewer } from './access-builders'
 
 it('ohne Zugriff und ohne Anfrage steht nichts da; die Ansicht eigener Agenten zählt nicht', async () => {
@@ -80,6 +81,58 @@ it('sagt eine neue Anfrage und danach den erteilten Zugriff im Live-Bereich an',
   api.emit('agentAccess.changed', { grants: [grantOf({ name: 'codex', level: 'see' })], requests: [] })
   await flushPromises()
   expect(liveText.value).toBe('codex sieht mit')
+  wrapper.unmount()
+})
+
+it('schlägt „Beenden“ fehl, nennt die Liste den Grund', async () => {
+  const api = createFakeApi()
+  api.answer(agentAccess.list, () => ({ grants: [grantOf({ name: 'codex', level: 'see' })], requests: [] }))
+  api.answer(agentAccess.revoke, () => {
+    throw new Failed('busy', 'Gerade belegt')
+  })
+  const { wrapper } = mountWithApp(AccessStatus, { api })
+  await flushPromises()
+  await wrapper.get('[data-access-list] li button').trigger('click')
+  await flushPromises()
+  expect(wrapper.get('.access-failure').text()).toBe('Gerade belegt')
+  wrapper.unmount()
+})
+
+it('nach „Alle beenden“ geht der Fokus aus dem verschwundenen Feld auf das Wort der Anfrage', async () => {
+  const api = createFakeApi()
+  api.answer(agentAccess.list, () => ({
+    grants: [grantOf({ name: 'codex' })],
+    requests: [requestOf({ name: 'gemini' })]
+  }))
+  api.answer(agentAccess.revokeAll, () => undefined)
+  const { wrapper } = mountWithApp(AccessStatus, { api, attach: true })
+  await flushPromises()
+  const endAll = wrapper.get<HTMLButtonElement>('.access-popover header button')
+  endAll.element.focus()
+  await endAll.trigger('click')
+  api.emit('agentAccess.changed', { grants: [], requests: [requestOf({ name: 'gemini' })] })
+  await flushPromises()
+  expect(wrapper.find('.word').exists()).toBe(false)
+  expect(document.activeElement).toBe(wrapper.get('.asking').element)
+  wrapper.unmount()
+})
+
+it('nach „Beenden“ in der Liste geht der Fokus auf den Eintrag daneben, nicht aus der Liste', async () => {
+  const api = createFakeApi()
+  const both = [
+    grantOf({ name: 'codex', level: 'control' }),
+    grantOf({ holder: reviewer, name: 'reviewer', level: 'see' })
+  ]
+  api.answer(agentAccess.list, () => ({ grants: both, requests: [requestOf({ name: 'gemini' })] }))
+  api.answer(agentAccess.revoke, () => undefined)
+  const { wrapper } = mountWithApp(AccessStatus, { api, attach: true })
+  await flushPromises()
+  const first = wrapper.get<HTMLButtonElement>('[data-access-list] li button')
+  first.element.focus()
+  await first.trigger('click')
+  api.emit('agentAccess.changed', { grants: [both[1]!], requests: [requestOf({ name: 'gemini' })] })
+  await flushPromises()
+  expect(document.activeElement).toBe(wrapper.get('[data-access-list] li button').element)
   wrapper.unmount()
 })
 

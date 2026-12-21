@@ -3,6 +3,7 @@ import { expect, it, vi } from 'vitest'
 import { mountWithApp } from '@tests/unit/mount'
 import { createFakeApi } from '@tests/unit/fake-api'
 import { agentAccess } from '@src/shared/contract/agent-access'
+import { Failed } from '@src/shared/failure'
 import AccessSettings from '@src/renderer/src/components/agent-access/AccessSettings.vue'
 import { codex, grantOf, reviewer } from './access-builders'
 
@@ -28,6 +29,21 @@ it('zeigt Aktiv und Vorab erteilt je Agent und Client; eigene Agenten ohne „Au
   await clients!.get('select').setValue('control')
   await flushPromises()
   expect(setPreGrant).toHaveBeenCalledWith({ holder: codex, level: 'control' })
+  wrapper.unmount()
+})
+
+it('schlägt Vorab erteilen fehl, zeigt die Auswahl wieder, was gilt, und darunter den Grund', async () => {
+  const api = createFakeApi()
+  api.answer(agentAccess.preGrants, () => [{ holder: codex, name: 'codex', level: 'see' }])
+  api.answer(agentAccess.setPreGrant, () => {
+    throw new Failed('busy', 'Gerade belegt')
+  })
+  const { wrapper } = mountWithApp(AccessSettings, { api })
+  await flushPromises()
+  await wrapper.get('select').setValue('control')
+  await flushPromises()
+  expect((wrapper.get('select').element as HTMLSelectElement).value).toBe('see')
+  expect(wrapper.get('.failure').text()).toBe('Gerade belegt')
   wrapper.unmount()
 })
 

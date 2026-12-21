@@ -13,7 +13,7 @@ import { offeredLevels, offeredTerms } from '../../agent-access/access-view'
 import { currentLocale, useMessages } from '../../composables/use-i18n'
 import { clockTime } from '../../settings/mcp-server-rows'
 
-const props = defineProps<{ request: WindowRequest; folder: string; count: number }>()
+const props = defineProps<{ request: WindowRequest; folder: string; count: number; failure?: string | undefined }>()
 const emit = defineEmits<{ grant: [level: GrantLevel, duration: AccessDuration]; decline: [] }>()
 
 const t = useMessages()
@@ -63,6 +63,7 @@ const since = computed(() => clockTime(props.request.since, currentLocale(), fal
         </dd>
       </template>
     </dl>
+    <p v-if="failure" class="failure" role="status">{{ failure }}</p>
     <div class="actions">
       <button type="button" class="button quiet" @click="emit('decline')">{{ t.agentAccess.request.decline }}</button>
       <button type="button" class="button primary" @click="emit('grant', level, term)">
@@ -137,6 +138,12 @@ dd.caller,
 .segmented > button {
   min-height: 24px;
   font-size: var(--text-s);
+}
+
+.failure {
+  margin: 0;
+  color: var(--text);
+  overflow-wrap: anywhere;
 }
 
 .actions {
