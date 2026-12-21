@@ -9,6 +9,7 @@ import type { StartCause } from '../../autopilot/unattended-start'
 export const autopilot = {
   name: 'Autopilot',
   remoteClaim: 'Auf anderem Rechner',
+  runningHeadless: 'läuft ohne Fenster',
   syncProblem: { offline: 'offline', dirty: 'ungespeicherte Änderungen', diverged: 'auseinandergelaufen' },
   /** Der Schalter als Wort: im Knopf „Autopilot aus“, im Untertitel „aus“ bzw. „an“. */
   off: 'aus',

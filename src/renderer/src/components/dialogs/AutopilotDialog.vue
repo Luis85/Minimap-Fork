@@ -98,7 +98,7 @@ function discard(): void {
 
 /** Schalter und „Übernehmen“: Ein Fehler steht im Fuß. */
 async function run(action: () => Promise<AutopilotOutcome>): Promise<void> {
-  if (busy.value) return
+  if (busy.value || autopilot.view?.runningHeadless) return
   busy.value = true
   failure.value = undefined
   const result = await action()
@@ -175,7 +175,7 @@ function openSession(session: Session): void {
             type="button"
             class="button"
             :class="[action, { primary: footer.primary === action }]"
-            :disabled="busy"
+            :disabled="busy || autopilot.view?.runningHeadless"
             @click="toggleActions[action]"
           >
             {{ t.autopilot.actions[action] }}
@@ -186,7 +186,12 @@ function openSession(session: Session): void {
           <button type="button" class="button discard" :disabled="busy" @click="discard">
             {{ t.autopilot.actions.discard }}
           </button>
-          <button type="button" class="button primary apply" :disabled="busy || refused" @click="apply">
+          <button
+            type="button"
+            class="button primary apply"
+            :disabled="busy || refused || autopilot.view?.runningHeadless"
+            @click="apply"
+          >
             {{ t.autopilot.actions.apply }}
           </button>
         </template>

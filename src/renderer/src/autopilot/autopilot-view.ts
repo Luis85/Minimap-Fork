@@ -55,6 +55,7 @@ function queueText(view: AutopilotState, columns: Columns): string | undefined {
 export function autopilotSummary(view: AutopilotState | undefined, columns: Columns): AutopilotSummary | undefined {
   if (!view) return undefined
   const words = m().autopilot
+  if (view.runningHeadless) return { tone: 'off', reason: words.runningHeadless, queue: undefined, running: undefined }
   if (!view.on) return { tone: 'off', running: undefined, queue: undefined, reason: undefined }
   if (view.paused) {
     return { tone: 'paused', running: undefined, queue: undefined, reason: words.pausedReason(PAUSE_AFTER_FAILURES) }
@@ -62,7 +63,11 @@ export function autopilotSummary(view: AutopilotState | undefined, columns: Colu
   return {
     tone: 'on',
     running: view.running > 0 ? words.running(view.running, view.concurrency) : undefined,
-    queue: view.waitingReview ? words.waitingReview(view.waitingReview) : queueText(view, columns),
+    queue: view.syncProblem
+      ? words.syncProblem[view.syncProblem]
+      : view.waitingReview
+        ? words.waitingReview(view.waitingReview)
+        : queueText(view, columns),
     reason: undefined
   }
 }
