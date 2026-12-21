@@ -1,3 +1,6 @@
+import { mount } from '@vue/test-utils'
+import PersonalWorkContext from '@src/renderer/src/components/work-contexts/PersonalWorkContext.vue'
+import { useCheckoutSelectionStore } from '@src/renderer/src/stores/checkout-selection'
 import { beforeEach, describe, it, expect, vi } from 'vitest'
 import { createPinia, setActivePinia } from 'pinia'
 import { useFakeApi } from '../../../api-module'
@@ -11,6 +14,9 @@ import { useEnvironmentStore } from '@src/renderer/src/stores/environment'
 import { useDialogsStore } from '@src/renderer/src/stores/dialogs'
 import { useSettingsStore } from '@src/renderer/src/stores/settings'
 import type { PersonalTarget } from '@src/shared/pull-requests'
+
+const openWorkContext = vi.hoisted(() => vi.fn())
+vi.mock('@src/renderer/src/composables/use-sidebar-actions', () => ({ useSidebarActions: () => ({ openWorkContext }) }))
 
 const root = '/umgebung'
 const path = '/kopie'
@@ -46,6 +52,17 @@ beforeEach(() => {
   useEnvironmentStore().environment = { path: root, name: 'umgebung' }
 })
 describe('Persönliche Arbeitskopie', () => {
+  it('öffnet über den persönlichen Eintrag genau die zugehörige Arbeitskopie und den Arbeitsstand', async () => {
+    api.answer(contract.pullRequests.personal, () => ({ value: target }))
+    const store = usePersonalTargetStore()
+    await store.refresh()
+    const choose = vi.spyOn(useCheckoutSelectionStore(), 'choose')
+    const wrapper = mount(PersonalWorkContext)
+    await wrapper.get('button.personal').trigger('click')
+    expect(choose).toHaveBeenCalledWith(path)
+    expect(openWorkContext).toHaveBeenCalledWith(contextId)
+    wrapper.unmount()
+  })
   it('bündelt gleichzeitige Anfragen und prüft vor einem neuen Start erneut', async () => {
     const query = vi.fn(() => ({ value: target }))
     api.answer(contract.pullRequests.personal, query)

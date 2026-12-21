@@ -15,7 +15,8 @@ import type { GitAutomation } from '../ipc/plugins/git/service'
 import type { GitWorktrees } from '../ports/git'
 import type { HeadlessRun } from './headless'
 import type { AutopilotLocks } from '../ports/autopilot-locks'
-import { cleanupOwned, ownedWorktrees, createAutopilot, type UnattendedStart } from '../autopilot'
+import { createPullRequests, incrementReader, type PrParts } from '../pull-requests'
+import { automaticLimit, cleanupOwned, ownedWorktrees, createAutopilot, type UnattendedStart } from '../autopilot'
 import type { NativeSessions, Sessions } from '../sessions'
 import { ticketClaim } from '../../shared/autopilot/queue'
 import { sessionLookup } from '../../shared/workflow/board'
@@ -32,6 +33,14 @@ import type { Logger } from '../ports/logger'
 import { processLanguage } from '../../shared/i18n/current'
 import { setFeatureAutopilot, workflowConfigOf, type Board } from '../workflow'
 import { unattendedStartOf, type UnattendedStartParts } from './unattended-start-parts'
+
+export function incrementsOf(
+  parts: Pick<PrParts, 'files' | 'git' | 'workContexts' | 'ports'>,
+  profile: { pullRequests: PrParts['prProfile']; workflows: PrParts['workflows'] }
+) {
+  const sources = { ...parts, prProfile: profile.pullRequests, workflows: profile.workflows }
+  return incrementReader(sources, createPullRequests(sources), automaticLimit)
+}
 
 interface AutopilotParts {
   github: Pick<GitHubClient, 'remotePulls'>
