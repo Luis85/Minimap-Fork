@@ -48,7 +48,7 @@ export function bindGit(internals: GitInternals) {
   return defineMainPlugin(gitPlugin, {
     // Die Wächter von Branch und Checkout je Fenster: einmal je Start, sie enden mit der Erweiterung. Was sie und der
     // Beobachter der Worktrees sehen, meldet sie als `git.*` (architecture/131).
-    provides: (parts: GitParts, _used, scope) => {
+    provides: (_parts: GitParts, _used, scope) => {
       const events = scope.own(createGitEvents(scope))
       scope.own(followLinkedCheckouts(internals.worktrees, internals.files, events))
       const checkouts = scope.own(createCheckoutWatch(events))
