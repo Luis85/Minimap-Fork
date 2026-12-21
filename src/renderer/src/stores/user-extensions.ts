@@ -135,6 +135,8 @@ export const useUserExtensionsStore = defineStore('user-extensions', () => {
   const loaded = shallowRef<ReadonlySet<string>>(new Set())
   const unload = (id: string) => (loaded.value = new Set([...loaded.value].filter((one) => one !== id)))
   let latest = 0
+  /** Die neueste Lesung von `load`. */
+  let newest: Promise<void> = Promise.resolve()
 
   /** Jede mit gültigem Manifest, als `Plugin`. */
   const described = computed<readonly Described[]>(() =>
@@ -187,13 +189,23 @@ export const useUserExtensionsStore = defineStore('user-extensions', () => {
     return Object.fromEntries(pairs)
   }
 
-  /** Liest die Orte neu (Q16). Eine ältere Antwort, die später kommt, gilt nicht mehr. */
-  async function load(): Promise<void> {
+  /**
+   * Liest die Orte neu (Q16). Eine ältere Antwort, die später kommt, gilt nicht mehr; ihr Aufrufer wartet dann auf die
+   * neueste Lesung. So liest, wer danach `list` prüft (die Vertrauensfrage beim Öffnen), nie den alten Stand, auch
+   * wenn ein anderer Teil des Fensters zugleich neu liest.
+   */
+  function load(): Promise<void> {
     const ticket = ++latest
+    const reading = readOnce(ticket)
+    newest = reading
+    return reading
+  }
+
+  async function readOnce(ticket: number): Promise<void> {
     try {
       const read = readUserExtensions(await api.userExtensions.list())
       const stored = await readValues(read)
-      if (ticket !== latest) return
+      if (ticket !== latest) return await newest
       list.value = read
       values.value = stored
       // Das Wort eines Haupt-Teils, das vor diesem Fenster gesetzt wurde (erweiterungen/28).

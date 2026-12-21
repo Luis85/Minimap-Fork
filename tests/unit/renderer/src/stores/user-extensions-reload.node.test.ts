@@ -80,3 +80,19 @@ describe('Neuladen einer Erweiterung (erweiterungen/13)', () => {
     ])
   })
 })
+
+describe('Zwei Lesungen zugleich', () => {
+  it('wer auf eine überholte Lesung wartet, sieht danach den Stand der neuesten (Vertrauensfrage beim Öffnen)', async () => {
+    let answerSecond: (value: unknown) => void = () => {}
+    const answers = [Promise.resolve([]), new Promise((done) => (answerSecond = done))]
+    api.answer(contract.userExtensions.list, () => answers.shift())
+    const store = useUserExtensionsStore()
+    // Die erste Antwort kommt zuerst, ist aber schon überholt: Ihr Aufrufer wartet auf die zweite.
+    const seen = store.load().then(() => store.list.map(({ id }) => id))
+    const second = store.load()
+    await new Promise((done) => setTimeout(done, 0))
+    answerSecond([{ id: 'neu', place: 'folder', state: { kind: 'untrusted' }, hash: 'a'.repeat(64) }])
+    expect(await seen).toEqual(['neu'])
+    await second
+  })
+})
