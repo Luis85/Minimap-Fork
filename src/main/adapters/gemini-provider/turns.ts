@@ -13,7 +13,10 @@ import {
   type TurnInput
 } from '../../../shared/agent-provider'
 import type { AgentTurns } from '../../ports/agent-provider'
-import { DECISION_JSON, formatTurnPrompt, streamTurnEvents } from '../turn-stream'
+import type { Refused } from '../../../shared/file-problem'
+import { composeTurnPrompt, defaultPromptText, type PromptText } from '../../../shared/prompts/compose'
+import type { PromptReason } from '../../../shared/prompts/reasons'
+import { streamTurnEvents } from '../turn-stream'
 import { GeminiTurnOutput, type GeminiPrintOutput } from './turn-output'
 
 export type { GeminiPrintOutput } from './turn-output'
@@ -40,6 +43,8 @@ interface GeminiTurnsDeps {
   now?: (() => number) | undefined
   /** Die Variablen des MCP-Endpunkts, bei jedem Turn neu gefragt (mcp-server/03). */
   environment?: (() => Readonly<Record<string, string>>) | undefined
+  /** Die Texte des Katalogs in der Sprache der App (cli-aufrufe/17); ohne sie die englischen Vorgaben. */
+  promptText?: PromptText | undefined
 }
 
 const MAX_STDERR_CHARS = 16 * 1024
@@ -51,15 +56,16 @@ function modeFlags(profile: CapabilityProfile): readonly string[] {
   return ['--mode', 'auto']
 }
 
-function buildGeminiTurnArgs(input: TurnInput, now: number): string[] {
+function buildGeminiTurnArgs(input: TurnInput, now: number, decision: string): string[] | Refused<PromptReason> {
   const remainingSeconds = Math.max(1, Math.ceil((input.deadline - now) / 1000))
-  const prompt = formatTurnPrompt(input.prompt)
+  const composed = composeTurnPrompt(input.prompt, decision, 'argument')
+  if ('reason' in composed) return composed
 
   const args: string[] = [
     '--output-format',
     'stream-json',
     '--disable-slash-commands',
-    `--json-schema=${DECISION_JSON}`,
+    `--json-schema=${composed.schema}`,
     ...modeFlags(input.capabilityProfile),
     '--print-timeout',
     `${remainingSeconds}s`
@@ -68,7 +74,7 @@ function buildGeminiTurnArgs(input: TurnInput, now: number): string[] {
   if (input.effort) args.push('--effort', input.effort)
   if (input.session.kind === 'resume') args.push('--resume', input.session.id)
   // Prompt direkt als Flag-Wert, nie `--print --output-format`.
-  args.push(`--print=${prompt}`)
+  args.push(`--print=${composed.value}`)
   return args
 }
 
@@ -178,6 +184,7 @@ async function* streamTurn(
 export function geminiTurns(deps: GeminiTurnsDeps): AgentTurns {
   const print = deps.print ?? spawnAgyPrint
   const now = deps.now ?? Date.now
+  const promptText = deps.promptText ?? defaultPromptText
 
   return {
     async *startTurn(candidate, signal) {
@@ -209,7 +216,11 @@ export function geminiTurns(deps: GeminiTurnsDeps): AgentTurns {
         yield { kind: 'failure', reason: 'not-installed' }
         return
       }
-      const args = buildGeminiTurnArgs(input, now())
+      const args = buildGeminiTurnArgs(input, now(), promptText('turn.decision'))
+      if ('reason' in args) {
+        yield { kind: 'failure', reason: 'invalid-input' }
+        return
+      }
       yield { kind: 'started' }
       yield* streamTurn(print, binary, input, args, {
         cwd: input.cwd,

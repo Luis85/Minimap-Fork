@@ -31,7 +31,7 @@ const marker = (text: string): LockedPart => ({ kind: 'marker', text })
 export const PROMPT_TEXT_SPECS = {
   /** Schutz vor eingebetteten Anweisungen, als Baustein `{{block.untrusted}}` (Q14: gesperrt). */
   'block.untrusted': { placeholders: [], fixed: true },
-  /** Entscheidung des Agenten-Turns (`PROVIDER_CONTEXT`); das Schema geht als `--json-schema` mit (cli-aufrufe/17). */
+  /** Entscheidung des Agenten-Turns (`composeTurnPrompt`); das Schema geht als `--json-schema` mit (cli-aufrufe/17). */
   'turn.decision': {
     placeholders: [],
     locked: ['reply', 'no_reply', 'delegate', 'request_human'].map(schema)

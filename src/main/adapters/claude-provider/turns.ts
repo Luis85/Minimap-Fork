@@ -5,7 +5,8 @@ import type { ClaudePrintOptions, ClaudeProcess } from '../../ports/claude-cli'
 import { parsedJson } from '../../../shared/workflow/repo-config'
 import { ClaudeTurnOutput } from './turn-output'
 import { REPORT_RESULT_TOOL } from '../../../shared/studio/studio-tool'
-import { DECISION_JSON, formatTurnPrompt, streamTurnEvents } from '../turn-stream'
+import { composeTurnPrompt, defaultPromptText, type PromptText } from '../../../shared/prompts/compose'
+import { streamTurnEvents } from '../turn-stream'
 import type { ClaudeTurnSettings } from './turn-settings'
 
 type Print = NonNullable<ClaudeProcess['printClaude']>
@@ -57,7 +58,7 @@ function mcpArgs(input: TurnInput, command?: string): string[] {
   if (configs.length === 0) return ['--strict-mcp-config', '--disallowedTools', 'mcp__*']
   return ['--mcp-config', ...configs, '--strict-mcp-config', '--allowedTools', allowed.join(',')]
 }
-function turnArgs(input: TurnInput, permissions: object, command?: string): string[] {
+function turnArgs(input: TurnInput, permissions: object, schema: string, command?: string): string[] {
   const { capabilityProfile: profile, model, effort, session } = input
   const mode = profile === 'read-only' ? 'plan' : profile === 'edit' ? 'acceptEdits' : 'dontAsk'
   const rules =
@@ -82,7 +83,7 @@ function turnArgs(input: TurnInput, permissions: object, command?: string): stri
     '--settings',
     JSON.stringify({ disableAllHooks: true, permissions: rules }),
     '--json-schema',
-    DECISION_JSON,
+    schema,
     session.kind === 'new' ? '--session-id' : '--resume',
     session.id
   ]
@@ -105,7 +106,12 @@ async function* stream(
   })
 }
 
-export function claudeTurns(print: Print, policy: ClaudeTurnSettings): AgentTurns {
+/** `promptText`: die Texte des Katalogs in der Sprache der App (cli-aufrufe/17); ohne ihn die englischen Vorgaben. */
+export function claudeTurns(
+  print: Print,
+  policy: ClaudeTurnSettings,
+  promptText: PromptText = defaultPromptText
+): AgentTurns {
   return {
     async *startTurn(candidate, signal) {
       const read = v.safeParse(turnInputSchema, candidate)
@@ -139,13 +145,17 @@ export function claudeTurns(print: Print, policy: ClaudeTurnSettings): AgentTurn
         yield { kind: 'failure', reason: 'permission-required' }
         return
       }
-      const stdin = formatTurnPrompt(input.prompt)
+      const composed = composeTurnPrompt(input.prompt, promptText('turn.decision'), 'stdin-text')
+      if ('reason' in composed) {
+        yield { kind: 'failure', reason: 'invalid-input' }
+        return
+      }
       yield { kind: 'started' }
-      yield* stream(print, input, turnArgs(input, permissions, command), {
+      yield* stream(print, input, turnArgs(input, permissions, composed.schema, command), {
         cwd,
         deadline,
         signal,
-        stdin,
+        stdin: composed.value,
         inboxTurn: input.managedMcp?.handle
       })
     }
