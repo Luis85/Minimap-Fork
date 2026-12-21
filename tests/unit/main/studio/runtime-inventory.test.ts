@@ -72,6 +72,21 @@ it('erkennt den Hostabbruch, verwirft verspätete Enden und übernimmt nach Neus
   restarted.dispose()
 })
 
+it('entfernt die alte Zuordnung beim Wechsel über einen unbekannten Ordner', () => {
+  const { events, inventory, rows } = setup()
+  const cli = { sessionId: sid('wechsel'), kind: 'cli' } as const
+  events.publish('session.status-changed', { ...cli, status: 'running', environment })
+  const id = rows()[0]?.instance
+  events.publish('session.status-changed', { ...cli, status: 'needs-you' })
+  expect(rows()).toEqual([])
+  expect(inventory.read().instances[0]).toMatchObject({ instance: id, scope: 'unknown' })
+  const other = absolutePath('/neu')
+  events.publish('session.status-changed', { ...cli, status: 'running', environment: other })
+  expect(inventory.read(other).instances[0]?.instance).toBe(id)
+  expect(inventory.read().instances).toEqual([])
+  inventory.dispose()
+})
+
 it('bewahrt die Laufkennung über ein Warten und trennt die Wiederaufnahme nach dem Ende', () => {
   const { events, inventory, rows } = setup()
   const start = v.parse(coreEventEntry('workflow.run-started').payload, {
@@ -84,7 +99,11 @@ it('bewahrt die Laufkennung über ein Warten und trennt die Wiederaufnahme nach 
   events.publish('workflow.run-ended', { run, outcome: 'rejected' })
   events.publish('workflow.run-resumed', { run })
   expect(rows()).toEqual([])
+  expect(inventory.read().instances[0]).toMatchObject({ state: 'unknown', scope: 'unknown' })
+  events.publish('workflow.run-ended', { run, outcome: 'completed' })
+  expect(inventory.read().instances[0]?.state).toBe('ended')
   events.publish('workflow.run-started', start)
+  expect(inventory.read().instances).toEqual([])
   const first = rows()[0]?.instance
   events.publish('workflow.run-waiting', { run, for: 'human' })
   expect(rows()[0]?.state).toBe('waiting')

@@ -10,6 +10,10 @@ import { sources } from './quellen'
 
 /** Datei → warum sie eine eigene Menge von Zuhörern hält. */
 const LISTENER_SETS: Record<string, string> = {
+  'src/main/diagnostics/operation-trace.ts':
+    'Abschlüsse noch offener Messschritte. Beim Ende der Messung jeden Schritt genau einmal beenden.',
+  'src/main/diagnostics/trace-store.ts':
+    'Abbruch der laufenden Messungen beim Schließen eines Diagnosezugangs. Die Rückrufe räumen nur auf.',
   'src/main/page/state-source.ts': 'Die eine Form der Zustandsquellen selbst.',
   'src/main/page/local-events.ts': 'Die Abonnenten des Katalogs im Hauptprozess; über sie hört jeder auf Tatsachen.',
   'src/main/page/event-sink.ts':

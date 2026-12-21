@@ -94,7 +94,8 @@ function build(parts: AppParts, shell: AppShell<AppIpcEvent>, failure: StartFail
       own,
       () => settings,
       () => claudeStatus.status(),
-      mcpEndpoint.environment
+      mcpEndpoint.environment,
+      (id, root, owner) => runtimes.turn(id, root, owner)
     )
   const { cli, data: claudeData, attach } = session
   // Die Bereiche der Verbindungen: Tabelle und Protokoll leben in diesem Objekt (architecture/84, 112);

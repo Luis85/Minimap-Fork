@@ -9,6 +9,7 @@ import {
 } from '../../shared/sessions/provider-policy'
 import type { OfferRequest, ProviderOffer } from '../../shared/sessions/provider-offer'
 import type { AgentTurns } from '../ports/agent-provider'
+import type { RuntimeObserver } from '../ports/runtime-observer'
 import { APP_FILES, type AppData } from '../ports/app-data'
 
 const denied: EnvironmentPolicy = { trusted: false }
@@ -34,7 +35,8 @@ export function createProviderPolicy(
   platform: PathPlatform,
   backgroundId: string,
   enabled?: (use: ProviderUse) => boolean,
-  developmentReady: () => boolean = () => true
+  developmentReady: () => boolean = () => true,
+  runtime?: RuntimeObserver
 ) {
   const rules = (root: string, cwd = root) => localRules(data, platform, root, cwd)
   const permitted = (root: string, use: ProviderUse, cwd = root) =>
@@ -51,7 +53,17 @@ export function createProviderPolicy(
           yield { kind: 'failure', reason: 'permission-required' }
           return
         }
-        yield* provider.startTurn(input, signal)
+        let finish: ReturnType<RuntimeObserver> | undefined
+        let complete = false
+        try {
+          for await (const event of provider.startTurn(input, signal)) {
+            if (event.kind === 'started') finish ??= runtime?.(input.runId, input.cwd, instanceId)
+            if (event.kind === 'result' || event.kind === 'failure') complete = true
+            yield event
+          }
+        } finally {
+          finish?.(complete ? 'ended' : 'unknown')
+        }
       }
     }
   }

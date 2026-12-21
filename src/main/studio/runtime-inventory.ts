@@ -4,7 +4,7 @@ import type { ProvidersCheckStatus } from '../../shared/agent-provider'
 import { targets } from '../../shared/provider-settings'
 import type { LocalEvents } from '../page/local-events'
 
-type Kind = 'terminal' | 'host' | 'session' | 'workflow'
+type Kind = 'terminal' | 'host' | 'session' | 'workflow' | 'turn'
 type Outcome = 'ended' | 'unknown'
 type Availability = 'registered' | 'unavailable' | 'ready' | 'signed-out' | 'checking'
 interface Instance {
@@ -38,12 +38,23 @@ function instances() {
     return (outcome: Outcome) => finish(key, outcome, row)
   }
 
+  // Nach einem Neustart kennen wir unter Umständen nur die Laufkennung.
+  // Ohne bestätigten Start darf daraus keine aktive Umgebung entstehen.
+  function reconcile(key: string, outcome: Outcome) {
+    if (active.has(key)) return finish(key, outcome)
+    const previous = recent.get(key)
+    if (previous) {
+      if (previous.state === 'unknown') previous.state = outcome
+    } else if (outcome === 'unknown') start(key, 'workflow', 'unknown')('unknown')
+  }
+
   function resume(key: string) {
     const row = active.get(key)
     if (row) row.state = 'running'
     else {
       const previous = recent.get(key)
-      if (previous) start(key, previous.kind, previous.owner, previous.environment)
+      if (previous?.environment) start(key, previous.kind, previous.owner, previous.environment)
+      else reconcile(key, 'unknown')
     }
   }
 
@@ -51,11 +62,15 @@ function instances() {
     active,
     start,
     finish,
+    reconcile,
     resume,
     read(environment?: AbsolutePath) {
       return [...active.values(), ...recent.values()]
         .filter((row) => row.environment === environment)
-        .map((row) => ({ ...row }))
+        .map((row) => ({
+          ...row,
+          scope: row.environment ? 'environment' : row.kind === 'host' ? 'process' : 'unknown'
+        }))
     },
     close() {
       closed = true
@@ -70,18 +85,22 @@ function followSessions(events: Pick<LocalEvents, 'on'>, store: ReturnType<typeo
   return [
     events.on('session.status-changed', ({ payload: p }) => {
       const key = keyOf(p)
+      const current = store.active.get(key)
+      if (current) current.environment = p.environment
       if (p.status === 'free') return store.finish(key, 'ended')
       if (!store.active.has(key))
         store.start(key, 'session', p.provider ?? (p.kind === 'cli' ? 'claude' : 'unknown'), p.environment)
       const row = store.active.get(key)
       if (row) {
-        row.environment = p.environment ?? row.environment
         row.state = p.status === 'needs-you' ? 'waiting' : 'running'
       }
     }),
-    events.on('session.run-finished', ({ payload }) =>
-      store.finish(keyOf(payload), payload.result === 'unknown' ? 'unknown' : 'ended')
-    ),
+    events.on('session.run-finished', ({ payload }) => {
+      const key = keyOf(payload)
+      const row = store.active.get(key)
+      if (row) row.environment = payload.environment
+      store.finish(key, payload.result === 'unknown' ? 'unknown' : 'ended')
+    }),
     events.on('session.ended', ({ payload }) => store.finish(keyOf(payload), 'ended'))
   ]
 }
@@ -100,12 +119,12 @@ function followWorkflows(events: Pick<LocalEvents, 'on'>, store: ReturnType<type
     events.on('workflow.run-resumed', ({ payload }) => store.resume(keyOf(payload.run))),
     events.on('workflow.run-ended', ({ payload }) => {
       if (payload.outcome !== 'rejected')
-        store.finish(keyOf(payload.run), payload.outcome === 'unknown' ? 'unknown' : 'ended')
+        store.reconcile(keyOf(payload.run), payload.outcome === 'unknown' ? 'unknown' : 'ended')
     })
   ]
 }
 
-/** Eine Sicht je App-Start. Ohne Umgebung sind nur prozessweite Einträge sichtbar.
+/** Eine Sicht je App-Start. Ohne Umgebung sind nur prozessweite und nicht zugeordnete Einträge sichtbar.
  * Die Registrierung eines Anbieters belegt weder seine Anmeldung noch einen Lauf. */
 export function createRuntimeInventory(events: Pick<LocalEvents, 'on'>, registered: readonly string[], host: boolean) {
   const providers = new Map<string, Availability>()
@@ -113,9 +132,10 @@ export function createRuntimeInventory(events: Pick<LocalEvents, 'on'>, register
   for (const id of registered) providers.set(id, 'registered')
   const store = instances()
   const stops = [...followSessions(events, store), ...followWorkflows(events, store)]
-  const observer = (kind: 'terminal' | 'host') => (id: string, environment?: AbsolutePath) =>
-    store.start(`${kind}:${id}`, kind, kind, environment)
+  const observer = (kind: 'terminal' | 'host' | 'turn') => (id: string, environment?: AbsolutePath, owner?: string) =>
+    store.start(`${kind}:${id}`, kind, owner ?? kind, environment)
   return {
+    turn: observer('turn'),
     terminal: observer('terminal'),
     host: observer('host'),
     checked(status: ProvidersCheckStatus) {

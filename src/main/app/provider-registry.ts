@@ -145,7 +145,8 @@ export function composeProviders(
   own: ReturnType<typeof createLifecycle>['own'],
   settings: () => Settings,
   status: () => ClaudeStatus,
-  environment?: EndpointVariables
+  environment?: EndpointVariables,
+  runtime?: import('../ports/runtime-observer').RuntimeObserver
 ) {
   function fallback(): ProviderTarget {
     if (settings().get('preferredSessionKind') === 'native') return targets.chat
@@ -176,7 +177,8 @@ export function composeProviders(
     pathPlatformFor(parts.platform.id),
     agentProvider.id,
     preferences.enabled,
-    parts.platform.gitSupport?.ready
+    parts.platform.gitSupport?.ready,
+    runtime
   )
   return {
     preferences,

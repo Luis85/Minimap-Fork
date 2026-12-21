@@ -6,6 +6,8 @@
 
 ## Geprüfte Stände
 
+**Integriert in f5654391c.** Die sieben Konflikte gegen main (dafd60385) sind gelöst. Der Start über `prepareProcess` erzeugt den Diagnosezugang. Git bleibt das erste Plugin. Der Monitor allein erhält seine Messfabrik. Die Ereignisse zum Speicherdruck und die Eingriffe in die Plugin-Routen bleiben erhalten. Die nachfolgenden Proben vor dem Zusammenführen dokumentieren die Ausgangslage. #289 bleibt separat.
+
 **Aktualisierung nach #125.** `git merge-tree --write-tree --name-only --no-messages` gegen main (`dafd60385`) liefert für die Projektkarte (`2058a44da`) keine Konflikte. Für den Studio-Code (`37a306aed`) sind es sieben Dateien. Zu den sechs unten genannten kommt `src/main/app/compose.ts` hinzu. #289 (`e5a636146`) basiert noch auf `499e3d8a0` und hat zwölf Konfliktdateien gegen denselben Studio-Code. Die Zahlen stammen aus getrennten Proben und lassen sich nicht addieren.
 
 1. Beim späteren Zusammenführen den gemeinsamen Start für Fenster und fensterlosen Betrieb aus #125 behalten. [prepareProcess](https://github.com/MichaelKayos/Minimap/blob/dafd603856127c35b48f9b51fce03f8e18f68150/src/main/app/app-entry.ts#L72) erzeugt das Prozessprotokoll genau einmal. Dort `traces` übernehmen, die Ausgabeoption `!headless` erhalten und den Messzugang nur im erfolgreichen Rückgabewert weiterreichen.
@@ -119,6 +121,6 @@ Diese Planung führt 19 neue Tickets im Status `needs-triage` ein. Die bisherige
 ## Prüfergebnis der Planung
 
 - 19 neue Karten mit 57 Prüfplänen und 48 Studio-Karten mit 144 Prüfplänen. Die Trackerzeilen wurden mit `readTicket` aus dem Studio-Zweig gelesen. Alle 67 Karten sind im gemeinsamen lokalen Graphen kreisfrei.
-- 22 direkte Vorgänger außerhalb der 67 Karten. Die 15 schon bekannten fehlenden Studio-Vorgänger stehen im [Übergabeprotokoll](../../studio-ecs/specs/autopilot.md). Die neuen Arbeiten verweisen zusätzlich auf erweiterungen/19, /25, /35 und /37. /19 ist lokal enthalten, /35 bereits im Studio-Plan erfasst. /25 und /37 kommen aus #289. Insgesamt fehlen dem Studio-Zweig somit 17 direkte Fremdtickets. Sie sind in den untersuchten PR-Ständen anhand der zugehörigen Dateinamen auflösbar.
+- 22 direkte Vorgänger außerhalb der 67 Karten. Seit f5654391c fehlen acht Dateien aus dem [Studio-Plan](../../studio-ecs/specs/autopilot.md) sowie erweiterungen/25 und /37 aus #289. Die sieben neu vorhandenen Aufgaben aus #125 und #276 stehen noch in der Prüfspalte.
 - Die zusätzliche Prüfung der bereichsübergreifenden Trackerzeilen über die Quellstände erreichte 188 Tickets ohne offenen Verweis oder erkannten Kreis. Dies ist eine Prüfung der Verknüpfungen, keine Bestätigung der fachlichen Umsetzung. Vor Übernahme bleiben Titel, Stand und abweichende Nummern zu prüfen.
 - Der Test mit der echten Funktion `autopilotQueue`, ohne Sessions oder Worktrees, ergab für das Studio einen unmittelbaren Kandidaten (01) und 39 gesperrte Ready-Tickets. Unter der Annahme einer Abnahme nach jeder Aufgabe bleibt die bisherige lokale Folge von 17 Aufgaben erhalten.
