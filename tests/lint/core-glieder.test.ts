@@ -93,7 +93,19 @@ const ALLOWED: { readonly [id: string]: readonly Allowed[] } = {
       member: 'userExtensions',
       reason: 'Nach einer Wahl gilt die Ausnahme sofort (`exemptionChanged`); der Lader gehört dem Kern (Q7).'
     },
-    { member: 'extensionHost', reason: 'Nach einer Wahl gleicht der Erweiterungs-Host neu ab (`refresh`).' }
+    { member: 'extensionHost', reason: 'Nach einer Wahl gleicht der Erweiterungs-Host neu ab (`refresh`).' },
+    {
+      member: 'ports.extensionTools',
+      reason: 'Pipe und Dateien für `--mcp-config` der Werkzeuge „extensions“; außerhalb der Gurte von Q6.'
+    },
+    {
+      member: 'extensionToolAnswers',
+      reason: 'Die Regeln der Antworten der Werkzeuge (Liste, Aufsicht, Journal); MCP-Prozess und Endpunkt sind Kern.'
+    },
+    {
+      member: 'quitting',
+      reason: 'Beim Beenden bleiben die Dateien der Grants (`app-not-running`); nur Abschalten heißt `switched-off`.'
+    }
   ],
   inbox: [
     {

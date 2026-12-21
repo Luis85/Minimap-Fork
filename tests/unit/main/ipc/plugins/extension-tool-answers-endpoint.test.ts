@@ -7,20 +7,15 @@
 import { describe, expect, it, vi } from 'vitest'
 import { absolutePath, type AbsolutePath } from '@src/shared/brands'
 import type { UserExtension } from '@src/shared/extension-api/discover'
-import { createExtensionTools } from '@src/main/ipc/plugins/extension-tools'
-import { memoryAppData } from '@tests/fakes/app-data'
-import { fakeStudioToolHost } from '@tests/fakes/studio-tool-host'
+import { createExtensionToolAnswers } from '@src/main/ipc/plugins/extension-tool-answers'
 
 const environment = absolutePath('/projekt')
 
 function setup(development: AbsolutePath | undefined | (() => AbsolutePath | undefined), listed: UserExtension[] = []) {
-  const host = fakeStudioToolHost()
   const list = vi.fn(async (_environment?: AbsolutePath) => listed)
   const refresh = vi.fn(async () => {})
   const reloaded = vi.fn()
-  const tools = createExtensionTools({
-    host,
-    appData: memoryAppData().appData,
+  const tools = createExtensionToolAnswers({
     userFolder: absolutePath('/daten/extensions'),
     extensions: { list, readyManifests: () => [] },
     supervisor: { failures: () => new Map(), refresh, forget: vi.fn() },
@@ -28,7 +23,7 @@ function setup(development: AbsolutePath | undefined | (() => AbsolutePath | und
     reloaded,
     platform: 'posix'
   })
-  return { tools, host, list, refresh, reloaded }
+  return { tools, list, refresh, reloaded }
 }
 
 describe('Die eine Erweiterung über den MCP-Endpunkt (mcp-server/04)', () => {
@@ -54,7 +49,7 @@ describe('Die eine Erweiterung über den MCP-Endpunkt (mcp-server/04)', () => {
   })
 
   it('Status fragt die Liste der Umgebung direkt, ohne Pipe und ohne Grant', async () => {
-    const { tools, host, list } = setup(absolutePath('/projekt/.minimap/extensions/zaehler'), [
+    const { tools, list } = setup(absolutePath('/projekt/.minimap/extensions/zaehler'), [
       { id: 'zaehler', place: 'folder', state: { kind: 'ready' } }
     ])
     const target = tools.atEndpoint(environment)
@@ -64,7 +59,6 @@ describe('Die eine Erweiterung über den MCP-Endpunkt (mcp-server/04)', () => {
       result: { id: 'zaehler', place: 'folder', state: { kind: 'ready' } }
     })
     expect(list).toHaveBeenCalledWith(environment, { remember: false })
-    expect(host.configs.size).toBe(0)
   })
 
   it('Neuladen gleicht ab und sagt es den Fenstern; gilt der Ordner nicht mehr, nicht', async () => {

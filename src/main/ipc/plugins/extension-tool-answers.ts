@@ -1,29 +1,23 @@
 /**
- * Das Gateway der Werkzeuge „extensions“ im Kern (erweiterungen/17, Q35, Q36, Architektur §10).
+ * Die Antworten der Werkzeuge „extensions“ im Kern (erweiterungen/17, Q35, Q36, Architektur §10; geteilt in
+ * erweiterungen/32). Grants, Pipe und Token gehören der Kern-Erweiterung „Erweiterungs-Entwicklung“
+ * (`./extension-development/tools-gateway.ts`); sie fragt hier mit dem Grant einer Session. Der MCP-Endpunkt und die
+ * Schleife von Ollama fragen ohne Grant (`atEndpoint`). Beide Wege haben dieselben Regeln:
  *
- * - **Grant:** Startet eine Session mit dem Werkzeugsatz (Vorlage „Neue Erweiterung“ oder Freigabe des Nutzers für
- *   diese Session, erweiterungen/13), bekommt sie einen Grant für genau eine Erweiterung: ihren Ordner
- *   (`.minimap/extensions/<id>/` der Umgebung oder `userData/extensions/<id>/`). Zwei Dateien unter den Nutzerdaten:
- *   die für `--mcp-config` (Server, Ordner, Pfad der zweiten) und die des Grants (Pipe und Token dieses Laufs).
- *   Grants stehen in `extension-tools.json`; nach einem Start der App schreibt `resume` beide Dateien neu, mit neuem
- *   Token. Ein altes Token gilt nicht mehr.
- * - **Fragen:** Je Verbindung eine Zeile `{ token, op }`. `status` und `reload` wirken nur, wenn der Ordner der
- *   Erweiterung der Entwicklungsordner ist, den der Nutzer wählte (Q36, erweiterungen/13); `reload` liest die Liste
- *   neu, gleicht den Erweiterungs-Host ab (`refresh`) und sagt es den Fenstern (`reloaded`, erweiterungen/13). `events` liefert die eigenen Ereignisse der laufenden
- *   Erweiterungen (`readyManifests`, erweiterungen/16). `since` liest für `events_since` aus dem Journal nach
- *   (architecture/126), nur zum Lesen und mit jedem gültigen Grant wie `events`: über `readEvents`, das `routeAll`
+ * - `status` und `reload` wirken nur, wenn der Ordner der Erweiterung der Entwicklungsordner ist, den der Nutzer
+ *   wählte (Q36, erweiterungen/13); ohne Anbieter von `trust-exemption` (Erweiterung aus) `switched-off`. `reload`
+ *   liest die Liste neu, gleicht den Erweiterungs-Host ab (`refresh`) und sagt es den Fenstern (`reloaded`).
+ * - `events` liefert die eigenen Ereignisse der laufenden Erweiterungen (`readyManifests`, erweiterungen/16). `since`
+ *   liest für `events_since` aus dem Journal nach (architecture/126), nur zum Lesen: über `readEvents`, das `routeAll`
  *   mit dem Katalog zur Laufzeit anschließt (`connectEvents`), damit nichts einer abgeschalteten Erweiterung
  *   herauskommt. Vor dem Anschluss ist die Antwort `app-not-running`.
+ * - **Am MCP-Endpunkt** (mcp-server/04, Q18): Die eine Erweiterung ist die, deren Ordner der Nutzer als
+ *   Entwicklungsordner gewählt hat, und nur, wenn er zur Umgebung aus `X-Minimap-Folder` gehört
+ *   (`<umgebung>/.minimap/extensions/<id>/`) oder in den Nutzerdaten liegt (`atEndpoint`).
  *
- * - **Am MCP-Endpunkt** (mcp-server/04, Q18): Über HTTP gibt es keinen Grant. Die eine Erweiterung ist die, deren
- *   Ordner der Nutzer als Entwicklungsordner gewählt hat, und nur, wenn er zur Umgebung aus `X-Minimap-Folder`
- *   gehört (`<umgebung>/.minimap/extensions/<id>/`) oder in den Nutzerdaten liegt (`atEndpoint`). Gefragt wird dann
- *   ohne Pipe, mit denselben Regeln wie über das Gateway.
- *
- * Vertrauen setzt das Gateway nie: Nach einem Bau ändert sich der Hash, und das Fenster fragt neu (Q7, Q36). Es
- * startet keine Session und schreibt in kein Terminal.
+ * Vertrauen setzt hier nichts: Nach einem Bau ändert sich der Hash, und das Fenster fragt neu (Q7, Q36).
  */
-import { createHash, randomBytes } from 'node:crypto'
+import { createHash } from 'node:crypto'
 import * as v from 'valibot'
 import type { AbsolutePath, EventId } from '../../../shared/brands'
 import type { CoreEvent } from '../../../shared/contract/events'
@@ -33,26 +27,13 @@ import type { ExtensionManifest } from '../../../shared/extension-api/manifest'
 import { ownEventCatalog } from '../../../shared/extension-tools/catalog'
 import type { EventsSinceQuery } from '../../../shared/extension-tools/events-since'
 import { sinceKeep, sincePage } from '../../../shared/extension-tools/events-since-page'
-import {
-  extensionTarget,
-  extensionToolsMcpConfig,
-  gatewayRequestSchema,
-  type ExtensionToolAnswer,
-  type ExtensionToolsStart,
-  type GatewayRequest
-} from '../../../shared/extension-tools/tools'
+import { extensionTarget, type ExtensionToolAnswer, type GatewayRequest } from '../../../shared/extension-tools/tools'
 import { samePath, type PathPlatform } from '../../../shared/path-containment'
 import type { FailureReason } from '../../../shared/plugins/failure'
-import { APP_FILES, type AppData } from '../../ports/app-data'
 import { pathRulesFor } from '../../platform'
-import type { Disposable } from '../../ports/disposable'
 import type { EventJournal } from '../../ports/event-journal'
-import type { StudioPipeListener, StudioToolHost } from '../../ports/studio-tool'
 
 interface Options {
-  /** Pipe und Dateien (`extensionToolsHost`); ohne bekommt keine Session den Server. */
-  host: StudioToolHost | undefined
-  appData: Pick<AppData, 'read' | 'setKey'>
   /** `userData/extensions`. */
   userFolder: AbsolutePath
   /** Der Lader der Nutzer-Erweiterungen (`UserExtensions`). */
@@ -72,8 +53,6 @@ interface Options {
   /** Nach `reload`: Die Fenster lesen die Liste neu und laden das Renderer-Bündel frisch (erweiterungen/13). */
   reloaded?(id: string): void
   platform: PathPlatform
-  /** Nur im Test ersetzt: 32 Zufallsbytes. */
-  token?: () => string
 }
 
 /** Die eine Erweiterung am MCP-Endpunkt: ihr Ordner und wie die Werkzeuge den Kern fragen. */
@@ -88,43 +67,28 @@ type ReadEvents = (
   keep: (event: CoreEvent) => boolean
 ) => ReturnType<EventJournal['since']>
 
-export interface ExtensionTools extends Disposable, ExtensionToolsStart {
-  /** Nach dem Start der App: jeder gespeicherte Grant bekommt die Pipe und ein Token dieses Laufs. */
-  resume(): Promise<void>
+/** Ein Grant: die Umgebung, in der die Session startete, und die eine Erweiterung, die sie baut. */
+export const storedGrant = v.object({ environment, target: extensionTarget })
+export type StoredGrant = v.InferOutput<typeof storedGrant>
+
+export interface ExtensionToolAnswers {
+  /** Die Antwort auf eine Frage einer Session mit Grant (über die Pipe der Erweiterungs-Entwicklung). */
+  answer(grant: StoredGrant, op: GatewayRequest['op'], since?: EventsSinceQuery): Promise<ExtensionToolAnswer>
+  /** Der Ordner der Erweiterung eines Grants, nach den Pfadregeln der Plattform. */
+  folderOf(grant: StoredGrant): string
+  /** Ein fester Schlüssel je Grant, für die Dateien unter den Nutzerdaten (`ext-<hash>`). */
+  keyOf(grant: StoredGrant): string
   /** Die eine Erweiterung für einen Client am MCP-Endpunkt in `environment` (einer offenen Umgebung). */
   atEndpoint(environment: AbsolutePath): EndpointTarget | { reason: 'not-development-folder' }
   /** Schließt `events_since` an das Journal an, sobald der Katalog zur Laufzeit steht (`routeAll`). */
   connectEvents(read: ReadEvents): void
 }
 
-const storedGrant = v.object({ environment, target: extensionTarget })
-type StoredGrant = v.InferOutput<typeof storedGrant>
-
-const GRANTS = 'grants'
-
-export function createExtensionTools(options: Options): ExtensionTools {
-  const { host, appData, platform } = options
+export function createExtensionToolAnswers(options: Options): ExtensionToolAnswers {
+  const { platform } = options
   /** Ordner nach den Regeln von `platform`, wie `containsPath` sie vergleicht, nicht nach denen des Rechners. */
   const { join, basename } = pathRulesFor(platform)
-  const token = options.token ?? (() => randomBytes(32).toString('hex'))
-  /** Token dieses Laufs → Grant. */
-  const byToken = new Map<string, StoredGrant>()
-  let listening: Promise<StudioPipeListener | undefined> | undefined
   let readEvents: ReadEvents | undefined
-
-  function stored(): Record<string, StoredGrant> {
-    const read = v.safeParse(
-      v.object({ [GRANTS]: v.record(v.string(), v.unknown()) }),
-      appData.read(APP_FILES.extensionTools)
-    )
-    if (!read.success) return {}
-    const grants: Record<string, StoredGrant> = {}
-    for (const [key, value] of Object.entries(read.output[GRANTS])) {
-      const grant = v.safeParse(storedGrant, value)
-      if (grant.success) grants[key] = grant.output
-    }
-    return grants
-  }
 
   const folderOf = ({ environment, target }: StoredGrant): string =>
     target.place === 'user'
@@ -142,14 +106,6 @@ export function createExtensionTools(options: Options): ExtensionTools {
     const failure = found.state.kind === 'ready' ? options.supervisor.failures().get(instanceKeyOf(found)) : undefined
     const state = failure ? { kind: 'failed', reason: failure } : found.state
     return { ok: true, result: { id: found.id, place: found.place, state } }
-  }
-
-  async function answer(message: unknown): Promise<ExtensionToolAnswer> {
-    const read = v.safeParse(gatewayRequestSchema, message)
-    if (!read.success) return { reason: 'invalid-input' }
-    const grant = byToken.get(read.output.token)
-    if (!grant) return { reason: 'not-granted' }
-    return answerFor(grant, read.output.op, read.output.since)
   }
 
   /** Nachlesen für `events_since`: nur zum Lesen, ohne Entwicklungsordner wie `events`. */
@@ -194,42 +150,10 @@ export function createExtensionTools(options: Options): ExtensionTools {
     return undefined
   }
 
-  function listen(): Promise<StudioPipeListener | undefined> {
-    listening ??= (async () => {
-      const listener = await host?.listen(() => ({ receive: answer, closed: () => {} }))
-      return listener && 'address' in listener ? listener : undefined
-    })()
-    return listening
-  }
-
-  /** Schreibt beide Dateien eines Grants mit neuem Token; `undefined`, wenn es nicht geht. */
-  async function issue(key: string, grant: StoredGrant): Promise<string | undefined> {
-    const server = host?.server
-    const listener = await listen()
-    if (!host || !server || !listener) return undefined
-    const fresh = token()
-    const grantFile = await host.writeConfig(
-      `${key}-grant`,
-      `${JSON.stringify({ address: listener.address, token: fresh })}\n`
-    )
-    if (typeof grantFile !== 'string') return undefined
-    const config = await host.writeConfig(key, extensionToolsMcpConfig(server, folderOf(grant), grantFile))
-    if (typeof config !== 'string') return undefined
-    for (const [old, known] of byToken) if (keyOf(known) === key) byToken.delete(old)
-    byToken.set(fresh, grant)
-    return config
-  }
-
   return {
-    async start(environment, target) {
-      if (!host?.server) return undefined
-      const grant = { environment, target }
-      const key = keyOf(grant)
-      const config = await issue(key, grant)
-      if (!config) return undefined
-      appData.setKey(APP_FILES.extensionTools, GRANTS, { ...stored(), [key]: grant })
-      return { config }
-    },
+    answer: answerFor,
+    folderOf,
+    keyOf,
     atEndpoint(environment) {
       const grant = developmentGrant(environment)
       if (!grant) return { reason: 'not-development-folder' }
@@ -237,13 +161,6 @@ export function createExtensionTools(options: Options): ExtensionTools {
     },
     connectEvents(read) {
       readEvents = read
-    },
-    async resume() {
-      if (!host?.server) return
-      for (const [key, grant] of Object.entries(stored())) await issue(key, grant)
-    },
-    dispose() {
-      void listening?.then((listener) => listener?.dispose())
     }
   }
 }

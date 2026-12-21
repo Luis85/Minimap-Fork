@@ -12,6 +12,7 @@ import type { CapabilitySpec, SideImpl } from './define'
 import { messageDelivery } from './message-delivery'
 import type { CapabilityName, OFFERED_BY } from './names'
 import { reviewThreads } from './review-threads'
+import { sessionTools } from './session-tools'
 import { trustExemption } from './trust-exemption'
 import { worktreeView } from './worktree-view'
 
@@ -20,7 +21,8 @@ export const capabilities = {
   'agent-directory': agentDirectory,
   'worktree-view': worktreeView,
   'review-threads': reviewThreads,
-  'trust-exemption': trustExemption
+  'trust-exemption': trustExemption,
+  'session-tools': sessionTools
 } as const satisfies { readonly [N in CapabilityName]: CapabilitySpec<N> }
 
 type Catalog = typeof capabilities

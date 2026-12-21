@@ -8,10 +8,8 @@ import type { AppRouter } from '@src/main/ipc/sender'
 import { createCapabilities, type Capabilities } from '@src/main/ipc/plugins/capabilities'
 import { absolutePath, eventIdOf } from '@src/shared/brands'
 import { fakeConnection } from '@tests/fakes/connection'
-import { memoryAppData } from '@tests/fakes/app-data'
 import { readManifest } from '@src/shared/extension-api/manifest'
 import { probeManifest } from '@tests/support/user-probe'
-import { fakeStudioToolHost } from '@tests/fakes/studio-tool-host'
 import { expectEvent, recordingEvents } from '@tests/fakes/event-sink'
 import { localEvents } from '@src/main/page/local-events'
 import type { SettingKey } from '@src/shared/settings'
@@ -33,12 +31,10 @@ function built(
   const start = vi.fn(() => ({ dispose: vi.fn(), onExit: vi.fn() }))
   const relaunch = vi.fn()
   const quit = vi.fn()
-  const tools = fakeStudioToolHost()
   const parts: ExtensionHostAppParts = {
     ipc: { start, onConnection: vi.fn() } as unknown as ExtensionHostAppParts['ipc'],
     safeMode: false,
     relaunch,
-    tools: () => tools,
     httpServer
   }
   const read = readManifest(
@@ -46,7 +42,6 @@ function built(
   )
   if ('reason' in read) throw new Error('manifest')
   const main = { key: 'zaehler', id: 'zaehler', manifest: read.manifest, code: '' }
-  const appData = memoryAppData().appData
   /** Der gewählte Entwicklungsordner, wie ihn die Erweiterungs-Entwicklung als `folder` meldet (Probe, erweiterungen/32). */
   const development = { chosen: undefined as ReturnType<typeof absolutePath> | undefined }
 
@@ -85,7 +80,6 @@ function built(
       file: (...parts: string[]) => absolutePath(`/daten/${parts.join('/')}`),
       bundled: (...parts: string[]) => `/app/${parts.join('/')}`
     },
-    appData,
     platform: { id: 'linux' },
     language: { chosenLanguage: () => 'de' },
     scopes: { endScopeOf: vi.fn() },
@@ -117,7 +111,6 @@ function built(
     start,
     relaunch,
     quit,
-    tools,
     development,
     register,
     events,
@@ -242,19 +235,11 @@ describe('Erweiterungs-Host im Zusammenbau (erweiterungen/12)', () => {
     expect(start).not.toHaveBeenCalled()
   })
 
-  it('gibt den Werkzeugen „extensions“ Pipe und Dateien unter den Nutzerdaten (erweiterungen/17)', async () => {
-    const { made, tools } = built()
-    const started = await made.routes.extensionTools.start(absolutePath('/projekt'), { id: 'zaehler', place: 'folder' })
-    expect(started?.config).toMatch(/^\/daten\/studio-tool\/ext-/)
-    expect([...tools.configs.values()].join()).toContain('/projekt/.minimap/extensions/zaehler')
-  })
-
   it('Neuladen über die Werkzeuge gilt im Entwicklungsordner des Entwicklermodus; die Fenster erfahren es (erweiterungen/13)', async () => {
-    const { made, tools, development, events, register, userExtensions } = built()
-    await made.routes.extensionTools.start(absolutePath('/projekt'), { id: 'zaehler', place: 'folder' })
-    const grant = [...tools.configs.entries()].find(([key]) => key.endsWith('-grant'))?.[1] ?? '{}'
-    const { token } = JSON.parse(grant) as { token: string }
-    const reload = () => tools.connect().send({ token, op: 'reload' })
+    const { made, development, events, register, userExtensions } = built()
+    // Der Grant einer Session; Pipe und Token gehören der Erweiterungs-Entwicklung (erweiterungen/32).
+    const grant = { environment: absolutePath('/projekt'), target: { id: 'zaehler', place: 'folder' } } as const
+    const reload = () => made.routes.extensionToolAnswers.answer(grant, 'reload')
     // Die Erweiterungs-Entwicklung ist aus: `switched-off` (erweiterungen/32, Kriterium 7).
     expect(await reload()).toEqual({ reason: 'switched-off' })
     const offer = register.add('extension-development', 'trust-exemption', {
@@ -273,12 +258,5 @@ describe('Erweiterungs-Host im Zusammenbau (erweiterungen/12)', () => {
     offer.dispose()
     expect(userExtensions.exemptionChanged).toHaveBeenCalledTimes(2)
     expect(await reload()).toEqual({ reason: 'switched-off' })
-  })
-
-  it('ohne Adapter bekommt keine Session die Werkzeuge', async () => {
-    const { made } = built(false)
-    expect(
-      await made.routes.extensionTools.start(absolutePath('/projekt'), { id: 'zaehler', place: 'folder' })
-    ).toBeUndefined()
   })
 })

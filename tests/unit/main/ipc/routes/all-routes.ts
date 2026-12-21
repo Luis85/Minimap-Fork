@@ -44,6 +44,9 @@ export function allRoutes(parts: Record<string, unknown> = {}) {
         get: (key: string) => (key === 'pluginSwitches' ? { 'extension-development': 'on' } : []),
         onSet: () => () => {}
       },
+      // `events_since` schließt sich beim Zusammenbau an (architecture/126); Grants hat die Erweiterungs-Entwicklung.
+      extensionToolAnswers: { connectEvents: () => {} },
+      quitting: () => false,
       ...parts
     } as unknown as RouteDependencies)
     onTestFinished(() => routes.dispose())

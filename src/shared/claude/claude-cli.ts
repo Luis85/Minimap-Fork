@@ -8,7 +8,6 @@ import { sessionIdFrom } from '../brands'
 import type { Failure } from '../failure'
 import type { Messages } from '../i18n'
 import type { AttachId, ListedAgent, ShellResult, StartInput } from '../sessions/provider-io'
-import { extensionToolsStartArguments } from '../extension-tools/tools'
 import { studioStartArguments } from '../studio/studio-tool'
 
 export type { AttachId, ListedAgent, ShellResult, StartInput } from '../sessions/provider-io'
@@ -92,8 +91,24 @@ export function isAttachHelp(output: string): boolean {
 }
 
 /**
- * Argumente für `claude --bg`. Ohne Wahl fehlt der Schalter. Mit `mcpConfig` nur der Server „studio“, mit
- * `extensionToolsConfig` nur der Server „extensions“ (erweiterungen/17); ohne beide kein MCP-Schalter.
+ * Die Schalter für die Werkzeugsätze eines ersten Starts (`session-tools`, erweiterungen/32): nur ihre Server, nur
+ * ihre Werkzeuge (`--strict-mcp-config`). Die Konfiguration von Claude Code bleibt unberührt; beim Fortsetzen gelten
+ * die gespeicherten. Ohne Werkzeugsatz kein Schalter.
+ */
+export function sessionToolArguments(configs: StartInput['toolConfigs']): string[] {
+  if (!configs?.length) return []
+  return [
+    '--mcp-config',
+    ...configs.map(({ config }) => config),
+    '--strict-mcp-config',
+    '--allowedTools',
+    ...configs.flatMap(({ allowedTools }) => allowedTools)
+  ]
+}
+
+/**
+ * Argumente für `claude --bg`. Ohne Wahl fehlt der Schalter. Mit `mcpConfig` nur der Server „studio“, sonst die
+ * Werkzeugsätze aus `toolConfigs` (etwa „extensions“, erweiterungen/17 und 32); ohne beide kein MCP-Schalter.
  */
 export function newSessionArguments(input: StartInput): string[] {
   // Ein Nullzeichen passt in keinen Befehl.
@@ -109,7 +124,7 @@ export function newSessionArguments(input: StartInput): string[] {
     ...option('--name', clean(input.name).trim()),
     // Nur beim ersten Start einer Session aus dem Studio; Fortsetzen geht ohne (Spike 06 §2.3).
     ...(input.mcpConfig ? studioStartArguments(input.mcpConfig) : []),
-    ...(input.extensionToolsConfig && !input.mcpConfig ? extensionToolsStartArguments(input.extensionToolsConfig) : []),
+    ...(input.mcpConfig ? [] : sessionToolArguments(input.toolConfigs)),
     // Arbeitsstand-Zugang (Ticket 69): nur dazu, ohne `--strict-mcp-config`; die Server des Nutzers bleiben.
     ...option('--mcp-config', input.workContextConfig)
   ]

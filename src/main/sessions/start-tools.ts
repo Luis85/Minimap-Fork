@@ -1,14 +1,22 @@
 /**
  * Dateien für `--mcp-config` zum ersten Start einer Session, die Minimap startet: das
- * Studio-Werkzeug (design-studio/24), der Werkzeugsatz „extensions“ (erweiterungen/17, Q35) und der
- * Arbeitsstand-Zugang über lokales MCP (M15, Ticket 69). Alle gibt es nur bei diesem ersten Start;
- * danach `bind` mit der Session oder `cancel`. Eine laufende Session bekommt keines, und keine
- * Konfiguration von Claude Code ändert sich.
+ * Studio-Werkzeug (design-studio/24), die Werkzeugsätze der Anbieter von `session-tools` (erweiterungen/32, etwa
+ * „extensions“ der Erweiterungs-Entwicklung) und der Arbeitsstand-Zugang über lokales MCP (M15, Ticket 69). Alle
+ * gibt es nur bei diesem ersten Start; danach `bind` mit der Session oder `cancel`. Eine laufende Session bekommt
+ * keines, und keine Konfiguration von Claude Code ändert sich.
  */
 import { DEFAULT_PROVIDER_ID } from '../../shared/agent-provider'
 import type { AbsolutePath, SessionId } from '../../shared/brands'
-import type { ExtensionToolsStart } from '../../shared/extension-tools/tools'
+import type { ImplOf } from '../../shared/capabilities'
+import type { SessionToolConfig } from '../../shared/capabilities/session-tools'
 import type { StartInput } from '../ports/claude-cli'
+
+type SessionToolsProvider = ImplOf<'session-tools', 'main'>
+
+/** Was der Start vom Register der Fähigkeiten liest (`Capabilities.all`, erweiterungen/26): die Anbieter in Folge. */
+interface SessionToolsRegister {
+  all(name: 'session-tools'): readonly SessionToolsProvider[]
+}
 
 /** Eine Datei für `--mcp-config` zu einem ersten Start, danach `bind` mit der Session oder `cancel`. */
 type ToolStart = { config: string; bind(session: SessionId): void; cancel(): void }
@@ -20,20 +28,20 @@ export interface StartToolParts {
    */
   studioTool?: { start(environment: AbsolutePath, root: AbsolutePath): Promise<ToolStart | undefined> } | undefined
   /**
-   * Der Werkzeugsatz „extensions“ (erweiterungen/17): Nur ein Start mit `extension` (Vorlage „Neue Erweiterung“ oder
-   * Freigabe des Nutzers) bekommt die Datei für `--mcp-config`; jede andere Session bleibt ohne den Server.
+   * Die Anbieter von Werkzeugsätzen (`session-tools`, erweiterungen/32): Jeder entscheidet selbst, ob sein Satz für
+   * den Start gilt. Ohne Register oder ohne Anbieter startet die Session ohne.
    */
-  extensionTools?: ExtensionToolsStart | undefined
+  capabilities?: SessionToolsRegister | undefined
   /** Der Arbeitsstand-Zugang (Ticket 69): Wählt der Nutzer ihn beim Start, die Datei; sonst startet die Session ohne. */
   workContextMcp?: { start(environment: AbsolutePath, cwd: AbsolutePath): Promise<ToolStart | undefined> } | undefined
 }
 
 /**
- * Die Dateien eines Starts: `mcpConfig` für das Studio, `extensionToolsConfig` für „extensions“,
+ * Die Dateien eines Starts: `mcpConfig` für das Studio, `toolConfigs` für die Werkzeugsätze der Anbieter,
  * `workContextConfig` für die Arbeitsstände.
  */
 export interface StartTools {
-  configs: Pick<StartInput, 'mcpConfig' | 'extensionToolsConfig' | 'workContextConfig'>
+  configs: Pick<StartInput, 'mcpConfig' | 'toolConfigs' | 'workContextConfig'>
   bind(session: SessionId): void
   cancel(): void
 }
@@ -49,14 +57,48 @@ const withWorkContexts = (input: StartInput, direct: boolean) =>
   !direct &&
   (input.providerId ?? DEFAULT_PROVIDER_ID) === DEFAULT_PROVIDER_ID
 
-/** Der Werkzeugsatz „extensions“: nur für eine Session, die eine Erweiterung baut, nie zusammen mit dem Studio. */
-async function extensionToolsFor(
-  tools: ExtensionToolsStart | undefined,
-  environment: AbsolutePath,
+/** Ein Werkzeugsatz eines Anbieters für diesen Start, mit dem Anbieter für `bind` und `cancel`. */
+interface ProvidedTools {
+  readonly provider: SessionToolsProvider
+  readonly tools: SessionToolConfig
+}
+
+/** Eine Antwort, die nie wirft: Ein Wurf oder ein Grund heißt, dieser Anbieter gibt nichts (erweiterungen/32). */
+async function settled<T>(call: () => Promise<{ value: T } | { reason: string }>): Promise<T | undefined> {
+  try {
+    const answer = await call()
+    return 'value' in answer ? answer.value : undefined
+  } catch {
+    return undefined
+  }
+}
+
+/**
+ * Die Werkzeugsätze für einen ersten Start (erweiterungen/32): Jeder Anbieter von `session-tools` in der Folge der
+ * Liste antwortet mit seiner Konfiguration oder `undefined`. `unavailable`, ein Wurf oder kein Anbieter heißt: dieser
+ * Werkzeugsatz fehlt, die Session startet trotzdem.
+ */
+export async function sessionToolsFor(
+  capabilities: SessionToolsRegister | undefined,
+  { environment, root }: { environment: AbsolutePath; root: AbsolutePath },
   input: Pick<StartInput, 'studio' | 'extension'>
-): Promise<string | undefined> {
-  if (input.studio || !input.extension || !tools) return undefined
-  return (await tools.start(environment, input.extension))?.config
+): Promise<readonly ProvidedTools[]> {
+  const start = { ...(input.studio && { studio: true }), ...(input.extension && { extension: input.extension }) }
+  const answers = await Promise.all(
+    (capabilities?.all('session-tools') ?? []).map(async (provider) => {
+      const tools = await settled(() => provider.start({ environment, root, start }))
+      return tools ? [{ provider, tools }] : []
+    })
+  )
+  return answers.flat()
+}
+
+/** Ruft einen Lebensschritt bei jedem Anbieter, ohne auf ihn zu warten; ein Fehlschlag ändert nichts am Start. */
+function each(
+  provided: readonly ProvidedTools[],
+  step: (one: ProvidedTools) => Promise<{ value: undefined } | { reason: string }>
+): void {
+  for (const one of provided) void settled(() => step(one))
 }
 
 export async function startTools(
@@ -65,23 +107,25 @@ export async function startTools(
   input: StartInput
 ): Promise<StartTools> {
   const tool = input.studio ? await parts.studioTool?.start(place.environment, place.root) : undefined
-  const extensionToolsConfig = await extensionToolsFor(parts.extensionTools, place.environment, input)
+  const provided = await sessionToolsFor(parts.capabilities, place, input)
   const access = withWorkContexts(input, place.direct)
     ? await parts.workContextMcp?.start(place.environment, place.cwd)
     : undefined
   return {
     configs: {
       ...(tool && { mcpConfig: tool.config }),
-      ...(extensionToolsConfig && { extensionToolsConfig }),
+      ...(provided.length > 0 && { toolConfigs: provided.map(({ tools }) => tools) }),
       ...(access && { workContextConfig: access.config })
     },
     bind(session) {
       tool?.bind(session)
       access?.bind(session)
+      each(provided, ({ provider, tools }) => provider.bind({ config: tools.config, sessionId: session }))
     },
     cancel() {
       tool?.cancel()
       access?.cancel()
+      each(provided, ({ provider, tools }) => provider.cancel({ config: tools.config }))
     }
   }
 }

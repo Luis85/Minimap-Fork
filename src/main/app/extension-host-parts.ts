@@ -6,9 +6,10 @@
  * - `start` (nach den Routen) nimmt Verbindungen an und liest die Nutzerdaten; der Host startet, sobald der Lader
  *   Haupt-Teile kennt, und gleicht ab, wenn sich der Schalter `pluginSwitches` ändert. Ohne `AppParts.extensionHost`
  *   (Tests) startet nie einer.
- * - Die Werkzeuge „extensions“ für Agenten (erweiterungen/17): ihr Gateway fragt Lader und Aufsicht; nach dem Start
- *   bekommen gespeicherte Grants die Pipe dieses Laufs (`resume`). `reload` und `status` gelten für die Erweiterung, deren
- *   Ordner der Entwicklungsordner des Entwicklermodus ist (erweiterungen/13); nach `reload` erfahren es die Fenster (`extension.reloaded`).
+ * - Die Werkzeuge „extensions“ für Agenten (erweiterungen/17): Die Regeln ihrer Antworten fragen Lader und Aufsicht
+ *   (`extension-tool-answers.ts`); Grants und Pipe gehören der Erweiterungs-Entwicklung (erweiterungen/32). `reload`
+ *   und `status` gelten für die Erweiterung, deren Ordner der Entwicklungsordner des Entwicklermodus ist
+ *   (erweiterungen/13); nach `reload` erfahren es die Fenster (`extension.reloaded`).
  * - Schließt das letzte Fenster einer Umgebung (`closed`), vergisst der Lader ihren Ordner, und der Host gleicht ab:
  *   Haupt-Teile aus diesem Ordner enden. Der Host startet nur neu, wenn sich die Menge der Haupt-Teile ändert.
  * - Fähigkeiten aus Haupt-Teilen (erweiterungen/35): Stellvertreter im Register `capabilities`, solange die
@@ -30,7 +31,7 @@ import type { Capabilities } from '../ipc/plugins/capabilities'
 import { createExtensionHost, type ExtensionHost } from '../ipc/plugins/extension-host'
 import { createExtensionStatus } from '../ipc/plugins/extension-status'
 import { createExtensionSwitchEvents } from '../ipc/plugins/extension-switch-events'
-import { createExtensionTools, type ExtensionTools } from '../ipc/plugins/extension-tools'
+import { createExtensionToolAnswers, type ExtensionToolAnswers } from '../ipc/plugins/extension-tool-answers'
 import { hostCapabilities } from '../ipc/plugins/host-capabilities'
 import { developmentFolderOf } from '../ipc/plugins/trust-exemption'
 import type { UserExtensions } from '../ipc/plugins/user-extensions'
@@ -39,7 +40,6 @@ import type { AppRouter } from '../ipc/sender'
 import type { McpEndpoint } from '../mcp-endpoint'
 import type { LiveEvents } from '../page/event-sink'
 import type { ConnectionScopes } from '../page/connection-scope'
-import type { AppData } from '../ports/app-data'
 import type { Disposable } from '../ports/disposable'
 import type { EventSink } from '../ports/event-sink'
 import type { LocalEvents } from '../page/local-events'
@@ -48,7 +48,6 @@ import { createUserMenu, type UserMenu } from '../ipc/plugins/user-menu'
 import type { ExtensionToolsHttpParts, McpToolServer } from '../ports/mcp-endpoint'
 import type { ExtensionToolCalls } from '../ports/local-tools'
 import type { Logger } from '../ports/logger'
-import type { StudioToolHost } from '../ports/studio-tool'
 import type { WindowRegistry } from '../ports/window-registry'
 import type { Settings } from '../settings'
 import { extensionToolsServed, serveExtensionToolsOverHttp } from './extension-tools-http'
@@ -62,8 +61,6 @@ export interface ExtensionHostAppParts {
   safeMode: boolean
   /** Merkt einen neuen Start vor, mit oder ohne Erweiterungen; er beginnt, wenn die App endet. */
   relaunch(safeMode: boolean): void
-  /** Pipe und Dateien der Werkzeuge „extensions“ (erweiterungen/17); ohne bekommt keine Session den Server. */
-  tools?(appFiles: Pick<AppFiles, 'file' | 'info' | 'bundled'>): StudioToolHost
   /** Der Server „extensions“ am MCP-Endpunkt (mcp-server/04); ohne hängt unter `/mcp/extensions` nichts. */
   httpServer?(parts: ExtensionToolsHttpParts): McpToolServer
   /** Dieselben Werkzeuge im Prozess für die Schleife von Ollama (ollama-integration/10); ohne bietet sie keine an. */
@@ -77,8 +74,6 @@ interface Options {
   router: AppRouter
   /** Kern und Host nennen denselben Build: die Version der App. */
   appFiles: Pick<AppFiles, 'info' | 'file' | 'bundled'>
-  /** Die Grants der Werkzeuge „extensions“ (`extension-tools.json`). */
-  appData: Pick<AppData, 'read' | 'setKey'>
   /** Mit der Sprache, was der Host mit `welcome` bekommt (`Boot`); gelesen beim Start, wenn sie feststeht. */
   platform: Pick<HostInfo, 'id'>
   language: Pick<AppLanguage, 'chosenLanguage'>
@@ -114,8 +109,11 @@ interface Options {
    * deren Ordner zählen am MCP-Endpunkt (mcp-server/04, Q18).
    */
   registry: Pick<WindowRegistry, 'environmentPages'>
-  /** Der Ablauf zum Beenden (`quitFlow`): `request` beendet die App; bricht die Rückfrage ab, ruft er `cancelled`. */
-  quit(): { request(cancelled: () => void): void }
+  /**
+   * Der Ablauf zum Beenden (`quitFlow`): `request` beendet die App; bricht die Rückfrage ab, ruft er `cancelled`.
+   * `isQuitting`: ob sie gerade endet (für die Erweiterungs-Entwicklung, erweiterungen/32).
+   */
+  quit(): { request(cancelled: () => void): void; isQuitting?(): boolean }
 }
 
 /**
@@ -136,10 +134,15 @@ export function extensionHostParts(options: Options): Disposable &
   Shutdown & {
     host: ExtensionHost & HostRoutes
     /**
-     * Was die Routen bekommen: die Aufsicht, die Werkzeuge „extensions“ und der Client der API v1 für die
-     * Kern-Erweiterungen (`coreApi`, erweiterungen/19).
+     * Was die Routen bekommen: die Aufsicht, die Regeln der Werkzeuge „extensions“, der Client der API v1 für die
+     * Kern-Erweiterungen (`coreApi`, erweiterungen/19) und ob die App gerade endet.
      */
-    routes: { extensionHost: ExtensionHost & HostRoutes; extensionTools: ExtensionTools; coreApi: CoreApiClient }
+    routes: {
+      extensionHost: ExtensionHost & HostRoutes
+      extensionToolAnswers: ExtensionToolAnswers
+      coreApi: CoreApiClient
+      quitting(): boolean
+    }
     /** Die Werkzeuge „extensions“ im Prozess für die Schleife von Ollama (ollama-integration/10). */
     inProcess: ExtensionToolCalls | undefined
     /** Die Befehle der Nutzer-Erweiterungen für das App-Menü (erweiterungen/28). */
@@ -210,9 +213,7 @@ export function extensionHostParts(options: Options): Disposable &
       order: () => userExtensions.readyManifests().map(({ id }) => id),
       log: options.log
     })
-  const tools = createExtensionTools({
-    host: parts?.tools?.(options.appFiles),
-    appData: options.appData,
+  const tools = createExtensionToolAnswers({
     userFolder: options.appFiles.file('extensions'),
     extensions: userExtensions,
     supervisor: host,
@@ -265,14 +266,18 @@ export function extensionHostParts(options: Options): Disposable &
   }
   return {
     host: routed,
-    routes: { extensionHost: routed, extensionTools: tools, coreApi },
+    routes: {
+      extensionHost: routed,
+      extensionToolAnswers: tools,
+      coreApi,
+      quitting: () => options.quit().isQuitting?.() ?? false
+    },
     inProcess,
     userMenu,
     start() {
       if (!parts) return
       served = router.serve(parts.ipc, { build, boot: boot(), scopes: options.scopes, opened: host.opened })
       void userExtensions.list().then(() => host.refresh())
-      void tools.resume()
     },
     closed(root) {
       userExtensions.release(root)
@@ -289,7 +294,6 @@ export function extensionHostParts(options: Options): Disposable &
       exemption?.dispose()
       switchEvents.dispose()
       overHttp?.dispose()
-      tools.dispose()
       unsubscribe()
       unwatchSlow()
       served?.dispose()

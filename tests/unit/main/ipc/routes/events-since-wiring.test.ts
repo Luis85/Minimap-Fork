@@ -28,7 +28,7 @@ describe('events_since im Zusammenbau der Routen (architecture/126)', () => {
     let reader: Reader | undefined
     allRoutes({
       eventJournal: journal,
-      extensionTools: { start: async () => undefined, connectEvents: (read: Reader) => (reader = read) },
+      extensionToolAnswers: { connectEvents: (read: Reader) => (reader = read) },
       settings: { get: (key: string) => (key === 'pluginSwitches' ? { canvas: 'off' } : []), onSet: () => () => {} }
     })
 

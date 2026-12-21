@@ -43,7 +43,7 @@ export const useExtensionDevelopmentStore = defineStore('extension-development',
     const chosen = await api.extensionDevelopment.chooseFolder()
     if ('reason' in chosen && chosen.reason === 'cancelled') return
     if ('reason' in chosen) {
-      const { notExtensionFolder, failed } = m().extensions.developer
+      const { notExtensionFolder, failed } = m().extensionDevelopment.section
       useNoticesStore().showNotice(chosen.reason === 'not-extension-folder' ? notExtensionFolder : failed)
     }
     await changed()
@@ -52,7 +52,7 @@ export const useExtensionDevelopmentStore = defineStore('extension-development',
   /** Die Vorlage „Neue Erweiterung“; `false`, wenn die Kennung nicht taugt. */
   function newExtension(id: string): boolean {
     if (id.length > ID_LENGTH || !CLI_NAME.test(id)) return false
-    const { sessionName, prompt } = m().extensions.developer
+    const { sessionName, prompt } = m().extensionDevelopment.section
     useNewSessionStore().openDialog({
       name: sessionName(id),
       prompt: prompt(id),

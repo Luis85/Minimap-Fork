@@ -23,7 +23,7 @@ describe('Erweiterungs-Entwicklung als Kern-Erweiterung (erweiterungen/32)', () 
     expect(
       Object.values(extensionDevelopmentPlugin.contract.extensionDevelopment).map(({ channel }) => channel)
     ).toEqual(['extension-development.state', 'extension-development.choose-folder'])
-    expect(extensionDevelopmentPlugin.capabilities).toEqual(['trust-exemption'])
+    expect(extensionDevelopmentPlugin.capabilities).toEqual(['trust-exemption', 'session-tools'])
   })
 
   it('„Neue Erweiterung…“ öffnet die eigene Zeile in den Einstellungen; aus fehlt der Befehl', () => {

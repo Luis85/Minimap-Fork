@@ -32,7 +32,8 @@ describe('Katalog der Fähigkeiten (erweiterungen/26)', () => {
       'agent-directory': 'one',
       'worktree-view': 'one',
       'review-threads': 'one',
-      'trust-exemption': 'one'
+      'trust-exemption': 'one',
+      'session-tools': 'many'
     })
   })
 
@@ -69,6 +70,16 @@ describe('Katalog der Fähigkeiten (erweiterungen/26)', () => {
     expect(CAPABILITY_SIDES['trust-exemption']).toEqual(['main'])
     const { covers, folder } = capabilities['trust-exemption'].main.methods
     expect([covers.sync, folder.sync]).toEqual([true, true])
+  })
+
+  it('session-tools: nur Kern (vorerst), viele Anbieter, alle Methoden asynchron (erweiterungen/32, Entscheidung 7)', () => {
+    expect(OFFERED_BY['session-tools']).toBe('core')
+    expect(userMayOffer('session-tools')).toBe(false)
+    expect(capabilities['session-tools']).toMatchObject({ rule: 'many', main: expect.any(Object) })
+    expect(CAPABILITY_SIDES['session-tools']).toEqual(['main'])
+    const methods = capabilities['session-tools'].main.methods
+    expect(Object.keys(methods)).toEqual(['start', 'bind', 'cancel', 'wake'])
+    expect(Object.values(methods).map((one) => one.sync)).toEqual([false, false, false, false])
   })
 
   it('nur deliver schreibt; sein Grund für „vielleicht“ ist uncertain (erweiterungen/35)', () => {

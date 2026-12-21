@@ -14,7 +14,8 @@ import { useMessages } from '../../composables/use-i18n'
 import { useExtensionDevelopmentStore } from '../../stores/extension-development'
 
 const messages = useMessages()
-const t = computed(() => messages.value.extensions)
+// Die Texte aus dem eigenen Katalog der Erweiterung (erweiterungen/32).
+const t = computed(() => messages.value.extensionDevelopment)
 const development = useExtensionDevelopmentStore()
 const hintId = useId()
 const id = ref('')
@@ -31,15 +32,15 @@ defineExpose({
 <template>
   <div class="settings-fields" data-origin="developer">
     <div class="folder">
-      <span>{{ t.developer.folder }}</span>
+      <span>{{ t.section.folder }}</span>
       <code v-if="development.state.folder" class="path">{{ development.state.folder }}</code>
-      <span v-else class="path">{{ t.developer.noFolder }}</span>
-      <button type="button" class="button" @click="development.chooseFolder()">{{ t.developer.choose }}</button>
-      <small class="field-hint">{{ t.developer.folderHint }}</small>
+      <span v-else class="path">{{ t.section.noFolder }}</span>
+      <button type="button" class="button" @click="development.chooseFolder()">{{ t.section.choose }}</button>
+      <small class="field-hint">{{ t.section.folderHint }}</small>
     </div>
     <form v-if="development.state.here" class="new-extension" @submit.prevent="valid && development.newExtension(id)">
       <label
-        >{{ t.developer.id }}
+        >{{ t.section.id }}
         <input
           ref="idInput"
           v-model.trim="id"
@@ -50,11 +51,11 @@ defineExpose({
           :aria-describedby="hintId"
       /></label>
       <button type="submit" class="button" :disabled="!valid" aria-haspopup="dialog">
-        {{ t.developer.newExtension }}
+        {{ t.newExtension }}
       </button>
-      <small :id="hintId" class="field-hint">{{ t.developer.idHint }}</small>
+      <small :id="hintId" class="field-hint">{{ t.section.idHint }}</small>
     </form>
-    <p v-else class="not-here">{{ t.developer.notHere }}</p>
+    <p v-else class="not-here">{{ t.section.notHere }}</p>
   </div>
 </template>
 

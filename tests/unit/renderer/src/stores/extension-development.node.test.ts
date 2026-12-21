@@ -41,7 +41,7 @@ describe('Entwicklermodus im Fenster (erweiterungen/13)', () => {
     expect(notices.notice).toBeUndefined()
     api.answer(contract.extensionDevelopment.chooseFolder, () => ({ reason: 'not-extension-folder' }))
     await store.chooseFolder()
-    expect(notices.notice?.text).toBe(m().extensions.developer.notExtensionFolder)
+    expect(notices.notice?.text).toBe(m().extensionDevelopment.section.notExtensionFolder)
     api.answer(contract.extensionDevelopment.chooseFolder, () => {
       state = { ...state, folder: '/home/ada/code/kosten/.minimap/extensions/kosten' }
       return { folder: '/home/ada/code/kosten/.minimap/extensions/kosten' }
@@ -60,8 +60,8 @@ describe('Entwicklermodus im Fenster (erweiterungen/13)', () => {
     const open = dialogs.open
     if (open?.kind !== 'new-session') throw new Error('Dialog „Neue Session“ erwartet')
     expect(open.preset).toMatchObject({
-      name: m().extensions.developer.sessionName('kosten'),
-      prompt: m().extensions.developer.prompt('kosten'),
+      name: m().extensionDevelopment.section.sessionName('kosten'),
+      prompt: m().extensionDevelopment.section.prompt('kosten'),
       extension: { id: 'kosten', place: 'folder' }
     })
     const sent = dialogRequest({ folder: '', name: 'Kosten', prompt: 'los' }, open.preset)

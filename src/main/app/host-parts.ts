@@ -27,6 +27,7 @@ import { ollamaOn } from '../adapters/ollama'
 import { mcpClients } from '../adapters/mcp-client'
 import { createToolRegistry, foreignServers, minimapTools, ownTools, type ForeignServers } from '../local-agent'
 import type { Disposable } from '../ports/disposable'
+import type { AppFiles } from '../host'
 import type { SessionId } from '../../shared/brands'
 import type { LocalToolSources, ToolRun } from '../ports/local-tools'
 import { nativeClaudeProvider } from '../adapters/claude-native'
@@ -170,18 +171,7 @@ export function hostParts(host: HostPlatform = systemPlatform): AppParts {
       // Dieselben Werkzeuge am MCP-Endpunkt unter `/mcp/extensions` (mcp-server/04) und im Prozess für die Schleife
       // von Ollama (ollama-integration/10).
       httpServer: extensionToolsHttpServer,
-      inProcess: extensionToolsInProcess,
-      // Die Werkzeuge „extensions“ für Agenten (erweiterungen/17): Pipe, Dateien für `--mcp-config` unter den
-      // Nutzerdaten und die Vorlage aus dem Typenpaket (erweiterungen/09).
-      tools: (appFiles) =>
-        extensionToolsHost({
-          folder: appFiles.file('extension-tools'),
-          packaged: appFiles.info().packaged,
-          system: platform.id,
-          execPath: process.execPath,
-          entry: mainEntry,
-          template: appFiles.bundled('packages', 'extension-api', 'template')
-        })
+      inProcess: extensionToolsInProcess
     },
     // Die Kern-Erweiterungen sprechen ihre API v1 über ein Kanalpaar im Prozess (erweiterungen/19).
     coreConnection: coreConnectionIpc(() => new MessageChannelMain()),
@@ -193,7 +183,7 @@ export function hostParts(host: HostPlatform = systemPlatform): AppParts {
     menus: electronMenuHost(platform.id),
     menu: installMenu,
     diagnostics: electronDiagnostics,
-    pluginPorts: pluginPortsOn(platform.id, processList),
+    pluginPorts: pluginPortsOn(platform.id, processList, mainEntry),
     // Die Quellpolicy der Gäste (S9): eigenes Schema für Projekt-HTML, abweisender Proxy (design-studio/11).
     captureStore: studioCaptures,
     // Das Studio-Werkzeug `report_result` (design-studio/24): Pipe und Dateien für `--mcp-config`.
@@ -310,8 +300,19 @@ export function ptyOn(system: PlatformId, processList: SharedProcessList): AppPa
  * von `AppParts`: So bleibt ein Port stehen dürfen, dessen Erweiterung herausgenommen ist (keine Prüfung auf
  * überzählige Felder); er bleibt im Kern wie seine Adapter.
  */
-function pluginPortsOn(system: PlatformId, processList: SharedProcessList) {
+function pluginPortsOn(system: PlatformId, processList: SharedProcessList, mainEntry: string) {
   return {
+    // Die Werkzeuge „extensions“ der Erweiterungs-Entwicklung (erweiterungen/17, 32): Pipe, Dateien für `--mcp-config`
+    // unter den Nutzerdaten und die Vorlage aus dem Typenpaket (erweiterungen/09).
+    extensionTools: (appFiles: Pick<AppFiles, 'file' | 'info' | 'bundled'>) =>
+      extensionToolsHost({
+        folder: appFiles.file('extension-tools'),
+        packaged: appFiles.info().packaged,
+        system,
+        execPath: process.execPath,
+        entry: mainEntry,
+        template: appFiles.bundled('packages', 'extension-api', 'template')
+      }),
     processMetrics: electronProcessMetrics(system),
     systemProcesses: systemProcessesOn(system, processList),
     inboxJournal,

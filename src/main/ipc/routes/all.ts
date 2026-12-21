@@ -48,7 +48,7 @@ import { orderedMainPlugins, type PluginPorts } from '../plugins'
 import type { Capabilities } from '../plugins/capabilities'
 import type { GitInternals } from '../plugins/git/service'
 import type { PluginContributions } from '../plugins/contributions'
-import type { ExtensionTools } from '../plugins/extension-tools'
+import type { ExtensionToolAnswers } from '../plugins/extension-tool-answers'
 import type { CoreApiClient } from '../plugins/core-context'
 import { pluginEventCatalog } from '../plugins/plugin-events'
 import { switchMainPlugins } from '../plugins/switch'
@@ -217,16 +217,18 @@ export interface RouteDependencies extends ImportSources {
   /** Der optionale lokale MCP-Zugang der Arbeitsstände (M15, Ticket 69). */
   workContextMcp: McpAccess
   /**
-   * Der Werkzeugsatz „extensions“ für Sessions, die eine Erweiterung bauen (erweiterungen/17); `events_since` liest
-   * mit dem Katalog zur Laufzeit nach (architecture/126).
+   * Die Regeln der Antworten der Werkzeuge „extensions“ (erweiterungen/17, 32); `events_since` liest mit dem Katalog
+   * zur Laufzeit nach (architecture/126). Grants und Pipe gehören der Erweiterungs-Entwicklung.
    */
-  extensionTools?: Pick<ExtensionTools, 'start'> & Partial<Pick<ExtensionTools, 'connectEvents'>>
+  extensionToolAnswers: Pick<ExtensionToolAnswers, 'answer' | 'folderOf' | 'keyOf' | 'connectEvents'>
+  /** Ob die App gerade endet (`quitFlow`). */
+  quitting(): boolean
   /** Die Ports, die nur Erweiterungen brauchen (`AppParts.pluginPorts`, erweiterungen/05). */
   ports: PluginPorts
   /** Der Behälter für die Beiträge der Erweiterungen zu Diensten des Kerns (erweiterungen/05). */
   contributions?: Pick<PluginContributions, 'add' | 'runningWorkOf' | 'ownSessions'>
   /** Die Fähigkeiten des Kerns mit ihren Anbietern (erweiterungen/26), etwa die Zustellung für den Workflow. */
-  capabilities?: Pick<Capabilities, 'add' | 'get'>
+  capabilities?: Pick<Capabilities, 'add' | 'get' | 'all'>
 }
 
 /** Meldet alle Routen an. Der Abbau meldet sie wieder ab (architecture/64). */
@@ -288,7 +290,7 @@ export function routeAll(router: AppRouter, parts: RouteDependencies): Disposabl
   // Ereignisse der Kern-Erweiterungen gehören zum Katalog, solange sie laufen (architecture/123).
   const pluginEvents = pluginEventCatalog(plugins.running)
   // `events_since` für Agenten liest mit demselben Katalog (architecture/126).
-  parts.extensionTools?.connectEvents?.((cursor, keep) =>
+  parts.extensionToolAnswers.connectEvents((cursor, keep) =>
     parts.eventJournal.since(cursor, (event) => accepted(event) && keep(event))
   )
   const lease: Terminals['withBackgroundLease'] = (id, work) => terminals.withBackgroundLease(id, work)
