@@ -210,10 +210,12 @@ export function removeQueued({ queue }: Draft, index: number) {
 function progress(event: NativeEvent) {
   if (event.kind === 'unknown-message') return !event.interactive
   if (event.kind === 'tool') return ['running', 'completed'].includes(event.tool.status) && !event.tool.exitCode
-  // Eine Verdichtung im Lauf ist Fortschritt wie eine Messung, kein Ende (Ticket 71).
+  // Eine Verdichtung im Lauf ist Fortschritt wie eine Messung, kein Ende (Ticket 71); ebenso Überlegung und Verbrauch.
   return (
     event.kind === 'text-delta' ||
     event.kind === 'thinking-delta' ||
+    event.kind === 'reasoning' ||
+    event.kind === 'usage' ||
     event.kind === 'block' ||
     event.kind === 'context-usage' ||
     event.kind === 'compacted'
