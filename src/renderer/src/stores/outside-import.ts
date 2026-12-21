@@ -1,5 +1,6 @@
 import { defineStore } from 'pinia'
-import { ref } from 'vue'
+import { createRows, type PlanRow } from '../outside-import/plan'
+import { ref, watch, toRaw } from 'vue'
 import { defaultImportOptions, type ImportReason, type ImportResult } from '../../../shared/outside-import'
 import { api } from '../app/api'
 export const useImportStore = defineStore('outside-import', () => {
@@ -34,5 +35,50 @@ export const useImportStore = defineStore('outside-import', () => {
     busy.value = false
     return selection
   }
-  return { options, source, reason, busy, select, request }
+  const scanId = ref('')
+  const rows = ref<PlanRow[]>([])
+  const scanning = ref(false)
+  const partial = ref(false)
+  let generation = 0
+  function clear() {
+    generation++
+    if (scanId.value) void request(api.outsideImport.control({ id: scanId.value, action: 'discard' }))
+    scanId.value = ''
+    rows.value = []
+    partial.value = false
+    scanning.value = false
+  }
+  watch([options, source], clear, { deep: true, flush: 'sync' })
+  async function preview() {
+    if (!source.value || busy.value) return
+    clear()
+    reason.value = undefined
+    scanning.value = true
+    const current = generation
+    const id = await request(api.outsideImport.scan({ token: source.value.token, options: toRaw(options.value) }))
+    if (current !== generation) {
+      if (id) void request(api.outsideImport.control({ id, action: 'discard' }))
+      return
+    }
+    if (id) {
+      scanId.value = id
+      await readPages(id)
+    }
+    if (current === generation) scanning.value = false
+  }
+  async function readPages(id: string) {
+    while (scanId.value === id) {
+      const page = await request(api.outsideImport.page({ id, offset: rows.value.length }))
+      if (scanId.value !== id) return
+      if (!page) {
+        clear()
+        return
+      }
+      partial.value ||= page.partial
+      rows.value.push(...createRows(page.items, options.value.conflict))
+      if (page.done) return
+      await new Promise((resolve) => setTimeout(resolve, page.items.length ? 0 : 80))
+    }
+  }
+  return { scanId, rows, partial, scanning, clear, preview, options, source, reason, busy, select, request }
 })

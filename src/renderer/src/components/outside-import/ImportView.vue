@@ -3,6 +3,8 @@ import { computed, onMounted, useTemplateRef } from 'vue'
 import { useMessages } from '../../composables/use-i18n'
 import { useImportDrop } from '../../composables/use-import-drop'
 import { useImportStore } from '../../stores/outside-import'
+import ImportTree from './ImportTree.vue'
+import { patterns } from '../../outside-import/plan'
 const messages = useMessages()
 const t = computed(() => messages.value.outsideImport)
 const store = useImportStore()
@@ -34,6 +36,30 @@ onMounted(() => heading.value?.focus({ preventScroll: true }))
         <label
           ><input v-model="store.options.contents" data-import="contents" type="checkbox" /> {{ t.contents }}</label
         >
+        <details>
+          <summary>{{ t.filter }}</summary>
+          <label v-for="key in ['include', 'exclude'] as const" :key="key" class="field"
+            >{{ t[key]
+            }}<input
+              :value="store.options[key].join(', ')"
+              @change="store.options[key] = patterns(($event.target as HTMLInputElement).value)"
+          /></label>
+        </details>
+        <div class="actions">
+          <button
+            type="button"
+            class="button"
+            :disabled="!store.source || store.scanning"
+            data-import="preview"
+            @click="store.preview"
+          >
+            {{ store.scanning ? t.reading : t.preview }}
+          </button>
+          <button v-if="store.scanId || store.scanning" type="button" class="button" @click="store.clear">
+            {{ t.cancel }}
+          </button>
+        </div>
+        <ImportTree v-if="store.scanId" />
       </fieldset>
     </section>
   </main>
@@ -61,6 +87,17 @@ fieldset {
   border: 0;
   margin: 0;
   min-width: 0;
+}
+.field {
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+}
+.field input {
+  min-width: 0;
+}
+details .field {
+  margin-top: 8px;
 }
 .sources {
   padding: 18px;
