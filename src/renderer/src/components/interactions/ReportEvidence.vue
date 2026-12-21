@@ -18,7 +18,8 @@ const messages = useMessages()
 const t = computed(() => messages.value.interactions.report)
 const openFile = useOpenFile()
 const view = useTemplateRef<HTMLElement>('view')
-const notFound = ref(false)
+/** Warum die Stelle nicht aufging: Datei fehlt, oder der Abruf scheiterte (wie Review A17 bei den Datenknoten). */
+const notOpened = ref<'notFound' | 'openFailed'>()
 const finding = computed(() => props.row.finding)
 const details = computed(() =>
   (['impact', 'uncertainty', 'next'] as const).flatMap((key) => {
@@ -29,16 +30,21 @@ const details = computed(() =>
 
 watch(
   () => props.row.finding.id,
-  () => (notFound.value = false)
+  () => (notOpened.value = undefined)
 )
 
 async function open(): Promise<void> {
   const spot = props.row.spot
   if (!spot) return
-  const [entry] = await api.explorer.existingFiles([spot.path]).catch(() => [null])
-  notFound.value = !entry
+  notOpened.value = undefined
+  const found = await api.explorer.existingFiles([spot.path]).catch(() => undefined)
+  const entry = found?.[0]
+  if (!entry) {
+    notOpened.value = found ? 'notFound' : 'openFailed'
+    return
+  }
   // Die Zeile gehört zur Revision des Belegs; ein veralteter öffnet den heutigen Stand ohne sie.
-  if (entry) await openFile(entry, props.row.state === 'stale' ? undefined : spot.target)
+  await openFile(entry, props.row.state === 'stale' ? undefined : spot.target)
 }
 
 defineExpose({ focus: () => view.value?.focus() })
@@ -70,7 +76,7 @@ defineExpose({ focus: () => view.value?.focus() })
       <button class="button quiet small" type="button" data-test="open-source" @click="open">
         {{ row.state === 'stale' ? t.openCurrent : t.openSource }}
       </button>
-      <span v-if="notFound" class="note" role="status">{{ t.notFound }}</span>
+      <span v-if="notOpened" class="note" role="status">{{ t[notOpened] }}</span>
     </div>
   </section>
 </template>
