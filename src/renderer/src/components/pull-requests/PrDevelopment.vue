@@ -2,6 +2,7 @@
 import { useSidebarActions } from '../../composables/use-sidebar-actions'
 import { useMessages } from '../../composables/use-i18n'
 import { useWorkflowStateStore } from '../../stores/workflow-state'
+import PrSchedule from './PrSchedule.vue'
 import PrAutomation from './PrAutomation.vue'
 import { computed } from 'vue'
 import { active } from '../../pull-requests/list'
@@ -28,6 +29,7 @@ const paths = computed(() =>
       </button>
       <span v-else>{{ path }}</span>
     </div>
+    <PrSchedule :pr="pr" />
     <PrAutomation v-if="active(pr)" :pr="pr" @prepare="emit('prepare', $event)" />
   </section>
 </template>
