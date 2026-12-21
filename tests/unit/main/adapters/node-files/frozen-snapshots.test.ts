@@ -4,7 +4,7 @@ import { mkdir, mkdtemp, realpath, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
-import { frozenStands, interactionPackages } from '@src/main/adapters/node-files/interaction-packages'
+import { frozenSnapshots, interactionPackages } from '@src/main/adapters/node-files/interaction-packages'
 import { childEntry, ROOT_ENTRY } from '@src/shared/brands'
 
 const index = childEntry(ROOT_ENTRY, 'index.html')!
@@ -35,7 +35,7 @@ describe('Eingefrorene Stände lesen', () => {
       entry: index
     })
     await writeFile(join(workdir, 'fragen', 'index.html'), '<h1>heute</h1>')
-    const files = await frozenStands(appData).files('i1', 1)
+    const files = await frozenSnapshots(appData).files('i1', 1)
     expect('reason' in files ? files : decoded(files)).toEqual({
       'index.html': '<h1>Fassung 1</h1>',
       'css/app.css': 'h1 {}'
@@ -43,8 +43,8 @@ describe('Eingefrorene Stände lesen', () => {
   })
 
   it('kopiert ohne Stand nichts neu aus dem Arbeitsordner', async () => {
-    expect(await frozenStands(appData).files('i1', 2)).toEqual({ reason: 'missing' })
-    expect(await frozenStands(appData).files('../i1', 1)).toEqual({ reason: 'missing' })
-    expect(await frozenStands(appData).files('.drafts', 1)).toEqual({ reason: 'missing' })
+    expect(await frozenSnapshots(appData).files('i1', 2)).toEqual({ reason: 'missing' })
+    expect(await frozenSnapshots(appData).files('../i1', 1)).toEqual({ reason: 'missing' })
+    expect(await frozenSnapshots(appData).files('.drafts', 1)).toEqual({ reason: 'missing' })
   })
 })

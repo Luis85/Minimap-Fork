@@ -65,11 +65,11 @@ export function createComponents({ controller, library }: ComponentParts): Inter
     const read = readDefinition(input.definition, '/definition')
     if ('reason' in read) return read
     const { definition } = read
-    const stands =
+    const checked =
       input.action === 'save'
         ? library.save(caller.environmentId, writeKeyOf(caller, input.requestKey), definition)
         : library.check(caller.environmentId, definition)
-    if (stands !== true) return stands
+    if (checked !== true) return checked
     return {
       value: {
         componentId: definition.id,

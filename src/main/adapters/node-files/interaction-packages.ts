@@ -27,7 +27,7 @@ import type { EntryPath } from '../../../shared/brands'
 import type { Refused } from '../../../shared/file-problem'
 import { PACKAGE_FILE_BYTES, packageEntryOf } from '../../../shared/interactions/guest-package'
 import type {
-  FrozenStands,
+  FrozenSnapshots,
   InteractionPackages,
   PackageDrafts,
   PackageReason,
@@ -314,7 +314,7 @@ export function interactionPackages(folder: string): InteractionPackages & Packa
 }
 
 /** Die eingefrorenen Stände unter `folder` nur lesen (Ticket 20): kein Stand, keine Dateien. */
-export function frozenStands(folder: string): FrozenStands {
+export function frozenSnapshots(folder: string): FrozenSnapshots {
   return {
     async files(interactionId, version) {
       if (!/^[a-zA-Z0-9][a-zA-Z0-9_.-]{0,63}$/.test(interactionId) || interactionId.startsWith('.'))

@@ -11,14 +11,14 @@ const page = {
   'app.js': 'document.body.dataset.ok = "1"',
   'style.css': 'body { color: red }'
 }
-const stand = {
+const snapshot = {
   files: async () => new Map(Object.entries(page).map(([path, text]) => [path as EntryPath, encode(text)]))
 }
 
 /** Kopiert die Fassung ins Studio und reicht die Dateien der Kopie als Paketordner an die Entwürfe. */
 async function copied() {
   const packages: Record<string, Record<string, string>> = {}
-  const setup = await exchangeSetup({ stand, packages })
+  const setup = await exchangeSetup({ snapshot, packages })
   const copy = await setup.exchange.toStudio(ENV, setup.source(), 1)
   if ('reason' in copy) throw new Error(copy.reason)
   const folder = `.minimap/studio/imports/${copy.prototypeId}`

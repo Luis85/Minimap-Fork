@@ -56,7 +56,7 @@ export interface OfferWords {
 }
 
 /** Der Ort eines Studio-Stands relativ zum Arbeitsordner der Session: Ordner und HTML-Datei des Einstiegs. */
-interface StandFile {
+interface SnapshotFile {
   folder: string
   entry: string
 }
@@ -70,7 +70,11 @@ const OFFER_OPTIONS = ['adopt', 'discard'] as const
  * Ordner ein; sonst geht die Seite allein als Inline-HTML (`html`, höchstens
  * 256 KB), etwa ein Clickdummy unter `.scratch/`. `undefined`, wenn beides nicht geht; ohne `html` nur das Paket.
  */
-export function offerContentOf(stand: StandFile, html: string | undefined, words: OfferWords): Content | undefined {
+export function offerContentOf(
+  snapshot: SnapshotFile,
+  html: string | undefined,
+  words: OfferWords
+): Content | undefined {
   const question = {
     id: 'stand',
     text: words.question,
@@ -79,8 +83,14 @@ export function offerContentOf(stand: StandFile, html: string | undefined, words
       { id: OFFER_OPTIONS[1], label: words.discard }
     ]
   }
-  const packaged: Content = { type: 'custom', package: stand.folder, entry: stand.entry, question, answer: 'frame' }
-  if (stand.folder !== '' && !('reason' in readCustomPage(packaged))) return packaged
+  const packaged: Content = {
+    type: 'custom',
+    package: snapshot.folder,
+    entry: snapshot.entry,
+    question,
+    answer: 'frame'
+  }
+  if (snapshot.folder !== '' && !('reason' in readCustomPage(packaged))) return packaged
   if (html === undefined) return undefined
   const inline: Content = { type: 'custom', html, question, answer: 'frame' }
   return 'reason' in readCustomPage(inline) ? undefined : inline

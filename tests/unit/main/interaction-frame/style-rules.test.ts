@@ -146,7 +146,7 @@ describe('Designregeln ins Studio', () => {
       now: () => T0,
       random: (bytes) => new Uint8Array(bytes).fill(++random),
       files: project.port,
-      stands: { files: async () => ({ reason: 'missing' }) },
+      snapshots: { files: async () => ({ reason: 'missing' }) },
       versions: (id) => app.controller.versions(id),
       sessionOf: () => undefined,
       boundCaller: () => undefined,
