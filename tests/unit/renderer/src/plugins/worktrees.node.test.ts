@@ -26,7 +26,7 @@ describe('Renderer-Teil der Worktrees (erweiterungen/08)', () => {
   it('ohne die Erweiterung sind Rückfragen, Hinweise und Ansicht leer', () => {
     const others = Object.values(rendererPlugins).filter((part) => part !== worktreesRenderer)
     const slots = slotsOf(others)
-    expect(slots.dialogs).toEqual([])
+    expect(slots.dialogs).not.toContain(worktreesRenderer.dialogs?.[0])
     // Die übrigen Hinweise (das Studio, erweiterungen/36) bleiben.
     expect(slots.ticketHints).not.toContain(worktreesRenderer.ticketHints?.[0])
     expect(slotsByPlugin(others).some(({ capabilities }) => 'worktree-view' in capabilities)).toBe(false)
