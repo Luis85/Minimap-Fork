@@ -54,6 +54,10 @@ async function blob(run: Run, cwd: string, path: string, head: boolean) {
   if (!exactFile(data, path)) return
   const oid = /^100644 (?:blob )?([a-f0-9]{40}(?:[a-f0-9]{24})?)(?: 0)?\t/.exec(data)?.[1]
   if (!oid) return
+  return readBlob(run, cwd, oid)
+}
+
+async function readBlob(run: Run, cwd: string, oid: string) {
   const size = Number(await run(cwd, ['cat-file', '-s', oid]))
   if (!Number.isSafeInteger(size) || size > limit) return
   const text = await run(cwd, ['cat-file', 'blob', oid])
