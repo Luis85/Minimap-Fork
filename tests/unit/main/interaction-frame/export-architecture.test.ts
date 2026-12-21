@@ -101,4 +101,15 @@ describe('Export einer Architekturansicht (Ticket 52)', () => {
     expect(html).toContain('<code>assumption.mini</code>')
     expectOffline(html.replace(/<meta http-equiv="Content-Security-Policy"[^>]*>/, ''))
   })
+
+  // 52/3: Wer den Bericht ohne App liest, kennt die IDs des Modells nicht; Namen stehen vorn, die ID daneben.
+  it('nennt Belege und Hinweise mit dem Namen des Elements, die ID nur dazu', async () => {
+    const { exporter, written } = setup()
+    await exporter.run(opened(architecture, 'i52'), request('html'), 'w1')
+    const html = [...written.values()][0] ?? ''
+    const evidence = html.slice(html.indexOf('<h2>Belege</h2>'))
+    expect(evidence).toContain('Minimap <code>mini</code>')
+    expect(evidence).toContain('Hauptprozess <code>main</code>')
+    expect(evidence).toMatch(/Quelle fehlt · Minimap <code>assumption\.mini<\/code>/)
+  })
 })

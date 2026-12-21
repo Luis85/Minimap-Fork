@@ -7,7 +7,7 @@
  * - SVG zeigt eine Sicht mit demselben Layout wie der Baustein (`layout.ts`): Kästen, Grenzen, Pfeile, Aktionen. Ohne
  *   Skript, ohne Verweis, ohne fremde Schrift; jeder Text des Agenten ist maskiert.
  * - Der Bericht ist ein Abschnitt der HTML-Datei aus Ticket 24: dieselbe Sicht als eingebettetes SVG, die Belege nach
- *   Zustand und die Hinweise mit ihren IDs. Eine Exportdatei hat keine freigegebene Kopie, darum ist dort jeder Beleg
+ *   Zustand und die Hinweise, jeweils mit Namen und ID. Eine Exportdatei hat keine freigegebene Kopie, darum ist dort jeder Beleg
  *   ungeprüft: Sie behauptet nichts, was sie nicht selbst zeigen kann.
  */
 import * as v from 'valibot'
@@ -125,15 +125,31 @@ export function c4Svg(model: C4Model, shown: C4ResolvedView, words: Architecture
 const list = (items: readonly string[]) =>
   items.length === 0 ? '<span class="empty">–</span>' : `<ul>${items.map((item) => `<li>${item}</li>`).join('')}</ul>`
 
-/** Der Abschnitt des Offline-Berichts: Sicht als SVG, Belege nach Zustand, Hinweise mit IDs. */
+/** Die Namen der Elemente, Beziehungen und Sichten je ID: Ohne App kennt der Leser die IDs nicht (52/3). */
+function namesOf(model: C4Model): ReadonlyMap<string, string> {
+  return new Map([
+    ...model.views.map((view) => [view.id, view.title] as const),
+    ...model.relations.map((relation) => [relation.id, relation.label] as const),
+    ...model.elements.map((element) => [element.id, element.label] as const)
+  ])
+}
+
+/** Der Abschnitt des Offline-Berichts: Sicht als SVG, Belege nach Zustand, Hinweise mit Namen und IDs. */
 export function architectureReportHtml(model: C4Model, shown: C4ResolvedView, words: ArchitectureExportWords): string {
   const evidence = c4Evidence(model, undefined)
   const groups = evidenceGroups(evidence)
+  const names = namesOf(model)
+  /** Der Name vorn, die ID daneben; ohne Namen nur die ID. */
+  const named = (id: string, code = id) => {
+    const name = names.get(id)
+    return `${name === undefined ? '' : `${escapeXml(name)} `}<code>${escapeXml(code)}</code>`
+  }
   const evidenceRows = EVIDENCE_STATES.filter((state) => groups[state].length > 0).map(
-    (state) => `<strong>${escapeXml(words.evidence[state])}</strong> · ${groups[state].map(escapeXml).join(', ')}`
+    (state) =>
+      `<strong>${escapeXml(words.evidence[state])}</strong> · ${groups[state].map((id) => named(id)).join(', ')}`
   )
   const findings = c4Findings(model, evidence).map(
-    (finding) => `${escapeXml(words.kinds[finding.kind])} · <code>${escapeXml(finding.id)}</code>`
+    (finding) => `${escapeXml(words.kinds[finding.kind])} · ${named(finding.target, finding.id)}`
   )
   return [
     `<section><h2>${escapeXml(words.view)}</h2>`,
