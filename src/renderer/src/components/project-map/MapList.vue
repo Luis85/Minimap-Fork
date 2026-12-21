@@ -3,7 +3,7 @@
 // Feature › Ticket › Session › abgezweigte Session; Worktree und Pull Request als Spalten der Session. Ein Tabstopp:
 // hoch und runter durch die Zeilen, rechts auf- oder hinein, links zu oder hinaus, Enter wählt.
 import { computed, nextTick, ref, watch } from 'vue'
-import type { MapData, SessionStatus } from '../../../../shared/project-map'
+import type { MapData, MapSessionStatus } from '../../../../shared/project-map'
 import { listRows } from '../../project-map/rows'
 import type { Index } from '../../project-map/layout'
 import type { MapTexts } from '../../../../shared/i18n/de/project-map'
@@ -13,7 +13,7 @@ const props = defineProps<{
   index: Index
   data: MapData
   texts: MapTexts
-  sessionWord: (status: SessionStatus) => string
+  sessionWord: (status: MapSessionStatus) => string
 }>()
 const selected = defineModel<string | undefined>('selected')
 const table = ref<HTMLElement>()

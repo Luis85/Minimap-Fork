@@ -1,5 +1,5 @@
 import { numbered, timestamp, inherited, providerName } from './labels'
-import type { MapData, MapNode, TicketNode, SessionStatus } from '../../../shared/project-map'
+import type { MapData, MapNode, TicketNode, MapSessionStatus } from '../../../shared/project-map'
 import type { MapTexts } from '../../../shared/i18n/de/project-map'
 import { lanesOf, sessionTree, statusTone, statusWord, type Index } from './layout'
 interface Row {
@@ -15,7 +15,7 @@ interface Parts {
   index: Index
   data: MapData
   texts: MapTexts
-  sessionWord: (status: SessionStatus) => string
+  sessionWord: (status: MapSessionStatus) => string
 }
 function values(node: MapNode | undefined, props: Parts) {
   const { index, texts, sessionWord } = props

@@ -4,7 +4,7 @@
 // auf. Kanten nur für die Auswahl (Entscheidung 4), der Rest bleibt stehen und wird leiser. Kopf der Bahn, Feature und
 // Ticket bleiben beim Bildlauf oben in ihrem Bereich stehen, damit jede Zeile ihre Herkunft behält.
 import { computed, nextTick, onBeforeUnmount, ref, watch } from 'vue'
-import { STAGES, type SessionStatus, type Stage } from '../../../../shared/project-map'
+import { STAGES, type MapSessionStatus, type Stage } from '../../../../shared/project-map'
 import { edgePaths } from '../../project-map/edges'
 import { neighbour, type Cell, type Index, type Layout } from '../../project-map/layout'
 import type { MapTexts } from '../../../../shared/i18n/de/project-map'
@@ -17,7 +17,7 @@ const props = defineProps<{
   related: Set<string> | undefined
   zoom: 'out' | 'in'
   texts: MapTexts
-  sessionWord: (status: SessionStatus) => string
+  sessionWord: (status: MapSessionStatus) => string
 }>()
 const selected = defineModel<string | undefined>('selected')
 const grid = ref<HTMLElement>()

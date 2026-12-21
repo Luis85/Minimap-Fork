@@ -5,7 +5,7 @@ import type {
   MapNode,
   PrNode,
   SessionNode,
-  SessionStatus,
+  MapSessionStatus,
   Stage,
   TicketNode,
   WorktreeNode
@@ -342,7 +342,7 @@ function featureState(index: Index, feature: string): { needsYou: number; open: 
 export function statusWord(
   node: MapNode,
   texts: MapTexts,
-  sessionWord: (status: SessionStatus) => string,
+  sessionWord: (status: MapSessionStatus) => string,
   index?: Index | undefined
 ): string {
   switch (node.stage) {
@@ -379,7 +379,7 @@ export function spokenLabel(
   index: Index,
   node: MapNode,
   texts: MapTexts,
-  sessionWord: (status: SessionStatus) => string
+  sessionWord: (status: MapSessionStatus) => string
 ): string {
   const parts = [texts.stages[node.stage], node.title, statusWord(node, texts, sessionWord, index)]
   if (node.stage === 'session') {

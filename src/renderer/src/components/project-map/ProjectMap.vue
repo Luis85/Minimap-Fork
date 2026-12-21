@@ -5,7 +5,7 @@ import { usePageHeading } from '../../composables/use-page-heading'
 import { useProjectMapMessages } from '../../composables/use-project-map-messages'
 import { useProjectMapStore } from '../../stores/project-map'
 import { indexMap, layoutMap, lineage } from '../../project-map/layout'
-import type { MapNode, SessionStatus } from '../../../../shared/project-map'
+import type { MapNode, MapSessionStatus } from '../../../../shared/project-map'
 import MapActions from './MapActions.vue'
 import MapDetails from './MapDetails.vue'
 import MapGrid from './MapGrid.vue'
@@ -33,7 +33,7 @@ const related = computed(() => {
   const { origin, result } = lineage(index.value, selected.value)
   return new Set([selected.value, ...origin.map((n) => n.id), ...result.map((n) => n.id)])
 })
-const sessionWord = (status: SessionStatus) => m().status.session[status]
+const sessionWord = (status: MapSessionStatus) => m().status.session[status]
 const scroller = ref<HTMLElement>()
 const opener = ref<HTMLButtonElement>()
 const overviewSpace = ref(24)

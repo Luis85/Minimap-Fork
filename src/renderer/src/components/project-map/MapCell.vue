@@ -3,7 +3,7 @@ import { numbered, timestamp, inherited, providerName } from '../../project-map/
 import { computed } from 'vue'
 import { cellText } from '../../project-map/cell'
 import { m } from '../../composables/use-i18n'
-import type { MapNode, SessionStatus } from '../../../../shared/project-map'
+import type { MapNode, MapSessionStatus } from '../../../../shared/project-map'
 import { featureSummary, spokenLabel, statusWord, statusTone, type Index, type Cell } from '../../project-map/layout'
 import type { MapTexts } from '../../../../shared/i18n/de/project-map'
 const props = defineProps<{
@@ -12,7 +12,7 @@ const props = defineProps<{
   index: Index
   folded: Record<string, number>
   texts: MapTexts
-  sessionWord: (status: SessionStatus) => string
+  sessionWord: (status: MapSessionStatus) => string
   related: Set<string> | undefined
   tabStop: string | undefined
 }>()

@@ -5,11 +5,11 @@
 import { prLabel, providerName } from '../../project-map/labels'
 import { computed } from 'vue'
 import AppIcon from '../ui/AppIcon.vue'
-import type { MapNode, SessionStatus } from '../../../../shared/project-map'
+import type { MapNode, MapSessionStatus } from '../../../../shared/project-map'
 import { lineage, statusTone, statusWord, type Index } from '../../project-map/layout'
 import type { MapTexts } from '../../../../shared/i18n/de/project-map'
 
-const props = defineProps<{ index: Index; texts: MapTexts; sessionWord: (status: SessionStatus) => string }>()
+const props = defineProps<{ index: Index; texts: MapTexts; sessionWord: (status: MapSessionStatus) => string }>()
 const selected = defineModel<string | undefined>('selected')
 const node = computed(() => (selected.value ? props.index.byId.get(selected.value) : undefined))
 const lines = computed(() => (selected.value ? lineage(props.index, selected.value) : { origin: [], result: [] }))

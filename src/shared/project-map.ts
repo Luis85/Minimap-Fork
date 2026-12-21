@@ -58,5 +58,5 @@ export type SessionNode = v.InferOutput<typeof session>
 export type WorktreeNode = v.InferOutput<typeof worktree>
 export type PrNode = v.InferOutput<typeof pr>
 export type IdeaStatus = IdeaNode['status']
-export type SessionStatus = SessionNode['status']
+export type MapSessionStatus = SessionNode['status']
 export type PrState = PrNode['state']
