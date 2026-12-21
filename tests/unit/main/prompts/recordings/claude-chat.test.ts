@@ -41,3 +41,32 @@ it('mit Verweis, Bild und Skill', () => {
   ]
   expectGolden('claude-chat/verweis-bild-skill.en.json', line({ prompt: 'Prüfe den Anhang.', references, contents }))
 })
+
+it('jede Art von Verweis, in ihrer Reihenfolge', () => {
+  const references = [
+    { kind: 'file', entry: 'docs/a.md', version: 'v1' },
+    { kind: 'quote', text: 'Zitat aus dem Chat' },
+    {
+      kind: 'review-line',
+      sequence: 3,
+      entry: 'src/b.ts',
+      side: 'diff',
+      version: 'abc',
+      line: 7,
+      text: 'const c = 3'
+    },
+    { kind: 'attachment', name: 'notiz.txt' },
+    { kind: 'attachment', name: 'foto.JPG' },
+    { kind: 'glance' },
+    { kind: 'attachment', name: 'bild.webp' },
+    { kind: 'skill', id: 'review', version: 's1' }
+  ]
+  const contents = [
+    { index: 6, text: 'data:image/webp;base64,UklGRgAAAABXRUJQ' },
+    { index: 5, text: 'data:image/png;base64,iVBORw0KGgo=' },
+    { index: 4, text: 'data:image/jpeg;base64,/9j/' },
+    { index: 3, text: 'Notiz\tmit Tab\n' },
+    { index: 0, text: '# A\n' }
+  ]
+  expectGolden('claude-chat/alle-verweise.en.json', line({ prompt: 'Vergleiche.', references, contents }))
+})
