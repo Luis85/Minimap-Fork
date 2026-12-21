@@ -111,3 +111,48 @@ it('verwendet ohne GitHub einen sicheren lokalen Namen', async () => {
   )
   expect(await adapter.username()).toBe('Ada-Lovelace')
 })
+
+it('behält nach Neustart den eingerichteten Stand auch bei geändertem Login und schützt die geänderte Draft-Datei', async () => {
+  const folder = await realpath(await mkdtemp(join(tmpdir(), 'minimap-workspace-')))
+  try {
+    const { root, parts, run, ensure, folders } = await repo(folder)
+    const { pr } = ok(await ensure())
+    const login = vi.fn(async () => 'anders')
+    const restarted = { ...parts, ports: { ...parts.ports, prPersonalGit: createPersonalGit({ runGit }, login) } }
+    const resume = () => ensurePersonal(restarted, root, createPullRequests(restarted))
+    expect(ok(await resume())).toMatchObject({ username: 'Luisa', pr: { id: pr.id, contextId: pr.contextId } })
+    expect(login).not.toHaveBeenCalled()
+    expect(await folders()).toHaveLength(2)
+    await writeFile(join(pr.worktree!, '.minimap', 'pull-requests', pr.id + '.md'), '\nNotiz', { flag: 'a' })
+    await run(root, 'commit', '--allow-empty', '-m', 'Basis')
+    expect(ok(await resume()).sync).toBe('dirty')
+  } finally {
+    await rm(folder, { recursive: true, force: true })
+  }
+}, 90000)
+
+it('verweigert ungültige Branch-Namen, fehlendes main und ein fremd belegtes Hauptverzeichnis', async () => {
+  const folder = await realpath(await mkdtemp(join(tmpdir(), 'minimap-no-main-')))
+  try {
+    const { root, parts, run, ensure, folders } = await repo(folder)
+    const adapter = parts.ports.prPersonalGit
+    expect(await adapter.checkout(root, '../../a')).toEqual({ reason: 'invalid' })
+    expect(await adapter.checkout(absolutePath(folder), 'Tester')).toEqual({ reason: 'unsupported' })
+    await run(root, 'checkout', '-b', 'workspaces/Luisa')
+    expect(await ensure()).toEqual({ reason: 'conflict' })
+    await run(root, 'branch', '-m', 'main', 'trunk')
+    expect(await ensure()).toEqual({ reason: 'missing' })
+    expect(await folders()).toHaveLength(1)
+  } finally {
+    await rm(folder, { recursive: true, force: true })
+  }
+}, 60000)
+
+it('verwendet bei fehlgeschlagener Kontoabfrage den lokalen Benutzernamen ohne Pfadanteile', async () => {
+  const adapter = createPersonalGit(
+    { runGit },
+    async () => Promise.reject(Error()),
+    () => 'DOMAIN\\Ada Test'
+  )
+  expect(await adapter.username()).toBe('DOMAIN-Ada-Test')
+})
