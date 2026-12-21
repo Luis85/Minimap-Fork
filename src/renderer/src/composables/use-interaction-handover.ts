@@ -11,7 +11,7 @@ import { api } from '../app/api'
 import { reportError } from '../errors/report-error'
 import { useInteractionHandoverStore } from '../stores/interaction-handover'
 
-export type HandoverProblem = 'unavailable' | 'conflict' | 'closed' | 'other'
+type HandoverProblem = 'unavailable' | 'conflict' | 'closed' | 'other'
 
 const problemOf = (reason: string): HandoverProblem =>
   reason === 'unavailable' || reason === 'conflict' || reason === 'closed' ? reason : 'other'

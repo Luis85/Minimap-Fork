@@ -27,7 +27,7 @@ export const NETWORK_METHODS = ['GET', 'POST', 'PUT', 'PATCH', 'DELETE'] as cons
 export type NetworkMethod = (typeof NETWORK_METHODS)[number]
 
 /** Die einzigen Kopfzeilen, die eine Anfrage tragen darf: nichts, was anmeldet oder Cookies mitnimmt. */
-export const NETWORK_HEADERS = ['accept', 'accept-language', 'content-type'] as const
+const NETWORK_HEADERS = ['accept', 'accept-language', 'content-type'] as const
 
 const urlSchema = v.pipe(
   v.string(),
@@ -82,7 +82,7 @@ export const NETWORK_FAILURES = [
   'unsupported-format',
   'failed'
 ] as const
-export type NetworkFailure = (typeof NETWORK_FAILURES)[number]
+type NetworkFailure = (typeof NETWORK_FAILURES)[number]
 
 /** Eine Antwort, wie die Seite sie bekommt: Status, Format und Text; `stale` heißt: der letzte Stand, nicht neu. */
 export interface NetworkResponse {

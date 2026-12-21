@@ -38,13 +38,13 @@ interface HandoverParts {
   words(): { notice: NoticeWords; headings: HandoffHeadings }
 }
 
-export interface HandoverChoice {
+interface HandoverChoice {
   agent: string
   carry: boolean
   expected: number
 }
 
-export interface HandoverDone {
+interface HandoverDone {
   recipient: HandoverRecipient
   notice: 'sent' | 'failed'
 }

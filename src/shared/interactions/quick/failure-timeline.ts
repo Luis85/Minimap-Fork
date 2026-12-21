@@ -24,15 +24,15 @@ export interface FailureOutcome {
 }
 
 /** Die Felder, deren Wert eine Zeitachse verhindern kann. */
-export type FailureWaitField = 'attemptMs' | 'recoveryMs' | 'tries' | 'pauseMs' | 'retries'
+type FailureWaitField = 'attemptMs' | 'recoveryMs' | 'tries' | 'pauseMs' | 'retries'
 
-export interface InvalidWait {
+interface InvalidWait {
   reason: 'invalid_wait'
   field: FailureWaitField
 }
 
 /** Was der Dienst vorgibt: Dauer eines Versuchs und Beginn der Erholung. */
-export interface FailureService {
+interface FailureService {
   attemptMs: number
   recoveryMs: number
 }

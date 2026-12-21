@@ -97,7 +97,7 @@ import type { AppTray } from '../ports/app-tray'
 import type { Logger } from '../ports/logger'
 import type { AppFiles } from '../host'
 import type { GuestProposal } from '../../shared/interactions/guest-bridge'
-import type { GuestState } from '../../shared/interactions/guest-checkpoint'
+import type { SavedGuestState } from '../../shared/interactions/guest-checkpoint'
 import type { NetworkResult } from '../../shared/interactions/network-access'
 import type { HostPlatform, PlatformId } from '../ports/host-platform'
 import { createWindows } from '../windows'
@@ -341,7 +341,7 @@ function pluginPortsOn(system: PlatformId, processList: SharedProcessList, mainE
 /** Die Interaktionsseiten (agent-driven-interactions/02–04): Speicher, eigener Gast-Host, eigene Pipe. */
 function interactionPorts(system: PlatformId, mainEntry: string) {
   type Proposals = (instance: string, proposal: GuestProposal) => void
-  type Restore = (instance: string) => GuestState | undefined
+  type Restore = (instance: string) => SavedGuestState | undefined
   type Network = {
     of(instance: string): Readonly<Record<string, NetworkResult>> | undefined
     released(instance: string): void

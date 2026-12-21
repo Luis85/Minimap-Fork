@@ -22,7 +22,7 @@ import {
 } from '../../../shared/interactions/quick/failure-timeline'
 import type { QuickOption } from '../../../shared/interactions/quick/quick-type'
 
-export type FailureLeaf = ComposeLeaf & { kind: 'failure' }
+type FailureLeaf = ComposeLeaf & { kind: 'failure' }
 type FailureWords = InteractionMessages['failure']
 
 /** Ob die Frage eine Ausfallsimulation ist (eigene Vorschau). */

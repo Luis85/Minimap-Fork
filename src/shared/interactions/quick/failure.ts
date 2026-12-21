@@ -50,7 +50,7 @@ export const FAILURE_FIELDS = { strategy: 'strategy', retries: 'retries', pauseM
 const TITLE_MAX = 200
 
 /** Der Baum, den der Baustein zeigt: die Strategie mit den Werten des Dienstes, darunter Wiederholungen und Pause. */
-export const failureTreeOf = (content: Pick<FailureContent, 'service' | 'attemptMs' | 'recoveryMs'>): ComposeNode[] => [
+const failureTreeOf = (content: Pick<FailureContent, 'service' | 'attemptMs' | 'recoveryMs'>): ComposeNode[] => [
   {
     kind: 'failure',
     id: FAILURE_FIELDS.strategy,

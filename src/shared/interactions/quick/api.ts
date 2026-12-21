@@ -38,7 +38,7 @@ type ApiAnswer = v.InferOutput<typeof apiAnswer>
 export const API_FIELDS = { policy: 'policy', note: 'note' } as const
 
 /** Der Baum, den der Baustein zeigt: der Vergleich mit dem Migrationsweg, darunter der optionale Hinweis. */
-export const apiTreeOf = (content: Pick<ApiContent, 'endpoint' | 'changes'>): ComposeNode[] => [
+const apiTreeOf = (content: Pick<ApiContent, 'endpoint' | 'changes'>): ComposeNode[] => [
   {
     kind: 'api',
     id: API_FIELDS.policy,

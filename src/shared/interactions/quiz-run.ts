@@ -111,7 +111,7 @@ function nextAttemptId(state: QuizRunState): string {
 export const isEmptyAnswer = (task: QuizTask, answer: unknown): boolean => judge(task, answer).kind === 'empty'
 
 /** Die Antwort zu einer Aufgabe, nur aus eigenen Feldern. */
-export const answerOf = (answers: Readonly<Record<string, unknown>>, id: string): unknown =>
+export const attemptAnswer = (answers: Readonly<Record<string, unknown>>, id: string): unknown =>
   Object.hasOwn(answers, id) ? answers[id] : undefined
 
 function begin(
@@ -151,9 +151,6 @@ export const failedOf = (score: QuizScoreRecord | undefined): string[] =>
     ? []
     : score.tasks.filter((task) => FAILED.has(task.status)).map((task) => task.taskId)
 
-/** Die Aufgaben einer Auswertung, die eine Wiederholung übt. */
-export const failedTasks = (attempt: FinishedAttempt): string[] => failedOf(attempt.score)
-
 /** Die Wiederholung übt die Fehler der Bewertung, die zum Quiz gilt: bei der Abgabe oder neu bewertet (32). */
 function retry(quiz: Quiz, state: QuizRunState, context: QuizRunContext): QuizRunState | RunRefusal {
   const shown = shownAttempt(state)
@@ -189,7 +186,7 @@ function submit(
   const checked = new Set(attempt.checked)
   const answered = (id: string) => {
     const task = byId.get(id)
-    return task !== undefined && !isEmptyAnswer(task, answerOf(attempt.answers, id))
+    return task !== undefined && !isEmptyAnswer(task, attemptAnswer(attempt.answers, id))
   }
   // Nach Ablauf der Zeit lässt sich der Selbsttest auch mit fehlenden Antworten abgeben (32).
   const late = timeIsUp(context.timeLimit, attempt, context.now)
@@ -293,7 +290,7 @@ function onTask(
       return { ...attempt, hints: withId(attempt.hints, task.id) }
     case 'check':
       if (!learn) return refuse('conflict', '/type')
-      if (isEmptyAnswer(task, answerOf(attempt.answers, task.id))) return breach(`/tasks/${task.id}`, 'required')
+      if (isEmptyAnswer(task, attemptAnswer(attempt.answers, task.id))) return breach(`/tasks/${task.id}`, 'required')
       return { ...attempt, checked: withId(attempt.checked, task.id) }
     case 'mark': {
       if (learn) return refuse('conflict', '/type')

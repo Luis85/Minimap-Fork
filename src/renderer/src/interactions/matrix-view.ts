@@ -22,7 +22,7 @@ import {
 import type { QuickOption } from '../../../shared/interactions/quick/quick-type'
 
 export type WeightsLeaf = ComposeLeaf & { kind: 'weights' }
-export type MatrixLeaf = ComposeLeaf & { kind: 'matrix' }
+type MatrixLeaf = ComposeLeaf & { kind: 'matrix' }
 
 /** Die Matrix eines Baums mit dem Blatt der Gewichte, nach dem sie rechnet. */
 export interface MatrixLeaves {
@@ -75,7 +75,7 @@ export function rankingOf({ weights, matrix }: MatrixLeaves, values: ComposeValu
 }
 
 /** Die angezeigte Zahl: auf zwei Stellen gerundet. Nur für Tabelle, Diagramm und Wörter, nie für die Rangfolge. */
-export const shownScore = (score: number): number => Math.round(score * 100) / 100
+const shownScore = (score: number): number => Math.round(score * 100) / 100
 
 /** Ein Ergebnis als Wort mit höchstens zwei Nachkommastellen. */
 export const scoreWord = (score: number, locale: string): string =>

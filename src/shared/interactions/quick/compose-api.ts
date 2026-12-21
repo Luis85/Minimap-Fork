@@ -17,7 +17,7 @@ import { filledText, localIdSchema } from '../ids'
 
 /** Die Migrationswege, wie sie in der Antwort stehen, in der Reihenfolge der Bedienung. */
 export const API_POLICIES = ['preserve', 'version', 'defer'] as const
-export type ApiPolicy = (typeof API_POLICIES)[number]
+type ApiPolicy = (typeof API_POLICIES)[number]
 
 /** So viele Änderungen und so viele Verbraucher je Änderung nimmt ein Inhalt höchstens. */
 const API_LIMITS = { changes: 50, clients: 50, text: 2_000 } as const

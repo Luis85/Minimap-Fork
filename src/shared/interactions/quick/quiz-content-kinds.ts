@@ -18,7 +18,7 @@ import { breach, type Refusal } from '../reasons'
 import { firstRepeat } from './choice'
 
 export const EXTENDED_QUIZ_KINDS = ['matching', 'ordering', 'cloze', 'hotspot'] as const
-export type ExtendedQuizKind = (typeof EXTENDED_QUIZ_KINDS)[number]
+type ExtendedQuizKind = (typeof EXTENDED_QUIZ_KINDS)[number]
 
 const integer = (min: number, max: number) => v.pipe(v.number(), v.safeInteger(), v.minValue(min), v.maxValue(max))
 /** Lage im Bild in Tausendsteln seiner Breite bzw. Höhe. */
@@ -75,7 +75,7 @@ export const extendedItemFields = {
 
 type Fields = { [K in keyof typeof extendedItemFields]?: v.InferOutput<(typeof extendedItemFields)[K]> }
 /** Was eine Aufgabe der neuen Arten trägt; `options` und `correct` teilt sie mit den Grundtypen. */
-export type ExtendedItem = Fields & {
+type ExtendedItem = Fields & {
   options?: { id: string; label: string }[] | undefined
   correct?: string[] | boolean | undefined
 }

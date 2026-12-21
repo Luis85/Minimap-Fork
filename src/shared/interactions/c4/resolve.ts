@@ -16,7 +16,7 @@ export interface C4ResolvedElement {
   instanceOf?: C4Element
 }
 
-export interface C4ResolvedLink {
+interface C4ResolvedLink {
   relation: C4Relation
   /** Nur im Ablauf: der Schritt ab 1. */
   step?: number

@@ -20,12 +20,12 @@ export const SUMMARY_GROUPS = ['assumed', 'deviated', 'decided', 'open'] as cons
 export type SummaryGroup = (typeof SUMMARY_GROUPS)[number]
 
 /** Eine Zeile der Zusammenfassung: der Schritt und, außer bei offenen Punkten, seine Antwort. */
-export interface SummaryEntry {
+interface SummaryEntry {
   stepId: string
   answer?: GrillingAnswer
 }
 
-export type GrillingSummary = Record<SummaryGroup, SummaryEntry[]>
+type GrillingSummary = Record<SummaryGroup, SummaryEntry[]>
 
 function groupOf(step: GrillingStep, answer: GrillingAnswer): SummaryGroup {
   if ('text' in answer) return 'deviated'

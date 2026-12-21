@@ -6,7 +6,7 @@
  */
 import { canonicalJson } from '../../shared/interactions/canonical-json'
 import type { CheckpointView } from '../../shared/interactions/checkpoint'
-import type { GuestCheckpoint, GuestState } from '../../shared/interactions/guest-checkpoint'
+import type { GuestCheckpoint, SavedGuestState } from '../../shared/interactions/guest-checkpoint'
 import type { InteractionId } from '../../shared/interactions/ids'
 
 export function createGuestStates(viewOf: (id: InteractionId) => CheckpointView | undefined) {
@@ -22,12 +22,12 @@ export function createGuestStates(viewOf: (id: InteractionId) => CheckpointView 
       return checkpoint?.version === version ? checkpoint : undefined
     },
     /** Der Zustand, den ein neuer Gast dieser Fassung zurückbekommt. */
-    of(id: InteractionId, version: number): GuestState | undefined {
+    of(id: InteractionId, version: number): SavedGuestState | undefined {
       const checkpoint = stored(id)
       return checkpoint?.version === version ? checkpoint.state : undefined
     },
     /** Merkt den Zustand; `false`, wenn derselbe schon gilt (dann schreibt der Rahmen nicht neu). */
-    keep(id: InteractionId, version: number, state: GuestState): boolean {
+    keep(id: InteractionId, version: number, state: SavedGuestState): boolean {
       const before = stored(id)
       if (before?.version === version && canonicalJson(before.state) === canonicalJson(state)) return false
       kept.set(id, { version, state })

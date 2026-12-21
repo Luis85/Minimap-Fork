@@ -14,7 +14,7 @@ import type { QuestionModel } from '../question-model'
 import { documentTargetSchema } from '../document-target'
 
 /** Höchstens so viele Schritte je Runde und Optionen je Schritt. */
-export const GRILLING_LIMITS = { steps: 20, options: 50 } as const
+const GRILLING_LIMITS = { steps: 20, options: 50 } as const
 
 /**
  * Eine Schritt-ID taugt als Schlüssel der Antwortwerte (`valuesOf`): kein Name, den jedes Objekt schon erbt

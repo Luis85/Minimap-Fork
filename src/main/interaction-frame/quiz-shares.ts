@@ -50,7 +50,7 @@ interface ConfirmInput extends ShareInput {
   payload: Record<string, unknown>
 }
 
-export function createQuizShares(controller: Pick<StoredController, 'submit'>, runs: Runs, now: () => number) {
+function createQuizShares(controller: Pick<StoredController, 'submit'>, runs: Runs, now: () => number) {
   /** Die Nutzlast zum abgegebenen Versuch aus dem gespeicherten Stand, oder der Grund. */
   function payloadOf(interaction: Interaction, input: ShareInput): QuizResultPayload | Refusal {
     const read = quizOf(interaction)

@@ -1,7 +1,13 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import { currentLocale, useMessages } from '../../composables/use-i18n'
-import { cellText, columnTitle, type DataBlock, type DataOrder, type DataRow } from '../../sessions/native-data-view'
+import {
+  dataCellText,
+  columnTitle,
+  type DataBlock,
+  type DataOrder,
+  type DataRow
+} from '../../sessions/native-data-view'
 
 /** Die Tabelle einer Datensicht: Kopf mit Sortierung, je Zeile ein Knopf zum Beleg und das Statuswort. */
 const props = defineProps<{
@@ -20,7 +26,7 @@ const t = computed(() => messages.value.nativeChat.blocks.data)
 const numeric = computed(() => props.block.columns.map((column) => column.kind === 'number'))
 const lines = computed(() =>
   props.rows.map((row) => {
-    const [head, ...rest] = row.cells.map((value) => cellText(value, currentLocale()))
+    const [head, ...rest] = row.cells.map((value) => dataCellText(value, currentLocale()))
     return { rowId: row.rowId, head, rest }
   })
 )

@@ -24,7 +24,7 @@ export const SCOPE_FIELDS = ['include', 'exclude', 'acceptance'] as const
 export type ScopeField = (typeof SCOPE_FIELDS)[number]
 
 /** Der Baum, den der Baustein zeigt: drei Texte, nur `exclude` darf leer bleiben. */
-export const SCOPE_TREE: ComposeNode[] = SCOPE_FIELDS.map((id) => ({
+const SCOPE_TREE: ComposeNode[] = SCOPE_FIELDS.map((id) => ({
   kind: 'text',
   id,
   label: id,

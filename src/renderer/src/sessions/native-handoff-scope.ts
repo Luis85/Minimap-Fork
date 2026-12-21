@@ -9,7 +9,7 @@ import type { Messages } from '../../../shared/i18n'
 import type { NativeBlock } from '../../../shared/sessions/native-blocks'
 import type { NativeRow } from './native-timeline'
 import { blockText } from './native-block-view'
-import { assignment, assignmentWord, cellText, evidenceQuote } from './native-data-view'
+import { assignment, assignmentWord, dataCellText, evidenceQuote } from './native-data-view'
 import { excerptText, type MediaBlock } from './native-media-view'
 
 /** Ein Datenblock des Verlaufs: der Datensatz mit Hülle (Block-ID, Fassung, Textalternative). */
@@ -67,7 +67,7 @@ function dataItems(id: string, block: DataBlock, words: Words, locale: string): 
     const evidence = row.evidence
     if (!evidence) return []
     const result = assignment(block, row)
-    const name = cellText(row.cells[0] ?? null, locale) ?? words.blocks.data.missing
+    const name = dataCellText(row.cells[0] ?? null, locale) ?? words.blocks.data.missing
     const source: ScopeSource = {
       sourceId: evidence.sourceId,
       label: 'source' in result ? result.source.label : evidence.sourceId,

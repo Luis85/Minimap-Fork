@@ -104,7 +104,6 @@ const customPageSchema = v.pipe(
 
 /** Der Inhalt einer Custom-Seite mit einer Auswahl. */
 export type CustomPage = v.InferOutput<typeof customPageSchema>
-export type PageQuestion = CustomPage['question']
 
 /**
  * Der Inhalt als Custom-Seite; ein anderer Typ ist `unsupported`, eine falsche

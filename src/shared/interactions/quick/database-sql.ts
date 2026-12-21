@@ -6,14 +6,14 @@
 import { COLUMN_FILLS, type ColumnType } from './compose-database'
 
 /** Was die Vorschau braucht: Spalte, Datentyp und ob sie Pflicht ist. */
-export interface ColumnProposal {
+interface ColumnProposal {
   column: string
   type: ColumnType
   required: boolean
 }
 
 /** Ein Name als Bezeichner in PostgreSQL. */
-export const quoteIdentifier = (name: string): string => `"${name.replaceAll('"', '""')}"`
+const quoteIdentifier = (name: string): string => `"${name.replaceAll('"', '""')}"`
 
 /** Ein Füllwert als Literal in PostgreSQL. */
 export const sqlLiteral = (value: string | number): string =>

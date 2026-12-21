@@ -32,7 +32,7 @@ const options = v.pipe(
 export const manyLeafSchema = v.strictObject({ kind: v.literal('many'), id: fieldId, label, options, optional })
 export const singleLeafSchema = v.strictObject({ kind: v.literal('single'), id: fieldId, label, options, optional })
 
-export type FieldLeaf = v.InferOutput<typeof manyLeafSchema> | v.InferOutput<typeof singleLeafSchema>
+type FieldLeaf = v.InferOutput<typeof manyLeafSchema> | v.InferOutput<typeof singleLeafSchema>
 
 const offered = (leaf: FieldLeaf, id: unknown): boolean => leaf.options.some((option) => option.id === id)
 

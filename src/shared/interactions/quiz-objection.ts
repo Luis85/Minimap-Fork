@@ -21,7 +21,7 @@ import type { Quiz } from './quiz-model'
 import { breach, refuse, type Refusal } from './reasons'
 
 /** Die Aktion im Ereignis `request`. */
-export const QUIZ_OBJECTION = 'quiz_objection'
+const QUIZ_OBJECTION = 'quiz_objection'
 
 export const QUIZ_OBJECTION_TARGETS = ['solution', 'evidence'] as const
 export type QuizObjectionTarget = (typeof QUIZ_OBJECTION_TARGETS)[number]

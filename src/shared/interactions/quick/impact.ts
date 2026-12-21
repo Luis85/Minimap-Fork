@@ -39,7 +39,7 @@ const impactDraft = v.strictObject({
 export const IMPACT_FIELDS = { root: 'rootId', tests: 'testIds' } as const
 
 /** Der Baum, den der Baustein zeigt: das Modell mit dem Ausgangspunkt, darunter die Prüfbereiche. */
-export const impactTreeOf = (content: Pick<ImpactContent, 'nodes'>): ComposeNode[] => [
+const impactTreeOf = (content: Pick<ImpactContent, 'nodes'>): ComposeNode[] => [
   { kind: 'impact', id: IMPACT_FIELDS.root, label: IMPACT_FIELDS.root, nodes: content.nodes },
   {
     kind: 'impact-tests',

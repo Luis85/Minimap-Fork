@@ -22,7 +22,7 @@ import * as v from 'valibot';
 import { type Quiz } from '../quiz-model';
 import { type Refusal } from '../reasons';
 export declare const QUIZ_TASK_KINDS: readonly ["single", "multiple", "true_false", "short_text", "number", "free_text", "matching", "ordering", "cloze", "hotspot"];
-export type QuizTaskKind = (typeof QUIZ_TASK_KINDS)[number];
+type QuizTaskKind = (typeof QUIZ_TASK_KINDS)[number];
 export declare const quizContentSchema: v.StrictObjectSchema<{
     /** Zeitgrenze je Selbsttest (Ticket 32). */
     readonly timeLimit: v.OptionalSchema<v.StrictObjectSchema<{
@@ -237,3 +237,4 @@ export declare function kindOf(item: QuizItem): QuizTaskKind | undefined;
 export declare function quizContentProblem(content: QuizContent): Refusal<'invalid_input'> | undefined;
 /** Das geprüfte Modell aus 27 zu einem Inhalt; `undefined`, wenn der Inhalt die Regeln verletzt. */
 export declare function quizModelOf(content: QuizContent): Quiz | undefined;
+export {};

@@ -22,8 +22,7 @@ export type AccessLeaf = ComposeLeaf & { kind: 'access' }
 type AccessWords = InteractionMessages['accessMatrix']
 
 /** Die Reihenfolge der Zeilen: wie der Agent sie nennt oder nach dem Namen der Ressource. */
-export const ACCESS_ORDERS = ['given', 'name'] as const
-export type AccessOrder = (typeof ACCESS_ORDERS)[number]
+export type AccessOrder = 'given' | 'name'
 
 /** Eine Zelle der Matrix: Rolle, Stufe und ihre eindeutige Beschriftung. */
 interface AccessCell {
@@ -67,7 +66,7 @@ export function cellLabelsOf(leaf: AccessLeaf, words: AccessWords): Map<string, 
 }
 
 /** Der Schlüssel einer Zelle aus Rolle und Ressource. */
-export const cellKey = (roleId: string, resourceId: string): string => `${roleId}/${resourceId}`
+const cellKey = (roleId: string, resourceId: string): string => `${roleId}/${resourceId}`
 
 /** Die Zeilen in der gewählten Reihenfolge; nach Namen stabil, gleiche Namen bleiben wie vorgeschlagen. */
 export function accessRowsOf(

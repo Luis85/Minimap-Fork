@@ -11,16 +11,16 @@ import { shownInFrame, type FrameItem } from '../../../shared/interactions/frame
 import { awaitsUser, byUrgency } from './frame-words'
 
 /** Die Abschnitte der Liste in ihrer Folge: offen, Lernen und prüfen (Quiz, Bericht), Informationen, abgeschlossen. */
-export const SECTIONS = ['open', 'learn', 'info', 'done'] as const
-export type DecisionSection = (typeof SECTIONS)[number]
+const SECTIONS = ['open', 'learn', 'info', 'done'] as const
+type DecisionSection = (typeof SECTIONS)[number]
 
 /** Status im Filter: alle oder ein Abschnitt außer den Informationen. */
 export const STATUS_FILTERS = ['all', 'open', 'learn', 'done'] as const
-export type StatusFilter = (typeof STATUS_FILTERS)[number]
+type StatusFilter = (typeof STATUS_FILTERS)[number]
 
 /** Zeitraum der letzten Änderung: alle, die letzten 24 Stunden, die letzten 7 Tage. */
 export const PERIOD_FILTERS = ['all', 'day', 'week'] as const
-export type PeriodFilter = (typeof PERIOD_FILTERS)[number]
+type PeriodFilter = (typeof PERIOD_FILTERS)[number]
 
 export interface ListFilters {
   search: string
@@ -85,7 +85,7 @@ export function matchesFilters(item: FrameItem, filters: ListFilters, context: F
 export const filtered = (filters: ListFilters): boolean =>
   filters.search.trim() !== '' || filters.status !== 'all' || filters.period !== 'all' || filters.session !== undefined
 
-export interface Section {
+interface Section {
   /** Ein Abschnitt nach Status oder `pinned`, die angehefteten ganz oben (Ticket 23). */
   id: DecisionSection | 'pinned'
   items: FrameItem[]

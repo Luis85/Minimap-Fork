@@ -51,7 +51,7 @@ export function columnTitle(column: DataColumn) {
 }
 
 /** Ein Wert, wie Tabelle und Diagramm ihn zeigen; `undefined` steht für einen fehlenden Wert. */
-export function cellText(value: Cell, locale: string): string | undefined {
+export function dataCellText(value: Cell, locale: string): string | undefined {
   if (value === null) return undefined
   return typeof value === 'number' ? new Intl.NumberFormat(locale).format(value) : value
 }
@@ -125,7 +125,7 @@ export function assignmentState(block: DataBlock, row: DataRow, words: Words) {
 /** Die Zeile als Bezug für die Rückfrage: Datensicht, Werte mit Einheit, Quelle, Stelle und Zuordnung. */
 export function evidenceQuote(block: DataBlock, row: DataRow, words: Words, locale: string) {
   const values = block.columns.map((column, index) => {
-    const text = cellText(row.cells[index] ?? null, locale)
+    const text = dataCellText(row.cells[index] ?? null, locale)
     if (text === undefined) return `${column.label}: ${words.missing}`
     return `${column.label}: ${text}${column.kind === 'number' && column.unit ? ' ' + column.unit : ''}`
   })

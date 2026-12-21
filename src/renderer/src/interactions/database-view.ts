@@ -27,7 +27,7 @@ import { DATABASE_FIELDS, databasePayloadOf, NULLABILITY } from '../../../shared
 import { sqlLiteral } from '../../../shared/interactions/quick/database-sql'
 import type { QuickOption } from '../../../shared/interactions/quick/quick-type'
 
-export type DatabaseLeaf = ComposeLeaf & { kind: 'database' }
+type DatabaseLeaf = ComposeLeaf & { kind: 'database' }
 type DatabaseWords = InteractionMessages['database']
 type Proposal = NonNullable<ReturnType<typeof databasePayloadOf>>
 

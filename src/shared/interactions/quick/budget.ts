@@ -36,7 +36,7 @@ type BudgetContent = v.InferOutput<typeof budgetContent>
 export const BUDGET_FIELDS = { minutes: 'minutes', tasks: 'taskIds' } as const
 
 /** Der Baum, den der Baustein zeigt: Budget als Slider, Aufgaben als Plan mit dem Budget als Zeitrahmen. */
-export const budgetTreeOf = (content: Pick<BudgetContent, 'minutes' | 'tasks'>): ComposeNode[] => [
+const budgetTreeOf = (content: Pick<BudgetContent, 'minutes' | 'tasks'>): ComposeNode[] => [
   {
     kind: 'slider',
     id: BUDGET_FIELDS.minutes,

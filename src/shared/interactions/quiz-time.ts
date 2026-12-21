@@ -33,7 +33,7 @@ export const timedMode = (limit: QuizTimeLimit | undefined, mode: 'learn' | 'tes
   limit !== undefined && mode === 'test'
 
 /** Die Frist eines Versuchs in Millisekunden seit 1970; ohne Grenze oder Beginn keine. */
-export function deadlineOf(limit: QuizTimeLimit | undefined, attempt: Timed): number | undefined {
+function deadlineOf(limit: QuizTimeLimit | undefined, attempt: Timed): number | undefined {
   if (!limit || attempt.startedAt === undefined || attempt.mode === 'learn') return undefined
   const extended = (attempt.extensions ?? 0) * (limit.extendMinutes ?? limit.minutes)
   return attempt.startedAt + (limit.minutes + extended) * MINUTE

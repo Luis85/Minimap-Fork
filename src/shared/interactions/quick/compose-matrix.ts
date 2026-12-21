@@ -81,7 +81,7 @@ interface Variant {
 const inRange = (value: number) => Number.isSafeInteger(value) && value >= MATRIX_SCORE.min && value <= MATRIX_SCORE.max
 
 /** Die Gewichte aus dem Wert des Blatts; `undefined`, wenn der Wert keine Ziffer je Kriterium ist. */
-export function weightsFromValue(leaf: WeightsShape, value: unknown): number[] | undefined {
+function weightsFromValue(leaf: WeightsShape, value: unknown): number[] | undefined {
   if (!Array.isArray(value) || value.length !== leaf.criteria.length) return undefined
   const digits = value.map((entry) => (typeof entry === 'string' && /^\d$/.test(entry) ? Number(entry) : Number.NaN))
   return digits.every(inRange) ? digits : undefined

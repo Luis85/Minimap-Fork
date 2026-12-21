@@ -19,7 +19,7 @@ export interface QuickExample {
   answer?: Readonly<Record<string, unknown>>
 }
 
-export interface LevelExample {
+interface LevelExample {
   level: Level
   title: string
   /** Wann diese Stufe passt, in einem Satz. */
