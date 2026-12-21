@@ -157,6 +157,8 @@ export interface RouteDependencies
   list: Sessions
   opener: EnvironmentOpener
   language: AppLanguage
+  /** Die Prompttexte in der Sprache der App (cli-aufrufe/15, 17): derselbe Dienst wie für die Wege, die sie nehmen. */
+  prompts: import('../../prompts').Prompts
   claudeReady: ClaudeReady
   /** Die Einstellungen der App (app-rahmen/50). */
   settings: Settings

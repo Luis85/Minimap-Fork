@@ -17,12 +17,11 @@ import { writeMarkdownDraft, guardPreviewFrames } from '../explorer'
 import { explorerParts } from './explorer-parts'
 import { worktreeParts } from './worktree-parts'
 import { createReviewBoard, wireReviews } from './wire-reviews'
-import { createLanguage } from '../i18n'
 import type { AppCommands } from '../ports/menu-host'
 import { createQuit } from '../quit'
 import { composeSessions } from './sessions-wiring'
 import { composeContributions } from './contribution-parts'
-import { createSettings } from '../settings'
+import { settingsParts } from './prompt-parts'
 import { createTerminals } from '../terminal'
 import { composeMcpEndpoint } from './mcp-endpoint-parts'
 import { composeAgentApiWiring } from './agent-api-wiring'
@@ -116,7 +115,9 @@ function build(parts: AppParts, shell: AppShell<AppIpcEvent>, failure: StartFail
   const { mcpEndpoint, pty, sessionTokens } = endpointParts
   // Minimaps eigene Werkzeuge für Ollama entstehen weiter unten; erst ein Lauf fragt sie (ollama-integration/10).
   const localTools = () => ({ extensions: hostProcess.inProcess, studio: studioTool.inProcess })
-  const loggedParts = logged(log, mcpEndpoint.environment, appFiles, () => settings, localTools)
+  // Die Prompttexte entstehen mit der Sprache weiter unten; erst ein Turn fragt sie (cli-aufrufe/17).
+  const promptsLater = () => prompts
+  const loggedParts = logged(log, mcpEndpoint.environment, appFiles, () => settings, localTools, promptsLater)
   const { dialog, shell: systemShell, clipboard } = loggedParts
   failure.report = (reason) =>
     dialog.fatal(messages().dialogs.appStart.failed, messages().dialogs.appStart.detail(reason, appFiles.logFolder()))
@@ -186,9 +187,9 @@ function build(parts: AppParts, shell: AppShell<AppIpcEvent>, failure: StartFail
   // Die Tickets der HTML-Vorschau: Die Vorschau stellt sie aus, das Schema löst sie ein, der Wächter prüft sie.
   // Der Lader der Nutzer-Erweiterungen (erweiterungen/10): Die Route liest die Orte, das Schema liefert ihre Bündel.
   const { previewTickets, userExtensions } = schemeParts(files, appFiles, appData, parts)
-  // Die Fenster entstehen erst nach der Sprache; gemeldet wird eine Einstellung nur, wenn es sie gibt.
-  const settings = createSettings({ appData, broadcast: (entry, value) => broadcast(entry, value), log })
-  const language = createLanguage(settings, () => shell.preferredLanguages(), parts.fixedLanguage)
+  // Die Fenster entstehen erst nach der Sprache; gemeldet wird eine Einstellung nur, wenn es sie gibt. Die Prompttexte
+  // (cli-aufrufe/17) in der Sprache der App: ein Dienst für die Routen und die Wege, die sie nehmen.
+  const { settings, language, prompts } = settingsParts({ appData, log, shell, parts }, () => broadcast)
   // Erst beim Schließen oder Wechseln gelesen; `registry` steht dann längst (terminal/44).
   const mayCloseShells = (page: WindowConnection, closing = false) =>
     chats.closeNativeWindow(page, registry, nativeSessions, terminals, quit, dialog, scopeOf, (root) =>
@@ -381,6 +382,7 @@ function build(parts: AppParts, shell: AppShell<AppIpcEvent>, failure: StartFail
       list: sessions,
       opener,
       language,
+      prompts,
       claudeReady,
       settings,
       mcpEndpoint,

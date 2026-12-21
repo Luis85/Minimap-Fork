@@ -101,6 +101,7 @@ import { costParts } from './cost-parts'
 import { tokensWithServer } from './session-servers'
 import { envValue, readEnv } from '../../shared/env-catalog'
 import { SAFE_MODE_SWITCH } from '../../shared/extension-api/host-process'
+import type { PromptTextId } from '../../shared/prompts/texts/ids'
 
 /**
  * `platform`: das System, nach dem sich CLI, Dateien von Claude Code und PTY
@@ -242,13 +243,15 @@ export function hostParts(host: HostPlatform = systemPlatform): AppParts {
         execPath: process.execPath,
         entry: mainEntry
       }),
-    logged: (log, environment = noEndpointVariables, appFiles, settings, localTools) => {
+    logged: (log, environment = noEndpointVariables, appFiles, settings, localTools, prompts) => {
       const data = claudeData(platform, log, fileWatcher)
+      // Die Entscheidung der Turns in der Sprache der App (cli-aufrufe/17); der Dienst entsteht nach diesen Teilen.
+      const promptText = prompts && ((id: PromptTextId) => prompts().text(id))
       // Turns und Hintergrund-Sessions ohne Terminal bekommen die Variablen des MCP-Endpunkts (mcp-server/03, Q9),
       // aber kein Token je Session: Sie bekommen den Server `minimap` nicht (agenten-zugriff/15, `session-servers.ts`).
       const agents = withAgentEnvironment(platform, environment)
-      const claude = claudeProvider(agents, claudeCli(agents), data, claudeTurnSettings(platform))
-      const gemini = geminiProvider(platform, fileWatcher, { environment })
+      const claude = claudeProvider(agents, claudeCli(agents), data, claudeTurnSettings(platform), promptText)
+      const gemini = geminiProvider(platform, fileWatcher, { environment, promptText })
       // Eigene MCP-Server nur aus Minimaps Einstellungen (ollama-integration/11, G12); sie enden mit der App.
       const foreign = foreignServers(mcpClientsOn(platform), settings ? ollamaMcpServers(settings) : () => [])
       const ollama = ollamaParts(platform.id, appFiles, settings, localTools, foreign)

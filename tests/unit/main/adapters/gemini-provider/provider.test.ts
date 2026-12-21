@@ -111,4 +111,30 @@ describe('geminiProvider', () => {
     const afterSettings = await readFile(settingsPath, 'utf8')
     expect(afterSettings).toBe(originalSettings)
   })
+
+  it('gibt dem Turn die Prompttexte des Zusammenbaus weiter (cli-aufrufe/17)', async () => {
+    const calls: (readonly string[])[] = []
+    const provider = geminiProvider(fakePlatform(), fakeFileWatcher(), {
+      findBinary: async () => '/opt/agy',
+      run: async () => ({ ok: true, stdout: 'Signed in\n', stderr: '', exitCode: 0 }),
+      print: async (_binary, args) => {
+        calls.push(args)
+        return { exitCode: 1, stderr: '' }
+      },
+      promptText: () => 'Entscheidung'
+    })
+    const input = {
+      cwd: absolutePath('/projekt'),
+      threadId: 't',
+      agentId: 'a',
+      deliveryId: 'd',
+      runId: 'r',
+      session: { kind: 'new' as const, id: sid('4b8bd2e2-ffdc-450c-b141-053dd203c54b') },
+      prompt: 'Auftrag',
+      capabilityProfile: 'read-only' as const,
+      deadline: Date.now() + 60_000
+    }
+    for await (const _ of provider.turns.startTurn(input, new AbortController().signal));
+    expect(calls[0]).toContain('--print=Entscheidung\n\nAuftrag')
+  })
 })
