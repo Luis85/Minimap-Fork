@@ -182,14 +182,15 @@ Datei: `links-aus-der-ausgabe-oeffnen.e2e.mjs` (übernommen von testing/46, Fall
 
 ### Journey (Abzweig): Ein Verweis auf eine Entscheidung öffnet genau diese; „Zur Session“ führt zurück ins Terminal
 
-agent-driven-interactions/34. Grenze: Interaktionsspeicher im Profil (`interactions.json`) und Ausgabe von `attach` mit OSC 8 und sichtbarem Verweis.
+agent-driven-interactions/34 und 46. Grenze: Interaktionsspeicher im Profil (`interactions.json`), Ausgabe von `attach` mit OSC 8 und sichtbarem Verweis, PTY-Eingabe der Session.
 
 1. Fragen der Session gespeichert, Nordlicht neu öffnen, Kachel öffnen → im Sessionkopf „Entscheidung Offen“.
-2. „Navigation vergleichen“ (OSC 8) klicken → Seite „Entscheidungen“ mit genau dieser Frage.
-3. „Zur Session“ → zurück im Terminal derselben Session.
-4. Den sichtbaren Verweis `minimap://interaction/quiz-1` klicken → die Seite zeigt das Quiz; „Zur Session“.
-5. „Fremde Frage“ (Frage einer anderen Session) klicken → nichts öffnet, nichts geht an den Browser.
-6. Der Eintrag „Quiz Offen“ im Sessionkopf öffnet die zuletzt gezeigte Frage der Session.
+2. „Mein Entwurf“ ohne Enter tippen → genau das kommt in der Session an.
+3. „Navigation vergleichen“ (OSC 8) klicken → Seite „Entscheidungen“ mit genau dieser Frage, ihrer Session und „Version 1“; an Session und Browser ging nichts.
+4. „Zur Session“ → zurück im Terminal derselben Session; „ weiter“ tippen → der Entwurf geht weiter.
+5. Den sichtbaren Verweis `minimap://interaction/quiz-1` klicken → die Seite zeigt das Quiz; „Zur Session“.
+6. „Fremde Frage“ (Frage einer anderen Session) klicken → nichts öffnet, nichts geht an den Browser.
+7. Der Eintrag „Quiz Offen“ im Sessionkopf öffnet die zuletzt gezeigte Frage der Session.
 
 ## 9. Wenn das Beenden scheitert
 
