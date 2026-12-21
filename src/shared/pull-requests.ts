@@ -109,7 +109,12 @@ export type PrInspection = v.InferOutput<typeof prInspectionSchema>
 const short = v.pipe(v.string(), v.nonEmpty(), v.maxLength(512))
 const text = v.pipe(v.string(), v.maxLength(100000))
 const tickets = v.pipe(v.array(short), v.maxLength(2000))
-const fields = { title: short, description: text, tickets }
+const fields = {
+  title: short,
+  description: text,
+  tickets,
+  copyPackageTickets: v.exactOptional(v.pipe(v.array(short), v.maxLength(100)))
+}
 export const prCreateSchema = v.object({
   contextId: short,
   ...fields,
