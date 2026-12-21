@@ -1,3 +1,4 @@
+import { jsonExtensions } from '@src/main/adapters/app-data/extension-profile'
 /**
  * Das Gateway der Werkzeuge „extensions“ im Kern (erweiterungen/17, Q35, Q36): Grants je Erweiterung mit Dateien
  * unter den Nutzerdaten, Token je Lauf, `extension_status` und `reload_extension` nur im Entwicklungsordner, über
@@ -44,7 +45,7 @@ function setup(options: { development?: AbsolutePath; listed?: UserExtension[] }
   let tokens = 0
   const tools = createExtensionTools({
     host,
-    appData,
+    extensionProfile: jsonExtensions(appData, { error: () => {} }),
     userFolder: absolutePath('/daten/extensions'),
     extensions: { list, readyManifests: () => [manifest] },
     supervisor: { failures: () => new Map([['kaputt', 'crashed' as const]]), refresh, forget },
@@ -88,7 +89,7 @@ describe('Grant je Erweiterung (erweiterungen/17)', () => {
     const host = fakeStudioToolHost()
     const tools = createExtensionTools({
       host,
-      appData: memoryAppData().appData,
+      extensionProfile: jsonExtensions(memoryAppData().appData, { error: () => {} }),
       userFolder: absolutePath('C:\\Daten\\extensions'),
       extensions: { list: async () => [], readyManifests: () => [] },
       supervisor: { failures: () => new Map(), refresh: async () => {}, forget: () => {} },
@@ -105,7 +106,7 @@ describe('Grant je Erweiterung (erweiterungen/17)', () => {
     const host = { ...fakeStudioToolHost(), server: undefined }
     const tools = createExtensionTools({
       host,
-      appData: fakeAppData(),
+      extensionProfile: jsonExtensions(fakeAppData(), { error: () => {} }),
       userFolder: absolutePath('/daten/extensions'),
       extensions: { list: async () => [], readyManifests: () => [] },
       supervisor: { failures: () => new Map(), refresh: async () => {}, forget: () => {} },
@@ -123,7 +124,7 @@ describe('Grant je Erweiterung (erweiterungen/17)', () => {
     const host = fakeStudioToolHost()
     const again = createExtensionTools({
       host,
-      appData: first.appData,
+      extensionProfile: jsonExtensions(first.appData, { error: () => {} }),
       userFolder: absolutePath('/daten/extensions'),
       extensions: { list: async () => [], readyManifests: () => [] },
       supervisor: { failures: () => new Map(), refresh: async () => {}, forget: () => {} },

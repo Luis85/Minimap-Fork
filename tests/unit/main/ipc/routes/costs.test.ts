@@ -1,3 +1,4 @@
+import { jsonCosts } from '@src/main/adapters/app-data/cost-profile'
 import { jsonBoardConfig } from '@src/main/adapters/app-data/board-config'
 /**
  * Die Routen der Ansicht „Kosten“ (kosten/06): Stand für den Ordner des
@@ -58,7 +59,10 @@ function setUp({
   let onSnapshot: ((environment: AbsolutePath, ...rest: never[]) => void) | undefined
   const system = fakeSystemHost()
   const priceData = memoryAppData()
-  const prices = createPrices({ appData: priceData.appData, log: { info: vi.fn(), warn: vi.fn() } })
+  const prices = createPrices({
+    costProfile: jsonCosts(priceData.appData, 'posix'),
+    log: { info: vi.fn(), warn: vi.fn() }
+  })
   const parts: CostRequestNeeds = {
     costs: { book: { refresh, noteLinks } as never, prices, dispose: vi.fn() },
     board: {
@@ -77,7 +81,7 @@ function setUp({
         return { dispose: () => void (onListed = undefined) }
       }
     },
-    appData: memoryAppData().appData,
+    costProfile: jsonCosts(memoryAppData().appData, 'posix'),
     boardConfig: jsonBoardConfig(memoryAppData().appData),
     files,
     watcher,

@@ -1,3 +1,4 @@
+import { jsonReviews } from '@src/main/adapters/app-data/review-profile'
 import { jsonWorktrees } from '@src/main/adapters/app-data/worktree-profile'
 import { describe, expect, it, vi } from 'vitest'
 import { createBranchWatch, createCheckoutWatch, createWorktrees, createPrepareAgain } from '@src/main/git'
@@ -144,7 +145,7 @@ function world({ startedAtOnce = true } = {}) {
       createBranchWatch(checkouts),
       checkouts,
       {
-        appData: fakeAppData(),
+        reviewProfile: jsonReviews(fakeAppData()),
         // Vorbereiten kommt hier nicht vor.
         worktrees: { ...worktrees, prepare: vi.fn() },
         platform: 'posix',

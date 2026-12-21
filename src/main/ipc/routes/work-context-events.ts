@@ -11,7 +11,7 @@ import type { BoardConfig } from '../../ports/board-config'
  * (Tests, Teil-Zusammenbau) bleibt es bei den Ereignissen der Sessions und dem Commit an `HEAD`.
  */
 import type { AbsolutePath } from '../../../shared/brands'
-import type { SupplementaryData } from '../../ports/supplementary-data'
+import type { ReviewProfile } from '../../ports/review-profile'
 import type { EnvironmentFiles } from '../../ports/environment-files'
 import { workflowConfigOf, type Board } from '../../workflow'
 import type { BoardFacts } from '../../work-contexts'
@@ -39,7 +39,7 @@ export interface BoardFeed {
 export function boardFeed(parts: {
   board?: Pick<Board, 'read' | 'watch'> | undefined
   boardConfig: BoardConfig
-  appData: SupplementaryData
+  reviewProfile: ReviewProfile
   files: EnvironmentFiles
 }): BoardFeed | undefined {
   const { board } = parts

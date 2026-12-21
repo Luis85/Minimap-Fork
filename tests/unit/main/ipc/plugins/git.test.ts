@@ -34,7 +34,7 @@ function setUp({ gitCli = {}, gitFiles = {}, ...overrides }: Record<string, unkn
     platform: { id: 'linux' } as never,
     registry: { environmentOf: () => environment, environmentPages: () => [], pages: () => [] } as never,
     scopes: { scopeOf: vi.fn() } as never,
-    appData: {} as never,
+    reviewProfile: {} as never,
     setupAllowed: () => false,
     previews: {} as never,
     system: { shell: { openPath: vi.fn() }, dialog: { message: vi.fn() } },

@@ -1,3 +1,4 @@
+import { jsonExtensions } from '@src/main/adapters/app-data/extension-profile'
 /**
  * Was der Lader dem Erweiterungs-Host-Prozess gibt (erweiterungen/12): die Haupt-Teile der bereiten Erweiterungen aus
  * den Nutzerdaten und aus vertrauten Ordnern, als geprüfter Code. Aus einem Ordner nur Bytes mit dem Hash der Lesung
@@ -55,7 +56,7 @@ const loader = (safeMode = false, files: typeof environmentFiles = environmentFi
     userFolder: absolutePath(users),
     appVersion: '0.1.0',
     reserved: [],
-    data: memoryAppData().appData,
+    data: jsonExtensions(memoryAppData().appData, { error: () => {} }),
     safeMode
   })
 

@@ -259,10 +259,7 @@ export function parts(id: PlatformId = 'linux') {
     gitCli: fakeGitCli(),
     setupShell: fakeSetupShell(),
     captureStore: () => fakeCaptureStore(),
-    profile(file, log, paths) {
-      const appData = createAppData(file, log)
-      return { appData, ...jsonProfile(appData, log, paths) }
-    },
+    profile: (file, log, paths) => jsonProfile(createAppData(file, log), log, paths),
     workContexts: () => memoryWorkContextStore(),
     eventJournal: () => memoryJournal(),
     mcpEndpoint: () => ({ http: fakeMcpHttpHost(), tokenFile: memoryTokenFile() }),

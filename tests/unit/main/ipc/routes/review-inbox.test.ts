@@ -1,3 +1,5 @@
+import { jsonReviews } from '@src/main/adapters/app-data/review-profile'
+import { workflowStores } from '@tests/fakes/workflow-profile'
 import { jsonInbox } from '@src/main/adapters/app-data/inbox-profile'
 import { describe, expect, it, vi } from 'vitest'
 import * as v from 'valibot'
@@ -49,7 +51,7 @@ function setup(data = memoryAppData()) {
   const route = routeHarness<Page>((router) => {
     routeWorkflow(router, {
       registry,
-      appData: data.appData,
+      ...workflowStores(data.appData),
       inboxCoordinator: coordinator
     } as unknown as WorkflowParts)
     routeInbox(
@@ -66,7 +68,7 @@ function setup(data = memoryAppData()) {
       coordinator,
       undefined,
       undefined,
-      data.appData
+      jsonReviews(data.appData)
     )
   })
   return { call: route.call, data, elect, subscribe, coordinator }

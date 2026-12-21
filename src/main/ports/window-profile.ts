@@ -1,6 +1,6 @@
 import type { AbsolutePath } from '../../shared/brands'
 import type { StoredBrowserTabs } from '../../shared/browser'
-import type { StoredLayout } from '../../shared/contract/stored-layout'
+import type { StoredLayout, StoredSidebarContent } from '../../shared/contract/stored-layout'
 import type { WorkspaceChange, WorkspaceLibraryRead, WorkspaceWrite } from '../../shared/contract/workspace-library'
 import type { WindowState } from './app-windows'
 
@@ -9,7 +9,13 @@ export interface WorkspaceLibraryStore {
   change(root: AbsolutePath, change: WorkspaceChange): WorkspaceWrite
 }
 
+export interface RightSidebarStore {
+  remembered(root: AbsolutePath): StoredSidebarContent | null
+  remember(root: AbsolutePath, value: StoredSidebarContent | null): void
+}
+
 export interface WindowProfile {
+  sidebar: RightSidebarStore
   bounds: {
     read(root: string): WindowState | undefined | 'unavailable'
     save(root: string, value: WindowState): boolean

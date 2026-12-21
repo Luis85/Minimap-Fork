@@ -3,7 +3,7 @@ import type { AbsolutePath } from '../../shared/brands'
 import type { Session } from '../../shared/session'
 import type { IndependentState } from '../../shared/workflow/independent-review'
 import type { InboxCoordinator, InboxReadModel } from '../agent-inbox'
-import type { SupplementaryData } from '../ports/supplementary-data'
+import type { ReviewProfile } from '../ports/review-profile'
 import type { EnvironmentFiles } from '../ports/environment-files'
 import type { Git, GitReview, GitWorkflow, GitWorktrees } from '../ports/git'
 import type { WindowRegistry } from '../ports/window-registry'
@@ -37,6 +37,6 @@ export interface ReviewParts {
   files: EnvironmentFiles
   board: Pick<Board, 'state'>
   workflows: WorkflowProfile
-  appData: SupplementaryData
+  reviewProfile: ReviewProfile
   registry: Pick<WindowRegistry, 'environmentOf'>
 }

@@ -30,7 +30,7 @@ import { messages } from '../../shared/i18n/current'
 import * as chats from './native-lifecycle'
 import { wireSessions } from './session-wiring'
 import { composeProviders, automaticTurns, composeStartupStatus, registeredChat } from './provider-registry'
-import { createLayoutStore, createLeave, createRightSidebarStore } from '../windows'
+import { createLeave } from '../windows'
 import type { AppShell, AppShellEvents } from '../ports/app-shell'
 import { createEnvironmentOpener } from '../environment'
 import { broadcaster } from '../page/publish'
@@ -86,7 +86,7 @@ function build(parts: AppParts, shell: AppShell<AppIpcEvent>, failure: StartFail
   failure.report = (reason) =>
     dialog.fatal(messages().dialogs.appStart.failed, messages().dialogs.appStart.detail(reason, appFiles.logFolder()))
   const profile = parts.profile(appFiles.file, log, pathPlatformFor(platform.id))
-  const { appData, boardConfig } = profile
+  const { reviews: reviewProfile, boardConfig } = profile
   const { preferences, providers, agentProvider, nativeProvider, previousWriter, ownership, session, policy } =
     composeProviders(
       parts,
@@ -111,10 +111,8 @@ function build(parts: AppParts, shell: AppShell<AppIpcEvent>, failure: StartFail
   // Sessions und Fenster entstehen weiter unten; die Quellen fragen sie erst beim Öffnen (design-studio/11).
   const later = () => ({ sessions, registry })
   const studioParts = { own, parts, appFiles, files, watcher, log, scopeOf, platform, cli }
-  const studio = createAppStudio(
-    { ...studioParts, studioProfile: profile.studio, tabStore: profile.windows.tabs },
-    later
-  )
+  const storage = { studioProfile: profile.studio, tabStore: profile.windows.tabs }
+  const studio = createAppStudio({ ...studioParts, ...storage }, later)
   const { browser, studioTool, guests } = studio
   // Die Terminals und der Zugang zu den Sessions: ein Zustand für alle Fenster (sessions/48).
   const terminals = createTerminals({
@@ -143,7 +141,7 @@ function build(parts: AppParts, shell: AppShell<AppIpcEvent>, failure: StartFail
   })
   const quit = createQuit(leave)
   // Der Port `Git` mit den aktiven Worktrees entsteht weiter unten. Das Board fragt ihn erst beim Lesen ab.
-  const board = createReviewBoard(parts, { appData, boardConfig, scopeOf, log }, () => git)
+  const board = createReviewBoard(parts, { reviewProfile, boardConfig, scopeOf, log }, () => git)
   // Dateien, Tickets und Sessions je offener Umgebung melden ihre Ereignisse aus dem Kern (erweiterungen/20).
   const sources = own(environmentEventSources({ watcher, files, boardConfig, events, board, log }, () => sessions))
 
@@ -151,7 +149,7 @@ function build(parts: AppParts, shell: AppShell<AppIpcEvent>, failure: StartFail
   const system: SystemHost = { dialog, shell: systemShell, clipboard }
   // Die Tickets der HTML-Vorschau: Die Vorschau stellt sie aus, das Schema löst sie ein, der Wächter prüft sie.
   // Der Lader der Nutzer-Erweiterungen (erweiterungen/10): Die Route liest die Orte, das Schema liefert ihre Bündel.
-  const { previewTickets, userExtensions } = schemeParts(files, appFiles, appData, parts)
+  const { previewTickets, userExtensions } = schemeParts(files, appFiles, profile.extensions, parts)
   // Die Fenster entstehen erst nach der Sprache; gemeldet wird eine Einstellung nur, wenn es sie gibt.
   const settings = createSettings({
     store: profile.settings,
@@ -208,7 +206,7 @@ function build(parts: AppParts, shell: AppShell<AppIpcEvent>, failure: StartFail
     boardConfig,
     worktreeProfile: profile.worktrees,
     ...parts,
-    appData,
+    reviewProfile,
     log,
     previousWriter,
     rootsChanged: () => {
@@ -286,7 +284,7 @@ function build(parts: AppParts, shell: AppShell<AppIpcEvent>, failure: StartFail
 
   // Der Erweiterungs-Host-Prozess (erweiterungen/12): Kern und Host mit demselben Build; er startet nach den Routen.
   const needs = { router, scopes, userExtensions, settings, liveEvents, events, localEvents, broadcast }
-  const hostFiles = { log, appFiles, appData }
+  const hostFiles = { log, appFiles, extensionProfile: profile.extensions }
   const hostOptions = { platform, language, parts: parts.extensionHost, quit: () => quitting, mcpEndpoint, registry }
   const hostProcess = own(extensionHostParts({ ...needs, ...hostFiles, ...hostOptions }))
 
@@ -294,12 +292,13 @@ function build(parts: AppParts, shell: AppShell<AppIpcEvent>, failure: StartFail
   let appMenu: AppCommands | undefined
 
   function handleRequests(): void {
+    const contextFiles = { appFiles, gitFiles, files, own, parts, platform, cli }
     const dependencies: RouteDependencies = {
       automaticReview: own(
-        wireReviews({ board, boardConfig, appData, nativeSessions, files, registry, events, log, git })
+        wireReviews({ board, boardConfig, reviewProfile, nativeSessions, files, registry, events, log, git })
       ),
       imageNetwork: parts.imageNetwork,
-      costs: own(parts.costs({ appData, worktrees: git.worktrees, log })),
+      costs: own(parts.costs({ costProfile: profile.costs, worktrees: git.worktrees, log })),
       platform,
       cli,
       directTerminalFor: session.directTerminalFor,
@@ -351,7 +350,6 @@ function build(parts: AppParts, shell: AppShell<AppIpcEvent>, failure: StartFail
       ...parts.workflowPorts,
       system,
       menus: parts.menus,
-      appData,
       appFiles,
       list: sessions,
       opener,
@@ -359,27 +357,13 @@ function build(parts: AppParts, shell: AppShell<AppIpcEvent>, failure: StartFail
       claudeReady,
       settings,
       mcpEndpoint,
-      layouts: createLayoutStore(profile.windows.layouts, log),
-      rightSidebars: createRightSidebarStore(appData, log),
-      workspaceLibrary: profile.windows.library,
-      ...profileRoutes(profile),
+      ...profileRoutes(profile, log),
       log,
       startReport,
       tray,
       autopilot,
       // Arbeitsstände und ihr optionaler MCP-Zugang (M15, Tickets 49 und 69).
-      ...workContextParts({
-        appFiles,
-        gitFiles,
-        files,
-        own,
-        parts,
-        platform,
-        cli,
-        sessions,
-        nativeSessions,
-        broadcast
-      }),
+      ...workContextParts({ ...contextFiles, sessions, nativeSessions, broadcast }),
       ports: parts.pluginPorts,
       contributions,
       ...studio

@@ -13,7 +13,7 @@ import { allowedCommand, blockedWrite, updateRefusal } from '../../../shared/ext
 import type { TicketChange, Ticket, TicketWriteResult } from '../../../shared/workflow/model'
 import type { SessionTemplate } from '../../../shared/workflow/templates'
 import { publish } from '../../page/publish'
-import type { SupplementaryData } from '../../ports/supplementary-data'
+import type { ExtensionProfile } from '../../ports/extension-profile'
 import type { Connection, WindowConnection } from '../../ports/connection'
 import type { Disposable } from '../../ports/disposable'
 import type { EnvironmentFiles } from '../../ports/environment-files'
@@ -45,7 +45,7 @@ export interface ExtensionApiParts {
    */
   git: Pick<GitCheckout, 'state'>
   commands: Pick<AppCommands, 'run'>
-  appData: SupplementaryData
+  extensionProfile: ExtensionProfile
   log: Logger
 }
 

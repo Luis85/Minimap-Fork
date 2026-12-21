@@ -25,15 +25,11 @@ import { MANIFEST_BYTES, MANIFEST_FILE } from '../../../shared/extension-api/man
 import { containsPath, samePath, type PathPlatform } from '../../../shared/path-containment'
 import { CLI_NAME } from '../../../shared/plugins/define'
 import { pathRulesFor } from '../../platform'
-import { supplementaryFiles, type SupplementaryData } from '../../ports/supplementary-data'
+import type { ExtensionProfile, DevelopmentState } from '../../ports/extension-profile'
 import type { EnvironmentFiles } from '../../ports/environment-files'
 import type { SaveResult } from './extension-trust'
 
 /** Der Stand: Modus an oder aus, der gewählte Ordner auch, wenn der Modus aus ist. */
-interface DevelopmentState {
-  readonly on: boolean
-  readonly folder?: AbsolutePath
-}
 
 /** Der gewählte Ordner, oder warum nicht: kein Ordner einer Erweiterung oder nicht gespeichert. */
 type ChooseFolderResult = { folder: AbsolutePath } | Refused<'not-extension-folder' | 'failed'>
@@ -53,15 +49,13 @@ export interface ExtensionDevelopment {
 }
 
 interface Options {
-  data: Pick<SupplementaryData, 'read' | 'setKey'>
+  data: ExtensionProfile
   /** Liest `extension.json` im gewählten Ordner (wie der Lader, mit dem Ordner als Umgebung). */
   files: Pick<EnvironmentFiles, 'readText'>
   /** `userData/extensions`: Ordner der Erweiterungen der Nutzerdaten. */
   userFolder: AbsolutePath
   platform: PathPlatform
 }
-
-const stored = v.object({ on: v.optional(v.boolean(), false), folder: v.optional(folderSchema) })
 
 export function createExtensionDevelopment({ data, files, userFolder, platform }: Options): ExtensionDevelopment {
   const rules = pathRulesFor(platform)
@@ -78,28 +72,11 @@ export function createExtensionDevelopment({ data, files, userFolder, platform }
   }
 
   function state(): DevelopmentState {
-    let read: unknown
-    try {
-      read = data.read(supplementaryFiles.extensionDevelopment)
-    } catch {
-      // Nicht lesbar heißt aus.
-      return { on: false }
-    }
-    const parsed = v.safeParse(stored, read)
-    if (!parsed.success) return { on: false }
-    const { on, folder } = parsed.output
+    const { on, folder } = data.development()
     return folder !== undefined && extensionShaped(folder) ? { on, folder } : { on }
   }
 
-  function save(next: DevelopmentState): SaveResult {
-    try {
-      data.setKey(supplementaryFiles.extensionDevelopment, 'on', next.on)
-      data.setKey(supplementaryFiles.extensionDevelopment, 'folder', next.folder)
-      return { saved: true }
-    } catch {
-      return { reason: 'failed' }
-    }
-  }
+  const save = data.saveDevelopment
 
   const folder = (): AbsolutePath | undefined => {
     const now = state()

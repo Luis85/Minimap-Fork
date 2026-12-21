@@ -22,7 +22,7 @@ import type { Settings } from '../../../settings'
 import type { AppFiles } from '../../../host'
 import type { ConnectionScopes } from '../../../page/connection-scope'
 import type { AgentProvider } from '../../../ports/agent-provider'
-import type { SupplementaryData } from '../../../ports/supplementary-data'
+import type { ReviewProfile } from '../../../ports/review-profile'
 import type { AppTraySection } from '../../../ports/app-tray'
 import type { AutopilotQuestionRuns } from '../../../ports/autopilot-questions'
 import type { EnvironmentFiles } from '../../../ports/environment-files'
@@ -62,7 +62,7 @@ interface InboxParts {
   ports: InboxPorts
   policy: ProviderPolicy
   inboxProfile: InboxProfile
-  appData: SupplementaryData
+  reviewProfile: ReviewProfile
   appFiles: AppFiles
   files: EnvironmentFiles
   gitFiles: GitFiles
@@ -236,7 +236,7 @@ export const inboxMain = defineMainPlugin(inboxPlugin, {
         provided.inboxCoordinator,
         provided.inboxAccess,
         provided.inboxBackground,
-        parts.appData
+        parts.reviewProfile
       ),
       inboxAccess: routeInboxAccess(router, services),
       inboxArtifacts: routeInboxArtifacts(router, services),

@@ -26,25 +26,12 @@
  */
 import { createHash } from 'node:crypto'
 import * as v from 'valibot'
-import { sessionIdSchema } from '../../shared/brands'
-import type { FileRead, SessionRead } from '../../shared/claude-data/usage-session'
-import { folderKey, type PathPlatform } from '../../shared/path-containment'
-import { isRecord } from '../../shared/util/as-object'
-import type { SupplementaryFile } from '../ports/supplementary-data'
-
-/** Die zuletzt bekannte Zuordnung einer Session (kosten/04 rechnet sie, das Kostenbuch merkt sie sich). */
-export interface SessionLinks {
-  tickets: string[]
-  features: string[]
-  epics: string[]
-}
-
-/** Der gelesene Inhalt der Datei. */
-interface CostBookContent {
-  sessions: Record<string, SessionRead>
-  links: Record<string, SessionLinks>
-  rebuiltAt?: string
-}
+import { sessionIdSchema } from '../../../shared/brands'
+import type { FileRead, SessionRead } from '../../../shared/claude-data/usage-session'
+import { folderKey, type PathPlatform } from '../../../shared/path-containment'
+import { isRecord } from '../../../shared/util/as-object'
+import type { AppFile } from '../../ports/app-data'
+import type { CostBookContent, SessionLinks } from '../../ports/cost-profile'
 
 /** Die Form des Inhalts, die diese Fassung schreibt. */
 const COST_BOOK_FORMAT = 3
@@ -153,7 +140,7 @@ const sessionReadSchema = v.object({
 const linksSchema = v.object({ tickets: strings, features: strings, epics: strings })
 
 /** Der Name der Datei für eine Umgebung: ein Hash ihres Ordners, unter Windows ohne Groß und klein. */
-export function costBookFile(environment: string, platform: PathPlatform): SupplementaryFile {
+export function costBookFile(environment: string, platform: PathPlatform): AppFile {
   const key = createHash('sha256').update(folderKey(environment, platform)).digest('hex').slice(0, 32)
   return `cost-book-${key}.json`
 }

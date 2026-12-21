@@ -25,3 +25,5 @@ stage: verify
 [Prüfmatrix](../specs/persistenz-pruefung.md) und [Ausgabe der gemeinsamen Prüfungen](165-abschluss.md#comments).
 
 21.12.2026 · Die Fenster- und Browser-Suiten prüfen alte Stände, Schreibreihenfolge und getrennte Gastpartitionen. Die Journey anordnung-behalten bestätigte die Wiederherstellung nach Neustart.
+
+21.12.2026 · PR #300 erweitert die Abgrenzung auf alle 55 festen und neun dynamischen Bestände. Der zusätzliche Dateizugang ist entfernt. Die Prüfung umfasst die neuen Verträge unter tests/unit/main/adapters/app-data/profile.test.ts. Die erste Linux-Prüfung wies auf veraltete Testverdrahtung sowie eine zu lange Datei hin. Die Korrektur nutzt die fachlichen Ports auch im Testaufbau. 140 gezielte Tests bestanden.

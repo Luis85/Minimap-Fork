@@ -12,7 +12,6 @@ import type { ClaudeReady, ClaudeStatusKeeper, ProviderStatusKeeper } from '../.
 import type { AppLanguage } from '../../i18n'
 import type { EnvironmentFile, EnvironmentOpener } from '../../environment'
 import type { ProfileRoutes } from '../profile-routes'
-import type { SupplementaryData } from '../../ports/supplementary-data'
 import type { ClaudeCli } from '../../ports/claude-cli'
 import type { ClaudeData } from '../../ports/claude-data'
 import type { EnvironmentFiles } from '../../ports/environment-files'
@@ -28,7 +27,7 @@ import type { NativeSessions, Sessions } from '../../sessions'
 import type { Settings } from '../../settings'
 import { reviewTreesOf, type Board } from '../../workflow'
 import type { Autopilot } from '../../autopilot'
-import type { LayoutStore, Leave, RightSidebarStore, WorkspaceLibraryStore } from '../../windows'
+import type { Leave } from '../../windows'
 import type { Quit } from '../../quit'
 import type { AppRouter } from '../sender'
 import type { Disposable } from '../../ports/disposable'
@@ -176,7 +175,6 @@ export interface RouteDependencies extends ImportSources, ProfileRoutes {
   system: SystemHost
   /** Kontextmenüs (Port `MenuHost`, architecture/93). */
   menus: MenuHost
-  appData: SupplementaryData
   appFiles: AppFiles
   nativeSessions: NativeSessions
   providers: ProviderRegistry
@@ -194,10 +192,7 @@ export interface RouteDependencies extends ImportSources, ProfileRoutes {
   /** Der MCP-Endpunkt (mcp-server/03). */
   mcpEndpoint: Parameters<typeof routeMcpEndpoint>[1] & Pick<import('../../mcp-endpoint').McpEndpoint, 'mount'>
   /** Die Anordnung der Felder je Umgebung (app-rahmen/43). */
-  layouts: LayoutStore
   /** Die Wahl der rechten Seitenleiste je Umgebung (native-agent-sessions/53). */
-  rightSidebars: RightSidebarStore
-  workspaceLibrary: WorkspaceLibraryStore
   /** Das Protokoll des Prozesses (architecture/80). */
   log: FolderLog
   /** Die Zeile `start` im Protokoll (performance/03). */
@@ -231,7 +226,7 @@ export interface RouteDependencies extends ImportSources, ProfileRoutes {
 /** Meldet alle Routen an. Der Abbau meldet sie wieder ab (architecture/64). */
 export function routeAll(router: AppRouter, parts: RouteDependencies): Disposable {
   const { platform, claudeStatus, data, pty, terminals, sessions } = parts
-  const { files, watcher, registry, system, appData, appFiles, list, log, scopes } = parts
+  const { files, watcher, registry, system, reviewProfile, appFiles, list, log, scopes } = parts
   const { scopeOf } = scopes
   const setupAllowed = setupPolicy(parts)
   const checkout = { nativeSessions: parts.nativeSessions }
@@ -385,9 +380,10 @@ export function routeAll(router: AppRouter, parts: RouteDependencies): Disposabl
         files,
         board: parts.board,
         images: parts.images,
-        appData,
+        reviewProfile,
         workflows: parts.workflows,
         boardConfig: parts.boardConfig,
+        costProfile: parts.costProfile,
         appFiles,
         registry,
         shell: system.shell,

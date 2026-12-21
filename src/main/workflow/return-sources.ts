@@ -89,7 +89,7 @@ async function captureChat(
   root: AbsolutePath,
   path: string
 ): Promise<ReturnSnapshot['chat']> {
-  const api = createReviewThreads(parts.registry, parts.appData, parts.inboxCoordinator)
+  const api = createReviewThreads(parts.registry, parts.reviewProfile, parts.inboxCoordinator)
   const found = await api.reviewThread({ path }, sender)
   if ('reason' in found) return null
   const { thread } = found
@@ -113,7 +113,7 @@ export function returnSources(
   }
   return {
     codeOf,
-    data: parts.appData,
+    data: parts.reviewProfile,
     async sources(item: Ticket, selection: ReviewSelection | undefined) {
       const missing: ReturnSnapshot['missing'] = []
       const chat = root ? await captureChat(parts, sender, root, item.path).catch(() => null) : null
@@ -139,8 +139,8 @@ export function returnSources(
 }
 
 export function readReturns(parts: ReviewParts, root: AbsolutePath, environment: AbsolutePath, path: EntryPath) {
-  const { appData, files } = parts
-  return returnArchive(appData, root, path).history(currentTicket(parts.board.state, files, environment, path))
+  const { reviewProfile, files } = parts
+  return returnArchive(reviewProfile, root, path).history(currentTicket(parts.board.state, files, environment, path))
 }
 
 async function committedSince(

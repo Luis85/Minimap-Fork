@@ -134,10 +134,7 @@ export function hostParts(host: HostPlatform = systemPlatform): AppParts {
     gitCli: gitCliOn(platform),
     setupShell: setupShellOn(platform),
     pty: ptyOn(platform.id, processList),
-    profile(file, log, paths) {
-      const appData = createAppData(file, log)
-      return { appData, ...jsonProfile(appData, log, paths) }
-    },
+    profile: (file, log, paths) => jsonProfile(createAppData(file, log), log, paths),
     workContexts: (file) => createSqliteWorkContexts(file('work-contexts.sqlite')),
     // Der optionale MCP-Zugang (M15, Ticket 69): Pipe und Dateien erst nach ausdrücklicher Aktivierung.
     workContextMcp: (appFiles) =>

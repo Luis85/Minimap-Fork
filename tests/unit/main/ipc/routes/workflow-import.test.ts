@@ -1,3 +1,4 @@
+import { jsonReviews } from '@src/main/adapters/app-data/review-profile'
 import { jsonBoardConfig } from '@src/main/adapters/app-data/board-config'
 /**
  * Routen von „Anforderungen importieren“ (workflow-board/60) auf dem echten
@@ -48,7 +49,7 @@ function setup(
       system: { dialog: { chooseFolder: async () => chosen() } },
       files: environmentFiles,
       board: { state: { readWorkflow: createWorkflowReader(), serially: createSerially() }, watch } as never,
-      appData,
+      reviewProfile: jsonReviews(appData),
       boardConfig: jsonBoardConfig(appData),
       appFiles: { file: (...parts: string[]) => join(environment, '..', 'profil', ...parts) as AbsolutePath },
       registry: { environmentOf: () => ({ path, name: 'env' }), environmentPages: () => [] } as never,

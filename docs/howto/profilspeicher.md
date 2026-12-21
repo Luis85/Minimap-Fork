@@ -2,7 +2,7 @@
 
 Der [Zusammenbau](../../src/main/app/host-parts.ts) öffnet ein Profil pro App. [AppParts.profile](../../src/main/app/app-parts.ts) liefert die in [Profile](../../src/main/ports/profile.ts) beschriebenen Ports. [jsonProfile](../../src/main/adapters/app-data/profile.ts) verdrahtet die lokalen Umsetzungen. Der separate Inbox-Prozess verwendet denselben Inbox-Adapter. Die [Bestandsliste](../../.scratch/architecture/specs/persistenz-inventar.md) zeigt den Ablageort je Datei.
 
-Die zusätzlichen Bestände aus dem aktuellen Integrationsstand nutzen noch [SupplementaryData](../../src/main/ports/supplementary-data.ts). Dieser Übergang ist auf die in der Bestandsliste genannten Dateien beschränkt.
+[Kosten und Epic-Zuordnungen](../../src/main/ports/cost-profile.ts), [Erweiterungen](../../src/main/ports/extension-profile.ts) und [Review-Daten](../../src/main/ports/review-profile.ts) haben je einen eigenen Port. Die rechte Seitenleiste gehört zum Fensterprofil. Eine Rückgabe schreibt ihre Notizen und den Verlauf in einem Schritt. Das Kostenbuch bleibt pro Umgebung getrennt. Nur der Adapter löst den Dateinamen aus dem Ordnerschlüssel auf.
 
 ## Beispiel Einstellungen
 
@@ -23,7 +23,7 @@ const testParts: AppParts = {
 
 ## Anforderungen an weitere Umsetzungen
 
-Ein Port bildet die kleinste fachlich zusammengehörige Änderung ab. Eine Arbeitskopie für ein Workflow-Journal darf erst nach erfolgreichem Ersetzen Aufträge freigeben. Ein Abbruch der Änderungsfunktion lässt den Bestand unberührt. Für mehrere Prozesse braucht man einen Versionsvergleich oder eine Transaktion im Speicher. Die synchrone JSON-Änderung serialisiert Aufrufe innerhalb eines Hauptprozesses. Sie ist keine Transaktion über mehrere Dateien oder Prozesse.
+Ein Port bildet die kleinste fachlich zusammengehörige Änderung ab. Eine Arbeitskopie für ein Workflow-Journal darf erst nach erfolgreichem Ersetzen Aufträge freigeben. Ein Abbruch der Änderungsfunktion lässt den Bestand unberührt. Für mehrere Prozesse braucht man einen Versionsvergleich oder eine Transaktion im Speicher. Die synchrone JSON-Änderung serialisiert Aufrufe innerhalb eines Hauptprozesses. Für die gemeinsam mit dem fensterlosen Autopiloten verwendeten Dateien sperrt der Adapter zusätzlich prozessübergreifend. Mehrere Dateien bilden keine gemeinsame Transaktion.
 
 Die lokale Board-Konfiguration kann unbekannte Felder in die gemeinsame Projektdatei übertragen. Schreibrechte für Projektdateien bleiben beim Dateiport. Zugangsdaten, Anbieterverläufe und Besitz laufender Sessions behalten ihre eigenen Zuständigkeiten.
 

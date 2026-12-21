@@ -1,7 +1,8 @@
-import { jsonBoardConfig } from '@src/main/adapters/app-data/board-config'
+import { workflowStores } from '@tests/fakes/workflow-profile'
+import { fileReviews } from '@src/main/adapters/app-data/file-review'
 import { jsonWorkflows } from '@src/main/adapters/app-data/workflow-profile'
 import { sid } from '@tests/fakes/session-id'
-import { acceptedReview, fileReviews } from '@src/main/git'
+import { acceptedReview } from '@src/main/git'
 import { it, expect, vi } from 'vitest'
 import { absolutePath, entryPath } from '@src/shared/brands'
 import { workflow } from '@src/shared/contract/workflow'
@@ -54,9 +55,7 @@ function setup(depth = 'standard') {
   const details = vi.fn(async () => info)
   const parts = {
     files,
-    appData,
-    workflows: jsonWorkflows(appData),
-    boardConfig: jsonBoardConfig(appData),
+    ...workflowStores(appData),
     reviewBusy: () => false,
     registry: { environmentOf: () => ({ path: root, name: 'Test' }) },
     inboxCoordinator: { reviewRoot: async () => ({ value: { root, id: uid(1), context: root, checkout: null } }) },

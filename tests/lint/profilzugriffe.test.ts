@@ -4,7 +4,7 @@ import { APP_FILES } from '@src/main/ports/app-data'
 
 const fixed = new Set<string>(Object.values(APP_FILES))
 const patterns =
-  /\b(?:AppData|AppFile|HistoryIndex|HistoryFile|APP_FILES(?:\.\w+)?|(?:localStorage|sessionStorage|indexedDB)(?!\|))\b|inbox-(?:access|roles|setup|history)-\$|markdown-history\/|(?<=["'`])[\w-]+\.json(?=["'`])|ports\/app-data|adapters\/app-data(?:['"]|\/profile|\/inbox-profile)/g
+  /\b(?:AppData|AppFile|appData|HistoryIndex|HistoryFile|APP_FILES(?:\.\w+)?|(?:localStorage|sessionStorage|indexedDB)(?!\|))\b|inbox-(?:access|roles|setup|history)-\$|markdown-history\/|(?<=["'`])[\w-]+\.json(?=["'`])|ports\/app-data|adapters\/app-data(?:['"]|\/profile|\/inbox-profile)/g
 
 function accesses(source: string) {
   const found: Record<string, number> = {}
@@ -18,7 +18,9 @@ function accesses(source: string) {
 
 function excludeInfrastructure(file: string, hits: Record<string, number>) {
   // Fremde Konfiguration, gemeinsame Projektdatei und die beiden Einstiegspunkte.
-  if (file === 'shared/sessions/native-inventory.ts') delete hits['settings.json']
+  if (file === 'shared/extension-tools/api-surface.ts') delete hits['localStorage']
+  if (file === 'shared/sessions/native-inventory.ts' || file === 'main/mcp-endpoint/project/gemini-settings.ts')
+    delete hits['settings.json']
   if (file === 'shared/workflow/model.ts') delete hits['workflow.json']
   if (file === 'main/app/host-parts.ts' || file === 'main/app/inbox-stdio.ts') {
     for (const name of Object.keys(hits)) if (name.startsWith('adapters/app-data')) delete hits[name]
@@ -41,8 +43,7 @@ it('hält die Fachmodule und die Oberfläche frei von direkten Profilzugriffen',
         !/\.(?:ts|vue)$/.test(file) ||
         file.startsWith('main/adapters/') ||
         file.startsWith('shared/i18n/') ||
-        file === 'main/ports/app-data.ts' ||
-        file === 'main/ports/supplementary-data.ts'
+        file === 'main/ports/app-data.ts'
       )
         continue
       const hits = accesses(await readFile('src/' + file, 'utf8'))

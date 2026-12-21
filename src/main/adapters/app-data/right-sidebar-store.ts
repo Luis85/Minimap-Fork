@@ -7,16 +7,16 @@
  * Den ersetzen Vorlagen und benannte Ansichten als Ganzes.
  */
 import * as v from 'valibot'
-import type { AbsolutePath } from '../../shared/brands'
-import { storedSidebarContent, type StoredSidebarContent } from '../../shared/contract/stored-layout'
-import { asObject } from '../../shared/util/as-object'
-import { supplementaryFiles, type SupplementaryData } from '../ports/supplementary-data'
-import type { Logger } from '../ports/logger'
+import type { AbsolutePath } from '../../../shared/brands'
+import { storedSidebarContent, type StoredSidebarContent } from '../../../shared/contract/stored-layout'
+import { asObject } from '../../../shared/util/as-object'
+import { APP_FILES, type AppData } from '../../ports/app-data'
+import type { Logger } from '../../ports/logger'
 
-export function createRightSidebarStore(appData: SupplementaryData, log: Pick<Logger, 'error'>) {
+export function createRightSidebarStore(appData: AppData, log: Pick<Logger, 'error'>) {
   /** `null` ohne Eintrag und bei einem Eintrag, der sich nicht lesen lässt. */
   function remembered(environmentPath: AbsolutePath): StoredSidebarContent | null {
-    const data = appData.readChecked(supplementaryFiles.rightSidebar)
+    const data = appData.readChecked(APP_FILES.rightSidebar)
     if (!data.ok || !data.value || !Object.hasOwn(data.value, environmentPath)) return null
     const parsed = v.safeParse(storedSidebarContent, data.value[environmentPath])
     return parsed.success ? parsed.output : null
@@ -25,7 +25,7 @@ export function createRightSidebarStore(appData: SupplementaryData, log: Pick<Lo
   /** `null` vergisst die Wahl der Umgebung; die übrigen Einträge bleiben. */
   function remember(environmentPath: AbsolutePath, content: StoredSidebarContent | null): void {
     try {
-      appData.update(supplementaryFiles.rightSidebar, (current) => {
+      appData.update(APP_FILES.rightSidebar, (current) => {
         const next: Record<string, unknown> = { ...asObject(current) }
         if (content) next[environmentPath] = content
         else delete next[environmentPath]
@@ -38,5 +38,3 @@ export function createRightSidebarStore(appData: SupplementaryData, log: Pick<Lo
 
   return { remembered, remember }
 }
-
-export type RightSidebarStore = ReturnType<typeof createRightSidebarStore>

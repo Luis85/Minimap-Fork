@@ -1,4 +1,4 @@
-import type { SupplementaryData } from '../../ports/supplementary-data'
+import type { ReviewProfile } from '../../ports/review-profile'
 import { inbox, type InboxTranscriptResult } from '../../../shared/contract/inbox'
 import type { AbsolutePath, SessionId } from '../../../shared/brands'
 import type { Sessions } from '../../sessions'
@@ -48,7 +48,7 @@ export function routeInbox(
   coordinator?: InboxCoordinator,
   access?: InboxAccess,
   background?: InboxBackground,
-  appData?: SupplementaryData
+  reviewProfile?: ReviewProfile
 ) {
   async function rootOf(sender: Connection) {
     const context = registry.environmentOf(sender)?.path
@@ -111,7 +111,7 @@ export function routeInbox(
   const views = inboxViewRoutes(rootOf, registry, inboxProfile)
   return router.area(inbox, {
     ...views,
-    ...createReviewThreads(registry, appData, coordinator, post),
+    ...createReviewThreads(registry, reviewProfile, coordinator, post),
     async reviewRoles({ decision }, sender) {
       const context = registry.environmentOf(sender)?.path
       const failed = { reason: 'unavailable' } as const

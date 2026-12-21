@@ -1,3 +1,6 @@
+import { jsonReviews } from './review-profile'
+import { jsonExtensions } from './extension-profile'
+import { jsonCosts } from './cost-profile'
 import type { Profile } from '../../ports/profile'
 import { jsonInbox } from './inbox-profile'
 import { jsonStudio } from './studio-profile'
@@ -25,6 +28,9 @@ import { jsonSettings } from './settings'
 /** Eine Auswahl pro Profil, gemeinsam für alle Fenster. */
 export function jsonProfile(data: AppData, log: Pick<Logger, 'error'>, paths: PathPlatform): Profile {
   return {
+    extensions: jsonExtensions(data, log),
+    reviews: jsonReviews(data),
+    costs: jsonCosts(data, paths),
     inbox: jsonInbox(data),
     studio: jsonStudio(data),
     research: jsonResearch(data),

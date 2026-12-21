@@ -103,18 +103,18 @@ type CheckedAppData =
   | { ok: true; value: Record<string, unknown> | undefined }
   | { ok: false; reason: 'corrupt' | 'unsupported-version' | 'io' }
 
-export interface AppData<File extends AppFile = AppFile> {
+export interface AppData {
   /** Entfernt genau eine vom Index freigegebene lokale Markdown-Version. */
   removeHistoryVersion(file: HistoryFile): { reason: 'unavailable' } | undefined
   /**
    * Der Inhalt der Datei, ohne `version`; `undefined`, wenn es sie nicht gibt oder sie kein JSON enthält.
    * Ist sie nicht lesbar, wirft der Aufruf: Nicht lesbar heißt nicht leer.
    */
-  read(file: File): unknown
+  read(file: AppFile): unknown
   /** Unterscheidet fehlende von unlesbaren, kaputten oder neueren Dateien. */
-  inspect(file: File): AppDataRead
+  inspect(file: AppFile): AppDataRead
   /** `undefined` nur bei fehlender Datei. Unlesbare, kaputte oder neuere Dateien liefern einen Fehlergrund. */
-  readChecked(file: File): CheckedAppData
+  readChecked(file: AppFile): CheckedAppData
   /**
    * Bei einer neueren Fassung meldet false das ausgelassene Schreiben.
    * Setzt einen Schlüssel der Datei (ein Objekt); die übrigen bleiben. `undefined` entfernt ihn.
@@ -122,7 +122,7 @@ export interface AppData<File extends AppFile = AppFile> {
    * verlieren einander keine Schlüssel. Eine Datei, die kein JSON enthält, bleibt vorher als
    * `<name>.corrupt-<Zeitstempel>` erhalten und kommt ins Protokoll.
    */
-  setKey(file: File, key: string, value: unknown): false | void
+  setKey(file: AppFile, key: string, value: unknown): false | void
   /**
    * Liest die Datei (`undefined`, wenn es sie nicht gibt oder sie kein JSON enthält), ruft `change`
    * mit dem Inhalt auf und ersetzt die Datei durch das Ergebnis, in einem Zug.
@@ -130,5 +130,5 @@ export interface AppData<File extends AppFile = AppFile> {
    * `version` bleibt unverändert; `change` läuft dann nicht. Mit `onCorrupt: 'preserve'` gilt
    * das auch für beschädigte Dateien, die sonst zur Sicherung umbenannt werden.
    */
-  update(file: File, change: (current: unknown) => unknown, options?: { onCorrupt: 'preserve' }): void
+  update(file: AppFile, change: (current: unknown) => unknown, options?: { onCorrupt: 'preserve' }): void
 }

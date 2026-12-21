@@ -19,7 +19,7 @@ type Parts = Pick<
   | 'board'
   | 'commands'
   | 'boardConfig'
-  | 'appData'
+  | 'extensionProfile'
   | 'appFiles'
   | 'log'
   | 'contributions'
@@ -30,7 +30,7 @@ type Parts = Pick<
 }
 
 export function extensionApiParts(parts: Parts): ExtensionApiParts {
-  const { board, files, appData, registry } = parts
+  const { board, files, extensionProfile, registry } = parts
   const config = (environment: AbsolutePath) => workflowConfigOf({ boardConfig: parts.boardConfig, files }, environment)
   return {
     registry,
@@ -62,7 +62,7 @@ export function extensionApiParts(parts: Parts): ExtensionApiParts {
     },
     git: { state: (environment, checkout) => parts.git.checkout.state(environment, checkout) },
     commands: parts.commands,
-    appData,
+    extensionProfile,
     log: parts.log
   }
 }

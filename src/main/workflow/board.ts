@@ -13,9 +13,8 @@ import type { FileWatcher } from '../ports/file-watcher'
 import type { Logger } from '../ports/logger'
 import type { ScopeOf } from '../page/connection-scope'
 import { createWorkflowReader, type ReadWorkflow } from './read'
-import { createReviewHistory } from './review-history'
 import { reviewClock } from './review-times'
-import type { SupplementaryData } from '../ports/supplementary-data'
+import type { ReviewProfile } from '../ports/review-profile'
 import { createBoardWatch } from './watch'
 import type { createAssignments } from './assignment'
 import { readBoard } from './worktree-board'
@@ -26,7 +25,7 @@ import { createSerially, type Serially } from '../../shared/util/serially'
  * Zusammenbau baut es einmal (`createBoard`, architecture/94); die Schreiber bekommen es als `state` in `BoardWrite`.
  */
 export interface BoardState {
-  reviewHistory?: ReturnType<typeof createReviewHistory> | undefined
+  reviewHistory?: ReviewProfile['history'] | undefined
   assignments?: ReturnType<typeof createAssignments> | undefined
   readWorkflow: ReadWorkflow
   serially: Serially
@@ -62,7 +61,7 @@ export const queueKey = (environmentPath: AbsolutePath, entry: string): string =
 
 interface BoardParts {
   boardConfig?: BoardConfig
-  appData?: SupplementaryData
+  reviewProfile?: ReviewProfile
   assignments?: BoardState['assignments']
   files: EnvironmentFiles
   /** Der Wächter der App (Port `FileWatcher`). */
@@ -77,7 +76,7 @@ interface BoardParts {
 }
 
 export function createBoard({
-  appData,
+  reviewProfile,
   boardConfig,
   assignments,
   files,
@@ -88,7 +87,7 @@ export function createBoard({
 }: BoardParts) {
   const active = (environmentPath: string) => boardWorktrees(worktreesOf?.(environmentPath) ?? [])
   const state: BoardState = {
-    reviewHistory: appData ? createReviewHistory(appData) : undefined,
+    reviewHistory: reviewProfile?.history,
     assignments,
     readWorkflow: createWorkflowReader(),
     serially: createSerially(),
@@ -97,7 +96,7 @@ export function createBoard({
   return {
     state,
     watch: createBoardWatch({
-      reviewSince: appData && boardConfig ? reviewClock(files, appData, boardConfig) : undefined,
+      reviewSince: reviewProfile && boardConfig ? reviewClock(files, reviewProfile, boardConfig) : undefined,
       files,
       watcher,
       scopeOf,

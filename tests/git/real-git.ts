@@ -1,3 +1,4 @@
+import { jsonReviews } from '@src/main/adapters/app-data/review-profile'
 import { jsonBoardConfig } from '@src/main/adapters/app-data/board-config'
 import { jsonWorktrees } from '@src/main/adapters/app-data/worktree-profile'
 /**
@@ -72,7 +73,7 @@ export function realGit(scene: GitScene, cli = cliOf(scene)): Git {
     platform: { id: 'linux' },
     files: memoryFiles({}),
     watcher: fakeFileWatcher(),
-    appData,
+    reviewProfile: jsonReviews(appData),
     boardConfig: jsonBoardConfig(appData),
     worktreeProfile: jsonWorktrees(appData),
     log: { info: () => undefined, warn: () => undefined, error: () => undefined } as never,

@@ -55,19 +55,17 @@ Die Fachmodule für Einstellungen, Sitzungen, Fenster und weitere Profildaten er
 
 ```text
 AppParts.profile
-├── Profile → Fachmodule und IPC → JSON-Adapter
-└── SupplementaryData → zusätzliche Bestände aus main
-
-SessionMigration → isoliertes Ziel und Zwischenbestand → SQLite oder Speicherersatz
+├── Profile → fachliche Ports → JSON-Adapter
+└── SessionMigration → isolierter Prüfbestand → SQLite oder Speicherersatz
 ```
 
-- [Plan](.scratch/architecture/specs/persistenz.md) und [Inventar](.scratch/architecture/specs/persistenz-inventar.md) ordnen die 38 festen und sechs dynamischen Bestände den Adaptern zu.
-- Die 17 weiteren Bestände sowie Kostenbücher und Erweiterungsdaten aus main erhalten einen begrenzten Übergangszugang. Ereignisse, Arbeitsstände und die neuen Session-Felder bleiben erhalten.
+- [Plan](.scratch/architecture/specs/persistenz.md) und [Inventar](.scratch/architecture/specs/persistenz-inventar.md) ordnen alle 55 festen und neun dynamischen Bestände den Adaptern zu.
+- Eigene Ports für Review, Kosten und Erweiterungen. Die rechte Seitenleiste gehört zum Fensterprofil. Die gemeinsam genutzten Dateien des fensterlosen Autopiloten bleiben gesperrt, während eine Änderung läuft.
 - [Rezept](docs/howto/profilspeicher.md) und Grenztest sichern den Austausch einzelner Adapter.
 
 ## Prüfung
 
-Vorher steuerten Aufrufer selbst das Lesen und Ändern der Profildateien. Jetzt prüfen gemeinsame Tests unter anderem Konflikte, verweigerte Änderungen, den letzten Schreibvorgang beim Beenden und dieselben Verläufe in JSON und im Prüfregister.
+Auf dem integrierten Stand bestanden lokal 140 gezielte Tests, darunter die Profilprüfung mit Datei- und Speicherersatz. Vorher steuerten Aufrufer selbst das Lesen und Ändern der Profildateien. Jetzt prüfen gemeinsame Tests unter anderem Konflikte, verweigerte Änderungen, den letzten Schreibvorgang beim Beenden und dieselben Verläufe in JSON und im Prüfregister.
 
 - [ ] `npm run check:fast`
 - [ ] `node tests/e2e/run.mjs --affected`

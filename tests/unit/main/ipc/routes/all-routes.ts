@@ -14,7 +14,9 @@ export function allRoutes(parts: Record<string, unknown> = {}) {
     const routes = routeAll(router, {
       platform: { id: 'linux' },
       cli: {},
-      appData,
+      reviewProfile: profile.reviews,
+      extensionProfile: profile.extensions,
+      costProfile: profile.costs,
       inboxProfile: profile.inbox,
       studioProfile: profile.studio,
       editor: profile.editor,

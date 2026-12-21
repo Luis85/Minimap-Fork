@@ -12,7 +12,7 @@ import type { AppParts } from './app-parts'
 import { createExtensionDevelopment } from '../ipc/plugins/extension-development'
 import { createUserExtensions, type UserExtensions } from '../ipc/plugins/user-extensions'
 import { IMAGE_SCHEME, type ImageResources } from '../page/image-resources'
-import type { SupplementaryData } from '../ports/supplementary-data'
+import type { ExtensionProfile } from '../ports/extension-profile'
 import type { AppShell } from '../ports/app-shell'
 import type { Disposable } from '../ports/disposable'
 import type { EnvironmentFiles } from '../ports/environment-files'
@@ -26,7 +26,7 @@ import type { EnvironmentFiles } from '../ports/environment-files'
 export function schemeParts(
   files: EnvironmentFiles,
   appFiles: Pick<AppFiles, 'file' | 'info'>,
-  appData: Pick<SupplementaryData, 'read' | 'setKey'>,
+  extensionProfile: ExtensionProfile,
   parts: Pick<AppParts, 'extensionHost' | 'platform'>
 ): { previewTickets: PreviewTickets; userExtensions: UserExtensions } {
   const platform = pathPlatformFor(parts.platform.id)
@@ -38,10 +38,10 @@ export function schemeParts(
       userFolder,
       appVersion: appFiles.info().version,
       reserved: corePlugins.map(({ id }) => id),
-      data: appData,
+      data: extensionProfile,
       // Abgesicherter Start (erweiterungen/12, Q23): von Nutzern läuft nichts.
       safeMode: parts.extensionHost?.safeMode ?? false,
-      development: createExtensionDevelopment({ data: appData, files, userFolder, platform })
+      development: createExtensionDevelopment({ data: extensionProfile, files, userFolder, platform })
     })
   }
 }

@@ -49,16 +49,31 @@ Die Tabelle ordnet die ursprünglich erfassten 38 Einträge aus [APP_FILES](../.
 
 ## Zusätzliche Bestände aus main
 
-Beim Abgleich mit 499e3d8a0 kamen 17 weitere feste Dateien hinzu. Der [Übergangsport](../../../src/main/ports/supplementary-data.ts) schränkt die Dateischlüssel der bestehenden Aufrufer auf diese Bestände und drei dynamische Familien ein. Sie verwenden noch das vorhandene Lese- und Änderungsverfahren. Für neue Daten ist ein fachlicher Port vorzusehen.
+Beim Abgleich mit main kamen 17 weitere feste Dateien hinzu. Auch sie werden über fachliche Ports bereitgestellt. Die App öffnet einmal [Profile](../../../src/main/ports/profile.ts). Der Zwischenstand mit einem weiteren Dateizugang wurde entfernt. Damit sind alle 55 festen Bestände zugeordnet.
 
-| Verantwortung | Dateien |
+| Datei | JSON-Adapter |
 | --- | --- |
-| Review und Board | review-history.json, review-history-off.json, review-times.json, workflow-assignments.json, independent-reviews.json, review-chat-links.json, point-evidence.json, workflow-review-notes.json, extra-choices.json, file-reviews.json |
-| Kosten | epic-sessions.json, prices.json, machine-label.json und cost-book-<ID>.json |
-| Fenster | right-sidebar.json |
-| Erweiterungen | extension-trust.json, extension-tools.json, extension-development.json sowie settings.json und data.json je Erweiterung unter extension-data |
+| `review-history.json` | [review-history](../../../src/main/adapters/app-data/review-history.ts) |
+| `review-history-off.json` | [review-history](../../../src/main/adapters/app-data/review-history.ts) |
+| `review-times.json` | [review-profile](../../../src/main/adapters/app-data/review-profile.ts) |
+| `workflow-assignments.json` | [assignments-review](../../../src/main/adapters/app-data/assignments-review.ts) |
+| `independent-reviews.json` | [independent-store](../../../src/main/adapters/app-data/independent-store.ts) |
+| `review-chat-links.json` | [review-profile](../../../src/main/adapters/app-data/review-profile.ts) |
+| `point-evidence.json` | [review-profile](../../../src/main/adapters/app-data/review-profile.ts) |
+| `workflow-review-notes.json` | [review-documents](../../../src/main/adapters/app-data/review-documents.ts) |
+| `epic-sessions.json` | [epic-sessions](../../../src/main/adapters/app-data/epic-sessions.ts) |
+| `prices.json` | [cost-profile](../../../src/main/adapters/app-data/cost-profile.ts) |
+| `machine-label.json` | [cost-profile](../../../src/main/adapters/app-data/cost-profile.ts) |
+| `right-sidebar.json` | [right-sidebar-store](../../../src/main/adapters/app-data/right-sidebar-store.ts) |
+| `extra-choices.json` | [extra-choices](../../../src/main/adapters/app-data/extra-choices.ts) |
+| `file-reviews.json` | [file-review](../../../src/main/adapters/app-data/file-review.ts) |
+| `extension-trust.json` | [extension-profile](../../../src/main/adapters/app-data/extension-profile.ts) |
+| `extension-tools.json` | [extension-profile](../../../src/main/adapters/app-data/extension-profile.ts) |
+| `extension-development.json` | [extension-profile](../../../src/main/adapters/app-data/extension-profile.ts) |
 
-Der zusätzliche SQLite-Speicher für Arbeitsstände und das Ereignisjournal haben jeweils eigene Ports. Sie verwenden den vorhandenen Weg. Die SQLite-Probe im Folgenden betrifft ausschließlich den nativen Session-Verlauf.
+Das Kostenbuch je Umgebung gehört zum [Kostenport](../../../src/main/ports/cost-profile.ts). Nur [cost-book-file](../../../src/main/adapters/app-data/cost-book-file.ts) bildet aus dem plattformspezifischen Ordnerschlüssel den dynamischen Dateinamen. Die beiden Familien für Einstellungen und Daten je Erweiterung liegen im [Erweiterungsadapter](../../../src/main/adapters/app-data/extension-profile.ts). Die projektbezogenen Einstellungen der Erweiterung bleiben getrennt im Projekt.
+
+Arbeitsstände und Ereignisjournal haben eigene Ports. Die SQLite-Probe im Folgenden betrifft ausschließlich den nativen Session-Verlauf. Die vom fensterlosen Autopilot mit der Desktop-App gemeinsam verwendeten Bestände behalten ihre prozessübergreifende Sperre im JSON-Adapter.
 
 ## Dynamische Bestände
 

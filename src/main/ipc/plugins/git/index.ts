@@ -33,7 +33,7 @@ interface GitParts {
   platform: GitBarRouteParts['platform'] & Pick<HostPlatform, 'id'>
   registry: GitBarRouteParts['registry'] & Parameters<typeof routeGit>[3]
   scopes: Pick<ConnectionScopes, 'scopeOf'>
-  appData: WorktreeRouteParts['appData']
+  reviewProfile: WorktreeRouteParts['reviewProfile']
   /** Darf eine Vorbereitung Befehle aus dem Repo ausführen (Q34); `routeAll` gibt die Richtlinie der Anbieter. */
   setupAllowed: NonNullable<WorktreeRouteParts['setupAllowed']>
   previews: WorktreeRouteParts['previews']
@@ -74,7 +74,7 @@ export const gitMain = defineMainPlugin(gitPlugin, {
     })
     return {
       git: routeGit(router, gitFiles, gitCli, registry, scopeOf, provided.branches, provided.checkouts, {
-        appData: parts.appData,
+        reviewProfile: parts.reviewProfile,
         worktrees,
         platform: pathPlatform,
         shell: system.shell,

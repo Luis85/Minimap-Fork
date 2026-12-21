@@ -72,6 +72,8 @@ Die Spalte „Nach“ enthält die direkten Abhängigkeiten. 145–147 bilden de
 | [165](../issues/165-abschluss.md) | Rohe Profilzugriffe aus dem Zusammenbau entfernen | 148, 151, 155, 156, 158, 159, 160, 161, 162, 163, 164 |
 | [166](../issues/166-review.md) | Persistenzgrenzen und Rückweg prüfen | 165 |
 
+Der [Zusatzbestand aus main](persistenz-inventar.md#zusätzliche-bestände-aus-main) ergänzt 149 (rechte Seitenleiste), 157 (Review, Rückgabe und Kosten je Epic) und 165 (Kostenbücher, Erweiterungen, Portgrenzen). Die gemeinsame Prüfung öffnet die Adapter mit einem Dateiprofil und dem Speicherersatz erneut.
+
 ## Gemeinsame Abnahme
 
 Jeder umgestellte Bestand hat einen benannten Schreiber, dokumentierte Fehler- und Konkurrenzregeln und Tests für Altbestand, Änderung, Ablehnung und Wiederöffnen. Die Architekturprüfung schützt die Grenze auch bei neuen Aufrufern. Spezialzugriffe sind begründet und getrennt. Das Inventar wird beim Umbau aktualisiert. Vor Übergabe gelten die Prüfungen aus AGENTS.md einschließlich npm run check und npm run quality:change. Die abschließende Review dokumentiert offene Risiken getrennt von einer späteren Produktfreigabe.

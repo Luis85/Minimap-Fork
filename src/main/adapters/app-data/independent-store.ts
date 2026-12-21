@@ -4,31 +4,19 @@
  * Ein Eintrag mit Bericht ist der endgültige Anspruch für seine Fassung; ohne Bericht sperrt er nichts.
  */
 import * as v from 'valibot'
-import type { AbsolutePath } from '../../shared/brands'
-import { asObject } from '../../shared/util/as-object'
-import { parsedJson } from '../../shared/workflow/repo-config'
-import { independentReport, type IndependentSwitch } from '../../shared/workflow/independent-review'
-import { supplementaryFiles, type SupplementaryData } from '../ports/supplementary-data'
+import type { AbsolutePath } from '../../../shared/brands'
+import { asObject } from '../../../shared/util/as-object'
+import { parsedJson } from '../../../shared/workflow/repo-config'
+import { type IndependentSwitch } from '../../../shared/workflow/independent-review'
+import { APP_FILES, type AppData } from '../../ports/app-data'
 
-const file = supplementaryFiles.independentReviews
+const file = APP_FILES.independentReviews
 /** So lange bleibt ein Eintrag ohne neuen Lauf erhalten. */
 export const KEEP_DAYS = 90
 /** Ein Widerruf greift spätestens nach dieser Zeit, auch mitten im Strom der Ausgabe. */
 const SWITCH_CACHE_MS = 500
 
-const entry = v.object({
-  head: v.string(),
-  revision: v.string(),
-  report: v.nullable(independentReport),
-  reason: v.optional(v.picklist(['incompatible'])),
-  cliVersion: v.optional(v.nullable(v.string())),
-  /** Das Anbieterkonto beim Start der Review; ältere Einträge haben keins (77.3). */
-  account: v.optional(v.string()),
-  at: v.optional(v.number())
-})
-type ReviewEntry = v.InferOutput<typeof entry>
-
-export const reviewKey = (root: string, path: string) => JSON.stringify([root, path])
+import { independentEntry as entry, type ReviewEntry, reviewKey } from '../../ports/review-profile'
 
 /** Alte Ansprüche `[root, path, revision]` aus früheren Fassungen und Einträge, die lange keinen Lauf hatten. */
 function stale(key: string, value: unknown, now: number) {
@@ -44,7 +32,7 @@ function pruned(current: unknown, key: string, value: ReviewEntry, now: number) 
   return { ...Object.fromEntries(kept), [key]: value }
 }
 
-export function createIndependentStore(appData: SupplementaryData, now = Date.now) {
+export function createIndependentStore(appData: AppData, now = Date.now) {
   const switches = new Map<AbsolutePath, { on: boolean; at: number }>()
 
   function readSwitch(root: AbsolutePath) {
@@ -77,8 +65,16 @@ export function createIndependentStore(appData: SupplementaryData, now = Date.no
   function write(root: AbsolutePath, path: string, value: Omit<ReviewEntry, 'at'>) {
     if (!appData.readChecked(file).ok) return false
     const at = now()
-    appData.update(file, (current) => pruned(current, reviewKey(root, path), { ...value, at }, at))
-    return true
+    let written = false
+    appData.update(
+      file,
+      (current) => {
+        written = true
+        return pruned(current, reviewKey(root, path), { ...value, at }, at)
+      },
+      { onCorrupt: 'preserve' }
+    )
+    return written
   }
   /** Gibt es für diese Fassung schon einen fertigen Bericht? Nur er sperrt einen weiteren Lauf. */
   function done(root: AbsolutePath, path: string, revision: string) {

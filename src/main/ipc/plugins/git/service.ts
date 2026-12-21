@@ -26,7 +26,6 @@ import {
   createSetupApprovals,
   createWorktreePreparation,
   createWorktrees,
-  fileReviews,
   gitInbox,
   gitWorkflow,
   readCheckout,
@@ -35,7 +34,7 @@ import {
   reviewHead
 } from '../../../git'
 import type { AbsolutePath } from '../../../../shared/brands'
-import type { SupplementaryData } from '../../../ports/supplementary-data'
+import type { ReviewProfile } from '../../../ports/review-profile'
 import type { EnvironmentFiles } from '../../../ports/environment-files'
 import type { FileWatcher } from '../../../ports/file-watcher'
 import type { Git, GitWorktrees } from '../../../ports/git'
@@ -61,7 +60,7 @@ interface GitServiceParts extends GitAdapters {
   watcher: FileWatcher
   boardConfig: BoardConfig
   worktreeProfile: WorktreeProfile
-  appData: SupplementaryData
+  reviewProfile: ReviewProfile
   log: Logger
   /** Die Ordner der Worktrees einer Umgebung haben sich geändert. */
   rootsChanged(): void
@@ -94,7 +93,7 @@ export function nativeFoldersOf(
 
 /** Baut den Port und was der Haupt-Teil der Erweiterung selbst braucht. Der Aufrufer ruft `dispose` beim Ende. */
 export function createGit(parts: GitServiceParts) {
-  const { gitCli: cli, gitFiles, setupShell, files, appData, log } = parts
+  const { gitCli: cli, gitFiles, setupShell, files, reviewProfile, log } = parts
   const platform = pathPlatformFor(parts.platform.id)
   const worktrees = createWorktrees({
     previousWriter: parts.previousWriter,
@@ -130,7 +129,7 @@ export function createGit(parts: GitServiceParts) {
     files: gitFiles,
     platform
   })
-  const reviews = fileReviews(appData)
+  const reviews = reviewProfile.files
   const sources = { cli, files: gitFiles }
   const prepared = { ...worktrees, prepare: preparation.prepare, expectsSetup: preparation.expectsSetup }
   const git: Git = {

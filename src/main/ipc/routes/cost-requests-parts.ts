@@ -6,7 +6,6 @@ import type { BoardConfig } from '../../ports/board-config'
  */
 import { randomUUID } from 'node:crypto'
 import type { AbsolutePath } from '../../../shared/brands'
-import { pathPlatformFor } from '../../../shared/path-containment'
 import {
   createCostRequests,
   createCostView,
@@ -19,7 +18,7 @@ import {
   type MachineLabels
 } from '../../costs'
 import type { ScopeOf } from '../../page/connection-scope'
-import type { SupplementaryData } from '../../ports/supplementary-data'
+import type { CostProfile } from '../../ports/cost-profile'
 import type { Disposable } from '../../ports/disposable'
 import type { EnvironmentFiles } from '../../ports/environment-files'
 import type { FileWatcher } from '../../ports/file-watcher'
@@ -28,7 +27,7 @@ import type { HostPlatform } from '../../ports/host-platform'
 import type { Logger } from '../../ports/logger'
 import type { WindowRegistry } from '../../ports/window-registry'
 import type { Sessions } from '../../sessions'
-import { createEpicSessions, workflowConfigOf, type Board } from '../../workflow'
+import { workflowConfigOf, type Board } from '../../workflow'
 
 /** Was die Anfragen der Ansicht „Kosten“ aus dem Zusammenbau brauchen (`RouteDependencies`). */
 export interface CostRequestNeeds {
@@ -36,7 +35,7 @@ export interface CostRequestNeeds {
   board: Pick<Board, 'read'> & { watch: Pick<Board['watch'], 'onSnapshot'> }
   list: Pick<Sessions, 'environmentSessions' | 'onListed'>
   boardConfig: BoardConfig
-  appData: SupplementaryData
+  costProfile: CostProfile
   files: EnvironmentFiles
   watcher: FileWatcher
   platform: Pick<HostPlatform, 'machineName' | 'id'>
@@ -48,7 +47,7 @@ export interface CostRequestNeeds {
 
 /** Die Ansicht mit ihren Anmeldungen bei Session-Liste und Board. */
 function costViewOf(parts: CostRequestNeeds, machine: MachineLabels): CostView & Disposable {
-  const epicSessions = createEpicSessions(parts.appData, pathPlatformFor(parts.platform.id))
+  const epicSessions = parts.costProfile.epics
   const view = createCostView({
     book: parts.costs.book,
     prices: parts.costs.prices,
@@ -83,7 +82,7 @@ function costViewOf(parts: CostRequestNeeds, machine: MachineLabels): CostView &
 /** Die Anfragen der Ansicht „Kosten“; die Ansicht entsteht erst mit der ersten, die sie braucht. */
 export function costRequestsOf(parts: CostRequestNeeds): CostRequests {
   const machine = createMachineLabels({
-    appData: parts.appData,
+    machineStore: parts.costProfile,
     hostname: () => parts.platform.machineName(),
     newId: () => randomUUID(),
     log: parts.log

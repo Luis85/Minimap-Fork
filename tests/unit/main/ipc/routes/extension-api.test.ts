@@ -1,3 +1,4 @@
+import { jsonExtensions } from '@src/main/adapters/app-data/extension-profile'
 import { describe, expect, it, vi } from 'vitest'
 import { routeExtensionApi, type ExtensionApiParts } from '@src/main/ipc/routes/extension-api'
 import type { Connection } from '@src/main/ports/connection'
@@ -76,7 +77,7 @@ function setup(focused: typeof window | null = window) {
       )
     },
     commands: { run: vi.fn() },
-    appData,
+    extensionProfile: jsonExtensions(appData, { error: () => {} }),
     log: { error: vi.fn(), warn: vi.fn(), info: vi.fn(), debug: vi.fn() }
   }
   const route = routeHarness<Connection>((router) => routeExtensionApi(router, parts))

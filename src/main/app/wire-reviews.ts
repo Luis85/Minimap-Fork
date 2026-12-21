@@ -5,7 +5,7 @@ import type { AppParts } from './app-parts'
 import type { ScopeOf } from '../page/connection-scope'
 import { createAssignments, createBoard, workflowConfigOf, type Board } from '../workflow'
 import type { EventSink } from '../ports/event-sink'
-import type { SupplementaryData } from '../ports/supplementary-data'
+import type { ReviewProfile } from '../ports/review-profile'
 import type { WindowRegistry } from '../ports/window-registry'
 import type { Logger } from '../ports/logger'
 import type { EnvironmentFiles } from '../ports/environment-files'
@@ -48,7 +48,7 @@ export function accountOf(sessions: NativeSessions, now = Date.now) {
 interface Parts {
   board: Board
   boardConfig: BoardConfig
-  appData: SupplementaryData
+  reviewProfile: ReviewProfile
   files: EnvironmentFiles
   registry: WindowRegistry
   /** Die eigene Lesung des Worktrees für das Material der Review (Port `Git`, architecture/134). */
@@ -62,27 +62,32 @@ interface Parts {
 /** Das Board und das Gedächtnis des vereinbarten Auftrags lesen dieselben Dateien. */
 export function createReviewBoard(
   { files, watcher }: Pick<AppParts, 'files' | 'watcher'>,
-  { appData, boardConfig, scopeOf, log }: Pick<Parts, 'appData' | 'boardConfig' | 'log'> & { scopeOf: ScopeOf },
+  {
+    reviewProfile,
+    boardConfig,
+    scopeOf,
+    log
+  }: Pick<Parts, 'reviewProfile' | 'boardConfig' | 'log'> & { scopeOf: ScopeOf },
   /** Der Port `Git` entsteht nach dem Board; es fragt Worktrees und HEAD erst beim Lesen (architecture/134). */
   git: () => { worktrees: Pick<GitWorktrees, 'viewsOf'>; workflow: Pick<GitWorkflow, 'head'> }
 ): Board {
   return createBoard({
-    appData,
+    reviewProfile,
     boardConfig,
     files,
     watcher,
     scopeOf,
     log,
     worktreesOf: (path) => git().worktrees.viewsOf(path),
-    assignments: createAssignments(files, appData, { head: (repo) => git().workflow.head(repo) })
+    assignments: createAssignments(files, reviewProfile, { head: (repo) => git().workflow.head(repo) })
   })
 }
 
 export function wireReviews(parts: Parts) {
-  const { board, git, appData, nativeSessions, registry, events, log } = parts
+  const { board, git, reviewProfile, nativeSessions, registry, events, log } = parts
   const { worktrees } = git
   const service = createAutomaticReview({
-    appData,
+    reviewProfile,
     review: nativeSessions.review,
     cliVersion: cliVersionOf(nativeSessions),
     account: accountOf(nativeSessions),

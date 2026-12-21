@@ -29,6 +29,10 @@ Die Matrix benennt die Prüffälle je Bestand und die Grenzen der Aussage. Die N
 | 163 Studio, Übergaben, Werkzeug | Ungültige Verweise überspringen, Anzahl begrenzen | Erwartete Zuordnung vor Reparatur prüfen, Auftrags-ID beim Ändern erhalten | Erneute Zustellung und Werkzeugzuordnung. Bilddateien bleiben separat |
 | 164 Interviews, Forschung, Evidenz, Entwürfe | Nur fehlende Bestände leer initialisieren | Private Kopie mit ursprünglichem Stand vergleichen, Konflikt oder Fehler melden | Profile und lokale Quellen nach erneutem Öffnen getrennt halten |
 
+## Integration des Zusatzbestands in PR #300
+
+Die gemeinsamen [Profiltests](../../../tests/unit/main/adapters/app-data/profile.test.ts) prüfen Daten mehrerer Erweiterungen und Ordner über zwei Zugänge, Lesen nach Neustart, neue Dateiversionen und die Abweisung ungültiger Schlüssel. Die fachspezifischen Tests prüfen Preisänderungen, die Wiederaufnahme des Kostenbuchs, das Abschalten der Review-Statistik und den atomaren Abschluss einer vorgemerkten Rückgabe. Für den fensterlosen Betrieb bleiben die Sperren aus dem Autopilot-Zweig maßgeblich.
+
 ## Integration unter Windows
 
 Der Lauf mit npm run test:e2e:kern hat alle 34 Fälle der Fake-Stufe bestanden. Der Läufer meldete danach beim Aufräumen, dass die App nicht binnen 15 Sekunden endete und hart beendet wurde. Der Lauf enthält keinen Nachweis eines geordneten Endes aller offenen Fenster. Der Test mit verzögerter Bestätigung prüft separat das Warten des Lebenszyklus auf die letzte Änderung. Ein separater Lauf der vier Fälle in anordnung-behalten, beenden-waehrend-sessions-laufen und beendete-session-zurueckholen bestand ohne Zwangsende. Die 15-Sekunden-Überschreitung aus dem Kernlauf ließ sich damit nicht reproduzieren. Die Ausgaben der Projektprüfungen stehen unter [165](../issues/165-abschluss.md#comments).

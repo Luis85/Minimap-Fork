@@ -85,3 +85,5 @@ node tests/e2e/run.mjs --stage=englisch  1 passed
 ```
 
 Siehe [testing/104](../../testing/issues/104-zwischenablage-windows.md) und [testing/105](../../testing/issues/105-e2e-ende-windows.md).
+
+21.12.2026 · PR #300 erweitert die Abgrenzung auf alle 55 festen und neun dynamischen Bestände. Der zusätzliche Dateizugang ist entfernt. Die Prüfung umfasst die neuen Verträge unter tests/unit/main/adapters/app-data/profile.test.ts. Die erste Linux-Prüfung wies auf veraltete Testverdrahtung sowie eine zu lange Datei hin. Die Korrektur nutzt die fachlichen Ports auch im Testaufbau. 140 gezielte Tests bestanden.

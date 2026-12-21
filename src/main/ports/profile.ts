@@ -1,3 +1,6 @@
+import type { ReviewProfile } from './review-profile'
+import type { ExtensionProfile } from './extension-profile'
+import type { CostProfile } from './cost-profile'
 import type { InboxProfile } from './inbox-profile'
 import type { StudioProfile } from './studio-profile'
 import type { ResearchProfile } from './research-profile'
@@ -17,6 +20,9 @@ import type { SettingsStore } from './settings-store'
 
 /** Nur für den Zusammenbau. Fachmodule erhalten jeweils ihre eigenen Ausschnitte. */
 export interface Profile {
+  extensions: ExtensionProfile
+  reviews: ReviewProfile
+  costs: CostProfile
   inbox: InboxProfile
   studio: StudioProfile
   research: ResearchProfile

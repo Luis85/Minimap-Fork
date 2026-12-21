@@ -1,3 +1,4 @@
+import { createRightSidebarStore } from './right-sidebar-store'
 import * as v from 'valibot'
 import { readStoredBrowserTabs } from '../../../shared/browser'
 import { storedLayout } from '../../../shared/contract/stored-layout'
@@ -32,6 +33,7 @@ export function jsonWindowProfile(data: AppData, log: Pick<Logger, 'error'>): Wi
     }
   }
   return {
+    sidebar: createRightSidebarStore(data, log),
     library: createWorkspaceLibrary(data, log),
     bounds: {
       read(root) {
