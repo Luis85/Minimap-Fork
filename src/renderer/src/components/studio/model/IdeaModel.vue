@@ -1,0 +1,209 @@
+<script setup lang="ts">
+import { computed, ref, watch, onBeforeUnmount } from 'vue'
+import { currentLanguage } from '../../../composables/use-i18n'
+import { useEnvironmentStore } from '../../../stores/environment'
+import { useStudioIdeasStore } from '../../../stores/studio-ideas'
+import { modelIdeas as de } from '../../../../../shared/i18n/de/model-ideas'
+import { modelIdeas as en } from '../../../../../shared/i18n/en/model-ideas'
+import { proposalReader, previewIdea, type IdeaProposal, type ProposeIdea } from '../../../../../shared/studio/ecs-idea'
+import type { ProductModel } from '../../../../../shared/studio/product-model'
+
+const props = defineProps<{
+  environment?: string | undefined
+  model: ProductModel
+  revision: number
+  propose?: ProposeIdea
+}>()
+const emit = defineEmits<{ apply: [payload: { model: ProductModel; revision: number }]; undo: [] }>()
+const t = computed(() => ({ de, en })[currentLanguage()])
+const idea = ref(props.model.idea)
+const include = ref(false)
+const proposals = ref<IdeaProposal[]>([])
+const selected = ref(0)
+const withText = ref(true)
+const withType = ref(true)
+const error = ref(false)
+const pending = ref(false)
+const base = ref(0)
+const original = ref('')
+const applied = ref<ProductModel>()
+const reader = proposalReader()
+const stale = computed(() => base.value !== props.revision)
+const chosen = computed(() => proposals.value[selected.value])
+const preview = computed(() =>
+  chosen.value && !stale.value ? previewIdea(props.model, chosen.value, withText.value, withType.value) : undefined
+)
+const canUndo = computed(
+  () =>
+    applied.value &&
+    props.model.idea === applied.value.idea &&
+    props.model.objects === applied.value.objects &&
+    props.revision !== base.value
+)
+function discard() {
+  reader.invalidate()
+  proposals.value = []
+  pending.value = false
+  error.value = false
+  selected.value = 0
+}
+watch([idea, include], discard, { flush: 'sync' })
+watch(
+  () => props.environment,
+  () => {
+    discard()
+    idea.value = props.model.idea
+    include.value = false
+    applied.value = undefined
+  }
+)
+watch(
+  () => props.revision,
+  () => {
+    if (pending.value) discard()
+  }
+)
+onBeforeUnmount(reader.invalidate)
+function importDraft() {
+  if (props.environment && useEnvironmentStore().environment?.path === props.environment) {
+    idea.value = useStudioIdeasStore().draft.slice(0, 4000)
+  }
+}
+const local: ProposeIdea = async (input) => {
+  const words = t.value
+  const name =
+    input.idea
+      .split(/[.!?\n]/)[0]
+      ?.trim()
+      .slice(0, 64) || words.waiting
+  const existing = input.types?.some((entry) => entry.title === name)
+  const target = existing ? name + ' · ' + words.waiting : name
+  const common = { author: words.local, target, idea: input.idea }
+  const description = { title: words.description, kind: 'text' }
+  return [
+    {
+      ...common,
+      role: words.design,
+      assumption: words.question,
+      fields: [description, { title: words.status, kind: 'status' }]
+    },
+    {
+      ...common,
+      role: words.review,
+      assumption: words.deadline,
+      fields: [description, { title: words.date, kind: 'date' }]
+    }
+  ]
+}
+async function generate() {
+  discard()
+  pending.value = true
+  applied.value = undefined
+  base.value = props.revision
+  original.value = props.model.idea
+  withText.value = true
+  withType.value = true
+  const result = await reader.request(
+    props.propose ?? local,
+    idea.value.trim(),
+    base.value,
+    include.value ? props.model.objects : undefined
+  )
+  if ('reason' in result && result.reason === 'stale') return
+  pending.value = false
+  if ('reason' in result) error.value = true
+  else proposals.value = result.value
+}
+function apply() {
+  const value = preview.value
+  if (!value || 'reason' in value || stale.value) return
+  applied.value = value.model
+  emit('apply', { model: value.model, revision: base.value })
+}
+</script>
+<template>
+  <section class="idea-model">
+    <label>{{ t.label }}<textarea v-model="idea" maxlength="4000" rows="3" /></label>
+    <div v-if="environment"><button type="button" @click="importDraft">{{ t.importDraft }}</button></div>
+    <label><input type="checkbox" v-model="include" /> {{ t.include }}</label>
+    <small>{{ t.context }} {{ t.scope }}</small>
+    <div><button type="button" :disabled="!idea.trim() || pending" @click="generate">{{ t.generate }}</button></div>
+    <p v-if="pending" role="status">{{ t.pending }}</p>
+    <p v-if="error" role="alert">{{ t.invalid }}</p>
+    <template v-if="chosen">
+      <p>{{ t.basis }} {{ base }} · {{ t.before }}: {{ original || t.none }}</p>
+      <div class="proposals">
+        <label v-for="(proposal, i) in proposals" :key="i">
+          <strong><input type="radio" v-model="selected" :value="i" /> {{ proposal.role }}</strong>
+          <span>{{ t.author }} · {{ proposal.author }}</span>
+          <span>{{ t.after }} · {{ proposal.idea }}</span>
+          <span>{{ t.target }} · {{ proposal.target }}</span>
+          <span>{{ proposal.fields.map((f) => f.title).join(', ') }}</span>
+          <small>{{ t.assumption }} · {{ proposal.assumption }}</small>
+        </label>
+      </div>
+      <p v-if="stale" role="status">{{ t.stale }} {{ t.current }} · {{ model.idea || t.none }}</p>
+      <div v-else>
+        <label><input v-model="withText" type="checkbox" /> {{ t.after }}</label>
+        <label><input v-model="withType" type="checkbox" /> {{ t.target }}</label>
+        <p v-if="preview && 'reason' in preview" role="status">{{ t[preview.reason] }}</p>
+      </div>
+      <footer>
+        <button type="button" v-if="preview && 'model' in preview" @click="apply">{{ t.apply }}</button>
+        <button type="button" @click="discard">{{ t.discard }}</button>
+      </footer>
+    </template>
+    <div v-if="canUndo"><button type="button" @click="emit('undo')">{{ t.undo }}</button></div>
+  </section>
+</template>
+<style scoped>
+.idea-model,
+.proposals,
+.proposals label {
+  display: grid;
+  gap: 12px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.proposals {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr));
+}
+.proposals label {
+  border: 1px solid var(--line);
+  border-radius: var(--radius-m);
+  padding: 12px;
+  cursor: pointer;
+}
+.proposals label:has(input:checked) {
+  border-color: var(--text);
+  background: var(--inset);
+}
+textarea,
+button {
+  background: var(--inset);
+  color: var(--text);
+  padding: 8px 12px;
+  border: 1px solid var(--field-line);
+  border-radius: var(--radius-m);
+  font: inherit;
+}
+textarea {
+  display: block;
+  width: 100%;
+  margin-top: 8px;
+  resize: vertical;
+  box-sizing: border-box;
+}
+button {
+  cursor: pointer;
+}
+button:disabled,
+small {
+  color: var(--muted);
+}
+footer {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+</style>
