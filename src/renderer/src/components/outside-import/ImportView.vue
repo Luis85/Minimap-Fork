@@ -3,6 +3,7 @@ import { computed, onMounted, useTemplateRef } from 'vue'
 import { useMessages } from '../../composables/use-i18n'
 import { useImportDrop } from '../../composables/use-import-drop'
 import { useImportStore } from '../../stores/outside-import'
+import ImportProfiles from './ImportProfiles.vue'
 import ImportReport from './ImportReport.vue'
 import ImportTree from './ImportTree.vue'
 import { patterns } from '../../outside-import/plan'
@@ -58,6 +59,7 @@ onMounted(() => heading.value?.focus({ preventScroll: true }))
         <label
           ><input v-model="store.options.contents" data-import="contents" type="checkbox" /> {{ t.contents }}</label
         >
+        <ImportProfiles />
         <details>
           <summary>{{ t.filter }}</summary>
           <label v-for="key in ['include', 'exclude'] as const" :key="key" class="field"
