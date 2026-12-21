@@ -70,12 +70,7 @@ function flagMissing(ids: readonly string[]): void {
 <template>
   <div v-if="run && frame" class="quiz-block" data-test="block-quiz" :data-stage="run.stage">
     <!-- Die Zeit steht über Aufgabe und Übersicht, nicht an ihrer Stelle. -->
-    <QuizTimer
-      v-if="time"
-      :time="time"
-      :locked="locked"
-      @act="act"
-    />
+    <QuizTimer v-if="time" :time="time" :locked="locked" @act="act" />
     <QuizStart v-if="run.stage === 'start'" :frame="frame" :locked="locked" @act="act" />
     <QuizTask
       v-else-if="run.stage === 'task' && run.attempt"
