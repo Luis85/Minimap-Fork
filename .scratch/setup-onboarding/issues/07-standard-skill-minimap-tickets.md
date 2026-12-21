@@ -1,5 +1,5 @@
 ---
-stage: build
+stage: verify
 ---
 
 # 07: Standard-Skill `minimap-tickets` in „Projekt einrichten …“
@@ -16,11 +16,11 @@ Plan: [workflows-als-skills](../../workflows/specs/workflows-als-skills.md) · S
 
 ## Abnahmekriterien
 
-- [ ] Der Haken ist nicht vorbelegt; ohne ihn schreibt die Einrichtung nichts unter `.claude/` oder `.agents/`.
+- [x] Der Haken ist nicht vorbelegt; ohne ihn schreibt die Einrichtung nichts unter `.claude/` oder `.agents/`.
   - Prüfung: review · Einrichtung ohne Haken lässt beide Ordner unberührt · studio
-- [ ] Mit Haken zeigt der Dialog die neuen Ordner `.claude/skills/minimap-tickets/` und `.agents/skills/minimap-tickets/` und schreibt sie mit Marker, sodass Zustände und Entfernen wie in workflows/31 gelten.
+- [x] Mit Haken zeigt der Dialog die neuen Ordner `.claude/skills/minimap-tickets/` und `.agents/skills/minimap-tickets/` und schreibt sie mit Marker, sodass Zustände und Entfernen wie in workflows/31 gelten.
   - Prüfung: review · Zustand nach dem Schreiben *aktuell*; ein vorhandener fremder Ordner gleichen Namens bleibt unberührt · manual
-- [ ] Der Inhalt entsteht aus den Anleitungen der Einrichtung in der gewählten Sprache, verlinkt `AGENTS.md` und `docs/agents/` statt sie zu kopieren und besteht die Prüfung aus workflows/30.
+- [x] Der Inhalt entsteht aus den Anleitungen der Einrichtung in der gewählten Sprache, verlinkt `AGENTS.md` und `docs/agents/` statt sie zu kopieren und besteht die Prüfung aus workflows/30.
   - Prüfung: standard · Prüfung ohne Formfehler in beiden Sprachen · manual
 
 ## Comments
@@ -30,3 +30,5 @@ Plan: [workflows-als-skills](../../workflows/specs/workflows-als-skills.md) · S
 20.12.2026 · Übergabe an den Autopilot.
 
 20.12.2026 · Gebaut in Welle 4 (`99776dd65` … `ad2028acf`), Prüfung am Ende. Die Einrichtung legt einen Ordner nur im Zustand `missing` an, jeder andere bleibt unberührt (`skip`). Nur mit `CLAUDE.md` verweist der Skill auf `CLAUDE.md`. Der Router reicht `standardSkillFolders` herein, weil `.fallowrc.main.jsonc` `setup → workflow` sonst nicht erlaubt. Offen: `ad2028acf` ohne Format, Tests und fallow (gemeinsames `node_modules` defekt), keine Oberfläche für Zustand oder Entfernen nach der Einrichtung.
+
+20.12.2026 · Prüfung am Ende (Reviews, Live-Prüfung, Feinschliff). Nachgebessert: der Fehlergrund eines Skill-Ordners ist ein geschlossener Wert und wird übersetzt (`d3d3db312`); Ticket-Ordner oder Projektname mit `"`, `\` oder Zeilenumbruch bricht die Planung nicht mehr (`739eeba65`); Dialog läuft mit Haken nicht mehr über (`6536ec9fd`). Grenze (vom Nutzer so entschieden): keine Oberfläche zeigt den Zustand von `minimap-tickets` nach der Einrichtung oder entfernt ihn; Zustände und Entfernen gelten über den Marker wie in workflows/31, belegt in `tests/unit/main/setup/tickets-skill.test.ts`. Offen (P2): das Feld zeigt keine Anzahl und kein Zustandswort; Schreiben der Einrichtung läuft nicht in der Warteschlange der Bibliothek. CI: grün auf `44275edc5` ([Lauf 50672176149](https://github.com/MichaelKayos/Minimap/actions/runs/50672176149)).

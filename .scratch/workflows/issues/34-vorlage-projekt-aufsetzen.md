@@ -1,5 +1,5 @@
 ---
-stage: build
+stage: verify
 ---
 
 # 34: Vorlage „Projekt aufsetzen“
@@ -14,9 +14,9 @@ Plan: [workflows-als-skills](../specs/workflows-als-skills.md) · S14 (a) · Ein
 
 ## Abnahmekriterien
 
-- [ ] Die Vorlage erscheint neben den vorhandenen Vorlagen in beiden Sprachen und ergibt einen gültigen Entwurf ohne Befunde der Modellprüfung.
+- [x] Die Vorlage erscheint neben den vorhandenen Vorlagen in beiden Sprachen und ergibt einen gültigen Entwurf ohne Befunde der Modellprüfung.
   - Prüfung: standard · Entwurf aus der Vorlage besteht die Prüfung · studio
-- [ ] Sie enthält eine menschliche Aufgabe für offene Fragen und Abschlussregeln, die ein Agent ohne Minimap prüfen kann (Befehl erfolgreich, Datei vorhanden); sie nennt keine projektbezogenen Befehle, sondern Platzhalter, die der Nutzer füllt.
+- [x] Sie enthält eine menschliche Aufgabe für offene Fragen und Abschlussregeln, die ein Agent ohne Minimap prüfen kann (Befehl erfolgreich, Datei vorhanden); sie nennt keine projektbezogenen Befehle, sondern Platzhalter, die der Nutzer füllt.
   - Prüfung: review · Inhalt gegen S14 vergleichen · manual
 
 ## Comments
@@ -28,3 +28,5 @@ Plan: [workflows-als-skills](../specs/workflows-als-skills.md) · S14 (a) · Ein
 20.12.2026 · Manuelle Prüfung nach workflows/29 und 32 (Person, nicht Abnahmekriterium): die Vorlage veröffentlichen, als Skill speichern und ihm in einem frischen Klon mit einem Agenten ohne Minimap folgen.
 
 20.12.2026 · Übergabe an den Autopilot.
+
+20.12.2026 · Prüfung am Ende (Reviews). Beleg: `library.node.test.ts` (befundfreie Vorlagen, Platzhalterbefehle). „Datei vorhanden“ entfällt nach S23. Offen (P2): Platzhalter wie `<Installationsbefehl>` lassen sich unverändert veröffentlichen. CI: grün auf `44275edc5` ([Lauf 50672176149](https://github.com/MichaelKayos/Minimap/actions/runs/50672176149)).
