@@ -23,3 +23,7 @@ Der Befehl läuft im Vordergrund. Strg+C beendet den Wächter, laufende Hintergr
 | 6 | Vertrauen nicht bestätigt |
 | 7 | Upstream nicht erreichbar |
 | 8 | Ordner gesperrt |
+
+## Status lesen
+
+`minimap autopilot status <Ordner>` zeigt lokale Einstellungen, Sperre und die letzten Läufe. Für Skripte liefert `--json` ein Objekt mit `version`, `root`, `config`, `locked` und `runs`. Der gespeicherte Schalter kann aus sein, obwohl ein Prozess die Sperre hält. Der Status braucht weder eine laufende App noch einen angemeldeten Anbieter.

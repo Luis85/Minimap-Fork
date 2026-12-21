@@ -1,3 +1,4 @@
+import { statusLine } from './autopilot-status'
 import { inspectStart, exitCodes } from './autopilot-check'
 import { realpath, stat } from 'node:fs/promises'
 import { absolutePath, type AbsolutePath } from '../../shared/brands'
@@ -77,8 +78,13 @@ export async function autopilotCommand(
   const config = commandConfig(command, store.config(root))
   const runs = createRunsStore(appData, log, platform).runs(root)
   if (command.status) {
-    emit({ event: 'invalid' })
-    return 2
+    const locks = parts.autopilotLocks?.(appFiles.file('autopilot-locks'))
+    try {
+      line(statusLine(root, config, runs, locks, command.json))
+    } finally {
+      locks?.dispose()
+    }
+    return 0
   }
   const problem = await inspectStart(parts, root, appFiles.file('autopilot-locks'), log)
   if (problem) {

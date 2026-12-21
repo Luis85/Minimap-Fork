@@ -2,6 +2,9 @@ import type { StatusMessages } from '../de/status'
 
 export const status: StatusMessages = {
   autopilotCli: {
+    on: 'Autopilot on',
+    off: 'Autopilot off',
+    free: 'folder available',
     git: 'Git missing or outdated',
     claude: 'Claude missing',
     auth: 'signed out',
