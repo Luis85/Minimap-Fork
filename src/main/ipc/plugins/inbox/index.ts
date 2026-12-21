@@ -17,6 +17,7 @@ import { createAppInbox } from './parts'
 import { serveInboxOverHttp } from './http'
 import type { McpEndpoint } from '../../../mcp-endpoint'
 import type { Settings } from '../../../settings'
+import type { Prompts } from '../../../prompts'
 import type { AppFiles } from '../../../host'
 import type { ConnectionScopes } from '../../../page/connection-scope'
 import type { AgentProvider } from '../../../ports/agent-provider'
@@ -79,6 +80,8 @@ interface InboxParts {
   /** Der MCP-Endpunkt und der Schalter `mcpServerInbox` (mcp-server/05). */
   mcpEndpoint: Pick<McpEndpoint, 'mount'>
   settings: Pick<Settings, 'get' | 'onSet'>
+  /** Die Prompttexte in der Sprache der App für die Turns der Inbox (cli-aufrufe/18). */
+  prompts: Pick<Prompts, 'text'>
 }
 
 type TrayEntries = AppTrayInbox & { emergency(): Promise<boolean> }

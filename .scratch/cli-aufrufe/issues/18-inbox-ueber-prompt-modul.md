@@ -18,3 +18,4 @@
   - Prüfung: review · Suche im Code · manual
 
 ## Comments
+- 2026-12-21 (Umsetzung, Writer): Rahmen `inbox.frame`, `inbox.delegation` und `inbox.section.*` in de/en im Katalog, Zusammensetzung in `src/shared/prompts/inbox.ts` (Auftrag als `PromptInput`, Kürzen je Abschnitt mit `clip`, „History truncated:“ entfällt); Sprache über `InboxParts.prompts` → `DeliveryRuntime.promptText`; en gleich den Aufzeichnungen, de neu unter `fixtures/prompts/inbox-*/*.de.txt`.
