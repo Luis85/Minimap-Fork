@@ -416,6 +416,7 @@ export function retryRefusal(
 
 /** Ein hängengebliebenes Ticket (Q13), mit dem gescheiterten Start, wenn es einen gibt (Q33). */
 interface StuckEntry {
+  syncProblem?: 'dirty' | 'diverged' | undefined
   ticket: string
   worktree?: string | undefined
   failed?: FailedStart | undefined
@@ -485,9 +486,9 @@ export function watchState(facts: WatchFacts): AutopilotState {
   const stuck: StuckEntry[] = [
     ...queue.stuck
       .filter(({ ticket }) => !busy.has(ticket.path))
-      .map(({ ticket, worktree }) => {
+      .map(({ ticket, worktree, syncProblem }) => {
         const failed = failedOf(ticket.path)
-        return { ticket: ticket.path, worktree, ...(failed && { failed }) }
+        return { ticket: ticket.path, worktree, ...(syncProblem && { syncProblem }), ...(failed && { failed }) }
       }),
     // Ein Fehlstart steht hier auch, wenn sein Feature nicht ausgewählt ist (Q57), und neben seiner eigenen
     // Session in der Auslöserspalte (`launched`, `link-failed`, Q76).

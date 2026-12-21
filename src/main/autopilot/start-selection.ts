@@ -12,6 +12,7 @@ import type { TicketStartSettings } from './start-ticket'
 export interface Look {
   /** Wann die Lesung begann: Was danach scheiterte, kann sie nicht sehen. */
   owned?: readonly WorktreeView[]
+  issues?: ReadonlyMap<string, 'dirty' | 'diverged'> | undefined
   seenSince: number
   workflow: WorkflowConfig
   snapshot: WorkflowSnapshot
@@ -20,8 +21,9 @@ export interface Look {
 }
 
 /** Die gleiche Entscheidung bei der Auswahl und unmittelbar vor dem CLI-Aufruf. */
-export function queueFor({ owned = [], workflow, snapshot, worktrees, sessions }: Look, autopilot: AutopilotConfig) {
+export function queueFor({ owned = [], issues, workflow, snapshot, worktrees, sessions }: Look, autopilot: AutopilotConfig) {
   const queue = autopilotQueue({
+    issues,
     workflow,
     autopilot,
     features: snapshot.features,

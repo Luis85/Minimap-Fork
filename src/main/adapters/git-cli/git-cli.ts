@@ -121,12 +121,18 @@ export function gitCliOn(platform: Pick<HostPlatform, 'runGit'>): GitCli {
           WORKTREE_WRITE_TIMEOUT_MS
         )
       ),
-    fastForward: (repo) =>
-      inRepo(
-        repo,
-        [...isolated, 'merge', '--ff-only', '--no-autostash', '--no-overwrite-ignore', '@{upstream}'],
-        WORKTREE_WRITE_TIMEOUT_MS
+    remoteTip: (repo, remote, branch) =>
+      withRefs([remote, branch], () =>
+        inRepo(repo, ['rev-parse', '--verify', '--quiet', 'refs/remotes/' + remote + '/' + branch + '^{commit}'])
       ),
+    fastForward: (repo, commit) =>
+      commit !== undefined && !FULL_HASH.test(commit)
+        ? Promise.resolve(REFUSED)
+        : inRepo(
+            repo,
+            [...isolated, 'merge', '--ff-only', '--no-autostash', '--no-overwrite-ignore', commit ?? '@{upstream}'],
+            WORKTREE_WRITE_TIMEOUT_MS
+          ),
     effectiveRoot: (repo) => inRepo(repo, ['rev-parse', '--show-toplevel']),
     pushRemotes: (repo) => inRepo(repo, ['remote', '-v']),
     pushConfig: (repo, remote) =>

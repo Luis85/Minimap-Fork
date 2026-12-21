@@ -4,6 +4,7 @@ import { parseCheckoutStatus } from '../../shared/git/checkout-status'
 import type { GitCli, GitRun } from '../ports/git-cli'
 
 export interface SyncResult {
+  advanced?: boolean
   remote?: string
   problem?: AutopilotState['syncProblem']
 }
@@ -18,10 +19,10 @@ function tracked(refs: string) {
 }
 
 /** Der Ordner bleibt bei lokalen Änderungen unberührt, auch bei unversionierten Dateien. */
-export async function advance(git: GitCli, root: string) {
+export async function advance(git: GitCli, root: string, commit?: string) {
   const status = parseCheckoutStatus(output(await git.status(root, 'removal')) ?? '')
   if (!status || status.changes || status.conflicts) return 'dirty'
-  if (output(await git.fastForward(root)) === undefined) return 'diverged'
+  if (output(await git.fastForward(root, commit)) === undefined) return 'diverged'
   return undefined
 }
 
@@ -34,7 +35,10 @@ export async function synchronize(git: GitCli, root: string): Promise<SyncResult
   if (output(await git.fetch(root, remote)) === undefined) return { problem: 'offline' }
   // Ein Branchwechsel während des Holens entwertet den Stand.
   if (tracked(output(await git.upstream(root)) ?? '') !== branch) return { problem: 'offline' }
-  return { remote, problem: await advance(git, root) }
+  const before = output(await git.head(root))
+  const problem = await advance(git, root)
+  const after = problem ? undefined : output(await git.head(root))
+  return { remote, problem, advanced: !!before && !!after && before !== after }
 }
 
 /** Je Ordner eine Frist. Geholt wird in der seriellen Lesung des Wächters. */

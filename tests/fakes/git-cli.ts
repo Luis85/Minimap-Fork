@@ -24,6 +24,7 @@ export const gitOutput = (stdout: string, exitCode = 0): GitRun => ({ stdout, st
 const WORKTREE_COMMANDS = Object.keys({
   upstream: true,
   fetch: true,
+  remoteTip: true,
   fastForward: true,
   workflowSafe: true,
   workflowTip: true,
