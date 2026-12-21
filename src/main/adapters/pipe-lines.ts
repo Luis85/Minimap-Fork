@@ -10,8 +10,8 @@
  *
  * Wer was darf, sagt der Aufrufer, nicht die Pipe.
  */
-import { randomUUID } from 'node:crypto'
-import { chmod, mkdtemp, rm } from 'node:fs/promises'
+import { randomBytes, randomUUID } from 'node:crypto'
+import { chmod, mkdir, rm } from 'node:fs/promises'
 import { createServer, type Server, type Socket } from 'node:net'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
@@ -86,18 +86,51 @@ async function listenOn(server: Server, address: string): Promise<boolean> {
   })
 }
 
-/** Öffnet die Pipe; `undefined`, wenn weder Ordner noch Pipe entstehen. */
-export async function listenForLines(options: PipeLineOptions): Promise<PipeLineListening | undefined> {
+/** Eine Adresse, bevor jemand dort lauscht: Name der Pipe, oder Socket in einem Ordner, den es noch nicht gibt. */
+export interface LineAddress {
+  readonly address: string
+  /** Unter macOS und Linux der eigene Ordner des Sockets; `listenForLines` legt ihn an (0700). */
+  readonly folder?: string
+}
+
+/**
+ * Wählt eine neue, zufällige Adresse, ohne schon zu lauschen (agenten-zugriff/16, P2-8): So kennt der Zusammenbau
+ * sie, bevor die Pipe offen ist. Den Ordner legt erst `listenForLines` an, und nur, wenn es ihn noch nicht gibt.
+ */
+export function reserveLineAddress(
+  options: Pick<PipeLineOptions, 'system' | 'pipeName' | 'folderPrefix' | 'socketName'>
+): LineAddress {
+  if (options.system === 'win32') return { address: `\\\\.\\pipe\\${options.pipeName}-${randomUUID()}` }
+  const folder = join(tmpdir(), `${options.folderPrefix}-${randomBytes(6).toString('hex')}`)
+  return { address: join(folder, options.socketName), folder }
+}
+
+/** Legt den eigenen Ordner neu an (0700); gibt es ihn schon, gilt er nicht als eigener. */
+async function ownFolder(folder: string): Promise<boolean> {
+  try {
+    await mkdir(folder, { mode: 0o700 })
+    await chmod(folder, 0o700)
+    return true
+  } catch {
+    return false
+  }
+}
+
+/**
+ * Öffnet die Pipe unter `at` (ohne: eine neue Adresse); `undefined`, wenn weder Ordner noch Pipe entstehen.
+ */
+export async function listenForLines(
+  options: PipeLineOptions & { at?: LineAddress }
+): Promise<PipeLineListening | undefined> {
   const sockets = new Set<Socket>()
   const server = createServer((socket) => {
     sockets.add(socket)
     socket.on('close', () => sockets.delete(socket))
     serve(socket, options.accept(), options.maxLine)
   })
-  const windows = options.system === 'win32'
-  const own = windows ? undefined : await mkdtemp(join(tmpdir(), `${options.folderPrefix}-`)).catch(() => undefined)
-  if (!windows && !own) return undefined
-  const address = own ? join(own, options.socketName) : `\\\\.\\pipe\\${options.pipeName}-${randomUUID()}`
+  const { address, folder } = options.at ?? reserveLineAddress(options)
+  if (folder !== undefined && !(await ownFolder(folder))) return undefined
+  const own = folder
   const close = () => {
     for (const socket of sockets) socket.destroy()
     server.close()

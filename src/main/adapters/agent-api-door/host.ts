@@ -18,7 +18,7 @@ import { dirname } from 'node:path'
 import { AGENT_DOOR_MAX_LINE } from '../../../shared/agent-api/door-frames'
 import type { AgentDoorHost, AgentDoorListener } from '../../ports/agent-api-door'
 import type { PlatformId } from '../../ports/host-platform'
-import { listenForLines } from '../pipe-lines'
+import { listenForLines, reserveLineAddress } from '../pipe-lines'
 
 interface AgentDoorHostOptions {
   /** Die Datei der Tür (`userData/agent-api/door.json`). */
@@ -66,13 +66,15 @@ function removeDoorFile(file: string, address: string): void {
 }
 
 export function agentDoorHost({ file, system }: AgentDoorHostOptions): AgentDoorHost {
+  const names = { system, pipeName: 'minimap-agent-api', folderPrefix: 'minimap-door', socketName: 'door.sock' }
+  // Die Adresse steht fest, bevor die Tür lauscht (P2-8); `open` lauscht genau dort.
+  const at = reserveLineAddress(names)
   return {
+    address: at.address,
     async open(answer): Promise<AgentDoorListener | { reason: 'failed' }> {
       const listening = await listenForLines({
-        system,
-        pipeName: 'minimap-agent-api',
-        folderPrefix: 'minimap-door',
-        socketName: 'door.sock',
+        ...names,
+        at,
         maxLine: AGENT_DOOR_MAX_LINE,
         accept: () => ({ receive: answer })
       })

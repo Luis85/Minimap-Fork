@@ -46,9 +46,10 @@ export function agentDoorConformance(name: string, open: () => Promise<DoorPair>
       expect(await client.ask({})).toEqual({ reply: { count: 2 } })
     })
 
-    it('nennt eine Adresse', async () => {
-      const { listener } = await opened(async () => ({}))
+    it('nennt eine Adresse, schon vor dem Öffnen dieselbe', async () => {
+      const { host, listener } = await opened(async () => ({}))
       expect(listener.address).not.toBe('')
+      expect(listener.address).toBe(host.address)
     })
 
     it('nach dispose antwortet der Client app-not-running', async () => {

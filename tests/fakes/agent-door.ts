@@ -21,18 +21,18 @@ const asLine = (value: unknown): unknown => {
   }
 }
 
-export function memoryAgentDoor(): MemoryAgentDoor {
+/** `address`: die Adresse des Ersatzes, schon vor dem Öffnen bekannt wie beim Adapter. */
+export function memoryAgentDoor(address = 'memory-door-1'): MemoryAgentDoor {
   let open: { answer: AgentDoorAnswer; address: string } | undefined
-  let opened = 0
   let queue = Promise.resolve()
   const door: MemoryAgentDoor = {
     failOpen: false,
     isOpen: () => open !== undefined,
     host: {
+      address,
       async open(answer) {
         if (door.failOpen) return { reason: 'failed' }
-        opened += 1
-        const mine = { answer, address: `memory-door-${opened}` }
+        const mine = { answer, address }
         open = mine
         return {
           address: mine.address,

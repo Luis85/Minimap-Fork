@@ -23,8 +23,13 @@ export interface AgentDoorListener extends Disposable {
 
 export interface AgentDoorHost {
   /**
-   * Lauscht unter einer neuen, zufälligen Adresse und schreibt sie in die Datei der Tür (Ordner 0700, Datei 0600 in
-   * den Nutzerdaten); `dispose` schließt die Tür und löscht die Datei.
+   * Die neue, zufällige Adresse dieses Hosts, schon bevor er lauscht: Sessions, die vor dem Öffnen starten, bekommen
+   * sie so auch (`MINIMAP_AGENT_DOOR`); bis die Tür lauscht, antwortet der Client dort `app-not-running`.
+   */
+  readonly address: string
+  /**
+   * Lauscht unter `address` (einmal je Host) und schreibt sie in die Datei der Tür (Ordner 0700, Datei 0600 in den
+   * Nutzerdaten); `dispose` schließt die Tür und löscht die Datei.
    */
   open(answer: AgentDoorAnswer): Promise<AgentDoorListener | Refused<'failed'>>
 }

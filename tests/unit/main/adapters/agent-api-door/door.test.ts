@@ -66,6 +66,17 @@ describe('agentDoorHost', () => {
     expect(await doorAddressOf(doorFile())).toBeUndefined()
   })
 
+  it('nennt die Adresse schon vor dem Öffnen und lauscht dann genau dort (P2-8)', async () => {
+    const host = agentDoorHost({ file: doorFile(), system: platform.id })
+    const early = host.address
+    expect(early).not.toBe('')
+    const listener = await host.open(async () => ({ da: true }))
+    if ('reason' in listener) throw new Error('Tür nicht offen')
+    listeners.push(listener)
+    expect(listener.address).toBe(early)
+    expect(await agentDoorClient({ address: early }).ask({})).toEqual({ reply: { da: true } })
+  })
+
   it('wählt je Start eine neue Adresse', async () => {
     const first = await openDoor(async () => ({}))
     first.dispose()
