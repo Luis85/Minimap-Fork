@@ -204,6 +204,24 @@ describe('Start und Wecken (S4)', () => {
     expect(fresh.resultWay(session)).toEqual({ kind: 'file', reason: 'unavailable' })
   })
 
+  it('nach dem Ende (Abschalten des Studios, erweiterungen/36): kein neuer Grant, der alte trägt nicht mehr', async () => {
+    const tool = toolWith()
+    const started = await tool.start(env, env)
+    const key = keyOf(started!.config)
+    started!.bind(session)
+    const first = await redeem('token-1')
+    await vi.waitFor(() => expect(host.tokenOf(key)).toBe(''))
+    tool.dispose()
+    await tool.wake(session)
+    expect(host.tokenOf(key)).toBe('')
+    expect(await tool.start(env, env)).toBeUndefined()
+    expect(tool.resultWay(session)).toEqual({ kind: 'file', reason: 'unavailable' })
+    expect(await tool.inProcess.report(session, {})).toEqual({ reason: 'not-bound' })
+    expect(await first.call({ task, feedback: note, change: 'x' })).toMatchObject({ id: 2, reason: expect.any(String) })
+    // Die Datei der Session bleibt: Wieder eingeschaltet weckt ein neues Werkzeug sie mit neuem Token.
+    expect(appData.read(APP_FILES.studioTool)).toEqual({ [session]: { key, environment: env, root: env } })
+  })
+
   it('ein gescheiterter Start widerruft und entfernt die Datei', async () => {
     const tool = toolWith()
     const started = await tool.start(env, env)
