@@ -13,9 +13,6 @@
 export const AGENT_DOOR_CLOSED_REASONS = ['listen-failed', 'access-list-failed', 'file-failed'] as const
 export type AgentDoorClosedReason = (typeof AGENT_DOOR_CLOSED_REASONS)[number]
 
-export type AgentDoorState =
-  | { state: 'opening' }
-  | { state: 'open' }
-  | { state: 'closed'; reason: AgentDoorClosedReason }
+export type AgentDoorState = { state: 'opening' | 'open' } | { state: 'closed'; reason: AgentDoorClosedReason }
 
 export type AgentDoorStateName = AgentDoorState['state']
