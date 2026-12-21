@@ -207,7 +207,7 @@ Vor dem Verschieben einer Datei: `eslint-suppressions.json` zählt je Datei; ein
 
 ### Ideen im Studio
 
-Für design-studio/28 verwaltet der Store `studio-ideas.ts` die Eingabe je Ausgangsstand, den Verlauf und die optionale Recherche. Eine Freigabe in `ipc/routes/ideation.ts` gilt für ein Fenster und einen Ordner. Entwurf und Recherche starten höchstens einmal je Freigabe, jeweils mit eigener reservierter Session über `providers/read-only-reply.ts`. Die Recherche kann nach dem ersten Entwurf weiterlaufen.
+Für design-studio/28 verwaltet der Store `studio-assistants/studio-ideas.ts` die Eingabe je Ausgangsstand, den Verlauf und die optionale Recherche. Eine Freigabe in `ipc/plugins/studio-assistants/ideation.ts` (seit erweiterungen/31 Route der Kern-Erweiterung `studio-assistants`, wie `interviews.ts`, `personas.ts` und `research-pool.ts`) gilt für ein Fenster und einen Ordner. Entwurf und Recherche starten höchstens einmal je Freigabe, jeweils mit eigener reservierter Session über `providers/read-only-reply.ts`. Die Recherche kann nach dem ersten Entwurf weiterlaufen.
 
 Der Hauptprozess prüft den Modelltext in `studio-assistants/ideation.ts` (die Assistenten liegen seit erweiterungen/30 in `src/main/studio-assistants/`). Die Skriptprüfung kompiliert nur. Die Ausführung erfolgt über die bestehenden Gastregeln des Studios. `studio-assistants/idea-files.ts` legt `index.html` exklusiv in einem neuen Versionsordner an und veröffentlicht den Stand mit `version.json`. Vor einer weiteren Runde prüft er den Inhalt gegen die gespeicherte Prüfsumme. Der Renderer öffnet die relative Projektdatei über das Studio und ordnet die Rückmeldung erst nach erfolgreichem Tabwechsel dem neuen Stand zu.
 

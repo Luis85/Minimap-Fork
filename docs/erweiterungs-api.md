@@ -165,7 +165,7 @@ export default defineExtension({
 })
 ```
 
-- `tabs()` (synchron) gibt die Reiter des Anbieters, höchstens 20, je mit `id` (`^[a-z][a-z0-9-]{0,63}$`, je Anbieter eindeutig) und bis zu drei Teilen: `entry` (Komponente, steht im Bereich „Studio“ der Seitenleiste über den Prototypen), `panel` (`{ load }`, nimmt die Seitenleiste ein, solange der Reiter offen ist) und `stage` (`{ load }`, nimmt die Bühne der Studio-Seite statt Tableiste und Seite ein). `load` gibt ein Modul mit `default`.
+- `tabs()` (synchron) gibt die Reiter des Anbieters, höchstens 20, je mit `id` (`^[a-z][a-z0-9-]{0,63}$`, je Anbieter eindeutig) und bis zu vier Teilen: `entry` (Komponente, steht im Bereich „Studio“ der Seitenleiste über den Prototypen), `panel` (`{ load }`, nimmt die Seitenleiste ein, solange der Reiter offen ist), `stage` (`{ load }`, nimmt die Bühne der Studio-Seite statt Tableiste und Seite ein) und `start` (Komponente, ein Knopf auf der leeren Bühne neben „Prototyp öffnen“; seit erweiterungen/31, etwa „Ideen ausarbeiten“). `load` gibt ein Modul mit `default`.
 - `open(id)` (synchron, reaktiv gelesen) sagt, ob der Reiter offen ist; offen ist er nur, wenn die Erweiterung es selbst sagt (etwa nach einem Klick in `entry`). Der erste offene Reiter mit `panel` bzw. `stage` gilt.
 - `close(id)` (synchron): Das Studio ruft es, wenn ein Browser-Tab aktiv wird (Reiter mit `stage`), wenn „Prototyp öffnen“ die Liste zeigt (Reiter mit `panel`), wenn ein Teil `back` meldet und wenn der Anbieter ausgeht, während der Reiter offen ist.
 - Vor dem Laden des Bündels antwortet `tabs()` `unavailable`: Das Studio zeigt keine Reiter der Erweiterung und rechnet neu, sobald es da ist.

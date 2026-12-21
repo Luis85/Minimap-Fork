@@ -82,6 +82,8 @@ Eine Nutzer-Erweiterung ist dasselbe als Paket: `extension.json` trägt die Date
 | Einzel-Haken (`agentDelivery`, `agentProfiles`, `worktreeView`) | Fähigkeiten des Kerns (`src/shared/capabilities/`), Anbieter nach Regel (`chooseProviders`), erweiterungen/26 | Katalog-Test, Typtest der Ergebnisse |
 | Ribbon, Seitenleisten-Listen, Statusleiste, Suchquellen, Tray, `uiCommands`, Follower, Beispieldaten (Ticket 05; die Inbox braucht sie) | Beiträge der Erweiterung, aus der Liste gelesen | Typprüfung wie oben; Probe: Eintrag entfernen ohne fremde Datei (`npm run probe:remove`, CI je Erweiterung, erweiterungen/22) |
 
+Stand erweiterungen/31: Die Assistenten des Studios (`studio-assistants`) sind die erste Kern-Erweiterung mit `uses` auf eine andere Kern-Erweiterung (`design-studio`); ihre vier Routen kommen aus der Liste, `routeAll` behält nur den Workflow-Assistenten und baut den Kern-Dienst `assistants` (`src/main/ipc/routes/assistants.ts`) für beide.
+
 Zusätze nach Spike 02: Disjunktheit Kern gegen Erweiterung per Typ (`Disjoint`), Ableitungen über die Vereinigung distributiv, Befehlsreihenfolge über `before` auch in der Übersicht der Kürzel.
 
 Schwierig, in dieser Reihenfolge: die Kopplung in `compose.ts`, die Inhaltsarten der Felder (an 19 Stellen geschaltet) und der eine Katalogtyp. Sie kommen spät.
