@@ -102,6 +102,11 @@
       { "name": "workflow", "patterns": ["src/main/workflow/**"], "publicFiles": ["src/main/workflow/index.ts"] },
       { "name": "workflows", "patterns": ["src/main/workflows/**"], "publicFiles": ["src/main/workflows/index.ts"] },
       {
+        "name": "pull-requests",
+        "patterns": ["src/main/pull-requests/**"],
+        "publicFiles": ["src/main/pull-requests/index.ts"]
+      },
+      {
         "name": "work-contexts",
         "patterns": ["src/main/work-contexts/**"],
         "publicFiles": ["src/main/work-contexts/index.ts"]
@@ -142,6 +147,7 @@
       { "from": "workflow", "allow": ["agent-inbox", "lifecycle", "page", "workflows"] },
       // Arbeitsstände (M15): nur Ports, kein anderer Ordner.
       { "from": "work-contexts", "allow": [] },
+      { "from": "pull-requests", "allow": ["work-contexts", "workflows"] },
       { "from": "studio", "allow": ["page", "providers"] },
       // Der Systemmonitor schickt seinen Stand über `publish` und endet mit dem Fensterbereich (systemmonitor/01);
       // die Terminals nennen ihm ihre Prozessbäume und wohin „Zeigen“ führt (systemmonitor/02). Sein Messen
@@ -200,6 +206,7 @@
           "workflow",
           "workflows",
           "work-contexts",
+          "pull-requests",
           "page",
           "platform",
           "assembly",
@@ -239,6 +246,7 @@
           "workflow",
           "workflows",
           "work-contexts",
+          "pull-requests",
           "page",
           "git-plugin",
           "platform"

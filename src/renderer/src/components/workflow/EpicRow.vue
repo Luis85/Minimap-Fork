@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { usePrEntry } from '../../composables/use-pr-entry'
 /**
  * Eine Epic-Karte der Übersicht mit ⋯-Knopf und Menü (workflow-board/50, Entscheidung 18):
  * Öffnen, Neue Session in diesem Epic (workflow-board/57), Neues Feature darin, Features zuordnen, Epic bearbeiten, Epic löschen;
@@ -47,6 +48,7 @@ const navigation = useWorkflowNavigationStore()
 const workflowDialogs = useWorkflowDialogsStore()
 const startup = useStartupStore()
 const workflow = useWorkflowBoardStore()
+const prEntry = usePrEntry()
 const t = useMessages()
 const autopilot = useAutopilotSwitch()
 const autopilotState = computed(() => autopilot.epicState(props.card.id))
@@ -64,7 +66,7 @@ const items = computed<MenuItem[]>(() => {
     startBlocked: startup.sessionBlockText,
     place: props.place
   }
-  return toMenuItems(menuEntries(epicMenuCommands, t.value, state, api.host.id), {
+  const entries = toMenuItems(menuEntries(epicMenuCommands, t.value, state, api.host.id), {
     'epic-open': () => navigation.showEpic(id),
     'epic-start-session': () => void workflow.startEpicSession(id),
     'epic-register': () => workflowDialogs.openEpic({ kind: 'register', id }),
@@ -74,6 +76,15 @@ const items = computed<MenuItem[]>(() => {
     'epic-delete': () => workflowDialogs.openEpic({ kind: 'delete', id }),
     'epic-move-up': () => emit('shift', -1),
     'epic-move-down': () => emit('shift', 1)
+  })
+  return prEntry.withEntry(entries, () => {
+    const features = board.features.filter((f) => f.epic === id)
+    return {
+      title: props.card.title,
+      prompt: props.card.title + '\n' + features.map((f) => f.title).join('\n'),
+      links: features.map((f) => ({ kind: 'feature' as const, ref: f.path })),
+      tickets: board.tickets.filter((t) => features.some((f) => f.id === t.feature)).map((t) => t.path)
+    }
   })
 })
 

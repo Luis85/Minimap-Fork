@@ -9,6 +9,7 @@ import type { MainPartsOf, PortsOf } from './define'
 import { gitMain } from './git'
 import { inboxMain } from './inbox'
 import { systemMonitorMain } from './system-monitor'
+import { pullRequestsMain } from './pull-requests'
 import { worktreesMain } from './worktrees'
 
 export const mainPlugins = [
@@ -16,7 +17,8 @@ export const mainPlugins = [
   systemMonitorMain,
   inboxMain,
   canvasMain,
-  worktreesMain
+  worktreesMain,
+  pullRequestsMain
 ] as const satisfies MainPartsOf<CorePlugins>
 
 /** Die Ports, die nur Erweiterungen brauchen; die Adapter baut `app/host-parts.ts` (erweiterungen/05). */
