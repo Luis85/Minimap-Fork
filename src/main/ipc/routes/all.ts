@@ -10,7 +10,7 @@ import type { CheckApprovals, StudioTool } from '../../studio'
 import type { ExplorerWatch, FileSearch, PreviewWatch, TextSearches } from '../../explorer'
 import type { ClaudeReady, ClaudeStatusKeeper, ProviderStatusKeeper } from '../../claude-check'
 import type { AppLanguage } from '../../i18n'
-import type { EnvironmentOpener } from '../../environment'
+import type { EnvironmentFile, EnvironmentOpener } from '../../environment'
 import type { AppData } from '../../ports/app-data'
 import type { ClaudeCli } from '../../ports/claude-cli'
 import type { ClaudeData } from '../../ports/claude-data'
@@ -59,7 +59,7 @@ import { chatTerminal } from './handoff-terminal'
 import { routeNative } from './native'
 import { scheduledChecks } from './native-automation'
 import { routePreview } from './preview'
-import { routeProviders } from './providers'
+import { routeProviderSection } from './provider-routes-parts'
 import type { ProviderRegistry, ProviderPolicy, ProviderPreferencesPort } from '../../providers'
 import { routeRecent } from './recent'
 import { routeWorkContextAreas } from './work-context-areas'
@@ -68,6 +68,7 @@ import { routeSearch } from './search'
 import { routeSessions, type SessionsDependencies } from './sessions'
 import { routeSettings } from './settings'
 import { routeMcpEndpoint } from './mcp-endpoint'
+import { routeEnvironmentFile } from './environment-file'
 import { routeMcpProject } from './mcp-project'
 import { routeSetup } from './setup'
 import { routeStudioAreas } from './studio-areas'
@@ -160,6 +161,8 @@ export interface RouteDependencies extends ImportSources {
   scopes: ConnectionScopes
   /** Was ein Fenster höchstens einmal hat, je Zusammenbau eigens gebaut (architecture/99). */
   explorers: ExplorerWatch
+  /** `ENVIRONMENT.md` je Fenster (ADR 0038). */
+  environmentFile: EnvironmentFile
   previews: PreviewWatch
   images: ImageResources
   searches: FileSearch
@@ -178,6 +181,8 @@ export interface RouteDependencies extends ImportSources {
   policy: ProviderPolicy
   ownership: import('../../providers').SessionOwnership
   preferences: ProviderPreferencesPort
+  /** Zustand und Modelle von Ollama für die Einstellungen (ollama-integration/09); fehlt: „nicht installiert“. */
+  ollama?: import('../../ports/ollama-api').OllamaProbe | undefined
   list: Sessions
   opener: EnvironmentOpener
   language: AppLanguage
@@ -316,16 +321,7 @@ export function routeAll(router: AppRouter, parts: RouteDependencies): Disposabl
         { prepare: (item, draft) => parts.workContexts.gate.prepare(item, draft) },
         { prepare: (item, draft) => parts.workContexts.sourceGate.prepare(item, draft) }
       ),
-      routeProviders(
-        router,
-        parts.providers,
-        registry,
-        scopeOf,
-        parts.policy,
-        parts.preferences,
-        system.dialog,
-        list?.invalidateSessionMetadata
-      ),
+      ...routeProviderSection(router, parts, registry, scopeOf, system.dialog, list?.invalidateSessionMetadata),
       routeNewSession(router, { ...newSessionParts, checkout }),
       routeExplorer(router, {
         host: platform.id,
@@ -405,6 +401,7 @@ export function routeAll(router: AppRouter, parts: RouteDependencies): Disposabl
       routeSettings(router, parts.settings),
       routeMcpEndpoint(router, parts.mcpEndpoint),
       routeMcpProject(router, { files, registry, port: () => parts.settings.get('mcpEndpointPort') }),
+      routeEnvironmentFile(router, { environmentFile: parts.environmentFile, registry }),
       routeRecent(router, appData, files, registry, log),
       ...routeWorkContextAreas(router, parts),
       routeAutopilot(router, parts.autopilot, registry),

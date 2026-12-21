@@ -109,11 +109,13 @@ function freeNames(
 }
 
 /** Ticket (relativ zur Umgebung, ohne Ausbruch) und Feature für den Zweck. */
-const purposeOf = (subject: { ticket?: string | undefined; feature?: string | undefined }) =>
-  worktreePurpose(
-    subject.ticket !== undefined && isRelativeInside(subject.ticket) ? subject.ticket : undefined,
-    subject.feature
-  )
+const purposeOf = (subject: { ticket?: string | undefined; feature?: string | undefined; packageTitle?: string }) =>
+  subject.packageTitle
+    ? { kind: 'package' as const, title: subject.packageTitle }
+    : worktreePurpose(
+        subject.ticket !== undefined && isRelativeInside(subject.ticket) ? subject.ticket : undefined,
+        subject.feature
+      )
 
 /** Was der Dialog zur Wahl eines Worktrees braucht; `ticket` relativ zur Umgebung, `feature` als Ordnername. */
 export async function worktreeForm(
@@ -218,7 +220,7 @@ async function copyTicket(
  */
 export async function createWorktree(
   environmentPath: string,
-  request: Extract<WorktreeRequest, { kind: 'new' }>,
+  request: Extract<WorktreeRequest, { kind: 'new' }> & { packageTitle?: string },
   sources: NewWorktreeSources,
   memory: Pick<WorktreeMemory, 'remember'>,
   signal?: AbortSignal

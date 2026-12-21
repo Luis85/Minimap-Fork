@@ -2,7 +2,7 @@
 title: "Architecture"
 description: "Grenzen, Vertrag zwischen Oberfläche und Hauptprozess, Ports und Adapter, Zusammenbau und die Pläne, die sie ordnen."
 epic: "software-design"
-sessions: ["9e1d43f7-c6ce-42e6-8b0c-8712178a782b"]
+sessions: ["9e1d43f7-c6ce-42e6-8b0c-8712178a782b","30fa093a-2656-43cc-9ae2-ccc42314dbe5","fc04edc7-ae51-482d-8718-b7a33884a3c3","ffbe8b7e-a090-4b74-bc25-5c9fd52d740b","99cc20ae-6fc2-44e2-b41d-d37e909f796d"]
 ---
 
 # Architecture

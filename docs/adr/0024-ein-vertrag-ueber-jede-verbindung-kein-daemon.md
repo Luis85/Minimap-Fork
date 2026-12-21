@@ -64,7 +64,7 @@ PR #49 braucht davon genau eines: Die Haupt-Teile der Nutzer-Erweiterungen laufe
 - `Page` in den Routen wird `Connection`; was ein Fenster braucht, nimmt `WindowConnection` und ist im Vertrag `window`. Der Übersetzer zeigt jede Route, die mehr annimmt, als sie bekommt.
 - Ein neuer Eintrag im Vertrag ist für andere Clients gesperrt, bis er `clients` nennt. Die Sperre ist die Vorgabe.
 - Der lokale Client (Socket mit Token) wird nur gebaut, wenn das Grilling der CLI ([the-minimap-cli](../../.scratch/the-minimap-cli/spec.md)) einen Live-Zugriff auf die laufende App will. Bis dahin höchstens als Schalter im Entwicklungsbuild für `dev:web`.
-- `always-on-agents/09` (Autopilot ohne Fenster) löst der Tray aus ADR 0025: Ein verborgenes Fenster zählt als offener Ordner; Sessions, die der Autopilot startet, gehören weiter Claude Code.
+- `autopilot-ohne-fenster/01` (Autopilot ohne Fenster) löst der Tray aus ADR 0025: Ein verborgenes Fenster zählt als offener Ordner; Sessions, die der Autopilot startet, gehören weiter Claude Code.
 
 **Grilling vom 15. Dezember 2026.** Alle Vorschläge angenommen:
 

@@ -2,7 +2,7 @@
 /**
  * Der Dialog „Autopilot“ (always-on-agents/08, Spec Abschnitt „Dialog
  * ‚Autopilot‘“, Q32–Q37, Q39), nach dem Clickdummy
- * `.scratch/always-on-agents/prototype/autopilot/`. Untertitel mit derselben
+ * `.scratch/autopilot-dialog/prototype/autopilot/`. Untertitel mit derselben
  * Formel wie der Knopf, darunter die Tickets.
  *
  * Der Fuß: „Einschalten“, „Ausschalten“ und „Fortsetzen“ wirken sofort (Q39).

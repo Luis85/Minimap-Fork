@@ -10,6 +10,8 @@ export const settingsPage = {
   groups: {
     general: 'Allgemein',
     documents: 'Dokumente',
+    /** `ENVIRONMENT.md` des offenen Ordners (ADR 0038). */
+    'environment-file': 'Ordner',
     providers: providerSettings.title,
     inbox: 'Inbox',
     autopilot: 'Autopilot',
@@ -23,8 +25,11 @@ export const settingsPage = {
   sections: {
     general: 'Allgemein',
     documents: 'Dokumente',
+    'environment-file': 'Ordner',
     providers: 'Vorgaben',
     connections: 'Verbindungen und Diagnose',
+    /** Der Eintrag Ollama (ollama-integration/09, G23). */
+    ollama: providerSettings.ollama,
     'inbox-messages': 'Nachrichten',
     'inbox-execution': 'Ausführung',
     'inbox-communication': 'Kommunikation',
