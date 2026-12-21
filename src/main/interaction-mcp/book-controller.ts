@@ -257,6 +257,8 @@ export function createBookController(parts: BookControllerParts, keeping: BookKe
     if ('reason' in interaction) return interaction
     const page = readEvents(interaction, input.afterSequence, input.ackThrough)
     if ('reason' in page) return page
+    // Holt der Agent die Antwort selbst ab, gilt sie wie im offenen Warten als beantwortet (Q94).
+    if (page.events.length > 0) waits.announcer(ownerOf(caller))('answered', interaction)
     if (page.interaction !== interaction) {
       const acked = keeping.acknowledge(interaction, page.acknowledged)
       if ('reason' in acked) return kept(acked)
