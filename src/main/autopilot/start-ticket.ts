@@ -31,7 +31,8 @@ import { promptForWorktree } from '../../shared/git/worktree-agent'
 import type { PrepareResult } from '../../shared/git/worktree-preparation'
 import { gitFolder } from '../../shared/git/worktrees'
 import type { Language } from '../../shared/i18n'
-import { catalogueTexts, type PromptTextOf } from '../../shared/prompts/text-of'
+import { catalogueTexts } from '../../shared/prompts/text-of'
+import type { PromptTextId } from '../../shared/prompts/texts/ids'
 import type { WorktreeForm } from '../../shared/new-session'
 import { pathPlatformFor, sameFolder } from '../../shared/path-containment'
 import { canStartSession, columnOf, inTriage, sessionMove } from '../../shared/workflow/board'
@@ -61,8 +62,11 @@ import { ticketTurn, type TicketTurns } from './ticket-turn'
 export interface UnattendedStartDependencies extends NewSessionDependencies, TicketTurns {
   /** Verknüpfungen auch beim erneuten Start und nach der Vorbereitung prüfen. */
   ticketAvailable?: (root: AbsolutePath, ticket: Ticket, verify?: () => Promise<boolean>) => Promise<boolean>
-  /** Die wirksamen Prompttexte für Bausteine der Vorlage (cli-aufrufe/23); fehlt: die Vorgaben der Sprache. */
-  promptTexts?: (language: Language) => PromptTextOf
+  /**
+   * Der Dienst der Prompttexte (`createPrompts`) für Bausteine der Vorlage, mit den Abweichungen der Einstellungen
+   * (cli-aufrufe/23); fehlt er: die Vorgaben der Sprache.
+   */
+  prompts?: { filled(id: PromptTextId, language: Language): string }
   /** Dieselbe Schreibreservierung wie im nativen Chat, vor der Vorbereitung und bis zur Verknüpfung. */
   claimAutomationFolder?: (root: AbsolutePath, cwd: AbsolutePath) => Promise<Disposable | undefined>
   /** Dazu, was ein Start ohne Dialog vom Worktree des Tickets wissen muss. */
@@ -222,15 +226,16 @@ async function planStart(
   }
 }
 
-/** Die gefüllte Vorlage; Bausteine mit den wirksamen Prompttexten, ohne Quelle die Vorgaben (cli-aufrufe/23). */
+/** Die gefüllte Vorlage; Bausteine aus dem Dienst der Prompttexte in der Sprache des Starts (cli-aufrufe/23). */
 function filledPrompt(
-  { promptTexts = catalogueTexts }: Pick<UnattendedStartDependencies, 'promptTexts'>,
+  { prompts }: Pick<UnattendedStartDependencies, 'prompts'>,
   text: string,
   subject: PromptSubject,
   config: WorkflowConfig,
   language: Language
 ): string {
-  return fillPrompt(text, subject, config, language, promptTexts(language))
+  const texts = prompts ? (id: PromptTextId) => prompts.filled(id, language) : catalogueTexts(language)
+  return fillPrompt(text, subject, config, language, texts)
 }
 
 /**

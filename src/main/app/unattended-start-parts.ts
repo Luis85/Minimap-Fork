@@ -16,18 +16,19 @@ import type { ClaudeData } from '../ports/claude-data'
 import type { HostPlatform } from '../ports/host-platform'
 import type { WindowRegistry } from '../ports/window-registry'
 import { localTemplates, readTemplateLists, workflowConfigOf } from '../workflow'
-import { readPromptTexts } from '../prompts/read-texts'
 
 /** Was der Start ohne Klick vom Zusammenbau bekommt: die Teile des Starts aus dem Dialog und mehr. */
 export interface UnattendedStartParts extends Omit<
   UnattendedStartDependencies,
-  'workflowConfigOf' | 'templatesOf' | 'language' | 'ownerOf' | 'autoModeHidden' | 'platform' | 'data' | 'promptTexts'
+  'workflowConfigOf' | 'templatesOf' | 'language' | 'ownerOf' | 'autoModeHidden' | 'platform' | 'data' | 'prompts'
 > {
   platform: UnattendedStartDependencies['platform'] & Pick<HostPlatform, 'shellVariables'>
   data: UnattendedStartDependencies['data'] & Pick<ClaudeData, 'autoModeHidden' | 'settingsVariables'>
   appData: AppData
   appFiles: Pick<AppFiles, 'file'>
   registry: Pick<WindowRegistry, 'environmentPages'>
+  /** Der eine Dienst der Prompttexte (cli-aufrufe/17): Bausteine der Vorlage mit den Abweichungen (23). */
+  prompts: NonNullable<UnattendedStartDependencies['prompts']>
   /** Merkt die Session als „automatisch“ (`markAutomatic` der Sessions-Daten); wirft nie. */
   markAutomatic(sessionId: SessionId): void
 }
@@ -46,8 +47,6 @@ export function unattendedStartOf({
     workflowConfigOf: (environmentPath) => workflowConfigOf({ appData, files }, environmentPath),
     templatesOf: (environmentPath) => readTemplateLists(files, environmentPath, localTemplates({ appFiles })),
     language: processLanguage,
-    // Frisch gelesen: Den Dienst der Prompttexte bekommt der Zusammenbau hier nicht (cli-aufrufe/23).
-    promptTexts: (language) => readPromptTexts(appData, language),
     ownerOf: (environmentPath) =>
       registry.environmentPages().find(({ environment }) => sameFolder(environment.path, environmentPath, pathPlatform))
         ?.page,

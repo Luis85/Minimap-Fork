@@ -1,12 +1,13 @@
 /**
- * Der Start ohne Klick nimmt Bausteine der Vorlage mit den wirksamen Prompttexten (cli-aufrufe/23): ein
- * überschriebener Baustein wirkt auch in den Vorlagen des Autopiloten.
+ * Der Start ohne Klick nimmt Bausteine der Vorlage aus dem einen Dienst der Prompttexte (cli-aufrufe/23): ein
+ * überschriebener Baustein wirkt auch in den Vorlagen des Autopiloten, in der Sprache des Starts.
  */
 import { expect, it, vi } from 'vitest'
 import { startTicketUnattended } from '@src/main/autopilot/start-ticket'
+import { createPrompts } from '@src/main/prompts'
 import type { ClaudeProcess } from '@src/main/ports/claude-cli'
-import { catalogueTexts } from '@src/shared/prompts/text-of'
-import type { PromptTextId } from '@src/shared/prompts/texts/ids'
+import { PROMPT_CATALOGUE } from '@src/shared/prompts/catalogue'
+import { fakeAppData } from '@tests/fakes/app-data'
 import {
   environment,
   launchOf,
@@ -20,19 +21,21 @@ import {
 
 useStartWorld()
 
-it('setzt einen überschriebenen Baustein in die Vorlage des Autopiloten ein', async () => {
+const base = PROMPT_CATALOGUE.texts.de['block.autopilot-worktree']
+const stored = { texts: { 'block.autopilot-worktree': { de: { text: 'Arbeite allein im Worktree.', base } } } }
+
+it('setzt einen im Dienst überschriebenen Baustein in die Vorlage des Autopiloten ein', async () => {
   await put(environment, TICKET, ticketText('task'))
   const runClaude = vi.fn<ClaudeProcess['runClaude']>(started)
   const { deps } = startDependencies(runClaude)
-  const languages: string[] = []
-  const promptTexts = (language: 'de' | 'en') => {
-    languages.push(language)
-    const own = catalogueTexts(language)
-    return (id: PromptTextId) => (id === 'block.autopilot-worktree' ? 'Arbeite allein im Worktree.' : own(id))
-  }
-  await startTicketUnattended({ ...deps, language: () => 'de', promptTexts }, environment, TICKET)
+  // Die App steht auf Englisch; der Start fragt den Dienst in seiner eigenen Sprache.
+  const prompts = createPrompts({
+    appData: fakeAppData({ readChecked: () => ({ ok: true, value: stored }) }),
+    language: () => 'en',
+    log: { info: vi.fn(), warn: vi.fn() }
+  })
+  await startTicketUnattended({ ...deps, language: () => 'de', prompts }, environment, TICKET)
   const { prompt } = launchOf(runClaude)
-  expect(languages).toEqual(['de'])
   expect(prompt).toContain('\n\nArbeite allein im Worktree.\n\n')
   expect(prompt).not.toContain('Du arbeitest ohne mich')
   expect(prompt).not.toContain('{{baustein:')

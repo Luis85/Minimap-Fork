@@ -296,6 +296,7 @@ function build(parts: AppParts, shell: AppShell<AppIpcEvent>, failure: StartFail
         terminalAllowed: policy.automation,
         nativeFolders,
         gitCli,
+        prompts,
         changed: tray.refresh
       },
       { board, sessions, nativeSessions, worktrees: { ...worktrees, prepare: preparation.prepare } },
