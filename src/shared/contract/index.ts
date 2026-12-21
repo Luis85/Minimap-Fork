@@ -28,6 +28,7 @@ import { native } from './native'
 import { extensions } from './extensions'
 import { preview } from './preview'
 import { providers } from './providers'
+import { outsideImport } from './outside-import'
 import { recent } from './recent'
 import { search } from './search'
 import { sessions } from './sessions'
@@ -82,6 +83,7 @@ export const contract = {
   studioHandoffs,
   studioCheck,
   autopilot,
+  outsideImport,
   recent,
   monitor
 }

@@ -38,6 +38,7 @@ export const sidebar: SidebarMessages = {
   },
   /** Das Ribbon links der Seitenleiste (app-rahmen/65): Bereiche, Einstellungen, Ein- und Ausklappen. */
   ribbon: {
+    imports: 'Import & Sync',
     label: 'Areas',
     areaLabel: (name: string, count: string) => `${name}, ${count}`,
     areas: {

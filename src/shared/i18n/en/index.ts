@@ -41,6 +41,7 @@ import { sessionDialogs } from './sessionDialogs'
 import { setup } from './setup'
 import { settingsPage } from './settings-page'
 import { sessionFilters } from './session-filters'
+import { outsideImport } from './outside-import'
 import { sidebar } from './sidebar'
 import { start } from './start'
 import { studio } from './studio'
@@ -110,6 +111,7 @@ export const en: Messages = {
   workflows,
   workspace,
   setup,
+  outsideImport,
   sidebar,
   settingsPage,
   sessionFilters,

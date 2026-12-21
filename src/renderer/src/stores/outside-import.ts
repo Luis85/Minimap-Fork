@@ -1,0 +1,84 @@
+import { defineStore } from 'pinia'
+import { createRows, type PlanRow } from '../outside-import/plan'
+import { ref, watch, toRaw } from 'vue'
+import { defaultImportOptions, type ImportReason, type ImportResult } from '../../../shared/outside-import'
+import { api } from '../app/api'
+export const useImportStore = defineStore('outside-import', () => {
+  const options = ref(defaultImportOptions())
+  const source = ref<{ token: string; sources: string[] }>()
+  const reason = ref<ImportReason>()
+  const busy = ref(false)
+  async function request<T>(operation: Promise<ImportResult<T>>) {
+    try {
+      const result = await operation
+      if ('value' in result) return result.value
+      reason.value = result.reason
+    } catch {
+      reason.value = 'io'
+    }
+    return undefined
+  }
+  async function select(
+    kind: 'files' | 'folders' | 'paths' | 'repeat',
+    paths: string[] = [],
+    target?: string,
+    id = ''
+  ) {
+    if (busy.value) return
+    busy.value = true
+    reason.value = undefined
+    const selection = await request(api.outsideImport.select({ kind, paths, id }))
+    if (selection) {
+      source.value = selection
+      if (target !== undefined) options.value.target = target
+    }
+    busy.value = false
+    return selection
+  }
+  const scanId = ref('')
+  const rows = ref<PlanRow[]>([])
+  const scanning = ref(false)
+  const partial = ref(false)
+  let generation = 0
+  function clear() {
+    generation++
+    if (scanId.value) void request(api.outsideImport.control({ id: scanId.value, action: 'discard' }))
+    scanId.value = ''
+    rows.value = []
+    partial.value = false
+    scanning.value = false
+  }
+  watch([options, source], clear, { deep: true, flush: 'sync' })
+  async function preview() {
+    if (!source.value || busy.value) return
+    clear()
+    reason.value = undefined
+    scanning.value = true
+    const current = generation
+    const id = await request(api.outsideImport.scan({ token: source.value.token, options: toRaw(options.value) }))
+    if (current !== generation) {
+      if (id) void request(api.outsideImport.control({ id, action: 'discard' }))
+      return
+    }
+    if (id) {
+      scanId.value = id
+      await readPages(id)
+    }
+    if (current === generation) scanning.value = false
+  }
+  async function readPages(id: string) {
+    while (scanId.value === id) {
+      const page = await request(api.outsideImport.page({ id, offset: rows.value.length }))
+      if (scanId.value !== id) return
+      if (!page) {
+        clear()
+        return
+      }
+      partial.value ||= page.partial
+      rows.value.push(...createRows(page.items, options.value.conflict))
+      if (page.done) return
+      await new Promise((resolve) => setTimeout(resolve, page.items.length ? 0 : 80))
+    }
+  }
+  return { scanId, rows, partial, scanning, clear, preview, options, source, reason, busy, select, request }
+})
