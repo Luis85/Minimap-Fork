@@ -18,7 +18,7 @@
  */
 import type { AbsolutePath, SessionId } from '../../shared/brands'
 import type { ApprovalEnd, CheckScope } from '../../shared/studio/check-tab'
-import { devViewId, type DevInput, type DevTool, type DevView } from '../../shared/studio/dev-browser'
+import { devViewId, type DevCall, type DevInput, type DevTool, type DevView } from '../../shared/studio/dev-browser'
 import type { StudioRefusal } from '../../shared/studio/studio-refusal'
 import type { DevFeedback } from './dev-feedback'
 import { versionKey, type DevVersions } from './dev-versions'
@@ -175,14 +175,18 @@ export function createDevBrowser(parts: DevBrowserParts) {
   return {
     /** Ein Werkzeug des Dev-Browsers nach allen Prüfungen der Identität am Gateway. */
     call(grant: Bound, tool: DevTool, input: DevInput<DevTool>): Promise<Answer> {
-      if (tool === 'open_dev_browser') return open(grant, input)
-      if (tool === 'dev_feedback') return feedback(grant, input as DevInput<'dev_feedback'>)
-      if (tool === 'dev_status')
-        return Promise.resolve({ ok: true, result: { views: ownOf(grant.id).map(([, binding]) => viewOf(binding)) } })
-      return Promise.resolve({
-        ok: true,
-        result: { closed: close(grant.id, 'view' in input ? input.view : undefined) }
-      })
+      // Das Gateway prüfte die Eingabe gegen das Schema genau dieses Werkzeugs: Werkzeug und Eingabe gehören zusammen.
+      const call = { tool, input } as DevCall
+      switch (call.tool) {
+        case 'open_dev_browser':
+          return open(grant, call.input)
+        case 'dev_feedback':
+          return feedback(grant, call.input)
+        case 'dev_status':
+          return Promise.resolve({ ok: true, result: { views: ownOf(grant.id).map(([, binding]) => viewOf(binding)) } })
+        case 'dev_close':
+          return Promise.resolve({ ok: true, result: { closed: close(grant.id, call.input.view) } })
+      }
     },
     /**
      * Die zuletzt gültig geprüfte Fassung des Prototyps unter diesem Grant, nur mit Bindung: Ohne `open_dev_browser`
