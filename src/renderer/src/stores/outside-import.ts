@@ -3,6 +3,7 @@ import { decisions, createRows, type PlanRow } from '../outside-import/plan'
 import { computed, shallowRef, onScopeDispose, ref, watch, toRaw } from 'vue'
 import {
   defaultImportOptions,
+  type ImportRun,
   type ImportState,
   type ImportReason,
   type ImportResult
@@ -34,6 +35,7 @@ export const useImportStore = defineStore('outside-import', () => {
     reason.value = undefined
     const selection = await request(api.outsideImport.select({ kind, paths, id }))
     if (selection) {
+      history.value = false
       source.value = selection
       if (target !== undefined) options.value.target = target
     }
@@ -126,7 +128,34 @@ export const useImportStore = defineStore('outside-import', () => {
     await refresh()
     busy.value = false
   }
+  const history = ref(false)
+  const focusRun = ref<string>()
+  const origins = computed(() => {
+    const map = new Map<string, { id: string; source: string }>()
+    for (const run of state.value?.runs ?? []) {
+      for (const item of run.items) {
+        if (item.status === 'copied' && !map.has(item.target)) map.set(item.target, { id: run.id, source: item.source })
+      }
+    }
+    return map
+  })
+  const shown = computed(() => {
+    const runs = state.value?.runs ?? []
+    if (!history.value) return runs.filter((run, index) => index === 0 || run.status === 'running')
+    return focusRun.value ? runs.filter((run) => run.id === focusRun.value) : runs
+  })
+  async function repeat(run: ImportRun) {
+    if (await select('repeat', [], undefined, run.id)) {
+      options.value = structuredClone(run.options)
+      await preview()
+    }
+  }
   return {
+    history,
+    origins,
+    focusRun,
+    shown,
+    repeat,
     state,
     pending,
     refresh,

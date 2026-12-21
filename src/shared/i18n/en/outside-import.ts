@@ -1,4 +1,11 @@
 export const outsideImport = {
+  importHere: 'Import here…',
+  origin: 'Show origin',
+  imported: 'Imported',
+  empty: 'No imports yet.',
+  details: 'Show files',
+  more: 'Show more',
+  repeat: 'Import again',
   start: 'Start import',
   resolve: 'Resolve conflicts first.',
   status: {

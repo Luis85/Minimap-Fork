@@ -18,9 +18,28 @@ onMounted(() => heading.value?.focus({ preventScroll: true }))
   <main class="imports" @dragover="drop.over" @drop="drop.receive($event)" @paste="drop.receive($event)">
     <section>
       <h1 ref="heading" tabindex="-1">{{ t.title }}</h1>
+      <nav class="actions">
+        <button type="button" class="button" :aria-pressed="!store.history" @click="store.history = false">
+          {{ t.overview }}
+        </button>
+        <button
+          type="button"
+          data-import="history"
+          class="button"
+          :aria-pressed="store.history"
+          @click="
+            store.history = true;
+            store.focusRun = undefined;
+            store.refresh()
+          "
+        >
+          {{ t.history }}
+        </button>
+      </nav>
+      <p v-if="store.history && !store.shown.length">{{ t.empty }}</p>
       <p v-if="store.reason" role="alert">{{ t.reason[store.reason] }}</p>
-      <ImportReport v-for="run in store.state?.runs.slice(0, 1)" :key="run.id" :run="run" />
-      <fieldset :disabled="store.busy">
+      <ImportReport v-for="run in store.shown" :key="run.id" :run="run" />
+      <fieldset v-if="!store.history" :disabled="store.busy">
         <div class="sources">
           <div class="actions">
             <button type="button" class="button" data-import="files" @click="store.select('files')">
@@ -119,6 +138,13 @@ details .field {
   border: 1px dashed var(--line-strong);
   border-radius: var(--radius-m);
   background: var(--inset);
+}
+nav {
+  margin-bottom: 20px;
+}
+nav [aria-pressed='true'] {
+  background: var(--selected);
+  color: var(--accent);
 }
 .actions {
   display: flex;

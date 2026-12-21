@@ -80,6 +80,7 @@ export const explorer = {
       path: entry,
       canInsert: v.boolean(),
       insertTitle: v.optional(v.pipe(v.string(), v.maxLength(MAX_INSERT_TITLE))),
+      imported: v.optional(v.boolean()),
       canOpenBeside: v.boolean(),
       reload: v.optional(v.boolean()),
       paneLocked: v.optional(v.boolean()),
@@ -105,6 +106,8 @@ export const explorer = {
   /** „Terminal hier öffnen“ an einem Ordner (terminal/46): sein Pfad relativ zur Umgebung. */
   terminalChosen: event('explorer.terminal-chosen', v.string()),
   /** „Im Studio öffnen“ an einer HTML-Datei (design-studio/08): ihr Pfad relativ zur Umgebung. */
+  importChosen: event('explorer.import-chosen', v.string()),
+  originChosen: event('explorer.origin-chosen', v.string()),
   studioChosen: event('explorer.studio-chosen', v.string()),
   /** „Löschen …“ im Menü: Was gelöscht wird und die Rückfrage dazu bestimmt die Oberfläche. */
   deleteChosen: event('explorer.delete-chosen', v.string()),
