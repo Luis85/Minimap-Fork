@@ -1,3 +1,4 @@
+import { jsonWorkflows } from '@src/main/adapters/app-data/workflow-profile'
 import { isRecord } from '@src/shared/util/as-object'
 import { mkdtemp, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
@@ -87,7 +88,7 @@ function setup() {
   const remove = vi.fn(async () => true)
   const parts = {
     git: gitWorkflow(cli),
-    data,
+    data: jsonWorkflows(data),
     create,
     remove,
     real: async (path: string) => path,

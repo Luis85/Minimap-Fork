@@ -1,3 +1,4 @@
+import { jsonWindowProfile } from '@src/main/adapters/app-data/window-profile'
 import { describe, expect, it, vi } from 'vitest'
 import { browser } from '@src/shared/contract/browser'
 import { createBrowserStudio, createSourceResolver } from '@src/main/browser'
@@ -51,7 +52,7 @@ function setup(options: Parameters<typeof fakeBrowserHost>[0] = {}) {
   const studio = createBrowserStudio({
     host,
     captureStore,
-    appData,
+    tabStore: jsonWindowProfile(appData, { error: vi.fn() }).tabs,
     scopeOf: scopes.scopeOf,
     log: { error: vi.fn() },
     watcher,

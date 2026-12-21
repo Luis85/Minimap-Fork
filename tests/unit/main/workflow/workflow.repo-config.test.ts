@@ -1,3 +1,4 @@
+import { jsonBoardConfig } from '@src/main/adapters/app-data/board-config'
 import { mkdir, readFile, readdir, rm, symlink } from 'node:fs/promises'
 import { join } from 'node:path'
 import * as v from 'valibot'
@@ -6,7 +7,7 @@ import { workflow } from '@src/shared/contract/workflow'
 import { normalizeConfig } from '@src/shared/workflow/config'
 import { environmentFiles } from '@src/main/adapters/node-files/text-files'
 import { createAppData } from '@src/main/adapters/app-data'
-import type { AppData } from '@src/main/ports/app-data'
+import type { BoardConfig } from '@src/main/ports/board-config'
 import { saveWorkflowConfig, workflowDefaults } from '@src/main/workflow/config-store'
 import { readRepoConfig, workflowConfigState, writeRepoConfig } from '@src/main/workflow/repo-config'
 import { repoConfigText } from '@src/shared/workflow/repo-config'
@@ -15,7 +16,7 @@ import { config, counter, environment, put, temp, useWorkflowEnvironment } from 
 useWorkflowEnvironment()
 
 describe('Konfiguration im Repository (workflow-board/41)', () => {
-  const local = (): AppData => createAppData((name) => join(temp, `local-${counter}`, name))
+  const local = (): BoardConfig => jsonBoardConfig(createAppData((name) => join(temp, `local-${counter}`, name)))
 
   it('gilt ohne Datei unverändert lokal', async () => {
     saveWorkflowConfig(local(), environment, { ...config, root: 'docs' }, 'de')

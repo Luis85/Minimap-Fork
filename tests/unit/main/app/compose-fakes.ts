@@ -1,3 +1,4 @@
+import { jsonProfile } from '@src/main/adapters/app-data/profile'
 /**
  * Ersatzteile für die Tests des Zusammenbaus unter `tests/unit/main/app/compose*.test.ts`
  * (architecture/64): Hülle, Fenster, Menüs, Aufzeichnung, PTY und Plattform als Attrappen.
@@ -258,7 +259,10 @@ export function parts(id: PlatformId = 'linux') {
     gitCli: fakeGitCli(),
     setupShell: fakeSetupShell(),
     captureStore: () => fakeCaptureStore(),
-    appData: createAppData,
+    profile(file, log, paths) {
+      const appData = createAppData(file, log)
+      return { appData, ...jsonProfile(appData, log, paths) }
+    },
     workContexts: () => memoryWorkContextStore(),
     eventJournal: () => memoryJournal(),
     mcpEndpoint: () => ({ http: fakeMcpHttpHost(), tokenFile: memoryTokenFile() }),

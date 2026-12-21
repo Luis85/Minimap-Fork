@@ -1,3 +1,4 @@
+import { jsonBoardConfig } from '@src/main/adapters/app-data/board-config'
 /**
  * Die Routen der Ansicht „Kosten“ (kosten/06): Stand für den Ordner des
  * Fensters, Abo mit Sammelzeit (höchstens etwa ein Stand je Sekunde, nur bei
@@ -77,6 +78,7 @@ function setUp({
       }
     },
     appData: memoryAppData().appData,
+    boardConfig: jsonBoardConfig(memoryAppData().appData),
     files,
     watcher,
     platform: { id: 'linux', machineName: () => 'Luis-Laptop.local' },

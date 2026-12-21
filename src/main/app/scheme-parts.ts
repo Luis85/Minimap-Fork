@@ -12,7 +12,7 @@ import type { AppParts } from './app-parts'
 import { createExtensionDevelopment } from '../ipc/plugins/extension-development'
 import { createUserExtensions, type UserExtensions } from '../ipc/plugins/user-extensions'
 import { IMAGE_SCHEME, type ImageResources } from '../page/image-resources'
-import type { AppData } from '../ports/app-data'
+import type { SupplementaryData } from '../ports/supplementary-data'
 import type { AppShell } from '../ports/app-shell'
 import type { Disposable } from '../ports/disposable'
 import type { EnvironmentFiles } from '../ports/environment-files'
@@ -26,7 +26,7 @@ import type { EnvironmentFiles } from '../ports/environment-files'
 export function schemeParts(
   files: EnvironmentFiles,
   appFiles: Pick<AppFiles, 'file' | 'info'>,
-  appData: Pick<AppData, 'read' | 'setKey'>,
+  appData: Pick<SupplementaryData, 'read' | 'setKey'>,
   parts: Pick<AppParts, 'extensionHost' | 'platform'>
 ): { previewTickets: PreviewTickets; userExtensions: UserExtensions } {
   const platform = pathPlatformFor(parts.platform.id)

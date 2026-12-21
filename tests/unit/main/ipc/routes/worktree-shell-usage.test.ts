@@ -1,3 +1,4 @@
+import { jsonWorktrees } from '@src/main/adapters/app-data/worktree-profile'
 import { describe, expect, it, vi } from 'vitest'
 import { createBranchWatch, createCheckoutWatch, createWorktrees, createPrepareAgain } from '@src/main/git'
 import { routeGit } from '@src/main/ipc/plugins/git/routes/git'
@@ -66,10 +67,10 @@ function world({ startedAtOnce = true } = {}) {
     cli,
     files: gitFiles,
     platform: 'posix',
-    appData: {
+    worktreeProfile: jsonWorktrees({
       ...fakeAppData(),
       read: () => ({ [repo]: { [listedFolder]: { commitsOn: 'thema' }, [sibling]: { commitsOn: 'anderes' } } })
-    },
+    }),
     log,
     rootsChanged: vi.fn()
   })

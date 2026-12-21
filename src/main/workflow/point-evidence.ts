@@ -16,7 +16,7 @@ import { sniffImageType, imageTypeOfPath, TICKET_ASSETS } from '../../shared/wor
 import { relativePath } from '../../shared/workflow/paths'
 import { ticketTarget } from '../../shared/workflow/write-plan'
 import { asObject } from '../../shared/util/as-object'
-import { APP_FILES, type AppData } from '../ports/app-data'
+import { supplementaryFiles, type SupplementaryData } from '../ports/supplementary-data'
 import type { EnvironmentFiles } from '../ports/environment-files'
 import type { BoardState } from './board'
 import { copyOfTicket } from './worktree-board'
@@ -25,7 +25,7 @@ const failed = { reason: 'failed' } as const
 const invalid = { reason: 'invalid' } as const
 const missing = { reason: 'missing' } as const
 const changed = { reason: 'changed' } as const
-const file = APP_FILES.pointEvidence
+const file = supplementaryFiles.pointEvidence
 interface Folder {
   base: AbsolutePath
   dir: EntryPath
@@ -90,7 +90,7 @@ function patch(entries: PointEvidence[], input: EvidenceChange, asset?: PointAss
 }
 
 export function createPointEvidence(
-  data: AppData,
+  data: SupplementaryData,
   files: EnvironmentFiles,
   state: Pick<BoardState, 'worktreesOf'>,
   environment: AbsolutePath,

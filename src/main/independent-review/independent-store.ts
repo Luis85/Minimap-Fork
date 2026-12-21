@@ -8,9 +8,9 @@ import type { AbsolutePath } from '../../shared/brands'
 import { asObject } from '../../shared/util/as-object'
 import { parsedJson } from '../../shared/workflow/repo-config'
 import { independentReport, type IndependentSwitch } from '../../shared/workflow/independent-review'
-import { APP_FILES, type AppData } from '../ports/app-data'
+import { supplementaryFiles, type SupplementaryData } from '../ports/supplementary-data'
 
-const file = APP_FILES.independentReviews
+const file = supplementaryFiles.independentReviews
 /** So lange bleibt ein Eintrag ohne neuen Lauf erhalten. */
 export const KEEP_DAYS = 90
 /** Ein Widerruf greift spätestens nach dieser Zeit, auch mitten im Strom der Ausgabe. */
@@ -44,7 +44,7 @@ function pruned(current: unknown, key: string, value: ReviewEntry, now: number) 
   return { ...Object.fromEntries(kept), [key]: value }
 }
 
-export function createIndependentStore(appData: AppData, now = Date.now) {
+export function createIndependentStore(appData: SupplementaryData, now = Date.now) {
   const switches = new Map<AbsolutePath, { on: boolean; at: number }>()
 
   function readSwitch(root: AbsolutePath) {

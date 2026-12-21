@@ -25,7 +25,7 @@ import { MANIFEST_BYTES, MANIFEST_FILE } from '../../../shared/extension-api/man
 import { containsPath, samePath, type PathPlatform } from '../../../shared/path-containment'
 import { CLI_NAME } from '../../../shared/plugins/define'
 import { pathRulesFor } from '../../platform'
-import { APP_FILES, type AppData } from '../../ports/app-data'
+import { supplementaryFiles, type SupplementaryData } from '../../ports/supplementary-data'
 import type { EnvironmentFiles } from '../../ports/environment-files'
 import type { SaveResult } from './extension-trust'
 
@@ -53,7 +53,7 @@ export interface ExtensionDevelopment {
 }
 
 interface Options {
-  data: Pick<AppData, 'read' | 'setKey'>
+  data: Pick<SupplementaryData, 'read' | 'setKey'>
   /** Liest `extension.json` im gewählten Ordner (wie der Lader, mit dem Ordner als Umgebung). */
   files: Pick<EnvironmentFiles, 'readText'>
   /** `userData/extensions`: Ordner der Erweiterungen der Nutzerdaten. */
@@ -80,7 +80,7 @@ export function createExtensionDevelopment({ data, files, userFolder, platform }
   function state(): DevelopmentState {
     let read: unknown
     try {
-      read = data.read(APP_FILES.extensionDevelopment)
+      read = data.read(supplementaryFiles.extensionDevelopment)
     } catch {
       // Nicht lesbar heißt aus.
       return { on: false }
@@ -93,8 +93,8 @@ export function createExtensionDevelopment({ data, files, userFolder, platform }
 
   function save(next: DevelopmentState): SaveResult {
     try {
-      data.setKey(APP_FILES.extensionDevelopment, 'on', next.on)
-      data.setKey(APP_FILES.extensionDevelopment, 'folder', next.folder)
+      data.setKey(supplementaryFiles.extensionDevelopment, 'on', next.on)
+      data.setKey(supplementaryFiles.extensionDevelopment, 'folder', next.folder)
       return { saved: true }
     } catch {
       return { reason: 'failed' }

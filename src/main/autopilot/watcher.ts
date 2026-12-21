@@ -59,8 +59,7 @@ import { follow, type Follower } from '../../shared/util/follow'
 import type { WorkflowConfig, WorkflowSnapshot } from '../../shared/workflow/model'
 import type { Logger } from '../ports/logger'
 import type { Connection } from '../ports/connection'
-import type { AutopilotStore } from './autopilot-store'
-import type { RunsStore } from './runs-store'
+import type { AutopilotProfile } from '../ports/autopilot-profile'
 
 /** So lange sammelt der Wächter Meldungen, bevor er liest. */
 const COLLECT_MS = 150
@@ -69,9 +68,9 @@ const COLLECT_MS = 150
 export interface AutopilotDependencies {
   /** Der Start ohne Klick (always-on-agents/03). */
   start(environmentPath: AbsolutePath, ticket: string, settings: TicketStartSettings): Promise<UnattendedStartOutcome>
-  store: AutopilotStore
+  store: AutopilotProfile['store']
   /** Der Verlauf der Läufe (always-on-agents/07). */
-  runs: RunsStore
+  runs: AutopilotProfile['runs']
   workflowConfigOf(environmentPath: AbsolutePath): Promise<WorkflowConfig>
   /** Der Stand des Boards mit den geltenden Fassungen aus den Worktrees, wie die Fenster ihn bekommen. */
   boardOf(environmentPath: AbsolutePath, root: string): Promise<WorkflowSnapshot>
@@ -476,7 +475,7 @@ export function createAutopilot(deps: AutopilotDependencies) {
     configOf: (environmentPath: AbsolutePath): AutopilotConfig => store.config(environmentPath),
     /** Dialog und Abschnitt Autopilot (app-rahmen/89): speichert, der Wächter liest neu und holt danach. */
     saveConfig(environmentPath: AbsolutePath, config: AutopilotConfig): void {
-      store.saveConfig(environmentPath, config)
+      if (store.saveConfig(environmentPath, config)) return
       const folder = folders.get(keyOf(environmentPath))
       if (folder) folder.on = config.on
       read(environmentPath)

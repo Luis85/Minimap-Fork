@@ -1,3 +1,4 @@
+import { jsonWorkflows } from '@src/main/adapters/app-data/workflow-profile'
 import { afterEach, beforeEach, describe, it, expect, vi } from 'vitest'
 import { mkdtempSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
@@ -54,7 +55,7 @@ function setup(interceptors?: Interceptors) {
     }
   }
   const monitor = createRunMonitor({
-    data: createAppData((name) => join(folder, name)),
+    data: jsonWorkflows(createAppData((name) => join(folder, name))),
     environment: absolutePath('/a'),
     library: {
       version: async () => ({ file: 'snapshot', definition, revision: 'one', metadata: { targetNamespace: 'test' } })

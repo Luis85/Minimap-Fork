@@ -5,7 +5,7 @@
  */
 import { createCostBook, createPrices, type CostParts } from '../costs'
 import type { GitWorktrees } from '../ports/git'
-import type { AppData } from '../ports/app-data'
+import type { SupplementaryData } from '../ports/supplementary-data'
 import type { Logger } from '../ports/logger'
 import { pathPlatformFor } from '../../shared/path-containment'
 import type { HostPlatform } from '../ports/host-platform'
@@ -13,7 +13,7 @@ import type { UsageTranscripts } from '../ports/usage-transcripts'
 
 /** Was der Zusammenbau dem Kostenbuch gibt. */
 export interface CostBookNeeds {
-  appData: Pick<AppData, 'readChecked' | 'update'>
+  appData: Pick<SupplementaryData, 'readChecked' | 'update'>
   worktrees: Pick<GitWorktrees, 'rootsOf' | 'removedOf'>
   log: Pick<Logger, 'info' | 'warn'>
 }

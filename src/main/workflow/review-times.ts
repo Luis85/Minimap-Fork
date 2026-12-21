@@ -1,9 +1,10 @@
+import type { BoardConfig } from '../ports/board-config'
 import * as v from 'valibot'
 import type { AbsolutePath } from '../../shared/brands'
 import { gitFolder } from '../../shared/git/worktrees'
 import type { Ticket, WorkflowConfig, WorkflowSnapshot } from '../../shared/workflow/model'
 import { reviewTickets } from '../../shared/workflow/review-list'
-import { APP_FILES, type AppData } from '../ports/app-data'
+import { supplementaryFiles, type SupplementaryData } from '../ports/supplementary-data'
 import type { EnvironmentFiles } from '../ports/environment-files'
 import { workflowConfigOf } from './follow'
 
@@ -29,14 +30,14 @@ function endPrevious(snapshot: WorkflowSnapshot, next: v.InferOutput<typeof hist
 /** null merkt, dass ein früherer Prüfdurchgang vorbei ist. Die nächste Prüfung beginnt bei der Beobachtung. */
 export async function reviewTimes(
   files: EnvironmentFiles,
-  data: AppData,
+  data: SupplementaryData,
   root: AbsolutePath,
   snapshot: WorkflowSnapshot,
   config: WorkflowConfig,
   now: number
 ) {
   const key = JSON.stringify([root, snapshot.root])
-  const read = data.readChecked(APP_FILES.reviewTimes)
+  const read = data.readChecked(supplementaryFiles.reviewTimes)
   const saved = v.safeParse(history, read.ok ? read.value?.[key] : undefined)
   const previous: v.InferOutput<typeof history> = saved.success ? saved.output : {}
   const next = { ...previous }
@@ -47,14 +48,15 @@ export async function reviewTimes(
       since === undefined ? await modified(files, root, ticket, now) : (since ?? now)
   }
   endPrevious(snapshot, next, times)
-  if (read.ok && JSON.stringify(previous) !== JSON.stringify(next)) data.setKey(APP_FILES.reviewTimes, key, next)
+  if (read.ok && JSON.stringify(previous) !== JSON.stringify(next))
+    data.setKey(supplementaryFiles.reviewTimes, key, next)
   return times
 }
 
-export function reviewClock(files: EnvironmentFiles, appData: AppData) {
+export function reviewClock(files: EnvironmentFiles, appData: SupplementaryData, boardConfig: BoardConfig) {
   return async (root: AbsolutePath, snapshot: WorkflowSnapshot) => {
     if (snapshot.problem) return
-    const config = await workflowConfigOf({ files, appData }, root)
+    const config = await workflowConfigOf({ files, boardConfig }, root)
     if (config.root !== snapshot.root) return
     return reviewTimes(files, appData, root, snapshot, config, Date.now())
   }

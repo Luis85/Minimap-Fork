@@ -16,20 +16,20 @@
 import type { PRICE_WRITE_REASONS } from '../../shared/contract/costs'
 import { editPrices, type PriceEdit } from '../../shared/costs/price-edit'
 import { builtInPrices, readPriceFile, type PriceRead } from '../../shared/costs/price-file'
-import { APP_FILES, type AppData } from '../ports/app-data'
+import { supplementaryFiles, type SupplementaryData } from '../ports/supplementary-data'
 import type { Logger } from '../ports/logger'
 
 export function createPrices({
   appData,
   log
 }: {
-  appData: Pick<AppData, 'readChecked' | 'update'>
+  appData: Pick<SupplementaryData, 'readChecked' | 'update'>
   log: Pick<Logger, 'info' | 'warn'>
 }) {
   let read: PriceRead | undefined
 
   function load(): PriceRead {
-    const stored = appData.readChecked(APP_FILES.prices)
+    const stored = appData.readChecked(supplementaryFiles.prices)
     if (!stored.ok && stored.reason === 'io') {
       log.warn('prices.read', { reason: stored.reason })
       return builtInPrices()
@@ -48,7 +48,7 @@ export function createPrices({
     // Ohne Aufruf von `change` war die Datei von einer neueren Fassung.
     let written: PriceWrite = { kind: 'failed', reason: 'newer' }
     try {
-      appData.update(APP_FILES.prices, (current) => {
+      appData.update(supplementaryFiles.prices, (current) => {
         const next = editPrices(current, edit)
         written = 'reason' in next ? { kind: 'failed', reason: next.reason } : { kind: 'saved' }
         return 'content' in next ? next.content : undefined

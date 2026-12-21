@@ -1,6 +1,6 @@
 import { safeParse, type InferOutput } from 'valibot'
 import { fileReview, type FileReview, type reviewScope } from '../../shared/git/file-review'
-import { APP_FILES, type AppData } from '../ports/app-data'
+import { supplementaryFiles, type SupplementaryData } from '../ports/supplementary-data'
 import type { GitReview } from '../ports/git'
 
 type Scope = InferOutput<typeof reviewScope>
@@ -8,8 +8,8 @@ const key = (root: string, scope: Scope) => JSON.stringify([root, scope.ticket, 
 const unavailable = { reason: 'unavailable' } as const
 
 /** Nur lokale Lesestände und Kennzeichen, niemals Quelltext oder eine Ticketentscheidung. */
-export function fileReviews(data: AppData) {
-  const file = APP_FILES.fileReviews
+export function fileReviews(data: SupplementaryData) {
+  const file = supplementaryFiles.fileReviews
   /** `null` nur, wenn nichts gespeichert ist. Nicht lesbar heißt nicht leer: Sonst überschriebe der nächste Stand die Abnahmen. */
   function read(root: string, scope: Scope): FileReview | null | typeof unavailable {
     const stored = data.readChecked(file)

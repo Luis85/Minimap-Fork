@@ -1,3 +1,5 @@
+import { jsonBoardConfig } from '@src/main/adapters/app-data/board-config'
+import { jsonWorkflows } from '@src/main/adapters/app-data/workflow-profile'
 /**
  * Die Verdrahtung der Auslöser mit dem Strom des Hauptprozesses (architecture/129): Der erste Monitor einer Umgebung
  * holt nach, `environment.opened` holt erneut nach, jedes andere Ereignis weckt; `since` und der neueste Cursor gehen
@@ -58,7 +60,8 @@ describe('routeWorkflowRuns mit dem Strom der Ereignisse', () => {
       routes = routeWorkflowRuns(router as never, {
         registry,
         feed,
-        appData: fakeAppData(),
+        workflows: jsonWorkflows(fakeAppData()),
+        boardConfig: jsonBoardConfig(fakeAppData()),
         files: {} as never,
         git: { workflow: { head: vi.fn() } }
       })

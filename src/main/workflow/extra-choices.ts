@@ -1,11 +1,11 @@
 import { safeParse } from 'valibot'
 import { extraChoices, type ExtraChoice, type ExtraScope } from '../../shared/workflow/extra-changes'
-import { APP_FILES, type AppData } from '../ports/app-data'
+import { supplementaryFiles, type SupplementaryData } from '../ports/supplementary-data'
 
 const unavailable = { reason: 'unavailable' } as const
 
-export function extraDecisions(data: AppData) {
-  const file = APP_FILES.extraChoices
+export function extraDecisions(data: SupplementaryData) {
+  const file = supplementaryFiles.extraChoices
   const key = (root: string, scope: ExtraScope) =>
     JSON.stringify([root, scope.ticket, scope.worktree, scope.assignment, scope.head])
   /** Nicht lesbar heißt nicht leer: Sonst ginge eine gespeicherte Zustimmung beim nächsten Schreiben verloren. */

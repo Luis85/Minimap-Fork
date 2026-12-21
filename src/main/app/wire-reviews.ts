@@ -1,10 +1,11 @@
+import type { BoardConfig } from '../ports/board-config'
 import type { GitReview, GitWorkflow, GitWorktrees } from '../ports/git'
 import type { NativeSessions } from '../sessions'
 import type { AppParts } from './app-parts'
 import type { ScopeOf } from '../page/connection-scope'
 import { createAssignments, createBoard, workflowConfigOf, type Board } from '../workflow'
 import type { EventSink } from '../ports/event-sink'
-import type { AppData } from '../ports/app-data'
+import type { SupplementaryData } from '../ports/supplementary-data'
 import type { WindowRegistry } from '../ports/window-registry'
 import type { Logger } from '../ports/logger'
 import type { EnvironmentFiles } from '../ports/environment-files'
@@ -46,7 +47,8 @@ export function accountOf(sessions: NativeSessions, now = Date.now) {
 
 interface Parts {
   board: Board
-  appData: AppData
+  boardConfig: BoardConfig
+  appData: SupplementaryData
   files: EnvironmentFiles
   registry: WindowRegistry
   /** Die eigene Lesung des Worktrees für das Material der Review (Port `Git`, architecture/134). */
@@ -60,12 +62,13 @@ interface Parts {
 /** Das Board und das Gedächtnis des vereinbarten Auftrags lesen dieselben Dateien. */
 export function createReviewBoard(
   { files, watcher }: Pick<AppParts, 'files' | 'watcher'>,
-  { appData, scopeOf, log }: Pick<Parts, 'appData' | 'log'> & { scopeOf: ScopeOf },
+  { appData, boardConfig, scopeOf, log }: Pick<Parts, 'appData' | 'boardConfig' | 'log'> & { scopeOf: ScopeOf },
   /** Der Port `Git` entsteht nach dem Board; es fragt Worktrees und HEAD erst beim Lesen (architecture/134). */
   git: () => { worktrees: Pick<GitWorktrees, 'viewsOf'>; workflow: Pick<GitWorkflow, 'head'> }
 ): Board {
   return createBoard({
     appData,
+    boardConfig,
     files,
     watcher,
     scopeOf,

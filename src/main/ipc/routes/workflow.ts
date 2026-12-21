@@ -6,7 +6,7 @@ import { processLanguage } from '../../../shared/i18n/current'
 import type { PathPlatform } from '../../../shared/path-containment'
 import { normalizeConfig } from '../../../shared/workflow/config'
 import type { Logger } from '../../ports/logger'
-import type { AppData } from '../../ports/app-data'
+import type { BoardConfig } from '../../ports/board-config'
 import type { WindowRegistry } from '../../ports/window-registry'
 import type { AppFiles } from '../../host'
 import type { EnvironmentFiles } from '../../ports/environment-files'
@@ -83,7 +83,7 @@ export interface WorkflowParts extends ReviewParts {
   images: ImageResources
   /** Das Board: Gedächtnis des Lesens, Warteschlange und Wächter der Fenster (architecture/94). */
   board: Board
-  appData: AppData
+  boardConfig: BoardConfig
   appFiles: Pick<AppFiles, 'file'>
   registry: Pick<WindowRegistry, 'environmentOf' | 'environmentPages'>
   /** „Datei öffnen“ eines Tickets aus einem Worktree (worktree-management/12). */
@@ -140,7 +140,7 @@ async function rootProblem(
 }
 
 export function routeWorkflow(router: AppRouter, parts: WorkflowParts): Disposable {
-  const { files, appData, registry } = parts
+  const { files, boardConfig, appData, registry } = parts
   const environmentPathOf = environmentPathIn(registry)
   const notes = createReviewNotes(appData)
   const serial = createSerially()
@@ -252,7 +252,7 @@ export function routeWorkflow(router: AppRouter, parts: WorkflowParts): Disposab
       const environmentPath = environmentPathOf(sender)
       const before = await workflowState(parts, environmentPath)
       if (before.source === 'repo') return { kind: 'exists' as const, state: before }
-      const carried = before.source === 'local' ? storedWorkflowEntry(appData, environmentPath) : undefined
+      const carried = before.source === 'local' ? storedWorkflowEntry(boardConfig, environmentPath) : undefined
       const written = await writeRepoConfig(
         files,
         environmentPath,

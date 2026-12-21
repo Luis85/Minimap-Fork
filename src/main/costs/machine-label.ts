@@ -9,13 +9,13 @@
  */
 import * as v from 'valibot'
 import { cleanMachineLabel, defaultMachineLabel, type MachineLabel } from '../../shared/costs/team-snapshot'
-import { APP_FILES, type AppData } from '../ports/app-data'
+import { supplementaryFiles, type SupplementaryData } from '../ports/supplementary-data'
 import type { Logger } from '../ports/logger'
 
 const idSchema = v.pipe(v.string(), v.nonEmpty(), v.maxLength(100))
 
 interface MachineLabelParts {
-  appData: Pick<AppData, 'readChecked' | 'update'>
+  appData: Pick<SupplementaryData, 'readChecked' | 'update'>
   /** Der Hostname (`HostPlatform.machineName`); wirft er, gilt der Ersatzname. */
   hostname(): string
   /** Eine neue zufällige Kennung. */
@@ -40,7 +40,7 @@ export function createMachineLabels({ appData, hostname, newId, log }: MachineLa
 
   function write(next: MachineLabel): boolean {
     try {
-      appData.update(APP_FILES.machineLabel, () => ({ ...next }))
+      appData.update(supplementaryFiles.machineLabel, () => ({ ...next }))
       return true
     } catch (error) {
       log.error('Kosten: Bezeichnung des Rechners speichern', error)
@@ -49,7 +49,7 @@ export function createMachineLabels({ appData, hostname, newId, log }: MachineLa
   }
 
   function read(): MachineLabel {
-    const stored = appData.readChecked(APP_FILES.machineLabel)
+    const stored = appData.readChecked(supplementaryFiles.machineLabel)
     const value = stored.ok ? stored.value : undefined
     const label = typeof value?.['label'] === 'string' ? cleanMachineLabel(value['label']) : undefined
     const id = v.safeParse(idSchema, value?.['machineId'])

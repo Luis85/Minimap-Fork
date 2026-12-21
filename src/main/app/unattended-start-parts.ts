@@ -11,7 +11,7 @@ import type { AppFiles } from '../host'
 import { processLanguage } from '../../shared/i18n/current'
 import type { SessionId } from '../../shared/brands'
 import { pathPlatformFor, sameFolder } from '../../shared/path-containment'
-import type { AppData } from '../ports/app-data'
+import type { BoardConfig } from '../ports/board-config'
 import type { ClaudeData } from '../ports/claude-data'
 import type { HostPlatform } from '../ports/host-platform'
 import type { WindowRegistry } from '../ports/window-registry'
@@ -24,7 +24,7 @@ export interface UnattendedStartParts extends Omit<
 > {
   platform: UnattendedStartDependencies['platform'] & Pick<HostPlatform, 'shellVariables'>
   data: UnattendedStartDependencies['data'] & Pick<ClaudeData, 'autoModeHidden' | 'settingsVariables'>
-  appData: AppData
+  boardConfig: BoardConfig
   appFiles: Pick<AppFiles, 'file'>
   registry: Pick<WindowRegistry, 'environmentPages'>
   /** Merkt die Session als „automatisch“ (`markAutomatic` der Sessions-Daten); wirft nie. */
@@ -32,7 +32,7 @@ export interface UnattendedStartParts extends Omit<
 }
 
 export function unattendedStartOf({
-  appData,
+  boardConfig,
   appFiles,
   registry,
   markAutomatic,
@@ -42,7 +42,7 @@ export function unattendedStartOf({
   const pathPlatform = pathPlatformFor(platform.id)
   const unattended = createUnattendedStart({
     ...parts,
-    workflowConfigOf: (environmentPath) => workflowConfigOf({ appData, files }, environmentPath),
+    workflowConfigOf: (environmentPath) => workflowConfigOf({ boardConfig, files }, environmentPath),
     templatesOf: (environmentPath) => readTemplateLists(files, environmentPath, localTemplates({ appFiles })),
     language: processLanguage,
     ownerOf: (environmentPath) =>

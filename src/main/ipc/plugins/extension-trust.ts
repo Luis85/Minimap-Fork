@@ -13,7 +13,7 @@
 import { childEntry, type AbsolutePath, type EntryPath } from '../../../shared/brands'
 import { contentText, trustedAfter, trustedIn, type TrustedHashes } from '../../../shared/extension-api/trust'
 import type { Refused } from '../../../shared/file-problem'
-import { APP_FILES, type AppData } from '../../ports/app-data'
+import { supplementaryFiles, type SupplementaryData } from '../../ports/supplementary-data'
 import type { EnvironmentFiles } from '../../ports/environment-files'
 
 /** So viele Dateien darf eine Erweiterung im Ordner haben. */
@@ -60,7 +60,7 @@ export const digestOf = async (bytes: Uint8Array | string): Promise<string> =>
 
 interface Options {
   files: Pick<EnvironmentFiles, 'list' | 'readBytes'>
-  data: Pick<AppData, 'read' | 'setKey'>
+  data: Pick<SupplementaryData, 'read' | 'setKey'>
 }
 
 interface Found {
@@ -100,7 +100,7 @@ export function createExtensionTrust({ files, data }: Options): ExtensionTrust {
 
   function save(environment: AbsolutePath, value: TrustedHashes | undefined): SaveResult {
     try {
-      data.setKey(APP_FILES.extensionTrust, environment, value)
+      data.setKey(supplementaryFiles.extensionTrust, environment, value)
       return { saved: true }
     } catch {
       return { reason: 'failed' }
@@ -109,7 +109,7 @@ export function createExtensionTrust({ files, data }: Options): ExtensionTrust {
 
   function trusted(environment: AbsolutePath): TrustedHashes | undefined {
     try {
-      return trustedIn(data.read(APP_FILES.extensionTrust), environment)
+      return trustedIn(data.read(supplementaryFiles.extensionTrust), environment)
     } catch {
       // Nicht lesbar heißt nicht vertraut.
       return undefined

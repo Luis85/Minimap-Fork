@@ -14,7 +14,7 @@
  * (beim Abbau) schreibt den Rest.
  *
  * Ist die Datei kaputt, wird sie aus den Transkripten neu aufgebaut, mit
- * `rebuiltAt` für den Hinweis; die kaputte bleibt als Sicherung (Port `AppData`).
+ * `rebuiltAt` für den Hinweis; die kaputte bleibt als Sicherung (Port `SupplementaryData`).
  * Ist sie gerade nicht lesbar, wird gelesen, aber nicht geschrieben, und der
  * nächste Aufruf versucht es wieder. Eine Datei einer neueren Fassung bleibt
  * unverändert.
@@ -26,7 +26,7 @@ import {
   type UsageState
 } from '../../shared/claude-data/usage-session'
 import type { PathPlatform } from '../../shared/path-containment'
-import type { AppData, AppFile } from '../ports/app-data'
+import type { SupplementaryData, SupplementaryFile } from '../ports/supplementary-data'
 import type { Logger } from '../ports/logger'
 import type { UsageTranscripts } from '../ports/usage-transcripts'
 import { costBookFile, costBookValue, readCostBookFile, type SessionLinks } from './cost-book-file'
@@ -53,7 +53,7 @@ export interface CostBookRead {
 }
 
 interface CostBookParts {
-  appData: Pick<AppData, 'readChecked' | 'update'>
+  appData: Pick<SupplementaryData, 'readChecked' | 'update'>
   usage: UsageTranscripts
   /** Die Ordner der Worktrees der Umgebung, auch entfernter: Ihre Transkripte zählen mit. */
   worktreesOf(environment: string): readonly string[]
@@ -69,7 +69,7 @@ interface CostBookParts {
 /** Der Stand einer Umgebung im Speicher. */
 interface Book {
   environment: string
-  file: AppFile
+  file: SupplementaryFile
   /** Die Datei ist gelesen (oder war kaputt); vorher gilt `state` nur für dieses Lesen. */
   loaded: boolean
   status: CostBookStatus
@@ -92,7 +92,7 @@ const sameLinks = (a: SessionLinks | undefined, b: SessionLinks) =>
 
 export function createCostBook(parts: CostBookParts) {
   const { appData, usage, log, now, saveEveryMs = SAVE_EVERY_MS } = parts
-  const books = new Map<AppFile, Book>()
+  const books = new Map<SupplementaryFile, Book>()
 
   function bookOf(environment: string): Book {
     const file = costBookFile(environment, parts.platform)

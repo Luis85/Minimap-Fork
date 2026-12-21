@@ -111,7 +111,7 @@ async function extrasClear(
 }
 
 function runsClear({ parts, board, ticket, input }: Verification, independent: IndependentState | undefined) {
-  const data = createWorkflowRuns(parts.appData, board.environmentPath).list()
+  const data = createWorkflowRuns(parts.workflows, board.environmentPath).list()
   if ('reason' in data || data.runs.some((run) => runningReview(run, ticket.path))) return false
   const rows = repetitions(
     ticket,

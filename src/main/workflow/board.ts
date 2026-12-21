@@ -1,3 +1,4 @@
+import type { BoardConfig } from '../ports/board-config'
 /**
  * Das Board als ein Objekt: Gedächtnis des Lesens, Warteschlange der Nummern (`serially`) und die Wächter der
  * Fenster. Der Zusammenbau baut es einmal und reicht es den Routen; zwei Zusammenbauten teilen nichts (architecture/94).
@@ -14,7 +15,7 @@ import type { ScopeOf } from '../page/connection-scope'
 import { createWorkflowReader, type ReadWorkflow } from './read'
 import { createReviewHistory } from './review-history'
 import { reviewClock } from './review-times'
-import type { AppData } from '../ports/app-data'
+import type { SupplementaryData } from '../ports/supplementary-data'
 import { createBoardWatch } from './watch'
 import type { createAssignments } from './assignment'
 import { readBoard } from './worktree-board'
@@ -60,7 +61,8 @@ export const queueKey = (environmentPath: AbsolutePath, entry: string): string =
   join(environmentPath, ...entry.split('/'))
 
 interface BoardParts {
-  appData?: AppData
+  boardConfig?: BoardConfig
+  appData?: SupplementaryData
   assignments?: BoardState['assignments']
   files: EnvironmentFiles
   /** Der Wächter der App (Port `FileWatcher`). */
@@ -74,7 +76,16 @@ interface BoardParts {
   worktreesOf?: ((environmentPath: string) => readonly ViewWithChanges[]) | undefined
 }
 
-export function createBoard({ appData, assignments, files, watcher, scopeOf, log, worktreesOf }: BoardParts) {
+export function createBoard({
+  appData,
+  boardConfig,
+  assignments,
+  files,
+  watcher,
+  scopeOf,
+  log,
+  worktreesOf
+}: BoardParts) {
   const active = (environmentPath: string) => boardWorktrees(worktreesOf?.(environmentPath) ?? [])
   const state: BoardState = {
     reviewHistory: appData ? createReviewHistory(appData) : undefined,
@@ -86,7 +97,7 @@ export function createBoard({ appData, assignments, files, watcher, scopeOf, log
   return {
     state,
     watch: createBoardWatch({
-      reviewSince: appData ? reviewClock(files, appData) : undefined,
+      reviewSince: appData && boardConfig ? reviewClock(files, appData, boardConfig) : undefined,
       files,
       watcher,
       scopeOf,

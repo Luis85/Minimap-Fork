@@ -43,7 +43,7 @@ import {
 } from '../../../shared/extension-tools/tools'
 import { samePath, type PathPlatform } from '../../../shared/path-containment'
 import type { FailureReason } from '../../../shared/plugins/failure'
-import { APP_FILES, type AppData } from '../../ports/app-data'
+import { supplementaryFiles, type SupplementaryData } from '../../ports/supplementary-data'
 import { pathRulesFor } from '../../platform'
 import type { Disposable } from '../../ports/disposable'
 import type { EventJournal } from '../../ports/event-journal'
@@ -52,7 +52,7 @@ import type { StudioPipeListener, StudioToolHost } from '../../ports/studio-tool
 interface Options {
   /** Pipe und Dateien (`extensionToolsHost`); ohne bekommt keine Session den Server. */
   host: StudioToolHost | undefined
-  appData: Pick<AppData, 'read' | 'setKey'>
+  appData: Pick<SupplementaryData, 'read' | 'setKey'>
   /** `userData/extensions`. */
   userFolder: AbsolutePath
   /** Der Lader der Nutzer-Erweiterungen (`UserExtensions`). */
@@ -110,7 +110,7 @@ export function createExtensionTools(options: Options): ExtensionTools {
   function stored(): Record<string, StoredGrant> {
     const read = v.safeParse(
       v.object({ [GRANTS]: v.record(v.string(), v.unknown()) }),
-      appData.read(APP_FILES.extensionTools)
+      appData.read(supplementaryFiles.extensionTools)
     )
     if (!read.success) return {}
     const grants: Record<string, StoredGrant> = {}
@@ -221,7 +221,7 @@ export function createExtensionTools(options: Options): ExtensionTools {
       const key = keyOf(grant)
       const config = await issue(key, grant)
       if (!config) return undefined
-      appData.setKey(APP_FILES.extensionTools, GRANTS, { ...stored(), [key]: grant })
+      appData.setKey(supplementaryFiles.extensionTools, GRANTS, { ...stored(), [key]: grant })
       return { config }
     },
     atEndpoint(environment) {

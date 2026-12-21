@@ -34,7 +34,7 @@ import { placeTokenBlock } from '../../shared/studio/token-block'
 import { poll } from '../../shared/util/follow'
 import type { EnvironmentFiles } from '../ports/environment-files'
 import type { Logger } from '../ports/logger'
-import type { StudioAssignments } from './assignments'
+import type { StudioAssignments } from '../ports/studio-profile'
 import { DESIGN_SYSTEMS_FOLDER, readDesignSystems } from './design-systems-read'
 import { readPrototypes } from './read'
 

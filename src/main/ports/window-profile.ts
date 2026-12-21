@@ -1,0 +1,26 @@
+import type { AbsolutePath } from '../../shared/brands'
+import type { StoredBrowserTabs } from '../../shared/browser'
+import type { StoredLayout } from '../../shared/contract/stored-layout'
+import type { WorkspaceChange, WorkspaceLibraryRead, WorkspaceWrite } from '../../shared/contract/workspace-library'
+import type { WindowState } from './app-windows'
+
+export interface WorkspaceLibraryStore {
+  read(root: AbsolutePath): WorkspaceLibraryRead
+  change(root: AbsolutePath, change: WorkspaceChange): WorkspaceWrite
+}
+
+export interface WindowProfile {
+  bounds: {
+    read(root: string): WindowState | undefined | 'unavailable'
+    save(root: string, value: WindowState): boolean
+  }
+  layouts: {
+    read(root: AbsolutePath): StoredLayout | null | 'unavailable'
+    save(root: AbsolutePath, value: StoredLayout | null): boolean
+  }
+  tabs: {
+    read(root: AbsolutePath): StoredBrowserTabs | undefined
+    save(root: AbsolutePath, value: StoredBrowserTabs): boolean
+  }
+  library: WorkspaceLibraryStore
+}

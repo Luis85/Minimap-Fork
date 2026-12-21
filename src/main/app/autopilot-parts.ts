@@ -1,3 +1,4 @@
+import type { AutopilotProfile } from '../ports/autopilot-profile'
 import type { NativeFolders } from '../ports/native-folders'
 import type { AbsolutePath } from '../../shared/brands'
 /**
@@ -8,7 +9,7 @@ import type { AbsolutePath } from '../../shared/brands'
  * seines Ordners am Leben, bis es schließt oder neu lädt. `autopilotWiring` baut
  * davor den Start ohne Klick (always-on-agents/03, `unattended-start-parts.ts`).
  */
-import { createAutopilot, createAutopilotStore, createRunsStore, type UnattendedStart } from '../autopilot'
+import { createAutopilot, type UnattendedStart } from '../autopilot'
 import type { GitWorktrees } from '../ports/git'
 import type { NativeSessions, Sessions } from '../sessions'
 import { ticketClaim } from '../../shared/autopilot/queue'
@@ -18,7 +19,7 @@ import { autopilot as contract } from '../../shared/contract/autopilot'
 import { pathPlatformFor, sameFolder, type PathPlatform } from '../../shared/path-containment'
 import { publish } from '../page/publish'
 import type { ScopeOf } from '../page/connection-scope'
-import type { AppData } from '../ports/app-data'
+import type { BoardConfig } from '../ports/board-config'
 import type { Disposable } from '../ports/disposable'
 import type { EnvironmentFiles } from '../ports/environment-files'
 import type { HostPlatform } from '../ports/host-platform'
@@ -28,7 +29,8 @@ import { unattendedStartOf, type UnattendedStartParts } from './unattended-start
 
 interface AutopilotParts {
   platform: Pick<HostPlatform, 'id'>
-  appData: AppData
+  pilotProfile: AutopilotProfile
+  boardConfig: BoardConfig
   files: EnvironmentFiles
   start: UnattendedStart
   board: Pick<Board, 'read' | 'watch'>
@@ -44,7 +46,8 @@ interface AutopilotParts {
 /** Die Wächter und ihre Anmeldungen; der Abbau meldet ab und beendet jeden Wächter. */
 function autopilotOf({
   platform,
-  appData,
+  pilotProfile,
+  boardConfig,
   files,
   start,
   board,
@@ -58,9 +61,8 @@ function autopilotOf({
   const pathPlatform = pathPlatformFor(platform.id)
   const autopilot = createAutopilot({
     start: start.start,
-    store: createAutopilotStore(appData, log, pathPlatform),
-    runs: createRunsStore(appData, log, pathPlatform),
-    workflowConfigOf: (environmentPath) => workflowConfigOf({ appData, files }, environmentPath),
+    ...pilotProfile,
+    workflowConfigOf: (environmentPath) => workflowConfigOf({ boardConfig, files }, environmentPath),
     boardOf: (environmentPath, root) => board.read(environmentPath, root),
     worktreesOf: (environmentPath) =>
       worktrees.hasViews(environmentPath) ? worktrees.viewsOf(environmentPath) : undefined,

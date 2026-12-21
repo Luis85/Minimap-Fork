@@ -8,7 +8,7 @@ import type {
   ChatWriteResult,
   IgnoreChatResult
 } from '../../shared/agent-inbox/chat-writes'
-import { APP_FILES, type AppData } from '../ports/app-data'
+import { supplementaryFiles, type SupplementaryData } from '../ports/supplementary-data'
 import { ticketLocation } from '../../shared/workflow/markdown'
 import { relativePath } from '../../shared/workflow/paths'
 
@@ -20,7 +20,7 @@ const link = v.object({
 })
 type Link = v.InferOutput<typeof link>
 type Post = (input: NewChatInput | SendChatMessage) => Promise<ChatWriteResult>
-const file = APP_FILES.reviewChatLinks
+const file = supplementaryFiles.reviewChatLinks
 const unavailable = { reason: 'unavailable' } as const
 
 function matchesReference(current: Link, environment: string, { path, reference }: ReviewQuestion) {
@@ -55,7 +55,7 @@ function command(record: Link, question: ReviewQuestion): NewChatInput | SendCha
 type Serially = <T>(key: string, run: () => Promise<T>) => Promise<T>
 
 /** Der Verweis identifiziert das lokale Journal, chatId die reguläre Inbox-Unterhaltung. */
-export function reviewLinks(data: AppData, environment: string, serially: Serially) {
+export function reviewLinks(data: SupplementaryData, environment: string, serially: Serially) {
   const key = (path: string) => JSON.stringify([environment, path])
   /** Ein kaputter Eintrag sperrt nur sein Ticket; `broken` verhindert, dass ein Senden ihn ersetzt. */
   function entries() {

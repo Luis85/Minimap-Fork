@@ -1,3 +1,4 @@
+import { jsonBoardConfig } from '@src/main/adapters/app-data/board-config'
 import { join } from 'node:path'
 import type * as v from 'valibot'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
@@ -125,7 +126,7 @@ beforeEach(() => {
     files,
     images: { forPage: () => ({}) },
     board,
-    appData: memoryAppData().appData,
+    boardConfig: jsonBoardConfig(memoryAppData().appData),
     appFiles: { file: (...parts: string[]) => ['/profil', ...parts].join('/') },
     registry: {
       // Das Fenster, das fragt, trägt den Ordner im Feld `environment`; `workflow.show` sieht keine Umgebung.
@@ -471,7 +472,7 @@ describe('Zuhörer des Boards (reliability/10)', () => {
       routeWorkflow(router, {
         files,
         board,
-        appData: fakeAppData(),
+        boardConfig: jsonBoardConfig(fakeAppData()),
         appFiles: { file: (name: string) => name },
         registry: { environmentOf: () => null, environmentPages: () => [] },
         log: mocks.log

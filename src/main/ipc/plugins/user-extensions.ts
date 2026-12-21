@@ -40,7 +40,7 @@ import { hostedImports, SHARED_HOST, sharedModuleSource, targetOf } from '../../
 import { MANIFEST_BYTES, MANIFEST_FILE, type ExtensionManifest } from '../../../shared/extension-api/manifest'
 import { trustState, type TrustedHashes } from '../../../shared/extension-api/trust'
 import { parsedJson } from '../../../shared/workflow/repo-config'
-import type { AppData } from '../../ports/app-data'
+import type { SupplementaryData } from '../../ports/supplementary-data'
 import type { SchemeResponse } from '../../ports/app-shell'
 import type { EnvironmentFiles } from '../../ports/environment-files'
 import type { ExtensionDevelopment } from './extension-development'
@@ -68,7 +68,7 @@ interface Options {
   /** Die IDs der Kern-Erweiterungen. */
   reserved: readonly string[]
   /** Wo das Vertrauen je Ordner steht (erweiterungen/11). */
-  data: Pick<AppData, 'read' | 'setKey'>
+  data: Pick<SupplementaryData, 'read' | 'setKey'>
   /** Abgesicherter Start (Q23, erweiterungen/12): nichts von Nutzern läuft. */
   safeMode?: boolean
   /** Entwicklermodus und Entwicklungsordner (erweiterungen/13); ohne immer aus. */

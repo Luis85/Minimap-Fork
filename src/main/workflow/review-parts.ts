@@ -1,8 +1,9 @@
+import type { WorkflowProfile } from '../ports/workflow-profile'
 import type { AbsolutePath } from '../../shared/brands'
 import type { Session } from '../../shared/session'
 import type { IndependentState } from '../../shared/workflow/independent-review'
 import type { InboxCoordinator, InboxReadModel } from '../agent-inbox'
-import type { AppData } from '../ports/app-data'
+import type { SupplementaryData } from '../ports/supplementary-data'
 import type { EnvironmentFiles } from '../ports/environment-files'
 import type { Git, GitReview, GitWorkflow, GitWorktrees } from '../ports/git'
 import type { WindowRegistry } from '../ports/window-registry'
@@ -35,6 +36,7 @@ export interface ReviewParts {
   inboxCoordinator?: Pick<InboxCoordinator, 'reviewRoot'> | undefined
   files: EnvironmentFiles
   board: Pick<Board, 'state'>
-  appData: AppData
+  workflows: WorkflowProfile
+  appData: SupplementaryData
   registry: Pick<WindowRegistry, 'environmentOf'>
 }

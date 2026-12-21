@@ -6,7 +6,7 @@ import {
 } from '../../shared/agent-inbox/review-thread'
 import type { NewChatInput, SendChatMessage, ChatWriteResult } from '../../shared/agent-inbox/chat-writes'
 import { reviewLinks, type InboxCoordinator } from '../agent-inbox'
-import type { AppData } from '../ports/app-data'
+import type { SupplementaryData } from '../ports/supplementary-data'
 import type { Connection } from '../ports/connection'
 import type { WindowRegistry } from '../ports/window-registry'
 import { createSerially } from './board'
@@ -42,7 +42,7 @@ function linked(
 /** Der Verlauf der Prüfung je Ticket und seine Verknüpfung mit dem Chat. Die Umgebung kommt nur vom fragenden Fenster. */
 export function createReviewThreads(
   registry: Registry,
-  data?: AppData,
+  data?: SupplementaryData,
   coordinator?: Coordinator,
   post?: (input: NewChatInput | SendChatMessage, sender: Connection) => Promise<ChatWriteResult>
 ) {

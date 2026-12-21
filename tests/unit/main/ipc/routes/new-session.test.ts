@@ -84,9 +84,9 @@ it('löst beim Schnellstart ohne Dialog den verfügbaren Anbieter auf und entfer
     registry: { environmentOf: () => ({ path: '/repo' }) },
     platform: { id: 'darwin' },
     files: { kind: async () => 'folder' },
-    appData: {
-      read: () => ({ '/repo': { folder: '', model: 'sonnet' } }),
-      setKey: vi.fn()
+    sessionChoices: {
+      load: () => ({ value: { folder: '', model: 'sonnet' } }),
+      save: vi.fn()
     },
     settings: { get: () => 'claude' },
     providersStatus: {

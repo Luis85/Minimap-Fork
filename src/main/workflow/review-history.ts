@@ -7,11 +7,11 @@ import {
   type Observation,
   type ReviewHistoryReply
 } from '../../shared/workflow/review-history'
-import { APP_FILES, type AppData } from '../ports/app-data'
+import { supplementaryFiles, type SupplementaryData } from '../ports/supplementary-data'
 
-const file = APP_FILES.reviewHistory
+const file = supplementaryFiles.reviewHistory
 /** „Aus“ steht in einer eigenen Datei: Es gilt auch, wenn das Löschen der Ereignisse scheitert (V11). */
-const offFile = APP_FILES.reviewHistoryOff
+const offFile = supplementaryFiles.reviewHistoryOff
 const stored = v.strictObject({ salt: v.pipe(v.string(), v.regex(/^[a-f0-9]{64}$/)), events: v.array(observation) })
 const key = (root: AbsolutePath) => createHash('sha256').update(root).digest('hex')
 const unavailable = { reason: 'unavailable' } as const
@@ -28,7 +28,7 @@ function attempt(write: () => void) {
 
 /** Nur ein ausdrücklich angelegter Eintrag schaltet die Erfassung für eine Umgebung ein.
  * Der lokale Zufallsschlüssel wechselt bei jeder erneuten Einwilligung. */
-export function createReviewHistory(data: AppData, clock: () => number = Date.now) {
+export function createReviewHistory(data: SupplementaryData, clock: () => number = Date.now) {
   const stopped = new Set<string>()
   /** `null`: nicht lesbar. `undefined`: nichts erfasst. */
   function load(id: string) {

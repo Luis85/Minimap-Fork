@@ -1,7 +1,7 @@
 /**
  * Wo Einstellungen und Daten der Erweiterungen liegen (erweiterungen/09, Q18): app-weite Einstellungen und Daten im
  * eigenen Ordner der Erweiterung in den Nutzerdaten (`extension-data/<id>/settings.json`, `…/data.json`, Port
- * `AppData`), Einstellungen je Ordner in `.minimap/extension-settings/<id>.json` der Umgebung. In den Nutzerdaten
+ * `SupplementaryData`), Einstellungen je Ordner in `.minimap/extension-settings/<id>.json` der Umgebung. In den Nutzerdaten
  * stehen die Werte unter einem eigenen Schlüssel (`settings`, `data`), denn der Adapter setzt oben `version`, die
  * Fassung der Datei; ein Schlüssel `version` der Erweiterung überschriebe sie sonst. Die ältere Form mit den Werten oben
  * in der Datei (vor dem 18. Dezember 2026) liest der Speicher weiter und schreibt sie beim nächsten Speichern in die
@@ -12,7 +12,7 @@
  */
 import { childEntry, ROOT_ENTRY, type AbsolutePath } from '../../../shared/brands'
 import { asObject, isRecord } from '../../../shared/util/as-object'
-import type { AppData, AppFile } from '../../ports/app-data'
+import type { SupplementaryData, SupplementaryFile } from '../../ports/supplementary-data'
 import type { EnvironmentFiles } from '../../ports/environment-files'
 import type { Logger } from '../../ports/logger'
 
@@ -20,8 +20,8 @@ type Value = boolean | number | string
 type Saved = { readonly saved: true } | { readonly reason: 'failed' }
 type Loaded = { readonly data: Record<string, unknown> } | { readonly reason: 'unreadable' }
 
-const settingsFile = (id: string): AppFile => `extension-data/${id}/settings.json`
-const dataFile = (id: string): AppFile => `extension-data/${id}/data.json`
+const settingsFile = (id: string): SupplementaryFile => `extension-data/${id}/settings.json`
+const dataFile = (id: string): SupplementaryFile => `extension-data/${id}/data.json`
 const folderFolder = childEntry(ROOT_ENTRY, '.minimap', 'extension-settings')
 
 /** Die Werte unter `key`; in der älteren Form (ohne Objekt unter `key`) die Datei selbst. */
@@ -46,7 +46,7 @@ export function extensionStore({
   files,
   log
 }: {
-  appData: AppData
+  appData: SupplementaryData
   files: EnvironmentFiles
   log: Pick<Logger, 'error'>
 }) {
@@ -83,7 +83,7 @@ export function extensionStore({
   }
 
   /** Ersetzt die Datei durch `next(alter Stand)`; `failed`, wenn der Adapter nicht schrieb (neuere Fassung). */
-  function replaced(file: AppFile, next: (current: unknown) => Record<string, unknown>): Saved {
+  function replaced(file: SupplementaryFile, next: (current: unknown) => Record<string, unknown>): Saved {
     let written = false
     appData.update(file, (current) => {
       written = true

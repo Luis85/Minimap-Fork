@@ -92,7 +92,7 @@ export function createAppData(pathOf: (file: AppFile) => string, log?: Logger): 
     setKey(file, key, value) {
       const path = pathOf(file)
       const current = contentToChange(file, path)
-      if (!current) return
+      if (!current) return false
       const next = { ...asObject(current.value) }
       if (value === undefined) delete next[key]
       else next[key] = value

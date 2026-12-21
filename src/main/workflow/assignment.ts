@@ -8,14 +8,14 @@ import { readTicket } from '../../shared/workflow/markdown'
 import type { Ticket, WorkflowConfig } from '../../shared/workflow/model'
 import { relativePath } from '../../shared/workflow/paths'
 import { ticketTarget } from '../../shared/workflow/write-plan'
-import { APP_FILES, type AppData } from '../ports/app-data'
+import { supplementaryFiles, type SupplementaryData } from '../ports/supplementary-data'
 import type { EnvironmentFiles } from '../ports/environment-files'
 import type { GitWorkflow } from '../ports/git'
 import type { BoardState } from './board'
 import { copyOfTicket } from './worktree-board'
 
 type Source = Assignment['sources'][number]
-const file = APP_FILES.assignments
+const file = supplementaryFiles.assignments
 const keyOf = (environment: AbsolutePath, path: string) => JSON.stringify([environment, path])
 async function source(files: EnvironmentFiles, base: AbsolutePath, path: string): Promise<Source> {
   const entry = relativePath(path)
@@ -75,7 +75,7 @@ function isImplementation(ticket: Ticket, config: WorkflowConfig) {
   return ['task', 'bug'].includes(ticket.type) && sessionPhase(ticket, config) === 'build'
 }
 
-export function createAssignments(files: EnvironmentFiles, data: AppData, git: Pick<GitWorkflow, 'head'>) {
+export function createAssignments(files: EnvironmentFiles, data: SupplementaryData, git: Pick<GitWorkflow, 'head'>) {
   function read(environment: AbsolutePath, path: string) {
     const stored = data.readChecked(file)
     if (!stored.ok) return null

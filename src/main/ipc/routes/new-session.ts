@@ -12,7 +12,7 @@ import {
 } from '../../../shared/new-session'
 import type { ProviderStatusKeeper } from '../../claude-check'
 import type { Settings } from '../../settings'
-import type { AppData } from '../../ports/app-data'
+import type { SessionChoices } from '../../ports/session-choices'
 import type { WindowRegistry } from '../../ports/window-registry'
 import { listFolders, resolveFolder } from '../../environment'
 import {
@@ -70,18 +70,18 @@ function outputReporter(sender: WindowConnection, requestId: number) {
 
 /** Sagt der Karte „Neue Session“, was jetzt gemerkt ist. */
 async function announceChoices(
-  appData: AppData,
+  sessionChoices: SessionChoices,
   files: EnvironmentFiles,
   sender: WindowConnection,
   environmentPath: AbsolutePath
 ): Promise<void> {
-  const choices = await startChoices(appData, files, environmentPath)
+  const choices = await startChoices(sessionChoices, files, environmentPath)
   publish(sender, newSession.choicesChanged, choices)
 }
 
 /** Merkt sich die Wahl aus dem Dialog, ohne Namen und erste Nachricht. */
 function dialogInput(
-  { appData, files, log }: Pick<NewSessionRouteDependencies, 'appData' | 'files' | 'log'>,
+  { sessionChoices, files, log }: Pick<NewSessionRouteDependencies, 'sessionChoices' | 'files' | 'log'>,
   environmentPath: AbsolutePath,
   request: NewSessionRequest,
   sender: WindowConnection
@@ -90,15 +90,12 @@ function dialogInput(
   // Den Arbeitsstand-Zugang (Ticket 69) merkt sich die App nie: Er gilt nur für diesen Start.
   const access = request.workContexts && { workContexts: true as const }
   if (request.remember === false) return { ...choices, name: request.name, prompt: request.prompt, ...access }
-  try {
-    rememberChoices(appData, environmentPath, choices)
-    void announceChoices(appData, files, sender, environmentPath).catch((error: unknown) =>
+  const failure = rememberChoices(sessionChoices, environmentPath, choices)
+  if (failure) log.error('Wahl für den Schnellstart merken', failure.reason)
+  else
+    void announceChoices(sessionChoices, files, sender, environmentPath).catch((error: unknown) =>
       log.error('Wahl melden', error)
     )
-  } catch (error) {
-    // Der Start geht vor.
-    log.error('Wahl für den Schnellstart merken', error)
-  }
   return { ...choices, name: request.name, prompt: request.prompt, ...(request.studio && { studio: true }), ...access }
 }
 
@@ -135,7 +132,7 @@ export interface NewSessionRouteDependencies extends NewSessionDependencies {
   data: NewSessionDependencies['data'] & Pick<ClaudeData, 'settingsVariables' | 'claudeDefaults'>
   pty: PtyPort
   terminals: NewSessionDependencies['terminals'] & Pick<Terminals, 'openStartTerminal' | 'stopStartTerminal' | 'close'>
-  appData: AppData
+  sessionChoices: SessionChoices
   registry: Pick<WindowRegistry, 'environmentOf'>
   log: Logger
   /** Dazu, was der Dialog zur Wahl eines Worktrees braucht (worktree-management/04). */
@@ -170,7 +167,7 @@ function manualStart(
 }
 
 export function routeNewSession(router: AppRouter, dependencies: NewSessionRouteDependencies): Disposable {
-  const { platform, data, files, pty, terminals, appData, log } = dependencies
+  const { platform, data, files, pty, terminals, sessionChoices, log } = dependencies
   const environmentPathOf = environmentPathIn(dependencies.registry)
   // Die Variablen gelten, bis der Dialog neu aufgeht: Die Login-Shell braucht
   // spürbar lange, und jeder Wechsel im Dialog fragt neu.
@@ -231,7 +228,7 @@ export function routeNewSession(router: AppRouter, dependencies: NewSessionRoute
         // Ohne `await` vor einer Eingabe aus dem Dialog: Sie ist schon vollständig.
         const input = request
           ? dialogInput(dependencies, path, request, sender)
-          : quickStartInput(await startChoices(appData, files, path), dependencies)
+          : quickStartInput(await startChoices(sessionChoices, files, path), dependencies)
         const viaTerminal: RunInTerminal | undefined =
           terminal &&
           ((args, cwd, stop, env) =>
@@ -279,14 +276,15 @@ export function routeNewSession(router: AppRouter, dependencies: NewSessionRoute
       shellVariables = undefined
       return {
         // Wie beim Schnellstart.
-        choices: await startChoices(appData, files, environmentPathOf(sender))
+        choices: await startChoices(sessionChoices, files, environmentPathOf(sender))
       }
     },
-    choices: (_input, sender) => startChoices(appData, files, environmentPathOf(sender)),
+    choices: (_input, sender) => startChoices(sessionChoices, files, environmentPathOf(sender)),
     resetChoices: async (_input, sender) => {
       const path = environmentPathOf(sender)
-      forgetChoices(appData, path)
-      await announceChoices(appData, files, sender, path)
+      const failure = forgetChoices(sessionChoices, path)
+      if (failure) log.error('Wahl für den Schnellstart merken', failure.reason)
+      await announceChoices(sessionChoices, files, sender, path)
     },
     claudeDefaults: async ({ folder, model }, sender) => {
       const startFolder = await resolveFolder(files, environmentPathOf(sender), folder)

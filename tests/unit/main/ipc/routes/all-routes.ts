@@ -1,3 +1,5 @@
+import { jsonProfile } from '@src/main/adapters/app-data/profile'
+import { memoryAppData } from '@tests/fakes/app-data'
 import { onTestFinished } from 'vitest'
 import { routeAll, type RouteDependencies } from '@src/main/ipc/routes/all'
 import { createConnectionScopes } from '@src/main/page/connection-scope'
@@ -7,9 +9,21 @@ import { routeHarness } from '@tests/support/route-harness'
 /** Ungenutzte Abhängigkeiten sind Platzhalter, die Routen greifen erst beim Aufruf darauf zu. */
 export function allRoutes(parts: Record<string, unknown> = {}) {
   return routeHarness<Page>((router) => {
+    const appData = memoryAppData().appData
+    const profile = jsonProfile(appData, { error: () => {} }, 'posix')
     const routes = routeAll(router, {
       platform: { id: 'linux' },
       cli: {},
+      appData,
+      inboxProfile: profile.inbox,
+      studioProfile: profile.studio,
+      editor: profile.editor,
+      research: profile.research,
+      workflows: profile.workflows,
+      automations: profile.automations,
+      sessionChoices: profile.sessionChoices,
+      boardConfig: profile.boardConfig,
+      recentItems: profile.recents.items,
       data: {},
       sessionIdOf: () => undefined,
       pty: {},

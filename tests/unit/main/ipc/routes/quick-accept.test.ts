@@ -1,3 +1,4 @@
+import { jsonWorkflows } from '@src/main/adapters/app-data/workflow-profile'
 import { sid } from '@tests/fakes/session-id'
 import { acceptedReview, fileReviews } from '@src/main/git'
 import { it, expect, vi } from 'vitest'
@@ -87,7 +88,7 @@ function setup(depth = 'standard') {
   function finish() {
     const box = { x: 0, y: 0, width: 20, height: 30 }
     const version = { id: 'check', version: 'v1' }
-    const runs = createWorkflowRuns(appData, root)
+    const runs = createWorkflowRuns(jsonWorkflows(appData), root)
     const start = runs.start(
       {
         ...version,

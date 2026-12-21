@@ -1,45 +1,16 @@
-import * as v from 'valibot'
-import { eventIdSchema, type AbsolutePath } from '../../../shared/brands'
-import { PAUSE_REASONS } from '../../../shared/contract/workflow-runs'
-import { triggerSchema } from '../../../shared/workflows/triggers'
-import { APP_FILES, type AppData } from '../../ports/app-data'
+import type * as v from 'valibot'
+import type { AbsolutePath } from '../../../shared/brands'
+import type { activations } from '../../ports/workflow-profile'
+import type { WorkflowProfile } from '../../ports/workflow-profile'
+
 import type { EventSink } from '../../ports/event-sink'
 import type { PayloadOf } from '../../../shared/contract/events'
+type Data = v.InferOutput<typeof activations>
+export type Activation = Data['entries'][number]
 
-const text = v.pipe(v.string(), v.nonEmpty())
-const count = v.pipe(v.number(), v.safeInteger(), v.minValue(0))
-const activation = v.strictObject({
-  id: text,
-  version: text,
-  file: text,
-  actor: text,
-  environment: text,
-  keys: v.array(text),
-  trigger: triggerSchema,
-  nonce: text,
-  stamp: v.string(),
-  completed: v.array(text),
-  next: count,
-  missed: count,
-  status: v.picklist(['active', 'paused', 'waiting']),
-  /**
-   * Bis wohin die Aktivierung das Journal der Ereignisse kennt (architecture/129): Beim Öffnen der Umgebung liest sie
-   * ab hier nach (`events.since`). Fehlt er (ältere Ablage, noch kein Ereignis), gilt nur der Vergleich mit `stamp`.
-   */
-  cursor: v.optional(eventIdSchema),
-  /** Warum eine Aktivierung ausgesetzt ist, wenn nicht wegen Fassung oder Rechten. */
-  reason: v.optional(v.picklist(PAUSE_REASONS))
-})
-const schema = v.strictObject({ actor: v.pipe(text, v.regex(/^human:[a-f0-9-]{36}$/)), entries: v.array(activation) })
-export type Activation = v.InferOutput<typeof activation>
-type Data = v.InferOutput<typeof schema>
-const file = APP_FILES.workflowTriggers
-
-function parse(value: unknown) {
-  const result = v.safeParse(schema, value)
-  if (!result.success) return undefined
-  const keys = result.output.entries.map((e) => JSON.stringify([e.environment, e.id]))
-  return new Set(keys).size === keys.length ? result.output : undefined
+function parse(value: Data) {
+  const keys = value.entries.map((e) => JSON.stringify([e.environment, e.id]))
+  return new Set(keys).size === keys.length ? value : undefined
 }
 
 type State = PayloadOf<'workflow.activation-changed'>['state']
@@ -59,36 +30,33 @@ function changes(before: Map<string, State>, after: Map<string, State>): Array<[
   return result
 }
 
-export function createActivations(data: AppData, environment: AbsolutePath, events?: Pick<EventSink, 'publish'>) {
+export function createActivations(
+  data: WorkflowProfile,
+  environment: AbsolutePath,
+  events?: Pick<EventSink, 'publish'>
+) {
   function read() {
-    const result = data.readChecked(file)
-    if (!result.ok) return undefined
+    const result = data.triggers.read()
+    if ('reason' in result) return undefined
     if (result.value === undefined) return { actor: '', entries: [] }
     const current = parse(result.value)
     if (!current) return undefined
     return { actor: current.actor, entries: current.entries.filter((entry) => entry.environment === environment) }
   }
   function write(update: (project: Data) => boolean) {
-    let saved = false
     let changed: Array<[string, State]> = []
-    try {
-      if (!data.readChecked(file).ok) return false
-      data.update(file, (value) => {
-        const current: Data | undefined =
-          value === undefined ? { actor: 'human:' + crypto.randomUUID(), entries: [] } : parse(value)
-        const before = statesOf(current?.entries ?? [], environment)
-        if (!current || !update(current) || !v.is(schema, current)) return undefined
-        saved = true
-        changed = changes(before, statesOf(current.entries, environment))
-        return current
-      })
-    } catch {
-      return false
-    }
-    // Nach dem Schreiben der Aktivierungen (architecture/128).
+    const saved = data.triggers.change((value) => {
+      const current = value === undefined ? { actor: 'human:' + crypto.randomUUID(), entries: [] } : parse(value)
+      if (!current) return undefined
+      const before = statesOf(current.entries, environment)
+      if (!update(current)) return undefined
+      changed = changes(before, statesOf(current.entries, environment))
+      return current
+    })
+    if (saved !== 'saved') return false
     for (const [workflow, state] of changed)
       events?.publish('workflow.activation-changed', { environment, workflow: workflow as Workflow, state })
-    return saved
+    return true
   }
   function identify() {
     const current = read()

@@ -1,3 +1,4 @@
+import { jsonResearch } from '@src/main/adapters/app-data/research-profile'
 import { randomUUID } from 'node:crypto'
 import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
@@ -81,7 +82,7 @@ function setup(providerId = 'first', pause?: (signal: AbortSignal) => Promise<vo
           }
         }
       },
-      data
+      jsonResearch(data)
     )
   )
   const ask = (revision = 1) => call(interviews.ask, { id, environment, revision }, page)

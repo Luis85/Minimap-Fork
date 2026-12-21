@@ -13,7 +13,16 @@ import type { ExtensionApiParts } from './extension-api'
 
 type Parts = Pick<
   RouteDependencies,
-  'registry' | 'files' | 'list' | 'board' | 'commands' | 'appData' | 'appFiles' | 'log' | 'contributions'
+  | 'registry'
+  | 'files'
+  | 'list'
+  | 'board'
+  | 'commands'
+  | 'boardConfig'
+  | 'appData'
+  | 'appFiles'
+  | 'log'
+  | 'contributions'
 > & { git: Pick<RouteDependencies['git'], 'checkout'> } & {
   nativeSessions?: Pick<RouteDependencies['nativeSessions'], 'overview' | 'list'>
 } & {
@@ -22,7 +31,7 @@ type Parts = Pick<
 
 export function extensionApiParts(parts: Parts): ExtensionApiParts {
   const { board, files, appData, registry } = parts
-  const config = (environment: AbsolutePath) => workflowConfigOf({ appData, files }, environment)
+  const config = (environment: AbsolutePath) => workflowConfigOf({ boardConfig: parts.boardConfig, files }, environment)
   return {
     registry,
     files,

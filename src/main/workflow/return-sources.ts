@@ -118,7 +118,7 @@ export function returnSources(
       const missing: ReturnSnapshot['missing'] = []
       const chat = root ? await captureChat(parts, sender, root, item.path).catch(() => null) : null
       if (!chat?.messages || chat.pending) missing.push('chat')
-      const runs = createWorkflowRuns(parts.appData, environment).list()
+      const runs = createWorkflowRuns(parts.workflows, environment).list()
       const checks =
         'runs' in runs
           ? [

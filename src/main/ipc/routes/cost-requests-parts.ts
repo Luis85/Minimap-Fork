@@ -1,3 +1,4 @@
+import type { BoardConfig } from '../../ports/board-config'
 /**
  * Baut aus dem Zusammenbau die Anfragen der Ansicht „Kosten“ (kosten/06–09) für `routeCosts`: die Ansicht mit
  * Workflow-Konfiguration, Board, Epic-Verknüpfungen (kosten/13), Session-Liste und den Momentaufnahmen fürs Team,
@@ -18,7 +19,7 @@ import {
   type MachineLabels
 } from '../../costs'
 import type { ScopeOf } from '../../page/connection-scope'
-import type { AppData } from '../../ports/app-data'
+import type { SupplementaryData } from '../../ports/supplementary-data'
 import type { Disposable } from '../../ports/disposable'
 import type { EnvironmentFiles } from '../../ports/environment-files'
 import type { FileWatcher } from '../../ports/file-watcher'
@@ -34,7 +35,8 @@ export interface CostRequestNeeds {
   costs: CostParts
   board: Pick<Board, 'read'> & { watch: Pick<Board['watch'], 'onSnapshot'> }
   list: Pick<Sessions, 'environmentSessions' | 'onListed'>
-  appData: AppData
+  boardConfig: BoardConfig
+  appData: SupplementaryData
   files: EnvironmentFiles
   watcher: FileWatcher
   platform: Pick<HostPlatform, 'machineName' | 'id'>

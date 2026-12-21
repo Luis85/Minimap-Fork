@@ -12,16 +12,16 @@ import {
   type ReviewNoteChange,
   type reviewNotesReply
 } from '../../shared/workflow/review-notes'
-import { APP_FILES, type AppData } from '../ports/app-data'
+import { supplementaryFiles, type SupplementaryData } from '../ports/supplementary-data'
 
 type Reply = v.InferOutput<typeof reviewNotesReply>
 type Actor = 'human' | 'agent'
-const file = APP_FILES.reviewNotes
+const file = supplementaryFiles.reviewNotes
 const invalid = { reason: 'invalid' } as const
 const unavailable = { reason: 'unavailable' } as const
 const storageKey = v.pipe(v.string(), v.parseJson(), v.strictTuple([v.string(), v.string()]))
 
-function journals(data: AppData, root: AbsolutePath) {
+function journals(data: SupplementaryData, root: AbsolutePath) {
   try {
     const stored = data.readChecked(file)
     if (!stored.ok) return unavailable
@@ -133,7 +133,7 @@ export function applyNoteChange(state: ReviewNotes, change: ReviewNoteChange): R
   return { ...state, notes: [...notes.values()] }
 }
 
-export function createReviewNotes(data: AppData) {
+export function createReviewNotes(data: SupplementaryData) {
   function access(root: AbsolutePath, path: string, change?: ReviewNoteChange): Reply {
     if (relativePath(path) !== path || !ticketLocation(path)) return invalid
     const key = JSON.stringify([root, path])

@@ -19,7 +19,6 @@ import {
   createDesignSystemFolder,
   createDesignSystemWorktrees,
   createDesignSystemsWatch,
-  createStudioAssignments,
   createStudioSources,
   createTokenBlocks,
   deleteDesignSystem,
@@ -38,7 +37,7 @@ import {
 } from '../../studio'
 import type { Sessions } from '../../sessions'
 import type { Terminals } from '../../terminal'
-import type { AppData } from '../../ports/app-data'
+import type { StudioProfile } from '../../ports/studio-profile'
 import type { WindowConnection } from '../../ports/connection'
 import type { DialogHost } from '../../ports/host-dialog'
 import type { Disposable } from '../../ports/disposable'
@@ -56,7 +55,7 @@ interface StudioDesignSystemsParts {
   scopeOf: ScopeOf
   log: Pick<Logger, 'error'>
   /** Die Zuordnung Prototyp → Session (N14): Die Session eines Designsystems ist die seiner Datei (D9). */
-  appData: AppData
+  studioProfile: StudioProfile
   /** Die Sessions der Umgebung, für den Worktree der Session eines Designsystems (D22, S12). */
   sessionsOf: Pick<Sessions, 'environmentSessions'>['environmentSessions']
   /** Geänderte Zuordnungen aus der Route des Studios: Der Worktree der Session gilt erst nach dem Neulesen (D22). */
@@ -81,7 +80,7 @@ type Created = { ok: true } | Refused<StudioWriteReason>
 
 export function routeStudioDesignSystems(router: AppRouter, parts: StudioDesignSystemsParts): Disposable {
   const { files, registry } = parts
-  const assignments = createStudioAssignments(parts.appData)
+  const assignments = parts.studioProfile.assignments
   const sources = createStudioSources({
     files,
     assignments,

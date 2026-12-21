@@ -1,3 +1,4 @@
+import { jsonSettings } from '@src/main/adapters/app-data/settings'
 /**
  * Ereignisse lesen im Haupt-Teil einer Kern-Erweiterung (architecture/124, erweiterungen/16 Kriterium 1):
  * `scope.events` aus `provides` hat `on`, `once` und `since` wie jede Verbindung, mit `where`. Die Abos enden mit
@@ -29,7 +30,7 @@ function started() {
   const local = localEvents(log.error)
   const journal = memoryJournal()
   const sink = createEventSink({ boot: 'm', now: () => 3, outlets: [journal, local] })
-  const settings = createSettings({ appData: fakeAppData(), broadcast: vi.fn(), log })
+  const settings = createSettings({ store: jsonSettings(fakeAppData()), broadcast: vi.fn(), log })
   const seen: CoreEventOf<'ticket.moved'>[] = []
   const first: CoreEventOf<'ticket.moved'>[] = []
   let scope: PluginScope<typeof eventProbe> | undefined

@@ -3,7 +3,7 @@ import type { AbsolutePath, EntryPath } from '../../shared/brands'
 import { asObject } from '../../shared/util/as-object'
 import { returnSnapshot, type ReturnSnapshot } from '../../shared/workflow/return-history'
 import { reviewNotes } from '../../shared/workflow/review-notes'
-import { APP_FILES, type AppData } from '../ports/app-data'
+import { supplementaryFiles, type SupplementaryData } from '../ports/supplementary-data'
 import type { EnvironmentFiles } from '../ports/environment-files'
 import type { BoardState } from './board'
 import { applyNoteChange } from './review-notes'
@@ -11,7 +11,7 @@ import { copyOfTicket } from './worktree-board'
 
 // Derselbe atomare Austausch veröffentlicht die Rückgabe und, wenn ihre Fassungen
 // noch gelten, die ausgewählten Notizen.
-const file = APP_FILES.reviewNotes
+const file = supplementaryFiles.reviewNotes
 /** Die Kommentarzeilen, die die Rückgabe ins Ticket schreibt, mit ihrer Anzahl im geschriebenen Text. */
 const marker = v.array(v.object({ line: v.string(), count: v.pipe(v.number(), v.safeInteger(), v.minValue(1)) }))
 const ledger = v.object({
@@ -88,7 +88,7 @@ export function currentTicket(
   }
 }
 
-export function returnArchive(data: AppData, root: AbsolutePath, path: string) {
+export function returnArchive(data: SupplementaryData, root: AbsolutePath, path: string) {
   const id = historyKey(root, path)
   const notesKey = JSON.stringify([root, path])
   function read() {

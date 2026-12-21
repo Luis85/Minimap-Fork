@@ -4,7 +4,7 @@ import { providerId } from '../../shared/sessions/native-values'
 import { columnOf, isReviewColumn, isOpenWork } from '../../shared/workflow/board'
 import type { Ticket, WorkflowConfig } from '../../shared/workflow/model'
 import type { IndependentState, IndependentSwitch } from '../../shared/workflow/independent-review'
-import type { AppData } from '../ports/app-data'
+import type { SupplementaryData } from '../ports/supplementary-data'
 import type { NativeSessions } from '../sessions'
 import { createIndependentStore, reviewKey as key } from './independent-store'
 
@@ -17,7 +17,7 @@ function withBinary(report: Report, binary: readonly string[]): Report {
   return { ...report, unchecked: [...report.unchecked, ...missing.map((path) => `${path}: binary`)].slice(0, 100) }
 }
 interface Parts {
-  appData: AppData
+  appData: SupplementaryData
   finding?: (root: AbsolutePath, path: string) => void
   review: NativeSessions['review']
   material: (root: AbsolutePath, ticket: Ticket) => Promise<Material | undefined>

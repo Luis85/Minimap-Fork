@@ -1,0 +1,49 @@
+import type { Profile } from '../../ports/profile'
+import { jsonInbox } from './inbox-profile'
+import { jsonStudio } from './studio-profile'
+import { jsonResearch } from './research-profile'
+import { jsonEditor } from './editor-profile'
+import { jsonWorktrees } from './worktree-profile'
+import { jsonWorkflows } from './workflow-profile'
+import { jsonProviderProfile } from './provider-profile'
+import { jsonBoardConfig } from './board-config'
+import type { PathPlatform } from '../../../shared/path-containment'
+import { createAutopilotStore } from './autopilot-store'
+import { createRunsStore } from './runs-store'
+import type { Logger } from '../../ports/logger'
+import { jsonWindowProfile } from './window-profile'
+import { automationStore } from './automation-store'
+import { jsonSessionChoices } from './session-choices'
+import { jsonDirectBindings } from './direct-bindings'
+import { createStartedFromStore } from './started-from'
+import { createAutomaticSessionsStore } from './automatic-sessions'
+import type { AppData } from '../../ports/app-data'
+import { jsonNativeHistory } from './native-history'
+import { jsonRecents } from './recents'
+import { jsonSettings } from './settings'
+
+/** Eine Auswahl pro Profil, gemeinsam für alle Fenster. */
+export function jsonProfile(data: AppData, log: Pick<Logger, 'error'>, paths: PathPlatform): Profile {
+  return {
+    inbox: jsonInbox(data),
+    studio: jsonStudio(data),
+    research: jsonResearch(data),
+    editor: jsonEditor(data),
+    worktrees: jsonWorktrees(data),
+    workflows: jsonWorkflows(data),
+    providers: jsonProviderProfile(data),
+    boardConfig: jsonBoardConfig(data),
+    autopilot: {
+      store: createAutopilotStore(data, log, paths),
+      runs: createRunsStore(data, log, paths)
+    },
+    windows: jsonWindowProfile(data, log),
+    origins: { startedFrom: createStartedFromStore(data), automatic: createAutomaticSessionsStore(data) },
+    bindings: jsonDirectBindings(data),
+    automations: automationStore(data),
+    sessionChoices: jsonSessionChoices(data),
+    settings: jsonSettings(data),
+    history: jsonNativeHistory(data),
+    recents: jsonRecents(data)
+  }
+}
