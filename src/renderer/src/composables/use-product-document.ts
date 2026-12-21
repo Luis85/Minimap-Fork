@@ -1,0 +1,131 @@
+import { computed, ref, shallowRef, onScopeDispose } from 'vue'
+import * as v from 'valibot'
+import { api } from '../app/api'
+import {
+  emptyModel,
+  productResponseSchema,
+  type ProductCommand,
+  type ProductResponse,
+  type ProductModel,
+  type ProductView
+} from '../../../shared/studio/product-model'
+
+type Reason = Extract<ProductResponse, { reason: string }>['reason']
+type Origin = Extract<ProductCommand, { action: 'save' }>['origin']
+const resultSchema = v.pipe(v.string(), v.parseJson(), productResponseSchema)
+
+export function useProductDocument(environment?: string) {
+  const base = shallowRef<ProductView>({ model: emptyModel(), expected: null, active: null })
+  const draft = shallowRef(base.value.model)
+  const past = shallowRef<ProductModel[]>([])
+  const future = shallowRef<ProductModel[]>([])
+  const revision = computed(() => base.value.expected?.revision ?? 0)
+  const dirty = computed(() => JSON.stringify(draft.value) !== JSON.stringify(base.value.model))
+  const busy = ref(false)
+  const ready = ref(!environment)
+  const reason = ref<Reason>()
+  let live = true
+  let origin: Origin = 'manual'
+  onScopeDispose(() => {
+    live = false
+  })
+
+  async function request(command: ProductCommand) {
+    if (!environment || busy.value || !live) return false
+    busy.value = true
+    reason.value = undefined
+    try {
+      const raw = await api.studio.model({ environment, command: JSON.stringify(command) })
+      if (!live) return false
+      const response = v.safeParse(resultSchema, raw)
+      if (!response.success) {
+        reason.value = 'invalid'
+        return false
+      }
+      const data = response.output
+      if ('reason' in data) {
+        reason.value = data.reason
+        return false
+      }
+      base.value = data
+      if (command.action === 'load' || command.action === 'save') draft.value = data.model
+      ready.value = true
+      return true
+    } catch {
+      reason.value = 'unavailable'
+      return false
+    } finally {
+      busy.value = false
+    }
+  }
+
+  async function load() {
+    if (await request({ action: 'load' })) {
+      past.value = []
+      future.value = []
+      origin = 'manual'
+    }
+  }
+  function edit(model: ProductModel, source: Origin = 'manual') {
+    if (busy.value || !ready.value || JSON.stringify(model) === JSON.stringify(draft.value)) return
+    past.value = [...past.value.slice(-29), draft.value]
+    future.value = []
+    draft.value = model
+    origin = source
+  }
+  function move(direction: 'undo' | 'redo') {
+    const [from, to] = direction === 'undo' ? [past, future] : [future, past]
+    const value = from.value.at(-1)
+    if (!value || busy.value) return
+    to.value = [...to.value, draft.value]
+    from.value = from.value.slice(0, -1)
+    draft.value = value
+    origin = 'manual'
+  }
+  function save() {
+    return request({ action: 'save', expected: base.value.expected, model: draft.value, origin })
+  }
+  async function apply(proposal: { model: ProductModel; revision: number }) {
+    if (busy.value) return
+    if (proposal.revision !== revision.value) {
+      reason.value = 'conflict'
+      return
+    }
+    edit(proposal.model, 'proposal')
+    if (environment) await save()
+    else
+      base.value = { ...base.value, model: draft.value, expected: { version: 'example', revision: revision.value + 1 } }
+  }
+  async function undoProposal() {
+    if (!past.value.length || busy.value) return
+    move('undo')
+    if (environment) await save()
+    else
+      base.value = { ...base.value, model: draft.value, expected: { version: 'example', revision: revision.value + 1 } }
+  }
+  async function select(copy: boolean) {
+    if (copy && (!base.value.expected || dirty.value)) return false
+    return request(
+      copy && base.value.expected ? { action: 'activate', expected: base.value.expected } : { action: 'reset' }
+    )
+  }
+  if (environment) void load()
+  return {
+    base,
+    draft,
+    revision,
+    dirty,
+    busy,
+    ready,
+    reason,
+    past,
+    future,
+    load,
+    edit,
+    move,
+    save,
+    apply,
+    undoProposal,
+    select
+  }
+}

@@ -4,7 +4,8 @@
  * Navigation, Modusleiste und darunter die Seite oder eine Fehlerfläche. Beim
  * ersten Zeigen kommen die Tabs der Umgebung zurück (Q18).
  */
-import { computed, nextTick, onMounted, useTemplateRef } from 'vue'
+import { computed, defineAsyncComponent, nextTick, onMounted, ref, useTemplateRef } from 'vue'
+import { useEnvironmentStore } from '../../stores/environment'
 import { useInterviewsStore } from '../../stores/interviews'
 import { useMessages } from '../../composables/use-i18n'
 import { useKeys } from '../../composables/use-keys'
@@ -31,6 +32,9 @@ import StudioDesignSystems from '../studio/StudioDesignSystems.vue'
 import { useStudioDesignSystemTabStore } from '../../stores/studio-design-system-tab'
 
 const props = withDefaults(defineProps<{ hidden?: boolean }>(), { hidden: false })
+const ProductStudio = defineAsyncComponent(() => import('../studio/model/ProductStudio.vue'))
+const modelOpen = ref(false)
+const environment = useEnvironmentStore()
 defineEmits<{ back: [] }>()
 const store = useBrowserTabsStore()
 const comparison = useVisualReviewStore()
@@ -85,63 +89,84 @@ useKeys({ 'studio-escape': () => !props.hidden && !interviews.visible && marking
 <template>
   <section class="studio" aria-labelledby="studio-title">
     <h1 id="studio-title" class="visually-hidden">{{ t.browser.heading }}</h1>
-    <StudioInterview v-if="interviews.visible" />
+    <ProductStudio
+      v-if="modelOpen"
+      :key="environment.environment?.path"
+      :environment="environment.environment?.path"
+      @close="modelOpen = false"
+    />
     <template v-else>
-      <BrowserTabBar @new-tab="newTab" />
-      <StudioDraftActions />
-      <CompareBar />
-    </template>
-    <StudioComparison v-if="!interviews.visible && comparison.pair && comparison.here" />
-    <template v-else-if="visibleTab">
-      <BrowserNavBar ref="nav">
-        <button v-if="reopenNotes" type="button" class="button notes-toggle" @click="notes.columnClosed = false">
-          {{ t.studio.notes.heading(notes.count) }}
-        </button>
-      </BrowserNavBar>
-      <BrowserModeBar :secondary="secondary" />
-      <StudioDesignSystemBar />
-      <!-- „Übernehmen“ am Prototyp: die Vorschau unter der Leiste (design-systems/09); am Designsystem steht sie in „Prototypen“. -->
-      <StudioDesignSystemApplyPreview v-if="designSystem.prototype" />
-      <div class="body">
-        <div class="stage">
-          <StudioStage :tab="visibleTab" :hidden="props.hidden" @change-address="changeAddress" />
+      <StudioInterview v-if="interviews.visible" />
+      <template v-else>
+        <div class="studio-tabs">
+          <BrowserTabBar @new-tab="newTab" />
+          <button type="button" class="button model-open" @click="modelOpen = true">{{ t.browser.model }}</button>
         </div>
-        <!-- Die Spalte „Rückmeldungen“ neben der Seite, nie darüber (design-studio/15, N6). -->
-        <StudioSideColumn v-if="showColumn" class="notes" />
+        <StudioDraftActions />
+        <CompareBar />
+      </template>
+      <StudioComparison v-if="!interviews.visible && comparison.pair && comparison.here" />
+      <template v-else-if="visibleTab">
+        <BrowserNavBar ref="nav">
+          <button v-if="reopenNotes" type="button" class="button notes-toggle" @click="notes.columnClosed = false">
+            {{ t.studio.notes.heading(notes.count) }}
+          </button>
+        </BrowserNavBar>
+        <BrowserModeBar :secondary="secondary" />
+        <StudioDesignSystemBar />
+        <!-- „Übernehmen“ am Prototyp: die Vorschau unter der Leiste (design-systems/09); am Designsystem steht sie in „Prototypen“. -->
+        <StudioDesignSystemApplyPreview v-if="designSystem.prototype" />
+        <div class="body">
+          <div class="stage">
+            <StudioStage :tab="visibleTab" :hidden="props.hidden" @change-address="changeAddress" />
+          </div>
+          <!-- Die Spalte „Rückmeldungen“ neben der Seite, nie darüber (design-studio/15, N6). -->
+          <StudioSideColumn v-if="showColumn" class="notes" />
+        </div>
+      </template>
+      <div v-else-if="!interviews.visible" class="stage-state">
+        <div class="state-card">
+          <h2>{{ t.browser.empty.title }}</h2>
+          <div class="row-buttons">
+            <button
+              type="button"
+              class="button primary"
+              data-idea-open
+              @click="
+                showPrototypes();
+                ideas.show()
+              "
+            >
+              {{ t.studio.ideas.heading }}
+            </button>
+            <button type="button" class="button open-prototype" @click="showPrototypes()">
+              {{ t.browser.empty.open }}
+            </button>
+            <button type="button" class="button create-prototype" @click="studio.createWithSession()">
+              {{ t.studio.menu.create }}
+            </button>
+          </div>
+          <!-- Derselbe Abschnitt wie in der Seitenleiste, kompakt (D14, D39). -->
+          <section class="overview-systems" data-design-systems-overview :aria-label="t.studio.designSystems.heading">
+            <StudioDesignSystems overview />
+          </section>
+        </div>
       </div>
     </template>
-    <div v-else-if="!interviews.visible" class="stage-state">
-      <div class="state-card">
-        <h2>{{ t.browser.empty.title }}</h2>
-        <div class="row-buttons">
-          <button
-            type="button"
-            class="button primary"
-            data-idea-open
-            @click="
-              showPrototypes();
-              ideas.show()
-            "
-          >
-            {{ t.studio.ideas.heading }}
-          </button>
-          <button type="button" class="button open-prototype" @click="showPrototypes()">
-            {{ t.browser.empty.open }}
-          </button>
-          <button type="button" class="button create-prototype" @click="studio.createWithSession()">
-            {{ t.studio.menu.create }}
-          </button>
-        </div>
-        <!-- Derselbe Abschnitt wie in der Seitenleiste, kompakt (D14, D39). -->
-        <section class="overview-systems" data-design-systems-overview :aria-label="t.studio.designSystems.heading">
-          <StudioDesignSystems overview />
-        </section>
-      </div>
-    </div>
   </section>
 </template>
 
 <style scoped>
+.studio-tabs {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  background: var(--sidebar);
+  border-bottom: 1px solid var(--line);
+}
+.model-open {
+  margin-inline: 8px;
+}
 .studio {
   position: relative;
   display: flex;

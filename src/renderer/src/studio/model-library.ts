@@ -1,0 +1,113 @@
+import { readObjects } from '../../../shared/studio/ecs-objects'
+import { readGroup } from '../../../shared/studio/ecs-graph'
+import { candidateDefinition, markingDefinition } from '../../../shared/studio/marking-rule'
+import type { ProductModel } from '../../../shared/studio/product-model'
+import type { productModel } from '../../../shared/i18n/de/product-model'
+
+export type EntryKind = 'object' | 'property' | 'action' | 'test'
+export interface ModelEntry {
+  id: string
+  title: string
+  kind: EntryKind
+  text: string
+  links: string[]
+  own?: boolean
+  status?: 'missing' | 'denied' | 'old'
+  page?: 'rules' | 'workflows' | 'objects'
+  type?: string
+  version?: string
+}
+
+type Labels = typeof productModel
+function builtins(t: Labels): ModelEntry[] {
+  const marker = 'studio:marker'
+  const candidate = 'studio:candidate'
+  const action = 'studio:assignTarget'
+  const test = 'studio:sample'
+  return [
+    {
+      id: action,
+      title: t.decision,
+      kind: 'action',
+      text: t.decisionInfo,
+      links: [candidate, marker, test],
+      page: 'rules',
+      ...(!markingDefinition && { status: 'missing' })
+    },
+    {
+      id: marker,
+      title: t.marking,
+      kind: 'object',
+      text: t.description,
+      links: [candidate, action, test],
+      page: 'rules'
+    },
+    {
+      id: candidate,
+      title: t.candidate,
+      kind: 'property',
+      text: t.candidateInfo,
+      links: [marker, action, test],
+      page: 'rules',
+      ...(!candidateDefinition && { status: 'missing' })
+    },
+    { id: test, title: t.testName, kind: 'test', text: t.testInfo, links: [marker, action, candidate], page: 'rules' },
+    { id: 'studio:workflow', title: t.flow, kind: 'object', text: t.flowInfo, links: [], page: 'workflows' }
+  ]
+}
+
+export function library(model: ProductModel, t: Labels): ModelEntry[] {
+  const rows = builtins(t)
+  const types = readObjects(model.objects)?.types ?? []
+  for (const type of types) {
+    const node = { own: true, type: type.id, page: 'objects' } as const
+    rows.push({
+      ...node,
+      id: type.id,
+      kind: 'object',
+      title: type.title,
+      text: t.propertyInfo,
+      links: type.fields.map((f) => f.id)
+    })
+    for (const field of type.fields) {
+      const links = [type.id]
+      if (field.target) links.push(field.target)
+      rows.push({ ...node, id: field.id, title: field.title, kind: 'property', text: t.propertyInfo, links })
+    }
+  }
+  if (model.copy)
+    rows.push({
+      id: 'local:assignTarget',
+      title: t.copy,
+      kind: 'action',
+      text: t.decisionInfo,
+      own: true,
+      version: String(model.copy.major),
+      links: ['studio:assignTarget', 'studio:candidate', 'studio:sample'],
+      page: 'rules',
+      ...(model.copy.major !== 1 && { status: 'old' })
+    })
+  model.groups.forEach((raw, index) => {
+    const group = readGroup(raw)
+    rows.push({
+      id: 'local:group.' + index,
+      title: group?.name || t.group,
+      own: true,
+      kind: 'action',
+      text: t.group,
+      links: [],
+      page: 'rules',
+      ...(!group && { status: 'missing' })
+    })
+  })
+  return rows
+}
+
+export function visibleEntries(rows: ModelEntry[], kind: EntryKind | 'all', query: string) {
+  const key = query.trim().toLocaleLowerCase()
+  return rows.filter(
+    (row) =>
+      (kind === 'all' || kind === row.kind) &&
+      (!key || (row.status !== 'denied' && (row.title + ' ' + row.text).toLocaleLowerCase().includes(key)))
+  )
+}
