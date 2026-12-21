@@ -55,7 +55,8 @@ import { environmentEventSources } from './event-sources'
 import { guardEveryPage } from '../page/page-guards'
 import { startHeadless, type HeadlessRun } from './headless'
 import { followWorkflow } from '../workflow'
-import { workContextParts } from './work-context-parts'
+import { workContextParts, workContextStorage } from './work-context-parts'
+import { createRemovalProtection } from './pr-removal'
 import type { AppParts } from './app-parts'
 
 export const { compose, composeHeadless } = appEntry(build)
@@ -191,7 +192,10 @@ function build(parts: AppParts, shell: AppShell<AppIpcEvent>, failure: StartFail
   // Der eine Weg zu Git (architecture/134): Die feste Erweiterung Git baut den Port aus den rohen Ports. Darin die
   // Worktrees der Umgebungen (worktree-management/08), deren Ordner zur Zuordnung der Sessions gehören, die Zustimmung
   // zu Befehlen aus dem Repo und die Vorbereitung neuer Worktrees.
+  const workContexts = workContextStorage({ own, parts, appFiles, gitFiles, files })
+  const protectRemoval = createRemovalProtection({ files, appData, workContexts, ports: parts.pluginPorts }, () => git)
   const gitService = createGit({
+    protectRemoval,
     ...parts,
     appData,
     log,
@@ -362,8 +366,7 @@ function build(parts: AppParts, shell: AppShell<AppIpcEvent>, failure: StartFail
       // Arbeitsstände und ihr optionaler MCP-Zugang (M15, Tickets 49 und 69).
       ...workContextParts({
         appFiles,
-        gitFiles,
-        files,
+        workContexts,
         own,
         parts,
         platform,

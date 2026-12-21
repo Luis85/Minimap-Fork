@@ -35,6 +35,7 @@ import { deletePlanned, type BranchPlan } from './squash-branch'
 import type { WorktreeMemory } from './worktree-memory'
 
 export interface CleanUpSources {
+  protectRemoval?: ((root: string, branch: string | null, path?: string) => Promise<boolean>) | undefined
   cli: GitCli
   files: WorktreeFiles
   platform: PathPlatform
@@ -70,7 +71,7 @@ type CleanUpResult =
  */
 type RemoveFolderResult =
   | { ok: true }
-  | { ok: false; reason: 'git' | 'remove-refused' | 'timeout'; gitMessage?: string; uncertain?: true }
+  | { ok: false; reason: 'git' | 'remove-refused' | 'timeout' | 'pr-protected'; gitMessage?: string; uncertain?: true }
 
 /** Was die Rückfrage bei „Eintrag entfernen …“ nennt: die Einträge, die verschwinden, mit ihren Branches. */
 type RemoveEntriesPreview =
@@ -203,6 +204,8 @@ export async function cleanUpWorktree(
     running: heldBack(holds, guard.confirmed)
   })
   if (refusal || !state || !main) return { ok: false, reason: refusal ?? 'changed' }
+  if (await sources.protectRemoval?.(environmentPath, entry.branch, entry.path))
+    return { ok: false, reason: 'pr-protected' }
   const ended = await endFreeSessions(entry.path, guard, holds.ending)
   if (ended !== 'ended') return { ok: false, reason: ended }
   // `entry.branch` gibt es: Ohne Branch wäre der Worktree nie „zusammengeführt“. Ohne `-d` nur
@@ -248,6 +251,8 @@ export async function removeFolder<B extends 'running' | 'used' | 'changed'>(
   check: (path: string) => Promise<B | undefined>,
   force = false
 ): Promise<RemoveFolderResult | { ok: false; reason: B }> {
+  if (await sources.protectRemoval?.(environmentPath, entry.branch, entry.path))
+    return { ok: false, reason: 'pr-protected' }
   const unlocked = own ? await unlockOwn(environmentPath, entry, sources.cli) : false
   if (unlocked === 'failed') return { ok: false, reason: 'git' }
   // Während Git entsperrt, kann eine Session starten oder fortgesetzt werden.

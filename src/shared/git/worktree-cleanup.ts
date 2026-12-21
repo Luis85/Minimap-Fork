@@ -31,6 +31,7 @@ export const CLEAN_UP_REASONS = [
   'base-elsewhere',
   'unmerged',
   'git',
+  'pr-protected',
   'remove-refused',
   'timeout',
   'branch-kept'
