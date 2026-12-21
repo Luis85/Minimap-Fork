@@ -166,13 +166,15 @@ describe('Eigener Abschnitt in den Einstellungen (erweiterungen/29)', () => {
   })
 
   it('der Knopf steht auch ohne Felder: angekündigt im Manifest oder mit laufendem Abschnitt; lädt er nicht, ein Wort', async () => {
+    // Ohne Felder heißt ohne `settings` (exactOptionalPropertyTypes: nicht `undefined`).
+    const { settings: _settings, ...withoutSettings } = inbox
     const announced = mountWithApp(SettingsExtensions, {
-      props: { entries: [{ ...inbox, id: 'fremd', settings: undefined, section: true }], origins: ['core'] }
+      props: { entries: [{ ...withoutSettings, id: 'fremd', section: true }], origins: ['core'] }
     }).wrapper
     expect(announced.find('[data-extension="fremd"] button[aria-expanded]').exists()).toBe(true)
     announced.unmount()
     const failing = withSection(sectionHull(async () => ({ reason: 'load-failed' })))
-    await failing.setProps({ entries: [{ ...inbox, settings: undefined }] })
+    await failing.setProps({ entries: [withoutSettings] })
     await failing.get('[data-extension="inbox"] button[aria-expanded]').trigger('click')
     await flushPromises()
     expect(failing.get('.extension-section-state').attributes('role')).toBe('status')

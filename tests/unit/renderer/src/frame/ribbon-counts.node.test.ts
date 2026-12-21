@@ -40,7 +40,7 @@ describe('Zählregel: was dich braucht (app-rahmen/69, Entscheidung 3)', () => {
     expect(attentionTotal(sources)).toBe(5)
     const badges = ribbonBadges(sources)
     expect(badges).toEqual({ workspace: 2, inbox: 3 })
-    expect(Object.values(badges).reduce((sum, n) => sum + n, 0)).toBe(attentionTotal(sources))
+    expect(Object.values(badges).reduce((sum: number, n) => sum + (n ?? 0), 0)).toBe(attentionTotal(sources))
   })
 
   it('nach einer Antwort in der Inbox und dem Archivieren einer Session sinken Ribbon und Summe gemeinsam', () => {
