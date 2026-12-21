@@ -70,6 +70,13 @@ Der Stern bleibt nach Neustart, Veröffentlichen und Merge erhalten. Ohne Verbin
 
 **Nach dem Merge.** #41 bleibt mit seinem Verlauf lesbar. Die Vorschau zeigt den erledigten Bezug und bietet an, den Blocker zu prüfen. Das Aufräumen eines zusätzlichen Worktrees betrifft nur diesen PR. Der Haupt-Worktree und die laufende Arbeit bleiben erhalten.
 
+## Entscheidungen aus der Bedienprüfung
+
+- **Q111** · Eine kompakte Auswahl „Stufe“ im PR-Kopf ändert die Entwicklungsstufe. Die sechs Reiter wechseln ausschließlich die Ansicht. Damit präzisieren wir die Darstellung aus Q47.
+- **Q112** · Auch bei schmalen Fenstern stehen Prüfschritt, Ergebnis und nächste Aktion vor dem direkt sichtbaren Composer. Der Composer ist ohne Aufklappen nutzbar.
+
+[Impeccable-Review und Nachprüfung](research/arbeitsstand/review.md)
+
 ## Geltungsbereich
 
 Der [Vertrag](specs/vertrag.md) beschreibt die Anbindung an die PR-Skills von main. Der [Plan](specs/umsetzung.md) ordnet die Tickets. Der [bisherige Clickdummy](prototype/pr-fluss/clickdummy.html) dokumentiert den früheren Feature-Einstieg. Sein geführter Review bleibt eine Vorlage für die Detailseite. Die neuen Seiten sind noch nicht umgesetzt.

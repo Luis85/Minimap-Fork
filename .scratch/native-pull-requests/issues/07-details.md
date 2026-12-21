@@ -10,6 +10,8 @@
 
 ## Abnahmekriterien
 
+- [ ] Q111 · „Stufe“ erscheint als beschriftete Auswahl im Kopf. Beim Wechsel zwischen Entwicklung und Review über die Reiter bleibt die Stufe unverändert. Eingaben in der Diskussion bleiben je PR getrennt.
+
 - [ ] Alle sechs Tabs verwenden denselben Kopf und PR-Composer. Die hervorgehobene Aktion passt zur Stufe. Die Diskussion trennt private und ausgehende Beiträge.
 - [ ] Das Detail lässt sich auch für reine GitHub-PRs aus dem Sidepanel öffnen. Der Favoritenstatus ist in allen Ansichten synchron. Fehlende lokale Arbeitskopien verhindern nur lokale Aktionen.
 - [ ] Kopf, Quell- und Zielbranch, Stufe, Verantwortung und Blocker passen zum PR. Arbeitsstand, Tickets, Sessions und Übergaben sind erreichbar.

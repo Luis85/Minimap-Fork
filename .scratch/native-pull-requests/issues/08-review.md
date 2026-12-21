@@ -10,6 +10,8 @@
 
 ## Abnahmekriterien
 
+- [ ] Q112 · Auf schmaler Fläche stehen Prüfschritt, Ergebnis und Aktion vor dem offenen Composer. Nach einer Korrektur erhält der neue Prüfstatus den Fokus. Tab erreicht die nächste Aktion.
+
 - [ ] Produkt-, Design- und Codereview teilen einen Prüfstand. Übersprungene Schritte bleiben offen. Nachweise zeigen Commit und Herkunft.
 - [ ] Geführt prüfen zeigt im PR-Detail Erwartung, Ergebnis, Nachweis und nach einer Korrektur die Änderung seit der letzten Prüfung.
 - [ ] Eine Zeilennotiz bleibt nach einer Verschiebung am ursprünglichen Diff auffindbar. Blockierende Diskussionen können beantwortet und erledigt werden.

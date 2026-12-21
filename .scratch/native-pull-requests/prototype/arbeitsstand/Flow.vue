@@ -69,6 +69,15 @@ const author = ref('Claude Code')
 const composer = ref<HTMLTextAreaElement>()
 const main = ref<HTMLElement>()
 const drawer = ref(false)
+const menuButton = ref<HTMLButtonElement>()
+const menu = ref<HTMLElement>()
+function toggleMenu() {
+  drawer.value = !drawer.value
+  nextTick(() => {
+    if (drawer.value) menu.value?.querySelector('button')?.focus()
+    else menuButton.value?.focus()
+  })
+}
 const result = ref<HTMLElement>()
 const reviewSteps = ['Abweichung erkannt', 'Werte stimmen überein', 'Nachprüfung akzeptiert', 'PR freigegeben']
 const reviewActions = ['Korrektur anfordern', 'Nachprüfung akzeptieren', 'PR freigeben', 'Merge vorbereiten']
@@ -137,7 +146,8 @@ function go(to: string) {
   nextTick(() => {
     if (!main.value) return
     main.value.scrollTop = to === 'liste' ? listTop : 0
-    if (to === 'neu') composer.value?.focus()
+    if (to === 'neu') composer.value?.focus({ preventScroll: true })
+    else if (to === 'detail' && tab.value === 4 && result.value) result.value.focus({ preventScroll: true })
     else main.value.focus({ preventScroll: true })
   })
 }
@@ -233,9 +243,14 @@ function confirmAction() {
     announcement.value = 'Draft veröffentlicht'
   }
 }
+function switchTab(index: number) {
+  tab.value = index
+  announcement.value = ''
+  if (index === 4) nextTick(() => result.value?.focus())
+}
 function prepare() {
   if (current.value.stage === 4) {
-    tab.value = 4
+    switchTab(4)
     return
   }
   if (current.value.stage === 3) {
@@ -256,23 +271,35 @@ function showState(s: string) {
 watch(state, showState, { immediate: true })
 </script>
 <template>
-  <div class="flow" @keydown.esc="drawer = false">
-    <aside>
+  <div class="flow" @keydown.esc="drawer && toggleMenu()">
+    <aside ref="menu" id="workspace-menu" :class="{ shown: drawer }" aria-label="Projekt">
       <div class="brand"><AppIcon name="folder" /> Werkstatt</div>
       <RibbonButton icon="plus" name="Neuer Arbeitsstand" open @click="begin" />
-      <RibbonButton icon="diff" name="Pull Requests" open @click="go('liste')" />
-      <h3>Arbeitsstände</h3>
+      <RibbonButton
+        icon="diff"
+        name="Pull Requests"
+        :aria-current="page === 'liste' ? 'page' : undefined"
+        open
+        @click="go('liste')"
+      />
+      <div class="caption">Arbeitsstände</div>
       <button
         v-for="a in areas.filter((x) => !archived.includes(x))"
         :key="a"
-        :class="{ active: a === area && page === 'start' }"
+        :aria-current="a === area && page === 'start' ? 'page' : undefined"
         @click="enter(a)"
       >
         {{ a }}
       </button>
       <details open>
         <summary>Favorisierte PRs</summary>
-        <button v-for="p in prs.filter((x) => x.star)" :key="p.branch" @click="open(p)">
+        <p v-if="!prs.some((p) => p.star)" class="empty">Keine Favoriten</p>
+        <button
+          v-for="p in prs.filter((x) => x.star)"
+          :key="p.branch"
+          :aria-current="page === 'detail' && p === current ? 'page' : undefined"
+          @click="open(p)"
+        >
           ★ {{ label(p) }}<small>{{ status(p) }}</small>
         </button>
       </details>
@@ -280,22 +307,46 @@ watch(state, showState, { immediate: true })
     </aside>
     <main ref="main" tabindex="-1">
       <header>
-        <span
-          >Werkstatt　/　{{
-            page === 'liste'
-              ? 'Pull Requests'
-              : page === 'neu'
-                ? 'Neuer Arbeitsstand'
-                : page === 'archiv'
-                  ? 'Archiv'
-                  : current.area || 'GitHub'
-          }}</span
+        <button
+          ref="menuButton"
+          class="menu"
+          aria-label="Projektnavigation"
+          aria-controls="workspace-menu"
+          :aria-expanded="drawer"
+          @click="toggleMenu"
         >
-        <span>{{ offline ? 'GitHub offline' : 'GitHub verbunden' }}</span>
+          <AppIcon name="menu" />
+        </button>
+        <button
+          v-if="page === 'detail' && tab === 4 && current.number === 41 && !current.merged"
+          class="jump"
+          @click="result?.focus()"
+        >
+          Zum Prüfschritt
+        </button>
+        <button
+          v-if="page === 'detail'"
+          class="back"
+          @click="origin === 'liste' || !current.area ? go('liste') : go('start')"
+        >
+          <AppIcon name="back" />{{ origin === 'liste' || !current.area ? 'Pull Requests' : area }}
+        </button>
+        <span v-else>{{
+          page === 'liste'
+            ? 'Pull Requests'
+            : page === 'neu'
+              ? 'Neuer Arbeitsstand'
+              : page === 'archiv'
+                ? 'Archiv'
+                : current.area || 'GitHub'
+        }}</span>
+        <span class="connection" :class="{ warn: offline }"
+          ><AppIcon :name="offline ? 'warning' : 'link'" />{{ offline ? 'GitHub offline' : 'GitHub verbunden' }}</span
+        >
       </header>
       <article>
         <template v-if="page === 'start' || page === 'neu'">
-          <div class="row">
+          <div class="row heading">
             <h1>{{ page === 'neu' ? 'Neuer Arbeitsstand' : area }}</h1>
             <button
               v-if="page === 'neu'"
@@ -330,20 +381,22 @@ watch(state, showState, { immediate: true })
         </template>
         <template v-if="page === 'liste'">
           <div class="row">
-            <h1>Pull Requests</h1>
-            <button @click="go('pick')">+ Neuer PR</button>
+            <h1>Pull Requests <span class="count">{{ visible.length }}</span></h1>
+            <button class="button primary" @click="go('pick')">+ Neuer PR</button>
           </div>
-          <div class="row">
-            <input aria-label="Suche" v-model="search" placeholder="Titel, Nummer, Arbeitsstand" />
+          <div class="row filters">
+            <input type="search" aria-label="Suche" v-model="search" placeholder="Titel, Nummer, Arbeitsstand" />
             <select aria-label="Filter" v-model="filter">
               <option v-for="f in ['Alle', 'Meine', 'Review', 'Favoriten', 'Lokal']" :key="f">{{ f }}</option>
             </select>
-            <button @click="grouped = !grouped">{{ grouped ? 'Liste' : 'Board' }}</button>
+            <button :aria-pressed="grouped" @click="grouped = !grouped">
+              <AppIcon :name="grouped ? 'list' : 'board'" />{{ grouped ? 'Liste' : 'Board' }}
+            </button>
             <label><input type="checkbox" v-model="closed" /> Gemergte</label>
           </div>
-          <div :class="{ board: grouped }">
+          <div class="results" :class="{ board: grouped }">
             <section v-for="(s, i) in grouped ? stages : ['Alle']" :key="s">
-              <h3 v-if="grouped">{{ s }}</h3>
+              <h2 v-if="grouped">{{ s }}</h2>
               <div v-for="p in visible.filter((x) => !grouped || x.stage === i)" :key="p.branch" class="item">
                 <button :aria-label="'Favorit ' + p.name" :aria-pressed="p.star" @click="p.star = !p.star">
                   {{ p.star ? '★' : '☆' }}
@@ -376,7 +429,6 @@ watch(state, showState, { immediate: true })
           </button>
         </template>
         <template v-if="page === 'detail'">
-          <button @click="origin === 'liste' || !current.area ? go('liste') : go('start')">← Zurück</button>
           <div class="row">
             <h1>{{ label(current) }}</h1>
             <button :aria-pressed="current.star" aria-label="Favorit" @click="current.star = !current.star">
@@ -402,7 +454,8 @@ watch(state, showState, { immediate: true })
               </select></label
             >
             <span v-else>{{ status(current) }}</span>
-            <span>{{ current.branch }} → {{ current.base }}</span><span>{{ current.author }}</span>
+            <span class="branch"><AppIcon name="branch" />{{ current.branch }} → {{ current.base }}</span
+            ><span>{{ current.author }}</span>
             <span v-if="!current.number && !readOnly">Unveröffentlicht</span>
           </div>
           <p v-if="offline && !current.number" class="warn">Veröffentlichen erfordert eine GitHub-Verbindung.</p>
@@ -412,10 +465,7 @@ watch(state, showState, { immediate: true })
               :key="t"
               :aria-current="tab === i ? 'page' : undefined"
               :class="{ active: tab === i }"
-              @click="
-                tab = i;
-                announcement = ''
-              "
+              @click="switchTab(i)"
             >
               {{ t }}
             </button>
@@ -475,10 +525,12 @@ watch(state, showState, { immediate: true })
           <template v-if="tab === 4">
             <h2 v-if="current.merged">Gemergt</h2>
             <template v-else-if="current.number === 41">
-              <div class="review">
+              <div class="review" :class="{ pending: !current.proof }">
                 <div class="row">
                   <span>Produktreview · 1 von 1</span>
-                  <strong role="status" tabindex="-1" ref="result">{{ reviewSteps[current.proof] }}</strong>
+                  <strong role="status" tabindex="-1" ref="result"
+                    ><AppIcon :name="current.proof ? 'check' : 'warning'" />{{ reviewSteps[current.proof] }}</strong
+                  >
                 </div>
                 <h2>Sonderzeichen im Firmennamen</h2>
                 <div class="comparison">
@@ -529,36 +581,50 @@ watch(state, showState, { immediate: true })
             v-model="drafts[key]"
             :placeholder="page === 'neu' ? 'Was möchtest du erreichen?' : 'Was möchtest du als Nächstes tun?'"
             aria-label="Nachricht"
+            :rows="page === 'detail' ? 2 : 3"
           />
-          <div class="row">
-            <select
-              v-if="page === 'start'"
-              aria-label="Arbeitskontext"
-              :value="target === 'pr' ? current.branch : target"
-              @change="
-                (e) => {
-                  const v = (e.target as HTMLSelectElement).value
-                  const p = related.find((x) => x.branch === v)
-                  if (p) choose(p)
-                  else target = v
-                }
-              "
+          <div class="row tools">
+            <label v-if="page === 'start'" class="selector"
+              >Ziel
+              <select
+                aria-label="Arbeitskontext"
+                :value="target === 'pr' ? current.branch : target"
+                @change="
+                  (e) => {
+                    const v = (e.target as HTMLSelectElement).value
+                    const p = related.find((x) => x.branch === v)
+                    if (p) choose(p)
+                    else target = v
+                  }
+                "
+              >
+                <option v-for="p in related.filter((x) => !x.merged)" :key="p.branch" :value="p.branch">
+                  {{ label(p) }}
+                </option>
+                <option value="new">+ Neuen PR erstellen</option>
+                <option value="plan">Übergreifend planen</option>
+              </select></label
             >
-              <option v-for="p in related.filter((x) => !x.merged)" :key="p.branch" :value="p.branch">
-                {{ label(p) }}
-              </option>
-              <option value="new">+ Neuen PR erstellen</option>
-              <option value="plan">Übergreifend planen</option>
-            </select>
-            <select v-if="page === 'neu' || target === 'new'" aria-label="Basis" v-model="base">
-              <option>main</option>
-              <option v-for="p in prs" :key="p.branch">{{ p.branch }}</option>
-            </select>
-            <select aria-label="Anbieter" v-model="author">
-              <option>Claude Code</option>
-              <option>Codex</option>
-            </select>
-            <button class="submit" :disabled="!canSend || !drafts[key]?.trim()">Senden ↑</button>
+            <span v-if="page === 'detail'" class="branch"><AppIcon name="branch" />{{ current.branch }}</span>
+            <label v-if="page === 'neu' || target === 'new'" class="selector"
+              >Basis<select aria-label="Basis" v-model="base">
+                <option>main</option>
+                <option v-for="p in prs" :key="p.branch">{{ p.branch }}</option>
+              </select></label
+            >
+            <label class="selector"
+              >Anbieter<select aria-label="Anbieter" v-model="author">
+                <option>Claude Code</option>
+                <option>Codex</option>
+              </select></label
+            >
+            <button
+              class="button submit"
+              :class="{ primary: page !== 'detail' || tab !== 4 }"
+              :disabled="!canSend || !drafts[key]?.trim()"
+            >
+              Senden ↑
+            </button>
           </div>
         </form>
         <template v-if="page === 'start'">
@@ -567,7 +633,19 @@ watch(state, showState, { immediate: true })
           <button class="block" v-for="{ item, pr } in historyItems" :key="item.sequence" @click="read(item, pr)">
             {{ item.text }}<small>{{ pr ? label(pr) : 'Planung' }} · {{ item.provider }}</small>
           </button>
-          <h2>Zugehörige Pull Requests</h2>
+          <div class="row section">
+            <h2>Zugehörige Pull Requests</h2>
+            <button
+              v-if="!archived.includes(area)"
+              class="back"
+              @click="
+                target = 'new';
+                composer?.focus()
+              "
+            >
+              <AppIcon name="plus" /> Neuer PR
+            </button>
+          </div>
           <div class="item" v-for="p in related" :key="p.branch">
             <button :aria-label="'Favorit ' + p.name" :aria-pressed="p.star" @click="p.star = !p.star">
               {{ p.star ? '★' : '☆' }}</button
@@ -586,12 +664,14 @@ watch(state, showState, { immediate: true })
         <template v-if="page === 'pilot'">
           <h1>Autopilot · {{ current.name }}</h1>
           <p>{{ current.branch }} · {{ selected.length }} von {{ tickets.length }} ausgewählt</p>
-          <select v-model="mode" aria-label="Betriebsart">
-            <option>Manuell</option>
-            <option>Assistiert</option>
-            <option>Automatisch</option>
-            <option>Bis zum Review</option>
-          </select>
+          <label class="selector"
+            >Betriebsart<select v-model="mode" aria-label="Betriebsart">
+              <option>Manuell</option>
+              <option>Assistiert</option>
+              <option>Automatisch</option>
+              <option>Bis zum Review</option>
+            </select></label
+          >
           <label class="block" v-for="t in tickets" :key="t"
             ><input type="checkbox" v-model="selected" :value="t" /> {{ t }}</label
           >
@@ -599,6 +679,7 @@ watch(state, showState, { immediate: true })
           <p v-if="hold" class="warn">{{ hold }}</p>
           <p v-else-if="mode === 'Manuell'">Manueller Start je Ticket</p>
           <button
+            class="button primary"
             :disabled="!selected.length || !!hold || mode === 'Manuell' || readOnly"
             @click="
               if (mode === 'Assistiert') {
@@ -612,7 +693,8 @@ watch(state, showState, { immediate: true })
               go('detail')
             "
           >
-            {{ selected.length }} Tickets {{ mode === 'Assistiert' ? 'vormerken' : 'übergeben' }}
+            {{ selected.length }} {{ selected.length === 1 ? 'Ticket' : 'Tickets' }}
+            {{ mode === 'Assistiert' ? 'vormerken' : 'übergeben' }}
           </button>
           <button @click="go('detail')">Abbrechen</button>
         </template>
@@ -626,7 +708,7 @@ watch(state, showState, { immediate: true })
               }}
             </p>
           </div>
-          <button :disabled="offline" @click="confirmAction">
+          <button class="button primary" :disabled="offline" @click="confirmAction">
             {{ page === 'merge' ? 'Zusammenführen' : 'Draft veröffentlichen' }}
           </button>
           <button @click="go('detail')">Abbrechen</button></template
@@ -660,18 +742,20 @@ watch(state, showState, { immediate: true })
 <style scoped>
 .flow {
   display: grid;
-  grid-template-columns: 220px minmax(0, 1fr);
+  grid-template-columns: 230px minmax(0, 1fr);
   height: 100vh;
   background: var(--base);
   color: var(--text);
-  font:
-    14px/1.5 Inter,
-    sans-serif;
+  font: var(--text-base)/1.5 var(--sans);
+  overflow-wrap: anywhere;
 }
 aside,
 main {
   overflow: auto;
   min-width: 0;
+}
+main:focus {
+  outline: none;
 }
 aside {
   background: var(--sidebar);
@@ -682,10 +766,20 @@ aside {
 header,
 .row,
 .item,
-nav {
+nav,
+.branch,
+.connection,
+.selector,
+.review strong,
+.back,
+.block {
   display: flex;
   align-items: center;
   gap: 8px;
+}
+.row,
+nav,
+.block {
   flex-wrap: wrap;
 }
 .brand {
@@ -693,168 +787,409 @@ nav {
   margin: 0 10px 24px;
 }
 header {
-  padding: 12px 22px;
+  box-sizing: border-box;
+  min-height: 44px;
+  padding: 6px 20px;
   justify-content: space-between;
   border-bottom: 1px solid var(--line);
   font-size: 12px;
   color: var(--muted);
 }
+.connection {
+  white-space: nowrap;
+  margin-left: auto;
+}
 article {
-  max-width: 900px;
+  max-width: 920px;
   margin: auto;
-  padding: 28px clamp(14px, 4vw, 48px) 90px;
-  overflow-wrap: anywhere;
+  padding: 24px clamp(16px, 4vw, 48px) 90px;
+}
+h1,
+h2,
+h3,
+p {
+  margin: 0;
 }
 h1 {
-  font-size: 23px;
-  font-weight: 600;
-  margin: 0 auto 10px 0;
-  letter-spacing: -0.6px;
+  font-size: 29px;
+  font-weight: 700;
+  line-height: 1.2;
+  letter-spacing: -0.035em;
+  margin-right: auto;
 }
 h2 {
   font-size: 16px;
-  margin: 26px 0 8px;
+  font-weight: 600;
+  margin: 24px 0 8px;
+}
+.section {
+  margin: 24px 0 8px;
+  justify-content: space-between;
+}
+.section h2 {
+  margin: 0;
 }
 h3,
-summary {
+.caption,
+summary,
+.empty {
   font-size: 12px;
   margin: 22px 10px 8px;
   color: var(--muted);
   font-weight: 500;
 }
 button,
-input,
-select,
-textarea {
-  font: inherit;
-  color: inherit;
-  max-width: 100%;
-  background: var(--surface);
-  border: 1px solid var(--line);
-  border-radius: 6px;
-  padding: 7px 10px;
-}
-button,
 summary,
 select {
   cursor: pointer;
 }
-button {
+button:not(.button) {
+  color: inherit;
   text-align: left;
-  overflow-wrap: anywhere;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-m);
+  padding: 6px 10px;
+  min-height: 34px;
 }
-button:hover {
+button:not(.button):disabled {
+  cursor: default;
+  color: var(--muted);
+}
+button:not(.button):hover:enabled {
   background: var(--hover);
 }
-button.active {
-  background: var(--selected);
-  color: var(--accent);
-}
-button:disabled {
-  opacity: 0.55;
-  cursor: default;
-}
-aside button,
-.block,
-.item button,
-nav button {
+button:not(.button):is(.back, .block),
+aside button:not(.button),
+.item button:not(.button),
+nav button:not(.button) {
   background: transparent;
   border-color: transparent;
 }
-aside button,
+aside button:not(.button),
 .block {
-  display: block;
   width: 100%;
   margin: 2px 0;
 }
+aside button[aria-current]:not(.button) {
+  background: var(--selected);
+  color: var(--accent);
+  font-weight: 600;
+}
+aside small {
+  display: block;
+}
+.count {
+  font-size: 16px;
+  font-weight: 400;
+  letter-spacing: normal;
+  color: var(--muted);
+}
+.back {
+  font-size: 13px;
+  margin: 0 0 10px -8px;
+}
+.section .back,
+header .back {
+  margin: 0;
+}
+header .back:not(.button) {
+  padding: 3px 4px;
+  min-height: 30px;
+}
+.filters {
+  margin-top: 14px;
+}
+.filters input[type='search'] {
+  flex: 1;
+  min-width: 145px;
+}
+.filters label {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.filters button:not(.button) {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
 .block,
 .item,
 nav {
   border-bottom: 1px solid var(--line);
+  padding: 3px 0;
+}
+button.block:not(.button) {
+  border-bottom: 1px solid var(--line);
   border-radius: 0;
-  padding: 9px 0;
+  padding: 10px 4px;
+  justify-content: space-between;
 }
 nav {
-  margin: 18px 0;
+  margin: 14px 0 20px;
+  gap: 3px;
+  padding-bottom: 0;
 }
-nav button {
+nav button:not(.button) {
   font-size: 13px;
+  padding: 7px 10px;
+  border-radius: var(--radius-s) var(--radius-s) 0 0;
+  color: var(--muted);
+}
+nav button[aria-current]:not(.button) {
+  color: var(--accent);
+  border-bottom: 2px solid var(--accent);
+  font-weight: 600;
 }
 .grow {
   flex: 1;
-  min-width: 110px;
+  min-width: 90px;
+}
+.grow small {
+  display: block;
 }
 small,
 p,
-.item span {
+.item span,
+.selector,
+.metadata,
+.review .row,
+.branch {
   color: var(--muted);
   font-size: 13px;
 }
-small {
-  display: block;
-  margin: 3px 0;
+p {
+  margin: 10px 0;
+}
+.metadata {
+  margin-top: 12px;
+  gap: 14px;
+}
+.branch {
+  font-family: var(--mono);
+}
+.selector,
+select,
+input {
+  min-width: 0;
+  max-width: 100%;
+}
+select {
+  color: var(--text);
+  min-width: 0;
 }
 form,
 .box {
-  border: 1px solid var(--line-strong);
+  border: 1px solid var(--composer-edge);
   padding: 12px;
-  background: var(--surface);
-  border-radius: 12px;
+  background: var(--composer-background);
+  border-radius: var(--composer-radius);
   margin: 18px 0;
 }
 form:focus-within {
-  border-color: var(--accent);
+  border-color: var(--line-accent);
 }
 textarea {
+  display: block;
   width: 100%;
   resize: vertical;
-  min-height: 74px;
-  border: none;
+  border: 0;
   background: transparent;
+  padding: 4px 6px;
+}
+.tools {
+  margin-top: 12px;
+  gap: 12px;
 }
 .submit {
   margin-left: auto;
-  background: var(--accent);
-  color: var(--base);
-  font-weight: 600;
 }
-.submit:hover {
-  background: var(--blue);
+.results {
+  margin-top: 12px;
 }
 .board {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
-  gap: 10px;
+  grid-template-columns: repeat(auto-fit, minmax(158px, 1fr));
+  gap: 14px;
 }
-.warn {
+.board .item {
+  flex-wrap: wrap;
+  gap: 0;
+}
+.board .item span {
+  width: 100%;
+  padding: 0 0 6px 10px;
+}
+.board h2 {
+  margin-top: 8px;
+  font-size: 14px;
+}
+.review {
+  padding: 4px 0 6px;
+}
+.review .row {
+  justify-content: space-between;
+}
+.review strong {
+  color: var(--text);
+  font-weight: 600;
+}
+.warn,
+.review.pending strong {
   color: var(--amber);
 }
-.good {
-  color: var(--green);
+.review h2 {
+  margin-top: 18px;
 }
-@media (max-width: 760px) {
+.comparison {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  background: var(--inset);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-m);
+  margin: 12px 0 16px;
+}
+.comparison div {
+  padding: 14px 16px;
+  font: var(--text-base)/1.5 var(--mono);
+}
+.comparison div + div {
+  border-left: 1px solid var(--line);
+}
+.comparison small {
+  display: block;
+  font: 12px/1.5 var(--sans);
+  margin-bottom: 5px;
+}
+mark {
+  background: var(--amber-bg-strong);
+  color: var(--amber);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.menu {
+  display: none;
+}
+.jump:focus {
+  position: absolute;
+  background: var(--surface);
+  z-index: 2;
+}
+.jump:not(:focus) {
+  position: absolute;
+  clip-path: inset(100%);
+  height: 1px;
+  width: 1px;
+  overflow: hidden;
+}
+pre {
+  white-space: pre-wrap;
+}
+@media (max-width: 980px) {
   .flow {
-    grid-template-columns: 165px minmax(0, 1fr);
+    grid-template-columns: 200px minmax(0, 1fr);
+  }
+  aside {
+    padding: 14px 6px;
   }
   article {
-    padding: 18px 12px 72px;
+    padding: 18px 14px 76px;
+  }
+  nav button:not(.button) {
+    padding: 6px;
+  }
+  .tools {
+    gap: 9px;
   }
 }
-@media (max-width: 530px) {
+@media (max-width: 840px) {
+  .heading h1 {
+    flex-basis: 100%;
+  }
+  h1 {
+    font-size: 16px;
+    letter-spacing: normal;
+  }
+
+  nav {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 0;
+  }
+  nav button:not(.button) {
+    text-align: center;
+  }
+}
+@media (max-width: 680px) {
   .flow {
+    display: flex;
+    flex-direction: column;
+  }
+  aside {
+    display: none;
+  }
+  aside.shown {
     display: block;
-    overflow: auto;
+    flex: none;
+    max-height: 44vh;
+    border-bottom: 1px solid var(--line);
   }
-  aside,
+  .menu {
+    display: flex;
+    align-items: center;
+  }
   main {
-    overflow: visible;
+    flex: 1;
+    min-height: 0;
   }
-  aside button {
-    display: inline-block;
-    width: auto;
+  .filters input[type='search'] {
+    flex-basis: 100%;
   }
-  aside h3 {
-    margin-top: 8px;
+  header {
+    padding: 6px 12px;
+  }
+
+  .metadata {
+    gap: 8px;
+  }
+  .comparison {
+    display: block;
+  }
+  .comparison div {
+    padding: 10px 12px;
+  }
+  .comparison div + div {
+    border: 0;
+    border-top: 1px solid var(--line);
+  }
+  .item {
+    flex-wrap: wrap;
+    gap: 2px;
+  }
+  .tools .selector:first-child,
+  .tools .branch {
+    width: 100%;
+  }
+  .tools .selector:first-child select {
+    flex: 1;
+  }
+  .item .grow {
+    min-width: 80px;
+  }
+  .item button:not(.button) {
+    padding: 5px;
+  }
+  .block small {
+    display: block;
+  }
+}
+@media (pointer: coarse) {
+  button:not(.button),
+  button.button,
+  select {
+    min-height: 44px;
   }
 }
 </style>

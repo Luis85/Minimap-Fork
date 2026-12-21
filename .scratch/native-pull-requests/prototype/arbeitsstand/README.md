@@ -14,6 +14,12 @@ Im PR-Worktree mit `npm run clickdummy -- native-pull-requests/arbeitsstand` sta
 
 Die Hashes setzen die Einstiegssicht. Für einen frischen Beispieldatensatz neu laden. Mit `#liste&last` zwölf weitere PRs anzeigen, mit `#liste&offline` die GitHub-Verbindung unterbrechen. `&panel` öffnet die Werkbank.
 
+## Bedienprüfung
+
+Im Kopf ändert „Stufe“ den Ablauf. Die Reiter ändern nur die Ansicht. Bei schmalem Fenster öffnet das Menü die Projektleiste. Im geführten Review fokussiert der Einstieg das Ergebnis. Mit Tab und Enter lässt sich der Weg bis zur Merge-Vorschau prüfen. Verlaufseinträge zeigen die ursprüngliche Session als Leseansicht.
+
+[Vorher und nachher](../../research/arbeitsstand/review.md)
+
 ## Umfang
 
 Die Werkbank stellt App-Stile, RibbonButton, AppIcon und das Prototyp-Panel bereit. Der deutsche Entwurf verwendet erfundene Daten im Speicher. Beim Neuladen gehen Änderungen verloren. Die Kurzfassung des Prompts dient als Titel. Es laufen keine echten Agenten, Git-, GitHub- oder CI-Aktionen.
