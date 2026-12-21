@@ -6,8 +6,9 @@ import { claudeMessage } from '../../../shared/prompts/encode/claude'
 import { imageKindOf, readPromptInput, type PromptInput } from '../../../shared/prompts/input'
 import type { ClaudeModes } from './protocol'
 import type { SessionServerCommand } from '../../../shared/agent-api/session-server'
-import { CLAUDE_SAFE_MODE, claudePrintValues } from '../../../shared/cli-calls/claude'
+import { CLAUDE_SAFE_MODE, claudeChatProfile, claudePrintValues } from '../../../shared/cli-calls/claude'
 import { composeCall } from '../../../shared/cli-calls/compose'
+import { CLAUDE_CHAT_PROFILES } from '../../../shared/cli-calls/profiles'
 import { isCliCallRefusal, type CallRequest } from '../../../shared/cli-calls/types'
 import type { AgentCliOptions, CliCalls } from '../../ports/agent-cli'
 import type { ClaudePrintResult } from '../../ports/claude-cli'
@@ -74,6 +75,7 @@ export function printCall(
     path: sealed ? 'claude.sealed-review' : 'claude.chat',
     request: {
       values: claudePrintValues(start, resume, sealed, server),
+      ...(!sealed && { profile: claudeChatProfile(start.config) }),
       input,
       ...(safeMode && { overrides: CLAUDE_SAFE_MODE })
     }
@@ -118,11 +120,10 @@ function imageOf(name: string, text: string): PromptInput['images'][number] | un
   return found && found === kind ? { kind: found, bytes } : undefined
 }
 
-const profiles: readonly NativeStart['config']['profile'][] = ['read-only', 'approval', 'workspace', 'full']
-
+/** Profile und Unterwahl `shell` nur, wie die Abbildung des Chats sie kennt (cli-aufrufe/28). */
 function validOptions({ model, effort, profile, shell }: NativeStart['config']) {
-  if (!profiles.includes(profile)) return false
-  if (shell && profile !== 'approval') return false
+  const rows = CLAUDE_CHAT_PROFILES.filter((row) => row.profile === profile)
+  if (!rows.length || (shell && !rows.some((row) => row.shell))) return false
   return models.includes(model) && (effort === null || efforts.some((option) => option === effort))
 }
 

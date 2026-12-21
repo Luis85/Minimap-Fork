@@ -239,6 +239,7 @@ export function geminiTurns(deps: GeminiTurnsDeps): AgentTurns {
       const values = antigravityTurnValues(input, now())
       const request = await turnRequest(deps, {
         values,
+        profile: { id: input.capabilityProfile },
         input: prompt,
         ...(deps.environment && { env: deps.environment() })
       })

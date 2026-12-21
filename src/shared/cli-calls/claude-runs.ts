@@ -13,7 +13,8 @@ import type { PromptReason } from '../prompts/reasons'
 import type { StartInput } from '../sessions/provider-io'
 import { REPORT_RESULT_TOOL, STUDIO_TOOLS } from '../studio/studio-tool'
 import { call, CLAUDE_PRINT_ENVIRONMENT, flag, policy, protocol, setting, variable } from './claude'
-import type { CallEntry, CallPath, CallValues } from './types'
+import { CLAUDE_BACKGROUND_PROFILES, CLAUDE_TURN_PROFILES } from './profiles'
+import type { CallEntry, CallPath, CallValues, ChosenProfile } from './types'
 
 type Label = CallEntry['label']
 const joined = (id: Label) => ({ ...call(id), joined: true }) as const
@@ -101,8 +102,9 @@ const path = (
   id: string,
   mode: CallPath['mode'],
   input: CallPath['input'],
-  entries: readonly CallEntry[]
-): CallPath => ({ id, provider: 'claude', mode, ...(input && { input }), entries })
+  entries: readonly CallEntry[],
+  profiles?: CallPath['profiles']
+): CallPath => ({ id, provider: 'claude', mode, ...(input && { input }), entries, ...(profiles && { profiles }) })
 
 /** Der Prompt als Argument hinter `--`, nach den Zusatzargumenten; ein leerer entfällt. */
 const promptArgument: CallEntry = {
@@ -117,14 +119,20 @@ const promptArgument: CallEntry = {
 }
 
 export const CLAUDE_RUN_PATHS: readonly CallPath[] = [
-  path('claude.turn', 'pipe', 'stdin-text', turnEntries),
-  path('claude.background', 'run', 'argument', [
-    ...startEntries(flag('--bg', protocol('background')), flag('--resume', call('resume'))),
-    promptArgument,
-    platformEnvironment,
-    ...endpoint,
-    ...worktree
-  ]),
+  path('claude.turn', 'pipe', 'stdin-text', turnEntries, CLAUDE_TURN_PROFILES),
+  path(
+    'claude.background',
+    'run',
+    'argument',
+    [
+      ...startEntries(flag('--bg', protocol('background')), flag('--resume', call('resume'))),
+      promptArgument,
+      platformEnvironment,
+      ...endpoint,
+      ...worktree
+    ],
+    CLAUDE_BACKGROUND_PROFILES
+  ),
   // Über `claude -p` wie die Turns: `stop` und das Fortsetzen mit der Antwort nach `--`.
   path('claude.background-answer', 'run', 'argument', [
     flag('--bg', call('background')),
@@ -135,15 +143,21 @@ export const CLAUDE_RUN_PATHS: readonly CallPath[] = [
     ...endpoint
   ]),
   // In der PTY: der Start mit `--bg`, der Hinweis zu `bypassPermissions` (den `--bg` verlangt, aber nie zeigt) und `attach`.
-  path('claude.terminal', 'terminal', 'argument', [
-    ...startEntries(flag('--bg', call('background'))),
-    flag('--dangerously-skip-permissions', call('dangerously-skip-permissions')),
-    flag('attach', call('attach')),
-    promptArgument,
-    platformEnvironment,
-    ...endpoint,
-    ...worktree
-  ]),
+  path(
+    'claude.terminal',
+    'terminal',
+    'argument',
+    [
+      ...startEntries(flag('--bg', call('background'))),
+      flag('--dangerously-skip-permissions', call('dangerously-skip-permissions')),
+      flag('attach', call('attach')),
+      promptArgument,
+      platformEnvironment,
+      ...endpoint,
+      ...worktree
+    ],
+    CLAUDE_BACKGROUND_PROFILES
+  ),
   path('claude.sessions', 'run', undefined, [
     flag('auth', call('auth')),
     flag('agents', call('agents')),
@@ -193,8 +207,8 @@ const text = (value: string) => ({ value })
 export const CLAUDE_AUTH_STATUS: CallValues = { auth: { value: ['status'] }, json: present }
 
 /**
- * Die Werte je Aufruf des Agenten-Turns: das Profil (`read-only` → `plan`, `workspace` → `acceptEdits`, `full` → `dontAsk`
- * mit den Regeln aus `settings.json` des Nutzers), die MCP-Konfiguration und die Zuordnung des Inbox-Turns.
+ * Die Werte je Aufruf des Agenten-Turns: das Profil (seine Abbildung steht in `CLAUDE_TURN_PROFILES`; `full` nimmt
+ * die Regeln aus `settings.json` des Nutzers), die MCP-Konfiguration und die Zuordnung des Inbox-Turns.
  * `inbox`: das Programm der verwalteten Inbox-Werkzeuge mit seinem Aufruf aus dem Weg `minimap.inbox` (cli-aufrufe/06).
  */
 export function claudeTurnCall(
@@ -219,26 +233,21 @@ export function claudeTurnCall(
     configs.push(JSON.stringify({ mcpServers: { inbox: server } }))
     allowed.push(...managedInboxTools.map((name) => 'mcp__inbox__' + name))
   }
-  const rules =
-    profile === 'full'
-      ? permissions
-      : { blockReadsOutsideWorkingDirectories: true, blockWritesOutsideWorkingDirectories: true }
   const values: CallValues = {
-    'permission-mode': text(profile === 'read-only' ? 'plan' : profile === 'workspace' ? 'acceptEdits' : 'dontAsk'),
     ...(configs.length
       ? { 'mcp-config': { value: configs }, 'allowed-tools': text(allowed.join(',')) }
       : { 'disallowed-tools': text('mcp__*') }),
-    permissions: text(JSON.stringify(rules)),
     'json-schema': text(schema),
     [session.kind === 'new' ? 'session-id' : 'resume']: text(session.id),
-    ...(profile !== 'full' && {
-      tools: text(profile === 'workspace' ? 'Read,Glob,Grep,Edit,Write' : 'Read,Glob,Grep')
-    }),
     ...(model && { model: text(model) }),
     ...(effort && { effort: text(effort) })
   }
   const handle = input.managedMcp?.handle
-  return { values, env: handle ? { MINIMAP_INBOX_TURN: handle } : undefined }
+  const chosen: ChosenProfile = {
+    id: profile,
+    ...(profile === 'full' && { userRules: JSON.stringify(permissions) })
+  }
+  return { values, profile: chosen, env: handle ? { MINIMAP_INBOX_TURN: handle } : undefined }
 }
 
 /** Ein Nullzeichen passt in keinen Befehl. */

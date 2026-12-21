@@ -3,6 +3,7 @@ import { actionId, subject, type NativeProfile, type tool } from '../../../share
 import { stripVTControlCharacters } from '../../../shared/terminal/vt-control'
 import { isSessionServerTool } from '../../../shared/agent-api/session-server'
 import { AGENT_API_SERVER } from '../../../shared/agent-api/mcp-face'
+import { CLAUDE_CHAT_PROFILES, profileText } from '../../../shared/cli-calls/profiles'
 import type { ContextReading } from '../../../shared/sessions/native-context-usage'
 
 type Tool = v.InferOutput<typeof tool>
@@ -72,11 +73,14 @@ const textParts = v.array(v.object({ type: v.literal('text'), text: v.string() }
 function permittedTool(name: string, hooks: OutputHooks | undefined) {
   return isSessionServerTool(name) ? hooks?.agentApi === true : permitted(name, hooks)
 }
+/** Was das Profil des Laufs in der Abbildung des Aufrufkatalogs setzt (cli-aufrufe/28), ohne Lauf `read-only`. */
+const profileValue = (hooks: OutputHooks | undefined, entry: string) =>
+  profileText(CLAUDE_CHAT_PROFILES, { id: hooks?.profile ?? 'read-only', shell: hooks?.shell === true }, entry)
+
+/** Nur die Werkzeuge, die `--tools` des Profils nennt. */
 function permitted(name: string, hooks: OutputHooks | undefined) {
   if (!hooks) return false
-  if (name === 'Bash') return hooks.profile === 'full' || (hooks.profile === 'approval' && hooks.shell === true)
-  if (name === 'Edit' || name === 'Write') return hooks.profile !== 'read-only'
-  return name === 'Read' || name === 'Glob' || name === 'Grep' || name === 'AskUserQuestion'
+  return profileValue(hooks, 'tools')?.split(',').includes(name) ?? false
 }
 
 /**
@@ -84,10 +88,10 @@ function permitted(name: string, hooks: OutputHooks | undefined) {
  * Meldet sie ihn bei einem Profil mit Freigaben, lehnt der Lauf ab statt still ohne Rückfrage zu ändern.
  */
 function expectedMode(mode: string | undefined, hooks: OutputHooks | undefined) {
-  const profile = hooks?.profile ?? 'read-only'
-  if (profile === 'workspace') return mode === 'acceptEdits'
-  if (profile === 'full') return mode === 'bypassPermissions'
-  return mode === undefined || mode === 'default' || mode === 'dontAsk'
+  const expected = profileValue(hooks, 'permission-mode')
+  // Mit Freigaben (`default`) meldet die CLI den Modus auch gar nicht oder als `dontAsk`.
+  if (expected === 'default') return mode === undefined || mode === 'default' || mode === 'dontAsk'
+  return mode === expected
 }
 
 type Described = Pick<Tool, 'action' | 'target' | 'exploration' | 'previewPath'> | undefined

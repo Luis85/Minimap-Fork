@@ -10,7 +10,7 @@ import type { Pipe, ServerSession } from './process'
 import { createRpc, type Observer, type Rpc } from './rpc'
 import { codexCapabilities } from './catalogue'
 import { mailTools } from './mail-tools'
-import { CODEX_THREAD_POLICY } from '../../../shared/cli-calls/codex'
+import { CODEX_THREAD_ANSWER, CODEX_THREAD_POLICY } from '../../../shared/cli-calls/codex'
 
 type Server = {
   verified?: boolean
@@ -123,10 +123,14 @@ export async function available(backend: Backend) {
   return { value: runtime.capabilities }
 }
 
+// Der Thread muss die Werte des Katalogs zurückmelden (`CODEX_THREAD_ANSWER`); sonst `invalid-result`.
 const thread = v.object({
   cwd: v.string(),
-  approvalPolicy: v.literal('never'),
-  sandbox: v.object({ type: v.literal('readOnly'), networkAccess: v.literal(false) }),
+  approvalPolicy: v.literal(CODEX_THREAD_ANSWER.approvalPolicy),
+  sandbox: v.object({
+    type: v.literal(CODEX_THREAD_ANSWER.sandbox.type),
+    networkAccess: v.literal(CODEX_THREAD_ANSWER.sandbox.networkAccess)
+  }),
   thread: v.object({ id: threadId, modelProvider: v.literal('openai_chatgpt_plan') })
 })
 // Eine ID allein belegt weder das Ende eines alten Laufs noch einen freien

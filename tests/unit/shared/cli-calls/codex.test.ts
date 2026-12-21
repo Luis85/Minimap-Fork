@@ -8,6 +8,7 @@ import { cliCallPath } from '@src/shared/cli-calls/catalog'
 import { CODEX_THREAD_POLICY, codexServerValues, codexTurnPolicy } from '@src/shared/cli-calls/codex'
 import { composeCall, pathSupported, requiredFlags } from '@src/shared/cli-calls/compose'
 import { launchEnvironment } from '@src/shared/cli-calls/environment'
+import type { ProfileId } from '@src/shared/cli-calls/types'
 
 const chat = cliCallPath('codex.chat')!
 const rpcItems = { kind: 'rpc-items', value: '' } as const
@@ -44,7 +45,7 @@ it('führt CODEX_HOME und ACCESS_TOKEN als feste, gekürzte Variablen', () => {
 })
 
 it('zeigt die RPC-Werte je Chat-Profil, wie Thread und Turn sie senden', () => {
-  const preview = (profile: string, shell: boolean) => {
+  const preview = (profile: ProfileId, shell: boolean) => {
     const policy = codexTurnPolicy({ profile, cwd: 'C:\\repo' }, shell)
     const values = {
       'turn-approval-policy': { value: JSON.stringify(policy.approvalPolicy) },

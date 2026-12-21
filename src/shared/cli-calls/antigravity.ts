@@ -5,13 +5,14 @@
  * (`fixtures/cli-aufrufe/antigravity-*`). `agy` erbt die ganze Umgebung des Prozesses; was zum Terminal dazukommt
  * (Worktree, Endpunkt, Token je Session), legt der PTY-Port darüber.
  */
-import type { CapabilityProfile, TurnInput } from '../agent-provider'
+import type { TurnInput } from '../agent-provider'
 import { MCP_PORT_VARIABLE, MCP_TOKEN_VARIABLE } from '../mcp/endpoint'
 import type { Refused } from '../file-problem'
 import type { ComposedInput } from '../prompts/compose'
 import { antigravityInteractive } from '../prompts/encode/antigravity'
 import type { PromptReason } from '../prompts/reasons'
 import type { StartInput } from '../sessions/provider-io'
+import { ANTIGRAVITY_PROFILES } from './profiles'
 import type { CallEntry, CallPath, CallValues } from './types'
 
 type Label = CallEntry['label']
@@ -60,14 +61,22 @@ const command = (role: CallEntry['role'], words?: readonly string[]) =>
   entry('command', 'argument', 'command', { role, default: words ? { value: words } : 'absent', help: false })
 
 export const ANTIGRAVITY_PATHS: readonly CallPath[] = [
-  { id: 'antigravity.turn', provider: 'antigravity', mode: 'pipe', input: 'argument', entries: turnEntries },
+  {
+    id: 'antigravity.turn',
+    provider: 'antigravity',
+    mode: 'pipe',
+    input: 'argument',
+    entries: turnEntries,
+    profiles: ANTIGRAVITY_PROFILES
+  },
   { id: 'antigravity.probe', provider: 'antigravity', mode: 'run', entries: [command('call'), inherited] },
   {
     id: 'antigravity.terminal',
     provider: 'antigravity',
     mode: 'terminal',
     input: 'argument',
-    entries: terminalEntries
+    entries: terminalEntries,
+    profiles: ANTIGRAVITY_PROFILES
   },
   {
     id: 'antigravity.quota',
@@ -91,21 +100,16 @@ export const agyProbeValues = (probe: keyof typeof AGY_PROBES): CallValues => ({
   command: { value: AGY_PROBES[probe] }
 })
 
-/** Der Modus von `agy` je Profil des Turns. */
-function turnMode(profile: CapabilityProfile): string {
-  if (profile === 'read-only') return 'plan'
-  if (profile === 'workspace') return 'accept-edits'
-  return 'auto'
-}
-
-/** Die Werte je Turn; `--print-timeout` ist die verbleibende Zeit bis zur Frist, aufgerundet, mindestens 1 s. */
+/**
+ * Die Werte je Turn; `--print-timeout` ist die verbleibende Zeit bis zur Frist, aufgerundet, mindestens 1 s. Den Modus
+ * setzt das Profil (`ANTIGRAVITY_PROFILES`, cli-aufrufe/28).
+ */
 export function antigravityTurnValues(
-  turn: Pick<TurnInput, 'capabilityProfile' | 'model' | 'effort' | 'session' | 'deadline'>,
+  turn: Pick<TurnInput, 'model' | 'effort' | 'session' | 'deadline'>,
   now: number
 ): CallValues {
   const seconds = Math.max(1, Math.ceil((turn.deadline - now) / 1000))
   return {
-    mode: { value: turnMode(turn.capabilityProfile) },
     'print-timeout': { value: `${seconds}s` },
     ...(turn.model && { model: { value: turn.model } }),
     ...(turn.effort && { effort: { value: turn.effort } }),

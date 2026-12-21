@@ -67,6 +67,37 @@ export interface CallEntry {
   readonly perCall?: true
 }
 
+/** Die Kennungen der Berechtigungsprofile (cli-aufrufe/28, Q10): ein Satz, je Weg eine Teilmenge. */
+export const PROFILE_IDS = ['read-only', 'approval', 'workspace', 'full'] as const
+export type ProfileId = (typeof PROFILE_IDS)[number]
+
+/** Ein Wert, den erst der Aufruf kennt: die Regeln aus `settings.json` des Nutzers (Turn-`full`, „Nutzerregeln“). */
+export interface ProfileSource {
+  readonly source: 'user-rules'
+}
+
+/**
+ * Ein Eintrag der Abbildung eines Profils (cli-aufrufe/28, Q16): setzt den Wert eines Eintrags des Wegs, solange
+ * dieses Profil gewählt ist. `protocol`: fest (sperrt Schreiben in `read-only`, oder das Protokoll prüft ihn);
+ * `policy`: einstellbar (cli-aufrufe/29).
+ */
+export interface ProfileEntry {
+  readonly profile: ProfileId
+  /** Die Kennung des Eintrags im Weg. */
+  readonly entry: string
+  readonly role: 'protocol' | 'policy'
+  readonly value: CallValue | ProfileSource
+  /** Gilt nur mit Shell: der Unterwahl `shell` (Claude-Chat) oder dem Shell-Werkzeug (Codex); dann nach den übrigen. */
+  readonly shell?: true
+}
+
+/** Das gewählte Profil eines Aufrufs. `userRules`: die Regeln des Nutzers als JSON-Text, für `user-rules`. */
+export interface ChosenProfile {
+  readonly id: ProfileId
+  readonly shell?: boolean | undefined
+  readonly userRules?: string | undefined
+}
+
 /**
  * Wie der Startdienst den Prozess startet (Spec „Zusammensetzung und Start“): über Pipes, einmal ausgeführt mit
  * gesammelter Ausgabe (`run`) oder als Befehl für die PTY (`terminal`).
@@ -84,6 +115,8 @@ export interface CallPath {
   readonly input?: ComposedInput['kind']
   /** In der Folge der Befehlszeile. */
   readonly entries: readonly CallEntry[]
+  /** Die Abbildung der Profile, die der Weg anbietet (cli-aufrufe/28); ein anderes Profil ist `value-invalid`. */
+  readonly profiles?: readonly ProfileEntry[]
 }
 
 /** Eine Zusatzvariable des Nutzers; `secret`: in Vorschau und Protokoll gekürzt (Q14). */
@@ -110,6 +143,8 @@ export type StoredOverrides = (pathId: string) => PathOverrides
 export interface PerCall {
   /** Werte der Einträge mit Rolle `call`. */
   readonly values: CallValues
+  /** Das Profil: seine Abbildung im Katalog setzt ihre Einträge vor den Werten je Aufruf. */
+  readonly profile?: ChosenProfile
   /** Fehlt, wenn der Weg keine Eingabe nimmt oder dieser Aufruf keine hat (Terminal ohne Prompt). */
   readonly input?: ComposedInput
   /** Werte der Protokollvariablen, die der Weg nennt; sie kommen zuletzt. */

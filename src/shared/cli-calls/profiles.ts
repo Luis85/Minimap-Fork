@@ -1,0 +1,188 @@
+/**
+ * Die Abbildung der Berechtigungsprofile im Aufrufkatalog (cli-aufrufe/28, ADR 0045, Q10 und Q16): was jedes Profil je
+ * Anbieter und Weg setzt, als Einträge mit `profile`. Die Wege nehmen ihre Tabelle als `profiles`; die Zusammensetzung
+ * legt die Werte des gewählten Profils vor die Werte je Aufruf, und die Prüfungen der Adapter (Modus im `init`,
+ * Werkzeuge, Rückmeldung von Codex) lesen dieselben Werte. Ergebnis Argument für Argument wie vor dem Umzug
+ * (`fixtures/cli-aufrufe/`). Einträge, die in `read-only` Schreiben sperren, sind `protocol` (Q16: nicht einstellbar).
+ */
+import type { CallValue, CallValues, ChosenProfile, ProfileEntry, ProfileId, ProfileSource } from './types'
+
+type Value = CallValue | ProfileSource
+const text = (value: string): CallValue => ({ value })
+const json = (value: unknown): CallValue => ({ value: JSON.stringify(value) })
+const absent = 'absent'
+
+/** Die Einträge eines Profils in der Folge der Werte; `read-only` ist immer `protocol`. */
+function rows(profile: ProfileId, values: Readonly<Record<string, Value>>, shell?: true): ProfileEntry[] {
+  const role = profile === 'read-only' ? 'protocol' : 'policy'
+  return Object.entries(values).map(([entry, value]) => ({ profile, entry, role, value, ...(shell && { shell }) }))
+}
+
+const readTools = 'Read,Glob,Grep,AskUserQuestion'
+const write = ['Edit', 'Write']
+const all = [...write, 'Bash']
+
+/**
+ * Claude-Chat (`claude.chat`): Modus, Werkzeuge, gesperrte Werkzeuge und die Regeln in `--settings`. Der Modus muss im
+ * `init` zurückkommen; `full` belegt dazu `--allow-dangerously-skip-permissions` und nimmt `--restricted` weg
+ * (`dropWith` im Weg). Mit der Unterwahl `shell` fragt `approval` auch vor Befehlen.
+ */
+export const CLAUDE_CHAT_PROFILES: readonly ProfileEntry[] = [
+  ...rows('read-only', {
+    tools: text(readTools),
+    'disallowed-tools': text('Bash,Edit,Write'),
+    'permission-mode': text('default'),
+    'permissions-ask': json([]),
+    'permissions-deny': json(['Bash', ...write])
+  }),
+  ...rows('approval', {
+    tools: text([readTools, ...write].join(',')),
+    'disallowed-tools': text('Bash'),
+    'permission-mode': text('default'),
+    'permissions-ask': json(write),
+    'permissions-deny': json(['Bash'])
+  }),
+  ...rows(
+    'approval',
+    {
+      tools: text([readTools, ...all].join(',')),
+      'disallowed-tools': absent,
+      'permissions-ask': json(all),
+      'permissions-deny': json([])
+    },
+    true
+  ),
+  ...rows('workspace', {
+    tools: text([readTools, ...write].join(',')),
+    'disallowed-tools': text('Bash'),
+    'permission-mode': text('acceptEdits'),
+    'permissions-ask': json([]),
+    'permissions-allow': json(write),
+    'permissions-deny': json(['Bash'])
+  }),
+  ...rows('full', {
+    tools: text([readTools, ...all].join(',')),
+    'permission-mode': text('bypassPermissions'),
+    'allow-dangerously-skip-permissions': 'present',
+    'permissions-ask': json([]),
+    'permissions-allow': json(all),
+    'permissions-deny': json([])
+  })
+]
+
+/** Nur Arbeitsordner, in jedem Profil außer Turn-`full`. */
+const ownFolder = json({ blockReadsOutsideWorkingDirectories: true, blockWritesOutsideWorkingDirectories: true })
+
+/**
+ * Agenten-Turn Claude (`claude.turn`): `read-only`, `workspace`, `full` (niemand fragt im Turn). `full` nimmt die
+ * Regeln aus `settings.json` des Nutzers zur Laufzeit, als Wert mit Quelle „Nutzerregeln“, und kein `--tools`.
+ */
+export const CLAUDE_TURN_PROFILES: readonly ProfileEntry[] = [
+  ...rows('read-only', { 'permission-mode': text('plan'), permissions: ownFolder, tools: text('Read,Glob,Grep') }),
+  ...rows('workspace', {
+    'permission-mode': text('acceptEdits'),
+    permissions: ownFolder,
+    tools: text('Read,Glob,Grep,Edit,Write')
+  }),
+  ...rows('full', { 'permission-mode': text('dontAsk'), permissions: { source: 'user-rules' } })
+]
+
+/**
+ * `claude --bg` im Dialog „Neue Session“, über Pipes und in der PTY (Q16). Claudes übrige Modi (`auto`, `dontAsk`)
+ * sind Werte, auf die eine Abbildung geändert werden kann (cli-aufrufe/29), keine eigenen Profile.
+ */
+export const CLAUDE_BACKGROUND_PROFILES: readonly ProfileEntry[] = [
+  ...rows('read-only', { 'permission-mode': text('plan') }),
+  ...rows('approval', { 'permission-mode': text('manual') }),
+  ...rows('workspace', { 'permission-mode': text('acceptEdits') }),
+  ...rows('full', { 'permission-mode': text('bypassPermissions') })
+]
+
+/** `agy --mode` im Turn und mit `-i` (Q16): `read-only`, `workspace`, `full`. */
+export const ANTIGRAVITY_PROFILES: readonly ProfileEntry[] = [
+  ...rows('read-only', { mode: text('plan') }),
+  ...rows('workspace', { mode: text('accept-edits') }),
+  ...rows('full', { mode: text('auto') })
+]
+
+const readOnlySandbox = { type: 'readOnly', networkAccess: false }
+/** Mit Shell stellt Codex Anfragen auch im Leseprofil, und Minimap lehnt sie dort stets ab. */
+const askWithShell = (profile: ProfileId) => rows(profile, { 'turn-approval-policy': json('untrusted') }, true)
+const readOnlyTurn = (profile: ProfileId) => [
+  ...rows(profile, { 'turn-approval-policy': json('never'), 'turn-sandbox-policy': json(readOnlySandbox) }),
+  ...askWithShell(profile)
+]
+
+/**
+ * Codex-Chat (`codex.chat`): `approvalPolicy` und `sandboxPolicy` je Turn, Art `rpc`, nur lesend (Q7). `workspace`
+ * schreibt nur im Arbeitsordner; `writableRoots` setzt der Turn (`codexTurnPolicy`). `approval` und `full` bleiben
+ * lesend wie vor dem Umzug: Codex bietet `full` nicht an, und `approval` fragt nur mit Shell.
+ */
+export const CODEX_CHAT_PROFILES: readonly ProfileEntry[] = [
+  ...readOnlyTurn('read-only'),
+  ...readOnlyTurn('approval'),
+  ...rows('workspace', {
+    'turn-approval-policy': json('never'),
+    'turn-sandbox-policy': json({
+      type: 'workspaceWrite',
+      writableRoots: [],
+      networkAccess: false,
+      excludeTmpdirEnvVar: true,
+      excludeSlashTmp: true
+    })
+  }),
+  ...readOnlyTurn('full')
+]
+
+/**
+ * Ollama (Q16): welche Werkzeuge angeboten werden, nach ihrer Freigabe (`none`, `required`), ohne Weg mit Prozess.
+ * `read-only` bietet nur die ohne Freigabe, `approval` alle; Shell und die übrigen Profile gibt es nicht.
+ */
+export const OLLAMA_PROFILES: readonly ProfileEntry[] = [
+  ...rows('read-only', { tools: { value: ['none'] } }),
+  ...rows('approval', { tools: { value: ['none', 'required'] } })
+]
+
+/** Die Profile, die eine Abbildung anbietet, in ihrer Folge. */
+export const offeredProfiles = (table: readonly ProfileEntry[]): ProfileId[] => [
+  ...new Set(table.map((row) => row.profile))
+]
+
+/** Die Einträge des Profils: erst die ohne, dann die mit Shell; ohne Einträge bietet der Weg das Profil nicht an. */
+function chosenRows(table: readonly ProfileEntry[], chosen: Pick<ChosenProfile, 'id' | 'shell'>) {
+  const own = table.filter((row) => row.profile === chosen.id)
+  return [...own.filter((row) => !row.shell), ...own.filter((row) => row.shell && chosen.shell)]
+}
+
+/** Die Werte eines Profils; `undefined` für ein Profil, das der Weg nicht anbietet, oder fehlende Nutzerregeln. */
+export function profileValues(table: readonly ProfileEntry[], chosen: ChosenProfile): CallValues | undefined {
+  const chosenOnes = chosenRows(table, chosen)
+  if (!chosenOnes.length) return undefined
+  const values: Record<string, CallValue> = {}
+  for (const { entry, value } of chosenOnes) {
+    if (typeof value === 'string' || !('source' in value)) values[entry] = value
+    else if (chosen.userRules === undefined) return undefined
+    else values[entry] = { value: chosen.userRules }
+  }
+  return values
+}
+
+/** Der Text eines Eintrags im Profil, für Prüfungen der Adapter; `undefined` ohne Wert oder ohne das Profil. */
+export function profileText(
+  table: readonly ProfileEntry[],
+  chosen: Pick<ChosenProfile, 'id' | 'shell'>,
+  entry: string
+): string | undefined {
+  const found = chosenRows(table, chosen).findLast((row) => row.entry === entry)?.value
+  return typeof found === 'object' && 'value' in found && typeof found.value === 'string' ? found.value : undefined
+}
+
+/** Die Liste eines Eintrags im Profil; `undefined` ohne Liste oder ohne das Profil. */
+export function profileList(
+  table: readonly ProfileEntry[],
+  id: ProfileId,
+  entry: string
+): readonly string[] | undefined {
+  const found = chosenRows(table, { id }).findLast((row) => row.entry === entry)?.value
+  return typeof found === 'object' && 'value' in found && Array.isArray(found.value) ? found.value : undefined
+}

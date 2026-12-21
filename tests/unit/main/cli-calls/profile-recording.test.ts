@@ -3,7 +3,8 @@
  * der Abbildung in den Aufrufkatalog unter `fixtures/cli-aufrufe/<weg>/modus-<modus>.json` und seither damit
  * verglichen: `claude --bg` über Pipes und in der PTY mit jedem Modus des Dialogs, `agy -i` mit jedem Modus und die
  * Turn-Parameter von Codex je Profil, mit und ohne Shell. Chat, Agenten-Turn und `agy`-Turn je Profil stehen in den
- * Aufzeichnungen ihrer Wege. Neu geschrieben wird nur mit `UPDATE_GOLDEN=1`.
+ * Aufzeichnungen ihrer Wege. Dazu der Vergleich: Ein Profil aus der Abbildung des Katalogs ergibt denselben Aufruf
+ * wie das Wort der CLI, das ihm nach der Spec (Q16) entspricht. Neu geschrieben wird nur mit `UPDATE_GOLDEN=1`.
  */
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
@@ -11,8 +12,10 @@ import { expect, it } from 'vitest'
 import { GEMINI_MODES } from '@src/shared/agent-provider'
 import { newSessionArguments, terminalCall } from '@src/shared/claude/claude-cli'
 import { antigravityTerminalInput, antigravityTerminalValues } from '@src/shared/cli-calls/antigravity'
+import { backgroundStartCall } from '@src/shared/cli-calls/claude-runs'
 import { codexTurnPolicy } from '@src/shared/cli-calls/codex'
 import { composeCall } from '@src/shared/cli-calls/compose'
+import type { PerCall, ProfileId } from '@src/shared/cli-calls/types'
 import { permissionModes } from '@src/shared/new-session'
 
 const ROOT = join(import.meta.dirname, '../../../../fixtures/cli-aufrufe')
@@ -29,7 +32,7 @@ function expectRecorded(name: string, value: unknown) {
 
 const start = { folder: '/projekt', prompt: 'Text' }
 
-function args(path: string, call: ReturnType<typeof terminalCall>) {
+function args(path: string, call: ReturnType<typeof terminalCall> | PerCall) {
   if ('reason' in call) return call
   const plan = composeCall(path, {}, call)
   return 'reason' in plan ? plan : plan.args
@@ -63,3 +66,41 @@ it.each(codexProfiles.flatMap((profile) => [false, true].map((shell) => [profile
     expectRecorded('codex-chat/profil-' + profile + (shell ? '-shell' : ''), JSON.stringify(policy))
   }
 )
+
+/** Die Vorgabe der Abbildung (Spec, Q16): je Profil der Modus, den der Dialog heute als Wort der CLI setzt. */
+const backgroundModes = { 'read-only': 'plan', approval: 'manual', workspace: 'acceptEdits', full: 'bypassPermissions' }
+const agyModes = { 'read-only': 'plan', workspace: 'accept-edits', full: 'auto' }
+const recorded = (name: string) => JSON.parse(readFileSync(join(ROOT, name + '.json'), 'utf8')) as { args: unknown }
+
+it.each(Object.entries(backgroundModes))('claude --bg mit Profil %s wie mit Modus %s', (profile, mode) => {
+  const chosen = { id: profile as ProfileId }
+  const background = backgroundStartCall(start)
+  const terminal = terminalCall(start)
+  if ('reason' in background || 'reason' in terminal) throw new Error('too-large')
+  expect(args('claude.background', { ...background, profile: chosen })).toEqual(
+    recorded('claude-background/modus-' + mode).args
+  )
+  expect(args('claude.terminal', { ...terminal, profile: chosen })).toEqual(
+    recorded('claude-terminal/modus-' + mode).args
+  )
+})
+
+it.each(Object.entries(agyModes))('agy -i mit Profil %s wie mit Modus %s', (profile, mode) => {
+  const input = antigravityTerminalInput('Text')
+  if ('reason' in input) throw new Error(input.reason)
+  const chosen = { id: profile as ProfileId }
+  expect(args('antigravity.terminal', { values: {}, input, profile: chosen })).toEqual(
+    recorded('antigravity-terminal/modus-' + mode).args
+  )
+})
+
+it('lässt Claudes übrige Modi als Werte erreichbar, und agy -i bietet approval nicht an', () => {
+  for (const permissionMode of ['auto', 'dontAsk'] as const)
+    expect(newSessionArguments({ ...start, permissionMode })).toEqual(
+      recorded('claude-background/modus-' + permissionMode).args
+    )
+  const input = { kind: 'argument', value: '' } as const
+  expect(composeCall('antigravity.terminal', {}, { values: {}, input, profile: { id: 'approval' } })).toEqual({
+    reason: 'value-invalid'
+  })
+})

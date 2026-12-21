@@ -1,11 +1,12 @@
 /**
  * Die Zusammensetzung eines Aufrufs (cli-aufrufe/02, ADR 0045): rein, für Start und Vorschau dieselbe. Folge:
- * Protokolleinträge und Richtlinieneinträge (Vorgabe oder Abweichung) mit den Werten je Aufruf in der Folge des
- * Katalogs, dann Zusatzargumente; Umgebung aus Zusatzvariablen und zuletzt Protokollvariablen, damit keine
+ * Protokolleinträge und Richtlinieneinträge (Vorgabe oder Abweichung), die Abbildung des gewählten Profils
+ * (cli-aufrufe/28) und die Werte je Aufruf in der Folge des Katalogs, dann Zusatzargumente; Umgebung aus Zusatzvariablen und zuletzt Protokollvariablen, damit keine
  * Zusatzvariable sie verdeckt. Ergebnis `CallPlan` oder ein Grund, nie eine Ausnahme.
  */
 import type { Refused } from '../file-problem'
 import { CLI_CALL_PATHS, cliCallPath } from './catalog'
+import { profileValues } from './profiles'
 import type { ComposedInput } from '../prompts/compose'
 import type { CallEntry, CallPath, CallPlan, CallValue, CliCallReason, PathOverrides, PerCall } from './types'
 
@@ -65,16 +66,26 @@ function applyValues(byId: Map<string, CallEntry>, effective: Effective, values:
   return undefined
 }
 
-/** Der wirksame Wert je Eintrag: Vorgabe, Abweichung (nur `policy`) oder Wert je Aufruf (nur `call`). */
+/** Die Werte des gewählten Profils aus der Abbildung des Wegs; ein Profil, das er nicht anbietet, ist ungültig. */
+function applyProfile(byId: Map<string, CallEntry>, effective: Effective, path: CallPath, profile: PerCall['profile']) {
+  if (!profile) return undefined
+  const values = profileValues(path.profiles ?? [], profile)
+  return values ? applyValues(byId, effective, values) : 'value-invalid'
+}
+
+/** Der wirksame Wert je Eintrag: Vorgabe, Abweichung (nur `policy`), Profil oder Wert je Aufruf (nur `call`). */
 function effectiveValues(
   path: CallPath,
   overrides: PathOverrides,
-  values: PerCall['values'],
+  perCall: Pick<PerCall, 'values' | 'profile'>,
   input?: ComposedInput
 ): Composed<Effective> {
   const byId = new Map(path.entries.map((entry) => [entry.id, entry]))
   const effective: Effective = new Map(path.entries.map((entry) => [entry.id, entry.default]))
-  const problem = applyOverrides(byId, effective, overrides) ?? applyValues(byId, effective, values)
+  const problem =
+    applyOverrides(byId, effective, overrides) ??
+    applyProfile(byId, effective, path, perCall.profile) ??
+    applyValues(byId, effective, perCall.values)
   if (problem) return refuse(problem)
   for (const entry of path.entries) if (entry.takes) effective.set(entry.id, takenValue(entry, input))
   return [...effective.values()].some(hasNul) ? refuse('value-invalid') : effective
@@ -82,6 +93,20 @@ function effectiveValues(
 
 const text = (value: CallValue | undefined): string | undefined =>
   typeof value === 'object' && typeof value.value === 'string' ? value.value : undefined
+
+/**
+ * Legt einen Wert unter seinen Namen; ein Punkt trennt Ebenen (`permissions.ask`). Zwei Einträge mit demselben
+ * Namen ergeben eine Liste aus beiden, in der Folge des Katalogs (die Werkzeuge des Servers in `permissions.allow`).
+ */
+function place(settings: Record<string, unknown>, name: string, value: unknown) {
+  const [head, ...rest] = name.split('.')
+  const key = head!
+  if (rest.length) {
+    const inner = settings[key]
+    const level = typeof inner === 'object' && inner !== null && !Array.isArray(inner) ? inner : (settings[key] = {})
+    place(level as Record<string, unknown>, rest.join('.'), value)
+  } else settings[key] = key in settings ? [settings[key], value].flat() : value
+}
 
 /** Das JSON von `--settings` aus den Einträgen `settings-key`; ein Wert, der kein JSON ist, ist ungültig. */
 function settingsJson(path: CallPath, effective: Map<string, CallValue>): Composed<string> {
@@ -91,7 +116,7 @@ function settingsJson(path: CallPath, effective: Map<string, CallValue>): Compos
     const value = text(effective.get(entry.id))
     if (value === undefined) continue
     try {
-      settings[entry.name] = JSON.parse(value)
+      place(settings, entry.name, JSON.parse(value))
     } catch {
       return refuse('value-invalid')
     }
@@ -266,7 +291,7 @@ export function composeCall(pathId: string, overrides: PathOverrides, perCall: P
   const { input } = perCall
   // Ein Weg mit Eingabe braucht eine, einer ohne nimmt keine; „kein Prompt“ ist ein leerer Wert.
   if (input?.kind !== path.input) return refuse('value-invalid')
-  const effective = effectiveValues(path, overrides, perCall.values, input)
+  const effective = effectiveValues(path, overrides, perCall, input)
   if ('reason' in effective) return effective
   const args = entryArgs(path, effective)
   if ('reason' in args) return args
@@ -289,7 +314,7 @@ export function composeCall(pathId: string, overrides: PathOverrides, perCall: P
 export function requiredFlags(pathId: string, overrides: PathOverrides): string[] | undefined {
   const path = cliCallPath(pathId)
   if (!path) return undefined
-  const effective = effectiveValues(path, overrides, {})
+  const effective = effectiveValues(path, overrides, { values: {} })
   if ('reason' in effective) return undefined
   return path.entries.flatMap((entry) => {
     if (entry.kind !== 'flag' || entry.help === false) return []

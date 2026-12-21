@@ -22,6 +22,7 @@ import { chatModel } from './models'
 import { systemPrompt } from './prompt'
 import { runLoop, type RunBody } from './run'
 import { offeredTools } from './tool-events'
+import { OLLAMA_PROFILES, profileList } from '../../../shared/cli-calls/profiles'
 
 type Emit = (event: NativeEvent) => void
 type Request = Extract<NativeEvent, { kind: 'requested' }>['request']
@@ -72,10 +73,16 @@ function userText(input: NativeStart): NativeReply<string> {
   return lacksContent(input.references, input.contents) ? { reason: 'invalid-input' } : { value: encoded.text }
 }
 
+/**
+ * Die Freigaben der Werkzeuge, die ein Profil anbietet, aus dem Aufrufkatalog (cli-aufrufe/28, Q16); ohne Abbildung
+ * bietet Ollama das Profil nicht an.
+ */
+const offeredApprovals = (profile: NativeStart['config']['profile']) => profileList(OLLAMA_PROFILES, profile, 'tools')
+
 /** Was ein Start prüft, bevor er etwas sendet: Profil, Shell, festes Modell (G22), Denken nur mit `thinking`. */
 function refusal(input: NativeStart, context: OllamaContext, model: OllamaModel): NativeReason | undefined {
   const { profile, shell, effort } = input.config
-  if (shell || (profile !== 'read-only' && profile !== 'approval')) return 'unsupported'
+  if (shell || !offeredApprovals(profile)) return 'unsupported'
   if (context.model !== null && context.model !== model.name) return 'unsupported'
   if (effort !== null && (effort !== 'high' || !model.thinking)) return 'unsupported'
 }
@@ -128,7 +135,7 @@ export function ollamaConversation(
    * Ereignis mehr nach `closed`, und das Ende der Session hat ihre Server schon geschlossen.
    */
   async function begin(input: NativeStart, model: OllamaModel, text: string): Promise<boolean> {
-    const readOnly = input.config.profile === 'read-only'
+    const readOnly = !offeredApprovals(input.config.profile)?.includes('required')
     const registry = model.tools ? await registryFor(input, readOnly) : undefined
     if (closed) return false
     const offered = registry ? offeredTools(registry.list(), readOnly) : []

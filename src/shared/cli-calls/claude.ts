@@ -1,11 +1,13 @@
 /**
  * Die Aufrufwege von Claude Code im Katalog (cli-aufrufe/02, ADR 0045): der native Chat je Turn (`claude.chat`) und
  * die abgeschlossene Prüfung ohne Werkzeuge (`claude.sealed-review`), Argument für Argument der heutige Aufruf
- * (`fixtures/cli-aufrufe/`). Was ein Profil setzt, steht bis cli-aufrufe/28 in `claudePrintValues` als Werte je Aufruf.
+ * (`fixtures/cli-aufrufe/`). Was ein Profil setzt, steht in der Abbildung `CLAUDE_CHAT_PROFILES` (cli-aufrufe/28); die
+ * Prüfung ohne Werkzeuge hat kein Profil, ihre Werte sind fest.
  */
 import { claudeSessionServerConfig, SESSION_SERVER_TOOLS, type SessionServerCommand } from '../agent-api/session-server'
 import type { NativeStart } from '../sessions/native-provider'
-import type { CallEntry, CallPath, CallValues, PathOverrides } from './types'
+import { CLAUDE_CHAT_PROFILES } from './profiles'
+import type { CallEntry, CallPath, CallValues, ChosenProfile, PathOverrides } from './types'
 
 /**
  * Was `claude -p` von der Umgebung erbt: nur Betriebssystem, eigene Anmeldung, Netz- und Zeichensatzkonfiguration,
@@ -79,10 +81,15 @@ export const variable = (id: Label, name: string, secret?: true): CallEntry => (
   ...(secret && { secret })
 })
 
+const json = (value: unknown) => ({ value: JSON.stringify(value) })
+/** Die Prüfung ohne Werkzeuge: fest, ohne Profil; im Chat setzt das Profil den Wert. */
+const fixedOr = (sealed: boolean, id: Label, value: CallEntry['default']) => (sealed ? protocol(id, value) : call(id))
+const closed = ['Bash', 'Edit', 'Write']
+
 /**
  * Die Einträge in der Folge der Befehlszeile. `--safe-mode` ist eine Option, Vorgabe aus (agenten-zugriff/11); mit
  * `--setting-sources ''` lädt Claude Code keine CLAUDE.md, Skills, Plugins oder Hooks des Nutzers. `--settings`
- * entsteht aus den Einträgen `settings-key`.
+ * entsteht aus den Einträgen `settings-key`; die Regeln liegen unter `permissions`.
  */
 function claudePrintEntries(sealed: boolean): CallEntry[] {
   return [
@@ -99,14 +106,17 @@ function claudePrintEntries(sealed: boolean): CallEntry[] {
     flag('--input-format', protocol('input-format', { value: 'stream-json' })),
     flag('--output-format', protocol('output-format', { value: 'stream-json' })),
     flag('--include-partial-messages', protocol('include-partial-messages')),
-    flag('--tools', call('tools')),
+    flag('--tools', fixedOr(sealed, 'tools', { value: '' })),
     ...(sealed ? [flag('--no-session-persistence', protocol('no-session-persistence'))] : []),
-    flag('--disallowedTools', call('disallowed-tools')),
+    flag('--disallowedTools', fixedOr(sealed, 'disallowed-tools', { value: closed.join(',') })),
     flag('--disable-slash-commands', policy('disable-slash-commands')),
     flag('--permission-prompt-tool', protocol('permission-prompt-tool', { value: 'stdio' })),
-    flag('--permission-mode', call('permission-mode')),
+    flag('--permission-mode', fixedOr(sealed, 'permission-mode', { value: 'default' })),
     // Belegt `--help` nur mit dem Profil `full` (`unattendedModes` in `adapters/claude-native/protocol.ts`).
-    flag('--allow-dangerously-skip-permissions', { ...call('allow-dangerously-skip-permissions'), help: false }),
+    flag('--allow-dangerously-skip-permissions', {
+      ...fixedOr(sealed, 'allow-dangerously-skip-permissions', absent),
+      help: false
+    }),
     flag('--strict-mcp-config', policy('strict-mcp-config')),
     flag('--mcp-config', call('mcp-config')),
     flag('--no-chrome', policy('no-chrome')),
@@ -121,7 +131,13 @@ function claudePrintEntries(sealed: boolean): CallEntry[] {
       CLAUDE_BASH_MAINTAIN_PROJECT_WORKING_DIR: '1',
       CLAUDE_CODE_DISABLE_BACKGROUND_TASKS: '1'
     }),
-    setting('permissions', 'permissions', 'call', undefined),
+    setting('permissions-block-reads', 'permissions.blockReadsOutsideWorkingDirectories', 'protocol', true),
+    setting('permissions-block-writes', 'permissions.blockWritesOutsideWorkingDirectories', 'protocol', true),
+    setting('permissions-ask', 'permissions.ask', sealed ? 'protocol' : 'call', sealed ? [] : undefined),
+    setting('permissions-allow', 'permissions.allow', sealed ? 'protocol' : 'call', undefined),
+    // Die Werkzeuge des Servers `minimap` (agenten-zugriff/11) hinter denen des Profils, in derselben Liste.
+    setting('session-server-allow', 'permissions.allow', sealed ? 'protocol' : 'call', undefined),
+    setting('permissions-deny', 'permissions.deny', sealed ? 'protocol' : 'call', sealed ? closed : undefined),
     {
       id: 'environment',
       kind: 'env',
@@ -139,7 +155,14 @@ function claudePrintEntries(sealed: boolean): CallEntry[] {
 }
 
 export const CLAUDE_PATHS: readonly CallPath[] = [
-  { id: 'claude.chat', provider: 'claude', mode: 'pipe', input: 'stream-json', entries: claudePrintEntries(false) },
+  {
+    id: 'claude.chat',
+    provider: 'claude',
+    mode: 'pipe',
+    input: 'stream-json',
+    entries: claudePrintEntries(false),
+    profiles: CLAUDE_CHAT_PROFILES
+  },
   {
     id: 'claude.sealed-review',
     provider: 'claude',
@@ -155,23 +178,6 @@ export const CLAUDE_PATHS: readonly CallPath[] = [
  */
 export const CLAUDE_SAFE_MODE: PathOverrides = { entries: { 'safe-mode': 'present' } }
 
-const readTools = 'Read,Glob,Grep,AskUserQuestion'
-
-/** Der Modus, den die CLI im init melden muss. */
-function permissionMode(profile: NativeStart['config']['profile']) {
-  if (profile === 'workspace') return 'acceptEdits'
-  if (profile === 'full') return 'bypassPermissions'
-  return 'default'
-}
-
-/** Werkzeuge mit Einzelfreigabe (`ask`) und ohne (`allow`); der Rest bleibt gesperrt. */
-function writeTools({ profile, shell }: NativeStart['config']): { ask: string[]; allow: string[] } {
-  if (profile === 'full') return { ask: [], allow: ['Edit', 'Write', 'Bash'] }
-  if (profile === 'workspace') return { ask: [], allow: ['Edit', 'Write'] }
-  if (profile === 'approval') return { ask: shell ? ['Edit', 'Write', 'Bash'] : ['Edit', 'Write'], allow: [] }
-  return { ask: [], allow: [] }
-}
-
 /**
  * Die Werte je Aufruf von Chat und Prüfung (`sealed`). `server`: der Server `minimap` der Agenten-API für diesen Turn
  * (agenten-zugriff/11), nur er in `--mcp-config` und neben `--strict-mcp-config`; seine Werkzeuge ohne Rückfrage, denn
@@ -183,27 +189,18 @@ export function claudePrintValues(
   sealed: boolean,
   server?: SessionServerCommand
 ): CallValues {
-  const { ask, allow: writes } = sealed ? { ask: [], allow: [] } : writeTools(config)
   const minimap = sealed ? undefined : server
-  const allow = minimap ? [...writes, SESSION_SERVER_TOOLS] : writes
-  const deny = ['Bash', 'Edit', 'Write'].filter((name) => !ask.includes(name) && !writes.includes(name))
-  const mode = sealed ? 'default' : permissionMode(config.profile)
-  const permissions = {
-    blockReadsOutsideWorkingDirectories: true,
-    blockWritesOutsideWorkingDirectories: true,
-    ask,
-    ...(allow.length ? { allow } : {}),
-    deny
-  }
   return {
-    tools: { value: sealed ? '' : [readTools, ...ask, ...writes].join(',') },
-    ...(deny.length > 0 && { 'disallowed-tools': { value: deny.join(',') } }),
-    'permission-mode': { value: mode },
-    ...(mode === 'bypassPermissions' && { 'allow-dangerously-skip-permissions': present }),
+    ...(minimap && { 'session-server-allow': json([SESSION_SERVER_TOOLS]) }),
     'mcp-config': { value: minimap ? claudeSessionServerConfig(minimap) : JSON.stringify({ mcpServers: {} }) },
-    permissions: { value: JSON.stringify(permissions) },
     ...(config.model !== 'default' && { model: { value: config.model } }),
     ...(config.effort ? { effort: { value: config.effort } } : {}),
     [resume ? 'resume' : 'session-id']: { value: sessionId }
   }
 }
+
+/** Das Profil des Chats mit seiner Unterwahl `shell`; die Prüfung ohne Werkzeuge hat keins. */
+export const claudeChatProfile = ({ profile, shell }: NativeStart['config']): ChosenProfile => ({
+  id: profile,
+  ...(shell && { shell })
+})

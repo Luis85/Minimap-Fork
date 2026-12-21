@@ -116,8 +116,8 @@ export function claudeTurns(
       }
       yield { kind: 'started' }
       // Autopilot, Inbox und Antwort nur lesend: ein Weg, verschieden nur in den Werten je Aufruf (Q6).
-      const { values, env } = claudeTurnCall(input, permissions, composed.schema, inbox)
-      const request = { values, input: { kind: composed.kind, value: composed.value }, ...(env && { env }) }
+      const { values, profile, env } = claudeTurnCall(input, permissions, composed.schema, inbox)
+      const request = { values, profile, input: { kind: composed.kind, value: composed.value }, ...(env && { env }) }
       yield* stream(calls, input, request, { cwd, deadline, signal })
     }
   }

@@ -6,7 +6,8 @@
  * Minimap prüft die Rückmeldung (`adapters/codex/runtime.ts`).
  */
 import { codexSessionServerConfig, type SessionServerCommand } from '../agent-api/session-server'
-import type { CallEntry, CallPath, CallValue, CallValues } from './types'
+import { CODEX_CHAT_PROFILES, profileValues } from './profiles'
+import type { CallEntry, CallPath, CallValue, CallValues, ProfileId } from './types'
 
 /** Was App Server und Proben von der Umgebung erben (Schreibung egal); Anmeldung und API-Schlüssel nie. */
 const CODEX_ENVIRONMENT = [
@@ -28,24 +29,26 @@ const MODEL_PROVIDER = 'openai_chatgpt_plan'
 
 /** Die Parameter von `thread/start` und `thread/resume`, fest: Der Thread muss sie so zurückmelden. */
 export const CODEX_THREAD_POLICY = { sandbox: 'read-only', approvalPolicy: 'never' } as const
+/** Wie der Thread `CODEX_THREAD_POLICY` zurückmeldet; `adapters/codex/runtime.ts` prüft genau diese Werte. */
+export const CODEX_THREAD_ANSWER = {
+  approvalPolicy: CODEX_THREAD_POLICY.approvalPolicy,
+  sandbox: { type: 'readOnly', networkAccess: false }
+} as const
 
-/** `approvalPolicy` und `sandboxPolicy` eines Turns je Chat-Profil; mit aktiver Shell fragt auch das Leseprofil. */
-export function codexTurnPolicy({ profile, cwd }: { profile: string; cwd: string }, approval: boolean) {
-  if (profile === 'workspace')
-    return {
-      approvalPolicy: 'never',
-      sandboxPolicy: {
-        type: 'workspaceWrite',
-        writableRoots: [cwd],
-        networkAccess: false,
-        excludeTmpdirEnvVar: true,
-        excludeSlashTmp: true
-      }
-    }
+const parsed = (value: CallValue | undefined): unknown =>
+  typeof value === 'object' && typeof value.value === 'string' ? JSON.parse(value.value) : undefined
+
+/**
+ * `approvalPolicy` und `sandboxPolicy` eines Turns aus der Abbildung des Profils (`CODEX_CHAT_PROFILES`,
+ * cli-aufrufe/28); mit aktiver Shell fragt auch das Leseprofil. Schreibt das Profil, dann nur im Arbeitsordner `cwd`.
+ */
+export function codexTurnPolicy({ profile, cwd }: { profile: ProfileId; cwd: string }, shell: boolean) {
+  const own = profileValues(CODEX_CHAT_PROFILES, { id: profile, shell }) ?? {}
+  const sandbox = parsed(own['turn-sandbox-policy']) as Record<string, unknown>
+  const writes = sandbox['type'] === 'workspaceWrite'
   return {
-    // Bei aktiver Shell werden Anfragen auch im Leseprofil gestellt und dort stets abgelehnt.
-    approvalPolicy: approval ? 'untrusted' : 'never',
-    sandboxPolicy: { type: 'readOnly', networkAccess: false }
+    approvalPolicy: parsed(own['turn-approval-policy']) as string,
+    sandboxPolicy: writes ? { ...sandbox, writableRoots: [cwd] } : sandbox
   }
 }
 
@@ -186,7 +189,8 @@ export const CODEX_PATHS: readonly CallPath[] = [
     mode: 'pipe',
     input: 'rpc-items',
     systems: ['win32-x64'],
-    entries: chatEntries
+    entries: chatEntries,
+    profiles: CODEX_CHAT_PROFILES
   },
   { id: 'codex.probe', provider: 'codex', mode: 'run', entries: probeEntries },
   {

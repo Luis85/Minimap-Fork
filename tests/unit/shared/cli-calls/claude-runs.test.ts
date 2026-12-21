@@ -40,13 +40,13 @@ function composed(path: string, perCall: Parameters<typeof composeCall>[2], over
 }
 
 function turnPlan(input: TurnInput, command?: string) {
-  const { values, env } = claudeTurnCall(
+  const { values, profile, env } = claudeTurnCall(
     input,
     { allow: ['Read'] },
     '{}',
     command ? { command, args: ['inbox', '--environment', input.cwd] } : undefined
   )
-  return composed('claude.turn', { values, input: { kind: 'stdin-text', value: 'x' }, ...(env && { env }) })
+  return composed('claude.turn', { values, profile, input: { kind: 'stdin-text', value: 'x' }, ...(env && { env }) })
 }
 
 it('Antwort nur lesend, Autopilot und Inbox nehmen denselben Weg und unterscheiden sich nur in Werten je Aufruf', () => {
