@@ -6,6 +6,7 @@ import { cleanPreview, cleanTemplate, slugOf } from '@src/shared/interactions/te
 import { STANDARD_TEMPLATES } from '@src/shared/interactions/templates'
 import { checkTemplate, latestOf } from '@src/shared/interactions/templates/library'
 import type { Interaction } from '@src/shared/interactions/interaction'
+import release from '@fixtures/agent-driven-interactions/components/release-check.json'
 import { eid, opened, T0 } from '../interactions.testutil'
 
 const answered: Interaction = {
@@ -37,6 +38,18 @@ const grilling: Interaction = {
       ]
     }
   })
+}
+
+/** Eine Verwendung einer Komponente mit der Definition, die der Host dazu fand (Ticket 60). */
+const component: Interaction = {
+  ...opened(),
+  content: {
+    type: 'component',
+    componentId: release.definition.id,
+    version: release.definition.version,
+    inputs: { subject: 'Release 4.2' },
+    definition: structuredClone(release.definition)
+  }
 }
 
 const custom: Interaction = {
@@ -75,6 +88,17 @@ describe('Bereinigungsvorschau (Ticket 23, Q41)', () => {
   it('nennt eingebetteten Code einer Custom-Seite und speichert sie nicht', () => {
     expect(cleanPreview(custom).blocked).toBe('embedded_code')
     expect(cleanTemplate(custom, { origin: 'team', name: 'Seite', version: 1 })).toEqual({
+      reason: 'unsupported',
+      path: '/content/type'
+    })
+  })
+
+  // Die Definition liegt je Umgebung (Q95): Eine Vorlage daraus trüge sie in andere Umgebungen (M3, I5).
+  it('sperrt eine Komponenten-Interaktion mit eigenem Grund und nennt die Definition nicht als Feld', () => {
+    const preview = cleanPreview(component)
+    expect(preview.blocked).toBe('component_definition')
+    expect(preview.kept).not.toContainEqual({ part: 'field', name: 'definition' })
+    expect(cleanTemplate(component, { origin: 'team', name: 'Release', version: 1 })).toEqual({
       reason: 'unsupported',
       path: '/content/type'
     })
@@ -121,6 +145,10 @@ describe('Prüfung eigener Vorlagen (Ticket 23, Q48)', () => {
       checkTemplate({ ...template, content: { type: 'choice', question: 'Ohne Optionen' } }, 'team')
     ).toMatchObject({ reason: 'invalid_input' })
     expect(checkTemplate({ ...template, content: custom.content }, 'team')).toEqual({
+      reason: 'unsupported',
+      path: '/content/type'
+    })
+    expect(checkTemplate({ ...template, content: component.content, fields: ['inputs'] }, 'team')).toEqual({
       reason: 'unsupported',
       path: '/content/type'
     })

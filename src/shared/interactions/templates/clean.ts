@@ -8,7 +8,9 @@
  * Ablaufdatum und requestKeys. Projektpfade im Inhalt bleiben und stehen darum einzeln in der Vorschau.
  *
  * Eine Custom-Seite bringt eigenen Code mit, den die App nicht sicher bereinigen kann: Ihre Vorschau nennt ihn
- * (`blocked: 'embedded_code'`), speichern lässt sie sich nicht (`unsupported`).
+ * (`blocked: 'embedded_code'`), speichern lässt sie sich nicht (`unsupported`). Ebenso eine Verwendung einer
+ * Komponente (Ticket 60): Ihre Definition liegt je Umgebung (Q95), eine Vorlage trüge sie in andere
+ * (`blocked: 'component_definition'`); `definition` steht darum auch nicht unter den ersetzbaren Feldern.
  */
 import type { Interaction } from '../interaction'
 import { COMPONENT_DOCS } from '../docs/topics'
@@ -32,6 +34,10 @@ export const REMOVED_PARTS = [
 ] as const
 export type RemovedPart = (typeof REMOVED_PARTS)[number]
 
+/** Warum aus einer Interaktion keine Vorlage wird, in fester Folge. */
+export const TEMPLATE_BLOCKS = ['embedded_code', 'component_definition'] as const
+export type TemplateBlock = (typeof TEMPLATE_BLOCKS)[number]
+
 /** Was in der Vorlage bleibt: der Inhaltstyp, jedes ersetzbare Feld und jeder Projektpfad im Inhalt. */
 type KeptPart = { part: 'type'; type: string } | { part: 'field'; name: string } | { part: 'path'; path: string }
 
@@ -39,8 +45,8 @@ interface CleanPreview {
   kept: KeptPart[]
   /** Entfernt, mit Anzahl, wo die Interaktion etwas davon hat (Antworten, Fassungen, requestKeys). */
   removed: { part: RemovedPart; count?: number }[]
-  /** Eingebetteter Code einer Custom-Seite: sichtbar in der Vorschau, aber keine Vorlage. */
-  blocked?: 'embedded_code'
+  /** Eingebetteter Code einer Custom-Seite oder die Definition einer Komponente: sichtbar, aber keine Vorlage. */
+  blocked?: TemplateBlock
 }
 
 /** Höchstens so viele Projektpfade nennt die Vorschau. */
@@ -61,9 +67,15 @@ function pathsIn(value: unknown, found: Set<string>): void {
 
 const blockOf = (type: string): QuickTypeName | undefined => QUICK_TYPE_NAMES.find((name) => name === type)
 
-/** Die ersetzbaren Felder: alle Felder des Inhalts außer `type`. */
+/** Was eine Vorlage aus diesem Inhaltstyp sperrt; ohne Grund wird sie eine. */
+export function templateBlockOf(type: string): TemplateBlock | undefined {
+  if (type === 'component') return 'component_definition'
+  return blockOf(type) === undefined ? 'embedded_code' : undefined
+}
+
+/** Die ersetzbaren Felder: alle Felder des Inhalts außer `type` und der Definition des Hosts. */
 const fieldsOf = (interaction: Interaction): string[] =>
-  Object.keys(interaction.content).filter((key) => key !== 'type')
+  Object.keys(interaction.content).filter((key) => key !== 'type' && key !== 'definition')
 
 /** Die Vorschau der Bereinigung; dieselbe Rechnung wie beim Speichern. */
 export function cleanPreview(interaction: Interaction): CleanPreview {
@@ -80,6 +92,7 @@ export function cleanPreview(interaction: Interaction): CleanPreview {
       return count === undefined ? { part } : { part, count }
     }
   )
+  const blocked = templateBlockOf(interaction.content.type)
   return {
     kept: [
       { part: 'type', type: interaction.content.type },
@@ -87,7 +100,7 @@ export function cleanPreview(interaction: Interaction): CleanPreview {
       ...[...paths].map((path) => ({ part: 'path' as const, path }))
     ],
     removed,
-    ...(blockOf(interaction.content.type) === undefined && { blocked: 'embedded_code' as const })
+    ...(blocked && { blocked })
   }
 }
 
@@ -115,13 +128,13 @@ interface CleanRequest {
   version: number
 }
 
-/** Die bereinigte Vorlage; eine Custom-Seite ist `unsupported`. */
+/** Die bereinigte Vorlage; eine Custom-Seite und eine Komponente sind `unsupported`. */
 export function cleanTemplate(
   interaction: Interaction,
   { origin, name, version }: CleanRequest
 ): InteractionTemplate | Refusal<'unsupported'> {
   const type = blockOf(interaction.content.type)
-  if (type === undefined) return refuse('unsupported', '/content/type')
+  if (type === undefined || templateBlockOf(type)) return refuse('unsupported', '/content/type')
   const title = name.trim()
   return {
     id: `${origin}.${slugOf(title)}`,

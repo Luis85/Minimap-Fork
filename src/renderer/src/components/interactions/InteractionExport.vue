@@ -3,7 +3,8 @@
  * „Exportieren“ im Kopf des App-Rahmens (agent-driven-interactions/24; Q35, Q40): Der Dialog nennt die gemerkten
  * Versionen (vorgewählt die gezeigte), die Formate, private Teile zum ausdrücklichen Mitnehmen (nichts vorgewählt),
  * aktiven Inhalt und die Grenzen ohne App, alles vor dem Export. „Exportieren“ fragt im Hauptprozess nach dem Ziel;
- * der Stand entsteht dort aus der gemerkten Fassung. Das Ergebnis steht als Wort im Dialog.
+ * der Stand entsteht dort aus der gemerkten Fassung. Das Ergebnis steht als Wort im Dialog. Bei einer
+ * Architekturansicht geht die gezeigte Sicht mit (I14).
  */
 import { computed, ref, shallowRef, watch } from 'vue'
 import type { FrameItem } from '../../../../shared/interactions/frame'
@@ -87,11 +88,13 @@ async function start(): Promise<void> {
   busy.value = true
   outcome.value = undefined
   try {
+    const viewId = activeView()
     outcome.value = await exporting.run({
       interactionId: props.item.interactionId,
       version: chosen.value,
       format: format.value,
-      selection: { ...selection.value }
+      selection: { ...selection.value },
+      ...(viewId !== undefined && { viewId })
     })
   } catch (error) {
     reportError('Interaktion exportieren', error)
@@ -99,6 +102,16 @@ async function start(): Promise<void> {
   } finally {
     busy.value = false
   }
+}
+
+/**
+ * Die Sicht, die der Baustein gerade zeigt (I14): nur für die gezeigte Fassung und nur, wenn ihr Modell die Sicht
+ * kennt; sonst nimmt der Export die Ausgangssicht statt `invalid_input`.
+ */
+function activeView(): string | undefined {
+  if (chosen.value !== props.item.version) return undefined
+  const viewId = exporting.views.get(props.item.interactionId)
+  return props.item.architecture?.views.some((view) => view.id === viewId) ? viewId : undefined
 }
 
 function close(): void {

@@ -46,6 +46,31 @@ describe('Zieldatei des Exports (Ticket 24)', () => {
     expect((await readdir(folder)).sort()).toEqual(['ordner.json'])
   })
 
+  // I17: Fehlt das Schreibrecht im Ordner des Ziels, ist das ein anderes Wort als ein Ziel, das es nicht gibt.
+  it('nennt ein fehlendes Schreibrecht beim Anlegen denied und lässt die bestehende Datei unverändert', async () => {
+    const target = join(folder, 'bericht.json')
+    await writeFile(target, 'alt')
+    for (const code of ['EACCES', 'EPERM', 'EROFS']) {
+      const refused = exportFiles(undefined, async () => {
+        throw Object.assign(new Error('kein Recht'), { code })
+      })
+      expect(await refused.write(target, bytes('neu'))).toEqual({ reason: 'denied' })
+    }
+    expect(await readFile(target, 'utf8')).toBe('alt')
+    expect(await readdir(folder)).toEqual(['bericht.json'])
+  })
+
+  // Unter Windows heißt EPERM beim Ersetzen meist: Ein anderes Programm hält die Datei offen, kein fehlendes Recht.
+  it('nennt ein gescheitertes Ersetzen unavailable, auch mit EPERM', async () => {
+    const target = join(folder, 'bericht.pdf')
+    await writeFile(target, 'alt')
+    const held = exportFiles(async () => {
+      throw Object.assign(new Error('gehalten'), { code: 'EPERM' })
+    })
+    expect(await held.write(target, bytes('neu'))).toEqual({ reason: 'unavailable' })
+    expect(await readFile(target, 'utf8')).toBe('alt')
+  })
+
   it('nimmt nur absolute Pfade', async () => {
     expect(await exportFiles().write('bericht.json', bytes('{}'))).toEqual({ reason: 'unavailable' })
   })

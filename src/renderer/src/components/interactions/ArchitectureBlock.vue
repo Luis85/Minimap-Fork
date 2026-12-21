@@ -3,7 +3,7 @@
  * Der Baustein `architecture` im App-Rahmen (agent-driven-interactions/50, Q89): die Sichten eines C4-Modells als
  * Diagramm oder Text, mit Navigation durch die Ebenen, Auswahl, Zoom, Legende und Belegen. Sicht, Verlauf, Auswahl
  * und Zoom liegen nur hier (`c4-navigation.ts`), getrennt vom Modell; nichts davon geht an den Hauptprozess, denn
- * Betrachten ist keine Antwort. `locked` betrifft darum nichts hier: Auch ein Bericht bleibt navigierbar.
+ * Betrachten ist keine Antwort. Nur die gezeigte Sicht steht für den Export bereit (I14). `locked` betrifft darum nichts hier: Auch ein Bericht bleibt navigierbar.
  *
  * Bearbeiten (Ticket 51) wirkt auf einen Vorschlag gegen die gezeigte Fassung (`use-c4-proposal.ts`); solange der
  * Editor offen ist, zeigt der Baustein die Kandidatenfassung. Nur eine veröffentlichte Seite, die kein anderes Fenster zeigt.
@@ -15,6 +15,7 @@ import type { FrameItem } from '../../../../shared/interactions/frame'
 import { resolveC4View } from '../../../../shared/interactions/c4/resolve'
 import { useC4Proposal } from '../../composables/use-c4-proposal'
 import { useMessages } from '../../composables/use-i18n'
+import { useInteractionExportStore } from '../../stores/interaction-export'
 import { layoutC4View } from '../../../../shared/interactions/c4/layout'
 import {
   backView,
@@ -51,6 +52,13 @@ const nav = ref<C4Navigation | undefined>(model.value && startView(model.value))
 watch(model, (next) => {
   if (next && nav.value && !next.views.some((view) => view.id === nav.value?.viewId)) nav.value = startView(next)
 })
+// I14: Der Export nimmt die gezeigte Sicht der gezeigten Fassung; während der Editor offen ist, die Ausgangssicht.
+const exporting = useInteractionExportStore()
+watch(
+  () => [props.item.interactionId, editing.editing.value ? undefined : nav.value?.viewId] as const,
+  ([id, viewId]) => exporting.showView(id, viewId),
+  { immediate: true }
+)
 const display = ref<'diagram' | 'text'>('diagram')
 // Geprüft wird die gezeigte Fassung, nie die Kandidatenfassung des Editors (Ticket 52).
 const reviewed = computed(() => (editing.editing.value ? undefined : props.item.architecture))

@@ -114,6 +114,30 @@ describe('Export: nur nach ausdrücklicher Wahl des Ziels (Ticket 24, Q35)', () 
     expect(asked).toEqual([{ page: 'w1', name: 'Wer-soll-zuerst-testen-v1.pdf', extension: 'pdf' }])
   })
 
+  // I20: Der Dialog unter Linux hängt die Endung nicht immer an; ohne sie öffnet die Datei kein Programm richtig.
+  it('hängt die Endung des Formats an, wenn das gewählte Ziel sie nicht hat', async () => {
+    for (const [target, format, expected] of [
+      ['C:/Ziel/bericht', 'html', 'C:/Ziel/bericht.html'],
+      ['C:/Ziel/bericht.HTML', 'html', 'C:/Ziel/bericht.HTML'],
+      ['C:/Ziel/bericht.html', 'json', 'C:/Ziel/bericht.html.json']
+    ] as const) {
+      const { exporter, written } = setup(opened(), { target })
+      expect(await exporter.run(opened(), request(format), 'w1')).toEqual({ status: 'written' })
+      expect([...written.keys()]).toEqual([expected])
+    }
+  })
+
+  it('reicht ein fehlendes Schreibrecht als denied durch und eine zu große Darstellung als too_large', async () => {
+    const denied: ExportFiles = { write: async () => ({ reason: 'denied' }) }
+    expect(await setup(opened(), { files: denied }).exporter.run(opened(), request('json'), 'w1')).toEqual({
+      reason: 'denied'
+    })
+    const large: ExportRenderer = { render: async () => ({ reason: 'too_large' }) }
+    const { exporter, asked } = setup(opened(), { renderer: large })
+    expect(await exporter.run(opened(), request('png'), 'w1')).toEqual({ reason: 'too_large' })
+    expect(asked).toEqual([])
+  })
+
   it('schreibt nichts, wenn der Dialog abgebrochen wird', async () => {
     const { exporter, written } = setup(opened(), { target: null })
     expect(await exporter.run(opened(), request('html'), 'w1')).toEqual({ status: 'cancelled' })
