@@ -264,3 +264,49 @@ export function useAutopilot(startPage) {
     await rm(worktreesDir, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 })
   })
 }
+
+const packageData = async () => join(await host.paths.userData(), 'extension-data', 'pull-requests', 'data.json')
+const packageGit = join(project, '.git')
+const packageFolders = async () =>
+  (await readdir(worktreesDir).catch(() => [])).filter((name) => name.startsWith('package-lieferung-'))
+
+/** Das Test-Repository enthält nur die für die Projektbindung benötigten Git-Metadaten. */
+export function usePackageRepo(startPage) {
+  let created = false
+  test.beforeEach(async () => {
+    await startPage()
+    await mkdir(packageGit)
+    created = true
+    await writeFile(
+      answersFile,
+      JSON.stringify(freshRepo().map((one) => (one.addsWorktree ? { ...one, linkedCheckout: true } : one)))
+    )
+  })
+  test.afterEach(async () => {
+    await rm(answersFile, { force: true })
+    for (const name of await packageFolders())
+      await rm(join(worktreesDir, name), { recursive: true, force: true, maxRetries: 10, retryDelay: 200 })
+    if (created) await rm(packageGit, { recursive: true, force: true })
+    await rm(await packageData(), { force: true })
+  })
+}
+
+/** Der erzeugte Draft liegt im einzigen Paket-Worktree und benennt dessen Branch. */
+export async function packageDraft() {
+  const names = await packageFolders()
+  expect(names).toHaveLength(1)
+  const dir = join(worktreesDir, names[0], '.minimap', 'pull-requests')
+  const files = await readdir(dir)
+  expect(files).toHaveLength(1)
+  const text = await readFile(join(dir, files[0]), 'utf8')
+  expect(text).toContain('branch: minimap/' + names[0])
+  return text
+}
+
+export async function markedPackageTickets() {
+  const raw = await readFile(await packageData(), 'utf8').catch(() => '{}')
+  return Object.values(JSON.parse(raw))
+    .flatMap((projectState) => Object.values(projectState.selections ?? {}))
+    .flatMap((selection) => selection.paths)
+    .sort()
+}
