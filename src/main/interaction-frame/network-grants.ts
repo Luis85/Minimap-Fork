@@ -106,12 +106,16 @@ export function createNetworkGrants(transport: NetworkTransport) {
     return items(interaction)
   }
 
-  /** Ruft eine freigegebene Anfrage ab und merkt sich das Ergebnis, solange die Bindung noch gilt. */
-  async function fetchFor(interaction: Interaction, request: NetworkRequest, binding: GrantBinding) {
+  /**
+   * Ruft eine freigegebene Anfrage ab und merkt sich das Ergebnis, solange ihre Freigabe noch gilt. Abgelehnt oder
+   * widerrufen, während der Abruf lief: Die Antwort geht nicht an die Seite und bleibt nicht als letzter Stand.
+   */
+  async function fetchFor(interaction: Interaction, request: NetworkRequest, granted: Held): Promise<NetworkResult> {
     const result = await relayRequest(transport, request)
     // Nur vergleichen, nicht aufräumen: Eine Entscheidung für eine neuere Fassung bleibt stehen.
     const entry = held.get(interaction.id)?.get(request.id)
-    const still = entry && sameBinding(entry.binding, binding) ? entry : undefined
+    const still = entry === granted ? entry : undefined
+    if (!still && (!entry || sameBinding(entry.binding, granted.binding))) return { ok: false, reason: 'not-granted' }
     if (result.ok) {
       if (still) Object.assign(still, { kept: result, outcome: 'received' })
       return result
@@ -134,7 +138,7 @@ export function createNetworkGrants(transport: NetworkTransport) {
         const kept = decision === 'deny' ? undefined : entry?.kept
         return [request.id, kept && Promise.resolve<NetworkResult>({ ...kept, stale: true })] as const
       }
-      return [request.id, fetchFor(interaction, request, entry.binding)] as const
+      return [request.id, fetchFor(interaction, request, entry)] as const
     })
     const responses: Record<string, NetworkResult> = {}
     for (const [id, pending] of planned) {

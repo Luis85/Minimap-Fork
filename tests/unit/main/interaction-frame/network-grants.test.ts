@@ -194,6 +194,22 @@ describe('Freigaben für Netzaufrufe', () => {
     expect(itemOf(grants, next)).toEqual({ ...stand, decision: 'interaction' })
   })
 
+  // Review A12: Was nach dem Widerruf ankommt, geht nicht mehr an die Seite und bleibt nicht als letzter Stand.
+  it.each(['revoke', 'deny'] as const)('ein %s während des Abrufs verwirft dessen Antwort', async (choice) => {
+    const { net, grants } = setup()
+    const interaction = page()
+    let answer: ((value: { status: number; contentType: string; body: Uint8Array }) => void) | undefined
+    net.transport.send = () => new Promise((resolve) => void (answer = resolve))
+    grants.decide(interaction, 1, 'stand', 'interaction')
+    const pending = grants.provide(interaction, 'g1')
+    await vi.waitFor(() => expect(answer).toBeDefined())
+    grants.decide(interaction, 1, 'stand', choice)
+    answer?.({ status: 200, contentType: 'application/json', body: new TextEncoder().encode('{"gruen":true}') })
+    await pending
+    expect(grants.of('g1')).toEqual({ stand: { ok: false, reason: 'not-granted' } })
+    expect(itemOf(grants, interaction)?.outcome).toBeUndefined()
+  })
+
   it('vergisst die Antworten eines Gastes, wenn er endet', async () => {
     const { grants } = setup()
     const interaction = page()
