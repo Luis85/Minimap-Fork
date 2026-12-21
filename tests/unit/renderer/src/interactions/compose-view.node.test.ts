@@ -68,7 +68,7 @@ describe('compose-view', () => {
   })
 
   it('nennt die Werte der Blätter eigener Kurztypen als Wörter: Strategie, Regel, Stufen, Ausgang, Gewichte, Plan', () => {
-    const previewFor = (content: unknown, values: ComposeValues) => {
+    const previewFor = (content: { type: string }, values: ComposeValues) => {
       const frame = quickFrameOf(content)!
       return composePreviewOf({ ...item, question: frame.question, compose: frame.compose!, values }, words)
     }
