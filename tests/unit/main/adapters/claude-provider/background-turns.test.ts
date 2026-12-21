@@ -8,6 +8,7 @@ import { runClaudePrint } from '@src/main/adapters/platform/claude-print-process
 import type { ClaudeProcess } from '@src/main/ports/claude-cli'
 import { attachIdFrom } from '@src/shared/claude/claude-cli'
 import { sid } from '@tests/fakes/session-id'
+import { cliCallsOver } from '@tests/fakes/cli-calls'
 
 const sessionId = sid('19f86d5c-9505-40a8-b0bd-ad153110bcac')
 const attachId = attachIdFrom('19f86d5c')!
@@ -54,7 +55,7 @@ describe('Fortsetzen der Claude-Hintergrundsession mit Ersatz-CLI', () => {
 
   function adapter() {
     return createBackgroundTurns(
-      print,
+      cliCallsOver(print),
       claudeTurnSettings({ claudeDir: () => directory, managedSettingsDir: () => join(directory, 'managed') })
     )
   }

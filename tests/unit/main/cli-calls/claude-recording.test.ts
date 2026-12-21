@@ -13,6 +13,7 @@ import { printArgs, printCall } from '@src/main/adapters/claude-native/request'
 import { createCliCalls } from '@src/main/cli-calls'
 import type { CallPlan } from '@src/shared/cli-calls/types'
 import { nativeStart } from '@src/shared/sessions/native-provider'
+import { pipeOnly } from '@tests/fakes/cli-calls'
 
 const ROOT = join(import.meta.dirname, '../../../../fixtures/cli-aufrufe')
 const sessionId = '8205d849-41ed-46ae-b51c-d64d21359215'
@@ -58,12 +59,12 @@ function expectRecorded(name: string, value: unknown) {
 /** Startet über den Startdienst und hält den Aufruf am Port fest, statt einen Prozess zu starten. */
 async function started(start: ReturnType<typeof parse<typeof nativeStart>>, item: Case) {
   const plans: CallPlan[] = []
-  const calls = createCliCalls({
-    async spawn(plan) {
+  const calls = createCliCalls(
+    pipeOnly(async (plan) => {
       plans.push(plan)
       return { exitCode: 0, stderr: '' }
-    }
-  })
+    })
+  )
   const { path, request } = printCall(
     start,
     item.resume ?? false,

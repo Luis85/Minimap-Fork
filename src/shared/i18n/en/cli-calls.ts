@@ -33,6 +33,29 @@ export const cliCalls: Messages['cliCalls'] = {
     'mcp-token': 'MCP endpoint token',
     'mcp-port': 'MCP endpoint port',
     'agent-token': 'Agent API token',
-    'agent-door': 'Agent API door'
+    'agent-door': 'Agent API door',
+    // The remaining Claude paths (cli-aufrufe/03).
+    'permission-prompts': 'Prompts',
+    'allowed-tools': 'Allowed tools',
+    'json-schema': 'Output schema',
+    background: 'In the background',
+    name: 'Name',
+    'work-context-config': 'Work contexts',
+    'dangerously-skip-permissions': 'Permissions notice',
+    attach: 'Attach',
+    agents: 'List sessions',
+    json: 'As JSON',
+    all: 'Stopped ones too',
+    auth: 'Sign-in',
+    help: 'Help',
+    version: 'Version',
+    stop: 'Stop',
+    remove: 'Remove',
+    'platform-environment': 'Platform variables',
+    worktree: 'Worktree',
+    'worktree-branch': 'Worktree branch',
+    'worktree-base': 'Worktree base',
+    'port-base': 'First worktree port',
+    'inbox-turn': 'Inbox turn binding'
   }
 }

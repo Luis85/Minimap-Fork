@@ -7,7 +7,15 @@ import { CLAUDE_PRINT_ENVIRONMENT } from '@src/shared/cli-calls/claude'
 import { printEnvironment } from '@src/main/adapters/platform/claude-print-process'
 
 type PrintClaude = NonNullable<ClaudeProcess['printClaude']>
-const plan: CallPlan = { path: 'claude.chat', provider: 'claude', mode: 'pipe', args: ['-p'], env: {}, stdin: 'x\n' }
+const plan: CallPlan = {
+  path: 'claude.chat',
+  provider: 'claude',
+  mode: 'pipe',
+  args: ['-p'],
+  env: {},
+  environment: 'allowlist',
+  stdin: 'x\n'
+}
 const options = { cwd: '/repo', deadline: 1, signal: new AbortController().signal }
 
 it('gibt Argumente und stdin an printClaude, Variablen nur, wenn der Aufruf welche nennt', async () => {

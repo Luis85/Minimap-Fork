@@ -1,7 +1,8 @@
 /**
- * Adapter „Claude-CLI“: ruft `claude` über die Plattform auf. Die Argumente und
- * das Lesen der Ausgabe stehen rein in `src/shared/claude/claude-cli.ts`, die
- * aufgezeichneten Ausgaben einer echten CLI unter `fixtures/claude-cli/` im Wurzelordner.
+ * Adapter „Claude-CLI“: ruft `claude` über den Startdienst auf (`claude.sessions`, `claude.background`,
+ * `claude.terminal`, cli-aufrufe/03); die Argumente stehen im Aufrufkatalog (`shared/cli-calls/claude-runs.ts`). Das
+ * Lesen der Ausgabe steht rein in `src/shared/claude/claude-cli.ts`, die aufgezeichneten Ausgaben einer echten CLI
+ * unter `fixtures/claude-cli/` im Wurzelordner.
  */
 import {
   announcedCopy,
@@ -9,20 +10,22 @@ import {
   backgroundedAttachId,
   backgroundFailure,
   commandNames,
-  newSessionArguments,
   readAgents,
   versionOf
 } from '../../../shared/claude/claude-cli'
+import { backgroundStartCall } from '../../../shared/cli-calls/claude-runs'
+import type { CallRequest, CallValues } from '../../../shared/cli-calls/types'
 import { Failed, failureOf } from '../../../shared/failure'
 import type { SessionResult } from '../../ports/agent-provider'
+import type { AgentRunOptions, CliCalls } from '../../ports/agent-cli'
 import { messages } from '../../../shared/i18n/current'
 import { stripVTControlCharacters } from '../../../shared/terminal/vt-control'
 import type {
   AttachId,
   Backgrounded,
   ClaudeCli,
-  ClaudeProcess,
   ListedAgent,
+  ShellResult,
   TerminalCommand
 } from '../../ports/claude-cli'
 
@@ -35,13 +38,24 @@ export function checkedAttachId(value: string): AttachId {
   return attachId
 }
 
-export function claudeCli(platform: Pick<ClaudeProcess, 'runClaude'>): ClaudeCli {
+type Calls = Pick<CliCalls, 'run' | 'terminal'>
+/** Ein Aufruf, der sich nicht zusammensetzen lässt, startet nicht und endet wie ein gescheiterter. */
+const refused: ShellResult = { stdout: '', stderr: '', exitCode: 1 }
+
+/** Ein Befehl der Sessions (`claude.sessions`), einmal mit der Umgebung der Plattform. */
+async function session(calls: Calls, values: CallValues, options?: AgentRunOptions): Promise<ShellResult> {
+  const result = await calls.run('claude.sessions', { values }, options)
+  return 'reason' in result ? refused : result
+}
+
+export function claudeCli(calls: Calls): ClaudeCli {
+  const present = 'present'
   async function listAgents({
     includeStopped = false,
     onUnreadable
   }: Parameters<ClaudeCli['listAgents']>[0] = {}): Promise<ListedAgent[]> {
-    const args = includeStopped ? ['agents', '--json', '--all'] : ['agents', '--json']
-    const result = await platform.runClaude(args, { timing: 'agents' })
+    const values: CallValues = { agents: present, json: present, ...(includeStopped && { all: present }) }
+    const result = await session(calls, values, { timing: 'agents' })
     if (result.exitCode !== 0) {
       // Ohne die Ausgabe: Sie kann Pfade, Namen oder Zugangsdaten enthalten und landet im Protokoll (A15).
       throw new Error(messages().failures.common.commandFailed(commandNames.list, result.exitCode))
@@ -52,43 +66,48 @@ export function claudeCli(platform: Pick<ClaudeProcess, 'runClaude'>): ClaudeCli
   }
 
   return {
-    probeList: () => platform.runClaude(['agents', '--json'], { timing: 'agents' }),
-    probeAttach: () => platform.runClaude(['attach', '--help']),
+    probeList: () => session(calls, { agents: present, json: present }, { timing: 'agents' }),
+    probeAttach: () => session(calls, { attach: present, help: present }),
     async version() {
-      const result = await platform.runClaude(['--version'])
+      const result = await session(calls, { version: present })
       return result.exitCode === 0 ? versionOf(result.stdout) : undefined
     },
     listAgents,
     startInBackground: (input, cwd, env) =>
-      runInBackground(platform, newSessionArguments(input), cwd, commandNames.start, env),
+      runInBackground(calls, backgroundStartCall(input), cwd, commandNames.start, env),
     async resumeInBackground(sessionId, cwd, env) {
-      const started = await runInBackground(platform, ['--bg', '--resume', sessionId], cwd, commandNames.resume, env)
+      const resume = { values: { resume: { value: sessionId } }, input: { kind: 'argument', value: '' } } as const
+      const started = await runInBackground(calls, resume, cwd, commandNames.resume, env)
       if (!started.ok) return started
       const { value } = started
       return { ok: true, value: { ...value, copy: announcedCopy(value.output) === value.attachId } }
     },
-    stop: async (attachId) => platform.runClaude(['stop', checkedAttachId(attachId)], { timing: 'stop' }),
+    stop: async (attachId) => session(calls, { stop: { value: [checkedAttachId(attachId)] } }, { timing: 'stop' }),
     // `rm` ohne Zwang: Es verwirft nichts, was nicht gesichert ist.
-    remove: async (attachId) => platform.runClaude(['rm', checkedAttachId(attachId)])
+    remove: async (attachId) => session(calls, { remove: { value: [checkedAttachId(attachId)] } })
   }
 }
 
-/** Wie eine PTY `claude attach` startet. Das Wie kommt von der Plattform, die Argumente von hier. */
-export function attachCommand(platform: Pick<ClaudeProcess, 'claudeTerminal'>, attachId: AttachId): TerminalCommand {
-  return platform.claudeTerminal(['attach', checkedAttachId(attachId)])
+/** Wie eine PTY `claude attach` startet (`claude.terminal`). Das Wie kommt von der Plattform. */
+export function attachCommand(calls: Pick<CliCalls, 'terminal'>, attachId: AttachId): TerminalCommand {
+  const values = { attach: { value: [checkedAttachId(attachId)] } }
+  const command = calls.terminal('claude.terminal', { values, input: { kind: 'argument', value: '' } })
+  if ('reason' in command) throw new Failed('cli-failed', messages().failures.common.unexpectedId(attachId))
+  return command
 }
 
 /** Führt ein `claude --bg …` aus und liest die kurze ID der Session. `name` nennt den Befehl in der Fehlermeldung. */
 async function runInBackground(
-  platform: Pick<ClaudeProcess, 'runClaude'>,
-  args: readonly string[],
+  calls: Calls,
+  request: CallRequest,
   cwd: string,
   name: string,
   env?: Readonly<Record<string, string>>
 ): Promise<SessionResult<Backgrounded>> {
   let result
   try {
-    result = await platform.runClaude(args, { cwd, timing: 'bg', ...(env && { env }) })
+    const ran = await calls.run('claude.background', { ...request, ...(env && { env }) }, { cwd, timing: 'bg' })
+    result = 'reason' in ran ? refused : ran
   } catch (error) {
     return { ok: false, failure: failureOf(error) }
   }

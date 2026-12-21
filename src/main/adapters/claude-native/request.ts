@@ -78,7 +78,7 @@ export function printCall(
 
 /** Startet einen Turn über den Startdienst; ein Aufruf, der sich nicht zusammensetzen lässt, startet nicht. */
 export async function startPrint(
-  calls: CliCalls,
+  calls: Pick<CliCalls, 'start'>,
   { path, request }: ReturnType<typeof printCall>,
   options: AgentCliOptions,
   stdout: (text: string) => void

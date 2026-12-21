@@ -70,6 +70,7 @@ function flagArgs(entry: CallEntry, value: CallValue | undefined, settings: stri
   if (entry.gathers) return [entry.name, settings]
   if (value === undefined || value === 'absent') return []
   if (value === 'present') return [entry.name]
+  if (entry.joined && typeof value.value === 'string') return [`${entry.name}=${value.value}`]
   return [entry.name, ...[value.value].flat()]
 }
 
@@ -133,10 +134,23 @@ function environment(
   return { env: { ...env, ...Object.fromEntries(protocol) } }
 }
 
+/** Die Umgebung, die der Prozess erbt: die Allowlist, wenn der Weg eine nennt, sonst die der Plattform. */
+function inherited(path: CallPath): CallPlan['environment'] {
+  const all = path.entries.find((entry) => entry.kind === 'env' && entry.name === '*')
+  return all && typeof all.default === 'object' ? 'allowlist' : 'platform'
+}
+
+/** Eine Eingabe als Argument steht nach den Zusatzargumenten hinter `--`; eine leere entfällt (cli-aufrufe/03). */
+function inputArgs(path: CallPath, input: PerCall['input']): string[] {
+  return path.input === 'argument' && input?.value ? ['--', input.value] : []
+}
+
 export function composeCall(pathId: string, overrides: PathOverrides, perCall: PerCall): Composed<CallPlan> {
   const path = cliCallPath(pathId)
   if (!path) return refuse('path-unsupported')
-  if (perCall.input.kind !== path.input) return refuse('value-invalid')
+  const { input } = perCall
+  if ((input?.kind ?? 'none') !== path.input) return refuse('value-invalid')
+  if (path.input === 'argument' && input?.value.includes('\0')) return refuse('value-invalid')
   const effective = effectiveValues(path, overrides, perCall.values)
   if ('reason' in effective) return effective
   const args = entryArgs(path, effective)
@@ -146,7 +160,15 @@ export function composeCall(pathId: string, overrides: PathOverrides, perCall: P
   const variables = environment(path, overrides, perCall.env)
   if ('reason' in variables) return variables
   const { id, provider, mode } = path
-  return { path: id, provider, mode, args: [...args, ...extra], env: variables.env, stdin: perCall.input.value }
+  return {
+    path: id,
+    provider,
+    mode,
+    args: [...args, ...extra, ...inputArgs(path, input)],
+    env: variables.env,
+    environment: inherited(path),
+    stdin: path.input === 'argument' ? '' : (input?.value ?? '')
+  }
 }
 
 /**

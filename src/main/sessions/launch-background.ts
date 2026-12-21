@@ -9,12 +9,7 @@ import { timeOperation } from '../../shared/util/timing'
 import type { StartPhase } from '../../shared/session-progress'
 import type { AttachId, Backgrounded, StartInput } from '../ports/claude-cli'
 import type { RunInTerminal, NewSessionDependencies } from './new-session'
-import {
-  backgroundedAttachId,
-  bypassDisclaimerArguments,
-  commandNames,
-  newSessionArguments
-} from '../../shared/claude/claude-cli'
+import { backgroundedAttachId, commandNames, terminalArguments } from '../../shared/claude/claude-cli'
 
 /** Zusätzliche Umgebungsvariablen für `claude`, etwa die des Worktrees. */
 type ExtraEnvironment = Readonly<Record<string, string>> | undefined
@@ -48,7 +43,8 @@ async function confirmBypassDisclaimer(
     if (data.bypassDisclaimerAccepted()) accepted.abort()
   }, BYPASS_POLL_MS)
   try {
-    await run(bypassDisclaimerArguments, cwd, accepted.signal, env)
+    const disclaimer = terminalArguments('bypass-disclaimer')
+    if (disclaimer) await run(disclaimer, cwd, accepted.signal, env)
   } finally {
     clearInterval(timer)
   }
@@ -70,7 +66,8 @@ async function runInTerminal(
     const started = await confirmBypassDisclaimer(run, dependencies, input, cwd, env)
     if (started) return started
   }
-  const args = newSessionArguments(input)
+  const args = terminalArguments(input)
+  if (!args) return { ok: false, failure: { kind: 'cli-failed', message: messages().failures.newSession.unclear } }
   const { stdout, exitCode, failure: interrupted } = await run(args, cwd, undefined, env)
   if (interrupted) return { ok: false, failure: interrupted }
   const attachId = exitCode === 0 ? backgroundedAttachId(stdout, true) : undefined

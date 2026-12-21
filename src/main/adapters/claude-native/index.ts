@@ -190,9 +190,9 @@ export function nativeClaudeProvider(
   /** Der Startdienst (cli-aufrufe/02): Er setzt den Aufruf der Turns und der Prüfung zusammen; ohne ihn keine Turns. */
   calls?: CliCalls
 ): NativeAgentProvider & Disposable {
-  const print = platform.printClaude?.bind(platform)
-  // Turns brauchen die CLI und den Startdienst.
-  const turns = print && calls
+  // Turns und Proben brauchen die CLI über Pipes und den Startdienst.
+  const print = calls?.pipes ? calls : undefined
+  const turns = print
   const reports = quotaReports()
   const sessions = new Map<SessionId, Session>()
   const lifetime = new AbortController()
@@ -330,7 +330,7 @@ export function nativeClaudeProvider(
     id,
     quota: reports.read,
     inspectRuntime,
-    review: sealedReview(print, calls, available, signal),
+    review: sealedReview(calls, available, signal),
     connection,
     open,
     resume: open,

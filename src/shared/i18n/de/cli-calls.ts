@@ -32,6 +32,29 @@ export const cliCalls = {
     'mcp-token': 'Token des MCP-Endpunkts',
     'mcp-port': 'Port des MCP-Endpunkts',
     'agent-token': 'Token der Agenten-API',
-    'agent-door': 'Tür der Agenten-API'
+    'agent-door': 'Tür der Agenten-API',
+    // Die übrigen Wege von Claude (cli-aufrufe/03).
+    'permission-prompts': 'Rückfragen',
+    'allowed-tools': 'Erlaubte Werkzeuge',
+    'json-schema': 'Ausgabeschema',
+    background: 'Im Hintergrund',
+    name: 'Name',
+    'work-context-config': 'Arbeitsstände',
+    'dangerously-skip-permissions': 'Hinweis zu Freigaben',
+    attach: 'Anhängen',
+    agents: 'Sessions auflisten',
+    json: 'Als JSON',
+    all: 'Auch gestoppte',
+    auth: 'Anmeldung',
+    help: 'Hilfe',
+    version: 'Version',
+    stop: 'Anhalten',
+    remove: 'Entfernen',
+    'platform-environment': 'Umgebung der Plattform',
+    worktree: 'Worktree',
+    'worktree-branch': 'Branch des Worktrees',
+    'worktree-base': 'Basis des Worktrees',
+    'port-base': 'Erster Port des Worktrees',
+    'inbox-turn': 'Zuordnung des Inbox-Turns'
   }
 }

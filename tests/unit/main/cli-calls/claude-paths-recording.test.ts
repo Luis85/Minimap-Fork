@@ -9,7 +9,7 @@ import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 import { expect, it } from 'vitest'
-import type { ClaudeProcess, StartInput } from '@src/main/ports/claude-cli'
+import type { AttachId, ClaudeProcess, StartInput } from '@src/main/ports/claude-cli'
 import type { TurnInput } from '@src/shared/agent-provider'
 import { absolutePath } from '@src/shared/brands'
 import { catalogueTexts } from '@src/shared/prompts/text-of'
@@ -100,7 +100,14 @@ const turn: TurnInput = {
 }
 const handle = 'a'.repeat(64)
 const worktree = { MINIMAP_WORKTREE: 'wt', MINIMAP_WORKTREE_BRANCH: 'feature/x', MINIMAP_WORKTREE_BASE: 'main' }
-const start: StartInput = { model: 'opus', effort: 'high', permissionMode: 'plan', name: 'Entwurf', prompt: 'Text' }
+const start: StartInput = {
+  folder: '/projekt',
+  model: 'opus',
+  effort: 'high',
+  permissionMode: 'plan',
+  name: 'Entwurf',
+  prompt: 'Text'
+}
 
 /** Fall → Weg und was der Fall auslöst; `claudeCase` baut die Adapter so, wie sie heute entstehen. */
 const cases: Record<string, { path: string; run: (platform: Required<ClaudeProcess>) => Promise<unknown> }> = {
@@ -134,43 +141,50 @@ const cases: Record<string, { path: string; run: (platform: Required<ClaudeProce
   },
   'background-answer/fortsetzen': {
     path: 'claude-background-answer',
-    run: (p) => claudeCase.backgroundTurns(p).resume(sessionId, '0b2bcfa8', '/projekt', 'Antwort', async () => true)
+    run: (p) =>
+      claudeCase.backgroundTurns(p).resume(sessionId, '0b2bcfa8' as AttachId, '/projekt', 'Antwort', async () => true)
   },
   'background-answer/anhalten': {
     path: 'claude-background-answer',
-    run: (p) => claudeCase.backgroundTurns(p).stop('0b2bcfa8', '/projekt')
+    run: (p) => claudeCase.backgroundTurns(p).stop('0b2bcfa8' as AttachId, '/projekt')
   },
-  'background/start': { path: 'claude-background', run: (p) => claudeCase.cli(p).startInBackground({}, '/projekt') },
+  'background/start': {
+    path: 'claude-background',
+    run: (p) => claudeCase.cli(p).startInBackground({ folder: '' }, '/projekt')
+  },
   'background/start-werte': {
     path: 'claude-background',
     run: (p) => claudeCase.cli(p).startInBackground(start, '/projekt', worktree)
   },
   'background/start-ein-wort': {
     path: 'claude-background',
-    run: (p) => claudeCase.cli(p).startInBackground({ prompt: '-mcp', name: '-n' }, '/projekt')
+    run: (p) => claudeCase.cli(p).startInBackground({ folder: '', prompt: '-mcp', name: '-n' }, '/projekt')
   },
   'background/start-studio': {
     path: 'claude-background',
     run: (p) =>
-      claudeCase
-        .cli(p)
-        .startInBackground(
-          { mcpConfig: '/d/studio.json', extensionToolsConfig: '/d/ext.json', workContextConfig: '/d/wc.json' },
-          '/projekt'
-        )
+      claudeCase.cli(p).startInBackground(
+        {
+          folder: '',
+          mcpConfig: '/d/studio.json',
+          extensionToolsConfig: '/d/ext.json',
+          workContextConfig: '/d/wc.json'
+        },
+        '/projekt'
+      )
   },
   'background/start-erweiterung': {
     path: 'claude-background',
-    run: (p) => claudeCase.cli(p).startInBackground({ extensionToolsConfig: '/d/ext.json' }, '/projekt')
+    run: (p) => claudeCase.cli(p).startInBackground({ folder: '', extensionToolsConfig: '/d/ext.json' }, '/projekt')
   },
   'background/fortsetzen': {
     path: 'claude-background',
     run: (p) => claudeCase.cli(p).resumeInBackground(sessionId, '/projekt', worktree)
   },
   'terminal/start': { path: 'claude-terminal', run: async (p) => claudeCase.terminal(p, start) },
-  'terminal/start-leer': { path: 'claude-terminal', run: async (p) => claudeCase.terminal(p, {}) },
+  'terminal/start-leer': { path: 'claude-terminal', run: async (p) => claudeCase.terminal(p, { folder: '' }) },
   'terminal/hinweis': { path: 'claude-terminal', run: async (p) => claudeCase.disclaimer(p) },
-  'terminal/anhaengen': { path: 'claude-terminal', run: async (p) => claudeCase.attach(p, '0b2bcfa8') },
+  'terminal/anhaengen': { path: 'claude-terminal', run: async (p) => claudeCase.attach(p, '0b2bcfa8' as AttachId) },
   'sessions/liste': { path: 'claude-sessions', run: (p) => claudeCase.cli(p).listAgents() },
   'sessions/liste-alle': {
     path: 'claude-sessions',
@@ -179,8 +193,8 @@ const cases: Record<string, { path: string; run: (platform: Required<ClaudeProce
   'sessions/probe-liste': { path: 'claude-sessions', run: (p) => claudeCase.cli(p).probeList() },
   'sessions/probe-anhaengen': { path: 'claude-sessions', run: (p) => claudeCase.cli(p).probeAttach() },
   'sessions/version': { path: 'claude-sessions', run: (p) => claudeCase.cli(p).version() },
-  'sessions/anhalten': { path: 'claude-sessions', run: (p) => claudeCase.cli(p).stop('0b2bcfa8' as never) },
-  'sessions/entfernen': { path: 'claude-sessions', run: (p) => claudeCase.cli(p).remove('0b2bcfa8' as never) },
+  'sessions/anhalten': { path: 'claude-sessions', run: (p) => claudeCase.cli(p).stop('0b2bcfa8' as AttachId) },
+  'sessions/entfernen': { path: 'claude-sessions', run: (p) => claudeCase.cli(p).remove('0b2bcfa8' as AttachId) },
   'sessions/anmeldung': { path: 'claude-sessions', run: (p) => claudeCase.runAuth(p) },
   'probe/anmeldung': { path: 'claude-probe', run: (p) => claudeCase.access(p, '/projekt') },
   'probe/anmeldung-ohne-ordner': { path: 'claude-probe', run: (p) => claudeCase.access(p) },

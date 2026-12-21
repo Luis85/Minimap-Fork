@@ -52,18 +52,23 @@ export interface CallEntry {
   readonly gathers?: 'settings-key'
   /** Entfällt, solange ein anderer Eintrag diesen Wert hat (Regel der Zusammensetzung). */
   readonly dropWith?: { readonly entry: string; readonly value: string }
+  /** Flag und Wert als ein Wort (`--model=opus`, cli-aufrufe/03); sonst zwei. */
+  readonly joined?: true
 }
 
-/** Wie der Startdienst den Prozess startet (Spec „Zusammensetzung und Start“); bisher nur über Pipes. */
-type CallMode = 'pipe'
+/**
+ * Wie der Startdienst den Prozess startet (Spec „Zusammensetzung und Start“): über Pipes, einmal ausgeführt (Proben,
+ * `--bg`, Kontingent, Commit-Vorschlag) oder als Befehl für die PTY (cli-aufrufe/03).
+ */
+type CallMode = 'pipe' | 'run' | 'terminal'
 
 export interface CallPath {
   /** `<anbieter>.<weg>` */
   readonly id: string
   readonly provider: 'claude'
   readonly mode: CallMode
-  /** Wohin und in welcher Art die Eingabe geht. */
-  readonly input: ComposedInput['kind']
+  /** Wohin und in welcher Art die Eingabe geht; `argument` steht nach `--` am Ende, `none`: keine Eingabe. */
+  readonly input: ComposedInput['kind'] | 'none'
   /** In der Folge der Befehlszeile. */
   readonly entries: readonly CallEntry[]
 }
@@ -81,7 +86,8 @@ export interface PathOverrides {
 export interface PerCall {
   /** Werte der Einträge mit Rolle `call`. */
   readonly values: CallValues
-  readonly input: ComposedInput
+  /** Fehlt bei Wegen ohne Eingabe (`input: 'none'`). */
+  readonly input?: ComposedInput
   /** Werte der Protokollvariablen, die der Weg nennt; sie kommen zuletzt. */
   readonly env?: Readonly<Record<string, string>>
   /** Die Hilfe der installierten CLI: Zusatzargumente, die sie nicht nennt, ergeben `flag-unknown`. */
@@ -96,6 +102,11 @@ export interface CallPlan {
   readonly args: readonly string[]
   /** Zusatz- und Protokollvariablen; die Allowlist wendet die Plattform auf ihre Umgebung an. */
   readonly env: Readonly<Record<string, string>>
+  /**
+   * Was der Prozess erbt (cli-aufrufe/03): die Allowlist des Wegs (`claude -p`) oder die Umgebung der Plattform
+   * (Login-Shell, unter Windows `claudeEnvironment()`), wie heute je Weg verschieden.
+   */
+  readonly environment: 'allowlist' | 'platform'
   readonly stdin: string
 }
 

@@ -1,7 +1,9 @@
-/** Der Startdienst (cli-aufrufe/02): setzt zusammen und startet über den Port; ein Grund startet nichts. */
+/** Der Startdienst (cli-aufrufe/02, 03): setzt zusammen und startet über den Port je Art; ein Grund startet nichts. */
 import { expect, it, vi } from 'vitest'
 import { createCliCalls } from '@src/main/cli-calls'
 import type { AgentCli } from '@src/main/ports/agent-cli'
+import type { ClaudeProcess } from '@src/main/ports/claude-cli'
+import { cliCallsOn, pipeOnly } from '@tests/fakes/cli-calls'
 
 const options = { cwd: '/repo', deadline: Date.now() + 1000, signal: new AbortController().signal }
 const request = {
@@ -16,7 +18,7 @@ it('startet den zusammengesetzten Aufruf über den Port, mit Zusatzvariablen und
   })
   const stdout = vi.fn()
   const overrides = { env: [{ name: 'HTTPS_PROXY', value: 'http://127.0.0.1:3128' }] }
-  const result = await createCliCalls({ spawn }).start('claude.chat', { ...request, overrides }, options, stdout)
+  const result = await createCliCalls(pipeOnly(spawn)).start('claude.chat', { ...request, overrides }, options, stdout)
   expect(result).toEqual({ exitCode: 0, stderr: '' })
   expect(stdout).toHaveBeenCalledWith('ausgabe')
   const [plan, given] = spawn.mock.calls[0]!
@@ -27,9 +29,56 @@ it('startet den zusammengesetzten Aufruf über den Port, mit Zusatzvariablen und
 
 it('gibt den Grund der Zusammensetzung zurück und startet dann nichts', async () => {
   const spawn = vi.fn<AgentCli['spawn']>()
-  const calls = createCliCalls({ spawn })
+  const calls = createCliCalls(pipeOnly(spawn))
   const locked = { ...request, overrides: { env: [{ name: 'MINIMAP_AGENT_TOKEN', value: 'mma_x' }] } }
   expect(await calls.start('claude.chat', locked, options, () => {})).toEqual({ reason: 'flag-locked' })
   expect(await calls.start('codex.chat', request, options, () => {})).toEqual({ reason: 'path-unsupported' })
   expect(spawn).not.toHaveBeenCalled()
+})
+
+it('startet je Art über den passenden Weg des Ports: Pipes, einmal ausgeführt oder als Befehl für die PTY', async () => {
+  const printClaude = vi.fn<NonNullable<ClaudeProcess['printClaude']>>(async () => ({ exitCode: 0, stderr: '' }))
+  const runClaude = vi.fn<ClaudeProcess['runClaude']>(async () => ({ stdout: '2.1.350', stderr: '', exitCode: 0 }))
+  const claudeTerminal = vi.fn<ClaudeProcess['claudeTerminal']>((args) => ({
+    file: 'claude',
+    args: [...args],
+    env: { PATH: '/bin' },
+    startMarker: null
+  }))
+  const calls = cliCallsOn({ printClaude, runClaude, claudeTerminal })
+  const version = { values: { version: 'present' } } as const
+  const attach = { values: { attach: { value: ['0b2bcfa8'] } }, input: { kind: 'argument', value: '' } } as const
+
+  // Die Proben laufen als `run` mit der Allowlist über `claude -p`, die Befehle der Sessions mit der Umgebung der Plattform.
+  expect(await calls.start('claude.probe', version, options, () => {})).toEqual({ exitCode: 0, stderr: '' })
+  expect(printClaude).toHaveBeenLastCalledWith(
+    ['--setting-sources', '', '--version'],
+    { ...options, stdin: '' },
+    expect.any(Function)
+  )
+  expect(await calls.run('claude.sessions', version)).toEqual({ stdout: '2.1.350', stderr: '', exitCode: 0 })
+  expect(runClaude).toHaveBeenLastCalledWith(['--version'])
+  const env = { MINIMAP_WORKTREE: 'wt' }
+  await calls.run(
+    'claude.background',
+    { values: {}, input: { kind: 'argument', value: '' }, env },
+    { cwd: '/w', timing: 'bg' }
+  )
+  expect(runClaude).toHaveBeenLastCalledWith(['--bg'], { cwd: '/w', timing: 'bg', env })
+  expect(calls.terminal('claude.terminal', attach)).toEqual({
+    file: 'claude',
+    args: ['attach', '0b2bcfa8'],
+    env: { PATH: '/bin' },
+    startMarker: null
+  })
+
+  // Ein Weg startet nur in seiner Art.
+  const refused = { reason: 'path-unsupported' }
+  expect(await calls.start('claude.terminal', attach, options, () => {})).toEqual(refused)
+  expect(await calls.start('claude.sessions', version, options, () => {})).toEqual(refused)
+  expect(await calls.run('claude.probe', version)).toEqual(refused)
+  expect(calls.terminal('claude.sessions', version)).toEqual(refused)
+  expect(printClaude).toHaveBeenCalledTimes(1)
+  expect(runClaude).toHaveBeenCalledTimes(2)
+  expect(claudeTerminal).toHaveBeenCalledTimes(1)
 })

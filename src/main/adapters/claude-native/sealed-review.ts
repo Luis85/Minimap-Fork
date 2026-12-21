@@ -4,7 +4,7 @@ import { join } from 'node:path'
 import * as v from 'valibot'
 import { nativeStart } from '../../../shared/sessions/native-provider'
 import type { NativeAgentProvider, NativeReply } from '../../ports/native-agent-provider'
-import { checkAccess, type Print } from './access'
+import { checkAccess } from './access'
 import { readOutput } from './output'
 import { inspectClaude } from './protocol'
 import { printCall, promptText, startPrint } from './request'
@@ -72,19 +72,18 @@ async function cleanUp(folder: string) {
 }
 
 export function sealedReview(
-  print: Print | undefined,
   calls: CliCalls | undefined,
   available: () => Promise<boolean>,
   lifetime: AbortSignal
 ): Review {
-  if (!print || !calls) return async () => denied
+  if (!calls?.pipes) return async () => denied
   const execute: Review = async (input) => {
     const signal = AbortSignal.any([lifetime, input.signal])
     if (!input.allowed() || signal.aborted) return denied
-    const runtime = await inspectClaude(print, available, signal, true)
+    const runtime = await inspectClaude(calls, available, signal, true)
     if (runtime.protocol === 'blocked') return { reason: runtime.reason ?? 'incompatible' }
     if (!input.allowed() || signal.aborted) return denied
-    const auth = await checkAccess(print, available, signal)
+    const auth = await checkAccess(calls, available, signal)
     if (auth.state !== 'ready') return { reason: auth.reason }
     if (!input.allowed() || signal.aborted) return denied
     const folder = await mkdtemp(join(tmpdir(), 'minimap-review-'))

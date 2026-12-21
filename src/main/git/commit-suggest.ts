@@ -2,7 +2,7 @@
  * Commit-Nachricht aus dem vorgemerkten Diff von `claude -p` vorschlagen lassen
  * (git-integration/07, I10): liest `git diff --cached` im Hauptordner, reicht
  * den gekürzten Diff über `stdin` an `platform.printClaude` weiter (ohne Shell,
- * ohne Konfigurationsänderung) und liefert einen geschlossenen Grund statt
+ * ohne Konfigurationsänderung; der Aufruf `claude.commit-suggestion` aus dem Aufrufkatalog, cli-aufrufe/03) und liefert einen geschlossenen Grund statt
  * einer Ausnahme. Höchstens ein Lauf je Ordner; `cancel` beendet über
  * `AbortSignal`.
  */
@@ -10,7 +10,6 @@ import type path from 'node:path'
 import type { AbsolutePath } from '../../shared/brands'
 import {
   buildCommitSuggestPrompt,
-  CLAUDE_SUGGEST_ARGS,
   cleanSuggestedMessage,
   MAX_SUGGEST_OUTPUT_CHARS,
   SUGGEST_TIMEOUT_MS,
@@ -18,6 +17,7 @@ import {
   type CommitSuggestReason
 } from '../../shared/git/commit-suggest'
 import { locateGit } from '../../shared/git/git-location'
+import { composeCall } from '../../shared/cli-calls/compose'
 import type { PromptTextOf } from '../../shared/prompts/text-of'
 import { pathRulesFor } from './path-rules'
 import { isWorktreeGitDir } from '../../shared/git/repo-path'
@@ -68,14 +68,12 @@ export function createCommitSuggest(parts: CommitSuggestParts) {
     if (diffRun.stdout.trim() === '') return fail('nothing-staged')
 
     let collected = ''
+    const input = { kind: 'stdin-text', value: buildCommitSuggestPrompt(diffRun.stdout, parts.promptText) } as const
+    const plan = composeCall('claude.commit-suggestion', {}, { values: {}, input })
+    if ('reason' in plan) return fail('failed')
     const result = await parts.print!(
-      CLAUDE_SUGGEST_ARGS,
-      {
-        cwd: repo,
-        stdin: buildCommitSuggestPrompt(diffRun.stdout, parts.promptText),
-        deadline: now() + timeoutMs,
-        signal
-      },
+      plan.args,
+      { cwd: repo, stdin: plan.stdin, deadline: now() + timeoutMs, signal },
       (chunk) => {
         if (collected.length < MAX_SUGGEST_OUTPUT_CHARS) {
           collected += chunk.slice(0, MAX_SUGGEST_OUTPUT_CHARS - collected.length)
