@@ -31,9 +31,10 @@ export interface GuardRules {
 /**
  * Nutzertext an einen Agenten, gleich für alle Anbieter (Entscheidung P5): Steuerzeichen werden entfernt, nie
  * abgelehnt, etwa ESC und einzelnes CR aus eingefügter Terminalausgabe. Windows-Zeilenenden werden `\n` (wie in jedem
- * Schutzsatz). Grenze und Überlauf bleiben Sache des Wegs. Jeder Kodierer für Nutzertext nimmt diese Vorgabe.
+ * Schutzsatz). Ein Text nur aus Leerraum geht durch; nur ein Weg, der ihn nicht annehmen kann, setzt `allowEmpty`
+ * zurück und sagt warum. Grenze und Überlauf bleiben Sache des Wegs. Jeder Kodierer für Nutzertext nimmt diese Vorgabe.
  */
-export const USER_TEXT = { controls: 'strip' } as const satisfies Partial<GuardRules>
+export const USER_TEXT = { controls: 'strip', allowEmpty: true } as const satisfies Partial<GuardRules>
 
 const forbidden = (char: string) => char !== '\n' && char !== '\t' && isControlCharacter(char)
 

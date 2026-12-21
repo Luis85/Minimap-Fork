@@ -27,8 +27,7 @@ const USER_RULES: GuardRules = {
   limit: MAX_PROMPT,
   unit: 'chars',
   overflow: 'refuse',
-  ...USER_TEXT,
-  allowEmpty: true
+  ...USER_TEXT
 }
 
 /** Text von `turn/steer`: derselbe Satz wie beim Start; nur aus Steuerzeichen oder leer lenkt er nichts um. */

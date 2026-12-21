@@ -57,7 +57,7 @@ export function ollamaSystem(parts: OllamaSystem, text: PromptTextOf): string {
   return agents === undefined ? base : base + '\n\n' + fillPlaceholders(text('ollama.agents'), { agents })
 }
 
-/** Der Text des Nutzers: Grenze wie die des nativen Chats, Steuerzeichen entfernt; Verweise ja, Bilder und Skills nein. */
+/** Der Text des Nutzers: Grenze wie die des nativen Chats, sonst `USER_TEXT`; Verweise ja, Bilder und Skills nein. */
 const USER_RULES: GuardRules = {
   limit: MAX_PROMPT,
   unit: 'chars',
