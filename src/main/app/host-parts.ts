@@ -6,7 +6,7 @@
  */
 import { autopilotLocks } from '../adapters/app-data/autopilot-locks'
 import { join } from 'node:path'
-import { mkdtempSync, rmSync } from 'node:fs'
+import { mkdirSync, readdirSync } from 'node:fs'
 import { app, safeStorage } from 'electron'
 import { workflowHttp } from '../adapters/node-https/workflow-http'
 import { electronWorkflowCipher } from '../adapters/electron/workflow-cipher'
@@ -241,16 +241,7 @@ export function systemProcessesOn(system: PlatformId, processList: SharedProcess
 export function prepareAutopilotProcess() {
   app.dock?.hide()
   if (app.isReady()) return
-  // Chromium hält seinen Cache exklusiv. Die Dateien der App bleiben dagegen im gemeinsamen userData.
-  const cache = mkdtempSync(join(app.getPath('temp'), 'minimap-cli-'))
-  app.setPath('sessionData', cache)
-  app.once('quit', () => {
-    try {
-      rmSync(cache, { recursive: true, force: true })
-    } catch {
-      // Windows gibt von Chromium noch geöffnete Dateien erst beim Prozessende frei.
-    }
-  })
+  claimCache()
   app.disableHardwareAcceleration()
   app.commandLine.appendSwitch('disable-gpu-shader-disk-cache')
   if (process.platform === 'linux') app.commandLine.appendSwitch('ozone-platform', 'headless')
@@ -258,3 +249,20 @@ export function prepareAutopilotProcess() {
 
 /** Die Hülle der App von Electron (architecture/64). */
 export const hostShell: AppShell<AppIpcEvent> = electronAppShell
+
+/** Je gleichzeitig laufendem Prozess ein wiederverwendbarer Cache. Die
+ * Sperre fällt auch bei einem Absturz mit dem Prozess weg. */
+function claimCache() {
+  const base = join(app.getPath('userData'), 'autopilot-cache')
+  const locks = autopilotLocks(join(base, 'locks'))
+  mkdirSync(base, { recursive: true })
+  const last = readdirSync(base).length
+  for (let index = 0; index <= last; index++) {
+    const path = join(base, String(index))
+    mkdirSync(path, { recursive: true })
+    if (!locks.acquire(path)) continue
+    app.setPath('sessionData', path)
+    app.once('quit', locks.dispose)
+    return
+  }
+}
