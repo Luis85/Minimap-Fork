@@ -79,17 +79,19 @@ function leaveFocus(event: KeyboardEvent): void {
       >
         <AppIcon name="back" /> {{ origin ? t.interactions.chat.backToSession : t.sessionDialogs.lists.grid }}
       </button>
-      <h1 class="page-title" tabindex="-1">{{ t.interactions.heading }}</h1>
-      <button
-        v-if="current && !store.components"
-        type="button"
-        class="button quiet focus-mode"
-        :aria-pressed="store.focused"
-        data-test="focus-mode"
-        @click="store.focused = !store.focused"
-      >
-        {{ store.focused ? t.interactions.focusModeEnd : t.interactions.focusMode }}
-      </button>
+      <div class="title-row">
+        <h1 class="page-title" tabindex="-1">{{ t.interactions.heading }}</h1>
+        <button
+          v-if="current && !store.components"
+          type="button"
+          class="button quiet"
+          :aria-pressed="store.focused"
+          data-test="focus-mode"
+          @click="store.focused = !store.focused"
+        >
+          {{ store.focused ? t.interactions.focusModeEnd : t.interactions.focusMode }}
+        </button>
+      </div>
     </header>
     <div class="body">
       <DecisionsList
@@ -136,38 +138,34 @@ function leaveFocus(event: KeyboardEvent): void {
   grid-template-columns: minmax(0, 1fr);
 }
 
-.focus-mode {
-  margin-inline-start: auto;
-}
-
 .list,
 .detail {
   min-width: 0;
   min-height: 0;
 }
 
+/*
+ * Ein Scrollbereich für Rahmen und Rückmeldung, untereinander: Der Rahmen nimmt die Höhe, die die Rückmeldung übrig
+ * lässt, aber nie weniger als Kopf, Fläche und Fuß. Nichts schrumpft unter seinen Inhalt, also läuft der Fuß des
+ * Rahmens nie unter die Rückmeldung (die nähme „Senden“ den Klick); reicht die Höhe nicht, rollt `.detail`.
+ */
+/* `position: relative`: Bezug für `.visually-hidden` darin; sonst rollen sie nicht mit und verlängern die Seite. */
 .detail {
+  position: relative;
   display: flex;
   flex-direction: column;
   gap: 12px;
+  overflow-y: auto;
 }
 
-/*
- * Der Rahmen nimmt die Höhe, die die Rückmeldung darunter übrig lässt, aber nie weniger als Kopf, Fläche und Fuß:
- * Sonst liefe sein Fuß unter die Rückmeldung, und die nähme „Senden“ den Klick. Bei wenig Höhe gibt die Rückmeldung
- * nach und rollt selbst; reicht die Höhe auch für den Rahmen allein nicht, rollt die Seite.
- */
 .detail > .framed {
-  flex: 1 1 auto;
+  flex: 1 0 auto;
   height: auto;
   min-height: auto;
 }
 
-/* Eine Größe, kein Abstand: Werkzeuge und der Anfang der Markierungen bleiben sichtbar, auch wenn die Seite rollt. */
 .detail > .feedback {
-  flex: 0 1 auto;
-  min-height: min(5rem, 100%);
-  overflow-y: auto;
+  flex: none;
 }
 
 /* Schmal: die Liste über der Frage, begrenzt, damit der Rahmen sichtbar bleibt. */
