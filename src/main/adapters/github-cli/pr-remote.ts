@@ -1,9 +1,9 @@
 import * as v from 'valibot'
 import { prStages, type PullRequest, type PrInspection } from '../../../shared/pull-requests'
 import type { PrReply, PrWrite } from '../../ports/pull-request-git'
-import type { GitHubCall } from './publish-github'
+import type { GitHubCall } from './command'
 import { ciState, remoteDiff, reviewNotes } from './pr-pages'
-import { oid } from './publish-status'
+import { oid } from '../git-cli/publish-status'
 
 const user = v.object({ login: v.string() })
 const sha = v.pipe(v.string(), v.regex(oid))

@@ -1,6 +1,7 @@
+import { createGitHubClient } from '@src/main/adapters/github-cli'
 import { describe, it, expect, vi } from 'vitest'
 import { createPullRequestGit } from '@src/main/adapters/git-cli/pr-git'
-import { publish } from '@src/main/adapters/git-cli/pr-remote'
+
 const repository = 'org/example'
 const head = 'a'.repeat(40)
 const base = 'b'.repeat(40)
@@ -51,7 +52,7 @@ async function setup(override?: (path: string) => unknown) {
     return reviewAnswer(path)
   })
   const runGit = vi.fn(async () => ({ exitCode: 0, stdout: 'git@github.com:' + repository + '.git\n', stderr: '' }))
-  const git = createPullRequestGit({ runGit }, gh)
+  const git = createPullRequestGit({ runGit }, createGitHubClient(gh))
   const list = await git.sync('env')
   if ('reason' in list) throw Error(list.reason)
   const pr = list.value.items[0]!
@@ -136,7 +137,7 @@ describe('GitHub-PRs ohne Arbeitskopie', () => {
       .mockResolvedValueOnce({ object: { sha: base } })
       .mockResolvedValueOnce({ login: 'Luis' })
       .mockResolvedValueOnce({ ...entry(1), draft: true, head: { ...entry(1).head, repo: { full_name: repository } } })
-    expect(await publish(gh, repository, local, { ...action, kind: 'publish' })).toMatchObject({
+    expect(await createGitHubClient(gh).publish(repository, local, { ...action, kind: 'publish' })).toMatchObject({
       value: { id: pr.id, github: { number: 1, draft: true } }
     })
     const payload = gh.mock.calls.at(-1)?.[0]

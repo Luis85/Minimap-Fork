@@ -1,5 +1,5 @@
 import * as v from 'valibot'
-import { oid } from './publish-status'
+import { oid } from '../git-cli/publish-status'
 
 type Read = (path: string) => Promise<unknown>
 const id = v.pipe(v.number(), v.safeInteger(), v.minValue(1))

@@ -5,6 +5,7 @@ import { createHash } from 'node:crypto'
 import { relativePath } from '../../../shared/workflow/paths'
 import type { HostPlatform } from '../../ports/host-platform'
 import type { IndexFile, NativeIndex } from '../../ports/native-index'
+import type { GitHubClient } from '../../ports/github-client'
 import { nativePublish } from './native-publish'
 
 type Run = (cwd: string, args: string[]) => Promise<string | undefined>
@@ -120,7 +121,7 @@ async function clean(run: Run, cwd: string, path: string, raw: string) {
   }
 }
 
-export function nativeIndex(platform: Pick<HostPlatform, 'runGit'>): NativeIndex {
+export function nativeIndex(platform: Pick<HostPlatform, 'runGit'>, github: GitHubClient): NativeIndex {
   const run: Run = async (cwd, args) => {
     const result = await platform.runGit(
       [
@@ -139,7 +140,7 @@ export function nativeIndex(platform: Pick<HostPlatform, 'runGit'>): NativeIndex
     if (!('reason' in result) && result.exitCode === 0) return result.stdout
   }
   return {
-    publish: nativePublish(platform),
+    publish: nativePublish(platform, github),
     clean: (cwd, path, raw) => clean(run, cwd, path, raw),
     async list(cwd) {
       if ((await run(cwd, ['rev-parse', '--show-prefix']))?.replace(/\r?\n$/, '') !== '') return
