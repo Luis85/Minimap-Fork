@@ -128,9 +128,23 @@ export function createDevBrowser(parts: DevBrowserParts) {
     return closed
   }
 
+  /** Ob das Ende des Zugriffs seit `ending` kam. */
+  const endedSince = (grantId: string, ending: number): boolean => (endings.get(grantId) ?? 0) !== ending
+
+  /** Gezeigt, aber der Zugriff endete inzwischen: Hält keine andere Bindung den Prototyp, gibt das Fenster ihn frei. */
+  function shownTooLate(binding: Binding): void {
+    const held = [...bindings.values()].some(
+      (other) => other.prototypeId === binding.prototypeId && other.environment === binding.environment
+    )
+    if (!held) parts.released?.(binding.environment, binding.prototypeId, binding.view)
+  }
+
   async function open(grant: Bound, input: DevInput<'open_dev_browser'>): Promise<Answer> {
+    // Vor dem ersten `await`: Ein Ende, das während der Suche nach dem Ziel kommt, zählt schon.
+    const ending = endings.get(grant.id) ?? 0
     const target = await parts.sources.sessionTarget(grant.environment, grant.session, input.prototype)
     if ('reason' in target) return { reason: target.reason }
+    if (endedSince(grant.id, ending)) return { reason: 'revoked' }
     const key = keyOf(grant.id, target.prototypeId)
     const running = opening.get(key)
     if (running) return running
@@ -141,12 +155,15 @@ export function createDevBrowser(parts: DevBrowserParts) {
       prototypeId: target.prototypeId,
       environment: grant.environment
     }
-    const ending = endings.get(grant.id) ?? 0
     const next = parts
       .show(grant.environment, target, binding.view)
       .then((shown): Answer => {
         if ('reason' in shown) return shown
-        if ((endings.get(grant.id) ?? 0) !== ending) return { reason: 'revoked' }
+        if (endedSince(grant.id, ending)) {
+          // Eine schon bekannte Bindung gab das Ende selbst frei; eine neue hielt das Fenster eben erst.
+          if (!known) shownTooLate(binding)
+          return { reason: 'revoked' }
+        }
         bindings.set(key, binding)
         return { ok: true, result: { ...viewOf(binding), reused: !!known } }
       })
@@ -166,6 +183,10 @@ export function createDevBrowser(parts: DevBrowserParts) {
         ok: true,
         result: { closed: close(grant.id, 'view' in input ? input.view : undefined) }
       })
+    },
+    /** Ob eine Bindung die Ansicht `view` hält. */
+    holds(view: string): boolean {
+      return [...bindings.values()].some((binding) => binding.view === view)
     },
     /** Die Verbindung dieser Identität ist zu: Ihre Bindungen enden, sonst keine. */
     ended(grant: Pick<ToolGrant, 'id'>): void {

@@ -48,7 +48,11 @@ export const useStudioDevStore = defineStore('studio-dev', () => {
     useBrowserTabsStore().offerVersion(prototypeId)
   }
 
+  /** Je Prototyp, wie oft eine Bindung endete: Ein Zeigen, während dessen sie endete, hält danach nichts fest. */
+  const releases = new Map<string, number>()
+
   function released(prototypeId: string): void {
+    releases.set(prototypeId, (releases.get(prototypeId) ?? 0) + 1)
     candidates.delete(prototypeId)
     if (confirming.value === prototypeId) confirming.value = undefined
     useBrowserTabsStore().hold(prototypeId, false)
@@ -119,6 +123,7 @@ export const useStudioDevStore = defineStore('studio-dev', () => {
 
   const follow = followOnce(() => [
     api.studioDev.onShow(({ view, prototypeId, source }) => {
+      const before = releases.get(prototypeId) ?? 0
       void show(prototypeId, source)
         .catch((error: unknown): Shown => {
           reportError('Dev-Browser zeigen', error)
@@ -126,7 +131,8 @@ export const useStudioDevStore = defineStore('studio-dev', () => {
         })
         .then((outcome) => {
           // Erst eine gezeigte Ansicht hält ihre Fassung; ohne Ansicht käme kein „released“.
-          if (outcome === 'shown') held(prototypeId)
+          // Endete die Bindung schon während des Zeigens, kommt kein „released“ mehr.
+          if (outcome === 'shown' && (releases.get(prototypeId) ?? 0) === before) held(prototypeId)
           return api.studioDev.shown({ view, outcome })
         })
         .catch((error: unknown) => reportError('Dev-Browser melden', error))

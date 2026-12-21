@@ -92,7 +92,9 @@ export function createAppStudioTool(sources: StudioToolSources): AppStudioTool {
   })
   const devViews = createDevViews({
     pagesOf,
-    focused: () => sources.windows?.().registry.focusedPage()?.pageId
+    focused: () => sources.windows?.().registry.focusedPage()?.pageId,
+    // Erst bei einer späten Antwort gefragt: `dev` steht dann.
+    bound: (view) => dev.holds(view)
   })
   const tool: StudioTool = createStudioTool({
     host,

@@ -140,6 +140,28 @@ describe('Neue Fassung und Übernahme in die Nutzeransicht (agent-driven-interac
     expect(dev.candidates.has(prototypeId)).toBe(false)
   })
 
+  it('endet die Bindung, während das Fenster noch zeigt, hält die Ansicht danach nichts fest (A7)', async () => {
+    vi.spyOn(useViewStore(), 'navigate').mockResolvedValue(true)
+    api.browser.navigate.mockResolvedValue({ documentEpoch: 2 })
+    let opened!: (value: { documentEpoch: number }) => void
+    api.browser.openTab.mockReturnValueOnce(new Promise((resolve) => (opened = resolve)))
+    const tabs = useBrowserTabsStore()
+    useStudioDevStore().follow()
+    tabs.follow()
+    api.emit('studioDev.show', { view: 'dv-1', prototypeId, source })
+    await flushPromises()
+    api.emit('studioDev.released', { view: 'dv-1', prototypeId })
+    opened({ documentEpoch: 1 })
+    await flushPromises()
+    expect(api.studioDev.shown).toHaveBeenCalledWith({ view: 'dv-1', outcome: 'shown' })
+    const tabId = tabs.tabs[0]!.id
+    api.emit('browser.sourceChanged', { tabId })
+    await flushPromises()
+    expect(
+      api.browser.navigate.mock.calls.filter(([input]) => input.tabId === tabId && input.action.kind === 'reload')
+    ).toHaveLength(1)
+  })
+
   it('nach dem Ende der Bindung lädt die Ansicht beim Speichern wieder selbst', async () => {
     const { tabId, reloads } = await bound()
     api.emit('studioDev.released', { view: 'dv-1', prototypeId })
