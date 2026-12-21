@@ -39,21 +39,15 @@ watch([playing, speed, frame], (_, __, cleanup) => {
   const timer = setTimeout(() => seek(frame.value + 1), 1100 / speed.value)
   cleanup(() => clearTimeout(timer))
 })
+const outcomes = ['attached', 'ambiguous', 'suggested', 'missing', 'passed', 'failed'] as const
 const result = computed(() => {
   const item = current.value
-  const value = item?.data[item.kind === 'completed' ? item.node + '.result' : 'result']
-  switch (value) {
-    case 'attached':
-    case 'ambiguous':
-    case 'suggested':
-    case 'missing':
-    case 'passed':
-    case 'failed':
-      return t.value[value]
-  }
-  if (current.value?.kind === 'waiting') return t.value.approval
-  if (current.value?.kind === 'answer') return current.value.data['allowed'] ? t.value.allow : t.value.denied
-  return ''
+  if (!item) return ''
+  if (item.kind === 'waiting') return t.value.approval
+  if (item.kind === 'answer') return item.data['allowed'] ? t.value.allow : t.value.denied
+  const value = item.data[item.kind === 'completed' ? item.node + '.result' : 'result']
+  const outcome = outcomes.find((key) => key === value)
+  return outcome ? t.value[outcome] : ''
 })
 </script>
 <template>

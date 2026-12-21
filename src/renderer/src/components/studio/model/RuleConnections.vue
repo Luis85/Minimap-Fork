@@ -61,6 +61,6 @@ li button {
   margin-inline-start: auto;
 }
 .issue strong {
-  color: var(--danger);
+  color: var(--red);
 }
 </style>

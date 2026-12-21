@@ -1,3 +1,4 @@
+import { graph, node } from '../workflows/engine/graph.testutil'
 import { expect, it } from 'vitest'
 import { simulateWorkflow } from '@src/shared/studio/ecs-simulation'
 import { simulationPlan } from '@src/shared/studio/ecs-simulation-plan'
@@ -46,6 +47,20 @@ it('stoppt bei Ablehnung und Abbruch ohne Folgeaktionen', () => {
   run.cancel()
   expect(run.read().status).toBe('aborted')
 })
+it('beendet selbst eine endlose Rückkante ohne externe Wirkungen', () => {
+  const cycle = graph(
+    [node('a', 'service', { outputs: [{ name: 'ok', type: 'boolean' }] }), node('x', 'exclusive')],
+    ['s|a', 'a|x', 'x|e|a.ok == true', 'x|a']
+  )
+  const run = simulateWorkflow(
+    cycle,
+    Array.from({ length: 128 }, () => ({ node: 'a', at: 10, name: 'test', data: { ok: false } }))
+  )
+  run.run()
+  expect(run.read().trace.at(-1)?.name).toBe('limit')
+  expect(run.read().trace.length).toBeLessThan(128)
+})
+
 it('begrenzt Zeit und wiederholte Schritte', () => {
   const run = simulateWorkflow(plan, [{ ...signals[0]!, at: 60001 }])
   run.run()

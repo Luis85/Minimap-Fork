@@ -175,10 +175,19 @@ watch(
       />
     </template>
     <output v-else>{{ t.empty }}</output>
-    <RuleGroups :graph="graph" :groups="groups" :names="names" @save="save" @open="open" @insert="insert" />
+    <RuleGroups
+      :key="'groups:' + (environment ?? '')"
+      :graph="graph"
+      :groups="groups"
+      :names="names"
+      @save="save"
+      @open="open"
+      @insert="insert"
+    />
     <strong v-if="checked.reason" role="status">{{ t[checked.reason] }}</strong>
     <RuleSimulation
       v-else-if="checked.path"
+      :key="'simulation:' + (environment ?? '')"
       :path="checked.path"
       :names="names"
       :minimum-gap="minimumGap"

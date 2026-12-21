@@ -38,7 +38,7 @@ const edges = computed<Edge[]>(() =>
       ...edge,
       id: edge.source + '-' + edge.target,
       markerEnd: { type: MarkerType.ArrowClosed },
-      ...(issue && { label: t.value[issue], style: { stroke: 'var(--danger)' } })
+      ...(issue && { label: t.value[issue], style: { stroke: 'var(--red)' } })
     }
   })
 )
