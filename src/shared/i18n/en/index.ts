@@ -50,6 +50,7 @@ import { mcpServer } from './mcp-server'
 import { agentAccess } from './agent-access'
 import { clientTokens } from './client-tokens'
 import { agentCli } from './agent-cli'
+import { cliCalls } from './cli-calls'
 import { costs } from './costs'
 import { costPrices } from './cost-prices'
 import { corePlugins } from '../../plugins'
@@ -117,6 +118,7 @@ export const en: Messages = {
   agentAccess,
   clientTokens,
   agentCli,
+  cliCalls,
   costs,
   costPrices,
   autopilot,

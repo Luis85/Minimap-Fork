@@ -11,13 +11,10 @@ import { guardText, type GuardRules } from './guards'
 import type { PromptReason } from './reasons'
 import type { PromptTextId } from './texts/ids'
 
-/**
- * Wo der Aufruf den Wert einsetzt (Spec „Übergabe an den Startdienst“). `ComposedKind` und `ComposedInput` sind noch
- * nicht exportiert: Erst der Startdienst (cli-aufrufe/02) nimmt den Wert als Typ.
- */
+/** Wo der Aufruf den Wert einsetzt (Spec „Übergabe an den Startdienst“); der Startdienst (cli-aufrufe/02) nimmt ihn. */
 type ComposedKind = 'stdin-text' | 'stream-json' | 'argument' | 'rpc-items' | 'http-messages' | 'pty-text'
 
-interface ComposedInput {
+export interface ComposedInput {
   kind: ComposedKind
   value: string
   /** Das Ausgabeschema für `--json-schema`, gesperrt: Es gehört zum Text, nicht zum Aufruf. */

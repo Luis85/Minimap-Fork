@@ -8,6 +8,7 @@ import { sealedReview } from '@src/main/adapters/claude-native/sealed-review'
 import type { Print } from '@src/main/adapters/claude-native/access'
 import { help, probe } from '@tests/unit/main/adapters/claude-native/test-protocol'
 import { expectGolden } from '@tests/unit/shared/prompts/golden'
+import { cliCallsOver } from '@tests/fakes/cli-calls'
 
 const sessionId = 'e27bedb3-e7c3-49ad-b11b-a1a8435f1072'
 const line = (data: unknown) => JSON.stringify(data) + '\n'
@@ -36,7 +37,7 @@ it('Auftrag mit Material auf stdin', async () => {
     )
     return { exitCode: 0, stderr: '' }
   }
-  const review = sealedReview(print, async () => true, new AbortController().signal)
+  const review = sealedReview(print, cliCallsOver(print), async () => true, new AbortController().signal)
   const prompt = 'Prüfe das Material.\n{"brief":"Anmeldung","revision":"abc123","sources":[]}'
   const result = await review({
     sessionId: sessionId as never,

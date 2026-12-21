@@ -48,6 +48,11 @@
       },
       { "name": "costs", "patterns": ["src/main/costs/**"], "publicFiles": ["src/main/costs/index.ts"] },
       {
+        "name": "cli-calls",
+        "patterns": ["src/main/cli-calls/**"],
+        "publicFiles": ["src/main/cli-calls/index.ts"]
+      },
+      {
         "name": "diagnostics",
         "patterns": ["src/main/diagnostics/**"],
         "publicFiles": ["src/main/diagnostics/index.ts"]
@@ -115,6 +120,8 @@
       { "from": "agent-api", "allow": ["view"] },
       { "from": "agent-inbox", "allow": ["agent-profiles"] },
       { "from": "claude-check", "allow": [] },
+      // Der Startdienst der CLI-Aufrufe (cli-aufrufe/02): nur Ports und shared; der Zusammenbau gibt ihn den Anbietern.
+      { "from": "cli-calls", "allow": [] },
       { "from": "diagnostics", "allow": [] },
       { "from": "host", "allow": [] },
       { "from": "lifecycle", "allow": [] },
@@ -174,6 +181,7 @@
           "browser",
           "autopilot",
           "claude-check",
+          "cli-calls",
           "costs",
           "diagnostics",
           "environment",

@@ -18,13 +18,14 @@ import type { CheckoutOwners } from '../../ports/checkout-owners'
 import { claudeTurnSettings } from '../claude-provider/turn-settings'
 import { sealedReview } from './sealed-review'
 import { inspectClaude, probeClaude, type ClaudeRuntime } from './protocol'
-import { checkAccess, type Print } from './access'
+import { checkAccess } from './access'
 import { readOutput } from './output'
 import { quotaReports } from '../provider-quota'
 import { decisions } from './decisions'
-import { capabilities, printArgs, promptText } from './request'
+import { capabilities, printCall, promptText, startPrint } from './request'
 import { projectSkills, type SkillFiles } from './project-skills'
 import type { SessionAgentApi, SessionServerCommand } from '../../../shared/agent-api/session-server'
+import type { CliCalls } from '../../ports/agent-cli'
 
 const id = v.parse(providerId, 'claude')
 type Emit = (event: NativeEvent) => void
@@ -93,7 +94,7 @@ function bind(input: NativeOpen | NativeResume, emit: Emit, files?: SkillFiles):
 }
 
 async function run(
-  print: Print,
+  calls: CliCalls,
   session: Session,
   active: NonNullable<Session['active']>,
   stdin: string,
@@ -146,7 +147,7 @@ async function run(
     denied: answers.denied,
     result: answers.end
   })
-  const args = printArgs(input, session.resume, false, active.server, active.safeMode)
+  const call = printCall(input, session.resume, false, active.server, active.safeMode, stdin)
   const { accountId, threadId } = session.state
   let denied = false
   const beforeInput = async (pid: number | undefined, exited: Promise<void>) => {
@@ -154,13 +155,13 @@ async function run(
     denied = !lease
     return !!lease
   }
-  const result = await print(
-    args,
+  const result = await startPrint(
+    calls,
+    call,
     {
       cwd: config.cwd,
       agentSession: sessionId,
       deadline: Date.now() + 30 * 60 * 1000,
-      stdin,
       signal: stop.signal,
       onInput: answers.onInput,
       ...(owners && config.profile !== 'read-only' && { beforeInput })
@@ -185,9 +186,13 @@ export function nativeClaudeProvider(
    * Die Einstellung `claudeSafeMode`, je Turn gelesen (agenten-zugriff/11): an, dann mit `--safe-mode` und ohne
    * `minimap`, denn die CLI ließe ihn ohnehin weg; so fehlt er erwartet und steht nicht im Protokoll.
    */
-  safeMode: () => boolean = () => false
+  safeMode: () => boolean = () => false,
+  /** Der Startdienst (cli-aufrufe/02): Er setzt den Aufruf der Turns und der Prüfung zusammen; ohne ihn keine Turns. */
+  calls?: CliCalls
 ): NativeAgentProvider & Disposable {
   const print = platform.printClaude?.bind(platform)
+  // Turns brauchen die CLI und den Startdienst.
+  const turns = print && calls
   const reports = quotaReports()
   const sessions = new Map<SessionId, Session>()
   const lifetime = new AbortController()
@@ -216,7 +221,13 @@ export function nativeClaudeProvider(
     sessions.set(key, session)
     return { value: { ...session.state } }
   }
-  function launch(print: Print, session: Session, input: NativeStart, stdin: string, safe: boolean): Promise<Result> {
+  function launch(
+    calls: CliCalls,
+    session: Session,
+    input: NativeStart,
+    stdin: string,
+    safe: boolean
+  ): Promise<Result> {
     const { runId, sessionId } = input
     session.previous = runId
     const stop = new AbortController()
@@ -244,7 +255,7 @@ export function nativeClaudeProvider(
     const active = { input, stop, answers, done: Promise.resolve(), server, missing, safeMode: safe }
     session.active = active
     active.done = Promise.resolve()
-      .then(() => run(print, session, active, stdin, accept, reports.fromClaude, owners))
+      .then(() => run(calls, session, active, stdin, accept, reports.fromClaude, owners))
       .catch(() => ({ kind: 'connection-lost' }) as const)
       .then((outcome) => {
         session.active = undefined
@@ -278,7 +289,7 @@ export function nativeClaudeProvider(
     if (session.previous === input.runId) return { reason: 'wrong-run' }
     if (!v.is(nativeStart, input)) return { reason: 'invalid-input' }
     if (session.cwd !== input.config.cwd) return { reason: 'missing-folder' }
-    if (!print) return { reason: 'unsupported' }
+    if (!turns) return { reason: 'unsupported' }
     session.pending = true
     try {
       const skills = await session.skills.resolve(input.references)
@@ -288,7 +299,7 @@ export function nativeClaudeProvider(
       const result = await authorize(session, input, safe)
       if ('reason' in result) return result
       if (sessions.get(input.sessionId) !== session || signal.aborted) return { reason: 'connection-lost' }
-      return await launch(print, session, input, stdin, safe)
+      return await launch(turns, session, input, stdin, safe)
     } finally {
       session.pending = false
     }
@@ -319,7 +330,7 @@ export function nativeClaudeProvider(
     id,
     quota: reports.read,
     inspectRuntime,
-    review: sealedReview(print, available, signal),
+    review: sealedReview(print, calls, available, signal),
     connection,
     open,
     resume: open,

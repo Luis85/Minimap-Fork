@@ -1,0 +1,105 @@
+/**
+ * Die Formen des Aufrufkatalogs (cli-aufrufe/02, ADR 0045): Aufrufwege, ihre Einträge mit Rolle und Vorgabe, die
+ * Abweichungen des Nutzers, die Werte je Aufruf und der fertige Aufruf (`CallPlan`). Reine Daten, ohne Node.
+ */
+import type { Refused } from '../file-problem'
+import type { Messages } from '../i18n'
+import type { ComposedInput } from '../prompts/compose'
+
+/** Gründe statt Ausnahmen (Spec „Gründe“), geschlossen. */
+const CLI_CALL_REASONS = [
+  'program-missing',
+  'program-incompatible',
+  'flag-locked',
+  'flag-unknown',
+  'value-invalid',
+  'path-unsupported'
+] as const
+export type CliCallReason = (typeof CLI_CALL_REASONS)[number]
+
+/** Ein Ergebnis, das ein Grund des Startdiensts ist, nicht einer des gestarteten Prozesses. */
+export const isCliCallRefusal = (result: object): result is Refused<CliCallReason> =>
+  'reason' in result && CLI_CALL_REASONS.some((reason) => reason === result.reason)
+
+/** `present` und `absent` für Flags ohne Wert; ein Wert für Flags mit Wert, Schlüssel in `--settings` (als JSON) und Listen. */
+export type CallValue = 'present' | 'absent' | { readonly value: string } | { readonly value: readonly string[] }
+export type CallValues = Readonly<Record<string, CallValue>>
+
+/**
+ * `protocol`: fest, Minimap bricht ohne; `policy`: einstellbar (ab cli-aufrufe/08); `call`: je Aufruf von Minimap
+ * gesetzt (Modell, Profil, Session-ID …), nie einstellbar.
+ */
+type CallRole = 'protocol' | 'policy' | 'call'
+
+/** Der Name eines Eintrags im Katalog der Texte (`cliCalls.entries`, de und en). */
+type CliCallLabel = keyof Messages['cliCalls']['entries']
+
+export interface CallEntry {
+  /** Stabil je Weg; Schlüssel der Abweichungen in `cli-calls.json` (cli-aufrufe/08). */
+  readonly id: string
+  /** `config` (Codex `-c`) und `rpc` (Codex) kommen mit cli-aufrufe/04. */
+  readonly kind: 'flag' | 'config' | 'settings-key' | 'env' | 'rpc'
+  readonly role: CallRole
+  /** Flag, Schlüssel in `--settings` oder Name der Variable; `*` bei der Allowlist, ihr Wert sind die Namen. */
+  readonly name: string
+  readonly default: CallValue
+  readonly label: CliCallLabel
+  /** Tokens: in Vorschau und Protokoll gekürzt. */
+  readonly secret?: true
+  /** Name in `--help`, wenn er vom Flag abweicht (`-p` → `--print`); `false`: nicht über `--help` geprüft. */
+  readonly help?: string | false
+  /** Nur bei `--settings`: sein Wert ist das JSON der Einträge `settings-key`, in deren Folge. */
+  readonly gathers?: 'settings-key'
+  /** Entfällt, solange ein anderer Eintrag diesen Wert hat (Regel der Zusammensetzung). */
+  readonly dropWith?: { readonly entry: string; readonly value: string }
+}
+
+/** Wie der Startdienst den Prozess startet (Spec „Zusammensetzung und Start“); bisher nur über Pipes. */
+type CallMode = 'pipe'
+
+export interface CallPath {
+  /** `<anbieter>.<weg>` */
+  readonly id: string
+  readonly provider: 'claude'
+  readonly mode: CallMode
+  /** Wohin und in welcher Art die Eingabe geht. */
+  readonly input: ComposedInput['kind']
+  /** In der Folge der Befehlszeile. */
+  readonly entries: readonly CallEntry[]
+}
+
+/** Abweichungen eines Wegs (bis cli-aufrufe/08 nur aus der Einstellung `claudeSafeMode`). */
+export interface PathOverrides {
+  readonly entries?: CallValues
+  /** Zusatzargumente als Liste, nie Shell-Text; nach den Einträgen. */
+  readonly extra?: readonly string[]
+  /** Zusatzvariablen, Name und Wert, vor den Protokollvariablen. */
+  readonly env?: readonly { readonly name: string; readonly value: string }[]
+}
+
+/** Was je Aufruf dazukommt. */
+export interface PerCall {
+  /** Werte der Einträge mit Rolle `call`. */
+  readonly values: CallValues
+  readonly input: ComposedInput
+  /** Werte der Protokollvariablen, die der Weg nennt; sie kommen zuletzt. */
+  readonly env?: Readonly<Record<string, string>>
+  /** Die Hilfe der installierten CLI: Zusatzargumente, die sie nicht nennt, ergeben `flag-unknown`. */
+  readonly help?: string
+}
+
+/** Der Aufruf, den der Port startet. Das Programm sucht bisher die Plattform (`provider`), cli-aufrufe/07 den Port. */
+export interface CallPlan {
+  readonly path: string
+  readonly provider: CallPath['provider']
+  readonly mode: CallMode
+  readonly args: readonly string[]
+  /** Zusatz- und Protokollvariablen; die Allowlist wendet die Plattform auf ihre Umgebung an. */
+  readonly env: Readonly<Record<string, string>>
+  readonly stdin: string
+}
+
+/** Was ein Anbieter dem Startdienst je Aufruf gibt. */
+export interface CallRequest extends PerCall {
+  readonly overrides?: PathOverrides
+}
