@@ -13,6 +13,8 @@ import { useWorkContextSessionsStore } from './work-context-sessions'
 import { useWorkContextsStore } from './work-contexts'
 import { usePullRequestsStore } from './pull-requests'
 import { usePrDraftsStore } from './pr-drafts'
+import { readableFailure } from '../errors/readable-error'
+import type { StartSessionResult } from '../../../shared/session'
 import { useDialogsStore } from './dialogs'
 import { useNoticesStore } from './notices'
 
@@ -182,8 +184,40 @@ export const usePersonalTargetStore = defineStore('personal-target', () => {
       else start({ worktree: choice.path })
     })
   }
+  type Input = Parameters<typeof api.newSession.start>[0]
+  function terminalChoice(request: Input['request']) {
+    if (!managed.value || request?.folder || request?.worktree?.kind === 'new') return undefined
+    return destination(request?.worktree?.path)
+  }
+  async function startTerminal(input: Input, valid: () => boolean): Promise<StartSessionResult> {
+    const choose = terminalChoice(input.request)
+    const choice = choose ? await choose : undefined
+    if (choice === null || (choose && !valid()))
+      return { ok: false, failure: { kind: 'worktree-cancelled', message: m().workContexts.personal.unavailable } }
+    if (choice && !input.request?.worktree && choice.path !== root.value) {
+      input.request = {
+        folder: '',
+        name: '',
+        prompt: '',
+        remember: false,
+        ...input.request,
+        worktree: { kind: 'existing', path: choice.path }
+      }
+    }
+    const result = await api.newSession
+      .start(input)
+      .catch((error: unknown) => ({ ok: false as const, failure: readableFailure(error) }))
+    if (result.ok && choice?.contextId)
+      void attach(result.sessionId, choice)
+        .then((linked) => {
+          if (!linked) warning()
+        })
+        .catch(warning)
+    return result
+  }
   const managed = computed(() => enabled.value && unavailable.value !== root.value)
   return {
+    startTerminal,
     projectRoot: root,
     enabled,
     managed,
