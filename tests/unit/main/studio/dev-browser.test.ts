@@ -7,6 +7,7 @@ import type { AbsolutePath, SessionId } from '@src/shared/brands'
 import { pathPlatformFor } from '@src/shared/path-containment'
 import type { DevTarget } from '@src/main/studio/sources'
 import { createDevBrowser, type DevShow } from '@src/main/studio/dev-browser'
+import { createDevVersions, versionKey } from '@src/main/studio/dev-versions'
 import { createToolGateway } from '@src/main/studio/tool-gateway'
 import { sid } from '../../../fakes/session-id'
 
@@ -31,12 +32,14 @@ function rig(register: Record<string, Record<string, DevTarget>> = {}) {
   let counter = 0
   const shown: { environment: AbsolutePath; target: DevTarget; view: string }[] = []
   let hold: Promise<void> | undefined
+  let targetHold: Promise<void> | undefined
   const show = vi.fn<DevShow>(async (environment, target, view) => {
     shown.push({ environment, target, view })
     await hold
     return { ok: true }
   })
   const sessionTarget = vi.fn(async (_environment: AbsolutePath, session: SessionId, requested?: string) => {
+    await targetHold
     const own = register[session] ?? {}
     if (requested !== undefined) {
       if (own[requested]) return own[requested]
@@ -58,7 +61,9 @@ function rig(register: Record<string, Record<string, DevTarget>> = {}) {
     connectionEnded: (grant) => dev.ended(grant)
   })
   const closeCheck = vi.fn()
-  const dev = createDevBrowser({ sources: { sessionTarget }, show, approvals: gateway, closeCheck })
+  const released = vi.fn()
+  const versions = createDevVersions(() => now)
+  const dev = createDevBrowser({ sources: { sessionTarget }, show, approvals: gateway, closeCheck, released, versions })
 
   /** Eine eingelöste Verbindung für `session`, wie der MCP-Prozess sie aufbaut. */
   async function connect(session: SessionId) {
@@ -69,7 +74,20 @@ function rig(register: Record<string, Record<string, DevTarget>> = {}) {
     const call = (tool: string, input: unknown = {}) => peer.receive({ id: ++id, op: 'call', tool, input })
     return { grant, peer, call }
   }
-  return { gateway, connect, show, shown, closeCheck, setHold: (next?: Promise<void>) => void (hold = next) }
+  return {
+    gateway,
+    dev,
+    versions,
+    connect,
+    show,
+    shown,
+    closeCheck,
+    released,
+    sessionTarget,
+    setHold: (next?: Promise<void>) => void (hold = next),
+    /** Hält die Suche nach dem Ziel an (vor dem Zeigen). */
+    setTargetHold: (next?: Promise<void>) => void (targetHold = next)
+  }
 }
 
 const target = (prototypeId: string, path = 'docs/a.html'): DevTarget => ({
@@ -228,6 +246,56 @@ describe('dev_status und dev_close (agent-driven-interactions/61)', () => {
     release()
     expect(await late).toMatchObject({ reason: 'revoked' })
     expect(await b.call('dev_status')).toMatchObject({ result: { views: [{ view: 'dv-1', prototype: vite }] } })
+  })
+
+  it('Verbindungsende während der Suche nach dem Ziel: nichts wird gezeigt oder gebunden (A7)', async () => {
+    const r = rig({ [sessionA]: { [kunden]: target(kunden) } })
+    const a = await r.connect(sessionA)
+    const { gate, release } = deferred()
+    r.setTargetHold(gate)
+    const late = a.call('open_dev_browser')
+    await vi.waitFor(() => expect(r.sessionTarget).toHaveBeenCalledTimes(1))
+    a.peer.closed()
+    release()
+    expect(await late).toMatchObject({ reason: 'revoked' })
+    expect(r.show).not.toHaveBeenCalled()
+    expect(r.released).not.toHaveBeenCalled()
+  })
+
+  it('gezeigt, aber inzwischen widerrufen: Das Fenster gibt die Nutzeransicht wieder frei (A7)', async () => {
+    const r = rig({ [sessionA]: { [kunden]: target(kunden) } })
+    const a = await r.connect(sessionA)
+    const { gate, release } = deferred()
+    r.setHold(gate)
+    const late = a.call('open_dev_browser')
+    await vi.waitFor(() => expect(r.show).toHaveBeenCalledTimes(1))
+    a.peer.closed()
+    release()
+    expect(await late).toMatchObject({ reason: 'revoked' })
+    expect(r.released.mock.calls).toEqual([[env, kunden, 'dv-1']])
+  })
+
+  it('Widerruf der Identität (neuer Start, Nutzer) beendet die Bindungen wie ein Verbindungsende, je Bindung einmal (I10)', async () => {
+    const r = rig({ [sessionA]: { [kunden]: target(kunden) } })
+    const a = await r.connect(sessionA)
+    await a.call('open_dev_browser')
+    r.gateway.revoke(a.grant.id, 'superseded')
+    expect(r.released.mock.calls).toEqual([[env, kunden, 'dv-1']])
+    a.peer.closed()
+    expect(r.released).toHaveBeenCalledTimes(1)
+  })
+
+  it('der Prüfnachweis gilt nur mit Bindung: ohne sie keine Fassung, wie auf dem alten Studio-Weg (A9)', async () => {
+    const r = rig({ [sessionA]: { [kunden]: target(kunden) } })
+    const a = await r.connect(sessionA)
+    // Der Prüftab fragt die Fassung auch ohne Bindung (ein Beleg auf dem alten Weg): Das legt keine an.
+    r.versions.evidenced(versionKey(a.grant.id, kunden))
+    expect(r.dev.checkedVersion(a.grant.id, kunden)).toBeUndefined()
+    await a.call('open_dev_browser')
+    expect(r.dev.checkedVersion(a.grant.id, kunden)).toBe(1)
+    expect(r.dev.checkedVersion(a.grant.id, vite)).toBeUndefined()
+    await a.call('dev_close')
+    expect(r.dev.checkedVersion(a.grant.id, kunden)).toBeUndefined()
   })
 
   it('kein Aufruf des Dev-Browsers stellt ein neues Token aus oder ersetzt die Identität (kein zweiter Schreiber)', async () => {

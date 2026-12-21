@@ -105,6 +105,8 @@ export const checkInputSchemas = {
   dev_refresh: v.strictObject({ ...common, expect: v.optional(whole(1, 999_999_999)) })
 } satisfies Record<CheckTool, v.GenericSchema>
 export type CheckInput<T extends CheckTool> = v.InferOutput<(typeof checkInputSchemas)[T]>
+/** Ein Aufruf als Paar aus Werkzeug und seiner geprüften Eingabe: `switch (call.tool)` engt die Eingabe ein. */
+export type CheckCall = { [T in CheckTool]: { tool: T; input: CheckInput<T> } }[CheckTool]
 
 const own = {
   sessionId: { type: 'string', description: 'Your own session ID, if you know it. Only compared, never trusted.' },

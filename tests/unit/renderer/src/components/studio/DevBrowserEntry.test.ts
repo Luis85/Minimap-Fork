@@ -1,12 +1,14 @@
 // agent-driven-interactions/61: „Dev-Browser öffnen“ im Kopf einer Terminal-Session und im Interaktionsrahmen.
 import { flushPromises } from '@vue/test-utils'
 import { expect, it } from 'vitest'
+import InteractionVersions from '@src/renderer/src/components/interactions/InteractionVersions.vue'
 import DevBrowserEntry from '@src/renderer/src/components/studio/DevBrowserEntry.vue'
 import { useSessionsStore } from '@src/renderer/src/stores/sessions'
 import { useStudioStore } from '@src/renderer/src/stores/studio'
 import { browser } from '@src/shared/contract/browser'
 import { studioDev } from '@src/shared/contract/studio-dev'
 import type { ResultWay } from '@src/shared/studio/handoff'
+import type { FrameItem } from '@src/shared/interactions/frame'
 import { emptyStudio, type StudioEntry } from '@src/shared/studio/model'
 import { session } from '@tests/unit/builders'
 import { createFakeApi } from '@tests/unit/fake-api'
@@ -72,4 +74,36 @@ it('nach dem Öffnen zeigt er, wenn die Session das Werkzeug nicht hat (nicht au
   await wrapper.get('[data-test="dev-browser-open"]').trigger('click')
   await flushPromises()
   expect(wrapper.get('[data-test="dev-browser-off"]').text()).toBe('nicht aus dem Studio gestartet')
+})
+
+it('nach /bg (neue ID, replaces): Der Kopf der neuen Session findet den Prototyp der alten ID (A15)', async () => {
+  const api = createFakeApi()
+  api.answer(studioDev.target, () => ({ prototypeId, source, via: { kind: 'tool' as const } }))
+  api.answer(browser.restore, () => ({ tabs: [], active: 0, draft: null }))
+  api.answer(browser.openTab, () => ({ documentEpoch: 1 }))
+  const { wrapper } = mountWithApp(DevBrowserEntry, { api, props: { sessionId: sid('s2') } })
+  useSessionsStore().sessions = [session({ id: 's2', replaces: ['s1'] })]
+  useStudioStore().snapshot = { ...emptyStudio(), revision: 1, prototypes: [entry('s1')] }
+  await flushPromises()
+  await wrapper.get('[data-test="dev-browser-open"]').trigger('click')
+  await flushPromises()
+  expect(api.studioDev.target).toHaveBeenCalledWith({ session: sid('s2') })
+})
+
+it('im Interaktionsrahmen: eine Frage der alten ID nach /bg zeigt den Einstieg mit dem Grund der neuen Session (A15)', async () => {
+  const api = createFakeApi()
+  const item: FrameItem = {
+    interactionId: 'i1',
+    version: 1,
+    sessionId: sid('s1'),
+    state: 'pending',
+    block: 'choice',
+    question: { id: 'optionId', options: [{ id: 'pilot', label: 'Pilotteam' }] }
+  }
+  const { wrapper } = mountWithApp(InteractionVersions, { api, props: { item } })
+  useSessionsStore().sessions = [session({ id: 's2', replaces: ['s1'], providerId: 'codex' })]
+  useStudioStore().snapshot = { ...emptyStudio(), revision: 1, prototypes: [entry('s2')] }
+  await flushPromises()
+  expect(wrapper.find('[data-test="dev-browser-open"]').exists()).toBe(true)
+  expect(wrapper.get('[data-test="dev-browser-off"]').text()).toBe('für diesen Anbieter noch nicht')
 })

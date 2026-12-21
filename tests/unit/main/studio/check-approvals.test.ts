@@ -51,7 +51,7 @@ async function setup() {
       approvals: gateway,
       recordCheck
     },
-    checkTab: (tabId) => (tabId === 'c1' ? { owner: { pageId: 1 } } : undefined),
+    checkTab: (tabId) => (tabId === 'c1' ? { owner: { pageId: 1 }, prototypeId: 'pr-01m9fht620fjwa6c2v' } : undefined),
     run,
     onHostEvent: (listener) => {
       hostListeners.add(listener)
@@ -104,7 +104,10 @@ describe('Prüftab-Freigaben je Fenster (design-studio/20)', () => {
     expect(await call('check_expect', { kind: 'route', route: '/', task })).toMatchObject({ ok: true })
     expect(run).toHaveBeenCalledWith('c1', env, 'check_expect', expect.anything(), expect.any(Function))
     // Der Beleg trägt die geprüfte Fassung (agent-driven-interactions/63).
-    expect(recordCheck).toHaveBeenCalledWith(expect.objectContaining({ session }), task, { ...evidence, version: 1 })
+    expect(recordCheck).toHaveBeenCalledWith(expect.objectContaining({ session }), task, evidence, {
+      prototype: 'pr-01m9fht620fjwa6c2v',
+      version: 1
+    })
   })
 
   it('Widerrufen, Prüftab zu: Ende als Wort, danach keine Schritte; neue Freigabe mit anderem Umfang', async () => {

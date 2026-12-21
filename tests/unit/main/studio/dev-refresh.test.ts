@@ -54,7 +54,7 @@ describe('dev_refresh: neue Fassung nur im Prüftab (agent-driven-interactions/6
     stack.setStamp('sha-2')
     await call('dev_refresh')
     await call('check_expect', { kind: 'visible', name: 'Speichern', task })
-    const versions = stack.recordCheck.mock.calls.map(([, , evidence]) => (evidence as { version: number }).version)
+    const versions = stack.recordCheck.mock.calls.map(([, , , at]) => (at as { version: number }).version)
     expect(versions).toEqual([1, 2])
   })
 
@@ -100,7 +100,9 @@ describe('dev_refresh: die letzte gültige Fassung bleibt (agent-driven-interact
     stack.approve('test')
     stack.setStamp('sha-2')
     stack.host.reject((address) => address.isolation === 'c1', 'failed')
-    expect(await call('dev_refresh')).toMatchObject({ result: { failed: 'load-failed', version: 1 } })
+    expect(await call('dev_refresh')).toMatchObject({
+      result: { failed: 'load-failed', version: 1, check: 'unsettled' }
+    })
     expect(stack.versions.checked(`${grant.id}\u0000${PROTO}`).version).toBe(1)
     expect(stack.announced).toEqual([])
     expect(userCalls(stack.host.calls)).toEqual([])
@@ -112,12 +114,13 @@ describe('dev_refresh: die letzte gültige Fassung bleibt (agent-driven-interact
     stack.approve('test')
     stack.setStamp('sha-2')
     expect(await call('dev_refresh', { expect: 3 })).toMatchObject({
-      result: { failed: 'version-changed', version: 1 }
+      result: { failed: 'version-changed', version: 1, check: 'kept' }
     })
     expect(stack.host.calls).not.toContain('navigate c1 reload')
     stack.onReload(() => stack.setStamp('sha-3'))
+    // Der Prüftab lud schon neu: Er zeigt nicht mehr sicher die geprüfte Fassung (A8).
     expect(await call('dev_refresh', { expect: 1 })).toMatchObject({
-      result: { failed: 'version-changed', version: 1 }
+      result: { failed: 'version-changed', version: 1, check: 'unsettled' }
     })
     expect(stack.announced).toEqual([])
   })
@@ -136,7 +139,7 @@ describe('dev_refresh: die letzte gültige Fassung bleibt (agent-driven-interact
 
 describe('Belege nach gescheitertem Neuladen (agent-driven-interactions/63)', () => {
   const versionsOf = (stack: Awaited<ReturnType<typeof checkStack>>) =>
-    stack.recordCheck.mock.calls.map(([, , evidence]) => (evidence as { version?: number }).version)
+    stack.recordCheck.mock.calls.map(([, , , at]) => (at as { version?: number } | undefined)?.version)
 
   it('nach Ladefehler, Wechsel während des Ladens oder Widerruf trägt kein Beleg die alte Fassung, bis eine gültige kommt', async () => {
     const stack = await checkStack(session, env, { source: 'file' })
@@ -187,6 +190,22 @@ describe('Übernahme in die Nutzeransicht (agent-driven-interactions/63)', () =>
     expect(await stack.approvals.adopt(stack.owner, PROTO, 2)).toEqual({ ok: true })
     expect(stack.versions.shown(key)).toBe(2)
     expect(await stack.approvals.adopt(stack.owner, 'pr-01m9fht620fjwa6c2w', 2)).toEqual({ reason: 'unknown' })
+  })
+
+  it('eine neue Fassung während der Standprüfung der Übernahme: changed, nicht übernommen (A10)', async () => {
+    const stack = await checkStack(session, env, { source: 'file' })
+    const { call, grant } = await stack.start()
+    stack.approve('test')
+    stack.setStamp('sha-2')
+    await call('dev_refresh')
+    let open!: () => void
+    stack.holdNextStamp(new Promise<void>((resolve) => (open = resolve)))
+    const adopting = stack.approvals.adopt(stack.owner, PROTO, 2)
+    // Nur ein Stil änderte sich: gleiche Einstiegsdatei, trotzdem Fassung 3.
+    expect(await call('dev_refresh')).toMatchObject({ result: { version: 3, sameEntry: true } })
+    open()
+    expect(await adopting).toEqual({ reason: 'changed' })
+    expect(stack.versions.shown(`${grant.id}\u0000${PROTO}`)).toBe(1)
   })
 })
 
