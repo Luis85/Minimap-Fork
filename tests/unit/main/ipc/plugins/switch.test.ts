@@ -171,4 +171,45 @@ describe('Schalter der Haupt-Teile (erweiterungen/07, Q11)', () => {
     finish()
     await vi.waitFor(() => expect(built).toHaveBeenCalledTimes(2))
   })
+  it('eine feste startet trotz gespeichertem „aus“, und wer sie nutzt, auch (architecture/130)', async () => {
+    const fixedStore = definePlugin({ id: 'store', switch: 'fixed', contract: { store: { get } }, ...base })
+    const fixedMain = defineMainPlugin(fixedStore, {
+      provides: () => ({ value: 'fest:' }),
+      routes: (router, _parts, { provided }) => ({
+        store: router.area(fixedStore.contract.store, { get: (input) => `${provided.value}${input}` })
+      })
+    })
+    const user = defineMainPlugin(chat, {
+      uses: { store: fixedMain },
+      routes: (router, _parts, { used }) => ({
+        chat: router.area(chat.contract.chat, { say: (input) => `${used.store.value}${input}` })
+      })
+    })
+    const settings = createSettings({ appData: fakeAppData(), broadcast: vi.fn(), log })
+    settings.set('disabledPlugins', ['store'])
+    const route = routeHarness<Page>(
+      (router) => void switchMainPlugins([user, fixedMain], router, {}, log, { settings })
+    )
+    expect(await route.call(say, 'b', window)).toBe('fest:b')
+    settings.set('disabledPlugins', ['store', 'chat'])
+    expect(await route.call(get, 'a', window)).toBe('fest:a')
+    await expect(route.call(say, 'b', window)).rejects.toThrow(missing('chat.say'))
+  })
+
+  it('schlägt eine feste fehl, bleibt sie fehlgeschlagen, auch mit gespeichertem „aus“ (architecture/130)', async () => {
+    const fixedStore = definePlugin({ id: 'store', switch: 'fixed', contract: { store: { get } }, ...base })
+    const broken = defineMainPlugin(fixedStore, {
+      routes: () => {
+        throw new Error('Git kaputt')
+      }
+    })
+    const settings = createSettings({ appData: fakeAppData(), broadcast: vi.fn(), log })
+    settings.set('disabledPlugins', ['store'])
+    let running: ReturnType<typeof switchMainPlugins> | undefined
+    const route = routeHarness<Page>((router) => {
+      running = switchMainPlugins([broken, chatMain], router, {}, log, { settings })
+    })
+    expect(running?.failures()).toEqual(new Map([['store', 'load-failed']]))
+    await expect(route.call(say, 'b', window)).rejects.toThrow(missing('chat.say'))
+  })
 })

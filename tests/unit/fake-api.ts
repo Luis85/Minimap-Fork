@@ -63,8 +63,11 @@ export type FakeApi = Mocked<Omit<MinimapApi, 'host' | 'language'>> & {
   emit<N extends EventName<false>>(name: N, value: EventValue<N>): void
   /** Meldet ein Ereignis mit Schlüssel (`terminal.onData` und Verwandte); das Feld des Schlüssels setzt es selbst. */
   emitFor<N extends EventName<true>>(name: N, key: string, value: EventValue<N>): void
-  /** Wie viele Anmeldungen ein Ereignis gerade hat; bei einem mit Schlüssel zählt je Schlüssel eine. */
-  listeners(name: EventName): number
+  /**
+   * Wie viele Anmeldungen ein Ereignis gerade hat; bei einem mit Schlüssel zählt je Schlüssel eine. Ein Ereignis des
+   * Katalogs zählt die Anmeldungen über `events.on`.
+   */
+  listeners(name: EventName | CoreEventName): number
   /**
    * Beantwortet eine Anfrage oder nimmt eine Nachricht an, wie der Hauptprozess:
    * Eingabe und Ergebnis prüft der Fake-Transport gegen den Vertrag. Die Funktion
@@ -83,6 +86,8 @@ export type FakeApiOverrides = {
 
 export function createFakeApi(overrides: FakeApiOverrides = {}): FakeApi {
   const fake = createFakeTransport()
+  // Ohne Vorgabe abonniert der Kern jeden Namen des Katalogs (architecture/123).
+  fake.answer(contract.events.subscribe, () => ({ refused: [] }))
   // Die Einstellungen liest fast jedes Fenster; ohne Vorgabe des Tests gelten die Vorgaben der Liste.
   fake.answer(contract.workflow.beginAssignment, () => true)
   fake.answer(contract.workflow.returnHistory, () => ({ entries: [] }))
@@ -173,7 +178,18 @@ export function createFakeApi(overrides: FakeApiOverrides = {}): FakeApi {
     onListenerError: vi.fn(real.onListenerError),
     pathOfFile: vi.fn(() => '')
   }
-  api['events'] = { on: vi.fn(real.events.on) }
+  api['events'] = {
+    on: vi.fn((name: CoreEventName, handler: never, options?: never) => {
+      counts.set(name, (counts.get(name) ?? 0) + 1)
+      const off = real.events.on(name, handler, options)
+      let active = true
+      return () => {
+        if (active) counts.set(name, (counts.get(name) ?? 1) - 1)
+        active = false
+        off()
+      }
+    })
+  }
   for (const [section, entries] of Object.entries(contract)) {
     if (section === 'events') continue
     const part = real[section as Section] as Record<string, (...args: never[]) => unknown>

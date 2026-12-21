@@ -1,6 +1,7 @@
 import { safeParse, type InferOutput } from 'valibot'
 import { fileReview, type FileReview, type reviewScope } from '../../shared/git/file-review'
 import { APP_FILES, type AppData } from '../ports/app-data'
+import type { GitReview } from '../ports/git'
 
 type Scope = InferOutput<typeof reviewScope>
 const key = (root: string, scope: Scope) => JSON.stringify([root, scope.ticket, scope.worktree])
@@ -39,7 +40,17 @@ export function fileReviews(data: AppData) {
 }
 
 /** Die akzeptierten Fassungen; `undefined`, wenn sie nicht lesbar sind. */
-export function acceptedFiles(read: ReturnType<ReturnType<typeof fileReviews>['read']>) {
+function acceptedFiles(read: ReturnType<ReturnType<typeof fileReviews>['read']>) {
   if (read && 'reason' in read) return undefined
   return read?.accepted ?? []
+}
+
+/** Die angenommenen Fassungen als Teil `review.accepted` des Ports `Git` (architecture/134). */
+export function acceptedReview(reviews: Pick<ReturnType<typeof fileReviews>, 'read'>): Pick<GitReview, 'accepted'> {
+  return {
+    async accepted(root, scope) {
+      const accepted = acceptedFiles(reviews.read(root, scope))
+      return accepted ? { value: accepted } : { reason: 'unavailable' }
+    }
+  }
 }

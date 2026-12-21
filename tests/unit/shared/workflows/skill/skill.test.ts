@@ -181,6 +181,18 @@ describe('Inhalt', () => {
       'Führt den Workflow „Viele Schritte“ aus. Verwenden, wenn der Nutzer den Workflow „Viele Schritte“ starten will.'
     )
   })
+  it('ein Startauslöser auf ein Ereignis des Katalogs nennt das Ereignis im „Verwenden, wenn“ (architecture/129)', () => {
+    const base = prompts(['x'])
+    const trigger = { kind: 'event', event: 'git.head-moved' }
+    const definition = {
+      ...base,
+      nodes: base.nodes.map((n) => (n.kind === 'start' ? { ...n, settings: { trigger } } : n))
+    }
+    const value = JSON.parse(/^description: (".*")$/m.exec(text(build({ definition })))?.[1] ?? '""') as string
+    expect(value).toBe(
+      'Führt den Workflow „Viele Schritte“ aus. Verwenden, wenn das Ereignis git.head-moved eintritt oder der Nutzer den Workflow „Viele Schritte“ starten will.'
+    )
+  })
 })
 
 describe('Referenzen', () => {

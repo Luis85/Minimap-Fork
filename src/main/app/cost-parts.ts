@@ -4,7 +4,7 @@
  * (ihre Transkripte zählen weiter zur Umgebung). Die Route der Ansicht „Kosten“ (kosten/06) liest beides.
  */
 import { createCostBook, createPrices, type CostParts } from '../costs'
-import type { Worktrees } from '../git'
+import type { GitWorktrees } from '../ports/git'
 import type { AppData } from '../ports/app-data'
 import type { Logger } from '../ports/logger'
 import { pathPlatformFor } from '../../shared/path-containment'
@@ -14,7 +14,7 @@ import type { UsageTranscripts } from '../ports/usage-transcripts'
 /** Was der Zusammenbau dem Kostenbuch gibt. */
 export interface CostBookNeeds {
   appData: Pick<AppData, 'readChecked' | 'update'>
-  worktrees: Pick<Worktrees, 'rootsOf' | 'removedOf'>
+  worktrees: Pick<GitWorktrees, 'rootsOf' | 'removedOf'>
   log: Pick<Logger, 'info' | 'warn'>
 }
 

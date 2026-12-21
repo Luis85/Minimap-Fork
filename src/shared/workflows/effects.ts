@@ -78,6 +78,7 @@ function humanDestination(local: Config): Destination | undefined {
   if (!wait.success || local.assignee) return undefined
   const event = wait.output
   if (event.kind === 'timer') return { right: 'wait', target: String(event.minutes) + ' min' }
+  if (event.kind === 'event') return { right: 'wait', target: event.event }
   return { right: 'wait', target: event.kind === 'git' ? 'HEAD' : event.path }
 }
 

@@ -12,16 +12,15 @@ import {
   createInboxThreadWriter,
   watchInboxAttention
 } from '../../../agent-inbox'
-import { inboxProviderId } from '../../../../shared/agent-inbox/model'
+import { inboxProviderId, type InboxSnapshot } from '../../../../shared/agent-inbox/model'
 import type { ProfileProvider } from '../../../../shared/agent-profiles/model'
 import type { AbsolutePath, SessionId } from '../../../../shared/brands'
-import { readSettledCheckout } from '../../../git'
 import type { AppFiles } from '../../../host'
 import type { AgentProvider } from '../../../ports/agent-provider'
 import type { AutopilotQuestionRuns } from '../../../ports/autopilot-questions'
 import type { EnvironmentFiles } from '../../../ports/environment-files'
 import type { FileWatcher } from '../../../ports/file-watcher'
-import type { GitCli } from '../../../ports/git-cli'
+import type { Git } from '../../../ports/git'
 import type { InboxHost } from '../../../ports/inbox-host'
 import type { Disposable } from '../../../ports/disposable'
 import type { GitFiles } from '../../../ports/git-files'
@@ -43,7 +42,7 @@ type Parts = {
   notify: ((count: number) => void) | undefined
   files: EnvironmentFiles
   gitFiles: GitFiles
-  gitCli: GitCli
+  git: Pick<Git, 'inbox' | 'checkout'>
   host: InboxHost | undefined
   watcher: FileWatcher
   log: Logger
@@ -103,7 +102,12 @@ export function createAppInbox(
   runs?: AutopilotQuestionRuns
 ) {
   const { files, watcher, log, gitFiles, appFiles, agentProvider, terminals } = parts
-  const branchOf = (root: AbsolutePath) => readSettledCheckout(root, gitFiles)
+  /** Der volle HEAD, sobald er feststeht: `undefined` solange nicht, `null` außerhalb eines Repositorys. */
+  const branchOf = async (root: AbsolutePath) => {
+    const head = await parts.git.checkout.settled(root)
+    if ('value' in head) return head.value
+    return head.reason === 'not-a-repository' ? null : undefined
+  }
   const inboxWriter = createInboxThreadWriter(files)
   const inboxCoordinator =
     parts.host &&
@@ -113,8 +117,8 @@ export function createAppInbox(
       host: parts.host,
       desktop: true,
       writer: inboxWriter,
-      listWorktrees: parts.gitCli.listWorktrees,
-      trackedInbox: parts.gitCli.trackedInbox
+      listWorktrees: parts.git.inbox.listWorktrees,
+      trackedInbox: parts.git.inbox.trackedInbox
     })
   const inbox = createInboxReadModel({
     data: parts.data,
@@ -172,9 +176,33 @@ export function createAppInbox(
       focused: parts.focused,
       read: (root) => readInboxMemory(parts.data, root)
     })
-  function watchInbox(context: AbsolutePath, show: (ids: string[]) => void): Disposable {
-    const start = (root: AbsolutePath) =>
-      watchInboxAttention(root, inbox, inboxDelivery, show, log, autopilotInbox, notices?.attach(root, context))
+  /**
+   * Beobachtet die Inbox des Ordners `context`: Aufmerksamkeit, Hinweise und, mit `seen`, jeden Stand ihres Stamms
+   * für die Ereignisse der Inbox (architecture/127, `./events.ts`).
+   */
+  function watchInbox(
+    context: AbsolutePath,
+    show: (ids: string[]) => void,
+    seen?: (root: AbsolutePath, snapshot: InboxSnapshot) => void
+  ): Disposable {
+    const start = (root: AbsolutePath): Disposable => {
+      const attention = watchInboxAttention(
+        root,
+        inbox,
+        inboxDelivery,
+        show,
+        log,
+        autopilotInbox,
+        notices?.attach(root, context)
+      )
+      const states = seen && inbox.subscribe(root, (snapshot) => seen(root, snapshot))
+      return {
+        dispose() {
+          states?.dispose()
+          attention.dispose()
+        }
+      }
+    }
     if (!inboxCoordinator) return start(context)
     let watch: Disposable | undefined
     let disposed = false

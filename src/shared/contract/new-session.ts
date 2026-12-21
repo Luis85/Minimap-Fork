@@ -153,7 +153,7 @@ export const newSession = {
   /** „Zurücksetzen“ im Dialog: vergisst die gemerkte Wahl. */
   resetChoices: request('new-session.reset-choices', { in: none, out: nothing }),
   /** Die gemerkte Wahl hat sich geändert, durch einen Start aus dem Dialog oder „Zurücksetzen“. */
-  choicesChanged: event('new-session.choices-changed', choices),
+  choicesChanged: event('new-session.choices-changed', choices, { role: 'state' }),
   /**
    * Was der Dialog zur Wahl eines Worktrees braucht (worktree-management/04):
    * ob Git taugt, die Basis, ob der Hauptordner Ungespeichertes hat, und Name,

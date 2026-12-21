@@ -78,3 +78,26 @@ Datei: `ablauf-als-skill-speichern.e2e.mjs` (workflows/32)
 7. „Weitere Aktionen · E2E Review · v2“ → „Skill entfernen …“ und „Skill aktualisieren …“.
 8. „Skill aktualisieren …“ → „veraltet · installiert v1“, Diff mit `minimap-version: "v2"`, beide Ziele angekreuzt.
 9. „Aktualisieren“ → Zeile „Skill · aktuell“; beide `SKILL.md` tragen `minimap-version: "v2"`.
+
+## 4. Ablauf startet auf einen Commit
+
+Datei: `ablauf-startet-auf-einen-commit.e2e.mjs` (architecture/133)
+
+- **Auslöser:** Ein veröffentlichter Ablauf mit dem Startauslöser „Neuer Git-Stand“, „Automatik“ und „Lokal aktivieren“, danach Commits von außen, einer davon bei geschlossener App.
+- **Ergebnis:** Ohne Aktivierung startet ein Commit nichts. Aktiviert startet jeder Commit genau einen Lauf, auch einer bei geschlossener App nach dem nächsten Öffnen (Vergleich mit dem Stempel), ohne zweiten aus dem Nachlesen. Eine Erweiterung hört `git.head-moved`, `workflow.run-started` und `workflow.run-ended`.
+- **Grenzen:** Wächter des Checkouts (`git status`, nachgebaut aus `git-antworten.json`), Auslöser und Laufjournal im Hauptprozess, Aktivierung im Profil (`workflow-triggers.json`), Erweiterungs-Host mit dem Haupt-Teil der Probe (`fixtures/erweiterungen/workflow-probe`, schreibt ins Protokoll `main.log`), Neustart der App.
+
+`useCommitTrigger()` aus `ausgangslage.mjs` macht Nordlicht zum Repo auf `main` (`.git/HEAD`, Antworten von git), legt „E2E Git-Review“ aus `fixtures/workflows/git-commit-review.bpmn` (Start auf neuen Git-Stand, Aufgabe „Review“ für einen Menschen, Ende) und die Probe in die Nutzerdaten. `afterEach` löscht Aktivierung, Probe, Repo und Antworten und stellt die Inbox im Profil zurück. Die beiden Läufe bleiben abgeschlossen im Journal. Ein Commit im Terminal ist hier ein Commit von außen: Im E2E fehlt git im Terminal; der Wächter sieht beides gleich.
+
+### Journey: Ein Commit startet den lokal aktivierten Ablauf genau einmal, auch bei geschlossener App, und die Probe hört Beginn und Ende
+
+1. Nordlicht als Repo, „E2E Git-Review“ und die Probe von außen, Nordlicht öffnen, Workflows im Ribbon → Karte „E2E Git-Review“ als Entwurf, die Probe meldet „bereit“.
+2. Entwurf öffnen, „Veröffentlichen“ bestätigen → „Automatik · Nicht aktiviert“.
+3. Commit von außen → die Probe hört `git.head-moved` zu ihm; im Journal kein Lauf, die Probe hört keinen Beginn.
+4. „Automatik · Nicht aktiviert“, Recht „Mensch · …“ ankreuzen, „Lokal aktivieren“ → „Automatik · Aktiv“.
+5. Commit von außen → genau ein Lauf im Journal; die Probe hört `workflow.run-started` für ihn.
+6. „Zurück zu Workflows“, „Läufe“, den wartenden Lauf öffnen → „Wartet“.
+7. „Bestätigen“, Nachweis, „Entscheidung abgeben“ → „Abgeschlossen“; die Probe hört `workflow.run-ended` mit `completed`.
+8. Dateien in der Seitenleiste, Minimap beenden, Commit bei geschlossener App, Minimap starten, Nordlicht öffnen → ein zweiter Lauf im Journal.
+9. → Die Aktivierung hat den Commit als Stempel, nach dem längsten Abstand der Blicke des Wächters bleibt es bei zwei Läufen, die Aktivierung ist aktiv.
+10. Workflows, „Läufe“, den wartenden Lauf öffnen und bestätigen → im Journal zwei abgeschlossene Läufe, je Commit einer.
