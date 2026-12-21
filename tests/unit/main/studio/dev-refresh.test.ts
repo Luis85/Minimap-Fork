@@ -189,6 +189,22 @@ describe('Übernahme in die Nutzeransicht (agent-driven-interactions/63)', () =>
     expect(stack.versions.shown(key)).toBe(2)
     expect(await stack.approvals.adopt(stack.owner, 'pr-01m9fht620fjwa6c2w', 2)).toEqual({ reason: 'unknown' })
   })
+
+  it('eine neue Fassung während der Standprüfung der Übernahme: changed, nicht übernommen (A10)', async () => {
+    const stack = await checkStack(session, env, { source: 'file' })
+    const { call, grant } = await stack.start()
+    stack.approve('test')
+    stack.setStamp('sha-2')
+    await call('dev_refresh')
+    let open!: () => void
+    stack.holdNextStamp(new Promise<void>((resolve) => (open = resolve)))
+    const adopting = stack.approvals.adopt(stack.owner, PROTO, 2)
+    // Nur ein Stil änderte sich: gleiche Einstiegsdatei, trotzdem Fassung 3.
+    expect(await call('dev_refresh')).toMatchObject({ result: { version: 3, sameEntry: true } })
+    open()
+    expect(await adopting).toEqual({ reason: 'changed' })
+    expect(stack.versions.shown(`${grant.id}\u0000${PROTO}`)).toBe(1)
+  })
 })
 
 describe('Stand der Quelle (agent-driven-interactions/63)', () => {
