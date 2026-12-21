@@ -82,6 +82,18 @@ interface Shown {
 /** Die Aufrufe je Art: lesen, eine Eingabe, davon die mit Feld, Option, Scrollen oder Breite. */
 type ReadCall = Extract<CheckCall, { tool: 'check_snapshot' | 'check_expect' | 'check_capture' }>
 type ActCall = Exclude<CheckCall, ReadCall | { tool: 'dev_refresh' }>
+const READS = new Set<CheckTool>(['check_snapshot', 'check_expect', 'check_capture'])
+const isRead = (call: CheckCall): call is ReadCall => READS.has(call.tool)
+
+/** Ob der Rahmen `box` sichtbar im Viewport liegt. */
+function visibleIn(
+  box: { x: number; y: number; width: number; height: number },
+  viewport: { width: number; height: number }
+) {
+  const sized = box.width > 0 && box.height > 0
+  const inside = box.x < viewport.width && box.y < viewport.height
+  return sized && inside && box.x + box.width > 0 && box.y + box.height > 0
+}
 type InputCall = Exclude<ActCall, { tool: 'check_open' | 'check_click' }>
 /** Die geplante Eingabe mit dem Ergebnis danach, oder warum es keine gibt. */
 type Planned = { action: Parameters<GuestControl>[1]; result: unknown } | { reason: BrowserReason }
@@ -169,14 +181,7 @@ export function createCheckRun(parts: CheckRunParts) {
     let passed = false
     if (match) {
       const box = await host.outline({ ...at.document, backendNodeId: match.backendNodeId })
-      passed =
-        !('reason' in box) &&
-        box.width > 0 &&
-        box.height > 0 &&
-        box.x < at.viewport.width &&
-        box.y < at.viewport.height &&
-        box.x + box.width > 0 &&
-        box.y + box.height > 0
+      passed = !('reason' in box) && visibleIn(box, at.viewport)
     }
     const finding: CheckFinding = { kind: 'visible', role: match?.role ?? input.role ?? '', name: input.name }
     return { ok: true, result: { passed }, evidence: evidence(at, finding, passed) }
@@ -290,23 +295,11 @@ export function createCheckRun(parts: CheckRunParts) {
       if ('ok' in at || 'reason' in at) return at
       const tab = studio.checkTab(tabId)
       if (!tab) return { reason: 'no-check-tab' }
-      switch (call.tool) {
-        case 'check_snapshot':
-        case 'check_expect':
-        case 'check_capture':
-          // Ein Lesen gilt nur für das Dokument, das es las.
-          return read(at, tab, root, call, tabId)
-        // Neu laden ist kein Schritt im Gast: das macht `dev_refresh` in den Freigaben.
-        case 'dev_refresh':
-          return { reason: 'invalid' }
-        case 'check_open':
-        case 'check_click':
-        case 'check_fill':
-        case 'check_select':
-        case 'check_scroll':
-        case 'dev_resize':
-          return act(at, tab, call, allowed)
-      }
+      // Ein Lesen gilt nur für das Dokument, das es las.
+      if (isRead(call)) return read(at, tab, root, call, tabId)
+      // Neu laden ist kein Schritt im Gast: das macht `dev_refresh` in den Freigaben.
+      if (call.tool === 'dev_refresh') return { reason: 'invalid' }
+      return act(at, tab, call, allowed)
     }
   }
 }
