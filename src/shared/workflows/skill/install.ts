@@ -140,6 +140,8 @@ export function skillInstallState(input: SkillStateInput): SkillInstallState {
  * - `rollback-failed`: Das Schreiben ging nicht, und auch das Zurücknehmen nicht ganz.
  * - `rename-incomplete`: Der Skill steht vollständig unter dem neuen Namen, der alte Ordner ließ sich
  *   nicht (ganz) löschen; er bleibt unter seinem Namen und lässt sich einzeln entfernen.
+ * - `not-published`: Die Fassung wurde zurückgezogen, während ein früheres Ziel derselben Anfrage schon
+ *   geschrieben war; dieses Ziel bleibt, wie es war.
  */
 export const SKILL_WRITE_REASONS = [
   'foreign',
@@ -151,7 +153,8 @@ export const SKILL_WRITE_REASONS = [
   'name-taken',
   'write-failed',
   'rollback-failed',
-  'rename-incomplete'
+  'rename-incomplete',
+  'not-published'
 ] as const
 export type SkillWriteReason = (typeof SKILL_WRITE_REASONS)[number]
 

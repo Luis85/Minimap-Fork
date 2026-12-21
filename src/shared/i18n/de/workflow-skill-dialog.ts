@@ -61,7 +61,8 @@ export const workflowSkillDialog = {
     'name-taken': 'Name vergeben',
     'write-failed': 'Schreiben gescheitert',
     'rollback-failed': 'Schreiben gescheitert, nicht ganz zurückgenommen',
-    'rename-incomplete': 'alter Ordner bleibt'
+    'rename-incomplete': 'alter Ordner bleibt',
+    'not-published': 'nicht mehr veröffentlicht'
   },
   changed: 'Ordner geändert · neuer Stand',
   loading: 'Wird gelesen …',

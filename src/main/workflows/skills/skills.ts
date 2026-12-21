@@ -99,7 +99,11 @@ export function createWorkflowSkills({ files, published }: SkillSources, environ
     return { name: found[0].derived, targets: found.map(targetStatus) }
   }
 
-  /** Je gewähltem Ziel einmal, der Reihe nach; jedes rechnet gegen einen frischen Stand. */
+  /**
+   * Je gewähltem Ziel einmal, der Reihe nach; jedes rechnet gegen einen frischen Stand. Ist die Fassung
+   * vor dem ersten Ziel nicht (mehr) veröffentlicht, `not-published` für alles; wird sie danach
+   * zurückgezogen, bleibt das Teilergebnis, und jedes weitere Ziel meldet `not-published`.
+   */
   async function perTarget(
     command: SkillRequest & { targets: readonly TargetToken[] },
     run: (view: TargetView) => Promise<SkillWriteReason | undefined>
@@ -107,8 +111,8 @@ export function createWorkflowSkills({ files, published }: SkillSources, environ
     const results: SkillTargetOutcome[] = []
     for (const { target, token } of command.targets) {
       const view = (await views(command))?.find((item) => item.target === target)
-      if (!view) return notPublished
-      const reason = view.token === token ? await run(view) : 'file-changed'
+      if (!view && !results.length) return notPublished
+      const reason = !view ? 'not-published' : view.token === token ? await run(view) : 'file-changed'
       results.push(reason ? { target, reason } : { target, ok: true })
     }
     return { results }
