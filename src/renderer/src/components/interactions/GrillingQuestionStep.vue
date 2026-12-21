@@ -34,7 +34,8 @@ const editing = ref<'own' | 'comment'>()
 const text = ref('')
 const asking = ref(false)
 const asked = ref(false)
-const commentShown = computed(() => Boolean(entry.value.comment) && editing.value !== 'comment')
+/** Der Kommentar, solange er nicht gerade bearbeitet wird. */
+const shownComment = computed(() => (editing.value === 'comment' ? undefined : entry.value.comment))
 const fieldLabel = computed(() =>
   editing.value === 'own' ? words.value.own : words.value.commentOf(props.step.question)
 )
@@ -81,8 +82,8 @@ async function sendResearch(): Promise<void> {
       <summary>{{ words.why }}</summary>
       <p dir="auto">{{ step.why }}</p>
     </details>
-    <p v-if="commentShown" class="comment" dir="auto" data-test="grilling-comment">
-      {{ words.commentValue(entry.comment) }}
+    <p v-if="shownComment" class="comment" dir="auto" data-test="grilling-comment">
+      {{ words.commentValue(shownComment) }}
     </p>
     <div v-if="editing" class="editor">
       <textarea
