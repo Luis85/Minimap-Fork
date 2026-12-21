@@ -3,12 +3,13 @@
 // startet die Server aus der Datei für `--mcp-config` wie Claude Code (Befehl, Argumente, Variablen, Arbeitsordner der
 // Session), spricht MCP über stdio und spielt die Aufrufe ab, die der Test an `calls.jsonl` anhängt, einen nach dem
 // anderen. Jede Antwort steht danach als Zeile in `answers.jsonl`. Er endet, wenn die App endet (stdin zu), mit
-// `claude stop` oder mit der Datei `stop` im Ordner. Aufruf: <Datei für --mcp-config> <Ordner für Aufrufe>
+// `claude stop` oder mit der Datei `stop` im Ordner. Aufruf: <Ordner für Aufrufe> <Angabe für --mcp-config> …, jede
+// Angabe eine Datei oder JSON wie bei Claude Code; die Server aller Angaben laufen nebeneinander.
 const { spawn } = require('node:child_process')
 const { appendFileSync, existsSync, readFileSync, writeFileSync } = require('node:fs')
 const { join } = require('node:path')
 
-const [configFile, folder] = process.argv.slice(2)
+const [folder, ...configs] = process.argv.slice(2)
 const callsFile = join(folder, 'calls.jsonl')
 const answersFile = join(folder, 'answers.jsonl')
 /** So lange wartet der Spieler auf eine Antwort eines Servers. */
@@ -74,9 +75,12 @@ function startServer(name, spec) {
 }
 
 async function main() {
-  const config = JSON.parse(readFileSync(configFile, 'utf8'))
+  const specs = configs.flatMap((given) => {
+    const config = JSON.parse(given.trim().startsWith('{') ? given : readFileSync(given, 'utf8'))
+    return Object.entries(config.mcpServers ?? {})
+  })
   const servers = new Map()
-  for (const [name, spec] of Object.entries(config.mcpServers ?? {})) {
+  for (const [name, spec] of specs) {
     const server = startServer(name, spec)
     const init = await server.request('initialize', {
       protocolVersion: '2025-06-18',

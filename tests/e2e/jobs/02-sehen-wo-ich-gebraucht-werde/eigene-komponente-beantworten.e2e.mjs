@@ -1,12 +1,17 @@
-// Job 02 „Sehen, wo ich gebraucht werde“, Use Case 10 (job.md, agent-driven-interactions/60). Der Test spielt den
-// Agenten über die App-Daten im Profil: `interaction-components.json` hält, was `define_component` speicherte,
-// `interactions.json` die Verwendung mit `create_interaction`, die der Host schon hinter dem Katalog aufgelöst hat.
-// Die App liest beide beim Start; ein Neustart dazwischen gehört zur Journey. Auflösung, Feldprüfung und Versionen im
+// Job 02 „Sehen, wo ich gebraucht werde“, Use Case 10 (job.md, agent-driven-interactions/60). In der ersten Journey
+// ist der Agent nachgebaut (`tests/fakes/mcp-agent.ts`): Eine Terminal-Session bekommt bei eingeschalteten
+// Interaktionen den Server `minimap-interactions` über `--mcp-config` (Q96); der Agent ruft `define_component`,
+// `create_interaction` und `get_response`. Die zweite Journey spielt den Agenten über die App-Daten im Profil:
+// `interaction-components.json` hält, was `define_component` speicherte, `interactions.json` die Verwendung mit
+// `create_interaction`, die der Host schon hinter dem Katalog aufgelöst hat. Auflösung, Feldprüfung und Versionen im
 // Einzelnen prüfen component.test.ts, component-use.test.ts und quick-component.test.ts, den Baustein
 // ComponentBlock.test.ts.
-import { readFile, writeFile } from 'node:fs/promises'
+import { readFile, rm, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { byRole, e2eRoot, expect, page, restartApp, test } from '../../support/harness.mjs'
+import { agentCall, agentCallOnceBound, agentTools, clearAgent, requestAgent } from '../../support/mcp-agent.mjs'
+import { allSessions, project } from '../../support/shared.mjs'
+import { folderKey } from '../../support/folders.mjs'
 import { nordlicht } from '../../support/nordlicht.mjs'
 import { componentUse, removeComponents, removeDecisions, seedComponents, useStartState } from './ausgangslage.mjs'
 import { writeDecisions } from '../../support/decisions.mjs'
@@ -48,6 +53,9 @@ const use = (subject) => ({
 })
 
 const decisionsFile = join(e2eRoot, 'profile', 'interactions.json')
+const settingsFile = join(e2eRoot, 'profile', 'interaction-settings.json')
+const interactions = (tool, input) => agentCall('minimap-interactions', tool, input)
+const newSessionDialog = () => byRole('dialog', 'Neue Session')
 const main = () => page().getByRole('main')
 // ohne Namen: Der Rahmen und der Baustein tragen beide den Titel der Frage; der Baustein trägt seine Prüfkennung.
 const block = () => main().locator('[data-test="block-component"]')
@@ -77,6 +85,8 @@ nordlicht(({ restartAndOpenProject }) => {
   test.describe('Sehen, wo ich gebraucht werde › Eine eigene Komponente beantworten', () => {
     useStartState()
     test.afterEach(async () => {
+      await clearAgent()
+      await rm(settingsFile, { force: true })
       await removeDecisions()
       await removeComponents()
     })
@@ -86,11 +96,43 @@ nordlicht(({ restartAndOpenProject }) => {
     })
 
     test('Die Definition des Agenten steht im Katalog und als Frage; gesendet wird genau einmal, was sie erlaubt', async () => {
-      await test.step('Der Agent speichert „Release-Check“ und fragt damit: im Katalog „Eigene · Version 1“ mit fünf Feldern', async () => {
-        await seedComponents([definition])
-        await writeDecisions({ 'komponente-1': componentUse('komponente-1', use('Pilotstart am Montag')) })
+      let interactionId
+      await test.step('Interaktionen für Nordlicht an, Terminal-Session mit Claude: der Agent hat `minimap-interactions`', async () => {
+        await writeFile(settingsFile, JSON.stringify({ [folderKey(project)]: { enabled: true } }))
+        await requestAgent('00000000-0000-4000-8000-000000000060', 'komponente60')
         await restartAndOpenProject()
-        await byRole('button', /^Entscheidungen/, main()).click()
+        await byRole('button', 'Mit Optionen').click()
+        await byRole('combobox', 'Session-Art', newSessionDialog()).selectOption({ label: 'Terminal' })
+        await byRole('button', /^Starten/, newSessionDialog()).click()
+        expect((await agentTools())['minimap-interactions']).toEqual(
+          expect.arrayContaining(['define_component', 'create_interaction', 'get_response'])
+        )
+      })
+
+      await test.step('Der Agent speichert „Release-Check“ und fragt damit: „Entscheidung Offen“ an der Session, im Katalog „Eigene · Version 1“ mit fünf Feldern', async () => {
+        // Bis die App die Session kennt, weist das Gateway ab; der Agent fragt wie Claude Code noch einmal.
+        const saved = await agentCallOnceBound('minimap-interactions', 'define_component', {
+          requestKey: 'release-check-1',
+          action: 'save',
+          definition
+        })
+        expect(saved.value).toMatchObject({ componentId: 'release.check', version: 1, state: 'saved' })
+        const asked = await interactions('create_interaction', {
+          requestKey: 'pilotstart-1',
+          content: {
+            type: 'component',
+            componentId: 'release.check',
+            version: 1,
+            inputs: { subject: 'Pilotstart am Montag' }
+          },
+          waitMs: 0
+        })
+        expect(asked.isError).toBe(false)
+        interactionId = asked.value.interactionId
+        // Die neue Session steht offen im Workspace; ihr Kopf nennt die Frage.
+        await expect(byRole('button', 'Entscheidung Offen', main())).toBeVisible()
+        await allSessions()
+        await byRole('button', /^Entscheidungen · 1 offen/, main()).click()
         await byRole('button', 'Komponenten', main()).click()
         const shelf = byRole('region', 'Eigene Komponenten', main())
         await expect(shelf).toContainText('Release-Check')
@@ -122,28 +164,36 @@ nordlicht(({ restartAndOpenProject }) => {
         await textbox('Mehrkosten in Euro').fill('0')
         await expect(block().getByText('Keine Zahl')).toHaveCount(0)
         await expect(send()).toBeEnabled()
-        expect(await eventsOf('komponente-1')).toEqual([])
+        expect(await eventsOf(interactionId)).toEqual([])
       })
 
       await test.step('„Senden“: im Profil genau eine Antwort mit ID, Version und nur den Werten der Definition', async () => {
         await send().click()
-        await expect.poll(async () => (await eventsOf('komponente-1')).map((event) => event.kind)).toEqual(['answer'])
-        expect((await eventsOf('komponente-1'))[0].payload).toEqual({
+        await expect.poll(async () => (await eventsOf(interactionId)).map((event) => event.kind)).toEqual(['answer'])
+        expect((await eventsOf(interactionId))[0].payload).toEqual({
           componentId: 'release.check',
           version: 1,
           values: { decision: 'hold', reason: 'Der Migrationstest fehlt.', cost: 0 }
         })
       })
 
-      await test.step('Der Agent bestätigt die Antwort: nach dem Neustart „Zugestellt“, kein zweites Ereignis', async () => {
-        const file = await stored()
-        const record = recordOf(file, 'komponente-1')
-        record.revisions.at(-1).interaction.acknowledged = 1
-        record.outbox = []
-        await writeFile(decisionsFile, JSON.stringify(file))
-        await openUse(restartAndOpenProject, 'Pilotstart am Montag')
+      await test.step('Der Agent liest die Antwort und bestätigt sie: „Zugestellt“, kein zweites Ereignis', async () => {
+        const read = await interactions('get_response', { interactionId, afterSequence: 0 })
+        expect(read.value.events.map((event) => event.payload)).toEqual([
+          {
+            componentId: 'release.check',
+            version: 1,
+            values: { decision: 'hold', reason: 'Der Migrationstest fehlt.', cost: 0 }
+          }
+        ])
+        const acknowledged = await interactions('get_response', {
+          interactionId,
+          afterSequence: read.value.cursor,
+          ackThrough: read.value.cursor
+        })
+        expect(acknowledged.value.acknowledged).toBe(read.value.cursor)
         await expect(main()).toContainText('Zugestellt')
-        expect(await eventsOf('komponente-1')).toHaveLength(1)
+        expect(await eventsOf(interactionId)).toHaveLength(1)
       })
     })
 
