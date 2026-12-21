@@ -24,8 +24,9 @@ nordlicht(({ openProject }) => {
       await test.step('Umgebung Nordlicht öffnen', async () => {
         await openProject()
         await expect(buttons().first()).toHaveAccessibleName(/^Workspace/)
-        // Neun Bereiche (mit Pull Requests und Systemmonitor), Einstellungen und Ausklappen.
-        await expect(buttons()).toHaveCount(11)
+        // Zehn Bereiche einschließlich Projektkarte, Einstellungen und Ausklappen.
+        await expect(buttons()).toHaveCount(12)
+        await expect(ribbonArea('projectMap')).toHaveAccessibleName('Projektkarte')
         await expect(ribbonArea('pull-requests')).toBeAttached()
       })
 

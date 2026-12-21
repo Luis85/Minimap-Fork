@@ -37,6 +37,7 @@ describe('Einstellungen im Hauptprozess (app-rahmen/50)', () => {
     expect(fresh().all()).toEqual({
       ...stored,
       gitBar: {},
+      projectMapView: {},
       requirementsImport: {},
       rightSidebarWidth: null,
       markdownImageAccess: {},

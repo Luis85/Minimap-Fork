@@ -3,11 +3,15 @@ import { expect, it, vi, onTestFinished } from 'vitest'
 import { mountWithApp } from '@tests/unit/mount'
 import { createFakeApi } from '@tests/unit/fake-api'
 import ProjectMapPage from '@src/renderer/src/components/project-map/ProjectMapPage.vue'
+import ProjectMap from '@src/renderer/src/components/project-map/ProjectMap.vue'
+import { usePullRequestsStore } from '@src/renderer/src/stores/pull-requests'
+import { useViewStore } from '@src/renderer/src/stores/view'
+import { useWorkflowNavigationStore } from '@src/renderer/src/stores/workflow-navigation'
 import { projectMap } from '@src/shared/contract/project-map'
 import { studio } from '@src/shared/contract/studio'
 import { emptyModel } from '@src/shared/studio/product-model'
 import { useEnvironmentStore } from '@src/renderer/src/stores/environment'
-import { useMapPreferences } from '@src/renderer/src/stores/project-map-navigation'
+import { useMapPreferences, useProjectMapNavigation } from '@src/renderer/src/stores/project-map-navigation'
 import type { MapData } from '@src/shared/project-map'
 import { featureInfo } from '@src/shared/workflow/markdown'
 
@@ -69,6 +73,59 @@ it('erfindet bei einer unbekannten Kennung keine Standardregel und trennt die Au
   await flushPromises()
   expect(wrapper.find('.product').exists()).toBe(false)
   expect(wrapper.find('.map-details').exists()).toBe(false)
+})
+
+it('öffnet die Ziele über die vorhandenen Wege und lässt eine fehlende Zuordnung beim Aktualisieren stehen', async () => {
+  const { wrapper, calls, api } = await setup()
+  const component = wrapper.getComponent(ProjectMap)
+  const open = vi.spyOn(useWorkflowNavigationStore(), 'showBoard').mockImplementation(() => {})
+  await wrapper.get('[data-id="feature:design-studio"]').trigger('click')
+  await wrapper.get('.map-details .primary').trigger('click')
+  expect(open).toHaveBeenCalledWith('design-studio')
+  component.vm.$emit('studio', { stage: 'feature', id: 'no', title: 'Ohne', ideas: [] })
+  api.emit('projectMap.snapshot', sample())
+  await flushPromises()
+  expect(wrapper.get('.map-details').text()).toContain('noch keine Funktion')
+  expect(calls).not.toHaveBeenCalled()
+  component.vm.$emit('open', {
+    stage: 'session',
+    id: 'absent',
+    title: 'Alt',
+    path: 'x',
+    ticket: '',
+    provider: 'codex',
+    status: 'free'
+  })
+  await flushPromises()
+  expect(wrapper.get('.map-details').text()).toContain('nicht mehr verfügbar')
+  const navigate = vi.spyOn(useViewStore(), 'navigate').mockResolvedValue(true)
+  const requests = vi.spyOn(usePullRequestsStore(), 'open')
+  component.vm.$emit('open', {
+    stage: 'pr',
+    id: 'pr:p',
+    title: 'PR',
+    path: 'p',
+    worktree: 'w',
+    number: 3,
+    state: 'open',
+    asOf: '',
+    stale: true
+  })
+  await flushPromises()
+  expect(navigate).toHaveBeenCalledWith([{ type: 'park' }, { type: 'page', kind: 'pullRequests' }])
+  expect(requests).toHaveBeenCalledWith('p')
+})
+
+it('verwendet die Auswahl aus der Seitenleiste nur im passenden Projekt', async () => {
+  const { wrapper } = await setup()
+  const navigation = useProjectMapNavigation()
+  navigation.select('/b', 'feature:other')
+  await flushPromises()
+  expect(wrapper.find('.map-details').exists()).toBe(false)
+  navigation.select('/a', 'feature:design-studio')
+  await flushPromises()
+  expect(wrapper.get('[data-id="feature:design-studio"]').attributes('aria-pressed')).toBe('true')
+  expect(navigation.target).toBeUndefined()
 })
 
 it('merkt Liste, Übersicht und Zeitgrenze je Ordner und verwirft ungültige Werte', async () => {

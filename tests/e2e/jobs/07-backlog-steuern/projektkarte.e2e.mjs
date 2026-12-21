@@ -49,7 +49,7 @@ nordlicht(({ openProject }) => {
       await test.step('Lücke anzeigen und Dateien prüfen', async () => {
         await find('[data-id="alpha/03"]').click()
         await open.click()
-        await expect(find('.map-details')).toContainText('noch keine Funktion')
+        await expect(byRole('complementary', 'Drei')).toContainText('noch keine Funktion')
         expect(await readFile(spec, 'utf8')).toBe(feature)
         expect(await readFile(entry, 'utf8')).toBe(text)
       })

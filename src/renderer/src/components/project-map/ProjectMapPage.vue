@@ -68,33 +68,30 @@ async function openRequest(path: string) {
   return true
 }
 
-async function open(node: MapNode) {
+function openSession(path: string) {
+  const session = sessions.sessions?.find((s) => s.id === path)
+  if (session) actions.open(session)
+  else issue.value = 'mapUnavailable'
+}
+
+const destinations = {
+  feature: actions.openFeature,
+  ticket: actions.openTicket,
+  worktree: actions.openWorktree,
+  session: openSession,
+  pr: async (path: string) => {
+    if (!(await openRequest(path))) issue.value = 'mapUnavailable'
+  },
+  idea: (_path: string, node: MapNode) => showStudio(node)
+} satisfies Record<MapNode['stage'], (path: string, node: MapNode) => void | Promise<void>>
+
+function open(node: MapNode) {
   issue.value = undefined
-  const path = node.path
-  if (!path) {
+  if (!node.path) {
     issue.value = 'mapUnavailable'
     return
   }
-  switch (node.stage) {
-    case 'feature':
-      return actions.openFeature(path)
-    case 'ticket':
-      return actions.openTicket(path)
-    case 'worktree':
-      return actions.openWorktree(path)
-    case 'session': {
-      const session = sessions.sessions?.find((s) => s.id === path)
-      if (session) return actions.open(session)
-      break
-    }
-    case 'pr': {
-      if (await openRequest(path)) return
-      break
-    }
-    case 'idea':
-      return showStudio(node)
-  }
-  issue.value = 'mapUnavailable'
+  return destinations[node.stage](node.path, node)
 }
 </script>
 <template>
