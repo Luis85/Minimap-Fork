@@ -1,5 +1,57 @@
 /** Arbeitsstände (M15, Ticket 50): Rückfrage, wenn ein Entwurf beim Schließen nicht gesichert ist. */
 export const workContexts = {
+  prDraft: {
+    message: 'Was möchtest du erreichen?',
+    branch: 'Branch',
+    base: 'Basis',
+    details: 'Titel und Umfang',
+    title: 'Titel',
+    description: 'PR-Beschreibung',
+    tickets: 'Ticketpfade, kommagetrennt',
+    notes: 'Notizen für Vorlage',
+    template: 'Vorlage',
+    agent: 'Anbieter',
+    claude: 'Claude Code',
+    codex: 'Codex',
+    local: 'Lokaler Draft',
+    readOnly: 'Nur lesen',
+    planning: 'Übergreifend planen',
+    starting: 'Startet …',
+    send: 'Mit Kontext senden',
+    unavailable: 'Kein aktiver PR mit Arbeitskopie und Arbeitsstand.',
+    manual: 'Ohne PR anlegen',
+    withPr: 'Mit lokalem Draft starten',
+    changes: 'Änderungen',
+    noChanges: 'Keine Änderungen',
+    history: 'Historie',
+    all: 'Alle anzeigen',
+    loading: 'Lädt …',
+    dirty: 'Ungesicherte Änderungen',
+    target: 'Ziel',
+    empty: 'Noch keine Pull Requests',
+    errors: {
+      context: 'Arbeitsstand konnte nicht angelegt werden.',
+      create: 'Branch und Basis prüfen. Der Arbeitsstand bleibt erhalten.',
+      session: 'Session konnte nicht gestartet werden. Anbieter und Arbeitskopie prüfen.',
+      checkout: 'Keine passende Arbeitskopie verfügbar.',
+      unknown: 'Versand unklar. Bitte die geöffnete Session prüfen.',
+      conflict: 'Branch bereits belegt. Anderen Namen wählen.',
+      agent: 'Anbieter nicht verfügbar.'
+    },
+    templates: [
+      { title: 'Beschreiben', text: 'Beschreibe {{pr}} ({{branch}} → {{base}}).\n{{comments}}' },
+      { title: 'Prüfen', text: 'Prüfe {{pr}} ({{branch}} → {{base}}).\n{{comments}}' },
+      {
+        title: 'Feedback bearbeiten',
+        text: 'Bearbeite die Rückmeldungen zu {{pr}} ({{branch}} → {{base}}).\n{{comments}}'
+      },
+      {
+        title: 'Konflikte untersuchen',
+        text: 'Untersuche Konflikte für {{pr}} ({{branch}} → {{base}}).\n{{comments}}'
+      },
+      { title: 'Nachprüfen', text: 'Prüfe die Korrekturen für {{pr}} ({{branch}} → {{base}}).\n{{comments}}' }
+    ]
+  },
   draft: {
     leaveUnsaved: 'Entwurf zum Arbeitsstand nicht gesichert',
     leaveDetail: 'Die letzte bestätigte Fassung bleibt erhalten.',

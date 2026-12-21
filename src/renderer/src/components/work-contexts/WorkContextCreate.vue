@@ -17,6 +17,8 @@ import { ENTRY_LIMITS } from '../../../../shared/work-contexts/entries'
 import { LINK_LIMITS } from '../../../../shared/work-contexts/links'
 import { WORK_CONTEXT_LIMITS } from '../../../../shared/work-contexts/model'
 import { TEMPLATES, type TemplateId } from '../../../../shared/work-contexts/templates'
+import { usePluginStates } from '../../composables/use-plugin-states'
+import PrComposer from '../pull-requests/PrComposer.vue'
 import AppIcon from '../ui/AppIcon.vue'
 import ModalDialog from '../ui/ModalDialog.vue'
 
@@ -33,6 +35,8 @@ const template = ref<TemplateId>('feature')
 const goal = ref('')
 const reference = ref('')
 const words = computed(() => t.value.workContextStructure)
+const { running } = usePluginStates()
+const withPr = ref(false)
 const busy = ref(false)
 const failed = ref<string>()
 const link = computed(() => refFromInput(reference.value, board))
@@ -78,7 +82,13 @@ async function submit(): Promise<void> {
         <AppIcon name="close" />
       </button>
     </header>
-    <form @submit.prevent="submit">
+    <div v-if="running.has('pull-requests')" class="fields">
+      <button class="button" type="button" @click="withPr = !withPr">
+        {{ withPr ? t.workContexts.prDraft.manual : t.workContexts.prDraft.withPr }}
+      </button>
+      <PrComposer v-if="withPr" new-context @started="(id) => emit('created', id)" @cancel="emit('cancel')" />
+    </div>
+    <form v-if="!withPr" @submit.prevent="submit">
       <div class="fields">
         <label class="field">
           <span class="caption">{{ t.workContexts.name }}</span>
