@@ -11,6 +11,8 @@ const { join } = require('node:path')
 const [configFile, folder] = process.argv.slice(2)
 const callsFile = join(folder, 'calls.jsonl')
 const answersFile = join(folder, 'answers.jsonl')
+/** So lange wartet der Spieler auf eine Antwort eines Servers. */
+const REQUEST_TIMEOUT_MS = 30_000
 const log = (line) => appendFileSync(join(folder, 'agent.log'), `${new Date().toISOString()} ${line}\n`)
 
 /** Ein MCP-Server aus der Datei, mit Anfragen nach Nummer. */
@@ -53,10 +55,19 @@ function startServer(name, spec) {
     waiting.clear()
   })
   const send = (message) => child.stdin.write(`${JSON.stringify(message)}\n`)
+  // Ein Server, der schweigt, wird zur Antwort mit Grund statt zur stummen Zeitgrenze der Journey.
   const request = (method, params) =>
     new Promise((resolve) => {
       const id = ++next
-      waiting.set(id, resolve)
+      const timer = setTimeout(() => {
+        waiting.delete(id)
+        log(`${name}: keine Antwort auf ${method}`)
+        resolve({ error: { message: `timeout: ${method}` } })
+      }, REQUEST_TIMEOUT_MS)
+      waiting.set(id, (message) => {
+        clearTimeout(timer)
+        resolve(message)
+      })
       send({ jsonrpc: '2.0', id, method, params })
     })
   return { name, child, send, request }
