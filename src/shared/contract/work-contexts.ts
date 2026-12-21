@@ -103,7 +103,13 @@ export const workContexts = {
   list: request('work-contexts.list', { in: none, out: summaries, reads: true }),
   /** Legt einen Stand mit seiner ersten Revision an; dieselbe Vorgangs-ID legt nur einmal an. */
   create: request('work-contexts.create', {
-    in: v.object({ operationId: idSchema, title, entries, template: v.optional(templateSchema) }),
+    in: v.object({
+      operationId: idSchema,
+      title,
+      entries,
+      purpose: v.optional(v.literal('package')),
+      template: v.optional(templateSchema)
+    }),
     out: one
   }),
   /** Der bestätigte Inhalt mit offenen Konflikten. */
