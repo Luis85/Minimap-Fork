@@ -1,0 +1,30 @@
+/**
+ * Aufzeichnung des heutigen Texts (cli-aufrufe/14): Start einer Hintergrundsession `claude --bg`, die Argumente aus
+ * `newSessionArguments` (`shared/claude/claude-cli.ts`). Der Prompt steht hinter `--`, ein einzelnes Wort mit
+ * Leerzeichen, NUL entfernt. Aufgezeichnet wird die ganze Liste, weil der Prompt nur in ihr seine Form hat.
+ */
+import { it } from 'vitest'
+import { newSessionArguments, type StartInput } from '@src/shared/claude/claude-cli'
+import { expectGolden } from '@tests/unit/shared/prompts/golden'
+
+const start = (patch: Partial<StartInput>): string[] =>
+  newSessionArguments({ folder: '/projekt', model: 'sonnet', permissionMode: 'default', ...patch } as StartInput)
+
+it('Prompt aus mehreren Zeilen', () => {
+  expectGolden(
+    'claude-bg/text.en.json',
+    start({ name: 'Anmeldung', prompt: 'Lies zuerst CLAUDE.md.\nDann setze das Ticket um.' })
+  )
+})
+
+it('einzelnes Wort bekommt ein Leerzeichen', () => {
+  expectGolden('claude-bg/einzelwort.en.json', start({ prompt: 'update' }))
+})
+
+it('Text mit Strich am Anfang und NUL', () => {
+  expectGolden('claude-bg/strich-und-nul.en.json', start({ prompt: '--model opus\0 bitte' }))
+})
+
+it('ohne Prompt', () => {
+  expectGolden('claude-bg/ohne-prompt.en.json', start({ prompt: '  ' }))
+})

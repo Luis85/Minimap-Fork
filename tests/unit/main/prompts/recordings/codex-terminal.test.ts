@@ -1,0 +1,32 @@
+/**
+ * Aufzeichnung des heutigen Texts (cli-aufrufe/14): Codex-Terminal, die Argumente von `launch` aus `codexTerminal`
+ * (`adapters/codex/terminal.ts`): der Startprompt hinter `--`, ohne Einzelwortschutz.
+ */
+import { expect, it } from 'vitest'
+import { codexTerminal } from '@src/main/adapters/codex/terminal'
+import type { AbsolutePath } from '@src/shared/brands'
+import { expectGolden } from '@tests/unit/shared/prompts/golden'
+
+const terminal = codexTerminal(
+  () => ({ enabled: true }),
+  async () => ({ value: 'C:/Programme/codex/codex.exe' }),
+  () => ({})
+)
+
+async function args(prompt: string) {
+  const result = await terminal.launch('C:/code' as AbsolutePath, {}, prompt)
+  expect(result).toHaveProperty('value')
+  return 'value' in result ? result.value.args : undefined
+}
+
+it('Startprompt mit Zeilen und Schalter im Text', async () => {
+  expectGolden('codex-terminal/prompt.en.json', await args('Prüfe das Ticket.\n--model other'))
+})
+
+it('einzelnes Wort', async () => {
+  expectGolden('codex-terminal/einzelwort.en.json', await args('update'))
+})
+
+it('ohne Prompt', async () => {
+  expectGolden('codex-terminal/leer.en.json', await args(''))
+})
