@@ -38,7 +38,7 @@ import type { AppRouter } from '../sender'
 import { publish } from '../../page/publish'
 import type { Disposable } from '../../ports/disposable'
 import type { CopyNote, StartPhase } from '../../../shared/session-progress'
-import { environmentPathIn, reportSessionProgress } from './window'
+import { environmentPathIn, reportSessionProgress, windowStillIn } from './window'
 import { startCancels } from './start-cancels'
 import { manualReservation, type ManualCheckout } from './manual-reservation'
 
@@ -160,7 +160,7 @@ function manualStart(
     reserveManual: manualReservation(
       checkout,
       root,
-      () => !signal.aborted && !page.isClosed() && parts.registry.environmentOf(page)?.path === root,
+      () => !signal.aborted && windowStillIn(parts.registry, page, root),
       label
     )
   }
@@ -178,13 +178,7 @@ export function routeNewSession(router: AppRouter, dependencies: NewSessionRoute
     packageWorktree: async ({ title }, sender) => {
       const root = environmentPathOf(sender)
       const form = await dependencies.worktrees.form(root, {})
-      if (
-        form.unavailable ||
-        !form.base ||
-        sender.isClosed() ||
-        dependencies.registry.environmentOf(sender)?.path !== root
-      )
-        return { ok: false }
+      if (form.unavailable || !form.base || !windowStillIn(dependencies.registry, sender, root)) return { ok: false }
       const result = await dependencies.worktrees.create(root, {
         kind: 'new',
         base: form.base,
@@ -198,8 +192,7 @@ export function routeNewSession(router: AppRouter, dependencies: NewSessionRoute
     provision: async ({ worktree, providerId, requestId }, sender) => {
       const root = environmentPathOf(sender)
       const permitted = (path: string) =>
-        !sender.isClosed() &&
-        dependencies.registry.environmentOf(sender)?.path === root &&
+        windowStillIn(dependencies.registry, sender, root) &&
         path === worktree.expected.path &&
         !!dependencies.chatAllowed?.(root, path, providerId)
       if (!permitted(worktree.expected.path))
