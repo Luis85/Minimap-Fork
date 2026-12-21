@@ -1,11 +1,17 @@
 import { defineStore } from 'pinia'
 import { computed, reactive, ref, watch } from 'vue'
-import { areaRuns, DEFAULT_RIBBON_AREA, ribbonAreaOf, type RibbonArea } from '../../../shared/ribbon-areas'
+import {
+  areaRuns,
+  DEFAULT_RIBBON_AREA,
+  isRibbonArea,
+  ribbonAreaOf,
+  type RibbonArea
+} from '../../../shared/ribbon-areas'
 import { DEFAULT_WIDTH, drawerWidth, MAX_ABS_WIDTH, MIN_WIDTH, maxWidthFor, shownWidth } from '../frame/sidebar-width'
 import { useDomEvent } from '../composables/use-dom-event'
 import { followOnce } from '../composables/use-followers'
 import { usePluginStates } from '../composables/use-plugin-states'
-import { leftCollapsed, STUDIO_RIGHT_WIDTH, studioFoldsLeft } from '../frame/studio-layout'
+import { leftCollapsed, STUDIO_PAGE, STUDIO_RIGHT_WIDTH, studioFoldsLeft } from '../frame/studio-layout'
 import { useDrawerStore } from './drawer'
 import { usePluginRegisterStore } from './plugin-register'
 import { useSettingsStore } from './settings'
@@ -25,7 +31,7 @@ export const useSidebarStore = defineStore('sidebar', () => {
   const drawer = useDrawerStore()
   const view = useViewStore()
   const windowWidth = ref(window.innerWidth)
-  const inStudio = computed(() => view.page === 'studio')
+  const inStudio = computed(() => view.page === STUDIO_PAGE)
   /** Das Studio klappt die linke Seitenleiste für sich ein (design-studio/16, N6). */
   const studioFolds = computed(() => studioFoldsLeft(inStudio.value, windowWidth.value))
   /** Was der Nutzer dort gewählt hat; gilt nur, solange das Studio einklappt, und wird nie gespeichert. */
@@ -106,10 +112,15 @@ export const useSidebarStore = defineStore('sidebar', () => {
     return areaRuns(area, plugins.running.value, register.userAreas) ? area : DEFAULT_RIBBON_AREA
   }
 
-  /** Merkt den Bereich eines Ordners sofort, auch über einen Neustart. */
-  function setArea(folder: string, area: RibbonArea): void {
-    if (areas.value[folder] === area) return
-    settings.setEntry('sidebarTabs', folder, area)
+  /**
+   * Merkt den Bereich eines Ordners sofort, auch über einen Neustart. Der Kern nennt Bereiche einer Erweiterung nur
+   * beim Namen (erweiterungen/36): Gehört er zu keiner laufenden, bleibt alles, wie es ist, und es gibt `false`.
+   */
+  function setArea(folder: string, area: string): boolean {
+    if (!isRibbonArea(area, register.userAreas) || !areaRuns(area, plugins.running.value, register.userAreas))
+      return false
+    if (areas.value[folder] !== area) settings.setEntry('sidebarTabs', folder, area)
+    return true
   }
 
   /** Klappt das Ribbon auf Symbol und Beschriftung aus oder wieder ein und merkt es. */

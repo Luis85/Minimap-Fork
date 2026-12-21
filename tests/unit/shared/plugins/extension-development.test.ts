@@ -23,7 +23,7 @@ describe('Erweiterungs-Entwicklung als Kern-Erweiterung (erweiterungen/32)', () 
     expect(
       Object.values(extensionDevelopmentPlugin.contract.extensionDevelopment).map(({ channel }) => channel)
     ).toEqual(['extension-development.state', 'extension-development.choose-folder'])
-    expect(extensionDevelopmentPlugin.capabilities).toEqual(['trust-exemption'])
+    expect(extensionDevelopmentPlugin.capabilities).toEqual(['trust-exemption', 'session-tools'])
   })
 
   it('„Neue Erweiterung…“ öffnet die eigene Zeile in den Einstellungen; aus fehlt der Befehl', () => {
@@ -31,11 +31,13 @@ describe('Erweiterungs-Entwicklung als Kern-Erweiterung (erweiterungen/32)', () 
     expect(stoppedCommands(corePlugins, switchedOff(corePlugins, {}))).toContain('new-extension')
     const on = switchedOff(corePlugins, { 'extension-development': 'on' })
     expect(stoppedCommands(corePlugins, on)).not.toContain('new-extension')
-    expect(messagesFor('de').extensionDevelopment).toEqual({
+    // Die Texte des Abschnitts stehen seit erweiterungen/32 (Teil 2) im eigenen Katalog unter `section`.
+    expect(messagesFor('de').extensionDevelopment).toMatchObject({
       title: 'Erweiterungs-Entwicklung',
-      newExtension: 'Neue Erweiterung…'
+      newExtension: 'Neue Erweiterung…',
+      section: expect.objectContaining({ folder: 'Entwicklungsordner', id: 'Kennung' })
     })
-    expect(messagesFor('en').extensionDevelopment).toEqual({
+    expect(messagesFor('en').extensionDevelopment).toMatchObject({
       title: 'Extension development',
       newExtension: 'New extension…'
     })

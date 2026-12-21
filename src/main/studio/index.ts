@@ -10,6 +10,7 @@ export { createHandoffJournal } from './handoff-journal'
 export { createHandoffQueue } from './handoff-queue'
 export { createHandoffResults } from './handoff-results'
 export { createStudioTool, type StudioTool } from './tool'
+export { studioSessionTools } from './session-tools'
 export { createCheckApprovals, type CheckApprovals } from './check-approvals'
 export { ideaDesignSystem } from './idea-design-system'
 

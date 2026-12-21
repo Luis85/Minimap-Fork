@@ -79,7 +79,6 @@ export interface ShownPage {
 const PAGE_AREAS: Partial<Record<string, RibbonArea>> = {
   workflows: 'workflows',
   workContext: 'workContexts',
-  studio: 'studio',
   review: 'features',
   ...Object.fromEntries(pluginRibbonAreas.flatMap(({ id, page }) => (page ? [[page, id as RibbonArea]] : [])))
 }

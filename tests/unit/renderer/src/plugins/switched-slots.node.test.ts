@@ -35,16 +35,16 @@ describe('Behälter des Rahmens mit dem Schalter der Liste (erweiterungen/08)', 
       agents: useCapabilitiesStore().get('agent-directory') !== undefined
     })
     // Die Worktrees tragen ebenso bei (erweiterungen/08): eine Quelle; ihre Liste steht unter Arbeitsstände (M15, 74).
-    // Der Systemmonitor bringt nur seine Liste (systemmonitor/04). Git (architecture/130, fest) trägt den Eintrag der
+    // Der Systemmonitor bringt nur seine Liste (systemmonitor/04), das Studio Liste und Zähler (erweiterungen/36). Git (architecture/130, fest) trägt den Eintrag der
     // Fußzeile bei.
     const on = {
-      followers: ['inbox'],
+      followers: ['design-studio', 'inbox'],
       sources: 2,
       status: 2,
       // Die Inbox hat seit app-rahmen/87 ihre eigene Gruppe der Einstellungen statt eines Verweises.
       stdio: 1,
-      lists: ['monitor', 'inbox'],
-      counts: ['inbox'],
+      lists: ['studio', 'monitor', 'inbox'],
+      counts: ['studio', 'inbox'],
       overview: 1,
       agents: true
     }
@@ -53,12 +53,12 @@ describe('Behälter des Rahmens mit dem Schalter der Liste (erweiterungen/08)', 
     usePluginStates().setEnabled('inbox', false)
     await nextTick()
     expect(filled()).toEqual({
-      followers: [],
+      followers: ['design-studio'],
       sources: 1,
       status: 1,
       stdio: 0,
-      lists: ['monitor'],
-      counts: [],
+      lists: ['studio', 'monitor'],
+      counts: ['studio'],
       overview: 0,
       agents: false
     })

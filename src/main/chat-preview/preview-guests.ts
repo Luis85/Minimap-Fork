@@ -304,3 +304,6 @@ export function previewGuests(parts: GuestParts) {
     }
   }
 }
+
+/** Die Gäste des Kerns, wie der Zusammenbau und das Studio sie sehen (erweiterungen/36). */
+export type PreviewGuests = ReturnType<typeof previewGuests>

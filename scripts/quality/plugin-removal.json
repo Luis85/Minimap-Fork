@@ -10,6 +10,15 @@
       "tests/unit/renderer/src/plugins/git.node.test.ts"
     ]
   },
+  "design-studio": {
+    "files": [
+      "src/shared/plugins/design-studio/**",
+      "src/main/ipc/plugins/design-studio/**",
+      "src/renderer/src/plugins/design-studio/**",
+      "tests/unit/shared/plugins/design-studio.test.ts",
+      "tests/unit/main/ipc/plugins/design-studio.test.ts"
+    ]
+  },
   "system-monitor": {
     "files": [
       "src/shared/plugins/system-monitor/**",
@@ -391,6 +400,7 @@
       "tests/unit/main/ipc/plugins/extension-development/**",
       "tests/unit/main/ipc/plugins/autoren-weg.test.ts",
       "tests/unit/renderer/src/stores/extension-development.node.test.ts",
+      "tests/unit/renderer/src/plugins/extension-development/**",
       "tests/unit/renderer/src/components/extensions/ExtensionDevelopmentSection.test.ts",
       "tests/web/plugins/extension-development.ts"
     ],

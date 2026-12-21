@@ -53,6 +53,7 @@ interface RendererPlugin<P extends Plugin = Plugin> {
   /**
    * Je Ribbon-Bereich der Erweiterung seine Liste in der Seitenleiste (erweiterungen/18), unter der Kopfzeile mit
    * dem Namen aus den Daten (`SidePanel.vue`). Die Komponente bietet `focusList()` für „Gehe zu“ und die Schublade.
+   * Gleich geladen (die Komponente) oder erst beim Zeigen (`{ load }` wie eine Seite, das Studio, erweiterungen/36).
    */
   readonly sidebarLists?: { readonly [K in AreasOf<P>]?: object }
   /**

@@ -16,7 +16,7 @@ import {
 import { event, none, nothing, request, schemaOf } from './define'
 import { sessionId } from './values'
 
-const stateSchema = schemaOf<CheckTabState | null>()(
+export const checkTabStateSchema = schemaOf<CheckTabState | null>()(
   v.nullable(
     v.object({
       session: v.string(),
@@ -33,8 +33,8 @@ export type ApproveResult = { ok: true } | Refused<ApproveReason>
 
 export const studioCheck = {
   /** Der Stand dieses Fensters; danach kommt jede Änderung über `changed`. */
-  show: request('studio-check.show', { in: none, out: stateSchema, reads: true }),
-  changed: event('studio-check.changed', stateSchema, { role: 'state' }),
+  show: request('studio-check.show', { in: none, out: checkTabStateSchema, reads: true }),
+  changed: event('studio-check.changed', checkTabStateSchema, { role: 'state' }),
   /** „Freigeben“: der Prüftab `tabId` dieses Fensters für die Session, höchstens 15 Minuten. */
   approve: request('studio-check.approve', {
     in: v.object({ session: sessionId, tabId: tabIdSchema, scope: checkScopeSchema }),

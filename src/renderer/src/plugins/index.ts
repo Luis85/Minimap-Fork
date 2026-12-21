@@ -15,6 +15,7 @@ import { usePluginSlotsStore } from '../stores/plugin-slots'
 import { useViewStore } from '../stores/view'
 import { canvasRenderer } from './canvas'
 import { slotsByPlugin, type PageLoader, type RendererPartsById } from './define'
+import { designStudioRenderer } from './design-studio'
 import { extensionDevelopmentRenderer } from './extension-development'
 import { gitRenderer } from './git'
 import { inboxRenderer } from './inbox'
@@ -28,7 +29,8 @@ export const rendererPlugins = {
   inbox: inboxRenderer,
   canvas: canvasRenderer,
   worktrees: worktreesRenderer,
-  'extension-development': extensionDevelopmentRenderer
+  'extension-development': extensionDevelopmentRenderer,
+  'design-studio': designStudioRenderer
 } as const satisfies RendererPartsById<CorePlugins>
 
 /** Die Renderer-Teile in der Folge von `corePlugins`: Wer die Folge liest (Behälter, „die erste gewinnt“), liest sie hier. */

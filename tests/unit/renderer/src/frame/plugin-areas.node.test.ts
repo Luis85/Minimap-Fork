@@ -34,9 +34,7 @@ const sources: CountSources = {
   sessions: [],
   features: 0,
   runs: 0,
-  panes: 0,
-  prototypes: 0,
-  openNotes: 0
+  panes: 0
 }
 
 describe('Ribbon-Bereich einer Erweiterung in der Oberfläche (erweiterungen/18)', () => {

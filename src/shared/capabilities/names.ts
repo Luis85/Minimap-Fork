@@ -11,7 +11,9 @@ export const CAPABILITY_NAMES = [
   'agent-directory',
   'worktree-view',
   'review-threads',
-  'trust-exemption'
+  'trust-exemption',
+  'session-tools',
+  'visual-check'
 ] as const
 
 export type CapabilityName = (typeof CAPABILITY_NAMES)[number]
@@ -30,7 +32,12 @@ export const OFFERED_BY = {
   // Nur Kern, obwohl die Haupt-Seite asynchron ist (erweiterungen/27, Entscheidung 5; erweiterungen/35, Entscheidung 3).
   'review-threads': 'core',
   // Für immer nur Kern: Eine Nutzer-Erweiterung, die die Vertrauensfrage aufheben könnte, höbe Q7 auf (erweiterungen/32).
-  'trust-exemption': 'core'
+  'trust-exemption': 'core',
+  // Vorerst nur Kern: Keine Nutzer-Erweiterung gibt Sessions einen MCP-Server; eine Öffnung ist eine eigene
+  // Entscheidung (Q35/Q36, erweiterungen/32, Entscheidung 7).
+  'session-tools': 'core',
+  // Die Prüfspalte fragt den Prüftab (erweiterungen/36, Entscheidung 3); heute bietet ihn das Design-Studio an.
+  'visual-check': 'any'
 } as const satisfies Readonly<Record<CapabilityName, 'any' | 'core'>>
 
 /**
@@ -43,7 +50,9 @@ export const CAPABILITY_SIDES = {
   'agent-directory': ['renderer'],
   'worktree-view': ['renderer'],
   'review-threads': ['main', 'renderer'],
-  'trust-exemption': ['main']
+  'trust-exemption': ['main'],
+  'session-tools': ['main'],
+  'visual-check': ['renderer']
 } as const satisfies Readonly<Record<CapabilityName, readonly ('main' | 'renderer')[]>>
 
 export const isCapabilityName = (name: string): name is CapabilityName =>

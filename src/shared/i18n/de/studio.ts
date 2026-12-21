@@ -11,6 +11,12 @@ import type { ApprovalEnd, ApproveReason, CHECK_OFF_REASONS, CheckScope } from '
 
 export const studio = {
   designSystems,
+  /** Name der Kern-Erweiterung in der Liste der Erweiterungen (erweiterungen/36). */
+  title: 'Design-Studio',
+  /** Name des Ribbon-Bereichs, seiner Kopfzeile und unter „Gehe zu“ (erweiterungen/36). */
+  area: 'Studio',
+  /** Esc im Studio (`studio-escape`, design-studio/09); in der Übersicht der Kürzel mit „Studio“ (`area`). */
+  leaveMode: 'Markieren beenden',
   heading: 'Prototypen',
   add: 'Prototyp hinzufügen',
   empty: 'Keine Prototypen',
@@ -155,6 +161,11 @@ export const studio = {
   },
   /** Auftrag und Zustellung an eine Terminal-Session (design-studio/17, Q10, N2, N5). */
   handoff: {
+    /** Rückfrage vor dem Beenden oder Abschalten (erweiterungen/36): Aufträge, die warten oder gerade getippt werden. */
+    closing: (count: number) =>
+      count === 1
+        ? '1 Auftrag des Studios wird nicht zugestellt.'
+        : `${count} Aufträge des Studios werden nicht zugestellt.`,
     create: 'Auftrag erstellen …',
     heading: 'Auftrag',
     back: 'Zurück zur Liste',

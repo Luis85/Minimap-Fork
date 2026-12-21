@@ -6,6 +6,7 @@
  */
 import { canvasPlugin } from './canvas'
 import { checkedPlugins, type Plugin } from './define'
+import { designStudioPlugin } from './design-studio'
 import { extensionDevelopmentPlugin } from './extension-development'
 import { gitPlugin } from './git'
 import { inboxPlugin } from './inbox'
@@ -14,6 +15,8 @@ import { worktreesPlugin } from './worktrees'
 
 export const corePlugins = checkedPlugins([
   gitPlugin,
+  // Vor dem Systemmonitor: Beide Bereiche stehen ohne `before` am Ende des Ribbons, das Studio wie früher zuerst.
+  designStudioPlugin,
   systemMonitorPlugin,
   inboxPlugin,
   canvasPlugin,

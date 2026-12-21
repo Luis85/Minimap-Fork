@@ -5,8 +5,8 @@ import type { NativeExtensions } from '../../ports/native-extensions'
  */
 import { pathPlatformFor } from '../../../shared/path-containment'
 import type { AppFiles, SystemHost } from '../../host'
-import type { GuestTabs, ChatPreview } from '../../chat-preview'
-import type { CheckApprovals, StudioTool } from '../../studio'
+import type { ChatPreview, PreviewGuests } from '../../chat-preview'
+import type { StudioToolCalls } from '../../ports/local-tools'
 import type { ExplorerWatch, FileSearch, PreviewWatch, TextSearches } from '../../explorer'
 import type { ClaudeReady, ClaudeStatusKeeper, ProviderStatusKeeper } from '../../claude-check'
 import type { AppLanguage } from '../../i18n'
@@ -46,9 +46,10 @@ import { routeCosts } from './costs'
 import { disposeAll } from '../../lifecycle'
 import { orderedMainPlugins, type PluginPorts } from '../plugins'
 import type { Capabilities } from '../plugins/capabilities'
+import type { SessionToolsRegister } from '../../sessions'
 import type { GitInternals } from '../plugins/git/service'
 import type { PluginContributions } from '../plugins/contributions'
-import type { ExtensionTools } from '../plugins/extension-tools'
+import type { ExtensionToolAnswers } from '../plugins/extension-tool-answers'
 import type { CoreApiClient } from '../plugins/core-context'
 import { pluginEventCatalog } from '../plugins/plugin-events'
 import { switchMainPlugins } from '../plugins/switch'
@@ -73,7 +74,7 @@ import { routeMcpEndpoint } from './mcp-endpoint'
 import { routeEnvironmentFile } from './environment-file'
 import { routeMcpProject } from './mcp-project'
 import { routeSetup } from './setup'
-import { routeStudioAreas } from './studio-areas'
+import { routeBrowser } from './browser'
 import { routeShell } from './shell'
 import { routePersonas } from './personas'
 import { routeResearchPool } from './research-pool'
@@ -208,25 +209,32 @@ export interface RouteDependencies extends ImportSources {
   tray: { available(): boolean; refresh(): void }
   /** Die Wächter des Autopilots je Ordner (always-on-agents/04). */
   autopilot: Autopilot
-  /** Die Browser-Tabs des Studios (design-studio/09). */
-  browser: GuestTabs
-  /** Das Studio-Werkzeug `report_result` (design-studio/24) mit den Prüftab-Freigaben (design-studio/20). */
-  studioTool: StudioTool & { checks: Pick<CheckApprovals, 'state' | 'approve' | 'revoke'> }
+  /** Die Gäste des Kerns (erweiterungen/30): Browser-Tabs der Chat-Vorschau; das Studio meldet sich an (36). */
+  guests: Pick<PreviewGuests, 'register' | 'studio' | 'isChat'>
+  /** Minimaps eigene Werkzeuge für Ollama: Das Studio bietet seines an, solange es läuft (erweiterungen/36). */
+  localTools: { offerStudio(calls: StudioToolCalls): Disposable }
   /** Die Arbeitsstände je Projekt (M15, Ticket 49). */
   workContexts: WorkContexts
   /** Der optionale lokale MCP-Zugang der Arbeitsstände (M15, Ticket 69). */
   workContextMcp: McpAccess
   /**
-   * Der Werkzeugsatz „extensions“ für Sessions, die eine Erweiterung bauen (erweiterungen/17); `events_since` liest
-   * mit dem Katalog zur Laufzeit nach (architecture/126).
+   * Die Regeln der Antworten der Werkzeuge „extensions“ (erweiterungen/17, 32); `events_since` liest mit dem Katalog
+   * zur Laufzeit nach (architecture/126). Grants und Pipe gehören der Erweiterungs-Entwicklung.
    */
-  extensionTools?: Pick<ExtensionTools, 'start'> & Partial<Pick<ExtensionTools, 'connectEvents'>>
+  extensionToolAnswers: Pick<ExtensionToolAnswers, 'answer' | 'folderOf' | 'keyOf' | 'connectEvents'>
+  /** Ob die App gerade endet (`quitFlow`). */
+  quitting(): boolean
   /** Die Ports, die nur Erweiterungen brauchen (`AppParts.pluginPorts`, erweiterungen/05). */
   ports: PluginPorts
   /** Der Behälter für die Beiträge der Erweiterungen zu Diensten des Kerns (erweiterungen/05). */
   contributions?: Pick<PluginContributions, 'add' | 'runningWorkOf' | 'ownSessions'>
   /** Die Fähigkeiten des Kerns mit ihren Anbietern (erweiterungen/26), etwa die Zustellung für den Workflow. */
-  capabilities?: Pick<Capabilities, 'add' | 'get'>
+  capabilities?: Pick<Capabilities, 'add' | 'get' | 'all'>
+  /**
+   * Die Anbieter von Werkzeugsätzen für Sessions (`session-tools`, erweiterungen/32 und 36), aus dem Register der
+   * Fähigkeiten. Start, Inbox und Autopilot lesen nur diese.
+   */
+  sessionTools: SessionToolsRegister
 }
 
 /** Meldet alle Routen an. Der Abbau meldet sie wieder ab (architecture/64). */
@@ -288,7 +296,7 @@ export function routeAll(router: AppRouter, parts: RouteDependencies): Disposabl
   // Ereignisse der Kern-Erweiterungen gehören zum Katalog, solange sie laufen (architecture/123).
   const pluginEvents = pluginEventCatalog(plugins.running)
   // `events_since` für Agenten liest mit demselben Katalog (architecture/126).
-  parts.extensionTools?.connectEvents?.((cursor, keep) =>
+  parts.extensionToolAnswers.connectEvents((cursor, keep) =>
     parts.eventJournal.since(cursor, (event) => accepted(event) && keep(event))
   )
   const lease: Terminals['withBackgroundLease'] = (id, work) => terminals.withBackgroundLease(id, work)
@@ -432,13 +440,8 @@ export function routeAll(router: AppRouter, parts: RouteDependencies): Disposabl
         scopes,
         log
       }),
-      ...routeStudioAreas(router, {
-        ...parts,
-        sessions: list,
-        platform: pathPlatformFor(platform.id),
-        scopeOf,
-        dialog: system.dialog
-      })
+      // Der Bereich `browser.*` bleibt Kern: Die Chat-Vorschau nutzt ihn ohne Studio (erweiterungen/30).
+      routeBrowser(router, parts.guests.studio, registry)
     ],
     log
   )

@@ -5,13 +5,16 @@
  * Erweiterung im Entwicklungsordner (Marke `development`).
  */
 import { flushPromises } from '@vue/test-utils'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { contract } from '@src/shared/contract'
 import { mountWithApp } from '@tests/unit/mount'
 import ExtensionDevelopmentSection from '@src/renderer/src/components/extensions/ExtensionDevelopmentSection.vue'
 import SettingsExtensions from '@src/renderer/src/components/extensions/SettingsExtensions.vue'
 import type { ExtensionEntry } from '@src/renderer/src/extensions/extension-view'
 import { useDialogsStore } from '@src/renderer/src/stores/dialogs'
+import { mergeSlots } from '@src/renderer/src/frame/plugin-slots'
+import { usePluginSlotsStore } from '@src/renderer/src/stores/plugin-slots'
+import { useSettingsStore } from '@src/renderer/src/stores/settings'
 
 const folder = '/home/ada/code/kosten/.minimap/extensions/kosten'
 
@@ -82,4 +85,37 @@ describe('Abschnitt der Erweiterungs-Entwicklung (erweiterungen/32)', () => {
     expect(wrapper.emitted('reload')).toEqual([['kosten']])
     wrapper.unmount()
   })
+
+  it.each([false, true])(
+    'der Befehl „Neue Erweiterung…“ klappt die eigene Zeile auf und fokussiert den Abschnitt, auch im abgesicherten Start (%s)',
+    async (safeMode) => {
+      const own: ExtensionEntry = {
+        id: 'extension-development',
+        name: { en: 'Extension development' },
+        origin: 'core',
+        state: { kind: 'on' },
+        parts: 'renderer'
+      }
+      const mounted = mountWithApp(SettingsExtensions, {
+        props: { entries: [own], origins: ['core'], safeMode },
+        attach: true
+      })
+      mounted.api.answer(contract.extensionDevelopment.state, () => ({ here: true }))
+      // Standardmäßig aus: Der Abschnitt läuft erst, wenn die Erweiterung an ist (erweiterungen/37).
+      useSettingsStore().set('pluginSwitches', { 'extension-development': 'on' })
+      usePluginSlotsStore().parts = [
+        {
+          id: 'extension-development',
+          slots: { ...mergeSlots([]), settingsSections: { 'extension-development': ExtensionDevelopmentSection } },
+          capabilities: {}
+        }
+      ]
+      // Wie `openExtension` im Store der Seite nach dem Befehl (erweiterungen/32).
+      await mounted.wrapper.setProps({ expand: { id: 'extension-development' } })
+      await vi.waitFor(() => expect(document.activeElement?.closest('.extension-settings-block')).not.toBeNull())
+      const row = mounted.wrapper.get('[data-extension="extension-development"] button[aria-expanded]')
+      expect(row.attributes('aria-expanded')).toBe('true')
+      mounted.wrapper.unmount()
+    }
+  )
 })

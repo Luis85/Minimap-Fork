@@ -38,9 +38,8 @@ const workflowItem = (view: HeadingView): boolean => !!(view.run || view.definit
 /**
  * Je Bereich mit Übersicht, wann sie steht und wann ein Eintrag offen ist; Sessions ist der
  * Abschnitt im Workspace mit dem Raster „Alle Sessions“. Workspace (die
- * Felder sind schon die Seite), Dateien fehlt: Sein Name bleibt Text. Studio
- * bekommt den Pfeil erst mit einer
- * Übersicht ohne gewählten Prototyp (Spec, Offen).
+ * Felder sind schon die Seite), Dateien fehlt: Sein Name bleibt Text. Ein Bereich einer
+ * Erweiterung (Inbox, Studio) folgt seiner Seite (`headingLink`).
  */
 const RULES: Partial<Record<HeadingArea, (view: HeadingView) => HeadingLink>> = {
   sessions: (view) => ({ current: view.kind === 'grid', back: view.sessionOpen }),
@@ -52,7 +51,6 @@ const RULES: Partial<Record<HeadingArea, (view: HeadingView) => HeadingLink>> = 
     const here = view.kind === 'workflows'
     return { current: here && !workflowItem(view), back: here && workflowItem(view) }
   },
-  studio: (view) => ({ current: view.kind === 'studio', back: false }),
   workContexts: (view) => {
     const here = view.kind === 'workContext'
     return { current: here && !view.id, back: here && !!view.id }

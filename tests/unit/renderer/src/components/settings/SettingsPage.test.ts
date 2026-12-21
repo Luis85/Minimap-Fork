@@ -131,6 +131,8 @@ describe('Seite Einstellungen: ein Abschnitt zur Zeit (app-rahmen/84, Entscheidu
         'extension-worktrees',
         // Seit erweiterungen/32 eine Kern-Erweiterung mit Schalter statt des Kästchens „Entwicklermodus“.
         'extension-extension-development',
+        // Seit erweiterungen/36 eine Kern-Erweiterung mit Schalter, frisch an.
+        'extension-design-studio',
         'mcp-with-app',
         'mcp-port',
         'mcp-server-extensions',

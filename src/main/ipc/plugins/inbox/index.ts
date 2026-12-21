@@ -38,7 +38,7 @@ import type { OpenInboxJournal } from '../../../ports/inbox-journal'
 import type { Logger } from '../../../ports/logger'
 import type { WindowRegistry } from '../../../ports/window-registry'
 import type { ProviderPolicy, ProviderRegistry } from '../../../providers'
-import type { Sessions } from '../../../sessions'
+import { wakeSessionTools, type Sessions, type SessionToolsRegister } from '../../../sessions'
 import type { Terminals } from '../../../terminal'
 import { routeInbox } from '../../routes/inbox'
 import { routeInboxAccess } from '../../routes/inbox-access'
@@ -77,8 +77,8 @@ interface InboxCore {
   providers: ProviderRegistry
   platform: Pick<HostPlatform, 'id'>
   terminals: Pick<Terminals, 'isAttached' | 'withBackgroundLease'>
-  /** Vor dem Fortsetzen einer gestoppten Session: neues Token für das Studio-Werkzeug (design-studio/24). */
-  studioTool: { wake(session: SessionId): Promise<void> }
+  /** Vor dem Fortsetzen einer gestoppten Session: die Werkzeugsätze auffrischen, etwa das Token des Studios (36). */
+  sessionTools: SessionToolsRegister
   list: Sessions
   registry: WindowRegistry
   scopes: Pick<ConnectionScopes, 'scopeOf'>
@@ -166,7 +166,7 @@ function provideInbox(core: InboxCore, scope: PluginScope<typeof inboxPlugin>) {
       ...core,
       data: core.appData,
       platform: core.platform.id,
-      wake: (id) => core.studioTool.wake(id),
+      wake: (id) => wakeSessionTools(core.sessionTools, id),
       host: core.ports.inboxHost?.(file),
       notify: core.ports.systemNotice && inboxNotice(core.ports.systemNotice),
       focused: () => {

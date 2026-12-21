@@ -20,7 +20,6 @@ import type { PluginPorts } from '../ipc/plugins'
 import type { AppTray } from '../ports/app-tray'
 import type { AppCommands, MenuHost } from '../ports/menu-host'
 import type { NativeIndex } from '../ports/native-index'
-import type { StudioAppParts } from './studio-parts'
 import type { ExtensionHostAppParts } from './extension-host-parts'
 import type { CoreConnectionIpc } from '../adapters/electron/core-connection'
 import type { McpEndpointHostParts } from './mcp-endpoint-parts'
@@ -49,7 +48,7 @@ import type { AbsolutePath } from '../../shared/brands'
 import type { EndpointVariables } from '../mcp-endpoint'
 
 /** Was der Hauptprozess von außen bekommt. */
-export interface AppParts extends StudioAppParts {
+export interface AppParts {
   /** Die Gastseiten der Chat-Vorschau und der Browser-Tabs (Port `BrowserHost`, design-studio/09, erweiterungen/30). */
   browserHost(log: Pick<Logger, 'error'>, consoleLine?: (tabId: string, line: string) => void): BrowserHost
   autopilotLocks?(directory: string): AutopilotLocks

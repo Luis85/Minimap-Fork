@@ -37,9 +37,6 @@ export interface CountSources {
   runs: number
   /** Felder der Anordnung. */
   panes: number
-  prototypes: number
-  /** Offene Rückmeldungen über alle Prototypen. */
-  openNotes: number
   /** Je Ribbon-Bereich einer Erweiterung sein Zähler (erweiterungen/18). */
   plugins?: Readonly<Record<string, PluginAreaCount>>
 }
@@ -109,8 +106,7 @@ export function areaCounts(sources: CountSources): AreaCounts {
     ...Object.fromEntries(Object.entries(sources.plugins ?? {}).map(([area, count]) => [area, pluginCount(count)])),
     workspace: workspaceCount(sources),
     features: featureCount(sources),
-    workflows: sources.runs ? running(sources.runs) : undefined,
-    studio: sources.openNotes ? word(m().studio.openNotes(sources.openNotes)) : plain(sources.prototypes)
+    workflows: sources.runs ? running(sources.runs) : undefined
   }
 }
 

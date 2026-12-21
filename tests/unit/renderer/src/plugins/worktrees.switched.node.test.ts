@@ -28,12 +28,13 @@ describe('Worktrees mit dem Schalter der Liste (erweiterungen/08, nur die Verwal
       // Die Ansicht kommt über die Fähigkeit `worktree-view` (erweiterungen/26).
       view: useCapabilitiesStore().get('worktree-view') !== undefined
     })
-    const on = { sources: 2, dialogs: 1, hints: 1, view: true }
+    // Ein Hinweis am Ticket und die Dialoge kommen vom Studio („Im Studio öffnen“, erweiterungen/36).
+    const on = { sources: 2, dialogs: 2, hints: 2, view: true }
     expect(filled()).toEqual(on)
 
     usePluginStates().setEnabled('worktrees', false)
     await nextTick()
-    expect(filled()).toEqual({ sources: 1, dialogs: 0, hints: 0, view: false })
+    expect(filled()).toEqual({ sources: 1, dialogs: 1, hints: 1, view: false })
 
     usePluginStates().setEnabled('worktrees', true)
     await nextTick()

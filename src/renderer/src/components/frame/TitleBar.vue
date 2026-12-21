@@ -182,7 +182,9 @@ if (!mac) {
       <span class="space"></span>
       <!-- Hinweis und Dialog „Projekt einrichten …“ (setup-onboarding/01). -->
       <ProjectSetup :environment-name="environment.name" />
+      <!-- Das Interview steht auf der Seite des Studios: ohne Studio kein Knopf (erweiterungen/36). -->
       <button
+        v-if="interviews.available"
         type="button"
         class="bar-button"
         data-ideate-global

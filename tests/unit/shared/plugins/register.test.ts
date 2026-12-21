@@ -73,6 +73,16 @@ describe('registerPlugins (erweiterungen/25)', () => {
     expect(register.plugins.map(({ id }) => id)).toEqual(['kern-probe', 'andere'])
   })
 
+  it.each(['trust-exemption', 'session-tools'])(
+    'eine Nutzer-Erweiterung mit %s: invalid-manifest, auch wenn ein Beschreiber sie trägt (erweiterungen/32)',
+    (name) => {
+      const bote = { ...userProbe(probeManifest('bote')), capabilities: [name] }
+      const register = registerPlugins([dotted], [bote, andere])
+      expect(register.failed).toEqual(new Map([['bote', 'invalid-manifest']]))
+      expect(register.plugins.map(({ id }) => id)).toEqual(['kern-probe', 'andere'])
+    }
+  )
+
   it('eine Nutzer-Erweiterung mit message-delivery steht im Register (erweiterungen/35)', () => {
     const register = registerPlugins([dotted], [userProbe(mitHauptFaehigkeit), andere])
     expect(register.failed).toEqual(new Map())

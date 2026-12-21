@@ -10,7 +10,7 @@
  */
 import { computed, nextTick, useId, useTemplateRef, watch } from 'vue'
 import { menuEntries } from '../../../../shared/commands'
-import { studioAddCommands, studioMenuCommands } from '../../../../shared/studio-menu-commands'
+import { studioAddCommands, studioMenuCommands } from '../../../../shared/studio/menu-commands'
 import { api } from '../../app/api'
 import { useInterviewsStore } from '../../stores/interviews'
 import { useMessages } from '../../composables/use-i18n'

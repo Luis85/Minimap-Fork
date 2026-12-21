@@ -27,6 +27,7 @@ import { composeMcpEndpoint } from './mcp-endpoint-parts'
 import { messages } from '../../shared/i18n/current'
 import * as chats from './native-lifecycle'
 import { wireSessions } from './session-wiring'
+import { localToolsOf } from './offered'
 import { composeProviders, automaticTurns, composeStartupStatus, registeredChat } from './provider-registry'
 import { createLayoutStore, createLeave, createRightSidebarStore, createWorkspaceLibrary } from '../windows'
 import type { AppShell, AppShellEvents } from '../ports/app-shell'
@@ -46,7 +47,6 @@ import { fromAppWindow, type AppIpcEvent } from '../ipc/sender'
 import { messageFailedNotice } from '../page/window-notice'
 import type { WindowConnection } from '../ports/connection'
 import { createGuests } from './guest-parts'
-import { createAppStudio } from './studio-parts'
 import { createConnectionScopes } from '../page/connection-scope'
 import { createEvents } from '../page/event-sink'
 import { createImageResources } from '../page/image-resources'
@@ -79,7 +79,7 @@ function build(parts: AppParts, shell: AppShell<AppIpcEvent>, failure: StartFail
     events
   }))
   // Minimaps eigene Werkzeuge für Ollama entstehen weiter unten; erst ein Lauf fragt sie (ollama-integration/10).
-  const localTools = () => ({ extensions: hosted.inProcess, studio: studio.studioTool.inProcess })
+  const { localTools, offers } = localToolsOf(() => hosted.inProcess)
   const loggedParts = logged(log, mcpEndpoint.environment, appFiles, () => settings, localTools)
   const { dialog, shell: systemShell, clipboard } = loggedParts
   failure.report = (reason) =>
@@ -105,11 +105,8 @@ function build(parts: AppParts, shell: AppShell<AppIpcEvent>, failure: StartFail
   // Das Journal (erweiterungen/15) ist ein weiterer Ausgang des Sinks; es schreibt unter `userData/events`.
   const eventJournal = own(parts.eventJournal(appFiles.file('events'), log.error))
   const { events, ownEvents, liveEvents, localEvents } = createEvents(scopeOf, log.error, eventJournal)
-  // Sessions und Fenster entstehen weiter unten; die Quellen fragen sie erst beim Öffnen (design-studio/11).
-  const later = () => ({ sessions, registry })
   // Die Gäste gehören dem Kern (erweiterungen/30): Die Chat-Vorschau läuft ohne Studio, das Studio meldet sich an.
   const guests = own(createGuests({ parts, watcher, log, appData, scopeOf }))
-  const studio = createAppStudio({ own, parts, appFiles, files, log, appData, scopeOf, platform, cli, guests }, later)
   // Die Terminals und der Zugang zu den Sessions: ein Zustand für alle Fenster (sessions/48).
   const terminals = createTerminals({
     ownership,
@@ -223,7 +220,7 @@ function build(parts: AppParts, shell: AppShell<AppIpcEvent>, failure: StartFail
       onFocus: (listener) => shell.on('browser-window-focus', listener),
       log
     },
-    { files, dialog, scopeOf, wake: studio.studioTool.wake, directTerminalOf: session.directTerminalOf }
+    { files, dialog, scopeOf, sessionTools: capabilities, directTerminalOf: session.directTerminalOf }
   )
   own(sessions)
   const chat = registeredChat(providers, nativeProvider.id, policy.allows)
@@ -376,7 +373,9 @@ function build(parts: AppParts, shell: AppShell<AppIpcEvent>, failure: StartFail
       ports: parts.pluginPorts,
       contributions,
       capabilities,
-      ...studio
+      sessionTools: capabilities,
+      guests,
+      localTools: offers
     }
     own(routeAll(router, withWorkflowActors(dependencies, setupShell, gitFiles, parts.workflowHttp)))
     hosted.start()

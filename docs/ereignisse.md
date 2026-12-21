@@ -89,6 +89,10 @@ Jedes Ereignis geht an jede dieser Arten von Verbindungen: window, extension-hos
 
 Keine Ereignisse.
 
+### `design-studio`
+
+Keine Ereignisse.
+
 <!-- Ende des Katalogs -->
 
 ## Woher jedes Ereignis kommt

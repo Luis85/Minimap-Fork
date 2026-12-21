@@ -6,4 +6,4 @@ export { createGuestTabs, type GuestTabs } from './guest-tabs'
 export { createSourceResolver } from './sources'
 export { createChatPreview, type ChatPreview } from './chat-preview'
 
-export { previewGuests, type GuestParts } from './preview-guests'
+export { previewGuests, type GuestParts, type PreviewGuests } from './preview-guests'

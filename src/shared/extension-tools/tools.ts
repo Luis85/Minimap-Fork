@@ -9,12 +9,11 @@
  * `extension_status` und `events_since` (architecture/126, nur zum Lesen) fragen über das Gateway den Kern.
  */
 import * as v from 'valibot'
-import type { AbsolutePath } from '../brands'
 import { cliName } from '../contract/values'
 import { eventsSinceInput } from './events-since'
 
 /** Der Name des MCP-Servers in der Konfiguration und im Werkzeugnamen. */
-const EXTENSION_TOOLS_SERVER = 'extensions'
+export const EXTENSION_TOOLS_SERVER = 'extensions'
 
 export const EXTENSION_TOOL_NAMES = [
   'scaffold_extension',
@@ -72,8 +71,13 @@ export const EXTENSION_FOLDER_VARIABLE = 'MINIMAP_EXTENSION_FOLDER'
 export const EXTENSION_TEMPLATE_VARIABLE = 'MINIMAP_EXTENSION_TEMPLATE'
 export const EXTENSION_GRANT_VARIABLE = 'MINIMAP_EXTENSION_GRANT'
 
-/** So heißen die Werkzeuge für `--allowedTools`. */
-const ALLOWED_TOOLS = EXTENSION_TOOL_NAMES.map((name) => `mcp__${EXTENSION_TOOLS_SERVER}__${name}`)
+/**
+ * So heißen die Werkzeuge für `--allowedTools`: nur dieser Server, nur seine Werkzeuge, wie beim Server „studio“. Die
+ * Erweiterungs-Entwicklung nennt sie in ihrer Antwort auf `session-tools` (erweiterungen/32).
+ */
+export const EXTENSION_ALLOWED_TOOLS: readonly string[] = EXTENSION_TOOL_NAMES.map(
+  (name) => `mcp__${EXTENSION_TOOLS_SERVER}__${name}`
+)
 
 /** Wie `claude` den MCP-Prozess startet (`StudioServerCommand`, mit der Vorlage in `env`). */
 interface ServerCommand {
@@ -97,25 +101,12 @@ export function extensionToolsMcpConfig(server: ServerCommand, folder: string, g
   return `${JSON.stringify(config, null, 2)}\n`
 }
 
-/**
- * Die Schalter für den ersten Start einer Session mit dem Werkzeugsatz: nur dieser Server, nur seine Werkzeuge, wie
- * beim Server „studio“. Die Konfiguration von Claude Code bleibt unberührt; beim Fortsetzen gelten die gespeicherten.
- */
-export function extensionToolsStartArguments(configPath: string): string[] {
-  return ['--mcp-config', configPath, '--strict-mcp-config', '--allowedTools', ...ALLOWED_TOOLS]
-}
-
 /** Welche Erweiterung eine Session baut: ihre Kennung und ihr Ort (`.minimap/extensions/` oder Nutzerdaten). */
 export const extensionTarget = v.object({
   id: cliName,
   place: v.picklist(['folder', 'user'])
 })
 export type ExtensionTarget = v.InferOutput<typeof extensionTarget>
-
-/** Gibt einer Session, die `target` baut, die Datei für `--mcp-config`; ohne Server `undefined`. */
-export interface ExtensionToolsStart {
-  start(environment: AbsolutePath, target: ExtensionTarget): Promise<{ config: string } | undefined>
-}
 
 /** Die Eingaben der Werkzeuge; keines nimmt einen Pfad. */
 export const toolInputs: Readonly<Record<ExtensionToolName, v.GenericSchema>> = {
@@ -167,8 +158,17 @@ export const gatewayReplySchema = v.union([
   v.object({ reason: v.picklist(EXTENSION_TOOL_REASONS) })
 ])
 
-/** Der Inhalt der Datei eines Grants: wo das Gateway in diesem Lauf lauscht und mit welchem Token. */
-export const grantFileSchema = v.object({
-  address: v.pipe(v.string(), v.nonEmpty(), v.maxLength(4000)),
-  token: v.pipe(v.string(), v.nonEmpty(), v.maxLength(200))
-})
+/**
+ * Der Inhalt der Datei eines Grants: wo das Gateway in diesem Lauf lauscht und mit welchem Token, oder `{ off: true }`,
+ * solange die Erweiterungs-Entwicklung aus ist, die App aber läuft (erweiterungen/32, Grund `switched-off`).
+ */
+export const grantFileSchema = v.union([
+  v.object({
+    address: v.pipe(v.string(), v.nonEmpty(), v.maxLength(4000)),
+    token: v.pipe(v.string(), v.nonEmpty(), v.maxLength(200))
+  }),
+  v.object({ off: v.literal(true) })
+])
+
+/** Was die Erweiterungs-Entwicklung beim Abschalten in jede Datei eines Grants schreibt (erweiterungen/32). */
+export const SWITCHED_OFF_GRANT = `${JSON.stringify({ off: true })}\n`

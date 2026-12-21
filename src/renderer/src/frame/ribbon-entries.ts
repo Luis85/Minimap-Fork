@@ -15,8 +15,7 @@ const ICONS = {
   features: 'board',
   workflows: 'workflow',
   explorer: 'folder',
-  workContexts: 'layers',
-  studio: 'studio'
+  workContexts: 'layers'
 } as const satisfies Record<CoreRibbonArea, RibbonIcon>
 
 const iconOf = (area: RibbonArea, users: readonly PluginAreaInfo[]): RibbonIcon =>

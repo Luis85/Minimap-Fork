@@ -28,6 +28,10 @@ import {
 } from '../frame/plugin-slots'
 import { usePluginRegisterStore } from './plugin-register'
 
+/** Eine Liste, die erst beim Zeigen lädt: `{ load }` wie eine Seite (`PageLoader`). */
+const isLoader = (list: object): list is { load: () => Promise<{ default: object }> } =>
+  'load' in list && typeof list.load === 'function'
+
 export const usePluginSlotsStore = defineStore('plugin-slots', () => {
   const { running } = usePluginStates()
   const register = usePluginRegisterStore()
@@ -61,6 +65,17 @@ export const usePluginSlotsStore = defineStore('plugin-slots', () => {
     asides.set(aside, component)
     return component
   }
+  /** Je Liste eines Ribbon-Bereichs mit `load` eine Komponente, einmal gebaut (erweiterungen/36). */
+  const lists = new WeakMap<object, Component>()
+  function listOf(list: object): Component {
+    if (!isLoader(list)) return list as Component
+    const known = lists.get(list)
+    if (known) return known
+    // Der Verweis (`ref`) geht an die geladene Komponente weiter: `focusList()` und das „+“ bleiben erreichbar.
+    const component = defineAsyncComponent(async () => (await list.load()).default as Component)
+    lists.set(list, component)
+    return component
+  }
   return {
     parts,
     userParts,
@@ -88,7 +103,9 @@ export const usePluginSlotsStore = defineStore('plugin-slots', () => {
     stdioSettings: computed(() => slots.value.stdioSettings),
     /** Je Ribbon-Bereich einer Erweiterung seine Liste (erweiterungen/18, `SidePanel.vue`). */
     // Der Name ist ein Bereich der Liste (`nameIn`), wie `RIBBON_AREAS` ihn kennt.
-    sidebarLists: computed(() => slots.value.sidebarLists as readonly (readonly [area: RibbonArea, list: object])[]),
+    sidebarLists: computed(() =>
+      slots.value.sidebarLists.map(([area, list]) => [area as RibbonArea, listOf(list)] as const)
+    ),
     /** Je Ribbon-Bereich einer Erweiterung sein Zähler (erweiterungen/18); Ribbon und Titelzeile lesen ihn. */
     counts: computed(() =>
       Object.fromEntries(Object.entries(slots.value.ribbonCounts).map(([area, count]) => [area, count()]))

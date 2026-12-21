@@ -155,3 +155,27 @@ describe('Der Behälter der Fähigkeiten (aus probe.test.ts, vorher agentDeliver
     expect(await capabilities.get('message-delivery')?.deliver(message)).toEqual({ reason: 'uncertain' })
   })
 })
+
+describe('Werkzeugsätze für Sessions nur vom Kern (session-tools, erweiterungen/32, Entscheidung 7)', () => {
+  const none = async () => ({ value: undefined })
+  const impl = { start: none, bind: none, cancel: none, wake: none }
+
+  it('add nimmt session-tools von keiner id außerhalb der Liste des Kerns an', () => {
+    const error = vi.fn()
+    const capabilities = createCapabilities(() => ['extension-development'], undefined, { error })
+    capabilities.add('probe-user', 'session-tools', impl)
+    expect(capabilities.all('session-tools')).toEqual([])
+    expect(error).toHaveBeenCalledWith(expect.stringContaining('session-tools'), 'probe-user')
+  })
+
+  it('viele Anbieter des Kerns gelten zusammen, in der Folge der Liste', () => {
+    const capabilities = createCapabilities(() => ['erste', 'zweite'])
+    const second = { ...impl }
+    const first = { ...impl }
+    capabilities.add('zweite', 'session-tools', second)
+    const added = capabilities.add('erste', 'session-tools', first)
+    expect(capabilities.all('session-tools')).toEqual([first, second])
+    added.dispose()
+    expect(capabilities.all('session-tools')).toEqual([second])
+  })
+})

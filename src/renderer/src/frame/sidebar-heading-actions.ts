@@ -33,7 +33,6 @@ export interface HeadingActionServices {
   newSessionDialog(): void
   newFeature(): void
   newWorkflow(): void
-  addPrototype(opener: HTMLElement): void
   /** Legt einen Arbeitsstand an; die Liste trägt das Feld für den Namen (M15, Ticket 53). */
   addWorkContext(): void
   /** Das „+“ eines Bereichs einer Erweiterung öffnet das Menü ihrer Liste (erweiterungen/30). */
@@ -86,13 +85,12 @@ const AREA_ACTIONS: Record<Exclude<HeadingArea, PluginRibbonArea> | 'settings', 
   explorer: (s) => [collapse(() => s.collapse())],
   // Das Plus legt einen Arbeitsstand an; die Liste trägt das Feld für den Namen (M15, Ticket 53).
   workContexts: (s) => [plus(m().workContexts.create, () => s.addWorkContext())],
-  studio: (s) => [plus(m().studio.add, (opener) => s.addPrototype(opener), { popup: 'menu' })],
   settings: () => []
 }
 
 /**
  * Ein Bereich einer Erweiterung hat ein „+“, wenn seine Daten `add` nennen (erweiterungen/30): Es öffnet das Menü
- * seiner Liste wie das Plus im Studio. Sonst keine Aktionen (erweiterungen/18).
+ * seiner Liste (das Studio: „Prototyp hinzufügen“). Sonst keine Aktionen (erweiterungen/18).
  */
 function pluginActions(area: string, services: HeadingActionServices): HeadingSlot[] {
   const add = pluginRibbonArea(area)?.add

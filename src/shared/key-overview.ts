@@ -161,7 +161,6 @@ const corePlaces: Omit<CommandPlaces, keyof OverviewPlacesOf<typeof corePlugins>
   'document-edit': { area: 'view', where: where('markdown') },
   'document-selection': { area: 'view', where: where('markdown') },
   'document-selection-close': { area: 'view', where: where('selection') },
-  'studio-escape': { area: 'view', where: where('studio') },
   // Das ⋯-Menü des Feldes zeigt die Tasten der Befehle unter „Gehe zu“ nur an: go-splitRight, go-splitDown, go-maximize.
   'pane-split-right': { omit: 'shown-by-other-command' },
   'pane-split-down': { omit: 'shown-by-other-command' },

@@ -37,7 +37,6 @@ const props = defineProps<{
 }>()
 const emit = defineEmits<{
   collapse: []
-  'add-prototype': [opener: HTMLElement]
   'add-workspace': []
   'add-work-context': []
   /** Das „+“ eines Bereichs einer Erweiterung (erweiterungen/30). */
@@ -71,7 +70,6 @@ const runs = {
   newSessionDialog: () => void actions.newSessionDialog(),
   newFeature: () => actions.newFeature(),
   newWorkflow: () => void actions.workflows(true),
-  addPrototype: (opener: HTMLElement) => emit('add-prototype', opener),
   addWorkContext: () => emit('add-work-context'),
   addInArea: (opener: HTMLElement) => emit('add-in-area', opener)
 }

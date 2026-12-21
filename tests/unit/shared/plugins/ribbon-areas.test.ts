@@ -12,7 +12,7 @@ import mitRibbon from '@fixtures/erweiterungen/manifeste/gueltig/mit-ribbon.json
 import { ribbonProbe } from '@tests/support/ribbon-probe'
 import { userProbe } from '@tests/support/user-probe'
 
-const core = ['workspace', 'features', 'inbox', 'workflows', 'explorer', 'workContexts', 'studio']
+const core = ['workspace', 'features', 'inbox', 'workflows', 'explorer', 'workContexts']
 
 describe('Ribbon-Bereiche aus der Liste (erweiterungen/18)', () => {
   it('kommen aus den Daten der Erweiterung, der Name aus ihrem Katalog; ohne sie aus der Liste keine', () => {
@@ -32,12 +32,14 @@ describe('Ribbon-Bereiche aus der Liste (erweiterungen/18)', () => {
     expect(ribbonAreasOf([])).toEqual([])
   })
 
-  it('die Inbox bringt als Kern-Erweiterung ihren Bereich mit (erweiterungen/08), der Systemmonitor seinen am Ende (systemmonitor/04), Arbeitsstände stehen im Kern (M15, 74)', () => {
+  it('die Inbox bringt als Kern-Erweiterung ihren Bereich mit (erweiterungen/08), das Studio (erweiterungen/36) und der Systemmonitor ihre am Ende (systemmonitor/04), Arbeitsstände stehen im Kern (M15, 74)', () => {
     expect(pluginRibbonAreas.map(({ id, before }) => ({ id, before }))).toEqual([
+      { id: 'studio', before: undefined },
       { id: 'monitor', before: undefined },
       { id: 'inbox', before: 'workflows' }
     ])
-    expect(RIBBON_AREAS).toEqual([...core, 'monitor'])
+    // Das Studio steht wie früher als Bereich des Kerns hinter den Arbeitsständen, vor dem Systemmonitor.
+    expect(RIBBON_AREAS).toEqual([...core, 'studio', 'monitor'])
   })
 
   it('der Platz im Ribbon: vor dem genannten Bereich des Kerns, ohne Angabe am Ende; ein unbekannter scheitert', () => {
@@ -49,7 +51,6 @@ describe('Ribbon-Bereiche aus der Liste (erweiterungen/18)', () => {
       'workflows',
       'explorer',
       'workContexts',
-      'studio',
       'last'
     ])
     expect(inRibbonOrder(core, [])).toEqual(core)
@@ -141,7 +142,10 @@ describe('Ribbon-Bereiche von Nutzer-Erweiterungen (erweiterungen/29)', () => {
     expect(areaRuns('notiz-stapel.liste', new Set(['notiz-stapel']), areas)).toBe(true)
     expect(areaRuns('notiz-stapel.liste', new Set(), areas)).toBe(false)
     expect(areaRuns('weg.liste', new Set(['weg']), areas)).toBe(false)
-    expect(areaRuns('studio', new Set(), areas)).toBe(true)
+    expect(areaRuns('workspace', new Set(), areas)).toBe(true)
+    // Das Studio ist eine Kern-Erweiterung (erweiterungen/36): sein Bereich steht nur, solange sie läuft.
+    expect(areaRuns('studio', new Set(), areas)).toBe(false)
+    expect(areaRuns('studio', new Set(['design-studio']), areas)).toBe(true)
   })
 
   it('abgeschaltet fehlt „Gehe zu“ als `<id>.go-<bereich>`, nie als `go-<id>.<bereich>`', () => {

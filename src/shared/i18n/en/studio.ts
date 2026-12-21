@@ -4,6 +4,9 @@ import type { StudioMessages } from '../de/studio'
 
 export const studio: StudioMessages = {
   designSystems,
+  title: 'Design Studio',
+  area: 'Studio',
+  leaveMode: 'Stop marking',
   heading: 'Prototypes',
   add: 'Add prototype',
   empty: 'No prototypes',
@@ -145,6 +148,8 @@ export const studio: StudioMessages = {
   },
   /** Request and delivery to a terminal session (design-studio/17, Q10, N2, N5). */
   handoff: {
+    closing: (count) =>
+      count === 1 ? '1 studio request will not be delivered.' : `${count} studio requests will not be delivered.`,
     create: 'Create request …',
     heading: 'Request',
     back: 'Back to the list',
