@@ -24,6 +24,15 @@ export const designStudioPlugin = definePlugin({
   messages: { de: { studio: de }, en: { studio: en } },
   settings: {},
   menuCommands: {},
+  uiCommands: {
+    // Esc im Studio, aus der App oder als Ereignis `escape` aus dem Gast (design-studio/09); zuletzt unter „Ansicht“.
+    'studio-escape': {
+      title: (m) => m.studio.leaveMode,
+      keys: 'Esc',
+      scope: 'studio',
+      overview: { area: 'view', where: (m) => m.studio.area }
+    }
+  },
   // Die Seite des Studios (design-studio/09): eine native View, die wissen will, ob sie verdeckt ist.
   pages: { studio: { hidden: true } },
   // Das Studio meldet nichts, was andere ohne Frage wissen wollen.

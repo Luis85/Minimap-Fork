@@ -27,7 +27,8 @@ describe('Renderer-Teil der Worktrees (erweiterungen/08)', () => {
     const others = Object.values(rendererPlugins).filter((part) => part !== worktreesRenderer)
     const slots = slotsOf(others)
     expect(slots.dialogs).toEqual([])
-    expect(slots.ticketHints).toEqual([])
+    // Die übrigen Hinweise (das Studio, erweiterungen/36) bleiben.
+    expect(slots.ticketHints).not.toContain(worktreesRenderer.ticketHints?.[0])
     expect(slotsByPlugin(others).some(({ capabilities }) => 'worktree-view' in capabilities)).toBe(false)
     expect(slots.sidebarLists.map(([area]) => area)).not.toContain('worktrees')
     const all = slotsByPlugin(Object.values(rendererPlugins))

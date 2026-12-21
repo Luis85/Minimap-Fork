@@ -18,12 +18,6 @@ import type { Command, Group } from './command-types'
 import { paneMenuCommands } from './pane-menu-commands'
 import type { GitCommitMenuCommandId } from './git-commit-commands'
 import type { RibbonMenuCommandId } from './ribbon-menu-commands'
-import type {
-  DesignSystemAddCommandId,
-  DesignSystemMenuCommandId,
-  StudioAddCommandId,
-  StudioMenuCommandId
-} from './studio-menu-commands'
 import { corePlugins, type CorePlugins } from './plugins'
 import { uiCommandsOf, withPlugins } from './plugins/registry'
 
@@ -339,9 +333,7 @@ const coreUiCommands = {
   // `@keydown.delete` nimmt Entf und Rückschritt; unter macOS ist es die Rückschritt-Taste (⌫).
   'recent-forget': { title: (m) => m.start.forget, keys: { darwin: 'Backspace', other: 'Delete' } },
   'ticket-move-back': { title: (m) => m.workflow.board.moveBack, keys: 'Alt+Left', scope: 'board-ticket' },
-  'ticket-move-forward': { title: (m) => m.workflow.board.moveForward, keys: 'Alt+Right', scope: 'board-ticket' },
-  // Esc im Studio, aus der App oder als Ereignis `escape` aus dem Gast (design-studio/09).
-  'studio-escape': { title: (m) => m.browser.leaveMode, keys: 'Esc', scope: 'studio' }
+  'ticket-move-forward': { title: (m) => m.workflow.board.moveForward, keys: 'Alt+Right', scope: 'board-ticket' }
 } as const satisfies Group<string, void>
 
 /** Der Kern und die Befehle der Kern-Erweiterungen (erweiterungen/05); eine ID beider scheitert beim Übersetzen. */
@@ -359,10 +351,6 @@ export type CommandId =
   | EpicMenuCommandId
   | PaneMenuCommandId
   | RibbonMenuCommandId
-  | StudioMenuCommandId
-  | StudioAddCommandId
-  | DesignSystemMenuCommandId
-  | DesignSystemAddCommandId
   | ShellMenuCommandId
   | FolderMenuCommandId
   | BoardNewMenuCommandId

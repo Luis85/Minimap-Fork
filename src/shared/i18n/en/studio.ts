@@ -6,6 +6,7 @@ export const studio: StudioMessages = {
   designSystems,
   title: 'Design Studio',
   area: 'Studio',
+  leaveMode: 'Stop marking',
   heading: 'Prototypes',
   add: 'Add prototype',
   empty: 'No prototypes',

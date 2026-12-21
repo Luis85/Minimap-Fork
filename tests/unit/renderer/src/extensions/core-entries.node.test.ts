@@ -47,6 +47,14 @@ describe('Einträge der Kern-Erweiterungen für die Liste (erweiterungen/07)', (
         parts: 'main',
         fixed: true
       },
+      // Das Design-Studio ist seit erweiterungen/36 eine Kern-Erweiterung, frisch an; vor dem Systemmonitor wie im Ribbon.
+      {
+        id: 'design-studio',
+        name: { de: 'Design-Studio', en: 'Design Studio' },
+        origin: 'core',
+        state: { kind: 'on' },
+        parts: 'main'
+      },
       {
         id: 'system-monitor',
         name: { de: 'Systemmonitor', en: 'System monitor' },
@@ -68,14 +76,6 @@ describe('Einträge der Kern-Erweiterungen für die Liste (erweiterungen/07)', (
       {
         id: 'extension-development',
         name: { de: 'Erweiterungs-Entwicklung', en: 'Extension development' },
-        origin: 'core',
-        state: { kind: 'on' },
-        parts: 'main'
-      },
-      // Das Design-Studio ist seit erweiterungen/36 eine Kern-Erweiterung, frisch an.
-      {
-        id: 'design-studio',
-        name: { de: 'Design-Studio', en: 'Design Studio' },
         origin: 'core',
         state: { kind: 'on' },
         parts: 'main'

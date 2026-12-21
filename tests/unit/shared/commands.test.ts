@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { ribbonAreaCommands, ribbonResetCommands, ribbonShowCommands } from '@src/shared/ribbon-menu-commands'
-import * as studioMenus from '@src/shared/studio-menu-commands'
+import * as studioMenus from '@src/shared/studio/menu-commands'
 import { appMenuCommands, appMenuKeys, menuLettersWithCtrlShift } from '@src/shared/app-menu-commands'
 import {
   boardNewMenuCommands,

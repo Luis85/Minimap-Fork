@@ -14,7 +14,7 @@ import {
 } from '@src/shared/commands'
 import { entryMenuCommands } from '@src/shared/entry-menu-commands'
 import { ribbonAreaCommands, ribbonResetCommands, ribbonShowCommands } from '@src/shared/ribbon-menu-commands'
-import { studioAddCommands, studioMenuCommands } from '@src/shared/studio-menu-commands'
+import { studioAddCommands, studioMenuCommands } from '@src/shared/studio/menu-commands'
 import { worktreeMenuCommands, type WorktreeMenuState } from '@src/shared/worktree-menu-commands'
 import { messagesFor } from '@src/shared/i18n'
 

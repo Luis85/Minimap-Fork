@@ -1,7 +1,11 @@
 import { describe, expect, it } from 'vitest'
 import { menuEntries } from '@src/shared/commands'
 import { de } from '@src/shared/i18n/de'
-import { designSystemAddCommands, designSystemMenuCommands, studioMenuCommands } from '@src/shared/studio-menu-commands'
+import {
+  designSystemAddCommands,
+  designSystemMenuCommands,
+  studioMenuCommands
+} from '@src/shared/studio/menu-commands'
 
 describe('Menü eines Prototyps im Reiter „Studio“', () => {
   it('bietet Öffnen, Session, Neue Session, Designsystem wählen und Entfernen (D6a)', () => {

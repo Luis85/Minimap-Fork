@@ -1,8 +1,9 @@
 /**
- * Die Menüs des Reiters „Studio“ im Register (`commands.ts`, design-studio/08):
- * das Menü ⋯ eines Prototyps und das Plus über der Liste (Q8, Q17).
+ * Die Menüs des Reiters „Studio“ (design-studio/08): das Menü ⋯ eines Prototyps und das Plus über der Liste (Q8,
+ * Q17). Sie gehören dem Design-Studio (erweiterungen/36) und stehen nicht im Register des Kerns (`commands.ts`); nur
+ * die Listen des Studios lesen sie.
  */
-import type { Group } from './command-types'
+import type { Group } from '../command-types'
 
 /** Was das Menü eines Prototyps weiß. */
 interface StudioMenuState {
@@ -39,15 +40,11 @@ export const studioMenuCommands = {
   }
 } as const satisfies Group<string, StudioMenuState>
 
-export type StudioMenuCommandId = keyof typeof studioMenuCommands
-
 /** Das Plus über der Liste. */
 export const studioAddCommands = {
   'studio-add-dev-url': { title: (m) => m.studio.menu.addDevUrl },
   'studio-create': { title: (m) => m.studio.menu.create }
 } as const satisfies Group<string, void>
-
-export type StudioAddCommandId = keyof typeof studioAddCommands
 
 /** Was das Menü eines Designsystems weiß (design-systems/05, D14, D15). */
 interface DesignSystemMenuState {
@@ -74,8 +71,6 @@ export const designSystemMenuCommands = {
   }
 } as const satisfies Group<string, DesignSystemMenuState>
 
-export type DesignSystemMenuCommandId = keyof typeof designSystemMenuCommands
-
 /** Das Plus im Abschnitt „Designsysteme“; Duplizieren erst, wenn es eines gibt. */
 export const designSystemAddCommands = {
   'design-system-describe': { title: (m) => m.studio.designSystems.create.describe },
@@ -87,5 +82,3 @@ export const designSystemAddCommands = {
     section: 'copy'
   }
 } as const satisfies Group<string, { hasSystems: boolean }>
-
-export type DesignSystemAddCommandId = keyof typeof designSystemAddCommands

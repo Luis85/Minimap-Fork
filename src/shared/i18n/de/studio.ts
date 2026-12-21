@@ -15,6 +15,8 @@ export const studio = {
   title: 'Design-Studio',
   /** Name des Ribbon-Bereichs, seiner Kopfzeile und unter „Gehe zu“ (erweiterungen/36). */
   area: 'Studio',
+  /** Esc im Studio (`studio-escape`, design-studio/09); in der Übersicht der Kürzel mit „Studio“ (`area`). */
+  leaveMode: 'Markieren beenden',
   heading: 'Prototypen',
   add: 'Prototyp hinzufügen',
   empty: 'Keine Prototypen',
