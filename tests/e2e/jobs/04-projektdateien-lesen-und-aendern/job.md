@@ -210,7 +210,7 @@ Datei: `ordner-importieren.e2e.mjs`
 
 - **Auslöser:** Im Ribbon „Import & Sync“ einen externen Ordner auswählen.
 - **Ergebnis:** Die Vorschau warnt vor sensiblen Dateien. Der Verlauf ermöglicht nach Neustart die Rücknahme ohne Verlust lokaler Änderungen.
-- **Grenzen:** Dateisystem, IPC, SQLite und App-Neustart. Dialog und Git-Antworten sind ersetzt. Der Test räumt Quelle, Ziel und Git-Antworten auf.
+- **Grenzen:** Dateisystem, IPC, SQLite und App-Neustart. Dialog und Git-Antworten sind ersetzt. Der Test räumt Quelle, Ziel, Git-Antworten und den Importverlauf im isolierten Testprofil auf.
 
 ### Journey: Nach dem Neustart stellt Rückgängig das Original wieder her und bewahrt die lokale Änderung
 

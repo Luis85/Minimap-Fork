@@ -2,7 +2,7 @@
 import { mkdtemp, readFile, realpath, rm, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { host } from '../../support/driver.mjs'
-import { byRole, e2eRoot, expect, find, test } from '../../support/harness.mjs'
+import { byRole, e2eRoot, expect, find, restartApp, test } from '../../support/harness.mjs'
 import { nordlicht } from '../../support/nordlicht.mjs'
 import { inProject, onDisk, read, useStartState } from './ausgangslage.mjs'
 
@@ -32,6 +32,12 @@ nordlicht(({ openProject, restartAndOpenProject }) => {
       const git = join(e2eRoot, 'git-antworten.json')
       releaseAfter(() => rm(git, { force: true }))
       await writeFile(git, JSON.stringify(answers))
+      // Erst auf der frischen Startseite ist die Datenbank unter Windows geschlossen.
+      // Der Hinweis auf die geschützte lokale Änderung gehört nur zu diesem Fall.
+      releaseAfter(async () => {
+        await restartApp()
+        await rm(join(e2eRoot, 'profile', 'outside-file-sync'), { recursive: true, force: true })
+      })
       track('material')
       await make('material/text.md', 'Original')
 

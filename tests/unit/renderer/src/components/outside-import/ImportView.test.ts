@@ -132,3 +132,30 @@ it('sperrt die Ordnerauswahl bis zur letzten Seite und liest nach einem Zielwech
   await vi.waitFor(() => expect(wrapper.get('[data-target="a"] input').attributes('disabled')).toBeUndefined())
   wrapper.unmount()
 })
+
+it('fordert für externe Dateilisten eine Freigabe an und lässt Text im Eingabefeld', async () => {
+  const select = vi.fn().mockResolvedValue({ reason: 'cancelled' })
+  const { wrapper } = mountWithApp(ImportView, {
+    api: {
+      pathOfFile: (file: File) => '/extern/' + file.name,
+      outsideImport: { state: async () => ({ value: { budget: 100000, profiles: [], runs: [] } }), select }
+    }
+  })
+  const files = [new File(['Text'], 'Entwurf.md')]
+  const send = async (type: 'paste' | 'drop', entries: File[]) => {
+    const event = new Event(type, { bubbles: true, cancelable: true })
+    Object.defineProperty(event, type === 'paste' ? 'clipboardData' : 'dataTransfer', {
+      value: { files: entries, types: entries.length ? ['Files'] : ['text/plain'] }
+    })
+    wrapper.get('[data-import="target"]').element.dispatchEvent(event)
+    await flushPromises()
+    return event.defaultPrevented
+  }
+  expect(await send('paste', [])).toBe(false)
+  expect(select).not.toHaveBeenCalled()
+  expect(await send('paste', files)).toBe(true)
+  expect(await send('drop', files)).toBe(true)
+  expect(select).toHaveBeenCalledTimes(2)
+  expect(select).toHaveBeenCalledWith({ kind: 'paths', paths: ['/extern/Entwurf.md'], id: '' })
+  wrapper.unmount()
+})

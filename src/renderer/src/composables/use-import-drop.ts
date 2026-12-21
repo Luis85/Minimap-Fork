@@ -12,9 +12,12 @@ export function useImportDrop() {
       event.dataTransfer.dropEffect = 'copy'
     }
   }
-  async function receive(event: DragEvent | ClipboardEvent, target?: string) {
+  function pathsOf(event: DragEvent | ClipboardEvent) {
     const data = 'dataTransfer' in event ? event.dataTransfer : event.clipboardData
-    const paths = externalPaths(data, (file) => api.pathOfFile(file))
+    return externalPaths(data, (file) => api.pathOfFile(file))
+  }
+  async function receive(event: DragEvent | ClipboardEvent, target?: string) {
+    const paths = pathsOf(event)
     if (!paths.length) return
     event.preventDefault()
     event.stopPropagation()
