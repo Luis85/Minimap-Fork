@@ -1,6 +1,6 @@
 import { fileDigest } from '@src/main/adapters/node-files/import-digest'
 import { locked } from '@src/main/adapters/node-files/write'
-import { platform } from '@src/main/adapters/platform'
+import { pathPlatform } from '@src/main/adapters/platform'
 import { openJournal } from '@src/main/adapters/sqlite/import-journal'
 import { mkdtemp, rm, writeFile, readFile, mkdir, stat, realpath, utimes, chmod } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
@@ -218,7 +218,7 @@ it('wartet bei Rücknahme auf die Schreibsperre des Editors und prüft das Ziel 
 
 it('bewahrt Ausführungsrechte beim Ersetzen und Wiederherstellen', async () => {
   await writeFile(target, 'alt')
-  if (platform.id !== 'win32') await chmod(target, 0o751)
+  if (pathPlatform !== 'win32') await chmod(target, 0o751)
   const expected = (await stat(target)).mode & 0o777
   await store.execute(env, await plan(), signal)
   expect((await stat(target)).mode & 0o777).toBe(expected)

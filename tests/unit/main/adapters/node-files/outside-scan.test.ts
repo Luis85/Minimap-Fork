@@ -19,6 +19,32 @@ beforeAll(async () => {
     await writeFile(join(source, name), 'abc')
   await symlink(env, join(source, 'link'), 'junction')
 })
+it('behält Zielnamen, abgewählte Einträge und lokal gelöschte Dateien beim Wiederholen im Blick', async () => {
+  const paths = [join(source, 'bericht.md'), join(source, 'texte', 'lies.md')]
+  const { items } = await read({}, paths)
+  const [first, second] = items
+  if (!first || !second) throw Error()
+  const copied = { ...first, target: 'bericht (2).md', written: 'früher', status: 'copied' as const }
+  const previous = [copied, { ...second, status: 'skipped' as const }]
+  const found: ImportItem[] = []
+  await scan(env, paths, defaultImportOptions(), new AbortController().signal, (page) => found.push(...page), {
+    copied: [copied],
+    previous
+  })
+  expect(found[0]).toMatchObject({ target: copied.target, conflict: 'local' })
+  expect(found[1]?.deselected).toBe(true)
+})
+it('schützt ein lokales Ziel auch bei zwei Quellen mit demselben Namen', async () => {
+  const path = join(source, 'bericht.md')
+  const { items } = await read({}, [path])
+  const found: ImportItem[] = []
+  const copied = { ...items[0]!, written: 'früher' }
+  await scan(env, [path, path], defaultImportOptions(), new AbortController().signal, (page) => found.push(...page), {
+    copied: [copied],
+    previous: []
+  })
+  expect(found.map((i) => i.conflict)).toEqual(['local', 'local'])
+})
 afterAll(() => rm(root, { recursive: true, force: true }))
 
 async function read(options: Partial<ImportOptions> = {}, sources = [source]) {

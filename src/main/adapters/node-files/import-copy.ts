@@ -4,7 +4,7 @@ import { chmod, link, lstat, mkdir, rename, unlink } from 'node:fs/promises'
 import { dirname, join } from 'node:path'
 import type { ImportItem, ImportReason, ImportRun } from '../../../shared/outside-import'
 import { containsPath } from '../../../shared/path-containment'
-import { platform, pathPlatform } from '../platform'
+import { pathPlatform } from '../platform'
 import { backupFile, copyChecked } from './import-backup'
 import { inspectSource, inspectTarget, outsideStamp } from './outside-paths'
 import { locked, marked, codeOf } from './write'
@@ -39,7 +39,7 @@ async function publish(copy: Copy, path: string, temp: string): Step {
     const backup = await backupFile(root, path, item.targetStamp, signal)
     if ('reason' in backup) return backup.reason
     item.backup = backup.value
-    if (platform.id !== 'win32') await chmod(temp, (await lstat(path)).mode & 0o777)
+    if (pathPlatform !== 'win32') await chmod(temp, (await lstat(path)).mode & 0o777)
   }
   // Den Stand vor der Veröffentlichung festhalten. Nach einem Absturz erkennt
   // der nächste Lauf an der Dateikennung, ob der Austausch schon stattfand.

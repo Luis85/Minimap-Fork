@@ -1,5 +1,5 @@
 import { fileDigest } from './import-digest'
-import { platform } from '../platform'
+import { pathPlatform } from '../platform'
 import { randomUUID } from 'node:crypto'
 import { chmod, lstat, rename, rmdir, unlink } from 'node:fs/promises'
 import { dirname, join } from 'node:path'
@@ -26,7 +26,7 @@ async function restore(env: string, item: ImportItem, root: string, path: string
     const reason = await copyChecked(source, temp, outsideStamp(backup), new AbortController().signal)
     if (reason) return reason
     if (!(await written(env, item))) return 'changed'
-    if (platform.id !== 'win32') await chmod(temp, originalMode(item.backup))
+    if (pathPlatform !== 'win32') await chmod(temp, originalMode(item.backup))
     await rename(temp, path)
     return undefined
   } finally {
