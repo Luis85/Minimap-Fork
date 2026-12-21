@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import PrOptionsEditor from './PrOptionsEditor.vue'
+import { effectiveOptions, type PrOptionView } from '../../../../shared/autopilot/pr-options'
 import PrAutomationPlan from './PrAutomationPlan.vue'
 import { computed, ref, watch } from 'vue'
 import type { PullRequest } from '../../../../shared/pull-requests'
@@ -7,6 +9,13 @@ import { useMessages } from '../../composables/use-i18n'
 import { usePullRequestsStore } from '../../stores/pull-requests'
 import { useAutopilotStore } from '../../stores/autopilot'
 
+const emit = defineEmits<{ prepare: [text: string] }>()
+const options = ref<PrOptionView>()
+const policy = computed(() => options.value && effectiveOptions(options.value))
+function updated(next: PrOptionView | undefined) {
+  options.value = next
+  plan.value = undefined
+}
 const props = defineProps<{ pr: PullRequest }>()
 const store = usePullRequestsStore()
 const pilot = useAutopilotStore()
@@ -54,7 +63,8 @@ async function start(batch: PrBatch) {
   const key = ++generation
   busy.value = true
   try {
-    const reply = await pilot.startPullRequest(batch)
+    if (!options.value) return
+    const reply = await pilot.startPullRequest({ ...batch, optionsRevision: options.value.revision })
     if (key !== generation) return
     result.value = reply
     await refresh(batch.binding.id, reply)
@@ -81,11 +91,18 @@ const notices = computed(() => {
 <template>
   <section>
     <h3>{{ t.autopilot.name }}</h3>
+    <PrOptionsEditor
+      :key="pr.id + pr.contextId"
+      :pr="pr"
+      :busy="busy"
+      @updated="updated"
+      @prepare="emit('prepare', $event)"
+    />
     <p v-if="!pr.tickets.length">{{ m.empty }}</p>
-    <button v-else class="button" :disabled="busy" @click="preview">{{ m.preview }}</button>
+    <button v-else class="button" :disabled="busy || !policy" @click="preview">{{ m.preview }}</button>
 
     <p v-if="plan && 'reason' in plan" role="status">{{ m[plan.reason] }}</p>
-    <PrAutomationPlan v-else-if="plan" :plan="plan" :busy="busy" @start="start" />
+    <PrAutomationPlan v-else-if="plan && policy" :plan="plan" :options="policy" :busy="busy" @start="start" />
     <div role="status"><p v-for="line in notices" :key="line">{{ line }}</p></div>
     <p v-for="run in runs" :key="run.ticket + run.start">
       {{ run.title || run.ticket }} · {{ t.status.autopilotRun[run.result] }}

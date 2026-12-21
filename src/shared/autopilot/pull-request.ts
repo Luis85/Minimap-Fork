@@ -5,6 +5,7 @@ export const prBinding = v.object({ id: label, contextId: label, branch: label, 
 export type PrBinding = v.InferOutput<typeof prBinding>
 const selection = v.object({ path: v.pipe(v.string(), v.nonEmpty(), v.maxLength(4096)), hash: label })
 export const prBatch = v.object({
+  optionsRevision: v.exactOptional(v.pipe(v.number(), v.safeInteger(), v.minValue(0))),
   binding: prBinding,
   parallel: v.exactOptional(v.pipe(v.number(), v.safeInteger(), v.minValue(1), v.maxValue(4))),
   startMinutes: v.exactOptional(v.pipe(v.number(), v.safeInteger(), v.minValue(1), v.maxValue(120))),

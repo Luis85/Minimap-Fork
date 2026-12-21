@@ -6,6 +6,7 @@ import PrAutomation from './PrAutomation.vue'
 import { computed } from 'vue'
 import { active } from '../../pull-requests/list'
 import type { PullRequest } from '../../../../shared/pull-requests'
+const emit = defineEmits<{ prepare: [text: string] }>()
 const props = defineProps<{ pr: PullRequest }>()
 const workflow = useWorkflowStateStore()
 const actions = useSidebarActions()
@@ -27,6 +28,6 @@ const paths = computed(() =>
       </button>
       <span v-else>{{ path }}</span>
     </div>
-    <PrAutomation v-if="active(pr)" :pr="pr" />
+    <PrAutomation v-if="active(pr)" :pr="pr" @prepare="emit('prepare', $event)" />
   </section>
 </template>

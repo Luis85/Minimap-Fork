@@ -21,10 +21,13 @@ export function routeAutopilot(
   const environmentPathOf = environmentPathIn(registry)
   const unavailable = { reason: 'unavailable' } as const
   return router.area(contract, {
+    prOptions: async ({ id }, sender) => (target ? target.options(environmentPathOf(sender), id) : unavailable),
+    savePrOptions: async (input, sender) =>
+      target ? target.options(environmentPathOf(sender), input.id, input) : unavailable,
     prPreview: async ({ id }, sender) => {
       if (!target || !autopilot.selectPr) return unavailable
       const env = environmentPathOf(sender)
-      const result = await autopilot.selectPr(env, () => target(env, id))
+      const result = await autopilot.selectPr(env, () => target.target(env, id))
       return 'started' in result ? unavailable : result
     },
     prStart: async (batch, sender) => {
@@ -33,7 +36,7 @@ export function routeAutopilot(
       const result = await autopilot.selectPr(
         env,
         async () => {
-          const scope = await target(env, batch.binding.id)
+          const scope = await target.target(env, batch.binding.id, batch)
           return sender.isClosed() || environmentPathOf(sender) !== env ? unavailable : scope
         },
         batch

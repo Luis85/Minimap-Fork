@@ -5,6 +5,7 @@
  * always-on-agents/08) baut darauf. Der Ordner ist der des Fensters.
  */
 import * as v from 'valibot'
+import { prOptionRequest, prOptionResult } from '../autopilot/pr-options'
 import { prBatch, prPreview, prOutcome, prBinding } from '../autopilot/pull-request'
 import { agentProviderIdSchema } from '../agent-provider'
 import {
@@ -160,6 +161,12 @@ const retryOutcome = schemaOf<RetryOutcome>()(
 )
 
 export const autopilot = {
+  prOptions: request('autopilot.pr-options', {
+    in: v.object({ id: prBinding.entries.id }),
+    out: prOptionResult,
+    reads: true
+  }),
+  savePrOptions: request('autopilot.save-pr-options', { in: prOptionRequest, out: prOptionResult }),
   prPreview: request('autopilot.pr-preview', {
     in: v.object({ id: prBinding.entries.id }),
     out: prPreview,
