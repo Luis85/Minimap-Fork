@@ -16,6 +16,7 @@ const l = computed(() => t.value.workflows.skillDialog)
   <section v-for="group in groups" :key="group.paths.join()" class="skill-diff" :aria-label="group.paths.join(' · ')">
     <p class="paths">
       <code v-for="path in group.paths" :key="path">{{ path }}</code>
+      <strong v-if="group.lost" class="lost">{{ l.lost }}</strong>
     </p>
     <p v-if="!group.changes.length" class="quiet">{{ l.noChanges }}</p>
     <div v-for="change in group.changes" :key="change.path" class="file">
@@ -37,6 +38,10 @@ const l = computed(() => t.value.workflows.skillDialog)
   display: flex;
   flex-direction: column;
   gap: 8px;
+}
+.lost {
+  color: var(--text);
+  font-weight: 600;
 }
 .paths {
   display: flex;

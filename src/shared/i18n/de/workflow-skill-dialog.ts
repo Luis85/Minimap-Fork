@@ -32,6 +32,7 @@ export const workflowSkillDialog = {
   changes: { added: 'neu', changed: 'geändert', removed: 'entfällt' },
   diff: (path: string) => 'Diff ' + path,
   noChanges: 'Keine Änderungen',
+  lost: 'Handänderungen gehen verloren',
   removes: 'Wird entfernt',
   errors: 'Formfehler',
   hints: 'Hinweise',

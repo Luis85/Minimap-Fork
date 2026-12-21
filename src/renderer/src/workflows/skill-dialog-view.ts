@@ -116,12 +116,18 @@ export function agentLabel(target: SkillTarget, providers: Messages['providerSet
 export interface SkillDiffGroup {
   paths: string[]
   changes: SkillFileChange[]
+  /** Beim Entfernen: was an Handarbeit wegfällt, nicht was Minimap schreibt (F6). */
+  lost: boolean
 }
 
 const changesOf = (target: SkillTargetStatus) =>
   renamesFolder(target) && target.rename ? target.rename.changes : target.changes
 
-/** Die Diffs der gewählten Ziele, die schreiben; gleicher Inhalt steht einmal (F5). */
+/** Was ein gewähltes Ziel zeigt: beim Entfernen die verlorene Handarbeit, sonst was geschrieben wird. */
+const shownChanges = (target: SkillTargetStatus, mode: SkillMode) =>
+  mode === 'remove' ? target.lost : writesTarget(target, mode) ? changesOf(target) : null
+
+/** Die Diffs der gewählten Ziele, die schreiben oder Handarbeit verlieren; gleicher Inhalt steht einmal (F5, F6). */
 export function diffGroups(
   targets: readonly SkillTargetStatus[],
   selected: readonly SkillTarget[],
@@ -129,13 +135,13 @@ export function diffGroups(
 ): SkillDiffGroup[] {
   const groups = new Map<string, SkillDiffGroup>()
   for (const target of targets) {
-    if (!selected.includes(target.target) || !writesTarget(target, mode)) continue
-    const changes = changesOf(target)
+    const changes = selected.includes(target.target) ? shownChanges(target, mode) : null
+    if (!changes) continue
     const key = JSON.stringify(changes)
     const path = skillFolderPath(target.target, target.folder)
     const group = groups.get(key)
     if (group) group.paths.push(path)
-    else groups.set(key, { paths: [path], changes })
+    else groups.set(key, { paths: [path], changes, lost: mode === 'remove' })
   }
   return [...groups.values()]
 }

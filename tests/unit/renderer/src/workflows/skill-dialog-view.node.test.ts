@@ -125,6 +125,14 @@ describe('diffGroups', () => {
     expect(diffGroups(both, ['agents'], 'save').map((group) => group.paths)).toEqual([['.agents/skills/review/']])
     expect(diffGroups(both, ['claude', 'agents'], 'remove')).toEqual([])
   })
+
+  it('zeigt beim Entfernen eines abweichenden Ordners die Handarbeit, die wegfällt', () => {
+    const lost = [{ path: 'SKILL.md', change: 'changed' as const, diff: target('claude', 'x\n').changes[0]!.diff }]
+    const targets = [{ ...target('claude', 'a\n', edited), lost }, target('agents', 'a\n')]
+    expect(diffGroups(targets, ['claude', 'agents'], 'remove')).toEqual([
+      { paths: ['.claude/skills/review/'], changes: lost, lost: true }
+    ])
+  })
 })
 
 describe('dialogPreselect', () => {
