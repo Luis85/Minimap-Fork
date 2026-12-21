@@ -40,6 +40,9 @@ export interface LocalToolHost {
   /** Schreibt die Datei für `--mcp-config` unter einem festen Pfad je `key`: Ordner 0700, Datei 0600. */
   writeConfig(key: string, text: string): Promise<AbsolutePath | Refused<'failed'>>
   removeConfig(key: string): Promise<void>
-  /** Löscht alle Dateien des Ordners, etwa Reste eines abgestürzten Programmlaufs; wirft nie. */
-  clearConfigs(): Promise<void>
+  /**
+   * Löscht alle Dateien des Ordners, etwa Reste eines abgestürzten Programmlaufs; mit `prefix` nur die, deren Schlüssel
+   * so beginnt. Wirft nie.
+   */
+  clearConfigs(prefix?: string): Promise<void>
 }

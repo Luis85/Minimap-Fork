@@ -68,6 +68,8 @@ export const APP_FILES = {
   studioTool: 'studio-tool.json',
   /** Welche Umgebung den MCP-Server `minimap-interactions` bekommt (agent-driven-interactions/02, Q75). */
   interactionSettings: 'interaction-settings.json',
+  /** Welche Session aus `claude --bg` welche Datei für `--mcp-config` des Servers `minimap-interactions` hat (Q96). */
+  interactionSessions: 'interaction-sessions.json',
   recentItems: 'recent-items.json',
   /** Stand, Antwortereignisse und Zustellaufträge der Interaktionen je Umgebung (agent-driven-interactions/06). */
   interactions: 'interactions.json',

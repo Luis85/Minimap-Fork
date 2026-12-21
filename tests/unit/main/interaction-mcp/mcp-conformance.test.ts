@@ -185,7 +185,9 @@ describe('Controller auf dem Buch', () => {
     const interactionId = interactionIdFrom(String(made.structured['interactionId']))!
     expect(made.structured['link']).toBe(interactionLink(interactionId))
     // Dieselbe Anlage noch einmal (gleicher requestKey) nennt denselben Verweis.
-    expect((await agent.call('create_interaction', choice('nav-1'))).structured['link']).toBe(interactionLink(interactionId))
+    expect((await agent.call('create_interaction', choice('nav-1'))).structured['link']).toBe(
+      interactionLink(interactionId)
+    )
   })
 
   it('Wiederholung mit gleichem requestKey gibt dieselbe ID, andere Nutzdaten conflict; fremde Sessions zählen getrennt', async () => {

@@ -12,13 +12,18 @@
  * einem Absturz) räumt der Start weg, bevor die erste Datei entsteht. Meldet
  * der Lauf, dass er den Server nicht bekam (`report`), steht das im Protokoll
  * und das Token endet sofort (Ticket 10).
+ *
+ * Dieselbe Pipe bedient die Sessions aus `claude --bg` (`sessions`, Q96, `session-tool.ts`); ihre Dateien bleiben
+ * beim Aufräumen stehen.
  */
 import type { AbsolutePath } from '../../shared/brands'
 import { interactionsMcpConfig, interactionsMcpServers } from '../../shared/interactions/mcp'
 import type { InteractionLaunch, InteractionRun, InteractionServerOutcome } from '../ports/interaction-launch'
 import type { Logger } from '../ports/logger'
 import type { StudioPipeListener, LocalToolHost } from '../ports/studio-tool'
+import type { AppData } from '../ports/app-data'
 import type { InteractionGateway } from './gateway'
+import { createInteractionSessionTool } from './session-tool'
 
 interface InteractionLaunchParts {
   /** Die Umgebung des Arbeitsordners, mit dem Pfad, unter dem die App sie kennt. */
@@ -31,13 +36,18 @@ interface InteractionLaunchParts {
   gateway: InteractionGateway
   /** Wer aufruft, wenn der Lauf es nicht selbst nennt; für native Claude-Läufe `claude`. */
   principal: string
+  /** Wo die App sich merkt, welche Session aus `claude --bg` welche Datei hat (Q96). */
+  appData: AppData
   log: Pick<Logger, 'error'>
 }
 
-export function createInteractionLaunch(parts: InteractionLaunchParts): InteractionLaunch & { dispose(): void } {
+/** Die Dateien der Läufe; die Dateien der Sessions aus `claude --bg` beginnen anders und bleiben. */
+const RUN_KEY_PREFIX = 'interactions-'
+
+export function createInteractionLaunch(parts: InteractionLaunchParts) {
   const { host, gateway, log } = parts
   let listening: Promise<StudioPipeListener | undefined> | undefined
-  const swept = host.clearConfigs()
+  const swept = host.clearConfigs(RUN_KEY_PREFIX)
 
   /** Die Pipe; ein Fehlschlag steht im Protokoll und bleibt nicht gemerkt. */
   function listen(): Promise<StudioPipeListener | undefined> {
@@ -61,7 +71,7 @@ export function createInteractionLaunch(parts: InteractionLaunchParts): Interact
     await swept
     const { token, grant } = gateway.issue({ environmentId, root: cwd, principal, sessionId, runId })
     // Je Grant eine Datei: Zwei Läufe überschreiben nie gegenseitig ihr Token.
-    const key = `interactions-${grant.id.toLowerCase()}`
+    const key = `${RUN_KEY_PREFIX}${grant.id.toLowerCase()}`
     // Der Skill steht nur in der Umgebung des MCP-Prozesses dieses Laufs: keine Datei, kein Hook (ADR 0028).
     const servers = interactionsMcpServers(server, listener.address, token, { skill: parts.skill?.() === true })
     const configPath = await host.writeConfig(key, interactionsMcpConfig(servers))
@@ -86,13 +96,17 @@ export function createInteractionLaunch(parts: InteractionLaunchParts): Interact
     }
   }
 
-  return {
+  const launch: InteractionLaunch = {
     /** Wirft nie: Ein Fehler steht im Protokoll, der Lauf startet ohne den Server. */
     prepare: (run) =>
       prepareRun(run).catch((error: unknown) => {
         log.error('Lauf für minimap-interactions vorbereiten', error)
         return undefined
-      }),
+      })
+  }
+  return {
+    ...launch,
+    sessions: createInteractionSessionTool({ ...parts, listen, swept }),
     dispose() {
       void listening?.then((listener) => listener?.dispose())
     }

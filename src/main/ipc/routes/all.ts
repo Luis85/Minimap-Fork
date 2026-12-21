@@ -48,6 +48,7 @@ import { disposeAll } from '../../lifecycle'
 import { mainPlugins, type PluginPorts } from '../plugins'
 import type { CoreContributions } from '../plugins/contributions'
 import type { ExtensionTools } from '../plugins/extension-tools'
+import type { InteractionSessions } from '../../ports/interaction-launch'
 import { switchMainPlugins } from '../plugins/switch'
 import { createSwitchOff } from '../plugins/switch-off'
 import { routeEnvironments } from './environments'
@@ -224,6 +225,8 @@ export interface RouteDependencies extends ImportSources {
   workContextMcp: McpAccess
   /** Der Werkzeugsatz „extensions“ für Sessions, die eine Erweiterung bauen (erweiterungen/17). */
   extensionTools?: Pick<ExtensionTools, 'start'>
+  /** Der Server `minimap-interactions` für Starts aus dem Dialog im Terminal und Hintergrund (Q96). */
+  interactionsTool?: Pick<InteractionSessions, 'start'>
   /** Die Ports, die nur Erweiterungen brauchen (`AppParts.pluginPorts`, erweiterungen/05). */
   ports: PluginPorts
   /**

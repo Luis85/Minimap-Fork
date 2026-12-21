@@ -76,6 +76,7 @@ function launchWith(enabled: boolean, options: LaunchOptions = {}) {
     host,
     gateway,
     principal: 'claude',
+    appData: memoryAppData().appData,
     log
   })
   return { host, launch, listen, issue, log }
@@ -240,6 +241,7 @@ describe('Pipe und Reste', () => {
       host,
       gateway,
       principal: 'claude',
+      appData: memoryAppData().appData,
       log: { error: vi.fn() }
     })
     await launch.prepare(run)

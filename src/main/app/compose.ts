@@ -46,6 +46,7 @@ import { autopilotWiring } from './autopilot-parts'
 import { fromAppWindow, type AppIpcEvent } from '../ipc/sender'
 import { messageFailedNotice } from '../page/window-notice'
 import type { Disposable } from '../ports/disposable'
+import type { SessionId } from '../../shared/brands'
 import type { WindowConnection } from '../ports/connection'
 import { createAppStudio } from './studio-parts'
 import { createConnectionScopes } from '../page/connection-scope'
@@ -145,6 +146,10 @@ function build(parts: AppParts, shell: AppShell<AppIpcEvent>, failure: StartFail
   const later = () => ({ sessions, registry })
   const studio = createAppStudio({ own, parts, appFiles, files, watcher, log, appData, scopeOf, platform, cli }, later)
   const { browser, studioTool, guests } = studio
+  const wakeTools = async (session: SessionId): Promise<void> => {
+    await studioTool.wake(session)
+    await contributions.interactionSessions.wake(session)
+  }
   const isGuest = (page: Pick<WindowConnection, 'pageId'>) => browser.isGuest(page) || contributions.isGuest(page)
   // Die Terminals und der Zugang zu den Sessions: ein Zustand für alle Fenster (sessions/48).
   const terminals = createTerminals({
@@ -258,7 +263,8 @@ function build(parts: AppParts, shell: AppShell<AppIpcEvent>, failure: StartFail
     scopeOf,
     terminals,
     worktrees,
-    wake: studioTool.wake,
+    // Vor jedem Wecken neue Tokens: Studio-Werkzeug und `minimap-interactions` (Q96).
+    wake: wakeTools,
     directTerminalOf: session.directTerminalOf
   })
   const nativeFolders = chats.nativeFoldersFor(pathPlatformFor(platform.id), worktrees, gitFiles, sessions, terminals)
@@ -280,6 +286,8 @@ function build(parts: AppParts, shell: AppShell<AppIpcEvent>, failure: StartFail
         scopeOf,
         log,
         terminalAllowed: policy.automation,
+        // Ticketläufe bekommen `minimap-interactions` wie jeder Terminal-Start (Q96).
+        interactionsTool: contributions.interactionSessions,
         nativeFolders,
         changed: tray.refresh
       },
@@ -308,6 +316,7 @@ function build(parts: AppParts, shell: AppShell<AppIpcEvent>, failure: StartFail
 
   function handleRequests(): void {
     const dependencies: RouteDependencies = {
+      interactionsTool: contributions.interactionSessions,
       automaticReview: own(wireReviews({ board, appData, worktrees, nativeSessions, files, registry, log })),
       imageNetwork: parts.imageNetwork,
       costs: own(parts.costs({ appData, worktrees, log })),

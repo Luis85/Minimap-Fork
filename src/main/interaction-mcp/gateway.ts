@@ -17,6 +17,10 @@
  * Aufrufe einer Verbindung laufen nebeneinander: Ein Warten von bis zu 30 s
  * hält weder andere Aufrufe noch `cancel` auf. `cancel`, das Ende der
  * Verbindung und `revoke` brechen über das `AbortSignal` des Controllers ab.
+ *
+ * Ein Start mit `claude --bg` (Q96) kennt seine Session erst nach dem Start: Sein Grant kommt ohne Session und
+ * dauerhaft (`lasting`), `bind` nennt sie nach. Bis dahin wartet jeder Aufruf; so entsteht nichts unter einem
+ * falschen Besitzer. Ein dauerhafter Grant zählt für `live` nur, solange eine Verbindung an ihm hängt.
  */
 import * as v from 'valibot'
 import type { AbsolutePath, SessionId } from '../../shared/brands'
@@ -43,11 +47,18 @@ export interface InteractionGrant {
   /** Der Arbeitsordner des Laufs; dort muss der MCP-Prozess laufen. */
   root: AbsolutePath
   principal: string
-  sessionId: SessionId
+  /** Fehlt bei einem Start im Hintergrund, bis `bind` sie nennt. */
+  sessionId?: SessionId | undefined
   runId: string
   expiresAt: number
   state: 'issued' | 'bound' | 'revoked'
+  /** Gilt für eine Session im Hintergrund, bis die App ihn ersetzt oder widerruft (Q96). */
+  lasting?: true | undefined
 }
+
+type SessionGrant = InteractionGrant & { sessionId: SessionId }
+
+const hasSession = (grant: InteractionGrant): grant is SessionGrant => grant.sessionId !== undefined
 
 interface InteractionGatewayParts {
   now(): number
@@ -64,7 +75,7 @@ interface InteractionGatewayParts {
   enabled?(environmentId: AbsolutePath): boolean
 }
 
-const callerOf = ({ environmentId, root, principal, sessionId, runId }: InteractionGrant): InteractionCaller => ({
+const callerOf = ({ environmentId, root, principal, sessionId, runId }: SessionGrant): InteractionCaller => ({
   environmentId,
   workdir: root,
   principal,
@@ -99,7 +110,34 @@ export function createInteractionGateway(parts: InteractionGatewayParts) {
   const spent = new Map<string, string>()
   /** Offene Aufrufe je Grant, damit `revoke` sie beendet. */
   const running = new Map<string, Set<AbortController>>()
+  /** Wer je Grant auf `bind` wartet. */
+  const binding = new Map<string, Set<() => void>>()
+  /** Offene Verbindungen je eingelöstem Grant, für `live`. */
+  const connections = new Map<string, number>()
   let counter = 0
+
+  /** Die Session des Grants, sobald `bind` sie nennt; `undefined` nach Widerruf oder Abbruch. */
+  async function sessionGrant(grant: InteractionGrant, signal: AbortSignal): Promise<SessionGrant | undefined> {
+    while (!grant.sessionId && grant.state === 'bound' && !signal.aborted) {
+      await new Promise<void>((done) => {
+        const waiting = binding.get(grant.id) ?? new Set()
+        binding.set(grant.id, waiting)
+        const finish = () => {
+          waiting.delete(finish)
+          signal.removeEventListener('abort', finish)
+          done()
+        }
+        waiting.add(finish)
+        signal.addEventListener('abort', finish, { once: true })
+      })
+    }
+    return hasSession(grant) && grant.state === 'bound' ? grant : undefined
+  }
+
+  function wakeBinding(id: string): void {
+    for (const finish of [...(binding.get(id) ?? [])]) finish()
+    binding.delete(id)
+  }
 
   /** Das Token gilt noch: ein ausgegebener Grant in der Einlösefrist; ein schon eingelöstes ist `unavailable`. */
   function issuedFor(token: string): InteractionGrant | Refusal<'unauthorized' | 'unavailable'> {
@@ -135,7 +173,9 @@ export function createInteractionGateway(parts: InteractionGatewayParts) {
     running.set(grant.id, calls)
     calls.add(stop)
     try {
-      return await parts.controller.call(callerOf(grant), request, stop.signal)
+      const owned = await sessionGrant(grant, stop.signal)
+      if (!owned) return refuse('unavailable')
+      return await parts.controller.call(callerOf(owned), request, stop.signal)
     } catch {
       return refuse('unavailable')
     } finally {
@@ -153,6 +193,7 @@ export function createInteractionGateway(parts: InteractionGatewayParts) {
         const grant = await redeem(message)
         if ('reason' in grant) return grant
         bound = grant
+        connections.set(grant.id, (connections.get(grant.id) ?? 0) + 1)
         return { value: { bound: true } }
       }
       if (message.op === 'cancel') {
@@ -181,6 +222,7 @@ export function createInteractionGateway(parts: InteractionGatewayParts) {
       },
       closed() {
         for (const stop of open.values()) stop.abort()
+        if (bound) connections.set(bound.id, (connections.get(bound.id) ?? 1) - 1)
         bound = undefined
       }
     }
@@ -196,11 +238,13 @@ export function createInteractionGateway(parts: InteractionGatewayParts) {
     for (const [token, owner] of spent) if (owner === id) spent.delete(token)
     for (const stop of running.get(id) ?? []) stop.abort()
     running.delete(id)
+    connections.delete(id)
+    wakeBinding(id)
   }
 
   return {
     /** Ein neuer Lauf: ein Token, das bis zur Einlösefrist einmal gilt. */
-    issue(grant: Pick<InteractionGrant, 'environmentId' | 'root' | 'principal' | 'sessionId' | 'runId'>) {
+    issue(grant: Pick<InteractionGrant, 'environmentId' | 'root' | 'principal' | 'sessionId' | 'runId' | 'lasting'>) {
       const id = `g${++counter}`
       const token = parts.token()
       const issued: InteractionGrant = { ...grant, id, expiresAt: parts.now() + REDEEM_WINDOW_MS, state: 'issued' }
@@ -209,6 +253,13 @@ export function createInteractionGateway(parts: InteractionGatewayParts) {
       return { token, grant: issued }
     },
     revoke,
+    /** Nennt die Session eines Grants, der ohne sie ausgegeben wurde; wartende Aufrufe laufen dann weiter. */
+    bind(id: string, sessionId: SessionId): void {
+      const grant = grants.get(id)
+      if (!grant || grant.sessionId) return
+      grant.sessionId = sessionId
+      wakeBinding(id)
+    },
     /**
      * Die aktuelle Bindung einer Session in einer Umgebung (agent-driven-interactions/20): der jüngste eingelöste
      * Grant als Aufrufer mit seinem Arbeitsordner, sonst `undefined`. Für Anlagen der App im Namen der Session, etwa
@@ -219,7 +270,7 @@ export function createInteractionGateway(parts: InteractionGatewayParts) {
       sessionId: SessionId
     ): { caller: InteractionCaller; root: AbsolutePath } | undefined {
       const bound = [...grants.values()].filter(
-        (grant) =>
+        (grant): grant is SessionGrant =>
           grant.state === 'bound' &&
           grant.sessionId === sessionId &&
           sameFolder(grant.environmentId, environmentId, parts.platform)
@@ -227,8 +278,12 @@ export function createInteractionGateway(parts: InteractionGatewayParts) {
       const newest = bound.at(-1)
       return newest && { caller: callerOf(newest), root: newest.root }
     },
-    /** Die Läufe, die gerade einen Grant halten: ausgegeben oder eingelöst, bis zum Widerruf. */
-    live: (): number => grants.size,
+    /**
+     * Die Läufe, die gerade einen Grant halten: ausgegeben oder eingelöst, bis zum Widerruf. Ein dauerhafter Grant
+     * einer Session im Hintergrund zählt nur mit offener Verbindung.
+     */
+    live: (): number =>
+      [...grants.values()].filter((grant) => !grant.lasting || (connections.get(grant.id) ?? 0) > 0).length,
     /**
      * Die Erweiterung endet (Abschalten): Jeder Lauf verliert seinen Grant, offene Aufrufe brechen ab, und eine schon
      * verbundene Session ruft danach nur noch `unauthorized` (die Pipe nimmt keine neuen Verbindungen mehr an).

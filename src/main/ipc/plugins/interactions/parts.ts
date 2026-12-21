@@ -234,6 +234,7 @@ export function composeInteractions(
         host,
         gateway,
         principal: 'claude',
+        appData,
         log
       })
     )
