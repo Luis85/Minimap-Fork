@@ -129,6 +129,26 @@ function validOptions({ model, effort, profile, shell }: NativeStart['config']) 
 const pathOf = (ref: NativeStart['references'][number]) =>
   'entry' in ref ? ref.entry : 'name' in ref ? ref.name : ref.kind
 
+/** Ein Skill braucht seine Anweisungen und keinen gelesenen Inhalt. */
+function addSkill(
+  input: PromptInput,
+  id: string,
+  payload: string | undefined,
+  skills: ReadonlyMap<string, string>
+): boolean {
+  const instructions = skills.get(id)
+  if (!instructions || payload !== undefined) return false
+  input.skills.push({ id, instructions })
+  return true
+}
+
+/** Ein Bild nur mit lesbarem Inhalt. */
+function addImage(input: PromptInput, name: string, payload: string | undefined): boolean {
+  const image = payload === undefined ? undefined : imageOf(name, payload)
+  if (image) input.images.push(image)
+  return !!image
+}
+
 /** Legt den Teil eines Verweises in die Eingabe; ohne passenden Inhalt `false`. */
 function addPart(
   input: PromptInput,
@@ -136,18 +156,9 @@ function addPart(
   payload: string | undefined,
   skills: ReadonlyMap<string, string>
 ): boolean {
-  if (ref.kind === 'skill') {
-    const instructions = skills.get(ref.id)
-    if (!instructions || payload !== undefined) return false
-    input.skills.push({ id: ref.id, instructions })
-    return true
-  }
+  if (ref.kind === 'skill') return addSkill(input, ref.id, payload, skills)
   const imageName = imageNameOf(ref)
-  if (imageName !== undefined) {
-    const image = payload === undefined ? undefined : imageOf(imageName, payload)
-    if (image) input.images.push(image)
-    return !!image
-  }
+  if (imageName !== undefined) return addImage(input, imageName, payload)
   const content = 'text' in ref ? ref.text : payload
   if (content === undefined) return false
   const excerpt = ref.kind === 'lines' ? { excerpt: { from: ref.from, to: ref.to } } : {}
