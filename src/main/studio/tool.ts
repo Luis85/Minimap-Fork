@@ -280,9 +280,21 @@ export function createStudioTool(parts: StudioToolParts) {
       stepRefusal: gateway.stepRefusal,
       revoke: gateway.revoke
     },
-    /** Ein App-geprüfter Beleg aus dem Prüftab am Auftrag: Daraus folgt „im Prüftab geprüft“ (ticket 18). */
-    recordCheck(grant: ToolGrant, task: string | undefined, evidence: CheckEvidence): void {
-      patchRecord(grant, task, (now) => ({ ...now, checks: [...(now.checks ?? []), evidence].slice(-MAX_CHECKS) }))
+    /**
+     * Ein App-geprüfter Beleg aus dem Prüftab am Auftrag: Daraus folgt „im Prüftab geprüft“ (ticket 18). Die Fassung
+     * (agent-driven-interactions/63) trägt er nur, wenn der Auftrag dem Prototyp des Prüftabs gilt: Derselbe Schlüssel
+     * wie der Nachweis in `report_result`.
+     */
+    recordCheck(
+      grant: ToolGrant,
+      task: string | undefined,
+      evidence: CheckEvidence,
+      at?: { prototype: string; version: number }
+    ): void {
+      patchRecord(grant, task, (now) => {
+        const stamped = at && now.prototype === at.prototype ? { ...evidence, version: at.version } : evidence
+        return { ...now, checks: [...(now.checks ?? []), stamped].slice(-MAX_CHECKS) }
+      })
     },
     /** Das Journal einer Umgebung hat sich geändert (eine Abweisung steht im Verlauf). */
     onChanged(listener: (environment: AbsolutePath) => void): Disposable {

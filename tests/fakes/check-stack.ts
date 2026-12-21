@@ -58,6 +58,8 @@ export async function checkStack(session: SessionId, env: AbsolutePath, options:
   let now = 1_000
   let stamp: string | null | undefined = options.source === 'file' ? 'sha-1' : null
   let onReload: (() => void) | undefined
+  /** Hält das nächste Lesen des Stands an, bis das Tor aufgeht. */
+  let stampGate: Promise<void> | undefined
   const host = fakeBrowserHost()
   host.setPage(CHECK_FIELDS)
   const studio = createBrowserStudio({
@@ -125,7 +127,12 @@ export async function checkStack(session: SessionId, env: AbsolutePath, options:
     now: () => now,
     versions,
     refresh: {
-      stamp: async (tab) => (tab.source ? stamp : undefined),
+      async stamp(tab) {
+        const gate = stampGate
+        stampGate = undefined
+        await gate
+        return tab.source ? stamp : undefined
+      },
       async reload(tab, allowed) {
         const view = studio.checkTab(tab.tabId)
         if (!view || !allowed()) return false
@@ -155,6 +162,8 @@ export async function checkStack(session: SessionId, env: AbsolutePath, options:
     setStamp: (next: string | null | undefined) => void (stamp = next),
     /** Läuft beim Neuladen des Prüftabs, vor dem Laden (etwa: der Stand ändert sich dazwischen). */
     onReload: (run: (() => void) | undefined) => void (onReload = run),
+    /** Das nächste Lesen des Stands wartet auf `gate`. */
+    holdNextStamp: (gate: Promise<void>) => void (stampGate = gate),
     /** Was als Eingabe die Seite erreichte. */
     inputs: () => host.calls.filter((call) => call.startsWith('interact') || call.startsWith('press'))
   }

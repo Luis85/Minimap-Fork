@@ -24,8 +24,8 @@ export const interactionChat = {
   request: 'Interaktiv darstellen …',
   /** Die gewählte Option einer Frage, als Wort neben ihr. */
   chosen: 'Gewählt',
-  /** Eine neuere Fassung ersetzt die an dieser Stelle gezeigte. */
-  newer: (version: number) => `Neue Fassung ${version}`,
+  /** Eine neuere Version ersetzt die an dieser Stelle gezeigte. */
+  newer: (version: number) => `Neue Version ${version}`,
   /** Die Interaktion steht gerade in der Großansicht. */
   inLarge: 'In der Großansicht',
   backToSession: 'Zur Session',
@@ -36,7 +36,7 @@ export const interactionChat = {
     observing: 'Nur lesen',
     disconnected: 'Getrennt',
     final: 'Abgeschlossen',
-    stale: 'Neue Fassung',
+    stale: 'Neue Version',
     running: 'Auftrag läuft',
     ended: 'Beendet'
   },

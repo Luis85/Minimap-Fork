@@ -1,4 +1,5 @@
 import type { SessionStatus } from '../../../shared/session'
+import { composing } from './native-composer'
 
 /**
  * Absichten im Composer neben der Nachricht (native-agent-sessions/47, chatverlauf.md „Composer“): eine eigene
@@ -49,10 +50,10 @@ export function chatState(parts: {
  * Während der Komposition (IME) nichts.
  */
 export function intentKey(
-  event: Pick<KeyboardEvent, 'key' | 'shiftKey' | 'isComposing'>,
+  event: Pick<KeyboardEvent, 'key' | 'shiftKey' | 'isComposing'> & { keyCode?: number },
   canAct: boolean
 ): 'act' | 'hold' | 'leave' | 'none' {
-  if (event.isComposing) return 'none'
+  if (composing(event)) return 'none'
   if (event.key === 'Escape') return 'leave'
   if (event.key !== 'Enter' || event.shiftKey) return 'none'
   return canAct ? 'act' : 'hold'

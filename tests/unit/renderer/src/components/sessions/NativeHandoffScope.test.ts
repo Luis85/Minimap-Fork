@@ -145,7 +145,7 @@ it('zeigt nur den gewählten Umfang mit Ziel und Fassung und der Empfänger best
 
 it('Abbrechen in Formular und Vorschau sendet nichts und lässt Verlauf und Entwurf stehen', async () => {
   const rows = [...blocks]
-  const { wrapper, recipient, draft, choose, prepare } = await setup(rows)
+  const { wrapper, recipient, draft, choose } = await setup(rows)
   await choose(['n-1'])
   await wrapper.findAll('.buttons button')[0]!.trigger('click')
   expect(wrapper.emitted('close')).toHaveLength(1)

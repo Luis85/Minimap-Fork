@@ -30,7 +30,6 @@ import {
   createCheckApprovals,
   createDevFeedback,
   createDevVersions,
-  versionKey,
   createHandoffJournal,
   createNotesReader,
   sourceStamp,
@@ -92,7 +91,9 @@ export function createAppStudioTool(sources: StudioToolSources): AppStudioTool {
   })
   const devViews = createDevViews({
     pagesOf,
-    focused: () => sources.windows?.().registry.focusedPage()?.pageId
+    focused: () => sources.windows?.().registry.focusedPage()?.pageId,
+    // Erst bei einer späten Antwort gefragt: `dev` steht dann.
+    bound: (view) => dev.holds(view)
   })
   const tool: StudioTool = createStudioTool({
     host,
@@ -110,7 +111,8 @@ export function createAppStudioTool(sources: StudioToolSources): AppStudioTool {
     approvalEnded: (grant) => checks.ended(grant),
     dev: (grant, name, input) => dev.call(grant, name, input),
     connectionEnded: (grant) => dev.ended(grant),
-    checkedVersion: (grantId, prototype) => versions.checked(versionKey(grantId, prototype)).version
+    // Erst bei einem Aufruf gefragt: `dev` steht dann.
+    checkedVersion: (grantId, prototype) => dev.checkedVersion(grantId, prototype)
   })
   const dev = createDevBrowser({
     sources: devSources,

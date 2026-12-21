@@ -4,6 +4,7 @@ import { createPinia, setActivePinia } from 'pinia'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { useBrowserTabsStore } from '@src/renderer/src/stores/browser-tabs'
 import { useNativeChatStore } from '@src/renderer/src/stores/native-chat'
+import { useNativeReadingStore } from '@src/renderer/src/stores/native-reading'
 import { useNoticesStore } from '@src/renderer/src/stores/notices'
 import { useDialogsStore } from '@src/renderer/src/stores/dialogs'
 import { useStudioDevStore } from '@src/renderer/src/stores/studio-dev'
@@ -31,6 +32,9 @@ describe('Dev-Browser im Fenster (agent-driven-interactions/61)', () => {
     const draft = useNativeChatStore().draftFor(session)
     draft.text = 'Mein Entwurf'
     draft.attachments = [new File(['a'], 'skizze.png')]
+    // Die Leseposition im Gespräch (61/5): mitten im Verlauf, nicht am Ende.
+    const place = { atEnd: false as const, rowId: 'row-7', offset: 12, scrollTop: 480 }
+    useNativeReadingStore().keep(session, { place, focus: { kind: 'composer', start: 3, end: 3 } })
     const navigate = vi.spyOn(useViewStore(), 'navigate').mockResolvedValue(true)
     useStudioDevStore().follow()
     api.emit('studioDev.show', { view: 'dv-1', prototypeId, source })
@@ -45,6 +49,7 @@ describe('Dev-Browser im Fenster (agent-driven-interactions/61)', () => {
         .draftFor(session)
         .attachments.map((file) => file.name)
     ).toEqual(['skizze.png'])
+    expect(useNativeReadingStore().of(session)).toEqual({ place, focus: { kind: 'composer', start: 3, end: 3 } })
     api.emit('studioDev.show', { view: 'dv-1', prototypeId, source })
     await flushPromises()
     expect(useBrowserTabsStore().tabs).toHaveLength(1)
@@ -138,6 +143,28 @@ describe('Neue Fassung und Übernahme in die Nutzeransicht (agent-driven-interac
     expect(reloads()).toHaveLength(1)
     expect(api.browser.navigate.mock.calls.filter(([input]) => input.action.kind === 'reload')).toHaveLength(1)
     expect(dev.candidates.has(prototypeId)).toBe(false)
+  })
+
+  it('endet die Bindung, während das Fenster noch zeigt, hält die Ansicht danach nichts fest (A7)', async () => {
+    vi.spyOn(useViewStore(), 'navigate').mockResolvedValue(true)
+    api.browser.navigate.mockResolvedValue({ documentEpoch: 2 })
+    let opened!: (value: { documentEpoch: number }) => void
+    api.browser.openTab.mockReturnValueOnce(new Promise((resolve) => (opened = resolve)))
+    const tabs = useBrowserTabsStore()
+    useStudioDevStore().follow()
+    tabs.follow()
+    api.emit('studioDev.show', { view: 'dv-1', prototypeId, source })
+    await flushPromises()
+    api.emit('studioDev.released', { view: 'dv-1', prototypeId })
+    opened({ documentEpoch: 1 })
+    await flushPromises()
+    expect(api.studioDev.shown).toHaveBeenCalledWith({ view: 'dv-1', outcome: 'shown' })
+    const tabId = tabs.tabs[0]!.id
+    api.emit('browser.sourceChanged', { tabId })
+    await flushPromises()
+    expect(
+      api.browser.navigate.mock.calls.filter(([input]) => input.tabId === tabId && input.action.kind === 'reload')
+    ).toHaveLength(1)
   })
 
   it('nach dem Ende der Bindung lädt die Ansicht beim Speichern wieder selbst', async () => {

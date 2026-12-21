@@ -46,8 +46,14 @@ function refusalOf(action: 'answer' | 'ask', seen: ChatTarget = target.value): s
 }
 const answerRefusal = computed(() => refusalOf('answer'))
 const askRefusal = computed(() => refusalOf('ask'))
+// Ein Problem des Versands steht an seiner Stelle; dann zeigt die Karte den Grund der Antwort nicht.
+const shownRefusal = computed(() =>
+  props.item.state === 'pending' && !problem.value ? answerRefusal.value : undefined
+)
+/** Der Grund der gesperrten Rückfrage als Wort, einmal je Karte; steht derselbe schon an der Antwort, nicht doppelt. */
+const askWord = computed(() => (askRefusal.value === shownRefusal.value ? undefined : askRefusal.value))
 const answerable = computed(() => props.item.state === 'pending' && answerRefusal.value === undefined)
-const busy = computed(() => store.sending === props.item.interactionId)
+const busy = computed(() => store.isSending(props.item.interactionId))
 const ownDraft = computed(() => store.ownDrafts[props.item.interactionId])
 const problem = computed(() => store.problems[props.item.interactionId])
 const newer = computed(() => props.anchored !== undefined && props.item.version > props.anchored)
@@ -129,7 +135,7 @@ onMounted(() => {
     <!-- Dieselben Markierungen wie in der Großansicht, auch die verwaisten (Ticket 18). -->
     <InteractionMarkers :item="item" :ask-refusal="askRefusal" @ask="ask" />
     <p v-if="problem" class="problem" role="alert">{{ problemWordOf(problem, words) }}</p>
-    <p v-else-if="item.state === 'pending' && answerRefusal" class="refusal" role="status">{{ answerRefusal }}</p>
+    <p v-else-if="shownRefusal" class="refusal" role="status">{{ shownRefusal }}</p>
     <div class="actions">
       <button
         v-if="hasDraft(item) && answerable"
@@ -161,15 +167,10 @@ onMounted(() => {
       >
         {{ words.decline }}
       </button>
-      <button
-        type="button"
-        class="button quiet small"
-        :disabled="askRefusal !== undefined"
-        :title="askRefusal"
-        @click="ask()"
-      >
+      <button type="button" class="button quiet small" :disabled="askRefusal !== undefined" @click="ask()">
         {{ chat.ask }}
       </button>
+      <span v-if="askWord" class="refusal" role="status">{{ chat.ask }} · {{ askWord }}</span>
     </div>
   </section>
 </template>

@@ -40,6 +40,8 @@ export const devInputSchemas = {
   })
 } satisfies Record<DevTool, v.GenericSchema>
 export type DevInput<T extends DevTool> = v.InferOutput<(typeof devInputSchemas)[T]>
+/** Ein Aufruf als Paar aus Werkzeug und seiner geprüften Eingabe: `switch (call.tool)` engt die Eingabe ein. */
+export type DevCall = { [T in DevTool]: { tool: T; input: DevInput<T> } }[DevTool]
 
 const own = {
   sessionId: { type: 'string', description: 'Your own session ID, if you know it. Only compared, never trusted.' }

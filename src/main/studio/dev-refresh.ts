@@ -64,9 +64,17 @@ function limitsOf(source: TabSource | undefined): RefreshLimit[] {
   return [source?.kind === 'file' ? entryOnly : unpinned, noEvidence]
 }
 
-/** Ein Fehlschlag als Prüfergebnis: welche Fassung geprüft bleibt und welche Grenzen offen sind. */
-function failed(failure: RefreshFailure, version: number, source: TabSource | undefined): Step {
-  return { ok: true, result: { failed: failure, version, check: 'kept', limits: limitsOf(source) } }
+/**
+ * Ein Fehlschlag als Prüfergebnis: welche Fassung geprüft bleibt und welche Grenzen offen sind. `kept`: Der Prüftab
+ * zeigt sie noch; `unsettled`: Das Neuladen begann, der Prüftab zeigt womöglich ein anderes Dokument.
+ */
+function failed(
+  failure: RefreshFailure,
+  version: number,
+  source: TabSource | undefined,
+  check: 'kept' | 'unsettled' = 'kept'
+): Step {
+  return { ok: true, result: { failed: failure, version, check, limits: limitsOf(source) } }
 }
 
 /** Der Schritt bis zum Laden; die neue Fassung zählt `finishRefresh` nach der Prüfung vor der Rückgabe. */
@@ -88,7 +96,7 @@ export async function refreshStep(
   if (loaded && after === before) return { next: { stamp: before } }
   // Das Neuladen begann: Der Prüftab zeigt womöglich weder die alte noch eine festgehaltene Fassung.
   versions.unsettle(key)
-  return failed(loaded ? 'version-changed' : 'load-failed', current.version, tab.source)
+  return failed(loaded ? 'version-changed' : 'load-failed', current.version, tab.source, 'unsettled')
 }
 
 /** Die neue Fassung zählen und ihr Ergebnis. */

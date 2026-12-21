@@ -1,6 +1,6 @@
 import { it, expect } from 'vitest'
 import { parse } from 'valibot'
-import { nativeEvent } from '@src/shared/sessions/native-session'
+import { storedNativeEvent } from '@src/shared/sessions/native-session'
 import { conversation } from '@src/shared/contract/native'
 import { createTimeline, grouped, groupSummary, type NativeRow } from '@src/renderer/src/sessions/native-timeline'
 
@@ -11,7 +11,8 @@ function setup() {
   const timeline = createTimeline(rows)
   let sequence = 0
   function record(data: object) {
-    const event = parse(nativeEvent, { sessionId, runId: 'one', sequence: ++sequence, ...data })
+    // Gelesen wie aus dem Journal: so kommen auch Altformen (`thinking-delta`) durch.
+    const event = parse(storedNativeEvent, { sessionId, runId: 'one', sequence: ++sequence, ...data })
     timeline.activity(event)
     return event
   }
@@ -129,17 +130,20 @@ it('fasst eine Gruppe nie als erledigt zusammen, solange ein Fehler oder Unbekan
   expect(groupSummary([group.items[0]!, group.items[2]!])).toEqual({ total: 2, done: 1, state: 'running', issues: [] })
 })
 
-it('fasst die Denkschritte eines Laufs in einer Zeile zusammen; Tokens bekommen keine (ollama-integration/08)', () => {
+it('zeigt gespeicherte Denkschritte von Ollama (`thinking-delta`) als eine Überlegung; Tokens bekommen keine Zeile', () => {
   const { rows, record } = setup()
   record({ kind: 'thinking-delta', text: 'Hm, ' })
   record({ kind: 'thinking-delta', text: 'erst lesen.' })
   record({ kind: 'usage', inputTokens: 146, outputTokens: 21 })
-  expect(rows).toMatchObject([{ id: 'e2', kind: 'event', event: { kind: 'thinking-delta', text: 'Hm, erst lesen.' } }])
+  expect(rows).toEqual([
+    { id: 'r2', kind: 'reasoning', text: 'Hm, erst lesen.', redacted: false, state: 'running', durationMs: 0 }
+  ])
   record({ kind: 'failed', reason: 'step-limit', reusable: true })
   record({ kind: 'thinking-delta', text: 'Neu' })
-  expect(rows.map((row) => row.kind === 'event' && row.event.kind)).toEqual([
-    'thinking-delta',
+  expect(rows.map((row) => (row.kind === 'event' ? row.event.kind : row.kind))).toEqual([
+    'reasoning',
     'failed',
-    'thinking-delta'
+    'reasoning'
   ])
+  expect(rows[0]).toMatchObject({ state: 'interrupted' })
 })

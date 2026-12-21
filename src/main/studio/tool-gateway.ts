@@ -93,7 +93,7 @@ export interface ToolGatewayParts {
   dev?:
     | ((grant: ToolGrant & { session: SessionId }, tool: DevTool, input: DevInput<DevTool>) => Promise<Answer>)
     | undefined
-  /** Die letzte Verbindung eines eingelösten Grants ist zu (Crash, Ende der Session). */
+  /** Die letzte Verbindung eines eingelösten Grants ist zu (Crash, Ende der Session), oder die Identität endete. */
   connectionEnded?: ((grant: ToolGrant) => void) | undefined
   /** Eine Freigabe endete (Ablauf wird erst beim nächsten Blick darauf bemerkt). */
   approvalEnded?: ((grant: ToolGrant, end: ApprovalEnd) => void) | undefined
@@ -131,6 +131,8 @@ export function createToolGateway(parts: ToolGatewayParts) {
   function revoke(grant: ToolGrant, why: 'revoked' | 'superseded'): void {
     if (grant.state !== 'revoked' && grant.state !== 'superseded') grant.state = why
     endApproval(grant, 'identity')
+    // Eine beendete Identität bindet nichts mehr, auch wenn ihre Verbindung noch offen ist.
+    parts.connectionEnded?.(grant)
   }
 
   /** Was die Freigabe zu diesem Werkzeug sagt: nichts, wenn sie es trägt. */

@@ -18,7 +18,7 @@
  */
 import type { AbsolutePath, SessionId } from '../../shared/brands'
 import type { ApprovalEnd, CheckScope } from '../../shared/studio/check-tab'
-import { devViewId, type DevInput, type DevTool, type DevView } from '../../shared/studio/dev-browser'
+import { devViewId, type DevCall, type DevInput, type DevTool, type DevView } from '../../shared/studio/dev-browser'
 import type { StudioRefusal } from '../../shared/studio/studio-refusal'
 import type { DevFeedback } from './dev-feedback'
 import { versionKey, type DevVersions } from './dev-versions'
@@ -46,7 +46,7 @@ interface DevBrowserParts {
   closeCheck?: ((grantId: string) => void) | undefined
   /** Die gesendeten Hinweise je Bindung (agent-driven-interactions/63). */
   feedback?: Pick<DevFeedback, 'page' | 'drop'> | undefined
-  versions?: Pick<DevVersions, 'drop'> | undefined
+  versions?: Pick<DevVersions, 'drop' | 'checked'> | undefined
   /** Eine Bindung endete: Das Fenster der Umgebung hält die Nutzeransicht dieses Prototyps nicht mehr. */
   released?: ((environment: AbsolutePath, prototypeId: string, view: string) => void) | undefined
 }
@@ -128,9 +128,23 @@ export function createDevBrowser(parts: DevBrowserParts) {
     return closed
   }
 
+  /** Ob das Ende des Zugriffs seit `ending` kam. */
+  const endedSince = (grantId: string, ending: number): boolean => (endings.get(grantId) ?? 0) !== ending
+
+  /** Gezeigt, aber der Zugriff endete inzwischen: Hält keine andere Bindung den Prototyp, gibt das Fenster ihn frei. */
+  function shownTooLate(binding: Binding): void {
+    const held = [...bindings.values()].some(
+      (other) => other.prototypeId === binding.prototypeId && other.environment === binding.environment
+    )
+    if (!held) parts.released?.(binding.environment, binding.prototypeId, binding.view)
+  }
+
   async function open(grant: Bound, input: DevInput<'open_dev_browser'>): Promise<Answer> {
+    // Vor dem ersten `await`: Ein Ende, das während der Suche nach dem Ziel kommt, zählt schon.
+    const ending = endings.get(grant.id) ?? 0
     const target = await parts.sources.sessionTarget(grant.environment, grant.session, input.prototype)
     if ('reason' in target) return { reason: target.reason }
+    if (endedSince(grant.id, ending)) return { reason: 'revoked' }
     const key = keyOf(grant.id, target.prototypeId)
     const running = opening.get(key)
     if (running) return running
@@ -141,12 +155,15 @@ export function createDevBrowser(parts: DevBrowserParts) {
       prototypeId: target.prototypeId,
       environment: grant.environment
     }
-    const ending = endings.get(grant.id) ?? 0
     const next = parts
       .show(grant.environment, target, binding.view)
       .then((shown): Answer => {
         if ('reason' in shown) return shown
-        if ((endings.get(grant.id) ?? 0) !== ending) return { reason: 'revoked' }
+        if (endedSince(grant.id, ending)) {
+          // Eine schon bekannte Bindung gab das Ende selbst frei; eine neue hielt das Fenster eben erst.
+          if (!known) shownTooLate(binding)
+          return { reason: 'revoked' }
+        }
         bindings.set(key, binding)
         return { ok: true, result: { ...viewOf(binding), reused: !!known } }
       })
@@ -158,14 +175,30 @@ export function createDevBrowser(parts: DevBrowserParts) {
   return {
     /** Ein Werkzeug des Dev-Browsers nach allen Prüfungen der Identität am Gateway. */
     call(grant: Bound, tool: DevTool, input: DevInput<DevTool>): Promise<Answer> {
-      if (tool === 'open_dev_browser') return open(grant, input)
-      if (tool === 'dev_feedback') return feedback(grant, input as DevInput<'dev_feedback'>)
-      if (tool === 'dev_status')
-        return Promise.resolve({ ok: true, result: { views: ownOf(grant.id).map(([, binding]) => viewOf(binding)) } })
-      return Promise.resolve({
-        ok: true,
-        result: { closed: close(grant.id, 'view' in input ? input.view : undefined) }
-      })
+      // Das Gateway prüfte die Eingabe gegen das Schema genau dieses Werkzeugs: Werkzeug und Eingabe gehören zusammen.
+      const call = { tool, input } as DevCall
+      switch (call.tool) {
+        case 'open_dev_browser':
+          return open(grant, call.input)
+        case 'dev_feedback':
+          return feedback(grant, call.input)
+        case 'dev_status':
+          return Promise.resolve({ ok: true, result: { views: ownOf(grant.id).map(([, binding]) => viewOf(binding)) } })
+        case 'dev_close':
+          return Promise.resolve({ ok: true, result: { closed: close(grant.id, call.input.view) } })
+      }
+    },
+    /**
+     * Die zuletzt gültig geprüfte Fassung des Prototyps unter diesem Grant, nur mit Bindung: Ohne `open_dev_browser`
+     * bleibt `report_result` beim „nicht geprüft“ aus design-studio/20 (agent-driven-interactions/62).
+     */
+    checkedVersion(grantId: string, prototypeId: string): number | undefined {
+      if (!bindings.has(keyOf(grantId, prototypeId))) return undefined
+      return parts.versions?.checked(versionKey(grantId, prototypeId)).version ?? 1
+    },
+    /** Ob eine Bindung die Ansicht `view` hält. */
+    holds(view: string): boolean {
+      return [...bindings.values()].some((binding) => binding.view === view)
     },
     /** Die Verbindung dieser Identität ist zu: Ihre Bindungen enden, sonst keine. */
     ended(grant: Pick<ToolGrant, 'id'>): void {

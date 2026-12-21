@@ -247,3 +247,20 @@ Datei: `mit-ollama-arbeiten.e2e.mjs` (ollama-integration/08)
 4. „Einmal erlauben“ → die Antwort des Modells im Chat.
 5. Unter dem Eingabefeld → `328 ein · 34 aus` und „lokal“.
 6. Im Projekt → `notiz.md` mit dem Inhalt aus dem Werkzeugaufruf.
+
+## 12. Im Chat interaktiv darstellen lassen
+
+Datei: `interaktiv-darstellen.e2e.mjs` (agent-driven-interactions/46, Kriterium 3; Weg über den Terminal-Link: Use Case 8)
+
+- **Auslöser:** Im nativen Chat Plus, „Interaktiv darstellen …“, „Anfrage senden“.
+- **Ergebnis:** Die Absicht nennt die offene Frage der Session; die Vorschau zeigt die Bitte mit ID und Fassung. Das Öffnen sendet nichts, der Nachrichtenentwurf bleibt; gesendet wird genau die Bitte.
+- **Grenzen:** Interaktionsspeicher im Profil (`interactions.json`), Ersatzkonto mit dem Server `minimap-interactions` als Fähigkeit (`MINIMAP_E2E_MAIL=1` mit `MINIMAP_E2E_INTERACTIONS=1`, `tests/e2e/build/mail-provider.ts`; nur dann nimmt es auch Dateiverweise an, sonst öffnet das Plus keine Auswahl), Journal der Sessions im Profil (`mail-native-sessions.json`).
+- **Ausgangslage:** eine Session „Gestaltung“ des Ersatzkontos mit der offenen Frage „Navigation vergleichen“; `afterEach` löscht Interaktionsspeicher, Journal und Layouts des Profils.
+
+### Journey: Die Bitte nennt Frage, ID und Fassung; Öffnen sendet nichts, der Entwurf bleibt
+
+1. Session „Gestaltung“ mit offener Frage „Navigation vergleichen“, Chat öffnen → Eingabefeld.
+2. „Mein Entwurf“ tippen, Plus, „Interaktiv darstellen …“ → Absicht „Interaktiv darstellen · Navigation vergleichen“, Vorschau mit ID und Fassung.
+3. Im Journal → kein Auftrag: Das Öffnen sendet nichts.
+4. „Zur Nachricht“ → „Mein Entwurf“ steht unverändert im Eingabefeld.
+5. Wieder „Interaktiv darstellen …“, „Anfrage senden“ → im Journal genau die Bitte, der Entwurf bleibt.

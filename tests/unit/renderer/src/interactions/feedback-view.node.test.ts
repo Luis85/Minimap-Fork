@@ -112,7 +112,7 @@ describe('Kommunikationsleiste', () => {
 
   it('bindet an die Fassung, zu der der Text entstand', () => {
     expect(barRefusal(item(), 2, { kind: 'native', state: 'free' }, both)).toBeUndefined()
-    expect(barRefusal(item({ version: 3 }), 2, { kind: 'native', state: 'free' }, both)).toBe('Neue Fassung')
+    expect(barRefusal(item({ version: 3 }), 2, { kind: 'native', state: 'free' }, both)).toBe('Neue Version')
   })
 
   it('nennt im Auftrag Interaktion, Fassung als baseVersion und die Markierungen dieser Fassung', () => {

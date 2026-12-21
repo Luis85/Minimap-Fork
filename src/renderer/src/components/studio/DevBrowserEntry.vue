@@ -4,10 +4,12 @@
  * öffnet den Prototyp, den das Studio-Register dieser Session zuordnet, oder holt seinen Tab zurück. Ohne
  * zugeordneten Prototyp fehlt der Eintrag. Kann der Agent der Session den Dev-Browser nicht bedienen (Anbieter;
  * nach dem ersten Öffnen auch: nicht aus dem Studio gestartet), steht der Grund als Wort daneben. Eine native
- * Session hat ihre eigene Vorschau im Composer (N47).
+ * Session hat ihre eigene Vorschau im Composer (N47). Nach `/bg` läuft dieselbe Session unter einer neuen ID weiter
+ * (`replaces`): Kopf, Rahmen und Register dürfen verschiedene IDs dieser Kette nennen.
  */
 import { computed, ref } from 'vue'
 import type { SessionId } from '../../../../shared/brands'
+import { sessionByAnyId } from '../../../../shared/session'
 import { devProviderCapability } from '../../../../shared/studio/dev-browser'
 import { useMessages } from '../../composables/use-i18n'
 import { useSessionsStore } from '../../stores/sessions'
@@ -22,16 +24,21 @@ const sessions = useSessionsStore()
 const dev = useStudioDevStore()
 const busy = ref(false)
 
-const session = computed(() => sessions.sessions?.find(({ id }) => id === props.sessionId))
+const session = computed(() => props.sessionId && sessionByAnyId(sessions.sessions ?? [], props.sessionId))
+/** Alle IDs dieser Session: die genannte, die jetzige und die, die sie ersetzt. */
+const ids = computed(() => {
+  const known = session.value
+  return new Set([props.sessionId, ...(known ? [known.id, ...(known.replaces ?? [])] : [])])
+})
 const shown = computed(
   () =>
     !!props.sessionId &&
     session.value?.kind !== 'native' &&
-    studio.prototypes.some((entry) => entry.kind === 'editable' && entry.session === props.sessionId)
+    studio.prototypes.some((entry) => entry.kind === 'editable' && ids.value.has(entry.session))
 )
 const off = computed(() => {
   const via = props.sessionId ? dev.via.get(props.sessionId) : undefined
-  const capability = devProviderCapability(session.value ?? {}, via)
+  const capability = devProviderCapability(session.value || {}, via)
   return capability.on ? undefined : t.value.studio.check.offReasons[capability.reason]
 })
 
