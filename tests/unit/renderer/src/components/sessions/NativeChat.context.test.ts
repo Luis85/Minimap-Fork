@@ -24,7 +24,7 @@ import { mountWithApp } from '@tests/unit/mount'
 import { sid } from '@tests/fakes/session-id'
 
 /** Ein Ausschnitt der Ansicht: die ganze Ansicht oder eine Karte darin. */
-type Scope = BaseWrapper<Node>
+type Scope = Pick<BaseWrapper<Node>, 'get' | 'findAll'>
 
 const sessionId = sid('0b2bcfa8-161a-4896-ae95-df56a14b722f')
 const free = v.parse(conversation, {
