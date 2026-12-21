@@ -43,6 +43,7 @@ describe('Version eines gewählten Programms', () => {
 
   it('agy: eine Versionsnummer als erstes Wort', () => {
     expect(programVersion('antigravity', '1.4.2\n')).toBe('1.4.2')
+    expect(programVersion('antigravity', '\u001b[2K\r⠋ Lade…\r\u001b[0m 1.5.30 \n')).toBe('1.5.30')
     expect(programVersion('antigravity', 'agy 1.4.2')).toBe('1.4.2')
     expect(programVersion('antigravity', 'usage: something')).toBeUndefined()
   })

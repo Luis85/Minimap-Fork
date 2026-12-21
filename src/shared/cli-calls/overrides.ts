@@ -8,6 +8,7 @@
  */
 import * as v from 'valibot'
 import { executableFile } from '../provider-settings'
+import { stripVTControlCharacters } from '../terminal/vt-control'
 import { asObject, isRecord } from '../util/as-object'
 
 /** Die Anbieter mit eigenem Programm; Minimaps eigene Prozesse starten die App selbst. */
@@ -58,7 +59,12 @@ const codexSupported = (major: number, minor: number) => major > 0 || minor >= 1
  * Claude nennt sich in der Ausgabe, Codex heißt `codex-cli`; `agy` nennt eine Nummer als erstes Wort.
  */
 export function programVersion(provider: ProgramProvider, output: string): string | undefined {
-  const text = output.trim()
+  // Wie `agy` selbst gelesen wird (`gemini-provider/cli.ts`): ohne Farben und ohne Zwischenstände eines Spinners.
+  const text = stripVTControlCharacters(output)
+    .split('\n')
+    .map((line) => line.slice(line.lastIndexOf('\r') + 1))
+    .join('\n')
+    .trim()
   if (provider === 'claude') return /^(\d+\.\d+\.\d+) \(Claude Code\)/.exec(text)?.[1]
   if (provider === 'antigravity') return /^(?:agy\s+)?v?(\d+\.\d+(?:\.\d+)?)\b/i.exec(text)?.[1]
   const version = /^codex-cli (\d{1,5})\.(\d{1,5})\.(\d{1,5})$/.exec(text)

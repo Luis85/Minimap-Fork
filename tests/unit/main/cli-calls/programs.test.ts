@@ -128,6 +128,17 @@ describe('Gewählter Pfad je Anbieter', () => {
     expect(await found.locate('antigravity')).toEqual({ reason: 'program-missing' })
   })
 
+  it('fragt nach einem Lauf ohne Ausgabe neu, statt das Programm für die Sitzung zu sperren', async () => {
+    const installed: Record<string, string> = { '/opt/claude': '2.1.346 (Claude Code)' }
+    const search = programs(installed)
+    const found = lookup(search)
+    await found.choose('claude', '/opt/claude')
+    search.version.mockResolvedValueOnce(undefined)
+    const fresh = lookup(search)
+    expect(await fresh.locate('claude')).toEqual({ reason: 'program-incompatible' })
+    expect(await fresh.locate('claude')).toEqual({ file: '/opt/claude' })
+  })
+
   it('prüft die Version je Stand der Datei nur einmal', async () => {
     const search = programs({ '/opt/claude': '2.1.346 (Claude Code)' })
     const found = lookup(search)

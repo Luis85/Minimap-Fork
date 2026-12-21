@@ -13,10 +13,13 @@ import { claudeQuota } from './claude'
 import { codexQuota } from './codex'
 import { antigravityWindows } from './parse'
 
-/** Der Pfad des Programms; ohne Fund oder bei unpassendem gewähltem Pfad keiner. */
+/**
+ * Der Pfad des Programms; ohne Fund oder bei unpassendem gewähltem Pfad keiner. Eine Batch-Datei (`agy.cmd`) startet
+ * `execFile` ohne Shell nicht; das Kontingent liest dann nichts, wie vor der einen Suche.
+ */
 async function fileOf(locate: LocateProgram, provider: 'codex' | 'antigravity') {
   const found = await locate(provider)
-  return 'reason' in found ? undefined : found.file
+  return 'reason' in found || /\.(cmd|bat)$/i.test(found.file) ? undefined : found.file
 }
 
 /** `agy usage --json` aus dem Weg `antigravity.quota` des Katalogs (cli-aufrufe/05); erbt die Umgebung. */

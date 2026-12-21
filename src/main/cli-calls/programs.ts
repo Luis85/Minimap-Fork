@@ -106,7 +106,8 @@ export function createProgramLookup({
     if (fits === undefined) {
       const output = await programs.version(provider, file).catch(() => undefined)
       fits = output !== undefined && programVersion(provider, output) !== undefined
-      checked.set(key, fits)
+      // Lief das Programm nicht (etwa eine Zeitüberschreitung beim Start), fragt der nächste Aufruf neu.
+      if (output !== undefined) checked.set(key, fits)
     }
     return fits ? { file } : incompatible
   }
