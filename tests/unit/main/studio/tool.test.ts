@@ -292,6 +292,25 @@ describe('report_result schreibt über den Hauptprozess (S8)', () => {
     expect(changed).toHaveBeenCalledWith(env)
   })
 
+  it('ein Beleg trägt die Fassung nur, wenn der Auftrag demselben Prototyp gilt wie der Prüftab (A9)', async () => {
+    const tool = toolWith()
+    ;(await tool.start(env, env))!.bind(session)
+    await sentHandoff()
+    await redeem('token-1')
+    const grant = tool.grantOf(session, env)!
+    const bound = { id: grant, key: 'k', environment: env, root: env, session, expiresAt: 0, state: 'bound' as const }
+    const evidence = {
+      finding: { kind: 'route' as const, route: '/' },
+      passed: true,
+      origin: 'index.html',
+      at: new Date(1_000).toISOString(),
+      viewport: { width: 800, height: 600 }
+    }
+    tool.recordCheck(bound, task, evidence, { prototype: 'pr-01m9fht620fjwa6c2v', version: 2 })
+    tool.recordCheck(bound, task, evidence, { prototype: 'pr-01m9fh5nt0garhjtdh', version: 3 })
+    expect(createHandoffJournal(appData).of(env)[0]?.checks).toEqual([evidence, { ...evidence, version: 3 }])
+  })
+
   it('Auftrag im Worktree der Session: dieselbe Datei, die die Warteschlange schrieb', async () => {
     const worktree = absolutePath(join(directory, 'projekt.worktrees', 'feature'))
     await mkdir(join(worktree, 'app'), { recursive: true })

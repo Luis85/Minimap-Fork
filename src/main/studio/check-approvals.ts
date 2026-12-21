@@ -172,10 +172,12 @@ export function createCheckApprovals(parts: CheckApprovalParts) {
     return { reason: late }
   }
 
-  /** Der Beleg an den Auftrag, mit der Fassung, in der er entstand. */
+  /** Der Beleg an den Auftrag, mit der Fassung des Prototyps im Prüftab, in der er entstand. */
   function record(grant: ToolGrant, entry: Entry, input: unknown, evidence: CheckEvidence): void {
-    const version = versions.evidenced(keyOf(grant, entry))
-    tool.recordCheck(grant, taskIn(input), version === undefined ? evidence : { ...evidence, version })
+    const prototype = parts.checkTab(entry.tabId)?.prototypeId
+    const version = prototype === undefined ? undefined : versions.evidenced(versionKey(grant.id, prototype))
+    const at = prototype !== undefined && version !== undefined ? { prototype, version } : undefined
+    tool.recordCheck(grant, taskIn(input), evidence, at)
   }
 
   /** `dev_refresh`: laden, dann erst nach der letzten Prüfung die neue Fassung zählen und dem Fenster nennen. */

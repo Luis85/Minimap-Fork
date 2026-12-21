@@ -54,7 +54,7 @@ describe('dev_refresh: neue Fassung nur im Prüftab (agent-driven-interactions/6
     stack.setStamp('sha-2')
     await call('dev_refresh')
     await call('check_expect', { kind: 'visible', name: 'Speichern', task })
-    const versions = stack.recordCheck.mock.calls.map(([, , evidence]) => (evidence as { version: number }).version)
+    const versions = stack.recordCheck.mock.calls.map(([, , , at]) => (at as { version: number }).version)
     expect(versions).toEqual([1, 2])
   })
 
@@ -137,7 +137,7 @@ describe('dev_refresh: die letzte gültige Fassung bleibt (agent-driven-interact
 
 describe('Belege nach gescheitertem Neuladen (agent-driven-interactions/63)', () => {
   const versionsOf = (stack: Awaited<ReturnType<typeof checkStack>>) =>
-    stack.recordCheck.mock.calls.map(([, , evidence]) => (evidence as { version?: number }).version)
+    stack.recordCheck.mock.calls.map(([, , , at]) => (at as { version?: number } | undefined)?.version)
 
   it('nach Ladefehler, Wechsel während des Ladens oder Widerruf trägt kein Beleg die alte Fassung, bis eine gültige kommt', async () => {
     const stack = await checkStack(session, env, { source: 'file' })

@@ -30,7 +30,6 @@ import {
   createCheckApprovals,
   createDevFeedback,
   createDevVersions,
-  versionKey,
   createHandoffJournal,
   createNotesReader,
   sourceStamp,
@@ -112,7 +111,8 @@ export function createAppStudioTool(sources: StudioToolSources): AppStudioTool {
     approvalEnded: (grant) => checks.ended(grant),
     dev: (grant, name, input) => dev.call(grant, name, input),
     connectionEnded: (grant) => dev.ended(grant),
-    checkedVersion: (grantId, prototype) => versions.checked(versionKey(grantId, prototype)).version
+    // Erst bei einem Aufruf gefragt: `dev` steht dann.
+    checkedVersion: (grantId, prototype) => dev.checkedVersion(grantId, prototype)
   })
   const dev = createDevBrowser({
     sources: devSources,

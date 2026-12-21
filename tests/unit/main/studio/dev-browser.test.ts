@@ -7,6 +7,7 @@ import type { AbsolutePath, SessionId } from '@src/shared/brands'
 import { pathPlatformFor } from '@src/shared/path-containment'
 import type { DevTarget } from '@src/main/studio/sources'
 import { createDevBrowser, type DevShow } from '@src/main/studio/dev-browser'
+import { createDevVersions, versionKey } from '@src/main/studio/dev-versions'
 import { createToolGateway } from '@src/main/studio/tool-gateway'
 import { sid } from '../../../fakes/session-id'
 
@@ -61,7 +62,8 @@ function rig(register: Record<string, Record<string, DevTarget>> = {}) {
   })
   const closeCheck = vi.fn()
   const released = vi.fn()
-  const dev = createDevBrowser({ sources: { sessionTarget }, show, approvals: gateway, closeCheck, released })
+  const versions = createDevVersions(() => now)
+  const dev = createDevBrowser({ sources: { sessionTarget }, show, approvals: gateway, closeCheck, released, versions })
 
   /** Eine eingelöste Verbindung für `session`, wie der MCP-Prozess sie aufbaut. */
   async function connect(session: SessionId) {
@@ -74,6 +76,8 @@ function rig(register: Record<string, Record<string, DevTarget>> = {}) {
   }
   return {
     gateway,
+    dev,
+    versions,
     connect,
     show,
     shown,
@@ -279,6 +283,19 @@ describe('dev_status und dev_close (agent-driven-interactions/61)', () => {
     expect(r.released.mock.calls).toEqual([[env, kunden, 'dv-1']])
     a.peer.closed()
     expect(r.released).toHaveBeenCalledTimes(1)
+  })
+
+  it('der Prüfnachweis gilt nur mit Bindung: ohne sie keine Fassung, wie auf dem alten Studio-Weg (A9)', async () => {
+    const r = rig({ [sessionA]: { [kunden]: target(kunden) } })
+    const a = await r.connect(sessionA)
+    // Der Prüftab fragt die Fassung auch ohne Bindung (ein Beleg auf dem alten Weg): Das legt keine an.
+    r.versions.evidenced(versionKey(a.grant.id, kunden))
+    expect(r.dev.checkedVersion(a.grant.id, kunden)).toBeUndefined()
+    await a.call('open_dev_browser')
+    expect(r.dev.checkedVersion(a.grant.id, kunden)).toBe(1)
+    expect(r.dev.checkedVersion(a.grant.id, vite)).toBeUndefined()
+    await a.call('dev_close')
+    expect(r.dev.checkedVersion(a.grant.id, kunden)).toBeUndefined()
   })
 
   it('kein Aufruf des Dev-Browsers stellt ein neues Token aus oder ersetzt die Identität (kein zweiter Schreiber)', async () => {

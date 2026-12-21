@@ -46,7 +46,7 @@ interface DevBrowserParts {
   closeCheck?: ((grantId: string) => void) | undefined
   /** Die gesendeten Hinweise je Bindung (agent-driven-interactions/63). */
   feedback?: Pick<DevFeedback, 'page' | 'drop'> | undefined
-  versions?: Pick<DevVersions, 'drop'> | undefined
+  versions?: Pick<DevVersions, 'drop' | 'checked'> | undefined
   /** Eine Bindung endete: Das Fenster der Umgebung hält die Nutzeransicht dieses Prototyps nicht mehr. */
   released?: ((environment: AbsolutePath, prototypeId: string, view: string) => void) | undefined
 }
@@ -183,6 +183,14 @@ export function createDevBrowser(parts: DevBrowserParts) {
         ok: true,
         result: { closed: close(grant.id, 'view' in input ? input.view : undefined) }
       })
+    },
+    /**
+     * Die zuletzt gültig geprüfte Fassung des Prototyps unter diesem Grant, nur mit Bindung: Ohne `open_dev_browser`
+     * bleibt `report_result` beim „nicht geprüft“ aus design-studio/20 (agent-driven-interactions/62).
+     */
+    checkedVersion(grantId: string, prototypeId: string): number | undefined {
+      if (!bindings.has(keyOf(grantId, prototypeId))) return undefined
+      return parts.versions?.checked(versionKey(grantId, prototypeId)).version ?? 1
     },
     /** Ob eine Bindung die Ansicht `view` hält. */
     holds(view: string): boolean {
