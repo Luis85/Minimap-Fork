@@ -23,12 +23,12 @@ export type TemplateUseId =
   | 'setup-agents'
 
 /** Ein Ort, an dem die Variable gilt; `required`: ohne sie verliert die Vorlage ihren Zweck (Pflichtplatzhalter). */
-export interface TemplateUse {
+interface TemplateUse {
   use: TemplateUseId
   required?: true
 }
 
-export type TemplateVariableContext =
+type TemplateVariableContext =
   | 'ticket'
   | 'feature'
   | 'epic'

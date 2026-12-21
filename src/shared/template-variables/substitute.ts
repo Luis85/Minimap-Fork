@@ -8,7 +8,7 @@ import { placeholderPattern } from './grammar'
 import { variableFor } from './registry'
 import type { TemplateContext, TemplateUseId } from './types'
 
-export interface Substituted {
+interface Substituted {
   text: string
   /** Die stehen gebliebenen Namen nach der Grammatik, je einmal, in der Reihenfolge im Text. */
   unknown: string[]
