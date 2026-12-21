@@ -163,5 +163,30 @@ export const pullRequests: PullRequestsMessages = {
   syncPreview: 'Fetch pull requests and status from GitHub',
   awaiting: 'Pending',
   newNote: 'New note',
-  staleApproval: 'Previous approval no longer applies'
+  staleApproval: 'Previous approval no longer applies',
+  remoteActions: {
+    heading: 'GitHub discussion',
+    pair: 'Link GitHub PR',
+    unpair: 'Unlink GitHub PR',
+    comment: 'GitHub comment',
+    preview: 'Preview comment',
+    send: 'Send to GitHub',
+    newComment: 'New comment',
+    reply: 'Reply to review comment',
+    pull: 'Use GitHub description',
+    push: 'Publish local description',
+    differs: 'Descriptions differ',
+    local: 'Local',
+    github: 'On GitHub',
+    confirm: 'Confirm preview',
+    cancel: 'Cancel',
+    refresh: 'Refresh GitHub state',
+    offline: 'No verified GitHub state',
+    sent: 'GitHub comment sent',
+    changed: 'Change applied',
+    shared: 'Anyone with access can read this on GitHub',
+    account: 'Account',
+    previewPair: 'Preview link',
+    prNumber: 'PR number'
+  }
 }

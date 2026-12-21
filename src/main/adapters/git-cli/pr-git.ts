@@ -4,6 +4,7 @@ import type { PullRequestGit, PrWrite, PrReply } from '../../ports/pull-request-
 import { git, ready } from './publish-access'
 import { systemGh, type GitHubCall } from './publish-github'
 import { compare, localMerge, paired, remote } from './pr-local'
+import { interact } from './pr-interact'
 import { list, mergeRemote, online, publish } from './pr-remote'
 import type { GitCall } from './publish-status'
 
@@ -90,6 +91,7 @@ export function createPullRequestGit(
     return publish(gh, origin.repository, pr, action)
   }
   return {
+    interact: (env, pr, request) => guard(() => interact(run, gh, env, pr, request)),
     inspect: (env, pr) => guard(() => inspect(env, pr)),
     sync: (env) =>
       guard(async () => {

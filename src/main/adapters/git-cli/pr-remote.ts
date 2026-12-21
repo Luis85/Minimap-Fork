@@ -20,10 +20,10 @@ const pull = v.object({
   base: ref
 })
 type Entry = v.InferOutput<typeof pull>
-function api(gh: GitHubCall, path: string, ...args: string[]) {
+export function api(gh: GitHubCall, path: string, ...args: string[]) {
   return gh(['api', '--hostname', 'github.com', path, ...args])
 }
-function item(repository: string, p: Entry): PullRequest {
+export function item(repository: string, p: Entry): PullRequest {
   const labels = p.labels.map((l) => l.name)
   const stage = prStages.find((s) => labels.includes('stage:' + s)) ?? null
   const owner = labels.find((l) => l.startsWith('owner:'))?.slice(6) ?? null
@@ -92,6 +92,10 @@ async function current(gh: GitHubCall, repository: string, pr: PullRequest) {
     pr.github?.repository.toLowerCase() !== repository.toLowerCase()
   )
     return
+  return readPull(gh, repository, number)
+}
+
+export async function readPull(gh: GitHubCall, repository: string, number: number) {
   const parsed = v.safeParse(pull, await api(gh, 'repos/' + repository + '/pulls/' + number))
   if (
     parsed.success &&
@@ -104,6 +108,32 @@ async function current(gh: GitHubCall, repository: string, pr: PullRequest) {
 const checks = v.object({
   check_runs: v.array(v.object({ name: v.string(), status: v.string(), conclusion: v.nullable(v.string()) }))
 })
+const roots = v.array(
+  v.object({
+    id: v.pipe(v.number(), v.safeInteger(), v.minValue(1)),
+    user: v.nullable(user),
+    body: v.string(),
+    in_reply_to_id: v.nullish(v.number())
+  })
+)
+function discussion(account: unknown, repository: string, row: Entry, inline: unknown) {
+  if (!v.is(user, account)) return {}
+  const threads = v.is(roots, inline)
+    ? inline
+        .filter((comment) => !comment.in_reply_to_id)
+        .map((c) => ({ id: c.id, title: '#' + c.id + ' · ' + (c.user?.login ?? '—') + ' · ' + c.body.slice(0, 120) }))
+    : []
+  return {
+    discussion: {
+      repository,
+      number: row.number,
+      head: row.head.sha,
+      login: account.login,
+      description: row.body ?? '',
+      threads
+    }
+  }
+}
 const notes = v.array(v.object({ user: v.nullable(user), body: v.string() }))
 const files = v.array(v.object({ filename: v.string(), patch: v.optional(v.string()) }))
 const commits = v.array(v.object({ sha, commit: v.object({ message: v.string() }) }))
@@ -119,7 +149,8 @@ export async function online(
   if (local && (local.head !== row.head.sha || local.base !== row.base.sha)) return { value: local }
   const root = 'repos/' + repository + '/'
   const path = root + 'pulls/' + row.number
-  const [runs, thread, inline, patches, history] = await Promise.all([
+  const [account, runs, thread, inline, patches, history] = await Promise.all([
+    api(gh, 'user'),
     api(gh, root + 'commits/' + row.head.sha + '/check-runs?per_page=100'),
     api(gh, root + 'issues/' + row.number + '/comments?per_page=100'),
     api(gh, path + '/comments?per_page=100'),
@@ -142,6 +173,7 @@ export async function online(
   return {
     value: {
       ...info,
+      ...discussion(account, repository, row, inline),
       comments,
       checks: status.success ? status.output.check_runs.map((c) => c.name + ' · ' + (c.conclusion ?? c.status)) : []
     }
