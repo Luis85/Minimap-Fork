@@ -53,6 +53,9 @@ export type PluginPaneKind = 'worktreeReview' | 'gitDiff' | 'gitRemote' | 'ticke
 export type PaneLoader = () => Promise<object>
 export type PluginPanes = Readonly<Partial<Record<PluginPaneKind, PaneLoader>>>
 
+/** Eine Komponente gleich (`component`) oder erst beim Zeigen (`load`), wie eine Seite (`PageLoader`). */
+export type PageAside = { readonly component: object } | { readonly load: () => Promise<{ default: object }> }
+
 /** Die Behälter, in der Folge der Liste; Komponenten als `object` (`plugins/define.ts`). */
 export interface PluginSlots {
   /** Je Erweiterung die Fabrik ihrer Stores, die dem Hauptprozess folgen. */
@@ -77,6 +80,8 @@ export interface PluginSlots {
   readonly rightBars: readonly RightBar[]
   /** Je Art eines Feldes die Komponente der ersten Erweiterung, die eine bietet (architecture/134). */
   readonly panes: PluginPanes
+  /** Je Seite einer Erweiterung (Name im Register) ihre rechte Seitenleiste (erweiterungen/30). */
+  readonly pageAsides: readonly (readonly [page: string, aside: PageAside])[]
 }
 
 /** Die Beiträge mehrerer Erweiterungen in einem, in ihrer Folge. */
@@ -93,6 +98,7 @@ export function mergeSlots(list: readonly PluginSlots[]): PluginSlots {
     dialogs: list.flatMap((one) => one.dialogs),
     ticketHints: list.flatMap((one) => one.ticketHints),
     rightBars: list.flatMap((one) => one.rightBars),
-    panes: Object.assign({}, ...list.map((one) => one.panes).reverse()) as PluginPanes
+    panes: Object.assign({}, ...list.map((one) => one.panes).reverse()) as PluginPanes,
+    pageAsides: list.flatMap((one) => one.pageAsides)
   }
 }

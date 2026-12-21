@@ -20,6 +20,7 @@ import { usePluginStates } from '../composables/use-plugin-states'
 import { paneKindOf } from '../../../shared/plugins/registry'
 import {
   mergeSlots,
+  type PageAside,
   type PaneKindView,
   type PaneLoader,
   type PluginPaneKind,
@@ -48,9 +49,29 @@ export const usePluginSlotsStore = defineStore('plugin-slots', () => {
     loaded.set(load, component)
     return component
   }
+  /** Je rechter Seitenleiste einer Seite eine Komponente, einmal gebaut (erweiterungen/30). */
+  const asides = new WeakMap<PageAside, Component>()
+  function asideOf(aside: PageAside): Component {
+    const known = asides.get(aside)
+    if (known) return known
+    const component =
+      'component' in aside
+        ? (aside.component as Component)
+        : defineAsyncComponent(async () => (await aside.load()).default as Component)
+    asides.set(aside, component)
+    return component
+  }
   return {
     parts,
     userParts,
+    /**
+     * Die rechte Seitenleiste zur Seite `page` einer laufenden Erweiterung (erweiterungen/30); sonst `undefined`,
+     * der Rahmen zeigt seine Vorgabe.
+     */
+    pageAside(page: string | undefined): Component | undefined {
+      const found = page === undefined ? undefined : slots.value.pageAsides.find(([one]) => one === page)?.[1]
+      return found && asideOf(found)
+    },
     /** Kern- und eingetragene Nutzer-Teile, ob sie laufen oder nicht (für die Fähigkeiten). */
     known: computed(() => [...parts.value, ...registered.value]),
     /** Je laufender Erweiterung die Fabrik ihrer Stores; `useEnvironmentFollowers` lässt sie folgen. */

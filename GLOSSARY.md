@@ -441,7 +441,7 @@ Das Overlay für die ganze App, geöffnet mit Mod+K oder der Lupe in der Titelze
 _Avoid_: Befehlspalette, Command Palette, Quick Open (in der Oberfläche), Dateisuche für das Ganze
 
 **Studio** (_English_: Studio):
-Eine eigene Ansicht im Hauptbereich einer Umgebung mit Tableiste, in der Prototypen in einem eingebetteten Browser laufen; dort markiert der Nutzer Stellen, schreibt Rückmeldungen und übergibt sie als Auftrag an die Session des Prototyps, die in der rechten Seitenleiste steht. Plan in `.scratch/design-studio/spec.md`.
+Eine eigene Ansicht im Hauptbereich einer Umgebung mit Tableiste, in der Prototypen in einem eingebetteten Browser laufen; dort markiert der Nutzer Stellen, schreibt Rückmeldungen und übergibt sie als Auftrag an die Session des Prototyps, die in der rechten Seitenleiste steht. Die Gastseiten der Chat-Vorschau gehören zum Kern. Plan in `.scratch/design-studio/spec.md`.
 _Avoid_: Design Studio (in der Oberfläche), Browser (allein), Workspace
 
 **Prototyp** (_English_: Prototype):

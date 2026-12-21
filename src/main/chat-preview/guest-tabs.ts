@@ -76,7 +76,7 @@ interface PagePoint {
   point: CssPoint
 }
 
-export interface BrowserStudio extends Disposable {
+export interface GuestTabs extends Disposable {
   tabKind(id: TabId): 'chat' | 'studio' | undefined
   openTab(
     owner: Owner,
@@ -98,6 +98,8 @@ export interface BrowserStudio extends Disposable {
   ): Promise<Opened>
   history(owner: Owner, tabId: TabId, direction: 'back' | 'forward'): Promise<Opened>
   closeTab(owner: Owner, tabId: TabId): Promise<void>
+  /** Schließt alle Tabs der Art `studio` (erweiterungen/30: das Studio meldet sich ab); Chat-Tabs bleiben. */
+  closeStudioTabs(): Promise<void>
   place(owner: Owner, tabId: TabId, geometry: Geometry): void
   freeze(owner: Owner, tabId: TabId): Promise<FrozenGuest>
   hide(owner: Owner, tabId: TabId, frozenId: FrozenId): void
@@ -150,7 +152,7 @@ interface Dependencies {
 
 const gone: Refused<'gone'> = { reason: 'gone' }
 
-export function createBrowserStudio({
+export function createGuestTabs({
   host,
   appData,
   scopeOf,
@@ -159,7 +161,7 @@ export function createBrowserStudio({
   chat,
   watcher,
   captureStore
-}: Dependencies): BrowserStudio {
+}: Dependencies): GuestTabs {
   const tabs = new Map<TabId, OwnedTab>()
   /** Fenster, deren Bereich schon das Schließen ihrer Tabs trägt. */
   const tracked = new WeakSet<ConnectionScope>()
@@ -293,7 +295,7 @@ export function createBrowserStudio({
     return { documentEpoch: result.documentEpoch }
   }
 
-  const studio: BrowserStudio = {
+  const studio: GuestTabs = {
     tabKind(id) {
       const tab = tabs.get(id)
       if (tab) return tab.chat ? 'chat' : 'studio'
@@ -346,6 +348,10 @@ export function createBrowserStudio({
       if (!tab) return
       forget(tabId, tab)
       await host.close(tabId)
+    },
+    async closeStudioTabs() {
+      const open = [...tabs].filter(([, tab]) => !tab.chat)
+      await Promise.all(open.map(([tabId, tab]) => studio.closeTab(tab.owner, tabId)))
     },
     place(owner, tabId, geometry) {
       if (owned(owner, tabId)) host.place(tabId, geometry)

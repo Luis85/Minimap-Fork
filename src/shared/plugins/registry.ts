@@ -81,6 +81,8 @@ export interface PluginAreaInfo {
   /** Seine Übersichtsseite, eine Seite der Erweiterung. */
   page?: string | undefined
   focus: boolean
+  /** Das „+“ seiner Kopfzeile mit seinem Namen (erweiterungen/30); ohne keines. */
+  add?: { title(m: CatalogPart): string } | undefined
   /** Die `id` der Erweiterung, zu der er gehört: Läuft sie nicht, zeigt das Ribbon ihn nicht (erweiterungen/08). */
   plugin: string
 }
@@ -259,7 +261,8 @@ export function ribbonAreasOf(list: readonly Plugin[]): PluginAreaInfo[] {
     before: area.before,
     overview: area.overview,
     page: area.page,
-    focus: area.focus === true
+    focus: area.focus === true,
+    ...(area.add && { add: area.add })
   }))
 }
 

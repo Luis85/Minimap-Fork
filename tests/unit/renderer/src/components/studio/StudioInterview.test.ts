@@ -194,7 +194,7 @@ it('überspringt inzwischen ergänzte Themen und lässt die Vormerkung bei einer
   receive(
     t,
     { key: 'direction', text: '', question: 'Welche Richtung?', choices: ['A'], notes: [] },
-    m().studio.interview.next
+    m().studioAssistants.interview.next
   )
   expect(t.deep).toBeNull()
   expect(t.queued?.question).toBe('Wann?')

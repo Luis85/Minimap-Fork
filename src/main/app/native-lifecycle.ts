@@ -14,13 +14,16 @@ import type { AppData } from '../ports/app-data'
 import type { CheckoutWriter, NativeFolders } from '../ports/native-folders'
 import type { createTerminals } from '../terminal'
 import type { AppParts } from './app-parts'
-import { createChatPreview } from '../browser'
+import { createChatPreview } from '../chat-preview'
 import type { ScopeOf } from '../page/connection-scope'
 import type { Logger } from '../ports/logger'
 import type { PtyPort } from '../ports/pty'
 
+/** Die Chat-Vorschau der nativen Sessions auf den Gästen des Kerns (erweiterungen/30), ohne Studio. */
 export function nativePreview(
-  parts: AppParts,
+  parts: Pick<AppParts, 'files' | 'watcher' | 'browserHost'> & {
+    platform: Parameters<typeof createChatPreview>[0]['platform']
+  },
   appData: AppData,
   scopeOf: ScopeOf,
   log: Logger,

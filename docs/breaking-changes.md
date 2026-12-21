@@ -36,6 +36,12 @@ Die Plugin-API (`@minimap/extension-api`, Bereich `.scratch/erweiterungen/`, ADR
 - Neu und frei: `ExtensionModule.paneKinds`, `ExtensionPaneKind`, `PaneViewMode`, die Art `'paneKinds'` in `LazyExtension.part` und die Option `requires` von `lazyExtension`. Intern: `PaneKindView.banner` gibt `{ text, lang? }`; die Liste der Nutzer-Erweiterungen lädt schon beim Öffnen der Umgebung (Statusleiste), nicht erst mit Einstellungen oder Suche.
 - Weg für bestehende Erweiterungen: Wer `contributes.paneKinds` schon im Manifest hat, liefert die Ansicht im Bündel nach oder streicht das Feld; sonst lädt das Bündel nicht mehr. Wer eine reservierte Endung nannte, wählt eine andere.
 
+**Behälter `pageAside` und „+“ in der Kopfzeile** (erweiterungen/30, Stand 21. Dezember 2026):
+
+- Neu im Host (Kern-Erweiterungen): `pageAside` im Renderer-Teil (rechte Seitenleiste zu einer eigenen Seite, statt der Vorgabe des Rahmens, solange der Hauptbereich die Seite zeigt) und `ribbonAreas.<bereich>.add: { title }` in den Daten (ein „+“ in der Kopfzeile, das `showAddMenu(opener)` der Liste ruft und ihr `addMenu` liest).
+- Die Chat-Vorschau und die Gäste liegen im Kern (`src/main/chat-preview/`, vorher `src/main/browser/`); das Studio meldet seine Quellen und Aufnahmen mit `register(…)` an. Kanäle `browser.*` bleiben. Die Assistenten (Interviews, Personas, Ideen, Recherche-Pool) liegen in `src/main/studio-assistants/`, ihre Texte unter dem Katalogschlüssel `studioAssistants` statt unter `studio`.
+- Weg für bestehende Erweiterungen: keiner, es kommt nur hinzu.
+
 **Haupt-Fähigkeiten über den Erweiterungs-Host** (erweiterungen/35, Stand 20. Dezember 2026):
 
 - Nutzer-Erweiterungen bieten jetzt auch die Fähigkeit `message-delivery` an. Das Manifest nennt sie unter `capabilities`, das `main`-Bündel gibt die Umsetzung unter `capabilities` (`{ 'message-delivery': { deliver } }`). Ohne `main` ist das `invalid-manifest` mit Pfad `capabilities`; für Renderer-Fähigkeiten gilt dasselbe mit `renderer`.

@@ -3,7 +3,7 @@ import { childEntry, type AbsolutePath } from '../../shared/brands'
 import { ideaVersion, type IdeaFailure, type IdeaRequest, type IdeaVersion } from '../../shared/contract/ideation'
 import { withoutTokenBlock } from '../../shared/studio/token-block'
 import type { EnvironmentFiles } from '../ports/environment-files'
-import { STUDIO_FOLDER } from './read'
+import { STUDIO_FOLDER } from '../../shared/studio/folder'
 
 const folder = childEntry(STUDIO_FOLDER, 'ideas')
 /**

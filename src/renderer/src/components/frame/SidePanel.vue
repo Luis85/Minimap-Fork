@@ -16,7 +16,7 @@
  * die Suche mit „Sessions“, in Dateien mit „Dateien“ (suche/07, app-rahmen/63). Ein Ribbon-Bereich einer
  * Erweiterung zeigt ihre Liste aus dem Renderer-Teil (`sidebarLists`, erweiterungen/18) unter seiner Kopfzeile.
  */
-import { computed, nextTick, useTemplateRef, watch } from 'vue'
+import { computed, nextTick, shallowReactive, useTemplateRef, watch } from 'vue'
 import { isCoreRibbonArea, type CoreRibbonArea, type RibbonArea } from '../../../../shared/ribbon-areas'
 import { useMessages } from '../../composables/use-i18n'
 import { useSidebarActions } from '../../composables/use-sidebar-actions'
@@ -98,10 +98,21 @@ const sessionsVisible = computed(
 watch(sessionsVisible, (visible) => {
   if (!visible) filters.menuOpen = false
 })
-/** Die Listen der Bereiche der Erweiterungen, je Bereich; sie bieten `focusList()` (erweiterungen/18). */
-const pluginLists = new Map<string, { focusList?: () => void }>()
-const keepList = (area: string) => (list: unknown) =>
-  list ? pluginLists.set(area, list as { focusList?: () => void }) : pluginLists.delete(area)
+/**
+ * Die Listen der Bereiche der Erweiterungen, je Bereich; sie bieten `focusList()` (erweiterungen/18), mit „+“ in
+ * der Kopfzeile auch `showAddMenu(opener)` und `addMenu` (erweiterungen/30). Reaktiv, weil die Kopfzeile `addMenu`
+ * liest; gesetzt nur, wenn sich die Liste ändert.
+ */
+interface PluginList {
+  focusList?: () => void
+  showAddMenu?: (opener: HTMLElement) => void
+  addMenu?: { open: boolean; id: string }
+}
+const pluginLists = shallowReactive(new Map<string, PluginList>())
+const keepList = (area: string) => (list: unknown) => {
+  if (!list) pluginLists.delete(area)
+  else if (pluginLists.get(area) !== list) pluginLists.set(area, list as PluginList)
+}
 /** Je Bereich des Kerns, wie der Fokus in seinen Baum oder seine Liste kommt. */
 const focusers: Record<CoreRibbonArea, () => void> = {
   workContexts: () => workContexts.value?.focusList(),
@@ -230,7 +241,11 @@ defineExpose({ reveal, focusCurrent })
       role="region"
       :aria-labelledby="`sidebar-heading-name-${id}`"
     >
-      <SidebarHeading :area="id" />
+      <SidebarHeading
+        :area="id"
+        :menu="pluginLists.get(id)?.addMenu"
+        @add-in-area="(opener) => pluginLists.get(id)?.showAddMenu?.(opener)"
+      />
       <component :is="list" :ref="keepList(id)" />
     </div>
     <div

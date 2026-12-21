@@ -5,7 +5,7 @@ import { usePersonasStore } from '../../stores/personas'
 import AppIcon from '../ui/AppIcon.vue'
 const store = usePersonasStore()
 const t = useMessages()
-const words = computed(() => t.value.studio.personas)
+const words = computed(() => t.value.studioAssistants.personas)
 </script>
 <template>
   <p v-if="!store.items.length">{{ words.empty }}</p>

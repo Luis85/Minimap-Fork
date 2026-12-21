@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { createCaptures } from '@src/main/browser/captures'
+import { createCaptures } from '@src/main/chat-preview/captures'
 import type { AbsolutePath } from '@src/shared/brands'
 import { MAX_CAPTURE_BYTES, MAX_ENVIRONMENT_CAPTURE_BYTES, captureInfoSchema } from '@src/shared/browser-capture'
 import * as v from 'valibot'

@@ -3,7 +3,14 @@ import { personas } from '../../../shared/contract/personas'
 import type { Disposable } from '../../ports/disposable'
 import type { EnvironmentFiles } from '../../ports/environment-files'
 import type { WindowRegistry } from '../../ports/window-registry'
-import { readEvidence, bindEvidence, validSources, listPersonas, savePersona, localDraft } from '../../studio'
+import {
+  readEvidence,
+  bindEvidence,
+  validSources,
+  listPersonas,
+  savePersona,
+  localDraft
+} from '../../studio-assistants'
 import type { AppRouter } from '../sender'
 
 export function routePersonas(

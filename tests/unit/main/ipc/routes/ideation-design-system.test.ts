@@ -10,6 +10,7 @@ import type { TurnInput } from '@src/shared/agent-provider'
 import { absolutePath, type AbsolutePath } from '@src/shared/brands'
 import { ideation } from '@src/shared/contract/ideation'
 import { chosenLinkFor } from '@src/main/studio/design-system-links'
+import { ideaGuidanceHash } from '@src/main/studio-assistants'
 import { readDesignSystem } from '@src/main/studio/design-systems-read'
 import { IDEA_DESIGN_LIMIT_BYTES } from '@src/shared/studio/design-system'
 import { tokensCss } from '@src/shared/studio/design-tokens'
@@ -96,11 +97,15 @@ describe('Ideation mit Designsystem über die Route (design-systems/11, D12, D19
     const version = await generate({ designSystem: id })
     if ('reason' in version) throw new Error(version.reason)
     const source = { kind: 'file' as const, path: version.path }
-    expect(await chosenLinkFor(environmentFiles, root, source, id)).toEqual({ link: { id, guidanceHash: before } })
+    expect(await chosenLinkFor(environmentFiles, root, source, id, ideaGuidanceHash)).toEqual({
+      link: { id, guidanceHash: before }
+    })
     // Ändert sich das Designsystem danach, bleibt der Hash von damals: Dann ist „Designsystem geändert“ richtig.
     await writeDesign(`${design}\nSpäter geändert.\n`)
     expect(await current()).not.toBe(before)
-    expect(await chosenLinkFor(environmentFiles, root, source, id)).toEqual({ link: { id, guidanceHash: before } })
+    expect(await chosenLinkFor(environmentFiles, root, source, id, ideaGuidanceHash)).toEqual({
+      link: { id, guidanceHash: before }
+    })
   })
 
   it('eine Rückmeldung liest die Ausgangsfassung samt Block und behält ihr Designsystem', async () => {

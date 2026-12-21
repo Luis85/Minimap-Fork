@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest'
 import { browser } from '@src/shared/contract/browser'
-import { createBrowserStudio, createSourceResolver } from '@src/main/browser'
+import { createGuestTabs, createSourceResolver } from '@src/main/chat-preview'
 import { routeBrowser } from '@src/main/ipc/routes/browser'
 import { createConnectionScopes } from '@src/main/page/connection-scope'
 import type { AppData } from '@src/main/ports/app-data'
@@ -48,7 +48,7 @@ function setup(options: Parameters<typeof fakeBrowserHost>[0] = {}) {
   const watcher = fakeFileWatcher()
   const captureStore = fakeCaptureStore()
   const appData = memoryAppData()
-  const studio = createBrowserStudio({
+  const studio = createGuestTabs({
     host,
     captureStore,
     appData,

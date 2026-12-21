@@ -10,6 +10,7 @@ const services = (more: Partial<HeadingActionServices> = {}): HeadingActionServi
   newWorkflow: vi.fn(),
   addPrototype: vi.fn(),
   addWorkContext: vi.fn(),
+  addInArea: vi.fn(),
   canAddWorkspace: true,
   newSessionTitle: 'Neue Session … (Strg+Umschalt+N)',
   reviewing: false,

@@ -7,7 +7,7 @@ import type { AppData } from '../../ports/app-data'
 import type { DialogHost } from '../../ports/host-dialog'
 import type { WindowConnection } from '../../ports/connection'
 import type { WindowRegistry } from '../../ports/window-registry'
-import { interviewStore, interviewTurn } from '../../studio'
+import { interviewStore, interviewTurn } from '../../studio-assistants'
 import type { Terminals } from '../../terminal'
 import type { AppRouter } from '../sender'
 
@@ -48,7 +48,7 @@ async function ask(parts: Parts, data: AppData, turn: Turn) {
   const access = store.authorize(id, provider.id, revision, false, critique)
   if ('reason' in access) return access
   if (!access.approved) {
-    const labels = messages().studio.interviewConsent
+    const labels = messages().studioAssistants.interviewConsent
     const decision = await parts.dialog.message(page, {
       kind: 'question',
       message: labels.title,

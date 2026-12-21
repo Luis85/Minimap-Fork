@@ -30,7 +30,13 @@
         "patterns": ["src/main/agent-inbox/**"],
         "publicFiles": ["src/main/agent-inbox/index.ts"]
       },
-      { "name": "browser", "patterns": ["src/main/browser/**"], "publicFiles": ["src/main/browser/index.ts"] },
+      // Die Chat-Vorschau der nativen Sessions und der Gast-Motor (erweiterungen/30): Kern, nicht Studio. Das Studio
+      // meldet seine Quellen und Aufnahmen über `register` an.
+      {
+        "name": "chat-preview",
+        "patterns": ["src/main/chat-preview/**"],
+        "publicFiles": ["src/main/chat-preview/index.ts"]
+      },
       {
         "name": "autopilot",
         "patterns": ["src/main/autopilot/**"],
@@ -90,6 +96,12 @@
       { "name": "rename", "patterns": ["src/main/rename/**"], "publicFiles": ["src/main/rename/index.ts"] },
       { "name": "sessions", "patterns": ["src/main/sessions/**"], "publicFiles": ["src/main/sessions/index.ts"] },
       { "name": "studio", "patterns": ["src/main/studio/**"], "publicFiles": ["src/main/studio/index.ts"] },
+      // Interviews, Personas, Ideen und Recherche-Pool (erweiterungen/30): Kern bis zur eigenen Erweiterung (31).
+      {
+        "name": "studio-assistants",
+        "patterns": ["src/main/studio-assistants/**"],
+        "publicFiles": ["src/main/studio-assistants/index.ts"]
+      },
       {
         "name": "system-monitor",
         "patterns": ["src/main/system-monitor/**"],
@@ -130,8 +142,9 @@
       { "from": "providers", "allow": [] },
       { "from": "rename", "allow": [] },
       { "from": "page", "allow": ["diagnostics", "lifecycle"] },
-      // Die Browser-Tabs des Studios melden ihren Stand über `publish` und schließen mit dem Fensterbereich.
-      { "from": "browser", "allow": ["page", "terminal"] },
+      // Die Gäste (Chat-Vorschau, Browser-Tabs des Studios) melden ihren Stand über `publish` und schließen mit dem
+      // Fensterbereich.
+      { "from": "chat-preview", "allow": ["page", "terminal"] },
       { "from": "environment", "allow": ["page"] },
       { "from": "platform", "allow": [] },
       { "from": "git", "allow": ["git-ports", "page", "platform", "terminal"] },
@@ -145,6 +158,8 @@
       // Arbeitsstände (M15): nur Ports, kein anderer Ordner.
       { "from": "work-contexts", "allow": [] },
       { "from": "studio", "allow": ["page", "providers"] },
+      // Die Assistenten kennen das Studio nicht, nur den Ordner `.minimap/studio` aus shared und die Anbieter.
+      { "from": "studio-assistants", "allow": ["providers"] },
       // Der Systemmonitor schickt seinen Stand über `publish` und endet mit dem Fensterbereich (systemmonitor/01);
       // die Terminals nennen ihm ihre Prozessbäume und wohin „Zeigen“ führt (systemmonitor/02). Sein Messen
       // startet ohne die Kennung der Anfrage (diagnostics: `outsideRequests`, architecture/120).
@@ -175,7 +190,7 @@
         "allow": [
           "agent-inbox",
           "agent-profiles",
-          "browser",
+          "chat-preview",
           "autopilot",
           "claude-check",
           "costs",
@@ -196,6 +211,7 @@
           "settings",
           "setup",
           "studio",
+          "studio-assistants",
           "system-monitor",
           "terminal",
           "windows",
@@ -214,7 +230,7 @@
         "allow": [
           "agent-inbox",
           "agent-profiles",
-          "browser",
+          "chat-preview",
           "autopilot",
           "claude-check",
           "costs",
@@ -235,6 +251,7 @@
           "settings",
           "setup",
           "studio",
+          "studio-assistants",
           "system-monitor",
           "terminal",
           "windows",

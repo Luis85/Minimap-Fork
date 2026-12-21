@@ -134,7 +134,7 @@ describe('affectedSpecs', () => {
     'src/shared/i18n/de/app.ts',
     'src/preload/index.ts',
     'src/shared/studio/studio-tool.ts',
-    'src/main/browser/studio.ts',
+    'src/main/chat-preview/guest-tabs.ts',
     'src/renderer/src/stores/view.ts',
     'src/renderer/src/stores/studio-ideas.ts',
     'src/renderer/src/stores/interviews.ts',

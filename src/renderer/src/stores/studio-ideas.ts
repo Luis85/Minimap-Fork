@@ -144,7 +144,7 @@ export const useStudioIdeasStore = defineStore('studio-ideas', () => {
 
   async function activate(row: Row, ticket: number): Promise<boolean> {
     const { version, number } = row
-    const name = m().studio.ideas.prototype(number, version.idea)
+    const name = m().studioAssistants.ideas.prototype(number, version.idea)
     // Die Fassung ist mit ihrem Designsystem verknüpft (D19); ältere ohne Angabe mit keinem (wie `preselectedDesignSystem`).
     const opened = await studio.openFile(version.path, name, version.designSystem ?? null)
     if (ticket !== turn) return false

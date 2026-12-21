@@ -15,7 +15,7 @@ const pool = useResearchPoolStore()
 const personas = usePersonasStore()
 const showPersonas = ref(false)
 const t = useMessages()
-const words = computed(() => t.value.studio.pool)
+const words = computed(() => t.value.studioAssistants.pool)
 const back = useTemplateRef('back')
 
 const detail = useTemplateRef('detail')
@@ -74,7 +74,7 @@ async function cancel(): Promise<void> {
       >
         <AppIcon name="back" />
       </button>
-      <h3>{{ showPersonas ? t.studio.personas.heading : words.heading }}</h3>
+      <h3>{{ showPersonas ? t.studioAssistants.personas.heading : words.heading }}</h3>
       <button
         v-if="!pool.draft"
         class="button"
@@ -83,7 +83,7 @@ async function cancel(): Promise<void> {
         :disabled="showPersonas && personas.pending"
         @click="showPersonas = !showPersonas"
       >
-        {{ showPersonas ? words.heading : t.studio.personas.heading }}
+        {{ showPersonas ? words.heading : t.studioAssistants.personas.heading }}
       </button>
     </header>
     <div ref="content" class="content">

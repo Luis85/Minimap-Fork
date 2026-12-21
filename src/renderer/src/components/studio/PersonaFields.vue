@@ -5,7 +5,7 @@ import { usePersonasStore } from '../../stores/personas'
 
 const store = usePersonasStore()
 const t = useMessages()
-const words = computed(() => t.value.studio.personas)
+const words = computed(() => t.value.studioAssistants.personas)
 const fields = ['name', 'role', 'goal', 'conditions'] as const
 </script>
 <template>

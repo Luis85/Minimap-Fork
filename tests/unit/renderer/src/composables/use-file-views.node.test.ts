@@ -40,7 +40,8 @@ function emptySlots() {
     dialogs: [],
     ticketHints: [],
     rightBars: [],
-    panes: {}
+    panes: {},
+    pageAsides: []
   }
 }
 

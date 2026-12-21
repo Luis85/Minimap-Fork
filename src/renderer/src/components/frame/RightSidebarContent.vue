@@ -32,10 +32,14 @@ const sidebar = useRightSidebarStore()
 const drawer = useDrawerStore()
 // Eine offene Leiste einer Erweiterung (Git: die Git-Leiste, architecture/130) steht statt des Inhalts.
 const slots = usePluginSlotsStore()
+const mainView = useViewStore()
 const bar = computed(() => slots.openRightBar)
+// Zeigt der Hauptbereich eine Seite einer Erweiterung mit eigener Seitenleiste (`pageAside`, erweiterungen/30), steht
+// sie statt der Vorgabe; eine offene Leiste geht vor.
+const replaced = computed(() => bar.value?.component ?? slots.pageAside(mainView.page))
 const notes = useStudioNotesStore()
 const designSystem = useStudioDesignSystemTabStore()
-const showStandard = computed(() => !bar.value && !notes.notesInSidebar && !designSystem.prototypesInSidebar)
+const showStandard = computed(() => !replaced.value && !notes.notesInSidebar && !designSystem.prototypesInSidebar)
 const drag = useDragStore()
 const shells = useShellsStore()
 const terminals = useTerminalsStore()
@@ -45,7 +49,6 @@ const t = useMessages()
 // Auch geschlossen eingehängt: Die Titelzeile zeigt dann einen Entwurf hier am Schalter (M15, D53).
 useRightDraft()
 // Der offene Arbeitsstand im Hauptbereich: Seine Kurzansicht steht im freien rechten Bereich (M15, Ticket 54).
-const mainView = useViewStore()
 const briefId = computed(() => (mainView.view.kind === 'workContext' ? mainView.view.id : undefined))
 const stage = useTemplateRef<HTMLElement>('stage')
 const returnButton = useTemplateRef('returnButton')
@@ -114,7 +117,7 @@ defineExpose({ stage })
 <template>
   <div class="right-body">
     <StudioSidebarTabs v-if="!bar" />
-    <component :is="bar.component" v-if="bar" />
+    <component :is="replaced" v-if="replaced" />
     <div v-if="title" v-show="showStandard" class="sidebar-content">
       <div class="sidebar-heading">
         <div

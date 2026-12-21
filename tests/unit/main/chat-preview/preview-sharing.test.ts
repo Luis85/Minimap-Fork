@@ -2,7 +2,7 @@ import { it, expect, vi } from 'vitest'
 import { parse } from 'valibot'
 import { absolutePath } from '@src/shared/brands'
 import { nativeSessionId } from '@src/shared/sessions/native-values'
-import { createSourceResolver, previewGuests } from '@src/main/browser'
+import { createSourceResolver, previewGuests } from '@src/main/chat-preview'
 import { createConnectionScopes } from '@src/main/page/connection-scope'
 import { fakePage } from '@tests/fakes/connection'
 import { fakeCaptureStore } from '@tests/fakes/capture-store'
@@ -25,7 +25,6 @@ it('teilt Host und Tab-IDs zwischen Studio und Chat, trennt jedoch Freigaben und
   })
   const guests = previewGuests({
     browserHost,
-    registered: { captureStore, resolve },
     watcher: fakeFileWatcher(),
     log: { error: vi.fn() },
     scopeOf: createConnectionScopes(vi.fn()).scopeOf,
@@ -38,6 +37,7 @@ it('teilt Host und Tab-IDs zwischen Studio und Chat, trennt jedoch Freigaben und
       update: vi.fn()
     }
   })
+  guests.register({ captureStore, resolve })
   const { studio } = guests
   const chat = { tabId: 'chat', source, prototypeId: sessionId, check: true, chat: true }
   expect(await studio.openTab(page, chat)).toHaveProperty('reason')

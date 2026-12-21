@@ -4,13 +4,8 @@ import type { AbsolutePath } from '../../shared/brands'
 import type { IdeaFailure, IdeaRequest } from '../../shared/contract/ideation'
 import { hasCredentials } from '../../shared/util/credentials'
 import { readOnlyReply, type ReplyPorts } from '../providers'
-import {
-  carriesDesignBlock,
-  designSystemLines,
-  ideaBudget,
-  placeIdeaTokens,
-  type IdeaDesignSystem
-} from './idea-design-system'
+import type { IdeaDesignSystem } from '../../shared/studio/idea-design'
+import { carriesDesignBlock, designSystemLines, ideaBudget, placeIdeaTokens } from './idea-design'
 
 const invalid = { reason: 'invalid' } as const
 const insights = v.pipe(

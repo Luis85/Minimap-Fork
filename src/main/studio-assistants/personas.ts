@@ -12,7 +12,7 @@ import {
   type PersonaItem
 } from '../../shared/contract/personas'
 import type { EnvironmentFiles } from '../ports/environment-files'
-import { STUDIO_FOLDER } from './read'
+import { STUDIO_FOLDER } from '../../shared/studio/folder'
 
 const folder = childEntry(STUDIO_FOLDER, 'personas')
 const limit = 4 * 1024 * 1024

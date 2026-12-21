@@ -6,8 +6,8 @@ import PersonaFields from './PersonaFields.vue'
 import PersonaSources from './PersonaSources.vue'
 const store = usePersonasStore()
 const t = useMessages()
-const words = computed(() => t.value.studio.personas)
-const common = computed(() => t.value.studio.pool)
+const words = computed(() => t.value.studioAssistants.personas)
+const common = computed(() => t.value.studioAssistants.pool)
 const saveLabel = computed(() =>
   store.pending ? common.value.saving : store.release ? words.value.publish : common.value.save
 )

@@ -103,6 +103,11 @@ type PluginRibbonArea<M, Page extends string> = {
   before?: string
   /** „Gehe zu“ bringt den Fokus in seine Liste in der Seitenleiste. */
   focus?: true
+  /**
+   * Ein „+“ in seiner Kopfzeile (erweiterungen/30) mit diesem Namen: Es öffnet das Menü seiner Liste
+   * (`showAddMenu(opener)` und `addMenu` der Liste aus `sidebarLists`). Ohne Angabe hat die Kopfzeile keine Aktion.
+   */
+  add?: { title(m: M): string }
 } & (
   | {
       /** Hat eine Übersichtsseite: `page`, eine Seite der Erweiterung; zeigt der Hauptbereich sie, folgt der Bereich. */

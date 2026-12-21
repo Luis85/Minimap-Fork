@@ -23,6 +23,7 @@ import {
   removePrototype,
   type AssignmentChanges
 } from '../../studio'
+import { ideaGuidanceHash } from '../../studio-assistants'
 import type { Sessions } from '../../sessions'
 import type { AppData } from '../../ports/app-data'
 import type { Disposable } from '../../ports/disposable'
@@ -122,7 +123,7 @@ export function routeStudio(router: AppRouter, parts: StudioParts): Disposable {
         const link =
           chosen === undefined
             ? { link: await defaultLinkFor(files, environment, source) }
-            : await chosenLinkFor(files, environment, source, chosen)
+            : await chosenLinkFor(files, environment, source, chosen, ideaGuidanceHash)
         if ('reason' in link) return link
         const designSystem = link.link
         const createdAt = now().toISOString()

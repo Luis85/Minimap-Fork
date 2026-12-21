@@ -1,19 +1,28 @@
 import type { AbsolutePath, ConnectionId, SessionId } from '../../shared/brands'
 import type { PreviewRequest } from '../../shared/sessions/native-preview'
+import { noStoredTabs } from '../../shared/browser'
 import { stripVTControlCharacters } from '../../shared/terminal/vt-control'
 import type { BrowserHost } from '../ports/browser-host'
 import type { CaptureStore } from '../ports/capture-store'
 import type { WindowConnection } from '../ports/connection'
 import type { Disposable } from '../ports/disposable'
-import { createBrowserStudio, type BrowserStudio } from './studio'
+import { createGuestTabs, type GuestTabs } from './guest-tabs'
 import { createSourceResolver } from './sources'
 
-type Dependencies = Parameters<typeof createBrowserStudio>[0]
+type Dependencies = Parameters<typeof createGuestTabs>[0]
 export type GuestParts = Pick<Dependencies, 'watcher' | 'scopeOf' | 'log' | 'appData'> & {
-  registered?: { resolve: Dependencies['resolve']; captureStore: CaptureStore }
   browserHost: (log: Dependencies['log'], consoleLine: (tabId: string, line: string) => void) => BrowserHost
 }
-type Owner = Parameters<BrowserStudio['openTab']>[0]
+/**
+ * Was das Studio den Gästen gibt (erweiterungen/30): seine Quellen (Prototypen, registrierte Dev-Herkünfte) und die
+ * dauerhafte Ablage der Aufnahmen. Ohne Anmeldung öffnen nur Chat-Tabs; Studio-Tabs sind `blocked-origin`, und die
+ * Tabs des Studios werden weder gelesen noch gemerkt.
+ */
+interface StudioRegistration {
+  resolve: Dependencies['resolve']
+  captureStore: CaptureStore
+}
+type Owner = Parameters<GuestTabs['openTab']>[0]
 type Permit = {
   root: AbsolutePath
   page: WindowConnection
@@ -65,7 +74,7 @@ function previewImages() {
 }
 
 type Verify = (owner: Owner, tabId: string) => Guest | undefined
-function guarded(studio: BrowserStudio, verify: Verify): BrowserStudio {
+function guarded(studio: GuestTabs, verify: Verify): GuestTabs {
   async function use<T>(owner: Owner, id: string, action: () => Promise<T>) {
     if (studio.tabKind(id) === 'studio') return action()
     const guest = verify(owner, id)
@@ -96,7 +105,25 @@ function guarded(studio: BrowserStudio, verify: Verify): BrowserStudio {
   }
 }
 
+const unavailable = { reason: 'unavailable' } as const
+
+/** Die Ablage des angemeldeten Studios; ohne Anmeldung geht keine Aufnahme eines Studio-Tabs. */
+function studioCaptures(current: () => CaptureStore | undefined): CaptureStore {
+  return {
+    usage: async (root) => (await current()?.usage(root)) ?? unavailable,
+    save: async (root, info, png) => (await current()?.save(root, info, png)) ?? unavailable,
+    remove: async (root, id) => (await current()?.remove(root, id)) ?? unavailable,
+    link: async (root, id, noteId) => (await current()?.link(root, id, noteId)) ?? unavailable,
+    removeLinked: async (root, noteId) => (await current()?.removeLinked(root, noteId)) ?? unavailable
+  }
+}
+
+/**
+ * Die Gäste des Kerns (erweiterungen/30): Chat-Tabs der Vorschau nativer Sessions laufen ohne Studio. Das Studio
+ * meldet sich mit `register` an und bekommt Studio-Tabs; `dispose` der Anmeldung schließt nur sie.
+ */
 export function previewGuests(parts: GuestParts) {
+  let registered: StudioRegistration | undefined
   const pages = new Map<ConnectionId, Permit>()
   const guests = new Map<string, Guest>()
   const captures = previewImages()
@@ -109,11 +136,11 @@ export function previewGuests(parts: GuestParts) {
     permit.console = (permit.console + text).slice(-16000)
     agentLog?.(id, text)
   })
-  const studio = createBrowserStudio({
+  const studio = createGuestTabs({
     ...parts,
     host,
-    resolve: parts.registered?.resolve ?? (async () => blocked),
-    ...(parts.registered && { captureStore: parts.registered.captureStore }),
+    resolve: async (owner, source, id) => (registered ? registered.resolve(owner, source, id) : blocked),
+    captureStore: studioCaptures(() => registered?.captureStore),
     chat: {
       captureStore: captures.store,
       async resolve(owner, source, id) {
@@ -189,7 +216,7 @@ export function previewGuests(parts: GuestParts) {
   const originalOpen = studio.openTab
   studio.openTab = async (owner, tab) => {
     if (studio.tabKind(tab.tabId)) return blocked
-    if (!tab.chat && parts.registered) return originalOpen(owner, tab)
+    if (!tab.chat && registered) return originalOpen(owner, tab)
     const grant = pages.get(owner.id)
     if (!tab.check || !grant || !valid(grant) || tab.prototypeId !== grant.sessionId || guests.has(tab.tabId))
       return blocked
@@ -241,6 +268,20 @@ export function previewGuests(parts: GuestParts) {
     if (valid(permit)) return permit
     revoke(permit)
   }
+  // Die Tabs des Studios merkt nur ein angemeldetes Studio (`APP_FILES.browserTabs`).
+  const { restore, save } = studio
+  studio.restore = (root) => (registered ? restore(root) : noStoredTabs())
+  studio.save = (root, stored) => (registered ? save(root, stored) : false)
+  function register(registration: StudioRegistration): Disposable {
+    registered = registration
+    return {
+      dispose() {
+        if (registered !== registration) return
+        registered = undefined
+        void studio.closeStudioTabs().catch((error) => parts.log.error('Studio-Tabs schließen', error))
+      }
+    }
+  }
   function dispose() {
     listening.dispose()
     for (const grant of pages.values()) revoke(grant)
@@ -256,6 +297,7 @@ export function previewGuests(parts: GuestParts) {
     release,
     take,
     current,
+    register,
     dispose,
     consoleForAgent(listener: NonNullable<typeof agentLog>) {
       agentLog = listener

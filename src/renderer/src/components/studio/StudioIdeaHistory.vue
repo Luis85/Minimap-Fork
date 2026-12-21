@@ -5,7 +5,7 @@ import { useMessages } from '../../composables/use-i18n'
 
 const store = useStudioIdeasStore()
 const t = useMessages()
-const words = computed(() => t.value.studio.ideas)
+const words = computed(() => t.value.studioAssistants.ideas)
 </script>
 <template>
   <section v-if="store.rows.length || store.historyError" class="history">

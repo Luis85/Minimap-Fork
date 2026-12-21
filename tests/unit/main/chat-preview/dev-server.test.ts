@@ -1,7 +1,7 @@
 import { it, expect, vi } from 'vitest'
 import { join } from 'node:path'
 import { entryPath, absolutePath } from '@src/shared/brands'
-import { devScripts, devServer, type DevHost } from '@src/main/browser/dev-server'
+import { devScripts, devServer, type DevHost } from '@src/main/chat-preview/dev-server'
 import { memoryFiles } from '@tests/fakes/memory-files'
 import { fakePtyPort } from '@tests/fakes/pty'
 

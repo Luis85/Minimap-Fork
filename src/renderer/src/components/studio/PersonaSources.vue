@@ -6,7 +6,7 @@ import { usePersonasStore } from '../../stores/personas'
 import { useResearchPoolStore } from '../../stores/research-pool'
 const props = defineProps<{ value: PersonaEvidence | undefined; editing?: boolean }>()
 const messages = useMessages()
-const w = computed(() => messages.value.studio.personas)
+const w = computed(() => messages.value.studioAssistants.personas)
 const store = usePersonasStore()
 const pool = useResearchPoolStore()
 const local = computed(() => (props.editing ? store.local : undefined))

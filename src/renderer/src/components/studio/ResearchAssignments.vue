@@ -8,7 +8,7 @@ const props = defineProps<{ ids: string[] }>()
 const personas = usePersonasStore()
 const pool = useResearchPoolStore()
 const t = useMessages()
-const words = computed(() => t.value.studio.pool)
+const words = computed(() => t.value.studioAssistants.pool)
 const choices = computed(() => {
   const labels = new Map(personas.items.map(({ profile }) => [profile.id, profile.name]))
   for (const id of props.ids) if (!labels.has(id)) labels.set(id, words.value.missingPersona)

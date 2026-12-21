@@ -20,7 +20,7 @@ function resend() {
 }
 const store = useInterviewsStore()
 const messages = useMessages()
-const w = computed(() => messages.value.studio.interview)
+const w = computed(() => messages.value.studioAssistants.interview)
 const talk = computed(() => store.current)
 </script>
 <template>

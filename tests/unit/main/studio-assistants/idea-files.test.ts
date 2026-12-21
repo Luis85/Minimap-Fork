@@ -5,7 +5,7 @@ import { join } from 'node:path'
 import { environmentFiles } from '@src/main/adapters/node-files/text-files'
 import { memoryFiles } from '@tests/fakes/memory-files'
 import { absolutePath } from '@src/shared/brands'
-import { ideaGuidanceHash, ideaHistory, previousIdea, saveIdea } from '@src/main/studio/idea-files'
+import { ideaGuidanceHash, ideaHistory, previousIdea, saveIdea } from '@src/main/studio-assistants/idea-files'
 import { placeTokenBlock } from '@src/shared/studio/token-block'
 import { readFile } from 'node:fs/promises'
 

@@ -9,7 +9,7 @@ import PersonaSources from './PersonaSources.vue'
 const props = defineProps<{ history: PersonaRevision[] }>()
 const store = usePersonasStore()
 const t = useMessages()
-const words = computed(() => t.value.studio.personas)
+const words = computed(() => t.value.studioAssistants.personas)
 const left = ref(Math.max(0, props.history.length - 2))
 const right = ref(props.history.length - 1)
 const current = computed(() => props.history.at(-1))

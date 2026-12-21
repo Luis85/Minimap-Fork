@@ -36,6 +36,7 @@ import { sessionFilters } from './session-filters'
 import { sidebar } from './sidebar'
 import { start } from './start'
 import { studio } from './studio'
+import { studioAssistants } from './studio-assistants'
 import { status } from './status'
 import { workflow } from './workflow'
 import { workflows } from './workflows'
@@ -104,6 +105,7 @@ const coreDe = {
   extensions,
   sessionFilters,
   studio,
+  studioAssistants,
   search,
   keyOverview,
   environmentFile,

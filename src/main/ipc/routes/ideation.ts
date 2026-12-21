@@ -8,15 +8,9 @@ import type { EnvironmentFiles } from '../../ports/environment-files'
 import type { DialogHost } from '../../ports/host-dialog'
 import type { Connection } from '../../ports/connection'
 import type { WindowRegistry } from '../../ports/window-registry'
-import {
-  generateIdea,
-  ideaDesignSystem,
-  type IdeaDesignSystem,
-  ideaHistory,
-  previousIdea,
-  researchIdea,
-  saveIdea
-} from '../../studio'
+import type { IdeaDesignSystem } from '../../../shared/studio/idea-design'
+import { ideaDesignSystem } from '../../studio'
+import { generateIdea, ideaHistory, previousIdea, researchIdea, saveIdea } from '../../studio-assistants'
 import type { Terminals } from '../../terminal'
 import type { AppRouter } from '../sender'
 import { environmentPathIn } from './window'
@@ -120,7 +114,7 @@ export function routeIdeation(router: AppRouter, parts: Parts) {
       const system = await designSystemOf(files, root, request)
       if ('reason' in system) return system
       const { grants, current } = context(page)
-      const labels = messages().studio.ideaConsent
+      const labels = messages().studioAssistants.ideaConsent
       const decision = await parts.dialog.message(page, {
         kind: 'question',
         message: request.research ? labels.both : labels.generate,

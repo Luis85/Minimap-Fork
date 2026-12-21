@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest'
 import type { TurnInput, TurnEvent } from '@src/shared/agent-provider'
 import { absolutePath } from '@src/shared/brands'
-import { generateIdea, researchIdea } from '@src/main/studio'
+import { generateIdea, researchIdea } from '@src/main/studio-assistants'
 
 const env = absolutePath('/projekt')
 const signal = new AbortController().signal

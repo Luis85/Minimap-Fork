@@ -24,7 +24,6 @@ import {
 } from '../browser/tabs'
 import { sameViewport, type GuestFrame } from '../browser/viewport'
 import { createDraftPersistence } from '../composables/use-studio-draft'
-import { useInterviewsStore } from './interviews'
 import { useViewStore } from './view'
 import { followOnce } from '../composables/use-followers'
 
@@ -152,13 +151,25 @@ export const useBrowserTabsStore = defineStore('browser-tabs', () => {
   }
 
   /**
+   * Was beim Öffnen eines Tabs das Studio zeigt (erweiterungen/30): Das Studio meldet sich an, die Gäste kennen es
+   * nicht. Ohne Anmeldung öffnet der Tab ohne Sprung.
+   */
+  const noStudio = async (): Promise<unknown> => undefined
+  let studioTab = noStudio
+  function onStudioTab(show: () => Promise<unknown>): () => void {
+    studioTab = show
+    return () => {
+      if (studioTab === show) studioTab = noStudio
+    }
+  }
+
+  /**
    * Öffnet eine Quelle im Studio: Zeigt ein Tab schon denselben Prototyp oder dieselbe
    * Quelle, wird er aktiv; sonst ein neuer Tab, höchstens `MAX_BROWSER_TABS`.
    */
   async function openTab(source: TabSource, options: OpenOptions = {}): Promise<Opened | undefined> {
     await restore()
-    useInterviewsStore().visible = false
-    await useViewStore().navigate([{ type: 'park' }, { type: 'page', kind: 'studio' }])
+    await studioTab()
     const existing = tabs.value.find((tab) => {
       if (options.resume) return showsOrigin(tab, options.resume)
       return (
@@ -437,6 +448,7 @@ export const useBrowserTabsStore = defineStore('browser-tabs', () => {
     restore,
     activate,
     openTab,
+    onStudioTab,
     openCheckTab,
     newTab,
     closeTab,

@@ -2,7 +2,7 @@
  * Die Routen des Design-Studios an einer Stelle (design-studio): Browser, Quellen, Notizen, Designsysteme, Aufträge und die
  * Prüftab-Freigaben. So wächst `routeAll` mit einem neuen Studio-Bereich nicht weiter.
  */
-import type { BrowserStudio } from '../../browser'
+import type { GuestTabs } from '../../chat-preview'
 import { createAssignmentChanges, createHandoffsPending, type CheckApprovals, type StudioTool } from '../../studio'
 import type { Disposable } from '../../ports/disposable'
 import type { AppRouter } from '../sender'
@@ -21,7 +21,7 @@ type Parts = Pick<
   'files' | 'watcher' | 'appData' | 'registry' | 'log' | 'sessions' | 'terminals' | 'platform'
 > &
   Pick<Parameters<typeof routeStudio>[1], 'scopeOf'> & {
-    browser: BrowserStudio
+    browser: GuestTabs
     dialog: Parameters<typeof routeStudioDesignSystems>[1]['dialog']
     studioTool: StudioTool & { checks: Pick<CheckApprovals, 'state' | 'approve' | 'revoke'> }
   }

@@ -4,7 +4,7 @@
  * Beleg, Route und Klick erst nach der Prüfung direkt vor der Eingabe.
  */
 import { describe, expect, it, vi } from 'vitest'
-import { createBrowserStudio, createSourceResolver } from '@src/main/browser'
+import { createGuestTabs, createSourceResolver } from '@src/main/chat-preview'
 import { createConnectionScopes } from '@src/main/page/connection-scope'
 import type { AppData } from '@src/main/ports/app-data'
 import type { AbsolutePath } from '@src/shared/brands'
@@ -24,7 +24,7 @@ const noAppData = {
 
 async function checkTab() {
   const host = fakeBrowserHost()
-  const studio = createBrowserStudio({
+  const studio = createGuestTabs({
     host,
     captureStore: fakeCaptureStore(),
     appData: noAppData,
