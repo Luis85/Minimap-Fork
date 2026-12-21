@@ -35,6 +35,7 @@ import { native } from './native'
 import { ollama } from './ollama'
 import { extensions } from './extensions'
 import { preview } from './preview'
+import { prompts } from './prompts'
 import { providers } from './providers'
 import { recent } from './recent'
 import { search } from './search'
@@ -83,6 +84,7 @@ const coreContract = {
   shell,
   explorer,
   preview,
+  prompts,
   search,
   workflowAssistant,
   interviews,

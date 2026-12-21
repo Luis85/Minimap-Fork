@@ -37,6 +37,8 @@ export function allRoutes(parts: Record<string, unknown> = {}) {
       workContexts: { onFacts: () => ({ dispose() {} }), onSettled: () => ({ dispose() {} }) },
       // Der Schalter der Liste (erweiterungen/07): keine Erweiterung aus.
       settings: { get: () => [], onSet: () => () => {} },
+      // Die Prompttexte melden Änderungen an alle Seiten (cli-aufrufe/15).
+      prompts: { onChanged: () => () => {} },
       ...parts
     } as unknown as RouteDependencies)
     onTestFinished(() => routes.dispose())

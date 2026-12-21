@@ -57,6 +57,7 @@ import { routeEvents } from './events'
 import { extensionEventsOf, routeExtensionEvents } from './extension-events'
 import { routeExtensionApi } from './extension-api'
 import { routeExtensionDevelopment } from './extension-development'
+import { routePrompts } from './prompts'
 import { extensionApiParts } from './extension-api-parts'
 import { routeUserExtensions } from './user-extensions'
 import { routeExtensionHost } from './extension-host'
@@ -123,6 +124,7 @@ export function routeAll(router: AppRouter, parts: RouteDependencies): Disposabl
       routeExtensionApi(router, extensionApiParts(parts)),
       routeUserExtensions(router, parts.userExtensions, registry, parts.extensionHost),
       routeExtensionDevelopment(router, parts.userExtensions, registry, system.dialog),
+      routePrompts(router, parts.prompts, registry),
       routeExtensionHost(router, parts.extensionHost),
       jobs,
       routeNative(
