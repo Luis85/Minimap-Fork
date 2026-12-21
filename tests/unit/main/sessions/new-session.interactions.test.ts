@@ -6,10 +6,11 @@ import { describe, expect, it, vi } from 'vitest'
 import { fakePage } from '@tests/fakes/connection'
 import { startNewSession } from '@src/main/sessions/new-session'
 import { sid } from '@tests/fakes/session-id'
+import { absolutePath } from '@src/shared/brands'
 import { dependencies, folder, pageId, releaseNewSessionsOf } from './new-session-fakes'
 
 const session = sid('cccccccc-1111-4111-8111-111111111111')
-const config = '/daten/studio-tool/session-1.json'
+const config = absolutePath('/daten/studio-tool/session-1.json')
 
 function started(exitCode = 0) {
   const calls: string[][] = []
@@ -21,7 +22,7 @@ function started(exitCode = 0) {
   })
   const handle = { config, bind: vi.fn(), cancel: vi.fn() }
   const interactionsTool = { start: vi.fn(async () => handle) }
-  const studio = { config: '/daten/studio-tool/k.json', bind: vi.fn(), cancel: vi.fn() }
+  const studio = { config: absolutePath('/daten/studio-tool/k.json'), bind: vi.fn(), cancel: vi.fn() }
   const studioTool = { start: vi.fn(async () => studio) }
   const deps = { ...dependencies(runClaude, async () => session), interactionsTool, studioTool }
   const run = async (request: Parameters<typeof startNewSession>[2]) => {
