@@ -1,0 +1,232 @@
+/**
+ * Die Glieder von `core`, die jede Kern-Erweiterung nutzen darf, jedes mit Grund (erweiterungen/19, Kriterium 7);
+ * geprüft in `core-glieder.test.ts`. Eine eigene Datei, weil die Liste mit jeder Kern-Erweiterung wächst.
+ */
+export interface Allowed {
+  readonly member: string
+  readonly reason: string
+}
+
+export const ALLOWED: { readonly [id: string]: readonly Allowed[] } = {
+  git: [
+    {
+      member: 'gitInternals',
+      reason: 'Rohe Ports von Git und der Port `Git` (architecture/134); rohes Git schließt Q21 aus.'
+    },
+    {
+      member: 'registry',
+      reason: 'Ordner und Seiten der Fenster für Wächter und Prüfung; die API v1 kennt keine Fenster.'
+    },
+    {
+      member: 'system',
+      reason: 'Shell und Dialog des Systems (Ordner öffnen, Rückfragen); außerhalb der Gurte von Q6.'
+    },
+    { member: 'scopes', reason: 'Bereich je Verbindung (`scopeOf`) für die Wächter von Branch und Checkout.' },
+    { member: 'platform', reason: 'Plattform der App für Pfade und Befehle; Innenleben des Kerns.' },
+    {
+      member: 'nativeSessions',
+      reason:
+        'Wer in eine native Session schreibt, bevor Git schreibt (`gitWriterAuthorization`); Innenleben des Kerns.'
+    },
+    { member: 'pty', reason: 'Befehle der Git-Leiste im PTY; PTY schließt Q21 aus.' },
+    {
+      member: 'list',
+      reason: 'Sessions je Ordner, die einen Worktree nutzen; die API v1 liest Sessions nur als Liste.'
+    },
+    {
+      member: 'reviewProfile',
+      reason:
+        'Gespeicherte Prüfstände der Dateien eines Worktrees (Port `ReviewProfile`); die API v1 hat nur eigene Einstellungen.'
+    },
+    { member: 'terminals', reason: 'Terminals eines Worktrees vor dem Entfernen; PTY schließt Q21 aus.' },
+    { member: 'sessions', reason: 'Sessions anhalten, bevor ein Worktree geht; Innenleben des Kerns.' },
+    { member: 'worktreeHolds', reason: 'Was einen Worktree hält, geteilt mit Worktrees; Innenleben des Kerns.' },
+    {
+      member: 'setupAllowed',
+      reason: 'Regel der Anbieter, ob die Vorbereitung Befehle ausführt (Q34); Provider-Port.'
+    },
+    { member: 'previews', reason: 'Vorschauen der Dateien im Worktree; Innenleben des Kerns.' }
+  ],
+  'system-monitor': [
+    { member: 'ports.processMetrics', reason: 'Messwerte der Prozesse der App; die API v1 kennt keine Prozesse.' },
+    { member: 'ports.systemProcesses', reason: 'Prozesse des Systems; außerhalb der Gurte von Q6.' },
+    { member: 'terminals', reason: 'Prozessbäume der PTYs; PTY schließt Q21 aus.' },
+    { member: 'registry', reason: 'Fenster und Seiten des Kerns fokussieren; die API v1 kennt keine Fenster.' },
+    { member: 'scopes', reason: 'Bereich je Verbindung (`scopeOf`) für Abos der Seite; Router-Innenleben.' },
+    { member: 'log', reason: 'Protokoll der App mit Fehlerobjekt; `api.logger` nimmt nur Text.' }
+  ],
+  canvas: [
+    { member: 'files', reason: 'Dateien des Ordners mit Wächter und Bildern; `api.files` liest nur Text.' },
+    { member: 'images', reason: 'Bild-Ressourcen der Seite (`image-resources`); die API v1 hat keine.' },
+    { member: 'registry', reason: 'Ordner einer Verbindung (`environmentOf`); die API v1 kennt keine Fenster.' },
+    { member: 'scopes', reason: 'Bereich je Verbindung (`scopeOf`) für die Wächter je Fenster.' },
+    { member: 'log', reason: 'Protokoll der App mit Fehlerobjekt; `api.logger` nimmt nur Text.' }
+  ],
+  worktrees: [
+    { member: 'worktrees', reason: 'Worktrees des Kerns anlegen und entfernen; rohes Git schließt Q21 aus.' },
+    { member: 'registry', reason: 'Ordner der Fenster, deren Worktrees sie zeigt; die API v1 kennt keine Fenster.' },
+    { member: 'system', reason: 'Shell des Systems (Ordner öffnen); außerhalb der Gurte von Q6.' },
+    { member: 'worktreeHolds', reason: 'Was einen Worktree hält (Sessions, Vorbereitung); Innenleben des Kerns.' },
+    { member: 'git', reason: 'Kennung des Checkouts für `worktrees.*` (architecture/127); der Port `Git` des Kerns.' },
+    { member: 'gitFiles', reason: 'Liste der Worktrees aus Git für `worktrees.*`; rohes Git schließt Q21 aus.' }
+  ],
+  // Die Erweiterungs-Entwicklung (erweiterungen/32): Entwicklermodus, Ausnahme von der Vertrauensfrage.
+  'extension-development': [
+    {
+      member: 'extensionProfile',
+      reason:
+        'Entwicklungsordner und Grants der Werkzeuge (Port `ExtensionProfile`); die API v1 hat nur eigene Einstellungen.'
+    },
+    { member: 'appFiles', reason: 'Der Ordner `userData/extensions` der Nutzer-Erweiterungen; Innenleben des Kerns.' },
+    { member: 'files', reason: 'Liest `extension.json` im gewählten Ordner, der kein offener Ordner sein muss.' },
+    { member: 'platform', reason: 'Pfadregeln der Plattform für den Vergleich der Ordner; Innenleben des Kerns.' },
+    { member: 'registry', reason: 'Ob das Fenster einen Ordner zeigt (`here`); die API v1 kennt keine Fenster.' },
+    { member: 'system', reason: 'Der Ordnerdialog des Systems; nur er wählt den Entwicklungsordner (Q36).' },
+    {
+      member: 'userExtensions',
+      reason: 'Nach einer Wahl gilt die Ausnahme sofort (`exemptionChanged`); der Lader gehört dem Kern (Q7).'
+    },
+    { member: 'extensionHost', reason: 'Nach einer Wahl gleicht der Erweiterungs-Host neu ab (`refresh`).' },
+    {
+      member: 'ports.extensionTools',
+      reason: 'Pipe und Dateien für `--mcp-config` der Werkzeuge „extensions“; außerhalb der Gurte von Q6.'
+    },
+    {
+      member: 'extensionToolAnswers',
+      reason: 'Die Regeln der Antworten der Werkzeuge (Liste, Aufsicht, Journal); MCP-Prozess und Endpunkt sind Kern.'
+    },
+    {
+      member: 'quitting',
+      reason: 'Beim Beenden bleiben die Dateien der Grants (`app-not-running`); nur Abschalten heißt `switched-off`.'
+    }
+  ],
+  'design-studio': [
+    {
+      member: 'ports.captureStore',
+      reason:
+        'Ablage der Aufnahmen in den lokalen App-Daten (design-studio/14); die API v1 schreibt keine Dateien der App.'
+    },
+    {
+      member: 'ports.studioTool',
+      reason: 'Pipe und Dateien für `--mcp-config` des Werkzeugs `report_result`; außerhalb der Gurte von Q6.'
+    },
+    {
+      member: 'studioProfile',
+      reason:
+        'Ablage, Zuordnungen und Grants des Studios (Port `StudioProfile`); die API v1 hat nur eigene Einstellungen.'
+    },
+    {
+      member: 'appFiles',
+      reason: 'Ordner der App für Aufnahmen und Werkzeug; die API v1 schreibt keine Dateien der App.'
+    },
+    {
+      member: 'files',
+      reason: 'Prototypen, Notizen und Übergaben im Ordner mit Schreibregeln; `api.files` liest nur Text.'
+    },
+    { member: 'watcher', reason: 'Dateiwächter des Kerns für Prototypen und Notizen; `api.files.poll` reicht nicht.' },
+    { member: 'registry', reason: 'Ordner und Seite des Fensters je Anfrage; die API v1 kennt keine Fenster.' },
+    { member: 'log', reason: 'Protokoll der App mit Fehlerobjekt; `api.logger` nimmt nur Text.' },
+    {
+      member: 'list',
+      reason: 'Sessions des Ordners für Zuordnung und Übergabe; die API v1 liest keine Sessions des Kerns.'
+    },
+    { member: 'terminals', reason: 'Übergabe an eine laufende Session im Terminal; PTY schließt Q21 aus.' },
+    { member: 'platform', reason: 'Pfadregeln der Plattform; Innenleben des Kerns.' },
+    {
+      member: 'cli',
+      reason: 'PID einer Session aus `claude agents` für das Werkzeug; Provider-Port schließt Q21 aus.'
+    },
+    {
+      member: 'scopes',
+      reason: 'Bereich je Fenster: Prüftab-Freigaben enden mit dem Fenster (S10); die API v1 kennt keine Fenster.'
+    },
+    {
+      member: 'system',
+      reason: 'Ordnerdialog des Systems für Designsysteme; die API v1 hat keine Dialoge des Systems.'
+    },
+    {
+      member: 'guests',
+      reason:
+        'Die Gäste des Kerns (erweiterungen/30): Anmeldung der Quellen, Studio-Tabs und Prüftab; Innenleben des Kerns.'
+    },
+    { member: 'localTools', reason: 'Das Werkzeug im Prozess für Ollama (G12), solange das Studio läuft.' }
+  ],
+  inbox: [
+    {
+      member: 'ports.systemNotice',
+      reason: 'Hinweis des Systems; die API v1 hat keine Hinweise außerhalb des Fensters.'
+    },
+    { member: 'ports.inboxHost', reason: 'Prozess der Zustellung im Hintergrund; außerhalb der Gurte von Q6.' },
+    {
+      member: 'ports.inboxJournal',
+      reason: 'Journal der Inbox auf der Platte; die API v1 schreibt keine Dateien der App.'
+    },
+    { member: 'ports.autopilotQuestions', reason: 'Fragen des Autopiloten; Innenleben des Workflows.' },
+    { member: 'policy', reason: 'Regeln der Anbieter je Ordner; Provider-Port schließt Q21 aus.' },
+    {
+      member: 'inboxProfile',
+      reason:
+        'Entwürfe, Ansicht und Zurückgestelltes der Inbox (Port `InboxProfile`); die API v1 hat nur eigene Einstellungen.'
+    },
+    {
+      member: 'reviewProfile',
+      reason:
+        'Verknüpfungen der Prüfgespräche mit Chats (Port `ReviewProfile`, erweiterungen/27); Innenleben des Workflows.'
+    },
+    { member: 'appFiles', reason: 'Dateien der App (Journale); die API v1 schreibt keine Dateien der App.' },
+    { member: 'files', reason: 'Dateien des Ordners mit Wächter; `api.files` liest nur Text.' },
+    { member: 'gitFiles', reason: 'Dateien aus Git lesen; rohes Git schließt Q21 aus.' },
+    { member: 'git', reason: 'Der Port `Git` (Inbox, Checkout, architecture/134); rohes Git schließt Q21 aus.' },
+    { member: 'watcher', reason: 'Dateiwächter des Kerns; `api.files.poll` reicht für Journale nicht.' },
+    { member: 'log', reason: 'Protokoll der App mit Fehlerobjekt; `api.logger` nimmt nur Text.' },
+    { member: 'agentProvider', reason: 'Turns der Agenten; Provider-Port schließt Q21 aus.' },
+    { member: 'providers', reason: 'Instanzen der Anbieter; Provider-Port schließt Q21 aus.' },
+    { member: 'platform', reason: 'Plattform der App für Pfade; Innenleben des Kerns.' },
+    { member: 'terminals', reason: 'Leasing und Anhängen von PTYs; PTY schließt Q21 aus.' },
+    {
+      member: 'sessionTools',
+      reason: 'Werkzeugsätze vor dem Fortsetzen auffrischen (Token des Studios); Innenleben des Kerns.'
+    },
+    { member: 'list', reason: 'Sessions mit Verlauf; die API v1 liest Sessions nur als Liste.' },
+    { member: 'registry', reason: 'Fenster und Aufmerksamkeit je Ordner; die API v1 kennt keine Fenster.' },
+    { member: 'scopes', reason: 'Bereich je Verbindung (`scopeOf`) für Abos der Seite.' },
+    { member: 'tray', reason: 'Der eine Tray der App (ADR 0025); die API v1 hat keinen Tray.' },
+    {
+      member: 'ports.inboxHttpServer',
+      reason: 'Server `/mcp/inbox` am MCP-Endpunkt (mcp-server/05); die API v1 kennt keinen HTTP-Server.'
+    },
+    {
+      member: 'mcpEndpoint',
+      reason: 'Einhängen unter `/mcp/inbox` am MCP-Endpunkt des Kerns (mcp-server/05); die API v1 kennt ihn nicht.'
+    },
+    {
+      member: 'settings',
+      reason: 'Schalter `mcpServerInbox` des Kerns (mcp-server/05); `api.settings` liest nur eigene Einstellungen.'
+    }
+  ],
+  // Die Pull Requests (native-pull-requests): Datensätze im Ordner, private Rangfolge, GitHub-Abgleich.
+  'pull-requests': [
+    {
+      member: 'git',
+      reason: 'Der Port `Git` für Branches, Worktrees und Merge (architecture/134); rohes Git schließt Q21 aus.'
+    },
+    {
+      member: 'files',
+      reason: 'Versionierte Datensätze unter `.minimap/pull-requests/` mit Schreibregeln; `api.files` liest nur Text.'
+    },
+    {
+      member: 'prProfile',
+      reason: 'Private Rangfolge und Favoriten (Port `PullRequestProfile`); die API v1 hat nur eigene Einstellungen.'
+    },
+    {
+      member: 'workflows',
+      reason: 'Läufe des Workflows je Ordner (Port `WorkflowProfile`); Innenleben des Workflows.'
+    },
+    { member: 'workContexts', reason: 'Arbeitsstände und ihre Zuordnung (M15); Innenleben des Kerns.' },
+    {
+      member: 'ports.pullRequestGit',
+      reason: 'GitHub-Abgleich, Push und Merge über `gh` und Git; außerhalb der Gurte von Q6.'
+    },
+    { member: 'registry', reason: 'Ordner einer Verbindung (`environmentOf`); die API v1 kennt keine Fenster.' }
+  ]
+}
