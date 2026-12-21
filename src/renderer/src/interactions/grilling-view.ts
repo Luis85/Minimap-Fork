@@ -90,7 +90,20 @@ export function roundPreviewOf(
 ): string | undefined {
   const view = roundViewOf(item)
   if (!view) return undefined
-  return grillingPreviewOf(view.frame, words, values ? answersOfValues(view.frame, values) : view.round.answers)
+  // Die gesendeten Werte kommen als `item.sent.values` herein: dann zählen die Antworten mit Kommentaren.
+  const sent = values && values === item.sent?.values ? item.sent.answers : undefined
+  return grillingPreviewOf(
+    view.frame,
+    words,
+    sent ?? (values ? answersOfValues(view.frame, values) : view.round.answers)
+  )
+}
+
+/** Die gesendeten Antworten einer Frage: mit Kommentaren, wie sie gingen; ältere Stände nur aus den Werten. */
+export function sentAnswersOf(item: FrameItem): GrillingAnswer[] | undefined {
+  if (item.sent?.kind !== 'answer' || !item.grilling) return undefined
+  if (item.sent.answers) return item.sent.answers
+  return item.sent.values && answersOfValues(item.grilling, item.sent.values)
 }
 
 /** Antwort und Kommentar eines Schritts im Entwurf. */

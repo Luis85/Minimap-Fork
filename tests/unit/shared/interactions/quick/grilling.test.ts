@@ -134,6 +134,28 @@ describe('Kurztyp grilling: Entwurf im App-Rahmen', () => {
     })
   })
 
+  it('trägt die gesendeten Antworten mit Kommentar; ein eigener Text gleich einer Options-ID bleibt Text', () => {
+    const own = drafted(
+      { op: 'choose', stepId: 'audience', optionId: 'pilot' },
+      { op: 'next', stepId: 'audience' },
+      { op: 'own', stepId: 'feedback', text: 'inbox' },
+      { op: 'next', stepId: 'feedback' },
+      { op: 'choose', stepId: 'duration', optionId: 'week' },
+      { op: 'comment', stepId: 'duration', text: 'Bei Bedarf verlängern' },
+      { op: 'next', stepId: 'duration' }
+    )
+    const interaction = open()
+    const shown = roundOf(frame, own.round ?? EMPTY_ROUND).answers
+    const send = { action: 'send', version: 1, eventId: eid('klick-1'), answers: shown } as const
+    const raw = ok(quickFrameSubmission(interaction, send, own))
+    const answered = ok(submitResponse(interaction, raw.submission, T0)).interaction
+    expect(frameItemOf(answered).sent?.answers).toEqual([
+      { stepId: 'audience', optionId: 'pilot' },
+      { stepId: 'feedback', text: 'inbox' },
+      { stepId: 'duration', optionId: 'week', comment: 'Bei Bedarf verlängern' }
+    ])
+  })
+
   it('weist eine abweichende Vorschau und eine unvollständige Runde ab', () => {
     const interaction = open()
     const send = { action: 'send' as const, version: 1, eventId: eid('klick-1'), answers: [] }

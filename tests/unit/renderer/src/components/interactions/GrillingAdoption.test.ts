@@ -72,6 +72,24 @@ describe('Fragerunde nach dem Senden', () => {
     expect(wrapper.find('[data-test="grilling-step-audience"]').exists()).toBe(false)
   })
 
+  it('zeigt Kommentare der gesendeten Antworten und einen eigenen Text, der wie eine Option heißt, als Text', () => {
+    const { wrapper } = mountBlock({
+      ...item,
+      sent: {
+        ...item.sent!,
+        values: { audience: 'pilot', feedback: 'inbox', duration: 'two' },
+        answers: [
+          { stepId: 'audience', optionId: 'pilot' },
+          { stepId: 'feedback', text: 'inbox' },
+          { stepId: 'duration', optionId: 'two', comment: 'Bei Bedarf verlängern' }
+        ]
+      }
+    })
+    const deviated = wrapper.get('[data-test="grilling-summary-deviated"]').text()
+    expect(deviated).toContain('Eigene Antwort: inbox')
+    expect(deviated).toContain('Bei Bedarf verlängern')
+  })
+
   it('Abbrechen nach der Vorschau schreibt nichts', async () => {
     const { wrapper, api, click } = mountBlock()
     await click('adoption-review')

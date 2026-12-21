@@ -10,7 +10,7 @@ import { computed } from 'vue'
 import type { FrameItem } from '../../../../shared/interactions/frame'
 import type { GrillingOp } from '../../../../shared/interactions/quick/grilling-round'
 import { useMessages } from '../../composables/use-i18n'
-import { answersOfValues, roundViewOf } from '../../interactions/grilling-view'
+import { roundViewOf, sentAnswersOf } from '../../interactions/grilling-view'
 import { titleOf } from '../../sessions/status'
 import { useInteractionsStore } from '../../stores/interactions'
 import { useSessionsStore } from '../../stores/sessions'
@@ -28,10 +28,7 @@ const sessions = useSessionsStore()
 
 const view = computed(() => roundViewOf(props.item))
 /** Die gesendeten Antworten (Ticket 16): Nach dem Senden zeigt der Baustein ihre Zusammenfassung und die Übernahme. */
-const sent = computed(() => {
-  const values = props.item.sent?.kind === 'answer' ? props.item.sent.values : undefined
-  return values && props.item.grilling ? answersOfValues(props.item.grilling, values) : undefined
-})
+const sent = computed(() => sentAnswersOf(props.item))
 const disabled = computed(() => props.locked || props.item.state !== 'pending')
 const session = computed(() => sessions.sessions?.find((row) => row.id === props.item.sessionId))
 /** Der Empfänger einer Rückfrage: die Session mit ihrem Namen (wie die Vorschau im Rahmen). */
