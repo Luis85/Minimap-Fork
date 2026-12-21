@@ -7,6 +7,7 @@ import {
   type NativeCapabilities
 } from '../../../shared/sessions/native-provider'
 import type { Session } from '../../../shared/session'
+import { usePersonalTargetStore } from '../stores/personal-target'
 import { useNativeStartStore } from '../stores/native-start'
 import { useDialogsStore } from '../stores/dialogs'
 import { useNativeChatStore } from '../stores/native-chat'
@@ -38,6 +39,7 @@ function chosenFolder(folders: Folder[], initial: string | undefined, previous: 
 export function useNativeStart(initialFolder: string | undefined, provider: string, requirement?: TemplateAgent) {
   const config = requirement?.mode === 'configured' ? requirement : undefined
   const actions = useNativeStartStore()
+  const personal = usePersonalTargetStore()
   const dialogs = useDialogsStore()
   const chat = useNativeChatStore()
   const t = useMessages()
@@ -125,11 +127,15 @@ export function useNativeStart(initialFolder: string | undefined, provider: stri
   }
   function chooseFolder(items: Folder[]) {
     folders.value = items
-    const selected = chosenFolder(items, initialFolder, folder.value)
+    const selected =
+      personal.failed && !initialFolder && !folder.value
+        ? undefined
+        : chosenFolder(items, initialFolder ?? personal.preferred, folder.value)
     folder.value = selected?.key ?? ''
     return items.length > 0
   }
   async function loadChoices(current: number) {
+    if (!initialFolder && !personal.preferred) await personal.refresh()
     const [available, locations] = await Promise.all([api.native.capabilities(provider), api.native.folders()])
     if (current !== generation) return
     connection.value = 'unavailable'
@@ -230,11 +236,16 @@ export function useNativeStart(initialFolder: string | undefined, provider: stri
     const key = folder.value
     if (opened?.folder !== key) {
       opened = undefined
+      const chosen = folders.value.find((item) => item.key === key)
+      if (!chosen) return
+      const destination = await personal.destination(chosen.path)
+      if (destination === null || key !== folder.value) return
       const reply = await actions.open(key, provider)
       if ('reason' in reply) {
         report(reply.reason)
         return undefined
       }
+      if (destination && !(await personal.attach(reply.value.snapshot.sessionId, destination))) return
       opened = { folder: key, id: reply.value.snapshot.sessionId }
     }
     const sessionId = opened.id

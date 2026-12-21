@@ -137,7 +137,7 @@ export const useRightSidebarStore = defineStore('rightSidebar', () => {
   }
 
   function createShell(): void {
-    showShell(shells.create(shells.startHere()))
+    shells.withStartHere((start) => showShell(shells.create(start)))
   }
 
   async function createSession(): Promise<void> {

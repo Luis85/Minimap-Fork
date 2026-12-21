@@ -9,6 +9,7 @@ import PrAgentOptions from './PrAgentOptions.vue'
 import { api } from '../../app/api'
 import { useMessages } from '../../composables/use-i18n'
 import { useEnvironmentStore } from '../../stores/environment'
+import { usePersonalTargetStore } from '../../stores/personal-target'
 import { usePrDraftsStore } from '../../stores/pr-drafts'
 import { usePrDraft } from '../../composables/use-pr-draft'
 import { useWorkContextsStore } from '../../stores/work-contexts'
@@ -93,6 +94,7 @@ const canSend = computed(() => ready.value && !unavailable.value)
 const sendLabel = computed(() => (draft.value.busy ? words.value.starting : words.value.send))
 const contextIdForSubmit = computed(() => context.value || undefined)
 const showCancel = computed(() => !props.inline && creating.value)
+const personal = usePersonalTargetStore()
 async function send() {
   if (!canSend.value) return
   if (props.planning && !planningPath.value) {
@@ -100,6 +102,9 @@ async function send() {
     return
   }
   const submitting = key.value
+  const path = props.pr?.worktree
+  if (path && personal.isPersonal(path) && !(await personal.destination(path))) return
+  if (submitting !== key.value) return
   const result = await drafts.submit(key.value, {
     contextId: contextIdForSubmit.value,
     pr: props.pr,

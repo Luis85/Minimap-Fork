@@ -47,7 +47,8 @@ export const shell = {
         v.maxLength(30000),
         v.check((value) => !value.includes('\0'))
       ),
-      folder: v.optional(entry)
+      folder: v.optional(entry),
+      worktree: v.optional(filledPath)
     }),
     out: v.union([
       v.strictObject({ value: v.strictObject({ shellId, folder: v.string(), agent: instanceId }) }),
