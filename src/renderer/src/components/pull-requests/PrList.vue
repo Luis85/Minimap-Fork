@@ -65,7 +65,7 @@ function reset() {
 }
 </script>
 <template>
-  <PrFilters />
+  <PrFilters :names="names" />
   <p v-if="!store.items.length" role="status">{{ m.empty }}</p>
   <div v-else-if="!rows.length" class="pr-row">
     <p role="status">{{ m.noResults }}</p>
