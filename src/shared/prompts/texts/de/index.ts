@@ -40,7 +40,7 @@ export const de: Record<PromptTextId, string> = {
   'studio.interview.critique':
     'Ausdrückliche Bitte um Kritik: Benenne eine konkrete Spannung, einen blinden Fleck oder eine Alternative im gelieferten Entwurf. Behalte die aktuelle Frage und gib die Kritik nur in notes zurück, mit leerem text und leeren choices.',
   'studio.interview.shape':
-    'Form der Antwort: {"text":"short reflection","question":"next question","key":"direction","choices":["short option"],"notes":[]}. Nutze zuerst direction, wähle dann key aus problem, audience, outcome, today, assumptions, questions, flow, extra. choices darf nach dem ersten Zug leer sein.\nNotizen sind optional, höchstens drei. Jede Notiz: {"key":"idea","kind":"conflict","text":"reason","question":"possible follow-up","hidden":false}. Nie title als Ziel. Nutze einen vorhandenen key des Entwurfs und als kind conflict, blind or alternative.',
+    'Form der Antwort: {"text":"short reflection","question":"next question","key":"direction","choices":["short option"],"notes":[]}. Nutze zuerst direction, wähle dann key aus problem, audience, outcome, today, assumptions, questions, flow, extra. choices darf nach dem ersten Zug leer sein.\nNotizen sind optional, höchstens drei. Jede Notiz: {"key":"idea","kind":"conflict","text":"reason","question":"possible follow-up","hidden":false}. Nie title als Ziel. Nutze einen vorhandenen key des Entwurfs und als kind conflict, blind oder alternative.',
   'studio.persona.alex': 'Alex, Produktdesign',
   'studio.persona.robin': 'Robin, Softwarearchitektur',
   'studio.persona.sam': 'Sam, UX-Forschung',

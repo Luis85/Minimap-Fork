@@ -31,3 +31,10 @@ it('weist einen Prompt über 60 000 Bytes ab, ohne den Anbieter zu fragen', asyn
   expect(result).toEqual({ reason: 'invalid' })
   expect(prompts).toEqual([])
 })
+
+it('lässt Steuerzeichen, die JSON stehen lässt, wie bisher durch: geprüft wird nur die Grenze', async () => {
+  const prompt = JSON.stringify({ idea: 'Notiz\u0085ablegen' })
+  const { result, prompts } = await send(prompt)
+  expect(result).toEqual({ body: '{}' })
+  expect(prompts).toEqual([prompt])
+})

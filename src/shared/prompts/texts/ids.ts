@@ -88,7 +88,7 @@ export const PROMPT_TEXT_SPECS = {
       ),
       schema('problem, audience, outcome, today, assumptions, questions, flow, extra'),
       schema('{"key":"idea","kind":"conflict","text":"reason","question":"possible follow-up","hidden":false}'),
-      schema('conflict, blind or alternative')
+      ...['conflict', 'blind', 'alternative'].map(schema)
     ]
   },
   'studio.persona.alex': { placeholders: [] },
