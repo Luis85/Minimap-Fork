@@ -41,27 +41,33 @@ function offsetIn(root: HTMLElement, node: Node, offset: number): number {
   return range.toString().length
 }
 
+/** Zeile und Auswahl im Textfeld; `head` ist das Ende, an dem die Schreibmarke steht. */
+function fieldCursor(field: HTMLTextAreaElement): FileCursor {
+  const { selectionStart: start, selectionEnd: end } = field
+  const backward = field.selectionDirection === 'backward'
+  return backward ? cursorAt(field.value, end, start) : cursorAt(field.value, start, end)
+}
+
+/** Zeile und Auswahl im dargestellten Text; liegt die Auswahl nicht ganz darin, `undefined`. */
+function shownCursor(root: HTMLElement): FileCursor | undefined {
+  const selection = document.getSelection()
+  const anchorNode = selection?.anchorNode
+  const focusNode = selection?.focusNode
+  if (!selection || !anchorNode || !focusNode) return undefined
+  if (!root.contains(anchorNode) || !root.contains(focusNode)) return undefined
+  const anchor = offsetIn(root, anchorNode, selection.anchorOffset)
+  return cursorAt(root.textContent ?? '', anchor, offsetIn(root, focusNode, selection.focusOffset))
+}
+
 /**
  * Meldet Zeile und Auswahl (agenten-zugriff/05): im Editor aus dem Textfeld, sonst aus der Auswahl
  * im dargestellten Text. Eine Auswahl anderswo, etwa im Composer, lässt die letzte Stelle stehen.
  */
 function selectionChanged(): void {
   const field = area.value
-  if (field && document.activeElement === field) {
-    const backward = field.selectionDirection === 'backward'
-    const [anchor, head] = backward
-      ? [field.selectionEnd, field.selectionStart]
-      : [field.selectionStart, field.selectionEnd]
-    emit('cursor', cursorAt(field.value, anchor, head))
-    return
-  }
-  const root = shown.value
-  const selection = document.getSelection()
-  const { anchorNode, focusNode } = selection ?? {}
-  if (!root || !selection || !anchorNode || !focusNode) return
-  if (!root.contains(anchorNode) || !root.contains(focusNode)) return
-  const anchor = offsetIn(root, anchorNode, selection.anchorOffset)
-  emit('cursor', cursorAt(root.textContent ?? '', anchor, offsetIn(root, focusNode, selection.focusOffset)))
+  const focused = field && document.activeElement === field
+  const cursor = focused ? fieldCursor(field) : shown.value && shownCursor(shown.value)
+  if (cursor) emit('cursor', cursor)
 }
 useDomEvent('document', 'selectionchange', selectionChanged)
 

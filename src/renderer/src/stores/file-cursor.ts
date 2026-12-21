@@ -15,14 +15,9 @@ export const useFileCursorStore = defineStore('fileCursor', () => {
     return last.value?.path === path ? last.value.cursor : undefined
   }
 
+  /** Gleiche Meldungen gehen nicht zweimal hinaus: Das Senden vergleicht den Stand (`throttledSender`). */
   function report(path: string, cursor: FileCursor): void {
-    const current = last.value
-    const same =
-      current?.path === path &&
-      current.cursor.line === cursor.line &&
-      current.cursor.selection?.from === cursor.selection?.from &&
-      current.cursor.selection?.to === cursor.selection?.to
-    if (!same) last.value = { path, cursor }
+    last.value = { path, cursor }
   }
 
   /** Die Datei ist zu oder ihre Auswahl aufgehoben: nichts mehr nennen. */
