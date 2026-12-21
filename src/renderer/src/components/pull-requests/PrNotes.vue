@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import PrHistory from './PrHistory.vue'
 import type { PullRequest } from '../../../../shared/pull-requests'
 import { useMessages, currentLocale } from '../../composables/use-i18n'
 import { usePullRequestsStore } from '../../stores/pull-requests'
@@ -13,16 +14,7 @@ const busy = computed(() => store.saving || store.loading)
 const selected = defineModel<number[]>({ required: true })
 </script>
 <template>
-  <template v-if="store.tab === 'history'">
-    <p v-for="(change, i) in pr.assignments" :key="i">
-      {{ new Date(change.at).toLocaleString(currentLocale()) }} · {{ change.from || m.notAssigned }} →
-      {{ change.to || m.notAssigned }}
-    </p>
-    <p v-if="pr.approval">
-      {{ m.approved }} · {{ pr.approvedAt ? new Date(pr.approvedAt).toLocaleString(currentLocale()) : '' }} ·
-      {{ pr.approval }}
-    </p>
-  </template>
+  <PrHistory v-if="store.tab === 'history'" :pr="pr" />
   <p v-if="!notes.length">{{ m.noNotes }}</p>
   <div class="pr-panel" v-for="(note, i) in notes" :key="i">
     <div class="pr-row">

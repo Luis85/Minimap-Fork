@@ -17,6 +17,7 @@ const intent = ref<Intent>()
 const review = computed(() => store.inspection)
 const localOnly = computed(() => active(props.pr) && props.pr.local && !props.pr.github)
 const noPush = computed(() => !review.value?.login || !review.value.repository || review.value.dirty)
+const actions = computed<Intent[]>(() => (localOnly.value ? ['push', 'publish', 'merge'] : ['merge']))
 const checked = computed(() => (approved.value ? m.value.approved : m.value.errors.unapproved))
 const approved = computed(() => review.value && props.pr.approval === review.value.head + ':' + review.value.base)
 const mergeBlocked = computed(
@@ -46,14 +47,14 @@ const cannotMerge = computed(
       <p>{{ review.dirty ? m.dirty : m.clean }} · {{ checked }}</p>
       <PrExternalMerge v-if="localOnly" :pr="pr" :review="review" />
       <div v-if="active(pr)" class="pr-row">
-        <button v-if="localOnly" class="button" :disabled="noPush" @click="intent = 'push'">
-          {{ m.push }}
-        </button>
-        <button v-if="localOnly" class="button" :disabled="noPush" @click="intent = 'publish'">
-          {{ m.publish }}
-        </button>
-        <button class="button" :disabled="cannotMerge" @click="intent = 'merge'">
-          {{ pr.github ? m.merge : m.localMerge }}
+        <button
+          v-for="kind in actions"
+          :key="kind"
+          class="button"
+          :disabled="kind === 'merge' ? cannotMerge : noPush"
+          @click="intent = kind"
+        >
+          {{ kind === 'merge' && !pr.github ? m.localMerge : m[kind] }}
         </button>
       </div>
       <PrConfirmation

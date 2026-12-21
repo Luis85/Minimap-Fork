@@ -27,7 +27,7 @@ function setup() {
   const { appData } = memoryAppData()
   const files = memoryFiles({ [path]: text })
   const parts = { appData, files, git: fakeGit() }
-  parts.git.nativeFolders.list = async () => ({ value: [{ key: 'root', path: root }] })
+  parts.git.nativeFolders.list = async () => ({ value: [{ key: 'root', path: root, busy: false }] })
   parts.git.workflow.listWorktrees = async () => ({
     value: 'worktree /test\nHEAD ' + head + '\nbranch refs/heads/feature/csv\n\n'
   })

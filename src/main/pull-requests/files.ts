@@ -87,6 +87,9 @@ export async function scan(files: Files, root: AbsolutePath, git: Git): Promise<
   return catalog
 }
 
+function failure(reason: string): PrResult<PullRequest> {
+  return { reason: reason === 'exists' || reason === 'changed' ? 'stale' : 'unavailable' }
+}
 export async function persist(
   files: Files,
   root: AbsolutePath,
@@ -105,7 +108,6 @@ export async function persist(
     writeRecord(item, original),
     original ? { version: original.version } : 'absent'
   )
-  if ('reason' in result)
-    return { reason: result.reason === 'exists' || result.reason === 'changed' ? 'stale' : 'unavailable' }
+  if ('reason' in result) return failure(result.reason)
   return { value: item }
 }

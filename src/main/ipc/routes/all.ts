@@ -228,6 +228,23 @@ export interface RouteDependencies extends ImportSources {
   contributions?: Pick<PluginContributions, 'add' | 'agentDelivery' | 'runningWorkOf' | 'reviewInbox' | 'ownSessions'>
 }
 
+function sessionRouteParts(
+  parts: RouteDependencies,
+  setupAllowed: ReturnType<typeof setupPolicy>
+): NewSessionRouteDependencies {
+  return {
+    ...parts,
+    holdBackground: parts.list?.holdBackground,
+    chatAllowed: setupAllowed,
+    terminalAllowed: parts.policy?.terminal
+  }
+}
+function connectExtensionEvents(parts: RouteDependencies, accepted: (event: CoreEvent) => boolean) {
+  parts.extensionTools?.connectEvents?.((cursor, keep) =>
+    parts.eventJournal.since(cursor, (event) => accepted(event) && keep(event))
+  )
+}
+
 /** Meldet alle Routen an. Der Abbau meldet sie wieder ab (architecture/64). */
 export function routeAll(router: AppRouter, parts: RouteDependencies): Disposable {
   const { platform, claudeStatus, data, pty, terminals, sessions } = parts
@@ -235,12 +252,7 @@ export function routeAll(router: AppRouter, parts: RouteDependencies): Disposabl
   const { scopeOf } = scopes
   const setupAllowed = setupPolicy(parts)
   const checkout = { nativeSessions: parts.nativeSessions }
-  const newSessionParts: NewSessionRouteDependencies = {
-    ...parts,
-    holdBackground: list?.holdBackground,
-    chatAllowed: setupAllowed,
-    terminalAllowed: parts.policy?.terminal
-  }
+  const newSessionParts = sessionRouteParts(parts, setupAllowed)
   const shellParts = {
     platform,
     terminals,
@@ -284,9 +296,7 @@ export function routeAll(router: AppRouter, parts: RouteDependencies): Disposabl
   // Ereignisse der Kern-Erweiterungen gehören zum Katalog, solange sie laufen (architecture/123).
   const pluginEvents = pluginEventCatalog(plugins.running)
   // `events_since` für Agenten liest mit demselben Katalog (architecture/126).
-  parts.extensionTools?.connectEvents?.((cursor, keep) =>
-    parts.eventJournal.since(cursor, (event) => accepted(event) && keep(event))
-  )
+  connectExtensionEvents(parts, accepted)
   const lease: Terminals['withBackgroundLease'] = (id, work) => terminals.withBackgroundLease(id, work)
   const assistants = { provider: parts.assistantProvider, registry, files, dialog: system.dialog, scopeOf, lease }
   // Auslöser und Warteknoten der Workflows hören auf den Strom und lesen nach wie eine Verbindung (architecture/129).

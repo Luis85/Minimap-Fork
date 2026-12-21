@@ -41,6 +41,9 @@ interface Workspace {
 function open(p: PullRequest) {
   return !p.merged && !p.closed
 }
+function hasBlockers(p: PullRequest) {
+  return !open(p) || p.notes.some((note) => !note.resolved) || p.blockers.length > 0
+}
 function reviewed(p: PullRequest, action: PrWrite) {
   return p.approval === action.head + ':' + action.base && !p.notes.some((note) => !note.resolved)
 }
@@ -174,7 +177,7 @@ export function createPullRequests(parts: PrParts) {
     p: PullRequest,
     action: Extract<PrAction, { kind: 'approve' }>
   ): Promise<PrReason | undefined> {
-    if (!open(p) || p.notes.some((n) => !n.resolved) || p.blockers.length) return 'blocked'
+    if (hasBlockers(p)) return 'blocked'
     const checked = await remote.inspect(w.root, p)
     if ('reason' in checked) return checked.reason
     if (checked.value.head !== action.head || checked.value.base !== action.base) return 'stale'

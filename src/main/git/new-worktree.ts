@@ -243,8 +243,8 @@ export async function createWorktree(
     { platform: sources.platform, location }
   )
   if (!names || !previewMatches(names, request.expected)) return { reason: 'exists' }
-  const branch = request.pullRequestBranch ?? names.branch
-  if (branches.includes(branch)) return { reason: 'exists' }
+  const branch = preferredBranch(names.branch, request.pullRequestBranch, branches)
+  if (!branch) return { reason: 'exists' }
   const added = { path: names.path, branch, base: request.base }
   // Ohne Signal kein drittes Argument: Der Aufruf bleibt, wie er war.
   const run = await sources.cli.addWorktree(environmentPath, added, ...(signal ? [signal] : []))
@@ -257,14 +257,18 @@ export async function createWorktree(
     await dropFreshBranch(environmentPath, branch, request.base, sources.cli)
     return { reason: 'cancelled' }
   }
-  memory.remember(environmentPath, names.path, { ...remembered, ...automaticOrigin(origin, names.branch) })
+  memory.remember(environmentPath, names.path, { ...remembered, ...automaticOrigin(origin, branch) })
   const copied =
     ticket !== undefined && purpose.kind === 'ticket'
       ? await copyTicket(environmentPath, names.path, ticket, sources)
       : undefined
-  return { path: names.path, branch: names.branch, base: request.base, ...(copied && { ticket: copied }) }
+  return { ...added, ...(copied && { ticket: copied }) }
 }
 
+function preferredBranch(fallback: string, requested: string | undefined, taken: string[]) {
+  const branch = requested ?? fallback
+  return taken.includes(branch) ? undefined : branch
+}
 function automaticOrigin(origin: 'autopilot' | undefined, branch: string) {
   return origin === 'autopilot' ? { automaticBranch: branch } : {}
 }

@@ -4,7 +4,7 @@ import { useMessages } from '../../composables/use-i18n'
 import PrFinding from './PrFinding.vue'
 import PrApproval from './PrApproval.vue'
 import PrNotes from './PrNotes.vue'
-import PrEvidence from './PrEvidence.vue'
+import PrReviewPlan from './PrReviewPlan.vue'
 import type { PullRequest } from '../../../../shared/pull-requests'
 import { usePullRequestsStore } from '../../stores/pull-requests'
 import { useWorkflowStateStore } from '../../stores/workflow-state'
@@ -58,27 +58,15 @@ function prepare() {
 }
 </script>
 <template>
-  <template v-if="store.tab === 'review'">
-    <div class="pr-row">
-      <h2>{{ m.reviewTitle }}</h2>
-      <select v-model="mode" :aria-label="m.reviewTitle">
-        <option v-for="(label, value) in m.modes" :key="value" :value="value">{{ label }}</option>
-      </select>
-    </div>
-    <p><code>{{ head }}</code> · {{ m.unresolved }} · {{ unresolved }}</p>
-    <div class="pr-panel" v-if="current">
-      <div class="pr-row">
-        <button class="button" :disabled="index === 0" @click="index--">{{ m.previous }}</button>
-        <span>{{ index + 1 }} / {{ criteria.length }}</span>
-        <button class="button" :disabled="index + 1 === criteria.length" @click="index++">{{ m.next }}</button>
-      </div>
-      <p class="pr-muted">{{ current.path }}</p>
-      <strong>{{ current.label }}</strong>
-      <p v-if="current.expectation">{{ m.expected }} · {{ current.expectation }}</p>
-    </div>
-    <p v-else>{{ m.noPlan }}</p>
-    <PrEvidence :mode="mode" />
-  </template>
+  <PrReviewPlan
+    v-if="store.tab === 'review'"
+    v-model:mode="mode"
+    v-model:index="index"
+    :head="head"
+    :unresolved="unresolved"
+    :count="criteria.length"
+    :current="current"
+  />
   <template v-if="store.tab === 'discussion'">
     <h2>{{ m.remote }}</h2>
     <p v-for="(text, i) in inspection?.comments" :key="i" class="body">{{ text }}</p>
