@@ -14,7 +14,7 @@ import {
   type CompareSide,
   type CompareSides
 } from '../../interactions/compare-view'
-import DiffTable from '../ui/DiffTable.vue'
+import CompareDiff from './CompareDiff.vue'
 
 const props = defineProps<{
   sides: CompareSides
@@ -30,6 +30,12 @@ const id = useId()
 const panes = useTemplateRef<HTMLElement[]>('panes')
 const MARK: Record<CompareSide, string> = { first: '−', second: '＋' }
 const columns = computed(() => `minmax(0, ${props.ratio}fr) minmax(0, ${100 - props.ratio}fr)`)
+/** Die Aufteilung gilt nur, wo das Layout sie anbietet. */
+const gridStyle = computed(() => (props.layout.controls.ratio ? { gridTemplateColumns: columns.value } : undefined))
+
+function markOf(side: CompareSide, changed: boolean): string {
+  return changed ? MARK[side] : ''
+}
 /** Eine Seite allein steht wie untereinander: über die volle Breite. */
 const stacked = computed(() => props.layout.orientation === 'rows' || props.layout.panes.length < 2)
 
@@ -58,7 +64,7 @@ function scrolled(event: Event): void {
     v-show="!layout.diff"
     class="compare-panes"
     :class="{ rows: stacked }"
-    :style="layout.controls.ratio ? { gridTemplateColumns: columns } : undefined"
+    :style="gridStyle"
     data-test="compare-panes"
   >
     <section
@@ -75,16 +81,13 @@ function scrolled(event: Event): void {
       <h4 :id="`${id}-${side}`" dir="auto">{{ labels[side] }}</h4>
       <div v-for="line in sides[side]" :key="line.number" class="line" :class="{ changed: line.changed }">
         <span class="number" aria-hidden="true">{{ line.number }}</span>
-        <span class="mark" aria-hidden="true">{{ line.changed ? MARK[side] : '' }}</span>
+        <span class="mark" aria-hidden="true">{{ markOf(side, line.changed) }}</span>
         <span v-if="line.changed" class="visually-hidden">{{ words.onlyIn(labels[side]) }}</span>
         <span class="text" dir="auto">{{ line.text }}</span>
       </div>
     </section>
   </div>
-  <div v-if="layout.diff" class="compare-diff" tabindex="0" :aria-label="words.diff" data-test="compare-diff">
-    <DiffTable v-if="sides.diff.hunks.length" :view="sides.diff" wrap />
-    <p v-else class="quiet">{{ words.counts(0, 0) }}</p>
-  </div>
+  <CompareDiff v-if="layout.diff" :diff="sides.diff" />
 </template>
 
 <style scoped>
@@ -157,11 +160,5 @@ h4 {
 .text {
   white-space: pre-wrap;
   overflow-wrap: anywhere;
-}
-
-.quiet {
-  margin: 0;
-  padding: 8px 10px;
-  color: var(--muted);
 }
 </style>

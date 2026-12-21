@@ -9,16 +9,33 @@ import type { C4View } from '../../../../shared/interactions/c4/model'
 import { useMessages } from '../../composables/use-i18n'
 import type { C4TextAlternative } from '../../interactions/c4-text'
 
-defineProps<{ text: C4TextAlternative; view: C4View; selectedId?: string | undefined }>()
+const props = defineProps<{ text: C4TextAlternative; view: C4View; selectedId?: string | undefined }>()
 const emit = defineEmits<{ select: [elementId: string] }>()
 
 const messages = useMessages()
 const t = computed(() => messages.value.interactions.architecture)
+/** Im Ablauf eine geordnete Liste, sonst eine einfache. */
+const linkList = computed(() => (props.view.kind === 'dynamic' ? 'ol' : 'ul'))
+
+type TextGroup = C4TextAlternative['groups'][number]
+type TextItem = TextGroup['elements'][number]
+
+function groupKey(group: TextGroup): string {
+  return group.boundary?.id ?? ''
+}
+
+/** Art, Technik und Instanz eines Elements, wie die Zeile sie zeigt. */
+function detailOf(item: TextItem): string {
+  const parts = [t.value.elementKind[item.element.kind]]
+  if (item.element.technology) parts.push(item.element.technology)
+  if (item.instanceOf) parts.push(t.value.runs(item.instanceOf.label))
+  return parts.join(' · ')
+}
 </script>
 
 <template>
   <div class="c4-text" role="group" :aria-label="t.textOf(view.title)" data-test="c4-text">
-    <section v-for="group in text.groups" :key="group.boundary?.id ?? ''" class="c4-text-group">
+    <section v-for="group in text.groups" :key="groupKey(group)" class="c4-text-group">
       <h4>
         <template v-if="group.boundary">
           {{ group.boundary.label }} <span class="muted">{{ t.elementKind[group.boundary.kind] }}</span>
@@ -36,11 +53,7 @@ const t = computed(() => messages.value.interactions.architecture)
             @click="emit('select', item.element.id)"
           >
             <strong>{{ item.element.label }}</strong>
-            <span class="muted">
-              {{ t.elementKind[item.element.kind] }}
-              <template v-if="item.element.technology"> · {{ item.element.technology }}</template>
-              <template v-if="item.instanceOf"> · {{ t.runs(item.instanceOf.label) }}</template>
-            </span>
+            <span class="muted">{{ detailOf(item) }}</span>
             <span>{{ item.element.description }}</span>
             <span v-if="!item.element.source" class="assumption">{{ t.assumption }}</span>
           </button>
@@ -49,7 +62,7 @@ const t = computed(() => messages.value.interactions.architecture)
     </section>
     <section v-if="text.links.length" class="c4-text-group">
       <h4>{{ t.connections }}</h4>
-      <component :is="view.kind === 'dynamic' ? 'ol' : 'ul'" class="links" data-test="c4-text-links">
+      <component :is="linkList" class="links" data-test="c4-text-links">
         <li v-for="link in text.links" :key="link.index" data-test="c4-text-link">
           {{ t.link(link.from.label, link.to.label, link.label, link.protocol) }}
         </li>
