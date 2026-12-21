@@ -121,7 +121,8 @@ function build(parts: AppParts, shell: AppShell<AppIpcEvent>, failure: StartFail
     log,
     parts.appTray,
     { windows: () => windows, quitting: () => quitting, autopilot: () => autopilot, folders: () => hostProcess },
-    (entry, value) => broadcast(entry, value)
+    (entry, value) => broadcast(entry, value),
+    { host: parts.pluginPorts.interactionsTool?.(appFiles), appData }
   )
   const { preferences, providers, agentProvider, nativeProvider, previousWriter, ownership, session, policy } =
     composeProviders(

@@ -45,6 +45,8 @@ export interface AppMenuCommand extends Command<AppMenuState> {
   section: string
   /** Geht als Ereignis an das Fenster, in dem gewählt wurde; sonst führt der Hauptprozess ihn aus. */
   window?: true
+  /** Im Terminal bleibt die Taste beim Prozess; das Terminal fängt sie nicht für das Menü ab. */
+  terminalKeeps?: true
 }
 
 const inEnvironment = (state: AppMenuState): boolean => state.inEnvironment
@@ -308,10 +310,11 @@ export function appMenuKeys(host: PlatformId, id: AppMenuCommandId): string {
 
 /**
  * Die Buchstaben, die mit Strg+Umschalt zum Menü gehören. Das Terminal gibt sie
- * nicht an `claude` weiter, damit das Menü sie bekommt.
+ * nicht an `claude` weiter, damit das Menü sie bekommt; außer denen mit `terminalKeeps`.
  */
 export function menuLettersWithCtrlShift(host: PlatformId): ReadonlySet<string> {
   const letters = appMenuIds.flatMap((id) => {
+    if ((appMenuCommands[id] as AppMenuCommand).terminalKeeps) return []
     const match = /^Control\+Shift\+([A-Z])$/.exec(appMenuKeys(host, id))
     return match ? [match[1]!.toLowerCase()] : []
   })

@@ -105,8 +105,12 @@ function provideInteractions(parts: InteractionParts, { own }: PluginScope) {
   )
   const broadcast = broadcaster(() => registry.pages())
   const frame = core.frame({ scopeOf: parts.scopes.scopeOf, broadcast })
-  // Wahl je Umgebung oder Vorgabe geändert: Jedes Fenster liest seinen Stand neu (Ticket 10).
-  const changed = () => broadcast(interactionAccess.changed, {})
+  // Wahl je Umgebung oder Vorgabe geändert: Jedes Fenster liest seinen Stand neu (Ticket 10); offene Aufrufe einer
+  // Umgebung, die jetzt aus ist, enden (R8).
+  const changed = () => {
+    core.gateway.recheck()
+    broadcast(interactionAccess.changed, {})
+  }
   const unlisten = parts.settings.onSet((key) => {
     if (key === 'interactionsDefault') changed()
   })

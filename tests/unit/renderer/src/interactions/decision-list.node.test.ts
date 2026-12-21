@@ -1,14 +1,13 @@
-// Ticket 07: Liste, Zähler, nächstes Kürzelziel und das Öffnen beim Eintreffen der Seite „Entscheidungen“,
+// Ticket 07: Liste, Zähler und nächstes Kürzelziel der Seite „Entscheidungen“ (ein Öffnen beim Eintreffen gibt es
+// nicht mehr, Q97),
 // geprüft an Testdaten für alle drei Zwecke (Entscheidung, Quiz, Bericht).
 import { describe, expect, it } from 'vitest'
 import {
-  arrivalsOf,
   decisionSections,
   matchesFilters,
   nextPending,
   NO_FILTERS,
   openDecisions,
-  opensOnArrival,
   sectionOf,
   sessionChoices,
   type ListFilters
@@ -160,32 +159,5 @@ describe('Nächste ausstehende Entscheidung', () => {
 
   it('findet ohne wartende Entscheidung nichts', () => {
     expect(nextPending([sentDecision, quiz, info], undefined)).toBeUndefined()
-  })
-})
-
-describe('Öffnen beim Eintreffen', () => {
-  const quiet = { activeSession: sid('s1'), typing: false, composing: false, selecting: false, dialog: false }
-
-  it('nennt nur Fragen, die neu und wartend sind', () => {
-    expect(arrivalsOf(new Set(['d1']), [decision, item('d3'), sentDecision]).map((one) => one.interactionId)).toEqual([
-      'd3'
-    ])
-  })
-
-  it('öffnet eine neue Frage der aktiven Session ohne Eingabe', () => {
-    expect(opensOnArrival(decision, quiet)).toBe(true)
-  })
-
-  it('stört nicht: Hintergrund, Texteingabe, Komposition, Auswahl oder offener Dialog', () => {
-    expect(opensOnArrival(decision, { ...quiet, activeSession: sid('s2') })).toBe(false)
-    expect(opensOnArrival(decision, { ...quiet, activeSession: undefined })).toBe(false)
-    expect(opensOnArrival(decision, { ...quiet, typing: true })).toBe(false)
-    expect(opensOnArrival(decision, { ...quiet, composing: true })).toBe(false)
-    expect(opensOnArrival(decision, { ...quiet, selecting: true })).toBe(false)
-    expect(opensOnArrival(decision, { ...quiet, dialog: true })).toBe(false)
-  })
-
-  it('öffnet Quiz und Bericht nicht von selbst', () => {
-    expect(opensOnArrival(quiz, { ...quiet, activeSession: sid('s2') })).toBe(false)
   })
 })

@@ -61,7 +61,8 @@ export const interactionsPlugin = definePlugin({
   menuCommands: {
     // Die nächste ausstehende Entscheidung (agent-driven-interactions/07, bedienung.md „Bedienung ohne Maus“) unter
     // „Gehe zu“ nach „Nächste Session, die dich braucht“. Strg+Umschalt+K: A, D, E, F, G, J, L, M, N, P, R, S, U, W
-    // und Y sind vergeben. In einem Eingabefeld oder während einer Komposition nimmt der Handler sie nicht.
+    // und Y sind vergeben. In einem Eingabefeld oder während einer Komposition nimmt der Handler sie nicht, im
+    // Terminal bleibt sie beim Prozess (`terminalKeeps`).
     'next-decision': {
       title: (m) => m.interactions.nextDecision,
       keys: 'Mod+Shift+K',
@@ -72,7 +73,9 @@ export const interactionsPlugin = definePlugin({
       window: true,
       before: 'go-workspace',
       overview: { area: 'go', before: 'git-bar-toggle' },
-      icon: 'chat'
+      icon: 'chat',
+      // Im Terminal geht die Taste an den Prozess: Dort täte der Befehl nichts (R2, Pro-Modus).
+      terminalKeeps: true
     }
   },
   // Die native View der Gäste will wissen, ob die Seite verdeckt ist.

@@ -15,7 +15,7 @@ import { api } from '../app/api'
 import { followOnce } from '../composables/use-followers'
 import { readableFailure } from '../errors/readable-error'
 import { reportError } from '../errors/report-error'
-import { arrivalsOf, NO_FILTERS, openDecisions, type ListFilters } from '../interactions/decision-list'
+import { NO_FILTERS, openDecisions, type ListFilters } from '../interactions/decision-list'
 import { type SendProblem } from '../interactions/frame-words'
 import { withChoice, type BlockChoice } from '../interactions/compose-view'
 import { roundViewOf } from '../interactions/grilling-view'
@@ -80,14 +80,6 @@ export const useInteractionsStore = defineStore('interactions', () => {
     ownDrafts.value = text === undefined ? rest : { ...rest, [interactionId]: text }
   }
 
-  /** Wer von neu eingetroffenen Fragen hören will (`useDecisionEntry`); erst ab dem zweiten Lesen. */
-  const arrivalListeners = new Set<(arrived: FrameItem[]) => void>()
-  let known: Set<string> | undefined
-  function onArrival(listener: (arrived: FrameItem[]) => void): () => void {
-    arrivalListeners.add(listener)
-    return () => arrivalListeners.delete(listener)
-  }
-
   /** Liest neu; scheitert das, bleibt der letzte Stand stehen, und der Fehler steht im Protokoll. */
   async function refresh(): Promise<void> {
     try {
@@ -96,9 +88,6 @@ export const useInteractionsStore = defineStore('interactions', () => {
       reportError('Entscheidungen lesen', error)
       return
     }
-    const arrived = known ? arrivalsOf(known, items.value) : []
-    known = new Set(items.value.map((item) => item.interactionId))
-    if (arrived.length) for (const listener of [...arrivalListeners]) listener(arrived)
   }
 
   /** Folgt den Fragen der Umgebung, solange die Umgebung steht (`useEnvironmentFollowers`). */
@@ -376,7 +365,6 @@ export const useInteractionsStore = defineStore('interactions', () => {
     focused,
     choose,
     draftOwn,
-    onArrival,
     follow,
     refresh,
     openGuest,

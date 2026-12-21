@@ -133,32 +133,3 @@ export function nextPending(items: readonly FrameItem[], currentId: string | und
   const at = waiting.findIndex((item) => item.interactionId === currentId)
   return waiting[(at + 1) % Math.max(waiting.length, 1)]
 }
-
-/** Die Fragen, die seit `known` neu dazukamen und als Entscheidung warten. */
-export const arrivalsOf = (known: ReadonlySet<string>, items: readonly FrameItem[]): FrameItem[] =>
-  items.filter((item) => !known.has(item.interactionId) && awaitsDecision(item))
-
-/** Was der Nutzer gerade tut, wenn eine Frage eintrifft. */
-export interface ArrivalContext {
-  /** Die Session im aktiven Feld; fehlt ohne Session dort. */
-  activeSession: SessionId | undefined
-  /** Eine Texteingabe ist im Gang: Fokus im Terminal oder in einem Feld mit Text. */
-  typing: boolean
-  /** Eine Eingabekomposition (IME) läuft. */
-  composing: boolean
-  /** Text ist markiert. */
-  selecting: boolean
-  /** Ein Dialog, ein Menü oder eine Suche liegt offen. */
-  dialog: boolean
-  /** Die aktive Session ist ein nativer Chat: Die Frage erscheint dort im Gespräch (native-agent-sessions/47). */
-  inChat?: boolean
-}
-
-/**
- * Darf eine neue Frage die Seite selbst öffnen (bedienung.md)? Nur eine Entscheidung der aktiven Session, wenn
- * niemand schreibt, markiert oder einen Dialog offen hat. Sonst ändert sich nur der Zähler.
- */
-export function opensOnArrival(item: FrameItem, context: ArrivalContext): boolean {
-  if (!awaitsDecision(item) || context.activeSession !== item.sessionId || context.inChat) return false
-  return !context.typing && !context.composing && !context.selecting && !context.dialog
-}

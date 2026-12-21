@@ -25,6 +25,7 @@ import type { HandoffBodyWords } from '../../shared/studio/handoff-result'
 import { MAX_CHECKS, type CheckEvidence } from '../../shared/studio/check-tab'
 import type { StudioRefusal } from '../../shared/studio/studio-refusal'
 import { studioMcpConfig } from '../../shared/studio/studio-tool'
+import { NO_MCP_SERVERS } from '../../shared/mcp/server-switch'
 import { isRecord } from '../../shared/util/as-object'
 import { APP_FILES, type AppData } from '../ports/app-data'
 import type { Disposable } from '../ports/disposable'
@@ -241,10 +242,12 @@ export function createStudioTool(parts: StudioToolParts) {
           gateway.bind(issued.grant.id, session)
           remember(session, entry)
         },
+        // Auch ein Start, der als gescheitert gilt, kann laufen: Die Datei bleibt ohne Server, sonst endet die
+        // Session beim Wecken an ihrem `--mcp-config` (R1).
         cancel() {
           gateway.revoke(issued.grant.id, 'revoked')
           current.delete(entry.key)
-          void host.removeConfig(entry.key)
+          void host.writeConfig(entry.key, NO_MCP_SERVERS)
         }
       }
     },

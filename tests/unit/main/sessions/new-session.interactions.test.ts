@@ -44,7 +44,7 @@ describe('Start im Terminal mit minimap-interactions (Q96)', () => {
     expect(handle.cancel).not.toHaveBeenCalled()
   })
 
-  it('ein gescheiterter Start verwirft Token und Datei und bindet nichts', async () => {
+  it('ein gescheiterter Start verwirft das Token (die Datei bleibt ohne Server) und bindet nichts', async () => {
     const { handle, run } = started(2)
     expect(await run({ folder: '' })).toMatchObject({ ok: false })
     expect(handle.cancel).toHaveBeenCalledOnce()

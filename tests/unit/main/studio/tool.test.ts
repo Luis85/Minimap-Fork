@@ -204,11 +204,13 @@ describe('Start und Wecken (S4)', () => {
     expect(fresh.resultWay(session)).toEqual({ kind: 'file', reason: 'unavailable' })
   })
 
-  it('ein gescheiterter Start widerruft und entfernt die Datei', async () => {
+  it('ein gescheiterter Start widerruft und lässt die Datei ohne Server stehen (eine unklar gestartete Session läuft)', async () => {
     const tool = toolWith()
     const started = await tool.start(env, env)
     started!.cancel()
-    expect(host.removed).toEqual([keyOf(started!.config)])
+    const key = keyOf(started!.config)
+    await vi.waitFor(() => expect(JSON.parse(host.configs.get(key) ?? 'null')).toEqual({ mcpServers: {} }))
+    expect(host.removed).toEqual([])
     expect((await redeem('token-1')).answer).toEqual({ id: 1, reason: 'revoked' })
   })
 
