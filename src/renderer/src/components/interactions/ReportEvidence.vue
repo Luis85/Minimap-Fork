@@ -37,7 +37,8 @@ async function open(): Promise<void> {
   if (!spot) return
   const [entry] = await api.explorer.existingFiles([spot.path]).catch(() => [null])
   notFound.value = !entry
-  if (entry) await openFile(entry, spot.target)
+  // Die Zeile gehört zur Revision des Belegs; ein veralteter öffnet den heutigen Stand ohne sie.
+  if (entry) await openFile(entry, props.row.state === 'stale' ? undefined : spot.target)
 }
 
 defineExpose({ focus: () => view.value?.focus() })
@@ -67,7 +68,7 @@ defineExpose({ focus: () => view.value?.focus() })
     </dl>
     <div v-if="openable(row)" class="control-row">
       <button class="button quiet small" type="button" data-test="open-source" @click="open">
-        {{ t.openSource }}
+        {{ row.state === 'stale' ? t.openCurrent : t.openSource }}
       </button>
       <span v-if="notFound" class="note" role="status">{{ t.notFound }}</span>
     </div>

@@ -22,6 +22,7 @@ vi.mock('@src/renderer/src/composables/use-open-file', () => ({ useOpenFile: () 
 
 const SERVER = 'src/main/adapters/claude-native/request.ts'
 const GONE = 'src/main/adapters/claude-native/old-start.ts'
+const INIT = 'src/main/adapters/claude-native/activities.ts'
 const itemOf = (): FrameItem => frameItemOf(openInteraction(iid('i30'), owner, ok(readCreateRequest(report.example))))!
 
 beforeEach(() => opened.mockReset())
@@ -65,10 +66,10 @@ const transmitted = (api: ReturnType<typeof mount>['api']) =>
 describe('Baustein report', () => {
   it('nennt Revision, Zählung und je Befund den Zustand des Belegs als Wort', async () => {
     const { wrapper, api } = mount()
-    expect(states(wrapper)).toEqual(['Wird geprüft', 'Veraltet', 'Wird geprüft', 'Nicht prüfbar', 'Ungeprüft'])
+    expect(states(wrapper)).toEqual(['Wird geprüft', 'Wird geprüft', 'Wird geprüft', 'Nicht prüfbar', 'Ungeprüft'])
     await flushPromises()
     expect(api.explorer.existingFiles).toHaveBeenCalledTimes(1)
-    expect(api.explorer.existingFiles).toHaveBeenCalledWith([SERVER, GONE])
+    expect(api.explorer.existingFiles).toHaveBeenCalledWith([SERVER, INIT, GONE])
     expect(wrapper.get('[data-test="revision"]').text()).toBe('Stand 97a83bd4b')
     expect(wrapper.get('[data-test="counts"]').text()).toBe('1 belegt · 4 offen')
     expect(states(wrapper)).toEqual(['Belegt', 'Veraltet', 'Quelle fehlt', 'Nicht prüfbar', 'Ungeprüft'])
@@ -142,6 +143,18 @@ describe('Baustein report', () => {
     expect(api.explorer.existingFiles).toHaveBeenLastCalledWith([SERVER])
     expect(opened).toHaveBeenCalledWith(SERVER, { line: 54 })
     expect(transmitted(api)).toBe(false)
+  })
+
+  // Review B19: Ein veralteter Beleg öffnet den heutigen Stand als solchen, nicht an der Zeile einer anderen Revision.
+  it('öffnet bei einem veralteten Beleg den heutigen Stand ohne die alte Zeile und sagt es', async () => {
+    const { wrapper } = mount()
+    await flushPromises()
+    await pick(wrapper, 'init')
+    const button = wrapper.get('[data-test="open-source"]')
+    expect(button.text()).toBe('Heutigen Stand öffnen')
+    await button.trigger('click')
+    await flushPromises()
+    expect(opened).toHaveBeenCalledWith(INIT, undefined)
   })
 
   it('geht mit den Pfeiltasten durch die Tabelle und zeigt den Beleg der Zeile', async () => {

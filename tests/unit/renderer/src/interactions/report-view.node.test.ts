@@ -50,8 +50,14 @@ describe('Belege eines Berichts', () => {
     expect(states(findingRows(frame, new Map()))).toMatchObject({ server: 'checking', gone: 'checking' })
   })
 
-  it('fragt nur nach Pfaden im Projekt, jeden einmal, und nie nach einer Adresse oder einer veralteten Stelle', () => {
-    expect(askedPaths(frame)).toEqual([SERVER, GONE])
+  it('fragt nur nach Pfaden im Projekt, jeden einmal, und nie nach einer Adresse', () => {
+    expect(askedPaths(frame)).toEqual([SERVER, INIT, GONE])
+  })
+
+  // Review B19: „Veraltet“ verdeckt nicht, dass die Quelle heute fehlt.
+  it('ein veralteter Beleg, dessen Datei fehlt, heißt „Quelle fehlt“', () => {
+    const gone: FoundFiles = new Map([...found, [INIT, null]])
+    expect(states(findingRows(frame, gone))).toMatchObject({ init: 'missing' })
   })
 
   it('trägt je Zeile die Revision des Belegs: die eigene oder die des Berichts', () => {
