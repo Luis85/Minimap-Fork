@@ -10,10 +10,9 @@ import { api } from '../../app/api'
 import { useMessages } from '../../composables/use-i18n'
 import { useEnvironmentStore } from '../../stores/environment'
 import { usePrDraftsStore } from '../../stores/pr-drafts'
-import { useProviderSettingsStore } from '../../stores/provider-settings'
+import { usePrDraft } from '../../composables/use-pr-draft'
 import { useWorkContextsStore } from '../../stores/work-contexts'
 
-import { draftTarget } from '../../sessions/sidebar-chat'
 import { draftBranch, draftTitle, suggestedBase } from '../../work-contexts/pr-draft'
 
 const props = defineProps<{
@@ -30,7 +29,6 @@ const words = computed(() => messages.value.workContexts.prDraft)
 const drafts = usePrDraftsStore()
 const contexts = useWorkContextsStore()
 const environment = useEnvironmentStore()
-const providers = useProviderSettingsStore()
 const selected = ref('')
 const context = computed(() => props.pr?.contextId ?? props.contextId ?? selected.value)
 const creating = computed(() => !props.pr && !props.planning)
@@ -42,10 +40,7 @@ const key = computed(() =>
       ? 'pr:' + props.pr.id
       : (props.planning ? 'plan:' : 'new:') + context.value
 )
-const draft = computed(() =>
-  drafts.get(key.value, draftTarget(providers.preferred, providers.current?.disabled ?? []).instanceId)
-)
-
+const draft = usePrDraft(() => key.value)
 const input = ref<HTMLTextAreaElement>()
 const branches = ref<string[]>([])
 const defaultBase = ref('')
@@ -127,7 +122,7 @@ async function send() {
 }
 </script>
 <template>
-  <PrRemoteComposer v-if="remote" :pr="remote" :draft="draft" />
+  <PrRemoteComposer v-if="remote" :pr="remote" :draft-key="key" />
   <p v-else-if="unavailable" role="status">{{ words.unavailable }}</p>
   <form v-else class="pr-draft" @submit.prevent="send">
     <fieldset :disabled="disabled">
@@ -142,7 +137,7 @@ async function send() {
       />
       <PrDraftFields
         v-if="creating"
-        :draft="draft"
+        :draft-key="key"
         :title="title"
         :branch="branch"
         :default-base="defaultBase"
@@ -151,7 +146,7 @@ async function send() {
       />
       <PrPromptTemplates v-if="pr" :key="pr.id" :pr="pr" @insert="insert" />
       <div class="line">
-        <PrAgentOptions :draft="draft" :planning="planning" :branch="pr?.branch" />
+        <PrAgentOptions :draft-key="key" :planning="planning" :branch="pr?.branch" />
         <button class="button" type="button" v-if="showCancel" @click="emit('cancel')">
           {{ messages.workContexts.cancel }}
         </button>

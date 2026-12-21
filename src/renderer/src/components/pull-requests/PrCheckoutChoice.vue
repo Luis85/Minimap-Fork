@@ -4,9 +4,10 @@ import { api } from '../../app/api'
 import { useMessages } from '../../composables/use-i18n'
 import { useWorktreesStore } from '../../stores/worktrees'
 import { usePullRequestsStore } from '../../stores/pull-requests'
-import type { PrDraft } from '../../stores/pr-drafts'
+import { usePrDraft } from '../../composables/use-pr-draft'
 import { useEnvironmentStore } from '../../stores/environment'
-const props = defineProps<{ contextId: string; draft: PrDraft; branches: string[] }>()
+const props = defineProps<{ contextId: string; draftKey: string; branches: string[] }>()
+const draft = usePrDraft(() => props.draftKey)
 const messages = useMessages()
 const words = computed(() => messages.value.workContexts.prDraft)
 const trees = useWorktreesStore()
@@ -49,8 +50,8 @@ watch(
 function choose(event: Event) {
   const field = event.currentTarget
   if (!(field instanceof HTMLSelectElement)) return
-  props.draft.reuse = field.value || undefined
-  props.draft.branch = field.value
+  draft.value.reuse = field.value || undefined
+  draft.value.branch = field.value
 }
 </script>
 <template>
