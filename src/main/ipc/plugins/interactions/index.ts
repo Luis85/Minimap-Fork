@@ -6,17 +6,11 @@
  * das mit dem Bereich der Erweiterung: Kein Lauf bekommt den Server, kein Gast bleibt offen; der Speicher in den
  * App-Daten bleibt, wie er ist.
  */
-import { interactionAccess } from '../../../../shared/contract/interaction-access'
-import { interactionLinks } from '../../../../shared/contract/interaction-links'
-import { interactionPins } from '../../../../shared/contract/interaction-pins'
-import { interactionLibrary } from '../../../../shared/contract/interaction-library'
 import type { SystemHost } from '../../../host'
 import { messages } from '../../../../shared/i18n/current'
-import { interactions } from '../../../../shared/contract/interactions'
 import { interactionsWithContract } from '../../../../shared/plugins/interactions/contract'
 import type { AppFiles } from '../../../host'
 import type { ConnectionScopes } from '../../../page/connection-scope'
-import { broadcaster } from '../../../page/publish'
 import type { InteractionProfile } from '../../../ports/interaction-profile'
 import type { StudioProfile } from '../../../ports/studio-profile'
 import type { HostPlatform } from '../../../ports/host-platform'
@@ -85,8 +79,23 @@ interface InteractionParts {
 }
 
 /** Baut die Dienste; was sie besitzen, endet mit dem Bereich der Erweiterung (`scope.own`). */
-function provideInteractions(parts: InteractionParts, { own }: PluginScope) {
-  const { registry } = parts
+/**
+ * Die Ereignisse der Interaktionsseiten im Katalog, ohne Nutzlast (architecture/135, statt der Kanäle `*.changed`):
+ * Jedes Fenster liest seinen Stand selbst neu. Abgeschaltet meldet die Erweiterung nichts.
+ */
+function noticesOf(scope: PluginScope<typeof interactionsWithContract>) {
+  return {
+    questions: () => void scope.publish('interactions.changed', {}),
+    access: () => void scope.publish('interactions.access-changed', {}),
+    library: () => void scope.publish('interactions.library-changed', {}),
+    links: () => void scope.publish('interactions.links-changed', {}),
+    pins: () => void scope.publish('interactions.pins-changed', {})
+  }
+}
+
+function provideInteractions(parts: InteractionParts, scope: PluginScope<typeof interactionsWithContract>) {
+  const { own } = scope
+  const notify = noticesOf(scope)
   const globalDefault = () => parts.settings.get('interactionsDefault')
   // Eigene Vorlagen (Ticket 23): persönlich und je Projekt in den App-Daten, Team im Repository; jedes Lesen prüft.
   const pathPlatform = pathPlatformFor(parts.platform.id)
@@ -108,20 +117,19 @@ function provideInteractions(parts: InteractionParts, { own }: PluginScope) {
       library
     }
   )
-  const broadcast = broadcaster(() => registry.pages())
-  const frame = core.frame({ scopeOf: parts.scopes.scopeOf, broadcast })
+  const frame = core.frame({ scopeOf: parts.scopes.scopeOf, changed: notify.questions })
   // Wahl je Umgebung oder Vorgabe geändert: Jedes Fenster liest seinen Stand neu (Ticket 10); offene Aufrufe einer
   // Umgebung, die jetzt aus ist, enden (R8).
   const changed = () => {
     core.gateway.recheck()
-    broadcast(interactionAccess.changed, {})
+    notify.access()
   }
   const unlisten = parts.settings.onSet((key) => {
     if (key === 'interactionsDefault') changed()
   })
   own({ dispose: unlisten })
   // Eine neue Definition eines Agenten (Ticket 59) erscheint im Katalog „Komponenten“ jedes Fensters (Ticket 60).
-  const unsaved = core.components.onSaved(() => broadcast(interactionLibrary.changed, {}))
+  const unsaved = core.components.onSaved(notify.library)
   own({ dispose: () => void unsaved() })
   const access = interactionAccessOf(core.settings, { available: !!core.launch, globalDefault, changed })
   // Die Übernahme in die Spezifikation schreibt nur nach Bestätigung im Rahmen (Ticket 16).
@@ -141,12 +149,12 @@ function provideInteractions(parts: InteractionParts, { own }: PluginScope) {
   const rules = createStyleRules({ studio: exchange, words: () => messages().interactions.styleChecks.rules })
   // Verknüpfungen von Hand mit Feature und Ticket (Ticket 19): nur in den App-Daten, nie im Projekt.
   const links = createManualLinks(parts.interactionProfile.links)
-  const linksChanged = () => broadcast(interactionLinks.changed, {})
+  const linksChanged = notify.links
   // Angeheftet (Ticket 23): Eine gelöste geschlossene Frage verschwindet aus der Liste, darum liest jedes Fenster
   // auch seine Fragen neu.
   const pinsChanged = () => {
-    broadcast(interactionPins.changed, {})
-    broadcast(interactions.changed, {})
+    notify.pins()
+    notify.questions()
   }
   // Übergabe an einen Agenten der Inbox (Ticket 21): Empfänger und Nachricht über den Beitrag der Inbox.
   const handover = createInteractionHandover({
@@ -170,7 +178,7 @@ function provideInteractions(parts: InteractionParts, { own }: PluginScope) {
   return {
     ...core,
     library,
-    broadcast,
+    notify,
     frame,
     access,
     adoption,
@@ -257,7 +265,7 @@ export const interactionsMain = defineMainPlugin(interactionsWithContract, {
       library: provided.library,
       components: provided.components,
       interactionOf: (id) => provided.controller.book().interactions[id],
-      changed: () => provided.broadcast(interactionLibrary.changed, {})
+      changed: provided.notify.library
     })
   }),
   contributes: {

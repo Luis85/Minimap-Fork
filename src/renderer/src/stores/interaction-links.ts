@@ -28,7 +28,7 @@ export const useInteractionLinksStore = defineStore('interaction-links', () => {
 
   /** Folgt den Verknüpfungen der Umgebung, solange die Erweiterung läuft (`followers`). */
   const follow = followOnce(() => {
-    const stop = api.interactionLinks.onChanged(() => void load())
+    const stop = api.events.on('interactions.links-changed', () => void load())
     void load()
     return [stop]
   })

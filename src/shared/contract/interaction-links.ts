@@ -8,7 +8,7 @@ import * as v from 'valibot'
 import { interactionIdSchema } from '../interactions/ids'
 import { linkTargetSchema, MAX_MANUAL_LINKS } from '../interactions/links'
 import { INTERACTION_REASONS } from '../interactions/reasons'
-import { event, none, request } from './define'
+import { none, request } from './define'
 
 const entry = v.object({
   interactionId: v.pipe(v.string(), v.maxLength(64)),
@@ -24,7 +24,5 @@ export const interactionLinks = {
   set: request('interaction-links.set', {
     in: v.object({ interactionId: interactionIdSchema, target: linkTargetSchema, linked: v.boolean() }),
     out: v.union([entry, refused])
-  }),
-  /** Eine Verknüpfung von Hand hat sich geändert; jedes Fenster liest neu. */
-  changed: event('interaction-links.changed', v.object({}), { role: 'state' })
+  })
 }

@@ -11,7 +11,7 @@ import { counterSchema, filledText, interactionIdSchema } from '../interactions/
 import { INTERACTION_REASONS } from '../interactions/reasons'
 import { REMOVED_PARTS, TEMPLATE_BLOCKS } from '../interactions/templates/clean'
 import { TEMPLATE_GOALS, TEMPLATE_SCOPES, USER_TEMPLATE_SCOPES } from '../interactions/templates'
-import { event, none, request } from './define'
+import { none, request } from './define'
 
 const text = (max: number) => v.pipe(v.string(), v.maxLength(max))
 const refused = v.object({ reason: v.picklist(INTERACTION_REASONS), path: v.exactOptional(v.string()) })
@@ -88,7 +88,5 @@ export const interactionLibrary = {
     in: none,
     out: v.object({ components: v.array(component) }),
     reads: true
-  }),
-  /** Eine eigene Vorlage oder Komponente kam dazu oder ging weg; jedes Fenster liest neu. */
-  changed: event('interaction-library.changed', v.object({}), { role: 'state' })
+  })
 }

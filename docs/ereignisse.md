@@ -95,7 +95,13 @@ Keine Ereignisse.
 
 ### `interactions`
 
-Keine Ereignisse.
+| Ereignis | Was geschah | Nutzlast | Beispiel der Nutzlast | Herkunft |
+| --- | --- | --- | --- | --- |
+| `interactions.changed` | Interaction pages of some environment changed; each window reads its own again. | – | `{}` | `src/main/ipc/plugins/interactions/index.ts` |
+| `interactions.access-changed` | The choice whether runs get the interactions server changed for some environment. | – | `{}` | `src/main/ipc/plugins/interactions/index.ts` |
+| `interactions.library-changed` | Own templates or components of the interaction pages changed. | – | `{}` | `src/main/ipc/plugins/interactions/index.ts` |
+| `interactions.links-changed` | A manual link of an interaction page with a feature or ticket changed. | – | `{}` | `src/main/ipc/plugins/interactions/index.ts` |
+| `interactions.pins-changed` | An interaction page was pinned, made a tool or unpinned. | – | `{}` | `src/main/ipc/plugins/interactions/index.ts` |
 
 ### `pull-requests`
 
@@ -145,6 +151,11 @@ Jedes Ereignis entsteht an genau einer Stelle: eines des Kerns über den Port `E
 | `canvas.saved` | `canvas` | `src/main/ipc/plugins/canvas/index.ts` (`saved`, gerufen von `canvas.save` in `routes.ts`) | Das Speichern der App schrieb die Canvas-Datei (`saved`). Nicht, wenn die Datei inzwischen anders war (`changed`) oder das Schreiben scheiterte, nicht je Bewegung auf der Fläche und nicht, wenn ein anderes Programm die Datei schrieb. `canvas` ist ihr Pfad relativ zur Umgebung. |
 | `worktrees.added` | `worktrees` | `src/main/ipc/plugins/worktrees/events.ts` (`createWorktreeEvents`) | Die Liste der Worktrees einer Umgebung (Wächter `worktree-watch.ts`, `viewsOf`, `onViewsChanged`) nennt einen Ordner, den die vorige nicht nannte, gleich wer ihn anlegte. `checkout` ist der Name des Worktrees unter `.git/worktrees/`, dieselbe Kennung wie in `git.*` (`checkoutIdOfWorktree`, `src/main/git/checkout-ids.ts`), nie ein Pfad; lässt sie sich nicht lesen, meldet der Worktree nichts. `branch` sein Branch, `''` ohne. Die erste Liste nach Öffnen oder Einschalten ist der Stand. Der Wächter läuft, solange ein Fenster der Umgebung die Worktrees zeigt; schließt das letzte, vergisst die Erweiterung den Stand und meldet nichts. Fehlt der Ordner der Umgebung, ist die leere Liste kein Entfernen: Sie vergisst den Stand, die erste Liste danach ist der neue. Ein anderer Branch im selben Ordner ist kein Ereignis. |
 | `worktrees.removed` | `worktrees` | `src/main/ipc/plugins/worktrees/events.ts` (`createWorktreeEvents`) | Ein Ordner der vorigen Liste fehlt in der neuen: entfernt, aufgeräumt oder `git worktree prune`, gleich durch wen. `checkout` und `branch` wie zuletzt gesehen: Der Ordner ist dann oft schon weg. Sonst wie `worktrees.added`. |
+| `interactions.changed` | `interactions` | `src/main/ipc/plugins/interactions/index.ts` (`noticesOf`, `questions`, gesammelt in `composeInteractionFrame`) | Eine Frage änderte sich: Auswahl, Antwort, Fassung oder Zustellung, auch angeheftet oder gelöst; höchstens einmal je `CHANGE_BATCH_MS`. Ohne Umgebung: Jedes Fenster liest seine Fragen selbst, keines erfährt, welche andere Umgebung sich änderte. |
+| `interactions.access-changed` | `interactions` | `src/main/ipc/plugins/interactions/index.ts` (`noticesOf`, `access`) | Die Wahl einer Umgebung oder die Vorgabe für alle (`interactionsDefault`), ob Läufe den Server `minimap-interactions` bekommen, änderte sich. |
+| `interactions.library-changed` | `interactions` | `src/main/ipc/plugins/interactions/index.ts` (`noticesOf`, `library`) | Eine eigene Vorlage oder Komponente wurde gespeichert, auch eine Definition eines Agenten (`define_component`). |
+| `interactions.links-changed` | `interactions` | `src/main/ipc/plugins/interactions/index.ts` (`noticesOf`, `links`) | Eine Verknüpfung von Hand mit Feature oder Ticket wurde gesetzt oder gelöst. |
+| `interactions.pins-changed` | `interactions` | `src/main/ipc/plugins/interactions/index.ts` (`noticesOf`, `pins`) | Eine Frage wurde angeheftet, zum Werkzeug gemacht oder gelöst; danach auch `interactions.changed`. |
 
 ## Kanäle neben dem Katalog
 
@@ -185,6 +196,7 @@ Seit architecture/135 laufen diese Tatsachen über den Katalog statt über eigen
 | `app.leave-requested` | Frage an die Oberfläche, ob sie gehen darf, mit der Kennung der Antwort. |
 | `terminal.opened`, `git.looked` | Wie unter „Paare mit Grund“. |
 | `preview.link-requested` | Ein Link aus der HTML-Vorschau an das Fenster, das sie zeigt; das Fenster fragt erst. |
+| `studio-dev.released` | An das eine Fenster, das die Ansicht des Dev-Browsers hält: die Bindung ist frei, die Fassung nicht mehr gehalten. |
 
 ### Abonnenten im Hauptprozess
 

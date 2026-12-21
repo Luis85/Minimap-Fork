@@ -48,11 +48,11 @@ describe('Store der Custom-Fragen', () => {
     expect(store.open).toBe(1)
     expect(api.interactions.items).toHaveBeenCalledTimes(1)
     answers = []
-    api.emit('interactions.changed', {})
+    api.emitEvent('interactions.changed', {})
     await flush()
     expect(store.items).toEqual([])
     scope.stop()
-    api.emit('interactions.changed', {})
+    api.emitEvent('interactions.changed', {})
     await flush()
     expect(api.interactions.items).toHaveBeenCalledTimes(2)
   })

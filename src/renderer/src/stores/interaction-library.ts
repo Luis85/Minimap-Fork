@@ -41,7 +41,7 @@ export const useInteractionLibraryStore = defineStore('interaction-library', () 
 
   /** Folgt den Vorlagen der Umgebung, solange die Erweiterung läuft (`followers`). */
   const follow = followOnce(() => {
-    const stop = api.interactionLibrary.onChanged(() => {
+    const stop = api.events.on('interactions.library-changed', () => {
       void load()
       void loadComponents()
     })

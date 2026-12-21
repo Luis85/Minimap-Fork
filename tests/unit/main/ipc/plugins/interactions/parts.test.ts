@@ -10,7 +10,7 @@ import { interactionProfileOf } from '@tests/fakes/interaction-profile'
 afterEach(() => void vi.useRealTimers())
 
 describe('interactions.changed', () => {
-  it('sammelt Änderungen und sendet sie ohne Pfad, höchstens einmal je Sammelzeit', async () => {
+  it('sammelt Änderungen und meldet sie einmal, höchstens einmal je Sammelzeit', async () => {
     vi.useFakeTimers()
     const log = { error: vi.fn(), warn: vi.fn(), info: vi.fn(), debug: vi.fn() }
     const lifecycle = new Scope(log)
@@ -28,9 +28,9 @@ describe('interactions.changed', () => {
         places: () => ({ environments: [], rootsOf: () => [] })
       }
     )
-    const sent: unknown[] = []
+    let sent = 0
     const { scopeOf } = createConnectionScopes(log.error, lifecycle)
-    core.frame({ scopeOf, broadcast: (_entry, value) => void sent.push(value) })
+    core.frame({ scopeOf, changed: () => void sent++ })
     const caller = {
       environmentId: '/projekt',
       principal: 'claude',
@@ -54,9 +54,9 @@ describe('interactions.changed', () => {
         { tool: 'create_interaction', input: { requestKey, content } } as Parameters<typeof core.controller.call>[1],
         new AbortController().signal
       )
-    expect(sent).toEqual([])
+    expect(sent).toBe(0)
     await vi.advanceTimersByTimeAsync(CHANGE_BATCH_MS)
-    expect(sent).toEqual([{}])
+    expect(sent).toBe(1)
     lifecycle.dispose()
   })
 })

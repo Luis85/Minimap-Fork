@@ -104,7 +104,9 @@ const COMMANDS: Record<string, string> = {
   'terminal.opened': PAIRS['terminal.opened']![1],
   'preview.link-requested':
     'Ein Link aus der HTML-Vorschau an das Fenster, das sie zeigt; geöffnet ist nichts, das Fenster fragt erst.',
-  'git.looked': PAIRS['git.looked']![1]
+  'git.looked': PAIRS['git.looked']![1],
+  'studio-dev.released':
+    'Befehl an das eine Fenster, das die Ansicht des Dev-Browsers hält: Bindung frei, Fassung nicht mehr halten.'
 }
 
 /** Was einen Befehl wie ein Änderungssignal aussehen lässt: sein Name nennt eine Tatsache, oder er trägt nichts. */

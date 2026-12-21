@@ -30,7 +30,7 @@ export const useInteractionPinsStore = defineStore('interaction-pins', () => {
 
   /** Folgt den angehefteten der Umgebung, solange die Erweiterung läuft (`followers`). */
   const follow = followOnce(() => {
-    const stop = api.interactionPins.onChanged(() => void load())
+    const stop = api.events.on('interactions.pins-changed', () => void load())
     void load()
     return [stop]
   })

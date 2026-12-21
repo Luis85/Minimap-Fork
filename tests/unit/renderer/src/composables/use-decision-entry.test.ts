@@ -53,7 +53,7 @@ async function setup(initial: FrameItem[]) {
   await flushPromises()
   const arrive = async (more: FrameItem[]) => {
     items = more
-    api.emit('interactions.changed', {})
+    api.emitEvent('interactions.changed', {})
     await flushPromises()
     await new Promise((done) => setTimeout(done, 0))
   }

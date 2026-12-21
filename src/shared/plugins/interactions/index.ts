@@ -15,13 +15,21 @@ import { interactionExport as exportDe } from '../../i18n/de/interaction-export'
 import { interactionExport as exportEn } from '../../i18n/en/interaction-export'
 import { studioExchange as exchangeDe } from '../../i18n/de/studio-exchange'
 import { studioExchange as exchangeEn } from '../../i18n/en/studio-exchange'
+import { defineEvents } from '../../contract/events/define-events'
 import { definePlugin } from '../define'
 
 export const interactionsPlugin = definePlugin({
   id: 'interactions',
   title: (m) => m.interactions.heading,
-  // Noch keine Ereignisse im Katalog: Die Fenster lesen neu über die Kanäle der Verträge (`*.changed`).
-  events: [],
+  // Was sich änderte, ohne Inhalt und ohne Umgebung (kein Fenster erfährt, welche andere Umgebung sich änderte):
+  // Jedes Fenster liest seinen Stand selbst neu (architecture/135, statt der Kanäle `*.changed`).
+  events: defineEvents('interactions', {
+    changed: { summary: 'Interaction pages of some environment changed; each window reads its own again.' },
+    'access-changed': { summary: 'The choice whether runs get the interactions server changed for some environment.' },
+    'library-changed': { summary: 'Own templates or components of the interaction pages changed.' },
+    'links-changed': { summary: 'A manual link of an interaction page with a feature or ticket changed.' },
+    'pins-changed': { summary: 'An interaction page was pinned, made a tool or unpinned.' }
+  }),
   messages: {
     de: { interactions: de, interactionAccess: accessDe, studioExchange: exchangeDe, interactionExport: exportDe },
     en: { interactions: en, interactionAccess: accessEn, studioExchange: exchangeEn, interactionExport: exportEn }

@@ -34,7 +34,7 @@ import { grillingFrameSchema } from '../interactions/quick/grilling-steps'
 import { grillingAnswersSchema } from '../interactions/quick/grilling'
 import { INTERACTION_REASONS } from '../interactions/reasons'
 import { annotationAnchorSchema, annotationsSchema } from '../interactions/annotations'
-import { event, message, none, request, schemaOf } from './define'
+import { message, none, request, schemaOf } from './define'
 import { bytes, generation, rect } from './values'
 import { diffView } from './git'
 
@@ -416,7 +416,5 @@ export const interactions = {
     ]),
     reads: true
   }),
-  thawGuest: message('interactions.thaw-guest', { in: target, reads: true }),
-  /** Eine Frage hat sich geändert: Auswahl, Antwort, Fassung oder Zustellung. Ohne Pfad: Jedes Fenster liest seine Fragen neu. */
-  changed: event('interactions.changed', v.object({}), { role: 'state' })
+  thawGuest: message('interactions.thaw-guest', { in: target, reads: true })
 }

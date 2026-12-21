@@ -93,7 +93,7 @@ describe('Seite „Entscheidungen“', () => {
     await flushPromises()
     expect(wrapper.get('.frame h2').text()).toBe('Offen')
     items = [{ ...open, state: 'answered', sent: { kind: 'answer', optionId: 'top', delivery: 'stored' } }, next, done]
-    api.emit('interactions.changed', {})
+    api.emitEvent('interactions.changed', {})
     await flushPromises()
     const entries = wrapper.findAll('nav button.question')
     expect(entries.map((entry) => [entry.get('.question-title').text(), entry.get('.question-state').text()])).toEqual([

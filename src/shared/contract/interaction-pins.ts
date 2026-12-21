@@ -7,7 +7,7 @@ import * as v from 'valibot'
 import { interactionIdSchema } from '../interactions/ids'
 import { pinKindSchema } from '../interactions/pins'
 import { INTERACTION_REASONS } from '../interactions/reasons'
-import { event, none, request } from './define'
+import { none, request } from './define'
 
 const entry = v.object({ interactionId: v.pipe(v.string(), v.maxLength(64)), kind: pinKindSchema })
 
@@ -20,7 +20,5 @@ export const interactionPins = {
   set: request('interaction-pins.set', {
     in: v.object({ interactionId: interactionIdSchema, kind: v.optional(pinKindSchema) }),
     out: v.union([v.object({ interactionId: v.string(), kind: v.optional(pinKindSchema) }), refused])
-  }),
-  /** Eine Interaktion wurde angeheftet oder gelöst; jedes Fenster liest neu. */
-  changed: event('interaction-pins.changed', v.object({}), { role: 'state' })
+  })
 }

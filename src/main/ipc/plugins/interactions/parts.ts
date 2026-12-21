@@ -6,7 +6,6 @@
  */
 import { randomBytes, randomUUID } from 'node:crypto'
 import type { AbsolutePath } from '../../../../shared/brands'
-import { interactions } from '../../../../shared/contract/interactions'
 import type { GuestProposal } from '../../../../shared/interactions/guest-bridge'
 import type { SavedGuestState } from '../../../../shared/interactions/guest-checkpoint'
 import * as v from 'valibot'
@@ -46,7 +45,6 @@ import {
   type TemplateLibrary
 } from '../../../interaction-mcp'
 import type { ScopeOf } from '../../../page/connection-scope'
-import type { Broadcast } from '../../../page/publish'
 import type { InteractionProfile } from '../../../ports/interaction-profile'
 import type { BrowserHost } from '../../../ports/browser-host'
 import type { HostPlatform } from '../../../ports/host-platform'
@@ -241,8 +239,8 @@ export function composeInteractions(
   const networkGrants = transport && createNetworkGrants(transport)
   // Angeheftete Favoriten und Werkzeuge (Ticket 23): bleiben auch geschlossen in der Liste des Rahmens.
   const pins = createInteractionPins(profile.pins)
-  /** Der App-Rahmen mit den Bereichen der Fenster und dem Senden an alle Fenster. */
-  function frame({ scopeOf, broadcast }: Pick<FrameSources, 'scopeOf' | 'broadcast'>): InteractionFrame {
+  /** Der App-Rahmen mit den Bereichen der Fenster; `changed` meldet `interactions.changed`. */
+  function frame({ scopeOf, changed }: Pick<FrameSources, 'scopeOf' | 'changed'>): InteractionFrame {
     const copies = fileCopies && fileGrants && createGuestCopies(fileCopies, fileGrants)
     return composeInteractionFrame({
       parts,
@@ -253,7 +251,7 @@ export function composeInteractions(
       copies,
       networkGrants,
       scopeOf,
-      broadcast,
+      changed,
       publication,
       live,
       pins
@@ -280,7 +278,8 @@ interface FrameSources {
   log: Logger
   scopeOf: ScopeOf
   own: Own
-  broadcast: Broadcast
+  /** Meldet `interactions.changed` (ein Ereignis des Katalogs, gesendet vom Haupt-Teil). */
+  changed(): void
   packages: InteractionPackages | undefined
   /** Die Dateikopien je Gast (Ticket 10). */
   copies?: ReturnType<typeof createGuestCopies> | undefined
@@ -308,18 +307,17 @@ function guestProvisions(...provisions: (GuestProvision | undefined)[]): GuestPr
   }
 }
 
-/** So lange sammelt der Zusammenbau Änderungen, bevor er `interactions.changed` sendet. */
+/** So lange sammelt der Zusammenbau Änderungen, bevor er `interactions.changed` meldet. */
 export const CHANGE_BATCH_MS = 100
 
 /**
  * Der App-Rahmen mit seinem Browser-Host. Ein Fenster, das endet, nimmt seine
  * Gäste mit. Änderungen gehen gesammelt, höchstens einmal je `CHANGE_BATCH_MS`,
- * als `interactions.changed` ohne Pfad an alle Fenster: Jedes liest seine Fragen
+ * als Ereignis `interactions.changed` ohne Pfad: Jedes Fenster liest seine Fragen
  * selbst, und kein Fenster erfährt, welche andere Umgebung sich änderte.
  */
 function composeInteractionFrame(sources: FrameSources): InteractionFrame {
-  const { parts, controller, log, scopeOf, own, broadcast, packages, copies, networkGrants, publication, live, pins } =
-    sources
+  const { parts, controller, log, scopeOf, own, packages, copies, networkGrants, publication, live, pins } = sources
   // Vorschläge kommen erst, wenn ein Gast lädt, also nach dem Anlegen des Rahmens.
   const host: BrowserHost | undefined = parts.interactionGuests?.(
     log,
@@ -356,7 +354,7 @@ function composeInteractionFrame(sources: FrameSources): InteractionFrame {
   const changed = (): void => {
     batch ??= setTimeout(() => {
       batch = undefined
-      broadcast(interactions.changed, {})
+      sources.changed()
     }, CHANGE_BATCH_MS)
   }
   own(frame.onChange(changed))

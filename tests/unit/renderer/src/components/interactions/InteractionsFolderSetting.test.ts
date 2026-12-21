@@ -55,7 +55,7 @@ describe('Entscheidungen in diesem Ordner', () => {
     const { wrapper, api, set } = mountSetting('confirmed')
     await flushPromises()
     set({ ...base, globalDefault: true, active: true })
-    api.emit('interactionAccess.changed', {})
+    api.emitEvent('interactions.access-changed', {})
     await flushPromises()
     expect(wrapper.get('option[value="default"]').text()).toBe('Wie für alle Ordner (ein)')
     expect(wrapper.get('[role="status"]').text()).toBe('Aktiv')

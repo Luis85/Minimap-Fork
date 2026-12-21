@@ -44,7 +44,7 @@ export const useInteractionAccessStore = defineStore('interaction-access', () =>
 
   /** Liest Stand und Fähigkeit und folgt Änderungen, bis die Rückgabe aufgerufen wird. */
   function follow(): () => void {
-    const stop = api.interactionAccess.onChanged(() => void load())
+    const stop = api.events.on('interactions.access-changed', () => void load())
     void load()
     void loadSupport()
     return stop

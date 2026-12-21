@@ -12,7 +12,7 @@ import { counterSchema, interactionIdSchema, localIdSchema } from '../interactio
 import { NETWORK_FAILURES, NETWORK_METHODS, type NetworkAccessItem } from '../interactions/network-access'
 import { PROJECT_CONTENT_KINDS } from '../interactions/project-content'
 import { INTERACTION_REASONS } from '../interactions/reasons'
-import { event, none, request, schemaOf } from './define'
+import { none, request, schemaOf } from './define'
 
 const state = v.object({
   choice: v.picklist(ACTIVATION_CHOICES),
@@ -109,7 +109,5 @@ export const interactionAccess = {
       choice: v.picklist([...FILE_DECISIONS, 'revoke'])
     }),
     out: v.union([v.array(networkItem), fileRefused])
-  }),
-  /** Eine Wahl oder die Vorgabe hat sich geändert; jedes Fenster liest seinen Stand neu. */
-  changed: event('interaction-access.changed', v.object({}), { role: 'state' })
+  })
 }

@@ -92,7 +92,7 @@ export const useInteractionsStore = defineStore('interactions', () => {
 
   /** Folgt den Fragen der Umgebung, solange die Umgebung steht (`useEnvironmentFollowers`). */
   const follow = followOnce(() => {
-    const stop = api.interactions.onChanged(() => void refresh())
+    const stop = api.events.on('interactions.changed', () => void refresh())
     void refresh()
     return [stop]
   })
