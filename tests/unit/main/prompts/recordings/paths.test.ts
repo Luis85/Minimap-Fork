@@ -30,9 +30,12 @@ const INVENTORY: Record<string, readonly string[]> = {
   'PTY-Übergabe': ['pty-delivery']
 }
 
+/** Ordner ohne Weg: die Dateien `prompts.json` für die Tests des Lesens (cli-aufrufe/15). */
+const NOT_A_PATH = ['prompts-json']
+
 it('jeder Weg des Inventars hat Aufzeichnungen, und jeder Ordner gehört zu einem Weg', () => {
   const folders = readdirSync(GOLDEN_ROOT, { withFileTypes: true })
-    .filter((entry) => entry.isDirectory())
+    .filter((entry) => entry.isDirectory() && !NOT_A_PATH.includes(entry.name))
     .map((entry) => entry.name)
     .sort()
   expect(folders).toEqual(Object.values(INVENTORY).flat().sort())

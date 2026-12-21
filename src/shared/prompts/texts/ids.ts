@@ -5,12 +5,12 @@
  * - `placeholders`: `{{name}}`, die Minimap beim Zusammensetzen füllt; Pflicht im überschriebenen Text und in beiden
  *   Sprachen gleich.
  * - `templateVariables`: Variablen einer Sitzungsvorlage, die der Text nur weiterträgt (gefüllt erst mit der Vorlage);
- *   erlaubt, aber keine Pflicht. Naht zu cli-aufrufe/34: Diese Liste ersetzt später das Verzeichnis der Variablen.
+ *   erlaubt, aber keine Pflicht. Naht zu cli-aufrufe/34: Das Verzeichnis der Variablen ersetzt später diese Liste.
  * - `locked`: Teile, die Minimap parst oder die das Modell als Schema braucht; wörtlich in jeder Sprache gleich.
  * - `fixed`: der ganze Text ist gesperrt (der Schutzblock, Q14).
  * - `limit`: Grenze in Zeichen (UTF-16), sonst `PROMPT_TEXT_LIMIT`.
  */
-export interface LockedPart {
+interface LockedPart {
   kind: 'schema' | 'marker' | 'block'
   text: string
 }

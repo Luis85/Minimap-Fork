@@ -21,10 +21,17 @@ export interface PromptCatalogue {
 
 export const PROMPT_CATALOGUE: PromptCatalogue = { specs: PROMPT_TEXT_SPECS, texts: { de, en } }
 
-export type OverrideReason = Extract<
-  PromptReason,
-  'empty' | 'too-large' | 'control-character' | 'placeholder-missing' | 'placeholder-unknown' | 'locked-part'
->
+/** Gründe, mit denen ein überschriebener Text abgewiesen wird. */
+export const OVERRIDE_REASONS = [
+  'empty',
+  'too-large',
+  'control-character',
+  'placeholder-missing',
+  'placeholder-unknown',
+  'locked-part'
+] as const satisfies readonly PromptReason[]
+
+export type OverrideReason = (typeof OVERRIDE_REASONS)[number]
 
 /**
  * Die Namen der Platzhalter `{{name}}` im Text, jeder einmal, in der Folge des Texts. Naht zu cli-aufrufe/34: Das
