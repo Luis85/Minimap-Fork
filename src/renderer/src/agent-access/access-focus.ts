@@ -5,6 +5,9 @@
  * das der Nutzer nicht verlassen hat.
  */
 import { nextTick, watch, type WatchSource } from 'vue'
+import type { AccessHolder } from '../../../shared/agent-api/caller'
+import type { WindowAccess, WindowGrant } from '../../../shared/agent-api/access-overview'
+import { shownGrants } from './access-view'
 
 const TARGETS = ['[data-access-request]', '[data-access-status] button', 'main h1[tabindex="-1"]'] as const
 
@@ -45,4 +48,22 @@ export function useAccessRefocus(
 export function endButtonNear(root: ParentNode | null | undefined, index: number): HTMLElement | undefined {
   const buttons = [...(root?.querySelectorAll<HTMLElement>('[data-access-list] li button') ?? [])]
   return buttons[Math.min(index, buttons.length - 1)]
+}
+
+/**
+ * „Beenden“ eines Eintrags der Liste in `root` (Feld der Statusleiste, Abschnitt *Zugriff*): Der Fokus geht danach
+ * auf den Eintrag, der an seine Stelle rückt, sonst weiter nach `focusAfterAccess`.
+ */
+export function useEndAccess(
+  access: () => WindowAccess,
+  revoke: (holder: AccessHolder) => Promise<boolean>,
+  root: () => ParentNode | null
+): { end: (grant: WindowGrant) => void; ending: (work: Promise<boolean>) => Promise<void> } {
+  let endedAt = 0
+  const ending = useAccessRefocus(access, () => endButtonNear(root(), endedAt))
+  const end = (grant: WindowGrant): void => {
+    endedAt = shownGrants(access().grants).findIndex((one) => one.holder === grant.holder)
+    void ending(revoke(grant.holder))
+  }
+  return { end, ending }
 }

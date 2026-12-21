@@ -7,9 +7,8 @@
  * der Karte den Fokus. Ohne Zugriff und ohne Anfrage steht nichts da.
  */
 import { computed, useId, watch } from 'vue'
-import type { WindowGrant } from '../../../../shared/agent-api/access-overview'
-import { endButtonNear, useAccessRefocus } from '../../agent-access/access-focus'
-import { accessAnnouncement, askingWord, shownGrants, statusWord, wordParts } from '../../agent-access/access-view'
+import { useEndAccess } from '../../agent-access/access-focus'
+import { accessAnnouncement, askingWord, statusWord, wordParts } from '../../agent-access/access-view'
 import { announce } from '../../composables/use-announcer'
 import { useFollowers } from '../../composables/use-followers'
 import { useMessages } from '../../composables/use-i18n'
@@ -52,16 +51,11 @@ function showRequest(): void {
 }
 
 /** Verschwindet mit dem letzten Eintrag auch das Feld samt Fokus, geht er weiter (`access-focus.ts`). */
-let endedAt = 0
-const ending = useAccessRefocus(
+const { end, ending } = useEndAccess(
   () => store.access,
-  () => endButtonNear(document.getElementById(id), endedAt)
+  (holder) => store.revoke(holder),
+  () => document.getElementById(id)
 )
-
-function end(grant: WindowGrant): void {
-  endedAt = shownGrants(store.access.grants).findIndex((one) => one.holder === grant.holder)
-  void ending(store.revoke(grant.holder))
-}
 
 function endAll(): void {
   void ending(store.revokeAll())

@@ -11,7 +11,7 @@ import { reportError } from '../errors/report-error'
 const EMPTY: WindowAccess = { grants: [], requests: [] }
 
 /** Wo ein Fehlschlag steht: auf der Karte der Anfrage, unter der Liste der Zugriffe oder unter „Vorab erteilt“. */
-export type AccessFailure = { where: 'request' | 'list' | 'pregrant'; text: string; holder?: string }
+type AccessFailure = { where: 'request' | 'list' | 'pregrant'; text: string; holder?: string }
 
 /**
  * Der Zugriff der Agenten-API in diesem Fenster (agenten-zugriff/17): erteilte Zugriffe und offene Anfragen seiner Umgebung,

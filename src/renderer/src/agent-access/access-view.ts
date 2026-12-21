@@ -51,7 +51,7 @@ export function wordParts(text: string, name?: string): { before: string; name: 
 }
 
 /** Die Wörter der Statusleiste, wie sie der Live-Bereich vergleicht. */
-export type StatusWords = { asking?: string | undefined; word?: string | undefined }
+type StatusWords = { asking?: string | undefined; word?: string | undefined }
 
 /**
  * Was der Live-Bereich des Fensters (`use-announcer.ts`) ansagt, wenn sich die Wörter ändern: eine neue Anfrage vor

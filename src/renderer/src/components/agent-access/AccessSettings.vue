@@ -8,9 +8,9 @@
 import { computed, onBeforeUnmount, useId } from 'vue'
 import { ACCESS_LEVELS, type AccessLevel } from '../../../../shared/agent-api/access'
 import { holderKey } from '../../../../shared/agent-api/caller'
-import type { PreGrantRow, WindowGrant } from '../../../../shared/agent-api/access-overview'
-import { endButtonNear, useAccessRefocus } from '../../agent-access/access-focus'
-import { preGrantOptions, shownGrants } from '../../agent-access/access-view'
+import type { PreGrantRow } from '../../../../shared/agent-api/access-overview'
+import { useEndAccess } from '../../agent-access/access-focus'
+import { preGrantOptions } from '../../agent-access/access-view'
 import { useFollowers } from '../../composables/use-followers'
 import { useMessages } from '../../composables/use-i18n'
 import { useNow } from '../../composables/use-now'
@@ -53,16 +53,11 @@ async function change(row: PreGrantRow, event: Event): Promise<void> {
   if (level && !(await store.setPreGrant(row.holder, level))) select.value = shownLevel(row)
 }
 
-let endedAt = 0
-const ending = useAccessRefocus(
+const { end } = useEndAccess(
   () => store.access,
-  () => endButtonNear(document.querySelector('[data-section="access"]'), endedAt)
+  (holder) => store.revoke(holder),
+  () => document.querySelector('[data-section="access"]')
 )
-
-function end(grant: WindowGrant): void {
-  endedAt = shownGrants(store.access.grants).findIndex((one) => one.holder === grant.holder)
-  void ending(store.revoke(grant.holder))
-}
 </script>
 
 <template>
