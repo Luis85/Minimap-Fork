@@ -4,7 +4,7 @@ import { retryRefusal, type RetryOutcome, type SettlingStart } from '../../share
 import type { UnattendedStartOutcome } from '../../shared/autopilot/unattended-start'
 import { ticketClaim } from '../../shared/autopilot/queue'
 import { sessionLookup } from '../../shared/workflow/board'
-import { retrySettings, type Look } from './start-selection'
+import { queueFor, retrySettings, type Look } from './start-selection'
 import type { guardStore } from './guard-store'
 import type { TicketStartSettings } from './start-ticket'
 
@@ -33,6 +33,8 @@ export function manualRetry({ look, startsOf, launch, store, platform }: RetryPa
   return async function retry(environmentPath: AbsolutePath, ticket: string): Promise<RetryOutcome> {
     const current = await look(environmentPath)
     if (!current) return { reason: 'unknown' }
+    if (queueFor(current, store.config(environmentPath)).remote?.some((entry) => entry.ticket === ticket))
+      return { reason: 'working' }
     const { sessions, worktrees, snapshot } = current
     // Nach dem Warten geprüft: Ein zweites „Erneut starten“ kann inzwischen gestartet sein.
     const { starting, settling } = startsOf(environmentPath)

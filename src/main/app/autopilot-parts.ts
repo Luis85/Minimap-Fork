@@ -105,7 +105,7 @@ function autopilotOf({
       return issues
     },
     synced: (_root, event) => headless?.synced?.(event),
-    sync: (root) => synchronize(gitCli, root,remotePulls),
+    sync: (root) => synchronize(gitCli, root, remotePulls),
     locks,
     start: start.start,
     store: headless ? { ...store, config: () => ({ ...headless.config, on: true }) } : store,

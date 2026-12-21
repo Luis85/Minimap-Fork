@@ -453,7 +453,7 @@ export function createAutopilot(deps: AutopilotDependencies) {
   function createFolder(environmentPath: AbsolutePath): Folder {
     const sync = syncSchedule(later, () => read(environmentPath))
     const config = () => store.config(environmentPath)
-    sync.schedule(config())
+    let issues: ReadonlyMap<string, 'dirty' | 'diverged'> | undefined
     let synced = false
     return {
       sync,
@@ -467,13 +467,14 @@ export function createAutopilot(deps: AutopilotDependencies) {
       failing: false,
       follower: follow<Look | undefined>({
         read: async () => {
-          let issues: ReadonlyMap<string, 'dirty' | 'diverged'> | undefined
           synced = await sync.beforeRead(async () => {
             const result = await deps.sync?.(environmentPath)
             if (result?.problem === 'offline') deps.synced?.(environmentPath, 'offline')
             if (result?.remote) deps.synced?.(environmentPath, 'fetched')
             if (result?.advanced) deps.synced?.(environmentPath, 'advanced')
-            if (result?.remote && config().on) issues = await deps.afterFetch?.(environmentPath, result.remote)
+            if (result?.problem !== 'offline')
+              issues =
+                result?.remote && config().on ? await deps.afterFetch?.(environmentPath, result.remote) : undefined
             return result ?? {}
           }, config)
           const found = await look(environmentPath)
@@ -503,10 +504,14 @@ export function createAutopilot(deps: AutopilotDependencies) {
       folders.set(key, folder)
       const current = folder
       folder.endLock = store.watch(environmentPath, () => {
-        current.on = store.config(environmentPath).on
+        const config = store.config(environmentPath)
+        current.sync.schedule(config)
+        current.on = config.on
         read(environmentPath)
       })
-      folder.on = store.config(environmentPath).on
+      const config = store.config(environmentPath)
+      folder.sync.schedule(config)
+      folder.on = config.on
     }
     const own = folder
     if (!own.pages.has(page.id)) {
