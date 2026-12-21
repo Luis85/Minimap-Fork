@@ -17,9 +17,7 @@ import type { ComposedInput } from '../compose'
 import { guardInput, type GuardRules } from '../guards'
 import type { PromptInput } from '../input'
 import type { PromptReason } from '../reasons'
-
-/** Ein Verweis, wie die Oberfläche ihn schickt (`NativeStart.references`), ohne Inhalt. */
-type ClaudeReference = Readonly<{ kind: string; name?: string; id?: string } & Record<string, unknown>>
+import type { WireReference } from './references'
 
 const RULES: GuardRules = {
   limit: MAX_PROMPT,
@@ -45,10 +43,10 @@ const textBlock = (value: unknown): Block => ({ type: 'text', text: JSON.stringi
 type Cursor = { reference: number; image: number; skill: number }
 
 /** Die Blöcke eines Verweises mit seinem Teil aus der Eingabe; fehlt der Teil, ein Grund. */
-function blocksOf(ref: ClaudeReference, input: PromptInput, next: Cursor): Block[] | Refused<PromptReason> {
+function blocksOf(ref: WireReference, input: PromptInput, next: Cursor): Block[] | Refused<PromptReason> {
   if (ref.kind === 'skill') {
     const skill = input.skills[next.skill++]
-    if (!skill || skill.id !== ref.id) return { reason: 'invalid-reference' }
+    if (!skill || skill.id !== ref['id']) return { reason: 'invalid-reference' }
     return [textBlock({ ...ref, instructions: skill.instructions })]
   }
   if (imageNameOf(ref) !== undefined) {
@@ -62,7 +60,7 @@ function blocksOf(ref: ClaudeReference, input: PromptInput, next: Cursor): Block
 }
 
 /** Die Blöcke der Verweise in ihrer Reihenfolge; ein Teil der Eingabe ohne seinen Verweis ergibt `unsupported-part`. */
-function referenceBlocks(input: PromptInput, references: readonly ClaudeReference[]): Block[] | Refused<PromptReason> {
+function referenceBlocks(input: PromptInput, references: readonly WireReference[]): Block[] | Refused<PromptReason> {
   const next: Cursor = { reference: 0, image: 0, skill: 0 }
   const blocks: Block[] = []
   for (const ref of references) {
@@ -81,7 +79,7 @@ function referenceBlocks(input: PromptInput, references: readonly ClaudeReferenc
 export function claudeMessage(
   sessionId: string,
   input: PromptInput,
-  references: readonly ClaudeReference[]
+  references: readonly WireReference[]
 ): ComposedInput | Refused<PromptReason> {
   const guarded = guardInput(input, RULES)
   if ('reason' in guarded) return guarded
