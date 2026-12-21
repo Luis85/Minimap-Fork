@@ -101,7 +101,11 @@ export const useImportStore = defineStore('outside-import', () => {
     stop()
     const current = revision
     const result = await request(api.outsideImport.state())
-    if (!result || current !== revision) return
+    if (current !== revision) return
+    if (!result) {
+      pending.value = ''
+      return
+    }
     state.value = result
     if (result.runs.some((run) => run.id === pending.value)) pending.value = ''
     if (pending.value || result.runs.some((run) => run.status === 'running'))
@@ -150,7 +154,19 @@ export const useImportStore = defineStore('outside-import', () => {
       await preview()
     }
   }
+  async function saveProfile(id: string, name: string, global: boolean) {
+    reason.value = undefined
+    const saved = await request(api.outsideImport.saveProfile({ id, name, global, options: toRaw(options.value) }))
+    if (saved) await refresh()
+    return saved
+  }
+  async function setBudget(bytes: number) {
+    reason.value = undefined
+    if (await request(api.outsideImport.budget({ bytes }))) await refresh()
+  }
   return {
+    saveProfile,
+    setBudget,
     history,
     origins,
     focusRun,
