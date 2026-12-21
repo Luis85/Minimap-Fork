@@ -68,7 +68,7 @@ function needsApproval(input: NativeStart) {
 /** Profile ohne Einzelfreigabe brauchen den passenden, in `--help` belegten Modus. */
 function supportsProfile(runtime: ClaudeRuntime, { profile }: NativeStart['config']) {
   if (profile === 'workspace') return runtime.modes.workspace
-  if (profile === 'bypass') return runtime.modes.bypass
+  if (profile === 'full') return runtime.modes.bypass
   return true
 }
 function bind(input: NativeOpen | NativeResume, emit: Emit, files?: SkillFiles): Session {

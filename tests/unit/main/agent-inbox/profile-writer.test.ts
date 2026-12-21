@@ -127,7 +127,7 @@ describe('Agentenprofile schreiben', () => {
       kind: 'edit',
       id: 'code-pruefer',
       version: before.version,
-      fields: { ...create.fields, capabilityProfile: 'edit', allowedTargets: ['human:owner', 'agent:architekt'] }
+      fields: { ...create.fields, capabilityProfile: 'workspace', allowedTargets: ['human:owner', 'agent:architekt'] }
     }
     expect(await saveInboxProfile(environmentFiles, root, update)).toEqual({ reason: 'denied' })
     const review = await previewInboxProfile(environmentFiles, root, update)

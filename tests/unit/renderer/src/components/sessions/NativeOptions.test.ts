@@ -313,7 +313,7 @@ it.each([
 describe('Bestätigung von Ohne Rückfragen in der Zeile der Wahl (cli-aufrufe/40)', () => {
   const offered = {
     ...catalog,
-    profiles: ['read-only', 'approval', 'workspace', 'bypass'],
+    profiles: ['read-only', 'approval', 'workspace', 'full'],
     features: { ...catalog.features, 'workspace-write': 'confirmed', bypass: 'confirmed' }
   } as NativeCapabilities
   /** Zwei Chats nebeneinander, je mit eigener Session und eigenen Optionen. */
@@ -344,7 +344,7 @@ describe('Bestätigung von Ohne Rückfragen in der Zeile der Wahl (cli-aufrufe/4
     const { wrapper, values } = mountTwo()
     const chat = wrapper.get('.chat-a')
     await chat.get('.access').trigger('click')
-    await chat.get('[data-option="bypass"]').trigger('click')
+    await chat.get('[data-option="full"]').trigger('click')
     const row = chat.get('.full-confirmation')
     expect(chat.find('[role=menu]').exists()).toBe(true)
     expect(row.text()).toContain('Bestätigung offen')
@@ -352,20 +352,20 @@ describe('Bestätigung von Ohne Rückfragen in der Zeile der Wahl (cli-aufrufe/4
     expect(values.a.value.profile).toBe('read-only')
     expect(chat.get('.access').text()).toBe('Nur lesen')
     await row.get('.confirm').trigger('click')
-    expect(values.a.value.profile).toBe('bypass')
+    expect(values.a.value.profile).toBe('full')
     expect(chat.find('[role=menu]').exists()).toBe(false)
     expect(chat.get('.access').text()).toBe('Ohne Rückfragen')
 
     await chat.get('.access').trigger('click')
     await chat.get('[data-option="read-only"]').trigger('click')
     await chat.get('.access').trigger('click')
-    await chat.get('[data-option="bypass"]').trigger('click')
-    expect(values.a.value.profile).toBe('bypass')
+    await chat.get('[data-option="full"]').trigger('click')
+    expect(values.a.value.profile).toBe('full')
     expect(chat.find('.full-confirmation').exists()).toBe(false)
 
     const other = wrapper.get('.chat-b')
     await other.get('.access').trigger('click')
-    await other.get('[data-option="bypass"]').trigger('click')
+    await other.get('[data-option="full"]').trigger('click')
     expect(other.find('.full-confirmation').exists()).toBe(true)
     expect(values.b.value.profile).toBe('read-only')
     wrapper.unmount()
@@ -377,11 +377,11 @@ describe('Bestätigung von Ohne Rückfragen in der Zeile der Wahl (cli-aufrufe/4
     await chat.get('.access').trigger('click')
     await chat.get('[data-option="workspace"]').trigger('click')
     await chat.get('.access').trigger('click')
-    await chat.get('[data-option="bypass"]').trigger('click')
+    await chat.get('[data-option="full"]').trigger('click')
     await chat.get('.full-confirmation .cancel').trigger('click')
     expect(chat.find('.full-confirmation').exists()).toBe(false)
     expect(values.a.value.profile).toBe('workspace')
-    await chat.get('[data-option="bypass"]').trigger('click')
+    await chat.get('[data-option="full"]').trigger('click')
     await chat.get('[role=menu]').trigger('keydown', { key: 'Escape' })
     await flushPromises()
     expect(values.a.value.profile).toBe('workspace')
@@ -395,7 +395,7 @@ describe('Bestätigung von Ohne Rückfragen in der Zeile der Wahl (cli-aufrufe/4
     const { wrapper, values } = mountTwo()
     const chat = wrapper.get('.chat-a')
     await chat.get('.access').trigger('click')
-    await chat.get('[data-option="bypass"]').trigger('click')
+    await chat.get('[data-option="full"]').trigger('click')
     await chat.get('.access').trigger('click')
     expect(chat.find('[role=menu]').exists()).toBe(false)
     await chat.get('.selection').trigger('click')

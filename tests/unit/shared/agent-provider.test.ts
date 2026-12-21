@@ -33,7 +33,7 @@ const input = {
 }
 
 describe('Schemas für Agent-Turns', () => {
-  it.each(['read-only', 'edit', 'full'] satisfies CapabilityProfile[])('kennt das Rechteprofil %s', (profile) => {
+  it.each(['read-only', 'workspace', 'full'] satisfies CapabilityProfile[])('kennt das Rechteprofil %s', (profile) => {
     expect(v.parse(capabilityProfileSchema, profile)).toBe(profile)
     expect(v.safeParse(turnInputSchema, { ...input, capabilityProfile: profile }).success).toBe(true)
   })

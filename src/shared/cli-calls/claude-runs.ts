@@ -193,7 +193,7 @@ const text = (value: string) => ({ value })
 export const CLAUDE_AUTH_STATUS: CallValues = { auth: { value: ['status'] }, json: present }
 
 /**
- * Die Werte je Aufruf des Agenten-Turns: das Profil (`read-only` → `plan`, `edit` → `acceptEdits`, `full` → `dontAsk`
+ * Die Werte je Aufruf des Agenten-Turns: das Profil (`read-only` → `plan`, `workspace` → `acceptEdits`, `full` → `dontAsk`
  * mit den Regeln aus `settings.json` des Nutzers), die MCP-Konfiguration und die Zuordnung des Inbox-Turns.
  * `inbox`: das Programm der verwalteten Inbox-Werkzeuge mit seinem Aufruf aus dem Weg `minimap.inbox` (cli-aufrufe/06).
  */
@@ -224,14 +224,16 @@ export function claudeTurnCall(
       ? permissions
       : { blockReadsOutsideWorkingDirectories: true, blockWritesOutsideWorkingDirectories: true }
   const values: CallValues = {
-    'permission-mode': text(profile === 'read-only' ? 'plan' : profile === 'edit' ? 'acceptEdits' : 'dontAsk'),
+    'permission-mode': text(profile === 'read-only' ? 'plan' : profile === 'workspace' ? 'acceptEdits' : 'dontAsk'),
     ...(configs.length
       ? { 'mcp-config': { value: configs }, 'allowed-tools': text(allowed.join(',')) }
       : { 'disallowed-tools': text('mcp__*') }),
     permissions: text(JSON.stringify(rules)),
     'json-schema': text(schema),
     [session.kind === 'new' ? 'session-id' : 'resume']: text(session.id),
-    ...(profile !== 'full' && { tools: text(profile === 'edit' ? 'Read,Glob,Grep,Edit,Write' : 'Read,Glob,Grep') }),
+    ...(profile !== 'full' && {
+      tools: text(profile === 'workspace' ? 'Read,Glob,Grep,Edit,Write' : 'Read,Glob,Grep')
+    }),
     ...(model && { model: text(model) }),
     ...(effort && { effort: text(effort) })
   }

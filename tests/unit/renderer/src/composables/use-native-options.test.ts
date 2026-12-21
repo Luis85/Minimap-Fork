@@ -12,7 +12,7 @@ import { useNativeChatStore } from '@src/renderer/src/stores/native-chat'
 const capabilities: NativeCapabilities = {
   version: '2.1.347',
   models: [{ id: 'default', efforts: [], defaultEffort: null }],
-  profiles: ['read-only', 'approval', 'workspace', 'bypass'],
+  profiles: ['read-only', 'approval', 'workspace', 'full'],
   features: {
     stream: 'confirmed',
     sandbox: 'confirmed',
@@ -70,10 +70,10 @@ describe('useNativeOptions: Profile ohne Einzelfreigabe', () => {
   it('zeigt für Claude Arbeitsordner ohne Shell und Ohne Rückfragen mit Warnung', () => {
     const { api } = setup('claude')
     const items = rows(api)
-    expect(items.map((item) => item.key)).toEqual(['read-only', 'plan', 'approval', 'shell', 'workspace', 'bypass'])
+    expect(items.map((item) => item.key)).toEqual(['read-only', 'plan', 'approval', 'shell', 'workspace', 'full'])
     expect(items.find((item) => item.key === 'workspace')?.detail).toMatch(/Shell-Befehle bleiben gesperrt/)
-    expect(items.find((item) => item.key === 'bypass')).toMatchObject({ label: 'Ohne Rückfragen' })
-    expect(items.find((item) => item.key === 'bypass')?.detail).toMatch(/ohne jede Rückfrage/)
+    expect(items.find((item) => item.key === 'full')).toMatchObject({ label: 'Ohne Rückfragen' })
+    expect(items.find((item) => item.key === 'full')?.detail).toMatch(/ohne jede Rückfrage/)
   })
 
   it('behält für Codex den bisherigen Hinweis zum Arbeitsordner', () => {
@@ -83,13 +83,13 @@ describe('useNativeOptions: Profile ohne Einzelfreigabe', () => {
 
   it('übernimmt Ohne Rückfragen nur, wenn die Laufzeit es anbietet', () => {
     const offered = setup('claude')
-    offered.api.choose('access', 'bypass')
+    offered.api.choose('access', 'full')
     offered.api.confirmFull()
-    expect(offered.options.value.profile).toBe('bypass')
+    expect(offered.options.value.profile).toBe('full')
     const without = setup('claude', { ...capabilities, profiles: ['read-only', 'approval'] })
-    without.api.choose('access', 'bypass')
+    without.api.choose('access', 'full')
     expect(without.options.value.profile).toBe('read-only')
-    expect(rows(without.api).map((item) => item.key)).not.toContain('bypass')
+    expect(rows(without.api).map((item) => item.key)).not.toContain('full')
   })
 })
 
@@ -149,12 +149,12 @@ describe('useNativeOptions: Bestätigung von Ohne Rückfragen (cli-aufrufe/40, Q
   it('setzt das Profil erst nach der Bestätigung; bis dahin bleibt das vorige', () => {
     const { api, options } = setup('claude')
     api.choose('access', 'workspace')
-    api.choose('access', 'bypass')
+    api.choose('access', 'full')
     expect(options.value.profile).toBe('workspace')
-    expect(api.menu('access')).toMatchObject({ selected: 'workspace', pending: 'bypass' })
+    expect(api.menu('access')).toMatchObject({ selected: 'workspace', pending: 'full' })
     expect(api.profileLabel.value).toBe('Arbeitsordner freigeben')
     api.confirmFull()
-    expect(options.value.profile).toBe('bypass')
+    expect(options.value.profile).toBe('full')
     expect(api.pending.value).toBeUndefined()
   })
 
@@ -169,7 +169,7 @@ describe('useNativeOptions: Bestätigung von Ohne Rückfragen (cli-aufrufe/40, Q
       }
     })
     mountWithApp(Host, { language: 'de' })
-    api.choose('access', 'bypass')
+    api.choose('access', 'full')
     api.cancelFull()
     expect(options.value.profile).toBe('read-only')
     expect(draft.planning).toBe(true)
@@ -178,7 +178,7 @@ describe('useNativeOptions: Bestätigung von Ohne Rückfragen (cli-aufrufe/40, Q
 
   it('verwirft die offene Bestätigung, wenn ein anderes Profil gewählt wird', () => {
     const { api, options } = setup('claude')
-    api.choose('access', 'bypass')
+    api.choose('access', 'full')
     api.choose('access', 'workspace')
     expect(api.pending.value).toBeUndefined()
     api.confirmFull()
@@ -187,20 +187,20 @@ describe('useNativeOptions: Bestätigung von Ohne Rückfragen (cli-aufrufe/40, Q
 
   it('fragt einmal je Session: dieselbe Session nicht wieder, eine andere schon', () => {
     const { a, b, first, second } = twoSessions()
-    a.choose('access', 'bypass')
+    a.choose('access', 'full')
     a.confirmFull()
     a.choose('access', 'read-only')
-    a.choose('access', 'bypass')
-    expect(first.value.profile).toBe('bypass')
+    a.choose('access', 'full')
+    expect(first.value.profile).toBe('full')
     expect(a.pending.value).toBeUndefined()
-    b.choose('access', 'bypass')
+    b.choose('access', 'full')
     expect(second.value.profile).toBe('read-only')
-    expect(b.pending.value).toBe('bypass')
+    expect(b.pending.value).toBe('full')
   })
 
   it('behält die Bestätigung, wenn der Entwurf vor dem Start an die neue Session geht', () => {
     const { a, chat } = twoSessions()
-    a.choose('access', 'bypass')
+    a.choose('access', 'full')
     a.confirmFull()
     chat.handOver('sitzung-a' as SessionId, 'sitzung-b' as SessionId)
     expect(chat.fullConfirmed('sitzung-b' as SessionId)).toBe(true)
@@ -210,11 +210,11 @@ describe('useNativeOptions: Bestätigung von Ohne Rückfragen (cli-aufrufe/40, Q
   // Heute bietet nur Claude das Profil an; die Bestätigung hängt an der Kennung, nicht am Anbieter.
   it.each(['claude', 'codex', 'ollama'])('fragt bei %s nach, sobald die Fähigkeiten das Profil anbieten', (id) => {
     const { api, options } = setup(id)
-    api.choose('access', 'bypass')
+    api.choose('access', 'full')
     expect(options.value.profile).toBe('read-only')
-    expect(api.pending.value).toBe('bypass')
+    expect(api.pending.value).toBe('full')
     api.confirmFull()
-    expect(options.value.profile).toBe('bypass')
+    expect(options.value.profile).toBe('full')
   })
 
   it('merkt die Session nicht, wenn die Bestätigung im gesperrten Zustand nichts setzt', () => {
@@ -230,7 +230,7 @@ describe('useNativeOptions: Bestätigung von Ohne Rückfragen (cli-aufrufe/40, Q
       }
     })
     mountWithApp(Host, { language: 'de' })
-    api.choose('access', 'bypass')
+    api.choose('access', 'full')
     props.busy = true
     api.confirmFull()
     expect(options.value.profile).toBe('read-only')

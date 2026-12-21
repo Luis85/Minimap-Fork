@@ -13,7 +13,7 @@ const profile: AgentProfile = {
   description: 'Prüft Änderungen',
   body: 'Nur prüfen',
   activation: 'manual',
-  capabilityProfile: 'edit',
+  capabilityProfile: 'workspace',
   allowedTargets: ['human:owner'],
   model: 'default',
   effort: 'default',

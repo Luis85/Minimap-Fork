@@ -225,14 +225,14 @@ it('bietet Arbeitsordner und Ohne Rückfragen nur bei erkannten Modi an und star
   const { provider, cli, connect, print } = setup()
   await connect()
   expect(await provider.capabilities()).toMatchObject({ value: { profiles: ['read-only', 'approval'] } })
-  for (const profile of ['workspace', 'bypass'] as const)
+  for (const profile of ['workspace', 'full'] as const)
     expect(await provider.start({ ...request, config: { ...request.config, profile } })).toEqual({
       reason: 'unsupported'
     })
   expect(print.mock.calls.some(([args]) => args.includes('-p'))).toBe(false)
   cli.help = `${help} --allow-dangerously-skip-permissions --permission-mode (choices: "acceptEdits", "bypassPermissions")`
   expect(await provider.capabilities()).toMatchObject({
-    value: { profiles: ['read-only', 'approval', 'workspace', 'bypass'], features: { bypass: 'confirmed' } }
+    value: { profiles: ['read-only', 'approval', 'workspace', 'full'], features: { bypass: 'confirmed' } }
   })
   provider.dispose()
 })

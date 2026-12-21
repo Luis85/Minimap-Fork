@@ -71,7 +71,7 @@ async function events(
 describe('Claude-Turn mit Ersatz-CLI', () => {
   it.each([
     ['read-only', 'plan', 'Read,Glob,Grep'],
-    ['edit', 'acceptEdits', 'Read,Glob,Grep,Edit,Write'],
+    ['workspace', 'acceptEdits', 'Read,Glob,Grep,Edit,Write'],
     ['full', 'dontAsk', '']
   ] as const)('legt Rechte und Kontext für %s fest', async (capabilityProfile, mode, tools) => {
     const values = await events({ capabilityProfile })

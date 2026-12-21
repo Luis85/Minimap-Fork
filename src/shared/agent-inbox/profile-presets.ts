@@ -16,5 +16,5 @@ export const defaultAgents = ['chiefOfStaff', 'orchestrator'] as const satisfies
 export type DefaultAgent = (typeof defaultAgents)[number]
 
 export function presetRights(id: ProfilePreset) {
-  return id === 'implementation' || id === 'documentation' ? 'edit' : 'read-only'
+  return id === 'implementation' || id === 'documentation' ? 'workspace' : 'read-only'
 }

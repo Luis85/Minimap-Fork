@@ -20,7 +20,7 @@ const profile: AgentProfile = {
   description: 'Prüft Änderungen',
   body: 'Nur prüfen',
   activation: 'manual',
-  capabilityProfile: 'edit',
+  capabilityProfile: 'workspace',
   allowedTargets: ['human:owner'],
   model: 'default',
   effort: 'default',
@@ -221,7 +221,7 @@ describe('useInboxProfileEditor: Agentenprofile anlegen und bearbeiten (infrastr
 
     it('ohne `full` speichert es ohne diese Frage', async () => {
       const { editor, services } = await withFull()
-      editor.fields.value.capabilityProfile = 'edit'
+      editor.fields.value.capabilityProfile = 'workspace'
       await editor.save()
       expect(editor.fullPending.value).toBe(false)
       expect(services.save).toHaveBeenCalled()

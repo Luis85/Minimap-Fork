@@ -110,7 +110,7 @@ export function useNativeOptions(props: Source, options: Ref<Options>) {
   function selectable(key: string): key is Options['profile'] {
     if (key === 'read-only') return true
     if (key === 'approval') return approval.value
-    return (key === 'workspace' || key === 'bypass') && profiles.value.includes(key)
+    return (key === 'workspace' || key === 'full') && profiles.value.includes(key)
   }
   /** Ob die Wahl noch auf ihre Bestätigung wartet: einmal je Session, nur bei Profilen, die sie verlangen (Q11). */
   function awaitsConfirmation(key: string): boolean {

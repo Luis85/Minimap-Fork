@@ -49,7 +49,7 @@ export const nativeOptions = {
     'read-only': 'Read only',
     approval: 'With approval',
     workspace: 'Workspace access',
-    bypass: 'No prompts'
+    full: 'No prompts'
   },
   workspaceHint:
     'For one task, the agent can change files and run commands without asking again. Writes are limited to the working folder. Network access is disabled.',

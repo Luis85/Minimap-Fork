@@ -94,7 +94,7 @@ export const agyProbeValues = (probe: keyof typeof AGY_PROBES): CallValues => ({
 /** Der Modus von `agy` je Profil des Turns. */
 function turnMode(profile: CapabilityProfile): string {
   if (profile === 'read-only') return 'plan'
-  if (profile === 'edit') return 'accept-edits'
+  if (profile === 'workspace') return 'accept-edits'
   return 'auto'
 }
 

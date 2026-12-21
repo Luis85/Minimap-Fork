@@ -55,13 +55,11 @@ it.each(GEMINI_MODES)('agy -i mit Modus %s wie aufgezeichnet', (mode) => {
   })
 })
 
-const codexProfiles = ['read-only', 'approval', 'workspace', 'bypass'] as const
+const codexProfiles = ['read-only', 'approval', 'workspace', 'full'] as const
 it.each(codexProfiles.flatMap((profile) => [false, true].map((shell) => [profile, shell] as const)))(
   'Codex-Turn mit Profil %s, Shell %s wie aufgezeichnet',
   (profile, shell) => {
     const policy = codexTurnPolicy({ profile, cwd: 'C:\\repo' }, shell)
-    // Die Datei trägt den neuen Namen des Profils (`bypass` heißt `full`, Q10).
-    const name = profile === 'bypass' ? 'full' : profile
-    expectRecorded('codex-chat/profil-' + name + (shell ? '-shell' : ''), JSON.stringify(policy))
+    expectRecorded('codex-chat/profil-' + profile + (shell ? '-shell' : ''), JSON.stringify(policy))
   }
 )

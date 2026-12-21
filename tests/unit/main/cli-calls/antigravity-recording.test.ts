@@ -47,7 +47,7 @@ interface TurnCase {
 
 const turnCases: Record<string, TurnCase> = {
   lesen: {},
-  bearbeiten: { input: { capabilityProfile: 'edit' } },
+  bearbeiten: { input: { capabilityProfile: 'workspace' } },
   voll: { input: { capabilityProfile: 'full' } },
   'fortsetzen-modell-effort': {
     input: { session: { kind: 'resume', id: session }, model: 'gemini-4-neon-high', effort: 'high' }

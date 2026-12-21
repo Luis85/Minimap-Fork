@@ -37,7 +37,14 @@ export type ProvidersCheckStatus = v.InferOutput<typeof providersCheckStatusSche
 
 export const efforts = ['low', 'medium', 'high', 'xhigh', 'max'] as const
 
-export const capabilityProfileSchema = v.picklist(['read-only', 'edit', 'full'])
+export const capabilityProfileSchema = v.picklist(['read-only', 'workspace', 'full'])
+/** Der alte Name `edit` heißt seit cli-aufrufe/28 `workspace` (Q10); Gespeichertes damit bleibt lesbar. */
+export const renamedCapability = (value: unknown): unknown => (value === 'edit' ? 'workspace' : value)
+/** Ein Profil aus gespeicherten Daten, auch mit dem alten Namen `edit`; gelesen ist es `workspace`. */
+export const storedCapabilityProfileSchema = v.pipe(
+  v.picklist([...capabilityProfileSchema.options, 'edit']),
+  v.transform((value) => (value === 'edit' ? 'workspace' : value))
+)
 export type CapabilityProfile = v.InferOutput<typeof capabilityProfileSchema>
 
 export const providerAuthStatusSchema = v.picklist(['signed-in', 'signed-out', 'unavailable', 'unknown'])

@@ -117,7 +117,7 @@ const cases: Record<string, { path: string; run: (platform: Required<ClaudeProce
     run: (p) =>
       claudeCase.turn(p, {
         ...turn,
-        capabilityProfile: 'edit',
+        capabilityProfile: 'workspace',
         model: 'sonnet',
         effort: 'low',
         session: { kind: 'resume', id: sessionId }
@@ -134,7 +134,7 @@ const cases: Record<string, { path: string; run: (platform: Required<ClaudeProce
     run: (p) =>
       claudeCase.turn(p, {
         ...turn,
-        capabilityProfile: 'edit',
+        capabilityProfile: 'workspace',
         managedMcp: { handle },
         studioMcpConfig: absolutePath('/d/studio-tool/mcp.json')
       })

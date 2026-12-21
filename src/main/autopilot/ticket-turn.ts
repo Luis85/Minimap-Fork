@@ -54,7 +54,7 @@ export async function ticketTurn(
       cwd,
       prompt: input.prompt,
       session: { kind: 'new', id: sessionIdFrom(runId)! },
-      capabilityProfile: 'edit',
+      capabilityProfile: 'workspace',
       model: input.model,
       effort: input.effort,
       deadline: Date.now() + 30 * 60_000

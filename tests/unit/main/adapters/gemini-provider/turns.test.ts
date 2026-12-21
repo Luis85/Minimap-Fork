@@ -163,7 +163,7 @@ describe('geminiTurns', () => {
   it('bildet capabilityProfile read-only, edit und full auf die passenden agy-Modus-Flags ab', async () => {
     for (const [profile, expected] of [
       ['read-only', ['--mode', 'plan']],
-      ['edit', ['--mode', 'accept-edits']],
+      ['workspace', ['--mode', 'accept-edits']],
       ['full', ['--mode', 'auto']]
     ] as const) {
       const { turns, captured } = createHarness()

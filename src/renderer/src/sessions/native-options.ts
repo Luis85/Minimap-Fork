@@ -34,7 +34,7 @@ export function accessOf(planning: boolean, active: Options | undefined, options
 /**
  * Die Einträge im Menü „Zugriff“: nur lesen, planen (gesperrt, wenn es nicht geht), Dateien
  * freigeben (gesperrt ohne Freigabe), dazu Befehle erst fragen, freier Arbeitsbereich und ohne
- * Rückfrage (`bypass`), wenn der Anbieter sie kann.
+ * Rückfrage (`full`), wenn der Anbieter sie kann.
  */
 export function permissionItems(state: {
   profiles: readonly string[]
@@ -72,17 +72,15 @@ export function permissionItems(state: {
       label: words.profiles.workspace,
       detail: state.claude ? words.autoEditHint : words.workspaceHint
     })
-  if (state.profiles.includes('bypass'))
-    rows.push({ key: 'bypass', label: words.profiles.bypass, detail: words.bypassHint })
+  if (state.profiles.includes('full')) rows.push({ key: 'full', label: words.profiles.full, detail: words.bypassHint })
   return rows
 }
 
 /**
- * Ob die Wahl eines Profils erst nach einer Bestätigung an Ort und Stelle wirkt (cli-aufrufe/40, Q11): `full`, heute
- * noch `bypass`. Hängt nur an der Kennung, nicht an der Abbildung je Anbieter; eine Abweichung nimmt sie nicht weg.
+ * Ob die Wahl eines Profils erst nach einer Bestätigung an Ort und Stelle wirkt (cli-aufrufe/40, Q11): `full`. Hängt nur an der Kennung, nicht an der Abbildung je Anbieter; eine Abweichung nimmt sie nicht weg.
  */
-export function confirmsProfile(key: string): key is 'bypass' | 'full' {
-  return key === 'bypass' || key === 'full'
+export function confirmsProfile(key: string): key is 'full' {
+  return key === 'full'
 }
 
 export function selectModel(model: NativeCapabilities['models'][number], previous: string | null) {

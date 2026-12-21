@@ -10,7 +10,7 @@ import { lastKnown } from '../../shared/sessions/native-context-usage'
 import { conversation } from '../../shared/contract/native'
 import { compactionLog, restoredCompactions } from '../../shared/sessions/native-compaction'
 import type { NativeEvent } from '../../shared/sessions/native-session'
-import { cwd, identifier, nativeReason } from '../../shared/sessions/native-values'
+import { cwd, identifier, nativeReason, renameStoredProfiles } from '../../shared/sessions/native-values'
 import { randomUUID } from 'node:crypto'
 import { APP_FILES, type AppData } from '../ports/app-data'
 import type { NativeReply } from '../ports/native-agent-provider'
@@ -117,7 +117,7 @@ export function nativeStore(data: Pick<AppData, 'readChecked'>): NativeReply<Nat
     if (!read.ok) return { reason: read.reason === 'io' ? 'storage' : read.reason }
     if (read.value === undefined) return { value: [] }
     if (v.is(newer, read.value)) return { reason: 'unsupported-version' }
-    const parsed = v.safeParse(file, read.value)
+    const parsed = v.safeParse(file, renameStoredProfiles(read.value))
     if (!parsed.success || !consistent(parsed.output.entries)) return { reason: 'corrupt' }
     // Nach dem Neustart ist keine gespeicherte Messung mehr aktuell.
     for (const item of parsed.output.entries) {

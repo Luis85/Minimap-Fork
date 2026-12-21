@@ -83,7 +83,7 @@ it.each(['read-only', 'approval'])('begrenzt Werkzeuge, Ordner und Rückkanal im
   expect(claudeInput(input({ config: { ...config, profile } }))).toBeDefined()
 })
 
-it.each(['read-only', 'bypass'])(
+it.each(['read-only', 'full'])(
   'setzt --safe-mode nur mit der Option, die übrige Abschirmung bleibt im Profil %s (agenten-zugriff/11)',
   (profile) => {
     const turn = input({ config: { ...config, profile } })
@@ -180,7 +180,7 @@ it('lehnt doppelte oder verwaiste Daten, nicht unterstützte Profile, Skills und
     { contents: [part] },
     { references: [{ kind: 'skill', id: 'review' }] },
     { config: { ...config, profile: 'workspace', shell: true } },
-    { config: { ...config, profile: 'bypass', shell: true } },
+    { config: { ...config, profile: 'full', shell: true } },
     { config: { ...config, model: 'unbekannt' } },
     { config: { ...config, effort: 'unbekannt' } },
     { references, contents: [{ index: 0, text: 'ä'.repeat(maxContextBytes / 2 + 1) }] }

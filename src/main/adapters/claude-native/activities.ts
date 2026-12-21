@@ -74,7 +74,7 @@ function permittedTool(name: string, hooks: OutputHooks | undefined) {
 }
 function permitted(name: string, hooks: OutputHooks | undefined) {
   if (!hooks) return false
-  if (name === 'Bash') return hooks.profile === 'bypass' || (hooks.profile === 'approval' && hooks.shell === true)
+  if (name === 'Bash') return hooks.profile === 'full' || (hooks.profile === 'approval' && hooks.shell === true)
   if (name === 'Edit' || name === 'Write') return hooks.profile !== 'read-only'
   return name === 'Read' || name === 'Glob' || name === 'Grep' || name === 'AskUserQuestion'
 }
@@ -86,7 +86,7 @@ function permitted(name: string, hooks: OutputHooks | undefined) {
 function expectedMode(mode: string | undefined, hooks: OutputHooks | undefined) {
   const profile = hooks?.profile ?? 'read-only'
   if (profile === 'workspace') return mode === 'acceptEdits'
-  if (profile === 'bypass') return mode === 'bypassPermissions'
+  if (profile === 'full') return mode === 'bypassPermissions'
   return mode === undefined || mode === 'default' || mode === 'dontAsk'
 }
 

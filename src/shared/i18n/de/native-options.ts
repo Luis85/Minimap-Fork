@@ -50,7 +50,7 @@ export const nativeOptions = {
     'read-only': 'Nur lesen',
     approval: 'Mit Freigabe',
     workspace: 'Arbeitsordner freigeben',
-    bypass: 'Ohne Rückfragen'
+    full: 'Ohne Rückfragen'
   },
   workspaceHint:
     'Für einen Auftrag darf der Agent ohne weitere Rückfrage Dateien ändern und Befehle ausführen. Schreibzugriff besteht nur im Arbeitsordner. Der Netzwerkzugriff ist gesperrt.',

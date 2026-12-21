@@ -160,13 +160,13 @@ const readTools = 'Read,Glob,Grep,AskUserQuestion'
 /** Der Modus, den die CLI im init melden muss. */
 function permissionMode(profile: NativeStart['config']['profile']) {
   if (profile === 'workspace') return 'acceptEdits'
-  if (profile === 'bypass') return 'bypassPermissions'
+  if (profile === 'full') return 'bypassPermissions'
   return 'default'
 }
 
 /** Werkzeuge mit Einzelfreigabe (`ask`) und ohne (`allow`); der Rest bleibt gesperrt. */
 function writeTools({ profile, shell }: NativeStart['config']): { ask: string[]; allow: string[] } {
-  if (profile === 'bypass') return { ask: [], allow: ['Edit', 'Write', 'Bash'] }
+  if (profile === 'full') return { ask: [], allow: ['Edit', 'Write', 'Bash'] }
   if (profile === 'workspace') return { ask: [], allow: ['Edit', 'Write'] }
   if (profile === 'approval') return { ask: shell ? ['Edit', 'Write', 'Bash'] : ['Edit', 'Write'], allow: [] }
   return { ask: [], allow: [] }

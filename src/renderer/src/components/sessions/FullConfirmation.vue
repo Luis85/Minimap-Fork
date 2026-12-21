@@ -3,7 +3,7 @@ import { computed, onMounted, useTemplateRef } from 'vue'
 import { useMessages } from '../../composables/use-i18n'
 
 /**
- * Bestätigung des Profils `full` (heute `bypass`) an Ort und Stelle, ohne Dialog des Systems (cli-aufrufe/40, Q11):
+ * Bestätigung des Profils `full` an Ort und Stelle, ohne Dialog des Systems (cli-aufrufe/40, Q11):
  * der Zustand als Wort, „Bestätigen“ und „Abbrechen“. Wann sie fragt, entscheidet, wer sie zeigt: der native Chat
  * einmal je Session, der Dialog „Neue Session“ und das Inbox-Profil bei jedem Start oder Speichern (Ticket 41).
  * `item`: im Menü sind die Knöpfe Menüeinträge und laufen mit den Pfeiltasten. `autofocus`: „Bestätigen“ bekommt beim

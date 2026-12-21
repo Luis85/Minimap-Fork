@@ -26,7 +26,7 @@ export function capabilities(
   const bypass = approval && modes.bypass
   const profiles: NativeCapabilities['profiles'] = approval ? ['read-only', 'approval'] : ['read-only']
   if (workspace) profiles.push('workspace')
-  if (bypass) profiles.push('bypass')
+  if (bypass) profiles.push('full')
   return {
     version,
     models: models.map((id) => ({ id, efforts: [...efforts], defaultEffort: null, images: true })),
@@ -118,7 +118,7 @@ function imageOf(name: string, text: string): PromptInput['images'][number] | un
   return found && found === kind ? { kind: found, bytes } : undefined
 }
 
-const profiles: readonly NativeStart['config']['profile'][] = ['read-only', 'approval', 'workspace', 'bypass']
+const profiles: readonly NativeStart['config']['profile'][] = ['read-only', 'approval', 'workspace', 'full']
 
 function validOptions({ model, effort, profile, shell }: NativeStart['config']) {
   if (!profiles.includes(profile)) return false

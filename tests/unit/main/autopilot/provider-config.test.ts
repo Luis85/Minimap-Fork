@@ -55,7 +55,11 @@ describe('Autopilot-Konfiguration mit Anbieter-Wahl', () => {
       id === 'gemini'
         ? {
             async *startTurn(input) {
-              expect(input).toMatchObject({ cwd: worktree, model: 'gemini-4-neon-high', capabilityProfile: 'edit' })
+              expect(input).toMatchObject({
+                cwd: worktree,
+                model: 'gemini-4-neon-high',
+                capabilityProfile: 'workspace'
+              })
               yield { kind: 'session-bound', sessionId }
               yield { kind: 'result', decision: { kind: 'no_reply' } }
             }

@@ -54,7 +54,7 @@ it('Antwort nur lesend, Autopilot und Inbox nehmen denselben Weg und unterscheid
   const plans = [
     turnPlan(turn),
     turnPlan({ ...turn, capabilityProfile: 'full' }),
-    turnPlan({ ...turn, capabilityProfile: 'edit', managedMcp: { handle: 'a'.repeat(64) } }, '/opt/minimap-inbox')
+    turnPlan({ ...turn, capabilityProfile: 'workspace', managedMcp: { handle: 'a'.repeat(64) } }, '/opt/minimap-inbox')
   ]
   // Was fest oder einstellbar ist, steht in allen drei gleich da; nur Werte je Aufruf und Variablen ändern sich.
   const fixed = cliCallPath('claude.turn')!.entries.filter((entry) => entry.kind === 'flag' && entry.role !== 'call')
