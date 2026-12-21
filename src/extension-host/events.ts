@@ -35,14 +35,16 @@ function after(id: EventId, cursor: EventId): boolean {
 }
 
 export interface HostEvents extends Pick<EventsApi, 'on' | 'once' | 'since'> {
+  /** Gibt den Eingang auch beim Start ohne Journalcursor frei. */
+  release(): void
   /** Liest ab `cursor` nach und gibt jedes Ereignis den Handlern, die es hören. */
   catchUp(cursor: EventId): Promise<{ readonly cursor: EventId } | { readonly reason: 'expired' }>
 }
 
-export function hostEvents(events: EventsApi): HostEvents {
+export function hostEvents(events: EventsApi, bufferUntilCursor = false): HostEvents {
   const handlers = new Map<string, Map<Handler, WhereData | undefined>>()
-  /** Während nachgelesen wird: was live kam. */
-  let waiting: CoreEvent[] | undefined
+  /** Schon während der Aktivierung kann die erste Anmeldung Ereignisse erhalten. */
+  let waiting: CoreEvent[] | undefined = bufferUntilCursor ? [] : undefined
   /** Das zuletzt nachgelesene Ereignis: Was live nicht danach kommt, hatten die Handler schon. */
   let caughtUp: EventId | undefined
   /** Das zuletzt live angekommene: Passt es zu mehreren Filtern, kommt es mehrfach hintereinander. */
@@ -87,21 +89,30 @@ export function hostEvents(events: EventsApi): HostEvents {
     }
   }
 
+  function release() {
+    const arrived = waiting
+    if (!arrived) return
+    try {
+      // Die Live-Doppel sind beim Eingang bereits ausgesiebt. Hier zählt nur der Journalstand.
+      for (const event of arrived) deliver(event)
+    } finally {
+      waiting = undefined
+    }
+  }
+
   return {
+    release,
     on: on as EventsApi['on'],
     once: onceVia(on as EventsApi['on']),
     since: (cursor) => events.since(cursor),
     async catchUp(cursor) {
-      const arrived: CoreEvent[] = []
-      waiting = arrived
+      waiting ??= []
       try {
         const read = await catchUp(events, cursor, dispatch)
         caughtUp = 'reason' in read ? undefined : read.cursor
         return read
       } finally {
-        waiting = undefined
-        // Die Live-Doppel sind beim Eingang bereits ausgesiebt. Hier zählt nur der Journalstand.
-        for (const event of arrived) deliver(event)
+        release()
       }
     }
   }
