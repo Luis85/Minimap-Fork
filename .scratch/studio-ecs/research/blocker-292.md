@@ -27,7 +27,7 @@ Verglichen wurden main `f55e43140`, der Ausgangsstand `0027580be` von #292 und d
 | Quelle | Nachweis am überprüften Stand |
 | --- | --- |
 | [#268](https://github.com/MichaelKayos/Minimap/pull/268) · 2058a44da | Clickdummy und Tickets, bereits in #292 enthalten. Projektkarte und Liste wurden im Produktzweig implementiert. |
-| [#289](https://github.com/MichaelKayos/Minimap/pull/289) · fa5c27469 | Aktivierung und Anbieterwahl enthalten Code. Die Proben liefern bei B1 die Reihenfolge 1, 3, 2, bei B2 noch zwei Meldungen nach Abmeldung und bei B3 die Auswahl von `z.B` statt `a.B`. Deshalb 45 und 46 vor der gemeinsamen Integration. 25 Konfliktdateien gegenüber dem Ausgangsstand. |
+| [#289](https://github.com/MichaelKayos/Minimap/pull/289) · 0c88f33d1 | Aktivierung und Anbieterwahl enthalten Code. Die Proben liefern bei B1 die Reihenfolge 1, 3, 2, bei B2 noch zwei Meldungen nach Abmeldung und bei B3 die Auswahl von `z.B` statt `a.B`. Deshalb 45 und 46 vor der gemeinsamen Integration. 25 Konfliktdateien gegenüber dem Ausgangsstand. |
 | [#280](https://github.com/MichaelKayos/Minimap/pull/280) · 9b9ca7015 | Lokale Tür und Aufrufererkennung existieren. Der Katalog unter `src/shared/agent-api/catalog.ts` registriert nur viewWindows, viewShow und viewCapture. 07 und 14 stehen in der Prüfspalte, 15 und 16 sind offen. 16 Konfliktdateien. Kein zweiter MCP-Server. |
 | [#297](https://github.com/MichaelKayos/Minimap/pull/297) · 04da3cdd6 | Kein zusätzlicher Produktcode für den benötigten Agentenkatalog. |
 | [#79](https://github.com/MichaelKayos/Minimap/pull/79) · 77c279746 | Produktcode für Whiteboards ist vorhanden. Gerade die vorausgesetzten Aufträge 27 und 28 stehen aber auf needs-info. 35 Konfliktdateien. |
@@ -46,3 +46,14 @@ Beim späteren Zusammenführen mit #289 die explizite Zustimmung zu Agentenvorsc
 4. Eine Idee im Projektordner ändern. Der vorhandene Wächter meldet die Änderung. Im Testprojekt wechselte die Überschrift ohne erneutes Öffnen und bei unveränderter Auswahl.
 
 Die Zeitgrenze gilt für beendete Sessions mit bekannter Aktivitätszeit. Abgeschlossene Tickets ohne verlässliche Abschlusszeit bleiben zusammengefasst. Die Karte liest lokale PR-Dateien und kennzeichnet unbekannte Abrufzeiten. Ältere Terminal-Sessions ohne Anbieterkennung folgen der bisherigen Claude-Vorgabe. Unbekannte Agentennamen bleiben leer. Die Karte hat keinen eigenen Netzwerkabruf.
+
+## Prüfnachweise
+
+Projektkarte 02–05 und Studio 14 stehen zur Prüfung. Damit sind 18 von 48 Studio-Aufträgen in der Prüfspalte. Bei 38 sind zwei der drei Kriterien belegt. Der gemeinsame Prüfweg über den Katalog wartet auf 33.
+
+- Die [CI für e7740eee5](https://github.com/MichaelKayos/Minimap/actions/runs/50875348521) bestand einschließlich Linux-E2E, Coverage und fallow. Unter Windows bestanden die beiden Journeys für Projektkarte und anpassbare Leiste.
+- Im lokalen Gesamtcheck bestanden 23.600 Tests, 60 wurden übersprungen. Der Lauf scheiterte an den Regeln `components/no-switch` und `e2e/named-selectors`. Nach der Korrektur bestanden Lint, Build, Budget (933.598 von 962.060 Bytes) und `npm run quality:change -- --base 0027580be` mit ergänzter Coverage.
+- Bei 500 Layoutberechnungen für 24 Features und 150 Sessions lagen der Median bei 0,13 ms und das 95. Perzentil bei 0,23 ms. Die Messung schließt die Darstellung im Browser aus.
+- In der laufenden App wurden Auswahl, Rückkehr, Fokus und Aktualisierung geprüft. Ein manueller Test mit NVDA oder VoiceOver steht aus.
+
+[Auswahl](../issues/assets/14-projektkarte-1.png) · [Schmale Karte](../issues/assets/14-projektkarte-2.png) · [Liste](../issues/assets/14-projektkarte-3.png)

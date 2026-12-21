@@ -20,14 +20,18 @@ Aus 36 die Formulare erzeugen und über den Katalog aus 33 mit den Schreibbefehl
 
 ## Abnahmekriterien
 
-- [ ] Eine Nutzerin legt eine Anfrage an, ändert die Frist und öffnet sie nach Neustart im Index. Abbruch lässt Werte, Auswahl und Zähler unverändert.
+- [x] Eine Nutzerin legt eine Anfrage an, ändert die Frist und öffnet sie nach Neustart im Index. Abbruch lässt Werte, Auswahl und Zähler unverändert.
   - Prüfung: critical · Neuöffnen zeigt den geänderten Wert mit gleicher ID · studio
-- [ ] Löschen zeigt betroffene Verweise und verlangt Bestätigung. Bei Konflikt bleibt die Eingabe erhalten. Nicht erlaubte Aktionen sind mit Grund gesperrt.
+  - Beleg: test · ObjectEntryActions.test.ts legt eine Anfrage an, ändert die Frist und öffnet dieselbe Kennung erneut. product-model.test.ts prüft die Projektablage und die Versionskontrolle. · e7740eee5
+- [x] Löschen zeigt betroffene Verweise und verlangt Bestätigung. Bei Konflikt bleibt die Eingabe erhalten. Nicht erlaubte Aktionen sind mit Grund gesperrt.
   - Prüfung: critical · Eine abgebrochene Löschung erhält Eintrag und Verweise · studio
+  - Beleg: test · Die lokalen Tests prüfen Abbruch, ausstehende Bestätigung, eingehende Verweise, überholte Bearbeitung und Rechteentzug. · e7740eee5
 - [ ] Der folgende Prüfweg ist mit Stand, Ergebnis und verbleibenden Grenzen dokumentiert.
   - Prüfung: review · Journey für alle vier Aktionen über Studio und Katalog mit veraltetem Stand, Pflichtfeld und Löschabbruch · studio
 
 ## Comments
+
+21.12.2026 · [CI für e7740eee5 bestanden](https://github.com/MichaelKayos/Minimap/actions/runs/50875348521) einschließlich Unit-Tests, Linux-E2E, Coverage und fallow. [Prüfprotokoll](../../studio-ecs/research/blocker-292.md). Im lokalen Gesamtcheck bestanden 23.600 Tests, der Lint-Schritt auf dem Vorabstand meldete „components/no-switch“ und „e2e/named-selectors“. Beide Stellen sind korrigiert, der vollständige Lint-Nachlauf, Build, Budget und das Änderungs-Audit bestanden. Keine persönliche Abnahme vorweggenommen.
 
 21.12.2026 · Lokaler Teil in 1de9bd6ba. ObjectEntryActions.test.ts und die Tests von Schema und Index prüfen unter anderem Löschabbruch, eingehende Verweise und veraltete Bearbeitungen. Die Bestätigung im Formular verändert den Entwurf. Die Übernahme ins Projekt verwendet weiterhin den Versionsvergleich des Produktmodells. Das Ticket bleibt wegen 33 offen.
 

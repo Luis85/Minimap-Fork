@@ -1,7 +1,7 @@
 ---
 schema_version: 2
 id: "pr-codex-studio-ecs-projektkarte-140d1ea"
-title: "Studio und Systemmonitor: ECS-Identität, Messspuren und Architekturplan"
+title: "Projektkarte, Produktmodell und Systemmonitor im Studio"
 stage: "in-development"
 owner: null
 claim:
@@ -56,7 +56,7 @@ github:
   synced_at: "2026-12-21T14:59:09.709Z"
 ---
 
-# Studio und Systemmonitor: ECS-Identität, Messspuren und Architekturplan
+# Projektkarte, Produktmodell und Systemmonitor im Studio
 
 `pr-codex-studio-ecs-projektkarte-140d1ea` · [#292](https://github.com/MichaelKayos/Minimap/pull/292) · Stufe: in-development
 

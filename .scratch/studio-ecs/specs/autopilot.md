@@ -10,7 +10,7 @@ Die allgemeine Freigabe fremder Pakete bleibt von der [gefilterten Lesesicht](..
 
 ### Abgleich der 31 weiteren Studio-Aufträge
 
-Stand 21.12.2026 auf main `f55e43140`, Ausgangsstand von #292 `0027580be`. [Prüfprotokoll und Ausführungsfolge](../research/blocker-292.md). Die vier Vorarbeiten der Projektkarte sind auf #292 umgesetzt. 14 ist damit im Produkt erreichbar. Für 38 funktionieren lokale Einträge einschließlich bestätigter Löschung, die Anbindung an alle Eigentümer und den gemeinsamen Katalog ist noch offen. Von den ursprünglichen 31 verbleiben 30 mit mindestens einer offenen Voraussetzung.
+Stand 21.12.2026 auf main `f55e43140`, Ausgangsstand von #292 `0027580be`. [Prüfprotokoll und Ausführungsfolge](../research/blocker-292.md). Die vier Vorarbeiten der Projektkarte sind auf #292 umgesetzt. 14 ist im Produkt erreichbar und steht mit 17 weiteren Studio-Aufträgen in der Prüfspalte. Für 38 funktionieren lokale Einträge einschließlich bestätigter Löschung, die Anbindung an alle Eigentümer und den gemeinsamen Katalog ist noch offen. Von den ursprünglichen 31 verbleiben 30 mit mindestens einer offenen Voraussetzung.
 
 | Erste offene Grundlage | Direkt und nachgelagert betroffene Tickets | Voraussetzung |
 |---|---|---|
@@ -45,7 +45,7 @@ Die Prüfung verglich die geöffneten PRs, die Ticketdateien ihrer Git-Stände u
 | [#268](https://github.com/MichaelKayos/Minimap/pull/268) · 2058a44da | Der Entwurf stammt aus #268. Ideen, Graph, Seite und Liste wurden in #292 implementiert. | Für 14 die beiden Wege zu derselben Definition und den Fall ohne Bezug prüfen. |
 | [#288](https://github.com/MichaelKayos/Minimap/pull/288) · integriert in main | Stand 499e3d8a0 vom 21.12.2026. [Integrationsprobe gegen #292](../../architecture/specs/plugin-app-core.md). | prozesse-und-zusammenbau/13 ordnet die kollidierenden Nummern zu. Für 07 und 18 die tatsächlichen Dienste und Tests auf dem Zielzweig prüfen. |
 | [#280](https://github.com/MichaelKayos/Minimap/pull/280) · 9b9ca7015 | Auf dem Quellzweig sind agenten-zugriff/07 und /14 in der Prüfspalte. /15 und /16 sind noch offen. Der Katalog fehlt in #292. | 33 setzt die Übernahme des gemeinsamen Katalogs und seiner Rechteprüfung voraus. 35 benötigt zusätzlich /15 und /16. Keine zweite Tür aufbauen. |
-| [#289](https://github.com/MichaelKayos/Minimap/pull/289) · fa5c27469 | Gemeinsamer Stand mit main f55e43140. Die Studio-Assistenten sind umgezogen. B1–B3 schlagen weiter fehl. | Vor 34 die nachgewiesenen Fehler aus erweiterungen/45–46 beheben und den gemeinsamen Host absichern. |
+| [#289](https://github.com/MichaelKayos/Minimap/pull/289) · 0c88f33d1 | Gemeinsamer Stand mit main f55e43140. Die Studio-Assistenten sind umgezogen. B1–B3 schlagen weiter fehl. | Vor 34 die nachgewiesenen Fehler aus erweiterungen/45–46 beheben und den gemeinsamen Host absichern. |
 | [#276](https://github.com/MichaelKayos/Minimap/pull/276) · integriert | workflows/29–32 stehen auch in #292 in der Prüfspalte. | Für 23 bleibt die Abnahme der vier Aufgaben offen. |
 | [#79](https://github.com/MichaelKayos/Minimap/pull/79) · 77c279746 | Mergekonflikt. whiteboard-canvas/27–30 warten auf Klärung. | 25 braucht 27 und 28 für Quellen und Auswahl. /29 und /30 betreffen spätere Actor- und Abnahmewege. |
 | [#72](https://github.com/MichaelKayos/Minimap/pull/72) · b5b1c416d | Mergekonflikt. Teamräume und Übergaben sind Ideen ohne ausführbare Dienstaufgabe. workflows/26 wartet auf den Koordinationsdienst. | Keine verteilte Exklusivität ohne vereinbarten Dienst. |
@@ -75,7 +75,7 @@ Die bestehenden Workflow-Module und `verified-delivery` liefern bereits Code. Ei
 | [11 · Eingebaute Entscheidung über Markierungen ausführen](../issues/11-markierungen.md) | task | 08, 10 | Autopilot | Grenzfälle der bestehenden Produktregel liegen vor. |
 | [12 · Kopien vergleichen und lokal aktivieren](../issues/12-varianten.md) | task | 04, 11 | Autopilot | Original und Kopie mit festem Punktepaar. |
 | [13 · Visualisierungen und Animationen ableiten](../issues/13-visualisierung.md) | task | 08, 09 | Autopilot | Gleiche Schritt-ID für Liste und Wiedergabe. |
-| [14 · Projektkarte mit Studio verbinden](../issues/14-projektkarte.md) | task | 09, 13, projektkarte/04, projektkarte/05 | Umsetzung | In #292 mit produktiver Karte und Liste verbunden. |
+| [14 · Projektkarte mit Studio verbinden](../issues/14-projektkarte.md) | task | 09, 13, projektkarte/04, projektkarte/05 | Prüfspalte | In #292 mit produktiver Karte und Liste verbunden. |
 | [15 · Inventar im Studio untersuchen](../issues/15-inventar.md) | task | 06, 07, 09 | Autopilot | Projektion aus 06/07, keine Live-Prozesssuche. |
 | [16 · BPMN und ECS zusammenführen](../issues/16-workflow-modell.md) | task | 03, 09 | Autopilot | BPMN-Modell ist im Zielzweig vorhanden. |
 | [17 · Workflow-Varianten und Veröffentlichung](../issues/17-workflow-version.md) | task | 04, 16 | Autopilot | Fassungsvergleich und Validierung sind definiert. |
@@ -93,7 +93,7 @@ Die bestehenden Workflow-Module und `verified-delivery` liefern bereits Code. Ei
 | [29 · Methoden und Abnahmen versionieren](../issues/29-abnahme.md) | task | 04, 24, 25, 28 | Klärung | Nur ECS-Anbindung. Produktive Deliverables und Abnahmekopien aus #163 fehlen. Vor Freigabe den Implementierungsauftrag binden. |
 | [30 · Aufträge für den Autopiloten ableiten](../issues/30-autopilot.md) | task | 19, 29, always-on-agents/23, always-on-agents/24, always-on-agents/27 | Autopilot | Nach Übernahme von main Anspruch, Prüfbremse und Vorlagen auf dem Zielzweig bestätigen. 29 wartet weiter auf die produktive Grundlage aus #163. |
 | [31 · Prüfnachweise an Verhalten binden](../issues/31-nachweise.md) | task | 22, 29 | Autopilot | Vorhandene Belegbasis und fester Standvergleich. |
-| [32 · Review nach längerer Abwesenheit](../issues/32-review-uebersicht.md) | task | 14, 30, 31 | Autopilot | Vergleichsbestand mit offenen Punkten statt subjektivem Test. |
+| [32 · Review nach längerer Abwesenheit](../issues/32-review-uebersicht.md) | task | 14, 30, 31 | Autopilot | 14 ist umgesetzt. Nach Abnahme von 14, 30 und 31 mit einem festen Vergleichsbestand prüfen. |
 | [33 · Gemeinsamer Operationskatalog für ECS](../issues/33-operationskatalog.md) | task | 02, 04, 08, agenten-zugriff/07, agenten-zugriff/14 | Autopilot | Katalog und Zugriffsprüfung aus #280 abwarten. |
 | [34 · Nutzererweiterungen mit ECS verbinden](../issues/34-extensions.md) | task | 33, erweiterungen/26, erweiterungen/35, testarchitektur/95, erweiterungen/51 | Autopilot | Host, Anbieterwahl, Leserechte und gemeinsame Vertragsprüfung abwarten. |
 | [35 · CLI und MCP aus dem Katalog ableiten](../issues/35-cli-mcp.md) | task | 33, agenten-zugriff/15, agenten-zugriff/16 | Autopilot | CLI und Aufrufer aus #280 abwarten. |
