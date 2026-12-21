@@ -3,6 +3,7 @@ import { routeAll, type RouteDependencies } from '@src/main/ipc/routes/all'
 import { createConnectionScopes } from '@src/main/page/connection-scope'
 import type { WindowConnection as Page } from '@src/main/ports/connection'
 import { routeHarness } from '@tests/support/route-harness'
+import { catalogueTexts } from '@src/shared/prompts/text-of'
 
 /** Ungenutzte Abhängigkeiten sind Platzhalter, die Routen greifen erst beim Aufruf darauf zu. */
 export function allRoutes(parts: Record<string, unknown> = {}) {
@@ -17,6 +18,9 @@ export function allRoutes(parts: Record<string, unknown> = {}) {
       // Die Inbox baut ihre Dienste beim Start (erweiterungen/08): ihr Journal antwortet nicht.
       ports: { inboxJournal: () => async () => ({ reason: 'unavailable' }) },
       agentProvider: {},
+      // Der Dienst der Prompttexte kommt aus dem Zusammenbau (cli-aufrufe/17); die Route hört nur zu.
+      // Die Prompttexte ohne Abweichungen; Studio und Workflow-Assistent lesen sie beim Aufruf (cli-aufrufe/22).
+      prompts: { onChanged: () => () => {}, filled: catalogueTexts('de') },
       policy: {},
       log: { error: () => {}, warn: () => {}, info: () => {} },
       sessions: {},
@@ -37,8 +41,6 @@ export function allRoutes(parts: Record<string, unknown> = {}) {
       workContexts: { onFacts: () => ({ dispose() {} }), onSettled: () => ({ dispose() {} }) },
       // Der Schalter der Liste (erweiterungen/07): keine Erweiterung aus.
       settings: { get: () => [], onSet: () => () => {} },
-      // Die Sprache der Prompttexte, die Studio und Workflow-Assistent beim Aufruf lesen (cli-aufrufe/22).
-      language: { chosenLanguage: () => 'de' },
       ...parts
     } as unknown as RouteDependencies)
     onTestFinished(() => routes.dispose())

@@ -10,49 +10,9 @@ import { parsedJson } from '../../shared/workflow/repo-config'
 import type { AgentSessions, SessionResult } from '../ports/agent-provider'
 import type { LocatedSession, SessionMetadata } from '../ports/agent-session-data'
 
-const MAX_PROMPT_BYTES = 64 * 1024
 const MAX_LINE_BYTES = 512 * 1024
 const MAX_TEXT_CHARS = 64 * 1024
 const MAX_DIAGNOSTIC_CHARS = 8192
-
-export const DECISION_JSON = JSON.stringify({
-  type: 'object',
-  properties: {
-    kind: { enum: ['reply', 'no_reply', 'delegate', 'request_human'] },
-    body: { type: 'string', maxLength: 60000 },
-    targets: {
-      type: 'array',
-      minItems: 2,
-      maxItems: 99,
-      items: { type: 'string', pattern: '^agent:[a-z0-9]+(?:-[a-z0-9]+)*$' }
-    },
-    target: { type: 'string', pattern: '^agent:[a-z0-9]+(?:-[a-z0-9]+)*$' }
-  },
-  required: ['kind'],
-  additionalProperties: false
-})
-
-const PROVIDER_CONTEXT = [
-  'Return a structured decision: reply, no_reply, delegate, or request_human.',
-  'reply and request_human require a body. delegate requires a body and a target from the allowed recipients.'
-].join(' ')
-
-const CLIP_MARK = '\n[…]\n'
-
-const isContinuation = (byte: number | undefined): boolean => byte !== undefined && (byte & 0xc0) === 0x80
-
-/** Kürzt nach Bytes an einer Zeichengrenze: Kopf (mit `PROVIDER_CONTEXT`) und Ende bleiben, dazwischen `[…]`. */
-export function formatTurnPrompt(prompt: string, maxBytes = MAX_PROMPT_BYTES): string {
-  const bytes = Buffer.from(PROVIDER_CONTEXT + '\n\n' + prompt, 'utf8')
-  if (bytes.byteLength <= maxBytes) return bytes.toString('utf8')
-  const mark = Buffer.from(CLIP_MARK, 'utf8')
-  const tailBudget = Math.floor(maxBytes / 4)
-  let headEnd = Math.max(0, maxBytes - tailBudget - mark.byteLength)
-  while (headEnd > 0 && isContinuation(bytes[headEnd])) headEnd -= 1
-  let tailStart = bytes.byteLength - tailBudget
-  while (tailStart < bytes.byteLength && isContinuation(bytes[tailStart])) tailStart += 1
-  return bytes.subarray(0, headEnd).toString('utf8') + CLIP_MARK + bytes.subarray(tailStart).toString('utf8')
-}
 
 class TurnLineReader {
   private remaining = ''

@@ -6,6 +6,7 @@
  */
 import type { Messages } from '../../../shared/i18n'
 import { DEFAULT_PROVIDER_ID, GEMINI_MODES, type GeminiMode } from '../../../shared/agent-provider'
+import { confirmsProfile } from './native-options'
 import {
   efforts,
   modelAliases,
@@ -15,6 +16,7 @@ import {
   type Effort,
   type Model,
   type NewSessionChoices,
+  type NewSessionRequest,
   type PermissionMode,
   type SessionModel
 } from '../../../shared/new-session'
@@ -95,4 +97,28 @@ export function choiceSummary(choices: NewSessionChoices): string {
   return [provider, choices.model, choices.mode, choices.effort, choices.permissionMode, choices.folder]
     .filter(Boolean)
     .join(' · ')
+}
+
+/**
+ * Das Profil, das ein Start im Terminal mitgibt, soweit es eines der Abbildung ist (Q16): bis der Dialog Profile anbietet
+ * (Tickets 28, 31), steht hier ihre Vorgabe `full` → `bypassPermissions` bei Claude und `full` → `auto` bei `agy -i`.
+ */
+function startProfile(request: Pick<NewSessionRequest, 'permissionMode' | 'mode'>): 'full' | undefined {
+  return request.permissionMode === 'bypassPermissions' || request.mode === 'auto' ? 'full' : undefined
+}
+
+/**
+ * Ob ein Start im Terminal erst nach der Bestätigung an Ort und Stelle losgeht (cli-aufrufe/41, Q16): bei jedem Start
+ * mit dem Profil `full`. Entscheidet an der Anfrage selbst, so gehen Frage und Start nie auseinander; eine
+ * stehengebliebene Wahl des anderen Anbieters fragt nicht, weil die Anfrage sie nicht mitgibt.
+ */
+export function confirmsStart(request: Pick<NewSessionRequest, 'permissionMode' | 'mode'>): boolean {
+  const profile = startProfile(request)
+  return !!profile && confirmsProfile(profile)
+}
+
+/** Der Name der Wahl, die bestätigt wird: „Alles erlauben“ bei Claude, „Automatisch“ bei Gemini. */
+export function confirmationLabel(messages: Messages, providerId: string): string {
+  const text = messages.sessionDialogs.newSession
+  return providerId === 'gemini' ? text.geminiModes.auto.name : text.permissionModes.bypassPermissions.name
 }

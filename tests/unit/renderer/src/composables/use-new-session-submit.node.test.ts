@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest'
 import { useNewSessionSubmit, type SubmitServices } from '@src/renderer/src/composables/use-new-session-submit'
 import type { DialogPreset } from '@src/renderer/src/sessions/dialog-preset'
-import { emptyNewSessionInput } from '@src/renderer/src/sessions/new-session-form'
+import { emptyNewSessionInput, type NewSessionInput } from '@src/renderer/src/sessions/new-session-form'
 import type { Session } from '@src/shared/session'
 import type { ProviderTarget } from '@src/shared/sessions/provider-offer'
 
@@ -19,8 +19,10 @@ const preset = {
 
 type Way = 'terminal' | 'direct' | 'native'
 
-function setup(way: Way = 'terminal', options: { folder?: boolean; link?: boolean; blocked?: boolean } = {}) {
-  const input = { ...emptyNewSessionInput(), name: 'Neu', prompt: 'Los', folder: 'src' }
+type Options = { folder?: boolean; link?: boolean; blocked?: boolean; input?: Partial<NewSessionInput> }
+
+function setup(way: Way = 'terminal', options: Options = {}) {
+  const input = { ...emptyNewSessionInput(), name: 'Neu', prompt: 'Los', folder: 'src', ...options.input }
   const agent = { canStart: true, accepted: false, start: vi.fn(async () => session) }
   const services = {
     launchDirect: vi.fn(async () => true as unknown),
@@ -47,7 +49,7 @@ function setup(way: Way = 'terminal', options: { folder?: boolean; link?: boolea
     },
     services as unknown as SubmitServices
   )
-  return { form, services, agent }
+  return { form, services, agent, input }
 }
 
 describe('useNewSessionSubmit (Neue Session starten)', () => {
@@ -101,5 +103,88 @@ describe('useNewSessionSubmit (Neue Session starten)', () => {
     expect(form.directPending.value).toBe(true)
     answer.resolve(true)
     await vi.waitFor(() => expect(form.directPending.value).toBe(false))
+  })
+
+  describe('Bestätigung von `full` bei jedem Start (cli-aufrufe/41)', () => {
+    const bypass: Partial<NewSessionInput> = { permissionMode: 'bypassPermissions' }
+
+    it('im Terminal mit „Alles erlauben“ startet erst nach „Bestätigen“, mit genau dieser Wahl', () => {
+      const { form, services } = setup('terminal', { input: bypass })
+      form.submit()
+      expect(services.start).not.toHaveBeenCalled()
+      expect(form.fullPending.value).toBe(true)
+      form.submit()
+      expect(services.start).not.toHaveBeenCalled()
+      form.confirmFull()
+      expect(form.fullPending.value).toBe(false)
+      expect(services.start).toHaveBeenCalledTimes(1)
+      expect(services.start).toHaveBeenCalledWith(
+        expect.objectContaining({ permissionMode: 'bypassPermissions' }),
+        expect.anything()
+      )
+    })
+
+    it('fragt bei jedem Start wieder, nichts bleibt gemerkt', () => {
+      const { form, services } = setup('terminal', { input: bypass })
+      form.submit()
+      form.confirmFull()
+      form.submit()
+      expect(form.fullPending.value).toBe(true)
+      expect(services.start).toHaveBeenCalledTimes(1)
+    })
+
+    it('„Abbrechen“ startet nichts; ein „Bestätigen“ danach auch nicht', () => {
+      const { form, services } = setup('terminal', { input: bypass })
+      form.submit()
+      form.cancelFull()
+      expect(form.fullPending.value).toBe(false)
+      form.confirmFull()
+      expect(services.start).not.toHaveBeenCalled()
+    })
+
+    it('gesperrt, mit unpassendem Ordner oder offener Verknüpfung fragt es gar nicht erst', () => {
+      for (const options of [{ blocked: true }, { folder: false }, { link: false }]) {
+        const { form } = setup('terminal', { ...options, input: bypass })
+        form.submit()
+        expect(form.fullPending.value).toBe(false)
+      }
+    })
+
+    it('eine stehengebliebene Wahl fragt nicht, wo sie nicht mitgeht: Gemini, Chat, direkt', async () => {
+      const gemini = setup('terminal', { input: { ...bypass, providerId: 'gemini' } })
+      gemini.form.submit()
+      expect(gemini.form.fullPending.value).toBe(false)
+      expect(gemini.services.start).toHaveBeenCalledWith(
+        expect.not.objectContaining({ permissionMode: expect.anything() }),
+        expect.anything()
+      )
+      for (const way of ['native', 'direct'] as const) {
+        const { form } = setup(way, { input: bypass })
+        form.submit()
+        expect(form.fullPending.value).toBe(false)
+      }
+    })
+
+    it('Gemini mit „Automatisch“ (`full` bei `agy -i`) fragt ebenso, andere Modi nicht', () => {
+      const auto = setup('terminal', { input: { providerId: 'gemini', mode: 'auto' } })
+      auto.form.submit()
+      expect(auto.form.fullPending.value).toBe(true)
+      expect(auto.services.start).not.toHaveBeenCalled()
+      auto.form.confirmFull()
+      expect(auto.services.start).toHaveBeenCalledWith(expect.objectContaining({ mode: 'auto' }), expect.anything())
+      const plan = setup('terminal', { input: { providerId: 'gemini', mode: 'plan' } })
+      plan.form.submit()
+      expect(plan.form.fullPending.value).toBe(false)
+      const claude = setup('terminal', { input: { mode: 'auto' } })
+      claude.form.submit()
+      expect(claude.form.fullPending.value).toBe(false)
+    })
+
+    it('ohne „Alles erlauben“ startet es sofort', () => {
+      const { form, services } = setup('terminal', { input: { permissionMode: 'acceptEdits' } })
+      form.submit()
+      expect(form.fullPending.value).toBe(false)
+      expect(services.start).toHaveBeenCalledTimes(1)
+    })
   })
 })

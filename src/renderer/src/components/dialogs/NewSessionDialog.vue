@@ -33,6 +33,7 @@ import type { DialogPreset, SessionLink } from '../../sessions/dialog-preset'
 import { useNewSessionWorktree } from '../../composables/use-new-session-worktree'
 import { useDesignSystemRequest } from '../../composables/use-design-system-request'
 import { NEW_WORKTREE, NO_WORKTREE } from '../../sessions/worktree-choice'
+import { confirmationLabel } from '../../sessions/new-session-options'
 
 /**
  * Der Dialog „Neue Session“, als Fenster über dem Raster. Mit `preset` für ein
@@ -113,6 +114,9 @@ const {
   directPending,
   directFailed,
   submit,
+  fullPending,
+  confirmFull,
+  cancelFull,
   keydown
 } = useNewSessionStart(
   {
@@ -142,6 +146,8 @@ const {
     close: () => emit('cancel')
   }
 )
+
+const fullLabel = computed(() => confirmationLabel(t.value, input.providerId))
 
 /** Das Zahnrad bei der Session-Art: schließt wie Abbrechen und springt zur Gruppe Anbieter (Entscheidung 28). */
 function openProviderSettings() {
@@ -299,6 +305,10 @@ function openProviderSettings() {
       :start-hint="startHint"
       :start-label="startLabel"
       :enter-shortcut="shortcut.label('Enter')"
+      :full-pending="fullPending"
+      :full-label="fullLabel"
+      @confirm-full="confirmFull"
+      @cancel-full="cancelFull"
       @reset="reset"
       @cancel="$emit('cancel')"
       @submit="submit"

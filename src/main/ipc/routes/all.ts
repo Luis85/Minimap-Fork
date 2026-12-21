@@ -59,7 +59,6 @@ import { extensionEventsOf, routeExtensionEvents } from './extension-events'
 import { routeExtensionApi } from './extension-api'
 import { routeExtensionDevelopment } from './extension-development'
 import { routePrompts } from './prompts'
-import { createPrompts } from '../../prompts'
 import type { PromptTextOf } from '../../../shared/prompts/text-of'
 import { extensionApiParts } from './extension-api-parts'
 import { routeUserExtensions } from './user-extensions'
@@ -112,10 +111,8 @@ export function routeAll(router: AppRouter, parts: RouteDependencies): Disposabl
     settings: parts.settings
   })
   const lease: Terminals['withBackgroundLease'] = (id, work) => terminals.withBackgroundLease(id, work)
-  // Die Prompttexte (cli-aufrufe/15): ein Dienst, weil er die Abweichungen zwischenspeichert; die Wege bekommen nur
-  // die Texte (cli-aufrufe/22).
-  const prompts = createPrompts({ appData, language: () => parts.language.chosenLanguage(), log })
-  const promptText: PromptTextOf = (id) => prompts.filled(id)
+  // Die Wege bekommen nur die Texte aus dem einen Dienst der Prompttexte (cli-aufrufe/22).
+  const promptText: PromptTextOf = (id) => parts.prompts.filled(id)
   const assistants = {
     provider: parts.assistantProvider,
     registry,
@@ -139,8 +136,8 @@ export function routeAll(router: AppRouter, parts: RouteDependencies): Disposabl
       routeExtensionApi(router, extensionApiParts(parts)),
       routeUserExtensions(router, parts.userExtensions, registry, parts.extensionHost),
       routeExtensionDevelopment(router, parts.userExtensions, registry, system.dialog),
-      // Die Prompttexte (cli-aufrufe/15); die Wege, die sie nehmen (16 bis 22), holen den Dienst in den Zusammenbau.
-      routePrompts(router, prompts, registry),
+      // Die Prompttexte (cli-aufrufe/15); der Dienst entsteht im Zusammenbau, die Wege nehmen ihn von dort (17).
+      routePrompts(router, parts.prompts, registry),
       routeExtensionHost(router, parts.extensionHost),
       jobs,
       routeNative(
