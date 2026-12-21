@@ -11,8 +11,12 @@ import { codeOf } from './write'
 
 type Demand = { device: number; available: number; bytes: number }
 const week = 7 * 86400000
-const backupName = /^(\d+)-[a-f0-9-]{36}$/
+const backupName = /^(\d+)-[a-f0-9-]{36}(?:-([0-7]{3}))?$/
 
+export function originalMode(name: string) {
+  const mode = backupName.exec(name)?.[2]
+  return mode ? Number.parseInt(mode, 8) : 0o600
+}
 export function expired(name: string, now: number) {
   const match = backupName.exec(name)
   return !match || Number(match[1]) + week <= now
@@ -100,7 +104,8 @@ export async function backupFile(
   stamp: string,
   signal: AbortSignal
 ): Promise<ImportResult<string>> {
-  const name = Date.now() + '-' + randomUUID()
+  const mode = (await lstat(file)).mode & 0o777
+  const name = Date.now() + '-' + randomUUID() + '-' + mode.toString(8).padStart(3, '0')
   const path = join(root, name)
   try {
     const reason = await copyChecked(file, path, stamp, signal)

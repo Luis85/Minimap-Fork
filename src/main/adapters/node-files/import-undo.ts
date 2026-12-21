@@ -1,15 +1,18 @@
+import { fileDigest } from './import-digest'
+import { platform } from '../platform'
 import { randomUUID } from 'node:crypto'
-import { lstat, rename, rmdir, unlink } from 'node:fs/promises'
+import { chmod, lstat, rename, rmdir, unlink } from 'node:fs/promises'
 import { dirname, join } from 'node:path'
 import type { ImportItem, ImportReason } from '../../../shared/outside-import'
-import { copyChecked, expired } from './import-backup'
+import { originalMode, copyChecked, expired } from './import-backup'
 import { inspectTarget, outsideStamp } from './outside-paths'
-import { marked } from './write'
+import { locked, marked } from './write'
 
 type Step = Promise<ImportReason | undefined>
 export async function written(env: string, item: ImportItem) {
   const target = await inspectTarget(env, item.target)
-  return Boolean(item.written && 'value' in target && target.value.stamp === item.written)
+  if (!item.written || 'reason' in target || target.value.stamp !== item.written) return false
+  return !item.digest || (await fileDigest(target.value.path).catch(() => undefined)) === item.digest
 }
 
 async function restore(env: string, item: ImportItem, root: string, path: string): Step {
@@ -23,6 +26,7 @@ async function restore(env: string, item: ImportItem, root: string, path: string
     const reason = await copyChecked(source, temp, outsideStamp(backup), new AbortController().signal)
     if (reason) return reason
     if (!(await written(env, item))) return 'changed'
+    if (platform.id !== 'win32') await chmod(temp, originalMode(item.backup))
     await rename(temp, path)
     return undefined
   } finally {
@@ -32,14 +36,16 @@ async function restore(env: string, item: ImportItem, root: string, path: string
 
 export async function undoItem(env: string, item: ImportItem, root: string): Step {
   try {
-    if (!(await written(env, item))) return 'changed'
     const path = join(env, item.target)
-    return await marked(path, async () => {
-      if (item.targetStamp) return restore(env, item, root, path)
-      if (item.directory) await rmdir(path)
-      else await unlink(path)
-      return undefined
-    })
+    return await locked(path, () =>
+      marked(path, async () => {
+        if (!(await written(env, item))) return 'changed'
+        if (item.targetStamp) return restore(env, item, root, path)
+        if (item.directory) await rmdir(path)
+        else await unlink(path)
+        return undefined
+      })
+    )
   } catch {
     return 'io'
   }

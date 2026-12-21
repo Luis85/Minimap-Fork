@@ -1,12 +1,13 @@
+import { fileDigest } from './import-digest'
 import { randomUUID } from 'node:crypto'
-import { link, lstat, mkdir, rename, unlink } from 'node:fs/promises'
+import { chmod, link, lstat, mkdir, rename, unlink } from 'node:fs/promises'
 import { dirname, join } from 'node:path'
 import type { ImportItem, ImportReason, ImportRun } from '../../../shared/outside-import'
 import { containsPath } from '../../../shared/path-containment'
-import { pathPlatform } from '../platform'
+import { platform, pathPlatform } from '../platform'
 import { backupFile, copyChecked } from './import-backup'
 import { inspectSource, inspectTarget, outsideStamp } from './outside-paths'
-import { marked, codeOf } from './write'
+import { locked, marked, codeOf } from './write'
 
 type Step = Promise<ImportReason | undefined>
 type Copy = {
@@ -26,7 +27,8 @@ async function current({ env, item, run, signal }: Copy): Step {
   if (source.value.stamp !== item.sourceStamp || source.value.directory !== item.directory) return 'changed'
   const target = await inspectTarget(env, item.target)
   if ('reason' in target) return target.reason
-  return target.value.stamp !== item.targetStamp ? 'changed' : undefined
+  if (target.value.stamp !== item.targetStamp) return 'changed'
+  return undefined
 }
 
 async function publish(copy: Copy, path: string, temp: string): Step {
@@ -37,11 +39,14 @@ async function publish(copy: Copy, path: string, temp: string): Step {
     const backup = await backupFile(root, path, item.targetStamp, signal)
     if ('reason' in backup) return backup.reason
     item.backup = backup.value
+    if (platform.id !== 'win32') await chmod(temp, (await lstat(path)).mode & 0o777)
   }
   // Den Stand vor der Veröffentlichung festhalten. Nach einem Absturz erkennt
   // der nächste Lauf an der Dateikennung, ob der Austausch schon stattfand.
+  item.digest = await fileDigest(temp, signal)
   item.written = outsideStamp(await lstat(temp))
   record()
+  if (item.targetStamp && item.targetDigest && (await fileDigest(path, signal)) !== item.targetDigest) return 'changed'
   const reason = await current(copy)
   if (reason) return reason
   if (item.targetStamp) await rename(temp, path)
@@ -71,10 +76,13 @@ async function write(copy: Copy, path: string): Step {
 
 export async function copyItem(copy: Copy): Step {
   try {
-    const stale = await current(copy)
-    if (stale) return stale
     const path = join(copy.env, copy.item.target)
-    return await marked(path, () => write(copy, path))
+    return await locked(path, () =>
+      marked(path, async () => {
+        const reason = await current(copy)
+        return reason ?? (await write(copy, path))
+      })
+    )
   } catch (error) {
     if (copy.signal.aborted) return 'cancelled'
     return codeOf(error) === 'ENOSPC' ? 'space' : 'io'
