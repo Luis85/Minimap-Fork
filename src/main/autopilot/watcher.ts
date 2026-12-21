@@ -448,23 +448,7 @@ export function createAutopilot(deps: AutopilotDependencies) {
   }
 
   return {
-    selectPr: createPrSelection(async (env) => {
-      const found = await look(env)
-      if (!found) return
-      return () => {
-        const config = store.config(env)
-        const memory = store.memory(env)
-        const running = occupyingSessions(found.sessions, { failures: memory.failures, runs: deps.runs.runs(env) })
-        return {
-          ...startsOf(env),
-          running,
-          config,
-          memory,
-          queue: queueFor(found, config),
-          reserved: reservedSlots(memory.failures, now())
-        }
-      }
-    }, launch),
+    selectPr: createPrSelection({ store, look, startsOf, launch, now, runs: deps.runs }),
     attach,
     /** Board oder Worktrees des Ordners haben sich geändert: neu lesen, wenn er gerade liest. */
     touch,

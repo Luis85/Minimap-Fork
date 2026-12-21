@@ -9,6 +9,12 @@ import type { StartCause } from '../../autopilot/unattended-start'
 export const autopilot = {
   name: 'Autopilot',
   pr: {
+    headless: 'Autopilot ohne Fenster aktiv',
+    reviewLimit: 'Prüflimit erreicht',
+    expired: 'Startfenster abgelaufen',
+    parallel: 'Maximale gleichzeitige Starts',
+    startMinutes: 'Startfenster in Minuten',
+    unlinked: 'Session gestartet, Zuordnung prüfen',
     preview: 'Übernahme prüfen',
     single: 'Ticket freigeben',
     start: 'Auswahl starten',
