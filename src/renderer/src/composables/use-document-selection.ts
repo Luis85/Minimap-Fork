@@ -18,45 +18,47 @@ export function useDocumentSelection(doc: SelectionDocument, toolbar: Readonly<R
   function close() {
     selected.value = undefined
   }
+  /** Die Auswahl, ob sie im Dokument liegt, und ihre Spanne in der Quelle; ohne Dokument `undefined`. */
+  function read() {
+    const selection = window.getSelection()
+    const article = doc.body?.querySelector<HTMLElement>('article[data-profile="file"]')
+    if (!selection?.rangeCount || !article || !doc.blocks || doc.source === undefined) return undefined
+    const range = selection.getRangeAt(0)
+    const inside = article.contains(range.commonAncestorContainer)
+    return { range, inside, result: selectedText(article, range, doc.source, doc.blocks) }
+  }
+  type Found = ReturnType<typeof read>
   /**
    * Meldet die markierten Zeilen der Quelle für die Ansicht des Fensters (agenten-zugriff/05), auch
    * ohne die Leiste der Auswahl. Eine Auswahl außerhalb des Dokuments, etwa im Composer, lässt die
    * letzte stehen; ein Klick ins Dokument ohne Auswahl hebt sie auf.
    */
-  function report() {
-    if (dragging || !doc.active) return
-    const selection = window.getSelection()
-    const article = doc.body?.querySelector<HTMLElement>('article[data-profile="file"]')
-    if (!selection?.rangeCount || !article || !doc.blocks || doc.source === undefined) return
-    const range = selection.getRangeAt(0)
-    if (!article.contains(range.commonAncestorContainer)) return
-    const result = selectedText(article, range, doc.source, doc.blocks)
+  function report(found: Found) {
+    if (!found?.inside) return
+    const { result } = found
     if (!result) return cursors.forget(doc.path)
     cursors.report(doc.path, { line: result.startLine, selection: { from: result.startLine, to: result.endLine } })
   }
   // Mit dem Dokument endet die gemeldete Stelle.
   onScopeDispose(() => cursors.forget(doc.path))
-  function changed() {
-    report()
-    finish()
-  }
-  function finish() {
-    if (dragging || !doc.active || !settings.values.markdownSelection) return
-    if (toolbar.value?.contains(document.activeElement)) return
-    const selection = window.getSelection()
+  function finish(found: Found) {
+    if (!settings.values.markdownSelection || toolbar.value?.contains(document.activeElement)) return
     const body = doc.body
-    const article = body?.querySelector<HTMLElement>('article[data-profile="file"]')
-    if (!selection?.rangeCount || !body || !article || !doc.blocks || doc.source === undefined) return close()
-    const range = selection.getRangeAt(0)
-    const result = selectedText(article, range, doc.source, doc.blocks)
-    if (!result) return close()
-    const box = range.getBoundingClientRect()
+    const result = found?.result
+    if (!body || !found || !result) return close()
+    const box = found.range.getBoundingClientRect()
     const left = Math.max(8, Math.min(window.innerWidth - 340, box.left))
     const top = box.top > 68 ? box.top - 58 : Math.min(window.innerHeight - 62, box.bottom + 8)
     position.value = { left: left + 'px', top: Math.max(4, top) + 'px' }
     scrollTop = body.scrollTop
     scrollLeft = body.scrollLeft
     selected.value = result
+  }
+  function changed() {
+    if (dragging || !doc.active) return
+    const found = read()
+    report(found)
+    finish(found)
   }
   useDomEvent(
     'document',

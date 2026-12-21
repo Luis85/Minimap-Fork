@@ -29,6 +29,8 @@ const t = useMessages()
 const code = useTemplateRef('code')
 const editor = useTemplateRef('editor')
 let pendingJump: LineTarget | undefined
+/** Erst mit der ersten Meldung: Die Vorschau kommt auch ohne Store aus, etwa beim Rendern auf dem Server. */
+let cursors: ReturnType<typeof useFileCursorStore> | undefined
 watch(editor, (ready) => {
   if (ready && pendingJump) ready.place(pendingJump)
   pendingJump = undefined
@@ -37,6 +39,8 @@ watch(
   () => props.markdownSource,
   (active) => {
     if (!active) pendingJump = undefined
+    // Die Stelle des Editors gilt nicht in der Leseansicht und umgekehrt.
+    if (props.context.path) cursors?.forget(props.context.path)
   }
 )
 function place(target: LineTarget) {
@@ -70,8 +74,6 @@ watch(
   () => sync?.refresh(),
   { flush: 'post' }
 )
-/** Erst mit der ersten Meldung: Die Vorschau kommt auch ohne Store aus, etwa beim Rendern auf dem Server. */
-let cursors: ReturnType<typeof useFileCursorStore> | undefined
 /** Zeile und Auswahl gehen in die Ansicht des Fensters (agenten-zugriff/05), nie der Text. */
 function report(cursor: FileCursor) {
   if (!props.context.path) return
