@@ -1,4 +1,5 @@
 import { ref, shallowRef, watch, type Ref } from 'vue'
+import { useFileCursorStore } from '../stores/file-cursor'
 import { useSettingsStore } from '../stores/settings'
 import { selectedText, type DocumentSelection } from '../preview/document-selection'
 import type { SectionDocument } from './use-document-sections'
@@ -8,6 +9,7 @@ import { useKeys } from './use-keys'
 export type SelectionDocument = SectionDocument & { body: HTMLElement | null; active: boolean }
 export function useDocumentSelection(doc: SelectionDocument, toolbar: Readonly<Ref<HTMLElement | null>>) {
   const settings = useSettingsStore()
+  const cursors = useFileCursorStore()
   const selected = shallowRef<DocumentSelection>()
   const position = ref({ left: '0px', top: '0px' })
   let dragging = false
@@ -15,6 +17,26 @@ export function useDocumentSelection(doc: SelectionDocument, toolbar: Readonly<R
   let scrollLeft = 0
   function close() {
     selected.value = undefined
+  }
+  /**
+   * Meldet die markierten Zeilen der Quelle für die Ansicht des Fensters (agenten-zugriff/05), auch
+   * ohne die Leiste der Auswahl. Eine Auswahl außerhalb des Dokuments, etwa im Composer, lässt die
+   * letzte stehen; ein Klick ins Dokument ohne Auswahl hebt sie auf.
+   */
+  function report() {
+    if (dragging || !doc.active) return
+    const selection = window.getSelection()
+    const article = doc.body?.querySelector<HTMLElement>('article[data-profile="file"]')
+    if (!selection?.rangeCount || !article || !doc.blocks || doc.source === undefined) return
+    const range = selection.getRangeAt(0)
+    if (!article.contains(range.commonAncestorContainer)) return
+    const result = selectedText(article, range, doc.source, doc.blocks)
+    if (!result) return cursors.forget(doc.path)
+    cursors.report(doc.path, { line: result.startLine, selection: { from: result.startLine, to: result.endLine } })
+  }
+  function changed() {
+    report()
+    finish()
   }
   function finish() {
     if (dragging || !doc.active || !settings.values.markdownSelection) return
@@ -47,13 +69,13 @@ export function useDocumentSelection(doc: SelectionDocument, toolbar: Readonly<R
   useDomEvent('document', 'pointerup', () => {
     if (dragging) {
       dragging = false
-      finish()
+      changed()
     }
   })
   useDomEvent('document', 'pointercancel', () => {
     dragging = false
   })
-  useDomEvent('document', 'selectionchange', finish)
+  useDomEvent('document', 'selectionchange', changed)
   useDomEvent('window', 'resize', close)
   useDomEvent(
     'window',

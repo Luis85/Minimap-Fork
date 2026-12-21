@@ -19,16 +19,21 @@ function lineAt(text: string, offset: number): number {
 }
 
 /**
- * Zeile und Auswahl aus den Positionen im Text (UTF-16, wie Textfeld und CodeMirror sie nennen):
- * `head` ist die Schreibmarke, `anchor` das andere Ende der Auswahl. Endet die Auswahl am Anfang
- * einer Zeile, gehört diese Zeile nicht dazu.
+ * Zeile und Auswahl aus zwei Positionen, mit `lineOf` für die Zeile einer Position (CodeMirror kennt
+ * sie selbst): `head` ist die Schreibmarke, `anchor` das andere Ende der Auswahl. Endet die Auswahl am
+ * Anfang einer Zeile, gehört diese Zeile nicht dazu.
  */
-export function cursorAt(text: string, anchor: number, head: number): FileCursor {
-  const line = lineAt(text, head)
+export function cursorOf(lineOf: (offset: number) => number, anchor: number, head: number): FileCursor {
+  const line = lineOf(head)
   if (anchor === head) return { line }
-  const from = lineAt(text, Math.min(anchor, head))
-  const to = Math.max(from, lineAt(text, Math.max(anchor, head) - 1))
+  const from = lineOf(Math.min(anchor, head))
+  const to = Math.max(from, lineOf(Math.max(anchor, head) - 1))
   return { line, selection: { from, to } }
+}
+
+/** Zeile und Auswahl aus Positionen im Text (UTF-16, wie das Textfeld sie nennt). */
+export function cursorAt(text: string, anchor: number, head: number): FileCursor {
+  return cursorOf((offset) => lineAt(text, offset), anchor, head)
 }
 
 /** Ergänzt die Ansicht einer Datei um Zeile und Auswahl; jede andere Ansicht bleibt, wie sie ist. */

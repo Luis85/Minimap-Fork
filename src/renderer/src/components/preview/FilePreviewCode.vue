@@ -4,7 +4,9 @@
  * ein durchsichtiges Textfeld genau über der Darstellung. Die Wurzel ist `.numbered` der Vorschau.
  */
 import { computed, useTemplateRef } from 'vue'
+import { useDomEvent } from '../../composables/use-dom-event'
 import { useMessages } from '../../composables/use-i18n'
+import { cursorAt, type FileCursor } from '../../preview/file-cursor'
 import { lineNumbers } from '../../preview/file-view'
 import { editorLines, lineDigits, longestLine } from '../../preview/line-count'
 import {
@@ -24,10 +26,44 @@ const props = defineProps<{
   html: string | undefined
   editable: boolean
 }>()
-const emit = defineEmits<{ input: [text: string] }>()
+const emit = defineEmits<{ input: [text: string]; cursor: [cursor: FileCursor] }>()
 
 const t = useMessages()
 const area = useTemplateRef<HTMLTextAreaElement>('area')
+/** Die Darstellung ohne Editor, ohne die Zeilennummern. */
+const shown = useTemplateRef<HTMLElement>('shown')
+
+/** Die Position im Text von `root` bis zur Stelle `offset` in `node`. */
+function offsetIn(root: HTMLElement, node: Node, offset: number): number {
+  const range = document.createRange()
+  range.setStart(root, 0)
+  range.setEnd(node, offset)
+  return range.toString().length
+}
+
+/**
+ * Meldet Zeile und Auswahl (agenten-zugriff/05): im Editor aus dem Textfeld, sonst aus der Auswahl
+ * im dargestellten Text. Eine Auswahl anderswo, etwa im Composer, lässt die letzte Stelle stehen.
+ */
+function selectionChanged(): void {
+  const field = area.value
+  if (field && document.activeElement === field) {
+    const backward = field.selectionDirection === 'backward'
+    const [anchor, head] = backward
+      ? [field.selectionEnd, field.selectionStart]
+      : [field.selectionStart, field.selectionEnd]
+    emit('cursor', cursorAt(field.value, anchor, head))
+    return
+  }
+  const root = shown.value
+  const selection = document.getSelection()
+  const { anchorNode, focusNode } = selection ?? {}
+  if (!root || !selection || !anchorNode || !focusNode) return
+  if (!root.contains(anchorNode) || !root.contains(focusNode)) return
+  const anchor = offsetIn(root, anchorNode, selection.anchorOffset)
+  emit('cursor', cursorAt(root.textContent ?? '', anchor, offsetIn(root, focusNode, selection.focusOffset)))
+}
+useDomEvent('document', 'selectionchange', selectionChanged)
 
 /** Wie breit ein Zeichen im Textfeld ist, gemessen an einer Probe in dessen Schrift. */
 function charWidth(field: HTMLTextAreaElement): number {
@@ -104,8 +140,8 @@ const editorSize = computed(() => ({
         @input="emit('input', ($event.target as HTMLTextAreaElement).value)"
       ></textarea>
     </div>
-    <div v-else-if="html !== undefined" class="code" v-html="html"></div>
-    <pre v-else class="code">{{ text }}</pre>
+    <div v-else-if="html !== undefined" ref="shown" class="code" v-html="html"></div>
+    <pre v-else ref="shown" class="code">{{ text }}</pre>
   </div>
 </template>
 
