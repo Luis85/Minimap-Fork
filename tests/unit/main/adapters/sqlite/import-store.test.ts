@@ -1,7 +1,8 @@
+import { openJournal } from '@src/main/adapters/sqlite/import-journal'
 import { mkdtemp, rm, writeFile, readFile, mkdir, stat, realpath } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { beforeEach, afterEach, expect, it } from 'vitest'
+import { beforeEach, afterEach, expect, it, vi } from 'vitest'
 import { absolutePath, type AbsolutePath } from '@src/shared/brands'
 import { defaultImportOptions, type ImportRun } from '@src/shared/outside-import'
 import { createImportStore } from '@src/main/adapters/sqlite/import-store'
@@ -71,4 +72,77 @@ it('wartet bei knappem Sicherungsbudget und schützt den alten Inhalt', async ()
   await store.setBudget(env, 1)
   expect(await store.execute(env, await plan(), signal)).toEqual({ reason: 'budget' })
   expect(await readFile(target, 'utf8')).toBe('alt')
+})
+it('nimmt nur unveränderte Zugänge zurück und wiederholt den Schritt ohne Wirkung', async () => {
+  await store.execute(env, await plan(), signal)
+  expect(await store.undo(env, 'r')).toEqual({ value: true })
+  await expect(stat(target)).rejects.toMatchObject({ code: 'ENOENT' })
+  await writeFile(target, 'später')
+  await store.undo(env, 'r')
+  expect(await readFile(target, 'utf8')).toBe('später')
+})
+
+it('lässt nachträgliche Bearbeitung im Projekt bestehen', async () => {
+  await store.execute(env, await plan(), signal)
+  await writeFile(target, 'später')
+  expect(await store.undo(env, 'r')).toEqual({ reason: 'changed' })
+  expect(await readFile(target, 'utf8')).toBe('später')
+})
+
+it('setzt nach Abbruch und Neustart fort und stellt die Sicherung wieder her', async () => {
+  await writeFile(target, 'alt')
+  expect(await store.execute(env, await plan(), AbortSignal.abort())).toEqual({ reason: 'cancelled' })
+  store.dispose()
+  store = createImportStore(join(root, 'profil'))
+  expect(await store.resume(env, 'r', signal)).toEqual({ value: true })
+  expect(await readFile(target, 'utf8')).toBe('neu')
+  expect(await store.undo(env, 'r')).toEqual({ value: true })
+  expect(await readFile(target, 'utf8')).toBe('alt')
+})
+
+it.each([false, true])('erkennt den Dateiersatz nach Absturz, Austausch erfolgt %s', async (exchanged) => {
+  const run = await plan()
+  const item = run.items[0]!
+  item.status = 'copying'
+  if (exchanged) {
+    await writeFile(target, 'neu')
+    item.written = outsideStamp(await stat(target))
+    await rm(source)
+  }
+  const db = openJournal(join(root, 'profil'))
+  db.insert(env, run)
+  db.close()
+  expect(await store.state(env)).toMatchObject({ value: { runs: [{ status: 'interrupted' }] } })
+  expect(await store.resume(env, 'r', signal)).toEqual({ value: true })
+  expect(await store.state(env)).toMatchObject({
+    value: { runs: [{ status: 'complete', items: [{ status: 'copied' }] }] }
+  })
+  expect(await readFile(target, 'utf8')).toBe('neu')
+})
+it('ignoriert gesperrte und abgewählte Einträge auch bei der Platzprüfung und beim Fortsetzen', async () => {
+  await writeFile(target, 'alt')
+  const run = await plan()
+  const item = run.items[0]!
+  item.status = 'failed'
+  item.conflict = 'blocked'
+  run.items.push({ ...item, status: 'skipped', conflict: 'exists' })
+  await store.setBudget(env, 1)
+  expect(await store.execute(env, run, signal)).toEqual({ value: true })
+  expect(await store.resume(env, 'r', signal)).toEqual({ value: true })
+  expect(await readFile(target, 'utf8')).toBe('alt')
+})
+
+it('zeigt abgelaufene Sicherungen nicht mehr an', async () => {
+  await writeFile(target, 'alt')
+  await store.execute(env, await plan(), signal)
+  const now = vi.spyOn(Date, 'now').mockReturnValue(Date.now() + 8 * 86400000)
+  try {
+    const result = await store.state(env)
+    if ('reason' in result) throw Error(result.reason)
+    expect(result.value.runs[0]?.items[0]?.backup).toBeUndefined()
+    expect(await store.undo(env, 'r')).toEqual({ reason: 'expired' })
+    expect(await readFile(target, 'utf8')).toBe('neu')
+  } finally {
+    now.mockRestore()
+  }
 })

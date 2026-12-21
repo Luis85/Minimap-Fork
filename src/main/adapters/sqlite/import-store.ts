@@ -1,8 +1,9 @@
+import { undoItem, written } from '../node-files/import-undo'
 import { join } from 'node:path'
 import type { ImportStore } from '../../ports/import-store'
 import type { ImportReason, ImportResult, ImportRun, ImportItem } from '../../../shared/outside-import'
 import { openJournal, type ImportJournal } from './import-journal'
-import { preflight } from '../node-files/import-backup'
+import { preflight, expired } from '../node-files/import-backup'
 import { copyItem } from '../node-files/import-copy'
 
 type Task = { root: string; env: string; run: ImportRun; db: ImportJournal }
@@ -15,6 +16,7 @@ function finish({ db, env, run }: Task, reason?: ImportReason): Reply {
 }
 
 function remaining(item: ImportItem) {
+  if (item.conflict === 'blocked') return false
   return item.status === 'pending' || item.status === 'failed' || item.status === 'copying'
 }
 
@@ -38,6 +40,41 @@ async function transfer(task: Task, signal: AbortSignal): Promise<Reply> {
   return finish(task)
 }
 
+async function recover(task: Task) {
+  const { run, db, env } = task
+  for (const [index, item] of run.items.entries()) {
+    if (item.status !== 'copying') continue
+    item.status = (await written(env, item)) ? 'copied' : 'pending'
+    db.item(env, run.id, index, item)
+  }
+}
+
+async function resumeRun(task: Task, signal: AbortSignal): Promise<Reply> {
+  const { db, env, run } = task
+  if (run.status === 'undone' || run.status === 'complete') return { reason: 'invalid' }
+  await recover(task)
+  run.status = 'running'
+  run.reason = undefined
+  db.update(env, run)
+  return transfer(task, signal)
+}
+
+async function rollback(task: Task): Promise<Reply> {
+  const { db, env, run, root } = task
+  await recover(task)
+  let problem: ImportReason | undefined
+  for (const [index, item] of [...run.items.entries()].reverse()) {
+    if (item.status !== 'copied') continue
+    item.reason = await undoItem(env, item, root)
+    if (!item.reason) item.status = 'undone'
+    problem ??= item.reason
+    db.item(env, run.id, index, item)
+  }
+  run.status = problem ? 'partial' : 'undone'
+  run.reason = problem
+  db.update(env, run)
+  return problem ? { reason: problem } : { value: true }
+}
 export function createImportStore(root: string): ImportStore {
   let opened: ImportJournal | undefined
   let closed = false
@@ -83,6 +120,9 @@ export function createImportStore(root: string): ImportStore {
       use((db) => {
         const state = db.state(env)
         for (const run of state.runs) {
+          for (const item of run.items) {
+            if (item.backup && expired(item.backup, Date.now())) delete item.backup
+          }
           if (run.status === 'running' && active.get(env) !== run.id) run.status = 'interrupted'
         }
         return { value: state }
@@ -98,7 +138,15 @@ export function createImportStore(root: string): ImportStore {
         db.insert(env, run)
         return transfer({ db, env, run, root: backups }, signal)
       }),
-    resume: () => Promise.resolve({ reason: 'invalid' }),
-    undo: () => Promise.resolve({ reason: 'invalid' })
+    resume: (env, id, signal) =>
+      write(env, id, (db) => {
+        const run = db.get(env, id)
+        return run ? resumeRun({ db, env, run, root: backups }, signal) : Promise.resolve({ reason: 'missing' })
+      }),
+    undo: (env, id) =>
+      write(env, id, (db) => {
+        const run = db.get(env, id)
+        return run ? rollback({ db, env, run, root: backups }) : Promise.resolve({ reason: 'missing' })
+      })
   }
 }
