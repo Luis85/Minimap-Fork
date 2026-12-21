@@ -29,4 +29,6 @@ Die Lesesicht akzeptiert je Quelle einen Stand und nachfolgende Änderungen mit 
 
 ## Comments
 
+21.12.2026 · [CI für 37a306aed bestanden](https://github.com/MichaelKayos/Minimap/actions/runs/50801758417), einschließlich Linux-E2E und Coverage. 11 Fälle in ecs-projection.test.ts bestanden. Die Lesesicht hält Änderungen während des Lesens fest, verwirft veraltete Antworten bei Rechteentzug und begrenzt das Nachlesen bei wiederholten Lücken. Zwei Testquellen, keine produktive Anbindung. Nach der Vereinfachung der Monitoransicht und der Prüfungen im Hauptprozess meldet das Qualitätsaudit gegen 18fc0a716 keine Befunde. Der lokale Gesamtcheck konnte wegen des Speicherbudgets noch nicht starten. Bis zur lokalen Prüfung in Arbeit.
+
 21.12.2026 · Übergabe an den Autopilot. Startstand und Lücken per Testquelle prüfbar.

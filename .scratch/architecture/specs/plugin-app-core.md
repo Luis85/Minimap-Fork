@@ -6,6 +6,12 @@
 
 ## Geprüfte Stände
 
+**Aktualisierung nach #125.** `git merge-tree --write-tree --name-only --no-messages` gegen main (`dafd60385`) liefert für die Projektkarte (`2058a44da`) keine Konflikte. Für den Studio-Code (`37a306aed`) sind es sieben Dateien. Zu den sechs unten genannten kommt `src/main/app/compose.ts` hinzu. #289 (`e5a636146`) basiert noch auf `499e3d8a0` und hat zwölf Konfliktdateien gegen denselben Studio-Code. Die Zahlen stammen aus getrennten Proben und lassen sich nicht addieren.
+
+1. Beim späteren Zusammenführen den gemeinsamen Start für Fenster und fensterlosen Betrieb aus #125 behalten. [prepareProcess](https://github.com/MichaelKayos/Minimap/blob/dafd603856127c35b48f9b51fce03f8e18f68150/src/main/app/app-entry.ts#L72) erzeugt das Prozessprotokoll genau einmal. Dort `traces` übernehmen, die Ausgabeoption `!headless` erhalten und den Messzugang nur im erfolgreichen Rückgabewert weiterreichen.
+2. In `build` zuerst den gesperrten Start beenden. Im Fensterbetrieb `traces.ports` an `routeAll` übergeben. Weder der gesperrte noch der fensterlose Start darf den Monitor abonnieren. Beide Startarten und die Abmeldung eines von zwei Fenstern getrennt prüfen.
+3. Vor der Übernahme von #289 die Probe mit dem dann aktuellen Host wiederholen. Die Zuordnung von Ereignissen und die Rechte für Plugins bleiben eigene Prüfungen.
+
 **Nachtrag vom 21.12.2026.** [Der gemeinsame Stand abe4cc3e0](../research/plugin-app-core/ausgangsstand.md) enthält inzwischen dc3faa709 aus #288 und den geprüften main-Stand. Die frühere Konfliktzahl ist ein historischer Befund. Vor einer weiteren Integration prüfen, welche Arbeiten bereits enthalten sind. Die zehn fachlichen Abweichungen bestehen auf dem gemeinsamen Stand fort.
 
 **Integrationsprobe am 21.12.2026.** Auf main (499e3d8a0) ist #288 integriert. Gegen #292 (18fc0a716 auf #268) meldet `git merge-tree` sechs Konfliktdateien. Beim Zusammenführen die Reihenfolge mit `gitMain` und die Rechte für `mainPlugins(traces)` gemeinsam prüfen. In `routeAll` müssen Ereignisse und Interzeptor erhalten bleiben. Beim Monitor den gemeinsamen Speicherdruck über `pressureChanged` und die fensterlokale Diagnose getrennt testen. Betroffen sind die Plugin-Liste, Monitor-Plugin und -Dienst, die Routensammlung sowie die Tests für Monitor und Worktrees. Gegen #289 (1f185d2b2) ergeben sich zwölf Konfliktdateien. Vor der Übernahme die Probe gegen die tatsächlichen Spitzen wiederholen.

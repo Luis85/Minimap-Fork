@@ -25,4 +25,6 @@ Die Ableitung erzeugt eine Vorschau und nach Bestätigung Umsetzungstickets. Die
 
 ## Comments
 
+21.12.2026 · #125 ist in main enthalten. Auf dafd60385 stehen Anspruch, Prüfbremse und Vorlagen (always-on-agents/23, /24 und /27) in der Prüfspalte. Beim Start auf dem Zielzweig erneut prüfen. Die Abhängigkeiten zu 19 und 29 bleiben bestehen. Für 29 weiterhin auf die produktive Grundlage zu #163 warten.
+
 21.12.2026 · Übergabe an den Autopilot. Remote-Anspruch, Bremse und Rückfragen aus #125 abwarten.

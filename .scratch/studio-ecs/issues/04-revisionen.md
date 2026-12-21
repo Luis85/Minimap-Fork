@@ -29,4 +29,6 @@ Im Hauptprozess den aktuellen Stand vor der Änderung vergleichen. Neue Fassung 
 
 ## Comments
 
+21.12.2026 · [CI für 37a306aed bestanden](https://github.com/MichaelKayos/Minimap/actions/runs/50801758417), einschließlich Linux-E2E und Coverage. Sechs Fälle in ecs-revisions.test.ts bestanden. Zwei Schreiber, veraltete Grundlage nach Rücknahme, Schreibfehler und Wiederanlauf in temporären Ordnern geprüft. Auswahl und Rücknahmestapel sind nur im Bearbeitungskontext verfügbar. Nach der Vereinfachung der Monitoransicht und der Prüfungen im Hauptprozess meldet das Qualitätsaudit gegen 18fc0a716 keine Befunde. Der lokale Gesamtcheck konnte wegen des Speicherbudgets noch nicht starten. Bis zur lokalen Prüfung in Arbeit.
+
 21.12.2026 · Übergabe an den Autopilot. Konflikt und Wiederanlauf mit temporärer Ablage.
