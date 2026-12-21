@@ -15,6 +15,11 @@
       "uebersicht": {
         "title": "overview"
       }
+    },
+    "paneKinds": {
+      "zaehlung": {
+        "files": [".count"]
+      }
     }
   },
   "activation": {
@@ -32,12 +37,14 @@
     "en": {
       "count": "Count tickets",
       "overview": "Ticket counter",
-      "openOnly": "Open tickets only"
+      "openOnly": "Open tickets only",
+      "countUnreadable": "This count file cannot be shown; this is its source."
     },
     "de": {
       "count": "Tickets zählen",
       "overview": "Ticket-Zähler",
-      "openOnly": "Nur offene Tickets"
+      "openOnly": "Nur offene Tickets",
+      "countUnreadable": "Diese Zähldatei lässt sich nicht zeigen; hier ihr Quelltext."
     }
   }
 }

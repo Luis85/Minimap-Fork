@@ -16,6 +16,9 @@ import {
   ownerOf,
   pageOptions,
   pagesOf,
+  paneKindConflicts,
+  paneKindFiles,
+  paneKindOf,
   settingsOf,
   stoppedCommands,
   uiCommandsOf,
@@ -241,5 +244,26 @@ describe('Folge im Register: `before` (erweiterungen/03)', () => {
     const twin = { ...other, menuCommands: { save: { title: () => 'Speichern', menu: 'file', section: 's' } } } as const
     // @ts-expect-error `save` ist ein Befehl des Kerns: plugin-collision:save
     inMenuOrder(appMenuCommands, menuCommandsOf([twin]))
+  })
+})
+
+describe('Endungen der Inhaltsarten (erweiterungen/24)', () => {
+  const counting = (id: string) =>
+    fromManifest(probeManifest(id, { contributes: { paneKinds: { zaehlung: { files: ['.count'] } } } }))
+
+  it('paneKindFiles nennt die Endungen des Kerns, auch .canvas', () => {
+    expect(paneKindFiles(corePlugins)).toContain('.canvas')
+  })
+
+  it('bei zwei Nutzer-Erweiterungen mit .count nennt die spätere den Konflikt, die frühere nichts', () => {
+    const [first, second] = [counting('erste'), counting('zweite')]
+    expect([...paneKindConflicts([...corePlugins, first, second])]).toEqual([['zweite', ['.count']]])
+    expect(paneKindOf([first, second], 'stand.count')?.plugin).toBe('erste')
+  })
+
+  it('läuft die frühere nicht, gibt es keinen Konflikt, und die spätere zeigt die Datei', () => {
+    const second = counting('zweite')
+    expect(paneKindConflicts([second]).size).toBe(0)
+    expect(paneKindOf([second], 'stand.count')).toEqual({ plugin: 'zweite', kind: 'zweite.zaehlung' })
   })
 })

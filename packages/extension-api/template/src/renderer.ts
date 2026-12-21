@@ -1,10 +1,11 @@
 /**
- * Renderer-Teil der Beispiel-Erweiterung: der Befehl `zaehlen` und die Seite `uebersicht` aus dem Manifest. Beide
- * laufen erst beim ersten Gebrauch und bekommen das Kontextobjekt; die API ist alles, was sie von Minimap sehen.
+ * Renderer-Teil der Beispiel-Erweiterung: der Befehl `zaehlen`, die Seite `uebersicht` und die Ansicht der Inhaltsart
+ * `zaehlung` (Dateien auf `.count`) aus dem Manifest. Alle laufen erst beim ersten Gebrauch und bekommen das
+ * Kontextobjekt; die API ist alles, was sie von Minimap sehen.
  * `vue` kommt vom Host (Q14): Die Seite rendert mit derselben Vue-Instanz wie die App, in ihrem Rahmen (Überschrift,
  * Rückweg und Fokus hält Minimap).
  */
-import { defineExtension, type ExtensionContext } from '@minimap/extension-api'
+import { defineExtension, type ExtensionContext, type PaneViewMode } from '@minimap/extension-api'
 import { defineComponent, h, onMounted, ref, type PropType } from 'vue'
 import { openTickets } from './count'
 
@@ -28,6 +29,31 @@ const Overview = defineComponent({
   }
 })
 
+/**
+ * Die Ansicht einer Datei auf `.count` im Feld: ihre erste Zeile. Sie meldet ihren Stand mit `mode`; kann sie die
+ * Datei nicht lesen, zeigt das Feld den Quelltext mit dem Hinweis `countUnreadable` aus dem Katalog.
+ */
+const CountView = defineComponent({
+  props: {
+    path: { type: String, required: true },
+    context: { type: Object as PropType<ExtensionContext>, required: true }
+  },
+  emits: { mode: (_mode: PaneViewMode) => true, close: () => true },
+  setup(props, { emit }) {
+    const first = ref<string>()
+    onMounted(async () => {
+      const { api } = props.context
+      const active = await api.environment.active()
+      if ('reason' in active) return emit('mode', 'unavailable')
+      const read = await api.files.read(active.environment, props.path.replace(`${active.environment}/`, ''))
+      if ('reason' in read) return emit('mode', 'invalidAtStart')
+      first.value = read.text.split('\n')[0]
+      emit('mode', 'readOnly')
+    })
+    return () => h('p', { class: 'count-file' }, first.value ?? '…')
+  }
+})
+
 export default defineExtension({
   commands: {
     async zaehlen(context) {
@@ -35,5 +61,6 @@ export default defineExtension({
       if (counted !== undefined) context.api.logger.info(`Tickets: ${counted}`)
     }
   },
-  pages: { uebersicht: Overview }
+  pages: { uebersicht: Overview },
+  paneKinds: { zaehlung: { component: CountView, notice: 'countUnreadable' } }
 })

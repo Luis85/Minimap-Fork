@@ -58,6 +58,8 @@ export interface ExtensionEntry {
   fixed?: true
   /** Sie greift vor Lauf oder Aufgabe in Workflows ein (architecture/136): erklärt in `intercepts`. */
   intercepts?: true
+  /** Endungen ihrer Inhaltsarten, die eine frühere laufende schon zeigt (erweiterungen/24): „.count vergeben“. */
+  endingsTaken?: readonly string[]
 }
 
 /** Ob eine Erklärung `intercepts` eine Ebene nennt. */
@@ -104,6 +106,15 @@ export const isEnabled = (state: ExtensionState): boolean =>
 /** Ein Eintrag, der an ist und bei einer Fähigkeit hinter einer früheren steht, zeigt „steht zurück“. */
 export const withStandingBy = (entry: ExtensionEntry, standingBy: ReadonlyMap<string, unknown>): ExtensionEntry =>
   entry.state.kind === 'on' && standingBy.has(entry.id) ? { ...entry, state: { kind: 'standing-by' } } : entry
+
+/** Ein Eintrag, dessen Endungen eine frühere laufende schon belegt (`paneKindConflicts`), nennt sie (erweiterungen/24). */
+export function withEndingsTaken(
+  entry: ExtensionEntry,
+  conflicts: ReadonlyMap<string, readonly string[]>
+): ExtensionEntry {
+  const taken = entry.origin === 'core' ? undefined : conflicts.get(entry.id)
+  return taken ? { ...entry, endingsTaken: taken } : entry
+}
 
 /** Die Erweiterungen eines Orts, in der Reihenfolge der Liste: Schaltbare vor festen, dann nach Name. */
 export function ofOrigin(entries: readonly ExtensionEntry[], origin: ExtensionOrigin): ExtensionEntry[] {

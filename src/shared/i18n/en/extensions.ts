@@ -41,6 +41,7 @@ export const extensions: ExtensionMessages = {
   },
   crashNotice: (name: string) => `“${name}” crashed and was turned off`,
   panesClosed: (name: string) => `${name} is off: panes closed`,
+  endingsTaken: (endings: string) => `${endings} taken`,
   developer: {
     title: 'Development',
     mode: 'Developer mode',

@@ -4,6 +4,7 @@
  * `plugin-slots` legt nur die zusammen, die der Schalter der Liste laufen lässt (erweiterungen/08). Dienste mit einer
  * Regel statt einer Summe sind Fähigkeiten (erweiterungen/26, Store `capabilities`).
  */
+import type { Language } from '../../../shared/i18n'
 import type { SearchSource } from '../search/app-search'
 import type { PluginAreaCount } from './ribbon-counts'
 
@@ -13,8 +14,17 @@ import type { PluginAreaCount } from './ribbon-counts'
  */
 export interface PaneKindView {
   readonly load: () => Promise<{ default: object }>
-  /** Der Hinweis über dem Quelltext, wenn die Ansicht ihre Datei nicht darstellt; aus dem eigenen Katalog. */
-  readonly banner: (mode: 'invalidAtStart' | 'tooLarge') => string
+  /**
+   * Der Hinweis über dem Quelltext, wenn die Ansicht ihre Datei nicht darstellt; aus dem eigenen Katalog, mit der
+   * Sprache, in der er steht, wenn sie nicht die des Fensters sein muss (Nutzer-Erweiterungen, erweiterungen/24).
+   */
+  readonly banner: (mode: 'invalidAtStart' | 'tooLarge') => PaneBanner
+}
+
+/** Ein Hinweis einer Ansicht: Text und, bei Nutzer-Erweiterungen, seine Sprache (für `lang`). */
+export interface PaneBanner {
+  readonly text: string
+  readonly lang?: Language
 }
 
 /** Die Beiträge und Fähigkeiten einer Erweiterung (`id`), wie `slotsByPlugin` und `userSlotOf` sie liefern. */

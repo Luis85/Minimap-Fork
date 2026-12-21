@@ -59,7 +59,7 @@ describe('fileViewOf: wie die Vorschau eine Datei zeigt (infrastructure/27)', ()
 
   it('eine eigene Ansicht (Canvas) bearbeitet nie der Texteditor; ohne brauchbaren Stand der Quelltext mit Hinweis', () => {
     // Die Ansicht bringt ihre Erweiterung mit dem Hinweis aus ihrem Katalog (erweiterungen/08).
-    const ownView = { banner: (key: string) => `Hinweis ${key}` }
+    const ownView = { banner: (key: string) => ({ text: `Hinweis ${key}` }) }
     expect(view('Board.canvas', { ownView })).toMatchObject({
       editable: false,
       showCanvas: true,
@@ -67,7 +67,7 @@ describe('fileViewOf: wie die Vorschau eine Datei zeigt (infrastructure/27)', ()
     })
     expect(view('Board.canvas', { ownView, canvasMode: 'tooLarge' })).toMatchObject({
       showCanvas: false,
-      canvasBanner: 'Hinweis tooLarge'
+      canvasBanner: { text: 'Hinweis tooLarge' }
     })
     expect(view('Board.canvas')).toMatchObject({ isCanvas: false, editable: true })
   })

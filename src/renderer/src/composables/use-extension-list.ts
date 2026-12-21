@@ -6,22 +6,26 @@
  * `user-extensions`): gelesen, sobald die Liste erscheint; ihre Einstellungen speichert die API v1 nach dem Manifest.
  * Vertrauen erfragen und zurücknehmen geht an den Store `extension-trust` (erweiterungen/11), der abgesicherte Start
  * und „Normal neu starten“ an den Store `user-extensions` (erweiterungen/12). Eine, die bei einer Fähigkeit hinter
- * einer früheren steht, zeigt „steht zurück“ (erweiterungen/26, Store `capabilities`).
+ * einer früheren steht, zeigt „steht zurück“ (erweiterungen/26, Store `capabilities`); eine, deren Endungen eine
+ * frühere laufende schon zeigt, nennt sie („.count vergeben“, erweiterungen/24).
  */
 import { computed, type ComputedRef } from 'vue'
 import { corePlugins } from '../../../shared/plugins'
+import { paneKindConflicts } from '../../../shared/plugins/registry'
 import { nameIn } from '../../../shared/plugins/define'
 import { settingChange, type SettingKey, type SettingValue } from '../../../shared/settings'
 import { api } from '../app/api'
 import { coreEntries } from '../extensions/core-entries'
 import {
   EXTENSION_ORIGINS,
+  withEndingsTaken,
   withStandingBy,
   type ExtensionEntry,
   type ExtensionOrigin
 } from '../extensions/extension-view'
 import { useCapabilitiesStore } from '../stores/capabilities'
 import { useExtensionTrustStore } from '../stores/extension-trust'
+import { usePluginRegisterStore } from '../stores/plugin-register'
 import { usePluginFailuresStore } from '../stores/plugin-failures'
 import { useSettingsStore } from '../stores/settings'
 import { useUserExtensionsStore } from '../stores/user-extensions'
@@ -58,6 +62,9 @@ export function useExtensionList(): ExtensionList {
   const users = useUserExtensionsStore()
   const trusts = useExtensionTrustStore()
   const capabilities = useCapabilitiesStore()
+  const register = usePluginRegisterStore()
+  /** Wessen Endungen eine frühere laufende schon zeigt (erweiterungen/24: die frühere unter den laufenden gilt). */
+  const conflicts = computed(() => paneKindConflicts(register.plugins.filter(({ id }) => running.value.has(id))))
   void usePluginFailuresStore().load()
   void users.load()
   void users.loadMode()
@@ -67,7 +74,7 @@ export function useExtensionList(): ExtensionList {
       [
         ...coreEntries(corePlugins, states.value, settings.values, currentLanguage(), failures.value),
         ...users.entries(currentLanguage())
-      ].map((entry) => withStandingBy(entry, capabilities.standingBy))
+      ].map((entry) => withEndingsTaken(withStandingBy(entry, capabilities.standingBy), conflicts.value))
     ),
     origins: EXTENSION_ORIGINS,
     async toggle(id, on) {

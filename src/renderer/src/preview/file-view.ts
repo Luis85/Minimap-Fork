@@ -12,9 +12,11 @@ import {
   type FilePreview,
   type FileSaveResult
 } from '../../../shared/explorer'
+import type { PaneViewMode } from '../../../shared/extension-api/api'
 import type { Language, Messages } from '../../../shared/i18n'
 import type { ReaderSettings, SettingValue } from '../../../shared/settings'
 import { m } from '../composables/use-i18n'
+import type { PaneBanner } from '../frame/plugin-slots'
 import { visibleName } from '../terminal/mention'
 import { htmlModeOf } from './html-mode'
 import { lineCount } from './line-count'
@@ -80,9 +82,9 @@ export function shownText(editable: boolean, draft: string, preview: FilePreview
 
 /**
  * In welchem Stand die eigene Ansicht einer Inhaltsart ist (erweiterungen/08, etwa die Canvas): Ohne brauchbaren
- * Stand zeigt die Vorschau den Quelltext.
+ * Stand zeigt die Vorschau den Quelltext. Dieselben Stände melden Ansichten von Nutzer-Erweiterungen (erweiterungen/24).
  */
-export type ViewMode = 'loading' | 'edit' | 'readOnly' | 'invalidAtStart' | 'tooLarge' | 'unavailable'
+export type ViewMode = PaneViewMode
 
 /** Die eigene Ansicht (etwa die Canvas) hat einen brauchbaren Stand oder ist dabei, ihn zu laden. */
 export const isCanvasUsable = (mode: ViewMode): boolean => mode === 'loading' || mode === 'edit' || mode === 'readOnly'
@@ -189,7 +191,7 @@ interface FileViewInput {
    * Die eigene Ansicht der Inhaltsart (die Canvas), solange ihre Erweiterung läuft (`paneKinds`, erweiterungen/08),
    * mit dem Hinweis, wenn sie ihre Datei nicht darstellt; ohne `undefined`.
    */
-  ownView: { banner(key: 'invalidAtStart' | 'tooLarge'): string } | undefined
+  ownView: { banner(key: 'invalidAtStart' | 'tooLarge'): PaneBanner } | undefined
   notice: FileNotice | undefined
   /** Wie gelesenes Markdown aussieht (Einstellung `markdownReader`). */
   reader: ReaderSettings

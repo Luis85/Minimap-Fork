@@ -1,8 +1,8 @@
 /**
  * Die Naht für Teile von Nutzer-Erweiterungen im Store `plugin-slots` (erweiterungen/25, 26): Aus dem Manifest
- * (`manifestToPlugin`) entsteht je Erweiterung ein Teil in derselben Form wie beim Kern. Bis jetzt trägt er nur
- * Fähigkeiten (`capabilities` des Manifests); Beiträge zu den Behältern folgen mit erweiterungen/24, 28, 29 über
- * dieselbe Naht.
+ * (`manifestToPlugin`) entsteht je Erweiterung ein Teil in derselben Form wie beim Kern. Er trägt Fähigkeiten
+ * (`capabilities` des Manifests) und Inhaltsarten der Felder (`paneKinds`, erweiterungen/24, `./user-pane-kinds.ts`);
+ * weitere Beiträge zu den Behältern folgen mit erweiterungen/28, 29 über dieselbe Naht.
  *
  * Eine Fähigkeit steht da, bevor das Bündel lädt: als Stellvertreter, der beim ersten Gebrauch lädt (`load`) und jede
  * Antwort mit den Schemas der Fähigkeit prüft (`checkedImpl`). Antwort vor dem Laden ist dieselbe allgemeine Regel wie
@@ -19,6 +19,7 @@ import type { CapabilitySide, CapabilitySpec } from '../../../shared/capabilitie
 import { userMayOffer } from '../../../shared/capabilities/names'
 import type { UserPlugin } from '../../../shared/plugins/manifest-to-plugin'
 import { mergeSlots, type PluginPart } from '../frame/plugin-slots'
+import { userPaneKinds, type PaneKindHost } from './user-pane-kinds'
 
 /**
  * Lädt die Umsetzung der Fähigkeit `name` aus dem Bündel von `id`: so, wie das Bündel sie gibt, oder keine (lädt
@@ -87,14 +88,22 @@ export function userCapabilityStandIn<N extends RendererCapabilityName>(
   return standIn as ImplOf<N, 'renderer'>
 }
 
-/** Der Teil einer Nutzer-Erweiterung: leere Beiträge, je angebotener Renderer-Fähigkeit ihr Stellvertreter. */
+/**
+ * Der Teil einer Nutzer-Erweiterung: je angebotener Renderer-Fähigkeit ihr Stellvertreter, je Inhaltsart ihre Ansicht
+ * (mit `paneKinds`); sonst leere Beiträge.
+ */
 export const userSlotOf = (
   plugin: UserPlugin,
   load: CapabilityLoader,
-  using: { log: Log; reactivity: StandInReactivity; invalid: (id: string, name: string) => void }
+  using: {
+    log: Log
+    reactivity: StandInReactivity
+    invalid: (id: string, name: string) => void
+    paneKinds?: PaneKindHost
+  }
 ): PluginPart => ({
   id: plugin.id,
-  slots: mergeSlots([]),
+  slots: { ...mergeSlots([]), paneKinds: using.paneKinds ? userPaneKinds(plugin, using.paneKinds) : [] },
   capabilities: Object.fromEntries(
     rendererNames(plugin).map((name) => [
       name,

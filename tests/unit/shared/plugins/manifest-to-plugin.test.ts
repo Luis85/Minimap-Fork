@@ -11,7 +11,7 @@ import { describe, expect, it } from 'vitest'
 import { readManifest, type ExtensionManifest } from '@src/shared/extension-api/manifest'
 import { checkedPlugins, pluginProblem } from '@src/shared/plugins/define'
 import { manifestToPlugin, textIn } from '@src/shared/plugins/manifest-to-plugin'
-import { pagesOf, settingsOf, uiCommandsOf } from '@src/shared/plugins/registry'
+import { pagesOf, paneKindOf, settingsOf, uiCommandsOf } from '@src/shared/plugins/registry'
 
 /** Die gültigen Manifeste aus `fixtures/erweiterungen/manifeste/gueltig/`. */
 const FIXTURES: Readonly<Record<string, unknown>> = {
@@ -124,5 +124,14 @@ describe('Fähigkeiten im Beschreiber (erweiterungen/26)', () => {
     const core = { ...plugin, origin: 'core' as const, capabilities: ['gibt-es-nicht'] }
     expect(pluginProblem(core)).toBe(`plugin-capability:${plugin.id}:gibt-es-nicht`)
     expect(() => checkedPlugins([core])).toThrow('plugin-capability')
+  })
+})
+
+describe('Inhaltsarten im Beschreiber (erweiterungen/24)', () => {
+  it('vollständig: paneKinds mit ihren Endungen; die Datei gehört der Art im Namensraum der Erweiterung', () => {
+    const plugin = manifestToPlugin(fixture('vollstaendig.json'))
+    expect(plugin.paneKinds).toEqual({ zaehlung: { files: ['.count'] } })
+    expect(paneKindOf([plugin], 'a.count')).toEqual({ plugin: 'ticket-zaehler', kind: 'ticket-zaehler.zaehlung' })
+    expect(paneKindOf([plugin], 'a.md')).toBeUndefined()
   })
 })

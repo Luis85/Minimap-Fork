@@ -89,10 +89,14 @@ export const usePluginSlotsStore = defineStore('plugin-slots', () => {
     sessionOverviewItems: computed(() => slots.value.sessionOverviewItems),
     /**
      * Die eigene Ansicht für eine Datei (`paneKinds`, erweiterungen/08), solange ihre Erweiterung läuft; sonst
-     * `undefined`, das Feld zeigt sie als Text.
+     * `undefined`, das Feld zeigt sie als Text. Belegen zwei dieselbe Endung, gilt die frühere unter den laufenden
+     * (erweiterungen/24).
      */
     paneKindView(name: string): PaneKindView | undefined {
-      const kind = paneKindOf(register.plugins, name)?.kind
+      const kind = paneKindOf(
+        register.plugins.filter(({ id }) => running.value.has(id)),
+        name
+      )?.kind
       return slots.value.paneKinds.find(([one]) => one === kind)?.[1]
     }
   }

@@ -56,6 +56,8 @@ export const extensions = {
   crashNotice: (name: string) => `„${name}“ ist abgestürzt und wurde abgeschaltet`,
   /** Felder mit Dateien einer Inhaltsart der Erweiterung schlossen beim Abschalten (erweiterungen/08). */
   panesClosed: (name: string) => `${name} ist aus: Felder geschlossen`,
+  /** Eine frühere Nutzer-Erweiterung zeigt diese Endungen schon in ihrer Ansicht (erweiterungen/24). */
+  endingsTaken: (endings: string) => `${endings} vergeben`,
   developer: {
     title: 'Entwicklung',
     mode: 'Entwicklermodus',

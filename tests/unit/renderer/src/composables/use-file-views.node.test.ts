@@ -18,7 +18,7 @@ vi.mock('@src/renderer/src/composables/use-rendered-preview', () => ({
 }))
 
 // Die Canvas bringt ihre Erweiterung als Inhaltsart der Felder (erweiterungen/08): hier eine Ansicht zum Schein.
-const banner = (mode: string) => `Hinweis ${mode}`
+const banner = (mode: string) => ({ text: `Hinweis ${mode}` })
 beforeEach(() => {
   setActivePinia(createPinia())
   const view = { load: () => Promise.resolve({ default: {} }), banner }
@@ -87,7 +87,7 @@ describe('useFileViews (Zustand der Vorschau einer Datei)', () => {
     const canvas = setup('Board.canvas')
     canvas.views.canvasMode.value = 'tooLarge'
     expect(canvas.views.showCanvas.value).toBe(false)
-    expect(canvas.views.canvasBanner.value).toBe('Hinweis tooLarge')
+    expect(canvas.views.canvasBanner.value).toEqual({ text: 'Hinweis tooLarge' })
   })
 
   it('läuft die Canvas nicht, ist eine Canvas-Datei Text, den der Editor bearbeitet (erweiterungen/08)', () => {

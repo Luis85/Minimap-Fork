@@ -25,7 +25,7 @@ type PageResult =
  * Die Arten von Teilen des Bündels, die der Kern einzeln lädt (erweiterungen/26): ein Zugriff für alle statt einer je
  * Art. Spätere Behälter für Nutzer ergänzen hier ihre Art (erweiterungen/24, 28, 29).
  */
-type PartKind = 'capabilities'
+type PartKind = 'capabilities' | 'paneKinds'
 
 /** Ein Teil des Bündels: so, wie das Bündel ihn gibt (prüfen muss der Leser), mit dem Kontextobjekt. */
 type PartResult =
@@ -44,7 +44,10 @@ interface LazyExtension {
   run(name: string): Promise<RunResult>
   /** Lädt beim ersten Mal und gibt die Seite `name` aus `contributes.pages`. */
   page(name: string): Promise<PageResult>
-  /** Lädt beim ersten Mal und gibt den Teil `name` der Art `kind` (erweiterungen/26: eine Fähigkeit). */
+  /**
+   * Lädt beim ersten Mal und gibt den Teil `name` der Art `kind` (erweiterungen/26: eine Fähigkeit; erweiterungen/24:
+   * die Ansicht einer Inhaltsart).
+   */
   part(kind: PartKind, name: string): Promise<PartResult>
   /** Ob das Bündel schon geladen ist (für Tests und den Entwicklermodus). */
   readonly loaded: boolean
@@ -62,6 +65,7 @@ const moduleSchema = v.looseObject({
   contract: v.optional(v.array(v.looseObject({ name: v.string(), input: standard, output: standard }))),
   handlers: v.optional(v.record(v.string(), v.function())),
   capabilities: v.optional(v.record(v.string(), v.looseObject({}))),
+  paneKinds: v.optional(v.record(v.string(), v.unknown())),
   deactivate: v.optional(v.function())
 })
 
@@ -74,7 +78,19 @@ function moduleOf(loaded: unknown): ExtensionModule | undefined {
   return v.is(moduleSchema, value) ? (value as unknown as ExtensionModule) : undefined
 }
 
-export function lazyExtension(load: () => Promise<unknown>, api: ExtensionApi): LazyExtension {
+/**
+ * Was das Bündel über die Form hinaus bringen muss (erweiterungen/24): `missing` nennt, was fehlt (etwa die Ansicht
+ * einer Inhaltsart des Manifests); fehlt etwas, lädt das Bündel nicht (`load-failed`), auch für Befehle.
+ */
+interface LazyOptions {
+  readonly requires?: (module: ExtensionModule) => readonly string[]
+}
+
+export function lazyExtension(
+  load: () => Promise<unknown>,
+  api: ExtensionApi,
+  { requires }: LazyOptions = {}
+): LazyExtension {
   const owned: (() => void)[] = []
   let started: Promise<ExtensionModule | undefined> | undefined
   let module: ExtensionModule | undefined
@@ -96,6 +112,9 @@ export function lazyExtension(load: () => Promise<unknown>, api: ExtensionApi): 
     try {
       const found = moduleOf(await load())
       if (!found) return undefined
+      const missing = requires?.(found) ?? []
+      // Nur die Namen aus dem Manifest, keine Inhalte.
+      if (missing.length) return void api.logger.error(`Laden gescheitert: ${missing.join(', ')}`)
       await found.activate?.(context)
       module = found
       // Abgeschaltet, während `activate` lief: `dispose` kannte das Modul noch nicht.

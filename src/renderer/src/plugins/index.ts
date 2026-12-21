@@ -6,12 +6,11 @@
 import { corePlugins, type CorePlugins } from '../../../shared/plugins'
 import type { Plugin } from '../../../shared/plugins/define'
 import { inPluginOrder } from '../../../shared/plugins/parts-by-id'
-import { paneKindOf } from '../../../shared/plugins/registry'
+import { closePaneKindPanes, useClosingUserPanes } from '../composables/use-closing-pane-kinds'
 import { m } from '../composables/use-i18n'
 import { opensCommands, usePluginScopes } from '../composables/use-plugin-scopes'
 import { usePluginStates } from '../composables/use-plugin-states'
 import { useCapabilitiesStore } from '../stores/capabilities'
-import { useNoticesStore } from '../stores/notices'
 import { usePluginSlotsStore } from '../stores/plugin-slots'
 import { useViewStore } from '../stores/view'
 import { canvasRenderer } from './canvas'
@@ -46,12 +45,11 @@ const nameOf = (plugin: Plugin): string => plugin.title?.(m()) ?? plugin.id
  * im Setup der Umgebung zu rufen (`EnvironmentView.vue`), dort enden die Bereiche mit ihr. Die Bereiche folgen dem
  * Schalter der Liste (erweiterungen/07); geht eine Erweiterung aus, schließt ihre offene Seite oder Ansicht eines
  * Worktrees zum Raster, und Felder mit Dateien ihrer Inhaltsarten schließen mit einem Hinweis als Wort
- * (erweiterungen/08). Vorher hat jedes Fenster ihre Felder abgeschlossen (`useAnswerPluginLeaving`).
+ * (erweiterungen/08; bei Nutzer-Erweiterungen über das Register, erweiterungen/24). Vorher hat jedes Fenster ihre Felder abgeschlossen (`useAnswerPluginLeaving`).
  */
 export function pluginWindowCommands(): Readonly<Record<string, () => void>> {
   const { running } = usePluginStates()
   const view = useViewStore()
-  const notices = useNoticesStore()
   useAnswerPluginLeaving()
   const capabilities = useCapabilitiesStore()
   /**
@@ -66,11 +64,10 @@ export function pluginWindowCommands(): Readonly<Record<string, () => void>> {
   const closePages = (id: string): void => {
     const part = ordered.find(({ plugin }) => plugin.id === id)
     if (showsOwnView(part)) void view.navigate({ type: 'grid' })
-    const shows = (path: string): boolean => paneKindOf(corePlugins, path)?.plugin === id
-    if (!part || ![...view.filesInPanes].some(shows)) return
-    view.closeDeletedFiles(shows)
-    notices.showNotice(m().extensions.panesClosed(nameOf(part.plugin)))
+    if (part) closePaneKindPanes(corePlugins, id, nameOf(part.plugin))
   }
+  // Nutzer-Erweiterungen mit Inhaltsarten (erweiterungen/24): ihre Felder schließen über das Register.
+  useClosingUserPanes()
   const parts = ordered.map(({ plugin }) => ({ plugin, commands: opensCommands(plugin) }))
   return usePluginScopes(parts, { running: () => running.value, stopped: closePages }).commands
 }

@@ -22,6 +22,8 @@
  *
  * Fähigkeiten (erweiterungen/26): Je bereiter Erweiterung steht ihr Teil im Store `plugin-slots` (`userParts`, Naht
  * `userSlotOf`), mit Stellvertretern für ihre Renderer-Fähigkeiten; das Bündel lädt erst beim ersten Gebrauch.
+ * Ebenso ihre Inhaltsarten der Felder (erweiterungen/24): Das Bündel lädt beim ersten Öffnen einer passenden Datei;
+ * fehlt ihm die Ansicht einer Art des Manifests, lädt es nicht (`load-failed`), und das Feld zeigt Text.
  */
 import * as pinia from 'pinia'
 import { defineStore } from 'pinia'
@@ -38,14 +40,17 @@ import type { SettingValue } from '../../../shared/extension-api/api'
 import { createExtensionApi } from '../../../shared/extension-api/client'
 import { extensionUrl, SHARED_KEY, type SharedModule } from '../../../shared/extension-api/hosting'
 import { lazyExtension } from '../../../shared/extension-api/lazy'
+import { bundledPaneKind, missingPaneKinds } from '../../../shared/extension-api/pane-kinds'
 import { corePlugins } from '../../../shared/plugins'
 import { api } from '../app/api'
 import { ownInterval } from '../composables/use-dom-event'
 import { currentLanguage, m } from '../composables/use-i18n'
+import { extensionPaneShell } from '../composables/use-pane-kind-view'
 import { reportError } from '../errors/report-error'
 import { loadBundle } from '../extensions/load-bundle'
 import { localized, type ExtensionEntry } from '../extensions/extension-view'
 import { nameOf, readUserExtensions, userEntries, type LoadedExtension } from '../extensions/user-entries'
+import type { PaneKindHost } from '../extensions/user-pane-kinds'
 import { userSlotOf, type StandInReactivity } from '../extensions/user-slots'
 import { useEnvironmentStore } from './environment'
 import { useNoticesStore } from './notices'
@@ -222,15 +227,16 @@ export const useUserExtensionsStore = defineStore('user-extensions', () => {
   /** Die Erweiterung mit ihrem Bündel, beim ersten Gebrauch angelegt; ohne Renderer-Teil oder nicht laufend keine. */
   function startedOf(id: string): Started | undefined {
     const found = shown.value.find((one) => one.id === id)
-    const renderer = found?.manifest?.renderer
-    if (!found || !renderer || !running.value.has(id)) return undefined
+    const manifest = found?.manifest
+    const renderer = manifest?.renderer
+    if (!found || !manifest || !renderer || !running.value.has(id)) return undefined
     let one = started.get(id)
     if (!one) {
       const made = apiOf(found)
       const count = reloads.get(id)
       const url = `${extensionUrl(id, renderer, found.scope)}${count ? `?reload=${count}` : ''}`
       const load = () => (provideSharedModules(), loadBundle(url))
-      const extension = lazyExtension(load, made.api)
+      const extension = lazyExtension(load, made.api, { requires: (module) => missingPaneKinds(manifest, module) })
       one = { extension, dispose: () => (extension.dispose(), made.dispose()) }
       started.set(id, one)
     }
@@ -252,9 +258,20 @@ export const useUserExtensionsStore = defineStore('user-extensions', () => {
     if ('reason' in found && found.reason === 'unknown-part') invalid(id, name)
     return 'reason' in found ? undefined : found.impl
   }
+  /** Die Ansicht einer Inhaltsart, beim ersten Öffnen einer passenden Datei; lädt das Bündel nicht, keine. */
+  const paneKinds: PaneKindHost = {
+    async load(id, art) {
+      const found = await withStarted(id, (extension) => extension.part('paneKinds', art))
+      if ('reason' in found) return undefined
+      const view = bundledPaneKind(found.impl)
+      return view && { ...view, context: found.context }
+    },
+    wrap: extensionPaneShell,
+    language: currentLanguage
+  }
   const slots = usePluginSlotsStore()
   const partOf = (plugin: UserPlugin) => {
-    const part = parts.get(plugin.id) ?? userSlotOf(plugin, loadCapability, { log, reactivity, invalid })
+    const part = parts.get(plugin.id) ?? userSlotOf(plugin, loadCapability, { log, reactivity, invalid, paneKinds })
     parts.set(plugin.id, part)
     return part
   }
