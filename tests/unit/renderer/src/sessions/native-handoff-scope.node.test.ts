@@ -68,6 +68,24 @@ describe('Übergabe im Gespräch: wählbare Ergebnisse und Belege', () => {
     const table = items.find((item) => item.key === 'd-1')
     expect(table?.sources.map((source) => source.sourceId)).toEqual(data.pilot.sources.map((source) => source.sourceId))
   })
+
+  it('trägt Quelle, Revision und Ort eines Mediums in die Übergabe', () => {
+    const page = row({
+      blockId: 'm-1',
+      type: 'media',
+      alt: 'Seite 3 des Berichts',
+      title: 'Bericht',
+      kind: 'pdf-page',
+      source: { label: 'Jahresbericht', revision: 'v2', path: 'docs/bericht.pdf' },
+      excerpt: { page: 3, pageCount: 12 }
+    })
+    const items = scopeCandidates([page], words, 'de')
+    expect(items[0]?.sources).toEqual([
+      { sourceId: 'docs/bericht.pdf', label: 'Jahresbericht', revision: 'v2', location: 'docs/bericht.pdf · Seite 3 von 12' }
+    ])
+    const text = scopeText(items, ['m-1'], words)
+    expect(text).toContain('Quelle: Jahresbericht · Revision v2 · docs/bericht.pdf · Seite 3 von 12')
+  })
 })
 
 describe('Übergabe im Gespräch: Text und Prüfung', () => {

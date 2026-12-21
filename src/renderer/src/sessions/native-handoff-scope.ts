@@ -10,6 +10,7 @@ import type { NativeBlock } from '../../../shared/sessions/native-blocks'
 import type { NativeRow } from './native-timeline'
 import { blockText } from './native-block-view'
 import { assignment, assignmentWord, cellText, evidenceQuote } from './native-data-view'
+import { excerptText, type MediaBlock } from './native-media-view'
 
 /** Ein Datenblock des Verlaufs: der Datensatz mit Hülle (Block-ID, Fassung, Textalternative). */
 type DataBlock = Extract<NativeBlock, { type: 'data' }>
@@ -88,6 +89,14 @@ function dataItems(id: string, block: DataBlock, words: Words, locale: string): 
   return [table, ...rows]
 }
 
+/** Die Quelle eines Mediums: Beschriftung, Version und Ort mit Seite oder Zeitabschnitt des Auszugs. */
+function mediaSource(block: MediaBlock, words: Words): ScopeSource {
+  const { label, revision, path, address } = block.source
+  const place = path ?? address
+  const location = [place, excerptText(block, words.blocks.media)].filter(Boolean).join(' · ')
+  return { sourceId: place ?? label, label, revision, ...(location && { location }) }
+}
+
 function blockItems(id: string, block: NativeBlock, words: Words, locale: string): ScopeItem[] {
   switch (block.type) {
     case 'data':
@@ -105,6 +114,7 @@ function blockItems(id: string, block: NativeBlock, words: Words, locale: string
       break
   }
   const text = blockText(block)
+  const sources = block.type === 'media' ? [mediaSource(block, words)] : []
   const reference = block.type === 'interaction' ? [`${block.interactionId} · ${block.interactionVersion}`] : []
   return [
     {
@@ -115,7 +125,7 @@ function blockItems(id: string, block: NativeBlock, words: Words, locale: string
       evidence: false,
       label: firstLine(block.type === 'interaction' ? block.alt : text),
       text: [text, ...reference].join('\n'),
-      sources: []
+      sources
     }
   ]
 }
