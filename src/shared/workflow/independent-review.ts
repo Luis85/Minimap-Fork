@@ -1,7 +1,9 @@
 import * as v from 'valibot'
 import { MAX_PROMPT } from '../contract/values'
-import type { Language } from '../i18n'
+import { LANGUAGES } from '../i18n'
+import { textLimit } from '../prompts/catalogue'
 import { catalogueTexts } from '../prompts/text-of'
+import { PROMPT_TEXT_SPECS } from '../prompts/texts/ids'
 import { identifier, nativeSessionId } from '../sessions/native-values'
 import { latestReviewVerdict, type ReviewVerdict } from './review-verdict'
 import type { Ticket } from './model'
@@ -44,15 +46,13 @@ export function independentAdopted(ticket: Pick<Ticket, 'comments'>, { date, ver
 }
 
 /**
- * Der Auftrag an die unabhängige Review, je Sprache die Vorgabe aus dem Katalog der Prompttexte
- * (`review.independent`, mit dem Baustein `block.untrusted`; cli-aufrufe/22). Die Urteilswörter bleiben deutsch und
- * gesperrt: `latestReviewVerdict` liest nur sie.
+ * Der längste Auftrag an die unabhängige Review (`review.independent` im Katalog der Prompttexte, cli-aufrufe/16): die
+ * Grenze eines überschriebenen Texts und der eingesetzte Baustein `block.untrusted`, der gesperrt ist. Die
+ * Urteilswörter bleiben deutsch und gesperrt: `latestReviewVerdict` liest nur sie.
  */
-export const independentReviewTasks: Record<Language, string> = {
-  de: catalogueTexts('de')('review.independent'),
-  en: catalogueTexts('en')('review.independent')
-}
+const longestTask =
+  textLimit(PROMPT_TEXT_SPECS['review.independent']) +
+  Math.max(...LANGUAGES.map((language) => catalogueTexts(language)('block.untrusted').length))
 
 /** Der Platz für das Material: Auftrag, Zeilenumbruch und Umschlag (`revision`, leere `sources`) gehen ab. */
-export const independentMaterialBudget =
-  MAX_PROMPT - Math.max(...Object.values(independentReviewTasks).map((task) => task.length)) - 256
+export const independentMaterialBudget = MAX_PROMPT - longestTask - 256
