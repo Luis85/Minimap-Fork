@@ -6,7 +6,8 @@
  * Eine `--bg`-Session behält ihre Start-Optionen (Spike design-studio/06): Vor jedem Wecken (`--bg --resume`,
  * `claude attach`) schreibt die App darum nur den Inhalt dieser Datei neu, mit neuem Token, und widerruft den alten
  * Grant. Ist die Umgebung inzwischen aus oder fehlt die Pipe, steht in der Datei kein Server: Die Session läuft ohne
- * Werkzeug weiter. Die Datei einer gebundenen Session wird nie gelöscht, denn ohne sie endet die Session beim Wecken.
+ * Werkzeug weiter. Die Datei einer gebundenen Session wird nie gelöscht, denn ohne sie endet die Session beim Wecken;
+ * auch nach einem abgebrochenen Start bleibt sie, ohne Server (`NO_MCP_SERVERS`).
  * Welche Session welche Datei hat, steht in `interaction-sessions.json` (übersteht einen Neustart der App).
  *
  * Keine Konfiguration von Claude Code ändert sich (ADR 0028): nur eigene Dateien in den App-Daten. Terminal-Sessions
@@ -17,6 +18,7 @@ import { randomUUID } from 'node:crypto'
 import * as v from 'valibot'
 import type { AbsolutePath, SessionId } from '../../shared/brands'
 import { interactionsMcpConfig, interactionsMcpServers } from '../../shared/interactions/mcp'
+import { NO_MCP_SERVERS } from '../../shared/mcp/server-switch'
 import { APP_FILES, type AppData } from '../ports/app-data'
 import type { InteractionSessions, InteractionSessionStart } from '../ports/interaction-launch'
 import type { Logger } from '../ports/logger'
@@ -47,9 +49,6 @@ interface SessionToolParts {
   swept: Promise<void>
   log: Pick<Logger, 'error'>
 }
-
-/** Kein Server: So startet eine Session ohne Werkzeug, statt an einer fehlenden Datei zu enden. */
-const NO_SERVER = `${JSON.stringify({ mcpServers: {} }, null, 2)}\n`
 
 export function createInteractionSessionTool(parts: SessionToolParts): InteractionSessions {
   const { host, gateway, appData, log } = parts
@@ -86,7 +85,7 @@ export function createInteractionSessionTool(parts: SessionToolParts): Interacti
     const server = host.server
     const environmentId = server && parts.environmentOf(entry.cwd)
     const listener = environmentId && parts.enabled(environmentId) ? await parts.listen() : undefined
-    if (!server || !environmentId || !listener) return written(entry.key, NO_SERVER)
+    if (!server || !environmentId || !listener) return written(entry.key, NO_MCP_SERVERS)
     const { token, grant } = gateway.issue({
       environmentId,
       root: entry.cwd,
@@ -135,9 +134,11 @@ export function createInteractionSessionTool(parts: SessionToolParts): Interacti
           gateway.bind(grantId, session)
           remember(session, entry)
         },
+        // Ein Start, der als gescheitert gilt, kann trotzdem laufen (unklarer Start, `claude agents` nennt ihn nicht):
+        // Die Datei bleibt, nur ohne Server, sonst endet die Session beim Wecken an ihrem `--mcp-config` (R1).
         cancel() {
           release(entry.key)
-          void host.removeConfig(entry.key)
+          void written(entry.key, NO_MCP_SERVERS)
         }
       }
     },

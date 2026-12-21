@@ -13,6 +13,12 @@
 
 export const MCP_SERVER_SWITCH = '--minimap-mcp-server'
 
+/**
+ * Der Inhalt einer Datei für `--mcp-config` ohne Server. Eine Session aus `claude --bg` behält den Pfad der Datei in
+ * ihren Startoptionen und endet beim Wecken, wenn die Datei fehlt; so läuft sie ohne Werkzeug weiter (Q96).
+ */
+export const NO_MCP_SERVERS = `${JSON.stringify({ mcpServers: {} }, null, 2)}\n`
+
 const MCP_SERVER_KINDS = ['studio', 'extensions', 'interactions', 'work-contexts'] as const
 export type McpServerKind = (typeof MCP_SERVER_KINDS)[number]
 
