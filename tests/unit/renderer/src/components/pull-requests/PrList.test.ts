@@ -6,6 +6,8 @@ import PrList from '@src/renderer/src/components/pull-requests/PrList.vue'
 import { usePullRequestsStore } from '@src/renderer/src/stores/pull-requests'
 import PrIntegration from '@src/renderer/src/components/pull-requests/PrIntegration.vue'
 
+import PullRequestQueue from '@src/renderer/src/components/workflow/PullRequestQueue.vue'
+import { useViewStore } from '@src/renderer/src/stores/view'
 import { fakeApi } from '@tests/unit/api-module'
 import { contract } from '@src/shared/contract'
 const calls = { change: vi.fn() }
@@ -111,6 +113,25 @@ describe('PR-Liste', () => {
     expect(wrapper.findAll('button.grip')).toHaveLength(3)
     await wrapper.get('select[aria-label="Sortierung"]').setValue('name')
     expect(wrapper.findAll('button.grip')).toHaveLength(0)
+    expect(calls.change).not.toHaveBeenCalled()
+    wrapper.unmount()
+  })
+  it('zählt nur offene Prüffälle und führt unabhängig von der Ticketprüfung zur gefilterten PR-Liste', async () => {
+    const { store, pinia } = await prepare()
+    const first = { ...item('a'), stage: 'in-review' as const }
+    const snapshot = { ...store.snapshot!, items: [first, { ...first, id: 'b', closed: true }, item('c')] }
+    fakeApi().answer(contract.pullRequests.list, () => ({ value: snapshot }))
+    store.query = 'anderer Titel'
+    store.includeClosed = true
+    const wrapper = mount(PullRequestQueue, { global: { plugins: [pinia] } })
+    await flushPromises()
+    expect(wrapper.text()).toContain('Review (1)')
+    await wrapper.get('button').trigger('click')
+    await flushPromises()
+    expect(useViewStore().view.kind).toBe('pullRequests')
+    expect(store.filter).toBe('review')
+    expect(store.query).toBe('')
+    expect(store.includeClosed).toBe(false)
     expect(calls.change).not.toHaveBeenCalled()
     wrapper.unmount()
   })
