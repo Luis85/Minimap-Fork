@@ -3,6 +3,12 @@ import type { AutopilotMessages } from '../de/autopilot'
 export const autopilot: AutopilotMessages = {
   name: 'Autopilot',
   pr: {
+    headless: 'Headless autopilot is running',
+    reviewLimit: 'Review limit reached',
+    expired: 'Start window expired',
+    parallel: 'Maximum concurrent starts',
+    startMinutes: 'Start window in minutes',
+    unlinked: 'Session started, check the assignment',
     preview: 'Check eligibility',
     single: 'Start ticket',
     start: 'Start selection',

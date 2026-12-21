@@ -30,6 +30,14 @@ export function prAutomation(parts: PrParts) {
     return {
       binding: { id, contextId, branch, head: head.value.trim() },
       paths: pr.tickets,
+      async link(session: string) {
+        const latest = await prs.list(root)
+        if ('reason' in latest) return false
+        const currentPr = latest.value.items.find((p) => p.id === id)
+        if (!currentPr || currentPr.contextId !== contextId || currentPr.branch !== branch) return false
+        const linked = await prs.change(root, latest.value.revision, { kind: 'link-session', id, session })
+        return 'value' in linked && !!linked.value.items.find((p) => p.id === id)?.sessions?.includes(session)
+      },
       async verify(path: string, hash: string) {
         const entry = relativePath(path)
         if (!entry) return false
