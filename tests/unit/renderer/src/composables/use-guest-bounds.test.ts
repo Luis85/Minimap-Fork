@@ -116,3 +116,77 @@ describe('useGuestBounds beim Rollen', () => {
     expect(send.mock.calls.length).toBe(calls)
   })
 })
+
+/** Die Fläche in einem Vorfahren, der rollt (`overflow: auto`) und dessen Innenfläche `inner` ist. */
+function mountClipped(inner: { x: number; y: number; width: number; height: number }) {
+  const send = vi.fn()
+  let generation = 0
+  vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(function (this: HTMLElement) {
+    return (this.classList.contains('scroller') ? { ...inner } : { ...box }) as DOMRect
+  })
+  const Probe = defineComponent({
+    setup() {
+      const surface = useTemplateRef<HTMLElement>('surface')
+      useGuestBounds(
+        surface,
+        () => 't1',
+        () => true,
+        () => ++generation,
+        () => undefined,
+        send
+      )
+      return () => h('div', { class: 'scroller', style: 'overflow: auto' }, [h('div', { ref: 'surface' })])
+    }
+  })
+  const scroller = document.createElement('div')
+  document.body.append(scroller)
+  Object.defineProperty(HTMLElement.prototype, 'clientWidth', { configurable: true, get: () => inner.width })
+  Object.defineProperty(HTMLElement.prototype, 'clientHeight', { configurable: true, get: () => inner.height })
+  const wrapper = mount(Probe, { attachTo: scroller })
+  return { wrapper, send, reports: () => send.mock.calls.map(([report]) => report) }
+}
+
+describe('useGuestBounds schneidet auf den sichtbaren Teil zu', () => {
+  afterEach(() => {
+    Reflect.deleteProperty(HTMLElement.prototype, 'clientWidth')
+    Reflect.deleteProperty(HTMLElement.prototype, 'clientHeight')
+  })
+
+  it('meldet ohne Ausschnitt, solange die Fläche ganz im rollenden Vorfahren liegt', async () => {
+    const { reports } = mountClipped({ x: 0, y: 100, width: 800, height: 500 })
+    await nextTick()
+    expect(reports().at(-1)).toEqual({ tabId: 't1', generation: 1, rect: { x: 10, y: 200, width: 300, height: 240 } })
+  })
+
+  it('meldet den sichtbaren Teil als Ausschnitt, wenn die Fläche unter den oberen Rand rollt; das Rechteck bleibt ganz', async () => {
+    const { wrapper, reports } = mountClipped({ x: 0, y: 100, width: 800, height: 500 })
+    await nextTick()
+    box = { ...box, y: 40 }
+    wrapper.element.dispatchEvent(new Event('scroll'))
+    frame()
+    expect(reports().at(-1)).toMatchObject({
+      rect: { x: 10, y: 40, width: 300, height: 240 },
+      clip: { x: 10, y: 100, width: 300, height: 180 }
+    })
+  })
+
+  it('schneidet auch am unteren Rand des Fensters ab', async () => {
+    box = { ...box, y: window.innerHeight - 100 }
+    const { reports } = mountClipped({ x: 0, y: 0, width: 2000, height: 2000 })
+    await nextTick()
+    expect(reports().at(-1)?.clip).toEqual({ x: 10, y: window.innerHeight - 100, width: 300, height: 100 })
+  })
+
+  it('verbirgt den Gast, wenn nichts von der Fläche sichtbar ist, und zeigt ihn beim Zurückrollen wieder', async () => {
+    const { wrapper, reports } = mountClipped({ x: 0, y: 100, width: 800, height: 500 })
+    await nextTick()
+    box = { ...box, y: -300 }
+    wrapper.element.dispatchEvent(new Event('scroll'))
+    frame()
+    expect(reports().at(-1)).toEqual({ tabId: 't1', generation: 2, shown: false })
+    box = { ...box, y: 200 }
+    wrapper.element.dispatchEvent(new Event('scroll'))
+    frame()
+    expect(reports().at(-1)).toEqual({ tabId: 't1', generation: 3, rect: { x: 10, y: 200, width: 300, height: 240 } })
+  })
+})

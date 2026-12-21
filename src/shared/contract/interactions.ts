@@ -157,10 +157,10 @@ export const interactions = {
     ]),
     out: v.union([item, refused])
   }),
-  /** Die Fläche des Gastes in CSS-Pixeln des Fensters; verborgen mit `shown: false`. */
+  /** Die Fläche des Gastes in CSS-Pixeln des Fensters, `clip` ihr sichtbarer Teil; verborgen mit `shown: false`. */
   reportBounds: message('interactions.report-bounds', {
     in: v.union([
-      v.object({ interactionId: interactionIdSchema, generation, rect }),
+      v.object({ interactionId: interactionIdSchema, generation, rect, clip: v.exactOptional(rect) }),
       v.object({ interactionId: interactionIdSchema, generation, shown: v.literal(false) })
     ]),
     reads: true

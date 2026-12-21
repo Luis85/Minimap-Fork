@@ -4,7 +4,7 @@
  * baut sich in fester Reihenfolge ab. Was mehrere Gäste betrifft (Tabs eines
  * Fensters, Partitionen), entscheidet `browser-host.ts`.
  */
-import { WebContentsView, type BrowserWindow, type Session, type WebContents } from 'electron'
+import { View, WebContentsView, type BrowserWindow, type Session, type WebContents } from 'electron'
 import type { BrowserHostEvent, BrowserReason, NodeRef, TabId, ViewportSize } from '../../../shared/browser'
 import type { ElementAnchor, ElementCandidate, PageRect } from '../../../shared/browser-marking'
 import type { Refused } from '../../../shared/file-problem'
@@ -21,7 +21,7 @@ import type {
   Geometry
 } from '../../ports/browser-host'
 import { CAPTURE_LIMIT_MS, CDP_LIMIT_MS, createCdpGate, isRefused } from './guest-cdp'
-import { isNewerGeometry, placementOf, resizedMetrics, shownPart, type DeviceMetrics } from './guest-geometry'
+import { clippedPlacement, isNewerGeometry, resizedMetrics, shownPart, type DeviceMetrics } from './guest-geometry'
 import { createCapture, type KeptImage } from './guest-capture'
 import { createPress } from './guest-press'
 import { createGuestControl } from './guest-control'
@@ -95,6 +95,9 @@ export function createGuest(options: GuestOptions): Guest {
     }
   })
   const contents = view.webContents
+  // Der Container schneidet die View auf den sichtbaren Teil der Fläche zu (`clippedPlacement`); er steht im Fenster.
+  const box = new View()
+  box.addChildView(view)
   const history = contents.navigationHistory
   const id = contents.id
   const gate = createCdpGate()
@@ -242,16 +245,18 @@ export function createGuest(options: GuestOptions): Guest {
     const window = options.windowOf(owner)
     if (!window || !placement) return
     if (!('rect' in placement)) {
-      if (placed) window.contentView.removeChildView(view)
+      if (placed) window.contentView.removeChildView(box)
       placed = false
       return
     }
-    const placing = placementOf(placement.rect, window.webContents.getZoomFactor(), placement.layout)
-    view.setBounds(placing.bounds)
-    viewSize = { width: placing.bounds.width, height: placing.bounds.height }
+    const { rect, layout, clip } = placement
+    const placing = clippedPlacement(rect, window.webContents.getZoomFactor(), layout, clip)
+    box.setBounds(placing.frame)
+    view.setBounds(placing.inner)
+    viewSize = { width: placing.inner.width, height: placing.inner.height }
     metrics = resized ? resizedMetrics(resized, viewSize) : placing.metrics
     emulate()
-    if (!placed) window.contentView.addChildView(view)
+    if (!placed) window.contentView.addChildView(box)
     placed = true
   }
 
@@ -417,7 +422,7 @@ export function createGuest(options: GuestOptions): Guest {
     }
     try {
       const window = options.windowOf(owner)
-      if (placed && window) window.contentView.removeChildView(view)
+      if (placed && window) window.contentView.removeChildView(box)
     } catch {
       // Das Fenster endet gerade: Der Gast wird trotzdem geschlossen.
     }
