@@ -49,7 +49,7 @@ const formats = (date: string) =>
 
 /**
  * Der Auftrag an die unabhängige Review. Er geht an `claude` und steht darum wie
- * `reviewTasks` (prompt.ts) je Sprache hier, nicht im Katalog der Oberfläche.
+ * `reviewTasks` (session-tasks.ts) je Sprache hier, nicht im Katalog der Oberfläche.
  * Die Urteilswörter bleiben deutsch: `latestReviewVerdict` liest nur sie.
  */
 export const independentReviewTasks: Record<Language, string> = {

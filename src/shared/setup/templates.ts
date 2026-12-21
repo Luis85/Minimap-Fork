@@ -13,6 +13,7 @@
  * Aktualisierung vergleicht damit (`templateVersion` in `setup.json`).
  */
 import { LANGUAGES, type Language } from '../i18n'
+import { substitute } from '../template-variables/substitute'
 import { setupTemplateIds, type SetupTemplateId } from './model'
 
 interface BuiltinTemplate {
@@ -57,12 +58,12 @@ interface SetupPlaceholders {
 
 /** Setzt `{{project}}` und `{{tickets}}` ein; andere `{{…}}` bleiben stehen. */
 export function fillPlaceholders(text: string, values: SetupPlaceholders): string {
-  return text.replace(/\{\{(project|tickets)\}\}/g, (_match, name: keyof SetupPlaceholders) => values[name])
+  return substitute(text, 'setup', { setup: values }).text
 }
 
 /** Setzt den Minimap-Abschnitt für `{{section}}` ein (samt Zeilenende danach). */
 export const fillSection = (text: string, section: string): string =>
-  text.replace(/\{\{section\}\}\r?\n?/g, () => section)
+  substitute(text, 'setup-agents', { setup: { project: '', tickets: '', section } }).text
 
 /** Der Name einer Benutzervorlage im Ordner `setup-templates/` des Benutzerdatenordners. */
 export const userTemplateFile = (id: SetupTemplateId, language?: Language): string =>
