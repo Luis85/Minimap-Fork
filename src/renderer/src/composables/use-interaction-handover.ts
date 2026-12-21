@@ -66,6 +66,7 @@ export function useInteractionHandover(item: () => FrameItem) {
       if (!shown) return
       const result = await store.confirm({
         interactionId: item().interactionId,
+        version: item().version,
         agent: shown.recipient.agent,
         carry: carry.value,
         expected: shown.revision,

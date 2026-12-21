@@ -9,11 +9,11 @@
  *   Katalog; die Option wählt der Rahmen (`answer: 'frame'`), denn ein Prototyp spricht `minimap.select` nicht. Der Inhalt nennt weder Dateien (`files`) noch Netzaufrufe (`network`): Rechte und Prüfzugänge entstehen
  *   an der neuen Interaktion neu, nie aus der Kopie.
  */
-import { readCustomPage, type CustomPage } from './custom-page'
+import { readCustomPage, STUDIO_IMPORTS_FOLDER, type CustomPage } from './custom-page'
 import type { Content } from './interaction'
 
 /** Der Ordner der Kopien im Projekt, neben `prototypes/` (eingecheckt wie die übrige Ablage, Q16). */
-export const STUDIO_IMPORTS_FOLDER = '.minimap/studio/imports'
+export { STUDIO_IMPORTS_FOLDER }
 
 /**
  * Warum der Austausch nicht ging:
@@ -65,8 +65,9 @@ interface StandFile {
 const OFFER_OPTIONS = ['adopt', 'discard'] as const
 
 /**
- * Der Inhalt der neuen Interaktion: Liegt die Datei in einem Ordner, den ein Paket nennen darf (keine Punktordner),
- * friert die Veröffentlichung diesen Ordner ein; sonst geht die Seite allein als Inline-HTML (`html`, höchstens
+ * Der Inhalt der neuen Interaktion: Liegt die Datei in einem Ordner, den ein Paket nennen darf (keine Punktordner;
+ * eine Kopie unter `STUDIO_IMPORTS_FOLDER` darf es, die Seite legt die App an), friert die Veröffentlichung diesen
+ * Ordner ein; sonst geht die Seite allein als Inline-HTML (`html`, höchstens
  * 256 KB), etwa ein Clickdummy unter `.scratch/`. `undefined`, wenn beides nicht geht; ohne `html` nur das Paket.
  */
 export function offerContentOf(stand: StandFile, html: string | undefined, words: OfferWords): Content | undefined {

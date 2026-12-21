@@ -22,12 +22,16 @@ const board = useLinkBoard()
 interface Target {
   kind: DocumentKind
   path: string
+  /** Bei einer Konfiguration das Mitglied, das die Übernahme setzt (Ticket 38). */
+  pointer?: string
   link?: LinkTarget
 }
 
 const targets = computed<Target[]>(() => {
   const document = props.frame.document
-  const declared: Target[] = document ? [{ kind: document.kind ?? 'spec', path: document.path }] : []
+  const declared: Target[] = document
+    ? [{ kind: document.kind ?? 'spec', path: document.path, ...(document.pointer && { pointer: document.pointer }) }]
+    : []
   const linked = linksOfItem(props.item, links.manual[props.item.interactionId], board.value).flatMap(({ target }) =>
     target.kind === 'ticket' && !declared.some((one) => one.path === target.path)
       ? [{ kind: 'ticket' as const, path: target.path, link: target }]
@@ -44,6 +48,7 @@ const targets = computed<Target[]>(() => {
     :item="item"
     :kind="target.kind"
     :path="target.path"
+    :pointer="target.pointer"
     :link="target.link"
   />
 </template>

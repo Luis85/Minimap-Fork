@@ -92,6 +92,8 @@ export const interactions = {
   sent: 'Gesendet',
   notSent: 'Nicht gesendet',
   outdated: 'Veraltet',
+  /** Eine Grenze der Frage ist erreicht, etwa die Zahl der Markierungen (Ticket 18). */
+  limitReached: 'Höchstzahl erreicht',
   /** Nicht gesendet, mit dem Grund als Wort. */
   notSentBecause: (reason: string) => `Nicht gesendet · ${reason}`,
   /** „Gehe zu“: die nächste ausstehende Entscheidung (Ticket 07). */
@@ -209,6 +211,9 @@ export const interactions = {
   composeData: {
     openSource: 'Stelle öffnen',
     notFound: 'Datei nicht in der Umgebung',
+    /** Beleg und Quelle nennen verschiedene Revisionen: die Datei von heute, ohne die alte Zeile. */
+    openCurrent: 'Heutigen Stand öffnen',
+    openFailed: 'Stelle nicht geöffnet',
     comment: 'Kommentieren',
     commentLabel: (row: string) => `Kommentar zu ${row}`,
     sendComment: 'Kommentar senden',

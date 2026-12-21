@@ -63,6 +63,23 @@ describe('interactionPackages: Entwürfe', () => {
     ])
   })
 
+  // Review B6: Eine Kopie des Studios liegt im Punktordner `.minimap/studio/imports/<Prototyp>/`; der Entwurf nimmt
+  // sie mit Skript und Stil wie jedes andere Paket.
+  it('nimmt eine Studio-Kopie im Punktordner mit allen Dateien', async () => {
+    const folder = join(workdir, '.minimap', 'studio', 'imports', 'pr-x')
+    await mkdir(folder, { recursive: true })
+    await writeFile(
+      join(folder, 'index.html'),
+      '<script src="app.js"></script><link rel="stylesheet" href="style.css">'
+    )
+    await writeFile(join(folder, 'app.js'), 'document.body.dataset.ok = "1"')
+    await writeFile(join(folder, 'style.css'), 'body { color: red }')
+    const packagePath = '.minimap/studio/imports/pr-x'
+    const draft = ok(await interactionPackages(appData).stage({ workdir, entry: index, packagePath }))
+    expect([...draft.files.keys()].toSorted()).toEqual(['app.js', 'index.html', 'style.css'])
+    expect(draft.skipped).toEqual([])
+  })
+
   it('weist ein Paket außerhalb des Arbeitsordners und ein fehlendes ab', async () => {
     await mkdir(join(base, 'draussen'))
     await symlink(join(base, 'draussen'), join(workdir, 'ausbruch'), 'junction')

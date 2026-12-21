@@ -7,18 +7,21 @@ import type { WindowConnection } from '@src/main/ports/connection'
 import { absolutePath } from '@src/shared/brands'
 import { interactionArchitecture } from '@src/shared/contract/interaction-architecture'
 import type { Interaction } from '@src/shared/interactions/interaction'
+import { refuse } from '@src/shared/interactions/reasons'
 import { fakePage } from '@tests/fakes/connection'
 import { routeHarness } from '@tests/support/route-harness'
 import { opened, owner } from '../../../shared/interactions/interactions.testutil'
 
 const here = fakePage(1)
 const elsewhere = fakePage(2)
+// Ein Fenster derselben Umgebung, das die Frage vorher zeigte (Ticket 09/2).
+const stale = fakePage(3)
 
 function setup() {
   const mine = { ...opened(undefined, 'i1'), owner: { ...owner, environmentId: '/projekt' } }
   const foreign = { ...opened(undefined, 'i2'), owner: { ...owner, environmentId: '/anders' } }
   const interactions: Record<string, Interaction> = { i1: mine, i2: foreign }
-  const paths: Record<string, string> = { [here.id]: '/projekt', [elsewhere.id]: '/anders' }
+  const paths: Record<string, string> = { [here.id]: '/projekt', [elsewhere.id]: '/anders', [stale.id]: '/projekt' }
   const order: ArchitectureOrder = {
     review: vi.fn(() => ({
       version: 1,
@@ -31,6 +34,11 @@ function setup() {
   const route = routeHarness<WindowConnection>((router) =>
     routeInteractionArchitecture(router, {
       order,
+      frame: {
+        claimBlock: () => undefined,
+        shownTo: (shower: Pick<WindowConnection, 'id'>, id: string, version: number) =>
+          shower.id !== here.id ? refuse('unauthorized') : version !== 1 ? refuse('conflict') : interactions[id]!
+      },
       registry: {
         environmentOf: (sender: Pick<WindowConnection, 'id'>) => {
           const path = paths[sender.id]
@@ -79,6 +87,15 @@ describe('Routen der Architekturprüfung', () => {
       reason: 'unauthorized'
     })
     expect(order.review).not.toHaveBeenCalled()
+    expect(order.confirm).not.toHaveBeenCalled()
+  })
+
+  it('bestätigt nur aus dem Fenster, das die Frage in dieser Fassung zeigt', async () => {
+    const { route, order } = setup()
+    expect(await route.call(interactionArchitecture.order, input, stale)).toEqual({ reason: 'unauthorized' })
+    expect(await route.call(interactionArchitecture.order, { ...input, version: 2 }, here)).toEqual({
+      reason: 'conflict'
+    })
     expect(order.confirm).not.toHaveBeenCalled()
   })
 })

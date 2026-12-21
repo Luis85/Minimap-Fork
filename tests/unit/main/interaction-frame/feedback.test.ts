@@ -73,6 +73,25 @@ const update = (content: Record<string, unknown>) => ({
 })
 
 describe('Markierungen im Rahmen', () => {
+  // Review B29: Über der Grenze fällt keine alte (etwa verwaiste) Markierung still weg; die neue wird abgelehnt.
+  it('lehnt die 101. Markierung mit limit_exceeded ab und behält alle bisherigen', async () => {
+    const app = await created(choice)
+    const mark = (index: number) =>
+      app.frame.annotate(win, I1, {
+        version: 1,
+        eventId: eid(`m${index}`),
+        anchor: { kind: 'page' },
+        comment: `Punkt ${index}`
+      })
+    for (let index = 1; index <= 100; index++) expect(mark(index), String(index)).not.toHaveProperty('reason')
+    expect(mark(101)).toMatchObject({ reason: 'limit_exceeded' })
+    // Derselbe Klick noch einmal bleibt eine Wiederholung, keine neue Markierung.
+    expect(mark(1)).not.toHaveProperty('reason')
+    const annotations = app.item()?.annotations ?? []
+    expect(annotations).toHaveLength(100)
+    expect(annotations[0]?.eventId).toBe('m1')
+  })
+
   it('ergibt mit „Feedback senden“ ein Ereignis feedback mit dem Anker der gezeigten Fassung', async () => {
     const app = await created(choice)
     const sent = app.frame.annotate(win, I1, {

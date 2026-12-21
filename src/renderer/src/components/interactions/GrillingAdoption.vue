@@ -16,7 +16,14 @@ import DiffBody from '../ui/DiffBody.vue'
 import LoadingNotice from '../ui/LoadingNotice.vue'
 
 /** `link`: das verknüpfte Ticket als Ziel statt des Dokuments aus dem Inhalt (Ticket 38). */
-const props = defineProps<{ item: FrameItem; kind: DocumentKind; path: string; link?: LinkTarget | undefined }>()
+/** `pointer`: bei einer Konfiguration die Stelle des Mitglieds, das die Übernahme setzt. */
+const props = defineProps<{
+  item: FrameItem
+  kind: DocumentKind
+  path: string
+  pointer?: string | undefined
+  link?: LinkTarget | undefined
+}>()
 
 const t = useMessages()
 const words = computed(() => t.value.interactions.adoption)
@@ -37,6 +44,7 @@ const shown = computed(() => (phase.value === 'review' || phase.value === 'writi
     <div class="head">
       <span class="label">{{ words.kinds[kind] }}</span>
       <code class="path" dir="ltr">{{ path }}</code>
+      <code v-if="pointer" class="path" dir="ltr" data-test="adoption-pointer">{{ pointer }}</code>
       <span v-if="status" class="status" role="status" data-test="adoption-status">{{ status }}</span>
     </div>
     <p v-if="problem" class="problem" role="alert" data-test="adoption-problem">

@@ -5,6 +5,7 @@
 import * as v from 'valibot'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { createInteractionFrame, GUEST_IDLE_MS, MAX_LIVE_GUESTS } from '@src/main/interaction-frame'
+import { VIEW_WRITE_MS } from '@src/main/interaction-frame/view-writes'
 import { createStoredController } from '@src/main/interaction-mcp'
 import {
   eventIdFrom,
@@ -44,7 +45,7 @@ const hidden = { generation: 2, shown: false as const }
 beforeEach(() => void vi.useFakeTimers())
 afterEach(() => void vi.useRealTimers())
 
-async function setup(questions = 1) {
+async function setup(questions = 1, mode?: 'informational') {
   let counter = 0
   let made = 0
   const memory = memoryInteractionStore(() => T0)
@@ -65,7 +66,7 @@ async function setup(questions = 1) {
     controller.call(caller, v.parse(interactionRequestSchema, raw), new AbortController().signal)
   const ids: InteractionId[] = []
   for (let index = 1; index <= questions; index++) {
-    await tool({ tool: 'create_interaction', input: { requestKey: `k${index}`, content } })
+    await tool({ tool: 'create_interaction', input: { requestKey: `k${index}`, content, ...(mode && { mode }) } })
     ids.push(iid(`i${index}`))
   }
   const items = () => frame.items(ENV, win(1))
@@ -110,6 +111,28 @@ describe('Gastverlust', () => {
     expect(frame.send(win(1), id, { action: 'decline', version: 1, eventId: eid('d') })).toMatchObject({
       state: 'declined'
     })
+  })
+})
+
+describe('Checkpoint jeder offenen Frage', () => {
+  it('eine veröffentlichte Seite verliert Schritt, Werte und Fokusanker nach einem Absturz nicht', async () => {
+    const { frame, host, ids, items } = await setup(1, 'informational')
+    const id = ids[0]!
+    expect(items()[0]?.state).toBe('published')
+    const first = await openIn(frame, 1, id)
+    frame.propose(first, checkpoint)
+    host.crash(first)
+    await vi.runAllTimersAsync()
+    const next = await openIn(frame, 1, id)
+    expect(frame.restoreOf(next)).toEqual(state)
+  })
+
+  it('der Checkpoint einer veröffentlichten Seite steht gespeichert, auch über einen Neustart', async () => {
+    const { frame, controller, ids } = await setup(1, 'informational')
+    const id = ids[0]!
+    frame.propose(await openIn(frame, 1, id), checkpoint)
+    await vi.advanceTimersByTimeAsync(VIEW_WRITE_MS)
+    expect(controller.viewOf(id)?.guest).toEqual({ version: 1, state })
   })
 })
 

@@ -27,7 +27,8 @@ const field = useTemplateRef<HTMLTextAreaElement>('field')
 const row = computed(() => props.node.rows.find((item) => item.rowId === props.rowId))
 const target = computed(() => row.value && sourceTarget(props.node, row.value))
 const name = computed(() => (row.value && cellText(row.value.cells[0] ?? null, currentLocale())) ?? props.rowId)
-const notFound = ref(false)
+/** Warum die Stelle nicht aufging: Datei nicht in der Umgebung oder Abruf gescheitert. */
+const notOpened = ref<'notFound' | 'openFailed'>()
 const writing = ref(false)
 const text = ref('')
 const sent = ref(false)
@@ -36,7 +37,7 @@ const sent = ref(false)
 watch(
   () => props.rowId,
   () => {
-    notFound.value = false
+    notOpened.value = undefined
     writing.value = false
     sent.value = false
     text.value = ''
@@ -46,9 +47,14 @@ watch(
 async function open(): Promise<void> {
   const shown = target.value
   if (!shown) return
-  const [entry] = await api.explorer.existingFiles([shown.path]).catch(() => [null])
-  notFound.value = !entry
-  if (entry) await openFile(entry, shown.target)
+  notOpened.value = undefined
+  const found = await api.explorer.existingFiles([shown.path]).catch(() => undefined)
+  const entry = found?.[0]
+  if (!entry) {
+    notOpened.value = found ? 'notFound' : 'openFailed'
+    return
+  }
+  await openFile(entry, shown.target)
 }
 
 async function write(): Promise<void> {
@@ -80,9 +86,9 @@ function sendKey(event: KeyboardEvent): void {
   <div class="compose-data-actions">
     <div class="control-row">
       <button v-if="target" class="button quiet small" type="button" data-test="open-source" @click="open">
-        {{ t.openSource }}
+        {{ target.current ? t.openCurrent : t.openSource }}
       </button>
-      <span v-if="notFound" class="note" role="status">{{ t.notFound }}</span>
+      <span v-if="notOpened" class="note" role="status">{{ t[notOpened] }}</span>
       <button
         v-if="!writing"
         class="button quiet small"

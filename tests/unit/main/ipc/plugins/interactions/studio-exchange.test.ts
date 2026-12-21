@@ -23,7 +23,13 @@ describe('Fassung ins Studio', () => {
     const file = JSON.parse(project.text(`.minimap/studio/prototypes/${prototypeId}.json`)) as Record<string, unknown>
     // Nur Name, Quelle und Herkunft: keine Session, keine Datei- oder Netzfreigaben, kein Prüfzugang.
     expect(Object.keys(file)).toEqual(['schema_version', 'id', 'name', 'created_at', 'source', 'origin'])
-    expect(file['origin']).toEqual({ interaction_id: sourceId, version: 1, copied_at: '2026-12-20T09:00:00.000Z' })
+    // Review B18: Die Herkunft nennt die Ausgangsfrage mit ihrem Titel, nicht nur die Fassung.
+    expect(file['origin']).toEqual({
+      interaction_id: sourceId,
+      title: 'Layout',
+      version: 1,
+      copied_at: '2026-12-20T09:00:00.000Z'
+    })
     expect(file['name']).toBe('Layout')
     expect(assigned.has(prototypeId)).toBe(false)
     // Die Ausgangsfassung bleibt unverändert, ihre Freigaben bleiben an ihr.

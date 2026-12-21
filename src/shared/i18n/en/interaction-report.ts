@@ -29,6 +29,7 @@ export const interactionReport: InteractionReportMessages = {
   uncertainty: 'Uncertainty',
   next: 'Next step',
   openSource: 'Open location',
+  openCurrent: 'Open current version',
   notFound: 'File not in this environment',
   checks: 'Checks',
   checked: (checked, total) => `${checked} of ${total} requirements checked`,

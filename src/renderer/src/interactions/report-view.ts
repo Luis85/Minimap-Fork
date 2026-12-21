@@ -59,9 +59,10 @@ export function sourceSpot(source: string): SourceSpot | undefined {
 function stateOf(finding: ReportFinding, revision: string, spot: SourceSpot | undefined, found: FoundFiles) {
   if (finding.unverified || finding.source === undefined) return 'unchecked'
   if (!spot) return 'unverifiable'
-  if (revision !== finding.revision && finding.revision !== undefined) return 'stale'
+  // Erst ob die Datei heute liegt: Eine fehlende Quelle bleibt sichtbar, auch bei einem veralteten Beleg.
   if (!found.has(spot.path)) return 'checking'
-  return found.get(spot.path) ? 'evidenced' : 'missing'
+  if (!found.get(spot.path)) return 'missing'
+  return revision !== finding.revision && finding.revision !== undefined ? 'stale' : 'evidenced'
 }
 
 /** Je Befund in der Reihenfolge des Berichts sein Zustand, seine Revision und seine Stelle. */

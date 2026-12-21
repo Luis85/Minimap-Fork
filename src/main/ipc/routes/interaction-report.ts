@@ -8,15 +8,16 @@ import { refuse } from '../../../shared/interactions/reasons'
 import type { ReportFollowUp } from '../../interaction-frame'
 import type { Disposable } from '../../ports/disposable'
 import type { AppRouter } from '../sender'
-import { ownedInteractions, type OwnedParts } from './interaction-owned'
+import { ownedInteractions, shownInteractions, type ShownParts } from './interaction-owned'
 
-interface ReportRouteParts extends OwnedParts {
+interface ReportRouteParts extends ShownParts {
   followUp: ReportFollowUp
 }
 
 export function routeInteractionReport(router: AppRouter, parts: ReportRouteParts): Disposable {
   const { followUp } = parts
   const owned = ownedInteractions(parts)
+  const shown = shownInteractions(parts)
   return router.area(interactionReport, {
     compare: ({ interactionId, version }, sender) => {
       const interaction = owned(sender, interactionId)
@@ -27,8 +28,8 @@ export function routeInteractionReport(router: AppRouter, parts: ReportRoutePart
       return interaction ? followUp.preview(interaction, input) : refuse('unauthorized')
     },
     ticket: ({ interactionId, ...input }, sender) => {
-      const interaction = owned(sender, interactionId)
-      return interaction ? followUp.confirm(interaction, input) : refuse('unauthorized')
+      const interaction = shown(sender, interactionId, input.version)
+      return 'reason' in interaction ? interaction : followUp.confirm(interaction, input)
     }
   })
 }

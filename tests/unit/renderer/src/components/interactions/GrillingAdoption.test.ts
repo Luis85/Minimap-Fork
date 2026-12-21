@@ -6,6 +6,7 @@ import quick from '@fixtures/agent-driven-interactions/quick/grilling.json'
 import * as v from 'valibot'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import GrillingBlock from '@src/renderer/src/components/interactions/GrillingBlock.vue'
+import { entryPath } from '@src/shared/brands'
 import { interactions } from '@src/shared/contract/interactions'
 import type { FrameItem } from '@src/shared/interactions/frame'
 import { grillingFrameSchema } from '@src/shared/interactions/quick/grilling-steps'
@@ -160,5 +161,14 @@ describe('Fragerunde nach dem Senden', () => {
       version: 1,
       target: { kind: 'ticket', path: ticket }
     })
+  })
+
+  // Ticket 38/1: Bei einer Konfiguration gehört die Stelle zum Ziel; der Kopf nennt Datei und Mitglied.
+  it('nennt bei einer Konfiguration Datei und Stelle des Mitglieds', () => {
+    const config = { kind: 'config' as const, path: entryPath('tsconfig.json'), pointer: '/compilerOptions/strict' }
+    const { wrapper } = mountBlock({ ...item, grilling: { ...grilling, document: config } })
+    const head = wrapper.get('[data-test="grilling-adoption"] .head').text()
+    expect(head).toContain('tsconfig.json')
+    expect(head).toContain('/compilerOptions/strict')
   })
 })

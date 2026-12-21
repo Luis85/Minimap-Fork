@@ -3,7 +3,7 @@
  * Nutzers. Welche Frage und welcher Prototyp zum Fenster gehören, prüft die Route.
  *
  * - `toStudio`: kopiert den eingefrorenen Stand einer gewählten Fassung nach `.minimap/studio/imports/<Prototyp>/`
- *   und legt den Prototyp mit Herkunft (Frage, Fassung, Zeit) an. Nie über einen vorhandenen Ordner: Ist er belegt,
+ *   und legt den Prototyp mit Herkunft (Frage mit Titel, Fassung, Zeit) an. Nie über einen vorhandenen Ordner: Ist er belegt,
  *   gibt es eine neue ID. Der Prototyp bekommt keine Session; Dateifreigaben, Netzfreigaben und Live-Freigaben der
  *   Frage bleiben an der Frage, ihre Kopien in den App-Daten gehen nicht mit.
  * - `offer`: stellt den Stand eines Prototyps als neue Custom-Seite zur Entscheidung. Besitzerin ist die zugeordnete
@@ -158,7 +158,7 @@ interface NewStand {
 async function storePrototype(
   parts: StudioExchangeParts,
   environment: AbsolutePath,
-  origin: { interactionId: InteractionId; version: number },
+  origin: { interactionId: InteractionId; title?: string | undefined; version: number },
   stand: NewStand
 ): Promise<{ prototype: Prototype; folder: EntryPath } | Failed> {
   const at = parts.now()
@@ -195,7 +195,7 @@ export function createStudioExchange(parts: StudioExchangeParts) {
     const stored = await storePrototype(
       parts,
       environment,
-      { interactionId: interaction.id, version },
+      { interactionId: interaction.id, title: chosen.title, version },
       { title: chosen.title, files, sourceOf: source }
     )
     return 'reason' in stored ? stored : { prototypeId: stored.prototype.id, source: source(stored.prototype.id) }
@@ -216,7 +216,7 @@ export function createStudioExchange(parts: StudioExchangeParts) {
     const stored = await storePrototype(
       parts,
       environment,
-      { interactionId: interaction.id, version },
+      { interactionId: interaction.id, title: chosen.title, version },
       { title: chosen.title, files, sourceOf: () => null }
     )
     return 'reason' in stored ? stored : { prototypeId: stored.prototype.id, folder: stored.folder }

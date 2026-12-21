@@ -3,7 +3,7 @@
 // legt kein Ereignis an; Abbruch, veralteter Stand und doppelter Versand erzeugen keine ungewollte Datei; die
 // bestätigte Fassung steht als Ereignis `request` (`report_ticket`) im Verlauf.
 import * as v from 'valibot'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { createDocumentAdoption } from '@src/main/interaction-frame/document-adoption'
 import { createReportFollowUp } from '@src/main/interaction-frame'
 import { createStoredController } from '@src/main/interaction-mcp'
@@ -11,6 +11,7 @@ import type { AbsolutePath, EntryPath } from '@src/shared/brands'
 import { de } from '@src/shared/i18n/de'
 import { eventIdFrom, interactionIdFrom, type InteractionEventId } from '@src/shared/interactions/ids'
 import { interactionRequestSchema } from '@src/shared/interactions/mcp'
+import { refuse } from '@src/shared/interactions/reasons'
 import { memoryFiles } from '../../../fakes/memory-files'
 import { memoryInteractionStore } from '../../../fakes/interaction-store'
 import { sessionA } from '../interaction-mcp/harness'
@@ -163,6 +164,23 @@ describe('Folgeauftrag: Vorschau und Bestätigung', () => {
     expect(await confirm('e2')).toEqual({ written: false, eventId: 'e1' })
     expect(app.text()?.match(/<!-- minimap:interaction:i1 -->/g)).toHaveLength(1)
     expect(app.text()).toMatch(/^# 62: Folgeauftrag\n/)
+    expect(app.tickets()).toHaveLength(1)
+  })
+
+  // Review A13: Scheitert das Ereignis nach dem Schreiben, steht der Abschnitt schon da; die Wiederholung schreibt ihn
+  // nicht noch einmal und legt das Ereignis genau einmal an.
+  it('Ereignis scheitert nach dem Schreiben: Grund, ein Abschnitt; die Wiederholung legt das Ereignis einmal an', async () => {
+    const app = await started('# 62: Folgeauftrag\n')
+    const preview = await app.followUp.preview(app.interaction(), request())
+    if ('reason' in preview) throw new Error(preview.reason)
+    vi.spyOn(app.controller, 'submit').mockReturnValueOnce(refuse('unavailable'))
+    const confirm = () => app.followUp.confirm(app.interaction(), { ...request(), fileVersion: preview.fileVersion })
+    expect(await confirm()).toEqual({ reason: 'unavailable' })
+    expect(app.text()?.match(/<!-- minimap:interaction:i1 -->/g)).toHaveLength(1)
+    expect(app.tickets()).toEqual([])
+    expect(app.interaction().state).toBe('published')
+    expect(await confirm()).toEqual({ written: false, eventId: 'e1' })
+    expect(app.text()?.match(/<!-- minimap:interaction:i1 -->/g)).toHaveLength(1)
     expect(app.tickets()).toHaveLength(1)
   })
 

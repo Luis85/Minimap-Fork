@@ -124,6 +124,27 @@ describe('Datenknoten im Baustein compose', () => {
     expect(wrapper.get('[role="status"]').text()).toBe('Datei nicht in der Umgebung')
   })
 
+  // Review A17: Ein Beleg einer anderen Revision passt nicht zur Zeile von heute; er öffnet den heutigen Stand als solchen.
+  it('öffnet bei einem Beleg einer anderen Revision den heutigen Stand ohne die alte Zeile und sagt es', async () => {
+    const { wrapper } = mount()
+    await pick(wrapper, '/login')
+    const button = wrapper.get('[data-test="open-source"]')
+    expect(button.text()).toBe('Heutigen Stand öffnen')
+    await button.trigger('click')
+    await flushPromises()
+    expect(opened).toHaveBeenCalledWith('bench/latency.csv', undefined)
+  })
+
+  it('nennt einen gescheiterten Abruf als eigenes Wort, nicht als fehlende Datei', async () => {
+    const { wrapper, api } = mount()
+    api.explorer.existingFiles.mockRejectedValue(new Error('IPC'))
+    await pick(wrapper, '/search')
+    await wrapper.get('[data-test="open-source"]').trigger('click')
+    await flushPromises()
+    expect(opened).not.toHaveBeenCalled()
+    expect(wrapper.get('[role="status"]').text()).toBe('Stelle nicht geöffnet')
+  })
+
   it('zeigt eine fehlende Quelle als fehlend, ohne Stelle zum Öffnen', async () => {
     const { wrapper } = mount()
     await pick(wrapper, '/export')

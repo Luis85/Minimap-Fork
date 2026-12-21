@@ -77,6 +77,7 @@ export const interactions: InteractionMessages = {
   sent: 'Sent',
   notSent: 'Not sent',
   outdated: 'Outdated',
+  limitReached: 'Limit reached',
   nextDecision: 'Next decision',
   search: 'Search title or session',
   searchLabel: 'Search',
@@ -170,6 +171,8 @@ export const interactions: InteractionMessages = {
   composeData: {
     openSource: 'Open location',
     notFound: 'File not in this environment',
+    openCurrent: 'Open current version',
+    openFailed: 'Location not opened',
     comment: 'Comment',
     commentLabel: (row: string) => `Comment on ${row}`,
     sendComment: 'Send comment',

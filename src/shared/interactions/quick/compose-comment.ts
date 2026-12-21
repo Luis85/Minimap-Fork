@@ -4,6 +4,7 @@
  * (`<Knoten-ID>/<Zeilen-ID>`, `dataAnchor`) und dem Text. Wählen, Sortieren und Fokus bleiben Ansicht. Die Frage
  * bleibt offen; ob sie noch Rückmeldungen annimmt (Fassung, Ablauf, Zweck), prüft der Controller.
  */
+import { annotationLimit } from '../annotation-limit'
 import type { InteractionEventId } from '../ids'
 import type { Interaction } from '../interaction'
 import { refuse, type Refusal } from '../reasons'
@@ -30,12 +31,14 @@ export const anchorKnown = (nodes: readonly ComposeNode[], anchor: string): bool
 export function commentSubmission(
   interaction: Interaction,
   { version, eventId, anchor, comment }: FrameComment
-): { submission: Record<string, unknown> } | Refusal<'invalid_input'> {
+): { submission: Record<string, unknown> } | Refusal<'invalid_input' | 'limit_exceeded'> {
   const known = interaction.events.find((event) => event.eventId === eventId)
   // Derselbe Klick noch einmal: die gespeicherte Übermittlung, `submitResponse` erkennt die Wiederholung.
   if (known)
     return { submission: { eventId: known.eventId, version: known.version, kind: known.kind, payload: known.payload } }
   const nodes = quickFrameOf(interaction.content, interaction.schema)?.compose ?? []
   if (!anchorKnown(nodes, anchor)) return refuse('invalid_input', '/anchor')
+  const limit = annotationLimit(interaction, eventId)
+  if (limit) return limit
   return { submission: { eventId, version, kind: 'feedback', payload: { anchor, comment } } }
 }

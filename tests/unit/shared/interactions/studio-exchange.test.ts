@@ -51,4 +51,30 @@ describe('Austausch mit dem Studio (agent-driven-interactions/20)', () => {
     expect(offerContentOf({ folder: '.scratch', entry: 'a.html' }, undefined, words)).toBeUndefined()
     expect(offerContentOf({ folder: '.scratch', entry: 'a.html' }, 'x'.repeat(300_000), words)).toBeUndefined()
   })
+
+  // Review B6: Eine Kopie unter imports/ geht als Paket zurück, mit Skript und Stil; nur die App darf diesen Punktordner nennen.
+  it('stellt eine Kopie unter imports/ als Paket zur Entscheidung', () => {
+    const folder = '.minimap/studio/imports/pr-01m9fh5nt0garhjtdh'
+    expect(offerContentOf({ folder, entry: 'index.html' }, undefined, words)).toMatchObject({ package: folder })
+  })
+
+  it('ohne answer frame (also von einem Agenten) oder an anderer Stelle bleibt der Punktordner gesperrt', () => {
+    const page = (path: string, frame: boolean) => ({
+      type: 'custom',
+      package: path,
+      question,
+      ...(frame && { answer: 'frame' as const })
+    })
+    const folder = '.minimap/studio/imports/pr-01m9fh5nt0garhjtdh'
+    expect(readCustomPage(page(folder, false))).toMatchObject({ reason: 'invalid_input', path: '/content/package' })
+    for (const path of [
+      '.minimap/studio/imports',
+      '.minimap/studio/imports/a/b',
+      '.minimap/studio/prototypes/a',
+      '.minimap/studio/imports/.a',
+      '.minimap/studio/imports/..'
+    ])
+      expect(readCustomPage(page(path, true)), path).toMatchObject({ reason: 'invalid_input' })
+    expect(readCustomPage(page(folder, true))).toMatchObject({ package: folder })
+  })
 })

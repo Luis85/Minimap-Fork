@@ -71,6 +71,16 @@ describe('Leben des Gastes im Rahmen', () => {
     expect(api.interactions.open).toHaveBeenCalledTimes(2)
   })
 
+  it.each(['published', 'answered'] as const)(
+    'eine hängende Seite im Zustand %s lässt sich ebenso beenden',
+    async (state) => {
+      const { wrapper, api } = mountFrame({ ...base, state })
+      await flushPromises()
+      await wrapper.get('[data-test="stop-page"]').trigger('click')
+      expect(api.interactions.stopGuest).toHaveBeenCalledWith({ interactionId: 'i1' })
+    }
+  )
+
   it('nennt einen Absturz als Wort und lädt erst auf Wunsch neu', async () => {
     const { wrapper, api } = mountFrame()
     await flushPromises()

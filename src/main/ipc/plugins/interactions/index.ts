@@ -206,16 +206,19 @@ export const interactionsMain = defineMainPlugin(interactionsPlugin, {
     interactionHandover: routeInteractionHandover(router, {
       ...parts,
       handover: provided.handover,
+      frame: provided.frame,
       interactionOf: (id) => provided.controller.book().interactions[id]
     }),
     interactionReport: routeInteractionReport(router, {
       ...parts,
       followUp: provided.followUp,
+      frame: provided.frame,
       interactionOf: (id) => provided.controller.book().interactions[id]
     }),
     interactionArchitecture: routeInteractionArchitecture(router, {
       ...parts,
       order: provided.architecture,
+      frame: provided.frame,
       interactionOf: (id) => provided.controller.book().interactions[id]
     }),
     interactionExport: routeInteractionExport(router, {

@@ -63,6 +63,7 @@ describe('Übergabe im Kopf', () => {
     await click('handover-confirm')
     expect(confirm).toHaveBeenCalledWith({
       interactionId: 'i1',
+      version: 2,
       agent: 'agent:pruefer',
       carry: false,
       expected: 5,

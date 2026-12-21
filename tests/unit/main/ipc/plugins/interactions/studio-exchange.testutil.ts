@@ -110,13 +110,18 @@ const page = {
   ]
 }
 
-export async function exchangeSetup(options: { stand?: FrozenStands } = {}) {
+/** `packages`: weitere Paketordner der Entwürfe, auch nach dem Aufbau ergänzbar (etwa eine Kopie unter `imports/`). */
+export async function exchangeSetup(
+  options: { stand?: FrozenStands; packages?: Record<string, Record<string, string>> } = {}
+) {
   const log = { error: vi.fn(), warn: vi.fn(), info: vi.fn(), debug: vi.fn() }
-  const drafts = fakePackageDrafts({
-    fragen: { 'index.html': "<h1>Fassung</h1><script>minimap.select('wahl', ['a'])</script>" },
-    // Ein Prototyp ruft `minimap.select` nicht: Die Option wählt der Rahmen.
-    'design/entwurf': { 'index.html': '<h1>Studio</h1>' }
-  })
+  const drafts = fakePackageDrafts(
+    Object.assign(options.packages ?? {}, {
+      fragen: { 'index.html': "<h1>Fassung</h1><script>minimap.select('wahl', ['a'])</script>" },
+      // Ein Prototyp ruft `minimap.select` nicht: Die Option wählt der Rahmen.
+      'design/entwurf': { 'index.html': '<h1>Studio</h1>' }
+    })
+  )
   const net = fakeNetworkTransport()
   const core = composeInteractions(
     {

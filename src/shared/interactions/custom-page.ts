@@ -29,14 +29,25 @@ const MAX_DEPTH = 8
 const isSegment = (segment: string): boolean => SEGMENT.test(segment) && !segment.endsWith('.')
 
 /** Ein Ordner relativ zur Umgebung, aus einfachen Namen mit `/`; nie absolut. */
-const packageSchema = v.pipe(
-  v.string(),
-  v.maxLength(1_024),
-  v.check((path) => {
-    const segments = path.split('/')
-    return segments.length <= MAX_DEPTH && segments.every(isSegment)
-  })
-)
+const isPackagePath = (path: string): boolean => {
+  const segments = path.split('/')
+  return segments.length <= MAX_DEPTH && segments.every(isSegment)
+}
+
+/**
+ * Der Ordner der Kopien des Studios im Projekt (agent-driven-interactions/20), neben `prototypes/`. Als einziger
+ * Punktordner darf er ein Paket sein, und nur für eine Seite, die die App anlegt (`answer: 'frame'`, das ein Agent
+ * nie setzt): So kommt eine Kopie mit Skript und Stil vollständig als neue Frage zurück (Review B6).
+ */
+export const STUDIO_IMPORTS_FOLDER = '.minimap/studio/imports'
+
+/** Ein Ordner unter `STUDIO_IMPORTS_FOLDER`, genau eine Ebene tief. */
+const isStudioImport = (path: string): boolean => {
+  const rest = path.startsWith(`${STUDIO_IMPORTS_FOLDER}/`) ? path.slice(STUDIO_IMPORTS_FOLDER.length + 1) : ''
+  return isSegment(rest)
+}
+
+const packageSchema = v.pipe(v.string(), v.maxLength(1_024))
 
 /** Die HTML-Datei des Einstiegs im Paket; als `EntryPath` markiert, weil der Rahmen sie dem Browser-Host so übergibt. */
 const entrySchema = v.pipe(
@@ -80,6 +91,13 @@ const customPageSchema = v.pipe(
      */
     answer: v.exactOptional(v.literal('frame'))
   }),
+  v.forward(
+    v.check(
+      ({ package: path, answer }) =>
+        path === undefined || isPackagePath(path) || (answer === 'frame' && isStudioImport(path))
+    ),
+    ['package']
+  ),
   v.check((page) => (page.package === undefined) !== (page.html === undefined), 'Genau eines von package und html.'),
   v.check((page) => page.html === undefined || page.entry === 'index.html', 'Inline-HTML ist index.html.')
 )

@@ -7,7 +7,7 @@
 import * as v from 'valibot'
 import { participantSchema } from '../agent-profiles/model'
 import { handoverPreviewSchema, handoverRecipientSchema } from '../interactions/handover-preview'
-import { interactionIdSchema } from '../interactions/ids'
+import { counterSchema, interactionIdSchema } from '../interactions/ids'
 import { INTERACTION_REASONS } from '../interactions/reasons'
 import { request } from './define'
 
@@ -31,6 +31,8 @@ export const interactionHandover = {
   confirm: request('interaction-handover.confirm', {
     in: v.object({
       interactionId: interactionIdSchema,
+      /** Die Fassung, die das Fenster zeigt: Übergeben darf nur das Fenster, das sie zeigt (Ticket 09/2). */
+      version: counterSchema,
       agent: participantSchema,
       carry: v.boolean(),
       expected: revision,

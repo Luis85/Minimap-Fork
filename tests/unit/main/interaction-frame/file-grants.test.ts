@@ -174,6 +174,7 @@ describe('Kopien je Gast', () => {
     targets.set('.scratch/a/issues/19-a.md', 'env-1/.scratch/a/issues/19-a.md#1:4')
     targets.set('docs/bild.png', 'env-1/docs/bild.png#1:5')
     targets.set('docs/kaputt.md', 'env-1/docs/kaputt.md#1:6')
+    targets.set('docs/gross.md', 'env-1/docs/gross.md#1:8')
     const grants = createFileGrants(copies)
     const interaction = opened({
       ...page,
@@ -183,6 +184,7 @@ describe('Kopien je Gast', () => {
           { id: 'ticket', kind: 'ticket', path: '.scratch/a/issues/19-a.md', purpose: 'Auftrag' },
           { id: 'bild', kind: 'image', path: 'docs/bild.png', purpose: 'Skizze' },
           { id: 'kaputt', kind: 'document', path: 'docs/kaputt.md', purpose: 'Kein UTF-8' },
+          { id: 'gross', kind: 'document', path: 'docs/gross.md', purpose: 'Über 1 MB' },
           { id: 'plan', path: 'docs/plan.json', purpose: 'Plan' }
         ]
       }
@@ -191,13 +193,19 @@ describe('Kopien je Gast', () => {
       ticket: new TextEncoder().encode('# 19\nInhalt'),
       kaputt: new Uint8Array([0xff, 0xfe, 0x00])
     }
-    const read = vi.fn(async (_root: string, fileId: string) => bytes[fileId] ?? { reason: 'missing' as const })
+    const read = vi.fn(async (_root: string, fileId: string) =>
+      fileId === 'gross' ? { reason: 'too-large' as const } : (bytes[fileId] ?? { reason: 'missing' as const })
+    )
     const guests = createGuestCopies({ read, drop: async () => {} }, grants)
-    for (const id of ['ticket', 'bild', 'kaputt', 'plan']) await grants.decide(interaction, 1, id, 'interaction')
+    for (const id of ['ticket', 'bild', 'kaputt', 'gross', 'plan'])
+      await grants.decide(interaction, 1, id, 'interaction')
     await guests.provide(interaction, 'g1')
+    // Review B34: Eine freigegebene, aber zu große oder nicht als Text lesbare Kopie nennt ihren Grund.
     expect(guests.shared('g1')).toEqual({
       ticket: { kind: 'ticket', path: '.scratch/a/issues/19-a.md', text: '# 19\nInhalt' },
-      bild: { kind: 'image', path: 'docs/bild.png', url: 'minimap-interaction://files/bild' }
+      bild: { kind: 'image', path: 'docs/bild.png', url: 'minimap-interaction://files/bild' },
+      kaputt: { kind: 'document', path: 'docs/kaputt.md', unavailable: 'not-text' },
+      gross: { kind: 'document', path: 'docs/gross.md', unavailable: 'too-large' }
     })
     expect(read).toHaveBeenCalledWith('/kopien/g1', 'ticket', 1024 * 1024)
     expect(guests.of('g1')?.types.get('ticket')).toBe('text/markdown; charset=utf-8')

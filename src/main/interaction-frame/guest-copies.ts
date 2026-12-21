@@ -5,11 +5,18 @@
  *
  * Projektinhalte mit Art (Ticket 19, `project-content.ts`) kommen zusätzlich über `minimap.file(id)` in die Seite
  * (`shared`): Text gelesen aus der Kopie, nie aus dem Projekt, höchstens `TEXT_COPY_BYTES`; ein Bild mit seiner
- * Adresse. Eine Kopie, die sich nicht als Text lesen lässt oder zu groß ist, fehlt dort.
+ * Adresse. Eine Kopie, die sich nicht als Text lesen lässt oder zu groß ist, steht dort mit ihrem Grund
+ * (`unavailable`), damit die Seite ihn statt `not-granted` bekommt.
  */
 import { grantedFileUrl } from '../../shared/interactions/guest-package'
 import type { Interaction } from '../../shared/interactions/interaction'
-import { copyTypeOf, isTextCopy, TEXT_COPY_BYTES, type SharedCopy } from '../../shared/interactions/project-content'
+import {
+  copyTypeOf,
+  isTextCopy,
+  TEXT_COPY_BYTES,
+  type CopyUnavailable,
+  type SharedCopy
+} from '../../shared/interactions/project-content'
 import type { GuestCopies, InteractionFileCopies } from '../ports/interaction-packages'
 import type { FileGrants } from './file-grants'
 
@@ -43,8 +50,8 @@ export function createGuestCopies(
         if (file.kind === 'image') shared[file.id] = { kind: 'image', path: file.path, url: grantedFileUrl(file.id) }
         else if (file.kind && isTextCopy(file)) {
           const read = await copies.read(provided.root, file.id, TEXT_COPY_BYTES)
-          const text = 'reason' in read ? undefined : textOf(read)
-          if (text !== undefined) shared[file.id] = { kind: file.kind, path: file.path, text }
+          const part = textPartOf(read)
+          if (part) shared[file.id] = { kind: file.kind, path: file.path, ...part }
         }
       }
       own.set(instance, { root: provided.root, types })
@@ -59,4 +66,13 @@ export function createGuestCopies(
       void copies.drop(instance)
     }
   }
+}
+
+/** Der Text einer gelesenen Kopie oder warum es keinen gibt; eine fehlende Datei entfällt ganz (Review B34). */
+function textPartOf(
+  read: Awaited<ReturnType<InteractionFileCopies['read']>>
+): { text: string } | { unavailable: CopyUnavailable } | undefined {
+  if ('reason' in read) return read.reason === 'missing' ? undefined : { unavailable: 'too-large' }
+  const text = textOf(read)
+  return text === undefined ? { unavailable: 'not-text' } : { text }
 }

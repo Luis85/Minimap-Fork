@@ -90,7 +90,8 @@ const MAX_QUEUED = 16
  * Elements; ein mitgegebener Checkpoint (`restored`) gibt beim Laden seinem
  * Fokusanker den Fokus. `response(id)` gibt die Antwort aus `responses` zur
  * Anfrage `id` als Kopie, ohne Eintrag `{ ok: false, reason: 'not-granted' }`. `file(id)` gibt ebenso den
- * freigegebenen Projektinhalt `id` (Ticket 19, `SharedCopy`) mit `ok: true`, ohne Freigabe `not-granted`.
+ * freigegebenen Projektinhalt `id` (Ticket 19, `SharedCopy`) mit `ok: true`, ohne Freigabe `not-granted`, eine
+ * freigegebene Kopie, die nicht als Text kommt, mit ihrem Grund (`too-large`, `not-text`).
  */
 export function guestSdkSource(
   restored?: GuestState,
@@ -148,9 +149,11 @@ export function guestSdkSource(
       ),
     file: (id) =>
       Promise.resolve(
-        typeof id === 'string' && Object.hasOwn(files, id)
-          ? { ok: true, ...JSON.parse(JSON.stringify(files[id])) }
-          : { ok: false, reason: 'not-granted' }
+        typeof id !== 'string' || !Object.hasOwn(files, id)
+          ? { ok: false, reason: 'not-granted' }
+          : files[id].unavailable
+            ? { ok: false, reason: files[id].unavailable }
+            : { ok: true, ...JSON.parse(JSON.stringify(files[id])) }
       )
   })
   Object.defineProperty(globalThis, 'minimap', { value: minimap, enumerable: false, writable: false, configurable: false })

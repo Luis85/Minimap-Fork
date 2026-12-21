@@ -187,6 +187,15 @@ describe('Das SDK im Gast', () => {
     expect(withGuestSdk('<p>x</p>', undefined, undefined, { ticket })).toBe(withFile)
   })
 
+  // Review B34: Eine freigegebene Kopie, die nicht als Text in die Seite kommt, nennt ihren Grund statt not-granted.
+  it('file nennt bei einer zu großen oder nicht lesbaren freigegebenen Kopie den Grund', async () => {
+    const gross = { kind: 'document', path: 'docs/gross.md', unavailable: 'too-large' } as const
+    const kaputt = { kind: 'document', path: 'docs/kaputt.md', unavailable: 'not-text' } as const
+    const { minimap } = sdkWith(true, guestSdkSource(undefined, undefined, { gross, kaputt }))
+    await expect(minimap?.['file']?.('gross')).resolves.toEqual({ ok: false, reason: 'too-large' })
+    await expect(minimap?.['file']?.('kaputt')).resolves.toEqual({ ok: false, reason: 'not-text' })
+  })
+
   it('hält Nachrichten, bis die Bindung kommt, in der Reihenfolge und begrenzt', () => {
     const { minimap, sent, bind, tick, timers } = sdkWith(false)
     for (let index = 0; index < 20; index++) minimap?.['select']?.({ questionId: `q${index}`, optionIds: ['a'] })
