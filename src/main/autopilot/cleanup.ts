@@ -1,3 +1,4 @@
+import type { AutopilotProfile } from '../ports/autopilot-profile'
 import type { AutopilotRun } from '../../shared/autopilot/runs'
 import { ownsTicket } from '../../shared/git/worktree-preselect'
 import { ticketLocation } from '../../shared/workflow/markdown'
@@ -6,7 +7,6 @@ import type { WorktreeView } from '../../shared/git/worktrees'
 import { sameFolder, type PathPlatform } from '../../shared/path-containment'
 import type { Session } from '../../shared/session'
 import { isLiveSession } from '../../shared/workflow/board'
-import type { RunsStore } from './runs-store'
 import { ownedWorktrees } from './owned-worktrees'
 
 /** Ohne passenden Eintrag können wir die Entfernung nicht im Verlauf vermerken. */
@@ -23,7 +23,7 @@ function latestRun(entries: readonly AutopilotRun[], tree: WorktreeView, platfor
 export async function cleanupOwned(
   root: AbsolutePath,
   trees: readonly WorktreeView[],
-  runs: RunsStore,
+  runs: AutopilotProfile['runs'],
   platform: PathPlatform,
   sessions: () => Promise<readonly Session[] | undefined>,
   clean: (tree: WorktreeView) => Promise<boolean>

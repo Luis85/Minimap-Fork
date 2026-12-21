@@ -1,3 +1,4 @@
+import { jsonWorkflows } from '@src/main/adapters/app-data/workflow-profile'
 import { afterEach, beforeEach, it, expect, vi } from 'vitest'
 import { mkdtempSync, rmSync } from 'node:fs'
 import { join } from 'node:path'
@@ -47,7 +48,7 @@ function harness(interceptors = createInterceptors()) {
   const monitor = createRunMonitor({
     events,
     interceptors,
-    data: createAppData((name) => join(directory, name)),
+    data: jsonWorkflows(createAppData((name) => join(directory, name))),
     environment: absolutePath('/projekt'),
     library: {
       version: async () => ({ definition, file: 'plan', revision: 'x', metadata: { targetNamespace: 'test' } })

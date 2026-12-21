@@ -1,3 +1,4 @@
+import { jsonStudio } from '@src/main/adapters/app-data/studio-profile'
 import { mkdir, mkdtemp, readFile, readdir, realpath, rm, writeFile } from 'node:fs/promises'
 import { createAssignmentChanges } from '@src/main/studio'
 import { tmpdir } from 'node:os'
@@ -54,7 +55,7 @@ describe('Route des Studios', () => {
       routeStudio(router, {
         files: environmentFiles,
         watcher,
-        appData,
+        studioProfile: jsonStudio(appData),
         registry: { environmentOf: () => ({ path: env }) as never },
         scopeOf: scopes.scopeOf,
         sessionsOf: async () => sessions,

@@ -2,7 +2,7 @@
 export { mergedIntoHead, remoteClaims } from './remote-claims'
 export { synchronize, reachable, mainFolder } from './autopilot-sync'
 export { advanceOwned } from './advance-owned'
-export { acceptedReview, fileReviews } from './file-review'
+export { acceptedReview } from './file-review'
 export { readMarkdownHead } from './markdown-head'
 export { inspectRepository } from './git-requirement'
 export { createNativeFolders } from './native-folders'

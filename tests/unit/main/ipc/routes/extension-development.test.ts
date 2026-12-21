@@ -1,3 +1,4 @@
+import { jsonExtensions } from '@src/main/adapters/app-data/extension-profile'
 /**
  * Die Routen des Entwicklermodus (erweiterungen/13, Q36): Stand mit der Angabe, ob das Fenster einen Ordner zeigt
  * (dort gibt es „Neue Erweiterung…“); Schalter; Wahl des Ordners einer Erweiterung nur über den Ordnerdialog des
@@ -21,7 +22,7 @@ const onStartPage = fakePage(3)
 
 function harness(chosen: string | null) {
   const development = createExtensionDevelopment({
-    data: memoryAppData().appData,
+    data: jsonExtensions(memoryAppData().appData, { error: () => {} }),
     files: {
       readText: async (at, entry) =>
         at === folder && entry === 'extension.json' ? { text: '{}', version: 'v1' } : { reason: 'missing' as const }

@@ -2,7 +2,6 @@
 import { git } from '../../../../../shared/contract/git'
 import {
   createPrepareAgain,
-  fileReviews,
   readMarkdownHead,
   type BranchWatch,
   type GitCheckoutWatch,
@@ -17,7 +16,7 @@ import type { Terminals } from '../../../../terminal'
 import { publish } from '../../../../page/publish'
 import { startCancels } from '../../../routes/start-cancels'
 import { worktreeHoldChecks, type WorktreeHoldChecks } from '../../../routes/worktree-holds'
-import type { AppData } from '../../../../ports/app-data'
+import type { ReviewProfile } from '../../../../ports/review-profile'
 import type { GitCli } from '../../../../ports/git-cli'
 import type { GitFiles } from '../../../../ports/git-files'
 import type { ShellHost } from '../../../../ports/host-shell'
@@ -30,7 +29,7 @@ import { gitFolder } from '../../../../../shared/git/worktrees'
 
 /** Was die Anfragen zu den Worktrees brauchen (worktree-management/08, 09, 16, 17, 20, 30). */
 export interface WorktreeRouteParts {
-  appData: AppData
+  reviewProfile: ReviewProfile
   setupAllowed?: (root: string, folder: string, providerId?: string) => boolean
   worktrees: Pick<
     Worktrees,
@@ -75,7 +74,7 @@ export function routeGit(
   scopeOf: ScopeOf,
   branches: BranchWatch,
   checkouts: GitCheckoutWatch,
-  { appData, worktrees, holds, shell, approvals, previews, setupAllowed, ...activityParts }: WorktreeRouteParts
+  { reviewProfile, worktrees, holds, shell, approvals, previews, setupAllowed, ...activityParts }: WorktreeRouteParts
 ): Disposable {
   const { sessions, terminals, stop, platform } = activityParts
   const { activity, prepareAgain, held } =
@@ -92,7 +91,7 @@ export function routeGit(
       stop
     })
   const preparations = startCancels()
-  const reviews = fileReviews(appData)
+  const reviews = reviewProfile.files
   return router.area(git, {
     fileReview: (scope, sender) => {
       const root = registry.environmentOf(sender)?.path

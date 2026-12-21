@@ -1,7 +1,5 @@
-import * as v from 'valibot'
 import { containsPath, type PathPlatform } from '../../shared/path-containment'
 import {
-  environmentPolicy,
   permitsProvider,
   limitOffer,
   type EnvironmentPolicy,
@@ -10,28 +8,26 @@ import {
 import type { OfferRequest, ProviderOffer } from '../../shared/sessions/provider-offer'
 import type { AgentTurns } from '../ports/agent-provider'
 import type { RuntimeObserver } from '../ports/runtime-observer'
-import { APP_FILES, type AppData } from '../ports/app-data'
+import type { ProviderProfile } from '../ports/provider-profile'
 
 const denied: EnvironmentPolicy = { trusted: false }
 
 // Nur der Nutzerdatenordner der App darf Vertrauen erteilen. Eine unlesbare
 // Regel sperrt den Start, ohne das Öffnen des Projekts oder den Verlauf zu sperren.
-function localRules(data: Pick<AppData, 'readChecked'>, platform: PathPlatform, root: string, cwd: string) {
-  const read = data.readChecked(APP_FILES.providerPolicy)
-  if (!read.ok) return [denied]
-  if (read.value === undefined) return []
+function localRules(data: ProviderProfile['rules'], platform: PathPlatform, root: string, cwd: string) {
+  const read = data()
+  if (!read) return [denied]
   const rules: EnvironmentPolicy[] = []
-  for (const [folder, raw] of Object.entries(read.value)) {
+  for (const [folder, rule] of read) {
     if (!containsPath(folder, folder, platform)) return [denied]
     if (!containsPath(folder, root, platform) && !containsPath(folder, cwd, platform)) continue
-    const parsed = v.safeParse(environmentPolicy, raw)
-    rules.push(parsed.success ? parsed.output : denied)
+    rules.push(rule ?? denied)
   }
   return rules
 }
 
 export function createProviderPolicy(
-  data: Pick<AppData, 'readChecked'>,
+  data: ProviderProfile['rules'],
   platform: PathPlatform,
   backgroundId: string,
   enabled?: (use: ProviderUse) => boolean,
@@ -86,8 +82,8 @@ export function createProviderPolicy(
     terminal,
     attach(root: string, cwd?: string, model?: string, instanceId?: string) {
       if (!cwd) {
-        const policies = data.readChecked(APP_FILES.providerPolicy)
-        if (!policies.ok || Object.keys(policies.value ?? {}).length) return false
+        const policies = data()
+        if (!policies || policies.length) return false
       }
       // Laufende Arbeit darf auch bei defektem Git wieder angebunden werden.
       return permitted(root, { instanceId: instanceId ?? backgroundId, kind: 'terminal', model }, cwd)

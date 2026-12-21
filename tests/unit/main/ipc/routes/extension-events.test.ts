@@ -1,3 +1,4 @@
+import { jsonSettings } from '@src/main/adapters/app-data/settings'
 /**
  * Der Katalog eigener Ereignisse aus Lader, Aufsicht über den Host und dem Schalter `disabledPlugins`
  * (erweiterungen/16): Ob eine Erweiterung für einen Absender läuft, entscheidet beim Host die Menge seiner Haupt-Teile,
@@ -42,7 +43,7 @@ function setup({ disabled = [], failed = [], safeMode = false }: Setup = {}) {
     id === 'team' && environment === folder ? team : undefined
   )
   const settings = createSettings({
-    appData: fakeAppData(),
+    store: jsonSettings(fakeAppData()),
     broadcast: vi.fn(),
     log: { error: vi.fn(), info: vi.fn() }
   })

@@ -1,3 +1,4 @@
+import { jsonSettings } from '@src/main/adapters/app-data/settings'
 import * as v from 'valibot'
 import { describe, expect, it, vi } from 'vitest'
 import { request } from '@src/shared/contract/define'
@@ -41,7 +42,7 @@ const log = { error: vi.fn(), info: vi.fn() }
 const window = fakePage(1)
 
 function switched(disabled: string[] = []) {
-  const settings = createSettings({ appData: fakeAppData(), broadcast: vi.fn(), log })
+  const settings = createSettings({ store: jsonSettings(fakeAppData()), broadcast: vi.fn(), log })
   settings.set('disabledPlugins', disabled)
   let running = { dispose: () => {} }
   const route = routeHarness<Page>((router) => {
@@ -105,7 +106,7 @@ describe('Schalter der Haupt-Teile (erweiterungen/07, Q11)', () => {
         throw new Error('Routen kaputt')
       }
     })
-    const settings = createSettings({ appData: fakeAppData(), broadcast: vi.fn(), log })
+    const settings = createSettings({ store: jsonSettings(fakeAppData()), broadcast: vi.fn(), log })
     let running: ReturnType<typeof switchMainPlugins> | undefined
     const route = routeHarness<Page>((router) => {
       running = switchMainPlugins([brokenMain, storeMain, chatMain], router, {}, log, { settings })
@@ -135,7 +136,7 @@ describe('Schalter der Haupt-Teile (erweiterungen/07, Q11)', () => {
         chat: router.area(chat.contract.chat, { say: (input) => `${used.store.value}${input}` })
       })
     })
-    const settings = createSettings({ appData: fakeAppData(), broadcast: vi.fn(), log })
+    const settings = createSettings({ store: jsonSettings(fakeAppData()), broadcast: vi.fn(), log })
     let running: ReturnType<typeof switchMainPlugins> | undefined
     const route = routeHarness<Page>((router) => {
       running = switchMainPlugins([flaky, user], router, {}, log, { settings })
@@ -160,7 +161,7 @@ describe('Schalter der Haupt-Teile (erweiterungen/07, Q11)', () => {
       },
       routes: () => ({})
     })
-    const settings = createSettings({ appData: fakeAppData(), broadcast: vi.fn(), log })
+    const settings = createSettings({ store: jsonSettings(fakeAppData()), broadcast: vi.fn(), log })
     routeHarness<Page>((router) => void switchMainPlugins([slowMain], router, {}, log, { settings }))
 
     settings.set('disabledPlugins', ['langsam'])
@@ -185,7 +186,7 @@ describe('Schalter der Haupt-Teile (erweiterungen/07, Q11)', () => {
         chat: router.area(chat.contract.chat, { say: (input) => `${used.store.value}${input}` })
       })
     })
-    const settings = createSettings({ appData: fakeAppData(), broadcast: vi.fn(), log })
+    const settings = createSettings({ store: jsonSettings(fakeAppData()), broadcast: vi.fn(), log })
     settings.set('disabledPlugins', ['store'])
     const route = routeHarness<Page>(
       (router) => void switchMainPlugins([user, fixedMain], router, {}, log, { settings })
@@ -203,7 +204,7 @@ describe('Schalter der Haupt-Teile (erweiterungen/07, Q11)', () => {
         throw new Error('Git kaputt')
       }
     })
-    const settings = createSettings({ appData: fakeAppData(), broadcast: vi.fn(), log })
+    const settings = createSettings({ store: jsonSettings(fakeAppData()), broadcast: vi.fn(), log })
     settings.set('disabledPlugins', ['store'])
     let running: ReturnType<typeof switchMainPlugins> | undefined
     const route = routeHarness<Page>((router) => {

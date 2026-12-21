@@ -10,7 +10,7 @@ import { sessionByAnyId, type Session } from '../../shared/session'
 import { fileSourceRoot, type SourceRoot } from '../../shared/studio/source-root'
 import type { PrototypeSource } from '../../shared/studio/source'
 import type { EnvironmentFiles } from '../ports/environment-files'
-import type { StudioAssignments } from './assignments'
+import type { StudioAssignments } from '../ports/studio-profile'
 import { prototypeEntry, readPrototypes } from './read'
 
 type UrlSource = Extract<PrototypeSource, { kind: 'url' }>

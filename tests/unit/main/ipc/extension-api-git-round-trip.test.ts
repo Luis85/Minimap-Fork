@@ -1,3 +1,5 @@
+import { jsonExtensions } from '@src/main/adapters/app-data/extension-profile'
+import { memoryAppData } from '@tests/fakes/app-data'
 /**
  * `api.git.state` im Rundlauf über einen echten MessagePort (architecture/132): der echte Router mit den Routen
  * `extension-api.*` und `extension-host.*` auf der einen Seite, der Erweiterungs-Host (`runHost` über `hostOver`) mit
@@ -69,6 +71,7 @@ async function hosted() {
   }))
   const router = createRouter(noWindows, () => false, vi.fn())
   routeExtensionApi(router, {
+    extensionProfile: jsonExtensions(memoryAppData().appData, { error: vi.fn() }),
     registry: {
       environmentOf: () => opened,
       focusedPage: () => window,

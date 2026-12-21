@@ -1,3 +1,4 @@
+import { jsonSettings } from '@src/main/adapters/app-data/settings'
 /**
  * Der Haupt-Teil der Canvas (erweiterungen/08): Er steht in `mainPlugins`, baut ihren Dienst (die Canvas je Fenster)
  * selbst aus Teilen des Kerns und meldet den Bereich `canvas` an; der Zusammenbau kennt die Canvas nicht mehr.
@@ -70,7 +71,7 @@ function switched(update: () => Promise<unknown>) {
     log
   }
   const events = recordingEvents()
-  const settings = createSettings({ appData: fakeAppData(), broadcast: vi.fn(), log })
+  const settings = createSettings({ store: jsonSettings(fakeAppData()), broadcast: vi.fn(), log })
   const route = routeHarness((router) => switchMainPlugins([canvasMain], router, parts, log, { settings, events }))
   const save = () =>
     route.call(canvas.save, { path: entryPath('pläne/board.canvas'), baseHash: 'alt', text: '{}' }, fakePage(1))

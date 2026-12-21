@@ -32,7 +32,7 @@ import type { AppRouter } from '../ipc/sender'
 import type { McpEndpoint } from '../mcp-endpoint'
 import type { LiveEvents } from '../page/event-sink'
 import type { ConnectionScopes } from '../page/connection-scope'
-import type { AppData } from '../ports/app-data'
+import type { ExtensionProfile } from '../ports/extension-profile'
 import type { Disposable } from '../ports/disposable'
 import type { EventSink } from '../ports/event-sink'
 import type { LocalEvents } from '../page/local-events'
@@ -68,7 +68,7 @@ interface Options {
   /** Kern und Host nennen denselben Build: die Version der App. */
   appFiles: Pick<AppFiles, 'info' | 'file' | 'bundled'>
   /** Die Grants der Werkzeuge „extensions“ (`extension-tools.json`). */
-  appData: Pick<AppData, 'read' | 'setKey'>
+  extensionProfile: ExtensionProfile
   /** Mit der Sprache, was der Host mit `welcome` bekommt (`Boot`); gelesen beim Start, wenn sie feststeht. */
   platform: Pick<HostInfo, 'id'>
   language: Pick<AppLanguage, 'chosenLanguage'>
@@ -128,7 +128,7 @@ export function extensionHostParts(options: Options): Disposable &
   })
   const tools = createExtensionTools({
     host: parts?.tools?.(options.appFiles),
-    appData: options.appData,
+    extensionProfile: options.extensionProfile,
     userFolder: options.appFiles.file('extensions'),
     extensions: userExtensions,
     supervisor: host,

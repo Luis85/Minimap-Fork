@@ -20,6 +20,7 @@ Am 18. Dezember 2026 zogen die offenen Tickets, die klar zu einem Baustein gehö
 ## Spezifikationen
 
 - [App, Kern und Erweiterungen integrieren](specs/plugin-app-core.md) ordnet die Korrekturen und die gemeinsamen Prüfungen aus dem [Review](research/plugin-app-core/README.md) vor der produktiven Studio-Anbindung ein.
+- [Persistenz hinter fachlichen Ports](specs/persistenz.md) mit [Inventar](specs/persistenz-inventar.md).
 
 - [Architektur](specs/architektur.md) (früher `architektur`): Die Architektur ordnet den Code von Minimap in klare Grenzen, einen Vertrag zwischen Oberfläche und Hauptprozess, Ports mit Adaptern und Tests.
 - [Feinschliff: vom funktionierenden Stand zum fertigen Produkt](../quality/specs/feinschliff.md) (früher `feinschliff`): Der Feinschliff räumt Minimap vom funktionierenden Stand zum fertigen Produkt auf: Start, Kacheln, Fehler und Beenden fühlen sich in jedem Zustand fertig an.

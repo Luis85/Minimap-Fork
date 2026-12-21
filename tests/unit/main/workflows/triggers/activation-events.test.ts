@@ -1,3 +1,4 @@
+import { jsonWorkflows } from '@src/main/adapters/app-data/workflow-profile'
 import { describe, expect, it } from 'vitest'
 import { createActivations, type Activation } from '@src/main/workflows/triggers/storage'
 import { absolutePath } from '@src/shared/brands'
@@ -27,7 +28,7 @@ function row(actor: string, id = 'nightly'): Activation {
 describe('workflow.activation-changed aus der Ablage der Aktivierungen', () => {
   it('meldet Aktivieren, Aussetzen, Nachholen und Abschalten je Wechsel des Zustands einmal', () => {
     const events = recordingEvents()
-    const store = createActivations(memoryAppData().appData, environment, events)
+    const store = createActivations(jsonWorkflows(memoryAppData().appData), environment, events)
     const actor = store.identify()?.actor ?? ''
     expect(events.names()).toEqual([])
     expect(store.register(row(actor), [])).toBe(true)

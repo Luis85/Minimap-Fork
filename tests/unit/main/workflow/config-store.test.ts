@@ -1,3 +1,4 @@
+import { jsonBoardConfig } from '@src/main/adapters/app-data/board-config'
 import { absolutePath } from '@src/shared/brands'
 import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
@@ -6,15 +7,15 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import type { WorkflowConfig } from '@src/shared/workflow/model'
 import { saveWorkflowConfig, workflowConfig, workflowDefaults } from '@src/main/workflow/config-store'
 import { createAppData } from '@src/main/adapters/app-data'
-import type { AppData } from '@src/main/ports/app-data'
+import type { BoardConfig } from '@src/main/ports/board-config'
 
 let folder: string
 let file: string
-let data: AppData
+let data: BoardConfig
 beforeEach(async () => {
   folder = await mkdtemp(join(tmpdir(), 'minimap-config-store-'))
   file = join(folder, 'workflow.json')
-  data = createAppData((name) => join(folder, name))
+  data = jsonBoardConfig(createAppData((name) => join(folder, name)))
 })
 afterEach(() => rm(folder, { recursive: true, force: true }))
 

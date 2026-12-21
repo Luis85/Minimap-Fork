@@ -18,7 +18,6 @@ import type { Ticket } from '../../shared/workflow/model'
 import type { Connection } from '../ports/connection'
 import { createWorkflowRuns } from '../workflows'
 import type { BoardWrite } from './board'
-import { extraDecisions } from './extra-choices'
 import type { createReviewNotes } from './review-notes'
 import type { ReviewParts } from './review-parts'
 import { changedSinceReturn, readReturns } from './return-sources'
@@ -35,7 +34,7 @@ interface Verification {
 }
 
 async function chatClear({ parts, sender, root, ticket }: Verification) {
-  const reply = await createReviewThreads(parts.registry, parts.appData, parts.inboxCoordinator).reviewThread(
+  const reply = await createReviewThreads(parts.registry, parts.reviewProfile, parts.inboxCoordinator).reviewThread(
     { path: ticket.path },
     sender
   )
@@ -93,7 +92,7 @@ async function extrasClear(
     notes,
     ticket.comments
   )
-  const accepted = extraDecisions(parts.appData).list(environment, {
+  const accepted = parts.reviewProfile.extras.list(environment, {
     ticket: ticket.path,
     worktree,
     head,
@@ -111,7 +110,7 @@ async function extrasClear(
 }
 
 function runsClear({ parts, board, ticket, input }: Verification, independent: IndependentState | undefined) {
-  const data = createWorkflowRuns(parts.appData, board.environmentPath).list()
+  const data = createWorkflowRuns(parts.workflows, board.environmentPath).list()
   if ('reason' in data || data.runs.some((run) => runningReview(run, ticket.path))) return false
   const rows = repetitions(
     ticket,

@@ -1,10 +1,14 @@
+import type { AutopilotProfile } from '../ports/autopilot-profile'
 import type { AutopilotLocks } from '../ports/autopilot-locks'
-import type { AutopilotStore } from './autopilot-store'
 import type { AbsolutePath } from '../../shared/brands'
 import type { AutopilotConfig } from '../../shared/autopilot/config'
 
 /** Eine Sperre pro aktivem Wächter. Ein fremder Wächter darf auch bei gespeichertem „an“ nie starten. */
-export function guardStore(store: AutopilotStore, locks: AutopilotLocks | undefined, keyOf: (path: string) => string) {
+export function guardStore(
+  store: AutopilotProfile['store'],
+  locks: AutopilotLocks | undefined,
+  keyOf: (path: string) => string
+) {
   const writes = new Map<string, number>()
   const pending = new Set<string>()
   async function writing<T>(path: string, work: () => Promise<T>) {
@@ -74,7 +78,7 @@ export function guardStore(store: AutopilotStore, locks: AutopilotLocks | undefi
     },
     saveConfig(path: string, config: AutopilotConfig) {
       if (!activate(path, config.on) || busy(path)) return
-      store.saveConfig(path, config)
+      return store.saveConfig(path, config)
     }
   }
 }

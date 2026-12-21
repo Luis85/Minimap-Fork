@@ -1,3 +1,4 @@
+import { jsonExtensions } from '@src/main/adapters/app-data/extension-profile'
 /**
  * Der Erweiterungs-Host im Zusammenbau (erweiterungen/12): Neustart mit oder ohne Erweiterungen erst als Schritt beim
  * Beenden (Q23), Verbindungen erst nach `start`, und ohne Adapter startet keiner.
@@ -36,7 +37,7 @@ function built(withParts = true) {
   const main = { key: 'zaehler', id: 'zaehler', manifest: {} as never, code: '' }
   const appData = memoryAppData().appData
   const development = createExtensionDevelopment({
-    data: appData,
+    data: jsonExtensions(appData, { error: () => {} }),
     files: {
       readText: async (at, entry) =>
         at === zaehler && entry === 'extension.json' ? { text: '{}', version: 'v1' } : { reason: 'missing' as const }
@@ -71,7 +72,7 @@ function built(withParts = true) {
       file: (...parts: string[]) => absolutePath(`/daten/${parts.join('/')}`),
       bundled: (...parts: string[]) => `/app/${parts.join('/')}`
     },
-    appData,
+    extensionProfile: jsonExtensions(appData, { error: () => {} }),
     platform: { id: 'linux' },
     language: { chosenLanguage: () => 'de' },
     scopes: { endScopeOf: vi.fn() },

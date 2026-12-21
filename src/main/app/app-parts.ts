@@ -1,3 +1,5 @@
+import type { Profile } from '../ports/profile'
+import type { PathPlatform } from '../../shared/path-containment'
 import type { AutopilotLocks } from '../ports/autopilot-locks'
 import type { CheckoutOwners } from '../ports/checkout-owners'
 import type { UnattendedStart } from '../autopilot'
@@ -27,7 +29,6 @@ import type { InventoryReader } from '../ports/native-inventory'
 import type { NativeExtensions } from '../ports/native-extensions'
 import type { NativeAgentProvider } from '../ports/native-agent-provider'
 import type { ImageNetwork } from '../ports/image-network'
-import type { AppData } from '../ports/app-data'
 import type { CostParts } from '../costs'
 import type { CostBookNeeds } from './cost-parts'
 import type { EventJournal } from '../ports/event-journal'
@@ -81,7 +82,7 @@ export interface AppParts extends StudioAppParts {
    */
   pty(log: Logger, appFiles: AppFiles): PtyPort
   /** Die Dateien der App im Ordner `userData`; den Ordner kennt erst die Hülle. */
-  appData(file: AppFiles['file'], log: Logger): AppData
+  profile(file: AppFiles['file'], log: Logger, paths: PathPlatform): Profile
   /** Der private Bestand der Arbeitsstände im Ordner `userData` (M15, Ticket 49). */
   workContexts(file: AppFiles['file']): WorkContextStore
   /** Pipe und Dateien des optionalen MCP-Zugangs (M15, Ticket 69); ohne bleibt der Textweg. */
