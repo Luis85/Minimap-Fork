@@ -30,7 +30,7 @@ const fakeCli = String.raw`
 const args = process.argv.slice(1)
 if (args.includes('auth')) {
   console.log(JSON.stringify({ loggedIn: true, authMethod: 'claude.ai', apiProvider: 'firstParty' }))
-} else if (args[0] !== '--bg' || args.length !== 5 || args.at(-1) === 'KOPIE') {
+} else if (args[0] !== '--bg' || args.length !== 5 || args.at(-1)?.trim() === 'KOPIE') {
   console.log('backgrounded · 9ce28bec')
   console.error('note: background session 19f86d5c keeps its own saved options, so the flags you passed started a copy as 9ce28bec.')
 } else {
@@ -116,6 +116,32 @@ describe('Fortsetzen der Claude-Hintergrundsession mit Ersatz-CLI', () => {
     await save()
     const result = await adapter().resume(sessionId, attachId, cwd, 'KOPIE', async () => true)
     expect(result).toEqual({ value: { attachId: '9ce28bec', copy: true } })
+  })
+
+  it('kürzt die Antwort über den Schutzsatz auf 32 000 Bytes, ohne ein Mehrbytezeichen an der Grenze zu teilen', async () => {
+    await save()
+    // Genau 32 000 Bytes: Das Zeichen aus vier Bytes endet an der Grenze; zwei Bytes mehr verlangen das Kürzen.
+    const exact = 'a '.repeat(15_998) + '🛠'
+    expect(Buffer.byteLength(exact)).toBe(32_000)
+    await adapter().resume(sessionId, attachId, cwd, exact, async () => true)
+    expect(print.mock.calls.at(-1)?.[0].at(-1)).toBe(exact)
+    await adapter().resume(sessionId, attachId, cwd, exact + 'zz', async () => true)
+    const sent = print.mock.calls.at(-1)?.[0].at(-1) ?? ''
+    expect(Buffer.byteLength(sent)).toBeLessThanOrEqual(32_000)
+    expect(sent).not.toMatch(/[\uD800-\uDFFF]/u)
+    expect(sent.startsWith('a a ')).toBe(true)
+    expect(sent.endsWith('🛠zz')).toBe(true)
+    expect(sent).toContain('\n[…]\n')
+  })
+
+  it('entfernt Steuerzeichen und sendet ohne Text keine Antwort', async () => {
+    await save()
+    await adapter().resume(sessionId, attachId, cwd, '\u001b[1mja\u001b[0m bitte\r\nweiter\0', async () => true)
+    expect(print.mock.calls.at(-1)?.[0].at(-1)).toBe('[1mja[0m bitte\nweiter')
+    print.mockClear()
+    for (const empty of ['', ' \n', '\0'])
+      expect(await adapter().resume(sessionId, attachId, cwd, empty, async () => true)).toEqual({ reason: 'failed' })
+    expect(print).not.toHaveBeenCalled()
   })
 
   it('sendet keine Antwort, wenn der Stopp zwischenzeitlich aufgehoben wurde', async () => {

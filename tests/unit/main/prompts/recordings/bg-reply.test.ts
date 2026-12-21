@@ -1,7 +1,8 @@
 /**
  * Aufzeichnung des heutigen Texts (cli-aufrufe/14): Antwort an eine angehaltene Hintergrundsession
  * (`resume` in `claude-provider/background-turns.ts`): `claude --bg --resume <id> -- <antwort>`. Abgegriffen am Ersatz
- * von `print`; aufgezeichnet wird die Liste der Argumente.
+ * von `print`; aufgezeichnet wird die Liste der Argumente. Seit cli-aufrufe/20 über den Kodierer `terminal`:
+ * Einzelwortschutz, Steuerzeichen entfernt, Windows-Zeilenenden `\n`.
  */
 import { expect, it } from 'vitest'
 import { createBackgroundTurns } from '@src/main/adapters/claude-provider/background-turns'

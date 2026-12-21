@@ -1,5 +1,6 @@
 import { announcedCopy, attachIdFrom, backgroundedAttachId } from '../../../shared/claude/claude-cli'
 import type { CallRequest } from '../../../shared/cli-calls/types'
+import { backgroundReply } from '../../../shared/prompts/encode/terminal'
 import type { BackgroundTurnControl, BackgroundTurnResult } from '../../ports/agent-provider'
 import type { CliCalls } from '../../ports/agent-cli'
 import { startPrint } from '../claude-native/request'
@@ -42,12 +43,10 @@ export function createBackgroundTurns(
       return 'value' in result ? { value: true } : result
     },
     async resume(sessionId, stoppedId, cwd, answer, stillStopped) {
-      if (
-        !/^[\da-f]{8}(?:-[\da-f]{4}){3}-[\da-f]{12}$/i.test(sessionId) ||
-        !answer.trim() ||
-        answer.includes('\0') ||
-        Buffer.byteLength(answer) > 32_000
-      ) {
+      // Der Schutzsatz (Kodierer `terminal`, cli-aufrufe/20): Steuerzeichen entfernt, Einzelwortschutz, über
+      // 32 000 Bytes an Zeichengrenzen gekürzt; ohne Text gibt es nichts zu antworten.
+      const reply = backgroundReply(answer)
+      if (!/^[\da-f]{8}(?:-[\da-f]{4}){3}-[\da-f]{12}$/i.test(sessionId) || 'reason' in reply) {
         return { reason: 'failed' }
       }
       if (!(await policy.available().catch(() => false))) return { reason: 'unavailable' }
@@ -61,7 +60,7 @@ export function createBackgroundTurns(
       const result = await run(
         {
           values: { background: 'present', resume: { value: sessionId } },
-          input: { kind: 'argument', value: answer }
+          input: { kind: 'argument', value: reply.value }
         },
         cwd,
         async () =>
