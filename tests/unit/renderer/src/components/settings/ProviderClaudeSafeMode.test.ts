@@ -21,7 +21,7 @@ function withOverrides(initial: Record<string, PathOverrides> = {}) {
     const overrides = paths[path] ?? {}
     const preview = previewCall(path as 'claude.chat', overrides)
     if ('reason' in preview) return preview
-    return { preview, overrides: JSON.parse(JSON.stringify(overrides)) }
+    return { preview, overrides: JSON.parse(JSON.stringify(overrides)), profiles: [] }
   })
   api.answer(contract.cliCalls.setOverride, ({ path, change }) => {
     if (change.part === 'entry') paths[path] = { entries: { ...paths[path]?.entries, [change.entry]: change.value } }

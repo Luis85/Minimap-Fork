@@ -29,19 +29,30 @@ export interface ProfilePreview {
   readonly rows: readonly ProfileRowPreview[]
 }
 
+/** Die gespeicherte Abweichung einer Zeile, wenn sie wirkt. */
+function usableOverride(id: string, row: ProfileEntry, overrides: PathOverrides): CallValue | undefined {
+  const changed = overrides.profiles?.[row.profile]?.[row.entry]
+  if (changed === undefined) return undefined
+  return profileEntryProblem(id, row.profile, row.entry, changed) === undefined ? changed : undefined
+}
+
+function stateOf(row: ProfileEntry, changed: CallValue | undefined): ProfileRowPreview['state'] {
+  if (row.role === 'protocol' || row.profile === 'read-only') return 'locked'
+  return changed === undefined ? 'default' : 'changed'
+}
+
 function rowPreview(id: string, row: ProfileEntry, entries: readonly CallEntry[], overrides: PathOverrides) {
   const label = entries.find((entry) => entry.id === row.entry)?.label
-  const changed = overrides.profiles?.[row.profile]?.[row.entry]
-  const usable = changed !== undefined && profileEntryProblem(id, row.profile, row.entry, changed) === undefined
-  const locked = row.role === 'protocol' || row.profile === 'read-only'
-  const loosens = usable && !row.shell ? profileLoosening(id, row.profile, row.entry, changed) : undefined
+  const changed = usableOverride(id, row, overrides)
+  // Die Folge steht an der Zeile ohne `shell`; die mit `shell` trägt dieselbe Abweichung.
+  const loosens = changed && !row.shell ? profileLoosening(id, row.profile, row.entry, changed) : undefined
   return {
     entry: row.entry,
     ...(label && { label }),
-    shell: row.shell === true,
+    shell: !!row.shell,
     default: row.value,
-    value: usable ? changed : row.value,
-    state: locked ? 'locked' : usable ? 'changed' : 'default',
+    value: changed ?? row.value,
+    state: stateOf(row, changed),
     ...(loosens && { loosens })
   } satisfies ProfileRowPreview
 }
