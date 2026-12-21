@@ -22,7 +22,6 @@ import { useGitBarStore } from '../../stores/git-bar'
 import { useSessionsStore } from '../../stores/sessions'
 import { useTerminalsStore } from '../../stores/terminals'
 import { useViewStore } from '../../stores/view'
-import { useWorkspaceLibraryStore } from '../../stores/workspace-library'
 import { useWorkspaceSwitcherStore } from '../../stores/workspace-switcher'
 import EnvironmentDialogs from '../dialogs/EnvironmentDialogs.vue'
 import AppRibbon from './AppRibbon.vue'
@@ -52,7 +51,6 @@ const drag = useDragStore()
 const drawer = useDrawerStore()
 const mainView = useViewStore()
 const workspaceSwitcher = useWorkspaceSwitcherStore()
-const workspace = useWorkspaceLibraryStore()
 const t = useMessages()
 const content = ref<HTMLElement>()
 const overview = useTemplateRef('overview')
@@ -71,7 +69,7 @@ const { newSessionOpen, fullscreen, overviewHidden, showLayout, activeContextSes
   dialogs
 )
 
-const { focusWorkspace, focusActiveWorkspace, openArrangement, backToGrid } = workspaceFocus({
+const { focusWorkspace, focusActiveWorkspace, backToGrid } = workspaceFocus({
   paneElement: (inside) => (content.value ? activePaneElement(mainView.activePane, inside, content.value) : undefined),
   fullscreen: () => fullscreen.value,
   overviewHidden: () => overviewHidden.value,
@@ -80,7 +78,6 @@ const { focusWorkspace, focusActiveWorkspace, openArrangement, backToGrid } = wo
   restoreOverview: () => overview.value?.restoreFocus(),
   navigate: (type) => mainView.navigate({ type }),
   closeDrawers: () => sidebarDrawer.closeDrawers(),
-  openActive: () => workspace.openActive(),
   rendered: () => nextTick()
 })
 
@@ -162,7 +159,6 @@ useEnvironmentFollowers({
           ref="overview"
           :hidden="overviewHidden"
           :environment-path="environment.path"
-          @open-layout="openArrangement"
           @slot="(id, slot) => setSlot(tileSlots, id, slot)"
           @shell-slot="(id, slot) => setSlot(shellSlots, id, slot)"
         />

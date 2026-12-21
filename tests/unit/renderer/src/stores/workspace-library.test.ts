@@ -290,6 +290,35 @@ describe('Gespeicherte Arbeitsansichten (app-rahmen/59)', () => {
   })
 })
 
+describe('Die ungespeicherte Ansicht verwerfen', () => {
+  it('wechselt aus der offenen zur Arbeitsanordnung und löscht sie auf der Platte', async () => {
+    const { workspace, view } = await setup({ presets: [{ id: presetId, name: 'Vorlage', layout: geometry }] })
+    await workspace.openView(null)
+    expect(await workspace.applyPreset(presetId, 'empty')).toEqual({ ok: true })
+    const draft = workspace.draft!
+    expect(workspace.activeId).toBe(draft.id)
+    fakeApi().app.changeWorkspace.mockClear()
+
+    expect(await workspace.remove('draft', draft.id)).toEqual({ ok: true })
+    expect(workspace.draft).toBeNull()
+    expect(workspace.activeId).toBeNull()
+    expect(view.activeFile).toBe('arbeit.md')
+    expect(fakeApi().app.changeWorkspace).toHaveBeenCalledWith({ kind: 'discard-draft', id: draft.id })
+    expect(await workspace.remove('draft', draft.id)).toEqual({ ok: false, reason: 'not-found' })
+  })
+
+  it('behält den Entwurf, wenn das Löschen auf der Platte scheitert', async () => {
+    const layout = { ...geometry, durable: true as const }
+    const stored = { id: first, name: 'Vorlage', presetId, initial: geometry, layout }
+    const { workspace } = await setup({ draft: stored })
+    fakeApi().app.changeWorkspace.mockResolvedValueOnce({ ok: false, reason: 'io' })
+    expect(await workspace.remove('draft', first)).toEqual({ ok: false, reason: 'io' })
+    expect(workspace.draft?.id).toBe(first)
+    expect(await workspace.remove('draft', first)).toEqual({ ok: true })
+    expect(workspace.draft).toBeNull()
+  })
+})
+
 describe('Vorlagen in mehreren Ordnerfenstern (app-rahmen/60)', () => {
   it('lädt Vorlagen erneut, ohne die Ansichten oder die aktive ID zu ändern', async () => {
     const saved = { id: first, name: 'Erste Ansicht', layout: unnamed }
