@@ -40,13 +40,18 @@ describe('Start ohne Klick (always-on-agents/03)', () => {
     expect(capture).toHaveBeenCalledBefore(create)
     expect(deps.board.assignments.read(environment, TICKET)?.criteria).toEqual(['a'])
     expect(form).toHaveBeenCalledWith(environment, { ticket: TICKET, feature: 'board' })
-    expect(create).toHaveBeenCalledExactlyOnceWith(environment, {
-      kind: 'new',
-      base: 'main',
-      ticket: TICKET,
-      feature: 'board',
-      short: '7f3a'
-    })
+    expect(create).toHaveBeenCalledExactlyOnceWith(
+      environment,
+      {
+        kind: 'new',
+        base: 'main',
+        ticket: TICKET,
+        feature: 'board',
+        short: '7f3a'
+      },
+      undefined,
+      'autopilot'
+    )
     expect(prepare).toHaveBeenCalledOnce()
     expect(prepare.mock.calls[0]![1]).toBe(worktree)
     // Erst der Worktree, dann die Vorbereitung, dann claude.
@@ -65,6 +70,13 @@ describe('Start ohne Klick (always-on-agents/03)', () => {
     expect(launch.prompt).toContain(`Setze ${TICKET} test-first um.`)
     expect(launch.prompt).toContain('Du arbeitest im Worktree board-12 (Branch minimap/board/12-karte, Basis main).')
     expect(launch.prompt).not.toContain('{{')
+  })
+
+  it('gibt ohne Fenster die feste Fragezeile auch in der englischen Vorlage mit', async () => {
+    const runClaude = vi.fn<ClaudeProcess['runClaude']>(started)
+    const { deps } = startDependencies(runClaude)
+    await startTicketUnattended({ ...deps, withoutWindow: true, language: () => 'en' }, environment, TICKET)
+    expect(launchOf(runClaude).prompt).toContain('**Frage:**')
   })
 
   it('schreibt stage (Zielspalte) und sessions: in die Kopie im Worktree, der Hauptordner bleibt Byte für Byte', async () => {

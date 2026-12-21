@@ -78,6 +78,7 @@ describe('TitleBar (app-rahmen/28)', () => {
     // Breites Fenster, nicht eingeklappt: Die Seitenleiste ist zu sehen.
     expect(toggle.attributes('aria-expanded')).toBe('true')
     // Der Umschalter des Ordners (29) hat `FolderSwitcher.test.ts`; Zurück und Vor (30) gibt es hier noch nicht.
+    await vi.dynamicImportSettled()
     const folder = wrapper.get('button.switch')
     expect(folder.attributes('title')).toBe('C:/projekte/Nordlicht')
     expect(folder.text()).toBe('Nordlicht')

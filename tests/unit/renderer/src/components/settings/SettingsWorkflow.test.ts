@@ -232,12 +232,13 @@ describe('Workflow › Board: sofort speichern (Entscheidung 4)', () => {
   it('nur die Epics änderten sich von außen: kein Konflikt, geschrieben werden die aktuellen Epics (workflow-board/50)', async () => {
     const { wrapper, api, workflow } = await mountSection()
     await wrapper.get('input[aria-label="Name der Spalte 2"]').setValue('Anders')
-    const fresh = [{ id: 'farm', title: 'Farm', description: '' }]
-    workflow.config = { ...workflow.config!, epics: fresh }
+    const fresh = [{ id: 'farm', title: 'Farm', description: '', features: ['hof'] }]
+    workflow.config = { ...workflow.config!, epics: fresh, looseFeatures: ['z', 'a'] }
     await flushPromises()
     await afterDelay()
     expect(wrapper.find('.config-notice').exists()).toBe(false)
     expect(saves(api)[0]!.epics).toEqual(fresh)
+    expect(saves(api)[0]!.looseFeatures).toEqual(['z', 'a'])
     expect(saves(api)[0]!.columns[1]!.title).toBe('Anders')
     wrapper.unmount()
   })

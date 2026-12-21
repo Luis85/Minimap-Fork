@@ -1,6 +1,7 @@
 /**
  * Der Autopilot (always-on-agents/04): Konfiguration, Stand, „Erneut starten“,
- * „Fortsetzen“ und ob der Dialog offen ist (Q47) für den Ordner des Fensters.
+ * „Fortsetzen“, „Auswahl ins Repo übernehmen“ (always-on-agents/20) und ob der
+ * Dialog offen ist (Q47) für den Ordner des Fensters.
  */
 import { autopilot as contract } from '../../../shared/contract/autopilot'
 import type { Autopilot } from '../../autopilot'
@@ -11,7 +12,7 @@ import { environmentPathIn } from './window'
 
 export function routeAutopilot(
   router: AppRouter,
-  autopilot: Pick<Autopilot, 'configOf' | 'saveConfig' | 'stateOf' | 'retry' | 'resume' | 'dialog'>,
+  autopilot: Pick<Autopilot, 'configOf' | 'saveConfig' | 'stateOf' | 'retry' | 'resume' | 'adoptSelection' | 'dialog'>,
   registry: Pick<WindowRegistry, 'environmentOf'>
 ): Disposable {
   const environmentPathOf = environmentPathIn(registry)
@@ -21,6 +22,7 @@ export function routeAutopilot(
     state: (_input, sender) => autopilot.stateOf(environmentPathOf(sender)),
     retry: ({ ticket }, sender) => autopilot.retry(environmentPathOf(sender), ticket),
     resume: (_input, sender) => autopilot.resume(environmentPathOf(sender)),
+    adoptSelection: (_input, sender) => autopilot.adoptSelection(environmentPathOf(sender)),
     dialog: ({ open }, sender) => autopilot.dialog(environmentPathOf(sender), sender, open)
   })
 }

@@ -204,7 +204,8 @@ const feature: Feature = {
   sunsetReason: '',
   epic: '',
   sessions: [],
-  specHash: 'spec'
+  specHash: 'spec',
+  autopilot: false
 }
 
 const exportFeature: Feature = {

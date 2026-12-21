@@ -175,13 +175,22 @@ export async function cleanUpWorktree(
   path: string,
   sources: CleanUpSources,
   memory: WorktreeMemory,
-  guard: WorktreeGuard
+  guard: WorktreeGuard,
+  automatic?: { branch: string; head: string }
 ): Promise<CleanUpResult> {
   const found = await findWorktree(environmentPath, path, sources)
   if ('reason' in found) return { ok: false, reason: found.reason }
   const { main, entry } = found
   const { cli } = sources
   const own = memory.isOwn(environmentPath, entry.path)
+  if (
+    automatic &&
+    (!own ||
+      automatic.branch !== entry.branch ||
+      automatic.head !== entry.head ||
+      memory.recall(environmentPath, entry.path, entry.branch).automaticBranch !== entry.branch)
+  )
+    return { ok: false, reason: 'changed' }
   const state = await freshState(environmentPath, found, sources, memory)
   const merged = await mergedIntoMain(environmentPath, entry.branch, main, cli)
   const holds = await guard.holds(entry.path)
@@ -203,6 +212,7 @@ export async function cleanUpWorktree(
     squash: branchDeletion(state) === 'force' ? { branch: main.branch, head: main.head } : false,
     tip: entry.head
   }
+  if (automatic && (await sources.files.detachModules?.(entry.path)) === false) return { ok: false, reason: 'changed' }
   const removed = await removeFolder(environmentPath, entry, own, sources, checkUse(guard))
   if (!removed.ok) return removed.reason === 'timeout' ? { ...removed, pending: plan } : removed
   memory.markRemoved(environmentPath, [entry.path])
