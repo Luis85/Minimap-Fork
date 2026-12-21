@@ -7,6 +7,11 @@ const messages = useMessages()
 const t = computed(() => messages.value.outsideImport)
 import type { ImportRun } from '../../../../shared/outside-import'
 const props = defineProps<{ run: ImportRun; pending: number }>()
+const recoverable = computed(
+  () =>
+    props.run.status !== 'running' &&
+    props.run.items.some((item) => item.status === 'copied' || (item.status === 'copying' && item.written))
+)
 const confirm = ref(false)
 const unavailable = computed(
   () => props.run.items.filter((i) => i.status === 'copied' && i.targetStamp && !i.backup && !i.directory).length
@@ -33,7 +38,7 @@ const unavailable = computed(
   >
     {{ t.resume }}
   </button>
-  <template v-if="run.status !== 'running' && run.items.some((i) => i.status === 'copied')">
+  <template v-if="recoverable">
     <button type="button" class="button" data-import="undo" :disabled="store.busy" @click="confirm = true">
       {{ t.undo }}
     </button>

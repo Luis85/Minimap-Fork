@@ -9,7 +9,10 @@ export interface PlanRow {
 export function createRows(items: ImportItem[], choice: Choice): PlanRow[] {
   return items.map((item) => ({
     item,
-    selected: !item.sensitive && (item.status === 'pending' || (item.directory && item.conflict === 'none')),
+    selected:
+      !item.deselected &&
+      !item.sensitive &&
+      (item.status === 'pending' || (item.directory && item.conflict === 'none')),
     choice: item.conflict === 'none' ? 'ask' : choice,
     approved: false
   }))

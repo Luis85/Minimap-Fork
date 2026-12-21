@@ -24,6 +24,18 @@ it('erteilt keine pauschale Zustimmung bei lokalen Änderungen', () => {
     { index: 1, choice: 'overwrite', confirmed: false }
   ])
 })
+it('respektiert die letzte Abwahl, verlangt für lokal gelöschte Dateien die Freigabe und lässt beide Fassungen zu', () => {
+  const rows = createRows(
+    [
+      { ...base, deselected: true },
+      { ...base, conflict: 'local', targetStamp: '' }
+    ],
+    'overwrite'
+  )
+  expect(decisions(rows)).toBeUndefined()
+  applyChoice(rows, 'both')
+  expect(decisions(rows)).toEqual([{ index: 1, choice: 'both', confirmed: false }])
+})
 const base: ImportItem = {
   directory: false,
   source: 'a',
