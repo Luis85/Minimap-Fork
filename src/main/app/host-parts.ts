@@ -4,6 +4,9 @@
  * Aufzeichnung, Dialoge, Shell und Zwischenablage von Electron, dazu die Hülle der App (`hostShell`).
  * Nur hier werden Adapter für den Zusammenbau gewählt (architecture/92).
  */
+import { outsideFiles } from '../adapters/node-files/outside-files'
+import { createImportStore } from '../adapters/sqlite/import-store'
+import { importGit } from '../adapters/git-cli/import-git'
 import { safeStorage } from 'electron'
 import { workflowHttp } from '../adapters/node-https/workflow-http'
 import { electronWorkflowCipher } from '../adapters/electron/workflow-cipher'
@@ -83,6 +86,7 @@ export function hostParts(host: HostPlatform = systemPlatform): AppParts {
     ...(host === systemPlatform && {
       accountQuotas: (configured: () => string | undefined) => accountQuotas(platform, configured)
     }),
+    imports: (root) => ({ store: createImportStore(root), files: outsideFiles(), git: importGit(platform) }),
     imageNetwork,
     files: environmentFiles,
     browserHost: (log, consoleLine) =>

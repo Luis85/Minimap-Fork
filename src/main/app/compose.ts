@@ -50,6 +50,7 @@ import { logUncaught, createStartReport, outsideRequests, processLog, processSta
 import { failStart, type StartFailure } from './start-failure'
 import { createRouter } from '../ipc/router'
 import { withWorkflowActors } from './workflow-actors'
+import { createImports } from '../outside-file-sync'
 import { routeAll, type RouteDependencies } from '../ipc/routes/all'
 import { autopilotWiring } from './autopilot-parts'
 import { fromAppWindow, type AppIpcEvent } from '../ipc/sender'
@@ -304,6 +305,7 @@ function build(parts: AppParts, shell: AppShell<AppIpcEvent>, failure: StartFail
   function handleRequests(): void {
     const checkouts = createCheckoutWatch()
     const dependencies: RouteDependencies = {
+      ...(parts.imports && { imports: own(createImports(parts.imports(appFiles.file('outside-file-sync')))) }),
       imageNetwork: parts.imageNetwork,
       platform,
       cli,

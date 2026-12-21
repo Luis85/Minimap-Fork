@@ -26,5 +26,5 @@ export async function realGitRepo() {
     return 'stdout' in run ? run.stdout : ''
   }
   await git('init', '-b', 'main')
-  return { repo, cli, git }
+  return { repo, cli, git, env }
 }

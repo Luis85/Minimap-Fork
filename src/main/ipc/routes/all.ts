@@ -74,6 +74,8 @@ import { scheduledChecks } from './native-automation'
 import { routePreview } from './preview'
 import { routeProviders } from './providers'
 import type { ProviderRegistry, ProviderPolicy, ProviderPreferencesPort } from '../../providers'
+import { routeImports } from './outside-import'
+import type { Imports } from '../../outside-file-sync'
 import { routeRecent } from './recent'
 import { routeMonitor } from './monitor'
 import type { SystemMonitor } from '../../system-monitor'
@@ -113,6 +115,7 @@ export interface RouteDependencies {
   windows: AppWindowShell
   /** Befehle des App-Menüs aus der Suche (suche/02). */
   commands: AppCommands
+  imports?: Imports
   imageNetwork: ImageNetwork
   gitFiles: GitFiles
   /** `git` für den Zustand des Checkouts (ADR 0017). */
@@ -373,6 +376,7 @@ export function routeAll(router: AppRouter, parts: RouteDependencies): Disposabl
         setupAllowed: parts.policy?.setup
       }),
       routeSettings(router, parts.settings),
+      routeImports(router, parts.imports, registry, scopeOf, system.dialog),
       routeRecent(router, appData, files, registry, log),
       routeAutopilot(router, parts.autopilot, registry),
       routeMonitor(router, parts.systemMonitor),

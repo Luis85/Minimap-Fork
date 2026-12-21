@@ -46,6 +46,11 @@
         "patterns": ["src/main/environment/**"],
         "publicFiles": ["src/main/environment/index.ts"]
       },
+      {
+        "name": "outside-file-sync",
+        "patterns": ["src/main/outside-file-sync/**"],
+        "publicFiles": ["src/main/outside-file-sync/index.ts"]
+      },
       { "name": "explorer", "patterns": ["src/main/explorer/**"], "publicFiles": ["src/main/explorer/index.ts"] },
       { "name": "git", "patterns": ["src/main/git/**"], "publicFiles": ["src/main/git/index.ts"] },
       { "name": "host", "patterns": ["src/main/host/**"], "publicFiles": ["src/main/host/index.ts"] },
@@ -86,6 +91,7 @@
       // Die Browser-Tabs des Studios melden ihren Stand über `publish` und schließen mit dem Fensterbereich.
       { "from": "browser", "allow": ["page", "terminal"] },
       { "from": "environment", "allow": ["page"] },
+      { "from": "outside-file-sync", "allow": ["page"] },
       { "from": "git", "allow": ["page", "terminal"] },
       { "from": "settings", "allow": ["page"] },
       { "from": "i18n", "allow": ["settings"] },
@@ -121,6 +127,7 @@
           "diagnostics",
           "environment",
           "explorer",
+          "outside-file-sync",
           "git",
           "host",
           "i18n",

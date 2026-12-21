@@ -1,0 +1,220 @@
+import { randomUUID } from 'node:crypto'
+import type { AbsolutePath } from '../../shared/brands'
+import type {
+  ImportDecision,
+  ImportItem,
+  ImportOptions,
+  ImportReason,
+  ImportResult,
+  ImportRun,
+  ImportState
+} from '../../shared/outside-import'
+import type { WindowScope } from '../page/window-scope'
+import type { ImportStore } from '../ports/import-store'
+import type { OutsideFiles } from '../ports/outside-files'
+
+export interface ImportParts {
+  files: OutsideFiles
+  store: ImportStore
+  git: (env: string, items: ImportItem[], signal: AbortSignal) => Promise<void>
+}
+
+interface Scan {
+  id: string
+  options: ImportOptions
+  items: ImportItem[]
+  abort: AbortController
+  ready: number
+  done: boolean
+  partial: boolean
+  reason?: ImportReason
+}
+
+const expired = { reason: 'expired' } as const
+const denied = { reason: 'denied' } as const
+
+function localChanges(state: ImportState) {
+  const known = new Map<string, string>()
+  for (const run of state.runs) {
+    for (const item of run.items) {
+      if (item.status === 'copied' && item.written && !known.has(item.target)) known.set(item.target, item.written)
+    }
+  }
+  return known
+}
+
+async function inventory(parts: ImportParts, env: AbsolutePath, sources: string[], scan: Scan) {
+  const loaded = await parts.store.state(env)
+  if ('reason' in loaded) {
+    scan.reason = loaded.reason
+    return
+  }
+  const known = localChanges(loaded.value)
+  const signal = scan.abort.signal
+  let queue = Promise.resolve()
+  const result = await parts.files.scan(env, sources, scan.options, signal, (items) => {
+    if (signal.aborted) return
+    for (const item of items) {
+      const prior = known.get(item.target)
+      if (prior && prior !== item.targetStamp && item.conflict === 'exists') item.conflict = 'local'
+    }
+    scan.items.push(...items)
+    queue = queue.then(async () => {
+      if (signal.aborted) return
+      await parts.git(env, items, signal)
+      scan.ready += items.length
+    })
+  })
+  await queue
+  if ('reason' in result) scan.reason = result.reason
+  else scan.partial = !result.value
+  scan.done = true
+}
+
+function writers(store: ImportStore) {
+  const active = new Map<AbsolutePath, { id: string; abort: AbortController }>()
+  const failures = new Map<AbsolutePath, ImportReason>()
+  async function launch(env: AbsolutePath, id: string, run?: ImportRun) {
+    if (active.has(env)) return { reason: 'busy' } as const
+    const abort = new AbortController()
+    active.set(env, { id, abort })
+    try {
+      return await (run ? store.execute(env, run, abort.signal) : store.resume(env, id, abort.signal))
+    } finally {
+      active.delete(env)
+    }
+  }
+  return {
+    async state(env: AbsolutePath) {
+      const reason = failures.get(env)
+      if (reason) {
+        failures.delete(env)
+        return { reason }
+      }
+      return store.state(env)
+    },
+    start(env: AbsolutePath, run: ImportRun) {
+      if (active.has(env)) return { reason: 'busy' } as const
+      void launch(env, run.id, run)
+        .then((result) => {
+          if ('reason' in result && result.reason !== 'cancelled') failures.set(env, result.reason)
+        })
+        .catch(() => failures.set(env, 'io'))
+      return { value: run.id }
+    },
+    resume: (env: AbsolutePath, id: string) => launch(env, id),
+    async undo(env: AbsolutePath, id: string) {
+      if (active.has(env)) return { reason: 'busy' } as const
+      active.set(env, { id, abort: new AbortController() })
+      try {
+        return await store.undo(env, id)
+      } finally {
+        active.delete(env)
+      }
+    },
+    cancel(env: AbsolutePath, id: string) {
+      const current = active.get(env)
+      if (current?.id !== id) return expired
+      current.abort.abort()
+      return { value: true }
+    },
+    dispose() {
+      for (const { abort } of active.values()) abort.abort()
+      store.dispose()
+    }
+  }
+}
+
+function createSession(parts: ImportParts, jobs: ReturnType<typeof writers>, scope: WindowScope, env: AbsolutePath) {
+  let selection: { token: string; sources: string[] } | undefined
+  let preview: Scan | undefined
+  function dispose() {
+    preview?.abort.abort()
+    preview = undefined
+    selection = undefined
+  }
+  async function start({ id, decisions }: { id: string; decisions: ImportDecision[] }): Promise<ImportResult<string>> {
+    const scan = preview
+    if (!scan || scan.id !== id || !selection) return expired
+    if (!scan.done || scan.reason || !decisions.length) return { reason: 'invalid' }
+    const plan = await parts.files.plan(env, scan.items, decisions)
+    if ('reason' in plan) return plan
+    if (preview !== scan || !scope.alive) return expired
+    const result = jobs.start(env, {
+      id: randomUUID(),
+      started: Date.now(),
+      sources: selection.sources,
+      items: plan.value,
+      options: scan.options,
+      status: 'running'
+    })
+    if ('value' in result) preview = undefined
+    return result
+  }
+  return {
+    env,
+    dispose,
+    start,
+    grant(sources: string[]) {
+      dispose()
+      selection = { token: randomUUID(), sources }
+      return selection
+    },
+    scan({ token, options }: { token: string; options: ImportOptions }): ImportResult<string> {
+      if (!scope.alive || !selection || selection.token !== token) return denied
+      preview?.abort.abort()
+      const scan: Scan = {
+        id: randomUUID(),
+        options,
+        items: [],
+        ready: 0,
+        done: false,
+        partial: false,
+        abort: new AbortController()
+      }
+      preview = scan
+      void inventory(parts, env, selection.sources, scan).catch(() => {
+        scan.reason = 'io'
+      })
+      return { value: scan.id }
+    },
+    page({ id, offset }: { id: string; offset: number }) {
+      if (!preview || preview.id !== id) return expired
+      if (preview.reason) return { reason: preview.reason }
+      const end = Math.min(offset + 256, preview.ready)
+      return {
+        value: {
+          items: preview.items.slice(offset, end),
+          done: preview.done && end === preview.ready,
+          partial: preview.partial
+        }
+      }
+    },
+    discard(id: string) {
+      if (preview?.id !== id) return expired
+      preview.abort.abort()
+      preview = undefined
+      return { value: true }
+    }
+  }
+}
+
+export function createImports(parts: ImportParts) {
+  const jobs = writers(parts.store)
+  const pages = new WeakMap<WindowScope, ReturnType<typeof createSession>>()
+  return {
+    ...jobs,
+    session(scope: WindowScope, env: AbsolutePath) {
+      const current = pages.get(scope)
+      if (current?.env === env) return current
+      current?.dispose()
+      const next = scope.own(createSession(parts, jobs, scope, env))
+      pages.set(scope, next)
+      return next
+    },
+    saveProfile: parts.store.saveProfile.bind(parts.store),
+    removeProfile: parts.store.removeProfile.bind(parts.store),
+    setBudget: parts.store.setBudget.bind(parts.store)
+  }
+}
+export type Imports = ReturnType<typeof createImports>

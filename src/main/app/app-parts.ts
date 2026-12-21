@@ -31,6 +31,7 @@ import type { SetupShell } from '../ports/setup-shell'
 import type { HostPlatform } from '../ports/host-platform'
 import type { Logger } from '../ports/logger'
 import type { PtyPort } from '../ports/pty'
+import type { ImportParts } from '../outside-file-sync'
 import type { Disposable } from '../ports/disposable'
 import type { EnvReading, EnvValues } from '../../shared/env-catalog'
 
@@ -40,6 +41,7 @@ export interface AppParts extends InboxPorts, StudioAppParts {
   workflowCipher?: WorkflowCipher
   resolveCodex?: ResolveExecutable
   directTerminal?: (settings: () => { enabled: boolean; file?: string }) => NonNullable<ProviderInstance['terminal']>
+  imports?: (root: string) => ImportParts
   imageNetwork: ImageNetwork
   platform: HostPlatform
   accountQuotas?: (configured: () => string | undefined) => import('../ports/account-quota').AccountQuota[]

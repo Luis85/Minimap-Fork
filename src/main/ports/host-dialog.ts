@@ -19,6 +19,7 @@ export interface DialogHost {
   message(page: Page | null, message: DialogMessage): Promise<number>
   /** Ein Ordner, auch ein neu angelegter. `null`: abgebrochen. */
   chooseFolder(page: Page | null): Promise<string | null>
+  chooseImport?(page: Page, folders: boolean): Promise<string[]>
   chooseExecutable?(page: Page): Promise<string | null>
   /** Der letzte Weg, etwa wenn die App nicht startet. */
   fatal(title: string, detail: string): void
