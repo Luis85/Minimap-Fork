@@ -7,6 +7,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import InteractionFrame from '@src/renderer/src/components/interactions/InteractionFrame.vue'
 import QuickBlock from '@src/renderer/src/components/interactions/QuickBlock.vue'
 import { openDecisions, sectionOf } from '@src/renderer/src/interactions/decision-list'
+import { useInteractionExportStore } from '@src/renderer/src/stores/interaction-export'
 import { entryPath, type EntryPath } from '@src/shared/brands'
 import { explorer } from '@src/shared/contract/explorer'
 import { interactions } from '@src/shared/contract/interactions'
@@ -154,6 +155,16 @@ describe('Baustein architecture', () => {
     await press(mounted.wrapper.get('[data-test="c4-open-source"]'))
     expect(opened).not.toHaveBeenCalled()
     expect(mounted.wrapper.get('[data-test="c4-details"] [role="status"]').text()).toBe('Datei nicht in der Umgebung')
+  })
+
+  // I14: Der Export nimmt die Sicht, die hier gezeigt ist; sie bleibt dabei lokal, nichts geht an den Hauptprozess.
+  it('nennt dem Export die gezeigte Sicht', async () => {
+    const mounted = mount()
+    const views = useInteractionExportStore().views
+    expect(views.get('i50')).toBe('context')
+    await mounted.wrapper.get<HTMLSelectElement>('[data-test="c4-view-select"]').setValue('container')
+    expect(views.get('i50')).toBe('container')
+    expect(transmitted(mounted)).toBe(false)
   })
 
   it('zoomt in Grenzen, ohne Sicht oder Auswahl zu ändern', async () => {
