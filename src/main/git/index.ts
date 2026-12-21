@@ -1,4 +1,7 @@
 /** Einstieg von src/main/git: nur, was andere Ordner brauchen (architecture/108). */
+export { mergedIntoHead, remoteClaims } from './remote-claims'
+export { synchronize, reachable, mainFolder } from './autopilot-sync'
+export { advanceOwned } from './advance-owned'
 export { acceptedReview, fileReviews } from './file-review'
 export { readMarkdownHead } from './markdown-head'
 export { inspectRepository } from './git-requirement'

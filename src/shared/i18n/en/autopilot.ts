@@ -2,9 +2,18 @@ import type { AutopilotMessages } from '../de/autopilot'
 
 export const autopilot: AutopilotMessages = {
   name: 'Autopilot',
+  headlessNote: (marker: string) =>
+    'You are running without a window. If a question remains, do not wait. In the ticket under ## Comments write a new line starting with ' +
+    marker +
+    ' (exactly these words) followed by the question. Commit and push, open or update the draft PR with the question and end the run.',
+  remoteClaim: 'On another computer',
+  runningHeadless: 'running without a window',
+  syncProblem: { offline: 'offline', dirty: 'unsaved changes', diverged: 'diverged' },
   off: 'off',
   on: 'on',
   paused: 'paused',
+  cleaned: 'Worktree removed',
+  waitingReview: (count: number) => `waiting for review (${count})`,
   pausedReason: (count: number) => `${count} starts failed`,
   running: (running: number, concurrency: number) => `${running} of ${concurrency} running`,
   inColumn: (count: number, column: string) => `${count} in ${column}`,

@@ -42,6 +42,7 @@ export { openImportSource, previewImport, recountImportSource, runImport } from 
 export { checkReference, existingEntries } from './entries'
 export { assignEpic, editFeature, linkFeatureSession, unlinkFeatureSession } from './write-spec'
 export { setFeatureSunset } from './write-sunset'
+export { setFeatureAutopilot, type AutopilotTarget } from './write-autopilot'
 export { createTicket, updateTicket, writeTicket } from './write-ticket'
 export { extraDecisions } from './extra-choices'
 export { runbookFor } from './runbook'

@@ -1,3 +1,4 @@
+import { githubRepository } from './publish-status'
 import { execFile } from 'node:child_process'
 import { statSync } from 'node:fs'
 import { homedir } from 'node:os'
@@ -160,6 +161,33 @@ function collectComments(result: Feedback, data: unknown) {
     item(result, 'comment', [row.user?.login, row.path && row.path + line].filter(Boolean).join(' · '), row.body)
   }
 }
+/** Nur offene PRs aus demselben Repo. Bei fehlender Verbindung bleibt der Branch sichtbar. */
+export async function remotePulls(url: string, base: string, gh: GitHubCall = systemGh) {
+  const links = new Map<string, string>()
+  const repository = githubRepository(url)
+  if (!repository) return links
+  try {
+    if ((await gh(['auth', 'status', '--hostname', 'github.com', '--active'])) !== true) return links
+    const read = v.safeParse(
+      v.array(v.nullable(pull)),
+      await gh([
+        'api',
+        '--hostname',
+        'github.com',
+        'repos/' + repository + '/pulls?state=open&per_page=100&base=' + encodeURIComponent(base)
+      ])
+    )
+    if (read.success)
+      for (const pr of read.output) {
+        if (pr && pr.base.ref === base && pr.head.repo.full_name.toLowerCase() === repository.toLowerCase())
+          links.set(pr.head.ref, 'https://github.com/' + repository + '/pull/' + pr.number)
+      }
+  } catch {
+    return links
+  }
+  return links
+}
+
 type Api = (route: string, ...args: string[]) => Promise<unknown>
 async function feedback(api: Api, state: GitPublishStatus, repository: string): Promise<NativeReply<Feedback>> {
   const head = repository.split('/')[0] + ':' + state.branch

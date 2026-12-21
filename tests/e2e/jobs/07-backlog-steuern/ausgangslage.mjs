@@ -170,6 +170,15 @@ const freshRepo = () => [
   { args: ['symbolic-ref', '--quiet', '--short', 'HEAD'], cwd: project, stdout: 'main\n' },
   { args: ['for-each-ref', '--format=%(refname)', 'refs/heads'], cwd: project, stdout: 'refs/heads/main\n' },
   {
+    args: [
+      'for-each-ref',
+      '--format=%(HEAD)%00%(refname)%00%(upstream:remotename)%00%(upstream:remoteref)',
+      'refs/heads'
+    ],
+    cwd: project,
+    stdout: '*\0refs/heads/main\0\0\n'
+  },
+  {
     args: ['-c', 'core.longpaths=true', 'worktree', 'list', '--porcelain'],
     cwd: project,
     stdout: `worktree ${gitPath(project)}\nHEAD ${head}\nbranch refs/heads/main\n\n`
@@ -229,6 +238,11 @@ export async function autopilotRuns() {
 export function useAutopilot(startPage) {
   test.beforeEach(async () => {
     await startPage()
+    // Der Wächter holt nur Tickets markierter Features (always-on-agents/20): Alpha trägt `autopilot: true`.
+    await writeFile(
+      join(scratch, 'alpha', 'spec.md'),
+      '---\ndescription: "Erstes Feature."\nautopilot: true\n---\n# Alpha\n'
+    )
     await writeFile(answersFile, JSON.stringify(freshRepo()))
     await mkdir(join(minimapDir, 'templates'), { recursive: true })
     await writeFile(

@@ -4,8 +4,10 @@
  * Aufzeichnung, Dialoge, Shell und Zwischenablage von Electron, dazu die Hülle der App (`hostShell`).
  * Nur hier werden Adapter für den Zusammenbau gewählt (architecture/92).
  */
+import { autopilotLocks } from '../adapters/app-data/autopilot-locks'
 import { join } from 'node:path'
-import { safeStorage } from 'electron'
+import { mkdirSync, readdirSync } from 'node:fs'
+import { app, safeStorage } from 'electron'
 import { workflowHttp } from '../adapters/node-https/workflow-http'
 import { electronWorkflowCipher } from '../adapters/electron/workflow-cipher'
 import { appTray } from '../adapters/electron/app-tray'
@@ -106,6 +108,7 @@ export function hostParts(host: HostPlatform = systemPlatform): AppParts {
   const watcher = createWatchHubs({ watcher: fileWatcher, realpath: realPathOf })
   return {
     platform,
+    autopilotLocks,
     // Der Katalog der Umgebungsvariablen (architecture/119): hier am Rand gelesen, `compose` schreibt die Befunde ins Protokoll.
     env: readEnv(process.env),
     fixedLanguage: () => envValue(process.env, 'MINIMAP_LANGUAGE'),
@@ -182,9 +185,9 @@ export function hostParts(host: HostPlatform = systemPlatform): AppParts {
           template: appFiles.bundled('packages', 'extension-api', 'template')
         })
     },
-    windows: (parts) =>
+    windows: (parts, headless = false) =>
       createWindows(
-        electronWindowHost({ host: parts.host, packaged: parts.appFiles.info().packaged, log: parts.log }),
+        electronWindowHost({ headless, host: parts.host, packaged: parts.appFiles.info().packaged, log: parts.log }),
         parts
       ),
     menus: electronMenuHost(platform.id),
@@ -322,5 +325,32 @@ export function systemProcessesOn(system: PlatformId, processList: SharedProcess
   return system === 'win32' ? noSystemProcesses : psSystemProcesses(processList)
 }
 
+/** Vor „bereit“: auch unter Linux ohne Display, kein Dock und kein gemeinsamer GPU-Cache. */
+export function prepareAutopilotProcess() {
+  app.dock?.hide()
+  if (app.isReady()) return
+  claimCache()
+  app.disableHardwareAcceleration()
+  app.commandLine.appendSwitch('disable-gpu-shader-disk-cache')
+  if (systemPlatform.id === 'linux') app.commandLine.appendSwitch('ozone-platform', 'headless')
+}
+
 /** Die Hülle der App von Electron (architecture/64). */
 export const hostShell: AppShell<AppIpcEvent> = electronAppShell
+
+/** Je gleichzeitig laufendem Prozess ein wiederverwendbarer Cache. Die
+ * Sperre fällt auch bei einem Absturz mit dem Prozess weg. */
+function claimCache() {
+  const base = join(app.getPath('userData'), 'autopilot-cache')
+  const locks = autopilotLocks(join(base, 'locks'))
+  mkdirSync(base, { recursive: true })
+  const last = readdirSync(base).length
+  for (let index = 0; index <= last; index++) {
+    const path = join(base, String(index))
+    mkdirSync(path, { recursive: true })
+    if (!locks.acquire(path)) continue
+    app.setPath('sessionData', path)
+    app.once('quit', locks.dispose)
+    return
+  }
+}

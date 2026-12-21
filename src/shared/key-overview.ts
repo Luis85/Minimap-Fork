@@ -8,7 +8,7 @@
 import { appMenuCommands, type AppMenuState } from './app-menu-commands'
 import { acceleratorOf, keyLabel, type KeySpec } from './command-keys'
 import type { Command, Group } from './command-types'
-import { sessionMenuCommands, uiCommands } from './commands'
+import { epicMenuCommands, featureMenuCommands, sessionMenuCommands, uiCommands } from './commands'
 import { gitCommitMenuCommands } from './git-commit-commands'
 import type { HostInfo } from './host'
 import type { Messages } from './i18n'
@@ -77,8 +77,14 @@ interface Omitted {
 type KeyedId<G> = { [id in keyof G]: G[id] extends { readonly keys: KeySpec } ? id : never }[keyof G] & string
 
 type CommandPlaces = { readonly [id in KeyedId<typeof appMenuCommands>]: Place | Omitted } & {
-  readonly [id in KeyedId<typeof uiCommands> | KeyedId<typeof gitCommitMenuCommands>]: WindowPlace | Omitted
-} & { readonly [id in KeyedId<typeof paneMenuCommands> | KeyedId<typeof sessionMenuCommands>]: Omitted }
+  readonly [
+    id in KeyedId<typeof uiCommands> | KeyedId<typeof gitCommitMenuCommands> | KeyedId<typeof featureMenuCommands>
+  ]: WindowPlace | Omitted
+} & {
+  readonly [
+    id in KeyedId<typeof paneMenuCommands> | KeyedId<typeof sessionMenuCommands> | KeyedId<typeof epicMenuCommands>
+  ]: Omitted
+}
 
 const where =
   (key: keyof Messages['keyOverview']['where']) =>
@@ -130,6 +136,8 @@ const corePlaces: Omit<CommandPlaces, keyof OverviewPlacesOf<typeof corePlugins>
   'features-search': { area: 'board', where: where('featureBacklog') },
   'ticket-move-back': { area: 'board', where: where('focusedTicket') },
   'ticket-move-forward': { area: 'board', where: where('focusedTicket') },
+  'feature-move-up': { area: 'board', where: where('featureBacklog') },
+  'feature-move-down': { area: 'board', where: where('featureBacklog') },
   'zoom-in': { area: 'view' },
   'zoom-out': { area: 'view' },
   'zoom-reset': { area: 'view' },
@@ -143,7 +151,10 @@ const corePlaces: Omit<CommandPlaces, keyof OverviewPlacesOf<typeof corePlugins>
   'pane-split-down': { omit: 'shown-by-other-command' },
   'pane-maximize': { omit: 'shown-by-other-command' },
   // Enter im Menü einer Session ist die Taste des Baums: Zeile tree-open im Katalog.
-  'session-open': { omit: 'in-catalog' }
+  'session-open': { omit: 'in-catalog' },
+  // An der Epic-Karte dieselben Tasten wie an der Feature-Zeile: feature-move-up, feature-move-down.
+  'epic-move-up': { omit: 'shown-by-other-command' },
+  'epic-move-down': { omit: 'shown-by-other-command' }
 }
 
 /**
@@ -209,7 +220,8 @@ interface Source {
 const registry: Record<string, { title(m: Messages): string; keys?: KeySpec }> = {
   ...appMenuCommands,
   ...uiCommands,
-  ...gitCommitMenuCommands
+  ...gitCommitMenuCommands,
+  ...featureMenuCommands
 }
 const appCommands: Group<string, AppMenuState> = appMenuCommands
 

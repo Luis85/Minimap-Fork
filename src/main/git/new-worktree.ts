@@ -223,7 +223,8 @@ export async function createWorktree(
   request: Extract<WorktreeRequest, { kind: 'new' }> & { packageTitle?: string },
   sources: NewWorktreeSources,
   memory: Pick<WorktreeMemory, 'remember'>,
-  signal?: AbortSignal
+  signal?: AbortSignal,
+  origin?: 'autopilot'
 ): Promise<NewWorktreeResult> {
   const found = await inspect(environmentPath, sources)
   if ('unavailable' in found) return { reason: 'unavailable' }
@@ -254,10 +255,14 @@ export async function createWorktree(
     await dropFreshBranch(environmentPath, names.branch, request.base, sources.cli)
     return { reason: 'cancelled' }
   }
-  remember()
+  memory.remember(environmentPath, names.path, { ...remembered, ...automaticOrigin(origin, names.branch) })
   const copied =
     ticket !== undefined && purpose.kind === 'ticket'
       ? await copyTicket(environmentPath, names.path, ticket, sources)
       : undefined
   return { path: names.path, branch: names.branch, base: request.base, ...(copied && { ticket: copied }) }
+}
+
+function automaticOrigin(origin: 'autopilot' | undefined, branch: string) {
+  return origin === 'autopilot' ? { automaticBranch: branch } : {}
 }

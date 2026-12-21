@@ -23,6 +23,7 @@ import type { Logger } from '../ports/logger'
 
 const remembered = v.object({
   owner: orUndefined(worktreeOwner),
+  automaticBranch: orUndefined(v.string()),
   base: orUndefined(v.string()),
   commitsOn: orUndefined(v.string()),
   seen: orUndefined(v.pipe(v.number(), v.minValue(0))),
@@ -34,6 +35,7 @@ const remembered = v.object({
 /** Was zu einem Worktree gemerkt ist; jede Angabe kann fehlen. */
 interface Remembered {
   owner?: WorktreeOwner | undefined
+  automaticBranch?: string | undefined
   /** Wovon der Branch abzweigte; ohne Angabe gilt der Branch des Hauptordners. */
   base?: string | undefined
   /** Der Branch, der in diesem Worktree schon einmal Commits voraus hatte. */
@@ -62,6 +64,7 @@ interface Remembered {
 /** Was zu einem Worktree und seinem Branch gilt. */
 interface Recalled {
   owner?: WorktreeOwner | undefined
+  automaticBranch?: string | undefined
   base?: string | undefined
   /** Hatte genau dieser Branch hier schon einmal Commits voraus? Ein neuer Branch im Ordner beginnt ohne. */
   hadCommits: boolean
@@ -109,8 +112,13 @@ export function createWorktreeMemory(appData: AppData, log: Pick<Logger, 'error'
 
   /** Was zu diesem Worktree der Umgebung und seinem Branch gemerkt ist. */
   function recall(environmentPath: string, worktreePath: string, branch: string | null): Recalled {
-    const { owner, base, commitsOn } = all()[key(environmentPath)]?.[key(worktreePath)] ?? {}
-    return { owner, base, hadCommits: branch !== null && commitsOn === branch }
+    const { owner, base, commitsOn, automaticBranch } = all()[key(environmentPath)]?.[key(worktreePath)] ?? {}
+    return {
+      owner,
+      base,
+      ...(automaticBranch && { automaticBranch }),
+      hadCommits: branch !== null && commitsOn === branch
+    }
   }
 
   /** Merkt, dass der Branch im Worktree Commits voraus hatte; geschrieben wird nur, was neu ist. */
@@ -130,12 +138,13 @@ export function createWorktreeMemory(appData: AppData, log: Pick<Logger, 'error'
   function remember(
     environmentPath: string,
     worktreePath: string,
-    known: { owner: WorktreeOwner; base: string }
+    known: { owner: WorktreeOwner; base: string; automaticBranch?: string }
   ): void {
     const environment = { ...all()[key(environmentPath)] }
     const seen = environment[key(worktreePath)]?.seen
     environment[key(worktreePath)] = {
       owner: known.owner,
+      ...(known.automaticBranch && { automaticBranch: known.automaticBranch }),
       base: known.base,
       ...(seen === undefined ? {} : { seen }),
       prepared: false
