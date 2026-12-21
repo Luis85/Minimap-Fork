@@ -87,7 +87,7 @@ function adrContent(content: v.InferOutput<typeof adrSchema>, words: ReadableWor
 }
 
 function adrAnswer(content: v.InferOutput<typeof adrSchema>, payload: unknown, words: ReadableWords) {
-  if (!isRecord(payload)) return undefined
+  if (!isRecord(payload) || typeof payload['optionId'] !== 'string') return undefined
   const { record } = words.adr
   const options = labelsOf(content.options)
   const revisit = payload['revisit']

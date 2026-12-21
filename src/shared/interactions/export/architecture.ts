@@ -125,13 +125,24 @@ export function c4Svg(model: C4Model, shown: C4ResolvedView, words: Architecture
 const list = (items: readonly string[]) =>
   items.length === 0 ? '<span class="empty">–</span>' : `<ul>${items.map((item) => `<li>${item}</li>`).join('')}</ul>`
 
-/** Die Namen der Elemente, Beziehungen und Sichten je ID: Ohne App kennt der Leser die IDs nicht (52/3). */
-function namesOf(model: C4Model): ReadonlyMap<string, string> {
-  return new Map([
-    ...model.views.map((view) => [view.id, view.title] as const),
-    ...model.relations.map((relation) => [relation.id, relation.label] as const),
-    ...model.elements.map((element) => [element.id, element.label] as const)
-  ])
+/** Was ein Hinweis meint: eine Sicht, eine Beziehung oder sonst ein Element. */
+const TARGET_OF: Partial<Record<C4FindingKind, 'views' | 'relations'>> = {
+  large_view: 'views',
+  hidden_relation: 'relations',
+  vague_action: 'relations',
+  relation_cycle: 'relations'
+}
+
+/**
+ * Die Namen je Art und ID: Ohne App kennt der Leser die IDs nicht (52/3). Getrennt, denn eine Sicht und ein Element
+ * dürfen dieselbe ID tragen.
+ */
+function namesOf(model: C4Model) {
+  return {
+    views: new Map(model.views.map((view) => [view.id, view.title])),
+    relations: new Map(model.relations.map((relation) => [relation.id, relation.label])),
+    elements: new Map(model.elements.map((element) => [element.id, element.label]))
+  }
 }
 
 /** Der Abschnitt des Offline-Berichts: Sicht als SVG, Belege nach Zustand, Hinweise mit Namen und IDs. */
@@ -140,8 +151,8 @@ export function architectureReportHtml(model: C4Model, shown: C4ResolvedView, wo
   const groups = evidenceGroups(evidence)
   const names = namesOf(model)
   /** Der Name vorn, die ID daneben; ohne Namen nur die ID. */
-  const named = (id: string, code = id) => {
-    const name = names.get(id)
+  const named = (id: string, code = id, kind: 'views' | 'relations' | 'elements' = 'elements') => {
+    const name = names[kind].get(id)
     return `${name === undefined ? '' : `${escapeXml(name)} `}<code>${escapeXml(code)}</code>`
   }
   const evidenceRows = EVIDENCE_STATES.filter((state) => groups[state].length > 0).map(
@@ -149,7 +160,8 @@ export function architectureReportHtml(model: C4Model, shown: C4ResolvedView, wo
       `<strong>${escapeXml(words.evidence[state])}</strong> · ${groups[state].map((id) => named(id)).join(', ')}`
   )
   const findings = c4Findings(model, evidence).map(
-    (finding) => `${escapeXml(words.kinds[finding.kind])} · ${named(finding.target, finding.id)}`
+    (finding) =>
+      `${escapeXml(words.kinds[finding.kind])} · ${named(finding.target, finding.id, TARGET_OF[finding.kind])}`
   )
   return [
     `<section><h2>${escapeXml(words.view)}</h2>`,

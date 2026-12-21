@@ -148,4 +148,13 @@ describe('Lesbare Beschriftungen im HTML (I15)', () => {
     expect(html).toContain('<dt>Wiedervorlage</dt><dd>Nach dem ersten Kundenimport</dd>')
     expect(html).not.toMatch(/<dt>(subject|options|optionId|cost|revisit)<\/dt>/)
   })
+
+  it('zeigt eine freie Antwort auf eine Architekturentscheidung mit ihrem Text', () => {
+    const base = documentOf(adr.bound)
+    const text = 'Erst mit dem Team klären.'
+    const document = { ...base, answers: [{ kind: 'custom_answer' as const, sequence: 1, payload: { text } }] }
+    const html = sections(exportHtml(document, words))
+    expect(html).toContain(text)
+    expect(html).not.toContain('<dt>Entscheidung</dt>')
+  })
 })

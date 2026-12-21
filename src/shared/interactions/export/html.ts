@@ -92,7 +92,10 @@ function valueHtml(value: unknown, depth: number): string {
 /** Die Antworten; ein lesbarer Typ zeigt jede mit seinen Beschriftungen, sonst der Baum wie im JSON. */
 function answersHtml(answers: NonNullable<ExportDocument['answers']>, readable: ReturnType<typeof readableOf>) {
   if (!readable) return valueHtml(answers, 0)
-  return `<ol>${answers.map((answer) => `<li>${readable.answer(answer.payload) ?? valueHtml(answer.payload, 0)}</li>`).join('')}</ol>`
+  // Eine freie Antwort (`custom_answer`) hat die Form des Typs nicht: Sie steht als Baum da, ihr Text bleibt.
+  const rowsOf = (answer: (typeof answers)[number]) =>
+    (answer.kind === 'answer' ? readable.answer(answer.payload) : undefined) ?? valueHtml(answer.payload, 0)
+  return `<ol>${answers.map((answer) => `<li>${rowsOf(answer)}</li>`).join('')}</ol>`
 }
 
 const section = (heading: string, body: string) => `<section><h2>${escapeHtml(heading)}</h2>${body}</section>`
