@@ -3,9 +3,9 @@
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
-import { readBpmn } from '../../../../../src/shared/workflows/bpmn'
-import { validateWorkflow } from '../../../../../src/shared/workflows/validation'
-import { startWorkflow } from '../../../../../src/shared/workflows/engine'
+import { readBpmn } from '@src/shared/workflows/bpmn'
+import { validateWorkflow } from '@src/shared/workflows/validation'
+import { startWorkflow } from '@src/shared/workflows/engine'
 import { next, ok, ref } from '../engine/graph.testutil'
 
 function definition() {
