@@ -64,7 +64,11 @@ async function start(batch: PrBatch) {
   busy.value = true
   try {
     if (!options.value) return
-    const reply = await pilot.startPullRequest({ ...batch, optionsRevision: options.value.revision })
+    const reply = await pilot.startPullRequest({
+      ...batch,
+      binding: { ...batch.binding },
+      optionsRevision: options.value.revision
+    })
     if (key !== generation) return
     result.value = reply
     await refresh(batch.binding.id, reply)
