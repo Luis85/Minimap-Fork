@@ -89,7 +89,7 @@ describe('Fassung 1 wird zu Fassung 2', () => {
   it('gibt dem PR eine stabile ID aus der node_id und behält die Nummer unter github', () => {
     expect(parsed?.meta.id).toBe(idFor('workflows: Workflows als Skills', 'PR_abc'))
     expect(parsed?.meta.github).toMatchObject({ number: 276, node_id: 'PR_abc', head_sha: 'abc123' })
-    expect(parsed?.meta.github?.checks).toMatchObject({ passing: 1 })
+    expect(parsed?.meta.github?.['checks']).toMatchObject({ passing: 1 })
   })
 
   it('übernimmt Besitzer, Mitarbeitende und Arbeitsstand', () => {
