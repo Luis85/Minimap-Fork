@@ -107,8 +107,9 @@ const serverInstructions = (skill: boolean): string =>
  * 1.61: create_interaction nennt `link` (`minimap://interaction/<id>`) für das Terminal (agent-driven-interactions/34);
  *   get_docs 24 nennt ihn und sagt, dass content.network noch nicht verfügbar ist (35). Auch Terminal- und
  *   Hintergrund-Starts von Claude bekommen den Server über `--mcp-config` (Q96).
+ * 1.62: get_docs 25 nennt für `minimap.file` auch `too-large` und `not-text` (Review B34).
  */
-const SERVER_VERSION = '1.61.0'
+const SERVER_VERSION = '1.62.0'
 
 type Reply = { value: Record<string, unknown> } | Refusal
 const gone: Reply = refuse('unavailable')
