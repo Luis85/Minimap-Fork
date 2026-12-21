@@ -41,7 +41,7 @@ type MatrixAnswer = v.InferOutput<typeof matrixAnswer>
 export const MATRIX_FIELDS = { weights: 'weights', variant: 'variantId' } as const
 
 /** Der Baum, den der Baustein zeigt: die Gewichte und die Matrix mit der Wahl. */
-export const matrixTreeOf = (content: Pick<MatrixContent, 'criteria' | 'variants'>): ComposeNode[] => [
+const matrixTreeOf = (content: Pick<MatrixContent, 'criteria' | 'variants'>): ComposeNode[] => [
   {
     kind: 'weights',
     id: MATRIX_FIELDS.weights,

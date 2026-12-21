@@ -18,7 +18,7 @@ import { counterSchema, filledText, localIdSchema } from './ids'
 import { QUIZ_MODES, QUIZ_TASK_STATUSES, type FinishedAttempt, type QuizScoreRecord } from './quiz-attempt'
 import type { Quiz, QuizTask } from './quiz-model'
 import {
-  answerOf,
+  attemptAnswer,
   currentAttempt,
   failedOf,
   historyOf,
@@ -160,7 +160,7 @@ function feedbackOf(
   answers: Readonly<Record<string, unknown>>,
   reveal: { task?: QuizTask | undefined; item?: QuizItem | undefined } | undefined
 ): Feedback {
-  const answer = shownValue(answerOf(answers, scored.taskId))
+  const answer = shownValue(attemptAnswer(answers, scored.taskId))
   const solution = reveal?.task && solutionOf(reveal.task)
   const { explanation, evidence } = reveal?.item ?? {}
   return {
@@ -214,7 +214,7 @@ function attemptView(
     const known = task(id)
     return mode === 'learn'
       ? checked.has(id)
-      : known !== undefined && !isEmptyAnswer(known, answerOf(attempt.answers, id))
+      : known !== undefined && !isEmptyAnswer(known, attemptAnswer(attempt.answers, id))
   }
   const at = attempt.at !== undefined && order.includes(attempt.at) ? attempt.at : order[0]
   const time = timeView(sources.timeLimit, { ...attempt, mode }, sources.now)
@@ -229,7 +229,7 @@ function attemptView(
     missing: order.filter((id) => !done(id)),
     ...(time && { time }),
     tasks: order.map((id) => {
-      const answer = shownValue(answerOf(attempt.answers, id))
+      const answer = shownValue(attemptAnswer(attempt.answers, id))
       const hint = mode === 'learn' && hints.has(id) ? item(id)?.hint : undefined
       const result = checked.has(id) ? scores.find((each) => each.taskId === id) : undefined
       const feedback = result && feedbackOf(result, attempt.answers, { task: task(id), item: item(id) })

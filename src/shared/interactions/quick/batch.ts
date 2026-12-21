@@ -30,7 +30,7 @@ type BatchAnswer = v.InferOutput<typeof batchAnswer>
 export const BATCH_FIELD = 'decisions'
 
 /** Der Baum, den der Baustein zeigt: ein Blatt mit allen Vorschlägen. */
-export const batchTreeOf = (content: Pick<BatchContent, 'items'>): ComposeNode[] => [
+const batchTreeOf = (content: Pick<BatchContent, 'items'>): ComposeNode[] => [
   { kind: 'batch', id: BATCH_FIELD, label: BATCH_FIELD, items: content.items }
 ]
 

@@ -77,7 +77,7 @@ const taskScoreSchema = v.strictObject({
 const tasksScore = v.pipe(v.array(taskScoreSchema), v.maxLength(MAX_ITEMS))
 
 /** Die Bewertung bei der Abgabe, ohne die Bindung, die der Versuch selbst trägt; Punkte in Hundertsteln. */
-export const quizScoreSchema = v.variant('state', [
+const quizScoreSchema = v.variant('state', [
   v.strictObject({ state: v.literal('no_scorable_tasks') }),
   v.strictObject({ state: v.literal('provisional'), score: points, possible: points, pending: ids, tasks: tasksScore }),
   v.strictObject({
@@ -95,7 +95,7 @@ export type QuizScoreRecord = v.InferOutput<typeof quizScoreSchema>
  * Eine Neubewertung (Ticket 32): dieselben Antworten gegen eine spätere Fassung und ihren Schlüssel. Sie steht neben
  * der Bewertung bei der Abgabe, die unverändert bleibt; die Fassung nennt die Korrektur, die sie auslöste.
  */
-export const quizRegradeSchema = v.strictObject({
+const quizRegradeSchema = v.strictObject({
   quizVersion: counterSchema,
   keyFingerprint: bound.keyFingerprint,
   score: quizScoreSchema
@@ -103,7 +103,7 @@ export const quizRegradeSchema = v.strictObject({
 
 export type QuizRegrade = v.InferOutput<typeof quizRegradeSchema>
 
-export const finishedAttemptSchema = v.strictObject({
+const finishedAttemptSchema = v.strictObject({
   ...bound,
   mode: v.picklist(QUIZ_MODES),
   retryOf: v.optional(localIdSchema),

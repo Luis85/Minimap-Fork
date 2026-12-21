@@ -49,7 +49,7 @@ import { createViewWrites } from './view-writes'
 import { createGuestActivity } from './activity'
 import { createGuestStates } from './guest-states'
 import { keepsGuestState, keptView } from './kept-view'
-import type { GuestState } from '../../shared/interactions/guest-checkpoint'
+import type { SavedGuestState } from '../../shared/interactions/guest-checkpoint'
 import type { GuestEnd, NextVersion } from '../../shared/interactions/frame'
 
 /** Das Fenster, dem ein Gast gehört; endet es, enden seine Gäste. */
@@ -340,7 +340,7 @@ export function createInteractionFrame(parts: FrameParts) {
   }
 
   /** Der Checkpoint des aktiven Gastes in jedem offenen Zustand; gespeichert gedrosselt wie die Auswahl. */
-  function keepState(interaction: Interaction, version: number, state: GuestState): void {
+  function keepState(interaction: Interaction, version: number, state: SavedGuestState): void {
     if (keepsGuestState(interaction) && states.keep(interaction.id, version, state)) views.changed(interaction.id)
   }
 
@@ -458,7 +458,7 @@ export function createInteractionFrame(parts: FrameParts) {
   }
 
   /** Der Checkpoint, den der Gast dieser Instanz beim Laden zurückbekommt; nur für die aktive Instanz. */
-  function restoreOf(instance: string): GuestState | undefined {
+  function restoreOf(instance: string): SavedGuestState | undefined {
     const id = instances.get(instance)
     const guest = id && guests.get(id)
     if (!id || !guest || guest.instance !== instance) return undefined

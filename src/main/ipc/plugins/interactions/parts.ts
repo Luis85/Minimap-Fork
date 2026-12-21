@@ -8,7 +8,7 @@ import { randomBytes, randomUUID } from 'node:crypto'
 import type { AbsolutePath } from '../../../../shared/brands'
 import { interactions } from '../../../../shared/contract/interactions'
 import type { GuestProposal } from '../../../../shared/interactions/guest-bridge'
-import type { GuestState } from '../../../../shared/interactions/guest-checkpoint'
+import type { SavedGuestState } from '../../../../shared/interactions/guest-checkpoint'
 import * as v from 'valibot'
 import { interactionEventIdSchema, interactionIdSchema } from '../../../../shared/interactions/ids'
 import { pathPlatformFor, sameFolder } from '../../../../shared/path-containment'
@@ -89,7 +89,7 @@ export interface InteractionPorts {
     proposals: (instance: string, proposal: GuestProposal) => void,
     copies?: GuestCopies,
     /** Der Checkpoint, den ein neuer Gast zurückbekommt (Ticket 09). */
-    restored?: (instance: string) => GuestState | undefined,
+    restored?: (instance: string) => SavedGuestState | undefined,
     /** Die Antworten der freigegebenen Netzaufrufe je Gast (Ticket 35). */
     network?: Pick<NetworkGrants, 'of' | 'released'>
   ): BrowserHost
@@ -330,7 +330,7 @@ function composeInteractionFrame(sources: FrameSources): InteractionFrame {
     log,
     (instance, proposal) => frame.propose(instance, proposal),
     copies,
-    (instance): GuestState | undefined => frame.restoreOf(instance),
+    (instance): SavedGuestState | undefined => frame.restoreOf(instance),
     networkGrants
   )
   const files = guestProvisions(copies, networkGrants)

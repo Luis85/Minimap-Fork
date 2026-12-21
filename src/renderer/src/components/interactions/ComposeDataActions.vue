@@ -13,7 +13,7 @@ import { dataAnchor, type ComposeDataNode } from '../../../../shared/interaction
 import { currentLocale, useMessages } from '../../composables/use-i18n'
 import { useOpenFile } from '../../composables/use-open-file'
 import { sourceTarget } from '../../interactions/compose-data-view'
-import { cellText } from '../../sessions/native-data-view'
+import { dataCellText } from '../../sessions/native-data-view'
 import { useInteractionsStore } from '../../stores/interactions'
 
 const props = defineProps<{ item: FrameItem; node: ComposeDataNode; rowId: string; disabled?: boolean }>()
@@ -26,7 +26,7 @@ const field = useTemplateRef<HTMLTextAreaElement>('field')
 
 const row = computed(() => props.node.rows.find((item) => item.rowId === props.rowId))
 const target = computed(() => row.value && sourceTarget(props.node, row.value))
-const name = computed(() => (row.value && cellText(row.value.cells[0] ?? null, currentLocale())) ?? props.rowId)
+const name = computed(() => (row.value && dataCellText(row.value.cells[0] ?? null, currentLocale())) ?? props.rowId)
 /** Warum die Stelle nicht aufging: Datei nicht in der Umgebung oder Abruf gescheitert. */
 const notOpened = ref<'notFound' | 'openFailed'>()
 const writing = ref(false)

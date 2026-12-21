@@ -65,7 +65,7 @@ const single = (id: string, options: readonly string[]): ComposeLeaf => ({
 })
 
 /** Der Baum, den der Baustein zeigt: der Spaltenname mit dem Datenmodell, Datentyp und Pflicht ohne Vorauswahl. */
-export const databaseTreeOf = (content: Pick<DatabaseContent, 'tables' | 'targetTableId' | 'rows'>): ComposeNode[] => [
+const databaseTreeOf = (content: Pick<DatabaseContent, 'tables' | 'targetTableId' | 'rows'>): ComposeNode[] => [
   {
     kind: 'database',
     id: DATABASE_FIELDS.column,

@@ -75,7 +75,7 @@ const answerFits = (content: Pick<AccessContent, 'roles' | 'resources'>): boolea
 export const ACCESS_FIELDS = { grants: 'grants', reason: 'reason' } as const
 
 /** Der Baum, den der Baustein zeigt: die Matrix mit Rollen und Ressourcen, darunter die Begründung. */
-export const accessTreeOf = (content: Pick<AccessContent, 'roles' | 'resources'>): ComposeNode[] => [
+const accessTreeOf = (content: Pick<AccessContent, 'roles' | 'resources'>): ComposeNode[] => [
   {
     kind: 'access',
     id: ACCESS_FIELDS.grants,

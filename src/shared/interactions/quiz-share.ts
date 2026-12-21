@@ -20,7 +20,7 @@ import { quizValueSchema } from './quiz-run'
 import { POINT_SCALE } from './quiz-scoring'
 import { breach, refuse, type Refusal } from './reasons'
 
-export const QUIZ_SHARE_SCOPES = ['aggregate', 'selected'] as const
+const QUIZ_SHARE_SCOPES = ['aggregate', 'selected'] as const
 export type QuizShareScope = (typeof QUIZ_SHARE_SCOPES)[number]
 
 /** Was der Nutzer teilen will: nur Punkte, oder ausdrücklich ausgewählte Aufgaben mit ihrer Antwort. */

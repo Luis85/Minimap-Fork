@@ -38,7 +38,7 @@ const MEMBERS: Record<C4ViewKind, readonly C4ElementKind[]> = {
   deployment: ['instance', 'infra']
 }
 
-export interface ModelIndex {
+interface ModelIndex {
   elements: ReadonlyMap<string, C4Element>
   relations: ReadonlyMap<string, C4Relation>
 }

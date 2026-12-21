@@ -17,10 +17,9 @@ import type { Refusal } from './reasons'
 
 /** Was der Empfänger an dieser Seite darf: Stand lesen, Antworten empfangen und bestätigen, neue Fassung, schließen. */
 export const HANDOVER_RIGHTS = ['read', 'receive', 'revise', 'close'] as const
-export type HandoverRight = (typeof HANDOVER_RIGHTS)[number]
 
 /** Freigaben des Nutzers, die mit der Übergabe enden. */
-export const RELEASED_GRANTS = ['files', 'network', 'live'] as const
+const RELEASED_GRANTS = ['files', 'network', 'live'] as const
 export type ReleasedGrant = (typeof RELEASED_GRANTS)[number]
 
 const count = v.pipe(v.number(), v.safeInteger(), v.minValue(0))

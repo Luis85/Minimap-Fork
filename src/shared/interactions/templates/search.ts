@@ -37,7 +37,7 @@ function scoreOf(template: InteractionTemplate, words: readonly string[]): numbe
 /** Ob die Anfrage ein Wort enthält, das zählt; ohne eines gibt es keine Empfehlung. */
 export const hasSearchWords = (query: string | undefined): boolean => wordsOf(query ?? '').length > 0
 
-export interface TemplateSearch {
+interface TemplateSearch {
   query?: string | undefined
   goal?: TemplateGoal | undefined
 }

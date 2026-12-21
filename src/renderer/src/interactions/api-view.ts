@@ -18,7 +18,7 @@ import {
 } from '../../../shared/interactions/quick/compose-tree'
 import type { QuickOption } from '../../../shared/interactions/quick/quick-type'
 
-export type ApiLeaf = ComposeLeaf & { kind: 'api' }
+type ApiLeaf = ComposeLeaf & { kind: 'api' }
 type ApiWords = InteractionMessages['api']
 
 /** Ob die Frage ein API-Vergleich ist (eigene Vorschau). */
@@ -31,7 +31,7 @@ export function apiLeafOf(nodes: readonly ComposeNode[]): ApiLeaf | undefined {
 }
 
 /** Die Verbraucher einer Änderung als Wort; ohne genannte Verbraucher kein Verträglichkeitsurteil. */
-export const clientsWord = (clients: readonly string[], words: ApiWords): string =>
+const clientsWord = (clients: readonly string[], words: ApiWords): string =>
   clients.length ? clients.join(', ') : words.noClients
 
 /** Die Änderungen als Datensatz der Datensicht: je Änderung ID, Vorher, Nachher und Verbraucher. */

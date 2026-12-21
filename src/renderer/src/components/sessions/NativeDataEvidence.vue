@@ -4,7 +4,7 @@ import { currentLocale, useMessages } from '../../composables/use-i18n'
 import {
   assignment,
   assignmentWord,
-  cellText,
+  dataCellText,
   evidenceQuote,
   type DataBlock,
   type DataRow
@@ -17,7 +17,7 @@ const emit = defineEmits<{ quote: [text: string] }>()
 const messages = useMessages()
 const t = computed(() => messages.value.nativeChat.blocks.data)
 const result = computed(() => assignment(props.block, props.row))
-const name = computed(() => cellText(props.row.cells[0] ?? null, currentLocale()) ?? t.value.missing)
+const name = computed(() => dataCellText(props.row.cells[0] ?? null, currentLocale()) ?? t.value.missing)
 const view = useTemplateRef<HTMLElement>('view')
 
 defineExpose({ focus: () => view.value?.focus() })

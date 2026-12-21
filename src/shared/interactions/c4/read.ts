@@ -22,7 +22,7 @@ export interface C4Refusal extends C4Problem {
   reason: 'invalid_input'
 }
 
-export type C4Read = { model: C4Model; hints: C4Hint[] } | C4Refusal
+type C4Read = { model: C4Model; hints: C4Hint[] } | C4Refusal
 
 const refusal = ({ path, rule }: C4Problem): C4Refusal => ({ reason: 'invalid_input', path, rule })
 
@@ -48,7 +48,7 @@ export function readC4Model(value: unknown): C4Read {
 }
 
 /** Eine Änderung: die Kandidatenfassung oder das vorige Modell samt Grund. */
-export type C4Revision = { model: C4Model; hints: C4Hint[] } | { model: C4Model; refusal: C4Refusal }
+type C4Revision = { model: C4Model; hints: C4Hint[] } | { model: C4Model; refusal: C4Refusal }
 
 /** Übernimmt `candidate` nur, wenn die ganze Fassung gültig ist; sonst bleibt `previous`. */
 export function reviseC4Model(previous: C4Model, candidate: unknown): C4Revision {

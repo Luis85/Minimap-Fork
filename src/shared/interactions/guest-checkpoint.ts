@@ -45,10 +45,10 @@ const guestStateSchema = v.pipe(
 )
 
 /** Was der Gast sich merkt: Schritt, Formularwerte nach Feld-ID und das Element mit dem Fokus. */
-export type GuestState = v.InferOutput<typeof guestStateSchema>
+export type SavedGuestState = v.InferOutput<typeof guestStateSchema>
 
 /** Ein Zustand aus einer Nachricht des Gastes; `undefined`, wenn er nicht passt. */
-export function readGuestState(raw: unknown): GuestState | undefined {
+export function readGuestState(raw: unknown): SavedGuestState | undefined {
   const read = v.safeParse(guestStateSchema, raw)
   return read.success ? read.output : undefined
 }

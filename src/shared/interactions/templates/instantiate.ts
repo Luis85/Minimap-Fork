@@ -14,7 +14,7 @@ import { breach, type Refusal } from '../reasons'
 import type { InteractionTemplate } from './template'
 
 /** Die Eingabe für create_interaction, noch ungeprüft. */
-export interface TemplateCreate {
+interface TemplateCreate {
   requestKey: string
   purpose: InteractionTemplate['goal']
   mode: InteractionTemplate['mode']

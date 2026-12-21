@@ -17,7 +17,7 @@
  * `submit` oder `confirm`, und dieses Modul nichts aus `responses.ts`.
  */
 import * as v from 'valibot'
-import { readGuestState, type GuestState } from './guest-checkpoint'
+import { readGuestState, type SavedGuestState } from './guest-checkpoint'
 import { localIdSchema } from './ids'
 import type { NetworkResult } from './network-access'
 import type { SharedCopy } from './project-content'
@@ -54,7 +54,7 @@ const messageSchema = v.variant('kind', [
 export type GuestProposal =
   | { kind: 'selection'; questionId: string; optionIds: string[] }
   | { kind: 'request'; action: string; data: Record<string, string | number | boolean | null> }
-  | { kind: 'checkpoint'; state: GuestState }
+  | { kind: 'checkpoint'; state: SavedGuestState }
 
 /** Ein Vorschlag aus dem Text der Bindung, geprüft; `undefined` für alles andere. */
 export function readGuestMessage(text: unknown): GuestProposal | undefined {
@@ -94,7 +94,7 @@ const MAX_QUEUED = 16
  * freigegebene Kopie, die nicht als Text kommt, mit ihrem Grund (`too-large`, `not-text`).
  */
 export function guestSdkSource(
-  restored?: GuestState,
+  restored?: SavedGuestState,
   responses?: Readonly<Record<string, NetworkResult>>,
   files?: Readonly<Record<string, SharedCopy>>
 ): string {
@@ -180,7 +180,7 @@ const DOCTYPE = /^\uFEFF?\s*<!doctype[^>]*>/i
  */
 export function withGuestSdk(
   html: string,
-  restored?: GuestState,
+  restored?: SavedGuestState,
   responses?: Readonly<Record<string, NetworkResult>>,
   files?: Readonly<Record<string, SharedCopy>>
 ): string {

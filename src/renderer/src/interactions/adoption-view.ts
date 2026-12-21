@@ -14,7 +14,7 @@ import {
 import { answerWordOf, stepName } from './grilling-view'
 
 /** Eine Zeile der Zusammenfassung: Name, Antwort als Wort, bei einer Abweichung die Empfehlung, Kommentar. */
-export interface SummaryRow {
+interface SummaryRow {
   stepId: string
   name: string
   answer?: string
@@ -23,7 +23,7 @@ export interface SummaryRow {
 }
 
 /** Eine nicht leere Gruppe mit Titel und Zeilen. */
-export interface SummarySection {
+interface SummarySection {
   group: SummaryGroup
   title: string
   rows: SummaryRow[]

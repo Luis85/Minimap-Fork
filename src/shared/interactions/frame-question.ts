@@ -19,7 +19,7 @@ export interface FrameQuestion extends QuickFrame {
 }
 
 /** Der Baustein eines Kurztyps; `undefined` bei einer Custom-Seite oder einem Typ ohne Eintrag. */
-export const blockOf = (interaction: Interaction): QuickTypeName | undefined =>
+const blockOf = (interaction: Interaction): QuickTypeName | undefined =>
   QUICK_TYPE_NAMES.find((name) => name === interaction.content.type)
 
 /** Die Frage im Rahmen; `undefined`, wenn der Rahmen die Interaktion nicht zeigen kann. */

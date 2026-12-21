@@ -31,7 +31,7 @@ export interface DevTarget {
  * Warum es kein Ziel gibt: kein Prototyp der Session mit Quelle, mehrere ohne Wahl, oder der gewählte gehört
  * einer anderen Session.
  */
-export type DevTargetReason = 'no-prototype' | 'ambiguous-prototype' | 'foreign-session'
+type DevTargetReason = 'no-prototype' | 'ambiguous-prototype' | 'foreign-session'
 
 export interface StudioSources {
   /** Die registrierte Dev-Herkunft mit ihrem HMR-Port, oder `undefined`, wenn kein Prototyp sie nennt. */

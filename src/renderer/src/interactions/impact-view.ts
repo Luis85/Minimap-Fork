@@ -22,7 +22,7 @@ export type ImpactLeaf = ComposeLeaf & { kind: 'impact' }
 type ImpactWords = InteractionMessages['impact']
 
 /** Ein Element mit seinem Statuswort; `reached` heißt erreichbar vom Ausgangspunkt (er selbst eingeschlossen). */
-export interface ImpactRow {
+interface ImpactRow {
   id: string
   label: string
   reached: boolean

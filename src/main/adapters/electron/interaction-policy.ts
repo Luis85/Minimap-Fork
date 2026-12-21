@@ -24,7 +24,7 @@
 import type { Session, WebContents } from 'electron'
 import type { Refused } from '../../../shared/file-problem'
 import { withGuestSdk, type GuestProposal } from '../../../shared/interactions/guest-bridge'
-import type { GuestState } from '../../../shared/interactions/guest-checkpoint'
+import type { SavedGuestState } from '../../../shared/interactions/guest-checkpoint'
 import type { NetworkResult } from '../../../shared/interactions/network-access'
 import type { SharedCopy } from '../../../shared/interactions/project-content'
 import {
@@ -69,7 +69,7 @@ export async function packageResponse(
   files: PackageFiles,
   root: string,
   url: string,
-  restored?: GuestState,
+  restored?: SavedGuestState,
   responses?: Readonly<Record<string, NetworkResult>>,
   shared?: Readonly<Record<string, SharedCopy>>
 ): Promise<Response> {
@@ -117,7 +117,7 @@ interface InteractionPolicyParts {
   /** Die freigegebenen Dateikopien je Gast (Ticket 10); ohne gibt es keine. */
   copies?: GuestCopies
   /** Der Checkpoint, den ein neuer Gast dieser Instanz zurückbekommt (Ticket 09); ohne keiner. */
-  restored?(instance: string): GuestState | undefined
+  restored?(instance: string): SavedGuestState | undefined
   /**
    * Die Antworten der freigegebenen Netzaufrufe je Gast (Ticket 35), abgerufen vom Host vor dem Laden; ohne
    * bekommt keine Seite eine. Endet der Gast, enden sie.

@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import { currentLocale, useMessages } from '../../composables/use-i18n'
-import { cellText, type ChartBar } from '../../sessions/native-data-view'
+import { dataCellText, type ChartBar } from '../../sessions/native-data-view'
 
 /** Das Balkendiagramm einer Datensicht: dieselben Zeilen wie die Tabelle, je Balken Wert mit Einheit und Status. */
 const props = defineProps<{
@@ -19,7 +19,7 @@ const messages = useMessages()
 const t = computed(() => messages.value.nativeChat.blocks.data)
 const values = computed(() =>
   props.bars.map((bar) => {
-    const text = cellText(bar.value, currentLocale())
+    const text = dataCellText(bar.value, currentLocale())
     return text === undefined ? t.value.missing : text + (props.unit ? ' ' + props.unit : '')
   })
 )

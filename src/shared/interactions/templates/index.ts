@@ -10,7 +10,7 @@ import { LEARNING_TEMPLATES } from './learning'
 import type { InteractionTemplate } from './template'
 
 export { TEMPLATE_GOALS, TEMPLATE_SCOPES, USER_TEMPLATE_SCOPES } from './template'
-export type { InteractionTemplate, TemplateGoal, TemplateReturns, TemplateScope, UserTemplateScope } from './template'
+export type { InteractionTemplate, TemplateGoal, TemplateScope, UserTemplateScope } from './template'
 
 /** Die IDs der Standardvorlagen in der Reihenfolge aus Q42, das Quiz zuletzt; die Oberfläche nennt sie im Katalog. */
 export const STANDARD_TEMPLATE_IDS = [

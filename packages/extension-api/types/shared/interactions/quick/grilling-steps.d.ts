@@ -11,11 +11,6 @@
  */
 import * as v from 'valibot';
 import type { QuestionModel } from '../question-model';
-/** Höchstens so viele Schritte je Runde und Optionen je Schritt. */
-export declare const GRILLING_LIMITS: {
-    readonly steps: 20;
-    readonly options: 50;
-};
 /** Die Schritte, wie Inhalt und Vertrag des Rahmens sie lesen. */
 export declare const grillingStepsSchema: v.SchemaWithPipe<readonly [v.ArraySchema<v.StrictObjectSchema<{
     readonly id: v.SchemaWithPipe<readonly [v.SchemaWithPipe<readonly [v.StringSchema<undefined>, v.RegexAction<string, undefined>]>, v.CheckAction<string, undefined>]>;

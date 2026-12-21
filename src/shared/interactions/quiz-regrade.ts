@@ -27,7 +27,7 @@ export function recordOf(score: QuizScore): QuizScoreRecord {
 }
 
 /** Ob ein Versuch an Fassung und Schlüssel des Quiz gebunden ist. */
-export const boundTo = (attempt: Pick<FinishedAttempt, 'quizVersion' | 'keyFingerprint'>, quiz: Quiz): boolean =>
+const boundTo = (attempt: Pick<FinishedAttempt, 'quizVersion' | 'keyFingerprint'>, quiz: Quiz): boolean =>
   attempt.quizVersion === quiz.version && attempt.keyFingerprint === quizKeyFingerprint(quiz)
 
 /** Die Neubewertung gegen Fassung und Schlüssel des Quiz, wenn es sie gibt. */

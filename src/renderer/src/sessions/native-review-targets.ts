@@ -3,7 +3,7 @@ import type { NativeRow } from './native-timeline'
 /** Eine geänderte Datei dieser Session und das Ereignis, an dem das vorhandene Review sie öffnet. */
 export type ReviewTarget = { path: string; sequence: number }
 /** Eine Fundstelle in einer Ausgabe, die zu einer geänderten Datei gehört. */
-export type Evidence = { path: string; line: number; sequence: number }
+type Evidence = { path: string; line: number; sequence: number }
 
 const normalized = (path: string) => path.replaceAll('\\', '/').replace(/^(?:\.\/)+/, '')
 

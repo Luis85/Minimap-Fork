@@ -10,7 +10,7 @@ import {
   type StandardTemplateId
 } from '../../../shared/interactions/templates'
 
-export interface TemplateRow {
+interface TemplateRow {
   id: StandardTemplateId
   name: string
   goal: string

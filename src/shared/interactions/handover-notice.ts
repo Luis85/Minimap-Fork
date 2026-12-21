@@ -26,7 +26,7 @@ export interface NoticeWords {
   nextStep(id: string): string
 }
 
-export interface NoticeFacts {
+interface NoticeFacts {
   /** Der Name der Entscheidung, wie die Liste ihn zeigt. */
   name: string
   /** Der bisherige Empfänger, etwa `claude` in seiner Session. */

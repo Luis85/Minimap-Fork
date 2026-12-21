@@ -43,7 +43,7 @@ export const QUIZ_TASK_KINDS = [
   'free_text',
   ...EXTENDED_QUIZ_KINDS
 ] as const
-export type QuizTaskKind = (typeof QUIZ_TASK_KINDS)[number]
+type QuizTaskKind = (typeof QUIZ_TASK_KINDS)[number]
 
 const integer = (min: number, max: number) => v.pipe(v.number(), v.safeInteger(), v.minValue(min), v.maxValue(max))
 

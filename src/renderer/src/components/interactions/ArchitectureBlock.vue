@@ -3,7 +3,7 @@
  * Der Baustein `architecture` im App-Rahmen (agent-driven-interactions/50, Q89): die Sichten eines C4-Modells als
  * Diagramm oder Text, mit Navigation durch die Ebenen, Auswahl, Zoom, Legende und Belegen. Sicht, Verlauf, Auswahl
  * und Zoom liegen nur hier (`c4-navigation.ts`), getrennt vom Modell; nichts davon geht an den Hauptprozess, denn
- * Betrachten ist keine Antwort. Nur die gezeigte Sicht steht für den Export bereit (I14). `locked` betrifft darum nichts hier: Auch ein Bericht bleibt navigierbar.
+ * Betrachten ist keine Antwort. Nur die gezeigte Sicht steht für den Export bereit (I14). Darum nimmt der Baustein kein `locked`: Auch ein Bericht bleibt navigierbar.
  *
  * Bearbeiten (Ticket 51) wirkt auf einen Vorschlag gegen die gezeigte Fassung (`use-c4-proposal.ts`); solange der
  * Editor offen ist, zeigt der Baustein die Kandidatenfassung. Nur eine veröffentlichte Seite, die kein anderes Fenster zeigt.
@@ -37,14 +37,16 @@ import C4Review from './C4Review.vue'
 import C4TextView from './C4TextView.vue'
 import C4Toolbar from './C4Toolbar.vue'
 
-const props = defineProps<{ item: FrameItem; locked?: boolean }>()
+// `QuickBlock` reicht `locked` an jeden Baustein; hier gilt es nicht und soll nicht als Attribut am Wurzelelement landen.
+defineOptions({ inheritAttrs: false })
+const props = defineProps<{ item: FrameItem }>()
 
 const messages = useMessages()
 const t = computed(() => messages.value.interactions.architecture)
 const root = useTemplateRef<HTMLElement>('root')
 
 const editing = useC4Proposal(() => props.item)
-// `locked` gilt für jeden Bericht (keine Antwort); bearbeitbar ist er, solange er veröffentlicht ist und hier gezeigt.
+// Bearbeitbar, solange die Seite veröffentlicht ist und hier gezeigt (in einem anderen Fenster gesperrt).
 const editable = computed(() => props.item.state === 'published' && props.item.shownHere !== false)
 const model = computed(() => (editing.editing.value && editing.state.value?.model) || props.item.architecture)
 const nav = ref<C4Navigation | undefined>(model.value && startView(model.value))
