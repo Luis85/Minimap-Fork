@@ -34,3 +34,5 @@ Plan: [specs/rechneruebergreifend.md](../specs/rechneruebergreifend.md), Q94, Q9
 2026-12-21: Gebaut in Welle 2 (f91c4f8cc), gemeinsame Prüfung in [PR 296](https://github.com/MichaelKayos/Minimap/pull/296).
 
 Erste Integrationsläufe: [Schnellprüfung](https://github.com/MichaelKayos/Minimap/actions/runs/50772290630/job/156677706049) meldete „Unused type exports: SyncResult“, [Typprüfung](https://github.com/MichaelKayos/Minimap/actions/runs/50773286897/job/156681020074) „cleanup.test.ts(13,3): error TS2532: Object is possibly undefined“. Beides korrigiert. Windows-E2E abgebrochen nach Zeitüberschreitungen. Der Einzeltest mcp-endpunkt-endet-mit-der-app scheitert auch auf der unveränderten Basis d41ea2072 mit „Test timeout of 45000ms exceeded“.
+
+2026-12-21: check:fast unter Windows meldete „remote-claims.test.ts: Test timed out in 5000ms“. Der Test mit zwei echten Klonen hat nun wie sync.test.ts 60 s und bestand in 11,7 s. Weiterer Fehler „extension-trust.test.ts: EPERM: operation not permitted, symlink“ auf d41ea2072 einzeln reproduziert.

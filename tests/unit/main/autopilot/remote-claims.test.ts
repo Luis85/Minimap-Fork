@@ -32,4 +32,4 @@ it('erkennt im zweiten Klon den Anspruch bis zum Squash-Merge', async () => {
   await git('merge', '--squash', 'team/' + branch)
   await git(...commit, '-m', 'Squash')
   expect((await synchronize(cli, repo, remoteClaims)).claims).toEqual([])
-})
+}, 60000)
