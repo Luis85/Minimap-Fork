@@ -101,6 +101,7 @@ export interface ConfirmedIndex {
 
 export interface GitCli extends GitWriteCommands, GitBarCli {
   /** Nur für den eingeschalteten Autopilot (ADR 0029). */
+  checkUpstream(repo: string, remote: string, ref: string): Promise<GitRun>
   upstream(repo: string): Promise<GitRun>
   fetch(repo: string, remote: string): Promise<GitRun>
   remoteTip(repo: string, remote: string, branch: string): Promise<GitRun>

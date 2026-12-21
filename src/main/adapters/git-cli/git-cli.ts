@@ -97,6 +97,8 @@ export function gitCliOn(platform: Pick<HostPlatform, 'runGit'>): GitCli {
       }),
     ...gitWriteOn(platform),
     ...gitBarCommands(inRepo),
+    checkUpstream: (repo, remote, ref) =>
+      withRefs([remote, ref], () => inRepo(repo, ['ls-remote', '--exit-code', '--refs', '--', remote, ref])),
     upstream: (repo) =>
       inRepo(repo, [
         'for-each-ref',

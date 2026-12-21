@@ -3,6 +3,10 @@ import type { RunOutcome } from '../../autopilot/runs'
 /** Die Wörter für Status, Subagent-Status und Herkunft wie im Glossar. */
 export const status = {
   autopilotCli: {
+    git: 'Git fehlt oder ist zu alt',
+    claude: 'Claude fehlt',
+    auth: 'nicht angemeldet',
+    trust: 'Ordner nicht vertraut',
     ready: 'bereit',
     picked: 'abgeholt',
     started: 'gestartet',

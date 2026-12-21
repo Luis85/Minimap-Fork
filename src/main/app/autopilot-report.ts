@@ -2,6 +2,10 @@ import type { AutopilotView, AutopilotRunView, RunOutcome } from '../../shared/a
 import { messages } from '../../shared/i18n/current'
 
 type EventName =
+  | 'git'
+  | 'claude'
+  | 'auth'
+  | 'trust'
   | 'ready'
   | 'picked'
   | 'started'
