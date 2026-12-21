@@ -1,49 +1,102 @@
 import * as v from 'valibot'
 
-export const prStages = ['ideation','design','refinement','in-development','in-review'] as const
+export const prStages = ['ideation', 'design', 'refinement', 'in-development', 'in-review'] as const
 export type PrStage = (typeof prStages)[number]
-export const prReasons=['unavailable','conflict','missing','invalid','busy','offline','dirty','blocked','unapproved','stale','forbidden','unsupported'] as const
-export type PrReason=(typeof prReasons)[number]
-export type PrResult<T>={value:T}|{reason:PrReason}
+export const prReasons = [
+  'unavailable',
+  'conflict',
+  'missing',
+  'invalid',
+  'busy',
+  'offline',
+  'dirty',
+  'blocked',
+  'unapproved',
+  'stale',
+  'forbidden',
+  'unsupported'
+] as const
+export type PrReason = (typeof prReasons)[number]
+export type PrResult<T> = { value: T } | { reason: PrReason }
 
-const githubSchema=v.object({
- number:v.number(),url:v.string(),draft:v.boolean(),head:v.string(),labels:v.array(v.string()),author:v.string(),repository:v.string()
+const githubSchema = v.object({
+  number: v.number(),
+  url: v.string(),
+  draft: v.boolean(),
+  head: v.string(),
+  labels: v.array(v.string()),
+  author: v.string(),
+  repository: v.string()
 })
-export type PrGithub=v.InferOutput<typeof githubSchema>
-const noteSchema=v.object({text:v.string(),head:v.string(),createdAt:v.number(),resolved:v.boolean()})
-export type PrNote=v.InferOutput<typeof noteSchema>
+export type PrGithub = v.InferOutput<typeof githubSchema>
+const noteSchema = v.object({ text: v.string(), head: v.string(), createdAt: v.number(), resolved: v.boolean() })
+export type PrNote = v.InferOutput<typeof noteSchema>
 
-const optionalText=v.nullable(v.string())
-export const pullRequestSchema=v.object({
- id:v.string(),title:v.string(),description:v.string(),stage:v.nullable(v.picklist(prStages)),
- owner:optionalText,branch:optionalText,base:optionalText,worktree:optionalText,contextId:optionalText,github:v.nullable(githubSchema),
- merged:v.boolean(),closed:v.boolean(),blockers:v.array(v.string()),tickets:v.array(v.string()),favorite:v.boolean(),
- notes:v.array(noteSchema),approval:optionalText,local:v.boolean()
+const optionalText = v.nullable(v.string())
+export const pullRequestSchema = v.object({
+  id: v.string(),
+  title: v.string(),
+  description: v.string(),
+  stage: v.nullable(v.picklist(prStages)),
+  owner: optionalText,
+  branch: optionalText,
+  base: optionalText,
+  worktree: optionalText,
+  contextId: optionalText,
+  github: v.nullable(githubSchema),
+  merged: v.boolean(),
+  closed: v.boolean(),
+  blockers: v.array(v.string()),
+  tickets: v.array(v.string()),
+  favorite: v.boolean(),
+  notes: v.array(noteSchema),
+  approval: optionalText,
+  local: v.boolean()
 })
-export type PullRequest=v.InferOutput<typeof pullRequestSchema>
-export const prSnapshotSchema=v.object({items:v.array(pullRequestSchema),revision:v.number(),syncedAt:v.nullable(v.number()),invalid:v.number(),login:optionalText})
-export type PrSnapshot=v.InferOutput<typeof prSnapshotSchema>
-export const prInspectionSchema=v.object({
- head:v.string(),base:v.string(),diff:v.string(),dirty:v.boolean(),commits:v.array(v.string()),checks:v.array(v.string()),comments:v.array(v.string()),repository:v.exactOptional(v.string())
+export type PullRequest = v.InferOutput<typeof pullRequestSchema>
+export const prSnapshotSchema = v.object({
+  items: v.array(pullRequestSchema),
+  revision: v.number(),
+  syncedAt: v.nullable(v.number()),
+  invalid: v.number(),
+  login: optionalText
 })
-export type PrInspection=v.InferOutput<typeof prInspectionSchema>
+export type PrSnapshot = v.InferOutput<typeof prSnapshotSchema>
+export const prInspectionSchema = v.object({
+  head: v.string(),
+  base: v.string(),
+  diff: v.string(),
+  dirty: v.boolean(),
+  commits: v.array(v.string()),
+  checks: v.array(v.string()),
+  comments: v.array(v.string()),
+  repository: v.exactOptional(v.string())
+})
+export type PrInspection = v.InferOutput<typeof prInspectionSchema>
 
-const short=v.pipe(v.string(),v.nonEmpty(),v.maxLength(512))
-const text=v.pipe(v.string(),v.maxLength(100000))
-const tickets=v.pipe(v.array(short),v.maxLength(2000))
-const fields={title:short,description:text,tickets}
-export const prCreateSchema=v.object({contextId:short,...fields,base:short,branch:short})
-export type PrCreate=v.InferOutput<typeof prCreateSchema>
-export const prActionSchema=v.union([
- v.object({kind:v.literal('rank'),ids:v.pipe(v.array(short),v.maxLength(50000))}),
- v.object({kind:v.literal('favorite'),id:short}),
- v.object({kind:v.literal('note'),id:short,head:v.string(),text:v.pipe(text,v.nonEmpty())}),
- v.object({kind:v.literal('resolve'),id:short,index:v.pipe(v.number(),v.integer(),v.minValue(0))}),
- v.object({kind:v.literal('approve'),id:short,head:short,base:short}),
- v.object({kind:v.literal('stage'),id:short,stage:v.picklist(prStages)}),
- v.object({kind:v.literal('sync')}),
- v.object({kind:v.picklist(['push','publish','merge']),id:short,head:short,base:short,repository:v.exactOptional(short),strategy:v.exactOptional(v.picklist(['squash','merge']))}),
- v.object({kind:v.literal('assign'),id:short,contextId:v.nullable(short)}),
- v.object({kind:v.literal('edit'),id:short,...fields})
+const short = v.pipe(v.string(), v.nonEmpty(), v.maxLength(512))
+const text = v.pipe(v.string(), v.maxLength(100000))
+const tickets = v.pipe(v.array(short), v.maxLength(2000))
+const fields = { title: short, description: text, tickets }
+export const prCreateSchema = v.object({ contextId: short, ...fields, base: short, branch: short })
+export type PrCreate = v.InferOutput<typeof prCreateSchema>
+export const prActionSchema = v.union([
+  v.object({ kind: v.literal('rank'), ids: v.pipe(v.array(short), v.maxLength(50000)) }),
+  v.object({ kind: v.literal('favorite'), id: short }),
+  v.object({ kind: v.literal('note'), id: short, head: v.string(), text: v.pipe(text, v.nonEmpty()) }),
+  v.object({ kind: v.literal('resolve'), id: short, index: v.pipe(v.number(), v.integer(), v.minValue(0)) }),
+  v.object({ kind: v.literal('approve'), id: short, head: short, base: short }),
+  v.object({ kind: v.literal('stage'), id: short, stage: v.picklist(prStages) }),
+  v.object({ kind: v.literal('sync') }),
+  v.object({
+    kind: v.picklist(['push', 'publish', 'merge']),
+    id: short,
+    head: short,
+    base: short,
+    repository: v.exactOptional(short),
+    strategy: v.exactOptional(v.picklist(['squash', 'merge']))
+  }),
+  v.object({ kind: v.literal('assign'), id: short, contextId: v.nullable(short) }),
+  v.object({ kind: v.literal('edit'), id: short, ...fields })
 ])
-export type PrAction=v.InferOutput<typeof prActionSchema>
+export type PrAction = v.InferOutput<typeof prActionSchema>
