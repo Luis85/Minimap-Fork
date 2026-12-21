@@ -29,7 +29,13 @@ type Preview = {
   blocked?: 'embedded_code' | 'component_definition'
 }
 
-function mountDialog(preview: Preview, saved: object = { id: 'team.release-auswahl', version: 1 }) {
+function mountDialog(
+  preview: Preview,
+  saved: { id: string; version: number } | { reason: 'conflict'; path: string } = {
+    id: 'team.release-auswahl',
+    version: 1
+  }
+) {
   const api = createFakeApi()
   api.answer(interactionLibrary.preview, () => preview)
   api.answer(interactionLibrary.list, () => ({ templates: [], rejected: [] }))
