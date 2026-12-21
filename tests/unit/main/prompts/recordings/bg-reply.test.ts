@@ -43,3 +43,7 @@ it('Antwort mit Strich am Anfang und mehreren Zeilen', async () => {
 it('einzelnes Wort', async () => {
   expectGolden('bg-reply/einzelwort.en.json', await argsOf('ja'))
 })
+
+it('eingefügte Terminalausgabe: Windows-Zeilenenden und Escape', async () => {
+  expectGolden('bg-reply/terminalausgabe.en.json', await argsOf('\u001b[32mgrün\u001b[0m\r\nweiter'))
+})

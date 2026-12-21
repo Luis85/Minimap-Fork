@@ -17,3 +17,11 @@ it('Startprompt mit Zeilen und Schalter im Text', () => {
 it('einzelnes Wort und Schalter am Anfang', () => {
   expectGolden('agy-interactive/schalter.en.json', args('--help'))
 })
+
+it('einzelnes Wort', () => {
+  expectGolden('agy-interactive/einzelwort.en.json', args('update'))
+})
+
+it('eingefügte Terminalausgabe: Windows-Zeilenenden und Escape', () => {
+  expectGolden('agy-interactive/terminalausgabe.en.json', args('\u001b[32mgrün\u001b[0m\r\nweiter'))
+})

@@ -30,3 +30,11 @@ it('einzelnes Wort', async () => {
 it('ohne Prompt', async () => {
   expectGolden('codex-terminal/leer.en.json', await args(''))
 })
+
+it('eingefügte Terminalausgabe: Windows-Zeilenenden und Escape', async () => {
+  expectGolden('codex-terminal/terminalausgabe.en.json', await args('\u001b[32mgrün\u001b[0m\r\nweiter'))
+})
+
+it('nur Leerraum', async () => {
+  expectGolden('codex-terminal/leerraum.en.json', await args('  '))
+})

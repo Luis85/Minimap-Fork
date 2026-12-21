@@ -28,3 +28,7 @@ it('Text mit Strich am Anfang und NUL', () => {
 it('ohne Prompt', () => {
   expectGolden('claude-bg/ohne-prompt.en.json', start({ prompt: '  ' }))
 })
+
+it('eingefügte Terminalausgabe: Windows-Zeilenenden und Escape', () => {
+  expectGolden('claude-bg/terminalausgabe.en.json', start({ prompt: '\u001b[32mgrün\u001b[0m\r\nweiter' }))
+})
