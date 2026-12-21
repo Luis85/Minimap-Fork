@@ -68,6 +68,6 @@ Done when: the draft exists with exactly one `stage:` label, `claimed` and `owne
 
 ## 5. Report
 
-Name the id, title, stage, branch, worktree path and the GitHub link (or "lokal"), then the next step for the stage: `ideation` or `design` goes on with a grilling or `ui-clickdummy` in the worktree, `refinement` with `ready-for-orchestrator`, `in-development` with `implement-feature` or `implement-ticket`.
+Name the id, title, stage, branch, worktree path and the GitHub link (or "lokal"), then the next step for the stage: `ideation` or `design` goes on with a grilling or `ui-clickdummy` in the worktree, `refinement` with `ready-for-orchestrator`, `in-development` with `implement-feature` or `implement-ticket`. Later sessions pick the PR up with `continue-pr`.
 
 Done when: the user has the worktree path and the next step.
