@@ -14,7 +14,7 @@ branch: "claude/workflows-als-skills-6e7bc2"
 base: "main"
 worktree: ".claude/worktrees/agent-harness-freehand-b64312"
 created_at: "2026-12-20T07:29:32Z"
-updated_at: "2026-12-21T10:23:45.381Z"
+updated_at: "2026-12-21T10:24:21.533Z"
 github:
   number: 276
   url: "https://github.com/MichaelKayos/Minimap/pull/276"
@@ -27,8 +27,9 @@ github:
     - "claimed"
     - "owner:Luis85"
     - "stage:in-review"
+    - "ready-for-feedback"
   milestone: null
-  head_sha: "00b72170d4ecbefd36b35e005f99627e963ac1ac"
+  head_sha: "177cff77ea196626cefe9fac30dbdac0e3ca137c"
   head_repository: "MichaelKayos/Minimap"
   cross_repository: false
   maintainer_can_modify: false
@@ -42,7 +43,7 @@ github:
     passing: 0
     failing: 0
     pending: 2
-    skipped: 28
+    skipped: 9
     failing_names: []
   additions: 20539
   deletions: 239
@@ -51,11 +52,11 @@ github:
   comments: 1
   closing_issues: []
   created_at: "2026-12-20T07:29:32Z"
-  updated_at: "2026-12-21T10:23:42Z"
+  updated_at: "2026-12-21T10:24:19Z"
   closed_at: null
   merged_at: null
   merged_by: null
-  synced_at: "2026-12-21T10:23:45.381Z"
+  synced_at: "2026-12-21T10:24:21.533Z"
 ---
 
 # workflows: Workflows als Skills (Plan, ADR 0035, Tickets) und Clickdummy mit Projekt-Skills
