@@ -70,17 +70,20 @@ watch(
   () => sync?.refresh(),
   { flush: 'post' }
 )
-const cursors = useFileCursorStore()
+/** Erst mit der ersten Meldung: Die Vorschau kommt auch ohne Store aus, etwa beim Rendern auf dem Server. */
+let cursors: ReturnType<typeof useFileCursorStore> | undefined
 /** Zeile und Auswahl gehen in die Ansicht des Fensters (agenten-zugriff/05), nie der Text. */
 function report(cursor: FileCursor) {
-  if (props.context.path) cursors.report(props.context.path, cursor)
+  if (!props.context.path) return
+  cursors ??= useFileCursorStore()
+  cursors.report(props.context.path, cursor)
 }
 function cursorMoved(cursor: FileCursor) {
   sync?.cursor(cursor.line)
   report(cursor)
 }
 onBeforeUnmount(() => {
-  if (props.context.path) cursors.forget(props.context.path)
+  if (props.context.path) cursors?.forget(props.context.path)
 })
 defineExpose({
   changeTask: (change: TaskChange) => props.markdownSource && editor.value?.changeTask(change),

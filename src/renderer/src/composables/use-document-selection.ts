@@ -1,4 +1,4 @@
-import { ref, shallowRef, watch, type Ref } from 'vue'
+import { onScopeDispose, ref, shallowRef, watch, type Ref } from 'vue'
 import { useFileCursorStore } from '../stores/file-cursor'
 import { useSettingsStore } from '../stores/settings'
 import { selectedText, type DocumentSelection } from '../preview/document-selection'
@@ -34,6 +34,8 @@ export function useDocumentSelection(doc: SelectionDocument, toolbar: Readonly<R
     if (!result) return cursors.forget(doc.path)
     cursors.report(doc.path, { line: result.startLine, selection: { from: result.startLine, to: result.endLine } })
   }
+  // Mit dem Dokument endet die gemeldete Stelle.
+  onScopeDispose(() => cursors.forget(doc.path))
   function changed() {
     report()
     finish()
