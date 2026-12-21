@@ -1,6 +1,12 @@
 // Ticket 11: Was der Rahmen an einem Compose-Baum ableitet: ob Senden geht, die sofortige Auswahl, die Reihenfolge
 // eines Rankings und die Vorschau als Wörter.
+import access from '@fixtures/agent-driven-interactions/quick/access.json'
+import api from '@fixtures/agent-driven-interactions/quick/api.json'
+import budget from '@fixtures/agent-driven-interactions/quick/budget.json'
 import compose from '@fixtures/agent-driven-interactions/quick/compose.json'
+import failure from '@fixtures/agent-driven-interactions/quick/failure.json'
+import impact from '@fixtures/agent-driven-interactions/quick/impact.json'
+import matrix from '@fixtures/agent-driven-interactions/quick/matrix.json'
 import * as v from 'valibot'
 import { describe, expect, it } from 'vitest'
 import {
@@ -14,7 +20,8 @@ import { technicalOf } from '@src/renderer/src/interactions/frame-words'
 import { interactions as words } from '@src/shared/i18n/de/interactions'
 import type { FrameItem } from '@src/shared/interactions/frame'
 import { sid } from '@tests/fakes/session-id'
-import { composeNodesSchema, leavesOf } from '@src/shared/interactions/quick/compose-tree'
+import { composeNodesSchema, leavesOf, type ComposeValues } from '@src/shared/interactions/quick/compose-tree'
+import { quickFrameOf } from '@src/shared/interactions/quick/read'
 
 const tree = v.parse(composeNodesSchema, compose.example.content.children)
 const item: FrameItem = {
@@ -58,6 +65,29 @@ describe('compose-view', () => {
     expect(composePreviewOf(item, words)).toBeUndefined()
     expect(JSON.parse(technicalOf(done) ?? '{}')).toMatchObject({ kind: 'answer', payload: compose.answer })
     expect(technicalOf({ ...item, values: { track: 'beta' } })).toBeUndefined()
+  })
+
+  it('nennt die Werte der Blätter eigener Kurztypen als Wörter: Strategie, Regel, Stufen, Ausgang, Gewichte, Plan', () => {
+    const previewFor = (content: unknown, values: ComposeValues) => {
+      const frame = quickFrameOf(content)!
+      return composePreviewOf({ ...item, question: frame.question, compose: frame.compose!, values }, words)
+    }
+    expect(previewFor(failure.example.content, { strategy: 'retry', retries: 2 })).toBe(
+      'strategy: Wiederholen · retries: 2'
+    )
+    expect(previewFor(api.example.content, { policy: 'version', note: ' CLI zuerst ' })).toBe(
+      'policy: Neue Version einführen · note: CLI zuerst'
+    )
+    expect(previewFor(access.example.content, { grants: ['read'] })).toBe('grants: Kein Zugriff 6')
+    expect(previewFor(impact.example.content, { rootId: 'parser', testIds: ['preview', 'report'] })).toBe(
+      'rootId: CSV-Parser · testIds: preview · report'
+    )
+    expect(previewFor(matrix.example.content, { variantId: 'rewrite', weights: ['2', '4', '3'] })).toBe(
+      'weights: Wie vorgeschlagen · variantId: Parser ersetzen'
+    )
+    expect(previewFor(budget.example.content, { minutes: 90, taskIds: ['fix', 'repro'] })).toBe(
+      'minutes: 90 · taskIds: 1. Parser korrigieren · 2. Importfehler nachstellen'
+    )
   })
 })
 

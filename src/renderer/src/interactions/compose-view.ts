@@ -86,23 +86,15 @@ export function movedOrder(order: readonly string[], index: number, delta: -1 | 
  */
 export const stepKey = (item: FrameItem, stepsId: string): string => `${item.interactionId}:${stepsId}`
 
-/** Ein Wert als Wort: Option, Reihenfolge der Beschriftungen oder Zahl mit Einheit. */
-function valueWord(leaf: ComposeLeaf, value: ComposeValue, words: InteractionMessages): string {
-  if (leaf.kind === 'text' || leaf.kind === 'number') return String(value).trim()
-  if (leaf.kind === 'plan') return planWord(leaf, value, words)
+type SelectionLeaf = Extract<ComposeLeaf, { kind: 'choice' | 'single' | 'compare' | 'impact' | 'many' | 'ranking' }>
+
+/** Ein Wert eines Blatts mit Einträgen als Wort: die gewählte Option, die gewählten oder die Reihenfolge. */
+function selectionValueWord(leaf: SelectionLeaf, value: ComposeValue, words: InteractionMessages): string {
   if (leaf.kind === 'choice' || leaf.kind === 'single')
     return leaf.options.find((option) => option.id === value)?.label ?? ''
   if (leaf.kind === 'compare') return leaf.versions.find((entry) => entry.id === value)?.label ?? ''
-  if (leaf.kind === 'failure') return strategyWord(value, words.failure)
-  if (leaf.kind === 'slider') return words.compose.amount(Number(value), leaf.unit)
-  if (leaf.kind === 'weights' || leaf.kind === 'matrix' || leaf.kind === 'batch')
-    return reviewValueWord(leaf, value, words)
-  if (leaf.kind === 'api') return policyWord(value, words.api)
-  if (leaf.kind === 'database') return String(value).trim()
   // Ticket 58: Ausgangspunkt mit Namen, Prüfbereiche als IDs; die eigene Vorschau steht in `impact-view.ts`.
   if (leaf.kind === 'impact') return leaf.nodes.find((node) => node.id === value)?.label ?? ''
-  if (leaf.kind === 'impact-tests') return words.listed([value].flat().map(String))
-  if (leaf.kind === 'access') return accessCountsWord(leaf, value, words.accessMatrix, words.listed)
   // Ticket 45: Die Mehrfachauswahl nennt ihre gewählten Einträge.
   if (leaf.kind === 'many')
     return words.listed(
@@ -110,6 +102,20 @@ function valueWord(leaf: ComposeLeaf, value: ComposeValue, words: InteractionMes
     )
   const order = Array.isArray(value) ? value : []
   return words.listed(order.map((id) => leaf.items.find((entry) => entry.id === id)?.label ?? id))
+}
+
+/** Ein Wert als Wort: Option, Reihenfolge der Beschriftungen oder Zahl mit Einheit. */
+function valueWord(leaf: ComposeLeaf, value: ComposeValue, words: InteractionMessages): string {
+  if (leaf.kind === 'text' || leaf.kind === 'number' || leaf.kind === 'database') return String(value).trim()
+  if (leaf.kind === 'plan') return planWord(leaf, value, words)
+  if (leaf.kind === 'failure') return strategyWord(value, words.failure)
+  if (leaf.kind === 'slider') return words.compose.amount(Number(value), leaf.unit)
+  if (leaf.kind === 'weights' || leaf.kind === 'matrix' || leaf.kind === 'batch')
+    return reviewValueWord(leaf, value, words)
+  if (leaf.kind === 'api') return policyWord(value, words.api)
+  if (leaf.kind === 'impact-tests') return words.listed([value].flat().map(String))
+  if (leaf.kind === 'access') return accessCountsWord(leaf, value, words.accessMatrix, words.listed)
+  return selectionValueWord(leaf, value, words)
 }
 
 /** Die Vorschau eines Compose-Entwurfs: Blatt und Wert je beantwortetem Blatt; ohne Werte `undefined`. */
