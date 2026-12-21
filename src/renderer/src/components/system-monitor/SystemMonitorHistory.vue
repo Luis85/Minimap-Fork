@@ -20,6 +20,12 @@ const current = computed(() =>
   selected.value ? view.value.traces.find((row) => row.traceId === selected.value) : view.value.traces[0]
 )
 const steps = computed(() => traceDetails(props.history, current.value?.traceId ?? ''))
+const emptyMessage = computed(() => (selected.value ? t.value.outside : t.value.empty))
+const outsideFilter = computed(() => selected.value && !current.value)
+function sourceLabel(instance: number) {
+  const label = `${monitor.value.title} · ${instance}`
+  return instance === view.value.active ? label : `${label} ${t.value.inactive}`
+}
 const available = computed(
   () => props.history.ticks.some((tick) => tick.steps.length) || !!selected.value || !!source.value
 )
@@ -34,7 +40,7 @@ const available = computed(
         <select v-model="source" name="source">
           <option :value="0">{{ t.all }}</option>
           <option v-for="instance in view.sources" :key="instance" :value="instance">
-            {{ monitor.title }} · {{ instance }} {{ instance === view.active ? '' : t.inactive }}
+            {{ sourceLabel(instance) }}
           </option>
         </select>
       </label>
@@ -58,7 +64,7 @@ const available = computed(
       >{{ t.trace }}
       <select name="trace" v-model="selected">
         <option value="">{{ t.latest }}</option>
-        <option v-if="selected && !current" :value="selected">{{ selected }}</option>
+        <option v-if="outsideFilter" :value="selected">{{ selected }}</option>
         <option v-for="row in view.traces" :key="row.traceId" :value="row.traceId">
           {{ t.time(row.timestamp) }} · {{ monitor.title }} {{ row.instance }} · {{ row.traceId.slice(0, 8) }}
         </option>
@@ -68,7 +74,7 @@ const available = computed(
       <p>{{ t.time(current.timestamp) }} · {{ monitor.title }} {{ current.instance }} · {{ current.traceId }}</p>
       <SystemMonitorSteps :steps="steps" />
     </article>
-    <p v-else>{{ selected ? t.outside : t.empty }}</p>
+    <p v-else>{{ emptyMessage }}</p>
   </details>
   <p v-else>{{ t.gaps(view.missing, history.dropped) }}</p>
 </template>
