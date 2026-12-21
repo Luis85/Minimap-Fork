@@ -37,6 +37,7 @@ import { ollama } from './ollama'
 import { extensions } from './extensions'
 import { preview } from './preview'
 import { prompts } from './prompts'
+import { cliCalls } from './cli-calls'
 import { providers } from './providers'
 import { recent } from './recent'
 import { search } from './search'
@@ -86,6 +87,7 @@ const coreContract = {
   explorer,
   preview,
   prompts,
+  cliCalls,
   search,
   workflowAssistant,
   interviews,

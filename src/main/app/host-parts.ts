@@ -31,7 +31,8 @@ import type { SessionId } from '../../shared/brands'
 import type { LocalToolSources, ToolRun } from '../ports/local-tools'
 import { nativeClaudeProvider } from '../adapters/claude-native'
 import { claudeAgentCli } from '../adapters/platform/agent-cli'
-import { createCliCalls } from '../cli-calls'
+import { createCliCalls, withStoredOverrides } from '../cli-calls'
+import type { StoredOverrides } from '../../shared/cli-calls/types'
 import { accountQuotas } from '../adapters/quota'
 import { nativeInventory } from '../adapters/node-files/native-inventory'
 import { nativeExtensions } from '../adapters/extensions'
@@ -132,7 +133,8 @@ export function hostParts(host: HostPlatform = systemPlatform): AppParts {
     agentPrograms: agentPrograms(platform),
     ...directTerminalOn(platform),
     ...(host === systemPlatform && {
-      accountQuotas: (locate: LocateProgram) => accountQuotas(locate, claudeCalls)
+      accountQuotas: (locate: LocateProgram, stored?: StoredOverrides) =>
+        accountQuotas(locate, withStoredOverrides(claudeCalls, stored), stored)
     }),
     imageNetwork,
     costs: (needs) => costParts({ usageTranscripts: usageTranscripts(() => platform.claudeDir()), platform }, needs),
@@ -185,22 +187,23 @@ export function hostParts(host: HostPlatform = systemPlatform): AppParts {
       extensions: nativeExtensions(platform, environmentFiles),
       index: nativeIndex(platform),
       owners: (appFiles) => checkoutOwners(appFiles.file('checkout-writers'), nodeGitFiles),
-      codex: (appFiles, owners, environment, agentApi, locate) =>
+      codex: (appFiles, owners, environment, agentApi, locate, stored) =>
         codexProvider(
           { platform: platform.id, root: appFiles.file('codex'), version: appFiles.info().version },
           programFile(locate, 'codex'),
           owners,
           environment,
-          agentApi
+          agentApi,
+          stored
         ),
       // Ein Turn mit dem Server `minimap` bekommt dazu sein Token je Session (agenten-zugriff/15), sonst keins.
       // Den Aufruf der Turns setzt der Startdienst zusammen (cli-aufrufe/02); er startet über dieselbe Plattform.
-      claude: (owners, environment = noEndpointVariables, sessionTokens, agentApi, safeMode, promptText) => {
+      claude: (owners, environment = noEndpointVariables, sessionTokens, agentApi, safeMode, promptText, stored) => {
         const printing = withSessionTokensOf(
           withAgentEnvironment(platform, environment),
           sessionTokens && agentApi && tokensWithServer(sessionTokens, agentApi)
         )
-        const calls = createCliCalls(claudeAgentCli(printing))
+        const calls = createCliCalls(claudeAgentCli(printing), stored)
         return nativeClaudeProvider(
           printing,
           undefined,
@@ -261,20 +264,21 @@ export function hostParts(host: HostPlatform = systemPlatform): AppParts {
         execPath: process.execPath,
         entry: mainEntry
       }),
-    logged: (log, environment = noEndpointVariables, appFiles, settings, localTools, prompts, locate) => {
+    logged: (log, environment = noEndpointVariables, appFiles, settings, localTools, prompts, locate, stored) => {
       const data = claudeData(platform, log, fileWatcher)
       // Die Entscheidung der Turns in der Sprache der App (cli-aufrufe/17); der Dienst entsteht nach diesen Teilen.
       const promptText = prompts && ((id: PromptTextId) => prompts().text(id))
       // Turns und Hintergrund-Sessions ohne Terminal bekommen die Variablen des MCP-Endpunkts (mcp-server/03, Q9),
       // aber kein Token je Session: Sie bekommen den Server `minimap` nicht (agenten-zugriff/15, `session-servers.ts`).
-      const agents = createCliCalls(claudeAgentCli(withAgentEnvironment(platform, environment)))
+      const agents = createCliCalls(claudeAgentCli(withAgentEnvironment(platform, environment)), stored)
       const claude = claudeProvider(agents, claudeCli(agents), data, claudeTurnSettings(platform), promptText)
       const findBinary = programFile(locate, 'antigravity')
       const gemini = geminiProvider(platform, fileWatcher, {
         environment,
         promptText,
         launch: createCliCalls,
-        findBinary
+        findBinary,
+        stored
       })
       // Eigene MCP-Server nur aus Minimaps Einstellungen (ollama-integration/11, G12); sie enden mit der App.
       const foreign = foreignServers(mcpClientsOn(platform), settings ? ollamaMcpServers(settings) : () => [])
@@ -365,8 +369,8 @@ export function directTerminalOn(
 ): Pick<AppParts, 'directTerminal'> {
   if (platform.id !== 'win32' || arch !== 'x64') return {}
   return {
-    directTerminal: (settings, locate) =>
-      codexTerminal(settings, terminalProgram(locate), () => platform.shellTerminal().env)
+    directTerminal: (settings, locate, stored) =>
+      codexTerminal(settings, terminalProgram(locate), () => platform.shellTerminal().env, stored)
   }
 }
 

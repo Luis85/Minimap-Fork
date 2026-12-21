@@ -4,7 +4,7 @@ import type { QuotaWindow } from '../../../shared/provider-quota'
 import { parsedJson } from '../../../shared/workflow/repo-config'
 import { codexWindows } from './parse'
 import { launchEnvironment } from '../../../shared/cli-calls/environment'
-import type { CallPlan, CliCallReason } from '../../../shared/cli-calls/types'
+import type { CallPlan, CliCallReason, PathOverrides } from '../../../shared/cli-calls/types'
 import type { Refused } from '../../../shared/file-problem'
 import { codexCall } from '../codex/call'
 
@@ -18,9 +18,9 @@ const requests = [
   .join('')
 
 /** Der Aufruf aus dem Katalog (`codex.quota`): erbt die ganze Umgebung, die Anfragen gehen auf stdin. */
-export function codexQuota(file: string, signal: AbortSignal): Promise<QuotaWindow[]> {
+export function codexQuota(file: string, signal: AbortSignal, overrides: PathOverrides = {}): Promise<QuotaWindow[]> {
   const input = { kind: 'rpc-items', value: requests } as const
-  const plan = codexCall('codex.quota', file, { values: {}, input }, process.platform)
+  const plan = codexCall('codex.quota', file, { values: {}, input, overrides }, process.platform)
   return plan instanceof Promise ? plan.then((ready) => read(file, ready, signal)) : read(file, plan, signal)
 }
 

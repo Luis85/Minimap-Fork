@@ -27,8 +27,15 @@ import { composeMcpEndpoint } from './mcp-endpoint-parts'
 import { composeAgentApiWiring } from './agent-api-wiring'
 import { messages } from '../../shared/i18n/current'
 import * as chats from './native-lifecycle'
-import { composeProviders, automaticTurns, composeStartupStatus, registeredChat } from './provider-registry'
-import { createProgramLookup } from '../cli-calls'
+import {
+  composeProviders,
+  automaticTurns,
+  composeStartupStatus,
+  legacySafeMode,
+  registeredChat
+} from './provider-registry'
+import { createCliCallOverrides, createProgramLookup, withStoredOverrides } from '../cli-calls'
+import type { StoredOverrides } from '../../shared/cli-calls/types'
 import type { LocateProgram } from '../ports/agent-cli'
 import { pathPlatformFor } from '../../shared/path-containment'
 import { createLayoutStore, createLeave, createRightSidebarStore, createWorkspaceLibrary } from '../windows'
@@ -118,12 +125,24 @@ function build(parts: AppParts, shell: AppShell<AppIpcEvent>, failure: StartFail
   const promptsLater = () => prompts
   // Die eine Programmsuche je Anbieter (cli-aufrufe/07) entsteht mit den App-Daten; erst ein Start fragt sie.
   const locate: LocateProgram = (provider) => programs.locate(provider)
-  const loggedParts = logged(log, mcpEndpoint.environment, appFiles, () => settings, localTools, promptsLater, locate)
+  // Die Abweichungen je Weg (cli-aufrufe/08) ebenso; jeder Start fragt sie neu.
+  const stored: StoredOverrides = (path) => callOverrides.of(path)
+  const loggedParts = logged(
+    log,
+    mcpEndpoint.environment,
+    appFiles,
+    () => settings,
+    localTools,
+    promptsLater,
+    locate,
+    stored
+  )
   const { dialog, shell: systemShell, clipboard } = loggedParts
   failure.report = (reason) =>
     dialog.fatal(messages().dialogs.appStart.failed, messages().dialogs.appStart.detail(reason, appFiles.logFolder()))
   const appData = parts.appData(appFiles.file, log)
   const programs = createProgramLookup({ appData, programs: parts.agentPrograms, log })
+  const callOverrides = createCliCallOverrides({ appData, log, legacySafeMode: legacySafeMode(() => settings) })
   const { preferences, providers, agentProvider, nativeProvider, previousWriter, ownership, session, policy } =
     composeProviders(
       parts,
@@ -136,12 +155,14 @@ function build(parts: AppParts, shell: AppShell<AppIpcEvent>, failure: StartFail
       mcpEndpoint.environment,
       {
         ...endpointParts,
-        // Turns ohne `claudeSafeMode` bekommen `minimap`; fehlt er im init trotzdem, steht das im Protokoll.
+        // Turns ohne `safe-mode` bekommen `minimap`; fehlt er im init trotzdem, steht das im Protokoll.
         serverMissing: () => log.warn('agent-api.session-server', { reason: 'agent-api-server-missing' })
       },
-      programs
+      programs,
+      callOverrides
     )
   const { cli, data: claudeData, attach } = session
+  const claudeCalls = withStoredOverrides(parts.claudeCalls, stored)
   // Die Bereiche der Verbindungen: Tabelle und Protokoll leben in diesem Objekt (architecture/84, 112);
   // jeder Bereich ist ein Kind der Liste und endet spätestens mit ihr (architecture/99).
   const scopes = createConnectionScopes(log.error, lifecycle)
@@ -334,7 +355,8 @@ function build(parts: AppParts, shell: AppShell<AppIpcEvent>, failure: StartFail
       imageNetwork: parts.imageNetwork,
       costs: own(parts.costs({ appData, worktrees, log })),
       platform,
-      claudeCalls: parts.claudeCalls,
+      claudeCalls,
+      callOverrides,
       cli,
       directTerminalFor: session.directTerminalFor,
       claudeStatus,
@@ -476,7 +498,7 @@ function build(parts: AppParts, shell: AppShell<AppIpcEvent>, failure: StartFail
           menus: parts.menus,
           shell,
           platform,
-          claudeCalls: parts.claudeCalls,
+          claudeCalls,
           appFiles,
           settings,
           opener,

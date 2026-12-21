@@ -12,6 +12,7 @@ import type { IssuedSessionServer, SessionServerFor } from '../../../shared/agen
 import { codexProbeValues, codexServerValues } from '../../../shared/cli-calls/codex'
 import { pathSupported } from '../../../shared/cli-calls/compose'
 import { launchEnvironment } from '../../../shared/cli-calls/environment'
+import type { PathOverrides, StoredOverrides } from '../../../shared/cli-calls/types'
 import { codexCall, codexProbe, codexSystem } from './call'
 
 /** Die Session, für die ein App Server startet: Jede Session hat ihren eigenen Prozess (`runtime` je Gespräch). */
@@ -47,7 +48,9 @@ export function localServer(
   /** Die Variablen des MCP-Endpunkts, bei jedem Start des Servers neu gefragt (mcp-server/03, Q9). */
   environment: () => Readonly<Record<string, string>> = () => ({}),
   /** Der Server `minimap` mit Token je Session für den App Server einer Session (agenten-zugriff/11). */
-  agentApi?: SessionServerFor
+  agentApi?: SessionServerFor,
+  /** Die gespeicherten Abweichungen (cli-aufrufe/08), bei jedem Start des Servers neu gefragt. */
+  stored: StoredOverrides = () => ({})
 ) {
   let cached: { key: string; evidence: Evidence } | undefined
   return async () => {
@@ -79,7 +82,8 @@ export function localServer(
           await mkdir(home, { recursive: true })
           if ((await fileIdentity(file, version)) !== key) return
           const minimap = session && agentApi?.(session)
-          const start = { file, home, platform, extra: { ...environment(), ...minimap?.variables } }
+          const extra = { ...environment(), ...minimap?.variables }
+          const start = { file, home, platform, extra, overrides: stored('codex.chat') }
           return connect({ ...start, token, ...(minimap && { minimap }) }, approval, account, owners)
         }
       }
@@ -117,6 +121,7 @@ function started<T>(minimap: IssuedSessionServer | undefined, start: () => T): T
 }
 
 interface ServerStart {
+  overrides: PathOverrides
   file: string
   home: string
   platform: string
@@ -128,7 +133,7 @@ interface ServerStart {
 
 /** Der Aufruf des App Servers aus dem Katalog (`codex.chat`); ein Grund startet nichts und beendet das Token. */
 async function connect(
-  { file, home, platform, token, extra, minimap }: ServerStart,
+  { file, home, platform, token, extra, minimap, overrides }: ServerStart,
   approval: boolean,
   account: string,
   owners?: CheckoutOwners
@@ -136,7 +141,8 @@ async function connect(
   const request = {
     values: codexServerValues(approval, minimap?.server),
     input: { kind: 'rpc-items', value: '' },
-    env: { ...extra, CODEX_HOME: home, ACCESS_TOKEN: token }
+    env: { ...extra, CODEX_HOME: home, ACCESS_TOKEN: token },
+    overrides
   } as const
   const plan = await codexCall('codex.chat', file, request, platform)
   if ('reason' in plan) {

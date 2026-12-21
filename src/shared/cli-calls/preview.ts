@@ -11,21 +11,21 @@ import { composeCall } from './compose'
 import type { CallEntry, CallPath, CallValue, CallValues, CliCallReason, PathOverrides, PerCall } from './types'
 
 export interface PreviewVariable {
-  readonly name: string
-  readonly value: string
+  name: string
+  value: string
   /** Gekürzt gezeigt. */
-  readonly secret: boolean
+  secret: boolean
   /** Setzt Minimap selbst; keine Zusatzvariable darf sie setzen. */
-  readonly fixed: boolean
+  fixed: boolean
 }
 
 export interface CallPreview {
   readonly path: string
-  readonly args: readonly string[]
+  readonly args: string[]
   /** Zusatzvariablen des Nutzers, dann Minimaps eigene. */
-  readonly env: readonly PreviewVariable[]
+  readonly env: PreviewVariable[]
   /** Was der Prozess von der Umgebung erbt: alles oder nur diese Namen (Allowlist). */
-  readonly inherits: 'all' | 'none' | readonly string[]
+  readonly inherits: 'all' | 'none' | string[]
   /** `<prompt>`, wenn die Eingabe auf stdin geht; sonst leer. */
   readonly stdin: string
   readonly rpc?: Readonly<Record<string, string>>
@@ -43,7 +43,7 @@ const asJson = (entry: CallEntry) => entry.kind === 'settings-key' || entry.kind
 function masked(entry: CallEntry, value: CallValue): CallValue {
   if (value === 'present' || value === 'absent') return value
   const shown = asJson(entry) ? JSON.stringify(placeholder(entry.id)) : placeholder(entry.id)
-  return { value: typeof value.value === 'string' ? shown : [shown] }
+  return typeof value.value === 'string' ? { value: shown } : { value: [shown] }
 }
 
 const settable = (entry: CallEntry) =>
@@ -94,11 +94,12 @@ export function previewCall(
   if (!path) return { reason: 'path-unsupported' }
   const input = path.input && { kind: path.input, value: placeholder('prompt'), schema: placeholder('schema') }
   const values = placeholderValues(path, sample?.values)
-  const plan = composeCall(pathId, overrides, { values, ...(input && { input }), system: path.systems?.[0] })
+  const system = path.systems?.[0]
+  const plan = composeCall(pathId, overrides, { values, ...(input && { input }), ...(system && { system }) })
   if ('reason' in plan) return plan
   return {
     path: pathId,
-    args: plan.args,
+    args: [...plan.args],
     env: variables(path, overrides, sample?.env),
     inherits: inherits(path),
     stdin: plan.stdin,

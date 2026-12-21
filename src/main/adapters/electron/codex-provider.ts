@@ -1,3 +1,4 @@
+import type { StoredOverrides } from '../../../shared/cli-calls/types'
 import { safeStorage } from 'electron'
 import type { CheckoutOwners } from '../../ports/checkout-owners'
 import { createAccess } from '../codex/access'
@@ -15,14 +16,16 @@ export function codexProvider(
   find: () => Promise<string | undefined>,
   owners?: CheckoutOwners,
   environment?: () => Readonly<Record<string, string>>,
-  agentApi?: SessionServerFor
+  agentApi?: SessionServerFor,
+  /** Die gespeicherten Abweichungen je Weg (cli-aufrufe/08). */
+  stored?: StoredOverrides
 ) {
   const credentials = protectedStore(root, safeStorage)
   return createCodex({
     access: createAccess(credentials, planLogin(electronShell.openUrl)),
     isolatedProfile: credentials.matches,
     models: planModels,
-    server: localServer(platform, root, find, 'approval', owners, environment, agentApi),
+    server: localServer(platform, root, find, 'approval', owners, environment, agentApi, stored),
     version
   })
 }

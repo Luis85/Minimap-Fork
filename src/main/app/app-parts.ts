@@ -54,6 +54,7 @@ import type { ClientTokens } from '../agent-api'
 import type { Prompts } from '../prompts'
 import type { PromptTextOf } from '../../shared/prompts/text-of'
 import type { AgentPrograms, CliCalls, LocateProgram } from '../ports/agent-cli'
+import type { StoredOverrides } from '../../shared/cli-calls/types'
 
 /** Was der Hauptprozess von außen bekommt. */
 export interface AppParts extends StudioAppParts {
@@ -68,7 +69,9 @@ export interface AppParts extends StudioAppParts {
   /** `locate`: das Programm von Codex aus der einen Programmsuche (cli-aufrufe/07). */
   directTerminal?: (
     settings: () => { enabled: boolean },
-    locate: LocateProgram
+    locate: LocateProgram,
+    /** Die gespeicherten Abweichungen je Weg (cli-aufrufe/08). */
+    stored?: StoredOverrides
   ) => NonNullable<ProviderInstance['terminal']>
   imageNetwork: ImageNetwork
   /**
@@ -79,7 +82,11 @@ export interface AppParts extends StudioAppParts {
   platform: HostPlatform
   /** Der Startdienst über `claude` der Plattform, ohne Endpunkt der Agenten: Menü, Start im Terminal, Commit-Vorschlag. */
   claudeCalls: CliCalls
-  accountQuotas?: (locate: LocateProgram) => import('../ports/account-quota').AccountQuota[]
+  accountQuotas?: (
+    locate: LocateProgram,
+    /** Die gespeicherten Abweichungen je Weg (cli-aufrufe/08). */
+    stored?: StoredOverrides
+  ) => import('../ports/account-quota').AccountQuota[]
   files: EnvironmentFiles
   /** Der eine Wächter der App: Explorer, Board und die Dateien von Claude Code (architecture/91). */
   watcher: FileWatcher
@@ -124,11 +131,13 @@ export interface AppParts extends StudioAppParts {
       environment?: EndpointVariables,
       agentApi?: SessionServerFor,
       /** Das Programm von Codex aus der einen Programmsuche (cli-aufrufe/07). */
-      locate?: LocateProgram
+      locate?: LocateProgram,
+      /** Die gespeicherten Abweichungen je Weg (cli-aufrufe/08). */
+      stored?: StoredOverrides
     ): NativeAgentProvider & Disposable
     /**
      * `sessionTokens`: das Token je Session für die Turns, die `agentApi` (den Server `minimap` in `--mcp-config`,
-     * agenten-zugriff/11) bekommen (agenten-zugriff/15). `safeMode`: die Einstellung `claudeSafeMode`, je Turn gelesen.
+     * agenten-zugriff/11) bekommen (agenten-zugriff/15). `safeMode`: `safe-mode` aus `cli-calls.json`, je Turn gelesen.
      * `promptText`: die Prompttexte in der Sprache der App (cli-aufrufe/42), aus `LoggedParts`.
      */
     claude?(
@@ -137,7 +146,9 @@ export interface AppParts extends StudioAppParts {
       sessionTokens?: SessionVariables,
       agentApi?: SessionAgentApi,
       safeMode?: () => boolean,
-      promptText?: PromptTextOf
+      promptText?: PromptTextOf,
+      /** Die gespeicherten Abweichungen je Weg (cli-aufrufe/08); der Startdienst legt sie über jeden Start. */
+      stored?: StoredOverrides
     ): NativeAgentProvider & Disposable
   }
   /** Die Fenster der App (`windows/windows.ts` über den Port `WindowHost`). */
@@ -178,7 +189,9 @@ export interface AppParts extends StudioAppParts {
     localTools?: () => LocalToolSources,
     prompts?: () => Pick<Prompts, 'text' | 'filled'>,
     /** Das Programm je Anbieter aus der einen Programmsuche (cli-aufrufe/07), erst beim Start gefragt. */
-    locate?: LocateProgram
+    locate?: LocateProgram,
+    /** Die gespeicherten Abweichungen je Weg (cli-aufrufe/08), erst beim Start gefragt. */
+    stored?: StoredOverrides
   ): LoggedParts
   /** Die Uhr für die Zeile `start`; nur Tests geben eine andere (performance/03). */
   startClock?: StartClock

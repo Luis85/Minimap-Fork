@@ -1,6 +1,6 @@
 import { blockedRuntime, type RuntimeReport } from '../../../shared/sessions/native-runtime'
 import { probePrint, type Probes } from './access'
-import { claudeSafeModeOverrides } from '../../../shared/cli-calls/claude'
+import { CLAUDE_SAFE_MODE } from '../../../shared/cli-calls/claude'
 import { requiredFlags } from '../../../shared/cli-calls/compose'
 
 /** Die erste Version, mit der Freigaben geprüft wurden; neuere 2.x mit denselben Optionen gelten mit (kompatibilitaet.md). */
@@ -23,11 +23,12 @@ export function unattendedModes(help: string): ClaudeModes {
 
 /**
  * Die Pflichtliste entsteht aus der wirksamen Zusammensetzung des Wegs (cli-aufrufe/02): `--safe-mode` nur, wenn die
- * Turns ihn mit `claudeSafeMode` setzen; die werkzeuglose Prüfung dazu `--no-session-persistence`.
+ * Turns ihn mit `safe-mode` aus `cli-calls.json` setzen (cli-aufrufe/08); die werkzeuglose Prüfung dazu
+ * `--no-session-persistence`.
  */
 function qualifiedFlags(help: string, sealed: boolean, safeMode: boolean) {
   const flags = new Set(help.match(/--[A-Za-z][A-Za-z-]*/g))
-  const needed = requiredFlags(sealed ? 'claude.sealed-review' : 'claude.chat', claudeSafeModeOverrides(safeMode))
+  const needed = requiredFlags(sealed ? 'claude.sealed-review' : 'claude.chat', safeMode ? CLAUDE_SAFE_MODE : {})
   return !!needed && needed.every((name) => flags.has(name)) && help.includes('stream-json')
 }
 

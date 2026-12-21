@@ -17,6 +17,7 @@ import { watchGeminiTranscripts } from './transcript'
 import { geminiTurns, type GeminiPrintRunner } from './turns'
 import type { PromptText } from '../../../shared/prompts/compose'
 import type { AgentCli, CliCalls } from '../../ports/agent-cli'
+import type { StoredOverrides } from '../../../shared/cli-calls/types'
 
 interface GeminiProviderDeps extends GeminiCliDeps {
   print?: GeminiPrintRunner | undefined
@@ -26,6 +27,8 @@ interface GeminiProviderDeps extends GeminiCliDeps {
   promptText?: PromptText | undefined
   /** Der Startdienst über dem Port von `agy` für die Turns (`createCliCalls`, cli-aufrufe/05). */
   launch: (cli: AgentCli) => CliCalls
+  /** Die gespeicherten Abweichungen je Weg (cli-aufrufe/08), für Turns und Terminal je Start gefragt. */
+  stored?: StoredOverrides | undefined
 }
 
 const EMPTY_DESKTOP_ARCHIVE: DesktopArchive = {
@@ -45,7 +48,8 @@ export function geminiProvider(platform: Pick<HostPlatform, 'id'>, watcher: File
     environment: deps.environment,
     promptText: deps.promptText,
     launch: deps.launch,
-    help: () => cli.help()
+    help: () => cli.help(),
+    ...(deps.stored && { overrides: () => deps.stored?.('antigravity.turn') ?? {} })
   })
 
   const loadSessions = () => listGeminiSessions(resolveDataDir(), () => cli.listConversationsRaw())
@@ -66,7 +70,10 @@ export function geminiProvider(platform: Pick<HostPlatform, 'id'>, watcher: File
     liveJobAttachId: async () => undefined
   }
 
-  const sessions = createGeminiDirectTerminal(() => cli.resolveBinary(), resolveDataDir, platform.id)
+  const sessions = createGeminiDirectTerminal(() => cli.resolveBinary(), resolveDataDir, platform.id, {
+    overrides: () => deps.stored?.('antigravity.terminal') ?? {},
+    help: () => cli.help()
+  })
   return {
     instanceId: 'gemini',
     authStatus: () => cli.authStatus(),

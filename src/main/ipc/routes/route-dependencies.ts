@@ -162,6 +162,8 @@ export interface RouteDependencies
   language: AppLanguage
   /** Die Prompttexte in der Sprache der App (cli-aufrufe/15, 17): derselbe Dienst wie für die Wege, die sie nehmen. */
   prompts: import('../../prompts').Prompts
+  /** Die Abweichungen je Weg der CLI-Aufrufe (cli-aufrufe/08). */
+  callOverrides: import('../../cli-calls').CliCallOverrides
   claudeReady: ClaudeReady
   /** Die Einstellungen der App (app-rahmen/50). */
   settings: Settings

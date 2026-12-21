@@ -6,9 +6,11 @@ import { execFile } from 'node:child_process'
 import { tmpdir } from 'node:os'
 import { promisify } from 'node:util'
 import { composeCall } from '../../../shared/cli-calls/compose'
+import { launchEnvironment } from '../../../shared/cli-calls/environment'
 import { parsedJson } from '../../../shared/workflow/repo-config'
 import type { AccountQuota } from '../../ports/account-quota'
 import type { CliCalls, LocateProgram } from '../../ports/agent-cli'
+import type { StoredOverrides } from '../../../shared/cli-calls/types'
 import { claudeQuota } from './claude'
 import { codexQuota } from './codex'
 import { antigravityWindows } from './parse'
@@ -23,11 +25,13 @@ async function fileOf(locate: LocateProgram, provider: 'codex' | 'antigravity') 
 }
 
 /** `agy usage --json` aus dem Weg `antigravity.quota` des Katalogs (cli-aufrufe/05); erbt die Umgebung. */
-async function antigravity(locate: LocateProgram, signal: AbortSignal) {
+async function antigravity(locate: LocateProgram, signal: AbortSignal, stored: StoredOverrides) {
   const file = await fileOf(locate, 'antigravity')
-  const plan = composeCall('antigravity.quota', {}, { values: {} })
+  const plan = composeCall('antigravity.quota', stored('antigravity.quota'), { values: {} })
   if (!file || 'reason' in plan) return []
   const child = promisify(execFile)(file, plan.args, {
+    // Zusatzvariablen des Wegs über der geerbten Umgebung; ohne sie bleibt es beim Erben wie bisher.
+    ...(Object.keys(plan.env).length && { env: launchEnvironment(plan, process.env) }),
     cwd: tmpdir(),
     windowsHide: true,
     signal,
@@ -41,7 +45,9 @@ async function antigravity(locate: LocateProgram, signal: AbortSignal) {
 export function accountQuotas(
   locate: LocateProgram,
   /** Der Startdienst für `claude.quota`; ohne ihn liest Claude kein Kontingent. */
-  calls?: CliCalls
+  calls?: CliCalls,
+  /** Die gespeicherten Abweichungen je Weg (cli-aufrufe/08); Claude bekommt sie über den Startdienst. */
+  stored: StoredOverrides = () => ({})
 ): AccountQuota[] {
   return [
     { id: 'claude', read: async (signal) => (calls ? claudeQuota(calls, signal) : []) },
@@ -49,13 +55,13 @@ export function accountQuotas(
       id: 'codex',
       async read(signal) {
         const file = await fileOf(locate, 'codex')
-        return file ? codexQuota(file, signal) : []
+        return file ? codexQuota(file, signal, stored('codex.quota')) : []
       }
     },
     {
       id: 'antigravity',
       installed: async () => !!(await fileOf(locate, 'antigravity')),
-      read: (signal) => antigravity(locate, signal)
+      read: (signal) => antigravity(locate, signal, stored)
     }
   ]
 }

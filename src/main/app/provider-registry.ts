@@ -5,7 +5,7 @@ import { targets } from '../../shared/provider-settings'
 import { pathPlatformFor } from '../../shared/path-containment'
 import type { Settings } from '../settings'
 import { createProviderPolicy, createSessionOwnership, type CodexProgram, type SessionOwnership } from '../providers'
-import type { ProgramLookup } from '../cli-calls'
+import type { CliCallOverrides, ProgramLookup } from '../cli-calls'
 import type { LocateProgram } from '../ports/agent-cli'
 import { efforts, models } from '../../shared/new-session'
 import { messages } from '../../shared/i18n/current'
@@ -156,10 +156,13 @@ export function composeProviders(
    */
   endpoint?: { tokenOfSession: SessionVariables; inEnvironment(cwd: string): boolean; serverMissing?(): void },
   /** Die eine Programmsuche je Anbieter (cli-aufrufe/07); die Einstellung „Programm“ von Codex wählt dort. */
-  programs?: ProgramLookup
+  programs?: ProgramLookup,
+  /** Die Abweichungen je Weg (cli-aufrufe/08); `--safe-mode` von Claude steht dort als `safe-mode`. */
+  overrides?: Pick<CliCallOverrides, 'of' | 'safeMode'>
 ) {
   const sessionTokens = endpoint?.tokenOfSession
-  const claudeSafeMode = () => settings().get('claudeSafeMode')
+  const claudeSafeMode = () => overrides?.safeMode() ?? false
+  const stored = overrides && ((path: string) => overrides.of(path))
   const agentApis =
     endpoint &&
     sessionServersOf(
@@ -175,16 +178,18 @@ export function composeProviders(
   const preferences = createProviderPreferences(appData, fallback, () => providers.targets('all'), codexOf(programs))
   const owners = parts.native.owners?.(appFiles)
   const locate: LocateProgram = async (provider) => programs?.locate(provider) ?? { reason: 'program-missing' }
-  const nativeProvider = own(parts.native.codex(appFiles, owners, environment, agentApis?.codex, locate))
+  const nativeProvider = own(parts.native.codex(appFiles, owners, environment, agentApis?.codex, locate, stored))
   const providers: ProviderRegistry = appProviders(
     background,
     nativeProvider,
     status,
     preferences.active,
-    parts.directTerminal?.(preferences.codexTerminal, locate),
+    parts.directTerminal?.(preferences.codexTerminal, locate, stored),
     parts.native.claude &&
-      own(parts.native.claude(owners, environment, sessionTokens, agentApis?.claude, claudeSafeMode, promptText)),
-    parts.accountQuotas?.(locate)
+      own(
+        parts.native.claude(owners, environment, sessionTokens, agentApis?.claude, claudeSafeMode, promptText, stored)
+      ),
+    parts.accountQuotas?.(locate, stored)
   )
   own(providers.quota)
   const agentProvider = backgroundProvider(providers, background.id)
@@ -211,6 +216,14 @@ export function composeProviders(
     policy,
     ownership
   }
+}
+
+/**
+ * Der alte Schlüssel `claudeSafeMode` (agenten-zugriff/11) für die Migration nach `cli-calls.json` (cli-aufrufe/08):
+ * Erst nach dem Umzug fällt er weg; die Einstellungen entstehen nach diesem Teil und werden erst beim Lesen gefragt.
+ */
+export function legacySafeMode(settings: () => Pick<Settings, 'get' | 'set'>) {
+  return { get: () => settings().get('claudeSafeMode'), clear: () => settings().set('claudeSafeMode', false) }
 }
 
 /** Das Programm von Codex für die Einstellung „Programm“ (`providers.executable`); ohne Programmsuche keine. */

@@ -9,7 +9,7 @@ import { join } from 'node:path'
 import type { SessionId } from '../../../shared/brands'
 import { antigravityTerminalInput, antigravityTerminalValues } from '../../../shared/cli-calls/antigravity'
 import { composeCall } from '../../../shared/cli-calls/compose'
-import type { CallValues } from '../../../shared/cli-calls/types'
+import type { CallPlan, CallValues, PathOverrides } from '../../../shared/cli-calls/types'
 import { cwdMatches, pathPlatformFor } from '../../../shared/path-containment'
 import type { ListedAgent, StartInput } from '../../../shared/sessions/provider-io'
 import type { DirectTerminalSessions, SessionResult, TerminalCommand } from '../../ports/agent-provider'
@@ -28,11 +28,19 @@ function mergeEnvironment(env?: SessionEnv, baseEnv: BaseEnv = process.env): Rec
   return { ...baseEnv, ...(env ?? {}) }
 }
 
+type TerminalInput = ReturnType<typeof antigravityTerminalInput>
+
+/** Der Aufruf des Wegs `antigravity.terminal`; `undefined`, wenn er sich nicht zusammensetzen lässt. */
+function terminalPlan(values: CallValues, input: TerminalInput, overrides: PathOverrides = {}, help?: string) {
+  if ('reason' in input) return undefined
+  const plan = composeCall('antigravity.terminal', overrides, { values, input, ...(help !== undefined && { help }) })
+  return 'reason' in plan ? undefined : plan
+}
+
 /** Die Argumente des Wegs `antigravity.terminal`; `undefined`, wenn sie sich nicht zusammensetzen lassen. */
 function terminalArgs(values: CallValues, input = antigravityTerminalInput(undefined)): string[] | undefined {
-  if ('reason' in input) return undefined
-  const plan = composeCall('antigravity.terminal', {}, { values, input })
-  return 'reason' in plan ? undefined : [...plan.args]
+  const plan = terminalPlan(values, input)
+  return plan && [...plan.args]
 }
 
 /** Der Startprompt, wie `agy -i` ihn bekam, ohne Rand. */
@@ -116,21 +124,36 @@ export async function listGeminiAgents(
 export function createGeminiDirectTerminal(
   resolveBinary: () => Promise<string | undefined>,
   resolveDataDir: () => string,
-  platformId: PlatformId
+  platformId: PlatformId,
+  /** Die gespeicherten Abweichungen des Wegs (cli-aufrufe/08) und die Hilfe von `agy` für Zusatzargumente (Q9). */
+  stored: { overrides: () => PathOverrides; help?: () => Promise<string | undefined> } = { overrides: () => ({}) }
 ): DirectTerminalSessions {
   const pathPlatform = pathPlatformFor(platformId)
 
-  /** Ein Aufruf, der sich nicht zusammensetzen lässt, startet nicht. */
-  async function withBinary(args: string[] | undefined, env?: SessionEnv): Promise<SessionResult<TerminalCommand>> {
+  async function planned(values: CallValues, input: TerminalInput): Promise<CallPlan | undefined> {
+    const overrides = stored.overrides()
+    const help = overrides.extra?.length ? await stored.help?.().catch(() => undefined) : undefined
+    return terminalPlan(values, input, overrides, help)
+  }
+
+  /** Ein Aufruf, der sich nicht zusammensetzen lässt, startet nicht; seine Zusatzvariablen kommen über die Session. */
+  async function withBinary(plan: Promise<CallPlan | undefined>, env?: SessionEnv) {
     const binary = await resolveBinary().catch(() => undefined)
-    if (!binary) return { ok: false, failure: { kind: 'not-started', message: NOT_INSTALLED_MESSAGE } }
-    if (!args) return { ok: false, failure: { kind: 'not-started', message: INVALID_CALL_MESSAGE } }
-    return { ok: true, value: command(binary, args, env) }
+    if (!binary) return { ok: false, failure: { kind: 'not-started', message: NOT_INSTALLED_MESSAGE } } as const
+    const ready = await plan
+    if (!ready) return { ok: false, failure: { kind: 'not-started', message: INVALID_CALL_MESSAGE } } as const
+    const result: SessionResult<TerminalCommand> = {
+      ok: true,
+      value: command(binary, [...ready.args], { ...env, ...ready.env })
+    }
+    return result
   }
 
   return {
-    startCommand: (input, _cwd, env) => withBinary(startArgs(input), env),
-    resumeCommand: (sessionId, _cwd, env) => withBinary(resumeArgs(sessionId), env),
+    startCommand: (input, _cwd, env) =>
+      withBinary(planned(antigravityTerminalValues(input), antigravityTerminalInput(input.prompt)), env),
+    resumeCommand: (sessionId, _cwd, env) =>
+      withBinary(planned({ resume: { value: sessionId } }, antigravityTerminalInput(undefined)), env),
     async snapshotKnownIds(cwd) {
       const history = await readGeminiHistory(resolveDataDir())
       const known = new Set<SessionId>()

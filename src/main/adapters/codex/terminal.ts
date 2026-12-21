@@ -3,6 +3,7 @@ import type { LocateProgram } from '../../ports/agent-cli'
 import type { ProviderInstance } from '../../ports/provider-instance'
 import { launchEnvironment } from '../../../shared/cli-calls/environment'
 import { terminalArgument } from '../../../shared/prompts/encode/terminal'
+import type { StoredOverrides } from '../../../shared/cli-calls/types'
 import { codexCall } from './call'
 
 type Settings = () => { enabled: boolean }
@@ -23,7 +24,13 @@ export function terminalProgram(locate: LocateProgram): Resolve {
 }
 
 /** Interaktive CLI mit der Umgebung des Systemterminals. Keine Einstellungen des nativen Servers übernehmen. */
-export function codexTerminal(settings: Settings, resolve: Resolve, environment: () => NodeJS.ProcessEnv): Direct {
+export function codexTerminal(
+  settings: Settings,
+  resolve: Resolve,
+  environment: () => NodeJS.ProcessEnv,
+  /** Die gespeicherten Abweichungen je Weg (cli-aufrufe/08), je Start gefragt. */
+  stored: StoredOverrides = () => ({})
+): Direct {
   const disabled = { reason: 'unavailable' } as const
   async function executable() {
     if (!settings().enabled) return disabled
@@ -45,7 +52,8 @@ export function codexTerminal(settings: Settings, resolve: Resolve, environment:
       if ('reason' in result) return result
       // Der Prompt steht nach `--` (Katalog `codex.terminal`); ein Grund der Zusammensetzung ist eine ungültige Eingabe.
       const input = { kind: 'argument', value: argument.value } as const
-      const plan = await codexCall('codex.terminal', result.value, { values: {}, input }, process.platform)
+      const request = { values: {}, input, overrides: stored('codex.terminal') }
+      const plan = await codexCall('codex.terminal', result.value, request, process.platform)
       if ('reason' in plan) return { reason: 'invalid' }
       const env = launchEnvironment(plan, environment())
       return { value: { file: result.value, args: [...plan.args], env, startMarker: null } }

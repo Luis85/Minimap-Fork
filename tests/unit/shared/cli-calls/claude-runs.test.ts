@@ -6,7 +6,7 @@
 import { expect, it } from 'vitest'
 import type { TurnInput } from '@src/shared/agent-provider'
 import { absolutePath } from '@src/shared/brands'
-import { claudeSafeModeOverrides } from '@src/shared/cli-calls/claude'
+import { CLAUDE_SAFE_MODE } from '@src/shared/cli-calls/claude'
 import { MAX_PROMPT } from '@src/shared/contract/values'
 import { backgroundStartCall as startCall, claudeTurnCall, CLAUDE_RUN_PATHS } from '@src/shared/cli-calls/claude-runs'
 import { CLI_CALL_PATHS, cliCallPath } from '@src/shared/cli-calls/catalog'
@@ -96,23 +96,23 @@ it('nennt je Weg seine Art und was der Prozess erbt: die Allowlist von `claude -
   })
 })
 
-it('Proben und Kontingent nehmen claudeSafeMode nicht, wie vor der Migration; der Chat schon', () => {
+it('Proben und Kontingent kennen safe-mode nicht, wie vor der Migration; der Chat schon', () => {
   const probe = { values: { version: 'present' } } as const
   const quota = { values: {}, input: { kind: 'stream-json', value: '{}\n' } } as const
   for (const [path, perCall] of [
     ['claude.probe', probe],
     ['claude.quota', quota]
   ] as const) {
-    const off = composed(path, perCall, claudeSafeModeOverrides(false))
-    expect(composed(path, perCall, claudeSafeModeOverrides(true)).args).toEqual(off.args)
+    const off = composed(path, perCall, {})
+    expect(composed(path, perCall, CLAUDE_SAFE_MODE).args).toEqual(off.args)
     expect(off.args).not.toContain('--safe-mode')
   }
   const chat = {
     values: { tools: { value: 'Read' }, 'permission-mode': { value: 'default' } },
     input: { kind: 'stream-json', value: '' }
   } as const
-  expect(composed('claude.chat', chat, claudeSafeModeOverrides(true)).args).toContain('--safe-mode')
-  expect(composed('claude.chat', chat, claudeSafeModeOverrides(false)).args).not.toContain('--safe-mode')
+  expect(composed('claude.chat', chat, CLAUDE_SAFE_MODE).args).toContain('--safe-mode')
+  expect(composed('claude.chat', chat, {}).args).not.toContain('--safe-mode')
 })
 
 it('setzt Werte mit = als ein Wort und den Prompt nach den Zusatzargumenten hinter --', () => {

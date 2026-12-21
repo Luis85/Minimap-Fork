@@ -1,0 +1,159 @@
+/**
+ * Die Abweichungen je Weg (cli-aufrufe/08, ADR 0045): Richtlinienwerte, Zusatzargumente und Zusatzvariablen aus
+ * `userData/cli-calls.json` (Form und Prüfung in `shared/cli-calls/stored.ts`). Jeder Start fragt `of(weg)` und setzt
+ * damit zusammen, die Vorschau ebenso; eine Änderung wirkt auf den nächsten Start, laufende Prozesse bleiben.
+ *
+ * Gelesen wird erst, wenn jemand fragt, und dann einmal, wie die Prompttexte (`prompts/index.ts`). Ist die Datei kaputt
+ * oder ein Teil ungültig, gelten dafür die Vorgaben, und das Protokoll sagt es als `cli-calls.invalid`, mit Weg, Teil
+ * und Grund, nie mit einem Wert. Die gewählten Programme derselben Datei liest und meldet `programs.ts`.
+ *
+ * Migration von `claudeSafeMode`: Hat die Datei für `safe-mode` von Chat und Prüfung nichts und steht der alte
+ * Schlüssel auf an, wird er beim ersten Lesen zu `safe-mode: present` beider Wege; erst wenn das geschrieben ist, fällt
+ * der alte Schlüssel weg. Lässt sich `cli-calls.json` nicht schreiben (neuere Fassung), wirkt der alte Wert weiter.
+ */
+import { entryProblem, extraProblems, variableProblem } from '../../shared/cli-calls/compose'
+import { previewCall } from '../../shared/cli-calls/preview'
+import { pathsOf, readCliCallPaths, withEntry, withPaths, type StoredPaths } from '../../shared/cli-calls/stored'
+import { cliCallPath } from '../../shared/cli-calls/catalog'
+import type { CallPath, CallValue, CliCallReason, ExtraVariable, PathOverrides } from '../../shared/cli-calls/types'
+import type { Refused } from '../../shared/file-problem'
+import { APP_FILES, type AppData } from '../ports/app-data'
+import type { Logger } from '../ports/logger'
+
+type Saved = { saved: true } | Refused<'unsaved'>
+type Checked = Saved | Refused<CliCallReason>
+
+/** Was sich ändert: ein Richtlinienwert, die Zusatzargumente oder die Zusatzvariablen eines Wegs. */
+export type OverrideChange =
+  | { part: 'entry'; entry: string; value: CallValue }
+  | { part: 'extra'; args: readonly string[] }
+  | { part: 'env'; variables: readonly ExtraVariable[] }
+
+/** Was zurückgesetzt wird: ein Wert, die Zusatzargumente, die Zusatzvariablen, ein Weg oder alle eines Anbieters. */
+export type OverrideReset =
+  | { scope: 'entry'; path: string; entry: string }
+  | { scope: 'extra' | 'env' | 'path'; path: string }
+  | { scope: 'provider'; provider: CallPath['provider'] }
+
+/** Die Wege, die heute `--safe-mode` setzen können (Einstellung `claudeSafeMode`, agenten-zugriff/11). */
+const SAFE_MODE_PATHS = ['claude.chat', 'claude.sealed-review'] as const
+
+const unsaved = { reason: 'unsaved' } as const
+const unsupported = { reason: 'path-unsupported' } as const
+
+/** Der Grund gegen eine Änderung, wie ihn auch das Lesen gäbe; ein unbekannter Eintrag ist ein ungültiger Wert. */
+function changeProblem(path: string, change: OverrideChange): CliCallReason | undefined {
+  if (change.part === 'entry') {
+    const problem = entryProblem(path, change.entry, change.value)
+    return problem === 'unknown' ? 'value-invalid' : problem
+  }
+  if (change.part === 'extra') return extraProblems(path, change.args).find((reason) => reason !== undefined)
+  return change.variables.map(variableProblem).find((reason) => reason !== undefined)
+}
+
+function changed(current: PathOverrides | undefined, change: OverrideChange): PathOverrides {
+  if (change.part === 'entry') return withEntry(current, change.entry, change.value)
+  if (change.part === 'extra') return { ...current, extra: change.args }
+  return { ...current, env: change.variables }
+}
+
+function reset(paths: StoredPaths, target: OverrideReset): Record<string, PathOverrides | undefined> {
+  if (target.scope === 'provider') return Object.fromEntries(pathsOf(target.provider).map((id) => [id, undefined]))
+  const current = paths[target.path]
+  if (target.scope === 'path') return { [target.path]: undefined }
+  if (target.scope === 'entry') return { [target.path]: withEntry(current, target.entry, undefined) }
+  return { [target.path]: { ...current, [target.scope]: undefined } }
+}
+
+export function createCliCallOverrides({
+  appData,
+  legacySafeMode,
+  log
+}: {
+  appData: Pick<AppData, 'readChecked' | 'update'>
+  /** Der alte Schlüssel `claudeSafeMode` (agenten-zugriff/11), bis er umgezogen ist. */
+  legacySafeMode?: { get(): boolean; clear(): void }
+  log: Pick<Logger, 'info' | 'warn'>
+}) {
+  let paths: StoredPaths | undefined
+  const listeners = new Set<(paths: readonly string[]) => void>()
+
+  function write(change: (paths: StoredPaths) => Record<string, PathOverrides | undefined>): boolean {
+    let written = false
+    try {
+      appData.update(APP_FILES.cliCalls, (content) => {
+        written = true
+        return withPaths(content, change)
+      })
+    } catch {
+      written = false
+    }
+    paths = undefined
+    if (!written) log.warn('cli-calls.write', { reason: 'unsaved' })
+    return written
+  }
+
+  /** Zieht `claudeSafeMode` um; bleibt die Datei ungeschrieben, wirkt der alte Wert im Speicher. */
+  function migrated(read: StoredPaths): StoredPaths {
+    const untouched = SAFE_MODE_PATHS.every((id) => read[id]?.entries?.['safe-mode'] === undefined)
+    if (!untouched || !legacySafeMode?.get()) return read
+    const on = (current: StoredPaths) =>
+      Object.fromEntries(SAFE_MODE_PATHS.map((id) => [id, withEntry(current[id], 'safe-mode', 'present')]))
+    if (!write(on)) return { ...read, ...on(read) }
+    legacySafeMode.clear()
+    return load()
+  }
+
+  function load(): StoredPaths {
+    const stored = appData.readChecked(APP_FILES.cliCalls)
+    if (!stored.ok && stored.reason === 'io') {
+      log.warn('cli-calls.read', { reason: stored.reason })
+      return {}
+    }
+    const read = stored.ok ? readCliCallPaths(stored.value) : { paths: {}, invalid: [] }
+    for (const invalid of read.invalid) log.info('cli-calls.invalid', { ...invalid })
+    paths = read.paths
+    try {
+      paths = migrated(read.paths)
+    } catch {
+      paths = read.paths
+    }
+    return paths
+  }
+
+  const current = (): StoredPaths => paths ?? load()
+
+  function saved(ids: readonly string[], change: Parameters<typeof write>[0]): Saved {
+    if (!write(change)) return unsaved
+    listeners.forEach((listener) => listener(ids))
+    return { saved: true }
+  }
+
+  return {
+    /** Die Abweichungen eines Wegs, wie sie beim nächsten Start wirken. */
+    of: (path: string): PathOverrides => current()[path] ?? {},
+    /** Ob Claude-Chat mit `--safe-mode` startet; dann bekommt ein Turn den Server `minimap` nicht (agenten-zugriff/11). */
+    safeMode: (): boolean => current()['claude.chat']?.entries?.['safe-mode'] === 'present',
+    /** Die Vorschau eines Wegs mit seinen Abweichungen. */
+    preview: (path: string) => previewCall(path, current()[path] ?? {}),
+    /** Ändert einen Teil eines Wegs; eine Änderung, die Minimap nicht zulässt, wird nicht gespeichert. */
+    set(path: string, change: OverrideChange): Checked {
+      if (!cliCallPath(path)) return unsupported
+      const problem = changeProblem(path, change)
+      if (problem) return { reason: problem }
+      return saved([path], (stored) => ({ [path]: changed(stored[path], change) }))
+    },
+    /** Zurück zur Vorgabe: ein Wert, ein Teil, ein Weg oder alle Wege eines Anbieters. */
+    reset(target: OverrideReset): Checked {
+      if (target.scope !== 'provider' && !cliCallPath(target.path)) return unsupported
+      const ids = target.scope === 'provider' ? pathsOf(target.provider) : [target.path]
+      return saved(ids, (stored) => reset(stored, target))
+    },
+    onChanged(listener: (paths: readonly string[]) => void): () => void {
+      listeners.add(listener)
+      return () => listeners.delete(listener)
+    }
+  }
+}
+
+export type CliCallOverrides = ReturnType<typeof createCliCallOverrides>

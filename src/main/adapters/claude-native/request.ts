@@ -6,7 +6,7 @@ import { claudeMessage } from '../../../shared/prompts/encode/claude'
 import { imageKindOf, readPromptInput, type PromptInput } from '../../../shared/prompts/input'
 import type { ClaudeModes } from './protocol'
 import type { SessionServerCommand } from '../../../shared/agent-api/session-server'
-import { claudePrintValues, claudeSafeModeOverrides } from '../../../shared/cli-calls/claude'
+import { CLAUDE_SAFE_MODE, claudePrintValues } from '../../../shared/cli-calls/claude'
 import { composeCall } from '../../../shared/cli-calls/compose'
 import { isCliCallRefusal, type CallRequest } from '../../../shared/cli-calls/types'
 import type { AgentCliOptions, CliCalls } from '../../ports/agent-cli'
@@ -58,8 +58,9 @@ export function capabilities(
 /**
  * Weg und Werte eines Turns (`sealed`: die werkzeuglose Prüfung); die Argumente setzt der Startdienst aus dem
  * Aufrufkatalog zusammen (cli-aufrufe/02). `server`: der Server `minimap` der Agenten-API für diesen Turn
- * (agenten-zugriff/11). `safeMode`: die Einstellung `claudeSafeMode` setzt `--safe-mode`; er nimmt auch `minimap` aus
- * `--mcp-config`, darum gibt der Aufrufer dann keinen Server (agenten-zugriff/11).
+ * (agenten-zugriff/11). `safeMode`: `safe-mode` aus `cli-calls.json` (cli-aufrufe/08) setzt `--safe-mode`; er nimmt
+ * auch `minimap` aus `--mcp-config`, darum gibt der Aufrufer dann keinen Server (agenten-zugriff/11). Die übrigen
+ * Abweichungen legt der Startdienst darüber.
  */
 export function printCall(
   start: NativeStart,
@@ -74,7 +75,7 @@ export function printCall(
     request: {
       values: claudePrintValues(start, resume, sealed, server),
       input,
-      overrides: claudeSafeModeOverrides(safeMode)
+      ...(safeMode && { overrides: CLAUDE_SAFE_MODE })
     }
   }
 }

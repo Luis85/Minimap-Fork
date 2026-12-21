@@ -7,7 +7,7 @@ import type { Messages } from '../i18n'
 import type { ComposedInput } from '../prompts/compose'
 
 /** Gründe statt Ausnahmen (Spec „Gründe“), geschlossen. */
-const CLI_CALL_REASONS = [
+export const CLI_CALL_REASONS = [
   'program-missing',
   'program-incompatible',
   'flag-locked',
@@ -90,7 +90,7 @@ export interface CallPath {
 export interface ExtraVariable {
   readonly name: string
   readonly value: string
-  readonly secret?: true
+  readonly secret?: true | undefined
 }
 
 /** Abweichungen eines Wegs aus `userData/cli-calls.json` (cli-aufrufe/08, `paths.<weg>`). */

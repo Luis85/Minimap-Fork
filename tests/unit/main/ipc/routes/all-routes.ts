@@ -21,6 +21,8 @@ export function allRoutes(parts: Record<string, unknown> = {}) {
       // Der Dienst der Prompttexte kommt aus dem Zusammenbau (cli-aufrufe/17); die Route hört nur zu.
       // Die Prompttexte ohne Abweichungen; Studio und Workflow-Assistent lesen sie beim Aufruf (cli-aufrufe/22).
       prompts: { onChanged: () => () => {}, filled: catalogueTexts('de') },
+      // Die Abweichungen der CLI-Aufrufe melden Änderungen an alle Seiten (cli-aufrufe/08).
+      callOverrides: { onChanged: () => () => {} },
       policy: {},
       log: { error: () => {}, warn: () => {}, info: () => {} },
       sessions: {},
