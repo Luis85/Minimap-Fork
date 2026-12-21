@@ -177,7 +177,9 @@ export function createInteractionGateway(parts: InteractionGatewayParts) {
     try {
       const owned = await sessionGrant(grant, stop.signal)
       if (!owned) return refuse('unavailable')
-      return await parts.controller.call(callerOf(owned), request, stop.signal)
+      const answer = await parts.controller.call(callerOf(owned), request, stop.signal)
+      // Abgebrochen, weil die Interaktionen inzwischen aus sind (`recheck`): kein Ergebnis mehr, auch kein Fristende.
+      return stop.signal.aborted && switchedOff(grant) ? refuse('unavailable') : answer
     } catch {
       return refuse('unavailable')
     } finally {
@@ -246,7 +248,19 @@ export function createInteractionGateway(parts: InteractionGatewayParts) {
     wakeBinding(id)
   }
 
+  /**
+   * Die Wahl je Umgebung oder die Vorgabe hat sich geändert (R8): Offene Aufrufe in einer Umgebung, die jetzt aus ist,
+   * enden mit `unavailable`, auch ein schon wartendes `wait_for_response`.
+   */
+  function recheck(): void {
+    for (const [id, calls] of running) {
+      const grant = grants.get(id)
+      if (grant && switchedOff(grant)) for (const stop of calls) stop.abort()
+    }
+  }
+
   return {
+    recheck,
     /** Ein neuer Lauf: ein Token, das bis zur Einlösefrist einmal gilt. */
     issue(grant: Pick<InteractionGrant, 'environmentId' | 'root' | 'principal' | 'sessionId' | 'runId' | 'lasting'>) {
       const id = `g${++counter}`

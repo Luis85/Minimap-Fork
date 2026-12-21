@@ -2,9 +2,11 @@
 // zählt in seiner kanonischen Form (realpath), nicht in seiner Schreibung. Ein falscher Ordner verbraucht
 // das Token nicht; zwei gleichzeitige Einlösungen binden es nur einmal.
 import { describe, expect, it, vi } from 'vitest'
-import { createBookController, createInteractionGateway } from '@src/main/interaction-mcp'
+import { createBookController, createInteractionGateway, createStoredController } from '@src/main/interaction-mcp'
 import { absolutePath } from '@src/shared/brands'
-import { sessionA } from './harness'
+import { eventIdFrom, interactionIdFrom } from '@src/shared/interactions/ids'
+import { memoryInteractionStore } from '@tests/fakes/interaction-store'
+import { choice, sessionA } from './harness'
 
 /** Kanonische Formen wie von realpath: ein Link zeigt auf den echten Ordner, Unbekanntes gibt es nicht. */
 const REAL: Record<string, string> = {
@@ -110,5 +112,40 @@ describe('Ausschalten der Interaktionen für die Umgebung (Ticket 10, B27)', () 
     const other = gateway.connect()
     const redeem = { id: 3, op: 'redeem', token: second.token, pid: 9, ppid: 8, cwd: '/link/projekt' }
     expect(await other.receive(redeem)).toEqual({ id: 3, reason: 'unavailable' })
+  })
+
+  it('beendet ein schon offenes wait_for_response mit unavailable, sobald die Wahl aus ist (R8)', async () => {
+    let on = true
+    const I1 = interactionIdFrom('i1')!
+    let events = 0
+    const controller = createStoredController(
+      { now: () => 0, newId: () => I1, newEventId: () => eventIdFrom(`e${++events}`)! },
+      memoryInteractionStore(() => 0).restart()
+    )
+    const gateway = createInteractionGateway({
+      now: () => 0,
+      token: () => 'token-1',
+      platform: 'posix',
+      canonical: async (path) => REAL[path],
+      controller,
+      enabled: () => on
+    })
+    const { token } = gateway.issue({
+      environmentId: absolutePath('/link/projekt'),
+      root: absolutePath('/link/projekt'),
+      principal: 'claude',
+      sessionId: sessionA,
+      runId: 'run-1'
+    })
+    const peer = gateway.connect()
+    await peer.receive({ id: 1, op: 'redeem', token, pid: 9, ppid: 8, cwd: '/link/projekt' })
+    const created = await peer.receive({ id: 2, op: 'call', tool: 'create_interaction', input: choice('k1') })
+    expect(created).toHaveProperty('value')
+    const input = { interactionId: 'i1', afterSequence: 0, waitMs: 30_000 }
+    const waiting = peer.receive({ id: 3, op: 'call', tool: 'wait_for_response', input })
+    await new Promise((done) => setImmediate(done))
+    on = false
+    gateway.recheck()
+    expect(await waiting).toEqual({ id: 3, reason: 'unavailable' })
   })
 })
