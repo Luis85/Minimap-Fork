@@ -11,7 +11,6 @@ import { nativeClaudeProvider } from '@src/main/adapters/claude-native'
 import type { Print } from '@src/main/adapters/claude-native/access'
 import type { InteractionLaunch, PreparedInteractions } from '@src/main/ports/interaction-launch'
 import { INTERACTION_TOOL_NAMES, interactionsMcpServers } from '@src/shared/interactions/mcp'
-import { absolutePath } from '@src/shared/brands'
 import { nativeOpen, nativeStart } from '@src/shared/sessions/native-provider'
 import { nativeSessionId } from '@src/shared/sessions/native-values'
 import { help, probe } from './test-protocol'
@@ -89,7 +88,7 @@ function provider(text: string, launch: InteractionLaunch | undefined, lines: ob
 }
 
 function launchWith(report: NonNullable<PreparedInteractions['report']>): InteractionLaunch {
-  const prepared = { configPath: absolutePath('/daten/run.json'), servers, release: async () => {}, report }
+  const prepared = { servers, release: async () => {}, report }
   return { prepare: async () => prepared }
 }
 

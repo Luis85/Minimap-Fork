@@ -206,7 +206,7 @@ describe('Autopilot-Lauf wartet auf eine benannte Entscheidung', () => {
     expect(sessions.resume).toHaveBeenCalledTimes(1)
   })
 
-  it('setzt nach einem Absturz zwischen Vormerken und Fortsetzen nicht erneut fort', async () => {
+  it('setzt nach einem Absturz zwischen Vormerken und Fortsetzen nicht erneut fort und endet unklar (I8)', async () => {
     const { store, sessions, book, make, phase } = setup()
     const stoppedId = attach('lauf1')
     store.add(
@@ -215,7 +215,8 @@ describe('Autopilot-Lauf wartet auf eine benannte Entscheidung', () => {
     )
     book('release-1').answer('yes')
     for (let i = 0; i < 3; i++) await make().tick(root)
-    expect(phase(first)).toBe('resuming')
+    // Kein Prozess setzt diesen Lauf mehr fort: Er endet als `uncertain`, die Session bleibt, wie sie ist.
+    expect(phase(first)).toBe('uncertain')
     expect(sessions.inspect).not.toHaveBeenCalled()
     expect(sessions.resume).not.toHaveBeenCalled()
   })

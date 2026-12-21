@@ -27,7 +27,9 @@ export const interactionExport: InteractionExportMessages = {
     unavailable: 'Not written',
     unsupported: 'Format unavailable',
     invalid_input: 'Version no longer available',
-    unauthorized: 'Not allowed'
+    unauthorized: 'Not allowed',
+    denied: 'No write permission',
+    too_large: 'Too large for this format'
   },
   document: {
     lang: 'en',

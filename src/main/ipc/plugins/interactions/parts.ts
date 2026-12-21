@@ -26,7 +26,7 @@ import {
   type NetworkGrants
 } from '../../../interaction-frame'
 import {
-  createDeliveryResume,
+  followDeliveries,
   createInteractionGateway,
   createInteractionLaunch,
   createInteractionSettings,
@@ -172,9 +172,15 @@ export function composeInteractions(
       parts.interactionStore(appData, (stored, asked) => sameFolder(stored, asked, platform))
     )
   )
-  // Zustellung wiederaufnehmen (08): ohne Push und ohne Erlaubnis zum Start bleibt ein Auftrag ausstehend.
-  const deliveries = createDeliveryResume({ deliveries: (id) => controller.deliveries(id), reach: NO_REACH, log })
-  own({ dispose: controller.onChange((interaction) => void deliveries.resume(interaction.owner.environmentId)) })
+  // Zustellung wiederaufnehmen (08): ohne Push und ohne Erlaubnis zum Start bleibt ein Auftrag ausstehend; mit
+  // `NO_REACH` hört sie darum gar nicht erst zu.
+  const following = followDeliveries({
+    deliveries: (id) => controller.deliveries(id),
+    reach: NO_REACH,
+    log,
+    onChange: (listener) => controller.onChange((interaction) => listener(interaction.owner.environmentId))
+  })
+  own({ dispose: following })
   // Ein Stand der Pakete je Erweiterung: Veröffentlichung und Rahmen teilen ihn, damit ein Öffnen auf das Binden
   // einer geprüften Fassung wartet (Ticket 12). Reste eines früheren Laufs gehen beim Start weg.
   const packages = parts.interactionPackages?.(appFiles)
@@ -193,6 +199,8 @@ export function composeInteractions(
   // Endet die Erweiterung, verliert jeder Lauf seinen Grant (`dispose`).
   const gateway = own(
     createInteractionGateway({
+      // Ausschalten wirkt auch auf laufende Läufe (Ticket 10); `settings` steht schon oben.
+      enabled: (environmentId) => settings.enabled(environmentId),
       now: Date.now,
       token: () => randomBytes(32).toString('base64url'),
       platform,
@@ -226,6 +234,7 @@ export function composeInteractions(
         host,
         gateway,
         principal: 'claude',
+        appData,
         log
       })
     )

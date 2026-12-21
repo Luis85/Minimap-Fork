@@ -5,12 +5,15 @@
  * entstehen aus genau diesem Text, darum zeigen alle Formate denselben Stand (`<meta name="minimap-export">`).
  *
  * Jeder Text aus dem Inhalt des Agenten ist maskiert; der Inhalt steht als lesbarer Baum aus Listen da, die Schlüssel
- * wie im JSON. Eine Custom-Seite steht ohne ihren Code und gekennzeichnet da.
+ * wie im JSON. Eine Komponente und eine Architekturentscheidung stehen mit ihren Beschriftungen da (`readable.ts`).
+ * Eine Custom-Seite steht ohne ihren Code und gekennzeichnet da.
  */
 import type { InteractionExportMessages } from '../../i18n/de/interaction-export'
 import type { InteractionMessages } from '../../i18n/de/interactions'
 import type { ArchitectureExportWords } from './architecture'
 import { EXPORT_FORMAT_NAME, type ExportDocument, type OfflineLimit } from './document'
+import { escapeHtml } from './escape'
+import { readableOf, type ReadableWords } from './readable'
 
 /** Die Wörter, die die Datei braucht: aus dem Katalog des Exports und dem Statuswort der Interaktionen. */
 export interface ExportDocumentWords {
@@ -25,12 +28,17 @@ export interface ExportDocumentWords {
   untitled: string
   /** Sicht, Belege und Hinweise einer Architekturansicht (Ticket 52). */
   architecture: ArchitectureExportWords
+  /** Beschriftungen lesbarer Kurztypen (I15). */
+  readable: ReadableWords
 }
 
 /** Die Wörter der Datei aus den Katalogen des Exports und der Interaktionen in der gewählten Sprache. */
 export function exportWordsOf(
   exportWords: InteractionExportMessages,
-  words: Pick<InteractionMessages, 'state' | 'version' | 'questionName' | 'architecture' | 'architectureReview'>
+  words: Pick<
+    InteractionMessages,
+    'state' | 'version' | 'questionName' | 'architecture' | 'architectureReview' | 'adr' | 'componentUse'
+  >
 ): ExportDocumentWords {
   const { document, limitsLabel, limits, active, activeWithheld } = exportWords
   const { elementKind, viewKind, assumption, stepped } = words.architecture
@@ -55,23 +63,14 @@ export function exportWordsOf(
       evidence,
       kinds,
       revision
-    }
+    },
+    readable: { adr: words.adr, component: words.componentUse }
   }
 }
 
 /** Erlaubt nur eingebettete Stile und Bilder als `data:`; kein Skript, keine Verbindung, kein Rahmen, kein Formular. */
 export const EXPORT_CSP =
   "default-src 'none'; style-src 'unsafe-inline'; img-src data:; form-action 'none'; base-uri 'none'"
-
-const ESCAPES: Readonly<Record<string, string>> = {
-  '&': '&amp;',
-  '<': '&lt;',
-  '>': '&gt;',
-  '"': '&quot;',
-  "'": '&#39;'
-}
-
-const escapeHtml = (text: string): string => text.replace(/[&<>"']/g, (char) => ESCAPES[char] ?? char)
 
 /** Tiefer schachtelt die Ansicht nicht; was darunter liegt, steht als JSON-Text da. */
 const MAX_DEPTH = 12
@@ -88,6 +87,15 @@ function valueHtml(value: unknown, depth: number): string {
   if (entries.length === 0) return '<span class="empty">–</span>'
   const rows = entries.map(([key, entry]) => `<dt>${escapeHtml(key)}</dt><dd>${valueHtml(entry, depth + 1)}</dd>`)
   return `<dl>${rows.join('')}</dl>`
+}
+
+/** Die Antworten; ein lesbarer Typ zeigt jede mit seinen Beschriftungen, sonst der Baum wie im JSON. */
+function answersHtml(answers: NonNullable<ExportDocument['answers']>, readable: ReturnType<typeof readableOf>) {
+  if (!readable) return valueHtml(answers, 0)
+  // Eine freie Antwort (`custom_answer`) hat die Form des Typs nicht: Sie steht als Baum da, ihr Text bleibt.
+  const rowsOf = (answer: (typeof answers)[number]) =>
+    (answer.kind === 'answer' ? readable.answer(answer.payload) : undefined) ?? valueHtml(answer.payload, 0)
+  return `<ol>${answers.map((answer) => `<li>${rowsOf(answer)}</li>`).join('')}</ol>`
 }
 
 const section = (heading: string, body: string) => `<section><h2>${escapeHtml(heading)}</h2>${body}</section>`
@@ -109,6 +117,7 @@ const isoOf = (ms: number): string => new Date(ms).toISOString()
  */
 export function exportHtml(document: ExportDocument, words: ExportDocumentWords, appendix = ''): string {
   const name = document.title ?? words.untitled
+  const readable = readableOf(document.content, words.readable)
   // Das Statuswort gilt der gezeigten Fassung; eine frühere heißt nur so.
   const meta = [
     document.current ? words.state[document.state] : words.document.earlier,
@@ -126,8 +135,8 @@ export function exportHtml(document: ExportDocument, words: ExportDocumentWords,
       `<ul class="limits">${document.limits.map((limit) => `<li>${escapeHtml(words.limits[limit])}</li>`).join('')}</ul>`
     ),
     appendix,
-    section(words.document.content, valueHtml(document.content, 0)),
-    ...(document.answers ? [section(words.document.answers, valueHtml(document.answers, 0))] : []),
+    section(words.document.content, readable?.content ?? valueHtml(document.content, 0)),
+    ...(document.answers ? [section(words.document.answers, answersHtml(document.answers, readable))] : []),
     ...(document.quizAttempts ? [section(words.document.quizAttempts, valueHtml(document.quizAttempts, 0))] : []),
     ...(document.quizResults?.length ? [section(words.document.quizResults, valueHtml(document.quizResults, 0))] : [])
   ]

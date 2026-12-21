@@ -6,12 +6,13 @@
  */
 import { DOCS_VERSION } from './docs/paths'
 import { CONTRACT_VERSION, type InteractionEvent } from './events'
-import type { InteractionId } from './ids'
+import { interactionIdFrom, type InteractionId } from './ids'
 import { INTERACTION_TOOLS, INTERACTIONS_SERVER } from './mcp'
 import { MAX_WAIT_MS, type Interaction, type InteractionState } from './interaction'
 import { LEVELS, PURPOSES, WAIT_MODES, type Level, type Purpose, type WaitMode } from './purposes'
 import { QUICK_TYPE_NAMES } from './quick'
 import { CLOSE_REASONS } from './reasons'
+import { interactionLink } from './terminal-link'
 
 /** get_state, update_interaction und close_interaction: der freigegebene Stand ohne Inhalt und Entwürfe. */
 interface StateView {
@@ -100,4 +101,15 @@ export function interactionCapabilities(scope: CapabilityScope = FULL_SCOPE) {
     closeReasons: [...CLOSE_REASONS],
     limits: { maxWaitMs: MAX_WAIT_MS, listPageSize: LIST_PAGE_SIZE }
   }
+}
+
+/**
+ * create_interaction: das Ergebnis mit dem Verweis `minimap://interaction/<id>` (`link`), den der Agent im Terminal
+ * ausgibt (agent-driven-interactions/34); ein Grund bleibt, wie er ist.
+ */
+export function withTerminalLink<A extends { value: object } | { reason: string }>(answer: A): A {
+  if (!('value' in answer)) return answer
+  const raw = 'interactionId' in answer.value ? answer.value.interactionId : undefined
+  const id = typeof raw === 'string' ? interactionIdFrom(raw) : undefined
+  return id ? { ...answer, value: { ...answer.value, link: interactionLink(id) } } : answer
 }

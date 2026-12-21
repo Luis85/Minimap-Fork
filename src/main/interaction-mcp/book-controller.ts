@@ -56,6 +56,7 @@ import {
   interactionCapabilities,
   LIST_PAGE_SIZE,
   stateView,
+  withTerminalLink,
   type ListPage,
   type ResponsePage
 } from '../../shared/interactions/mcp-results'
@@ -234,7 +235,18 @@ export function createBookController(parts: BookControllerParts, keeping: BookKe
     return keep(result) ?? { value: stateView(result.interaction) }
   }
 
-  async function create(caller: InteractionCaller, input: InteractionInput<'create_interaction'>, signal: AbortSignal) {
+  /** Anlegen; die Antwort trägt den Verweis für Terminals (I2). */
+  const create = async (
+    caller: InteractionCaller,
+    input: InteractionInput<'create_interaction'>,
+    signal: AbortSignal
+  ) => withTerminalLink(await createPage(caller, input, signal))
+
+  async function createPage(
+    caller: InteractionCaller,
+    input: InteractionInput<'create_interaction'>,
+    signal: AbortSignal
+  ) {
     const created = synced(caller.environmentId, () => {
       if (!restore(caller.environmentId)) return refuse('unavailable')
       const made = createInBook(book, ownerOf(caller), input, { now: parts.now(), newId: parts.newId })
@@ -256,6 +268,8 @@ export function createBookController(parts: BookControllerParts, keeping: BookKe
     if ('reason' in interaction) return interaction
     const page = readEvents(interaction, input.afterSequence, input.ackThrough)
     if ('reason' in page) return page
+    // Holt der Agent die Antwort selbst ab, gilt sie wie im offenen Warten als beantwortet (Q94).
+    if (page.events.length > 0) waits.announcer(ownerOf(caller))('answered', interaction)
     if (page.interaction !== interaction) {
       const acked = keeping.acknowledge(interaction, page.acknowledged)
       if ('reason' in acked) return kept(acked)

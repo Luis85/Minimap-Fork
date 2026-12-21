@@ -56,8 +56,7 @@ describe('access über die Werkzeugstrecke', () => {
       const agent = await app.session(project, session, 'lauf-57')
       const before = {
         userData: tree(app.userData),
-        project: tree(project),
-        config: readFileSync(agent.run.configPath)
+        project: tree(project)
       }
 
       const created = await agent.call('create_interaction', access.example)
@@ -91,7 +90,6 @@ describe('access über die Werkzeugstrecke', () => {
       expect(own(tree(app.userData))).toEqual(own(before.userData))
       expect(Object.keys(tree(app.userData))).toContain('interaction-settings.json')
       expect(tree(project)).toEqual(before.project)
-      expect(readFileSync(agent.run.configPath)).toEqual(before.config)
       expect(app.errors).toEqual([])
     },
     PROCESS

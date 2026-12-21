@@ -148,6 +148,10 @@ interface FolderStarts {
 }
 
 /** Die Wächter aller Ordner, einmal im Zusammenbau angelegt. */
+/** Der Fingerabdruck einer Lesung: die Sessions und wer auf eine Entscheidung wartet (Q94, I9). */
+const printOf = (sessions: Parameters<typeof sessionPrint>[0], deciding: readonly string[]): string =>
+  `${sessionPrint(sessions)}|${deciding.join(',')}`
+
 export function createAutopilot(deps: AutopilotDependencies) {
   const { store, log, now } = deps
   const later = deps.later ?? afterTimeout
@@ -185,7 +189,8 @@ export function createAutopilot(deps: AutopilotDependencies) {
   async function look(environmentPath: AbsolutePath): Promise<Look | undefined> {
     const seenSince = now()
     const sessions = await deps.sessionsOf(environmentPath)
-    remember(environmentPath, sessionPrint(sessions))
+    const deciding = (await deps.decidingSessions?.(environmentPath)) ?? []
+    remember(environmentPath, printOf(sessions, deciding))
     if (!sessions) return undefined
     const workflow = await deps.workflowConfigOf(environmentPath)
     // Unmittelbar vor dem Board: Es liest die Worktrees, die es in diesem Augenblick kennt.
@@ -193,7 +198,6 @@ export function createAutopilot(deps: AutopilotDependencies) {
     if (!worktrees) return undefined
     const snapshot = await deps.boardOf(environmentPath, workflow.root)
     if (snapshot.problem) return undefined
-    const deciding = (await deps.decidingSessions?.(environmentPath)) ?? []
     return { seenSince, workflow, snapshot, worktrees, sessions, deciding }
   }
 
@@ -384,14 +388,16 @@ export function createAutopilot(deps: AutopilotDependencies) {
 
   /**
    * Die Sessions wurden neu gelesen (`sessions.onListed`, etwa alle 250 ms,
-   * solange Agents arbeiten): neu lesen nur bei geändertem Fingerabdruck (Q47).
+   * solange Agents arbeiten): neu lesen nur bei geändertem Fingerabdruck (Q47). Zu ihm gehören die Sessions mit
+   * offener Entscheidungsanmeldung: Endet eine ohne Fortsetzen, bleibt die Liste gleich, der Lauf aber nicht (I9).
    */
   async function sessionsListed(environmentPath: string): Promise<void> {
     const folder = folders.get(keyOf(environmentPath))
     if (!folder || !watching(folder)) return
     let print: string
     try {
-      print = sessionPrint(await deps.sessionsOf(folder.environmentPath))
+      const sessions = await deps.sessionsOf(folder.environmentPath)
+      print = printOf(sessions, (await deps.decidingSessions?.(folder.environmentPath)) ?? [])
     } catch {
       // Die Lesung scheitert dann ebenso und meldet es (`failed`); die nächste gelungene Abfrage liest wieder.
       folder.print = undefined

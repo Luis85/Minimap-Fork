@@ -90,14 +90,10 @@ function setUp({ tool = true, enabled = true, extra = {} as Record<string, unkno
   return { contributions, route, settings, files, host }
 }
 
-/** Ein Lauf mit Server: die Pipe, eingelöst mit dem Token aus seiner Datei für `--mcp-config`. */
+/** Ein Lauf mit Server: die Pipe, eingelöst mit dem Token aus seinem Eintrag des Servers. */
 async function connectedRun(given: ReturnType<typeof setUp>, asked: object = question) {
   const prepared = await given.contributions.interactionLaunch(run)
-  const key = [...given.host.configs.keys()][0]!
-  const config = JSON.parse(given.host.configs.get(key)!) as {
-    mcpServers: Record<string, { env: Record<string, string> }>
-  }
-  const token = config.mcpServers[INTERACTIONS_SERVER]!.env[INTERACTIONS_TOKEN_VARIABLE]
+  const token = prepared?.servers[INTERACTIONS_SERVER]?.env[INTERACTIONS_TOKEN_VARIABLE]
   const pipe = given.host.connect()
   expect(await pipe.send({ id: 1, op: 'redeem', token, pid: 1, ppid: 2, cwd: '/projekt' })).toEqual({
     id: 1,
@@ -126,7 +122,9 @@ describe('Haupt-Teil der Interaktionsseiten', () => {
   it('bereitet eingeschaltet einen Lauf vor; seine Frage steht im Fenster der Umgebung', async () => {
     const given = setUp()
     const { prepared, ask, pipe } = await connectedRun(given)
-    expect(prepared?.configPath).toBeTruthy()
+    expect(prepared?.servers).toHaveProperty(INTERACTIONS_SERVER)
+    // Ein Lauf bekommt den Server als Daten, keine Datei (B22).
+    expect(given.host.configs.size).toBe(0)
     expect(await ask(2)).toMatchObject({ id: 2, value: expect.any(Object) })
     const items = await given.route.call(interactions.items, undefined, fakePage(1))
     expect(items.map((item) => item.state)).toEqual(['pending'])

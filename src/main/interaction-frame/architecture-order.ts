@@ -41,6 +41,12 @@ interface OrderPreview {
   repeated: boolean
 }
 
+/** Ob das Ereignis, das der Controller zurückgab, schon in der Seite stand: dann eine Wiederholung. */
+function alreadyKnown(interaction: Interaction, returned: object): boolean {
+  const eventId = 'eventId' in returned ? returned.eventId : undefined
+  return interaction.events.some((event) => event.eventId === eventId)
+}
+
 export function createArchitectureOrder({ controller, now, copyOf }: OrderParts) {
   /** Modell, Belege und Hinweise der gezeigten Fassung; oder warum nicht. */
   function reviewed(interaction: Interaction): (Review & { model: C4Model }) | Refusal {
@@ -81,7 +87,9 @@ export function createArchitectureOrder({ controller, now, copyOf }: OrderParts)
       if ('reason' in built) return built
       const done = controller.submit(interaction.id, built.submission)
       if ('reason' in done) return done
-      return { eventId: built.eventId, sent: !built.repeated }
+      // Aus dem Ergebnis des Controllers: Gab er ein Ereignis zurück, das die Seite schon hatte, ging nichts hinaus,
+      // auch bei einer erneut empfangenen älteren Bestätigung nach einem neueren Auftrag.
+      return { eventId: built.eventId, sent: !built.repeated && !alreadyKnown(interaction, done.value) }
     }
   }
 }

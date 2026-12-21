@@ -4,7 +4,7 @@
  * nimmt ihre Elemente der Ebene und die direkten Verbindungen zu erlaubten Nachbarn samt deren Enden auf. Die Anlage
  * ist eine gewöhnliche, ganz geprüfte Änderung; der Titel kommt aus dem Katalog der Oberfläche.
  */
-import { applyC4Edit, type C4Edit, type C4EditResult } from './edit'
+import { applyC4Edit, type C4Edit, type C4EditRevision } from './edit'
 import type { C4ElementKind, C4Model, C4View, C4ViewKind } from './model'
 
 /** Eine ableitbare Sicht ohne ID und Titel. */
@@ -61,6 +61,6 @@ export const derivedViewEdit = (model: C4Model, candidate: C4DerivedView, title:
 })
 
 /** Legt die abgeleitete Sicht an, geprüft wie jede Änderung. */
-export function withDerivedView(model: C4Model, candidate: C4DerivedView, title: string): C4EditResult {
+export function withDerivedView(model: C4Model, candidate: C4DerivedView, title: string): C4EditRevision {
   return applyC4Edit(model, derivedViewEdit(model, candidate, title))
 }

@@ -33,6 +33,7 @@ import {
   type ExportFormat,
   type ExportPreview,
   type ExportReason,
+  type ExportRefusal,
   type ExportSelection
 } from '../../shared/interactions/export/document'
 import { exportHtml, type ExportDocumentWords } from '../../shared/interactions/export/html'
@@ -65,7 +66,12 @@ interface ExportRequest {
   viewId?: string | undefined
 }
 
-type ExportDone = { status: 'written' | 'cancelled' } | Refusal<ExportReason>
+type ExportDone = { status: 'written' | 'cancelled' } | ExportRefusal<ExportReason>
+
+/** Das Ziel mit der Endung des Formats; der Dialog hängt sie nicht überall an (Linux, I20). */
+function withExtension(target: string, extension: string): string {
+  return target.toLowerCase().endsWith(`.${extension}`) ? target : `${target}.${extension}`
+}
 
 /** Die gemerkte Fassung; die gezeigte auch dann, wenn der Verlauf sie nicht lesen kann. */
 function storedOf(interaction: Interaction, stored: readonly StoredVersion[], version: number, now: number) {
@@ -143,7 +149,7 @@ export function createInteractionExport<Page>(parts: ExportParts<Page>) {
     const extension = EXPORT_EXTENSIONS[request.format]
     const target = await chooseTarget(page, { name: exportFileName(document, request.format), extension })
     if (target === null) return { status: 'cancelled' }
-    const written = await files.write(target, rendered.bytes)
+    const written = await files.write(withExtension(target, extension), rendered.bytes)
     return 'reason' in written ? written : { status: 'written' }
   }
 

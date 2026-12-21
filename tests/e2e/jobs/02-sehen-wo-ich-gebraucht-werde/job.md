@@ -266,3 +266,19 @@ Datei: `eigene-komponente-beantworten.e2e.mjs` (agent-driven-interactions/60). D
 1. Der Agent fragt mit „Release-Check“ → die Frage ohne Vorauswahl.
 2. „Pilotgruppe erweitern“ und „12,5“, dann abbrechen → die Auswahl steht im Profil, kein Ereignis.
 3. Neustart, die Frage wieder öffnen → Werte wie vorher, „Senden“ gesperrt, nichts gesendet, die Frage offen.
+
+## 11. Eine Entscheidung exportieren
+
+Datei: `entscheidung-exportieren.e2e.mjs` (agent-driven-interactions/24, Gesamtreview I19). Die Journey legt die Frage als Kurztyp `choice` der wartenden Session in `interactions.json` an. Der Speicherdialog des Systems ist im Hauptprozess ersetzt (`host.mockDialog('chooseSaveFile')`), geschrieben wird über den echten Adapter in Dateien im Profil. Nur HTML und JSON; Inhalt, Auswahl und Darstellung im Einzelnen prüfen `document.test.ts`, `html.test.ts`, `export.test.ts`, `export-limits.test.ts` und `InteractionExport.test.ts`. `afterEach` löscht `interactions.json` und die Ziele, `afterAll` startet die App neu.
+
+- **Auslöser:** Auf der Seite „Entscheidungen“ die Frage wählen, „Exportieren“, Format, „Exportieren“, im Speicherdialog abbrechen oder ein Ziel wählen.
+- **Ergebnis:** Abbrechen heißt „Abgebrochen“ und lässt eine bestehende Datei unverändert. Ein gewähltes Ziel heißt „Exportiert“ und enthält den Exportstand der Frage ohne Session; ein Name ohne Endung bekommt die des Formats.
+- **Grenzen:** `interactions.json` im Profil, Speicherdialog des Hauptprozesses, Dateisystem.
+
+### Journey: Abbrechen lässt die bestehende Datei unverändert, Exportieren schreibt den Stand der Frage
+
+1. Der Agent fragt „Wer soll zuerst testen?“ → auf der Seite „Entscheidungen“ die Frage mit „Exportieren“.
+2. „Exportieren“ → der Dialog nennt die Formate und „Statische Ansicht“.
+3. JSON, „Exportieren“, im Speicherdialog abbrechen → „Abgebrochen“, die bestehende Datei ist unverändert.
+4. JSON, „Exportieren“, die bestehende Datei wählen → „Exportiert“, die Datei ist der Exportstand der Frage.
+5. HTML, „Exportieren“, einen Namen ohne Endung wählen → „Exportiert“, die Datei mit „.html“ trägt den Stand.

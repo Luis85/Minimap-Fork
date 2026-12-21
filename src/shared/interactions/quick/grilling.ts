@@ -78,17 +78,18 @@ function groupProblem(content: GrillingContent) {
   return undefined
 }
 
-const answerSchema = v.strictObject({
-  answers: v.pipe(
-    v.array(
-      v.union([
-        v.strictObject({ stepId: localIdSchema, optionId: localIdSchema, comment: v.exactOptional(filledText(2_000)) }),
-        v.strictObject({ stepId: localIdSchema, text: filledText(2_000), comment: v.exactOptional(filledText(2_000)) })
-      ])
-    ),
-    v.maxLength(200)
-  )
-})
+/** Die Antworten einer gesendeten Runde: je Schritt Option oder eigener Text, mit optionalem Kommentar. */
+export const grillingAnswersSchema = v.pipe(
+  v.array(
+    v.union([
+      v.strictObject({ stepId: localIdSchema, optionId: localIdSchema, comment: v.exactOptional(filledText(2_000)) }),
+      v.strictObject({ stepId: localIdSchema, text: filledText(2_000), comment: v.exactOptional(filledText(2_000)) })
+    ])
+  ),
+  v.maxLength(200)
+)
+
+const answerSchema = v.strictObject({ answers: grillingAnswersSchema })
 
 /**
  * Eine Antwort von außen geprüft (ausführlicher v1-Weg): bekannte Schritte ohne Wiederholung, angebotene Optionen,
@@ -126,7 +127,7 @@ export function grillingAnswersOf(payload: unknown): GrillingAnswer[] | undefine
 }
 
 /** Die Werte je Schritt zu einer gesendeten Antwort, für die Vorschau nach dem Senden: Option oder eigener Text. */
-export function grillingValuesOf(answers: readonly GrillingAnswer[]): ComposeValues {
+function grillingValuesOf(answers: readonly GrillingAnswer[]): ComposeValues {
   return Object.fromEntries(
     answers.map((answer) => [answer.stepId, 'optionId' in answer ? answer.optionId : answer.text])
   )

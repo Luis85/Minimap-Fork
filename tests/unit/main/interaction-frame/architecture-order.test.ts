@@ -126,6 +126,16 @@ describe('Auftrag: Vorschau und Bestätigung', () => {
     expect(app.orders()).toHaveLength(2)
   })
 
+  it('eine erneut empfangene ältere Bestätigung nach einem neueren Auftrag meldet nichts gesendet (A5)', async () => {
+    const app = await started(copyOf('current'))
+    expect(app.order.confirm(app.interaction(), input('e1'))).toMatchObject({ sent: true })
+    const other = { picks: [{ id: 'assumption.mini' }] }
+    expect(app.order.confirm(app.interaction(), input('e2', other))).toMatchObject({ sent: true })
+    // Die Bestätigung von e1 kommt noch einmal: Der Controller legt kein Ereignis an, also ging nichts hinaus.
+    expect(app.order.confirm(app.interaction(), input('e1'))).toEqual({ eventId: 'e1', sent: false })
+    expect(app.orders()).toHaveLength(2)
+  })
+
   it('weist unbekannte und doppelte Befunde, eine fremde Sicht, leeren Text und eine alte Fassung ab', async () => {
     const app = await started(copyOf('current'))
     const shown = app.interaction()

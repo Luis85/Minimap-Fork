@@ -189,6 +189,30 @@ describe('Baustein compose im App-Rahmen', () => {
     delete document.documentElement.dataset['theme']
   })
 
+  // Ticket 17, Kriterium 1: Ein Teilupdate ersetzt nur den adressierten Bereich; Eingaben und Schritt bleiben.
+  it('behält Schritt und Werte, wenn eine neue Fassung nur ein anderes Blatt ersetzt', async () => {
+    const values = { track: 'beta', share: 30 }
+    const { wrapper } = mountFrame({ ...base, values })
+    await flushPromises()
+    await goNext(wrapper)
+    expect(wrapper.get('[data-test="node-steps"]').text()).toContain('Schritt 2 von 2')
+    const [track, plan] = base.compose!
+    if (track?.kind !== 'choice' || plan?.kind !== 'steps') throw new Error('Fixture ohne Auswahl und Schritte')
+    const renamed = { ...track, label: 'Welcher Release-Kanal?' }
+    await wrapper.setProps({ item: { ...base, version: 2, values, compose: [renamed, plan] } })
+    await flushPromises()
+    expect(wrapper.get('[data-test="leaf-choice"]').text()).toContain('Welcher Release-Kanal?')
+    expect(wrapper.get('[data-test="node-steps"]').text()).toContain('Schritt 2 von 2')
+    expect(wrapper.findAll('[data-test="leaf-slider"]')[0]?.text()).toContain('30 %')
+    expect(wrapper.get<HTMLInputElement>('input[type="radio"][value="beta"]').element.checked).toBe(true)
+    // Hat die neue Fassung weniger Schritte, zeigt der Knoten ihren letzten.
+    const shorter = { ...plan, steps: plan.steps.slice(0, 1) }
+    await wrapper.setProps({ item: { ...base, version: 3, values, compose: [renamed, shorter] } })
+    await flushPromises()
+    expect(wrapper.get('[data-test="node-steps"]').text()).toContain('Schritt 1 von 1')
+    expect(wrapper.get('[data-test="node-steps"]').text()).toContain('Reihenfolge')
+  })
+
   it('sperrt die Blätter für eine beantwortete Frage und zeigt sie nicht, solange ein anderes Fenster sie zeigt', async () => {
     const { wrapper } = mountFrame({ ...base, values: { track: 'beta' } })
     await flushPromises()

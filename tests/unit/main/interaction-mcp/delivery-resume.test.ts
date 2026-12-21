@@ -2,7 +2,7 @@
 // Erlaubnis bleibt ein Auftrag ausstehend und nichts startet. Ein neuer Lauf startet nur mit gültiger
 // Erlaubnis, höchstens einmal je Session, und nie, solange ein Lauf an der Seite wartet.
 import { describe, expect, it, vi } from 'vitest'
-import { createDeliveryResume } from '@src/main/interaction-mcp'
+import { createDeliveryResume, followDeliveries } from '@src/main/interaction-mcp'
 import { NO_REACH, type InteractionReach } from '@src/main/ports/interaction-reach'
 import type { DeliveryStatus, OutstandingDelivery } from '@src/shared/interactions/delivery'
 import { eventIdFrom, interactionIdFrom } from '@src/shared/interactions/ids'
@@ -79,5 +79,34 @@ describe('Zustellung wiederaufnehmen', () => {
     expect((await resume.resume(ENV)).map((item) => item.step)).toEqual(['push'])
     expect(push).toHaveBeenCalledWith(ENV, delivery('i1', 'outstanding'))
     expect(log.error).toHaveBeenCalledWith('Antwort aktiv zustellen', expect.any(Error))
+  })
+})
+
+describe('Zustellung bei Änderungen verfolgen (I11, B17)', () => {
+  it('ohne Reichweite meldet sie keinen Abonnenten an und liest keine Aufträge', () => {
+    const onChange = vi.fn(() => () => {})
+    const deliveries = vi.fn(() => [delivery('i1', 'outstanding')])
+    followDeliveries({ deliveries, reach: NO_REACH, log, onChange })
+    expect(onChange).not.toHaveBeenCalled()
+    expect(deliveries).not.toHaveBeenCalled()
+  })
+
+  it('mit Erlaubnis nimmt sie bei jeder Änderung der Umgebung wieder auf', async () => {
+    let changed: ((environmentId: string) => void) | undefined
+    const off = vi.fn()
+    const double = reach({ permitsRun: () => true })
+    const stop = followDeliveries({
+      deliveries: () => [delivery('i1', 'outstanding')],
+      reach: double,
+      log,
+      onChange: (listener) => {
+        changed = listener
+        return off
+      }
+    })
+    changed?.(ENV)
+    await vi.waitFor(() => expect(double.startRun).toHaveBeenCalledWith(ENV, sessionA))
+    stop()
+    expect(off).toHaveBeenCalled()
   })
 })

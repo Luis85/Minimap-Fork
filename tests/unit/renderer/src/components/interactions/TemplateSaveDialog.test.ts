@@ -26,14 +26,20 @@ type Preview = {
   version: number
   kept: ({ part: 'type'; type: string } | { part: 'field'; name: string } | { part: 'path'; path: string })[]
   removed: { part: 'answers' | 'session' | 'grants'; count?: number }[]
-  blocked?: 'embedded_code'
+  blocked?: 'embedded_code' | 'component_definition'
 }
 
-function mountDialog(preview: Preview) {
+function mountDialog(
+  preview: Preview,
+  saved: { id: string; version: number } | { reason: 'conflict'; path: string } = {
+    id: 'team.release-auswahl',
+    version: 1
+  }
+) {
   const api = createFakeApi()
   api.answer(interactionLibrary.preview, () => preview)
   api.answer(interactionLibrary.list, () => ({ templates: [], rejected: [] }))
-  const save = vi.fn(() => ({ id: 'team.release-auswahl', version: 1 }))
+  const save = vi.fn(() => saved)
   api.answer(interactionLibrary.save, save)
   return { ...mountWithApp(TemplateSaveDialog, { props: { item }, api, attach: true }), save }
 }
@@ -63,9 +69,31 @@ describe('Als Vorlage speichern (Ticket 23)', () => {
   it('bietet bei eingebettetem Code kein Speichern an', async () => {
     const { wrapper, save } = mountDialog({ version: 3, kept: [], removed: [], blocked: 'embedded_code' })
     await flushPromises()
-    expect(wrapper.get('[data-test="embedded-code"]').text()).toContain('Eingebetteter Code')
+    expect(wrapper.get('[data-test="blocked-embedded_code"]').text()).toContain('Eingebetteter Code')
     expect(wrapper.find('[data-test="template-save"]').exists()).toBe(false)
     expect(save).not.toHaveBeenCalled()
+  })
+})
+
+describe('Gesperrte Vorlagen und Namenskonflikt (I5, I6)', () => {
+  it('bietet bei einer Komponente kein Speichern an und nennt den Grund', async () => {
+    const { wrapper } = mountDialog({ version: 1, kept: [], removed: [], blocked: 'component_definition' })
+    await flushPromises()
+    expect(wrapper.get('[data-test="blocked-component_definition"]').text()).toBe(
+      'Komponente dieser Umgebung · Nicht bereinigbar'
+    )
+    expect(wrapper.find('[data-test="template-save"]').exists()).toBe(false)
+  })
+
+  it('nennt einen schon vergebenen Namen als eigenes Wort', async () => {
+    const { wrapper } = mountDialog(
+      { version: 3, kept: [{ part: 'type', type: 'choice' }], removed: [] },
+      { reason: 'conflict', path: '/name' }
+    )
+    await flushPromises()
+    await wrapper.get('[data-test="template-save"]').trigger('click')
+    await flushPromises()
+    expect(wrapper.get('[data-test="template-problem"]').text()).toBe('Name schon vergeben')
   })
 })
 

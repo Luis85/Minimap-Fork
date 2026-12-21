@@ -3,6 +3,7 @@
 import { flushPromises } from '@vue/test-utils'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import InteractionExport from '@src/renderer/src/components/interactions/InteractionExport.vue'
+import { useInteractionExportStore } from '@src/renderer/src/stores/interaction-export'
 import { interactionExport } from '@src/shared/contract/interaction-export'
 import { interactions } from '@src/shared/contract/interactions'
 import type { FrameItem } from '@src/shared/interactions/frame'
@@ -24,7 +25,7 @@ afterEach(() => {
   document.body.innerHTML = ''
 })
 
-function mountExport(outcome: () => object = () => ({ status: 'written' })) {
+function mountExport(outcome: () => object = () => ({ status: 'written' }), shown: FrameItem = item) {
   const api = createFakeApi()
   api.answer(interactions.versions, () => [
     { version: 2, savedAt: T0, current: true },
@@ -39,7 +40,7 @@ function mountExport(outcome: () => object = () => ({ status: 'written' })) {
   api.answer(interactionExport.preview, preview as never)
   const run = vi.fn(outcome)
   api.answer(interactionExport.export, run as never)
-  const mounted = mountWithApp(InteractionExport, { props: { item }, api, attach: true })
+  const mounted = mountWithApp(InteractionExport, { props: { item: shown }, api, attach: true })
   return { ...mounted, preview, run }
 }
 
@@ -109,6 +110,43 @@ describe('Exportieren (Ticket 24)', () => {
     await flushPromises()
     expect(preview).toHaveBeenLastCalledWith({ interactionId: 'i1', version: 1 })
     expect(texts('[data-test="export-include"] label')).toEqual(['Lösungsschlüssel'])
+    wrapper.unmount()
+  })
+})
+
+// I14 (Ticket 52): Bericht und SVG zeigen die Sicht, die der Baustein gerade zeigt, nicht immer die Ausgangssicht.
+describe('Export einer Architekturansicht mit der aktiven Sicht (I14)', () => {
+  const architecture: FrameItem = {
+    ...item,
+    architecture: { views: [{ id: 'context' }, { id: 'container' }] } as never
+  }
+  const submit = async () => {
+    document.querySelector<HTMLFormElement>('.interaction-export form')?.requestSubmit()
+    await flushPromises()
+  }
+
+  it('sendet die gezeigte Sicht der gezeigten Fassung mit', async () => {
+    const { wrapper, run } = mountExport(undefined, architecture)
+    useInteractionExportStore().showView('i1', 'container')
+    await open(wrapper)
+    await submit()
+    expect(run).toHaveBeenLastCalledWith(expect.objectContaining({ version: 2, viewId: 'container' }))
+    wrapper.unmount()
+  })
+
+  it('sendet keine Sicht für eine frühere Fassung und keine, die das Modell nicht kennt', async () => {
+    const { wrapper, run } = mountExport(undefined, architecture)
+    useInteractionExportStore().showView('i1', 'container')
+    await open(wrapper)
+    document.querySelectorAll<HTMLInputElement>('input[name="export-version"]')[1]?.click()
+    await flushPromises()
+    await submit()
+    expect(run).toHaveBeenLastCalledWith(expect.not.objectContaining({ viewId: expect.anything() }))
+    useInteractionExportStore().showView('i1', 'fremd')
+    document.querySelectorAll<HTMLInputElement>('input[name="export-version"]')[0]?.click()
+    await flushPromises()
+    await submit()
+    expect(run).toHaveBeenLastCalledWith(expect.not.objectContaining({ viewId: expect.anything() }))
     wrapper.unmount()
   })
 })

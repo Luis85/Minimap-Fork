@@ -27,6 +27,10 @@ const t = useMessages()
 const store = useInteractionsStore()
 const run = computed(() => props.item.quizRun)
 const frame = computed(() => props.item.quiz)
+/** Die Frist eines Selbsttests mit Zeitgrenze, über Aufgabe und Übersicht. */
+const time = computed(() =>
+  run.value?.stage === 'task' || run.value?.stage === 'review' ? run.value.attempt?.time : undefined
+)
 /** Die gezeigte Auswertung ist geteilt (Ticket 29): Dann ist sie nicht mehr nur lokal. */
 const sharedShown = computed(() =>
   props.item.quizShared?.some((each) => each.attemptId === run.value?.result?.attemptId && run.value.stage === 'result')
@@ -67,13 +71,9 @@ function flagMissing(ids: readonly string[]): void {
 
 <template>
   <div v-if="run && frame" class="quiz-block" data-test="block-quiz" :data-stage="run.stage">
+    <!-- Die Zeit steht über Aufgabe und Übersicht, nicht an ihrer Stelle. -->
+    <QuizTimer v-if="time" :time="time" :locked="locked" @act="act" />
     <QuizStart v-if="run.stage === 'start'" :frame="frame" :locked="locked" @act="act" />
-    <QuizTimer
-      v-if="(run.stage === 'task' || run.stage === 'review') && run.attempt?.time"
-      :time="run.attempt.time"
-      :locked="locked"
-      @act="act"
-    />
     <QuizTask
       v-else-if="run.stage === 'task' && run.attempt"
       :frame="frame"

@@ -1,10 +1,11 @@
 <script setup lang="ts">
 /**
  * Die Vorlagen unter „Komponenten“ nach Herkunft getrennt (agent-driven-interactions/13, 23; Q42, Q48): die der App,
- * dann persönliche, Projekt- und Teamvorlagen, jede mit Ziel als Wort. Eigene lassen sich entfernen. Teamdateien, die
- * die Prüfung nicht bestanden, stehen mit „Gesperrt“ und ihrem Namen da, nie mit Inhalt.
+ * dann persönliche, Projekt- und Teamvorlagen, jede mit Ziel als Wort. Eigene lassen sich entfernen; eine Teamvorlage
+ * erst nach Bestätigung, denn ihre Datei im Repository ist danach endgültig weg (B24). Teamdateien, die die Prüfung
+ * nicht bestanden, stehen mit „Gesperrt“ und ihrem Namen da, nie mit Inhalt.
  */
-import { computed } from 'vue'
+import { computed, ref } from 'vue'
 import { TEMPLATE_SCOPES, type TemplateScope } from '../../../../shared/interactions/templates'
 import { useMessages } from '../../composables/use-i18n'
 import { templateRows } from '../../interactions/template-rows'
@@ -19,6 +20,19 @@ interface Row {
   name: string
   goal: string
   own: boolean
+}
+
+/** Die Teamvorlage, deren Entfernen auf Bestätigung wartet. */
+const confirming = ref<string>()
+
+function askRemove(id: string, origin: TemplateScope): void {
+  if (origin === 'team') confirming.value = id
+  else void library.remove(id)
+}
+
+function confirmRemove(id: string): void {
+  confirming.value = undefined
+  void library.remove(id)
 }
 
 const groups = computed(() => {
@@ -46,13 +60,32 @@ const groups = computed(() => {
         <li v-for="row in group.rows" :key="row.id" :data-template="row.id">
           <span class="name">{{ row.name }}</span>
           <span class="goal">{{ row.goal }}</span>
+          <template v-if="row.own && confirming === row.id">
+            <button
+              type="button"
+              class="button danger small"
+              :disabled="library.saving"
+              data-test="template-remove-confirm"
+              @click="confirmRemove(row.id)"
+            >
+              {{ words.removeForever }}
+            </button>
+            <button
+              type="button"
+              class="button quiet small"
+              data-test="template-remove-cancel"
+              @click="confirming = undefined"
+            >
+              {{ words.cancel }}
+            </button>
+          </template>
           <button
-            v-if="row.own"
+            v-else-if="row.own"
             type="button"
             class="button quiet small"
             :disabled="library.saving"
             data-test="template-remove"
-            @click="library.remove(row.id)"
+            @click="askRemove(row.id, group.origin)"
           >
             {{ words.remove }}
           </button>

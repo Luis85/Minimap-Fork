@@ -27,7 +27,9 @@ const item: FrameItem = {
   architecture: frame.architecture!
 }
 
-function mount(revise: (input: { expected: number }) => { version: number } | { reason: 'conflict'; path: string }) {
+type Revised = { version: number } | { reason: 'conflict'; path: string }
+
+function mount(revise: (input: { expected: number }) => Revised | Promise<Revised>) {
   const api = createFakeApi()
   api.answer(explorer.existingFiles, (entries) => entries.map(() => null))
   const sent: unknown[] = []
@@ -106,6 +108,39 @@ describe('C4-Editor', () => {
     await flushPromises()
     expect(mounted.sent).toMatchObject([{ interactionId: 'i51', expected: 1, model: { title: c4.model.title } }])
     expect(get(mounted, 'c4-outcome').text()).toBe(t.adopted(2))
+    mounted.wrapper.unmount()
+  })
+
+  it('behält nach dem Übernehmen die Formulare, auch wenn die neue Fassung vor der Antwort kommt', async () => {
+    const adopted = quickFrameOf({ type: 'architecture', ...c4.model, title: 'Übernommen' })!
+    // Der Hauptprozess meldet die neue Fassung (`changed`) vor der Antwort auf die Übernahme.
+    const mounted: Mounted = mount(async () => {
+      await mounted.wrapper.setProps({ item: { ...item, version: 2, architecture: adopted.architecture! } })
+      await flushPromises()
+      return { version: 2 }
+    })
+    await open(mounted)
+    await rename(mounted, 'mini', 'Minimap-App')
+    await get(mounted, 'c4-adopt').trigger('click')
+    await flushPromises()
+    expect(get(mounted, 'c4-outcome').text()).toBe(t.adopted(2))
+    expect(mounted.wrapper.find('[data-test="c4-element-form"]').exists()).toBe(true)
+    expect(get(mounted, 'c4-proposal-base').text()).toBe(t.against(2))
+    expect(get(mounted, 'c4-proposal-status').text()).toBe(t.status.unchanged)
+    mounted.wrapper.unmount()
+  })
+
+  it('verwirft den Vorschlag ohne Übernahme und zeigt wieder die gezeigte Fassung', async () => {
+    const mounted = mount(() => ({ version: 2 }))
+    await open(mounted)
+    expect(get(mounted, 'c4-discard').attributes('disabled')).toBeDefined()
+    await rename(mounted, 'mini', 'Minimap-App')
+    await get(mounted, 'c4-discard').trigger('click')
+    await flushPromises()
+    expect(get(mounted, 'c4-proposal-status').text()).toBe(t.status.unchanged)
+    expect(mounted.wrapper.get('[data-c4-element="mini"]').text()).not.toContain('Minimap-App')
+    expect(mounted.wrapper.find('[data-test="c4-element-form"]').exists()).toBe(true)
+    expect(mounted.sent).toEqual([])
     mounted.wrapper.unmount()
   })
 

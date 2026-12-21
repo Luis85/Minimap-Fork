@@ -8,7 +8,7 @@
  */
 import type { SessionId } from '../../shared/brands'
 import { deliveryStep, type DeliveryStep, type OutstandingDelivery } from '../../shared/interactions/delivery'
-import type { InteractionReach } from '../ports/interaction-reach'
+import { NO_REACH, type InteractionReach } from '../ports/interaction-reach'
 import type { Logger } from '../ports/logger'
 
 interface DeliveryResumeParts {
@@ -47,4 +47,16 @@ export function createDeliveryResume({ deliveries, reach, log }: DeliveryResumeP
   }
 
   return { resume }
+}
+
+/**
+ * Nimmt die Zustellung bei jeder Änderung einer Umgebung wieder auf. Solange die App keine Reichweite hat
+ * (`NO_REACH`), bliebe jeder Schritt ausstehend: Dann meldet sie keinen Abonnenten an und liest nichts (I11).
+ */
+export function followDeliveries(
+  parts: DeliveryResumeParts & { onChange(listener: (environmentId: string) => void): () => void }
+): () => void {
+  if (parts.reach === NO_REACH) return () => {}
+  const { resume } = createDeliveryResume(parts)
+  return parts.onChange((environmentId) => void resume(environmentId))
 }

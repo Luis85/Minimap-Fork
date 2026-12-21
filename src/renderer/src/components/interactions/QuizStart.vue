@@ -38,7 +38,7 @@ const objectives = computed(() => props.frame.objectives?.map((objective) => obj
         <dd dir="auto" data-test="quiz-objectives">{{ objectives }}</dd>
       </template>
       <dd v-if="frame.pool" class="plain" data-test="quiz-pool">
-        {{ pool.drawn(frame.pool.draw, frame.pool.groups) }}
+        {{ pool.drawn(frame.pool.draw, frame.pool.groups, frame.pool.tasks) }}
       </dd>
       <dd v-else class="plain">{{ words.tasks(frame.tasks.length) }}</dd>
       <dd v-if="frame.timeLimit && mode === 'test'" class="plain" data-test="quiz-time-limit">

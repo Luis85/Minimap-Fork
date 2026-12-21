@@ -44,7 +44,8 @@ async function save(): Promise<void> {
     origin: origin.value,
     name: name.value.trim()
   })
-  if ('reason' in result) problem.value = result.reason
+  // Ein anderer Name mit derselben ID (I6): eigenes Wort, damit klar ist, dass ein anderer Name hilft.
+  if ('reason' in result) problem.value = 'path' in result && result.path === '/name' ? 'name_taken' : result.reason
   else saved.value = result
 }
 </script>
@@ -64,7 +65,7 @@ async function save(): Promise<void> {
     </header>
     <p v-if="saved" class="status" role="status" data-test="template-saved">{{ words.saved }}</p>
     <p v-if="problem" class="problem" role="alert" data-test="template-problem">
-      {{ t.interactions.library.notSaved }}
+      {{ problem === 'name_taken' ? words.nameTaken : words.notSaved }}
     </p>
     <TemplateCleanup v-if="preview" :preview="preview" />
     <template v-if="preview && !preview.blocked && !saved">

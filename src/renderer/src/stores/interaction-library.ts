@@ -56,7 +56,7 @@ export const useInteractionLibraryStore = defineStore('interaction-library', () 
     version: number
     origin: UserTemplateScope
     name: string
-  }): Promise<{ id: string; version: number } | { reason: string }> {
+  }): Promise<{ id: string; version: number } | { reason: string; path?: string | undefined }> {
     if (saving.value) return { reason: 'conflict' }
     saving.value = true
     try {
