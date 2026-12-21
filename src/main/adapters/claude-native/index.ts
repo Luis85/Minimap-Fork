@@ -22,10 +22,11 @@ import { checkAccess } from './access'
 import { readOutput } from './output'
 import { quotaReports } from '../provider-quota'
 import { decisions } from './decisions'
-import { capabilities, printCall, promptText, startPrint } from './request'
+import { capabilities, claudeInput, printCall, startPrint } from './request'
 import { projectSkills, type SkillFiles } from './project-skills'
 import type { SessionAgentApi, SessionServerCommand } from '../../../shared/agent-api/session-server'
 import type { CliCalls } from '../../ports/agent-cli'
+import type { ComposedInput } from '../../../shared/prompts/compose'
 
 const id = v.parse(providerId, 'claude')
 type Emit = (event: NativeEvent) => void
@@ -97,7 +98,7 @@ async function run(
   calls: CliCalls,
   session: Session,
   active: NonNullable<Session['active']>,
-  stdin: string,
+  stdin: ComposedInput,
   accept: () => void,
   quota: (data: unknown) => void,
   owners?: CheckoutOwners
@@ -225,7 +226,7 @@ export function nativeClaudeProvider(
     calls: CliCalls,
     session: Session,
     input: NativeStart,
-    stdin: string,
+    stdin: ComposedInput,
     safe: boolean
   ): Promise<Result> {
     const { runId, sessionId } = input
@@ -293,7 +294,7 @@ export function nativeClaudeProvider(
     session.pending = true
     try {
       const skills = await session.skills.resolve(input.references)
-      const stdin = skills && promptText(input, skills)
+      const stdin = skills && claudeInput(input, skills)
       if (!stdin) return { reason: 'unsupported' }
       const safe = safeMode()
       const result = await authorize(session, input, safe)

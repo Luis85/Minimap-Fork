@@ -1,11 +1,12 @@
 /**
- * Aufzeichnung des heutigen Texts (cli-aufrufe/14): Claude-Chat nativ, die Zeile für stdin aus `promptText`
- * (`adapters/claude-native/request.ts`). Aufgezeichnet als JSON; der Test prüft zusätzlich, dass die Zeile genau die
- * kompakte Form dieses Werts mit Zeilenende ist, damit die Aufzeichnung die Bytes des Drahts festhält.
+ * Aufzeichnung des heutigen Texts (cli-aufrufe/14): Claude-Chat nativ, die Zeile für stdin aus `claudeInput`
+ * (`adapters/claude-native/request.ts`, seit cli-aufrufe/16 über den Kodierer `claude`). Aufgezeichnet als JSON; der
+ * Test prüft zusätzlich, dass die Zeile genau die kompakte Form dieses Werts mit Zeilenende ist, damit die Aufzeichnung
+ * die Bytes des Drahts festhält. Der Chat hat keinen Text aus dem Katalog, darum nur `.en`: Die Sprache ändert nichts.
  */
 import { it, expect } from 'vitest'
 import { parse } from 'valibot'
-import { promptText } from '@src/main/adapters/claude-native/request'
+import { claudeInput } from '@src/main/adapters/claude-native/request'
 import { nativeStart } from '@src/shared/sessions/native-provider'
 import { expectGolden } from '@tests/unit/shared/prompts/golden'
 
@@ -13,12 +14,13 @@ const sessionId = '8205d849-41ed-46ae-b51c-d64d21359215'
 const config = { cwd: '/projekt', model: 'default', effort: null, profile: 'read-only' }
 
 function line(patch: object) {
-  const text = promptText(
+  const composed = claudeInput(
     parse(nativeStart, { sessionId, runId: 'lauf', config, references: [], ...patch }),
     new Map([['review', '# Review\nPrüfe jede Änderung gegen das Ticket.']])
   )
-  expect(text).toBeDefined()
-  const value: unknown = JSON.parse(text!)
+  expect(composed?.kind).toBe('stream-json')
+  const text = composed!.value
+  const value: unknown = JSON.parse(text)
   expect(JSON.stringify(value) + '\n').toBe(text)
   return value
 }
