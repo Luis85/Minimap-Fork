@@ -50,15 +50,11 @@ const claudeCode = v.variant('state', [
   v.object({ state: v.literal('unavailable') })
 ])
 
-const monitorObservation = v.strictObject({
-  ...observationSchema.entries,
-  instance: v.exactOptional(v.pipe(v.number(), v.integer(), v.minValue(1)))
-})
-
 const snapshot = schemaOf<MonitorSnapshot>()(
   v.object({
     terminals: v.array(terminal),
-    observations: v.exactOptional(v.pipe(v.array(monitorObservation), v.maxLength(3))),
+    instance: v.exactOptional(v.pipe(v.number(), v.integer(), v.minValue(1))),
+    observations: v.exactOptional(v.pipe(v.array(observationSchema), v.maxLength(3))),
     claudeCode,
     memory: v.exactOptional(v.object({ totalBytes: amount, usedBytes: amount })),
     app: v.array(

@@ -27,16 +27,13 @@ export function useSystemMonitor(hidden: () => boolean): SystemMonitorFeed {
   const snapshot = shallowRef<MonitorSnapshot>()
   const history = shallowRef<MonitorHistory>(new Map())
   const traces = shallowRef<TraceHistory>({ ticks: [], dropped: 0 })
-  let instance: number | undefined
   let watching = false
   let mounted = false
 
   const stop = api.monitor.onSnapshot((next) => {
     if (!watching) return
     const now = Date.now()
-    // Bei einer Messlücke ist die zuletzt bekannte Quelle nur innerhalb desselben Abos gültig.
-    instance = next.observations?.[0]?.instance ?? instance
-    traces.value = appendTrace(traces.value, next.observations, now, instance)
+    traces.value = appendTrace(traces.value, next.observations, now, next.instance)
     snapshot.value = next
     // Dazu die Zeile „Claude Code“ (systemmonitor/03) unter einem eigenen Schlüssel.
     history.value = appendHistory(history.value, [...monitorProcesses(next), ...claudeCodeSample(next)], now)
@@ -48,10 +45,7 @@ export function useSystemMonitor(hidden: () => boolean): SystemMonitorFeed {
     if (visible === watching) return
     watching = visible
     if (visible) void api.monitor.watch().catch((error: unknown) => reportError('Systemmonitor abonnieren', error))
-    else {
-      instance = undefined
-      api.monitor.unwatch()
-    }
+    else api.monitor.unwatch()
   }
 
   onMounted(() => {

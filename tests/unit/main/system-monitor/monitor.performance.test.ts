@@ -80,6 +80,7 @@ describe('Leistungsvertrag: Messungen des Systemmonitors', () => {
     await vi.advanceTimersByTimeAsync(0)
     expect(metrics.measured).toBe(1)
     expect(page.send).toHaveBeenCalledWith(monitor.snapshot.channel, {
+      instance: 1,
       observations: [
         expect.objectContaining({ operation: 'measure', spanId: 1, outcome: 'ok' }),
         expect.objectContaining({ operation: 'processTrees', parentSpanId: 1, outcome: 'ok' }),
@@ -106,6 +107,7 @@ describe('Leistungsvertrag: Messungen des Systemmonitors', () => {
       systemMonitor.watch(page)
       await vi.advanceTimersByTimeAsync(0)
       expect(page.send).toHaveBeenCalledWith(monitor.snapshot.channel, {
+        instance: 1,
         app: metrics.processes,
         memory: metrics.memory,
         terminals: [],
@@ -182,7 +184,8 @@ describe('Leistungsvertrag: Messungen des Systemmonitors', () => {
     expect(metrics.measured).toBe(3)
     const snapshot = (instance: number) =>
       expect.objectContaining({
-        observations: expect.arrayContaining([expect.objectContaining({ instance, operation: 'measure' })])
+        instance,
+        observations: expect.arrayContaining([expect.objectContaining({ operation: 'measure' })])
       })
     expect(first.send).toHaveBeenCalledWith(monitor.snapshot.channel, snapshot(1))
     for (const tick of [1, 2]) expect(second.send).toHaveBeenNthCalledWith(tick, monitor.snapshot.channel, snapshot(2))

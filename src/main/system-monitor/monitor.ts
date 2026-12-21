@@ -81,9 +81,7 @@ export function createSystemMonitor(parts: SystemMonitorParts) {
       same: () => false,
       async apply(snapshot, live) {
         if (live() && snapshot !== NOT_SHOWN && registry.pageShown(page.pageId)) {
-          if (snapshot.observations)
-            snapshot.observations = snapshot.observations.map((step) => ({ ...step, instance }))
-          publish(page, monitor.snapshot, snapshot)
+          publish(page, monitor.snapshot, { ...snapshot, instance })
         }
         return true
       },

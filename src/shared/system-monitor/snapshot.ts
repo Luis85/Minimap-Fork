@@ -81,8 +81,9 @@ export interface SystemMemory {
 
 /** Ein Stand des Monitors, alle 2 s neu, solange eine Seite ihn zeigt. */
 export interface MonitorSnapshot {
-  /** Die Instanz kennzeichnet das Abo im Hauptprozess. Ohne Spur fehlt auch diese Kennung. */
-  observations?: (Observation & { instance?: number })[]
+  /** Die Instanz kennzeichnet das Abo im Hauptprozess, auch bei einer Messlücke. */
+  instance?: number
+  observations?: Observation[]
   app: AppProcess[]
   /** Fehlt, wenn das System ihn nicht nennt; die Seite zeigt dann „nicht verfügbar“. */
   memory?: SystemMemory

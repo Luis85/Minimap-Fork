@@ -90,7 +90,6 @@ describe('Seite „Systemmonitor“ (systemmonitor/01)', () => {
       async function send(instance: number, traceId: string) {
         const base = {
           source: 'system-monitor',
-          instance,
           traceId,
           timestamp: 1000,
           durationMs: 0,
@@ -98,6 +97,7 @@ describe('Seite „Systemmonitor“ (systemmonitor/01)', () => {
           outcome: 'ok'
         } as const
         api.emit('monitor.snapshot', {
+          instance,
           app: [],
           terminals: [],
           claudeCode: none,
@@ -108,9 +108,12 @@ describe('Seite „Systemmonitor“ (systemmonitor/01)', () => {
         })
         await flushPromises()
       }
+      api.emit('monitor.snapshot', { instance: 1, app: [], terminals: [], claudeCode: none })
+      await flushPromises()
       await send(1, first)
       const history = wrapper.get('details.trace-history')
       await history.get('select[name=source]').setValue('1')
+      expect(cellsOf(history.get('tbody tr')).slice(1)).toEqual(['2', '0', '1', '1', '0 ms'])
       await history.get('select[name=period]').setValue('10')
       await history.get('select[name=result]').setValue('unavailable')
       await history.get('select[name=trace]').setValue(first)

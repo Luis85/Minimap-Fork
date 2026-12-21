@@ -73,6 +73,7 @@ describe('Systemmonitor: Terminals (systemmonitor/02)', () => {
     systemMonitor.watch(page)
     await vi.advanceTimersByTimeAsync(0)
     expect(page.send).toHaveBeenCalledWith(monitor.snapshot.channel, {
+      instance: 1,
       observations: expect.any(Array),
       app: [],
       terminals: [

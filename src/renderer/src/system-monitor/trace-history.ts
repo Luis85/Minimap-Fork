@@ -25,7 +25,7 @@ export function appendTrace(
   history: TraceHistory,
   observations: MonitorSnapshot['observations'],
   at: number,
-  instance = observations?.[0]?.instance
+  instance?: number
 ): TraceHistory {
   const ticks = [{ at, steps: observations ?? [], instance }, ...history.ticks].filter((tick) => at - tick.at <= 60_000)
   return { ticks: ticks.slice(0, 31), dropped: history.dropped + ticks.slice(31).flatMap((tick) => tick.steps).length }
@@ -50,7 +50,9 @@ export function traceView(history: TraceHistory, filter: Filter) {
   const now = history.ticks[0]?.at ?? 0
   const period = history.ticks.filter((tick) => now - tick.at <= filter.seconds * 1000)
   const ticks = period.filter((tick) => !filter.source || tick.instance === filter.source)
-  const steps = ticks.flatMap((tick) => tick.steps).filter((step) => !filter.result || step.outcome === filter.result)
+  const steps = ticks
+    .flatMap((tick) => tick.steps.map((step) => ({ ...step, instance: tick.instance })))
+    .filter((step) => !filter.result || step.outcome === filter.result)
   const stats = operations.map((operation) => aggregate(operation, steps, filter.result ? 0 : ticks.length))
   const missing = period.reduce((total, tick) => total + operations.length - tick.steps.length, 0)
   const traces = [...new Map(steps.map((step) => [step.traceId, step])).values()]
