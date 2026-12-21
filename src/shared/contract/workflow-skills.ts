@@ -87,7 +87,8 @@ const skillHint = schemaOf<SkillHint>()(
       workflowId: v.exactOptional(v.string())
     }),
     v.object({ reason: v.literal('setting-dropped'), elementId: v.string(), setting: v.picklist(['model', 'effort']) }),
-    v.object({ reason: v.literal('loop-without-limit'), flowId: v.string() })
+    v.object({ reason: v.literal('loop-without-limit'), flowId: v.string() }),
+    v.object({ reason: v.literal('placeholder-command'), elementId: v.string(), command: v.string() })
   ])
 )
 
