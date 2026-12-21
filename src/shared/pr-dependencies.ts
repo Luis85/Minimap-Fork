@@ -16,22 +16,33 @@ interface Node {
   github: { number: number } | null
 }
 
+type Index = Map<string, Node | null>
+function register(table: Index, key: string, item: Node) {
+  table.set(key, table.has(key) ? null : item)
+}
+function graph(items: readonly Node[]) {
+  const branches: Index = new Map()
+  const refs: Index = new Map()
+  for (const item of items) {
+    if (item.branch) register(branches, item.branch, item)
+    register(refs, item.id, item)
+    if (item.github) register(refs, '#' + item.github.number, item)
+  }
+  return (item: Node) => {
+    const parents = item.blockers.map((ref) => refs.get(ref))
+    if (item.base) parents.push(branches.get(item.base))
+    return parents
+  }
+}
+
 /** Nur der vom bearbeiteten PR erreichbare Teil zählt. Externe Blocker ohne lokale Zuordnung sind zulässig. */
 export function validDependencies(pr: Node, items: readonly Node[], request: PrDependency): boolean {
   if (request.op === 'retarget' && !isSafeRefName(request.base)) return false
-  const byBranch = new Map<string, Node | null>()
-  const byRef = new Map<string, Node | null>()
-  for (const item of items) {
-    if (item.branch) byBranch.set(item.branch, byBranch.has(item.branch) ? null : item)
-    byRef.set(item.id, byRef.has(item.id) ? null : item)
-    if (item.github) {
-      const number = '#' + item.github.number
-      byRef.set(number, byRef.has(number) ? null : item)
-    }
-  }
-  if (byRef.get(pr.id) === null) return false
   const changed = request.op === 'retarget' ? { ...pr, base: request.base } : { ...pr, blockers: request.refs }
-  const pending: [Node, boolean][] = [[changed, false]]
+  return acyclic(changed, graph(items))
+}
+function acyclic(start: Node, parents: ReturnType<typeof graph>) {
+  const pending: [Node, boolean][] = [[start, false]]
   const active = new Set<string>()
   const done = new Set<string>()
   while (pending.length) {
@@ -45,9 +56,7 @@ export function validDependencies(pr: Node, items: readonly Node[], request: PrD
     if (done.has(item.id)) continue
     active.add(item.id)
     pending.push([item, true])
-    const next = item.blockers.map((ref) => byRef.get(ref))
-    if (item.base) next.push(byBranch.get(item.base))
-    for (const dependency of next) {
+    for (const dependency of parents(item)) {
       if (dependency === null) return false
       if (dependency) pending.push([dependency, false])
     }
