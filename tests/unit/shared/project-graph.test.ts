@@ -36,10 +36,7 @@ function source(): Parameters<typeof projectGraph>[0] {
     ],
     runs: [],
     prs: {
-      revision: 1,
-      login: null,
       syncedAt: 11,
-      invalid: 0,
       items: [
         v.parse(pullRequestSchema, {
           id: 'a',
@@ -102,4 +99,34 @@ it('faltet Erledigtes und blendet eine beendete Session erst nach 30 Tagen aus',
   expect(projectGraph({ ...old, days: 0 }).nodes.map((n) => n.id)).toEqual(
     expect.arrayContaining(['session:d', 'alpha/02', 'idea:ideen/02'])
   )
+})
+
+it('trennt nicht zugeordnete Sessions von uneindeutigen IDs und unbekannten Zuständen', () => {
+  const input = source()
+  const tree = input.worktrees[0]!
+  const result = projectGraph({
+    ...input,
+    sessions: [session({ id: 'c' }), session({ id: 'c' }), session({ id: 'frei', status: 'free' })],
+    worktrees: [{ ...tree, branch: null, state: null, owner: { kind: 'feature', feature: 'alpha' } }]
+  })
+  expect(result.nodes.some((row) => row.id === 'session:c')).toBe(false)
+  expect(result.nodes.find((row) => row.id === 'session:frei')).toMatchObject({ ticket: 'group:unassigned' })
+  expect(result.nodes.find((row) => row.id === 'worktree:/tree')).toMatchObject({ state: 'unknown' })
+  expect(result.edges).toContainEqual({ from: 'feature:alpha', to: 'worktree:/tree', source: 'branch' })
+})
+it('markiert lokale PR-Daten ohne Abfragezeit als unbestätigt', () => {
+  const input = source()
+  const pr = input.prs!.items[0]!
+  const result = projectGraph({
+    ...input,
+    prs: {
+      syncedAt: null,
+      items: [
+        { ...pr, closed: true, worktree: '/tree' },
+        { ...pr, id: 'b', merged: true }
+      ]
+    }
+  })
+  expect(result.nodes.find((n) => n.id === 'pr:a')).toMatchObject({ state: 'closed', stale: true })
+  expect(result.nodes.find((n) => n.id === 'pr:b')).toMatchObject({ state: 'merged' })
 })

@@ -15,7 +15,7 @@ interface Sources {
   sessions: readonly Session[]
   worktrees: readonly WorktreeView[]
   runs: readonly AutopilotRunView[]
-  prs?: PrSnapshot | undefined
+  prs?: Pick<PrSnapshot, 'items' | 'syncedAt'> | undefined
   forkOf: (id: string) => string | undefined
   unassigned: string
   days: number
@@ -99,6 +99,9 @@ function ideaNodes(
       addEdge(edges, 'idea:' + key, id, 'ideas')
     }
   }
+  return appendIdeas(ideas, days, nodes, linked)
+}
+function appendIdeas(ideas: ProjectIdea[], days: number, nodes: MapNode[], linked: Map<string, boolean[]>) {
   const states = { offen: 'open', verfolgt: 'pursued', umgesetzt: 'done', verworfen: 'dropped' } as const
   let dropped = 0
   for (const idea of ideas) {
@@ -173,14 +176,18 @@ function visibleSessions({ sessions, days, now }: Sources) {
     (s) => ids.get(s.id) === 1 && (!days || s.status !== 'ended' || s.lastActivity >= now - days * 86_400_000)
   )
 }
+function automaticTickets(runs: Sources['runs'], paths: Map<string, string>) {
+  const result = new Map<string, string>()
+  for (const run of runs) {
+    const ticket = paths.get(run.ticket)
+    if (ticket && run.sessionId) result.set(run.sessionId, ticket)
+  }
+  return result
+}
 function sessionNodes(input: Sources, board: ReturnType<typeof boardNodes>, nodes: MapNode[], edges: Edges) {
   const visible = visibleSessions(input)
   const known = new Set<string>(visible.map((s) => s.id))
-  const automatic = new Map<string, string>()
-  for (const run of input.runs) {
-    const match = board.paths.get(run.ticket)
-    if (match && run.sessionId) automatic.set(run.sessionId, match)
-  }
+  const automatic = automaticTickets(input.runs, board.paths)
   const rows = new Map<string, SessionNode>()
   const paths = new Map<string, string[]>()
   for (const s of visible) {
@@ -232,17 +239,7 @@ function treeNodes(input: Sources, paths: Map<string, string[]>, nodes: MapNode[
     const id = 'worktree:' + tree.path
     if (tree.branch) branches.set(tree.branch, id)
     const attached = paths.get(tree.path) ?? []
-    const state = tree.state
-    const row: WorktreeNode = {
-      stage: 'worktree',
-      id,
-      path: tree.path,
-      title: tree.branch ?? worktreeName(tree.path),
-      session: attached[0] ?? '',
-      state: state?.kind ?? 'unknown',
-      ahead: state && 'commits' in state ? state.commits : undefined
-    }
-    nodes.push(row)
+    nodes.push(treeRow(tree, id, attached))
     for (const s of attached) addEdge(edges, s, id, 'worktree')
     const owner = tree.owner
     if (owner.kind === 'ticket') addEdge(edges, owner.feature + '/' + owner.number, id, 'branch')
@@ -250,13 +247,35 @@ function treeNodes(input: Sources, paths: Map<string, string[]>, nodes: MapNode[
   }
   return branches
 }
+function treeRow(tree: WorktreeView, id: string, attached: string[]): WorktreeNode {
+  const state = tree.state
+  return {
+    stage: 'worktree',
+    id,
+    path: tree.path,
+    title: tree.branch ?? worktreeName(tree.path),
+    session: attached[0] ?? '',
+    state: state?.kind ?? 'unknown',
+    ahead: state && 'commits' in state ? state.commits : undefined
+  }
+}
 
+function prState(pr: PrSnapshot['items'][number]) {
+  if (pr.merged) return 'merged'
+  if (pr.closed) return 'closed'
+  return 'open'
+}
+function pullRequestTree(pr: PrSnapshot['items'][number], branches: Map<string, string>) {
+  if (pr.worktree) return 'worktree:' + pr.worktree
+  return pr.branch ? (branches.get(pr.branch) ?? '') : ''
+}
 function requests(input: Sources, branches: Map<string, string>, nodes: MapNode[], edges: Edges) {
   const snapshot = input.prs
   if (!snapshot) return
+  const asOf = snapshot.syncedAt === null ? '' : new Date(snapshot.syncedAt).toISOString()
   for (const pr of snapshot.items) {
     const id = 'pr:' + pr.id
-    const worktree = pr.worktree ? 'worktree:' + pr.worktree : (branches.get(pr.branch ?? '') ?? '')
+    const worktree = pullRequestTree(pr, branches)
     nodes.push({
       stage: 'pr',
       id,
@@ -264,9 +283,9 @@ function requests(input: Sources, branches: Map<string, string>, nodes: MapNode[
       title: pr.title,
       number: pr.github?.number ?? 0,
       worktree,
-      state: pr.merged ? 'merged' : pr.closed ? 'closed' : 'open',
-      asOf: snapshot.syncedAt ? new Date(snapshot.syncedAt).toISOString() : '',
-      stale: !snapshot.syncedAt
+      state: prState(pr),
+      asOf,
+      stale: snapshot.syncedAt === null
     })
     if (worktree) addEdge(edges, worktree, id, pr.worktree ? 'worktree' : 'branch')
     for (const session of pr.sessions ?? []) addEdge(edges, sessionId(session), id, 'sessions')

@@ -2,7 +2,7 @@ import type { AbsolutePath } from '../../../shared/brands'
 import { projectMap } from '../../../shared/contract/project-map'
 import { projectGraph } from '../../../shared/project-graph'
 import { messages } from '../../../shared/i18n/current'
-import { createPullRequests, type PrParts } from '../../pull-requests'
+import { projectPullRequests, type PrParts } from '../../pull-requests'
 import { readProjectIdeas, workflowConfigOf, type Board } from '../../workflow'
 import type { Sessions, NativeSessions } from '../../sessions'
 import type { Autopilot } from '../../autopilot'
@@ -17,11 +17,11 @@ import type { LocalEvents } from '../../page/local-events'
 import type { AppRouter } from '../sender'
 import type { Git } from '../../ports/git'
 
-type Parts = PrParts & {
+type Parts = Pick<PrParts, 'files' | 'git'> & {
   board: Pick<Board, 'read'> & { watch: Pick<Board['watch'], 'onSnapshot'> }
   boardConfig: BoardConfig
   costProfile: Pick<CostProfile, 'readBook'>
-  list: Pick<Sessions, 'environmentSessions' | 'onListed'>
+  list: Pick<Sessions, 'environmentList' | 'onListed'>
   nativeSessions: Pick<NativeSessions, 'overview'>
   worktrees: Pick<Git['worktrees'], 'viewsOf' | 'onViewsChanged'>
   autopilot: Pick<Autopilot, 'stateOf'>
@@ -30,25 +30,26 @@ type Parts = PrParts & {
   scopes: { scopeOf: ScopeOf }
 }
 
-async function read(parts: Parts, root: AbsolutePath, days: number) {
+type Running = (id: string) => boolean
+async function read(parts: Parts, running: Running, root: AbsolutePath, days: number) {
   const config = await workflowConfigOf(parts, root)
   // Keine Einzelabfragen je Session. PR-Liste und Kostenbuch werden nur lokal gelesen.
-  const [board, ideas, terminal, prs] = await Promise.all([
+  const [board, ideas, items] = await Promise.all([
     parts.board.read(root, config.root),
     readProjectIdeas(parts.files, root, config.root),
-    parts.list.environmentSessions(root),
-    createPullRequests(parts).list(root)
+    running('pull-requests') ? projectPullRequests(parts.files, root, parts.git).catch(() => []) : []
   ])
+  const terminal = await parts.list.environmentList(root)
   const native = parts.nativeSessions.overview.list(root)
   const book = parts.costProfile.readBook(root)
   return projectGraph({
     board,
     config,
     ideas: ideas.ideas,
-    sessions: [...terminal, ...native.sessions],
+    sessions: [...(terminal.unavailable ? [] : terminal.sessions), ...(native.unavailable ? [] : native.sessions)],
     worktrees: parts.worktrees.viewsOf(root),
     runs: parts.autopilot.stateOf(root).runs,
-    prs: 'value' in prs ? prs.value : undefined,
+    prs: running('pull-requests') ? { items, syncedAt: null } : undefined,
     days,
     now: Date.now(),
     unassigned: messages().costs.groups.noTicket,
@@ -58,9 +59,9 @@ async function read(parts: Parts, root: AbsolutePath, days: number) {
 
 const unavailable = { reason: 'unavailable' } as const
 const absent = { reason: 'no-environment' } as const
-function view(parts: Parts, page: Connection) {
+function view(parts: Parts, page: Connection, plugins: Running) {
   const current = () => parts.registry.environmentOf(page)?.path
-  let listeners: Disposable[] = []
+  const listeners: Disposable[] = []
   let generation = 0
   let timer: ReturnType<typeof setTimeout> | undefined
   function dispose() {
@@ -91,7 +92,7 @@ function view(parts: Parts, page: Connection) {
       running = true
       pending = false
       try {
-        const snapshot = await read(parts, root, days)
+        const snapshot = await read(parts, plugins, root, days)
         if (!live()) return absent
         if (update) publish(page, projectMap.snapshot, snapshot)
         return snapshot
@@ -109,7 +110,7 @@ function view(parts: Parts, page: Connection) {
       parts.worktrees.onViewsChanged(refresh)
     )
     const stop = parts.localEvents?.every(({ name, payload }) => {
-      if (!/^(ticket|files|worktree|session|autopilot|pull-request)\./.test(name)) return
+      if (!/^(ticket|files|worktree|session|autopilot|pull-request|extension)\./.test(name)) return
       if (
         payload &&
         typeof payload === 'object' &&
@@ -126,13 +127,13 @@ function view(parts: Parts, page: Connection) {
   return { dispose, show }
 }
 
-export function routeProjectMap(router: AppRouter, parts: Parts) {
+export function routeProjectMap(router: AppRouter, parts: Parts, running: Running) {
   const views = new WindowPart<ReturnType<typeof view>>()
   const routes = router.area(projectMap, {
     show: ({ days }, page) => {
       const scope = parts.scopes.scopeOf(page)
       if (!scope.alive || !views.alive) return absent
-      return views.of(scope, () => view(parts, page)).show(days)
+      return views.of(scope, () => view(parts, page, running)).show(days)
     },
     hide: (_, page) => views.find(parts.scopes.scopeOf(page))?.dispose()
   })
