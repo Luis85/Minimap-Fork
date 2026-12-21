@@ -67,6 +67,8 @@ const open = computed(() => props.item.state === 'pending')
 const problem = computed(() => store.problems[props.item.interactionId])
 /** Der Gast liegt in einem anderen Fenster: Dort öffnete jemand dieselbe Frage. */
 const elsewhere = computed(() => problem.value === 'unauthorized' || props.item.shownHere === false)
+/** Eine hängende Seite endet auch nach Antwort oder Veröffentlichung (Ticket 09/2). */
+const stoppable = computed(() => !open.value && Boolean(tabId.value) && !elsewhere.value)
 /** Lädt: Der Gast öffnet noch, oder sein Dokument ist nicht fertig; solange bleibt seine Ansicht weg. */
 const loading = computed(
   () => !local.value && (tabId.value === undefined || (tabId.value !== false && props.item.guestReady === false))
@@ -291,8 +293,7 @@ function mainShortcut(event: KeyboardEvent): void {
         </button>
       </div>
       <p v-else-if="shownInFrame(item)" class="notice">{{ t.interactions.sent }}</p>
-      <!-- Eine hängende Seite endet auch nach Antwort oder Veröffentlichung (Ticket 09/2). -->
-      <div v-if="!open && tabId && !elsewhere" class="actions">
+      <div v-if="stoppable" class="actions">
         <button type="button" class="button quiet" data-test="stop-page" @click="store.stopGuest(item.interactionId)">
           {{ t.interactions.stopPage }}
         </button>

@@ -50,13 +50,8 @@ export function createGuestCopies(
         if (file.kind === 'image') shared[file.id] = { kind: 'image', path: file.path, url: grantedFileUrl(file.id) }
         else if (file.kind && isTextCopy(file)) {
           const read = await copies.read(provided.root, file.id, TEXT_COPY_BYTES)
-          if ('reason' in read && read.reason === 'missing') continue
-          const text = 'reason' in read ? undefined : textOf(read)
-          const unavailable: CopyUnavailable = 'reason' in read ? 'too-large' : 'not-text'
-          shared[file.id] =
-            text === undefined
-              ? { kind: file.kind, path: file.path, unavailable }
-              : { kind: file.kind, path: file.path, text }
+          const part = textPartOf(read)
+          if (part) shared[file.id] = { kind: file.kind, path: file.path, ...part }
         }
       }
       own.set(instance, { root: provided.root, types })
@@ -71,4 +66,13 @@ export function createGuestCopies(
       void copies.drop(instance)
     }
   }
+}
+
+/** Der Text einer gelesenen Kopie oder warum es keinen gibt; eine fehlende Datei entfällt ganz (Review B34). */
+function textPartOf(
+  read: Awaited<ReturnType<InteractionFileCopies['read']>>
+): { text: string } | { unavailable: CopyUnavailable } | undefined {
+  if ('reason' in read) return read.reason === 'missing' ? undefined : { unavailable: 'too-large' }
+  const text = textOf(read)
+  return text === undefined ? { unavailable: 'not-text' } : { text }
 }
