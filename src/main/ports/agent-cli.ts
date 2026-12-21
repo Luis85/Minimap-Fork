@@ -2,11 +2,36 @@
  * Naht „Agenten-CLI“ (cli-aufrufe/02, ADR 0045): startet einen fertigen Aufruf aus dem Startdienst
  * (`src/main/cli-calls/`). Umgesetzt in `adapters/platform/agent-cli.ts` über `ClaudeProcess`: Pipes mit der Allowlist
  * über `printClaude`, einmal ausgeführt mit der Umgebung der Plattform über `runClaude`, der Befehl für die PTY über
- * `claudeTerminal` (cli-aufrufe/03). Das Programm sucht bisher die Plattform; die Programmsuche folgt mit cli-aufrufe/07.
+ * `claudeTerminal` (cli-aufrufe/03). Das Programm finden `AgentPrograms` (Adapter) und `ProgramLookup` im Startdienst
+ * (cli-aufrufe/07): ein Pfad je Anbieter, gewählt oder automatisch.
  */
 import type { Refused } from '../../shared/file-problem'
+import type { ProgramProvider } from '../../shared/cli-calls/overrides'
 import type { CallPlan, CallRequest, CliCallReason } from '../../shared/cli-calls/types'
 import type { ClaudePrintOptions, ClaudePrintResult, ShellResult, TerminalCommand } from './claude-cli'
+
+/**
+ * Ein gefundenes Programm. `shell`: `claude` ist in der Login-Shell kein Programm, sondern etwa ein Alias oder eine
+ * Funktion (ADR 0007); dann startet die Plattform über die Shell, und `file` ist nur der Name.
+ */
+export interface FoundProgram {
+  file: string
+  shell?: string
+}
+
+/** Die Programmsuche je Anbieter (cli-aufrufe/07), umgesetzt in `adapters/agent-programs/`. */
+export interface AgentPrograms {
+  /**
+   * Ohne `chosen` sucht sie automatisch, jedes Mal neu (Start der App, „Erneut prüfen“): Claude über die Plattform
+   * (Login-Shell, `claude.exe` vor `.cmd`), Codex und `agy` in ihren Ordnern. Mit `chosen` nimmt sie den gewählten Pfad,
+   * wenn es ihn als Datei gibt; die Plattform startet Claude danach mit ihm.
+   */
+  find(provider: ProgramProvider, chosen?: string): Promise<FoundProgram | undefined>
+  /** Die Ausgabe von `--version` aus der Probe des Katalogs; `undefined`, wenn das Programm nicht lief. */
+  version(provider: ProgramProvider, file: string): Promise<string | undefined>
+  /** Der Stand der Datei, damit eine Prüfung nur nach einer Änderung neu läuft; `undefined`: keine Datei. */
+  identity(file: string): Promise<string | undefined>
+}
 
 /** Wie ein Aufruf über Pipes läuft; Eingabe und Variablen kommen aus dem Aufruf. */
 export type AgentCliOptions = Omit<ClaudePrintOptions, 'stdin' | 'env'>

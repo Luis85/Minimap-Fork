@@ -1,0 +1,148 @@
+/**
+ * Die eine Programmsuche je Anbieter (cli-aufrufe/07, ADR 0045): ein gewählter Pfad aus `userData/cli-calls.json`
+ * überspringt die Suche und gilt nur mit passender Version (`programVersion`), sonst sucht der Port automatisch.
+ * „Zurücksetzen“ nimmt den Pfad weg. Den Pfad liefert nur der Dateidialog des Fensters; die Seite nennt nie einen.
+ *
+ * Gelesen wird erst, wenn jemand fragt, und dann einmal, wie die Prompttexte (`prompts/index.ts`). Ist die Datei kaputt,
+ * von einer neueren Fassung oder ein Eintrag ungültig, sucht der Anbieter automatisch, und das Protokoll sagt es als
+ * `cli-calls.invalid`, ohne Pfad. Die Version prüft der Port einmal je Stand der Datei: Die Statusabfrage von Claude
+ * fragt alle zwei Sekunden.
+ *
+ * Migration: Der Pfad der Codex-Terminals (`file` in `provider-settings.json`) wird beim ersten Lesen
+ * `programs.codex`; erst wenn das geschrieben ist, fällt der alte Schlüssel weg. Lässt sich `cli-calls.json` nicht
+ * schreiben (neuere Fassung), wirkt der alte Pfad weiter.
+ */
+import * as v from 'valibot'
+import {
+  programVersion,
+  readCliCallFile,
+  withProgram,
+  type ChosenPrograms,
+  type ProgramProvider
+} from '../../shared/cli-calls/overrides'
+import type { Refused } from '../../shared/file-problem'
+import { executableFile } from '../../shared/provider-settings'
+import type { AgentPrograms, FoundProgram } from '../ports/agent-cli'
+import { APP_FILES, type AppData } from '../ports/app-data'
+import type { Logger } from '../ports/logger'
+
+type ProgramReason = 'program-missing' | 'program-incompatible'
+export type Located = FoundProgram | Refused<ProgramReason>
+type Saved = { saved: true } | Refused<'unsaved'>
+
+const missing = { reason: 'program-missing' } as const
+const incompatible = { reason: 'program-incompatible' } as const
+const unsaved = { reason: 'unsaved' } as const
+
+export function createProgramLookup({
+  appData,
+  programs,
+  log
+}: {
+  appData: Pick<AppData, 'readChecked' | 'update' | 'setKey'>
+  programs: AgentPrograms
+  log: Pick<Logger, 'info' | 'warn'>
+}) {
+  let chosen: ChosenPrograms | undefined
+  /** Geprüfte Stände je Anbieter und Datei: passend oder nicht. */
+  const checked = new Map<string, boolean>()
+
+  /** Der Pfad der Codex-Terminals aus der Zeit vor `cli-calls.json`. */
+  function legacyCodex(): string | undefined {
+    const stored = appData.readChecked(APP_FILES.providerSettings)
+    const file = stored.ok ? stored.value?.['file'] : undefined
+    return v.is(executableFile, file) ? file : undefined
+  }
+
+  function write(change: (content: unknown) => Record<string, unknown>): boolean {
+    let written = false
+    try {
+      appData.update(APP_FILES.cliCalls, (content) => {
+        written = true
+        return change(content)
+      })
+    } catch {
+      written = false
+    }
+    chosen = undefined
+    return written
+  }
+
+  /** Zieht den alten Pfad um; bleibt er stehen, gilt er weiter. */
+  function migrated(programs: ChosenPrograms): ChosenPrograms {
+    const legacy = legacyCodex()
+    if (!legacy) return programs
+    if (!programs.codex && !write((content) => withProgram(content, 'codex', legacy)))
+      return { ...programs, codex: legacy }
+    appData.setKey(APP_FILES.providerSettings, 'file', undefined)
+    return programs.codex ? programs : { ...programs, codex: legacy }
+  }
+
+  function load(): ChosenPrograms {
+    const stored = appData.readChecked(APP_FILES.cliCalls)
+    if (!stored.ok && stored.reason === 'io') {
+      log.warn('cli-calls.read', { reason: stored.reason })
+      return {}
+    }
+    if (!stored.ok) log.info('cli-calls.invalid', { reason: stored.reason })
+    const read = stored.ok ? readCliCallFile(stored.value) : { programs: {}, invalid: [] }
+    for (const invalid of read.invalid) log.info('cli-calls.invalid', { ...invalid })
+    try {
+      chosen = migrated(read.programs)
+    } catch {
+      chosen = read.programs
+    }
+    return chosen
+  }
+
+  const current = (): ChosenPrograms => chosen ?? load()
+
+  /** Gibt es die Datei, und passt ihre Version zum Anbieter? Einmal je Stand der Datei. */
+  async function check(provider: ProgramProvider, file: string): Promise<Located> {
+    if (!v.is(executableFile, file)) return incompatible
+    const identity = await programs.identity(file)
+    if (identity === undefined) return missing
+    const key = JSON.stringify([provider, identity])
+    let fits = checked.get(key)
+    if (fits === undefined) {
+      const output = await programs.version(provider, file).catch(() => undefined)
+      fits = output !== undefined && programVersion(provider, output) !== undefined
+      checked.set(key, fits)
+    }
+    return fits ? { file } : incompatible
+  }
+
+  /** Mit dem geprüften Pfad an den Port: Claude startet danach mit ihm. */
+  async function take(provider: ProgramProvider, file: string): Promise<Located> {
+    const result = await check(provider, file)
+    if ('reason' in result) return result
+    return (await programs.find(provider, file)) ?? missing
+  }
+
+  return {
+    /** Das Programm des Anbieters für jeden seiner Wege: gewählt und geprüft, sonst automatisch gefunden. */
+    async locate(provider: ProgramProvider): Promise<Located> {
+      const file = current()[provider]
+      if (file) return take(provider, file)
+      return (await programs.find(provider)) ?? missing
+    },
+    /** Der gewählte Pfad; `undefined`: automatisch. */
+    chosen: (provider: ProgramProvider): string | undefined => current()[provider],
+    /** Prüft den Pfad aus dem Dateidialog und speichert ihn nur, wenn er passt. */
+    async choose(provider: ProgramProvider, file: string): Promise<Located | Refused<'unsaved'>> {
+      const result = await check(provider, file)
+      if ('reason' in result) return result
+      if (!write((content) => withProgram(content, provider, file))) return unsaved
+      return take(provider, file)
+    },
+    /** Zurück zur automatischen Suche. */
+    async reset(provider: ProgramProvider): Promise<Saved> {
+      if (!write((content) => withProgram(content, provider, undefined))) return unsaved
+      if (provider === 'codex') appData.setKey(APP_FILES.providerSettings, 'file', undefined)
+      await programs.find(provider)
+      return { saved: true }
+    }
+  }
+}
+
+export type ProgramLookup = ReturnType<typeof createProgramLookup>

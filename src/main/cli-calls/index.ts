@@ -50,3 +50,5 @@ export function createCliCalls(cli: AgentCli): CliCalls {
     }
   }
 }
+
+export { createProgramLookup, type Located, type ProgramLookup } from './programs'
