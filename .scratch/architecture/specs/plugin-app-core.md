@@ -6,6 +6,8 @@
 
 ## Geprüfte Stände
 
+**Nachtrag vom 21.12.2026.** [Der gemeinsame Stand abe4cc3e0](../research/plugin-app-core/ausgangsstand.md) enthält inzwischen dc3faa709 aus #288 und den geprüften main-Stand. Die frühere Konfliktzahl ist ein historischer Befund. Vor einer weiteren Integration prüfen, welche Arbeiten bereits enthalten sind. Die zehn fachlichen Abweichungen bestehen auf dem gemeinsamen Stand fort.
+
 | Stand | Befund und Verwendung |
 | --- | --- |
 | [main · 1d784d2ec](https://github.com/MichaelKayos/Minimap/commit/1d784d2ecd18f7654c0748d70cfdf367f115c303) | Referenz für M1 und M2. Die bestehende Freigabe von Ressourcen bei einem Startfehler erhalten. |
@@ -92,6 +94,8 @@ Die Entscheidung über zusätzliche öffentliche Operationen in erweiterungen/38
 50 ist eine Entscheidung, keine Vorfestlegung einer neuen Berechtigung. 51 setzt die gewählte Variante um. Die Produktfrage, ob und wie ein Marktplatz betrieben wird, bleibt in studio-ecs/45. Bis dahin keine öffentliche Verteilung. Ein gemeinsamer Host ist keine harte Isolation für fremden ausführbaren Code.
 
 ## Auswirkungen auf das Studio
+
+Der [Diagnoseplan des Systemmonitors](../../systemmonitor/specs/diagnostik.md) nutzt diese Schichten als ersten vertikalen Schnitt. 05 und 06 sind lokal möglich. Erst die Anbindung des Erweiterungs-Hosts benötigt erweiterungen/48 und /51 sowie prozesse-und-zusammenbau/15. Die Messung von Workflow und ECS baut auf studio-ecs/07 und /18 auf. Diese Abhängigkeiten zeigen zum fachlichen Eigentümer. Der Fachbetrieb wartet nie auf eine Monitoransicht.
 
 | Ticket | Zusätzliche Bedingung |
 | --- | --- |

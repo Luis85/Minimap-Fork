@@ -1,5 +1,21 @@
 # Architektur im Überblick
 
+## Einstieg über eine Änderung
+
+Die [Schichten und ihre Zuständigkeiten](howto/architektur-einstieg.md) zeigen am Systemmonitor den Weg vom Fenster über den Vertrag zum fachlichen Eigentümer und zurück. Für neue Funktionen gilt die kürzeste Regel zuerst. Eine fachliche Entscheidung hat genau einen Eigentümer. Die App verbindet ihn mit den nötigen Adaptern. Die Oberfläche zeigt das Ergebnis.
+
+| Ich möchte … | Erster Einstieg |
+| --- | --- |
+| eine fachliche Regel verstehen | [Reine Studio-Regel](../src/shared/studio/ecs-identity.ts) und [zugehörige Tests](../tests/unit/shared/studio/ecs-identity.test.ts) |
+| einen Aufruf bis ins Fenster verfolgen | [Monitorvertrag](../src/shared/contract/monitor.ts) und [Fachmodul](../src/main/system-monitor/index.ts) |
+| eine Außenwirkung ändern | [Port und Adapter](howto/port-mit-adapter.md) |
+| eine Erweiterung einhängen | [Kern-Erweiterung](howto/neue-kern-erweiterung.md) |
+| messen, wo Zeit verloren geht | [Diagnostik](../src/main/diagnostics/index.ts) und [Messkonzept](../.scratch/systemmonitor/specs/diagnostik.md) |
+
+Die folgenden Abschnitte beschreiben den vorhandenen Code. Der [Integrationsplan](../.scratch/architecture/specs/plugin-app-core.md) kennzeichnet Arbeiten, die erst auf den offenen PRs aufbauen.
+
+## Anbieter und Sessions
+
 Zum Umbau der Sessions siehe [ADR 0020](adr/0020-agent-provider.md), [Vertrag und Schichten](../.scratch/agent-providers/specs/architektur.md) und [Migrationsplan](../.scratch/agent-providers/specs/migration.md). Pro App hält `src/main/providers/` Instanzen, Zugriffsregeln, Einstellungen und Schreibreservierungen. Der Hauptprozess prüft den Zugriff je Ordner. Der [Anbietervertrag](../src/shared/contract/providers.ts) liefert Ziele und einzelne Angebote. Den direkten Codex-Start führt [startDirect](../src/main/ipc/routes/start-direct.ts) über die vorhandene PTY-Verwaltung aus. Die [SQLite-Probe](howto/session-migration.md) arbeitet ausschließlich auf isolierten Prüfprofilen. Der produktive native Verlauf bleibt bis zur Freigabe in JSON.
 
 Gemini registriert in [host-parts](../src/main/app/host-parts.ts) eine [ProviderInstance](../src/main/ports/provider-instance.ts) mit direktem Terminal, Verlauf und Turns. Die Auswahl im Dialog, in Vorlagen und in den Einstellungen verwendet das gemeinsame Ziel aus Instanz und Bedienart. Die Ordnerregel prüft die Instanz beim Start, beim Fortsetzen und vor dem Öffnen der PTY. Der [Aliasindex](../src/main/app/direct-aliases.ts) hält die Minimap-ID für Tickets und Schreibreservierungen stabil und übersetzt sie für den Verlauf und `--resume`. Bei mehrdeutiger Zuordnung bleibt das Gespräch ungebunden. Agent-Inbox und Autopilot verwenden die registrierten Turns. Der Autopilot wartet auf das bestätigte Gespräch und den Abschluss des Turns, bevor er das Ticket verknüpft. Auch das Profil `full` behält die Freigabeprüfung.

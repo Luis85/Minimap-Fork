@@ -14,6 +14,8 @@ Architekturreview vom 21. Dezember 2026 · [Schnittstellen und Abnahme](schnitts
 
 Die Git-Stände sind festgehalten. Ein PR kann sich danach ändern. Es gab keinen produktiven Start einer Erweiterung, keine echte Agentensession und keinen Merge in einen Arbeitsbranch.
 
+Der [Nachtrag zum gemeinsamen Stand](ausgangsstand.md) dokumentiert die Wiederholung auf abe4cc3e0. Bei einem gemeinsamen Kandidaten vergleicht das Skript die Auslieferung beim Nachlesen nur einmal. Damit ergeben sich zwölf statt dreizehn Vergleiche.
+
 ## Integrationsprobe
 
 | Vergleich | Konfliktdateien | davon `src/` | davon `tests/` |

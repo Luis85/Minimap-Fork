@@ -1,0 +1,37 @@
+# Ausgangsstand für die Korrekturen
+
+21. Dezember 2026 · Vorprüfung zu [Prozesse und Zusammenbau 13](../../../prozesse-und-zusammenbau/issues/13-ereignisstand.md) · [Prüffälle](README.md) · [Reihenfolge](../../specs/plugin-app-core.md)
+
+Der geprüfte gemeinsame Stand ist [abe4cc3e0](https://github.com/MichaelKayos/Minimap/commit/abe4cc3e0d970d1e82162d9893272d9bcc3d8efd) auf `erweiterungen/architektur-nachschaerfen` (#289). Seine Vorfahren enthalten sowohl [dc3faa709](https://github.com/MichaelKayos/Minimap/commit/dc3faa70971070cec94e2cabf703efa16d133f54) aus #288 als auch [1d784d2ec](https://github.com/MichaelKayos/Minimap/commit/1d784d2ecd18f7654c0748d70cfdf367f115c303) aus main. Das zuvor nur simulierte Zusammenführen ist auf diesem Branch erfolgt. Der gemeinsame Stand ist keine fachliche Abnahme. Für Folgeaufträge vom jeweils geprüften Nachfolger dieses Branches abzweigen und vorab die Gegenprobe wiederholen. Keine dieser Änderungen wurde nach main oder in den Studio-Branch übernommen.
+
+## Zuordnung am gemeinsamen Commit
+
+Alle Dateinamen der zweiten Spalte liegen unter `.scratch/architecture/issues/` in abe4cc3e0. Die letzte Spalte gehört zum lokalen, abweichenden Persistenzentwurf. Die Nummer allein genügt nicht zum Freigeben.
+
+| Bezug | Datei im gemeinsamen Stand | Zuständig im gemeinsamen Stand | Andere Belegung im Persistenzentwurf |
+| --- | --- | --- | --- |
+| architecture/123 | 123-ereignisse-in-defineplugin.md | src/shared/plugins/define.ts | 123-schutz.md |
+| architecture/124 | 124-typisierte-ereignis-api-mit-helfern.md | src/shared/contract/events/subscribe.ts | 124-grenze.md |
+| architecture/128 | 128-ereignisse-der-workflow-laeufe.md | src/shared/contract/events/workflow.ts | 128-sitzungsvorgaben.md |
+| architecture/129 | 129-workflows-starten-auf-ereignisse.md | src/main/workflows/triggers/events.ts | 129-anbieter.md |
+| architecture/133 | 133-journey-ereignis-workflow-git.md | tests/e2e/jobs/14-ablaeufe-fuer-agenten-entwerfen/ablauf-startet-auf-einen-commit.e2e.mjs | 133-register.md |
+| architecture/134 | 134-eine-git-schnittstelle-fuer-alle.md | src/main/ipc/plugins/git/service.ts | 134-worktrees.md |
+| architecture/136 | 136-eingriffe-vor-lauf-und-aufgabe.md | src/main/workflows/intercept/gate.ts | 136-ablaeufe.md |
+| architecture/137 | 137-ein-dateiwaechter-je-umgebung.md | src/main/environment/watch-hub.ts | 137-autopilot.md |
+
+## Messergebnisse
+
+Am gemeinsamen Stand wird das Host-Manifest mit dem echten Leser erstellt. Der alte Testadapter enthielt nur zwei Felder und konnte die gemeinsame Registrierung nicht durchlaufen. Der Vergleich für ein Ereignis während des Nachlesens läuft beim gemeinsamen Commit einmal.
+
+```powershell
+node .scratch/architecture/research/plugin-app-core/pruefen.cjs --candidate=abe4cc3e0d970d1e82162d9893272d9bcc3d8efd
+node .scratch/architecture/research/plugin-app-core/importe.cjs abe4cc3e0d970d1e82162d9893272d9bcc3d8efd
+```
+
+Zwölf Vergleiche mit zehn Abweichungen. Die beiden Kontrollfälle auf main bestehen. A1 liefert null statt eines Ereignisses, A2 eine statt zwei Anfragen. A3 verliert vorübergehend die Pflichtprüfung. A4 liefert einen fremden Startkandidaten, A5 verwirft ein eigenes Textfeld. A6 akzeptiert beim Nachlesen den fremden Lauf und A7 liest die zweite Seite nicht. B1 liefert 1, 3, 2 statt 1, 2, 3. B2 liefert nach Abmeldung zwei Ereignisse. B3 wählt z.B statt a.B. Die vier Git-Importe aus M3 bestehen weiterhin.
+
+Unter Windows ergaben sechs gezielt ausgeführte Testdateien des gemeinsamen Commits 77 bestandene, acht fehlgeschlagene und zwei plattformbedingt übersprungene Tests. Betroffen war ausschließlich `tests/unit/main/environment/watch-hub.test.ts`. Die weiteren Testdateien prüften die Konformität des Verteilers, Host-Eingriffe, Workflow-Auslöser, Git-Ereignisse und Plugin-Eingriffe. Die E2E-Datei aus 133 wurde hier nur zugeordnet.
+
+**Gegenprobe zum Dateiwächter.** Die Testwurzel aus `join('/', 'env')` hat auf Windows keinen Laufwerksbuchstaben. Der Verteiler normalisiert die Wurzel mit `resolve`. Im unveränderten Test öffnet der Fake sechs statt eines Wächters. In einer temporären Kopie mit beiden Testwurzeln aus `resolve` bestanden alle elf Fälle, einschließlich Explorer und Board auf einem gemeinsamen Wächter. Die Kopie wurde entfernt. Vor der Abnahme die Testdaten am zuständigen Branch korrigieren und den unveränderten Gesamtlauf erneut prüfen. Daraus allein folgt keine Freigabe des Produktverhaltens.
+
+Der Prüfauftrag bleibt für eine Person offen. Die Vorprüfung ändert weder fremde Ticketnummern noch die Blocker und bestätigt keine Fehlerbehebung.

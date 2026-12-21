@@ -120,11 +120,9 @@ async function run() {
     expect('B1 · Reihenfolge', log, ['start:1', 'start:2', 'start:3'])
     expect('B2 · Abmeldung', removed, [])
   }
-  for (const [label, loader] of [
-    ['main', main],
-    ['#288', a],
-    ['#289', b]
-  ]) {
+  // Am gemeinsamen Stand dieselbe Auslieferung nur einmal prüfen.
+  const targets = candidate ? [['main', main], ['Integration', a]] : [['main', main], ['#288', a], ['#289', b]]
+  for (const [label, loader] of targets) {
     const { hostEvents } = loader('src/extension-host/events')
     let on,
       log = []
@@ -161,6 +159,16 @@ async function run() {
     const { createExtensionHost } = a('src/main/ipc/plugins/extension-host')
     const { createInterceptors } = a('src/main/workflows/intercept/registry')
     const { createGates } = a('src/main/workflows/intercept/gate')
+    // Auch den gemeinsamen Beschreiber aus #289 mit einem echten Manifest versorgen.
+    const read = a('src/shared/extension-api/manifest').readManifest({
+      id: 'demo',
+      name: 'demo',
+      version: '1.0.0',
+      minAppVersion: '0.1.0',
+      messages: { en: {} },
+      intercepts: { run: { reasons: ['no'] } }
+    })
+    if ('reason' in read) throw Error(read.reason)
     let exit
     const h = createExtensionHost({
       disabled: () => [],
@@ -175,9 +183,7 @@ async function run() {
           dispose() {}
         }
       },
-      parts: async () => [
-        { id: 'demo', key: 'demo', code: 'demo', manifest: { uses: [], intercepts: { run: { reasons: ['no'] } } } }
-      ]
+      parts: async () => [{ id: 'demo', key: 'demo', code: 'demo', manifest: read.manifest }]
     })
     const list = createInterceptors(() => h.interceptors())
     await h.refresh()

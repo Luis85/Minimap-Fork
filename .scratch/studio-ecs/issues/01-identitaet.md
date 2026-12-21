@@ -1,3 +1,7 @@
+---
+stage: build
+---
+
 # 01: Identität und Verweise je Umgebung
 
 **What to build:** Ein Flow-Schritt bleibt über Umbenennung und Verschieben hinweg identifizierbar. Der Vertrag unterscheidet Objekt, Platzierung, Kopie und Revision.
@@ -24,3 +28,7 @@ Reine Typen und Valibot-Schemas unter src/shared/studio für Objekt-, Revisions-
 ## Comments
 
 21.12.2026 · Übergabe an den Autopilot. Abgrenzung und zwei Fassungen sind prüfbar.
+
+21.12.2026 · Umsetzung in 5d0e1f35b. Die Verweise werden im Speicher aufgelöst. Platzierungen enthalten keine Positionsdaten. Das aufrufende Modul liefert eine eindeutige Quelle je Umgebung, Typ und ID. Keine Änderung der bisherigen Speicherung. Die 17 neuen Tests bestanden einschließlich 8/7 nach Neuladen und der fehlenden Revision. Spezifikations- und Standardreview ohne P0/P1.
+
+Lokaler Schnelllauf gegen b08253b41 mit drei Workern. Typen und oxlint bestanden. Vitest meldete „HookTimeoutError: Hook timed out in 10000ms“ für EnvironmentView.keys.test.ts:30, beforeAll(loadInbox). 1.391 von 1.392 Dateien bestanden. Einzellauf der betroffenen Datei mit einem Worker anschließend 19/19 bestanden. Keine Zeitgrenze geändert. Die abschließende Prüfung am PR steht noch aus.

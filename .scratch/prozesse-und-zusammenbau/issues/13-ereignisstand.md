@@ -23,4 +23,6 @@ PR #288, zuletzt 11c648cd7. Basis ist 11c648cd7 oder ein nachweislich gleichwert
 
 ## Comments
 
+21.12.2026 · [Vorprüfung am gemeinsamen Stand abe4cc3e0](../../architecture/research/plugin-app-core/ausgangsstand.md) mit acht Zuordnungen und der Gegenprobe zu den Windows-Testpfaden. Die Abnahme bleibt offen.
+
 21.12.2026 · Prüfauftrag an eine Person. Der Abschluss verlangt den bezeichneten Stand und die dokumentierte Entscheidung.
