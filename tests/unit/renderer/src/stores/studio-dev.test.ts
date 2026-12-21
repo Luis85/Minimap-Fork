@@ -35,14 +35,17 @@ describe('Dev-Browser im Fenster (agent-driven-interactions/61)', () => {
     // Die Leseposition im Gespräch (61/5): mitten im Verlauf, nicht am Ende.
     const place = { atEnd: false as const, rowId: 'row-7', offset: 12, scrollTop: 480 }
     useNativeReadingStore().keep(session, { place, focus: { kind: 'composer', start: 3, end: 3 } })
-    const navigate = vi.spyOn(useViewStore(), 'navigate').mockResolvedValue(true)
+    const navigate = vi.spyOn(useViewStore(), 'navigatePluginPage').mockResolvedValue(true)
+    // Der Store des Studios meldet die Seite für Browser-Tabs an (`onStudioTab`), wie sein Renderer-Teil beim Start.
+    useStudioStore()
     useStudioDevStore().follow()
     api.emit('studioDev.show', { view: 'dv-1', prototypeId, source })
     await flushPromises()
     expect(api.browser.openTab).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ source, prototypeId }))
     expect(api.studioDev.shown).toHaveBeenCalledWith({ view: 'dv-1', outcome: 'shown' })
     expect(useStudioStore().selected).toBe(prototypeId)
-    expect(navigate).toHaveBeenCalledWith([{ type: 'park' }, { type: 'page', kind: 'studio' }])
+    // Die Seite des Studios über seine Erweiterung (erweiterungen/36): Die Anordnung wird geparkt, nicht ersetzt.
+    expect(navigate).toHaveBeenCalledWith('studio')
     expect(useNativeChatStore().draftFor(session)).toMatchObject({ text: 'Mein Entwurf' })
     expect(
       useNativeChatStore()
