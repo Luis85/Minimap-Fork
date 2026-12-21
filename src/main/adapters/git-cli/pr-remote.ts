@@ -2,6 +2,7 @@ import * as v from 'valibot'
 import { prStages, type PullRequest, type PrInspection } from '../../../shared/pull-requests'
 import type { PrReply, PrWrite } from '../../ports/pull-request-git'
 import type { GitHubCall } from './publish-github'
+import { ciState, remoteDiff, reviewNotes } from './pr-pages'
 import { oid } from './publish-status'
 
 const user = v.object({ login: v.string() })
@@ -9,6 +10,12 @@ const sha = v.pipe(v.string(), v.regex(oid))
 const ref = v.object({ ref: v.string(), sha, repo: v.nullable(v.object({ full_name: v.string() })) })
 const pull = v.object({
   number: v.pipe(v.number(), v.safeInteger(), v.minValue(1)),
+  changed_files: v.optional(v.number()),
+  additions: v.optional(v.number()),
+  deletions: v.optional(v.number()),
+  comments: v.optional(v.number()),
+  review_comments: v.optional(v.number()),
+  commits: v.optional(v.number()),
   title: v.string(),
   body: v.nullable(v.string()),
   draft: v.boolean(),
@@ -105,9 +112,6 @@ export async function readPull(gh: GitHubCall, repository: string, number: numbe
     return parsed.output
 }
 
-const checks = v.object({
-  check_runs: v.array(v.object({ name: v.string(), status: v.string(), conclusion: v.nullable(v.string()) }))
-})
 const roots = v.array(
   v.object({
     id: v.pipe(v.number(), v.safeInteger(), v.minValue(1)),
@@ -134,10 +138,6 @@ function discussion(account: unknown, repository: string, row: Entry, inline: un
     }
   }
 }
-const notes = v.array(v.object({ user: v.nullable(user), body: v.string() }))
-const files = v.array(v.object({ filename: v.string(), patch: v.optional(v.string()) }))
-const commits = v.array(v.object({ sha, commit: v.object({ message: v.string() }) }))
-
 export async function online(
   gh: GitHubCall,
   repository: string,
@@ -149,41 +149,57 @@ export async function online(
   if (local && (local.head !== row.head.sha || local.base !== row.base.sha)) return { value: local }
   return reviewData(gh, repository, row, local)
 }
-async function reviewData(gh: GitHubCall, repository: string, row: Entry, local?: PrInspection) {
+export async function loginOf(gh: GitHubCall) {
+  const account = await api(gh, 'user')
+  return v.is(user, account) ? account.login : undefined
+}
+async function reviewData(
+  gh: GitHubCall,
+  repository: string,
+  row: Entry,
+  local?: PrInspection
+): Promise<PrReply<PrInspection>> {
   const root = 'repos/' + repository + '/'
   const path = root + 'pulls/' + row.number
-  const [account, runs, thread, inline, patches, history] = await Promise.all([
-    api(gh, 'user'),
-    api(gh, root + 'commits/' + row.head.sha + '/check-runs?per_page=100'),
-    api(gh, root + 'issues/' + row.number + '/comments?per_page=100'),
-    api(gh, path + '/comments?per_page=100'),
-    local ? undefined : api(gh, path + '/files?per_page=100'),
-    local ? undefined : api(gh, path + '/commits?per_page=100')
+  const read = (route: string) => api(gh, route)
+  const [login, status, comments, changes] = await Promise.all([
+    loginOf(gh),
+    ciState(read, root, row.head.sha),
+    reviewNotes(read, root, row.number, row),
+    local ?? remoteDiff(read, path, row)
   ])
-  const status = v.safeParse(checks, runs)
-  const comments = [thread, inline].flatMap((data) => {
-    const parsed = v.safeParse(notes, data)
-    return parsed.success ? parsed.output.map((c) => (c.user?.login ?? '—') + ' · ' + c.body) : []
-  })
-  const info = local ?? {
-    head: row.head.sha,
-    base: row.base.sha,
-    repository,
-    dirty: false,
-    diff: v.is(files, patches) ? patches.map((f) => f.filename + '\n' + (f.patch ?? '…')).join('\n') : '',
-    commits: v.is(commits, history) ? history.map((c) => c.sha.slice(0, 8) + ' ' + c.commit.message) : []
-  }
+  if (!changes || !comments || !status || !login) return { reason: 'unavailable' }
+  const latest = await readPull(gh, repository, row.number)
+  if (!latest || !sameReview(row, latest)) return { reason: 'stale' }
   return {
     value: {
-      ...info,
-      ...discussion(account, repository, row, inline),
-      comments,
-      checks: status.success ? status.output.check_runs.map((c) => c.name + ' · ' + (c.conclusion ?? c.status)) : []
+      head: row.head.sha,
+      base: row.base.sha,
+      repository,
+      dirty: false,
+      ...changes,
+      ...discussion({ login }, repository, row, comments.inline),
+      comments: comments.comments,
+      ...status,
+      login
     }
   }
 }
+function sameReview(previous: Entry, latest: Entry) {
+  return (
+    previous.head.sha === latest.head.sha &&
+    previous.base.sha === latest.base.sha &&
+    previous.comments === latest.comments &&
+    previous.review_comments === latest.review_comments &&
+    previous.changed_files === latest.changed_files &&
+    previous.body === latest.body
+  )
+}
 
 const refHash = v.object({ object: v.object({ sha }) })
+async function confirmedLogin(gh: GitHubCall, action: PrWrite) {
+  return !!action.login && (await loginOf(gh)) === action.login
+}
 export async function publish(
   gh: GitHubCall,
   repository: string,
@@ -199,6 +215,7 @@ export async function publish(
   }
   const [head, base] = await Promise.all([lookup(pr.branch), lookup(pr.base)])
   if (head !== action.head || base !== action.base) return { reason: 'stale' }
+  if (!(await confirmedLogin(gh, action))) return { reason: 'forbidden' }
   const result = v.safeParse(
     pull,
     await api(
@@ -234,6 +251,9 @@ function confirmedDraft(p: Entry, pr: PullRequest, repository: string, head: str
   return { value: { ...pr, github: item(repository, p).github } }
 }
 
+function blocked(row: Entry) {
+  return row.state !== 'open' || row.draft || row.labels.some((l) => l.name === 'blocked')
+}
 export async function mergeRemote(
   gh: GitHubCall,
   repository: string,
@@ -242,8 +262,23 @@ export async function mergeRemote(
 ): Promise<PrReply<PullRequest>> {
   const row = await current(gh, repository, pr)
   if (!row) return { reason: 'offline' }
-  if (row.state !== 'open' || row.draft || row.labels.some((l) => l.name === 'blocked')) return { reason: 'blocked' }
+  if (blocked(row)) return { reason: 'blocked' }
   if (!sameBranches(row, pr, action)) return { reason: 'stale' }
+  return completeMerge(gh, repository, pr, action, row)
+}
+async function completeMerge(
+  gh: GitHubCall,
+  repository: string,
+  pr: PullRequest,
+  action: PrWrite,
+  row: Entry
+): Promise<PrReply<PullRequest>> {
+  const status = await ciState((path) => api(gh, path), 'repos/' + repository + '/', row.head.sha)
+  if (!status?.checksPassed) return { reason: 'blocked' }
+  const latest = await current(gh, repository, pr)
+  if (!latest || blocked(latest) || !sameBranches(latest, pr, action) || !sameReview(row, latest))
+    return { reason: 'stale' }
+  if (!(await confirmedLogin(gh, action))) return { reason: 'forbidden' }
   const result = await api(
     gh,
     'repos/' + repository + '/pulls/' + row.number + '/merge',

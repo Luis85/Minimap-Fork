@@ -8,6 +8,12 @@ const root = 'repos/' + repository
 function entry(number: number) {
   return {
     number,
+    comments: 1,
+    review_comments: 0,
+    commits: 1,
+    changed_files: 1,
+    additions: 1,
+    deletions: 0,
     title: 'CSV',
     body: 'Beschreibung',
     draft: false,
@@ -19,9 +25,22 @@ function entry(number: number) {
     base: { sha: base, ref: 'main', repo: { full_name: repository } }
   }
 }
-async function setup() {
+const job = { id: 1, name: 'CI', status: 'completed', conclusion: 'success', head_sha: head }
+const file = { filename: 'file', patch: '@@ -0,0 +1 @@\n+neu', additions: 1, deletions: 0 }
+const comment = { id: 1, user: { login: 'Kim' }, body: 'Feedback' }
+function reviewAnswer(path: string) {
+  if (path.includes('/check-runs')) return { total_count: 1, check_runs: [job] }
+  if (path.includes('/status?')) return { sha: head, total_count: 0, statuses: [] }
+  if (path.includes('/issues/1/comments')) return [comment]
+  if (path.includes('/files')) return [file]
+  if (path.includes('/commits?')) return [{ sha: head, commit: { message: 'Nachricht' } }]
+  return []
+}
+async function setup(override?: (path: string) => unknown) {
   const gh = vi.fn(async (args: string[]): Promise<unknown> => {
     const path = args[3]!
+    const custom = override?.(path)
+    if (custom !== undefined) return custom
     if (path === 'user') return { login: 'Luis' }
     if (path.includes('/pulls?'))
       return path.endsWith('page=1')
@@ -29,19 +48,14 @@ async function setup() {
         : [{ ...entry(51), state: 'closed', merged_at: '2026-01-01' }]
     if (path === root + '/pulls/1') return entry(1)
     if (path.endsWith('/merge')) return { merged: true }
-    if (path.includes('/check-runs'))
-      return { check_runs: [{ name: 'CI', status: 'completed', conclusion: 'success' }] }
-    if (path.includes('/issues/1/comments')) return [{ user: { login: 'Kim' }, body: 'Feedback' }]
-    if (path.includes('/files')) return [{ filename: 'file', patch: '+neu' }]
-    if (path.includes('/commits?')) return [{ sha: head, commit: { message: 'Nachricht' } }]
-    return []
+    return reviewAnswer(path)
   })
   const runGit = vi.fn(async () => ({ exitCode: 0, stdout: 'git@github.com:' + repository + '.git\n', stderr: '' }))
   const git = createPullRequestGit({ runGit }, gh)
   const list = await git.sync('env')
   if ('reason' in list) throw Error(list.reason)
   const pr = list.value.items[0]!
-  const action = { kind: 'merge', id: pr.id, head, base, repository } as const
+  const action = { kind: 'merge', id: pr.id, head, base, repository, login: 'Luis' } as const
   return { git, gh, pr, action, list: list.value }
 }
 describe('Bestätigte GitHub-Interaktion', () => {
@@ -95,7 +109,9 @@ describe('GitHub-PRs ohne Arbeitskopie', () => {
         discussion: { login: 'Luis', number: 1, head, repository, description: 'Beschreibung', threads: [] },
         commits: ['aaaaaaaa Nachricht'],
         comments: ['Kim · Feedback'],
-        diff: 'file\n+neu',
+        diff: 'file\n' + file.patch,
+        login: 'Luis',
+        checksPassed: true,
         checks: ['CI · success'],
         dirty: false
       }
@@ -118,6 +134,7 @@ describe('GitHub-PRs ohne Arbeitskopie', () => {
     const local = { ...pr, local: true, github: null, notes: [{ text: 'Privat', createdAt: 1, head, resolved: false }] }
     gh.mockResolvedValueOnce({ object: { sha: head } })
       .mockResolvedValueOnce({ object: { sha: base } })
+      .mockResolvedValueOnce({ login: 'Luis' })
       .mockResolvedValueOnce({ ...entry(1), draft: true, head: { ...entry(1).head, repo: { full_name: repository } } })
     expect(await publish(gh, repository, local, { ...action, kind: 'publish' })).toMatchObject({
       value: { id: pr.id, github: { number: 1, draft: true } }
@@ -130,5 +147,49 @@ describe('GitHub-PRs ohne Arbeitskopie', () => {
     const { git, gh } = await setup()
     gh.mockResolvedValueOnce({ login: 'Luis' }).mockResolvedValueOnce(undefined)
     expect(await git.sync('env')).toEqual({ reason: 'offline' })
+  })
+})
+
+describe('Vollständiger Prüfstand vor Freigabe und Merge', () => {
+  it('berücksichtigt auch die zweite Seite der Dateien, Kommentare und Checks', async () => {
+    const { git, pr, action } = await setup((path) => {
+      const count = path.endsWith('page=1') ? 100 : 1
+      const page = Array.from({ length: count }, (_, i) => (count === 100 ? i + 1 : 101))
+      if (path === root + '/pulls/1') return { ...entry(1), comments: 101, changed_files: 101, additions: 101 }
+      if (path.includes('/check-runs'))
+        return {
+          total_count: 101,
+          check_runs: page.map((id) => ({ ...job, id, conclusion: id === 101 ? 'failure' : 'success' }))
+        }
+      if (path.includes('/files')) return page.map((id) => ({ ...file, filename: 'file' + id }))
+      if (path.includes('/issues/1/comments')) return page.map((id) => ({ ...comment, id }))
+    })
+    const answer = await git.inspect('env', pr)
+    if ('reason' in answer) throw Error(answer.reason)
+    expect(answer.value.diff).toContain('file101')
+    expect(answer.value.comments).toHaveLength(101)
+    expect(answer.value.checks).toHaveLength(101)
+    expect(answer.value.checksPassed).toBe(false)
+    expect(await git.run('env', pr, action)).toEqual({ reason: 'blocked' })
+  })
+  it.each(
+    [null, [], [{ ...file, patch: '' }], [{ ...file, additions: 3 }], [{ filename: 'binary' }]].map((value) => ({
+      value
+    }))
+  )('verweigert fehlende oder abgeschnittene Patches (%j)', async ({ value }) => {
+    const { git, pr } = await setup((path) => (path.includes('/files') ? value : undefined))
+    expect(await git.inspect('env', pr)).toEqual({ reason: 'unavailable' })
+  })
+  it.each([
+    { total_count: 0, check_runs: [] },
+    { total_count: 2, check_runs: [job] },
+    { total_count: 1, check_runs: [{ ...job, status: 'in_progress' }] }
+  ])('verweigert den Merge ohne vollständige grüne Checks (%j)', async (response) => {
+    const { git, pr, action } = await setup((path) => (path.includes('/check-runs') ? response : undefined))
+    expect(await git.run('env', pr, action)).toEqual({ reason: 'blocked' })
+  })
+  it('verweigert den Merge nach einem Kontowechsel', async () => {
+    const { git, pr, action } = await setup()
+    expect(await git.run('env', pr, { ...action, login: 'Eve' })).toEqual({ reason: 'forbidden' })
   })
 })

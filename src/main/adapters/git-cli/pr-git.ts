@@ -5,7 +5,7 @@ import { git, ready } from './publish-access'
 import { systemGh, type GitHubCall } from './publish-github'
 import { compare, localMerge, paired, remote } from './pr-local'
 import { interact } from './pr-interact'
-import { list, mergeRemote, online, publish } from './pr-remote'
+import { loginOf, list, mergeRemote, online, publish } from './pr-remote'
 import type { GitCall } from './publish-status'
 
 async function guard<T>(work: () => Promise<PrReply<T>>): Promise<PrReply<T>> {
@@ -22,11 +22,13 @@ async function push(
   env: string,
   url: string,
   pr: PullRequest,
-  action: PrWrite
+  action: PrWrite,
+  gh: GitHubCall
 ): Promise<PrReply<PullRequest>> {
   if (!(await ready(policy, env, true))) return { reason: 'forbidden' }
   if ((await run(env, ['remote', 'get-url', '--push', '--all', 'origin']))?.trim() !== url)
     return { reason: 'forbidden' }
+  if (!action.login || (await loginOf(gh)) !== action.login) return { reason: 'forbidden' }
   const result = await run(env, [
     '-c',
     'credential.interactive=false',
@@ -57,7 +59,7 @@ export function createPullRequestGit(
   const policy = git(platform, true)
   async function inspect(env: string, pr: PullRequest): Promise<PrReply<PrInspection>> {
     const local = pr.local && paired(pr) ? await compare(run, env, pr) : undefined
-    if (!pr.github) return local ?? { reason: 'invalid' }
+    if (!pr.github) return localAccount(gh, local)
     const origin = await remote(run, env)
     if (!origin) return local ?? { reason: 'unsupported' }
     return online(gh, origin.repository, pr, local && 'value' in local ? local.value : undefined)
@@ -91,7 +93,7 @@ export function createPullRequestGit(
       return { reason: 'forbidden' }
     if (action.kind === 'merge') return mergeRemote(gh, origin.repository, pr, action)
     if (pr.github) return { reason: 'unsupported' }
-    if (action.kind === 'push') return push(run, policy, env, origin.url, pr, action)
+    if (action.kind === 'push') return push(run, policy, env, origin.url, pr, action, gh)
     return publish(gh, origin.repository, pr, action)
   }
   return {
@@ -111,4 +113,11 @@ function inspectWrite({ head, base, dirty, commits }: PrInspection, action: PrWr
   if (dirty) return { reason: 'dirty' } as const
   if (action.kind === 'merge' && !commits.length) return { reason: 'blocked' } as const
   return
+}
+
+async function localAccount(gh: GitHubCall, local?: PrReply<PrInspection>): Promise<PrReply<PrInspection>> {
+  if (!local) return { reason: 'invalid' }
+  if ('reason' in local || !local.value.repository) return local
+  const login = await loginOf(gh)
+  return login ? { value: { ...local.value, login } } : local
 }
