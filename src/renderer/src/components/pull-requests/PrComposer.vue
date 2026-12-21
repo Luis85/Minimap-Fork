@@ -3,6 +3,7 @@ import { computed, nextTick, ref, watch } from 'vue'
 import type { PullRequest } from '../../../../shared/pull-requests'
 import PrPromptTemplates from './PrPromptTemplates.vue'
 import PrDraftContext from './PrDraftContext.vue'
+import PrRemoteComposer from './PrRemoteComposer.vue'
 import PrDraftFields from './PrDraftFields.vue'
 import PrAgentOptions from './PrAgentOptions.vue'
 import { api } from '../../app/api'
@@ -33,7 +34,14 @@ const providers = useProviderSettingsStore()
 const selected = ref('')
 const context = computed(() => props.pr?.contextId ?? props.contextId ?? selected.value)
 const creating = computed(() => !props.pr && !props.planning)
-const key = computed(() => (props.pr ? 'pr:' + props.pr.id : (props.planning ? 'plan:' : 'new:') + context.value))
+const remote = computed(() => (props.pr?.github && !props.pr.worktree ? props.pr : undefined))
+const key = computed(() =>
+  remote.value
+    ? 'review:' + remote.value.id
+    : props.pr
+      ? 'pr:' + props.pr.id
+      : (props.planning ? 'plan:' : 'new:') + context.value
+)
 const draft = computed(() =>
   drafts.get(key.value, draftTarget(providers.preferred, providers.current?.disabled ?? []).instanceId)
 )
@@ -102,6 +110,7 @@ async function send() {
     pr: props.pr,
     planningPath: planningPath.value,
     fields: {
+      ...(draft.value.reuse === branch.value ? { reuse: true } : {}),
       title: title.value,
       description: draft.value.description,
       base: base.value,
@@ -118,7 +127,8 @@ async function send() {
 }
 </script>
 <template>
-  <p v-if="unavailable" role="status">{{ words.unavailable }}</p>
+  <PrRemoteComposer v-if="remote" :pr="remote" :draft="draft" />
+  <p v-else-if="unavailable" role="status">{{ words.unavailable }}</p>
   <form v-else class="pr-draft" @submit.prevent="send">
     <fieldset :disabled="disabled">
       <PrDraftContext v-if="chooseContext" v-model="selected" :locked="!!draft.created" />
@@ -137,6 +147,7 @@ async function send() {
         :branch="branch"
         :default-base="defaultBase"
         :branches="branches"
+        :context-id="context"
       />
       <PrPromptTemplates v-if="pr" :key="pr.id" :pr="pr" @insert="insert" />
       <div class="line">

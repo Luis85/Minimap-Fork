@@ -2,7 +2,15 @@
 import { computed, useId } from 'vue'
 import type { PrDraft } from '../../stores/pr-drafts'
 import { useMessages } from '../../composables/use-i18n'
-defineProps<{ draft: PrDraft; title: string; branch: string; defaultBase: string; branches: string[] }>()
+import PrCheckoutChoice from './PrCheckoutChoice.vue'
+defineProps<{
+  contextId: string
+  draft: PrDraft
+  title: string
+  branch: string
+  defaultBase: string
+  branches: string[]
+}>()
 const baseId = useId()
 const messages = useMessages()
 const words = computed(() => messages.value.workContexts.prDraft)
@@ -11,7 +19,12 @@ const words = computed(() => messages.value.workContexts.prDraft)
   <div class="line">
     <label
       >{{ words.branch
-      }}<input v-model="draft.branch" :placeholder="branch" :disabled="!!draft.created" maxlength="200"
+      }}<input
+        v-model="draft.branch"
+        @input="draft.reuse = undefined"
+        :placeholder="branch"
+        :disabled="!!draft.created"
+        maxlength="200"
     /></label>
     <label
       >{{ words.base
@@ -19,6 +32,7 @@ const words = computed(() => messages.value.workContexts.prDraft)
     /></label>
     <datalist :id="baseId"><option v-for="name in branches" :key="name" :value="name" /></datalist>
   </div>
+  <PrCheckoutChoice v-if="contextId && !draft.created" :context-id="contextId" :draft="draft" :branches="branches" />
   <details>
     <summary>{{ title || words.details }}</summary>
     <label

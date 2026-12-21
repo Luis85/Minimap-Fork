@@ -1,6 +1,13 @@
 /** Work contexts (M15, ticket 50). */
 export const workContexts = {
   prDraft: {
+    remoteReview: 'Review without a local PR checkout',
+    remotePath: 'Read-only in project folder',
+    diff: 'Review diff',
+    attachDiff: 'Include this diff',
+    reviewNow: 'Review read-only with context',
+    checkout: 'Available worktree',
+    newCheckout: 'Create new worktree',
     noSessions: 'No sessions for this PR',
     transfer: 'Continue in another PR',
     summary: 'Summary for the new session',
