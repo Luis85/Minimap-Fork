@@ -219,17 +219,17 @@ function accessAt(node: ts.Expression, all: () => readonly string[]): readonly s
   return all()
 }
 
-/** Ist `node` die Stelle, an der ein Name nur erklärt wird (Parameter, Zerlegen, Eigenschaft), kein Zugriff? */
-function declares(node: ts.Identifier): boolean {
-  const parent = node.parent
-  return (
-    (ts.isParameter(parent) && parent.name === node) ||
-    (ts.isBindingElement(parent) && (parent.name === node || parent.propertyName === node)) ||
-    (ts.isPropertyAccessExpression(parent) && parent.name === node) ||
-    (ts.isPropertyAssignment(parent) && parent.name === node) ||
-    (ts.isPropertySignature(parent) && parent.name === node)
-  )
-}
+/** Die Stellen, an denen ein Name nur erklärt wird (Parameter, Zerlegen, Eigenschaft), kein Zugriff. */
+const DECLARING: readonly ((parent: ts.Node, node: ts.Identifier) => boolean)[] = [
+  (parent, node) => ts.isParameter(parent) && parent.name === node,
+  (parent, node) => ts.isBindingElement(parent) && (parent.name === node || parent.propertyName === node),
+  (parent, node) => ts.isPropertyAccessExpression(parent) && parent.name === node,
+  (parent, node) => ts.isPropertyAssignment(parent) && parent.name === node,
+  (parent, node) => ts.isPropertySignature(parent) && parent.name === node
+]
+
+/** Ist `node` die Stelle, an der ein Name nur erklärt wird, kein Zugriff? */
+const declares = (node: ts.Identifier): boolean => DECLARING.some((is) => is(node.parent, node))
 
 /** Der erste Parameter jeder Funktion unter `idle` (`idle: { ownSessions: (core) => … }`): Er ist `core`. */
 function idleParameters(file: ts.SourceFile): readonly ts.ParameterDeclaration[] {
@@ -271,6 +271,22 @@ function coreNames(file: ts.SourceFile): ReadonlySet<string> {
   return names
 }
 
+/** `({ core: { glied } })`: `core` schon im Parameter zerlegt; die Glieder dort. */
+function destructuredCore(node: ts.Node, all: () => readonly string[]): readonly string[] {
+  if (!ts.isBindingElement(node)) return []
+  const key = node.propertyName ?? node.name
+  return ts.isIdentifier(key) && key.text === 'core' && ts.isObjectBindingPattern(node.name)
+    ? patternMembers(node.name, all)
+    : []
+}
+
+/** `context.core` oder einer der Namen `names` von `core`, wo er gelesen wird; die Glieder dort. */
+function readCore(node: ts.Node, names: ReadonlySet<string>, all: () => readonly string[]): readonly string[] {
+  if (ts.isPropertyAccessExpression(node) && node.name.text === 'core') return accessAt(node, all)
+  if (ts.isIdentifier(node) && names.has(node.text) && !declares(node)) return accessAt(node, all)
+  return []
+}
+
 /** Die Glieder von `core`, die der Haupt-Teil in `source` nutzt. */
 function coreMembers(source: string): readonly string[] {
   const file = ts.createSourceFile('index.ts', source, ts.ScriptTarget.Latest, true)
@@ -285,14 +301,7 @@ function coreMembers(source: string): readonly string[] {
   for (const parameter of idleParameters(file))
     if (ts.isObjectBindingPattern(parameter.name)) used.push(...patternMembers(parameter.name, all))
   const visit = (node: ts.Node): void => {
-    // `({ core: { glied } })`: zerlegt schon im Parameter.
-    if (ts.isBindingElement(node) && ts.isIdentifier(node.propertyName ?? node.name)) {
-      const key = (node.propertyName ?? node.name) as ts.Identifier
-      if (key.text === 'core' && ts.isObjectBindingPattern(node.name)) used.push(...patternMembers(node.name, all))
-    }
-    // `context.core` oder der Name `core`, wo er gelesen wird.
-    if (ts.isPropertyAccessExpression(node) && node.name.text === 'core') used.push(...accessAt(node, all))
-    if (ts.isIdentifier(node) && names.has(node.text) && !declares(node)) used.push(...accessAt(node, all))
+    used.push(...destructuredCore(node, all), ...readCore(node, names, all))
     ts.forEachChild(node, visit)
   }
   visit(file)

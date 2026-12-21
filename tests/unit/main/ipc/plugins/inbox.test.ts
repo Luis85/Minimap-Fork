@@ -89,6 +89,11 @@ function start() {
   return { added, offered, route, scope: scope!, starter: starter! }
 }
 
+/** Die eigenen Sessions, die der Beitrag `given` meldet; ohne Beitrag keine. */
+const sessionsOf = async (given: MainContributions | undefined): Promise<string[]> => [
+  ...((await given?.ownSessions?.()) ?? [])
+]
+
 describe('Haupt-Teil der Inbox (erweiterungen/08)', () => {
   it('steht in der Liste der Haupt-Teile', () => {
     expect(Object.values(mainPlugins).map(({ plugin }) => plugin.id)).toContain('inbox')
@@ -129,7 +134,7 @@ describe('Haupt-Teil der Inbox (erweiterungen/08)', () => {
     // Ohne laufende Zustellung hält die Inbox nichts auf und hat noch keinen Tray-Abschnitt; ihre Sessions stehen im Journal.
     expect(given?.running?.()).toBe(0)
     expect(given?.keepsAlive?.()).toBe(false)
-    expect([...((await given?.ownSessions?.()) ?? [])]).toEqual(['inbox-session'])
+    expect(await sessionsOf(given)).toEqual(['inbox-session'])
     expect(given?.tray?.()).toBeUndefined()
   })
 
@@ -152,9 +157,9 @@ describe('Haupt-Teil der Inbox (erweiterungen/08)', () => {
     const { added, offered } = start()
     const given = added.get('inbox')
     // Die Startseite fragt je zuletzt geöffnetem Ordner (`sessions.overviews` → `hiddenSessionIds`).
-    const before = [...((await given?.ownSessions?.()) ?? [])]
+    const before = await sessionsOf(given)
     expect(before).toEqual(['inbox-session'])
-    expect([...((await given?.ownSessions?.()) ?? [])]).toEqual(before)
+    expect(await sessionsOf(given)).toEqual(before)
     expect(inboxHost).not.toHaveBeenCalled()
     const opened = journal.mock.results[0]?.value as ReturnType<typeof journal> | undefined
     expect(opened?.inspect).toHaveBeenCalledOnce()
@@ -162,7 +167,7 @@ describe('Haupt-Teil der Inbox (erweiterungen/08)', () => {
     // Gestartet antwortet die Zustellung selbst, mit denselben Sessions.
     activate(offered)
     expect(inboxHost).toHaveBeenCalledOnce()
-    expect([...((await given?.ownSessions?.()) ?? [])]).toEqual(before)
+    expect(await sessionsOf(given)).toEqual(before)
   })
 
   it('abgeschaltet schließt sie ihre Zustellung; ein neuer Start wartet, bis die Journale zu sind (erweiterungen/08)', async () => {
