@@ -53,4 +53,18 @@ describe('Wächter: Lauf wartet auf eine Entscheidung (Q94)', () => {
     expect(lastRun(w)).toMatchObject({ result: 'stuck' })
     expect(w.published.at(-1)!.stuck).toEqual([{ ticket: path('01'), worktree: '/wt/f-01' }])
   })
+
+  it('endet die Anmeldung ohne Fortsetzen (abgelehnt, unklar), braucht der Lauf dich statt weiter zu warten (I9)', async () => {
+    const w = await runningTicket()
+    w.idle('01')
+    w.deciding.push('s-01')
+    await w.listed()
+    await settled()
+    expect(lastRun(w)).toMatchObject({ result: 'deciding' })
+    w.deciding.length = 0
+    await w.listed()
+    await settled()
+    expect(lastRun(w)).toMatchObject({ result: 'needs-you' })
+    expect(lastRun(w)?.end).toBeUndefined()
+  })
 })
