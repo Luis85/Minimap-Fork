@@ -82,6 +82,7 @@ import { routeTerminal } from './terminal'
 import { routeWorkflow, type WorkflowParts } from './workflow'
 import { routeWorkflowRuns, type RunActors } from './workflow-runs'
 import { routeWorkflows } from './workflows'
+import { createSerially } from '../../../shared/util/serially'
 import { routeWorkflowImport, type ImportSources } from './workflow-import'
 import { setupPolicy } from './setup-policy'
 import { routeEvents } from './events'
@@ -279,6 +280,8 @@ export function routeAll(router: AppRouter, parts: RouteDependencies): Disposabl
   const lease: Terminals['withBackgroundLease'] = (id, work) => terminals.withBackgroundLease(id, work)
   const assistants = { provider: parts.assistantProvider, registry, files, dialog: system.dialog, scopeOf, lease }
   const runRoutes = routeWorkflowRuns(router, parts)
+  // Bibliothek und Einrichtung schreiben Skill-Ordner in einer Warteschlange je Projekt.
+  const projectWrites = createSerially()
   return disposeAll(
     [
       plugins,
@@ -365,7 +368,7 @@ export function routeAll(router: AppRouter, parts: RouteDependencies): Disposabl
       routeResearchPool(router, appData, registry),
       routeSearch(router, files, registry, scopeOf, log, parts.searches, parts.texts),
       runRoutes,
-      routeWorkflows(router, files, registry),
+      routeWorkflows(router, files, registry, projectWrites),
       routeWorkflowImport(router, parts),
       routeWorkflow(router, {
         returnSources: {
@@ -399,7 +402,8 @@ export function routeAll(router: AppRouter, parts: RouteDependencies): Disposabl
         appFiles,
         registry,
         log,
-        setupAllowed: parts.policy?.setup
+        setupAllowed: parts.policy?.setup,
+        skillWrites: projectWrites
       }),
       routeSettings(router, parts.settings),
       routeMcpEndpoint(router, parts.mcpEndpoint),
