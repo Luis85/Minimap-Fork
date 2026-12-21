@@ -36,6 +36,8 @@ export const toolSessionSchema = v.object({
 export type ToolSession = v.InferOutput<typeof toolSessionSchema>
 
 export interface StudioProfile {
+  activeRule(environment: AbsolutePath): { gap: number; revision: number } | undefined
+  selectRule(environment: AbsolutePath, choice: { gap: number; revision: number } | null): boolean
   journal: HandoffJournal
   assignments: StudioAssignments
   sessions(): Record<string, ToolSession>

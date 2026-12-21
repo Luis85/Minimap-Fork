@@ -8,7 +8,8 @@ import type { AppRouter } from '../sender'
 export function routeBrowser(
   router: AppRouter,
   studio: BrowserStudio,
-  registry: Pick<WindowRegistry, 'environmentOf'>
+  registry: Pick<WindowRegistry, 'environmentOf'>,
+  activeRule?: import('../../ports/studio-profile').StudioProfile['activeRule']
 ) {
   return router.area(browser, {
     restore: (_input, sender) => {
@@ -35,7 +36,11 @@ export function routeBrowser(
     pick: (at, sender) => studio.pick(sender, at),
     pickNode: (node, sender) => studio.pickNode(sender, node),
     candidates: (document, sender) => studio.candidates(sender, document),
-    reanchor: (input, sender) => studio.reanchor(sender, input),
+    reanchor: (input, sender) => {
+      const root = registry.environmentOf(sender)?.path
+      const selected = root && activeRule?.(root)
+      return studio.reanchor(sender, selected ? { ...input, gap: selected.gap } : input)
+    },
     capture: async (area, sender) => {
       const root = registry.environmentOf(sender)?.path
       return root ? studio.capture(sender, root, area) : { reason: 'unavailable' as const }

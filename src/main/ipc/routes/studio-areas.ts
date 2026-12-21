@@ -37,7 +37,7 @@ export function routeStudioAreas(router: AppRouter, parts: Parts): Disposable[] 
     handoffs: createHandoffsPending()
   }
   return [
-    routeBrowser(router, browser, registry),
+    routeBrowser(router, browser, registry, studioProfile.activeRule),
     routeStudio(router, studioParts),
     routeStudioNotes(router, { files, watcher, registry, scopeOf, log, captures: browser }),
     routeStudioDesignSystems(router, { ...studioParts, sessions, terminals: parts.terminals, dialog: parts.dialog }),

@@ -37,5 +37,41 @@ export function jsonStudio(appData: AppData): StudioProfile {
     }
   }
 
-  return { journal: createHandoffJournal(appData), assignments: createStudioAssignments(appData), sessions, remember }
+  const choice = v.strictObject({
+    version: v.literal(1),
+    revision: v.pipe(v.number(), v.safeInteger(), v.minValue(1)),
+    gap: v.pipe(v.number(), v.safeInteger(), v.minValue(0), v.maxValue(100))
+  })
+  return {
+    journal: createHandoffJournal(appData),
+    assignments: createStudioAssignments(appData),
+    sessions,
+    remember,
+    activeRule(environment) {
+      try {
+        const all = appData.read(APP_FILES.studioRules)
+        const stored = v.safeParse(choice, isRecord(all) ? all[environment] : undefined)
+        if (stored.success) return { gap: stored.output.gap, revision: stored.output.revision }
+      } catch {
+        // Ohne lesbare Auswahl gilt die mitgelieferte Regel.
+      }
+      return undefined
+    },
+    selectRule(environment, rule) {
+      try {
+        let changed = false
+        appData.update(APP_FILES.studioRules, (now) => {
+          const next = Object.fromEntries(
+            Object.entries(isRecord(now) ? now : {}).filter(([key]) => key !== environment)
+          )
+          if (rule) next[environment] = { version: 1, ...rule }
+          changed = true
+          return next
+        })
+        return changed
+      } catch {
+        return false
+      }
+    }
+  }
 }

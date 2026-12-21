@@ -106,6 +106,10 @@ const resolvedSource = schemaOf<ResolvedSource | Refused<'gone'>>()(
 )
 
 export const studio = {
+  model: request('studio.model', {
+    in: v.object({ environment: path, command: v.pipe(v.string(), v.maxLength(1000000)) }),
+    out: v.string()
+  }),
   /** Das Fenster zeigt das Studio; der Stand kommt über `snapshot`. */
   show: request('studio.show', { in: none, out: nothing, reads: true }),
   snapshot: event('studio.snapshot', snapshot, { role: 'state' }),

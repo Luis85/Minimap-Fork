@@ -13,6 +13,7 @@ import type { StudioWriteReason } from '../../../shared/studio/model'
 import type { Refused } from '../../../shared/file-problem'
 import {
   changePrototype,
+  productModel,
   createPrototype,
   createStudioSources,
   createStudioWatch,
@@ -109,6 +110,12 @@ export function routeStudio(router: AppRouter, parts: StudioParts): Disposable {
   }
 
   return router.area(studio, {
+    model: async ({ environment, command }, sender) => {
+      const root = registry.environmentOf(sender)?.path
+      if (!root || root !== environment) return JSON.stringify({ reason: 'unavailable' })
+      const result = await productModel(files, parts.studioProfile, root)(command)
+      return JSON.stringify(registry.environmentOf(sender)?.path === root ? result : { reason: 'unavailable' })
+    },
     show: (_input, sender) => {
       const environment = registry.environmentOf(sender)
       if (environment) watch.show(environment.path, sender)
