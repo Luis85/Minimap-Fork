@@ -232,22 +232,24 @@ export function useNativeStart(initialFolder: string | undefined, provider: stri
     }
     return true
   }
+  async function openFolder(key: string) {
+    opened = undefined
+    const chosen = folders.value.find((item) => item.key === key)
+    if (!chosen) return
+    const destination = await personal.destination(chosen.path)
+    if (destination === null || key !== folder.value) return
+    const reply = await actions.open(key, provider)
+    if ('reason' in reply) {
+      report(reply.reason)
+      return undefined
+    }
+    if (destination && !(await personal.attach(reply.value.snapshot.sessionId, destination))) return
+    return { folder: key, id: reply.value.snapshot.sessionId }
+  }
   async function prepare(name: string, prompt: string) {
     const key = folder.value
-    if (opened?.folder !== key) {
-      opened = undefined
-      const chosen = folders.value.find((item) => item.key === key)
-      if (!chosen) return
-      const destination = await personal.destination(chosen.path)
-      if (destination === null || key !== folder.value) return
-      const reply = await actions.open(key, provider)
-      if ('reason' in reply) {
-        report(reply.reason)
-        return undefined
-      }
-      if (destination && !(await personal.attach(reply.value.snapshot.sessionId, destination))) return
-      opened = { folder: key, id: reply.value.snapshot.sessionId }
-    }
+    if (opened?.folder !== key) opened = await openFolder(key)
+    if (!opened) return
     const sessionId = opened.id
     if (!accepted.value) {
       if (name && 'reason' in (await actions.rename(sessionId, name))) return undefined
