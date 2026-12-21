@@ -1,4 +1,8 @@
 export const outsideImport = {
+  all: 'All conflicts',
+  confirm: 'Replace local edits',
+  choices: { ask: 'Ask', overwrite: 'Overwrite', skip: 'Skip', both: 'Keep both' },
+  conflicts: { exists: 'Exists', local: 'Local edits', duplicate: 'Duplicate target', blocked: 'Blocked' },
   preview: 'Preview',
   filter: 'Filters',
   include: 'Include (comma-separated)',

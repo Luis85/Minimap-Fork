@@ -1,7 +1,14 @@
 <script setup lang="ts">
 import { computed, ref, useTemplateRef, watch } from 'vue'
 import { useMessages } from '../../composables/use-i18n'
-import { visibleRows, changeSelection, totals, bytesLabel } from '../../outside-import/plan'
+import {
+  localOverwrite,
+  applyChoice,
+  visibleRows,
+  changeSelection,
+  totals,
+  bytesLabel
+} from '../../outside-import/plan'
 import { useImportStore } from '../../stores/outside-import'
 const store = useImportStore()
 const messages = useMessages()
@@ -42,6 +49,15 @@ watch(
 <template>
   <div>
     <p role="status">{{ t.summary(summary.files, bytesLabel(summary.bytes), summary.conflicts) }}</p>
+    <label v-if="summary.conflicts"
+      >{{ t.all }}
+      <select
+        :value="'ask'"
+        @change="applyChoice(store.rows, ($event.target as HTMLSelectElement).value as typeof store.options.conflict)"
+      >
+        <option v-for="(label, key) in t.choices" :key="key" :value="key">{{ label }}</option>
+      </select></label
+    >
     <p v-if="store.partial">{{ t.partial }}</p>
     <div
       ref="list"
@@ -86,6 +102,9 @@ watch(
             <div class="path">
               <div class="truncate" :title="row.item.source">{{ row.item.target }}</div>
               <small class="truncate"
+                ><strong v-if="row.item.conflict !== 'none'">{{ t.conflicts[row.item.conflict] }} · </strong></small
+              >
+              <small class="truncate"
                 ><strong v-if="row.item.sensitive">{{ t.sensitive }} · </strong
                 >{{
                   row.item.reason
@@ -97,6 +116,24 @@ watch(
                 · {{ t.git[row.item.git] }}</small
               >
             </div>
+            <div
+              v-if="row.item.conflict !== 'none' && row.item.status === 'pending' && row.selected"
+              class="resolution"
+            >
+              <select v-model="row.choice" :aria-label="t.conflicts[row.item.conflict]" @change="row.approved = false">
+                <option
+                  v-for="(label, key) in t.choices"
+                  :key="key"
+                  :value="key"
+                  :disabled="key === 'overwrite' && row.item.conflict === 'duplicate'"
+                >
+                  {{ label }}
+                </option>
+              </select>
+              <label v-if="localOverwrite(row)"
+                ><input v-model="row.approved" type="checkbox" data-confirm />{{ t.confirm }}</label
+              >
+            </div>
           </div>
         </div>
       </div>
@@ -104,6 +141,15 @@ watch(
   </div>
 </template>
 <style scoped>
+.resolution {
+  display: grid;
+  font-size: var(--text-s);
+  gap: 2px;
+}
+.resolution select {
+  min-height: 26px;
+  padding: 2px;
+}
 .list {
   max-height: 384px;
   overflow: auto;
