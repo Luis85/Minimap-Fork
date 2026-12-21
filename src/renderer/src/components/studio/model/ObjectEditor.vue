@@ -3,6 +3,7 @@ import { computed, ref, watch } from 'vue'
 import { useObjectMessages } from '../../../composables/use-object-messages'
 import { readObjects } from '../../../../../shared/studio/ecs-objects'
 import ObjectProperties from './ObjectProperties.vue'
+import ObjectIndex from './ObjectIndex.vue'
 const props = defineProps<{
   environment?: string | undefined
   model: string
@@ -53,6 +54,14 @@ function save(json: string, id: string) {
       :data="data"
       @save="save"
       @cancel="editing = undefined"
+    />
+    <ObjectIndex
+      v-if="current && !editing"
+      :key="JSON.stringify([environment, current.id])"
+      :data="data"
+      :type="current"
+      :allowed="allowed"
+      @change="emit('change', $event)"
     />
   </section>
   <p v-else role="alert">{{ t.invalid }}</p>
