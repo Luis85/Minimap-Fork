@@ -22,3 +22,5 @@ Orchestrator-Vorgabe vom 20.12.2026 (Nutzer: „erstelle für alle empfehlungen 
 - [ ] Tests mit Fake-Providern: Überlegung vor Text, ohne Text, abgebrochener Lauf, Neustart aus dem Journal, Größengrenze.
 
 ## Comments
+
+- 21.12.2026 (Gesamtreview, Nutzerentscheidung „Ollama auf reasoning“): Ollama meldet seine Denkschritte jetzt auch als `reasoning` mit `observedAt` und leerem Text an Beginn und Ende (`src/main/adapters/ollama/run.ts`); der Sonderweg `thinking-delta` in Zeitleiste, `NativeActivity.vue` und Warteschlange ist entfernt, ebenso das Wort „Denken“. Gespeicherte `thinking-delta`-Ereignisse bleiben lesbar: Das Schema bildet sie beim Lesen 1:1 auf `reasoning` mit derselben Folgenummer und `observedAt: 0` ab (`native-session.ts`), darum zeigt eine alte Überlegung „Überlegt · 0 s“. Bricht eine Ollama-Antwort ab, fehlt die Endmarke; die Zeile endet als unterbrochen. Tests: `tests/unit/main/adapters/ollama/run.test.ts`, `loop.test.ts`, `tests/unit/main/sessions/native-store.test.ts` (altes Journal, `fixtures/native-agent-sessions/journal-thinking-delta.json`), `native-timeline.node.test.ts`, `NativeChat.ollama.test.ts`.

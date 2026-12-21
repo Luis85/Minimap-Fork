@@ -129,17 +129,20 @@ it('fasst eine Gruppe nie als erledigt zusammen, solange ein Fehler oder Unbekan
   expect(groupSummary([group.items[0]!, group.items[2]!])).toEqual({ total: 2, done: 1, state: 'running', issues: [] })
 })
 
-it('fasst die Denkschritte eines Laufs in einer Zeile zusammen; Tokens bekommen keine (ollama-integration/08)', () => {
+it('zeigt gespeicherte Denkschritte von Ollama (`thinking-delta`) als eine Überlegung; Tokens bekommen keine Zeile', () => {
   const { rows, record } = setup()
   record({ kind: 'thinking-delta', text: 'Hm, ' })
   record({ kind: 'thinking-delta', text: 'erst lesen.' })
   record({ kind: 'usage', inputTokens: 146, outputTokens: 21 })
-  expect(rows).toMatchObject([{ id: 'e2', kind: 'event', event: { kind: 'thinking-delta', text: 'Hm, erst lesen.' } }])
+  expect(rows).toEqual([
+    { id: 'r2', kind: 'reasoning', text: 'Hm, erst lesen.', redacted: false, state: 'running', durationMs: 0 }
+  ])
   record({ kind: 'failed', reason: 'step-limit', reusable: true })
   record({ kind: 'thinking-delta', text: 'Neu' })
-  expect(rows.map((row) => row.kind === 'event' && row.event.kind)).toEqual([
-    'thinking-delta',
+  expect(rows.map((row) => (row.kind === 'event' ? row.event.kind : row.kind))).toEqual([
+    'reasoning',
     'failed',
-    'thinking-delta'
+    'reasoning'
   ])
+  expect(rows[0]).toMatchObject({ state: 'interrupted' })
 })

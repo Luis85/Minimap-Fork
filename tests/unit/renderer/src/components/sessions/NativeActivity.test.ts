@@ -121,22 +121,6 @@ it('zeigt eine frühere Anfrage im Verlauf nur als Text, ohne Freigabe', () => {
   expect(wrapper.find('button').exists()).toBe(false)
 })
 
-it('klappt die Denkschritte eines Modells ein, unter dem Wort „Denken“ (ollama-integration/08, G20)', () => {
-  const event = parse(nativeEvent, {
-    sessionId: '75cc9116-cc41-48df-a12e-8daf5cd164a1',
-    runId: 'run',
-    sequence: 2,
-    kind: 'thinking-delta',
-    text: 'Erst die Datei lesen.'
-  })
-  const { wrapper } = mountWithApp(NativeActivity, { props: { event } })
-  const details = wrapper.get<HTMLDetailsElement>('details.thinking')
-  expect(details.element.open).toBe(false)
-  expect(wrapper.get('summary').text()).toBe('Denken')
-  expect(details.get('p').text()).toBe('Erst die Datei lesen.')
-  wrapper.unmount()
-})
-
 it('bietet nach „Kontext voll“ eine neue Session an (ollama-integration/08, G7)', () => {
   const failed = (reason: string) =>
     parse(nativeEvent, {

@@ -65,6 +65,26 @@ export type NativeSnapshot = v.InferOutput<typeof nativeSnapshot>
 
 const event = { sessionId, sequence }
 const runEvent = { ...event, runId }
+// Überlegung des Modells (native-agent-sessions/56): leerer Text markiert Beginn oder Ende, `redacted` eine
+// verschlüsselte Überlegung, die nur als Wort und Dauer erscheint. Die Grenze gleicht der des Antworttexts.
+const reasoning = v.strictObject({
+  ...runEvent,
+  kind: v.literal('reasoning'),
+  text: v.pipe(v.string(), v.maxLength(100000)),
+  observedAt: v.pipe(v.number(), v.safeInteger(), v.minValue(0)),
+  redacted: v.optional(v.literal(true))
+})
+// Altform: Ollama meldete Denkschritte bis zum 21.12.2026 als `thinking-delta` (ollama-integration/06, G20). Ein
+// gespeichertes Ereignis wird beim Lesen zur Überlegung mit derselben Folgenummer; ohne gemessenen Zeitpunkt
+// zählt 0, die Dauer bleibt darum 0.
+const thinkingDelta = v.pipe(
+  v.strictObject({
+    ...runEvent,
+    kind: v.literal('thinking-delta'),
+    text: v.pipe(v.string(), v.nonEmpty(), v.maxLength(100000))
+  }),
+  v.transform((event): v.InferOutput<typeof reasoning> => ({ ...event, kind: 'reasoning', observedAt: 0 }))
+)
 export const nativeEvent = v.variant('kind', [
   v.strictObject({ ...runEvent, kind: v.literal('context-usage'), usage: v.nullable(contextReading) }),
   v.strictObject({ ...runEvent, kind: v.literal('started'), config }),
@@ -78,21 +98,8 @@ export const nativeEvent = v.variant('kind', [
     kind: v.literal('text-delta'),
     text: v.pipe(v.string(), v.nonEmpty(), v.maxLength(100000))
   }),
-  // Überlegung des Modells (native-agent-sessions/56): leerer Text markiert Beginn oder Ende, `redacted` eine
-  // verschlüsselte Überlegung, die nur als Wort und Dauer erscheint. Die Grenze gleicht der des Antworttexts.
-  v.strictObject({
-    ...runEvent,
-    kind: v.literal('reasoning'),
-    text: v.pipe(v.string(), v.maxLength(100000)),
-    observedAt: v.pipe(v.number(), v.safeInteger(), v.minValue(0)),
-    redacted: v.optional(v.literal(true))
-  }),
-  // Denkschritte eines Modells, getrennt vom Text (ollama-integration/06, G20); die Oberfläche klappt sie ein.
-  v.strictObject({
-    ...runEvent,
-    kind: v.literal('thinking-delta'),
-    text: v.pipe(v.string(), v.nonEmpty(), v.maxLength(100000))
-  }),
+  reasoning,
+  thinkingDelta,
   // Verbrauch eines Laufs in Tokens, ohne Preis (G21): bei lokalen Modellen gibt es keinen.
   v.strictObject({ ...runEvent, kind: v.literal('usage'), inputTokens: sequence, outputTokens: sequence }),
   v.strictObject({ ...runEvent, kind: v.literal('tool'), tool }),
@@ -196,7 +203,7 @@ type RunEvent = Exclude<NativeEvent, { kind: 'closed' | 'connection-lost' | 'sta
 // Ereignisse, die am Stand nur die Folgenummer ändern.
 type Passing = Extract<
   RunEvent,
-  { kind: 'steered' | 'tool' | 'block' | 'text-delta' | 'reasoning' | 'thinking-delta' | 'usage' | 'unknown-message' }
+  { kind: 'steered' | 'tool' | 'block' | 'text-delta' | 'reasoning' | 'usage' | 'unknown-message' }
 >
 const passing: ReadonlySet<NativeEvent['kind']> = new Set<Passing['kind']>([
   'steered',
@@ -204,7 +211,6 @@ const passing: ReadonlySet<NativeEvent['kind']> = new Set<Passing['kind']>([
   'block',
   'text-delta',
   'reasoning',
-  'thinking-delta',
   'usage',
   'unknown-message'
 ])

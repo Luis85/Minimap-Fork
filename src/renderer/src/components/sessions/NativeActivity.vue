@@ -171,11 +171,6 @@ const notice = computed(() =>
       @copy="copy('diff', $event)"
     />
   </details>
-  <!-- Denkschritte eines Modells, eingeklappt (ollama-integration/08, G20). -->
-  <details v-else-if="event.kind === 'thinking-delta'" v-bind="$attrs" class="thinking">
-    <summary data-find-text>{{ t.thinking }}</summary>
-    <p data-find-text>{{ event.text }}</p>
-  </details>
   <NativeActivityNotice v-else v-bind="$attrs" :notice="notice" :quiet="quiet" />
   <NativeNewSession v-if="contextFull" class="retry-task" />
   <button
@@ -199,9 +194,6 @@ p {
 }
 summary {
   cursor: pointer;
-}
-.thinking p {
-  white-space: pre-wrap;
 }
 .retry-task {
   align-self: flex-start;

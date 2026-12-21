@@ -213,7 +213,6 @@ function progress(event: NativeEvent) {
   // Eine Verdichtung im Lauf ist Fortschritt wie eine Messung, kein Ende (Ticket 71); ebenso Überlegung und Verbrauch.
   return (
     event.kind === 'text-delta' ||
-    event.kind === 'thinking-delta' ||
     event.kind === 'reasoning' ||
     event.kind === 'usage' ||
     event.kind === 'block' ||

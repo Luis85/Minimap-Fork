@@ -1,5 +1,5 @@
 /**
- * Ein Lauf der eigenen Schleife (ADR 0029): Nachrichten und Werkzeuge an `/api/chat`, Text und Denken als
+ * Ein Lauf der eigenen Schleife (ADR 0029): Nachrichten und Werkzeuge an `/api/chat`, Text und Überlegung als
  * Ereignisse, Werkzeugaufrufe über das Register, Schreiben erst nach Freigabe, Ergebnisse als Nachricht `tool`
  * zurück, bis das Modell ohne Aufruf endet. Grenzen: 25 Werkzeugaufrufe je Lauf (G27), `num_ctx` (G7). Ein Absturz
  * des Servers wird nicht wiederholt (G18). Unterbrechen (G16): Der Stream endet, ein begonnenes Werkzeug läuft zu
@@ -90,6 +90,13 @@ async function round(setup: RunSetup, tools: readonly OllamaTool[]) {
   let text = ''
   let thinking = ''
   const calls: OllamaToolCall[] = []
+  // Eine Überlegung wie bei Claude und Codex (native-agent-sessions/56): leerer Text markiert Beginn und Ende.
+  let pondering = false
+  const ponder = (part: string) => emit({ kind: 'reasoning', text: part, observedAt: Date.now() })
+  const settle = () => {
+    if (pondering) ponder('')
+    pondering = false
+  }
   const messages: OllamaMessage[] = [{ role: 'system', content: setup.system }, ...context.messages]
   const reply = await setup.api.chat(
     {
@@ -102,15 +109,23 @@ async function round(setup: RunSetup, tools: readonly OllamaTool[]) {
     },
     setup.signal,
     (part) => {
+      if (part.kind === 'thinking') {
+        if (!part.text) return
+        thinking += part.text
+        if (!pondering) ponder('')
+        pondering = true
+        ponder(part.text)
+        return
+      }
+      settle()
       if (part.kind === 'text') {
         text += part.text
         emit({ kind: 'text-delta', text: part.text })
-      } else if (part.kind === 'thinking') {
-        thinking += part.text
-        emit({ kind: 'thinking-delta', text: part.text })
       } else calls.push({ id: part.id, name: part.name, arguments: part.arguments })
     }
   )
+  // Bricht die Antwort ab, bleibt die Überlegung offen: Das Ende des Laufs zeigt sie als abgebrochen.
+  if (!('reason' in reply)) settle()
   // Auch ein abgebrochener Text bleibt im Kontext: Das Modell sieht, was es schon sagte.
   if (text || thinking || calls.length)
     context.messages.push({
