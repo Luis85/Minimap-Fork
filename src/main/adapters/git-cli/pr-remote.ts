@@ -278,10 +278,21 @@ async function completeMerge(
   const latest = await current(gh, repository, pr)
   if (!latest || blocked(latest) || !sameBranches(latest, pr, action) || !sameReview(row, latest))
     return { reason: 'stale' }
+  return sendMerge(gh, repository, pr, action, row.number)
+}
+
+// Die Kontobestätigung folgt unmittelbar vor dem Schreiben, nach allen lesenden Aufrufen.
+async function sendMerge(
+  gh: GitHubCall,
+  repository: string,
+  pr: PullRequest,
+  action: PrWrite,
+  number: number
+): Promise<PrReply<PullRequest>> {
   if (!(await confirmedLogin(gh, action))) return { reason: 'forbidden' }
   const result = await api(
     gh,
-    'repos/' + repository + '/pulls/' + row.number + '/merge',
+    'repos/' + repository + '/pulls/' + number + '/merge',
     '-X',
     'PUT',
     '-f',
