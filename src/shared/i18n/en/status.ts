@@ -1,6 +1,20 @@
 import type { StatusMessages } from '../de/status'
 
 export const status: StatusMessages = {
+  autopilotCli: {
+    ready: 'ready',
+    picked: 'picked',
+    started: 'started',
+    result: 'result',
+    fetched: 'fetched',
+    advanced: 'fast-forwarded',
+    offline: 'offline',
+    cleaned: 'removed',
+    locked: 'folder locked',
+    unavailable: 'unavailable',
+    invalid: 'invalid arguments',
+    stopped: 'stopped'
+  },
   session: {
     'needs-you': 'needs you',
     free: 'ready',

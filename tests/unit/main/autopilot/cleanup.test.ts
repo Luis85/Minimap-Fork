@@ -11,16 +11,14 @@ it('räumt nur eigene gemergte Worktrees ohne Session auf und merkt die Entfernu
   const trees = ['01', '02', '03', '04', '05'].map(worktreeOf)
   for (const tree of trees.slice(1)) tree.state = { kind: 'merged', squash: true }
   runs.update(ENV, () =>
-    trees
-      .slice(0, 4)
-      .map((tree, i) => ({
-        start: 1,
-        end: 3,
-        ticket: path('0' + (i + 1)),
-        worktree: tree.path,
-        result: 'in-review',
-        sessionId: sid('a')
-      }))
+    trees.slice(0, 4).map((tree, i) => ({
+      start: 1,
+      end: 3,
+      ticket: path('0' + (i + 1)),
+      worktree: tree.path,
+      result: 'in-review',
+      sessionId: sid('a')
+    }))
   )
   const clean = vi.fn(async () => true)
   const sessions = [session({ id: sid('b'), worktree: trees[1].path, location: 'background', status: 'running' })]
