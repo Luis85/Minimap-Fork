@@ -80,7 +80,8 @@ function build(parts: AppParts, shell: AppShell<AppIpcEvent>, failure: StartFail
   // Angemeldet vor den Bereichen der Fenster: Die Liste endet rückwärts, die Terminals darin enden so vor dem Port.
   // Der Abbau beendet jedes Terminal (und unter Windows den Helfer).
   // Der MCP-Endpunkt (mcp-server/03), ab Werk aus; jede PTY und jeder Agent bekommt MINIMAP_MCP_TOKEN und _PORT (Q9).
-  const { mcpEndpoint, pty } = composeMcpEndpoint(parts, { appFiles, log, own }, () => ({ settings, broadcast }))
+  const processParts = { appFiles, log, own, headless: !!headless }
+  const { mcpEndpoint, pty } = composeMcpEndpoint(parts, processParts, () => ({ settings, broadcast }))
   const loggedParts = logged(log, mcpEndpoint.environment)
   const { dialog, shell: systemShell, clipboard } = loggedParts
   failure.report = (reason) =>
@@ -154,25 +155,28 @@ function build(parts: AppParts, shell: AppShell<AppIpcEvent>, failure: StartFail
     chats.closeNativeWindow(page, registry, nativeSessions, terminals, quit, dialog, scopeOf, (root) =>
       historyGuard.closing(page, root, closing)
     )
-  const windows = parts.windows({
-    // Der Rahmen der Fenster hängt vom System ab (app-rahmen/28).
-    host: platform.id,
-    appFiles,
-    appData,
-    language,
-    dialog,
-    scopeOf,
-    leave,
-    mayCloseShells: (page) => mayCloseShells(page, true),
-    onEnvironmentOpen: (root) => sources.opened(root, environmentOpened(root)),
-    events,
-    log,
-    workAreas: () => shell.workAreas(),
-    // Erst beim Schließen eines Fensters gefragt; der Ablauf steht weiter unten.
-    quitting: () => quitting.isQuitting(),
-    // Mit Tray verbirgt Schließen das Fenster (ADR 0025, app-rahmen/79), ohne schließt es (Ticket 81).
-    ...closeBehavior(tray, settings)
-  })
+  const windows = parts.windows(
+    {
+      // Der Rahmen der Fenster hängt vom System ab (app-rahmen/28).
+      host: platform.id,
+      appFiles,
+      appData,
+      language,
+      dialog,
+      scopeOf,
+      leave,
+      mayCloseShells: (page) => mayCloseShells(page, true),
+      onEnvironmentOpen: (root) => sources.opened(root, environmentOpened(root)),
+      events,
+      log,
+      workAreas: () => shell.workAreas(),
+      // Erst beim Schließen eines Fensters gefragt; der Ablauf steht weiter unten.
+      quitting: () => quitting.isQuitting(),
+      // Mit Tray verbirgt Schließen das Fenster (ADR 0025, app-rahmen/79), ohne schließt es (Ticket 81).
+      ...closeBehavior(tray, settings)
+    },
+    !!headless
+  )
   const registry = windows.registry
   const images = createImageResources({ files, registry, scopeOf, rootsOf: (path) => worktrees.rootsOf(path) })
   const broadcast = broadcaster(() => registry.pages())
@@ -185,7 +189,7 @@ function build(parts: AppParts, shell: AppShell<AppIpcEvent>, failure: StartFail
   })
   const diagnostics = parts.diagnostics(appFiles, log)
   // Vor `ready`; die Berichte bleiben auf dem Rechner (reliability/11).
-  diagnostics.startCrashReports()
+  if (!headless) diagnostics.startCrashReports()
 
   // Die Worktrees der Umgebungen (worktree-management/08): Ihre Ordner gehören zur Zuordnung der Sessions.
   // Dazu die Zustimmung zu Befehlen aus dem Repo und die Vorbereitung neuer Worktrees (`worktree-parts.ts`).

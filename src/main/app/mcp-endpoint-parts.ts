@@ -79,7 +79,12 @@ interface EndpointAppParts {
  */
 export function composeMcpEndpoint(
   parts: EndpointAppParts,
-  { appFiles, log, own }: { appFiles: AppFiles; log: Logger; own: (resource: Shutdown | Disposable) => unknown },
+  {
+    appFiles,
+    log,
+    own,
+    headless
+  }: { headless?: boolean; appFiles: AppFiles; log: Logger; own: (resource: Shutdown | Disposable) => unknown },
   later: () => { settings: Pick<Settings, 'get'>; broadcast: Broadcast }
 ): { mcpEndpoint: McpEndpoint; pty: PtyPort } {
   const mcpEndpoint = createAppMcpEndpoint({
@@ -92,6 +97,6 @@ export function composeMcpEndpoint(
   // Eine PTY mit Zeitgebern und Socket gehört zu keiner Anfrage, auch wenn sie in einer startet (architecture/120).
   const pty = outsideRequests(parts.pty(log, appFiles), ['spawn', 'warmUp', 'reconnect'])
   own({ dispose: () => pty.shutdown() })
-  queueMicrotask(() => void mcpEndpoint.startWithApp())
+  if (!headless) queueMicrotask(() => void mcpEndpoint.startWithApp())
   return { mcpEndpoint, pty: withEnvironment(pty, mcpEndpoint.environment) }
 }

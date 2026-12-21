@@ -1,6 +1,6 @@
 // Einstieg des Hauptprozesses. Alles Weitere steht in `app/compose.ts`.
 import { compose } from './app/compose'
-import { hostParts, hostShell } from './app/host-parts'
+import { hostParts, hostShell, prepareAutopilotProcess } from './app/host-parts'
 import { readEnv } from '../shared/env-catalog'
 import { mcpServerKind } from '../shared/mcp/server-switch'
 
@@ -8,6 +8,7 @@ const mcpServer = mcpServerKind(process.argv)
 
 const args = process.argv.slice(hostShell.info().packaged ? 1 : 2).filter((arg) => arg !== '--ozone-platform=headless')
 if (args[0] === 'autopilot') {
+  prepareAutopilotProcess()
   void import('./app/autopilot-cli')
     .then(({ autopilotCommand }) =>
       autopilotCommand(hostParts(), hostShell, args.slice(1), (line) => process.stdout.write(line + '\n'))

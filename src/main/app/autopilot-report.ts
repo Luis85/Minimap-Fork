@@ -42,17 +42,24 @@ export function reportRuns(initial: readonly AutopilotRunView[], emit: (event: C
   let picking = new Set<string>()
   return ({ starting, runs }: Pick<AutopilotView, 'starting' | 'runs'>) => {
     for (const ticket of starting) if (!picking.has(ticket)) emit({ event: 'picked', ticket })
-    for (const run of runs) {
-      const old = previous.get(key(run))
-      const { ticket, result } = run
-      if (!old) {
-        if (!picking.has(ticket) && !starting.includes(ticket)) emit({ event: 'picked', ticket })
-        if (run.sessionId) emit({ event: 'started', ticket })
-      }
-      if (old?.result !== result && result !== 'running') emit({ event: 'result', ticket, result })
-      if (run.cleanedAt && !old?.cleanedAt) emit({ event: 'cleaned', ticket })
-    }
+    const announced = new Set([...picking, ...starting])
+    for (const run of runs) reportChange(run, previous.get(key(run)), announced, emit)
     previous = new Map(runs.map((run) => [key(run), run]))
     picking = new Set(starting)
   }
+}
+
+function reportChange(
+  run: AutopilotRunView,
+  old: AutopilotRunView | undefined,
+  announced: Set<string>,
+  emit: (event: CommandEvent) => void
+) {
+  const { ticket, result } = run
+  if (!old) {
+    if (!announced.has(ticket)) emit({ event: 'picked', ticket })
+    if (run.sessionId) emit({ event: 'started', ticket })
+  }
+  if (old?.result !== result && result !== 'running') emit({ event: 'result', ticket, result })
+  if (run.cleanedAt && !old?.cleanedAt) emit({ event: 'cleaned', ticket })
 }

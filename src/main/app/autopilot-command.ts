@@ -54,34 +54,42 @@ function assign(flags: Record<string, unknown>, name: string, value: string) {
   return true
 }
 
-export function parseCommand(args: readonly string[]): Command | typeof invalid {
-  const status = args[0] === 'status'
+function collect(args: readonly string[], status: boolean) {
+  const values = [...args]
   const flags: Record<string, unknown> = {}
   const seen = new Set<string>()
-  let folder = ''
-  for (let i = status ? 1 : 0; i < args.length; i++) {
-    const arg = args[i]!
+  const folders: string[] = []
+  while (values.length) {
+    const arg = values.shift()!
     if (!arg.startsWith('-')) {
-      if (folder) return invalid
-      folder = arg
+      folders.push(arg)
       continue
     }
-    if (seen.has(arg)) return invalid
+    if (seen.has(arg)) return
     seen.add(arg)
     if (arg === '--json') continue
-    if (status) return invalid
-    if (arg === '--check' || arg === '--save') continue
+    if (status) return
+    if (['--check', '--save'].includes(arg)) continue
     if (arg === '--cleanup-merged') {
       flags['cleanupMerged'] = true
       continue
     }
-    if (!assign(flags, arg, args[++i] ?? '')) return invalid
+    if (!assign(flags, arg, values.shift() ?? '')) return
   }
+  return { flags, folders, seen }
+}
+
+export function parseCommand(args: readonly string[]): Command | typeof invalid {
+  const status = args[0] === 'status'
+  const collected = collect(args.slice(Number(status)), status)
+  if (!collected) return invalid
+  const { flags, folders, seen } = collected
   const result = v.safeParse(options, flags)
-  const check = seen.has('--check'),
-    save = seen.has('--save')
-  if (!result.success || (!folder && !check) || (check && save)) return invalid
-  return { folder: folder || '.', json: seen.has('--json'), save, check, status, overrides: result.output }
+  const check = seen.has('--check')
+  const save = seen.has('--save')
+  if (!result.success || folders.length > 1) return invalid
+  if (check ? save : !folders[0]) return invalid
+  return { folder: folders[0] ?? '.', json: seen.has('--json'), save, check, status, overrides: result.output }
 }
 
 export function commandConfig(command: Command, stored: AutopilotConfig): AutopilotConfig {

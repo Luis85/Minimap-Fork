@@ -6,7 +6,7 @@
  */
 import { autopilotLocks } from '../adapters/app-data/autopilot-locks'
 import { join } from 'node:path'
-import { safeStorage } from 'electron'
+import { app, safeStorage } from 'electron'
 import { workflowHttp } from '../adapters/node-https/workflow-http'
 import { electronWorkflowCipher } from '../adapters/electron/workflow-cipher'
 import { appTray } from '../adapters/electron/app-tray'
@@ -151,9 +151,9 @@ export function hostParts(host: HostPlatform = systemPlatform): AppParts {
           template: appFiles.bundled('packages', 'extension-api', 'template')
         })
     },
-    windows: (parts) =>
+    windows: (parts, headless = false) =>
       createWindows(
-        electronWindowHost({ host: parts.host, packaged: parts.appFiles.info().packaged, log: parts.log }),
+        electronWindowHost({ headless, host: parts.host, packaged: parts.appFiles.info().packaged, log: parts.log }),
         parts
       ),
     menus: electronMenuHost(platform.id),
@@ -237,4 +237,13 @@ export function systemProcessesOn(system: PlatformId, processList: SharedProcess
 }
 
 /** Die Hülle der App von Electron (architecture/64). */
+/** Vor „bereit“: auch unter Linux ohne Display, kein Dock und kein gemeinsamer GPU-Cache. */
+export function prepareAutopilotProcess() {
+  app.dock?.hide()
+  if (app.isReady()) return
+  app.disableHardwareAcceleration()
+  app.commandLine.appendSwitch('disable-gpu-shader-disk-cache')
+  if (process.platform === 'linux') app.commandLine.appendSwitch('ozone-platform', 'headless')
+}
+
 export const hostShell: AppShell<AppIpcEvent> = electronAppShell
