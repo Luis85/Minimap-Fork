@@ -1,4 +1,6 @@
 import * as v from 'valibot'
+import { prDependencySchema } from './pr-dependencies'
+import { prCheckSchema } from './pr-checks'
 import { prDiscussionSchema, prRemoteSchema } from './pr-remote'
 
 export const prStages = ['ideation', 'design', 'refinement', 'in-development', 'in-review'] as const
@@ -52,6 +54,8 @@ export const pullRequestSchema = v.object({
   notes: v.array(noteSchema),
   sessions: v.exactOptional(v.array(v.string())),
   approval: optionalText,
+  approvedAt: v.exactOptional(v.nullable(v.number())),
+  assignments: v.exactOptional(v.array(v.object({ from: optionalText, to: optionalText, at: v.number() }))),
   local: v.boolean()
 })
 export type PullRequest = v.InferOutput<typeof pullRequestSchema>
@@ -70,6 +74,7 @@ export const prInspectionSchema = v.object({
   dirty: v.boolean(),
   commits: v.array(v.string()),
   checks: v.array(v.string()),
+  workflows: v.exactOptional(v.array(prCheckSchema)),
   discussion: v.exactOptional(prDiscussionSchema),
   comments: v.array(v.string()),
   repository: v.exactOptional(v.string())
@@ -83,11 +88,18 @@ const fields = { title: short, description: text, tickets }
 export const prCreateSchema = v.object({ contextId: short, ...fields, base: short, branch: short })
 export type PrCreate = v.InferOutput<typeof prCreateSchema>
 export const prActionSchema = v.union([
+  v.object({ kind: v.literal('dependencies'), id: short, request: prDependencySchema }),
   v.object({ kind: v.literal('remote'), id: short, request: prRemoteSchema }),
   v.object({ kind: v.literal('rank'), ids: v.pipe(v.array(short), v.maxLength(50000)) }),
   v.object({ kind: v.literal('favorite'), id: short }),
   v.object({ kind: v.literal('link-session'), id: short, session: short }),
-  v.object({ kind: v.literal('note'), id: short, head: v.string(), text: v.pipe(text, v.nonEmpty()) }),
+  v.object({
+    kind: v.literal('note'),
+    id: short,
+    head: v.string(),
+    text: v.pipe(text, v.nonEmpty()),
+    resolved: v.exactOptional(v.boolean())
+  }),
   v.object({ kind: v.literal('resolve'), id: short, index: v.pipe(v.number(), v.integer(), v.minValue(0)) }),
   v.object({ kind: v.literal('approve'), id: short, head: short, base: short }),
   v.object({ kind: v.literal('stage'), id: short, stage: v.picklist(prStages) }),
