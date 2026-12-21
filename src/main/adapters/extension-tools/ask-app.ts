@@ -7,6 +7,7 @@
 import { readFile } from 'node:fs/promises'
 import { connect } from 'node:net'
 import * as v from 'valibot'
+import type { EventsSinceQuery } from '../../../shared/extension-tools/events-since'
 import {
   gatewayReplySchema,
   grantFileSchema,
@@ -48,11 +49,15 @@ function exchange(address: string, line: string): Promise<string | undefined> {
   })
 }
 
-export async function askApp(grantFile: string | undefined, op: GatewayRequest['op']): Promise<ExtensionToolAnswer> {
+export async function askApp(
+  grantFile: string | undefined,
+  op: GatewayRequest['op'],
+  since?: EventsSinceQuery
+): Promise<ExtensionToolAnswer> {
   if (!grantFile) return { reason: 'not-granted' }
   const grant = v.safeParse(grantFileSchema, parsed((await readFile(grantFile, 'utf8').catch(() => '')) || ''))
   if (!grant.success) return notRunning
-  const answer = await exchange(grant.output.address, JSON.stringify({ token: grant.output.token, op }))
+  const answer = await exchange(grant.output.address, JSON.stringify({ token: grant.output.token, op, since }))
   const reply = v.safeParse(gatewayReplySchema, answer === undefined ? undefined : parsed(answer))
   return reply.success ? reply.output : notRunning
 }

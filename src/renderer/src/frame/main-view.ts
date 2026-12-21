@@ -299,7 +299,7 @@ export type Step =
   | { type: 'workspace' }
   /** Zurück zum Raster: Die Anordnung bleibt behalten; ohne Anordnung geht das Vollbild (`leave`). */
   | { type: 'park' }
-  /** „Workspace öffnen“: Die behaltene Anordnung kommt unverändert zurück. */
+  /** Den Workspace öffnen: Die behaltene Anordnung kommt unverändert zurück. */
   | { type: 'unpark' }
   /**
    * Zurück und Vor (app-rahmen/44): Was in der Anordnung aus dem Verlauf schon

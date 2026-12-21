@@ -181,11 +181,15 @@ jobs:
       - uses: ./.github/actions/setup
       # Budget des Einstiegs am gebauten Paket (quality/33).
       - run: npm run build
+      # Wie bei den Linux-E2E: Die Sandbox von Chromium braucht User Namespaces.
+      - run: sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
+      - name: Autopilot ohne Display und ohne Sessions
+        run: node tests/autopilot-cli/linux.mjs
       - run: npm run budget
       # Der Pilot der Clickdummy-Werkbank als eine Datei (user-interface/16, 17): das ganze Fenster der App mit der Übersicht
       # der Tastenkürzel. Bricht eine Änderung an Komponenten die Werkbank, scheitert der Build. Etwa fünf Sekunden,
       # darum hier statt in einem eigenen Job.
-      - run: npm run clickdummy:build -- hotkeys-anzeigen/uebersicht
+      - run: npm run clickdummy:build -- hotkeys-anzeigen/uebersicht --app
       # Echtes node-pty (testarchitektur/54), hier der Unix-Adapter.
       - run: npm run test:pty
 

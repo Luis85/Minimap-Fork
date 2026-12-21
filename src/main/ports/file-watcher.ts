@@ -8,7 +8,10 @@
  *
  * Heute erfüllt ihn `adapters/chokidar`; ein anderer Wächter (etwa `notify` in
  * Rust) kann es auch. Den Adapter wählt nur der Zusammenbau (`AppParts.watcher`,
- * architecture/91); alle anderen bekommen den Port gereicht.
+ * architecture/91). `watch` des Adapters ruft nur der Verteiler
+ * (`createWatchHubs` in `environment/watch-hub.ts`, architecture/137): Er hält je
+ * Wurzel einen Wächter des Adapters und hat selbst die Form dieses Ports; alle
+ * anderen bekommen den Verteiler gereicht. Das prüft `tests/lint/ein-dateiwaechter.test.ts`.
  */
 
 export type WatchEvent =
@@ -54,6 +57,16 @@ export interface WatchRule {
    * selbst darf immer ein Verweis sein.
    */
   followLinks?: boolean
+  /**
+   * Einträge mit einem dieser Namen bleiben, aber nichts darunter; in jeder Tiefe. Nur der Verteiler setzt das:
+   * eine erweiterte `skip`-Regel, damit ein Ordner, den ein anderer Verbraucher zeigt, darunter fällt.
+   */
+  prune?: readonly string[]
+  /**
+   * Gibt es sie, behält die Regel, was eine von ihnen behält, bis `depth`; `keep`, `skip` und `prune` daneben
+   * gelten dann nicht. Nur der Verteiler setzt das: die Vereinigung der Regeln seiner Verbraucher.
+   */
+  anyOf?: readonly WatchRule[]
 }
 
 export interface FileWatch {
@@ -70,6 +83,11 @@ export interface FileWatcher {
    * `on` hört nach `close()` nichts mehr.
    */
   watch(root: string, rule: WatchRule, on: (event: WatchEvent) => void): FileWatch
+  /**
+   * Nur der Verteiler: `root` ist die Wurzel einer Umgebung (oder eines Worktrees). Wer darunter beobachtet, hängt
+   * am einen Wächter dieser Wurzel, bis das Ergebnis endet.
+   */
+  anchor?(root: string): { dispose(): void }
 }
 
 /**
@@ -79,8 +97,10 @@ export interface FileWatcher {
  */
 export function ruleKeeps(rule: WatchRule, parts: readonly string[]): boolean {
   if (parts.length - 1 > rule.depth) return false
-  const { skip } = rule
+  if (rule.anyOf) return rule.anyOf.some((one) => ruleKeeps(one, parts))
+  const { skip, prune } = rule
   if (skip && parts.some((name) => skip.includes(name))) return false
+  if (prune && parts.slice(0, -1).some((name) => prune.includes(name))) return false
   return parts.every((name, depth) => {
     const rules = rule.keep?.filter((keep) => keep.depth === depth) ?? []
     return (

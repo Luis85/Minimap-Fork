@@ -44,6 +44,18 @@ describe('Einstellungen › Erweiterungen (erweiterungen/07, Abnahme 06)', () =>
     wrapper.unmount()
   })
 
+  it('Git steht fest, ohne Schalter, auch mit gespeichertem „aus“ (architecture/130)', async () => {
+    const { wrapper } = await group({ disabledPlugins: ['git'] })
+    const git = wrapper.get('[data-extension="git"]')
+    expect(git.get('.name').text()).toBe('Git')
+    expect(git.get('.state').text()).toBe('fest')
+    expect(git.attributes('data-state')).toBe('fixed')
+    expect(git.find('input').exists()).toBe(false)
+    // Die Worktrees nutzen Git und laufen.
+    expect(wrapper.get('[data-extension="worktrees"] .state').text()).toBe('an')
+    wrapper.unmount()
+  })
+
   it('der Schalter schaltet ohne Neustart aus und wieder an: gemerkt in disabledPlugins, Status folgt', async () => {
     const { wrapper, api } = await group()
     const box = row(wrapper).get('input[name="extension-system-monitor"]')

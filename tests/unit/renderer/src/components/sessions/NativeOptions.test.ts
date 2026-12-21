@@ -292,3 +292,13 @@ it('bindet die Ablehnung an die Anfrage, fokussiert die Folgekarte und sperrt ab
   expect(api.native.answer).toHaveBeenCalledOnce()
   wrapper.unmount()
 })
+
+it.each([
+  ['ollama', 'Ollama · Modell und Aufwand · original · Denken an'],
+  ['codex', 'Codex · Modell und Aufwand · original · Hoch']
+])('nennt im Tooltip des Modell-Chips für %s den Anzeigenamen des Anbieters', async (providerId, title) => {
+  const value = parse(conversation, { ...waiting, snapshot: { ...waiting.snapshot, providerId } })
+  const { wrapper } = await setup('confirmed', value)
+  expect(wrapper.get('.native-options .selection').attributes('title')).toBe(title)
+  wrapper.unmount()
+})

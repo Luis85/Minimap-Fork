@@ -10,7 +10,8 @@ import type { SettingsPageMessages } from '../../../shared/i18n/de/settings-page
 export const SETTINGS_GROUPS = {
   general: ['general'],
   documents: ['documents'],
-  providers: ['providers', 'connections'],
+  'environment-file': ['environment-file'],
+  providers: ['providers', 'connections', 'ollama'],
   inbox: ['inbox-messages', 'inbox-execution', 'inbox-communication', 'inbox-connections'],
   autopilot: ['autopilot'],
   workflow: ['workflow', 'workflow-templates'],
@@ -46,7 +47,7 @@ export function shownGroups(running: ReadonlySet<string>): SettingsGroupId[] {
 }
 
 /** Abschnitte, die als Ganzes nur für den geöffneten Ordner gelten: Die Geltung steht einmal im Kopf (Entscheidung 16). */
-const FOLDER_GROUPS: ReadonlySet<SettingsGroupId> = new Set(['inbox', 'autopilot', 'workflow'])
+const FOLDER_GROUPS: ReadonlySet<SettingsGroupId> = new Set(['environment-file', 'inbox', 'autopilot', 'workflow'])
 
 export const isFolderSection = (section: SectionId): boolean => FOLDER_GROUPS.has(groupOf(section))
 

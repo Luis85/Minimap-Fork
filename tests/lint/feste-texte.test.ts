@@ -42,6 +42,16 @@ const allowed: { file: string; text: string; why: string }[] = [
   },
   { file: '**/terminal.ts', text: 'Keine kurze ID', why: 'Log, erste Zeile des Satzes' },
   {
+    file: '**/event-sink.ts',
+    text: 'not-kernel:',
+    why: 'Log: Grund als Wort mit dem Namen des Ereignisses, geht nur ins Protokoll (architecture/135)'
+  },
+  {
+    file: '**/local-events.ts',
+    text: 'im Hauptprozess',
+    why: 'Log: Name des Vorgangs im Protokoll, wenn ein Zuhörer im Hauptprozess wirft (architecture/135)'
+  },
+  {
     file: '**/unix.ts',
     text: 'Variablen der Login-Shell',
     why: 'Log: Der Fehler geht nur ins Protokoll'

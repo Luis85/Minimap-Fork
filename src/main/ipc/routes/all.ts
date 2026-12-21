@@ -8,16 +8,15 @@ import type { AppFiles, SystemHost } from '../../host'
 import type { BrowserStudio, ChatPreview } from '../../browser'
 import type { CheckApprovals, StudioTool } from '../../studio'
 import type { ExplorerWatch, FileSearch, PreviewWatch, TextSearches } from '../../explorer'
-import type { BranchWatch, GitCheckoutWatch, SetupApprovals, WorktreePreparation, Worktrees } from '../../git'
 import type { ClaudeReady, ClaudeStatusKeeper, ProviderStatusKeeper } from '../../claude-check'
 import type { AppLanguage } from '../../i18n'
-import type { EnvironmentOpener } from '../../environment'
+import type { EnvironmentFile, EnvironmentOpener } from '../../environment'
 import type { AppData } from '../../ports/app-data'
 import type { ClaudeCli } from '../../ports/claude-cli'
 import type { ClaudeData } from '../../ports/claude-data'
 import type { EnvironmentFiles } from '../../ports/environment-files'
 import type { FileWatcher } from '../../ports/file-watcher'
-import type { GitCli } from '../../ports/git-cli'
+import type { Git } from '../../ports/git'
 import type { GitFiles } from '../../ports/git-files'
 import type { HostPlatform } from '../../ports/host-platform'
 import type { AppCommands, MenuHost } from '../../ports/menu-host'
@@ -26,7 +25,7 @@ import type { PtyPort } from '../../ports/pty'
 import type { WindowRegistry } from '../../ports/window-registry'
 import type { NativeSessions, Sessions } from '../../sessions'
 import type { Settings } from '../../settings'
-import type { Board } from '../../workflow'
+import { reviewTreesOf, type Board } from '../../workflow'
 import type { Autopilot } from '../../autopilot'
 import type { LayoutStore, Leave, RightSidebarStore, WorkspaceLibraryStore } from '../../windows'
 import type { Quit } from '../../quit'
@@ -46,23 +45,21 @@ import { costRequestsOf } from './cost-requests-parts'
 import { routeCosts } from './costs'
 import { disposeAll } from '../../lifecycle'
 import { mainPlugins, type PluginPorts } from '../plugins'
+import type { GitInternals } from '../plugins/git/service'
 import type { PluginContributions } from '../plugins/contributions'
 import type { ExtensionTools } from '../plugins/extension-tools'
+import { pluginEventCatalog } from '../plugins/plugin-events'
 import { switchMainPlugins } from '../plugins/switch'
 import { createSwitchOff } from '../plugins/switch-off'
 import { routeEnvironments } from './environments'
 import { routeExplorer } from './explorer'
-import { routeGit, type WorktreeRouteParts } from './git'
 import { worktreeHoldChecks } from './worktree-holds'
-import type { WorktreeManagementParts } from './worktrees'
-import { routeGitBarAreas } from './git-bar-routes'
 import { routeNewSession, type NewSessionRouteDependencies } from './new-session'
-import { gitWriterAuthorization } from './git-writer'
 import { chatTerminal } from './handoff-terminal'
 import { routeNative } from './native'
 import { scheduledChecks } from './native-automation'
 import { routePreview } from './preview'
-import { routeProviders } from './providers'
+import { routeProviderSection } from './provider-routes-parts'
 import type { ProviderRegistry, ProviderPolicy, ProviderPreferencesPort } from '../../providers'
 import { routeRecent } from './recent'
 import { routeWorkContextAreas } from './work-context-areas'
@@ -71,6 +68,7 @@ import { routeSearch } from './search'
 import { routeSessions, type SessionsDependencies } from './sessions'
 import { routeSettings } from './settings'
 import { routeMcpEndpoint } from './mcp-endpoint'
+import { routeEnvironmentFile } from './environment-file'
 import { routeMcpProject } from './mcp-project'
 import { routeSetup } from './setup'
 import { routeStudioAreas } from './studio-areas'
@@ -81,6 +79,8 @@ import { routeTerminal } from './terminal'
 import { routeWorkflow, type WorkflowParts } from './workflow'
 import { routeWorkflowRuns, type RunActors } from './workflow-runs'
 import { routeWorkflows } from './workflows'
+import { createInterceptors } from '../../workflows'
+import { createSerially } from '../../../shared/util/serially'
 import { routeWorkflowImport, type ImportSources } from './workflow-import'
 import { setupPolicy } from './setup-policy'
 import { routeEvents } from './events'
@@ -92,6 +92,10 @@ import { routeUserExtensions, type HostRoutes } from './user-extensions'
 import { routeExtensionHost } from './extension-host'
 import type { UserExtensions } from '../plugins/user-extensions'
 import type { LiveEvents, OwnEventSink } from '../../page/event-sink'
+import type { EventSink } from '../../ports/event-sink'
+import type { LocalEvents } from '../../page/local-events'
+import type { EventId } from '../../../shared/brands'
+import type { CoreEvent } from '../../../shared/contract/events'
 import type { EventJournal } from '../../ports/event-journal'
 
 /**
@@ -105,6 +109,10 @@ export interface RouteDependencies extends ImportSources {
   eventJournal: Pick<EventJournal, 'since'>
   /** Der Sink für eigene Ereignisse der Erweiterungen (erweiterungen/16). */
   ownEvents: OwnEventSink
+  /** Der Sink für Ereignisse des Kerns, die eine Route selbst feststellt (Workflow-Läufe, architecture/128). */
+  events: Pick<EventSink, 'publish'>
+  /** Abonnenten im Hauptprozess: die Haupt-Teile der Kern-Erweiterungen (architecture/124). */
+  localEvents?: Pick<LocalEvents, 'on' | 'every'>
   /** Der Lader der Nutzer-Erweiterungen (erweiterungen/10), mit dem Entwicklermodus (erweiterungen/13). */
   userExtensions: Pick<
     UserExtensions,
@@ -134,25 +142,12 @@ export interface RouteDependencies extends ImportSources {
   /** Kostenbuch (kosten/05) und Preise (kosten/03) für die Ansicht „Kosten“ (kosten/06). */
   costs: import('../../costs').CostParts
   gitFiles: GitFiles
-  /** `git` für den Zustand des Checkouts (ADR 0017). */
-  gitCli: GitCli
-  /** Die Worktrees der Umgebungen (worktree-management/08), auch für die Erweiterung Worktrees (erweiterungen/08). */
-  worktrees: WorktreeRouteParts['worktrees'] &
-    WorktreeManagementParts['worktrees'] &
-    Pick<
-      Worktrees,
-      | 'reserveShellFolder'
-      | 'reserveWorktreeShell'
-      | 'create'
-      | 'form'
-      | 'locationFolderOf'
-      | 'noteUsed'
-      | 'ticketWorktree'
-      | 'viewsOf'
-    > &
-    Pick<WorktreePreparation, 'expectsSetup'>
-  /** Die Zustimmungen zur Vorbereitung je Ordner (Q34), zum Sehen und Entziehen (worktree-management/19). */
-  setupApprovals: Pick<SetupApprovals, 'commandsOf' | 'revoke'>
+  /** Der eine Weg zu Git (Port `Git`, architecture/134), gebaut in der festen Erweiterung Git. */
+  git: Git
+  /** Was nur der Haupt-Teil der Erweiterung Git bekommt: die rohen Ports und die Worktrees mit allem, was sie können. */
+  gitInternals: GitInternals
+  /** Die Worktrees der Umgebungen (worktree-management/08), die Gruppe `worktrees` des Ports `Git`. */
+  worktrees: Git['worktrees']
   files: EnvironmentFiles
   /** Der Wächter der App (Port `FileWatcher`, architecture/91). */
   watcher: FileWatcher
@@ -167,6 +162,8 @@ export interface RouteDependencies extends ImportSources {
   scopes: ConnectionScopes
   /** Was ein Fenster höchstens einmal hat, je Zusammenbau eigens gebaut (architecture/99). */
   explorers: ExplorerWatch
+  /** `ENVIRONMENT.md` je Fenster (ADR 0038). */
+  environmentFile: EnvironmentFile
   previews: PreviewWatch
   images: ImageResources
   searches: FileSearch
@@ -175,8 +172,6 @@ export interface RouteDependencies extends ImportSources {
   assistantProvider?: AgentProvider
   /** Der Anbieter für Züge im Hintergrund, ohne Hülle der Richtlinie (Kern-Erweiterungen wie die Inbox). */
   agentProvider: AgentProvider
-  branches: BranchWatch
-  checkouts: GitCheckoutWatch
   system: SystemHost
   /** Kontextmenüs (Port `MenuHost`, architecture/93). */
   menus: MenuHost
@@ -187,6 +182,8 @@ export interface RouteDependencies extends ImportSources {
   policy: ProviderPolicy
   ownership: import('../../providers').SessionOwnership
   preferences: ProviderPreferencesPort
+  /** Zustand und Modelle von Ollama für die Einstellungen (ollama-integration/09); fehlt: „nicht installiert“. */
+  ollama?: import('../../ports/ollama-api').OllamaProbe | undefined
   list: Sessions
   opener: EnvironmentOpener
   language: AppLanguage
@@ -216,8 +213,11 @@ export interface RouteDependencies extends ImportSources {
   workContexts: WorkContexts
   /** Der optionale lokale MCP-Zugang der Arbeitsstände (M15, Ticket 69). */
   workContextMcp: McpAccess
-  /** Der Werkzeugsatz „extensions“ für Sessions, die eine Erweiterung bauen (erweiterungen/17). */
-  extensionTools?: Pick<ExtensionTools, 'start'>
+  /**
+   * Der Werkzeugsatz „extensions“ für Sessions, die eine Erweiterung bauen (erweiterungen/17); `events_since` liest
+   * mit dem Katalog zur Laufzeit nach (architecture/126).
+   */
+  extensionTools?: Pick<ExtensionTools, 'start'> & Partial<Pick<ExtensionTools, 'connectEvents'>>
   /** Die Ports, die nur Erweiterungen brauchen (`AppParts.pluginPorts`, erweiterungen/05). */
   ports: PluginPorts
   /**
@@ -230,7 +230,7 @@ export interface RouteDependencies extends ImportSources {
 /** Meldet alle Routen an. Der Abbau meldet sie wieder ab (architecture/64). */
 export function routeAll(router: AppRouter, parts: RouteDependencies, traces: TracePorts): Disposable {
   const { platform, claudeStatus, data, pty, terminals, sessions } = parts
-  const { gitFiles, gitCli, files, watcher, registry, system, appData, appFiles, list, log, scopes } = parts
+  const { files, watcher, registry, system, appData, appFiles, list, log, scopes } = parts
   const { scopeOf } = scopes
   const setupAllowed = setupPolicy(parts)
   const checkout = { nativeSessions: parts.nativeSessions }
@@ -251,29 +251,48 @@ export function routeAll(router: AppRouter, parts: RouteDependencies, traces: Tr
     pathPlatform: pathPlatformFor(platform.id)
   }
   const jobs = scheduledChecks(parts)
-  // Was Worktrees hält, mit einer laufenden Vorbereitung: für Git und die Erweiterung Worktrees (erweiterungen/08).
-  const holds = worktreeHoldChecks({
-    worktrees: parts.worktrees,
-    files: gitFiles,
-    platform: pathPlatformFor(platform.id),
+  // Was Worktrees hält, mit einer laufenden Vorbereitung: für die Erweiterungen Git und Worktrees (architecture/130).
+  const worktreeHolds = worktreeHoldChecks({
+    prepareAgain: parts.worktrees.prepareAgain,
     sessions: list,
     terminals,
     stop: sessions.stop
   })
-  // Was die Kern-Erweiterungen aus dem Zusammenbau bekommen; fehlt eine, bleibt der Rest unberührt.
-  const pluginParts = { ...parts, worktreeHeld: holds.held }
+  // Was die Kern-Erweiterungen aus dem Zusammenbau bekommen; fehlt eine, bleibt der Rest unberührt. Die Routen von
+  // Git meldet die feste Erweiterung Git an (architecture/130).
+  const pluginParts = { ...parts, worktreeHolds, setupAllowed }
   // Der Katalog eigener Ereignisse der Erweiterungen: Senden und Nachlesen (erweiterungen/16).
   const extensionEvents = extensionEventsOf(parts, registry)
   // Vor dem Abschalten einer Kern-Erweiterung: Felder aller Fenster, dann ihre laufende Arbeit (erweiterungen/08).
   const switchOff = createSwitchOff({ ...parts, dialog: system.dialog })
+  // Die Eingreifer vor Lauf und Aufgabe (architecture/136): erst die Kern-Erweiterungen, dann die Nutzer-Erweiterungen
+  // im Erweiterungs-Host.
+  const interceptors = createInterceptors(() => parts.extensionHost.interceptors?.() ?? [])
+  // Was zum Katalog zur Laufzeit gehört: nichts einer abgeschalteten Erweiterung (architecture/123, erweiterungen/16).
+  const accepted = (event: CoreEvent) => extensionEvents.accepts(event) && pluginEvents.accepts(event)
+  // Nachlesen wie eine Verbindung (architecture/124, 129); erst nach dem Zusammenbau gerufen, wenn der Katalog steht.
+  const since = (cursor: EventId) => Promise.resolve().then(() => parts.eventJournal.since(cursor, accepted))
   // Die Routen der Kern-Erweiterungen, je eine in ihrem Bereich (erweiterungen/03), mit dem Schalter der Liste (07).
   const plugins = switchMainPlugins(mainPlugins(traces), router, pluginParts, log, {
+    interceptors,
     contributions: parts.contributions,
-    settings: parts.settings
+    settings: parts.settings,
+    events: parts.ownEvents,
+    ...(parts.localEvents && { feed: { on: parts.localEvents.on, since } })
   })
+  // Ereignisse der Kern-Erweiterungen gehören zum Katalog, solange sie laufen (architecture/123).
+  const pluginEvents = pluginEventCatalog(plugins.running)
+  // `events_since` für Agenten liest mit demselben Katalog (architecture/126).
+  parts.extensionTools?.connectEvents?.((cursor, keep) =>
+    parts.eventJournal.since(cursor, (event) => accepted(event) && keep(event))
+  )
   const lease: Terminals['withBackgroundLease'] = (id, work) => terminals.withBackgroundLease(id, work)
   const assistants = { provider: parts.assistantProvider, registry, files, dialog: system.dialog, scopeOf, lease }
-  const runRoutes = routeWorkflowRuns(router, parts)
+  // Auslöser und Warteknoten der Workflows hören auf den Strom und lesen nach wie eine Verbindung (architecture/129).
+  const feed = parts.localEvents && { every: parts.localEvents.every, since }
+  const runRoutes = routeWorkflowRuns(router, { ...parts, feed, interceptors })
+  // Bibliothek und Einrichtung schreiben Skill-Ordner in einer Warteschlange je Projekt.
+  const projectWrites = createSerially()
   return disposeAll(
     [
       plugins,
@@ -281,7 +300,10 @@ export function routeAll(router: AppRouter, parts: RouteDependencies, traces: Tr
       routeClipboard(router, system.clipboard, registry, log),
       routeCosts(router, costRequestsOf(parts), parts.registry),
       routeEnvironments(router, parts.opener, log),
-      routeEvents(router, parts.liveEvents, parts.eventJournal, extensionEvents),
+      routeEvents(router, parts.liveEvents, parts.eventJournal, {
+        accepts: accepted,
+        refusal: pluginEvents.refusal
+      }),
       routeExtensionEvents(router, extensionEvents),
       // Die API v1 der Erweiterungen, für Fenster und Erweiterungs-Host (erweiterungen/09).
       routeExtensionApi(router, extensionApiParts(parts)),
@@ -302,16 +324,7 @@ export function routeAll(router: AppRouter, parts: RouteDependencies, traces: Tr
         { prepare: (item, draft) => parts.workContexts.gate.prepare(item, draft) },
         { prepare: (item, draft) => parts.workContexts.sourceGate.prepare(item, draft) }
       ),
-      routeProviders(
-        router,
-        parts.providers,
-        registry,
-        scopeOf,
-        parts.policy,
-        parts.preferences,
-        system.dialog,
-        list?.invalidateSessionMetadata
-      ),
+      ...routeProviderSection(router, parts, registry, scopeOf, system.dialog, list?.invalidateSessionMetadata),
       routeNewSession(router, { ...newSessionParts, checkout }),
       routeExplorer(router, {
         host: platform.id,
@@ -324,31 +337,6 @@ export function routeAll(router: AppRouter, parts: RouteDependencies, traces: Tr
         scopeOf,
         explorers: parts.explorers,
         log
-      }),
-      routeGit(router, gitFiles, gitCli, registry, scopeOf, parts.branches, parts.checkouts, {
-        appData,
-        worktrees: parts.worktrees,
-        platform: pathPlatformFor(platform.id),
-        shell: system.shell,
-        sessions: list,
-        terminals,
-        stop: sessions.stop,
-        holds,
-        approvals: parts.setupApprovals,
-        setupAllowed,
-        previews: parts.previews
-      }),
-      ...routeGitBarAreas(router, {
-        authorize: gitWriterAuthorization(parts.nativeSessions, system.dialog, gitCli),
-        gitCli,
-        gitFiles,
-        pty,
-        platform,
-        pathPlatform: pathPlatformFor(platform.id),
-        registry,
-        scopeOf,
-        checkouts: parts.checkouts,
-        sessions: list
       }),
       routePreview(router, {
         imageNetwork: parts.imageNetwork,
@@ -369,12 +357,20 @@ export function routeAll(router: AppRouter, parts: RouteDependencies, traces: Tr
       routeResearchPool(router, appData, registry),
       routeSearch(router, files, registry, scopeOf, log, parts.searches, parts.texts),
       runRoutes,
-      routeWorkflows(router, files, registry),
+      routeWorkflows(router, files, registry, projectWrites),
       routeWorkflowImport(router, parts),
       routeWorkflow(router, {
         returnSources: {
-          git: gitCli,
-          trees: parts.worktrees,
+          // Der Port `Git` erst bei der Frage gelesen, wie jede Abhängigkeit der Routen (architecture/134).
+          get git() {
+            return parts.git.workflow
+          },
+          get trees() {
+            return reviewTreesOf(parts.git)
+          },
+          get review() {
+            return parts.git.review
+          },
           sessions: (root) => list.environmentSessions(root),
           // Die Inbox ist eine Erweiterung: Ihre Gespräche kommen aus dem Behälter, abgeschaltet keine (erweiterungen/18).
           inbox: { current: (root) => parts.contributions?.reviewInbox()?.current(root) }
@@ -403,11 +399,13 @@ export function routeAll(router: AppRouter, parts: RouteDependencies, traces: Tr
         appFiles,
         registry,
         log,
-        setupAllowed: parts.policy?.setup
+        setupAllowed: parts.policy?.setup,
+        skillWrites: projectWrites
       }),
       routeSettings(router, parts.settings),
       routeMcpEndpoint(router, parts.mcpEndpoint),
       routeMcpProject(router, { files, registry, port: () => parts.settings.get('mcpEndpointPort') }),
+      routeEnvironmentFile(router, { environmentFile: parts.environmentFile, registry }),
       routeRecent(router, appData, files, registry, log),
       ...routeWorkContextAreas(router, parts),
       routeAutopilot(router, parts.autopilot, registry),

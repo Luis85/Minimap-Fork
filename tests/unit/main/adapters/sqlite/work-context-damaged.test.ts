@@ -25,7 +25,8 @@ const valueOf = <T>(reply: { value: T } | { reason: string }): T => {
   return reply.value
 }
 
-describe('Eine beschädigte Zeile in der Liste der Arbeitsstände (S-03)', () => {
+// Ein Bestand anlegen und öffnen dauert unter Windows in CI länger als 5 s (bis 8 s gemessen).
+describe('Eine beschädigte Zeile in der Liste der Arbeitsstände (S-03)', { timeout: 30_000 }, () => {
   let directory: string
   let path: string
   let projectId: string

@@ -5,7 +5,9 @@
  */
 import { createPinia, setActivePinia } from 'pinia'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
+import * as v from 'valibot'
 import { contract } from '@src/shared/contract'
+import { extensionId } from '@src/shared/contract/events/extension-switch'
 import { useUserExtensionsStore } from '@src/renderer/src/stores/user-extensions'
 import { fakeApi } from '../../../api-module'
 
@@ -62,7 +64,7 @@ describe('Neuladen einer Erweiterung (erweiterungen/13)', () => {
     const stop = store.listen()
     await store.load()
     await store.run('kosten', 'zaehlen')
-    api.emit('userExtensions.reloaded', { id: 'kosten' })
+    api.emitEvent('extension.reloaded', { extension: v.parse(extensionId, 'kosten'), kind: 'user' })
     await vi.waitFor(() => expect(listed).toHaveBeenCalledTimes(2))
     await store.run('kosten', 'zaehlen')
     expect(loadBundle).toHaveBeenLastCalledWith('minimap-extension://kosten/dist/renderer.js?reload=1')

@@ -24,6 +24,7 @@ import { gitMessageOf } from '../../shared/git/git-message'
 import { commitCountOf, currentBranchOf } from '../../shared/git/worktree-output'
 import { worktreeName } from '../../shared/git/worktrees'
 import type { NewWorktreeFailure, TicketCopy } from '../../shared/git/worktree-preparation'
+import type { NewWorktreeResult } from '../ports/git-worktrees'
 import type { WorktreeForm, WorktreeRequest } from '../../shared/new-session'
 import { isRelativeInside, sameFolder, type PathPlatform } from '../../shared/path-containment'
 import type { GitCli, GitRun } from '../ports/git-cli'
@@ -49,10 +50,9 @@ export interface NewWorktreeSources {
 
 /**
  * Ein neuer Worktree mit Branch und Basis (für `worktreeEnvironment`,
- * worktree-management/06), sonst wie es scheiterte. `ticket`: Die Datei des
- * Tickets musste mit und ließ sich kopieren oder nicht (worktree-management/25).
+ * worktree-management/06), sonst wie es scheiterte; der Typ steht im Port `Git` (architecture/134).
  */
-export type NewWorktreeResult = { path: string; branch: string; base: string; ticket?: TicketCopy } | NewWorktreeFailure
+export type { NewWorktreeResult } from '../ports/git-worktrees'
 
 /** Vier Zeichen aus `0-9a-f`. */
 const randomShort = (): string =>
@@ -109,11 +109,13 @@ function freeNames(
 }
 
 /** Ticket (relativ zur Umgebung, ohne Ausbruch) und Feature für den Zweck. */
-const purposeOf = (subject: { ticket?: string | undefined; feature?: string | undefined }) =>
-  worktreePurpose(
-    subject.ticket !== undefined && isRelativeInside(subject.ticket) ? subject.ticket : undefined,
-    subject.feature
-  )
+const purposeOf = (subject: { ticket?: string | undefined; feature?: string | undefined; packageTitle?: string }) =>
+  subject.packageTitle
+    ? { kind: 'package' as const, title: subject.packageTitle }
+    : worktreePurpose(
+        subject.ticket !== undefined && isRelativeInside(subject.ticket) ? subject.ticket : undefined,
+        subject.feature
+      )
 
 /** Was der Dialog zur Wahl eines Worktrees braucht; `ticket` relativ zur Umgebung, `feature` als Ordnername. */
 export async function worktreeForm(
@@ -218,10 +220,11 @@ async function copyTicket(
  */
 export async function createWorktree(
   environmentPath: string,
-  request: Extract<WorktreeRequest, { kind: 'new' }>,
+  request: Extract<WorktreeRequest, { kind: 'new' }> & { packageTitle?: string },
   sources: NewWorktreeSources,
   memory: Pick<WorktreeMemory, 'remember'>,
-  signal?: AbortSignal
+  signal?: AbortSignal,
+  origin?: 'autopilot'
 ): Promise<NewWorktreeResult> {
   const found = await inspect(environmentPath, sources)
   if ('unavailable' in found) return { reason: 'unavailable' }
@@ -252,10 +255,14 @@ export async function createWorktree(
     await dropFreshBranch(environmentPath, names.branch, request.base, sources.cli)
     return { reason: 'cancelled' }
   }
-  remember()
+  memory.remember(environmentPath, names.path, { ...remembered, ...automaticOrigin(origin, names.branch) })
   const copied =
     ticket !== undefined && purpose.kind === 'ticket'
       ? await copyTicket(environmentPath, names.path, ticket, sources)
       : undefined
   return { path: names.path, branch: names.branch, base: request.base, ...(copied && { ticket: copied }) }
+}
+
+function automaticOrigin(origin: 'autopilot' | undefined, branch: string) {
+  return origin === 'autopilot' ? { automaticBranch: branch } : {}
 }

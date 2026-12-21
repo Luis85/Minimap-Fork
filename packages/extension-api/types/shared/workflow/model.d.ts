@@ -48,6 +48,11 @@ export interface WorkflowEpic {
     title: string;
     /** Ein Satz ohne Markdown, leer ohne Beschreibung. */
     description: string;
+    /**
+     * Die Priorität seiner Features (workflow-board/60): Feature-IDs in ihrer
+     * Reihenfolge, nur Reihenfolge; dazu gehört ein Feature allein über `epic:`.
+     */
+    features: string[];
 }
 /** Was die App je Umgebung speichert. */
 export interface WorkflowConfig {
@@ -75,6 +80,8 @@ export interface WorkflowConfig {
     boardPrompt: string;
     /** Die Epics in der Reihenfolge der Übersicht. */
     epics: WorkflowEpic[];
+    /** Die Priorität der Features ohne Epic (workflow-board/60), als Feature-IDs. */
+    looseFeatures: string[];
     /**
      * Voreinstellung (worktree-management/05): Neue Sessions starten in einem
      * neuen Worktree, wenn Ticket und Feature keinen haben. Ab Werk aus.
@@ -193,6 +200,12 @@ export interface Feature {
     sessions: SessionId[];
     /** Kennzeichen des gelesenen `spec.md`, leer ohne sie: für Bearbeiten ohne Überschreiben. */
     specHash: string;
+    /**
+     * Für den Autopilot markiert (always-on-agents/20, Q86, Q93): `autopilot: true`
+     * im Frontmatter von `spec.md`. Ohne die Zeile, ohne `spec.md` und bei jedem
+     * anderen Wert aus. Der Wächter holt nur Tickets markierter Features.
+     */
+    autopilot: boolean;
 }
 /** Warum der Basisordner nicht gelesen werden kann. */
 export type RootProblem = 'invalid' | 'outside' | 'missing' | 'not-folder' | 'unreadable';
@@ -336,6 +349,11 @@ export type FeatureEditResult = {
 } & FileProblem);
 /** Ergebnis von „Features zuordnen“: je Feature, was mit seiner `spec.md` geschah. */
 export interface EpicAssignment {
+    feature: string;
+    result: FeatureEditResult;
+}
+/** Ergebnis von „Autopilot“ an Features und Epics (always-on-agents/20): je Feature, was mit seiner `spec.md` geschah. */
+export interface FeatureAutopilotWrite {
     feature: string;
     result: FeatureEditResult;
 }

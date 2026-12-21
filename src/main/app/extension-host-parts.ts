@@ -8,15 +8,13 @@
  *   (Tests) startet nie einer.
  * - Die Werkzeuge „extensions“ für Agenten (erweiterungen/17): ihr Gateway fragt Lader und Aufsicht; nach dem Start
  *   bekommen gespeicherte Grants die Pipe dieses Laufs (`resume`). `reload` und `status` gelten für die Erweiterung, deren
- *   Ordner der Entwicklungsordner des Entwicklermodus ist (erweiterungen/13); nach `reload` erfahren es die Fenster (`user-extensions.reloaded`).
+ *   Ordner der Entwicklungsordner des Entwicklermodus ist (erweiterungen/13); nach `reload` erfahren es die Fenster (`extension.reloaded`).
  * - Schließt das letzte Fenster einer Umgebung (`closed`), vergisst der Lader ihren Ordner, und der Host gleicht ab:
  *   Haupt-Teile aus diesem Ordner enden. Der Host startet nur neu, wenn sich die Menge der Haupt-Teile ändert.
  * - Neu starten (Q23): Der Neustart ist ein Schritt beim Beenden (`Shutdown`), damit er nur kommt, wenn die App über
  *   den Ablauf zum Beenden wirklich endet (Rückfrage bei laufenden Sessions).
  */
 import type { AbsolutePath } from '../../shared/brands'
-import { userExtensions as userExtensionsContract } from '../../shared/contract/user-extensions'
-import { idOfInstance } from '../../shared/extension-api/discover'
 import type { HostInfo } from '../../shared/host'
 import { corePlugins } from '../../shared/plugins'
 import { switchedOrder } from '../../shared/plugins/order'
@@ -32,17 +30,18 @@ import type { HostRoutes } from '../ipc/routes/user-extensions'
 import type { AppRouter } from '../ipc/sender'
 import type { McpEndpoint } from '../mcp-endpoint'
 import type { LiveEvents } from '../page/event-sink'
-import type { Broadcast } from '../page/publish'
 import type { ConnectionScopes } from '../page/connection-scope'
 import type { AppData } from '../ports/app-data'
 import type { Disposable } from '../ports/disposable'
 import type { EventSink } from '../ports/event-sink'
+import type { LocalEvents } from '../page/local-events'
 import type { ExtensionToolsHttpParts, McpToolServer } from '../ports/mcp-endpoint'
+import type { ExtensionToolCalls } from '../ports/local-tools'
 import type { Logger } from '../ports/logger'
 import type { StudioToolHost } from '../ports/studio-tool'
 import type { WindowRegistry } from '../ports/window-registry'
 import type { Settings } from '../settings'
-import { serveExtensionToolsOverHttp } from './extension-tools-http'
+import { extensionToolsServed, serveExtensionToolsOverHttp } from './extension-tools-http'
 import type { Shutdown } from './lifecycle'
 
 /** Was die App von außen für den Host bekommt (`AppParts.extensionHost`). */
@@ -57,6 +56,8 @@ export interface ExtensionHostAppParts {
   tools?(appFiles: Pick<AppFiles, 'file' | 'info' | 'bundled'>): StudioToolHost
   /** Der Server „extensions“ am MCP-Endpunkt (mcp-server/04); ohne hängt unter `/mcp/extensions` nichts. */
   httpServer?(parts: ExtensionToolsHttpParts): McpToolServer
+  /** Dieselben Werkzeuge im Prozess für die Schleife von Ollama (ollama-integration/10); ohne bietet sie keine an. */
+  inProcess?(parts: ExtensionToolsHttpParts): ExtensionToolCalls
 }
 
 interface Options {
@@ -79,7 +80,8 @@ interface Options {
   liveEvents: Pick<LiveEvents, 'onSlowConsumer'>
   /** Der Sink: Erweiterung an oder aus (erweiterungen/20, `extension-switch-events.ts`). */
   events: Pick<EventSink, 'publish'>
-  broadcast: Broadcast
+  /** Die Abonnenten im Hauptprozess: Der Host gleicht ab, wenn die Liste eine Erweiterung an- oder ausschaltet (architecture/135). */
+  localEvents: Pick<LocalEvents, 'on'>
   log: Pick<Logger, 'error' | 'info'>
   /** Der MCP-Endpunkt: Die Werkzeuge „extensions“ hängen sich unter `/mcp/extensions` ein (mcp-server/04). */
   mcpEndpoint: Pick<McpEndpoint, 'mount'>
@@ -95,6 +97,8 @@ export function extensionHostParts(options: Options): Disposable &
     host: ExtensionHost & HostRoutes
     /** Was die Routen bekommen: die Aufsicht und die Werkzeuge „extensions“. */
     routes: { extensionHost: ExtensionHost & HostRoutes; extensionTools: ExtensionTools }
+    /** Die Werkzeuge „extensions“ im Prozess für die Schleife von Ollama (ollama-integration/10). */
+    inProcess: ExtensionToolCalls | undefined
     start(): void
     /** Das letzte Fenster der Umgebung `root` ist zu. */
     closed(root: AbsolutePath): void
@@ -105,6 +109,7 @@ export function extensionHostParts(options: Options): Disposable &
     events: options.events,
     settings,
     isCore: (id) => corePlugins.some((plugin) => plugin.id === id),
+    isFixed: (id) => corePlugins.some((plugin) => plugin.id === id && plugin.switch === 'fixed'),
     environmentOf: userExtensions.environmentOf
   })
   const host = createExtensionHost({
@@ -114,10 +119,8 @@ export function extensionHostParts(options: Options): Disposable &
     safeMode: parts?.safeMode ?? false,
     // Was eine Nutzer-Erweiterung in `uses` nennen darf: die Kern-Erweiterungen nach dem Schalter (Q22).
     core: () => switchedOrder(corePlugins, settings.get('disabledPlugins')).start,
-    notify(key, reason) {
-      options.broadcast(userExtensionsContract.disabled, { id: idOfInstance(key), key, reason })
-      switchEvents.failed(key, reason)
-    },
+    // Die Fenster hören auf `extension.disabled` (architecture/135); kein eigener Kanal daneben.
+    notify: (key, reason) => switchEvents.failed(key, reason),
     log: options.log
   })
   const tools = createExtensionTools({
@@ -128,9 +131,12 @@ export function extensionHostParts(options: Options): Disposable &
     supervisor: host,
     // Den Entwicklungsordner wählt der Nutzer im Entwicklermodus (erweiterungen/13); nur solange er an ist.
     developmentFolder: () => userExtensions.development.folder(),
-    reloaded: (id) => options.broadcast(userExtensionsContract.reloaded, { id }),
+    reloaded: (id) => switchEvents.reloaded(id),
     platform: pathPlatformFor(options.platform.id)
   })
+  const template = options.appFiles.bundled('packages', 'extension-api', 'template')
+  const platform = pathPlatformFor(options.platform.id)
+  const inProcess = parts?.inProcess?.(extensionToolsServed({ tools, registry: options.registry, platform, template }))
   const httpServer = parts?.httpServer
   const overHttp =
     httpServer &&
@@ -140,13 +146,16 @@ export function extensionHostParts(options: Options): Disposable &
       settings,
       tools,
       registry: options.registry,
-      platform: pathPlatformFor(options.platform.id),
-      template: options.appFiles.bundled('packages', 'extension-api', 'template')
+      platform,
+      template
     })
   let served: Disposable | undefined
-  const unsubscribe = settings.onSet((key) => {
-    if (key === 'disabledPlugins') void host.refresh()
-  })
+  // Über den Katalog statt an den Einstellungen; ein Fehlschlag der Aufsicht gleicht sie selbst ab.
+  const switched = [
+    options.localEvents.on('extension.enabled', () => void host.refresh()),
+    options.localEvents.on('extension.disabled', () => void host.refresh(), { where: { reason: 'switched-off' } })
+  ]
+  const unsubscribe = () => switched.forEach((off) => off())
   const unwatchSlow = options.liveEvents.onSlowConsumer((connection, cursor) => {
     if (connection.kind === 'extension-host') host.slowConsumer(cursor)
   })
@@ -162,6 +171,7 @@ export function extensionHostParts(options: Options): Disposable &
   return {
     host: routed,
     routes: { extensionHost: routed, extensionTools: tools },
+    inProcess,
     start() {
       if (!parts) return
       const boot = { host: { id: options.platform.id }, language: options.language.chosenLanguage() }

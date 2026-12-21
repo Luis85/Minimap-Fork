@@ -5,12 +5,13 @@ import { uncommittedOf } from '../../../shared/git/worktree-details'
 import { taskEffect } from '../../../shared/workflows/effects'
 import { gitAction, workflowIsolation } from '../../../shared/workflows/git'
 import { APP_FILES, type AppData } from '../../ports/app-data'
-import type { GitCli, GitRun } from '../../ports/git-cli'
+import type { GitResult, GitWorkflow } from '../../ports/git'
 import type { PrepareWorkspace } from '../executor'
 
 type Context = Parameters<PrepareWorkspace>[0]
 export interface Sources {
-  cli: GitCli
+  /** Die Schritte der Workflows aus dem Port `Git` (architecture/134). */
+  git: GitWorkflow
   data: Pick<AppData, 'readChecked' | 'update'>
   hash: (text: string) => string
   create: (
@@ -51,16 +52,16 @@ function save(data: Sources['data'], key: string, value: Checkout | null) {
   return written
 }
 
-function output(run: GitRun) {
-  return !('reason' in run) && run.exitCode === 0 ? run.stdout : undefined
+function output(read: GitResult<string, string>) {
+  return 'value' in read ? read.value : undefined
 }
 
-export function text(run: GitRun) {
-  return output(run)?.trim()
+export function text(read: GitResult<string, string>) {
+  return output(read)?.trim()
 }
-export async function safe(cli: GitCli, repo: string) {
-  const result = await cli.workflowSafe(repo)
-  return !('reason' in result) && result.exitCode === 1 && !result.stdout
+export async function safe(git: Pick<GitWorkflow, 'safe'>, repo: string) {
+  const result = await git.safe(repo)
+  return 'value' in result && result.value
 }
 
 function scope({ command, run }: Context) {
@@ -83,7 +84,7 @@ function needsFolder(input: Context) {
 }
 
 async function verified(parts: Sources, root: AbsolutePath, entry: Checkout) {
-  const listed = text(await parts.cli.listWorktrees(root))
+  const listed = text(await parts.git.listWorktrees(root))
   const rows = listed && parseWorktreeList(listed)
   if (!rows) return false
   const found = rows.find((item) => item.branch === entry.branch && !item.prunable && !item.bare)
@@ -92,7 +93,7 @@ async function verified(parts: Sources, root: AbsolutePath, entry: Checkout) {
 }
 
 export function workspaces(parts: Sources) {
-  const { data, cli } = parts
+  const { data } = parts
   const slot = (input: Context) => parts.hash(JSON.stringify([input.environment, input.run.runId, scope(input)]))
   async function owned(input: Context, cwd: AbsolutePath) {
     const found = read(data)?.[slot(input)]
@@ -101,7 +102,7 @@ export function workspaces(parts: Sources) {
 
   async function allocate(input: Context, key: string) {
     const root = input.environment
-    const base = input.run.review?.head ?? text(await cli.head(root))
+    const base = input.run.review?.head ?? text(await parts.git.head(root))
     if (!base || !/^[a-f0-9]{40}(?:[a-f0-9]{24})?$/.test(base)) return unavailable
     if (input.signal?.aborted || (input.stillAllowed && !(await input.stillAllowed()))) return changed
     if (!save(data, key, null)) return changed
@@ -116,7 +117,7 @@ export function workspaces(parts: Sources) {
   async function isolated(input: Context) {
     const { environment, node } = input
     const action = gitAction(node)
-    if (!(await safe(cli, environment))) return unavailable
+    if (!(await safe(parts.git, environment))) return unavailable
     const key = slot(input)
     const slots = read(data)
     if (!slots || slots[key] === null) return unavailable
@@ -128,7 +129,7 @@ export function workspaces(parts: Sources) {
   }
 
   async function cleanRevision(environment: AbsolutePath, head: string) {
-    const status = output(await cli.status(environment))
+    const status = output(await parts.git.status(environment))
     if (status === undefined) return false
     const current = uncommittedOf(status)
     return current?.head === head && !current.files.length

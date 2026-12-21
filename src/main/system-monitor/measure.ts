@@ -1,5 +1,10 @@
 import type { MonitorAccess } from '../diagnostics'
-import { PROCESS_COMMAND_MAX, type MonitoredTerminal, type MonitorSnapshot } from '../../shared/system-monitor/snapshot'
+import {
+  PROCESS_COMMAND_MAX,
+  type MonitoredTerminal,
+  type MonitorSnapshot,
+  type SystemMemory
+} from '../../shared/system-monitor/snapshot'
 import type { ProcessMetrics } from '../ports/process-metrics'
 import type { SystemProcesses } from '../ports/system-processes'
 import type { WindowRegistry } from '../ports/window-registry'
@@ -38,12 +43,15 @@ function monitoredOf(
 
 export async function measure(
   { metrics, terminals, system, registry, access }: MeasurementParts,
-  signal: AbortSignal
+  signal: AbortSignal,
+  observePressure: (memory: SystemMemory | undefined) => void
 ): Promise<MonitorSnapshot> {
   return access.run(
     'measure',
     async (trace) => {
       const app = metrics.appProcesses()
+      const memory = metrics.systemMemory()
+      observePressure(memory)
       // Zugleich gefragt: Unter Unix teilen sich beide ein `ps` (terminal/74).
       const [trees, all] = await Promise.all([
         trace.child(
@@ -61,7 +69,6 @@ export async function measure(
         ...app.map(({ pid }) => pid),
         ...trees.flatMap(({ processes }) => (processes ?? []).map(({ pid }) => pid))
       ])
-      const memory = metrics.systemMemory()
       return {
         app,
         ...(memory && { memory }),

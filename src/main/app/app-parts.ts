@@ -1,3 +1,4 @@
+import type { AutopilotLocks } from '../ports/autopilot-locks'
 import type { CheckoutOwners } from '../ports/checkout-owners'
 import type { UnattendedStart } from '../autopilot'
 import type { WorkflowHttp } from '../ports/workflow-http'
@@ -7,6 +8,9 @@ import type { ResolveExecutable } from '../providers'
 import type { AppWindows, WindowParts } from '../windows'
 import type { StartClock } from '../diagnostics'
 import type { ProviderInstance } from '../ports/provider-instance'
+import type { OllamaProbe } from '../ports/ollama-api'
+import type { LocalToolSources } from '../ports/local-tools'
+import type { Settings } from '../settings'
 import type { MenuParts } from '../menu'
 import type { Diagnostics } from '../ports/diagnostics'
 import type { TextSearch } from '../ports/text-search'
@@ -31,9 +35,7 @@ import type { AgentProvider, AgentSessions } from '../ports/agent-provider'
 import type { SessionPreferences } from '../ports/claude-data'
 import type { EnvironmentFiles } from '../ports/environment-files'
 import type { FileWatcher } from '../ports/file-watcher'
-import type { GitCli } from '../ports/git-cli'
-import type { GitFiles, PreparationFiles, WorktreeFiles } from '../ports/git-files'
-import type { SetupShell } from '../ports/setup-shell'
+import type { GitAdapters } from '../ipc/plugins/git/service'
 import type { HostPlatform } from '../ports/host-platform'
 import type { Logger } from '../ports/logger'
 import type { PtyPort } from '../ports/pty'
@@ -46,6 +48,7 @@ import type { EndpointVariables } from '../mcp-endpoint'
 
 /** Was der Hauptprozess von außen bekommt. */
 export interface AppParts extends StudioAppParts {
+  autopilotLocks?(directory: string): AutopilotLocks
   workflowHttp?: WorkflowHttp
   /**
    * Die Ports des Workflows, wie sie die Routen nehmen: Verschlüsselung der Geheimnisse, dazu Quelle
@@ -66,11 +69,12 @@ export interface AppParts extends StudioAppParts {
   /** Der eine Wächter der App: Explorer, Board und die Dateien von Claude Code (architecture/91). */
   watcher: FileWatcher
   textSearch: TextSearch
-  gitFiles: GitFiles & WorktreeFiles & PreparationFiles
-  /** `git` aus dem PATH, nur mit den Befehlen aus ADR 0016 und 0017. */
-  gitCli: GitCli
+  /** Die Dateien des Git-Ordners; daraus und aus `gitCli` baut die Erweiterung Git den Port `Git` (architecture/134). */
+  gitFiles: GitAdapters['gitFiles']
+  /** `git` aus dem PATH, nur mit den Befehlen aus ADR 0016 und 0017; nur für den Port `Git`. */
+  gitCli: GitAdapters['gitCli']
   /** Die Shell für die Befehle, die einen neuen Worktree vorbereiten (worktree-management/06). */
-  setupShell: SetupShell
+  setupShell: GitAdapters['setupShell']
   /**
    * Die Terminals: unter Windows im PTY-Helfer, sonst im Hauptprozess. Startet
    * nichts von selbst, erst mit `warmUp` oder dem ersten Terminal.
@@ -100,7 +104,7 @@ export interface AppParts extends StudioAppParts {
     claude?(owners?: CheckoutOwners, environment?: EndpointVariables): NativeAgentProvider & Disposable
   }
   /** Die Fenster der App (`windows/windows.ts` über den Port `WindowHost`). */
-  windows(parts: WindowParts): AppWindows
+  windows(parts: WindowParts, headless?: boolean): AppWindows
   /** Das native Menü und die Kontextmenüs (Port `MenuHost`, architecture/93). */
   menus: MenuHost
   /** Das Menü der App (`menu/menu.ts`); der Abbau nimmt seine Zuhörer ab. */
@@ -121,9 +125,19 @@ export interface AppParts extends StudioAppParts {
   /**
    * Die Teile, die ins Protokoll schreiben. Den Ordner der Protokolle kennt erst
    * die Hülle; `compose` legt das Protokoll an und baut damit diese Teile (architecture/80). `environment`: die
-   * Variablen des MCP-Endpunkts für die Turns ohne Terminal (mcp-server/03, Q9).
+   * Variablen des MCP-Endpunkts für die Turns ohne Terminal (mcp-server/03, Q9). `appFiles`: die Ordner der App,
+   * etwa für die Kontextdateien von Ollama (ollama-integration/06). `settings`: die Einstellungen, erst beim Aufruf
+   * gefragt, etwa für Port und `num_ctx` je Modell von Ollama (ollama-integration/09); fehlt, gelten die Vorgaben.
+   * `localTools`: Minimaps eigene Werkzeuge (Erweiterungen, Studio) für die Schleife von Ollama, erst bei einem
+   * Lauf gefragt, denn sie entstehen nach diesen Teilen (ollama-integration/10).
    */
-  logged(log: Logger, environment?: EndpointVariables): LoggedParts
+  logged(
+    log: Logger,
+    environment?: EndpointVariables,
+    appFiles?: Pick<AppFiles, 'file'>,
+    settings?: () => Pick<Settings, 'get'>,
+    localTools?: () => LocalToolSources
+  ): LoggedParts
   /** Die Uhr für die Zeile `start`; nur Tests geben eine andere (performance/03). */
   startClock?: StartClock
   /** Nur für den E2E-Einstieg. */
@@ -139,4 +153,8 @@ interface LoggedParts extends SystemHost {
   agentProvider: AgentProvider & { sessions: AgentSessions }
   additionalProviders?: readonly ProviderInstance[]
   sessionPreferences: SessionPreferences
+  /** Zustand und Modelle von Ollama für die Einstellungen (ollama-integration/09); fehlt: „nicht installiert“. */
+  ollama?: OllamaProbe
+  /** Gespräche und MCP-Server der Schleife von Ollama (ollama-integration/11); ihr Abbau mit der App beendet sie. */
+  localServers?: Disposable
 }

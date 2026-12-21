@@ -121,6 +121,7 @@ interface UiErrorReport {
 
 /** Wie viel das Protokoll schreibt und woher es die Kennung des Vorgangs nimmt. */
 interface LogOptions {
+  stdout?: boolean
   /** Ohne: `info`. */
   level?: LogLevel
   /** Die Kennung des laufenden Vorgangs (`createRequestContext`), sonst keine. */
@@ -130,7 +131,7 @@ interface LogOptions {
 /** Das Protokoll in `folder` und auf stdout; ohne `folder` nur auf stdout. */
 export function folderLog(
   folder: string | undefined,
-  { level = 'info', requestId = () => undefined }: LogOptions = {}
+  { stdout = true, level = 'info', requestId = () => undefined }: LogOptions = {}
 ) {
   /** Ein Fehler beim Protokollieren darf nichts anderes abbrechen. */
   function toFile(line: string): void {
@@ -150,7 +151,7 @@ export function folderLog(
   function write(lineLevel: LogLevel, line: (at: Date, requestId?: string) => string): void {
     if (RANK[lineLevel] > RANK[level]) return
     const text = line(new Date(), requestId())
-    toStdout(text)
+    if (stdout) toStdout(text)
     toFile(text)
   }
 
@@ -191,9 +192,14 @@ export function folderLog(
  * `info`). Es beginnt mit der Zeile `app.start`, `start` sind Werte der App wie
  * Version und System; danach die Befunde des Katalogs (`reportEnvNotes`).
  */
-export function processLog(folder: string | undefined, env: EnvReading | undefined, start: Record<string, unknown>) {
+export function processLog(
+  folder: string | undefined,
+  env: EnvReading | undefined,
+  start: Record<string, unknown>,
+  stdout = true
+) {
   const requests = createRequestContext()
-  const log = folderLog(folder, { level: env?.values.MINIMAP_LOG_LEVEL ?? 'info', requestId: requests.current })
+  const log = folderLog(folder, { stdout, level: env?.values.MINIMAP_LOG_LEVEL ?? 'info', requestId: requests.current })
   log.info('app.start', start)
   reportEnvNotes(log, env?.notes ?? [])
   return { log, requests, traces: createTraceStore(requests.current) }

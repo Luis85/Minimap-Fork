@@ -20,8 +20,13 @@
  * Die Zeile „Claude Code“ (systemmonitor/03) schätzt `claude-code.ts` aus der
  * Prozessliste des Systems (Port `SystemProcesses`), ohne die Prozesse von
  * Electron und der Terminals. Unter Unix ist das dasselbe `ps` wie für `tree()`.
+ *
+ * Mit jeder Messung liest er den Arbeitsspeicher des Systems und hält die Stufe der Last einmal für alle Fenster
+ * (architecture/127): Wechselt sie, sagt er es `pressureChanged`; die erste Messung ist nur der Stand. Ohne Seite
+ * misst er nicht, also wechselt dann auch keine Stufe.
  */
-import type { MonitorSnapshot } from '../../shared/system-monitor/snapshot'
+import { pressureLevel, type PressureLevel } from '../../shared/system-monitor/pressure'
+import type { MonitorSnapshot, SystemMemory } from '../../shared/system-monitor/snapshot'
 import type { TerminalId } from '../../shared/brands'
 import { monitor } from '../../shared/contract/monitor'
 import { shell } from '../../shared/contract/shell'
@@ -58,6 +63,8 @@ interface SystemMonitorParts extends MeasurementParts {
   registry: Pick<WindowRegistry, 'environmentOf' | 'focusPage' | 'pageShown'>
   scopeOf: ScopeOf
   log: Pick<Logger, 'error'>
+  /** Die Stufe der Last hat gewechselt (architecture/127). */
+  pressureChanged?: ((level: PressureLevel) => void) | undefined
 }
 
 /** Der Zusammenbau baut das einmal; so teilen zwei Zusammenbauten kein Abo (architecture/99). */
@@ -65,6 +72,16 @@ export function createSystemMonitor(parts: SystemMonitorParts) {
   const { terminals, registry, scopeOf, log } = parts
   const watchers = new WindowPart<MonitorOfWindow>()
   let nextInstance = 1
+  /** Die Stufe der Last nach der letzten Messung, gleich aus welchem Fenster. */
+  let pressure: PressureLevel | undefined
+
+  function observePressure(memory: SystemMemory | undefined): void {
+    const next = pressureLevel(memory, pressure)
+    if (next === undefined || next === pressure) return
+    const known = pressure !== undefined
+    pressure = next
+    if (known) parts.pressureChanged?.(next)
+  }
 
   /** Ab jetzt misst er für dieses Fenster; der erste Stand kommt sofort. Ein zweites Abo ändert nichts. */
   function watch(page: WindowConnection): void {
@@ -77,7 +94,8 @@ export function createSystemMonitor(parts: SystemMonitorParts) {
     const poller = poll<MonitorSnapshot | typeof NOT_SHOWN>({
       // Die Seite meldet das Verbergen nicht ab (app-rahmen/79): Der Hauptprozess fragt je Takt selbst. So bleibt
       // es beim Grundabstand, und wieder zu sehen kommt der nächste Stand binnen 2 s.
-      look: async () => (registry.pageShown(page.pageId) ? measure(parts, controller.signal) : NOT_SHOWN),
+      look: async () =>
+        registry.pageShown(page.pageId) ? measure(parts, controller.signal, observePressure) : NOT_SHOWN,
       same: () => false,
       async apply(snapshot, live) {
         if (live() && snapshot !== NOT_SHOWN && registry.pageShown(page.pageId)) {

@@ -11,7 +11,7 @@
 import * as v from 'valibot'
 import type { Session } from '../session'
 import { orUndefined } from '../util/lenient'
-import { checkRedCount } from './check-red'
+import { checkRedCount, questionCount } from './check-red'
 import { columnOf, isReviewColumn, sessionLookup } from '../workflow/board'
 import type { Ticket, WorkflowConfig } from '../workflow/model'
 import {
@@ -33,6 +33,7 @@ export const RUN_OUTCOMES = [
   'running',
   'in-review',
   'check-red',
+  'question-open',
   'needs-you',
   'stuck',
   'prepare-failed',
@@ -66,11 +67,13 @@ export interface AutopilotRun extends StartFailureFacts {
   result: RunOutcome
   reason?: UnattendedStartReason | undefined
   manual?: true | undefined
+  cleanedAt?: number | undefined
+  questionSeen?: number | undefined
   checkRedSeen?: number | undefined
 }
 
 /** Ein Lauf, wie die Oberfläche ihn bekommt: ohne die Ausgabe und `affected` (die zeigt „Hängengeblieben“) und ohne `checkRedSeen`. */
-export type AutopilotRunView = Omit<AutopilotRun, 'output' | 'affected' | 'checkRedSeen'>
+export type AutopilotRunView = Omit<AutopilotRun, 'output' | 'affected' | 'checkRedSeen' | 'questionSeen'>
 
 /** Der Stand des Wächters mit den Läufen des Ordners, wie `autopilot.state` und `autopilot.changed` ihn liefern. */
 export type AutopilotView = AutopilotState & { runs: AutopilotRunView[] }
@@ -84,6 +87,8 @@ const storedRun = v.object({
   reason: orUndefined(v.picklist(UNATTENDED_START_REASONS)),
   ...storedFailureFacts,
   manual: orUndefined(v.literal(true)),
+  cleanedAt: orUndefined(v.number()),
+  questionSeen: orUndefined(v.pipe(v.number(), v.integer(), v.minValue(1))),
   checkRedSeen: orUndefined(v.pipe(v.number(), v.integer(), v.minValue(1)))
 })
 
@@ -102,7 +107,9 @@ export function readAutopilotRuns(stored: unknown): AutopilotRun[] {
 
 /** Der Verlauf für die Oberfläche. */
 export function runsView(runs: readonly AutopilotRun[]): AutopilotRunView[] {
-  return runs.map(({ output: _output, affected: _affected, checkRedSeen: _seen, ...run }) => run)
+  return runs.map(
+    ({ output: _output, affected: _affected, checkRedSeen: _seen, questionSeen: _questions, ...run }) => run
+  )
 }
 
 /** Die Gründe, die als *Vorbereitung gescheitert* gelten: Worktree, Vorbereitung und die Kopie des Tickets hinein; die übrigen als *Start gescheitert*. */
@@ -178,9 +185,10 @@ function outcome(
   run: AutopilotRun,
   ticket: RunObservation['tickets'][number],
   { workflow, pending, stuck, now }: RunObservation,
-  { find, seen }: { find: FindSession; seen: number }
+  { find, seen, questions }: { find: FindSession; seen: number; questions: number }
 ): RunChange | undefined {
   if (reviewed(ticket, workflow)) return { result: 'in-review', end: now }
+  if (questionCount(ticket.comments) > questions) return { result: 'question-open', end: now }
   if (checkRedCount(ticket.comments) > seen) return { result: 'check-red', end: now }
   if (pending.includes(run.ticket) || run.sessionId === undefined) return undefined
   return sessionOutcome(find(run.sessionId), stuck.includes(run.ticket), now)
@@ -267,8 +275,9 @@ function observedOpen(
   find: FindSession
 ): AutopilotRun {
   const first = firstSight(run, ticket)
-  const seen = first?.checkRedSeen ?? run.checkRedSeen ?? 0
-  const result = run.start >= observation.seenSince ? undefined : outcome(run, ticket, observation, { find, seen })
+  const { checkRedSeen: seen = 0, questionSeen: questions = 0 } = first ?? run
+  const result =
+    run.start >= observation.seenSince ? undefined : outcome(run, ticket, observation, { find, seen, questions })
   const same = !result || (result.result === run.result && result.end === run.end)
   if (same && !first) return run
   return { ...run, ...first, ...result }
@@ -282,8 +291,9 @@ function observedOpen(
 function firstSight(
   run: AutopilotRun,
   ticket: RunObservation['tickets'][number]
-): Pick<AutopilotRun, 'title' | 'checkRedSeen'> | undefined {
+): Pick<AutopilotRun, 'title' | 'checkRedSeen' | 'questionSeen'> | undefined {
   if (run.title !== undefined) return undefined
   const seen = checkRedCount(ticket.comments)
-  return seen > 0 ? { title: ticket.title, checkRedSeen: seen } : { title: ticket.title }
+  const questions = questionCount(ticket.comments)
+  return { title: ticket.title, ...(seen && { checkRedSeen: seen }), ...(questions && { questionSeen: questions }) }
 }

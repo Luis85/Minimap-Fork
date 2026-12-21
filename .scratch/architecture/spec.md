@@ -2,7 +2,7 @@
 title: "Architecture"
 description: "Grenzen, Vertrag zwischen Oberfläche und Hauptprozess, Ports und Adapter, Zusammenbau und die Pläne, die sie ordnen."
 epic: "software-design"
-sessions: ["9e1d43f7-c6ce-42e6-8b0c-8712178a782b"]
+sessions: ["9e1d43f7-c6ce-42e6-8b0c-8712178a782b","30fa093a-2656-43cc-9ae2-ccc42314dbe5","fc04edc7-ae51-482d-8718-b7a33884a3c3","ffbe8b7e-a090-4b74-bc25-5c9fd52d740b","99cc20ae-6fc2-44e2-b41d-d37e909f796d"]
 ---
 
 # Architecture
@@ -30,6 +30,7 @@ Am 18. Dezember 2026 zogen die offenen Tickets, die klar zu einem Baustein gehö
 - [E2E-Suite nach Jobs](../testing/specs/e2e-journeys.md): Die E2E-Suite wird von Einzelfällen auf Journeys nach Jobs umgebaut, mit Gerüst, Pilot, elf Jobs, Eigenschaften und Abschluss (testing/41–55).
 - [Kern und Client](specs/kern-und-client.md): Der Vertrag geht über jede Verbindung, nicht nur über ein Fenster; zuerst für den Erweiterungs-Host, der Kern bleibt im Hauptprozess (ADR 0024, entschieden am 15. Dezember 2026; Tickets 112 bis 118).
 - [12-Factor](specs/twelve-factor.md): Was die Twelve-Factor App für Minimap bedeutet; umgesetzt werden Konfiguration, Wegwerfbarkeit, Parität und Logs (Tickets 119 bis 122).
+- [Ereignisse je Erweiterung, Workflows und Git](specs/ereignisse-workflows-git.md): Kern-Erweiterungen erklären ihre Ereignisse selbst, Workflows starten auf Ereignisse und melden ihre Läufe, Git wird eine feste Kern-Erweiterung mit `git.*` (ADR 0033, entschieden am 19. Dezember 2026; Tickets 123 bis 133).
 
 Dazu:
 

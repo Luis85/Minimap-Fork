@@ -4,8 +4,10 @@
  * Aufzeichnung, Dialoge, Shell und Zwischenablage von Electron, dazu die Hülle der App (`hostShell`).
  * Nur hier werden Adapter für den Zusammenbau gewählt (architecture/92).
  */
+import { autopilotLocks } from '../adapters/app-data/autopilot-locks'
 import { join } from 'node:path'
-import { safeStorage } from 'electron'
+import { mkdirSync, readdirSync } from 'node:fs'
+import { app, safeStorage } from 'electron'
 import { workflowHttp } from '../adapters/node-https/workflow-http'
 import { electronWorkflowCipher } from '../adapters/electron/workflow-cipher'
 import { appTray } from '../adapters/electron/app-tray'
@@ -23,6 +25,12 @@ import { workContextMcpHost } from '../adapters/work-context-mcp/host'
 import { claudeCli } from '../adapters/claude-cli'
 import { claudeProvider, claudeTurnSettings } from '../adapters/claude-provider'
 import { geminiProvider } from '../adapters/gemini-provider'
+import { ollamaOn } from '../adapters/ollama'
+import { mcpClients } from '../adapters/mcp-client'
+import { createToolRegistry, foreignServers, minimapTools, ownTools, type ForeignServers } from '../local-agent'
+import type { Disposable } from '../ports/disposable'
+import type { SessionId } from '../../shared/brands'
+import type { LocalToolSources, ToolRun } from '../ports/local-tools'
 import { nativeClaudeProvider } from '../adapters/claude-native'
 import { accountQuotas } from '../adapters/quota'
 import { nativeInventory } from '../adapters/node-files/native-inventory'
@@ -44,7 +52,8 @@ import { electronMenuHost } from '../adapters/electron/menus'
 import { electronShell } from '../adapters/electron/shell'
 import { electronWindowHost, windowOfPage } from '../adapters/electron/windows'
 import { claudeData, usageTranscripts } from '../adapters/claude-data'
-import { fileWatcher } from '../adapters/chokidar/file-watcher'
+import { fileWatcher, realPathOf } from '../adapters/chokidar/file-watcher'
+import { createWatchHubs } from '../environment'
 import { gitCliOn } from '../adapters/git-cli/git-cli'
 import { nativeIndex } from '../adapters/git-cli/native-index'
 import { nodeGitFiles } from '../adapters/node-files/git-files'
@@ -66,6 +75,7 @@ import { withRequiredGit } from '../adapters/platform/required-git'
 import { setupShellOn } from '../adapters/setup-shell/setup-shell'
 import { extensionToolsHost } from '../adapters/extension-tools/host'
 import { extensionToolsHttpServer } from '../adapters/extension-tools/http-server'
+import { extensionToolsInProcess } from '../adapters/extension-tools/in-process'
 import { nodeMcpHttpHost } from '../adapters/mcp-http/http-host'
 import { nodeMcpTokenFile } from '../adapters/mcp-http/token-file'
 import { mcpTokenPath } from './mcp-endpoint-parts'
@@ -78,6 +88,7 @@ import type { AppShell } from '../ports/app-shell'
 import type { AppTray } from '../ports/app-tray'
 import type { HostPlatform, PlatformId } from '../ports/host-platform'
 import { createWindows } from '../windows'
+import { ollamaMcpServers, ollamaSettings } from '../settings'
 import type { AppParts } from './app-parts'
 import { costParts } from './cost-parts'
 import { envValue, readEnv } from '../../shared/env-catalog'
@@ -93,8 +104,11 @@ export function hostParts(host: HostPlatform = systemPlatform): AppParts {
   const mainEntry = join(import.meta.dirname, 'index.js')
   const executable = (file?: string) => resolveCodex(platform.id, file)
   const processList = sharedProcessList(listProcesses)
+  // Ein Wächter je Wurzel: Den Adapter bekommt nur der Verteiler, alle anderen ihn (architecture/137).
+  const watcher = createWatchHubs({ watcher: fileWatcher, realpath: realPathOf })
   return {
     platform,
+    autopilotLocks,
     // Der Katalog der Umgebungsvariablen (architecture/119): hier am Rand gelesen, `compose` schreibt die Befunde ins Protokoll.
     env: readEnv(process.env),
     fixedLanguage: () => envValue(process.env, 'MINIMAP_LANGUAGE'),
@@ -112,7 +126,7 @@ export function hostParts(host: HostPlatform = systemPlatform): AppParts {
         ...(consoleLine && { consoleLine }),
         policy: createSourcePolicy({ files: environmentFiles, proxy: createDenyProxy() })
       }),
-    watcher: fileWatcher,
+    watcher,
     textSearch: ripgrepTextSearch,
     appTray: trayOn(platform.id),
     gitFiles: nodeGitFiles,
@@ -155,8 +169,10 @@ export function hostParts(host: HostPlatform = systemPlatform): AppParts {
       ipc: extensionHostIpc(electronHostSpawn(join(import.meta.dirname, 'extension-host.js'))),
       safeMode: process.argv.includes(SAFE_MODE_SWITCH),
       relaunch: relaunchApp,
-      // Dieselben Werkzeuge am MCP-Endpunkt unter `/mcp/extensions` (mcp-server/04).
+      // Dieselben Werkzeuge am MCP-Endpunkt unter `/mcp/extensions` (mcp-server/04) und im Prozess für die Schleife
+      // von Ollama (ollama-integration/10).
       httpServer: extensionToolsHttpServer,
+      inProcess: extensionToolsInProcess,
       // Die Werkzeuge „extensions“ für Agenten (erweiterungen/17): Pipe, Dateien für `--mcp-config` unter den
       // Nutzerdaten und die Vorlage aus dem Typenpaket (erweiterungen/09).
       tools: (appFiles) =>
@@ -169,9 +185,9 @@ export function hostParts(host: HostPlatform = systemPlatform): AppParts {
           template: appFiles.bundled('packages', 'extension-api', 'template')
         })
     },
-    windows: (parts) =>
+    windows: (parts, headless = false) =>
       createWindows(
-        electronWindowHost({ host: parts.host, packaged: parts.appFiles.info().packaged, log: parts.log }),
+        electronWindowHost({ headless, host: parts.host, packaged: parts.appFiles.info().packaged, log: parts.log }),
         parts
       ),
     menus: electronMenuHost(platform.id),
@@ -189,15 +205,20 @@ export function hostParts(host: HostPlatform = systemPlatform): AppParts {
         execPath: process.execPath,
         entry: mainEntry
       }),
-    logged: (log, environment = noEndpointVariables) => {
-      const data = claudeData(platform, log, fileWatcher)
+    logged: (log, environment = noEndpointVariables, appFiles, settings, localTools) => {
+      const data = claudeData(platform, log, watcher)
       // Turns und Hintergrund-Sessions ohne Terminal bekommen die Variablen des MCP-Endpunkts (mcp-server/03, Q9).
       const agents = withAgentEnvironment(platform, environment)
       const claude = claudeProvider(agents, claudeCli(agents), data, claudeTurnSettings(platform))
-      const gemini = geminiProvider(platform, fileWatcher, { environment })
+      const gemini = geminiProvider(platform, watcher, { environment })
+      // Eigene MCP-Server nur aus Minimaps Einstellungen (ollama-integration/11, G12); sie enden mit der App.
+      const foreign = foreignServers(mcpClientsOn(platform), settings ? ollamaMcpServers(settings) : () => [])
+      const ollama = ollamaParts(platform.id, appFiles, settings, localTools, foreign)
       return {
         agentProvider: claude,
-        additionalProviders: [gemini],
+        additionalProviders: [gemini, ollama.instance],
+        ollama,
+        localServers: localAgentEnd(ollama, foreign),
         sessionPreferences: data,
         dialog: electronDialog(windowOfPage),
         shell: electronShell,
@@ -205,6 +226,56 @@ export function hostParts(host: HostPlatform = systemPlatform): AppParts {
       }
     }
   }
+}
+
+/**
+ * Das Ende der Schleife von Ollama mit der App: erst die Gespräche (ein Lauf endet, sein Werkzeug läuft zu Ende), dann
+ * die MCP-Server, die ihre Werkzeuge noch brauchten (ollama-integration/11).
+ */
+export function localAgentEnd(
+  ollama: { dispose(): Promise<void> },
+  foreign: Pick<ForeignServers, 'dispose'>
+): Disposable {
+  return { dispose: () => void ollama.dispose().then(async () => foreign.dispose()) }
+}
+
+/**
+ * Der MCP-Client der eigenen Server (ollama-integration/11): Unter macOS und Linux bekommen sie je Start den PATH der
+ * Login-Shell, denn eine aus dem Finder gestartete App kennt nur den des Systems. Unter Windows stimmt der des Prozesses.
+ */
+export function mcpClientsOn(platform: Pick<HostPlatform, 'id' | 'shellVariables'>) {
+  if (platform.id === 'win32') return mcpClients({})
+  return mcpClients({ loginPath: () => platform.shellVariables(['PATH']).then((found) => found.PATH) })
+}
+
+/** Ollama nur als Chat (G1, ADR 0029); Port und `num_ctx` je Modell aus den Einstellungen (ollama-integration/09). */
+export function ollamaParts(
+  system: PlatformId,
+  appFiles: { file(...parts: string[]): string } | undefined,
+  settings: Parameters<typeof ollamaSettings>[0] | undefined,
+  localTools: (() => LocalToolSources) | undefined,
+  foreign: ForeignServers
+) {
+  const stored = settings && ollamaSettings(settings)
+  const chat = appFiles && { ...ollamaChatParts(appFiles, localTools, foreign), contextLength: stored?.contextLength }
+  return ollamaOn(system, stored?.port, chat)
+}
+
+/**
+ * Kontextdateien, `AGENTS.md` und die Werkzeuge der Schleife von Ollama: die eigenen (ollama-integration/05, /06),
+ * Minimaps eigene MCP-Werkzeuge, die die Session gerade darf (ollama-integration/10, G12, G28), und zuletzt die
+ * selbst eingetragener MCP-Server (ollama-integration/11); deren Server enden mit der Session (`ended`).
+ */
+function ollamaChatParts(
+  appFiles: { file(...parts: string[]): string },
+  localTools: (() => LocalToolSources) | undefined,
+  foreign: ForeignServers
+) {
+  const own = ownTools({ files: environmentFiles, search: ripgrepTextSearch })
+  const tools = async (run: ToolRun) =>
+    createToolRegistry([...own, ...(await minimapTools(localTools?.() ?? {}, run)), ...(await foreign.tools(run))])
+  const ended = (sessionId: SessionId) => void foreign.end(sessionId)
+  return { folder: appFiles.file('ollama'), files: environmentFiles, tools, ended }
 }
 
 /** Unter Windows x64 startet Codex direkt im Terminal (`directTerminal`), sonst gibt es den Baustein nicht. */
@@ -254,5 +325,32 @@ export function systemProcessesOn(system: PlatformId, processList: SharedProcess
   return system === 'win32' ? noSystemProcesses : psSystemProcesses(processList)
 }
 
+/** Vor „bereit“: auch unter Linux ohne Display, kein Dock und kein gemeinsamer GPU-Cache. */
+export function prepareAutopilotProcess() {
+  app.dock?.hide()
+  if (app.isReady()) return
+  claimCache()
+  app.disableHardwareAcceleration()
+  app.commandLine.appendSwitch('disable-gpu-shader-disk-cache')
+  if (systemPlatform.id === 'linux') app.commandLine.appendSwitch('ozone-platform', 'headless')
+}
+
 /** Die Hülle der App von Electron (architecture/64). */
 export const hostShell: AppShell<AppIpcEvent> = electronAppShell
+
+/** Je gleichzeitig laufendem Prozess ein wiederverwendbarer Cache. Die
+ * Sperre fällt auch bei einem Absturz mit dem Prozess weg. */
+function claimCache() {
+  const base = join(app.getPath('userData'), 'autopilot-cache')
+  const locks = autopilotLocks(join(base, 'locks'))
+  mkdirSync(base, { recursive: true })
+  const last = readdirSync(base).length
+  for (let index = 0; index <= last; index++) {
+    const path = join(base, String(index))
+    mkdirSync(path, { recursive: true })
+    if (!locks.acquire(path)) continue
+    app.setPath('sessionData', path)
+    app.once('quit', locks.dispose)
+    return
+  }
+}

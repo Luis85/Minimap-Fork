@@ -7,7 +7,7 @@
  */
 import { computed, useId } from 'vue'
 import { currentLanguage, useMessages } from '../../composables/use-i18n'
-import { isEnabled, isSwitchable, localized, stateWord, type ExtensionEntry } from '../../extensions/extension-view'
+import { hasSwitch, isEnabled, localized, stateWord, type ExtensionEntry } from '../../extensions/extension-view'
 import StatusParts from '../ui/StatusParts.vue'
 import ExtensionSettingsFields from './ExtensionSettingsFields.vue'
 
@@ -24,6 +24,10 @@ const t = computed(() => messages.value.extensions)
 const statusId = useId()
 const settingsId = useId()
 const name = computed(() => localized(props.entry.name, currentLanguage()))
+/** Kennung, Version und, wenn sie in Workflows eingreift, das Wort dafür (architecture/136). */
+const meta = computed(() =>
+  [props.entry.id, props.entry.version, props.entry.intercepts && t.value.intercepts].filter(Boolean).join(' · ')
+)
 
 /**
  * Der Status als Wort, bei einem Fehlschlag mit seinem Grund. Die Teile um „·“ brechen je für sich um, damit „zu neu
@@ -47,7 +51,7 @@ function toggle(event: Event): void {
     <div class="line switch-line">
       <label class="who inline-content">
         <input
-          v-if="isSwitchable(entry.state)"
+          v-if="hasSwitch(entry)"
           type="checkbox"
           :name="`extension-${entry.id}`"
           :checked="isEnabled(entry.state)"
@@ -57,7 +61,7 @@ function toggle(event: Event): void {
         <span v-else class="no-switch" aria-hidden="true" />
         <span class="names">
           <span class="name" :lang="name.lang">{{ name.text }}</span>
-          <span class="meta">{{ entry.version ? `${entry.id} · ${entry.version}` : entry.id }}</span>
+          <span class="meta">{{ meta }}</span>
         </span>
       </label>
       <span :id="statusId" class="state" :class="{ failed: entry.state.kind === 'failed' }"

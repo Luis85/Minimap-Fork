@@ -44,6 +44,7 @@ function normalized(draft: AutopilotDraft): string {
     trigger,
     provider: draft.provider,
     concurrency,
+    fetchMinutes: draft.fetchMinutes,
     scope:
       scope.kind === 'all' ? scope : { ...scope, features: [...scope.features].sort(), epics: [...scope.epics].sort() },
     ticket: templates['auto-ticket'],
@@ -79,10 +80,12 @@ export function shownTrigger(wanted: string, workflow: WorkflowConfig): string {
  * Was der Wächter mit dem Entwurf aus der Auslöserspalte holen würde, neben
  * „n ausgewählt“ („· 3 in Ready“): die abholbaren Tickets der Warteschlange
  * (`autopilotQueue`) ohne die, deren Start gerade läuft. Ohne geltende
- * Auslöserspalte `undefined`.
+ * Auslöserspalte `undefined`. Welche Features er holt, sagt die Markierung
+ * „Autopilot“ in ihrer `spec.md` (always-on-agents/20, Q86), nicht die Auswahl
+ * des Entwurfs; die zeigt bis zum Umbau des Dialogs (always-on-agents/28) nur noch „n ausgewählt“.
  */
 export function draftWaiting(
-  draft: Pick<AutopilotDraft, 'trigger' | 'scope'>,
+  draft: Pick<AutopilotDraft, 'trigger'>,
   board: Omit<QueueInput, 'autopilot'>,
   starting: readonly string[] = []
 ): { count: number; column: string } | undefined {
