@@ -1,3 +1,4 @@
+import type { AbsolutePath } from '../../shared/brands'
 import type { RemoteClaim } from '../../shared/autopilot/queue'
 import type { AutopilotConfig } from '../../shared/autopilot/config'
 import type { AutopilotState } from '../../shared/autopilot/watch'
@@ -21,15 +22,21 @@ function tracked(refs: string) {
 }
 
 /** Der Ordner bleibt bei lokalen Änderungen unberührt, auch bei unversionierten Dateien. */
-export async function advance(git: GitCli, root: string, commit?: string) {
+export async function advance(git: GitCli, root: string, commit?: string, active: () => boolean = () => true) {
   const status = parseCheckoutStatus(output(await git.status(root, 'removal')) ?? '')
   if (!status || status.changes || status.conflicts) return 'dirty'
+  if (!active()) return undefined
   if (output(await git.fastForward(root, commit)) === undefined) return 'diverged'
   return undefined
 }
 
 type ReadClaims = (git: GitCli, root: string, remote: string, base: string) => Promise<RemoteClaim[] | undefined>
-export async function synchronize(git: GitCli, root: string, readClaims: ReadClaims): Promise<SyncResult> {
+export async function synchronize(
+  git: GitCli,
+  root: string,
+  readClaims: ReadClaims,
+  active: () => boolean = () => true
+): Promise<SyncResult> {
   const refs = output(await git.upstream(root))
   if (refs === undefined) return { problem: 'offline' }
   const branch = tracked(refs)
@@ -39,7 +46,7 @@ export async function synchronize(git: GitCli, root: string, readClaims: ReadCla
   // Ein Branchwechsel während des Holens entwertet den Stand.
   if (tracked(output(await git.upstream(root)) ?? '') !== branch) return { problem: 'offline' }
   const before = output(await git.head(root))
-  const problem = await advance(git, root)
+  const problem = await advance(git, root, undefined, active)
   const after = problem ? undefined : output(await git.head(root))
   const claims = await readClaims(git, root, remote, branch?.split('\0')[1]?.slice('refs/heads/'.length) ?? '')
   return claims
@@ -67,6 +74,16 @@ export function syncSchedule(later: (ms: number, run: () => void) => () => void,
     cancel = config.on && config.fetchMinutes ? later(config.fetchMinutes * 60000, request) : undefined
   }
   return {
+    pick(candidates: string[], synced: boolean) {
+      if (!candidates.length) return []
+      if (!synced) {
+        request()
+        return []
+      }
+      if (problem === 'offline') return []
+      if (candidates.length > 1) request()
+      return candidates.slice(0, 1)
+    },
     claims: () => claims,
     schedule,
     request,
@@ -84,6 +101,32 @@ export function syncSchedule(later: (ms: number, run: () => void) => () => void,
       problem = result.problem
       schedule(config())
       return true
+    }
+  }
+}
+
+type Issues = ReadonlyMap<string, 'dirty' | 'diverged'>
+export interface SyncHooks {
+  synced?(root: AbsolutePath, event: 'fetched' | 'advanced' | 'offline'): void
+  afterFetch?(root: AbsolutePath, remote: string, active: () => boolean): Promise<Issues>
+  sync?(root: AbsolutePath, active: () => boolean): Promise<SyncResult>
+}
+
+export function syncReader(hooks: SyncHooks, root: AbsolutePath, active: () => boolean) {
+  let issues: Issues | undefined
+  function report(result: SyncResult) {
+    if (result.problem === 'offline') hooks.synced?.(root, 'offline')
+    if (result.remote) hooks.synced?.(root, 'fetched')
+    if (result.advanced) hooks.synced?.(root, 'advanced')
+  }
+  return {
+    issues: () => issues,
+    async run() {
+      const result = (await hooks.sync?.(root, active)) ?? {}
+      report(result)
+      if (result.problem !== 'offline')
+        issues = result.remote && active() ? await hooks.afterFetch?.(root, result.remote, active) : undefined
+      return result
     }
   }
 }

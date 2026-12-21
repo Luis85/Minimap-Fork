@@ -437,7 +437,7 @@ export interface AutopilotState {
   remote?: RemoteTicket[] | undefined
   syncProblem?: (typeof SYNC_PROBLEMS)[number] | undefined
   waitingReview?: number | undefined
-  runningHeadless?: boolean
+  runningHeadless?: boolean | undefined
   known: boolean
   on: boolean
   paused?: AutopilotPause | undefined

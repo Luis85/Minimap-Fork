@@ -81,9 +81,16 @@ function autopilotOf({
   const runs = createRunsStore(appData, log, pathPlatform)
   const store = createAutopilotStore(appData, log, pathPlatform)
   const autopilot = createAutopilot({
-    afterFetch: async (root, remote) => {
+    afterFetch: async (root, remote, active) => {
       const trees = ownedWorktrees(worktrees.viewsOf(root), runs.runs(root), pathPlatform)
-      const issues = await advanceOwned(gitCli, remote, trees, await activity.sessionsOf(root, true), pathPlatform)
+      const issues = await advanceOwned(
+        gitCli,
+        remote,
+        trees,
+        await activity.sessionsOf(root, true),
+        pathPlatform,
+        active
+      )
       if ((headless?.config ?? store.config(root)).cleanupMerged) {
         await cleanupOwned(
           root,
@@ -92,7 +99,8 @@ function autopilotOf({
           pathPlatform,
           () => activity.sessionsOf(root, true),
           async (tree) => {
-            if (!tree.head || !tree.branch || !(headless?.config ?? store.config(root)).cleanupMerged) return false
+            if (!active() || !tree.head || !tree.branch || !(headless?.config ?? store.config(root)).cleanupMerged)
+              return false
             return worktrees.cleanUpAutomatic(
               root,
               tree.path,
@@ -105,9 +113,15 @@ function autopilotOf({
       return issues
     },
     synced: (_root, event) => headless?.synced?.(event),
-    sync: (root) =>
-      synchronize(gitCli, root, (git, path, remote, base) => remoteClaims(git, path, remote, base, remotePulls)),
-    locks,
+    sync: (root, active) =>
+      synchronize(
+        gitCli,
+        root,
+        (git, path, remote, base) => remoteClaims(git, path, remote, base, remotePulls),
+        active
+      ),
+    // Ohne Fenster hält prepareProcess die Sperre bereits bis zum Prozessende.
+    locks: headless ? undefined : locks,
     start: start.start,
     store: headless ? { ...store, config: () => ({ ...headless.config, on: true }) } : store,
     runs,

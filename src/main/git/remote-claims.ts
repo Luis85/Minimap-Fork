@@ -19,12 +19,20 @@ export async function remoteClaims(git: GitCli, root: string, remote: string, ba
       continue
     claims.push({ feature: owner.feature, number: owner.number, branch: name, time })
   }
-  if (links && claims.length) {
-    const urls = await git.pushUrls(root, remote, false)
-    if (!('reason' in urls) && urls.exitCode === 0) {
-      const pulls = await links(urls.stdout.trim(), base)
-      for (const claim of claims) claim.url = pulls.get(claim.branch)
-    }
-  }
+  if (links && claims.length) await linkClaims(git, root, remote, base, links, claims)
   return claims
+}
+async function linkClaims(
+  git: GitCli,
+  root: string,
+  remote: string,
+  base: string,
+  links: PullLinks,
+  claims: RemoteClaim[]
+) {
+  const urls = await git.pushUrls(root, remote, false)
+  if (!('reason' in urls) && urls.exitCode === 0) {
+    const pulls = await links(urls.stdout.trim(), base)
+    for (const claim of claims) claim.url = pulls.get(claim.branch)
+  }
 }

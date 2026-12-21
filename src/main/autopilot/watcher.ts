@@ -24,10 +24,9 @@
  * Status, Ort), nicht bei jedem Zuwachs eines Transkripts. Einschalten,
  * Ausschalten, „Fortsetzen“, das Öffnen des Dialogs und ein Start lesen sofort.
  */
-import type { AbsolutePath, ConnectionId, SessionId } from '../../shared/brands'
+import type { AbsolutePath, ConnectionId } from '../../shared/brands'
 import type { AutopilotConfig } from '../../shared/autopilot/config'
 import { selectionOffer, type AdoptOutcome } from '../../shared/autopilot/selection-offer'
-import type { FeatureAutopilotWrite } from '../../shared/workflow/model'
 import { adoptSelection } from './adopt-selection'
 import { ownedWorktrees } from './owned-worktrees'
 import { queueFor, selectedSettings, type Look } from './start-selection'
@@ -53,64 +52,17 @@ import {
   type SettlingStart,
   type WaitingWorktree
 } from '../../shared/autopilot/watch'
-import type { WorktreeView } from '../../shared/git/worktrees'
-import { folderKey, type PathPlatform } from '../../shared/path-containment'
+import { folderKey } from '../../shared/path-containment'
 import type { Session } from '../../shared/session'
 import { follow, type Follower } from '../../shared/util/follow'
-import type { WorkflowConfig, WorkflowSnapshot } from '../../shared/workflow/model'
-import type { Logger } from '../ports/logger'
 import type { Connection } from '../ports/connection'
-import type { AutopilotStore } from './autopilot-store'
-import { syncSchedule, type SyncResult } from './sync'
+import { syncSchedule, syncReader } from './sync'
+import type { AutopilotDependencies } from './watcher-dependencies'
+export type { AutopilotDependencies } from './watcher-dependencies'
 import { guardStore } from './guard-store'
-import type { AutopilotLocks } from '../ports/autopilot-locks'
-import type { RunsStore } from './runs-store'
 
 /** So lange sammelt der Wächter Meldungen, bevor er liest. */
 const COLLECT_MS = 150
-
-/** Was der Wächter von außen braucht. Kommt aus dem Zusammenbau (`app/autopilot-parts.ts`). */
-export interface AutopilotDependencies {
-  /** Der Start ohne Klick (always-on-agents/03). */
-  start(environmentPath: AbsolutePath, ticket: string, settings: TicketStartSettings): Promise<UnattendedStartOutcome>
-  synced?(root: AbsolutePath, event: 'fetched' | 'advanced' | 'offline'): void
-  afterFetch?(root: AbsolutePath, remote: string): Promise<ReadonlyMap<string, 'dirty' | 'diverged'>>
-  sync?(root: AbsolutePath): Promise<SyncResult>
-  locks?: AutopilotLocks | undefined
-  store: AutopilotStore
-  /** Der Verlauf der Läufe (always-on-agents/07). */
-  runs: RunsStore
-  workflowConfigOf(environmentPath: AbsolutePath): Promise<WorkflowConfig>
-  /** Der Stand des Boards mit den geltenden Fassungen aus den Worktrees, wie die Fenster ihn bekommen. */
-  boardOf(environmentPath: AbsolutePath, root: string): Promise<WorkflowSnapshot>
-  /** Die Worktrees der Umgebung; `undefined`, solange sie kein Fenster gemeldet hat. */
-  worktreesOf(environmentPath: AbsolutePath): readonly WorktreeView[] | undefined
-  /** Die Sessions der Umgebung; `undefined`, solange ihr Status nicht bekannt ist. */
-  sessionsOf(environmentPath: AbsolutePath): Promise<readonly Session[] | undefined>
-  /**
-   * Der Worktree des Tickets aus einem frischen `git worktree list`
-   * (`worktrees.ticketWorktree`): ob der Worktree eines Fehlstarts aufgeräumt
-   * ist oder die Worktrees ihn nur noch nicht melden (Q37). Aufgeräumt nur bei
-   * `undefined` (Git nennt keinen); ein Grund, etwa `git-unavailable`, oder ein
-   * Wurf zählt als vorhanden (Q84).
-   */
-  ticketWorktree(environmentPath: AbsolutePath, ticket: string): Promise<string | { reason: string } | undefined>
-  /** Markiert Features für den Autopilot in ihrer `spec.md` (`setFeatureAutopilot`), für den Umzug (Q109). */
-  markFeatures(environmentPath: AbsolutePath, features: readonly string[]): Promise<FeatureAutopilotWrite[]>
-  /** Merkt eine Session als „automatisch“ (`sessions.markAutomatic`), die nach `launched` im Worktree auftauchte. */
-  markAutomatic(sessionId: SessionId): void
-  /** Schickt einem Fenster den Stand mit den Läufen (`autopilot.changed`). */
-  publish(page: Connection, state: AutopilotView): void
-  /** Ruft `closed`, sobald das Fenster zu ist oder neu lädt; sofort, wenn es das schon ist. */
-  whenClosed(page: Connection, closed: () => void): void
-  now(): number
-  /** Ruft `run` einmal nach `ms`; gibt zurück, wie man es absagt. Ab Werk `setTimeout`. */
-  later?(ms: number, run: () => void): () => void
-  /** Für `folderKey`: derselbe Ordner, wie ihn Fenster, Git und Sessions verschieden schreiben. */
-  platform: PathPlatform
-  log: Pick<Logger, 'error'>
-  collectMs?: number
-}
 
 const afterTimeout = (ms: number, run: () => void): (() => void) => {
   const timer = setTimeout(run, ms)
@@ -292,15 +244,7 @@ export function createAutopilot(deps: AutopilotDependencies) {
     }
     const facts = { queue, config, memory, starting, settling, waiting, running, reserved }
     const candidates = ticketsToStart(facts)
-    for (const ticket of candidates) {
-      if (deps.sync && folder) {
-        if (!synced) {
-          folder.sync.request()
-          break
-        }
-        if (folder.sync.problem() === 'offline') break
-        synced = false
-      }
+    for (const ticket of folder && deps.sync ? folder.sync.pick(candidates, synced) : candidates) {
       const settings = selectedSettings(ticket, queue, config, () => currentQueue(environmentPath))
       if (settings) void launch(environmentPath, ticket, { manual: false, settings })
     }
@@ -453,7 +397,11 @@ export function createAutopilot(deps: AutopilotDependencies) {
   function createFolder(environmentPath: AbsolutePath): Folder {
     const sync = syncSchedule(later, () => read(environmentPath))
     const config = () => store.config(environmentPath)
-    let issues: ReadonlyMap<string, 'dirty' | 'diverged'> | undefined
+    const reader = syncReader(
+      deps,
+      environmentPath,
+      () => folders.get(keyOf(environmentPath))?.sync === sync && config().on
+    )
     let synced = false
     return {
       sync,
@@ -467,18 +415,9 @@ export function createAutopilot(deps: AutopilotDependencies) {
       failing: false,
       follower: follow<Look | undefined>({
         read: async () => {
-          synced = await sync.beforeRead(async () => {
-            const result = await deps.sync?.(environmentPath)
-            if (result?.problem === 'offline') deps.synced?.(environmentPath, 'offline')
-            if (result?.remote) deps.synced?.(environmentPath, 'fetched')
-            if (result?.advanced) deps.synced?.(environmentPath, 'advanced')
-            if (result?.problem !== 'offline')
-              issues =
-                result?.remote && config().on ? await deps.afterFetch?.(environmentPath, result.remote) : undefined
-            return result ?? {}
-          }, config)
+          synced = await sync.beforeRead(() => store.writing(environmentPath, reader.run), config)
           const found = await look(environmentPath)
-          return found && { ...found, issues }
+          return found && { ...found, issues: reader.issues() }
         },
         same: () => false,
         publish: (found) => decide(environmentPath, found, synced),

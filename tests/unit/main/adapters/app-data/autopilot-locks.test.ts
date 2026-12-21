@@ -10,7 +10,7 @@ it('nur ein Wächter hält den Ordner, auch bei einer zweiten Verbindung oder an
     second = autopilotLocks(root)
   try {
     expect(first.acquire(root)).toBe(true)
-    expect(first.acquire(root)).toBe(true)
+    expect(first.acquire(root)).toBe(false)
     expect(second.busy(join(root, '.'))).toBe(true)
     expect(second.acquire(root)).toBe(false)
     expect(second.acquire(tmpdir())).toBe(true)

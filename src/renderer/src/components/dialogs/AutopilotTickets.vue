@@ -16,7 +16,7 @@ import { useNow } from '../../composables/use-now'
 import { useAutopilotStore } from '../../stores/autopilot'
 import { useSessionsStore } from '../../stores/sessions'
 import { useWorkflowStateStore } from '../../stores/workflow-state'
-import RemoteClaim from '../autopilot/RemoteClaim.vue'
+import AutopilotRemoteGroup from './AutopilotRemoteGroup.vue'
 import AutopilotBlockedGroup from './AutopilotBlockedGroup.vue'
 import AutopilotRecentRow from './AutopilotRecentRow.vue'
 import AutopilotStuckGroup from './AutopilotStuckGroup.vue'
@@ -41,7 +41,6 @@ const sections = computed(() =>
       })
     : undefined
 )
-const remote = computed(() => autopilot.view?.remote ?? [])
 const column = computed(() => {
   const trigger = autopilot.view?.trigger
   return trigger && trigger.kind !== 'none' ? columnTitleOf(trigger.column, board.config?.columns ?? []) : ''
@@ -64,17 +63,7 @@ const toggleOutput = (path: string): void => {
       @toggle="toggleOutput"
     />
 
-    <AutopilotTicketGroup
-      v-if="remote.length"
-      name="remote"
-      :title="t.autopilot.remoteClaim"
-      :count="remote.length"
-      :rows="remote.length"
-    >
-      <li v-for="claim in remote" :key="claim.ticket">
-        <RemoteClaim :claim="claim" />
-      </li>
-    </AutopilotTicketGroup>
+    <AutopilotRemoteGroup />
 
     <AutopilotTicketGroup
       class="working"

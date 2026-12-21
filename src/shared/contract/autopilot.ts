@@ -97,6 +97,7 @@ const autopilotRun = schemaOf<AutopilotRunView>()(
 
 const autopilotState = schemaOf<AutopilotState>()(
   v.object({
+    runningHeadless: v.optional(v.boolean()),
     waitingReview: v.optional(v.number()),
     known: v.boolean(),
     syncProblem: v.optional(v.picklist(SYNC_PROBLEMS)),

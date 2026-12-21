@@ -19,7 +19,7 @@ export function autopilotLocks(directory: string): AutopilotLocks {
     let db: DatabaseSync | undefined
     try {
       const id = key(root)
-      if (held.has(id)) return !probe
+      if (held.has(id)) return false
       mkdirSync(directory, { recursive: true })
       db = new DatabaseSync(join(directory, createHash('sha256').update(id).digest('hex') + '.lock'))
       db.exec('BEGIN IMMEDIATE')

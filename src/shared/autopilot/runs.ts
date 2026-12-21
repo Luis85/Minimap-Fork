@@ -275,8 +275,7 @@ function observedOpen(
   find: FindSession
 ): AutopilotRun {
   const first = firstSight(run, ticket)
-  const seen = first?.checkRedSeen ?? run.checkRedSeen ?? 0
-  const questions = first?.questionSeen ?? run.questionSeen ?? 0
+  const { checkRedSeen: seen = 0, questionSeen: questions = 0 } = first ?? run
   const result =
     run.start >= observation.seenSince ? undefined : outcome(run, ticket, observation, { find, seen, questions })
   const same = !result || (result.result === run.result && result.end === run.end)

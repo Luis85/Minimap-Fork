@@ -223,16 +223,18 @@ function holdReason(ticket: Ticket, { input, worktree, claim }: Facts): HoldReas
   return undefined
 }
 
+function triggerState(ticket: Ticket, facts: Facts): TicketState {
+  const reason = holdReason(ticket, facts)
+  if (reason) return { kind: 'held', reason }
+  return { kind: 'pickable', ...(facts.worktree && { worktree: facts.worktree.path }) }
+}
+
 function stateOf(ticket: Ticket, facts: Facts): TicketState {
   const { input, column, worktree, working } = facts
   const syncProblem = worktree && input.issues?.get(worktree.path)
   if (worktree && syncProblem && !working) return { kind: 'stuck', worktree: worktree.path, syncProblem }
   const at = columnOf(ticket, input.workflow)
-  if (column !== undefined && at === column) {
-    const reason = holdReason(ticket, facts)
-    if (reason) return { kind: 'held', reason }
-    return worktree ? { kind: 'pickable', worktree: worktree.path } : { kind: 'pickable' }
-  }
+  if (column !== undefined && at === column) return triggerState(ticket, facts)
   if (!worktree) return undefined
   const stuck = !working && isOpenWork(ticket) && !isReviewColumn(at, input.workflow)
   return { kind: stuck ? 'stuck' : 'claimed', worktree: worktree.path }
@@ -249,7 +251,7 @@ function ticketState(ticket: Ticket, input: QueueInput, column: string | undefin
 
 /** Neuester Anspruch zuerst. Mit Worktree gilt der lokale Stand (Q108). */
 function remoteTicket(input: QueueInput, ticket: Ticket, queue: AutopilotQueue) {
-  if (!input.claims?.length || !isOpenWork(ticket) || ticketWorktreeAmong(input.worktrees, ticket)) return false
+  if (!input.claims || !isOpenWork(ticket) || ticketWorktreeAmong(input.worktrees, ticket)) return false
   const claim = input.claims.find(({ feature, number }) => ownsTicket({ kind: 'ticket', feature, number }, ticket))
   if (!claim) return false
   const until = claim.time + 7 * 24 * 60 * 60 * 1000 + 1
@@ -285,11 +287,11 @@ export function autopilotQueue(input: QueueInput): AutopilotQueue {
  * Dialog zeigt ihn unter „Hängengeblieben“.
  */
 function place(queue: AutopilotQueue, ticket: Ticket, state: NonNullable<TicketState>, picked: boolean): void {
-  if (state.kind === 'claimed' || state.kind === 'stuck')
+  if (state.kind !== 'held' && state.kind !== 'pickable')
     queue[state.kind].push({
       ticket,
       worktree: state.worktree,
-      ...(state.syncProblem && { syncProblem: state.syncProblem })
+      ...syncDetails(state.syncProblem)
     })
   else if (state.kind === 'held' && (picked || state.reason === 'worktree-missing'))
     queue.held.push({ ticket, reason: state.reason })
@@ -300,3 +302,7 @@ function place(queue: AutopilotQueue, ticket: Ticket, state: NonNullable<TicketS
 
 const pickableOf = (ticket: Ticket, worktree: string | undefined): PickableTicket =>
   worktree ? { ticket, worktree } : { ticket }
+
+function syncDetails(syncProblem: 'dirty' | 'diverged' | undefined) {
+  return syncProblem ? { syncProblem } : {}
+}

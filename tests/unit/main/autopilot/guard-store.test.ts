@@ -26,3 +26,20 @@ it('erkennt die Freigabe durch den Prozess ohne Fenster', () => {
     vi.useRealTimers()
   }
 })
+
+it('hält die Sperre nach dem Ausschalten bis zum letzten Git-Schritt', async () => {
+  const { deps } = world()
+  const release = vi.fn()
+  const store = guardStore(
+    deps.store,
+    { busy: () => false, acquire: () => true, release, dispose: vi.fn() },
+    (path) => path
+  )
+  expect(store.take(ENV)).toBe(true)
+  await store.writing(ENV, async () => {
+    store.release(ENV)
+    expect(release).not.toHaveBeenCalled()
+    expect(store.take(ENV)).toBe(false)
+  })
+  expect(release).toHaveBeenCalledWith(ENV)
+})

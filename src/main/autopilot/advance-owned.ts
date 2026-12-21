@@ -11,7 +11,8 @@ export async function advanceOwned(
   remote: string,
   trees: readonly WorktreeView[],
   sessions: readonly Session[] | undefined,
-  platform: PathPlatform
+  platform: PathPlatform,
+  active: () => boolean = () => true
 ) {
   const issues = new Map<string, 'dirty' | 'diverged'>()
   if (!sessions) return issues
@@ -23,7 +24,8 @@ export async function advanceOwned(
     if ('reason' in checked || checked.exitCode !== 0 || checked.stdout.trim() !== branch) continue
     const tip = await git.remoteTip(path, remote, branch)
     if ('reason' in tip || tip.exitCode !== 0) continue
-    const reason = await advance(git, path, tip.stdout.trim())
+    if (!active()) break
+    const reason = await advance(git, path, tip.stdout.trim(), active)
     if (reason) issues.set(path, reason)
   }
   return issues

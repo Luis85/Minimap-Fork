@@ -42,6 +42,7 @@ const t = useMessages()
 const tab = ref<AutopilotTab>(props.tab ?? 'tickets')
 const draft = shallowRef<AutopilotDraft>()
 const busy = ref(false)
+const disabled = computed(() => busy.value || autopilot.view?.runningHeadless)
 const failure = ref<string>()
 /** Schließen mit geändertem Entwurf: Der Fuß fragt erst. */
 const confirming = ref(false)
@@ -98,7 +99,7 @@ function discard(): void {
 
 /** Schalter und „Übernehmen“: Ein Fehler steht im Fuß. */
 async function run(action: () => Promise<AutopilotOutcome>): Promise<void> {
-  if (busy.value || autopilot.view?.runningHeadless) return
+  if (disabled.value) return
   busy.value = true
   failure.value = undefined
   const result = await action()
@@ -175,7 +176,7 @@ function openSession(session: Session): void {
             type="button"
             class="button"
             :class="[action, { primary: footer.primary === action }]"
-            :disabled="busy || autopilot.view?.runningHeadless"
+            :disabled="disabled"
             @click="toggleActions[action]"
           >
             {{ t.autopilot.actions[action] }}
@@ -186,12 +187,7 @@ function openSession(session: Session): void {
           <button type="button" class="button discard" :disabled="busy" @click="discard">
             {{ t.autopilot.actions.discard }}
           </button>
-          <button
-            type="button"
-            class="button primary apply"
-            :disabled="busy || refused || autopilot.view?.runningHeadless"
-            @click="apply"
-          >
+          <button type="button" class="button primary apply" :disabled="disabled || refused" @click="apply">
             {{ t.autopilot.actions.apply }}
           </button>
         </template>

@@ -21,8 +21,8 @@ it('räumt nur eigene gemergte Worktrees ohne Session auf und merkt die Entfernu
     }))
   )
   const clean = vi.fn(async () => true)
-  const sessions = [session({ id: sid('b'), worktree: trees[1].path, location: 'background', status: 'running' })]
-  trees[2].lockedByOther = true
+  const sessions = [session({ id: sid('b'), worktree: trees[1]!.path, location: 'background', status: 'running' })]
+  trees[2]!.lockedByOther = true
   await cleanupOwned(ENV, trees, runs, 'posix', async () => sessions, clean)
   expect(clean.mock.calls).toEqual([[trees[3]]])
   expect(runs.runs(ENV).filter((run) => run.cleanedAt)).toMatchObject([{ ticket: path('04') }])
