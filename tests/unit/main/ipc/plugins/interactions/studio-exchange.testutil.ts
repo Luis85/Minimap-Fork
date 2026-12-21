@@ -110,13 +110,21 @@ const page = {
   ]
 }
 
-export async function exchangeSetup(options: { stand?: FrozenStands } = {}) {
+/**
+ * `packages`: weitere Paketordner der Entwürfe, auch nach dem Aufbau ergänzbar (etwa eine Kopie unter `imports/`);
+ * `root`: der Arbeitsordner der Session, sonst die Umgebung.
+ */
+export async function exchangeSetup(
+  options: { stand?: FrozenStands; packages?: Record<string, Record<string, string>>; root?: string } = {}
+) {
   const log = { error: vi.fn(), warn: vi.fn(), info: vi.fn(), debug: vi.fn() }
-  const drafts = fakePackageDrafts({
-    fragen: { 'index.html': "<h1>Fassung</h1><script>minimap.select('wahl', ['a'])</script>" },
-    // Ein Prototyp ruft `minimap.select` nicht: Die Option wählt der Rahmen.
-    'design/entwurf': { 'index.html': '<h1>Studio</h1>' }
-  })
+  const drafts = fakePackageDrafts(
+    Object.assign(options.packages ?? {}, {
+      fragen: { 'index.html': "<h1>Fassung</h1><script>minimap.select('wahl', ['a'])</script>" },
+      // Ein Prototyp ruft `minimap.select` nicht: Die Option wählt der Rahmen.
+      'design/entwurf': { 'index.html': '<h1>Studio</h1>' }
+    })
+  )
   const net = fakeNetworkTransport()
   const core = composeInteractions(
     {
@@ -135,10 +143,11 @@ export async function exchangeSetup(options: { stand?: FrozenStands } = {}) {
       places: () => ({ environments: [], rootsOf: () => [] })
     }
   )
-  const run = { environmentId: ENV, root: ENV, principal: 'claude', sessionId: SESSION, runId: 'r1' }
+  const root = options.root === undefined ? ENV : absolutePath(options.root)
+  const run = { environmentId: ENV, root, principal: 'claude', sessionId: SESSION, runId: 'r1' }
   const { token } = core.gateway.issue(run)
   const peer = core.gateway.connect()
-  await peer.receive({ id: 1, op: 'redeem', token, pid: 1, ppid: 2, cwd: '/projekt' })
+  await peer.receive({ id: 1, op: 'redeem', token, pid: 1, ppid: 2, cwd: root })
   const input = { requestKey: 'k1', title: 'Layout', content: page }
   const created = await peer.receive({ id: 2, op: 'call', tool: 'create_interaction', input })
   if (!('value' in created)) throw new Error(JSON.stringify(created))
