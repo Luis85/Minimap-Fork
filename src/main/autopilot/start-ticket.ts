@@ -28,7 +28,7 @@ import {
   type UnattendedStartOutcome
 } from '../../shared/autopilot/unattended-start'
 import { promptForWorktree } from '../../shared/git/worktree-agent'
-import type { PrepareResult } from '../../shared/git/worktree-preparation'
+import { launchFailure, preparationFailure } from './start-failures'
 import { gitFolder } from '../../shared/git/worktrees'
 import type { Language } from '../../shared/i18n'
 import type { WorktreeForm } from '../../shared/new-session'
@@ -120,29 +120,6 @@ async function featureOf(files: EnvironmentFiles, base: AbsolutePath, config: Wo
 }
 
 /**
- * Eine gescheiterte Vorbereitung: als Ausgabe nur, was die Befehle schrieben
- * (Q78); `setup-approval`, wenn die Befehle noch nicht zugelassen sind. Welche
- * Befehle oder Dateien es betrifft, ist keine Ausgabe: Sie stehen in
- * `affected` (Q82), die Befehle ohne Zustimmung oder die Dateien, die sich
- * nicht kopieren ließen.
- */
-function preparationFailure(
-  path: string,
-  captured: string,
-  prepared: Exclude<PrepareResult, { ok: true }>
-): StartFailure {
-  const output = keptOutput(captured.trimEnd())
-  const affected = keptAffected('approval' in prepared ? prepared.approval : 'files' in prepared ? prepared.files : [])
-  return {
-    reason: 'prepare-failed',
-    worktree: path,
-    ...(output && { output }),
-    ...(affected && { affected }),
-    failure: 'approval' in prepared ? 'setup-approval' : 'preparation-failed'
-  }
-}
-
-/**
  * Was vor dem Worktree feststehen muss: Ticket, Vorlage, Auftrag, Zielspalte
  * und das Fenster. `needed`: aus dem Hauptordner zu ergänzende Dateien.
  */
@@ -198,7 +175,7 @@ async function planStart(
   const owner = deps.ownerOf(environmentPath)
   if (!owner) return { reason: 'no-window' }
   const feature = await featureOf(deps.files, base, config, ticket)
-  const spec = feature?.hasSpec ? childEntry(feature.path, 'spec.md') : undefined
+
   const stage = sessionMove(ticket, config, templateTarget(template, config))
   if (staysInTrigger({ ticket, template, stage, config }, settings.trigger)) return early('no-move')
   const filled = fillPrompt(template.prompt, { kind: 'ticket', ticket, feature }, config, language)
@@ -208,8 +185,7 @@ async function planStart(
     language
   })
   // Eine während der Vorbereitung gelöschte eigene Fassung nicht aus dem Hauptordner ersetzen.
-  const needed = base === environmentPath ? [entry] : []
-  if (spec !== undefined) needed.push(spec)
+  const needed = neededFiles(base === environmentPath, entry, feature)
   return {
     entry,
     ...found,
@@ -219,6 +195,13 @@ async function planStart(
     input: autopilotStartInput(sessionName(ticket), prompt, settings),
     stage
   }
+}
+
+function neededFiles(fromMain: boolean, entry: EntryPath, feature: Awaited<ReturnType<typeof featureOf>>) {
+  const needed = fromMain ? [entry] : []
+  const spec = feature?.hasSpec ? childEntry(feature.path, 'spec.md') : undefined
+  if (spec !== undefined) needed.push(spec)
+  return needed
 }
 
 /**
@@ -396,6 +379,12 @@ function denied(worktree?: string): StartFailure {
   return { reason: 'start-failed', failure: 'invalid-input', ...(worktree && { worktree }) }
 }
 
+async function ownerOfPlace(deps: UnattendedStartDependencies, environmentPath: AbsolutePath, path: string) {
+  if (!deps.claimAutomationFolder) return
+  const lease = await deps.claimAutomationFolder(environmentPath, gitFolder(path))
+  return lease ? lendWriter(lease) : null
+}
+
 /** Die gemeinsame Sperre muss stehen, bevor die Vorbereitung oder ein Kopiervorgang beginnt. */
 async function launchInWorktree(
   deps: UnattendedStartDependencies,
@@ -406,9 +395,8 @@ async function launchInWorktree(
 ): Promise<UnattendedStartOutcome> {
   const { path, permitted } = place
   if (!permitted(path)) return denied()
-  const lease = await deps.claimAutomationFolder?.(environmentPath, gitFolder(path))
-  if (deps.claimAutomationFolder && !lease) return { reason: 'start-failed', failure: 'busy', worktree: path }
-  const owner = lease && lendWriter(lease)
+  const owner = await ownerOfPlace(deps, environmentPath, path)
+  if (owner === null) return { reason: 'start-failed', failure: 'busy', worktree: path }
   try {
     if (!permitted(path)) return denied(path)
     if (place.prepare) {
@@ -489,28 +477,6 @@ async function launchSession(
     undefined,
     { kind: 'existing', path: place.path }
   )
-  if (!started.ok) {
-    if (refusal) return refusal
-    const { kind, message } = started.failure
-    const output = keptOutput(toolOutput(message))
-    return {
-      reason: 'start-failed',
-      worktree: place.path,
-      ...(output && { output }),
-      failure: kind,
-      ...(progress.verified && settings.verifyCopy && { copyVerified: true as const }),
-      ...(progress.launched && { launched: true as const })
-    }
-  }
+  if (!started.ok) return refusal ?? launchFailure(place.path, started.failure, progress, settings.verifyCopy)
   return linkStarted(deps, environmentPath, plan, started.sessionId, place.path)
-}
-
-/**
- * Die Ausgabe von Claude in der Meldung eines gescheiterten Starts: Die erste
- * Zeile ist immer ein Satz der App (`Failed`), danach folgt, was Claude schrieb.
- * Den Satz nennt schon das Wort der Ursache (Q78); ohne Ausgabe bleibt nichts.
- */
-function toolOutput(message: string): string {
-  const lineBreak = message.indexOf('\n')
-  return lineBreak < 0 ? '' : message.slice(lineBreak + 1).trim()
 }
