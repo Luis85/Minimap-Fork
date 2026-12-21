@@ -281,7 +281,6 @@ function openProviderSettings() {
         {{ t.workflow.start.move(ticket.moveTo.title) }}
       </label>
 
-      <p v-if="directFolder">{{ directFolder }}</p>
       <SessionStartFolder
         v-if="!native"
         ref="folderSearch"
@@ -293,6 +292,7 @@ function openProviderSettings() {
         :folders="folders"
         :environment-name="environmentName"
         :direct="direct"
+        :direct-folder="directFolder"
         :linked="directLink"
         :failed="directFailed"
       />

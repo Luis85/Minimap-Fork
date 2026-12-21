@@ -501,10 +501,10 @@ export const useNewSessionStore = defineStore('newSession', () => {
     }),
     // Jedes Ende ohne Schlüssel; hier zählt nur das des Start-Terminals.
     api.terminal.onExit(({ kind, connection, exit }) => {
-      const id = startConnection?.connection === connection ? startConnection?.requestId : undefined
+      if (kind !== 'start' || !startConnection || startConnection.connection !== connection) return
       const current = terminals.newSession
-      if (kind !== 'start' || id === undefined || !current?.inTerminal || current.requestId !== id) return
-      if (exit.kind === 'host-lost' && exit.restartBlocked) blockedRequest = id
+      if (!current?.inTerminal || current.requestId !== startConnection.requestId) return
+      if (exit.kind === 'host-lost' && exit.restartBlocked) blockedRequest = current.requestId
     })
   ])
 
