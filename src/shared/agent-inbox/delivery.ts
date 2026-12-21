@@ -3,7 +3,8 @@ import { providerAuthStatusSchema, turnFailureReasonSchema } from '../agent-prov
 import { sessionIdSchema } from '../brands'
 import { schemaOf } from '../contract/define'
 import type { Refused } from '../file-problem'
-import { inboxIdSchema, profileIdSchema } from './model'
+import { inboxIdSchema } from './model'
+import { profileIdSchema } from '../agent-profiles/model'
 
 const count = (min: number, max: number) => v.pipe(v.number(), v.safeInteger(), v.minValue(min), v.maxValue(max))
 const timestamp = count(0, Number.MAX_SAFE_INTEGER)
@@ -120,11 +121,6 @@ const deliveryChainSchema = v.object({
   minutes: timestamp
 })
 
-export const deliveryProviderSchema = v.object({
-  authStatus: providerAuthStatusSchema,
-  version: v.optional(v.pipe(v.string(), v.maxLength(64)))
-})
-
 export const deliverySnapshotSchema = v.object({
   revision: timestamp,
   deliveries: v.array(deliverySchema),
@@ -156,7 +152,6 @@ export function isChainLimit(reason: DeliveryReason | undefined): boolean {
 }
 
 export type DeliveryChain = v.InferOutput<typeof deliveryChainSchema>
-export type DeliveryProvider = v.InferOutput<typeof deliveryProviderSchema>
 export type DeliverySnapshot = v.InferOutput<typeof deliverySnapshotSchema>
 export type DeliverySettings = v.InferOutput<typeof deliverySettingsSchema>
 export type DeliveryControl = v.InferOutput<typeof deliveryControlSchema>

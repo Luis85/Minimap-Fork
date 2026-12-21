@@ -1,4 +1,5 @@
 /** Vertrag für den Bereich Neue Session. */
+import { extensionTarget } from '../extension-tools/tools'
 import * as v from 'valibot'
 import { agentProviderIdSchema, geminiModeSchema } from '../agent-provider'
 import {
@@ -60,7 +61,9 @@ const newSessionRequest = schemaOf<NewSessionRequest>()(
     name,
     prompt,
     worktree: v.optional(worktreeRequest),
-    studio: v.optional(v.literal(true))
+    studio: v.optional(v.literal(true)),
+    workContexts: v.optional(v.literal(true)),
+    extension: v.optional(extensionTarget)
   })
 )
 
@@ -110,6 +113,13 @@ const provision = v.strictObject({
 })
 export type ChatWorktreeRequest = v.InferOutput<typeof provision>
 export const newSession = {
+  packageWorktree: request('new-session.package-worktree', {
+    in: v.strictObject({ title: v.pipe(v.string(), v.trim(), v.nonEmpty(), v.maxLength(200)) }),
+    out: v.variant('ok', [
+      v.object({ ok: v.literal(true), path: filledPath }),
+      v.object({ ok: v.literal(false), incomplete: v.optional(filledPath) })
+    ])
+  }),
   provision: request('new-session.provision', {
     in: provision,
     out: v.variant('ok', [

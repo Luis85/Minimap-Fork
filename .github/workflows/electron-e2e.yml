@@ -5,7 +5,7 @@ name: Electron E2E
 # prüft darum auf jedem System dasselbe. Was ein System eigen hat, prüft der Job „Plattform“ in checks.yml.
 # Hier laufen:
 # - nachts auf main alle drei Systeme, die README-Screenshots unter macOS und der Rauchtest im Browser unter macOS
-#   (`test:web`, Chromium und WebKit; Schrift und Layout sind Sache des Systems, testing/66);
+#   (`test:web`, Chromium und WebKit; Schrift und Layout sind Sache des Systems, testarchitektur/23);
 # - von Hand Linux, mit `systeme: alle` auch macOS, Windows und der Rauchtest;
 # - bei einem bereiten Pull Request mit dem Label `alle-systeme` macOS, Windows und der Rauchtest. Ohne das Label
 #   startet ein Pull Request hier keinen Job.
@@ -28,14 +28,22 @@ on:
         type: choice
         options: [linux, alle]
         default: linux
+      # Playwright-Trace je Fall (testarchitektur/73): `wiederholung` wie nachts und im Pull Request (erster Durchgang ohne,
+      # rote Fälle einzeln mit Trace), `an` schon im ersten Durchgang, `aus` nie, etwa zum Messen der Mehrzeit.
+      trace:
+        description: wiederholung, an oder aus (Playwright-Trace je Fall)
+        type: choice
+        options: [wiederholung, an, aus]
+        default: wiederholung
 
 permissions:
   contents: read
 
 # Ein neuer Push macht den Lauf für den alten Stand überflüssig. Der Lauf nach dem Label hat eine eigene Gruppe, damit
-# ein Push ihn nicht abbricht, bevor er begonnen hat; ein anderes Label startet nichts.
+# ein Push ihn nicht abbricht, bevor er begonnen hat; ein anderes Label startet nichts. Von Hand mit verschiedenem Trace
+# gestartete Läufe haben je eine eigene Gruppe: Sie laufen zum Vergleich nebeneinander (testarchitektur/73).
 concurrency:
-  group: e2e-${{ github.workflow }}-${{ github.event_name }}-${{ github.ref }}-${{ github.event.action == 'labeled' && 'label' || 'push' }}
+  group: e2e-${{ github.workflow }}-${{ github.event_name }}-${{ github.ref }}-${{ github.event.action == 'labeled' && 'label' || 'push' }}${{ inputs.trace && format('-{0}', inputs.trace) || '' }}
   cancel-in-progress: true
 
 jobs:
@@ -59,6 +67,7 @@ jobs:
       timeout: 20
       package: linux
       package-timeout: 20
+      trace: ${{ inputs.trace || 'wiederholung' }}
 
   windows:
     name: Windows
@@ -76,6 +85,7 @@ jobs:
       timeout: 15
       package: win
       package-timeout: 20
+      trace: ${{ inputs.trace || 'wiederholung' }}
 
   macos:
     name: macOS
@@ -94,8 +104,9 @@ jobs:
       package: mac
       package-timeout: 35
       screenshots: ${{ github.event_name == 'schedule' }}
+      trace: ${{ inputs.trace || 'wiederholung' }}
 
-  # Rauchtest im Browser gegen `dev:web` (tests/web/): unter Linux brach eine Leiste bei 200 % um (testing/66), darum
+  # Rauchtest im Browser gegen `dev:web` (tests/web/): unter Linux brach eine Leiste bei 200 % um (testarchitektur/23), darum
   # unter macOS. 170 Fälle mit einem Worker brauchen gut 10 Minuten; im Pull Request nur mit dem Label.
   browser:
     name: Rauchtest im Browser (macOS)
@@ -129,3 +140,43 @@ jobs:
           path: artifacts/web/**/trace.zip
           if-no-files-found: ignore
           retention-days: 7
+
+  # Zeiten je Spec-Datei nachziehen (testarchitektur/70): Nachts, nach dem grünen Linux-Strang, bildet der Job aus den Berichten
+  # der drei Teile (`fake-<i>-result.json` in ihren Diagnose-Artefakten) neue Zeiten, je Datei der Median aus alter Zeit
+  # und neuer Messung. Verschiebt sich ein Teil der CI um mehr als 10 % (SHIFT_LIMIT in scripts/lib/e2e-plan.mjs),
+  # meldet er das als GitHub-Issue mit dem Label `e2e-zeiten` (ein offenes bekommt einen Kommentar); übernommen werden
+  # die Zeiten lokal mit `npm run e2e:zeiten -- <lauf-id>`. Kein Pull Request und kein Schreibrecht auf Branches. Ohne
+  # Verschiebung bleibt der Job grün und still: Ein roter Job würde „Nachtlauf melden“ als Fall auslösen.
+  timings:
+    name: E2E-Zeiten nachziehen
+    needs: linux
+    if: github.event_name == 'schedule'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      actions: read
+      contents: read
+      issues: write
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      # Kein npm ci: Beide Skripte brauchen nur Node und `gh`.
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+      # Nur die drei Teile, nicht `-stages`: Deren Berichte gehören zu anderen Stufen.
+      - uses: actions/download-artifact@v7
+        with:
+          pattern: electron-e2e-diagnostics-linux-[0-9]
+          path: ${{ runner.temp }}/e2e-zeiten
+      - id: timings
+        run: node scripts/measure/e2e-timings.mjs "$RUNNER_TEMP/e2e-zeiten" --write --top=0
+      - name: Melde die neuen Zeiten als Issue
+        if: steps.timings.outputs.propose == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BISHER: ${{ steps.timings.outputs.before }}
+          NEU: ${{ steps.timings.outputs.after }}
+          SHIFT: ${{ steps.timings.outputs.shift }}
+        run: node scripts/nachtlauf/zeiten-melden.mjs --run="$GITHUB_RUN_ID" --before="$BISHER" --after="$NEU" --shift="$SHIFT"

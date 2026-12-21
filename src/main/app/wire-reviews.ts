@@ -2,7 +2,7 @@ import { workflow } from '../../shared/contract/workflow'
 import type { Worktrees } from '../git'
 import type { NativeSessions } from '../sessions'
 import type { AppParts } from './app-parts'
-import type { ScopeOf } from '../page/window-scope'
+import type { ScopeOf } from '../page/connection-scope'
 import { createAssignments, createBoard, workflowConfigOf, type Board } from '../workflow'
 import { publish } from '../page/publish'
 import type { AppData } from '../ports/app-data'
@@ -22,6 +22,25 @@ export function cliVersionOf(sessions: NativeSessions) {
     if (!sessions.canProbe(root, claude)) return undefined
     const report = await sessions.providerFor(claude)?.inspectRuntime?.()
     return report?.version ?? undefined
+  }
+}
+
+/** So lange gilt ein erfragtes Konto; jede Anzeige des Prüfstands fragt danach. */
+const ACCOUNT_CACHE_MS = 30_000
+
+/** Das heutige Konto von Claude für die unabhängige Review, nur mit Freigabe zum Nachsehen (77.3). */
+export function accountOf(sessions: NativeSessions, now = Date.now) {
+  let known: { at: number; account: Promise<string | undefined> } | undefined
+  return (root: AbsolutePath): Promise<string | undefined> => {
+    if (!sessions.canProbe(root, claude)) return Promise.resolve(undefined)
+    if (known && now() - known.at <= ACCOUNT_CACHE_MS) return known.account
+    const asked = sessions.providerFor(claude)?.connection()
+    const account = (asked ?? Promise.resolve(undefined)).then(
+      (connection) => (connection?.state === 'ready' ? connection.accountId : undefined),
+      () => undefined
+    )
+    known = { at: now(), account }
+    return account
   }
 }
 
@@ -58,6 +77,7 @@ export function wireReviews(parts: Parts) {
     appData,
     review: nativeSessions.review,
     cliVersion: cliVersionOf(nativeSessions),
+    account: accountOf(nativeSessions),
     finding: (root, path) => board.state.reviewHistory?.record(root, path, 'finding'),
     async material(root, item) {
       const original = board.state.assignments?.read(root, item.path)

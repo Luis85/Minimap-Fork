@@ -1,13 +1,15 @@
 ---
 title: "Architecture"
 description: "Grenzen, Vertrag zwischen Oberfläche und Hauptprozess, Ports und Adapter, Zusammenbau und die Pläne, die sie ordnen."
-epic: "cross-cutting-concerns"
-sessions: ["9e1d43f7-c6ce-42e6-8b0c-8712178a782b"]
+epic: "software-design"
+sessions: ["9e1d43f7-c6ce-42e6-8b0c-8712178a782b","30fa093a-2656-43cc-9ae2-ccc42314dbe5","fc04edc7-ae51-482d-8718-b7a33884a3c3","ffbe8b7e-a090-4b74-bc25-5c9fd52d740b","99cc20ae-6fc2-44e2-b41d-d37e909f796d"]
 ---
 
 # Architecture
 
-Teil des Epics „Cross Cutting Concerns“. Die Tickets kamen am 17. Dezember 2026 aus den aufgelösten Bereichen `technik` und `codebase-quality`; jedes nennt unter **Früher:** seine alte Nummer, die ganze Tabelle steht in [cross-cutting.tsv](../../docs/agents/scratch-migration/cross-cutting.tsv).
+Teil des Epics „Software Design“ (bis 18. Dezember 2026 „Cross Cutting Concerns“). Die Tickets kamen am 17. Dezember 2026 aus den aufgelösten Bereichen `technik` und `codebase-quality`; jedes nennt unter **Früher:** seine alte Nummer, die ganze Tabelle steht in [cross-cutting.tsv](../../docs/agents/scratch-migration/cross-cutting.tsv).
+
+Am 18. Dezember 2026 zogen die offenen Tickets, die klar zu einem Baustein gehören, in die Bausteine des Epics „Software Design“; die Zuordnung steht in [software-design.tsv](../../docs/agents/scratch-migration/software-design.tsv), die Karten der Bausteine nennen, was hier bleibt.
 
 ## Spezifikationen
 

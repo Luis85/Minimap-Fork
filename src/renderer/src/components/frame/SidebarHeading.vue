@@ -14,6 +14,7 @@
 import { computed, useTemplateRef } from 'vue'
 import { appShortcut as shortcut } from '../../app/shortcut'
 import { headingActionAttrs, headingLink, headingLinkAttrs, type HeadingArea } from '../../frame/sidebar-heading'
+import { areaName } from '../../frame/ribbon'
 import { headingActions, type HeadingAction } from '../../frame/sidebar-heading-actions'
 import { useMessages } from '../../composables/use-i18n'
 import { useSidebarActions, type OverviewArea } from '../../composables/use-sidebar-actions'
@@ -33,7 +34,12 @@ const props = defineProps<{
   /** Das Menü, das das Plus öffnet (Studio): ob es offen ist und seine Id. */
   menu?: { open: boolean; id: string } | undefined
 }>()
-const emit = defineEmits<{ collapse: []; 'add-prototype': [opener: HTMLElement]; 'add-workspace': [] }>()
+const emit = defineEmits<{
+  collapse: []
+  'add-prototype': [opener: HTMLElement]
+  'add-workspace': []
+  'add-work-context': []
+}>()
 
 const t = useMessages()
 const mainView = useViewStore()
@@ -62,7 +68,8 @@ const runs = {
   newSessionDialog: () => void actions.newSessionDialog(),
   newFeature: () => actions.newFeature(),
   newWorkflow: () => void actions.workflows(true),
-  addPrototype: (opener: HTMLElement) => emit('add-prototype', opener)
+  addPrototype: (opener: HTMLElement) => emit('add-prototype', opener),
+  addWorkContext: () => emit('add-work-context')
 }
 const buttons = computed(() =>
   headingActions(props.area, {
@@ -74,7 +81,7 @@ const buttons = computed(() =>
 )
 
 const name = computed(() =>
-  props.area === 'settings' ? t.value.sidebar.ribbon.settings : t.value.sidebar.ribbon.areas[props.area]
+  props.area === 'settings' ? t.value.sidebar.ribbon.settings : areaName(t.value.sidebar.ribbon.areas, props.area)
 )
 const link = computed(() => {
   const view = mainView.view
@@ -83,6 +90,7 @@ const link = computed(() => {
     kind: view.kind,
     epic: mainView.epic,
     ...(view.kind === 'workflows' && { run: view.run, definition: view.definition, create: view.create }),
+    ...(view.kind === 'workContext' && { id: view.id }),
     sessionOpen: mainView.newSessionShown || mainView.panes.some(({ content }) => content?.kind === 'session')
   })
 })

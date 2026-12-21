@@ -1,6 +1,5 @@
 import * as v from 'valibot'
 import { sessionIdSchema } from '../brands'
-import { turnFailureReasonSchema } from '../agent-provider'
 
 export const identifier = v.pipe(v.string(), v.nonEmpty(), v.maxLength(200))
 export const nativeSessionId = v.pipe(sessionIdSchema, v.uuid())
@@ -26,31 +25,14 @@ export const options = v.strictObject({
   profile,
   shell: v.optional(v.literal(true))
 })
-// Ein nicht bestätigter Aufwand steht als null im Lauf, auch bei einer Vorgabe im Entwurf.
-export const config = v.strictObject({ ...options.entries, cwd })
-export const nativeReason = v.picklist([
-  ...turnFailureReasonSchema.options,
-  'incompatible',
-  'not-entitled',
-  'expired',
-  'revoked',
-  'missing-folder',
-  'folder-busy',
-  'connection-lost',
-  'unsupported',
-  'busy',
-  'wrong-account',
-  'wrong-request',
-  'wrong-run',
-  'wrong-session',
-  'corrupt',
-  'unsupported-version',
-  'storage',
-  'missing',
-  'unavailable',
-  'invalid'
-])
-export type NativeReason = v.InferOutput<typeof nativeReason>
+// Ein nicht bestätigter Aufwand steht als null im Lauf, auch bei einer Vorgabe im Entwurf. `abilities`: was das
+// Modell beim Start konnte, vom Anbieter gesetzt, der es weiß (Ollama, G37); so braucht „Nur Chat“ danach keinen Server.
+export const config = v.strictObject({
+  ...options.entries,
+  cwd,
+  abilities: v.optional(v.strictObject({ tools: v.boolean(), thinking: v.boolean() }))
+})
+export { nativeReason, type NativeReason } from './native-reason'
 
 export const tool = v.strictObject({
   actionId,

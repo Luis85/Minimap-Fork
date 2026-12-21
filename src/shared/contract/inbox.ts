@@ -5,7 +5,6 @@ import * as v from 'valibot'
 import {
   deliveryCommandResultSchema,
   deliveryControlSchema,
-  deliveryProviderSchema,
   deliverySettingsSchema,
   deliverySnapshotSchema,
   manageChainSchema,
@@ -24,9 +23,9 @@ import { deferralSnapshot, deferCommand, searchInput, searchResult } from '../ag
 import { migrationCommand, migrationResult } from '../agent-inbox/migration'
 import { questionActionSchema } from '../agent-inbox/questions'
 import { inboxIdSchema, inboxSnapshotSchema } from '../agent-inbox/model'
+import { profileOpenResultSchema } from '../agent-profiles/files'
 import {
   profilePreviewResultSchema,
-  profileOpenResultSchema,
   profileOpenSchema,
   profileWriteResultSchema,
   profileWriteSchema
@@ -34,7 +33,7 @@ import {
 import type { Refused } from '../file-problem'
 import type { HistoryEntry } from '../session'
 import { event, none, request, schemaOf } from './define'
-import { sessionHistorySchema } from './sessions'
+import { sessionHistorySchema } from './session-history'
 import { sessionId } from './values'
 
 const transcriptReason = v.picklist(['missing', 'unavailable'])
@@ -86,7 +85,6 @@ export const inbox = {
   list: request('inbox.list', { in: none, out: inboxSnapshotSchema, reads: true }),
   changed: event('inbox.changed', inboxSnapshotSchema),
   deliveries: request('inbox.deliveries', { in: none, out: deliverySnapshotSchema, reads: true }),
-  deliveryProvider: request('inbox.delivery-provider', { in: none, out: deliveryProviderSchema, reads: true }),
   deliveriesChanged: event('inbox.deliveries-changed', deliverySnapshotSchema),
   transcript: request('inbox.transcript', { in: sessionId, out: transcriptResult, reads: true }),
   controlDelivery: request('inbox.control-delivery', { in: deliveryControlSchema, out: deliveryCommandResultSchema }),

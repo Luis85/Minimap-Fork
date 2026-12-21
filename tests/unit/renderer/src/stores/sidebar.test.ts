@@ -172,6 +172,11 @@ describe('Breite der Seitenleiste im Speicher der Oberfläche (session-baum-seit
     follow(restarted)
     await vi.advanceTimersByTimeAsync(0)
     expect(restarted.areaOf('/projekte/b')).toBe('inbox')
+    // Ist die Inbox abgeschaltet, zeigt der Ordner Workspace; gemerkt bleibt ihr Bereich (erweiterungen/08).
+    useSettingsStore().set('disabledPlugins', ['inbox'])
+    expect(restarted.areaOf('/projekte/b')).toBe('workspace')
+    useSettingsStore().set('disabledPlugins', [])
+    expect(restarted.areaOf('/projekte/b')).toBe('inbox')
     // Wählt man im Ordner mit dem früheren „sessions“ den Workspace, wird er so gemerkt.
     restarted.setArea('/projekte/a', 'workspace')
     expect(api.settings.set).toHaveBeenLastCalledWith({
@@ -179,7 +184,20 @@ describe('Breite der Seitenleiste im Speicher der Oberfläche (session-baum-seit
       value: { '/projekte/a': 'workspace', '/projekte/b': 'inbox' }
     })
   })
-  it('die alten Werte der Reiter öffnen Dateien, Workspace (früher Sessions), Worktrees und Studio (Entscheidung 14)', async () => {
+  it('Arbeitsstände merken sich je Ordner: Ein Projekt wählt den Bereich, ein anderes behält seinen (M15, 53, D50)', async () => {
+    stored({ sidebarTabs: { '/projekte/a': 'worktrees', '/projekte/b': 'studio' } })
+    const sidebar = useSidebarStore()
+    follow(sidebar)
+    await vi.advanceTimersByTimeAsync(0)
+    sidebar.setArea('/projekte/a', 'workContexts')
+    expect(sidebar.areaOf('/projekte/a')).toBe('workContexts')
+    expect(sidebar.areaOf('/projekte/b')).toBe('studio')
+    expect(api.settings.set).toHaveBeenLastCalledWith({
+      key: 'sidebarTabs',
+      value: { '/projekte/a': 'workContexts', '/projekte/b': 'studio' }
+    })
+  })
+  it('die alten Werte der Reiter öffnen Dateien, Workspace (früher Sessions), Arbeitsstände (früher Worktrees) und Studio (Entscheidung 14, M15 74)', async () => {
     stored({
       sidebarTabs: {
         '/projekte/a': 'explorer',
@@ -194,7 +212,7 @@ describe('Breite der Seitenleiste im Speicher der Oberfläche (session-baum-seit
     expect(['a', 'b', 'c', 'd'].map((name) => sidebar.areaOf(`/projekte/${name}`))).toEqual([
       'explorer',
       'workspace',
-      'worktrees',
+      'workContexts',
       'studio'
     ])
   })

@@ -9,7 +9,13 @@ import { confirmsInTerminal, type Failure } from '../../../shared/failure'
 import { m } from '../composables/use-i18n'
 import { readableFailure } from '../errors/readable-error'
 import * as steps from '../sessions/start-steps'
-import { terminalRequest, type LaunchRequest, type DialogPreset, type SessionLink } from '../sessions/dialog-preset'
+import {
+  templatePreset,
+  terminalRequest,
+  type LaunchRequest,
+  type DialogPreset,
+  type SessionLink
+} from '../sessions/dialog-preset'
 import { failedStart, progressUpdate } from './new-session-outcome'
 import { createStartFollowUps } from './new-session-follow-ups'
 import { useWorkflowStateStore } from './workflow-state'
@@ -89,6 +95,14 @@ export const useNewSessionStore = defineStore('newSession', () => {
   function onQuickStart(route: () => boolean): void {
     quickStartInWorktree = route
   }
+  /**
+   * Der native Schnellstart (M15, Ticket 58, D47): `true`, wenn er bei nativem Standard einen Chat
+   * rechts geöffnet hat; sonst bleibt es beim Dialog.
+   */
+  let nativeQuickStart: (() => Promise<boolean>) | undefined
+  function onNativeQuickStart(start: () => Promise<boolean>): void {
+    nativeQuickStart = start
+  }
 
   /**
    * Der Start im Vollbild. Eine offene Anordnung kommt hinter das Raster
@@ -117,6 +131,7 @@ export const useNewSessionStore = defineStore('newSession', () => {
   async function quickStart(fromMenu: boolean) {
     if (fromMenu || !providerSettings.current) await providerSettings.refreshBackground()
     if (!providerSettings.backgroundDefault || settings.values.preferredSessionKind === 'native') {
+      if (!startup.sessionBlock && nativeQuickStart && (await nativeQuickStart())) return
       const shown = fromMenu ? view.worktree : undefined
       return openDialog(shown && { name: '', prompt: '', worktree: shown.path ?? NO_WORKTREE })
     }
@@ -471,6 +486,10 @@ export const useNewSessionStore = defineStore('newSession', () => {
       'new-session': () => void quickStart(true),
       'new-session-dialog': () => openDialog()
     }),
+    // Eine Erweiterung startet eine Session über den Ablauf „Neue Session“ (API v1, erweiterungen/09): nur der Dialog.
+    api.extensionApi.onStartAsked(({ template }) =>
+      openDialog({ name: template.name, prompt: template.prompt, ...templatePreset(template) })
+    ),
     api.sessions.onProgress((progress) => {
       const next = progressUpdate(terminals.newSession, progress, performance.now())
       if (next) terminals.newSession = next
@@ -502,6 +521,7 @@ export const useNewSessionStore = defineStore('newSession', () => {
     onTicketSessionStarted,
     onSessionLaunched,
     onQuickStart,
+    onNativeQuickStart,
     openDialog,
     startHandoff,
     showAgent,

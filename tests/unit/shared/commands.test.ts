@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { ribbonAreaCommands, ribbonResetCommands, ribbonShowCommands } from '@src/shared/ribbon-menu-commands'
-import { studioAddCommands, studioMenuCommands } from '@src/shared/studio-menu-commands'
+import * as studioMenus from '@src/shared/studio-menu-commands'
 import { appMenuCommands, appMenuKeys, menuLettersWithCtrlShift } from '@src/shared/app-menu-commands'
 import {
   boardNewMenuCommands,
@@ -16,7 +16,6 @@ import {
   shellMenuCommands,
   treeHeadingCommands,
   uiCommands,
-  worktreeMenuCommands,
   type Group,
   type Handlers,
   type SessionMenuState,
@@ -24,6 +23,7 @@ import {
 } from '@src/shared/commands'
 import { acceleratorOf, ariaKeys, matchesKeys, keyLabel, type KeyPress } from '@src/shared/command-keys'
 import { entryMenuCommands } from '@src/shared/entry-menu-commands'
+import { worktreeMenuCommands } from '@src/shared/worktree-menu-commands'
 import { messagesFor } from '@src/shared/i18n'
 
 const de = messagesFor('de')
@@ -60,7 +60,7 @@ describe('Befehls-Register (user-interface/05)', () => {
       folderMenuCommands,
       boardNewMenuCommands,
       entryMenuCommands,
-      ...[studioMenuCommands, studioAddCommands, ribbonAreaCommands, ribbonShowCommands, ribbonResetCommands],
+      ...[...Object.values(studioMenus), ribbonAreaCommands, ribbonShowCommands, ribbonResetCommands],
       uiCommands
     ]
     const all = groups.flatMap((group) => Object.keys(group))

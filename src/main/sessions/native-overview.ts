@@ -18,6 +18,11 @@ function recentText(events: readonly NativeEvent[] = []) {
   return text.length ? [text.join('')] : []
 }
 
+/** Eine fortgesetzte Session steht nie unsichtbar im Archiv. */
+function archived({ archived, conversation }: NativeEntry) {
+  return !!archived && conversation.snapshot.phase === 'ended'
+}
+
 function summary(entry: NativeEntry, accountNumber: number): Session {
   const { snapshot, history } = entry.conversation
   const uncertain = snapshot.phase === 'ended' && snapshot.lastRun?.result.kind === 'unknown'
@@ -32,7 +37,7 @@ function summary(entry: NativeEntry, accountNumber: number): Session {
     hasNativeDraft: hasDraft(entry),
     cwd: entry.cwd,
     worktree: entry.cwd === entry.environment ? undefined : entry.cwd,
-    archived: false,
+    archived: archived(entry),
     status: uncertain ? undefined : nativeStatus(snapshot),
     location: uncertain ? undefined : snapshot.phase === 'ended' ? 'nowhere' : 'app',
     origin: 'app',
@@ -48,6 +53,7 @@ function hasDraft({ draft }: NativeEntry) {
   return (
     !!draft &&
     !!(
+      draft.mail ||
       draft.review ||
       draft.plan ||
       draft.planning ||

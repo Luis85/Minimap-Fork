@@ -102,7 +102,8 @@ const index = v.pipe(v.number(), v.integer(), v.minValue(0), v.maxValue(10_000))
 /** Wie die Datei es nennt; kann leer sein. */
 const criterionLabel = v.pipe(v.string(), v.maxLength(5_000))
 
-const change = schemaOf<TicketChange>()(
+/** Eine Änderung an einem Ticket; auch für `writeTicket` der API v1 (erweiterungen/09). */
+export const ticketChange = schemaOf<TicketChange>()(
   v.variant('kind', [
     v.object({ kind: v.literal('stage'), stage: columnId }),
     v.object({ kind: v.literal('criterion'), index, label: criterionLabel, checked: v.boolean() }),
@@ -274,7 +275,7 @@ export const workflow = {
   checkRoot: request('workflow.check-root', { in: path, out: v.nullable(rootProblem), reads: true }),
   /** Ändert ein Ticket, wenn die Datei noch den Stand `hash` hat. */
   update: request('workflow.update', {
-    in: v.object({ path: filledEntry, hash: text(128), change }),
+    in: v.object({ path: filledEntry, hash: text(128), change: ticketChange }),
     out: ticketWriteResult
   }),
   createTicket: request('workflow.create-ticket', {
@@ -378,6 +379,15 @@ export const workflow = {
   linkFeatureSession: request('workflow.link-feature-session', {
     in: v.object({ feature: v.pipe(v.string(), v.nonEmpty(), v.maxLength(200)), sessionId }),
     out: featureEditResult
+  }),
+  /**
+   * Verknüpft eine Session mit einem Epic (kosten/13): nur lokal, in
+   * `epic-sessions.json` des Benutzerdatenordners, nie im Repo. Schon
+   * verknüpft gilt als gespeichert.
+   */
+  linkEpicSession: request('workflow.link-epic-session', {
+    in: v.object({ epic: epicId, sessionId }),
+    out: v.object({ kind: v.picklist(['saved', 'failed']) })
   }),
   /**
    * Löst eine Session vom Feature selbst (sessions/55): entfernt ihre IDs

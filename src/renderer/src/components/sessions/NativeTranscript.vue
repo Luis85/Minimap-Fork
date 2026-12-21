@@ -9,7 +9,11 @@ import NativeActivity from './NativeActivity.vue'
 import NativeExploration from './NativeExploration.vue'
 import { useEnvironmentStore } from '../../stores/environment'
 import AppIcon from '../ui/AppIcon.vue'
+import { GitFork } from '@lucide/vue'
+import { mailTranscript } from '../../sessions/mail-transcript'
+import type { MailJob } from '../../../../shared/sessions/native-mail'
 const props = defineProps<{
+  mailJobs?: MailJob[] | undefined
   rows: NativeRow[]
   texts: Map<string, string>
   ready: boolean
@@ -61,11 +65,11 @@ const answers = computed<Answers>((previous) => {
 })
 const copied = ref<string>()
 const copyFailed = ref(false)
-const showIntro = computed(() => !props.rows.length && props.ready)
+const showIntro = computed(() => !props.rows.length && !props.mailJobs?.length && props.ready)
 const canFork = (id: string) => !props.observing && id.startsWith('u') && !!(props.ready || props.ended)
 const displayRows = computed(() => {
   let prompt: string | undefined
-  return grouped(props.rows).map((row) => {
+  return grouped(mailTranscript(props.rows, props.mailJobs)).map((row) => {
     if (row.kind === 'exploration') return row
     if (row.kind === 'event') return { ...row, prompt, retryable: !props.observing && !props.ended && !!prompt }
     const text = row.text ?? props.texts.get(row.id)
@@ -120,6 +124,7 @@ async function copy(id: string, text: string) {
         :author="row.author"
         :html="row.html"
         :copy-label="row.copyLabel"
+        :copied="copied === row.id"
         :references="row.references"
         :cwd="row.cwd"
         :ended="ended || observing"
@@ -127,8 +132,15 @@ async function copy(id: string, text: string) {
         @quote="emit('quote', $event)"
         @restore="emit('restore', row.text!, false, $event)"
       >
-        <button v-if="row.fork" class="button quiet fork small" type="button" @click="emit('fork', row.id.slice(1))">
-          {{ messages.nativeFork.action }}
+        <button
+          v-if="row.fork"
+          class="icon-button fork"
+          type="button"
+          :aria-label="messages.nativeFork.action"
+          :title="messages.nativeFork.action"
+          @click="emit('fork', row.id.slice(1))"
+        >
+          <GitFork aria-hidden="true" />
         </button>
       </NativeMessage>
     </template>

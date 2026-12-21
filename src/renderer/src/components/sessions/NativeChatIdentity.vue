@@ -26,31 +26,33 @@ const sessionKind = computed(() =>
 <template>
   <div class="identity">
     <h1 :title="title"><AppIcon name="layers" /><bdi class="truncate">{{ title }}</bdi></h1>
-    <div class="facts">
+    <div class="facts inline-facts">
       <span class="status-label" role="status" :class="statusClass(status)">
         <span v-if="status" class="status-dot" aria-hidden="true"></span>
         <span class="status-word">{{ statusWord }}</span>
       </span>
       <TicketLink :session-id="sessionId" :status="status" />
-      <span class="kind truncate">{{ sessionKind }}</span>
+      <span class="kind fact">{{ sessionKind }}</span>
     </div>
   </div>
 </template>
 <style scoped>
+/* Titel und Angaben in einer Zeile: Art und Ticket kürzen zuerst, dann der Titel; der Status bleibt als Wort. */
 .identity {
+  display: flex;
+  align-items: center;
+  gap: 6px;
   min-width: 0;
   flex: 1;
 }
-h1,
-.facts {
+h1 {
   display: flex;
   gap: 6px;
   align-items: center;
   margin: 0;
   min-width: 0;
-}
-h1 {
-  font-size: var(--text-l);
+  flex: 0 1 auto;
+  font-size: var(--text-base);
   font-weight: 670;
   line-height: 1.3;
 }
@@ -59,15 +61,14 @@ h1 :deep(svg) {
   height: 16px;
   color: var(--muted);
 }
-.facts {
-  margin-top: 3px;
-  font-size: var(--text-s);
-  white-space: nowrap;
-  color: var(--muted);
-}
 h1 :deep(svg),
 .status-label {
   flex: none;
+}
+/* Der Verweis aufs Ticket ist keine Angabe (`.fact`), kürzt aber wie eine. */
+.identity :deep(.ticket-link) {
+  flex: 0 1000 auto;
+  min-width: 0;
 }
 @container (max-width:420px) {
   .kind,

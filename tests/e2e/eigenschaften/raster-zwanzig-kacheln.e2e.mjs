@@ -1,4 +1,5 @@
-// Eigenschaft: Mit zwanzig Kacheln, darunter Shells, zeigt jede ihr Terminal in derselben Größe, und
+// Eigenschaft: Mit zwanzig Kacheln, darunter Shells, zeigt jede ihr Terminal in derselben Größe wie im Feld (eine
+// Session hat unter dem Terminal ihre Fußzeile, eine Shell nicht: sessions/65), und
 // das Raster bleibt in 1920 × 1080 und 1244 × 800 lesbar, ohne dass der
 // Hauptprozess hängt. Übernommen aus dem alten Fall 05c-raster-zwanzig-kacheln (terminal/42, testing/54).
 import { mkdir, readFile, writeFile } from 'node:fs/promises'
@@ -17,13 +18,14 @@ async function run(sessions) {
   await writeFile(agentsFile, JSON.stringify([...seeded, ...sessions]))
 }
 
-/** Je Kachel: Spalten, Zeilen, Breite einer Zelle und ob das Bild da ist. */
+/** Je Kachel: Art, Spalten, Zeilen, Breite einer Zelle und ob das Bild da ist. */
 const tiles = () =>
   inPage(() =>
     [...document.querySelectorAll('article.has-live .host')].map((host) => {
       const terminal = host.minimapTerminal
       const cell = terminal?._core?._renderService?.dimensions?.css?.cell
       return {
+        kind: host.closest('article')?.classList.contains('shell') ? 'shell' : 'session',
         cols: terminal?.cols,
         rows: terminal?.rows,
         cell: cell && Math.round(cell.width * 1000) / 1000,
@@ -94,7 +96,7 @@ nordlicht(({ openProject }) => {
       seeded = undefined
     })
 
-    test('Zwanzig Kacheln, darunter vier Shells, zeigen jede ihr Terminal in derselben Größe', async () => {
+    test('Zwanzig Kacheln, darunter vier Shells, zeigen jede ihr Terminal in der Größe ihres Feldes', async () => {
       await test.step('Sechzehn Sessions, Umgebung Nordlicht öffnen', async () => {
         await run(backgroundSessions(16, '02', 'zwanzig'))
         await openProject()
@@ -126,9 +128,14 @@ nordlicht(({ openProject }) => {
         return now
       })
 
-      await test.step('Alle Terminals haben dieselben Spalten, Zeilen und Zellen', async () => {
-        expect(new Set(measured.map(({ cols, rows }) => `${cols}x${rows}`)).size).toBe(1)
+      await test.step('Alle Terminals haben dieselben Spalten und Zellen, je Art dieselben Zeilen', async () => {
+        expect(new Set(measured.map(({ cols }) => cols)).size).toBe(1)
         expect(new Set(measured.map(({ cell }) => cell)).size).toBe(1)
+        const rowsOf = (kind) => new Set(measured.filter((tile) => tile.kind === kind).map(({ rows }) => rows))
+        expect(rowsOf('session').size).toBe(1)
+        expect(rowsOf('shell').size).toBe(1)
+        // Die Shell hat keine Fußzeile: Ihr Terminal hat mindestens so viele Zeilen wie das einer Session.
+        expect([...rowsOf('shell')][0]).toBeGreaterThanOrEqual([...rowsOf('session')][0])
       })
     })
 

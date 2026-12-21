@@ -10,7 +10,14 @@ import { studioHandoffs, type HandoffResult } from '../../../shared/contract/stu
 import { messages } from '../../../shared/i18n/current'
 import { LANGUAGES, messagesFor } from '../../../shared/i18n'
 import type { PathPlatform } from '../../../shared/path-containment'
-import { createHandoffJournal, createHandoffQueue, createHandoffResults, type StudioTool } from '../../studio'
+import {
+  applyFor,
+  createHandoffJournal,
+  createHandoffQueue,
+  createHandoffResults,
+  type HandoffsPending,
+  type StudioTool
+} from '../../studio'
 import type { Sessions } from '../../sessions'
 import type { Terminals } from '../../terminal'
 import { publish } from '../../page/publish'
@@ -19,7 +26,7 @@ import type { Disposable } from '../../ports/disposable'
 import type { EnvironmentFiles } from '../../ports/environment-files'
 import type { FileWatcher } from '../../ports/file-watcher'
 import type { Logger } from '../../ports/logger'
-import type { Page } from '../../ports/page'
+import type { WindowConnection } from '../../ports/connection'
 import type { WindowRegistry } from '../../ports/window-registry'
 import type { AppRouter } from '../sender'
 
@@ -34,6 +41,8 @@ interface StudioHandoffsParts {
   platform: PathPlatform
   /** Das Studio-Werkzeug (design-studio/24): Weg des Ergebnisses je Session, Abweisungen im Verlauf. */
   tool?: Pick<StudioTool, 'resultWay' | 'onChanged'> | undefined
+  /** Hier meldet die Warteschlange, was aussteht, für die Token-Blöcke der Designsysteme (D23). */
+  handoffs?: Pick<HandoffsPending, 'provide'> | undefined
   log: Pick<Logger, 'error'>
   /** Die Uhr beim Anlegen; im Test fest. */
   now?: () => Date
@@ -48,10 +57,10 @@ const noEnvironment: HandoffResult = { reason: 'no-environment' }
 export function routeStudioHandoffs(router: AppRouter, parts: StudioHandoffsParts): Disposable {
   const { registry, sessions, terminals } = parts
   /** Die Fenster, die die Aufträge zeigen, nach ihrer `id`. */
-  const shown = new Map<number, { page: Page; environment: AbsolutePath }>()
+  const shown = new Map<number, { page: WindowConnection; environment: AbsolutePath }>()
   let revision = 0
 
-  function publishTo(page: Page, environment: AbsolutePath): void {
+  function publishTo(page: WindowConnection, environment: AbsolutePath): void {
     revision += 1
     publish(page, studioHandoffs.snapshot, {
       revision,
@@ -63,7 +72,7 @@ export function routeStudioHandoffs(router: AppRouter, parts: StudioHandoffsPart
   /** Jedes Fenster dieser Umgebung bekommt den Stand; geschlossene fallen weg, ihre Umgebung endet. */
   function publishAll(environment: AbsolutePath): void {
     for (const [id, { page, environment: of }] of shown) {
-      if (page.isDestroyed()) shown.delete(id)
+      if (page.isClosed()) shown.delete(id)
       else if (of === environment) publishTo(page, of)
     }
     results.keep(new Set([...shown.values()].map(({ environment: of }) => of)))
@@ -107,7 +116,7 @@ export function routeStudioHandoffs(router: AppRouter, parts: StudioHandoffsPart
 
   /** Führt eine Aktion in der Umgebung des Fensters aus. */
   async function inEnvironment(
-    sender: Page,
+    sender: WindowConnection,
     action: (environment: AbsolutePath) => HandoffResult | Promise<HandoffResult>
   ): Promise<HandoffResult> {
     const environment = registry.environmentOf(sender)?.path
@@ -118,22 +127,31 @@ export function routeStudioHandoffs(router: AppRouter, parts: StudioHandoffsPart
     show: (_input, sender) => {
       const environment = registry.environmentOf(sender)?.path
       if (!environment) return
-      shown.set(sender.id, { page: sender, environment })
+      shown.set(sender.pageId, { page: sender, environment })
       results.show(environment)
       publishTo(sender, environment)
     },
     send: ({ session, ...request }, sender) =>
       inEnvironment(sender, (environment) => queue.send(environment, request, session)),
+    // „Übernehmen“ (design-systems/09): Designsystem und Hash liest der Hauptprozess, die Anweisung kommt aus dem Katalog.
+    apply: ({ id, prototype, session }, sender) =>
+      inEnvironment(sender, async (environment) => {
+        const apply = await applyFor(parts.files, environment, prototype)
+        if ('reason' in apply) return apply
+        return queue.send(environment, { id, prototype, instruction: '', items: [], apply }, session)
+      }),
     deliver: ({ id }, sender) => inEnvironment(sender, (environment) => queue.deliver(environment, id)),
     hold: ({ id }, sender) => inEnvironment(sender, (environment) => queue.hold(environment, id)),
     discard: ({ id }, sender) => inEnvironment(sender, (environment) => queue.discard(environment, id))
   })
 
   const refusals = parts.tool?.onChanged(publishAll)
+  const provided = parts.handoffs?.provide(queue)
 
   return {
     dispose() {
       refusals?.dispose()
+      provided?.dispose()
       area.dispose()
       queue.dispose()
       results.dispose()

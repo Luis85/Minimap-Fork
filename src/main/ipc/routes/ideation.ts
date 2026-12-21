@@ -2,13 +2,21 @@ import { randomUUID } from 'node:crypto'
 import type { AbsolutePath } from '../../../shared/brands'
 import { ideation, type IdeaFailure, type IdeaRequest } from '../../../shared/contract/ideation'
 import { messages } from '../../../shared/i18n/current'
-import { WindowPart, type ScopeOf } from '../../page/window-scope'
+import { WindowPart, type ScopeOf } from '../../page/connection-scope'
 import type { AgentProvider } from '../../ports/agent-provider'
 import type { EnvironmentFiles } from '../../ports/environment-files'
 import type { DialogHost } from '../../ports/host-dialog'
-import type { Page } from '../../ports/page'
+import type { Connection } from '../../ports/connection'
 import type { WindowRegistry } from '../../ports/window-registry'
-import { generateIdea, ideaHistory, previousIdea, researchIdea, saveIdea } from '../../studio'
+import {
+  generateIdea,
+  ideaDesignSystem,
+  type IdeaDesignSystem,
+  ideaHistory,
+  previousIdea,
+  researchIdea,
+  saveIdea
+} from '../../studio'
 import type { Terminals } from '../../terminal'
 import type { AppRouter } from '../sender'
 import { environmentPathIn } from './window'
@@ -32,6 +40,17 @@ interface Grant {
   expires: number
 }
 const cancelled = { reason: 'cancelled' } as const
+
+/** Das gewählte Designsystem (D12, D19), oder warum es nicht geht; „Keins“ ergibt keins. */
+async function designSystemOf(
+  files: EnvironmentFiles,
+  root: AbsolutePath,
+  request: IdeaRequest
+): Promise<{ system?: IdeaDesignSystem } | IdeaFailure> {
+  if (!request.designSystem) return {}
+  const system = await ideaDesignSystem(files, root, request.designSystem)
+  return 'reason' in system ? system : { system }
+}
 
 /** Freigabe und Abbruch gehören zur Seite. Jede Teilaufgabe darf genau einmal starten. */
 function createGrants() {
@@ -87,7 +106,7 @@ export function routeIdeation(router: AppRouter, parts: Parts) {
   const { files, scopeOf, registry } = parts
   const path = environmentPathIn(registry)
   const windows = new WindowPart<ReturnType<typeof createGrants>>()
-  function context(page: Page) {
+  function context(page: Connection) {
     const scope = scopeOf(page)
     const current = (root: AbsolutePath) => scope.alive && registry.environmentOf(page)?.path === root
     return { grants: windows.of(scope, createGrants), current }
@@ -97,6 +116,9 @@ export function routeIdeation(router: AppRouter, parts: Parts) {
       if (Boolean(request.parent) !== Boolean(request.feedback)) return { reason: 'invalid' }
       if (!parts.provider?.turns) return { reason: 'unavailable' }
       const root = path(page)
+      // Vor der Freigabe: Ein zu großes oder ungültiges Designsystem fragt gar nicht erst (D12).
+      const system = await designSystemOf(files, root, request)
+      if ('reason' in system) return system
       const { grants, current } = context(page)
       const labels = messages().studio.ideaConsent
       const decision = await parts.dialog.message(page, {
@@ -116,10 +138,12 @@ export function routeIdeation(router: AppRouter, parts: Parts) {
         const valid = () => current(root) && !stop.signal.aborted
         const previous = await previousIdea(files, root, request)
         if ('reason' in previous) return previous
+        const chosen = await designSystemOf(files, root, request)
+        if ('reason' in chosen) return chosen
         if (!valid()) return cancelled
-        const output = await generateIdea(parts, root, request, previous.html, stop.signal)
+        const output = await generateIdea(parts, root, request, previous.html, stop.signal, chosen.system)
         if ('reason' in output) return output
-        return saveIdea(files, root, randomUUID(), request, output.html, valid)
+        return saveIdea(files, root, randomUUID(), request, output.html, valid, chosen.system?.guidanceHash)
       })
     },
     research({ id }, page) {

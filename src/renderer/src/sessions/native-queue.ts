@@ -30,6 +30,7 @@ interface Message {
 }
 
 export interface Draft extends Omit<Message, 'options'> {
+  mail?: import('../../../shared/sessions/native-draft').SavedDraft['mail']
   review?: PendingReview
   options?: NativeDraft['options']
   planning?: boolean
@@ -80,6 +81,7 @@ export function queueReady(item: Message, current: Draft['options'], automatic =
 }
 export function canSteer(draft: Draft) {
   return (
+    !draft.mail &&
     !draft.review &&
     !!draft.text.trim() &&
     !draft.references.length &&
@@ -89,6 +91,7 @@ export function canSteer(draft: Draft) {
   )
 }
 export function canPrepare(draft: Draft, capabilities?: NativeCapabilities) {
+  if (draft.mail) return false
   if (!draft.text.trim() || draft.collisions.length || !draft.options || !capabilities) return false
   if (missingAttachments(draft)) return false
   return (
@@ -198,7 +201,13 @@ export function removeQueued({ queue }: Draft, index: number) {
 function progress(event: NativeEvent) {
   if (event.kind === 'unknown-message') return !event.interactive
   if (event.kind === 'tool') return ['running', 'completed'].includes(event.tool.status) && !event.tool.exitCode
-  return event.kind === 'text-delta' || event.kind === 'context-usage'
+  // Eine Verdichtung im Lauf ist Fortschritt wie eine Messung, kein Ende (Ticket 71).
+  return (
+    event.kind === 'text-delta' ||
+    event.kind === 'thinking-delta' ||
+    event.kind === 'context-usage' ||
+    event.kind === 'compacted'
+  )
 }
 
 /** Nur lückenlos und live beobachtete Abschlüsse können den nächsten Auftrag auslösen. */

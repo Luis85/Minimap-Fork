@@ -12,19 +12,31 @@ import {
   insertSkillAt,
   keepSelectedSkills,
   queryAt,
+  removeReference,
   type Query,
   type Tab
 } from '../sessions/native-references'
 import type { Draft } from '../stores/native-chat'
 
+/** Woher Dateien und Skills kommen, solange es noch keine Session gibt (rechte Seitenleiste). */
+export interface ReferenceCatalog {
+  files(): ReturnType<typeof api.native.files>
+  skills(): ReturnType<typeof api.native.skills>
+}
 interface Input {
   busy: boolean
   sessionId: SessionId
   cwd: string | undefined
   activePane: boolean
   capabilities: NativeCapabilities | undefined
+  catalog?: ReferenceCatalog | undefined
 }
-export function useNativeReferences(props: Input, draft: Draft, field: Readonly<Ref<HTMLTextAreaElement | null>>) {
+export function useNativeReferences(
+  props: Input,
+  draft: Draft,
+  field: Readonly<Ref<HTMLTextAreaElement | null>>,
+  sessions?: (range: Query) => boolean
+) {
   const environment = useEnvironmentStore()
   const query = ref<Query>()
   const files = shallowRef<string[]>()
@@ -41,12 +53,20 @@ export function useNativeReferences(props: Input, draft: Draft, field: Readonly<
   })
   const loading = computed(() => !problem.value && (query.value?.tab === 'files' ? !files.value : !skills.value))
   const pending = new Set<Tab>()
+  /** Vor dem Start aus dem Ordner (rechte Seitenleiste), sonst aus der Session. */
+  function fetchList(tab: Tab) {
+    const source: ReferenceCatalog = props.catalog ?? {
+      files: () => api.native.files(props.sessionId),
+      skills: () => api.native.skills(props.sessionId)
+    }
+    return source[tab]()
+  }
   async function load(tab: Tab) {
     const list = tab === 'files' ? files : skills
     if (list.value || pending.has(tab)) return
     pending.add(tab)
     try {
-      const result = await (tab === 'files' ? api.native.files(props.sessionId) : api.native.skills(props.sessionId))
+      const result = await fetchList(tab)
       if (tab === 'skills')
         versions = new Map('versions' in result ? result.versions?.map((item) => [item.id, item.version]) : [])
       list.value = 'value' in result ? result.value : undefined
@@ -90,7 +110,12 @@ export function useNativeReferences(props: Input, draft: Draft, field: Readonly<
     const el = field.value
     if (!el) return
     draft.references = keepSelectedSkills(draft.references, el.value)
-    show(queryAt(el.value, el.selectionStart))
+    const range = queryAt(el.value, el.selectionStart)
+    if (range?.tab === 'files' && props.capabilities?.features.references !== 'confirmed' && sessions?.(range)) {
+      show()
+      return
+    }
+    show(range)
   }
   function file(path: string) {
     const entry = relativePath(path)
@@ -138,11 +163,7 @@ export function useNativeReferences(props: Input, draft: Draft, field: Readonly<
     }
   }
   function remove(index: number) {
-    const [item] = draft.references.splice(index, 1)
-    if (item?.kind === 'attachment') {
-      draft.attachments = draft.attachments.filter((entry) => entry.name !== item.name)
-      draft.collisions = draft.collisions.filter((entry) => entry.name !== item.name)
-    }
+    removeReference(draft, index)
   }
   function resolveCollision(replace: boolean) {
     const file = draft.collisions.shift()

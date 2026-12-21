@@ -4,10 +4,11 @@ import { messagesFor, type Language } from '@src/shared/i18n'
 import { appMenuCommands } from '@src/shared/app-menu-commands'
 import { menuTemplate } from '@src/main/adapters/electron/menu-template'
 import type { MenuActions, MenuState } from '@src/main/ports/menu-host'
-import type { Page } from '@src/main/ports/page'
+import type { WindowConnection as Page } from '@src/main/ports/connection'
+import { fakePage } from '@tests/fakes/connection'
 
 /** Die Seite des Fensters, in dem geklickt wurde; ohne Fenster keine. */
-const clickedPage = { id: 7 } as Page
+const clickedPage = fakePage(7)
 
 /** Die Seite zum Fenster des Klicks, wie `pageOfWindow` in `windows.ts`. */
 const pageOf = (window: unknown): Page | null => (window ? clickedPage : null)
@@ -82,9 +83,13 @@ describe.each(['darwin', 'win32'] as const)('menuTemplate (%s)', (host) => {
       ['Workspace', undefined],
       ['Inbox', undefined],
       ['Workflows', undefined],
+      // Arbeitsstände (M15, 53); „Worktrees“ bleibt als früherer Weg zur Gruppe darunter (74).
+      ['Arbeitsstände', undefined],
       ['Worktrees', undefined],
       ['Studio', undefined],
-      ['Einstellungen', undefined],
+      ['Systemmonitor', undefined],
+      // Strg+, bzw. Cmd+, öffnet die Einstellungen mit Fokus im Filter (app-rahmen/84).
+      ['Einstellungen', `${mod}+,`],
       ['Rechts teilen', `${mod}+Shift+D`],
       ['Unten teilen', `${mod}+Shift+U`],
       ['Feld vergrößern oder wiederherstellen', `${mod}+Shift+M`],
@@ -101,7 +106,9 @@ describe.each(['darwin', 'win32'] as const)('menuTemplate (%s)', (host) => {
       ['Entwicklerwerkzeuge öffnen', undefined],
       ['Tastenkürzel', host === 'darwin' ? 'Command+/' : 'F1'],
       ...(host === 'darwin' ? [] : [['Über Minimap', undefined]]),
-      ['Protokoll-Ordner öffnen', undefined]
+      ['Protokoll-Ordner öffnen', undefined],
+      // Abgesicherter Start (erweiterungen/12, Q23).
+      ['Ohne Erweiterungen neu starten', undefined]
     ])
   })
 
@@ -125,8 +132,10 @@ describe.each(['darwin', 'win32'] as const)('menuTemplate (%s)', (host) => {
       'Workspace',
       'Inbox',
       'Workflows',
+      'Arbeitsstände',
       'Worktrees',
       'Studio',
+      'Systemmonitor',
       'Einstellungen',
       'Rechts teilen',
       'Unten teilen',
@@ -277,14 +286,16 @@ describe('Wörter, Entwickler-Einträge und Hilfe (Feinschliff 15)', () => {
     }
   )
 
-  it('hat unter Windows eine Hilfe mit Tastenkürzeln, „Über Minimap“ und Protokoll, ohne Diagnose', () => {
+  it('hat unter Windows eine Hilfe mit Tastenkürzeln, „Über Minimap“, Protokoll und Neustart ohne Erweiterungen, ohne Diagnose', () => {
     const help = menuTemplate('win32', actions, state('de'), pageOf).find((item) => item.role === 'help')!
     expect((help.submenu as MenuItemConstructorOptions[]).map((item) => item.label ?? '—')).toEqual([
       'Tastenkürzel',
       '—',
       'Über Minimap',
       '—',
-      'Protokoll-Ordner öffnen'
+      'Protokoll-Ordner öffnen',
+      '—',
+      'Ohne Erweiterungen neu starten'
     ])
     ;(help.submenu as MenuItemConstructorOptions[])[2]!.click!(undefined as never, undefined, undefined as never)
     expect(actions.run).toHaveBeenCalledWith(noPage, 'about')

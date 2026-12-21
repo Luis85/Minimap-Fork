@@ -4,19 +4,26 @@ import { ShieldCheck } from '@lucide/vue'
 import type { Draft } from '../../sessions/native-queue'
 import type { NativeDraft } from '../../../../shared/contract/native'
 import type { NativeCapabilities } from '../../../../shared/sessions/native-provider'
-import type { NativeSnapshot } from '../../../../shared/sessions/native-session'
+import type { OptionsState } from '../../sessions/native-options'
 import { useNativeOptions, type OptionKind } from '../../composables/use-native-options'
 import { useMessages } from '../../composables/use-i18n'
 import { menuToggleKey } from '../../menus/menu-keyboard'
+import { providerName } from '../../sessions/session-identity'
 import NativeProviderMark from './NativeProviderMark.vue'
 import NativeOptionMenu from './NativeOptionMenu.vue'
-const props = defineProps<{ capabilities: NativeCapabilities; snapshot: NativeSnapshot; draft: Draft; busy: boolean }>()
+const props = defineProps<{ capabilities: NativeCapabilities; snapshot: OptionsState; draft: Draft; busy: boolean }>()
 const emit = defineEmits<{ opening: [] }>()
 const options = defineModel<NativeDraft['options']>({ required: true })
 const messages = useMessages()
 const t = computed(() => messages.value.nativeOptions)
 const { effortLabel, profileLabel, hasEffort, choose, menu } = useNativeOptions(props, options)
 const modelName = computed(() => [options.value.model, effortLabel.value].filter(Boolean).join(' · '))
+// Der Anzeigename des Anbieters, nicht seine Kennung („Ollama“ statt „ollama“).
+const selectionTitle = computed(() =>
+  [providerName(props.snapshot.providerId, messages.value.providerSettings), t.value.selection, modelName.value].join(
+    ' · '
+  )
+)
 const opened = shallowRef<{ kind: Exclude<OptionKind, 'effort'>; anchor: HTMLElement; last: boolean }>()
 const panelId = useId()
 function trigger(kind: Exclude<OptionKind, 'effort'>) {
@@ -61,7 +68,7 @@ function select(kind: OptionKind, key: string) {
       class="button quiet selection small"
       :disabled="busy"
       :aria-label="t.model + ' · ' + modelName"
-      :title="[snapshot.providerId, t.selection, modelName].join(' · ')"
+      :title="selectionTitle"
       v-bind="trigger('selection')"
     >
       <NativeProviderMark :provider="snapshot.providerId" /><span>{{ options.model }}</span> <span

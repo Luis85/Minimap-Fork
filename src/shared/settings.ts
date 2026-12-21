@@ -16,11 +16,25 @@
 import * as v from 'valibot'
 import { agentProviderIdSchema, DEFAULT_PROVIDER_ID } from './agent-provider'
 import { historyPolicy } from './markdown-history'
-import { RIBBON_AREAS, STORED_RIBBON_AREAS, type RibbonArea } from './ribbon-areas'
+import { LISTED_RIBBON_AREAS, STORED_RIBBON_AREAS, type ListedRibbonArea } from './ribbon-areas'
 import { GIT_BAR_MAX_WIDTH, GIT_BAR_MIN_WIDTH, SIDEBAR_MAX_WIDTH, SIDEBAR_MIN_WIDTH } from './sidebar-width'
 import { isRecord } from './util/as-object'
 import { providerTarget } from './sessions/provider-offer'
+import { contextThresholdSchema, defaultContextThresholds } from './sessions/native-context-usage'
 import { BACKLOG_SECTIONS } from './workflow/backlog'
+import { MCP_ENDPOINT_DEFAULT_PORT, MCP_ENDPOINT_MAX_PORT, MCP_ENDPOINT_MIN_PORT } from './mcp/endpoint'
+import {
+  OLLAMA_DEFAULT_PORT,
+  OLLAMA_MAX_CONTEXT,
+  OLLAMA_MAX_PORT,
+  OLLAMA_MIN_CONTEXT,
+  OLLAMA_MODEL_NAME_MAX
+} from './sessions/ollama'
+import { mcpServerList } from './local-agent/mcp-servers'
+import { boundedImportMappingSchema } from './workflow/import/mapping'
+import { corePlugins } from './plugins'
+import { CLI_NAME } from './plugins/define'
+import { settingsOf, withPlugins } from './plugins/registry'
 
 /** Ein Ordner als Schlüssel eines Objekts je Ordner. */
 const folder = v.pipe(v.string(), v.minLength(1), v.maxLength(1000))
@@ -41,8 +55,11 @@ export type SessionTreeGrouping = (typeof SESSION_TREE_GROUPINGS)[number]
 const listOf = <S extends v.GenericSchema>(entry: S) => v.pipe(v.array(entry), v.maxLength(MAX_ENTRIES))
 const perFolder = <S extends v.GenericSchema>(entry: S) => v.pipe(v.record(folder, entry), v.maxEntries(MAX_ENTRIES))
 
-/** Ein gemerktes `sessions` aus der Zeit vor dem Workspace mit Session-Baum fällt beim Lesen weg (`salvage`). */
-const ribbonAreaList = v.pipe(v.array(v.picklist(RIBBON_AREAS)), v.maxLength(RIBBON_AREAS.length))
+/**
+ * Ein gemerktes `sessions` aus der Zeit vor dem Workspace mit Session-Baum fällt beim Lesen weg (`salvage`).
+ * Ein gemerktes `worktrees` bleibt und gilt als Arbeitsstände (`storedRibbonAreas`, M15 Ticket 74).
+ */
+const ribbonAreaList = v.pipe(v.array(v.picklist(LISTED_RIBBON_AREAS)), v.maxLength(LISTED_RIBBON_AREAS.length))
 
 const sidebarWidth = v.optional(
   v.nullable(v.pipe(v.number(), v.integer(), v.minValue(SIDEBAR_MIN_WIDTH), v.maxValue(SIDEBAR_MAX_WIDTH))),
@@ -88,6 +105,10 @@ export const providerSlots = ['provider-first', 'provider-second', 'provider-thi
 const providerActions = v.partial(
   v.strictObject(v.entriesFromList(providerSlots, v.union([providerTarget, v.picklist(['settings', 'dialog'])])))
 )
+/** Ein Modell von Ollama, wie es `/api/tags` nennt (ollama-integration/09). */
+const ollamaModelName = v.pipe(v.string(), v.minLength(1), v.maxLength(OLLAMA_MODEL_NAME_MAX))
+const ollamaContext = v.pipe(v.number(), v.integer(), v.minValue(OLLAMA_MIN_CONTEXT), v.maxValue(OLLAMA_MAX_CONTEXT))
+
 /** Zuletzt gefaltete Dokumente. Der Schlüssel enthält Umgebung und relativen Dateinamen. */
 export const MARKDOWN_FOLD_FILES = 100
 export const MARKDOWN_POSITION_FILES = 100
@@ -109,7 +130,7 @@ export function readerDefaults(): ReaderSettings {
 }
 
 /** Die Liste: Schlüssel in `settings.json` → Schema mit Vorgabe (`v.optional(schema, vorgabe)`). */
-export const SETTINGS = {
+const CORE_SETTINGS = {
   /** Je Umgebung nur die ausdrücklich gewählten Hostnamen. Keine URLs, Pfade oder Einmalfreigaben. */
   markdownImageAccess: v.optional(
     perFolder(
@@ -148,8 +169,8 @@ export const SETTINGS = {
    * Die Reihenfolge der Ribbon-Bereiche und die ausgeblendeten, für alle Ordner
    * (app-rahmen/77). Leer: die Vorgabe; fehlt ein Bereich in der Reihenfolge, steht er am Ende.
    */
-  ribbonOrder: v.optional(ribbonAreaList, (): RibbonArea[] => []),
-  ribbonHidden: v.optional(ribbonAreaList, (): RibbonArea[] => []),
+  ribbonOrder: v.optional(ribbonAreaList, (): ListedRibbonArea[] => []),
+  ribbonHidden: v.optional(ribbonAreaList, (): ListedRibbonArea[] => []),
   /**
    * Der zuletzt gewählte Ribbon-Bereich je Ordner (user-interface/07, app-rahmen/64). Der
    * Schlüssel bleibt aus der Zeit der Reiter; deren Werte gelten weiter (Entscheidung 14),
@@ -166,6 +187,8 @@ export const SETTINGS = {
   recentSessionTemplates: v.optional(v.pipe(v.array(v.pipe(v.string(), v.maxLength(60))), v.maxLength(3)), () => []),
   /** Die Darstellung der Übersicht „Alle Sessions“. */
   sessionsLayout: v.optional(v.picklist(['cards', 'table']), 'cards'),
+  /** Die zuletzt gewählte Zuordnung von „Anforderungen importieren“ (workflow-board/62, Spec Entscheidung 11), ohne Umformung; getrimmt wird beim Lesen. */
+  requirementsImport: v.optional(perFolder(boundedImportMappingSchema), () => ({})),
   /** Die eingeklappten Abschnitte des Feature Backlogs je Umgebung (workflow-board/49). */
   backlogCollapsed: v.optional(
     perFolder(v.pipe(v.array(v.picklist(BACKLOG_SECTIONS)), v.maxLength(BACKLOG_SECTIONS.length))),
@@ -184,6 +207,8 @@ export const SETTINGS = {
    * Gruppierung als flache Liste (app-rahmen/73); ohne Wahl gruppiert.
    */
   sessionTreeGrouping: v.optional(perFolder(v.picklist(SESSION_TREE_GROUPINGS)), () => ({})),
+  /** Der Abschnitt „Designsysteme“ im Studio je Ordner eingeklappt (design-systems/05, D31); ohne Wahl offen. */
+  studioDesignSystemsCollapsed: v.optional(perFolder(v.boolean()), () => ({})),
   /**
    * Die Abschnitte der Ansicht eines Worktrees, für alle Worktrees gemeinsam (worktree-management/29):
    * je Abschnitt offen (`true`) oder zu, nur was man selbst gewählt hat.
@@ -204,11 +229,61 @@ export const SETTINGS = {
   setupOffered: v.optional(listOf(v.string()), (): string[] => []),
   /** `false`: Der Dialog geht nie von selbst auf (etwa in den Testprofilen der E2E-Tests). Kein Menü. */
   setupAutoOffer: v.optional(v.boolean(), true),
+  /** Hinweise zur Kontextbelegung im nativen Chat in Prozent (M15, D41). */
+  contextThresholds: v.optional(contextThresholdSchema, defaultContextThresholds),
   /** Der Hinweis beim ersten Verbergen eines Fensters kam schon (ADR 0025, app-rahmen/79). Kein Menü. */
   closeHintShown: v.optional(v.boolean(), false),
   /** Was der Knopf zum Schließen tut: das Fenster in den Tray verbergen oder wie vor 79 schließen (ADR 0025, app-rahmen/80). */
-  closeButton: v.optional(v.picklist(CLOSE_BUTTONS), 'tray')
+  closeButton: v.optional(v.picklist(CLOSE_BUTTONS), 'tray'),
+  /**
+   * Die abgeschalteten Erweiterungen, mit ihrer `id` (erweiterungen/07, Q11): Ohne Eintrag ist jede an. Eine
+   * Kennung ohne Erweiterung bleibt stehen und zählt nicht (`switchedOrder`); eine, die keine sein kann, fällt weg.
+   */
+  disabledPlugins: v.optional(listOf(v.pipe(v.string(), v.maxLength(100), v.regex(CLI_NAME))), (): string[] => []),
+  /** „Mit der App starten“ für den MCP-Endpunkt (mcp-server/03, Q3): ab Werk aus. */
+  mcpEndpointAutoStart: v.optional(v.boolean(), false),
+  /** Der feste Port des MCP-Endpunkts (Q10); die Oberfläche ändert ihn nur im gestoppten Zustand (Q26). */
+  mcpEndpointPort: v.optional(
+    v.pipe(v.number(), v.integer(), v.minValue(MCP_ENDPOINT_MIN_PORT), v.maxValue(MCP_ENDPOINT_MAX_PORT)),
+    MCP_ENDPOINT_DEFAULT_PORT
+  ),
+  /**
+   * Der Schalter des Servers „extensions“ am MCP-Endpunkt (mcp-server/04, Q5): an ab Werk, wirkt nur, solange der
+   * Endpunkt läuft. Aus antwortet `/mcp/extensions` mit `server-disabled`, und seine Verbindungen enden. Sessions, die
+   * Minimap startet, bekommen den Server weiter über stdio (Q6).
+   */
+  mcpServerExtensions: v.optional(v.boolean(), true),
+  /**
+   * Der Schalter der Inbox am MCP-Endpunkt (mcp-server/05, Q5): an ab Werk wie „extensions“, wirkt nur, solange der
+   * Endpunkt läuft. Aus antwortet `/mcp/inbox` mit `server-disabled`, und seine Verbindungen enden. Der stdio-Weg
+   * `minimap-inbox` bleibt davon unberührt (Q12, Q15).
+   */
+  mcpServerInbox: v.optional(v.boolean(), true),
+  /** Der Port des lokalen Ollama-Servers auf `127.0.0.1` (G5, ollama-integration/09), nur für alle Ordner. */
+  ollamaPort: v.optional(
+    v.pipe(v.number(), v.integer(), v.minValue(1), v.maxValue(OLLAMA_MAX_PORT)),
+    OLLAMA_DEFAULT_PORT
+  ),
+  /** Das Standardmodell für neue Ollama-Sessions, für alle Ordner (G23); `null`: keines gewählt. */
+  ollamaModel: v.optional(v.nullable(ollamaModelName), null),
+  /** Das Standardmodell je Ordner; vor `ollamaModel` (G23, `ollamaModelOf`). Ohne Eintrag gilt die globale Wahl. */
+  ollamaFolderModels: v.optional(perFolder(ollamaModelName), () => ({})),
+  /** `num_ctx` je Modell, nur für alle Ordner (G7, G23); ohne Eintrag 8192 (`ollamaContextOf`). */
+  ollamaContexts: v.optional(v.pipe(v.record(ollamaModelName, ollamaContext), v.maxEntries(1000)), () => ({})),
+  /**
+   * Eigene MCP-Server für die Schleife von Ollama (ollama-integration/11, G12), für alle Ordner; nur von hier, nie aus
+   * `.mcp.json`. Ein ungültiger Server fällt weg (`salvage`).
+   */
+  ollamaMcpServers: v.optional(mcpServerList, () => []),
+  /** Die Server je Ordner; vor denen für alle Ordner, ein gleicher Name verdeckt (`mcpServersFor`, G23). */
+  ollamaFolderMcpServers: v.optional(perFolder(mcpServerList), () => ({}))
 }
+
+/**
+ * Der Kern und die Einstellungen der Kern-Erweiterungen (erweiterungen/03). Kern-Erweiterungen behalten ihre
+ * Schlüssel, Nutzer-Erweiterungen speichern unter `<id>.<schlüssel>`; ein Schlüssel beider scheitert beim Übersetzen.
+ */
+export const SETTINGS = withPlugins(CORE_SETTINGS, settingsOf(corePlugins))
 
 export type SettingKey = keyof typeof SETTINGS
 export const SETTING_KEYS = Object.keys(SETTINGS) as SettingKey[]
@@ -220,6 +295,16 @@ export type SettingValue<K extends SettingKey> = SettingValues[K]
 
 /** Eine Änderung: Schlüssel und neuer Wert, über den Vertrag und im Hauptprozess. */
 export type SettingChange = { [K in SettingKey]: { key: K; value: SettingValues[K] } }[SettingKey]
+
+/**
+ * Eine Änderung aus einem Feld, das den Typ nicht kennt (Einstellungen einer Erweiterung, erweiterungen/07, Q18):
+ * nur ein bekannter Schlüssel mit einem Wert nach seinem Schema, sonst `undefined`, und nichts wird gespeichert.
+ */
+export function settingChange(key: string, value: unknown): SettingChange | undefined {
+  if (!Object.hasOwn(SETTINGS, key)) return undefined
+  const read = v.safeParse(SETTINGS[key as SettingKey], value)
+  return read.success ? ({ key, value: read.output } as SettingChange) : undefined
+}
 
 /** Die Vorgaben aller Einstellungen. */
 export function settingDefaults(): SettingValues {

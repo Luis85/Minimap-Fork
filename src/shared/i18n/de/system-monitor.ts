@@ -1,5 +1,7 @@
 /** Die Seite „Systemmonitor“ (systemmonitor/01): Prozesse mit CPU, Speicher und Art als Wort, nur zum Ansehen. */
 export const systemMonitor = {
+  /** Der Eintrag im Menü „Diagnose“ (erweiterungen/04: im eigenen Katalog). */
+  menu: 'Systemmonitor',
   title: 'Systemmonitor',
   intro:
     'Die Prozesse von Minimap und seinen Terminals, alle 2 s neu, solange diese Seite sichtbar ist. Nur zum Ansehen.',
@@ -65,8 +67,21 @@ export const systemMonitor = {
     /** Minimap kann die Prozesse des Systems nicht lesen, etwa unter Windows. */
     unavailable: 'nicht verfügbar'
   },
-  /** Die Summe oben; die Werte sind schon formatiert. */
-  total: (cpu: string, memory: string) => `Zusammen: ${cpu} CPU, ${memory} Speicher`,
+  /** Die Ressourcen oben (systemmonitor/04); die Werte sind schon formatiert. */
+  resources: {
+    title: 'Ressourcen',
+    memoryTotal: 'RAM gesamt',
+    memoryUsed: 'RAM belegt',
+    memoryApp: 'RAM Minimap',
+    cpuApp: 'CPU Minimap',
+    /** Belegt und sein Anteil am Ganzen. */
+    share: (value: string, percent: string) => `${value} (${percent})`,
+    unavailable: 'nicht verfügbar'
+  },
+  /** Die Abschnitte der Seite in der Seitenleiste (systemmonitor/04). */
+  outline: 'Abschnitte des Systemmonitors',
+  /** Die Überschrift der Prozesse von Electron. */
+  appTitle: 'Minimap',
   /** Was ein Screenreader statt der Linie hört. */
   history: (peak: string) => `CPU in den letzten 60 s, höchstens ${peak}`
 }

@@ -46,16 +46,22 @@
   "sessionTarget": "build",
   "ticketSession": true,
   "featureSession": true,
+  "worktreeDefault": true,
   "epics": [
     {
       "id": "cross-cutting-concerns",
       "title": "Cross Cutting Concerns",
-      "description": "Querschnittsthemen, die jedes Feature tragen: Architektur, Qualität, Tests, Infrastruktur, Sicherheit, Compliance, Performance, Oberfläche und Robustheit."
+      "description": "Querschnitt jedes Features: Sicherheit, Compliance, Performance, Oberfläche, Robustheit. Architektur, Qualität, Tests und Infrastruktur stehen in Software Design."
     },
     {
       "id": "agentic-development",
       "title": "Agentic Development",
       "description": "watching agents, managing worktrees, session live scrolling"
+    },
+    {
+      "id": "autopilot",
+      "title": "Autopilot",
+      "description": "Freigegebene Tickets ohne Klick umsetzen lassen: Der Wächter holt sie, ein Orchestrator setzt sie im Worktree bis in die Prüfspalte um, ohne Merge."
     },
     {
       "id": "pruefen-und-abnehmen",
@@ -81,6 +87,11 @@
       "id": "releasing-and-publishing",
       "title": "Releasing and publishing",
       "description": "Release Workflow and distributing updated"
+    },
+    {
+      "id": "software-design",
+      "title": "Software Design",
+      "description": "Architektur von Minimap: je Baustein eine Karte mit Grenzen, Schulden und Tickets für gezielte Sessions, dazu Architektur, Qualität, Tests und Infrastruktur."
     }
   ],
   "prompt": "Work on {{file}}.\n\nRead CLAUDE.md and docs/agents/issue-tracker.md first. Use {{spec}}.\n\n{{references}}{{task}}\n\nReport the result, the checks you ran and open decisions. Add deviations under \"Comments\".",

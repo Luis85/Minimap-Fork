@@ -11,11 +11,9 @@
 // Ausnahmen stehen in `allowed` mit Begründung: Logs und Diagnose bleiben
 // deutsch, Text für oder von `claude` wird nie übersetzt (.scratch/app-rahmen/specs/i18n.md,
 // Abschnitt 3).
-import { readdirSync, readFileSync } from 'node:fs'
-import { join, matchesGlob, relative, sep } from 'node:path'
+import { matchesGlob } from 'node:path'
 import { describe, expect, it } from 'vitest'
-
-const root = process.cwd()
+import { sources as allSources } from './quellen'
 
 /** Muster der Datei (nur ihr Name, damit ein Umzug nichts bricht) und ein Stück der Zeile, das die Ausnahme trifft. */
 const allowed: { file: string; text: string; why: string }[] = [
@@ -34,6 +32,9 @@ const allowed: { file: string; text: string; why: string }[] = [
   { file: '**/studio-handoffs.ts', text: 'Auftrag zurückhalten', why: 'Log: Name der Anfrage im Protokoll' },
   { file: '**/studio-notes.ts', text: 'Löschen', why: 'Log: Name der Anfrage im Protokoll' },
   { file: '**/stores/studio.ts', text: 'Prototyp öffnen', why: 'Log: Name der Anfrage im Protokoll' },
+  { file: '**/studio-design-system-apply.ts', text: 'Übernehmen-Auftrag', why: 'Log: Name der Anfrage im Protokoll' },
+  { file: '**/studio-design-system-apply.ts', text: 'Hash zurücksetzen', why: 'Log: Name der Anfrage im Protokoll' },
+  { file: '**/studio-design-system-apply.ts', text: 'Verknüpfung ändern', why: 'Log: Name der Anfrage im Protokoll' },
   {
     file: 'src/main/adapters/app-data/inbox-key-format.ts',
     text: ':3: der',
@@ -194,20 +195,47 @@ const allowed: { file: string; text: string; why: string }[] = [
     file: 'src/shared/workflow/independent-review.ts',
     text: 'Prüfe unabhängig.',
     why: 'Text für claude: Auftrag der unabhängigen Review je Sprache, wie reviewTasks (verified-delivery/09)'
+  },
+  {
+    file: '**/event-journal/index.ts',
+    text: 'Journal der Ereignisse schreiben',
+    why: 'Log: Name des Vorgangs im Protokoll (erweiterungen/14)'
+  },
+  ...[
+    'Einstellungen einer Erweiterung lesen',
+    'Einstellung einer Erweiterung speichern',
+    'Daten einer Erweiterung lesen',
+    'Daten einer Erweiterung speichern'
+  ].map((text) => ({
+    file: '**/extension-api-store.ts',
+    text,
+    why: 'Log: Name des Vorgangs im Protokoll, wenn das Lesen oder Schreiben scheitert'
+  })),
+  { file: '**/stores/extension-trust.ts', text: 'Vertrauen zurücknehmen', why: 'Log: Name der Anfrage im Protokoll' },
+  {
+    file: '**/extension-api/client.ts',
+    text: 'steht nicht in uses',
+    why: 'Log der Erweiterung (`api.logger.warn`) für ihren Autor, nicht der Oberfläche'
+  },
+  {
+    file: '**/adapters/mcp-server-process.ts',
+    text: 'Minimap-MCP-Server: Die Eingabe',
+    why: 'Diagnose auf stderr des MCP-Prozesses für `claude` und die CI, nicht der Oberfläche'
+  },
+  {
+    file: '**/contract/manifest.ts',
+    text: 'Manifest für',
+    why: 'Diagnose: Ein Eintrag des Vertrags lässt sich nicht als JSON Schema beschreiben (Programmierfehler)'
   }
 ]
 
-function files(directory: string): string[] {
-  return readdirSync(directory, { withFileTypes: true }).flatMap((entry) => {
-    const path = join(directory, entry.name)
-    if (entry.isDirectory()) return entry.name === 'i18n' && directory.endsWith(`shared`) ? [] : files(path)
-    return /\.(ts|vue)$/.test(entry.name) && !/\.test\.ts$/.test(entry.name) ? [path] : []
-  })
-}
-
-const sources = ['src/main', 'src/preload', 'src/renderer/src', 'src/shared']
-  .flatMap((directory) => files(join(root, directory)))
-  .map((path) => ({ file: relative(root, path).split(sep).join('/'), text: readFileSync(path, 'utf8') }))
+const sources = allSources.filter(
+  ({ file }) =>
+    /^src\/(main|preload|renderer\/src|shared)\//.test(file) &&
+    !file.startsWith('src/shared/i18n/') &&
+    /\.(ts|vue)$/.test(file) &&
+    !file.endsWith('.test.ts')
+)
 
 /** Ohne Kommentare, Zeile für Zeile mit Nummer. Grob, aber für diesen Zweck genug. */
 function codeLines(text: string): { line: number; code: string }[] {

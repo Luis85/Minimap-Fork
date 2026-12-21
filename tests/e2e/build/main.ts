@@ -1,9 +1,12 @@
 // E2E-Einstieg: die echten Bausteine aus `hostParts()` wie in src/main/index.ts,
 // mit der Testplattform einschließlich des lokalen MCP-Befehls und gebündelter Ausgabe bei frühem Ende in E2E 07.
 // Dialoge, Shell und Dateiprüfung kann der Treiber ersetzen; dazu bekommt er den Start ohne Klick.
-// Das Profil muss vor app.whenReady() gesetzt sein.
+// Das Profil muss vor app.whenReady() gesetzt sein. Die Messung für `--affected` zählt ab dem ersten Modul.
+import './impact'
 import './profile'
 import { observableBrowserHost } from './browser-host'
+import { mailProvider } from './mail-provider'
+import { ollamaE2E, withFakeOllamaPort } from './ollama'
 import { resolve } from 'node:path'
 import { claudeTurns } from '../../../src/main/adapters/claude-provider/turns'
 import { claudeTurnSettings } from '../../../src/main/adapters/claude-provider/turn-settings'
@@ -17,17 +20,29 @@ import { withEarlyAttachFailures } from '../../fakes/pty'
 import { replaceableSystemHost } from '../../fakes/system-host'
 
 const parts = hostParts(platform)
+const mail = process.env['MINIMAP_E2E_MAIL'] === '1'
+// Eigene Dateien für Sessions und Layouts: Was diese Läufe anlegen, sehen die anderen Journeys nicht.
+const isolated = mail ? 'mail-' : ollamaE2E ? 'ollama-' : undefined
 const files = { ...parts.files }
 // Die Fake-CLI liest den Startauftrag im Prozess. Nur der Pfad des im Paket
 // enthaltenen Servers ist ersetzt. Alle anderen Prüfungen bleiben aktiv.
 if (!platform.printClaude) throw new Error('Ersatz für Claude fehlt')
 const turns = claudeTurns(platform.printClaude.bind(platform), {
   ...claudeTurnSettings(platform),
-  inboxCommand: async () => resolve(import.meta.dirname, '../../tests/e2e/fixtures/fake-minimap-inbox.cjs')
+  managedMcpCommand: async () => resolve(import.meta.dirname, '../../tests/e2e/fixtures/fake-minimap-inbox.cjs')
 })
 compose(
   {
     ...parts,
+    native: mail ? { codex: mailProvider } : parts.native,
+    appData: (file, log) =>
+      parts.appData(
+        (...path) =>
+          isolated && ['native-sessions.json', 'layouts.json'].includes(path[0] ?? '')
+            ? file(isolated + path[0])
+            : file(...path),
+        log
+      ),
     browserHost: observableBrowserHost(parts.browserHost),
     files,
     directTerminal(settings) {
@@ -49,15 +64,25 @@ compose(
       }
     },
     pty: (log, appFiles) => withEarlyAttachFailures(parts.pty(log, appFiles), terminalFixture),
-    autopilotQuestions: fakeAutopilotQuestionRuns(fixtureRoot),
+    pluginPorts: { ...parts.pluginPorts, autopilotQuestions: fakeAutopilotQuestionRuns(fixtureRoot) },
     // Ohne Tray schließt Schließen wie bisher (Ticket 81); darauf bauen die übrigen Fälle. Mit
     // `MINIMAP_E2E_TRAY=1` ein Tray, den der Treiber bedient (`host.tray`, app-rahmen/79).
     appTray: process.env['MINIMAP_E2E_TRAY'] === '1' ? exposedAppTray() : () => undefined,
-    logged: (log) => {
-      const services = parts.logged(log)
+    logged: (log, environment, appFiles, settings, localTools) => {
+      // Ollama nur gegen den Ersatz (G24, tests/e2e/build/ollama.ts); sonst weder Anbieter noch Probe.
+      const { ollama, ...services } = ollamaE2E
+        ? parts.logged(log, environment, appFiles, withFakeOllamaPort(settings), localTools)
+        : parts.logged(log, environment)
       const system = replaceableSystemHost(log, files)
       const fakeClaude = { ...services.agentProvider, turns }
-      return { ...services, ...system, agentProvider: fakeClaude, additionalProviders: [] }
+      const local = ollamaE2E ? (services.additionalProviders ?? []).filter((item) => item.instanceId === 'ollama') : []
+      return {
+        ...services,
+        ...system,
+        agentProvider: fakeClaude,
+        additionalProviders: local,
+        ...(ollamaE2E && ollama && { ollama })
+      }
     },
     // Für den Treiber (`host.autopilot`): der Start ohne Klick, bis der Wächter ihn auslöst (always-on-agents/03).
     exposeUnattendedStart: (start) => {

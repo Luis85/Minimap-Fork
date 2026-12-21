@@ -8,6 +8,8 @@ import { codexInputs } from './context'
 import { createToolStream } from './tool-stream'
 import { approvals } from './approvals'
 import { classify, type Message, type Rpc } from './rpc'
+import type { MailToolHandler } from '../../ports/native-agent-provider'
+import { mailRequests } from './mail-tools'
 
 const tokens = v.pipe(v.number(), v.safeInteger(), v.minValue(0))
 const reading = v.object({
@@ -42,13 +44,15 @@ export function createTurn(
   known: Map<string, string>,
   approvalEnabled: boolean,
   emit: (body: object) => void,
-  finish: () => void
+  finish: () => void,
+  mail?: MailToolHandler
 ) {
   let turnId: string | undefined
   let writer: Disposable | undefined
   let failure: NativeReason | undefined
   const queued: Message[] = []
   const decisions = approvals(input, rpc, emit)
+  const handleMail = mailRequests(input, rpc, mail)
   const tools = createToolStream((tool) => emit({ kind: 'tool', tool }))
   function completed(turn: Record<string, unknown>) {
     if (turn['error']) failure = classify(turn['error'])
@@ -69,7 +73,8 @@ export function createTurn(
   function processMessage(message: Message) {
     const { method, params, id } = message
     if (id !== undefined) {
-      if (params['turnId'] !== turnId) rpc.reject(id)
+      if (!turnId || params['turnId'] !== turnId) rpc.reject(id)
+      else if (method === 'item/tool/call') void handleMail(id, params)
       else decisions.request(message)
       return
     }
@@ -85,18 +90,26 @@ export function createTurn(
     if (params['turnId'] !== turnId) return
     observe(method, params)
   }
+  /** Vom Anbieter gemeldet, nie von Minimap verlangt; danach ist die Belegung unbekannt (Ticket 71). */
+  function compacted() {
+    emit({ kind: 'compacted', outcome: 'completed' })
+    emit({ kind: 'context-usage', usage: null })
+  }
   function observe(method: string, params: Record<string, unknown>) {
     switch (method) {
       case 'thread/tokenUsage/updated': {
         const parsed = v.safeParse(reading, params['tokenUsage'])
         if (parsed.success) {
           const { last, modelContextWindow } = parsed.output
-          emit({ kind: 'context-usage', usage: { used: last.totalTokens, limit: modelContextWindow } })
+          emit({
+            kind: 'context-usage',
+            usage: { used: last.totalTokens, limit: modelContextWindow, origin: 'reported', measuredAt: Date.now() }
+          })
         }
         break
       }
       case 'thread/compacted':
-        emit({ kind: 'context-usage', usage: null })
+        compacted()
         break
       case 'item/agentMessage/delta':
         emit({ kind: 'text-delta', text: params['delta'] })
@@ -112,7 +125,7 @@ export function createTurn(
         failure = classify(params['error'])
         break
       case 'item/completed':
-        if (v.is(compaction, params['item'])) emit({ kind: 'context-usage', usage: null })
+        if (v.is(compaction, params['item'])) compacted()
         tools.complete(params['item'])
         break
       case 'turn/started':

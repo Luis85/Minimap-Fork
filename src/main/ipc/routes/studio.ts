@@ -5,7 +5,7 @@
  */
 import { sessionByAnyId } from '../../../shared/session'
 import { receivesStudioFeedback } from '../../../shared/studio/session-target'
-import type { AbsolutePath } from '../../../shared/brands'
+import type { AbsolutePath, SessionId } from '../../../shared/brands'
 import { studio, type ResolvedSource, type StudioWriteResult } from '../../../shared/contract/studio'
 import { readPrototypeText } from '../../../shared/studio/prototype-file'
 import { sourceUrl } from '../../../shared/studio/source'
@@ -17,8 +17,11 @@ import {
   createStudioAssignments,
   createStudioSources,
   createStudioWatch,
+  chosenLinkFor,
+  defaultLinkFor,
   prototypeEntry,
-  removePrototype
+  removePrototype,
+  type AssignmentChanges
 } from '../../studio'
 import type { Sessions } from '../../sessions'
 import type { AppData } from '../../ports/app-data'
@@ -26,9 +29,9 @@ import type { Disposable } from '../../ports/disposable'
 import type { EnvironmentFiles } from '../../ports/environment-files'
 import type { FileWatcher } from '../../ports/file-watcher'
 import type { Logger } from '../../ports/logger'
-import type { Page } from '../../ports/page'
+import type { WindowConnection } from '../../ports/connection'
 import type { WindowRegistry } from '../../ports/window-registry'
-import type { ScopeOf } from '../../page/window-scope'
+import type { ScopeOf } from '../../page/connection-scope'
 import type { AppRouter } from '../sender'
 
 interface StudioParts {
@@ -40,6 +43,8 @@ interface StudioParts {
   /** Die Sessions der Umgebung, für den Arbeitsordner der zugeordneten Session (S12). */
   sessionsOf: Pick<Sessions, 'environmentSessions'>['environmentSessions']
   log: Pick<Logger, 'error'>
+  /** Meldet geänderte Zuordnungen den Designsystemen: Sie lesen dann den Worktree der Session neu (D22). */
+  assignmentChanges: Pick<AssignmentChanges, 'changed'>
   /** Die Uhr beim Anlegen; im Test fest. */
   now?: () => Date
 }
@@ -56,7 +61,7 @@ export function routeStudio(router: AppRouter, parts: StudioParts): Disposable {
 
   /** Führt eine Änderung in der Umgebung des Fensters aus und liest danach gleich neu. */
   async function write(
-    sender: Page,
+    sender: WindowConnection,
     action: (environment: AbsolutePath) => Promise<{ ok: true } | Refused<StudioWriteReason>>
   ): Promise<StudioWriteResult> {
     const environment = registry.environmentOf(sender)?.path
@@ -74,14 +79,30 @@ export function routeStudio(router: AppRouter, parts: StudioParts): Disposable {
     }
   }
 
-  async function resolveSource(id: string, sender: Page): Promise<ResolvedSource | Refused<'gone'>> {
-    const environment = registry.environmentOf(sender)?.path
+  /** Nimmt die Session Rückmeldungen an, und zeigt das Fenster noch diese Umgebung? */
+  async function refusedSession(
+    environment: AbsolutePath,
+    session: SessionId,
+    sender: WindowConnection
+  ): Promise<Refused<'unsupported-session' | 'no-environment'> | undefined> {
+    const target = sessionByAnyId(await parts.sessionsOf(environment, { fresh: true }), session)
+    if (!target || !receivesStudioFeedback(target)) return { reason: 'unsupported-session' }
+    return registry.environmentOf(sender)?.path === environment ? undefined : noEnvironment
+  }
+
+  /** Die Quelle aus der Datei des Prototyps; `undefined`, wenn sie fehlt oder sich nicht liest. */
+  async function storedSource(environment: AbsolutePath, id: string) {
     const entry = prototypeEntry(id)
-    if (!environment || !entry) return { reason: 'gone' }
-    const read = await files.readText(environment, entry)
-    const parsed = 'reason' in read ? undefined : readPrototypeText(read.text)
-    if (!parsed || 'reason' in parsed || parsed.kind !== 'ok') return { reason: 'gone' }
-    const { source } = parsed.prototype
+    const read = entry && (await files.readText(environment, entry))
+    const parsed = !read || 'reason' in read ? undefined : readPrototypeText(read.text)
+    return parsed && !('reason' in parsed) && parsed.kind === 'ok' ? { source: parsed.prototype.source } : undefined
+  }
+
+  async function resolveSource(id: string, sender: WindowConnection): Promise<ResolvedSource | Refused<'gone'>> {
+    const environment = registry.environmentOf(sender)?.path
+    const stored = environment && (await storedSource(environment, id))
+    if (!environment || !stored) return { reason: 'gone' }
+    const { source } = stored
     if (!source) return { kind: 'none' }
     if (source.kind === 'url') return { kind: 'url', url: sourceUrl(source) }
     const { root, where } = await sources.fileRoot(environment, id)
@@ -93,10 +114,26 @@ export function routeStudio(router: AppRouter, parts: StudioParts): Disposable {
       const environment = registry.environmentOf(sender)
       if (environment) watch.show(environment.path, sender)
     },
-    create: ({ id, name, source }, sender) =>
-      write(sender, (environment) =>
-        createPrototype(files, environment, { id, name, createdAt: now().toISOString(), source })
-      ),
+    // Ein neuer Prototyp ohne Quelle bekommt den Standard, eine geöffnete Datei und eine Dev-URL nicht
+    // (D11, D37); das entscheidet nur der Hauptprozess.
+    // Eine Fassung der Ideation bringt ihre Wahl mit, auch „Keins“ (D19).
+    create: ({ id, name, source, designSystem: chosen }, sender) =>
+      write(sender, async (environment) => {
+        const link =
+          chosen === undefined
+            ? { link: await defaultLinkFor(files, environment, source) }
+            : await chosenLinkFor(files, environment, source, chosen)
+        if ('reason' in link) return link
+        const designSystem = link.link
+        const createdAt = now().toISOString()
+        return createPrototype(files, environment, {
+          id,
+          name,
+          createdAt,
+          source,
+          ...(designSystem && { designSystem })
+        })
+      }),
     rename: ({ id, version, name }, sender) =>
       write(sender, (environment) => changePrototype(files, environment, id, version, { name })),
     // Mit der Datei geht ihre Zuordnung: Sonst sammeln sich Einträge in `studio.json`.
@@ -109,13 +146,11 @@ export function routeStudio(router: AppRouter, parts: StudioParts): Disposable {
     assign: ({ id, session, expected }, sender) =>
       write(sender, async (environment) => {
         try {
-          if (session) {
-            const target = sessionByAnyId(await parts.sessionsOf(environment, { fresh: true }), session)
-            if (!target || !receivesStudioFeedback(target)) return { reason: 'unsupported-session' }
-            if (registry.environmentOf(sender)?.path !== environment) return noEnvironment
-          }
+          const refused = session && (await refusedSession(environment, session, sender))
+          if (refused) return refused
           const outcome = assignments.assign(environment, id, session ?? undefined, expected)
           if (outcome !== 'assigned') return { reason: outcome }
+          parts.assignmentChanges.changed(environment)
           if (assignments.of(environment)[id] !== (session ?? undefined)) return { reason: 'failed' }
           return { ok: true }
         } catch (error) {

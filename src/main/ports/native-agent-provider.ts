@@ -1,5 +1,5 @@
 import type { RuntimeReport } from '../../shared/sessions/native-runtime'
-import type { SessionId } from '../../shared/brands'
+import type { AbsolutePath, SessionId } from '../../shared/brands'
 import type { HistoryQuery, HistoryPage } from '../../shared/sessions/provider-history'
 import type { Refused } from '../../shared/file-problem'
 import type {
@@ -10,15 +10,32 @@ import type {
   NativeStart,
   NativeInterrupt,
   NativeSteer,
-  NativeAnswer
+  ProviderAnswer
 } from '../../shared/sessions/native-provider'
 import type { NativeEvent, NativeSnapshot } from '../../shared/sessions/native-session'
 import type { NativeReason } from '../../shared/sessions/native-values'
+import type { Disposable } from './disposable'
 
 export type NativeReply<T> = { value: T } | Refused<NativeReason>
 export type SkillCatalog = NativeReply<string[]> & { versions?: { id: string; version: string }[] }
 type Emit = (event: NativeEvent) => void
 type Acknowledgement = Promise<NativeReply<true>>
+
+export type MailToolAction =
+  | { kind: 'list' }
+  | { kind: 'status'; id: string }
+  | {
+      kind: 'send'
+      text: string
+      targets: ({ kind: 'session'; sessionId: SessionId } | { kind: 'new'; name: string; role?: string | undefined })[]
+    }
+
+export type MailToolHandler = (input: {
+  sessionId: SessionId
+  runId: NativeStart['runId']
+  callId: string
+  action: MailToolAction
+}) => Promise<NativeReply<string>>
 
 /** Pro Gespräch genau eine Quelle. Erst das bestätigte Ereignis beendet einen Lauf. */
 export interface NativeAgentProvider {
@@ -31,6 +48,8 @@ export interface NativeAgentProvider {
     signal: AbortSignal
   }): Promise<NativeReply<string>>
   quota?(): import('../../shared/provider-quota').QuotaWindow[]
+  bindMail?(handler: MailToolHandler): Disposable
+  supportsMail?(sessionId: SessionId): boolean
   /** Ausschließlich über eine vorhandene Verbindung im isolierten Profil. */
   discover?(sessionId: SessionId, query: HistoryQuery, known: ReadonlySet<string>): Promise<NativeReply<HistoryPage>>
   readonly id: NativeSnapshot['providerId']
@@ -40,6 +59,8 @@ export interface NativeAgentProvider {
   cancelSignIn(): Promise<NativeConnection>
   signOut(): Promise<NativeConnection>
   skills?(sessionId: SessionId): Promise<SkillCatalog>
+  /** Die Skills des Projekts ohne Session, für den Entwurf vor dem Start. Nur statische Dateien, kein Prozess. */
+  projectSkills?(cwd: AbsolutePath): Promise<SkillCatalog>
   capabilities(sessionId?: SessionId): Promise<NativeReply<NativeCapabilities>>
   open(input: NativeOpen, emit: Emit): Promise<NativeReply<NativeSnapshot>>
   /** Nur zum Nachweis des noch lebenden Laufs. Sendet keinen neuen Auftrag. */
@@ -48,6 +69,19 @@ export interface NativeAgentProvider {
   start(input: NativeStart): Acknowledgement
   steer?(input: NativeSteer): Acknowledgement
   interrupt(input: NativeInterrupt): Acknowledgement
-  answer(input: NativeAnswer): Acknowledgement
+  /**
+   * Nur nach ausdrücklichem Auftrag des Nutzers und nur mit nachgewiesenen Fähigkeiten
+   * `compaction-request` und `compaction-completion` (M15, Ticket 71). Der Abschluss kommt als
+   * Ereignis `compacted` mit derselben `requestId`. Kein echter Adapter bietet das heute an.
+   */
+  compact?(input: { sessionId: SessionId; requestId: string }): Acknowledgement
+  /** „Für diese Session erlauben“ hält der Hauptprozess; der Anbieter sieht nur „approve“. */
+  answer(input: ProviderAnswer): Acknowledgement
   close(sessionId: SessionId): Acknowledgement
+  /**
+   * Die Session wurde gelöscht: Der Anbieter entfernt, was er selbst zu ihr hält (bei Ollama den vollen Kontext,
+   * ollama-integration/06, G10). Endet nie mit einer Ausnahme. Anbieter, deren Verlauf der fremden Laufzeit gehört,
+   * haben das nicht.
+   */
+  forget?(sessionId: SessionId, threadId: NativeSnapshot['threadId']): Promise<void>
 }

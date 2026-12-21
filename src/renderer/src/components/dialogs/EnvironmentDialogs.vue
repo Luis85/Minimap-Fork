@@ -6,8 +6,10 @@
  * Rückfragen (`dialogs.confirm`) und die Fragen beim Bearbeiten. Dazu die des
  * Worktrees: Vorlage zum Zusammenführen, die Rückfrage vor einem Start in einem
  * belegten Worktree und die Rückfragen beim Aufräumen (worktree-management/05,
- * 10, 11). Dazu die des Studios (Dev-URL, Session zuordnen): Sie kommen auch aus
- * der rechten Seitenleiste, während die linke eingeklappt ist (design-studio/16).
+ * 10, 11). Dazu die des Studios (Dev-URL, Session zuordnen, Designsystem importieren, duplizieren, löschen,
+ * einrichten): Sie kommen auch aus
+ * der rechten Seitenleiste, während die linke eingeklappt ist (design-studio/16). Dazu die Vertrauensfrage für
+ * Erweiterungen aus dem Ordner (erweiterungen/11) und „Preise konfigurieren“ (kosten/08).
  * Jeder ist ein `<dialog>` in der obersten Ebene; darum stehen sie ohne Hülle
  * nebeneinander.
  */
@@ -30,6 +32,13 @@ import RenameDialog from './RenameDialog.vue'
 import LinkTicketDialog from '../workflow/LinkTicketDialog.vue'
 import StudioAssignDialog from '../studio/StudioAssignDialog.vue'
 import StudioDevUrlDialog from '../studio/StudioDevUrlDialog.vue'
+import StudioDesignSystemDialog from '../studio/StudioDesignSystemDialog.vue'
+import StudioDesignSystemChooseDialog from '../studio/StudioDesignSystemChooseDialog.vue'
+import StudioDesignSystemDeleteDialog from '../studio/StudioDesignSystemDeleteDialog.vue'
+import { useStudioDesignSystemApplyStore } from '../../stores/studio-design-system-apply'
+import { useStudioDesignSystemsStore } from '../../stores/studio-design-systems'
+import ExtensionTrustQuestion from '../extensions/ExtensionTrustQuestion.vue'
+import CostPricesWindowDialog from '../costs/CostPricesWindowDialog.vue'
 import TemplatePicker from '../workflow/TemplatePicker.vue'
 import type { NewSessionRequest } from '../../../../shared/new-session'
 import { dialogRequest, presetSubject, templatePreset, type SessionLink } from '../../sessions/dialog-preset'
@@ -44,6 +53,18 @@ const newSessions = useNewSessionStore()
 const workflowTemplates = useWorkflowTemplatesStore()
 const worktrees = useWorktreesStore()
 const studio = useStudioStore()
+const designSystems = useStudioDesignSystemsStore()
+/** „Designsystem wählen“ an einem Prototyp (design-systems/09). */
+const designSystemApply = useStudioDesignSystemApplyStore()
+/** Der Dialog eines Designsystems ohne Session (design-systems/06); Löschen hat einen eigenen (design-systems/12). */
+const designSystemDialog = computed(() => {
+  const request = designSystems.dialog
+  return request && request.kind !== 'delete' ? request : undefined
+})
+const designSystemDeleting = computed(() => {
+  const request = designSystems.dialog
+  return request?.kind === 'delete' ? request.id : undefined
+})
 const t = useMessages()
 
 const sessions = computed(() => store.sessions ?? [])
@@ -134,7 +155,7 @@ function startFromDialog(request: NewSessionRequest, link?: SessionLink): void {
     :shell-id="open.shellId"
     @close="dialogs.close('rename-shell')"
   />
-  <AutopilotDialog v-else-if="open?.kind === 'autopilot'" :tab="open.tab" @close="dialogs.close('autopilot')" />
+  <AutopilotDialog v-else-if="open?.kind === 'autopilot'" @close="dialogs.close('autopilot')" />
   <StudioDevUrlDialog
     v-if="studio.dialog?.kind === 'dev-url'"
     :key="studio.dialog.id"
@@ -146,5 +167,25 @@ function startFromDialog(request: NewSessionRequest, link?: SessionLink): void {
     :prototype-id="studio.dialog.id"
     @close="studio.dialog = undefined"
   />
+  <StudioDesignSystemDialog
+    v-if="designSystemDialog"
+    :key="JSON.stringify(designSystemDialog)"
+    :request="designSystemDialog"
+    @close="designSystems.closeDialog()"
+  />
+  <StudioDesignSystemDeleteDialog
+    v-if="designSystemDeleting"
+    :key="designSystemDeleting"
+    :id="designSystemDeleting"
+    @close="designSystems.closeDialog()"
+  />
+  <StudioDesignSystemChooseDialog
+    v-if="designSystemApply.choosing"
+    :key="designSystemApply.choosing"
+    :prototype="designSystemApply.choosing"
+    @close="designSystemApply.choosing = undefined"
+  />
   <EnvironmentQuestions />
+  <ExtensionTrustQuestion />
+  <CostPricesWindowDialog />
 </template>

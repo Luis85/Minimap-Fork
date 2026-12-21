@@ -1,6 +1,7 @@
 import type { SystemMonitorMessages } from '../de/system-monitor'
 
 export const systemMonitor: SystemMonitorMessages = {
+  menu: 'System Monitor',
   title: 'System monitor',
   intro: 'The processes of Minimap and its terminals, refreshed every 2 s while this page is visible. View only.',
   caption: 'Processes of Minimap',
@@ -51,6 +52,16 @@ export const systemMonitor: SystemMonitorMessages = {
     none: 'not found',
     unavailable: 'not available'
   },
-  total: (cpu: string, memory: string) => `Total: ${cpu} CPU, ${memory} memory`,
+  resources: {
+    title: 'Resources',
+    memoryTotal: 'RAM total',
+    memoryUsed: 'RAM used',
+    memoryApp: 'RAM Minimap',
+    cpuApp: 'CPU Minimap',
+    share: (value: string, percent: string) => `${value} (${percent})`,
+    unavailable: 'not available'
+  },
+  outline: 'System monitor sections',
+  appTitle: 'Minimap',
   history: (peak: string) => `CPU over the last 60 s, at most ${peak}`
 }

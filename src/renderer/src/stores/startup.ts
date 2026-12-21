@@ -22,6 +22,7 @@ import { api } from '../app/api'
 import { followOnce } from '../composables/use-followers'
 import { m } from '../composables/use-i18n'
 import { reportError } from '../errors/report-error'
+import { receiveNotice } from '../frame/window-notices'
 
 /** Was der Statusbereich außer der Prüfung nennen kann. */
 type BackgroundTask = 'overviews'
@@ -105,18 +106,29 @@ export const useStartupStore = defineStore('startup', () => {
     providersStatus.value = next
   }
 
+  /**
+   * Der eine Hinweis beim Start (mcp-server/03, Q20): „Mit der App starten“ traf auf einen belegten Port. Der
+   * Hauptprozess gibt ihn nur dem ersten Fenster, das fragt; ruhig, als Hinweis in der App, ohne Ton.
+   */
+  async function askStartupHint(): Promise<void> {
+    const hint = await api.mcpEndpoint.startupHint()
+    if (!hint) return
+    const t = m().mcpServer
+    receiveNotice({ message: t.startupPortInUse(hint.port), detail: t.startupPortInUseDetail, calm: true })
+  }
+
   /** Einmal je Fenster: Stand holen und Änderungen folgen. */
-  const follow = followOnce(
-    () => [
+  const follow = followOnce(() => {
+    askStartupHint().catch((error: unknown) => reportError('Hinweis des MCP-Endpunkts beim Start', error))
+    return [
       followValue(api.app.onClaudeStatusChanged, api.app.claudeStatus, apply, {
         onError: (error) => reportError('Stand der Prüfung von Claude Code', error)
       }),
       followValue(api.app.onProvidersStatusChanged, api.app.providersStatus, applyProviders, {
         onError: (error) => reportError('Stand der Anbieterprüfung', error)
       })
-    ],
-    following
-  )
+    ]
+  }, following)
 
   async function recheck(): Promise<void> {
     if (rechecking.value) return
