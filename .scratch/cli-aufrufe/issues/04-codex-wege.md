@@ -18,7 +18,7 @@
   - Prüfung: standard · Unit-Test des Katalogs · manual
 - [ ] `rpc`-Einträge sind lesend: `approvalPolicy` und `sandboxPolicy` folgen dem Chat-Profil wie in `codex/turn.ts:21-38`, `bind` (`runtime.ts:146`) wie heute; eine Abweichung darauf ergibt `flag-locked`. Die Vorschau zeigt sie je Profil.
   - Prüfung: standard · Test: Vorschau je Profil, Abweichung abgewiesen · manual
-- [ ] Neue Probe `--help` für Codex (Unterbefehl des Wegs, etwa `codex app-server --help`), Ergebnis je Programm und Version im Speicher; ein Zusatzargument, das dort fehlt, ergibt `flag-unknown` vor dem Start; `-c`-Schlüssel werden nicht über `--help` geprüft; ohne lesbare Hilfe gilt „nicht prüfbar“, kein `flag-unknown`.
+- [ ] Neue Probe `--help` für Codex, je Weg die Hilfe seines Unterbefehls (`codex app-server --help` für Chat und Kontingent, `codex --help` für das Terminal, Q14), Ergebnis je Programm und Version im Speicher; ein Zusatzargument, das dort fehlt, ergibt `flag-unknown` vor dem Start; `-c`-Schlüssel werden nicht über `--help` geprüft; ohne lesbare Hilfe gilt „nicht prüfbar“, kein `flag-unknown`.
   - Prüfung: standard · Tests mit Fake-Hilfe: bekanntes, unbekanntes Flag, keine Hilfe · manual
 - [ ] Der Chat bleibt auf Windows x64 begrenzt; sonst `path-unsupported`.
   - Prüfung: standard · Test je System · manual

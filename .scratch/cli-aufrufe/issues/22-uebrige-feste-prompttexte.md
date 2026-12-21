@@ -10,7 +10,7 @@
 
 ## Abnahmekriterien
 
-- [ ] Ein Baustein `block.untrusted` ersetzt die fünf Fassungen (`ideation.ts:27`, `interview-turn.ts:17`, Workflow-Assistent, `reviewPrompt.instructions.warning`, `independentReviewTasks`); gesperrt oder überschreibbar nach der Antwort auf die offene Frage der Spec.
+- [ ] Ein Baustein `block.untrusted` ersetzt die fünf Fassungen (`ideation.ts:27`, `interview-turn.ts:17`, Workflow-Assistent, `reviewPrompt.instructions.warning`, `independentReviewTasks`); gesperrt wie Platzhalter (Q14).
   - Prüfung: standard · wörtliche Tests je Text, Unterschied nur durch den Baustein · manual
 - [ ] `reviewPrompt`, `nativeMail.summaryPrompt`, `workflow.delivery.explainChanges` und `reworkPrompt` stehen nicht mehr in `src/shared/i18n/`; der Renderer baut den Prüfprompt über `src/shared/prompts/` mit den Texten aus dem Vertrag.
   - Prüfung: standard · `review-prompt.node.test.ts` grün, Suche in `src/shared/i18n/` · manual

@@ -10,7 +10,7 @@
 
 ## Abnahmekriterien
 
-- [ ] Rund 15 Wiederholungen je Sprache durch Bausteine ersetzt, nach der Antwort auf die offene Frage „Bausteine in eingebauten Vorlagen“; der gefüllte Text einer unveränderten Vorlage ist Byte für Byte wie vorher.
+- [ ] Rund 15 Wiederholungen je Sprache durch Bausteine ersetzt, der rohe Text eingebauter Vorlagen zeigt `{{baustein:…}}` (Q14); der gefüllte Text einer unveränderten Vorlage ist Byte für Byte wie vorher.
   - Prüfung: standard · Tests auf den gefüllten Text (`board.prompts.test.ts`, `setup.test.ts`) ohne Änderung der Erwartung grün; Tests auf den rohen Text (`builtin-templates.test.ts`) ändern sich nur, wo sie einen ersetzten Satz nennen · manual
 - [ ] Benutzervorlagen in `.minimap/templates`, `userData/templates` und `setup-templates/` wirken wie heute; ein Baustein darin wird gefüllt, ein unbekannter bleibt stehen.
   - Prüfung: standard · Tests mit Benutzervorlage · manual

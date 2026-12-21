@@ -6,7 +6,7 @@
 
 **Blocked by:** 01
 
-**Status:** needs-triage — wartet auf die Arbeit an `claudeSafeMode` (ohne Ticket in diesem Zweig); erst deren Stand ist die Grundlage
+**Status:** ready-for-agent — die Arbeit an `claudeSafeMode` kommt über einen Merge von `feature/agenten-zugriff` in `feature/cli-aufrufe`; erst deren Stand ist die Grundlage der Aufzeichnung
 
 ## Abnahmekriterien
 

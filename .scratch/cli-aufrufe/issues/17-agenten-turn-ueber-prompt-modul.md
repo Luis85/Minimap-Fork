@@ -14,7 +14,7 @@
   - Prüfung: standard · wörtliche Tests de und en; en ohne Unterschied zur Aufzeichnung · manual
 - [ ] `formatTurnPrompt` ist entfernt; Kürzen über den Schutzsatz (Kopf, Ende, `[…]`); der Test aus 13 bleibt grün.
   - Prüfung: standard · Test aus 13 grün · manual
-- [ ] Mit App-Sprache `de` geht die deutsche Fassung ans Modell, als sichtbarer Unterschied der Aufzeichnung im selben Commit; das Modell wird weiter angewiesen, in der Sprache des Nutzers zu antworten. Vorher ist die offene Frage der Spec zur Sprache der Turn-Texte beantwortet.
+- [ ] Mit App-Sprache `de` geht die deutsche Fassung ans Modell, als sichtbarer Unterschied der Aufzeichnung im selben Commit; das Modell wird weiter angewiesen, in der Sprache des Nutzers zu antworten. Das gilt auch für Agenten-Turn und Inbox (Q14).
   - Prüfung: review · Unterschied der Aufzeichnung im Commit · manual
 
 ## Comments

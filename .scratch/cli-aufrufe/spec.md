@@ -1,11 +1,12 @@
 ---
 title: "CLI-Aufrufe"
+epic: "integrations"
 description: "Ein Modul startet jede Agenten-CLI, eines baut jeden Prompt; Aufruf, Profile, Prompttexte und Vorlagenvariablen sichtbar und mit Zurücksetzen einstellbar."
 ---
 
 # CLI-Aufrufe
 
-Stand: 2026-12-21 · entworfen nach den Antworten des Nutzers (Q1–Q9 zum Aufrufmodul, P1–P4 zum Prompt-Modul, Q10–Q13 zu Profilen, Bestätigung, Variablen und Ort); nichts gebaut · ADR-Entwürfe [0045](../../docs/adr/0045-ein-modul-fuer-alle-cli-aufrufe.md) (Aufrufe und Profile) und [0046](../../docs/adr/0046-ein-modul-fuer-alle-prompts.md) (Prompts und Vorlagenvariablen), beide vorgeschlagen · Inventare: [Aufrufe](research/inventar.md), [Prompts](research/prompt-inventar.md), [Profile](research/profile-inventar.md), [Variablen](research/variablen-inventar.md) · Tickets: [issues/](issues/)
+Stand: 2026-12-21 · entworfen nach den Antworten des Nutzers (Q1–Q9 zum Aufrufmodul, P1–P4 zum Prompt-Modul, Q10–Q17 zu Profilen, Bestätigung, Variablen, Ort und den übrigen Fragen); nichts gebaut · ADR [0045](../../docs/adr/0045-ein-modul-fuer-alle-cli-aufrufe.md) (Aufrufe und Profile) und [0046](../../docs/adr/0046-ein-modul-fuer-alle-prompts.md) (Prompts und Vorlagenvariablen), beide angenommen am 21. Dezember 2026 · Inventare: [Aufrufe](research/inventar.md), [Prompts](research/prompt-inventar.md), [Profile](research/profile-inventar.md), [Variablen](research/variablen-inventar.md) · Tickets: [issues/](issues/)
 
 Pläne in diesem Bereich: noch keiner unter `specs/`; diese Spec ist der Plan für alle vier Teile.
 
@@ -155,7 +156,7 @@ Eigene Datei der App `cli-calls.json` (`APP_FILES.cliCalls`), weil die Werte meh
 - Lesen mit Valibot; ein ungültiger Eintrag fällt weg, der Rest bleibt. Eine Abweichung für einen Eintrag, den der Katalog nicht mehr kennt oder der jetzt `protocol` ist, wirkt nicht und fällt beim nächsten Schreiben weg.
 - Ändert eine neue Minimap-Fassung eine Vorgabe, folgt ein nicht geänderter Wert der neuen Vorgabe; eine Abweichung bleibt.
 - Zusatzargumente sind eine Liste, kein Shell-Text; die Oberfläche trennt die Eingabe in Wörter.
-- **Zusatzvariablen (Q8)** sind Paare aus Name und Wert je Weg. Vorschlag über Q8 hinaus: optional `secret: true`, dann gekürzt in Vorschau und Protokoll; der Wert steht trotzdem im Klartext in `cli-calls.json` (offene Frage). Minimaps eigene Variablen (Tokens, Tür, Endpunkt, `CODEX_HOME`, `MINIMAP_*` aus `shared/env-catalog.ts`) bleiben fest und gekürzt; ein Name, der sie trifft, ergibt `flag-locked`.
+- **Zusatzvariablen (Q8)** sind Paare aus Name und Wert je Weg. Optional `secret: true` (Q14), dann gekürzt in Vorschau und Protokoll; der Wert steht wie die übrigen Nutzerdaten in `cli-calls.json`. Minimaps eigene Variablen (Tokens, Tür, Endpunkt, `CODEX_HOME`, `MINIMAP_*` aus `shared/env-catalog.ts`) bleiben fest und gekürzt; ein Name, der sie trifft, ergibt `flag-locked`.
 - `profiles` hält Abweichungen der Profilabbildung je Weg und Profil (drittes Teil).
 - Eine Änderung wirkt auf den nächsten Start. Laufende Prozesse bleiben, wie sie sind.
 
@@ -231,12 +232,12 @@ interface PromptText {
   id: PromptTextId             // etwa 'turn.decision', 'inbox.frame', 'commit.suggest', 'block.untrusted'
   text: Record<Language, string>
   placeholders: readonly string[]   // gesperrt: müssen im überschriebenen Text bleiben
-  locked?: readonly LockedPart[]    // gesperrt: Ausgabeschema, geparste Marker, Schutzblock (offene Frage)
+  locked?: readonly LockedPart[]    // gesperrt: Ausgabeschema, geparste Marker, Schutzblock (Q14)
   limit?: number                    // Zeichen
 }
 ```
 
-- **Überschreiben und Zurücksetzen.** Jeder Text ist lokal überschreibbar, je Sprache, und lässt sich auf die Vorgabe zurücksetzen. Abweichungen liegen in `userData/prompts.json` (`APP_FILES.prompts`, `version`, Valibot), wie `cli-calls.json` app-weit und nur auf diesem Rechner. Ungültige Einträge fallen auf die Vorgabe und stehen als `prompts.invalid` im Protokoll.
+- **Überschreiben und Zurücksetzen.** Jeder Text ist lokal überschreibbar, je Sprache, und lässt sich auf die Vorgabe zurücksetzen. Abweichungen gelten je Sprache (Q14) und liegen in `userData/prompts.json` (`APP_FILES.prompts`, `version`, Valibot), wie `cli-calls.json` app-weit und nur auf diesem Rechner. Ungültige Einträge fallen auf die Vorgabe und stehen als `prompts.invalid` im Protokoll.
 - **Gesperrt** sind Platzhalter, Ausgabeschemas (`DECISION_JSON`, `--json-schema`, die Schemas der Studio-Antworten) und Marker, die Minimap parst (Urteilswörter der unabhängigen Prüfung, `Zusatzänderung`, `Vorschlag`, `Korrektur`). Ein überschriebener Text, dem ein Platzhalter fehlt oder der einen gesperrten Teil ändert, wird beim Speichern abgewiesen (`placeholder-missing`, `placeholder-unknown`, `locked-part`, `too-large`).
 - **Bausteine.** Wiederholte Sätze sind eigene Texte (`block.*`), die andere Texte über einen Platzhalter einbinden. Sitzungs- und Setup-Vorlagen behalten ihren eigenen, schon einstellbaren Weg (`.minimap/templates`, `userData/templates`, `setup-templates/`), nehmen aber dieselben Bausteine über Vorlagenvariablen (viertes Teil), etwa `{{baustein:claude-md-zuerst}}` (Name ist Vorschlag).
 - Ändert eine neue Minimap-Fassung eine Vorgabe, folgt ein nicht überschriebener Text ihr; ein überschriebener bleibt, und die Oberfläche zeigt „Vorgabe geändert“ als Wort.
@@ -287,7 +288,7 @@ Die Prompt-Tickets hängen nicht am Startdienst (02): Das Modul liefert zuerst d
 
 ## Berechtigungsprofile (drittes Teil)
 
-Anforderung 5. Grundlage: [Profil-Inventar](research/profile-inventar.md). Profilmodell und Bestätigung entschieden (Q10, Q11); offen bleiben die Modi von `--bg`/`agy -i`, der Ort der Abbildung von Ollama und die Sperre von `read-only` (Ticket 27).
+Anforderung 5. Grundlage: [Profil-Inventar](research/profile-inventar.md). Entschieden in Q10, Q11 und Q16.
 
 ### Ein Profilmodell
 
@@ -300,7 +301,7 @@ Heute: Chat `read-only`, `approval` (mit `shell`), `workspace`, `bypass`; Turn `
 | `workspace` | ändert Dateien im Arbeitsordner ohne Rückfrage | ja | ja (heute `edit`) |
 | `full` | ohne Rückfrage, auch Befehle | ja (heute `bypass`) | ja |
 
-`edit` heißt künftig `workspace`, `bypass` heißt `full`, weil sie dasselbe meinen; Agenten-Turns bieten `read-only`, `workspace`, `full`; ihre Abbildungen bleiben je Weg verschieden (Chat-`full` ohne die Regeln des Nutzers, Turn-`full` mit ihnen). Die gespeicherten Werte (`capability_profile` der Inbox-Agenten, Optionen gespeicherter Chats) werden beim Lesen umbenannt; der alte Name bleibt lesbar. Die Modi von `claude --bg` und `agy -i` bleiben vorerst die Wörter der CLIs (`call`), nicht dieses Modell (offene Frage).
+`edit` heißt künftig `workspace`, `bypass` heißt `full`, weil sie dasselbe meinen; Agenten-Turns bieten `read-only`, `workspace`, `full`; ihre Abbildungen bleiben je Weg verschieden (Chat-`full` ohne die Regeln des Nutzers, Turn-`full` mit ihnen). Die gespeicherten Werte (`capability_profile` der Inbox-Agenten, Optionen gespeicherter Chats) werden beim Lesen umbenannt; der alte Name bleibt lesbar. Die Modi von `claude --bg` (Dialog „Neue Session“) und `agy -i` gehören ins Profilmodell (Q16): der Dialog bietet Profile an, die Abbildung setzt den Modus der CLI. Vorgabe: `read-only` → `plan`, `approval` → `manual`, `workspace` → `acceptEdits`, `full` → `bypassPermissions`; bei `agy -i` `read-only` → `plan`, `workspace` → `accept-edits`, `full` → `auto`. Claudes übrige Modi (`auto`, `dontAsk`) sind Werte, auf die der Nutzer eine Abbildung im Teil „Aufruf“ ändern kann, keine eigenen Profile.
 
 ### Abbildung im Aufrufkatalog
 
@@ -310,23 +311,23 @@ Was ein Profil je Anbieter und Weg bedeutet, steht im Aufrufkatalog als Einträg
 - **Agenten-Turn Claude:** `--permission-mode`, `--tools`, Regeln in `--settings`; Turn-`full` nimmt die Regeln aus `settings.json` des Nutzers zur Laufzeit (`turn-settings.ts:109`), als Wert mit Quelle „Nutzerregeln“, nicht als fester Text.
 - **Antigravity:** `--mode` je Profil.
 - **Codex:** `approvalPolicy`, `sandboxPolicy` je Profil, Art `rpc`, nur lesend (Q7).
-- **Ollama:** welche Werkzeuge angeboten werden; ohne Prozess und ohne Teil „Aufruf“, darum nicht im Aufrufkatalog, bis 27 den Ort entscheidet (offene Frage; Vorschlag: nur lesend im Teil des Anbieters Ollama).
+- **Ollama:** welche Werkzeuge angeboten werden, als Einträge mit `profile` im Katalog (Q16), ohne Weg mit Prozess; nur lesend im Teil des Anbieters Ollama in Einstellungen › Anbieter.
 
 **Fest bleibt, was das Protokoll prüft:** Claude muss im `init` den Modus melden, den die Abbildung setzt (`request.ts:56`); die Prüfung nimmt den wirksamen Wert, nicht den festen. `--restricted` fällt mit `bypassPermissions` weg (`request.ts:89-91`), als Regel der Zusammensetzung. Codex muss `sandbox` und `approvalPolicy` zurückmelden (`runtime.ts:125-129`); deshalb dort nur lesend.
 
-**`read-only` bleibt lesend.** Inbox (Postfächer, Austausch, Entwurf), Studio und Antwort nur lesend verlassen sich darauf (`profile-writer.ts:43`, `exchange.ts:185`, `dispatch-plan.ts:87,109`, `continuation.ts:92`, `read-only-reply.ts:69`), ebenso die Regel `readOnly` der Umgebung (`provider-policy.ts:41-53`). Die Einträge, die Schreiben sperren (keine Schreibwerkzeuge, `deny`, Planmodus, Sandbox `readOnly`), sind in `read-only` `protocol`; eine Abweichung, die dort Schreiben erlaubt, ergibt `flag-locked`. Lockern lassen sich nur die übrigen Profile; dann steht die Zeile mit der Folge daneben.
+**`read-only` bleibt lesend (Q16: nicht einstellbar).** Inbox (Postfächer, Austausch, Entwurf), Studio und Antwort nur lesend verlassen sich darauf (`profile-writer.ts:43`, `exchange.ts:185`, `dispatch-plan.ts:87,109`, `continuation.ts:92`, `read-only-reply.ts:69`), ebenso die Regel `readOnly` der Umgebung (`provider-policy.ts:41-53`). Die Einträge, die Schreiben sperren (keine Schreibwerkzeuge, `deny`, Planmodus, Sandbox `readOnly`), sind in `read-only` `protocol`; eine Abweichung, die dort Schreiben erlaubt, ergibt `flag-locked`. Lockern lassen sich nur die übrigen Profile; dann steht die Zeile mit der Folge daneben.
 
-**`full` wird bestätigt (Q11).** Heute: angeboten nur bei bestätigtem Merkmal `bypass`, Warnung `bypassHint`/`bypassWarning`, rot in Dialog und Zusammenfassung; die Wahl setzt das Profil sofort (`use-native-options.ts:111-113`). Künftig fragt die Wahl von `full` einmal je Session nach, an Ort und Stelle (kein Dialog des Systems), bevor sie wirkt; bis zur Bestätigung bleibt das vorige Profil. Eine Abweichung der Abbildung nimmt Warnung und Bestätigung nie weg (Ticket 40).
+**`full` wird bestätigt (Q11).** Heute: angeboten nur bei bestätigtem Merkmal `bypass`, Warnung `bypassHint`/`bypassWarning`, rot in Dialog und Zusammenfassung; die Wahl setzt das Profil sofort (`use-native-options.ts:111-113`). Künftig fragt die Wahl von `full` einmal je Session nach, an Ort und Stelle (kein Dialog des Systems), bevor sie wirkt; bis zur Bestätigung bleibt das vorige Profil. Dasselbe gilt im Dialog „Neue Session“ bei jedem Start mit `full` und beim Speichern eines Inbox-Agenten mit `full` (Q16). Eine Abweichung der Abbildung nimmt Warnung und Bestätigung nie weg (Tickets 40, 41).
 
 ### Speicher und Oberfläche
 
 Abweichungen in `cli-calls.json` unter `paths.<weg>.profiles.<profil>`, gleiche Regeln wie die übrigen Abweichungen (Valibot, Rückfall, nur aus dem Fenster, Zurücksetzen je Wert, je Profil und mit „Alle zurücksetzen“). Im Teil „Aufruf“ je Weg ein Block „Profile“ mit der Abbildung je Profil und demselben Zustand als Wort. Die Wahl des Profils bleibt im Chat und Dialog.
 
-Tickets: 27 (Grilling, Rest), 28 (Abbildung im Katalog, genau wie heute), 29 (einstellen und zurücksetzen), 30 (Clickdummy), 31 (Oberfläche), 32 (Doku), 40 (Bestätigung von `full`).
+Tickets: 27 (Grilling, erledigt), 28 (Abbildung im Katalog, genau wie heute), 29 (einstellen und zurücksetzen), 30 (Clickdummy), 31 (Oberfläche), 32 (Doku), 40 (Bestätigung von `full` im Chat), 41 (Bestätigung im Dialog und im Inbox-Profil).
 
 ## Vorlagenvariablen (viertes Teil)
 
-Anforderung 6. Grundlage: [Variablen-Inventar](research/variablen-inventar.md). Liste, Verhalten bei Unbekanntem, Erweiterungen und Ort entschieden (Q12, Q13); offen bleiben Variablen in Zusatzargumenten des Aufrufs (Ticket 33).
+Anforderung 6. Grundlage: [Variablen-Inventar](research/variablen-inventar.md). Entschieden in Q12, Q13 und Q17.
 
 ### Ein Verzeichnis, eine Ersetzung
 
@@ -352,7 +353,7 @@ interface TemplateVariable {
 
 `substitute(text, use, context) → { text, unknown: string[] }` erkennt `{{name}}` (de, en oder Alias). **Grammatik der Namen:** Kleinbuchstaben, Ziffern und `-` (`^[a-z][a-z0-9-]*$`, heute nur `\w+`), dazu ein Präfix `baustein:` für Bausteine des Prompt-Katalogs; die Workflow-Knoten behalten `quelle.feld`. Ein Name außerhalb der Grammatik ist Text, keine Variable. Sie setzt den Wert ein und lässt **Unbekanntes stehen wie heute**; `unknown` nennt es für Vorschau und Prüfung. Eine bekannte Variable ohne Wert im Kontext ergibt einen leeren Text (wie heute `branch` ohne Worktree); Leerraum am Zeilenende, den sie hinterlässt, fällt weg (Regel aus `worktree-agent.ts`). Die heutigen Formatierungen der Werte (`referenzen` mit Überschrift, `beschreibung` mit Wort, `datei` als `@pfad` in der freien Session) wandern in die Resolver, unverändert.
 
-Die Ersetzung nehmen: Sitzungs- und Einstiegsvorlagen (`workflow/prompt.ts`), Worktree (`worktree-agent.ts`, `direct-start.ts`), Setup-Vorlagen (`setup/templates.ts`), Prompttexte (zweites Teil, dort mit gesperrten Platzhaltern) und Zusatzargumente und Zusatzvariablen des Aufrufs (erstes Teil, nur Variablen mit `uses` `cli`, etwa `{{umgebung}}`, `{{worktree}}`, `{{branch}}`; offene Frage). Die Workflow-Knoten (`{{quelle.feld}}`, `shared/workflows/bindings.ts`) behalten ihren Namensraum und ihre Regel „unbekannt → kein Start“, gehen aber durch dieselbe Funktion mit einem Resolver für `start.*` und `vars.*`. Pflichtplatzhalter (`config.ts:364-387`) werden Felder von `uses`.
+Die Ersetzung nehmen: Sitzungs- und Einstiegsvorlagen (`workflow/prompt.ts`), Worktree (`worktree-agent.ts`, `direct-start.ts`), Setup-Vorlagen (`setup/templates.ts`), Prompttexte (zweites Teil, dort mit gesperrten Platzhaltern) und Zusatzargumente und Zusatzvariablen des Aufrufs (erstes Teil, nur Variablen ohne Ticketinhalt mit `uses` `cli`: `projekt`, `umgebung`, `branch`, `base`, `anbieter`, `modell`, `datum`, `sprache`; Q17). Die Workflow-Knoten (`{{quelle.feld}}`, `shared/workflows/bindings.ts`) behalten ihren Namensraum und ihre Regel „unbekannt → kein Start“, gehen aber durch dieselbe Funktion mit einem Resolver für `start.*` und `vars.*`. Pflichtplatzhalter (`config.ts:364-387`) werden Felder von `uses`.
 
 **Einfach erweiterbar** heißt: eine neue Variable ist ein Eintrag im Verzeichnis, ein Resolver und ein Text im Katalog der UI. Ein Test prüft für jede Variable: Namen in de und en, keine Kollision mit einer anderen (auch nicht über Aliase), Beschreibung in beiden Sprachen, ein Resolver, mindestens ein `uses`, und ein Beispielwert aus einem festen Kontext unter `fixtures/vorlagenvariablen/`.
 
@@ -382,7 +383,7 @@ Die Ersetzung nehmen: Sitzungs- und Einstiegsvorlagen (`workflow/prompt.ts`), Wo
 
 Einstellungen › Workflow › Vorlagen bekommt drei Reiter (Q13): „Vorlagen“ (die Sitzungsvorlagen wie heute), „Prompt-Texte“ (zweites Teil) und „Variablen“: ein lesender Katalog aller Variablen mit Namen (de, en, Aliase), Beschreibung, wo verfügbar, und einem Beispielwert aus der aktuellen Umgebung (leer, wo der Kontext fehlt, etwa kein Ticket gewählt). Der Entwurf einer Vorlage hebt bekannte Variablen hervor und markiert unbekannte als Wort „unbekannt“. Zuerst ein Clickdummy (37).
 
-Tickets: 33 (Grilling, Rest), 34 (Verzeichnis und Ersetzung, genau wie heute), 35 (Workflow-Knoten, Prompttexte, Zusatzargumente), 36 (neue Variablen), 37 (Clickdummy), 38 (Oberfläche), 39 (Doku).
+Tickets: 33 (Grilling, erledigt), 34 (Verzeichnis und Ersetzung, genau wie heute), 35 (Workflow-Knoten, Prompttexte, Zusatzargumente), 36 (neue Variablen), 37 (Clickdummy), 38 (Oberfläche), 39 (Doku).
 
 ## Entscheidungen (2026-12-21)
 
@@ -403,25 +404,28 @@ Tickets: 33 (Grilling, Rest), 34 (Verzeichnis und Ersetzung, genau wie heute), 3
 - **Q11 Bestätigung von `full`:** einmal je Session, an Ort und Stelle (kein Dialog des Systems), bevor die Wahl wirkt. (Antwort im Grilling, empfohlen.)
 - **Q12 Vorlagenvariablen:** die ganze vorgeschlagene Liste (`branch`, `base`, `feature`, `feature-ordner`, `epic-titel`, `projekt`, `umgebung`, `datum`, `sprache`, `anbieter`, `modell`, `ticket-titel`, `ticket-status`, `ticket-typ`, `spalte`); `branch`/`base` auch außerhalb von Worktrees; Unbekanntes bleibt stehen wie heute; Erweiterungen tragen in der ersten Fassung keine Variablen ein. (Antwort im Grilling, empfohlen.)
 - **Q13 Ort:** Prompttexte und Variablenkatalog in Einstellungen › Workflow › Vorlagen neben den Sitzungsvorlagen, Reiter „Vorlagen“, „Prompt-Texte“, „Variablen“; „Aufruf“ mit Flags und Profilen bleibt in Einstellungen › Anbieter. (Antwort im Grilling, empfohlen.)
+- **Q14 Kleinere Fragen:** die übrigen offenen Fragen gelten nach dem Vorschlag der Spec (Liste unter „Offene Fragen“); die Schreibenden setzen sie so um. (Anweisung des Nutzers.)
+- **Q15 ADRs:** ADR 0045 und ADR 0046 wie geschrieben angenommen. (Antwort im Grilling, empfohlen.)
+- **Q16 Rest der Profile:** `read-only` nicht einstellbar; Modi des Dialogs „Neue Session“ (`--bg`) und von `agy -i` gehören ins Profilmodell; die Abbildung von Ollama steht im Katalog; die Bestätigung von `full` gilt auch im Dialog „Neue Session“ (bei jedem Start) und beim Speichern eines Inbox-Agenten mit `full`. (Antwort im Grilling, empfohlen.)
+- **Q17 Variablen im Aufruf:** Zusatzargumente und Zusatzvariablen dürfen Variablen ohne Ticketinhalt nehmen (`projekt`, `umgebung`, `branch`, `base`, `anbieter`, `modell`, `datum`, `sprache`), keine Variablen aus Ticket oder Feature. (Antwort im Grilling, empfohlen.)
 
 ## Offene Fragen
 
-- `respawnFlags` der Antwort an Hintergrund-Sessions: mit der Vorgabe oder mit dem wirksamen Aufruf vergleichen, sobald es Abweichungen gibt?
-- Wo entsteht der Aufruf des Inbox-Programms (06)?
-- Die Rolle `call` neben `protocol` und `policy` ist ein Vorschlag dieses Entwurfs.
-- Das Epic des Bereichs (etwa `integrations`); die Spec setzt noch keins.
-- Probe `--help` von Codex: genügt `codex app-server --help`, oder braucht jeder Weg die Hilfe seines Unterbefehls? (04)
-- Zusatzvariablen „geheim“ (Vorschlag über Q8 hinaus): genügt Kürzen in Vorschau und Protokoll bei Klartext in `cli-calls.json`, oder gehören geheime Werte in den Schlüsselbund des Systems (`safeStorage`)? Oder ohne „geheim“ in der ersten Fassung?
-- Zusatzvariablen: darf ein Nutzer Variablen der Allowlist (etwa `PATH`) überschreiben, oder nur neue Namen setzen? Vorschlag: nur neue Namen, `flag-locked` sonst.
-- **Prompts:** Ist der Schutzblock vor eingebetteten Anweisungen (`block.untrusted`) gesperrt wie Platzhalter, oder überschreibbar? Vorschlag: gesperrt, sonst kann ein überschriebener Text ihn still entfernen.
-- **Prompts:** Bekommt das Modell mit App-Sprache `de` deutsche Anweisungen auch im Agenten-Turn und in der Inbox, oder bleiben diese Englisch, bis ein Vergleich die Qualität zeigt?
-- **Prompts:** Werden Abweichungen beim Wechsel der App-Sprache je Sprache gehalten (Vorschlag) oder gilt eine für beide?
-- **Profile:** Gilt die Bestätigung von `full` (Q11) auch für `bypassPermissions` im Dialog „Neue Session“ und für `full` im Profil eines Inbox-Agenten (dort gibt es keine Session)? Vorschlag: im Dialog ja, je Start; im Inbox-Profil beim Speichern.
-- **Profile:** Ist `read-only` wie vorgeschlagen nicht lockerbar?
-- **Profile:** Gehören die Modi von `claude --bg` und `agy -i` ins Profilmodell, oder bleiben sie durchgereichte Wörter der CLIs?
-- **Profile:** Wo steht die Abbildung von Ollama (Werkzeugangebot), das keinen Teil „Aufruf“ hat?
-- **Bausteine in eingebauten Vorlagen:** Zeigt der Entwurf einer eingebauten Vorlage `{{baustein:…}}` statt des Satzes (dann ändert sich der rohe Text, den der Nutzer kopiert), oder bleibt der Satz im rohen Text und nur Benutzervorlagen nehmen Bausteine?
-- **Variablen:** Gelten Variablen auch in Zusatzargumenten und Zusatzvariablen des Aufrufs? Vorschlag: ja, nur Kontext `environment`, `worktree`, `git`, `app`, ohne Inhalte aus Tickets (sonst kann Text aus einem Repository in Argumente gelangen).
+Keine. Die kleineren Fragen sind nach dem Vorschlag entschieden (Q14), die übrigen in Q15–Q17:
+
+- `respawnFlags` der Antwort an Hintergrund-Sessions: verglichen mit dem wirksamen Aufruf, sobald es Abweichungen gibt (03, 08). Vorschlag gilt (Q14).
+- Aufruf des Inbox-Programms: 06 sucht die Stelle; startet Minimap es nicht selbst, ist nur der Eintrag für Clients ein Weg im Katalog. Vorschlag gilt (Q14).
+- Die Rolle `call` neben `protocol` und `policy` bleibt. Vorschlag gilt (Q14).
+- Epic des Bereichs: `integrations` (wie `agent-providers` und `agenten-zugriff`). Vorschlag gilt (Q14).
+- Probe `--help` von Codex: je Weg die Hilfe seines Unterbefehls (`codex app-server --help` für Chat und Kontingent, `codex --help` für das Terminal) (04). Vorschlag gilt (Q14).
+- Zusatzvariablen „geheim“: optional `secret: true`, gekürzt in Vorschau und Protokoll, Wert in `cli-calls.json` wie die übrigen Nutzerdaten. Vorschlag gilt (Q14).
+- Zusatzvariablen der Allowlist: nur neue Namen; ein Name, den Minimap selbst setzt, ergibt `flag-locked`. Vorschlag gilt (Q14).
+- **Prompts:** der Schutzblock `block.untrusted` ist gesperrt wie Platzhalter. Vorschlag gilt (Q14).
+- **Prompts:** mit App-Sprache `de` bekommt das Modell auch im Agenten-Turn und in der Inbox deutsche Anweisungen (folgt P2). Vorschlag gilt (Q14).
+- **Prompts:** Abweichungen der Prompttexte gelten je Sprache. Vorschlag gilt (Q14).
+- **Bausteine in eingebauten Vorlagen:** der rohe Text eingebauter Vorlagen zeigt `{{baustein:…}}` statt des Satzes (folgt P1); der gefüllte Text bleibt gleich. Vorschlag gilt (Q14).
+- **Profile:** `read-only` ist nicht einstellbar; Modi von `--bg` und `agy -i` gehören ins Profilmodell; die Abbildung von Ollama steht im Katalog; die Bestätigung von `full` gilt auch im Dialog „Neue Session“ und beim Speichern eines Inbox-Profils (Q16).
+- **Variablen:** in Zusatzargumenten und Zusatzvariablen nur Variablen ohne Ticketinhalt (Q17).
 
 ## Begriffe (Vorschlag für `GLOSSARY.md`, nicht eingetragen)
 

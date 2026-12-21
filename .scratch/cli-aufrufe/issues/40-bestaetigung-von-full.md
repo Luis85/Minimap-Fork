@@ -21,4 +21,4 @@
 
 ## Comments
 
-- 2026-12-21: Ob die Bestätigung auch für `bypassPermissions` im Dialog „Neue Session“ und für `full` im Profil eines Inbox-Agenten gilt, ist offen (Spec, Ticket 27); dieses Ticket deckt den nativen Chat.
+- 2026-12-21: Dialog „Neue Session“ und Inbox-Profil bekommen die Bestätigung auch (Q16), in Ticket 41; dieses Ticket deckt den nativen Chat und baut die Bestätigung so, dass 41 sie wiederverwendet.

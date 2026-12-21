@@ -22,7 +22,7 @@
   - Prüfung: standard · Test mit `claudeSafeMode` an und aus · manual
 - [ ] `ClaudeProcess` (`printClaude`, `runClaude`, `claudeTerminal`) hat keinen Nutzer mehr außerhalb des Adapters von `AgentCli`.
   - Prüfung: review · Suche im Code · manual
-- [ ] Die gespeicherten `respawnFlags` der Antwort an Hintergrund-Sessions werden gegen den Katalog geprüft wie heute gegen die isolierte Menge.
+- [ ] Die gespeicherten `respawnFlags` der Antwort an Hintergrund-Sessions werden gegen den Katalog geprüft wie heute gegen die isolierte Menge; sobald es Abweichungen gibt (08), gegen den wirksamen Aufruf (Q14).
   - Prüfung: standard · Test: fremde Flags führen zu keiner Antwort · manual
 
 ## Comments

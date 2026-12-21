@@ -6,7 +6,7 @@
 
 **Blocked by:** 03, 04, 05, 06, 07
 
-**Status:** needs-triage — wartet auf die Arbeit an `claudeSafeMode` (Schlüssel in `SETTINGS`, ohne Ticket in diesem Zweig)
+**Status:** ready-for-agent — braucht den Schlüssel `claudeSafeMode` aus dem Merge von `feature/agenten-zugriff`
 
 ## Abnahmekriterien
 

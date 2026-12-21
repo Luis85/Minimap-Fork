@@ -6,13 +6,13 @@
 
 **Blocked by:** 08, 28
 
-**Status:** needs-triage
+**Status:** ready-for-agent
 
 ## Abnahmekriterien
 
 - [ ] Schema `profiles` in `cli-calls.json`, Valibot, Rückfall auf Vorgaben, `cli-calls.invalid` im Protokoll.
   - Prüfung: standard · Tests mit kaputter Datei · manual
-- [ ] Eine Abweichung, die in `read-only` Schreiben erlaubt (Schreibwerkzeug, `allow`, anderer Modus als Plan/`default`, Sandbox), oder einen vom Protokoll geprüften Wert ändert (Codex-RPC), ergibt `flag-locked`.
+- [ ] `read-only` ist nicht einstellbar (Q16): jede Abweichung darauf, auch eine, die in `read-only` Schreiben erlaubt (Schreibwerkzeug, `allow`, anderer Modus als Plan/`default`, Sandbox), ergibt `flag-locked`, ebenso eine Abweichung eines vom Protokoll geprüften Werts (Codex-RPC) oder des Werkzeugangebots von Ollama (nur lesend).
   - Prüfung: standard · Tests je Fall · manual
 - [ ] Eine Abweichung, die ein Profil lockert, trägt die Zeile mit der Folge; die Warnung bei `full` bleibt, gleich welche Abweichung.
   - Prüfung: standard · Test der Vorschau und der Texte · manual
