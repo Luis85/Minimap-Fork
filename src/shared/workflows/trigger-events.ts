@@ -24,6 +24,7 @@ import type { Trigger, WaitFor } from './triggers'
 interface Wake {
   readonly name: string
   readonly where: WhereData
+  readonly project?: string
 }
 
 const ENVIRONMENT_FIELD = 'environment'
@@ -81,14 +82,21 @@ export function wakesOf(trigger: Trigger | WaitFor, environment: string): Wake[]
     case 'event': {
       const own = trigger.where ?? {}
       const where = carriesEnvironment(trigger.event) && !(ENVIRONMENT_FIELD in own) ? { ...own, environment } : own
-      return [{ name: trigger.event, where }]
+      return [{ name: trigger.event, where, ...(trigger.event.startsWith('ext.') && { project: environment }) }]
     }
   }
 }
 
 /** Ob das Ereignis einen der Filter trifft. */
-export function wakes(event: Pick<CoreEvent, 'name' | 'payload'>, list: readonly Wake[]): boolean {
-  return list.some((wake) => wake.name === event.name && matchesWhere(event.payload, wake.where))
+export function wakes(event: Pick<CoreEvent, 'name' | 'payload' | 'origin'>, list: readonly Wake[]): boolean {
+  return list.some((wake) => {
+    if (wake.name !== event.name) return false
+    if (wake.project !== undefined) {
+      const origin = event.origin
+      if (origin?.version !== 1 || (origin.environment !== null && origin.environment !== wake.project)) return false
+    }
+    return matchesWhere(event.payload, wake.where)
+  })
 }
 
 /**

@@ -117,7 +117,7 @@ export interface RouteDependencies extends ImportSources, ProfileRoutes {
   /** Der Lader der Nutzer-Erweiterungen (erweiterungen/10), mit dem Entwicklermodus (erweiterungen/13). */
   userExtensions: Pick<
     UserExtensions,
-    'list' | 'trust' | 'revokeTrust' | 'keyOf' | 'manifestOf' | 'readyManifests' | 'development'
+    'list' | 'trust' | 'revokeTrust' | 'keyOf' | 'environmentOf' | 'manifestOf' | 'readyManifests' | 'development'
   >
   /** Die Aufsicht über den Erweiterungs-Host-Prozess und der Neustart der App (erweiterungen/12). */
   extensionHost: HostRoutes & Parameters<typeof routeExtensionHost>[1]
@@ -296,7 +296,7 @@ export function routeAll(router: AppRouter, parts: RouteDependencies, traces: Tr
   const lease: Terminals['withBackgroundLease'] = (id, work) => terminals.withBackgroundLease(id, work)
   const assistants = { provider: parts.assistantProvider, registry, files, dialog: system.dialog, scopeOf, lease }
   // Auslöser und Warteknoten der Workflows hören auf den Strom und lesen nach wie eine Verbindung (architecture/129).
-  const feed = parts.localEvents && { every: parts.localEvents.every, since }
+  const feed = parts.localEvents && { every: parts.localEvents.every, since, accepts: accepted }
   const runRoutes = routeWorkflowRuns(router, { ...parts, feed, interceptors })
   // Bibliothek und Einrichtung schreiben Skill-Ordner in einer Warteschlange je Projekt.
   const projectWrites = createSerially()

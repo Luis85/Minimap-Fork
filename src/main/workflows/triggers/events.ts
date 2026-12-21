@@ -31,7 +31,7 @@ export async function baseline(trigger: Trigger, source: TriggerSources, all: Wo
   return { stamp, completed, next, ...(cursor ? { cursor } : {}) }
 }
 
-type Occurrence = { key: string; lineage: string[] }
+type Occurrence = { key: string; lineage: string[]; signal?: CoreEvent }
 export type Update = { patch: Partial<Activation>; events: Occurrence[] }
 
 function completions(row: Activation, workflowId: string, all: WorkflowRun[]): Update | undefined {
@@ -109,7 +109,7 @@ function eventLineage(event: CoreEvent, all: WorkflowRun[], target: string): str
 /** Ein Ereignis für eine Aktivierung `kind: 'event'`: ein Start je passendem Ereignis, außer im Kreis. */
 function occurrence(row: Activation, event: CoreEvent, all: WorkflowRun[]): Occurrence[] {
   const lineage = eventLineage(event, all, row.id)
-  return lineage ? [{ key: event.id, lineage }] : []
+  return lineage ? [{ key: event.id, lineage, signal: event }] : []
 }
 
 /** Ob ein Ereignis eines Laufs (`run`) einen Lauf dieser Umgebung meint; andere Ereignisse ja. */
@@ -130,7 +130,7 @@ export async function observe(
   source: TriggerSources,
   all: WorkflowRun[]
 ): Promise<Update | undefined> {
-  if (!woken(row, event)) return undefined
+  if (source.accepts?.(event) === false || !woken(row, event)) return undefined
   const cursor = { cursor: event.id }
   if (row.trigger.kind === 'event') return { patch: cursor, events: occurrence(row, event, all) }
   const update = await compare(row, source, all)

@@ -31,7 +31,11 @@ type WaitSources = TriggerSources & { environment: string }
 /** Ob ein Ereignis nach dem Cursor `stamp` zum Warteknoten passt; ohne gültigen Cursor jedes passende. */
 function fits(sources: WaitSources, wait: WaitFor, stamp: string, event: CoreEvent) {
   const cursor = v.safeParse(eventIdSchema, stamp)
-  return after(event.id, cursor.success ? cursor.output : undefined) && wakes(event, wakesOf(wait, sources.environment))
+  return (
+    sources.accepts?.(event) !== false &&
+    after(event.id, cursor.success ? cursor.output : undefined) &&
+    wakes(event, wakesOf(wait, sources.environment))
+  )
 }
 
 /** Nachlesen für `kind: 'event'`: das erste passende Ereignis nach dem Cursor, höchstens eine Seite weit. */

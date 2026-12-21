@@ -190,9 +190,20 @@ export function createTriggers(parts: Parts) {
     const verdict = await parts.beforeRun?.(subject)
     if (!storage.read()?.entries.some((e) => e.nonce === reserved.nonce) || (parts.owns && !parts.owns(page)))
       return { reason: 'conflict' }
+    if (event.signal && parts.source.accepts?.(event.signal) === false) return
     const values = verdict?.values ?? fields
     const result = accept(
-      runs.start(definition, runId, values, undefined, plan, undefined, event, undefined, verdict?.gate),
+      runs.start(
+        definition,
+        runId,
+        values,
+        undefined,
+        plan,
+        undefined,
+        { key: event.key, lineage: event.lineage },
+        undefined,
+        verdict?.gate
+      ),
       page
     )
     return 'reason' in result ? pause(reserved) : undefined
