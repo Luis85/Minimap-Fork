@@ -90,3 +90,8 @@ export const TEXT_COPY_BYTES = 1024 * 1024
 export type SharedCopy =
   | { kind: Exclude<ProjectContentKind, 'image'>; path: string; text: string }
   | { kind: 'image'; path: string; url: string }
+  /** Freigegeben, aber nicht als Text in der Seite: größer als `TEXT_COPY_BYTES` oder nicht als UTF-8 lesbar. */
+  | { kind: Exclude<ProjectContentKind, 'image'>; path: string; unavailable: CopyUnavailable }
+
+/** Warum eine freigegebene Kopie nicht als Text in die Seite kommt; die Seite bekommt ihn als `reason`. */
+export type CopyUnavailable = 'too-large' | 'not-text'
