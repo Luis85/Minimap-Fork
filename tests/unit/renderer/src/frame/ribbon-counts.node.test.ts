@@ -13,9 +13,7 @@ const none: CountSources = {
   sessions: [],
   features: 0,
   runs: 0,
-  panes: 0,
-  prototypes: 0,
-  openNotes: 0
+  panes: 0
 }
 
 describe('Zählregel: was dich braucht (app-rahmen/69, Entscheidung 3)', () => {
@@ -112,13 +110,12 @@ describe('Zählregel: Wort je Bereich im ausgeklappten Ribbon (app-rahmen/69)', 
     expect(areaCounts(none).workflows).toBeUndefined()
   })
 
-  it('Workspace ohne laufende Sessions als Zahl, Studio „n offen“ oder die Zahl der Prototypen', () => {
-    const counts = areaCounts({ ...none, panes: 3, prototypes: 4 })
+  it('Workspace ohne laufende Sessions als Zahl; das Studio zählt im eigenen Teil (erweiterungen/36)', () => {
+    const counts = areaCounts({ ...none, panes: 3 })
     expect(counts.workspace).toEqual({ text: '3', spoken: false })
     // Die Zahl der Worktrees steht seit M15, 74 am Kopf ihrer Gruppe unter Arbeitsstände, nicht im Ribbon.
     expect(counts.workContexts).toBeUndefined()
-    expect(counts.studio).toEqual({ text: '4', spoken: false })
-    expect(areaCounts({ ...none, prototypes: 4, openNotes: 2 }).studio).toEqual({ text: '2 offen', spoken: true })
+    expect(counts.studio).toBeUndefined()
   })
 
   it('ohne geladene Daten und bei 0 steht kein Zähler, Dateien haben nie einen', () => {

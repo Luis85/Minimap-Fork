@@ -190,7 +190,6 @@ const coreAppMenuCommands = {
   'go-workflows': goArea('workflows', 'areas'),
   'go-workContexts': goArea('workContexts', 'areas'),
   'go-worktrees': goArea('worktrees', 'areas'),
-  'go-studio': goArea('studio', 'areas'),
   // Die Seite Einstellungen (app-rahmen/75, 84): Strg+, (macOS Cmd+,) als Konvention der Systeme, Ausnahme von
   // Entscheidung 16 (Plan einstellungen-neu, Entscheidung 7). Nur mit geöffnetem Ordner, nicht auf der Startseite. Das
   // Terminal lässt die Taste dem Menü (`menuPunctuationWithCtrl`).

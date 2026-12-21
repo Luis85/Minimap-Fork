@@ -24,9 +24,23 @@ export const designStudioPlugin = definePlugin({
   messages: { de: { studio: de }, en: { studio: en } },
   settings: {},
   menuCommands: {},
-  pages: {},
+  // Die Seite des Studios (design-studio/09): eine native View, die wissen will, ob sie verdeckt ist.
+  pages: { studio: { hidden: true } },
   // Das Studio meldet nichts, was andere ohne Frage wissen wollen.
   events: [],
   // Die Prüfspalte fragt den Prüftab über `visual-check` (Entscheidung 3).
-  capabilities: ['session-tools', 'visual-check']
+  capabilities: ['session-tools', 'visual-check'],
+  // Im Ribbon am Ende des Kerns, vor dem Systemmonitor (Folge in `corePlugins`); die Id ist gemerkt (`sidebarTabs`):
+  // nie umbenennen. „Gehe zu“ zeigt Seite und Liste; das „+“ öffnet das Menü der Liste (`StudioPanel.vue`).
+  ribbonAreas: {
+    studio: {
+      title: (m) => m.studio.area,
+      icon: 'studio',
+      searchIcon: 'code',
+      overview: true,
+      page: 'studio',
+      focus: true,
+      add: { title: (m) => m.studio.add }
+    }
+  }
 })

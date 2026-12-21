@@ -6,7 +6,10 @@
  */
 
 /** Die Ribbon-Bereiche des Kerns in der Reihenfolge des Ribbons. */
-export const CORE_RIBBON_AREAS = ['workspace', 'features', 'workflows', 'explorer', 'workContexts', 'studio'] as const
+export const CORE_RIBBON_AREAS = ['workspace', 'features', 'workflows', 'explorer', 'workContexts'] as const
 
-/** Die Ribbon-Bereiche der Kern-Erweiterungen (Inbox, Systemmonitor), vor die ein Nutzer-Bereich stehen darf. */
-export const CORE_PLUGIN_RIBBON_AREAS = ['inbox', 'monitor'] as const
+/**
+ * Die Ribbon-Bereiche der Kern-Erweiterungen (Inbox, Design-Studio, Systemmonitor), vor die ein Nutzer-Bereich stehen
+ * darf. Das Studio war bis erweiterungen/36 ein Bereich des Kerns; ein Nutzer-Bereich darf weiter davor stehen.
+ */
+export const CORE_PLUGIN_RIBBON_AREAS = ['inbox', 'studio', 'monitor'] as const

@@ -109,7 +109,7 @@ interface RibbonAreaInfo {
 }
 
 /** Bereiche des Kerns mit Übersichtsseite: alle außer Dateien. */
-const WITH_OVERVIEW: ReadonlySet<string> = new Set(['workspace', 'features', 'workflows', 'workContexts', 'studio'])
+const WITH_OVERVIEW: ReadonlySet<string> = new Set(['workspace', 'features', 'workflows', 'workContexts'])
 
 /** Ein Bereich des Kerns; die übrigen bringt eine Erweiterung mit (`pluginRibbonArea`). */
 export const isCoreRibbonArea = (id: string): id is CoreRibbonArea =>

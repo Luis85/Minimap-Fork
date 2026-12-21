@@ -59,7 +59,7 @@ export const listProbe = definePlugin({
       icon: 'list',
       overview: false,
       focus: true,
-      before: 'studio'
+      before: 'workContexts'
     }
   }
 })

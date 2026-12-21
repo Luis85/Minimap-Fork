@@ -37,12 +37,12 @@ describe('Haupt-Teil der Worktrees (erweiterungen/08)', () => {
   it('steht in der Liste der Haupt-Teile, an der Stelle der Daten', () => {
     expect(orderedMainPlugins.map(({ plugin }) => plugin.id)).toEqual([
       'git',
+      'design-studio',
       'system-monitor',
       'inbox',
       'canvas',
       'worktrees',
-      'extension-development',
-      'design-studio'
+      'extension-development'
     ])
   })
 

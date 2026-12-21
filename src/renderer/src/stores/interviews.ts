@@ -8,6 +8,9 @@ import { mergeNotes, begin, emptyState, receive, respond } from '../studio/inter
 import { useSidebarStore } from './sidebar'
 import { useDrawerStore } from './drawer'
 import { useEnvironmentStore } from './environment'
+import { pluginPageRuns } from '../frame/pages'
+import { STUDIO_PAGE } from '../frame/studio-layout'
+import { usePluginRegisterStore } from './plugin-register'
 import { useViewStore } from './view'
 
 function failed(): InterviewFailure {
@@ -22,6 +25,9 @@ export const useInterviewsStore = defineStore('interviews', () => {
   const current = computed(() => state.value.interviews.find((item) => item.id === selected.value))
   const actor = ref<InterviewActor>('alex')
   const visible = ref(false)
+  const register = usePluginRegisterStore()
+  /** Läuft das Studio, dessen Seite das Interview zeigt (erweiterungen/36)? Sonst fehlen die Knöpfe „Interview“. */
+  const available = computed(() => pluginPageRuns(STUDIO_PAGE, register.running))
   const loaded = ref(false)
   const busy = ref('')
   const first = ref('')
@@ -69,12 +75,12 @@ export const useInterviewsStore = defineStore('interviews', () => {
   }
   async function open(id = '') {
     const ticket = generation
-    if (!(await useViewStore().navigate([{ type: 'park' }, { type: 'page', kind: 'studio' }])) || ticket !== generation)
-      return
+    // Seite und Bereich gehören dem Studio (erweiterungen/36): nur beim Namen; läuft es nicht, öffnet nichts.
+    if (!(await useViewStore().navigatePluginPage(STUDIO_PAGE)) || ticket !== generation) return
     if (!path.value) return
     const sidebar = useSidebarStore()
     const drawer = useDrawerStore()
-    sidebar.setArea(path.value, 'studio')
+    sidebar.setArea(path.value, STUDIO_PAGE)
     if (drawer.narrow) drawer.close()
     else if (sidebar.collapsed) sidebar.setCollapsed(false)
     visible.value = true
@@ -155,6 +161,7 @@ export const useInterviewsStore = defineStore('interviews', () => {
     else await persist()
   }
   return {
+    available,
     visible,
     state,
     first,

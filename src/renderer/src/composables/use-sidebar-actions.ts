@@ -103,12 +103,6 @@ export function useSidebarActions() {
       drag.closePicker()
       return mainView.navigate([{ type: 'park' }, create ? { type: 'workflows', create: true } : { type: 'workflows' }])
     },
-    /** Die Seite des Studios, etwa über „Gehe zu → Studio“ (app-rahmen/64). */
-    async studio(): Promise<boolean> {
-      drawer.close()
-      drag.closePicker()
-      return mainView.navigate([{ type: 'park' }, { type: 'page', kind: 'studio' }])
-    },
     /**
      * Die Seite „Einstellungen“ aus dem Ribbon und „Gehe zu“ (app-rahmen/65, 84). Mit `target` zeigt sie diesen
      * Abschnitt; alte Gruppen-IDs der Aufrufer bilden auf Abschnitte ab (`sectionFor`). `filter` (Strg+, bzw. Cmd+,)
@@ -268,11 +262,10 @@ export function useSidebarActions() {
       return true
     },
     workflows: () => actions.workflows(),
-    workContexts: () => actions.openWorkContext(),
-    studio: () => actions.studio()
+    workContexts: () => actions.openWorkContext()
   }
 
-  /** Die Übersicht eines Bereichs einer Erweiterung: ihre Seite, wie Studio (etwa die Inbox). */
+  /** Die Übersicht eines Bereichs einer Erweiterung: ihre Seite (etwa die Inbox oder das Studio). */
   async function pluginOverview(area: string): Promise<boolean> {
     // Bei einer Nutzer-Erweiterung `<id>.<seite>` (erweiterungen/29); `MainPages.vue` zeigt sie als ihre Seite.
     const page = pluginRibbonArea(area, register.userAreas)?.page

@@ -13,6 +13,8 @@ export const studio = {
   designSystems,
   /** Name der Kern-Erweiterung in der Liste der Erweiterungen (erweiterungen/36). */
   title: 'Design-Studio',
+  /** Name des Ribbon-Bereichs, seiner Kopfzeile und unter „Gehe zu“ (erweiterungen/36). */
+  area: 'Studio',
   heading: 'Prototypen',
   add: 'Prototyp hinzufügen',
   empty: 'Keine Prototypen',

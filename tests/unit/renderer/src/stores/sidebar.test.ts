@@ -184,6 +184,18 @@ describe('Breite der Seitenleiste im Speicher der Oberfläche (session-baum-seit
       value: { '/projekte/a': 'workspace', '/projekte/b': 'inbox' }
     })
   })
+  it('setArea nimmt einen Namen: ein Bereich einer Erweiterung, die nicht läuft, oder ein unbekannter ändert nichts (erweiterungen/36)', async () => {
+    stored({})
+    const sidebar = useSidebarStore()
+    follow(sidebar)
+    await vi.advanceTimersByTimeAsync(0)
+    expect(sidebar.setArea('/projekte/a', 'studio')).toBe(true)
+    expect(sidebar.areaOf('/projekte/a')).toBe('studio')
+    useSettingsStore().set('pluginSwitches', { 'design-studio': 'off' })
+    expect(sidebar.setArea('/projekte/b', 'studio')).toBe(false)
+    expect(sidebar.setArea('/projekte/b', 'gibt-es-nicht')).toBe(false)
+    expect(sidebar.areaOf('/projekte/b')).toBe('workspace')
+  })
   it('Arbeitsstände merken sich je Ordner: Ein Projekt wählt den Bereich, ein anderes behält seinen (M15, 53, D50)', async () => {
     stored({ sidebarTabs: { '/projekte/a': 'worktrees', '/projekte/b': 'studio' } })
     const sidebar = useSidebarStore()

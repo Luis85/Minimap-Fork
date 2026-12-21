@@ -15,12 +15,13 @@ import { worktreesPlugin } from './worktrees'
 
 export const corePlugins = checkedPlugins([
   gitPlugin,
+  // Vor dem Systemmonitor: Beide Bereiche stehen ohne `before` am Ende des Ribbons, das Studio wie früher zuerst.
+  designStudioPlugin,
   systemMonitorPlugin,
   inboxPlugin,
   canvasPlugin,
   worktreesPlugin,
-  extensionDevelopmentPlugin,
-  designStudioPlugin
+  extensionDevelopmentPlugin
 ] as const satisfies readonly Plugin[])
 
 export type CorePlugins = typeof corePlugins

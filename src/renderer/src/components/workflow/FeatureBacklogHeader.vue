@@ -75,7 +75,13 @@ function newEpic(): void {
         >
           <AppIcon name="layers" /> {{ t.workflow.features.workPackage.open }}
         </button>
-        <button type="button" class="button quiet" data-ideate-backlog @click="interviews.open()">
+        <button
+          v-if="interviews.available"
+          type="button"
+          class="button quiet"
+          data-ideate-backlog
+          @click="interviews.open()"
+        >
           <AppIcon name="chat" />{{ t.studioAssistants.interview.open }}
         </button>
         <!-- Die Kosten des Ordners (kosten/06): eigene Seite, die Feature-Liste selbst zeigt keine Beträge. -->

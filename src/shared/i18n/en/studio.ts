@@ -5,6 +5,7 @@ import type { StudioMessages } from '../de/studio'
 export const studio: StudioMessages = {
   designSystems,
   title: 'Design Studio',
+  area: 'Studio',
   heading: 'Prototypes',
   add: 'Add prototype',
   empty: 'No prototypes',

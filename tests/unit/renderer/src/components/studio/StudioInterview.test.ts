@@ -211,7 +211,7 @@ it('wechselt erst nach erfolgreicher Navigation ins Studio und lässt die schmal
   const drawer = useDrawerStore()
   drawer.narrow = true
   const before = sidebar.areaOf('/a')
-  const navigate = vi.spyOn(useViewStore(), 'navigate').mockResolvedValueOnce(false).mockResolvedValue(true)
+  const navigate = vi.spyOn(useViewStore(), 'navigatePluginPage').mockResolvedValueOnce(false).mockResolvedValue(true)
   await interviews.open()
   expect(sidebar.areaOf('/a')).toBe(before)
   expect(interviews.visible).toBe(false)

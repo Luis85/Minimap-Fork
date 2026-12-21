@@ -48,7 +48,7 @@ describe('Bereiche von Nutzer-Erweiterungen im Rahmen (erweiterungen/29)', () =>
     })
     expect(areaName(areas(), 'notiz-stapel.liste', users)).toBe('Notizen')
     expect(areaLabel(areas(), 'notiz-stapel.stapel', users)).toEqual({ text: 'Stack', lang: 'en' })
-    expect(areaLabel(areas(), 'studio', users)).toEqual({ text: areas().studio })
+    expect(areaLabel(areas(), 'studio', users)).toEqual({ text: m().studio.area })
     expect(headingLink('notiz-stapel.liste', { kind: 'notiz-stapel.uebersicht' } as never, users)).toEqual({
       current: true,
       back: false
@@ -77,7 +77,7 @@ describe('Bereiche von Nutzer-Erweiterungen im Rahmen (erweiterungen/29)', () =>
     }
     expect(attentionTotal(loaded)).toBe(2)
     expect(ribbonBadges(loaded)).toEqual({ 'notiz-stapel.liste': 2 })
-    const counts = areaCounts({ ...loaded, features: 0, runs: 0, panes: 0, prototypes: 0, openNotes: 0 })
+    const counts = areaCounts({ ...loaded, features: 0, runs: 0, panes: 0 })
     expect(counts['notiz-stapel.stapel']).toEqual({ text: 'Stack', spoken: true, lang: 'en' })
   })
 
