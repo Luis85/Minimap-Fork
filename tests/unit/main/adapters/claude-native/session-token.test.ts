@@ -46,7 +46,8 @@ it('ein Turn nennt der Plattform seine Session, Prüfungen und Anmeldung nennen 
   const start = v.parse(nativeStart, { sessionId, runId: 'eins', config, prompt: 'Hallo', references: [] })
   expect(await provider.start(start)).toEqual({ value: true })
   // Der zweite Turn nimmt die Session wieder auf (`--resume`) und nennt dieselbe.
-  await vi.waitFor(async () => expect(await provider.start({ ...start, runId: 'zwei' })).toEqual({ value: true }))
+  const second = v.parse(nativeStart, { ...start, runId: 'zwei' })
+  await vi.waitFor(async () => expect(await provider.start(second)).toEqual({ value: true }))
   const isTurn = (args: readonly string[]) => args.includes('--session-id') || args.includes('--resume')
   const turns = print.mock.calls.filter(([args]) => isTurn(args))
   const others = print.mock.calls.filter(([args]) => !isTurn(args))
