@@ -36,6 +36,8 @@ export function createAppStudio(
 
 /** Die Teile des Design Studios, die die Hülle beisteuert (design-studio/09, 10, 14, 24). */
 export interface StudioAppParts {
+  /** Nur die Lesesicht für den lokalen Studio-Zusammenbau. */
+  runtimeInventory?: (read: ReturnType<typeof import('../studio').createRuntimeInventory>['read']) => void
   /** Die Gastseiten des Studios (Port `BrowserHost`, design-studio/09 und 10). */
   browserHost(log: Pick<Logger, 'error'>, consoleLine?: (tabId: string, line: string) => void): BrowserHost
   /** Die Aufnahmen des Studios in den lokalen App-Daten (Port `CaptureStore`, design-studio/14). */

@@ -1,4 +1,5 @@
 /** Einstieg von src/main/studio: nur, was andere Ordner brauchen (architecture/108). */
+export { createRuntimeInventory } from './runtime-inventory'
 export { createStudioAssignments } from './assignments'
 export { prototypeEntry, readStudio } from './read'
 export { createStudioWatch } from './watch'

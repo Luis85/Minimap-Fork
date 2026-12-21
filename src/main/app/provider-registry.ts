@@ -192,6 +192,7 @@ export function composeProviders(
 
 /** Verbindet die bisherige Claude-Prüfung mit der anbieteragnostischen Startprüfung (gemini-integration/02). */
 export function composeStartupStatus(parts: {
+  checked?: (status: import('../../shared/agent-provider').ProvidersCheckStatus) => void
   platform: HostPlatform
   cli: ClaudeCli
   log: Logger
@@ -217,6 +218,7 @@ export function composeStartupStatus(parts: {
     checkClaude: () => claudeStatus.recheck(),
     changed: (status) => {
       anyProviderReady = status.anyReady
+      parts.checked?.(status)
       updateReady()
       broadcast(appContract.providersStatusChanged, status)
     },

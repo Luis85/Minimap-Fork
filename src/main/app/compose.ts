@@ -46,6 +46,7 @@ import { fromAppWindow, type AppIpcEvent } from '../ipc/sender'
 import { messageFailedNotice } from '../page/window-notice'
 import type { WindowConnection } from '../ports/connection'
 import { createAppStudio } from './studio-parts'
+import { createRuntimeInventory } from '../studio'
 import { createConnectionScopes } from '../page/connection-scope'
 import { createEvents } from '../page/event-sink'
 import { createImageResources } from '../page/image-resources'
@@ -104,12 +105,22 @@ function build(parts: AppParts, shell: AppShell<AppIpcEvent>, failure: StartFail
   // Das Journal (erweiterungen/15) ist ein weiterer Ausgang des Sinks; es schreibt unter `userData/events`.
   const eventJournal = own(parts.eventJournal(appFiles.file('events'), log.error))
   const { events, ownEvents, liveEvents, localEvents } = createEvents(scopeOf, log.error, eventJournal)
+  const runtimes = own(
+    createRuntimeInventory(
+      localEvents,
+      providers.targets('all').map((t) => t.instanceId),
+      !!parts.extensionHost
+    )
+  )
+  parts.runtimeInventory?.(runtimes.read)
   // Sessions und Fenster entstehen weiter unten; die Quellen fragen sie erst beim Öffnen (design-studio/11).
   const later = () => ({ sessions, registry })
   const studio = createAppStudio({ own, parts, appFiles, files, watcher, log, appData, scopeOf, platform, cli }, later)
   const { browser, studioTool, guests } = studio
   // Die Terminals und der Zugang zu den Sessions: ein Zustand für alle Fenster (sessions/48).
   const terminals = createTerminals({
+    runtime: runtimes.terminal,
+    runtimeEnvironment: (owner) => registry.environmentOf(owner)?.path,
     ownership,
     attachSession: attach,
     pty,
@@ -254,7 +265,7 @@ function build(parts: AppParts, shell: AppShell<AppIpcEvent>, failure: StartFail
   )
 
   // Anbieter werden im Hintergrund geprüft; kein Fenster wartet darauf (app-rahmen/32, gemini-integration/02).
-  const startupStatus = composeStartupStatus({ platform, cli, log, providers, broadcast })
+  const startupStatus = composeStartupStatus({ platform, cli, log, providers, broadcast, checked: runtimes.checked })
   const { claudeReady, claudeStatus, providersStatus } = startupStatus
 
   if (headless && local) {
@@ -283,7 +294,7 @@ function build(parts: AppParts, shell: AppShell<AppIpcEvent>, failure: StartFail
     appData
   }
   const hostOptions = { platform, language, parts: parts.extensionHost, quit: () => quitting, mcpEndpoint, registry }
-  const hostProcess = own(extensionHostParts({ ...needs, ...hostOptions }))
+  const hostProcess = own(extensionHostParts({ ...needs, ...hostOptions, runtime: runtimes.host }))
 
   /** Das Menü der App; es entsteht erst nach den Routen, darum fragt `app.runCommand` es erst beim Aufruf. */
   let appMenu: AppCommands | undefined

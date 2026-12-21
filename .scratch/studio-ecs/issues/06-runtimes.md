@@ -1,3 +1,7 @@
+---
+stage: build
+---
+
 # 06: Laufzeiten erfassen und abgleichen
 
 **What to build:** Ein Inventar ordnet Anbieter, Ausführungen und Host-Prozesse ihren Eigentümern zu. Die Laufzeit meldet Start, Ende und Geltungsbereich mit stabiler Instanzkennung.

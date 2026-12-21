@@ -30,6 +30,18 @@ function startFailure(stdout: { mock: { calls: unknown[][] } }): unknown {
 }
 
 describe('compose', () => {
+  it('öffnet dem Studio nur die Lesesicht dieses Starts und räumt sie beim Beenden auf', () => {
+    const { shell } = fakeShell()
+    const observe = vi.fn<NonNullable<import('@src/main/app/app-parts').AppParts['runtimeInventory']>>()
+    const app = compose({ ...parts(), runtimeInventory: observe }, shell)
+    const read = observe.mock.calls[0]?.[0]
+    expect(read?.().providers).toContainEqual({ id: 'fake', availability: 'registered' })
+    expect(read?.().providers).toContainEqual({ id: 'codex', availability: 'unavailable' })
+    expect(read?.().instances).toEqual([])
+    app.dispose()
+    expect(read?.().providers).toEqual([])
+  })
+
   it('fragt Kontingente nach den Einstellungen ohne Chat ab und lässt den Fensterstart weiterlaufen', async () => {
     const { shell } = fakeShell()
     const read = vi.fn(async () => [])
