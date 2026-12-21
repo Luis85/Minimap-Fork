@@ -40,7 +40,10 @@ import ReportPick from './ReportPick.vue'
 import ReportTable from './ReportTable.vue'
 import ReportTicket from './ReportTicket.vue'
 
-const props = defineProps<{ item: FrameItem; locked?: boolean }>()
+// `QuickBlock` reicht `locked` an jeden Baustein; ein Bericht hat keine Antwort, darum gilt es hier nicht und soll nicht
+// als Attribut am Wurzelelement landen.
+defineOptions({ inheritAttrs: false })
+const props = defineProps<{ item: FrameItem }>()
 
 const messages = useMessages()
 const t = computed(() => messages.value.interactions.report)
