@@ -48,7 +48,7 @@ async function switchTab(tab: (typeof tabs)[number]) {
   <p v-if="store.inspecting" role="status">{{ m.loading }}</p>
   <p v-if="store.inspectionProblem" class="pr-warning" role="alert">{{ m.errors[store.inspectionProblem] }}</p>
   <PrOverview v-if="store.tab === 'overview'" :pr="pr" />
-  <PrDevelopment v-else-if="store.tab === 'development'" :pr="pr" />
+  <PrDevelopment v-else-if="store.tab === 'development'" :pr="pr" @prepare="prepare" />
   <PrChanges v-else-if="store.tab === 'changes'" />
   <section v-else ref="focusReview" tabindex="-1">
     <PrSessionHistory v-if="store.tab === 'history'" :pr="pr" />

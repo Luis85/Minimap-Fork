@@ -1,17 +1,20 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
+import { prDefaults, prModes as modes, type PrOptions } from '../../../../shared/autopilot/pr-options'
 import type { PrPreview, PrBatch } from '../../../../shared/autopilot/pull-request'
 import { useMessages } from '../../composables/use-i18n'
-const props = defineProps<{ plan: Extract<PrPreview, { binding: unknown }>; busy: boolean }>()
+const props = defineProps<{ plan: Extract<PrPreview, { binding: unknown }>; busy: boolean; options?: PrOptions }>()
 const emit = defineEmits<{ start: [batch: PrBatch] }>()
 const t = useMessages()
 const m = computed(() => t.value.autopilot.pr)
-const modes = ['manual', 'assisted', 'automatic', 'review'] as const
-const mode = ref<(typeof modes)[number]>('assisted')
-
-const parallel = ref(Math.max(1, props.plan.free))
-const minutes = ref(15)
-const validBudget = computed(() => Number.isInteger(minutes.value) && minutes.value >= 1 && minutes.value <= 120)
+const defaults = props.options ?? prDefaults
+const mode = ref(defaults.mode)
+const maximum = Math.min(defaults.parallel, props.plan.free)
+const parallel = ref(Math.max(1, maximum))
+const minutes = ref(defaults.startMinutes)
+const validBudget = computed(
+  () => Number.isInteger(minutes.value) && minutes.value >= 1 && minutes.value <= defaults.startMinutes
+)
 
 const selected = ref<string[]>([])
 const limit = computed(() => Math.min(mode.value === 'manual' ? 1 : parallel.value, props.plan.free))
@@ -54,8 +57,8 @@ function start() {
 <template>
   <p>{{ plan.binding.branch }} · {{ plan.binding.head.slice(0, 8) }} · {{ m.free }} {{ plan.free }}</p>
   <label
-    >{{ m.mode }}
-    <select v-model="mode" :disabled="busy">
+    >{{ m.mode }} <span v-if="options">{{ m[mode] }}</span
+    ><select v-else v-model="mode" :disabled="busy">
       <option v-for="name in modes" :key="name" :value="name">{{ m[name] }}</option>
     </select></label
   >
@@ -63,11 +66,12 @@ function start() {
     <label v-if="mode !== 'manual'"
       >{{ m.parallel }}
       <select :disabled="busy" v-model="parallel">
-        <option v-for="n in plan.free" :key="n" :value="n">{{ n }}</option>
+        <option v-for="n in maximum" :key="n" :value="n">{{ n }}</option>
       </select></label
     >
     <label
-      >{{ m.startMinutes }} <input type="number" min="1" max="120" v-model.number="minutes" :disabled="busy"
+      >{{ m.startMinutes }}
+      <input type="number" min="1" :max="defaults.startMinutes" v-model.number="minutes" :disabled="busy"
     /></label>
   </div>
   <p v-if="!plan.free">{{ m.capacity }}</p>

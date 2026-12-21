@@ -9,6 +9,31 @@ import type { StartCause } from '../../autopilot/unattended-start'
 export const autopilot = {
   name: 'Autopilot',
   pr: {
+    settings: 'PR-Schritte und Grenzen',
+    project: 'Projekt',
+    context: 'Arbeitsstand',
+    pr: 'Pull Request',
+    scope: 'Gültig für',
+    save: 'Speichern',
+    reset: 'Vorgabe übernehmen',
+    draft: 'Lokalen Draft prüfen',
+    description: 'Beschreibung ergänzen',
+    request: 'Prüfanfrage entwerfen',
+    agentReview: 'Unabhängiges Agenten-Review',
+    prepare: 'Auftrag im Composer vorbereiten',
+    instructions: {
+      draft:
+        'Prüfe den vorhandenen lokalen Draft auf Titel, Basis und Umfang. Bestehende PRs wiederverwenden, keinen weiteren Draft erzeugen.',
+      description:
+        'Entwirf eine Ergänzung der PR-Beschreibung aus den zugeordneten Tickets. Behalte manuelle Inhalte vollständig bei.',
+      request: 'Formuliere eine Prüfanfrage mit Ziel, Prüfwegen und offenen Punkten. Gib sie nur als Entwurf aus.',
+      agentReview:
+        'Prüfe die Änderungen unabhängig anhand der Anforderungen. Benenne Abweichungen und Nachweise je Ticket. Ändere keine Dateien.',
+      review: 'Prüfe den Stand gegen die Definition of Done und liste die fehlenden Nachweise für den Review.',
+      private: 'Nur lokal auswerten. Kein Push, keine Veröffentlichung, keine Freigabe und kein Merge.'
+    },
+    saved: 'PR-Einstellungen gespeichert',
+    inherited: 'Geerbt',
     headless: 'Autopilot ohne Fenster aktiv',
     reviewLimit: 'Prüflimit erreicht',
     expired: 'Startfenster abgelaufen',
