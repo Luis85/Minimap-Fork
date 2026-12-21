@@ -275,13 +275,18 @@ async function newWorktree(
   const form = await worktrees.form(environmentPath, { ticket: entry, feature: ticket.feature })
   if (form.unavailable || !form.names || form.base === undefined) return early('worktree-unavailable')
   if (!permitted(form.names.path)) return denied()
-  const created = await worktrees.create(environmentPath, {
-    kind: 'new',
-    base: form.base,
-    ticket: entry,
-    feature: ticket.feature,
-    short: form.short
-  })
+  const created = await worktrees.create(
+    environmentPath,
+    {
+      kind: 'new',
+      base: form.base,
+      ticket: entry,
+      feature: ticket.feature,
+      short: form.short
+    },
+    undefined,
+    'autopilot'
+  )
   // Den Grund von Git nennt die Oberfläche als Wort (Q78); eine Ausgabe gibt es nicht. Halb angelegt
   // (`incomplete`, worktree-management/17) hat kein eigenes Wort: Der Lauf scheitert ohne Grund von Git.
   if ('reason' in created)

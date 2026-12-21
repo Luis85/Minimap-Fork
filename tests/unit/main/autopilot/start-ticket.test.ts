@@ -40,13 +40,18 @@ describe('Start ohne Klick (always-on-agents/03)', () => {
     expect(capture).toHaveBeenCalledBefore(create)
     expect(deps.board.assignments.read(environment, TICKET)?.criteria).toEqual(['a'])
     expect(form).toHaveBeenCalledWith(environment, { ticket: TICKET, feature: 'board' })
-    expect(create).toHaveBeenCalledExactlyOnceWith(environment, {
-      kind: 'new',
-      base: 'main',
-      ticket: TICKET,
-      feature: 'board',
-      short: '7f3a'
-    })
+    expect(create).toHaveBeenCalledExactlyOnceWith(
+      environment,
+      {
+        kind: 'new',
+        base: 'main',
+        ticket: TICKET,
+        feature: 'board',
+        short: '7f3a'
+      },
+      undefined,
+      'autopilot'
+    )
     expect(prepare).toHaveBeenCalledOnce()
     expect(prepare.mock.calls[0]![1]).toBe(worktree)
     // Erst der Worktree, dann die Vorbereitung, dann claude.

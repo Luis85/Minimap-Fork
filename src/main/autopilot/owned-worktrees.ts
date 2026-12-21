@@ -11,6 +11,7 @@ export function ownedWorktrees(
   platform: PathPlatform
 ) {
   return worktrees.filter((tree) => {
+    if (!tree.branch || tree.automaticBranch !== tree.branch) return false
     const run = runs.findLast((item) => item.worktree && !item.reason && sameFolder(item.worktree, tree.path, platform))
     if (!run || run.cleanedAt !== undefined || run.start < tree.since - 60000) return false
     const ticket = ticketLocation(run.ticket)

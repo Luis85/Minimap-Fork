@@ -183,7 +183,13 @@ export async function cleanUpWorktree(
   const { main, entry } = found
   const { cli } = sources
   const own = memory.isOwn(environmentPath, entry.path)
-  if (automatic && (!own || automatic.branch !== entry.branch || automatic.head !== entry.head))
+  if (
+    automatic &&
+    (!own ||
+      automatic.branch !== entry.branch ||
+      automatic.head !== entry.head ||
+      memory.recall(environmentPath, entry.path, entry.branch).automaticBranch !== entry.branch)
+  )
     return { ok: false, reason: 'changed' }
   const state = await freshState(environmentPath, found, sources, memory)
   const merged = await mergedIntoMain(environmentPath, entry.branch, main, cli)

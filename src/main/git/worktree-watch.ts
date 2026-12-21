@@ -162,6 +162,7 @@ async function readWorktrees(
     const feature = await featureCommits(entry, { owner, folder, base }, commits)
     if (feature) committed[entry.path] = feature
     const view: WorktreeView = { path: entry.path, branch: entry.branch, base, owner, state, since: since[at]! }
+    if (known.automaticBranch) view.automaticBranch = known.automaticBranch
     return withExtras(view, {
       behind: await behindOf(entry, base, state, inputs),
       main: list.main,
@@ -435,9 +436,10 @@ export function createWorktrees({ appData, rootsChanged, ...parts }: WorktreesPa
   async function create(
     environmentPath: string,
     request: Extract<WorktreeRequest, { kind: 'new' }>,
-    signal?: AbortSignal
+    signal?: AbortSignal,
+    origin?: 'autopilot'
   ): Promise<NewWorktreeResult> {
-    const added = await createWorktree(environmentPath, request, sources, memory, signal)
+    const added = await createWorktree(environmentPath, request, sources, memory, signal, origin)
     noteCreated(environmentPath, added)
     // Abgebrochen (worktree-management/19): Ein halber Worktree geht gleich wieder.
     const created = signal?.aborted ? await discardCancelled(environmentPath, added) : added

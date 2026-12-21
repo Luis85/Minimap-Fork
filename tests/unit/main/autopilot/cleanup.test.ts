@@ -8,10 +8,12 @@ it('räumt nur eigene gemergte Worktrees ohne Session auf und merkt die Entfernu
   const {
     deps: { runs }
   } = world()
-  const trees = ['01', '02', '03', '04', '05'].map(worktreeOf)
+  const trees = ['01', '02', '03', '04', '05', '06', '07'].map(worktreeOf)
+  for (const tree of trees.slice(0, 4)) tree.automaticBranch = tree.branch!
+  trees[6].automaticBranch = 'minimap/f/07-original'
   for (const tree of trees.slice(1)) tree.state = { kind: 'merged', squash: true }
   runs.update(ENV, () =>
-    trees.slice(0, 4).map((tree, i) => ({
+    trees.map((tree, i) => ({
       start: 1,
       end: 3,
       ticket: path('0' + (i + 1)),

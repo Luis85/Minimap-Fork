@@ -18,6 +18,9 @@ it('spult nur saubere eigene Worktrees auf den passenden Remote-Branch vor', asy
   await git('-C', '../peer', ...commit)
   await git('fetch', 'team')
   const advance = () => advanceOwned(cli, 'team', [tree], [], 'posix')
+  await advance()
+  expect(await head()).toEqual(before)
+  tree.automaticBranch = branch
   await writeFile(tree.path + '/ungespeichert', 'Text')
   expect((await advance()).get(tree.path)).toBe('dirty')
   expect(await head()).toEqual(before)

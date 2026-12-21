@@ -84,7 +84,8 @@ export interface NewSessionDependencies extends ManualWriter {
     create(
       environmentPath: string,
       request: Extract<WorktreeRequest, { kind: 'new' }>,
-      signal?: AbortSignal
+      signal?: AbortSignal,
+      origin?: 'autopilot'
     ): Promise<{ path: string; branch: string; base: string; ticket?: TicketCopy } | NewWorktreeFailure>
     /**
      * Bereitet einen Worktree vor (worktree-management/06): Dateien nach

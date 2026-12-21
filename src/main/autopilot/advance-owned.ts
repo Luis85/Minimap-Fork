@@ -18,7 +18,7 @@ export async function advanceOwned(
   if (!sessions) return issues
   for (const tree of trees) {
     const { path, branch } = tree
-    if (!branch || tree.lockedByOther || tree.state?.kind === 'missing') continue
+    if (!branch || tree.automaticBranch !== branch || tree.lockedByOther || tree.state?.kind === 'missing') continue
     if (sessions.some((s) => s.worktree && sameFolder(s.worktree, path, platform) && isLiveSession(s))) continue
     const checked = await git.currentBranch(path)
     if ('reason' in checked || checked.exitCode !== 0 || checked.stdout.trim() !== branch) continue

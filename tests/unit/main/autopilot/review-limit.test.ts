@@ -12,10 +12,9 @@ it.each([undefined, 0, 1])('zählt nur eigene ungemergte Prüfungen bei Grenze %
   const ids = ['01', '02', '03', '04', '05', '06']
   w.board.tickets = [...ids.map((id) => ticket(id, { stage: 'verify' })), ticket('07')]
   w.worktrees.push(...ids.map(worktreeOf))
+  for (const tree of w.worktrees.slice(0, 5)) tree.automaticBranch = tree.branch!
   w.deps.runs.update(ENV, () =>
-    ids
-      .slice(0, 5)
-      .map((id) => ({ ticket: path(id), worktree: worktreeOf(id).path, start: 10, result: 'running' as const }))
+    ids.map((id) => ({ ticket: path(id), worktree: worktreeOf(id).path, start: 10, result: 'running' as const }))
   )
   w.configure({ on: true, reviewLimit })
   w.open()
