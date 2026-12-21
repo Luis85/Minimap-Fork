@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, nextTick, onBeforeUnmount, onMounted, useTemplateRef } from 'vue'
+import { computed, nextTick, onBeforeUnmount, onMounted, useTemplateRef, watch } from 'vue'
 import type { InboxGrant } from '../../../../shared/agent-inbox/access'
 import { inboxProfileId } from '../../../../shared/agent-inbox/profile-edit'
 import { agentProfileDir, agentProfileFile } from '../../../../shared/agent-profiles/files'
@@ -13,6 +13,7 @@ import { useInboxViewStore } from '../../stores/inbox-view'
 import { useWorkflowTemplatesStore } from '../../stores/workflow-templates'
 import AppIcon from '../ui/AppIcon.vue'
 import ModalDialog from '../ui/ModalDialog.vue'
+import FullConfirmation from '../sessions/FullConfirmation.vue'
 import InboxProfileFields from './InboxProfileFields.vue'
 import InboxProfileList from './InboxProfileList.vue'
 import InboxProfilePreset from './InboxProfilePreset.vue'
@@ -44,7 +45,14 @@ const editor = useInboxProfileEditor(
   }
 )
 const { requested, dialog, busy, error, fields, prep, preset, mark, preview, review, canContinue, id } = editor
-const { cancel, newProfile, editProfile, save } = editor
+const { cancel, newProfile, editProfile, save, fullPending, confirmFull } = editor
+// Die Bestätigung von `full` steht an Stelle der Knöpfe und bekommt den Fokus (cli-aufrufe/41).
+const confirmation = useTemplateRef('confirmation')
+watch(fullPending, async (pending) => {
+  if (!pending) return
+  await nextTick()
+  confirmation.value?.focus()
+})
 onBeforeUnmount(editor.dispose)
 onMounted(() => {
   if (props.editId) void editProfile(props.editId)
@@ -150,6 +158,15 @@ function editFile(): void {
         </button>
         <button class="button" type="button" :disabled="busy" @click="emit('close')">{{ t.inboxProfile.close }}</button>
       </footer>
+      <footer v-else-if="fullPending" class="actions">
+        <FullConfirmation
+          ref="confirmation"
+          class="full"
+          :label="t.inboxProfile.capabilities.full"
+          @confirm="confirmFull"
+          @cancel="cancel"
+        />
+      </footer>
       <footer v-else class="actions">
         <button v-if="id && !review" class="button quiet left" type="button" :disabled="busy" @click="editFile">
           <AppIcon name="file" />{{ t.inboxProfile.openFile }}
@@ -195,6 +212,10 @@ function editFile(): void {
 
 .left {
   margin-inline-end: auto;
+}
+.full {
+  flex: 1;
+  padding: 0;
 }
 .profile-dialog.narrow {
   width: min(480px, calc(100vw - 24px));
