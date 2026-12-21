@@ -19,7 +19,10 @@ async function copyMissing(
   hash: string
 ) {
   const kind = await files.kind(target, path, { follow: false })
-  if (kind === 'file') return
+  if (kind === 'file') {
+    const current = await files.readText(target, path, { maxBytes })
+    return 'version' in current && current.version === hash ? undefined : 'conflict'
+  }
   if (typeof kind === 'string' || kind.reason !== 'missing') return 'forbidden'
   const input = await files.readText(source, path, { maxBytes })
   if (!('version' in input) || input.version !== hash) return 'stale'

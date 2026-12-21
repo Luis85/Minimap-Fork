@@ -88,12 +88,16 @@ describe('Auftragsbindung im Hauptprozess', () => {
     if ('reason' in project) throw Error(project.reason)
     expect((await read(root, []))?.managed.size).toBe(0)
     const state = loadState(parts.prProfile, project.value)!
-    state.selections[id] = { branch, contextId: batch.binding.contextId, paths: [file] }
+    state.selections[id] = { branch, contextId: batch.binding.contextId, paths: [file], managed: [file, 'neu.md'] }
     expect(saveState(parts.prProfile, project.value, state)).toBe(true)
     await writeFile(join(root, file), 'Inhalt')
     const tickets = [{ path: file, hash: environmentFiles.hash.sha256OfText('Inhalt') }]
     const selected = { scheduledTickets: [file], tickets: [file, 'neu.md'] }
     remote.list.mockResolvedValue(snapshot(selected))
+    remote.list.mockResolvedValueOnce({ value: { items: [], invalid: 1 } })
+    const missing = await read(root, tickets)
+    expect(missing?.managed).toEqual(new Set(selected.tickets))
+    expect(missing?.ready.size).toBe(0)
     const plan = await read(root, tickets)
     expect(plan?.managed).toEqual(new Set(selected.tickets))
     expect(plan?.ready.get(file)?.binding).toEqual(batch.binding)

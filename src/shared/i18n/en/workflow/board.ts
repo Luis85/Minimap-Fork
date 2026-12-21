@@ -55,7 +55,8 @@ export const board: Pick<
       withPr: 'Minimap creates a work context, worktree, branch and unpublished PR.',
       showPr: 'Open PR',
       createPr: 'Create local PR',
-      prFailure: 'Tickets linked. The PR could not be saved. Check the branch and worktree.',
+      prFailure:
+        'Tickets linked. The PR could not be saved. Check the branch and reconcile any differing ticket versions in the worktree.',
       automatic: 'Minimap creates a dedicated worktree and a work context.',
       empty: 'No more open tickets available.',
       saving: 'Saving…',

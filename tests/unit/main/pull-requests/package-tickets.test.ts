@@ -39,10 +39,11 @@ it('kopiert nur ausgewählte neue Tickets in ihrer exakten Fassung und überschr
     await expect(readFile(join(data.target, '.scratch/sample/issues/02-neu.md'))).rejects.toMatchObject({
       code: 'ENOENT'
     })
-    await writeFile(target, 'Fremde Bearbeitung')
     expect(await data.copy()).toBeUndefined()
+    await writeFile(target, 'Fremde Bearbeitung')
+    expect(await data.copy()).toBe('conflict')
     expect(await readFile(target, 'utf8')).toBe('Fremde Bearbeitung')
-    expect(data.release).toHaveBeenCalledTimes(2)
+    expect(data.release).toHaveBeenCalledTimes(3)
   } finally {
     await data.clear()
   }

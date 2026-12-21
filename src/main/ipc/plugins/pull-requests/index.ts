@@ -4,7 +4,7 @@ import type { WindowRegistry } from '../../../ports/window-registry'
 import type { Connection } from '../../../ports/connection'
 import type { Autopilot } from '../../../autopilot'
 import { createPullRequests, ensurePersonal, type PrParts } from '../../../pull-requests'
-import { packageTickets, type PackageSources } from './package-sources'
+import { packageTickets, type PackageSources } from '../../routes/package-sources'
 import { defineMainPlugin } from '../define'
 
 type Parts = PrParts &

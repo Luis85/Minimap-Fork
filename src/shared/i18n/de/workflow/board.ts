@@ -51,7 +51,8 @@ export const board = {
       withPr: 'Minimap legt Arbeitsstand, Worktree, Branch und einen unveröffentlichten PR an.',
       showPr: 'PR öffnen',
       createPr: 'Lokalen PR anlegen',
-      prFailure: 'Die Tickets sind verknüpft. Der PR wurde nicht gespeichert. Prüfe Branch und Arbeitskopie.',
+      prFailure:
+        'Die Tickets sind verknüpft. Der PR wurde nicht gespeichert. Prüfe den Branch und gleiche abweichende Ticketfassungen in der Arbeitskopie ab.',
       automatic: 'Minimap legt einen eigenen Worktree und einen Arbeitsstand an.',
       empty: 'Keine weiteren offenen Tickets verfügbar.',
       saving: 'Speichern …',

@@ -5,7 +5,15 @@ import type { PullRequestProfile } from '../ports/pull-request-profile'
 const localSchema = v.object({
   revision: v.number(),
   selections: v.optional(
-    v.record(v.string(), v.object({ contextId: v.string(), branch: v.string(), paths: v.array(v.string()) })),
+    v.record(
+      v.string(),
+      v.object({
+        contextId: v.string(),
+        branch: v.string(),
+        paths: v.array(v.string()),
+        managed: v.optional(v.array(v.string()))
+      })
+    ),
     {}
   ),
   pending: v.optional(v.record(v.string(), v.string()), {}),
@@ -168,5 +176,8 @@ function confirmedPaths(item: PullRequest, selection: ProjectState['selections']
 
 export function pruneSelection(state: ProjectState, p: PullRequest) {
   const selection = state.selections[p.id]
-  if (selection) selection.paths = confirmedPaths(p, selection)
+  if (selection) {
+    selection.paths = confirmedPaths(p, selection)
+    selection.managed = [...p.tickets]
+  }
 }

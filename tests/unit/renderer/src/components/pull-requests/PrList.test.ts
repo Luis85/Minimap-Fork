@@ -3,6 +3,7 @@ import { createPinia, setActivePinia } from 'pinia'
 import { describe, expect, it, vi } from 'vitest'
 import type { PrSnapshot, PullRequest } from '@src/shared/pull-requests'
 import PrFilters from '@src/renderer/src/components/pull-requests/PrFilters.vue'
+import PrSchedule from '@src/renderer/src/components/pull-requests/PrSchedule.vue'
 import PrList from '@src/renderer/src/components/pull-requests/PrList.vue'
 import { usePullRequestsStore } from '@src/renderer/src/stores/pull-requests'
 import PrIntegration from '@src/renderer/src/components/pull-requests/PrIntegration.vue'
@@ -54,6 +55,40 @@ async function prepare() {
 }
 
 describe('PR-Liste', () => {
+  it('zeigt die Teilauswahl und übernimmt neue Tickets erst nach erneuter Freigabe', async () => {
+    const { store, pinia } = await prepare()
+    const pr = {
+      ...item('a'),
+      contextId: 'work',
+      worktree: '/csv',
+      tickets: ['eins.md', 'zwei.md'],
+      scheduledTickets: ['eins.md']
+    }
+    store.snapshot = { ...store.snapshot!, items: [pr] }
+    const wrapper = mount(PrSchedule, { props: { pr }, global: { plugins: [pinia] } })
+    const checkbox = wrapper.get<HTMLInputElement>('input')
+    expect(checkbox.element.indeterminate).toBe(true)
+    expect(wrapper.text()).toContain('1/2')
+    calls.change.mockResolvedValueOnce({
+      value: { ...store.snapshot, items: [{ ...pr, scheduledTickets: pr.tickets }] }
+    })
+    await checkbox.setValue(true)
+    await flushPromises()
+    expect(calls.change).toHaveBeenCalledWith(
+      expect.objectContaining({ action: { kind: 'schedule', id: 'a', tickets: pr.tickets } })
+    )
+    expect(wrapper.text()).toContain('2/2')
+    calls.change.mockResolvedValueOnce({ reason: 'stale' })
+    await wrapper.get('details input').setValue(false)
+    await flushPromises()
+    expect(calls.change).toHaveBeenLastCalledWith(
+      expect.objectContaining({ action: { kind: 'schedule', id: 'a', tickets: ['zwei.md'] } })
+    )
+    expect(wrapper.get('[role="alert"]').text()).toBeTruthy()
+    await wrapper.setProps({ compact: true })
+    expect(wrapper.find('details').exists()).toBe(false)
+    wrapper.unmount()
+  })
   it('zählt offene und blockierte PRs je Arbeitsstand unabhängig von Suchbegriff und Rang', async () => {
     const { store, pinia } = await prepare()
     store.snapshot = {

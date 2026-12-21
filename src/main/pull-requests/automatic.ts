@@ -87,9 +87,10 @@ async function prepare(
   prs: Service,
   root: AbsolutePath,
   tickets: ReadonlyMap<string, string>,
-  items: PullRequest[]
+  items: PullRequest[],
+  managed: Set<string>
 ) {
-  const plan: IncrementPlan = { managed: new Set(), ready: new Map() }
+  const plan: IncrementPlan = { managed, ready: new Map() }
   for (const pr of items) {
     if (!pr.scheduledTickets) continue
     for (const path of pr.tickets) plan.managed.add(path)
@@ -110,7 +111,8 @@ export function incrementReader(parts: PrParts, prs: Service): IncrementReader {
     if (!state) return
     if (!Object.keys(state.selections).length) return { managed: new Set(), ready: new Map() }
     const result = await prs.list(root)
-    if ('reason' in result || result.value.invalid) return
-    return prepare(parts, prs, root, new Map(tickets.map((t) => [t.path, t.hash])), result.value.items)
+    if ('reason' in result) return
+    const managed = new Set(Object.values(state.selections).flatMap((s) => s.managed ?? s.paths))
+    return prepare(parts, prs, root, new Map(tickets.map((t) => [t.path, t.hash])), result.value.items, managed)
   }
 }

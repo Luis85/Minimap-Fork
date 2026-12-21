@@ -59,7 +59,12 @@ interface Workspace {
 function setSelection(state: ProjectState, p: PullRequest, paths: string[]): PrReason | undefined {
   if (!p.local || !open(p) || !p.branch || !p.contextId) return 'unsupported'
   if (paths.some((path) => !p.tickets.includes(path))) return 'invalid'
-  state.selections[p.id] = { contextId: p.contextId, branch: p.branch, paths: [...new Set(paths)] }
+  state.selections[p.id] = {
+    contextId: p.contextId,
+    branch: p.branch,
+    paths: [...new Set(paths)],
+    managed: [...p.tickets]
+  }
 }
 function open(p: PullRequest) {
   return !p.merged && !p.closed
@@ -122,6 +127,7 @@ export function createPullRequests(parts: PrParts) {
       records.map((r) => r.item)
     )
     const view = snapshot(state, items, catalog.invalid, revision)
+    for (const item of items) if (catalog.conflicts.has(item.id)) delete item.scheduledTickets
     return { value: { root, project, state, catalog, view } }
   }
 

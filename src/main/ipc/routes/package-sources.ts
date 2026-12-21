@@ -1,8 +1,8 @@
-import type { AbsolutePath } from '../../../../shared/brands'
-import type { WorkContexts } from '../../../work-contexts'
-import type { BoardConfig } from '../../../ports/board-config'
-import { workflowConfigOf, type Board } from '../../../workflow'
-import type { PrParts } from '../../../pull-requests'
+import type { AbsolutePath } from '../../../shared/brands'
+import type { WorkContexts } from '../../work-contexts'
+import type { BoardConfig } from '../../ports/board-config'
+import { workflowConfigOf, type Board } from '../../workflow'
+import type { PrParts } from '../../pull-requests'
 export interface PackageSources extends Pick<PrParts, 'files'> {
   board: Pick<Board, 'read'>
   boardConfig: BoardConfig
