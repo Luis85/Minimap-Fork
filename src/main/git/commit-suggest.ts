@@ -61,14 +61,20 @@ export function createCommitSuggest(parts: CommitSuggestParts) {
     return location.gitDir && isWorktreeGitDir(location.gitDir) ? 'worktree' : location.folder
   }
 
-  async function runInRepo(repo: string, signal: AbortSignal): Promise<CommitSuggestOutcome> {
+  /** Der vorgemerkte Diff oder warum es keinen gibt. */
+  async function stagedDiff(repo: string, signal: AbortSignal): Promise<string | CommitSuggestOutcome> {
     const diffRun = await parts.cli.stagedDiff(repo)
     if (signal.aborted) return fail('cancelled')
     if ('reason' in diffRun || diffRun.exitCode !== 0) return fail('failed')
-    if (diffRun.stdout.trim() === '') return fail('nothing-staged')
+    return diffRun.stdout.trim() === '' ? fail('nothing-staged') : diffRun.stdout
+  }
+
+  async function runInRepo(repo: string, signal: AbortSignal): Promise<CommitSuggestOutcome> {
+    const diff = await stagedDiff(repo, signal)
+    if (typeof diff !== 'string') return diff
 
     let collected = ''
-    const input = { kind: 'stdin-text', value: buildCommitSuggestPrompt(diffRun.stdout, parts.promptText) } as const
+    const input = { kind: 'stdin-text', value: buildCommitSuggestPrompt(diff, parts.promptText) } as const
     const plan = composeCall('claude.commit-suggestion', {}, { values: {}, input })
     if ('reason' in plan) return fail('failed')
     const result = await parts.print!(

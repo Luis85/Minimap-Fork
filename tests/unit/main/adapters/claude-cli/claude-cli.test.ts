@@ -44,7 +44,12 @@ describe('Kurze IDs', () => {
 
   it('ruft `stop`, `rm` und `attach` mit der geprüften ID', async () => {
     const runClaude = vi.fn(async (_args: readonly string[]) => ({ stdout: '', stderr: '', exitCode: 0 }))
-    const claudeTerminal = vi.fn((args: readonly string[]) => ({ file: 'claude', args: [...args], env: {}, startMarker: null }))
+    const claudeTerminal = vi.fn((args: readonly string[]) => ({
+      file: 'claude',
+      args: [...args],
+      env: {},
+      startMarker: null
+    }))
     const cli = claudeCli(cliCallsOn({ runClaude }))
     const attachId = checkedAttachId('0b2bcfa8')
     await cli.stop(attachId)
