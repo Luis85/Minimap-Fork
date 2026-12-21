@@ -1,6 +1,7 @@
 import * as v from 'valibot'
 import { beforeEach, expect, it } from 'vitest'
 import {
+  accessAnnouncement,
   askingWord,
   grantMeta,
   minutesLeft,
@@ -8,7 +9,8 @@ import {
   offeredTerms,
   preGrantOptions,
   shownGrants,
-  statusWord
+  statusWord,
+  wordParts
 } from '@src/renderer/src/agent-access/access-view'
 import { setLanguage } from '@src/renderer/src/composables/use-i18n'
 import { agentIdSchema, clientIdSchema } from '@src/shared/agent-api/caller'
@@ -44,6 +46,7 @@ it('nennt höchste Stufe zuerst und lässt die Ansicht eigener Agenten weg', () 
 it('Wort der Statusleiste: der stärkste und „+n“; ohne Zugriff nichts', () => {
   expect(statusWord({ grants: [grant({}), grant({ level: 'view', name: 'Gemini' })], requests: [] })).toEqual({
     text: 'Codex sieht mit',
+    name: 'Codex',
     more: '+1'
   })
   expect(statusWord({ grants: [grant({ name: 'Gemini', level: 'view' })], requests: [] })?.text).toBe(
@@ -56,6 +59,26 @@ it('Anfragen als Wort: der Name bei einer, sonst die Zahl', () => {
   expect(askingWord([])).toBeUndefined()
   expect(askingWord([request('Codex')])).toBe('Codex fragt an')
   expect(askingWord([request('Codex'), request('Gemini'), request('Zed')])).toBe('3 Anfragen')
+})
+
+it('Ansage: eine neue Anfrage vor einem neuen Zugriff; Gleiches und das Ende sagen nichts', () => {
+  expect(accessAnnouncement({}, { asking: 'Codex fragt an' })).toBe('Codex fragt an')
+  expect(accessAnnouncement({}, { asking: 'Codex fragt an', word: 'Gemini liest mit' })).toBe('Codex fragt an')
+  expect(accessAnnouncement({ asking: 'Codex fragt an' }, { word: 'Codex liest mit' })).toBe('Codex liest mit')
+  expect(accessAnnouncement({ word: 'Codex liest mit' }, { word: 'Codex liest mit' })).toBeUndefined()
+  expect(accessAnnouncement({ word: 'Codex liest mit' }, {})).toBeUndefined()
+})
+
+it('Teile des Worts: nur der Name kürzt sich, das Verb mit seinem Leerzeichen bleibt', () => {
+  expect(wordParts('Codex Desktop fragt an', 'Codex Desktop')).toEqual({
+    before: '',
+    name: 'Codex Desktop',
+    after: ' fragt an'
+  })
+  expect(wordParts('Zugriff für Codex', 'Codex')).toEqual({ before: 'Zugriff für ', name: 'Codex', after: '' })
+  expect(wordParts('3 Anfragen')).toEqual({ before: '', name: '', after: '3 Anfragen' })
+  expect(wordParts('Codex liest mit', 'Gemini')).toEqual({ before: '', name: '', after: 'Codex liest mit' })
+  expect(wordParts('Codex liest mit', '')).toEqual({ before: '', name: '', after: 'Codex liest mit' })
 })
 
 it('Restzeit aufgerundet, mindestens eine Minute; Ordner und Frist unter dem Wort', () => {

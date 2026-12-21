@@ -18,7 +18,7 @@ const rowOf = (id: string, name: string): ClientTokenRow => ({
   createdAt: Date.now() - 60_000
 })
 
-function mounted(rows: ClientTokenRow[] = []) {
+function mounted(rows: ClientTokenRow[] = [], attach = false) {
   const api = createFakeApi({ clipboard: { writeText: vi.fn(() => Promise.resolve({ ok: true })) } })
   let list = [...rows]
   api.answer(clientTokens.list, () => list)
@@ -33,7 +33,7 @@ function mounted(rows: ClientTokenRow[] = []) {
     return { ok: true as const }
   })
   api.answer(clientTokens.revoke, revoke)
-  const { wrapper } = mountWithApp(ClientTokenSettings, { api })
+  const { wrapper } = mountWithApp(ClientTokenSettings, { api, attach })
   return { api, wrapper, create, revoke }
 }
 
@@ -121,6 +121,37 @@ describe('Abschnitt Client-Tokens', () => {
     api.emit('clientTokens.changed', {})
     await flushPromises()
     expect(wrapper.findAll('.client-name').map((name) => name.text())).toEqual(['Codex', 'Gemini'])
+    wrapper.unmount()
+  })
+
+  it('der Fokus folgt: ins Feld des Namens, auf „Kopieren“ des Tokens, nach „Fertig“ zurück auf „Neuer Client“', async () => {
+    const { wrapper } = mounted([], true)
+    await flushPromises()
+    await wrapper.get('[data-new-client]').trigger('click')
+    await flushPromises()
+    expect(document.activeElement).toBe(wrapper.get('input[name="client-name"]').element)
+    await wrapper.get('input[name="client-name"]').setValue('Codex Desktop')
+    await wrapper.get('form').trigger('submit')
+    await flushPromises()
+    expect(document.activeElement).toBe(wrapper.get('[data-copy="token"]').element)
+    await wrapper.get('[data-done]').trigger('click')
+    await flushPromises()
+    expect(document.activeElement).toBe(wrapper.get('[data-new-client]').element)
+    wrapper.unmount()
+  })
+
+  it('nach dem Widerrufen geht der Fokus auf den nächsten Client, ohne Clients auf „Neuer Client“', async () => {
+    const { wrapper } = mounted([rowOf('client-1', 'Codex'), rowOf('client-2', 'Gemini')], true)
+    await flushPromises()
+    const dialogs = useDialogsStore()
+    await wrapper.get('[data-client="client-1"] button').trigger('click')
+    dialogs.answer(true)
+    await flushPromises()
+    expect(document.activeElement).toBe(wrapper.get('[data-client="client-2"] button').element)
+    await wrapper.get('[data-client="client-2"] button').trigger('click')
+    dialogs.answer(true)
+    await flushPromises()
+    expect(document.activeElement).toBe(wrapper.get('[data-new-client]').element)
     wrapper.unmount()
   })
 })

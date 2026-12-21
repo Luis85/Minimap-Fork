@@ -6,9 +6,10 @@
  * Kontingente (`ProviderQuota.vue`, `popover`). Offene Anfragen stehen als eigenes Wort davor; ein Klick darauf gibt
  * der Karte den Fokus. Ohne Zugriff und ohne Anfrage steht nichts da.
  */
-import { computed, useId } from 'vue'
-import type { WindowGrant } from '../../../../shared/agent-api/access-overview'
-import { askingWord, statusWord } from '../../agent-access/access-view'
+import { computed, useId, watch } from 'vue'
+import { useEndAccess } from '../../agent-access/access-focus'
+import { accessAnnouncement, askingWord, statusWord, wordParts } from '../../agent-access/access-view'
+import { announce } from '../../composables/use-announcer'
 import { useFollowers } from '../../composables/use-followers'
 import { useMessages } from '../../composables/use-i18n'
 import { useNow } from '../../composables/use-now'
@@ -16,6 +17,7 @@ import { useSidebarActions } from '../../composables/use-sidebar-actions'
 import { useAgentAccessStore } from '../../stores/agent-access'
 import { useEnvironmentStore } from '../../stores/environment'
 import AccessList from './AccessList.vue'
+import AccessWord from './AccessWord.vue'
 
 const store = useAgentAccessStore()
 const environments = useEnvironmentStore()
@@ -27,17 +29,37 @@ const id = useId()
 
 const word = computed(() => statusWord(store.access))
 const asking = computed(() => askingWord(store.access.requests))
+const words = computed(() => {
+  const requests = store.access.requests
+  return {
+    asking: wordParts(asking.value ?? '', requests.length === 1 ? requests[0]?.name : undefined),
+    word: wordParts(word.value?.text ?? '', word.value?.name)
+  }
+})
+/** Neue Anfragen und Zugriffe sagt der Live-Bereich des Fensters an, ohne Fokus und ohne Ton (Impeccable-Kritik). */
+watch(
+  () => ({ asking: asking.value, word: word.value?.text }),
+  (next, previous) => announce(accessAnnouncement(previous, next))
+)
 const label = computed(() =>
   [t.value.agentAccess.list.title, word.value?.text, word.value?.more].filter(Boolean).join(' · ')
 )
 const folder = computed(() => environments.environment?.name ?? '')
+const listFailure = computed(() => (store.failure?.where === 'list' ? store.failure.text : undefined))
 
 function showRequest(): void {
   document.querySelector<HTMLElement>('[data-access-request]')?.focus()
 }
 
-function end(grant: WindowGrant): void {
-  void store.revoke(grant.holder)
+/** Verschwindet mit dem letzten Eintrag auch das Feld samt Fokus, geht er weiter (`access-focus.ts`). */
+const { end, ending } = useEndAccess(
+  () => store.access,
+  (holder) => store.revoke(holder),
+  () => document.getElementById(id)
+)
+
+function endAll(): void {
+  void ending(store.revokeAll())
 }
 
 function settings(): void {
@@ -48,21 +70,34 @@ function settings(): void {
 
 <template>
   <div v-if="word || asking" class="access-status" data-access-status>
-    <button v-if="asking" type="button" class="asking" @click="showRequest">
-      <span class="text">{{ asking }}</span>
+    <button v-if="asking" type="button" class="asking" :title="asking" @click="showRequest">
+      <AccessWord :parts="words.asking" />
     </button>
     <template v-if="word">
-      <button type="button" class="word" :popovertarget="id" :aria-label="label">
-        <span class="text">{{ word.text }}</span><span v-if="word.more" class="more">{{ word.more }}</span>
+      <button type="button" class="word" :popovertarget="id" :aria-label="label" :title="word.text">
+        <AccessWord :parts="words.word" :more="word.more" />
       </button>
-      <section :id="id" popover="auto" :aria-label="t.agentAccess.list.title" class="access-popover">
+      <section
+        :id="id"
+        popover="auto"
+        :aria-label="t.agentAccess.list.title"
+        class="access-popover"
+        :data-beside-request="asking ? '' : undefined"
+      >
         <header>
           <span>{{ t.agentAccess.list.title }}</span>
-          <button type="button" class="button quiet small" @click="store.revokeAll()">
+          <button type="button" class="button quiet small" @click="endAll">
             {{ t.agentAccess.list.endAll }}
           </button>
         </header>
-        <AccessList :grants="store.access.grants" :folder="folder" :now="now" @end="end" />
+        <AccessList
+          :grants="store.access.grants"
+          :folder="folder"
+          :now="now"
+          :failure="listFailure"
+          compact
+          @end="end"
+        />
         <footer>
           <button type="button" class="button quiet small" @click="settings">{{ t.agentAccess.list.settings }}</button>
         </footer>
@@ -76,7 +111,7 @@ function settings(): void {
   display: flex;
   flex: 0 1 auto;
   align-items: center;
-  gap: 2px;
+  gap: 8px;
   min-width: 0;
   padding-left: 6px;
   border-inline-start: 1px solid var(--line);
@@ -85,7 +120,6 @@ function settings(): void {
 .access-status > button {
   display: flex;
   align-items: center;
-  gap: 6px;
   min-width: 0;
   max-width: 280px;
   height: 24px;
@@ -107,15 +141,8 @@ function settings(): void {
   color: var(--text);
 }
 
-.access-status .text {
-  min-width: 0;
-  overflow: hidden;
-  white-space: nowrap;
-  text-overflow: ellipsis;
-}
-
-.access-status .more {
-  flex: none;
+.access-status > button:focus-visible {
+  outline-offset: -2px;
 }
 
 /* Wie das Feld der Kontingente, ohne Schatten (DESIGN.md): Ton und Linie trennen. */
@@ -133,6 +160,11 @@ function settings(): void {
   background: var(--surface);
   border: 1px solid var(--line-strong);
   border-radius: var(--radius-m);
+}
+
+/* Steht unten rechts die Karte einer Anfrage (`OperationStack.vue`, 340 px), öffnet die Liste links daneben. */
+.access-popover[data-beside-request] {
+  inset-inline-end: max(12px, min(calc(var(--right-track, 0px) + 360px), calc(100vw - 372px)));
 }
 
 .access-popover header,
