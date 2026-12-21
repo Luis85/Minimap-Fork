@@ -42,31 +42,39 @@ type Block = { type: 'text'; text: string } | { type: 'image'; source: object }
 
 const textBlock = (value: unknown): Block => ({ type: 'text', text: JSON.stringify(value) })
 
-/** Die Blöcke der Verweise in ihrer Reihenfolge; ein Verweis ohne seinen Teil in der Eingabe ergibt einen Grund. */
+type Cursor = { reference: number; image: number; skill: number }
+
+/** Die Blöcke eines Verweises mit seinem Teil aus der Eingabe; fehlt der Teil, ein Grund. */
+function blocksOf(ref: ClaudeReference, input: PromptInput, next: Cursor): Block[] | Refused<PromptReason> {
+  if (ref.kind === 'skill') {
+    const skill = input.skills[next.skill++]
+    if (skill?.id !== ref.id) return { reason: 'invalid-reference' }
+    return [textBlock({ ...ref, instructions: skill.instructions })]
+  }
+  if (imageNameOf(ref) !== undefined) {
+    const image = input.images[next.image++]
+    if (!image) return { reason: 'invalid-image' }
+    const source = { type: 'base64', media_type: 'image/' + image.kind, data: base64(image.bytes) }
+    return [textBlock(ref), { type: 'image', source }]
+  }
+  const item = input.references[next.reference++]
+  return item ? [textBlock({ ...ref, text: item.content })] : { reason: 'invalid-reference' }
+}
+
+/** Die Blöcke der Verweise in ihrer Reihenfolge; ein Teil der Eingabe ohne seinen Verweis ergibt `unsupported-part`. */
 function referenceBlocks(input: PromptInput, references: readonly ClaudeReference[]): Block[] | Refused<PromptReason> {
-  const next = { reference: 0, image: 0, skill: 0 }
+  const next: Cursor = { reference: 0, image: 0, skill: 0 }
   const blocks: Block[] = []
   for (const ref of references) {
-    if (ref.kind === 'skill') {
-      const skill = input.skills[next.skill++]
-      if (skill?.id !== ref.id) return { reason: 'invalid-reference' }
-      blocks.push(textBlock({ ...ref, instructions: skill.instructions }))
-    } else if (imageNameOf(ref) !== undefined) {
-      const image = input.images[next.image++]
-      if (!image) return { reason: 'invalid-image' }
-      const source = { type: 'base64', media_type: 'image/' + image.kind, data: base64(image.bytes) }
-      blocks.push(textBlock(ref), { type: 'image', source })
-    } else {
-      const item = input.references[next.reference++]
-      if (!item) return { reason: 'invalid-reference' }
-      blocks.push(textBlock({ ...ref, text: item.content }))
-    }
+    const own = blocksOf(ref, input, next)
+    if ('reason' in own) return own
+    blocks.push(...own)
   }
-  const unused =
-    next.reference !== input.references.length ||
-    next.image !== input.images.length ||
-    next.skill !== input.skills.length
-  return unused ? { reason: 'unsupported-part' } : blocks
+  const used =
+    next.reference === input.references.length &&
+    next.image === input.images.length &&
+    next.skill === input.skills.length
+  return used ? blocks : { reason: 'unsupported-part' }
 }
 
 /** Die Nachricht des Nutzers als eine Zeile stream-json: Verweise, dann der Text. */
