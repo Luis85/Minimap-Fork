@@ -1,4 +1,5 @@
 /** Anfragen der schreibenden Aktionen der Git-Leiste (ADR 0022, git-integration/04). */
+import type { PromptTextOf } from '../../../shared/prompts/text-of'
 import type { AbsolutePath } from '../../../shared/brands'
 import { gitActions } from '../../../shared/contract/git-actions'
 import { needsSessionGuard } from '../../../shared/git/git-actions'
@@ -35,6 +36,8 @@ export interface GitActionsRouteParts {
   scopeOf: ScopeOf
   checkouts: Pick<GitCheckoutWatch, 'refreshGitCheckout'>
   sessions: Pick<Sessions, 'environmentSessions'>
+  /** Die Prompttexte für den Commit-Vorschlag (cli-aufrufe/22). */
+  promptText: PromptTextOf
 }
 
 export function routeGitActions(
@@ -49,7 +52,8 @@ export function routeGitActions(
     scopeOf,
     checkouts,
     sessions,
-    authorize
+    authorize,
+    promptText
   }: GitActionsRouteParts
 ): Disposable {
   /** Nach einer Aktion: jedes Fenster mit diesem Ordner liest den Zustand des Checkouts gleich neu. */
@@ -68,6 +72,7 @@ export function routeGitActions(
     cli: gitCli,
     files: gitFiles,
     print: platform.printClaude?.bind(platform),
+    promptText,
     platform: pathPlatform
   })
   const pageCleanups = new WindowPart<Disposable>()

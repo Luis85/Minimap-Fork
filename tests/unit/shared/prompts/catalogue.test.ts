@@ -2,8 +2,21 @@ import { describe, expect, it } from 'vitest'
 import { LANGUAGES } from '@src/shared/i18n'
 import { checkOverride, placeholdersIn, PROMPT_CATALOGUE, type PromptCatalogue } from '@src/shared/prompts/catalogue'
 import { PROMPT_TEXT_IDS, PROMPT_TEXT_LIMIT } from '@src/shared/prompts/texts/ids'
+import { templateVariables } from '@src/shared/template-variables/registry'
 
 const { specs, texts } = PROMPT_CATALOGUE
+
+/**
+ * Platzhalter und Vorlagenvariablen gelten über die Sprachen gleich, wenn sie dieselbe Variable des Verzeichnisses
+ * meinen (cli-aufrufe/22, offener Punkt aus 15): `{{datei}}` und `{{file}}` sind Namen einer Variable. Ein Name ohne
+ * Eintrag im Verzeichnis zählt mit seiner Schreibung.
+ */
+const variableOf = new Map(
+  templateVariables.flatMap((variable) =>
+    [variable.names.de, variable.names.en, ...(variable.aliases ?? [])].map((name) => [name, variable.id] as const)
+  )
+)
+const meaning = (names: readonly string[]) => [...new Set(names.map((name) => variableOf.get(name) ?? name))].sort()
 
 describe('Katalog der Prompttexte (cli-aufrufe/15)', () => {
   it.each(PROMPT_TEXT_IDS)('%s steht in de und en, mit denselben Platzhaltern', (id) => {
@@ -15,6 +28,16 @@ describe('Katalog der Prompttexte (cli-aufrufe/15)', () => {
       const names = placeholdersIn(text)
       expect(names.filter((name) => !variables.includes(name)).sort(), language).toEqual([...spec.placeholders].sort())
     }
+  })
+
+  it.each(PROMPT_TEXT_IDS)('%s: Platzhalter und Vorlagenvariablen meinen in de und en dieselben Variablen', (id) => {
+    const [de, en] = [texts.de[id], texts.en[id]].map((text) => meaning(placeholdersIn(text)))
+    expect(de).toEqual(en)
+  })
+
+  it('zählt Namen einer Variable in de und en als gleich, verschiedene Variablen nicht', () => {
+    expect(meaning(['datei', 'column'])).toEqual(meaning(['file', 'column']))
+    expect(meaning(['datei'])).not.toEqual(meaning(['ticket']))
   })
 
   it.each(PROMPT_TEXT_IDS)('%s: jeder gesperrte Teil steht wörtlich in beiden Sprachen', (id) => {

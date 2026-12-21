@@ -59,6 +59,7 @@ import { extensionEventsOf, routeExtensionEvents } from './extension-events'
 import { routeExtensionApi } from './extension-api'
 import { routeExtensionDevelopment } from './extension-development'
 import { routePrompts } from './prompts'
+import type { PromptTextOf } from '../../../shared/prompts/text-of'
 import { extensionApiParts } from './extension-api-parts'
 import { routeUserExtensions } from './user-extensions'
 import { routeExtensionHost } from './extension-host'
@@ -110,7 +111,17 @@ export function routeAll(router: AppRouter, parts: RouteDependencies): Disposabl
     settings: parts.settings
   })
   const lease: Terminals['withBackgroundLease'] = (id, work) => terminals.withBackgroundLease(id, work)
-  const assistants = { provider: parts.assistantProvider, registry, files, dialog: system.dialog, scopeOf, lease }
+  // Die Wege bekommen nur die Texte aus dem einen Dienst der Prompttexte (cli-aufrufe/22).
+  const promptText: PromptTextOf = (id) => parts.prompts.filled(id)
+  const assistants = {
+    provider: parts.assistantProvider,
+    registry,
+    files,
+    dialog: system.dialog,
+    scopeOf,
+    lease,
+    promptText
+  }
   const runRoutes = routeWorkflowRuns(router, parts)
   return disposeAll(
     [
@@ -180,7 +191,8 @@ export function routeAll(router: AppRouter, parts: RouteDependencies): Disposabl
         registry,
         scopeOf,
         checkouts: parts.checkouts,
-        sessions: list
+        sessions: list,
+        promptText
       }),
       routePreview(router, {
         imageNetwork: parts.imageNetwork,

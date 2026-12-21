@@ -7,6 +7,9 @@ import type { Settings } from '../settings'
 import type { AppWindows, WindowParts } from '../windows'
 import type { AppTrayParts } from './tray-parts'
 
+/** Wie `appId` in electron-builder.yml: Taskleiste und Blinken gehören so zum Programm Minimap. */
+export const APP_USER_MODEL_ID = 'io.github.michaelkayos.minimap'
+
 /**
  * Schließen verbirgt das Fenster, solange der Tray steht und die Einstellung
  * „Knopf Schließen“ auf „in den Tray“ steht (ADR 0025, app-rahmen/79 und 80); mit

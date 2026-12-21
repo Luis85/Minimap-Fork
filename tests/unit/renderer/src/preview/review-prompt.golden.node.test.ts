@@ -1,10 +1,12 @@
 /**
  * Aufzeichnung des heutigen Texts (cli-aufrufe/14): Dokument-Prüfprompt (`renderer/src/preview/review-prompt.ts`),
- * Wortlaut aus dem Katalog der UI `reviewPrompt`, in de und en. Fälle: Rückmeldungen mit und ohne Anker samt Zusatz
+ * Wortlaut aus dem Katalog der Prompttexte (`document-review.*`, vorher `reviewPrompt` im Katalog der UI; der Schutz
+ * vor eingebetteten Anweisungen ist der Baustein `block.untrusted`, cli-aufrufe/22), in de und en. Fälle: Rückmeldungen mit und ohne Anker samt Zusatz
  * (`reviewPromptParts` und `assemblePrompt`) und der Kontext einer Frage zur Auswahl (`questionContext`).
  */
 import { describe, it } from 'vitest'
 import type { Language } from '@src/shared/i18n'
+import { catalogueTexts } from '@src/shared/prompts/text-of'
 import type { ReviewNote } from '@src/shared/review-notes'
 import { createReviewAnchor } from '@src/renderer/src/preview/review-anchor'
 import {
@@ -24,6 +26,7 @@ const row = (kind: ReviewNote['kind'], id: string) => ({
 })
 
 describe.each<Language>(['de', 'en'])('Dokument-Prüfprompt (%s)', (language) => {
+  const texts = catalogueTexts(language)
   it('Rückmeldungen mit und ohne Anker, mit Zusatz', async () => {
     const change = row('change', '2')
     const anchor = await createReviewAnchor(source, {
@@ -37,12 +40,12 @@ describe.each<Language>(['de', 'en'])('Dokument-Prüfprompt (%s)', (language) =>
       { ...change, note: { ...change.note, anchor } },
       row('question', '1')
     ])
-    const prompt = assemblePrompt(reviewPromptParts(snapshot, language), 'Kurz bitte.', language)
+    const prompt = assemblePrompt(reviewPromptParts(snapshot, texts), 'Kurz bitte.', texts)
     expectGolden(`review-prompt/rueckmeldungen.${language}.txt`, prompt)
   })
 
   it('Frage zur Auswahl', () => {
-    const context = questionContext(path, { startLine: 3, endLine: 4, markdown: 'Lies das.\n~~~~' }, language)
+    const context = questionContext(path, { startLine: 3, endLine: 4, markdown: 'Lies das.\n~~~~' }, texts)
     expectGolden(`review-prompt/frage-auswahl.${language}.txt`, context)
   })
 })

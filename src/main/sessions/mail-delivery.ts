@@ -1,4 +1,6 @@
 import type { SessionId } from '../../shared/brands'
+import { processLanguage } from '../../shared/i18n/current'
+import { catalogueTexts } from '../../shared/prompts/text-of'
 import type { MailJob, MailVoice } from '../../shared/sessions/native-mail'
 import type { NativeReply } from '../ports/native-agent-provider'
 import type { NativeSessions } from './native-sessions'
@@ -112,7 +114,9 @@ export function mailDelivery(sessions: NativeSessions) {
     const current = () =>
       allowed(job.sessionId) && allowed(sessionId) && permits(source, automatic) && permits(item, automatic, model)
     if (!current()) return { reason: 'permission-required' }
-    const prompt = 'messageId' in part ? question(job, part) : synthesis(job, part)
+    // Die Vorgabe in der Sprache des Prozesses: Der Dienst der Prompttexte mit den Abweichungen erreicht die nativen
+    // Sessions erst über den Zusammenbau (offen, cli-aufrufe/22).
+    const prompt = 'messageId' in part ? question(job, part) : synthesis(job, part, catalogueTexts(processLanguage()))
     const result = await item.start(
       {
         sessionId,

@@ -1,4 +1,5 @@
 import { describe, expect, it, vi } from 'vitest'
+import { catalogueTexts } from '@src/shared/prompts/text-of'
 import { routeGitActions, type GitActionsRouteParts } from '@src/main/ipc/routes/git-actions'
 import { createConnectionScopes } from '@src/main/page/connection-scope'
 import type { GitFiles } from '@src/main/ports/git-files'
@@ -32,6 +33,7 @@ function setup(overrides: Partial<GitActionsRouteParts> = {}) {
     pty: ptys.port,
     platform: { gitTerminal: async () => ({ file: '/usr/bin/git', args: [], env: {}, name: 'git' }) },
     pathPlatform: 'posix',
+    promptText: catalogueTexts('en'),
     registry: {
       environmentOf: (sender) =>
         sender.id === windowConnectionId(3) || sender.id === windowConnectionId(4) ? environment : null,

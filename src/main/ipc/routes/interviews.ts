@@ -2,6 +2,7 @@ import type { AbsolutePath } from '../../../shared/brands'
 import { interviews } from '../../../shared/contract/interviews'
 import { messages } from '../../../shared/i18n/current'
 import { WindowPart, type ScopeOf } from '../../page/connection-scope'
+import type { PromptTextOf } from '../../../shared/prompts/text-of'
 import type { AgentProvider } from '../../ports/agent-provider'
 import type { AppData } from '../../ports/app-data'
 import type { DialogHost } from '../../ports/host-dialog'
@@ -17,6 +18,8 @@ interface Parts {
   registry: Pick<WindowRegistry, 'environmentOf'>
   scopeOf: ScopeOf
   dialog: Pick<DialogHost, 'message'>
+  /** Die Prompttexte der Studio-Wege und des Workflow-Assistenten (cli-aufrufe/22). */
+  promptText: PromptTextOf
 }
 
 const unavailable = { reason: 'unavailable' } as const
@@ -63,7 +66,7 @@ async function ask(parts: Parts, data: AppData, turn: Turn) {
     if ('reason' in approved) return approved
   }
   const result = await interviewTurn(
-    { provider, lease: parts.lease },
+    { provider, lease: parts.lease, promptText: parts.promptText },
     path,
     access.talk,
     access.initiative,
