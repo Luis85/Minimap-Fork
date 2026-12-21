@@ -58,3 +58,70 @@ it('Skill ohne Nennung im Text steht vorn', async () => {
     await items({ prompt: 'Prüfe den Anhang.', references: [{ kind: 'skill', id: 'review' }] })
   )
 })
+
+it('Zitat und Prüfzeile ohne Inhalt, der Blick als Bild, leeres Bild als JSON', async () => {
+  const references = [
+    { kind: 'quote', text: 'Zitat' },
+    {
+      kind: 'review-line',
+      sequence: 4,
+      entry: 'src/a.ts',
+      side: 'diff',
+      version: 'v1',
+      line: 7,
+      text: 'const a = 1'
+    },
+    { kind: 'glance' },
+    { kind: 'attachment', name: 'leer.png' }
+  ]
+  const contents = [
+    { index: 2, text: 'data:image/png;base64,iVBORw0KGgo=' },
+    { index: 3, text: '' }
+  ]
+  expectGolden(
+    'codex-turn/zitat-blick-leeres-bild.en.json',
+    await items({ prompt: 'Was zeigt der Blick?', references, contents })
+  )
+})
+
+it('zwei Skills zwischen Verweisen, einer genannt, /other ohne Skill bleibt', async () => {
+  const references = [
+    { kind: 'file', entry: 'README.md' },
+    { kind: 'skill', id: 'review' },
+    { kind: 'lines', entry: 'src/a.ts', from: 1, to: 1 },
+    { kind: 'skill', id: 'plan' }
+  ]
+  const contents = [
+    { index: 0, text: '# Projekt\n' },
+    { index: 2, text: 'const a = 1\n' }
+  ]
+  const twoSkills = {
+    call: async () => ({
+      value: {
+        data: [
+          {
+            cwd,
+            skills: [
+              { enabled: true, name: 'review', path: skillPath },
+              { enabled: true, name: 'plan', path: 'C:/code/.agents/skills/plan/SKILL.md' }
+            ]
+          }
+        ]
+      }
+    })
+  } as unknown as Rpc
+  const input = parse(nativeStart, {
+    sessionId: '8205d849-41ed-46ae-b51c-d64d21359215',
+    runId: 'lauf',
+    config,
+    prompt: 'Erst /plan, dann /other\tund a/plan.',
+    references,
+    contents
+  })
+  const known = new Map([
+    ['review', skillPath],
+    ['plan', 'C:/code/.agents/skills/plan/SKILL.md']
+  ])
+  const result = await codexInputs(input, twoSkills, known)
+  expectGolden('codex-turn/zwei-skills.en.json', 'value' in result ? result.value : result)
+})
