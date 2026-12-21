@@ -8,7 +8,7 @@
  */
 import type { Refused } from '../file-problem'
 import { clip, measure, type PromptUnit } from './clip'
-import type { PromptInput } from './input'
+import { isControlCharacter, type PromptInput } from './input'
 import type { PromptReason } from './reasons'
 
 export interface GuardRules {
@@ -28,15 +28,15 @@ export interface GuardRules {
   contextBytes?: number
 }
 
-const control = /[\u0000-\u0008\u000b-\u001f\u007f-\u009f]/u
-const controls = /[\u0000-\u0008\u000b-\u001f\u007f-\u009f]/gu
+const forbidden = (char: string) => char !== '\n' && char !== '\t' && isControlCharacter(char)
 
 /** Prüft und formt den Text eines Prompts; der Wert ist der Text, der weitergeht. */
 export function guardText(text: string, rules: GuardRules): { text: string } | Refused<PromptReason> {
   let value = text.replaceAll('\r\n', '\n')
-  if (control.test(value)) {
+  const points = Array.from(value)
+  if (points.some(forbidden)) {
     if (rules.controls === 'refuse') return { reason: 'control-character' }
-    value = value.replace(controls, '')
+    value = points.filter((char) => !forbidden(char)).join('')
   }
   if (rules.pty && /^\s*[!/]/u.test(value)) return { reason: 'control-character' }
   if (!value.trim() && !rules.allowEmpty) return { reason: 'empty' }

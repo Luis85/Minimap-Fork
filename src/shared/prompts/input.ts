@@ -22,7 +22,13 @@ export function imageKindOf(bytes: Uint8Array): ImageKind | undefined {
   return undefined
 }
 
-const withoutControls = (text: string) => !/[\u0000-\u001f\u007f-\u009f]/.test(text)
+/** Steuerzeichen: unter U+0020, DEL und C1 (U+007F bis U+009F), wie `app/workflow-prompt.ts`. */
+export function isControlCharacter(char: string): boolean {
+  const code = char.charCodeAt(0)
+  return code < 32 || (code >= 127 && code <= 159)
+}
+
+const withoutControls = (text: string) => !Array.from(text).some(isControlCharacter)
 const line = v.pipe(v.number(), v.safeInteger(), v.minValue(1))
 
 const reference = v.strictObject({
