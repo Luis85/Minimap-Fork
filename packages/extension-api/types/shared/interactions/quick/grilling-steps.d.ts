@@ -85,39 +85,39 @@ export declare const grillingDocumentSchema: v.SchemaWithPipe<readonly [v.Strict
     readonly path: v.SchemaWithPipe<readonly [v.StringSchema<undefined>, v.NonEmptyAction<string, undefined>, v.MaxLengthAction<string, 500, undefined>, v.RegexAction<string, undefined>, v.CheckAction<string, undefined>, v.BrandAction<string, "EntryPath">]>;
     readonly pointer: v.ExactOptionalSchema<v.SchemaWithPipe<readonly [v.StringSchema<undefined>, v.MaxLengthAction<string, 400, undefined>, v.RegexAction<string, undefined>, v.CheckAction<string, undefined>, v.CheckAction<string, undefined>]>, undefined>;
 }, undefined>, v.BaseValidation<{
-    kind?: "config" | "ticket" | "adr" | "spec" | "decision_log" | undefined;
+    kind?: "config" | "ticket" | "spec" | "adr" | "decision_log" | undefined;
     path: string & v.Brand<"EntryPath">;
     pointer?: string | undefined;
 }, {
-    kind?: "config" | "ticket" | "adr" | "spec" | "decision_log" | undefined;
+    kind?: "config" | "ticket" | "spec" | "adr" | "decision_log" | undefined;
     path: string & v.Brand<"EntryPath">;
     pointer?: string | undefined;
 }, v.CheckIssue<{
-    kind?: "config" | "ticket" | "adr" | "spec" | "decision_log" | undefined;
+    kind?: "config" | "ticket" | "spec" | "adr" | "decision_log" | undefined;
     path: string & v.Brand<"EntryPath">;
     pointer?: string | undefined;
 }>>, v.BaseValidation<{
-    kind?: "config" | "ticket" | "adr" | "spec" | "decision_log" | undefined;
+    kind?: "config" | "ticket" | "spec" | "adr" | "decision_log" | undefined;
     path: string & v.Brand<"EntryPath">;
     pointer?: string | undefined;
 }, {
-    kind?: "config" | "ticket" | "adr" | "spec" | "decision_log" | undefined;
+    kind?: "config" | "ticket" | "spec" | "adr" | "decision_log" | undefined;
     path: string & v.Brand<"EntryPath">;
     pointer?: string | undefined;
 }, v.CheckIssue<{
-    kind?: "config" | "ticket" | "adr" | "spec" | "decision_log" | undefined;
+    kind?: "config" | "ticket" | "spec" | "adr" | "decision_log" | undefined;
     path: string & v.Brand<"EntryPath">;
     pointer?: string | undefined;
 }>>, v.BaseValidation<{
-    kind?: "config" | "ticket" | "adr" | "spec" | "decision_log" | undefined;
+    kind?: "config" | "ticket" | "spec" | "adr" | "decision_log" | undefined;
     path: string & v.Brand<"EntryPath">;
     pointer?: string | undefined;
 }, {
-    kind?: "config" | "ticket" | "adr" | "spec" | "decision_log" | undefined;
+    kind?: "config" | "ticket" | "spec" | "adr" | "decision_log" | undefined;
     path: string & v.Brand<"EntryPath">;
     pointer?: string | undefined;
 }, v.CheckIssue<{
-    kind?: "config" | "ticket" | "adr" | "spec" | "decision_log" | undefined;
+    kind?: "config" | "ticket" | "spec" | "adr" | "decision_log" | undefined;
     path: string & v.Brand<"EntryPath">;
     pointer?: string | undefined;
 }>>]>;
@@ -192,39 +192,39 @@ export declare const grillingFrameSchema: v.ObjectSchema<{
         readonly path: v.SchemaWithPipe<readonly [v.StringSchema<undefined>, v.NonEmptyAction<string, undefined>, v.MaxLengthAction<string, 500, undefined>, v.RegexAction<string, undefined>, v.CheckAction<string, undefined>, v.BrandAction<string, "EntryPath">]>;
         readonly pointer: v.ExactOptionalSchema<v.SchemaWithPipe<readonly [v.StringSchema<undefined>, v.MaxLengthAction<string, 400, undefined>, v.RegexAction<string, undefined>, v.CheckAction<string, undefined>, v.CheckAction<string, undefined>]>, undefined>;
     }, undefined>, v.BaseValidation<{
-        kind?: "config" | "ticket" | "adr" | "spec" | "decision_log" | undefined;
+        kind?: "config" | "ticket" | "spec" | "adr" | "decision_log" | undefined;
         path: string & v.Brand<"EntryPath">;
         pointer?: string | undefined;
     }, {
-        kind?: "config" | "ticket" | "adr" | "spec" | "decision_log" | undefined;
+        kind?: "config" | "ticket" | "spec" | "adr" | "decision_log" | undefined;
         path: string & v.Brand<"EntryPath">;
         pointer?: string | undefined;
     }, v.CheckIssue<{
-        kind?: "config" | "ticket" | "adr" | "spec" | "decision_log" | undefined;
+        kind?: "config" | "ticket" | "spec" | "adr" | "decision_log" | undefined;
         path: string & v.Brand<"EntryPath">;
         pointer?: string | undefined;
     }>>, v.BaseValidation<{
-        kind?: "config" | "ticket" | "adr" | "spec" | "decision_log" | undefined;
+        kind?: "config" | "ticket" | "spec" | "adr" | "decision_log" | undefined;
         path: string & v.Brand<"EntryPath">;
         pointer?: string | undefined;
     }, {
-        kind?: "config" | "ticket" | "adr" | "spec" | "decision_log" | undefined;
+        kind?: "config" | "ticket" | "spec" | "adr" | "decision_log" | undefined;
         path: string & v.Brand<"EntryPath">;
         pointer?: string | undefined;
     }, v.CheckIssue<{
-        kind?: "config" | "ticket" | "adr" | "spec" | "decision_log" | undefined;
+        kind?: "config" | "ticket" | "spec" | "adr" | "decision_log" | undefined;
         path: string & v.Brand<"EntryPath">;
         pointer?: string | undefined;
     }>>, v.BaseValidation<{
-        kind?: "config" | "ticket" | "adr" | "spec" | "decision_log" | undefined;
+        kind?: "config" | "ticket" | "spec" | "adr" | "decision_log" | undefined;
         path: string & v.Brand<"EntryPath">;
         pointer?: string | undefined;
     }, {
-        kind?: "config" | "ticket" | "adr" | "spec" | "decision_log" | undefined;
+        kind?: "config" | "ticket" | "spec" | "adr" | "decision_log" | undefined;
         path: string & v.Brand<"EntryPath">;
         pointer?: string | undefined;
     }, v.CheckIssue<{
-        kind?: "config" | "ticket" | "adr" | "spec" | "decision_log" | undefined;
+        kind?: "config" | "ticket" | "spec" | "adr" | "decision_log" | undefined;
         path: string & v.Brand<"EntryPath">;
         pointer?: string | undefined;
     }>>]>, undefined>;

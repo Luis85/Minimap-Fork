@@ -36,7 +36,7 @@ export declare const c4ModelEntries: {
     }, undefined>, undefined>, v.MinLengthAction<{
         id: string;
         label: string;
-        kind: "code" | "component" | "person" | "system" | "container" | "node" | "infra" | "instance";
+        kind: "code" | "container" | "component" | "person" | "system" | "node" | "infra" | "instance";
         description: string;
         technology?: string | undefined;
         parent?: string | undefined;
@@ -45,7 +45,7 @@ export declare const c4ModelEntries: {
     }[], 1, undefined>, v.MaxLengthAction<{
         id: string;
         label: string;
-        kind: "code" | "component" | "person" | "system" | "container" | "node" | "infra" | "instance";
+        kind: "code" | "container" | "component" | "person" | "system" | "node" | "infra" | "instance";
         description: string;
         technology?: string | undefined;
         parent?: string | undefined;
@@ -80,7 +80,7 @@ export declare const c4ModelEntries: {
         readonly links: v.SchemaWithPipe<readonly [v.ArraySchema<v.SchemaWithPipe<readonly [v.StringSchema<undefined>, v.RegexAction<string, undefined>]>, undefined>, v.MaxLengthAction<string[], 100, undefined>]>;
     }, undefined>, undefined>, v.MinLengthAction<{
         id: string;
-        kind: "code" | "context" | "component" | "container" | "landscape" | "dynamic" | "deployment";
+        kind: "code" | "context" | "container" | "component" | "landscape" | "dynamic" | "deployment";
         title: string;
         scope?: string | undefined;
         environment?: string | undefined;
@@ -88,7 +88,7 @@ export declare const c4ModelEntries: {
         links: string[];
     }[], 1, undefined>, v.MaxLengthAction<{
         id: string;
-        kind: "code" | "context" | "component" | "container" | "landscape" | "dynamic" | "deployment";
+        kind: "code" | "context" | "container" | "component" | "landscape" | "dynamic" | "deployment";
         title: string;
         scope?: string | undefined;
         environment?: string | undefined;
@@ -114,7 +114,7 @@ export declare const c4ModelSchema: v.StrictObjectSchema<{
     }, undefined>, undefined>, v.MinLengthAction<{
         id: string;
         label: string;
-        kind: "code" | "component" | "person" | "system" | "container" | "node" | "infra" | "instance";
+        kind: "code" | "container" | "component" | "person" | "system" | "node" | "infra" | "instance";
         description: string;
         technology?: string | undefined;
         parent?: string | undefined;
@@ -123,7 +123,7 @@ export declare const c4ModelSchema: v.StrictObjectSchema<{
     }[], 1, undefined>, v.MaxLengthAction<{
         id: string;
         label: string;
-        kind: "code" | "component" | "person" | "system" | "container" | "node" | "infra" | "instance";
+        kind: "code" | "container" | "component" | "person" | "system" | "node" | "infra" | "instance";
         description: string;
         technology?: string | undefined;
         parent?: string | undefined;
@@ -158,7 +158,7 @@ export declare const c4ModelSchema: v.StrictObjectSchema<{
         readonly links: v.SchemaWithPipe<readonly [v.ArraySchema<v.SchemaWithPipe<readonly [v.StringSchema<undefined>, v.RegexAction<string, undefined>]>, undefined>, v.MaxLengthAction<string[], 100, undefined>]>;
     }, undefined>, undefined>, v.MinLengthAction<{
         id: string;
-        kind: "code" | "context" | "component" | "container" | "landscape" | "dynamic" | "deployment";
+        kind: "code" | "context" | "container" | "component" | "landscape" | "dynamic" | "deployment";
         title: string;
         scope?: string | undefined;
         environment?: string | undefined;
@@ -166,7 +166,7 @@ export declare const c4ModelSchema: v.StrictObjectSchema<{
         links: string[];
     }[], 1, undefined>, v.MaxLengthAction<{
         id: string;
-        kind: "code" | "context" | "component" | "container" | "landscape" | "dynamic" | "deployment";
+        kind: "code" | "context" | "container" | "component" | "landscape" | "dynamic" | "deployment";
         title: string;
         scope?: string | undefined;
         environment?: string | undefined;
