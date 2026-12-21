@@ -15,7 +15,7 @@
 import type { EventId } from '../shared/brands'
 import type { CoreEvent } from '../shared/contract/events'
 import { onceVia, type EventsApi, type OnOptions } from '../shared/contract/events/subscribe'
-import { matchesWhere, whereKey, type WhereData } from '../shared/contract/events/where'
+import { matchesWhere, type WhereData } from '../shared/contract/events/where'
 import { catchUp } from '../shared/extension-api/catch-up'
 
 type Handler = (event: CoreEvent) => void
@@ -40,8 +40,6 @@ export interface HostEvents extends Pick<EventsApi, 'on' | 'once' | 'since'> {
 
 export function hostEvents(events: EventsApi): HostEvents {
   const handlers = new Map<string, Map<Handler, WhereData | undefined>>()
-  /** Je Name und Filter beim Kern angemeldet. */
-  const asked = new Set<string>()
   /** Während nachgelesen wird: was live kam. */
   let waiting: CoreEvent[] | undefined
   /** Das zuletzt nachgelesene Ereignis: Was live nicht danach kommt, hatten die Handler schon. */
@@ -66,11 +64,10 @@ export function hostEvents(events: EventsApi): HostEvents {
 
   function on(name: string, handler: Handler, options?: OnOptions<unknown>): () => void {
     const where = options?.where as WhereData | undefined
-    const key = `${name}\n${whereKey(where)}`
-    if (!asked.has(key)) {
-      asked.add(key)
-      ;(events.on as (name: string, handler: Handler, options?: OnOptions<unknown>) => () => void)(name, live, options)
-    }
+    // Nur eventsApi kennt den Erfolg des Transportabos. Dort teilen identische
+    // Filter eine Anfrage und dort wird die nächste nach einem Fehler möglich.
+    const listen = events.on as (name: string, handler: Handler, options?: OnOptions<unknown>) => () => void
+    const stop = listen(name, live, options)
     let known = handlers.get(name)
     if (!known) {
       known = new Map()
@@ -80,7 +77,10 @@ export function hostEvents(events: EventsApi): HostEvents {
     const own: Handler = (event) => handler(event)
     known.set(own, where)
     const mine = known
-    return () => void mine.delete(own)
+    return () => {
+      if (mine.delete(own)) stop()
+      if (!mine.size) handlers.delete(name)
+    }
   }
 
   return {

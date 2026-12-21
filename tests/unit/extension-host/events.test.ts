@@ -24,6 +24,41 @@ const moved = (id: number, ticket: string, to: string) => ({
 })
 
 describe('hostEvents mit where', () => {
+  it('fragt nach Transportfehler beim nächsten gleichen Filter erneut und löst beide Handler', async () => {
+    const { fake, events } = connected()
+    const ask = vi.fn(async () => ({ refused: [] }))
+    ask.mockRejectedValueOnce(new Error('offline'))
+    fake.answer(contract.events.subscribe, ask)
+    const receive = vi.fn()
+    const filter = { where: { to: 'verify' } }
+    const off = events.on('ticket.moved', receive, filter)
+    await new Promise((resolve) => setTimeout(resolve, 0))
+    const second = events.on('ticket.moved', receive, filter)
+    const third = events.on('ticket.moved', receive, filter)
+    expect(ask).toHaveBeenCalledTimes(2)
+    third()
+    fake.emitChannel('ticket.moved', moved(2, 'a.md', 'verify'))
+    off()
+    second()
+    fake.emitChannel('ticket.moved', moved(3, 'a.md', 'verify'))
+    expect(receive).toHaveBeenCalledTimes(2)
+  })
+
+  it('hört nach not-running weiter, während ein falscher Filter auch beim Nachlesen nichts liefert', async () => {
+    const { fake, events } = connected()
+    fake.answer(contract.events.subscribe, () => ({ refused: [{ name: 'ticket.moved', reason: 'not-running' }] }))
+    const receive = vi.fn()
+    const other = vi.fn()
+    events.on('ticket.moved', receive)
+    events.on('ticket.moved', other, { where: { to: 'fehlend' } })
+    await new Promise((resolve) => setTimeout(resolve, 0))
+    fake.emitChannel('ticket.moved', moved(1, 'a.md', 'verify'))
+    fake.answerChannel('events.since', () => ({ events: [moved(2, 'a.md', 'verify')], more: false }))
+    await events.catchUp(eventIdOf('b', 1))
+    expect(receive).toHaveBeenCalledTimes(2)
+    expect(other).not.toHaveBeenCalled()
+  })
+
   it('gibt auch bei leerem Journal das einzige live empfangene Ereignis weiter', async () => {
     const { fake, events } = connected()
     const seen: string[] = []
