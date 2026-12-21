@@ -1,4 +1,35 @@
 import type { WorkflowDefinition } from '../workflows/model'
+import { isRecord } from '../util/as-object'
+
+// Die Modellprüfung kann Felder umordnen. Nur die Reihenfolge von Listen zählt.
+function comparable(value: unknown) {
+  return JSON.stringify(value, (_key, entry: unknown) =>
+    isRecord(entry)
+      ? Object.fromEntries(
+          Object.keys(entry)
+            .sort()
+            .map((key) => [key, entry[key]])
+        )
+      : entry
+  )
+}
+
+/** Nur fachliche Schlüssel und Änderungen, keine fremden Eingabewerte in der Vorschau. */
+export function workflowChanges(before: WorkflowDefinition, after: WorkflowDefinition) {
+  const index = (doc: WorkflowDefinition) =>
+    new Map([...doc.nodes, ...doc.lanes, ...doc.flows].map((item) => [item.id, comparable(item)]))
+  const prior = index(before)
+  const next = index(after)
+  const changes: { id: string; kind: 'changed' | 'removed' | 'added' }[] = []
+  for (const [id, value] of prior) {
+    if (!next.has(id)) changes.push({ id, kind: 'removed' })
+    else if (next.get(id) !== value) changes.push({ id, kind: 'changed' })
+  }
+  for (const id of next.keys()) if (!prior.has(id)) changes.push({ id, kind: 'added' })
+  if (before.name !== after.name || comparable(before.settings) !== comparable(after.settings))
+    changes.unshift({ id: before.id, kind: 'changed' })
+  return changes
+}
 
 // Das Modell bleibt Eigentümer der IDs. Der Pfad ist Teil des Orts, nie der Anzeigename.
 export function workflowObjects(doc: WorkflowDefinition, revision: string) {

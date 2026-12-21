@@ -1,13 +1,16 @@
 <script setup lang="ts">
 import { computed, ref, shallowRef, watch } from 'vue'
 import type { WorkflowHistory } from '../../../../../shared/workflows/edit'
-import type { WorkflowDocument, WorkflowListing } from '../../../../../shared/contract/workflows'
+import type { WorkflowDocument, WorkflowListing, LibraryProblem } from '../../../../../shared/contract/workflows'
 import { api } from '../../../app/api'
 import { useMessages } from '../../../composables/use-i18n'
 import { useModelWorkflowMessages } from '../../../composables/use-model-workflow-messages'
 import { libraryTemplates, libraryError } from '../../../workflows/library'
 import WorkflowCanvas from '../../workflows/WorkflowCanvas.vue'
 import WorkflowObjects from './WorkflowObjects.vue'
+import WorkflowVariant from './WorkflowVariant.vue'
+import { workflowChanges } from '../../../../../shared/studio/ecs-workflow'
+import { validateWorkflow } from '../../../../../shared/workflows/validation'
 
 const props = defineProps<{ environment?: string | undefined }>()
 const messages = useMessages()
@@ -22,6 +25,16 @@ const file = ref('')
 const busy = ref(false)
 const notice = ref('')
 let generation = 0
+const changes = computed(() =>
+  document.value && history.value ? workflowChanges(document.value.definition, history.value.present) : []
+)
+const dirty = computed(() => changes.value.length > 0)
+const editable = computed(
+  () => !!props.environment && !!document.value && !document.value.definition.version && !busy.value
+)
+const findings = computed(() =>
+  history.value ? validateWorkflow(history.value.present).findings.filter((issue) => issue.severity === 'error') : []
+)
 
 function adopt(doc?: WorkflowDocument) {
   const definition = doc?.definition ?? libraryTemplates(labels.value)[0]
@@ -30,11 +43,15 @@ function adopt(doc?: WorkflowDocument) {
   if (definition) history.value = { past: [], future: [], present: definition }
 }
 
-async function request(
-  action: () => Promise<
-    WorkflowDocument | WorkflowListing | import('../../../../../shared/contract/workflows').LibraryProblem
-  >
-) {
+async function refresh(token: number) {
+  try {
+    const listing = await api.workflows.list()
+    if (token === generation && !('reason' in listing)) entries.value = listing.items
+  } catch {
+    if (token === generation) notice.value += ' · ' + t.value.unavailable
+  }
+}
+async function request(action: () => Promise<WorkflowDocument | WorkflowListing | LibraryProblem>, success?: string) {
   if (!props.environment || busy.value) return
   const token = generation
   busy.value = true
@@ -44,7 +61,14 @@ async function request(
     if (token !== generation) return
     if ('reason' in result) notice.value = libraryError(result, labels.value)
     else if ('items' in result) entries.value = result.items
-    else adopt(result)
+    else {
+      adopt(result)
+      file.value = result.file
+      if (success) {
+        notice.value = success
+        await refresh(token)
+      }
+    }
   } catch {
     if (token === generation) notice.value = t.value.unavailable
   } finally {
@@ -67,31 +91,69 @@ watch(
 )
 
 function open() {
+  if (dirty.value || busy.value) return
   if (file.value) void request(() => api.workflows.open({ file: file.value }))
   else adopt()
+}
+function create(next: string) {
+  if (!history.value || dirty.value) return
+  const id = 'workflow-' + crypto.randomUUID()
+  const doc = document.value
+  const definition = { ...history.value.present, id, name: next.slice(0, -5) }
+  const action = () => {
+    if (!doc) return api.workflows.create({ file: next, definition })
+    const source = { file: doc.file, revision: doc.revision, next, id }
+    return doc.definition.version ? api.workflows.restore(source) : api.workflows.copy(source)
+  }
+  void request(action, t.value.saved)
+}
+function save() {
+  const doc = document.value
+  const definition = history.value?.present
+  if (!doc || !definition || !editable.value || !dirty.value) return
+  void request(() => api.workflows.save({ file: doc.file, revision: doc.revision, definition }), t.value.saved)
+}
+function publish(version: string) {
+  const doc = document.value
+  if (!doc || !editable.value || dirty.value || findings.value.length || !/^\S+$/.test(version)) return
+  void request(() => api.workflows.publish({ file: doc.file, revision: doc.revision, version }), t.value.published)
 }
 </script>
 <template>
   <section class="workflow-model" :aria-label="t.title">
     <div v-if="environment" class="controls">
-      <select v-model="file" :aria-label="t.choose" :disabled="busy">
+      <select v-model="file" :aria-label="t.choose" :disabled="busy || dirty">
         <option value="">{{ t.showExample }}</option>
         <option v-for="entry in entries" :key="entry.file" :value="entry.file" :disabled="entry.archived">
           {{ entry.name }} · {{ entry.version ?? t.draft }} · {{ entry.file }}
         </option>
       </select>
-      <button class="button" type="button" :disabled="busy" @click="open">{{ t.open }}</button>
+      <button class="button" type="button" :disabled="busy || dirty" @click="open">{{ t.open }}</button>
     </div>
     <div role="status">{{ notice }}</div>
     <template v-if="history">
       <strong>{{ history.present.name }} · {{ document ? (history.present.version ?? t.draft) : t.example }}</strong>
+      <WorkflowVariant
+        v-if="environment"
+        :key="[environment, document?.file, document?.revision].join(':')"
+        :busy="busy"
+        :example="!document"
+        :changes="changes"
+        :findings="findings"
+        v-model:history="history"
+        @create="create"
+        @save="save"
+        @publish="publish"
+        @discard="adopt(document)"
+      />
       <div class="diagram">
         <WorkflowCanvas
           :key="document?.file ?? ''"
           ref="canvas"
           v-model:history="history"
           v-model:selected-id="selected"
-          :editable="false"
+          :editable="editable"
+          @update:history="notice = ''"
         />
       </div>
       <WorkflowObjects

@@ -1,7 +1,8 @@
 import { expect, it } from 'vitest'
-import { workflowObjects, workflowAreas } from '@src/shared/studio/ecs-workflow'
+import { workflowObjects, workflowAreas, workflowChanges } from '@src/shared/studio/ecs-workflow'
+import { editWorkflow } from '@src/shared/workflows/edit'
 import type { WorkflowDefinition } from '@src/shared/workflows/model'
-import concepts from '../../../../fixtures/studio/workflow-concepts.json'
+import concepts from '@fixtures/studio/workflow-concepts.json'
 
 const box = { x: 1, y: 1, width: 90, height: 30 }
 const doc: WorkflowDefinition = {
@@ -15,6 +16,18 @@ const doc: WorkflowDefinition = {
   lanes: [{ ...box, id: 'lane' }],
   flows: [{ id: 'flow', sourceId: 'start', targetId: 'end' }]
 }
+
+it('zeigt den Unterschied einer Ergänzung und nimmt sie ohne Eingriff ins Original zurück', () => {
+  const updated = editWorkflow(
+    { present: doc, past: [], future: [] },
+    { kind: 'addNode', node: { ...box, id: 'new', kind: 'service', settings: { prompt: 'privat' } } }
+  )
+  if ('reason' in updated) throw Error(updated.reason)
+  expect(workflowChanges(doc, updated.present)).toEqual([{ id: 'new', kind: 'added' }])
+  const reverted = editWorkflow(updated, { kind: 'undo' })
+  if ('reason' in reverted) throw Error(reverted.reason)
+  expect(workflowChanges(doc, reverted.present)).toEqual([])
+})
 
 it('unterscheidet gleichnamige Elemente nach Prozess, Fassung, Pfad und ID', () => {
   const rows = workflowObjects(doc, 'a')
