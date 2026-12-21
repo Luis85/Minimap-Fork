@@ -15,13 +15,12 @@ import {
   prototypeNameSchema
 } from '../studio/prototype-file'
 import { prototypeSourceSchema } from '../studio/source'
+import { prototypeId, resolvedSource } from '../studio/visual-check-schemas'
 import { event, none, nothing, request, schemaOf } from './define'
 import { path, revision, sessionId } from './values'
 
-export const prototypeId = v.pipe(
-  v.string(),
-  v.check((id) => isStudioId('pr', id))
-)
+// Mit der Prüfspalte geteilt (`visual-check`, erweiterungen/36).
+export type { ResolvedSource } from '../studio/visual-check-schemas'
 /** Eine Datei unter `prototypes/`, wie sie heißt; neuere Fassungen dürfen andere IDs tragen. */
 const fileName = v.pipe(v.string(), v.maxLength(200))
 const version = v.pipe(v.string(), v.maxLength(200))
@@ -85,24 +84,6 @@ const writeReason = v.picklist(STUDIO_WRITE_REASONS)
 export type StudioWriteResult = { ok: true } | Refused<StudioWriteReason>
 const writeResult = schemaOf<StudioWriteResult>()(
   v.union([v.object({ ok: v.literal(true) }), v.object({ reason: writeReason })])
-)
-
-/**
- * Wogegen die Quelle eines Prototyps gilt (S12): eine Datei mit dem Ordner,
- * gegen den ihr relativer Pfad aufgelöst ist (`session`: Worktree der Session,
- * `window`: Ordner des Fensters), oder eine Dev-URL. `none`: ohne Quelle.
- */
-export type ResolvedSource =
-  | { kind: 'file'; root: string; path: string; where: 'session' | 'window' }
-  | { kind: 'url'; url: string }
-  | { kind: 'none' }
-export const resolvedSource = schemaOf<ResolvedSource | Refused<'gone'>>()(
-  v.union([
-    v.object({ kind: v.literal('file'), root: path, path, where: v.picklist(['session', 'window']) }),
-    v.object({ kind: v.literal('url'), url: path }),
-    v.object({ kind: v.literal('none') }),
-    v.object({ reason: v.literal('gone') })
-  ])
 )
 
 export const studio = {

@@ -9,11 +9,11 @@
  * (design-systems/12) hängt um, ersetzt die Token-Blöcke und vergisst nur die
  * Zuordnung der Session, nie die Session selbst.
  */
-import type { AbsolutePath } from '../../../shared/brands'
-import { DESIGN_FILE } from '../../../shared/studio/design-system'
-import { studioDesignSystems, type LinkWriteResult } from '../../../shared/contract/studio-design-systems'
-import type { Refused } from '../../../shared/file-problem'
-import type { StudioWriteReason } from '../../../shared/studio/model'
+import type { AbsolutePath } from '../../../../shared/brands'
+import { DESIGN_FILE } from '../../../../shared/studio/design-system'
+import { studioDesignSystems, type LinkWriteResult } from '../../../../shared/contract/studio-design-systems'
+import type { Refused } from '../../../../shared/file-problem'
+import type { StudioWriteReason } from '../../../../shared/studio/model'
 import {
   chooseDesignSystem,
   createDesignSystemFolder,
@@ -34,19 +34,19 @@ import {
   type HandoffsPending,
   type NewDesignSystem,
   type AssignmentChanges
-} from '../../studio'
-import type { Sessions } from '../../sessions'
-import type { Terminals } from '../../terminal'
-import type { StudioProfile } from '../../ports/studio-profile'
-import type { WindowConnection } from '../../ports/connection'
-import type { DialogHost } from '../../ports/host-dialog'
-import type { Disposable } from '../../ports/disposable'
-import type { EnvironmentFiles } from '../../ports/environment-files'
-import type { FileWatcher } from '../../ports/file-watcher'
-import type { Logger } from '../../ports/logger'
-import type { WindowRegistry } from '../../ports/window-registry'
-import { WindowPart, type ScopeOf } from '../../page/connection-scope'
-import type { AppRouter } from '../sender'
+} from '../../../studio'
+import type { Sessions } from '../../../sessions'
+import type { Terminals } from '../../../terminal'
+import type { StudioProfile } from '../../../ports/studio-profile'
+import type { WindowConnection } from '../../../ports/connection'
+import type { DialogHost } from '../../../ports/host-dialog'
+import type { Disposable } from '../../../ports/disposable'
+import type { EnvironmentFiles } from '../../../ports/environment-files'
+import type { FileWatcher } from '../../../ports/file-watcher'
+import type { Logger } from '../../../ports/logger'
+import type { WindowRegistry } from '../../../ports/window-registry'
+import { WindowPart, type ScopeOf } from '../../../page/connection-scope'
+import type { AppRouter } from '../../sender'
 
 interface StudioDesignSystemsParts {
   files: EnvironmentFiles

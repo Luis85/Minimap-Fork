@@ -3,7 +3,7 @@
  * (`capabilities` in `definePlugin`) und Register lesen nur dies; Schnittstellen stehen in den Dateien daneben.
  *
  * Der Katalog ist geschlossen und gehört dem Kern. Ein Name darf einen Namensraum `<id>.<name>` tragen, wenn nur
- * diese Kern-Erweiterung die Fähigkeit liest (geplant: `design-studio.tabs`, erweiterungen/36); Nutzer-Erweiterungen
+ * diese Kern-Erweiterung die Fähigkeit liest (`design-studio.tabs`, erweiterungen/36); Nutzer-Erweiterungen
  * erklären keine eigenen (erweiterungen/38).
  */
 export const CAPABILITY_NAMES = [
@@ -13,7 +13,8 @@ export const CAPABILITY_NAMES = [
   'review-threads',
   'trust-exemption',
   'session-tools',
-  'visual-check'
+  'visual-check',
+  'design-studio.tabs'
 ] as const
 
 export type CapabilityName = (typeof CAPABILITY_NAMES)[number]
@@ -37,7 +38,9 @@ export const OFFERED_BY = {
   // Entscheidung (Q35/Q36, erweiterungen/32, Entscheidung 7).
   'session-tools': 'core',
   // Die Prüfspalte fragt den Prüftab (erweiterungen/36, Entscheidung 3); heute bietet ihn das Design-Studio an.
-  'visual-check': 'any'
+  'visual-check': 'any',
+  // Reiter des Studios von anderen Erweiterungen, auch von Nutzern (erweiterungen/36, Entscheidung 5).
+  'design-studio.tabs': 'any'
 } as const satisfies Readonly<Record<CapabilityName, 'any' | 'core'>>
 
 /**
@@ -52,7 +55,8 @@ export const CAPABILITY_SIDES = {
   'review-threads': ['main', 'renderer'],
   'trust-exemption': ['main'],
   'session-tools': ['main'],
-  'visual-check': ['renderer']
+  'visual-check': ['renderer'],
+  'design-studio.tabs': ['renderer']
 } as const satisfies Readonly<Record<CapabilityName, readonly ('main' | 'renderer')[]>>
 
 export const isCapabilityName = (name: string): name is CapabilityName =>

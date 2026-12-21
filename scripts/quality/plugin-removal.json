@@ -15,8 +15,80 @@
       "src/shared/plugins/design-studio/**",
       "src/main/ipc/plugins/design-studio/**",
       "src/renderer/src/plugins/design-studio/**",
+      "src/renderer/src/components/studio/**",
+      "src/renderer/src/components/browser/BrowserTabBar.vue",
+      "src/renderer/src/components/browser/CompareBar.vue",
+      "src/renderer/src/components/browser/NoteMarkers.vue",
+      "src/renderer/src/components/browser/StudioComparison.vue",
+      "src/renderer/src/components/browser/StudioDraftActions.vue",
+      "src/renderer/src/components/browser/StudioStage.vue",
+      "src/renderer/src/components/browser/StudioView.vue",
+      "src/renderer/src/stores/research-pool.ts",
+      "src/renderer/src/stores/studio-anchoring.ts",
+      "src/renderer/src/stores/studio-check.ts",
+      "src/renderer/src/stores/studio-design-system-apply.ts",
+      "src/renderer/src/stores/studio-design-system-tab.ts",
+      "src/renderer/src/stores/studio-design-systems.ts",
+      "src/renderer/src/stores/studio-handoffs.ts",
+      "src/renderer/src/stores/studio-ideas.ts",
+      "src/renderer/src/studio/anchoring.ts",
+      "src/renderer/src/studio/design-system-apply.ts",
+      "src/renderer/src/studio/design-system-delete.ts",
+      "src/renderer/src/studio/design-system-rows.ts",
+      "src/renderer/src/studio/design-system-tab.ts",
+      "src/renderer/src/studio/handoffs.ts",
+      "src/renderer/src/studio/idea-design-system.ts",
+      "src/shared/i18n/de/studio.ts",
+      "src/shared/i18n/en/studio-design-system-apply.ts",
+      "src/shared/i18n/en/studio-design-systems.ts",
+      "src/shared/i18n/en/studio.ts",
+      "src/shared/studio/menu-commands.ts",
       "tests/unit/shared/plugins/design-studio.test.ts",
-      "tests/unit/main/ipc/plugins/design-studio.test.ts"
+      "tests/unit/main/ipc/plugins/design-studio.test.ts",
+      "tests/unit/main/ipc/plugins/design-studio/**",
+      "tests/unit/renderer/src/plugins/design-studio.node.test.ts",
+      "tests/unit/renderer/src/components/studio/**",
+      "tests/unit/renderer/src/components/browser/NoteMarkers.test.ts",
+      "tests/unit/renderer/src/components/browser/StudioView*.test.ts",
+      "tests/unit/renderer/src/components/dialogs/EnvironmentDialogs.design-systems.test.ts",
+      "tests/unit/renderer/src/stores/studio-anchoring.test.ts",
+      "tests/unit/renderer/src/stores/studio-check.test.ts",
+      "tests/unit/renderer/src/stores/studio-design-systems*.test.ts",
+      "tests/unit/renderer/src/stores/studio-handoffs.test.ts",
+      "tests/unit/renderer/src/studio/anchoring.node.test.ts",
+      "tests/unit/renderer/src/studio/design-system-apply.node.test.ts",
+      "tests/unit/renderer/src/studio/design-system-delete.node.test.ts",
+      "tests/unit/renderer/src/studio/design-system-rows.node.test.ts",
+      "tests/unit/renderer/src/studio/design-system-tab.node.test.ts",
+      "tests/unit/renderer/src/studio/idea-design-system.node.test.ts",
+      "tests/unit/shared/studio/menu-commands.test.ts"
+    ],
+    "except": [
+      {
+        "pattern": "tests/unit/renderer/src/stores/visual-review.test.ts",
+        "why": "Prüfspalte mit dem Studio als Anbieter von visual-check",
+        "followUp": "36"
+      },
+      {
+        "pattern": "tests/unit/shared/commands.test.ts",
+        "why": "Menübefehle des Studios als Beispiel",
+        "followUp": "36"
+      },
+      {
+        "pattern": "tests/unit/shared/commands.worktrees.test.ts",
+        "why": "Menübefehle des Studios als Beispiel",
+        "followUp": "36"
+      },
+      {
+        "pattern": "tests/unit/shared/i18n/count-line.test.ts",
+        "why": "Zählzeilen aus dem Katalog der Designsysteme des Studios",
+        "followUp": "36"
+      },
+      {
+        "pattern": "tests/unit/renderer/src/studio/design-system-start.node.test.ts",
+        "why": "Texte der Designsysteme aus dem Katalog des Studios",
+        "followUp": "36"
+      }
     ]
   },
   "system-monitor": {

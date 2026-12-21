@@ -2,10 +2,10 @@
  * Anfragen des Prüftabs (design-studio/20): Stand, „Freigeben“ und
  * „Widerrufen“; jede gilt nur für den Prüftab des eigenen Fensters.
  */
-import { studioCheck } from '../../../shared/contract/studio-check'
-import type { CheckApprovals } from '../../studio'
-import type { WindowRegistry } from '../../ports/window-registry'
-import type { AppRouter } from '../sender'
+import { studioCheck } from '../../../../shared/contract/studio-check'
+import type { CheckApprovals } from '../../../studio'
+import type { WindowRegistry } from '../../../ports/window-registry'
+import type { AppRouter } from '../../sender'
 
 /** `approvals` erst bei einer Anfrage gefragt; freigeben nur in der Umgebung des Fensters. */
 export function routeStudioCheck(

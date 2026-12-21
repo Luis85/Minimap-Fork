@@ -5,8 +5,8 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { environmentFiles } from '@src/main/adapters/node-files/text-files'
-import { routeStudioDesignSystems } from '@src/main/ipc/routes/studio-design-systems'
-import { routeStudio } from '@src/main/ipc/routes/studio'
+import { routeStudioDesignSystems } from '@src/main/ipc/plugins/design-studio/studio-design-systems'
+import { routeStudio } from '@src/main/ipc/plugins/design-studio/studio'
 import { createAssignmentChanges } from '@src/main/studio'
 import { DESIGN_SYSTEMS_RULE } from '@src/main/studio/design-systems-watch'
 import { createConnectionScopes } from '@src/main/page/connection-scope'
@@ -26,7 +26,7 @@ import { fakePage } from '@tests/fakes/connection'
 import { sid } from '@tests/fakes/session-id'
 import { routeHarness } from '@tests/support/route-harness'
 
-const fixtures = join(__dirname, '../../../../../fixtures/design-systems')
+const fixtures = join(__dirname, '../../../../../../fixtures/design-systems')
 const settled = { timeout: 4_000, interval: 20 }
 const valid = 'ds-01m9ka00000000000a'
 const second = 'ds-01m9ka00000000000b'

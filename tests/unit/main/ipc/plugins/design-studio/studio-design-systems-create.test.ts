@@ -5,7 +5,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { environmentFiles } from '@src/main/adapters/node-files/text-files'
-import { routeStudioDesignSystems } from '@src/main/ipc/routes/studio-design-systems'
+import { routeStudioDesignSystems } from '@src/main/ipc/plugins/design-studio/studio-design-systems'
 import { createConnectionScopes } from '@src/main/page/connection-scope'
 import type { DialogHost } from '@src/main/ports/host-dialog'
 import type { EnvironmentFiles } from '@src/main/ports/environment-files'
@@ -18,7 +18,7 @@ import { fakeFileWatcher } from '@tests/fakes/file-watcher'
 import { fakePage } from '@tests/fakes/connection'
 import { routeHarness } from '@tests/support/route-harness'
 
-const fixtures = join(__dirname, '../../../../../fixtures/design-systems')
+const fixtures = join(__dirname, '../../../../../../fixtures/design-systems')
 const kundenportal = 'ds-01m9ka00000000000a'
 const marketing = 'ds-01m9ka00000000000b'
 const fresh = { id: 'ds-01m9kz00000000000a', record: 'pr-01m9kz00000000000a' }

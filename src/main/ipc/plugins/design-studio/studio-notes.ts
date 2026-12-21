@@ -3,18 +3,18 @@
  * Umgebung des Fensters (S8); geschrieben wird nur hier im Hauptprozess (S2).
  * Nach jedem Schreiben liest der Wächter des Fensters gleich neu.
  */
-import type { AbsolutePath } from '../../../shared/brands'
-import { studioNotes, type NoteWriteResult } from '../../../shared/contract/studio-notes'
-import { changeNote, createNote, createNotesWatch, removeNote, restoreNote } from '../../studio'
-import type { GuestTabs } from '../../chat-preview'
-import type { Disposable } from '../../ports/disposable'
-import type { EnvironmentFiles } from '../../ports/environment-files'
-import type { FileWatcher } from '../../ports/file-watcher'
-import type { Logger } from '../../ports/logger'
-import type { Connection } from '../../ports/connection'
-import type { WindowRegistry } from '../../ports/window-registry'
-import type { ScopeOf } from '../../page/connection-scope'
-import type { AppRouter } from '../sender'
+import type { AbsolutePath } from '../../../../shared/brands'
+import { studioNotes, type NoteWriteResult } from '../../../../shared/contract/studio-notes'
+import { changeNote, createNote, createNotesWatch, removeNote, restoreNote } from '../../../studio'
+import type { GuestTabs } from '../../../chat-preview'
+import type { Disposable } from '../../../ports/disposable'
+import type { EnvironmentFiles } from '../../../ports/environment-files'
+import type { FileWatcher } from '../../../ports/file-watcher'
+import type { Logger } from '../../../ports/logger'
+import type { Connection } from '../../../ports/connection'
+import type { WindowRegistry } from '../../../ports/window-registry'
+import type { ScopeOf } from '../../../page/connection-scope'
+import type { AppRouter } from '../../sender'
 
 interface StudioNotesParts {
   files: EnvironmentFiles

@@ -6,28 +6,10 @@
 import * as v from 'valibot'
 import { tabIdSchema } from '../browser'
 import type { Refused } from '../file-problem'
-import {
-  APPROVAL_ENDS,
-  APPROVE_REASONS,
-  checkScopeSchema,
-  type ApproveReason,
-  type CheckTabState
-} from '../studio/check-tab'
+import { APPROVE_REASONS, checkScopeSchema, type ApproveReason } from '../studio/check-tab'
+import { checkTabStateSchema } from '../studio/visual-check-schemas'
 import { event, none, nothing, request, schemaOf } from './define'
 import { sessionId } from './values'
-
-export const checkTabStateSchema = schemaOf<CheckTabState | null>()(
-  v.nullable(
-    v.object({
-      session: v.string(),
-      tabId: v.string(),
-      scope: checkScopeSchema,
-      state: v.picklist(['active', 'ended']),
-      expiresAt: v.number(),
-      end: v.optional(v.picklist(APPROVAL_ENDS))
-    })
-  )
-)
 
 export type ApproveResult = { ok: true } | Refused<ApproveReason>
 

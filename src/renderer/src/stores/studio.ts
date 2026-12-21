@@ -1,3 +1,5 @@
+import { closeProvidedStages } from '../composables/use-studio-tabs'
+import { STUDIO_PAGE } from '../frame/studio-layout'
 import { defineStore } from 'pinia'
 import { computed, ref, shallowRef, shallowReactive, watch } from 'vue'
 import type { SessionId } from '../../../shared/brands'
@@ -94,11 +96,13 @@ export const useStudioStore = defineStore('studio', () => {
     )
   })
 
-  // Ein Browser-Tab öffnet im Studio: Interview zu, Seite auf (erweiterungen/30). Die Gäste kennen das Studio nicht;
-  // bis 36 meldet dieser Store es an.
+  // Ein Browser-Tab öffnet im Studio: Interview und die Reiter anderer Erweiterungen auf der Bühne zu, Seite auf
+  // (erweiterungen/30, 36). Die Gäste kennen das Studio nicht; dieser Store meldet es an.
   useBrowserTabsStore().onStudioTab(async () => {
     useInterviewsStore().visible = false
-    await useViewStore().navigate([{ type: 'park' }, { type: 'page', kind: 'studio' }])
+    closeProvidedStages()
+    // Läuft das Studio nicht, öffnet keine Seite (erweiterungen/36).
+    await useViewStore().navigatePluginPage(STUDIO_PAGE)
   })
   /** Gilt die Datei eines Prototyps woanders, laden seine Tabs neu, und das Studio liest neu (Quelle aus der Session). */
   watch(roots, (now, before) => {

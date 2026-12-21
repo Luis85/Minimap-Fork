@@ -1,5 +1,5 @@
 import { defineStore } from 'pinia'
-import { computed, ref, shallowRef } from 'vue'
+import { computed, ref, shallowRef, watch } from 'vue'
 import {
   DEFAULT_VIEWPORT,
   MAX_BROWSER_TABS,
@@ -23,6 +23,9 @@ import {
   type BrowserTab
 } from '../browser/tabs'
 import { sameViewport, type GuestFrame } from '../browser/viewport'
+import { pluginPageRuns } from '../frame/pages'
+import { STUDIO_PAGE } from '../frame/studio-layout'
+import { usePluginRegisterStore } from './plugin-register'
 import { createDraftPersistence } from '../composables/use-studio-draft'
 import { useViewStore } from './view'
 import { followOnce } from '../composables/use-followers'
@@ -122,14 +125,17 @@ export const useBrowserTabsStore = defineStore('browser-tabs', () => {
     return settle(id, result)
   }
 
-  /** Die Tabs der Umgebung aus den App-Daten, einmal je Fenster; erst der sichtbare Tab lädt. */
+  /**
+   * Die Tabs der Umgebung aus den App-Daten, einmal je Fenster (und wieder, nachdem das Studio aus war); erst der
+   * sichtbare Tab lädt. Chat-Tabs der Vorschau bleiben davor stehen.
+   */
   function restore(): Promise<void> {
     restoring ??= (async () => {
       const saved = await api.browser.restore()
-      if (tabs.value.length) return
+      if (tabs.value.some((tab) => !tab.chat)) return
       const restored = saved.tabs.map((tab) => ({ ...tab, id: newId(), opened: false }))
-      tabs.value = restored
-      activeId.value = restored[saved.active]?.id ?? restored[0]?.id
+      tabs.value = [...tabs.value, ...restored]
+      activeId.value = activeId.value ?? restored[saved.active]?.id ?? restored[0]?.id
       draft.value = saved.draft
     })()
     return restoring
@@ -404,6 +410,27 @@ export const useBrowserTabsStore = defineStore('browser-tabs', () => {
   function onClosed(tabId: string): void {
     patch(tabId, (tab) => ({ ...tab, opened: false }))
   }
+
+  /**
+   * Das Studio geht aus (erweiterungen/36): Seine Tabs fallen aus dem Fenster, ihre Gäste schließen; Chat-Tabs der
+   * Vorschau bleiben. Der gemerkte Stand bleibt auf der Platte (kein `persist`); kommt das Studio wieder, liest
+   * `restore` ihn neu.
+   */
+  function leaveStudio(): void {
+    const kept = tabs.value.filter((tab) => tab.chat)
+    if (kept.length === tabs.value.length) return
+    for (const tab of tabs.value) if (!tab.chat && tab.opened) void api.browser.closeTab({ tabId: tab.id })
+    tabs.value = kept
+    if (!kept.some((tab) => tab.id === activeId.value)) activeId.value = undefined
+    mode.value = 'browse'
+    restoring = undefined
+  }
+  watch(
+    () => pluginPageRuns(STUDIO_PAGE, usePluginRegisterStore().running),
+    (runs) => {
+      if (!runs) leaveStudio()
+    }
+  )
 
   /** Die Umgebung endet: ihre Gäste schließen, der Stand gilt für die nächste nicht. */
   function reset(): void {

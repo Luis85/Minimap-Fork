@@ -2,9 +2,11 @@
 /**
  * Die Studio-Ansicht im Hauptbereich (design-studio/09, Q2): Tableiste,
  * Navigation, Modusleiste und darunter die Seite oder eine Fehlerfläche. Beim
- * ersten Zeigen kommen die Tabs der Umgebung zurück (Q18).
+ * ersten Zeigen kommen die Tabs der Umgebung zurück (Q18). Ist ein Reiter mit Bühne offen (eigener: das Interview;
+ * sonst aus `design-studio.tabs`, erweiterungen/36), steht er statt Tableiste und Seite.
  */
 import { computed, nextTick, onMounted, useTemplateRef } from 'vue'
+import { openWith, partComponent, providedTabs, useStudioTabs, type StudioTab } from '../../composables/use-studio-tabs'
 import { useInterviewsStore } from '../../stores/interviews'
 import { useMessages } from '../../composables/use-i18n'
 import { useKeys } from '../../composables/use-keys'
@@ -42,6 +44,7 @@ const pool = useResearchPoolStore()
 function showPrototypes(): void {
   pool.visible = false
   ideas.visible = false
+  for (const tab of providedTabs()) if (tab.panel && tab.open()) tab.close()
   studio.showList()
 }
 
@@ -56,8 +59,23 @@ const showColumn = computed(
 const interviews = useInterviewsStore()
 const t = useMessages()
 const nav = useTemplateRef('nav')
+/** Der eigene Reiter mit Bühne (der Einstieg steht in `StudioPanel.vue`). */
+const builtInTabs = (): readonly StudioTab[] => [
+  {
+    key: 'studio:interview',
+    id: 'interview',
+    stage: { component: StudioInterview },
+    open: () => interviews.visible,
+    close: () => {
+      interviews.visible = false
+    }
+  }
+]
+const tabs = useStudioTabs(builtInTabs)
+const staged = computed(() => openWith(tabs.value, 'stage'))
+const stageView = computed(() => staged.value?.stage && partComponent(staged.value.stage))
 
-const visibleTab = computed(() => (interviews.visible ? undefined : store.active))
+const visibleTab = computed(() => (stageView.value ? undefined : store.active))
 /** Ein Designsystem als Tab (design-systems/07): die Leiste und unter ihr die Vorschau von „Übernehmen“. */
 const designSystem = useStudioDesignSystemTabStore()
 
@@ -79,19 +97,19 @@ async function changeAddress(): Promise<void> {
 
 // Esc wirkt im Studio wie in der App, auch wenn es aus dem Gast kommt (Ereignis `escape`):
 // zuerst die Auswahl leeren, dann den Markiermodus verlassen (design-studio/13).
-useKeys({ 'studio-escape': () => !props.hidden && !interviews.visible && marking.escape() })
+useKeys({ 'studio-escape': () => !props.hidden && !stageView.value && marking.escape() })
 </script>
 
 <template>
   <section class="studio" aria-labelledby="studio-title">
     <h1 id="studio-title" class="visually-hidden">{{ t.browser.heading }}</h1>
-    <StudioInterview v-if="interviews.visible" />
+    <component :is="stageView" v-if="stageView" :key="staged?.key" />
     <template v-else>
       <BrowserTabBar @new-tab="newTab" />
       <StudioDraftActions />
       <CompareBar />
     </template>
-    <StudioComparison v-if="!interviews.visible && comparison.pair && comparison.here" />
+    <StudioComparison v-if="!stageView && comparison.pair && comparison.here" />
     <template v-else-if="visibleTab">
       <BrowserNavBar ref="nav">
         <button v-if="reopenNotes" type="button" class="button notes-toggle" @click="notes.columnClosed = false">
@@ -110,7 +128,7 @@ useKeys({ 'studio-escape': () => !props.hidden && !interviews.visible && marking
         <StudioSideColumn v-if="showColumn" class="notes" />
       </div>
     </template>
-    <div v-else-if="!interviews.visible" class="stage-state">
+    <div v-else-if="!stageView" class="stage-state">
       <div class="state-card">
         <h2>{{ t.browser.empty.title }}</h2>
         <div class="row-buttons">
