@@ -4,7 +4,7 @@ import type { AutopilotView } from '../../shared/autopilot/runs'
 import type { Connection } from '../ports/connection'
 import { streamConnectionId } from '../ports/connection'
 import type { ScopeOf } from '../page/connection-scope'
-import type { Worktrees } from '../git'
+import type { GitInternals } from '../ipc/plugins/git/service'
 import type { Sessions } from '../sessions'
 import type { Autopilot } from '../autopilot'
 import { workflowConfigOf, type Board } from '../workflow'
@@ -32,7 +32,7 @@ function observeHeadless(
   scopeOf: ScopeOf,
   sources: {
     sessions: Pick<Sessions, 'watchStatus'>
-    worktrees: Pick<Worktrees, 'show'>
+    worktrees: Pick<GitInternals['worktrees'], 'show'>
     board: Pick<Board, 'watch'>
     autopilot: Pick<Autopilot, 'attach' | 'touch'>
   },

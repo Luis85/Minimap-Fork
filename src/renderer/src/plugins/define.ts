@@ -6,7 +6,14 @@
  */
 import type { AgentProfile } from '../../../shared/agent-profiles/model'
 import { nameIn, type Plugin } from '../../../shared/plugins/define'
-import { mergeSlots, type PaneKindView, type PluginSlots, type WorktreeViewParts } from '../frame/plugin-slots'
+import {
+  mergeSlots,
+  type PaneKindView,
+  type PluginSlots,
+  type PluginPanes,
+  type RightBar,
+  type WorktreeViewParts
+} from '../frame/plugin-slots'
 import type { PluginAreaCount } from '../frame/ribbon-counts'
 import type { SearchSource } from '../search/app-search'
 
@@ -98,6 +105,16 @@ interface RendererPlugin<P extends Plugin = Plugin> {
    * schließt eine offene Ansicht zum Raster. Es gilt die erste Erweiterung, die eine bietet.
    */
   readonly worktreeView?: WorktreeViewParts
+  /**
+   * Leisten der rechten Seitenleiste (architecture/130; Git: die Git-Leiste): Ist eine offen (`open`, liest
+   * Stores), steht ihre Komponente statt des Inhalts der Seitenleiste (`RightSidebarContent.vue`).
+   */
+  readonly rightBars?: readonly RightBar[]
+  /**
+   * Was ein Feld aus der Erweiterung zeigt (architecture/134; Git: `worktreeReview`, `gitDiff`, `gitRemote`), als
+   * Komponente mit `defineAsyncComponent`, damit sie erst lädt, wenn es ein solches Feld gibt.
+   */
+  readonly panes?: PluginPanes
 }
 
 export function defineRendererPlugin<P extends Plugin>(
@@ -123,6 +140,8 @@ type SlotPart = Pick<
   | 'dialogs'
   | 'ticketHints'
   | 'worktreeView'
+  | 'rightBars'
+  | 'panes'
 >
 
 /** Je Bereich oder Inhaltsart der Beitrag eines Teils, mit seinem Namen im Register (`nameIn`). */
@@ -147,7 +166,9 @@ const slotsOfOne = (one: SlotPart): PluginSlots => ({
   paneKinds: perName<PaneKindView>(one, byName(one.paneKinds)),
   dialogs: orEmpty(one.dialogs),
   ticketHints: orEmpty(one.ticketHints),
-  worktreeView: one.worktreeView
+  worktreeView: one.worktreeView,
+  rightBars: orEmpty(one.rightBars),
+  panes: one.panes ?? {}
 })
 
 /**

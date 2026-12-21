@@ -9,20 +9,18 @@ import type { AbsolutePath } from '../../shared/brands'
  * seines Ordners am Leben, bis es schließt oder neu lädt. `autopilotWiring` baut
  * davor den Start ohne Klick (always-on-agents/03, `unattended-start-parts.ts`).
  */
-import type { GitCli } from '../ports/git-cli'
+import type { GitAutomation } from '../ipc/plugins/git/service'
+import type { GitWorktrees } from '../ports/git'
 import type { HeadlessRun } from './headless'
 import type { AutopilotLocks } from '../ports/autopilot-locks'
 import {
   cleanupOwned,
-  advanceOwned,
   ownedWorktrees,
-  synchronize,
   createAutopilot,
   createAutopilotStore,
   createRunsStore,
   type UnattendedStart
 } from '../autopilot'
-import { mergedIntoHead, remoteClaims, type Worktrees } from '../git'
 import type { NativeSessions, Sessions } from '../sessions'
 import { ticketClaim } from '../../shared/autopilot/queue'
 import { sessionLookup } from '../../shared/workflow/board'
@@ -42,7 +40,7 @@ import { unattendedStartOf, type UnattendedStartParts } from './unattended-start
 
 interface AutopilotParts {
   terminals: Pick<import('../terminal').Terminals, 'isStartingIn' | 'isResuming' | 'shellFolders'>
-  gitCli: GitCli
+  automation: GitAutomation
   locks?: AutopilotLocks | undefined
   headless?: HeadlessRun | undefined
   platform: Pick<HostPlatform, 'id'>
@@ -50,7 +48,7 @@ interface AutopilotParts {
   files: EnvironmentFiles
   start: UnattendedStart
   board: Pick<Board, 'read' | 'watch' | 'state'>
-  worktrees: Pick<Worktrees, 'cleanUpAutomatic' | 'viewsOf' | 'hasViews' | 'onViewsChanged' | 'ticketWorktree'>
+  worktrees: Pick<GitWorktrees, 'cleanUpAutomatic' | 'viewsOf' | 'hasViews' | 'onViewsChanged' | 'ticketWorktree'>
   sessions: Pick<Sessions, 'markAutomatic' | 'environmentSessions'>
   activity: ReturnType<typeof autopilotSessions>
   scopeOf: ScopeOf
@@ -62,7 +60,7 @@ interface AutopilotParts {
 /** Die Wächter und ihre Anmeldungen; der Abbau meldet ab und beendet jeden Wächter. */
 function autopilotOf({
   terminals,
-  gitCli,
+  automation,
   locks,
   headless,
   platform,
@@ -81,12 +79,11 @@ function autopilotOf({
   const runs = createRunsStore(appData, log, pathPlatform)
   const store = createAutopilotStore(appData, log, pathPlatform)
   const autopilot = createAutopilot({
-    merged: (root, tip) => mergedIntoHead(gitCli, root, tip),
+    merged: automation.merged,
     afterFetch: async (root, remote, active) => {
       const cleanupEnabled = () => active() && (headless?.config ?? store.config(root)).cleanupMerged
       const trees = ownedWorktrees(worktrees.viewsOf(root))
-      const issues = await advanceOwned(
-        gitCli,
+      const issues = await automation.advance(
         remote,
         trees,
         await activity.sessionsOf(root, true),
@@ -115,13 +112,7 @@ function autopilotOf({
       return issues
     },
     synced: (_root, event) => headless?.synced?.(event),
-    sync: (root, active) =>
-      synchronize(
-        gitCli,
-        root,
-        (git, path, remote, base) => remoteClaims(git, path, remote, base, remotePulls),
-        active
-      ),
+    sync: (root, active) => automation.sync(root, active, remotePulls),
     // Ohne Fenster hält prepareProcess die Sperre bereits bis zum Prozessende.
     locks: headless ? undefined : locks,
     start: start.start,

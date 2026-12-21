@@ -2,7 +2,7 @@ import { remoteClaims } from '@src/main/git/remote-claims'
 import { remotePulls } from '@src/main/adapters/git-cli/publish-github'
 import { writeFile } from 'node:fs/promises'
 import { expect, it } from 'vitest'
-import { synchronize } from '@src/main/autopilot/sync'
+import { synchronize } from '@src/main/git/autopilot-sync'
 import { realGitRepo } from '../git/real-git'
 
 it('ergänzt nur mit Anmeldung den passenden PR aus dem verknüpften Repo', async () => {

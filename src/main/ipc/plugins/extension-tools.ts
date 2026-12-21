@@ -10,7 +10,10 @@
  * - **Fragen:** Je Verbindung eine Zeile `{ token, op }`. `status` und `reload` wirken nur, wenn der Ordner der
  *   Erweiterung der Entwicklungsordner ist, den der Nutzer wählte (Q36, erweiterungen/13); `reload` liest die Liste
  *   neu, gleicht den Erweiterungs-Host ab (`refresh`) und sagt es den Fenstern (`reloaded`, erweiterungen/13). `events` liefert die eigenen Ereignisse der laufenden
- *   Erweiterungen (`readyManifests`, erweiterungen/16).
+ *   Erweiterungen (`readyManifests`, erweiterungen/16). `since` liest für `events_since` aus dem Journal nach
+ *   (architecture/126), nur zum Lesen und mit jedem gültigen Grant wie `events`: über `readEvents`, das `routeAll`
+ *   mit dem Katalog zur Laufzeit anschließt (`connectEvents`), damit nichts einer abgeschalteten Erweiterung
+ *   herauskommt. Vor dem Anschluss ist die Antwort `app-not-running`.
  *
  * - **Am MCP-Endpunkt** (mcp-server/04, Q18): Über HTTP gibt es keinen Grant. Die eine Erweiterung ist die, deren
  *   Ordner der Nutzer als Entwicklungsordner gewählt hat, und nur, wenn er zur Umgebung aus `X-Minimap-Folder`
@@ -22,11 +25,14 @@
  */
 import { createHash, randomBytes } from 'node:crypto'
 import * as v from 'valibot'
-import type { AbsolutePath } from '../../../shared/brands'
+import type { AbsolutePath, EventId } from '../../../shared/brands'
+import type { CoreEvent } from '../../../shared/contract/events'
 import { environment } from '../../../shared/contract/events/define'
 import { instanceKeyOf, type UserExtension } from '../../../shared/extension-api/discover'
 import type { ExtensionManifest } from '../../../shared/extension-api/manifest'
 import { ownEventCatalog } from '../../../shared/extension-tools/catalog'
+import type { EventsSinceQuery } from '../../../shared/extension-tools/events-since'
+import { sinceKeep, sincePage } from '../../../shared/extension-tools/events-since-page'
 import {
   extensionTarget,
   extensionToolsMcpConfig,
@@ -38,8 +44,9 @@ import {
 import { samePath, type PathPlatform } from '../../../shared/path-containment'
 import type { FailureReason } from '../../../shared/plugins/failure'
 import { APP_FILES, type AppData } from '../../ports/app-data'
-import { pathRulesFor } from '../../git'
+import { pathRulesFor } from '../../platform'
 import type { Disposable } from '../../ports/disposable'
+import type { EventJournal } from '../../ports/event-journal'
 import type { StudioPipeListener, StudioToolHost } from '../../ports/studio-tool'
 
 interface Options {
@@ -67,14 +74,22 @@ interface Options {
 /** Die eine Erweiterung am MCP-Endpunkt: ihr Ordner und wie die Werkzeuge den Kern fragen. */
 interface EndpointTarget {
   readonly folder: string
-  ask(op: GatewayRequest['op']): Promise<ExtensionToolAnswer>
+  ask(op: GatewayRequest['op'], since?: EventsSinceQuery): Promise<ExtensionToolAnswer>
 }
+
+/** Liest das Journal nach dem Cursor (ohne: ab dem ältesten), nur was zum Katalog zur Laufzeit gehört und `keep` will. */
+type ReadEvents = (
+  cursor: EventId | undefined,
+  keep: (event: CoreEvent) => boolean
+) => ReturnType<EventJournal['since']>
 
 export interface ExtensionTools extends Disposable, ExtensionToolsStart {
   /** Nach dem Start der App: jeder gespeicherte Grant bekommt die Pipe und ein Token dieses Laufs. */
   resume(): Promise<void>
   /** Die eine Erweiterung für einen Client am MCP-Endpunkt in `environment` (einer offenen Umgebung). */
   atEndpoint(environment: AbsolutePath): EndpointTarget | { reason: 'not-development-folder' }
+  /** Schließt `events_since` an das Journal an, sobald der Katalog zur Laufzeit steht (`routeAll`). */
+  connectEvents(read: ReadEvents): void
 }
 
 const storedGrant = v.object({ environment, target: extensionTarget })
@@ -90,6 +105,7 @@ export function createExtensionTools(options: Options): ExtensionTools {
   /** Token dieses Laufs → Grant. */
   const byToken = new Map<string, StoredGrant>()
   let listening: Promise<StudioPipeListener | undefined> | undefined
+  let readEvents: ReadEvents | undefined
 
   function stored(): Record<string, StoredGrant> {
     const read = v.safeParse(
@@ -128,11 +144,23 @@ export function createExtensionTools(options: Options): ExtensionTools {
     if (!read.success) return { reason: 'invalid-input' }
     const grant = byToken.get(read.output.token)
     if (!grant) return { reason: 'not-granted' }
-    return answerFor(grant, read.output.op)
+    return answerFor(grant, read.output.op, read.output.since)
   }
 
-  async function answerFor(grant: StoredGrant, op: GatewayRequest['op']): Promise<ExtensionToolAnswer> {
+  /** Nachlesen für `events_since`: nur zum Lesen, ohne Entwicklungsordner wie `events`. */
+  async function since(query: EventsSinceQuery | undefined): Promise<ExtensionToolAnswer> {
+    if (!query) return { reason: 'invalid-input' }
+    if (!readEvents) return { reason: 'app-not-running' }
+    return sincePage(await readEvents(query.cursor, sinceKeep(query)), query)
+  }
+
+  async function answerFor(
+    grant: StoredGrant,
+    op: GatewayRequest['op'],
+    query?: EventsSinceQuery
+  ): Promise<ExtensionToolAnswer> {
     if (op === 'events') return { ok: true, result: ownEventCatalog(options.extensions.readyManifests()) }
+    if (op === 'since') return since(query)
     const development = options.developmentFolder()
     // Genau der Ordner dieser Erweiterung (erweiterungen/13), nie ein Ordner darüber.
     if (!development || !samePath(development, folderOf(grant), platform)) return { reason: 'not-development-folder' }
@@ -199,7 +227,10 @@ export function createExtensionTools(options: Options): ExtensionTools {
     atEndpoint(environment) {
       const grant = developmentGrant(environment)
       if (!grant) return { reason: 'not-development-folder' }
-      return { folder: folderOf(grant), ask: (op) => answerFor(grant, op) }
+      return { folder: folderOf(grant), ask: (op, query) => answerFor(grant, op, query) }
+    },
+    connectEvents(read) {
+      readEvents = read
     },
     async resume() {
       if (!host?.server) return

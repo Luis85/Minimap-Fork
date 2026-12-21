@@ -9,7 +9,7 @@ import {
   ENVIRONMENT_SKIP,
   FOLDERS_PER_BATCH
 } from '@src/main/environment/environment-watch'
-import { recordingEvents } from '@tests/fakes/event-sink'
+import { expectEvent, expectNoEvent, recordingEvents } from '@tests/fakes/event-sink'
 import { fakeFileWatcher } from '@tests/fakes/file-watcher'
 
 const environment = absolutePath('/env')
@@ -19,7 +19,11 @@ function setup() {
   const events = recordingEvents()
   const log = { error: vi.fn() }
   const watch = createEnvironmentWatch({ watcher, events, log })
-  const folders = () => events.events.map(({ payload }) => (payload as { folder: string }).folder)
+  /** Die Ordner aller `files.changed`, in der Reihenfolge; vorher: Es kam kein anderes Ereignis. */
+  const folders = () => {
+    expect(events.names().filter((name) => name !== 'files.changed')).toEqual([])
+    return events.events.length === 0 ? [] : expectEvent(events, 'files.changed').map(({ payload }) => payload.folder)
+  }
   return { watcher, events, log, watch, folders }
 }
 
@@ -45,12 +49,12 @@ describe('Wächter je Umgebung', () => {
     watched.touch(join('src', 'main', 'a.ts'))
     watched.touch(join('src', 'main', 'b.ts'))
     watched.touch('README.md')
-    expect(events.events).toEqual([])
+    expectNoEvent(events, 'files.changed')
     await vi.advanceTimersByTimeAsync(COLLECT_MS)
 
     expect(folders()).toEqual(['', 'src/main'])
     expect(events.names()).toEqual(['files.changed', 'files.changed'])
-    expect(events.events[0]!.payload).toEqual({ environment, folder: '' })
+    expectEvent(events, 'files.changed', { environment, folder: '' })
   })
 
   it('ständige Änderungen kommen trotzdem an: die erste Meldung startet die Sammelzeit', async () => {
@@ -89,7 +93,8 @@ describe('Wächter je Umgebung', () => {
     watched.emit({ kind: 'error', message: 'kaputt' })
     await vi.advanceTimersByTimeAsync(COLLECT_MS)
 
-    expect(events.events).toEqual([])
+    expectNoEvent(events, 'files.changed')
+    expect(events.names()).toEqual([])
     expect(log.error).toHaveBeenCalledOnce()
   })
 
@@ -107,7 +112,8 @@ describe('Wächter je Umgebung', () => {
     await vi.advanceTimersByTimeAsync(COLLECT_MS)
 
     expect(watcher.watches[0]!.closed).toBe(true)
-    expect(events.events).toEqual([])
+    expectNoEvent(events, 'files.changed')
+    expect(events.names()).toEqual([])
     watch.open(environment)
     expect(watcher.watches).toHaveLength(2)
   })

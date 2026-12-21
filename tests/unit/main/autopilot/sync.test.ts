@@ -2,7 +2,7 @@ import { remoteClaims } from '@src/main/git/remote-claims'
 import { writeFile, rm } from 'node:fs/promises'
 import { expect, it } from 'vitest'
 import { fakeGitCli, gitOutput } from '@tests/fakes/git-cli'
-import { synchronize } from '@src/main/autopilot/sync'
+import { synchronize } from '@src/main/git/autopilot-sync'
 import { realGitRepo } from '../git/real-git'
 
 it('lässt lokale Branches in Ruhe und meldet das unerreichbare Remote des Upstreams', async () => {

@@ -3,6 +3,9 @@
  * `systemProcesses` und aus Teilen des Kerns; der Zusammenbau kennt den Systemmonitor nicht. Der Dienst misst erst,
  * wenn eine Seite das Abo beginnt (Q17), und mit dem Fenster endet sein Abo. Der Dienst gehört dem Bereich der
  * Erweiterung: Abgeschaltet endet jedes Messen, eingeschaltet entsteht ein neuer Dienst (Q11).
+ *
+ * `system-monitor.pressure-changed` (architecture/127) entsteht hier: Der Dienst sagt, wenn die Stufe der Last
+ * wechselt, die Erweiterung meldet es mit ihrem `scope`. Abgeschaltet misst und meldet sie nichts.
  */
 import { systemMonitorPlugin } from '../../../../shared/plugins/system-monitor'
 import type { ConnectionScopes } from '../../../page/connection-scope'
@@ -34,7 +37,8 @@ export const systemMonitorMain = defineMainPlugin(systemMonitorPlugin, {
         terminals: parts.terminals,
         registry: parts.registry,
         scopeOf: parts.scopes.scopeOf,
-        log: parts.log
+        log: parts.log,
+        pressureChanged: (level) => void scope.publish('system-monitor.pressure-changed', { level })
       })
     ),
   routes: (router, _parts: MonitorParts, { provided }) => ({ monitor: routeMonitor(router, provided) })

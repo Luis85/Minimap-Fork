@@ -608,9 +608,19 @@ _Avoid_: Debug-Modus, Entwickleroptionen
 _English_: Developer mode, development folder
 
 **Ereignis**:
-Eine Meldung des Kerns, dass etwas geschah, etwa `session.status-changed` oder `ticket.moved`: ein Eintrag des Vertrags mit Schema, der nur Kennungen und Wörter aus geschlossenen Mengen trägt. Fenster, Erweiterungen und später die CLI abonnieren Ereignisse, eingreifen können sie damit nicht; gehandelt wird über Befehle. Eine Erweiterung darf eigene Ereignisse unter `ext.<id>.*` senden (ADR 0027).
+Eine Meldung des Kerns, dass etwas geschah, etwa `session.status-changed` oder `ticket.moved`: ein Eintrag des Vertrags mit Schema, der nur Kennungen und Wörter aus geschlossenen Mengen trägt. Fenster, Erweiterungen und später die CLI abonnieren Ereignisse, eingreifen können sie damit nicht; gehandelt wird über Befehle. Eine Kern-Erweiterung erklärt ihre eigenen Ereignisse in ihrer Einheit unter `<id>.*` (etwa `inbox.message-received`); sie gehören zum selben Katalog, solange sie läuft (ADR 0033). Eine Nutzer-Erweiterung darf eigene Ereignisse unter `ext.<id>.*` senden (ADR 0027).
 _Avoid_: Hook (greift ein), Notification (ist eine Meldung an den Nutzer)
 _English_: Event
+
+**Eingriff**:
+Die Antwort eines **Eingreifers** vor einem Lauf oder einer Aufgabe eines Workflows: erlauben, erklärte Felder ändern (Eingaben, Prompt, Commit-Nachricht, Grenzen nur enger) oder mit einem erklärten Grund ablehnen. Anders als ein **Ereignis** kommt er vorher und hält den Schritt an, bis die Antwort da ist, höchstens 5 s; fällt er aus, hält der Lauf an („Prüfung ausgefallen“). Jeder Eingriff steht im Laufjournal (architecture/136).
+_Avoid_: Hook, Abfangen, Veto
+_English_: Intervention
+
+**Eingreifer**:
+Eine Erweiterung, die vor Lauf (`run`) oder Aufgabe (`task`) eines Workflows gefragt wird: eine Kern-Erweiterung über `scope.workflows.intercept`, eine Nutzer-Erweiterung im Haupt-Teil über `api.workflows.intercept`, nur für Ebenen und Gründe, die sie unter `intercepts` erklärt. Gefragt wird der Reihe nach, erst die Kern-Erweiterungen, dann die Nutzer-Erweiterungen; die Liste der Erweiterungen zeigt „greift in Workflows ein“.
+_Avoid_: Interceptor (im deutschen Text), Middleware
+_English_: Interceptor
 
 **Journal der Ereignisse**:
 Die Dateien unter den Nutzerdaten (`events/`, eine je Tag), in die der Kern jedes Ereignis schreibt, höchstens 7 Tage und 50 MB. Wer etwas verpasst hat, liest ab einem *Cursor* nach, der `id` des letzten Ereignisses, das er sah; die CLI liest es auch ohne laufende App. Hilfe für Integrationen, keine Quelle der Wahrheit.

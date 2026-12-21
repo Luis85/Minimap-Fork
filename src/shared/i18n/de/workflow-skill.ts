@@ -20,7 +20,8 @@ export const workflowSkill = {
     file: (path: string) => `sich die Datei ${path} ändert`,
     ticket: (path: string) => `das Ticket ${path} bereit ist`,
     feature: (path: string) => `die Spezifikation ${path} angelegt ist`,
-    git: 'ein neuer Commit vorliegt'
+    git: 'ein neuer Commit vorliegt',
+    event: (name: string) => `das Ereignis ${name} eintritt`
   },
   about: (name: string, version: string) =>
     `Dieser Skill beschreibt den Workflow „${name}“ in der veröffentlichten Fassung ${version}.`,

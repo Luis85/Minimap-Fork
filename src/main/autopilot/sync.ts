@@ -1,58 +1,7 @@
 import type { AbsolutePath } from '../../shared/brands'
 import type { RemoteClaim } from '../../shared/autopilot/queue'
 import type { AutopilotConfig } from '../../shared/autopilot/config'
-import type { AutopilotState } from '../../shared/autopilot/watch'
-import { parseCheckoutStatus } from '../../shared/git/checkout-status'
-import type { GitCli, GitRun } from '../ports/git-cli'
-
-interface SyncResult {
-  advanced?: boolean
-  remote?: string
-  claims?: RemoteClaim[]
-  problem?: AutopilotState['syncProblem']
-}
-
-function output(run: GitRun) {
-  return 'reason' in run || run.exitCode !== 0 ? undefined : run.stdout
-}
-
-/** Nur der ausgecheckte Branch zählt. Ein lokaler Upstream (.) braucht kein Netz. */
-function tracked(refs: string) {
-  return refs.split('\n').find((row) => row.startsWith('*\0'))
-}
-
-/** Der Ordner bleibt bei lokalen Änderungen unberührt, auch bei unversionierten Dateien. */
-export async function advance(git: GitCli, root: string, commit?: string, active: () => boolean = () => true) {
-  if (await dirty(git, root)) return 'dirty'
-  if (!active()) return undefined
-  if (output(await git.fastForward(root, commit)) === undefined) return 'diverged'
-  return undefined
-}
-
-type ReadClaims = (git: GitCli, root: string, remote: string, base: string) => Promise<RemoteClaim[] | undefined>
-export async function synchronize(
-  git: GitCli,
-  root: string,
-  readClaims: ReadClaims,
-  active: () => boolean = () => true
-): Promise<SyncResult> {
-  const refs = output(await git.upstream(root))
-  if (refs === undefined) return { problem: 'offline' }
-  const branch = tracked(refs)
-  const remote = branch?.split('\0')[2]
-  if (!remote || remote === '.') return {}
-  if (output(await git.fetch(root, remote)) === undefined) return { problem: 'offline' }
-  // Ein Branchwechsel während des Holens entwertet den Stand.
-  if (tracked(output(await git.upstream(root)) ?? '') !== branch) return { problem: 'offline' }
-  const before = output(await git.head(root))
-  const problem = await advance(git, root, undefined, active)
-  const after = problem ? undefined : output(await git.head(root))
-  const claims = await readClaims(git, root, remote, branch?.split('\0')[1]?.slice('refs/heads/'.length) ?? '')
-  return claims
-    ? { remote, problem, claims, advanced: !!before && !!after && before !== after }
-    : { problem: 'offline' }
-}
-
+import type { SyncResult } from '../ports/git-autopilot'
 /** Je Ordner eine Frist. Geholt wird in der seriellen Lesung des Wächters. */
 export function syncSchedule(later: (ms: number, run: () => void) => () => void, read: () => void) {
   let cancel: (() => void) | undefined
@@ -133,9 +82,4 @@ export function syncReader(hooks: SyncHooks, root: AbsolutePath, active: () => b
 export const afterTimeout = (ms: number, run: () => void): (() => void) => {
   const timer = setTimeout(run, ms)
   return () => clearTimeout(timer)
-}
-
-export async function dirty(git: GitCli, root: string) {
-  const status = parseCheckoutStatus(output(await git.status(root, 'removal')) ?? '')
-  return !status || !!status.changes || !!status.conflicts
 }

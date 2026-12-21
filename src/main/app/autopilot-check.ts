@@ -1,4 +1,5 @@
-import { trust, reachable } from './autopilot-project'
+import { trust } from './autopilot-project'
+import { gitStartChecks } from '../ipc/plugins/git/service'
 import type { Logger } from '../ports/logger'
 import type { AppParts } from './app-parts'
 
@@ -22,7 +23,7 @@ export function inspectStart(parts: AppParts, root: string, directory: string, l
     claude: async () => (await parts.platform.findClaude()).exitCode === 0,
     auth: async () => (await parts.logged(log).agentProvider.authStatus()) === 'signed-in',
     trust: () => trust(parts, root),
-    offline: () => reachable(parts.gitCli, root),
+    offline: gitStartChecks(parts, root).reachable,
     locked: async () => {
       const locks = parts.autopilotLocks?.(directory)
       if (!locks) return false

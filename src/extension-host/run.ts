@@ -11,6 +11,11 @@
  * Nach einer Trennung wegen `slow-consumer` (ADR 0027) gibt der Kern einen Cursor (`extension-host.cursor`): Sind alle
  * gestartet, liest der Host damit nach (`./events.ts`), und ihre Handler bekommen, was dazwischen kam.
  *
+ * Eingriffe (architecture/136): Ein Haupt-Teil meldet mit `api.workflows.intercept` je Ebene, die sein Manifest unter
+ * `intercepts` erklärt, einen Handler an. Fragt der Kern (`intercept`), antwortet der Host mit `reply`: mit der Antwort
+ * des Handlers (geprüft wird im Kern), `{ allow: true }`, wenn die Instanz für die Ebene keinen anmeldete, oder einem
+ * Grund, wenn sie nicht läuft oder der Handler wirft. Vorher sagt er dem Kern, wem ein Absturz gälte (`enter`).
+ *
  * Ohne Node und Electron: Den Code lädt `load` (im Prozess ein `import()`, `./index.ts`), den Transport gibt
  * `connectToCore`. Endet die Verbindung, gibt er alle Erweiterungen frei und nennt den Grund.
  */
@@ -24,6 +29,7 @@ import { idOfInstance } from '../shared/extension-api/discover'
 import { HOST_ACTIVATE_MS } from '../shared/extension-api/host-process'
 import { lazyExtension } from '../shared/extension-api/lazy'
 import { readManifest, type ExtensionManifest } from '../shared/extension-api/manifest'
+import type { InterceptHandler, InterceptLevel } from '../shared/extension-api/intercept'
 import { hostEvents, type HostEvents } from './events'
 
 /** Eine begrüßte Verbindung, wie `connectToCore` sie gibt. */
@@ -41,8 +47,23 @@ interface MainPart {
 type CoreApi = ReturnType<typeof createApi>
 
 interface Running {
+  readonly key: string
   readonly extension: ReturnType<typeof lazyExtension>
+  /** Die angemeldeten Eingreifer der Instanz, je Ebene (architecture/136). */
+  readonly intercepts: Map<InterceptLevel, InterceptHandler<InterceptLevel>>
   dispose(): void
+}
+
+/** Meldet für eine Instanz Eingreifer an: nur Ebenen aus `intercepts` des Manifests, einer je Ebene. */
+function interceptsOf(manifest: ExtensionManifest, intercepts: Running['intercepts']) {
+  return <L extends InterceptLevel>(level: L, handler: InterceptHandler<L>) => {
+    if (!manifest.intercepts[level]) return { reason: 'not-declared' } as const
+    const own = handler as InterceptHandler<InterceptLevel>
+    intercepts.set(level, own)
+    return () => {
+      if (intercepts.get(level) === own) intercepts.delete(level)
+    }
+  }
 }
 
 /** Der Takt für `files.poll`: Der Prozess hat kein Fenster, das ihn beendet; das tut `dispose` der API. */
@@ -98,9 +119,16 @@ async function startAll(
     const { manifest } = read
     if (failed.blocks(part.key, manifest)) continue
     const enter = () => area.enter({ key: part.key })
-    const made = createExtensionApi(client, { ...manifest, enter }, repeat)
+    const intercepts: Running['intercepts'] = new Map()
+    const intercept = interceptsOf(manifest, intercepts)
+    const made = createExtensionApi(client, { ...manifest, enter, intercept }, repeat)
     const extension = lazyExtension(() => load(part), made.api)
-    const one = { extension, dispose: () => (extension.dispose(), made.dispose()) }
+    const one = {
+      key: part.key,
+      extension,
+      intercepts,
+      dispose: () => (extension.dispose(), made.dispose(), intercepts.clear())
+    }
     running.set(part.key, one)
     enter()
     const started = await within(extension.activate())
@@ -131,6 +159,28 @@ export async function runHost(session: HostSession, load: (part: MainPart) => Pr
       area.reply({ call: id, answer: { reason: answer.reason === 'disposed' ? 'not-running' : answer.reason } })
     })
   })
+
+  area.onIntercept((raw) => {
+    const asked = v.safeParse(extensionHost.intercept.value, raw)
+    if (!asked.success) return
+    const { call, key, level, step } = asked.output
+    const one = running.get(key)
+    if (!one) return area.reply({ call, answer: { reason: 'not-running' } })
+    void answerIntercept(one, level, step).then((answer) => area.reply({ call, answer }))
+  })
+  /** Erst nach `activate`: Vorher hat die Instanz ihre Eingreifer vielleicht noch nicht angemeldet (fail-closed). */
+  async function answerIntercept(one: Running, level: InterceptLevel, step: unknown) {
+    const started = await one.extension.activate()
+    if ('reason' in started) return { reason: started.reason === 'disposed' ? 'not-running' : started.reason } as const
+    const handler = one.intercepts.get(level)
+    if (!handler) return { output: { allow: true } }
+    area.enter({ key: one.key })
+    try {
+      return { output: await handler(step as never) }
+    } catch {
+      return { reason: 'failed' } as const
+    }
+  }
 
   const events = hostEvents(core.events)
   await startAll(core, events, load, running)

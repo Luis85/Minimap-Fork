@@ -35,9 +35,7 @@ import type { AgentProvider, AgentSessions } from '../ports/agent-provider'
 import type { SessionPreferences } from '../ports/claude-data'
 import type { EnvironmentFiles } from '../ports/environment-files'
 import type { FileWatcher } from '../ports/file-watcher'
-import type { GitCli } from '../ports/git-cli'
-import type { GitFiles, PreparationFiles, WorktreeFiles } from '../ports/git-files'
-import type { SetupShell } from '../ports/setup-shell'
+import type { GitAdapters } from '../ipc/plugins/git/service'
 import type { HostPlatform } from '../ports/host-platform'
 import type { Logger } from '../ports/logger'
 import type { PtyPort } from '../ports/pty'
@@ -71,11 +69,12 @@ export interface AppParts extends StudioAppParts {
   /** Der eine Wächter der App: Explorer, Board und die Dateien von Claude Code (architecture/91). */
   watcher: FileWatcher
   textSearch: TextSearch
-  gitFiles: GitFiles & WorktreeFiles & PreparationFiles
-  /** `git` aus dem PATH, nur mit den Befehlen aus ADR 0016 und 0017. */
-  gitCli: GitCli
+  /** Die Dateien des Git-Ordners; daraus und aus `gitCli` baut die Erweiterung Git den Port `Git` (architecture/134). */
+  gitFiles: GitAdapters['gitFiles']
+  /** `git` aus dem PATH, nur mit den Befehlen aus ADR 0016 und 0017; nur für den Port `Git`. */
+  gitCli: GitAdapters['gitCli']
   /** Die Shell für die Befehle, die einen neuen Worktree vorbereiten (worktree-management/06). */
-  setupShell: SetupShell
+  setupShell: GitAdapters['setupShell']
   /**
    * Die Terminals: unter Windows im PTY-Helfer, sonst im Hauptprozess. Startet
    * nichts von selbst, erst mit `warmUp` oder dem ersten Terminal.

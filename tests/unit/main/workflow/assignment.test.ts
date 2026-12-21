@@ -22,7 +22,7 @@ const head = 'a'.repeat(40)
 function setup(text = fixture.original) {
   const { appData } = memoryAppData()
   const files = memoryFiles({ [entry]: text, [fixture.spec]: '# Login\nPIN' })
-  return createAssignments(files, appData, { head: async () => ({ stdout: head, stderr: '', exitCode: 0 }) })
+  return createAssignments(files, appData, { head: async () => ({ value: head }) })
 }
 it('behält beim zweiten Start und nach zwei Nacharbeiten den ersten Auftrag samt fehlendem Prototyp', async () => {
   const store = setup()
@@ -45,7 +45,7 @@ it('gibt ausschließlich die unveränderte HTML-Referenz des Auftrags für das S
   const { appData } = memoryAppData()
   const path = relativePath('prototype.html')!
   const files = memoryFiles({ [entry]: fixture.original, [path]: '<button>Dialog</button>' })
-  const store = createAssignments(files, appData, { head: async () => ({ stdout: head, stderr: '', exitCode: 0 }) })
+  const store = createAssignments(files, appData, { head: async () => ({ value: head }) })
   expect(await store.design(root, entry)).toBeNull()
   await store.capture(root, root, original)
   expect(await store.design(root, entry)).toMatchObject({ path })

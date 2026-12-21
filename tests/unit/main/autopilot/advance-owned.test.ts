@@ -1,6 +1,6 @@
 import { writeFile, rm } from 'node:fs/promises'
 import { expect, it, vi } from 'vitest'
-import { advanceOwned } from '@src/main/autopilot/advance-owned'
+import { advanceOwned } from '@src/main/git/advance-owned'
 import { realGitRepo } from '../git/real-git'
 import { worktreeOf } from './watcher-world'
 

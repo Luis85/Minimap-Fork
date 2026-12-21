@@ -15,20 +15,19 @@
 import type { SystemHost } from '../host'
 import { writeMarkdownDraft, guardPreviewFrames } from '../explorer'
 import { explorerParts } from './explorer-parts'
-import { worktreeParts } from './worktree-parts'
+import { createGit } from '../ipc/plugins/git/service'
 import { createReviewBoard, wireReviews } from './wire-reviews'
 import { createLanguage } from '../i18n'
 import type { AppCommands } from '../ports/menu-host'
 import { createQuit, runningShells } from '../quit'
-import { createSessions, sessionActions } from '../sessions'
 import { composeContributions } from './contribution-parts'
 import { createSettings } from '../settings'
 import { createTerminals } from '../terminal'
 import { composeMcpEndpoint } from './mcp-endpoint-parts'
 import { messages } from '../../shared/i18n/current'
 import * as chats from './native-lifecycle'
+import { wireSessions } from './session-wiring'
 import { composeProviders, automaticTurns, composeStartupStatus, registeredChat } from './provider-registry'
-import { pathPlatformFor } from '../../shared/path-containment'
 import { createLayoutStore, createLeave, createRightSidebarStore, createWorkspaceLibrary } from '../windows'
 import type { AppShell, AppShellEvents } from '../ports/app-shell'
 import { createEnvironmentOpener } from '../environment'
@@ -62,7 +61,7 @@ import type { AppParts } from './app-parts'
 export const { compose, composeHeadless } = appEntry(build)
 
 function build(parts: AppParts, shell: AppShell<AppIpcEvent>, failure: StartFailure, headless?: HeadlessRun) {
-  const { platform, files, watcher, gitFiles, gitCli, setupShell, logged, startClock = processStartClock } = parts
+  const { platform, files, watcher, gitFiles, setupShell, logged, startClock = processStartClock } = parts
   const setup = prepareProcess(parts, shell, failure, headless)
   if (setup.locked) return setup.lifecycle
   const { local, locks, appFiles, log, requests, lifecycle, own } = setup
@@ -73,8 +72,11 @@ function build(parts: AppParts, shell: AppShell<AppIpcEvent>, failure: StartFail
   // Angemeldet vor den Bereichen der Fenster: Die Liste endet rückwärts, die Terminals darin enden so vor dem Port.
   // Der Abbau beendet jedes Terminal (und unter Windows den Helfer).
   // Der MCP-Endpunkt (mcp-server/03), ab Werk aus; jede PTY und jeder Agent bekommt MINIMAP_MCP_TOKEN und _PORT (Q9).
-  const processParts = { appFiles, log, own, headless: !!headless }
-  const { mcpEndpoint, pty } = composeMcpEndpoint(parts, processParts, () => ({ settings, broadcast }))
+  const { mcpEndpoint, pty } = composeMcpEndpoint(parts, { appFiles, log, own, headless: !!headless }, () => ({
+    settings,
+    broadcast,
+    events
+  }))
   // Minimaps eigene Werkzeuge für Ollama entstehen weiter unten; erst ein Lauf fragt sie (ollama-integration/10).
   const localTools = () => ({ extensions: hostProcess.inProcess, studio: studioTool.inProcess })
   const loggedParts = logged(log, mcpEndpoint.environment, appFiles, () => settings, localTools)
@@ -101,7 +103,7 @@ function build(parts: AppParts, shell: AppShell<AppIpcEvent>, failure: StartFail
   // Die Ereignisse des Katalogs (erweiterungen/14, ADR 0027): ein Sink je Start, erster Ausgang die Abos der Verbindungen.
   // Das Journal (erweiterungen/15) ist ein weiterer Ausgang des Sinks; es schreibt unter `userData/events`.
   const eventJournal = own(parts.eventJournal(appFiles.file('events'), log.error))
-  const { events, ownEvents, liveEvents } = createEvents(scopeOf, log.error, eventJournal)
+  const { events, ownEvents, liveEvents, localEvents } = createEvents(scopeOf, log.error, eventJournal)
   // Sessions und Fenster entstehen weiter unten; die Quellen fragen sie erst beim Öffnen (design-studio/11).
   const later = () => ({ sessions, registry })
   const studio = createAppStudio({ own, parts, appFiles, files, watcher, log, appData, scopeOf, platform, cli }, later)
@@ -114,7 +116,7 @@ function build(parts: AppParts, shell: AppShell<AppIpcEvent>, failure: StartFail
     log,
     scopeOf,
     // Erst bei einem Start oder Anhängen gefragt; die Worktrees entstehen weiter unten.
-    worktreeRootsOf: (environmentPath) => worktrees.rootsOf(environmentPath),
+    worktreeRootsOf: (environmentPath) => git.worktrees.rootsOf(environmentPath),
     events
   })
   // Die Beiträge der Erweiterungen zu Beenden, Hintergrund, Sessions, offenen Ordnern und Tray: Der Zusammenbau
@@ -132,8 +134,8 @@ function build(parts: AppParts, shell: AppShell<AppIpcEvent>, failure: StartFail
     writeMarkdownDraft(appData, root, { path, expected: revision, draft: null })
   })
   const quit = createQuit(leave)
-  // Die aktiven Worktrees entstehen weiter unten. Das Board fragt sie erst beim Lesen ab.
-  const board = createReviewBoard(parts, { appData, scopeOf, log }, (path) => worktrees.viewsOf(path))
+  // Der Port `Git` mit den aktiven Worktrees entsteht weiter unten. Das Board fragt ihn erst beim Lesen ab.
+  const board = createReviewBoard(parts, { appData, scopeOf, log }, () => git)
   // Dateien, Tickets und Sessions je offener Umgebung melden ihre Ereignisse aus dem Kern (erweiterungen/20).
   const sources = own(environmentEventSources({ watcher, files, appData, events, board, log }, () => sessions))
 
@@ -173,7 +175,7 @@ function build(parts: AppParts, shell: AppShell<AppIpcEvent>, failure: StartFail
     !!headless
   )
   const registry = windows.registry
-  const images = createImageResources({ files, registry, scopeOf, rootsOf: (path) => worktrees.rootsOf(path) })
+  const images = createImageResources({ files, registry, scopeOf, rootsOf: (path) => git.worktrees.rootsOf(path) })
   const broadcast = broadcaster(() => registry.pages())
   const opener = createEnvironmentOpener({
     appData,
@@ -186,63 +188,50 @@ function build(parts: AppParts, shell: AppShell<AppIpcEvent>, failure: StartFail
   // Vor `ready`; die Berichte bleiben auf dem Rechner (reliability/11).
   if (!headless) diagnostics.startCrashReports()
 
-  // Die Worktrees der Umgebungen (worktree-management/08): Ihre Ordner gehören zur Zuordnung der Sessions.
-  // Dazu die Zustimmung zu Befehlen aus dem Repo und die Vorbereitung neuer Worktrees (`worktree-parts.ts`).
-  const { worktrees, setupApprovals, preparation } = worktreeParts(
-    { platform, files, watcher, gitCli, gitFiles, setupShell, appData, log, previousWriter },
-    () => {
+  // Der eine Weg zu Git (architecture/134): Die feste Erweiterung Git baut den Port aus den rohen Ports. Darin die
+  // Worktrees der Umgebungen (worktree-management/08), deren Ordner zur Zuordnung der Sessions gehören, die Zustimmung
+  // zu Befehlen aus dem Repo und die Vorbereitung neuer Worktrees.
+  const gitService = createGit({
+    ...parts,
+    appData,
+    log,
+    previousWriter,
+    rootsChanged: () => {
       images.rootsChanged()
       sessions.schedulePush()
-    }
-  )
-  own(preparation)
+    },
+    // Erst bei einer Anfrage gefragt; die Sessions entstehen gleich darunter.
+    occupied: chats.nativeOccupancy(platform, () => sessions, terminals)
+  })
+  const { git, internals: gitInternals } = own(gitService)
   // Ändern sich die Worktrees einer Umgebung, liest ihr Board neu und beobachtet deren Ticket-Ordner.
-  own(worktrees.onViewsChanged((environmentPath) => board.watch.worktreesChanged(environmentPath)))
-  const sessions = createSessions({
-    headless: !!headless,
-    enabled: () => providers.agents().some(({ id }) => preferences.active(id)),
-    platform,
-    cli,
-    data: claudeData,
-    appData,
-    registry,
-    isAttached: terminals.isAttached,
-    onAttachmentsChanged: terminals.onAttachmentsChanged,
-    sessionCleared: terminals.clearedTerminal,
-    events,
-    isStopping: terminals.isStopping,
-    recentEnvironments: opener.recentEnvironments,
-    pluginSessions: contributions.ownSessions,
-    nativeClaudeIds: () => nativeSessions.claudeIds(),
-    worktreeRootsOf: worktrees.rootsOf,
-    removedWorktreesOf: worktrees.removedOf,
-    sessionCwdsChanged: worktrees.sessionsChanged,
-    onFocus: (listener) => shell.on('browser-window-focus', listener),
-    log
-  })
+  own(git.worktrees.onViewsChanged((environmentPath) => board.watch.worktreesChanged(environmentPath)))
+  // Sessions und ihre Aktionen; Terminals und Worktrees nehmen beide aus demselben Behälter.
+  const { sessions, actions } = wireSessions(
+    { platform, cli, data: claudeData, terminals, worktrees: git.worktrees },
+    {
+      headless: !!headless,
+      enabled: () => providers.agents().some(({ id }) => preferences.active(id)),
+      appData,
+      registry,
+      events,
+      recentEnvironments: opener.recentEnvironments,
+      pluginSessions: contributions.ownSessions,
+      nativeClaudeIds: () => nativeSessions.claudeIds(),
+      onFocus: (listener) => shell.on('browser-window-focus', listener),
+      log
+    },
+    { files, dialog, scopeOf, wake: studioTool.wake, directTerminalOf: session.directTerminalOf }
+  )
   own(sessions)
-  // Die Bündel für Fortsetzen, Beenden, Umbenennen und Archivieren baut das Modul Sessions.
-  const actions = sessionActions(sessions, {
-    platform,
-    cli,
-    data: claudeData,
-    files,
-    dialog,
-    scopeOf,
-    terminals,
-    worktrees,
-    wake: studioTool.wake,
-    directTerminalOf: session.directTerminalOf
-  })
-  const nativeFolders = chats.nativeFoldersFor(pathPlatformFor(platform.id), worktrees, gitFiles, sessions, terminals)
   const chat = registeredChat(providers, nativeProvider.id, policy.allows)
-  const nativeSessions = own(chats.nativeRegistry(chat, appData, nativeFolders, parts, ownership, sessions))
+  const nativeSessions = own(chats.nativeRegistry(chat, appData, git.nativeFolders, parts, ownership, sessions))
   // Der Start ohne Klick (always-on-agents/03) und die Wächter des Autopilots, einer je offenem Ordner (04).
   const mode = { locks, headless, local }
   const { autopilot } = own(
     autopilotWiring(
       {
-        gitCli,
+        automation: gitService.automation,
         platform,
         cli,
         ...automaticTurns(providers, policy, ownership, own),
@@ -255,11 +244,11 @@ function build(parts: AppParts, shell: AppShell<AppIpcEvent>, failure: StartFail
         scopeOf,
         log,
         terminalAllowed: policy.automation,
-        nativeFolders,
+        nativeFolders: git.nativeFolders,
         ...mode,
         changed: tray.refresh
       },
-      { board, sessions, nativeSessions, worktrees: { ...worktrees, prepare: preparation.prepare } },
+      { board, sessions, nativeSessions, worktrees: git.worktrees },
       parts.exposeUnattendedStart
     )
   )
@@ -270,17 +259,29 @@ function build(parts: AppParts, shell: AppShell<AppIpcEvent>, failure: StartFail
 
   if (headless && local) {
     const context = { shell, language, claudeStatus, appData, files, log, scopeOf }
-    startHeadless(headless, local, context, { sessions, worktrees, board, autopilot })
+    startHeadless(headless, local, context, { sessions, worktrees: gitInternals.worktrees, board, autopilot })
     return lifecycle
   }
   const historyGuard = chats.nativeHistoryGuard(nativeSessions, registry, dialog)
-  const preview = own(chats.nativePreview(parts, appData, scopeOf, log, pty, nativeFolders, guests))
+  const preview = own(chats.nativePreview(parts, appData, scopeOf, log, pty, git.nativeFolders, guests))
 
   /** Alle Anfragen der Oberfläche laufen über den Vertrag (`shared/contract`). */
   const router = createRouter(shell.ipc, fromAppWindow(windows), log.error, messageFailedNotice(dialog), requests.run)
 
   // Der Erweiterungs-Host-Prozess (erweiterungen/12): Kern und Host mit demselben Build; er startet nach den Routen.
-  const needs = { router, scopes, userExtensions, settings, liveEvents, events, broadcast, log, appFiles, appData }
+  const needs = {
+    router,
+    scopes,
+    userExtensions,
+    settings,
+    liveEvents,
+    events,
+    localEvents,
+    broadcast,
+    log,
+    appFiles,
+    appData
+  }
   const hostOptions = { platform, language, parts: parts.extensionHost, quit: () => quitting, mcpEndpoint, registry }
   const hostProcess = own(extensionHostParts({ ...needs, ...hostOptions }))
 
@@ -289,9 +290,9 @@ function build(parts: AppParts, shell: AppShell<AppIpcEvent>, failure: StartFail
 
   function handleRequests(): void {
     const dependencies: RouteDependencies = {
-      automaticReview: own(wireReviews({ board, appData, worktrees, nativeSessions, files, registry, log })),
+      automaticReview: own(wireReviews({ board, appData, nativeSessions, files, registry, events, log, git })),
       imageNetwork: parts.imageNetwork,
-      costs: own(parts.costs({ appData, worktrees, log })),
+      costs: own(parts.costs({ appData, worktrees: git.worktrees, log })),
       platform,
       cli,
       directTerminalFor: session.directTerminalFor,
@@ -316,9 +317,9 @@ function build(parts: AppParts, shell: AppShell<AppIpcEvent>, failure: StartFail
       },
       commands: { run: (page, id) => appMenu?.run(page, id), recording: () => appMenu?.recording() ?? false },
       gitFiles,
-      gitCli,
-      worktrees: { ...worktrees, prepare: preparation.prepare, expectsSetup: preparation.expectsSetup },
-      setupApprovals,
+      git,
+      gitInternals,
+      worktrees: git.worktrees,
       files,
       watcher,
       board,
@@ -329,6 +330,8 @@ function build(parts: AppParts, shell: AppShell<AppIpcEvent>, failure: StartFail
       liveEvents,
       eventJournal,
       ownEvents,
+      events,
+      localEvents,
       userExtensions,
       ...hostProcess.routes,
       images,
@@ -451,6 +454,7 @@ function build(parts: AppParts, shell: AppShell<AppIpcEvent>, failure: StartFail
           registry,
           language,
           claudeReady,
+          events: localEvents,
           log,
           restartWithoutExtensions: () => hostProcess.host.restart(true)
         })

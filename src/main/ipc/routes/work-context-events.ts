@@ -67,14 +67,15 @@ export function routeWorkContextEvents(
   const boardOf = (environment: AbsolutePath) => board?.snapshot(environment).catch(() => undefined)
   const announcing = contexts.onFacts(({ id, revision }) => {
     for (const { page } of registry.environmentPages()) {
-      publish(page, entries.changed, { id })
+      publish(page, entries.changed, { id, at: Date.now() })
       if (revision) publish(page, workContexts.changed, { id, revision })
     }
   })
   /** Fortsetzen und Abschließen ändern den Zustand: Listen und Editoren lesen ihn neu. */
   function lifecycleChanged<T extends object>(id: string, reply: T) {
     if ('value' in reply)
-      for (const { page } of registry.environmentPages()) publish(page, workContexts.lifecycleChanged, { id })
+      for (const { page } of registry.environmentPages())
+        publish(page, workContexts.lifecycleChanged, { id, at: Date.now() })
     return reply
   }
   const route = router.area(entries, {

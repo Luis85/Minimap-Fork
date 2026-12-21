@@ -71,7 +71,7 @@ function restarted(data: AppData, pages: Page[] = [fakePage(1)]) {
       registry,
       files: memoryFiles({}),
       appData: data,
-      gitCli: { head: async () => ({ reason: 'failed' }) }
+      git: { workflow: { head: async () => ({ reason: 'failed' }) } }
     })
     return routes
   })

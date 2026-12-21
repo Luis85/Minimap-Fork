@@ -17,6 +17,7 @@ import {
 } from '../../../shared/extension-api/manifest'
 import { switchedOrder } from '../../../shared/plugins/order'
 import {
+  declaresIntercepts,
   localized,
   switchedState,
   type ExtensionEntry,
@@ -79,7 +80,11 @@ function orderOf(list: readonly LoadedExtension[], { disabled, core }: Switches)
   const ready = list.flatMap(({ id, state, manifest }) =>
     state.kind === 'ready' && manifest ? [{ id, uses: manifest.uses }] : []
   )
-  return switchedOrder([...core.map((id) => ({ id })), ...ready], disabled)
+  // Eine Kern-Erweiterung, die läuft, ist da, auch mit gespeichertem „aus“ (eine feste, architecture/130).
+  return switchedOrder(
+    [...core.map((id) => ({ id })), ...ready],
+    disabled.filter((id) => !core.includes(id))
+  )
 }
 
 /** Die Nutzer-Erweiterungen, die laufen dürfen: Ihre Beiträge erscheinen, ihr Code lädt beim ersten Gebrauch. */
@@ -175,6 +180,7 @@ export function userEntries(list: readonly LoadedExtension[], input: EntryInput)
       parts: partsOf(manifest),
       ...(extension.state.kind === 'untrusted' && extension.state.change && { change: extension.state.change }),
       ...(extension.development && { development: true as const }),
+      ...(declaresIntercepts(manifest?.intercepts) && { intercepts: true as const }),
       ...(settings.length > 0 && { settings })
     }
   })

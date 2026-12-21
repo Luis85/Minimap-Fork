@@ -38,7 +38,7 @@ const program = schemaOf<ShellProgram>()(
 
 export const shell = {
   /** Dieses Fenster soll die Shell zeigen (Systemmonitor, „Zeigen“, systemmonitor/02). */
-  show: event('shell.show', shellId),
+  show: event('shell.show', shellId, { role: 'command' }),
   startAgent: request('shell.start-agent', {
     in: v.strictObject({
       instanceId,

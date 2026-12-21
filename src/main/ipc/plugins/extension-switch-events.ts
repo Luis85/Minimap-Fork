@@ -6,6 +6,8 @@
  *   Start meldet nichts; er gilt für alle Instanzen, darum ohne `environment`.
  * - die Aufsicht des Erweiterungs-Hosts, wenn sie eine Instanz nach Fehlschlägen abschaltet (`failed`, Grund aus
  *   `FAILURE_REASONS`), mit der Umgebung, aus deren Ordner die Instanz stammt; aus den Nutzerdaten ohne.
+ * - das Werkzeug `reload_extension` (erweiterungen/13): `extension.reloaded` (architecture/135; vorher ein Kanal
+ *   nur für Fenster). Jedes Fenster liest die Liste neu und lädt das Bündel beim nächsten Gebrauch frisch.
  *
  * Eine ID, die keine Erweiterung sein kann (nicht wie ein Name der CLI), meldet nichts.
  */
@@ -31,11 +33,13 @@ interface SwitchEventParts {
   settings: Pick<Settings, 'get' | 'onSet'>
   /** Ist `id` eine Kern-Erweiterung? */
   isCore(id: string): boolean
+  /** Ist `id` eine feste Kern-Erweiterung? Ihr gespeichertes „aus“ meldet nichts (architecture/130). */
+  isFixed?(id: string): boolean
   /** Die Umgebung, aus deren Ordner die Instanz `key` (`<id>.<scope>`) stammt; aus den Nutzerdaten keine. */
   environmentOf(key: string): AbsolutePath | undefined
 }
 
-export function createExtensionSwitchEvents({ events, settings, isCore, environmentOf }: SwitchEventParts) {
+export function createExtensionSwitchEvents({ events, settings, isCore, isFixed, environmentOf }: SwitchEventParts) {
   const kindOf = (id: string) => (isCore(id) ? 'core' : 'user')
   /** Die eine Stelle, an der `extension.disabled` entsteht. */
   const disabled = (id: ExtensionId, reason: OffReason, environment?: AbsolutePath): void =>
@@ -45,7 +49,8 @@ export function createExtensionSwitchEvents({ events, settings, isCore, environm
       reason,
       ...(environment && { environment })
     })
-  const offNow = () => new Set(settings.get('disabledPlugins').flatMap((id) => asExtensionId(id) ?? []))
+  const offNow = () =>
+    new Set(settings.get('disabledPlugins').flatMap((id) => (isFixed?.(id) ? [] : (asExtensionId(id) ?? []))))
   let off = offNow()
 
   function compare(): void {
@@ -67,6 +72,11 @@ export function createExtensionSwitchEvents({ events, settings, isCore, environm
       const id = asExtensionId(idOfInstance(key))
       if (!id) return
       disabled(id, reason, environmentOf(key))
+    },
+    /** Ein Agent hat die Erweiterung `id` aus dem Entwicklungsordner neu geladen. */
+    reloaded(id: string): void {
+      const extension = asExtensionId(id)
+      if (extension) events.publish('extension.reloaded', { extension, kind: kindOf(extension) })
     },
     dispose(): void {
       unsubscribe()

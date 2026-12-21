@@ -165,7 +165,7 @@ export const autopilot = {
   /** Der Stand des Wächters des Ordners, mit dem Verlauf der Läufe (`runs`, ohne Ausgabe). */
   state: request('autopilot.state', { in: none, out: autopilotView, reads: true }),
   /** Der Stand oder der Verlauf hat sich geändert; geht an die Fenster des Ordners. */
-  changed: event('autopilot.changed', autopilotView),
+  changed: event('autopilot.changed', autopilotView, { role: 'state' }),
   /** „Erneut starten“ (Q36): genau dieses Ticket, sofort. */
   retry: request('autopilot.retry', {
     in: v.object({ ticket: v.pipe(filledPath, v.maxLength(MAX_PATH)) }),

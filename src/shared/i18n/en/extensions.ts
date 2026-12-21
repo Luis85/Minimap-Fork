@@ -9,6 +9,7 @@ export const extensions: ExtensionMessages = {
   state: {
     on: 'on',
     off: 'off',
+    fixed: 'fixed',
     needs: (name: string) => `needs “${name}”`,
     failed: 'failed',
     untrusted: 'not trusted',
@@ -24,6 +25,7 @@ export const extensions: ExtensionMessages = {
   },
   enable: (name: string) => `Turn on ${name}`,
   settings: 'Settings',
+  intercepts: 'intercepts workflows',
   settingsOf: (name: string) => `Settings of ${name}`,
   trust: 'Trust…',
   revokeTrust: 'Revoke trust',

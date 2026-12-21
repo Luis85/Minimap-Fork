@@ -23,7 +23,7 @@
  * `commit-details.ts`, `working-changes.ts` und `diff-lines.ts`.
  */
 import type { GitRunReason } from '../../shared/git/git-availability'
-import type { ShellResult } from './claude-cli'
+import type { ShellResult } from '../../shared/claude/claude-cli'
 import type { GitWriteCommands } from './git-write'
 
 /** Ein Exit-Code ungleich 0 ist ein Ergebnis, kein Grund. */

@@ -18,7 +18,7 @@ import {
   type CommitSuggestReason
 } from '../../shared/git/commit-suggest'
 import { locateGit } from '../../shared/git/git-location'
-import { pathRulesFor } from './path-rules'
+import { pathRulesFor } from '../platform'
 import { isWorktreeGitDir } from '../../shared/git/repo-path'
 import { folderKey, type PathPlatform } from '../../shared/path-containment'
 import type { ClaudePrintResult, ClaudeProcess } from '../ports/claude-cli'

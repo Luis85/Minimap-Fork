@@ -2,6 +2,7 @@
 import type { AbsolutePath, SessionId } from '../../shared/brands'
 import { sessions as contract } from '../../shared/contract/sessions'
 import { publish } from '../page/publish'
+import { createStateSource } from '../page/state-source'
 import type { HistoryEntry, Session, SessionList, SessionOverviews } from '../../shared/session'
 import { inEnvironment } from '../../shared/git/worktrees'
 import { containsPath } from '../../shared/path-containment'
@@ -386,12 +387,11 @@ export function createSessions({
   }
 
   /** Wer erfährt, dass die Sessions einer Umgebung neu gelesen und ihren Fenstern gemeldet sind (always-on-agents/04). */
-  const listedListeners = new Set<(environmentPath: AbsolutePath) => void>()
+  const listedListeners = createStateSource<[environmentPath: AbsolutePath]>()
 
   /** Meldet jeden gemeldeten Stand der Sessions einer Umgebung; der Abbau meldet ab. */
   function onListed(listener: (environmentPath: AbsolutePath) => void): Disposable {
-    listedListeners.add(listener)
-    return { dispose: () => listedListeners.delete(listener) }
+    return listedListeners.on(listener)
   }
 
   /** Kennt die App den Status der Sessions schon? Vor der ersten gelungenen Abfrage gilt keine als lebend. */
@@ -472,7 +472,7 @@ export function createSessions({
 
   /** Meldet `onListed` jede Umgebung, deren Fenster eben ihren Stand bekamen. */
   function announceListed(state: ListState): void {
-    for (const { path } of state.windows) for (const listener of listedListeners) listener(path)
+    for (const { path } of state.windows) listedListeners.emit(path)
   }
 
   /** Schickt jedem Fenster seinen Stand. */
