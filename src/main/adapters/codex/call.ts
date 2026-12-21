@@ -1,0 +1,67 @@
+/**
+ * Die Aufrufe von Codex aus dem Katalog (cli-aufrufe/04, ADR 0045): App Server, Proben, Terminal und Kontingent
+ * setzen Argumente und Umgebung nur noch über `composeCall` zusammen. Dazu die Probe `--help` (Q9): je Weg die Hilfe
+ * seines Unterbefehls (`codex app-server --help` für Chat und Kontingent, `codex --help` für das Terminal, Q14), je
+ * Programm und Stand der Datei im Speicher. Gefragt wird nur, wenn ein Weg Zusatzargumente hat; ohne lesbare Hilfe
+ * gilt „nicht prüfbar“, kein `flag-unknown`. `-c`-Schlüssel prüft keine Hilfe.
+ */
+import { execFile } from 'node:child_process'
+import { stat } from 'node:fs/promises'
+import { promisify } from 'node:util'
+import { codexProbeValues } from '../../../shared/cli-calls/codex'
+import { composeCall } from '../../../shared/cli-calls/compose'
+import { launchEnvironment } from '../../../shared/cli-calls/environment'
+import type { CallPlan, CallRequest, CliCallReason } from '../../../shared/cli-calls/types'
+import type { Refused } from '../../../shared/file-problem'
+
+type CodexPath = 'codex.chat' | 'codex.probe' | 'codex.terminal' | 'codex.quota'
+type Composed = CallPlan | Refused<CliCallReason>
+
+/** Das System des Starts, wie es `systems` im Katalog nennt. */
+export const codexSystem = (platform: string) => platform + '-' + process.arch
+
+/** Der Aufruf einer Probe; sie hat keine Eingabe. */
+export const codexProbe = (values: CallRequest['values'], env?: Record<string, string>): Composed =>
+  composeCall('codex.probe', {}, { values, input: { kind: 'stdin-text', value: '' }, ...(env && { env }) })
+
+const helpCache = new Map<string, string>()
+
+/** Die Hilfe des Unterbefehls eines Wegs; `undefined`, wenn sie sich nicht lesen lässt. */
+async function codexHelp(file: string, path: CodexPath): Promise<string | undefined> {
+  const probe = codexProbe(codexProbeValues(path === 'codex.terminal' ? 'terminal-help' : 'chat-help'))
+  if ('reason' in probe) return undefined
+  try {
+    const info = await stat(file)
+    const key = JSON.stringify([file, info.ino, info.size, info.mtimeMs, info.ctimeMs, probe.args])
+    const known = helpCache.get(key)
+    if (known !== undefined) return known
+    const { stdout } = await promisify(execFile)(file, [...probe.args], {
+      env: launchEnvironment(probe, process.env),
+      windowsHide: true,
+      timeout: 5000
+    })
+    const help = String(stdout)
+    // Ohne ein einziges Flag ist die Ausgabe keine Hilfe; sonst wäre jedes Zusatzargument unbekannt.
+    if (!/(^|\s)--?[A-Za-z]/.test(help)) return undefined
+    helpCache.set(key, help)
+    return help
+  } catch {
+    return undefined
+  }
+}
+
+/**
+ * Setzt den Aufruf eines Wegs zusammen. Ohne Zusatzargumente sofort, damit ein Start so synchron bleibt wie bisher;
+ * mit Zusatzargumenten erst nach der Hilfe des installierten Programms.
+ */
+export function codexCall(
+  path: CodexPath,
+  file: string,
+  request: CallRequest,
+  platform: string
+): Composed | Promise<Composed> {
+  const { overrides = {}, ...perCall } = request
+  const compose = (help?: string) =>
+    composeCall(path, overrides, { ...perCall, system: codexSystem(platform), ...(help !== undefined && { help }) })
+  return overrides.extra?.length ? codexHelp(file, path).then(compose) : compose()
+}

@@ -73,15 +73,44 @@ function flagArgs(entry: CallEntry, value: CallValue | undefined, settings: stri
   return [entry.name, ...[value.value].flat()]
 }
 
+/** Codex `-c name=wert`: der Wert steht schon als JSON-Text im Eintrag. */
+function configArgs(entry: CallEntry, value: CallValue | undefined): string[] {
+  const json = text(value)
+  return json === undefined ? [] : ['-c', entry.name + '=' + json]
+}
+
+/** Die Argumente der Einträge in der Folge des Katalogs; die Eingabe als Argument (`inputAt`) fehlt hier. */
 function entryArgs(path: CallPath, effective: Map<string, CallValue>): Composed<string[]> {
   const settings = settingsJson(path, effective)
   if (typeof settings !== 'string') return settings
   return path.entries.flatMap((entry) => {
+    if (entry.id === path.inputAt) return []
+    if (entry.kind === 'config') return configArgs(entry, effective.get(entry.id))
     if (entry.kind !== 'flag') return []
     const drop = entry.dropWith
     if (drop && text(effective.get(drop.entry)) === drop.value) return []
     return flagArgs(entry, effective.get(entry.id), settings)
   })
+}
+
+/** Die Eingabe als Argument (`inputAt`), nach den Zusatzargumenten; leer entfällt sie (Codex-Terminal ohne Prompt). */
+function inputArgs(path: CallPath, input: PerCall['input']): Composed<string[]> {
+  const entry = path.entries.find((item) => item.id === path.inputAt)
+  if (!entry || !input.value) return []
+  if (input.value.includes('\0')) return refuse('value-invalid')
+  return flagArgs(entry, { value: input.value }, '')
+}
+
+/** Die Einträge `rpc` mit ihrem Wert, nur lesend (Q7); `undefined` bei Wegen ohne solche Einträge. */
+function rpcValues(path: CallPath, effective: Map<string, CallValue>): Record<string, string> | undefined {
+  const entries = path.entries.filter((entry) => entry.kind === 'rpc')
+  if (!entries.length) return undefined
+  return Object.fromEntries(
+    entries.flatMap((entry) => {
+      const value = text(effective.get(entry.id))
+      return value === undefined ? [] : [[entry.name, value]]
+    })
+  )
 }
 
 /** Flags, die der Nutzer nicht setzen darf: Protokoll und Werte je Aufruf, auch unter dem Namen in `--help`. */
@@ -90,11 +119,26 @@ function lockedFlags(path: CallPath): Set<string> {
   return new Set(fixed.flatMap((entry) => [entry.name, ...(entry.help ? [entry.help] : [])]))
 }
 
+/** Codex-Schlüssel, die der Nutzer nicht mit `-c` überschreiben darf: Protokoll und Werte je Aufruf. */
+function lockedConfig(path: CallPath): Set<string> {
+  return new Set(path.entries.filter((entry) => entry.kind === 'config' && entry.role !== 'policy').map((e) => e.name))
+}
+
+/** Der Schlüssel hinter `-c schlüssel=wert` oder `--config=schlüssel=wert`; sonst `undefined`. */
+function configKey(arg: string, previous: string | undefined): string | undefined {
+  if (previous === '-c' || previous === '--config') return arg.split('=', 1)[0]
+  const inline = /^(?:-c|--config)=(.*)$/.exec(arg)
+  return inline ? inline[1]!.split('=', 1)[0] : undefined
+}
+
 function extraArgs(path: CallPath, extra: readonly string[], help: string | undefined): Composed<readonly string[]> {
   const locked = lockedFlags(path)
-  const known = help === undefined ? undefined : new Set(help.match(/--?[A-Za-z][A-Za-z-]*/g))
-  for (const arg of extra) {
+  const config = lockedConfig(path)
+  const known = help === undefined ? undefined : new Set(help.match(/--?[A-Za-z][A-Za-z0-9-]*/g))
+  for (const [index, arg] of extra.entries()) {
     if (!arg || arg.includes('\0')) return refuse('value-invalid')
+    const key = configKey(arg, extra[index - 1])
+    if (key !== undefined && config.has(key)) return refuse('flag-locked')
     if (!arg.startsWith('-')) continue
     const name = arg.split('=', 1)[0]!
     if (locked.has(name)) return refuse('flag-locked')
@@ -133,9 +177,16 @@ function environment(
   return { env: { ...env, ...Object.fromEntries(protocol) } }
 }
 
+/** Ob es den Weg auf diesem System (`<plattform>-<arch>`) gibt; ohne `systems` überall. */
+export function pathSupported(pathId: string, system: string | undefined): boolean {
+  const path = cliCallPath(pathId)
+  if (!path) return false
+  return !path.systems || (system !== undefined && path.systems.includes(system))
+}
+
 export function composeCall(pathId: string, overrides: PathOverrides, perCall: PerCall): Composed<CallPlan> {
   const path = cliCallPath(pathId)
-  if (!path) return refuse('path-unsupported')
+  if (!path || !pathSupported(pathId, perCall.system)) return refuse('path-unsupported')
   if (perCall.input.kind !== path.input) return refuse('value-invalid')
   const effective = effectiveValues(path, overrides, perCall.values)
   if ('reason' in effective) return effective
@@ -146,7 +197,19 @@ export function composeCall(pathId: string, overrides: PathOverrides, perCall: P
   const variables = environment(path, overrides, perCall.env)
   if ('reason' in variables) return variables
   const { id, provider, mode } = path
-  return { path: id, provider, mode, args: [...args, ...extra], env: variables.env, stdin: perCall.input.value }
+  const input = inputArgs(path, perCall.input)
+  if ('reason' in input) return input
+  const stdin = path.inputAt ? '' : perCall.input.value
+  const rpc = rpcValues(path, effective)
+  return {
+    path: id,
+    provider,
+    mode,
+    args: [...args, ...extra, ...input],
+    env: variables.env,
+    stdin,
+    ...(rpc && { rpc })
+  }
 }
 
 /**

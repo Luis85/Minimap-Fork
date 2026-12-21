@@ -4,6 +4,8 @@ import { dirname, join, resolve } from 'node:path'
 import { promisify } from 'node:util'
 import * as v from 'valibot'
 import { parsedJson } from '../../../shared/workflow/repo-config'
+import { codexProbeValues } from '../../../shared/cli-calls/codex'
+import { codexProbe } from './call'
 
 export const qualified = '0.175.0'
 export type Evidence = 'approval' | 'read-only' | 'blocked'
@@ -111,8 +113,11 @@ export async function probeProtocol(file: string, root: string, env: NodeJS.Proc
   const path = await mkdtemp(join(base, 'protocol-'))
   if (dirname(path) !== base) return 'blocked'
   try {
-    await promisify(execFile)(file, ['app-server', 'generate-json-schema', '--out', path], {
-      env: { ...env, CODEX_HOME: path },
+    // Das Profil der Probe ist der leere Zielordner; die übrige Umgebung kommt aus `planEnvironment`.
+    const probe = codexProbe(codexProbeValues('schema', path), { CODEX_HOME: path })
+    if ('reason' in probe) return 'blocked'
+    await promisify(execFile)(file, [...probe.args], {
+      env: { ...env, ...probe.env },
       cwd: path,
       windowsHide: true,
       timeout: 10000

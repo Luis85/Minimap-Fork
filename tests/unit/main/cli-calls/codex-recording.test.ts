@@ -79,7 +79,8 @@ const sorted = (env: object | undefined) =>
   env && Object.fromEntries(Object.entries(env).sort(([a], [b]) => (a < b ? -1 : 1)))
 
 /** Ein Aufruf, wie er an `spawn` oder `execFile` ging. */
-function recorded([file, args, options]: [string, string[], { cwd?: string; env?: object }]) {
+function recorded(call: unknown[] | undefined) {
+  const [file, args, options] = call as [string, string[], { cwd?: string; env?: object }]
   return { file, args, cwd: options.cwd, inheritsAll: options.env === undefined, env: sorted(options.env) }
 }
 
