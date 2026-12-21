@@ -7,6 +7,17 @@ import { m } from '../composables/use-i18n'
 /** Ein Eintrag in einem Menü der Optionen einer nativen Session. */
 export type OptionItem = { key: string; label: string; detail?: string; disabled?: boolean }
 
+/** Eine Gruppe im Optionsmenü; `pending`: der Eintrag, dessen Wahl in seiner Zeile auf die Bestätigung wartet. */
+export type OptionGroup = {
+  kind: 'selection' | 'effort' | 'access'
+  title: string
+  selected: string
+  items: OptionItem[]
+  locked: boolean
+  hint: string | undefined
+  pending?: string | undefined
+}
+
 type Options = NativeDraft['options']
 
 /**
@@ -64,6 +75,14 @@ export function permissionItems(state: {
   if (state.profiles.includes('bypass'))
     rows.push({ key: 'bypass', label: words.profiles.bypass, detail: words.bypassHint })
   return rows
+}
+
+/**
+ * Ob die Wahl eines Profils erst nach einer Bestätigung an Ort und Stelle wirkt (cli-aufrufe/40, Q11): `full`, heute
+ * noch `bypass`. Hängt nur an der Kennung, nicht an der Abbildung je Anbieter; eine Abweichung nimmt sie nicht weg.
+ */
+export function confirmsProfile(key: string): key is 'bypass' {
+  return key === 'bypass'
 }
 
 export function selectModel(model: NativeCapabilities['models'][number], previous: string | null) {

@@ -57,6 +57,8 @@ export const nativeOptions = {
     'For one task, Claude can change files in the working folder without asking. Shell commands stay blocked.',
   bypassHint:
     'For one task, Claude makes changes and runs shell commands without asking. File tools stay limited to the working folder; commands run with your user rights and can reach beyond it. Only choose this in projects you trust.',
+  // Bestätigung von „Ohne Rückfragen“ an Ort und Stelle (cli-aufrufe/40): Zustand als Wort, die zwei Knöpfe.
+  fullConfirmation: { pending: 'Confirmation pending', confirm: 'Confirm', cancel: 'Cancel' },
   modelFixed: 'The model is fixed for this session. Another model means a new session.',
   locked: 'You can change permissions once the current task ends.',
   unavailable: 'The runtime has not confirmed the safeguards required for changes.',
