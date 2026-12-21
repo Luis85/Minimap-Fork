@@ -1,60 +1,52 @@
 ---
-schema_version: 2
-id: "pr-whiteboards-clickdummy-epic-und-0b0217f"
+schema_version: 1
+number: 79
 title: "Whiteboards: Clickdummy, Epic und Übergabe an den Autopilot"
-stage: null
-owner: null
-collaborators: []
+url: "https://github.com/MichaelKayos/Minimap/pull/79"
+node_id: "PR_kwDOWAAyNc8AAAABXDXv5Q"
+state: "open"
+draft: true
+author: "Luis85"
+assignees: []
+labels: []
+milestone: null
+base: "main"
+head: "codex/whiteboards"
+head_sha: "77c279746158e9b2df6d683ed35b3616d7d9c933"
+head_repository: "MichaelKayos/Minimap"
+cross_repository: false
+maintainer_can_modify: false
+mergeable: "conflicting"
+merge_state: "dirty"
+auto_merge: false
+review_decision: null
+review_requests: []
+reviews: []
+checks:
+  passing: 0
+  failing: 0
+  pending: 0
+  skipped: 0
+  failing_names: []
+additions: 113543
+deletions: 44831
+changed_files: 2950
+commits: 100
+closing_issues: []
+created_at: "2026-12-15T11:14:48Z"
+updated_at: "2026-12-18T07:55:15Z"
+closed_at: null
+merged_at: null
+merged_by: null
 claim:
+  owner: null
   status: "open"
   since: null
-arbeitsstand:
-  branch: "codex/whiteboards"
-  base: "main"
   worktree: null
-created_at: "2026-12-15T11:14:48Z"
-updated_at: "2026-12-20T14:24:19.395Z"
-github:
-  number: 79
-  url: "https://github.com/MichaelKayos/Minimap/pull/79"
-  node_id: "PR_kwDOWAAyNc8AAAABXDXv5Q"
-  state: "open"
-  draft: true
-  author: "Luis85"
-  assignees: []
-  labels: []
-  milestone: null
-  head_sha: "77c279746158e9b2df6d683ed35b3616d7d9c933"
-  head_repository: "MichaelKayos/Minimap"
-  cross_repository: false
-  maintainer_can_modify: false
-  mergeable: "conflicting"
-  merge_state: "dirty"
-  auto_merge: false
-  review_decision: null
-  review_requests: []
-  reviews: []
-  checks:
-    passing: 0
-    failing: 0
-    pending: 0
-    skipped: 0
-    failing_names: []
-  additions: 113543
-  deletions: 44831
-  changed_files: 2950
-  commits: 100
-  closing_issues: []
-  updated_at: "2026-12-18T07:55:15Z"
-  closed_at: null
-  merged_at: null
-  merged_by: null
-  synced_at: "2026-12-20T14:24:19.395Z"
+synced_at: "2026-12-20T14:24:19.395Z"
 ---
 
-# Whiteboards: Clickdummy, Epic und Übergabe an den Autopilot
-
-`pr-whiteboards-clickdummy-epic-und-0b0217f` · [#79](https://github.com/MichaelKayos/Minimap/pull/79) · Stufe: keine
+# #79: Whiteboards: Clickdummy, Epic und Übergabe an den Autopilot
 
 ## Umfang
 

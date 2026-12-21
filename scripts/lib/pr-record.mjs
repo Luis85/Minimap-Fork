@@ -1,6 +1,6 @@
 // Der Datensatz eines Pull Requests unter .minimap/pull-requests/<id>.md: reine Auswertung, ohne Dateien und gh.
-// Der Datensatz ist der PR (lokal zuerst): eigene ID, Stufe, Besitzer, Mitarbeitende, Arbeitsstand (Branch, Basis,
-// Worktree), Kommentare; `github` bleibt null, bis der PR auf GitHub verknüpft ist. Das Kommandozeilenprogramm dazu ist
+// Der Datensatz ist der PR (lokal zuerst): eigene ID, Stufe, Besitzer, Mitarbeitende, Arbeitsstand, Branch, Basis,
+// Worktree, Kommentare; `github` bleibt null, bis der PR auf GitHub verknüpft ist. Das Kommandozeilenprogramm dazu ist
 // .claude/skills/claim-pr/pr-record.mjs. Fassung 1 (Datei <nummer>-<slug>.md, GitHub-Felder oben) wird beim Lesen
 // zu Fassung 2.
 import { createHash } from 'node:crypto'
@@ -25,22 +25,25 @@ const FAILING = ['failure', 'error', 'timed_out', 'action_required', 'startup_fa
 
 const login = (u) => u?.login ?? u?.name ?? u?.slug ?? null
 
-/** Kurzer Slug aus dem Titel, höchstens `max` Zeichen, an einer Wortgrenze gekürzt. */
+/** Kurzer Slug aus Titel oder Branch, höchstens `max` Zeichen, an einer Wortgrenze gekürzt. */
 export function slugOf(title, max = 48) {
   const slug = String(title)
     .toLowerCase()
     .normalize('NFKD')
-    .replace(/[^\w\s-]/g, '')
+    .replace(/[^\w\s/-]/g, '')
     .trim()
-    .replace(/[\s_]+/g, '-')
+    .replace(/[\s_/]+/g, '-')
   if (slug.length <= max) return slug || 'pr'
   return slug.slice(0, max).replace(/-[^-]*$/, '') || slug.slice(0, max)
 }
 
-/** Die ID eines PRs: `pr-<slug>-<7 Zeichen Hash>`. `seed` ist stabil (node_id auf GitHub, sonst Branch und Zeit). */
-export function idFor(title, seed) {
+/**
+ * Die ID eines PRs: `pr-<slug des Branchs>-<7 Zeichen Hash>`. Branch und `seed` (node_id auf GitHub, sonst Branch und
+ * Zeit) ändern sich nie, anders als der Titel: So kommt jeder Checkout auf dieselbe ID.
+ */
+export function idFor(branch, seed) {
   const hash = createHash('sha1').update(String(seed)).digest('hex').slice(0, 7)
-  return `pr-${slugOf(title, 32)}-${hash}`
+  return `pr-${slugOf(branch, 32)}-${hash}`
 }
 
 /** Die Zeile, die eine lokal entstandene ID in der Beschreibung auf GitHub festhält. */
@@ -136,13 +139,16 @@ export function newMeta({
 }) {
   return {
     schema_version: SCHEMA_VERSION,
-    id: idFor(title, seed ?? `${branch}@${now}`),
+    id: idFor(branch, seed ?? `${branch}@${now}`),
     title,
     stage,
     owner,
     collaborators: [],
     claim: { status: owner ? 'claimed' : 'open', since: owner ? now : null },
-    arbeitsstand: { branch, base, worktree },
+    arbeitsstand: null,
+    branch,
+    base,
+    worktree,
     created_at: now,
     updated_at: now,
     github: null
@@ -160,13 +166,16 @@ export function migrate(meta, body = '') {
   const rest = { head_repository: meta.head_repository, cross_repository: meta.cross_repository }
   return {
     schema_version: SCHEMA_VERSION,
-    id: idFromBody(body) ?? idFor(meta.title, node_id ?? number),
+    id: idFromBody(body) ?? idFor(meta.head ?? meta.title, node_id ?? number),
     title: meta.title,
     stage: stageOf(labels),
     owner: meta.claim?.owner ?? null,
     collaborators: contributors(labels),
     claim: { status: meta.claim?.status ?? 'open', since: meta.claim?.since ?? null },
-    arbeitsstand: { branch: meta.head, base: meta.base, worktree: meta.claim?.worktree ?? null },
+    arbeitsstand: null,
+    branch: meta.head,
+    base: meta.base,
+    worktree: meta.claim?.worktree ?? null,
     created_at: meta.created_at,
     updated_at: synced_at,
     github: {
@@ -203,12 +212,14 @@ function pick(object, keys) {
 
 /**
  * Anspruch nach einem Ereignis: `released` gibt frei, `owner` beansprucht, sonst gilt das Label `owner:<login>`
- * (auf GitHub) oder der vorhandene Anspruch (lokal). Derselbe Besitzer behält `since`.
+ * (auf einem verknüpften PR) oder der vorhandene Anspruch (lokal und beim ersten Verknüpfen). Derselbe Besitzer behält
+ * `since`.
  */
 export function claimOf(previous, { event, owner, labels, now }) {
   if (event === 'released') return { owner: null, claim: { status: 'released', since: null } }
   const labelOwner = labels?.find((l) => l.startsWith('owner:'))?.slice(6)
-  const next = owner ?? (labels ? labelOwner : previous?.owner) ?? null
+  const linked = labels !== undefined && !!previous?.github
+  const next = owner ?? labelOwner ?? (linked ? null : previous?.owner) ?? null
   if (!next)
     return { owner: null, claim: { status: previous?.claim?.status === 'released' ? 'released' : 'open', since: null } }
   const since = previous?.owner === next && previous.claim?.since ? previous.claim.since : owner ? now : null
@@ -224,19 +235,17 @@ export function updateMeta(previous, pr, options) {
   const labels = pr ? (pr.labels ?? []).map((l) => l.name) : undefined
   const base = previous ?? { collaborators: [], created_at: pr?.createdAt ?? now }
   const stage = options.stage ?? (labels && stageOf(labels)) ?? previous?.stage ?? null
-  const previousWorktree = previous?.arbeitsstand?.worktree ?? null
   return {
     schema_version: SCHEMA_VERSION,
-    id: previous?.id ?? idFromBody(pr?.body) ?? idFor(pr?.title, pr?.id ?? pr?.number),
+    id: previous?.id ?? idFromBody(pr?.body) ?? idFor(pr?.headRefName ?? pr?.title, pr?.id ?? pr?.number),
     title: pr?.title ?? previous?.title,
     stage,
     ...claimOf(previous, { event: options.event, owner: options.owner, labels, now }),
     collaborators: union(base.collaborators, labels ? contributors(labels) : [], options.contributor),
-    arbeitsstand: {
-      branch: pr?.headRefName ?? previous?.arbeitsstand?.branch ?? null,
-      base: pr?.baseRefName ?? previous?.arbeitsstand?.base ?? null,
-      worktree: options.worktree ?? previousWorktree
-    },
+    arbeitsstand: previous?.arbeitsstand ?? null,
+    branch: pr?.headRefName ?? previous?.branch ?? null,
+    base: pr?.baseRefName ?? previous?.base ?? null,
+    worktree: options.worktree ?? previous?.worktree ?? null,
     created_at: base.created_at,
     updated_at: now,
     github: pr ? githubBlock(pr, now) : (previous?.github ?? null)
@@ -338,7 +347,7 @@ export function findRecord(records, { id, number, branch, marker }) {
   return (
     (id && by((m) => m.id === id)) ||
     (number !== undefined && by((m) => m.github?.number === number)) ||
-    (branch && by((m) => !m.github && m.arbeitsstand?.branch === branch)) ||
+    (branch && by((m) => !m.github && m.branch === branch)) ||
     (marker && by((m) => m.id === marker)) ||
     null
   )

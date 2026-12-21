@@ -1,60 +1,52 @@
 ---
-schema_version: 2
-id: "pr-app-rahmen-tabs-im-hauptbereich-cca7f66"
+schema_version: 1
+number: 277
 title: "app-rahmen: Tabs im Hauptbereich (Plan, ADR 0040, Tickets 91–100, Clickdummy)"
-stage: null
-owner: null
-collaborators: []
+url: "https://github.com/MichaelKayos/Minimap/pull/277"
+node_id: "PR_kwDOWAAyNc8AAAABYagVRA"
+state: "open"
+draft: true
+author: "Luis85"
+assignees: []
+labels: []
+milestone: null
+base: "main"
+head: "claude/workspace-tabs-c4b6df"
+head_sha: "af0e20f454836d4b630a6f0d3f6a97c72642befa"
+head_repository: "MichaelKayos/Minimap"
+cross_repository: false
+maintainer_can_modify: false
+mergeable: "mergeable"
+merge_state: "clean"
+auto_merge: false
+review_decision: null
+review_requests: []
+reviews: []
+checks:
+  passing: 11
+  failing: 0
+  pending: 0
+  skipped: 12
+  failing_names: []
+additions: 2131
+deletions: 2
+changed_files: 25
+commits: 6
+closing_issues: []
+created_at: "2026-12-20T07:45:42Z"
+updated_at: "2026-12-20T07:51:58Z"
+closed_at: null
+merged_at: null
+merged_by: null
 claim:
+  owner: null
   status: "open"
   since: null
-arbeitsstand:
-  branch: "claude/workspace-tabs-c4b6df"
-  base: "main"
   worktree: null
-created_at: "2026-12-20T07:45:42Z"
-updated_at: "2026-12-20T14:23:51.255Z"
-github:
-  number: 277
-  url: "https://github.com/MichaelKayos/Minimap/pull/277"
-  node_id: "PR_kwDOWAAyNc8AAAABYagVRA"
-  state: "open"
-  draft: true
-  author: "Luis85"
-  assignees: []
-  labels: []
-  milestone: null
-  head_sha: "af0e20f454836d4b630a6f0d3f6a97c72642befa"
-  head_repository: "MichaelKayos/Minimap"
-  cross_repository: false
-  maintainer_can_modify: false
-  mergeable: "mergeable"
-  merge_state: "clean"
-  auto_merge: false
-  review_decision: null
-  review_requests: []
-  reviews: []
-  checks:
-    passing: 11
-    failing: 0
-    pending: 0
-    skipped: 12
-    failing_names: []
-  additions: 2131
-  deletions: 2
-  changed_files: 25
-  commits: 6
-  closing_issues: []
-  updated_at: "2026-12-20T07:51:58Z"
-  closed_at: null
-  merged_at: null
-  merged_by: null
-  synced_at: "2026-12-20T14:23:51.255Z"
+synced_at: "2026-12-20T14:23:51.255Z"
 ---
 
-# app-rahmen: Tabs im Hauptbereich (Plan, ADR 0040, Tickets 91–100, Clickdummy)
-
-`pr-app-rahmen-tabs-im-hauptbereich-cca7f66` · [#277](https://github.com/MichaelKayos/Minimap/pull/277) · Stufe: keine
+# #277: app-rahmen: Tabs im Hauptbereich (Plan, ADR 0040, Tickets 91–100, Clickdummy)
 
 Plan, ADR und Clickdummy für **Tabs im Hauptbereich**; Tickets app-rahmen 91 bis 100 sind an den Autopilot übergeben. Kein Produktcode.
 

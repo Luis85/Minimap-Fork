@@ -1,60 +1,52 @@
 ---
-schema_version: 2
-id: "pr-handbuch-in-minimap-lesen-d4c7021"
+schema_version: 1
+number: 109
 title: "Handbuch in Minimap lesen, durchsuchen und aus der Arbeit heraus öffnen"
-stage: null
-owner: null
-collaborators: []
+url: "https://github.com/MichaelKayos/Minimap/pull/109"
+node_id: "PR_kwDOWAAyNc8AAAABX7e5Eg"
+state: "open"
+draft: false
+author: "Luis85"
+assignees: []
+labels: []
+milestone: null
+base: "main"
+head: "feature/user-manuals"
+head_sha: "65daea43ab28e067a1d4bd2e748379c2246ae5bc"
+head_repository: "MichaelKayos/Minimap"
+cross_repository: false
+maintainer_can_modify: false
+mergeable: "unknown"
+merge_state: "unknown"
+auto_merge: false
+review_decision: null
+review_requests: []
+reviews: []
+checks:
+  passing: 13
+  failing: 0
+  pending: 0
+  skipped: 7
+  failing_names: []
+additions: 4532
+deletions: 102
+changed_files: 118
+commits: 40
+closing_issues: []
+created_at: "2026-12-18T04:38:04Z"
+updated_at: "2026-12-18T05:17:52Z"
+closed_at: null
+merged_at: null
+merged_by: null
 claim:
+  owner: null
   status: "open"
   since: null
-arbeitsstand:
-  branch: "feature/user-manuals"
-  base: "main"
   worktree: null
-created_at: "2026-12-18T04:38:04Z"
-updated_at: "2026-12-20T14:24:17.320Z"
-github:
-  number: 109
-  url: "https://github.com/MichaelKayos/Minimap/pull/109"
-  node_id: "PR_kwDOWAAyNc8AAAABX7e5Eg"
-  state: "open"
-  draft: false
-  author: "Luis85"
-  assignees: []
-  labels: []
-  milestone: null
-  head_sha: "65daea43ab28e067a1d4bd2e748379c2246ae5bc"
-  head_repository: "MichaelKayos/Minimap"
-  cross_repository: false
-  maintainer_can_modify: false
-  mergeable: "unknown"
-  merge_state: "unknown"
-  auto_merge: false
-  review_decision: null
-  review_requests: []
-  reviews: []
-  checks:
-    passing: 13
-    failing: 0
-    pending: 0
-    skipped: 7
-    failing_names: []
-  additions: 4532
-  deletions: 102
-  changed_files: 118
-  commits: 40
-  closing_issues: []
-  updated_at: "2026-12-18T05:17:52Z"
-  closed_at: null
-  merged_at: null
-  merged_by: null
-  synced_at: "2026-12-20T14:24:17.320Z"
+synced_at: "2026-12-20T14:24:17.320Z"
 ---
 
-# Handbuch in Minimap lesen, durchsuchen und aus der Arbeit heraus öffnen
-
-`pr-handbuch-in-minimap-lesen-d4c7021` · [#109](https://github.com/MichaelKayos/Minimap/pull/109) · Stufe: keine
+# #109: Handbuch in Minimap lesen, durchsuchen und aus der Arbeit heraus öffnen
 
 ## Summary
 

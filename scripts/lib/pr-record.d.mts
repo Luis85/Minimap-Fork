@@ -8,7 +8,11 @@ export interface PrMeta {
   owner: string | null
   collaborators: string[]
   claim: { status: 'claimed' | 'open' | 'released'; since: string | null }
-  arbeitsstand: { branch: string | null; base: string | null; worktree: string | null }
+  /** Verweis auf den Arbeitsstand (M15), sobald Minimap ihn führt. */
+  arbeitsstand: string | null
+  branch: string | null
+  base: string | null
+  worktree: string | null
   created_at: string
   updated_at: string
   github: ({ number: number; url: string; node_id: string; labels: string[] } & Record<string, unknown>) | null
@@ -34,7 +38,7 @@ export declare const FIELDS: string
 export declare const STAGES: Stage[]
 export declare const RETIRED_LABELS: Record<string, Stage>
 export declare function slugOf(title: string, max?: number): string
-export declare function idFor(title: string, seed: unknown): string
+export declare function idFor(branch: string, seed: unknown): string
 export declare function idMarker(id: string): string
 export declare function idFromBody(body: string | null | undefined): string | null
 export declare function stageOf(labels: string[]): Stage | null

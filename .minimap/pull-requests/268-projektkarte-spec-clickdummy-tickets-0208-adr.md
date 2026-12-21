@@ -1,60 +1,52 @@
 ---
-schema_version: 2
-id: "pr-projektkarte-spec-clickdummy-362b143"
+schema_version: 1
+number: 268
 title: "Projektkarte: Spec, Clickdummy, Tickets 02–08, ADR 0036"
-stage: null
-owner: null
-collaborators: []
+url: "https://github.com/MichaelKayos/Minimap/pull/268"
+node_id: "PR_kwDOWAAyNc8AAAABYZ8YIQ"
+state: "open"
+draft: true
+author: "Luis85"
+assignees: []
+labels: []
+milestone: null
+base: "main"
+head: "claude/projekt-minimap-b96b56"
+head_sha: "2058a44da961e4dfa87b7bf790b9a524e51bf564"
+head_repository: "MichaelKayos/Minimap"
+cross_repository: false
+maintainer_can_modify: false
+mergeable: "mergeable"
+merge_state: "clean"
+auto_merge: false
+review_decision: null
+review_requests: []
+reviews: []
+checks:
+  passing: 11
+  failing: 0
+  pending: 0
+  skipped: 12
+  failing_names: []
+additions: 2485
+deletions: 0
+changed_files: 25
+commits: 4
+closing_issues: []
+created_at: "2026-12-20T06:22:36Z"
+updated_at: "2026-12-20T06:22:36Z"
+closed_at: null
+merged_at: null
+merged_by: null
 claim:
+  owner: null
   status: "open"
   since: null
-arbeitsstand:
-  branch: "claude/projekt-minimap-b96b56"
-  base: "main"
   worktree: null
-created_at: "2026-12-20T06:22:36Z"
-updated_at: "2026-12-20T14:23:55.205Z"
-github:
-  number: 268
-  url: "https://github.com/MichaelKayos/Minimap/pull/268"
-  node_id: "PR_kwDOWAAyNc8AAAABYZ8YIQ"
-  state: "open"
-  draft: true
-  author: "Luis85"
-  assignees: []
-  labels: []
-  milestone: null
-  head_sha: "2058a44da961e4dfa87b7bf790b9a524e51bf564"
-  head_repository: "MichaelKayos/Minimap"
-  cross_repository: false
-  maintainer_can_modify: false
-  mergeable: "mergeable"
-  merge_state: "clean"
-  auto_merge: false
-  review_decision: null
-  review_requests: []
-  reviews: []
-  checks:
-    passing: 11
-    failing: 0
-    pending: 0
-    skipped: 12
-    failing_names: []
-  additions: 2485
-  deletions: 0
-  changed_files: 25
-  commits: 4
-  closing_issues: []
-  updated_at: "2026-12-20T06:22:36Z"
-  closed_at: null
-  merged_at: null
-  merged_by: null
-  synced_at: "2026-12-20T14:23:55.205Z"
+synced_at: "2026-12-20T14:23:55.205Z"
 ---
 
-# Projektkarte: Spec, Clickdummy, Tickets 02–08, ADR 0036
-
-`pr-projektkarte-spec-clickdummy-362b143` · [#268](https://github.com/MichaelKayos/Minimap/pull/268) · Stufe: keine
+# #268: Projektkarte: Spec, Clickdummy, Tickets 02–08, ADR 0036
 
 ## Worum es geht
 

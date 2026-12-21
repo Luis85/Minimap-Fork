@@ -87,7 +87,8 @@ describe('Fassung 1 wird zu Fassung 2', () => {
   const parsed = parseRecord(v1)
 
   it('gibt dem PR eine stabile ID aus der node_id und behält die Nummer unter github', () => {
-    expect(parsed?.meta.id).toBe(idFor('workflows: Workflows als Skills', 'PR_abc'))
+    expect(parsed?.meta.id).toBe(idFor('claude/workflows', 'PR_abc'))
+    expect(parsed?.meta.id).toMatch(/^pr-claude-workflows-[0-9a-f]{7}$/)
     expect(parsed?.meta.github).toMatchObject({ number: 276, node_id: 'PR_abc', head_sha: 'abc123' })
     expect(parsed?.meta.github?.['checks']).toMatchObject({ passing: 1 })
   })
@@ -97,8 +98,15 @@ describe('Fassung 1 wird zu Fassung 2', () => {
       owner: 'luis',
       collaborators: ['kim'],
       claim: { status: 'claimed', since: '2026-12-20T09:37:50.906Z' },
-      arbeitsstand: { branch: 'claude/workflows', base: 'main', worktree: '.claude/worktrees/workflows' }
+      branch: 'claude/workflows',
+      base: 'main',
+      worktree: '.claude/worktrees/workflows'
     })
+  })
+
+  it('kommt in jedem Checkout auf dieselbe ID, auch mit einem älteren Titel', () => {
+    const older = parseRecord(v1.replace('title: "workflows: Workflows als Skills"', 'title: "workflows: Entwurf"'))
+    expect(older?.meta.id).toBe(parsed?.meta.id)
   })
 
   it('leitet die Stufe aus dem abgelösten Label ab', () => {
@@ -136,6 +144,7 @@ describe('lokal zuerst', () => {
       github: null
     })
     expect(local.id).toMatch(/^pr-pr-lebenszyklus-[0-9a-f]{7}$/)
+    expect(local).toMatchObject({ branch: 'pr-lebenszyklus', base: 'main', arbeitsstand: null })
   })
 
   it('verknüpft GitHub später, behält ID und Erstellzeit und nimmt die Stufe vom Label', () => {
@@ -180,11 +189,13 @@ describe('Anspruch', () => {
       owner: 'kim',
       claim: { status: 'claimed', since: null }
     })
-    expect(claimOf(owned, { labels: [], now }).owner).toBeNull()
+    const linked = updateMeta(owned, gh(), { now })
+    expect(claimOf(linked, { labels: [], now }).owner).toBeNull()
   })
 
-  it('behält lokal den vorhandenen Besitzer', () => {
+  it('behält lokal den vorhandenen Besitzer, auch beim ersten Verknüpfen ohne Label', () => {
     expect(claimOf(owned, { now }).owner).toBe('luis')
+    expect(claimOf(owned, { labels: [], now }).owner).toBe('luis')
   })
 })
 

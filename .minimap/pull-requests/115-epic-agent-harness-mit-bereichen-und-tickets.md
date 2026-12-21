@@ -1,60 +1,52 @@
 ---
-schema_version: 2
-id: "pr-epic-agent-harness-mit-a74e172"
+schema_version: 1
+number: 115
 title: "Epic Agent Harness mit Bereichen und Tickets"
-stage: null
-owner: null
-collaborators: []
+url: "https://github.com/MichaelKayos/Minimap/pull/115"
+node_id: "PR_kwDOWAAyNc8AAAABX-TRSQ"
+state: "open"
+draft: true
+author: "Luis85"
+assignees: []
+labels: []
+milestone: null
+base: "feature/ollama-integration"
+head: "claude/agent-harness-freehand-b64312"
+head_sha: "1da37e0c30940f356d20c43321c79ec037634ee3"
+head_repository: "MichaelKayos/Minimap"
+cross_repository: false
+maintainer_can_modify: false
+mergeable: "conflicting"
+merge_state: "dirty"
+auto_merge: false
+review_decision: null
+review_requests: []
+reviews: []
+checks:
+  passing: 0
+  failing: 0
+  pending: 0
+  skipped: 0
+  failing_names: []
+additions: 65526
+deletions: 875
+changed_files: 874
+commits: 100
+closing_issues: []
+created_at: "2026-12-18T08:45:21Z"
+updated_at: "2026-12-20T07:27:54Z"
+closed_at: null
+merged_at: null
+merged_by: null
 claim:
+  owner: null
   status: "open"
   since: null
-arbeitsstand:
-  branch: "claude/agent-harness-freehand-b64312"
-  base: "feature/ollama-integration"
   worktree: null
-created_at: "2026-12-18T08:45:21Z"
-updated_at: "2026-12-20T14:24:11.869Z"
-github:
-  number: 115
-  url: "https://github.com/MichaelKayos/Minimap/pull/115"
-  node_id: "PR_kwDOWAAyNc8AAAABX-TRSQ"
-  state: "open"
-  draft: true
-  author: "Luis85"
-  assignees: []
-  labels: []
-  milestone: null
-  head_sha: "1da37e0c30940f356d20c43321c79ec037634ee3"
-  head_repository: "MichaelKayos/Minimap"
-  cross_repository: false
-  maintainer_can_modify: false
-  mergeable: "conflicting"
-  merge_state: "dirty"
-  auto_merge: false
-  review_decision: null
-  review_requests: []
-  reviews: []
-  checks:
-    passing: 0
-    failing: 0
-    pending: 0
-    skipped: 0
-    failing_names: []
-  additions: 65526
-  deletions: 875
-  changed_files: 874
-  commits: 100
-  closing_issues: []
-  updated_at: "2026-12-20T07:27:54Z"
-  closed_at: null
-  merged_at: null
-  merged_by: null
-  synced_at: "2026-12-20T14:24:11.869Z"
+synced_at: "2026-12-20T14:24:11.869Z"
 ---
 
-# Epic Agent Harness mit Bereichen und Tickets
-
-`pr-epic-agent-harness-mit-a74e172` · [#115](https://github.com/MichaelKayos/Minimap/pull/115) · Stufe: keine
+# #115: Epic Agent Harness mit Bereichen und Tickets
 
 ## Summary
 
