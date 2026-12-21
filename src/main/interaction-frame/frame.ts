@@ -531,6 +531,7 @@ export function createInteractionFrame(parts: FrameParts) {
     ...feedback.routes({ claimBlock, shownTo, itemAfter, changed }),
     confirmRequest,
     /** Für Bestätigungen außerhalb des Rahmens (Übergabe, Bericht, Architektur): nur aus dem zeigenden Fenster. */
+    claimBlock,
     shownTo,
     place,
     stop,

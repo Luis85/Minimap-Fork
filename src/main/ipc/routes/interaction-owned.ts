@@ -32,7 +32,11 @@ export function ownedInteractions(parts: OwnedParts) {
 
 export interface ShownParts extends OwnedParts {
   /** Die Frage, wenn dieses Fenster sie in dieser Fassung zeigt (`frame.ts`); sonst der Grund. */
-  frame: { shownTo(owner: WindowConnection, id: InteractionId, version: number): Interaction | Refusal }
+  frame: {
+    /** Ein Baustein, den noch kein Fenster zeigt, gehört danach diesem (wie Senden aus der Karte im Chat). */
+    claimBlock(owner: WindowConnection, id: InteractionId): void
+    shownTo(owner: WindowConnection, id: InteractionId, version: number): Interaction | Refusal
+  }
 }
 
 /**
@@ -43,7 +47,9 @@ export function shownInteractions(parts: ShownParts) {
   const owned = ownedInteractions(parts)
   return (sender: WindowConnection, id: string, version: number): Interaction | Refusal => {
     const interaction = owned(sender, id)
-    return interaction ? parts.frame.shownTo(sender, interaction.id, version) : refuse('unauthorized')
+    if (!interaction) return refuse('unauthorized')
+    parts.frame.claimBlock(sender, interaction.id)
+    return parts.frame.shownTo(sender, interaction.id, version)
   }
 }
 

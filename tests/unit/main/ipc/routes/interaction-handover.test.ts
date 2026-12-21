@@ -33,6 +33,7 @@ function setup() {
     routeInteractionHandover(router, {
       handover,
       frame: {
+        claimBlock: () => undefined,
         shownTo: (shower: Pick<WindowConnection, 'id'>, id: string, version: number) =>
           shower.id !== here.id ? refuse('unauthorized') : version !== 1 ? refuse('conflict') : interactions[id]!
       },
