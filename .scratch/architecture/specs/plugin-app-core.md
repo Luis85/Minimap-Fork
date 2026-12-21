@@ -8,6 +8,8 @@
 
 **Nachtrag vom 21.12.2026.** [Der gemeinsame Stand abe4cc3e0](../research/plugin-app-core/ausgangsstand.md) enthält inzwischen dc3faa709 aus #288 und den geprüften main-Stand. Die frühere Konfliktzahl ist ein historischer Befund. Vor einer weiteren Integration prüfen, welche Arbeiten bereits enthalten sind. Die zehn fachlichen Abweichungen bestehen auf dem gemeinsamen Stand fort.
 
+**Integrationsprobe am 21.12.2026.** Auf main (499e3d8a0) ist #288 integriert. Gegen #292 (18fc0a716 auf #268) meldet `git merge-tree` sechs Konfliktdateien. Beim Zusammenführen die Reihenfolge mit `gitMain` und die Rechte für `mainPlugins(traces)` gemeinsam prüfen. In `routeAll` müssen Ereignisse und Interzeptor erhalten bleiben. Beim Monitor den gemeinsamen Speicherdruck über `pressureChanged` und die fensterlokale Diagnose getrennt testen. Betroffen sind die Plugin-Liste, Monitor-Plugin und -Dienst, die Routensammlung sowie die Tests für Monitor und Worktrees. Gegen #289 (1f185d2b2) ergeben sich zwölf Konfliktdateien. Vor der Übernahme die Probe gegen die tatsächlichen Spitzen wiederholen.
+
 | Stand | Befund und Verwendung |
 | --- | --- |
 | [main · 1d784d2ec](https://github.com/MichaelKayos/Minimap/commit/1d784d2ecd18f7654c0748d70cfdf367f115c303) | Referenz für M1 und M2. Die bestehende Freigabe von Ressourcen bei einem Startfehler erhalten. |

@@ -1,3 +1,7 @@
+---
+stage: build
+---
+
 # 04: Änderungen und Varianten speichern
 
 **What to build:** Ein Bearbeitungsbefehl trägt die erwartete Revision. Zusammenhängende Änderungen ergeben eine neue Fassung mit Herkunft und nachvollziehbarem Unterschied.

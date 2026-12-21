@@ -77,6 +77,16 @@ Nach erfolgreicher Registrierung bezeichnet `studio:status` den Typ. Die [Objekt
 
 Der [Vertragstest](../../tests/unit/shared/studio/ecs-registry.test.ts) zeigt Anbieterwechsel, doppelte Kennungen und eine neuere Hauptversion. Registrierung ist kein Ausführungsrecht. Der reine Teil liest keine Dateien, aktiviert keine Erweiterung und startet keinen Workflow. Diese Arbeit bleibt bei den jeweiligen Fachmodulen und beim Host.
 
+## Vom Fachobjekt zur Variante
+
+1. **Lesen.** Für eine Ticketkarte liefert ein Fachadapter die Daten einer Komponente. Der Besitzer der Umgebung erzeugt eine [Projektion](../../src/main/studio/ecs-projection.ts) je Sichtberechtigung und schließt sie mit `dispose()`. Die erste Abfrage abonniert vor dem Lesen. Bei einer Lücke liest die nächste Abfrage den Stand neu. Die Quellrevision zählt Meldungen, die Objektfassung bestimmt, welche Beiträge zusammenpassen. Verweise werden nur innerhalb der sichtbaren Objekte aufgelöst.
+2. **Bearbeiten.** Für eine Variante übernimmt der Editor den ursprünglichen Komponentenblock aus seiner autorisierten Quelle. Die gefilterten Werte der Lesesicht reichen für verlustfreies Speichern nicht aus. [Reine Regeln](../../src/shared/studio/ecs-revisions.ts) prüfen Knoten, Kanten und Auswahl sowie Änderungen an unbekannten Blöcken.
+3. **Speichern.** Ein [Bearbeitungskontext](../../src/main/studio/ecs-revisions.ts) gehört zu einem Ziel und einem Bearbeiter. Beim Anlegen gilt `expected: null`, danach wird `expected` aus dem letzten Stand mitgegeben. Bei einem Konflikt beide Fassungen zum Vergleich anzeigen. Automatisches Wiederholen mit neuer Basis würde eine fremde Änderung überschreiben.
+
+Unter `.minimap/studio/ecs/` liegt je Ziel eine versionierte JSON-Datei mit den Fassungen und ihrem jeweiligen Vorgänger. Der Dateiport prüft beim Schreiben die Version. Auch eine Rücknahme ändert die Dateiversion. Nach einem Neustart sind die Zweige und der aktuelle Stand wieder verfügbar. Auswahl und Rücknahmestapel bleiben lokal im Bearbeitungskontext. Die gesamte Datei darf höchstens 1 000 000 Byte belegen.
+
+Die Tests für [Leserechte](../../tests/unit/main/studio/ecs-projection.test.ts) und [konkurrierende Änderungen](../../tests/unit/main/studio/ecs-revisions.test.ts) laufen ohne Studio-Fenster.
+
 ## Woran erkenne ich eine falsche Abhängigkeit?
 
 - Eine Vue-Komponente entscheidet, ob ein Benutzer eine fremde Session ändern darf. Diese Prüfung gehört vor die Wirkung in das zuständige Fachmodul.

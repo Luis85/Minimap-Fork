@@ -1,3 +1,7 @@
+---
+stage: build
+---
+
 # 09: Protokoll, Messwerte und Ablauf im Monitor verbinden
 
 **What to build:** Im Systemmonitor von der Quelle zur zugehörigen Spur wechseln. Verlauf und Filter bleiben in der lokalen Ansicht, das bestehende Aktualisierungsintervall bleibt erhalten.
@@ -8,7 +12,7 @@
 
 **Blocked by:** 06
 
-**Status:** needs-triage
+**Status:** ready-for-agent
 
 ## Abnahmekriterien
 

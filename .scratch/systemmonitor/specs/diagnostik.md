@@ -8,6 +8,8 @@ Eine Entwicklerin sieht, dass ihr Workflow auf einen Anbieter wartet. Im Systemm
 
 ## Was bereits vorhanden ist
 
+Der [Diagnoseverlauf](../../../src/renderer/src/components/system-monitor/SystemMonitorHistory.vue) sammelt die letzten 60 Sekunden mit höchstens 31 Takten im jeweiligen Fenster. Die Instanznummer kennzeichnet ein Abo beim Hauptprozess. Die Tabelle bezieht sich auf die Filter, der Hinweis auf Messlücken auf das ganze Fenster. Ein gewählter Ablauf bleibt über seine Kennung ausgewählt. Liegt er außerhalb des Filters, steht dort ein Hinweis. Der Verlauf zeigt die drei Schritte der Monitormessung. Andere Plugin-Quellen benötigen noch den gesonderten Anschluss an die Diagnose.
+
 - [Logger](../../../src/main/ports/logger.ts) und [Implementierung](../../../src/main/diagnostics/logger.ts) erzeugen strukturierte Einträge. [RequestContext](../../../src/main/diagnostics/request-context.ts) ordnet Arbeit einschließlich asynchroner Schritte einer Anfrage zu. Langlebige Arbeit wird bewusst mit `outsideRequests` gelöst.
 - Die Erweiterungsschnittstelle hat bereits einen [Logger](../../../src/shared/extension-api/api.ts). Der Diagnosezugang ergänzt ihn kompatibel. Freie Texte aus Erweiterungen sind keine freigegebenen Monitorfelder.
 - [User Timing](../../../src/renderer/src/util/performance.ts) und die [explizite Aufzeichnung](../../../src/main/ports/diagnostics.ts) bleiben eigene Werkzeuge. Für die laufende Anzeige ist kein Start einer Chromium-Aufzeichnung erforderlich.

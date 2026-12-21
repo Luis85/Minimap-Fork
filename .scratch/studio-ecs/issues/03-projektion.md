@@ -1,3 +1,7 @@
+---
+stage: build
+---
+
 # 03: Sicht aus Fachquellen aufbauen
 
 **What to build:** Eine Quelle liefert Anfangsstand und Änderungen für eine Umgebung. Die abfragbare ECS-Sicht kombiniert Komponenten nach Identität und respektiert die Sichtrechte des Aufrufers.

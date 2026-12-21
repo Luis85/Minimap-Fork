@@ -8,6 +8,7 @@ Die [Schichten und ihre Zuständigkeiten](howto/architektur-einstieg.md) zeigen 
 | --- | --- |
 | eine fachliche Regel verstehen | [Reine Studio-Regel](../src/shared/studio/ecs-identity.ts) und [zugehörige Tests](../tests/unit/shared/studio/ecs-identity.test.ts) |
 | eine Komponente oder ein System deklarieren | [Register](../src/shared/studio/ecs-registry.ts) und [Beispiel ohne Fenster](howto/architektur-einstieg.md#ein-zweites-beispiel-ohne-fenster) |
+| eine Fachquelle abfragen oder eine Variante speichern | [Lesesicht und Schreibweg](howto/architektur-einstieg.md#vom-fachobjekt-zur-variante) im Hauptprozess |
 | einen Aufruf bis ins Fenster verfolgen | [Monitorvertrag](../src/shared/contract/monitor.ts) und [Fachmodul](../src/main/system-monitor/index.ts) |
 | eine Außenwirkung ändern | [Port und Adapter](howto/port-mit-adapter.md) |
 | eine Erweiterung einhängen | [Kern-Erweiterung](howto/neue-kern-erweiterung.md) |

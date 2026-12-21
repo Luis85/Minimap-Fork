@@ -8,6 +8,8 @@ epic: "software-design"
 
 [Clickdummy und Prüfwege](../projektkarte/prototype/projektkarte/README.md) · [Review und Feinschliff](research/review.md) · [Architektur](../architecture/research/ecs.md) · [Produktmodell](../architecture/research/ecs-studio.md)
 
+**Stand 03 und 04.** [Lesesicht und Varianten](../../docs/howto/architektur-einstieg.md#vom-fachobjekt-zur-variante) sind getrennte Dienste im Hauptprozess. Die Tests verwenden Fachadapter und temporäre Projektordner. Die produktive Verkabelung mit Fachquellen und Editor folgt separat.
+
 ## Bedienung
 
 Eine Designerin beschreibt eine Kundenanfrage. Sie erstellt das Objekt „Anfrage“ mit Absender, Frist und Status. In seiner Detailansicht legt sie zwei Beispiele an. Sie öffnet die Eigenschaft „Status“, folgt dem Verweis zur Aktion „Antwort anfordern“ und spielt den Fehlerfall durch. Vor der Übergabe legt sie fest, was bei einer fehlenden Frist passieren soll. Ein Entwickler öffnet die technische Sicht auf dieselben Daten. Der Orchestrator erhält einen eindeutig gebundenen Auftrag mit Akzeptanzfällen.
