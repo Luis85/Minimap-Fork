@@ -10,7 +10,7 @@ export function createRows(items: ImportItem[], choice: Choice): PlanRow[] {
   return items.map((item) => ({
     item,
     selected: !item.sensitive && (item.status === 'pending' || (item.directory && item.conflict === 'none')),
-    choice: item.conflict === 'none' || (item.conflict === 'duplicate' && choice === 'overwrite') ? 'ask' : choice,
+    choice: item.conflict === 'none' ? 'ask' : choice,
     approved: false
   }))
 }
@@ -39,7 +39,7 @@ export function visibleRows(rows: PlanRow[], collapsed: Set<string>) {
 export function applyChoice(rows: PlanRow[], choice: Choice) {
   for (const row of rows) {
     if (row.item.conflict === 'none' || row.item.status !== 'pending') continue
-    row.choice = choice === 'overwrite' && row.item.conflict === 'duplicate' ? 'ask' : choice
+    row.choice = choice
     row.approved = false
   }
 }

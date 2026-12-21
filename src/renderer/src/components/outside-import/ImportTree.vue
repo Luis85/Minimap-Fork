@@ -43,7 +43,7 @@ watch(
 <template>
   <div>
     <p role="status">{{ t.summary(summary.files, bytesLabel(summary.bytes), summary.conflicts) }}</p>
-    <label v-if="summary.conflicts"
+    <label v-if="summary.conflicts && !store.scanning"
       >{{ t.all }}
       <select
         :value="'ask'"
@@ -88,7 +88,10 @@ watch(
               type="checkbox"
               :aria-label="row.item.target"
               :checked="row.selected"
-              :disabled="row.item.status !== 'pending' && (!row.item.directory || row.item.conflict !== 'none')"
+              :disabled="
+                store.scanning ||
+                (row.item.status !== 'pending' && (!row.item.directory || row.item.conflict !== 'none'))
+              "
               @change="changeSelection(store.rows, index, !row.selected)"
               @keydown.down="navigate"
               @keydown.up="navigate"

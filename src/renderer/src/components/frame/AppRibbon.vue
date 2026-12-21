@@ -74,7 +74,7 @@ const groups = computed(() =>
       host: api.host,
       current: current.value,
       visible: visible.value,
-      alertImports: !!imports.reason || imports.state?.runs[0]?.status === 'partial',
+      alertImports: imports.attention,
       onImports: mainView.page === 'imports',
       onSettings: mainView.page === 'settings',
       expanded: expanded.value,
