@@ -6,7 +6,7 @@ import { mcpServerKind } from '../shared/mcp/server-switch'
 
 const mcpServer = mcpServerKind(process.argv)
 
-const args = process.argv.slice(hostShell.info().packaged ? 1 : 2).filter((arg) => arg !== '--ozone-platform=headless')
+const args = process.argv.filter((arg) => arg !== '--ozone-platform=headless').slice(hostShell.info().packaged ? 1 : 2)
 if (args[0] === 'autopilot') {
   prepareAutopilotProcess()
   void import('./app/autopilot-cli')
