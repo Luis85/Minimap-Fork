@@ -5,7 +5,7 @@
  * nur auf Klick an. Den Klartext hält nur diese Komponente, solange die Ansicht nach dem Anlegen offen ist; gezeigt
  * wird er gekürzt, kopiert ganz. Der Eintrag für den Client nennt nur Variablen, nie das Token.
  */
-import { computed, onBeforeUnmount, onMounted, ref, useId } from 'vue'
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, useId, useTemplateRef } from 'vue'
 import { CLIENT_TOKEN_VARIABLE, shortToken } from '../../../../shared/agent-api/caller-tokens'
 import type {
   ClientTokenRow,
@@ -44,12 +44,27 @@ onBeforeUnmount(() => {
 })
 
 const valid = computed(() => clientNameValid(draft.value))
+
+/**
+ * Wo der Fokus hinkommt, wenn sein Knopf verschwindet (Impeccable-Kritik): ins Feld des Namens, auf „Kopieren“ des
+ * neuen Tokens, zurück auf „Neuer Client“.
+ */
+const nameField = useTemplateRef<HTMLInputElement>('nameField')
+const copyToken = useTemplateRef<HTMLButtonElement>('copyToken')
+const addButton = useTemplateRef<HTMLButtonElement>('addButton')
+const focusLater = (target: () => HTMLElement | null): void => void nextTick(() => target()?.focus())
 const snippet = computed(() => clientEntrySnippet(settings.values.mcpEndpointPort))
 
 function startDraft(): void {
   drafting.value = true
   draft.value = ''
   failure.value = undefined
+  focusLater(() => nameField.value)
+}
+
+function cancel(): void {
+  drafting.value = false
+  focusLater(() => addButton.value)
 }
 
 async function create(): Promise<void> {
@@ -64,11 +79,13 @@ async function create(): Promise<void> {
   failure.value = undefined
   drafting.value = false
   created.value = { token: result.token, name: result.entry.name }
+  focusLater(() => copyToken.value)
 }
 
 function done(): void {
   created.value = undefined
   copied.value = undefined
+  focusLater(() => addButton.value)
 }
 
 async function copy(what: 'token' | 'entry'): Promise<void> {
@@ -91,15 +108,22 @@ async function revoke(row: ClientTokenRow): Promise<void> {
     name: 'client-token-revoke'
   })
   if (!confirmed) return
+  const index = store.rows.findIndex((one) => one.clientId === row.clientId)
   const result = await store.revoke(row.clientId)
   failure.value = 'reason' in result ? result.reason : undefined
+  if (!failure.value) focusLater(() => revokeButtons()[Math.min(index, store.rows.length - 1)] ?? addButton.value)
 }
+
+const list = useTemplateRef<HTMLElement>('list')
+const revokeButtons = (): HTMLElement[] => [
+  ...(list.value?.querySelectorAll<HTMLElement>('[data-client] button') ?? [])
+]
 </script>
 
 <template>
   <section class="client-tokens" :aria-labelledby="id" data-section="client-tokens">
     <h3 :id="id">{{ words.section }}</h3>
-    <ul v-if="store.rows.length" class="client-list">
+    <ul v-if="store.rows.length" ref="list" class="client-list">
       <li v-for="row in store.rows" :key="row.clientId" class="settings-line" :data-client="row.clientId">
         <span class="client">
           <strong class="client-name">{{ row.name }}</strong>
@@ -118,7 +142,9 @@ async function revoke(row: ClientTokenRow): Promise<void> {
         <span>{{ words.token }}</span>
         <span class="control-row">
           <code class="value">{{ shortToken(created.token) }}</code>
-          <button type="button" class="button" data-copy="token" @click="copy('token')">{{ copyWord('token') }}</button>
+          <button ref="copyToken" type="button" class="button" data-copy="token" @click="copy('token')">
+            {{ copyWord('token') }}
+          </button>
         </span>
       </div>
       <div class="settings-line">
@@ -137,13 +163,13 @@ async function revoke(row: ClientTokenRow): Promise<void> {
     <form v-else-if="drafting" class="settings-line new-client" @submit.prevent="create">
       <label :for="`${id}-name`">{{ words.name }}</label>
       <span class="control-row">
-        <input :id="`${id}-name`" v-model="draft" name="client-name" maxlength="80" autofocus />
+        <input :id="`${id}-name`" ref="nameField" v-model="draft" name="client-name" maxlength="80" />
         <button type="submit" class="button" :disabled="!valid || busy">{{ words.create }}</button>
-        <button type="button" class="button quiet" @click="drafting = false">{{ words.cancel }}</button>
+        <button type="button" class="button quiet" @click="cancel">{{ words.cancel }}</button>
       </span>
     </form>
     <p v-else class="control-row">
-      <button type="button" class="button" data-new-client @click="startDraft">{{ words.add }}</button>
+      <button ref="addButton" type="button" class="button" data-new-client @click="startDraft">{{ words.add }}</button>
     </p>
     <small v-if="failure" class="failure" role="status">{{ words.reasons[failure] }}</small>
   </section>
