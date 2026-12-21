@@ -25,6 +25,7 @@ import type { SetupOrigin } from '../../shared/git/worktree-setup'
 import { gitFolder } from '../../shared/git/worktrees'
 import type { WorktreeRequest } from '../../shared/new-session'
 import { launch } from './launch-background'
+import type { TerminalCall } from '../../shared/claude/claude-cli'
 import { startTools, type StartToolParts, type StartTools } from './start-tools'
 import { launchDirect, type DirectStartOutcome } from './direct-start'
 import { fillStartInput } from './start-context'
@@ -125,12 +126,12 @@ export interface NewSessionDependencies extends ManualWriter, StartToolParts {
 }
 
 /**
- * `claude` in einem Terminal, das das Fenster zeigt (start-terminal.ts). `stop`
- * beendet den Prozess vorzeitig; `env` kommt zu den Variablen der Plattform
+ * `claude` in einem Terminal, das das Fenster zeigt (start-terminal.ts), mit dem Aufruf des Wegs `claude.terminal`
+ * (cli-aufrufe/03). `stop` beendet den Prozess vorzeitig; `env` kommt zu den Variablen der Plattform
  * dazu (worktree-management/07).
  */
 export type RunInTerminal = (
-  args: readonly string[],
+  call: TerminalCall,
   cwd: string,
   stop?: AbortSignal,
   env?: Readonly<Record<string, string>>

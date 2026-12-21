@@ -9,6 +9,7 @@ import { attachIdFrom } from '@src/shared/claude/claude-cli'
 import { absolutePath } from '@src/shared/brands'
 import { fakeClaudeData } from '@tests/fakes/claude-data'
 import { sid } from '@tests/fakes/session-id'
+import { cliCallsOn } from '@tests/fakes/cli-calls'
 
 const sessionId = sid('0b2bcfa8-161a-4896-ae95-df56a14b722f')
 const attachId = attachIdFrom('0b2bcfa8')!
@@ -33,7 +34,11 @@ function claude(auth: unknown = { loggedIn: true, authMethod: 'claude.ai' }) {
     startMarker: null
   }))
   const platform = { runClaude, claudeTerminal }
-  return { provider: claudeProvider(platform, claudeCli(platform), fakeClaudeData().data), runClaude, claudeTerminal }
+  return {
+    provider: claudeProvider(cliCallsOn(platform), claudeCli(cliCallsOn(platform)), fakeClaudeData().data),
+    runClaude,
+    claudeTerminal
+  }
 }
 
 function replacement(): AgentProvider {
@@ -143,7 +148,7 @@ describe('Agent-Provider für Claude-Sessions', () => {
     })
     const platform = { runClaude, claudeTerminal, printClaude }
     const available = vi.fn(async () => true)
-    const provider = claudeProvider(platform, claudeCli(platform), fakeClaudeData().data, {
+    const provider = claudeProvider(cliCallsOn(platform), claudeCli(cliCallsOn(platform)), fakeClaudeData().data, {
       available,
       permissions: async () => ({})
     })
@@ -188,7 +193,13 @@ describe('Agent-Provider für Claude-Sessions', () => {
     const platform = { runClaude: vi.fn(), claudeTerminal: vi.fn(), printClaude }
     const settings = { available: async () => true, permissions: async () => ({}) }
     const promptText = vi.fn(() => 'Entscheidung')
-    const provider = claudeProvider(platform, claudeCli(platform), fakeClaudeData().data, settings, promptText)
+    const provider = claudeProvider(
+      cliCallsOn(platform),
+      claudeCli(cliCallsOn(platform)),
+      fakeClaudeData().data,
+      settings,
+      promptText
+    )
     const input = {
       cwd: absolutePath('/projekt'),
       threadId: 't',

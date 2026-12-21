@@ -1,22 +1,27 @@
 import { announcedCopy, attachIdFrom, backgroundedAttachId } from '../../../shared/claude/claude-cli'
+import type { CallRequest } from '../../../shared/cli-calls/types'
 import type { BackgroundTurnControl, BackgroundTurnResult } from '../../ports/agent-provider'
-import type { ClaudeProcess } from '../../ports/claude-cli'
+import type { CliCalls } from '../../ports/agent-cli'
+import { startPrint } from '../claude-native/request'
 import { claudePrintAuth } from './turns'
 import type { ClaudeTurnSettings } from './turn-settings'
 
-type Print = NonNullable<ClaudeProcess['printClaude']>
-export function createBackgroundTurns(print: Print, policy: ClaudeTurnSettings): BackgroundTurnControl {
+/** Über `claude -p` wie die Turns (`claude.background-answer`): Anhalten und Fortsetzen mit der Antwort. */
+export function createBackgroundTurns(
+  calls: Pick<CliCalls, 'start'>,
+  policy: ClaudeTurnSettings
+): BackgroundTurnControl {
   async function run(
-    args: string[],
+    request: CallRequest,
     cwd: string,
     guard?: () => Promise<boolean>
   ): Promise<BackgroundTurnResult<string>> {
     if (!(await policy.available().catch(() => false))) return { reason: 'unavailable' }
-    const options = { cwd, stdin: '', deadline: Date.now() + 15_000, signal: new AbortController().signal }
+    const options = { cwd, deadline: Date.now() + 15_000, signal: new AbortController().signal }
     try {
       if (guard && !(await guard())) return { reason: 'failed' }
       let output = ''
-      const result = await print(args, options, (text) => {
+      const result = await startPrint(calls, { path: 'claude.background-answer', request }, options, (text) => {
         output = (output + text).slice(-16_384)
       })
       if ('reason' in result) {
@@ -33,7 +38,7 @@ export function createBackgroundTurns(print: Print, policy: ClaudeTurnSettings):
   return {
     async stop(attachId, cwd) {
       if (!attachIdFrom(attachId)) return { reason: 'failed' }
-      const result = await run(['stop', attachId], cwd)
+      const result = await run({ values: { stop: { value: [attachId] } }, input: { kind: 'argument', value: '' } }, cwd)
       return 'value' in result ? { value: true } : result
     },
     async resume(sessionId, stoppedId, cwd, answer, stillStopped) {
@@ -46,16 +51,18 @@ export function createBackgroundTurns(print: Print, policy: ClaudeTurnSettings):
         return { reason: 'failed' }
       }
       if (!(await policy.available().catch(() => false))) return { reason: 'unavailable' }
-      const auth = await claudePrintAuth(print, {
+      const auth = await claudePrintAuth(calls, {
         cwd,
-        stdin: '',
         deadline: Date.now() + 10_000,
         signal: new AbortController().signal
       }).catch(() => 'failed' as const)
       if (auth !== 'signed-in') return { reason: 'unavailable' }
       // Zusätzliche Flags verzweigen die Unterhaltung. Die gespeicherten Optionen müssen vor dem Senden feststehen.
       const result = await run(
-        ['--bg', '--resume', sessionId, '--', answer],
+        {
+          values: { background: 'present', resume: { value: sessionId } },
+          input: { kind: 'argument', value: answer }
+        },
         cwd,
         async () =>
           (await stillStopped()) && (await policy.savedBackgroundOptions?.(stoppedId, sessionId, cwd)) === true

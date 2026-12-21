@@ -1,6 +1,9 @@
 import type { NativeCapabilities, NativeStart } from '../../../shared/sessions/native-provider'
 import { efforts } from '../../../shared/new-session'
 import { imageNameOf, maxContextBytes } from '../../../shared/sessions/native-context'
+import type { ComposedInput } from '../../../shared/prompts/compose'
+import { claudeMessage } from '../../../shared/prompts/encode/claude'
+import { imageKindOf, readPromptInput, type PromptInput } from '../../../shared/prompts/input'
 import type { ClaudeModes } from './protocol'
 import type { SessionServerCommand } from '../../../shared/agent-api/session-server'
 import { claudePrintValues, claudeSafeModeOverrides } from '../../../shared/cli-calls/claude'
@@ -64,13 +67,13 @@ export function printCall(
   sealed = false,
   server?: SessionServerCommand,
   safeMode = false,
-  stdin = ''
+  input: ComposedInput = { kind: 'stream-json', value: '' }
 ): { path: string; request: CallRequest } {
   return {
     path: sealed ? 'claude.sealed-review' : 'claude.chat',
     request: {
       values: claudePrintValues(start, resume, sealed, server),
-      input: { kind: 'stream-json', value: stdin },
+      input,
       overrides: claudeSafeModeOverrides(safeMode)
     }
   }
@@ -78,7 +81,7 @@ export function printCall(
 
 /** Startet einen Turn über den Startdienst; ein Aufruf, der sich nicht zusammensetzen lässt, startet nicht. */
 export async function startPrint(
-  calls: CliCalls,
+  calls: Pick<CliCalls, 'start'>,
   { path, request }: ReturnType<typeof printCall>,
   options: AgentCliOptions,
   stdout: (text: string) => void
@@ -100,24 +103,18 @@ export function printArgs(
   return 'reason' in plan ? [] : [...plan.args]
 }
 
-function imageSource(name: string, text: string) {
+/** Ein Bild aus der Data-URL der Oberfläche: Art nach der Endung, kanonisches base64, passende Signatur. */
+function imageOf(name: string, text: string): PromptInput['images'][number] | undefined {
   const ext = name.split('.').at(-1)?.toLowerCase()
-  const mime = 'image/' + (ext === 'jpg' ? 'jpeg' : ext)
-  const prefix = 'data:' + mime + ';base64,'
+  const kind = ext === 'jpg' ? 'jpeg' : ext
+  const prefix = 'data:image/' + kind + ';base64,'
   if (!text.startsWith(prefix)) return
   const data = text.slice(prefix.length)
   if (data.length > 4 * Math.ceil(maxContextBytes / 3)) return
   const bytes = Buffer.from(data, 'base64')
-  if (bytes.toString('base64') !== data || !matchesImage(mime, bytes)) return
-  return { size: bytes.length, source: { type: 'base64', media_type: mime, data } }
-}
-
-function matchesImage(mime: string, bytes: Buffer) {
-  if (mime === 'image/png') return bytes.subarray(0, 8).toString('hex') === '89504e470d0a1a0a'
-  if (mime === 'image/jpeg') return bytes.subarray(0, 3).toString('hex') === 'ffd8ff'
-  return (
-    mime === 'image/webp' && bytes.toString('latin1', 0, 4) === 'RIFF' && bytes.toString('latin1', 8, 12) === 'WEBP'
-  )
+  if (bytes.toString('base64') !== data) return
+  const found = imageKindOf(bytes)
+  return found && found === kind ? { kind: found, bytes } : undefined
 }
 
 const profiles: readonly NativeStart['config']['profile'][] = ['read-only', 'approval', 'workspace', 'bypass']
@@ -128,55 +125,65 @@ function validOptions({ model, effort, profile, shell }: NativeStart['config']) 
   return models.includes(model) && (effort === null || efforts.some((option) => option === effort))
 }
 
-function contextBlock(
+/** Ein Zitat hat keinen Pfad; es steht unter seiner Art. */
+const pathOf = (ref: NativeStart['references'][number]) =>
+  'entry' in ref ? ref.entry : 'name' in ref ? ref.name : ref.kind
+
+/** Ein Skill braucht seine Anweisungen und keinen gelesenen Inhalt. */
+function addSkill(
+  input: PromptInput,
+  id: string,
+  payload: string | undefined,
+  skills: ReadonlyMap<string, string>
+): boolean {
+  const instructions = skills.get(id)
+  if (!instructions || payload !== undefined) return false
+  input.skills.push({ id, instructions })
+  return true
+}
+
+/** Ein Bild nur mit lesbarem Inhalt. */
+function addImage(input: PromptInput, name: string, payload: string | undefined): boolean {
+  const image = payload === undefined ? undefined : imageOf(name, payload)
+  if (image) input.images.push(image)
+  return !!image
+}
+
+/** Legt den Teil eines Verweises in die Eingabe; ohne passenden Inhalt `false`. */
+function addPart(
+  input: PromptInput,
   ref: NativeStart['references'][number],
   payload: string | undefined,
   skills: ReadonlyMap<string, string>
-) {
-  if (ref.kind === 'skill') {
-    const instructions = skills.get(ref.id)
-    if (!instructions || payload !== undefined) return
-    return { text: JSON.stringify({ ...ref, instructions }), bytes: Buffer.byteLength(instructions) }
-  }
+): boolean {
+  if (ref.kind === 'skill') return addSkill(input, ref.id, payload, skills)
   const imageName = imageNameOf(ref)
-  if (imageName !== undefined) {
-    const image = payload && imageSource(imageName, payload)
-    if (!image) return
-    return { text: JSON.stringify(ref), bytes: 0, image }
-  }
-  const text = 'text' in ref ? ref.text : payload
-  if (text === undefined || text.includes('\0')) return
-  return { text: JSON.stringify({ ...ref, text }), bytes: Buffer.byteLength(text) }
+  if (imageName !== undefined) return addImage(input, imageName, payload)
+  const content = 'text' in ref ? ref.text : payload
+  if (content === undefined) return false
+  const excerpt = ref.kind === 'lines' ? { excerpt: { from: ref.from, to: ref.to } } : {}
+  input.references.push({ path: pathOf(ref), ...excerpt, content })
+  return true
 }
 
-/** Nur der vom Hauptprozess geprüfte Inhalt geht an stdin. Kein Pfad wird hier erneut geöffnet. */
-export function promptText(
+/**
+ * Die Eingabe eines Turns aus dem vom Hauptprozess geprüften Inhalt; den Draht baut der Kodierer `claude`. Kein Pfad
+ * wird hier erneut geöffnet.
+ */
+export function claudeInput(
   { sessionId, prompt, config, references, contents = [] }: NativeStart,
   skills: ReadonlyMap<string, string> = new Map()
-) {
+): ComposedInput | undefined {
   if (!validOptions(config)) return
   const texts = new Map(contents.map((item) => [item.index, item.text]))
   if (texts.size !== contents.length) return
-  const content = []
-  let size = 0
+  const input: PromptInput = { text: prompt, references: [], images: [], skills: [] }
   for (const [index, ref] of references.entries()) {
-    const block = contextBlock(ref, texts.get(index), skills)
-    if (!block) return
+    if (!addPart(input, ref, texts.get(index), skills)) return
     if (!('text' in ref)) texts.delete(index)
-    size += block.bytes
-    size += block.image?.size ?? 0
-    if (size > maxContextBytes) return
-    content.push({ type: 'text', text: block.text })
-    if (block.image) content.push({ type: 'image', source: block.image.source })
   }
   if (texts.size) return
-  content.push({ type: 'text', text: prompt })
-  return (
-    JSON.stringify({
-      type: 'user',
-      session_id: sessionId,
-      parent_tool_use_id: null,
-      message: { role: 'user', content }
-    }) + '\n'
-  )
+  const read = readPromptInput(input)
+  const composed = 'reason' in read ? read : claudeMessage(sessionId, read, references)
+  return 'reason' in composed ? undefined : composed
 }

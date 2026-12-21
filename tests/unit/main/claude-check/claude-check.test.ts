@@ -1,6 +1,7 @@
 import { expect, it, vi } from 'vitest'
 import { checkClaude } from '@src/main/claude-check/claude-check'
 import { claudeCli } from '@src/main/adapters/claude-cli'
+import { cliCallsOn } from '@tests/fakes/cli-calls'
 
 it('schreibt die Version von Claude Code einmal je erfolgreicher Prüfung ins Protokoll', async () => {
   const runClaude = vi.fn(async (args: readonly string[]) => ({
@@ -11,6 +12,6 @@ it('schreibt die Version von Claude Code einmal je erfolgreicher Prüfung ins Pr
   }))
   const log = { info: vi.fn() }
   const platform = { findClaude: async () => ({ exitCode: 0, stdout: '', stderr: '' }), claudeInstallCommand: '' }
-  expect(await checkClaude(platform, claudeCli({ runClaude }), log)).toEqual({ ok: true })
+  expect(await checkClaude(platform, claudeCli(cliCallsOn({ runClaude })), log)).toEqual({ ok: true })
   expect(log.info).toHaveBeenCalledExactlyOnceWith('Claude Code', { version: '2.1.341' })
 })

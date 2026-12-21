@@ -1,5 +1,5 @@
 import { blockedRuntime, type RuntimeReport } from '../../../shared/sessions/native-runtime'
-import { isolated, type Print } from './access'
+import { probePrint, type Probes } from './access'
 import { claudeSafeModeOverrides } from '../../../shared/cli-calls/claude'
 import { requiredFlags } from '../../../shared/cli-calls/compose'
 
@@ -31,9 +31,10 @@ function qualifiedFlags(help: string, sealed: boolean, safeMode: boolean) {
   return !!needed && needed.every((name) => flags.has(name)) && help.includes('stream-json')
 }
 
-async function probe(print: Print, signal: AbortSignal, flag: '--version' | '--help') {
+async function probe(print: Probes, signal: AbortSignal, flag: 'version' | 'help') {
   let data = ''
-  const result = await print([...isolated, flag], { deadline: Date.now() + 10000, stdin: '', signal }, (part) => {
+  const values = { [flag]: 'present' as const }
+  const result = await probePrint(print, values, { deadline: Date.now() + 10000, signal }, (part) => {
     if (data.length <= 131072) data += part.slice(0, 131073)
   })
   if ('reason' in result) return result
@@ -42,7 +43,7 @@ async function probe(print: Print, signal: AbortSignal, flag: '--version' | '--h
 }
 
 export async function inspectClaude(
-  print: Print | undefined,
+  print: Probes | undefined,
   available: () => Promise<boolean>,
   signal: AbortSignal,
   sealed = false,
@@ -54,7 +55,7 @@ export async function inspectClaude(
 
 // Der lokale Test liest die Optionen; die tatsächliche Werkzeugliste und der Modus werden bei jedem init geprüft.
 export async function probeClaude(
-  print: Print | undefined,
+  print: Probes | undefined,
   available: () => Promise<boolean>,
   signal: AbortSignal,
   sealed = false,
@@ -64,13 +65,13 @@ export async function probeClaude(
   if (!print) return blocked('not-installed')
   try {
     if (signal.aborted || !(await available())) return blocked('permission-required')
-    const result = await probe(print, signal, '--version')
+    const result = await probe(print, signal, 'version')
     if ('reason' in result) return blocked(result.reason)
     const version = /^(\d{1,5}\.\d{1,5}\.\d{1,5}) \(Claude Code\)$/.exec(result.value.trim())?.[1]
     if (!version) return blocked('incompatible')
     const [major, minor, patch] = version.split('.').map(Number)
     if (major !== 2 || !minor || (minor === 1 && Number(patch) < minimumPatch)) return blocked('incompatible', version)
-    const help = await probe(print, signal, '--help')
+    const help = await probe(print, signal, 'help')
     if ('reason' in help) return blocked(help.reason, version)
     if (!qualifiedFlags(help.value, sealed, safeMode)) return blocked('incompatible', version)
     return { version, protocol: 'approval', reason: null, modes: unattendedModes(help.value) }

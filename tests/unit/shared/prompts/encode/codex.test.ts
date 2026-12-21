@@ -1,7 +1,7 @@
 /**
  * Kodierer `codex` (cli-aufrufe/19): Elemente von `turn/start` gegen die Aufzeichnungen aus 14 (`codex-turn/*.json`,
  * dieselben Dateien wie `tests/unit/main/prompts/recordings/codex-turn.test.ts`), die Umschreibung `/name` → `$name`
- * wörtlich und der Schutzsatz, der als einzige gewollte Änderung Steuerzeichen abweist.
+ * wörtlich und der Schutzsatz, der wie bei allen Anbietern Steuerzeichen entfernt und nur Überlänge ablehnt.
  */
 import { describe, expect, it } from 'vitest'
 import { codexTurnItems } from '@src/shared/prompts/encode/codex'
@@ -82,12 +82,22 @@ describe('Schutzsatz', () => {
     ['BEL', 'a\u0007b'],
     ['einzelnes CR', 'a\rb'],
     ['DEL', 'a\u007fb'],
-    ['C1', 'a\u0085b']
-  ])('lehnt %s mit control-character ab, auch mit Skill', (_, text) => {
-    expect(codexTurnItems(input(text), [], paths)).toEqual({ reason: 'control-character' })
-    expect(codexTurnItems(input(text), [{ kind: 'skill', id: 'review' }], paths)).toEqual({
-      reason: 'control-character'
-    })
+    ['C1', 'a\u0085b'],
+    ['ESC', 'a\u001bb']
+  ])('entfernt %s wie Ollama, auch mit Skill', (_, text) => {
+    expect(textOf(codexTurnItems(input(text), [], paths))).toBe('ab')
+    expect(textOf(codexTurnItems(input(text), [{ kind: 'skill', id: 'review' }], paths))).toBe('$review ab')
+  })
+
+  it('entfernt ESC und einzelnes CR aus eingefügter Terminalausgabe, behält Zeilen und Tabs', () => {
+    const pasted = '\u001b[31mFAIL\u001b[0m\ttests/a.test.ts\r\n  erwartet 1\rerhalten 2\r\n'
+    expect(textOf(codexTurnItems(input(pasted), [], paths))).toBe(
+      '[31mFAIL[0m\ttests/a.test.ts\n  erwartet 1erhalten 2\n'
+    )
+  })
+
+  it('lehnt nur Überlänge ab', () => {
+    expect(codexTurnItems(input('x'.repeat(100_001)), [], paths)).toEqual({ reason: 'too-large' })
   })
 
   it('lässt Tab, Zeilenende und Leerraum durch und macht aus Windows-Zeilenenden \\n', () => {

@@ -22,11 +22,12 @@ import { checkAccess } from './access'
 import { readOutput } from './output'
 import { quotaReports } from '../provider-quota'
 import { decisions } from './decisions'
-import { capabilities, printCall, promptText, startPrint } from './request'
+import { capabilities, claudeInput, printCall, startPrint } from './request'
 import { projectSkills, type SkillFiles } from './project-skills'
 import type { SessionAgentApi, SessionServerCommand } from '../../../shared/agent-api/session-server'
 import type { CliCalls } from '../../ports/agent-cli'
 import type { PromptTextOf } from '../../../shared/prompts/text-of'
+import type { ComposedInput } from '../../../shared/prompts/compose'
 
 const id = v.parse(providerId, 'claude')
 type Emit = (event: NativeEvent) => void
@@ -98,7 +99,7 @@ async function run(
   calls: CliCalls,
   session: Session,
   active: NonNullable<Session['active']>,
-  stdin: string,
+  stdin: ComposedInput,
   accept: () => void,
   quota: (data: unknown) => void,
   owners?: CheckoutOwners
@@ -193,9 +194,9 @@ export function nativeClaudeProvider(
   /** Die Prompttexte in der Sprache der App (cli-aufrufe/42), etwa der Satz einer Ablehnung; ohne die englischen. */
   texts?: PromptTextOf
 ): NativeAgentProvider & Disposable {
-  const print = platform.printClaude?.bind(platform)
-  // Turns brauchen die CLI und den Startdienst.
-  const turns = print && calls
+  // Turns und Proben brauchen die CLI über Pipes und den Startdienst.
+  const print = calls?.pipes ? calls : undefined
+  const turns = print
   const reports = quotaReports()
   const sessions = new Map<SessionId, Session>()
   const lifetime = new AbortController()
@@ -228,7 +229,7 @@ export function nativeClaudeProvider(
     calls: CliCalls,
     session: Session,
     input: NativeStart,
-    stdin: string,
+    stdin: ComposedInput,
     safe: boolean
   ): Promise<Result> {
     const { runId, sessionId } = input
@@ -297,7 +298,7 @@ export function nativeClaudeProvider(
     session.pending = true
     try {
       const skills = await session.skills.resolve(input.references)
-      const stdin = skills && promptText(input, skills)
+      const stdin = skills && claudeInput(input, skills)
       if (!stdin) return { reason: 'unsupported' }
       const safe = safeMode()
       const result = await authorize(session, input, safe)
@@ -334,7 +335,7 @@ export function nativeClaudeProvider(
     id,
     quota: reports.read,
     inspectRuntime,
-    review: sealedReview(print, calls, available, signal),
+    review: sealedReview(calls, available, signal),
     connection,
     open,
     resume: open,

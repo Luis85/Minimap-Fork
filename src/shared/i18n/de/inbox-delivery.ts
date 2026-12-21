@@ -24,6 +24,7 @@ export const delivery = {
     'permission-contact-unavailable': 'Freigabe nötig',
     'invalid-result': 'Ungültiges Ergebnis',
     'invalid-input': 'Ungültige Eingabe',
+    'too-large': 'Prompt zu lang',
     timeout: 'Zeitgrenze erreicht',
     canceled: 'Abgebrochen',
     failed: 'Turn gescheitert',

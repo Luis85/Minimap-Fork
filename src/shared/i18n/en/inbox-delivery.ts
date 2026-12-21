@@ -26,6 +26,7 @@ export const delivery: typeof German = {
     'permission-contact-unavailable': 'Approval needed',
     'invalid-result': 'Invalid result',
     'invalid-input': 'Invalid input',
+    'too-large': 'Prompt too long',
     timeout: 'Time limit reached',
     canceled: 'Canceled',
     failed: 'Turn failed',

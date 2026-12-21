@@ -4,9 +4,12 @@
  * des Nutzers: Sie stehen hinter den Namen und werden nie nach Platzhaltern gelesen.
  *
  * Jeder Abschnitt wird für sich gekürzt (`clip`: Kopf, `[…]`, Ende, in UTF-8-Bytes), mit den Grenzen von heute. Der
- * alte Weg (ohne `schemaVersion: 2`) behielt beim Verlauf nur das Ende; jetzt bleibt auch der Kopf.
+ * alte Weg (ohne `schemaVersion: 2`) behielt beim Verlauf nur das Ende; jetzt bleibt auch der Kopf. Nur hier wird
+ * gekürzt: Der Agenten-Turn lehnt Überlänge ab (Entscheidung P6), darum passen die Budgets mit `turn.decision` unter
+ * seine Grenze (`TURN_LIMIT_BYTES`).
  */
 import { clip, measure } from './clip'
+import { TURN_LIMIT_BYTES } from './compose'
 import type { PromptInput } from './input'
 import { fillPlaceholders as fill, type PromptTextOf } from './text-of'
 
@@ -49,7 +52,10 @@ export function assignmentInput(text: string, references: readonly ({ path: stri
 const bytes = (text: string, limit: number) => clip(text, limit, 'bytes')
 const LEGACY_LIMIT = 64 * 1024
 
-/** Der alte Weg: Rolle mit Vorlage und Empfängern, Auftrag mit Verweisen, Verlauf; zusammen höchstens 64 KiB. */
+/**
+ * Der alte Weg: Rolle mit Vorlage und Empfängern, Auftrag mit Verweisen, Verlauf. Der Verlauf nimmt den Rest bis zur
+ * Grenze des Turns, nach der Entscheidung (`turn.decision`), die der Turn davor setzt.
+ */
 export function legacyInboxPrompt(parts: InboxPrompt, text: PromptTextOf): string {
   const recipients = text('inbox.section.recipients') + ' ' + parts.recipients.join(', ')
   const role = bytes([parts.role, parts.template, recipients].filter(Boolean).join('\n\n'), LEGACY_LIMIT / 4)
@@ -60,7 +66,8 @@ export function legacyInboxPrompt(parts: InboxPrompt, text: PromptTextOf): strin
   const prefix =
     text('inbox.section.role') + '\n' + role + '\n\n' + assignment + '\n\n' + text('inbox.section.history') + '\n'
   const history = parts.history.map(({ from, body }) => from + '\n' + body).join('\n\n')
-  return prefix + bytes(history, LEGACY_LIMIT - measure(prefix, 'bytes') - 100)
+  const decision = measure(text('turn.decision') + '\n\n', 'bytes')
+  return prefix + bytes(history, Math.max(0, TURN_LIMIT_BYTES - decision - measure(prefix, 'bytes') - 100))
 }
 
 /** Der verwaltete Weg: Abschnitte mit eigenen Grenzen, leere fallen weg. */

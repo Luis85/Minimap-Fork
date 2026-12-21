@@ -53,7 +53,7 @@ function review(turn: Print) {
     }
     return turn(args, options, stdout)
   })
-  const run = sealedReview(print, cliCallsOver(print), async () => true, new AbortController().signal)
+  const run = sealedReview(cliCallsOver(print), async () => true, new AbortController().signal)
   return run({
     sessionId: sid(sessionId),
     model: 'sonnet',

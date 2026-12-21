@@ -2,7 +2,7 @@ import * as v from 'valibot'
 import { describe, expect, it, vi } from 'vitest'
 import { readOutput } from '@src/main/adapters/claude-native/output'
 import { unattendedModes } from '@src/main/adapters/claude-native/protocol'
-import { capabilities, printArgs, promptText } from '@src/main/adapters/claude-native/request'
+import { capabilities, printArgs, claudeInput } from '@src/main/adapters/claude-native/request'
 import { nativeCapabilities, nativeStart, permittedNativeProfiles } from '@src/shared/sessions/native-provider'
 import { nativeSessionId, type NativeProfile } from '@src/shared/sessions/native-values'
 import { help } from './test-protocol'
@@ -108,8 +108,8 @@ describe('Aufruf je Profil', () => {
   })
 
   it('nimmt beide Profile an, die Shell-Wahl aber nur bei Einzelfreigabe', () => {
-    expect(promptText(start('workspace'))).toBeDefined()
-    expect(promptText(start('bypass'))).toBeDefined()
+    expect(claudeInput(start('workspace'))).toBeDefined()
+    expect(claudeInput(start('bypass'))).toBeDefined()
   })
 })
 

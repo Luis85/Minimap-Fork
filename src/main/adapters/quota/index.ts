@@ -8,12 +8,13 @@ import { composeCall } from '../../../shared/cli-calls/compose'
 import { parsedJson } from '../../../shared/workflow/repo-config'
 import type { AccountQuota } from '../../ports/account-quota'
 import type { HostPlatform } from '../../ports/host-platform'
+import type { CliCalls } from '../../ports/agent-cli'
 import { resolveCodex } from '../codex/terminal'
 import { claudeQuota } from './claude'
 import { codexQuota } from './codex'
 import { antigravityWindows } from './parse'
 
-type QuotaPlatform = Pick<HostPlatform, 'id' | 'printClaude'>
+type QuotaPlatform = Pick<HostPlatform, 'id'>
 
 function directories(platform: QuotaPlatform) {
   const dirs = [join(homedir(), '.local', 'bin'), join(homedir(), '.agy', 'bin'), '/opt/homebrew/bin', '/usr/local/bin']
@@ -55,9 +56,15 @@ async function antigravity(platform: QuotaPlatform, signal: AbortSignal) {
   const { stdout } = await child
   return antigravityWindows(parsedJson(stdout))
 }
-export function accountQuotas(platform: QuotaPlatform, configured: () => string | undefined): AccountQuota[] {
+
+export function accountQuotas(
+  platform: QuotaPlatform,
+  configured: () => string | undefined,
+  /** Der Startdienst für `claude.quota`; ohne ihn liest Claude kein Kontingent. */
+  calls?: CliCalls
+): AccountQuota[] {
   return [
-    { id: 'claude', read: (signal) => claudeQuota(platform, signal) },
+    { id: 'claude', read: async (signal) => (calls ? claudeQuota(calls, signal) : []) },
     {
       id: 'codex',
       async read(signal) {

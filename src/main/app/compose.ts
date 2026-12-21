@@ -277,7 +277,7 @@ function build(parts: AppParts, shell: AppShell<AppIpcEvent>, failure: StartFail
   )
   const nativeFolders = chats.nativeFoldersFor(pathPlatformFor(platform.id), worktrees, gitFiles, sessions, terminals)
   const chat = registeredChat(providers, nativeProvider.id, policy.allows)
-  const nativeSessions = own(chats.nativeRegistry(chat, appData, nativeFolders, parts, ownership, sessions))
+  const nativeSessions = own(chats.nativeRegistry(chat, appData, nativeFolders, parts, ownership, sessions, prompts))
   // Der Start ohne Klick (always-on-agents/03) und die Wächter des Autopilots, einer je offenem Ordner (04).
   const { autopilot } = own(
     autopilotWiring(
@@ -328,6 +328,7 @@ function build(parts: AppParts, shell: AppShell<AppIpcEvent>, failure: StartFail
       imageNetwork: parts.imageNetwork,
       costs: own(parts.costs({ appData, worktrees, log })),
       platform,
+      claudeCalls: parts.claudeCalls,
       cli,
       directTerminalFor: session.directTerminalFor,
       claudeStatus,
@@ -469,6 +470,7 @@ function build(parts: AppParts, shell: AppShell<AppIpcEvent>, failure: StartFail
           menus: parts.menus,
           shell,
           platform,
+          claudeCalls: parts.claudeCalls,
           appFiles,
           settings,
           opener,

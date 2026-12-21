@@ -25,9 +25,9 @@ function run(patch: object, known = new Map([['review', skillPath]])) {
 }
 
 describe('codexInputs', () => {
-  it('lehnt NUL im Text mit invalid-input ab, ohne skills/list zu fragen', async () => {
-    const { call, result } = run({ prompt: 'Prüfe\u0000 das.' })
-    expect(await result).toEqual({ reason: 'invalid-input' })
+  it('entfernt NUL und ESC im Text, statt abzulehnen', async () => {
+    const { call, result } = run({ prompt: 'Prüfe\u0000 \u001b[1mdas.', references: [] })
+    expect(await result).toEqual({ value: [{ type: 'text', text: 'Prüfe [1mdas.' }] })
     expect(call).not.toHaveBeenCalled()
   })
 

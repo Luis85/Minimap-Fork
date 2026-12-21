@@ -18,7 +18,7 @@ import type { Refused } from '../../../shared/file-problem'
 import type { AgentTurns } from '../../ports/agent-provider'
 import type { AgentCli, AgentCliOptions, CliCalls } from '../../ports/agent-cli'
 import type { ClaudePrintResult } from '../../ports/claude-cli'
-import { composeTurnPrompt, defaultPromptText, type PromptText } from '../../../shared/prompts/compose'
+import { composeTurnPrompt, defaultPromptText, turnRefusal, type PromptText } from '../../../shared/prompts/compose'
 import { streamTurnEvents } from '../turn-stream'
 import { GeminiTurnOutput, type GeminiPrintOutput } from './turn-output'
 
@@ -225,7 +225,7 @@ export function geminiTurns(deps: GeminiTurnsDeps): AgentTurns {
       }
       const prompt = composeTurnPrompt(input.prompt, promptText('turn.decision'), 'argument')
       if ('reason' in prompt) {
-        yield { kind: 'failure', reason: 'invalid-input' }
+        yield { kind: 'failure', reason: turnRefusal(prompt) }
         return
       }
       const values = antigravityTurnValues(input, now())

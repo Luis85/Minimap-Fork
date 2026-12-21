@@ -16,6 +16,7 @@ import { LANGUAGES, type Language } from '@src/shared/i18n'
 import { DECISION_JSON } from '@src/shared/prompts/compose'
 import { sid } from '@tests/fakes/session-id'
 import { expectGolden } from '@tests/unit/shared/prompts/golden'
+import { cliCallsOver } from '@tests/fakes/cli-calls'
 import { createCliCalls } from '@src/main/cli-calls'
 
 const prompt = 'Role:\nReview the change.\n\nAssignment from human:owner:\nCheck the login form.'
@@ -51,7 +52,7 @@ async function claudeStdin(language: Language) {
   }
   const policy = { available: async () => true, permissions: async () => ({}) }
   const prompts = promptsIn(language)
-  const turns = claudeTurns(print, policy, (id) => prompts.text(id))
+  const turns = claudeTurns(cliCallsOver(print), policy, (id) => prompts.text(id))
   for await (const _ of turns.startTurn(input, new AbortController().signal));
   expect(calls).toHaveLength(2)
   const { args, stdin } = calls[1]!

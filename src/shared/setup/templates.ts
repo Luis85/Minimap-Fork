@@ -39,7 +39,7 @@ const versions: Partial<Record<SetupTemplateId, number>> = {
   'triage-labels': 2
 }
 
-export const builtinTemplates: Record<SetupTemplateId, BuiltinTemplate> = Object.fromEntries(
+export const builtinSetupTemplates: Record<SetupTemplateId, BuiltinTemplate> = Object.fromEntries(
   setupTemplateIds.map((id) => [
     id,
     {
@@ -59,7 +59,7 @@ interface SetupPlaceholders {
 }
 
 /** Setzt `{{project}}`, `{{tickets}}` und mit `texts` Bausteine ein; andere `{{…}}` bleiben stehen. */
-export function fillPlaceholders(text: string, values: SetupPlaceholders, texts?: PromptTextOf): string {
+export function fillSetupPlaceholders(text: string, values: SetupPlaceholders, texts?: PromptTextOf): string {
   return substitute(text, 'setup', { setup: values, texts }).text
 }
 

@@ -1,20 +1,17 @@
 import * as v from 'valibot'
 import { describe, expect, it } from 'vitest'
 import { answerMcp, type StudioCall } from '@src/shared/studio/studio-mcp'
-import {
-  fileInside,
-  pipeRequestSchema,
-  reportResultSchema,
-  studioMcpConfig,
-  studioStartArguments
-} from '@src/shared/studio/studio-tool'
+import { fileInside, pipeRequestSchema, reportResultSchema, studioMcpConfig } from '@src/shared/studio/studio-tool'
+import { newSessionArguments } from '@src/shared/claude/claude-cli'
 
 const task = 'ho-01m9j8wh4r6m9wcn36'
 const feedback = 'an-01m9j631vryj1tbam6'
 
 describe('Schalter und Konfiguration für Claude im Terminal (S4)', () => {
   it('nur der Server „studio“ und nur seine Werkzeuge, einzeln genannt (design-studio/20)', () => {
-    expect(studioStartArguments('C:\\daten\\studio-tool\\k.json')).toEqual([
+    // Die Schalter stehen im Aufrufkatalog (`claude.background`, cli-aufrufe/03).
+    expect(newSessionArguments({ folder: '', mcpConfig: 'C:\\daten\\studio-tool\\k.json' })).toEqual([
+      '--bg',
       '--mcp-config',
       'C:\\daten\\studio-tool\\k.json',
       '--strict-mcp-config',

@@ -19,6 +19,7 @@ import type { Disposable } from '../../ports/disposable'
 import type { GitCli } from '../../ports/git-cli'
 import type { GitFiles } from '../../ports/git-files'
 import type { HostPlatform } from '../../ports/host-platform'
+import type { CliCalls } from '../../ports/agent-cli'
 import type { WindowConnection } from '../../ports/connection'
 import type { PtyPort } from '../../ports/pty'
 import type { WindowRegistry } from '../../ports/window-registry'
@@ -30,7 +31,9 @@ export interface GitActionsRouteParts {
   gitCli: GitCli
   gitFiles: GitFiles
   pty: Pick<PtyPort, 'spawn'>
-  platform: Pick<HostPlatform, 'gitTerminal' | 'printClaude' | 'gitSupport'>
+  platform: Pick<HostPlatform, 'gitTerminal' | 'gitSupport'>
+  /** Der Startdienst für den Commit-Vorschlag (`claude.commit-suggestion`, cli-aufrufe/03). */
+  claudeCalls: Pick<CliCalls, 'pipes' | 'start'>
   pathPlatform: PathPlatform
   registry: Pick<WindowRegistry, 'environmentOf' | 'environmentPages'>
   scopeOf: ScopeOf
@@ -47,6 +50,7 @@ export function routeGitActions(
     gitFiles,
     pty,
     platform,
+    claudeCalls,
     pathPlatform,
     registry,
     scopeOf,
@@ -71,7 +75,7 @@ export function routeGitActions(
   const suggest = createCommitSuggest({
     cli: gitCli,
     files: gitFiles,
-    print: platform.printClaude?.bind(platform),
+    calls: claudeCalls,
     promptText,
     platform: pathPlatform
   })

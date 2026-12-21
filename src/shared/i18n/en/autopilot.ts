@@ -50,6 +50,7 @@ export const autopilot: AutopilotMessages = {
       'checkout-busy': 'Working directory busy or unavailable. Retry when it is free.',
       'workspace-trust': 'folder not trusted',
       'not-found': 'session not found',
+      'too-large': 'prompt too long',
       'link-failed': 'could not update ticket'
     },
     open: 'Open',

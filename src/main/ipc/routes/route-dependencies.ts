@@ -3,6 +3,7 @@
  * Zeilen bleiben; jede Route nimmt sich ihren Teil.
  */
 import type { NativeExtensions } from '../../ports/native-extensions'
+import type { CliCalls } from '../../ports/agent-cli'
 import type { AppFiles, SystemHost } from '../../host'
 import type { BrowserStudio, ChatPreview } from '../../browser'
 import type { CheckApprovals, StudioTool } from '../../studio'
@@ -80,6 +81,8 @@ export interface RouteDependencies
   workflowActors?: RunActors | undefined
   workflowCipher?: import('../../ports/workflow-cipher').WorkflowCipher | undefined
   platform: HostPlatform
+  /** Der Startdienst über `claude` (cli-aufrufe/03): Start im Terminal und Commit-Vorschlag. */
+  claudeCalls: CliCalls
   cli: ClaudeCli
   directTerminalFor?: NewSessionRouteDependencies['directTerminalFor']
   claudeStatus: Pick<ClaudeStatusKeeper, 'status' | 'recheck'>

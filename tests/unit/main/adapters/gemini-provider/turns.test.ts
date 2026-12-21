@@ -300,6 +300,16 @@ describe('geminiTurns', () => {
     expect(terminalEvents(noResultEvents)).toHaveLength(1)
   })
 
+  it('lehnt einen Prompt über der Grenze des Turns mit too-large ab, ohne agy zu starten (P6)', async () => {
+    const print = vi.fn<GeminiPrintRunner>()
+    const { turns } = createHarness({ print })
+    const events = await collect(
+      turns.startTurn(turnInput({ prompt: 'x'.repeat(64 * 1024) }), new AbortController().signal)
+    )
+    expect(events).toEqual([{ kind: 'failure', reason: 'too-large' }])
+    expect(print).not.toHaveBeenCalled()
+  })
+
   it('meldet genau ein failure-Event bei ungültiger Eingabe oder unerwartetem Laufzeitfehler', async () => {
     const { turns } = createHarness({
       print: vi.fn(async () => {

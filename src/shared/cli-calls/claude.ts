@@ -52,16 +52,16 @@ export const CLAUDE_PRINT_ENVIRONMENT = [
 
 type Label = CallEntry['label']
 type Flag = Omit<CallEntry, 'kind' | 'name'>
-const flag = (name: string, entry: Flag): CallEntry => ({ kind: 'flag', name, ...entry })
+export const flag = (name: string, entry: Flag): CallEntry => ({ kind: 'flag', name, ...entry })
 const present = 'present'
 const absent = 'absent'
-const policy = (id: Label, value: CallEntry['default'] = present) =>
+export const policy = (id: Label, value: CallEntry['default'] = present) =>
   ({ id, label: id, role: 'policy', default: value }) as const
-const protocol = (id: Label, value: CallEntry['default'] = present) =>
+export const protocol = (id: Label, value: CallEntry['default'] = present) =>
   ({ id, label: id, role: 'protocol', default: value }) as const
 /** Werte je Aufruf stehen in `--help` wie heute, auch wenn ein Aufruf sie nicht setzt. */
-const call = (id: Label) => ({ id, label: id, role: 'call', default: absent }) as const
-const setting = (id: Label, name: string, role: CallEntry['role'], value: unknown): CallEntry => ({
+export const call = (id: Label) => ({ id, label: id, role: 'call', default: absent }) as const
+export const setting = (id: Label, name: string, role: CallEntry['role'], value: unknown): CallEntry => ({
   id,
   kind: 'settings-key',
   role,
@@ -69,7 +69,7 @@ const setting = (id: Label, name: string, role: CallEntry['role'], value: unknow
   label: id,
   default: value === undefined ? absent : { value: JSON.stringify(value) }
 })
-const variable = (id: Label, name: string, secret?: true): CallEntry => ({
+export const variable = (id: Label, name: string, secret?: true): CallEntry => ({
   id,
   kind: 'env',
   role: 'protocol',
