@@ -39,6 +39,7 @@ import type { AgentProvider } from '../../ports/agent-provider'
 import { routeWorkflowAssistant } from './workflow-assistant'
 import { routeInterviews } from './interviews'
 import { routeIdeation } from './ideation'
+import { prAutomation } from './pr-automation'
 import { routeAutopilot } from './autopilot'
 import { routeClipboard } from './clipboard'
 import { costRequestsOf } from './cost-requests-parts'
@@ -408,7 +409,7 @@ export function routeAll(router: AppRouter, parts: RouteDependencies): Disposabl
       routeEnvironmentFile(router, { environmentFile: parts.environmentFile, registry }),
       routeRecent(router, appData, files, registry, log),
       ...routeWorkContextAreas(router, parts),
-      routeAutopilot(router, parts.autopilot, registry),
+      routeAutopilot(router, parts.autopilot, registry, prAutomation(parts)),
       routeTerminal(router, {
         data,
         sessions: list,

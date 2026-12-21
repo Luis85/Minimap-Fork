@@ -8,6 +8,30 @@ import type { StartCause } from '../../autopilot/unattended-start'
 
 export const autopilot = {
   name: 'Autopilot',
+  pr: {
+    preview: 'Übernahme prüfen',
+    single: 'Ticket freigeben',
+    start: 'Auswahl starten',
+    manual: 'Manuell',
+    assisted: 'Assistiert',
+    automatic: 'Automatisch',
+    review: 'Bis zur Prüfung',
+    mode: 'Betriebsart',
+    empty: 'Keine Tickets zugeordnet',
+    free: 'Freie Plätze',
+    held: 'Nicht abholbar',
+    started: 'Gestartet',
+    failed: 'Start fehlgeschlagen',
+    previewOnly: 'Nur Vorschau, kein Start',
+    unavailable: 'Übergabe nicht verfügbar',
+    wrongBranch: 'PR-Branch oder Arbeitskopie nicht verfügbar',
+    inactive: 'Arbeitsstand fehlt oder ist nicht aktiv',
+    busy: 'Ordner-Autopilot aktiv oder Git beschäftigt',
+    stale: 'Stand geändert. Auswahl erneut prüfen.',
+    blocked: 'PR oder Ticket blockiert',
+    capacity: 'Nicht genügend freie Plätze',
+    separation: 'Prüfung und Merge bleiben getrennte Entscheidungen'
+  },
   /** Der Schalter als Wort: im Knopf „Autopilot aus“, im Untertitel „aus“ bzw. „an“. */
   off: 'aus',
   on: 'an',

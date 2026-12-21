@@ -97,6 +97,7 @@ export interface UnattendedStartDependencies extends NewSessionDependencies, Tic
 
 /** Nur der Wächter kennt die ausgewählte Revision und kann die Warteschlange erneut prüfen. */
 export interface TicketStartSettings extends AutopilotStartSettings {
+  pullRequest?: import('../../shared/autopilot/pull-request').PrBinding
   selection?: { hash: string; eligible(): Promise<boolean> }
   verifyCopy?: boolean
 }
@@ -264,14 +265,15 @@ async function newWorktree(
   { worktrees }: Pick<UnattendedStartDependencies, 'worktrees'>,
   environmentPath: AbsolutePath,
   { entry, ticket }: Pick<StartPlan, 'entry' | 'ticket'>,
-  permitted: (folder: string) => boolean
+  permitted: (folder: string) => boolean,
+  prHead?: string
 ): Promise<{ path: string } | StartFailure> {
   const form = await worktrees.form(environmentPath, { ticket: entry, feature: ticket.feature })
   if (form.unavailable || !form.names || form.base === undefined) return early('worktree-unavailable')
   if (!permitted(form.names.path)) return denied()
   const created = await worktrees.create(environmentPath, {
     kind: 'new',
-    base: form.base,
+    base: prHead ?? form.base,
     ticket: entry,
     feature: ticket.feature,
     short: form.short
@@ -355,6 +357,7 @@ export async function startTicketUnattended(
   const found = await findWorktree(deps, environmentPath, ticketPath, settings)
   if ('reason' in found) return found
   const { existing } = found
+  if (settings.pullRequest && (existing !== undefined || !(await settings.selection?.eligible()))) return denied()
   const plan = await planStart(deps, environmentPath, ticketPath, existing, settings)
   if ('reason' in plan) return plan
   if ((await deps.ticketAvailable?.(environmentPath, plan.ticket)) === false)
@@ -366,7 +369,10 @@ export async function startTicketUnattended(
     (deps.terminalAllowed?.(environmentPath, folder, settings.model, settings.provider) ?? true)
   const { assignments } = deps.board
   if (assignments && !(await assignments.capture(environmentPath, plan.base, plan.ticket, plan.config))) return denied()
-  const place = existing === undefined ? await newWorktree(deps, environmentPath, plan, permitted) : { path: existing }
+  const place =
+    existing === undefined
+      ? await newWorktree(deps, environmentPath, plan, permitted, settings.pullRequest?.head)
+      : { path: existing }
   if ('reason' in place) return place
   return launchInWorktree(deps, environmentPath, plan, settings, {
     path: place.path,
