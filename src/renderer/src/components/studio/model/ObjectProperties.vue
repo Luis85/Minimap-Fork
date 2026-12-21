@@ -26,6 +26,9 @@ const issues = computed(() =>
   )
 )
 const confirmed = ref(false)
+const invalid = computed(
+  () => !!titleIssue.value || issues.value.some(Boolean) || (plan.value.affected.length > 0 && !confirmed.value)
+)
 function move(index: number, offset: number) {
   const rows = draft.value.fields
   const [item] = rows.splice(index, 1)
@@ -84,10 +87,7 @@ function save() {
       <label v-if="!plan.missing.size"><input type="checkbox" v-model="confirmed" @input.stop />{{ t.discard }}</label>
     </div>
     <footer>
-      <button
-        type="submit"
-        :disabled="!!titleIssue || issues.some(Boolean) || (plan.affected.length > 0 && !confirmed)"
-      >
+      <button type="submit" :disabled="invalid">
         {{ t.save }}</button
       ><button type="button" @click="emit('cancel')">{{ t.cancel }}</button>
     </footer>

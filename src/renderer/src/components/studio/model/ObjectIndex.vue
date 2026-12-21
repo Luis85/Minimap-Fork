@@ -21,8 +21,12 @@ const order = ref(1)
 const selected = ref('')
 const index = ref<HTMLElement>()
 const editing = ref(false)
+const canEdit = computed(() => editing.value && !props.allowed)
 const current = computed(() => items.value.find((row) => row.id === selected.value))
 
+function revisionOf(row: ObjectEntry) {
+  return props.displayRevision?.get(row.id) ?? row.revision
+}
 function display(row: ObjectEntry, f: ObjectField) {
   const value = row.values[f.id]
   if (!value) return ''
@@ -87,7 +91,7 @@ function save(row: ObjectEntry) {
 </script>
 <template>
   <ObjectEntryForm
-    v-if="editing && !allowed"
+    v-if="canEdit"
     :type="type"
     :current="current"
     :entries="visible"
@@ -97,7 +101,7 @@ function save(row: ObjectEntry) {
   <article v-else-if="current">
     <button type="button" @click="back">{{ t.back }}</button>
     <h3>{{ current.title }}</h3>
-    <p>{{ t.revision }} {{ displayRevision?.get(current.id) ?? current.revision }}</p>
+    <p>{{ t.revision }} {{ revisionOf(current) }}</p>
     <dl>
       <template v-for="f in type.fields" :key="f.id"
         ><dt>{{ f.title }}</dt>
@@ -130,7 +134,7 @@ function save(row: ObjectEntry) {
     </nav>
     <div class="entry-list" ref="index">
       <button v-for="row in filtered" :key="row.id" type="button" :data-id="row.id" @click="open(row.id)">
-        <strong>{{ row.title }}</strong><span>{{ t.revision }} {{ displayRevision?.get(row.id) ?? row.revision }}</span>
+        <strong>{{ row.title }}</strong><span>{{ t.revision }} {{ revisionOf(row) }}</span>
       </button>
       <p v-if="!filtered.length">{{ t.empty }}</p>
     </div>
