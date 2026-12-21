@@ -13,6 +13,7 @@
  * Custom-Seite ist in einer anderen Fassung nie prüfbar und verwaist darum immer; nichts wird verschoben.
  */
 import * as v from 'valibot'
+import { MAX_ANNOTATIONS } from './annotation-limit'
 import { pageOf } from './custom-page'
 import type { InteractionEvent } from './events'
 import { counterSchema, ID_PATTERN } from './ids'
@@ -24,8 +25,6 @@ import { hasSection } from './sections'
 
 /** Größte Koordinate und Bildkante einer Stelle in CSS-Pixeln. */
 const MAX_COORDINATE = 100_000
-/** So viele Markierungen zeigt eine Frage höchstens, die neuesten. */
-const MAX_ANNOTATIONS = 100
 
 const coordinate = v.pipe(v.number(), v.safeInteger(), v.minValue(0), v.maxValue(MAX_COORDINATE))
 const edge = v.pipe(v.number(), v.safeInteger(), v.minValue(1), v.maxValue(MAX_COORDINATE))
@@ -95,7 +94,10 @@ function resolves(interaction: Interaction, anchor: ReadAnchor): boolean {
 
 type Feedback = Extract<InteractionEvent, { kind: 'feedback' }>
 
-/** Die Markierungen einer Frage, die neuesten höchstens `MAX_ANNOTATIONS`, in der Folge ihrer Ereignisse. */
+/**
+ * Die Markierungen einer Frage in der Folge ihrer Ereignisse; mehr als `MAX_ANNOTATIONS` lässt der Rahmen nicht zu
+ * (`annotationLimit`), ältere Stände kürzt die Liste auf die neuesten.
+ */
 export function annotationsOf(interaction: Interaction): Annotation[] {
   return interaction.events
     .filter((event): event is Feedback => event.kind === 'feedback')

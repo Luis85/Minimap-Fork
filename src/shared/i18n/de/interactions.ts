@@ -92,6 +92,8 @@ export const interactions = {
   sent: 'Gesendet',
   notSent: 'Nicht gesendet',
   outdated: 'Veraltet',
+  /** Eine Grenze der Frage ist erreicht, etwa die Zahl der Markierungen (Ticket 18). */
+  limitReached: 'Höchstzahl erreicht',
   /** Nicht gesendet, mit dem Grund als Wort. */
   notSentBecause: (reason: string) => `Nicht gesendet · ${reason}`,
   /** „Gehe zu“: die nächste ausstehende Entscheidung (Ticket 07). */

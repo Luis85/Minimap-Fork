@@ -107,6 +107,7 @@ describe('problemWordOf', () => {
     ['expired', 'Nicht gesendet · Abgelaufen'],
     ['conflict', 'Nicht gesendet · Veraltet'],
     ['unauthorized', 'Nicht gesendet · In anderem Fenster'],
+    ['limit_exceeded', 'Nicht gesendet · Höchstzahl erreicht'],
     ['unavailable', 'Nicht gesendet'],
     ['busy', 'Nicht gesendet']
   ] as const)('übersetzt den Grund %s', (reason, word) => {

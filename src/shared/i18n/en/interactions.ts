@@ -77,6 +77,7 @@ export const interactions: InteractionMessages = {
   sent: 'Sent',
   notSent: 'Not sent',
   outdated: 'Outdated',
+  limitReached: 'Limit reached',
   nextDecision: 'Next decision',
   search: 'Search title or session',
   searchLabel: 'Search',

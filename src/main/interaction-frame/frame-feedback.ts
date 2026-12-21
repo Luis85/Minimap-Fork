@@ -20,6 +20,7 @@ import {
   type Annotation,
   type AnnotationAnchor
 } from '../../shared/interactions/annotations'
+import { annotationLimit } from '../../shared/interactions/annotation-limit'
 import { frameItemOf, type LocalDraft } from '../../shared/interactions/frame'
 import type { InteractionEventId, InteractionId } from '../../shared/interactions/ids'
 import { finalReason, type Interaction } from '../../shared/interactions/interaction'
@@ -92,7 +93,7 @@ export function createFrameFeedback<Owner extends { id: string }>(parts: Parts<O
       frame.claimBlock(owner, id)
       const interaction = frame.shownTo(owner, id, input.version)
       if ('reason' in interaction) return interaction
-      const problem = annotationProblem(interaction, input.anchor)
+      const problem = annotationLimit(interaction, input.eventId) ?? annotationProblem(interaction, input.anchor)
       if (problem) return problem
       const payload = { anchor: anchorText(input.anchor), comment: input.comment }
       const sent = controller.submit(id, { eventId: input.eventId, version: input.version, kind: 'feedback', payload })

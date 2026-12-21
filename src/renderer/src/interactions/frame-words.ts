@@ -141,7 +141,8 @@ export function problemWordOf(problem: SendProblem, words: InteractionMessages):
   const reasons: Partial<Record<InteractionRefusalReason, string>> = {
     expired: words.state.expired,
     conflict: words.outdated,
-    unauthorized: words.elsewhere
+    unauthorized: words.elsewhere,
+    limit_exceeded: words.limitReached
   }
   const reason = reasons[problem]
   return reason ? words.notSentBecause(reason) : words.notSent
