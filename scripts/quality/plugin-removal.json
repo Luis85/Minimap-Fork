@@ -510,6 +510,17 @@
       "tests/unit/renderer/src/components/dialogs/WorktreeRemoveEntriesDialog.test.ts"
     ]
   },
+  "interactions": {
+    "files": [
+      "src/shared/plugins/interactions/**",
+      "src/main/ipc/plugins/interactions/**",
+      "src/renderer/src/plugins/interactions/**",
+      "tests/unit/shared/plugins/interactions.test.ts",
+      "tests/unit/main/ipc/plugins/interactions.test.ts",
+      "tests/unit/main/ipc/plugins/interactions/**",
+      "tests/unit/renderer/src/plugins/interactions.node.test.ts"
+    ]
+  },
   "pull-requests": {
     "files": [
       "src/shared/plugins/pull-requests/**",

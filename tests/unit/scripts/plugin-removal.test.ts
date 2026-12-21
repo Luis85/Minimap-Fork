@@ -18,7 +18,13 @@ import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { corePlugins } from '@src/shared/plugins'
-import { isFixed, listedIds, PLUGIN_LISTS, SHARED_LIST } from '../../../scripts/lib/plugin-removal-ids.mjs'
+import {
+  CONTRACT_LIST,
+  isFixed,
+  listedIds,
+  PLUGIN_LISTS,
+  SHARED_LIST
+} from '../../../scripts/lib/plugin-removal-ids.mjs'
 import { probeRemoval, releaseJunction, reportLines } from '../../../scripts/lib/plugin-removal-run.mjs'
 import {
   foreignErrors,
@@ -127,6 +133,15 @@ describe('withoutPlugin', () => {
         // Import und Einträge: die Länge wächst mit dem Namen der Bindung (`extensionDevelopmentRenderer`).
         expect(before.length - after.length).toBeLessThan(80 + 3 * id.length)
       }
+  })
+
+  it('nimmt aus der Liste samt Vertrag je ID Import aus `./<id>/contract` und Eintrag, der Rest bleibt', () => {
+    const before = read(repo, CONTRACT_LIST)
+    for (const id of coreIds) {
+      const after = textOf(withoutPlugin(before, id))
+      expect(after, id).not.toContain(`from './${id}/contract'`)
+      for (const other of coreIds.filter((one) => one !== id)) expect(after).toContain(`from './${other}/contract'`)
+    }
   })
 
   it('Array in einem Aufruf: Import und Element weg, sonst gleich', () => {
