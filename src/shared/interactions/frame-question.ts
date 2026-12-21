@@ -67,6 +67,15 @@ export function selectable(
   if (final) return final
   if (interaction.version !== choice.version) return refuse('conflict', '/version')
   if (interaction.state !== 'pending') return refuse('closed')
+  return choiceFitsShown(shown, interaction, choice)
+}
+
+/** Ob die Auswahl selbst zur gezeigten Frage passt: Zweig, Werte, Option oder Wert eines Blatts. */
+function choiceFitsShown(
+  shown: FrameQuestion,
+  interaction: Interaction,
+  choice: FrameSelection
+): FrameQuestion | Refusal<'invalid_input'> {
   if ('reviewed' in choice) return shown
   if ('grilling' in choice) return shown.grilling ? shown : refuse('invalid_input', '/grilling')
   if ('values' in choice) {
