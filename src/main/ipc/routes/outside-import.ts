@@ -87,6 +87,7 @@ export function routeImports(
   return router.area(outsideImport, {
     select,
     control,
+    progress: ({ id }, page) => imports?.progress(root(page), id) ?? null,
     state: (_, page) => imports?.state(root(page)) ?? unavailable,
     scan: (input, page) => session(page)?.scan(input) ?? unavailable,
     page: (input, page) => session(page)?.page(input) ?? unavailable,

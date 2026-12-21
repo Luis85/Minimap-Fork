@@ -23,6 +23,22 @@ const paths = v.array(
   )
 )
 export const outsideImport = {
+  progress: request('outsideImport.progress', {
+    in: v.object({ id }),
+    out: v.nullable(
+      v.object({
+        copied: count,
+        skipped: count,
+        pending: count,
+        failed: count,
+        copying: count,
+        undone: count,
+        files: count,
+        bytes: count
+      })
+    ),
+    reads: true
+  }),
   state: request('outsideImport.state', { in: none, out: result(importStateSchema), reads: true }),
   select: request('outsideImport.select', {
     in: v.object({ kind: v.picklist(['files', 'folders', 'paths', 'repeat']), paths, id }),

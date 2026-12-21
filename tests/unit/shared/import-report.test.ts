@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest'
-import { report } from '@src/renderer/src/outside-import/report'
+import { report } from '@src/shared/import-report'
 it('trennt Fehler, offene und fertige Dateien von Ordnern', () => {
   expect(
     report([

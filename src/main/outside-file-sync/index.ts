@@ -218,6 +218,7 @@ export function createImports(parts: ImportParts) {
       pages.set(scope, next)
       return next
     },
+    progress: parts.store.progress.bind(parts.store),
     saveProfile: parts.store.saveProfile.bind(parts.store),
     removeProfile: parts.store.removeProfile.bind(parts.store),
     setBudget: parts.store.setBudget.bind(parts.store)

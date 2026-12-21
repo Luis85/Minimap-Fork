@@ -3,7 +3,7 @@ import { computed, ref } from 'vue'
 import type { ImportRun } from '../../../../shared/outside-import'
 import { useMessages } from '../../composables/use-i18n'
 import { useImportStore } from '../../stores/outside-import'
-import { report } from '../../outside-import/report'
+import { report } from '../../../../shared/import-report'
 import { bytesLabel } from '../../outside-import/plan'
 import ImportRecovery from './ImportRecovery.vue'
 const limit = ref(100)
@@ -11,7 +11,7 @@ const props = defineProps<{ run: ImportRun }>()
 const store = useImportStore()
 const messages = useMessages()
 const t = computed(() => messages.value.outsideImport)
-const counts = computed(() => report(props.run.items))
+const counts = computed(() => (store.progress?.id === props.run.id ? store.progress.counts : report(props.run.items)))
 </script>
 <template>
   <article :data-run-status="run.status">

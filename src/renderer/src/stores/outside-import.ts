@@ -1,3 +1,4 @@
+import type { report } from '../../../shared/import-report'
 import { defineStore } from 'pinia'
 import { decisions, createRows, type PlanRow } from '../outside-import/plan'
 import { computed, shallowRef, onScopeDispose, ref, watch, toRaw } from 'vue'
@@ -111,6 +112,16 @@ export const useImportStore = defineStore('outside-import', () => {
     clearTimeout(timer)
   }
   onScopeDispose(stop)
+  // Während des Kopierens nur die Zähler abfragen. Die Historie mit allen
+  // Pfaden wird erst nach Abschluss wieder gebraucht.
+  const progress = shallowRef<{ id: string; counts: ReturnType<typeof report> }>()
+  async function updateProgress(id: string, current: number) {
+    const counts = await api.outsideImport.progress({ id }).catch(() => null)
+    if (current !== revision) return
+    if (!counts) return refresh()
+    progress.value = { id, counts }
+    timer = setTimeout(() => void updateProgress(id, current), 600)
+  }
   async function refresh() {
     stop()
     const current = revision
@@ -120,10 +131,11 @@ export const useImportStore = defineStore('outside-import', () => {
       pending.value = ''
       return
     }
+    progress.value = undefined
     state.value = result
     if (result.runs.some((run) => run.id === pending.value)) pending.value = ''
-    if (pending.value || result.runs.some((run) => run.status === 'running'))
-      timer = setTimeout(() => void refresh(), 600)
+    const id = pending.value || result.runs.find((run) => run.status === 'running')?.id
+    if (id) timer = setTimeout(() => void updateProgress(id, current), 600)
   }
   async function start() {
     if (!choices.value?.length || scanning.value || busy.value) return
@@ -190,6 +202,7 @@ export const useImportStore = defineStore('outside-import', () => {
   )
   return {
     attention,
+    progress,
     saveProfile,
     setBudget,
     history,

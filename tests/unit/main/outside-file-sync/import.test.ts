@@ -3,6 +3,10 @@ import * as v from 'valibot'
 import { absolutePath } from '@src/shared/brands'
 import { outsideImport } from '@src/shared/contract/outside-import'
 import { defaultImportOptions, type ImportItem, type ImportState } from '@src/shared/outside-import'
+import { routeImports } from '@src/main/ipc/routes/outside-import'
+import { routeHarness } from '@tests/support/route-harness'
+import { fakePage } from '@tests/fakes/page'
+import type { Page } from '@src/main/ports/page'
 import { createImports } from '@src/main/outside-file-sync'
 import { WindowScope } from '@src/main/page/window-scope'
 
@@ -27,6 +31,7 @@ function setup() {
   const execute = vi.fn(result)
   const store = {
     state: async () => ({ value: state }),
+    progress: () => null,
     execute,
     resume: result,
     undo: result,
@@ -79,4 +84,32 @@ it('erlaubt nur den zuletzt berechneten Plan und verbraucht ihn einmal', async (
   expect(await session.start(request)).toHaveProperty('value')
   expect(await session.start(request)).toEqual({ reason: 'expired' })
   expect(execute).toHaveBeenCalledTimes(1)
+})
+
+it('liest nur die bestätigte Liste aus Dialog, Zwischenablage oder Verlauf', async () => {
+  const { imports, scope, state } = setup()
+  const page = fakePage(1)
+  const registry = { environmentOf: () => ({ name: 'Ordner', path: root }) }
+  const message = vi.fn(async () => 0)
+  const dialog = { message, chooseImport: async () => ['/auswahl'], chooseFolder: async () => null, fatal: vi.fn() }
+  const harness = routeHarness<Page>((router) => routeImports(router, imports, registry, () => scope, dialog))
+  const select = (kind: 'files' | 'paths' | 'repeat') =>
+    harness.call(outsideImport.select, { id: 'a', kind, paths: ['/fremd'] }, page)
+  expect(await select('paths')).toEqual({ reason: 'cancelled' })
+  expect(await select('files')).toMatchObject({ value: { sources: ['/auswahl'] } })
+  expect(await select('repeat')).toEqual({ reason: 'missing' })
+  state.runs.push({ id: 'a', started: 1, sources: ['/alt'], options, status: 'interrupted', items: [] })
+  message.mockResolvedValue(1)
+  expect(await select('repeat')).toMatchObject({ value: { sources: ['/alt'] } })
+  expect(await select('paths')).toMatchObject({ value: { sources: ['/fremd'] } })
+  const control = (action: 'resume' | 'removeProfile' | 'discard' | 'undo' | 'cancel') =>
+    harness.call(outsideImport.control, { action, id: 'a' }, page)
+  message.mockResolvedValue(0)
+  expect(await control('resume')).toEqual({ reason: 'cancelled' })
+  expect(await control('discard')).toEqual({ reason: 'expired' })
+  expect(await control('cancel')).toEqual({ reason: 'expired' })
+  expect(await control('removeProfile')).toEqual({ value: true })
+  expect(await control('undo')).toEqual({ value: true })
+  message.mockResolvedValue(1)
+  expect(await control('resume')).toEqual({ value: true })
 })

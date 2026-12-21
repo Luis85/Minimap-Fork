@@ -1,4 +1,5 @@
 import { undoItem, written } from '../node-files/import-undo'
+import { report } from '../../../shared/import-report'
 import { join } from 'node:path'
 import type { ImportStore } from '../../ports/import-store'
 import type { ImportReason, ImportResult, ImportRun, ImportItem } from '../../../shared/outside-import'
@@ -79,7 +80,7 @@ export function createImportStore(root: string): ImportStore {
   let closed = false
   // Alle Umgebungen teilen sich ein Sicherungsbudget. Vom Vorabtest bis zur
   // letzten Bestätigung hält deshalb ein einziger Schreiber die Reservierung.
-  let active: { env: string; id: string } | undefined
+  let active: { env: string; id: string; run?: ImportRun } | undefined
   const backups = join(root, 'backups')
   async function use<T>(
     action: (db: ImportJournal) => ImportResult<T> | Promise<ImportResult<T>>
@@ -119,6 +120,10 @@ export function createImportStore(root: string): ImportStore {
       closed = true
       if (!active) opened?.close()
     },
+    progress(env, id) {
+      if (!active?.run || active.env !== env || active.id !== id) return null
+      return report(active.run.items)
+    },
     state: (env) =>
       use(async (db) => {
         const state = db.state(env)
@@ -144,11 +149,13 @@ export function createImportStore(root: string): ImportStore {
     execute: (env, run, signal) =>
       write(env, run.id, (db) => {
         db.insert(env, run)
+        if (active) active.run = run
         return transfer({ db, env, run, root: backups }, signal)
       }),
     resume: (env, id, signal) =>
       write(env, id, (db) => {
         const run = db.get(env, id)
+        if (active && run) active.run = run
         return run ? resumeRun({ db, env, run, root: backups }, signal) : Promise.resolve({ reason: 'missing' })
       }),
     undo: (env, id) =>
