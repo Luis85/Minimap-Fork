@@ -49,14 +49,14 @@ describe('Route des Studios', () => {
   let watcher: ReturnType<typeof fakeFileWatcher>
   const page = fakePage(1)
 
-  function setUp() {
+  function setUp(current = () => env) {
     const scopes = createConnectionScopes(vi.fn())
     return routeHarness<Page>((router) =>
       routeStudio(router, {
         files: environmentFiles,
         watcher,
         studioProfile: jsonStudio(appData),
-        registry: { environmentOf: () => ({ path: env }) as never },
+        registry: { environmentOf: () => ({ path: current() }) as never },
         scopeOf: scopes.scopeOf,
         sessionsOf: async () => sessions,
         assignmentChanges: createAssignmentChanges(),
@@ -84,6 +84,19 @@ describe('Route des Studios', () => {
 
   afterEach(async () => {
     await rm(directory, { recursive: true, force: true })
+  })
+
+  it('gibt ein geladenes Modell nur an die beim Aufruf und bei der Antwort passende Umgebung zurück', async () => {
+    const other = absolutePath(join(directory, 'anderes'))
+    const current = vi.fn(() => env)
+    const route = setUp(current)
+    const load = (environment: AbsolutePath) =>
+      route.call(studio.model, { environment, command: '{"action":"load"}' }, page)
+    const refused = JSON.stringify({ reason: 'unavailable' })
+    expect(await load(other)).toBe(refused)
+    expect(await load(env)).toContain('"model"')
+    current.mockReturnValueOnce(env).mockReturnValueOnce(other)
+    expect(await load(env)).toBe(refused)
   })
 
   it('legt einen Clickdummy als Prototyp an, ein zweiter Klick mit derselben ID bekommt exists', async () => {

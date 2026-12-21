@@ -79,3 +79,16 @@ it('lädt eine Gruppe beim Öffnen und beendet die Bearbeitung nur beim Speicher
   expect(wrapper.emitted('gap')).toBeUndefined()
   wrapper.unmount()
 })
+
+it('fügt einen Baustein ein, wählt ihn aus und macht den Schritt rückgängig', async () => {
+  const wrapper = mount(RuleEditor, { props: { minimumGap: 30 }, global: { stubs: { RuleSurface: true } } })
+  const button = (label: string) => wrapper.findAll('button').find((b) => b.text() === label)!
+  const options = () => wrapper.findAll('select[size] option')
+  const count = options().length
+  await button('Hinzufügen').trigger('click')
+  expect(options()).toHaveLength(count + 1)
+  expect(wrapper.get('select[size]').element).toHaveProperty('selectedIndex', count)
+  await button('Rückgängig').trigger('click')
+  expect(options()).toHaveLength(count)
+  wrapper.unmount()
+})
