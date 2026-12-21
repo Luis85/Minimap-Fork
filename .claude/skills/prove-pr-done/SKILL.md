@@ -60,4 +60,4 @@ Draft one PR comment with the table of step 4 and the verdict lines, show it to 
 
 Remove the proof worktree (`npm run worktree:remove -- .claude/worktrees/proof-<number>`).
 
-Done when: the comment is posted (or the user declined), the labels match the verdict, and the user knows whether the PR is ready to merge. The merge is theirs.
+Done when: the comment is posted (or the user declined), the labels match the verdict, and the user knows whether the PR is ready to merge. The merge is theirs. Optional last step, once it is merged or proven done: offer `pr-retro` on how the PR got built.
