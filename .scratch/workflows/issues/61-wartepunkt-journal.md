@@ -1,5 +1,5 @@
 ---
-stage: build
+stage: verify
 ---
 
 # 61: Live-Auswahl und Journal am Wartepunkt angleichen
@@ -28,14 +28,19 @@ PR #288, zuletzt 11c648cd7. In src/main/workflows/triggers/wait.ts, events.ts un
 
 ## Abnahmekriterien
 
-- [ ] Ein identisches Ereignis ergibt live und nach Wiederöffnung dieselbe Zulässigkeit.
+- [x] Ein identisches Ereignis ergibt live und nach Wiederöffnung dieselbe Zulässigkeit.
   - Prüfung: critical · Ein fremdes workflow.run-ended ergibt null Antworten. Ein passendes lokales ergibt genau eine. · manual
-- [ ] Ein gültiger Treffer auf Seite zwei wird berücksichtigt. Bei Abbruch bleibt die Fortsetzung erreichbar.
+  - Beleg: test · A6 prüft den fremden und den passenden lokalen Lauf im Journal sowie die Live-Auswahl. Nur der lokale Treffer beantwortet die Frage. · be7dac10f
+- [x] Ein gültiger Treffer auf Seite zwei wird berücksichtigt. Bei Abbruch bleibt die Fortsetzung erreichbar.
   - Prüfung: critical · Die erste Seite meldet more ohne Treffer. Die zweite Seite enthält den Treffer. Der Test zählt zwei Abrufe und eine Antwort. · manual
-- [ ] Duplikate, ein abgelaufener Cursor und eine Seite ohne Fortschritt führen zu keiner zweiten oder erfundenen Antwort.
+  - Beleg: test · A7 findet den passenden Treffer auf Seite zwei. event-triggers.test.ts deckt den Wiederanlauf paralleler Fragen ab. · be7dac10f
+- [x] Duplikate, ein abgelaufener Cursor und eine Seite ohne Fortschritt führen zu keiner zweiten oder erfundenen Antwort.
   - Prüfung: critical · Abbruchgrund und Fortsetzung sind prüfbar. Erneutes Öffnen beantwortet den Warteknoten nicht zweimal. · manual
+  - Beleg: test · Die Auslösertests decken abgelaufene Cursor und ausbleibenden Seitenfortschritt ab. Ein konkurrierender Prüfpunkt wird nur für dieselbe offene Frage neu ausgewertet. · be7dac10f
 
 ## Comments
+
+21.12.2026 · [CI auf be7dac10f bestanden](https://github.com/MichaelKayos/Minimap/actions/runs/50858105796), einschließlich Linux-E2E, Coverage und fallow. [Prüfprotokoll mit Nachläufen](../../studio-ecs/research/umsetzung-292.md). Lokaler Gesamtcheck auf 3bd48d156 mit „EnvironmentView.worktree-diff.test.ts · Test timed out in 5000ms“, einzeln 14/14 bestanden. Windows-E2E auf 0e508a790 mit „ticket-weiterschieben · locator.click: Timeout 30000ms exceeded“, Datei erneut 3/3 bestanden. Keine Zeitgrenze geändert. Im ersten CI-Lauf meldete studio-vergleich.e2e.mjs „Expected: focused, Received: inactive“. Die Wiederholung der betroffenen CI-Gruppen auf demselben Commit bestand. Die persönliche Abnahme bleibt offen.
 
 21.12.2026 · 0b9512fba · Live-Strom und Journal verwerfen denselben fremden Lauf. Die zweite Seite des Journals liefert den erwarteten Treffer. Freigabe zur Umsetzung nach dem [Abgleich des Zielstands](../../architecture/research/plugin-app-core/ausgangsstand.md). Persönliche Abnahme von Prozesse und Zusammenbau 13 bleibt offen.
 

@@ -1,5 +1,5 @@
 ---
-stage: build
+stage: verify
 ---
 
 # 06: Laufzeiten erfassen und abgleichen
@@ -20,14 +20,19 @@ In src/main/app/compose.ts und den Eigentümern von Sessions, Terminal und Workf
 
 ## Abnahmekriterien
 
-- [ ] Claude Code, Codex, Gemini, lokale Anbieter, Terminal, Workflow und Erweiterungs-Host sind je nach Installation auffindbar. Ein fehlender Anbieter steht als nicht verfügbar da.
+- [x] Claude Code, Codex, Gemini, lokale Anbieter, Terminal, Workflow und Erweiterungs-Host sind je nach Installation auffindbar. Ein fehlender Anbieter steht als nicht verfügbar da.
   - Prüfung: standard · Das Inventar unterscheidet nicht installiert und beendet · manual
-- [ ] Ein Codefund allein gilt nie als laufende Instanz. Ein unerwartetes Ende wechselt auf unbekannt und wird beim nächsten Abgleich korrigiert.
+  - Beleg: test · runtime-inventory.test.ts und compose.test.ts unterscheiden Registrierung, Nichtverfügbarkeit und beobachtete Starts. Die Terminaltests prüfen die Anbieterzuordnung. · be7dac10f
+- [x] Ein Codefund allein gilt nie als laufende Instanz. Ein unerwartetes Ende wechselt auf unbekannt und wird beim nächsten Abgleich korrigiert.
   - Prüfung: standard · Nach Hostabbruch wird kein veralteter Aktivstatus gezeigt · manual
-- [ ] Der folgende Prüfweg ist mit Stand, Ergebnis und verbleibenden Grenzen dokumentiert.
+  - Beleg: test · Der Abbruch des Hosts ergibt unbekannt, ein verspätetes Ende ändert keine neue Instanz. Gleiche Laufkennungen aus zwei Umgebungen bleiben getrennt. · be7dac10f
+- [x] Der folgende Prüfweg ist mit Stand, Ergebnis und verbleibenden Grenzen dokumentiert.
   - Prüfung: review · Zwei Testanbieter starten und beenden, Hostabbruch simulieren und Inventar nach Neustart vergleichen · manual
+  - Beleg: test · Bei einem Neustart ohne bestätigte Aktivität enthält die Sicht keinen laufenden Prozess. Geprüft mit Testanbietern und simulierten Hostabbrüchen. · be7dac10f
 
 ## Comments
+
+21.12.2026 · [CI auf be7dac10f bestanden](https://github.com/MichaelKayos/Minimap/actions/runs/50858105796), einschließlich Linux-E2E, Coverage und fallow. [Prüfprotokoll mit Nachläufen](../../studio-ecs/research/umsetzung-292.md). Lokaler Gesamtcheck auf 3bd48d156 mit „EnvironmentView.worktree-diff.test.ts · Test timed out in 5000ms“, einzeln 14/14 bestanden. Windows-E2E auf 0e508a790 mit „ticket-weiterschieben · locator.click: Timeout 30000ms exceeded“, Datei erneut 3/3 bestanden. Keine Zeitgrenze geändert. Im ersten CI-Lauf meldete studio-vergleich.e2e.mjs „Expected: focused, Received: inactive“. Die Wiederholung der betroffenen CI-Gruppen auf demselben Commit bestand. Die persönliche Abnahme bleibt offen.
 
 21.12.2026 · [CI nach Übernahme von #300](https://github.com/MichaelKayos/Minimap/actions/runs/50823478933) auf ac64c14f4 grün. Lokal 264 gezielte Tests und die Typprüfung für den Hauptprozess bestanden. Im früheren Windows-Gesamtlauf auf bbfb54ed5 meldete der Testschritt „6 failed | 2368 passed“. Der MCP-Client scheiterte beim Sammeln mit „EPERM: operation not permitted, symlink“. Die Unix-Vorbereitung läuft jetzt im Hook der zugehörigen Gruppe. Auf Windows acht bestanden, zwei Unix-Fälle wie vorgesehen übersprungen. Vier weitere Dateien bestanden bei der Wiederholung. EnvironmentView.narrow.test.ts meldete bei loadInbox erneut „Hook timed out in 10000ms“. Die reguläre Typprüfung bestand nach Erneuerung des lokalen Vue-Caches. Die Zeitgrenzen blieben unverändert.
 
