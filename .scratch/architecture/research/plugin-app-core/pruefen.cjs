@@ -47,6 +47,8 @@ function branch(ref) {
 }
 
 const candidate = process.argv.find((arg) => arg.startsWith('--candidate='))?.slice(12)
+// Für einen Ereignisstand vor der Integration des Hosts aus #289.
+const eventsOnly = process.argv.includes('--events-only')
 if (candidate !== undefined && !/^[a-f0-9]{40}$/.test(candidate))
   throw Error('Vollständige lokale Commit-ID für den geprüften Integrationsstand angeben')
 const a = branch(candidate ?? 'edf0eb4920072320398a4852e079a8327c1d23d2')
@@ -81,7 +83,7 @@ async function run() {
     expect('M1 · Startfehler beendet Ressourcen', { closed, ok: started.ok }, { closed: 1, ok: false })
     console.log('M2 · Sichtbare Schlüssel im Test eines Kern-Plugins', extras)
   }
-  {
+  if (!eventsOnly) {
     const { hostActivation } = b('src/extension-host/activation')
     const listeners = []
     const events = {
@@ -207,7 +209,7 @@ async function run() {
       { before: 1, during: 1, after: 1, held: true }
     )
   }
-  {
+  if (!eventsOnly) {
     const { hostCapabilities } = b('src/main/ipc/plugins/host-capabilities')
     const v = require('valibot'),
       cap = 'message-delivery'

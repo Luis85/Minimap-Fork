@@ -1,5 +1,13 @@
 # Ausgangsstand für die Korrekturen
 
+## Ausführender Stand in #292
+
+Am 21.12.2026 auf `9b7da3afc` im Zweig `codex/studio-ecs-projektkarte` geprüft. Alle acht Ticketdateien und alle acht zugehörigen Quellpfade der Tabelle unten sind auch hier vorhanden. Die acht Kennungen bleiben gültig. Die Persistenzarbeiten aus #300 belegen jetzt 145–166. Git ist im Plugin-Katalog fest eingetragen. Die Workflow-Auslöser verwenden den lokalen Ereignisstrom, Eingriffe laufen über `createGates`. Der gemeinsame Verteiler für Ordner besteht die elf Fälle in `tests/unit/main/environment/watch-hub.test.ts` einschließlich mehrerer Verbraucher.
+
+Mit `node .scratch/architecture/research/plugin-app-core/pruefen.cjs --events-only --candidate=$(git rev-parse 9b7da3afc)` lassen sich die Ereignisfälle ohne den Host aus #289 prüfen. Die beiden Kontrollfälle bestanden. A1 verlor die Meldung während des Nachlesens. A2 blieb bei einem Anmeldeversuch. A3 verlor während des Neustarts die Pflichtprüfung. A4 akzeptierte ein fremdes Projektereignis. A5 wies das freie Feld `run` ab. A6 lieferte einen fremden Journaltreffer. A7 las nur die erste Seite.
+
+Die Umsetzung der sieben Folgeaufträge ist für diesen Stand ausdrücklich bestätigt. Die persönliche Abnahme von Prozesse und Zusammenbau 13 bleibt offen. Der frühere Vergleich mit #289 folgt zur Einordnung.
+
 21. Dezember 2026 · Vorprüfung zu [Prozesse und Zusammenbau 13](../../../prozesse-und-zusammenbau/issues/13-ereignisstand.md) · [Prüffälle](README.md) · [Reihenfolge](../../specs/plugin-app-core.md)
 
 Der geprüfte gemeinsame Stand ist [abe4cc3e0](https://github.com/MichaelKayos/Minimap/commit/abe4cc3e0d970d1e82162d9893272d9bcc3d8efd) auf `erweiterungen/architektur-nachschaerfen` (#289). Seine Vorfahren enthalten sowohl [dc3faa709](https://github.com/MichaelKayos/Minimap/commit/dc3faa70971070cec94e2cabf703efa16d133f54) aus #288 als auch [1d784d2ec](https://github.com/MichaelKayos/Minimap/commit/1d784d2ecd18f7654c0748d70cfdf367f115c303) aus main. Das zuvor nur simulierte Zusammenführen ist auf diesem Branch erfolgt. Der gemeinsame Stand ist keine fachliche Abnahme. Für Folgeaufträge vom jeweils geprüften Nachfolger dieses Branches abzweigen und vorab die Gegenprobe wiederholen. Keine dieser Änderungen wurde nach main oder in den Studio-Branch übernommen.

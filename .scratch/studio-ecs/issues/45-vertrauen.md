@@ -14,7 +14,7 @@
 
 Herausgeber, Rechte, Moderation, Widerruf, Aufbewahrung und Betrieb anhand eines Missbrauchsfalls abstimmen. Freigabe durch die verantwortliche Person dokumentieren. Keine Veröffentlichung und kein Nutzerkonto anlegen.
 
-Die Entscheidung aus erweiterungen/50 zur Trennung von Lese- und Eingriffsrechten als Grundlage verwenden. Sie ersetzt nicht die Marktplatzentscheidung über Herausgeber und Rückruf.
+Die bestätigte Entscheidung aus erweiterungen/50 in [ADR 0040](../../../docs/adr/0040-gefilterte-ereignissicht.md) als Grundlage verwenden. Deklarative Pakete erhalten nur gefilterte Lesesichten. Die Marktplatzentscheidung über Herausgeber und Rückruf bleibt offen.
 
 ## Abnahmekriterien
 

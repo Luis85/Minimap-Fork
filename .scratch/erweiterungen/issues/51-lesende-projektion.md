@@ -12,7 +12,7 @@
 
 ## Umfang
 
-ADR 0021 und ADR 0033 aus #288. Nur die bestätigte Lösung aus 50 umsetzen. Entweder eine auf Lesen beschränkte Projektion oder eine getrennte Berechtigungsprüfung am Eingang. Keine zweite Ereignisleitung und keine Änderung der Regeln für technische Basisoperationen.
+Die bestätigte Lösung aus 50 gemäß [ADR 0040](../../../docs/adr/0040-gefilterte-ereignissicht.md) umsetzen. Reine Anzeigen und deklarative Pakete bekommen ausschließlich eine gefilterte Leseprojektion. Eingriffe erfordern eine ausdrücklich freigegebene ausführbare Erweiterung. Keine zweite Ereignisleitung und keine Änderung der Regeln für technische Basisoperationen.
 
 ## Abnahmekriterien
 

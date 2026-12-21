@@ -23,4 +23,6 @@ ADR 0021 und ADR 0033 aus #288. ADR 0021 akzeptiert bewusst gemeinsame Prozesse.
 
 ## Comments
 
+21.12.2026 · Entscheidung durch den Nutzer bestätigt und in [ADR 0040](../../../docs/adr/0040-gefilterte-ereignissicht.md) festgehalten. Für reine Anzeigen und deklarative Pakete ausschließlich gefilterte Lesesichten. Nur ausdrücklich freigegebene ausführbare Erweiterungen dürfen eingreifen. Umsetzung über 51 nach der Hostintegration.
+
 21.12.2026 · Entscheidung durch die Verantwortlichen. Keine stillschweigende Erweiterung von Rechten.

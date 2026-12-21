@@ -101,7 +101,7 @@ Die Entscheidung über zusätzliche öffentliche Operationen in erweiterungen/38
 | [erweiterungen/50 · Lesen und Eingreifen für Erweiterungen verbindlich abgrenzen](../../erweiterungen/issues/50-leserecht-und-eingriff.md) | Rechte | – |
 | [erweiterungen/51 · Reine Anzeigen ohne Eingriffsmöglichkeit anbinden](../../erweiterungen/issues/51-lesende-projektion.md) | Rechte | erweiterungen/48, erweiterungen/50 |
 
-50 ist eine Entscheidung, keine Vorfestlegung einer neuen Berechtigung. 51 setzt die gewählte Variante um. Die Produktfrage, ob und wie ein Marktplatz betrieben wird, bleibt in studio-ecs/45. Bis dahin keine öffentliche Verteilung. Ein gemeinsamer Host ist keine harte Isolation für fremden ausführbaren Code.
+Die [Entscheidung vom 21.12.2026](../../../docs/adr/0040-gefilterte-ereignissicht.md) legt für 50 die gefilterte Leseprojektion fest. 51 bindet sie nach der Hostintegration in 48 an. Die Produktfrage, ob und wie ein Marktplatz betrieben wird, bleibt in studio-ecs/45. Bis dahin keine öffentliche Verteilung. Ein gemeinsamer Host ist keine harte Isolation für fremden ausführbaren Code.
 
 ## Auswirkungen auf das Studio
 
