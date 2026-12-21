@@ -71,7 +71,7 @@ export declare const events: {
 /** Die Antwort von `events.since`: Ereignisse nach dem Cursor, oder `expired`. */
 type EventsSince = v.InferOutput<typeof sinceOutput>;
 /** Die Antwort von `events.subscribe`: was nicht abonniert ist, mit Grund. */
-export type Subscribed = v.InferOutput<typeof events.subscribe.output>;
+type Subscribed = v.InferOutput<typeof events.subscribe.output>;
 /**
  * Ob der Filter zum Ereignis `name` passt: für eines des Katalogs gegen das Schema seiner Nutzlast (`whereProblem`);
  * für `ext.<id>.*` kennt nur die laufende Erweiterung das Schema, hier zählt die Form.

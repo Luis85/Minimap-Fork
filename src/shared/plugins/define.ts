@@ -23,7 +23,7 @@ type ContractArea = Readonly<Record<string, Entry>>
  * Aufgabe) die geschlossene Menge ihrer Gründe einer Ablehnung. Nur erklärte Ebenen nimmt `intercept` an; die
  * Einstellungen zeigen danach, dass sie eingreift.
  */
-export type PluginIntercepts = { readonly [L in InterceptLevel]?: { readonly reasons: readonly string[] } }
+type PluginIntercepts = { readonly [L in InterceptLevel]?: { readonly reasons: readonly string[] } }
 
 /** Ein Teil des Katalogs: Text, Funktion oder tiefer. */
 export type CatalogPart = Readonly<Record<string, unknown>>
@@ -220,7 +220,7 @@ interface PluginSpec<
 export type InterceptsOf<P extends Plugin> = NonNullable<P['intercepts']>
 
 /** Ein Ereignis einer Kern-Erweiterung `Id`: ein Eintrag aus `coreEvent()` mit dem Namen `<id>.<was-geschah>`. */
-export type PluginEvent<Id extends string = string> = CoreEventEntry<`${Id}.${string}`>
+type PluginEvent<Id extends string = string> = CoreEventEntry<`${Id}.${string}`>
 
 /** Die Ereignisse einer Erweiterung, oder keine. */
 export type EventsOf<P extends Plugin> = NonNullable<P['events']>[number]

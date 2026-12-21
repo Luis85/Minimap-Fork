@@ -1,4 +1,4 @@
-import { fileWatcher } from '../adapters/chokidar/file-watcher'
+import { fileWatcher, realPathOf } from '../adapters/chokidar/file-watcher'
 import { managedInboxTools } from '../../shared/agent-provider'
 import {
   createInboxAccess,
@@ -9,6 +9,8 @@ import {
   inboxMcpTools
 } from '../agent-inbox'
 import { createAppData } from '../adapters/app-data'
+// Direkt, nicht über den Einstieg des Ordners: Das Bündel der stdio-Inbox zieht sonst die Umgebungen mit.
+import { createWatchHubs } from '../environment/watch-hub'
 import { inboxHost } from '../adapters/app-data/inbox-host'
 import { clientIdentity, provisionInboxIdentity } from '../adapters/app-data/inbox-identity'
 import { environmentFiles as files } from '../adapters/node-files/text-files'
@@ -37,7 +39,16 @@ export async function runInboxStdio(): Promise<boolean> {
     const data = createAppData(file)
     const access = createInboxAccess(data, coordinator)
     const claims = createInboxClaims(coordinator)
-    coordinator.onCommand(createInboxMcp({ coordinator, access, claims, files, data, watcher: fileWatcher }).handle)
+    coordinator.onCommand(
+      createInboxMcp({
+        coordinator,
+        access,
+        claims,
+        files,
+        data,
+        watcher: createWatchHubs({ watcher: fileWatcher, realpath: realPathOf })
+      }).handle
+    )
     const resolved = await coordinator.resolve(root)
     if ('reason' in resolved) return false
     const { id } = resolved.value

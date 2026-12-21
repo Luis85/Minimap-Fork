@@ -16,7 +16,10 @@ import { runChain, type Verdict } from './chain'
 import type { Interceptors } from './registry'
 
 type TaskKind = TaskStep['kind']
-const TASK_KINDS: ReadonlySet<string> = new Set<TaskKind>(['human', 'prompt', 'service', 'agent', 'call'])
+const TASK_KINDS: readonly string[] = ['human', 'prompt', 'service', 'agent', 'call'] satisfies TaskKind[]
+
+/** Ob ein Knoten dieser Art als Aufgabe läuft; Gateways, Start, Ende und Teilprozesse nicht. */
+export const runsAsTask = (kind: string): boolean => TASK_KINDS.includes(kind)
 
 /** Was vor einem Lauf gefragt wird. */
 export interface RunSubject {
@@ -136,7 +139,7 @@ export function createGates(parts: Parts) {
     node: WorkflowNode,
     command: EngineCommand
   ): Promise<Verdict<TaskStep> | undefined> {
-    if (run.testNodeId || command.kind !== 'execute' || !TASK_KINDS.has(node.kind)) return undefined
+    if (run.testNodeId || command.kind !== 'execute' || !runsAsTask(node.kind)) return undefined
     const list = parts.interceptors?.list('task') ?? []
     if (!list.length) return undefined
     const kind = node.kind as TaskKind

@@ -14,11 +14,17 @@
  * `capabilities`.
  */
 import { defineStore } from 'pinia'
-import { computed, shallowRef } from 'vue'
+import { computed, defineAsyncComponent, shallowRef, type AsyncComponentLoader, type Component } from 'vue'
 import type { RibbonArea } from '../../../shared/ribbon-areas'
 import { usePluginStates } from '../composables/use-plugin-states'
 import { paneKindOf } from '../../../shared/plugins/registry'
-import { mergeSlots, type PaneKindView, type PluginPart } from '../frame/plugin-slots'
+import {
+  mergeSlots,
+  type PaneKindView,
+  type PaneLoader,
+  type PluginPaneKind,
+  type PluginPart
+} from '../frame/plugin-slots'
 import { usePluginRegisterStore } from './plugin-register'
 
 export const usePluginSlotsStore = defineStore('plugin-slots', () => {
@@ -32,6 +38,16 @@ export const usePluginSlotsStore = defineStore('plugin-slots', () => {
   const registered = computed(() => userParts.value.filter(({ id }) => !register.failed.has(id)))
   const active = computed(() => [...parts.value, ...registered.value].filter(({ id }) => running.value.has(id)))
   const slots = computed(() => mergeSlots(active.value.map((part) => part.slots)))
+  /** Je Lader eine Komponente, einmal gebaut: So bleibt ein offenes Feld stehen, wenn sich die Liste ändert. */
+  const loaded = new WeakMap<PaneLoader, Component>()
+  function paneOf(load: PaneLoader): Component {
+    const known = loaded.get(load)
+    if (known) return known
+    // Ein Lader liefert das Modul einer `.vue`-Datei (`plugins/<id>/index.ts`).
+    const component = defineAsyncComponent(load as AsyncComponentLoader)
+    loaded.set(load, component)
+    return component
+  }
   return {
     parts,
     userParts,
@@ -63,7 +79,12 @@ export const usePluginSlotsStore = defineStore('plugin-slots', () => {
     /** Die offene Leiste der rechten Seitenleiste (architecture/130; Git); keine offen: `undefined`. */
     openRightBar: computed(() => slots.value.rightBars.find((bar) => bar.open())),
     /** Was ein Feld aus einer Erweiterung zeigt (architecture/134). */
-    panes: computed(() => slots.value.panes),
+    panes: computed(
+      () =>
+        Object.fromEntries(
+          Object.entries(slots.value.panes).map(([kind, load]) => [kind, load && paneOf(load)])
+        ) as Readonly<Partial<Record<PluginPaneKind, Component>>>
+    ),
     /** Hinweise über dem Raster „Alle Sessions“ (erweiterungen/08). */
     sessionOverviewItems: computed(() => slots.value.sessionOverviewItems),
     /**

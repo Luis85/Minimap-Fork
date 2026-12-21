@@ -100,7 +100,7 @@ export type ClientsOf<E> =
  */
 export const CHANNEL_ROLES = ['state', 'stream', 'command'] as const
 
-export type ChannelRole = (typeof CHANNEL_ROLES)[number]
+type ChannelRole = (typeof CHANNEL_ROLES)[number]
 
 /** Die Klasse, die `event()` verlangt. */
 interface Role {

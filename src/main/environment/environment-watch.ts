@@ -1,8 +1,9 @@
 /**
  * Ein Wächter je offener Umgebung für `files.changed` (erweiterungen/20, ADR 0027): Er beobachtet den Ordner der
  * Umgebung bis zur Tiefe `ENVIRONMENT_DEPTH`, ohne `.git`, `node_modules`, `.claude` (Claude Code: Worktrees,
- * Einstellungen) und `.minimap` (Ordner der App) samt Inhalt. Gelesen wird hier nichts; der Explorer beobachtet seine
- * gezeigten Ordner weiter selbst.
+ * Einstellungen) und `.minimap` (Ordner der App) samt Inhalt. Gelesen wird hier nichts. Er meldet die Wurzel beim
+ * Verteiler an (`anchor`, architecture/137) und ist dort ein Verbraucher wie Explorer, Board und Studio: Alle hängen
+ * am einen Wächter der Umgebung; die Ausnahmen oben gelten nur für `files.changed`.
  *
  * Gebündelt wie beim Explorer (Q34): Die erste Meldung startet die Sammelzeit `COLLECT_MS`, danach geht je Ordner,
  * in dem sich etwas tat, ein Ereignis. Sind es mehr als `FOLDERS_PER_BATCH` Ordner oder kam ein `rescan`, geht eines
@@ -72,11 +73,16 @@ function watchEnvironment(environment: AbsolutePath, { watcher, events, log }: E
 }
 
 export function createEnvironmentWatch(parts: EnvironmentWatchParts) {
-  const open = new Map<AbsolutePath, { watch: FileWatch; count: number }>()
+  const open = new Map<AbsolutePath, { anchor: Disposable | undefined; watch: FileWatch; count: number }>()
   return {
     /** Ein Fenster zeigt die Umgebung; das Ergebnis beendet seinen Anteil. */
     open(environment: AbsolutePath): Disposable {
-      const current = open.get(environment) ?? { watch: watchEnvironment(environment, parts), count: 0 }
+      // Erst die Wurzel anmelden: Wer darunter beobachtet, hängt dann am einen Wächter dieser Umgebung (architecture/137).
+      const current = open.get(environment) ?? {
+        anchor: parts.watcher.anchor?.(environment),
+        watch: watchEnvironment(environment, parts),
+        count: 0
+      }
       current.count += 1
       open.set(environment, current)
       let released = false
@@ -87,13 +93,17 @@ export function createEnvironmentWatch(parts: EnvironmentWatchParts) {
           current.count -= 1
           if (current.count > 0) return
           current.watch.close()
+          current.anchor?.dispose()
           open.delete(environment)
         }
       }
     },
     /** Beim Abbau der App: alle Wächter enden. */
     dispose(): void {
-      for (const { watch } of open.values()) watch.close()
+      for (const { watch, anchor } of open.values()) {
+        watch.close()
+        anchor?.dispose()
+      }
       open.clear()
     }
   }

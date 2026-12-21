@@ -79,6 +79,42 @@ function factProblems(entry: Pick<EventEntry<unknown>, 'channel' | 'role'>, pair
   return twin && !(entry.channel in pairs) ? [`tatsache-neben-dem-katalog:${entry.channel}`] : []
 }
 
+/**
+ * Befehle, deren Name eine Tatsache nennt oder die nichts tragen, mit Grund (architecture/138). Sonst wäre so ein Kanal
+ * unter `command` ein reines „lies neu“: Das ist ein Ereignis des Katalogs oder ein Zustand, der seinen Stand trägt.
+ * Dieselbe Liste steht in docs/ereignisse.md („Befehle mit Grund“).
+ */
+const COMMANDS: Record<string, string> = {
+  'browser.closed':
+    'Befehl an das eine Fenster, dem der Tab gehört: Fläche des Gasts schließen; andere Fenster geht es nichts an.',
+  'browser.source-changed':
+    'Befehl an das eine Fenster des Tabs: neu laden oder „Neue Version verfügbar“ zeigen; die Datei meldet files.changed allen.',
+  'extension-api.start-asked':
+    'Befehl an das Fenster der Umgebung: den Dialog „Neue Session“ mit der Vorlage der Erweiterung öffnen.',
+  'extension-host.called':
+    'Aufruf des eigenen Vertrags einer Instanz im Host, vom Renderer-Teil über den Kern; eine Anfrage, keine Tatsache.',
+  'extension-host.ping':
+    'Bitte um ein Lebenszeichen an den Host; ohne Wert, weil die Antwort alive selbst die Auskunft ist.',
+  'app.command-requested':
+    'Befehl aus dem Menü an das eine Fenster, das ihn ausführt (followCommands); er trägt die Kennung des Befehls.',
+  'app.leave-requested':
+    'Frage an die Oberfläche, ob sie gehen darf, mit der Kennung der Antwort; die Antwort kommt als Anfrage zurück.',
+  'terminal.opened': PAIRS['terminal.opened']![1],
+  'preview.link-requested':
+    'Ein Link aus der HTML-Vorschau an das Fenster, das sie zeigt; geöffnet ist nichts, das Fenster fragt erst.',
+  'git.looked': PAIRS['git.looked']![1]
+}
+
+/** Was einen Befehl wie ein Änderungssignal aussehen lässt: sein Name nennt eine Tatsache, oder er trägt nichts. */
+function commandProblems(
+  entry: Pick<EventEntry<unknown>, 'channel' | 'role' | 'value'>,
+  commands = COMMANDS
+): string[] {
+  if (entry.role !== 'command' || entry.channel in commands) return []
+  const signal = namesFact(entry.channel) || !carriesState(entry.value as unknown as Inspectable)
+  return signal ? [`signal-unter-command:${entry.channel}`] : []
+}
+
 describe('Kanäle neben dem Katalog haben eine Klasse (architecture/135)', () => {
   it('es gibt Kanäle zu prüfen', () => {
     expect(channels.length).toBeGreaterThan(50)
@@ -140,5 +176,38 @@ describe('Kein Kanal meldet dieselbe Tatsache wie ein Ereignis, außer den Paare
     expect(factProblems(event('terminal.closed', v.object({ a: v.string() }), { role: 'state' }))).toEqual([])
     expect(factProblems(event('browser.closed', v.string(), { role: 'command' }))).toEqual([])
     expect(factProblems(event('terminal.data', v.string(), { role: 'stream' }))).toEqual([])
+  })
+})
+
+describe('Unter command sagt kein Kanal nur „lies neu“ (architecture/138)', () => {
+  it.each(channels.map((entry) => [entry.channel, entry] as const))('%s', (_channel, entry) => {
+    expect(commandProblems(entry)).toEqual([])
+  })
+
+  it.each(Object.entries(COMMANDS))('Befehl %s steht im Vertrag, mit Grund', (channel, reason) => {
+    const entry = channels.find((one) => one.channel === channel)
+    expect(entry, channel).toBeDefined()
+    // Nur, was die Regel sonst fände: Ein überholter Eintrag fällt auf.
+    expect(commandProblems(entry!, {})).toEqual([`signal-unter-command:${channel}`])
+    expect(reason.length).toBeGreaterThan(30)
+  })
+
+  it('Probe: ein Befehl, der eine Änderung meldet oder nichts trägt, scheitert', () => {
+    expect(
+      commandProblems(event('probe.lifecycle-changed', v.object({ id: v.string() }), { role: 'command' }))
+    ).toEqual(['signal-unter-command:probe.lifecycle-changed'])
+    expect(commandProblems(event('probe.relinked', v.object({ at: v.number() }), { role: 'command' }))).toEqual([
+      'signal-unter-command:probe.relinked'
+    ])
+    expect(commandProblems(event('probe.reload', v.object({}), { role: 'command' }))).toEqual([
+      'signal-unter-command:probe.reload'
+    ])
+  })
+
+  it('Probe: ein Befehl mit Wert und ohne Tatsache im Namen, und ein Zustand, gehen durch', () => {
+    expect(commandProblems(event('probe.show', v.string(), { role: 'command' }))).toEqual([])
+    expect(
+      commandProblems(event('probe.changed', v.object({ id: v.string(), at: v.number() }), { role: 'state' }))
+    ).toEqual([])
   })
 })

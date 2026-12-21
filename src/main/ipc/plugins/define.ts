@@ -40,7 +40,7 @@ import {
   type PluginWorkflows
 } from './core-context'
 
-export type { PluginScope, PluginWorkflows } from './core-context'
+export type { PluginScope } from './core-context'
 import { publishPluginEvent } from './plugin-events'
 import { scopedEvents, type PluginEventFeed } from './plugin-scope-events'
 

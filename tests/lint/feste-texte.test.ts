@@ -42,6 +42,16 @@ const allowed: { file: string; text: string; why: string }[] = [
   },
   { file: '**/terminal.ts', text: 'Keine kurze ID', why: 'Log, erste Zeile des Satzes' },
   {
+    file: '**/event-sink.ts',
+    text: 'not-kernel:',
+    why: 'Log: Grund als Wort mit dem Namen des Ereignisses, geht nur ins Protokoll (architecture/135)'
+  },
+  {
+    file: '**/local-events.ts',
+    text: 'im Hauptprozess',
+    why: 'Log: Name des Vorgangs im Protokoll, wenn ein Zuhörer im Hauptprozess wirft (architecture/135)'
+  },
+  {
     file: '**/unix.ts',
     text: 'Variablen der Login-Shell',
     why: 'Log: Der Fehler geht nur ins Protokoll'
@@ -226,6 +236,21 @@ const allowed: { file: string; text: string; why: string }[] = [
     file: '**/contract/manifest.ts',
     text: 'Manifest für',
     why: 'Diagnose: Ein Eintrag des Vertrags lässt sich nicht als JSON Schema beschreiben (Programmierfehler)'
+  },
+  ...['Kanal außerhalb des Vertrags', 'serve gehört nicht in eine Erweiterung'].map((text) => ({
+    file: 'src/main/ipc/plugins/core-activation.ts',
+    text,
+    why: 'Programmierfehler beim Start einer Kern-Erweiterung (erweiterungen/19); der Start fängt ihn und protokolliert'
+  })),
+  {
+    file: 'src/main/ipc/plugins/core-context.ts',
+    text: 'keine Verbindung des Kerns',
+    why: 'Programmierfehler: `context.api` ohne Client im Zusammenbau (erweiterungen/19); nie an der Oberfläche'
+  },
+  {
+    file: 'src/main/ipc/plugins/define.ts',
+    text: 'läuft nicht',
+    why: 'Start einer Kern-Erweiterung ohne ihre `uses`; `activate` fängt ihn, protokolliert und meldet `load-failed`'
   }
 ]
 

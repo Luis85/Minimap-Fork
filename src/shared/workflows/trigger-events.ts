@@ -21,7 +21,7 @@ import { watchedEntry } from '../environment/watch-scope'
 import type { Trigger, WaitFor } from './triggers'
 
 /** Ein Ereignis, das weckt, mit seinem Filter. */
-export interface Wake {
+interface Wake {
   readonly name: string
   readonly where: WhereData
 }
@@ -89,11 +89,6 @@ export function wakesOf(trigger: Trigger | WaitFor, environment: string): Wake[]
 /** Ob das Ereignis einen der Filter trifft. */
 export function wakes(event: Pick<CoreEvent, 'name' | 'payload'>, list: readonly Wake[]): boolean {
   return list.some((wake) => wake.name === event.name && matchesWhere(event.payload, wake.where))
-}
-
-/** Die Namen, auf die eine Liste hört, ohne Doppelte. */
-export function wakeNames(list: readonly Wake[]): string[] {
-  return [...new Set(list.map((wake) => wake.name))]
 }
 
 /**

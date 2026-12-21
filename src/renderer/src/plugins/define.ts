@@ -88,8 +88,9 @@ interface RendererPlugin<P extends Plugin = Plugin> {
    */
   readonly rightBars?: readonly RightBar[]
   /**
-   * Was ein Feld aus der Erweiterung zeigt (architecture/134; Git: `worktreeReview`, `gitDiff`, `gitRemote`), als
-   * Komponente mit `defineAsyncComponent`, damit sie erst lädt, wenn es ein solches Feld gibt.
+   * Was ein Feld aus der Erweiterung zeigt (architecture/134; Git: `worktreeReview`, `gitDiff`, `gitRemote`), je Art
+   * ein Lader (`() => import(…)`), damit sie erst lädt, wenn es ein solches Feld gibt; zur Komponente macht ihn der
+   * Store `plugin-slots`.
    */
   readonly panes?: PluginPanes
 }

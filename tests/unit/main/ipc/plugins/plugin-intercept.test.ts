@@ -14,7 +14,7 @@ const router = {} as AppRouter
 
 const plain = { contract: {}, messages: { de: {}, en: {} }, settings: {}, menuCommands: {}, pages: {} }
 const guard = definePlugin({ ...plain, id: 'guard', intercepts: { task: { reasons: ['locked', 'late'] } } })
-const quiet = definePlugin({ ...plain, id: 'quiet' })
+const _quiet = definePlugin({ ...plain, id: 'quiet' })
 
 const step: TaskStep = {
   level: 'task',
@@ -47,7 +47,7 @@ describe('scope.workflows.intercept', () => {
 
   it('nur erklärte Ebenen und Gründe: alles andere scheitert beim Übersetzen', () => {
     expectTypeOf<Parameters<PluginScope<typeof guard>['workflows']['intercept']>[0]>().toEqualTypeOf<'task'>()
-    expectTypeOf<Parameters<PluginScope<typeof quiet>['workflows']['intercept']>[0]>().toEqualTypeOf<never>()
+    expectTypeOf<Parameters<PluginScope<typeof _quiet>['workflows']['intercept']>[0]>().toEqualTypeOf<never>()
     const part = defineMainPlugin(guard, {
       provides: (scope) => {
         // @ts-expect-error: `run` ist nicht unter `intercepts` erklärt.

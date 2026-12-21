@@ -12,7 +12,7 @@ import * as v from 'valibot'
 import { coreEvent, payloadWord, type CoreEventEntry } from './define'
 
 /** Ein Feld der Nutzlast: eine Kennung oder ein Wort einer Auswahl, wie im Manifest. */
-export type EventField =
+type EventField =
   | { readonly type: 'id' }
   | { readonly type: 'choice'; readonly options: readonly [string, ...string[]] }
 

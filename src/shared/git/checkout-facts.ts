@@ -7,11 +7,11 @@ import type { CheckoutStatus } from './checkout-status'
 
 /** Der Zustand einer Arbeitskopie als Wort; `operation`: ein Merge, Rebase … läuft ohne offenen Konflikt. */
 export const CHECKOUT_STATES = ['clean', 'changes', 'conflict', 'operation'] as const
-export type CheckoutState = (typeof CHECKOUT_STATES)[number]
+type CheckoutState = (typeof CHECKOUT_STATES)[number]
 
 /** Der Stand des Branches zum Upstream; `none` ohne Upstream oder wenn Git ihn nicht kennt. */
 export const UPSTREAM_STATES = ['none', 'in-sync', 'ahead', 'behind', 'diverged'] as const
-export type UpstreamState = (typeof UPSTREAM_STATES)[number]
+type UpstreamState = (typeof UPSTREAM_STATES)[number]
 
 /** Was ein Blick über eine Arbeitskopie fand. Zustand und Upstream fehlen, wo der Wächter sie nicht liest. */
 export interface CheckoutFacts {
