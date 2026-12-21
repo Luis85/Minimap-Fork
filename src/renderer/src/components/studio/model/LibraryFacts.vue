@@ -22,6 +22,16 @@ const t = useProductMessages()
       <dt>{{ t.effect }}</dt>
       <dd>{{ t.impact }}</dd>
     </template>
+    <template v-else-if="current.approval">
+      <dt>{{ t.input }}</dt>
+      <dd>{{ t.approvalInput }}</dd>
+      <dt>{{ t.output }}</dt>
+      <dd>{{ t.approvalOutput }}</dd>
+      <dt>{{ t.event }}</dt>
+      <dd>{{ t.approvalTrigger }}</dd>
+      <dt>{{ t.effect }}</dt>
+      <dd>{{ t.approvalEffect }}</dd>
+    </template>
   </dl>
 </template>
 <style scoped>

@@ -7,6 +7,8 @@ import { studio } from '@src/shared/contract/studio'
 import { emptyModel, productCommandSchema } from '@src/shared/studio/product-model'
 import { useProductDocument } from '@src/renderer/src/composables/use-product-document'
 import ProductStudio from '@src/renderer/src/components/studio/model/ProductStudio.vue'
+import ModelLibrary from '@src/renderer/src/components/studio/model/ModelLibrary.vue'
+import { readGroup, pathOf } from '@src/shared/studio/ecs-graph'
 import { visibleEntries, type ModelEntry } from '@src/renderer/src/studio/model-library'
 import * as v from 'valibot'
 
@@ -33,6 +35,37 @@ it.each(['de', 'en'] as const)(
     wrapper.unmount()
   }
 )
+
+it('führt vom Status zur Freigabe und derselben Eigenschaft zurück und öffnet einen prüfbaren Graphen', async () => {
+  const field = { id: crypto.randomUUID(), title: 'Status', kind: 'status', required: false, target: '' }
+  const type = { id: crypto.randomUUID(), title: 'Anfrage', fields: [field] }
+  const model = { ...emptyModel(), objects: JSON.stringify({ types: [type], entries: [] }) }
+  const { wrapper } = mountWithApp(ModelLibrary, { props: { model, revision: 1 } })
+  await wrapper.get('select').setValue('property')
+  await wrapper.get('input[type=search]').setValue('Status')
+  await wrapper.get('.entry').trigger('click')
+  expect(wrapper.get('article').attributes('data-entry')).toBe(field.id)
+  const action = wrapper.findAll('.link').find((el) => el.text().includes('Freigabe prüfen'))
+  expect(action).toBeDefined()
+  await action?.trigger('click')
+  expect(wrapper.get('article').text()).toContain('Manueller Testlauf')
+  await wrapper.get('article .primary').trigger('click')
+  const entry = wrapper.emitted<[ModelEntry]>('open')?.[0]?.[0]
+  const graph = readGroup(entry?.group ?? '')
+  if (!graph) throw Error('Prüfgraph fehlt')
+  const path = pathOf(graph)
+  expect('path' in path && path.path.map((item) => item.kind)).toEqual([
+    'title',
+    'target',
+    'status',
+    'confirm',
+    'result'
+  ])
+  await wrapper.get('.detail-tools button').trigger('click')
+  expect(wrapper.get('article').attributes('data-entry')).toBe(field.id)
+  expect(wrapper.findAll('.entry')).toHaveLength(1)
+  wrapper.unmount()
+})
 
 it('findet keine gesperrten Werte, auch wenn sie im Quellbestand vorkommen', () => {
   const rows: ModelEntry[] = [

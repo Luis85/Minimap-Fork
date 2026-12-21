@@ -56,7 +56,7 @@ function show(name: Page) {
 }
 function open(entry: ModelEntry) {
   if (entry.page === 'rules') group.value = entry.group
-  if (entry.type) objectId.value = entry.type
+  if (entry.page === 'objects' && entry.type) objectId.value = entry.type
   if (entry.page) show(entry.page)
 }
 async function activate(copy: boolean) {

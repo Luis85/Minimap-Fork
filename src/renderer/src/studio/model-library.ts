@@ -1,11 +1,12 @@
 import { readObjects } from '../../../shared/studio/ecs-objects'
-import { readGroup } from '../../../shared/studio/ecs-graph'
+import { readGroup, type RuleGroup } from '../../../shared/studio/ecs-graph'
 import { candidateDefinition, markingDefinition } from '../../../shared/studio/marking-rule'
 import type { ProductModel } from '../../../shared/studio/product-model'
 import type { productModel } from '../../../shared/i18n/de/product-model'
 
 export type EntryKind = 'object' | 'property' | 'action' | 'test'
 export interface ModelEntry {
+  approval?: boolean
   group?: string
   id: string
   title: string
@@ -73,6 +74,7 @@ export function library(model: ProductModel, t: Labels): ModelEntry[] {
     for (const field of type.fields) {
       const links = [type.id]
       if (field.target) links.push(field.target)
+      if (field.kind === 'status') rows.push(...approvalEntries(t, type.id, field.id, field.title))
       rows.push({ ...node, id: field.id, title: field.title, kind: 'property', text: t.propertyInfo, links })
     }
   }
@@ -103,6 +105,29 @@ export function library(model: ProductModel, t: Labels): ModelEntry[] {
     })
   })
   return rows
+}
+
+// Vom Statusfeld zur Freigabe und zurück. Nur synthetische Testwerte, keine Eintragsdaten.
+function approvalEntries(t: Labels, type: string, field: string, title: string): ModelEntry[] {
+  const action = 'studio:approval.' + field
+  const test = 'studio:confirmation.' + field
+  const graph: RuleGroup = {
+    version: 1,
+    name: t.approve,
+    nodes: [
+      { id: 'n0', kind: 'title', name: '', value: t.sample },
+      { id: 'n1', kind: 'target', name: '', value: type },
+      { id: 'n2', kind: 'status', name: title.slice(0, 80), value: t.pending },
+      { id: 'n3', kind: 'confirm', name: t.approve, value: '' },
+      { id: 'n4', kind: 'result', name: '', value: '' }
+    ],
+    edges: [0, 1, 2, 3].map((i) => ({ source: 'n' + i, target: 'n' + (i + 1) }))
+  }
+  const example = { page: 'rules', type, approval: true, text: t.approvalEffect, group: JSON.stringify(graph) } as const
+  return [
+    { ...example, id: action, kind: 'action', title: t.approve + ' · ' + title, links: [type, field, test] },
+    { ...example, id: test, kind: 'test', title: t.approvalExample + ' · ' + title, links: [type, field, action] }
+  ]
 }
 
 export function visibleEntries(rows: ModelEntry[], kind: EntryKind | 'all', query: string) {

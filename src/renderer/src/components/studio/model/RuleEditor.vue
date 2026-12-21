@@ -143,7 +143,7 @@ watch([() => props.environment, () => props.openGroup], ([environment, raw], [be
     reset()
     groups.value = props.groups ?? []
   }
-  if (!raw) return
+  if (!raw) return open(example(true))
   const saved = readGroup(raw)
   if (saved) open(saved)
   else emit('blocked')
