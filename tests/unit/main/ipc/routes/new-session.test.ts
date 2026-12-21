@@ -144,3 +144,24 @@ it('legt für das Arbeitspaket einen Worktree auf der Vorgabe des Projekts an', 
   })
   expect(create).toHaveBeenCalledWith('/repo', { kind: 'new', base: 'main', short: 'abcd', packageTitle: 'Test' })
 })
+
+it.each(['geschlossen', 'gewechselt'])(
+  'legt keinen Worktree an, wenn sich das Fenster beim Laden verändert hat (%s)',
+  async (change) => {
+    const page = fakePage(1)
+    let path = '/repo'
+    const create = vi.fn()
+    const form = async () => {
+      if (change === 'geschlossen') page.close()
+      else path = '/anderes'
+      return { base: 'main', short: 'abcd' }
+    }
+    const dependencies = {
+      registry: { environmentOf: () => ({ path }) },
+      worktrees: { form, create }
+    } as unknown as NewSessionRouteDependencies
+    const route = routeHarness<Page>((router) => routeNewSession(router, dependencies))
+    expect(await route.call(newSession.packageWorktree, { title: 'Test' }, page)).toEqual({ ok: false })
+    expect(create).not.toHaveBeenCalled()
+  }
+)
