@@ -42,7 +42,9 @@ function emptySlots() {
     featureHints: [],
     worktreeView: undefined,
     nativeChat: undefined,
-    terminalSession: undefined
+    terminalSession: undefined,
+    rightBars: [],
+    panes: {}
   }
 }
 

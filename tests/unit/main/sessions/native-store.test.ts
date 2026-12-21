@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import journal from '@fixtures/native-agent-sessions/journal-thinking-delta.json'
-import { nativeStore, saveNative } from '@src/main/sessions/native-store'
+import { nativeStore, saveNative } from '@src/main/adapters/app-data/native-history'
 
 describe('Lokaler nativer Verlauf', () => {
   it('beginnt nur bei fehlender Datei leer', () => {

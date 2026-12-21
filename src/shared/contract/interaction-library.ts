@@ -90,5 +90,5 @@ export const interactionLibrary = {
     reads: true
   }),
   /** Eine eigene Vorlage oder Komponente kam dazu oder ging weg; jedes Fenster liest neu. */
-  changed: event('interaction-library.changed', v.object({}))
+  changed: event('interaction-library.changed', v.object({}), { role: 'state' })
 }

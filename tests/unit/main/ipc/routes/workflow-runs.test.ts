@@ -1,3 +1,5 @@
+import { jsonBoardConfig } from '@src/main/adapters/app-data/board-config'
+import { jsonWorkflows } from '@src/main/adapters/app-data/workflow-profile'
 import { mkdtempSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
@@ -101,11 +103,13 @@ async function bind(kind: 'human' | 'prompt' | 'wait' | 'decision', decisions?: 
   }))
   const authority = { allowed: true, connected: true, level: 'edit' as const }
   const { call } = routeHarness<Page>((router) => {
+    const data = createAppData((name) => join(folder, name))
     bound = routeWorkflowRuns(router, {
+      boardConfig: jsonBoardConfig(data),
       registry,
       files,
-      appData: createAppData((name) => join(folder, name)),
-      gitCli: { head: async () => ({ reason: 'failed' }) },
+      workflows: jsonWorkflows(data),
+      git: { workflow: { head: async () => ({ reason: 'failed' }) } },
       workflowActors:
         kind === 'wait' ? undefined : { executors: [{ available: () => true, execute }], authority: () => authority },
       contributions: { workflowDecisions: () => decisions }
@@ -136,8 +140,8 @@ it('teilt einen Monitor je Projekt, trennt fremde Fenster und meldet gemessene l
     usage: [{ estimate: { cost: 0, tokens: 0 }, measured: { cost: 0.1, tokens: 2 } }]
   })
   expect(await items(other)).toEqual([])
-  expect(sender.send).toHaveBeenCalledWith(workflowRuns.changed.channel, runId)
-  expect(peer.send).toHaveBeenCalledWith(workflowRuns.changed.channel, runId)
+  expect(sender.send).toHaveBeenCalledWith(workflowRuns.changed.channel, { part: 'runs', revision: 1 })
+  expect(peer.send).toHaveBeenCalledWith(workflowRuns.changed.channel, { part: 'runs', revision: 1 })
   expect(other.send).not.toHaveBeenCalled()
   expect(await call(workflowRuns.control, { runId, sequence: 2, kind: 'restart' }, other)).toEqual({
     reason: 'missing'

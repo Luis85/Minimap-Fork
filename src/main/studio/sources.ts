@@ -13,7 +13,7 @@ import { readPrototypeText } from '../../shared/studio/prototype-file'
 import { fileSourceRoot, type SourceRoot } from '../../shared/studio/source-root'
 import type { PrototypeSource } from '../../shared/studio/source'
 import type { EnvironmentFiles } from '../ports/environment-files'
-import type { StudioAssignments } from './assignments'
+import type { StudioAssignments } from '../ports/studio-profile'
 import { prototypeEntry, readPrototypes } from './read'
 
 /** So viele zugeordnete Prototypen sieht die Suche nach dem Ziel einer Session höchstens durch. */

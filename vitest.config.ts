@@ -68,6 +68,8 @@ const ioSuites = [
   'interaction-frame/document-adoption-io',
   'ipc/plugins/interactions/parts.codex',
   'ipc/plugins/interactions/parts.two-sessions',
+  'git/checkout-state.real-git',
+  'ipc/plugins/git/events.real-git',
   'ipc/routes/studio',
   'setup/setup',
   'studio/handoff-results',

@@ -1,3 +1,5 @@
+import { jsonProfile } from '@src/main/adapters/app-data/profile'
+import { memoryAppData } from '@tests/fakes/app-data'
 import { onTestFinished } from 'vitest'
 import { routeAll, type RouteDependencies } from '@src/main/ipc/routes/all'
 import { createConnectionScopes } from '@src/main/page/connection-scope'
@@ -7,9 +9,23 @@ import { routeHarness } from '@tests/support/route-harness'
 /** Ungenutzte Abhängigkeiten sind Platzhalter, die Routen greifen erst beim Aufruf darauf zu. */
 export function allRoutes(parts: Record<string, unknown> = {}) {
   return routeHarness<Page>((router) => {
+    const appData = memoryAppData().appData
+    const profile = jsonProfile(appData, { error: () => {} }, 'posix')
     const routes = routeAll(router, {
       platform: { id: 'linux' },
       cli: {},
+      reviewProfile: profile.reviews,
+      extensionProfile: profile.extensions,
+      costProfile: profile.costs,
+      inboxProfile: profile.inbox,
+      studioProfile: profile.studio,
+      editor: profile.editor,
+      research: profile.research,
+      workflows: profile.workflows,
+      automations: profile.automations,
+      sessionChoices: profile.sessionChoices,
+      boardConfig: profile.boardConfig,
+      recentItems: profile.recents.items,
       data: {},
       sessionIdOf: () => undefined,
       pty: {},
@@ -32,6 +48,10 @@ export function allRoutes(parts: Record<string, unknown> = {}) {
         observe: () => ({ dispose() {} })
       },
       windows: {},
+      // Git (`git.*`, architecture/131) und die Erweiterung Worktrees (architecture/127) hören beim Start auf die Listen der Wächter.
+      worktrees: { onViewsChanged: () => ({ dispose() {} }) },
+      // Das Innenleben der Erweiterung Git aus ihrer Zusammenbau-Datei (architecture/134), dieselben Platzhalter.
+      gitInternals: { worktrees: { onViewsChanged: () => ({ dispose() {} }) } },
       files: {},
       scopes: createConnectionScopes(() => {}),
       system: {},

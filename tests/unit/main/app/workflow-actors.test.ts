@@ -1,3 +1,4 @@
+import { jsonWorkflows } from '@src/main/adapters/app-data/workflow-profile'
 import { describe, expect, it, vi } from 'vitest'
 import type { InboxThreadWriter } from '@src/main/agent-inbox'
 import { inboxAgentDelivery } from '@src/main/ipc/plugins/inbox'
@@ -81,7 +82,7 @@ function setup({ delivery = true } = {}) {
     platform: { id: 'win32' },
     system: { dialog: { message: vi.fn() } },
     scopes: {},
-    appData: fakeAppData(),
+    workflows: jsonWorkflows(fakeAppData()),
     files: memoryFiles({}),
     contributions,
     claudeReady: { ready },

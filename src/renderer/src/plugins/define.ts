@@ -11,6 +11,8 @@ import {
   type NativeChatParts,
   type PaneKindView,
   type PluginSlots,
+  type PluginPanes,
+  type RightBar,
   type StudioOfferPart,
   type TerminalSessionParts,
   type WorktreeViewParts
@@ -130,6 +132,16 @@ interface RendererPlugin<P extends Plugin = Plugin> {
   readonly terminalSession?: TerminalSessionParts
   /** Der Austausch mit dem Studio (agent-driven-interactions/20): „Zur Entscheidung stellen“ an einem Prototyp. */
   readonly studioOffer?: StudioOfferPart
+  /**
+   * Leisten der rechten Seitenleiste (architecture/130; Git: die Git-Leiste): Ist eine offen (`open`, liest
+   * Stores), steht ihre Komponente statt des Inhalts der Seitenleiste (`RightSidebarContent.vue`).
+   */
+  readonly rightBars?: readonly RightBar[]
+  /**
+   * Was ein Feld aus der Erweiterung zeigt (architecture/134; Git: `worktreeReview`, `gitDiff`, `gitRemote`), als
+   * Komponente mit `defineAsyncComponent`, damit sie erst lädt, wenn es ein solches Feld gibt.
+   */
+  readonly panes?: PluginPanes
 }
 
 export function defineRendererPlugin<P extends Plugin>(
@@ -160,6 +172,8 @@ type SlotPart = Pick<
   | 'nativeChat'
   | 'terminalSession'
   | 'studioOffer'
+  | 'rightBars'
+  | 'panes'
 >
 
 /** Je Bereich oder Inhaltsart der Beitrag eines Teils, mit seinem Namen im Register (`nameIn`). */
@@ -189,7 +203,9 @@ const slotsOfOne = (one: SlotPart): PluginSlots => ({
   worktreeView: one.worktreeView,
   nativeChat: one.nativeChat,
   terminalSession: one.terminalSession,
-  studioOffer: one.studioOffer
+  studioOffer: one.studioOffer,
+  rightBars: orEmpty(one.rightBars),
+  panes: one.panes ?? {}
 })
 
 /**

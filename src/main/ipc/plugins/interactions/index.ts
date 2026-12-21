@@ -18,6 +18,7 @@ import type { AppFiles } from '../../../host'
 import type { ConnectionScopes } from '../../../page/connection-scope'
 import { broadcaster } from '../../../page/publish'
 import type { AppData } from '../../../ports/app-data'
+import type { StudioProfile } from '../../../ports/studio-profile'
 import type { HostPlatform } from '../../../ports/host-platform'
 import type { Logger } from '../../../ports/logger'
 import type { WindowRegistry } from '../../../ports/window-registry'
@@ -59,6 +60,8 @@ interface InteractionParts {
   ports: InteractionPorts
   platform: Pick<HostPlatform, 'id'>
   appData: AppData
+  /** Die Zuordnung Prototyp → Session des Studios (Ticket 20). */
+  studioProfile: Pick<StudioProfile, 'assignments'>
   appFiles: AppFiles
   log: Logger
   registry: WindowRegistry

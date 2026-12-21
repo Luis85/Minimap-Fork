@@ -85,7 +85,7 @@ export const useViewStore = defineStore('view', () => {
    * Die Anordnung, solange Raster, Liste oder Board sie verdecken (app-rahmen/43):
    * Zurück zum Raster gibt sie nicht auf. Ihre Felder bleiben im Fenster, mit
    * Terminals, Dateien samt ungespeicherten Änderungen und Canvas, und kommen
-   * über „Workspace öffnen“, eine Kachel oder den Explorer zurück. Nicht in
+   * über den Bereich Workspace, eine Kachel oder den Explorer zurück. Nicht in
    * `View`, also nicht im Verlauf. Es gibt höchstens eine Anordnung: gezeigt
    * (`layout`) oder behalten (`parked`).
    */
@@ -160,7 +160,7 @@ export const useViewStore = defineStore('view', () => {
     return navigate({ type: 'park' })
   }
 
-  /** „Workspace öffnen“: Die behaltene Anordnung kommt unverändert zurück, mit dem zuletzt aktiven Feld. */
+  /** Den Workspace öffnen: Die behaltene Anordnung kommt unverändert zurück, mit dem zuletzt aktiven Feld. */
   function unpark(): Promise<boolean> {
     return navigate({ type: 'unpark' })
   }

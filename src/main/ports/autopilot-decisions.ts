@@ -39,6 +39,10 @@ export interface AutopilotDecisionRun {
   refused?: string | undefined
 }
 
+/** Ein beendeter Lauf: fortgesetzt, selbst zugestellt, abgelehnt oder unklar; jeder andere wartet noch. */
+export const finishedDecision = (run: Pick<AutopilotDecisionRun, 'phase'>): boolean =>
+  run.phase === 'resumed' || run.phase === 'delivered' || run.phase === 'refused' || run.phase === 'uncertain'
+
 type Change = Pick<Partial<AutopilotDecisionRun>, 'phase' | 'stoppedId' | 'released' | 'refused'>
 
 /** Was der Autopilot beim Anmelden nennt; Phase und verbrauchte Ergebnisse setzt der Speicher. */

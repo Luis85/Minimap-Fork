@@ -175,9 +175,41 @@ export interface FeatureMenuState {
   startBlocked: string | undefined
   /** Im geöffneten Epic (workflow-board/50). */
   inOpenEpic: boolean
+  /** Wo die Karte in einer Liste steht, die sich ordnen lässt (workflow-board/61); sonst keine Einträge dafür. */
+  place?: ListPlace | undefined
+}
+
+/** Erste und letzte Karte einer Liste, die sich ordnen lässt: „Nach oben“ bzw. „Nach unten“ gesperrt. */
+export interface ListPlace {
+  first: boolean
+  last: boolean
 }
 
 const configured = (s: { configured: boolean }): boolean => s.configured
+
+/** Was „Nach oben“ und „Nach unten“ lesen; `configured` haben Feature und Epic gemeinsam. */
+type PlaceState = { configured: boolean; place?: ListPlace | undefined }
+
+/**
+ * „Nach oben“ und „Nach unten“ (Q104): Die Taste gilt an der Karte mit Fokus; die Übersicht der Kürzel zeigt sie
+ * über die Einträge der Feature-Zeile (`commandPlaces`).
+ */
+const placeCommands = {
+  up: {
+    title: (m: Messages) => m.workflow.features.priority.moveUp,
+    keys: 'Alt+Up',
+    visible: (s: PlaceState) => !!s.place,
+    enabled: (s: PlaceState) => !s.place?.first,
+    section: 'order'
+  },
+  down: {
+    title: (m: Messages) => m.workflow.features.priority.moveDown,
+    keys: 'Alt+Down',
+    visible: (s: PlaceState) => !!s.place,
+    enabled: (s: PlaceState) => !s.place?.last,
+    section: 'order'
+  }
+} as const
 
 export const featureMenuCommands = {
   'feature-open': { title: (m) => m.workflow.features.menu.open },
@@ -192,7 +224,9 @@ export const featureMenuCommands = {
     title: (m) => m.workflow.features.menu.removeFromEpic,
     visible: (s) => s.inOpenEpic,
     section: 'edit'
-  }
+  },
+  'feature-move-up': placeCommands.up,
+  'feature-move-down': placeCommands.down
 } as const satisfies Group<string, FeatureMenuState>
 
 type FeatureMenuCommandId = keyof typeof featureMenuCommands
@@ -203,6 +237,8 @@ export interface EpicMenuState {
   listed: boolean
   /** Claude Code fehlt (workflow-board/57). */
   startBlocked: string | undefined
+  /** Wo die Karte unter den eingetragenen Epics steht (workflow-board/61); ohne Eintrag lässt sie sich nicht ordnen. */
+  place?: ListPlace | undefined
 }
 
 const listed = (s: EpicMenuState): boolean => s.listed
@@ -236,7 +272,9 @@ export const epicMenuCommands = {
     enabled: configured,
     section: 'edit',
     danger: true
-  }
+  },
+  'epic-move-up': placeCommands.up,
+  'epic-move-down': placeCommands.down
 } as const satisfies Group<string, EpicMenuState>
 
 type EpicMenuCommandId = keyof typeof epicMenuCommands
@@ -280,13 +318,14 @@ export const boardNewMenuCommands = {
 
 export type BoardNewMenuCommandId = keyof typeof boardNewMenuCommands
 
-/** Aktionen für gespeicherte Ansichten und Vorlagen im Workspace-Menü. */
+/** Aktionen für Vorlagen, gespeicherte Ansichten und die ungespeicherte Ansicht im Workspace-Menü. */
 export const workspaceMenuCommands = {
   'workspace-edit': { title: (m) => m.workspace.edit, visible: (kind) => kind === 'preset' },
-  'workspace-rename': { title: (m) => m.workspace.rename },
-  'workspace-duplicate': { title: (m) => m.workspace.duplicate },
+  // Die ungespeicherte Ansicht lässt sich nur verwerfen; Name und Kopie gibt ihr erst „Als Ansicht speichern …“.
+  'workspace-rename': { title: (m) => m.workspace.rename, visible: (kind) => kind !== 'draft' },
+  'workspace-duplicate': { title: (m) => m.workspace.duplicate, visible: (kind) => kind !== 'draft' },
   'workspace-remove': { title: (m) => m.workspace.remove, danger: true }
-} as const satisfies Group<string, 'preset' | 'view'>
+} as const satisfies Group<string, 'preset' | 'view' | 'draft'>
 
 type WorkspaceMenuCommandId = keyof typeof workspaceMenuCommands
 /**

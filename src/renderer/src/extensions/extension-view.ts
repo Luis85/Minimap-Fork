@@ -52,7 +52,15 @@ export interface ExtensionEntry {
   settings?: SettingField[]
   /** Im Entwicklungsordner bei Entwicklermodus (erweiterungen/13, Q36): mit „Neu laden“. */
   development?: true
+  /** Eine feste Kern-Erweiterung (architecture/130): nie mit Schalter, auch nicht, wenn ihr Start fehlschlug. */
+  fixed?: true
+  /** Sie greift vor Lauf oder Aufgabe in Workflows ein (architecture/136): erklärt in `intercepts`. */
+  intercepts?: true
 }
+
+/** Ob eine Erklärung `intercepts` eine Ebene nennt. */
+export const declaresIntercepts = (intercepts: object | undefined): boolean =>
+  Object.values(intercepts ?? {}).some((level) => level !== undefined)
 
 /** Der Text in der Sprache des Fensters und die Sprache, in der er wirklich steht (für `lang`). */
 export function localized(text: Localized, language: Language): { text: string; lang: Language } {
@@ -69,10 +77,9 @@ export function stateWord(state: ExtensionState): string {
       return `${words.failed} · ${reasons[state.reason]}`
     case 'safe-mode':
       return words.safeMode
-    case 'fixed':
     case 'on':
-      return words.on
     case 'off':
+    case 'fixed':
     case 'untrusted':
       return words[state.kind]
   }
@@ -81,6 +88,10 @@ export function stateWord(state: ExtensionState): string {
 /** Ob die Liste einen Schalter zeigt: feste Kernteile, nicht vertraute und im abgesicherten Start keinen. */
 export const isSwitchable = (state: ExtensionState): boolean =>
   !['fixed', 'untrusted', 'safe-mode'].includes(state.kind)
+
+/** Ob die Zeile einen Schalter zeigt: nach dem Zustand, und nie für eine feste Kern-Erweiterung. */
+export const hasSwitch = (entry: Pick<ExtensionEntry, 'state' | 'fixed'>): boolean =>
+  !entry.fixed && isSwitchable(entry.state)
 
 /** Ob der Schalter an steht: auch „braucht X“ ist eingeschaltet, nur nicht gestartet. */
 export const isEnabled = (state: ExtensionState): boolean => state.kind === 'on' || state.kind === 'needs'

@@ -9,12 +9,18 @@
  * aus, sind ihre Beiträge ohne Neustart weg, geht sie an, wieder da.
  */
 import { defineStore } from 'pinia'
-import { computed, shallowRef } from 'vue'
+import { computed, defineAsyncComponent, shallowRef, type AsyncComponentLoader, type Component } from 'vue'
 import type { RibbonArea } from '../../../shared/ribbon-areas'
 import { usePluginStates } from '../composables/use-plugin-states'
 import { corePlugins } from '../../../shared/plugins'
 import { paneKindOf } from '../../../shared/plugins/registry'
-import { mergeSlots, type PaneKindView, type PluginSlots } from '../frame/plugin-slots'
+import {
+  mergeSlots,
+  type PaneKindView,
+  type PaneLoader,
+  type PluginPaneKind,
+  type PluginSlots
+} from '../frame/plugin-slots'
 
 export const usePluginSlotsStore = defineStore('plugin-slots', () => {
   const { running } = usePluginStates()
@@ -22,6 +28,16 @@ export const usePluginSlotsStore = defineStore('plugin-slots', () => {
   const parts = shallowRef<readonly { readonly id: string; readonly slots: PluginSlots }[]>([])
   const active = computed(() => parts.value.filter(({ id }) => running.value.has(id)))
   const slots = computed(() => mergeSlots(active.value.map((part) => part.slots)))
+  /** Je Lader eine Komponente, einmal gebaut: So bleibt ein offenes Feld stehen, wenn sich die Liste ändert. */
+  const loaded = new WeakMap<PaneLoader, Component>()
+  function paneOf(load: PaneLoader): Component {
+    const known = loaded.get(load)
+    if (known) return known
+    // Ein Lader liefert das Modul einer `.vue`-Datei (`plugins/<id>/index.ts`).
+    const component = defineAsyncComponent(load as AsyncComponentLoader)
+    loaded.set(load, component)
+    return component
+  }
   return {
     parts,
     /** Je laufender Erweiterung die Fabrik ihrer Stores; `useEnvironmentFollowers` lässt sie folgen. */
@@ -56,6 +72,15 @@ export const usePluginSlotsStore = defineStore('plugin-slots', () => {
     terminalSession: computed(() => slots.value.terminalSession),
     /** „Zur Entscheidung stellen“ an einem Prototyp des Studios (agent-driven-interactions/20). */
     studioOffer: computed(() => slots.value.studioOffer),
+    /** Die offene Leiste der rechten Seitenleiste (architecture/130; Git); keine offen: `undefined`. */
+    openRightBar: computed(() => slots.value.rightBars.find((bar) => bar.open())),
+    /** Was ein Feld aus einer Erweiterung zeigt (architecture/134). */
+    panes: computed(
+      () =>
+        Object.fromEntries(
+          Object.entries(slots.value.panes).map(([kind, load]) => [kind, load && paneOf(load)])
+        ) as Readonly<Partial<Record<PluginPaneKind, Component>>>
+    ),
     /** Hinweise über dem Raster „Alle Sessions“ (erweiterungen/08). */
     sessionOverviewItems: computed(() => slots.value.sessionOverviewItems),
     /** Knöpfe über dem Raster (`OverviewTop.vue`). */

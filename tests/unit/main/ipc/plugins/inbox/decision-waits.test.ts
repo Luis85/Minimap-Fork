@@ -3,7 +3,7 @@
 // dann geht es genau einmal weiter. Echter Koordinator und Speicher, Ersatz für Sessions und Interaktionsseiten.
 import { describe, expect, it, vi } from 'vitest'
 import { createAutopilotDecisions, type AutopilotQuestionSessions } from '@src/main/agent-inbox'
-import { createAutopilotDecisionStore } from '@src/main/autopilot/decision-store'
+import { createAutopilotDecisionStore } from '@src/main/adapters/app-data/decision-store'
 import { autopilotDecisionWaits } from '@src/main/ipc/plugins/inbox/decision-waits'
 import type { InteractionWait } from '@src/main/ports/interaction-controller'
 import type { AutopilotRunView } from '@src/shared/autopilot/runs'

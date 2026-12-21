@@ -26,5 +26,5 @@ export const interactionLinks = {
     out: v.union([entry, refused])
   }),
   /** Eine Verknüpfung von Hand hat sich geändert; jedes Fenster liest neu. */
-  changed: event('interaction-links.changed', v.object({}))
+  changed: event('interaction-links.changed', v.object({}), { role: 'state' })
 }

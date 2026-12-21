@@ -111,5 +111,5 @@ export const interactionAccess = {
     out: v.union([v.array(networkItem), fileRefused])
   }),
   /** Eine Wahl oder die Vorgabe hat sich geändert; jedes Fenster liest seinen Stand neu. */
-  changed: event('interaction-access.changed', v.object({}))
+  changed: event('interaction-access.changed', v.object({}), { role: 'state' })
 }

@@ -418,5 +418,5 @@ export const interactions = {
   }),
   thawGuest: message('interactions.thaw-guest', { in: target, reads: true }),
   /** Eine Frage hat sich geändert: Auswahl, Antwort, Fassung oder Zustellung. Ohne Pfad: Jedes Fenster liest seine Fragen neu. */
-  changed: event('interactions.changed', v.object({}))
+  changed: event('interactions.changed', v.object({}), { role: 'state' })
 }

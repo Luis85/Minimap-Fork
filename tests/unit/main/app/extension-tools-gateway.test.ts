@@ -1,3 +1,4 @@
+import { jsonExtensions } from '@src/main/adapters/app-data/extension-profile'
 /**
  * Werkzeuge „extensions“ im Zusammenbau (erweiterungen/17, Abnahme 5): echter Adapter mit Pipe und Dateien unter den
  * Nutzerdaten, das Gateway des Kerns und der echte MCP-Server mit der Umgebung aus der Datei für `--mcp-config`.
@@ -37,7 +38,7 @@ function gateway(development: string | undefined) {
       entry: 'index.js',
       template
     }),
-    appData: memoryAppData().appData,
+    extensionProfile: jsonExtensions(memoryAppData().appData, { error: () => {} }),
     userFolder: absolutePath(join(root, 'nutzerdaten', 'extensions')),
     extensions: {
       list: async () => [{ id: 'zaehler', place: 'folder', state: { kind: 'untrusted', change: 'new' } }],

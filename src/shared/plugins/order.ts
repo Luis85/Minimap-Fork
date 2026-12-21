@@ -24,7 +24,7 @@ interface StartOrder {
   readonly states: ReadonlyMap<string, PluginState>
 }
 
-type Node = Pick<Plugin, 'id' | 'uses'>
+type Node = Pick<Plugin, 'id' | 'uses' | 'switch'>
 
 /** Der Kreis ab `id`, falls einer über ihre Abhängigkeiten zu ihr zurückführt. */
 function cycleFrom(id: string, uses: ReadonlyMap<string, readonly string[]>): readonly string[] | undefined {
@@ -63,11 +63,26 @@ export function startOrder(list: readonly Node[]): StartOrder {
 }
 
 /**
- * Die Folge mit dem Schalter der Liste (erweiterungen/07, Q11): Eine abgeschaltete steht als „aus“ und startet
- * nicht; wer sie nutzt, steht als „braucht X“. Kennungen ohne Erweiterung in `disabled` zählen nicht.
+ * Die wirksam abgeschalteten aus `disabledPlugins` (architecture/130): ohne feste Erweiterungen der Liste
+ * (`switch: 'fixed'`), deren gespeichertes „aus“ keine Wirkung hat. Kennungen ohne Erweiterung bleiben stehen.
  */
-export function switchedOrder(list: readonly Node[], disabled: readonly string[]): StartOrder {
-  const off = new Set(disabled)
+export function effectiveDisabled(list: readonly Node[], disabled: readonly string[]): readonly string[] {
+  const fixed = new Set(list.flatMap(({ id, switch: kind }) => (kind === 'fixed' ? [id] : [])))
+  return disabled.filter((id) => !fixed.has(id))
+}
+
+/**
+ * Die Folge mit dem Schalter der Liste (erweiterungen/07, Q11): Eine abgeschaltete steht als „aus“ und startet
+ * nicht; wer sie nutzt, steht als „braucht X“. Kennungen ohne Erweiterung in `disabled` zählen nicht, feste
+ * Erweiterungen dort auch nicht (`effectiveDisabled`). `failed` sind die, deren Start fehlschlug: Sie zählen wie
+ * aus, auch wenn sie fest sind.
+ */
+export function switchedOrder(
+  list: readonly Node[],
+  disabled: readonly string[],
+  failed: readonly string[] = []
+): StartOrder {
+  const off = new Set([...effectiveDisabled(list, disabled), ...failed])
   const order = startOrder(list.filter(({ id }) => !off.has(id)))
   const states = new Map<string, PluginState>(
     list.map(({ id }) => [id, off.has(id) ? { state: 'off' } : (order.states.get(id) ?? { state: 'off' })])

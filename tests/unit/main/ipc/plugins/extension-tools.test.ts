@@ -1,13 +1,17 @@
+import { jsonExtensions } from '@src/main/adapters/app-data/extension-profile'
 /**
  * Das Gateway der Werkzeuge „extensions“ im Kern (erweiterungen/17, Q35, Q36): Grants je Erweiterung mit Dateien
  * unter den Nutzerdaten, Token je Lauf, `extension_status` und `reload_extension` nur im Entwicklungsordner, über
  * Liste und Aufsicht des Erweiterungs-Hosts. Vertrauen setzt das Gateway nie.
  */
 import { describe, expect, it, vi } from 'vitest'
-import { absolutePath, type AbsolutePath } from '@src/shared/brands'
+import { absolutePath, eventIdOf, type AbsolutePath } from '@src/shared/brands'
+import type { CoreEvent } from '@src/shared/contract/events'
 import type { UserExtension } from '@src/shared/extension-api/discover'
 import type { ExtensionManifest } from '@src/shared/extension-api/manifest'
 import { createExtensionTools } from '@src/main/ipc/plugins/extension-tools'
+import { pluginEventCatalog } from '@src/main/ipc/plugins/plugin-events'
+import { memoryJournal } from '@tests/fakes/event-journal'
 import { fakeAppData, memoryAppData } from '@tests/fakes/app-data'
 import { fakeLocalToolHost } from '@tests/fakes/local-tool-host'
 
@@ -26,6 +30,7 @@ const manifest = {
   uses: [],
   settings: {},
   events: { gezaehlt: { title: 'counted', payload: { art: { type: 'choice', options: ['ticket'] } } } },
+  intercepts: {},
   messages: { en: { counted: 'Counted' } }
 } as ExtensionManifest
 
@@ -40,7 +45,7 @@ function setup(options: { development?: AbsolutePath; listed?: UserExtension[] }
   let tokens = 0
   const tools = createExtensionTools({
     host,
-    appData,
+    extensionProfile: jsonExtensions(appData, { error: () => {} }),
     userFolder: absolutePath('/daten/extensions'),
     extensions: { list, readyManifests: () => [manifest] },
     supervisor: { failures: () => new Map([['kaputt', 'crashed' as const]]), refresh, forget },
@@ -84,7 +89,7 @@ describe('Grant je Erweiterung (erweiterungen/17)', () => {
     const host = fakeLocalToolHost()
     const tools = createExtensionTools({
       host,
-      appData: memoryAppData().appData,
+      extensionProfile: jsonExtensions(memoryAppData().appData, { error: () => {} }),
       userFolder: absolutePath('C:\\Daten\\extensions'),
       extensions: { list: async () => [], readyManifests: () => [] },
       supervisor: { failures: () => new Map(), refresh: async () => {}, forget: () => {} },
@@ -101,7 +106,7 @@ describe('Grant je Erweiterung (erweiterungen/17)', () => {
     const host = { ...fakeLocalToolHost(), server: undefined }
     const tools = createExtensionTools({
       host,
-      appData: fakeAppData(),
+      extensionProfile: jsonExtensions(fakeAppData(), { error: () => {} }),
       userFolder: absolutePath('/daten/extensions'),
       extensions: { list: async () => [], readyManifests: () => [] },
       supervisor: { failures: () => new Map(), refresh: async () => {}, forget: () => {} },
@@ -119,7 +124,7 @@ describe('Grant je Erweiterung (erweiterungen/17)', () => {
     const host = fakeLocalToolHost()
     const again = createExtensionTools({
       host,
-      appData: first.appData,
+      extensionProfile: jsonExtensions(first.appData, { error: () => {} }),
       userFolder: absolutePath('/daten/extensions'),
       extensions: { list: async () => [], readyManifests: () => [] },
       supervisor: { failures: () => new Map(), refresh: async () => {}, forget: () => {} },
@@ -206,5 +211,68 @@ describe('Fragen an das Gateway (erweiterungen/17)', () => {
     await tools.start(environment, { id: 'zaehler', place: 'folder' })
     const answer = (await ask({ token: 'token-1', op: 'events' })) as { ok: true; result: { name: string }[] }
     expect(answer.result.map(({ name }) => name)).toEqual(['ext.zaehler.gezaehlt'])
+  })
+})
+
+describe('events_since: nachlesen nach einem Cursor, nur zum Lesen (architecture/126)', () => {
+  const at = Date.UTC(2026, 11, 20, 10)
+  const event = (n: number, name: string, payload: object): CoreEvent => ({ name, id: eventIdOf('b1', n), at, payload })
+  const project = '/projects/demo'
+  const events = [
+    event(1, 'environment.opened', { environment: project }),
+    event(2, 'git.status-changed', { environment: project, checkout: '', state: 'changes' }),
+    event(3, 'ticket.created', { environment: project, ticket: 'a.md' }),
+    event(4, 'ticket.created', { environment: '/projects/other', ticket: 'b.md' }),
+    event(5, 'ext.zaehler.gezaehlt', { art: 'ticket' })
+  ]
+
+  /** Wie `routeAll` den Werkzeugen das Journal gibt: mit dem Katalog zur Laufzeit; `git` ist abgeschaltet. */
+  async function connected() {
+    const made = setup()
+    const journal = memoryJournal()
+    for (const one of events) journal.deliver(one)
+    const plugins = pluginEventCatalog((id) => id !== 'git')
+    made.tools.connectEvents((cursor, keep) => journal.since(cursor, (one) => plugins.accepts(one) && keep(one)))
+    await made.tools.start(environment, { id: 'zaehler', place: 'folder' })
+    const since = async (query: object) => made.ask({ token: 'token-1', op: 'since', since: query })
+    return { ...made, since }
+  }
+
+  const names = (answer: unknown) => (answer as { result: { events: CoreEvent[] } }).result.events.map(({ id }) => id)
+
+  it('liest nach dem Cursor, ohne ein Ereignis einer abgeschalteten Erweiterung', async () => {
+    const { since } = await connected()
+    const answer = await since({ cursor: 'b1:1' })
+    expect(names(answer)).toEqual(['b1:3', 'b1:4', 'b1:5'])
+    expect(answer).toMatchObject({ ok: true, result: { more: false, cursor: 'b1:5' } })
+  })
+
+  it('ohne Cursor ab dem ältesten Ereignis des Journals', async () => {
+    const { since } = await connected()
+    expect(names(await since({}))).toEqual(['b1:1', 'b1:3', 'b1:4', 'b1:5'])
+  })
+
+  it('ein abgelaufener oder unbekannter Cursor ist expired, als Wort', async () => {
+    const { since } = await connected()
+    expect(await since({ cursor: 'b0:9' })).toEqual({ reason: 'expired' })
+  })
+
+  it('nur genannte Namen, mit where und Seite; der Cursor ist das letzte gelieferte Ereignis', async () => {
+    const { since } = await connected()
+    const filtered = await since({ names: ['ticket.created'], where: { environment: { prefix: '/projects/d' } } })
+    expect(names(filtered)).toEqual(['b1:3'])
+    const page = await since({ cursor: 'b1:1', limit: 1 })
+    expect(page).toMatchObject({ result: { more: true, cursor: 'b1:3' } })
+    expect(names(page)).toEqual(['b1:3'])
+  })
+
+  it('ohne Frage oder vor dem Anschluss ans Journal kommt ein Grund, nie ein Ereignis', async () => {
+    const { since, ask } = await connected()
+    expect(await ask({ token: 'token-1', op: 'since' })).toEqual({ reason: 'invalid-input' })
+    expect(await since({ cursor: 'kein cursor' })).toEqual({ reason: 'invalid-input' })
+    expect(await ask({ token: 'fremd', op: 'since', since: {} })).toEqual({ reason: 'not-granted' })
+    const unconnected = setup()
+    await unconnected.tools.start(environment, { id: 'zaehler', place: 'folder' })
+    expect(await unconnected.ask({ token: 'token-1', op: 'since', since: {} })).toEqual({ reason: 'app-not-running' })
   })
 })

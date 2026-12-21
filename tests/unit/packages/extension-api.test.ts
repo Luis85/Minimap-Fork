@@ -1,3 +1,4 @@
+import { jsonExtensions } from '@src/main/adapters/app-data/extension-profile'
 /**
  * Das Typenpaket `@minimap/extension-api` und seine Vorlage (erweiterungen/09, Q15): Der Host erfüllt, was das Paket
  * Autoren verspricht; die Vorlage baut eine Beispiel-Erweiterung zu ESM-Bündeln, die der Host beim ersten Gebrauch
@@ -54,6 +55,8 @@ describe('Typenpaket @minimap/extension-api (erweiterungen/09)', () => {
       | 'environment'
       | 'events'
       | 'ext'
+      | 'workflows'
+      | 'git'
     >()
   })
 
@@ -127,7 +130,7 @@ describe('Die Vorlage als Nutzer-Erweiterung (erweiterungen/10)', () => {
       userFolder: absolutePath(userData),
       appVersion: '0.1.0',
       reserved: corePlugins.map(({ id }) => id),
-      data: fakeAppData()
+      data: jsonExtensions(fakeAppData(), { error: () => {} })
     })
     const [found] = await loader.list()
     expect(found?.state).toEqual({ kind: 'ready' })

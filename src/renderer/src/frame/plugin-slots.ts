@@ -58,6 +58,25 @@ export interface StudioOfferPart {
   readonly dialog: object
 }
 
+/**
+ * Eine Leiste in der rechten Seitenleiste (architecture/130; Git: die Git-Leiste): Ist sie offen (`open` liest
+ * Stores, keine Composables), steht sie statt des Inhalts der Seitenleiste. Es gilt die erste offene.
+ */
+export interface RightBar {
+  readonly open: () => boolean
+  readonly component: object
+}
+
+/**
+ * Was ein Feld aus einer Erweiterung zeigt (architecture/134; Git: die Prüfung einer Datei im Worktree, der Diff der
+ * Git-Leiste, die Remote-Branches, dazu die Änderungen eines Tickets in seiner Prüfung). `LayoutPane.vue` und die
+ * Prüfung eines Tickets importieren diese Komponenten nicht selbst. Je Art ein Lader (`() => import(…)`): Das Feld
+ * lädt erst, wenn es eins gibt; zur Komponente macht ihn der Store `plugin-slots`.
+ */
+export type PluginPaneKind = 'worktreeReview' | 'gitDiff' | 'gitRemote' | 'ticketChanges'
+export type PaneLoader = () => Promise<object>
+export type PluginPanes = Readonly<Partial<Record<PluginPaneKind, PaneLoader>>>
+
 /** Die Behälter, in der Folge der Liste; Komponenten als `object` (`plugins/define.ts`). */
 export interface PluginSlots {
   /** Je Erweiterung die Fabrik ihrer Stores, die dem Hauptprozess folgen. */
@@ -92,6 +111,10 @@ export interface PluginSlots {
   readonly terminalSession: TerminalSessionParts | undefined
   /** Der Austausch mit dem Studio: der der ersten Erweiterung, die ihn bietet. */
   readonly studioOffer?: StudioOfferPart | undefined
+  /** Leisten der rechten Seitenleiste. */
+  readonly rightBars: readonly RightBar[]
+  /** Je Art eines Feldes die Komponente der ersten Erweiterung, die eine bietet. */
+  readonly panes: PluginPanes
 }
 
 /** Die Beiträge mehrerer Erweiterungen in einem, in ihrer Folge. */
@@ -113,6 +136,8 @@ export function mergeSlots(list: readonly PluginSlots[]): PluginSlots {
     worktreeView: list.find((one) => one.worktreeView)?.worktreeView,
     nativeChat: list.find((one) => one.nativeChat)?.nativeChat,
     terminalSession: list.find((one) => one.terminalSession)?.terminalSession,
-    studioOffer: list.find((one) => one.studioOffer)?.studioOffer
+    studioOffer: list.find((one) => one.studioOffer)?.studioOffer,
+    rightBars: list.flatMap((one) => one.rightBars),
+    panes: Object.assign({}, ...list.map((one) => one.panes).reverse()) as PluginPanes
   }
 }

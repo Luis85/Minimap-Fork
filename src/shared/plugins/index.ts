@@ -7,17 +7,21 @@
  */
 import { canvasPlugin } from './canvas'
 import type { Plugin } from './define'
+import { gitPlugin } from './git'
 import { inboxPlugin } from './inbox'
 import { interactionsPlugin } from './interactions'
 import { systemMonitorPlugin } from './system-monitor'
+import { pullRequestsPlugin } from './pull-requests'
 import { worktreesPlugin } from './worktrees'
 
 export const corePlugins = [
+  gitPlugin,
   systemMonitorPlugin,
   inboxPlugin,
   canvasPlugin,
   worktreesPlugin,
-  interactionsPlugin
+  interactionsPlugin,
+  pullRequestsPlugin
 ] as const satisfies readonly Plugin[]
 
 export type CorePlugins = typeof corePlugins

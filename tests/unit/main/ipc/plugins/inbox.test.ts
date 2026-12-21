@@ -6,7 +6,7 @@
 import { describe, expect, it, vi } from 'vitest'
 import { mainPlugins } from '@src/main/ipc/plugins'
 import { mainPluginStarter } from '@src/main/ipc/plugins/define'
-import { inboxMain, inboxNotice } from '@src/main/ipc/plugins/inbox'
+import { inboxAgentDelivery, inboxMain, inboxNotice } from '@src/main/ipc/plugins/inbox'
 import type { MainContributions } from '@src/main/ipc/plugins/contributions'
 import { createConnectionScopes } from '@src/main/page/connection-scope'
 import { messages } from '@src/shared/i18n/current'
@@ -16,6 +16,7 @@ import { APP_FILES } from '@src/main/ports/app-data'
 import { absolutePath } from '@src/shared/brands'
 import { folderKey } from '@src/shared/path-containment'
 import { memoryAppData } from '@tests/fakes/app-data'
+import { createAutopilotDecisionStore } from '@src/main/adapters/app-data/decision-store'
 
 /** Die kleinsten Teile: Die Dienste halten sie nur, bis eine Anfrage kommt. */
 function parts(extra: Record<string, unknown> = {}) {
@@ -126,7 +127,7 @@ describe('Haupt-Teil der Inbox (erweiterungen/08)', () => {
     })
     const verdict = vi.fn(async () => ({ kind: 'open', cause: 'missing' }) as const)
     const given = start({
-      appData,
+      autopilotDecisions: createAutopilotDecisionStore(appData, { error: vi.fn() }, 'posix'),
       agentProvider: { sessions: { listAgents: vi.fn(), backgroundTurns: { stop: vi.fn(), resume: vi.fn() } } },
       terminals: {
         withBackgroundLease: (_id: unknown, work: () => Promise<unknown>) => work(),
@@ -159,7 +160,7 @@ describe('Haupt-Teil der Inbox (erweiterungen/08)', () => {
       ]
     }))
     const given = start({
-      appData,
+      autopilotDecisions: createAutopilotDecisionStore(appData, { error: vi.fn() }, 'posix'),
       autopilot: { stateOf },
       agentProvider: { sessions: { listAgents: vi.fn(), backgroundTurns: { stop: vi.fn(), resume: vi.fn() } } },
       terminals: {
@@ -182,5 +183,23 @@ describe('Haupt-Teil der Inbox (erweiterungen/08)', () => {
       })
     )
     expect(stateOf).toHaveBeenCalledWith(root)
+  })
+
+  it('die Zustellung eines Workflows nennt das angelegte Gespräch für die Ereignisse (architecture/127)', async () => {
+    const done = vi.fn()
+    const create = vi.fn(async () => ({ ok: true as const, id: 'gespraech' }))
+    const deliver = inboxAgentDelivery({ create }, () => ({ done }))
+    const target = 'agent:architekt'
+    expect(await deliver('/projekte/demo' as never, { text: 'Bitte prüfen', target } as never)).toEqual({
+      ok: true,
+      threadId: 'gespraech'
+    })
+    expect(done).toHaveBeenLastCalledWith('gespraech')
+    create.mockResolvedValueOnce({ reason: 'failed' } as never)
+    await deliver('/projekte/demo' as never, { text: 'Nochmal', target } as never)
+    expect(done).toHaveBeenLastCalledWith(undefined)
+    create.mockRejectedValueOnce(new Error('weg'))
+    await expect(deliver('/projekte/demo' as never, { text: 'Zuletzt', target } as never)).rejects.toThrow('weg')
+    expect(done).toHaveBeenCalledTimes(3)
   })
 })

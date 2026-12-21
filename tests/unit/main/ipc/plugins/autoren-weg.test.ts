@@ -1,3 +1,4 @@
+import { jsonExtensions } from '@src/main/adapters/app-data/extension-profile'
 /**
  * Der Autoren-Weg als Ganzes (erweiterungen/13, Abnahme 3, Research A-15): Was eine Session aus der Vorlage „Neue
  * Erweiterung“ mit den Werkzeugen tut – Gerüst, Bau, Neubau – läuft im Entwicklungsordner ohne Vertrauensfrage: Der
@@ -39,7 +40,7 @@ afterAll(() => rmSync(root, { recursive: true, force: true }))
 async function loader(on: boolean) {
   const { appData } = memoryAppData()
   const development = createExtensionDevelopment({
-    data: appData,
+    data: jsonExtensions(appData, { error: () => {} }),
     files: environmentFiles,
     userFolder: absolutePath(join(root, 'nutzerdaten')),
     platform: pathPlatformFor(process.platform)
@@ -52,7 +53,7 @@ async function loader(on: boolean) {
     userFolder: absolutePath(join(root, 'nutzerdaten')),
     appVersion: '0.1.0',
     reserved: [],
-    data: appData,
+    data: jsonExtensions(appData, { error: () => {} }),
     development
   })
 }

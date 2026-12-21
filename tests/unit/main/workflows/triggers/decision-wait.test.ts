@@ -6,6 +6,7 @@ import { mkdtempSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { createAppData } from '@src/main/adapters/app-data'
+import { jsonWorkflows } from '@src/main/adapters/app-data/workflow-profile'
 import {
   createRunMonitor,
   createWorkflowRuns,
@@ -87,7 +88,7 @@ function setup(wait: Record<string, unknown> = gate, withPort = true, prep = fal
   }
   const fresh = () =>
     createRunMonitor({
-      data: createAppData((name) => join(directory, name)),
+      data: jsonWorkflows(createAppData((name) => join(directory, name))),
       environment,
       library: { version: async () => document },
       executors: [actor],
@@ -117,10 +118,7 @@ function journalAnswer(
   const pending = gatePending()
   const point = last()
   if (!pending?.questionId || !point) throw new Error('Frage fehlt')
-  const journal = createWorkflowRuns(
-    createAppData((name) => join(directory, name)),
-    environment
-  )
+  const journal = createWorkflowRuns(jsonWorkflows(createAppData((name) => join(directory, name))), environment)
   const { revision, invocationId, questionId } = pending
   ok(journal.apply({ kind: 'answer', runId, revision, invocationId, questionId, answer: 'released' }, point.sequence))
 }

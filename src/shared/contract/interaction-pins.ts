@@ -22,5 +22,5 @@ export const interactionPins = {
     out: v.union([v.object({ interactionId: v.string(), kind: v.optional(pinKindSchema) }), refused])
   }),
   /** Eine Interaktion wurde angeheftet oder gelöst; jedes Fenster liest neu. */
-  changed: event('interaction-pins.changed', v.object({}))
+  changed: event('interaction-pins.changed', v.object({}), { role: 'state' })
 }

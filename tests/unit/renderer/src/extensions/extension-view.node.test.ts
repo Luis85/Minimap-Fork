@@ -38,7 +38,7 @@ describe('Liste der Erweiterungen: reine Logik (erweiterungen/06, 07)', () => {
     expect(states.map(stateWord)).toEqual([
       'an',
       'aus',
-      'an',
+      'fest',
       'braucht „Inbox“',
       'fehlgeschlagen · abgestürzt',
       'fehlgeschlagen · lädt nicht',
@@ -50,7 +50,7 @@ describe('Liste der Erweiterungen: reine Logik (erweiterungen/06, 07)', () => {
     expect(states.map(stateWord)).toEqual([
       'on',
       'off',
-      'on',
+      'fixed',
       'needs “Inbox”',
       'failed · crashed',
       'failed · does not load',

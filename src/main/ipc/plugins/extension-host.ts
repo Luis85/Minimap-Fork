@@ -17,8 +17,11 @@
  * (`slowConsumer`), der neue Host holt ihn einmal (`cursor`) und liest damit nach. Wiederholt es sich innerhalb von
  * `SLOW_LIMIT`, schaltet sie die zuletzt aktive Instanz mit `too-slow` ab, statt endlos neu zu starten.
  *
- * Aufrufe des eigenen Vertrags `ext.<id>.*` (Q20) reicht sie an den Host (`called`) und wartet auf `reply`. Im
- * abgesicherten Start (`safeMode`) startet sie nichts.
+ * Aufrufe des eigenen Vertrags `ext.<id>.*` (Q20) reicht sie an den Host (`called`) und wartet auf `reply`. Ebenso
+ * fragt sie die Eingreifer der Nutzer-Erweiterungen vor Lauf und Aufgabe (`intercept`, architecture/136): je laufender
+ * Instanz, deren Manifest die Ebene unter `intercepts` erklärt, in der Folge des Hosts. Bleibt der Host stumm oder
+ * endet er, gilt die Antwort als Absturz; die App und die übrigen Erweiterungen stört das nicht. Im abgesicherten
+ * Start (`safeMode`) startet sie nichts.
  */
 import type { EventId } from '../../../shared/brands'
 import type { CallReason } from '../../../shared/extension-api/own-contract'
@@ -31,6 +34,8 @@ import type { Disposable } from '../../ports/disposable'
 import type { Logger } from '../../ports/logger'
 import { hostOrder } from './host-order'
 import type { MainPart } from './user-extensions'
+import { INTERCEPT_MS, type InterceptLevel, type RunStep, type TaskStep } from '../../../shared/extension-api/intercept'
+import type { Interceptor, InterceptReply } from '../../workflows'
 
 /** Fristen: Lebenszeichen erfragen, darauf warten, auf eine Antwort warten. */
 export const HOST_TIMING = { pingMs: 5_000, aliveMs: 10_000, callMs: 30_000 } as const
@@ -89,6 +94,11 @@ export interface ExtensionHost extends Disposable {
   alive(): void
   /** Ruft `name` des eigenen Vertrags der Instanz `key`; ohne Instanz oder Host `not-running`. */
   call(key: string | undefined, name: string, input: unknown): Promise<Answer>
+  /**
+   * Die Eingreifer der laufenden Instanzen (architecture/136), in der Folge des Hosts: je Instanz und Ebene aus
+   * `intercepts` ihres Manifests einer, mit ihren Gründen.
+   */
+  interceptors(): readonly Interceptor[]
 }
 
 const notRunning = { reason: 'not-running' } as const
@@ -234,9 +244,40 @@ export function createExtensionHost(options: Options): ExtensionHost {
     }, HOST_TIMING.pingMs)
   }
 
+  /** Fragt den Eingreifer der Instanz `key`; ohne Antwort in der Frist, ohne Host oder bei einem Fehler ein Absturz. */
+  function intercept(key: string, level: InterceptLevel, step: RunStep | TaskStep): Promise<InterceptReply> {
+    if (!connection || !current?.parts.some((one) => one.key === key))
+      return Promise.resolve({ failure: 'crash' } as const)
+    const call = nextCall++
+    const sent = connection
+    return new Promise<Answer>((resolve) => {
+      const timer = setTimeout(() => {
+        pending.delete(call)
+        resolve({ reason: 'timeout' })
+      }, INTERCEPT_MS)
+      pending.set(call, { resolve, timer })
+      sent.send(extensionHost.intercept.channel, { call, key, level, step })
+    }).then((answer): InterceptReply => {
+      if ('output' in answer) return { answer: answer.output }
+      return { failure: answer.reason === 'timeout' ? 'timeout' : 'crash' }
+    })
+  }
+
+  function interceptors(): readonly Interceptor[] {
+    return (current?.parts ?? []).flatMap(({ key, manifest }) =>
+      (['run', 'task'] as const).flatMap((level) => {
+        const declared = manifest.intercepts[level]
+        if (!declared) return []
+        const handle = (step: RunStep | TaskStep) => intercept(key, level, step)
+        return [{ id: key, level, reasons: declared.reasons, handle }]
+      })
+    )
+  }
+
   return {
     safeMode,
     refresh,
+    interceptors,
     opened(opened) {
       if (opened.kind !== 'extension-host' || !current) return
       connection = opened

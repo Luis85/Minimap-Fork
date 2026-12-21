@@ -17,7 +17,6 @@
  * ohne Werkzeug am Leben.
  */
 import { randomBytes, randomUUID } from 'node:crypto'
-import * as v from 'valibot'
 import type { AbsolutePath, SessionId } from '../../shared/brands'
 import { sameFolder, type PathPlatform } from '../../shared/path-containment'
 import type { HandoffRecord, ResultWay } from '../../shared/studio/handoff'
@@ -27,29 +26,17 @@ import type { StudioRefusal } from '../../shared/studio/studio-refusal'
 import { studioMcpConfig } from '../../shared/studio/studio-tool'
 import { NO_MCP_SERVERS } from '../../shared/mcp/server-switch'
 import { isRecord } from '../../shared/util/as-object'
-import { APP_FILES, type AppData } from '../ports/app-data'
+import type { StudioProfile, ToolSession } from '../ports/studio-profile'
 import type { Disposable } from '../ports/disposable'
 import type { EnvironmentFiles } from '../ports/environment-files'
 import type { StudioToolCalls } from '../ports/local-tools'
 import type { Logger } from '../ports/logger'
 import type { StudioPipeListener, LocalToolHost } from '../ports/studio-tool'
-import { createHandoffJournal } from './handoff-journal'
 import { createToolGateway, type ToolGatewayParts, type ToolGrant } from './tool-gateway'
 import { reportResult } from './tool-report'
-import { readSessionConfigs, withSessionConfig } from '../../shared/sessions/session-configs'
 
-/** So viele Sessions mit Werkzeug merkt sich die App höchstens. */
-const MAX_SESSIONS = 500
 /** So viele Abweisungen stehen je Auftrag im Verlauf. */
 const MAX_REFUSALS = 10
-
-const absolute = v.pipe(v.string(), v.nonEmpty(), v.brand('AbsolutePath'))
-const toolSessionSchema = v.object({
-  key: v.pipe(v.string(), v.regex(/^[a-z0-9-]{1,64}$/)),
-  environment: absolute,
-  root: absolute
-})
-type ToolSession = v.InferOutput<typeof toolSessionSchema>
 
 /** Ein Start mit Werkzeug: die Datei für `--mcp-config`, danach `bind` mit der Session oder `cancel`. */
 interface ToolStart {
@@ -60,7 +47,7 @@ interface ToolStart {
 
 interface StudioToolParts {
   host: LocalToolHost | undefined
-  appData: AppData
+  studioProfile: StudioProfile
   files: EnvironmentFiles
   platform: PathPlatform
   /** Die PID der Session laut `claude agents`. */
@@ -82,8 +69,8 @@ interface StudioToolParts {
 }
 
 export function createStudioTool(parts: StudioToolParts) {
-  const { host, appData, log } = parts
-  const journal = createHandoffJournal(appData)
+  const { host, studioProfile, log } = parts
+  const journal = studioProfile.journal
   const listeners = new Set<(environment: AbsolutePath) => void>()
   /** Der jüngste Grant je Datei; ein neuer ersetzt ihn (`superseded`). */
   const current = new Map<string, ToolGrant>()
@@ -115,20 +102,9 @@ export function createStudioTool(parts: StudioToolParts) {
     connectionEnded: (grant) => parts.connectionEnded?.(grant)
   })
 
-  function sessions(): Record<string, ToolSession> {
-    try {
-      return readSessionConfigs(appData.read(APP_FILES.studioTool), toolSessionSchema, MAX_SESSIONS)
-    } catch {
-      return {}
-    }
-  }
-
-  function remember(session: SessionId, entry: ToolSession): void {
-    try {
-      appData.update(APP_FILES.studioTool, (now) => withSessionConfig(now, session, entry, MAX_SESSIONS))
-    } catch (error) {
-      log.error('Studio-Werkzeug merken', error)
-    }
+  const sessions = studioProfile.sessions
+  function remember(session: SessionId, entry: ToolSession) {
+    if (!studioProfile.remember(session, entry)) log.error('Studio-Werkzeug merken', 'io')
   }
 
   function listen(): Promise<StudioPipeListener | undefined> {

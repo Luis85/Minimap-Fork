@@ -1,4 +1,6 @@
+import { workflowStores } from '@tests/fakes/workflow-profile'
 import { it, expect, vi } from 'vitest'
+import { acceptedReview } from '@src/main/git'
 import { absolutePath, entryPath } from '@src/shared/brands'
 import { workflow } from '@src/shared/contract/workflow'
 import { APP_FILES } from '@src/main/ports/app-data'
@@ -34,7 +36,7 @@ async function interrupted() {
   const sender = fakePage(2)
   const parts = {
     files,
-    appData,
+    ...workflowStores(appData),
     registry: { environmentOf: () => ({ path: root, name: 'Test' }) },
     board: { state: { readWorkflow: createWorkflowReader() }, watch: { refreshWorkflow: vi.fn() } }
   } as unknown as WorkflowParts
@@ -106,7 +108,7 @@ it('nennt eine noch nicht zugestellte Frage im verknüpften Prüfchat als eigene
   const { route, sender, notes, files } = await interrupted()
   const parts = route.parts as WorkflowParts
   const id = uid(2)
-  await reviewLinks(parts.appData, id, createSerially()).send(
+  await reviewLinks(parts.reviewProfile, id, createSerially()).send(
     { path, recipient: 'agent:tester', body: 'Frage', requestId: uid(3) },
     notes[0]!.id,
     async () => ({ reason: 'unavailable' as const })
@@ -114,6 +116,7 @@ it('nennt eine noch nicht zugestellte Frage im verknüpften Prüfchat als eigene
   parts.inboxCoordinator = { reviewRoot: async () => ({ value: { root, id, context: root, checkout: null } }) }
   parts.returnSources = {
     sessions: async () => [],
+    review: acceptedReview(parts.reviewProfile.files),
     inbox: { current: () => snapshot([]) },
     trees: { viewsOf: () => [], details: vi.fn(), reviewDiff: vi.fn(), reviewText: vi.fn() }
   }

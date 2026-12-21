@@ -26,11 +26,10 @@ import type { AbsolutePath } from '../../shared/brands'
 import type { AnchorFacts, TargetMatch } from '../../shared/studio/reanchor'
 import { browser } from '../../shared/contract/browser'
 import type { Refused } from '../../shared/file-problem'
-import { isRecord } from '../../shared/util/as-object'
 import { collect } from '../../shared/util/collect'
 import { publish } from '../page/publish'
 import type { ConnectionScope } from '../page/connection-scope'
-import { APP_FILES, type AppData } from '../ports/app-data'
+import type { WindowProfile } from '../ports/window-profile'
 import type { BrowserHost, CssPoint, DocumentRef, FrozenId, Geometry, GuestAddress } from '../ports/browser-host'
 import type { CaptureStore } from '../ports/capture-store'
 import type { Disposable } from '../ports/disposable'
@@ -136,7 +135,7 @@ export interface BrowserStudio extends Disposable {
 
 interface Dependencies {
   host: BrowserHost
-  appData: AppData
+  tabStore: WindowProfile['tabs']
   scopeOf(page: Pick<WindowConnection, 'id' | 'isClosed'>): ConnectionScope
   log: Pick<Logger, 'error'>
   /** Löst eine Quelle auf oder weist sie ab (design-studio/11). */
@@ -152,7 +151,7 @@ const gone: Refused<'gone'> = { reason: 'gone' }
 
 export function createBrowserStudio({
   host,
-  appData,
+  tabStore,
   scopeOf,
   log,
   resolve,
@@ -396,30 +395,14 @@ export function createBrowserStudio({
       await captures?.removeLinked(root, noteId)
     },
     restore(root) {
-      try {
-        const stored: unknown = appData.read(APP_FILES.browserTabs)
-        return readStoredBrowserTabs(isRecord(stored) ? stored[root] : undefined)
-      } catch (error) {
-        log.error('Browser-Tabs lesen', error)
-        return readStoredBrowserTabs(undefined)
-      }
+      const tabs = tabStore.read(root)
+      if (!tabs) log.error('Browser-Tabs lesen', 'io')
+      return tabs ?? readStoredBrowserTabs(undefined)
     },
     save(root, stored) {
-      try {
-        // Bei einer neueren Dateifassung ruft der Adapter die Änderung nicht auf.
-        let written = false
-        appData.update(APP_FILES.browserTabs, (current) => {
-          const next = isRecord(current) ? { ...current } : {}
-          if (stored.tabs.length || stored.draft) next[root] = stored
-          else delete next[root]
-          written = true
-          return next
-        })
-        return written
-      } catch (error) {
-        log.error('Browser-Tabs merken', error)
-        return false
-      }
+      const saved = tabStore.save(root, stored)
+      if (saved !== true && saved.reason === 'io') log.error('Browser-Tabs merken', saved.reason)
+      return saved === true
     },
     isGuest: (page) => host.isGuest(page),
     runCheck: (...step) => checks.run(...step),

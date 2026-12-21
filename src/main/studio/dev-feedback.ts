@@ -13,7 +13,7 @@ import { feedbackOf, feedbackPage, sentNoteIds, type DevFeedbackItem } from '../
 import type { NoteEntry } from '../../shared/studio/note'
 import type { DevVersions } from './dev-versions'
 import { versionKey } from './dev-versions'
-import type { HandoffJournal } from './handoff-journal'
+import type { HandoffJournal } from '../ports/studio-profile'
 
 interface DevFeedbackParts {
   journal: Pick<HandoffJournal, 'of'>

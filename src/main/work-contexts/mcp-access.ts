@@ -125,7 +125,7 @@ export function createMcpAccess(parts: McpAccessParts) {
 
   /** Die Rechteansicht der Stände, deren Freigabe hier endete, lädt neu. */
   function announce(ids: readonly string[]): void {
-    for (const id of new Set(ids)) parts.broadcast?.(workContexts.accessChanged, { id })
+    for (const id of new Set(ids)) parts.broadcast?.(workContexts.accessChanged, { id, at: Date.now() })
   }
 
   /** Gilt eine schon erteilte Freigabe noch? Ein Widerruf in der Rechteansicht kennt die Bindung nicht. */

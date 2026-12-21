@@ -8,6 +8,7 @@ import { createSessionOwnership } from '@src/main/providers'
 import { fakeNativeFolders } from '@tests/fakes/native-folders'
 import { fakeNativeProvider } from '@tests/fakes/native-agent-provider'
 import { nativeAppData } from '@tests/fakes/native-app-data'
+import { jsonNativeHistory } from '@src/main/adapters/app-data/native-history'
 
 const root = absolutePath('/a')
 const options = { profile: 'read-only' as const, effort: null, model: 'm' }
@@ -16,7 +17,7 @@ async function thinkingRun() {
   const data = nativeAppData()
   const provider = fakeNativeProvider('thinking')
   const registry = createNativeSessions(
-    data,
+    jsonNativeHistory(data),
     provider,
     fakeNativeFolders(),
     undefined,
@@ -45,7 +46,7 @@ it('hält die Überlegung eines abgebrochenen Laufs im Journal und zeigt sie nac
     'reasoning',
     'interrupted'
   ])
-  const restarted = createNativeSessions(data, fakeNativeProvider('complete'), fakeNativeFolders())
+  const restarted = createNativeSessions(jsonNativeHistory(data), fakeNativeProvider('complete'), fakeNativeFolders())
   const found = restarted.find(root, sessionId)
   if ('reason' in found) throw Error(found.reason)
   const saved = parse(conversation, found.value.entry.conversation)

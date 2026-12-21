@@ -15,7 +15,7 @@ import { sameFolder } from '../../shared/path-containment'
 import { LANGUAGES, messagesFor } from '../../shared/i18n'
 import { messages } from '../../shared/i18n/current'
 import { pathPlatformFor } from '../../shared/path-containment'
-import type { AppData } from '../ports/app-data'
+import type { StudioProfile } from '../ports/studio-profile'
 import type { ClaudeCli } from '../ports/claude-cli'
 import type { EnvironmentFiles } from '../ports/environment-files'
 import type { Logger } from '../ports/logger'
@@ -30,12 +30,10 @@ import {
   createCheckApprovals,
   createDevFeedback,
   createDevVersions,
-  createHandoffJournal,
   createNotesReader,
   sourceStamp,
   createDevBrowser,
   createDevViews,
-  createStudioAssignments,
   createStudioSources,
   createStudioTool,
   type CheckApprovals,
@@ -46,7 +44,7 @@ import {
 
 interface StudioToolSources {
   host: LocalToolHost | undefined
-  appData: AppData
+  studioProfile: StudioProfile
   files: EnvironmentFiles
   platform: { id: string }
   cli: Pick<ClaudeCli, 'listAgents'>
@@ -71,11 +69,11 @@ async function pidOf(cli: StudioToolSources['cli'], session: SessionId): Promise
 }
 
 export function createAppStudioTool(sources: StudioToolSources): AppStudioTool {
-  const { host, appData, files, platform, cli, log, browser } = sources
+  const { host, studioProfile, files, platform, cli, log, browser } = sources
   const pathPlatform = pathPlatformFor(platform.id)
   const devSources = createStudioSources({
     files,
-    assignments: createStudioAssignments(appData),
+    assignments: studioProfile.assignments,
     sessionsOf: async (environment) => (await sources.windows?.().sessions.environmentSessions(environment)) ?? []
   })
   const pagesOf = (environment: AbsolutePath) =>
@@ -85,7 +83,7 @@ export function createAppStudioTool(sources: StudioToolSources): AppStudioTool {
   const versions = createDevVersions()
   const notes = createNotesReader({ files })
   const feedback = createDevFeedback({
-    journal: createHandoffJournal(appData),
+    journal: studioProfile.journal,
     notes: async (environment) => (await notes.read(environment)).notes,
     versions
   })
@@ -97,7 +95,7 @@ export function createAppStudioTool(sources: StudioToolSources): AppStudioTool {
   })
   const tool: StudioTool = createStudioTool({
     host,
-    appData,
+    studioProfile,
     files,
     platform: pathPlatform,
     pidOf: (session) => pidOf(cli, session),

@@ -31,8 +31,8 @@ Datei: `datei-neben-ein-terminal.e2e.mjs`
 5. „x“ tippen → Mitschrift `x`.
 6. Teiler nach links ziehen → der Teiler steht unter 50 %, die Tastatur bleibt im Terminal.
 7. „w“ tippen → Mitschrift `xw`.
-8. Zurück zum Raster → Knopf „Workspace öffnen“.
-9. „Workspace öffnen“ → zwei Felder, der Teiler steht, wo er stand.
+8. Zurück zum Raster → das Raster steht.
+9. Gehe zu › Workspace → zwei Felder, der Teiler steht, wo er stand.
 10. Mitschrift `eingabe-<attachId>` → genau `xw`: kein Pfad, nichts aus Schritt 3.
 
 ### Journey: README.md öffnet sich am Rand einer Shell daneben, die Shell bekommt nichts
@@ -98,7 +98,7 @@ Datei: `felder-anordnen.e2e.mjs`
 
 Datei: `anordnung-behalten.e2e.mjs`
 
-- **Auslöser:** Zurück zum Raster, Fenster schließen, die App neu starten; danach „Workspace öffnen“.
+- **Auslöser:** Zurück zum Raster, Fenster schließen, die App neu starten; danach Gehe zu › Workspace.
 - **Ergebnis:** Felder, Teilerlage, aktives Feld und ungespeicherte Änderungen stehen unverändert wieder da; nach dem Neustart aus `layouts.json`, mit Breite und Bereich der Seitenleiste.
 - **Grenzen:** Menü des Hauptprozesses, Schließen des Fensters, `layouts.json` und `settings.json`, Neustart, Speichern auf die Platte.
 
@@ -109,10 +109,10 @@ Datei: `anordnung-behalten.e2e.mjs`
 3. „ neu“ ans Ende tippen → das Feld zeigt Ungespeichertes.
 4. Teiler zwei Schritte nach rechts → der Teiler steht über 50 %.
 5. Linkes Feld anklicken → es ist aktiv.
-6. Zurück zum Raster → keine Rückfrage, „Workspace öffnen“ mit zwei Feldern in der Miniatur.
+6. Zurück zum Raster → keine Rückfrage, das Raster steht.
 7. `layouts.json` → zwei Dateien mit relativem Pfad, das linke Feld aktiv, kein ungespeicherter Text.
 8. Fenster schließen → Rückfrage wegen ungespeicherter Änderungen; „Abbrechen“ → das Fenster bleibt.
-9. „Workspace öffnen“ → zwei Felder, der Teiler steht, wo er stand, rechts „notiz neu“.
+9. Gehe zu › Workspace → zwei Felder, der Teiler steht, wo er stand, rechts „notiz neu“.
 10. Rechtes Feld anklicken, Datei › Speichern → `notiz.txt` auf der Platte ist „notiz neu“.
 
 ### Journey: Anordnung, Breite und Reiter der Seitenleiste stehen nach dem Neustart wieder da
@@ -123,9 +123,9 @@ Datei: `anordnung-behalten.e2e.mjs`
 4. Bereich „Dateien“ im Ribbon, Seitenleiste 80 px breiter ziehen → `settings.json` hat die neue Breite.
 5. Zurück zum Raster → die Kachel „Navigation abstimmen“ trägt „in der Anordnung“.
 6. `layouts.json` → zwei Felder, das rechte aktiv.
-7. App neu starten, Nordlicht öffnen → Raster mit „Workspace öffnen“.
+7. App neu starten, Nordlicht öffnen → das Raster steht.
 8. Bereich „Dateien“ ist gewählt → die Seitenleiste hat die neue Breite.
-9. „Workspace öffnen“ → zwei Felder, rechts aktiv `notiz.txt`.
+9. Gehe zu › Workspace → zwei Felder, rechts aktiv `notiz.txt`.
 
 ## 5. Frühere Anordnung zurückholen
 
@@ -185,5 +185,5 @@ Datei: `ansichten-speichern.e2e.mjs`
 2. „Datei wählen“ im ersten Feld, `notiz.txt`; „Neues Terminal“ im zweiten Feld → Datei und Shell.
 3. „Als Ansicht speichern …“, „Review breit“ → die Statusleiste nennt „Review breit“.
 4. App neu starten, Nordlicht öffnen → die Statusleiste nennt „Review breit“.
-5. „Workspace öffnen“ → drei Felder, im ersten „notiz“.
+5. Gehe zu › Workspace → drei Felder, im ersten „notiz“.
 6. Das zweite Feld → „Gespeichertes Terminal nicht verfügbar“, „Session oder Terminal wählen“ bedienbar; keine Shell im Hauptprozess.

@@ -19,6 +19,18 @@ describe('Reihenfolge des Ribbons (app-rahmen/77)', () => {
   it('ein gemerktes „worktrees“ steht als Arbeitsstände an seiner Stelle; die Vorgabe von früher bleibt die Vorgabe (M15, 74)', () => {
     const before = ['workspace', 'features', 'inbox', 'workflows', 'explorer', 'worktrees', 'studio'] as const
     expect(orderedAreas(before)).toEqual(RIBBON_AREAS)
+    expect(orderedAreas([...before, 'monitor'])).toEqual(RIBBON_AREAS)
+    expect(orderedAreas(['studio', ...before])).toEqual([
+      'studio',
+      'workspace',
+      'features',
+      'inbox',
+      'workflows',
+      'explorer',
+      'workContexts',
+      'pull-requests',
+      'monitor'
+    ])
     expect(isCustomised(orderedAreas(before), [])).toBe(false)
     expect(orderedAreas(['studio', 'worktrees', 'workContexts'])).toEqual([
       'studio',

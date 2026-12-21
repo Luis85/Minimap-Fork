@@ -9,7 +9,15 @@ import { RIBBON_AREAS, storedRibbonAreas, type ListedRibbonArea, type RibbonArea
  * gemerktes `worktrees` steht als Arbeitsstände an seiner Stelle (M15, Ticket 74).
  */
 export function orderedAreas(stored: readonly ListedRibbonArea[]): RibbonArea[] {
-  return [...new Set([...storedRibbonAreas(stored), ...RIBBON_AREAS])]
+  const areas = storedRibbonAreas(stored)
+  // Frühere vollständige Vorgaben übernehmen den neuen Platz. Eigene Reihenfolgen bleiben unverändert.
+  const previous = RIBBON_AREAS.filter((id) => id !== 'pull-requests')
+  if (
+    (areas.length === previous.length || areas.length === previous.length - 1) &&
+    areas.every((id, i) => previous[i] === id)
+  )
+    return [...RIBBON_AREAS]
+  return [...new Set([...areas, ...RIBBON_AREAS])]
 }
 
 /** Weicht die Reihenfolge oder die Sichtbarkeit von der Vorgabe ab? */

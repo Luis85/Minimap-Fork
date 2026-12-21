@@ -1,3 +1,4 @@
+import { jsonNativeHistory } from '@src/main/adapters/app-data/native-history'
 import { vi } from 'vitest'
 import { absolutePath } from '@src/shared/brands'
 import { native } from '@src/shared/contract/native'
@@ -38,10 +39,19 @@ export function setup(
   }
   const scopes = createConnectionScopes(vi.fn())
   const claude = fakeNativeProvider(mode, 'claude')
-  const sessions = createNativeSessions(data, provider, folders, undefined, allows, undefined, [claude], {
-    index,
-    readInventory: inventory
-  })
+  const sessions = createNativeSessions(
+    jsonNativeHistory(data),
+    provider,
+    folders,
+    undefined,
+    allows,
+    undefined,
+    [claude],
+    {
+      index,
+      readInventory: inventory
+    }
+  )
   const { call, send } = routeHarness<Page>((router) =>
     routeNative(router, sessions, registry, scopes.scopeOf, transfer)
   )

@@ -1,3 +1,4 @@
+import { jsonProfile } from '@src/main/adapters/app-data/profile'
 /**
  * Ersatzteile für die Tests des Zusammenbaus unter `tests/unit/main/app/compose*.test.ts`
  * (architecture/64): Hülle, Fenster, Menüs, Aufzeichnung, PTY und Plattform als Attrappen.
@@ -259,7 +260,8 @@ export function parts(id: PlatformId = 'linux') {
     gitCli: fakeGitCli(),
     setupShell: fakeSetupShell(),
     captureStore: () => fakeCaptureStore(),
-    appData: createAppData,
+    profile: (file, log, paths) => jsonProfile(createAppData(file, log), log, paths),
+    appData: (file, log) => createAppData(file, log),
     workContexts: () => memoryWorkContextStore(),
     eventJournal: () => memoryJournal(),
     mcpEndpoint: () => ({ http: fakeMcpHttpHost(), tokenFile: memoryTokenFile() }),
@@ -269,7 +271,23 @@ export function parts(id: PlatformId = 'linux') {
     menus: fakeMenus(),
     menu: fakeMenu,
     diagnostics: fakeDiagnostics,
+    github: {
+      login: async () => undefined,
+      remotePulls: async () => new Map<string, string>(),
+      nativeAction: async () => ({ reason: 'failed' as const }),
+      list: async () => ({ reason: 'offline' as const }),
+      inspect: async () => ({ reason: 'offline' as const }),
+      publish: async () => ({ reason: 'offline' as const }),
+      merge: async () => ({ reason: 'offline' as const }),
+      pair: async () => ({ reason: 'offline' as const }),
+      interact: async () => ({ reason: 'offline' as const })
+    },
     pluginPorts: {
+      pullRequestGit: {
+        inspect: async () => ({ reason: 'unavailable' as const }),
+        sync: async () => ({ reason: 'offline' as const }),
+        run: async () => ({ reason: 'unsupported' as const })
+      },
       processMetrics: fakeProcessMetrics(),
       systemProcesses: { list: async () => undefined },
       inboxJournal: () => async () => ({ reason: 'unavailable' }),

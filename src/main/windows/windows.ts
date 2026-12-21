@@ -6,7 +6,7 @@
 import type { EventSink } from '../ports/event-sink'
 import type { AppFiles } from '../host'
 import type { DialogHost } from '../ports/host-dialog'
-import type { AppData } from '../ports/app-data'
+import type { WindowProfile } from '../ports/window-profile'
 import type { Logger } from '../ports/logger'
 import { messages } from '../../shared/i18n/current'
 import { watchPageHealth, type PageTrouble, type TroubleAnswer } from '../page/page-health'
@@ -34,7 +34,7 @@ export interface WindowParts {
   /** Das System, für Symbol und Zeichen am Fenster. */
   host: PlatformId
   appFiles: Pick<AppFiles, 'info' | 'bundled' | 'logFolder'>
-  appData: AppData
+  bounds: WindowProfile['bounds']
   language: Pick<AppLanguage, 'chosenLanguage'>
   dialog: Pick<DialogHost, 'message'>
   scopeOf: ScopeOf
@@ -69,7 +69,7 @@ export function createWindows(
   {
     host,
     appFiles,
-    appData,
+    bounds,
     language,
     dialog,
     scopeOf,
@@ -244,9 +244,9 @@ export function createWindows(
       open.window.bringToFront()
       return { page: open.window.page, opened: false }
     }
-    const state = windowStateOf(appData, environment.path, workAreas(), log)
+    const state = windowStateOf(bounds, environment.path, workAreas(), log)
     const window = createWindow('environment', windowTitle(environment.name, 0), state)
-    rememberWindowState(appData, environment.path, window, log)
+    rememberWindowState(bounds, environment.path, window, log)
     askBeforeClosing(window, environment.path)
     environmentWindows.set(environment.path, { window, environment })
     const inbox = onEnvironmentOpen?.(environment.path)

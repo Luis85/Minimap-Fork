@@ -1,8 +1,10 @@
+import type { InboxProfile } from '../../../ports/inbox-profile'
 /**
  * Haupt-Teil der Agent Inbox (erweiterungen/08, vorher `app/inbox-lifecycle.ts`): `provides` baut ihre Dienste aus
  * ihren Ports und Teilen des Kerns, `routes` meldet ihre fünf Bereiche an, `contributes` gibt ihre Beiträge zu
  * Beenden, Hintergrund, Sessions, offenen Ordnern, Tray und der Zustellung des Workflows. Der Zusammenbau kennt die
- * Inbox nicht mehr; was sie besitzt, endet mit ihrem Bereich (Abschalten, Q11).
+ * Inbox nicht mehr; was sie besitzt, endet mit ihrem Bereich (Abschalten, Q11). Ihre Ereignisse `inbox.*`
+ * (architecture/127) entstehen in `./events.ts` aus den Ständen je offenem Ordner.
  */
 import type { AbsolutePath, SessionId } from '../../../../shared/brands'
 import { messages } from '../../../../shared/i18n/current'
@@ -21,12 +23,13 @@ import type { Settings } from '../../../settings'
 import type { AppFiles } from '../../../host'
 import type { ConnectionScopes } from '../../../page/connection-scope'
 import type { AgentProvider } from '../../../ports/agent-provider'
-import type { AppData } from '../../../ports/app-data'
+import type { ReviewProfile } from '../../../ports/review-profile'
 import type { AppTraySection } from '../../../ports/app-tray'
 import type { AutopilotQuestionRuns } from '../../../ports/autopilot-questions'
+import type { AutopilotDecisionRuns } from '../../../ports/autopilot-decisions'
 import type { EnvironmentFiles } from '../../../ports/environment-files'
 import type { FileWatcher } from '../../../ports/file-watcher'
-import type { GitCli } from '../../../ports/git-cli'
+import type { Git } from '../../../ports/git'
 import type { GitFiles } from '../../../ports/git-files'
 import type { HostPlatform } from '../../../ports/host-platform'
 import type { InboxHost, InboxHttpParts, InboxHttpServer } from '../../../ports/inbox-host'
@@ -45,6 +48,7 @@ import type { Autopilot } from '../../../autopilot'
 import type { MainContributions, PluginContributions } from '../contributions'
 import { autopilotDecisionWaits } from './decision-waits'
 import { defineMainPlugin, type PluginScope } from '../define'
+import { createInboxEvents } from './events'
 
 /** Die Ports der Inbox: Nur sie braucht sie, darum stehen sie im Bündel der Erweiterungen (erweiterungen/05). */
 interface InboxPorts {
@@ -61,11 +65,13 @@ interface InboxPorts {
 interface InboxParts {
   ports: InboxPorts
   policy: ProviderPolicy
-  appData: AppData
+  inboxProfile: InboxProfile
+  reviewProfile: ReviewProfile
   appFiles: AppFiles
   files: EnvironmentFiles
   gitFiles: GitFiles
-  gitCli: GitCli
+  /** Was die Inbox von Git liest: Stand des Ordners, verfolgte Dateien, Worktrees (Port `Git`, architecture/134). */
+  git: Pick<Git, 'inbox' | 'checkout'>
   watcher: FileWatcher
   log: Logger
   agentProvider: AgentProvider
@@ -86,6 +92,8 @@ interface InboxParts {
   contributions?: Pick<PluginContributions, 'workflowDecisions' | 'interactionSessions'> | undefined
   /** Die Läufe des Autopiloten je Umgebung: Wessen Session wartet auf eine Entscheidung (Q94)? */
   autopilot?: Pick<Autopilot, 'stateOf'> | undefined
+  /** Die Entscheidungsläufe des Autopiloten im Profil (agent-driven-interactions/22). */
+  autopilotDecisions: AutopilotDecisionRuns
 }
 
 type TrayEntries = AppTrayInbox & { emergency(): Promise<boolean> }
@@ -117,18 +125,28 @@ function traySection(entries: TrayEntries): AppTraySection {
  * über den Behälter (`agentDelivery`), nicht über den Schreiber der Inbox.
  */
 export function inboxAgentDelivery(
-  writer: Pick<InboxThreadWriter, 'create'>
+  writer: Pick<InboxThreadWriter, 'create'>,
+  /** Die Zustellung beginnt; `done` nennt das angelegte Gespräch für `from: 'workflow'` (architecture/127). */
+  delivery?: () => { done(threadId?: string): void }
 ): NonNullable<MainContributions['agentDelivery']> {
   return async (environment, { text, target }) => {
-    const chat = await writer.create(environment, {
-      kind: 'message',
-      body: text,
-      to: [target],
-      mode: 'addressed',
-      expectsResponse: false,
-      references: []
-    })
-    return 'reason' in chat ? { ok: false, failure: 'uncertain' } : { ok: true, threadId: chat.id }
+    const running = delivery?.()
+    let threadId: string | undefined
+    try {
+      const chat = await writer.create(environment, {
+        kind: 'message',
+        body: text,
+        to: [target],
+        mode: 'addressed',
+        expectsResponse: false,
+        references: []
+      })
+      if ('reason' in chat) return { ok: false, failure: 'uncertain' }
+      threadId = chat.id
+      return { ok: true, threadId }
+    } finally {
+      running?.done(threadId)
+    }
   }
 }
 
@@ -137,7 +155,7 @@ export function inboxAgentDelivery(
  * schließt ihre Journale mit `closes`: Wieder eingeschaltet startet die Inbox erst danach, sonst schrieben zwei
  * Zustellungen in ein Journal (erweiterungen/08).
  */
-function provideInbox(parts: InboxParts, scope: PluginScope) {
+function provideInbox(parts: InboxParts, scope: PluginScope<typeof inboxWithContract>) {
   const { own } = scope
   const { ports, registry } = parts
   const { file } = parts.appFiles
@@ -152,7 +170,7 @@ function provideInbox(parts: InboxParts, scope: PluginScope) {
   const { watchInbox, ...services } = createAppInbox(
     {
       ...parts,
-      data: parts.appData,
+      data: parts.inboxProfile,
       platform: parts.platform.id,
       // Neue Tokens vor dem Wecken: Studio-Werkzeug und `minimap-interactions` (Q96), sonst ruft die Session ins Leere.
       wake: async (id) => {
@@ -160,6 +178,7 @@ function provideInbox(parts: InboxParts, scope: PluginScope) {
         await parts.contributions?.interactionSessions.wake(id)
       },
       decisions: () => parts.contributions?.workflowDecisions(),
+      decisionRuns: parts.autopilotDecisions,
       host: ports.inboxHost?.(file),
       notify: ports.systemNotice && inboxNotice(ports.systemNotice),
       focused: () => {
@@ -180,10 +199,12 @@ function provideInbox(parts: InboxParts, scope: PluginScope) {
   }
   own(services.inbox)
   scope.closes({ close: async () => void (await inboxDelivery.shutdown()) })
-  const inboxBackground = own(createInboxBackground({ tray: slot, data: parts.appData, delivery: inboxDelivery }))
+  const inboxBackground = own(createInboxBackground({ tray: slot, data: parts.inboxProfile, delivery: inboxDelivery }))
+  // Die Ereignisse der Inbox aus den Ständen je offenem Ordner (architecture/127); abgeschaltet enden die Abos.
+  const events = createInboxEvents(scope)
   function environmentOpened(root: AbsolutePath) {
     let active = true
-    const attention = watchInbox(root, (ids) => registry.showPluginAttention?.(root, ids))
+    const attention = watchInbox(root, (ids) => registry.showPluginAttention?.(root, ids), events.receive)
     // Ticketläufe der Umgebung, die auf eine benannte Entscheidung warten (agent-driven-interactions/22).
     const decisions = services.autopilotDecisions?.follow(root)
     if (inboxCoordinator) void inboxBackground.change(inboxCoordinator, root, () => active)
@@ -203,7 +224,7 @@ function provideInbox(parts: InboxParts, scope: PluginScope) {
     environmentOpened,
     tray: () => entries && traySection(entries),
     trayArrived: () => inboxBackground.trayArrived(),
-    agentDelivery: inboxAgentDelivery(services.inboxWriter),
+    agentDelivery: inboxAgentDelivery(services.inboxWriter, events.workflowDelivery),
     // Empfänger und Zustellung einer Übergabe der Interaktionsseiten (agent-driven-interactions/21).
     handoverInbox: inboxHandover({
       current: (root) => services.inbox.current(root),
@@ -242,13 +263,14 @@ export const inboxMain = defineMainPlugin(inboxWithContract, {
         parts.scopes.scopeOf,
         provided.inboxDelivery,
         parts.files,
-        parts.appData,
+        parts.inboxProfile,
         provided.inboxWriter,
         (id) => parts.list.sessionHistory(id),
         provided.autopilotInbox,
         provided.inboxCoordinator,
         provided.inboxAccess,
-        provided.inboxBackground
+        provided.inboxBackground,
+        parts.reviewProfile
       ),
       inboxAccess: routeInboxAccess(router, services),
       inboxArtifacts: routeInboxArtifacts(router, services),

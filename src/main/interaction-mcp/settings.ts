@@ -19,7 +19,7 @@ import type { InteractionAccessState } from '../../shared/contract/interaction-a
 import type { PathPlatform } from '../../shared/path-containment'
 import { APP_FILES, type AppData } from '../ports/app-data'
 import type { Logger } from '../ports/logger'
-import { folderEntries } from '../folder-entries'
+import { folderEntries } from '../adapters/app-data/folder-entries'
 
 interface InteractionSettings {
   /** Die gespeicherte Wahl der Umgebung. */

@@ -9,7 +9,7 @@ import { createBrowserStudio, type BrowserStudio } from './studio'
 import { createSourceResolver } from './sources'
 
 type Dependencies = Parameters<typeof createBrowserStudio>[0]
-export type GuestParts = Pick<Dependencies, 'watcher' | 'scopeOf' | 'log' | 'appData'> & {
+export type GuestParts = Pick<Dependencies, 'watcher' | 'scopeOf' | 'log' | 'tabStore'> & {
   registered?: { resolve: Dependencies['resolve']; captureStore: CaptureStore }
   browserHost: (log: Dependencies['log'], consoleLine: (tabId: string, line: string) => void) => BrowserHost
 }

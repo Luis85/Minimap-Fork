@@ -20,6 +20,8 @@ import { definePlugin } from '../define'
 export const interactionsPlugin = definePlugin({
   id: 'interactions',
   title: (m) => m.interactions.heading,
+  // Noch keine Ereignisse im Katalog: Die Fenster lesen neu über die Kanäle der Verträge (`*.changed`).
+  events: [],
   messages: {
     de: { interactions: de, interactionAccess: accessDe, studioExchange: exchangeDe, interactionExport: exportDe },
     en: { interactions: en, interactionAccess: accessEn, studioExchange: exchangeEn, interactionExport: exportEn }

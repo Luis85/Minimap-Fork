@@ -30,6 +30,7 @@ import NewSessionWorkContexts from './NewSessionWorkContexts.vue'
 import NewSessionCaption from './NewSessionCaption.vue'
 import { blocksDirect, showsLinkField, ticketDefaults, ticketSubtitle } from '../../sessions/dialog-preset'
 import type { DialogPreset, SessionLink } from '../../sessions/dialog-preset'
+import { usePersonalTargetStore } from '../../stores/personal-target'
 import { useNewSessionWorktree } from '../../composables/use-new-session-worktree'
 import { useDesignSystemRequest } from '../../composables/use-design-system-request'
 import { NEW_WORKTREE, NO_WORKTREE } from '../../sessions/worktree-choice'
@@ -83,7 +84,11 @@ const { ticket, ...defaults } = ticketDefaults(props.preset)
 const moveTicket = ref(defaults.moveTicket)
 const link = ref(defaults.link)
 const linkField = computed(() => showsLinkField(ticket, useWorkflowStateStore().features))
-const directLink = computed(() => blocksDirect(ticket, worktreeChoice.value, link.value))
+const personal = usePersonalTargetStore()
+const directFolder = computed(() => (direct.value && !input.folder ? personal.preferred : undefined))
+const directLink = computed(() =>
+  blocksDirect(ticket, worktreeChoice.value === personal.preferred ? NO_WORKTREE : worktreeChoice.value, link.value)
+)
 // Ein neues Designsystem (design-systems/06): Beschreibung und ein Startauftrag, der Name und Beschreibung folgt.
 const designSystem = useDesignSystemRequest(props.preset?.designSystem, input)
 /** Unter dem Titel: was die Session mit dem Ticket tut, sonst woraus das neue Designsystem entsteht. */
@@ -287,6 +292,7 @@ function openProviderSettings() {
         :folders="folders"
         :environment-name="environmentName"
         :direct="direct"
+        :direct-folder="directFolder"
         :linked="directLink"
         :failed="directFailed"
       />

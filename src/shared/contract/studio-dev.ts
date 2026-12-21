@@ -28,7 +28,7 @@ const prototypeId = v.pipe(
 export const DEV_SHOWN = ['shown', 'draft-open', 'failed'] as const
 
 export const studioDev = {
-  show: event('studio-dev.show', v.object({ view, prototypeId, source: prototypeSourceSchema })),
+  show: event('studio-dev.show', v.object({ view, prototypeId, source: prototypeSourceSchema }), { role: 'command' }),
   shown: request('studio-dev.shown', { in: v.object({ view, outcome: v.picklist(DEV_SHOWN) }), out: nothing }),
   target: request('studio-dev.target', {
     in: v.object({ session: sessionId }),
@@ -45,8 +45,10 @@ export const studioDev = {
     ]),
     reads: true
   }),
-  version: event('studio-dev.version', v.object({ prototypeId, version: v.pipe(v.number(), v.safeInteger()) })),
-  released: event('studio-dev.released', v.object({ view, prototypeId })),
+  version: event('studio-dev.version', v.object({ prototypeId, version: v.pipe(v.number(), v.safeInteger()) }), {
+    role: 'state'
+  }),
+  released: event('studio-dev.released', v.object({ view, prototypeId }), { role: 'command' }),
   adopt: request('studio-dev.adopt', {
     in: v.object({ prototypeId, version: v.pipe(v.number(), v.safeInteger(), v.minValue(1)) }),
     out: v.union([v.object({ ok: v.literal(true) }), v.object({ reason: v.picklist(DEV_ADOPT_REASONS) })])

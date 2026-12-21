@@ -5,17 +5,21 @@
  */
 import { canvasWithContract } from './canvas/contract'
 import type { Plugin } from './define'
+import { gitWithContract } from './git/contract'
 import { inboxWithContract } from './inbox/contract'
 import { interactionsWithContract } from './interactions/contract'
+import { pullRequestsWithContract } from './pull-requests/contract'
 import { systemMonitorWithContract } from './system-monitor/contract'
 import { worktreesWithContract } from './worktrees/contract'
 
 export const corePluginsWithContract = [
+  gitWithContract,
   systemMonitorWithContract,
   inboxWithContract,
   canvasWithContract,
   worktreesWithContract,
-  interactionsWithContract
+  interactionsWithContract,
+  pullRequestsWithContract
 ] as const satisfies readonly Plugin[]
 
 export type CorePluginsWithContract = typeof corePluginsWithContract

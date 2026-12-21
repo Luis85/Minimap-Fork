@@ -1,3 +1,4 @@
+import { jsonProfile } from '../adapters/app-data/profile'
 /**
  * Die echten Bausteine für `compose`: Plattform des laufenden Systems, CLI, Agent SDK,
  * Dateien von Claude Code und der Umgebung, der Wächter (chokidar), die Textsuche (ripgrep), PTY, App-Daten, Fenster, Menüs und
@@ -5,8 +6,10 @@
  * Nur hier werden Adapter für den Zusammenbau gewählt (architecture/92).
  */
 import { realpath } from 'node:fs/promises'
+import { autopilotLocks } from '../adapters/app-data/autopilot-locks'
 import { join } from 'node:path'
-import { safeStorage } from 'electron'
+import { mkdirSync, readdirSync } from 'node:fs'
+import { app, safeStorage } from 'electron'
 import { workflowHttp } from '../adapters/node-https/workflow-http'
 import { electronWorkflowCipher } from '../adapters/electron/workflow-cipher'
 import { appTray } from '../adapters/electron/app-tray'
@@ -58,7 +61,12 @@ import { electronMenuHost } from '../adapters/electron/menus'
 import { electronShell } from '../adapters/electron/shell'
 import { electronWindowHost, windowOfPage } from '../adapters/electron/windows'
 import { claudeData, usageTranscripts } from '../adapters/claude-data'
-import { fileWatcher } from '../adapters/chokidar/file-watcher'
+import { fileWatcher, realPathOf } from '../adapters/chokidar/file-watcher'
+import { createWatchHubs } from '../environment'
+import { createGitHubClient } from '../adapters/github-cli'
+import type { GitHubClient } from '../ports/github-client'
+import { createPersonalGit } from '../adapters/git-cli/personal'
+import { createPullRequestGit } from '../adapters/git-cli/pr-git'
 import { gitCliOn } from '../adapters/git-cli/git-cli'
 import { nativeIndex } from '../adapters/git-cli/native-index'
 import { nodeGitFiles } from '../adapters/node-files/git-files'
@@ -113,12 +121,17 @@ import { SAFE_MODE_SWITCH } from '../../shared/extension-api/host-process'
  */
 export function hostParts(host: HostPlatform = systemPlatform): AppParts {
   const platform = withRequiredGit(host)
+  const github = host === systemPlatform ? createGitHubClient() : createGitHubClient(async () => undefined)
   // Das Hauptbündel neben `extension-host.js`: Beim Entwickeln startet Electron damit die MCP-Prozesse (P1-9).
   const mainEntry = join(import.meta.dirname, 'index.js')
   const executable = (file?: string) => resolveCodex(platform.id, file)
   const processList = sharedProcessList(listProcesses)
+  // Ein Wächter je Wurzel: Den Adapter bekommt nur der Verteiler, alle anderen ihn (architecture/137).
+  const watcher = createWatchHubs({ watcher: fileWatcher, realpath: realPathOf })
   return {
     platform,
+    github,
+    autopilotLocks,
     // Der Katalog der Umgebungsvariablen (architecture/119): hier am Rand gelesen, `compose` schreibt die Befunde ins Protokoll.
     env: readEnv(process.env),
     fixedLanguage: () => envValue(process.env, 'MINIMAP_LANGUAGE'),
@@ -136,14 +149,15 @@ export function hostParts(host: HostPlatform = systemPlatform): AppParts {
         ...(consoleLine && { consoleLine }),
         policy: createSourcePolicy({ files: environmentFiles, proxy: createDenyProxy() })
       }),
-    watcher: fileWatcher,
+    watcher,
     textSearch: ripgrepTextSearch,
     appTray: trayOn(platform.id),
     gitFiles: nodeGitFiles,
     gitCli: gitCliOn(platform),
     setupShell: setupShellOn(platform),
     pty: ptyOn(platform.id, processList),
-    appData: createAppData,
+    profile: (file, log, paths) => jsonProfile(createAppData(file, log), log, paths),
+    appData: (file, log) => createAppData(file, log),
     workContexts: (file) => createSqliteWorkContexts(file('work-contexts.sqlite')),
     // Der optionale MCP-Zugang (M15, Ticket 69): Pipe und Dateien erst nach ausdrücklicher Aktivierung.
     workContextMcp: (appFiles) =>
@@ -160,7 +174,7 @@ export function hostParts(host: HostPlatform = systemPlatform): AppParts {
     native: {
       inventory: nativeInventory(platform, environmentFiles),
       extensions: nativeExtensions(platform, environmentFiles),
-      index: nativeIndex(platform),
+      index: nativeIndex(platform, github),
       owners: (appFiles) => checkoutOwners(appFiles.file('checkout-writers'), nodeGitFiles),
       codex: (appFiles, owners, environment) =>
         codexProvider(platform.id, appFiles.file('codex'), appFiles.info().version, owners, environment),
@@ -201,15 +215,15 @@ export function hostParts(host: HostPlatform = systemPlatform): AppParts {
           template: appFiles.bundled('packages', 'extension-api', 'template')
         })
     },
-    windows: (parts) =>
+    windows: (parts, headless = false) =>
       createWindows(
-        electronWindowHost({ host: parts.host, packaged: parts.appFiles.info().packaged, log: parts.log }),
+        electronWindowHost({ headless, host: parts.host, packaged: parts.appFiles.info().packaged, log: parts.log }),
         parts
       ),
     menus: electronMenuHost(platform.id),
     menu: installMenu,
     diagnostics: electronDiagnostics,
-    pluginPorts: pluginPortsOn(platform.id, processList, mainEntry),
+    pluginPorts: pluginPortsOn(platform.id, processList, platform, github, host === systemPlatform, mainEntry),
     // Die Quellpolicy der Gäste (S9): eigenes Schema für Projekt-HTML, abweisender Proxy (design-studio/11).
     captureStore: studioCaptures,
     // Das Studio-Werkzeug `report_result` (design-studio/24): Pipe und Dateien für `--mcp-config`.
@@ -222,11 +236,11 @@ export function hostParts(host: HostPlatform = systemPlatform): AppParts {
         entry: mainEntry
       }),
     logged: (log, environment = noEndpointVariables, appFiles, settings, localTools) => {
-      const data = claudeData(platform, log, fileWatcher)
+      const data = claudeData(platform, log, watcher)
       // Turns und Hintergrund-Sessions ohne Terminal bekommen die Variablen des MCP-Endpunkts (mcp-server/03, Q9).
       const agents = withAgentEnvironment(platform, environment)
       const claude = claudeProvider(agents, claudeCli(agents), data, claudeTurnSettings(platform))
-      const gemini = geminiProvider(platform, fileWatcher, { environment })
+      const gemini = geminiProvider(platform, watcher, { environment })
       // Eigene MCP-Server nur aus Minimaps Einstellungen (ollama-integration/11, G12); sie enden mit der App.
       const foreign = foreignServers(mcpClientsOn(platform), settings ? ollamaMcpServers(settings) : () => [])
       const ollama = ollamaParts(platform.id, appFiles, settings, localTools, foreign)
@@ -326,8 +340,17 @@ export function ptyOn(system: PlatformId, processList: SharedProcessList): AppPa
  * von `AppParts`: So bleibt ein Port stehen dürfen, dessen Erweiterung herausgenommen ist (keine Prüfung auf
  * überzählige Felder); er bleibt im Kern wie seine Adapter.
  */
-function pluginPortsOn(system: PlatformId, processList: SharedProcessList, mainEntry: string) {
+function pluginPortsOn(
+  system: PlatformId,
+  processList: SharedProcessList,
+  platform: HostPlatform,
+  github: GitHubClient,
+  personal: boolean,
+  mainEntry: string
+) {
   return {
+    pullRequestGit: createPullRequestGit(platform, github),
+    ...(personal && { prPersonalGit: createPersonalGit(platform, () => github.login()) }),
     processMetrics: electronProcessMetrics(system),
     systemProcesses: systemProcessesOn(system, processList),
     inboxJournal,
@@ -412,5 +435,32 @@ export function systemProcessesOn(system: PlatformId, processList: SharedProcess
   return system === 'win32' ? noSystemProcesses : psSystemProcesses(processList)
 }
 
+/** Vor „bereit“: auch unter Linux ohne Display, kein Dock und kein gemeinsamer GPU-Cache. */
+export function prepareAutopilotProcess() {
+  app.dock?.hide()
+  if (app.isReady()) return
+  claimCache()
+  app.disableHardwareAcceleration()
+  app.commandLine.appendSwitch('disable-gpu-shader-disk-cache')
+  if (systemPlatform.id === 'linux') app.commandLine.appendSwitch('ozone-platform', 'headless')
+}
+
 /** Die Hülle der App von Electron (architecture/64). */
 export const hostShell: AppShell<AppIpcEvent> = electronAppShell
+
+/** Je gleichzeitig laufendem Prozess ein wiederverwendbarer Cache. Die
+ * Sperre fällt auch bei einem Absturz mit dem Prozess weg. */
+function claimCache() {
+  const base = join(app.getPath('userData'), 'autopilot-cache')
+  const locks = autopilotLocks(join(base, 'locks'))
+  mkdirSync(base, { recursive: true })
+  const last = readdirSync(base).length
+  for (let index = 0; index <= last; index++) {
+    const path = join(base, String(index))
+    mkdirSync(path, { recursive: true })
+    if (!locks.acquire(path)) continue
+    app.setPath('sessionData', path)
+    app.once('quit', locks.dispose)
+    return
+  }
+}

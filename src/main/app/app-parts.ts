@@ -1,3 +1,7 @@
+import type { Profile } from '../ports/profile'
+import type { AppData } from '../ports/app-data'
+import type { PathPlatform } from '../../shared/path-containment'
+import type { AutopilotLocks } from '../ports/autopilot-locks'
 import type { CheckoutOwners } from '../ports/checkout-owners'
 import type { UnattendedStart } from '../autopilot'
 import type { WorkflowHttp } from '../ports/workflow-http'
@@ -26,7 +30,6 @@ import type { InventoryReader } from '../ports/native-inventory'
 import type { NativeExtensions } from '../ports/native-extensions'
 import type { NativeAgentProvider } from '../ports/native-agent-provider'
 import type { ImageNetwork } from '../ports/image-network'
-import type { AppData } from '../ports/app-data'
 import type { CostParts } from '../costs'
 import type { CostBookNeeds } from './cost-parts'
 import type { EventJournal } from '../ports/event-journal'
@@ -34,9 +37,8 @@ import type { AgentProvider, AgentSessions } from '../ports/agent-provider'
 import type { SessionPreferences } from '../ports/claude-data'
 import type { EnvironmentFiles } from '../ports/environment-files'
 import type { FileWatcher } from '../ports/file-watcher'
-import type { GitCli } from '../ports/git-cli'
-import type { GitFiles, PreparationFiles, WorktreeFiles } from '../ports/git-files'
-import type { SetupShell } from '../ports/setup-shell'
+import type { GitAdapters } from '../ipc/plugins/git/service'
+import type { GitHubClient } from '../ports/github-client'
 import type { HostPlatform } from '../ports/host-platform'
 import type { Logger } from '../ports/logger'
 import type { PtyPort } from '../ports/pty'
@@ -50,6 +52,7 @@ import type { EndpointVariables } from '../mcp-endpoint'
 
 /** Was der Hauptprozess von außen bekommt. */
 export interface AppParts extends StudioAppParts {
+  autopilotLocks?(directory: string): AutopilotLocks
   workflowHttp?: WorkflowHttp
   /**
    * Die Ports des Workflows, wie sie die Routen nehmen: Verschlüsselung der Geheimnisse, dazu Quelle
@@ -65,22 +68,26 @@ export interface AppParts extends StudioAppParts {
    */
   costs(needs: CostBookNeeds): CostParts
   platform: HostPlatform
+  github: GitHubClient
   accountQuotas?: (configured: () => string | undefined) => import('../ports/account-quota').AccountQuota[]
   files: EnvironmentFiles
   /** Der eine Wächter der App: Explorer, Board und die Dateien von Claude Code (architecture/91). */
   watcher: FileWatcher
   textSearch: TextSearch
-  gitFiles: GitFiles & WorktreeFiles & PreparationFiles
-  /** `git` aus dem PATH, nur mit den Befehlen aus ADR 0016 und 0017. */
-  gitCli: GitCli
+  /** Die Dateien des Git-Ordners; daraus und aus `gitCli` baut die Erweiterung Git den Port `Git` (architecture/134). */
+  gitFiles: GitAdapters['gitFiles']
+  /** `git` aus dem PATH, nur mit den Befehlen aus ADR 0016 und 0017; nur für den Port `Git`. */
+  gitCli: GitAdapters['gitCli']
   /** Die Shell für die Befehle, die einen neuen Worktree vorbereiten (worktree-management/06). */
-  setupShell: SetupShell
+  setupShell: GitAdapters['setupShell']
   /**
    * Die Terminals: unter Windows im PTY-Helfer, sonst im Hauptprozess. Startet
    * nichts von selbst, erst mit `warmUp` oder dem ersten Terminal.
    */
   pty(log: Logger, appFiles: AppFiles): PtyPort
   /** Die Dateien der App im Ordner `userData`; den Ordner kennt erst die Hülle. */
+  profile(file: AppFiles['file'], log: Logger, paths: PathPlatform): Profile
+  /** Übergang: der rohe Speicher der App-Daten für die Interaktionsseiten, bis sie eigene Profil-Ports haben. */
   appData(file: AppFiles['file'], log: Logger): AppData
   /** Der private Bestand der Arbeitsstände im Ordner `userData` (M15, Ticket 49). */
   workContexts(file: AppFiles['file']): WorkContextStore
@@ -109,7 +116,7 @@ export interface AppParts extends StudioAppParts {
     ): NativeAgentProvider & Disposable
   }
   /** Die Fenster der App (`windows/windows.ts` über den Port `WindowHost`). */
-  windows(parts: WindowParts): AppWindows
+  windows(parts: WindowParts, headless?: boolean): AppWindows
   /** Das native Menü und die Kontextmenüs (Port `MenuHost`, architecture/93). */
   menus: MenuHost
   /** Das Menü der App (`menu/menu.ts`); der Abbau nimmt seine Zuhörer ab. */

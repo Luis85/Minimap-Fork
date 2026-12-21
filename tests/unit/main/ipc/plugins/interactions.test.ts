@@ -5,6 +5,7 @@
  * Server, eine schon verbundene Session ruft ins Leere, und die gespeicherten Fragen bleiben unberührt; wieder
  * eingeschaltet sind sie da.
  */
+import { jsonSettings } from '@src/main/adapters/app-data/settings'
 import { describe, expect, it, vi } from 'vitest'
 import { createInteractionStore } from '@src/main/adapters/app-data/interaction-store'
 import { mainPlugins } from '@src/main/ipc/plugins'
@@ -80,7 +81,7 @@ function setUp({ tool = true, enabled = true, extra = {} as Record<string, unkno
     scopes: createConnectionScopes(() => {})
   } as unknown as Parameters<typeof interactionsMain.routes>[1]
   const contributions = createPluginContributions({ error: vi.fn() })
-  const settings = createSettings({ appData: fakeAppData(), broadcast: vi.fn(), log })
+  const settings = createSettings({ store: jsonSettings(fakeAppData()), broadcast: vi.fn(), log })
   // Die globale Vorgabe `interactionsDefault` (Ticket 10) liest der Teil aus den Einstellungen; den Behälter wie im
   // Zusammenbau (`RouteDependencies.contributions`).
   Object.assign(parts, { settings, contributions })

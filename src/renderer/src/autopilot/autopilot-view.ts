@@ -55,6 +55,7 @@ function queueText(view: AutopilotState, columns: Columns): string | undefined {
 export function autopilotSummary(view: AutopilotState | undefined, columns: Columns): AutopilotSummary | undefined {
   if (!view) return undefined
   const words = m().autopilot
+  if (view.runningHeadless) return { tone: 'off', reason: words.runningHeadless, queue: undefined, running: undefined }
   if (!view.on) return { tone: 'off', running: undefined, queue: undefined, reason: undefined }
   if (view.paused) {
     return { tone: 'paused', running: undefined, queue: undefined, reason: words.pausedReason(PAUSE_AFTER_FAILURES) }
@@ -62,7 +63,11 @@ export function autopilotSummary(view: AutopilotState | undefined, columns: Colu
   return {
     tone: 'on',
     running: view.running > 0 ? words.running(view.running, view.concurrency) : undefined,
-    queue: queueText(view, columns),
+    queue: view.syncProblem
+      ? words.syncProblem[view.syncProblem]
+      : view.waitingReview
+        ? words.waitingReview(view.waitingReview)
+        : queueText(view, columns),
     reason: undefined
   }
 }
@@ -70,7 +75,7 @@ export function autopilotSummary(view: AutopilotState | undefined, columns: Colu
 /** Die Klasse der Farbe eines Ergebnisses (Q34): Fehler rot, *braucht dich* und *wartet auf Entscheidung* amber, *läuft* blau, sonst keine. */
 export function resultTone(result: RunOutcome): string | undefined {
   if (result === 'running') return 'status-running'
-  if (result === 'needs-you' || result === 'deciding') return 'status-needs-you'
+  if (result === 'needs-you' || result === 'question-open' || result === 'deciding') return 'status-needs-you'
   if (result === 'prepare-failed' || result === 'start-failed' || result === 'check-red') return 'status-failed'
   return undefined
 }
@@ -165,6 +170,7 @@ export interface BlockedRow {
 }
 
 export interface RecentRow {
+  cleanedAt?: number | undefined
   label: TicketLabel
   result: RunOutcome
   start: number
@@ -219,7 +225,8 @@ function stuckSince(view: AutopilotView, ticket: string): number | undefined {
 
 /** Das Wort ohne Fehlstart: *Check rot*, wenn der letzte Lauf so endete (Q41), sonst *hängengeblieben*. */
 function stuckResult(view: AutopilotView, ticket: string): RunOutcome {
-  return view.runs.findLast((run) => run.ticket === ticket)?.result === 'check-red' ? 'check-red' : 'stuck'
+  const result = view.runs.findLast((run) => run.ticket === ticket)?.result
+  return result === 'question-open' || result === 'check-red' ? result : 'stuck'
 }
 
 /** Die Ursache eines Fehlstarts als Wort (Q78): bei `worktree-failed` der Grund von Git, sonst `startCause`. */
@@ -232,11 +239,11 @@ export function causeWord(failed: FailedStart): string | undefined {
 }
 
 function stuckRows(view: AutopilotView, tickets: readonly Ticket[]): StuckRow[] {
-  return view.stuck.map(({ ticket, worktree, failed }) => ({
+  return view.stuck.map(({ ticket, worktree, failed, syncProblem }) => ({
     label: ticketLabel(ticket, tickets),
     worktree,
     result: failed ? failedResult(failed.reason) : stuckResult(view, ticket),
-    cause: failed && causeWord(failed),
+    cause: syncProblem ? m().autopilot.syncProblem[syncProblem] : failed && causeWord(failed),
     affected: failed?.affected,
     at: failed?.at ?? stuckSince(view, ticket),
     output: failed?.output
@@ -338,6 +345,7 @@ export function ticketSections(
     .map((run) => ({
       label: ticketLabel(run.ticket, tickets, run.title),
       result: run.result,
+      ...(run.cleanedAt !== undefined && { cleanedAt: run.cleanedAt }),
       start: run.start,
       end: run.end ?? run.start
     }))

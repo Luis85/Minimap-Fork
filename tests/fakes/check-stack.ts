@@ -10,7 +10,6 @@
 import { vi } from 'vitest'
 import { createBrowserStudio, createSourceResolver } from '../../src/main/browser'
 import { createConnectionScopes } from '../../src/main/page/connection-scope'
-import type { AppData } from '../../src/main/ports/app-data'
 import { createCheckApprovals } from '../../src/main/studio/check-approvals'
 import { createDevVersions } from '../../src/main/studio/dev-versions'
 import { createToolGateway } from '../../src/main/studio/tool-gateway'
@@ -21,13 +20,6 @@ import { fakeBrowserHost, type FakeElement } from './browser-host'
 import { fakeCaptureStore } from './capture-store'
 import { fakeFileWatcher } from './file-watcher'
 import { fakePage } from './connection'
-
-const noAppData = {
-  read: () => undefined,
-  readChecked: () => undefined,
-  setKey() {},
-  update() {}
-} as unknown as AppData
 
 /** Eine Seite mit Textfeld, Kennwort, Auswahlliste (ein Name doppelt) und einem Element außerhalb des Viewports. */
 export const CHECK_FIELDS: readonly FakeElement[] = [
@@ -65,7 +57,7 @@ export async function checkStack(session: SessionId, env: AbsolutePath, options:
   const studio = createBrowserStudio({
     host,
     captureStore: fakeCaptureStore(),
-    appData: noAppData,
+    tabStore: { read: vi.fn(), save: vi.fn() },
     scopeOf: createConnectionScopes(vi.fn()).scopeOf,
     log: { error: vi.fn() },
     watcher: fakeFileWatcher(),

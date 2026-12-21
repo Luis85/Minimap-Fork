@@ -295,13 +295,31 @@ export const useWorkspaceLibraryStore = defineStore('workspaceLibrary', () => {
     })
   }
 
-  function remove(kind: EntryKind, id: string): Promise<Result> {
+  /**
+   * Verwirft die ungespeicherte Ansicht; ist sie offen, wechselt die Ansicht vorher zur
+   * Arbeitsanordnung. Auf der Platte steht dann noch der zuletzt geschriebene Entwurf, auch
+   * wenn das Schreiben des neuen ausstand; den löscht `discard-draft`.
+   */
+  async function discardDraft(id: string): Promise<Result> {
+    if (draft.value?.id !== id) return fail('not-found')
+    const onDisk = persistedDraftId
+    const result = onDisk ? await write({ kind: 'discard-draft', id: onDisk }) : ok
+    if (!result.ok && result.reason !== 'not-found') return result
+    draft.value = null
+    retryDraft = undefined
+    persistedDraftId = undefined
+    lastSent.delete(id)
+    return ok
+  }
+
+  function remove(kind: EntryKind | 'draft', id: string): Promise<Result> {
     return whileReady(async () => {
       if (kind === 'preset') nextPresetRead()
-      if (kind === 'view' && activeId.value === id) {
+      if (kind !== 'preset' && activeId.value === id) {
         const selected = await select(null)
         if (!selected.ok) return selected
       }
+      if (kind === 'draft') return discardDraft(id)
       const result = await write({ kind: kind === 'preset' ? 'delete-preset' : 'delete-view', id })
       if (result.ok) {
         if (kind === 'preset') presets.value = presets.value.filter((entry) => entry.id !== id)

@@ -6,7 +6,9 @@
  * als neuer Entwurf an den Abschnitt (`SettingsAutopilot.vue`); der schreibt nach der Frist.
  */
 import { useGeminiModels } from '../../composables/use-gemini-models'
-import { computed, shallowRef } from 'vue'
+import { usePullRequestsStore } from '../../stores/pull-requests'
+import { usePluginStates } from '../../composables/use-plugin-states'
+import { computed, shallowRef, onMounted } from 'vue'
 import { MAX_CONCURRENCY, type AutopilotScope } from '../../../../shared/autopilot/config'
 import type { AutopilotEntry } from '../../../../shared/autopilot/unattended-start'
 import {
@@ -48,6 +50,11 @@ const templates = useWorkflowTemplatesStore()
 const worktrees = useWorktreesStore()
 const sessions = useSessionsStore()
 const autopilot = useAutopilotStore()
+const prs = usePullRequestsStore()
+const { running } = usePluginStates()
+onMounted(() => {
+  if (running.value.has('pull-requests') && !prs.loading) void prs.load()
+})
 const t = useMessages()
 
 const set = (fields: Partial<AutopilotDraft>): void => emit('change', { ...props.draft, ...fields })
@@ -68,7 +75,7 @@ const waiting = computed(() => {
     worktrees: worktrees.worktrees,
     sessions: sessions.sessions ?? []
   }
-  return draftWaiting(props.draft, input, autopilot.view?.starting)
+  return draftWaiting(props.draft, input, autopilot.view?.starting, prs.items)
 })
 const trigger = computed(() => (board.config ? shownTrigger(props.draft.trigger, board.config) : ''))
 const concurrencies = Array.from({ length: MAX_CONCURRENCY }, (_, at) => at + 1)

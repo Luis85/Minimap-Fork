@@ -1,20 +1,20 @@
 /**
  * Der Austausch mit dem Studio im Haupt-Teil der Erweiterung (agent-driven-interactions/20): die eingefrorenen Stände,
- * die Zuordnung Prototyp → Session aus den App-Daten (N14), die aktuelle Bindung aus dem Gateway und die Anlage über
+ * die Zuordnung Prototyp → Session aus dem Studio-Profil (N14), die aktuelle Bindung aus dem Gateway und die Anlage über
  * Veröffentlichungsprüfung und Controller wie `create_interaction`. Frage und Optionen kommen aus dem Katalog.
  */
 import { randomBytes } from 'node:crypto'
 import { messages } from '../../../../shared/i18n/current'
 import { createStudioExchange } from '../../../interaction-frame'
 import type { AppFiles } from '../../../host'
-import type { AppData } from '../../../ports/app-data'
 import type { EnvironmentFiles } from '../../../ports/environment-files'
-import { createPrototype, createStudioAssignments, prototypeEntry } from '../../../studio'
+import type { StudioProfile } from '../../../ports/studio-profile'
+import { createPrototype, prototypeEntry } from '../../../studio'
 import type { composeInteractions, InteractionPorts } from './parts'
 
 interface ExchangeSources {
   ports: InteractionPorts
-  appData: AppData
+  studioProfile: Pick<StudioProfile, 'assignments'>
   appFiles: AppFiles
   files: Pick<EnvironmentFiles, 'readText' | 'makeFolder' | 'createExclusive' | 'remove'>
 }
@@ -23,7 +23,7 @@ interface ExchangeSources {
 const NO_SNAPSHOTS = { files: async () => ({ reason: 'missing' as const }) }
 
 export function studioExchangeOf(parts: ExchangeSources, core: ReturnType<typeof composeInteractions>) {
-  const assignments = createStudioAssignments(parts.appData)
+  const { assignments } = parts.studioProfile
   const create = core.publication ?? core.controller
   return createStudioExchange({
     now: Date.now,

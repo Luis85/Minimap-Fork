@@ -13,18 +13,22 @@ import { usePluginSlotsStore } from '../stores/plugin-slots'
 import { useViewStore } from '../stores/view'
 import { canvasRenderer } from './canvas'
 import { slotsByPlugin, type PageLoader, type RendererPartsOf } from './define'
+import { gitRenderer } from './git'
 import { inboxRenderer } from './inbox'
 import { interactionsRenderer } from './interactions'
 import { useAnswerPluginLeaving } from './leaving'
 import { systemMonitorRenderer } from './system-monitor'
+import { pullRequestsRenderer } from './pull-requests'
 import { worktreesRenderer } from './worktrees'
 
 export const rendererPlugins = [
+  gitRenderer,
   systemMonitorRenderer,
   inboxRenderer,
   canvasRenderer,
   worktreesRenderer,
-  interactionsRenderer
+  interactionsRenderer,
+  pullRequestsRenderer
 ] as const satisfies RendererPartsOf<CorePlugins>
 
 /** Je Seite der Kern-Erweiterungen ihr Name und ihr Lader; `MainPages.vue` macht daraus die Komponenten. */

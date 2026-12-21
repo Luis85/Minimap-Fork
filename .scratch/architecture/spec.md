@@ -13,6 +13,8 @@ Am 18. Dezember 2026 zogen die offenen Tickets, die klar zu einem Baustein gehö
 
 ## Spezifikationen
 
+- [Persistenz hinter fachlichen Ports](specs/persistenz.md) mit [Inventar](specs/persistenz-inventar.md).
+
 - [Architektur](specs/architektur.md) (früher `architektur`): Die Architektur ordnet den Code von Minimap in klare Grenzen, einen Vertrag zwischen Oberfläche und Hauptprozess, Ports mit Adaptern und Tests.
 - [Feinschliff: vom funktionierenden Stand zum fertigen Produkt](../quality/specs/feinschliff.md) (früher `feinschliff`): Der Feinschliff räumt Minimap vom funktionierenden Stand zum fertigen Produkt auf: Start, Kacheln, Fehler und Beenden fühlen sich in jedem Zustand fertig an.
 - [Nachlauf: was die Abschluss-Review des Feinschliffs fand](../quality/specs/nachlauf.md) (früher `nachlauf`): Der Nachlauf sammelt die kleinen Restbefunde der Abschluss-Review des Feinschliffs: kleine Fehler, Härtung und offene macOS-Fragen.
@@ -22,6 +24,7 @@ Am 18. Dezember 2026 zogen die offenen Tickets, die klar zu einem Baustein gehö
 - [E2E-Suite nach Jobs](../testing/specs/e2e-journeys.md): Die E2E-Suite wird von Einzelfällen auf Journeys nach Jobs umgebaut, mit Gerüst, Pilot, elf Jobs, Eigenschaften und Abschluss (testing/41–55).
 - [Kern und Client](specs/kern-und-client.md): Der Vertrag geht über jede Verbindung, nicht nur über ein Fenster; zuerst für den Erweiterungs-Host, der Kern bleibt im Hauptprozess (ADR 0024, entschieden am 15. Dezember 2026; Tickets 112 bis 118).
 - [12-Factor](specs/twelve-factor.md): Was die Twelve-Factor App für Minimap bedeutet; umgesetzt werden Konfiguration, Wegwerfbarkeit, Parität und Logs (Tickets 119 bis 122).
+- [Ereignisse je Erweiterung, Workflows und Git](specs/ereignisse-workflows-git.md): Kern-Erweiterungen erklären ihre Ereignisse selbst, Workflows starten auf Ereignisse und melden ihre Läufe, Git wird eine feste Kern-Erweiterung mit `git.*` (ADR 0033, entschieden am 19. Dezember 2026; Tickets 123 bis 133).
 
 Dazu:
 
