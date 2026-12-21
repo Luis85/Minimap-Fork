@@ -182,15 +182,14 @@ export const CODEX_PATHS: readonly CallPath[] = [
     systems: ['win32-x64'],
     entries: chatEntries
   },
-  { id: 'codex.probe', provider: 'codex', mode: 'run', input: 'stdin-text', entries: probeEntries },
+  { id: 'codex.probe', provider: 'codex', mode: 'run', entries: probeEntries },
   {
     id: 'codex.terminal',
     provider: 'codex',
     mode: 'terminal',
     input: 'argument',
-    inputAt: 'prompt',
-    // Mit der Umgebung des Systemterminals, ohne die Einstellungen des App Servers.
-    entries: [inherit('present'), flag('prompt', 'prompt', '--', 'call', absent, false)]
+    // Mit der Umgebung des Systemterminals, ohne die Einstellungen des App Servers; der Prompt nach `--`.
+    entries: [inherit('present'), { ...flag('prompt', 'prompt', '--', 'protocol', absent, false), takes: 'input' }]
   },
   // Das Konto bleibt bei der CLI: ganze Umgebung, kein eigenes Profil; die Anfragen gehen auf stdin.
   {

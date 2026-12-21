@@ -22,7 +22,7 @@ export const codexSystem = (platform: string) => platform + '-' + process.arch
 
 /** Der Aufruf einer Probe; sie hat keine Eingabe. */
 export const codexProbe = (values: CallRequest['values'], env?: Record<string, string>): Composed =>
-  composeCall('codex.probe', {}, { values, input: { kind: 'stdin-text', value: '' }, ...(env && { env }) })
+  composeCall('codex.probe', {}, { values, ...(env && { env }) })
 
 const helpCache = new Map<string, string>()
 

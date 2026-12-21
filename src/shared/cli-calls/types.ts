@@ -38,14 +38,15 @@ export interface CallEntry {
   /** Stabil je Weg; Schlüssel der Abweichungen in `cli-calls.json` (cli-aufrufe/08). */
   readonly id: string
   /**
-   * `config`: Codex `-c name=wert`, der Wert als JSON-Text; nie über `--help` geprüft. `rpc`: Parameter im Protokoll statt
-   * in der Befehlszeile (Codex `thread/start`, `turn/start`), nur lesend (Q7), in `CallPlan.rpc` gezeigt.
+   * `config`: Codex `-c name=wert`, der Wert als JSON-Text; nie über `--help` geprüft. `rpc`: Parameter im Protokoll
+   * statt in der Befehlszeile (Codex `thread/start`, `turn/start`), nur lesend (Q7), in `CallPlan.rpc`. `argument`: Wörter ohne Flag, etwa ein
+   * Unterbefehl (`agy usage --json`); sein Wert ist die Liste der Wörter, `name` nur die Bezeichnung.
    */
-  readonly kind: 'flag' | 'config' | 'settings-key' | 'env' | 'rpc'
+  readonly kind: 'flag' | 'config' | 'settings-key' | 'env' | 'rpc' | 'argument'
   readonly role: CallRole
   /**
    * Flag, Schlüssel in `--settings` oder Name der Variable; `*` bei der Allowlist, ihr Wert sind die Namen, `present`
-   * erbt die ganze Umgebung (`inheritedVariables` in `environment.ts`).
+   * erbt die ganze Umgebung (`launchEnvironment` in `environment.ts`).
    */
   readonly name: string
   readonly default: CallValue
@@ -58,25 +59,29 @@ export interface CallEntry {
   readonly gathers?: 'settings-key'
   /** Entfällt, solange ein anderer Eintrag diesen Wert hat (Regel der Zusammensetzung). */
   readonly dropWith?: { readonly entry: string; readonly value: string }
+  /** Flag und Wert in einem Argument (`--print=<prompt>`), nicht in zweien. */
+  readonly joined?: true
+  /** Der Wert kommt aus der fertigen Eingabe des Prompt-Moduls: ihr Text oder ihr Ausgabeschema (cli-aufrufe/05). */
+  readonly takes?: 'input' | 'schema'
+  /** Nur bei `protocol`: Minimap setzt den Wert je Aufruf (`--print-timeout`); einstellbar ist er nie. */
+  readonly perCall?: true
 }
 
 /**
- * Wie der Startdienst den Prozess startet (Spec „Zusammensetzung und Start“): über Pipes, einmal mit gesammelter
- * Ausgabe (`run`, Proben) oder als Befehl für die PTY (`terminal`).
+ * Wie der Startdienst den Prozess startet (Spec „Zusammensetzung und Start“): über Pipes, einmal ausgeführt mit
+ * gesammelter Ausgabe (`run`) oder als Befehl für die PTY (`terminal`).
  */
 type CallMode = 'pipe' | 'run' | 'terminal'
 
 export interface CallPath {
   /** `<anbieter>.<weg>` */
   readonly id: string
-  readonly provider: 'claude' | 'codex'
+  readonly provider: 'claude' | 'codex' | 'antigravity'
   readonly mode: CallMode
   /** Nur auf diesen Systemen (`<plattform>-<arch>`, etwa `win32-x64`); sonst `path-unsupported`. Fehlt: überall. */
   readonly systems?: readonly string[]
-  /** Bei der Eingabe `argument`: der Eintrag, dessen Wert sie ist; leer entfällt er, Zusatzargumente stehen davor. */
-  readonly inputAt?: string
-  /** Wohin und in welcher Art die Eingabe geht. */
-  readonly input: ComposedInput['kind']
+  /** Wohin und in welcher Art die Eingabe geht; ohne nimmt der Weg keine (Proben, Kontingent). */
+  readonly input?: ComposedInput['kind']
   /** In der Folge der Befehlszeile. */
   readonly entries: readonly CallEntry[]
 }
@@ -94,7 +99,8 @@ export interface PathOverrides {
 export interface PerCall {
   /** Werte der Einträge mit Rolle `call`. */
   readonly values: CallValues
-  readonly input: ComposedInput
+  /** Fehlt, wenn der Weg keine Eingabe nimmt oder dieser Aufruf keine hat (Terminal ohne Prompt). */
+  readonly input?: ComposedInput
   /** Werte der Protokollvariablen, die der Weg nennt; sie kommen zuletzt. */
   readonly env?: Readonly<Record<string, string>>
   /** Die Hilfe der installierten CLI: Zusatzargumente, die sie nicht nennt, ergeben `flag-unknown`. */

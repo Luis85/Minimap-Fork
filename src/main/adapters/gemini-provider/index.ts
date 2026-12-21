@@ -16,6 +16,7 @@ import { createGeminiDirectTerminal, listGeminiAgents } from './interactive'
 import { watchGeminiTranscripts } from './transcript'
 import { geminiTurns, type GeminiPrintRunner } from './turns'
 import type { PromptText } from '../../../shared/prompts/compose'
+import type { AgentCli, CliCalls } from '../../ports/agent-cli'
 
 interface GeminiProviderDeps extends GeminiCliDeps {
   print?: GeminiPrintRunner | undefined
@@ -23,6 +24,8 @@ interface GeminiProviderDeps extends GeminiCliDeps {
   environment?: (() => Readonly<Record<string, string>>) | undefined
   /** Die Texte des Katalogs in der Sprache der App für die Turns (cli-aufrufe/17). */
   promptText?: PromptText | undefined
+  /** Der Startdienst über dem Port von `agy` für die Turns (`createCliCalls`, cli-aufrufe/05). */
+  launch: (cli: AgentCli) => CliCalls
 }
 
 const EMPTY_DESKTOP_ARCHIVE: DesktopArchive = {
@@ -33,7 +36,7 @@ const EMPTY_DESKTOP_ARCHIVE: DesktopArchive = {
 export function geminiProvider(
   platform: Pick<HostPlatform, 'id' | 'shellVariables'>,
   watcher: FileWatcher,
-  deps: GeminiProviderDeps = {}
+  deps: GeminiProviderDeps
 ) {
   const cli = createGeminiCli(platform, deps)
   const home = deps.homeDir ?? homedir
@@ -44,7 +47,9 @@ export function geminiProvider(
     authStatus: () => cli.authStatus(),
     print: deps.print,
     environment: deps.environment,
-    promptText: deps.promptText
+    promptText: deps.promptText,
+    launch: deps.launch,
+    help: () => cli.help()
   })
 
   const loadSessions = () => listGeminiSessions(resolveDataDir(), () => cli.listConversationsRaw())

@@ -34,6 +34,11 @@ export const cliCalls: Messages['cliCalls'] = {
     'mcp-port': 'MCP endpoint port',
     'agent-token': 'Agent API token',
     'agent-door': 'Agent API door',
+    'json-schema': 'Output schema',
+    mode: 'Mode',
+    'print-timeout': 'Time limit',
+    prompt: 'Prompt',
+    command: 'Command',
     // Codex (cli-aufrufe/04)
     'app-server': 'App server',
     listen: 'Connection',
@@ -63,7 +68,6 @@ export const cliCalls: Messages['cliCalls'] = {
     'generate-json-schema': 'Protocol schema',
     'schema-out': 'Output folder',
     version: 'Version',
-    help: 'Help',
-    prompt: 'Prompt'
+    help: 'Help'
   }
 }
