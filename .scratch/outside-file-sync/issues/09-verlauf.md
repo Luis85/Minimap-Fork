@@ -1,5 +1,5 @@
 ---
-stage: build
+stage: verify
 ---
 
 # 09: Übersicht, Herkunft und Verlauf verbinden
@@ -16,9 +16,9 @@ stage: build
 
 ## Abnahmekriterien
 
-- [ ] Übersicht zeigt laufende Importe und offene Konflikte. Verlauf zeigt Quelle, Ziel, Zeitpunkt, Anzahl, Größe, Status und Ergebnis auch nach Neustart.
-- [ ] Erneuter Import öffnet die Vorschau mit der bisherigen Zuordnung. Explorer-Symbol und Kontextmenü zeigen Herkunft und Status als Wort.
-- [ ] Fehler und Konflikte erhalten einen ruhigen Hinweis am Modul. Beide Sprachen und leere Ansichten sind geprüft. Spätere Aktionen erscheinen erst mit ihrer Funktion.
+- [x] Übersicht zeigt laufende Importe und offene Konflikte. Verlauf zeigt Quelle, Ziel, Zeitpunkt, Anzahl, Größe, Status und Ergebnis auch nach Neustart.
+- [x] Erneuter Import öffnet die Vorschau mit der bisherigen Zuordnung. Explorer-Symbol und Kontextmenü zeigen Herkunft und Status als Wort.
+- [x] Fehler und Konflikte erhalten einen ruhigen Hinweis am Modul. Beide Sprachen und leere Ansichten sind geprüft. Spätere Aktionen erscheinen erst mit ihrer Funktion.
 
 ## Comments
 
@@ -31,3 +31,5 @@ src/main/outside-file-sync/index.ts(158,5): error TS2322: Type '{ readonly reaso
 src/renderer/src/frame/ribbon-entries.ts(115,5): error TS2322: Type '{ text: string; tone: "needs-you"; } | undefined' is not assignable to type 'AreaCount | undefined'.
   Property 'spoken' is missing in type '{ text: string; tone: "needs-you"; }' but required in type 'AreaCount'.
 ```
+
+21.12.2026 · Geprüft auf Windows x64 bis ea52b59e5. `npm run check` und `npm run quality:change -- --base 30fb9f4c4` bestanden. Im Review bitte prüfen: Über das Kontextmenü einer importierten Datei die Herkunft öffnen.
