@@ -461,7 +461,7 @@ Das Overlay für die ganze App, geöffnet mit Mod+K oder der Lupe in der Titelze
 _Avoid_: Befehlspalette, Command Palette, Quick Open (in der Oberfläche), Dateisuche für das Ganze
 
 **Studio** (_English_: Studio):
-Eine eigene Ansicht im Hauptbereich einer Umgebung mit Tableiste, in der Prototypen in einem eingebetteten Browser laufen; dort markiert der Nutzer Stellen, schreibt Rückmeldungen und übergibt sie als Auftrag an die Session des Prototyps, die in der rechten Seitenleiste steht. Die Gastseiten der Chat-Vorschau gehören zum Kern. Plan in `.scratch/design-studio/spec.md`.
+Eine eigene Ansicht im Hauptbereich einer Umgebung mit Tableiste, in der Prototypen in einem eingebetteten Browser laufen; dort markiert der Nutzer Stellen, schreibt Rückmeldungen und übergibt sie als Auftrag an die Session des Prototyps, die in der rechten Seitenleiste steht. Das Studio ist die Kern-Erweiterung `design-studio`, an nach der Vorgabe und abschaltbar; seine Seite und sein Ribbon-Bereich heißen `studio` und stehen in ihren Daten. Die Gastseiten der Chat-Vorschau gehören zum Kern. Plan in `.scratch/design-studio/spec.md`.
 _Avoid_: Design Studio (in der Oberfläche), Browser (allein), Workspace
 
 **Prototyp** (_English_: Prototype):
@@ -578,7 +578,7 @@ _Avoid_: Plugin (in der Oberfläche, wegen der Plugins von Claude Code), Add-on,
 _English_: Extension. _Not_: Plugin, Add-on
 
 **Kern-Erweiterung**:
-Eine eingebaute Erweiterung, die mit Minimap kommt und in der festen Liste des Kerns steht, etwa die Inbox. Im Code `Plugin` aus `definePlugin` (nur Kern; Nutzer-Erweiterungen entstehen mit `manifestToPlugin`); ihr Haupt-Teil läuft im Hauptprozess, nutzt die API v1 wie Nutzer-Erweiterungen und dazu intern `core` (`@internal`, eine benannte Ausnahme von Q8 mit Erlaubnisliste, `tests/lint/core-glieder.test.ts`) und startet beim ersten Gebrauch; ihr Renderer-Teil hat keine Fabriken mehr, ein Befehl nennt mit `opens`, was er öffnet (erweiterungen/19). Optionale Kern-Erweiterungen lassen sich in den Einstellungen abschalten; Sessions, Terminal, Explorer, Board, Rahmen und Einrichtung gehören zum Kern selbst und sind keine.
+Eine eingebaute Erweiterung, die mit Minimap kommt und in der festen Liste des Kerns steht, etwa die Inbox oder das Design-Studio (`design-studio`). Im Code `Plugin` aus `definePlugin` (nur Kern; Nutzer-Erweiterungen entstehen mit `manifestToPlugin`); ihr Haupt-Teil läuft im Hauptprozess, nutzt die API v1 wie Nutzer-Erweiterungen und dazu intern `core` (`@internal`, eine benannte Ausnahme von Q8 mit Erlaubnisliste, `tests/lint/core-glieder.test.ts`) und startet beim ersten Gebrauch; ihr Renderer-Teil hat keine Fabriken mehr, ein Befehl nennt mit `opens`, was er öffnet (erweiterungen/19). Optionale Kern-Erweiterungen lassen sich in den Einstellungen abschalten; Sessions, Terminal, Explorer, Board, Rahmen und Einrichtung gehören zum Kern selbst und sind keine.
 _Avoid_: Core-Plugin, eingebautes Plugin
 _English_: Core extension
 
