@@ -52,6 +52,7 @@ export const pullRequests = {
   replyLocal: 'Lokal antworten',
   scope:
     'Bereite den genannten Schritt für diesen PR vor. Beschränke die Arbeit auf die ausgewählten Tickets. Zeige den Plan zuerst. Keine Veröffentlichung, Übergabe oder Git-Integration ohne meine ausdrückliche Bestätigung.',
+  resume: 'Weiterarbeiten',
   sessionStep: 'Nächster Schritt',
   account: 'GitHub-Konto',
   externalMerge: 'Externen Merge bestätigen',

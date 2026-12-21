@@ -54,6 +54,7 @@ export const pullRequests: PullRequestsMessages = {
   replyLocal: 'Reply locally',
   scope:
     'Prepare the following step for this PR. Limit work to the selected tickets. Show the plan first. Do not publish, hand off or integrate Git changes without my explicit confirmation.',
+  resume: 'Continue working',
   sessionStep: 'Next step',
   account: 'GitHub account',
   externalMerge: 'Confirm external merge',

@@ -86,6 +86,9 @@ function localChange(p: PullRequest, action: PrAction): PrReason | undefined {
     p.favorite = !p.favorite
     return
   }
+  return reviewNote(p, action)
+}
+function reviewNote(p: PullRequest, action: PrAction): PrReason | undefined {
   if (action.kind === 'note') {
     if (!action.text.trim()) return 'invalid'
     p.notes.push({
@@ -279,6 +282,12 @@ export function createPullRequests(parts: PrParts) {
     return saveRecord(w, p)
   }
   async function update(w: Workspace, action: PrAction): Promise<PrReason | undefined> {
+    if (action.kind === 'favorite-order') {
+      const sorted = reorder(w.view.favoriteOrder ?? [], action.ids)
+      if (!sorted) return 'invalid'
+      w.state.favoriteOrder = sorted
+      return
+    }
     if (action.kind === 'rank') return priority(w, action.ids)
     if (action.kind === 'sync') {
       const result = await remote.sync(w.root)
@@ -293,6 +302,10 @@ export function createPullRequests(parts: PrParts) {
     if (w.catalog.conflicts.has(p.id)) return 'conflict'
     const failure = await apply(w, p, action)
     if (failure) return failure
+    if (action.kind === 'favorite')
+      w.state.favoriteOrder = p.favorite
+        ? [...(w.view.favoriteOrder ?? []), p.id]
+        : (w.view.favoriteOrder ?? []).filter((id) => id !== p.id)
     remember(w.state, p)
   }
 

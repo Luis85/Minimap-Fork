@@ -9,6 +9,7 @@ const localSchema = v.object({
   syncedAt: v.nullable(v.number()),
   login: v.nullable(v.string()),
   order: v.array(v.string()),
+  favoriteOrder: v.optional(v.array(v.string()), []),
   remote: v.array(pullRequestSchema),
   personal: v.record(
     v.string(),
@@ -36,6 +37,7 @@ export function loadState(data: AppData, project: string): ProjectState | undefi
       pending: {},
       integrated: [],
       order: [],
+      favoriteOrder: [],
       remote: [],
       personal: {},
       syncedAt: null,
@@ -106,6 +108,8 @@ export function joinIdentity(state: ProjectState, p: PullRequest) {
     p.sessions = [...new Set([...(p.sessions ?? []), ...saved.sessions])]
     delete state.personal[linked.id]
   }
+  if (state.favoriteOrder.includes(linked.id))
+    state.favoriteOrder = state.favoriteOrder.filter((id) => id !== p.id).map((id) => (id === linked.id ? p.id : id))
   if (state.order.includes(linked.id)) {
     state.order = state.order.filter((id) => id !== p.id).map((id) => (id === linked.id ? p.id : id))
   }
@@ -146,5 +150,8 @@ export function snapshot(state: ProjectState, items: PullRequest[], invalid: num
   const rank = new Map(state.order.map((id, i) => [id, i]))
   const position = (p: PullRequest) => (p.closed || p.merged ? Infinity : (rank.get(p.id) ?? rank.size))
   items.sort((a, b) => position(a) - position(b))
-  return { items, revision, invalid, syncedAt: state.syncedAt, login: state.login }
+  const favorites = new Set(items.filter((p) => p.favorite).map((p) => p.id))
+  const favoriteOrder = state.favoriteOrder.filter((id) => favorites.delete(id))
+  favoriteOrder.push(...favorites)
+  return { items, favoriteOrder, revision, invalid, syncedAt: state.syncedAt, login: state.login }
 }

@@ -75,6 +75,7 @@ export const pullRequestSchema = v.object({
 export type PullRequest = v.InferOutput<typeof pullRequestSchema>
 export const prSnapshotSchema = v.object({
   items: v.array(pullRequestSchema),
+  favoriteOrder: v.exactOptional(v.array(v.string())),
   revision: v.number(),
   syncedAt: v.nullable(v.number()),
   invalid: v.number(),
@@ -113,6 +114,7 @@ export type PrCreate = v.InferOutput<typeof prCreateSchema>
 export const prActionSchema = v.union([
   v.object({ kind: v.literal('dependencies'), id: short, request: prDependencySchema }),
   v.object({ kind: v.literal('remote'), id: short, request: prRemoteSchema }),
+  v.object({ kind: v.literal('favorite-order'), ids: v.pipe(v.array(short), v.maxLength(50000)) }),
   v.object({ kind: v.literal('rank'), ids: v.pipe(v.array(short), v.maxLength(50000)) }),
   v.object({ kind: v.literal('favorite'), id: short }),
   v.object({ kind: v.literal('link-session'), id: short, session: short }),

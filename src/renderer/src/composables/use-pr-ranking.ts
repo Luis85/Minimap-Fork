@@ -5,13 +5,13 @@ import { usePullRequestsStore } from '../stores/pull-requests'
 
 const dragType = 'application/x-minimap-pr-rank'
 
-export function usePrRanking(rows: () => PullRequest[]) {
+export function usePrRanking(rows: () => PullRequest[], favorites = false) {
   const store = usePullRequestsStore()
   const editing = ref<string>()
   const moving = ref<string>()
   const marker = ref<{ id: string; after: boolean }>()
   const changed = ref<string>()
-  const peers = (pr: PullRequest) => priorityGroup(rows(), pr, store.grouped)
+  const peers = (pr: PullRequest) => (favorites ? rows().map((p) => p.id) : priorityGroup(rows(), pr, store.grouped))
 
   function finish() {
     moving.value = undefined
@@ -25,10 +25,10 @@ export function usePrRanking(rows: () => PullRequest[]) {
 
   async function move(pr: PullRequest, to: number) {
     const ids = shift(peers(pr), pr.id, to)
-    if (!ids || !(await store.change({ kind: 'rank', ids }))) return
+    if (!ids || !(await store.change({ kind: favorites ? 'favorite-order' : 'rank', ids }))) return
     changed.value = pr.id
     await nextTick()
-    const handle = document.getElementById('pr-rank-' + pr.id)
+    const handle = document.getElementById((favorites ? 'favorite-rank-' : 'pr-rank-') + pr.id)
     handle?.focus({ preventScroll: true })
     handle?.scrollIntoView?.({ block: 'nearest' })
   }

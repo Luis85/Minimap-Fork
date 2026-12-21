@@ -7,11 +7,14 @@ const props = defineProps<{ checks: PrCheck[] }>()
 const messages = useMessages()
 const words = computed(() => messages.value.prChecks)
 const required = computed(() => props.checks.filter((row) => row.required))
+const result = computed(() =>
+  !required.value.length ? words.value.none : passed(required.value) ? words.value.ready : words.value.pending
+)
 </script>
 <template>
   <section v-if="checks.length" class="pr-checks">
     <h3>{{ words.title }}</h3>
-    <p role="status">{{ !required.length ? words.none : passed(required) ? words.ready : words.pending }}</p>
+    <p role="status">{{ result }}</p>
     <ul>
       <li v-for="(row, index) in checks" :key="index">
         <div>

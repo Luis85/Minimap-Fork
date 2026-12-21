@@ -3,13 +3,41 @@ import { computed, onMounted } from 'vue'
 import { useMessages } from '../../composables/use-i18n'
 import { useSidebarActions } from '../../composables/use-sidebar-actions'
 import { usePullRequestsStore } from '../../stores/pull-requests'
+import { usePrRanking } from '../../composables/use-pr-ranking'
+import { usePrDraftsStore } from '../../stores/pr-drafts'
+import type { PullRequest } from '../../../../shared/pull-requests'
+import AppIcon from '../ui/AppIcon.vue'
 import { nameOf } from '../../pull-requests/list'
 
 const t = useMessages()
 const m = computed(() => t.value.pullRequests)
 const actions = useSidebarActions()
 const store = usePullRequestsStore()
-const favorites = computed(() => store.items.filter((pr) => pr.favorite))
+const drafts = usePrDraftsStore()
+const favorites = computed(() => {
+  const saved = new Map(store.items.filter((pr) => pr.favorite).map((pr) => [pr.id, pr]))
+  const ids = store.snapshot?.favoriteOrder ?? [...saved.keys()]
+  return ids.flatMap((id) => saved.get(id) ?? [])
+})
+const { start, over, drop, finish, step, marker } = usePrRanking(() => favorites.value, true)
+function stateOf(pr: PullRequest) {
+  if (pr.merged) return m.value.merged
+  if (pr.closed) return m.value.closed
+  return pr.stage ? m.value.stages[pr.stage] : m.value.unknown
+}
+function ready(pr: PullRequest) {
+  return pr.contextId && pr.worktree && !pr.closed
+}
+function lineAt(pr: PullRequest) {
+  const here = marker.value
+  if (here?.id !== pr.id) return
+  return here.after ? 'after' : 'before'
+}
+function resume(pr: PullRequest) {
+  if (!pr.contextId) return
+  drafts.selected.set(pr.contextId, pr.id)
+  void actions.openWorkContext(pr.contextId)
+}
 onMounted(() => {
   if (!store.snapshot && !store.loading) void store.load()
 })
@@ -25,20 +53,60 @@ async function show(id?: string) {
     <details open>
       <summary>{{ m.filters.favorites }} · {{ favorites.length }}</summary>
       <p v-if="!favorites.length">{{ store.loading ? m.loading : m.emptyFavorites }}</p>
-      <button
+      <div
         v-for="pr in favorites"
         :key="pr.id"
-        class="entry"
-        :aria-current="store.id === pr.id ? 'page' : undefined"
-        @click="show(pr.id)"
+        class="favorite"
+        :class="lineAt(pr)"
+        @dragover="over($event, pr)"
+        @drop="drop($event, pr)"
       >
-        {{ nameOf(pr)
-        }}<small>{{ pr.merged ? m.merged : pr.closed ? m.closed : pr.stage ? m.stages[pr.stage] : m.unknown }}</small>
-      </button>
+        <button
+          v-if="favorites.length > 1"
+          :id="'favorite-rank-' + pr.id"
+          class="button quiet"
+          draggable="true"
+          :title="m.grip"
+          :aria-label="m.grip + ' · ' + pr.title"
+          @dragstart="start($event, pr)"
+          @dragend="finish"
+          @keydown.alt.up.prevent="step(pr, -1)"
+          @keydown.alt.down.prevent="step(pr, 1)"
+        >
+          <AppIcon name="grip" />
+        </button>
+        <button class="entry" :aria-current="store.id === pr.id ? 'page' : undefined" @click="show(pr.id)">
+          {{ nameOf(pr) }}<small>{{ stateOf(pr) }}</small>
+        </button>
+        <button
+          v-if="ready(pr)"
+          class="button quiet"
+          :title="m.resume"
+          :aria-label="m.resume + ' · ' + pr.title"
+          @click="resume(pr)"
+        >
+          <AppIcon name="play" />
+        </button>
+      </div>
     </details>
   </section>
 </template>
 <style scoped>
+.favorite {
+  display: flex;
+  align-items: center;
+  border-block: 1px solid transparent;
+}
+.favorite button {
+  min-width: 0;
+  padding: 4px;
+}
+.before {
+  border-top-color: var(--accent);
+}
+.after {
+  border-bottom-color: var(--accent);
+}
 .pr-sidebar {
   padding: 10px;
   overflow: auto;
