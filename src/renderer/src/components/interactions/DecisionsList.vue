@@ -8,7 +8,6 @@
  * Liste zeigt sie aus dem gespeicherten Stand, ohne einen Gast zu öffnen.
  */
 import { computed } from 'vue'
-import type { SessionId } from '../../../../shared/brands'
 import type { FrameItem } from '../../../../shared/interactions/frame'
 import { useMessages } from '../../composables/use-i18n'
 import { useSidebarActions } from '../../composables/use-sidebar-actions'
@@ -25,8 +24,7 @@ import { useInteractionsStore } from '../../stores/interactions'
 import { useInteractionPinsStore } from '../../stores/interaction-pins'
 import { useSessionsStore } from '../../stores/sessions'
 import AppIcon from '../ui/AppIcon.vue'
-import InteractionStatus from './InteractionStatus.vue'
-import PinnedToolWord from './PinnedToolWord.vue'
+import DecisionsEntry from './DecisionsEntry.vue'
 
 /** `current`: die gezeigte Frage; fehlt, wenn die Komponenten offen sind. */
 defineProps<{ current?: string | undefined }>()
@@ -47,8 +45,6 @@ const sections = computed(() =>
   decisionSections(store.items, store.filters, { now: Date.now(), nameOf, pinned: pins.pinned })
 )
 const choices = computed(() => sessionChoices(store.items, nameOf))
-/** Der Name einer Frage in der Liste: Titel, sonst Fragetext, sonst „Frage“. */
-const titleOfItem = (item: FrameItem): string => t.value.interactions.questionName(item.title, item.question.text)
 
 /** Der Sessionfilter als Wert des Feldes: leer für alle. */
 const sessionFilter = computed({
@@ -59,13 +55,6 @@ const sessionFilter = computed({
     store.filters = chosen === undefined ? rest : { ...rest, session: chosen }
   }
 })
-
-function openSession(item: FrameItem): void {
-  const session = sessionOf(item)
-  if (session) actions.open(session)
-}
-
-const knownSession = (id: SessionId): boolean => sessions.sessions?.some((row) => row.id === id) ?? false
 </script>
 
 <template>
@@ -100,34 +89,13 @@ const knownSession = (id: SessionId): boolean => sessions.sessions?.some((row) =
         <h2 class="section-title">{{ t.interactions.section[section.id] }}</h2>
         <ul>
           <li v-for="item in section.items" :key="item.interactionId" class="entry">
-            <button
-              type="button"
-              class="button quiet question"
-              :aria-current="item.interactionId === current ? 'true' : undefined"
-              :data-interaction="item.interactionId"
-              @click="store.choose(item.interactionId)"
-            >
-              <span class="question-title">{{ titleOfItem(item) }}</span>
-              <span class="question-facts">
-                <span v-if="item.purpose" class="question-purpose">{{ t.interactions.purpose[item.purpose] }} · </span>
-                <InteractionStatus :item="item" class="question-state" />
-                <PinnedToolWord :item="item" />
-                <span v-if="item.pendingDelivery" class="question-delivery" data-test="delivery-pending">
-                  · {{ t.interactions.deliveryPending }}</span
-                >
-              </span>
-            </button>
-            <button
-              v-if="knownSession(item.sessionId)"
-              type="button"
-              class="button quiet small session-link"
-              :aria-label="t.interactions.toSession(nameOf(item))"
-              data-test="decision-session-link"
-              @click="openSession(item)"
-            >
-              {{ nameOf(item) }}
-            </button>
-            <span v-else class="session-name">{{ nameOf(item) }}</span>
+            <DecisionsEntry
+              :item="item"
+              :current="item.interactionId === current"
+              :session="sessionOf(item)"
+              :name="nameOf(item)"
+              @open="actions.open"
+            />
           </li>
         </ul>
       </section>
@@ -200,43 +168,6 @@ ul {
   display: flex;
   flex-direction: column;
   min-width: 0;
-}
-
-.question {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 2px;
-  min-width: 0;
-  text-align: start;
-}
-
-.question[aria-current='true'] {
-  background: var(--selected);
-}
-
-.question-title {
-  max-width: 100%;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.question-facts {
-  font-size: var(--text-s);
-  color: var(--muted);
-}
-
-.question-state {
-  color: var(--status-color, var(--muted));
-}
-
-.session-link,
-.session-name {
-  align-self: flex-start;
-  margin-inline-start: 8px;
-  font-size: var(--text-s);
-  color: var(--muted);
 }
 
 .no-matches {
