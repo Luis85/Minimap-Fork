@@ -86,14 +86,25 @@ export interface CallPath {
   readonly entries: readonly CallEntry[]
 }
 
-/** Abweichungen eines Wegs (bis cli-aufrufe/08 nur aus der Einstellung `claudeSafeMode`). */
+/** Eine Zusatzvariable des Nutzers; `secret`: in Vorschau und Protokoll gekürzt (Q14). */
+export interface ExtraVariable {
+  readonly name: string
+  readonly value: string
+  readonly secret?: true
+}
+
+/** Abweichungen eines Wegs aus `userData/cli-calls.json` (cli-aufrufe/08, `paths.<weg>`). */
 export interface PathOverrides {
+  /** Nur Richtlinieneinträge: geändert oder entfernt (`absent`). */
   readonly entries?: CallValues
   /** Zusatzargumente als Liste, nie Shell-Text; nach den Einträgen. */
   readonly extra?: readonly string[]
   /** Zusatzvariablen, Name und Wert, vor den Protokollvariablen. */
-  readonly env?: readonly { readonly name: string; readonly value: string }[]
+  readonly env?: readonly ExtraVariable[]
 }
+
+/** Die gespeicherten Abweichungen eines Wegs, wie der Startdienst sie je Start fragt. */
+export type StoredOverrides = (pathId: string) => PathOverrides
 
 /** Was je Aufruf dazukommt. */
 export interface PerCall {

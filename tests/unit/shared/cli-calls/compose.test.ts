@@ -3,7 +3,7 @@
  * Claude-Chat und Prüfung vergleicht die Aufzeichnung (`tests/unit/main/cli-calls/claude-recording.test.ts`).
  */
 import { expect, it } from 'vitest'
-import { composeCall, requiredFlags } from '@src/shared/cli-calls/compose'
+import { composeCall, entryProblem, extraProblems, requiredFlags, variableProblem } from '@src/shared/cli-calls/compose'
 import type { CallValues } from '@src/shared/cli-calls/types'
 
 const input = { kind: 'stream-json', value: '{"type":"user"}\n' } as const
@@ -115,4 +115,37 @@ it('setzt Zusatzvariablen vor die Protokollvariablen, die zuletzt gewinnen', () 
 
 it('wirft nie, auch nicht bei einer unbekannten Abweichung; die wirkt nicht', () => {
   expect(plan({ entries: { verschwunden: 'present' } })).toMatchObject({ path: 'claude.chat' })
+})
+
+it('prüft Abweichungen beim Speichern mit denselben Regeln wie der Start (cli-aufrufe/08)', () => {
+  expect(entryProblem('claude.chat', 'safe-mode', 'present')).toBeUndefined()
+  expect(entryProblem('claude.chat', 'mcp-config', 'absent')).toBe('flag-locked')
+  expect(entryProblem('claude.chat', 'print', 'absent')).toBe('flag-locked')
+  expect(entryProblem('claude.chat', 'verschwunden', 'present')).toBe('unknown')
+  expect(entryProblem('claude.chat', 'setting-sources', 'present')).toBe('value-invalid')
+  expect(entryProblem('claude.chat', 'auto-memory', { value: 'nein' })).toBe('value-invalid')
+  expect(entryProblem('claude.chat', 'auto-memory', { value: 'true' })).toBeUndefined()
+  expect(entryProblem('claude.chat', 'setting-sources', { value: 'user\0' })).toBe('value-invalid')
+  expect(extraProblems('claude.chat', ['--add-dir', '../docs', '--tools', 'Bash'])).toEqual([
+    undefined,
+    undefined,
+    'flag-locked',
+    undefined
+  ])
+  expect(extraProblems('codex.chat', ['-c', 'features.web_search=true'])).toEqual([undefined, undefined])
+})
+
+it.each([
+  ['MINIMAP_AGENT_TOKEN', 'flag-locked'],
+  ['CODEX_HOME', 'flag-locked'],
+  ['codex_home', 'flag-locked'],
+  ['ACCESS_TOKEN', 'flag-locked'],
+  ['MINIMAP_ANYTHING', 'flag-locked'],
+  ['HTTPS_PROXY', undefined],
+  ['1X', 'value-invalid']
+] as const)('Zusatzvariable %s: %s, auf jedem Weg (cli-aufrufe/08)', (name, reason) => {
+  expect(variableProblem({ name, value: 'x' })).toBe(reason)
+  expect(plan({ env: [{ name, value: 'x' }] })).toEqual(
+    reason ? { reason } : expect.objectContaining({ path: 'claude.chat' })
+  )
 })

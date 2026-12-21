@@ -1,0 +1,107 @@
+/**
+ * Die Vorschau eines Aufrufs (cli-aufrufe/08, ADR 0045): dieselbe Zusammensetzung wie der Start (`composeCall`), mit
+ * zwei Ausnahmen von „gezeigt = gestartet“: Werte je Aufruf stehen als Platzhalter `<kennung>` (die Eingabe als
+ * `<prompt>`), und geheime Werte (Tokens, als geheim markierte Zusatzvariablen) stehen gekürzt. Ohne Beispiel steht
+ * jeder Eintrag je Aufruf mit Platzhalter da; mit einem Beispiel (`sample`) nur die, die dieser Aufruf setzt, in seiner
+ * Form, so dass Einsetzen der Werte den gestarteten Aufruf ergibt.
+ */
+import type { Refused } from '../file-problem'
+import { cliCallPath } from './catalog'
+import { composeCall } from './compose'
+import type { CallEntry, CallPath, CallValue, CallValues, CliCallReason, PathOverrides, PerCall } from './types'
+
+export interface PreviewVariable {
+  readonly name: string
+  readonly value: string
+  /** Gekürzt gezeigt. */
+  readonly secret: boolean
+  /** Setzt Minimap selbst; keine Zusatzvariable darf sie setzen. */
+  readonly fixed: boolean
+}
+
+export interface CallPreview {
+  readonly path: string
+  readonly args: readonly string[]
+  /** Zusatzvariablen des Nutzers, dann Minimaps eigene. */
+  readonly env: readonly PreviewVariable[]
+  /** Was der Prozess von der Umgebung erbt: alles oder nur diese Namen (Allowlist). */
+  readonly inherits: 'all' | 'none' | readonly string[]
+  /** `<prompt>`, wenn die Eingabe auf stdin geht; sonst leer. */
+  readonly stdin: string
+  readonly rpc?: Readonly<Record<string, string>>
+}
+
+/** Ein Platzhalter für den Wert je Aufruf mit dieser Kennung. */
+export const placeholder = (id: string) => '<' + id + '>'
+
+/** Ein geheimer Wert, gekürzt: lange zeigen ihren Anfang, kurze nichts. */
+export const shortSecret = (value: string) => (value.length >= 16 ? value.slice(0, 4) + '…' : '…')
+
+/** In `--settings`, `-c` und RPC steht der Wert als JSON-Text; dort ist der Platzhalter ein JSON-Text. */
+const asJson = (entry: CallEntry) => entry.kind === 'settings-key' || entry.kind === 'config' || entry.kind === 'rpc'
+
+function masked(entry: CallEntry, value: CallValue): CallValue {
+  if (value === 'present' || value === 'absent') return value
+  const shown = asJson(entry) ? JSON.stringify(placeholder(entry.id)) : placeholder(entry.id)
+  return { value: typeof value.value === 'string' ? shown : [shown] }
+}
+
+const settable = (entry: CallEntry) =>
+  entry.kind !== 'env' && !entry.takes && (entry.role === 'call' || (entry.role === 'protocol' && entry.perCall))
+
+/** Die Werte je Aufruf als Platzhalter: aus dem Beispiel in seiner Form, ohne Beispiel jeder Eintrag als Wert. */
+function placeholderValues(path: CallPath, sample: CallValues | undefined): CallValues {
+  const values: Record<string, CallValue> = {}
+  for (const entry of path.entries.filter(settable)) {
+    const value = sample ? sample[entry.id] : { value: '' }
+    if (value !== undefined) values[entry.id] = masked(entry, value)
+  }
+  return values
+}
+
+function inherits(path: CallPath): CallPreview['inherits'] {
+  const inherit = path.entries.find((entry) => entry.kind === 'env' && entry.name === '*')?.default
+  if (inherit === 'present') return 'all'
+  return typeof inherit === 'object' ? [inherit.value].flat() : 'none'
+}
+
+function variables(path: CallPath, overrides: PathOverrides, sample: PerCall['env']): PreviewVariable[] {
+  const own = path.entries.filter((entry) => entry.kind === 'env' && entry.name !== '*')
+  const extra = (overrides.env ?? []).map(({ name, value, secret }) => ({
+    name,
+    value: secret ? shortSecret(value) : value,
+    secret: !!secret,
+    fixed: false
+  }))
+  const fixed = own.flatMap((entry) => {
+    const value = sample ? sample[entry.name] : placeholder(entry.id)
+    if (value === undefined) return []
+    return [{ name: entry.name, value: entry.secret ? shortSecret(value) : value, secret: !!entry.secret, fixed: true }]
+  })
+  return [...extra, ...fixed]
+}
+
+/**
+ * Die Vorschau eines Wegs mit den Abweichungen `overrides`; `sample`: ein Aufruf, dessen Werte als Platzhalter
+ * erscheinen. Ohne Hilfe der CLI: `flag-unknown` gibt es erst beim Start.
+ */
+export function previewCall(
+  pathId: string,
+  overrides: PathOverrides,
+  sample?: PerCall
+): CallPreview | Refused<CliCallReason> {
+  const path = cliCallPath(pathId)
+  if (!path) return { reason: 'path-unsupported' }
+  const input = path.input && { kind: path.input, value: placeholder('prompt'), schema: placeholder('schema') }
+  const values = placeholderValues(path, sample?.values)
+  const plan = composeCall(pathId, overrides, { values, ...(input && { input }), system: path.systems?.[0] })
+  if ('reason' in plan) return plan
+  return {
+    path: pathId,
+    args: plan.args,
+    env: variables(path, overrides, sample?.env),
+    inherits: inherits(path),
+    stdin: plan.stdin,
+    ...(plan.rpc && { rpc: plan.rpc })
+  }
+}

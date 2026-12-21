@@ -2,8 +2,8 @@
  * Die Datei `userData/cli-calls.json` (cli-aufrufe/07, ADR 0045), rein: lesen, je Anbieter einen gewählten Pfad setzen
  * und entfernen, und wann die Version eines gewählten Programms passt.
  *
- * Form: `{ programs: { claude?, codex?, antigravity? } }`, `version` setzt der Port; die Abweichungen je Weg (`paths`)
- * kommen mit cli-aufrufe/08 dazu. Jeder Pfad wird für sich gelesen (Valibot); ein ungültiger fällt weg, der Anbieter
+ * Form: `{ programs: { claude?, codex?, antigravity? }, paths }`, `version` setzt der Port; die Abweichungen je Weg
+ * (`paths`, cli-aufrufe/08) liest und schreibt `stored.ts`. Jeder Pfad wird für sich gelesen (Valibot); ein ungültiger fällt weg, der Anbieter
  * sucht dann automatisch, die übrigen wirken. Geschrieben wird nur der eine Schlüssel, der Rest der Datei bleibt.
  */
 import * as v from 'valibot'

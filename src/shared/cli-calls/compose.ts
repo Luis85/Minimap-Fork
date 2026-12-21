@@ -5,7 +5,7 @@
  * Zusatzvariable sie verdeckt. Ergebnis `CallPlan` oder ein Grund, nie eine Ausnahme.
  */
 import type { Refused } from '../file-problem'
-import { cliCallPath } from './catalog'
+import { CLI_CALL_PATHS, cliCallPath } from './catalog'
 import type { ComposedInput } from '../prompts/compose'
 import type { CallEntry, CallPath, CallPlan, CallValue, CliCallReason, PathOverrides, PerCall } from './types'
 
@@ -16,6 +16,16 @@ const refuse = (reason: CliCallReason): Refused<CliCallReason> => ({ reason })
 const VARIABLE_NAME = /^[A-Za-z_][A-Za-z0-9_]*$/
 /** Minimaps eigene Variablen (`shared/env-catalog.ts`) setzt nur Minimap. */
 const OWN_VARIABLE = /^MINIMAP_/i
+
+/**
+ * Variablen, die Minimap selbst setzt (Tokens, Tür, Endpunkt, `CODEX_HOME` …): die Variablen aller Wege, gleich
+ * welcher Weg; keine Zusatzvariable darf sie setzen.
+ */
+const FIXED_VARIABLES = new Set(
+  CLI_CALL_PATHS.flatMap((path) => path.entries)
+    .filter((entry) => entry.kind === 'env' && entry.name !== '*')
+    .map((entry) => entry.name.toUpperCase())
+)
 
 const hasNul = (value: CallValue): boolean =>
   typeof value === 'object' && [value.value].flat().some((part) => part.includes('\0'))
@@ -178,13 +188,48 @@ function extraArgs(path: CallPath, extra: readonly string[], help: string | unde
   return extra
 }
 
+/**
+ * Der Grund gegen jedes Zusatzargument eines Wegs beim Speichern und Lesen (ohne `--help`: `flag-unknown` gibt es
+ * erst beim Start); `undefined` an der Stelle eines gültigen.
+ */
+export function extraProblems(pathId: string, extra: readonly string[]): (CliCallReason | undefined)[] {
+  const path = cliCallPath(pathId)
+  if (!path) return extra.map(() => 'path-unsupported')
+  const rules = { locked: lockedFlags(path), config: lockedConfig(path), known: undefined }
+  return extra.map((arg, index) => extraProblem(arg, extra[index - 1], rules))
+}
+
+const isSwitch = (value: CallValue) => value === 'present' || value === 'absent'
+
+/**
+ * Der Grund gegen eine Abweichung eines Eintrags: `unknown` für einen Eintrag, den der Weg nicht kennt, `flag-locked`
+ * für einen festen oder je Aufruf gesetzten, `value-invalid`, wenn der Wert nicht zur Vorgabe passt (Schalter bleibt
+ * Schalter, Text bleibt Text, Liste bleibt Liste; entfernen geht immer), NUL enthält oder in `--settings` oder `-c`
+ * kein JSON ist.
+ */
+export function entryProblem(pathId: string, id: string, value: CallValue): CliCallReason | 'unknown' | undefined {
+  const entry = cliCallPath(pathId)?.entries.find((candidate) => candidate.id === id)
+  const setter = checkSetter(entry, 'policy')
+  if (setter || !entry) return setter ?? 'unknown'
+  if (hasNul(value)) return 'value-invalid'
+  if (value === 'absent') return undefined
+  const fallback = entry.default
+  if (isSwitch(fallback) || isSwitch(value)) return isSwitch(fallback) && isSwitch(value) ? undefined : 'value-invalid'
+  if (typeof fallback.value !== typeof value.value) return 'value-invalid'
+  const json = entry.kind === 'settings-key' || entry.kind === 'config'
+  if (!json || typeof value.value !== 'string') return undefined
+  try {
+    JSON.parse(value.value)
+    return undefined
+  } catch {
+    return 'value-invalid'
+  }
+}
+
 /** Zusatzvariablen: gültiger Name ohne NUL im Wert, nie eine Variable, die Minimap selbst setzt. */
-function extraVariable(
-  { name, value }: { name: string; value: string },
-  fixed: Set<string>
-): CliCallReason | undefined {
+export function variableProblem({ name, value }: { name: string; value: string }): CliCallReason | undefined {
   if (!VARIABLE_NAME.test(name) || value.includes('\0')) return 'value-invalid'
-  if (fixed.has(name.toUpperCase()) || OWN_VARIABLE.test(name)) return 'flag-locked'
+  if (FIXED_VARIABLES.has(name.toUpperCase()) || OWN_VARIABLE.test(name)) return 'flag-locked'
   return undefined
 }
 
@@ -197,7 +242,7 @@ function environment(
   const fixed = new Set(variables.map((entry) => entry.name.toUpperCase()))
   const env: Record<string, string> = {}
   for (const variable of overrides.env ?? []) {
-    const problem = extraVariable(variable, fixed)
+    const problem = variableProblem(variable)
     if (problem) return refuse(problem)
     env[variable.name] = variable.value
   }
