@@ -24,7 +24,7 @@ const manifest = {
   name: 'Zähler',
   version: '0.1.0',
   minAppVersion: '0.1.0',
-  contributes: { commands: {}, pages: {}, paneKinds: {} },
+  contributes: { commands: {}, pages: {}, paneKinds: {}, ribbonAreas: {} },
   activation: { events: [] },
   uses: [],
   capabilities: [],

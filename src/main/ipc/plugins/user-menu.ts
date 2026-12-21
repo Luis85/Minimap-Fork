@@ -3,7 +3,8 @@
  * Fensters vorn, aus den Manifesten (Daten, kein Code, Q17): Nutzerdaten, dann sein vertrauter Ordner. Es fehlen
  * abgeschaltete (`pluginSwitches`), nicht vertraute, nicht eingetragene (`name-conflict` aus dem Register des
  * Hauptprozesses, erweiterungen/19) und die, die der Host abschaltete. Titel aus dem eigenen Katalog in der Sprache der
- * App, Englisch als Rückfall (Q19); die Taste nur, wenn sie gilt (`userKeys`, Entscheidung 5).
+ * App, Englisch als Rückfall (Q19); die Taste nur, wenn sie gilt (`userKeys`, Entscheidung 5). Dazu „Gehe zu“ ihrer
+ * Ribbon-Bereiche (`<id>.go-<bereich>`, erweiterungen/29) an ihrem Platz in der Folge des Ribbons, ohne Taste.
  */
 import type { AbsolutePath } from '../../../shared/brands'
 import { acceleratorOf } from '../../../shared/command-keys'
@@ -11,7 +12,10 @@ import type { ExtensionManifest } from '../../../shared/extension-api/manifest'
 import type { HostInfo } from '../../../shared/host'
 import type { Language } from '../../../shared/i18n'
 import { corePlugins } from '../../../shared/plugins'
+import { goPlace } from '../../../shared/app-menu-commands'
 import { nameIn, type Plugin } from '../../../shared/plugins/define'
+import { ribbonAreasOf, type PluginAreaInfo } from '../../../shared/plugins/registry'
+import { ribbonOrderWith } from '../../../shared/ribbon-areas'
 import type { FailureReason } from '../../../shared/plugins/failure'
 import { switchedOff, switchedOrder } from '../../../shared/plugins/order'
 import { userKeys } from '../../../shared/plugins/user-keys'
@@ -55,6 +59,19 @@ function entriesOf(plugin: Plugin, language: Language, applied: ReadonlyMap<stri
   })
 }
 
+/** „Gehe zu“ je Ribbon-Bereich der laufenden (erweiterungen/29): Titel aus dem eigenen Katalog. */
+function goEntriesOf(running: readonly Plugin[], language: Language): UserMenuEntry[] {
+  const areas: readonly PluginAreaInfo[] = ribbonAreasOf(running)
+  const order = ribbonOrderWith(areas)
+  return areas.map((area) => ({
+    id: area.command,
+    label: area.title(area.user?.messages[language] ?? {}),
+    menu: 'go',
+    section: 'areas',
+    before: goPlace(area.id, order)
+  }))
+}
+
 export function createUserMenu(options: Options): UserMenu {
   const { extensions, settings, host } = options
   const listeners = new Set<() => void>()
@@ -78,7 +95,10 @@ export function createUserMenu(options: Options): UserMenu {
     const start = new Set(switchedOrder(plugins, switchedOff(plugins, settings.get('pluginSwitches'))).start)
     const running = plugins.slice(corePlugins.length).filter(({ id }) => start.has(id))
     const { applied } = userKeys(host, running)
-    return running.flatMap((plugin) => entriesOf(plugin, language, applied, host))
+    return [
+      ...running.flatMap((plugin) => entriesOf(plugin, language, applied, host)),
+      ...goEntriesOf(running, language)
+    ]
   }
 
   return {

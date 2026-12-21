@@ -26,6 +26,11 @@
  * Befehle, Kürzel und Statuswort (erweiterungen/28): Befehle mit `menu` stehen auch in der Suche; die Kürzel der
  * laufenden entscheidet `userKeyParts` (Kern zuerst, dann die frühere), die Liste nennt vergebene. Das Statuswort
  * hält der Store `user-extension-status`, gesetzt vom Bündel (`status.set`) oder vom Haupt-Teil (`listen`).
+ *
+ * Ribbon-Bereiche und eigener Abschnitt (erweiterungen/29): Je Bereich steht eine Hülle seiner Liste im Teil, die
+ * beim ersten Öffnen lädt, dazu sein Zähler, der erst gilt, wenn das Bündel geladen ist (`loaded`); mit
+ * `contributes.settingsSection` die Hülle des Abschnitts (`./user-extension-parts.ts`). Was das Manifest nennt, muss
+ * das Bündel bringen (`requires`), sonst steht sie als `load-failed`.
  */
 import * as pinia from 'pinia'
 import { defineStore } from 'pinia'
@@ -54,13 +59,16 @@ import { localized, type ExtensionEntry } from '../extensions/extension-view'
 import { statusWords } from '../extensions/status-words'
 import { nameOf, readUserExtensions, userEntries, type LoadedExtension } from '../extensions/user-entries'
 import { userKeyParts } from '../extensions/user-keys'
-import { userSlotOf, type StandInReactivity } from '../extensions/user-slots'
+import { readCount } from '../extensions/user-counts'
+import { userSlotOf, type StandInReactivity, type UserContainers } from '../extensions/user-slots'
 import { useEnvironmentStore } from './environment'
 import { useNoticesStore } from './notices'
 import { usePluginRegisterStore } from './plugin-register'
 import type { PluginPart } from '../frame/plugin-slots'
 import { usePluginSlotsStore } from './plugin-slots'
 import { useSettingsStore } from './settings'
+import { useSidebarStore } from './sidebar'
+import { listHull, sectionHull } from './user-extension-parts'
 import { useUserExtensionStatusStore } from './user-extension-status'
 
 type Started = ReturnType<typeof lazyExtension>
@@ -113,6 +121,9 @@ export const useUserExtensionsStore = defineStore('user-extensions', () => {
   const parts = new Map<string, PluginPart>()
   /** Abgesicherter Start (Q23): Von Nutzern läuft nichts. */
   const safeMode = shallowRef(false)
+  /** Die Erweiterungen, deren Bündel geladen ist und `activate` lief (erweiterungen/29): Zähler gelten erst dann. */
+  const loaded = shallowRef<ReadonlySet<string>>(new Set())
+  const unload = (id: string) => (loaded.value = new Set([...loaded.value].filter((one) => one !== id)))
   let latest = 0
 
   /** Jede mit gültigem Manifest, als `Plugin`. */
@@ -192,6 +203,7 @@ export const useUserExtensionsStore = defineStore('user-extensions', () => {
     started.get(id)?.dispose()
     started.delete(id)
     parts.delete(id)
+    unload(id)
     reloads.set(id, (reloads.get(id) ?? 0) + 1)
     return load()
   }
@@ -249,7 +261,14 @@ export const useUserExtensionsStore = defineStore('user-extensions', () => {
       const count = reloads.get(id)
       const url = `${extensionUrl(id, renderer, found.scope)}${count ? `?reload=${count}` : ''}`
       const load = () => (provideSharedModules(), loadBundle(url))
-      const extension = lazyExtension(load, made.api)
+      const contributes = found.manifest?.contributes
+      const extension = lazyExtension(load, made.api, {
+        requires: {
+          sidebarLists: Object.keys(contributes?.ribbonAreas ?? {}),
+          settingsSection: contributes?.settingsSection === true
+        },
+        onReady: () => (loaded.value = new Set([...loaded.value, id]))
+      })
       one = { extension, dispose: () => (extension.dispose(), made.dispose()) }
       started.set(id, one)
     }
@@ -272,8 +291,31 @@ export const useUserExtensionsStore = defineStore('user-extensions', () => {
     return 'reason' in found ? undefined : found.impl
   }
   const slots = usePluginSlotsStore()
+  /** Ein Teil des Bündels für eine Hülle (erweiterungen/29); scheitert das Laden, steht sie als fehlgeschlagen. */
+  const containerPart = (id: string, kind: 'sidebarLists' | 'settingsSection', name: string) =>
+    withStarted(id, (extension) => extension.part(kind, name))
+  const containers: UserContainers = {
+    list: (id, own) => {
+      const area = nameIn({ id, origin: 'user' }, own)
+      return listHull(
+        () => containerPart(id, 'sidebarLists', own),
+        // Erst in der Hülle gefragt: Der Store der Seitenleiste braucht das Fenster.
+        () => useSidebarStore().areaOf(environment() ?? '') === area
+      )
+    },
+    section: (id) => sectionHull(() => containerPart(id, 'settingsSection', '')),
+    count: (id, own) => {
+      const plugin = ready.value.find((one) => one.id === id)
+      if (!plugin || !loaded.value.has(id)) return undefined
+      return readCount(plugin, started.get(id)?.extension.count(own), currentLanguage())
+    }
+  }
+  const sectionDeclared = (id: string) =>
+    list.value.find((one) => one.id === id)?.manifest?.contributes.settingsSection === true
   const partOf = (plugin: UserPlugin) => {
-    const part = parts.get(plugin.id) ?? userSlotOf(plugin, loadCapability, { log, reactivity, invalid })
+    const part =
+      parts.get(plugin.id) ??
+      userSlotOf(plugin, loadCapability, { log, reactivity, invalid, containers }, sectionDeclared(plugin.id))
     parts.set(plugin.id, part)
     return part
   }
@@ -286,6 +328,7 @@ export const useUserExtensionsStore = defineStore('user-extensions', () => {
         one.dispose()
         started.delete(id)
         parts.delete(id)
+        unload(id)
       }
     slots.userParts = ready.value.map(partOf)
   })

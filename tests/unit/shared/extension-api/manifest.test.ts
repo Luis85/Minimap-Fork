@@ -4,6 +4,12 @@ import { ownEventPayloadOf, readManifest, settingSchemaOf } from '@src/shared/ex
 import gueltigMitAktivierung from '@fixtures/erweiterungen/manifeste/gueltig/mit-aktivierung.json'
 import gueltigMitFaehigkeit from '@fixtures/erweiterungen/manifeste/gueltig/mit-faehigkeit.json'
 import gueltigMitMenue from '@fixtures/erweiterungen/manifeste/gueltig/mit-menue.json'
+import gueltigMitRibbon from '@fixtures/erweiterungen/manifeste/gueltig/mit-ribbon.json'
+import ungueltigRibbonSeiteFremd from '@fixtures/erweiterungen/manifeste/ungueltig/ribbon-seite-fremd.json'
+import ungueltigRibbonBeforeUnbekannt from '@fixtures/erweiterungen/manifeste/ungueltig/ribbon-before-unbekannt.json'
+import ungueltigRibbonSymbol from '@fixtures/erweiterungen/manifeste/ungueltig/ribbon-symbol.json'
+import ungueltigRibbonGoBefehl from '@fixtures/erweiterungen/manifeste/ungueltig/ribbon-go-befehl.json'
+import ungueltigRibbonUebersichtOhneSeite from '@fixtures/erweiterungen/manifeste/ungueltig/ribbon-uebersicht-ohne-seite.json'
 import ungueltigBefehlMenueUnbekannt from '@fixtures/erweiterungen/manifeste/ungueltig/befehl-menue-unbekannt.json'
 import ungueltigBefehlVorUnbekannt from '@fixtures/erweiterungen/manifeste/ungueltig/befehl-vor-unbekannt.json'
 import ungueltigBefehlVorOhneMenue from '@fixtures/erweiterungen/manifeste/ungueltig/befehl-vor-ohne-menue.json'
@@ -44,6 +50,7 @@ const valid: Record<string, unknown> = {
   'mit-faehigkeit.json': gueltigMitFaehigkeit,
   'mit-haupt-faehigkeit.json': gueltigMitHauptFaehigkeit,
   'mit-menue.json': gueltigMitMenue,
+  'mit-ribbon.json': gueltigMitRibbon,
   'nur-daten.json': gueltigNurDaten,
   'nur-englisch.json': gueltigNurEnglisch,
   'vollstaendig.json': gueltigVollstaendig
@@ -59,6 +66,11 @@ const invalid: Record<string, unknown> = {
   'befehl-kuerzel-ohne-zusatztaste.json': ungueltigBefehlKuerzelOhneZusatztaste,
   'befehl-uebersicht-vor-unbekannt.json': ungueltigBefehlUebersichtVorUnbekannt,
   'status-wort-fehlt-im-katalog.json': ungueltigStatusWortFehltImKatalog,
+  'ribbon-seite-fremd.json': ungueltigRibbonSeiteFremd,
+  'ribbon-before-unbekannt.json': ungueltigRibbonBeforeUnbekannt,
+  'ribbon-symbol.json': ungueltigRibbonSymbol,
+  'ribbon-go-befehl.json': ungueltigRibbonGoBefehl,
+  'ribbon-uebersicht-ohne-seite.json': ungueltigRibbonUebersichtOhneSeite,
   'bietet-dienst.json': ungueltigBietetDienst,
   'einstellung-art.json': ungueltigEinstellungArt,
   'ereignis-freier-text.json': ungueltigEreignisFreierText,
@@ -100,6 +112,11 @@ const failing: Record<string, string> = {
   'befehl-kuerzel-ohne-zusatztaste.json': 'contributes.commands.zaehlen.keys',
   'befehl-uebersicht-vor-unbekannt.json': 'contributes.commands.zaehlen.overview.before',
   'status-wort-fehlt-im-katalog.json': 'contributes.status.words.0',
+  'ribbon-seite-fremd.json': 'contributes.ribbonAreas.liste.page',
+  'ribbon-before-unbekannt.json': 'contributes.ribbonAreas.liste.before',
+  'ribbon-symbol.json': 'contributes.ribbonAreas.liste.icon',
+  'ribbon-go-befehl.json': 'contributes.commands.go-liste',
+  'ribbon-uebersicht-ohne-seite.json': 'contributes.ribbonAreas.liste.page',
   'vorgabe-ausserhalb.json': 'settings.grenze.default',
   'auswahl-ohne-vorgabe.json': 'settings.ansicht.default',
   'einstellung-art.json': 'settings.farbe',
@@ -183,7 +200,7 @@ describe('Manifest extension.json (erweiterungen/09, Q15)', () => {
     const read = readManifest(json('gueltig', 'nur-daten.json'))
     if ('reason' in read) throw new Error(read.issues.join(', '))
     expect(read.manifest).toMatchObject({
-      contributes: { commands: {}, pages: {}, paneKinds: {} },
+      contributes: { commands: {}, pages: {}, paneKinds: {}, ribbonAreas: {} },
       settings: {},
       uses: []
     })
@@ -251,5 +268,22 @@ describe('Eigene Ereignisse ext.<id>.* im Manifest (erweiterungen/16, Q32)', () 
       ['status-wort-fehlt-im-katalog.json', 'contributes.status.words.0']
     ] as const)
       expect(readManifest(json('ungueltig', file)), file).toEqual({ reason: 'invalid-manifest', issues: [path] })
+  })
+
+  it('Ribbon-Bereiche und eigener Abschnitt (erweiterungen/29): genau der Pfad des Feldes, sonst nichts', () => {
+    const read = readManifest(json('gueltig', 'mit-ribbon.json'))
+    if ('reason' in read) throw new Error(read.issues.join(', '))
+    expect(read.manifest.contributes.ribbonAreas['liste']).toMatchObject({ overview: true, page: 'uebersicht' })
+    expect(read.manifest.contributes.settingsSection).toBe(true)
+    for (const [file, path] of [
+      ['ribbon-seite-fremd.json', 'contributes.ribbonAreas.liste.page'],
+      ['ribbon-before-unbekannt.json', 'contributes.ribbonAreas.liste.before'],
+      ['ribbon-symbol.json', 'contributes.ribbonAreas.liste.icon'],
+      ['ribbon-go-befehl.json', 'contributes.commands.go-liste'],
+      ['ribbon-uebersicht-ohne-seite.json', 'contributes.ribbonAreas.liste.page']
+    ] as const)
+      expect(readManifest(json('ungueltig', file)), file).toEqual({ reason: 'invalid-manifest', issues: [path] })
+    const flag = { ...gueltigMitRibbon, contributes: { ...gueltigMitRibbon.contributes, settingsSection: false } }
+    expect(readManifest(flag)).toEqual({ reason: 'invalid-manifest', issues: ['contributes.settingsSection'] })
   })
 })

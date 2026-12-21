@@ -1,12 +1,13 @@
 /**
- * Renderer-Teil der Beispiel-Erweiterung: der Befehl `zaehlen` (in der Suche, im Menü „Ansicht“ und auf Mod+Alt+T) und
- * die Seite `uebersicht` aus dem Manifest. Beide
- * laufen erst beim ersten Gebrauch und bekommen das Kontextobjekt; die API ist alles, was sie von Minimap sehen.
+ * Renderer-Teil der Beispiel-Erweiterung: der Befehl `zaehlen` (in der Suche, im Menü „Ansicht“ und auf Mod+Alt+T),
+ * die Seite `uebersicht`, der Ribbon-Bereich `tickets` mit Liste und Zähler und der eigene Abschnitt in den
+ * Einstellungen, alles aus dem Manifest. Sie laufen erst beim ersten Gebrauch und bekommen das Kontextobjekt; die API
+ * ist alles, was sie von Minimap sehen. Der Zähler gilt erst, wenn das Bündel geladen ist.
  * `vue` kommt vom Host (Q14): Die Seite rendert mit derselben Vue-Instanz wie die App, in ihrem Rahmen (Überschrift,
  * Rückweg und Fokus hält Minimap).
  */
 import { defineExtension, type ExtensionContext } from '@minimap/extension-api'
-import { defineComponent, h, onMounted, ref, type PropType } from 'vue'
+import { defineComponent, h, onMounted, ref, shallowRef, type PropType } from 'vue'
 import { openTickets } from './count'
 
 /** Wie viele Tickets zählen, nach der Einstellung `nurOffen` (je Ordner). */
@@ -29,6 +30,26 @@ const Overview = defineComponent({
   }
 })
 
+/** Die Zahl der Liste, auch für den Zähler im Ribbon: Er liest nur sie und rechnet nicht selbst. */
+const counted = shallowRef<number>()
+
+/** Die Liste des Ribbon-Bereichs in der Seitenleiste; `focusList()` nimmt „Gehe zu“. */
+const List = defineComponent({
+  props: { context: { type: Object as PropType<ExtensionContext>, required: true } },
+  setup(props, { expose }) {
+    const list = ref<HTMLElement>()
+    expose({ focusList: () => list.value?.focus() })
+    onMounted(async () => void (counted.value = await count(props.context)))
+    return () => h('p', { ref: list, tabindex: -1, class: 'ticket-list' }, String(counted.value ?? '…'))
+  }
+})
+
+/** Der eigene Abschnitt in den Einstellungen; der Text kommt aus dem Katalog der Erweiterung. */
+const Section = defineComponent({
+  props: { context: { type: Object as PropType<ExtensionContext>, required: true } },
+  setup: () => () => h('p', { class: 'ticket-section' }, String(counted.value ?? ''))
+})
+
 export default defineExtension({
   commands: {
     async zaehlen(context) {
@@ -39,5 +60,9 @@ export default defineExtension({
       await context.api.status.set('counted')
     }
   },
-  pages: { uebersicht: Overview }
+  pages: { uebersicht: Overview },
+  sidebarLists: { tickets: List },
+  // `count` ohne „braucht dich“: eine bloße Zahl am Knopf (erweiterungen/29).
+  ribbonCount: { tickets: () => ({ count: counted.value ?? 0 }) },
+  settingsSection: Section
 })

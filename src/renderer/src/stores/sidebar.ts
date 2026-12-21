@@ -7,6 +7,7 @@ import { followOnce } from '../composables/use-followers'
 import { usePluginStates } from '../composables/use-plugin-states'
 import { leftCollapsed, STUDIO_RIGHT_WIDTH, studioFoldsLeft } from '../frame/studio-layout'
 import { useDrawerStore } from './drawer'
+import { usePluginRegisterStore } from './plugin-register'
 import { useSettingsStore } from './settings'
 import { useViewStore } from './view'
 
@@ -20,6 +21,7 @@ const SAVE_DELAY_MS = 400
 export const useSidebarStore = defineStore('sidebar', () => {
   const settings = useSettingsStore()
   const plugins = usePluginStates()
+  const register = usePluginRegisterStore()
   const drawer = useDrawerStore()
   const view = useViewStore()
   const windowWidth = ref(window.innerWidth)
@@ -94,11 +96,14 @@ export const useSidebarStore = defineStore('sidebar', () => {
   })
 
   /** Der Ribbon-Bereich eines Ordners; ohne gemerkten Workspace (app-rahmen/65), ein gemerktes `sessions` auch. */
-  /** Der gemerkte Bereich; gehört er zu einer Erweiterung, die nicht läuft, Workspace (erweiterungen/08). */
+  /**
+   * Der gemerkte Bereich; gehört er zu einer Erweiterung, die nicht läuft oder fehlt (auch einer entfernten
+   * Nutzer-Erweiterung, erweiterungen/29), Workspace (erweiterungen/08).
+   */
   function areaOf(folder: string): RibbonArea {
     const stored = areas.value[folder]
     const area = stored ? ribbonAreaOf(stored) : DEFAULT_RIBBON_AREA
-    return areaRuns(area, plugins.running.value) ? area : DEFAULT_RIBBON_AREA
+    return areaRuns(area, plugins.running.value, register.userAreas) ? area : DEFAULT_RIBBON_AREA
   }
 
   /** Merkt den Bereich eines Ordners sofort, auch über einen Neustart. */

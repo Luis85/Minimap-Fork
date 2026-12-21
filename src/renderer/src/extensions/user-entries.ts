@@ -164,11 +164,12 @@ interface EntryInput extends Switches {
 const partsOf = (manifest: ExtensionManifest | undefined): ExtensionEntry['parts'] =>
   manifest?.main ? 'main' : manifest?.renderer ? 'renderer' : 'files'
 
-/** Die Merkmale aus Vertrauen, Entwicklungsordner und `intercepts`, nur wenn gesetzt. */
+/** Die Merkmale aus Vertrauen, Entwicklungsordner, `intercepts` und eigenem Abschnitt, nur wenn gesetzt. */
 const marksOf = ({ state, development, manifest }: LoadedExtension) => ({
   ...(state.kind === 'untrusted' && state.change && { change: state.change }),
   ...(development && { development: true as const }),
-  ...(declaresIntercepts(manifest?.intercepts) && { intercepts: true as const })
+  ...(declaresIntercepts(manifest?.intercepts) && { intercepts: true as const }),
+  ...(manifest?.contributes.settingsSection && { section: true as const })
 })
 
 export function userEntries(list: readonly LoadedExtension[], input: EntryInput): ExtensionEntry[] {

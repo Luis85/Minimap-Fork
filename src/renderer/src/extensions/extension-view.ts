@@ -60,6 +60,11 @@ export interface ExtensionEntry {
   intercepts?: true
   /** Ihre Kürzel, die nicht gelten, weil der Kern oder eine frühere sie hat (erweiterungen/28), beschriftet. */
   keysTaken?: readonly string[]
+  /**
+   * Sie kündigt im Manifest einen eigenen Abschnitt in den Einstellungen an (`contributes.settingsSection`,
+   * erweiterungen/29): Der Knopf „Einstellungen“ steht auch ohne Felder; der Abschnitt lädt beim Aufklappen.
+   */
+  section?: true
 }
 
 /** Ob eine Erklärung `intercepts` eine Ebene nennt. */

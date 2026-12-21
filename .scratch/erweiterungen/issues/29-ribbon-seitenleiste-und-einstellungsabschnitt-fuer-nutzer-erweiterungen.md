@@ -9,7 +9,7 @@ stage: backlog
 
 **Blocked by:** 25, 26, 28, 37
 
-**Status:** ready-for-agent
+**Status:** claimed
 
 Plan: [spec.md](../spec.md) (Q8, Q13, Q14, Q17, Q18), [Architektur](../specs/architektur.md) §5, Ticket [18](18-behaelter-fuer-ribbon-und-seitenleiste.md) (Behälter für Kern-Erweiterungen), `src/shared/plugins/define.ts:66-88` (`PluginRibbonArea`), `src/renderer/src/plugins/define.ts:54-68` (`folderSettings`, `sidebarLists`, `ribbonCount`), `src/shared/extension-api/api.ts:240-259` (`ExtensionModule`), `src/renderer/src/extensions/user-entries.ts:166-178`.
 
@@ -27,13 +27,13 @@ Vom Nutzer am 2026-12-18 abgenommen. Befunde am Code tragen Pfad und Zeile.
 
 ## Abnahmekriterien
 
-- [ ] Das Manifest nimmt `contributes.ribbonAreas` an; ein `page`, das keine eigene Seite ist, ein unbekanntes `before` oder ein Symbol außerhalb von `RibbonIcon` liefert `invalid-manifest` mit Pfad. Prüfweg: Unit-Test in `tests/unit/shared/extension-api/manifest.test.ts`.
+- [x] Das Manifest nimmt `contributes.ribbonAreas` an; ein `page`, das keine eigene Seite ist, ein unbekanntes `before` oder ein Symbol außerhalb von `RibbonIcon` liefert `invalid-manifest` mit Pfad. Prüfweg: Unit-Test in `tests/unit/shared/extension-api/manifest.test.ts`.
 - [ ] Ein Ribbon-Bereich einer laufenden Nutzer-Erweiterung steht im Ribbon an seinem Platz, mit Befehl nach Entscheidung 7 unter „Gehe zu“. Beim ersten Öffnen lädt seine Liste aus dem Bündel in der Seitenleiste. Abgeschaltet verschwindet er ohne Neustart. Prüfweg: Komponenten-Test nach Vorbild `tests/unit/renderer/src/components/frame/plugin-area.test.ts` mit einer Probe über `manifestToPlugin`; E2E-Journey.
-- [ ] Fehlt im Bündel die Liste zu einem Bereich aus dem Manifest, steht die Erweiterung als `load-failed`, und der Bereich verschwindet. Prüfweg: Unit-Test.
-- [ ] Ein Zähler erscheint erst, wenn der Code läuft (Entscheidung 5), und zählt in die Summe der Titelzeile wie die des Kerns. Prüfweg: Unit-Test im Projekt `renderer-node` für `ribbon-counts`.
-- [ ] `settingsSection` erscheint in der Liste der Erweiterungen unter dem Eintrag der Erweiterung, unter den Feldern aus dem Schema, und lädt beim Aufklappen. Prüfweg: Komponenten-Test der Liste der Erweiterungen.
-- [ ] Gespeicherte Bereiche einer entfernten Nutzer-Erweiterung fallen still auf die Vorgabe zurück. Prüfweg: Unit-Test in `tests/unit/shared/settings.test.ts`.
-- [ ] `docs/erweiterungs-api.md`, die Vorlage, die Typen des Pakets und `docs/breaking-changes.md` nennen die neuen Felder. Prüfweg: Grep nach `ribbonAreas` und `settingsSection` in diesen Dateien; `tests/lint/typenpaket.test.ts` grün.
+- [x] Fehlt im Bündel die Liste zu einem Bereich aus dem Manifest, steht die Erweiterung als `load-failed`, und der Bereich verschwindet. Prüfweg: Unit-Test.
+- [x] Ein Zähler erscheint erst, wenn der Code läuft (Entscheidung 5), und zählt in die Summe der Titelzeile wie die des Kerns. Prüfweg: Unit-Test im Projekt `renderer-node` für `ribbon-counts`.
+- [x] `settingsSection` erscheint in der Liste der Erweiterungen unter dem Eintrag der Erweiterung, unter den Feldern aus dem Schema, und lädt beim Aufklappen. Prüfweg: Komponenten-Test der Liste der Erweiterungen.
+- [x] Gespeicherte Bereiche einer entfernten Nutzer-Erweiterung fallen still auf die Vorgabe zurück. Prüfweg: Unit-Test in `tests/unit/shared/settings.test.ts`.
+- [x] `docs/erweiterungs-api.md`, die Vorlage, die Typen des Pakets und `docs/breaking-changes.md` nennen die neuen Felder. Prüfweg: Grep nach `ribbonAreas` und `settingsSection` in diesen Dateien; `tests/lint/typenpaket.test.ts` grün.
 
 ## Plan
 
@@ -326,3 +326,9 @@ Die Tests aus 25, die Ribbon-Bereiche per Spread auf die Manifest-Probe setzen (
 ## Comments
 
 2026-12-18: Review der Pläne eingearbeitet (Entscheidungen des Nutzers, siehe spec.md Nachtrag): Blocked by 25, 26, 28, 37; Offen 1 entschieden (`contributes.settingsSection: true`); ein Behälter `settingsSections[id]` für Kern und Nutzer, angelegt hier, genutzt in 32; Naht `userSlotsOf` aus 26 statt eigener Naht; `part(kind, name)` statt `component`; `before` auch vor Bereichen von Kern-Erweiterungen; Zähler mit `lang`; `pluginSwitches` statt `disabledPlugins`; Auslagerung nach `stores/user-extension-parts.ts`.
+
+2026-12-21: Umgesetzt (Subagent auf PR 289). Kriterien 1 und 3 bis 7 lokal geprüft und angehakt; Kriterium 2 hat den Komponenten-Test (`tests/unit/renderer/src/components/frame/user-plugin-area.test.ts`: Platz vor Workflows, Liste lädt erst beim Öffnen unter der Kopfzeile, Fokus, Zähler erst danach und in der Titelzeile, abgeschaltet weg ohne Neustart, fehlende Liste `load-failed`) und „Gehe zu“ im App-Menü (`user-menu.test.ts`), die E2E-Journey fehlt noch, darum bleibt es offen.
+- Lokal grün: `tsc` für `tsconfig.node.json`, `tsconfig.scripts.json`, `tests/e2e/tsconfig.e2e.json` und für `tsconfig.web.json` ohne `.vue` (nur vorbestehende Befunde ohne Vue); Vitest `node` (shared, packages, `user-menu`), `renderer-node` (ganz `tests/unit/renderer`), `dom` (frame, extensions, settings, stores); Lint-Tests `core-glieder`, `feste-texte`, `typenpaket`, `zone-der-erweiterungen`; ESLint und oxlint der geänderten Dateien; `npm run quality:static`. Typen neu geschrieben (`api.d.ts`).
+- Nur die CI zeigt: `vue-tsc` (lief hier nicht, zu wenig Speicher) für `ExtensionRow.vue`, `RibbonButton.vue`, `AppRibbon.vue`, `SidebarHeading.vue`, `SettingsRibbonRows.vue`, `EnvironmentView.vue`; die übrigen Vitest-Projekte und Coverage/CRAP.
+- Abweichungen vom Plan: Die Hüllen von Liste und Abschnitt sind Render-Funktionen in `stores/user-extension-parts.ts` statt `.vue`-Dateien (Zonenregel: Stores importieren keine Komponenten). Die Hülle der Liste lädt, sobald ihr Bereich gewählt ist (SidePanel hält alle Listen mit `v-show`). Statt `goCommandsOf` im Register baut `user-menu.ts` die Einträge „Gehe zu“ (`goEntriesOf`) aus `ribbonAreasOf`; im Fenster nimmt `planUserGo` (`frame/go-commands.ts`) den Befehl. Gemerkte Bereiche einer fehlenden Erweiterung bleiben in `settings.json` (Schema nimmt `<id>.<bereich>` an) und fallen beim Gebrauch weg (`orderedAreas`, `areaRuns`).
+

@@ -23,6 +23,8 @@ import { isRecord } from '../util/as-object'
 import { CAPABILITY_SIDES, isCapabilityName, userMayOffer } from '../capabilities/names'
 import { overviewAreas } from '../key-catalog'
 import { placeIssues, USER_SUBMENUS, validUserKeys } from './manifest-places'
+import { RIBBON_ICONS } from '../search-icon'
+import { CORE_PLUGIN_RIBBON_AREAS, CORE_RIBBON_AREAS } from '../core-ribbon-areas'
 
 /** Eine Version wie `1.2.0` oder `0.3.1-beta.2`. */
 const SEMVER = /^\d{1,9}\.\d{1,9}\.\d{1,9}(?:-[0-9A-Za-z.-]{1,40})?$/
@@ -119,6 +121,23 @@ const commandSpec = v.object({
   )
 })
 
+/** Was jeder Ribbon-Bereich hat: Titel, Symbol aus `RIBBON_ICONS`, Platz vor einem Bereich des Kerns, Fokus. */
+const ribbonAreaBase = {
+  title: messageKey,
+  icon: v.picklist(RIBBON_ICONS),
+  before: v.optional(v.picklist([...CORE_RIBBON_AREAS, ...CORE_PLUGIN_RIBBON_AREAS])),
+  focus: v.optional(v.literal(true))
+}
+
+/**
+ * Ein Ribbon-Bereich (erweiterungen/29, Entscheidung 3): die Daten von `PluginRibbonArea`. Mit `overview: true` ist
+ * `page` eine eigene Seite (`crossIssues`); `before` ist ein Bereich des Kerns oder einer Kern-Erweiterung.
+ */
+const ribbonAreaSpec = v.variant('overview', [
+  v.object({ ...ribbonAreaBase, overview: v.literal(true), page: cliName }),
+  v.object({ ...ribbonAreaBase, overview: v.literal(false) })
+])
+
 /** Ein Teil des Katalogs: Schlüssel → Text. */
 const catalog = v.pipe(v.record(key, v.pipe(v.string(), v.maxLength(500))), v.maxEntries(500))
 
@@ -154,9 +173,16 @@ const manifestSchema = v.object({
         {}
       ),
       /** Die Statuswörter (erweiterungen/28): Schlüssel aus dem eigenen Katalog, die `status.set` setzen darf. */
-      status: v.optional(v.object({ words: names(messageKey) }))
+      status: v.optional(v.object({ words: names(messageKey) })),
+      /** Ribbon-Bereiche mit Liste in der Seitenleiste (erweiterungen/29); Liste und Zähler bringt das Bündel. */
+      ribbonAreas: v.optional(v.pipe(v.record(cliName, ribbonAreaSpec), v.maxEntries(10)), {}),
+      /**
+       * Ein eigener Abschnitt in den Einstellungen (erweiterungen/29, Offen 1): sagt vor dem Laden, dass der Knopf
+       * „Einstellungen“ erscheint; die Komponente bringt das Bündel (`settingsSection`).
+       */
+      settingsSection: v.optional(v.literal(true))
     }),
-    { commands: {}, pages: {}, paneKinds: {} }
+    { commands: {}, pages: {}, paneKinds: {}, ribbonAreas: {} }
   ),
   uses: v.optional(names(cliName), []),
   /**
@@ -193,7 +219,7 @@ type ManifestRead =
 
 /** Jeder Titel des Manifests mit seiner Stelle: Beiträge, Einstellungen, eigene Ereignisse. */
 function titlesOf(manifest: ExtensionManifest): (readonly [string, string])[] {
-  const { status: _status, ...titled } = manifest.contributes
+  const { status: _status, settingsSection: _section, ...titled } = manifest.contributes
   const contributed = Object.entries(titled).flatMap(([kind, items]) =>
     Object.entries(items as Record<string, { title?: string }>).flatMap(([name, { title }]) =>
       title === undefined ? [] : [[`contributes.${kind}.${name}.title`, title] as const]
@@ -222,7 +248,19 @@ function crossIssues(manifest: ExtensionManifest): string[] {
   manifest.contributes.status?.words.forEach((word, index) => {
     if (!(word in manifest.messages.en)) issues.push(`contributes.status.words.${index}`)
   })
+  issues.push(...ribbonIssues(manifest.contributes))
   return issues
+}
+
+/**
+ * Die Bezüge der Ribbon-Bereiche (erweiterungen/29): Die Übersicht ist eine eigene Seite, und kein Befehl heißt wie
+ * „Gehe zu“ eines eigenen Bereichs (`go-<bereich>`; beide hießen sonst `<id>.go-<bereich>`).
+ */
+function ribbonIssues({ ribbonAreas, pages, commands }: ExtensionManifest['contributes']): string[] {
+  return Object.entries(ribbonAreas).flatMap(([name, area]) => [
+    ...(area.overview && !Object.hasOwn(pages, area.page) ? [`contributes.ribbonAreas.${name}.page`] : []),
+    ...(Object.hasOwn(commands, `go-${name}`) ? [`contributes.commands.go-${name}`] : [])
+  ])
 }
 
 /** Für Nutzer offen, und für jede Seite der Fähigkeit steht das Bündel da, das die Umsetzung bringt (erweiterungen/35). */

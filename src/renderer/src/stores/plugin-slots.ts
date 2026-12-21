@@ -85,6 +85,8 @@ export const usePluginSlotsStore = defineStore('plugin-slots', () => {
           Object.entries(slots.value.panes).map(([kind, load]) => [kind, load && paneOf(load)])
         ) as Readonly<Partial<Record<PluginPaneKind, Component>>>
     ),
+    /** Je Erweiterung (`id`) ihr eigener Abschnitt in den Einstellungen (erweiterungen/29, `ExtensionRow.vue`). */
+    settingsSections: computed(() => slots.value.settingsSections),
     /** Hinweise über dem Raster „Alle Sessions“ (erweiterungen/08). */
     sessionOverviewItems: computed(() => slots.value.sessionOverviewItems),
     /**

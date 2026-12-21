@@ -153,3 +153,58 @@ describe('Abschalten während activate (erweiterungen/12)', () => {
     expect(deactivate).toHaveBeenCalledOnce()
   })
 })
+
+describe('Listen, Zähler und Abschnitt (erweiterungen/29)', () => {
+  const requires = { sidebarLists: ['liste'], settingsSection: true }
+
+  it('fehlt im Bündel ein Teil aus dem Manifest, ist es load-failed, gleich welcher Gebrauch lädt; activate lief nicht', async () => {
+    const activate = vi.fn()
+    const load = async () => ({ default: { activate, commands: { hallo: vi.fn() }, settingsSection: {} } })
+    const extension = lazyExtension(load, api(), { requires })
+    expect(await extension.part('sidebarLists', 'liste')).toEqual({ reason: 'load-failed' })
+    expect(await extension.run('hallo')).toEqual({ reason: 'load-failed' })
+    expect(await extension.page('seite')).toEqual({ reason: 'load-failed' })
+    expect(activate).not.toHaveBeenCalled()
+    const noSection = lazyExtension(async () => ({ sidebarLists: { liste: {} } }), api(), { requires })
+    expect(await noSection.run('hallo')).toEqual({ reason: 'load-failed' })
+  })
+
+  it('Liste und Abschnitt kommen mit dem Kontextobjekt; onReady meldet das geladene Bündel', async () => {
+    const list = { name: 'Liste' }
+    const section = { name: 'Abschnitt' }
+    const onReady = vi.fn()
+    const extension = lazyExtension(async () => ({ sidebarLists: { liste: list }, settingsSection: section }), api(), {
+      requires,
+      onReady
+    })
+    expect(onReady).not.toHaveBeenCalled()
+    const shown = await extension.part('sidebarLists', 'liste')
+    expect(shown).toMatchObject({ impl: list })
+    expect(await extension.part('settingsSection', '')).toMatchObject({ impl: section })
+    expect(await extension.part('sidebarLists', 'fehlt')).toEqual({ reason: 'unknown-part' })
+    expect(onReady).toHaveBeenCalledOnce()
+  })
+
+  it('der Zähler ist vor dem Laden undefined; was er wirft, fängt er und meldet es einmal', async () => {
+    const own = api()
+    let fail = false
+    const ribbonCount = {
+      liste: () => {
+        if (fail) throw new RangeError('x')
+        return { needs: 2 }
+      }
+    }
+    const extension = lazyExtension(async () => ({ ribbonCount, sidebarLists: { liste: {} } }), own)
+    expect(extension.count('liste')).toBeUndefined()
+    await extension.activate()
+    expect(extension.count('liste')).toEqual({ needs: 2 })
+    expect(extension.count('fehlt')).toBeUndefined()
+    fail = true
+    expect(extension.count('liste')).toBeUndefined()
+    expect(extension.count('liste')).toBeUndefined()
+    expect(own.logger.error).toHaveBeenCalledOnce()
+    extension.dispose()
+    fail = false
+    expect(extension.count('liste')).toBeUndefined()
+  })
+})

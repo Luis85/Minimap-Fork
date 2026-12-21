@@ -6,12 +6,19 @@ import { describe, expect, it, vi } from 'vitest'
 import { defineAsyncComponent, nextTick, shallowRef } from 'vue'
 import { userCapabilityStandIn, userSlotOf, type StandInReactivity } from '@src/renderer/src/extensions/user-slots'
 import mitFaehigkeit from '@fixtures/erweiterungen/manifeste/gueltig/mit-faehigkeit.json'
+import mitRibbon from '@fixtures/erweiterungen/manifeste/gueltig/mit-ribbon.json'
 import { probeManifest, userProbe } from '@tests/support/user-probe'
 
 const profile = { id: 'reviewer', name: 'Reviewer', body: '' }
 const flush = () => new Promise((resolve) => setTimeout(resolve))
 const reactivity: StandInReactivity = { cell: () => shallowRef(), lazyComponent: defineAsyncComponent }
-const using = (log = { error: vi.fn() }, invalid = vi.fn()) => ({ log, reactivity, invalid })
+/** Hüllen und Zähler, wie der Store sie gibt (erweiterungen/29): Hüllen als Marken, der Zähler als Fake. */
+const containers = (count = vi.fn((_id: string, _own: string) => undefined as object | undefined)) => ({
+  list: (id: string, own: string) => ({ hull: `${id}/${own}` }),
+  section: (id: string) => ({ section: id }),
+  count
+})
+const using = (log = { error: vi.fn() }, invalid = vi.fn()) => ({ log, reactivity, invalid, containers: containers() })
 
 describe('Stellvertreter einer Renderer-Fähigkeit (erweiterungen/26)', () => {
   it('sync: vor dem Laden unavailable und lädt einmal; danach die geprüfte Antwort des Bündels', async () => {
@@ -78,5 +85,30 @@ describe('userSlotOf (erweiterungen/26)', () => {
     expect(part.slots.statusItems).toEqual([])
     expect(load).not.toHaveBeenCalled()
     expect(Object.keys(userSlotOf(userProbe(probeManifest('leer')), load, using()).capabilities)).toEqual([])
+  })
+})
+
+describe('userSlotOf mit Ribbon-Bereichen und Abschnitt (erweiterungen/29)', () => {
+  it('je Bereich eine Hülle seiner Liste unter `<id>.<bereich>`, der Abschnitt nur mit dem Flag; geladen wird nichts', () => {
+    const load = vi.fn(async () => undefined)
+    const part = userSlotOf(userProbe(mitRibbon), load, using(), true)
+    expect(part.slots.sidebarLists).toEqual([
+      ['notiz-stapel.liste', { hull: 'notiz-stapel/liste' }],
+      ['notiz-stapel.stapel', { hull: 'notiz-stapel/stapel' }]
+    ])
+    expect(part.slots.settingsSections).toEqual({ 'notiz-stapel': { section: 'notiz-stapel' } })
+    expect(userSlotOf(userProbe(mitRibbon), load, using()).slots.settingsSections).toEqual({})
+    // Die Felder aus 26 bleiben: keine Fähigkeit, keine anderen Beiträge.
+    expect(part.capabilities).toEqual({})
+    expect(part.slots.statusItems).toEqual([])
+    expect(load).not.toHaveBeenCalled()
+  })
+
+  it('der Zähler ist leer, bis der Store einen liefert (vor dem Laden des Bündels keiner)', () => {
+    const count = vi.fn((_id: string, own: string) => (own === 'liste' ? { needs: 2 } : undefined))
+    const part = userSlotOf(userProbe(mitRibbon), vi.fn(), { ...using(), containers: containers(count) })
+    expect(part.slots.ribbonCounts['notiz-stapel.liste']?.()).toEqual({ needs: 2 })
+    expect(part.slots.ribbonCounts['notiz-stapel.stapel']?.()).toEqual({})
+    expect(count).toHaveBeenCalledWith('notiz-stapel', 'liste')
   })
 })

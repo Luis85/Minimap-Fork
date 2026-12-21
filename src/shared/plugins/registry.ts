@@ -13,7 +13,7 @@
 import type { OverviewAreaId } from '../key-catalog'
 import type { RibbonIcon, SearchIcon } from '../search-icon'
 import { isRecord } from '../util/as-object'
-import { nameIn, type CatalogPart, type NameIn, type Plugin, type PluginPage } from './define'
+import { goCommandOf, nameIn, type CatalogPart, type NameIn, type Plugin, type PluginPage } from './define'
 import { switchedOrder } from './order'
 
 type Intersect<U> = (U extends unknown ? (x: U) => void : never) extends (x: infer I) => void ? I : never
@@ -72,17 +72,24 @@ export type RibbonAreasOf<L extends readonly Plugin[]> = L[number] extends infer
 
 /** Ein Ribbon-Bereich einer Erweiterung, wie Ribbon, Seitenleiste und „Gehe zu“ ihn lesen (erweiterungen/18). */
 export interface PluginAreaInfo {
-  /** Sein Name im Register (`nameIn`): Wert in `sidebarTabs`, Befehl `go-<id>`. */
+  /** Sein Name im Register (`nameIn`): Wert in `sidebarTabs`. */
   id: string
+  /** Sein Befehl unter „Gehe zu“ (`goCommandOf`): `go-<id>`, bei Nutzer-Erweiterungen `<id>.go-<bereich>`. */
+  command: string
   title(m: CatalogPart): string
   icon: RibbonIcon
   before?: string | undefined
   overview: boolean
-  /** Seine Übersichtsseite, eine Seite der Erweiterung. */
+  /** Seine Übersichtsseite, eine Seite der Erweiterung, mit ihrem Namen im Register (`nameIn`). */
   page?: string | undefined
   focus: boolean
   /** Die `id` der Erweiterung, zu der er gehört: Läuft sie nicht, zeigt das Ribbon ihn nicht (erweiterungen/08). */
   plugin: string
+  /**
+   * Nur bei Nutzer-Erweiterungen (erweiterungen/29): ihr Katalog und der Schlüssel des Namens darin. Ihr Name kommt
+   * aus dem eigenen Katalog in der Sprache des Fensters, mit der Sprache, in der er steht (Q19).
+   */
+  user?: { readonly messages: Plugin['messages']; readonly titleKey: string } | undefined
 }
 
 /** Ein Platz in der Übersicht der Kürzel; `where` liest den Katalog. */
@@ -212,7 +219,7 @@ export function stoppedCommands(list: readonly Plugin[], disabled: readonly stri
       .flatMap((plugin) => [
         ...Object.keys(plugin.menuCommands).map((id) => nameIn(plugin, id)),
         ...Object.keys(plugin.uiCommands ?? {}).map((id) => nameIn(plugin, id)),
-        ...Object.keys(plugin.ribbonAreas ?? {}).map((id) => `go-${nameIn(plugin, id)}`)
+        ...Object.keys(plugin.ribbonAreas ?? {}).map((id) => goCommandOf(plugin, id))
       ])
   )
 }
@@ -245,22 +252,30 @@ export const overviewPlacesOf = <L extends readonly Plugin[]>(list: L): Overview
 
 /** Die Ribbon-Bereiche aller Erweiterungen in der Folge der Liste; ein Name zweier scheitert beim Start. */
 export function ribbonAreasOf(list: readonly Plugin[]): PluginAreaInfo[] {
-  const areas = merged<Record<string, NonNullable<Plugin['ribbonAreas']>[string] & { plugin: string }>>(
+  const areas = merged<Record<string, PluginAreaInfo>>(
     named(list, (plugin) =>
-      Object.entries(plugin.ribbonAreas ?? {}).map(([id, area]) => [id, { ...area, plugin: plugin.id }])
+      Object.entries(plugin.ribbonAreas ?? {}).map(([id, area]) => [id, areaInfo(plugin, id, area)])
     ),
     'ribbon-area'
   )
-  return Object.entries(areas).map(([id, area]) => ({
-    plugin: area.plugin,
-    id,
+  return Object.values(areas)
+}
+
+/** Ein Bereich mit seinen Namen im Register: Bereich, Seite und Befehl (erweiterungen/29). */
+function areaInfo(plugin: Plugin, id: string, area: NonNullable<Plugin['ribbonAreas']>[string]): PluginAreaInfo {
+  const { titleKey } = area
+  return {
+    plugin: plugin.id,
+    id: nameIn(plugin, id),
+    command: goCommandOf(plugin, id),
     title: (m) => area.title(m),
     icon: area.icon,
     before: area.before,
     overview: area.overview,
-    page: area.page,
-    focus: area.focus === true
-  }))
+    page: area.page === undefined ? undefined : nameIn(plugin, area.page),
+    focus: area.focus === true,
+    ...(plugin.origin === 'user' && titleKey !== undefined && { user: { messages: plugin.messages, titleKey } })
+  }
 }
 
 /** Die Inhaltsart eines Felds für eine Datei: welche Erweiterung sie mit welcher Ansicht zeigt (erweiterungen/08). */
@@ -284,14 +299,16 @@ export function paneKindOf(list: readonly Plugin[], name: string): PaneKindRef |
 /** Die Symbole der Befehle in der Suche der App, auch von `go-<bereich>` der Ribbon-Bereiche (`searchIcon`). */
 export const iconsOf = (list: readonly Plugin[]): Readonly<Record<string, SearchIcon>> =>
   merged(
-    named(list, (plugin) => [
-      ...Object.entries(plugin.menuCommands).flatMap(([id, command]) =>
-        command.icon ? [[id, command.icon] as const] : []
-      ),
-      ...Object.entries(plugin.ribbonAreas ?? {}).flatMap(([id, area]) =>
-        area.searchIcon ? [[`go-${id}`, area.searchIcon] as const] : []
-      )
-    ]),
+    list.map((plugin) =>
+      Object.fromEntries([
+        ...Object.entries(plugin.menuCommands).flatMap(([id, command]) =>
+          command.icon ? [[nameIn(plugin, id), command.icon] as const] : []
+        ),
+        ...Object.entries(plugin.ribbonAreas ?? {}).flatMap(([id, area]) =>
+          area.searchIcon ? [[goCommandOf(plugin, id), area.searchIcon] as const] : []
+        )
+      ])
+    ),
     'icon'
   )
 

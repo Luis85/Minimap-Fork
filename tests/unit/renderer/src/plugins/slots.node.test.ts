@@ -5,8 +5,9 @@
  */
 import { describe, expect, it, vi } from 'vitest'
 import { definePlugin } from '@src/shared/plugins/define'
-import { ribbonParts, ribbonProbe } from '@tests/support/ribbon-probe'
-import { probeManifest, userProbe } from '@tests/support/user-probe'
+import { ribbonProbe } from '@tests/support/ribbon-probe'
+import { userProbe } from '@tests/support/user-probe'
+import mitRibbon from '@fixtures/erweiterungen/manifeste/gueltig/mit-ribbon.json'
 import { rendererPlugins } from '@src/renderer/src/plugins'
 import { defineRendererPlugin, slotsOf } from '@src/renderer/src/plugins/define'
 import type { SearchSource } from '@src/renderer/src/search/app-search'
@@ -64,18 +65,31 @@ describe('Behälter des Rahmens (erweiterungen/05)', () => {
     const slots = slotsOf([part])
     expect(slots.sidebarLists).toEqual([['probe', list]])
     expect(slots.ribbonCounts).toEqual({ probe: count })
-    // Eine Nutzer-Erweiterung aus ihrem Manifest; Ribbon-Bereiche per Spread, bis erweiterungen/29 sie ins Manifest bringt.
-    const fremd = { ...userProbe(probeManifest('fremd')), ...ribbonParts }
-    const user = defineRendererPlugin(fremd, {
-      pages: { 'probe-page': { component: {} } },
-      sidebarLists: { probe: list }
+    // Eine Nutzer-Erweiterung mit Ribbon-Bereichen aus ihrem Manifest (erweiterungen/29).
+    const user = defineRendererPlugin(userProbe(mitRibbon), {
+      pages: { uebersicht: { component: {} } },
+      sidebarLists: { liste: list }
     })
-    expect(slotsOf([user]).sidebarLists).toEqual([['fremd.probe', list]])
+    expect(slotsOf([user]).sidebarLists).toEqual([['notiz-stapel.liste', list]])
     defineRendererPlugin(ribbonProbe, {
       pages: { 'probe-page': { component: {} } },
       // @ts-expect-error Eine Liste gehört zu einem Ribbon-Bereich der Erweiterung.
       sidebarLists: { inbox: list }
     })
+  })
+
+  it('der eigene Abschnitt in den Einstellungen (erweiterungen/29): je `id` einer, aus dem Renderer-Teil', () => {
+    const section = { name: 'Abschnitt' }
+    const other = { name: 'Andere' }
+    const one = defineRendererPlugin(probe, { pages: {}, settingsSections: { probe: section } })
+    const two = defineRendererPlugin(definePlugin({ ...probe, id: 'zwei' }), {
+      pages: {},
+      settingsSections: { zwei: other }
+    })
+    expect(slotsOf([one, two]).settingsSections).toEqual({ probe: section, zwei: other })
+    expect(slotsOf([defineRendererPlugin(probe, { pages: {} })]).settingsSections).toEqual({})
+    // @ts-expect-error Nur der eigene Schlüssel.
+    defineRendererPlugin(probe, { pages: {}, settingsSections: { fremd: section } })
   })
 
   it('ein Teil ohne Beiträge trägt nichts bei; von den Kern-Erweiterungen von heute Git und die Inbox', () => {

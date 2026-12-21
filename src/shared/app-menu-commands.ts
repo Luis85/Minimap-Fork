@@ -246,12 +246,15 @@ const coreAppMenuCommands = {
 
 /**
  * Wo „Gehe zu“ eines Ribbon-Bereichs einer Erweiterung steht: vor dem nächsten Bereich im Ribbon, der unter
- * „Bereiche“ steht, sonst vor „Einstellungen“ (erweiterungen/18).
+ * „Bereiche“ steht, sonst vor „Einstellungen“ (erweiterungen/18). `order` ist die Folge des Ribbons; ohne Angabe
+ * die des Kerns (für Nutzer-Bereiche `ribbonOrderWith`, erweiterungen/29).
  */
-function goPlace(area: string): string {
-  const next = RIBBON_AREAS.slice(RIBBON_AREAS.indexOf(area as never) + 1).find(
-    (id) => (coreAppMenuCommands as Readonly<Record<string, { section?: string }>>)[`go-${id}`]?.section === 'areas'
-  )
+export function goPlace(area: string, order: readonly string[] = RIBBON_AREAS): string {
+  const next = order
+    .slice(order.indexOf(area) + 1)
+    .find(
+      (id) => (coreAppMenuCommands as Readonly<Record<string, { section?: string }>>)[`go-${id}`]?.section === 'areas'
+    )
   return `go-${next ?? 'settings'}`
 }
 

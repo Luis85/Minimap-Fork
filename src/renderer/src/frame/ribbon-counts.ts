@@ -22,6 +22,8 @@ export interface PluginAreaCount {
   needs?: number
   word?: string
   count?: number
+  /** Die Sprache des Worts, wenn es aus dem Katalog einer Nutzer-Erweiterung kommt (Q19, erweiterungen/29). */
+  lang?: 'de' | 'en'
 }
 
 /** Was die Zähler lesen, ungefiltert; `undefined`, solange die Sessions nicht geladen sind. */
@@ -48,6 +50,8 @@ export interface AreaCount {
   tone?: 'needs-you' | 'running'
   /** Ein Wort, das auch in den Namen des Knopfs gehört; eine bloße Zahl nicht (Clickdummy). */
   spoken: boolean
+  /** Die Sprache des Worts; ohne Angabe die des Fensters (erweiterungen/29). */
+  lang?: 'de' | 'en'
 }
 
 export type AreaCounts = { [K in RibbonArea]?: AreaCount | undefined }
@@ -86,9 +90,10 @@ function workspaceCount(sources: CountSources): AreaCount | undefined {
 }
 
 /** Der Zähler eines Bereichs einer Erweiterung: was dich braucht vor ihrem Wort. */
-function pluginCount({ needs, word: text, count }: PluginAreaCount): AreaCount | undefined {
+function pluginCount({ needs, word: text, count, lang }: PluginAreaCount): AreaCount | undefined {
   if (needs) return needsYou(needs)
-  return text ? word(text) : plain(count)
+  if (!text) return plain(count)
+  return lang ? { ...word(text), lang } : word(text)
 }
 
 /** Die betroffenen Sessions zählen bereits in der Titelsumme. Kein zweites Badge. */

@@ -76,7 +76,8 @@ describe('Store capabilities (erweiterungen/26)', () => {
       userSlotOf(user, async () => bundle, {
         log: { error: () => undefined },
         invalid: () => undefined,
-        reactivity: { cell: () => shallowRef(), lazyComponent: defineAsyncComponent }
+        reactivity: { cell: () => shallowRef(), lazyComponent: defineAsyncComponent },
+        containers: { list: () => ({}), section: () => ({}), count: () => undefined }
       })
     ]
     usePluginStates().setEnabled('inbox', false)

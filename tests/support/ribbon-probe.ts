@@ -11,11 +11,8 @@ const messages = {
   en: { probe: { area: 'Probe area' } }
 }
 
-/**
- * Seite und Ribbon-Bereich der Probe. Eine Nutzer-Probe aus dem Manifest (`userProbe`) bekommt sie per Spread, bis
- * erweiterungen/29 Ribbon-Bereiche ins Manifest bringt.
- */
-export const ribbonParts = {
+/** Seite und Ribbon-Bereich der Probe; Nutzer-Proben bringen ihre aus dem Manifest (`mit-ribbon.json`). */
+const ribbonParts = {
   pages: { 'probe-page': {} },
   ribbonAreas: {
     probe: {

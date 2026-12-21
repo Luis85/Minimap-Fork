@@ -12,13 +12,20 @@
  * passt sie nicht zur Schnittstelle (eine Komponente fehlt), meldet der Stellvertreter es einmal (`invalid`): Der Store
  * markiert die Erweiterung als fehlgeschlagen, und der nächste Anbieter gilt. Die Reaktivität (eine Zelle, eine asynchrone
  * Komponente) gibt der Store, der den Teil baut: Ein reines Modul der Oberfläche importiert Vue nicht.
+ *
+ * Ribbon-Bereiche und der eigene Abschnitt (erweiterungen/29) kommen über dieselbe Naht: je Bereich aus dem Manifest
+ * eine Hülle seiner Liste (`sidebarLists`, Name `<id>.<bereich>`) und sein Zähler (`ribbonCounts`, leer bis das
+ * Bündel geladen ist), mit `contributes.settingsSection` die Hülle des Abschnitts (`settingsSections[id]`). Die Hüllen
+ * laden das Bündel erst beim Öffnen; sie baut der Store (`UserContainers`).
  */
 import { capabilities, type ImplOf, type RendererCapabilityName } from '../../../shared/capabilities'
 import { checkedImpl } from '../../../shared/capabilities/checked'
 import type { CapabilitySide, CapabilitySpec } from '../../../shared/capabilities/define'
 import { userMayOffer } from '../../../shared/capabilities/names'
+import { nameIn } from '../../../shared/plugins/define'
 import type { UserPlugin } from '../../../shared/plugins/manifest-to-plugin'
-import { mergeSlots, type PluginPart } from '../frame/plugin-slots'
+import { mergeSlots, type PluginPart, type PluginSlots } from '../frame/plugin-slots'
+import type { PluginAreaCount } from '../frame/ribbon-counts'
 
 /**
  * Lädt die Umsetzung der Fähigkeit `name` aus dem Bündel von `id`: so, wie das Bündel sie gibt, oder keine (lädt
@@ -87,14 +94,46 @@ export function userCapabilityStandIn<N extends RendererCapabilityName>(
   return standIn as ImplOf<N, 'renderer'>
 }
 
-/** Der Teil einer Nutzer-Erweiterung: leere Beiträge, je angebotener Renderer-Fähigkeit ihr Stellvertreter. */
+/** Was der Store für die Behälter gibt (erweiterungen/29): Hüllen, die beim Öffnen laden, und den Zähler. */
+export interface UserContainers {
+  /** Die Hülle der Liste des Bereichs `own` von `id` (im Register `<id>.<bereich>`). */
+  list(id: string, own: string): object
+  /** Die Hülle des eigenen Abschnitts in den Einstellungen. */
+  section(id: string): object
+  /** Der Zähler des Bereichs `own` von `id`, gelesen (`readCount`); vor dem Laden `undefined`. */
+  count(id: string, own: string): PluginAreaCount | undefined
+}
+
+/** Die Beiträge zu den Behältern aus dem Manifest: Listen und Zähler je Ribbon-Bereich, der eigene Abschnitt. */
+function containersOf(plugin: UserPlugin, containers: UserContainers, settingsSection: boolean): PluginSlots {
+  const areas = Object.keys(plugin.ribbonAreas ?? {})
+  return {
+    ...mergeSlots([]),
+    sidebarLists: areas.map((own) => [nameIn(plugin, own), containers.list(plugin.id, own)] as const),
+    ribbonCounts: Object.fromEntries(
+      areas.map((own) => [nameIn(plugin, own), () => containers.count(plugin.id, own) ?? {}] as const)
+    ),
+    settingsSections: settingsSection ? { [plugin.id]: containers.section(plugin.id) } : {}
+  }
+}
+
+/**
+ * Der Teil einer Nutzer-Erweiterung: ihre Beiträge zu den Behältern (`containers`, erweiterungen/29) und je
+ * angebotener Renderer-Fähigkeit ihr Stellvertreter. `settingsSection`: das Flag aus dem Manifest.
+ */
 export const userSlotOf = (
   plugin: UserPlugin,
   load: CapabilityLoader,
-  using: { log: Log; reactivity: StandInReactivity; invalid: (id: string, name: string) => void }
+  using: {
+    log: Log
+    reactivity: StandInReactivity
+    invalid: (id: string, name: string) => void
+    containers: UserContainers
+  },
+  settingsSection = false
 ): PluginPart => ({
   id: plugin.id,
-  slots: mergeSlots([]),
+  slots: containersOf(plugin, using.containers, settingsSection),
   capabilities: Object.fromEntries(
     rendererNames(plugin).map((name) => [
       name,

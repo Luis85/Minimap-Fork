@@ -222,6 +222,11 @@ const allowed: { file: string; text: string; why: string }[] = [
     why: 'Log: Name des Vorgangs im Protokoll, wenn das Lesen oder Schreiben scheitert'
   })),
   { file: '**/stores/extension-trust.ts', text: 'Vertrauen zurücknehmen', why: 'Log: Name der Anfrage im Protokoll' },
+  ...['Teile aus dem Manifest fehlen im Bündel', 'Zähler ${area} gescheitert'].map((text) => ({
+    file: '**/extension-api/lazy.ts',
+    text,
+    why: 'Log der Erweiterung (`api.logger.error`) für ihren Autor, nicht der Oberfläche (erweiterungen/29)'
+  })),
   {
     file: '**/extension-api/client.ts',
     text: 'steht nicht in uses',

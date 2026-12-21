@@ -93,6 +93,12 @@ interface RendererPlugin<P extends Plugin = Plugin> {
    * Store `plugin-slots`.
    */
   readonly panes?: PluginPanes
+  /**
+   * Der eigene Abschnitt in den Einstellungen (erweiterungen/29): unter der Zeile der Erweiterung in der Liste der
+   * Erweiterungen, unter den Feldern aus dem Schema, solange sie läuft und die Zeile offen ist. Nur mit dem eigenen
+   * Schlüssel (`id`); die Typprüfung erzwingt das.
+   */
+  readonly settingsSections?: { readonly [K in P['id']]?: object }
 }
 
 /** Die Renderer-Fähigkeiten, die die Daten nennen. */
@@ -127,6 +133,7 @@ type SlotPart = Pick<
   | 'capabilities'
   | 'rightBars'
   | 'panes'
+  | 'settingsSections'
 >
 
 /** Je Bereich oder Inhaltsart der Beitrag eines Teils, mit seinem Namen im Register (`nameIn`). */
@@ -151,7 +158,11 @@ const slotsOfOne = (one: SlotPart): PluginSlots => ({
   dialogs: orEmpty(one.dialogs),
   ticketHints: orEmpty(one.ticketHints),
   rightBars: orEmpty(one.rightBars),
-  panes: one.panes ?? {}
+  panes: one.panes ?? {},
+  // Nur gesetzte Schlüssel (`exactOptionalPropertyTypes`): ein Abschnitt je `id`.
+  settingsSections: Object.fromEntries(
+    Object.entries(one.settingsSections ?? {}).filter((entry): entry is [string, object] => entry[1] !== undefined)
+  )
 })
 
 /**

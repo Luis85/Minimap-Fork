@@ -370,6 +370,17 @@ export interface MessageDeliveryOffer {
   }): Promise<{ readonly value: { readonly threadId: string } } | Refusal<'uncertain' | 'unavailable'>>
 }
 
+/**
+ * Der Zähler eines Ribbon-Bereichs einer Nutzer-Erweiterung (erweiterungen/29): was dich braucht (Zahl auf dem Symbol
+ * und in der Summe der Titelzeile), sonst ein Wort, sonst eine bloße Zahl. `word` ist ein Schlüssel des eigenen
+ * Katalogs, nie ein fertiger Text (Q6); ganze Zahlen ab 0.
+ */
+export interface UserAreaCount {
+  readonly needs?: number
+  readonly count?: number
+  readonly word?: string
+}
+
 /** Was ein Bündel einer Erweiterung exportiert (`export default defineExtension({ … })`). */
 export interface ExtensionModule {
   /** Läuft einmal beim ersten Gebrauch, vor dem ersten Befehl. */
@@ -395,6 +406,23 @@ export interface ExtensionModule {
    * ersten Gebrauch und prüft Eingabe und Antwort mit den Schemas der Fähigkeit.
    */
   readonly capabilities?: Readonly<Record<string, object>> & { readonly 'message-delivery'?: MessageDeliveryOffer }
+  /**
+   * Je Ribbon-Bereich aus `contributes.ribbonAreas` seine Liste in der Seitenleiste (erweiterungen/29): eine
+   * Vue-Komponente mit dem Kontextobjekt als Prop `context`, wie Seiten; sie bietet `focusList()` für „Gehe zu“. Sie
+   * lädt beim ersten Öffnen des Bereichs. Fehlt eine, die das Manifest nennt, gilt das Bündel als nicht geladen.
+   */
+  readonly sidebarLists?: Readonly<Record<string, object>>
+  /**
+   * Je Ribbon-Bereich optional sein Zähler (erweiterungen/29): liest Stores, keine Composables, und rechnet schnell;
+   * das Ribbon ruft ihn in seiner Rechnung. Er gilt erst, wenn das Bündel geladen ist (Q17); was er wirft oder ein
+   * Ergebnis, das nicht passt, zeigt keinen Zähler.
+   */
+  readonly ribbonCount?: Readonly<Record<string, (context: ExtensionContext) => UserAreaCount>>
+  /**
+   * Der eigene Abschnitt in den Einstellungen (erweiterungen/29) unter der Zeile der Erweiterung, mit Prop `context`;
+   * Pflicht, wenn das Manifest `contributes.settingsSection: true` sagt. Er lädt beim Aufklappen.
+   */
+  readonly settingsSection?: object
   /** Läuft beim Abschalten, nach allem, was `own` bekam. */
   deactivate?(): void
 }

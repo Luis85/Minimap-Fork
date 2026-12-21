@@ -67,6 +67,11 @@ export interface PluginSlots {
   readonly rightBars: readonly RightBar[]
   /** Je Art eines Feldes die Komponente der ersten Erweiterung, die eine bietet (architecture/134). */
   readonly panes: PluginPanes
+  /**
+   * Je Erweiterung (`id`) ihr eigener Abschnitt in den Einstellungen (erweiterungen/29): unter ihrer Zeile in der Liste
+   * der Erweiterungen, unter den Feldern aus dem Schema. Ein Behälter für Kern und Nutzer; je `id` höchstens einer.
+   */
+  readonly settingsSections: Readonly<Record<string, object>>
 }
 
 /** Die Beiträge mehrerer Erweiterungen in einem, in ihrer Folge. */
@@ -83,6 +88,9 @@ export function mergeSlots(list: readonly PluginSlots[]): PluginSlots {
     dialogs: list.flatMap((one) => one.dialogs),
     ticketHints: list.flatMap((one) => one.ticketHints),
     rightBars: list.flatMap((one) => one.rightBars),
-    panes: Object.assign({}, ...list.map((one) => one.panes).reverse()) as PluginPanes
+    panes: Object.assign({}, ...list.map((one) => one.panes).reverse()) as PluginPanes,
+    settingsSections: Object.assign({}, ...list.map((one) => one.settingsSections).reverse()) as Readonly<
+      Record<string, object>
+    >
   }
 }

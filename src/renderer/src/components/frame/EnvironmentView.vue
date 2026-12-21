@@ -102,8 +102,8 @@ const {
 const { project, background } = useEnvironmentLifecycle(() => props.environment.path)
 // Stores, Suche und Einstellungen bekommen die Beiträge der Erweiterungen (erweiterungen/05).
 providePluginSlots()
-// Kürzel und Menü-Einträge der Nutzer-Erweiterungen (erweiterungen/28).
-useUserExtensionCommands()
+// Kürzel und Menü-Einträge der Nutzer-Erweiterungen (erweiterungen/28), mit „Gehe zu“ ihrer Bereiche (29).
+useUserExtensionCommands(areas.show)
 useEnvironmentFollowers({
   'sidebar-toggle': () => void sidebarDrawer.toggleSidebar(),
   'git-bar-toggle': () => useGitBarStore().toggle(),

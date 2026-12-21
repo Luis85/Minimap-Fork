@@ -15,6 +15,7 @@ import { corePlugins } from '../../../shared/plugins'
 import type { Plugin } from '../../../shared/plugins/define'
 import { switchedOff, switchedOrder } from '../../../shared/plugins/order'
 import { registerPlugins } from '../../../shared/plugins/register'
+import { ribbonAreasOf } from '../../../shared/plugins/registry'
 import { usePluginFailuresStore } from './plugin-failures'
 import { useSettingsStore } from './settings'
 
@@ -35,6 +36,11 @@ export const usePluginRegisterStore = defineStore('plugin-register', () => {
     failed: computed(() => register.value.failed),
     /** Je eingetragener Erweiterung ihr Zustand. */
     states: computed(() => order.value.states),
+    /**
+     * Die Ribbon-Bereiche der eingetragenen Nutzer-Erweiterungen (erweiterungen/29), auch abgeschalteter: So behält
+     * ein Bereich seinen Platz wie beim Kern; ob er steht, sagt `areaRuns` mit `running`.
+     */
+    userAreas: computed(() => ribbonAreasOf(register.value.plugins.filter(({ origin }) => origin === 'user'))),
     /** Die Erweiterungen, die laufen, aus Kern und Nutzern. */
     running: computed<ReadonlySet<string>>(() => new Set(order.value.start)),
     /** Meldet die Quelle der Nutzer-Erweiterungen an; gelesen wird sie reaktiv. */

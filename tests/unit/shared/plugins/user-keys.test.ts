@@ -18,7 +18,8 @@ const withKey = (id: string, keys: KeySpec) =>
     contributes: {
       commands: { befehl: { title: 'go', keys, overview: { area: 'general' } } },
       pages: {},
-      paneKinds: {}
+      paneKinds: {},
+      ribbonAreas: {}
     },
     uses: [],
     capabilities: [],

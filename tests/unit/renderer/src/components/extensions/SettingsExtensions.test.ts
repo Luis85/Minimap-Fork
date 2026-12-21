@@ -1,5 +1,10 @@
-import { describe, expect, it } from 'vitest'
+import { flushPromises } from '@vue/test-utils'
+import { describe, expect, it, vi } from 'vitest'
+import { defineComponent, h } from 'vue'
 import { mountWithApp } from '@tests/unit/mount'
+import { mergeSlots } from '@src/renderer/src/frame/plugin-slots'
+import { usePluginSlotsStore } from '@src/renderer/src/stores/plugin-slots'
+import { sectionHull } from '@src/renderer/src/stores/user-extension-parts'
 import SettingsExtensions from '@src/renderer/src/components/extensions/SettingsExtensions.vue'
 import type { ExtensionEntry } from '@src/renderer/src/extensions/extension-view'
 
@@ -56,7 +61,7 @@ describe('Liste der Erweiterungen (erweiterungen/06, 07)', () => {
     expect(open.attributes('aria-label')).toBe('Einstellungen von Kosten')
     await open.trigger('click')
     expect(open.attributes('aria-expanded')).toBe('true')
-    expect(open.attributes('aria-controls')).toBe(wrapper.get('.extension-settings').attributes('id'))
+    expect(open.attributes('aria-controls')).toBe(wrapper.get('.extension-settings-block').attributes('id'))
     // Beschriftungen ohne Deutsch stehen mit lang="en" (Q19).
     expect(wrapper.get('.extension-settings label span').attributes('lang')).toBe('en')
     await wrapper.get('input[name="kosten.budget"]').setValue('150')
@@ -110,5 +115,55 @@ describe('Liste der Erweiterungen (erweiterungen/06, 07)', () => {
     expect(safe.find('.section-head button').exists()).toBe(false)
     expect(safe.get('.safe-mode').text()).toContain('Abgesicherter Start')
     safe.unmount()
+  })
+})
+
+describe('Eigener Abschnitt in den Einstellungen (erweiterungen/29)', () => {
+  const Abschnitt = defineComponent({
+    props: { context: { type: Object, default: undefined } },
+    setup: (props) => () => h('p', { class: 'eigener-abschnitt' }, props.context ? 'mit Kontext' : 'ohne')
+  })
+  const inbox: ExtensionEntry = {
+    id: 'inbox',
+    name: { en: 'Inbox' },
+    origin: 'core',
+    state: { kind: 'on' },
+    parts: 'renderer',
+    settings: [{ key: 'leise', label: { en: 'Quiet' }, kind: 'boolean', value: false }]
+  }
+  const withSection = (section: object) => {
+    const { wrapper } = mountWithApp(SettingsExtensions, { props: { entries: [inbox], origins: ['core'] } })
+    usePluginSlotsStore().parts = [
+      { id: 'inbox', slots: { ...mergeSlots([]), settingsSections: { inbox: section } }, capabilities: {} }
+    ]
+    return wrapper
+  }
+
+  it('steht unter den Feldern aus dem Schema und lädt erst beim Aufklappen, mit dem Kontextobjekt', async () => {
+    const load = vi.fn(async () => ({ impl: Abschnitt, context: { api: {} } }))
+    const wrapper = withSection(sectionHull(load))
+    await flushPromises()
+    expect(load).not.toHaveBeenCalled()
+    await wrapper.get('[data-extension="inbox"] button[aria-expanded]').trigger('click')
+    await flushPromises()
+    expect(load).toHaveBeenCalledOnce()
+    const block = wrapper.get('.extension-settings-block')
+    expect(block.element.firstElementChild?.classList.contains('extension-settings')).toBe(true)
+    expect(block.get('.eigener-abschnitt').text()).toBe('mit Kontext')
+    wrapper.unmount()
+  })
+
+  it('der Knopf steht auch ohne Felder: angekündigt im Manifest oder mit laufendem Abschnitt; lädt er nicht, ein Wort', async () => {
+    const announced = mountWithApp(SettingsExtensions, {
+      props: { entries: [{ ...inbox, id: 'fremd', settings: undefined, section: true }], origins: ['core'] }
+    }).wrapper
+    expect(announced.find('[data-extension="fremd"] button[aria-expanded]').exists()).toBe(true)
+    announced.unmount()
+    const failing = withSection(sectionHull(async () => ({ reason: 'load-failed' })))
+    await failing.setProps({ entries: [{ ...inbox, settings: undefined }] })
+    await failing.get('[data-extension="inbox"] button[aria-expanded]').trigger('click')
+    await flushPromises()
+    expect(failing.get('.extension-section-state').attributes('role')).toBe('status')
+    failing.unmount()
   })
 })

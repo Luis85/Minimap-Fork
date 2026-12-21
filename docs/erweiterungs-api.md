@@ -96,6 +96,8 @@ Gelesen mit `readManifest` (`src/shared/extension-api/manifest.ts`), Fixtures un
 | `contributes.pages` | nein | je Seite `{ title, filter?, hidden? }` |
 | `contributes.paneKinds` | nein | je Inhaltsart `{ files: ['.endung'] }` |
 | `contributes.status` | nein | `{ words: ['schluessel', …] }`: die Statuswörter für `status.set`, Schlüssel aus `messages.en` (erweiterungen/28) |
+| `contributes.ribbonAreas` | nein | je Bereich (höchstens 10) `{ title, icon, before?, focus?, overview, page? }`; der Bereich heißt `<id>.<bereich>`. [Unten](#ribbon-bereiche-und-eigener-abschnitt-erweiterungen29) |
+| `contributes.settingsSection` | nein | `true`: ein eigener Abschnitt unter den Feldern der Einstellungen (erweiterungen/29) |
 | `uses` | nein | Erweiterungen, deren Dienst diese nutzt (Q22); den Dienst nennt die `id`; sich selbst nutzen ist ungültig |
 | `capabilities` | nein | Fähigkeiten des Kerns, die sie anbietet (erweiterungen/26, 35): `agent-directory` und `worktree-view` (brauchen `renderer`), `message-delivery` (braucht `main`); ein anderer Name, eine Fähigkeit nur des Kerns (`review-threads`) oder eine Seite ohne ihr Bündel ist `invalid-manifest` mit Pfad `capabilities` |
 | `activation` | nein | `{ events: [...] }`: Ereignisse, bei deren erstem der Haupt-Teil startet (erweiterungen/19): Namen aus dem Katalog des Kerns, eigene `ext.<id>.*` (aus `events`) oder `ext.<id>.*` einer Erweiterung aus `uses`. Ohne startet er erst beim ersten `ext.call` |
@@ -204,6 +206,22 @@ Ein Befehl steht in der Suche; mit den Feldern aus `contributes.commands` auch i
 - `keys`: `Mod+Alt+K` (`Mod` ist Cmd unter macOS, sonst Strg) oder `{ "darwin": "Command+Alt+K", "other": "Control+Alt+K" }`. Nötig ist `Mod`, `Control`, `Command` oder `Alt`; nur eine F-Taste darf allein stehen. Ein Kürzel gilt nur, wenn weder der Kern (Befehle, Rollen des Menüs wie Kopieren, unter Windows und Linux jedes Strg+Buchstabe fürs Terminal) noch eine frühere Erweiterung (Nutzerdaten vor Ordner) es hat; die Liste der Erweiterungen nennt ein nicht geltendes als „Kürzel … vergeben“. Das Kürzel löst im Fenster aus und lädt das Bündel beim ersten Mal; das Menü zeigt es nur.
 - `overview`: Pflicht mit `keys`; `area` ist ein Bereich der Übersicht der Kürzel (`general`, `view`, …), `before` die ID einer Zeile dort.
 - Statuswort: `contributes.status.words` nennt die Wörter, `api.status.set('counted')` zeigt eins in der Statusleiste: höchstens eins je Erweiterung, ohne eigene Farbe, mit `lang` der Sprache, in der der Text steht. Ein Klick führt nur zur Liste der Erweiterungen. Vor dem ersten Gebrauch steht keins, und kein Wort lädt ein Bündel beim Start (Q17); wer ein Wort ab Start braucht, setzt es in `activate` eines Haupt-Teils mit `activation.events`. Abschalten, Absturz und Neuladen nehmen es weg.
+
+## Ribbon-Bereiche und eigener Abschnitt (erweiterungen/29)
+
+Ein Bereich im Ribbon mit Liste in der Seitenleiste, Zähler und „Gehe zu“, wie die Inbox; das Manifest erklärt ihn, das Bündel lädt erst beim ersten Öffnen (Q17):
+
+```json
+"ribbonAreas": {
+  "tickets": { "title": "tickets", "icon": "ticket", "before": "workflows", "focus": true, "overview": true, "page": "uebersicht" }
+},
+"settingsSection": true
+```
+
+- `title`: Schlüssel des eigenen Katalogs (Rückfall Englisch, mit `lang`). `icon`: ein Symbol des Ribbons (`RIBBON_ICONS` in `src/shared/search-icon.ts`), ein anderes ist `invalid-manifest`. `before`: ein Bereich des Kerns (`workspace`, `features`, `workflows`, `explorer`, `workContexts`, `studio`, `inbox`, `monitor`), ohne Angabe am Ende. `focus: true`: „Gehe zu“ bringt den Fokus in die Liste. `overview: true` braucht `page`, eine Seite aus `contributes.pages`; sie ist die Übersicht (Klick im Ribbon, Name in der Kopfzeile). Ein Befehl `go-<bereich>` in `contributes.commands` ist ungültig: Den Befehl `<id>.go-<bereich>` unter „Gehe zu › Bereiche“ bringt der Bereich selbst mit, ohne Kürzel.
+- Bündel: `sidebarLists: { <bereich>: Komponente }` (bekommt `context`, bietet `focusList()`), `ribbonCount: { <bereich>: (context) => ({ needs?, count?, word? }) }` (synchron; `word` ein Schlüssel des eigenen Katalogs; geprüft mit Valibot, was nicht passt, zählt nicht) und `settingsSection: Komponente`. Fehlt eine Liste eines Bereichs oder der angekündigte Abschnitt, ist das `load-failed`, und ihre Bereiche verschwinden.
+- Der Zähler gilt erst, wenn das Bündel geladen ist (erstes Öffnen des Bereichs oder anderer Gebrauch); `needs` zählt in die Summe der Titelzeile.
+- Gemerkt werden die Bereiche wie die des Kerns (`sidebarTabs`, `ribbonOrder`, `ribbonHidden`); fehlt die Erweiterung, fällt ein gemerkter Bereich beim Gebrauch still auf die Vorgabe.
 
 ## Haupt-Teil im Erweiterungs-Host (erweiterungen/12, Q12, Q23)
 

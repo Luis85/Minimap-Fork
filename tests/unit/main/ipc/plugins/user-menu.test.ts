@@ -5,6 +5,7 @@
  */
 import { describe, expect, it, vi } from 'vitest'
 import mitMenue from '@fixtures/erweiterungen/manifeste/gueltig/mit-menue.json'
+import mitRibbon from '@fixtures/erweiterungen/manifeste/gueltig/mit-ribbon.json'
 import { absolutePath } from '@src/shared/brands'
 import { readManifest, type ExtensionManifest } from '@src/shared/extension-api/manifest'
 import type { FailureReason } from '@src/shared/plugins/failure'
@@ -102,5 +103,20 @@ describe('createUserMenu (erweiterungen/28)', () => {
     expect(listener).toHaveBeenCalledTimes(3)
     menu.dispose()
     expect(changed.size + set.size).toBe(0)
+  })
+})
+
+describe('„Gehe zu“ der Ribbon-Bereiche (erweiterungen/29)', () => {
+  const ribbon = readManifest(mitRibbon)
+  if ('reason' in ribbon) throw new Error(ribbon.issues.join(', '))
+
+  it('je Bereich `<id>.go-<bereich>` unter „Gehe zu › Bereiche“ an seinem Platz im Ribbon, ohne Taste; aus fehlt er', () => {
+    const { menu, switches } = setup(() => [ribbon.manifest])
+    expect(menu.commands(undefined, 'de')).toEqual([
+      { id: 'notiz-stapel.go-liste', label: 'Notizen', menu: 'go', section: 'areas', before: 'go-workflows' },
+      { id: 'notiz-stapel.go-stapel', label: 'Stack', menu: 'go', section: 'areas', before: 'go-settings' }
+    ])
+    switches.off = ['notiz-stapel']
+    expect(menu.commands(undefined, 'de')).toEqual([])
   })
 })

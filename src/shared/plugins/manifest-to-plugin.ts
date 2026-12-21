@@ -6,7 +6,7 @@
  * Abgebildet werden Befehle (mit `menu` als Befehle des App-Menüs, `menuCommands`, sonst als Befehle der
  * Oberfläche, `uiCommands`; je mit Kürzel und Platz in der Übersicht, erweiterungen/28), Seiten, Einstellungen
  * (als Schemas, `settingSchemaOf`), `uses`, die angebotenen Fähigkeiten (`capabilities`, erweiterungen/26) und der
- * Katalog. Den Vertrag `ext.<id>.*` bringt das Bündel
+ * Katalog, dazu die Ribbon-Bereiche (`contributes.ribbonAreas`, erweiterungen/29). Den Vertrag `ext.<id>.*` bringt das Bündel
  * (`ExtensionModule.contract`), darum hier keiner. Nicht abgebildet: `contributes.paneKinds` (erweiterungen/24),
  * eigene Ereignisse (bleiben beim Manifest, Q32), die Einstiege und die Versionen (Sache des Laders).
  *
@@ -119,6 +119,22 @@ function commandsOf({ id, contributes }: ExtensionManifest): Pick<Plugin, 'menuC
   return { menuCommands: Object.fromEntries(menuCommands), uiCommands: Object.fromEntries(uiCommands) }
 }
 
+/** Die Ribbon-Bereiche (erweiterungen/29): Name aus dem eigenen Katalog, Übersicht eine eigene Seite. */
+function ribbonAreasOf({ contributes }: ExtensionManifest): NonNullable<Plugin['ribbonAreas']> {
+  return Object.fromEntries(
+    Object.entries(contributes.ribbonAreas).map(([name, area]) => {
+      const common = {
+        title: titled(area.title, name),
+        titleKey: area.title,
+        icon: area.icon,
+        ...(area.before !== undefined && { before: area.before }),
+        ...(area.focus && { focus: area.focus })
+      }
+      return [name, area.overview ? { ...common, overview: true, page: area.page } : { ...common, overview: false }]
+    })
+  )
+}
+
 export function manifestToPlugin(manifest: ExtensionManifest): UserPlugin {
   const { contributes } = manifest
   return {
@@ -132,6 +148,7 @@ export function manifestToPlugin(manifest: ExtensionManifest): UserPlugin {
     ...commandsOf(manifest),
     pages: Object.fromEntries(Object.entries(contributes.pages).map(([name, page]) => [name, pageOf(page)])),
     uses: manifest.uses,
+    ribbonAreas: ribbonAreasOf(manifest),
     capabilities: manifest.capabilities,
     // Eingriffe in Workflows (architecture/136), wie bei Kern-Erweiterungen in den Daten.
     intercepts: {

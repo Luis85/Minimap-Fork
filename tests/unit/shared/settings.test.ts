@@ -253,6 +253,20 @@ describe('Liste der Einstellungen (app-rahmen/50)', () => {
       expect(values).toMatchObject({ sidebarTabs: { '/b': 'inbox' }, ribbonOrder: ['studio'], ribbonHidden: [] })
     })
 
+    it('ein Bereich einer Nutzer-Erweiterung bleibt gemerkt, auch wenn sie fehlt; andere Formen fallen weg (erweiterungen/29)', () => {
+      const { values, invalid } = readSettings({
+        sidebarTabs: { '/a': 'weg.liste', '/b': 'a.b.c', '/c': 'Weg.liste' },
+        ribbonOrder: ['studio', 'weg.liste', 'fremd', 'a.b.c'],
+        ribbonHidden: ['weg.liste', 'Weg.liste']
+      })
+      expect(invalid).toEqual([])
+      expect(values).toMatchObject({
+        sidebarTabs: { '/a': 'weg.liste' },
+        ribbonOrder: ['studio', 'weg.liste'],
+        ribbonHidden: ['weg.liste']
+      })
+    })
+
     it('nimmt jeden der sieben Ribbon-Bereiche und die früheren „worktrees“ und „sessions“ an', () => {
       const stored = Object.fromEntries(STORED_RIBBON_AREAS.map((area) => [`/projekte/${area}`, area]))
       expect(readSettings({ sidebarTabs: stored }).values.sidebarTabs).toEqual(stored)

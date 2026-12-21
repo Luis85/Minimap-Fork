@@ -90,7 +90,7 @@ export interface PluginPage {
 
 /**
  * Ein Ribbon-Bereich (erweiterungen/18): ein Knopf im Ribbon mit Liste in der Seitenleiste, Befehl unter „Gehe zu“
- * (`go-<bereich>`) und gemerkt wie die Bereiche des Kerns (`sidebarTabs`, `ribbonOrder`). Liste und Zähler bringt
+ * (`go-<bereich>`, bei Nutzer-Erweiterungen `<id>.go-<bereich>`, `goCommandOf`, erweiterungen/29) und gemerkt wie die Bereiche des Kerns (`sidebarTabs`, `ribbonOrder`). Liste und Zähler bringt
  * der Renderer-Teil (`sidebarLists`, `ribbonCount`). Der Name liest nur den eigenen Katalog.
  */
 type PluginRibbonArea<M, Page extends string> = {
@@ -103,6 +103,11 @@ type PluginRibbonArea<M, Page extends string> = {
   before?: string
   /** „Gehe zu“ bringt den Fokus in seine Liste in der Seitenleiste. */
   focus?: true
+  /**
+   * Nur aus dem Manifest (`manifestToPlugin`, erweiterungen/29): der Schlüssel des Namens im eigenen Katalog. So liest
+   * das Ribbon auch die Sprache, in der der Name steht (`lang`, Q19).
+   */
+  titleKey?: string
 } & (
   | {
       /** Hat eine Übersichtsseite: `page`, eine Seite der Erweiterung; zeigt der Hauptbereich sie, folgt der Bereich. */
@@ -278,6 +283,13 @@ export type NameIn<P extends Plugin, K extends string> = NonNullable<P['origin']
 
 export const nameIn = (plugin: Pick<Plugin, 'id' | 'origin'>, name: string): string =>
   plugin.origin === 'user' ? `${plugin.id}.${name}` : name
+
+/**
+ * Der Befehl „Gehe zu“ eines Ribbon-Bereichs (erweiterungen/29, Entscheidung 7): im Kern `go-<bereich>`, bei einer
+ * Nutzer-Erweiterung `<id>.go-<bereich>` wie jeder ihrer Befehle (Q24).
+ */
+export const goCommandOf = (plugin: Pick<Plugin, 'id' | 'origin'>, area: string): string =>
+  plugin.origin === 'user' ? nameIn(plugin, `go-${area}`) : `go-${area}`
 
 /** Wie die ID einer Erweiterung und der Name eines Befehls aussehen dürfen: für die CLI ohne Anführungszeichen. */
 export const CLI_NAME = /^[a-z][a-z0-9-]*$/

@@ -3,11 +3,14 @@
  * Eine Erweiterung in der Liste (erweiterungen/06, 07): Schalter mit dem Namen (Q11), Kennung und Version (Kern-
  * Erweiterungen haben die der App und zeigen keine), der Status als Wort (Q11, Q22, Q23, Q7) und, wenn sie welche
  * hat, ihre Einstellungen zum Aufklappen (Q18). Feste Kernteile, nicht vertraute und im abgesicherten Start haben
- * keinen Schalter. Rot ist nur „fehlgeschlagen“ (DESIGN.md: rot ist Fehler).
+ * keinen Schalter. Rot ist nur „fehlgeschlagen“ (DESIGN.md: rot ist Fehler). Unter den Feldern steht ihr eigener
+ * Abschnitt (erweiterungen/29, Behälter `settingsSections`), für Kern und Nutzer gleich; er hängt sich erst beim
+ * Aufklappen ein, bei einer Nutzer-Erweiterung lädt ihr Bündel dann.
  */
 import { computed, useId } from 'vue'
 import { currentLanguage, useMessages } from '../../composables/use-i18n'
 import { hasSwitch, isEnabled, localized, stateWord, type ExtensionEntry } from '../../extensions/extension-view'
+import { usePluginSlotsStore } from '../../stores/plugin-slots'
 import StatusParts from '../ui/StatusParts.vue'
 import ExtensionSettingsFields from './ExtensionSettingsFields.vue'
 
@@ -23,6 +26,11 @@ const messages = useMessages()
 const t = computed(() => messages.value.extensions)
 const statusId = useId()
 const settingsId = useId()
+const slots = usePluginSlotsStore()
+/** Der eigene Abschnitt, solange die Erweiterung läuft. */
+const section = computed(() => slots.settingsSections[props.entry.id])
+/** Der Knopf „Einstellungen“: mit Feldern, mit angekündigtem oder mit laufendem Abschnitt. */
+const openable = computed(() => !!props.entry.settings?.length || !!props.entry.section || !!section.value)
 const name = computed(() => localized(props.entry.name, currentLanguage()))
 /**
  * Kennung, Version, wenn sie in Workflows eingreift das Wort dafür (architecture/136), und je Kürzel, das nicht gilt,
@@ -88,7 +96,7 @@ function toggle(event: Event): void {
           {{ t.developer.reload }}
         </button>
         <button
-          v-if="entry.settings?.length"
+          v-if="openable"
           type="button"
           class="button quiet"
           :aria-expanded="open"
@@ -100,19 +108,21 @@ function toggle(event: Event): void {
         </button>
       </span>
     </div>
-    <ExtensionSettingsFields
-      v-if="open && entry.settings"
-      :id="settingsId"
-      :extension-id="entry.id"
-      :fields="entry.settings"
-      @change="(key, value) => emit('setting', key, value)"
-    />
+    <div v-if="open && openable" :id="settingsId" class="extension-settings-block">
+      <ExtensionSettingsFields
+        v-if="entry.settings"
+        :extension-id="entry.id"
+        :fields="entry.settings"
+        @change="(key, value) => emit('setting', key, value)"
+      />
+      <component :is="section" v-if="section" class="extension-section" />
+    </div>
   </li>
 </template>
 
 <style scoped>
 /* Zeile und Spalten setzt `switch-list` in settings-page.css: So stehen Status und Knöpfe aller Zeilen untereinander. */
-.extension-row > :deep(.extension-settings) {
+.extension-settings-block {
   grid-column: 1 / -1;
 }
 

@@ -16,7 +16,13 @@
 import * as v from 'valibot'
 import { agentProviderIdSchema, DEFAULT_PROVIDER_ID } from './agent-provider'
 import { historyPolicy } from './markdown-history'
-import { LISTED_RIBBON_AREAS, STORED_RIBBON_AREAS, type ListedRibbonArea } from './ribbon-areas'
+import {
+  LISTED_RIBBON_AREAS,
+  STORED_RIBBON_AREAS,
+  USER_AREA,
+  type ListedRibbonArea,
+  type UserRibbonArea
+} from './ribbon-areas'
 import { GIT_BAR_MAX_WIDTH, GIT_BAR_MIN_WIDTH, SIDEBAR_MAX_WIDTH, SIDEBAR_MIN_WIDTH } from './sidebar-width'
 import { isRecord } from './util/as-object'
 import { providerTarget } from './sessions/provider-offer'
@@ -64,7 +70,18 @@ const perFolder = <S extends v.GenericSchema>(entry: S) => v.pipe(v.record(folde
  * Ein gemerktes `sessions` aus der Zeit vor dem Workspace mit Session-Baum fällt beim Lesen weg (`salvage`).
  * Ein gemerktes `worktrees` bleibt und gilt als Arbeitsstände (`storedRibbonAreas`, M15 Ticket 74).
  */
-const ribbonAreaList = v.pipe(v.array(v.picklist(LISTED_RIBBON_AREAS)), v.maxLength(LISTED_RIBBON_AREAS.length))
+/**
+ * Ein Bereich einer Nutzer-Erweiterung, `<id>.<bereich>` (erweiterungen/29): Das Schema kennt die installierten
+ * Erweiterungen nicht (es gilt auch im Hauptprozess), darum nimmt es jeden Wert dieser Form. Fehlt die Erweiterung,
+ * bleibt der Wert gemerkt, und beim Gebrauch gilt die Vorgabe (`areaRuns`, `orderedAreas`).
+ */
+const userArea = v.pipe(v.string(), v.maxLength(200), v.regex(USER_AREA)) as v.GenericSchema<UserRibbonArea>
+/** So viele Bereiche von Nutzer-Erweiterungen merken Reihenfolge und Ausblenden des Ribbons. */
+const MAX_USER_AREAS = 100
+const ribbonAreaList = v.pipe(
+  v.array(v.union([v.picklist(LISTED_RIBBON_AREAS), userArea])),
+  v.maxLength(LISTED_RIBBON_AREAS.length + MAX_USER_AREAS)
+)
 
 const sidebarWidth = v.optional(
   v.nullable(v.pipe(v.number(), v.integer(), v.minValue(SIDEBAR_MIN_WIDTH), v.maxValue(SIDEBAR_MAX_WIDTH))),
@@ -174,14 +191,14 @@ const CORE_SETTINGS = {
    * Die Reihenfolge der Ribbon-Bereiche und die ausgeblendeten, für alle Ordner
    * (app-rahmen/77). Leer: die Vorgabe; fehlt ein Bereich in der Reihenfolge, steht er am Ende.
    */
-  ribbonOrder: v.optional(ribbonAreaList, (): ListedRibbonArea[] => []),
-  ribbonHidden: v.optional(ribbonAreaList, (): ListedRibbonArea[] => []),
+  ribbonOrder: v.optional(ribbonAreaList, (): (ListedRibbonArea | UserRibbonArea)[] => []),
+  ribbonHidden: v.optional(ribbonAreaList, (): (ListedRibbonArea | UserRibbonArea)[] => []),
   /**
    * Der zuletzt gewählte Ribbon-Bereich je Ordner (user-interface/07, app-rahmen/64). Der
    * Schlüssel bleibt aus der Zeit der Reiter; deren Werte gelten weiter (Entscheidung 14),
    * auch das frühere `sessions`, das die Oberfläche als Workspace liest (`ribbonAreaOf`).
    */
-  sidebarTabs: v.optional(perFolder(v.picklist(STORED_RIBBON_AREAS)), () => ({})),
+  sidebarTabs: v.optional(perFolder(v.union([v.picklist(STORED_RIBBON_AREAS), userArea])), () => ({})),
   /** Die Git-Leiste je Umgebung (git/06). */
   gitBar: v.optional(perFolder(gitBar), () => ({})),
   nativeCompanions: v.optional(perFolder(v.picklist(['preview', 'team', 'changes', 'plan'])), () => ({})),

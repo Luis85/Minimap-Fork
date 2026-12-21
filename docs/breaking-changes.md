@@ -154,6 +154,14 @@ Ereignisse (ADR 0027) gehören dazu: Name und Nutzlast jedes Ereignisses des Ker
 - Neu im Vertrag: `app.user-command-requested` (Fenster), `extension-host.status` (nur der Erweiterungs-Host), `user-extensions.status` und das freie Feld `status` in `user-extensions.list`.
 - Weg für bestehende Erweiterungen: keiner nötig; ein Befehl ohne die neuen Felder steht wie bisher nur in der Suche.
 
+**Ribbon-Bereiche und eigener Abschnitt in den Einstellungen für Nutzer-Erweiterungen** (erweiterungen/29, Stand 21. Dezember 2026):
+
+- Neu und frei in `contributes`: `ribbonAreas` (je Bereich `{ title, icon, before?, focus?, overview, page? }`, höchstens 10) und `settingsSection: true`. Ein unbekanntes `icon` oder `before`, `overview: true` ohne `page`, eine `page` außerhalb von `contributes.pages` und ein Befehl `go-<bereich>` sind `invalid-manifest` mit Pfad.
+- Neu in `ExtensionModule` (Typenpaket `api.d.ts`): `sidebarLists`, `ribbonCount` mit dem Typ `UserAreaCount` und `settingsSection`.
+- Ein Bereich heißt `<id>.<bereich>`, sein Befehl `<id>.go-<bereich>`; `sidebarTabs`, `ribbonOrder` und `ribbonHidden` nehmen solche Namen an. `ExtensionContribution` (`readManifest`) hat `ribbonAreas` jetzt immer (Vorgabe `{}`); wer das Manifest in Tests selbst baut, ergänzt es.
+- Für Kern-Erweiterungen (`unstable`): Der Renderer-Teil hat den Behälter `settingsSections: { <id>: Komponente }`, derselbe für Nutzer-Erweiterungen. `PluginAreaInfo` hat `command` und `page` mit Namensraum.
+- Weg für bestehende Erweiterungen: keiner nötig, es kommt nur etwas hinzu.
+
 ## MCP-Endpunkt und Projekteinträge
 
 Der MCP-Endpunkt (Bereich `.scratch/mcp-server/`, [ADR 0028](adr/0028-eigene-eintraege-in-projektdateien-von-agenten.md)) legt Namen an, die in Projektdateien, in Umgebungen von Terminals und auf der Platte stehen. Sie gelten ab dem ersten Stand als stabil.
