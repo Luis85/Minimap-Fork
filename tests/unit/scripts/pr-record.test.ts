@@ -1,10 +1,13 @@
 // Der Datensatz eines PRs (.minimap/pull-requests/<id>.md): lokal zuerst, Stufen, Verknüpfung mit GitHub, Fassung 1.
 import { describe, expect, it } from 'vitest'
 import {
+  FIELDS,
+  STAGES,
   addLine,
   claimOf,
   findRecord,
   idFor,
+  idFromBody,
   idMarker,
   migrate,
   mirrorOf,
@@ -123,6 +126,10 @@ describe('Fassung 1 wird zu Fassung 2', () => {
 })
 
 describe('Stufe aus Labels', () => {
+  it('kennt die fünf Stufen in ihrer Reihenfolge', () => {
+    expect(STAGES).toEqual(['ideation', 'design', 'refinement', 'in-development', 'in-review'])
+  })
+
   it('nimmt stage:<stufe> vor einem abgelösten Label', () => {
     expect(stageOf(['ready-for-review', 'stage:in-development'])).toBe('in-development')
     expect(stageOf(['ready-for-review'])).toBe('in-review')
@@ -163,6 +170,11 @@ describe('lokal zuerst', () => {
     expect(findRecord([linked], { number: 999 })).toBeNull()
   })
 
+  it('liest die ID aus ihrer Markierung, sonst keine', () => {
+    expect(idFromBody(`Text\n\n${idMarker(local.id)}`)).toBe(local.id)
+    expect(idFromBody('Text')).toBeNull()
+  })
+
   it('übernimmt die ID aus der Markierung, wenn ein anderer Checkout den PR zuerst von GitHub liest', () => {
     const fresh = updateMeta(null, gh({ body: `Text\n\n${idMarker(local.id)}` }), { now })
     expect(fresh.id).toBe(local.id)
@@ -200,6 +212,10 @@ describe('Anspruch', () => {
 })
 
 describe('Kommentare', () => {
+  it('liest die Kommentare von GitHub mit', () => {
+    expect(FIELDS.split(',')).toContain('comments')
+  })
+
   it('fügt eine Mitarbeit einmal an und legt den Abschnitt an', () => {
     const once = addLine('## Übergaben', 'Mitarbeit', '- 2026-12-21 · kim')
     expect(once).toBe('## Übergaben\n\n## Mitarbeit\n- 2026-12-21 · kim')
