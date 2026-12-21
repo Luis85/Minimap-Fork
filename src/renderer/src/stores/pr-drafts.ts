@@ -14,7 +14,7 @@ import { usePullRequestsStore } from './pull-requests'
 import { useWorkContextLifecycleStore } from './work-context-lifecycle'
 import { targets } from '../../../shared/provider-settings'
 
-export interface PrDraft {
+interface PrDraft {
   links: NewLink[]
   prompt: string
   title: string

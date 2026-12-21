@@ -6,7 +6,7 @@ import type { PrWrite, PrReply } from '../../ports/pull-request-git'
 import { ready } from './publish-access'
 import { oid, type GitCall } from './publish-status'
 
-export type BranchPair = PullRequest & { branch: string; base: string }
+type BranchPair = PullRequest & { branch: string; base: string }
 
 export async function remote(run: GitCall, env: string) {
   const url = (await run(env, ['remote', 'get-url', '--all', 'origin']))?.trim()

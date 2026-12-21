@@ -2,7 +2,7 @@ import * as v from 'valibot'
 import { prDiscussionSchema, prRemoteSchema } from './pr-remote'
 
 export const prStages = ['ideation', 'design', 'refinement', 'in-development', 'in-review'] as const
-export type PrStage = (typeof prStages)[number]
+
 export const prReasons = [
   'unavailable',
   'conflict',
@@ -31,7 +31,6 @@ const githubSchema = v.object({
 })
 export type PrGithub = v.InferOutput<typeof githubSchema>
 const noteSchema = v.object({ text: v.string(), head: v.string(), createdAt: v.number(), resolved: v.boolean() })
-export type PrNote = v.InferOutput<typeof noteSchema>
 
 const optionalText = v.nullable(v.string())
 export const pullRequestSchema = v.object({

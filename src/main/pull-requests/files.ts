@@ -7,7 +7,7 @@ import { parseRecord, writeRecord, type RecordContent } from './records'
 
 const directory = childEntry(ROOT_ENTRY, '.minimap', 'pull-requests')
 type Files = Pick<EnvironmentFiles, 'readText' | 'list' | 'makeFolder' | 'writeText' | 'hash'>
-export interface Source extends RecordContent {
+interface Source extends RecordContent {
   root: AbsolutePath
   path: EntryPath
   version: string

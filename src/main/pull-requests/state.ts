@@ -59,7 +59,7 @@ export function reorder(order: string[], ids: string[]) {
   return i === ids.length ? next : undefined
 }
 
-export function linkKey(p: PullRequest) {
+function linkKey(p: PullRequest) {
   return p.github?.repository ? p.github.repository.toLowerCase() + '#' + p.github.number : undefined
 }
 
@@ -88,7 +88,7 @@ export function combine(state: ProjectState, local: PullRequest[]): PullRequest[
     const personal = state.personal[p.id]
     if (!personal) return p
     const { favorite, notes, approval, sessions } = personal
-    return p.local ? { ...p, favorite, notes, approval } : { ...p, ...personal }
+    return p.local ? { ...p, favorite, notes, approval, sessions } : { ...p, ...personal }
   })
 }
 

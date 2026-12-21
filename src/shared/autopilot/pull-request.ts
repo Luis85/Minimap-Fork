@@ -9,7 +9,7 @@ export const prBatch = v.object({
   tickets: v.pipe(v.array(selection), v.minLength(1), v.maxLength(4))
 })
 export type PrBatch = v.InferOutput<typeof prBatch>
-export const prHolds = ['unavailable', 'wrongBranch', 'inactive', 'busy', 'stale', 'blocked', 'capacity'] as const
+const prHolds = ['unavailable', 'wrongBranch', 'inactive', 'busy', 'stale', 'blocked', 'capacity'] as const
 const refused = v.object({ reason: v.picklist(prHolds) })
 export type PrRefusal = v.InferOutput<typeof refused>
 export const prPreview = v.union([

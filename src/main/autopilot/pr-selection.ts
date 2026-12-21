@@ -9,7 +9,7 @@ import type { TicketStartSettings } from './start-ticket'
 type Scope = { binding: PrBinding; paths: string[]; verify: (path: string, hash: string) => Promise<boolean> }
 type Check = () => Promise<Scope | PrRefusal>
 
-export function planSelection(scope: Scope, facts: WatchFacts): PrPreview {
+function planSelection(scope: Scope, facts: WatchFacts): PrPreview {
   if (facts.config.on) return { reason: 'busy' }
   if (facts.memory.paused) return { reason: 'inactive' }
   const { queue, config } = facts
