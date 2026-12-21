@@ -73,32 +73,44 @@ describe('Zeile und Menü', () => {
 
   it('zeigt das ungünstigere Wort und übergeht nicht eingerichtete und fremde Ziele', () => {
     const row = (a: SkillInstallState, b: SkillInstallState) =>
-      skillRow({ name: 'x', targets: [target('claude', a), target('agents', b)] })
-    expect(row(current, missing)).toEqual({ word: 'current', installed: true, language: 'de' })
+      skillRow({ name: 'x', targets: [target('claude', a), target('agents', b)] }, undefined)
+    expect(row(current, missing)).toMatchObject({ word: 'current', installed: true, language: 'de' })
     expect(row(current, outdated)?.word).toBe('outdated')
     expect(row(edited, outdated)?.word).toBe('modified')
-    expect(row(missing, foreign)).toEqual({ word: undefined, installed: false, language: undefined })
-    expect(skillRow(undefined)).toBeUndefined()
-    expect(skillRow({ reason: 'folder-not-open' })).toBeUndefined()
+    expect(row(missing, foreign)).toMatchObject({ word: undefined, installed: false, language: undefined })
+    expect(skillRow(undefined, undefined)).toBeUndefined()
+    expect(skillRow({ reason: 'folder-not-open' }, undefined)).toBeUndefined()
   })
 
   it('ein Skill in der anderen Sprache ist aktuell und nennt seine Sprache; uneinig keine', () => {
     const english = { language: 'en' as const, unchanged: false }
     const row = (a: Partial<SkillTargetStatus>, b: Partial<SkillTargetStatus>) =>
-      skillRow({ name: 'x', targets: [target('claude', current, a), target('agents', current, b)] })
-    expect(row(english, english)).toEqual({ word: 'current', installed: true, language: 'en' })
+      skillRow({ name: 'x', targets: [target('claude', current, a), target('agents', current, b)] }, undefined)
+    expect(row(english, english)).toMatchObject({ word: 'current', installed: true, language: 'en' })
     expect(row(english, {})?.language).toBeUndefined()
-    const old = skillRow({
-      name: 'x',
-      targets: [target('claude', outdated, { language: 'en' }), target('agents', missing)]
-    })
-    expect(old).toEqual({ word: 'outdated', installed: true, language: 'en' })
+    const old = skillRow(
+      {
+        name: 'x',
+        targets: [target('claude', outdated, { language: 'en' }), target('agents', missing)]
+      },
+      undefined
+    )
+    expect(old).toMatchObject({ word: 'outdated', installed: true, language: 'en' })
   })
 
+  const row = {
+    word: undefined,
+    installed: false,
+    language: undefined,
+    from: undefined,
+    written: 0,
+    expected: 0,
+    targets: []
+  }
   it('bietet Speichern ohne Skill, Aktualisieren und Entfernen mit Skill; ohne gelesene Zeile nichts', () => {
     expect(skillMenu(undefined)).toEqual([])
-    expect(skillMenu({ word: undefined, installed: false, language: undefined })).toEqual(['save'])
-    expect(skillMenu({ word: 'outdated', installed: true, language: undefined })).toEqual(['update', 'remove'])
+    expect(skillMenu({ ...row, word: undefined, installed: false })).toEqual(['save'])
+    expect(skillMenu({ ...row, word: 'outdated', installed: true })).toEqual(['update', 'remove'])
   })
 })
 

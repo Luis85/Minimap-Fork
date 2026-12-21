@@ -43,26 +43,33 @@ export const useWorkflowSkillsStore = defineStore('workflow-skills', () => {
     language = app
     const token = ++generation
     const entries = skillEntries(next)
-    const read = await Promise.all(
-      entries.map(
-        async (entry) =>
-          [entry.id, skillRow(await state({ id: entry.id, version: entry.version ?? '', language: app }))] as const
-      )
-    )
+    const [targets, states] = await Promise.all([
+      entries.length ? providerTargets() : undefined,
+      Promise.all(entries.map((entry) => state({ id: entry.id, version: entry.version ?? '', language: app })))
+    ])
     if (token !== generation) return
+    const read = entries.map((entry, index) => [entry.id, skillRow(states[index], targets)] as const)
     rows.value = Object.fromEntries(read.flatMap(([id, row]) => (row ? [[id, row]] : [])))
   }
 
-  /** Die Ziele der verbundenen Anbieter; ohne Antwort beide. */
-  async function connected(): Promise<SkillTarget[]> {
+  /** Die Ziele der verbundenen Anbieter; ohne Antwort `undefined`. */
+  async function providerTargets(): Promise<SkillTarget[] | undefined> {
     const targets = await settle(() => api.providers.targets())
-    return Array.isArray(targets)
-      ? connectedTargets(targets.map((item) => String(item.instanceId)))
-      : ['claude', 'agents']
+    return Array.isArray(targets) ? connectedTargets(targets.map((item) => String(item.instanceId))) : undefined
+  }
+
+  /** Die Ziele der verbundenen Anbieter für die Vorwahl des Dialogs; ohne Antwort beide. */
+  async function connected(): Promise<SkillTarget[]> {
+    return (await providerTargets()) ?? ['claude', 'agents']
+  }
+
+  /** Liest die Zeilen neu, etwa wenn das Fenster den Fokus zurückbekommt (eine Sitzung oder `git pull` änderte einen Skill). */
+  function reload() {
+    return refreshRows(items, language)
   }
 
   async function after(results: (SkillWriteResult | undefined)[]) {
-    await refreshRows(items, language)
+    await reload()
     return results
   }
 
@@ -80,5 +87,5 @@ export const useWorkflowSkillsStore = defineStore('workflow-skills', () => {
     return after([await settle(() => api.workflows.skillRemove({ id, replace, targets }))])
   }
 
-  return { rows, state, refreshRows, connected, save, remove }
+  return { rows, state, refreshRows, reload, connected, save, remove }
 })

@@ -32,6 +32,12 @@ const title = computed(() => {
   if (props.action === 'archive' && archived.value) return l.value.unarchive
   return l.value[props.action]
 })
+/** Das Menü nennt die Fassung, wie der Dialog des Skills (workflows/32). */
+const subtitle = computed(() => {
+  if (props.action !== 'menu' || !doc.value) return undefined
+  if (archived.value) return l.value.archived
+  return doc.value.version ? l.value.published + ' · ' + doc.value.version : l.value.draft
+})
 const examples = computed(() => libraryTemplates(l.value))
 const skills = useWorkflowSkillsStore()
 /** Nur die neueste veröffentlichte Fassung bietet den Skill an (workflows/32, S3, S15). */
@@ -136,7 +142,10 @@ watch(
   >
     <form @submit.prevent="submit">
       <header class="dialog-heading">
-        <h1 id="workflow-action-title">{{ title }}</h1>
+        <div>
+          <h1 id="workflow-action-title">{{ title }}</h1>
+          <p v-if="subtitle" class="subtitle">{{ subtitle }}</p>
+        </div>
         <button
           class="button quiet close"
           type="button"

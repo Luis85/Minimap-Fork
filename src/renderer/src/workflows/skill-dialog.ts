@@ -18,13 +18,20 @@ import type { Entry } from './library'
 type Labels = Messages['workflows']['skillDialog']
 export type SkillMode = 'save' | 'update' | 'remove'
 /** Das Wort an der Zeile: nur, wenn ein eigener Skill liegt. */
-export type SkillRowWord = 'current' | 'outdated' | 'modified'
+type SkillRowWord = 'current' | 'outdated' | 'modified'
 /** Was die Bibliothek je Workflow weiß: das Wort, ob es etwas zu entfernen gibt, und die Sprache des Skills (S10). */
 export interface SkillRow {
   word: SkillRowWord | undefined
   installed: boolean
   /** Die Sprache der eigenen Ordner, wenn sie sich erkennen lässt und alle sie teilen; sonst `undefined`. */
   language: Language | undefined
+  /** Die installierte Fassung eines veralteten Skills, wenn alle veralteten Ziele sie teilen (S4). */
+  from: string | undefined
+  /** Eigene Skills gegen die Ziele, die einen tragen sollten: die der verbundenen Anbieter und die eigenen (S12). */
+  written: number
+  expected: number
+  /** Der Zustand je eigenem oder erwartetem Ziel, für den Namen der Zeile. */
+  targets: { target: SkillTarget; status: SkillInstallState }[]
 }
 
 /** Die Ordner der Ziele im Projekt (S12). */
@@ -51,22 +58,56 @@ const own = (status: SkillInstallState): status is Extract<SkillInstallState, { 
   status.state !== 'missing' && status.state !== 'foreign'
 const RANK: Record<SkillRowWord, number> = { current: 0, outdated: 1, modified: 2 }
 
+/** Das ungünstigere Wort über die eigenen Ziele. */
+function worstWord(states: readonly SkillInstallState[]): SkillRowWord | undefined {
+  let word: SkillRowWord | undefined
+  for (const state of states) if (own(state) && (!word || RANK[state.state] > RANK[word])) word = state.state
+  return word
+}
+
+/** Eine gemeinsame Antwort oder keine: die Sprache der eigenen Ordner, die Fassung der veralteten. */
+function shared<T>(values: readonly (T | null | undefined)[]): T | undefined {
+  const set = new Set(values.filter((value): value is T => value !== null && value !== undefined && value !== ''))
+  return set.size === 1 ? [...set][0] : undefined
+}
+
 /**
  * Das ungünstigere Wort über die Ziele; nicht eingerichtete und fremde zählen nicht. Ein Skill in der
- * anderen Sprache derselben Fassung ist aktuell (S4, S10).
+ * anderen Sprache derselben Fassung ist aktuell (S4, S10). Fehlt einem erwarteten Ziel der Skill, zählt die
+ * Zeile es mit (S4: nie still); ohne Antwort zu den Anbietern (`connected` fehlt) gilt nur, was liegt.
  */
-export function skillRow(status: SkillStatus | undefined): SkillRow | undefined {
+export function skillRow(
+  status: SkillStatus | undefined,
+  connected: readonly SkillTarget[] | undefined
+): SkillRow | undefined {
   if (!status || 'reason' in status) return undefined
-  let word: SkillRowWord | undefined
-  const languages = new Set<Language>()
-  for (const { status: state, language } of status.targets) {
-    if (!own(state)) continue
-    const next = state.state
-    if (!word || RANK[next] > RANK[word]) word = next
-    if (language) languages.add(language)
+  const mine = status.targets.filter((item) => own(item.status))
+  const word = worstWord(mine.map((item) => item.status))
+  const listed = status.targets.filter((item) => own(item.status) || (connected ?? []).includes(item.target))
+  const outdated = mine.map((item) => (item.status.state === 'outdated' ? item.status.installed : undefined))
+  return {
+    word,
+    installed: !!word,
+    language: shared(mine.map((item) => item.language)),
+    from: word === 'outdated' ? shared(outdated) : undefined,
+    written: mine.length,
+    expected: connected ? listed.length : mine.length,
+    targets: listed.map(({ target, status: state }) => ({ target, status: state }))
   }
-  const language = languages.size === 1 ? [...languages][0] : undefined
-  return { word, installed: !!word, language }
+}
+
+/** Das Wort an der Zeile (S15): Zustand, beim veralteten die installierte Fassung, bei fehlenden Zielen die Zahl. */
+export function skillRowWords(row: SkillRow, labels: Labels): string | undefined {
+  if (!row.word) return undefined
+  const parts = [labels.row, labels.states[row.word]]
+  if (row.from) parts.push(row.from)
+  if (row.written < row.expected) parts.push(labels.rowCount(row.written, row.expected))
+  return parts.join(' · ')
+}
+
+/** Der Zustand je Ziel, für den Namen und den Titel der Zeile. */
+export function skillRowDetail(row: SkillRow, labels: Labels): string {
+  return row.targets.map(({ target, status }) => SKILL_ROOTS[target] + ' · ' + stateWords(status, labels)).join(', ')
 }
 
 /**
