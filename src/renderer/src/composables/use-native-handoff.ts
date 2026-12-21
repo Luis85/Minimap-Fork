@@ -1,7 +1,7 @@
 import { computed, onMounted, onScopeDispose, ref, shallowRef } from 'vue'
 import { safeParse } from 'valibot'
 import type { NativeSnapshot } from '../../../shared/sessions/native-session'
-import type { ProviderTarget } from '../../../shared/sessions/provider-offer'
+import type { ProviderTarget } from '../../../shared/sessions/provider-target'
 import {
   handoffDraft,
   terminalPrompt,

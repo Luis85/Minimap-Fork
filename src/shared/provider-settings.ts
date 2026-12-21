@@ -1,5 +1,5 @@
 import * as v from 'valibot'
-import { instanceId, providerTarget, type ProviderTarget } from './sessions/provider-offer'
+import { instanceId, providerTarget, type ProviderTarget } from './sessions/provider-target'
 import { environmentPolicy } from './sessions/provider-policy'
 
 export const targets = {

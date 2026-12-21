@@ -4,12 +4,8 @@
  * „Weitere Features“. Die eingeklappten Abschnitte sind je Umgebung gemerkt (Entscheidung 5, user-interface/07).
  */
 import { computed } from 'vue'
-import {
-  sumsOf,
-  type BacklogInput,
-  type BacklogSection as SectionId,
-  type EpicCard
-} from '../../../../shared/workflow/backlog'
+import { sumsOf, type BacklogInput, type EpicCard } from '../../../../shared/workflow/backlog'
+import type { BacklogSection as SectionId } from '../../../../shared/workflow/backlog-sections'
 import type { Feature } from '../../../../shared/workflow/model'
 import { useMessages } from '../../composables/use-i18n'
 import { useBacklogSectionsStore } from '../../stores/backlog-sections'

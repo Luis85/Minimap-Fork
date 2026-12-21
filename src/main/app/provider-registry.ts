@@ -20,7 +20,7 @@ import type { AppParts } from './app-parts'
 import type { AppFiles } from '../host'
 import type { AppData } from '../ports/app-data'
 import type { createLifecycle } from './lifecycle'
-import type { ProviderTarget } from '../../shared/sessions/provider-offer'
+import type { ProviderTarget } from '../../shared/sessions/provider-target'
 import type { Broadcast } from '../page/publish'
 import type { EndpointVariables } from '../mcp-endpoint'
 import {

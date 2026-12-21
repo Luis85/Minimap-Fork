@@ -5,7 +5,7 @@ import type { SubmitServices } from '@src/renderer/src/composables/use-new-sessi
 import { m } from '@src/renderer/src/composables/use-i18n'
 import type { DialogPreset } from '@src/renderer/src/sessions/dialog-preset'
 import { emptyNewSessionInput } from '@src/renderer/src/sessions/new-session-form'
-import type { ProviderTarget } from '@src/shared/sessions/provider-offer'
+import type { ProviderTarget } from '@src/shared/sessions/provider-target'
 
 const terminal = { instanceId: 'claude', kind: 'terminal' } as ProviderTarget
 const nativeTarget = { instanceId: 'claude', kind: 'native' } as ProviderTarget

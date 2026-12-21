@@ -7,7 +7,8 @@ import {
   type FolderList,
   type NewSessionChoices
 } from '../../../shared/new-session'
-import type { ProviderOffer, ProviderTarget } from '../../../shared/sessions/provider-offer'
+import type { ProviderOffer } from '../../../shared/sessions/provider-offer'
+import type { ProviderTarget } from '../../../shared/sessions/provider-target'
 import { targets, sameTarget } from '../../../shared/provider-settings'
 import { api } from '../app/api'
 import { useMessages } from './use-i18n'
