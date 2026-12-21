@@ -110,12 +110,9 @@ const page = {
   ]
 }
 
-/**
- * `packages`: weitere Paketordner der Entwürfe, auch nach dem Aufbau ergänzbar (etwa eine Kopie unter `imports/`);
- * `root`: der Arbeitsordner der Session, sonst die Umgebung.
- */
+/** `packages`: weitere Paketordner der Entwürfe, auch nach dem Aufbau ergänzbar (etwa eine Kopie unter `imports/`). */
 export async function exchangeSetup(
-  options: { stand?: FrozenStands; packages?: Record<string, Record<string, string>>; root?: string } = {}
+  options: { stand?: FrozenStands; packages?: Record<string, Record<string, string>> } = {}
 ) {
   const log = { error: vi.fn(), warn: vi.fn(), info: vi.fn(), debug: vi.fn() }
   const drafts = fakePackageDrafts(
@@ -143,13 +140,12 @@ export async function exchangeSetup(
       places: () => ({ environments: [], rootsOf: () => [] })
     }
   )
-  const root = options.root === undefined ? ENV : absolutePath(options.root)
-  const run = { environmentId: ENV, root, principal: 'claude', sessionId: SESSION, runId: 'r1' }
+  const run = { environmentId: ENV, root: ENV, principal: 'claude', sessionId: SESSION, runId: 'r1' }
   // Ein Lauf bekommt den Server nur in einer Umgebung, die an ist (Ticket 10); das Gateway prüft es bei jedem Aufruf.
   core.settings.setEnabled(ENV, true)
   const { token } = core.gateway.issue(run)
   const peer = core.gateway.connect()
-  await peer.receive({ id: 1, op: 'redeem', token, pid: 1, ppid: 2, cwd: root })
+  await peer.receive({ id: 1, op: 'redeem', token, pid: 1, ppid: 2, cwd: '/projekt' })
   const input = { requestKey: 'k1', title: 'Layout', content: page }
   const created = await peer.receive({ id: 2, op: 'call', tool: 'create_interaction', input })
   if (!('value' in created)) throw new Error(JSON.stringify(created))

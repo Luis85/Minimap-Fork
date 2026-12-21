@@ -16,9 +16,9 @@ const stand = {
 }
 
 /** Kopiert die Fassung ins Studio und reicht die Dateien der Kopie als Paketordner an die Entwürfe. */
-async function copied(root?: string) {
+async function copied() {
   const packages: Record<string, Record<string, string>> = {}
-  const setup = await exchangeSetup({ stand, packages, ...(root && { root }) })
+  const setup = await exchangeSetup({ stand, packages })
   const copy = await setup.exchange.toStudio(ENV, setup.source(), 1)
   if ('reason' in copy) throw new Error(copy.reason)
   const folder = `.minimap/studio/imports/${copy.prototypeId}`
@@ -31,12 +31,14 @@ async function copied(root?: string) {
 
 describe('Rundweg Studio', () => {
   it('ein Paket mit Skript und Stil kommt vollständig als neue Frage zurück', async () => {
-    const { core, exchange, folder, prototypeId } = await copied()
-    expect(Object.keys(page).map((name) => `${folder}/${name}`)).toHaveLength(3)
+    const { core, exchange, folder, prototypeId, project } = await copied()
     const offered = await exchange.offer(ENV, prototypeId, 'rund')
     if ('reason' in offered) throw new Error(offered.reason)
     const created = core.controller.book().interactions[offered.interactionId]!
     expect(created.content).not.toHaveProperty('html')
     expect(created.content).toMatchObject({ package: folder, entry: 'index.html', answer: 'frame' })
+    // Im genannten Ordner liegen alle drei Dateien der Fassung; dass der echte Entwurf sie dort nimmt, zeigt
+    // interaction-package-drafts.test.ts.
+    for (const [name, text] of Object.entries(page)) expect(project.text(`${folder}/${name}`)).toBe(text)
   })
 })
