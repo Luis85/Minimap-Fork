@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import ObjectFormActions from './ObjectFormActions.vue'
 import { computed, ref } from 'vue'
 import { useObjectMessages } from '../../../composables/use-object-messages'
 import {
@@ -86,10 +87,6 @@ function save() {
       <p>{{ t.migration }} · {{ plan.affected.join(', ') }}</p>
       <label v-if="!plan.missing.size"><input type="checkbox" v-model="confirmed" @input.stop />{{ t.discard }}</label>
     </div>
-    <footer>
-      <button type="submit" :disabled="invalid">
-        {{ t.save }}</button
-      ><button type="button" @click="emit('cancel')">{{ t.cancel }}</button>
-    </footer>
+    <ObjectFormActions :invalid="invalid" @cancel="emit('cancel')" />
   </form>
 </template>

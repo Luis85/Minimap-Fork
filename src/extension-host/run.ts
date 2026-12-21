@@ -182,10 +182,11 @@ export async function runHost(session: HostSession, load: (part: MainPart) => Pr
     }
   }
 
-  const events = hostEvents(core.events)
+  const events = hostEvents(core.events, true)
   await startAll(core, events, load, running)
   const resume = await area.cursor().catch(() => undefined)
   if (resume?.cursor) await events.catchUp(resume.cursor)
+  else events.release()
 
   const reason = await session.closed
   for (const one of running.values()) one.dispose()

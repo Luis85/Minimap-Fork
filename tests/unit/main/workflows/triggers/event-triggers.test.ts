@@ -252,6 +252,43 @@ describe('Wartepunkt nach dem Öffnen', () => {
     expect(context.list()[0]?.run.checkpoints.length).toBe(count)
   })
 
+  it('holt zwei wartende parallele Zweige nach einer einzigen Öffnung je einmal nach', async () => {
+    const wait = (to: string) => ({ kind: 'event', event: 'ticket.moved', where: { to } })
+    const context = harness(directory, { kind: 'manual' }, wait('done'), {
+      ...shape,
+      id: 'second',
+      kind: 'human',
+      settings: { completion: 'result', wait: wait('review') }
+    })
+    const definition = context.document.definition
+    definition.nodes.push({ ...shape, id: 'fork', kind: 'parallel' }, { ...shape, id: 'join', kind: 'parallel' })
+    definition.flows = (
+      [
+        ['start', 'fork'],
+        ['fork', 'job'],
+        ['fork', 'second'],
+        ['job', 'join'],
+        ['second', 'join'],
+        ['join', 'end']
+      ] as const
+    ).map(([sourceId, targetId], i) => ({ id: 'f' + i, sourceId, targetId }))
+    const plan = await context.plan()
+    ok(await context.monitor.start({ plan, keys: plan.permissions.map((p) => p.key), values: {} }))
+    const state = () => context.list()[0]?.run.checkpoints.at(-1)?.state
+    const waiting = () => state()?.pending.filter((p) => p.status === 'waiting').length
+    await vi.waitFor(() => expect(waiting()).toBe(2))
+    context.happen('ticket.moved', moved)
+    context.happen('ticket.moved', { ...moved, to: 'review' })
+    const opened = context.fresh()
+    await opened.open()
+    await vi.waitFor(() => expect(waiting()).toBe(1))
+    await opened.tick()
+    await vi.waitFor(() => expect(state()?.status).toBe('completed'))
+    const count = context.list()[0]?.run.checkpoints.length
+    await opened.tick()
+    expect(context.list()[0]?.run.checkpoints.length).toBe(count)
+  })
+
   it('liefert für Ablauf und Stillstand einen Grund statt einer Antwort', async () => {
     const cursor = eventIdOf('boot', 1)
     await expect(

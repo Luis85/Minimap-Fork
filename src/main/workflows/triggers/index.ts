@@ -239,7 +239,7 @@ export function createTriggers(parts: Parts) {
   async function waits(page: WindowConnection | undefined, mode: Parameters<typeof resumeWaits>[5]) {
     const all = runs.list()
     if ('reason' in all) return
-    const next = new Map<string, EventId>()
+    const next = mode.kind === 'event' ? remaining : new Map<string, EventId>()
     const checks = {
       ...source,
       environment,

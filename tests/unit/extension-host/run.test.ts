@@ -150,6 +150,40 @@ describe('Erweiterungs-Host nach dem Verbinden (erweiterungen/12)', () => {
     await vi.waitFor(() => expect(seen()).toEqual(['enter hoerer', 'enter andere', 'enter hoerer']))
   })
 
+  it.each(['b:1', null])(
+    'puffert Live-Eingang bereits beim Aktivieren und leert ihn einmal, Cursor %s',
+    async (cursor) => {
+      const live = { name: 'environment.opened', id: 'b:2', at: 2, payload: { environment: '/p' } }
+      const heard: string[] = []
+      let resume!: () => void
+      const waiting = new Promise<void>((resolve) => {
+        resume = resolve
+      })
+      const { core, seen } = await hosted(
+        {
+          hoerer: {
+            activate: ({ api }: { api: { events: { on(n: string, h: (e: { id: string }) => void): void } } }) =>
+              api.events.on('environment.opened', ({ id }) => void heard.push(id))
+          },
+          zweite: { activate: () => waiting }
+        },
+        ['hoerer', 'zweite'],
+        {
+          [extensionHost.cursor.channel]: () => ({ cursor }),
+          [events.since.channel]: () => ({ events: [live], more: false })
+        }
+      )
+      await vi.waitFor(() => expect(seen()).toContain('enter zweite'))
+      core.send(live.name, live)
+      await vi.waitFor(() => expect(core.messages.some((m) => m.channel === events.ack.channel)).toBe(true))
+      expect(heard).toEqual([])
+      resume()
+      await vi.waitFor(() => expect(heard).toEqual(['b:2']))
+      core.send(live.name, { ...live, id: 'b:3' })
+      await vi.waitFor(() => expect(heard).toEqual(['b:2', 'b:3']))
+    }
+  )
+
   it('nach slow-consumer liest er ab dem Cursor des Kerns nach, ohne Doppel mit dem, was live kommt (ADR 0027)', async () => {
     const opened = (n: number) => ({ name: 'environment.opened', id: `b:${n}`, at: n, payload: { environment: '/p' } })
     const heard: string[] = []

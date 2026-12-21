@@ -151,7 +151,7 @@ function apply() {
         </label>
       </div>
       <p v-if="stale" role="status">{{ t.stale }} {{ t.current }} · {{ currentIdea }}</p>
-      <div v-else>
+      <div v-else class="selection">
         <label><input v-model="withText" type="checkbox" /> {{ t.after }}</label>
         <label><input v-model="withType" type="checkbox" /> {{ t.target }}</label>
         <p v-if="problem" role="status">{{ problem }}</p>
@@ -209,9 +209,10 @@ button:disabled,
 small {
   color: var(--muted);
 }
-footer {
+footer,
+.selection {
   display: flex;
   flex-wrap: wrap;
-  gap: 10px;
+  gap: 10px 20px;
 }
 </style>

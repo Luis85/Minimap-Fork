@@ -3,6 +3,7 @@ import { computed, ref, shallowRef, watch } from 'vue'
 import type { WorkflowHistory } from '../../../../../shared/workflows/edit'
 import type { WorkflowDocument, WorkflowListing, LibraryProblem } from '../../../../../shared/contract/workflows'
 import { api } from '../../../app/api'
+import { useStudioModelStore } from '../../../stores/studio-model'
 import { useMessages } from '../../../composables/use-i18n'
 import { useModelWorkflowMessages } from '../../../composables/use-model-workflow-messages'
 import { libraryTemplates, libraryError } from '../../../workflows/library'
@@ -13,6 +14,7 @@ import { workflowChanges } from '../../../../../shared/studio/ecs-workflow'
 import { validateWorkflow } from '../../../../../shared/workflows/validation'
 
 const props = defineProps<{ environment?: string | undefined }>()
+const studio = useStudioModelStore()
 const messages = useMessages()
 const labels = computed(() => messages.value.workflows.library)
 const t = useModelWorkflowMessages()
@@ -99,26 +101,20 @@ function open() {
 }
 function create(next: string) {
   if (!history.value || dirty.value) return
-  const id = 'workflow-' + crypto.randomUUID()
   const doc = document.value
-  const definition = { ...history.value.present, id, name: next.slice(0, -5) }
-  const action = () => {
-    if (!doc) return api.workflows.create({ file: next, definition })
-    const source = { file: doc.file, revision: doc.revision, next, id }
-    return doc.definition.version ? api.workflows.restore(source) : api.workflows.copy(source)
-  }
-  void request(action, t.value.saved)
+  const definition = history.value.present
+  void request(() => studio.create(next, definition, doc), t.value.saved)
 }
 function save() {
   const doc = document.value
   const definition = history.value?.present
   if (!doc || !definition || !editable.value || !dirty.value) return
-  void request(() => api.workflows.save({ file: doc.file, revision: doc.revision, definition }), t.value.saved)
+  void request(() => studio.save(doc, definition), t.value.saved)
 }
 function publish(version: string) {
   const doc = document.value
   if (!doc || !editable.value || dirty.value || findings.value.length || !/^\S+$/.test(version)) return
-  void request(() => api.workflows.publish({ file: doc.file, revision: doc.revision, version }), t.value.published)
+  void request(() => studio.publish(doc, version), t.value.published)
 }
 </script>
 <template>

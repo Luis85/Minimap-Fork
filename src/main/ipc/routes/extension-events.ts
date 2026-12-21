@@ -6,7 +6,6 @@
  */
 import { extensionEvents } from '../../../shared/contract/extension-events'
 import type { OwnEventSink } from '../../page/event-sink'
-import type { Connection } from '../../ports/connection'
 import type { Disposable } from '../../ports/disposable'
 import type { WindowRegistry } from '../../ports/window-registry'
 import type { Settings } from '../../settings'

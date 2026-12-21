@@ -79,6 +79,16 @@ Der [Vertragstest](../../tests/unit/shared/studio/ecs-registry.test.ts) zeigt An
 
 ## Vom Fachobjekt zur Variante
 
+In der App öffnet **Studio → Produktmodell** die [Arbeitsbereiche](../../src/renderer/src/components/studio/model/ProductStudio.vue). Das Modell hat drei unterschiedliche Speicherorte und Lebensdauern.
+
+| Inhalt | Zuständig | Speicherung |
+| --- | --- | --- |
+| Typen, Einträge, Regelkopie, Gruppen und übernommene Idee | [Studio-Store](../../src/renderer/src/stores/studio-model.ts) und [Produktmodell](../../src/main/studio/product-model.ts) | Gemeinsame Projektfassung mit Versionsvergleich |
+| Auswahl der aktiven Markierungsregel | [Profiladapter](../../src/main/adapters/app-data/studio-profile.ts) | Lokal je Umgebung. Vor der Anwendung muss die gewählte Fassung im Projekt noch vorhanden sein. |
+| Freier Prüfgraph, Testwerte, Positionen, Wiedergabe | [Regel-Editor](../../src/renderer/src/components/studio/model/RuleEditor.vue) | Flüchtig. Eine Gruppe ausdrücklich ins Modell übernehmen und das Modell speichern, um sie später wieder zu öffnen. |
+
+Der BPMN-Editor verwendet weiterhin die Workflow-Ablage. Die Simulation wertet nur die gewählte Testfolge aus. In der Produktfunktion „Ziel zuordnen“ lässt sich der Mindestabstand der Standardregel aktivieren. Ein eigener Testgraph erhält keine Rechte für produktive Eingriffe.
+
 1. **Lesen.** Für eine Ticketkarte liefert ein Fachadapter die Daten einer Komponente. Der Besitzer der Umgebung erzeugt eine [Projektion](../../src/main/studio/ecs-projection.ts) je Sichtberechtigung und schließt sie mit `dispose()`. Die erste Abfrage abonniert vor dem Lesen. Bei einer Lücke liest die nächste Abfrage den Stand neu. Die Quellrevision zählt Meldungen, die Objektfassung bestimmt, welche Beiträge zusammenpassen. Verweise werden nur innerhalb der sichtbaren Objekte aufgelöst.
 2. **Bearbeiten.** Für eine Variante übernimmt der Editor den ursprünglichen Komponentenblock aus seiner autorisierten Quelle. Die gefilterten Werte der Lesesicht reichen für verlustfreies Speichern nicht aus. [Reine Regeln](../../src/shared/studio/ecs-revisions.ts) prüfen Knoten, Kanten und Auswahl sowie Änderungen an unbekannten Blöcken.
 3. **Speichern.** Ein [Bearbeitungskontext](../../src/main/studio/ecs-revisions.ts) gehört zu einem Ziel und einem Bearbeiter. Beim Anlegen gilt `expected: null`, danach wird `expected` aus dem letzten Stand mitgegeben. Bei einem Konflikt beide Fassungen zum Vergleich anzeigen. Automatisches Wiederholen mit neuer Basis würde eine fremde Änderung überschreiben.

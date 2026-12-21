@@ -1,6 +1,6 @@
 import { computed, ref, shallowRef, onScopeDispose } from 'vue'
 import * as v from 'valibot'
-import { api } from '../app/api'
+import { useStudioModelStore } from '../stores/studio-model'
 import {
   emptyModel,
   productResponseSchema,
@@ -15,6 +15,7 @@ type Origin = Extract<ProductCommand, { action: 'save' }>['origin']
 const resultSchema = v.pipe(v.string(), v.parseJson(), productResponseSchema)
 
 export function useProductDocument(environment?: string) {
+  const studio = useStudioModelStore()
   const base = shallowRef<ProductView>({ model: emptyModel(), expected: null, active: null })
   const draft = shallowRef(base.value.model)
   const past = shallowRef<ProductModel[]>([])
@@ -37,7 +38,7 @@ export function useProductDocument(environment?: string) {
     busy.value = true
     reason.value = undefined
     try {
-      const raw = await api.studio.model({ environment, command: JSON.stringify(command) })
+      const raw = await studio.model(environment, command)
       if (!live) return false
       const response = v.safeParse(resultSchema, raw)
       if (!response.success) {

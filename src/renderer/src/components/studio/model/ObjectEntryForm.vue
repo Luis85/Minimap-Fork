@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import ObjectFormActions from './ObjectFormActions.vue'
 import ObjectValueInput from './ObjectValueInput.vue'
 import { computed, ref } from 'vue'
 import { useObjectMessages } from '../../../composables/use-object-messages'
@@ -31,9 +32,6 @@ function save() {
       <span v-if="f.required">{{ t.mandatory }}</span>
       <small v-if="issues[i]">{{ t[issues[i]!] }}</small>
     </label>
-    <footer>
-      <button type="submit" :disabled="invalid">{{ t.save }}</button
-      ><button type="button" @click="emit('cancel')">{{ t.cancel }}</button>
-    </footer>
+    <ObjectFormActions :invalid="invalid" @cancel="emit('cancel')" />
   </form>
 </template>
