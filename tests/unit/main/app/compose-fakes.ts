@@ -269,6 +269,11 @@ export function parts(id: PlatformId = 'linux') {
     menu: fakeMenu,
     diagnostics: fakeDiagnostics,
     pluginPorts: {
+      pullRequestGit: {
+        inspect: async () => ({ reason: 'unavailable' as const }),
+        sync: async () => ({ reason: 'offline' as const }),
+        run: async () => ({ reason: 'unsupported' as const })
+      },
       processMetrics: fakeProcessMetrics(),
       systemProcesses: { list: async () => undefined },
       inboxJournal: () => async () => ({ reason: 'unavailable' })
