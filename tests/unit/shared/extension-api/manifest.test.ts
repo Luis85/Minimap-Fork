@@ -21,6 +21,7 @@ import ungueltigFaehigkeitOhneRenderer from '@fixtures/erweiterungen/manifeste/u
 import gueltigMitHauptFaehigkeit from '@fixtures/erweiterungen/manifeste/gueltig/mit-haupt-faehigkeit.json'
 import ungueltigHauptFaehigkeitOhneMain from '@fixtures/erweiterungen/manifeste/ungueltig/haupt-faehigkeit-ohne-main.json'
 import ungueltigFaehigkeitNurKern from '@fixtures/erweiterungen/manifeste/ungueltig/faehigkeit-nur-kern.json'
+import ungueltigVertrauenAufheben from '@fixtures/erweiterungen/manifeste/ungueltig/vertrauen-aufheben.json'
 import ungueltigFaehigkeitUnbekannt from '@fixtures/erweiterungen/manifeste/ungueltig/faehigkeit-unbekannt.json'
 import ungueltigAktivierungUnbekannt from '@fixtures/erweiterungen/manifeste/ungueltig/aktivierung-unbekannt.json'
 import gueltigNurDaten from '@fixtures/erweiterungen/manifeste/gueltig/nur-daten.json'
@@ -80,6 +81,8 @@ const invalid: Record<string, unknown> = {
   'einstieg-nach-draussen.json': ungueltigEinstiegNachDraussen,
   'einstieg-typescript.json': ungueltigEinstiegTypescript,
   'faehigkeit-nur-kern.json': ungueltigFaehigkeitNurKern,
+  // Die Ausnahme von der Vertrauensfrage bietet nur der Kern an (erweiterungen/32, Entscheidung 4).
+  'vertrauen-aufheben.json': ungueltigVertrauenAufheben,
   'faehigkeit-ohne-renderer.json': ungueltigFaehigkeitOhneRenderer,
   'faehigkeit-unbekannt.json': ungueltigFaehigkeitUnbekannt,
   'haupt-faehigkeit-ohne-main.json': ungueltigHauptFaehigkeitOhneMain,
@@ -128,6 +131,7 @@ const failing: Record<string, string> = {
   'aktivierung-unbekannt.json': 'activation.events.0',
   'faehigkeit-unbekannt.json': 'capabilities',
   'faehigkeit-nur-kern.json': 'capabilities',
+  'vertrauen-aufheben.json': 'capabilities',
   'haupt-faehigkeit-ohne-main.json': 'capabilities',
   'faehigkeit-ohne-renderer.json': 'capabilities',
   'kein-objekt.json': ''

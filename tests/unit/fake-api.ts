@@ -138,7 +138,6 @@ export function createFakeApi(overrides: FakeApiOverrides = {}): FakeApi {
   // Kein abgesicherter Start (erweiterungen/12).
   fake.answer(contract.userExtensions.mode, () => ({ safeMode: false, announce: false }))
   // Entwicklermodus aus, ohne Entwicklungsordner (erweiterungen/13).
-  fake.answer(contract.extensionDevelopment.state, () => ({ on: false, here: false }))
   // Der MCP-Endpunkt ab Werk: aus, ohne Clients und Aufrufe (mcp-server/07); der Token in der Form des Vertrags.
   fake.answer(contract.mcpEndpoint.state, () => ({ state: 'off' }))
   fake.answer(contract.mcpEndpoint.monitor, () => ({

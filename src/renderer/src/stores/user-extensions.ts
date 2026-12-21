@@ -107,6 +107,11 @@ function provideSharedModules(): void {
   }
 }
 
+/** Die Kern-Erweiterungen, die die Ausnahme von der Vertrauensfrage anbieten (`trust-exemption`, erweiterungen/32). */
+const EXEMPTING = corePlugins.flatMap(({ id, capabilities }) =>
+  (capabilities as readonly string[] | undefined)?.includes('trust-exemption') ? [id] : []
+)
+
 export const useUserExtensionsStore = defineStore('user-extensions', () => {
   const settings = useSettingsStore()
   const environments = useEnvironmentStore()
@@ -333,6 +338,14 @@ export const useUserExtensionsStore = defineStore('user-extensions', () => {
     slots.userParts = ready.value.map(partOf)
   })
   watch(ready, (now) => (slots.userParts = now.map(partOf)), { immediate: true })
+  // Schaltet die Kern-Erweiterung mit der Ausnahme von der Vertrauensfrage, gilt sie neu (erweiterungen/32): neu lesen.
+  watch(
+    () => {
+      const off = switchedOff(corePlugins, settings.values.pluginSwitches)
+      return EXEMPTING.map((id) => off.includes(id)).join()
+    },
+    () => void load()
+  )
 
   /** Ruft die laufende Erweiterung `id`; scheitert ihr Laden, steht sie danach als fehlgeschlagen. */
   async function withStarted<R extends object>(

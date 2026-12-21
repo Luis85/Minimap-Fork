@@ -32,6 +32,7 @@ import { createExtensionStatus } from '../ipc/plugins/extension-status'
 import { createExtensionSwitchEvents } from '../ipc/plugins/extension-switch-events'
 import { createExtensionTools, type ExtensionTools } from '../ipc/plugins/extension-tools'
 import { hostCapabilities } from '../ipc/plugins/host-capabilities'
+import { developmentFolderOf } from '../ipc/plugins/trust-exemption'
 import type { UserExtensions } from '../ipc/plugins/user-extensions'
 import type { HostRoutes } from '../ipc/routes/user-extensions'
 import type { AppRouter } from '../ipc/sender'
@@ -88,7 +89,7 @@ interface Options {
     | 'mainParts'
     | 'readyManifests'
     | 'release'
-    | 'development'
+    | 'exemptionChanged'
     | 'environmentOf'
     | 'keyOf'
     | 'shownManifests'
@@ -97,7 +98,7 @@ interface Options {
   /** An alle Fenster: die Statuswörter der Haupt-Teile (`user-extensions.status`, erweiterungen/28). */
   broadcast: Broadcast
   /** Das Register der Fähigkeiten im Hauptprozess: Haupt-Teile bieten über den Host an (erweiterungen/35). */
-  capabilities?: Pick<Capabilities, 'add'>
+  capabilities?: Pick<Capabilities, 'add' | 'get' | 'onChange'>
   settings: Pick<Settings, 'get' | 'onSet'>
   /** Trennt der Kern den Host wegen `slow-consumer`, erfährt die Aufsicht den Cursor zum Nachlesen (ADR 0027). */
   liveEvents: Pick<LiveEvents, 'onSlowConsumer'>
@@ -193,6 +194,12 @@ export function extensionHostParts(options: Options): Disposable &
     host: options.platform.id
   })
   const status = createExtensionStatus(host, options.broadcast)
+  const { capabilities } = options
+  // Geht die Ausnahme von der Vertrauensfrage an oder aus, gilt das sofort, ohne Neustart (erweiterungen/32).
+  const exemption = capabilities?.onChange('trust-exemption', () => {
+    userExtensions.exemptionChanged()
+    void host.refresh()
+  })
   const offered =
     options.capabilities &&
     hostCapabilities({
@@ -209,8 +216,10 @@ export function extensionHostParts(options: Options): Disposable &
     userFolder: options.appFiles.file('extensions'),
     extensions: userExtensions,
     supervisor: host,
-    // Den Entwicklungsordner wählt der Nutzer im Entwicklermodus (erweiterungen/13); nur solange er an ist.
-    developmentFolder: () => userExtensions.development.folder(),
+    // Den Entwicklungsordner wählt der Nutzer im Entwicklermodus (erweiterungen/13); nur solange die
+    // Erweiterungs-Entwicklung läuft (Fähigkeit `trust-exemption`, erweiterungen/32).
+    developmentFolder: capabilities ? developmentFolderOf(capabilities) : () => undefined,
+    running: () => capabilities?.get('trust-exemption') !== undefined,
     reloaded: (id) => {
       switchEvents.reloaded(id)
       userMenu.changed()
@@ -277,6 +286,7 @@ export function extensionHostParts(options: Options): Disposable &
       userMenu.dispose()
       status.dispose()
       offered?.dispose()
+      exemption?.dispose()
       switchEvents.dispose()
       overHttp?.dispose()
       tools.dispose()

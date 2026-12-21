@@ -75,7 +75,7 @@ describe('Liste der Erweiterungen (erweiterungen/06, 07)', () => {
     wrapper.unmount()
   })
 
-  it('ohne `origins` je Ort ein Abschnitt, leere mit „Keine Erweiterungen“; „Entwicklung“ nur mit `withDeveloper`', () => {
+  it('ohne `origins` je Ort ein Abschnitt, leere mit „Keine Erweiterungen“; kein fester Block „Entwicklung“ (erweiterungen/32)', () => {
     const all = list({})
     expect(all.findAll('h3').map((heading) => heading.text())).toEqual([
       'Eingebaut',
@@ -88,9 +88,6 @@ describe('Liste der Erweiterungen (erweiterungen/06, 07)', () => {
     ])
     expect(all.find('[data-origin="developer"]').exists()).toBe(false)
     all.unmount()
-    const developer = list({ origins: ['core'], withDeveloper: true })
-    expect(developer.find('[data-origin="developer"]').exists()).toBe(true)
-    developer.unmount()
   })
 
   it('aus diesem Ordner: „Vertrauen…“ fragt, solange welche warten, sonst „Vertrauen zurücknehmen“; im abgesicherten Start keins', async () => {
@@ -150,6 +147,21 @@ describe('Eigener Abschnitt in den Einstellungen (erweiterungen/29)', () => {
     const block = wrapper.get('.extension-settings-block')
     expect(block.element.firstElementChild?.classList.contains('extension-settings')).toBe(true)
     expect(block.get('.eigener-abschnitt').text()).toBe('mit Kontext')
+    wrapper.unmount()
+  })
+
+  it('`expand` klappt die Zeile auf und setzt den Fokus in ihren Abschnitt (Befehl „Neue Erweiterung…“, erweiterungen/32)', async () => {
+    const Feld = defineComponent({ setup: () => () => h('input', { name: 'im-abschnitt' }) })
+    const { wrapper } = mountWithApp(SettingsExtensions, {
+      props: { entries: [inbox], origins: ['core'] },
+      attach: true
+    })
+    usePluginSlotsStore().parts = [
+      { id: 'inbox', slots: { ...mergeSlots([]), settingsSections: { inbox: Feld } }, capabilities: {} }
+    ]
+    await wrapper.setProps({ expand: { id: 'inbox' } })
+    await vi.waitFor(() => expect(document.activeElement?.getAttribute('name')).toBe('im-abschnitt'))
+    expect(wrapper.get('[data-extension="inbox"] button[aria-expanded]').attributes('aria-expanded')).toBe('true')
     wrapper.unmount()
   })
 

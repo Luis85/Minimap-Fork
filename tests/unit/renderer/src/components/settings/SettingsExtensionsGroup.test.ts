@@ -24,12 +24,11 @@ const row = (wrapper: Awaited<ReturnType<typeof group>>['wrapper']) => wrapper.g
 describe('Einstellungen › Erweiterungen (erweiterungen/07, Abnahme 06)', () => {
   it('zeigt die Kern-Erweiterungen mit Schalter, Namen, Kennung und Status als Wort, dazu die festen Kernteile', async () => {
     const { wrapper } = await group()
-    // Seit dem Lader (10) alle drei Orte (Q16), seit 13 dazu „Entwicklung“.
+    // Seit dem Lader (10) alle drei Orte (Q16); „Entwicklung“ ist seit 32 der Abschnitt der Erweiterungs-Entwicklung.
     expect(wrapper.findAll('h3').map((heading) => heading.text())).toEqual([
       'Eingebaut',
       'Für alle Ordner',
-      'Aus diesem Ordner',
-      'Entwicklung'
+      'Aus diesem Ordner'
     ])
     expect(row(wrapper).get('.name').text()).toBe('Systemmonitor')
     expect(row(wrapper).get('.meta').text()).toBe('system-monitor')
@@ -38,9 +37,10 @@ describe('Einstellungen › Erweiterungen (erweiterungen/07, Abnahme 06)', () =>
     expect(wrapper.get('.fixed').text()).toBe(
       'Immer anSessions · Terminal · Dateien · Feature Backlog · Fenster · Einrichtung'
     )
-    // Ohne Fehlschlag keine Summenzeile; „Entwicklung“ (13) ohne Modus nur mit dem Schalter.
+    // Ohne Fehlschlag keine Summenzeile; die Erweiterungs-Entwicklung steht frisch als „aus“, ohne Abschnitt (32).
     expect(wrapper.find('.summary').exists()).toBe(false)
     expect(wrapper.find('[data-origin="developer"] .folder').exists()).toBe(false)
+    expect(wrapper.get('[data-extension="extension-development"] .state').text()).toBe('aus')
     wrapper.unmount()
   })
 

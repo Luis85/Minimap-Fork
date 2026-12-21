@@ -154,6 +154,16 @@ Ereignisse (ADR 0027) gehören dazu: Name und Nutzlast jedes Ereignisses des Ker
 - Neu im Vertrag: `app.user-command-requested` (Fenster), `extension-host.status` (nur der Erweiterungs-Host), `user-extensions.status` und das freie Feld `status` in `user-extensions.list`.
 - Weg für bestehende Erweiterungen: keiner nötig; ein Befehl ohne die neuen Felder steht wie bisher nur in der Suche.
 
+**Erweiterungs-Entwicklung als Kern-Erweiterung, standardmäßig aus** (erweiterungen/32, Stand 21. Dezember 2026):
+
+- Der Autoren-Weg ist die Kern-Erweiterung `extension-development` („Erweiterungs-Entwicklung“): Entwicklungsordner mit der Ausnahme von der Vertrauensfrage, ihr Abschnitt in Einstellungen › Erweiterungen mit der Vorlage „Neue Erweiterung“ und der Befehl „Neue Erweiterung…“ (`new-extension`, Suche, `opens: { settings: true }`). Nach einer frischen Installation ist sie aus (`defaultSwitch: 'off'`).
+- Weg: `extension-development.set-on` und `on` in `extension-development.state`. Die Erweiterung an heißt Entwicklermodus an.
+- **Entwicklermodus nach dem Update aus:** Ein gespeichertes `on` in `userData/extension-development.json` gilt nicht mehr. Weg: „Erweiterungs-Entwicklung“ einmal einschalten; der Ordner bleibt gespeichert.
+- Neue Fähigkeit `trust-exemption` (Haupt, ein Anbieter, `covers` und `folder`, synchron), nur für Kern-Erweiterungen; im Manifest `invalid-manifest` mit Pfad `capabilities`, und `createCapabilities.add` nimmt eine Fähigkeit nur des Kerns von keiner `id` außerhalb der Kern-Liste an. Der Lader nimmt `exempt` statt `development`, `UserExtensions.development` ist weg, neu ist `exemptionChanged()`; das Register meldet einen Wechsel des Anbieters über `onChange`.
+- Werkzeuge: neuer Grund `switched-off` in `EXTENSION_TOOL_REASONS` für `reload_extension` und `extension_status`, solange die Erweiterung aus ist.
+- Für Kern-Erweiterungen (`unstable`): Befehle der Oberfläche mit `opens: { settings: true }` sind gültig; die Suche öffnet damit die eigene Zeile in den Einstellungen und fokussiert ihren Abschnitt.
+- Weg für bestehende Erweiterungen: keiner. Wer Erweiterungen baut, schaltet „Erweiterungs-Entwicklung“ ein.
+
 **Ribbon-Bereiche und eigener Abschnitt in den Einstellungen für Nutzer-Erweiterungen** (erweiterungen/29, Stand 21. Dezember 2026):
 
 - Neu und frei in `contributes`: `ribbonAreas` (je Bereich `{ title, icon, before?, focus?, overview, page? }`, höchstens 10) und `settingsSection: true`. Ein unbekanntes `icon` oder `before`, `overview: true` ohne `page`, eine `page` außerhalb von `contributes.pages` und ein Befehl `go-<bereich>` sind `invalid-manifest` mit Pfad.

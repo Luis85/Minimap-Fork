@@ -64,6 +64,11 @@ interface Options {
   supervisor: { failures(): ReadonlyMap<string, FailureReason>; refresh(): Promise<void>; forget(id: string): void }
   /** Der Entwicklungsordner, den der Nutzer im Entwicklermodus wählte (erweiterungen/13); ohne keiner. */
   developmentFolder(): AbsolutePath | undefined
+  /**
+   * Ob die Erweiterungs-Entwicklung läuft (erweiterungen/32); ohne Angabe immer. Aus, antworten `reload` und
+   * `status` mit `switched-off`.
+   */
+  running?(): boolean
   /** Nach `reload`: Die Fenster lesen die Liste neu und laden das Renderer-Bündel frisch (erweiterungen/13). */
   reloaded?(id: string): void
   platform: PathPlatform
@@ -161,6 +166,7 @@ export function createExtensionTools(options: Options): ExtensionTools {
   ): Promise<ExtensionToolAnswer> {
     if (op === 'events') return { ok: true, result: ownEventCatalog(options.extensions.readyManifests()) }
     if (op === 'since') return since(query)
+    if (options.running?.() === false) return { reason: 'switched-off' }
     const development = options.developmentFolder()
     // Genau der Ordner dieser Erweiterung (erweiterungen/13), nie ein Ordner darüber.
     if (!development || !samePath(development, folderOf(grant), platform)) return { reason: 'not-development-folder' }

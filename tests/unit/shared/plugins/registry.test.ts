@@ -142,8 +142,8 @@ describe('Ableitungen aus der Liste der Erweiterungen (erweiterungen/03)', () =>
       menuCommands: { open: { ...probe.menuCommands.open, opens: target } }
     })
     expect(() => checkedPlugins([opens('fehlt')])).toThrow('plugin-opens:probe:open')
-    // Den Abschnitt der Einstellungen gibt es erst mit erweiterungen/29.
-    expect(() => checkedPlugins([opens({ settings: true })])).toThrow('plugin-opens:probe:open')
+    // Die eigene Zeile in den Einstellungen gibt es immer (erweiterungen/29, 32).
+    expect(() => checkedPlugins([opens({ settings: true })])).not.toThrow()
     expect(() => checkedPlugins([opens('probe')])).not.toThrow()
   })
 

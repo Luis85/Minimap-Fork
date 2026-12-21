@@ -1,5 +1,6 @@
 /**
- * Der Entwicklermodus im Fenster (erweiterungen/13, Q25, Q36): Schalter und Ordnerwahl gehen an den Hauptprozess; ein
+ * Der Entwicklermodus im Fenster (erweiterungen/13, Q25, Q36; ohne eigenen Schalter seit erweiterungen/32): Die
+ * Ordnerwahl geht an den Hauptprozess; ein
  * Ordner, der nicht der einer Erweiterung ist, oder ein Fehler steht als leiser Hinweis. „Neue Erweiterung…“ öffnet den Dialog „Neue Session“ mit
  * der Vorlage: Name, erste Nachricht und `extension: { id, place: 'folder' }`, also mit dem Werkzeugsatz „extensions“.
  */
@@ -15,27 +16,21 @@ import { useNoticesStore } from '@src/renderer/src/stores/notices'
 import { fakeApi } from '../../../api-module'
 
 let api: ReturnType<typeof fakeApi>
-let state: { on: boolean; folder?: string; here: boolean }
+let state: { folder?: string; here: boolean }
 
 beforeEach(() => {
   setActivePinia(createPinia())
   api = fakeApi()
-  state = { on: false, here: false }
+  state = { here: false }
   api.answer(contract.extensionDevelopment.state, () => state)
-  api.answer(contract.extensionDevelopment.setOn, ({ on }) => {
-    state = { ...state, on }
-    return { saved: true }
-  })
 })
 
 describe('Entwicklermodus im Fenster (erweiterungen/13)', () => {
-  it('liest den Stand und schaltet über den Hauptprozess', async () => {
+  it('liest den Stand aus dem Hauptprozess; einen Schalter hat er nicht mehr', async () => {
     const store = useExtensionDevelopmentStore()
     await store.load()
-    expect(store.state).toEqual({ on: false, here: false })
-    await store.setOn(true)
-    expect(api.extensionDevelopment.setOn).toHaveBeenCalledWith({ on: true })
-    expect(store.state.on).toBe(true)
+    expect(store.state).toEqual({ here: false })
+    expect(store).not.toHaveProperty('setOn')
   })
 
   it('der gewählte Ordner steht danach da; einer ohne Erweiterung ist ein leiser Hinweis, Abbrechen nichts', async () => {

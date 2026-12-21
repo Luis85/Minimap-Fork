@@ -16,6 +16,7 @@ import { usePluginSlotsStore } from '../stores/plugin-slots'
 import { useViewStore } from '../stores/view'
 import { canvasRenderer } from './canvas'
 import { slotsByPlugin, type PageLoader, type RendererPartsById } from './define'
+import { extensionDevelopmentRenderer } from './extension-development'
 import { gitRenderer } from './git'
 import { inboxRenderer } from './inbox'
 import { useAnswerPluginLeaving } from './leaving'
@@ -27,7 +28,8 @@ export const rendererPlugins = {
   'system-monitor': systemMonitorRenderer,
   inbox: inboxRenderer,
   canvas: canvasRenderer,
-  worktrees: worktreesRenderer
+  worktrees: worktreesRenderer,
+  'extension-development': extensionDevelopmentRenderer
 } as const satisfies RendererPartsById<CorePlugins>
 
 /** Die Renderer-Teile in der Folge von `corePlugins`: Wer die Folge liest (Behälter, „die erste gewinnt“), liest sie hier. */

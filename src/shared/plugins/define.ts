@@ -326,13 +326,13 @@ const capabilityProblem = (plugin: Plugin): string | undefined =>
   (plugin.capabilities ?? []).find((name) => (plugin.origin === 'user' ? !userMayOffer(name) : !isCapabilityName(name)))
 
 /**
- * Was ein Befehl öffnet, muss es geben (erweiterungen/19): eine Seite aus `pages`. `{ settings: true }` braucht den
- * Abschnitt der Einstellungen aus erweiterungen/29; bis dahin ist es ein Befund.
+ * Was ein Befehl öffnet, muss es geben (erweiterungen/19): eine Seite aus `pages`. `{ settings: true }` (die eigene
+ * Zeile in Einstellungen › Erweiterungen mit ihrem Abschnitt, erweiterungen/29 und 32) gilt immer.
  */
 function opensProblem(plugin: Plugin): string | undefined {
   const commands = { ...plugin.menuCommands, ...plugin.uiCommands }
   const wrong = Object.entries(commands).find(
-    ([, { opens }]) => opens !== undefined && (typeof opens !== 'string' || !Object.hasOwn(plugin.pages, opens))
+    ([, { opens }]) => opens !== undefined && typeof opens === 'string' && !Object.hasOwn(plugin.pages, opens)
   )
   return wrong && `plugin-opens:${plugin.id}:${wrong[0]}`
 }

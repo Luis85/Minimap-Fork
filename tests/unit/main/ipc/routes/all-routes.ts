@@ -39,8 +39,11 @@ export function allRoutes(parts: Record<string, unknown> = {}) {
       opener: {},
       // Melden sich beim Zusammenbau an (Tickets 62, 58): Meldung neuer Fakten und erledigter Versände.
       workContexts: { onFacts: () => ({ dispose() {} }), onSettled: () => ({ dispose() {} }) },
-      // Der Schalter der Liste (erweiterungen/07): keine Erweiterung aus.
-      settings: { get: () => [], onSet: () => () => {} },
+      // Der Schalter der Liste (erweiterungen/07): keine Erweiterung aus, auch die standardmäßig aus (erweiterungen/32).
+      settings: {
+        get: (key: string) => (key === 'pluginSwitches' ? { 'extension-development': 'on' } : []),
+        onSet: () => () => {}
+      },
       ...parts
     } as unknown as RouteDependencies)
     onTestFinished(() => routes.dispose())

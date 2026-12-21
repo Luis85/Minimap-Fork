@@ -7,9 +7,11 @@ import { textSource } from '../search/sources/text'
 import { corePlugins } from '../../../shared/plugins'
 import { switchedOff } from '../../../shared/plugins/order'
 import { stoppedCommands } from '../../../shared/plugins/registry'
+import { settingsOpeners } from '../search/settings-openers'
 import { useAppCommandsStore } from '../stores/app-commands'
 import { useEnvironmentStore } from '../stores/environment'
 import { useSettingsStore } from '../stores/settings'
+import { useSettingsPageStore } from '../stores/settings-page'
 import { useStartupStore } from '../stores/startup'
 import { useUserExtensionsStore } from '../stores/user-extensions'
 import type { SimplePage } from '../frame/pages'
@@ -21,6 +23,7 @@ import { useEnvironmentSearchSources } from './use-environment-search-sources'
 import { useFileSource } from './use-file-source'
 import { currentLanguage, useMessages } from './use-i18n'
 import { useRecentSearch } from './use-recent-search'
+import { useSidebarActions } from './use-sidebar-actions'
 import { showWorkspaceSwitcher } from './use-workspace-switcher'
 import { useTextSearchRun } from './use-text-search'
 
@@ -55,6 +58,8 @@ export function useSearchSources(): SearchSources {
   const inEnvironment = computed(() => !!environments.environment)
   // Befehle und Seiten der Nutzer-Erweiterungen (erweiterungen/10): aus dem Manifest, Code erst beim Ausführen.
   const users = useUserExtensionsStore()
+  const sidebarActions = useSidebarActions()
+  const settingsPage = useSettingsPageStore()
   void users.load()
   const extensionActions = () =>
     users.actions(currentLanguage()).map(({ id, title, kind, plugin, own }) => ({
@@ -74,6 +79,7 @@ export function useSearchSources(): SearchSources {
   )
 
   // Der Stand kommt erst beim Suchen: So beginnt eine Änderung die offene Suche nicht neu.
+  const stopped = () => stoppedCommands(corePlugins, switchedOff(corePlugins, settings.values.pluginSwitches))
   const actions = actionSource({
     read: () => ({
       messages: t.value,
@@ -84,11 +90,17 @@ export function useSearchSources(): SearchSources {
         recording: recording.value
       },
       fileOpen: view.activeFile !== undefined,
-      stopped: stoppedCommands(corePlugins, switchedOff(corePlugins, settings.values.pluginSwitches)),
+      stopped: stopped(),
       extensions: inEnvironment.value ? extensionActions() : [],
       // Die Suche ist schon zu: Der Fokus ist zurück beim Auslöser.
       ui: inEnvironment.value
         ? {
+            // Befehle der Kern-Erweiterungen, die ihre Zeile in den Einstellungen öffnen (erweiterungen/32).
+            ...settingsOpeners(
+              corePlugins,
+              stopped(),
+              (id) => void sidebarActions.settings('extensions').then(() => settingsPage.openExtension(id))
+            ),
             'workspace-switcher': () => showWorkspaceSwitcher(switcher, document.activeElement),
             // Der Dialog gehört zum Feature Backlog (workflow-board/62).
             'requirements-import': () => {

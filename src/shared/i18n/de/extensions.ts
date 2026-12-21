@@ -61,8 +61,6 @@ export const extensions = {
   /** Felder mit Dateien einer Inhaltsart der Erweiterung schlossen beim Abschalten (erweiterungen/08). */
   panesClosed: (name: string) => `${name} ist aus: Felder geschlossen`,
   developer: {
-    title: 'Entwicklung',
-    mode: 'Entwicklermodus',
     folder: 'Entwicklungsordner',
     choose: 'Wählen…',
     reload: 'Neu laden',
@@ -90,7 +88,7 @@ export const extensions = {
         '1. Lies die API mit describe_api und die Ereignisse mit list_events.',
         '2. Frag mich, was die Erweiterung tun soll.',
         '3. Lege das Gerüst mit scaffold_extension an. Es bringt ein Beispiel mit Befehl, Seite, Einstellung und Haupt-Teil.',
-        `4. Bitte mich dann, den Ordner .minimap/extensions/${id}/ unter Einstellungen › Erweiterungen › Entwicklung als Entwicklungsordner zu wählen. Erst dann lädt sie ohne Vertrauensfrage, und reload_extension wirkt.`,
+        `4. Bitte mich dann, den Ordner .minimap/extensions/${id}/ unter Einstellungen › Erweiterungen › Erweiterungs-Entwicklung als Entwicklungsordner zu wählen. Erst dann lädt sie ohne Vertrauensfrage, und reload_extension wirkt.`,
         '5. Installiere die Abhängigkeiten im Ordner der Erweiterung mit npm install; das Typenpaket @minimap/extension-api liegt dort unter vendor/.',
         '6. Prüfe das Manifest mit validate_manifest und baue mit build_extension.',
         '7. Lade sie mit reload_extension neu und lies Zustand und Ladefehler mit extension_status.',

@@ -78,6 +78,23 @@ const ALLOWED: { readonly [id: string]: readonly Allowed[] } = {
     { member: 'git', reason: 'Kennung des Checkouts für `worktrees.*` (architecture/127); der Port `Git` des Kerns.' },
     { member: 'gitFiles', reason: 'Liste der Worktrees aus Git für `worktrees.*`; rohes Git schließt Q21 aus.' }
   ],
+  // Die Erweiterungs-Entwicklung (erweiterungen/32): Entwicklermodus, Ausnahme von der Vertrauensfrage.
+  'extension-development': [
+    {
+      member: 'appData',
+      reason: 'Der Entwicklungsordner in `extension-development.json`; die API v1 hat nur eigene Einstellungen.'
+    },
+    { member: 'appFiles', reason: 'Der Ordner `userData/extensions` der Nutzer-Erweiterungen; Innenleben des Kerns.' },
+    { member: 'files', reason: 'Liest `extension.json` im gewählten Ordner, der kein offener Ordner sein muss.' },
+    { member: 'platform', reason: 'Pfadregeln der Plattform für den Vergleich der Ordner; Innenleben des Kerns.' },
+    { member: 'registry', reason: 'Ob das Fenster einen Ordner zeigt (`here`); die API v1 kennt keine Fenster.' },
+    { member: 'system', reason: 'Der Ordnerdialog des Systems; nur er wählt den Entwicklungsordner (Q36).' },
+    {
+      member: 'userExtensions',
+      reason: 'Nach einer Wahl gilt die Ausnahme sofort (`exemptionChanged`); der Lader gehört dem Kern (Q7).'
+    },
+    { member: 'extensionHost', reason: 'Nach einer Wahl gleicht der Erweiterungs-Host neu ab (`refresh`).' }
+  ],
   inbox: [
     {
       member: 'ports.systemNotice',

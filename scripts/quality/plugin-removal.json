@@ -374,5 +374,22 @@
       "tests/unit/renderer/src/components/dialogs/WorktreeCleanUpDialog*.test.ts",
       "tests/unit/renderer/src/components/dialogs/WorktreeRemoveEntriesDialog.test.ts"
     ]
+  },
+  "extension-development": {
+    "files": [
+      "src/shared/plugins/extension-development/**",
+      "src/main/ipc/plugins/extension-development/**",
+      "src/renderer/src/plugins/extension-development/**",
+      "src/shared/contract/extension-development.ts",
+      "src/shared/i18n/*/extension-development.ts",
+      "src/renderer/src/stores/extension-development.ts",
+      "src/renderer/src/components/extensions/ExtensionDevelopmentSection.vue",
+      "tests/unit/shared/plugins/extension-development.test.ts",
+      "tests/unit/main/ipc/plugins/extension-development/**",
+      "tests/unit/main/ipc/plugins/autoren-weg.test.ts",
+      "tests/unit/renderer/src/stores/extension-development.node.test.ts",
+      "tests/unit/renderer/src/components/extensions/ExtensionDevelopmentSection.test.ts",
+      "tests/web/plugins/extension-development.ts"
+    ]
   }
 }

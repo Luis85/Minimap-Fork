@@ -1,19 +1,21 @@
 /**
- * Die Ausnahme von der Vertrauensfrage im Entwicklermodus (erweiterungen/13, Q36): Nach jedem Bau ändert sich der Hash
- * einer Erweiterung; im Entwicklungsordner, den der Nutzer wählte, lädt sie trotzdem, solange der Modus an ist. Jeder
- * andere Ordner fragt weiter. Das Protokoll liefert auch hier nur Bytes mit dem Hash der letzten Lesung. Mit dem
- * echten Datei-Port in einem Temp-Ordner.
+ * Die Ausnahme von der Vertrauensfrage im Entwicklermodus (erweiterungen/13, Q36; seit erweiterungen/32 über die
+ * Fähigkeit `trust-exemption`): Nach jedem Bau ändert sich der Hash einer Erweiterung; im Entwicklungsordner, den der
+ * Nutzer wählte, lädt sie trotzdem, solange ein Anbieter ihn deckt. Jeder andere Ordner fragt weiter. Das Protokoll
+ * liefert auch hier nur Bytes mit dem Hash der letzten Lesung. Mit dem echten Datei-Port in einem Temp-Ordner; der
+ * Anbieter ist eine Probe im echten Register der Fähigkeiten (ein Test des Kerns, ohne die Erweiterungs-Entwicklung).
  */
 import { mkdir, mkdtemp, realpath, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { absolutePath, type AbsolutePath } from '@src/shared/brands'
 import { extensionUrl } from '@src/shared/extension-api/hosting'
-import { pathPlatformFor } from '@src/shared/path-containment'
 import { environmentFiles } from '@src/main/adapters/node-files/text-files'
-import { createExtensionDevelopment } from '@src/main/ipc/plugins/extension-development'
+import { createCapabilities } from '@src/main/ipc/plugins/capabilities'
+import { exemptOf } from '@src/main/ipc/plugins/trust-exemption'
 import { createUserExtensions } from '@src/main/ipc/plugins/user-extensions'
+import vertrauenAufheben from '@fixtures/erweiterungen/manifeste/ungueltig/vertrauen-aufheben.json'
 import { memoryAppData } from '@tests/fakes/app-data'
 
 let temp: string
@@ -55,23 +57,27 @@ afterEach(async () => {
 
 async function loader(on: boolean, folder: string = join(inFolder(project), 'kosten')) {
   const { appData } = memoryAppData()
-  const development = createExtensionDevelopment({
-    data: appData,
-    files: environmentFiles,
-    userFolder: users,
-    platform: pathPlatformFor(process.platform)
-  })
-  const chosen = await development.choose(folder)
-  development.setOn(on)
+  /** Deckt genau den Ordner `folder`, wie die Erweiterungs-Entwicklung ihren Entwicklungsordner. */
+  const covers = (id: string, environment?: AbsolutePath) =>
+    (environment === undefined ? join(users, id) : join(inFolder(environment), id)) === folder
+  const log = { error: vi.fn() }
+  const capabilities = createCapabilities(() => ['extension-development'], undefined, log)
+  // Die Erweiterung an heißt Entwicklermodus an: ihr Anbieter im Register.
+  const offer = on
+    ? capabilities.add('extension-development', 'trust-exemption', {
+        covers: ({ id, environment }) => ({ value: covers(id, environment) }),
+        folder: () => ({ value: absolutePath(folder) })
+      })
+    : undefined
   const extensions = createUserExtensions({
     files: environmentFiles,
     userFolder: users,
     appVersion: '0.1.0',
     reserved: [],
     data: appData,
-    development
+    exempt: exemptOf(capabilities, log)
   })
-  return { extensions, development, chosen }
+  return { extensions, capabilities, offer, log }
 }
 
 const only = <T extends { id: string }>(listed: T[], id: string): T | undefined => listed.find((one) => one.id === id)
@@ -97,6 +103,53 @@ describe('Ausnahme von der Vertrauensfrage im Entwicklungsordner', () => {
     expect(new TextDecoder().decode((await extensions.respond(url)).body)).toBe('export default { neu: true }')
   })
 
+  it('aus geschaltet (kein Anbieter mehr): sofort wieder mit Frage, das Protokoll liefert nichts, mainParts ist leer (erweiterungen/32)', async () => {
+    const { extensions, offer } = await loader(true)
+    const listed = only(await extensions.list(project), 'kosten')
+    const url = extensionUrl('kosten', 'dist/renderer.js', listed?.scope)
+    expect((await extensions.respond(url)).status).toBe(200)
+    offer?.dispose()
+    extensions.exemptionChanged()
+    expect((await extensions.respond(url)).status).toBe(404)
+    expect(await extensions.mainParts()).toEqual([])
+    expect(only(await extensions.list(project), 'kosten')).toMatchObject({ state: { kind: 'untrusted' } })
+  })
+
+  it('antwortet der Anbieter unavailable oder wirft er, gilt die Frage (geschlossen bei Fehlern)', async () => {
+    const { capabilities, log } = await loader(false)
+    const exempt = exemptOf(capabilities, log)
+    const unavailable = capabilities.add('extension-development', 'trust-exemption', {
+      covers: () => ({ reason: 'unavailable' }),
+      folder: () => ({ reason: 'unavailable' })
+    })
+    expect(exempt('kosten', project)).toBe(false)
+    unavailable.dispose()
+    capabilities.add('extension-development', 'trust-exemption', {
+      covers: () => {
+        throw new TypeError('kaputt')
+      },
+      folder: () => ({ value: undefined })
+    })
+    expect(exempt('kosten', project)).toBe(false)
+    expect(log.error).toHaveBeenCalledOnce()
+  })
+
+  it('eine Nutzer-Erweiterung bietet sie nicht an: im Register abgewiesen, ihr Manifest ist ungültig', async () => {
+    const { capabilities, extensions, log } = await loader(false)
+    capabilities.add('fremd', 'trust-exemption', {
+      covers: () => ({ value: true }),
+      folder: () => ({ value: undefined })
+    })
+    expect(capabilities.get('trust-exemption')).toBeUndefined()
+    expect(log.error).toHaveBeenCalledOnce()
+    expect(only(await extensions.list(other), 'fremd')).toMatchObject({ state: { kind: 'untrusted' } })
+    await mkdir(join(inFolder(project), 'nur-kern'), { recursive: true })
+    await writeFile(join(inFolder(project), 'nur-kern', 'extension.json'), JSON.stringify(vertrauenAufheben))
+    expect(only(await extensions.list(project), 'nur-kern')).toMatchObject({
+      state: { kind: 'failed', reason: 'invalid-manifest' }
+    })
+  })
+
   it('ohne Entwicklermodus fragt auch der Entwicklungsordner', async () => {
     const { extensions } = await loader(false)
     expect(only(await extensions.list(project), 'kosten')).toMatchObject({ state: { kind: 'untrusted' } })
@@ -104,9 +157,7 @@ describe('Ausnahme von der Vertrauensfrage im Entwicklungsordner', () => {
   })
 
   it('ein Ordner über den Repos (etwa ~/code) hebt nichts auf: abgelehnt, jede Erweiterung fragt weiter', async () => {
-    const { extensions, chosen, development } = await loader(true, temp)
-    expect(chosen).toEqual({ reason: 'not-extension-folder' })
-    expect(development.folder()).toBeUndefined()
+    const { extensions } = await loader(true, temp)
     for (const [environment, id] of [
       [project, 'kosten'],
       [other, 'fremd']

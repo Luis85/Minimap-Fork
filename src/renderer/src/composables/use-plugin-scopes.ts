@@ -84,8 +84,8 @@ export function usePluginScopes(parts: readonly PluginCommandsPart[], options: S
 /**
  * Die Befehle des Fensters einer Erweiterung aus ihren Daten (`opens`, erweiterungen/19): je Befehl mit `window: true`
  * und einer eigenen Seite eine Fabrik, die im Bereich der Erweiterung den Handler baut. So bringt kein Renderer-Teil
- * Code für seine Befehle mit; `{ settings: true }` bekommt seinen Handler mit erweiterungen/32. Befehle der Oberfläche
- * (`uiCommands`) mit `opens` bekommen hier bis erweiterungen/32 keinen Handler.
+ * Code für seine Befehle mit. Befehle der Oberfläche (`uiCommands`) mit `opens: { settings: true }` bekommen ihren
+ * Handler in der Suche (`settingsOpeners`, erweiterungen/32).
  */
 export function opensCommands(plugin: Plugin): Readonly<Record<string, () => () => void>> {
   return Object.fromEntries(

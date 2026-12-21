@@ -6,7 +6,6 @@ import { describe, expect, it, vi } from 'vitest'
 import { extensionHostParts, type ExtensionHostAppParts } from '@src/main/app/extension-host-parts'
 import type { AppRouter } from '@src/main/ipc/sender'
 import { createCapabilities, type Capabilities } from '@src/main/ipc/plugins/capabilities'
-import { createExtensionDevelopment } from '@src/main/ipc/plugins/extension-development'
 import { absolutePath, eventIdOf } from '@src/shared/brands'
 import { fakeConnection } from '@tests/fakes/connection'
 import { memoryAppData } from '@tests/fakes/app-data'
@@ -48,15 +47,9 @@ function built(
   if ('reason' in read) throw new Error('manifest')
   const main = { key: 'zaehler', id: 'zaehler', manifest: read.manifest, code: '' }
   const appData = memoryAppData().appData
-  const development = createExtensionDevelopment({
-    data: appData,
-    files: {
-      readText: async (at, entry) =>
-        at === zaehler && entry === 'extension.json' ? { text: '{}', version: 'v1' } : { reason: 'missing' as const }
-    },
-    userFolder: absolutePath('/daten/extensions'),
-    platform: 'posix'
-  })
+  /** Der gewählte Entwicklungsordner, wie ihn die Erweiterungs-Entwicklung als `folder` meldet (Probe, erweiterungen/32). */
+  const development = { chosen: undefined as ReturnType<typeof absolutePath> | undefined }
+
   const events = recordingEvents()
   const local = localEvents(vi.fn())
   // Wie im Sink: Was veröffentlicht wird, erreicht danach die Abonnenten im Hauptprozess (architecture/135).
@@ -78,12 +71,14 @@ function built(
     // Aus einem Ordner nur `<id>.f1`, aus dem Ordner `/projekt`.
     environmentOf: (key: string) => (key.endsWith('.f1') ? absolutePath('/projekt') : undefined),
     keyOf: (id: string) => id,
-    development
+    exemptionChanged: vi.fn()
   }
+  // Das Register der Fähigkeiten: ohne Vorgabe des Tests mit der Erweiterungs-Entwicklung als Kern (erweiterungen/32).
+  const register = capabilities ?? createCapabilities(() => ['extension-development'])
   let slow: Parameters<Parameters<typeof extensionHostParts>[0]['liveEvents']['onSlowConsumer']>[0] = () => {}
   const made = extensionHostParts({
     parts: withParts ? parts : undefined,
-    ...(capabilities ? { capabilities } : {}),
+    capabilities: register,
     router: { serve } as unknown as AppRouter,
     appFiles: {
       info: () => ({ version: '0.1.0' }) as never,
@@ -124,6 +119,7 @@ function built(
     quit,
     tools,
     development,
+    register,
     events,
     switchList,
     userExtensions,
@@ -254,19 +250,29 @@ describe('Erweiterungs-Host im Zusammenbau (erweiterungen/12)', () => {
   })
 
   it('Neuladen über die Werkzeuge gilt im Entwicklungsordner des Entwicklermodus; die Fenster erfahren es (erweiterungen/13)', async () => {
-    const { made, tools, development, events } = built()
+    const { made, tools, development, events, register, userExtensions } = built()
     await made.routes.extensionTools.start(absolutePath('/projekt'), { id: 'zaehler', place: 'folder' })
     const grant = [...tools.configs.entries()].find(([key]) => key.endsWith('-grant'))?.[1] ?? '{}'
     const { token } = JSON.parse(grant) as { token: string }
     const reload = () => tools.connect().send({ token, op: 'reload' })
+    // Die Erweiterungs-Entwicklung ist aus: `switched-off` (erweiterungen/32, Kriterium 7).
+    expect(await reload()).toEqual({ reason: 'switched-off' })
+    const offer = register.add('extension-development', 'trust-exemption', {
+      covers: () => ({ value: false }),
+      folder: () => ({ value: development.chosen })
+    })
+    // Geht sie an, gilt die Ausnahme sofort neu (`onChange`).
+    expect(userExtensions.exemptionChanged).toHaveBeenCalledOnce()
     expect(await reload()).toEqual({ reason: 'not-development-folder' })
     // Der Ordner des Repos ist kein Entwicklungsordner, nur der Ordner der einen Erweiterung.
-    expect(await development.choose('/projekt')).toEqual({ reason: 'not-extension-folder' })
-    expect(await development.choose(zaehler)).toEqual({ folder: zaehler })
+    development.chosen = absolutePath('/projekt')
     expect(await reload()).toEqual({ reason: 'not-development-folder' })
-    development.setOn(true)
+    development.chosen = zaehler
     expect(await reload()).toMatchObject({ ok: true, result: { id: 'zaehler' } })
     expectEvent(events, 'extension.reloaded', { extension: 'zaehler', kind: 'user' })
+    offer.dispose()
+    expect(userExtensions.exemptionChanged).toHaveBeenCalledTimes(2)
+    expect(await reload()).toEqual({ reason: 'switched-off' })
   })
 
   it('ohne Adapter bekommt keine Session die Werkzeuge', async () => {

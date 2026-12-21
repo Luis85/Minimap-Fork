@@ -62,6 +62,6 @@ export function composeContributions(
       }
     }
   }
-  const capabilities = createCapabilities(() => corePlugins.map(({ id }) => id))
+  const capabilities = createCapabilities(() => corePlugins.map(({ id }) => id), undefined, log)
   return { contributions, capabilities, tray, environmentOpened }
 }

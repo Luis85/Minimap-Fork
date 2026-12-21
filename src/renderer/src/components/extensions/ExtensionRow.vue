@@ -14,7 +14,7 @@ import { usePluginSlotsStore } from '../../stores/plugin-slots'
 import StatusParts from '../ui/StatusParts.vue'
 import ExtensionSettingsFields from './ExtensionSettingsFields.vue'
 
-const props = defineProps<{ entry: ExtensionEntry; open: boolean; developer?: boolean }>()
+const props = defineProps<{ entry: ExtensionEntry; open: boolean }>()
 const emit = defineEmits<{
   toggle: [on: boolean]
   setting: [key: string, value: boolean | string | number]
@@ -87,7 +87,7 @@ function toggle(event: Event): void {
       /></span>
       <span class="actions">
         <button
-          v-if="developer && entry.development"
+          v-if="entry.development"
           type="button"
           class="button quiet"
           :aria-label="t.developer.reloadOf(name.text)"

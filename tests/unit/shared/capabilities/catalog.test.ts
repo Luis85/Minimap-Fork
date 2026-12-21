@@ -31,7 +31,8 @@ describe('Katalog der Fähigkeiten (erweiterungen/26)', () => {
       'message-delivery': 'one',
       'agent-directory': 'one',
       'worktree-view': 'one',
-      'review-threads': 'one'
+      'review-threads': 'one',
+      'trust-exemption': 'one'
     })
   })
 
@@ -59,6 +60,15 @@ describe('Katalog der Fähigkeiten (erweiterungen/26)', () => {
     expect(userMayOffer('message-delivery')).toBe(true)
     expect(userMayOffer('review-threads')).toBe(false)
     expect(userMayOffer('gibt-es-nicht')).toBe(false)
+  })
+
+  it('trust-exemption: nur Kern für immer, ein Anbieter, synchron (erweiterungen/32, Entscheidung 4)', () => {
+    expect(OFFERED_BY['trust-exemption']).toBe('core')
+    expect(userMayOffer('trust-exemption')).toBe(false)
+    expect(capabilities['trust-exemption']).toMatchObject({ rule: 'one', main: expect.any(Object) })
+    expect(CAPABILITY_SIDES['trust-exemption']).toEqual(['main'])
+    const { covers, folder } = capabilities['trust-exemption'].main.methods
+    expect([covers.sync, folder.sync]).toEqual([true, true])
   })
 
   it('nur deliver schreibt; sein Grund für „vielleicht“ ist uncertain (erweiterungen/35)', () => {

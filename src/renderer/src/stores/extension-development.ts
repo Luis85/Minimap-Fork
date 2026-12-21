@@ -1,6 +1,7 @@
 /**
- * Der Entwicklermodus der Erweiterungen im Fenster (erweiterungen/13, Q25, Q36): Schalter und Entwicklungsordner aus
- * dem Hauptprozess (`extension-development.*`); ob dieses Fenster einen Ordner zeigt (`here`). Der Entwicklungsordner
+ * Der Entwicklermodus der Erweiterungen im Fenster (erweiterungen/13, Q25, Q36): der Entwicklungsordner aus dem
+ * Hauptprozess (`extension-development.*`, seit erweiterungen/32 Vertrag der Kern-Erweiterung ohne eigenen Schalter);
+ * ob dieses Fenster einen Ordner zeigt (`here`). Der Entwicklungsordner
  * ist der Ordner einer Erweiterung und kommt nur aus dem Ordnerdialog des Systems. Nach jeder Änderung liest die Liste der Erweiterungen neu, denn im
  * Entwicklungsordner laden sie ohne Vertrauensfrage.
  *
@@ -24,7 +25,7 @@ type DevelopmentView = Awaited<ReturnType<typeof api.extensionDevelopment.state>
 const ID_LENGTH = 64
 
 export const useExtensionDevelopmentStore = defineStore('extension-development', () => {
-  const state = shallowRef<DevelopmentView>({ on: false, here: false })
+  const state = shallowRef<DevelopmentView>({ here: false })
 
   async function load(): Promise<void> {
     try {
@@ -36,12 +37,6 @@ export const useExtensionDevelopmentStore = defineStore('extension-development',
 
   /** Nach einer Änderung: Stand und Liste neu, denn die Ausnahme von der Vertrauensfrage hängt daran. */
   const changed = () => Promise.all([load(), useUserExtensionsStore().load()]).then(() => {})
-
-  async function setOn(on: boolean): Promise<void> {
-    const saved = await api.extensionDevelopment.setOn({ on })
-    if ('reason' in saved) useNoticesStore().showNotice(m().extensions.developer.failed)
-    await changed()
-  }
 
   /** Der Ordnerdialog des Systems; abgebrochen bleibt alles, wie es war. */
   async function chooseFolder(): Promise<void> {
@@ -66,5 +61,5 @@ export const useExtensionDevelopmentStore = defineStore('extension-development',
     return true
   }
 
-  return { state, load, setOn, chooseFolder, newExtension }
+  return { state, load, chooseFolder, newExtension }
 })

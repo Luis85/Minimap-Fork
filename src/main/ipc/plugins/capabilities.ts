@@ -9,7 +9,9 @@
  */
 import { chooseProviders } from '../../../shared/capabilities/choose'
 import { capabilityRules, type ImplOf, type MainCapabilityName } from '../../../shared/capabilities'
+import { isCapabilityName, OFFERED_BY } from '../../../shared/capabilities/names'
 import type { Disposable } from '../../ports/disposable'
+import type { Logger } from '../../ports/logger'
 
 interface Offer {
   readonly id: string
@@ -17,11 +19,27 @@ interface Offer {
   readonly impl: object
 }
 
+/** Was nicht angemeldet wird: ein leeres `Disposable`. */
+const NOTHING: Disposable = { dispose() {} }
+
+/**
+ * `order`: die Kern-Erweiterungen der Liste. Eine Fähigkeit nur des Kerns (`OFFERED_BY: 'core'`) nimmt `add` nur von
+ * einer `id` daraus an (erweiterungen/32, vierte Sperre zu den drei aus erweiterungen/35); sonst ins Protokoll (`log`).
+ */
 export function createCapabilities(
   order: () => readonly string[],
-  rules: Readonly<Record<string, 'one' | 'many'>> = capabilityRules
+  rules: Readonly<Record<string, 'one' | 'many'>> = capabilityRules,
+  log: Pick<Logger, 'error'> = { error() {} }
 ) {
   const offers = new Set<Offer>()
+  const watchers = new Set<{ readonly name: string; readonly listener: () => void }>()
+  /** Meldet `name` an seine Hörer, wenn sich der geltende Anbieter von `get(name)` änderte. */
+  function changing(name: string, change: () => void): void {
+    const before = providersOf(name)[0]
+    change()
+    if (providersOf(name)[0] === before) return
+    for (const watcher of [...watchers]) if (watcher.name === name) watcher.listener()
+  }
   /** Die Anbieter, die nach der Regel gelten, in der Folge der Liste; angemeldete außerhalb der Liste dahinter. */
   function providersOf(name: string): readonly object[] {
     const known = order()
@@ -37,9 +55,19 @@ export function createCapabilities(
   return {
     /** Meldet die Umsetzung von `id` an; das `Disposable` nimmt sie heraus. */
     add<N extends MainCapabilityName>(id: string, name: N, impl: ImplOf<N, 'main'>): Disposable {
+      if (isCapabilityName(name) && OFFERED_BY[name] === 'core' && !order().includes(id)) {
+        log.error(`Fähigkeit ${name} nur für den Kern, abgewiesen`, id)
+        return NOTHING
+      }
       const offer: Offer = { id, name, impl }
-      offers.add(offer)
-      return { dispose: () => void offers.delete(offer) }
+      changing(name, () => offers.add(offer))
+      return { dispose: () => changing(name, () => offers.delete(offer)) }
+    },
+    /** Meldet sich, wenn sich der Anbieter ändert, der für `name` gilt (an- oder abgemeldet, erweiterungen/32). */
+    onChange(name: MainCapabilityName, listener: () => void): Disposable {
+      const watcher = { name, listener }
+      watchers.add(watcher)
+      return { dispose: () => void watchers.delete(watcher) }
     },
     /** Regel „ein Anbieter“: der, der gilt; ohne Anbieter `undefined`. */
     get: <N extends MainCapabilityName>(name: N): ImplOf<N, 'main'> | undefined =>

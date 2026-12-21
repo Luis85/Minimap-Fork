@@ -87,7 +87,6 @@ import { setupPolicy } from './setup-policy'
 import { routeEvents } from './events'
 import { extensionEventsOf, routeExtensionEvents } from './extension-events'
 import { routeExtensionApi } from './extension-api'
-import { routeExtensionDevelopment } from './extension-development'
 import { extensionApiParts } from './extension-api-parts'
 import { routeUserExtensions, type HostRoutes } from './user-extensions'
 import { routeExtensionHost } from './extension-host'
@@ -117,7 +116,7 @@ export interface RouteDependencies extends ImportSources {
   /** Der Lader der Nutzer-Erweiterungen (erweiterungen/10), mit dem Entwicklermodus (erweiterungen/13). */
   userExtensions: Pick<
     UserExtensions,
-    'list' | 'trust' | 'revokeTrust' | 'keyOf' | 'manifestOf' | 'readyManifests' | 'development'
+    'list' | 'trust' | 'revokeTrust' | 'keyOf' | 'manifestOf' | 'readyManifests' | 'exemptionChanged'
   >
   /** Die Aufsicht über den Erweiterungs-Host-Prozess und der Neustart der App (erweiterungen/12). */
   extensionHost: HostRoutes & Parameters<typeof routeExtensionHost>[1]
@@ -311,7 +310,6 @@ export function routeAll(router: AppRouter, parts: RouteDependencies): Disposabl
       // Die API v1 der Erweiterungen, für Fenster und Erweiterungs-Host (erweiterungen/09).
       routeExtensionApi(router, extensionApiParts(parts)),
       routeUserExtensions(router, parts.userExtensions, registry, parts.extensionHost),
-      routeExtensionDevelopment(router, parts.userExtensions, registry, system.dialog),
       routeExtensionHost(router, parts.extensionHost),
       jobs,
       routeNative(

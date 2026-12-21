@@ -52,6 +52,8 @@ export const EXTENSION_TOOL_REASONS = [
   'app-not-running',
   'not-granted',
   'not-development-folder',
+  // Die Erweiterungs-Entwicklung ist aus (erweiterungen/32).
+  'switched-off',
   'not-found',
   'invalid-input',
   'unknown-tool',

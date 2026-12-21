@@ -129,7 +129,8 @@ describe('Seite Einstellungen: ein Abschnitt zur Zeit (app-rahmen/84, Entscheidu
         'extension-inbox',
         'extension-canvas',
         'extension-worktrees',
-        'extensions-developer',
+        // Seit erweiterungen/32 eine Kern-Erweiterung mit Schalter statt des Kästchens „Entwicklermodus“.
+        'extension-extension-development',
         'mcp-with-app',
         'mcp-port',
         'mcp-server-extensions',

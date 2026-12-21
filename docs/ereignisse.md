@@ -85,6 +85,10 @@ Jedes Ereignis geht an jede dieser Arten von Verbindungen: window, extension-hos
 | `worktrees.added` | A linked worktree appeared in the worktree list of an environment, created by the app or anyone else. | `environment`: Kennung<br>`checkout`: Kennung (`^[^/\\]*$`)<br>`branch`: Kennung (`^[^\s~^:?*[\\]*$`) | `{"environment":"/projects/demo","checkout":"board-2","branch":"minimap/board-2"}` | `src/main/ipc/plugins/worktrees/events.ts` |
 | `worktrees.removed` | A linked worktree is gone from the worktree list of an environment. | `environment`: Kennung<br>`checkout`: Kennung (`^[^/\\]*$`)<br>`branch`: Kennung (`^[^\s~^:?*[\\]*$`) | `{"environment":"/projects/demo","checkout":"board-2","branch":"minimap/board-2"}` | `src/main/ipc/plugins/worktrees/events.ts` |
 
+### `extension-development`
+
+Keine Ereignisse.
+
 <!-- Ende des Katalogs -->
 
 ## Woher jedes Ereignis kommt
