@@ -1,14 +1,15 @@
 <script setup lang="ts">
-import { computed, nextTick, ref, useId, watch } from 'vue'
+import { computed, nextTick, ref, watch } from 'vue'
 import type { PullRequest } from '../../../../shared/pull-requests'
-import { targets } from '../../../../shared/provider-settings'
+import PrDraftFields from './PrDraftFields.vue'
+import PrAgentOptions from './PrAgentOptions.vue'
 import { api } from '../../app/api'
 import { useMessages } from '../../composables/use-i18n'
 import { useEnvironmentStore } from '../../stores/environment'
 import { usePrDraftsStore } from '../../stores/pr-drafts'
 import { useProviderSettingsStore } from '../../stores/provider-settings'
 import { useWorkContextsStore } from '../../stores/work-contexts'
-import { canApprove } from '../../sessions/native-options'
+
 import { draftTarget } from '../../sessions/sidebar-chat'
 import { draftBranch, draftTitle, fillPrPrompt, suggestedBase } from '../../work-contexts/pr-draft'
 
@@ -34,27 +35,7 @@ const key = computed(() => (props.pr ? 'pr:' + props.pr.id : (props.planning ? '
 const draft = computed(() =>
   drafts.get(key.value, draftTarget(providers.preferred, providers.current?.disabled ?? []).instanceId)
 )
-const models = ref<string[]>([])
-const approval = ref(false)
-let pending = 0
-watch(
-  () => draft.value.provider,
-  async (provider) => {
-    const version = ++pending
-    models.value = []
-    approval.value = false
-    try {
-      const reply = await api.native.capabilities(provider)
-      if (version !== pending || !('value' in reply)) return
-      models.value = reply.value.models.map((model) => model.id)
-      approval.value = canApprove(reply.value)
-    } catch {
-      /* Beim Senden wird die Verfügbarkeit erneut geprüft. */
-    }
-  },
-  { immediate: true }
-)
-const baseId = useId()
+
 const input = ref<HTMLTextAreaElement>()
 const branches = ref<string[]>([])
 const defaultBase = ref('')
@@ -119,9 +100,13 @@ watch(
   },
   { immediate: true }
 )
+const planningPath = computed(() => (props.planning ? environment.environment?.path : undefined))
+const activeContexts = computed(() => contexts.contexts.filter((row) => !row.state || row.state === 'active'))
+const chooseContext = computed(() => creating.value && !props.contextId && !props.newContext)
+const showCancel = computed(() => !props.inline && creating.value)
 async function send() {
   if (!ready.value || unavailable.value) return
-  if (props.planning && !environment.environment?.path) {
+  if (props.planning && !planningPath.value) {
     draft.value.error = 'checkout'
     return
   }
@@ -129,7 +114,7 @@ async function send() {
   const result = await drafts.submit(key.value, {
     contextId: context.value || undefined,
     pr: props.pr,
-    planningPath: props.planning ? environment.environment?.path : undefined,
+    planningPath: planningPath.value,
     fields: {
       title: title.value,
       description: draft.value.description,
@@ -150,15 +135,11 @@ async function send() {
   <p v-if="unavailable" role="status">{{ words.unavailable }}</p>
   <form v-else class="pr-draft" @submit.prevent="send">
     <fieldset :disabled="disabled">
-      <label v-if="creating && !contextId && !newContext"
+      <label v-if="chooseContext"
         >{{ messages.workContexts.title }}
         <select v-model="selected">
           <option value="">{{ messages.workContexts.newContext }}</option>
-          <option
-            v-for="c in contexts.contexts.filter((row) => !row.state || row.state === 'active')"
-            :key="c.id"
-            :value="c.id"
-          >
+          <option v-for="c in activeContexts" :key="c.id" :value="c.id">
             {{ c.title }}
           </option>
         </select></label
@@ -171,30 +152,14 @@ async function send() {
         :placeholder="words.message"
         required
       />
-      <template v-if="creating">
-        <div class="line">
-          <label
-            >{{ words.branch
-            }}<input v-model="draft.branch" :placeholder="branch" :disabled="!!draft.created" maxlength="200"
-          /></label>
-          <label
-            >{{ words.base
-            }}<input v-model="draft.base" :placeholder="defaultBase" :list="baseId" :disabled="!!draft.created"
-          /></label>
-          <datalist :id="baseId"><option v-for="name in branches" :key="name" :value="name" /></datalist>
-        </div>
-        <details>
-          <summary>{{ title || words.details }}</summary>
-          <label
-            >{{ words.title
-            }}<input v-model="draft.title" :disabled="!!draft.context" :placeholder="title" maxlength="200"
-          /></label>
-          <label
-            >{{ words.description }}<textarea v-model="draft.description" :disabled="!!draft.created" rows="2" />
-          </label>
-          <label>{{ words.tickets }}<input v-model="draft.tickets" :disabled="!!draft.created" /></label>
-        </details>
-      </template>
+      <PrDraftFields
+        v-if="creating"
+        :draft="draft"
+        :title="title"
+        :branch="branch"
+        :default-base="defaultBase"
+        :branches="branches"
+      />
       <details v-if="pr?.notes.length">
         <summary>{{ words.notes }} · {{ selectedNotes.length }}</summary>
         <label v-for="(note, index) in pr.notes" :key="index"
@@ -206,30 +171,8 @@ async function send() {
           <option value="">{{ words.template }}</option>
           <option v-for="item in templates" :key="item.title" :value="item.text">{{ item.title }}</option>
         </select>
-        <select
-          v-model="draft.provider"
-          @change="
-            draft.model = undefined;
-            draft.approval = false
-          "
-          :disabled="!!draft.session"
-          :aria-label="words.agent"
-        >
-          <option :value="targets.claudeChat.instanceId">{{ words.claude }}</option>
-          <option :value="targets.chat.instanceId">{{ words.codex }}</option>
-        </select>
-        <select v-if="models.length" v-model="draft.model" :aria-label="messages.nativeOptions.model">
-          <option :value="undefined">{{ messages.nativeOptions.providerDefault }}</option>
-          <option v-for="model in models" :key="model" :value="model">{{ model }}</option>
-        </select>
-        <label v-if="approval && !planning"
-          ><input type="checkbox" v-model="draft.approval" />{{ messages.nativeOptions.profiles.approval }}</label
-        >
-        <span
-          >{{ pr?.branch || (planning ? words.planning : words.local) }} ·
-          {{ draft.approval ? messages.nativeOptions.profiles.approval : words.readOnly }}</span
-        >
-        <button class="button" type="button" v-if="!inline && creating" @click="emit('cancel')">
+        <PrAgentOptions :draft="draft" :planning="planning" :branch="pr?.branch" />
+        <button class="button" type="button" v-if="showCancel" @click="emit('cancel')">
           {{ messages.workContexts.cancel }}
         </button>
         <button type="submit" class="button primary" :disabled="!ready">
@@ -270,7 +213,6 @@ label {
 label {
   flex: 1 1 155px;
 }
-label input:not([type='checkbox']),
 label select {
   flex: 1;
   min-width: 90px;
@@ -279,10 +221,7 @@ textarea {
   width: 100%;
   resize: vertical;
 }
-.line span {
-  flex: 1;
-  font-size: 12px;
-}
+
 select,
 input {
   max-width: 100%;

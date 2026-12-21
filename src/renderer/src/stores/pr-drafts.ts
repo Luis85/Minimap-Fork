@@ -14,7 +14,16 @@ import { usePullRequestsStore } from './pull-requests'
 import { useWorkContextLifecycleStore } from './work-context-lifecycle'
 import { targets } from '../../../shared/provider-settings'
 
-interface PrDraft {
+function assignedContext(input: Submission, draft: PrDraft) {
+  return input.pr?.contextId ?? input.contextId ?? draft.context
+}
+interface Submission {
+  pr?: PullRequest | undefined
+  contextId?: string | undefined
+  fields: Omit<PrCreate, 'contextId'>
+  planningPath?: string | undefined
+}
+export interface PrDraft {
   links: NewLink[]
   prompt: string
   title: string
@@ -69,21 +78,23 @@ export const usePrDraftsStore = defineStore('pr-drafts', () => {
         !item.merged
     )
   }
+  async function linkAll(draft: PrDraft, id: string) {
+    while (draft.links.length) {
+      if (!(await useWorkContextLifecycleStore().link(id, draft.links[0]!))) return false
+      draft.links.shift()
+    }
+    return true
+  }
   async function create(draft: PrDraft, context: string | undefined, fields: Omit<PrCreate, 'contextId'>) {
-    if (draft.created) return draft.created
     const id = context ?? draft.context ?? (await useWorkContextsStore().add(fields.title, [], 'feature'))?.id
     if (!id) {
       draft.error = 'context'
       return
     }
     draft.context = id
-    while (draft.links.length) {
-      const linked = await useWorkContextLifecycleStore().link(id, draft.links[0]!)
-      if (!linked) {
-        draft.error = 'context'
-        return
-      }
-      draft.links.shift()
+    if (!(await linkAll(draft, id))) {
+      draft.error = 'context'
+      return
     }
     const result = await api.pullRequests.create({ ...fields, contextId: id })
     if ('reason' in result) {
@@ -118,30 +129,42 @@ export const usePrDraftsStore = defineStore('pr-drafts', () => {
       return false
     return known.sessions?.includes(session) || store.change({ kind: 'link-session', id: pr.id, session })
   }
-  async function start(draft: PrDraft, contextId: string, path: string, pr?: PullRequest) {
+  async function chatOptions(draft: PrDraft) {
     const capabilities = await api.native.capabilities(draft.provider)
-    const options = 'value' in capabilities && nextOptions(capabilities.value)
-    if (!options || !('value' in capabilities)) return false
-    const model = capabilities.value.models.find((item) => item.id === draft.model)
-    if (draft.model && !model) return false
-    if (model) {
+    if (!('value' in capabilities)) return
+    const options = nextOptions(capabilities.value)
+    if (!options) return
+    if (draft.model) {
+      const model = capabilities.value.models.find((item) => item.id === draft.model)
+      if (!model) return
       options.model = model.id
       options.effort = selectModel(model, null).effort
     }
     if (draft.approval) {
-      if (!canApprove(capabilities.value)) return false
+      if (!canApprove(capabilities.value)) return
       options.profile = 'approval'
     }
-    const sessionId = await open(draft, path)
-    if (!sessionId) return false
-    const links = useWorkContextSessionsStore()
-    if (!(await links.choose(sessionId, contextId)) || links.blocks(sessionId)) return false
+    return options
+  }
+  async function showSession(sessionId: SessionId, path: string) {
     const session = (await api.native.overview()).sessions.find((item) => item.id === sessionId)
     if (!session || !sameFolder(session.cwd, path, pathPlatformFor(api.host.id))) return false
-    if (pr && !(await associate(pr, sessionId))) return false
     const sidebar = useRightSidebarStore()
     await sidebar.showSession(session)
-    if (sidebar.sessionId !== sessionId) return false
+    return sidebar.sessionId === sessionId
+  }
+  async function linkedSession(sessionId: SessionId, contextId: string, path: string, pr?: PullRequest) {
+    const links = useWorkContextSessionsStore()
+    if (!(await links.choose(sessionId, contextId)) || links.blocks(sessionId)) return false
+    if (!(await showSession(sessionId, path))) return false
+    return !pr || associate(pr, sessionId)
+  }
+  async function start(draft: PrDraft, contextId: string, path: string, pr?: PullRequest) {
+    const options = await chatOptions(draft)
+    if (!options) return false
+    const sessionId = await open(draft, path)
+    if (!sessionId) return false
+    if (!(await linkedSession(sessionId, contextId, path, pr))) return false
     draft.submitted = true
     const reply = await useNativeChatStore().start({
       sessionId,
@@ -156,34 +179,31 @@ export const usePrDraftsStore = defineStore('pr-drafts', () => {
     }
     return true
   }
-  async function submit(
-    key: string,
-    input: {
-      pr?: PullRequest | undefined
-      contextId?: string | undefined
-      fields: Omit<PrCreate, 'contextId'>
-      planningPath?: string | undefined
-    }
-  ) {
+  async function target(draft: PrDraft, input: Submission) {
+    const id = assignedContext(input, draft)
+    if (id && !(await active(id))) return
+    if (input.planningPath && input.contextId) return { id: input.contextId, path: input.planningPath, pr: undefined }
+    const existing = input.pr ?? draft.created
+    if (existing && !(await matches(existing))) return
+    const pr = existing ?? (await create(draft, input.contextId, input.fields))
+    return destination(pr)
+  }
+  function destination(pr?: PullRequest) {
+    if (!pr?.contextId || !pr.worktree || pr.closed || pr.merged) return
+    return { id: pr.contextId, path: pr.worktree, pr }
+  }
+  async function submit(key: string, input: Submission) {
     const draft = get(key)
     if (draft.busy || draft.submitted || !draft.prompt.trim()) return
     draft.busy = true
     draft.error = undefined
     try {
-      const resumed = !!draft.created
-      const existingContext = input.pr?.contextId ?? input.contextId ?? draft.context
-      if (existingContext && !(await active(existingContext))) {
-        draft.error = 'checkout'
+      const resolved = await target(draft, input)
+      if (!resolved) {
+        draft.error ??= 'checkout'
         return
       }
-      const pr = input.planningPath ? undefined : (input.pr ?? (await create(draft, input.contextId, input.fields)))
-      if (!input.planningPath && !pr) return
-      const path = pr?.worktree ?? input.planningPath
-      const id = pr?.contextId ?? input.contextId
-      if (!id || !path || pr?.closed || pr?.merged || (pr && (input.pr || resumed) && !(await matches(pr)))) {
-        draft.error = 'checkout'
-        return
-      }
+      const { id, path, pr } = resolved
       if (!(await start(draft, id, path, pr))) {
         draft.error = 'session'
         return
