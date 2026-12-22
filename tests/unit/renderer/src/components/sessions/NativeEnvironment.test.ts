@@ -16,14 +16,14 @@ import NativeEnvironment from '@src/renderer/src/components/sessions/NativeEnvir
 
 // Die Fake-API meldet Windows.
 const root = 'C:/p/Minimap'
-const snapshotOf = (providerId: string) =>
+const snapshotOf = (providerId: string, sequence = 1) =>
   parse(nativeSnapshot, {
     sessionId: '027b2e9a-bffc-4d8c-89e2-10665685212b',
     providerId,
     accountId: 'user',
     threadId: 'demo',
     phase: 'free',
-    sequence: 1,
+    sequence,
     lastRun: null
   })
 const tree = (path: string, branch: string) =>
@@ -50,7 +50,7 @@ const defaults = {
   memory: true,
   git: true
 }
-async function setup(options: Partial<typeof defaults> = {}) {
+async function setup(options: Partial<typeof defaults> & { active?: boolean } = {}) {
   const { cwd, providerId, files, instructions, memory, git } = { ...defaults, ...options }
   const folderFacts = vi.fn().mockResolvedValue({ value: { ...(git && { repository }), memory } })
   const changes = vi.fn().mockResolvedValue({
@@ -60,7 +60,7 @@ async function setup(options: Partial<typeof defaults> = {}) {
   const openMemory = vi.fn().mockResolvedValue({ value: true })
   const openExternal = vi.fn()
   const ctx = mountWithApp(NativeEnvironment, {
-    props: { snapshot: snapshotOf(providerId), cwd },
+    props: { snapshot: snapshotOf(providerId), cwd, ...(options.active !== undefined && { active: options.active }) },
     api: { native: { folderFacts, changes, openMemory }, explorer: { existingFiles }, app: { openExternal } }
   })
   useEnvironmentStore().environment = { name: 'Minimap', path: root }
@@ -127,6 +127,7 @@ it('Hinzufügen öffnet eine neue AGENTS.md, ohne etwas zu schreiben', async () 
   const { wrapper, api } = await setup({ cwd: root + '/.wt/a' })
   mounted.push(wrapper)
   const show = vi.spyOn(useViewStore(), 'showFile').mockResolvedValue()
+  vi.spyOn(useViewStore(), 'paneOfFile').mockReturnValue('p1')
   await wrapper.get('.add').trigger('click')
   await flushPromises()
   expect(useEditingStore().isNewFile('.wt/a/AGENTS.md')).toBe(true)
@@ -189,4 +190,91 @@ it('ohne Dateien kein Abschnitt Dateien', async () => {
   mounted.push(wrapper)
   expect(wrapper.find('#files-heading').exists()).toBe(false)
   expect(wrapper.find('.file').exists()).toBe(false)
+})
+
+it('ein gestreamter Stand derselben Phase lädt nicht neu, eine neue Phase schon', async () => {
+  const { wrapper, folderFacts, changes, existingFiles } = await setup()
+  mounted.push(wrapper)
+  for (const mock of [folderFacts, changes, existingFiles]) mock.mockClear()
+  for (let sequence = 2; sequence < 12; sequence++) await wrapper.setProps({ snapshot: snapshotOf('claude', sequence) })
+  await flushPromises()
+  expect(folderFacts).not.toHaveBeenCalled()
+  expect(changes).not.toHaveBeenCalled()
+  expect(existingFiles).not.toHaveBeenCalled()
+  await wrapper.setProps({ cwd: root + '/.wt/a' })
+  await flushPromises()
+  expect(folderFacts).toHaveBeenCalledTimes(1)
+})
+
+it('eine späte Antwort überschreibt keine neuere', async () => {
+  const { wrapper, folderFacts, rows } = await setup()
+  mounted.push(wrapper)
+  let first: (value: unknown) => void = () => undefined
+  folderFacts.mockReturnValueOnce(new Promise((resolve) => (first = resolve)))
+  folderFacts.mockResolvedValueOnce({
+    value: { repository: { name: 'neu/neu', url: 'https://github.com/neu/neu' }, memory: true }
+  })
+  await wrapper.setProps({ cwd: root + '/.wt/a' })
+  await wrapper.setProps({ cwd: root + '/.wt/b' })
+  await flushPromises()
+  first({ value: { repository: { name: 'alt/alt', url: 'https://github.com/alt/alt' }, memory: true } })
+  await flushPromises()
+  expect(rows('repository')[0]!.text()).toBe('neu/neu')
+})
+
+it('liest neu, wenn der Reiter wieder zu sehen ist', async () => {
+  const { wrapper, changes } = await setup({ active: true })
+  mounted.push(wrapper)
+  changes.mockClear()
+  await wrapper.setProps({ active: false })
+  await flushPromises()
+  expect(changes).not.toHaveBeenCalled()
+  await wrapper.setProps({ active: true })
+  await flushPromises()
+  expect(changes).toHaveBeenCalledTimes(1)
+})
+
+it('nach dem ersten Speichern der neuen AGENTS.md zeigt die Zeile die Datei statt „Hinzufügen“', async () => {
+  const { wrapper, existingFiles, rows } = await setup({ cwd: root + '/.wt/a' })
+  mounted.push(wrapper)
+  vi.spyOn(useViewStore(), 'showFile').mockResolvedValue()
+  vi.spyOn(useViewStore(), 'paneOfFile').mockReturnValue('p1')
+  await wrapper.get('.add').trigger('click')
+  await flushPromises()
+  expect(useEditingStore().isNewFile('.wt/a/AGENTS.md')).toBe(true)
+  existingFiles.mockResolvedValue(['.wt/a/AGENTS.md', null])
+  // So meldet das Feld das erste Speichern (`use-preview-feed.ts`).
+  useEditingStore().forgetNewFile('.wt/a/AGENTS.md')
+  await flushPromises()
+  expect(wrapper.find('.add').exists()).toBe(false)
+  expect(rows('instructions')[0]!.text()).toBe('AnweisungenAGENTS.md')
+})
+
+it('ohne Feld für die neue Datei bleibt sie nicht „neu“', async () => {
+  const { wrapper } = await setup({ cwd: root + '/.wt/a' })
+  mounted.push(wrapper)
+  vi.spyOn(useViewStore(), 'showFile').mockResolvedValue()
+  vi.spyOn(useViewStore(), 'paneOfFile').mockReturnValue(undefined)
+  await wrapper.get('.add').trigger('click')
+  await flushPromises()
+  expect(useEditingStore().isNewFile('.wt/a/AGENTS.md')).toBe(false)
+})
+
+it('scheitert die Abfrage der Anweisungen, bietet die Zeile kein „Hinzufügen“ an', async () => {
+  const existing = vi.fn().mockRejectedValue(Error('weg'))
+  const ctx = mountWithApp(NativeEnvironment, {
+    props: { snapshot: snapshotOf('claude'), cwd: root },
+    api: {
+      native: {
+        folderFacts: vi.fn().mockResolvedValue({ value: { memory: false } }),
+        changes: vi.fn().mockResolvedValue({ reason: 'missing' })
+      },
+      explorer: { existingFiles: existing }
+    }
+  })
+  mounted.push(ctx.wrapper)
+  useEnvironmentStore().environment = { name: 'Minimap', path: root }
+  await flushPromises()
+  expect(existing).toHaveBeenCalled()
+  expect(ctx.wrapper.find('.add').exists()).toBe(false)
 })
