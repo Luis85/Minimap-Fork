@@ -55,7 +55,7 @@ const shells = useShellsStore()
 const newSessions = useNewSessionStore()
 const mainView = useViewStore()
 const worktrees = useWorktreesStore()
-const { openSession } = useShowAlone()
+const { openSession, openSessionInNewTab } = useShowAlone()
 const overview = ref<HTMLElement>()
 const rasterTop = useTemplateRef('rasterTop')
 
@@ -120,8 +120,10 @@ watch([() => worktrees.worktrees, () => worktreeShown.value?.path, () => props.h
   }
 })
 
-function openTile(tile: RasterTile): void {
+/** Mod+Klick und Mittelklick auf eine Kachel: ein neuer Tab (app-rahmen/92); die neue Session beim Start nicht. */
+function openTile(tile: RasterTile, newTab = false): void {
   if (!hasId(tile.session)) newSessions.showStarting()
+  else if (newTab && tileAction(tile) !== 'show') void openSessionInNewTab(tile.session)
   else void openSession(tile.session, tileAction(tile) === 'show')
 }
 
@@ -165,7 +167,7 @@ defineExpose({
           :session="tile.session"
           :without-worktree="!!worktreeShown"
           :provisional="tile.provisional"
-          @open="openTile(tile)"
+          @open="(newTab) => openTile(tile, newTab)"
           @slot="(id, slot) => emit('slot', id, slot)"
         />
         <NewSessionPlace

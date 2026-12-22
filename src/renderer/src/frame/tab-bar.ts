@@ -1,0 +1,139 @@
+/**
+ * Was die Leiste der Tabs zeigt und mit Tasten tut (app-rahmen/92, Plan `.scratch/app-rahmen/specs/tabs.md`,
+ * Entscheidungen 5, 12, 13, 16, Abschnitt „Ansage und Tastatur“). Reine Logik ohne Vue: der Titel eines Tabs aus
+ * seiner Ansicht, sein Name für Vorleser („Titel, Art, Tab n von m“), welche Taste was tut und welcher Klick einen
+ * neuen Tab öffnet. Die Leiste selbst ist `components/frame/TabBar.vue`.
+ */
+import type { Messages } from '../../../shared/i18n'
+import type { Content } from './layout'
+import type { View } from './view-history'
+
+/** Was die Leiste von einem Tab liest (`tabList` im Store `view.ts`). */
+export interface TabEntry {
+  id: number
+  kind: 'workspace' | 'loose' | 'kept'
+  view: View
+  panes: number
+  front: boolean
+}
+
+/** Namen, die nicht im Katalog stehen: Sessions, Terminals und die Seiten der Erweiterungen. */
+export interface TabNames {
+  session(id: string): string | undefined
+  shell(id: string): string | undefined
+  /** Der Name einer Seite einer Erweiterung (ihr Ribbon-Bereich oder ihre Seite); sonst `undefined`. */
+  page(kind: string): string | undefined
+}
+
+const fileName = (path: string): string => path.split(/[\\/]/).at(-1) || path
+
+type ContentTitles = {
+  [K in Content['kind']]: (content: Extract<Content, { kind: K }>, m: Messages, names: TabNames) => string
+}
+
+/** Der Name dessen, was ein Feld allein zeigt: Session, Terminal, Datei, Lauf oder Änderungen. */
+const CONTENT_TITLES: ContentTitles = {
+  session: ({ id }, m, names) => names.session(id) ?? m.sidebar.pageContext.pages.session,
+  shell: ({ shell }, m, names) => names.shell(shell) ?? m.sidebar.shells.kind,
+  workflowRun: ({ title }) => title,
+  gitDiff: ({ target }) => fileName(target.path),
+  worktreeDiff: ({ target }) => fileName(target.path),
+  gitRemoteBranches: (_content, m) => m.gitBranches.remoteBranches,
+  file: ({ path }) => fileName(path),
+  ticketCopy: ({ path }) => fileName(path),
+  worktreeFile: ({ path }) => fileName(path)
+}
+
+function contentTitle(content: Content | undefined, m: Messages, names: TabNames): string {
+  if (!content) return m.tabs.page
+  return (CONTENT_TITLES[content.kind] as (one: Content, m: Messages, names: TabNames) => string)(content, m, names)
+}
+
+type Page = Exclude<View, { kind: 'open' }>
+
+/** Die Seiten des Kerns mit den Worten, die Ribbon, Seitenleiste und Listen schon führen. */
+const PAGE_TITLES: Partial<Record<Page['kind'], (view: Page, m: Messages) => string>> = {
+  grid: (_view, m) => m.sessionDialogs.lists.grid,
+  archive: (_view, m) => m.sessionDialogs.lists.archive,
+  ended: (_view, m) => m.sessionDialogs.lists.ended,
+  settings: (_view, m) => m.sidebar.ribbon.settings,
+  imports: (_view, m) => m.sidebar.ribbon.imports,
+  features: (_view, m) => m.sidebar.ribbon.areas.features,
+  board: (view) => (view.kind === 'board' ? fileName(view.feature) : ''),
+  review: (_view, m) => m.sidebar.pageContext.pages.review,
+  costs: (_view, m) => m.costs.title,
+  workflows: (_view, m) => m.sidebar.ribbon.areas.workflows,
+  workContext: (_view, m) => m.sidebar.ribbon.areas.workContexts,
+  worktree: (view, m) =>
+    view.kind === 'worktree' && view.path !== null ? fileName(view.path) : m.sidebar.pageContext.pages.worktree,
+  starting: (_view, m) => m.sidebar.newSession
+}
+
+/** Der Name einer Seite; die Seiten der Erweiterungen nennt `names.page`. */
+function pageTitle(view: Page, m: Messages, names: TabNames): string {
+  return PAGE_TITLES[view.kind]?.(view, m) ?? names.page(view.kind) ?? m.tabs.page
+}
+
+/**
+ * Der Titel eines Tabs: ein Workspace-Tab heißt „Workspace“ (die Zählung kommt mit app-rahmen/93), eine Seite wie
+ * im Ribbon, eine Session, ein Terminal oder eine Datei allein nach ihrem Titel oder Dateinamen.
+ */
+export function tabTitle(tab: Pick<TabEntry, 'kind' | 'view'>, m: Messages, names: TabNames): string {
+  if (tab.kind === 'workspace') return m.tabs.workspace
+  const { view } = tab
+  if (view.kind !== 'open') return pageTitle(view, m, names)
+  const root = view.layout.root
+  return contentTitle(root.kind === 'pane' ? root.content : undefined, m, names)
+}
+
+/** Die Art im Namen: „Workspace, 3 Felder“, „loser Tab“ oder „Tab“. */
+export function tabKind(tab: Pick<TabEntry, 'kind' | 'panes'>, m: Messages): string {
+  return tab.kind === 'workspace' ? m.tabs.kinds.workspace(tab.panes) : m.tabs.kinds[tab.kind]
+}
+
+/**
+ * Der Name eines Tabs für Vorleser und Tooltip: Titel, Art und „Tab n von m“. Heißt ein Workspace-Tab nur
+ * „Workspace“, steht das Wort einmal („Workspace, 3 Felder, Tab 1 von 2“).
+ */
+export function tabLabel(title: string, kind: string, index: number, count: number, m: Messages): string {
+  const parts = kind.startsWith(`${title},`) ? [kind] : [title, kind]
+  return [...parts, m.tabs.position(index + 1, count)].join(', ')
+}
+
+/** Was eine Taste auf einem Tab tut; `focus` bewegt nur den Fokus (manuelle Aktivierung). */
+type TabKeyAction = { kind: 'focus'; index: number } | { kind: 'activate' } | { kind: 'close' } | { kind: 'menu' }
+
+type KeyFacts = Pick<KeyboardEvent, 'key' | 'shiftKey' | 'ctrlKey' | 'metaKey' | 'altKey'>
+
+/** Tasten ohne Umschalt, Strg, Alt und Cmd; die Kürzel mit ihnen gehören app-rahmen/98 und 99. */
+const PLAIN: Readonly<Record<string, (at: number, count: number) => TabKeyAction>> = {
+  ArrowRight: (at, count) => ({ kind: 'focus', index: (at + 1) % count }),
+  ArrowLeft: (at, count) => ({ kind: 'focus', index: (at - 1 + count) % count }),
+  Home: () => ({ kind: 'focus', index: 0 }),
+  End: (_at, count) => ({ kind: 'focus', index: count - 1 }),
+  Enter: () => ({ kind: 'activate' }),
+  ' ': () => ({ kind: 'activate' }),
+  Delete: () => ({ kind: 'close' }),
+  ContextMenu: () => ({ kind: 'menu' })
+}
+
+/**
+ * Was die Taste auf dem Tab an der Stelle `at` von `count` tut: ←/→ wandern im Kreis, Pos1 und Ende an den Rand,
+ * Enter und Leertaste zeigen, Entf schließt, Umschalt+F10 und die Kontextmenü-Taste öffnen das Menü.
+ */
+export function tabKey(event: KeyFacts, at: number, count: number): TabKeyAction | undefined {
+  if (event.ctrlKey || event.metaKey || event.altKey || count === 0) return undefined
+  if (event.shiftKey) return event.key === 'F10' ? { kind: 'menu' } : undefined
+  return PLAIN[event.key]?.(at, count)
+}
+
+type ClickFacts = Pick<MouseEvent, 'button' | 'ctrlKey' | 'metaKey'>
+
+/**
+ * Öffnet der Klick in einem neuen Tab (Entscheidung 5)? Mittelklick oder Mod+Klick: Cmd unter macOS, sonst Strg.
+ * Im Explorer gilt nur der Mittelklick, denn Mod+Klick wählt dort aus (`explorerPointer`).
+ */
+export function opensNewTab(event: ClickFacts, isMac: boolean): boolean {
+  if (event.button === 1) return true
+  return event.button === 0 && (isMac ? event.metaKey : event.ctrlKey)
+}

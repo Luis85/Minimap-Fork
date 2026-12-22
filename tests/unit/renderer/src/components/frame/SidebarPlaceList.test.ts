@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import { mountWithApp } from '@tests/unit/mount'
 import SidebarPlaceList from '@src/renderer/src/components/frame/SidebarPlaceList.vue'
 
@@ -8,9 +8,10 @@ afterEach(() => {
   mounted = undefined
 })
 
-function list() {
+function list(openInNewTab?: (key: string) => void) {
   const { wrapper } = mountWithApp(SidebarPlaceList, {
     props: {
+      openInNewTab,
       rows: [
         { key: 'workspace:current', title: 'Aktuelle Anordnung' },
         { key: 'workspace:v1', title: 'Umsetzung' }
@@ -61,5 +62,23 @@ describe('SidebarPlaceList: Kontextmenü an einer Zeile', () => {
     await rows[0]!.trigger('click')
     expect(wrapper.emitted('open')).toEqual([['workspace:v1'], ['workspace:current']])
     expect(wrapper.emitted('menu')).toBeUndefined()
+  })
+})
+
+describe('SidebarPlaceList: in neuem Tab öffnen (app-rahmen/92)', () => {
+  it('Mod+Klick und Mittelklick geben die Zeile an `openInNewTab`, ohne `open`', async () => {
+    const opened = vi.fn()
+    const { wrapper, rows } = list(opened)
+    await rows[0]!.trigger('click', { button: 0, ctrlKey: true, metaKey: true })
+    await rows[1]!.trigger('auxclick', { button: 1 })
+    expect(opened.mock.calls).toEqual([['workspace:current'], ['workspace:v1']])
+    expect(wrapper.emitted('open')).toBeUndefined()
+  })
+
+  it('ohne `openInNewTab` öffnet Mod+Klick wie ein Klick, und der Mittelklick tut nichts', async () => {
+    const { wrapper, rows } = list()
+    await rows[0]!.trigger('click', { button: 0, ctrlKey: true, metaKey: true })
+    await rows[1]!.trigger('auxclick', { button: 1 })
+    expect(wrapper.emitted('open')).toEqual([['workspace:current']])
   })
 })

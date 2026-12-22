@@ -70,6 +70,7 @@ describe('Befehls-Register (user-interface/05)', () => {
   it('das Menü einer Session: im Baum alle Einträge, auf der Kachel nur, was sie ausführt', () => {
     expect(ids(menuEntries(sessionMenuCommands, de, session(), 'win32'))).toEqual([
       'session-open',
+      'session-new-tab',
       'session-beside',
       'session-rename',
       'session-stop',
@@ -77,6 +78,7 @@ describe('Befehls-Register (user-interface/05)', () => {
     ])
     expect(menuEntries(sessionMenuCommands, de, session(), 'win32').map(({ label }) => label)).toEqual([
       'Öffnen',
+      'In neuem Tab öffnen',
       'Daneben öffnen',
       'Umbenennen …',
       'Session beenden',
@@ -89,6 +91,7 @@ describe('Befehls-Register (user-interface/05)', () => {
     ).toEqual(['End session', 'Archive'])
     expect(ids(menuEntries(sessionMenuCommands, de, session({ place: 'tile' }), 'win32'))).toEqual([
       'session-open',
+      'session-new-tab',
       'session-rename',
       'session-stop'
     ])
@@ -208,7 +211,7 @@ describe('Befehls-Register (user-interface/05)', () => {
   })
 
   it('ohne Tooltip nennt der Eintrag den Grund der Sperre', () => {
-    const [, rename] = menuEntries(
+    const [, , rename] = menuEntries(
       sessionMenuCommands,
       de,
       session({ place: 'tile', renameBlocked: 'Im Terminal /rename tippen.' }),
@@ -261,13 +264,15 @@ describe('Befehls-Register (user-interface/05)', () => {
     ).toMatchObject([{ id: 'tree-new-terminal', label: 'New terminal', enabled: true }])
   })
 
-  it('das Menü einer Shell im Baum bietet Umbenennen und Schließen, bei beendeter Shell auch Neu öffnen', () => {
+  it('das Menü einer Shell im Baum bietet neuen Tab, Umbenennen und Schließen, bei beendeter Shell auch Neu öffnen', () => {
     expect(menuEntries(shellMenuCommands, de, { ended: false }, 'win32')).toMatchObject([
+      { id: 'shell-new-tab', label: 'In neuem Tab öffnen', enabled: true },
       { id: 'shell-rename', label: 'Terminal umbenennen', enabled: true },
       { id: 'shell-close', label: 'Terminal schließen', enabled: true }
     ])
     expect(menuEntries(shellMenuCommands, en, { ended: true }, 'win32').map(({ label }) => label)).toEqual([
       'Reopen',
+      'Open in new tab',
       'Rename terminal',
       'Close terminal'
     ])

@@ -4,6 +4,7 @@ import { isSettled, type TileSession } from '../../sessions/raster-tiles'
 import { tileWorktree } from '../../sessions/worktree-facts'
 import { useMessages } from '../../composables/use-i18n'
 import { shortModel } from '../../sessions/model-name'
+import { useNewTabClick } from '../../composables/use-new-tab-click'
 import { useNow } from '../../composables/use-now'
 import { useSidebarDragSource } from '../../composables/use-sidebar-drag-source'
 import { useTileSlot } from '../../composables/use-tile-slot'
@@ -46,7 +47,8 @@ const props = defineProps<{
   withoutWorktree?: boolean
 }>()
 const emit = defineEmits<{
-  open: []
+  /** `newTab`: Mod+Klick oder Mittelklick (app-rahmen/92). */
+  open: [newTab: boolean]
   /** Die Stelle auf der Kachel für das Terminal der Session, oder `undefined`: keine mehr. */
   slot: [sessionId: Exclude<TileSession['id'], ''>, element: HTMLElement | undefined]
 }>()
@@ -60,6 +62,7 @@ const sessionMenu = useSessionMenuStore()
 const view = useViewStore()
 const notices = useNoticesStore()
 const t = useMessages()
+const newTabClick = useNewTabClick()
 /** Die Session steht in der Anordnung hinter dem Raster (app-rahmen/43): Ein Klick führt in ihr Feld. */
 const inLayout = computed(() => !!props.session.id && view.sessionsInArrangement.has(props.session.id))
 const sidebar = useRightSidebarStore()
@@ -124,8 +127,15 @@ function showMenu(): void {
   if (isSettled(props.session, props.provisional)) sessionMenu.showMenu(props.session)
 }
 
-function open(): void {
-  if (opens.value) emit('open')
+/** Mod+Klick und Mittelklick öffnen in einem neuen Tab (app-rahmen/92). */
+function open(event?: MouseEvent): void {
+  if (opens.value) emit('open', !!event && newTabClick(event))
+}
+
+function onAuxclick(event: MouseEvent): void {
+  if (event.button !== 1) return
+  event.preventDefault()
+  open(event)
 }
 
 /** Neue Session: der Start noch einmal; sonst das Terminal neu anhängen. */
@@ -144,7 +154,8 @@ function retry(): void {
       { openable: opens, 'has-live': terminal.hasTerminal, 'starting-tile': provisional, failed: terminal.failed }
     ]"
     :style="pulseStyle"
-    @click="open"
+    @click="open($event)"
+    @auxclick="onAuxclick"
     @contextmenu.prevent="showMenu"
   >
     <div class="heading">
@@ -155,7 +166,7 @@ function retry(): void {
           class="open-session"
           :aria-label="openLabel"
           v-bind="sidebarDrag.bind(dragSource)"
-          @click.stop="open"
+          @click.stop="open($event)"
         >
           <span>{{ titleText }}</span>
         </button>

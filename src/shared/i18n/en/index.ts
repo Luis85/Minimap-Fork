@@ -49,6 +49,7 @@ import { environmentFile } from './environment-file'
 import { mcpServer } from './mcp-server'
 import { agentMessages } from './agent-messages'
 import { costs } from './costs'
+import { tabs } from './tabs'
 import { costPrices } from './cost-prices'
 import { corePlugins } from '../../plugins'
 import { messagesOf } from '../../plugins/registry'
@@ -114,6 +115,7 @@ export const en: Messages = {
   environmentFile,
   mcpServer,
   costs,
+  tabs,
   costPrices,
   autopilot,
   ...workContextsEn,

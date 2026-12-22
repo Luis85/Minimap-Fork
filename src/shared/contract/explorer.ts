@@ -94,6 +94,8 @@ export const explorer = {
   insertChosen: event('explorer.insert-chosen', v.string(), { role: 'command' }),
   /** „Feld aktivieren“: Die Datei steht schon in einem Feld (`inPane`). */
   activateChosen: event('explorer.activate-chosen', v.string(), { role: 'command' }),
+  /** „In neuem Tab öffnen“ an einer Datei (app-rahmen/92): ihr Pfad, wie bei `activateChosen`. */
+  newTabChosen: event('explorer.new-tab-chosen', v.string(), { role: 'command' }),
   paneLockChosen: event('explorer.pane-lock-chosen', v.string(), { role: 'command' }),
   /** „Neu laden“ im Kopfmenü der Vorschau (`reload`). */
   reloadChosen: event('explorer.reload-chosen', v.string(), { role: 'command' }),

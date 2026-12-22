@@ -1,0 +1,18 @@
+import type { TabsMessages } from '../de/tabs'
+
+/** Die Leiste der Tabs über dem Hauptbereich (app-rahmen/92, Plan `.scratch/app-rahmen/specs/tabs.md`). */
+export const tabs: TabsMessages = {
+  bar: 'Tabs',
+  workspace: 'Workspace',
+  kinds: {
+    workspace: (panes: number) => `Workspace, ${panes === 1 ? '1 pane' : `${panes} panes`}`,
+    loose: 'temporary tab',
+    kept: 'tab'
+  },
+  position: (n: number, of: number) => `Tab ${n} of ${of}`,
+  close: 'Close tab',
+  keep: 'Keep tab',
+  openInNewTab: 'Open in new tab',
+  menu: (title: string) => `Actions for ${title}`,
+  page: 'Page'
+}

@@ -59,6 +59,13 @@ function open(key: string): void {
   if (target?.kind === 'run') void actions.openWorkflowItem({ run: target.id })
 }
 
+/** Mod+Klick und Mittelklick (app-rahmen/92): der Workflow oder Lauf auf der Seite Workflows in einem neuen Tab. */
+function openInNewTab(key: string): void {
+  const target = sideListTarget(key)
+  if (target?.kind === 'workflow') void view.openInNewTab({ view: { kind: 'workflows', definition: target.file } })
+  if (target?.kind === 'run') void view.openInNewTab({ view: { kind: 'workflows', run: target.id } })
+}
+
 defineExpose({ focusList: () => list.value?.focusList() })
 </script>
 
@@ -68,6 +75,7 @@ defineExpose({ focusList: () => list.value?.focusList() })
     :rows="rows"
     :label="t.workflows.title"
     :empty="failed ? t.workflows.loadFailed : t.workflows.empty"
+    :open-in-new-tab="openInNewTab"
     @open="open"
   />
 </template>

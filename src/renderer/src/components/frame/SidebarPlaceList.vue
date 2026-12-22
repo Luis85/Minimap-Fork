@@ -12,11 +12,13 @@
  * (app-rahmen/71). Über alle Abschnitte bleibt es ein Tabstopp.
  *
  * Rechtsklick, die Kontextmenütaste und Umschalt+F10 an einer Zeile melden `menu`, etwa für
- * Umbenennen und Löschen eines gespeicherten Workspace; wer kein Menü hat, hört nicht hin.
+ * Umbenennen und Löschen eines gespeicherten Workspace; wer kein Menü hat, hört nicht hin. Mod+Klick und Mittelklick
+ * öffnen in einem neuen Tab, wo der Bereich `openInNewTab` mitgibt (app-rahmen/92).
  */
 import { computed, ref, useId, useTemplateRef } from 'vue'
 import type { SideListGroup, SideListRow } from '../../frame/sidebar-lists'
 import { placeListView } from '../../frame/sidebar-place-view'
+import { useNewTabClick } from '../../composables/use-new-tab-click'
 import { focusNextEntry } from '../../menus/roving-focus'
 import AppIcon from '../ui/AppIcon.vue'
 
@@ -27,10 +29,27 @@ const props = defineProps<{
   empty: string
   /** Was `aria-current` am offenen Eintrag sagt; die Gliederung der Einstellungen nennt `location` (app-rahmen/75). */
   currentToken?: 'true' | 'location'
+  /**
+   * Mod+Klick und Mittelklick auf eine Zeile (app-rahmen/92): ihr Ziel in einem neuen Tab. Ohne öffnet Mod+Klick
+   * wie ein Klick, und der Mittelklick tut nichts.
+   */
+  openInNewTab?: ((key: string) => void) | undefined
 }>()
 const emit = defineEmits<{ open: [key: string]; menu: [key: string, opener: HTMLElement] }>()
 
 const list = useTemplateRef('list')
+const newTabClick = useNewTabClick()
+
+function clicked(event: MouseEvent, key: string): void {
+  if (props.openInNewTab && newTabClick(event)) props.openInNewTab(key)
+  else if (event.button === 0) emit('open', key)
+}
+
+function auxclicked(event: MouseEvent, key: string): void {
+  if (event.button !== 1 || !props.openInNewTab) return
+  event.preventDefault()
+  props.openInNewTab(key)
+}
 const id = useId()
 
 /** Zuletzt fokussiert: trägt die eine Tab-Stelle, solange es den Eintrag gibt (`frame/sidebar-place-view.ts`). */
@@ -91,7 +110,8 @@ defineExpose({ focusList })
           :key="row.key"
           class="row side-row"
           v-bind="row.attrs"
-          @click="emit('open', row.key)"
+          @click="clicked($event, row.key)"
+          @auxclick="auxclicked($event, row.key)"
           @contextmenu.prevent="emit('menu', row.key, $event.currentTarget as HTMLElement)"
         >
           <slot name="prefix" :row="row" />

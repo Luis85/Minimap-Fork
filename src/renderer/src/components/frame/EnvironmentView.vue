@@ -38,6 +38,7 @@ import RightSidebarDrop from './RightSidebarDrop.vue'
 import SessionOverview from '../sessions/SessionOverview.vue'
 import SidePanel from './SidePanel.vue'
 import StartingSessionPane from './StartingSessionPane.vue'
+import TabBar from './TabBar.vue'
 
 /** Das Raster-Popup lädt erst, wenn es sich öffnet (Budget für den Einstieg, performance/02). */
 const SessionPicker = defineAsyncComponent(() => import('../sessions/SessionPicker.vue'))
@@ -157,6 +158,8 @@ useEnvironmentFollowers({
       @dragleave="leaveWorkspace"
       @drop="dropInWorkspace"
     >
+      <!-- Die Tabs über dem Hauptbereich, immer zu sehen (app-rahmen/92); außerhalb von `.content` und seiner Größe. -->
+      <TabBar />
       <div ref="content" class="content">
         <SessionOverview
           ref="overview"

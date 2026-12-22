@@ -83,6 +83,9 @@ export const entryMenuCommands = {
     title: (m) => m.environment.pane.balance,
     visible: (s) => s.paneLayout !== undefined
   },
+  // Ein fester Tab mit der Datei, nur im Explorer (app-rahmen/92, Entscheidung 5); steht sie schon in einem Feld,
+  // gilt „Feld aktivieren“.
+  'entry-new-tab': { title: (m) => m.tabs.openInNewTab, visible: canOpenBeside },
   // Der zweite Weg neben dem Ziehen an eine Randzone (U20): ein neues Feld neben dem aktiven (app-rahmen/38).
   'entry-beside': { title: (m) => m.dialogs.entryMenu.openBeside, enabled: canOpenBeside },
   'entry-below': { title: (m) => m.dialogs.entryMenu.openBelow, enabled: canOpenBeside },

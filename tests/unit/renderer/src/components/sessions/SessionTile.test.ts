@@ -80,7 +80,16 @@ describe('SessionTile', () => {
     await open.trigger('click')
     expect(wrapper.emitted('open')).toHaveLength(1)
     await wrapper.trigger('click')
-    expect(wrapper.emitted('open')).toHaveLength(2)
+    expect(wrapper.emitted('open')).toEqual([[false], [false]])
+  })
+
+  it('meldet bei Mod+Klick und Mittelklick einen neuen Tab (app-rahmen/92)', async () => {
+    const { wrapper } = tile(running)
+    // Cmd unter macOS, Strg sonst: beide gedrückt trifft jedes System.
+    await wrapper.get('button.open-session').trigger('click', { button: 0, ctrlKey: true, metaKey: true })
+    await wrapper.trigger('auxclick', { button: 1 })
+    await wrapper.trigger('auxclick', { button: 2 })
+    expect(wrapper.emitted('open')).toEqual([[true], [true]])
   })
 
   it('ohne bekannten Ort lässt sie sich nicht öffnen', async () => {

@@ -38,7 +38,7 @@ export const useSessionMenuStore = defineStore('sessionMenu', () => {
   const board = useWorkflowStateStore()
   const view = useViewStore()
   const sidebar = useRightSidebarStore()
-  const { openSession: openAlone } = useShowAlone()
+  const { openSession: openAlone, openSessionInNewTab } = useShowAlone()
   let requestId = 0
   /** Sessions, deren Feld das Beenden geschlossen hat: „Fortsetzen“ holt sie dorthin zurück. */
   const closedPanes = new Set<string>()
@@ -149,6 +149,7 @@ export const useSessionMenuStore = defineStore('sessionMenu', () => {
       // aktive Feld, wie ein Klick auf die Kachel; steht sie schon in einem Tab, kommt dieser nach vorn (app-rahmen/92).
       void terminals.openSession(session).then(() => terminals.resume(sessionId))
     } else if (action === 'session-open') void openAlone(session)
+    else if (action === 'session-new-tab') void openSessionInNewTab(session)
     else if (action === 'session-right-sidebar') void sidebar.showSession(session)
   }
 
