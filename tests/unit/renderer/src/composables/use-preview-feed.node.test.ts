@@ -19,7 +19,8 @@ function fakeEdits() {
     register: vi.fn((at: PaneId, guard: EditGuard) => void guards.set(at, guard)),
     unregister: vi.fn((at: PaneId, guard: EditGuard) => void (guards.get(at) === guard && guards.delete(at))),
     park: vi.fn(parked.park),
-    takeParked: vi.fn(parked.take)
+    takeParked: vi.fn(parked.take),
+    adoptParked: vi.fn(parked.adopt)
   }
 }
 
@@ -140,6 +141,38 @@ describe('usePreviewFeed (die Datei einer Vorschau und ihr Stand)', () => {
     expect(edits.guards.has(pane)).toBe(false)
   })
 
+  /** Ein geändertes Feld, dessen Datei ein Tab weiter hält. */
+  function editedFirst() {
+    const first = setup({ held: () => true })
+    first.feed.start()
+    first.send({ slot: pane, path: 'Plan.md', preview: text('eins', 'h1') })
+    first.feed.session.input('eins!')
+    return first
+  }
+
+  it('zieht das Feld in einen montierten Tab, baut Vue das neue vor dem Abbau des alten auf: Der Entwurf kommt mit', () => {
+    const first = editedFirst()
+    const { edits } = first.services
+    const moved = setup({ held: () => true, edits })
+    first.feed.stop()
+    moved.feed.start()
+    expect(moved.feed.session.model.draft.value).toBe('eins!')
+    expect(edits.guards.get(pane)).toBe(moved.feed.session.guard)
+    expect(edits.takeParked('Plan.md')).toBeUndefined()
+  })
+
+  it('hängt das alte Feld erst nach dem Einhängen des neuen ab, nimmt das neue den Entwurf auf; kein Eintrag bleibt', () => {
+    const first = editedFirst()
+    const { edits } = first.services
+    const moved = setup({ held: () => true, edits })
+    moved.feed.start()
+    first.feed.stop()
+    expect(moved.feed.session.model.draft.value).toBe('eins!')
+    expect(moved.feed.session.model.dirty.value).toBe(true)
+    expect(edits.guards.get(pane)).toBe(moved.feed.session.guard)
+    expect(edits.takeParked('Plan.md')).toBeUndefined()
+  })
+
   it('ein gehaltener Entwurf, dessen Tab geschlossen wurde, zählt nicht mehr und kommt nicht wieder', () => {
     let held = true
     const first = setup({ held: () => held })
@@ -149,8 +182,8 @@ describe('usePreviewFeed (die Datei einer Vorschau und ihr Stand)', () => {
     first.feed.stop()
     held = false
     const again = setup({ edits: first.services.edits })
-    expect(first.services.edits.guards.has(pane)).toBe(false)
     again.feed.start()
+    expect(first.services.edits.guards.get(pane)).toBe(again.feed.session.guard)
     expect(again.feed.session.model.dirty.value).toBe(false)
   })
 

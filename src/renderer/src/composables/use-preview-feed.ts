@@ -4,6 +4,7 @@ import type { MinimapApi } from '../../../shared/contract'
 import type { PaneId } from '../../../shared/pane'
 import { toLf } from '../../../shared/text-shape'
 import { clampSelection, isOwnUpdate } from '../preview/file-view'
+import type { ParkedDraft } from '../explorer/parked-drafts'
 import type { useEditingStore } from '../stores/editing'
 import type { ComparisonBase } from './use-comparison-base'
 import { createEditorSession } from './use-editor-session'
@@ -13,7 +14,7 @@ export interface PreviewFeedServices {
   /** Speichern, Rückfrage, „Automatisch speichern“ und die Wächter der Felder (`useEditingStore`). */
   edits: Pick<
     ReturnType<typeof useEditingStore>,
-    'savePreview' | 'askOverwrite' | 'autoSave' | 'register' | 'unregister' | 'park' | 'takeParked'
+    'savePreview' | 'askOverwrite' | 'autoSave' | 'register' | 'unregister' | 'park' | 'takeParked' | 'adoptParked'
   >
   /** Der Slot der Vorschau im Feld; `release` sagt, ob er noch diesem Wächter gehörte (`pane-slots.ts`). */
   slots: { claim: (pane: PaneId, owner: object) => void; release: (pane: PaneId, owner: object) => boolean }
@@ -86,8 +87,9 @@ export function usePreviewFeed(inputs: PreviewFeedInputs, services: PreviewFeedS
   })
   const { model, guard } = session
   const cleanups: (() => void)[] = []
-  // Kam der Tab des Feldes zurück (Entscheidung 21), steht der Entwurf wieder da, still und unverändert (`start`).
-  const parked = edits.takeParked(inputs.path)
+  /** Die lokale Sicherung des aufgenommenen Entwurfs ist geschrieben (`use-markdown-draft.ts` liest erst danach). */
+  let settle: (done: Promise<void>) => void = () => undefined
+  const settled = new Promise<void>((resolve) => (settle = resolve))
 
   // Wird es eingeschaltet, während es Änderungen gibt, speichert es auch diese.
   watch(
@@ -105,11 +107,23 @@ export function usePreviewFeed(inputs: PreviewFeedInputs, services: PreviewFeedS
     restoreCaret()
   }
 
+  /** Ein Entwurf derselben Datei, deren altes Feld erst jetzt abhängt: Nur ein unverändertes Feld nimmt ihn auf. */
+  function adopted(draft: ParkedDraft): void {
+    if (model.dirty.value) return
+    model.restore(draft)
+    settle(draft.settled)
+  }
+
   function start(): void {
-    // Erst beim Einhängen, nicht beim Aufbau: Die Darstellung des Markdown folgt nur einer Änderung des Textes.
+    // Kam der Tab des Feldes zurück (Entscheidung 21), steht der Entwurf wieder da, still und unverändert. Erst beim
+    // Einhängen, nicht beim Aufbau: Das alte Feld hängt in derselben Runde womöglich erst nach dem Aufbau dieses ab
+    // (app-rahmen/100), und die Darstellung des Markdown folgt nur einer Änderung des Textes.
+    const parked = edits.takeParked(inputs.path)
     if (parked) model.restore(parked)
+    settle(parked?.settled ?? Promise.resolve())
     edits.register(inputs.pane, guard)
     cleanups.push(
+      edits.adoptParked(inputs.path, adopted),
       services.preview.onUpdate((update) => {
         // Kann noch zur vorigen Datei gehören oder zu einem anderen Feld.
         if (isOwnUpdate(update, { pane: inputs.pane, path: inputs.path })) received(update.preview)
@@ -143,9 +157,6 @@ export function usePreviewFeed(inputs: PreviewFeedInputs, services: PreviewFeedS
 
   /** Der Stand auf der Platte, gegen den „Änderungen“ vergleicht; offen, solange eine Frage aussteht oder gespeichert wird. */
   const diskHash = computed(() => (model.notice.value || model.saving.value ? null : (model.base.value?.hash ?? null)))
-
-  /** Die lokale Sicherung des aufgenommenen Entwurfs ist geschrieben (`use-markdown-draft.ts` liest erst danach). */
-  const settled = parked?.settled ?? Promise.resolve()
 
   return { preview, firstVersion, session, diskHash, settled, start, stop, reload }
 }

@@ -2,7 +2,7 @@ import type { PaneId } from '../../../shared/pane'
 import type { EditGuard } from './edit-guard'
 
 /** Was ein Feld beim Zurückkehren seines Tabs wieder aufnimmt: Entwurf, Stand darunter und das Ende der Sicherung. */
-interface ParkedDraft {
+export interface ParkedDraft {
   draft: string
   base: { text: string | undefined; hash: string | null }
   /** Die lokale Sicherung (Markdown) ist geschrieben; erst dann liest das neue Feld sie, ohne sie anzubieten. */
@@ -43,6 +43,16 @@ function parkedGuard(origin: EditGuard): EditGuard {
  */
 export function createParkedDrafts(guards: Map<PaneId, EditGuard>) {
   const parked = new Map<string, Parked>()
+  /** Montierte Felder je Pfad, die einen Entwurf noch aufnehmen, der erst nach ihnen abhängt (`adopt`). */
+  const adopters = new Map<string, (draft: ParkedDraft) => void>()
+
+  /** Der Entwurf des Wächters mit dem Ende seiner lokalen Sicherung. */
+  function draftOf(origin: EditGuard): ParkedDraft | undefined {
+    const held = origin.snapshot()
+    if (!held) return undefined
+    const revision = origin.draftRevision?.()
+    return { ...held, settled: revision ? revision.then(ignore, ignore) : Promise.resolve() }
+  }
 
   function remove(path: string, entry: Parked): void {
     parked.delete(path)
@@ -54,10 +64,20 @@ export function createParkedDrafts(guards: Map<PaneId, EditGuard>) {
     for (const [path, entry] of parked) if (!entry.held()) remove(path, entry)
   }
 
-  /** Das Feld hängt ab, die Datei bleibt in einem Tab: Mit Ungespeichertem bleibt ihr Wächter. `true`: gehalten. */
+  /**
+   * Das Feld hängt ab, die Datei bleibt in einem Tab: Mit Ungespeichertem bleibt ihr Wächter. `true`: gehalten. Steht
+   * die Datei schon in einem montierten Feld, etwa nach dem Umzug in einen montierten Tab (app-rahmen/100), nimmt es
+   * den Entwurf gleich auf; dann bleibt nichts hier.
+   */
   function park(pane: PaneId, origin: EditGuard, held: () => boolean): boolean {
     prune()
     if (!held() || !origin.isDirty() || !origin.snapshot()) return false
+    const adopter = adopters.get(origin.path)
+    const draft = adopter && draftOf(origin)
+    if (adopter && draft) {
+      adopter(draft)
+      return false
+    }
     const guard = parkedGuard(origin)
     parked.set(origin.path, { pane, guard, origin, held })
     guards.set(pane, guard)
@@ -70,10 +90,18 @@ export function createParkedDrafts(guards: Map<PaneId, EditGuard>) {
     const entry = parked.get(path)
     if (!entry) return undefined
     remove(path, entry)
-    const held = entry.origin.snapshot()
-    if (!held) return undefined
-    const revision = entry.origin.draftRevision?.()
-    return { ...held, settled: revision ? revision.then(ignore, ignore) : Promise.resolve() }
+    return draftOf(entry.origin)
+  }
+
+  /**
+   * Ein montiertes Feld zeigt die Datei: Hängt ihr Entwurf erst danach ab, bekommt es ihn (`receive`) statt eines
+   * Eintrags hier; so ist gleich, ob Vue das alte Feld vor oder nach dem neuen abbaut. Gibt das Abmelden zurück.
+   */
+  function adopt(path: string, receive: (draft: ParkedDraft) => void): () => void {
+    adopters.set(path, receive)
+    return () => {
+      if (adopters.get(path) === receive) adopters.delete(path)
+    }
   }
 
   /** Ein gehaltener Wächter, dessen Feld die Datei nicht mehr hält: Er zählt nicht mehr, ohne dass hier etwas geändert wird. */
@@ -82,5 +110,5 @@ export function createParkedDrafts(guards: Map<PaneId, EditGuard>) {
     return false
   }
 
-  return { park, take, prune, stale }
+  return { park, take, adopt, prune, stale }
 }
