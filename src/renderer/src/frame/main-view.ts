@@ -7,9 +7,12 @@
  * - Seiten und was allein gezeigt wird (Ribbon, Seitenleiste, Gehe zu, Suche, Kachel, Explorer, Git-Leiste) kommen
  *   in den losen Tab und ersetzen seinen Inhalt; ohne ihn entsteht er rechts neben dem vorderen. Workspace-Tabs und
  *   feste Tabs ersetzt nichts.
- * - Steht das Ziel schon in einem Tab, kommt dieser nach vorn, und sein Feld wird aktiv (ein Zuhause).
- * - Öffnen neben dem aktiven Feld bleibt im Workspace-Tab, wenn einer vorn steht; Teilen im losen Tab macht ihn zum
- *   Workspace-Tab (`settleTabs`).
+ * - Steht das Ziel schon in einem Tab, kommt dieser nach vorn, und sein Feld wird aktiv (ein Zuhause über alle
+ *   Tabs, app-rahmen/94). Was in einem anderen Tab steht, kommt in kein zweites Feld: Ersetzen damit ändert nichts, und
+ *   eine Anordnung, die von woanders kommt (gespeicherter Workspace, Vorlage, Verlauf), lässt dieses Feld leer.
+ * - Öffnen neben dem aktiven Feld bleibt im Workspace-Tab, wenn einer vorn steht; sonst kommt es in den losen Tab
+ *   (Entscheidung 22). Teilen im losen Tab macht ihn zum Workspace-Tab (`settleTabs`).
+ * - Ein fester Tab bleibt (Entscheidung 23): „◀“, Board schließen und Zurück zeigen ihr Ziel im losen Tab.
  * - Was ein Feld betrifft, geht an den Tab mit diesem Feld; eine Session mit neuer ID folgt in allen Tabs.
  */
 import { paneIdOf, type PaneId } from '../../../shared/pane'
@@ -30,6 +33,7 @@ import {
   tabById,
   tabOfWorkspace,
   tabWith,
+  withoutHomesElsewhere,
   withTabView,
   type Tab,
   type Tabs
@@ -193,11 +197,14 @@ function openContent(frame: Frame, event: Extract<ViewEvent, { type: 'show' | 'o
   return inLoose(frame, (tab) => apply(tab, { type: 'show', content: event.content }))
 }
 
-/** „◀“: im losen oder festen Tab zurück ins Board darunter oder ins Raster; der Workspace-Tab bleibt stehen. */
+/**
+ * „◀“: im losen Tab zurück ins Board darunter oder ins Raster; ein Workspace-Tab oder fester Tab bleibt stehen, und
+ * das Ziel kommt in den losen Tab (Entscheidung 23).
+ */
 function leave(frame: Frame): Frame {
   const front = frontTab(frame.tabs)
-  if (!isWorkspace(front)) return inFront(frame, (tab) => apply(tab, { type: 'leave' }))
-  return toPage(frame, viewOfVia(viaOf(front!.view)))
+  if (!front || front.kind === 'loose') return inFront(frame, (tab) => apply(tab, { type: 'leave' }))
+  return toPage(frame, viewOfVia(viaOf(front.view)))
 }
 
 function openWorkspace(frame: Frame): Frame {
@@ -214,7 +221,9 @@ function openWorkspaceTab(frame: Frame, step: Extract<Step, { type: 'workspace-t
   if (open) return toFront(frame, open.id)
   let count = frame.paneCount
   const fresh = (): PaneId => paneIdOf(++count)
-  const layout = step.layout ? layouts.adoptIds(step.layout, undefined, fresh) : layouts.single(fresh())
+  // Was der gespeicherte Workspace hält und schon in einem anderen Tab steht, bleibt dort; sein Feld kommt leer.
+  const saved = step.layout && withoutHomesElsewhere(step.layout, frame.tabs)
+  const layout = saved ? layouts.adoptIds(saved, undefined, fresh) : layouts.single(fresh())
   return { tabs: openTab(frame.tabs, 'workspace', { kind: 'open', layout }, step.workspaceId), paneCount: count }
 }
 
@@ -263,14 +272,19 @@ function inPaneTab(frame: Frame, pane: PaneId, step: Step, change: (tab: TabFram
   return inTab(forward ? toFront(frame, tab.id) : frame, tab.id, change)
 }
 
-/** Teilen ohne Anordnung vorn: im zuletzt benutzten Workspace-Tab. */
+/**
+ * Teilen, etwa „Daneben öffnen“: im Tab des Feldes oder im vorderen mit Anordnung. Ohne Anordnung vorn (eine Seite)
+ * kommt ein Inhalt in den losen Tab (Entscheidung 22), ein leeres Feld in den zuletzt benutzten Workspace-Tab.
+ */
 function splitHere(frame: Frame, event: Extract<ViewEvent, { type: 'split' | 'splitRoot' }>): Frame {
   const home = event.content && tabWith(frame.tabs, event.content)
   if (home && home.id !== frontTab(frame.tabs)?.id)
     return openContent(frame, { type: 'open', content: event.content!, edge: event.edge })
   if (event.type === 'split' && event.pane !== undefined)
     return inPaneTab(frame, event.pane, event, (t) => apply(t, event))
-  const workspace = layoutOf(viewOf(frame)) ? undefined : retainedTab(frame.tabs)
+  const page = !layoutOf(viewOf(frame))
+  if (page && event.content) return openContent(frame, { type: 'show', content: event.content })
+  const workspace = page ? retainedTab(frame.tabs) : undefined
   return inFront(workspace ? toFront(frame, workspace.id) : frame, (tab) => apply(tab, event))
 }
 
@@ -324,15 +338,20 @@ function looseOrFront(frame: Frame): Tab | undefined {
   return front?.kind === 'loose' ? front : undefined
 }
 
-/** Eine Anordnung: in den Tab, der einen ihrer Inhalte hält, sonst in den vorderen mit Anordnung, sonst den losen. */
-function restoreLayout(frame: Frame, target: View): Frame {
+/**
+ * Eine Anordnung: in den Tab, der einen ihrer Inhalte hält, sonst in den vorderen Workspace-Tab, sonst den losen; ein
+ * fester Tab bleibt (Entscheidung 23). Was dabei in einem anderen Tab steht, bleibt dort, sein Feld leer.
+ */
+function restoreLayout(frame: Frame, target: Extract<View, { kind: 'open' }>): Frame {
   const holds = (tab: Tab | undefined): boolean =>
     !!tab && contentsOf(target).some((content) => !!tabWith({ ...frame.tabs, list: [tab] }, content))
   const front = frontTab(frame.tabs)
   const home = holds(front) ? front : frame.tabs.list.find(holds)
-  if (home) return inTab(toFront(frame, home.id), home.id, (tab) => restoreIn(tab, target))
-  if (front && layoutOf(front.view)) return inFront(frame, (tab) => restoreIn(tab, target))
-  return inLoose(frame, (tab) => restoreIn(tab, target))
+  const into = home ?? (isWorkspace(front) ? front : looseTab(frame.tabs))
+  const here = { ...target, layout: withoutHomesElsewhere(target.layout, frame.tabs, into?.id) }
+  if (home) return inTab(toFront(frame, home.id), home.id, (tab) => restoreIn(tab, here))
+  if (isWorkspace(front)) return inFront(frame, (tab) => restoreIn(tab, here))
+  return inLoose(frame, (tab) => restoreIn(tab, here))
 }
 
 type Route<K extends Step['type']> = (frame: Frame, step: Extract<Step, { type: K }>) => Frame
@@ -350,11 +369,23 @@ const paneRoute =
 const toPageOf = (frame: Frame, step: PageStep): Frame => toPage(frame, pageView(step))
 const toBoard = (frame: Frame, step: Extract<Step, { type: 'features' | 'board' }>): Frame =>
   toPage(frame, next(grid, step, paneIdOf(frame.paneCount + 1)))
-const inFrontTab = (frame: Frame, step: Extract<Step, { type: 'closeBoard' | 'arrange' }>): Frame =>
-  inFront(frame, (tab) => apply(tab, step))
+/** Board schließen und Anordnen gelten im vorderen Tab; ein fester bleibt, sein Ziel zeigt der lose (Entscheidung 23). */
+function inFrontTab(frame: Frame, step: Extract<Step, { type: 'closeBoard' | 'arrange' }>): Frame {
+  const front = frontTab(frame.tabs)
+  if (front?.kind !== 'kept') return inFront(frame, (tab) => apply(tab, step))
+  const target = next(front.view, step, paneIdOf(frame.paneCount + 1))
+  if (target === front.view) return frame
+  return target.kind === 'open' ? inLoose(frame, (tab) => settle(tab, target)) : toPage(frame, target)
+}
 const applied = paneRoute<Extract<Step, { type: 'activate' | 'replace' | 'empty-pane' | 'close' | 'move' }>>(
   (tab, step) => apply(tab, step)
 )
+
+/** Ersetzen mit einem Inhalt, der schon in einem anderen Tab steht, ändert nichts: Er hat dort sein Zuhause. */
+function replaceIn(frame: Frame, step: Extract<Step, { type: 'replace' }>): Frame {
+  const elsewhere = tabWith(frame.tabs, step.content, tabOfPane(frame.tabs, step.pane)?.id)
+  return elsewhere ? frame : applied(frame, step)
+}
 
 /** Was ein Schritt tut, bevor `settleTabs` die Regeln der Tabs hält: je Art ein Weg. */
 const ROUTES: { [K in Step['type']]: Route<K> } = {
@@ -367,7 +398,7 @@ const ROUTES: { [K in Step['type']]: Route<K> } = {
   splitRoot: splitHere,
   follow,
   activate: applied,
-  replace: applied,
+  replace: replaceIn,
   'empty-pane': applied,
   close: applied,
   move: applied,
@@ -424,7 +455,8 @@ export function workspaceFrame(frame: Frame, target: Layout | undefined, workspa
   let count = frame.paneCount
   const fresh = (): PaneId => paneIdOf(++count)
   const current = home && layoutOf(home.view)
-  const layout = target ? layouts.adoptIds(target, current, fresh) : layouts.single(fresh())
+  const own = target && withoutHomesElsewhere(target, frame.tabs, home?.id)
+  const layout = own ? layouts.adoptIds(own, current, fresh) : layouts.single(fresh())
   const view: View = { kind: 'open', layout }
   const tabs = home
     ? bringToFront(withTabView(frame.tabs, home.id, view), home.id)
@@ -438,7 +470,8 @@ export function workspaceFrame(frame: Frame, target: Layout | undefined, workspa
  * ein Workspace-Tab hinter dem vorderen, bis man ihn öffnet.
  */
 export function withRemembered(frame: Frame, layout: Layout, workspaceId?: string): Frame {
-  const tabs = addBehind(frame.tabs, 'workspace', { kind: 'open', layout }, workspaceId)
+  const own = withoutHomesElsewhere(layout, frame.tabs)
+  const tabs = addBehind(frame.tabs, 'workspace', { kind: 'open', layout: own }, workspaceId)
   const added = tabs.list.find(({ id }) => id === frame.tabs.next)!
   return { ...frame, tabs: settleTabs({ ...tabs, workspace: added.id }) }
 }

@@ -139,11 +139,15 @@ describe('Teilen macht den Tab zum Workspace-Tab', () => {
     expect(shared.tabs.workspace).toBe(0)
   })
 
-  it('Teilen ohne Anordnung vorn geht in den zuletzt benutzten Workspace-Tab', () => {
+  it('Teilen ohne Anordnung vorn: ein Inhalt kommt in den losen Tab (Entscheidung 22), ein leeres Feld in den Workspace-Tab', () => {
     const page = advance(inWorkspace(), { type: 'grid' })
-    const after = advance(page, { type: 'split', edge: 'right', content: file('c.md') })
-    expect(frontTab(after.tabs)?.id).toBe(0)
-    expect(contents(after)).toHaveLength(4)
+    const beside = advance(page, { type: 'split', edge: 'right', content: file('c.md') })
+    expect(frontTab(beside.tabs)?.kind).toBe('loose')
+    expect(contents(beside)).toEqual([file('c.md')])
+    expect(arrangementOf(beside)).toBe(three)
+    const empty = advance(page, { type: 'splitRoot', edge: 'right' })
+    expect(frontTab(empty.tabs)?.id).toBe(0)
+    expect(contents(empty)).toHaveLength(4)
   })
 })
 
