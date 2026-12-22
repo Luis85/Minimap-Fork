@@ -32,7 +32,7 @@ Jeder Eintrag trägt `id="variable-<id>"` und `data-setting="variable-<id>"`, mi
 
 ## Durchklicken
 
-Gesehen in Bildern (Edge über `impeccable shot`, `file:///`) für alle Zustände, dazu `&last` und `&lang=en`; durchgeklickt: nichts über die Zustände hinaus (Reiter, Filter, Verweis aus dem Entwurf nur als Zustand gesehen).
+Gesehen in Bildern (Edge über `impeccable shot`, `file:///`) für alle Zustände, dazu `&last` und `&lang=en`. Durchgeklickt (Edge über Playwright, `file:///`): Liste unter dem Prompt, Tippen im Prompt (die Liste folgt), Klick auf einen Verweis (Reiter „Variablen“, Eintrag markiert), zurück auf „Vorlagen“, Filter „Aufruf“ (8 von 28), Suche `{{branch}}` (1 von 28). `impeccable detect` auf den drei Entwürfen: kein Befund.
 
 1. `#katalog`: Ticket gewählt, Git-Repository. Gruppen Ticket, Feature, Epic, Worktree, Git, Umgebung, App, Anbieter in der Folge des Verzeichnisses. `worktree`, `section` und `modell` sind „leer“ (kein Worktree, keine Einrichtung, kein Modell gewählt).
 2. `#ohne-ticket`: Ticket, Feature und Epic „leer“; `spezifikation` zeigt trotzdem „die Dokumentation zum Feature“ (so liefert es der Resolver, Frage 4).
@@ -75,3 +75,5 @@ Unter `bilder/<zustand>/` je Zustand bei 1280 und 1030 px, ganze Seite (`1280x90
 9. **Filter:** Text und „Verfügbar in“, so gebaut. Bei 28 Variablen nötig? **Empfehlung:** lassen; „Verfügbar in: Aufruf“ ist das Ziel, das „Aufruf“ für die volle Liste braucht (Q23).
 10. **Reiterleiste mit 24/25:** die Reiter baut dieser Entwurf (`SettingsTemplatesTabs.vue`); „Prompt-Texte“ füllt Ticket 25. **Empfehlung:** die Leiste mit 38 bauen, „Prompt-Texte“ bis 25 ausblenden statt leer zeigen.
 11. **„unbekannt“ in Rot:** wie „Flag unbekannt“ im Aufruf (`.state.error`). Oder ruhig grau, weil eine unbekannte Variable nur stehen bleibt? **Empfehlung:** Rot wie im Aufruf; meist ist es ein Tippfehler.
+12. **Ein Kontext für alle Gruppen:** mit gewähltem Ticket trägt der Kontext Ticket, Feature und Epic zugleich; darum zeigen `{{name}}` und `{{beschreibung}}` die Werte des Epics („Konto und Zugang“), obwohl sie in einer Session im Feature dessen Titel wären. Für den Vertrag von 38: ein Kontext für alle, oder je Ort ein eigener (Beispiel je Spalte „Verfügbar in“)? **Empfehlung:** ein Kontext, aber je Variable mit dem ersten Ort ihrer `uses` aufgelöst (Ticket vor Feature vor Epic), damit `name` im Ticket den Titel des Features zeigt.
+13. **Entwurf beim Wechsel des Reiters:** der Reiter „Vorlagen“ hängt beim Wechsel aus; ein Klick auf einen Verweis im Entwurf verlässt den Entwurf (er speichert wie beim Verlassen der Seite), und zurück auf „Vorlagen“ steht die erste Vorlage offen statt der bearbeiteten. **Empfehlung:** die Reiter mit `KeepAlive` (oder `v-show`) halten, damit Auswahl und Entwurf bleiben.

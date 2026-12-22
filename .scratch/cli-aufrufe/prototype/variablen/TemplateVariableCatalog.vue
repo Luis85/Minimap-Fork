@@ -219,6 +219,7 @@ function useName(use: TemplateUseId): string {
 
 .catalog-name {
   display: grid;
+  align-content: start;
   gap: 2px;
   min-width: 0;
 }

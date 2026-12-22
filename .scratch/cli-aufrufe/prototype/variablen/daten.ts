@@ -5,6 +5,7 @@
  * Feature „Anmeldung“); Epic, Branch und Modell sind erfunden.
  */
 import type { ClickdummyData } from '@clickdummy/kit'
+import { entryPath } from '@src/shared/brands'
 import { contract } from '@src/shared/contract'
 import { messagesFor, type Language } from '@src/shared/i18n'
 import type { PromptEpic, TemplateContext } from '@src/shared/template-variables/types'
@@ -41,12 +42,12 @@ const epicOf = (load: boolean): PromptEpic => ({
   features: load
     ? Array.from({ length: 12 }, (_, index) => ({
         title: `Feature ${index + 1} mit einem langen Titel`,
-        path: `.scratch/konto-feature-${index + 1}`,
+        path: entryPath(`.scratch/konto-feature-${index + 1}`),
         hasSpec: index % 3 !== 2
       }))
     : [
-        { title: 'Anmeldung', path: '.scratch/anmeldung', hasSpec: true },
-        { title: 'Export', path: '.scratch/export', hasSpec: false }
+        { title: 'Anmeldung', path: entryPath('.scratch/anmeldung'), hasSpec: true },
+        { title: 'Export', path: entryPath('.scratch/export'), hasSpec: false }
       ]
 })
 
@@ -62,7 +63,7 @@ export function contextOf(scenario: ContextScenario, language: Language, load: b
     config: configOf(language),
     environment: {
       name: scenario.worktree ? worktreeName : 'nordlicht',
-      path: scenario.worktree ? `${root}/../.worktrees/${worktreeName}` : root
+      path: scenario.worktree ? root.replace(/[^/]+$/, worktreeName) : root
     },
     date: '2026-12-22',
     provider: 'claude',
@@ -85,7 +86,7 @@ export function contextOf(scenario: ContextScenario, language: Language, load: b
         ? Array.from({ length: 12 }, (_, index) => `docs/anmeldung/teil-${index + 1}.md`)
         : ['docs/aufbau.md', 'src/index.ts']
     },
-    feature: { path: '.scratch/anmeldung', hasSpec: true, title: 'Anmeldung', epic: 'konto' },
+    feature: { path: entryPath('.scratch/anmeldung'), hasSpec: true, title: 'Anmeldung', epic: 'konto' },
     epic: epicOf(load)
   }
 }
