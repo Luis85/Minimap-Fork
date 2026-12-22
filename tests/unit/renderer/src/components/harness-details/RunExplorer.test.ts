@@ -137,6 +137,35 @@ it('hält die Diffs verdeckt, vergleicht zwei Stände und zeigt Trends und Syste
   expect(wrapper.text()).toContain('Average duration')
   wrapper.unmount()
 })
+it('zeichnet nur freigegebene Kennzahlen und übergibt der Zwischenablage ausschließlich PNG-Pixel', async () => {
+  const { api, wrapper, button } = await setup()
+  const fillText = vi.fn()
+  const context = vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockImplementation(function (
+    this: HTMLCanvasElement
+  ) {
+    return { canvas: this, fillText, fillRect: vi.fn() } as never
+  })
+  const bytes = new Uint8Array([137, 80, 78, 71, 13, 10, 26, 10])
+  const encode = vi
+    .spyOn(HTMLCanvasElement.prototype, 'toBlob')
+    .mockImplementation((callback) => callback(new Blob([bytes], { type: 'image/png' })))
+  try {
+    vi.mocked(api.clipboard.writeImage).mockResolvedValue({ ok: true })
+    await button('Report').trigger('click')
+    await flushPromises()
+    const words = fillText.mock.calls.map((call) => call[0]).join(' ')
+    expect(words).toContain('Run report')
+    expect(words).not.toMatch(/Sensitive|private|secret|session|demo/)
+    await button('Copy image').trigger('click')
+    await flushPromises()
+    expect(encode).toHaveBeenCalledWith(expect.any(Function), 'image/png')
+    expect(api.clipboard.writeImage).toHaveBeenCalledWith(bytes)
+  } finally {
+    context.mockRestore()
+    encode.mockRestore()
+    wrapper.unmount()
+  }
+})
 it('exportiert nur freigegebene Kennzahlen ohne Pfade, Texte und IDs', async () => {
   const { api, wrapper, button } = await setup()
   await button('Report').trigger('click')
