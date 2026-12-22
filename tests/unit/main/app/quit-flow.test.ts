@@ -1,92 +1,8 @@
-import { EventEmitter } from 'node:events'
 import { describe, expect, it, vi } from 'vitest'
 import { fakePtyPort } from '../../../fakes/pty'
 import { createLifecycle } from '@src/main/app/lifecycle'
 import { ownTerminalDrain, terminalDrain } from '@src/main/app/quit-drain'
-import { quitFlow, type QuitStep } from '@src/main/app/quit-flow'
-
-type QuitEvent = 'before-quit' | 'will-quit' | 'query-session-end' | 'session-end'
-
-/**
- * Electrons `app`, soweit es ums Beenden geht: `requestQuit` ist ein Beenden
- * durch den Nutzer, etwa Cmd+Q. Wie bei Electron kommt zuerst `before-quit`;
- * hält es niemand an, `will-quit`; hält auch das niemand an, endet die App.
- * `quit()` löst beides erneut aus. Mit `aborted` bricht Electron das Beenden
- * nach `before-quit` ab, etwa weil ein Fenster nicht zugeht: `will-quit` bleibt aus.
- * `passes` löst ein Ereignis aus, etwa `query-session-end` von Windows.
- */
-function fakeApp() {
-  const events = new EventEmitter()
-  const log: string[] = []
-  let quitted = false
-  let aborted = false
-  const passes = (name: QuitEvent): boolean => {
-    let held = false
-    events.emit(name, { preventDefault: () => (held = true) })
-    if (held) log.push(`${name} angehalten`)
-    return !held
-  }
-  const requestQuit = (): void => {
-    if (!passes('before-quit')) return
-    if (aborted) return void log.push('abgebrochen')
-    if (!passes('will-quit')) return
-    log.push('beendet')
-    quitted = true
-  }
-  const app = {
-    on: (name: QuitEvent, listener: (event: { preventDefault(): void }) => void) => events.on(name, listener),
-    quit: vi.fn(() => {
-      log.push('app.quit')
-      requestQuit()
-    })
-  }
-  return { app, log, requestQuit, passes, quitted: () => quitted, abort: (value: boolean) => (aborted = value) }
-}
-
-/** Ein Versprechen, das der Test von außen erfüllt. */
-function pending<T>() {
-  let resolve!: (value: T) => void
-  const promise = new Promise<T>((done) => (resolve = done))
-  return { promise, resolve }
-}
-
-/** Ein Schritt, der wartet, bis der Test ihn beendet. */
-function waitingStep(name: string, log: string[]) {
-  const { promise, resolve } = pending<void>()
-  const step: QuitStep = {
-    name,
-    run: () => {
-      log.push(`${name} beginnt`)
-      return promise.then(() => void log.push(`${name} fertig`))
-    }
-  }
-  return { step, finish: () => resolve() }
-}
-
-/**
- * Ein Ablauf mit falschem `app`; ohne `ask` darf die App sofort enden. Ohne
- * `quiet` ist immer etwas offen, die Rückfrage kommt also.
- */
-function setup(
-  steps: (log: string[]) => readonly QuitStep[],
-  ask: () => Promise<boolean> = async () => true,
-  quiet: () => boolean = () => false
-) {
-  const fake = fakeApp()
-  const list = steps(fake.log)
-  const options = {
-    ask: vi.fn((_decided?: () => void) => ask()),
-    cancelled: vi.fn(),
-    sessionEnds: vi.fn(),
-    quiet: vi.fn(quiet),
-    steps: () => list,
-    log: { error: vi.fn(), info: vi.fn() },
-    stepLimitMs: 10_000,
-    allowedLimitMs: 10_000
-  }
-  const flow = quitFlow(fake.app, options)
-  return { ...fake, flow, options }
-}
+import { pending, setup, waitingStep } from './quit-flow.testutil'
 
 describe('Der Ablauf beim Beenden: die Rückfrage', () => {
   it('fragt zuerst und beendet erst danach, mit genau einem app.quit()', async () => {
@@ -502,39 +418,5 @@ describe('Der Ablauf beim Beenden: Abmelden und Herunterfahren unter Windows (ap
     await vi.waitFor(() => expect(quitted()).toBe(true))
     expect(log).toEqual(['Diagnose beginnt', 'Diagnose fertig', 'app.quit', 'beendet'])
     expect(app.quit).toHaveBeenCalledOnce()
-  })
-})
-
-describe('Der Ablauf beim Beenden nach der Antwort (sandbox-projekt/09)', () => {
-  it('ein weiteres Beenden während des Verschiebens unterbricht nichts und fragt nach einem Abbruch nicht noch einmal', async () => {
-    const answer = pending<boolean>()
-    let decided = () => {}
-    const { requestQuit, flow, options, log } = setup(() => [])
-    options.ask.mockImplementation((done?: () => void) => {
-      decided = done!
-      return answer.promise
-    })
-    requestQuit()
-    decided()
-    const cancelled = vi.fn()
-    requestQuit()
-    flow.request(cancelled)
-    answer.resolve(false)
-    await vi.waitFor(() => expect(cancelled).toHaveBeenCalledOnce())
-    expect(options.ask).toHaveBeenCalledOnce()
-    expect(log).not.toContain('beendet')
-  })
-
-  it('sagt beim Ende der Sitzung Bescheid, bevor die Schritte laufen, und bei jedem Abbruch', async () => {
-    const { requestQuit, passes, options, log } = setup(
-      (log) => [{ name: 'eins', run: () => void log.push('eins') }],
-      async () => false
-    )
-    options.cancelled.mockImplementation(() => log.push('abgebrochen'))
-    options.sessionEnds.mockImplementation(() => log.push('Sitzung endet'))
-    requestQuit()
-    await vi.waitFor(() => expect(log).toContain('abgebrochen'))
-    passes('session-end')
-    expect(log.slice(-4)).toEqual(['Sitzung endet', 'eins', 'app.quit', 'beendet'])
   })
 })

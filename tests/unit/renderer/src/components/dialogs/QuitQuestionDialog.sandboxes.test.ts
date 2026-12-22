@@ -4,7 +4,7 @@ import { enableAutoUnmount } from '@vue/test-utils'
 import QuitQuestionDialog from '@src/renderer/src/components/dialogs/QuitQuestionDialog.vue'
 import type { QuitQuestion } from '@src/shared/contract/app'
 import type { QuitSandbox } from '@src/shared/sandbox/quitting'
-import { mountWithApp } from '../../../../mount'
+import { mountWithApp } from '@tests/unit/mount'
 
 enableAutoUnmount(afterEach)
 
