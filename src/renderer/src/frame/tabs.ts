@@ -5,6 +5,7 @@
  * Höchstens ein Tab ist lose (Entscheidung 5); die Leiste ist nie leer (Entscheidung 16). Ein Workspace-Tab zeigt
  * immer eine Anordnung (`open`).
  */
+import { displacedBetween, stillDisplaced, type Displaced } from './displaced'
 import { panes, replace, type Content, type Layout } from './layout'
 import { paneShowing } from './pane-showing'
 import { viewKey, type View } from './view-history'
@@ -23,6 +24,11 @@ export interface Tab {
    * (app-rahmen/93). `settleTabs` vergibt sie.
    */
   number?: number
+  /**
+   * Nur ein Workspace-Tab: Inhalte, die die Regel „ein Zuhause“ aus seinen Feldern nahm (`displaced.ts`); kein
+   * gespeicherter Workspace merkt das leere Feld.
+   */
+  displaced?: readonly Displaced[]
 }
 
 export interface Tabs {
@@ -154,9 +160,16 @@ export function keepTab(tabs: Tabs, id: number): Tabs {
   return withTab(tabs, id, (tab) => ({ ...tab, kind: 'kept' }))
 }
 
+/** Der nächste Workspace-Tab ab der Stelle `at`: rechts davon, sonst links (wie der Platz vorn beim Schließen). */
+function nearestWorkspace(list: readonly Tab[], at: number): Tab | undefined {
+  const isWorkspaceTab = (tab: Tab): boolean => tab.kind === 'workspace'
+  return list.slice(at).find(isWorkspaceTab) ?? list.slice(0, at).findLast(isWorkspaceTab)
+}
+
 /**
  * Schließt einen Tab; der Platz vorn geht an den rechten, sonst den linken Nachbarn. War es der letzte, zeigt
- * ein loser Tab die Session-Übersicht (Entscheidung 16).
+ * ein loser Tab die Session-Übersicht (Entscheidung 16). War er der zuletzt benutzte Workspace-Tab, wird es der
+ * nächste Workspace-Tab nach derselben Regel (Entscheidung 5): Der Bereich Workspace bringt ihn nach vorn.
  */
 export function closeTab(tabs: Tabs, id: number): Tabs {
   const at = tabs.list.findIndex((tab) => tab.id === id)
@@ -164,9 +177,10 @@ export function closeTab(tabs: Tabs, id: number): Tabs {
   const list = tabs.list.filter((tab) => tab.id !== id)
   const heir = list[at] ?? list[at - 1]
   if (!heir) return { list: [{ id: tabs.next, kind: 'loose', view: overview }], front: tabs.next, next: tabs.next + 1 }
-  const { workspace, ...rest } = tabs
+  const { workspace: last, ...rest } = tabs
   const closed = { ...rest, list, front: frontTab(tabs)?.id === id ? heir.id : tabs.front }
-  return workspace === undefined || workspace === id ? closed : { ...closed, workspace }
+  const workspace = last === id ? nearestWorkspace(list, at)?.id : last
+  return workspace === undefined ? closed : { ...closed, workspace }
 }
 
 /** Ein loser oder fester Tab mit mehr als einem Feld ist geteilt worden. */
@@ -179,6 +193,32 @@ function asArrangement(tab: Tab): Tab {
   return { ...tab, view }
 }
 
+/** Ein Tab merkt nur verdrängte Inhalte, deren Feld noch leer steht. */
+function withStillDisplaced(tab: Tab): Tab {
+  if (!tab.displaced) return tab
+  const kept =
+    tab.view.kind === 'open' && tab.kind === 'workspace' ? stillDisplaced(tab.view.layout, tab.displaced) : []
+  if (kept === tab.displaced) return tab
+  const { displaced: _gone, ...rest } = tab
+  return kept.length ? { ...rest, displaced: kept } : rest
+}
+
+/** Der Tab zeigt `layout`, das ihm Inhalte nahm, die woanders stehen: Er merkt sie (`displaced.ts`). */
+function withDisplacedLayout(tab: Tab, layout: Layout): Tab {
+  if (tab.view.kind !== 'open' || tab.view.layout === layout) return tab
+  const displaced = displacedBetween(tab.view.layout, layout, tab.displaced)
+  const view = { ...tab.view, layout }
+  return displaced.length ? { ...tab, view, displaced } : { ...tab, view }
+}
+
+/** Der Tab `id` merkt dazu verdrängte Inhalte (`displacedFrom`). */
+export function withDisplaced(tabs: Tabs, id: number | undefined, more: readonly Displaced[]): Tabs {
+  const tab = tabById(tabs, id)
+  if (!tab || tab.kind !== 'workspace' || !more.length) return tabs
+  const kept = (tab.displaced ?? []).filter(({ pane }) => !more.some((one) => one.pane === pane))
+  return withTab(tabs, tab.id, (one) => ({ ...one, displaced: [...kept, ...more] }))
+}
+
 /**
  * Hält die Regeln des Modells nach jedem Schritt (app-rahmen/92, 93): Ein geteilter loser oder fester Tab wird zum
  * Workspace-Tab (Entscheidung 5), ein Workspace-Tab trägt kein Overlay, ein unbenannter eine Zahl, und ein
@@ -189,7 +229,7 @@ export function settleTabs(tabs: Tabs): Tabs {
     const kind = tab.kind === 'workspace' || isSplit(tab.view) ? 'workspace' : tab.kind
     return kind === 'workspace' ? asArrangement(kind === tab.kind ? tab : { ...tab, kind }) : tab
   })
-  const list = numbered(kinds)
+  const list = numbered(kinds).map(withStillDisplaced)
   const changed = list.some((tab, at) => tab !== tabs.list[at])
   const settled = changed ? { ...tabs, list } : tabs
   const front = frontTab(settled)
@@ -210,6 +250,13 @@ export function moveTab(tabs: Tabs, id: number, to: number): Tabs {
 
 const isLayout = (view: View): boolean => view.kind === 'open'
 
+/** Die Anordnungen, die ein Tab hält: seine und die unter seinem Overlay, die es beim Schließen wieder zeigt. */
+export function heldLayouts(view: View): Layout[] {
+  if (view.kind !== 'open') return []
+  const under = view.overlay?.under
+  return under?.kind === 'open' ? [view.layout, under.layout] : [view.layout]
+}
+
 /**
  * Der Tab, der schon hält, was gesucht ist: eine Session, Shell oder Datei in einem seiner Felder (wie `paneShowing`;
  * eine Session als Terminal oder Leseansicht), oder eine Seite mit dem Schlüssel `viewKey` (Anordnungen findet man über
@@ -218,7 +265,7 @@ const isLayout = (view: View): boolean => view.kind === 'open'
 export function tabWith(tabs: Tabs, target: Content | string, except?: number): Tab | undefined {
   const others = tabs.list.filter(({ id }) => id !== except)
   if (typeof target === 'string') return others.find(({ view }) => !isLayout(view) && viewKey(view) === target)
-  return others.find(({ view }) => view.kind === 'open' && !!paneShowing(view.layout, target))
+  return others.find(({ view }) => heldLayouts(view).some((layout) => !!paneShowing(layout, target)))
 }
 
 /**
@@ -243,13 +290,23 @@ export function withoutHomesElsewhere(layout: Layout, tabs: Tabs, except?: numbe
  */
 export function withHomesMovedTo(tabs: Tabs, layout: Layout): Tabs {
   const moving = panes(layout).flatMap(({ content }) => content ?? [])
-  const list = tabs.list.map((tab): Tab => {
-    if (tab.view.kind !== 'open') return tab
-    const emptied = moving.reduce((current, content) => {
+  const emptied = (from: Layout): Layout =>
+    moving.reduce((current, content) => {
       const home = paneShowing(current, content)
       return home ? replace(current, home.id, undefined) : current
-    }, tab.view.layout)
-    return emptied === tab.view.layout ? tab : { ...tab, view: { ...tab.view, layout: emptied } }
+    }, from)
+  const list = tabs.list.map((tab): Tab => {
+    if (tab.view.kind !== 'open') return tab
+    const under = tab.view.overlay?.under
+    // Auch was unter einem Overlay steht, zieht um (`heldLayouts`).
+    const covered =
+      under?.kind === 'open' && emptied(under.layout) !== under.layout
+        ? {
+            ...tab,
+            view: { ...tab.view, overlay: { ...tab.view.overlay, under: { ...under, layout: emptied(under.layout) } } }
+          }
+        : tab
+    return withDisplacedLayout(covered, emptied(tab.view.layout))
   })
   return list.some((tab, at) => tab !== tabs.list[at]) ? { ...tabs, list } : tabs
 }

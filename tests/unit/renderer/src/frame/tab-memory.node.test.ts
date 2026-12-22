@@ -41,7 +41,11 @@ function threeTabs(): Frame {
     [
       { kind: 'loose', view: { kind: 'board', feature: 'app-rahmen' } },
       { kind: 'workspace', view: { kind: 'open', layout: twoPanes() } },
-      { kind: 'workspace', view: { kind: 'open', layout: single('p3', file('s.md')) }, workspaceId: saved }
+      {
+        kind: 'workspace',
+        view: { kind: 'open', layout: { ...single('p3', file('s.md')), durable: true } },
+        workspaceId: saved
+      }
     ],
     { front: 1 }
   )
@@ -92,8 +96,12 @@ describe('toStoredTabs', () => {
             active: 1
           }
         },
-        // Ein gespeicherter Workspace-Tab verweist auf die Bibliothek, statt die Anordnung doppelt zu halten.
-        { kind: 'saved', workspace: saved }
+        // Ein gespeicherter Workspace-Tab verweist auf die Bibliothek und merkt daneben, was er zeigte (app-rahmen/94).
+        {
+          kind: 'saved',
+          workspace: saved,
+          layout: { root: { kind: 'pane', content: file('s.md') }, active: 0, durable: true }
+        }
       ],
       front: 1,
       workspace: 1
@@ -161,9 +169,9 @@ describe('withRememberedTabs', () => {
     expect(contents(front)).toEqual([file('a.md'), terminal('s')])
     expect(front.active).toBe(panes(front)[1]!.id)
     expect(toStoredTabs(frame.tabs)).toEqual(stored)
-    // Der gespeicherte Workspace kommt aus der Bibliothek, mit seinen dauerhaften leeren Plätzen.
-    expect(contents(layoutOfTab(frame, 2))).toEqual([file('s.md'), undefined])
-    expect(frame.paneCount).toBe(4)
+    // Der gespeicherte Workspace zeigt, was er zeigte (app-rahmen/94), nicht die Anordnung der Bibliothek.
+    expect(contents(layoutOfTab(frame, 2))).toEqual([file('s.md')])
+    expect(frame.paneCount).toBe(3)
   })
 
   it('startet nichts: Eine beendete Session steht als Leseansicht, eine Shell nach dem Neustart nicht mehr', () => {
@@ -220,6 +228,13 @@ describe('withRememberedTabs', () => {
       [undefined]
     ])
     expect(frame.tabs.front).toBe(frame.tabs.list[1]!.id)
+  })
+
+  it('ein gespeicherter Workspace-Tab ohne gemerkte Anordnung (ältere Fassung) kommt aus der Bibliothek', () => {
+    const stored: StoredTabs = { version: 2, tabs: [{ kind: 'saved', workspace: saved }], front: 0 }
+    const { frame } = withRememberedTabs(fresh(), stored, facts())
+    expect(contents(layoutOfTab(frame, 0))).toEqual([file('s.md'), undefined])
+    expect(frame.tabs.list[0]!.displaced).toBeUndefined()
   })
 
   it('bleibt nichts, bleibt das Fenster, wie es ist', () => {

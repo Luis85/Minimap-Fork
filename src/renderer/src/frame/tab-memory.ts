@@ -5,7 +5,7 @@
  * `layout-memory.ts` wieder auf, mit neuen IDs und auf dem Stand von heute. Nichts startet dabei: Eine Session
  * steht so, wie `resolve` sie auflöst (beendete als Leseansicht), eine Shell nur, solange das Fenster sie hat.
  */
-import type { StoredLayout } from '../../../shared/contract/stored-layout'
+import type { StoredLayout, StoredNode } from '../../../shared/contract/stored-layout'
 import {
   fittingTabs,
   MAX_STORED_TABS,
@@ -15,6 +15,7 @@ import {
   type StoredWindowTab,
   type StoredTabs
 } from '../../../shared/contract/stored-tabs'
+import type { Displaced } from './displaced'
 import { panes, type Layout } from './layout'
 import { fromStored, storedPaneCount, toStored, type Resolve } from './layout-memory'
 import type { Frame } from './main-view'
@@ -34,8 +35,10 @@ const storedPage = (view: View): StoredPage | undefined =>
 
 function storeTab(tab: Tab): StoredWindowTab | undefined {
   if (tab.kind === 'workspace') {
-    if (tab.workspaceId !== undefined) return { kind: 'saved', workspace: tab.workspaceId }
-    if (tab.view.kind !== 'open') return undefined
+    if (tab.view.kind !== 'open')
+      return tab.workspaceId === undefined ? undefined : { kind: 'saved', workspace: tab.workspaceId }
+    if (tab.workspaceId !== undefined)
+      return { kind: 'saved', workspace: tab.workspaceId, layout: workspaceLayout(tab.view.layout) }
     const layout = workspaceLayout(tab.view.layout)
     // Eine Zahl über der Grenze merkt der Vertrag nicht; der Tab bekommt beim Wiederherstellen eine freie.
     return tab.number === undefined || tab.number > MAX_STORED_TABS
@@ -140,13 +143,50 @@ function rebuilt(state: Building, stored: StoredLayout, resolve: Resolve, durabl
   return layout && withoutHomesElsewhere(layout, state.tabs)
 }
 
+const storedLeaves = (node: StoredNode): StoredNode[] =>
+  node.kind === 'pane' ? [node] : node.children.flatMap(storedLeaves)
+
+/**
+ * Die Inhalte des gespeicherten Workspace, deren Feld im Tab leer steht: Sie stehen in einem anderen Tab, und die
+ * Bibliothek behält sie (`displaced.ts`). Nur bei derselben Zahl Felder, Feld für Feld in ihrer Reihenfolge.
+ */
+function displacedOf(saved: StoredLayout, layout: Layout): Displaced[] {
+  const wanted = storedLeaves(saved.root)
+  const shown = panes(layout)
+  if (wanted.length !== shown.length) return []
+  return wanted.flatMap((node, at) => {
+    const pane = shown[at]!
+    return node.kind === 'pane' && node.content && !pane.content ? [{ pane: pane.id, content: node.content }] : []
+  })
+}
+
+/**
+ * Ein gespeicherter Workspace-Tab: was er zuletzt zeigte (app-rahmen/94), sonst die Anordnung der Bibliothek. Was in
+ * einem anderen Tab steht, bleibt dort, auch nach dem Neustart; der Tab merkt es als verdrängt.
+ */
+function rebuiltSaved(
+  state: Building,
+  entry: Extract<StoredWindowTab, { kind: 'saved' }>,
+  facts: RememberedFacts
+): Omit<Tab, 'id'> | undefined {
+  const saved = facts.saved(entry.workspace)
+  if (!saved) return undefined
+  const layout = entry.layout
+    ? rebuilt(state, entry.layout, facts.resolve, true)
+    : rebuilt(state, saved.layout, saved.resolve, true)
+  if (!layout) return undefined
+  const displaced = displacedOf(saved.layout, layout)
+  return {
+    kind: 'workspace',
+    view: { kind: 'open', layout },
+    workspaceId: entry.workspace,
+    ...(displaced.length && { displaced })
+  }
+}
+
 /** Art, Ansicht und Workspace des gemerkten Tabs, oder nichts, wenn er wegfällt. */
 function rebuiltTab(state: Building, entry: StoredWindowTab, facts: RememberedFacts): Omit<Tab, 'id'> | undefined {
-  if (entry.kind === 'saved') {
-    const saved = facts.saved(entry.workspace)
-    const layout = saved && rebuilt(state, saved.layout, saved.resolve, true)
-    return layout && { kind: 'workspace', view: { kind: 'open', layout }, workspaceId: entry.workspace }
-  }
+  if (entry.kind === 'saved') return rebuiltSaved(state, entry, facts)
   if (entry.kind === 'workspace') {
     const layout = rebuilt(state, entry.layout, facts.resolve, facts.keepUnresolved)
     const taken = state.tabs.list.some(({ number }) => number === entry.number)

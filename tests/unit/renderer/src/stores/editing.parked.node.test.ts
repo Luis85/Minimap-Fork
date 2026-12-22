@@ -191,4 +191,21 @@ describe('Entwürfe in Tabs dahinter', () => {
     editing.asking!.resolve('cancel')
     expect(await closing).toBe(false)
   })
+
+  it('hängt das alte Feld erst ab, wenn das neue schon steht (Umzug in einen montierten Tab), bekommt das neue den Entwurf', async () => {
+    await view.showWorkspace()
+    await view.open(file('a.md'))
+    const pane = view.paneOfFile('a.md')!
+    const old = dirtyGuard('a.md')
+    editing.register(pane, old)
+    const fresh = { ...dirtyGuard('a.md'), isDirty: () => received !== undefined }
+    let received: unknown
+    editing.register(pane, fresh)
+    const stop = editing.adoptParked('a.md', (draft) => (received = draft))
+    unmount(pane, old)
+    expect(received).toMatchObject({ draft: 'a.md!', base: { text: 'a.md', hash: 'a.md' } })
+    expect(editing.takeParked('a.md')).toBeUndefined()
+    expect(editing.hasUnsaved([pane])).toBe(true)
+    stop()
+  })
 })

@@ -258,6 +258,18 @@ describe('Regeln nach jedem Schritt (app-rahmen/92)', () => {
     expect(closeTab(page, 1).workspace).toBeUndefined()
   })
 
+  it('schließt der zuletzt benutzte Workspace-Tab, wird es der nächste: rechts, sonst links (Entscheidung 5)', () => {
+    const three = settleTabs(openTab(settleTabs(openTab(initialTabs(), 'workspace', shared)), 'workspace', shared))
+    const left = settleTabs(openLoose(settleTabs(bringToFront(three, 1)), board))
+    expect(left.workspace).toBe(1)
+    // Rechts von Tab 1 stehen der lose (die Seite) und Tab 2.
+    expect(kinds(left)).toEqual(['loose', 'workspace', 'workspace'])
+    expect(closeTab(left, 1).workspace).toBe(2)
+    const right = settleTabs(openLoose(settleTabs(bringToFront(three, 2)), board))
+    expect(closeTab(right, 2).workspace).toBe(1)
+    expect(retainedTab(closeTab(right, 2))?.id).toBe(1)
+  })
+
   it('ändert sich nichts, bleibt der Stand derselbe', () => {
     const tabs = initialTabs()
     expect(settleTabs(tabs)).toBe(tabs)

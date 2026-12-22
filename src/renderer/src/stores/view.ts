@@ -438,11 +438,23 @@ export const useViewStore = defineStore('view', () => {
     void navigate(steps, { ask: false })
   }
 
-  /** Eine automatisch verschwundene Ressource lässt einen dauerhaften Platz frei. */
+  /**
+   * Eine automatisch verschwundene Ressource lässt einen dauerhaften Platz frei: je Feld im Tab, der es hält, auch
+   * einem dahinter. `true`: Jedes Feld steht in einer dauerhaften Anordnung und bleibt leer stehen.
+   */
   function keepMissing(panes: readonly PaneId[]): boolean {
-    const current = layout.value
-    if (!current?.durable) return false
-    changeLayout((layout) => panes.reduce(withoutResolvedContent, layout))
+    const homes = panes.map((pane) =>
+      tabs.value.list.find(({ view }) => !!layoutOf(view) && !!paneById(layoutOf(view)!, pane))
+    )
+    if (!homes.every((tab) => !!tab && layoutOf(tab.view)?.durable)) return false
+    for (const [at, tab] of homes.entries()) {
+      const pane = panes[at]!
+      if (tab!.id === front.value?.id) changeLayout((now) => withoutResolvedContent(now, pane))
+      else
+        editTab(tab!.id, (shown) =>
+          shown.kind === 'open' ? { ...shown, layout: withoutResolvedContent(shown.layout, pane) } : shown
+        )
+    }
     return true
   }
 

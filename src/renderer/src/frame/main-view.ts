@@ -18,12 +18,14 @@
  * - Was ein Feld betrifft, geht an den Tab mit diesem Feld; eine Session mit neuer ID folgt in allen Tabs.
  */
 import { paneIdOf, type PaneId } from '../../../shared/pane'
+import { displacedFrom } from './displaced'
 import * as layouts from './layout'
 import type { Content, Layout } from './layout'
 import {
   bringToFront,
   closeTab,
   frontTab,
+  frontView,
   keepTab,
   linkWorkspace,
   looseTab,
@@ -34,6 +36,7 @@ import {
   tabById,
   tabOfWorkspace,
   tabWith,
+  withDisplaced,
   withHomesMovedTo,
   withoutHomesElsewhere,
   withTabView,
@@ -51,6 +54,7 @@ import {
   settle,
   type TabFrame
 } from './tab-view'
+import { paneShowing } from './pane-showing'
 import { movePaneToTab } from './tab-move'
 import { viewKey, type Overlay, type View } from './view-history'
 import { activePaneOf, layoutOf, next, pageView, viaOf, viewOfVia, type ViewEvent } from './view-reducer'
@@ -194,12 +198,24 @@ function toPage(frame: Frame, view: View): Frame {
   return inLoose(frame, (tab) => settle(tab, view))
 }
 
+/** Steht `content` nur unter dem Overlay des Tabs, zeigt er wieder, was darunter steht. */
+function uncovered(tab: TabFrame, content: Content): TabFrame {
+  const view = tab.view
+  const under = view.kind === 'open' ? view.overlay?.under : undefined
+  const shown = layoutOf(view)
+  const hidden = !shown || !paneShowing(shown, content)
+  return under && hidden ? settle(tab, under) : tab
+}
+
 /** Was allein gezeigt oder geöffnet wird; `alone`: ein Feld im losen Tab statt eines neuen im Workspace-Tab. */
 function openContent(frame: Frame, event: Extract<ViewEvent, { type: 'show' | 'open' }>): Frame {
   const home = tabWith(frame.tabs, event.content)
-  // Steht es schon in einem Tab, wird sein Feld aktiv (`open` ersetzt nichts, was schon steht).
+  // Steht es schon in einem Tab, wird sein Feld aktiv (`open` ersetzt nichts, was schon steht); unter einem Overlay
+  // kommt es hervor, das Overlay geht.
   if (home)
-    return inTab(toFront(frame, home.id), home.id, (tab) => apply(tab, { ...event, type: 'open', edge: 'right' }))
+    return inTab(toFront(frame, home.id), home.id, (tab) =>
+      apply(uncovered(tab, event.content), { ...event, type: 'open', edge: 'right' })
+    )
   const front = frontTab(frame.tabs)
   if (event.type === 'open' && isWorkspace(front)) return inFront(frame, (tab) => apply(tab, event))
   return inLoose(frame, (tab) => apply(tab, { type: 'show', content: event.content }))
@@ -358,7 +374,11 @@ function restoreLayout(frame: Frame, target: Extract<View, { kind: 'open' }>): F
   const front = frontTab(frame.tabs)
   const here = { ...target, layout: withoutHomesElsewhere(target.layout, frame.tabs, front?.id) }
   if (!front) return inLoose(frame, (tab) => restoreIn(tab, here))
-  return inFront(frame, (tab) => restoreIn(tab, here))
+  const restored = inFront(frame, (tab) => restoreIn(tab, here))
+  // Ein leer gebliebenes Feld ist keine Änderung des Nutzers (`displaced.ts`).
+  const shown = layoutOf(frontView(restored.tabs))
+  const lost = shown ? displacedFrom(target.layout, here.layout, shown) : []
+  return { ...restored, tabs: withDisplaced(restored.tabs, restored.tabs.front, lost) }
 }
 
 type Route<K extends Step['type']> = (frame: Frame, step: Extract<Step, { type: K }>) => Frame
@@ -477,7 +497,8 @@ export function workspaceFrame(frame: Frame, target: Layout | undefined, workspa
     ? bringToFront(withTabView(frame.tabs, home.id, view), home.id)
     : openTab(frame.tabs, 'workspace', view, workspaceId)
   const linked = home && workspaceId !== undefined ? linkWorkspace(tabs, home.id, workspaceId) : tabs
-  return { tabs: settleTabs(linked), paneCount: count }
+  const lost = target && own ? displacedFrom(target, own, layout) : []
+  return { tabs: settleTabs(withDisplaced(linked, home?.id ?? linked.front, lost)), paneCount: count }
 }
 
 /** Die Felder von `before`, die gehen: Ihr Inhalt steht danach in keinem Feld von `after` mehr. */

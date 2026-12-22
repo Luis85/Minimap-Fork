@@ -306,6 +306,7 @@ export const useEditingStore = defineStore('editing', () => {
     unregister,
     park: parked.park,
     takeParked: parked.take,
+    adoptParked: parked.adopt,
     ask,
     askUnsaved,
     askOverwrite,

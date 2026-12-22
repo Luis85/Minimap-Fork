@@ -15,6 +15,7 @@ import { paneShowing } from '../frame/pane-showing'
 import { canMoveToTab, moveTargetsOf } from '../frame/tab-move'
 import {
   frontTab,
+  heldLayouts,
   linkWorkspace,
   moveTab,
   retainedTab,
@@ -52,8 +53,8 @@ export function useTabWays({ tabs, navigate, freshPane }: TabHost) {
       return tab && shown ? [{ id: tab.id, layout: shown, front: tab === front.value }] : []
     })
   )
-  /** Die Anordnungen aller Tabs, montiert oder nicht. */
-  const tabLayouts = computed(() => tabs.value.list.flatMap(({ view }) => layoutOf(view) ?? []))
+  /** Die Anordnungen aller Tabs, montiert oder nicht, auch die unter einem Overlay (`heldLayouts`). */
+  const tabLayouts = computed(() => tabs.value.list.flatMap(({ view }) => heldLayouts(view)))
   /** Die Felder aller Tabs: Eine Session, Shell oder Datei steht in höchstens einem (ein Zuhause, Entscheidung 3). */
   const tabPanes = computed(() => tabLayouts.value.flatMap(panesOf))
 
