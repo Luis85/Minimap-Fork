@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { sideListTarget, workflowRows } from '@src/renderer/src/frame/sidebar-activity-rows'
+import { sideListTarget, workflowListTarget, workflowRows } from '@src/renderer/src/frame/sidebar-activity-rows'
 
 const workflows = [
   { file: 'a.json', id: 'wa', name: 'Release', archived: false },
@@ -58,5 +58,18 @@ describe('Schlüssel der Zeilen (app-rahmen/71)', () => {
     expect(sideListTarget('workflow:dir/a.json')).toEqual({ kind: 'workflow', file: 'dir/a.json' })
     expect(sideListTarget('run:r1')).toEqual({ kind: 'run', id: 'r1' })
     expect(sideListTarget('pane:1')).toBeUndefined()
+  })
+})
+
+describe('Ziel einer Zeile unter Workflows (app-rahmen/92)', () => {
+  it('ein Workflow wählt seine Datei, ein Lauf seine Id', () => {
+    expect(workflowListTarget('workflow:dir/a.json')).toEqual({ definition: 'dir/a.json' })
+    expect(workflowListTarget('run:r1')).toEqual({ run: 'r1' })
+  })
+
+  it('andere oder unbekannte Schlüssel wählen nichts', () => {
+    expect(workflowListTarget('thread:t1')).toBeUndefined()
+    expect(workflowListTarget('action:a1')).toBeUndefined()
+    expect(workflowListTarget('pane:1')).toBeUndefined()
   })
 })
