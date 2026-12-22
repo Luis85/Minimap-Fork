@@ -1,3 +1,4 @@
+import { modelRules } from '@src/shared/i18n/de/model-rules'
 import { mount } from '@vue/test-utils'
 import { expect, it, vi } from 'vitest'
 import RuleActivation from '@src/renderer/src/components/studio/model/RuleActivation.vue'
@@ -109,5 +110,31 @@ it('teilt ungültige Abstände in beiden Richtungen, erhält Spur und Rücknahme
   }
   await undo.trigger('click')
   expect(wrapper.emitted('edit')?.at(-1)?.[0]).toEqual(model)
+  wrapper.unmount()
+})
+
+it('vergleicht Entwurf und Regel mit derselben flüchtigen Probe und vergisst sie beim Projektwechsel', async () => {
+  const model = emptyModel()
+  const wrapper = mount(RuleVariants, {
+    props: { model, active: null, environment: '/a', dirty: false },
+    global: { stubs: { RuleEditor: true } }
+  })
+  await wrapper.get('.draft button').trigger('click')
+  const draft = wrapper.emitted<[typeof model]>('edit')![0]![0]
+  await wrapper.setProps({ model: draft })
+  const fields = wrapper.findAll('.draft input[type=number]')
+  await fields[1]!.setValue('65')
+  await fields[0]!.setValue('90')
+  expect(wrapper.get('.draft output strong').text()).toBe(productModel.ambiguous)
+  expect(wrapper.get('.explanation output strong').text()).toContain(productModel.ambiguous)
+  await fields[0]!.setValue('10')
+  expect(wrapper.find('.draft output').exists()).toBe(false)
+  expect(wrapper.find('.explanation output').exists()).toBe(false)
+  expect(wrapper.find('.draft .condition').exists()).toBe(true)
+  await wrapper.get('.explanation input[type=checkbox]').setValue(true)
+  expect(wrapper.get('.draft output strong').text()).toBe(modelRules.missing)
+  expect(wrapper.emitted('edit')).toHaveLength(1)
+  await wrapper.setProps({ environment: '/b' })
+  expect(wrapper.get('.draft output strong').text()).toBe(productModel.attached)
   wrapper.unmount()
 })

@@ -11,7 +11,7 @@ export const markingDraftWords = {
   limit: 'Grenze',
   auto: 'Automatische Zuordnung',
   suggest: 'Vorschlag ab',
-  sample: 'Probe mit Schlüssel und 95 / 64 Punkten',
+  sample: 'Testwerte wie in der Regelerklärung',
   original: 'Ausgangsregel',
   draft: 'Entwurf',
   remove: 'Entwurf entfernen',

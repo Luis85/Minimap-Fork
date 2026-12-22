@@ -1,8 +1,10 @@
 <script setup lang="ts">
 import MarkingReplay from './MarkingReplay.vue'
-import { markingFields, markingInputError, operatorVersion } from '../../../../../shared/studio/marking-contract'
+import MarkingInputs from './MarkingInputs.vue'
+import { initialProbe, probeFacts, type MarkingProbe } from '../../../studio/marking-probe'
+import { markingInputError, operatorVersion } from '../../../../../shared/studio/marking-contract'
 import { decisionOperators } from '../../../../../shared/studio/decision-operators'
-import { computed, ref } from 'vue'
+import { computed } from 'vue'
 import { markingTable } from '../../../../../shared/studio/marking-definition'
 import { compileMarking, explainMarking, markingDistance } from '../../../../../shared/studio/marking-rule'
 import { currentLanguage } from '../../../composables/use-i18n'
@@ -13,15 +15,11 @@ const props = defineProps<{ gap: number; variant: string; activeGap: number | un
 const t = useModelRules()
 const labels = useProductMessages()
 const words = computed(() => t.value.explanation)
-const scores = ref({ top: 95, second: 64 })
-const single = ref(false)
-const keyed = ref(true)
+const probe = defineModel<MarkingProbe>('probe', { default: initialProbe })
 const plan = computed(() =>
   compileMarking({ ...markingTable, parameters: { ...markingTable.parameters, gap: props.gap } }, props.operators)
 )
-const issue = computed(() =>
-  markingInputError(scores.value.top, single.value ? undefined : scores.value.second, keyed.value, props.gap)
-)
+const issue = computed(() => markingInputError(...probeFacts(probe.value), props.gap))
 const error = computed(() => {
   if (issue.value === 'gap') return words.value.invalidGap
   if ((props.operators ?? operatorVersion) !== operatorVersion) return words.value.unavailable
@@ -31,7 +29,7 @@ const error = computed(() => {
 })
 const inputs = computed(() => {
   if (error.value) return undefined
-  return [scores.value.top, single.value ? undefined : scores.value.second, keyed.value] as const
+  return probeFacts(probe.value)
 })
 const sample = computed(() => {
   const values = inputs.value
@@ -56,21 +54,14 @@ function condition(check: Check) {
   const fact = check.fact === 'distance' ? words.value.distance : t.value[check.fact]
   return [fact, text].join(' ')
 }
-const fields = computed(() => {
+const hints = computed(() => {
   const checks = 'reason' in plan.value ? [] : markingTable.rows.flatMap<Check>((row) => row.when)
-  return (['top', 'second'] as const).map((key) => {
-    const thresholds = checks.filter((check) => check.fact === key).map(comparison)
-    const params = markingFields[key]
-    return {
-      key,
-      control: {
-        ...params,
-        max: key === 'second' ? scores.value.top : params.max,
-        disabled: key === 'second' && single.value
-      },
-      hint: thresholds.join(' · ')
-    }
-  })
+  const hint = (key: 'top' | 'second') =>
+    checks
+      .filter((check) => check.fact === key)
+      .map(comparison)
+      .join(' · ')
+  return { top: hint('top'), second: hint('second') }
 })
 const rows = computed(() => {
   const checks = sample.value?.explanation.trace
@@ -91,16 +82,7 @@ const rows = computed(() => {
   <details class="explanation">
     <summary>{{ words.title }}</summary>
     <p>{{ words.guide }}</p>
-    <div class="examples">
-      <label v-for="{ key, control, hint } in fields" :key="key">
-        {{ t[key] }}
-        <input v-model.number="scores[key]" v-bind="control" :aria-invalid="issue === key" />
-        <small>{{ hint }}</small>
-      </label>
-      <label><input type="checkbox" v-model="single" /> {{ words.single }}</label>
-      <label><input v-bind="markingFields.keyed" v-model="keyed" /> {{ t.keyed }}</label>
-    </div>
-    <p v-if="single">{{ words.noSecond }}</p>
+    <MarkingInputs v-model="probe" :gap="gap" :hints="hints" />
     <p v-if="!sample" role="alert">{{ error }}</p>
     <template v-else>
       <output>
@@ -144,26 +126,14 @@ summary {
   font-weight: 600;
 }
 p,
-.examples small,
 thead {
   color: var(--muted);
 }
-.examples,
-output,
-label {
+output {
   display: flex;
   align-items: center;
-  gap: 8px;
   flex-wrap: wrap;
-}
-.examples,
-output {
   gap: 12px 20px;
-}
-input[type='number'] {
-  width: 5.5em;
-}
-output {
   margin: 16px 0 8px;
 }
 .scroll {

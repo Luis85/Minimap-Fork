@@ -11,7 +11,7 @@ export const markingDraftWords = {
   limit: 'Threshold',
   auto: 'Automatic match',
   suggest: 'Suggest from',
-  sample: 'Sample with a key and scores of 95 / 64',
+  sample: 'Test values shared with the rule explanation',
   original: 'Original rule',
   draft: 'Draft',
   remove: 'Remove draft',

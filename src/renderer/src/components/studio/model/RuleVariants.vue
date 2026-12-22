@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { initialProbe } from '../../../studio/marking-probe'
 import MarkingDraft from './MarkingDraft.vue'
 import { validMarkingGap } from '../../../../../shared/studio/marking-contract'
 import MarkingParameter from './MarkingParameter.vue'
@@ -27,6 +28,14 @@ const emit = defineEmits<{
 }>()
 // Beide Eingaben teilen denselben vorläufigen Fehler. Speichern und
 // Aktivieren sehen weiterhin ausschließlich die validierte Kopie.
+const probe = ref(initialProbe())
+watch(
+  () => props.environment,
+  () => {
+    probe.value = initialProbe()
+  },
+  { flush: 'sync' }
+)
 const pendingGap = ref<number>()
 const gapInvalid = computed(() => pendingGap.value !== undefined)
 watch(
@@ -88,7 +97,7 @@ function change(gap: number) {
         @gap="change"
       />
       <RuleComparison v-if="!gapInvalid" :rows="rows" />
-      <MarkingExplanation v-if="!incompatible" :key="environment ?? ''" v-bind="preview" />
+      <MarkingExplanation v-model:probe="probe" v-if="!incompatible" :key="environment ?? ''" v-bind="preview" />
       <RuleActivation
         v-if="environment"
         :copy="copy"
@@ -100,6 +109,7 @@ function change(gap: number) {
       />
     </div>
     <MarkingDraft
+      v-model:probe="probe"
       v-if="visibleDraft"
       v-show="!gapInvalid"
       :inert="gapInvalid"

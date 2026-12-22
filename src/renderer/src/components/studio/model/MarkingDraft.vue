@@ -1,4 +1,7 @@
 <script setup lang="ts">
+import MarkingInputs from './MarkingInputs.vue'
+import { initialProbe, probeFacts, type MarkingProbe } from '../../../studio/marking-probe'
+import { markingInputError } from '../../../../../shared/studio/marking-contract'
 import { computed, ref, watch } from 'vue'
 import { currentLanguage } from '../../../composables/use-i18n'
 import { useModelRules } from '../../../composables/use-model-rules'
@@ -18,6 +21,7 @@ import MarkingDraftGraph from './MarkingDraftGraph.vue'
 
 const props = defineProps<{ raw: string | undefined; gap: number }>()
 const emit = defineEmits<{ edit: [value: string | undefined] }>()
+const probe = defineModel<MarkingProbe>('probe', { default: initialProbe })
 const t = useModelRules()
 const words = computed(() => ({ de, en })[currentLanguage()])
 const selected = ref('')
@@ -40,15 +44,22 @@ const row = computed(
 )
 const broken = computed(() => props.raw !== undefined && !draft.value)
 const index = computed(() => (row.value && draft.value ? draft.value.table.rows.indexOf(row.value) : -1))
-const sample = computed(() => {
+const plan = computed(() => {
   if (!draft.value) return undefined
   const { table, operators } = draft.value
-  const plan = compileMarking(table, operators)
-  if ('reason' in plan) return undefined
-  const decision = plan.explain(95, 64, true)
+  const compiled = compileMarking(table, operators)
+  if ('reason' in compiled) return undefined
+  return { table, compiled }
+})
+const sample = computed(() => {
+  if (!plan.value) return undefined
+  const { table, compiled } = plan.value
+  const input = probeFacts(probe.value)
+  if (markingInputError(...input, table.parameters.gap)) return undefined
+  const decision = compiled.explain(...input)
   const found = table.rows.findIndex((item) => item.id === decision.rule)
   return {
-    original: markingDecision(95, 64, true, table.parameters.gap),
+    original: markingDecision(...input, table.parameters.gap),
     result: decision.decision,
     match: found < 0 ? t.value.explanation.otherwise : words.value.row + ' ' + (found + 1)
   }
@@ -90,7 +101,7 @@ function undo() {
       <button type="button" class="button quiet" :disabled="!history.length" @click="undo">{{ t.undo }}</button>
     </div>
     <p v-if="broken" role="alert">{{ words.invalid }}</p>
-    <template v-if="draft && row && sample">
+    <template v-if="draft && row">
       <div class="tools">
         <label
           >{{ words.row }}
@@ -111,7 +122,9 @@ function undo() {
       <MarkingDraftGraph v-if="graph" :draft="draft" :selected="row.id" @select="selected = $event" />
       <MarkingConditions :row="row" :parameters="draft.table.parameters" @edit="change" />
       <p>{{ words.sample }} · {{ t.gap }} {{ draft.table.parameters.gap }}</p>
-      <output
+      <MarkingInputs v-model="probe" :gap="draft.table.parameters.gap" />
+      <p v-if="!sample" role="alert">{{ t.explanation.invalid }}</p>
+      <output v-else
         >{{ words.original }} · {{ t[sample.original] }} → {{ words.draft }} ·
         <strong>{{ t[sample.result] }}</strong> ({{ sample.match }})</output
       >
