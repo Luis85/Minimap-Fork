@@ -1,4 +1,5 @@
 import { announcedCopy, attachIdFrom, backgroundedAttachId } from '../../../shared/claude/claude-cli'
+import { respawnModes } from '../../../shared/cli-calls/claude-runs'
 import type { CallRequest } from '../../../shared/cli-calls/types'
 import { backgroundReply } from '../../../shared/prompts/encode/terminal'
 import type { BackgroundTurnControl, BackgroundTurnResult } from '../../ports/agent-provider'
@@ -9,7 +10,7 @@ import type { ClaudeTurnSettings } from './turn-settings'
 
 /** Über `claude -p` wie die Turns (`claude.background-answer`): Anhalten und Fortsetzen mit der Antwort. */
 export function createBackgroundTurns(
-  calls: Pick<CliCalls, 'start'>,
+  calls: Pick<CliCalls, 'start' | 'profile'>,
   policy: ClaudeTurnSettings
 ): BackgroundTurnControl {
   async function run(
@@ -56,7 +57,9 @@ export function createBackgroundTurns(
         signal: new AbortController().signal
       }).catch(() => 'failed' as const)
       if (auth !== 'signed-in') return { reason: 'unavailable' }
-      // Zusätzliche Flags verzweigen die Unterhaltung. Die gespeicherten Optionen müssen vor dem Senden feststehen.
+      // Zusätzliche Flags verzweigen die Unterhaltung. Die gespeicherten Optionen müssen vor dem Senden feststehen,
+      // der Modus geprüft gegen den wirksamen Aufruf mit den gespeicherten Abweichungen (cli-aufrufe/29, Q28).
+      const modes = respawnModes((path, chosen) => calls.profile(path, chosen))
       const result = await run(
         {
           values: { background: 'present', resume: { value: sessionId } },
@@ -64,7 +67,7 @@ export function createBackgroundTurns(
         },
         cwd,
         async () =>
-          (await stillStopped()) && (await policy.savedBackgroundOptions?.(stoppedId, sessionId, cwd)) === true
+          (await stillStopped()) && (await policy.savedBackgroundOptions?.(stoppedId, sessionId, cwd, modes)) === true
       )
       if ('reason' in result) return result
       const attachId = backgroundedAttachId(result.value)

@@ -35,7 +35,8 @@ function parseFlags(args: readonly string[]): Map<string, string | true> | undef
   return values
 }
 
-function verifiedFlags(args: readonly string[]): boolean {
+/** `modes`: die Modi des wirksamen Aufrufs (`respawnModes`); die Isolation bleibt fest, gleich welche Abweichung. */
+function verifiedFlags(args: readonly string[], modes: readonly string[]): boolean {
   const values = parseFlags(args)
   if (!values) return false
   const settings = values.get('--settings')
@@ -44,7 +45,8 @@ function verifiedFlags(args: readonly string[]): boolean {
   return (
     values.get('--setting-sources') === '' &&
     values.get('--strict-mcp-config') === true &&
-    (mode === 'dontAsk' || mode === 'plan') &&
+    typeof mode === 'string' &&
+    modes.includes(mode) &&
     (prompts === undefined || prompts === 'none') &&
     typeof settings === 'string' &&
     v.is(settingsSchema, parsedJson(settings))
@@ -70,12 +72,16 @@ async function readBackgroundJob(configDir: string, attachId: string) {
   }
 }
 
-/** Nur der lokale Datensatz dieses angehaltenen Jobs kann seine Startoptionen belegen. */
+/**
+ * Nur der lokale Datensatz dieses angehaltenen Jobs kann seine Startoptionen belegen. `modes`: die Modi, die der
+ * wirksame Aufruf erlaubt (`respawnModes`, cli-aufrufe/29, Q28).
+ */
 export async function savedBackgroundOptions(
   configDir: string,
   attachId: string,
   sessionId: string,
-  cwd: string
+  cwd: string,
+  modes: readonly string[]
 ): Promise<boolean> {
   if (!/^[\da-f]{8}$/i.test(attachId) || !isAbsolute(cwd)) return false
   try {
@@ -86,7 +92,7 @@ export async function savedBackgroundOptions(
       (job.resumeSessionId === undefined || job.resumeSessionId === sessionId) &&
       isAbsolute(job.cwd) &&
       (await realpath(job.cwd)) === (await realpath(cwd)) &&
-      verifiedFlags(job.respawnFlags)
+      verifiedFlags(job.respawnFlags, modes)
     )
   } catch {
     // Das Dateiformat der CLI ist nicht stabil. Fehlende oder unbekannte Daten sperren die Fortsetzung.

@@ -289,7 +289,7 @@ export function backgroundStartCall(
 /**
  * Was eine angehaltene Hintergrund-Session als `respawnFlags` gespeichert haben darf, damit Minimap ihr antwortet:
  * Schalter ohne Wert und Optionen mit einem Wert (`savedBackgroundOptions`). Zusätzliche Flags verzweigten die
- * Unterhaltung; ein fremdes Flag sperrt die Antwort. Gilt, bis Abweichungen den wirksamen Aufruf ändern (08, Q14).
+ * Unterhaltung; ein fremdes Flag sperrt die Antwort. Den Modus gibt der wirksame Aufruf vor (`respawnModes`, Q28).
  */
 export const CLAUDE_RESPAWN_FLAGS = {
   switches: ['--strict-mcp-config', '--disable-slash-commands', '--no-chrome', '--restricted', '--safe-mode'],
@@ -308,3 +308,18 @@ export const CLAUDE_RESPAWN_FLAGS = {
     '--disallowed-tools'
   ]
 } as const
+
+/** Die Profile des Agenten-Turns, deren angehaltene Sessions eine Antwort bekommen: nur lesend und ohne Rückfragen. */
+const RESPAWN_PROFILES: readonly ChosenProfile[] = [{ id: 'read-only' }, { id: 'full', userRules: '{}' }]
+
+/**
+ * Die Modi, mit denen eine angehaltene Hintergrund-Session gestartet sein darf, damit Minimap ihr antwortet
+ * (cli-aufrufe/29, Q28): der wirksame `--permission-mode` von `claude.turn` in `read-only` und `full`, mit den
+ * gespeicherten Abweichungen (`profile` wie `CliCalls.profile`). Ohne Abweichung `plan` und `dontAsk`.
+ */
+export function respawnModes(profile: (path: string, chosen: ChosenProfile) => CallValues | undefined): string[] {
+  return RESPAWN_PROFILES.flatMap((chosen) => {
+    const mode = profile('claude.turn', chosen)?.['permission-mode']
+    return typeof mode === 'object' && typeof mode.value === 'string' ? [mode.value] : []
+  })
+}

@@ -8,7 +8,8 @@ import { runClaudePrint } from '@src/main/adapters/platform/claude-print-process
 import type { ClaudeProcess } from '@src/main/ports/claude-cli'
 import { attachIdFrom } from '@src/shared/claude/claude-cli'
 import { sid } from '@tests/fakes/session-id'
-import { cliCallsOver } from '@tests/fakes/cli-calls'
+import type { StoredOverrides } from '@src/shared/cli-calls/types'
+import { cliCallsOn } from '@tests/fakes/cli-calls'
 
 const sessionId = sid('19f86d5c-9505-40a8-b0bd-ad153110bcac')
 const attachId = attachIdFrom('19f86d5c')!
@@ -53,9 +54,9 @@ describe('Fortsetzen der Claude-Hintergrundsession mit Ersatz-CLI', () => {
     )
   )
 
-  function adapter() {
+  function adapter(stored?: StoredOverrides) {
     return createBackgroundTurns(
-      cliCallsOver(print),
+      cliCallsOn({ printClaude: print }, stored),
       claudeTurnSettings({ claudeDir: () => directory, managedSettingsDir: () => join(directory, 'managed') })
     )
   }
@@ -142,6 +143,44 @@ describe('Fortsetzen der Claude-Hintergrundsession mit Ersatz-CLI', () => {
     for (const empty of ['', ' \n', '\0'])
       expect(await adapter().resume(sessionId, attachId, cwd, empty, async () => true)).toEqual({ reason: 'failed' })
     expect(print).not.toHaveBeenCalled()
+  })
+
+  describe('gegen den wirksamen Aufruf von claude.turn (Q28)', () => {
+    // Eine Abweichung des Modus von Turn-full in cli-calls.json, wie sie der Weg erlaubt.
+    const overridden: StoredOverrides = (path) =>
+      path === 'claude.turn' ? { profiles: { full: { 'permission-mode': { value: 'acceptEdits' } } } } : {}
+    const withMode = (mode: string) => savedFlags.map((flag) => (flag === 'dontAsk' ? mode : flag))
+
+    it('antwortet einer Session, die mit dem abweichenden Modus gestartet wurde', async () => {
+      await save({ respawnFlags: withMode('acceptEdits') })
+      const result = await adapter(overridden).resume(sessionId, attachId, cwd, answer, async () => true)
+      expect(result).toEqual({ value: { attachId, copy: false } })
+    })
+
+    it('Lesen bleibt mit plan beantwortbar; read-only ist nicht einstellbar', async () => {
+      await save({ respawnFlags: withMode('plan') })
+      expect(await adapter(overridden).resume(sessionId, attachId, cwd, answer, async () => true)).toHaveProperty(
+        'value'
+      )
+    })
+
+    it.each(['dontAsk', 'auto', 'bypassPermissions'])(
+      'sendet keine Antwort, wenn der Modus %s vom wirksamen Aufruf abweicht',
+      async (mode) => {
+        await save({ respawnFlags: withMode(mode) })
+        expect(await adapter(overridden).resume(sessionId, attachId, cwd, answer, async () => true)).toEqual({
+          reason: 'failed'
+        })
+        expect(print.mock.calls.some(([args]) => args.includes('--bg'))).toBe(false)
+      }
+    )
+
+    it('die Abweichung lockert die Prüfung der Isolation nicht', async () => {
+      await save({ respawnFlags: withMode('acceptEdits').map((flag) => flag.replace('true', 'false')) })
+      expect(await adapter(overridden).resume(sessionId, attachId, cwd, answer, async () => true)).toEqual({
+        reason: 'failed'
+      })
+    })
   })
 
   it('sendet keine Antwort, wenn der Stopp zwischenzeitlich aufgehoben wurde', async () => {
