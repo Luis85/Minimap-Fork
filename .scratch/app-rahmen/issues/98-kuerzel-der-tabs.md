@@ -1,4 +1,5 @@
 ---
+stage: build
 references:
   - .scratch/app-rahmen/specs/tabs.md
   - docs/adr/0040-tabs-im-hauptbereich.md
@@ -38,3 +39,4 @@ Plan: Entscheidungen 10, 24 und 25, Risiken „Mod+W“ und „Ctrl+Tab“. Regi
 ## Comments
 - 2026-12-20: Prüfung von Hand nach dem Bau (Nutzer): Ctrl+Tab unter macOS, Windows und Linux (Fenstermanager), Mod+W am letzten Tab unter Windows und macOS. Ein Konflikt geht als neues Ticket zurück.
 - 2026-12-20: Übergabe an den Autopilot.
+- 2026-12-22: Gebaut in Welle 3 (c24fa14ac, 63bc10b02, 622de39d8, 00eddcbde), Prüfung am Ende. Strg-Tasten der CLIs nachgeschlagen: Claude Code (https://code.claude.com/docs/en/keybindings) Ctrl+T Aufgabenliste, Ctrl+W frei (Meta+W belegt), frei: Ctrl+Tab, Ctrl+Shift+Tab, Ctrl+PgUp/PgDn, Ctrl+1..9; Codex CLI (https://github.com/openai/codex/blob/main/codex-rs/tui/src/keymap.rs) Ctrl+T Verlauf, Ctrl+W Wort löschen, frei wie oben; Gemini CLI (https://github.com/google-gemini/gemini-cli/blob/main/docs/reference/keyboard-shortcuts.md) Ctrl+T TODO-Liste, Ctrl+W Wort löschen, frei wie oben. Folge: Ctrl+Tab, Ctrl+Shift+Tab und Ctrl+PgUp/PgDn gehören immer der App (Plan bleibt); Ctrl+T, Ctrl+W und Ctrl+1..9 gehen unter Windows und Linux im Terminal an die CLI. Mod+W schließt den vorderen Tab über den Befehl `go-closeTab`, am letzten Tab das Fenster über `window-close` (Weg wie das ✕ des Fensters, ADR 0025). Mod+1..8 ohne Eintrag unter „Gehe zu“, in der Übersicht als eine Zeile. E2E lokal nicht gelaufen (Speicher).
