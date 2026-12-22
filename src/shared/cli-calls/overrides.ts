@@ -15,6 +15,12 @@ import { asObject, isRecord } from '../util/as-object'
 const PROGRAM_PROVIDERS = ['claude', 'codex', 'antigravity'] as const
 export type ProgramProvider = (typeof PROGRAM_PROVIDERS)[number]
 export type ChosenPrograms = Partial<Record<ProgramProvider, string>>
+/** Der Weg der Proben je Anbieter, etwa für `--version` der Programmsuche. */
+export const PROBE_PATHS: Readonly<Record<ProgramProvider, string>> = {
+  claude: 'claude.probe',
+  codex: 'codex.probe',
+  antigravity: 'antigravity.probe'
+}
 
 /** Ein Eintrag, der nicht wirkt; ohne Pfad, das Protokoll nennt nur Anbieter und Grund. */
 interface InvalidProgram {

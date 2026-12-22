@@ -15,7 +15,8 @@ import { agyProbeValues } from '../../../shared/cli-calls/antigravity'
 import { codexProbeValues } from '../../../shared/cli-calls/codex'
 import { composeCall } from '../../../shared/cli-calls/compose'
 import { launchEnvironment } from '../../../shared/cli-calls/environment'
-import type { ProgramProvider } from '../../../shared/cli-calls/overrides'
+import { PROBE_PATHS, type ProgramProvider } from '../../../shared/cli-calls/overrides'
+import type { CallValues, PathOverrides } from '../../../shared/cli-calls/types'
 import type { AgentPrograms } from '../../ports/agent-cli'
 import type { HostPlatform, PlatformId } from '../../ports/host-platform'
 import { programLaunch } from './batch-launch'
@@ -74,11 +75,17 @@ async function search(platform: ProgramPlatform, provider: 'codex' | 'antigravit
   return undefined
 }
 
-/** Die Probe `--version` des Anbieters aus dem Katalog. */
-function versionProbe(provider: ProgramProvider) {
-  if (provider === 'claude') return composeCall('claude.probe', {}, { values: { version: 'present' } })
-  if (provider === 'codex') return composeCall('codex.probe', {}, { values: codexProbeValues('version') })
-  return composeCall('antigravity.probe', {}, { values: agyProbeValues('version') })
+/**
+ * Die Probe `--version` des Anbieters aus dem Katalog mit den gespeicherten Abweichungen ihres Wegs (Vorschau = Start;
+ * bei Claude auch `safe-mode`, Q29).
+ */
+function versionProbe(provider: ProgramProvider, overrides: PathOverrides) {
+  const path = PROBE_PATHS[provider]
+  return composeCall(path, overrides, { values: versionValues(provider) })
+}
+const versionValues = (provider: ProgramProvider): CallValues => {
+  if (provider === 'claude') return { version: 'present' }
+  return provider === 'codex' ? codexProbeValues('version') : agyProbeValues('version')
 }
 
 /**
@@ -98,8 +105,8 @@ export function agentPrograms(platform: ProgramPlatform, home: () => string = ho
       const file = chosen ?? (await search(platform, provider, home()))
       return file && (await isProgram(file, platform.id)) ? { file } : undefined
     },
-    async version(provider, file) {
-      const probe = versionProbe(provider)
+    async version(provider, file, overrides = {}) {
+      const probe = versionProbe(provider, overrides)
       const launch = 'reason' in probe ? undefined : launchOf(provider, file, platform.id, probe.args)
       if ('reason' in probe || !launch) return undefined
       try {

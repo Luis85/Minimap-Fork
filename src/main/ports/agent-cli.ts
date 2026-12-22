@@ -7,7 +7,14 @@
  */
 import type { Refused } from '../../shared/file-problem'
 import type { ProgramProvider } from '../../shared/cli-calls/overrides'
-import type { CallPlan, CallRequest, CallValues, ChosenProfile, CliCallReason } from '../../shared/cli-calls/types'
+import type {
+  CallPlan,
+  CallRequest,
+  CallValues,
+  ChosenProfile,
+  CliCallReason,
+  PathOverrides
+} from '../../shared/cli-calls/types'
 import type { ClaudePrintOptions, ClaudePrintResult, ShellResult, TerminalCommand } from './claude-cli'
 
 /**
@@ -36,8 +43,11 @@ export interface AgentPrograms {
    * wenn es ihn als Datei gibt; die Plattform startet Claude danach mit ihm.
    */
   find(provider: ProgramProvider, chosen?: string): Promise<FoundProgram | undefined>
-  /** Die Ausgabe von `--version` aus der Probe des Katalogs; `undefined`, wenn das Programm nicht lief. */
-  version(provider: ProgramProvider, file: string): Promise<string | undefined>
+  /**
+   * Die Ausgabe von `--version` aus der Probe des Katalogs, mit den gespeicherten Abweichungen ihres Wegs
+   * (`PROBE_PATHS`); `undefined`, wenn das Programm nicht lief.
+   */
+  version(provider: ProgramProvider, file: string, overrides?: PathOverrides): Promise<string | undefined>
   /** Der Stand der Datei, damit eine Prüfung nur nach einer Änderung neu läuft; `undefined`: keine Datei. */
   identity(file: string): Promise<string | undefined>
 }
@@ -71,6 +81,8 @@ export interface CliCalls {
    * sie nimmt; für die Prüfungen eines Adapters (Modus und Werkzeuge im `init`). `undefined` wie `profileValues`.
    */
   profile(path: string, chosen: ChosenProfile): CallValues | undefined
+  /** Die gespeicherten Abweichungen eines Wegs, wie der nächste Start sie nimmt; für die Pflichtliste von `--help`. */
+  overrides(path: string): PathOverrides
   /**
    * Setzt den Aufruf zusammen und startet ihn mit stdin und stdout: Wege `pipe` und Wege `run`, die nur die Allowlist
    * erben (bei Claude `claude -p`); ein Grund, wenn er sich nicht zusammensetzen lässt oder der Weg anders startet.
@@ -83,6 +95,11 @@ export interface CliCalls {
   ): Promise<ClaudePrintResult | Refused<CliCallReason>>
   /** Führt einen Weg `run`, der die ganze Umgebung erbt, einmal aus; ohne `run` am Port `path-unsupported`. */
   run(path: string, request: CallRequest, options?: AgentRunOptions): Promise<ShellResult | Refused<CliCallReason>>
+  /**
+   * Fragt vor einem Befehl für die PTY die Hilfe der CLI, wenn der Weg Zusatzargumente hat (zwischengespeichert);
+   * `terminal` prüft sie danach gegen sie (`flag-unknown`). Ohne lesbare Hilfe bleibt es „nicht prüfbar“.
+   */
+  terminalHelp(path: string): Promise<void>
   /** Der Befehl für die PTY eines Wegs `terminal`. */
   terminal(path: string, request: CallRequest): TerminalCommand | Refused<CliCallReason>
 }

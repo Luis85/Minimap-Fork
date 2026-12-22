@@ -59,7 +59,8 @@ export function codexTerminal(
       // Der Prompt steht nach `--` (Katalog `codex.terminal`); ein Grund der Zusammensetzung ist eine ungültige Eingabe.
       const input = { kind: 'argument', value: argument.value } as const
       const request = { values: {}, input, overrides: stored('codex.terminal') }
-      const plan = await codexCall('codex.terminal', result.value, request, system, { cwd, branches })
+      const place = { cwd, branches, probe: stored('codex.probe') }
+      const plan = await codexCall('codex.terminal', result.value, request, system, place)
       if ('reason' in plan) return { reason: 'invalid' }
       const env = launchEnvironment(plan, environment())
       return { value: { file: result.value, args: [...plan.args], env, startMarker: null } }

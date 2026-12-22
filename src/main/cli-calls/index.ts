@@ -9,7 +9,8 @@
  *
  * Hat ein Weg von Claude Zusatzargumente, fragt der Dienst vor dem Start `claude --help` (Probe des Katalogs); ein
  * Flag, das die Hilfe nicht nennt, ist `flag-unknown`. Der Befehl für die PTY entsteht ohne Warten: Er nimmt die
- * Hilfe der letzten Probe, ohne eine gilt „nicht prüfbar“.
+ * Hilfe der letzten Probe, die `terminalHelp` vor dem Start frisch hält (höchstens `HELP_AGE` alt, je Abweichung der
+ * Probe); ohne eine gilt „nicht prüfbar“.
  *
  * Nennen die Zusätze eines Wegs Vorlagenvariablen (cli-aufrufe/35, Q26), gibt der Dienst jedem Aufruf ihren Kontext
  * (`callTemplate`): Datum und Sprache, die Umgebung aus dem Startordner, darüber, was der Aufrufer weiß; Branch und
@@ -67,9 +68,11 @@ function merged(own: PathOverrides, given: PathOverrides | undefined): PathOverr
 }
 
 const HELP_LIMIT = 131072
+/** Wie lange die Hilfe für den Befehl der PTY gilt; danach fragt `terminalHelp` neu (etwa nach einem Update). */
+const HELP_AGE = 5 * 60_000
 
 export function createCliCalls(cli: AgentCli, given: StoredOverrides = () => ({}), branches?: ReadBranches): CliCalls {
-  let lastHelp: string | undefined
+  let lastHelp: { text: string; probe: string; at: number } | undefined
   // Die Abweichungen der Profile eines Wegs mit `profilesFrom` kommen von jenem Weg (Q44).
   const stored: StoredOverrides = (path) => withProfileSource(path, given)
 
@@ -91,7 +94,7 @@ export function createCliCalls(cli: AgentCli, given: StoredOverrides = () => ({}
       if (text.length <= HELP_LIMIT) text += part
     })
     if ('reason' in result || result.exitCode !== 0 || !/(^|\s)--?[A-Za-z]/.test(text)) return undefined
-    lastHelp = text
+    lastHelp = { text, probe: JSON.stringify(overrides), at: Date.now() }
     return text
   }
 
@@ -101,6 +104,12 @@ export function createCliCalls(cli: AgentCli, given: StoredOverrides = () => ({}
   })
   const needsHelp = (path: string, request: CallRequest) =>
     request.help === undefined && !!request.overrides?.extra?.length && cliCallPath(path)?.provider === 'claude'
+
+  /** Die Hilfe der letzten Probe, solange sie jung ist und die Abweichungen der Probe gleich sind. */
+  const freshHelp = () =>
+    lastHelp && Date.now() - lastHelp.at < HELP_AGE && lastHelp.probe === JSON.stringify(stored('claude.probe'))
+      ? lastHelp.text
+      : undefined
 
   async function prepared(path: string, given: CallRequest, cwd: string | undefined): Promise<CallRequest> {
     const request = await withGitTemplate(path, checked(path, given), cwd, branches)
@@ -112,6 +121,7 @@ export function createCliCalls(cli: AgentCli, given: StoredOverrides = () => ({}
   return {
     pipes: cli.pipes ?? true,
     profile: (path, chosen) => effectiveProfile(path, chosen, stored(path)),
+    overrides: stored,
     async start(path, request, options, stdout) {
       const plan = planned(path, await prepared(path, request, options.cwd), 'spawn')
       return 'reason' in plan ? plan : cli.spawn(plan, options, stdout)
@@ -121,9 +131,13 @@ export function createCliCalls(cli: AgentCli, given: StoredOverrides = () => ({}
       if ('reason' in plan) return plan
       return cli.run ? cli.run(plan, options) : unsupported
     },
+    async terminalHelp(path) {
+      if (!needsHelp(path, checked(path, { values: {} })) || freshHelp() !== undefined) return
+      await claudeHelp().catch(() => undefined)
+    },
     terminal(path, given) {
       const request = withCallTemplate(checked(path, given), undefined)
-      const help = needsHelp(path, request) ? lastHelp : undefined
+      const help = needsHelp(path, request) ? lastHelp?.text : undefined
       const plan = planned(path, help === undefined ? request : { ...request, help }, 'terminal')
       if ('reason' in plan) return plan
       return cli.terminal ? cli.terminal(plan) : unsupported
@@ -145,8 +159,10 @@ export function withStoredOverrides(calls: CliCalls, given?: StoredOverrides): C
   return {
     pipes: calls.pipes,
     profile: (path, chosen) => effectiveProfile(path, chosen, stored(path)),
+    overrides: (path) => merged(stored(path), calls.overrides(path)),
     start: (path, request, options, stdout) => calls.start(path, withStored(path, request), options, stdout),
     run: (path, request, options) => calls.run(path, withStored(path, request), options),
+    terminalHelp: (path) => calls.terminalHelp(path),
     terminal: (path, request) => calls.terminal(path, withStored(path, request))
   }
 }

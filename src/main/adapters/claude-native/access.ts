@@ -10,7 +10,7 @@ import type { ClaudeProcess } from '../../ports/claude-cli'
 import type { NativePrintResult } from './request'
 
 /** Proben und Anmeldung über den Startdienst (`claude.probe`, cli-aufrufe/03). */
-export type Probes = Pick<CliCalls, 'start'>
+export type Probes = Pick<CliCalls, 'start'> & Partial<Pick<CliCalls, 'overrides'>>
 /** Wie die Plattform `claude -p` startet; der Startdienst kommt darüber (`claudeAgentCli`). */
 export type Print = NonNullable<ClaudeProcess['printClaude']>
 

@@ -36,8 +36,8 @@ export const COLLECTED_LIMIT = 64 * 1024
  * `stdout`. Schließt, stürzt oder lädt das Fenster neu, endet der Prozess.
  * Gibt die App ihn nach dem harten Beenden verloren, endet der Start mit 1.
  */
-export function runInStartTerminal(
-  calls: Pick<CliCalls, 'terminal'>,
+export async function runInStartTerminal(
+  calls: Pick<CliCalls, 'terminal'> & Partial<Pick<CliCalls, 'terminalHelp'>>,
   call: TerminalCall,
   cwd: string,
   { size, connection }: StartScreen,
@@ -49,11 +49,13 @@ export function runInStartTerminal(
   stop?: AbortSignal,
   env?: Readonly<Record<string, string>>
 ): Promise<ShellResult & { failure?: Failure }> {
-  if (owner.isClosed()) return Promise.resolve({ stdout: '', stderr: '', exitCode: 1 })
+  if (owner.isClosed()) return { stdout: '', stderr: '', exitCode: 1 }
+  // Zusatzargumente gegen `claude --help`, bevor die PTY startet (cli-aufrufe/08).
+  await calls.terminalHelp?.('claude.terminal')
+  if (owner.isClosed()) return { stdout: '', stderr: '', exitCode: 1 }
   const command = calls.terminal('claude.terminal', call)
   // Der Grund des Startdiensts mit seinem Wort (cli-aufrufe/08); gestartet wird nichts.
-  if ('reason' in command)
-    return Promise.resolve({ stdout: '', stderr: '', exitCode: 1, failure: refusalFailure(command.reason) })
+  if ('reason' in command) return { stdout: '', stderr: '', exitCode: 1, failure: refusalFailure(command.reason) }
   return new Promise((resolve) => {
     let done = false
     let collected = ''

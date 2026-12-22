@@ -27,13 +27,16 @@ export function unattendedModes(help: string): ClaudeModes {
 }
 
 /**
- * Die Pflichtliste entsteht aus der wirksamen Zusammensetzung des Wegs (cli-aufrufe/02): `--safe-mode` nur, wenn die
- * Turns ihn mit `safe-mode` aus `cli-calls.json` setzen (cli-aufrufe/08); die werkzeuglose Prüfung dazu
- * `--no-session-persistence`.
+ * Die Pflichtliste entsteht aus der wirksamen Zusammensetzung des Wegs mit seinen gespeicherten Abweichungen
+ * (cli-aufrufe/02, 08): ein entferntes Flag wird nicht verlangt, `--safe-mode` nur, wenn der Weg ihn mit `safe-mode`
+ * setzt (Q29); die werkzeuglose Prüfung dazu `--no-session-persistence`.
  */
-function qualifiedFlags(help: string, sealed: boolean, safeMode: boolean) {
+function qualifiedFlags(help: string, sealed: boolean, safeMode: boolean, print: Probes) {
   const flags = new Set(help.match(/--[A-Za-z][A-Za-z-]*/g))
-  const needed = requiredFlags(sealed ? 'claude.sealed-review' : 'claude.chat', safeMode ? CLAUDE_SAFE_MODE : {})
+  const path = sealed ? 'claude.sealed-review' : 'claude.chat'
+  const own = print.overrides?.(path) ?? {}
+  const overrides = safeMode ? { ...own, entries: { ...own.entries, ...CLAUDE_SAFE_MODE.entries } } : own
+  const needed = requiredFlags(path, overrides)
   return !!needed && needed.every((name) => flags.has(name)) && help.includes('stream-json')
 }
 
@@ -83,7 +86,7 @@ export async function probeClaude(
     if (major !== 2 || !minor || (minor === 1 && Number(patch) < minimumPatch)) return blocked('incompatible', version)
     const help = await probe(print, signal, 'help')
     if ('reason' in help) return blocked(help.reason, version)
-    if (!qualifiedFlags(help.value, sealed, safeMode)) return blocked('incompatible', version)
+    if (!qualifiedFlags(help.value, sealed, safeMode, print)) return blocked('incompatible', version)
     const interactions = /--allowedTools\b/.test(help.value)
     return { version, protocol: 'approval', reason: null, modes: unattendedModes(help.value), interactions }
   } catch {

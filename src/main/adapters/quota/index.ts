@@ -14,6 +14,7 @@ import type { CliCalls, LocateProgram } from '../../ports/agent-cli'
 import type { StoredOverrides } from '../../../shared/cli-calls/types'
 import type { PlatformId } from '../../ports/host-platform'
 import { programLaunch } from '../agent-programs/batch-launch'
+import { createGeminiCli } from '../gemini-provider/cli'
 import { claudeQuota } from './claude'
 import { codexQuota } from './codex'
 import { antigravityWindows } from './parse'
@@ -24,13 +25,24 @@ async function fileOf(locate: LocateProgram, provider: 'codex' | 'antigravity') 
   return 'reason' in found ? undefined : found.file
 }
 
-/** `agy usage --json` aus dem Weg `antigravity.quota` des Katalogs (cli-aufrufe/05); erbt die Umgebung. */
-async function antigravity(locate: LocateProgram, signal: AbortSignal, stored: StoredOverrides) {
+/**
+ * `agy usage --json` aus dem Weg `antigravity.quota` des Katalogs (cli-aufrufe/05); erbt die Umgebung. Mit
+ * Zusatzargumenten wie die übrigen Wege von `agy` gegen `agy --help` geprüft (`flag-unknown`, Q9).
+ */
+async function antigravity(
+  locate: LocateProgram,
+  signal: AbortSignal,
+  stored: StoredOverrides,
+  help: () => Promise<string | undefined>
+) {
   const file = await fileOf(locate, 'antigravity')
+  const overrides = stored('antigravity.quota')
+  const known = overrides.extra?.length ? await help() : undefined
   // Vorlagenvariablen der Zusätze mit Datum und Sprache der App (cli-aufrufe/35, Q26).
-  const plan = composeCall('antigravity.quota', stored('antigravity.quota'), {
+  const plan = composeCall('antigravity.quota', overrides, {
     values: {},
-    template: callTemplate(undefined)
+    template: callTemplate(undefined),
+    ...(known !== undefined && { help: known })
   })
   // Ein `agy.cmd` startet über sein Ziel (Q30).
   const launch = !file || 'reason' in plan ? undefined : programLaunch(file, plan.args)
@@ -57,6 +69,8 @@ export function accountQuotas(
   /** Die gespeicherten Abweichungen je Weg (cli-aufrufe/08); Claude bekommt sie über den Startdienst. */
   stored: StoredOverrides = () => ({})
 ): AccountQuota[] {
+  // `agy --help` je Programm und Version einmal, wie bei Turns und Terminal.
+  const agy = createGeminiCli({ findBinary: () => fileOf(locate, 'antigravity'), stored })
   return [
     { id: 'claude', read: async (signal) => (calls ? claudeQuota(calls, signal) : []) },
     {
@@ -69,7 +83,7 @@ export function accountQuotas(
     {
       id: 'antigravity',
       installed: async () => !!(await fileOf(locate, 'antigravity')),
-      read: (signal) => antigravity(locate, signal, stored)
+      read: (signal) => antigravity(locate, signal, stored, () => agy.help())
     }
   ]
 }

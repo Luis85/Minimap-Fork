@@ -14,6 +14,7 @@
  */
 import * as v from 'valibot'
 import {
+  PROBE_PATHS,
   programVersion,
   readCliCallFile,
   withProgram,
@@ -25,6 +26,7 @@ import { executableFile } from '../../shared/provider-settings'
 import type { AgentPrograms, FoundProgram, ProgramReason } from '../ports/agent-cli'
 import type { CallFiles } from '../ports/call-files'
 import type { Logger } from '../ports/logger'
+import type { StoredOverrides } from '../../shared/cli-calls/types'
 
 type Located = FoundProgram | Refused<ProgramReason>
 type Saved = { saved: true } | Refused<'unsaved'>
@@ -36,11 +38,14 @@ const unsaved = { reason: 'unsaved' } as const
 export function createProgramLookup({
   files,
   programs,
-  log
+  log,
+  stored = () => ({})
 }: {
   files: Pick<CallFiles, 'cliCalls' | 'legacyCodex'>
   programs: AgentPrograms
   log: Pick<Logger, 'info' | 'warn'>
+  /** Die gespeicherten Abweichungen je Weg (cli-aufrufe/08): Die Probe `--version` nimmt die ihres Wegs. */
+  stored?: StoredOverrides
 }) {
   let chosen: ChosenPrograms | undefined
   /** Geprüfte Stände je Anbieter und Datei: passend oder nicht. */
@@ -100,10 +105,11 @@ export function createProgramLookup({
     if (!v.is(executableFile, file)) return incompatible
     const identity = await programs.identity(file)
     if (identity === undefined) return missing
-    const key = JSON.stringify([provider, identity])
+    const overrides = stored(PROBE_PATHS[provider])
+    const key = JSON.stringify([provider, identity, overrides])
     let fits = checked.get(key)
     if (fits === undefined) {
-      const output = await programs.version(provider, file).catch(() => undefined)
+      const output = await programs.version(provider, file, overrides).catch(() => undefined)
       fits = output !== undefined && programVersion(provider, output) !== undefined
       // Lief das Programm nicht (etwa eine Zeitüberschreitung beim Start), fragt der nächste Aufruf neu.
       if (output !== undefined) checked.set(key, fits)

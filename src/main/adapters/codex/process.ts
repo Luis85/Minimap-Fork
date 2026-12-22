@@ -22,8 +22,13 @@ export interface ServerSession {
 }
 
 /** Die Umgebung der Proben aus dem Katalog (`codex.probe`): das Erlaubte aus `source`, Profil und Token darüber. */
-export function planEnvironment(home: string, token: string, source: NodeJS.ProcessEnv = process.env) {
-  const probe = codexProbe({}, { CODEX_HOME: home, ACCESS_TOKEN: token })
+export function planEnvironment(
+  home: string,
+  token: string,
+  source: NodeJS.ProcessEnv = process.env,
+  overrides: PathOverrides = {}
+) {
+  const probe = codexProbe({}, { CODEX_HOME: home, ACCESS_TOKEN: token }, overrides)
   if ('reason' in probe) throw new Error(probe.reason)
   return launchEnvironment(probe, source)
 }
@@ -58,15 +63,19 @@ export function localServer(
     const file = await find()
     if (!file) return { reason: 'not-installed' } as const
     try {
-      const env = planEnvironment(root, '')
+      // Die Proben mit den gespeicherten Abweichungen von `codex.probe`, wie die Vorschau sie zeigt.
+      const probe = stored('codex.probe')
+      const env = planEnvironment(root, '', process.env, probe)
       await mkdir(root, { recursive: true })
-      const version = await probeVersion(file, root, env)
+      const version = await probeVersion(file, root, env, probe)
       if (!version) return { reason: 'incompatible' } as const
       if (!version.startsWith('0.') || Number(version.split('.')[1]) < 175)
         return { reason: 'incompatible', version } as const
       const key = await fileIdentity(file, version)
       const evidence =
-        cached?.key === key ? cached.evidence : await probeProtocol(file, root, env).catch(() => 'blocked' as const)
+        cached?.key === key
+          ? cached.evidence
+          : await probeProtocol(file, root, env, probe).catch(() => 'blocked' as const)
       if (evidence === 'blocked' || (await fileIdentity(file, version)) !== key)
         return { reason: 'incompatible', version } as const
       cached = { key, evidence }
@@ -83,7 +92,7 @@ export function localServer(
           if ((await fileIdentity(file, version)) !== key) return
           const minimap = session && agentApi?.(session)
           const extra = { ...environment(), ...minimap?.variables }
-          const start = { file, home, platform, extra, overrides: stored('codex.chat') }
+          const start = { file, home, platform, extra, overrides: stored('codex.chat'), probe: stored('codex.probe') }
           return connect({ ...start, token, ...(minimap && { minimap }) }, approval, account, owners)
         }
       }
@@ -93,8 +102,8 @@ export function localServer(
   }
 }
 /** `codex --version` aus dem Katalog (`codex.probe`); `undefined`, wenn die Ausgabe keine Version nennt. */
-async function probeVersion(file: string, root: string, env: NodeJS.ProcessEnv) {
-  const probe = codexProbe(codexProbeValues('version'))
+async function probeVersion(file: string, root: string, env: NodeJS.ProcessEnv, overrides: PathOverrides) {
+  const probe = codexProbe(codexProbeValues('version'), undefined, overrides)
   if ('reason' in probe) return undefined
   const { stdout } = await promisify(execFile)(file, [...probe.args], {
     env,
@@ -122,6 +131,8 @@ function started<T>(minimap: IssuedSessionServer | undefined, start: () => T): T
 
 interface ServerStart {
   overrides: PathOverrides
+  /** Die Abweichungen von `codex.probe` für die Probe `--help` vor einem Start mit Zusatzargumenten. */
+  probe: PathOverrides
   file: string
   home: string
   platform: string
@@ -133,7 +144,7 @@ interface ServerStart {
 
 /** Der Aufruf des App Servers aus dem Katalog (`codex.chat`); ein Grund startet nichts und beendet das Token. */
 async function connect(
-  { file, home, platform, token, extra, minimap, overrides }: ServerStart,
+  { file, home, platform, token, extra, minimap, overrides, probe }: ServerStart,
   approval: boolean,
   account: string,
   owners?: CheckoutOwners
@@ -144,7 +155,7 @@ async function connect(
     env: { ...extra, CODEX_HOME: home, ACCESS_TOKEN: token },
     overrides
   } as const
-  const plan = await codexCall('codex.chat', file, request, platform)
+  const plan = await codexCall('codex.chat', file, request, platform, { probe })
   if ('reason' in plan) {
     minimap?.end()
     return undefined

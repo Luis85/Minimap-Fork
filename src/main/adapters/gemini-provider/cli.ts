@@ -10,6 +10,7 @@ import { join } from 'node:path'
 import type { ProviderAuthStatus } from '../../../shared/agent-provider'
 import { AGY_PROBES, agyProbeValues } from '../../../shared/cli-calls/antigravity'
 import { composeCall } from '../../../shared/cli-calls/compose'
+import type { PathOverrides, StoredOverrides } from '../../../shared/cli-calls/types'
 import type { ShellResult } from '../../../shared/sessions/provider-io'
 import { isRecord } from '../../../shared/util/as-object'
 import { stripVTControlCharacters } from '../../../shared/terminal/vt-control'
@@ -30,6 +31,11 @@ export interface GeminiCliDeps {
   run?: (binary: string, args: readonly string[], options?: { timeoutMs?: number }) => Promise<GeminiCliRunOutput>
   dataDir?: () => string
   homeDir?: () => string
+  /**
+   * Die gespeicherten Abweichungen je Weg (cli-aufrufe/08), je Start gefragt: die Proben nehmen die von
+   * `antigravity.probe`, Turns und Terminal die ihres Wegs.
+   */
+  stored?: StoredOverrides | undefined
 }
 
 interface GeminiCli {
@@ -98,9 +104,9 @@ function toCliRunOutput(error: ExecFileException | null, stdout: string, stderr:
   return error ? toCliRunError(error, stdout, stderr) : { ok: true, stdout, stderr, exitCode: 0 }
 }
 
-/** Die Argumente einer Probe, wie der Katalog sie zusammensetzt. */
-function probeArgs(probe: keyof typeof AGY_PROBES): readonly string[] | undefined {
-  const plan = composeCall('antigravity.probe', {}, { values: agyProbeValues(probe) })
+/** Die Argumente einer Probe, wie der Katalog sie mit den gespeicherten Abweichungen zusammensetzt (Vorschau = Start). */
+function probeArgs(probe: keyof typeof AGY_PROBES, overrides: PathOverrides): readonly string[] | undefined {
+  const plan = composeCall('antigravity.probe', overrides, { values: agyProbeValues(probe) })
   return 'reason' in plan ? undefined : plan.args
 }
 
@@ -131,7 +137,7 @@ export function createGeminiCli(deps: GeminiCliDeps): GeminiCli {
 
   async function exec(probe: keyof typeof AGY_PROBES, timeoutMs: number): Promise<GeminiCliRunOutput | undefined> {
     const binary = await resolveBinary().catch(() => undefined)
-    const args = probeArgs(probe)
+    const args = probeArgs(probe, deps.stored?.('antigravity.probe') ?? {})
     if (!binary || !args) return undefined
     return run(binary, args, { timeoutMs }).catch((error: unknown): GeminiCliRunOutput => ({
       ok: false,

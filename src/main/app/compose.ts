@@ -108,7 +108,7 @@ function build(parts: AppParts, shell: AppShell<AppIpcEvent>, failure: StartFail
     dialog.fatal(messages().dialogs.appStart.failed, messages().dialogs.appStart.detail(reason, appFiles.logFolder()))
   const profile = parts.profile(appFiles.file, log, pathPlatformFor(platform.id))
   const { reviews: reviewProfile, boardConfig } = profile
-  const programs = createProgramLookup({ files: profile.calls, programs: parts.agentPrograms, log })
+  const programs = createProgramLookup({ files: profile.calls, programs: parts.agentPrograms, log, stored })
   const callOverrides = createCliCallOverrides({
     file: profile.calls.cliCalls,
     log,

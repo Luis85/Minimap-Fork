@@ -17,7 +17,6 @@ import { watchGeminiTranscripts } from './transcript'
 import { geminiTurns, type GeminiPrintRunner } from './turns'
 import type { PromptText } from '../../../shared/prompts/compose'
 import type { AgentCli, CliCalls } from '../../ports/agent-cli'
-import type { StoredOverrides } from '../../../shared/cli-calls/types'
 import type { ReadBranches } from '../../../shared/cli-calls/template'
 
 interface GeminiProviderDeps extends GeminiCliDeps {
@@ -28,8 +27,6 @@ interface GeminiProviderDeps extends GeminiCliDeps {
   promptText?: PromptText | undefined
   /** Der Startdienst über dem Port von `agy` für die Turns (`createCliCalls`, cli-aufrufe/05). */
   launch: (cli: AgentCli) => CliCalls
-  /** Die gespeicherten Abweichungen je Weg (cli-aufrufe/08), für Turns und Terminal je Start gefragt. */
-  stored?: StoredOverrides | undefined
   /** Branch und Basis des Startordners für Vorlagenvariablen in den Zusätzen beim Fortsetzen (cli-aufrufe/35, Q26). */
   branches?: ReadBranches | undefined
 }

@@ -12,7 +12,7 @@ import { codexProbeValues } from '../../../shared/cli-calls/codex'
 import { composeCall } from '../../../shared/cli-calls/compose'
 import { launchEnvironment } from '../../../shared/cli-calls/environment'
 import { overridesNeedTemplate, withGitTemplate, type ReadBranches } from '../../../shared/cli-calls/template'
-import type { CallPlan, CallRequest, CliCallReason } from '../../../shared/cli-calls/types'
+import type { CallPlan, CallRequest, CliCallReason, PathOverrides } from '../../../shared/cli-calls/types'
 import type { Refused } from '../../../shared/file-problem'
 
 type CodexPath = 'codex.chat' | 'codex.probe' | 'codex.terminal' | 'codex.quota'
@@ -21,15 +21,22 @@ type Composed = CallPlan | Refused<CliCallReason>
 /** Das System des Starts, wie es `systems` im Katalog nennt. */
 export const codexSystem = (platform: string) => platform + '-' + process.arch
 
-/** Der Aufruf einer Probe; sie hat keine Eingabe. */
-export const codexProbe = (values: CallRequest['values'], env?: Record<string, string>): Composed =>
-  composeCall('codex.probe', {}, { values, ...(env && { env }) })
+/** Der Aufruf einer Probe mit den gespeicherten Abweichungen von `codex.probe` (Vorschau = Start); ohne Eingabe. */
+export const codexProbe = (
+  values: CallRequest['values'],
+  env?: Record<string, string>,
+  overrides: PathOverrides = {}
+): Composed => composeCall('codex.probe', overrides, { values, ...(env && { env }) })
 
 const helpCache = new Map<string, string>()
 
 /** Die Hilfe des Unterbefehls eines Wegs; `undefined`, wenn sie sich nicht lesen lässt. */
-async function codexHelp(file: string, path: CodexPath): Promise<string | undefined> {
-  const probe = codexProbe(codexProbeValues(path === 'codex.terminal' ? 'terminal-help' : 'chat-help'))
+async function codexHelp(file: string, path: CodexPath, overrides?: PathOverrides): Promise<string | undefined> {
+  const probe = codexProbe(
+    codexProbeValues(path === 'codex.terminal' ? 'terminal-help' : 'chat-help'),
+    undefined,
+    overrides
+  )
   if ('reason' in probe) return undefined
   try {
     const info = await stat(file)
@@ -55,6 +62,8 @@ async function codexHelp(file: string, path: CodexPath): Promise<string | undefi
 interface CodexPlace {
   cwd?: string | undefined
   branches?: ReadBranches | undefined
+  /** Die gespeicherten Abweichungen von `codex.probe` für die Probe `--help`. */
+  probe?: PathOverrides | undefined
 }
 
 /**
@@ -74,6 +83,6 @@ export function codexCall(
   if (!extra && !overridesNeedTemplate(given.overrides ?? {})) return compose(given)
   return Promise.all([
     withGitTemplate(path, given, place.cwd, place.branches),
-    extra ? codexHelp(file, path) : undefined
+    extra ? codexHelp(file, path, place.probe) : undefined
   ]).then(([request, help]) => compose(request, help))
 }
