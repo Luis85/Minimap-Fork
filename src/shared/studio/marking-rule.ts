@@ -48,7 +48,9 @@ const compile = decisionTableCompiler({
 })
 
 export function markingDistance(top: number, second: number | undefined) {
-  return top - (second ?? 0)
+  // Dieselbe Auflösung wie bei der Bewertung. 90,1 − 60,1 muss die
+  // Grenze 30 genau erreichen, auch wenn die binäre Differenz kleiner ist.
+  return (Math.round(top * 10) - Math.round((second ?? 0) * 10)) / 10
 }
 
 function facts(top: number, second: number | undefined, keyed: boolean) {

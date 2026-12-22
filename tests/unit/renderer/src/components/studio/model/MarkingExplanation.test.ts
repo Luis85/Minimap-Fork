@@ -32,6 +32,7 @@ it('erklärt die Kopie in Tabellenfolge und trennt sie von der aktiven Entscheid
   expect(rows()[2]!.text()).toContain(t.explanation.skipped)
   await wrapper.setProps({ model: { ...model, copy: { ...model.copy, major: 2 } } })
   expect(wrapper.find('.explanation').exists()).toBe(false)
+  expect(wrapper.get('[role=alert]').text()).toBe(productModel.incompatible)
   wrapper.unmount()
 })
 
@@ -60,5 +61,18 @@ it('erlaubt eigene Testwerte und einen einzelnen Treffer ohne den Entwurf zu än
   expect(panel.find('output').exists()).toBe(false)
   expect(wrapper.emitted('edit')).toBeUndefined()
   expect(wrapper.emitted('select')).toBeUndefined()
+  wrapper.unmount()
+})
+
+it('entscheidet am angezeigten Abstand auch bei Zehntelpunkten einschließlich der Grenze', async () => {
+  const { wrapper, panel, model, result } = example()
+  await wrapper.setProps({ model: { ...model, copy: { ...model.copy, gap: 30 } } })
+  const [top, second] = panel.findAll('input[type=number]')
+  await top!.setValue('90.1')
+  await second!.setValue('60.1')
+  expect(panel.get('output small').text()).toBe(t.explanation.distance + ' 30')
+  expect(result()).toBe(t.attached)
+  await second!.setValue('60.2')
+  expect(result()).toBe(t.ambiguous)
   wrapper.unmount()
 })

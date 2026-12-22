@@ -105,6 +105,8 @@ describe('Vertrag der deklarativen Markierungsregel', () => {
     { top: 44.9, second: undefined, keyed: true, gap: 30, expected: 'missing' },
     { top: 45, second: undefined, keyed: false, gap: 30, expected: 'suggested' },
     { top: 90, second: 60, keyed: true, gap: 30, expected: 'attached' },
+    { top: 90.1, second: 60.1, keyed: true, gap: 30, expected: 'attached' },
+    { top: 90.1, second: 60.2, keyed: true, gap: 30, expected: 'ambiguous' },
     { top: 95, second: 64, keyed: true, gap: 30, expected: 'attached' },
     { top: 95, second: 64, keyed: true, gap: 32, expected: 'ambiguous' },
     { top: 95, second: 65, keyed: true, gap: 30, expected: 'attached' },

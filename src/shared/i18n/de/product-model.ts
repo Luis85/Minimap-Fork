@@ -106,7 +106,8 @@ export const productModel = {
   activate: 'Für diese Umgebung aktivieren',
   reset: 'Zum Standard zurückkehren',
   active: 'Lokal aktiv',
-  incompatible: 'Die Version passt nicht zur aktuellen Regel. Vergleiche die Grundlage, den Standard und deine Kopie.',
+  incompatible:
+    'Diese Kopie verwendet eine andere Regelversion. Die Tabelle zeigt nur, wie die aktuelle Regel mit den gespeicherten Abständen entscheiden würde.',
   makeCopy: 'Kopie anlegen',
   save: 'Änderungen speichern',
   discard: 'Entwurf verwerfen',

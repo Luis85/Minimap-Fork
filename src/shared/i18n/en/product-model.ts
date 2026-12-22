@@ -108,7 +108,8 @@ export const productModel: typeof de = {
   activate: 'Activate for this environment',
   reset: 'Restore default',
   active: 'Active locally',
-  incompatible: 'Incompatible version. Compare the base, the current default and your copy.',
+  incompatible:
+    'This copy uses a different rule version. The table only shows how the current rule would decide with the saved thresholds.',
   makeCopy: 'Create copy',
   save: 'Save changes',
   discard: 'Discard draft',

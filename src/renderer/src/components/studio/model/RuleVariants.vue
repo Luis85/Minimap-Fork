@@ -69,8 +69,8 @@ function change(gap: number) {
             @change="change(($event.target as HTMLInputElement).valueAsNumber)"
         /></label>
       </header>
-      <RuleComparison :rows="rows" />
       <p v-if="incompatible" role="alert">{{ t.incompatible }}</p>
+      <RuleComparison :rows="rows" />
       <MarkingExplanation
         v-if="!incompatible"
         :key="environment ?? ''"
