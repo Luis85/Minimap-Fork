@@ -226,17 +226,5 @@ export function createSandboxKeeping({
     }
   }
 
-  return {
-    choosePlace,
-    move,
-    /** Beides nacheinander: fragen, dann verschieben. */
-    async keep(
-      sandbox: AbsolutePath,
-      page: WindowConnection | null,
-      options: KeepOptions
-    ): Promise<KeepResult | { cancelled: true }> {
-      const chosen = await choosePlace(sandbox, page)
-      return 'place' in chosen ? move(sandbox, chosen.place, options) : chosen
-    }
-  }
+  return { choosePlace, move }
 }

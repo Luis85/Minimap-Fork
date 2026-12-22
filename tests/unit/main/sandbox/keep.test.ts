@@ -412,19 +412,18 @@ describe('Ort wählen', () => {
     const target = deletionIn(root)
     const path = await target.sandbox()
     const before = await snapshot(temp)
-    expect(await target.keeping.keep(path, null, options())).toEqual({ cancelled: true })
+    expect(await target.keeping.choosePlace(path, null)).toEqual({ cancelled: true })
     expect(target.chooseFolder).toHaveBeenCalledExactlyOnceWith(null)
     expect(await snapshot(temp)).toEqual(before)
     expect(target.planData).not.toHaveBeenCalled()
   })
 
-  it('zieht an den gewählten Ort, auch über einen Verweis dorthin', async () => {
+  it('nennt den gewählten Ort ohne Verweise', async () => {
     const target = deletionIn(root)
     const path = await target.sandbox()
     await symlink(place, at('verweis'), 'junction')
     target.chooseFolder.mockResolvedValue(at('verweis'))
-    const kept = { kept: true, path: join(place, basename(path)), gaps: [] }
-    expect(await target.keeping.keep(path, null, options())).toEqual(kept)
+    expect(await target.keeping.choosePlace(path, null)).toEqual({ place })
   })
 
   it('nennt einen unbrauchbaren Ort gleich bei der Wahl und fragt nicht zu etwas, das keine Sandbox ist', async () => {

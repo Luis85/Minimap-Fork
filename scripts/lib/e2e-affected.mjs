@@ -113,7 +113,7 @@ export const AREAS = [
   [`${RENDERER}setup/`, SETUP],
   [`${COMPONENTS}setup/`, SETUP],
   [`${RENDERER}stores/setup`, SETUP],
-  [`${RENDERER}stores/sandbox`, [`${J01}sandbox-anlegen`]],
+  [`${RENDERER}stores/sandbox`, [`${J01}sandbox-anlegen`, `${J01}sandbox-aufraeumen`, `${J01}sandbox-loeschen`]],
   [`${RENDERER}start/`, START],
   [`${COMPONENTS}start/`, START],
   [`${RENDERER}terminal/`, TERMINAL],

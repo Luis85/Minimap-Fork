@@ -1,4 +1,4 @@
-/** Was in einer Sandbox läuft, gezählt für die Rückfrage beim Beenden (sandbox-projekt/09). Ändert nichts. */
+/** Was in einer Sandbox läuft, gezählt für die Rückfragen beim Beenden (sandbox-projekt/09) und vor „Sandbox löschen …“ (sandbox-projekt/08). Ändert nichts. */
 import type { AbsolutePath } from '../../shared/brands'
 import type { SandboxGuard } from './guard'
 import { untilAborted } from './until-aborted'

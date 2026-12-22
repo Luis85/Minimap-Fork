@@ -1,31 +1,16 @@
 // Job 01 „Projekt aufnehmen“, Use Case 6 (job.md). Ordner, Absturz und Neustart sind echt; `git` ersetzt die Plattform
 // des Testprofils: Geändert ist eine Sandbox dort, sobald `notiz.md` darin liegt (`sandboxState`).
-import { existsSync } from 'node:fs'
-import { readdir, rm, writeFile } from 'node:fs/promises'
+import { writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
-import { byRole, clickClosingWindow, e2eRoot, expect, inPage, restartApp, test } from '../../support/harness.mjs'
+import { byRole, clickClosingWindow, expect, restartApp, test } from '../../support/harness.mjs'
 import { environmentReady, switchToNewWindow } from '../../support/shared.mjs'
 import { host } from '../../support/driver.mjs'
 import { nordlicht } from '../../support/nordlicht.mjs'
-
-const sandboxes = join(e2eRoot, 'profile', 'Sandboxes')
-const sandboxFolders = async () => (existsSync(sandboxes) ? (await readdir(sandboxes)).sort() : [])
-
-/** Der Ordnername der Sandbox im aktuellen Fenster. */
-async function shownFolder() {
-  const { path } = await inPage(() => window.minimap.app.environment())
-  return (await sandboxFolders()).find((entry) => path.endsWith(entry)) ?? ''
-}
+import { clearSandboxes, sandboxFolders, sandboxes, shownFolder } from '../../support/sandboxes.mjs'
 
 nordlicht(({ startPage }) => {
   test.describe('Projekt aufnehmen › Sandbox-Projekte nach einem Absturz', () => {
-    test.afterAll(async () => {
-      await inPage(async () => {
-        for (const { name, path } of await window.minimap.environments.recent())
-          if (name.startsWith('Sandbox · ')) await window.minimap.environments.forget(path)
-      })
-      await rm(sandboxes, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 })
-    })
+    test.afterAll(clearSandboxes)
 
     // 1. Zwei Sandboxes anlegen → beide im Sandbox-Ordner.
     // 2. In die zweite eine Datei legen, Absturz, Neustart → nur die zweite liegt noch da.
