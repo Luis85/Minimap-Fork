@@ -1,6 +1,6 @@
 import { createPinia, setActivePinia } from 'pinia'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import type { Content } from '@src/renderer/src/frame/layout'
+import { single, type Content } from '@src/renderer/src/frame/layout'
 import type { EditGuard } from '@src/renderer/src/explorer/edit-guard'
 import { useEditingStore } from '@src/renderer/src/stores/editing'
 import { useLeaveGuardsStore } from '@src/renderer/src/stores/leave-guards'
@@ -39,9 +39,12 @@ function dirtyGuard(path: string) {
   return guard
 }
 
-/** Was `FilePreview` beim Abbau tut: Hält ein Tab die Datei noch in ihrem Feld, bleibt der Entwurf. */
+/**
+ * Was `FilePreview` beim Abbau tut: Hält ein Tab die Datei noch, in ihrem Feld oder nach einem Umzug in einem anderen,
+ * bleibt der Entwurf.
+ */
 function unmount(pane: PaneId, guard: EditGuard): void {
-  if (!editing.park(pane, guard, () => view.homeOf(file(guard.path)) === pane)) editing.unregister(pane, guard)
+  if (!editing.park(pane, guard, () => view.paneOfFile(guard.path) !== undefined)) editing.unregister(pane, guard)
 }
 
 /** Ein Workspace-Tab mit zwei geänderten Dateien, davor ein zweiter, leerer Workspace-Tab. */
@@ -130,6 +133,31 @@ describe('Entwürfe in Tabs dahinter', () => {
       { path: 'a.md', revision: 'r1' },
       { path: 'b.md', revision: 'r1' }
     ])
+  })
+
+  it('ein gespeicherter Workspace nimmt eine geänderte Datei aus dem vorderen Tab mit: keine Rückfrage, der Entwurf zieht mit', async () => {
+    await view.showWorkspace()
+    await view.open(file('a.md'))
+    const before = view.activePane!
+    const guard = dirtyGuard('a.md')
+    editing.register(before, guard)
+    expect(await view.openWorkspaceTab('w1', single('p1', file('a.md')))).toBe(true)
+    // Wie Vue: Das Feld des Tabs, der nach hinten geht, hängt ab, ehe das neue Feld die Datei aufnimmt.
+    unmount(before, guard)
+    expect(editing.asking).toBeUndefined()
+    expect(view.paneOfFile('a.md')).not.toBe(before)
+    expect(editing.takeParked('a.md')).toMatchObject({ draft: 'a.md!', base: { text: 'a.md', hash: 'a.md' } })
+    expect(editing.hasUnsaved([before])).toBe(false)
+  })
+
+  it('ein gespeicherter Workspace nimmt eine geänderte Datei aus einem Tab dahinter mit; ihr Entwurf wartet auf das neue Feld', async () => {
+    const { a } = await twoTabs()
+    expect(await view.openWorkspaceTab('w1', single('p1', file('a.md')))).toBe(true)
+    expect(editing.asking).toBeUndefined()
+    expect(view.paneOfFile('a.md')).not.toBe(a.pane)
+    expect(editing.hasUnsaved()).toBe(true)
+    expect(editing.takeParked('a.md')).toMatchObject({ draft: 'a.md!' })
+    expect(editing.takeParked('b.md')).toMatchObject({ draft: 'b.md!' })
   })
 
   it('eine Datei allein fragt weiter mit ihrem Namen', async () => {

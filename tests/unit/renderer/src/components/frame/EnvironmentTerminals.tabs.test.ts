@@ -3,7 +3,7 @@ import { flushPromises } from '@vue/test-utils'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { shallowReactive } from 'vue'
 import EnvironmentTerminals from '@src/renderer/src/components/frame/EnvironmentTerminals.vue'
-import type { Content } from '@src/renderer/src/frame/layout'
+import { single, type Content } from '@src/renderer/src/frame/layout'
 import { useTerminalsStore } from '@src/renderer/src/stores/terminals'
 import { useViewStore } from '@src/renderer/src/stores/view'
 import { sid } from '@tests/fakes/session-id'
@@ -22,7 +22,8 @@ afterEach(() => {
 
 const terminal = (id: string): Content => ({ kind: 'session', id: sid(id), reading: false })
 
-it('ein Wechsel zwischen Workspace-Tabs mit Terminals startet kein neues attach; das Terminal zieht in die Bühne', async () => {
+/** Der Parkplatz mit Bühnen wie `LayoutPane`: Nur die Felder des vorderen Tabs haben eine (`mountStages`). */
+function mountTerminals() {
   const paneStages = shallowReactive(new Map<string, HTMLElement>())
   const { wrapper, api } = mountWithApp(EnvironmentTerminals, {
     props: { tileSlots: new Map(), shellSlots: new Map(), paneStages, sidebarStage: undefined },
@@ -31,36 +32,45 @@ it('ein Wechsel zwischen Workspace-Tabs mit Terminals startet kein neues attach;
     attach: true
   })
   const stageOf = new Map<string, HTMLElement>()
+  const view = useViewStore()
+  const terminals = useTerminalsStore()
+  terminals.follow()
+  const mountStages = () => {
+    paneStages.clear()
+    for (const pane of view.panes) {
+      const stage = stageOf.get(pane.id) ?? document.body.appendChild(document.createElement('div'))
+      stageOf.set(pane.id, stage)
+      paneStages.set(pane.id, stage)
+    }
+  }
+  const settle = async (ms: number) => {
+    mountStages()
+    await vi.advanceTimersByTimeAsync(ms)
+    await flushPromises()
+  }
+  const unmount = () => {
+    wrapper.unmount()
+    for (const stage of stageOf.values()) stage.remove()
+  }
+  return { wrapper, api, view, terminals, stageOf, settle, unmount }
+}
+
+it('ein Wechsel zwischen Workspace-Tabs mit Terminals startet kein neues attach; das Terminal zieht in die Bühne', async () => {
+  const { wrapper, api, view, terminals, stageOf, settle, unmount } = mountTerminals()
   try {
-    const view = useViewStore()
-    const terminals = useTerminalsStore()
-    terminals.follow()
     await view.showWorkspace()
     await view.open(terminal('a'))
     const first = view.frontTab!.id
     await view.newWorkspaceTab()
     await view.open(terminal('b'))
     const second = view.frontTab!.id
-    // Wie `LayoutPane`: Nur die Felder des vorderen Tabs haben eine Bühne.
-    const mountStages = () => {
-      paneStages.clear()
-      for (const pane of view.panes) {
-        const stage = stageOf.get(pane.id) ?? document.body.appendChild(document.createElement('div'))
-        stageOf.set(pane.id, stage)
-        paneStages.set(pane.id, stage)
-      }
-    }
-    mountStages()
-    await vi.advanceTimersByTimeAsync(500)
-    await flushPromises()
+    await settle(500)
     const attaches = api.terminal.attach.mock.calls.length
     expect(attaches).toBe(2)
     for (let round = 0; round < 3; round++) {
       for (const tab of [first, second]) {
         await view.showTab(tab)
-        mountStages()
-        await vi.advanceTimersByTimeAsync(200)
-        await flushPromises()
+        await settle(200)
         const shown = view.panes[0]!.id
         expect(stageOf.get(shown)!.querySelector('.terminal-host')).not.toBeNull()
       }
@@ -73,7 +83,27 @@ it('ein Wechsel zwischen Workspace-Tabs mit Terminals startet kein neues attach;
     expect(stageOf.get(behind)!.querySelector('.terminal-host')).toBeNull()
     expect(wrapper.element.querySelectorAll('.terminal-host')).toHaveLength(1)
   } finally {
-    wrapper.unmount()
-    for (const stage of stageOf.values()) stage.remove()
+    unmount()
+  }
+})
+
+it('ein gespeicherter Workspace mit dem Terminal eines anderen Tabs: Es zieht in sein neues Feld um, ohne attach', async () => {
+  const { api, view, terminals, stageOf, settle, unmount } = mountTerminals()
+  try {
+    await view.showWorkspace()
+    await view.open(terminal('a'))
+    const before = view.paneOfTerminal(sid('a'))!
+    await settle(500)
+    expect(api.terminal.attach).toHaveBeenCalledOnce()
+    expect(await view.openWorkspaceTab('w1', single('p1', terminal('a')))).toBe(true)
+    await settle(200)
+    const moved = view.paneOfTerminal(sid('a'))!
+    expect(moved).not.toBe(before)
+    expect(stageOf.get(moved)!.querySelector('.terminal-host')).not.toBeNull()
+    expect(api.terminal.attach).toHaveBeenCalledOnce()
+    expect(api.terminal.detach).not.toHaveBeenCalled()
+    expect(terminals.openIds).toEqual([sid('a')])
+  } finally {
+    unmount()
   }
 })
