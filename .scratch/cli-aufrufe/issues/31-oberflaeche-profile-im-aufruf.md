@@ -22,6 +22,10 @@
   - Prüfung: standard · Komponententest je Weg · manual
 - [ ] Übrige Entscheidungen aus Q41: Modi je Weg als Feld der Abbildung in `src/shared/cli-calls/` und ein Name für `default` im Katalog; feste Profile zugeklappt, einstellbare offen; Ollama nur lesend; beim Bau prüfen, ob die Abweichung je Zeile mit `shell: true` nötig ist und ob `thread/start.sandbox` dem Profil folgt.
   - Prüfung: review · Vergleich mit dem Clickdummy · studio
+- [ ] Q42: Die Zeile mit Shell (`shell: true`) und die ohne werden getrennt eingestellt und zurückgesetzt (gespeichert unter `paths.<weg>.profiles.<profil>+shell`); eine vorher gespeicherte Abweichung gilt weiter für beide Zeilen; die Zeile mit Shell zeigt eigenen Wert, Zustand und „Zurücksetzen“; `profileLoosening` misst jede Zeile an ihrer eigenen Vorgabe.
+  - Prüfung: standard · Unit- und Komponententest · manual
+- [ ] Q43: `thread/start` und `thread/resume` von Codex setzen Sandbox und Freigaben nach dem gewählten Profil; die Prüfung der Rückmeldung erwartet die Werte dieses Profils; die Vorschau zeigt `thread/start` je Profil.
+  - Prüfung: standard · Unit-Test und Aufzeichnung unter `fixtures/cli-aufrufe/codex-chat/` · manual
 
 ## Comments
 - 2026-12-22 (Abnahme Clickdummy, Orchestrator): Clickdummy 30 abgenommen (Q33); Bau erst nach 10 (Q38). Neue Kriterien aus Q36, Q37, Q41 ergänzt; „Wie im abgenommenen Clickdummy“ gilt mit der Änderung Q37 (Wahl „Profil“ auf jedem Weg).
