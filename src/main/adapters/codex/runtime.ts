@@ -197,30 +197,35 @@ export function runtime(backend: Backend, account: string, observe: Observer, ma
     closed = true
     return retire()
   }
+  /** Der laufende Prozess, wenn Token und Zugang passen; das Konto kann bei unverändertem Token Modelle verlieren. */
+  function reusable(state: State): (Instance & { reused: true }) | undefined {
+    if (current?.token !== state.token || current.key !== accessKey(state.server)) return undefined
+    const models = current.capabilities.models.filter((item) => state.models.includes(item.id))
+    return { ...current, capabilities: { ...current.capabilities, models }, reused: true }
+  }
+  /** Ein Prozess, der das Token in einer Nachricht zeigt, wird beendet. */
+  const guarded =
+    (token: string): Observer =>
+    (message) => {
+      if (current && message && JSON.stringify(message).includes(token)) {
+        current.rpc.close()
+        return
+      }
+      return current && observe(message)
+    }
   /** `fresh`: einen neuen Prozess starten, auch wenn der laufende passt (neue Werte des Threads, Q43). */
   async function start(fresh = false): Promise<(Instance & { reused: boolean }) | Refusal> {
     const state = await check(backend)
     if ('reason' in state) return state
     if (account !== state.account) return { reason: 'wrong-account' } as const
     if (closed) return { reason: 'connection-lost' } as const
-    if (!fresh && current?.token === state.token && current.key === accessKey(state.server)) {
-      // Das Konto kann bei unverändertem Token Modelle verlieren.
-      const models = current.capabilities.models.filter((item) => state.models.includes(item.id))
-      return { ...current, capabilities: { ...current.capabilities, models }, reused: true }
-    }
+    const reused = fresh ? undefined : reusable(state)
+    if (reused) return reused
     if (!(await exited(retire())) || closed) return { reason: 'connection-lost' }
-    const next = await launch(
-      state,
-      backend,
-      (message) => {
-        if (current && message && JSON.stringify(message).includes(state.token)) {
-          current.rpc.close()
-          return
-        }
-        return current && observe(message)
-      },
-      { mail, session }
-    )
+    return adopt(await launch(state, backend, guarded(state.token), { mail, session }))
+  }
+  /** Ein neuer Prozess wird der laufende, außer das Gespräch ist inzwischen geschlossen. */
+  function adopt(next: Instance | Refusal): (Instance & { reused: false }) | Refusal {
     if ('reason' in next) return next
     if (closed) {
       next.rpc.close()

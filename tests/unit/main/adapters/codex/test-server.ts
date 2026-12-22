@@ -65,6 +65,11 @@ interface Runtime {
   claim: Pipe['claim']
   markWriter?: Pipe['markWriter']
 }
+/** Die Antwort auf `thread/resume` mit dem Zustand des Threads, auf `thread/*` mit ersetzten Teilen (`answer`). */
+function threadReply(method: unknown, result: Record<string, unknown>, runtime: Runtime) {
+  if (method === 'thread/resume') Object.assign(asObject(result['thread']), runtime.thread)
+  return runtime.answer && String(method).startsWith('thread/') ? { ...result, ...runtime.answer } : result
+}
 function fixture(images: boolean, runtime: Runtime) {
   const inputModalities = images ? ['text', 'image'] : ['text']
   const sent: Record<string, unknown>[] = []
@@ -84,9 +89,11 @@ function fixture(images: boolean, runtime: Runtime) {
       const data = asObject(JSON.parse(line))
       sent.push(data)
       if (!data['id'] || !data['method']) return
-      const result = reply(data['method'], inputModalities, asObject(data['params']))
-      if (data['method'] === 'thread/resume' && result.thread) Object.assign(result.thread, runtime.thread)
-      if (String(data['method']).startsWith('thread/') && runtime.answer) Object.assign(result, runtime.answer)
+      const result = threadReply(
+        data['method'],
+        reply(data['method'], inputModalities, asObject(data['params'])),
+        runtime
+      )
       notify(JSON.stringify({ id: data['id'], result }))
     }
   }

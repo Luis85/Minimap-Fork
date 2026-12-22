@@ -5,7 +5,12 @@ import type { MailToolHandler, NativeAgentProvider, NativeReply } from '../../po
 import type { Disposable } from '../../ports/disposable'
 import type { SessionId } from '../../../shared/brands'
 import { nativeEvent, type NativeEvent, type NativeSnapshot } from '../../../shared/sessions/native-session'
-import type { NativeOpen, NativeResume, NativeStart } from '../../../shared/sessions/native-provider'
+import type {
+  NativeCapabilities,
+  NativeOpen,
+  NativeResume,
+  NativeStart
+} from '../../../shared/sessions/native-provider'
 import { providerId } from '../../../shared/sessions/native-values'
 import { listSkills } from './context'
 import { createDiscovery } from './discovery'
@@ -19,6 +24,20 @@ import type { ProfileId } from '../../../shared/cli-calls/types'
 const id = v.parse(providerId, 'codex')
 type Emit = (event: NativeEvent) => void
 type Conversation = ReturnType<typeof conversation>
+
+/** Ob die Laufzeit Modell, Profil und Aufwand des Turns anbietet. */
+function offered(capabilities: NativeCapabilities, { profile, model, effort }: NativeStart['config']) {
+  const selected = capabilities.models.find((m) => m.id === model)
+  if (!selected || !capabilities.profiles.includes(profile)) return undefined
+  return !effort || selected.efforts.includes(effort) ? selected : undefined
+}
+
+/** Ob die Laufzeit den Turn nimmt: angebotenes Modell, Skills nur bestätigt, Bilder nur mit einem Modell für Bilder. */
+function supports(capabilities: NativeCapabilities, { config, references }: NativeStart): boolean {
+  if (capabilities.features.skills !== 'confirmed' && references.some((item) => item.kind === 'skill')) return false
+  const selected = offered(capabilities, config)
+  return !!selected && (selected.images || !references.some((ref) => imageNameOf(ref) !== undefined))
+}
 
 function conversation(
   backend: Backend,
@@ -114,15 +133,8 @@ function conversation(
     const next = await connect()
     if ('reason' in next) return next
     if (!threadId || closed) return { reason: 'connection-lost' }
-    const { profile, model, effort } = input.config
-    if (next.capabilities.features.skills !== 'confirmed' && input.references.some((item) => item.kind === 'skill'))
-      return { reason: 'unsupported' }
-    const selected = next.capabilities.models.find((m) => m.id === model)
-    if (!selected || !next.capabilities.profiles.includes(profile)) return { reason: 'unsupported' }
-    if (effort && !selected.efforts.includes(effort)) return { reason: 'unsupported' }
-    if (!selected.images && input.references.some((ref) => imageNameOf(ref) !== undefined))
-      return { reason: 'unsupported' }
-    return run(input, await follow(next, profile))
+    if (!supports(next.capabilities, input)) return { reason: 'unsupported' }
+    return run(input, await follow(next, input.config.profile))
   }
 
   async function run(input: NativeStart, next: Awaited<ReturnType<typeof connect>>): Promise<NativeReply<true>> {

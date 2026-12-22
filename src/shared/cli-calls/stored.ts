@@ -189,15 +189,20 @@ export function readCliCallPaths(value: unknown): { paths: StoredPaths; invalid:
  * Eintrag mit einer Zeile mit Shell ändert: Es zeigt, dass die Abweichung nur für die Zeile ohne Shell gilt (Q42).
  */
 function compactProfiles(pathId: string, profiles: ProfileOverrides | undefined): ProfileOverrides | undefined {
-  const kept: Partial<Record<ProfileKey, CallValues>> = {}
-  for (const profile of PROFILE_IDS) {
-    const base = profiles?.[profile]
-    const shell = profiles?.[profileKey(profile, true)]
-    const marks = !!base && Object.keys(base).some((entry) => shellEntries(pathId, profile).includes(entry))
-    if (base && Object.keys(base).length) kept[profile] = base
-    if ((shell && Object.keys(shell).length) || marks) kept[profileKey(profile, true)] = shell ?? {}
-  }
-  return Object.keys(kept).length ? kept : undefined
+  if (!profiles) return undefined
+  const kept = PROFILE_IDS.flatMap((profile) => keptProfile(pathId, profile, profiles))
+  return kept.length ? Object.fromEntries(kept) : undefined
+}
+
+const filled = (values: CallValues | undefined): values is CallValues => !!values && Object.keys(values).length > 0
+
+/** Die Teile eines Profils, die bleiben: `<profil>` mit Werten, `<profil>+shell` mit Werten oder als Zeichen. */
+function keptProfile(pathId: string, profile: ProfileId, profiles: ProfileOverrides): [ProfileKey, CallValues][] {
+  const base = profiles[profile]
+  const shell = profiles[profileKey(profile, true)]
+  const kept: [ProfileKey, CallValues][] = filled(base) ? [[profile, base]] : []
+  const marks = filled(base) && Object.keys(base).some((entry) => shellEntries(pathId, profile).includes(entry))
+  return filled(shell) || marks ? [...kept, [profileKey(profile, true), shell ?? {}]] : kept
 }
 
 /** Ohne leere Teile; ein Weg ohne Abweichung ist keiner. */
