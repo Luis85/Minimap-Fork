@@ -3,25 +3,63 @@ schema_version: 3
 id: "pr-feature-entwicklungsmetriken-5c7ee9b"
 title: "Entwicklungsmetriken: Nachweis auf main festhalten"
 stage: "in-development"
-assignees:
-  - "Luis85"
-collaborators: []
 claim:
   status: "claimed"
   since: "2026-12-22T19:03:18.117Z"
+collaborators: []
 blocked_by: []
 arbeitsstand: null
 branch: "feature/entwicklungsmetriken-nachweis"
 base: "main"
 worktree: ".claude/worktrees/feature-entwicklungsmetriken"
 created_at: "2026-12-22T19:03:18.117Z"
-updated_at: "2026-12-22T19:03:18.117Z"
-github: null
+updated_at: "2026-12-22T19:10:57.014Z"
+github:
+  number: 328
+  url: "https://github.com/MichaelKayos/Minimap/pull/328"
+  node_id: "PR_kwDOWAAyNc8AAAABZK70-Q"
+  state: "open"
+  draft: true
+  author: "Luis85"
+  assignees:
+    - "Luis85"
+  labels:
+    - "claimed"
+    - "stage:in-development"
+  milestone: null
+  head_sha: "1cfd1526061e46f32f867651d9ff83e093b99eee"
+  head_repository: "MichaelKayos/Minimap"
+  cross_repository: false
+  maintainer_can_modify: false
+  mergeable: "mergeable"
+  merge_state: "unstable"
+  auto_merge: false
+  review_decision: null
+  review_requests: []
+  reviews: []
+  checks:
+    passing: 4
+    failing: 0
+    pending: 5
+    skipped: 23
+    failing_names: []
+  additions: 84
+  deletions: 17
+  changed_files: 3
+  commits: 1
+  comments: 0
+  closing_issues: []
+  created_at: "2026-12-22T19:03:26Z"
+  updated_at: "2026-12-22T19:03:29Z"
+  closed_at: null
+  merged_at: null
+  merged_by: null
+  synced_at: "2026-12-22T19:10:57.014Z"
 ---
 
 # Entwicklungsmetriken: Nachweis auf main festhalten
 
-`pr-feature-entwicklungsmetriken-5c7ee9b` · noch nicht auf GitHub · Stufe: in-development
+`pr-feature-entwicklungsmetriken-5c7ee9b` · [#328](https://github.com/MichaelKayos/Minimap/pull/328) · Stufe: in-development
 
 ## Worum es geht
 
@@ -51,5 +89,9 @@ Hält fest, dass die Erfassung der Entwicklungsmetriken (#326) auf `main` funkti
 ## Offen
 
 - Der erste Start nach Zeitplan am Montag, 28.12.2026, ist noch nicht gelaufen.
+
+🤖 Generated with [Claude Code](https://claude.com/claude-code)
+
+<!-- minimap-pr: pr-feature-entwicklungsmetriken-5c7ee9b -->
 
 ## Kommentare
