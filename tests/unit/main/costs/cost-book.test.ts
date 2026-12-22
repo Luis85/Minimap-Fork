@@ -80,8 +80,9 @@ describe('Kostenbuch: vergessen', () => {
 
   it('schreibt auch nach einem Lesen nichts, das währenddessen noch lief, und lässt andere Ordner in Ruhe', async () => {
     const { open, bookPath } = setup()
-    const reading = Promise.withResolvers<UsageState>()
-    const book = open({ read: () => reading.promise } as UsageTranscripts)
+    let finish = (_state: UsageState) => {}
+    const reading = new Promise<UsageState>((resolve) => (finish = resolve))
+    const book = open({ read: () => reading } as UsageTranscripts)
     const pending = book.refresh(ENVIRONMENT)
     book.noteLinks(ENVIRONMENT, { [ORIGIN]: { tickets: ['a/1'], features: [], epics: [] } })
     expect(existsSync(bookPath)).toBe(true)
@@ -90,7 +91,7 @@ describe('Kostenbuch: vergessen', () => {
     expect(readFileSync(bookPath, 'utf8')).toContain('a/2')
     book.forget(inside)
     rmSync(bookPath)
-    reading.resolve({ sessions: {} })
+    finish({ sessions: {} })
     await pending
     book.dispose()
     expect(existsSync(bookPath)).toBe(false)

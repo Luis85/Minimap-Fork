@@ -47,7 +47,7 @@ function setup(limits = { lookMs: 5_000, removeMs: 5_000 }) {
     moved: () => void calls.push('liste'),
     limits
   })
-  let changesOf = (_path: AbsolutePath) => target.work.changes()
+  let changesOf = (path: AbsolutePath) => target.work.changes(path)
   const answer = async (choices: Record<string, QuitSandboxChoice>) =>
     quitting.choosePlaces(
       Object.entries(choices).map(([id, choice]) => ({ id, choice })),
