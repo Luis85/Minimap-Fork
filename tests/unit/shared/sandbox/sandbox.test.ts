@@ -1,13 +1,17 @@
 import { afterEach, describe, expect, it } from 'vitest'
 import { useLanguage } from '@src/shared/i18n/current'
 import {
+  deletedFolderName,
+  deletedIdOf,
   SANDBOX_ID,
   sandboxFolderName,
   sandboxIdFrom,
   sandboxIdOf,
-  stagingFolderName
+  stagingFolderName,
+  stagingIdOf,
+  worktreesFolderName
 } from '@src/shared/sandbox/folder-name'
-import { parseSandboxMarker, SANDBOX_MARKER_PATH, sandboxMarkerText } from '@src/shared/sandbox/marker'
+import { parseSandboxMarker, SANDBOX_MARKER_PATH, sandboxMarkerText, withNotDeleted } from '@src/shared/sandbox/marker'
 import { sandboxFailureOf } from '@src/shared/sandbox/model'
 import { sandboxName } from '@src/shared/sandbox/name'
 
@@ -22,6 +26,17 @@ describe('Markierung einer Sandbox', () => {
   it('stört sich nicht an unbekannten Feldern und einer BOM', () => {
     const text = `\uFEFF${JSON.stringify({ version: 1, ...marker, notDeleted: 'changes' })}`
     expect(parseSandboxMarker(text)).toMatchObject(marker)
+  })
+
+  it('nimmt den Grund eines gescheiterten Löschens auf und lässt alles andere', () => {
+    const notDeleted = { reason: 'busy' as const, at: 1_800_000_000_001 }
+    const old = JSON.stringify({ version: 1, ...marker, fremd: { a: 1 } })
+    const text = withNotDeleted(`\uFEFF${old}`, notDeleted) ?? ''
+    expect(JSON.parse(text)).toEqual({ version: 1, ...marker, fremd: { a: 1 }, notDeleted })
+    expect(parseSandboxMarker(text)).toEqual({ version: 1, ...marker, notDeleted })
+    expect(parseSandboxMarker(old)?.notDeleted).toBeUndefined()
+    expect(withNotDeleted('{ kaputt', notDeleted)).toBeUndefined()
+    expect(withNotDeleted('{}', notDeleted)).toBeUndefined()
   })
 
   it.each([
@@ -47,6 +62,15 @@ describe('Namen im Sandbox-Ordner', () => {
       expect(id).toMatch(SANDBOX_ID)
       expect(sandboxIdOf(sandboxFolderName(id))).toBe(id)
     }
+  })
+
+  it('liest die Kennung aus den Resten des Anlegens und Löschens, nie aus dem Ordner der Worktrees', () => {
+    expect(stagingIdOf(stagingFolderName('abc234'))).toBe('abc234')
+    expect(deletedIdOf(deletedFolderName('abc234'))).toBe('abc234')
+    expect(deletedIdOf(worktreesFolderName(deletedFolderName('abc234')))).toBeUndefined()
+    expect(deletedIdOf(sandboxFolderName('abc234'))).toBeUndefined()
+    expect(stagingIdOf(deletedFolderName('abc234'))).toBeUndefined()
+    expect(worktreesFolderName(sandboxFolderName('abc234'))).toBe('sandbox-abc234.worktrees')
   })
 
   it('erkennt nur fertige Sandboxes', () => {

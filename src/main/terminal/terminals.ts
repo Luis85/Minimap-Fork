@@ -29,6 +29,7 @@ import { WindowPart, type ScopeOf } from '../page/connection-scope'
 import { attachAdmission, attachAttempt, type AttachSteps, type AttemptRun } from './attach-attempt'
 import { createScreenRequests } from './screen-requests'
 import { createOpenStarts } from './open-starts'
+import { folderWork } from './folder-work'
 import { accessPerformers } from './access-performers'
 import { createBackgroundLeases } from './background-leases'
 import {
@@ -238,6 +239,8 @@ export function createTerminals({
 
   /** Die offenen Starts mit den Ordnern aus `also` (worktree-management/11, `open-starts.ts`). */
   const openStarts = createOpenStarts()
+  /** Was Minimap in einem Ordner laufen hat und selbst startete (ADR 0045). */
+  const work = folderWork(() => state, runtimes, dispatchTerminal)
 
   /**
    * Ein Start einer neuen Session beginnt. Das Ergebnis beendet ihn; mit
@@ -264,6 +267,7 @@ export function createTerminals({
     })
     const end = (session?: StartedJob & { directCommand?: DirectCommand }): void => {
       openStarts.end(start)
+      if (session?.attachId) work.noteStarted(session.attachId)
       const keep = session && !owner.isClosed() && mayEnter(session.id)
       if (keep && session.directCommand) directCommands.set(session.id, owner.id, session.directCommand)
       dispatch({ type: 'start-done', start, ...(keep && { session }) })
@@ -537,6 +541,7 @@ export function createTerminals({
     },
     shellsOf: keptShells,
     ...shellAccess(() => state.terminals.shells, runtimes),
+    ...work,
     /** Die offenen Terminals mit den Prozessen darunter, für den Systemmonitor (systemmonitor/02). */
     processTrees: () => terminalTreesOf(state.terminals, runtimes),
     /** Wohin „Zeigen“ im Systemmonitor für dieses Terminal führt. */

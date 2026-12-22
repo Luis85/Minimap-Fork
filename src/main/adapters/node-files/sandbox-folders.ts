@@ -1,28 +1,12 @@
 /** Port `SandboxFolders` mit `node:fs` (ADR 0045). */
-import { lstat, mkdir, realpath, rename, rm } from 'node:fs/promises'
+import { lstat, mkdir, readdir, realpath, rename, rm } from 'node:fs/promises'
 import { join } from 'node:path'
 import { absolutePath, type AbsolutePath } from '../../../shared/brands'
 import type { SandboxFolders } from '../../ports/sandbox-folders'
+import { discardFolder, HELD, HELD_PAUSE_MS, pause, refused } from './discard-folder'
 import { codeOf } from './write'
 
-const REASONS: Partial<Record<string, 'exists' | 'denied' | 'no-space'>> = {
-  EEXIST: 'exists',
-  ENOTEMPTY: 'exists',
-  EACCES: 'denied',
-  EPERM: 'denied',
-  EROFS: 'denied',
-  ENOSPC: 'no-space',
-  EDQUOT: 'no-space'
-}
-
-const refused = (error: unknown) => ({ reason: REASONS[codeOf(error) ?? ''] ?? ('failed' as const) })
-
-/** So meldet Windows einen Ordner, den etwa ein Virenscanner noch offen hält. */
-const HELD = new Set(['EBUSY', 'EPERM', 'EACCES'])
 const MOVE_TRIES = 10
-const MOVE_PAUSE_MS = 100
-
-const pause = (ms: number) => new Promise<void>((done) => setTimeout(done, ms))
 
 /** `rename` und die Pause als Schritte, damit ein Test einen gehaltenen Ordner nachstellen kann. */
 export function sandboxFolders(
@@ -51,7 +35,18 @@ export function sandboxFolders(
     ensure: (folder) => made(folder, true),
     create: (parent, name) => made(join(parent, name), false),
     has: (parent, name) => has(join(parent, name)),
-    async move(folder, parent, name) {
+    async kind(parent, name) {
+      try {
+        const found = await lstat(join(parent, name))
+        if (found.isSymbolicLink()) return 'link'
+        return found.isDirectory() ? 'folder' : 'other'
+      } catch (error) {
+        return codeOf(error) === 'ENOENT' ? 'missing' : refused(error)
+      }
+    },
+    names: (folder) => readdir(folder).catch((error: unknown) => (codeOf(error) === 'ENOENT' ? [] : refused(error))),
+    discard: (folder, options) => discardFolder(folder, options),
+    async move(folder, parent, name, signal) {
       const target = join(parent, name)
       for (let attempt = 1; ; attempt++) {
         // Unter macOS und Linux ersetzt `rename` einen leeren Ordner; darum vor jedem Versuch nachsehen.
@@ -60,14 +55,14 @@ export function sandboxFolders(
           await move(folder, target)
           return { path: absolutePath(target) }
         } catch (error) {
-          if (attempt >= MOVE_TRIES || !HELD.has(codeOf(error) ?? '')) return refused(error)
-          await wait(MOVE_PAUSE_MS)
+          if (signal?.aborted || attempt >= MOVE_TRIES || !HELD.has(codeOf(error) ?? '')) return refused(error)
+          await wait(HELD_PAUSE_MS)
         }
       }
     },
     async remove(folder) {
       try {
-        await rm(folder, { recursive: true, force: true, maxRetries: 5, retryDelay: MOVE_PAUSE_MS })
+        await rm(folder, { recursive: true, force: true, maxRetries: 5, retryDelay: HELD_PAUSE_MS })
         return 'removed'
       } catch (error) {
         return refused(error)
