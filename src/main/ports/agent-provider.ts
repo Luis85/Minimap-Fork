@@ -80,7 +80,8 @@ export interface AgentSessions {
     cwd: string,
     env?: SessionEnv
   ): Promise<SessionResult<Backgrounded & { copy: boolean }>>
-  attach(attachId: AttachId): SessionResult<TerminalCommand>
+  /** `cwd`: der Ordner, in dem die PTY anhängt; Umgebung für Vorlagenvariablen in den Zusätzen (cli-aufrufe/35, Q26). */
+  attach(attachId: AttachId, cwd?: string): SessionResult<TerminalCommand>
   stop(attachId: AttachId): Promise<SessionResult<ShellResult>>
   remove(attachId: AttachId): Promise<SessionResult<ShellResult>>
   listSessions(): Promise<SessionResult<LocatedSession[]>>

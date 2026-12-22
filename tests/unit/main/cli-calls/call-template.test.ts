@@ -134,3 +134,13 @@ describe('Anbieter, die selbst zusammensetzen (Q26)', () => {
     expect(started.env).toMatchObject({ ORT: cwd })
   })
 })
+
+describe('Anhängen (Q26)', () => {
+  it('claude attach nimmt die Umgebung aus dem Ordner der PTY; ein Argument nur aus {{branch}} fällt weg', async () => {
+    const { attachCommand } = await import('@src/main/adapters/claude-cli')
+    const { cli, plans } = capturing()
+    const overrides = () => ({ extra: ['ANFANG', '{{umgebung}}', '{{branch}}', 'ENDE'] })
+    attachCommand(createCliCalls(cli, overrides), '0b2bcfa8' as never, cwd)
+    expect(between(plans.at(-1)!.args)).toEqual([cwd])
+  })
+})
