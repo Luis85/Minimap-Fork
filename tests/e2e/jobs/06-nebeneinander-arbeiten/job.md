@@ -192,8 +192,8 @@ Datei: `ansichten-speichern.e2e.mjs`
 5. „Als Ansicht speichern …“, „Review breit“ → die Statusleiste nennt „Review breit“.
 6. „Als Ansicht speichern …“, „Review kompakt“ → die Statusleiste nennt „Review kompakt“.
 7. „Datei wählen“ im dritten Feld, `zweite-notiz.md`; Teiler zwei Schritte nach links → das erste Feld ist schmaler.
-8. „Review breit“ wählen → das dritte Feld ist leer, das zweite aktiv, die Felder wie vorher.
-9. „Review kompakt“ wählen → das dritte Feld zeigt `zweite-notiz.md` und ist aktiv, die Felder wie in Schritt 7.
+8. „Review breit“ wählen → sein Tab öffnet, wie gespeichert: `notiz.txt` im ersten Feld, die Shell im zweiten und aktiv, das dritte leer, die Felder wie vorher.
+9. „Review kompakt“ wählen → das dritte Feld zeigt `zweite-notiz.md` und ist aktiv, die Felder wie in Schritt 7; Datei und Shell sind nach „Review breit“ umgezogen, ihre beiden Felder hier leer (ein Zuhause über alle Tabs, app-rahmen/94).
 10. Shells im Hauptprozess → dieselbe eine wie in Schritt 4.
 
 ### Journey: Eine Ansicht übersteht den Neustart, ihr Terminal steht als Lücke da

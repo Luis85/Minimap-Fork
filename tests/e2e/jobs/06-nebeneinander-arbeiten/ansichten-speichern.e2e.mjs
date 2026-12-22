@@ -147,17 +147,20 @@ nordlicht(({ openProject, restartAndOpenProject, startPage }) => {
         compact = await boxes()
       })
 
-      await test.step(`${wideView} wählen`, async () => {
+      await test.step(`${wideView} wählen → wie gespeichert`, async () => {
         await chooseLayout(wideView)
+        await expect(byRole('heading', note, field(0))).toBeVisible()
         await expect(byRole('heading', 'Leeres Feld', field(2))).toBeVisible()
         await expect(shellPane(activeField())).toBeVisible()
         expect(await boxes()).toEqual(roomy)
       })
 
-      await test.step(`${compactView} wählen`, async () => {
+      await test.step(`${compactView} wählen → Datei und Shell sind umgezogen, ihre Felder hier leer`, async () => {
         await chooseLayout(compactView)
         await expect(byRole('heading', second, activeField())).toBeVisible()
         expect(await boxes()).toEqual(compact)
+        await expect(byRole('heading', 'Leeres Feld', field(0))).toBeVisible()
+        await expect(byRole('heading', 'Leeres Feld', field(1))).toBeVisible()
       })
 
       await test.step('Shells im Hauptprozess: dieselbe eine', async () => {
