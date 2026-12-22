@@ -30,3 +30,7 @@
 Clickdummy: [prototype/umgebung](../prototype/umgebung/README.md) (`npm run clickdummy -- native-agent-sessions/umgebung`), vom Nutzer am 2026-12-19 angenommen.
 
 2026-12-19: Übergabe an den Autopilot.
+
+Entscheidung im Lauf, 2026-12-22: Die Zeile Ordner (und die Worktree-Zeilen) zeigt den Ordner im eigenen Dateibaum von Minimap (`useExplorerStore().showEntry`), nicht im Dateimanager des Systems. Ordner außerhalb der Umgebung sind nicht wählbar.
+
+Entscheidung im Lauf, 2026-12-22: **Hinzufügen** öffnet eine neue `AGENTS.md` im Ordner der Session im normalen Editor, als leere Datei, die es noch nicht gibt (`useEditingStore().startNewFile`, `createEditModel().startNew`). Geschrieben wird erst beim Speichern, mit `expectedHash: null`: Entsteht die Datei inzwischen, überschreibt das Speichern sie nicht still, sondern meldet die Änderung von außen wie jeder Editor.
