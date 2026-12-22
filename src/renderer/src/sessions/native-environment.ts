@@ -6,6 +6,9 @@
 import type { ChangeFile, NativeChangeSet } from '../../../shared/sessions/native-changes'
 import type { WorktreeView } from '../../../shared/git/worktrees'
 import { cwdMatches, entryInside, type PathPlatform } from '../../../shared/path-containment'
+import { splitPath } from '../git-bar/file-rows'
+import { folderName } from '../terminal/shell-facts'
+import { changeCount } from './native-changes'
 
 /** Die Listen wachsen nicht mit den Einträgen: vier, der Rest hinter „n weitere anzeigen“. */
 const LIST_LIMIT = 4
@@ -22,7 +25,12 @@ export function folderParts(path: string): { name: string; parent: string } {
   const cut = Math.max(trimmed.lastIndexOf('/'), trimmed.lastIndexOf('\\'))
   if (cut < 0) return { name: trimmed, parent: '' }
   const parent = trimmed.slice(0, cut)
-  return { name: trimmed.slice(cut + 1) || trimmed, parent: parent || trimmed.slice(0, 1) }
+  return { name: folderName(trimmed) || trimmed, parent: parent || trimmed.slice(0, 1) }
+}
+
+/** Ein Eintrag unter einem Ordner der Umgebung; die Umgebung selbst ist `''`. */
+export function joinEntry(base: string, entry: string): string {
+  return base ? base + '/' + entry : entry
 }
 
 interface OtherTree {
@@ -75,9 +83,9 @@ export function otherTrees(
   const own = ownTree(session.folder, trees, { path: root, branch: session.rootBranch }, platform)
   const rows = trees
     .filter((tree) => tree !== own?.tree)
-    .map((tree) => ({ path: tree.path, name: folderParts(tree.path).name, branch: tree.branch }))
+    .map((tree) => ({ path: tree.path, name: folderName(tree.path), branch: tree.branch }))
   if (!root || !trees.length || own?.main) return rows
-  return [{ path: root, name: folderParts(root).name, branch: session.rootBranch }, ...rows]
+  return [{ path: root, name: folderName(root), branch: session.rootBranch }, ...rows]
 }
 
 /**
@@ -91,17 +99,6 @@ export function sessionBranch(
   platform: PathPlatform
 ): string | undefined {
   return (folder === undefined ? undefined : ownTree(folder, trees, root, platform)?.tree.branch) ?? undefined
-}
-
-/** Die +/−-Zeilen einer Datei, aus ihren Abschnitten gezählt. */
-export function lineCounts(file: Pick<ChangeFile, 'hunks'>): { added: number; removed: number } {
-  let added = 0
-  let removed = 0
-  for (const hunk of file.hunks) {
-    added += hunk.added.length
-    removed += hunk.removed.length
-  }
-  return { added, removed }
 }
 
 export interface ProducedFile {
@@ -128,15 +125,15 @@ export function producedFiles(
   const folder = root === undefined ? undefined : entryInside(root, set.cwd, platform)
   return set.files
     .map((file) => {
-      const cut = file.entry.lastIndexOf('/')
-      const inside = folder === undefined ? undefined : folder ? folder + '/' + file.entry : file.entry
+      const { added, removed } = changeCount([file])
+      const inside = folder === undefined ? undefined : joinEntry(folder, file.entry)
       return {
         entry: file.entry,
         open: file.state === 'deleted' || file.state === 'unavailable' ? undefined : inside,
-        name: file.entry.slice(cut + 1),
-        folder: cut < 0 ? '' : file.entry.slice(0, cut),
+        ...splitPath(file.entry),
         state: file.state,
-        ...lineCounts(file)
+        added,
+        removed
       }
     })
     .sort((a, b) => order[a.state] - order[b.state])

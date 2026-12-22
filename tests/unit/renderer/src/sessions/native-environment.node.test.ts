@@ -5,7 +5,6 @@ import type { WorktreeView } from '@src/shared/git/worktrees'
 import {
   folderParts,
   limited,
-  lineCounts,
   otherTrees,
   producedFiles,
   sessionBranch
@@ -113,15 +112,21 @@ describe('producedFiles (Dateien der Session)', () => {
     }))
   })
 
-  it('zählt Zeilen aus den Abschnitten', () => {
-    expect(
-      lineCounts({
-        hunks: [
-          { start: 1, removed: ['a'], added: ['b', 'c'] },
-          { start: 9, removed: ['d', 'e'], added: [] }
-        ]
-      })
-    ).toEqual({ added: 2, removed: 3 })
+  it('zählt Zeilen aus allen Abschnitten', () => {
+    const file = set.files[1]!
+    const two = {
+      ...set,
+      files: [
+        {
+          ...file,
+          hunks: [
+            { start: 1, removed: ['a'], added: ['b', 'c'] },
+            { start: 9, removed: ['d', 'e'], added: [] }
+          ]
+        }
+      ]
+    }
+    expect(producedFiles(two, '/p/Minimap', 'posix')[0]).toMatchObject({ added: 2, removed: 3 })
   })
 
   it('ordnet neue, geänderte, gelöschte, nicht verfügbare; gelöschte und nicht verfügbare öffnen nicht', () => {
