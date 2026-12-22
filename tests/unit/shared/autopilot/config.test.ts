@@ -69,13 +69,13 @@ describe('Gespeicherte Konfiguration lesen (Q4)', () => {
   })
 
   it('liest das alte Wort als Profil (cli-aufrufe Q45); ein gespeichertes Profil geht vor', () => {
-    expect(readAutopilotConfig({ profile: 'read-only' })).toEqual({ ...DEFAULT_AUTOPILOT, profile: 'read-only' })
+    expect(readAutopilotConfig({ permissionMode: 'plan' })).toEqual({ ...DEFAULT_AUTOPILOT, profile: 'read-only' })
     expect(readAutopilotConfig({ permissionMode: 'manual' }).profile).toBe('approval')
     expect(readAutopilotConfig({ permissionMode: 'auto' }).profile).toBe('workspace')
     expect(readAutopilotConfig({ permissionMode: 'acceptEdits' }).profile).toBe('workspace')
     expect(readAutopilotConfig({ permissionMode: 'dontAsk' }).profile).toBe('read-only')
-    expect(readAutopilotConfig({ profile: 'read-only', profile: 'approval' }).profile).toBe('approval')
-    expect(readAutopilotConfig({ profile: 'read-only' })).not.toHaveProperty('permissionMode')
+    expect(readAutopilotConfig({ permissionMode: 'plan', profile: 'approval' }).profile).toBe('approval')
+    expect(readAutopilotConfig({ permissionMode: 'plan' })).not.toHaveProperty('permissionMode')
   })
 
   it('erlaubt 1 bis 4 Sessions zugleich (Q8)', () => {
