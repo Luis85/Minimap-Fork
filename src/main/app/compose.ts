@@ -50,6 +50,7 @@ import { createGuests } from './guest-parts'
 import { createConnectionScopes } from '../page/connection-scope'
 import { createEvents } from '../page/event-sink'
 import { createImageResources } from '../page/image-resources'
+import { sandboxParts } from './sandbox-parts'
 import { schemeParts } from './scheme-parts'
 import { hostOf } from './extension-host-parts'
 import { environmentEventSources } from './event-sources'
@@ -193,12 +194,14 @@ function build(parts: AppParts, shell: AppShell<AppIpcEvent>, failure: StartFail
   const registry = windows.registry
   const images = createImageResources({ files, registry, scopeOf, rootsOf: (path) => git.worktrees.rootsOf(path) })
   const broadcast = broadcaster(() => registry.pages())
+  const sandboxes = sandboxParts(parts, { appFiles, policy, log })
   const opener = createEnvironmentOpener({
     recents: profile.recents.environments,
     dialog,
     registry,
     windows: { show: windows.showEnvironmentWindow, showRecent: windows.updateStartWindow },
-    mayCloseShells
+    mayCloseShells,
+    sandboxOf: sandboxes.markerOf
   })
   const diagnostics = parts.diagnostics(appFiles, log)
   // Vor `ready`; die Berichte bleiben auf dem Rechner (reliability/11).
@@ -317,6 +320,7 @@ function build(parts: AppParts, shell: AppShell<AppIpcEvent>, failure: StartFail
       system,
       appFiles,
       opener,
+      sandboxes,
       language,
       claudeReady,
       settings

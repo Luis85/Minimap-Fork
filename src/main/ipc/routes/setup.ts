@@ -3,13 +3,11 @@ import type { AbsolutePath } from '../../../shared/brands'
 import { setup } from '../../../shared/contract/setup'
 import type { Language } from '../../../shared/i18n'
 import type { Serially } from '../../../shared/util/serially'
-import { processLanguage } from '../../../shared/i18n/current'
 import type { SetupStatus, SetupResult } from '../../../shared/setup/model'
-import { USER_SETUP_TEMPLATES_FOLDER } from '../../../shared/setup/templates'
 import type { AppFiles } from '../../host'
 import type { Settings } from '../../settings'
 import type { Logger } from '../../ports/logger'
-import { sessionTemplateSeeder, planSetup, runSetup, setupState, type SetupContext } from '../../setup'
+import { setupContext, planSetup, runSetup, setupState, type SetupContext } from '../../setup'
 import { standardSkillFolders } from '../../workflows'
 import type { WindowRegistry } from '../../ports/window-registry'
 import { publish } from '../../page/publish'
@@ -49,13 +47,10 @@ function addFolder({ settings }: Pick<SetupParts, 'settings'>, key: FolderKey, e
  */
 const context = (
   { files, appFiles, skillWrites }: SetupParts,
-  language: Language = processLanguage(),
+  language?: Language,
   ticketsSkill = false
 ): SetupContext => ({
-  userTemplatePath: (name) => appFiles.file(USER_SETUP_TEMPLATES_FOLDER, name),
-  appVersion: appFiles.info().version,
-  language,
-  sessionTemplates: sessionTemplateSeeder(files, language),
+  ...setupContext(files, appFiles, language),
   ticketsSkill,
   standardSkills: standardSkillFolders(files, skillWrites)
 })

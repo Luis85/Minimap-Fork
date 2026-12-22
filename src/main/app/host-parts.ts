@@ -12,7 +12,6 @@ import { createImportStore } from '../adapters/sqlite/import-store'
 import { importGit } from '../adapters/git-cli/import-git'
 import { autopilotLocks } from '../adapters/app-data/autopilot-locks'
 import { join } from 'node:path'
-import { mkdirSync, readdirSync } from 'node:fs'
 import { app, MessageChannelMain, safeStorage } from 'electron'
 import { workflowHttp } from '../adapters/node-https/workflow-http'
 import { electronWorkflowCipher } from '../adapters/electron/workflow-cipher'
@@ -73,9 +72,11 @@ import type { GitHubClient } from '../ports/github-client'
 import { createPersonalGit } from '../adapters/git-cli/personal'
 import { createPullRequestGit } from '../adapters/git-cli/pr-git'
 import { gitCliOn } from '../adapters/git-cli/git-cli'
+import { sandboxGit } from '../adapters/git-cli/sandbox'
 import { nativeIndex } from '../adapters/git-cli/native-index'
 import { nodeGitFiles } from '../adapters/node-files/git-files'
 import { environmentFiles } from '../adapters/node-files/text-files'
+import { sandboxFolders } from '../adapters/node-files/sandbox-folders'
 import { nodeMarkdownSource } from '../adapters/node-files/markdown-source'
 import { createImportPlanner } from '../adapters/import-planner'
 import {
@@ -114,6 +115,7 @@ import type { HostPlatform, PlatformId } from '../ports/host-platform'
 import { createWindows } from '../windows'
 import { ollamaMcpServers, ollamaSettings } from '../settings'
 import type { AppParts } from './app-parts'
+import { claimCache } from './autopilot-cache'
 import { costParts } from './cost-parts'
 import { envValue, readEnv } from '../../shared/env-catalog'
 import { SAFE_MODE_SWITCH } from '../../shared/extension-api/host-process'
@@ -159,6 +161,7 @@ export function hostParts(host: HostPlatform = systemPlatform): AppParts {
     appTray: trayOn(platform.id),
     gitFiles: nodeGitFiles,
     gitCli: gitCliOn(platform),
+    sandbox: { folders: sandboxFolders(), git: sandboxGit(platform) },
     setupShell: setupShellOn(platform),
     pty: ptyOn(platform.id, processList),
     profile: (file, log, paths) => jsonProfile(createAppData(file, log), log, paths),
@@ -461,20 +464,3 @@ export function prepareAutopilotProcess() {
 
 /** Die Hülle der App von Electron (architecture/64). */
 export const hostShell: AppShell<AppIpcEvent> = electronAppShell
-
-/** Je gleichzeitig laufendem Prozess ein wiederverwendbarer Cache. Die
- * Sperre fällt auch bei einem Absturz mit dem Prozess weg. */
-function claimCache() {
-  const base = join(app.getPath('userData'), 'autopilot-cache')
-  const locks = autopilotLocks(join(base, 'locks'))
-  mkdirSync(base, { recursive: true })
-  const last = readdirSync(base).length
-  for (let index = 0; index <= last; index++) {
-    const path = join(base, String(index))
-    mkdirSync(path, { recursive: true })
-    if (!locks.acquire(path)) continue
-    app.setPath('sessionData', path)
-    app.once('quit', locks.dispose)
-    return
-  }
-}

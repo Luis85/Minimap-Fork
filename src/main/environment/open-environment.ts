@@ -6,6 +6,7 @@ import { constants } from 'node:fs'
 import { access, realpath, stat } from 'node:fs/promises'
 import type { RecentEnvironment } from '../../shared/environment'
 import { absolutePath, type AbsolutePath, type ConnectionId } from '../../shared/brands'
+import type { SandboxFacts } from '../../shared/sandbox/model'
 import type { RecentEnvironments, StoredEntry } from '../ports/recents'
 import { detailOf, showNotice } from '../page/window-notice'
 import type { DialogHost } from '../ports/host-dialog'
@@ -53,6 +54,8 @@ interface EnvironmentOpenerParts {
   windows: EnvironmentWindows
   /** Fragt vor dem Wechsel nach laufenden Shells und Aufträgen, ohne sie schon zu beenden. */
   mayCloseShells(page: WindowConnection): Promise<ClosePermission | false>
+  /** Was über den Ordner als Sandbox-Projekt gilt; `undefined` für jeden anderen (`sandbox/sandboxes.ts`). */
+  sandboxOf?(path: AbsolutePath): Promise<SandboxFacts | undefined>
 }
 
 /**
@@ -64,7 +67,8 @@ export function createEnvironmentOpener({
   dialog,
   registry,
   windows,
-  mayCloseShells
+  mayCloseShells,
+  sandboxOf
 }: EnvironmentOpenerParts) {
   /** Die Pfade, deren Ordner beim letzten Prüfen fehlte. Die Liste entsteht ohne Warten, „fehlt“ kommt nach. */
   const missing = new Set<string>()
@@ -189,17 +193,18 @@ export function createEnvironmentOpener({
       showError(origin, messages().dialogs.environment.cannotOpen, error)
       return
     }
+    const sandbox = await sandboxOf?.(resolved)
     const closesOrigin = !keepOrigin && origin !== null
     const permission = closesOrigin ? await mayLeave(origin, resolved) : true
     if (!permission) return
     // Ab hier ohne `await`: Zwei schnelle Klicks ergeben nur ein Fenster.
-    const { page, opened } = windows.show(toEnvironment(resolved))
+    const { page, opened } = windows.show(toEnvironment(resolved, sandbox))
     // Der Ordner des eigenen Fensters: Es bleibt, wie es ist.
     if (page.id === origin?.id) return
     let notSaved: { error: unknown } | undefined
     if (opened) {
       try {
-        const saved = recents.remember(resolved, Date.now())
+        const saved = recents.remember(resolved, Date.now(), sandbox)
         if ('reason' in saved) notSaved = { error: saved.reason }
         missing.delete(resolved)
         windows.showRecent(recentEnvironments())

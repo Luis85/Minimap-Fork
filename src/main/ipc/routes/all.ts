@@ -75,6 +75,7 @@ import { routeSettings } from './settings'
 import { routeMcpEndpoint } from './mcp-endpoint'
 import { routeEnvironmentFile } from './environment-file'
 import { routeMcpProject } from './mcp-project'
+import { routeSandbox } from './sandbox'
 import { routeSetup } from './setup'
 import { routeBrowser } from './browser'
 import { routeShell } from './shell'
@@ -190,6 +191,8 @@ export interface RouteDependencies extends ImportSources, ProfileRoutes {
   ollama?: import('../../ports/ollama-api').OllamaProbe | undefined
   list: Sessions
   opener: EnvironmentOpener
+  /** Sandbox-Projekte (ADR 0045). */
+  sandboxes: import('../../sandbox').Sandboxes
   language: AppLanguage
   claudeReady: ClaudeReady
   /** Die Einstellungen der App (app-rahmen/50). */
@@ -430,6 +433,7 @@ export function routeAll(
         pathPlatform: pathPlatformFor(platform.id),
         log
       }),
+      routeSandbox(router, parts.sandboxes, parts.opener),
       routeSetup(router, {
         files,
         settings: parts.settings,

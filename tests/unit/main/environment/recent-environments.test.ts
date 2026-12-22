@@ -173,3 +173,35 @@ describe('markMissing (U19)', () => {
     ])
   })
 })
+
+describe('Sandbox-Projekte in der Liste (ADR 0045)', () => {
+  const sandbox = { createdAt: new Date(2026, 11, 22, 14, 5).getTime() }
+  const path = absolutePath('/sandboxes/sandbox-abc234')
+
+  it('nennt sie nach Datum und Uhrzeit, behält das beim nächsten Öffnen und beim Zurückholen', () => {
+    const recents = jsonRecents(data).environments
+    recents.remember(path, 1, sandbox)
+    recents.remember('/projekt', 2)
+    const names = () => listRecentEnvironments(recents).map(({ name }) => name)
+    expect(names()).toEqual(['projekt', 'Sandbox · 22.12.2026 14:05'])
+    recents.remember(path, 3)
+    expect(names()).toEqual(['Sandbox · 22.12.2026 14:05', 'projekt'])
+    const removed = recents.forget(path)
+    if (!('value' in removed) || !removed.value) throw new Error('nicht entfernt')
+    expect(names()).toEqual(['projekt'])
+    recents.restore(removed.value)
+    expect(names()).toEqual(['Sandbox · 22.12.2026 14:05', 'projekt'])
+    // An einem gewöhnlichen Ordner steht nichts davon.
+    expect(JSON.parse(readFileSync(file, 'utf8')).entries).toEqual([
+      { path: '/projekt', openedAt: 2 },
+      { path, openedAt: 3, sandbox }
+    ])
+  })
+
+  it('behält einen Eintrag mit unbrauchbaren Angaben als gewöhnlichen Ordner', () => {
+    writeFileSync(file, JSON.stringify([{ path, openedAt: 1, sandbox: { createdAt: 'gestern' } }]))
+    expect(listRecentEnvironments(jsonRecents(data).environments)).toEqual([
+      { path, name: 'sandbox-abc234', openedAt: 1 }
+    ])
+  })
+})
