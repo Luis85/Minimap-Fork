@@ -2,6 +2,7 @@ import { afterEach, it, expect, vi } from 'vitest'
 import { flushPromises } from '@vue/test-utils'
 import { parse } from 'valibot'
 import { mountWithApp } from '@tests/unit/mount'
+import type { FakeApiOverrides } from '@tests/unit/fake-api'
 import { nativeSnapshot } from '@src/shared/sessions/native-session'
 import { nativeChangesResult } from '@src/shared/sessions/native-changes'
 import { useSettingsStore } from '@src/renderer/src/stores/settings'
@@ -27,7 +28,7 @@ afterEach(async () => {
   await vi.dynamicImportSettled()
   for (const m of mounted.splice(0)) m.unmount()
 })
-function desk(api?: Parameters<typeof mountWithApp>[1]['api']) {
+function desk(api: FakeApiOverrides = {}) {
   const draft = newDraft()
   draft.text = 'Behalten'
   const props = { draft, snapshot, cwd: '/local', title: 'Chat', capabilities: undefined, disabled: false }

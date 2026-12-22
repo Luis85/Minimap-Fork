@@ -117,7 +117,7 @@ it('Anweisungen: CLAUDE.md, wenn AGENTS.md fehlt, im Ordner der Session', async 
   mounted.push(wrapper)
   expect(existingFiles).toHaveBeenLastCalledWith(['.wt/a/AGENTS.md', '.wt/a/CLAUDE.md'])
   expect(rows('instructions')[0]!.text()).toBe('AnweisungenCLAUDE.md')
-  const show = vi.spyOn(useViewStore(), 'showFile').mockResolvedValue(true)
+  const show = vi.spyOn(useViewStore(), 'showFile').mockResolvedValue()
   await rows('instructions')[0]!.trigger('click')
   await flushPromises()
   expect(show).toHaveBeenCalledWith('.wt/a/CLAUDE.md', undefined)
@@ -126,7 +126,7 @@ it('Anweisungen: CLAUDE.md, wenn AGENTS.md fehlt, im Ordner der Session', async 
 it('Hinzufügen öffnet eine neue AGENTS.md, ohne etwas zu schreiben', async () => {
   const { wrapper, api } = await setup({ cwd: root + '/.wt/a' })
   mounted.push(wrapper)
-  const show = vi.spyOn(useViewStore(), 'showFile').mockResolvedValue(true)
+  const show = vi.spyOn(useViewStore(), 'showFile').mockResolvedValue()
   await wrapper.get('.add').trigger('click')
   await flushPromises()
   expect(useEditingStore().isNewFile('.wt/a/AGENTS.md')).toBe(true)
@@ -178,7 +178,7 @@ it('Dateien: aus dem Umfang „Session“, mit Statuswort und Zeilen; gelöschte
     'alt.ts · srcGelöscht+0 −2'
   ])
   expect(files[2]!.attributes('disabled')).toBeDefined()
-  const show = vi.spyOn(useViewStore(), 'showFile').mockResolvedValue(true)
+  const show = vi.spyOn(useViewStore(), 'showFile').mockResolvedValue()
   await files[0]!.trigger('click')
   await flushPromises()
   expect(show).toHaveBeenCalledWith('src/neu.ts', undefined)
