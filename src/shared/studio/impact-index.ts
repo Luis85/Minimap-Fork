@@ -1,5 +1,5 @@
 /** Eine Sicht auf die aktuelle Projektfassung. Keine Texte oder Eingaben fremder Objekte im Index. */
-export type ImpactRole = 'uses' | 'checks' | 'documents'
+type ImpactRole = 'uses' | 'checks' | 'documents'
 export interface ImpactNode {
   id: string
   role: ImpactRole

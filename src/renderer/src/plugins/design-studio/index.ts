@@ -24,7 +24,18 @@ export const designStudioRenderer = defineRendererPlugin(designStudioPlugin, {
   ribbonCount: { studio: studioRibbonCount },
   followers: studioFollowers,
   studioFrame: {
-    sidebar: () => useStudioSidebarStore(),
+    sidebar() {
+      const store = useStudioSidebarStore()
+      return {
+        get state() {
+          return store.state
+        },
+        get switches() {
+          return store.switches
+        },
+        stop: () => store.stop()
+      }
+    },
     draft() {
       const notes = useStudioNotesStore()
       return notes.inSidebar ? notes.draft?.text : undefined
