@@ -1,6 +1,6 @@
 /**
- * Reine Logik des Blocks „Profile“ im Teil „Aufruf“ (cli-aufrufe/31, aus dem Clickdummy 30): Zeilen je Eintrag mit dem
- * Zwilling der Unterwahl `shell`, Bedienelement, Modi zur Wahl aus der Abbildung (Q41), Text eines Werts, Zustand als
+ * Reine Logik des Blocks „Profile“ im Teil „Aufruf“ (cli-aufrufe/31, aus dem Clickdummy 30): Zeilen je Eintrag, die
+ * Zeile mit Shell fest als Zwilling oder einstellbar für sich (Q42), Bedienelement, Modi zur Wahl aus der Abbildung (Q41), Text eines Werts, Zustand als
  * Wort je Zeile und Profil, feste Profile zugeklappt.
  */
 import { describe, expect, it } from 'vitest'
@@ -20,17 +20,22 @@ const profileOf = (path: string, id: string, overrides = {}) =>
   previewProfiles(path, overrides).find((item) => item.profile === id)!
 
 describe('Zeilen je Eintrag', () => {
-  it('stellt die Zeile mit Shell als Zwilling unter die ohne, in der Folge der Abbildung', () => {
+  it('stellt die einstellbare Zeile mit Shell als eigene Zeile unter die ohne, in der Folge der Abbildung (Q42)', () => {
     const lines = entryLines(profileOf('claude.chat', 'approval'))
-    expect(lines.map((line) => line.row.entry)).toEqual([
-      'tools',
-      'disallowed-tools',
-      'permission-mode',
-      'permissions-ask',
-      'permissions-deny'
+    expect(lines.map((line) => [line.row.entry, line.row.shell])).toEqual([
+      ['tools', false],
+      ['tools', true],
+      ['disallowed-tools', false],
+      ['disallowed-tools', true],
+      ['permission-mode', false],
+      ['permissions-ask', false],
+      ['permissions-ask', true],
+      ['permissions-deny', false],
+      ['permissions-deny', true]
     ])
-    expect(lines[0]!.shell?.value).toEqual({ value: 'Read,Glob,Grep,AskUserQuestion,Edit,Write,Bash' })
-    expect(lines.find((line) => line.row.entry === 'permission-mode')!.shell).toBeUndefined()
+    expect(lines[1]!.row.value).toEqual({ value: 'Read,Glob,Grep,AskUserQuestion,Edit,Write,Bash' })
+    expect(lines[1]!.twin?.entry).toBe('tools')
+    expect(lines.every((line) => line.shell === undefined)).toBe(true)
   })
 
   it('stellt bei Codex die Freigaben mit Shell als Zwilling dazu', () => {
@@ -54,6 +59,14 @@ describe('Bedienelement', () => {
     })
     expect(editors('claude.turn', 'full')).toEqual({ 'permission-mode': 'mode', permissions: 'rules' })
     expect(editors('antigravity.terminal', 'workspace')).toEqual({ mode: 'mode' })
+  })
+
+  it('die Zeile mit Shell ohne Vorgabe nimmt die Form ihres Zwillings: Feld statt Schalter (Q42)', () => {
+    const line = entryLines(profileOf('claude.chat', 'approval')).find(
+      ({ row }) => row.entry === 'disallowed-tools' && row.shell
+    )!
+    expect(line.row.default).toBe('absent')
+    expect(profileEditor(line.row, line.twin)).toBe('text')
   })
 })
 
@@ -96,7 +109,12 @@ describe('Werte und Zustände', () => {
   })
 
   it('zählt je Profil die geänderten Einträge, ein Zwilling zählt nicht doppelt', () => {
-    const overrides = { profiles: { approval: { tools: { value: 'Read' }, 'permissions-ask': { value: '[]' } } } }
+    const overrides = {
+      profiles: {
+        approval: { tools: { value: 'Read' }, 'permissions-ask': { value: '[]' } },
+        'approval+shell': { tools: { value: 'Read,Bash' } }
+      }
+    }
     expect(profileSummary(profileOf('claude.chat', 'approval', overrides))).toEqual({ state: 'changed', count: 2 })
     expect(profileSummary(profileOf('claude.chat', 'approval'))).toEqual({ state: 'default', count: 0 })
     expect(profileSummary(profileOf('claude.chat', 'read-only'))).toEqual({ state: 'fixed', count: 0 })

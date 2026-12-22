@@ -34,19 +34,19 @@ export const useCliCallsStore = defineStore('cli-calls', () => {
   }
 
   /**
-   * Ein Wert der Abbildung eines Profils, sofort gespeichert (cli-aufrufe/31, Q21, Q36: keine Rückfrage, auch wenn er
-   * lockert). Gleich der Vorgabe heißt zurücksetzen.
+   * Ein Wert der Abbildung eines Profils in der Zeile mit oder ohne Shell (Q42), sofort gespeichert (cli-aufrufe/31,
+   * Q21, Q36: keine Rückfrage, auch wenn er lockert). Gleich der Vorgabe der Zeile heißt zurücksetzen.
    */
   function setProfileEntry(
     path: string,
-    profile: ProfileId,
-    entry: string,
-    value: 'present' | 'absent' | { value: string },
-    fallback: CallValue | ProfileSource
+    row: { profile: ProfileId; entry: string; shell: boolean; fallback: CallValue | ProfileSource },
+    value: 'present' | 'absent' | { value: string }
   ): Promise<Saved> {
-    if (JSON.stringify(value) === JSON.stringify(fallback))
-      return reset({ scope: 'profile-entry', path, profile, entry })
-    return saved(() => api.cliCalls.setOverride({ path, change: { part: 'profile', profile, entry, value } }))
+    const { profile, entry } = row
+    const shell = row.shell ? { shell: true } : {}
+    if (JSON.stringify(value) === JSON.stringify(row.fallback))
+      return reset({ scope: 'profile-entry', path, profile, entry, ...shell })
+    return saved(() => api.cliCalls.setOverride({ path, change: { part: 'profile', profile, entry, value, ...shell } }))
   }
 
   /** Die Zusatzargumente; leer heißt zurücksetzen. */

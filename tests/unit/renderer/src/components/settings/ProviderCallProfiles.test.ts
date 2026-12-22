@@ -36,7 +36,10 @@ async function choose(wrapper: Wrapper, selector: string, value: string): Promis
 }
 
 const profile = (wrapper: Wrapper, id: string) => wrapper.get(`.call-profile[data-profile="${id}"]`)
-const row = (wrapper: Wrapper, id: string, entry: string) => profile(wrapper, id).get(`[data-entry="${entry}"]`)
+const row = (wrapper: Wrapper, id: string, entry: string) =>
+  profile(wrapper, id).get(`[data-entry="${entry}"]:not([data-shell])`)
+const shellRow = (wrapper: Wrapper, id: string, entry: string) =>
+  profile(wrapper, id).get(`[data-entry="${entry}"][data-shell]`)
 const words = (wrapper: Wrapper, id: string) => profile(wrapper, id).get('summary').text()
 const line = (wrapper: Wrapper) => wrapper.get('.call-line').text()
 
@@ -49,8 +52,9 @@ describe('Profile im Teil „Aufruf“ (cli-aufrufe/31)', () => {
     expect(words(wrapper, 'read-only')).toContain('fest')
     expect(words(wrapper, 'approval')).toContain('Vorgabe')
     expect(words(wrapper, 'full')).toContain('ohne jede Rückfrage')
-    expect(row(wrapper, 'approval', 'tools').text()).toContain(
-      'mit Shell: Read,Glob,Grep,AskUserQuestion,Edit,Write,Bash'
+    expect(shellRow(wrapper, 'approval', 'tools').text()).toContain('mit Shell')
+    expect(shellRow(wrapper, 'approval', 'tools').get('input').element.value).toBe(
+      'Read,Glob,Grep,AskUserQuestion,Edit,Write,Bash'
     )
     expect(row(wrapper, 'approval', 'tools').text()).toContain('--tools')
   })
@@ -188,7 +192,57 @@ describe('Profile im Teil „Aufruf“ (cli-aufrufe/31)', () => {
   it('zeigt englische Wörter', async () => {
     const { wrapper } = await section({}, 'en')
     expect(wrapper.get('[data-setting=call-profiles]').text()).toBe('Profiles')
-    expect(row(wrapper, 'approval', 'tools').text()).toContain('with shell')
+    expect(shellRow(wrapper, 'approval', 'tools').text()).toContain('with shell')
+  })
+})
+
+describe('Zeile mit Shell für sich (Q42)', () => {
+  it('speichert die Zeile mit Shell getrennt; die ohne bleibt bei der Vorgabe, die Folge misst die eigene', async () => {
+    const { wrapper, api, paths } = await section()
+    await shellRow(wrapper, 'approval', 'permissions-ask').get('input').setValue('["Edit","Write"]')
+    await flushPromises()
+    expect(api.cliCalls.setOverride).toHaveBeenCalledWith({
+      path: 'claude.chat',
+      change: {
+        part: 'profile',
+        profile: 'approval',
+        entry: 'permissions-ask',
+        value: { value: '["Edit","Write"]' },
+        shell: true
+      }
+    })
+    expect(paths['claude.chat']?.profiles).toEqual({
+      'approval+shell': { 'permissions-ask': { value: '["Edit","Write"]' } }
+    })
+    expect(shellRow(wrapper, 'approval', 'permissions-ask').text()).toContain('geändert')
+    expect(shellRow(wrapper, 'approval', 'permissions-ask').get('[data-loosens]').text()).toContain('Lockert')
+    expect(row(wrapper, 'approval', 'permissions-ask').text()).toContain('Vorgabe')
+    expect(row(wrapper, 'approval', 'permissions-ask').find('[data-loosens]').exists()).toBe(false)
+  })
+
+  it('setzt die Zeile mit Shell für sich zurück', async () => {
+    const { wrapper, api } = await section({
+      'claude.chat': {
+        profiles: { approval: { tools: { value: 'Read' } }, 'approval+shell': { tools: { value: 'Read,Bash' } } }
+      }
+    })
+    await shellRow(wrapper, 'approval', 'tools').findAll('button').at(-1)!.trigger('click')
+    await flushPromises()
+    expect(api.cliCalls.resetOverride).toHaveBeenCalledWith({
+      scope: 'profile-entry',
+      path: 'claude.chat',
+      profile: 'approval',
+      entry: 'tools',
+      shell: true
+    })
+    expect(shellRow(wrapper, 'approval', 'tools').text()).toContain('Vorgabe')
+    expect(row(wrapper, 'approval', 'tools').text()).toContain('geändert')
+  })
+
+  it('bietet für die Zeile mit Shell ohne Vorgabe ein Feld wie ihr Zwilling', async () => {
+    const { wrapper } = await section()
+    expect(shellRow(wrapper, 'approval', 'disallowed-tools').find('input[type=checkbox]').exists()).toBe(false)
+    expect(shellRow(wrapper, 'approval', 'disallowed-tools').find('input').exists()).toBe(true)
   })
 })
 

@@ -185,19 +185,21 @@ function chosenRows(table: readonly ProfileEntry[], chosen: Pick<ChosenProfile, 
 }
 
 /**
- * Die Werte eines Profils, `changed` darüber (geprüfte Abweichungen, cli-aufrufe/29); `undefined` für ein Profil, das
- * der Weg nicht anbietet, oder fehlende Nutzerregeln, die keine Abweichung ersetzt.
+ * Die Werte eines Profils, die geprüften Abweichungen darüber (cli-aufrufe/29): `changed` für die Zeilen ohne Shell,
+ * `shellChanged` für die mit (Q42). `undefined` für ein Profil, das der Weg nicht anbietet, oder fehlende Nutzerregeln,
+ * die keine Abweichung ersetzt.
  */
 export function profileValues(
   table: readonly ProfileEntry[],
   chosen: ChosenProfile,
-  changed: CallValues = {}
+  changed: CallValues = {},
+  shellChanged: CallValues = {}
 ): CallValues | undefined {
   const chosenOnes = chosenRows(table, chosen)
   if (!chosenOnes.length) return undefined
   const values: Record<string, CallValue> = {}
-  for (const { entry, value } of chosenOnes) {
-    const own = changed[entry]
+  for (const { entry, value, shell } of chosenOnes) {
+    const own = (shell ? shellChanged : changed)[entry]
     if (own !== undefined) values[entry] = own
     else if (typeof value === 'string' || !('source' in value)) values[entry] = value
     else if (chosen.userRules === undefined) return undefined

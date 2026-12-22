@@ -1,7 +1,7 @@
 <script setup lang="ts">
 /**
- * Ein Eintrag eines Profils im Block „Profile“ (cli-aufrufe/31, aus dem Clickdummy 30): Name, Flag, der Wert mit Shell
- * lesend darunter, die eine Zeile mit der Folge, wo eine Abweichung lockert (Q36: keine Rückfrage), Zustand oder Grund
+ * Eine Zeile eines Profils im Block „Profile“ (cli-aufrufe/31, aus dem Clickdummy 30): Name, Flag, im festen Profil
+ * der Wert mit Shell lesend darunter (einstellbar ist die Zeile mit Shell eine eigene, Q42), die eine Zeile mit der Folge, wo eine Abweichung lockert (Q36: keine Rückfrage), Zustand oder Grund
  * als Wort, Bedienelement (`ProviderCallProfileEditor`) und „Zurücksetzen“. Im festen Profil und ohne Weg (Ollama) nur
  * lesend; „fest“ steht dann einmal am Profil.
  */
@@ -60,6 +60,7 @@ const loosens = computed(() => row.value.loosens && t.value.cliCalls.loosens[row
     role="group"
     :aria-label="label"
     :data-entry="row.entry"
+    :data-shell="row.shell || undefined"
     :data-state="row.state"
   >
     <span class="settings-row-label">
@@ -80,6 +81,7 @@ const loosens = computed(() => row.value.loosens && t.value.cliCalls.loosens[row
       <ProviderCallProfileEditor
         v-else-if="pathId"
         :row="row"
+        :twin="line.twin"
         :path-id="pathId"
         :label="label"
         :invalid="!!refused"

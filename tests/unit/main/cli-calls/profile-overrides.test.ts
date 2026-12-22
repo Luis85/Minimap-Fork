@@ -115,6 +115,28 @@ describe('Profilabbildung ändern (cli-aufrufe/29)', () => {
     overrides.reset({ scope: 'provider', provider: 'claude' })
     expect(overrides.of('claude.chat')).toEqual({})
   })
+
+  it('speichert und setzt die Zeile mit Shell für sich zurück; eine alte Datei gilt für beide Zeilen (Q42)', () => {
+    data.update(APP_FILES.cliCalls, () => ({
+      paths: { 'claude.chat': { profiles: { approval: { tools: { value: 'Read,Edit' } } } } }
+    }))
+    const overrides = service()
+    const shellTools = { part: 'profile', profile: 'approval', entry: 'tools', value: { value: 'Read,Bash' } } as const
+    expect(overrides.set('claude.chat', { ...shellTools, shell: true })).toEqual({ saved: true })
+    expect(stored()['paths']).toEqual({
+      'claude.chat': {
+        profiles: { approval: { tools: { value: 'Read,Edit' } }, 'approval+shell': { tools: { value: 'Read,Bash' } } }
+      }
+    })
+    expect(overrides.set('claude.chat', { ...shellTools, entry: 'permission-mode', shell: true })).toEqual({
+      reason: 'value-invalid'
+    })
+    overrides.reset({ scope: 'profile-entry', path: 'claude.chat', profile: 'approval', entry: 'tools', shell: true })
+    expect(overrides.of('claude.chat').profiles).toEqual({
+      approval: { tools: { value: 'Read,Edit' } },
+      'approval+shell': {}
+    })
+  })
 })
 
 describe('Wirkung auf den nächsten Start (cli-aufrufe/29)', () => {

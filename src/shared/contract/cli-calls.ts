@@ -40,7 +40,7 @@ const shownVariable = v.union([
   v.strictObject({ name: v.string(), secret: v.literal(true), set: v.boolean() })
 ])
 
-/** Die gespeicherten Abweichungen eines Wegs, wie `PathOverrides`; `profiles` je Profil und Eintrag. */
+/** Die gespeicherten Abweichungen eines Wegs, wie `PathOverrides`; `profiles` je Profil (`<profil>+shell`, Q42) und Eintrag. */
 const overrides = v.object({
   entries: v.optional(v.record(v.string(), callValue)),
   extra: v.optional(v.array(v.string())),
@@ -96,12 +96,25 @@ const change = v.variant('part', [
   v.object({ part: v.literal('entry'), entry: text, value: callValue }),
   v.object({ part: v.literal('extra'), args: words }),
   v.object({ part: v.literal('env'), variables }),
-  v.object({ part: v.literal('profile'), profile: profileId, entry: text, value: callValue })
+  // `shell`: die Zeile mit Shell (Q42).
+  v.object({
+    part: v.literal('profile'),
+    profile: profileId,
+    entry: text,
+    value: callValue,
+    shell: v.optional(v.boolean())
+  })
 ])
 
 const reset = v.variant('scope', [
   v.object({ scope: v.literal('entry'), path: pathId, entry: text }),
-  v.object({ scope: v.literal('profile-entry'), path: pathId, profile: profileId, entry: text }),
+  v.object({
+    scope: v.literal('profile-entry'),
+    path: pathId,
+    profile: profileId,
+    entry: text,
+    shell: v.optional(v.boolean())
+  }),
   v.object({ scope: v.literal('profile'), path: pathId, profile: profileId }),
   v.object({ scope: v.picklist(['extra', 'env', 'profiles', 'path']), path: pathId }),
   v.object({ scope: v.literal('provider'), provider })

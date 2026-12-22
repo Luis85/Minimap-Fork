@@ -28,7 +28,7 @@ const store = useCliCallsStore()
 
 /** Der Grund je Zeile, bis ein Wert gespeichert ist. */
 const refused = reactive<Record<string, CliCallReason | 'unsaved'>>({})
-const keyOf = (profile: ProfileId, row: ProfileRowView) => `${profile}:${row.entry}`
+const keyOf = (profile: ProfileId, row: ProfileRowView) => `${profile}:${row.entry}${row.shell ? ':shell' : ''}`
 /** „Profile zurücksetzen“ nur mit Weg und einer Abweichung. */
 const resettable = computed(
   () => !!props.pathId && props.profiles.some((item) => item.rows.some((row) => row.state === 'changed'))
@@ -57,7 +57,8 @@ async function save(profile: ProfileId, row: ProfileRowView, value: ProfileValue
   if (!props.pathId) return
   const key = keyOf(profile, row)
   delete refused[key]
-  const reply = await store.setProfileEntry(props.pathId, profile, row.entry, value, row.default)
+  const { entry, shell } = row
+  const reply = await store.setProfileEntry(props.pathId, { profile, entry, shell, fallback: row.default }, value)
   if ('reason' in reply) refused[key] = reply.reason
 }
 
@@ -66,7 +67,8 @@ function reset(profile: ProfileId, row?: ProfileRowView): void {
   if (!row) void store.reset({ scope: 'profile', path: props.pathId, profile })
   else {
     delete refused[keyOf(profile, row)]
-    void store.reset({ scope: 'profile-entry', path: props.pathId, profile, entry: row.entry })
+    const shell = row.shell ? { shell: true } : {}
+    void store.reset({ scope: 'profile-entry', path: props.pathId, profile, entry: row.entry, ...shell })
   }
 }
 
@@ -116,7 +118,7 @@ function resetAll(): void {
       </summary>
       <ProviderCallProfileRow
         v-for="line in lines"
-        :key="line.row.entry"
+        :key="keyOf(item.profile, line.row)"
         :line="line"
         :path-id="pathId"
         :locked="item.locked"

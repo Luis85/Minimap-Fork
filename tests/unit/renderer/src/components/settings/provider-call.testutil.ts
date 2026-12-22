@@ -7,7 +7,7 @@ import { entryProblem, extraProblems, variableProblem } from '@src/shared/cli-ca
 import { previewCall, previewCalls } from '@src/shared/cli-calls/preview'
 import { profileEntryProblem } from '@src/shared/cli-calls/profile-overrides'
 import { previewProfiles } from '@src/shared/cli-calls/profile-preview'
-import { pathsOf, withEntry, withProfile, withProfileEntry } from '@src/shared/cli-calls/stored'
+import { pathsOf, withEntry, withoutProfile, withProfileEntry } from '@src/shared/cli-calls/stored'
 import { usedVariables } from '@src/shared/cli-calls/template'
 import type { CallValue, CliCallReason, ExtraVariable, PathOverrides, ProfileId } from '@src/shared/cli-calls/types'
 import { contract } from '@src/shared/contract'
@@ -30,7 +30,7 @@ const plain = (overrides: PathOverrides) =>
 
 type ValueChange =
   | { part: 'entry'; entry: string; value: CallValue }
-  | { part: 'profile'; profile: ProfileId; entry: string; value: CallValue }
+  | { part: 'profile'; profile: ProfileId; entry: string; value: CallValue; shell?: boolean | undefined }
 
 /** Ein Wert oder ein Wert der Abbildung eines Profils, geprüft wie im Hauptprozess. */
 function valueChange(
@@ -41,11 +41,11 @@ function valueChange(
   const problem =
     change.part === 'entry'
       ? entryProblem(path, change.entry, change.value)
-      : profileEntryProblem(path, change.profile, change.entry, change.value)
+      : profileEntryProblem(path, change.profile, change.entry, change.value, change.shell)
   if (problem) return { reason: problem === 'unknown' ? 'value-invalid' : problem }
   return change.part === 'entry'
     ? withEntry(current, change.entry, change.value)
-    : withProfileEntry(current, change.profile, change.entry, change.value)
+    : withProfileEntry(current, change.profile, change.entry, change.value, change.shell)
 }
 
 /** Geheime Werte mit `keep` nehmen den gespeicherten Wert; fehlt er, `undefined`. */
@@ -115,8 +115,8 @@ export function fakeCallsMain(initial: Record<string, PathOverrides> = {}, host:
     const current = paths[target.path]
     if (target.scope === 'entry') paths[target.path] = withEntry(current, target.entry, undefined)
     else if (target.scope === 'profile-entry')
-      paths[target.path] = withProfileEntry(current, target.profile, target.entry, undefined)
-    else if (target.scope === 'profile') paths[target.path] = withProfile(current, target.profile, undefined)
+      paths[target.path] = withProfileEntry(current, target.profile, target.entry, undefined, target.shell)
+    else if (target.scope === 'profile') paths[target.path] = withoutProfile(current, target.profile)
     else if (target.scope === 'extra' || target.scope === 'env' || target.scope === 'profiles')
       paths[target.path] = { ...current, [target.scope]: undefined }
     else delete paths[target.path]
