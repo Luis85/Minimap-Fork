@@ -115,6 +115,17 @@ export function mountedLayoutsOf(frame: Frame): Layout[] {
   return shown.flatMap((tab) => (tab && layoutOf(tab.view) ? [layoutOf(tab.view)!] : []))
 }
 
+/**
+ * Was das Fenster noch hält, montiert oder nicht: die Anordnungen aller Tabs und, was ein Overlay verdeckt (es kommt
+ * mit Esc zurück). Was hier fehlt, hat das Fenster verlassen (`left`).
+ */
+export function heldLayoutsOf(frame: Frame): Layout[] {
+  return frame.tabs.list.flatMap(({ view }) => {
+    const under = view.kind === 'open' ? view.overlay?.under : undefined
+    return [layoutOf(view), under && layoutOf(under)].flatMap((layout) => layout ?? [])
+  })
+}
+
 /** Der Tab rechnet einen Schritt; das Vergrößern gilt nur im vorderen. */
 function inTab(frame: Frame, id: number, change: (tab: TabFrame, workspace: boolean) => TabFrame): Frame {
   const tab = tabById(frame.tabs, id)

@@ -61,11 +61,14 @@ async function placeLink(view: ReturnType<typeof useViewStore>, path: string, mo
     return shown ? view.paneOfFile(path) : undefined
   }
   const active = view.activePane
+  // Daneben im losen Tab teilt ihn: Er wird Workspace-Tab, statt seinen Inhalt zu ersetzen (app-rahmen/92).
+  const splits = !!view.layout && view.frontTab?.kind === 'loose'
   if (mode === 'background' && active) {
     await view.navigate([
-      { type: 'open', edge: 'right', content },
+      splits ? { type: 'split', edge: 'right', content } : { type: 'open', edge: 'right', content },
       { type: 'activate', pane: active }
     ])
-  } else await view.open(content)
+  } else if (mode === 'beside' && splits) await view.navigate({ type: 'split', edge: view.side(), content })
+  else await view.open(content)
   return view.paneOfFile(path)
 }

@@ -26,6 +26,7 @@ import {
   advance,
   arrangementOf,
   fileOf,
+  heldLayoutsOf,
   leftContents,
   mountedLayoutsOf,
   readingOf,
@@ -49,7 +50,10 @@ import type { SessionId } from '../../../shared/brands'
 
 export type { DropTarget } from '../frame/edge-drop'
 
-/** Was sich im Hauptbereich geändert hat: die Ansicht vorher und nachher und die Inhalte, die die Anordnung verlassen haben. */
+/**
+ * Was sich im Hauptbereich geändert hat: die Ansicht vorher und nachher und die Inhalte, die das Fenster verlassen
+ * haben, also in keinem Tab und unter keinem Overlay mehr stehen (app-rahmen/92).
+ */
 export interface ViewChange {
   before: View
   after: View
@@ -114,11 +118,11 @@ export const useViewStore = defineStore('view', () => {
     maximized.value = after.maximized
     paneCount = after.paneCount
     if (!workspaceHistory && after.tabs === before.tabs) return
-    dropStaleJumps(retainedPanes.value)
+    dropStaleJumps(heldLayoutsOf(after).flatMap(panesOf))
     const change = {
       before: frontView(before.tabs),
       after: frontView(after.tabs),
-      left: leftContents(mountedLayoutsOf(before), mountedLayoutsOf(after)),
+      left: leftContents(heldLayoutsOf(before), heldLayoutsOf(after)),
       arrangementEdited: edited && arrangementOf(before) !== arrangementOf(after),
       ...(workspaceHistory && { workspaceHistory })
     }
