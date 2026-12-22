@@ -28,7 +28,7 @@ function paint(ctx: CanvasRenderingContext2D) {
     ctx.fillRect(x, y, width, height)
   }
   function label(text: string, x: number, y: number, large = false, max = 295) {
-    ctx.font = large ? '600 32px sans-serif' : '22px sans-serif'
+    ctx.font = (large ? '600 32px ' : '22px ') + style.fontFamily
     ctx.fillStyle = color(large ? 'text' : 'muted')
     ctx.fillText(text, x, y, max)
   }

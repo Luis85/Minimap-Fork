@@ -33,7 +33,7 @@ const nodes = computed(() => {
       <div class="nodes">
         <button v-for="node in nodes" :key="node.name" @click="$emit('trace', node.name)">
           <b>{{ c[node.name] }} · {{ node.count }}</b>
-          <small>{{ c.active }} · {{ node.active }} &nbsp; {{ c.failed }} · {{ node.errors }}</small>
+          <small>{{ c.active }} · {{ node.active }} <span>{{ c.failed }} · {{ node.errors }}</span></small>
         </button>
         <p v-if="!nodes.length">{{ c.noActivity }}</p>
       </div>
@@ -43,6 +43,9 @@ const nodes = computed(() => {
   </section>
 </template>
 <style scoped>
+small span {
+  margin-inline-start: 8px;
+}
 .map {
   display: grid;
   grid-template-columns: 1fr 2fr 1fr;

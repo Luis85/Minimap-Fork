@@ -33,12 +33,17 @@ const issues = computed(() => incidents.value.failed + incidents.value.denied + 
   </div>
   <p v-if="turn.failure" role="status">{{ c.failed }} · {{ turn.failure }}</p>
   <details v-if="issues" class="incidents">
-    <summary>{{ c.failures }} · {{ incidents.failed }} &nbsp; {{ c.denied }} · {{ incidents.denied }}</summary>
-    <p>{{ c.retryCount }} · {{ incidents.attempts.size }} &nbsp; {{ c.recovered }} · {{ incidents.recovered.size }}</p>
+    <summary>{{ c.failures }} · {{ incidents.failed }} <span>{{ c.denied }} · {{ incidents.denied }}</span></summary>
+    <p>
+      {{ c.retryCount }} · {{ incidents.attempts.size }} <span>{{ c.recovered }} · {{ incidents.recovered.size }}</span>
+    </p>
     <p class="caption">{{ c.retryHint }}</p>
   </details>
 </template>
 <style scoped>
+.incidents span {
+  margin-inline-start: 12px;
+}
 .times {
   display: flex;
   flex-wrap: wrap;
