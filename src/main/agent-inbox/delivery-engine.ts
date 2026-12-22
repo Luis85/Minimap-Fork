@@ -241,7 +241,8 @@ export class DeliveryEngine {
     const id = bound ?? sessionIdFrom(this.runtime.uuid())
     if (!id) return
     const reservation = await this.reserve(row, id)
-    if (!reservation) return
+    // Den Grund, etwa einen belegten Empfänger, kennt nur der gemeinsame Anspruch.
+    if (!reservation) return row.managed ? this.reproject() : undefined
     const template = !bound ? await turnTemplate(this.runtime, this.root, profile) : undefined
     if (!bound && profile.template && template === undefined) {
       await this.set(reservation, 'blocked', 'provider-unavailable')
@@ -311,11 +312,7 @@ export class DeliveryEngine {
           () => this.enabled && this.input.canDeliver(row, this.journal)
         )
       : this.runtime.uuid()
-    if (!runId) {
-      // Den Grund, etwa einen belegten Empfänger, kennt nur der gemeinsame Anspruch.
-      if (row.managed) await this.reproject()
-      return
-    }
+    if (!runId) return
     const run = { sessionId, runId, ...reservedTask(source.message, row, now) }
     const saved = await this.set(
       { ...row, ...run, attempt: row.attempt + 1, firstStartedAt: row.firstStartedAt ?? now },

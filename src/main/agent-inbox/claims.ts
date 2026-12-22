@@ -47,23 +47,27 @@ function reserve(row: InboxClaimRow, command: Reservation, claims: Claims, now: 
   }
 }
 
+// Nur ein externer Teilnehmer verlängert seine Frist. Einen eigenen Turn begrenzt die Kette.
+function extendedLease({ via, expiresAt = 0 }: InboxClaimRow, { leaseMs }: Acknowledgment, now: number) {
+  return via === 'mailbox' && leaseMs ? Math.max(expiresAt, now + leaseMs) : expiresAt
+}
+
+function continueWork(next: InboxClaimRow, command: Acknowledgment, now: number): ClaimResult {
+  const { phase, resultId } = command
+  if (phase === 'working') return { value: { ...next, expiresAt: extendedLease(next, command, now) } }
+  return phase === 'completed' || phase === 'failed' ? { value: { ...next, state: phase, resultId } } : conflict
+}
+
 function acknowledge(row: InboxClaimRow, command: Acknowledgment, now: number): ClaimResult {
   if (!row.expiresAt || row.expiresAt <= now) return expired
   if (row.claimId !== command.claimId) return conflict
   const next = { ...row, revision: row.revision + 1 }
-  // Nur ein externer Teilnehmer verlängert seine Frist. Einen eigenen Turn begrenzt die Kette.
-  const extended = row.via === 'mailbox' && command.leaseMs ? now + command.leaseMs : 0
-  const expiresAt = Math.max(row.expiresAt, extended)
   if (command.resultId && command.phase !== 'completed') return invalid
   if (command.phase === 'received' && ['claimed', 'running'].includes(row.state))
     return { value: { ...next, receivedAt: row.receivedAt ?? now } }
   if (command.phase === 'started' && row.state === 'claimed')
-    return { value: { ...next, state: 'running', startedAt: now, expiresAt } }
-  if (command.phase === 'working' && row.state === 'running') return { value: { ...next, expiresAt } }
-  if (row.state === 'running' && (command.phase === 'completed' || command.phase === 'failed')) {
-    return { value: { ...next, state: command.phase, resultId: command.resultId } }
-  }
-  return conflict
+    return { value: { ...next, state: 'running', startedAt: now, expiresAt: extendedLease(row, command, now) } }
+  return row.state === 'running' ? continueWork(next, command, now) : conflict
 }
 
 async function recover(row: InboxClaimRow, root: InboxRoot, proof: Proof): Promise<InboxClaimRow> {

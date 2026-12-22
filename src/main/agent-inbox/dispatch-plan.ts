@@ -123,16 +123,25 @@ function confirmedStop(claim: InboxClaimRow, old?: DeliveryRecord) {
   )
 }
 
+const settled: Partial<Record<InboxClaimRow['state'], State>> = {
+  completed: { status: 'completed' },
+  failed: { status: 'failed' },
+  uncertain: { status: 'uncertain' },
+  reassigned: { status: 'canceled' },
+  declined: { status: 'canceled' },
+  question: { status: 'blocked' },
+  blocked: { status: 'blocked' }
+}
+function settledState({ state, decision }: InboxClaimRow): State | undefined {
+  // Das bestätigte Ende ist schon eine Entscheidung und braucht keine zweite.
+  if (state === 'failed' && decision?.action.kind === 'resolve') return { status: 'failed', reason: 'resolved' }
+  return settled[state]
+}
+
 function projectState(candidate: Candidate, trust: InboxAccessSnapshot['trust'], old?: DeliveryRecord): State {
   const { claim } = candidate
   if (confirmedStop(claim, old)) return { status: 'canceled', reason: 'canceled' }
-  if (claim.state === 'failed' && claim.decision?.action.kind === 'resolve')
-    return { status: 'failed', reason: 'resolved' }
-  if (claim.state === 'completed' || claim.state === 'failed' || claim.state === 'uncertain')
-    return { status: claim.state }
-  if (claim.state === 'reassigned' || claim.state === 'declined') return { status: 'canceled' }
-  if (claim.state === 'question' || claim.state === 'blocked') return { status: 'blocked' }
-  return activeState(claim, old) ?? queuedState(candidate, trust, old)
+  return settledState(claim) ?? activeState(claim, old) ?? queuedState(candidate, trust, old)
 }
 
 // Eine Postfachübernahme läuft außerhalb des Desktops. Nur bei einem
@@ -155,24 +164,29 @@ function recipientBusy({ profile, blocker }: Candidate): State | undefined {
   return { status: 'blocked', reason: 'recipient-busy', blockedBy: { threadId, messageId } }
 }
 
+function approvalState(
+  { publication, manual }: Candidate,
+  trust: InboxAccessSnapshot['trust'],
+  old?: DeliveryRecord
+): State | undefined {
+  if (old?.approved) return
+  if (publication.origin === 'approval' && trust !== 'trusted')
+    return { status: 'awaiting_approval', reason: 'file-approval' }
+  if (manual) return { status: 'awaiting_approval', reason: 'manual' }
+}
+
+// Diese Gründe leitet jeder Abgleich neu ab. Die übrigen setzt nur die Zustellung selbst.
+const derived: readonly State['reason'][] = ['mailbox', 'recipient-busy', 'claimed', 'received', 'unauthorized']
+function keptReason(old?: DeliveryRecord): State | undefined {
+  if (old?.status !== 'blocked' || !old.reason || derived.includes(old.reason)) return
+  return { status: 'blocked', reason: old.reason }
+}
+
 function queuedState(candidate: Candidate, trust: InboxAccessSnapshot['trust'], old?: DeliveryRecord): State {
-  const { profile, publication, manual } = candidate
   if (candidate.reviewRequired) return { status: 'blocked', reason: 'unauthorized' }
   const occupied = recipientBusy(candidate)
-  if (profile.provider === 'mailbox') return occupied ?? { status: 'blocked', reason: 'mailbox' }
-  if (!old?.approved) {
-    if (publication.origin === 'approval' && trust !== 'trusted')
-      return { status: 'awaiting_approval', reason: 'file-approval' }
-    if (manual) return { status: 'awaiting_approval', reason: 'manual' }
-  }
-  if (occupied) return occupied
-  if (
-    old?.status === 'blocked' &&
-    old.reason &&
-    !['mailbox', 'recipient-busy', 'claimed', 'received', 'unauthorized'].includes(old.reason)
-  )
-    return { status: 'blocked', reason: old.reason }
-  return { status: 'queued' }
+  if (candidate.profile.provider === 'mailbox') return occupied ?? { status: 'blocked', reason: 'mailbox' }
+  return approvalState(candidate, trust, old) ?? occupied ?? keptReason(old) ?? { status: 'queued' }
 }
 
 type Projection = {

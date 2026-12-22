@@ -33,11 +33,15 @@ function source(scan: InboxScan, row: InboxClaimRow): Origin | undefined {
   return { thread, message }
 }
 
+function newTarget({ message }: Origin, row: InboxClaimRow, target: string) {
+  // Nur ein gescheiterter Versuch hat noch einen Anspruch. Derselbe Empfänger bekommt dafür einen neuen Auftrag.
+  if (row.claimId && target === row.recipient) return true
+  return !message.to.includes(target) && message.from !== target
+}
+
 function permitted(scan: Pick<InboxScan, 'profiles'>, origin: Origin, row: InboxClaimRow, action: JobAction) {
   if (action.kind !== 'reassign') return true
-  // Nur ein gescheiterter Versuch hat noch einen Anspruch. Derselbe Empfänger bekommt dafür einen neuen Auftrag.
-  const again = !!row.claimId && action.target === row.recipient
-  if (!again && (origin.message.to.includes(action.target) || origin.message.from === action.target)) return false
+  if (!newTarget(origin, row, action.target)) return false
   const profile = scan.profiles.find((p) => 'agent:' + p.id === action.target)
   if (!profile || (profile.activation === 'disabled' && profile.provider !== 'mailbox')) return false
   if (origin.message.from === INBOX_OWNER) return true

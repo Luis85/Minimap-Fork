@@ -1,98 +1,32 @@
 import { afterEach, beforeEach, describe, it, expect } from 'vitest'
 import { join } from 'node:path'
-import { mkdir, mkdtemp, realpath, rm, writeFile, readFile } from 'node:fs/promises'
-import { tmpdir } from 'node:os'
+import { mkdir, rm, writeFile, readFile } from 'node:fs/promises'
 import { randomUUID } from 'node:crypto'
 import type { JobAction } from '@src/shared/agent-inbox/jobs'
 import { createInboxScanner } from '@src/main/agent-inbox/scan'
-import { absolutePath, type AbsolutePath } from '@src/shared/brands'
-import { inboxHost } from '@src/main/adapters/app-data/inbox-host'
+import type { AbsolutePath } from '@src/shared/brands'
 import { environmentFiles as files } from '@src/main/adapters/node-files/text-files'
-import { nodeGitFiles as gitFiles } from '@src/main/adapters/node-files/git-files'
-import {
-  createInboxClaims,
-  createInboxJobs,
-  createInboxCoordinator,
-  createInboxThreadWriter,
-  type InboxCoordinator,
-  type InboxClaimRow
-} from '@src/main/agent-inbox'
-
-const live = async () => true
-const actor = 'agent:reviewer'
-const holder = 'test-channel'
-const owner = 'human:owner'
-const mailbox = { actor, holder, via: 'mailbox' as const, leaseMs: 1000, idempotencyKey: 'mailbox' }
-const auto = { actor, via: 'automatic' as const, leaseMs: 1000, idempotencyKey: 'auto' }
-function accepted<T>(result: { value: T } | { reason: string }): T {
-  if ('reason' in result) throw new Error(result.reason)
-  return result.value
-}
+import type { InboxCoordinator, InboxClaimRow } from '@src/main/agent-inbox'
+import { accepted, actor, auto, claimsBench, holder, live, mailbox, owner, type ClaimsBench } from './claims.testutil'
 
 describe('Ein Anspruch je Zustellung', () => {
+  let bench: ClaimsBench
   let context: AbsolutePath
   let coordinator: InboxCoordinator
   let inboxId: string
-  let now: number
   let row: InboxClaimRow
-  const claims = () => createInboxClaims(coordinator, () => now)
-  const offered = async () => {
-    const post = await coordinator.publish(
-      context,
-      {
-        inboxId,
-        actor: owner,
-        idempotencyKey: randomUUID(),
-        to: [actor],
-        body: 'Prüfen',
-        kind: 'assignment',
-        expectsResponse: true,
-        references: []
-      },
-      live
-    )
-    if ('reason' in post) throw new Error(post.reason)
-    const { threadId, messageId, fingerprint } = post
-    return accepted(await claims().offer(context, { threadId, messageId, fingerprint, recipient: actor }))
-  }
-  const reserve = () =>
-    claims().reserve(context, { ...mailbox, deliveryId: row.deliveryId, expectedRevision: row.revision }, live)
-  const ack = async (
-    claim: InboxClaimRow,
-    phase: 'received' | 'started' | 'completed' | 'failed',
-    resultId?: string
-  ) => {
-    const input = {
-      deliveryId: claim.deliveryId,
-      actor,
-      holder,
-      claimId: claim.claimId!,
-      phase,
-      idempotencyKey: phase,
-      resultId
-    }
-    return claims().acknowledge(context, input, live)
-  }
+  const claims = () => bench.claims()
+  const offered = () => bench.offered()
+  const reserve = () => bench.reserve(row)
+  const ack = (claim: InboxClaimRow, phase: 'received' | 'started' | 'completed', resultId?: string) =>
+    bench.ack(claim, phase, { resultId })
 
   beforeEach(async () => {
-    context = absolutePath(await realpath(await mkdtemp(join(tmpdir(), 'inbox-claims-'))))
-    const host = inboxHost((...parts) => absolutePath(join(context, 'data', ...parts)))
-    coordinator = createInboxCoordinator({
-      host,
-      files,
-      gitFiles,
-      desktop: true,
-      writer: createInboxThreadWriter(files),
-      listWorktrees: async () => ({ value: '' })
-    })
-    inboxId = accepted(await coordinator.resolve(context)).id
-    now = 1000
+    bench = await claimsBench()
+    ;({ context, coordinator, inboxId } = bench)
     row = await offered()
   })
-  afterEach(async () => {
-    await coordinator.dispose()
-    await rm(context, { recursive: true, force: true })
-  })
+  afterEach(() => bench.dispose())
 
   it('erkennt im Desktopjournal eine frühere Zustellung trotz Verlust des Anspruchs und seiner Bindung', async () => {
     const log = await coordinator.openDelivery(context)
@@ -149,9 +83,9 @@ describe('Ein Anspruch je Zustellung', () => {
   it('bestätigt Empfang getrennt vom Beginn und gibt nur unbegonnene Arbeit nach Ablauf frei', async () => {
     const claim = accepted(await reserve())
     expect(accepted(await reserve())).toEqual(claim)
-    expect(accepted(await ack(claim, 'received'))).toMatchObject({ state: 'claimed', receivedAt: now })
+    expect(accepted(await ack(claim, 'received'))).toMatchObject({ state: 'claimed', receivedAt: bench.clock.now })
     expect(await ack(claim, 'completed')).toHaveProperty('reason')
-    now = claim.expiresAt!
+    bench.clock.now = claim.expiresAt!
     const [released] = accepted(await claims().list(context, actor))
     expect(released).toMatchObject({ state: 'queued', receivedAt: 1000 })
     expect(released?.claimId).toBeUndefined()
@@ -170,7 +104,7 @@ describe('Ein Anspruch je Zustellung', () => {
   it('lässt begonnene Arbeit nach Fristablauf unklar und sperrt den nächsten Auftrag derselben Identität', async () => {
     const claim = accepted(await reserve())
     expect(accepted(await ack(claim, 'started')).state).toBe('running')
-    now = claim.expiresAt!
+    bench.clock.now = claim.expiresAt!
     expect(accepted(await claims().list(context, actor))[0]?.state).toBe('uncertain')
     expect(await ack(claim, 'completed')).toHaveProperty('reason')
     const next = await offered()
@@ -227,27 +161,17 @@ describe('Ein Anspruch je Zustellung', () => {
       live
     )
     if ('reason' in post) throw new Error(post.reason)
-    now = claim.expiresAt!
+    bench.clock.now = claim.expiresAt!
     expect(accepted(await claims().list(context, actor))[0]).toMatchObject({
       state: 'completed',
       resultId: post.messageId
     })
   })
 
-  const jobs = () => createInboxJobs(coordinator, claims(), files)
   const target = 'agent:tester'
   const transfer = { kind: 'reassign', target, note: 'Übernehmen', confirmed: true } as const
-  async function recipient(id = 'tester') {
-    const agents = join(context, '.minimap', 'agents')
-    await mkdir(agents, { recursive: true })
-    await writeFile(
-      join(agents, id + '.md'),
-      `---\nschema_version: 2\nid: ${id}\nname: Test\nprovider: mailbox\nactivation: mailbox\ncapability_profile: read-only\nallowed_targets: [human:owner]\n---\n`
-    )
-  }
-  function change(action: JobAction, revision = row.revision) {
-    return jobs().change(context, { deliveryId: row.deliveryId, revision, action }, () => true)
-  }
+  const recipient = () => bench.recipient()
+  const change = (action: JobAction, revision = row.revision) => bench.change(row, action, revision)
   it('stellt bei gleichzeitigem Anspruch entweder exklusiv zu oder weist genau einmal neu zu', async () => {
     await recipient()
     const [claimed, moved] = await Promise.all([reserve(), change(transfer)])
@@ -262,7 +186,7 @@ describe('Ein Anspruch je Zustellung', () => {
     const started = accepted(await ack(claim, 'started'))
     const resolve = { kind: 'resolve', confirmed: true, note: 'Ende vor Ort geprüft' } as const
     expect(await change(resolve, started.revision)).toHaveProperty('reason', 'busy')
-    now = claim.expiresAt!
+    bench.clock.now = claim.expiresAt!
     const unresolved = accepted(await claims().list(context))[0]!
     expect(unresolved.state).toBe('uncertain')
     expect(await change({ ...resolve, note: ' ' }, unresolved.revision)).toHaveProperty('reason', 'invalid_input')
@@ -276,88 +200,13 @@ describe('Ein Anspruch je Zustellung', () => {
     ).toHaveProperty('value')
   }, 30000)
 
-  it('verlängert den externen Anspruch bei Beginn und Lebenszeichen, nie den eigenen Turn', async () => {
-    const claim = accepted(await reserve())
-    const send = (phase: 'started' | 'working' | 'completed', key: string, leaseMs?: number) =>
-      claims().acknowledge(
-        context,
-        { deliveryId: row.deliveryId, actor, holder, claimId: claim.claimId!, phase, idempotencyKey: key, leaseMs },
-        live
-      )
-    expect(await send('working', 'zu früh', 5000)).toEqual({ reason: 'conflict' })
-    expect(accepted(await send('started', 'beginn', 5000)).expiresAt).toBe(now + 5000)
-    now += 4000
-    expect(accepted(await send('working', 'weiter', 5000)).expiresAt).toBe(now + 5000)
-    expect(accepted(await send('working', 'kürzer', 10)).expiresAt).toBe(now + 5000)
-    now += 4999
-    expect(accepted(await send('completed', 'fertig')).state).toBe('completed')
-
-    const next = await offered()
-    const own = accepted(
-      await claims().reserve(context, { ...auto, expectedRevision: next.revision, deliveryId: next.deliveryId }, live)
-    )
-    const started = await claims().acknowledge(
-      context,
-      {
-        deliveryId: next.deliveryId,
-        actor,
-        claimId: own.claimId!,
-        phase: 'started',
-        idempotencyKey: 'eigener Beginn',
-        leaseMs: 5000
-      },
-      live
-    )
-    expect(accepted(started).expiresAt).toBe(own.expiresAt)
-  }, 30000)
-
-  async function failed() {
-    const claim = accepted(await reserve())
-    accepted(await ack(claim, 'started'))
-    return accepted(await ack(claim, 'failed'))
-  }
-  it('schließt einen gescheiterten Auftrag ab, ohne ihn erneut zu starten', async () => {
-    const failure = await failed()
-    expect(await change({ kind: 'decline', note: 'Nein' }, failure.revision)).toEqual({ reason: 'conflict' })
-    const done = accepted(await change({ kind: 'complete', note: 'Selbst erledigt' }, failure.revision))
-    expect(done.state).toBe('completed')
-    expect(accepted(await claims().list(context))).toMatchObject([{ state: 'completed' }])
-    expect(await reserve()).toHaveProperty('reason')
-  }, 30000)
-  it('beauftragt nach dem Scheitern denselben Empfänger mit genau einem neuen Auftrag', async () => {
-    await recipient('reviewer')
-    const failure = await failed()
-    const again = { kind: 'reassign', target: actor, note: 'Noch einmal', confirmed: true } as const
-    const moved = accepted(await change(again, failure.revision))
-    expect(moved.state).toBe('reassigned')
-    expect(await change(again, failure.revision)).toEqual({ value: moved })
-    const messages = (await createInboxScanner(files, context)()).threads.flatMap((t) => t.messages)
-    expect(messages.filter((m) => m.kind === 'assignment' && m.id !== row.messageId)).toMatchObject([
-      { id: moved.decision?.replacementId, to: [actor], expectsResponse: true }
-    ])
-  }, 30000)
-  it('verweigert vor dem ersten Versuch einen zweiten Auftrag an denselben Empfänger', async () => {
-    await recipient('reviewer')
-    expect(await change({ kind: 'reassign', target: actor, note: 'Doppelt', confirmed: true })).toEqual({
-      reason: 'unauthorized'
-    })
-  }, 30000)
-  it('schließt einen geklärten Auftrag nachträglich ab', async () => {
-    const claim = accepted(await reserve())
-    accepted(await ack(claim, 'started'))
-    now = claim.expiresAt!
-    const uncertain = accepted(await claims().list(context))[0]!
-    const resolved = accepted(await change({ kind: 'resolve', confirmed: true, note: 'Beendet' }, uncertain.revision))
-    expect(accepted(await change({ kind: 'complete', note: 'Fertig' }, resolved.revision)).state).toBe('completed')
-  }, 30000)
-
   it('sperrt laufende und unklare Arbeit auch nach Verbindungsverlust', async () => {
     await recipient()
     const taken = accepted(await reserve())
     expect(await change(transfer, taken.revision)).toHaveProperty('reason', 'busy')
     const started = accepted(await ack(taken, 'started'))
     expect(await change(transfer, started.revision)).toHaveProperty('reason', 'busy')
-    now += 2000
+    bench.clock.now += 2000
     const uncertain = accepted(await claims().list(context))[0]!
     expect(uncertain.state).toBe('uncertain')
     expect(await change(transfer, uncertain.revision)).toHaveProperty('reason', 'uncertain')
