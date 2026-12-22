@@ -3,7 +3,7 @@
 Über dem Hauptbereich steht eine Leiste mit **Tabs**. Ein Tab hält eine Ansicht des Hauptbereichs: einen **Workspace** mit seiner Anordnung von Feldern oder eine Seite (Feature Backlog, Board, Inbox, Workflows, Einstellungen, eine Session oder Datei allein). Workspaces werden so zu Tabs, die nebeneinander offen bleiben. Der **lose Tab** übernimmt, was heute Detailansicht und behaltene Anordnung leisten: Wer aus dem Workspace kurz ins Board geht, kommt mit einem Klick zurück, ohne Zurück und ohne Umschalter.
 
 - Entschieden im Grilling vom 2026-12-20 (Fragen 1 bis 19, unten als Entscheidungen 1 bis 19).
-- Löst „Keine Tabs“ ab, das nur in einem Feld weiter gilt: [ADR 0040](../../../docs/adr/0040-tabs-im-hauptbereich.md).
+- Löst „Keine Tabs“ ab, das nur in einem Feld weiter gilt: [ADR 0046](../../../docs/adr/0046-tabs-im-hauptbereich.md).
 - Grundlagen: [Stand im Code](../research/tabs/code-stand.md), [Vergleich mit anderen Programmen](../research/tabs/vergleich-andere-programme.md), [Felder](felder.md), [Gespeicherte Anordnungen](gespeicherte-anordnungen.md), [Ribbon und Seitenleiste](seitenleiste.md).
 - Clickdummy: [`prototype/tabs/`](../prototype/tabs/README.md).
 - Begriffe: **Tab**, **Workspace-Tab** und **loser Tab** in [`GLOSSARY.md`](../../../GLOSSARY.md).
@@ -55,7 +55,7 @@
     - Immer sichtbar, auch mit einem Tab.
     - ✕ am aktiven Tab und beim Darüberfahren.
     - Ziehen ordnet um; Mod+Shift+PageUp und Mod+Shift+PageDown verschieben den aktiven Tab, die neue Stelle wird angesagt.
-13. **Begriff:** „Tab“ in beiden Sprachen, dazu „Workspace-Tab“ und „loser Tab“ (_English_: tab, workspace tab, temporary tab). „Reiter“ bleibt vermieden. „Keine Tabs“ gilt nur noch innerhalb eines Felds (ADR 0040).
+13. **Begriff:** „Tab“ in beiden Sprachen, dazu „Workspace-Tab“ und „loser Tab“ (_English_: tab, workspace tab, temporary tab). „Reiter“ bleibt vermieden. „Keine Tabs“ gilt nur noch innerhalb eines Felds (ADR 0046).
 14. **Clickdummy** für Leiste, Hauptbereich und Seitenleiste mit Beispiel-Sessions (siehe oben).
 15. **Eine Seite nur einmal:** Wie Sessions hat jede Ansicht ein Zuhause; Board eines Features, Inbox oder Einstellungen stehen höchstens in einem Tab. Verschiedene Ansichten derselben Art (die Boards zweier Features) dürfen nebeneinander stehen.
 16. **Letzter Tab:** Die Leiste ist nie leer. ✕ am letzten Tab zeigt die Session-Übersicht im losen Tab; Mod+W am letzten Tab schließt das Fenster (Entscheidung 10).
@@ -139,4 +139,4 @@ Nichts; die Fragen der zweiten Runde sind Entscheidungen 20 bis 28.
 - **Neuaufbau beim Wechsel:** Ein Workspace-Tab mit acht Terminals baut beim Wechsel zu einem anderen Workspace-Tab seine Felder neu auf. In 94 messen gegen die Grenze aus Entscheidung 26.
 - **Mod+W:** Wer gewohnt ist, dass Ctrl+W das Fenster schließt, schließt jetzt einen Tab. In 98 in der echten App bestätigen lassen.
 - **Ctrl+Tab unter macOS und Linux:** Fenstermanager und Terminal nutzen es teils; in 98 auf allen drei Systemen prüfen.
-- **Nummern:** ADR 0033 bis 0039 sind auf anderen Zweigen vergeben, daher 0040; Tickets 91 bis 100 sind frei (Stand 20. Dezember 2026). Vor dem Zusammenführen erneut prüfen.
+- **Nummern:** ADR 0033 bis 0039 sind auf anderen Zweigen vergeben, daher erst 0040, dann 0046 (0040 bis 0045 auf anderen Zweigen oder in main vergeben); Tickets 91 bis 100 sind frei (Stand 20. Dezember 2026). Vor dem Zusammenführen erneut prüfen.

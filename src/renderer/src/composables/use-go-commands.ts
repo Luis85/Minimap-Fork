@@ -68,7 +68,7 @@ export function useGoCommands(context: GoContext): ReturnType<typeof goHandlers>
     new: () => void mainView.newWorkspaceTab(),
     // Mit denselben Rückfragen wie ✕ (`closeTab`).
     close: ({ tab }) => void mainView.closeTab(tab),
-    // Am letzten Tab das Fenster wie sein ✕: Der Hauptprozess fragt und verbirgt es (ADR 0025, ADR 0040).
+    // Am letzten Tab das Fenster wie sein ✕: Der Hauptprozess fragt und verbirgt es (ADR 0025, ADR 0046).
     closeWindow: () => appCommands.run('window-close'),
     // Die neue Stelle sagt die App an (app-rahmen/99); kein Schritt im Verlauf, keine andere Ansicht.
     move: ({ tab, to }) => {
