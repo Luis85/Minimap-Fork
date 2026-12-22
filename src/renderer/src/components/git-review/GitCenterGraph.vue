@@ -9,7 +9,7 @@ import { formatTime } from '../../util/format'
 import GitHistoryGraph from './GitHistoryGraph.vue'
 
 import type { HistoryRow } from '../../git-bar/history-rows'
-const props = defineProps<{ shown: HistoryRow[]; filter: string; activeIndex: number }>()
+const props = defineProps<{ shown: HistoryRow[]; filter: string; activeIndex: number; head: string | null }>()
 defineEmits<{ open: [hash: string, event: MouseEvent] }>()
 const layout = computed(() => graphLayout(props.shown))
 const list = useTemplateRef<HTMLElement>('list')
@@ -24,7 +24,7 @@ const c = computed(() => messages.value.gitCenter)
 </script>
 <template>
   <div ref="list" class="graph-list">
-    <GitHistoryGraph v-if="!filter" :rows="shown" :centers="centers" :layout="layout" />
+    <GitHistoryGraph v-if="!filter" :rows="shown" :centers="centers" :layout="layout" :head="head" />
     <button
       v-for="({ commit, more: omitted }, i) in shown"
       :key="commit.hash"

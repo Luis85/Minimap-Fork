@@ -43,11 +43,13 @@ interface NewWorktree {
  * nur als voller Hash, eine Datei nur als Pfad nach `--` mit `--literal-pathspecs`.
  */
 export interface GitBarCli {
+  /** Begrenzte Leseansichten ohne Checkout oder Schreibzugriff. */
+  inspectRepository(repo: string, query: import('../../shared/git/explore').Inspection): Promise<GitRun>
   /**
    * `git log --first-parent --no-color --no-show-signature -z --max-count=<count> --format=<HISTORY_FORMAT> HEAD --`:
    * die Linie des aktuellen Branches, neueste zuerst.
    */
-  history(repo: string, count: number): Promise<GitRun>
+  history(repo: string, count: number, scope?: import('../../shared/git/explore').HistoryScope): Promise<GitRun>
   /**
    * `git log --no-color --no-show-signature -z --max-count=<MAX_MERGED_COMMITS> --format=<HISTORY_FORMAT> <base>..<merged> --`:
    * die Commits, die ein Merge hereinholte (`base` sein erster, `merged` sein zweiter Elter).

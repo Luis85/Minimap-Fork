@@ -66,6 +66,33 @@ function setup(cli: GitCli = fakeGitCli(), gitFiles: GitFiles = files()) {
 const tick = () => new Promise((resolve) => setTimeout(resolve, 0))
 
 describe('Aktionen ohne Terminal', () => {
+  it('bindet die Rückfrage im Kontrollzentrum an den angezeigten Ausgangsstand', async () => {
+    let state = status(null)
+    const cli = fakeGitCli({ status: () => state, editRevision: gitOutput('') })
+    cli.guarded = () => cli
+    const { actions } = setup(cli)
+    const edit = {
+      operation: 'branch' as const,
+      name: 'neu',
+      target: 'b'.repeat(40),
+      branch: 'main',
+      head: source.head
+    }
+    const caller = { page: 7, requestId: 1, output: vi.fn(), prompt: vi.fn(), confirm: vi.fn(async () => false) }
+    const run = () => actions.run(repo, { kind: 'revision', edit }, caller)
+    expect(await run()).toMatchObject({ reason: 'cancelled' })
+    expect(caller.confirm).toHaveBeenCalledWith(expect.objectContaining({ body: expect.stringContaining(edit.target) }))
+    caller.confirm.mockImplementationOnce(async () => {
+      state = gitOutput('# branch.oid ' + edit.target + '\0# branch.head main\0')
+      return true
+    })
+    expect(await run()).toMatchObject({ reason: 'refused' })
+    expect(cli.calls).toEqual([])
+    state = status(null)
+    caller.confirm.mockResolvedValueOnce(true)
+    expect(await run()).toEqual({ ok: true })
+    expect(cli.calls).toEqual([{ command: 'editRevision', args: ['/repo', edit] }])
+  })
   it('Vormerken gelingt und liest den Zustand danach gleich neu', async () => {
     const cli = fakeGitCli({ stage: gitOutput('') })
     const { run, refresh } = setup(cli)

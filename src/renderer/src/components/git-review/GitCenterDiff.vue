@@ -7,9 +7,11 @@ import { useMessages } from '../../composables/use-i18n'
 import { reportError } from '../../errors/report-error'
 import { shortHash } from '../../git-bar/commit-labels'
 import DiffBody from '../ui/DiffBody.vue'
+import GitCenterPartial from './GitCenterPartial.vue'
+defineEmits<{ refresh: [] }>()
 const props = defineProps<{ target: GitDiffTarget; base: string | undefined; unborn: boolean }>()
 const t = useMessages()
-const { load, view, truncated, reason } = useDiffRead(
+const { load, view, truncated, reason, answer } = useDiffRead(
   () => api.gitBar.diff(props.target),
   (error) => reportError('Diff im Kontrollzentrum lesen', error)
 )
@@ -17,6 +19,7 @@ watch(() => props.target, load, { immediate: true })
 const origin = computed(() => {
   const c = t.value.gitCenter
   const target = props.target
+  if (target.kind === 'stash') return t.value.gitStashes.diffOrigin(target.index) + ' · ' + shortHash(target.hash)
   if (target.kind === 'commit')
     return (props.base ? shortHash(props.base) : c.emptyTree) + ' → ' + shortHash(target.hash)
   if (target.kind === 'staged') return (props.unborn ? c.emptyTree : 'HEAD') + ' → ' + c.index
@@ -27,6 +30,12 @@ const origin = computed(() => {
 <template>
   <strong>{{ target.path }}</strong>
   <small>{{ origin }}</small>
+  <GitCenterPartial
+    v-if="answer && !truncated && (target.kind === 'staged' || target.kind === 'unstaged')"
+    :target="target"
+    :source="answer.patch"
+    @refresh="$emit('refresh')"
+  />
   <button v-if="reason" class="button small" @click="load">{{ t.gitBar.retry }}</button>
   <DiffBody
     :label="target.path"

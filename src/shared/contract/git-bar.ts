@@ -3,6 +3,7 @@
  * sich ändert, meldet schon `git.checkout`; die Leiste fragt dann neu.
  */
 import * as v from 'valibot'
+import { historyScope, inspection } from '../git/explore'
 import type { BranchesInfo, LocalBranch, RemoteBranchInfo } from '../git/branches'
 import type { CommitDetails } from '../git/commit-details'
 import { GIT_BAR_REASONS, WORKING_DIFF_KINDS, type GitDiffTarget } from '../git/git-bar'
@@ -149,6 +150,11 @@ const diffTarget = schemaOf<GitDiffTarget>()(
 )
 
 export const gitBar = {
+  inspect: request('git-bar.inspect', {
+    in: inspection,
+    out: v.variant('ok', [v.object({ ok: v.literal(true), text: v.string(), truncated: v.boolean() }), failed]),
+    reads: true
+  }),
   /** Branch, Upstream und die Dateien im Arbeitsordner („Änderungen“). */
   workingState: request('git-bar.working-state', {
     in: none,
@@ -161,6 +167,7 @@ export const gitBar = {
    */
   history: request('git-bar.history', {
     in: v.object({
+      scope: v.exactOptional(historyScope),
       count: v.optional(v.pipe(count, v.minValue(1), v.maxValue(MAX_HISTORY_COMMITS)), HISTORY_PAGE)
     }),
     out: v.variant('ok', [v.object({ ok: v.literal(true), ...history.entries }), failed]),

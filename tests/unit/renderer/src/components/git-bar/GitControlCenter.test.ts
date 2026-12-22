@@ -11,6 +11,8 @@ const hash = 'a'.repeat(40)
 const commit = { hash, subject: 'Karte', author: 'Ada', parents: [], time: 1700000000000, refs: ['main'] }
 function repository() {
   const api = createFakeApi()
+  api.answer(contract.gitBar.inspect, () => ({ ok: true, text: 'refs/heads/main\nrefs/tags/v1\n', truncated: false }))
+  api.answer(contract.gitBar.stashes, () => ({ ok: true, stashes: [] }))
   api.answer(contract.gitBar.workingState, () => ({
     ok: true,
     head: hash,
@@ -40,6 +42,43 @@ function repository() {
   return api
 }
 describe('Git-Kontrollzentrum', () => {
+  it('filtert nach einer Referenz und übergibt die Suchkriterien an Git, ohne auszuchecken', async () => {
+    const { wrapper, api } = mountWithApp(GitControlCenter, { api: repository() })
+    await flushPromises()
+    expect(api.gitBar.history).toHaveBeenCalledWith(
+      expect.objectContaining({ scope: expect.objectContaining({ ref: 'all' }) })
+    )
+    await wrapper.get('.filters select').setValue('refs/tags/v1')
+    await flushPromises()
+    await wrapper.get('[aria-label="Autor"]').setValue('Ada')
+    await wrapper.get('.filters form:last-of-type').trigger('submit')
+    await flushPromises()
+    expect(api.gitBar.history).toHaveBeenLastCalledWith(
+      expect.objectContaining({ scope: expect.objectContaining({ ref: 'refs/tags/v1', author: 'Ada' }) })
+    )
+    expect(api.gitActions.run).not.toHaveBeenCalled()
+    expect(wrapper.get('header').text()).toContain('main')
+  })
+  it('zeigt den historischen Baum und die Zeilenherkunft aus demselben Commit', async () => {
+    const api = repository()
+    api.answer(contract.gitBar.inspect, (query) => ({
+      ok: true,
+      truncated: false,
+      text: query.kind === 'tree' ? 'datei.txt\0' : 'Text'
+    }))
+    const { wrapper } = mountWithApp(GitControlCenter, { api })
+    await flushPromises()
+    await wrapper.get('[data-row]').trigger('click')
+    await flushPromises()
+    await wrapper.get('.commands button').trigger('click')
+    await flushPromises()
+    await wrapper.get('.paths button').trigger('click')
+    await flushPromises()
+    expect(api.gitBar.inspect).toHaveBeenLastCalledWith({ kind: 'file', path: 'datei.txt', hash })
+    await wrapper.get('.toolbar [aria-pressed]').trigger('click')
+    await flushPromises()
+    expect(api.gitBar.inspect).toHaveBeenLastCalledWith({ kind: 'blame', path: 'datei.txt', hash })
+  })
   it('öffnet die Seite aus der Leiste und blendet den Einstieg bei abgeschalteter Erweiterung aus', async () => {
     const api = repository()
     api.answer(contract.gitBar.stashes, () => ({ ok: true, stashes: [] }))
@@ -60,7 +99,7 @@ describe('Git-Kontrollzentrum', () => {
   it('trennt für denselben Pfad beide Vergleiche', async () => {
     const { wrapper, api } = mountWithApp(GitControlCenter, { api: repository() })
     await flushPromises()
-    const files = wrapper.findAll('aside button')
+    const files = wrapper.findAll('aside button[aria-pressed]')
     expect(files).toHaveLength(2)
     expect(files[0]!.text()).toContain('Vorgemerkt')
     expect(files[1]!.text()).toContain('Arbeitskopie')

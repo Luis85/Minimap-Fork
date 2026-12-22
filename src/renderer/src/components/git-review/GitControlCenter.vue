@@ -3,7 +3,13 @@ import { computed, nextTick, ref, useTemplateRef } from 'vue'
 import type { GitDiffTarget } from '../../../../shared/git/git-bar'
 import { useGitCenter } from '../../composables/use-git-center'
 import { useMessages } from '../../composables/use-i18n'
-import { historyRows } from '../../git-bar/history-rows'
+import { repositoryScope, type HistoryScope } from '../../../../shared/git/explore'
+import type { CenterTool } from '../../git-bar/center-tools'
+import GitCenterTools from './GitCenterTools.vue'
+import GitCenterFilters from './GitCenterFilters.vue'
+import GitCenterExtras from './GitCenterExtras.vue'
+import GitCenterActions from './GitCenterActions.vue'
+import GitCenterEdit from './GitCenterEdit.vue'
 import { useGitBarStore } from '../../stores/git-bar'
 import GitCenterInspector from './GitCenterInspector.vue'
 import GitCenterChanges from './GitCenterChanges.vue'
@@ -15,11 +21,36 @@ const t = computed(() => messages.value.gitBar)
 const c = computed(() => messages.value.gitCenter)
 const bar = useGitBarStore()
 
-const { snapshot, working, branches, history, failed, busy, refresh, selection, select, target, reset, more, limited } =
-  useGitCenter()
-const query = ref('')
-const firstParent = ref(false)
-const rows = computed(() => historyRows(history.value?.line ?? [], firstParent.value, new Set()))
+const {
+  snapshot,
+  working,
+  branches,
+  history,
+  failed,
+  busy,
+  refresh,
+  selection,
+  select,
+  target,
+  reset,
+  more,
+  limited,
+  scope,
+  filterHistory,
+  query,
+  pinned
+} = useGitCenter()
+const tool = ref<CenterTool>()
+const refs = computed(() => (snapshot.value?.refs?.ok ? snapshot.value.refs.text.split('\n').filter(Boolean) : []))
+const rows = computed(() =>
+  (history.value?.line ?? []).map((commit, block) => ({
+    commit,
+    block,
+    onLine: true,
+    expanded: !snapshot.value?.scope.firstParent,
+    more: 0
+  }))
+)
 const filter = computed(() => query.value.trim().toLowerCase())
 const shown = computed(() =>
   filter.value
@@ -32,7 +63,7 @@ const shown = computed(() =>
 )
 const inspector = useTemplateRef<HTMLElement>('inspector')
 const activeIndex = computed(() => shown.value.findIndex(({ commit }) => commit.hash === selection.value?.hash))
-const outside = computed(() => selection.value && activeIndex.value < 0 && (filter.value || firstParent.value))
+const outside = computed(() => selection.value && activeIndex.value < 0 && !tool.value)
 const graph = useTemplateRef<InstanceType<typeof GitCenterGraph>>('graph')
 const branchLabel = computed(() => working.value?.branch ?? (working.value ? t.value.detached : ''))
 const base = computed(() =>
@@ -40,11 +71,13 @@ const base = computed(() =>
 )
 async function reveal() {
   query.value = ''
-  firstParent.value = false
+  if (selection.value && !rows.value.some((row) => row.commit.hash === selection.value?.hash))
+    await filterHistory({ ...repositoryScope(), ref: selection.value.hash })
   await nextTick()
   graph.value?.focusRow(activeIndex.value)
 }
 function openCommit(hash: string, event: MouseEvent) {
+  tool.value = undefined
   void select(hash)
   if (event.detail === 0) inspector.value?.focus()
 }
@@ -52,10 +85,33 @@ const branchReason = computed(() =>
   snapshot.value && !snapshot.value.branches.ok ? snapshot.value.branches.reason : undefined
 )
 const olderLabel = computed(() => (limited.value ? c.value.limited : t.value.history.olderLoad))
-const historyTitle = computed(() => t.value.history.label(working.value?.branch ?? 'HEAD'))
+const historyTitle = computed(() =>
+  snapshot.value?.scope.ref === 'all' ? c.value.all : t.value.history.label(snapshot.value?.scope.ref ?? 'HEAD')
+)
+const noResults = computed(() => (rows.value.length ? c.value.empty(rows.value.length) : c.value.noHistory))
+async function applyScope(value: HistoryScope) {
+  tool.value = undefined
+  query.value = ''
+  reset()
+  await filterHistory(value)
+  const first = history.value?.line[0]
+  if (first && first.hash.startsWith(value.ref)) void select(first.hash)
+}
+function browse(name: string, path = '') {
+  void applyScope({ ...repositoryScope(), ref: name, path })
+}
+function compare() {
+  const chosen = selection.value?.hash
+  tool.value = {
+    kind: 'compare',
+    base: pinned.value || base.value || 'HEAD',
+    tip: chosen || (scope.value.ref === 'all' ? '' : scope.value.ref)
+  }
+}
 const cannotLoadMore = computed(() => busy.value || limited.value)
 const refreshLabel = computed(() => (busy.value ? t.value.loading : c.value.refresh))
 function showFile(file: GitDiffTarget) {
+  tool.value = undefined
   reset()
   target.value = file
 }
@@ -66,7 +122,7 @@ function showFile(file: GitDiffTarget) {
     <header>
       <button class="button small" @click="$emit('back')">{{ c.back }}</button>
       <h1>{{ c.title }}</h1>
-      <strong class="truncate">{{ branchLabel }}</strong>
+      <strong class="truncate" :title="branchLabel">{{ c.current }} · {{ branchLabel }}</strong>
       <button class="button small" :aria-pressed="bar.open" @click="bar.toggle">{{ t.toggle }}</button>
       <button class="button small" :disabled="busy" @click="refresh">{{ refreshLabel }}</button>
     </header>
@@ -80,19 +136,26 @@ function showFile(file: GitDiffTarget) {
     <div v-else-if="working" class="panels">
       <aside>
         <GitCenterChanges :working="working" :target="target" @open="showFile" />
-        <GitCenterRefs :branches="branches" :reason="branchReason" @retry="refresh" />
+        <GitCenterExtras :stashes="snapshot.stashes" @open="showFile" @ignored="tool = { kind: 'ignored' }" />
+        <GitCenterRefs :branches="branches" :reason="branchReason" @retry="refresh" @browse="browse" />
       </aside>
-      <section class="log">
+      <section ref="logPane" class="log">
         <h2>{{ historyTitle }}</h2>
         <input v-model="query" type="search" class="git-mono-input" :placeholder="c.search" :aria-label="c.search" />
-        <label><input v-model="firstParent" type="checkbox" /> {{ t.history.firstParent }}</label>
-        <p v-if="!working.head">{{ t.history.noCommits }}</p>
-        <p v-else-if="!snapshot.history.ok" role="alert">
+        <GitCenterFilters :scope="scope" :refs="refs" @apply="applyScope" @compare="compare" />
+        <p v-if="!snapshot.history.ok" role="alert">
           {{ c.readError(t.history.title, t.reasons[snapshot.history.reason]) }}
           <button class="button small" @click="refresh">{{ t.retry }}</button>
         </p>
-        <p v-else-if="!shown.length" role="status">{{ c.empty(rows.length) }}</p>
-        <GitCenterGraph ref="graph" :shown="shown" :filter="filter" :active-index="activeIndex" @open="openCommit" />
+        <p v-else-if="!shown.length" role="status">{{ noResults }}</p>
+        <GitCenterGraph
+          ref="graph"
+          :head="working.head"
+          :shown="shown"
+          :filter="filter"
+          :active-index="activeIndex"
+          @open="openCommit"
+        />
         <button v-if="history?.more" class="button small" :disabled="cannotLoadMore" @click="more">
           {{ olderLabel }}
         </button>
@@ -107,14 +170,36 @@ function showFile(file: GitDiffTarget) {
         <p v-if="outside" role="status">
           {{ c.outside }} <button class="button small" @click="reveal">{{ c.reveal }}</button>
         </p>
-        <GitCenterInspector
-          :selection="selection"
-          :target="target"
-          :base="base"
-          :unborn="working.head === null"
-          @open="target = $event"
-          @retry="select"
+        <GitCenterTools
+          v-if="tool"
+          :key="JSON.stringify(tool)"
+          :tool="tool"
+          :refs="refs"
+          @close="tool = undefined"
+          @history="(path, hash) => browse(hash, path)"
         />
+        <template v-else>
+          <GitCenterEdit :working="working" :hash="selection?.hash" @refresh="refresh" />
+          <GitCenterActions
+            :hash="selection?.hash"
+            :head="working.head"
+            :target="target"
+            :pinned="pinned"
+            @pin="pinned = $event"
+            @compare="compare"
+            @tool="tool = $event"
+            @history="(path, hash) => browse(hash, path)"
+          />
+          <GitCenterInspector
+            @refresh="refresh"
+            :selection="selection"
+            :target="target"
+            :base="base"
+            :unborn="working.head === null"
+            @open="target = $event"
+            @retry="select"
+          />
+        </template>
       </section>
     </div>
   </section>

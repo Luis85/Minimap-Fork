@@ -1,4 +1,5 @@
 import { actionResources } from './action-resources'
+import type { HistoryScope, Inspection } from '../../shared/git/explore'
 import { stashStamp } from './panel-stash'
 import { qualifyRemote } from './panel-delete'
 /**
@@ -109,13 +110,48 @@ async function inBatches<T, R>(items: readonly T[], map: (item: T) => Promise<R>
 }
 
 /** Die ersten `count` Commits der Linie, ob es ältere gibt, und an jedem Merge, was er hereinholte. */
-export function readHistory(environment: string, count: number, sources: GitBarSources): Promise<Answer<History>> {
+export function readHistory(
+  environment: string,
+  count: number,
+  sources: GitBarSources,
+  scope?: HistoryScope
+): Promise<Answer<History>> {
   return inCheckout<History>(environment, sources, async (top) => {
-    const run = await sources.cli.history(top, count + 1)
+    const run = scope ? await sources.cli.history(top, count + 1, scope) : await sources.cli.history(top, count + 1)
     const commits = historyLogOf(run)
     if (!commits) return { ok: false, reason: reasonOf(run) }
-    const line = await inBatches(commits.slice(0, count), (commit) => mergedOf(top, commit, sources.cli))
+    const line = scope
+      ? commits.slice(0, count).map((commit) => ({ ...commit, merged: null }))
+      : await inBatches(commits.slice(0, count), (commit) => mergedOf(top, commit, sources.cli))
     return { ok: true, line, more: commits.length > count }
+  })
+}
+
+type InspectionText = { text: string; truncated: boolean }
+function limitedText(text: string, separator: string): InspectionText {
+  if (text.length <= MAX_PATCH_BYTES) return { text, truncated: false }
+  const end = text.lastIndexOf(separator, MAX_PATCH_BYTES - 1)
+  return { text: text.slice(0, end < 0 ? 0 : end + 1), truncated: true }
+}
+
+/** Revisionsinhalte bleiben Daten. Die Arbeitskopie liest ausschließlich der begrenzte Dateizugriff. */
+export function readInspection(
+  environment: string,
+  query: Inspection,
+  sources: GitBarSources
+): Promise<Answer<InspectionText>> {
+  return inCheckout<InspectionText>(environment, sources, async (top) => {
+    if (query.kind === 'working') {
+      if (!isRelativeInside(query.path)) return { ok: false, reason: 'unknown' }
+      const read = sources.readInside ?? sources.files.readTextInside
+      const text = await read?.(top, query.path, MAX_PATCH_BYTES)
+      return text === undefined ? { ok: false, reason: 'unknown' } : { ok: true, text, truncated: false }
+    }
+    const run = await sources.cli.inspectRepository(top, query)
+    if ('reason' in run || run.exitCode !== 0) return { ok: false, reason: reasonOf(run) }
+    const paths = query.kind === 'tree' || query.kind === 'ignored'
+    if (!paths && run.stdout.includes('\0')) return { ok: false, reason: 'unknown' }
+    return { ok: true, ...limitedText(run.stdout, paths ? '\0' : '\n') }
   })
 }
 

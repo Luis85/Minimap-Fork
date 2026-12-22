@@ -14,6 +14,8 @@ import { gitInstallation, gitRequirement } from '../git/git-requirement'
 import { sessionStatuses } from '../session'
 import { event, message, none, nothing, request, schemaOf } from './define'
 import { requestId, sessionId } from './values'
+import { revisionEdit } from '../git/revision-edit'
+import { indexSelection } from '../git/partial-index'
 
 const name = v.pipe(v.string(), v.minLength(1), v.maxLength(1024))
 const digest = v.pipe(v.string(), v.regex(/^[a-f0-9]{64}$/))
@@ -47,6 +49,8 @@ const remoteBranch = { remote: name, branch: name }
 const action = schemaOf<GitAction>()(
   v.variant('kind', [
     v.object({ kind: v.literal('stage'), paths }),
+    v.object({ kind: v.literal('revision'), edit: revisionEdit }),
+    v.object({ kind: v.literal('partial-index'), selection: indexSelection }),
     v.object({ kind: v.literal('unstage'), paths }),
     v.object({
       kind: v.literal('commit'),

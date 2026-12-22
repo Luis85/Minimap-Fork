@@ -1,4 +1,5 @@
 import { removeStash } from './panel-stash'
+import { runRevision } from './revision-edit'
 import { deleteRemote } from './panel-delete'
 import { preview, discardFiles, type Selection } from './panel-discard'
 /**
@@ -231,6 +232,10 @@ export function createGitActions(parts: GitActionParts) {
     if (action.kind === 'delete-remote-branch') return deleteRemote(run, action)
     if (action.kind === 'discard' && action.untracked.length) return discardFiles(run, action)
     if (isVisibleAction(action)) return visible(run, action, request)
+    if (action.kind === 'revision')
+      return runRevision(run, action.edit, (parts.paths ?? pathRulesFor(parts.platform)).join, (validate) =>
+        quiet(run.target.root, action, request, validate)
+      )
     return quiet(run.target.root, action, request, run.validate)
   }
 

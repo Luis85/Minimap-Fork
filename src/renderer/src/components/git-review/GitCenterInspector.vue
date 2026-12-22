@@ -10,7 +10,7 @@ defineProps<{
   base: string | undefined
   unborn: boolean
 }>()
-defineEmits<{ open: [target: GitDiffTarget]; retry: [hash: string] }>()
+defineEmits<{ open: [target: GitDiffTarget]; retry: [hash: string]; refresh: [] }>()
 const t = useMessages()
 </script>
 <template>
@@ -26,7 +26,14 @@ const t = useMessages()
       {{ t.gitBar.retry }}
     </button>
   </div>
-  <GitCenterDiff v-if="target" :key="JSON.stringify(target)" :target="target" :base="base" :unborn="unborn" />
+  <GitCenterDiff
+    v-if="target"
+    :key="JSON.stringify(target)"
+    :target="target"
+    :base="base"
+    :unborn="unborn"
+    @refresh="$emit('refresh')"
+  />
   <p v-else-if="!selection">{{ t.gitCenter.hint }}</p>
 </template>
 <style scoped>

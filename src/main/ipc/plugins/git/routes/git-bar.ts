@@ -4,6 +4,7 @@ import {
   readBranches,
   readCommit,
   readHistory,
+  readInspection,
   readPatch,
   readStashes,
   readStashFiles,
@@ -29,9 +30,13 @@ export function routeGitBar(
       const path = environmentPath(sender)
       return path ? readWorkingState(path, sources) : unknown
     },
-    history: async ({ count }, sender) => {
+    inspect: async (query, sender) => {
       const path = environmentPath(sender)
-      return path ? readHistory(path, count, sources) : unknown
+      return path ? readInspection(path, query, sources) : unknown
+    },
+    history: async ({ count, scope }, sender) => {
+      const path = environmentPath(sender)
+      return path ? readHistory(path, count, sources, scope) : unknown
     },
     commit: async ({ hash }, sender) => {
       const path = environmentPath(sender)

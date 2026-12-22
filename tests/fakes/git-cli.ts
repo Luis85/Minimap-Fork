@@ -70,6 +70,7 @@ const WORKTREE_COMMANDS = Object.keys({
   listIgnored: true,
   ...WRITE_COMMANDS,
   history: true,
+  inspectRepository: true,
   mergedCommits: true,
   commitMessage: true,
   commitFiles: true,

@@ -24,6 +24,10 @@ export function runQuiet(
   validate: Validate = async () => true
 ): Promise<QuietRun> {
   switch (action.kind) {
+    case 'partial-index':
+      return applySelection(cli, repo, action.selection)
+    case 'revision':
+      return cli.editRevision(repo, action.edit)
     case 'stage':
       return cli.stage(repo, action.paths)
     case 'unstage':
@@ -52,6 +56,15 @@ export function runQuiet(
     case 'continue':
       return runStashOrOperation(cli, repo, action, current, validate)
   }
+}
+async function applySelection(
+  cli: GitCli,
+  repo: string,
+  selection: Extract<GitAction, { kind: 'partial-index' }>['selection']
+) {
+  const diff = await cli.workingPatch(repo, selection.staged, [selection.path])
+  if ('reason' in diff || diff.exitCode !== 0 || diff.stdout !== selection.source) return REFUSED
+  return cli.applySelection(repo, { ...selection, source: diff.stdout })
 }
 
 function runStashOrOperation(

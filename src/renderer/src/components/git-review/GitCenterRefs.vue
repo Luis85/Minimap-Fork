@@ -7,7 +7,7 @@ import { useWorktreesStore } from '../../stores/worktrees'
 import type { BranchesInfo, LocalBranch } from '../../../../shared/git/branches'
 import type { GitBarReason } from '../../../../shared/git/git-bar'
 defineProps<{ branches: BranchesInfo | undefined; reason: GitBarReason | undefined }>()
-defineEmits<{ retry: [] }>()
+defineEmits<{ retry: []; browse: [name: string] }>()
 const trees = useWorktreesStore()
 const messages = useMessages()
 const t = computed(() => messages.value.gitBar)
@@ -39,14 +39,21 @@ const worktrees = computed(() =>
   <template v-if="branches">
     <details open>
       <summary>{{ c.local }} · {{ branches.local.length }}</summary>
-      <p v-for="b in branches.local" :key="b.name">
+      <button class="row" v-for="b in branches.local" :key="b.name" @click="$emit('browse', 'refs/heads/' + b.name)">
         {{ b.current ? 'HEAD · ' : '' }}{{ b.name }}
         <small>{{ tracking(b) }}</small>
-      </p>
+      </button>
     </details>
     <details>
       <summary>{{ c.remote }} · {{ branches.remote.length }}</summary>
-      <p v-for="b in branches.remote" :key="b.name">{{ b.name }}<small>{{ b.subject }}</small></p>
+      <button
+        class="row"
+        v-for="b in branches.remote"
+        :key="b.name"
+        @click="$emit('browse', 'refs/remotes/origin/' + b.name)"
+      >
+        {{ b.name }}<small>{{ b.subject }}</small>
+      </button>
     </details>
   </template>
   <p v-else-if="reason" role="alert">

@@ -6,6 +6,7 @@
  */
 
 import type { CommitReview } from './working-changes'
+import type { RevisionEdit } from './revision-edit'
 
 /** Ein Ziel auf dem Remote: Name des Remotes und des Branches dort. */
 interface RemoteBranch {
@@ -30,6 +31,8 @@ interface StashAt {
  * `isSafeRefName` sie annimmt.
  */
 export type GitAction =
+  | { kind: 'partial-index'; selection: import('./partial-index').IndexSelection }
+  | { kind: 'revision'; edit: RevisionEdit }
   | { kind: 'stage'; paths: string[] }
   | { kind: 'unstage'; paths: string[] }
   | { kind: 'commit'; message: string; review?: CommitReview; manual?: true; publish?: { remote?: string } }
@@ -79,6 +82,8 @@ export function isVisibleAction(action: GitAction): action is VisibleAction {
  * Branches und `stash drop` fragen nicht.
  */
 const GUARDED: Readonly<Record<GitActionKind, boolean>> = {
+  'partial-index': false,
+  revision: true,
   stage: false,
   unstage: false,
   commit: false,
