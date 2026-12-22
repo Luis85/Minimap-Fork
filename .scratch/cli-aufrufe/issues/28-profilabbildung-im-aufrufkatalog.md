@@ -24,7 +24,7 @@
   - Prüfung: standard · `ollama/provider.test.ts` grün · manual
 - [ ] Turn-`full` nimmt die Regeln aus `settings.json` des Nutzers wie heute (`turn-settings.ts:109-120`), als Wert mit Quelle „Nutzerregeln“.
   - Prüfung: standard · `claude-provider/turns.test.ts` grün · manual
-- [ ] Nachtrag 2026-12-22 (Q31): Das Profil `workspace` („Ohne Rückfragen“) gibt dem Codex-App-Server `workspaceWrite` wie dem Terminal; `readOnly` dort war ein Fehler. Aufzeichnung und Vorschau passend nachziehen.
+- [ ] Nachtrag 2026-12-22 (Q31): Das Profil `full` („Ohne Rückfragen“) zeigt für den Codex-App-Server in der Vorschau `workspaceWrite` mit `approvalPolicy: never` wie `workspace`, nicht `readOnly`; Codex bietet `full` zur Laufzeit nicht an. Aufzeichnung und Vorschau passend nachziehen.
 
 ## Comments
 
