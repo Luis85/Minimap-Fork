@@ -100,6 +100,8 @@ describe('SidePanel: Inhalt des gewählten Ribbon-Bereichs (app-rahmen/65)', () 
     useSessionsStore().sessions = [
       { id: 'a', title: 'Titel a', status: 'free', location: 'background', lastActivity: 0, archived: false } as Session
     ]
+    // Ein Workspace-Tab steht als Zeile in der Liste (app-rahmen/93).
+    await useViewStore().newWorkspaceTab()
     await flushPromises()
     const vm = wrapper.vm as unknown as { focusCurrent(section?: 'sessions'): Promise<void> }
     await vm.focusCurrent()

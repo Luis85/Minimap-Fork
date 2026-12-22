@@ -162,7 +162,7 @@ describe('EnvironmentView', () => {
     // Der aktive Workspace steht in der Kopfzeile der Seitenleiste, nicht mehr in der Statusleiste.
     expect(html).not.toContain('workspace-context')
     expect(html).toMatch(
-      /<button type="button" class="workspace-trigger" data-workspace-side[^>]*aria-label="Workspace: Aktuelle Anordnung, wechseln"[^>]*> <span class="workspace-current">Aktuelle Anordnung<\/span>/
+      /<button type="button" class="workspace-trigger" data-workspace-side[^>]*aria-label="Workspace: Workspace, wechseln"[^>]*> <span class="workspace-current">Workspace<\/span>/
     )
     // Ein Feld allein: ✕ (es bleibt leer stehen), kein Teiler, nicht hervorgehoben.
     expect(html).toContain('close-pane')
