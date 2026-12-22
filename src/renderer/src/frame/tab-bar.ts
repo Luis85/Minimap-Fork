@@ -142,6 +142,23 @@ export function tabTooltip(title: string, needs = ''): string {
   return needs ? `${title}, ${needs}` : title
 }
 
+/**
+ * Titel, Name für Vorleser und Tooltip des Tabs an der Stelle `index` von `count`; `needs` ist das Wort für
+ * „braucht dich“ oder leer (app-rahmen/97).
+ */
+export function tabTexts(
+  tab: TabEntry,
+  index: number,
+  count: number,
+  m: Messages,
+  names: TabNames,
+  needs = ''
+): { title: string; label: string; tooltip: string } {
+  const title = tabTitle(tab, m, names)
+  const name = { title, kind: tabKind(tab, m), titleIsKind: titleIsKind(tab, names) }
+  return { title, label: tabLabel(name, index, count, m, needs), tooltip: tabTooltip(title, needs) }
+}
+
 /** Was eine Taste auf einem Tab tut; `focus` bewegt nur den Fokus (manuelle Aktivierung). */
 type TabKeyAction = { kind: 'focus'; index: number } | { kind: 'activate' } | { kind: 'close' } | { kind: 'menu' }
 

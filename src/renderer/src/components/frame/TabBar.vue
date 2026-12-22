@@ -22,17 +22,7 @@ import { useTabRow } from '../../composables/use-tab-row'
 import { useWorkspacePickerActions } from '../../composables/use-workspace-picker-actions'
 import { toStored } from '../../frame/layout-memory'
 import { tabNeedsYou, tabNeedsYouWord } from '../../frame/tab-attention'
-import {
-  tabElementId,
-  tabKey,
-  tabKind,
-  tabLabel,
-  tabTitle,
-  tabTooltip,
-  titleIsKind,
-  TAB_PANEL_ID,
-  type TabEntry
-} from '../../frame/tab-bar'
+import { tabElementId, tabKey, tabTexts, TAB_PANEL_ID, type TabEntry } from '../../frame/tab-bar'
 import type { MenuItem } from '../../menus/menu-items'
 import { useSessionsStore } from '../../stores/sessions'
 import { useViewStore } from '../../stores/view'
@@ -59,12 +49,9 @@ const names = useTabNames()
 /** Die Tabs mit Titel, Namen und „braucht dich“ (app-rahmen/97); `key` als Text für das Menü (`useAnchoredMenu`). */
 const rows = computed(() =>
   view.tabList.map((tab: TabEntry, index, list) => {
-    const title = tabTitle(tab, t.value, names)
     const needs = tabNeedsYou(tab.view, sessions.sessions)
-    const word = tabNeedsYouWord(needs, t.value)
-    const name = { title, kind: tabKind(tab, t.value), titleIsKind: titleIsKind(tab, names) }
-    const label = tabLabel(name, index, list.length, t.value, word)
-    return { ...tab, key: String(tab.id), title, needs, label, tooltip: tabTooltip(title, word) }
+    const texts = tabTexts(tab, index, list.length, t.value, names, tabNeedsYouWord(needs, t.value))
+    return { ...tab, ...texts, key: String(tab.id), needs }
   })
 )
 type Row = (typeof rows.value)[number]

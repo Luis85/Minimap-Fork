@@ -4,6 +4,7 @@ import {
   tabKey,
   tabKind,
   tabLabel,
+  tabTexts,
   tabTitle,
   tabTooltip,
   titleIsKind,
@@ -110,6 +111,17 @@ describe('tabLabel', () => {
     expect(tabLabel({ title: 'Workspace, 3 Felder', kind }, 0, 1, de)).toBe(
       'Workspace, 3 Felder, Workspace, 3 Felder, Tab 1 von 1'
     )
+  })
+})
+
+describe('tabTexts', () => {
+  it('setzt Titel, Namen und Tooltip eines Tabs zusammen', () => {
+    const tab = { id: 4, kind: 'workspace' as const, view: alone(undefined), panes: 2, front: true }
+    expect(tabTexts(tab, 0, 2, de, names, 'braucht dich')).toEqual({
+      title: 'Workspace',
+      label: 'Workspace, 2 Felder, braucht dich, Tab 1 von 2',
+      tooltip: 'Workspace, braucht dich'
+    })
   })
 })
 
