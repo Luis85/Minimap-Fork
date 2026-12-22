@@ -61,6 +61,7 @@ type DirectRoutes = Pick<
   | 'appFiles'
   | 'list'
   | 'opener'
+  | 'sandboxes'
   | 'language'
   | 'claudeReady'
   | 'settings'

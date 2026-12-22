@@ -21,6 +21,8 @@ import { fakeClaudeData } from '@tests/fakes/claude-data'
 import type { GitFiles, PreparationFiles, WorktreeFiles } from '@src/main/ports/git-files'
 import { fakeNativeProvider } from '@tests/fakes/native-agent-provider'
 import { fakeGitCli } from '@tests/fakes/git-cli'
+import { sandboxFolders } from '@src/main/adapters/node-files/sandbox-folders'
+import { fakeSandboxGit } from '@tests/fakes/sandbox-git'
 import { fakeSetupShell } from '@tests/fakes/setup-shell'
 import type { HostPlatform, PlatformId } from '@src/main/ports/host-platform'
 import type { PtyPort } from '@src/main/ports/pty'
@@ -236,6 +238,7 @@ function platformFor(id: PlatformId): HostPlatform {
     managedSettingsDir: () => run.folder,
     claudeDir: () => run.folder,
     desktopSessionsDirs: () => [],
+    defaultProfileDirs: () => ({ userData: run.folder, sandboxes: join(run.folder, 'Sandboxes') }),
     claudeInstallCommand: 'npm i -g claude'
   } as unknown as HostPlatform
 }
@@ -274,6 +277,7 @@ export function parts(id: PlatformId = 'linux') {
     gitFiles: {} as GitFiles & WorktreeFiles & PreparationFiles,
     gitCli: fakeGitCli(),
     setupShell: fakeSetupShell(),
+    sandbox: { folders: sandboxFolders(), git: fakeSandboxGit() },
     profile: (file, log, paths) => jsonProfile(createAppData(file, log), log, paths),
     workContexts: () => memoryWorkContextStore(),
     eventJournal: () => memoryJournal(),

@@ -30,6 +30,7 @@ import { nativeGit } from './native-git'
 import { nativeReferences } from './native-references'
 import { sessionDialogs } from './sessionDialogs'
 import { agentDefaults } from './agentDefaults'
+import { sandbox } from './sandbox'
 import { setup } from './setup'
 import { settingsPage } from './settings-page'
 import { extensions } from './extensions'
@@ -115,7 +116,8 @@ const coreDe = {
   costs,
   costPrices,
   autopilot,
-  ...workContextsDe
+  ...workContextsDe,
+  sandbox
 }
 
 /** Der Katalog: der Kern und die Teile der Kern-Erweiterungen (erweiterungen/03); ein Name beider scheitert beim Übersetzen. */

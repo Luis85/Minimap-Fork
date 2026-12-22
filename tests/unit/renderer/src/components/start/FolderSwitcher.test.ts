@@ -2,6 +2,8 @@ import { flushPromises, type VueWrapper } from '@vue/test-utils'
 import { afterEach, describe, expect, it } from 'vitest'
 import { mountWithApp } from '@tests/unit/mount'
 import type { Environment, RecentEnvironment } from '@src/shared/environment'
+import { de } from '@src/shared/i18n/de'
+import type { SandboxReply } from '@src/shared/sandbox/model'
 import FolderSwitcher from '@src/renderer/src/components/start/FolderSwitcher.vue'
 
 const current = { name: 'Nordlicht', path: 'C:/projekte/Nordlicht' } as Environment
@@ -61,7 +63,11 @@ describe('FolderSwitcher (app-rahmen/29)', () => {
     expect(radios[1]!.get('.path').text()).toBe('C:/projekte/Nordlicht')
     expect(radios.map((item) => item.attributes('aria-checked'))).toEqual(['false', 'true', 'false'])
     const actions = menu.findAll('[role="menuitem"]')
-    expect(actions.map((item) => item.get('.text').text())).toEqual(['Ordner öffnen …', 'Startseite'])
+    expect(actions.map((item) => item.get('.text').text())).toEqual([
+      'Ordner öffnen …',
+      'Sandbox-Projekt',
+      'Startseite'
+    ])
     expect(actions[0]!.get('kbd').text()).toBe('Ctrl+Shift+O')
   })
 
@@ -86,6 +92,8 @@ describe('FolderSwitcher (app-rahmen/29)', () => {
     expect(focused()).toContain('Suedlicht')
     await menu.trigger('keydown', { key: 'ArrowDown' })
     expect(focused()).toContain('Ordner öffnen')
+    await menu.trigger('keydown', { key: 'ArrowDown' })
+    expect(focused()).toBe('Sandbox-Projekt')
     await menu.trigger('keydown', { key: 'ArrowDown' })
     expect(focused()).toBe('Startseite')
     await menu.trigger('keydown', { key: 'ArrowDown' })
@@ -141,7 +149,7 @@ describe('FolderSwitcher (app-rahmen/29)', () => {
 
     await wrapper.get('button.switch').trigger('click')
     await flushPromises()
-    await wrapper.findAll('[role="menuitem"]')[1]!.trigger('click')
+    await wrapper.findAll('[role="menuitem"]')[2]!.trigger('click')
     expect(api.app.showStartPage).toHaveBeenCalledOnce()
   })
 
@@ -199,6 +207,39 @@ describe('FolderSwitcher (app-rahmen/29)', () => {
     })
   })
 
+  describe('Sandbox-Projekt (ADR 0045)', () => {
+    const openSandbox = async (createBeside: () => Promise<SandboxReply>) => {
+      const { wrapper, api } = mountWithApp(FolderSwitcher, {
+        props: { environment: current },
+        attach: true,
+        api: { environments: { recent: () => Promise.resolve(recent) }, sandbox: { createBeside } }
+      })
+      mounted.push(wrapper)
+      await wrapper.get('button.switch').trigger('click')
+      await flushPromises()
+      await wrapper.get('[data-command="folder-sandbox"]').trigger('click')
+      return { wrapper, api }
+    }
+
+    it('legt es neben diesem Fenster an und sagt so lange, was geschieht', async () => {
+      let finish!: (reply: SandboxReply) => void
+      const { wrapper, api } = await openSandbox(() => new Promise((resolve) => (finish = resolve)))
+      expect(wrapper.get('.busy-word').text()).toBe(de.sandbox.creating)
+      expect(api.sandbox.create).not.toHaveBeenCalled()
+      finish({ created: true })
+      await flushPromises()
+      expect(wrapper.find('.busy-word').exists()).toBe(false)
+      expect(wrapper.find('.failure').exists()).toBe(false)
+    })
+
+    it('nennt den Grund, wenn es nicht geht', async () => {
+      const { wrapper } = await openSandbox(() => Promise.resolve({ reason: 'no-space' }))
+      await flushPromises()
+      expect(wrapper.get('.failure p').text()).toBe(de.sandbox.failed['no-space'])
+      expect(wrapper.get('button.switch').attributes('aria-busy')).toBe('false')
+    })
+  })
+
   it('ein Klick daneben schließt das Menü', async () => {
     const { wrapper } = mountSwitcher()
     await wrapper.get('button.switch').trigger('click')
@@ -213,6 +254,10 @@ describe('FolderSwitcher (app-rahmen/29)', () => {
     await wrapper.get('button.switch').trigger('click')
     await flushPromises()
     expect(wrapper.get('[role="menu"]').text()).toContain('Recently opened')
-    expect(wrapper.findAll('[role="menuitem"]')[1]!.text()).toBe('Home')
+    expect(wrapper.findAll('[role="menuitem"]').map((item) => item.get('.text').text())).toEqual([
+      'Open folder …',
+      'Sandbox project',
+      'Home'
+    ])
   })
 })

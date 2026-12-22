@@ -105,6 +105,7 @@ export interface UnixFlavor {
   fallbackLocale: string
   managedSettingsDir: string
   desktopSessionsDirs: () => string[]
+  defaultProfileDirs: HostPlatform['defaultProfileDirs']
   /** Ob das gefundene `git` laufen kann, ohne das System etwas installieren zu lassen. Ohne Angabe: ja. */
   gitUsable?: (file: string) => Promise<boolean>
 }
@@ -211,6 +212,7 @@ export function createUnixPlatform(
     // Wie Claude Code selbst und das Agent SDK.
     claudeDir: () => process.env['CLAUDE_CONFIG_DIR'] || join(homedir(), '.claude'),
     desktopSessionsDirs: flavor.desktopSessionsDirs,
+    defaultProfileDirs: flavor.defaultProfileDirs,
     machineName: () => hostname(),
     claudeInstallCommand: 'curl -fsSL https://claude.ai/install.sh | bash',
     shellTerminal: () => unixShellCommand(flavor, shellHost),

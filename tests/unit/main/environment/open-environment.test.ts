@@ -47,6 +47,8 @@ vi.mock('@src/main/page/window-notice', async (importOriginal) => ({
 import { createAppData } from '@src/main/adapters/app-data'
 import { createEnvironmentOpener } from '@src/main/environment/open-environment'
 
+const SANDBOX_CREATED = new Date(2026, 11, 22, 14, 5).getTime()
+
 let root: string
 let target: FakeWindow
 const host = fakeSystemHost()
@@ -66,7 +68,8 @@ const {
   dialog: host.dialog,
   registry: { closePage: windows.closePage, environmentOf: windows.environmentOf as never },
   windows: { show: windows.showEnvironmentWindow, showRecent: windows.recentShown },
-  mayCloseShells
+  mayCloseShells,
+  sandboxOf: async (path) => (path.endsWith('sandbox-abc234') ? { createdAt: SANDBOX_CREATED } : undefined)
 })
 
 /** Die Seite des Fensters, wie sie aus einer Anfrage kommt. */
@@ -459,5 +462,15 @@ describe('Umschalter der Titelzeile (app-rahmen/29): das fragende Fenster bleibt
     await chooseEnvironmentBeside(pageOf(origin))
     expect(windows.showEnvironmentWindow).toHaveBeenCalledWith({ path, name: 'gewaehlt' })
     expect(origin.close).not.toHaveBeenCalled()
+  })
+})
+
+describe('Sandbox-Projekt öffnen (ADR 0045)', () => {
+  it('trägt in Fenster und Liste denselben Namen aus Datum und Uhrzeit', async () => {
+    const path = folder('sandbox-abc234')
+    await openEnvironment(path, null)
+    const name = 'Sandbox · 22.12.2026 14:05'
+    expect(windows.showEnvironmentWindow).toHaveBeenCalledExactlyOnceWith({ path, name })
+    expect(recentEnvironments()).toMatchObject([{ path, name }])
   })
 })

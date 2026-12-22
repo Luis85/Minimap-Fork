@@ -300,6 +300,7 @@ type ShellMenuCommandId = keyof typeof shellMenuCommands
 /** „Ordner ▾“ in der Titelzeile, unter den zuletzt geöffneten Ordnern (app-rahmen/29). */
 export const folderMenuCommands = {
   'folder-choose': { title: (m) => m.environment.titleBar.folder.openFolder },
+  'folder-sandbox': { title: (m) => m.sandbox.create },
   'folder-start-page': { title: (m) => m.environment.titleBar.folder.startPage }
 } as const satisfies Group<string, void>
 

@@ -3,6 +3,7 @@
  * Texte und Kürzel für Oberfläche und Menü stehen dort, nach `id`.
  * Umgesetzt in `adapters/platform/` (`darwin.ts`, `linux.ts`, `win32.ts`).
  */
+import type { AbsolutePath } from '../../shared/brands'
 import type { ClaudeProcess, ShellResult } from './claude-cli'
 import type { GitRun } from './git-cli'
 import type { GitInstallation } from '../../shared/git/git-requirement'
@@ -50,8 +51,8 @@ export interface HostPlatform extends ClaudeProcess {
   findClaude(): Promise<ShellResult>
   /**
    * Startet `git` aus dem PATH der Benutzerumgebung, ohne Shell und ohne Rückfrage
-   * nach Zugangsdaten. Nur die Adapter von `GitCli` und `NativeIndex` rufen das mit den
-   * Befehlen aus ADR 0016, 0017, 0020 und 0021 auf. Unter macOS zählt `/usr/bin/git` nur mit den Command Line Tools.
+   * nach Zugangsdaten. Nur die Adapter von `GitCli`, `NativeIndex` und `SandboxGit` rufen das mit den
+   * Befehlen aus ADR 0016, 0017, 0020, 0021 und 0045 auf. Unter macOS zählt `/usr/bin/git` nur mit den Command Line Tools.
    */
   runGit(args: readonly string[], options: GitRunOptions): Promise<GitRun>
   /** Ob Claude Code die lokale Einstellungsdatei an der Wurzel des Repositorys sucht. */
@@ -67,6 +68,11 @@ export interface HostPlatform extends ClaudeProcess {
   claudeDir(): string
   /** Ordner, in denen die Claude-Desktop-App je Code-Session einen Datensatz ablegt. */
   desktopSessionsDirs(): string[]
+  /**
+   * Die Ordner des Standardprofils (ADR 0045): `userData`, den die App ohne `--user-data-dir` benutzt, und
+   * `sandboxes`, der Sandbox-Ordner dazu, lokal und nie im Temp-Ordner des Systems. Keiner davon muss da sein.
+   */
+  defaultProfileDirs(): { userData: AbsolutePath; sandboxes: AbsolutePath }
   /** Der Hostname dieses Rechners, so wie das System ihn nennt; für die Momentaufnahme fürs Team (kosten/09). */
   machineName(): string
   /** Befehl, den der Nutzer selbst eintippt, um Claude Code zu installieren. */

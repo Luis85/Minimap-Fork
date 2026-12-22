@@ -3,18 +3,40 @@
  * viele Ordner dich brauchen und wohin die Pfeiltasten den Fokus tragen.
  * `StartPage.vue` stellt nur dar.
  */
-import type { ReadableError } from '../errors/readable-error'
+import { readableError, type ReadableError } from '../errors/readable-error'
 import type { RecentEnvironment } from '../../../shared/environment'
+import type { Messages } from '../../../shared/i18n'
+import type { SandboxFailure, SandboxReply } from '../../../shared/sandbox/model'
 import type { SessionOverview, SessionOverviews } from '../../../shared/session'
 
 /** So lange gilt „Rückgängig“ nach dem Entfernen eines Eintrags (U19). */
 export const UNDO_MS = 8000
 
-/** Öffnen, Entfernen oder Rückgängig scheiterte: ein Hinweis über der Liste, die Karten bleiben. */
-export interface ActionFailure {
-  action: 'openFailed' | 'forgetFailed' | 'restoreFailed'
-  error: ReadableError
+/** Ein Sandbox-Projekt ließ sich nicht anlegen; `error` nur, wenn schon der Aufruf scheiterte. */
+interface SandboxNotCreated {
+  action: 'sandboxFailed'
+  reason: SandboxFailure
+  error?: ReadableError
 }
+
+/** Öffnen, Anlegen, Entfernen oder Rückgängig scheiterte: ein Hinweis über der Liste, die Karten bleiben. */
+export type ActionFailure =
+  | { action: 'openFailed' | 'forgetFailed' | 'restoreFailed'; error: ReadableError }
+  | SandboxNotCreated
+
+/** Legt eine Sandbox an; `undefined`, wenn sie offen ist, sonst der Hinweis. */
+export async function sandboxFailure(create: () => Promise<SandboxReply>): Promise<SandboxNotCreated | undefined> {
+  try {
+    const reply = await create()
+    return 'reason' in reply ? { action: 'sandboxFailed', reason: reply.reason } : undefined
+  } catch (error) {
+    return { action: 'sandboxFailed', reason: 'failed', error: readableError(error) }
+  }
+}
+
+/** Der Satz zu einem Hinweis. */
+export const failureText = (t: Messages, failure: ActionFailure): string =>
+  failure.action === 'sandboxFailed' ? t.sandbox.failed[failure.reason] : t.start[failure.action](failure.error.text)
 
 interface StartCard {
   environment: RecentEnvironment

@@ -1,6 +1,6 @@
 # Sandbox-Projekte liegen im eigenen Ordner von Minimap und nur Minimap löscht sie
 
-20. Dezember 2026 · Entschieden im Grilling des Bereichs [Sandbox-Projekt](../../.scratch/sandbox-projekt/specs/sandbox-projekt.md) (Entscheidungen 4, 7, 8, 11, 12, 13). Noch nicht umgesetzt.
+20. Dezember 2026 · Entschieden im Grilling des Bereichs [Sandbox-Projekt](../../.scratch/sandbox-projekt/specs/sandbox-projekt.md) (Entscheidungen 4, 7, 8, 11, 12, 13). Umgesetzt ist das Anlegen (sandbox-projekt/02); Löschen, Behalten und Aufräumen noch nicht.
 
 ## Anlass
 
@@ -14,6 +14,17 @@ Ein Sandbox-Projekt ist ein Wegwerf-Projekt, das Minimap anlegt und beim Beenden
 - **Nur ohne fremden Schreiber.** Minimap stoppt vor dem Löschen nur Sessions, die es selbst gestartet hat. Schreibt ein Prozess außerhalb von Minimap im Ordner, löscht es nicht.
 - **Nicht ohne Frage, was Änderungen hat.** Ohne Änderungen löscht Minimap beim Beenden still; mit Änderungen oder laufender Session fragt es je Sandbox nach Löschen oder Behalten. Nach einem Absturz gilt dasselbe beim nächsten Start: unveränderte still, geänderte nur auf Klick.
 - **Eigene Daten mit, fremde nicht.** Mit der Sandbox gehen Minimaps eigene Daten zu ihrem Pfad im Benutzerdatenordner. Die Daten der Anbieter (Transkripte und Vertrauen bei Claude Code, Sitzungen und Vertrauen bei Codex) bleiben unberührt ([ADR 0028](0028-eigene-eintraege-in-projektdateien-von-agenten.md)).
+
+## Git
+
+Beim Anlegen braucht Minimap Befehle, die `src/main/ports/git-cli.ts` nicht hat ([ADR 0016](0016-git-nur-fuer-worktrees.md), [ADR 0022](0022-git-leiste-liest-und-schreibt.md)). Sie stehen in einem eigenen kleinen Port `src/main/ports/sandbox-git.ts` (Adapter `src/main/adapters/git-cli/sandbox.ts`) und laufen nur im Ordner, den Minimap eben selbst angelegt hat:
+
+- `git --version`: Fehlt Git, legt Minimap gar nichts an.
+- `git init --initial-branch=main --template=`: Der Branch heißt immer `main`, und keine Vorlage des Nutzers bringt Hooks mit.
+- `git add --all` und ein `git commit --no-verify`: Der erste Commit ist der Stand, an dem Minimap später „Ohne Änderungen“ misst.
+- `git rev-parse --verify HEAD`: Sein Hash steht in der Markierung.
+
+Jeder Aufruf außer `--version` bekommt seine Einstellungen mit `-c`: Name und Adresse „Minimap“, keine Signatur, keine Hooks, keine Ignorier- und Attributdatei des Nutzers, keine Umwandlung der Zeilenenden, kein Hintergrundprozess (er hielte unter Windows den Ordner fest). So gelingt der Commit auch ohne Git-Identität, und die Konfiguration des Nutzers bleibt unberührt. Die Markierung entsteht nach dem Commit, weil sie seinen Hash trägt; `.git/info/exclude` nimmt sie aus, damit eine neue Sandbox keine Änderungen zeigt.
 
 ## Folgen
 

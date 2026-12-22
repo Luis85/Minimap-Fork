@@ -18,6 +18,7 @@ import {
   startCards
 } from '../../start/start-page'
 import { useEnvironmentStore } from '../../stores/environment'
+import { useSandboxStore } from '../../stores/sandbox'
 import { useStartReportStore } from '../../stores/start-report'
 import { useStartupStore } from '../../stores/startup'
 import AppIcon from '../ui/AppIcon.vue'
@@ -78,9 +79,11 @@ const {
   actionFailure,
   opening,
   choosing,
+  creatingSandbox,
   busy,
   forgotten,
   chooseEnvironment,
+  createSandbox,
   openRecent,
   forget,
   undoForget,
@@ -88,6 +91,7 @@ const {
   dispose
 } = useStartActions({
   choose: () => api.environments.choose(),
+  createSandbox: () => useSandboxStore().create(),
   open: (path) => api.environments.open(path),
   forget: (path) => useEnvironmentStore().forget(path),
   restore: (path) => useEnvironmentStore().restore({ path }),
@@ -139,19 +143,33 @@ function moveFocus(event: KeyboardEvent): void {
     <header>
       <BrandLogo class="logo" />
       <h1 class="page-title">{{ t.start.title }}</h1>
-      <button
-        type="button"
-        class="button primary open"
-        :title="shortcut.titled(t.start.openFolder, 'open-folder')"
-        :aria-keyshortcuts="ariaShortcut(shortcut.command('open-folder'))"
-        :disabled="choosing"
-        :aria-busy="choosing || undefined"
-        @click="chooseEnvironment()"
-      >
-        <!-- Solange der Ordner aufgeht, dreht sich der Kreis an der Stelle des Plus. -->
-        <span class="open-icon" :class="{ spinner: choosing }" aria-hidden="true"><AppIcon name="plus" /></span>
-        {{ t.start.openFolder }}
-      </button>
+      <span class="buttons">
+        <button
+          type="button"
+          class="button"
+          :disabled="creatingSandbox"
+          :aria-busy="creatingSandbox || undefined"
+          @click="createSandbox()"
+        >
+          <span class="open-icon" :class="{ spinner: creatingSandbox }" aria-hidden="true">
+            <AppIcon name="spark" />
+          </span>
+          {{ t.sandbox.create }}
+        </button>
+        <button
+          type="button"
+          class="button primary open"
+          :title="shortcut.titled(t.start.openFolder, 'open-folder')"
+          :aria-keyshortcuts="ariaShortcut(shortcut.command('open-folder'))"
+          :disabled="choosing"
+          :aria-busy="choosing || undefined"
+          @click="chooseEnvironment()"
+        >
+          <!-- Solange der Ordner aufgeht, dreht sich der Kreis an der Stelle des Plus. -->
+          <span class="open-icon" :class="{ spinner: choosing }" aria-hidden="true"><AppIcon name="plus" /></span>
+          {{ t.start.openFolder }}
+        </button>
+      </span>
       <!-- Zwei Sätze für den ersten Start: was Minimap tut und der nächste Schritt (L8, U4). -->
       <p class="intro">{{ t.start.intro }}</p>
     </header>
@@ -164,6 +182,7 @@ function moveFocus(event: KeyboardEvent): void {
       :forgotten="forgotten"
       :overview-failed="overviewFailed"
       :busy="busy"
+      :creating-sandbox="creatingSandbox"
       @close-notice="notice = undefined"
       @close-failure="actionFailure = undefined"
       @undo="undoForget"
@@ -215,7 +234,7 @@ function moveFocus(event: KeyboardEvent): void {
   margin: clamp(24px, 8vh, 85px) auto;
 }
 
-/* Kopf: Zeichen, Titel und der eine Knopf in einer Zeile, auf die Mitte des
+/* Kopf: Zeichen, Titel und die beiden Knöpfe in einer Zeile, auf die Mitte des
    Titels ausgerichtet. Satz, Überschrift und Karten darunter teilen die linke
    Kante mit dem Zeichen. */
 header {
@@ -239,8 +258,11 @@ h1 {
   grid-area: title;
 }
 
-.open {
+.buttons {
+  display: inline-flex;
+  flex-wrap: wrap;
   grid-area: action;
+  gap: 8px;
 }
 
 /* Der Kreis selbst: `.spinner` in styles/utilities.css. */
@@ -261,8 +283,8 @@ h1 {
   line-height: 1.5;
 }
 
-/* Schmal: der Knopf unter den Satz. */
-@media (max-width: 520px) {
+/* Schmal: die Knöpfe unter den Satz. */
+@media (max-width: 560px) {
   header {
     grid-template-columns: auto minmax(0, 1fr);
     grid-template-areas:
@@ -271,7 +293,7 @@ h1 {
       'action action';
   }
 
-  .open {
+  .buttons {
     justify-self: start;
   }
 }

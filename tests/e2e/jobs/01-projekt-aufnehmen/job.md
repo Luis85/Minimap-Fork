@@ -91,3 +91,21 @@ Datei: `offene-umgebung-nach-vorn.e2e.mjs` (übernommen von testing/44 aus `02-u
 3. „Ordner öffnen“, Nordlicht wählen → die App holt das Fenster von Nordlicht nach vorn.
 4. Fenster → nur Nordlicht, dasselbe Fenster wie vorher.
 5. → im Fenster weiter das Raster von Nordlicht.
+
+## 5. Sandbox-Projekt anlegen
+
+Datei: `sandbox-anlegen.e2e.mjs` (sandbox-projekt/02, [ADR 0045](../../../../docs/adr/0045-sandbox-projekte-im-eigenen-ordner.md))
+
+- **Auslöser:** „Sandbox-Projekt“ auf der Startseite oder im Ordnerumschalter der Titelzeile.
+- **Ergebnis:** Eine eingerichtete Sandbox liegt im Sandbox-Ordner des Profils und steht in einem eigenen Fenster; weitere stehen daneben.
+- **Grenzen:** Dateisystem (Einrichtung, Markierung, Umbenennen), Fenster, Git (nachgebaut).
+- **Aufräumen:** `afterAll` nimmt die Sandboxes aus „Zuletzt geöffnet“ und löscht den Sandbox-Ordner des Testprofils.
+
+### Journey: Zwei Sandboxes stehen nebeneinander, jede eingerichtet in ihrem eigenen Fenster
+
+1. Startseite → „Sandbox-Projekt“ sichtbar.
+2. „Sandbox-Projekt“ → neues Fenster „Sandbox · <Datum> <Uhrzeit>“ mit einem eingerichteten Ordner.
+3. Fenster → nur dieses, die Startseite hat sich geschlossen.
+4. Ordnerumschalter → „Sandbox-Projekt“ → zweites Fenster mit einem anderen Ordner.
+5. Fenster → beide offen, das erste zeigt weiter seinen Ordner.
+6. Platte → im Sandbox-Ordner liegen genau diese beiden.

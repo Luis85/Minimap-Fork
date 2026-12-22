@@ -28,6 +28,7 @@ import { preview } from './preview'
 import { providers } from './providers'
 import { outsideImport } from './outside-import'
 import { recent } from './recent'
+import { sandbox } from './sandbox'
 import { search } from './search'
 import { sessions } from './sessions'
 import { settings } from './settings'
@@ -76,6 +77,7 @@ const coreContract = {
   workflows,
   workflowRuns,
   workflowImport,
+  sandbox,
   setup,
   mcpEndpoint,
   environmentFile,
