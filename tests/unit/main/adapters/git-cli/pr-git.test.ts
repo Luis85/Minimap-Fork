@@ -10,7 +10,7 @@ const pr: PullRequest = {
   description: 'Text',
   branch: 'feature/topic',
   base: 'main',
-  owner: null,
+  assignees: [],
   stage: 'in-review',
   contextId: null,
   worktree: null,

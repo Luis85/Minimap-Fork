@@ -14,7 +14,7 @@ const pr: PullRequest = {
   title: 'PR',
   description: 'Lokal',
   stage: 'design',
-  owner: null,
+  assignees: [],
   branch: 'feature',
   base: 'main',
   contextId: null,

@@ -15,15 +15,41 @@ const draft = {
 describe('PR-Datensatz', () => {
   it('bewahrt fremde Felder und lokale Abschnitte bei Stufenwechsel', () => {
     const pr = newRecord('csv', draft)
-    const text = writeRecord(pr).replace('schema_version: 2', 'schema_version: 2\nextra: ja') + '\n## Übergaben\nBeleg'
+    const text = writeRecord(pr).replace('schema_version: 3', 'schema_version: 3\nextra: ja') + '\n## Übergaben\nBeleg'
     const parsed = parseRecord(text)
     expect(parsed?.item).toMatchObject({ ...draft, description: expect.stringContaining(draft.description) })
     expect(writeRecord({ ...pr, stage: 'design' }, parsed)).toContain('extra: ja')
     expect(writeRecord(pr, parsed)).toContain('## Übergaben\nBeleg')
   })
+  it('behält beim Schreiben alle GitHub-Zuweisungen und lokale Übergaben', () => {
+    const source = [
+      '---',
+      'schema_version: 3',
+      'id: csv',
+      'title: Test',
+      'github:',
+      '  number: 7',
+      '  url: https://github.com/x/y/pull/7',
+      '  state: open',
+      '  assignees: [Kim, Alex]',
+      '---',
+      '## Übergaben',
+      'Beleg'
+    ].join('\n')
+    const record = parseRecord(source)!
+    expect(record.item.assignees).toEqual(['Kim', 'Alex'])
+    const text = writeRecord(record.item, record)
+    expect(text).not.toContain('owner:')
+    expect(text).toContain('## Übergaben')
+    expect(parseRecord(text)?.meta.github?.assignees).toEqual(['Kim', 'Alex'])
+  })
+  it('liest bestehende lokale Notizen aus Fassung 2', () => {
+    const source = '---\nschema_version: 2\nid: csv\ntitle: Test\nowner: Kim\n---\n'
+    expect(parseRecord(source)?.item.assignees).toEqual(['Kim'])
+  })
   it('ignoriert fremde Dateiversionen und vertraut keinem Pfad im Dokument', () => {
     const raw = writeRecord(newRecord('csv', draft))
-    expect(parseRecord(raw.replace('schema_version: 2', 'schema_version: 7'))).toBeUndefined()
+    expect(parseRecord(raw.replace('schema_version: 3', 'schema_version: 7'))).toBeUndefined()
     expect(parseRecord(raw.replace('worktree: null', 'worktree: /tmp'))?.item.worktree).toBeNull()
   })
   it('tauscht im Filter nur die sichtbaren Ränge und lehnt unbekannte oder doppelte IDs ab', () => {

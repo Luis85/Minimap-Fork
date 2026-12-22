@@ -26,7 +26,9 @@ const rankable = computed(() => active(props.pr) && store.sort === 'rank')
 const expanded = computed(() => editing.value === props.pr.id && rankable.value)
 const first = computed(() => busy.value || peers(props.pr)[0] === props.pr.id)
 const last = computed(() => busy.value || peers(props.pr).at(-1) === props.pr.id)
-const subtitle = computed(() => [props.context, props.pr.owner || props.pr.github?.author].filter(Boolean).join(' · '))
+const subtitle = computed(() =>
+  [props.context, props.pr.assignees.join(', ') || props.pr.github?.author].filter(Boolean).join(' · ')
+)
 const status = computed(() => {
   const p = props.pr
   if (p.merged) return m.value.merged

@@ -53,7 +53,7 @@ export const pullRequestSchema = v.object({
   title: v.string(),
   description: v.string(),
   stage: v.nullable(v.picklist(prStages)),
-  owner: optionalText,
+  assignees: v.optional(v.array(v.string()), []),
   branch: optionalText,
   base: optionalText,
   worktree: optionalText,

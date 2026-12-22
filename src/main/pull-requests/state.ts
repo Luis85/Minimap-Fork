@@ -147,7 +147,13 @@ export function combine(state: ProjectState, local: PullRequest[]): PullRequest[
     remote.delete(key)
     joinIdentity(state, p)
     remember(state, p)
-    return { ...p, github: linked.github, merged: p.merged || linked.merged, closed: p.closed || linked.closed }
+    return {
+      ...p,
+      assignees: linked.assignees,
+      github: linked.github,
+      merged: p.merged || linked.merged,
+      closed: p.closed || linked.closed
+    }
   })
   const known = new Set(items.map((item) => item.id))
   for (const p of remote.values()) if (!known.has(p.id)) items.push(personalCopy(state, p))
