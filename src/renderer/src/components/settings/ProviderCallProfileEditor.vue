@@ -23,6 +23,8 @@ const t = useMessages()
 const words = computed(() => t.value.cliCalls.view)
 
 const absent = computed(() => props.row.value === 'absent')
+/** Entfernt hat der Nutzer; eine Zeile ohne Vorgabe (mit Shell, Q42) bleibt ein leeres Feld zum Setzen. */
+const removed = computed(() => absent.value && props.row.default !== 'absent')
 /** Ein entfernter Modus ist ein leeres Feld wie jeder entfernte Wert. */
 const editor = computed(() => {
   const kind = profileEditor(props.row, props.twin)
@@ -65,7 +67,7 @@ const checked = (event: Event) => (event.target as HTMLInputElement).checked
     class="call-profile-input"
     :aria-label="label"
     :aria-invalid="invalid || undefined"
-    :disabled="absent"
+    :disabled="removed"
     :value="text"
     :placeholder="userRules ? words.userRules : undefined"
     spellcheck="false"

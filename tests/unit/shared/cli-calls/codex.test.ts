@@ -51,19 +51,25 @@ it('zeigt die RPC-Werte je Chat-Profil, wie Thread und Turn sie senden', () => {
       'turn-approval-policy': { value: JSON.stringify(policy.approvalPolicy) },
       'turn-sandbox-policy': { value: JSON.stringify(policy.sandboxPolicy) }
     }
-    const plan = composeCall('codex.chat', {}, { ...onWindows, values: { ...onWindows.values, ...values } })
+    const call = { ...onWindows, values: { ...onWindows.values, ...values }, profile: { id: profile, shell } }
+    const plan = composeCall('codex.chat', {}, call)
     return 'reason' in plan ? plan : plan.rpc
   }
+  // Der Thread folgt dem Profil (Q43).
   const thread = { 'thread/start.sandbox': '"read-only"', 'thread/start.approvalPolicy': '"never"' }
+  const writes = { 'thread/start.sandbox': '"workspace-write"', 'thread/start.approvalPolicy': '"never"' }
   const readOnly = '{"type":"readOnly","networkAccess":false}'
   expect(preview('read-only', false)).toEqual({
     ...thread,
     'turn/start.approvalPolicy': '"never"',
     'turn/start.sandboxPolicy': readOnly
   })
-  expect(preview('approval', true)).toMatchObject({ 'turn/start.approvalPolicy': '"untrusted"' })
+  expect(preview('approval', true)).toMatchObject({
+    'thread/start.approvalPolicy': '"untrusted"',
+    'turn/start.approvalPolicy': '"untrusted"'
+  })
   expect(preview('workspace', true)).toEqual({
-    ...thread,
+    ...writes,
     'turn/start.approvalPolicy': '"never"',
     'turn/start.sandboxPolicy': JSON.stringify({
       type: 'workspaceWrite',

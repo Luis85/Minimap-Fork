@@ -239,10 +239,16 @@ describe('Zeile mit Shell für sich (Q42)', () => {
     expect(row(wrapper, 'approval', 'tools').text()).toContain('geändert')
   })
 
-  it('bietet für die Zeile mit Shell ohne Vorgabe ein Feld wie ihr Zwilling', async () => {
-    const { wrapper } = await section()
+  it('bietet für die Zeile mit Shell ohne Vorgabe ein Feld wie ihr Zwilling und speichert es', async () => {
+    const { wrapper, api } = await section()
     expect(shellRow(wrapper, 'approval', 'disallowed-tools').find('input[type=checkbox]').exists()).toBe(false)
-    expect(shellRow(wrapper, 'approval', 'disallowed-tools').find('input').exists()).toBe(true)
+    await shellRow(wrapper, 'approval', 'disallowed-tools').get('input').setValue('Bash')
+    await flushPromises()
+    expect(api.cliCalls.setOverride).toHaveBeenCalledWith({
+      path: 'claude.chat',
+      change: { part: 'profile', profile: 'approval', entry: 'disallowed-tools', value: { value: 'Bash' }, shell: true }
+    })
+    expect(shellRow(wrapper, 'approval', 'disallowed-tools').text()).toContain('geändert')
   })
 })
 
