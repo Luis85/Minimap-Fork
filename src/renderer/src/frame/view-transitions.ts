@@ -4,6 +4,7 @@ import type { Layout } from './layout'
 import {
   advance,
   arrangementOf,
+  closingOf,
   leavingOf,
   mountedLayoutsOf,
   viewOf,
@@ -38,8 +39,21 @@ function exactRestore(step: Step): boolean {
 
 interface WorkspaceSwitch {
   history?: 'record' | 'reset'
+  /** Der Entwurf, zu dem der Workspace-Tab danach gehört (app-rahmen/93). */
+  workspaceId?: string
   valid?: () => boolean
   onCommit?: () => void
+}
+
+/**
+ * Die Felder, die ein Plan verlassen: was aus den montierten Anordnungen geht und, beim Schließen eines Tabs, jedes
+ * seiner Felder, dessen Inhalt das Fenster verlässt, auch wenn der Tab gerade nicht montiert ist (app-rahmen/93).
+ */
+function leavingPlan(before: Frame, planned: Frame, steps: readonly Step[]): PaneId[] {
+  const mounted = leavingOf(mountedLayoutsOf(before), mountedLayoutsOf(planned))
+  const closed = steps.flatMap((step) => (step.type === 'close-tab' ? [step.tab] : []))
+  if (!closed.length) return mounted
+  return [...new Set([...mounted, ...closingOf(before, planned, closed)])]
 }
 
 function sameFrame(a: Frame, b: Frame): boolean {
@@ -112,7 +126,7 @@ export function createViewTransitions({ frameNow, commit, guards, restored, move
           ok && sameFrame(before, frameNow()) ? navigateWithIntent(steps, how, edited, true) : false
         )
     }
-    const leaving = leavingOf(mountedLayoutsOf(before), mountedLayoutsOf(planned))
+    const leaving = leavingPlan(before, planned, list)
     if (how.ask === false || !guards.hasUnsaved(leaving)) {
       commit(planned, undefined, edited)
       if (list.some(({ type }) => type === 'restore')) restored()
@@ -130,7 +144,7 @@ export function createViewTransitions({ frameNow, commit, guards, restored, move
     const before = frameNow()
     const shown = viewOf(before)
     if (shown.kind === 'starting') return false
-    const after = workspaceFrame(before, target)
+    const after = workspaceFrame(before, target, options.workspaceId)
     const previous = arrangementOf(before)
     const historyBefore = previous && shown.kind !== 'open' ? { kind: 'open' as const, layout: previous } : shown
     return confirmWorkspace(

@@ -6,12 +6,14 @@ import {
   frontView,
   initialTabs,
   keepTab,
+  linkWorkspace,
   moveTab,
   openTab,
   openLoose,
   addBehind,
   retainedTab,
   settleTabs,
+  tabOfWorkspace,
   tabWith,
   withFrontView,
   type Tabs
@@ -278,5 +280,50 @@ describe('Regeln nach jedem Schritt (app-rahmen/92)', () => {
     const tabs = addBehind(initialTabs(), 'workspace', shared)
     expect(ids(tabs)).toEqual([0, 1])
     expect(tabs.front).toBe(0)
+  })
+})
+
+describe('Workspace-Tabs und Bibliothek (app-rahmen/93)', () => {
+  const pane = openView(terminal('a'))
+  const numbers = (tabs: Tabs): (number | undefined)[] => tabs.list.map(({ number }) => number)
+  const workspaceTab = (tabs: Tabs, workspaceId?: string): Tabs =>
+    settleTabs(openTab(tabs, 'workspace', pane, workspaceId))
+
+  it('der erste unbenannte Workspace-Tab trägt 1, jeder weitere die kleinste freie Zahl ab 2', () => {
+    const two = workspaceTab(workspaceTab(initialTabs()))
+    expect(numbers(two)).toEqual([undefined, 1, 2])
+    const closed = workspaceTab(settleTabs(closeTab(two, 1)))
+    expect(numbers(closed)).toEqual([undefined, 2, 3])
+    const again = workspaceTab(settleTabs(closeTab(closed, 2)))
+    expect(
+      numbers(again)
+        .filter((one) => one !== undefined)
+        .sort()
+    ).toEqual([2, 3])
+  })
+
+  it('ein gespeicherter Workspace-Tab trägt keine Zahl, zählt aber als offener Workspace-Tab', () => {
+    const tabs = workspaceTab(workspaceTab(initialTabs(), 'w1'))
+    expect(numbers(tabs)).toEqual([undefined, undefined, 2])
+    expect(tabOfWorkspace(tabs, 'w1')?.id).toBe(1)
+    expect(tabOfWorkspace(tabs, 'w2')).toBeUndefined()
+  })
+
+  it('Speichern verknüpft den Tab und nimmt seine Zahl, Löschen löst ihn und gibt ihm eine freie', () => {
+    const tabs = workspaceTab(workspaceTab(initialTabs()))
+    const saved = linkWorkspace(tabs, 2, 'w1')
+    expect(tabOfWorkspace(saved, 'w1')).toMatchObject({ id: 2, kind: 'workspace' })
+    expect(tabOfWorkspace(saved, 'w1')?.number).toBeUndefined()
+    const unlinked = linkWorkspace(saved, 2, undefined)
+    expect(tabOfWorkspace(unlinked, 'w1')).toBeUndefined()
+    expect(unlinked.list.find(({ id }) => id === 2)).toMatchObject({ kind: 'workspace', number: 2 })
+  })
+
+  it('ein Workspace ist höchstens in einem Tab verknüpft; andere Tabs ändert das Verknüpfen nicht', () => {
+    const tabs = workspaceTab(workspaceTab(initialTabs(), 'w1'))
+    const moved = linkWorkspace(tabs, 2, 'w1')
+    expect(moved.list.map(({ workspaceId }) => workspaceId)).toEqual([undefined, undefined, 'w1'])
+    expect(linkWorkspace(moved, 0, 'w2')).toBe(moved)
+    expect(linkWorkspace(moved, 2, 'w1')).toBe(moved)
   })
 })

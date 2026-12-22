@@ -150,6 +150,12 @@ export const useViewStore = defineStore('view', () => {
   const {
     front,
     retained,
+    arrangementTab,
+    tabOfWorkspace,
+    linkTab,
+    closeOtherTabs,
+    newWorkspaceTab,
+    openWorkspaceTab,
     mountedTabs,
     tabPanes,
     tabList,
@@ -182,13 +188,14 @@ export const useViewStore = defineStore('view', () => {
 
   /**
    * Die gemerkte Anordnung der Umgebung steht bereit (`layouts.json`), mit neuen IDs: ein Workspace-Tab hinter dem
-   * vorderen (bis Ticket 95 alle Tabs merkt). Hat das Fenster inzwischen schon einen, bleibt es bei dem.
+   * vorderen (bis Ticket 95 alle Tabs merkt), mit `workspaceId` als Tab dieses gespeicherten Workspace. Hat das
+   * Fenster inzwischen schon einen, bleibt es bei dem.
    */
-  function offerRemembered(stored: StoredLayout, resolve: Resolve, durable = false): void {
+  function offerRemembered(stored: StoredLayout, resolve: Resolve, durable = false, workspaceId?: string): void {
     if (arrangement.value) return
     const restored = fromStored(stored, paneCount + 1, resolve, durable)
     paneCount += storedPaneCount(stored)
-    if (restored) tabs.value = withRemembered(frameNow(), restored).tabs
+    if (restored) tabs.value = withRemembered(frameNow(), restored, workspaceId).tabs
   }
   /** Alle Felder in Lesereihenfolge; ohne Anordnung keins. */
   const panes = computed(() => (layout.value ? panesOf(layout.value) : []))
@@ -465,12 +472,12 @@ export const useViewStore = defineStore('view', () => {
     return true
   }
 
-  /** Eine gespeicherte Ansicht behält auch in freier Aufteilung ihre Plätze. */
-  function retainWorkspaceSlots(): void {
+  /** Eine gespeicherte Ansicht behält auch in freier Aufteilung ihre Plätze; ohne `tab` die des Workspace. */
+  function retainWorkspaceSlots(tab = arrangementTab.value?.id): void {
     const durable = (layout: Layout): Layout => (layout.durable ? layout : { ...layout, durable: true })
-    const hidden = front.value?.kind === 'workspace' ? undefined : retained.value
-    if (hidden)
-      editTab(hidden.id, (shown) => (shown.kind === 'open' ? { ...shown, layout: durable(shown.layout) } : shown))
+    if (tab === undefined) return
+    if (tab !== front.value?.id)
+      editTab(tab, (shown) => (shown.kind === 'open' ? { ...shown, layout: durable(shown.layout) } : shown))
     else changeLayout(durable)
     restorations.value += 1
   }
@@ -497,6 +504,12 @@ export const useViewStore = defineStore('view', () => {
     tabList,
     frontTab: front,
     retainedTab: retained,
+    arrangementTab,
+    tabOfWorkspace,
+    linkTab,
+    closeOtherTabs,
+    newWorkspaceTab,
+    openWorkspaceTab,
     mountedTabs,
     tabPanes,
     openInNewTab,
