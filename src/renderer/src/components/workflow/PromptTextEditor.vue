@@ -1,17 +1,16 @@
 <script setup lang="ts">
 /**
- * Der Entwurf eines Prompttexts im Reiter „Prompt-Texte“ (cli-aufrufe/24, P1, Q14): Kennung und Gruppe, Sprache des
+ * Der Entwurf eines Prompttexts im Reiter „Prompt-Texte“ (cli-aufrufe/25, P1, Q14, Q34, Q39): Kennung und Gruppe, Sprache des
  * Texts (je Sprache eine eigene Abweichung), das Feld, Zustand oder Grund als Wort, Zeichen und Grenze, „Speichern“,
  * „Verwerfen“, „Zurücksetzen“. Darunter die Sperren (Platzhalter und gesperrte Teile), die dem Entwurf beim Tippen
  * folgen, und bei einer Abweichung die Vorgabe zum Vergleich. Ein ganz gesperrter Text (`block.untrusted`) steht nur
  * lesend da.
  */
 import { computed, useId } from 'vue'
-import { currentLocale } from '@src/renderer/src/composables/use-i18n'
-import { LANGUAGES, type Language } from '@src/shared/i18n'
-import type { PromptTextView } from '@src/shared/prompts/prompt-file'
-import { groupOf, lockStatus, stateOf, unknownPlaceholders } from './prompt-view'
-import { usePromptWords, type ReasonWord } from './texte'
+import { LANGUAGES, type Language } from '../../../../shared/i18n'
+import type { PromptTextView } from '../../../../shared/prompts/prompt-file'
+import { currentLocale, useMessages } from '../../composables/use-i18n'
+import { groupOf, lockStatus, stateOf, unknownPlaceholders, type ReasonWord } from '../../workflow/prompt-texts'
 
 const props = defineProps<{
   views: Record<Language, PromptTextView>
@@ -29,7 +28,8 @@ const emit = defineEmits<{
   reset: []
 }>()
 
-const words = usePromptWords()
+const t = useMessages()
+const words = computed(() => t.value.workflow.promptTexts)
 const id = useId()
 const view = computed(() => props.views[props.language])
 const text = computed(() => props.draft ?? view.value.text)
@@ -37,6 +37,10 @@ const state = computed(() => stateOf(view.value))
 const locks = computed(() => lockStatus(view.value, text.value))
 const unknown = computed(() => unknownPlaceholders(view.value, text.value))
 const over = computed(() => text.value.length > view.value.limit)
+const group = computed(() => {
+  const name = groupOf(view.value.id)
+  return name ? words.value.groups[name] : ''
+})
 const count = (value: number) => value.toLocaleString(currentLocale())
 
 const stateWord = (language: Language) => {
@@ -50,7 +54,7 @@ const stateWord = (language: Language) => {
     <div class="prompt-head">
       <span class="prompt-title">
         <code :id="`${id}-name`" class="prompt-id">{{ view.id }}</code>
-        <span class="prompt-group">{{ words.groups[groupOf(view.id)] }}</span>
+        <span class="prompt-group">{{ group }}</span>
       </span>
       <div class="segmented prompt-languages" role="group" :aria-label="words.language">
         <button
@@ -61,9 +65,8 @@ const stateWord = (language: Language) => {
           :data-language="candidate"
           @click="emit('language', candidate)"
         >
-          {{ words.languages[candidate] }}<span v-if="stateWord(candidate)" class="prompt-language-state">
-            · {{ stateWord(candidate) }}</span
-          >
+          {{ words.languages[candidate]
+          }}<span v-if="stateWord(candidate)" class="prompt-language-state"> · {{ stateWord(candidate) }}</span>
         </button>
       </div>
     </div>

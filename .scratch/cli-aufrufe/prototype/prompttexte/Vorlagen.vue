@@ -2,7 +2,7 @@
 /**
  * Der Rahmen des Clickdummys cli-aufrufe/24: Einstellungen › Workflow › Vorlagen in der Spalte von 860 px
  * (`settings-page.css`, `data-section="workflow-templates"`) mit den Reitern „Vorlagen“ (die echte
- * `ConfigTemplatesTab.vue`), „Prompt-Texte“ (der Entwurf `PromptTextsTab.vue`) und „Variablen“ (Ticket 37, hier leer).
+ * `ConfigTemplatesTab.vue`), „Prompt-Texte“ (die echte `PromptTextsTab.vue` aus Ticket 25) und „Variablen“ (Ticket 37, hier leer).
  * Nur der Rahmen kennt den Clickdummy: Ein Zustand setzt den falschen Hauptprozess, wählt Text und Sprache und tippt,
  * wo ein Grund erst beim Speichern entsteht, wie ein Nutzer.
  */
@@ -11,13 +11,14 @@ import type { Language } from '@src/shared/i18n'
 import type { PromptTextId } from '@src/shared/prompts/texts/ids'
 import { useMessages } from '@src/renderer/src/composables/use-i18n'
 import { useEnvironmentStore } from '@src/renderer/src/stores/environment'
+import { usePromptTextsStore } from '@src/renderer/src/stores/prompt-texts'
 import ConfigTemplatesTab from '@src/renderer/src/components/workflow/ConfigTemplatesTab.vue'
+import PromptTextsTab from '@src/renderer/src/components/workflow/PromptTextsTab.vue'
 import '@src/renderer/src/components/settings/settings-page.css'
 import { useClickdummy } from '@clickdummy/kit'
 import { useFake } from './daten'
 import { usePromptWords } from './texte'
 import { LOAD, SCENARIOS } from './zustaende'
-import PromptTextsTab from './PromptTextsTab.vue'
 
 type Tab = 'templates' | 'prompts' | 'variables'
 const TABS: readonly Tab[] = ['templates', 'prompts', 'variables']
@@ -27,6 +28,7 @@ const fake = useFake()
 const t = useMessages()
 const words = usePromptWords()
 const environment = useEnvironmentStore()
+const promptTexts = usePromptTextsStore()
 
 const tab = ref<Tab>('prompts')
 const selected = ref<PromptTextId>('turn.decision')
@@ -37,7 +39,7 @@ const round = ref(0)
 
 const scope = computed(() =>
   tab.value === 'prompts'
-    ? words.value.machineScope
+    ? t.value.settingsPage.machineScope
     : [t.value.settingsPage.folderScope, environment.environment?.name].filter(Boolean).join(' · ')
 )
 
@@ -76,6 +78,7 @@ watch(
     const scenario = SCENARIOS[name] ?? SCENARIOS['vorgabe']!
     const texts = load ? { ...LOAD, ...scenario.data?.file?.texts } : scenario.data?.file?.texts
     fake.apply({ file: { texts: texts ?? {} }, ...(isOn('nicht-gespeichert') && { unsaved: true }) })
+    await promptTexts.load()
     tab.value = scenario.tab ?? 'prompts'
     selected.value = scenario.select
     language.value = scenario.language

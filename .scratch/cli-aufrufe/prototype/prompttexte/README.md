@@ -10,18 +10,21 @@ Der neue Reiter **Prompt-Texte** in Einstellungen › Workflow › Vorlagen, neb
 ## Was echt ist und was erfunden
 
 - **Echt:** der Katalog der Prompttexte (`src/shared/prompts/texts/{de,en}`, `ids.ts`) als Daten, 107 Texte; der Vertrag `prompts` (`texts`, `override.set`, `override.reset`, `changed`); die Prüfung beim Speichern (`checkOverride`: `empty`, `too-large`, `control-character`, `placeholder-unknown`, `placeholder-missing`, `locked-part`, in dieser Folge) und die Zustände `default`, `overridden`, `default-changed` (`promptTextViews`, `readPromptFile`, `setOverride`, `resetOverride` aus `prompt-file.ts`). Der falsche Hauptprozess (`daten.ts`) ist `main/prompts/` ohne Datei: Gründe entstehen in echtem Code, Schreibzugriffe stehen im Protokoll des Panels. Der Reiter „Vorlagen“ ist die echte `ConfigTemplatesTab.vue` mit den Beispieldaten.
-- **Erfunden bzw. neu:** die Wörter in `texte.ts` (de und en: Reiter, Gruppen, Zustände, Gründe, „Dieser Rechner“); beim Bau (25) in den Katalog `src/shared/i18n/*/` (Vorschlag `workflow.promptTexts`). Die Gruppen der Liste kommen aus dem ersten Glied der Kennung (`prompt-view.ts`). Der Reiter „Variablen“ ist leer (Ticket 37).
+- **Erfunden bzw. neu:** die Wörter in `texte.ts` (de und en: Reiter, Gruppen, Zustände, Gründe, „Dieser Rechner“); beim Bau (25) in den Katalog `src/shared/i18n/*/` (Vorschlag `workflow.promptTexts`). Die Gruppen der Liste kommen aus dem ersten Glied der Kennung (seit 25 `src/renderer/src/workflow/prompt-texts.ts`). Der Reiter „Variablen“ ist leer (Ticket 37).
 - **Abweichung zur App:** der Kopf zeigt im Reiter „Vorlagen“ nur „Dieser Ordner“ ohne Namen der Umgebung, weil der Clickdummy keine Umgebung öffnet.
 
 ## Entwürfe
 
+Seit Ticket 25 gebaut: Die Entwürfe sind nach `src/` umgezogen, der Clickdummy importiert sie von dort.
+
 | Datei | Was |
 |---|---|
-| `PromptTextsTab.vue` | Reiter: liest `prompts.texts`, folgt `prompts.changed`; Entwürfe und Gründe je Text und Sprache; Speichern, Verwerfen, Zurücksetzen |
-| `PromptTextList.vue` | Filter, Liste nach Gruppen mit Zahl, je Text Kennung, erste Zeile, Zustand je Sprache als Marke (`DE · geändert`, `gesperrt`, `Entwurf`); feste Höhe, rollt |
-| `PromptTextEditor.vue` | Kennung, Gruppe, Umschalter Deutsch · English mit Zustand je Sprache, Feld, Zustand/Grund als Wort, Zeichen/Grenze, Knöpfe, „Gesperrt“ (Platzhalter und gesperrte Teile, „fehlt“ und „unbekannt“ beim Tippen), Vorgabe zugeklappt |
-| `prompt-view.ts` | reine Logik (Gruppen, Filter, Zustand, Sperren des Entwurfs) |
-| `texte.ts` | neue Wörter, de und en |
+| `src/renderer/src/components/workflow/PromptTextsTab.vue` | Reiter: liest die Texte aus dem Store `prompt-texts` (`prompts.texts`, folgt `prompts.changed`); Entwürfe und Gründe je Text und Sprache; Speichern, Verwerfen, Zurücksetzen |
+| `src/renderer/src/components/workflow/PromptTextList.vue` | Filter, Liste nach Gruppen mit Zahl, je Text Kennung, erste Zeile, Zustand je Sprache als Marke (`DE · geändert`, `gesperrt`, `Entwurf`); feste Höhe, rollt |
+| `src/renderer/src/components/workflow/PromptTextEditor.vue` | Kennung, Gruppe, Umschalter Deutsch · English mit Zustand je Sprache, Feld, Zustand/Grund als Wort, Zeichen/Grenze, Knöpfe, „Gesperrt“ (Platzhalter und gesperrte Teile, „fehlt“ und „unbekannt“ beim Tippen), Vorgabe zugeklappt |
+| `src/renderer/src/workflow/prompt-texts.ts` | reine Logik (Gruppen mit `ollama.result.*` für sich, Filter, Zustand, Sperren des Entwurfs) |
+| `src/shared/i18n/*/workflow/prompt-texts.ts` | Wörter des Reiters, de und en; „Dieser Rechner“ in `settingsPage.machineScope` |
+| `texte.ts` | nur noch die Wörter der Reiterleiste im Rahmen (die Leiste baut 38) |
 
 `Vorlagen.vue` (Rahmen mit den drei Reitern), `daten.ts`, `zustaende.ts` und `main.ts` gehören nur zum Clickdummy; die Reiterleiste (`.segmented` mit `role="tablist"`) zieht beim Bau in `SettingsTemplates.vue`.
 

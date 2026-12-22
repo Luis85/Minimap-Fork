@@ -42,6 +42,8 @@ export const settingsPage = {
   },
   /** Die Geltung als Wort (Entscheidungen 2 und 16). */
   folderScope: 'Dieser Ordner',
+  /** Die Geltung des Reiters „Prompt-Texte“: app-weit (cli-aufrufe/25, Q39). */
+  machineScope: 'Dieser Rechner',
   allFolders: 'Alle Ordner',
   filter: 'Einstellungen filtern',
   noHits: 'Keine Einstellung',
