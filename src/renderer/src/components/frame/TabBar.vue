@@ -361,6 +361,13 @@ function openMenuBelow(row: Row, element: HTMLElement): void {
   height: 14px;
 }
 
+/* Schmal braucht der Titel die Breite mehr als das Zeichen der Art; die Art steht im Namen des Tabs. */
+@container tab (max-width: 160px) {
+  .tab-icon {
+    display: none;
+  }
+}
+
 .tab-title {
   flex: 1;
   min-width: 0;
@@ -381,7 +388,8 @@ function openMenuBelow(row: Row, element: HTMLElement): void {
 }
 
 .tab.active .tab-close,
-.tab:hover .tab-close {
+.tab:hover .tab-close,
+.tab:focus-visible .tab-close {
   visibility: visible;
 }
 
@@ -402,6 +410,7 @@ function openMenuBelow(row: Row, element: HTMLElement): void {
   width: 32px;
   padding: 0;
   border: 0;
+  border-left: 1px solid var(--line);
   background: none;
   color: var(--muted);
 }
