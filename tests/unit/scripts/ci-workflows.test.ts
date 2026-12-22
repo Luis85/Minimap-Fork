@@ -167,7 +167,11 @@ describe('macOS und Windows sparsam (infrastructure/22, infrastructure/23)', () 
       ['coverage', 'npm run test:merge']
     ])
     expect(checks['unit']?.strategy).toEqual({ 'fail-fast': false, matrix: { teil: [1, 2, 3] } })
-    expect(runList(checks, 'coverage')).toEqual(['npm run test:merge', 'npm run quality:health'])
+    expect(runList(checks, 'coverage')).toEqual([
+      'npm run test:merge',
+      'npm run quality:health',
+      'node scripts/measure/coverage-summary.mjs'
+    ])
     expect(needsOf(checks['coverage']?.needs)).toContain('unit')
     expect(condition(checks, 'coverage')).not.toMatch(/always|cancelled|failure/)
   })
