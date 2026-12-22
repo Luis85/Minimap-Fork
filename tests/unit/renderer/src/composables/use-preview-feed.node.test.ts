@@ -128,8 +128,8 @@ describe('usePreviewFeed (die Datei einer Vorschau und ihr Stand)', () => {
     expect(edits.unregister).not.toHaveBeenCalled()
     expect(edits.guards.get(pane)?.isDirty()).toBe(true)
     const back = setup({ held: () => held, edits })
-    expect(back.feed.session.model.draft.value).toBe('eins!')
     back.feed.start()
+    expect(back.feed.session.model.draft.value).toBe('eins!')
     back.send({ slot: pane, path: 'Plan.md', preview: text('eins', 'h1') })
     expect(back.feed.session.model.draft.value).toBe('eins!')
     expect(back.feed.session.model.dirty.value).toBe(true)
@@ -149,8 +149,9 @@ describe('usePreviewFeed (die Datei einer Vorschau und ihr Stand)', () => {
     first.feed.stop()
     held = false
     const again = setup({ edits: first.services.edits })
-    expect(again.feed.session.model.dirty.value).toBe(false)
     expect(first.services.edits.guards.has(pane)).toBe(false)
+    again.feed.start()
+    expect(again.feed.session.model.dirty.value).toBe(false)
   })
 
   it('„Neu laden“ bittet den Hauptprozess erneut um die Datei', () => {

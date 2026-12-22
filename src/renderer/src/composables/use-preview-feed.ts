@@ -83,9 +83,8 @@ export function usePreviewFeed(inputs: PreviewFeedInputs, services: PreviewFeedS
   })
   const { model, guard } = session
   const cleanups: (() => void)[] = []
-  // Kam der Tab des Feldes zurück (Entscheidung 21), steht der Entwurf wieder da, still und unverändert.
+  // Kam der Tab des Feldes zurück (Entscheidung 21), steht der Entwurf wieder da, still und unverändert (`start`).
   const parked = edits.takeParked(inputs.path)
-  if (parked) model.restore(parked)
 
   // Wird es eingeschaltet, während es Änderungen gibt, speichert es auch diese.
   watch(
@@ -104,6 +103,8 @@ export function usePreviewFeed(inputs: PreviewFeedInputs, services: PreviewFeedS
   }
 
   function start(): void {
+    // Erst beim Einhängen, nicht beim Aufbau: Die Darstellung des Markdown folgt nur einer Änderung des Textes.
+    if (parked) model.restore(parked)
     edits.register(inputs.pane, guard)
     cleanups.push(
       services.preview.onUpdate((update) => {
