@@ -42,6 +42,15 @@ describe('Native Sessions eines Ordners', () => {
     expect(native.save).not.toHaveBeenCalled()
   })
 
+  it('schließt mit closeIdle nur freie darin und zählt laufende', async () => {
+    const [running, free, other] = [item('/box', 'active'), item('/box/tief'), item('/boxen')]
+    const native = work({ running, free, other })
+    expect(native.runningIn(inBox)).toBe(1)
+    await native.closeIdle(inBox)
+    expect([running, free, other].map(({ snapshot }) => snapshot.phase)).toEqual(['active', 'ended', 'free'])
+    expect(running.stop).not.toHaveBeenCalled()
+  })
+
   it('meldet eine Session, die nicht aufhört', async () => {
     expect(await work({ stuck: item('/box', 'active', true) }).end(inBox)).toBe(false)
   })

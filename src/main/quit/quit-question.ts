@@ -6,6 +6,7 @@
  */
 import { app as appContract, type QuitChoice, type QuitQuestion } from '../../shared/contract/app'
 import { messages } from '../../shared/i18n/current'
+import type { QuitSandbox, QuitSandboxAnswer } from '../../shared/sandbox/quitting'
 import { publish } from '../page/publish'
 import type { WindowConnection } from '../ports/connection'
 import type { DialogHost } from '../ports/host-dialog'
@@ -72,6 +73,35 @@ export function questionText(
     : question
 }
 
+/** Was beim Beenden endet oder ansteht. */
+interface QuitReasons {
+  /** Alle laufenden Sessions. */
+  running: number
+  /** Die, über die keine Zeile einer Sandbox entscheidet. */
+  outside: number
+  shells: number
+  work: readonly string[]
+  native: number
+  sandboxes: QuitSandbox[]
+}
+
+/** `sandboxes` fehlt, wenn das System fragte oder niemand: Dann stimmte der Nutzer zu keiner Sandbox etwas zu. */
+export interface QuitReply {
+  choice: QuitChoice
+  sandboxes?: QuitSandboxAnswer[]
+}
+
+/** Die Texte ohne die Zeilen der Sandboxes; allein ihretwegen fragt der Titel nur nach dem Beenden (sandbox-projekt/09). */
+function sandboxText({ shells, work, native }: QuitReasons, count: number): Omit<QuitQuestion, 'requestId'> {
+  if (count || shells || work.length || native) return questionText(count, shells, work, native)
+  return {
+    message: messages().dialogs.shells.quitButton + '?',
+    keep: messages().sandbox.quit.button,
+    cancel: messages().dialogs.quit.cancel,
+    focusCancel: true
+  }
+}
+
 /** Die Texte der Rückfrage beim Schließen eines Fensters mit Shells, in denen ein Programm läuft. */
 export function closeWindowText(shells: number, native = 0): Omit<QuitQuestion, 'requestId'> {
   const text = messages().dialogs.shells
@@ -134,27 +164,50 @@ export interface QuitQuestionHost {
 
 /** Die Rückfrage mit ihren offenen Fragen; ein Zustand für die ganze App, im Zusammenbau gebaut (architecture/94). */
 export function createQuitQuestion() {
-  const questions = windowQuestions<QuitChoice>('cancel')
+  const questions = windowQuestions<QuitReply>({ choice: 'cancel' })
+
+  /** Fragt im passenden Fenster `inWindow`; ohne bereites oder ohne Antwort `natively`. */
+  function askSomewhere(
+    { windows, scopeOf }: QuitQuestionHost,
+    inWindow: Omit<QuitQuestion, 'requestId'>,
+    natively: (page: WindowConnection | undefined) => Promise<QuitReply>
+  ): Promise<QuitReply> {
+    const page = questionPage(windows.focusedPage(), windows.pages(), (open) => windows.environmentOf(open) !== null)
+    if (!page) return natively(page)
+    windows.focusPage(page.pageId)
+    return questions.ask(
+      page,
+      scopeOf,
+      (requestId) => publish(page, appContract.quitQuestion, { requestId, ...inWindow }),
+      // Die Oberfläche antwortet nicht: Das System fragt.
+      () => natively(page)
+    )
+  }
 
   /** `shells`: Shells, in denen ein Programm läuft (terminal/44); sie enden mit der App. */
-  function askQuit(
+  async function askQuit(
     count: number,
-    { dialog, windows, scopeOf }: QuitQuestionHost,
+    host: QuitQuestionHost,
     shells = 0,
     work: readonly string[] = [],
     native = 0
   ): Promise<QuitChoice> {
     const question = questionText(count, shells, work, native)
-    const page = questionPage(windows.focusedPage(), windows.pages(), (open) => windows.environmentOf(open) !== null)
-    if (!page) return askNatively(question, dialog)
-    windows.focusPage(page.pageId)
-    return questions.ask(
-      page,
-      scopeOf,
-      (requestId) => publish(page, appContract.quitQuestion, { requestId, ...question }),
-      // Die Oberfläche antwortet nicht: Das System fragt.
-      () => askNatively(question, dialog)
-    )
+    const natively = async () => ({ choice: await askNatively(question, host.dialog) })
+    return (await askSomewhere(host, question, natively)).choice
+  }
+
+  /**
+   * Dieselbe Rückfrage mit den Zeilen der Sandboxes (sandbox-projekt/09). Das System kann keine Zeilen zeigen: Es fragt
+   * nach allen Sessions und ohne bereites Fenster nicht allein wegen einer Sandbox.
+   */
+  function askWithSandboxes(reasons: QuitReasons, host: QuitQuestionHost): Promise<QuitReply> {
+    const { running, shells, work, native, sandboxes } = reasons
+    const question = { ...sandboxText(reasons, reasons.outside), focusCancel: true, sandboxes }
+    return askSomewhere(host, question, async (page) => {
+      if (!page && !running && !shells && !work.length && !native) return { choice: 'keep' }
+      return { choice: await askNatively(sandboxText(reasons, running), host.dialog) }
+    })
   }
 
   /** Wer in einem Fenster fragt: die Hülle des Systems, die Bereiche und das Holen nach vorn. */
@@ -171,11 +224,11 @@ export function createQuitQuestion() {
   ): Promise<boolean> {
     if (!readyToAsk(page)) return (await askNatively(question, dialog, page.isClosed() ? null : page)) === 'keep'
     windows.focusPage(page.pageId)
-    const choice = await questions.ask(
+    const { choice } = await questions.ask(
       page,
       scopeOf,
       (requestId) => publish(page, appContract.quitQuestion, { requestId, ...question }),
-      () => askNatively(question, dialog, page)
+      async () => ({ choice: await askNatively(question, dialog, page) })
     )
     return choice === 'keep'
   }
@@ -196,10 +249,18 @@ export function createQuitQuestion() {
 
   return {
     askQuit,
+    askWithSandboxes,
     askCloseWindow,
     askSwitchOff,
     /** Nur das Fenster, das gefragt wurde, darf antworten. */
-    quitAnswerReceived: questions.answer
+    quitAnswerReceived: (
+      requestId: number,
+      choice: QuitChoice,
+      from: Pick<WindowConnection, 'id'>,
+      sandboxes: QuitSandboxAnswer[] = []
+    ): void => questions.answer(requestId, { choice, sandboxes }, from),
+    /** Die Frage steht im Fenster; das System fragt nicht mehr daneben. */
+    quitQuestionShown: questions.acknowledged
   }
 }
 

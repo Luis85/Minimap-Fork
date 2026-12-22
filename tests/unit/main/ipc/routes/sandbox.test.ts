@@ -22,7 +22,7 @@ function routes(created: { path: typeof path } | { reason: (typeof SANDBOX_FAILU
     keep: vi.fn(async () => ({ kept: true as const, path, gaps: ['links' as const] })),
     remove: vi.fn(async () => ({ deleted: true as const, remainder: true }))
   }
-  const sandboxes = { create: async () => created, changesOf, orphans }
+  const sandboxes = { create: async () => created, changesOf, orphans, moving: () => ['Sandbox · A'] }
   const recentEnvironments = () => [
     { path, name: 'Sandbox', openedAt: 1, sandbox: true as const },
     { path: absolutePath('/projekt'), name: 'projekt', openedAt: 1 }
@@ -46,6 +46,10 @@ it('gibt die Änderungen einer Sandbox der Liste weiter und liest keinen anderen
   for (const other of ['/projekt', '/fremd'])
     expect(await call(sandbox.changes, other, page)).toEqual({ reason: 'unknown' })
   expect(changesOf).toHaveBeenCalledExactlyOnceWith(path)
+})
+
+it('nennt einem Fenster, das erst währenddessen entsteht, was gerade umzieht', async () => {
+  expect(await routes({ path }).call(sandbox.moving, undefined, page)).toEqual(['Sandbox · A'])
 })
 
 it.each(SANDBOX_FAILURES)('gibt den Grund %s weiter und öffnet nichts', async (reason) => {

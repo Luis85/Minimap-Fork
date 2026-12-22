@@ -48,6 +48,15 @@ describe('Eigenes in einem Ordner', () => {
     expect(terminals.shellFolders()).toEqual(['/boxen'])
   })
 
+  it('zählt nur die Shells darin, in denen ein Programm läuft', async () => {
+    terminals.openShell(window(), 'a', size, { command, cwd: '/box' })
+    ptys.last().below = undefined
+    terminals.openShell(window(), 'b', size, { command, cwd: '/box' })
+    terminals.openShell(window(), 'c', size, { command, cwd: '/boxen' })
+    ptys.last().below = undefined
+    expect(await terminals.programsIn(inBox, 1_000)).toBe(1)
+  })
+
   it('kennt die Agenten, die dort direkt in einem Terminal laufen', async () => {
     const attach = attachVia(
       (next) => (current = next),

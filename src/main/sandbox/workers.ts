@@ -16,6 +16,13 @@ type SeenAgent = Pick<ListedAgent, 'sessionId' | 'attachId' | 'cwd' | 'kind' | '
 /** `foreign` schlägt `own`; `free`: Dort läuft nichts, was Minimap sieht. */
 export type SandboxUse = 'foreign' | 'own' | 'free'
 
+/** Eigenes, das in einer Sandbox läuft, gezählt. Ein offenes Fenster oder ein freier Chat zählt nicht. */
+export interface RunningThere {
+  sessions: number
+  /** Shells, in denen ein Programm läuft. */
+  terminals: number
+}
+
 export interface WorkerParts {
   platform: PathPlatform
   /** Der Ordner ohne Verweise; `undefined`, wenn es ihn nicht gibt. */
@@ -29,6 +36,10 @@ export interface WorkerParts {
     started(agent: SeenAgent): boolean
     /** Ob dort ein Fenster, ein Start, eine Shell, ein direktes Terminal oder eine native Session offen ist. */
     open(inside: Inside): boolean
+    /** Was dort neben den Sessions in `listed` läuft. */
+    running(inside: Inside, listed: ReadonlySet<SessionId>): Promise<RunningThere>
+    /** Schließt freie Chats darin. Nichts, was arbeitet, hört auf. */
+    closeIdle(inside: Inside): Promise<void>
     /** Beendet Shells, direkte Terminals und native Sessions darin. `false`: Etwas davon läuft noch. */
     end(inside: Inside): Promise<boolean>
     /** Beendet eine eigene Session im Hintergrund. */
@@ -67,12 +78,29 @@ export function createSandboxWorkers({ platform, resolve, listings, heldElsewher
     return found
   }
 
-  async function seen(folders: readonly AbsolutePath[]): Promise<SandboxUse> {
+  /** Die eigenen Sessions darin; `foreign`, sobald dort etwas anderes arbeitet oder es offen bleibt. */
+  async function ownAgents(
+    folders: readonly AbsolutePath[]
+  ): Promise<{ agents: SeenAgent[]; inside: Inside } | 'foreign'> {
     const { existing, inside } = await reachOf(folders)
     const agents = await agentsIn(inside)
     if (!agents || !agents.every((agent) => own.started(agent))) return 'foreign'
     if ((await Promise.all(existing.map(heldElsewhere))).includes(true)) return 'foreign'
-    return agents.length > 0 || own.open(inside) ? 'own' : 'free'
+    return { agents, inside }
+  }
+
+  async function seen(folders: readonly AbsolutePath[]): Promise<SandboxUse> {
+    const found = await ownAgents(folders)
+    if (found === 'foreign') return found
+    return found.agents.length > 0 || own.open(found.inside) ? 'own' : 'free'
+  }
+
+  async function counted(folders: readonly AbsolutePath[]): Promise<RunningThere | 'foreign'> {
+    const found = await ownAgents(folders)
+    if (found === 'foreign') return found
+    const listed = new Set(found.agents.map(({ sessionId }) => sessionId))
+    const { sessions, terminals } = await own.running(found.inside, listed)
+    return { sessions: listed.size + sessions, terminals }
   }
 
   async function ended(folders: readonly AbsolutePath[]): Promise<boolean> {
@@ -90,6 +118,12 @@ export function createSandboxWorkers({ platform, resolve, listings, heldElsewher
     /** Ohne Wirkung. Reicht die Zeit nicht, gilt die Sandbox als fremd benutzt. */
     look: (folders: readonly AbsolutePath[], signal: AbortSignal): Promise<SandboxUse> =>
       untilAborted(seen(folders), signal, 'foreign'),
+    /** Wie `look`, aber gezählt. Reicht die Zeit nicht, `unknown`. */
+    count: (folders: readonly AbsolutePath[], signal: AbortSignal): Promise<RunningThere | 'foreign' | 'unknown'> =>
+      untilAborted<RunningThere | 'foreign' | 'unknown'>(counted(folders), signal, 'unknown'),
+    /** Schließt freie Chats darin, damit sie ein Löschen ohne Rückfrage nicht aufhalten. */
+    closeIdle: async (folders: readonly AbsolutePath[]): Promise<void> =>
+      own.closeIdle((await reachOf(folders)).inside),
     /** Beendet nur Eigenes. `false`: Etwas läuft noch, oder die Zeit reichte nicht. */
     end: (folders: readonly AbsolutePath[], signal: AbortSignal): Promise<boolean> =>
       untilAborted(ended(folders), signal, false)

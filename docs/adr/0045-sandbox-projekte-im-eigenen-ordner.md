@@ -1,6 +1,6 @@
 # Sandbox-Projekte liegen im eigenen Ordner von Minimap und nur Minimap löscht sie
 
-20. Dezember 2026 · Entschieden im Grilling des Bereichs [Sandbox-Projekt](../../.scratch/sandbox-projekt/specs/sandbox-projekt.md) (Entscheidungen 4, 7, 8, 11, 12, 13). Umgesetzt sind das Anlegen (sandbox-projekt/02), das Anzeigen mit den Änderungen (sandbox-projekt/03), die Bausteine zum Löschen (sandbox-projekt/04) und zum Behalten (sandbox-projekt/05) und das Aufräumen beim Start mit den verwaisten auf der Startseite (sandbox-projekt/06).
+20. Dezember 2026 · Entschieden im Grilling des Bereichs [Sandbox-Projekt](../../.scratch/sandbox-projekt/specs/sandbox-projekt.md) (Entscheidungen 4, 7, 8, 11, 12, 13). Umgesetzt sind das Anlegen (sandbox-projekt/02), das Anzeigen mit den Änderungen (sandbox-projekt/03), die Bausteine zum Löschen (sandbox-projekt/04) und zum Behalten (sandbox-projekt/05), das Aufräumen beim Start mit den verwaisten auf der Startseite (sandbox-projekt/06) und beides beim Beenden mit Rückfrage (sandbox-projekt/09).
 
 ## Anlass
 

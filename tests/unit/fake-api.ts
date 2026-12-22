@@ -139,6 +139,8 @@ export function createFakeApi(overrides: FakeApiOverrides = {}): FakeApi {
   fake.answer(contract.environments.recent, () => [])
   // Ohne Vorgabe ist nach dem Start keine Sandbox verwaist (sandbox-projekt/06).
   fake.answer(contract.sandbox.orphans, () => [])
+  // Ohne Vorgabe zieht keine Sandbox um (sandbox-projekt/09).
+  fake.answer(contract.sandbox.moving, () => [])
   // Ohne Vorgabe gibt es keine Nutzer-Erweiterungen (erweiterungen/10).
   fake.answer(contract.userExtensions.list, () => [])
   // Ohne Vorgabe hat keine Erweiterung Felder oder laufende Arbeit: Sie darf aus (erweiterungen/08).

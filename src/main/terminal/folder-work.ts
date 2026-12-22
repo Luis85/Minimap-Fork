@@ -8,6 +8,7 @@ import type { SessionId } from '../../shared/brands'
 import type { SessionAccess } from '../../shared/sessions/session-access-model'
 import type { LifecycleEvent } from '../../shared/terminal/terminal-lifecycle'
 import { shellAccess } from './shell-access'
+import { shellProgramsOf } from './shell-queries'
 import type { Runtime } from './terminal-runtime'
 
 type Inside = (folder: string) => boolean
@@ -44,6 +45,15 @@ export function folderWork(
         return direct && inside(direct.cwd) ? [direct.id] : []
       }),
     hasShellsIn: (inside: Inside): boolean => shellsIn(inside).length > 0,
+    /** Wie viele Shells darin ein Programm laufen lassen; was nach `limitMs` nicht feststeht, zählt mit. */
+    async programsIn(inside: Inside, limitMs: number): Promise<number> {
+      const here = Object.entries(state().terminals.shells).filter(([pty]) => {
+        const folder = runtimes.get(Number(pty))?.shellInfo?.folder
+        return folder !== undefined && inside(folder)
+      })
+      const programs = await shellProgramsOf(Object.fromEntries(here), runtimes, { limitMs })
+      return programs.filter(({ program }) => program.running).length
+    },
     /** Beendet die Shells darin, in jedem Fenster, und wartet auf ihr Ende. `false`: Eine lebt noch. */
     async closeShellsIn(inside: Inside): Promise<boolean> {
       const open = shellsIn(inside)

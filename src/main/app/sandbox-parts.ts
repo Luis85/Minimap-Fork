@@ -50,16 +50,24 @@ export function sandboxParts(
     log
   })
   const { markerOf } = sandboxes
+  let createdNow = false
   const changesOf = createSandboxChanges({ git: sandbox.git, markerOf, log })
   const parts = { platform, files, sandbox }
   const endings = sandboxEndings(parts, { appFiles, log, dialog, recents, running }, { place, markerOf, changesOf })
   const orphans: SandboxOrphans = createSandboxOrphans({ ...endings, markerOf, changesOf, lock, changed, log })
   return {
     ...sandboxes,
+    async create() {
+      const created = await sandboxes.create()
+      if ('path' in created) createdNow = true
+      return created
+    },
+    /** Ob in diesem Lauf eine entstand. */
+    createdNow: () => createdNow,
     changesOf,
     /** Was ein früherer Lauf stehen ließ: Aufräumen beim Start und die verwaisten (sandbox-projekt/06). */
     orphans,
-    /** `all`: jede Sandbox des Profils; `deletion`: Löschen, Nachsehen und Reste; `keeping`: „Behalten …“. */
+    /** `all`: jede Sandbox des Profils; `deletion`: Löschen, Nachsehen und Reste; `keeping`: „Behalten …“; `workOf` und `closeIdle` für das Beenden. */
     ...endings
   }
 }

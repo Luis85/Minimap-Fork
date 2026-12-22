@@ -37,6 +37,9 @@ const removed = schemaOf<OrphanRemoveReply>()(
   v.union([v.object({ deleted: v.literal(true) }), v.object({ reason: v.picklist(DELETION_REFUSALS) })])
 )
 
+/** Die Namen der Sandboxes, die vor dem Beenden noch umziehen; leer: keine. */
+const moving = v.array(v.string())
+
 export const sandbox = {
   /** Legt eine Sandbox an und öffnet sie wie `environments.open`: Danach schließt sich das fragende Fenster. */
   create: request('sandbox.create', { in: none, out: reply }),
@@ -53,5 +56,8 @@ export const sandbox = {
   /** „Behalten …“: fragt nach dem Ort und verschiebt eine verwaiste dorthin. */
   keepOrphan: request('sandbox.keep-orphan', { in: filledPath, out: kept }),
   /** Löscht eine verwaiste endgültig, mit Änderungen; die Oberfläche hat vorher gefragt. */
-  removeOrphan: request('sandbox.remove-orphan', { in: filledPath, out: removed })
+  removeOrphan: request('sandbox.remove-orphan', { in: filledPath, out: removed }),
+  /** Welche Sandboxes gerade umziehen: Ein Fenster kann erst währenddessen entstehen. */
+  moving: request('sandbox.moving', { in: none, out: moving, reads: true }),
+  movingChanged: event('sandbox.moving-changed', moving, { role: 'state' })
 }

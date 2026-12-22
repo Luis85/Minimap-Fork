@@ -33,6 +33,7 @@ interface OrphanParts {
 export function createSandboxOrphans({ all, markerOf, changesOf, deletion, keeping, lock, changed, log }: OrphanParts) {
   /** Endet mit der App: Was noch läuft, hört an der nächsten sicheren Stelle auf. */
   const ending = new AbortController()
+  let holdsLock = false
   const created = new Set<string>()
   const opened = new Set<string>()
   const orphans = new Map<string, ListedSandbox>()
@@ -72,7 +73,8 @@ export function createSandboxOrphans({ all, markerOf, changesOf, deletion, keepi
   }
 
   async function tidy(): Promise<void> {
-    if (!lock.acquire()) return
+    holdsLock = lock.acquire()
+    if (!holdsLock) return
     const found = await all()
     const unchanged: ListedSandbox[] = []
     // Erst alle ansehen: Geänderte stehen so sofort da, das Löschen wartet auf die Listen der Anbieter.
@@ -118,6 +120,12 @@ export function createSandboxOrphans({ all, markerOf, changesOf, deletion, keepi
   }
 
   return {
+    /**
+     * Ob diese Instanz die Sperre seit dem Aufräumen hält. Sonst löscht auch das Beenden nichts: Eine andere kann dort
+     * arbeiten, und eine erst jetzt freie Sperre sagt nicht, dass keine mehr läuft.
+     */
+    holdsLock: (): boolean => holdsLock,
+
     /** Diese Kennung legt dieser Lauf an. */
     creating: (id: string): void => void created.add(id),
 

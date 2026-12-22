@@ -37,7 +37,8 @@ const host = {
 const { createQuitQuestion, questionPage, questionText, closeWindowText } = await import('@src/main/quit/quit-question')
 const { useLanguage } = await import('@src/shared/i18n/current')
 /** Die Rückfrage mit ihrem Zustand, wie der Zusammenbau sie baut (architecture/94). */
-const { askQuit, askCloseWindow, askSwitchOff, quitAnswerReceived } = createQuitQuestion()
+const { askQuit, askWithSandboxes, askCloseWindow, askSwitchOff, quitAnswerReceived, quitQuestionShown } =
+  createQuitQuestion()
 const { QUESTION_TIMEOUT_MS } = await import('@src/main/page/window-question')
 
 type FakePage = Page & EventEmitter & { sent: QuitQuestion[] }
@@ -407,4 +408,82 @@ it('unterscheidet weiterlaufende Terminal-Sessions von endenden Agenten-Aufträg
   expect(questionText(0, 0, [], 1).message).toContain('1 Agenten-Auftrag')
   expect(closeWindowText(0, 1).message).toContain('1 Agenten-Auftrag')
   expect(closeWindowText(2, 1).message).toContain('2 Terminals')
+})
+
+describe('Rückfrage beim Beenden mit Sandbox-Projekten (sandbox-projekt/09)', () => {
+  const row = { id: 'abc234', name: 'Sandbox · A', changes: 3, worktrees: 0, sessions: 0, terminals: 0, stays: false }
+  const nothing = { running: 0, outside: 0, shells: 0, work: [], native: 0 }
+
+  beforeEach(() => {
+    Object.assign(electron, { focused: null, all: [], environments: new Set(), nativeCalls: [], nativeResponse: 0 })
+  })
+
+  it('stellt nur eine Frage: Sessions, Shells und Sandboxes zugleich; gezählt wird, worüber keine Zeile entscheidet', async () => {
+    const page = window()
+    electron.all = [page]
+    const answer = askWithSandboxes({ ...nothing, running: 3, outside: 2, shells: 1, sandboxes: [row] }, host)
+    expect(page.sent).toEqual([
+      expect.objectContaining({
+        message: 'Minimap beenden? 2 Sessions arbeiten noch. 1 Terminal wird geschlossen.',
+        stop: '2 laufende beenden',
+        focusCancel: true,
+        sandboxes: [row]
+      })
+    ])
+    const sandboxes = [{ id: row.id, choice: 'remove' as const }]
+    quitAnswerReceived(page.sent[0]!.requestId, 'stop', page, sandboxes)
+    await expect(answer).resolves.toEqual({ choice: 'stop', sandboxes })
+    scopes.endScopeOf(page)
+  })
+
+  it('fragt nur mit Sandboxes schlicht nach dem Beenden; eine Antwort ohne Wahl stimmt keiner zu', async () => {
+    const page = window()
+    electron.all = [page]
+    const answer = askWithSandboxes({ ...nothing, sandboxes: [row] }, host)
+    expect(page.sent[0]).toEqual({
+      requestId: expect.any(Number),
+      message: 'Minimap beenden?',
+      keep: 'Beenden',
+      cancel: 'Abbrechen',
+      focusCancel: true,
+      sandboxes: [row]
+    })
+    quitAnswerReceived(page.sent[0]!.requestId, 'keep', page)
+    await expect(answer).resolves.toEqual({ choice: 'keep', sandboxes: [] })
+    scopes.endScopeOf(page)
+  })
+
+  it('fragt ohne bereites Fenster nur wegen einer Sandbox nicht; sonst das System, ohne Zustimmung zu einer Sandbox', async () => {
+    await expect(askWithSandboxes({ ...nothing, sandboxes: [row] }, host)).resolves.toEqual({ choice: 'keep' })
+    expect(electron.nativeCalls).toEqual([])
+    const asked = { ...nothing, running: 3, outside: 2, sandboxes: [row] }
+    await expect(askWithSandboxes(asked, host)).resolves.toEqual({ choice: 'keep' })
+    expect(electron.nativeCalls).toEqual([
+      expect.objectContaining({ message: 'Minimap beenden? 3 Sessions arbeiten noch.' })
+    ])
+  })
+
+  it('das System fragt nach 10 s nur, wenn das Fenster die Rückfrage nicht zeigt', async () => {
+    vi.useFakeTimers()
+    try {
+      const page = window()
+      electron.all = [page]
+      const shown = askWithSandboxes({ ...nothing, sandboxes: [row] }, host)
+      quitQuestionShown(page.sent[0]!.requestId, page)
+      await vi.advanceTimersByTimeAsync(QUESTION_TIMEOUT_MS * 6)
+      expect(electron.nativeCalls).toEqual([])
+      quitAnswerReceived(page.sent[0]!.requestId, 'cancel', page)
+      await expect(shown).resolves.toMatchObject({ choice: 'cancel' })
+
+      const silent = askWithSandboxes({ ...nothing, sandboxes: [row] }, host)
+      await vi.advanceTimersByTimeAsync(QUESTION_TIMEOUT_MS)
+      await expect(silent).resolves.toEqual({ choice: 'keep' })
+      expect(electron.nativeCalls).toEqual([
+        expect.objectContaining({ message: 'Minimap beenden?', buttons: ['Beenden', 'Abbrechen'], defaultId: 1 })
+      ])
+      scopes.endScopeOf(page)
+    } finally {
+      vi.useRealTimers()
+    }
+  })
 })

@@ -55,5 +55,15 @@ export const sandbox: SandboxMessages = {
     recents: (path) => `Kept, but missing from “Recently opened”: ${path}`,
     links: (path) => `Kept, but Git cannot find the worktrees: ${path}`,
     worktrees: (path) => `Kept, but the worktrees are still in the old location: ${path}`
+  },
+  quit: {
+    button: 'Quit',
+    stopAndRemove: 'Stop and delete',
+    stays: 'Stays',
+    sessions: (n) => (n === 1 ? '1 session running' : `${n} sessions running`),
+    terminals: (n) => (n === 1 ? '1 terminal running' : `${n} terminals running`),
+    choiceOf: (name) => `What happens to “${name}”`,
+    closing: 'Quitting Minimap',
+    moving: 'Moving'
   }
 }

@@ -340,6 +340,8 @@ export function createSampleTransport(view: WebView, language: 'de' | 'en' = 'de
   answer(app.language, same(language))
   answer(settings.all, sampleSettings)
   answer(environments.recent, same(recent))
+  // Keine Sandbox zieht um (sandbox-projekt/09).
+  answer(contract.sandbox.moving, same([]))
   answer(contract.native.overview, () => ({ revision: 0, sessions: [] }))
   // Der MCP-Endpunkt ab Werk aus, ohne Clients (mcp-server/07); der Clickdummy mcp-server/einstellungen ersetzt das.
   const idle = { mounted: false, tools: [], callCount: 0, calls: [] }

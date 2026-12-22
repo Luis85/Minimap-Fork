@@ -4,7 +4,7 @@ import { jsonFolderData } from '@src/main/adapters/app-data/folder-data'
  * Ersatzteile für die Tests des Zusammenbaus unter `tests/unit/main/app/compose*.test.ts`
  * (architecture/64): Hülle, Fenster, Menüs, Aufzeichnung, PTY und Plattform als Attrappen.
  */
-import { mkdtempSync, rmSync } from 'node:fs'
+import { mkdtempSync, realpathSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, beforeEach, vi } from 'vitest'
@@ -223,7 +223,13 @@ export function fakeShell({
     const sender = { kind: 'window', isClosed: () => false, ...page, mainFrame: frame }
     ;(listeners.get(channel) as (event: unknown, ...given: unknown[]) => void)({ sender, senderFrame: frame }, ...args)
   }
-  return { shell: shell as AppShell<AppIpcEvent>, spy: shell, emit, registered, permissions, send }
+  /** Ruft eine Anfrage aus dem Hauptrahmen der Seite `page`. */
+  const invoke = (channel: string, page: object, ...args: unknown[]): unknown => {
+    const frame = { url: 'app://index.html' }
+    const sender = { kind: 'window', isClosed: () => false, ...page, mainFrame: frame }
+    return (handlers.get(channel) as (...given: unknown[]) => unknown)({ sender, senderFrame: frame }, ...args)
+  }
+  return { invoke, shell: shell as AppShell<AppIpcEvent>, spy: shell, emit, registered, permissions, send }
 }
 
 function platformFor(id: PlatformId): HostPlatform {
@@ -329,7 +335,8 @@ export const run = { folder: '' }
 /** Legt vor jedem Fall den Ordner an, setzt den Zähler zurück und räumt danach auf. */
 export function useComposeFolder(): void {
   beforeEach(() => {
-    run.folder = mkdtempSync(join(tmpdir(), 'minimap-compose-'))
+    // Aufgelöst: Unter Windows kann TEMP ein Kurzname sein, und Sandboxes gelten nur unter ihrem echten Pfad.
+    run.folder = realpathSync.native(mkdtempSync(join(tmpdir(), 'minimap-compose-')))
     started.order.length = 0
     started.pages = []
     started.visible = true

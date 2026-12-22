@@ -47,6 +47,24 @@ Fehlt Claude Code sicher, zählt es als Anbieter ohne Sessions; sonst könnte ni
 
 Behält Minimap die Sandbox gerade ([Ablauf](sandbox-behalten.md)), löscht es sie nicht (`busy`) und merkt sich das nicht in der Markierung.
 
+## Beim Beenden der App
+
+Der Code steht in `src/main/sandbox/at-quit.ts`, die Rückfrage in `src/main/quit/`, verdrahtet in `src/main/app/sandbox-quit-parts.ts`. Ein Fenster zu schließen löscht nichts. Der Neustart nach einer Änderung an den Erweiterungen fragt nicht nach Sandboxes und löscht keine.
+
+Minimap sieht nach, wenn eine Sandbox in „Zuletzt geöffnet“ steht, verwaist ist oder in diesem Lauf angelegt wurde; auch nach verwaisten fragt es. Hält diese Instanz die Sperre `sandboxes.lock` nicht, fragt sie nach keiner und löscht nichts.
+
+| Beenden | unverändert | geändert oder Stand unbekannt | eigene Arbeit läuft | fremde Session |
+| --- | --- | --- | --- | --- |
+| mit bereitem Fenster, auch der Startseite | geht still | Rückfrage | Rückfrage | bleibt |
+| ohne bereites Fenster oder mit dem Dialog des Systems | geht still | bleibt | bleibt | bleibt |
+| Abmelden von Windows (`session-end`) | geht still, wenn kein Fenster offen ist | bleibt | bleibt | bleibt |
+
+Was bleibt, findet der nächste Start. Ohne Zusage löscht Minimap nur mit `onlyUnchanged` und nie, was in der Rückfrage stand, auch wenn die Arbeit darin inzwischen geendet hat. Der Blick auf alle Sandboxes hat 4 Sekunden; was bis dahin offen ist, gilt als geändert. Fehlt die Liste selbst, geht nichts.
+
+Gelöscht wird, nachdem die Terminals geendet haben, alle Sandboxes nebeneinander und mit 8 Sekunden Frist, unter den 10 Sekunden des Schritts. „Behalten …“ wählt den Ordner, bevor etwas endet, und verschiebt vor den Schritten des Beendens ohne diese Frist. Bricht der Nutzer die Wahl ab oder scheitert ein Umzug, läuft die App weiter.
+
+Unter Windows lässt sich ein Ordner nur umbenennen, wenn niemand ihn hält. Jeder Wächter auf einen Ordner einer Umgebung muss darum mit ihrem Fenster enden, sonst bleibt die Sandbox (`busy`).
+
 ## Löschen ohne Rückfrage
 
 Wer ohne Rückfrage löscht, ruft `remove` mit `onlyUnchanged` auf. Dann beendet Minimap nichts: Läuft dort eine eigene Session, eine Shell oder ist ein Fenster offen, bleibt die Sandbox (`running`). Direkt vor dem Umbenennen zählt es die Änderungen noch einmal. Gibt es welche oder lässt sich der Stand nicht lesen, bleibt alles liegen (`changed`). Beides ist kein gescheitertes Löschen, darum steht es nicht als `notDeleted` in der Markierung.

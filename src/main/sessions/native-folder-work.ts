@@ -33,6 +33,13 @@ export function nativeFolderWork<T extends FolderItem>(
 
   return {
     isOpen: (inside: Inside): boolean => open(inside).length > 0,
+    /** Wie viele darin gerade arbeiten; eine freie zählt nicht. */
+    runningIn: (inside: Inside): number => itemsIn(inside).filter(([, item]) => item.running()).length,
+    /** Schließt nur die freien; keine Arbeit hört auf. */
+    async closeIdle(inside: Inside): Promise<void> {
+      const idle = open(inside).filter(([, item]) => !item.running())
+      await Promise.allSettled(idle.map(([, item]) => item.close()))
+    },
     /** Hält Züge an und schließt die Verbindungen; der Verlauf bleibt. `false`: Eine Session ist noch offen. */
     async end(inside: Inside): Promise<boolean> {
       await Promise.allSettled(

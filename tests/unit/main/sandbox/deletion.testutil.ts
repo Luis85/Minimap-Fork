@@ -12,6 +12,7 @@ import {
   createSandboxGuard,
   createSandboxKeeping,
   createSandboxListing,
+  createSandboxWorkOf,
   createSandboxWorkers,
   type WorkerParts
 } from '@src/main/sandbox'
@@ -56,6 +57,10 @@ function fakeWork() {
     unreadable: false,
     elsewhere: false,
     open: false,
+    /** Was dort neben den gelisteten Sessions läuft, wie die Rückfrage beim Beenden es zählt. */
+    running: { sessions: 0, terminals: 0 },
+    /** Freie Chats darin, die beim Beenden ohne Rückfrage zugehen. */
+    idle: false,
     started: new Set<unknown>(),
     /** Ob das Beenden wirkt. */
     ends: true,
@@ -69,7 +74,9 @@ function fakeWork() {
     heldElsewhere: async () => work.elsewhere,
     own: {
       started: ({ attachId }) => work.started.has(attachId),
-      open: () => work.open,
+      open: () => work.open || work.idle,
+      running: async () => work.running,
+      closeIdle: async () => void (work.idle = false),
       async end() {
         await work.onEnd()
         if (work.ends) work.open = false
@@ -114,6 +121,7 @@ export function deletionIn(root: AbsolutePath, changes: { folders?: Partial<Sand
   const forget = vi.fn(async () => true)
   const planData = vi.fn(async (_folders: readonly AbsolutePath[]) => forget)
   const guard = createSandboxGuard({ files: environmentFiles, folders, place, markerOf: sandboxes.markerOf, workers })
+  const workOf = createSandboxWorkOf({ guard, workers })
   const deletion = createSandboxDeletion({
     files: environmentFiles,
     folders,
@@ -150,7 +158,23 @@ export function deletionIn(root: AbsolutePath, changes: { folders?: Partial<Sand
     return made.path
   }
   const all = createSandboxListing({ folders, place, guard, markerOf: sandboxes.markerOf })
-  return { ...deletion, all, keeping, chooseFolder, remember, git, sandbox, sandboxes, work, log, planData, forget }
+  return {
+    ...deletion,
+    all,
+    guard,
+    workers,
+    workOf,
+    keeping,
+    chooseFolder,
+    remember,
+    git,
+    sandbox,
+    sandboxes,
+    work,
+    log,
+    planData,
+    forget
+  }
 }
 
 /** Ein Ordner mit Markierung, ohne die Einrichtung einer echten Sandbox. */

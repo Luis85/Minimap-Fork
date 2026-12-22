@@ -52,6 +52,7 @@ import { createConnectionScopes } from '../page/connection-scope'
 import { createEvents } from '../page/event-sink'
 import { createImageResources } from '../page/image-resources'
 import { sandboxParts } from './sandbox-parts'
+import { sandboxQuitParts } from './sandbox-quit-parts'
 import { schemeParts } from './scheme-parts'
 import { hostOf } from './extension-host-parts'
 import { environmentEventSources } from './event-sources'
@@ -220,6 +221,10 @@ function build(parts: AppParts, shell: AppShell<AppIpcEvent>, failure: StartFail
     sandboxOf: sandboxes.markerOf,
     beforeOpen: sandboxes.orphans.claim
   })
+  const sandboxesAtQuit = sandboxQuitParts({
+    ...{ sandboxes, platform, windows, opener, dialog, broadcast },
+    restarting: () => hosted.restarting()
+  })
   const diagnostics = parts.diagnostics(appFiles, log)
   // Vor `ready`; die Berichte bleiben auf dem Rechner (reliability/11).
   if (!headless) diagnostics.startCrashReports()
@@ -337,7 +342,7 @@ function build(parts: AppParts, shell: AppShell<AppIpcEvent>, failure: StartFail
       system,
       appFiles,
       opener,
-      sandboxes,
+      sandboxes: { ...sandboxes, moving: sandboxesAtQuit.moving },
       language,
       claudeReady,
       settings
@@ -370,14 +375,14 @@ function build(parts: AppParts, shell: AppShell<AppIpcEvent>, failure: StartFail
   // Die Rahmen der HTML-Vorschau kommen nur zu einem gültigen Ticket; ein Link wird zur Anfrage (html-vorschau 4.3).
   own(guardPreviewFrames(shell, { tickets: previewTickets, log, isGuest: anyGuest(guests.studio, contributions) }))
   // Beim Beenden: Terminals trennen, währenddessen die Aufzeichnung speichern,
-  // dann höchstens `quitWaitMs` auf die Terminals warten.
+  // dann höchstens `quitWaitMs` auf die Terminals warten und zuletzt die Sandboxes löschen.
   const meanwhile = [{ name: 'diagnostics.stop', shutdown: diagnostics.finishDiagnostics }]
-  ownQuitDrain(own, { pty, terminals, platform: platform.id }, meanwhile)
+  ownQuitDrain(own, { pty, terminals, platform: platform.id }, meanwhile, sandboxesAtQuit)
   // Ein Ablauf für das Beenden: Rückfrage, Schritte aus der Liste, genau ein app.quit() (reliability/08).
   const quitParts = { quit, historyGuard, stop: actions.stop, sessions, terminals, nativeSessions, contributions }
   const quitting = appQuitFlow(
     { on, quit: shell.quit.bind(shell) },
-    { ...quitParts, dialog, registry, log, steps: lifecycle.quitSteps }
+    { ...quitParts, sandboxes: sandboxesAtQuit, dialog, registry, log, steps: lifecycle.quitSteps }
   )
 
   // Ein zweiter Start holt das vorhandene Fenster nach vorn (F-2), nicht während des Beendens.

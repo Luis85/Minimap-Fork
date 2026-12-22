@@ -59,6 +59,17 @@ export const sandbox = {
     recents: (path: string) => `Behalten, fehlt aber in „Zuletzt geöffnet“: ${path}`,
     links: (path: string) => `Behalten, aber Git findet die Worktrees nicht: ${path}`,
     worktrees: (path: string) => `Behalten, aber die Worktrees liegen noch am alten Ort: ${path}`
+  },
+  /** Die Rückfrage beim Beenden (sandbox-projekt/09). */
+  quit: {
+    button: 'Beenden',
+    stopAndRemove: 'Stoppen und löschen',
+    stays: 'Bleibt',
+    sessions: (n: number) => (n === 1 ? '1 Session läuft' : `${n} Sessions laufen`),
+    terminals: (n: number) => (n === 1 ? '1 Terminal läuft' : `${n} Terminals laufen`),
+    choiceOf: (name: string) => `Was mit „${name}“ geschieht`,
+    closing: 'Minimap wird beendet',
+    moving: 'Wird verschoben'
   }
 }
 
