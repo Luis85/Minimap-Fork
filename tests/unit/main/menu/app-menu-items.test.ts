@@ -33,6 +33,7 @@ describe('Einträge, die das Menü der App nachschaltet (user-interface/05)', ()
       'new-session',
       'new-session-dialog',
       'new-terminal',
+      'next-decision',
       'project-setup',
       'save',
       'sidebar-toggle',

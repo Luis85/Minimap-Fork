@@ -136,7 +136,7 @@ export function pluginPageRuns(name: string, running: ReadonlySet<string>): bool
   return owner !== undefined && running.has(owner)
 }
 
-/** Will die Seite wissen, ob sie verdeckt ist? `hidden` einer Kern-Erweiterung (Studio, Systemmonitor). */
+/** Will die Seite wissen, ob sie verdeckt ist? `hidden` einer Kern-Erweiterung (Studio, Systemmonitor, Entscheidungen). */
 export const pageWantsHidden = (kind: PageKind | undefined): boolean =>
   kind === 'projectMap' || pageOptions(corePlugins, kind)?.hidden === true
 

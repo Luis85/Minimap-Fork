@@ -27,8 +27,8 @@ import type { AutopilotState } from './watch'
 
 /**
  * Die Ergebnisse eines Laufs, die Wörter in `status.autopilotRun` der Kataloge:
- * *läuft*, *in Prüfung*, *Check rot*, *braucht dich*, *hängengeblieben*,
- * *Vorbereitung gescheitert*, *Start gescheitert* (Q21, Q33).
+ * *läuft*, *in Prüfung*, *Check rot*, *braucht dich*, *wartet auf Entscheidung*,
+ * *hängengeblieben*, *Vorbereitung gescheitert*, *Start gescheitert* (Q21, Q33, Q94).
  */
 export const RUN_OUTCOMES = [
   'running',
@@ -36,6 +36,7 @@ export const RUN_OUTCOMES = [
   'check-red',
   'question-open',
   'needs-you',
+  'deciding',
   'stuck',
   'prepare-failed',
   'start-failed'
@@ -44,7 +45,7 @@ export const RUN_OUTCOMES = [
 export type RunOutcome = (typeof RUN_OUTCOMES)[number]
 
 /** Die Ergebnisse eines offenen Laufs, ohne Ende; jedes andere ist endgültig und hat ein Ende. */
-const OPEN_OUTCOMES: readonly RunOutcome[] = ['running', 'needs-you']
+const OPEN_OUTCOMES: readonly RunOutcome[] = ['running', 'needs-you', 'deciding']
 
 /** So viele Läufe behält der Verlauf je Ordner, die neuesten. */
 export const MAX_RUNS = 50
@@ -174,6 +175,11 @@ export interface RunObservation {
   pending: readonly string[]
   /** Die Tickets, die die Warteschlange als hängengeblieben sieht (`AutopilotQueue.stuck`). */
   stuck: readonly string[]
+  /**
+   * Die Sessions mit offener Entscheidungsanmeldung (Q94): angehalten, bis der Nutzer antwortet. Ihr Lauf wartet
+   * auf die Entscheidung, statt hängenzubleiben.
+   */
+  deciding?: readonly string[] | undefined
   /** Wann die Lesung begann: Läufe, die danach starteten, sieht sie noch nicht. */
   seenSince: number
   now: number
@@ -190,15 +196,23 @@ type RunChange = Pick<AutopilotRun, 'result' | 'end'>
 function outcome(
   run: AutopilotRun,
   ticket: RunObservation['tickets'][number],
-  { workflow, pending, stuck, now }: RunObservation,
+  { workflow, pending, stuck, deciding = [], now }: RunObservation,
   { find, seen, questions }: { find: FindSession; seen: number; questions: number }
 ): RunChange | undefined {
   if (reviewed(ticket, workflow)) return { result: 'in-review', end: now }
   if (questionCount(ticket.comments) > questions) return { result: 'question-open', end: now }
   if (checkRedCount(ticket.comments) > seen) return { result: 'check-red', end: now }
   if (pending.includes(run.ticket) || run.sessionId === undefined) return undefined
-  return sessionOutcome(find(run.sessionId), stuck.includes(run.ticket), now)
+  const session = find(run.sessionId)
+  if (deciding.includes(run.sessionId) && !isWorking(session)) return { result: 'deciding' }
+  // Die Anmeldung endete, ohne dass die Session weiterarbeitet (abgelehnt, unklar): Der Lauf braucht dich (I9).
+  if (run.result === 'deciding' && !isWorking(session)) return { result: 'needs-you' }
+  return sessionOutcome(session, stuck.includes(run.ticket), now)
 }
+
+/** Arbeitet die Session gerade: Dann gilt ihr Status, auch während einer Entscheidungsanmeldung. */
+const isWorking = (session: ObservedSession | undefined): boolean =>
+  session?.status === 'running' || session?.status === 'needs-you'
 
 /**
  * Das Ergebnis eines offenen Laufs nach dem Status seiner Session (`undefined`:

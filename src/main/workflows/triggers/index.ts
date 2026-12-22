@@ -18,6 +18,7 @@ import { inputs } from '../monitor/inputs'
 import type { TriggerSources } from './sources'
 import { createActivations, type Activation } from './storage'
 import { resumeWaits } from './wait'
+import { resumeDecisions, type DecisionSource } from './decision-wait'
 import { circular } from './cycles'
 import { baseline, catchUp as caughtUp, observe, scheduled, type Update } from './events'
 
@@ -34,6 +35,7 @@ interface Parts {
   accept: ReturnType<typeof createDispatch>['accept']
   preview: (target: { id: string; version: string; file: string }) => Promise<{ plan: EffectPlan } | Failure>
   source: TriggerSources
+  decisions: DecisionSource
   changed: (runId: string) => void
   events?: Pick<EventSink, 'publish'> | undefined
   /** Vor dem Start eines Laufs (`beforeRun` in `monitor/index.ts`): das Urteil der Eingreifer (architecture/136). */
@@ -251,6 +253,9 @@ export function createTriggers(parts: Parts) {
     for (const run of all.runs) {
       if (parts.owns && !parts.owns(page)) return
       await resumeWaits(checks, run, runs, accept, page, mode)
+      // Benannte Entscheidungen fragt die Uhr, kein Ereignis.
+      if (mode.kind === 'tick' && checks.owns())
+        await resumeDecisions(parts.decisions, environment, run, runs, accept, page, checks.owns)
     }
     if (mode.kind !== 'event') remaining = next
   }

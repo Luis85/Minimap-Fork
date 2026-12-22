@@ -63,6 +63,11 @@ interface PluginMenuCommand<M, Pages extends string = string> {
   icon?: SearchIcon
   /** Was er im Fenster öffnet (nur mit `window: true`); der Rahmen baut daraus den Handler. */
   opens?: PluginOpens<Pages>
+  /**
+   * Im Terminal bleibt die Taste beim Prozess (`claude`, Shell), das Menü bekommt sie dort nicht: für Befehle, die im
+   * Terminal nichts täten. Terminal-Sessions verlieren durch eine Erweiterung keine Taste (Pro-Modus).
+   */
+  terminalKeeps?: true
 }
 
 /**
@@ -168,8 +173,12 @@ interface PluginSpec<
    * Nutzer-Erweiterung setzt nur `manifestToPlugin`.
    */
   readonly origin?: O
-  /** Bereiche des Vertrags. Kanäle einer Nutzer-Erweiterung beginnen mit `ext.<id>.` (Q20). */
-  readonly contract: C
+  /**
+   * Bereiche des Vertrags. Kanäle einer Nutzer-Erweiterung beginnen mit `ext.<id>.` (Q20). Kern-Erweiterungen
+   * geben ihn nicht hier, sondern mit `withContract` in `<id>/contract.ts`: Ihre Schemas brauchen nur Haupt und
+   * Preload, und die Daten lädt die Oberfläche vor dem ersten Bild (Budget des Einstiegs).
+   */
+  readonly contract?: C
   /**
    * Beide Sprachen Pflicht (Q19); `en` hat die Form von `de`. Bei Nutzer-Erweiterungen fällt `de` Text für Text auf
    * `en` zurück (`manifestToPlugin`).
@@ -259,7 +268,6 @@ export type Plugin = PluginSpec<
  */
 export function definePlugin<
   const Id extends string,
-  C extends Readonly<Record<string, ContractArea>>,
   M extends CatalogPart,
   const S extends Readonly<Record<string, v.GenericSchema>>,
   const Cmd extends Readonly<Record<string, PluginMenuCommand<M, keyof P & string>>>,
@@ -269,12 +277,30 @@ export function definePlugin<
   const U extends readonly string[] = readonly [],
   const Caps extends readonly CapabilityName[] = readonly [],
   const E extends readonly PluginEvent<NoInfer<Id>>[] = readonly [],
-  const I extends PluginIntercepts = Record<never, never>
+  const I extends PluginIntercepts = Record<never, never>,
+  C extends Readonly<Record<string, ContractArea>> = Record<never, never>
 >(
   spec: PluginSpec<Id, 'core', C, M, S, Cmd, P, U, UI, R, Caps, E, I>
-): PluginSpec<Id, 'core', C, M, S, Cmd, P, U, Given<UI>, Given<R>, Caps, E, I> {
-  return spec as PluginSpec<Id, 'core', C, M, S, Cmd, P, U, Given<UI>, Given<R>, Caps, E, I>
+): Defined<Id, C, M, S, Cmd, P, U, UI, R, Caps, E, I> {
+  return spec as Defined<Id, C, M, S, Cmd, P, U, UI, R, Caps, E, I>
 }
+
+/** Was `definePlugin` liefert: Mit Vertrag ist `contract` gesetzt, ohne bleibt es offen (Kern-Erweiterungen). */
+type Defined<
+  Id extends string,
+  C extends Readonly<Record<string, ContractArea>>,
+  M extends CatalogPart,
+  S extends Readonly<Record<string, v.GenericSchema>>,
+  Cmd extends Readonly<Record<string, PluginMenuCommand<M, keyof P & string>>>,
+  P extends Readonly<Record<string, PluginPage>>,
+  U extends readonly string[],
+  UI extends Readonly<Record<string, PluginUiCommand<M, keyof P & string>>>,
+  R extends Readonly<Record<string, PluginRibbonArea<M, keyof P & string>>>,
+  Caps extends readonly CapabilityName[],
+  E extends readonly PluginEvent<Id>[],
+  I extends PluginIntercepts
+> = PluginSpec<Id, 'core', C, M, S, Cmd, P, U, Given<UI>, Given<R>, Caps, E, I> &
+  ([keyof C] extends [never] ? unknown : { readonly contract: C })
 
 /**
  * Ohne `uiCommands` (oder `ribbonAreas`) bleibt der Parameter bei seiner Schranke (ein Index über `string`); dann
@@ -320,7 +346,9 @@ export function pluginProblem(plugin: Plugin): string | undefined {
   const capability = capabilityProblem(plugin)
   if (capability !== undefined) return `plugin-capability:${plugin.id}:${capability}`
   if (plugin.origin !== 'user') return undefined
-  const channels = Object.values(plugin.contract).flatMap((area) => Object.values(area).map(({ channel }) => channel))
+  const channels = Object.values(plugin.contract ?? {}).flatMap((area) =>
+    Object.values(area).map(({ channel }) => channel)
+  )
   const foreign = channels.find((channel) => !channel.startsWith(`ext.${plugin.id}.`))
   return foreign === undefined ? undefined : `plugin-channel:${plugin.id}:${foreign}`
 }
@@ -358,3 +386,12 @@ export function checkedPlugins<const L extends readonly Plugin[]>(list: L): L {
   list.forEach(checkPlugin)
   return list
 }
+
+/**
+ * Die Daten einer Erweiterung samt ihrem Vertrag. Nur Haupt, Preload und `src/shared/contract/index.ts` nehmen sie
+ * (über `<id>/contract.ts` und `../contracts.ts`); die Oberfläche liest die Daten ohne Vertrag aus `corePlugins`.
+ */
+export const withContract = <P extends Plugin, C extends Readonly<Record<string, ContractArea>>>(
+  plugin: P,
+  contract: C
+) => ({ ...plugin, contract })

@@ -13,14 +13,23 @@ const task = 'ho-01m9j8wh4r6m9wcn36'
 const feedback = 'an-01m9j631vryj1tbam6'
 
 describe('Schalter und Konfiguration für Claude im Terminal (S4)', () => {
-  it('nur die Werkzeuge des Servers „studio“, einzeln genannt (design-studio/20)', () => {
+  it('nur die Werkzeuge des Servers „studio“, einzeln genannt (design-studio/20, Dev-Browser aus 61)', () => {
     expect(STUDIO_ALLOWED_TOOLS).toEqual([
       'mcp__studio__report_result',
       'mcp__studio__check_snapshot',
       'mcp__studio__check_expect',
       'mcp__studio__check_capture',
       'mcp__studio__check_open',
-      'mcp__studio__check_click'
+      'mcp__studio__check_click',
+      'mcp__studio__check_fill',
+      'mcp__studio__check_select',
+      'mcp__studio__check_scroll',
+      'mcp__studio__dev_resize',
+      'mcp__studio__dev_refresh',
+      'mcp__studio__open_dev_browser',
+      'mcp__studio__dev_status',
+      'mcp__studio__dev_close',
+      'mcp__studio__dev_feedback'
     ])
   })
 
@@ -129,7 +138,16 @@ describe('MCP über stdio', () => {
       'check_expect',
       'check_capture',
       'check_open',
-      'check_click'
+      'check_click',
+      'check_fill',
+      'check_select',
+      'check_scroll',
+      'dev_resize',
+      'dev_refresh',
+      'open_dev_browser',
+      'dev_status',
+      'dev_close',
+      'dev_feedback'
     ])
   })
 

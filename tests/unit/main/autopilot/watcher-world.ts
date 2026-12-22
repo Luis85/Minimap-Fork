@@ -76,6 +76,8 @@ export function world(appData: AppData = memoryAppData().appData, platform: Path
   const hidden: WorktreeView[] = []
   const markAutomatic = vi.fn()
   const sessions: Session[] = []
+  /** Die Sessions mit offener Entscheidungsanmeldung (Q94). */
+  const deciding: string[] = []
   const pending: PendingStart[] = []
   const closers = new Map<ConnectionId, () => void>()
   const published: AutopilotView[] = []
@@ -115,6 +117,7 @@ export function world(appData: AppData = memoryAppData().appData, platform: Path
       return [...worktrees, ...hidden].find(({ owner }) => owner.kind === 'ticket' && owner.number === number)?.path
     },
     markAutomatic,
+    decidingSessions: async () => deciding,
     markFeatures: vi.fn(async (_environment: AbsolutePath, ids: readonly string[]) =>
       ids.map((id) => {
         if (marking.failing.includes(id))
@@ -154,6 +157,7 @@ export function world(appData: AppData = memoryAppData().appData, platform: Path
     hidden,
     markAutomatic,
     sessions,
+    deciding,
     pending,
     start,
     published,

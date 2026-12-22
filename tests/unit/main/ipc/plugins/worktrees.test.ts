@@ -45,6 +45,7 @@ describe('Haupt-Teil der Worktrees (erweiterungen/08)', () => {
       'inbox',
       'canvas',
       'worktrees',
+      'interactions',
       'pull-requests',
       'extension-development'
     ])

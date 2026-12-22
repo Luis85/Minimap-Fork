@@ -1,15 +1,16 @@
 <script setup lang="ts">
 /**
  * Welche Komponente einen Abschnitt der Seite Einstellungen zeigt (app-rahmen/84): je Abschnitt des Registers
- * (`settings/settings-sections.ts`) genau eine Zeile. Jede Komponente lädt erst, wenn ihr Abschnitt zu sehen ist.
+ * (`settings/settings-sections.ts`) genau eine Zeile, außer der Gruppe, die eine Kern-Erweiterung mitbringt
+ * (Behälter `settingsGroups`). Jede Komponente lädt erst, wenn ihr Abschnitt zu sehen ist.
  */
-import { defineAsyncComponent, type Component } from 'vue'
+import { computed, defineAsyncComponent, type Component } from 'vue'
 import type { SectionId } from '../../settings/settings-sections'
-
 import { usePluginSlotsStore } from '../../stores/plugin-slots'
+
 const lazy = defineAsyncComponent
-const plugins = usePluginSlotsStore()
-const SECTIONS: Record<Exclude<SectionId, `inbox-${string}`>, Component> = {
+
+const SECTIONS: Partial<Record<SectionId, Component>> = {
   // Allgemein (app-rahmen/85)
   general: lazy(() => import('./SettingsGeneralSection.vue')),
 
@@ -44,13 +45,17 @@ const SECTIONS: Record<Exclude<SectionId, `inbox-${string}`>, Component> = {
   'mcp-server': lazy(() => import('./SettingsMcpServerGroup.vue'))
 }
 
-defineProps<{ section: SectionId }>()
-function core(id: SectionId): id is keyof typeof SECTIONS {
-  return Object.hasOwn(SECTIONS, id)
-}
+const props = defineProps<{ section: SectionId }>()
+const slots = usePluginSlotsStore()
+/** Die Gruppe einer Kern-Erweiterung (Entscheidungen, agent-driven-interactions/10) bringt sie selbst mit. */
+const shown = computed(() => SECTIONS[props.section] ?? slots.settingsGroups[props.section])
 </script>
 
 <template>
-  <component v-if="core(section)" :is="SECTIONS[section]" />
-  <component v-else-if="plugins.panes.inboxSettings" :is="plugins.panes.inboxSettings" :section="section" />
+  <component v-if="shown" :is="shown" />
+  <component
+    v-else-if="section.startsWith('inbox-') && slots.panes.inboxSettings"
+    :is="slots.panes.inboxSettings"
+    :section="section"
+  />
 </template>

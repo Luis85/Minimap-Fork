@@ -6,7 +6,6 @@
  * Worktrees für Sessions und Autopilot bleiben im Kern; der Diff und die Liste der Worktrees (`git.worktrees`) gehören
  * zur festen Erweiterung Git (architecture/130), die diese nutzt (`uses`).
  */
-import { worktrees } from '../../contract/worktrees'
 import { worktrees as de } from '../../i18n/de/worktrees'
 import { worktrees as en } from '../../i18n/en/worktrees'
 import { definePlugin } from '../define'
@@ -17,7 +16,6 @@ export const worktreesPlugin = definePlugin({
   title: (m) => m.worktrees.title,
   // Ohne Git keine Verwaltung (architecture/130): Sie startet nach Git und steht ohne sie als „braucht Git“.
   uses: ['git'],
-  contract: { worktrees },
   messages: { de: { worktrees: de }, en: { worktrees: en } },
   settings: {},
   menuCommands: {},

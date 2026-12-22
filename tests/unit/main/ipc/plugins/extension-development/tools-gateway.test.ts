@@ -9,7 +9,7 @@ import { absolutePath } from '@src/shared/brands'
 import { createExtensionToolAnswers } from '@src/main/ipc/plugins/extension-tool-answers'
 import { createToolsGateway } from '@src/main/ipc/plugins/extension-development/tools-gateway'
 import { fakeAppData, memoryAppData } from '@tests/fakes/app-data'
-import { fakeStudioToolHost } from '@tests/fakes/studio-tool-host'
+import { fakeLocalToolHost } from '@tests/fakes/local-tool-host'
 
 const environment = absolutePath('/projekt')
 const zaehler = absolutePath('/projekt/.minimap/extensions/zaehler')
@@ -29,7 +29,7 @@ function answersFor(development: () => ReturnType<typeof absolutePath> | undefin
 }
 
 function setup(options: { quitting?: boolean; appData?: ReturnType<typeof memoryAppData>['appData'] } = {}) {
-  const host = fakeStudioToolHost()
+  const host = fakeLocalToolHost()
   const appData = options.appData ?? memoryAppData().appData
   let tokens = 0
   const state = { quitting: options.quitting ?? false }
@@ -45,10 +45,10 @@ function setup(options: { quitting?: boolean; appData?: ReturnType<typeof memory
   return { host, appData, tools, ask, state, answers }
 }
 
-const configKey = (host: ReturnType<typeof fakeStudioToolHost>) =>
+const configKey = (host: ReturnType<typeof fakeLocalToolHost>) =>
   [...host.configs.keys()].find((name) => !name.endsWith('-grant'))!
 
-const grantOf = (host: ReturnType<typeof fakeStudioToolHost>, key: string) =>
+const grantOf = (host: ReturnType<typeof fakeLocalToolHost>, key: string) =>
   JSON.parse(host.configs.get(`${key}-grant`) ?? '{}') as { address?: string; token?: string; off?: boolean }
 
 describe('Grant je Erweiterung (erweiterungen/17)', () => {
@@ -75,7 +75,7 @@ describe('Grant je Erweiterung (erweiterungen/17)', () => {
   })
 
   it('ohne Befehl für den MCP-Prozess (ausgeliefertes Paket) gibt es keinen Grant', async () => {
-    const host = { ...fakeStudioToolHost(), server: undefined }
+    const host = { ...fakeLocalToolHost(), server: undefined }
     const tools = createToolsGateway({
       host,
       extensionProfile: jsonExtensions(fakeAppData(), { error: () => {} }),
@@ -90,7 +90,7 @@ describe('Grant je Erweiterung (erweiterungen/17)', () => {
     const first = setup()
     await first.tools.start(environment, target)
     await first.tools.start(absolutePath('/anderes'), target)
-    const host = fakeStudioToolHost()
+    const host = fakeLocalToolHost()
     const again = createToolsGateway({
       host,
       extensionProfile: jsonExtensions(first.appData, { error: () => {} }),

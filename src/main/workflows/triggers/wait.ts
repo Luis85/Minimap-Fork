@@ -8,15 +8,16 @@ import * as v from 'valibot'
 import { eventIdSchema, type EventId } from '../../../shared/brands'
 import type { CoreEvent } from '../../../shared/contract/events'
 import {
-  waitSchema,
+  observedWaitSchema,
   waitMarker as marker,
   automaticQuestion,
   detects,
-  type WaitFor
+  type ObservedWait
 } from '../../../shared/workflows/triggers'
 import { wakes, wakesOf } from '../../../shared/workflows/trigger-events'
 import type { WorkflowExecutor } from '../executor'
 import type { TriggerSources } from './sources'
+import { waitsForDecision } from './decision-wait'
 import type { createWorkflowRuns } from '../runs'
 import type { createDispatch } from '../monitor/dispatch'
 import type { WindowConnection } from '../../ports/connection'
@@ -37,7 +38,7 @@ type WaitSources = TriggerSources & {
 
 async function eventReady(
   sources: WaitSources,
-  wait: WaitFor,
+  wait: ObservedWait,
   stamp: string,
   check: WaitCheck,
   key: string,
@@ -57,7 +58,7 @@ async function eventReady(
 
 async function ready(
   sources: WaitSources,
-  wait: WaitFor,
+  wait: ObservedWait,
   id: string,
   check: WaitCheck,
   key: string,
@@ -74,17 +75,18 @@ async function ready(
   return current !== undefined && detects(wait.kind, stamp, current)
 }
 
-async function stampOf(sources: TriggerSources, wait: WaitFor) {
+async function stampOf(sources: TriggerSources, wait: ObservedWait) {
   if (wait.kind === 'timer') return ''
   if (wait.kind === 'event') return sources.latest?.() ?? ''
   return sources.read(wait)
 }
 
+/** Eine Entscheidung (`decision-wait.ts`) liest der Port der Interaktionsseiten, nicht dieser Ausführer. */
 export function waitExecutor(sources: TriggerSources): WorkflowExecutor {
   return {
-    available: (node) => node.kind === 'human' && node.settings?.['wait'] !== undefined,
+    available: (node) => node.kind === 'human' && node.settings?.['wait'] !== undefined && !waitsForDecision(node),
     async execute({ node, command, questionId }) {
-      const parsed = v.safeParse(waitSchema, node.settings?.['wait'])
+      const parsed = v.safeParse(observedWaitSchema, node.settings?.['wait'])
       if (!parsed.success) return { value: { kind: 'reject' } }
       const wait = parsed.output
       if (command.kind === 'resume') {
@@ -109,7 +111,7 @@ function waitKey(pending: Pending) {
 function questionOf(run: WorkflowRun, item: Pending) {
   if (item.status !== 'waiting' || !item.questionId || !automaticQuestion(item.questionId)) return
   const node = run.definition.nodes.find((n) => n.id === item.nodeId)
-  const wait = v.safeParse(waitSchema, node?.settings?.['wait'])
+  const wait = v.safeParse(observedWaitSchema, node?.settings?.['wait'])
   if (wait.success) return { id: item.questionId, key: waitKey(item), wait: wait.output }
 }
 

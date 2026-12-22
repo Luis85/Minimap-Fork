@@ -8,6 +8,7 @@ import { createGuestTabs, createSourceResolver } from '@src/main/chat-preview'
 import { createConnectionScopes } from '@src/main/page/connection-scope'
 import type { AbsolutePath } from '@src/shared/brands'
 import { fakeBrowserHost } from '@tests/fakes/browser-host'
+import { CHECK_FIELDS as FIELDS } from '@tests/fakes/check-stack'
 import { fakeCaptureStore } from '@tests/fakes/capture-store'
 import { fakeFileWatcher } from '@tests/fakes/file-watcher'
 import { fakePage } from '@tests/fakes/connection'
@@ -37,6 +38,126 @@ async function checkTab() {
     studio.runCheck('c1', root, tool, input as never, allowed)
   return { host, studio, owner, run }
 }
+
+const inputs = (host: { calls: string[] }) => host.calls.filter((call) => call.startsWith('interact'))
+
+describe('Prüfaktionen aus 62 im Prüftab', () => {
+  it('Text nur in ein einfaches Feld, nie in ein Kennwort; das Ergebnis nennt den Text nicht', async () => {
+    const { host, run } = await checkTab()
+    host.setPage(FIELDS)
+    expect(await run('check_fill', { ref: '1:2', text: 'Ada' })).toEqual({ ok: true, result: { filled: true } })
+    expect(await run('check_fill', { ref: '1:3', text: 'geheim' })).toEqual({ ok: true, result: { failed: 'failed' } })
+    expect(await run('check_fill', { ref: '1:1', text: 'x' })).toEqual({ ok: true, result: { failed: 'failed' } })
+    expect(inputs(host)).toEqual(['interact c1 type 2 3'])
+  })
+
+  it('Auswahl: genau eine Option mit dem Namen; mehrdeutig, fehlend oder kein Auswahlfeld ohne Eingabe', async () => {
+    const { host, run } = await checkTab()
+    host.setPage(FIELDS)
+    expect(await run('check_select', { ref: '1:4', label: 'Österreich' })).toEqual({
+      ok: true,
+      result: { selected: true }
+    })
+    expect(await run('check_select', { ref: '1:4', label: 'Schweiz' })).toEqual({
+      ok: true,
+      result: { failed: 'failed' }
+    })
+    expect(await run('check_select', { ref: '1:4', label: 'Italien' })).toMatchObject({ result: { failed: 'failed' } })
+    expect(await run('check_select', { ref: '1:2', label: 'Ada' })).toMatchObject({ result: { failed: 'failed' } })
+    expect(inputs(host)).toEqual(['interact c1 select 4'])
+  })
+
+  it('Scrollen an der Mitte des sichtbaren Elements; ein Element außerhalb des Viewports ohne Eingabe', async () => {
+    const { host, run } = await checkTab()
+    host.setPage(FIELDS)
+    expect(await run('check_scroll', { ref: '1:2', pixels: -300 })).toEqual({ ok: true, result: { scrolled: true } })
+    expect(await run('check_scroll', { ref: '1:5', pixels: 300 })).toEqual({ ok: true, result: { failed: 'hidden' } })
+    expect(inputs(host)).toEqual(['interact c1 scroll -300 @100,55'])
+  })
+
+  it('dev_resize ändert nur den Prüftab, die Höhe bleibt', async () => {
+    const { host, studio, owner, run } = await checkTab()
+    await studio.openTab(owner, { tabId: 'u1', source: dev })
+    studio.place(owner, 'u1', { generation: 1, rect: { x: 400, y: 0, width: 800, height: 600 } })
+    expect(await run('dev_resize', { width: 1280 })).toEqual({
+      ok: true,
+      result: { viewport: { width: 1280, height: 844 } }
+    })
+    expect(inputs(host)).toEqual(['interact c1 viewport 1280x844'])
+    expect(host.placements('u1')).toEqual([{ generation: 1, rect: { x: 400, y: 0, width: 800, height: 600 } }])
+  })
+
+  it('alte Verweise nach einem neuen Dokument und Eingaben ohne Freigabe erreichen die Seite nicht', async () => {
+    const { host, run } = await checkTab()
+    host.setPage(FIELDS)
+    expect(await run('check_open', { route: '/kunden/neu' })).toMatchObject({ ok: true })
+    for (const [tool, input] of [
+      ['check_fill', { ref: '1:2', text: 'Ada' }],
+      ['check_select', { ref: '1:4', label: 'Österreich' }],
+      ['check_scroll', { ref: '1:2', pixels: 100 }]
+    ] as const)
+      expect(await run(tool, input)).toEqual({ ok: true, result: { failed: 'stale-document' } })
+    for (const [tool, input] of [
+      ['check_fill', { ref: '2:2', text: 'Ada' }],
+      ['check_select', { ref: '2:4', label: 'Österreich' }],
+      ['check_scroll', { ref: '2:2', pixels: 100 }],
+      ['dev_resize', { width: 800 }]
+    ] as const)
+      expect(await run(tool, input, () => false)).toEqual({ reason: 'approval-revoked' })
+    expect(inputs(host)).toEqual([])
+  })
+
+  it('Nutzeransicht und fremde Seite werden nicht angesprochen', async () => {
+    const { host, studio, owner, run } = await checkTab()
+    host.setPage(FIELDS)
+    await studio.openTab(owner, { tabId: 'u1', source: dev })
+    const steps = [
+      ['check_fill', { ref: '1:2', text: 'Ada' }],
+      ['check_select', { ref: '1:4', label: 'Österreich' }],
+      ['check_scroll', { ref: '1:2', pixels: 100 }],
+      ['dev_resize', { width: 800 }]
+    ] as const
+    for (const [tool, input] of steps)
+      expect(await studio.runCheck('u1', root, tool, input as never, () => true)).toEqual({ reason: 'no-check-tab' })
+    host.follow('c1', { kind: 'url', origin: 'https://fremd.example', route: '/login' })
+    for (const [tool, input] of steps) {
+      const fresh = 'ref' in input ? { ...input, ref: input.ref.replace(/^1:/, '2:') } : input
+      expect(await run(tool, fresh)).toEqual({ ok: true, result: { failed: 'blocked-origin' } })
+    }
+    expect(await run('check_click', { ref: '2:1' })).toEqual({ ok: true, result: { failed: 'blocked-origin' } })
+    expect(inputs(host)).toEqual([])
+    // Der Weg zurück bleibt: Eine Route lädt immer die registrierte Herkunft.
+    expect(await run('check_open', { route: '/kunden' })).toEqual({ ok: true, result: { route: '/kunden' } })
+    expect(host.calls.at(-1)).toBe('navigate c1 load')
+    expect(host.calls.some((call) => call.startsWith('press'))).toBe(false)
+  })
+
+  it('verzögerter Port: neues Dokument vor der Eingabe oder vor der Rückgabe eines Ausschnitts', async () => {
+    const { host, run } = await checkTab()
+    host.setPage(FIELDS)
+    let release = host.hold()
+    const typing = run('check_fill', { ref: '1:2', text: 'Ada' })
+    host.follow('c1', { kind: 'url', origin: 'http://localhost:5173', route: '/kunden/2' })
+    release()
+    expect(await typing).toEqual({ ok: true, result: { failed: 'stale-document' } })
+    release = host.hold()
+    const reading = run('check_snapshot')
+    await Promise.resolve()
+    host.follow('c1', { kind: 'url', origin: 'http://localhost:5173', route: '/kunden/3' })
+    release()
+    expect(await reading).toEqual({ ok: true, result: { failed: 'stale-document' } })
+    expect(inputs(host)).toEqual([])
+  })
+
+  it('die Aufnahme enthält nur den Prüftab', async () => {
+    const { host, studio, owner, run } = await checkTab()
+    await studio.openTab(owner, { tabId: 'u1', source: dev })
+    const capture = vi.spyOn(host, 'capture')
+    expect(await run('check_capture')).toMatchObject({ ok: true, evidence: { finding: { kind: 'capture' } } })
+    expect(capture.mock.calls.map(([document]) => document.tabId)).toEqual(['c1'])
+    expect(capture.mock.calls[0]?.[1]).toEqual({ x: 0, y: 0, width: 390, height: 844 })
+  })
+})
 
 describe('Prüftab im Browser-Studio (design-studio/20)', () => {
   it('eigene Partition, zählt zu den 8 Tabs des Fensters, nur er ist ein Prüftab', async () => {

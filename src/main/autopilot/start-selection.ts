@@ -23,11 +23,13 @@ export interface Look {
   snapshot: WorkflowSnapshot
   worktrees: readonly WorktreeView[]
   sessions: readonly Session[]
+  /** Die Sessions mit offener Entscheidungsanmeldung (Q94); sie halten ihr Ticket. */
+  deciding?: readonly string[] | undefined
 }
 
 /** Die gleiche Entscheidung bei der Auswahl und unmittelbar vor dem CLI-Aufruf. */
 export function queueFor(
-  { increments, claims, seenSince, owned = [], issues, workflow, snapshot, worktrees, sessions }: Look,
+  { increments, claims, seenSince, owned = [], issues, workflow, snapshot, worktrees, sessions, deciding }: Look,
   autopilot: AutopilotConfig,
   startingPath?: string
 ) {
@@ -41,7 +43,8 @@ export function queueFor(
     tickets: snapshot.tickets,
     doneInMain: snapshot.doneInMain,
     worktrees,
-    sessions
+    sessions,
+    deciding
   })
   const limit = autopilot.reviewLimit ?? DEFAULT_REVIEW_LIMIT
   if (limit > 0 && owned.length >= limit) {

@@ -20,6 +20,7 @@ import { api } from '../../app/api'
 import { useMessages } from '../../composables/use-i18n'
 import { useAnchoredMenu } from '../../composables/use-row-menu'
 import { toMenuItems, type MenuItem } from '../../menus/menu-items'
+import { usePluginSlotsStore } from '../../stores/plugin-slots'
 import { useSessionsStore } from '../../stores/sessions'
 import { openWith, partComponent, useStudioTabs, type StudioTab } from '../../composables/use-studio-tabs'
 import StudioOtherFiles from './StudioOtherFiles.vue'
@@ -47,6 +48,7 @@ function leave(tab: StudioTab | undefined): void {
   void nextTick(() => home.value?.querySelector<HTMLElement>(`[data-studio-tab-entry="${tab.id}"]`)?.focus())
 }
 const sessions = useSessionsStore()
+const slots = usePluginSlotsStore()
 const list = useTemplateRef('list')
 
 const rows = computed(() => prototypeRows(studio.prototypes, sessions.sessions ?? [], designSystems.snapshot))
@@ -77,11 +79,17 @@ const menuItems = computed<MenuItem[]>(() => {
   if (!row) return []
   const { id } = row
   return toMenuItems(
-    menuEntries(studioMenuCommands, t.value, { editable: !row.readOnly, hasSession: row.hasSession }, api.host.id),
+    menuEntries(
+      studioMenuCommands,
+      t.value,
+      { editable: !row.readOnly, hasSession: row.hasSession, offer: !!slots.studioOffer && row.fileSource },
+      api.host.id
+    ),
     {
       'studio-open': () => studio.open(id),
       'studio-assign': () => studio.showAssign(id),
       'studio-new-session': () => studio.newSessionFor(id),
+      'studio-offer': () => slots.studioOffer?.offer(id),
       'studio-choose-design-system': () => (designSystemApply.choosing = id),
       'studio-remove': () => void studio.remove(id)
     }

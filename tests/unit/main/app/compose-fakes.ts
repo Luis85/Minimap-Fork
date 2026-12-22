@@ -257,7 +257,8 @@ export function parts(id: PlatformId = 'linux') {
     processMetrics: fakeProcessMetrics(),
     systemProcesses: { list: async () => undefined },
     inboxJournal: () => async () => ({ reason: 'unavailable' as const }),
-    captureStore: () => fakeCaptureStore()
+    captureStore: () => fakeCaptureStore(),
+    canonicalPath: async (path: string) => path
   }
   return {
     system,

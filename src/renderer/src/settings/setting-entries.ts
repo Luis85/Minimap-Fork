@@ -120,6 +120,14 @@ function inboxEntries(t: ReturnType<typeof inboxLabels>): SettingEntry[] {
   ]
 }
 
+/** Entscheidungen (agent-driven-interactions/10): die Aktivierung in diesem Ordner. */
+function interactionEntries(t: Messages): SettingEntry[] {
+  return [
+    { label: t.settingsPage.groups.interactions, section: 'interactions', setting: 'interactions' },
+    { label: t.settingsPage.interactionsFolder, section: 'interactions', setting: 'interactions' }
+  ]
+}
+
 function folderEntries(t: Messages): SettingEntry[] {
   const config = t.workflow.config
   const autopilot = t.autopilot.settings
@@ -167,6 +175,7 @@ export function settingEntries(t: Messages): SettingEntry[] {
     ...environmentEntries(t),
     ...providerEntries(t),
     ...inboxEntries(labels),
+    ...interactionEntries(t),
     ...folderEntries(t),
     ...appEntries(t)
   ]

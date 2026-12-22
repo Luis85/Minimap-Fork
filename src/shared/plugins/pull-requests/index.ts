@@ -1,11 +1,9 @@
-import { pullRequests } from '../../contract/pull-requests'
 import { pullRequestMessages } from '../../i18n/pull-requests'
 import { definePlugin } from '../define'
 
 export const pullRequestsPlugin = definePlugin({
   id: 'pull-requests',
   title: (m) => m.pullRequests.title,
-  contract: { pullRequests },
   events: [],
   messages: pullRequestMessages,
   settings: {},

@@ -7,7 +7,6 @@
  * Ereignis (architecture/127): `system-monitor.pressure-changed`, wenn die Stufe der Last wechselt
  * (`shared/system-monitor/pressure.ts`), nie je Messung.
  */
-import { monitor } from '../../contract/monitor'
 import { systemMonitor as de } from '../../i18n/de/system-monitor'
 import { systemMonitor as en } from '../../i18n/en/system-monitor'
 import { defineEvents } from '../../contract/events/define-events'
@@ -17,7 +16,6 @@ import { definePlugin } from '../define'
 export const systemMonitorPlugin = definePlugin({
   id: 'system-monitor',
   title: (m) => m.systemMonitor.title,
-  contract: { monitor },
   messages: { de: { systemMonitor: de }, en: { systemMonitor: en } },
   settings: {},
   menuCommands: {

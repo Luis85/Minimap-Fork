@@ -22,7 +22,7 @@ import { changeQuery, changeRequest, nativeChangesResult } from '../sessions/nat
 import { teamState, teamLaunch, teamEvidence } from '../sessions/native-team'
 import { mailCommand, mailState } from '../sessions/native-mail'
 import { gitQuery, gitRequest, gitStatus, gitOutcome } from '../sessions/native-git'
-import { nativeEvent, nativeSnapshot } from '../sessions/native-session'
+import { nativeEvent, nativeSnapshot, storedNativeEvent } from '../sessions/native-session'
 import { nativeGrant } from '../sessions/native-grants'
 import {
   identifier,
@@ -47,9 +47,9 @@ function reply<S extends v.GenericSchema>(value: S) {
 }
 
 // Im gespeicherten Verlauf fehlen flüchtige Messwerte und Zwischenstände der Ausgabe.
-const eventList = (compact: boolean) =>
+const eventList = (compact: boolean, item: typeof nativeEvent | typeof storedNativeEvent = nativeEvent) =>
   v.pipe(
-    v.array(nativeEvent),
+    v.array(item),
     v.check((items) =>
       items.every((item, index) => {
         const previous = items[index - 1]
@@ -62,15 +62,18 @@ const eventList = (compact: boolean) =>
     )
   )
 const events = eventList(false)
-const history = v.array(
-  v.strictObject({
-    commandId: identifier,
-    prompt: nativeMessage.prompt,
-    references: v.optional(nativeMessage.references),
-    events: eventList(true)
-  })
-)
-export const conversation = v.strictObject({ snapshot: nativeSnapshot, history })
+const historyOf = (item?: typeof storedNativeEvent) =>
+  v.array(
+    v.strictObject({
+      commandId: identifier,
+      prompt: nativeMessage.prompt,
+      references: v.optional(nativeMessage.references),
+      events: eventList(true, item)
+    })
+  )
+export const conversation = v.strictObject({ snapshot: nativeSnapshot, history: historyOf() })
+/** Der gespeicherte Verlauf im Journal: liest auch Altformen der Ereignisse (`storedNativeEvent`). */
+export const storedConversation = v.strictObject({ snapshot: nativeSnapshot, history: historyOf(storedNativeEvent) })
 const current = reply(conversation)
 const accepted = reply(v.literal(true))
 /** Archivieren und Wiederherstellen (native-agent-sessions/81): eine geschlossene, eigene Liste der Gründe. */

@@ -12,8 +12,10 @@ import { jsonWorkflows } from './workflow-profile'
 import { jsonProviderProfile } from './provider-profile'
 import { jsonBoardConfig } from './board-config'
 import type { PathPlatform } from '../../../shared/path-containment'
+import { jsonInteractions } from './interaction-profile'
 import { createAutopilotStore } from './autopilot-store'
 import { createRunsStore } from './runs-store'
+import { createAutopilotDecisionStore } from './decision-store'
 import type { Logger } from '../../ports/logger'
 import { jsonWindowProfile } from './window-profile'
 import { automationStore } from './automation-store'
@@ -33,6 +35,7 @@ export function jsonProfile(data: AppData, log: Pick<Logger, 'error'>, paths: Pa
     extensions: jsonExtensions(data, log),
     reviews: jsonReviews(data),
     costs: jsonCosts(data, paths),
+    interactions: jsonInteractions(data, log, paths),
     inbox: jsonInbox(data),
     studio: jsonStudio(data),
     research: jsonResearch(data),
@@ -43,7 +46,8 @@ export function jsonProfile(data: AppData, log: Pick<Logger, 'error'>, paths: Pa
     boardConfig: jsonBoardConfig(data),
     autopilot: {
       store: createAutopilotStore(data, log, paths),
-      runs: createRunsStore(data, log, paths)
+      runs: createRunsStore(data, log, paths),
+      decisions: createAutopilotDecisionStore(data, log, paths)
     },
     windows: jsonWindowProfile(data, log),
     origins: { startedFrom: createStartedFromStore(data), automatic: createAutomaticSessionsStore(data) },

@@ -11,6 +11,11 @@ interface StudioMenuState {
   editable: boolean
   /** Eine Session ist zugeordnet: „Session wechseln …“ statt „Session zuordnen …“. */
   hasSession: boolean
+  /**
+   * Die Entscheidungen laufen und der Prototyp hat eine Datei als Quelle (agent-driven-interactions/20): „Zur
+   * Entscheidung stellen …“ steht im Menü; mit Session ist es wählbar. Fehlt: kein Eintrag.
+   */
+  offer?: boolean | undefined
 }
 
 export const studioMenuCommands = {
@@ -30,6 +35,11 @@ export const studioMenuCommands = {
     title: (m) => m.studio.menu.chooseDesignSystem,
     enabled: (s) => s.editable,
     reason: (m, s) => (s.editable ? undefined : m.studio.newer)
+  },
+  'studio-offer': {
+    title: (m) => m.studio.menu.offer,
+    visible: (s) => !!s.offer,
+    enabled: (s) => s.editable && s.hasSession
   },
   'studio-remove': {
     title: (m) => m.studio.menu.remove,

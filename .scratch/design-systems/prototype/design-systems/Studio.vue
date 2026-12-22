@@ -68,7 +68,8 @@ function row(p: FakePrototype): StudioRow {
     openNotes: p.openNotes ? app.value.studio.openNotes(p.openNotes) : '',
     designWord: '',
     readOnly: false,
-    hasSession: !!p.session
+    hasSession: !!p.session,
+    fileSource: false
   }
 }
 

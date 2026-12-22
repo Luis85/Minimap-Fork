@@ -4,7 +4,7 @@ import type { CoreFields } from '../core-fields'
  * ersten Gebrauch aus Teilen des Kerns (`createPullRequests`) und meldet den Bereich `pullRequests` an. Abgeschaltet
  * enden seine Routen.
  */
-import { pullRequestsPlugin } from '../../../../shared/plugins/pull-requests'
+import { pullRequestsWithContract } from '../../../../shared/plugins/pull-requests/contract'
 import { pullRequests } from '../../../../shared/contract/pull-requests'
 import type { WindowRegistry } from '../../../ports/window-registry'
 import type { Connection } from '../../../ports/connection'
@@ -28,9 +28,9 @@ interface PullRequestsCore {
   registry: Pick<WindowRegistry, 'environmentOf'>
 }
 
-type Context = CoreContext<PullRequestsCore, Record<never, never>, typeof pullRequestsPlugin>
+type Context = CoreContext<PullRequestsCore, Record<never, never>, typeof pullRequestsWithContract>
 
-export const pullRequestsMain = defineMainPlugin(pullRequestsPlugin, {
+export const pullRequestsMain = defineMainPlugin(pullRequestsWithContract, {
   fields: {
     git: true,
     files: true,

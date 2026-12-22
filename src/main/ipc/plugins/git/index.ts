@@ -8,7 +8,6 @@ import type { CoreFields } from '../core-fields'
  * Sessions und Autopilot bleiben bei ihren Besitzern im Zusammenbau.
  */
 import { pathPlatformFor } from '../../../../shared/path-containment'
-import { gitPlugin } from '../../../../shared/plugins/git'
 import { createBranchWatch, createCheckoutWatch } from '../../../git'
 import type { ConnectionScopes } from '../../../page/connection-scope'
 import type { DialogHost } from '../../../ports/host-dialog'
@@ -22,6 +21,7 @@ import { routeGitBarAreas, type GitBarRouteParts } from './routes/git-bar-routes
 import { gitWriterAuthorization } from './routes/git-writer'
 import type { WorktreeHoldChecks } from '../../routes/worktree-holds'
 import type { CoreContext } from '../core-context'
+import { gitWithContract } from '../../../../shared/plugins/git/contract'
 import { defineMainPlugin } from '../define'
 import { createGitEvents } from './events'
 import type { GitInternals } from './service'
@@ -47,7 +47,7 @@ interface GitCore {
 }
 
 export function bindGit(internals: GitInternals) {
-  return defineMainPlugin(gitPlugin, {
+  return defineMainPlugin(gitWithContract, {
     fields: {
       pty: true,
       platform: true,
@@ -65,7 +65,7 @@ export function bindGit(internals: GitInternals) {
     } satisfies CoreFields<GitCore>,
     // Die Wächter von Branch und Checkout je Fenster: einmal je Start, sie enden mit der Erweiterung. Was sie und der
     // Beobachter der Worktrees sehen, meldet sie als `git.*` (architecture/131).
-    provides: (scope: CoreContext<GitCore, Record<never, never>, typeof gitPlugin>) => {
+    provides: (scope: CoreContext<GitCore, Record<never, never>, typeof gitWithContract>) => {
       const events = scope.own(createGitEvents(scope))
       scope.own(followLinkedCheckouts(internals.worktrees, internals.files, events))
       const checkouts = scope.own(createCheckoutWatch(events))

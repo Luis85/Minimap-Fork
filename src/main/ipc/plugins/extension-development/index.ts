@@ -15,13 +15,13 @@ import type { CoreFields } from '../core-fields'
  */
 import { EXTENSION_ALLOWED_TOOLS, EXTENSION_TOOLS_SERVER } from '../../../../shared/extension-tools/tools'
 import { pathPlatformFor } from '../../../../shared/path-containment'
-import { extensionDevelopmentPlugin } from '../../../../shared/plugins/extension-development'
+import { extensionDevelopmentWithContract } from '../../../../shared/plugins/extension-development/contract'
 import type { ExtensionProfile } from '../../../ports/extension-profile'
 import type { AppFiles } from '../../../host'
 import type { EnvironmentFiles } from '../../../ports/environment-files'
 import type { HostPlatform } from '../../../ports/host-platform'
 import type { DialogHost } from '../../../ports/host-dialog'
-import type { StudioToolHost } from '../../../ports/studio-tool'
+import type { LocalToolHost } from '../../../ports/studio-tool'
 import type { WindowRegistry } from '../../../ports/window-registry'
 import type { HostRoutes } from '../../routes/user-extensions'
 import type { CoreContext } from '../core-context'
@@ -34,7 +34,7 @@ import { createToolsGateway, type ToolsGateway } from './tools-gateway'
 
 /** Der Port der Erweiterung (`AppParts.pluginPorts`): Pipe und Dateien der Werkzeuge „extensions“ (erweiterungen/17). */
 interface ExtensionDevelopmentPorts {
-  extensionTools?(appFiles: Pick<AppFiles, 'file' | 'info' | 'bundled'>): StudioToolHost
+  extensionTools?(appFiles: Pick<AppFiles, 'file' | 'info' | 'bundled'>): LocalToolHost
 }
 
 /** Was der Teil aus dem Zusammenbau braucht (`core`); `routeAll` prüft beim Übersetzen, dass `RouteDependencies` es hat. */
@@ -59,9 +59,9 @@ interface Provided {
   readonly tools: ToolsGateway
 }
 
-type Context = CoreContext<DevelopmentCore, Record<never, never>, typeof extensionDevelopmentPlugin>
+type Context = CoreContext<DevelopmentCore, Record<never, never>, typeof extensionDevelopmentWithContract>
 
-export const extensionDevelopmentMain = defineMainPlugin(extensionDevelopmentPlugin, {
+export const extensionDevelopmentMain = defineMainPlugin(extensionDevelopmentWithContract, {
   fields: {
     ports: { extensionTools: true },
     extensionProfile: true,

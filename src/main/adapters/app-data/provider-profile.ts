@@ -1,7 +1,7 @@
 import * as v from 'valibot'
 import { environmentPolicy } from '../../../shared/sessions/provider-policy'
 import { executableFile, globalPreferences, preferences } from '../../../shared/provider-settings'
-import type { ProviderTarget } from '../../../shared/sessions/provider-offer'
+import type { ProviderTarget } from '../../../shared/sessions/provider-target'
 import { asObject } from '../../../shared/util/as-object'
 import type { ProviderProfile } from '../../ports/provider-profile'
 import { APP_FILES, type AppData } from '../../ports/app-data'

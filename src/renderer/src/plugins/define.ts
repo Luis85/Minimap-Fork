@@ -7,7 +7,17 @@
  */
 import type { ImplOf, RendererCapabilityName } from '../../../shared/capabilities'
 import { nameIn, type Plugin } from '../../../shared/plugins/define'
-import { mergeSlots, type PaneKindView, type PluginSlots, type PluginPanes, type RightBar } from '../frame/plugin-slots'
+import {
+  mergeSlots,
+  type NativeChatParts,
+  type PaneLoader,
+  type PaneKindView,
+  type PluginSlots,
+  type PluginPanes,
+  type RightBar,
+  type StudioOfferPart,
+  type TerminalSessionParts
+} from '../frame/plugin-slots'
 import type { PluginAreaCount } from '../frame/ribbon-counts'
 import type { SearchSource } from '../search/app-search'
 
@@ -67,6 +77,11 @@ interface RendererPlugin<P extends Plugin = Plugin> {
    */
   readonly sessionOverviewItems?: readonly object[]
   /**
+   * Knöpfe in der Leiste über dem Raster (`OverviewTop.vue`), vor dem Autopilot (die Interaktionsseiten:
+   * „Entscheidungen“).
+   */
+  readonly overviewButtons?: readonly object[]
+  /**
    * Je Inhaltsart der Felder aus den Daten (`paneKinds`, erweiterungen/08) ihre Ansicht: Das Feld einer passenden
    * Datei zeigt sie statt des Textes (`FilePreview.vue`).
    */
@@ -83,11 +98,30 @@ interface RendererPlugin<P extends Plugin = Plugin> {
    */
   readonly ticketHints?: readonly object[]
   /**
+   * Hinweise an einem Feature im Kopf seines Boards (agent-driven-interactions/19; die Interaktionsseiten: ihre
+   * Entscheidungen am Feature); die Komponente bekommt `feature` (`{ id: string }`).
+   */
+  readonly featureHints?: readonly object[]
+  /**
    * Je Renderer-Fähigkeit aus den Daten ihre Umsetzung (erweiterungen/26, `src/shared/capabilities/`): die Agenten
    * der Workflows und der Rollenwahl (`agent-directory`), die Ansicht eines Worktrees (`worktree-view`). Methoden
    * lesen Stores, keine Composables; der Kern fragt sie über den Store `capabilities`.
    */
   readonly capabilities?: { readonly [N in RendererCapabilityName]?: ImplOf<N, 'renderer'> }
+  /**
+   * Teile des nativen Chats (native-agent-sessions/47): ein Interaktionsblock im Verlauf, die übrigen Interaktionen
+   * der Session am Ende des Verlaufs und ein Eintrag im Plus-Menü des Composers (`NativeChatParts`). Ohne sie bleibt
+   * ein Interaktionsblock seine Textalternative. Es gilt die erste Erweiterung, die welche bietet.
+   */
+  readonly nativeChat?: NativeChatParts
+  /**
+   * Teile einer Terminal-Session (agent-driven-interactions/34): ein Eintrag im Sessionkopf und das Öffnen eines
+   * Verweises in die App aus ihrem Terminal (`TerminalSessionParts`). Ohne sie tut ein solcher Verweis nichts. Es
+   * gilt die erste Erweiterung, die welche bietet.
+   */
+  readonly terminalSession?: TerminalSessionParts
+  /** Der Austausch mit dem Studio (agent-driven-interactions/20): „Zur Entscheidung stellen“ an einem Prototyp. */
+  readonly studioOffer?: StudioOfferPart
   /**
    * Leisten der rechten Seitenleiste (architecture/130; Git: die Git-Leiste): Ist eine offen (`open`, liest
    * Stores), steht ihre Komponente statt des Inhalts der Seitenleiste (`RightSidebarContent.vue`).
@@ -107,6 +141,11 @@ interface RendererPlugin<P extends Plugin = Plugin> {
    * Schlüssel (`id`); die Typprüfung erzwingt das.
    */
   readonly settingsSections?: { readonly [K in P['id']]?: object }
+  /**
+   * Der Abschnitt der eigenen Gruppe auf der Seite Einstellungen (`GROUP_PLUGINS` in `settings/settings-sections.ts`):
+   * Er heißt wie die Erweiterung (`id`) und lädt erst beim Zeigen; die Gruppe steht nur, solange sie läuft.
+   */
+  readonly settingsGroup?: PaneLoader
 }
 
 /** Die Renderer-Fähigkeiten, die die Daten nennen. */
@@ -136,15 +175,21 @@ type SlotPart = Pick<
   | 'sidebarLists'
   | 'ribbonCount'
   | 'sessionOverviewItems'
+  | 'overviewButtons'
   | 'paneKinds'
   | 'dialogs'
   | 'ticketHints'
+  | 'featureHints'
   | 'capabilities'
+  | 'nativeChat'
+  | 'terminalSession'
+  | 'studioOffer'
   | 'rightBars'
   | 'panes'
   | 'studioFrame'
   | 'studioProposals'
   | 'settingsSections'
+  | 'settingsGroup'
 >
 
 /** Je Bereich oder Inhaltsart der Beitrag eines Teils, mit seinem Namen im Register (`nameIn`). */
@@ -165,9 +210,14 @@ const slotsOfOne = (one: SlotPart): PluginSlots => ({
   sidebarLists: perName<object>(one, byName(one.sidebarLists)),
   ribbonCounts: Object.fromEntries(perName<() => PluginAreaCount>(one, byName(one.ribbonCount))),
   sessionOverviewItems: orEmpty(one.sessionOverviewItems),
+  overviewButtons: orEmpty(one.overviewButtons),
   paneKinds: perName<PaneKindView>(one, byName(one.paneKinds)),
   dialogs: orEmpty(one.dialogs),
   ticketHints: orEmpty(one.ticketHints),
+  featureHints: orEmpty(one.featureHints),
+  nativeChat: one.nativeChat,
+  terminalSession: one.terminalSession,
+  studioOffer: one.studioOffer,
   rightBars: orEmpty(one.rightBars),
   panes: one.panes ?? {},
   studioFrame: one.studioFrame,
@@ -176,6 +226,7 @@ const slotsOfOne = (one: SlotPart): PluginSlots => ({
   settingsSections: Object.fromEntries(
     Object.entries(one.settingsSections ?? {}).filter((entry): entry is [string, object] => entry[1] !== undefined)
   ),
+  settingsGroups: one.settingsGroup ? { [one.plugin.id]: one.settingsGroup } : {},
   pageAsides: perName<PageLoader>(one, byName(one.pageAside))
 })
 

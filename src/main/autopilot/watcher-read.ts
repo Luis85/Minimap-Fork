@@ -17,6 +17,10 @@ async function readPlan(deps: AutopilotDependencies, root: AbsolutePath, tickets
   if (increments) return { increments }
 }
 
+/** Der Fingerabdruck einer Lesung: die Sessions und wer auf eine Entscheidung wartet (Q94, I9). */
+export const printOf = (sessions: Parameters<typeof sessionPrint>[0], deciding: readonly string[]): string =>
+  `${sessionPrint(sessions)}|${deciding.join(',')}`
+
 /** Auch die letzte Startprüfung und ein manueller Versuch sehen dieselben Ansprüche und Git-Probleme. */
 export function watcherRead(
   deps: AutopilotDependencies,
@@ -26,7 +30,8 @@ export function watcherRead(
   return async function look(environmentPath: AbsolutePath): Promise<Look | undefined> {
     const seenSince = deps.now()
     const sessions = await deps.sessionsOf(environmentPath)
-    remember(environmentPath, sessionPrint(sessions))
+    const deciding = (await deps.decidingSessions?.(environmentPath)) ?? []
+    remember(environmentPath, printOf(sessions, deciding))
     if (!sessions) return undefined
     const workflow = await deps.workflowConfigOf(environmentPath)
     // Unmittelbar vor dem Board: Es liest die Worktrees, die es in diesem Augenblick kennt.
@@ -49,7 +54,8 @@ export function watcherRead(
       workflow,
       snapshot,
       worktrees,
-      sessions
+      sessions,
+      deciding
     }
   }
 }

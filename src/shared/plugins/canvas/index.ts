@@ -7,7 +7,6 @@
  * Ereignis (architecture/127): `canvas.saved`, wenn das Speichern der App die Datei schrieb; nicht je Bewegung auf der
  * Fläche und nicht, wenn die Datei inzwischen anders war. Mit `coreEvent`, weil `environment` eine Marke braucht.
  */
-import { canvas } from '../../contract/canvas'
 import { coreEvent, environment } from '../../contract/events/define'
 import { entry } from '../../contract/values'
 import { canvas as de } from '../../i18n/de/canvas'
@@ -17,7 +16,6 @@ import { definePlugin } from '../define'
 export const canvasPlugin = definePlugin({
   id: 'canvas',
   title: (m) => m.canvas.label,
-  contract: { canvas },
   messages: { de: { canvas: de }, en: { canvas: en } },
   settings: {},
   menuCommands: {},

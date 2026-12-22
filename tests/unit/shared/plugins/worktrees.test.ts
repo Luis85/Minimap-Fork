@@ -13,6 +13,7 @@ import { worktrees } from '@src/shared/contract/worktrees'
 import { messagesFor } from '@src/shared/i18n'
 import { corePlugins } from '@src/shared/plugins'
 import { worktreesPlugin } from '@src/shared/plugins/worktrees'
+import { worktreesWithContract } from '@src/shared/plugins/worktrees/contract'
 import { startOrder } from '@src/shared/plugins/order'
 import { contractOf, iconsOf, ribbonAreasOf, settingsOf } from '@src/shared/plugins/registry'
 import { isCoreRibbonArea, RIBBON_AREAS } from '@src/shared/ribbon-areas'
@@ -26,7 +27,7 @@ describe('Worktrees als Kern-Erweiterung (erweiterungen/08)', () => {
   })
 
   it('die Einträge der Verwaltung ziehen aus `git` in den Bereich `worktrees`, mit unveränderten Kanälen', () => {
-    expect(Object.keys(contractOf([worktreesPlugin]))).toEqual(['worktrees'])
+    expect(Object.keys(contractOf([worktreesWithContract]))).toEqual(['worktrees'])
     expect(contract.worktrees).toBe(worktrees)
     expect(Object.fromEntries(Object.entries(worktrees).map(([name, entry]) => [name, entry.channel]))).toEqual({
       openFolder: 'git.open-folder',

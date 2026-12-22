@@ -37,7 +37,7 @@ function started(exitCode = 0) {
 }
 
 describe('Start aus dem Studio (design-studio/24)', () => {
-  it('erster Start mit --mcp-config, --strict-mcp-config und nur den Werkzeugen von „studio“ (24, 20); danach gebunden', async () => {
+  it('erster Start mit --mcp-config, --strict-mcp-config und nur den Werkzeugen von „studio“ (24, 20, Dev-Browser aus 61); danach gebunden', async () => {
     const { calls, tool, studioTool, deps } = started()
     const owner = { ...fakePage(pageId()), isClosed: () => false } as Page
     const result = await startNewSession(deps, folder, { folder: '', studio: true, prompt: 'Baue den Prototyp' }, owner)
@@ -60,6 +60,15 @@ describe('Start aus dem Studio (design-studio/24)', () => {
       'mcp__studio__check_capture',
       'mcp__studio__check_open',
       'mcp__studio__check_click',
+      'mcp__studio__check_fill',
+      'mcp__studio__check_select',
+      'mcp__studio__check_scroll',
+      'mcp__studio__dev_resize',
+      'mcp__studio__dev_refresh',
+      'mcp__studio__open_dev_browser',
+      'mcp__studio__dev_status',
+      'mcp__studio__dev_close',
+      'mcp__studio__dev_feedback',
       '--',
       'Baue den Prototyp'
     ])

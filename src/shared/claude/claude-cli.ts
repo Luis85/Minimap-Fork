@@ -90,6 +90,15 @@ export function isAttachHelp(output: string): boolean {
 }
 
 /**
+ * Der Server `minimap-interactions` (Q96) für einen ersten Start ohne eigenen Server von Studio oder Erweiterung: nur
+ * die zusätzliche Datei, rein additiv (Terminal-Sessions sind der Pro-Modus, ohne Einschränkungen).
+ */
+function interactionsArguments(input: StartInput): string[] {
+  if (!input.interactionsConfig || input.toolConfigs?.length) return []
+  return [`--mcp-config=${input.interactionsConfig}`]
+}
+
+/**
  * Die Schalter für die Werkzeugsätze eines ersten Starts (`session-tools`, erweiterungen/32): nur ihre Server, nur
  * ihre Werkzeuge (`--strict-mcp-config`). Die Konfiguration von Claude Code bleibt unberührt; beim Fortsetzen gelten
  * die gespeicherten. Ohne Werkzeugsatz kein Schalter.
@@ -107,7 +116,9 @@ export function sessionToolArguments(configs: StartInput['toolConfigs']): string
 
 /**
  * Argumente für `claude --bg`. Ohne Wahl fehlt der Schalter. Die Werkzeugsätze aus `toolConfigs` („studio“,
- * „extensions“; erweiterungen/17, 32 und 36); ohne sie kein MCP-Schalter.
+ * „extensions“; erweiterungen/17, 32 und 36); ohne sie kein MCP-Schalter. Mit
+ * `interactionsConfig` kommt `minimap-interactions` nur hinzu (Q96): Terminal-Sessions bleiben ohne Einschränkungen,
+ * keine Werkzeugliste, kein Modus, die Server des Nutzers bleiben. Nicht neben einem Werkzeugsatz.
  */
 export function newSessionArguments(input: StartInput): string[] {
   // Ein Nullzeichen passt in keinen Befehl.
@@ -124,7 +135,8 @@ export function newSessionArguments(input: StartInput): string[] {
     // Nur beim ersten Start, etwa aus dem Studio („studio“); Fortsetzen geht ohne (Spike 06 §2.3).
     ...sessionToolArguments(input.toolConfigs),
     // Arbeitsstand-Zugang (Ticket 69): nur dazu, ohne `--strict-mcp-config`; die Server des Nutzers bleiben.
-    ...option('--mcp-config', input.workContextConfig)
+    ...option('--mcp-config', input.workContextConfig),
+    ...interactionsArguments(input)
   ]
   if (prompt.trim()) {
     // Nach „--“ ist auch ein Text mit „-“ am Anfang kein Schalter. Ein

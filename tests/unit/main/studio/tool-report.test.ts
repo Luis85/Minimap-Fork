@@ -67,3 +67,48 @@ describe('report_result: Gründe der Auftragsdatei (design-studio/24, S10)', () 
     expect(await report(text, { reason: 'missing' }).answer).toEqual({ reason: 'gone' })
   })
 })
+
+describe('report_result: Prüfnachweis je Fassung (agent-driven-interactions/63)', () => {
+  const evidence = {
+    finding: { kind: 'visible' as const, role: 'button', name: 'Speichern' },
+    passed: true,
+    origin: 'docs/a.html',
+    at: '2026-12-12T10:00:00.000Z',
+    viewport: { width: 390, height: 844 }
+  }
+
+  async function answer(checks: HandoffRecord['checks'], checked: number | undefined) {
+    const files: ReportFiles = { readText: async () => text, update: async () => ({ version: 'v2' }) as never }
+    const parts = {
+      files,
+      journal: { of: () => [{ ...record, checks }] },
+      words: () => ({ write: de, known: [de] }),
+      log: { error() {} },
+      checkedVersion: () => checked
+    }
+    const grant = { id: 'g1', environment: env, root: env, session }
+    return reportResult(parts, grant, { task, feedback: note, change: 'x' })
+  }
+
+  it('nennt die geprüfte Fassung und zählt nur ihre Belege; ältere bürgen nicht für die neue', async () => {
+    const old = { ...evidence, version: 1 }
+    const fresh = { ...evidence, version: 2 }
+    expect(await answer([old], 2)).toMatchObject({ result: { check: 'unchecked', version: 2, passed: 0, failed: 0 } })
+    expect(await answer([old, fresh, fresh], 2)).toMatchObject({
+      result: { check: 'checked', version: 2, passed: 2, failed: 0 }
+    })
+  })
+
+  it('ein gescheiterter Beleg derselben Fassung lässt sie „nicht geprüft“; ein Beleg ohne Fassung zählt nie', async () => {
+    const fresh = { ...evidence, version: 2 }
+    const failing = { ...fresh, passed: false }
+    expect(await answer([fresh, failing], 2)).toMatchObject({
+      result: { check: 'unchecked', version: 2, passed: 1, failed: 1 }
+    })
+    expect(await answer([evidence], 1)).toMatchObject({ result: { check: 'unchecked', passed: 0, failed: 0 } })
+  })
+
+  it('ohne Fassung bleibt es beim bisherigen „nicht geprüft“', async () => {
+    expect(await answer([evidence], undefined)).toMatchObject({ result: { check: 'unchecked' } })
+  })
+})

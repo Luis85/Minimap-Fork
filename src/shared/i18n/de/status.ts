@@ -60,6 +60,8 @@ export const status = {
     'question-open': 'Frage offen',
     'check-red': 'Check rot',
     'needs-you': 'braucht dich',
+    /** Angehalten, bis der Nutzer die Entscheidung des Agenten beantwortet (Q94). */
+    deciding: 'wartet auf Entscheidung',
     stuck: 'hängengeblieben',
     'prepare-failed': 'Vorbereitung gescheitert',
     'start-failed': 'Start gescheitert'

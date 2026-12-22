@@ -29,12 +29,11 @@ import type { AutopilotConfig } from '../../shared/autopilot/config'
 import { createPrSelection } from './pr-selection'
 import { selectionOffer, type AdoptOutcome } from '../../shared/autopilot/selection-offer'
 import { adoptSelection } from './adopt-selection'
-import { watcherRead } from './watcher-read'
+import { printOf, watcherRead } from './watcher-read'
 import { queueFor, selectedSettings, type Look } from './start-selection'
 import type { TicketStartSettings } from './start-ticket'
 import { manualRetry } from './retry'
 import { observedRuns, runsView, startedRun, type AutopilotView } from '../../shared/autopilot/runs'
-import { sessionPrint } from '../../shared/autopilot/session-print'
 import { keptOutput, type UnattendedStartOutcome } from '../../shared/autopilot/unattended-start'
 import { adoptedFailures, occupyingSessions, reservedSlots } from '../../shared/autopilot/slots'
 import {
@@ -105,6 +104,7 @@ interface FolderStarts {
 }
 
 /** Die Wächter aller Ordner, einmal im Zusammenbau angelegt. */
+
 export function createAutopilot(deps: AutopilotDependencies) {
   const { log, now } = deps
   const later = deps.later ?? afterTimeout
@@ -191,7 +191,7 @@ export function createAutopilot(deps: AutopilotDependencies) {
     if (!found) return show(environmentPath, unknownState(config, memory, starting))
     const folder = folders.get(keyOf(environmentPath))
     if (folder) folder.failing = false
-    const { workflow, snapshot, sessions, seenSince } = found
+    const { workflow, snapshot, sessions, seenSince, deciding } = found
     const queue = limitQueue(queueFor(found, config), found.increments, deps.runs.runs(environmentPath), starting)
     const settling = stillSettling(starts.settling, queue, now(), { sessions, gone: [...starts.gone] })
     starts.settling = settling
@@ -205,6 +205,7 @@ export function createAutopilot(deps: AutopilotDependencies) {
         sessions,
         pending: [...starting, ...settling.map(({ ticket }) => ticket), ...snapshot.unreadable],
         stuck: queue.stuck.map(({ ticket }) => ticket.path),
+        deciding,
         seenSince,
         now: now()
       })
@@ -364,14 +365,16 @@ export function createAutopilot(deps: AutopilotDependencies) {
 
   /**
    * Die Sessions wurden neu gelesen (`sessions.onListed`, etwa alle 250 ms,
-   * solange Agents arbeiten): neu lesen nur bei geändertem Fingerabdruck (Q47).
+   * solange Agents arbeiten): neu lesen nur bei geändertem Fingerabdruck (Q47). Zu ihm gehören die Sessions mit
+   * offener Entscheidungsanmeldung: Endet eine ohne Fortsetzen, bleibt die Liste gleich, der Lauf aber nicht (I9).
    */
   async function sessionsListed(environmentPath: string): Promise<void> {
     const folder = folders.get(keyOf(environmentPath))
     if (!folder || !watching(folder)) return
     let print: string
     try {
-      print = sessionPrint(await deps.sessionsOf(folder.environmentPath))
+      const sessions = await deps.sessionsOf(folder.environmentPath)
+      print = printOf(sessions, (await deps.decidingSessions?.(folder.environmentPath)) ?? [])
     } catch {
       // Die Lesung scheitert dann ebenso und meldet es (`failed`); die nächste gelungene Abfrage liest wieder.
       folder.print = undefined

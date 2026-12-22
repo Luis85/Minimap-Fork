@@ -1,5 +1,5 @@
 import * as v from 'valibot'
-import { triggerOf, waitSchema, type Trigger, type WaitFor } from '../workflows/triggers'
+import { triggerOf, waitSchema, type Trigger, type ObservedWait, type DecisionWait } from '../workflows/triggers'
 import { unwatchedPath, wakesOf } from '../workflows/trigger-events'
 import type { WorkflowDefinition } from '../workflows/model'
 import { isRecord } from '../util/as-object'
@@ -75,8 +75,9 @@ export const workflowAreas = [
 ] as const
 
 /** Nur die Namen der Weckereignisse. Pfade, Filterwerte und Beteiligte bleiben im Workflow. */
-function preview(source: Trigger | WaitFor | undefined, environment: string) {
+function preview(source: Trigger | ObservedWait | DecisionWait | undefined, environment: string) {
   if (!source) return { kind: 'invalid' as const }
+  if (source.kind === 'decision') return { kind: 'decision' as const }
   if (unwatchedPath(source)) return { kind: 'unwatchedPath' as const }
   if (source.kind === 'schedule' || source.kind === 'timer')
     return {

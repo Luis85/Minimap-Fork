@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { coverBounds, isNewerGeometry, placementOf } from '@src/main/adapters/electron/guest-geometry'
+import { clippedPlacement, coverBounds, isNewerGeometry, placementOf } from '@src/main/adapters/electron/guest-geometry'
 
 describe('Lage eines Gastes (Spike 03)', () => {
   it('rechnet das Rechteck mit dem Zoom der App-Seite', () => {
@@ -81,5 +81,36 @@ describe('Lage eines Gastes mit Viewport (design-studio/12)', () => {
     expect(metrics!.scale).toBe(438 / 900)
     expect(desktop.width * metrics!.scale).toBeGreaterThanOrEqual(bounds.width)
     expect(desktop.height * metrics!.scale).toBeGreaterThanOrEqual(bounds.height)
+  })
+})
+
+describe('Ausschnitt eines Gastes (agent-driven-interactions/review)', () => {
+  it('deckt ohne Ausschnitt die View genau', () => {
+    expect(clippedPlacement({ x: 10, y: 20, width: 100, height: 50 }, 1)).toEqual({
+      frame: { x: 10, y: 20, width: 100, height: 50 },
+      inner: { x: 0, y: 0, width: 100, height: 50 }
+    })
+  })
+
+  it('schneidet oben und unten ab, die View behält Größe und rückt nur relativ zum Container', () => {
+    const placed = clippedPlacement({ x: 10, y: 20, width: 100, height: 200 }, 2, undefined, {
+      x: 10,
+      y: 50,
+      width: 100,
+      height: 100
+    })
+    expect(placed.frame).toEqual({ x: 20, y: 100, width: 200, height: 200 })
+    expect(placed.inner).toEqual({ x: 0, y: -60, width: 200, height: 400 })
+  })
+
+  it('ist leer, wenn der Ausschnitt neben der Fläche liegt, und behält die Emulation einer Layoutgröße', () => {
+    const placed = clippedPlacement(
+      { x: 0, y: 0, width: 390, height: 844 },
+      1,
+      { width: 390, height: 844 },
+      { x: 0, y: 900, width: 390, height: 10 }
+    )
+    expect(placed.frame.height).toBe(0)
+    expect(placed.metrics?.scale).toBe(1)
   })
 })

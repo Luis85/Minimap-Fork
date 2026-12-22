@@ -27,6 +27,7 @@
  * frühere Fassungen. Ohne verbundene Bindung bleibt der Textweg (`offer`).
  */
 import type { AbsolutePath, SessionId } from '../../shared/brands'
+import { NO_MCP_SERVERS } from '../../shared/mcp/server-switch'
 import { containsPath, type PathPlatform } from '../../shared/path-containment'
 import { workContexts } from '../../shared/contract/work-contexts'
 import type { NewGrant } from '../../shared/work-contexts/access'
@@ -210,10 +211,12 @@ export function createMcpAccess(parts: McpAccessParts) {
         settle(true)
         parts.changed?.(environment)
       },
+      // Auch ein Start, der als gescheitert gilt, kann laufen: Die Datei bleibt ohne Server, sonst endet die Session
+      // beim Wecken an ihrem `--mcp-config` (R1).
       cancel() {
         settle(false)
         bindings.delete(binding.id)
-        void host?.removeConfig(key)
+        void host?.writeConfig(key, NO_MCP_SERVERS)
       }
     }
   }

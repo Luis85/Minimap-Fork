@@ -8,7 +8,7 @@ import { asObject } from '../../../shared/util/as-object'
 import type { EventId } from '../../../shared/brands'
 import type { CoreEvent } from '../../../shared/contract/events'
 import type { WorkflowRun } from '../../../shared/workflows/journal'
-import { detects, scheduleDue, type Trigger, type WaitFor } from '../../../shared/workflows/triggers'
+import { detects, scheduleDue, type Trigger, type ObservedWait } from '../../../shared/workflows/triggers'
 import { carriesRun, wakes, wakesOf } from '../../../shared/workflows/trigger-events'
 import type { Activation } from './storage'
 import type { TriggerSources } from './sources'
@@ -125,7 +125,7 @@ export function ownRun(event: CoreEvent, all: WorkflowRun[]) {
 export function matchesEvent(
   source: TriggerSources,
   environment: string,
-  trigger: Trigger | WaitFor,
+  trigger: Trigger | ObservedWait,
   cursor: EventId | undefined,
   event: CoreEvent,
   all: WorkflowRun[]

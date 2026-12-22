@@ -18,7 +18,7 @@
 import { coreEventEntry, coreEventNames, type CoreEvent, type CoreEventName } from '../contract/events'
 import { matchesWhere, type WhereData } from '../contract/events/where'
 import { watchedEntry } from '../environment/watch-scope'
-import type { Trigger, WaitFor } from './triggers'
+import type { ObservedWait, Trigger } from './triggers'
 
 /** Ein Ereignis, das weckt, mit seinem Filter. */
 interface Wake {
@@ -75,7 +75,7 @@ function eventWakes(name: string, own: WhereData, environment: string): Wake[] {
 }
 
 /** Worauf `trigger` in der Umgebung `environment` hört; ohne Ereignis (manuell, Zeitplan, Zeitgeber) nichts. */
-export function wakesOf(trigger: Trigger | WaitFor, environment: string): Wake[] {
+export function wakesOf(trigger: Trigger | ObservedWait, environment: string): Wake[] {
   switch (trigger.kind) {
     case 'manual':
     case 'schedule':
@@ -114,6 +114,6 @@ export function wakes(event: Pick<CoreEvent, 'name' | 'payload' | 'origin'>, lis
  * Ob ein Auslöser einen Pfad nennt, den der Wächter der Umgebung nicht sieht: unter `.minimap/`, `.claude/`, `.git/`,
  * `node_modules/` oder tiefer als `ENVIRONMENT_DEPTH`. Er bekäme nie ein Ereignis.
  */
-export function unwatchedPath(trigger: Trigger | WaitFor): boolean {
+export function unwatchedPath(trigger: Trigger | ObservedWait): boolean {
   return (trigger.kind === 'file' || trigger.kind === 'feature') && !watchedEntry(trigger.path)
 }

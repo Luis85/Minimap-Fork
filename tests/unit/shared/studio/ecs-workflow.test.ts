@@ -87,3 +87,9 @@ it('zeigt Zeitplan und Wartezeit ohne Uhr oder Aktivierung', () => {
     { kind: 'timer', minutes: 15 }
   ])
 })
+
+it('zeigt eine benannte Entscheidung ohne Kennung oder freigebende Antwort', () => {
+  const wait = { kind: 'decision', interactionId: 'privat', approve: ['vertraulich'] }
+  expect(signals({}, wait)[1]?.source).toEqual({ kind: 'decision' })
+  expect(signals({}, { ...wait, approve: [] })[1]?.source).toEqual({ kind: 'invalid' })
+})

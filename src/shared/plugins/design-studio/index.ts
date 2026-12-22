@@ -8,20 +8,16 @@
  * `APP_FILES` und die Art `--minimap-mcp-server=studio`. Die Gäste der Chat-Vorschau und der Bereich `browser.*`
  * bleiben Kern (erweiterungen/30).
  */
-import { studio } from '../../contract/studio'
-import { studioCheck } from '../../contract/studio-check'
-import { studioDesignSystems } from '../../contract/studio-design-systems'
-import { studioHandoffs } from '../../contract/studio-handoffs'
-import { studioNotes } from '../../contract/studio-notes'
 import { studio as de } from '../../i18n/de/studio'
 import { studio as en } from '../../i18n/en/studio'
+import { studioDev as devDe } from '../../i18n/de/studio-dev'
+import { studioDev as devEn } from '../../i18n/en/studio-dev'
 import { definePlugin } from '../define'
 
 export const designStudioPlugin = definePlugin({
   id: 'design-studio',
   title: (m) => m.studio.title,
-  contract: { studio, studioNotes, studioHandoffs, studioCheck, studioDesignSystems },
-  messages: { de: { studio: de }, en: { studio: en } },
+  messages: { de: { studio: de, studioDev: devDe }, en: { studio: en, studioDev: devEn } },
   settings: {},
   menuCommands: {},
   uiCommands: {

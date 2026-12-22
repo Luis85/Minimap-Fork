@@ -17,7 +17,7 @@ import type { CoreFields } from '../core-fields'
  */
 import { messages } from '../../../../shared/i18n/current'
 import { pathPlatformFor } from '../../../../shared/path-containment'
-import { designStudioPlugin } from '../../../../shared/plugins/design-studio'
+import { designStudioWithContract } from '../../../../shared/plugins/design-studio/contract'
 import type { PreviewGuests } from '../../../chat-preview'
 import type { AppFiles } from '../../../host'
 import type { ConnectionScopes } from '../../../page/connection-scope'
@@ -30,7 +30,7 @@ import type { FileWatcher } from '../../../ports/file-watcher'
 import type { HostPlatform } from '../../../ports/host-platform'
 import type { DialogHost } from '../../../ports/host-dialog'
 import type { StudioToolCalls } from '../../../ports/local-tools'
-import type { StudioToolHost } from '../../../ports/studio-tool'
+import type { LocalToolHost } from '../../../ports/studio-tool'
 import type { WindowRegistry } from '../../../ports/window-registry'
 import type { Sessions } from '../../../sessions'
 import type { Terminals } from '../../../terminal'
@@ -48,7 +48,7 @@ interface DesignStudioPorts {
   /** Die Aufnahmen des Studios in den lokalen App-Daten (Port `CaptureStore`, design-studio/14). */
   captureStore(file: AppFiles['file']): CaptureStore
   /** Pipe und Dateien des Studio-Werkzeugs `report_result` (design-studio/24); ohne bleibt das Studio beim Dateiweg. */
-  studioTool?(appFiles: AppFiles): StudioToolHost
+  studioTool?(appFiles: AppFiles): LocalToolHost
 }
 
 /** Was der Teil aus dem Zusammenbau braucht (`core`); `routeAll` prüft beim Übersetzen, dass `RouteDependencies` es hat. */
@@ -71,7 +71,7 @@ interface StudioCore {
   localTools: { offerStudio(calls: StudioToolCalls): Disposable }
 }
 
-type Context = CoreContext<StudioCore, Record<never, never>, typeof designStudioPlugin>
+type Context = CoreContext<StudioCore, Record<never, never>, typeof designStudioWithContract>
 
 function provide({ core, own }: Context) {
   const { guests, scopes } = core
@@ -89,6 +89,8 @@ function provide({ core, own }: Context) {
       ...core,
       scopeOf: scopes.scopeOf,
       host: core.ports.studioTool?.(core.appFiles),
+      // Sessions und Fenster für den Dev-Browser (agent-driven-interactions/61), erst bei einem Aufruf gefragt.
+      windows: () => ({ sessions: core.list, registry: core.registry }),
       browser: { ...browser, checkTab: (id) => (guests.isChat(id) ? undefined : browser.checkTab(id)) }
     })
   )
@@ -103,7 +105,7 @@ function provide({ core, own }: Context) {
   }
 }
 
-export const designStudioMain = defineMainPlugin(designStudioPlugin, {
+export const designStudioMain = defineMainPlugin(designStudioWithContract, {
   fields: {
     studioInventory: true,
     ports: { captureStore: true, studioTool: true },
