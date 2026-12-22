@@ -7,7 +7,7 @@ import { describe, expect, it } from 'vitest'
 import { CLI_CALL_PATHS, cliCallPath } from '@src/shared/cli-calls/catalog'
 import { previewProfiles } from '@src/shared/cli-calls/profile-preview'
 import type { CallEntry } from '@src/shared/cli-calls/types'
-import { messagesFor } from '@src/shared/i18n'
+import { cliCallMessages } from '@src/shared/i18n/cli-calls'
 import {
   CALL_PROVIDERS,
   editorOf,
@@ -45,10 +45,10 @@ describe('Wege je Anbieter (Q19)', () => {
 
   it('hat für jeden gezeigten Weg einen Namen in de und en', () => {
     for (const language of ['de', 'en'] as const) {
-      const names = messagesFor(language).cliCalls.view.paths
+      const names = cliCallMessages[language].cliCalls.view.paths
       for (const path of CALL_PROVIDERS.flatMap(pathsOf)) expect(pathName(names, path), path.id).not.toBe(path.id)
     }
-    expect(pathName(messagesFor('de').cliCalls.view.paths, cliCallPath('claude.probe')!)).toBe('Proben')
+    expect(pathName(cliCallMessages.de.cliCalls.view.paths, cliCallPath('claude.probe')!)).toBe('Proben')
   })
 
   it('macht Wege ohne einstellbaren Eintrag nur lesend', () => {

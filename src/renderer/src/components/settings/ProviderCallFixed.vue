@@ -4,10 +4,10 @@
  * Werte je Aufruf „je Aufruf“; nur lesend, zugeklappt, auf einem Weg ohne einstellbaren Eintrag offen (Q19).
  */
 import { computed } from 'vue'
-import { useMessages } from '../../composables/use-i18n'
+import { useCliCallMessages } from '../../composables/use-cli-call-messages'
 
 defineProps<{ rows: { id: string; label: string; call: string; state: string; word: string }[]; open: boolean }>()
-const t = useMessages()
+const t = useCliCallMessages()
 const words = computed(() => t.value.cliCalls.view)
 </script>
 

@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { DEFAULT_AUTOPILOT, type AutopilotConfig } from '@src/shared/autopilot/config'
 import { contract } from '@src/shared/contract'
 import { de } from '@src/shared/i18n/de'
+import { cliCallMessages } from '@src/shared/i18n/cli-calls'
 import { defaultConfig } from '@src/shared/workflow/config'
 import type { SessionTemplate } from '@src/shared/workflow/templates'
 import SettingsAutopilot from '@src/renderer/src/components/settings/SettingsAutopilot.vue'
@@ -84,7 +85,7 @@ describe('Abschnitt Autopilot: Zeilen statt Dialog (app-rahmen/89)', () => {
 
   it('jeder Eintrag des Filters findet seine Zeile im Abschnitt', async () => {
     const { wrapper } = await mountSection()
-    const rows = settingEntries(de).filter((entry) => entry.section === 'autopilot')
+    const rows = settingEntries({ ...de, ...cliCallMessages.de }).filter((entry) => entry.section === 'autopilot')
     expect(rows.length).toBeGreaterThan(5)
     for (const { setting } of rows) expect(wrapper.find(`[data-setting="${setting}"]`).exists(), setting).toBe(true)
   })

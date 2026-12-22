@@ -5,7 +5,7 @@
  * „Entfernen“. Jede Änderung geht sofort hinaus (Q21, Q36).
  */
 import { computed } from 'vue'
-import { useMessages } from '../../composables/use-i18n'
+import { useCliCallMessages } from '../../composables/use-cli-call-messages'
 import { isUserRules, modesOf, profileEditor, valueText, type ProfileRowView } from '../../settings/profile-view'
 
 export type ProfileValue = 'present' | 'absent' | { value: string }
@@ -19,7 +19,7 @@ const props = defineProps<{
   invalid: boolean
 }>()
 const emit = defineEmits<{ save: [value: ProfileValue] }>()
-const t = useMessages()
+const t = useCliCallMessages()
 const words = computed(() => t.value.cliCalls.view)
 
 const absent = computed(() => props.row.value === 'absent')

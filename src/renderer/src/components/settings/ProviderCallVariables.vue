@@ -11,7 +11,7 @@
 import { computed, ref, useId, watch } from 'vue'
 import { variableProblem } from '../../../../shared/cli-calls/compose'
 import type { CliCallReason } from '../../../../shared/cli-calls/types'
-import { useMessages } from '../../composables/use-i18n'
+import { useCliCallMessages } from '../../composables/use-cli-call-messages'
 import { rowsOf, variablesOf, type ShownVariable, type VariableRow } from '../../settings/call-view'
 import { useCliCallsStore } from '../../stores/cli-calls'
 import ProviderCallInherits from './ProviderCallInherits.vue'
@@ -29,7 +29,7 @@ const props = defineProps<{
   inherits: 'all' | 'none' | string[]
   unavailable?: { reason: CliCallReason; env: string[] } | undefined
 }>()
-const t = useMessages()
+const t = useCliCallMessages()
 const words = computed(() => t.value.cliCalls.view)
 const store = useCliCallsStore()
 const id = useId()

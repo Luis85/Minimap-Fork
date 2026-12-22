@@ -5,6 +5,7 @@ import { interactionAccess } from '@src/shared/contract/interaction-access'
 import { native } from '@src/shared/contract/native'
 import { absolutePath } from '@src/shared/brands'
 import { messagesFor } from '@src/shared/i18n'
+import { cliCallMessages } from '@src/shared/i18n/cli-calls'
 import { targets } from '@src/shared/provider-settings'
 import { settingDefaults } from '@src/shared/settings'
 import { DEFAULT_AUTOPILOT } from '@src/shared/autopilot/config'
@@ -26,7 +27,7 @@ afterEach(() => {
   mounted = undefined
 })
 
-const de = messagesFor('de')
+const de = { ...messagesFor('de'), ...cliCallMessages.de }
 
 /** Die Seite mit einem Abschnitt; jede Zeile mit Bedingung (Direktmodus, Vertrauen der Inbox) erscheint. */
 async function page(section: SectionId) {

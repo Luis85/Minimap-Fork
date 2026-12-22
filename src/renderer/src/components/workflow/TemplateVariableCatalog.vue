@@ -9,7 +9,8 @@
 import { computed, useId } from 'vue'
 import type { TemplateContext, TemplateUseId, TemplateVariable } from '../../../../shared/template-variables/types'
 import { templateVariables } from '../../../../shared/template-variables/registry'
-import { currentLanguage, useMessages } from '../../composables/use-i18n'
+import { currentLanguage } from '../../composables/use-i18n'
+import { useCliCallMessages } from '../../composables/use-cli-call-messages'
 import { catalogGroups, useLabel, usesInRegistry } from '../../workflow/template-variables-view'
 import TemplateVariableRow from './TemplateVariableRow.vue'
 
@@ -27,7 +28,7 @@ const props = withDefaults(
 const query = defineModel<string>('query', { default: '' })
 const use = defineModel<TemplateUseId | ''>('use', { default: '' })
 
-const t = useMessages()
+const t = useCliCallMessages()
 const words = computed(() => t.value.workflow.templates.variables)
 const id = useId()
 

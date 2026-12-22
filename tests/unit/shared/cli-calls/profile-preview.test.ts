@@ -3,8 +3,7 @@
  * Warnung bei `full`, die keine Abweichung wegnimmt; der Aufruf eines Profils mit seinen Abweichungen.
  */
 import { describe, expect, it } from 'vitest'
-import { de } from '@src/shared/i18n/de'
-import { en } from '@src/shared/i18n/en'
+import { cliCallMessages } from '@src/shared/i18n/cli-calls'
 import { PROFILE_CONSEQUENCES } from '@src/shared/cli-calls/profile-loosening'
 import { OLLAMA_TABLE } from '@src/shared/cli-calls/profile-overrides'
 import { previewProfiles } from '@src/shared/cli-calls/profile-preview'
@@ -90,8 +89,8 @@ describe('Profile in der Vorschau (cli-aufrufe/29)', () => {
 
   it('jede Folge hat einen Text in de und en', () => {
     for (const consequence of PROFILE_CONSEQUENCES) {
-      expect(de.cliCalls.loosens[consequence]).toBeTruthy()
-      expect(en.cliCalls.loosens[consequence]).toBeTruthy()
+      expect(cliCallMessages.de.cliCalls.loosens[consequence]).toBeTruthy()
+      expect(cliCallMessages.en.cliCalls.loosens[consequence]).toBeTruthy()
     }
   })
 })

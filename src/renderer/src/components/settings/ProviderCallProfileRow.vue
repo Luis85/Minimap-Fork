@@ -8,7 +8,7 @@
 import { computed } from 'vue'
 import { cliCallPath } from '../../../../shared/cli-calls/catalog'
 import type { CliCallReason } from '../../../../shared/cli-calls/types'
-import { useMessages } from '../../composables/use-i18n'
+import { useCliCallMessages } from '../../composables/use-cli-call-messages'
 import { entryName } from '../../settings/call-view'
 import { isUserRules, rowState, valueText, type EntryLine, type ProfileRowView } from '../../settings/profile-view'
 import ProviderCallProfileEditor, { type ProfileValue } from './ProviderCallProfileEditor.vue'
@@ -21,7 +21,7 @@ const props = defineProps<{
   refused?: CliCallReason | 'unsaved' | undefined
 }>()
 const emit = defineEmits<{ save: [value: ProfileValue]; reset: [] }>()
-const t = useMessages()
+const t = useCliCallMessages()
 const words = computed(() => t.value.cliCalls.view)
 
 const row = computed(() => props.line.row)

@@ -3,13 +3,13 @@
  * Unter „Zusatzvariablen“ (cli-aufrufe/10): die festen Variablen des Wegs und welche der Umgebung er erbt, nur lesend.
  */
 import { computed } from 'vue'
-import { useMessages } from '../../composables/use-i18n'
+import { useCliCallMessages } from '../../composables/use-cli-call-messages'
 
 const props = defineProps<{
   fixed: readonly { name: string; value: string }[]
   inherits: 'all' | 'none' | string[]
 }>()
-const t = useMessages()
+const t = useCliCallMessages()
 const words = computed(() => t.value.cliCalls.view)
 /** Die geerbten Namen, wenn der Weg sie aufzählt. */
 const listed = computed(() => (Array.isArray(props.inherits) ? props.inherits.join(' ') : undefined))

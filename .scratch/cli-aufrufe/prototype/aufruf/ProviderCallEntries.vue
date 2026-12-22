@@ -10,12 +10,12 @@ import { computed, reactive, useId } from 'vue'
 import { cliCallPath } from '@src/shared/cli-calls/catalog'
 import type { CallEntry, CallValue, CallValues } from '@src/shared/cli-calls/types'
 import { api } from '@src/renderer/src/app/api'
-import { useMessages } from '@src/renderer/src/composables/use-i18n'
+import { useCliCallMessages } from '@src/renderer/src/composables/use-cli-call-messages'
 import { editorOf, entryName, entryState, looseningOf, textOf } from './call-view'
 import { useCallWords } from './texte'
 
 const props = defineProps<{ pathId: string; overrides: CallValues }>()
-const t = useMessages()
+const t = useCliCallMessages()
 const words = useCallWords()
 const id = useId()
 /** Der Grund je Eintrag, bis ein Wert gespeichert ist. */

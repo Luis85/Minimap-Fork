@@ -5,12 +5,12 @@
  * Ersetzt den Teil „Programm“ der Codex-Terminals in Verbindungen und Diagnose, für jeden Anbieter.
  */
 import { computed, ref } from 'vue'
-import { useMessages } from '../../composables/use-i18n'
+import { useCliCallMessages } from '../../composables/use-cli-call-messages'
 import type { CallProvider } from '../../settings/call-view'
 import { useCliCallsStore } from '../../stores/cli-calls'
 
 const props = defineProps<{ provider: CallProvider }>()
-const t = useMessages()
+const t = useCliCallMessages()
 const words = computed(() => t.value.cliCalls.view)
 const store = useCliCallsStore()
 const busy = ref(false)

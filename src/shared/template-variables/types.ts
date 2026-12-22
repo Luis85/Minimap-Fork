@@ -3,7 +3,8 @@
  * (ADR 0046, Spec cli-aufrufe „Vorlagenvariablen“). Eine Variable kommt mit
  * einem Eintrag im Verzeichnis (`registry.ts`) dazu.
  */
-import type { Language, Messages } from '../i18n'
+import type { Language } from '../i18n'
+import type { TemplateVariableMessages } from '../i18n/de/template-variables'
 import type { PromptTextOf } from '../prompts/text-of'
 import type { Feature, Ticket, WorkflowConfig } from '../workflow/model'
 
@@ -108,7 +109,7 @@ export interface TemplateVariable {
   names: { de: string; en: string }
   /** Alte Namen, die weiter gelten. */
   aliases?: readonly string[]
-  description: keyof Messages['templateVariables']
+  description: keyof TemplateVariableMessages
   context: TemplateVariableContext
   uses: readonly TemplateUse[]
   /** Nimmt das Zeilenende nach dem Platzhalter mit (der Minimap-Abschnitt in `AGENTS.md`). */

@@ -15,7 +15,7 @@ import { cliCallPath } from '@src/shared/cli-calls/catalog'
 import { profileLoosening } from '@src/shared/cli-calls/profile-loosening'
 import type { CallValue, ProfileId } from '@src/shared/cli-calls/types'
 import { api } from '@src/renderer/src/app/api'
-import { useMessages } from '@src/renderer/src/composables/use-i18n'
+import { useCliCallMessages } from '@src/renderer/src/composables/use-cli-call-messages'
 import { entryName } from '../aufruf/call-view'
 import { useCallWords } from '../aufruf/texte'
 import {
@@ -38,7 +38,7 @@ const props = defineProps<{
   confirm?: boolean | undefined
 }>()
 
-const t = useMessages()
+const t = useCliCallMessages()
 const words = useCallWords()
 const own = useProfileWords()
 

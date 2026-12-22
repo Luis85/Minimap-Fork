@@ -9,7 +9,7 @@
 import { computed, onMounted, onUnmounted, ref, shallowRef, watch } from 'vue'
 import type { ProfileId } from '../../../../shared/cli-calls/types'
 import { api } from '../../app/api'
-import { useMessages } from '../../composables/use-i18n'
+import { useCliCallMessages } from '../../composables/use-cli-call-messages'
 import { CALL_PROVIDERS, lockedEntries, pathName, pathsOf, type CallProvider } from '../../settings/call-view'
 import { useCliCallsStore } from '../../stores/cli-calls'
 import SettingsRow from './SettingsRow.vue'
@@ -20,7 +20,7 @@ import ProviderCallProfiles from './ProviderCallProfiles.vue'
 import ProviderCallProgram from './ProviderCallProgram.vue'
 import ProviderCallVariables from './ProviderCallVariables.vue'
 
-const t = useMessages()
+const t = useCliCallMessages()
 const words = computed(() => t.value.cliCalls.view)
 const store = useCliCallsStore()
 const provider = ref<CallProvider>('claude')

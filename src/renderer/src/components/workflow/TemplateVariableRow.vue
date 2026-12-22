@@ -5,11 +5,11 @@
  * `data-setting`, Ziel des Sprungs der Seite Einstellungen.
  */
 import { computed } from 'vue'
-import { useMessages } from '../../composables/use-i18n'
+import { useCliCallMessages } from '../../composables/use-cli-call-messages'
 import { braced, useLabel, type CatalogRow } from '../../workflow/template-variables-view'
 
 const props = defineProps<{ row: CatalogRow }>()
-const t = useMessages()
+const t = useCliCallMessages()
 const words = computed(() => t.value.workflow.templates.variables)
 const uses = computed(() =>
   props.row.uses.map(({ use, required }, index) => ({

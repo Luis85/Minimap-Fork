@@ -1,6 +1,7 @@
 import { flushPromises } from '@vue/test-utils'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { de } from '@src/shared/i18n/de'
+import { cliCallMessages } from '@src/shared/i18n/cli-calls'
 import type { RootProblem, WorkflowConfig } from '@src/shared/workflow/model'
 import SettingsWorkflow from '@src/renderer/src/components/settings/SettingsWorkflow.vue'
 import { SAVE_DELAY_MS } from '@src/renderer/src/composables/use-save-soon'
@@ -76,7 +77,7 @@ async function afterDelay(): Promise<void> {
 describe('Workflow › Board: Zeilen der Seite (app-rahmen/90)', () => {
   it('jeder Eintrag des Filters findet seine Stelle im Abschnitt', async () => {
     const { wrapper } = await mountSection()
-    const entries = settingEntries(de).filter((entry) => entry.section === 'workflow')
+    const entries = settingEntries({ ...de, ...cliCallMessages.de }).filter((entry) => entry.section === 'workflow')
     expect(entries.length).toBeGreaterThan(4)
     for (const { setting } of entries) expect(wrapper.find(`[data-setting="${setting}"]`).exists(), setting).toBe(true)
     wrapper.unmount()

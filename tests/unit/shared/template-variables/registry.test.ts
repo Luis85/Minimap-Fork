@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'vitest'
+import { cliCallMessages } from '@src/shared/i18n/cli-calls'
 import kontext from '@fixtures/vorlagenvariablen/kontext.json'
-import { de } from '@src/shared/i18n/de'
-import { en } from '@src/shared/i18n/en'
 import { isVariableName } from '@src/shared/template-variables/grammar'
 import { requiredVariables, templateVariables } from '@src/shared/template-variables/registry'
 import type { TemplateContext } from '@src/shared/template-variables/types'
@@ -57,8 +56,8 @@ describe('Verzeichnis der Vorlagenvariablen', () => {
 
   it('beschreibt jede Variable in beiden Sprachen', () => {
     for (const variable of templateVariables) {
-      expect(de.templateVariables[variable.description].trim(), variable.id).not.toBe('')
-      expect(en.templateVariables[variable.description].trim(), variable.id).not.toBe('')
+      expect(cliCallMessages.de.templateVariables[variable.description].trim(), variable.id).not.toBe('')
+      expect(cliCallMessages.en.templateVariables[variable.description].trim(), variable.id).not.toBe('')
     }
   })
 

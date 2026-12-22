@@ -1,6 +1,6 @@
-import type { Messages } from '../de'
+import type { CliCallMessages } from '../de/cli-calls'
 
-export const cliCalls: Messages['cliCalls'] = {
+export const cliCalls: CliCallMessages = {
   entries: {
     'safe-mode': 'Safe mode',
     'setting-sources': 'Setting sources',

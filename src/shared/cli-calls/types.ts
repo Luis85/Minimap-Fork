@@ -3,7 +3,7 @@
  * Abweichungen des Nutzers, die Werte je Aufruf und der fertige Aufruf (`CallPlan`). Reine Daten, ohne Node.
  */
 import type { Refused } from '../file-problem'
-import type { Messages } from '../i18n'
+import type { CliCallMessages } from '../i18n/cli-calls'
 import type { ComposedInput } from '../prompts/compose'
 import type { TemplateContext } from '../template-variables/types'
 
@@ -33,7 +33,7 @@ export type CallValues = Readonly<Record<string, CallValue>>
 type CallRole = 'protocol' | 'policy' | 'call'
 
 /** Der Name eines Eintrags im Katalog der Texte (`cliCalls.entries`, de und en). */
-type CliCallLabel = keyof Messages['cliCalls']['entries']
+type CliCallLabel = keyof CliCallMessages['entries']
 
 export interface CallEntry {
   /** Stabil je Weg; Schlüssel der Abweichungen in `cli-calls.json` (cli-aufrufe/08). */

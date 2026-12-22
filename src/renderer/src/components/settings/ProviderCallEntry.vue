@@ -5,7 +5,7 @@
  */
 import { computed, useId } from 'vue'
 import type { CallEntry } from '../../../../shared/cli-calls/types'
-import { useMessages } from '../../composables/use-i18n'
+import { useCliCallMessages } from '../../composables/use-cli-call-messages'
 
 export type EntryValue = 'present' | 'absent' | { value: string }
 
@@ -26,7 +26,7 @@ export interface EntryRow {
 
 const props = defineProps<{ row: EntryRow }>()
 const emit = defineEmits<{ save: [value: EntryValue]; reset: [] }>()
-const t = useMessages()
+const t = useCliCallMessages()
 const words = computed(() => t.value.cliCalls.view)
 const id = useId()
 const name = computed(() => `call-${props.row.entry.id}`)

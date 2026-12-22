@@ -7,8 +7,12 @@ import { inboxLabels } from './inbox-labels'
  * (`plugin`). Eine neue Zeile ergänzt hier ihren Eintrag.
  */
 import type { Messages } from '../../../shared/i18n'
+import type { CliCallMessages } from '../../../shared/i18n/cli-calls'
 import type { SettingEntry } from './settings-filter'
 import { groupOf, shownGroups } from './settings-sections'
+
+/** Der Katalog samt den Texten des Teils „Aufruf“, die außerhalb des Katalogs stehen (`useCliCallMessages`). */
+export type EntryMessages = Messages & { cliCalls: CliCallMessages }
 
 const each = <K extends string>(keys: readonly K[], entry: (key: K) => SettingEntry): SettingEntry[] => keys.map(entry)
 
@@ -76,7 +80,7 @@ function documentEntries(t: Messages): SettingEntry[] {
   ]
 }
 
-function providerEntries(t: Messages): SettingEntry[] {
+function providerEntries(t: EntryMessages): SettingEntry[] {
   const p = t.providerSettings
   return [
     { label: p.defaultProvider, section: 'providers', setting: 'default-provider' },
@@ -175,7 +179,7 @@ function appEntries(t: Messages): SettingEntry[] {
 }
 
 /** Alle Einträge in der Folge der Seite. */
-export function settingEntries(t: Messages): SettingEntry[] {
+export function settingEntries(t: EntryMessages): SettingEntry[] {
   const labels = inboxLabels(t)
   return [
     ...generalEntries(t, labels),
@@ -190,7 +194,7 @@ export function settingEntries(t: Messages): SettingEntry[] {
 }
 
 /** Die Einträge, die der Filter gerade findet: ohne Gruppen und Zeilen von Kern-Erweiterungen, die nicht laufen. */
-export function shownEntries(t: Messages, running: ReadonlySet<string>): SettingEntry[] {
+export function shownEntries(t: EntryMessages, running: ReadonlySet<string>): SettingEntry[] {
   const groups = shownGroups(running)
   return settingEntries(t).filter(
     (entry) => groups.includes(groupOf(entry.section)) && (entry.plugin === undefined || running.has(entry.plugin))

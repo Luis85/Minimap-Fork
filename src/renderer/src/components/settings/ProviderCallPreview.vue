@@ -11,7 +11,8 @@
 import { computed, ref } from 'vue'
 import type { ProfileId } from '../../../../shared/cli-calls/types'
 import { api } from '../../app/api'
-import { currentLanguage, useMessages } from '../../composables/use-i18n'
+import { currentLanguage } from '../../composables/use-i18n'
+import { useCliCallMessages } from '../../composables/use-cli-call-messages'
 import { shownWord, variableLink, variableName, wordParts, type CallProvider } from '../../settings/call-view'
 import { copyLine, shellOf } from '../../settings/copy-line'
 import { useSettingsPageStore } from '../../stores/settings-page'
@@ -35,7 +36,7 @@ const props = defineProps<{
   provider: CallProvider
 }>()
 const profile = defineModel<ProfileId | undefined>('profile')
-const t = useMessages()
+const t = useCliCallMessages()
 const words = computed(() => t.value.cliCalls.view)
 const page = useSettingsPageStore()
 const copied = ref(false)

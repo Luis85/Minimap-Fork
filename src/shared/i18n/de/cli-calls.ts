@@ -209,3 +209,5 @@ export const cliCalls = {
     other: 'Lockert womöglich das Profil'
   }
 }
+
+export type CliCallMessages = typeof cliCalls

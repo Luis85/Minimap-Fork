@@ -11,7 +11,7 @@
 import { computed, reactive } from 'vue'
 import { cliCallPath } from '../../../../shared/cli-calls/catalog'
 import type { CliCallReason, ProfileId } from '../../../../shared/cli-calls/types'
-import { useMessages } from '../../composables/use-i18n'
+import { useCliCallMessages } from '../../composables/use-cli-call-messages'
 import {
   entryLines,
   profileSummary,
@@ -25,7 +25,7 @@ import type { ProfileValue } from './ProviderCallProfileEditor.vue'
 import ProviderCallProfileRow from './ProviderCallProfileRow.vue'
 
 const props = defineProps<{ pathId?: string | undefined; profiles: readonly ProfileView[] }>()
-const t = useMessages()
+const t = useCliCallMessages()
 const words = computed(() => t.value.cliCalls.view)
 const store = useCliCallsStore()
 

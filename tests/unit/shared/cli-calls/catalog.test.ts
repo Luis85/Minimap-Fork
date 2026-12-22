@@ -2,8 +2,7 @@
 import { expect, it } from 'vitest'
 import { CLI_CALL_PATHS } from '@src/shared/cli-calls/catalog'
 import { ENV_CATALOG, ENV_HANDOFFS } from '@src/shared/env-catalog'
-import { de } from '@src/shared/i18n/de'
-import { en } from '@src/shared/i18n/en'
+import { cliCallMessages } from '@src/shared/i18n/cli-calls'
 
 it('nennt jeden Weg einmal, und je Weg jeden Eintrag einmal', () => {
   const ids = CLI_CALL_PATHS.map((path) => path.id)
@@ -18,8 +17,8 @@ it('nennt jeden Weg einmal, und je Weg jeden Eintrag einmal', () => {
 it('hat für jeden Eintrag einen Text in de und en', () => {
   for (const { entries } of CLI_CALL_PATHS)
     for (const entry of entries) {
-      expect(de.cliCalls.entries[entry.label], entry.id).toMatch(/\S/)
-      expect(en.cliCalls.entries[entry.label], entry.id).toMatch(/\S/)
+      expect(cliCallMessages.de.cliCalls.entries[entry.label], entry.id).toMatch(/\S/)
+      expect(cliCallMessages.en.cliCalls.entries[entry.label], entry.id).toMatch(/\S/)
     }
 })
 

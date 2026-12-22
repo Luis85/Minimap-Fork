@@ -10,7 +10,7 @@
 import { computed, reactive } from 'vue'
 import { cliCallPath } from '../../../../shared/cli-calls/catalog'
 import type { CallEntry, CallValue, CallValues } from '../../../../shared/cli-calls/types'
-import { useMessages } from '../../composables/use-i18n'
+import { useCliCallMessages } from '../../composables/use-cli-call-messages'
 import {
   editorOf,
   entryName,
@@ -25,7 +25,7 @@ import ProviderCallEntry, { type EntryRow, type EntryValue } from './ProviderCal
 import ProviderCallFixed from './ProviderCallFixed.vue'
 
 const props = defineProps<{ pathId: string; overrides: CallValues; locked: ReadonlySet<string> }>()
-const t = useMessages()
+const t = useCliCallMessages()
 const words = computed(() => t.value.cliCalls.view)
 const store = useCliCallsStore()
 /** Der Grund je Eintrag, bis ein Wert gespeichert ist. */

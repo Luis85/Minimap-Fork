@@ -7,7 +7,6 @@ import { environment } from './environment'
 import { failures } from './failures'
 import { files } from './files'
 import { language } from './language'
-import { templateVariables } from './template-variables'
 import { menu } from './menu'
 import { nativeChat } from './native-chat'
 import { nativeExtensions } from './native-extensions'
@@ -50,7 +49,6 @@ import { mcpServer } from './mcp-server'
 import { agentAccess } from './agent-access'
 import { clientTokens } from './client-tokens'
 import { agentCli } from './agent-cli'
-import { cliCalls } from './cli-calls'
 import { agentMessages } from './agent-messages'
 import { costs } from './costs'
 import { costPrices } from './cost-prices'
@@ -94,7 +92,6 @@ const coreDe = {
     failed: 'Antwort nicht bestätigt. Bitte prüfe den Lauf.'
   },
   language,
-  templateVariables,
   status,
   start,
   menu,
@@ -121,7 +118,6 @@ const coreDe = {
   agentAccess,
   clientTokens,
   agentCli,
-  cliCalls,
   costs,
   costPrices,
   autopilot,

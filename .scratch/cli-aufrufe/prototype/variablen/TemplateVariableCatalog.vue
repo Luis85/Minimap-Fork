@@ -9,7 +9,8 @@
 import { computed, useId } from 'vue'
 import type { TemplateContext, TemplateUseId } from '@src/shared/template-variables/types'
 import { templateVariables } from '@src/shared/template-variables/registry'
-import { currentLanguage, useMessages } from '@src/renderer/src/composables/use-i18n'
+import { currentLanguage } from '@src/renderer/src/composables/use-i18n'
+import { useCliCallMessages } from '@src/renderer/src/composables/use-cli-call-messages'
 import { useVariableWords } from './texte'
 import { braced, catalogGroups, usesInRegistry } from './variable-view'
 
@@ -22,7 +23,7 @@ const props = defineProps<{
 const query = defineModel<string>('query', { default: '' })
 const use = defineModel<TemplateUseId | ''>('use', { default: '' })
 
-const t = useMessages()
+const t = useCliCallMessages()
 const words = useVariableWords()
 const id = useId()
 

@@ -4,11 +4,11 @@
  * steht seit cli-aufrufe/31 für jeden Weg mit Abbildung in `ProviderCallPreview`, Q37).
  */
 import { computed } from 'vue'
-import { useMessages } from '../../composables/use-i18n'
+import { useCliCallMessages } from '../../composables/use-cli-call-messages'
 import { wordParts } from '../../settings/call-view'
 
 const props = defineProps<{ rpc: [string, string][] }>()
-const t = useMessages()
+const t = useCliCallMessages()
 const words = computed(() => t.value.cliCalls.view)
 const rows = computed(() => props.rpc.map(([name, value]) => ({ name, parts: wordParts(value) })))
 </script>
