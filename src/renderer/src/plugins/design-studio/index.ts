@@ -7,6 +7,8 @@ import { designStudioPlugin } from '../../../../shared/plugins/design-studio'
 import StudioDialogs from '../../components/studio/StudioDialogs.vue'
 import TicketStudioHint from '../../components/studio/TicketStudioHint.vue'
 import { m } from '../../composables/use-i18n'
+import { useStudioDevStore } from '../../stores/studio-dev'
+import { useStudioStore } from '../../stores/studio'
 import { useStudioSidebarStore } from '../../stores/studio-sidebar'
 import { useStudioNotesStore } from '../../stores/studio-notes'
 import { defineRendererPlugin } from '../define'
@@ -16,7 +18,11 @@ import { studioVisualCheck } from './visual-check'
 
 export const designStudioRenderer = defineRendererPlugin(designStudioPlugin, {
   // Das Studio (design-studio/09) gehört erst beim Öffnen zum geladenen Code.
-  panes: { productStudio: () => import('../../components/studio/model/ProductStudio.vue') },
+  panes: {
+    devBrowserEntry: () => import('../../components/studio/DevBrowserEntry.vue'),
+    devVersionOffer: () => import('../../components/browser/DevVersionOffer.vue'),
+    productStudio: () => import('../../components/studio/model/ProductStudio.vue')
+  },
   pages: { studio: { load: () => import('../../components/browser/StudioView.vue') } },
   // Reiter, Rückmeldungen und die Karte des Tabs; die Vorgabe des Rahmens steht darin als Slot.
   pageAside: { studio: { load: () => import('../../components/studio/StudioPageAside.vue') } },
@@ -24,6 +30,12 @@ export const designStudioRenderer = defineRendererPlugin(designStudioPlugin, {
   ribbonCount: { studio: studioRibbonCount },
   followers: studioFollowers,
   studioFrame: {
+    prototype(id) {
+      const entry = useStudioStore().prototypes.find((item) => item.id === id)
+      return entry && { id: entry.id, name: entry.name, session: entry.session }
+    },
+    reveal: (id, source) => useStudioStore().reveal(id, source),
+    devVersion: (prototypeId) => useStudioDevStore().candidates.get(prototypeId),
     sidebar() {
       const store = useStudioSidebarStore()
       return {

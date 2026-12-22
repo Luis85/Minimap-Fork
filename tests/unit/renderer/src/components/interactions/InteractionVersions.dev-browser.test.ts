@@ -1,10 +1,9 @@
 // agent-driven-interactions/61: „Dev-Browser öffnen“ im Interaktionsrahmen; den Kopf einer Terminal-Session prüft
 // tests/unit/renderer/src/components/studio/DevBrowserEntry.test.ts.
 import { flushPromises } from '@vue/test-utils'
-import { expect, it } from 'vitest'
+import { expect, it, vi } from 'vitest'
 import InteractionVersions from '@src/renderer/src/components/interactions/InteractionVersions.vue'
 import { useSessionsStore } from '@src/renderer/src/stores/sessions'
-import { useStudioStore } from '@src/renderer/src/stores/studio'
 import type { FrameItem } from '@src/shared/interactions/frame'
 import { emptyStudio } from '@src/shared/studio/model'
 import { session } from '@tests/unit/builders'
@@ -21,7 +20,7 @@ it('im Interaktionsrahmen: eine Frage der alten ID nach /bg zeigt den Einstieg m
     block: 'choice',
     question: { id: 'optionId', options: [{ id: 'pilot', label: 'Pilotteam' }] }
   }
-  const { wrapper } = mountWithApp(InteractionVersions, { api: createFakeApi(), props: { item } })
+  const { wrapper, pinia } = mountWithApp(InteractionVersions, { api: createFakeApi(), props: { item } })
   useSessionsStore().sessions = [session({ id: 's2', replaces: ['s1'], providerId: 'codex' })]
   const prototype = {
     kind: 'editable' as const,
@@ -34,7 +33,9 @@ it('im Interaktionsrahmen: eine Frage der alten ID nach /bg zeigt den Einstieg m
     createdAt: '2026-12-12T09:00:00Z',
     source: { kind: 'file' as const, path: 'docs/a.html' }
   }
-  useStudioStore().snapshot = { ...emptyStudio(), revision: 1, prototypes: [prototype] }
+  // Den Beitrag aus der laufenden Erweiterung laden. Der Test der Interaktionen importiert keinen Studio-Store.
+  await vi.dynamicImportSettled()
+  pinia.state.value['studio']!['snapshot'] = { ...emptyStudio(), revision: 1, prototypes: [prototype] }
   await flushPromises()
   expect(wrapper.find('[data-test="dev-browser-open"]').exists()).toBe(true)
   expect(wrapper.get('[data-test="dev-browser-off"]').text()).toBe('für diesen Anbieter noch nicht')

@@ -10,6 +10,7 @@ import type { StudioExchangeReason } from '../../../../shared/interactions/studi
 import { api } from '../../app/api'
 import { useMessages } from '../../composables/use-i18n'
 import { reportError } from '../../errors/report-error'
+import { usePluginSlotsStore } from '../../stores/plugin-slots'
 import { useStudioExchangeStore } from '../../stores/studio-exchange'
 import AppIcon from '../ui/AppIcon.vue'
 import LoadingNotice from '../ui/LoadingNotice.vue'
@@ -19,6 +20,7 @@ const props = defineProps<{ item: FrameItem }>()
 
 const t = useMessages()
 const exchange = useStudioExchangeStore()
+const slots = usePluginSlotsStore()
 const shown = ref(false)
 const versions = shallowRef<number[]>()
 const chosen = ref(props.item.version)
@@ -53,11 +55,18 @@ function close(): void {
 </script>
 
 <template>
-  <button type="button" class="button quiet" aria-haspopup="dialog" data-test="to-studio" @click="show()">
+  <button
+    v-if="slots.studioFrame"
+    type="button"
+    class="button quiet"
+    aria-haspopup="dialog"
+    data-test="to-studio"
+    @click="show()"
+  >
     {{ t.studioExchange.toStudio }}
   </button>
   <ModalDialog
-    v-if="shown"
+    v-if="shown && slots.studioFrame"
     class="modal-dialog form-dialog to-studio"
     aria-labelledby="to-studio-title"
     :busy="busy"

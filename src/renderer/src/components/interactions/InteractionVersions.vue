@@ -8,11 +8,12 @@ import { ref } from 'vue'
 import type { FrameItem } from '../../../../shared/interactions/frame'
 import { useMessages } from '../../composables/use-i18n'
 import InteractionToStudio from './InteractionToStudio.vue'
-import DevBrowserEntry from '../studio/DevBrowserEntry.vue'
+import { usePluginSlotsStore } from '../../stores/plugin-slots'
 import InteractionVersionsDialog from './InteractionVersionsDialog.vue'
 
 defineProps<{ item: FrameItem }>()
 
+const slots = usePluginSlotsStore()
 const t = useMessages()
 const shown = ref(false)
 </script>
@@ -32,7 +33,7 @@ const shown = ref(false)
   <!-- Eine Custom-Seite lässt sich in einer gewählten Version im Studio öffnen (Ticket 20). -->
   <InteractionToStudio v-if="!item.block" :item="item" />
   <!-- Der Prototyp der Session, die fragt, im Dev-Browser (Ticket 61). -->
-  <DevBrowserEntry :session-id="item.sessionId" />
+  <component v-if="slots.panes.devBrowserEntry" :is="slots.panes.devBrowserEntry" :session-id="item.sessionId" />
   <InteractionVersionsDialog v-if="shown" :item="item" @close="shown = false" />
 </template>
 

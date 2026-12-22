@@ -73,7 +73,12 @@
       "tests/unit/renderer/src/stores/git-bar.studio.test.ts",
       "tests/unit/renderer/src/studio/studio-rows.node.test.ts",
       "tests/unit/renderer/src/studio/handoffs.test.ts",
-      "tests/unit/renderer/src/composables/use-ribbon-counts.studio.test.ts"
+      "tests/unit/renderer/src/composables/use-ribbon-counts.studio.test.ts",
+      "src/renderer/src/components/browser/DevVersionOffer.vue",
+      "src/renderer/src/stores/studio-dev.ts",
+      "tests/unit/main/ipc/plugins/design-studio-dev.test.ts",
+      "tests/unit/renderer/src/components/browser/DevVersionOffer.test.ts",
+      "tests/unit/renderer/src/stores/studio-dev.test.ts"
     ],
     "except": [
       {

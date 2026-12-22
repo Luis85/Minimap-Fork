@@ -90,6 +90,8 @@ export type PluginPaneKind =
   | 'gitRemote'
   | 'ticketChanges'
   | 'productStudio'
+  | 'devBrowserEntry'
+  | 'devVersionOffer'
   | 'worktreeGroup'
   | 'inboxSettings'
   | 'inboxExchange'
@@ -101,6 +103,9 @@ export type PageAside = { readonly component: object } | { readonly load: () => 
 
 /** Nur die aktive Studio-Erweiterung kann eine Session in der rechten Leiste zeigen oder ihre Entwürfe melden. */
 interface StudioFrame {
+  prototype(id: string): Pick<import('../../../shared/studio/model').StudioEntry, 'id' | 'name' | 'session'> | undefined
+  reveal(id: string, source: import('../../../shared/studio/source').PrototypeSource): void
+  devVersion(prototypeId: string): number | undefined
   sidebar(): { readonly state: ReturnType<typeof studioSidebar>; readonly switches: number; stop(): void }
   draft(): string | undefined
   showChat(): void

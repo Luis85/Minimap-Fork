@@ -9,7 +9,7 @@ import { sessionByAnyId } from '../../../../shared/session'
 import { useMessages } from '../../composables/use-i18n'
 import { sessionStatusWord, titleOf } from '../../sessions/status'
 import { useSessionsStore } from '../../stores/sessions'
-import { useStudioStore } from '../../stores/studio'
+import { usePluginSlotsStore } from '../../stores/plugin-slots'
 import { useStudioExchangeStore } from '../../stores/studio-exchange'
 import AppIcon from '../ui/AppIcon.vue'
 import ModalDialog from '../ui/ModalDialog.vue'
@@ -17,10 +17,10 @@ import ModalDialog from '../ui/ModalDialog.vue'
 const t = useMessages()
 const words = computed(() => t.value.studioExchange)
 const exchange = useStudioExchangeStore()
-const studio = useStudioStore()
+const slots = usePluginSlotsStore()
 const sessions = useSessionsStore()
 
-const entry = computed(() => studio.prototypes.find(({ id }) => id === exchange.offering?.prototypeId))
+const entry = computed(() => exchange.offering && slots.studioFrame?.prototype(exchange.offering.prototypeId))
 const session = computed(() => {
   const id = entry.value?.session
   return id ? sessionByAnyId([...(sessions.sessions ?? [])], id) : undefined

@@ -6,7 +6,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import InteractionFrameOptions from '@src/renderer/src/components/interactions/InteractionFrameOptions.vue'
 import InteractionToStudio from '@src/renderer/src/components/interactions/InteractionToStudio.vue'
 import StudioOfferDialog from '@src/renderer/src/components/interactions/StudioOfferDialog.vue'
-import { useStudioStore } from '@src/renderer/src/stores/studio'
+import { usePluginSlotsStore } from '@src/renderer/src/stores/plugin-slots'
 import { useStudioExchangeStore } from '@src/renderer/src/stores/studio-exchange'
 import { interactions } from '@src/shared/contract/interactions'
 import { studioExchange } from '@src/shared/contract/studio-exchange'
@@ -47,9 +47,20 @@ describe('Im Studio öffnen', () => {
     const toStudio = vi.fn(answer)
     api.answer(studioExchange.toStudio, toStudio as never)
     const mounted = mountWithApp(InteractionToStudio, { props: { item: page }, api, attach: true })
-    const reveal = vi.spyOn(useStudioStore(), 'reveal').mockImplementation(() => undefined)
+    const reveal = vi.spyOn(usePluginSlotsStore().studioFrame!, 'reveal').mockImplementation(() => undefined)
     return { ...mounted, toStudio, reveal }
   }
+
+  it('bietet bei entferntem Studio keine Übernahme an und sendet nichts', async () => {
+    const { wrapper, toStudio } = mountToStudio(() => ({ reason: 'missing' }))
+    const slots = usePluginSlotsStore()
+    slots.parts = slots.parts.filter((part) => part.id !== 'design-studio')
+    await flushPromises()
+    expect(wrapper.find('[data-test=to-studio]').exists()).toBe(false)
+    expect(await useStudioExchangeStore().toStudio('i1', 1)).toBe('unsupported')
+    expect(toStudio).not.toHaveBeenCalled()
+    wrapper.unmount()
+  })
 
   it('öffnet die gewählte Version als Prototyp', async () => {
     const source = { kind: 'file', path: `.minimap/studio/imports/${PROTOTYPE}/index.html` }
@@ -107,24 +118,9 @@ describe('Zur Entscheidung stellen', () => {
     const offer = vi.fn(() => ({ interactionId: 'i9' }))
     api.answer(studioExchange.offer, offer as never)
     const mounted = mountWithApp(StudioOfferDialog, { api, attach: true })
-    useStudioStore().snapshot = {
-      revision: 1,
-      prototypes: [
-        {
-          kind: 'editable',
-          file: `${PROTOTYPE}.json`,
-          version: 'v1',
-          openNotes: 0,
-          id: PROTOTYPE,
-          name: 'Entwurf',
-          createdAt: '2026-12-20T08:00:00Z',
-          source: { kind: 'file', path: 'design/entwurf/index.html' },
-          ...(session && { session: sid(session) })
-        }
-      ],
-      problems: [],
-      unset: []
-    }
+    vi.spyOn(usePluginSlotsStore().studioFrame!, 'prototype').mockImplementation((id) =>
+      id === PROTOTYPE ? { id, name: 'Entwurf', ...(session && { session: sid(session) }) } : undefined
+    )
     useStudioExchangeStore().showOffer(PROTOTYPE)
     return { ...mounted, offer }
   }
