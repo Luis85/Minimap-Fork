@@ -20,3 +20,5 @@
   - Prüfung: critical · Abnahme des Nutzers im Ticket vermerkt · manual
 
 ## Comments
+
+- 2026-12-22 (Clickdummy, Writer): Clickdummy unter [prototype/aufruf/](../prototype/aufruf/README.md), Start `npm run clickdummy -- cli-aufrufe/aufruf`; Bilder bei 1280 und 1030 px unter `prototype/aufruf/bilder/` (Vorgabe, geändert, `flag-locked`, geheime Variable, Programm fehlt). Vorschau, Werte, Zusatzargumente und Zusatzvariablen gehen durch die echte Zusammensetzung; Programm je Anbieter und die Prüfung über `--help` (unbekannt, nicht prüfbar) sind erfunden, weil der Vertrag sie noch nicht hat. Offene Fragen im README unter „Offen für die Abnahme“ und im Bericht; Abnahme durch den Nutzer steht aus.
