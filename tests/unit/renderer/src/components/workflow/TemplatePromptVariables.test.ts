@@ -4,12 +4,13 @@
  */
 import { afterEach, describe, expect, it } from 'vitest'
 import { mountWithApp } from '@tests/unit/mount'
+import type { TemplateEntry } from '@src/shared/workflow/templates'
 import TemplatePromptVariables from '@src/renderer/src/components/workflow/TemplatePromptVariables.vue'
 
 let mounted: { unmount(): void } | undefined
 afterEach(() => mounted?.unmount())
 
-function list(prompt: string, entries: string[] = ['ticket'], language: 'de' | 'en' = 'de') {
+function list(prompt: string, entries: TemplateEntry[] = ['ticket'], language: 'de' | 'en' = 'de') {
   const { wrapper } = mountWithApp(TemplatePromptVariables, { language, props: { prompt, entries } })
   mounted = wrapper
   return wrapper
