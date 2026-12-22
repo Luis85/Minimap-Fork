@@ -4,23 +4,63 @@ id: "pr-feature-core-plugin-isolation-e209b52"
 title: "Core Plugin Isolation – Kern-Erweiterungen unabhängig entfernbar machen"
 stage: "ideation"
 owner: "Luis85"
-collaborators: []
 claim:
   status: "claimed"
   since: "2026-12-22T04:00:17.793Z"
+collaborators: []
 blocked_by: []
 arbeitsstand: null
 branch: "feature/core-plugin-isolation"
 base: "main"
 worktree: ".claude/worktrees/feature-core-plugin-isolation"
 created_at: "2026-12-22T04:00:17.793Z"
-updated_at: "2026-12-22T04:00:17.793Z"
-github: null
+updated_at: "2026-12-22T04:01:15.093Z"
+github:
+  number: 305
+  url: "https://github.com/MichaelKayos/Minimap/pull/305"
+  node_id: "PR_kwDOWAAyNc8AAAABY6lcng"
+  state: "open"
+  draft: true
+  author: "Luis85"
+  assignees: []
+  labels:
+    - "claimed"
+    - "owner:Luis85"
+    - "stage:ideation"
+  milestone: null
+  head_sha: "43fbc7d46623b63b1451156754e9db4bd1560f44"
+  head_repository: "MichaelKayos/Minimap"
+  cross_repository: false
+  maintainer_can_modify: false
+  mergeable: "mergeable"
+  merge_state: "unstable"
+  auto_merge: false
+  review_decision: null
+  review_requests: []
+  reviews: []
+  checks:
+    passing: 0
+    failing: 0
+    pending: 2
+    skipped: 21
+    failing_names: []
+  additions: 75
+  deletions: 0
+  changed_files: 1
+  commits: 1
+  comments: 0
+  closing_issues: []
+  created_at: "2026-12-22T04:00:58Z"
+  updated_at: "2026-12-22T04:00:59Z"
+  closed_at: null
+  merged_at: null
+  merged_by: null
+  synced_at: "2026-12-22T04:01:15.093Z"
 ---
 
 # Core Plugin Isolation – Kern-Erweiterungen unabhängig entfernbar machen
 
-`pr-feature-core-plugin-isolation-e209b52` · noch nicht auf GitHub · Stufe: ideation
+`pr-feature-core-plugin-isolation-e209b52` · [#305](https://github.com/MichaelKayos/Minimap/pull/305) · Stufe: ideation
 
 ## Worum es geht
 
@@ -71,5 +111,7 @@ Bei deaktivierten Erweiterungen Navigation, Einstellungen und Sessionstart prüf
 ## Offen
 
 Im Architekturgespräch die Zuständigkeit für Worktree-Liste und PR-Aktionen festlegen. Erst wenn alle acht Proben zuverlässig bestehen, über die Aufnahme in die Pflichtprüfung entscheiden.
+
+<!-- minimap-pr: pr-feature-core-plugin-isolation-e209b52 -->
 
 ## Kommentare
