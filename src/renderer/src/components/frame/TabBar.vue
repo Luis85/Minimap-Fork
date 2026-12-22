@@ -5,11 +5,15 @@
  * Ende an den Rand, Enter oder Leertaste zeigen den Tab (manuell, weil ein Wechsel Felder neu aufbaut), Entf
  * schließt, Umschalt+F10 öffnet das Menü. Workspace-Tabs tragen das Symbol der Teilung, der lose Tab steht kursiv;
  * ein Doppelklick behält ihn, ein Mittelklick schließt einen Tab. Titel, Name und Tasten: `frame/tab-bar.ts`.
+ * „+“ öffnet einen unbenannten Workspace-Tab; „Als Workspace speichern …“ und „Umbenennen …“ (auch Doppelklick auf
+ * einen gespeicherten) fragen im Namensdialog der Bibliothek nach dem Namen (app-rahmen/93).
  */
 import { computed, nextTick, ref, useTemplateRef, watch } from 'vue'
 import { pluginRibbonAreas } from '../../../../shared/ribbon-areas'
 import { currentLanguage, useMessages } from '../../composables/use-i18n'
 import { useAnchoredMenu } from '../../composables/use-row-menu'
+import { useWorkspacePickerActions } from '../../composables/use-workspace-picker-actions'
+import { toStored } from '../../frame/layout-memory'
 import { isUserPage } from '../../frame/pages'
 import { areaName } from '../../frame/ribbon'
 import { tabKey, tabKind, tabLabel, tabTitle, type TabEntry, type TabNames } from '../../frame/tab-bar'
@@ -19,14 +23,21 @@ import { useSessionsStore } from '../../stores/sessions'
 import { useShellsStore } from '../../stores/shells'
 import { useUserExtensionsStore } from '../../stores/user-extensions'
 import { useViewStore } from '../../stores/view'
+import { useWorkspaceLibraryStore } from '../../stores/workspace-library'
+import { layoutOf } from '../../frame/view-reducer'
 import AppIcon from '../ui/AppIcon.vue'
 import ContextMenu from '../ui/ContextMenu.vue'
+import WorkspaceNameDialog from './WorkspaceNameDialog.vue'
+
+withDefaults(defineProps<{ folderName?: string }>(), { folderName: '' })
 
 const t = useMessages()
 const view = useViewStore()
 const sessions = useSessionsStore()
 const shells = useShellsStore()
 const extensions = useUserExtensionsStore()
+const library = useWorkspaceLibraryStore()
+const picker = useWorkspacePickerActions(() => {})
 const bar = useTemplateRef('bar')
 
 const names: TabNames = {
@@ -39,7 +50,8 @@ const names: TabNames = {
     const area = pluginRibbonAreas.find(({ page }) => page === kind)
     if (area) return areaName(t.value.sidebar.ribbon.areas, area.id as Parameters<typeof areaName>[1])
     return isUserPage(kind) ? extensions.pageTitle(kind, currentLanguage()).text : undefined
-  }
+  },
+  workspace: (id) => (library.draft?.id === id ? library.draft.name : library.views.find((one) => one.id === id)?.name)
 }
 
 /** Die Tabs mit Titel und Namen; `key` als Text für das Menü (`useAnchoredMenu`). */
@@ -83,8 +95,26 @@ async function close(row: Row, keepFocus = false): Promise<void> {
   if (keepFocus) await focusTab(closed ? view.frontTab?.id : row.id)
 }
 
-function keep(row: Row): void {
+/** Der gespeicherte Workspace des Tabs, wenn er einer ist (nicht der Entwurf einer Vorlage). */
+const savedView = (row: Row) => library.views.find(({ id }) => id === row.workspaceId)
+
+/** Ein Doppelklick behält den losen Tab und benennt einen gespeicherten Workspace-Tab um. */
+function onDblclick(row: Row): void {
   if (row.kind === 'loose') void view.keepTab(row.id)
+  else if (savedView(row)) rename(row)
+}
+
+/** Die Bibliothek nimmt erst Namen an, wenn sie geladen ist und nichts anderes schreibt. */
+const libraryFree = (): boolean => library.ready && !library.pending
+
+function rename(row: Row): void {
+  const saved = savedView(row)
+  if (saved && libraryFree()) picker.askName('rename', { id: saved.id, name: saved.name, kind: 'view' })
+}
+
+function saveAs(row: Row): void {
+  const layout = layoutOf(row.view)
+  if (layout && libraryFree()) picker.askName('view', undefined, toStored(layout, true), row.id)
 }
 
 function onKeydown(event: KeyboardEvent, row: Row, index: number): void {
@@ -104,16 +134,27 @@ function onAuxclick(event: MouseEvent, row: Row): void {
   void close(row)
 }
 
-/* Das Kontextmenü eines Tabs: „Tab behalten“ nur am losen Tab, „Tab schließen“ an jedem. */
+/*
+ * Das Kontextmenü eines Tabs (Plan, „Schließen“): „Tab behalten“ am losen Tab, „Als Workspace speichern …“ am
+ * unbenannten Workspace-Tab, „Umbenennen …“ am gespeicherten, „Andere Tabs schließen“ und „Tab schließen“.
+ */
 const { menu, menuRow, showMenu, closeMenu } = useAnchoredMenu(() => rows.value.map((row) => ({ ...row, id: row.key })))
 const menuItems = computed<MenuItem[]>(() => {
   const row = rows.value.find(({ key }) => key === menuRow.value?.key)
   if (!row) return []
+  const m = t.value.tabs
+  const workspace = row.kind === 'workspace'
   return [
-    ...(row.kind === 'loose' ? [{ id: 'tab-keep', label: t.value.tabs.keep, run: () => keep(row) }] : []),
-    { id: 'tab-close', label: t.value.tabs.close, run: () => void close(row, true) }
+    ...(row.kind === 'loose' ? [{ id: 'tab-keep', label: m.keep, run: () => void view.keepTab(row.id) }] : []),
+    ...(workspace && !savedView(row) ? [{ id: 'tab-save', label: m.saveAs, run: () => saveAs(row) }] : []),
+    ...(workspace && savedView(row) ? [{ id: 'tab-rename', label: m.rename, run: () => rename(row) }] : []),
+    ...(rows.value.length > 1
+      ? [{ id: 'tab-close-others', label: m.closeOthers, run: () => void view.closeOtherTabs(row.id) }]
+      : []),
+    { id: 'tab-close', label: m.close, run: () => void close(row, true) }
   ]
 })
+const naming = computed(() => rows.value.find(({ id }) => id === picker.name.value?.tab)?.title)
 const keyboardMenu = ref(false)
 
 function openMenuAt(event: MouseEvent, row: Row): void {
@@ -145,7 +186,7 @@ function openMenuBelow(row: Row, element: HTMLElement): void {
         @click="show(row)"
         @auxclick="onAuxclick($event, row)"
         @mousedown.middle.prevent
-        @dblclick="keep(row)"
+        @dblclick="onDblclick(row)"
         @contextmenu.prevent="openMenuAt($event, row)"
         @keydown="onKeydown($event, row, index)"
       >
@@ -164,6 +205,15 @@ function openMenuBelow(row: Row, element: HTMLElement): void {
         </button>
       </div>
     </div>
+    <button
+      type="button"
+      class="tab-new"
+      :aria-label="t.tabs.newTab"
+      :title="t.tabs.newTab"
+      @click="view.newWorkspaceTab()"
+    >
+      <AppIcon name="plus" />
+    </button>
     <ContextMenu
       v-if="menu && menuRow"
       :key="menu.id"
@@ -173,6 +223,16 @@ function openMenuBelow(row: Row, element: HTMLElement): void {
       :label="t.tabs.menu(menuRow.title)"
       :focus-first="keyboardMenu"
       @close="closeMenu"
+    />
+    <WorkspaceNameDialog
+      v-if="picker.name.value"
+      :request="picker.name.value"
+      :source-name="naming ?? library.activeName ?? t.tabs.workspace(1)"
+      :folder-name="folderName"
+      :busy="library.pending"
+      :error="picker.error.value"
+      @close="picker.cancel"
+      @save="picker.submit"
     />
   </div>
 </template>
@@ -275,6 +335,32 @@ function openMenuBelow(row: Row, element: HTMLElement): void {
 }
 
 .tab-close svg {
+  width: 14px;
+  height: 14px;
+}
+
+.tab-new {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 32px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--muted);
+}
+
+.tab-new:hover {
+  background: var(--hover);
+  color: var(--text);
+}
+
+.tab-new:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+}
+
+.tab-new svg {
   width: 14px;
   height: 14px;
 }

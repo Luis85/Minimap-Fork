@@ -11,7 +11,8 @@ const en = messagesFor('en')
 const names: TabNames = {
   session: (id) => (id === 'a' ? 'Ticket 92 bauen' : undefined),
   shell: (id) => (id === 's1' ? 'zsh' : undefined),
-  page: (kind) => (kind === 'inbox' ? 'Inbox' : undefined)
+  page: (kind) => (kind === 'inbox' ? 'Inbox' : undefined),
+  workspace: (id) => (id === 'w1' ? 'Review' : undefined)
 }
 const alone = (content: Parameters<typeof single>[1]): View => ({ kind: 'open', layout: single(paneIdOf(1), content) })
 const key = (name: string, extra: Partial<KeyboardEvent> = {}) => ({
@@ -26,6 +27,18 @@ const key = (name: string, extra: Partial<KeyboardEvent> = {}) => ({
 describe('tabTitle', () => {
   it('nennt einen Workspace-Tab „Workspace“, was er auch zeigt', () => {
     expect(tabTitle({ kind: 'workspace', view: alone({ kind: 'file', path: 'a/b.md' }) }, de, names)).toBe('Workspace')
+  })
+
+  it('nennt einen unbenannten Workspace-Tab nach seiner Zahl, einen gespeicherten nach seinem Namen (app-rahmen/93)', () => {
+    const view = alone(undefined)
+    expect(tabTitle({ kind: 'workspace', view, number: 2 }, de, names)).toBe('Workspace 2')
+    expect(tabTitle({ kind: 'workspace', view, number: 3 }, en, names)).toBe('Workspace 3')
+    expect(tabTitle({ kind: 'workspace', view, workspaceId: 'w1' }, de, names)).toBe('Review')
+    // Fehlt der Name (die Bibliothek lädt noch), bleibt das Wort.
+    expect(tabTitle({ kind: 'workspace', view, workspaceId: 'w9' }, de, names)).toBe('Workspace')
+    expect(tabLabel('Workspace 2', tabKind({ kind: 'workspace', panes: 1 }, de), 0, 2, de)).toBe(
+      'Workspace 2, Workspace, 1 Feld, Tab 1 von 2'
+    )
   })
 
   it('nennt Seiten mit den Worten des Ribbons und der Listen', () => {

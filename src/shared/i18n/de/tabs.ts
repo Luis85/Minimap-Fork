@@ -2,8 +2,10 @@
 export const tabs = {
   /** Name der `tablist`. */
   bar: 'Tabs',
-  /** Titel eines Workspace-Tabs; die Zählung kommt mit app-rahmen/93. */
-  workspace: 'Workspace',
+  /** Titel eines unbenannten Workspace-Tabs (app-rahmen/93): „Workspace“, ab dem zweiten „Workspace 2“. */
+  workspace: (n: number) => (n === 1 ? 'Workspace' : `Workspace ${n}`),
+  /** „+“ in der Leiste. */
+  newTab: 'Neuer Workspace-Tab',
   /** Die Art im Namen eines Tabs, nach dem Titel. */
   kinds: {
     workspace: (panes: number) => `Workspace, ${panes === 1 ? '1 Feld' : `${panes} Felder`}`,
@@ -13,6 +15,9 @@ export const tabs = {
   position: (n: number, of: number) => `Tab ${n} von ${of}`,
   close: 'Tab schließen',
   keep: 'Tab behalten',
+  closeOthers: 'Andere Tabs schließen',
+  saveAs: 'Als Workspace speichern …',
+  rename: 'Umbenennen …',
   /** Im Kontextmenü von Kachel, Baum und Explorer (Entscheidung 5). */
   openInNewTab: 'In neuem Tab öffnen',
   menu: (title: string) => `Aktionen für ${title}`,

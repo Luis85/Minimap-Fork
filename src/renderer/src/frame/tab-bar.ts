@@ -15,6 +15,10 @@ export interface TabEntry {
   view: View
   panes: number
   front: boolean
+  /** Nur ein Workspace-Tab: sein gespeicherter Workspace (app-rahmen/93). */
+  workspaceId?: string
+  /** Nur ein unbenannter Workspace-Tab: seine Zahl („Workspace 2“). */
+  number?: number
 }
 
 /** Namen, die nicht im Katalog stehen: Sessions, Terminals und die Seiten der Erweiterungen. */
@@ -23,6 +27,8 @@ export interface TabNames {
   shell(id: string): string | undefined
   /** Der Name einer Seite einer Erweiterung (ihr Ribbon-Bereich oder ihre Seite); sonst `undefined`. */
   page(kind: string): string | undefined
+  /** Der Name eines gespeicherten Workspace aus der Bibliothek (app-rahmen/93); sonst `undefined`. */
+  workspace(id: string): string | undefined
 }
 
 const fileName = (path: string): string => path.split(/[\\/]/).at(-1) || path
@@ -75,11 +81,17 @@ function pageTitle(view: Page, m: Messages, names: TabNames): string {
 }
 
 /**
- * Der Titel eines Tabs: ein Workspace-Tab heißt „Workspace“ (die Zählung kommt mit app-rahmen/93), eine Seite wie
- * im Ribbon, eine Session, ein Terminal oder eine Datei allein nach ihrem Titel oder Dateinamen.
+ * Der Titel eines Tabs: ein gespeicherter Workspace-Tab nach seinem Namen in der Bibliothek, ein unbenannter
+ * „Workspace n“ (app-rahmen/93), eine Seite wie im Ribbon, eine Session, ein Terminal oder eine Datei allein nach
+ * ihrem Titel oder Dateinamen.
  */
-export function tabTitle(tab: Pick<TabEntry, 'kind' | 'view'>, m: Messages, names: TabNames): string {
-  if (tab.kind === 'workspace') return m.tabs.workspace
+export function tabTitle(
+  tab: Pick<TabEntry, 'kind' | 'view' | 'workspaceId' | 'number'>,
+  m: Messages,
+  names: TabNames
+): string {
+  if (tab.kind === 'workspace')
+    return (tab.workspaceId !== undefined && names.workspace(tab.workspaceId)) || m.tabs.workspace(tab.number ?? 1)
   const { view } = tab
   if (view.kind !== 'open') return pageTitle(view, m, names)
   const root = view.layout.root
