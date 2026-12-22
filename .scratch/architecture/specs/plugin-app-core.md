@@ -4,9 +4,17 @@
 
 **Ziel.** Der Einstieg der App kennt konkrete Adapter. Der Kern entscheidet über Zuständigkeit, Berechtigung und Ausführung. Ein Plugin bekommt einen begrenzten Kontext, einen verantwortlichen Lebenszyklus und dokumentierte Wege für Abfragen, Befehle, Ereignisse und Fähigkeiten. Ein fremdes Plugin erhält keine neuen Rechte aus der bloßen Registrierung. Der Einsatz des ECS im Studio baut auf diesen Verträgen auf.
 
+## Aktueller Integrationsstand
+
+22. Dezember 2026 · [Prüfprotokoll der Integration](../../studio-ecs/research/integration-292.md). Der gemeinsame Host liegt in #292 vor. Die folgenden älteren Standvergleiche dokumentieren die Herleitung.
+
+Offen bleiben insbesondere der wiederholte Hostwechsel in 48, die Status- und Fokusprüfung in 49, das Laufrecht in 51 sowie der gemeinsame Nachweis in 95. Die Nummern 13 und 14 sind persönliche Prüfaufträge.
+
+Erweiterungen 45–47, Prozesse und Zusammenbau 15 und Testarchitektur 94 stehen zur Prüfung.
+
 ## Geprüfte Stände
 
-**Integriert in f5654391c.** Die sieben Konflikte gegen main (dafd60385) sind gelöst. Der Start über `prepareProcess` erzeugt den Diagnosezugang. Git bleibt das erste Plugin. Der Monitor allein erhält seine Messfabrik. Die Ereignisse zum Speicherdruck und die Eingriffe in die Plugin-Routen bleiben erhalten. Die nachfolgenden Proben vor dem Zusammenführen dokumentieren die Ausgangslage. #289 bleibt separat.
+**Integriert in f5654391c.** Die sieben Konflikte gegen main (dafd60385) sind gelöst. Der Start über `prepareProcess` erzeugt den Diagnosezugang. Git bleibt das erste Plugin. Der Monitor allein erhält seine Messfabrik. Die Ereignisse zum Speicherdruck und die Eingriffe in die Plugin-Routen bleiben erhalten. Die nachfolgenden Proben vor dem Zusammenführen dokumentieren die Ausgangslage. Damals war #289 noch separat.
 
 **Aktualisierung nach #125.** `git merge-tree --write-tree --name-only --no-messages` gegen main (`dafd60385`) liefert für die Projektkarte (`2058a44da`) keine Konflikte. Für den Studio-Code (`37a306aed`) sind es sieben Dateien. Zu den sechs unten genannten kommt `src/main/app/compose.ts` hinzu. #289 (`e5a636146`) basiert noch auf `499e3d8a0` und hat zwölf Konfliktdateien gegen denselben Studio-Code. Die Zahlen stammen aus getrennten Proben und lassen sich nicht addieren.
 
@@ -29,10 +37,10 @@ Die Proben sind Momentaufnahmen. Für die spätere Prüfung den tatsächlichen I
 
 ## Reihenfolge
 
-1. **Parallel beginnen.** Den Ereignisstand mit Prozesse und Zusammenbau 13 zuordnen. In #289 die beiden unabhängigen Korrekturen nach ihren jeweiligen Vorarbeiten angehen. Gleichzeitig die Rechtefrage in Erweiterungen 50 entscheiden. Ohne diese Entscheidung kann die technische Integration weiterlaufen.
-2. **Getrennt korrigieren.** A und B möglichst im jeweiligen Quellzweig prüfen. Vorarbeiten können dort stattfinden. Die Tickets erst im ausführenden Ordner abnehmen, wenn dessen Stand die Korrektur enthält. Weder ein offener PR noch ein Muster im Clickdummy zählt als Erledigung.
-3. **Gemeinsam prüfen.** Prozesse und Zusammenbau 14 prüft den Nachweis beider Seiten und den Integrationsweg. Die Verantwortung für Konfliktauflösung und den tatsächlichen Merge verbleibt bei den Branch-Verantwortlichen. 47–49 beschreiben die fachliche Integration. Falls die Konflikte nur zusammen auflösbar sind, auf einem separaten Integrationszweig den kleinsten baubaren Stand herstellen und dieselben Aufträge dort gegenprüfen. Keine unaufgelöste Arbeitskopie an den Autopiloten geben.
-4. **Studio anschließen.** Erst nach den gemeinsamen Prüfungen und dem abgesicherten Lesepfad die entsprechenden Studio-Tickets neu beurteilen. Die lokale Arbeit an Objekten, Regeln und der simulierten Spur ist davon unabhängig.
+1. Die gemeinsame Basis aus main und #292 mit den Gegenproben A1–A7 und B1–B3 prüfen. Die persönliche Abnahme von 13 und 14 bleibt getrennt.
+2. Die Integrationsaufträge 47–49 und die Abgrenzung der Kernteile aus 15 mit den acht Entfernungsproben und der Kontextprüfung aus 94 abgleichen.
+3. Das Laufrecht aus ADR 0040 in 51 einschließlich alter Manifeste durchsetzen. Dann den gemeinsamen Nachweis 95 vervollständigen. Bei einer offenen Pflichtprüfung bleibt ein Lauf angehalten.
+4. Über 05 die produktiven Ereigniswege freigeben. Danach 07 und 18, anschließend 15, 27 und 28 im Studio abschließen. Der gemeinsame Katalog für CLI und MCP bleibt von #280 abhängig.
 
 ```mermaid
 flowchart TD
@@ -73,14 +81,14 @@ Die Tabelle pro Abschnitt und die Trackerzeilen enthalten die direkten Abhängig
 
 ## B Aktivierung und Anbieter
 
-**Stand der Folgeschritte.** Die sieben Aufträge unter A sind in #292 umgesetzt. Die Abnahme von Prozesse und Zusammenbau 13 bleibt offen. Auf #289 (39e7ac046) stehen die Vorarbeiten für 45 und 46 noch im Backlog. Die Prüfungen B1–B3 müssen gegen den tatsächlich integrierten Host wiederholt werden. Die Option `--events-only` deckt ausschließlich den vorherigen Ausführungsschritt A ab.
+**Stand der Folgeschritte.** B1–B3 bestehen am gemeinsamen Stand. Die Option `--events-only` deckt nur den früheren Ereignisstand ab.
 
 | Auftrag | Befund | Direkte Vorgänger |
 | --- | --- | --- |
 | [erweiterungen/45 · Gepufferte Ereignisse geordnet an aktive Empfänger liefern](../../erweiterungen/issues/45-aktivierung-in-eingangsfolge.md) | B1, B2 | erweiterungen/19 |
 | [erweiterungen/46 · Anbieter nach Zielumgebung auswählen](../../erweiterungen/issues/46-anbieter-je-umgebung.md) | B3 | erweiterungen/35 |
 
-Der aktuelle Zielzweig enthält erweiterungen/19 noch als offenen Auftrag. Die drei zusätzlichen direkten Vorgänger erweiterungen/25 (Beschreiber), /35 (Hauptfähigkeiten) und /37 (Schaltervorgabe) existieren in #289, aber noch nicht im Studio-Branch. Die jeweils fehlenden Ticketdateien müssen mit dem passenden Stand übernommen oder bei einer Umnummerierung nach Titel neu gebunden werden. Die Auswahl der Instanz in 46 ist unabhängig von der Pufferreihenfolge in 45.
+Die Vorgänger 19, 25, 35 und 37 sind seit #289 im Zielzweig vorhanden. Ihre Abnahme bleibt unabhängig vom Ergebnis der Integration.
 
 ## C Gemeinsamer Stand
 
@@ -120,9 +128,9 @@ Der [Diagnoseplan des Systemmonitors](../../systemmonitor/specs/diagnostik.md) n
 
 Diese Planung führt 19 neue Tickets im Status `needs-triage` ein. Die bisherigen 40 Freigaben, sechs Klärfälle und zwei Personenaufgaben im Studio bleiben erhalten. Weder die Ticketanlage noch die Auflösung eines Vorgängers ersetzt die notwendige Neubewertung eines Klärfalls.
 
-## Prüfergebnis der Planung
+## Ursprüngliches Prüfergebnis der Planung
 
 - 19 neue Karten mit 57 Prüfplänen und 48 Studio-Karten mit 144 Prüfplänen. Die Trackerzeilen wurden mit `readTicket` aus dem Studio-Zweig gelesen. Alle 67 Karten sind im gemeinsamen lokalen Graphen kreisfrei.
-- 22 direkte Vorgänger außerhalb der 67 Karten. Seit f5654391c fehlen acht Dateien aus dem [Studio-Plan](../../studio-ecs/specs/autopilot.md) sowie erweiterungen/25 und /37 aus #289. Die sieben neu vorhandenen Aufgaben aus #125 und #276 stehen noch in der Prüfspalte.
+- 22 direkte Vorgänger außerhalb der 67 Karten. Seit der Integration von #289 fehlen sechs Dateien aus dem [Studio-Plan](../../studio-ecs/specs/autopilot.md). Die vier Vorarbeiten erweiterungen/25, /26, /35 und /37 sind vorhanden. Die sieben neu vorhandenen Aufgaben aus #125 und #276 stehen noch in der Prüfspalte.
 - Die zusätzliche Prüfung der bereichsübergreifenden Trackerzeilen über die Quellstände erreichte 188 Tickets ohne offenen Verweis oder erkannten Kreis. Dies ist eine Prüfung der Verknüpfungen, keine Bestätigung der fachlichen Umsetzung. Vor Übernahme bleiben Titel, Stand und abweichende Nummern zu prüfen.
 - Der Test mit der echten Funktion `autopilotQueue`, ohne Sessions oder Worktrees, ergab für das Studio einen unmittelbaren Kandidaten (01) und 39 gesperrte Ready-Tickets. Unter der Annahme einer Abnahme nach jeder Aufgabe bleibt die bisherige lokale Folge von 17 Aufgaben erhalten.

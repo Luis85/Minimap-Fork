@@ -25,4 +25,6 @@ Gemeinsamer Integrationsstand aus #288 und #289. Zuerst den korrigierten Ereigni
 
 ## Comments
 
+22.12.2026 · Der Nachweis zum Zusammenführen der 48 Konfliktdateien liegt vor. Der Ausgangsstand lässt sich über den ersten Elterncommit von 201fbb48b prüfen. Die persönliche Abnahme bleibt offen. [Integrationsstand und Prüfprotokoll](../../studio-ecs/research/integration-292.md#prüfprotokoll).
+
 21.12.2026 · Prüfauftrag an eine Person. Der Abschluss verlangt den bezeichneten Stand und die dokumentierte Entscheidung.

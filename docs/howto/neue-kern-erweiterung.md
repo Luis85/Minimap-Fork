@@ -28,6 +28,12 @@ Bevor die Daten entstehen: Was stellt die neue Erweiterung fest, das ein Fenster
 6. **Eintrag in `rendererPlugins`** (`src/renderer/src/plugins/index.ts`), an derselben Stelle.
 7. **Eigene Dateien** in `scripts/quality/plugin-removal.json` unter der `id`, in der Folge von `corePlugins`: die drei Ordner, Vertrag, Katalog, Route, Dienst, Komponenten, Composables und die eigenen Tests (Probe „Entfernen“).
 
+## Welche Dienste sieht der Haupt-Teil?
+
+Beschreibe in `fields` genau die Dienste aus deinem internen Kontext. Ein Beispiel für einen Teil mit Leserecht auf die Fensterzuordnung ist `fields: { registry: { environmentOf: true } } satisfies CoreFields<MyCore>`. Importiere den Typ aus `../core-fields`. Ein Blatt mit `true` übergibt den gesamten dort benannten Dienst. Wähle bei Bündeln wie `ports`, `system` und `registry` die einzelnen Felder aus. Ohne Auswahl bleibt der Kontext leer. Der Starter bildet dieselbe Auswahl für inaktive Beiträge, Fähigkeiten und den Start. Für neue interne Zugriffe den Grund in `tests/lint/core-glieder-erlaubt.ts` dokumentieren.
+
+Prüfe mit `tests/unit/main/ipc/plugins/core-fields.test.ts` und einer Probe im echten Starter, dass ein zusätzlich übergebener Dienst unsichtbar bleibt. Die öffentliche API einer Nutzererweiterung erhält keine dieser Ausnahmen. Der gemeinsame Prozess ist keine Sandbox.
+
 ## Dienste, Abhängigkeiten und Behälter (erweiterungen/05)
 
 - **`uses` in den Daten** (Q22): die `id` jeder Erweiterung, deren Dienst diese nutzt. Der Host startet in Abhängigkeitsfolge (`startOrder` in `src/shared/plugins/order.ts`); fehlt eine, steht die Erweiterung als „braucht X“ (`needs`) und startet nicht, ein Kreis (`cycle`) ebenso. Beispiel: `studio-assistants` (erweiterungen/31) nennt `uses: ['design-studio']`; ist das Studio aus, steht sie als „braucht Design-Studio“. Ihre Reiter trägt sie über die Fähigkeit `design-studio.tabs` bei, und den Hash der Leitlinien bietet sie dem Studio über `used['design-studio'].ideaGuidance` an, weil kein Haupt-Teil einen anderen importiert (Zonen in `.fallowrc.main.jsonc`).

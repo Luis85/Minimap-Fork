@@ -25,4 +25,6 @@ Nach Offlineänderung und bei Versionswechsel die bestätigten Quellen erneut le
 
 ## Comments
 
+22.12.2026 · Erneute Prüfung vergleicht die Versionen innerhalb der geöffneten Ansicht. Ein dauerhafter Vergleich über Neustarts, die Zuordnung zu Releases und der Export fehlen noch. [Prüfweg und Grenzen](../research/integration-292.md).
+
 21.12.2026 · Übergabe an den Autopilot. Offlineabgleich und Standvergleich sind prüfbar.

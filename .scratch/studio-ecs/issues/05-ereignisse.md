@@ -20,12 +20,17 @@ Die produktive Anbindung verwendet den integrierten Katalog und den bestätigten
 
 - [ ] Ein zweimal geliefertes ticket.created löst genau einen Folgeauftrag aus. Nach einer Lücke wird der Quellstand neu gelesen.
   - Prüfung: critical · Zwei Zustellungen ergeben genau einen Auftrag · manual
-- [ ] Eine reine Anzeige kann weder in den Workflow eingreifen noch einen echten Lauf aus einer Simulation starten. Bei fehlender Trennung bleibt der fremde Eingriff aus.
+- [x] Eine reine Anzeige kann weder in den Workflow eingreifen noch einen echten Lauf aus einer Simulation starten. Bei fehlender Trennung bleibt der fremde Eingriff aus.
   - Prüfung: critical · Eine Simulation erreicht keinen echten Ausführungsadapter · manual
+  - Beleg: test · event-view.test.ts schließt die Registrierung einer Antwort aus. ecs-events.test.ts übergibt nur eine Aufforderung zum Neulesen, auch bei Wiedergabe. · f14ae56d1
 - [ ] Der folgende Prüfweg ist mit Stand, Ergebnis und verbleibenden Grenzen dokumentiert.
   - Prüfung: review · Vertragstest für Wiederholung, Initialisierung, fehlende Berechtigung und verspätete Meldung · manual
 
 ## Comments
+
+22.12.2026 · [CI f14ae56d1](https://github.com/MichaelKayos/Minimap/actions/runs/50976425826) bestanden. Lokaler Gesamtcheck mit einem Timeout in EnvironmentView.drawer.test.ts:94 (`Test timed out in 5000ms`). Im Nachlauf 16 von 16 bestanden, betroffener Fall 1438 ms. Änderungsaudit mit zusammengeführter Abdeckung bestanden. [Frühere Fehler und Korrekturen](../../studio-ecs/research/integration-292.md#prüfprotokoll).
+
+22.12.2026 · Die Projektkarte liest ticket.created über die gefilterte Sicht des Katalogs. Gleiche und verspätete Meldungen aktualisieren den Stand nicht doppelt. Der Adapter fordert bei abgelaufenem Cursor eine Neulesung an. Der Weg zu echten Folgeaufträgen bleibt bis erweiterungen/51 und testarchitektur/95 gesperrt. [Prüfweg und Grenzen](../research/integration-292.md).
 
 21.12.2026 · Die Ticketnummern sind nach #300 eindeutig. Katalog und Eingriffe liegen im Zielzweig. [ADR 0040](../../../docs/adr/0040-gefilterte-ereignissicht.md) legt die gefilterte Lesesicht fest. Vor der Verbindung mit produktiven ECS-Systemen fehlen weiterhin erweiterungen/51 und der gemeinsame Vertragstest testarchitektur/95.
 

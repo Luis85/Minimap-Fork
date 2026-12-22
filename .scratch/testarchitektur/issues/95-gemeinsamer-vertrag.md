@@ -16,13 +16,18 @@ Gemeinsamer Integrationsstand aus #288 und #289. Die vorhandenen Modulprüfungen
 
 ## Abnahmekriterien
 
-- [ ] Zwei Umgebungen öffnen, Anbieter auswählen, eine schließen und den Zustellstand der anderen prüfen.
+- [x] Zwei Umgebungen öffnen, Anbieter auswählen, eine schließen und den Zustellstand der anderen prüfen.
   - Prüfung: critical · Keine falsche Zuständigkeit und keine zweite Zustellung nach einem unklaren Ergebnis. · manual
+  - Beleg: test · host-capabilities.test.ts prüft das Schließen des fremden Ordners, gewählte Instanz und ungewisse Zustellung ohne zweiten Aufruf. · f14ae56d1
 - [ ] Bei verzögertem Start und Hostwechsel greift die erste Pflichtprüfung. Journal und Ansicht nennen den Wartegrund.
   - Prüfung: critical · Kein unbestätigter Start und keine Ausführung durch Nachlesen oder Wiedergabe einer Spur. · manual
 - [ ] Beim Nachlesen mit zwei Seiten, parallelem Eingang und Abmeldung gilt dieselbe Reihenfolge wie live. Die Freigabe nennt den gemeinsamen Commit und alle Prüfergebnisse.
   - Prüfung: critical · M1–M3, A1–A7 und B1–B3 haben jeweils einen passenden laufenden Test. Der Zielstand enthält keine offenen Konflikte. · manual
 
 ## Comments
+
+22.12.2026 · [CI f14ae56d1](https://github.com/MichaelKayos/Minimap/actions/runs/50976425826) bestanden. Lokaler Gesamtcheck mit einem Timeout in EnvironmentView.drawer.test.ts:94 (`Test timed out in 5000ms`). Im Nachlauf 16 von 16 bestanden, betroffener Fall 1438 ms. Änderungsaudit mit zusammengeführter Abdeckung bestanden. [Frühere Fehler und Korrekturen](../../studio-ecs/research/integration-292.md#prüfprotokoll).
+
+22.12.2026 · Anbieterwahl und Widerruf werden mit dem Register und einem Host-Ersatz geprüft. Die gemeinsame Abnahme über die Workflow-Ansicht einschließlich Journal und Wartegrund steht aus. [Integrationsstand und Prüfprotokoll](../../studio-ecs/research/integration-292.md#prüfprotokoll).
 
 21.12.2026 · Vor der Triage den Zielstand prüfen. Ist die Korrektur dort bereits enthalten, mit dem angegebenen Gegenfall belegen und keine zweite Implementation anlegen.

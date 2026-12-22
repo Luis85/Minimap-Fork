@@ -82,6 +82,17 @@ watch(
   </section>
 </template>
 <style scoped>
+.inventory {
+  container-type: inline-size;
+}
+header {
+  flex-wrap: wrap;
+}
+.filters input,
+.filters select {
+  min-width: 0;
+  max-width: 100%;
+}
 header,
 .filters {
   display: flex;

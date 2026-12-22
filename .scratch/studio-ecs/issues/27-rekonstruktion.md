@@ -25,4 +25,8 @@ Die vorhandenen Code-, Test- und Textquellen nur lesend erfassen. Jede Aussage v
 
 ## Comments
 
+![Fundstellen in Regel, Test und Ticket](assets/27-rekonstruktion-1.png)
+
+22.12.2026 · Die lokale Quellenprüfung der Markierungsregel ermittelt Pfad, Zeile und Version aus Code, Test und Ticket. Fehlende oder mehrdeutige Treffer bleiben offen. Agentische Rekonstruktion und alle fünf Fälle sind noch ausstehend. [Prüfweg und Grenzen](../research/integration-292.md).
+
 21.12.2026 · Übergabe an den Autopilot. Fünf Referenzfälle mit Codefundstellen.

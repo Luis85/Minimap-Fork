@@ -1,5 +1,11 @@
 # Architektur im Überblick
 
+## Kernteile im laufenden System
+
+Die App verbindet die Adapter. Jeder Haupt-Teil benennt in `fields` seine Dienste und die erlaubten Schlüssel verschachtelter Bündel. [Die Projektion](../src/main/ipc/plugins/core-fields.ts) erzeugt für Start und inaktive Beiträge eine eigene Sicht. Git bindet seine internen Adapter im eigenen Einstieg. Der Systemmonitor erhält seine Diagnosefabrik beim Zusammenbau. [Das Rezept](howto/neue-kern-erweiterung.md#welche-dienste-sieht-der-haupt-teil) nennt die zugehörigen Prüfungen.
+
+[Die Laufzeitbeobachtung](../src/main/page/runtime-inventory.ts) folgt den vorhandenen Ereignissen der App. Die [Registrierungen von Dateiwächtern](../src/main/environment/watch-ledger.ts) gehören dem gemeinsamen Verteiler. Das Studio stellt eine Momentaufnahme im Fenster der angefragten Umgebung dar. Die [Lesesicht](../src/shared/extension-api/event-view.ts) filtert nach Katalogeintrag, Projekt und Berechtigung vor der Übergabe an die Anzeige.
+
 ## Einstieg über eine Änderung
 
 Die [Schichten und ihre Zuständigkeiten](howto/architektur-einstieg.md) zeigen am Systemmonitor den Weg vom Fenster über den Vertrag zum fachlichen Eigentümer und zurück. Für neue Funktionen gilt die kürzeste Regel zuerst. Eine fachliche Entscheidung hat genau einen Eigentümer. Die App verbindet ihn mit den nötigen Adaptern. Die Oberfläche zeigt das Ergebnis.

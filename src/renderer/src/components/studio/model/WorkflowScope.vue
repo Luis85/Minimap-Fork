@@ -16,20 +16,4 @@ const t = useModelWorkflowMessages()
     </ul>
   </details>
 </template>
-<style scoped>
-small {
-  display: block;
-  color: var(--muted);
-  overflow-wrap: anywhere;
-}
-summary {
-  cursor: pointer;
-}
-ul {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(230px, 100%), 1fr));
-  gap: 10px;
-  list-style: none;
-  padding: 0;
-}
-</style>
+<style scoped src="./workflow-details.css"></style>

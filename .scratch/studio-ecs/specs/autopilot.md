@@ -1,6 +1,6 @@
 # Übergabe des Produktmodells an den Autopiloten
 
-Stand 21.12.2026 · [Bereich](../spec.md) · [Prüfwege im Clickdummy](../../projektkarte/prototype/projektkarte/README.md)
+Stand 22.12.2026 · [Bereich](../spec.md) · [Prüfwege im Clickdummy](../../projektkarte/prototype/projektkarte/README.md)
 
 ## Grundlage
 
@@ -8,13 +8,17 @@ Stand 21.12.2026 · [Bereich](../spec.md) · [Prüfwege im Clickdummy](../../pro
 
 Die allgemeine Freigabe fremder Pakete bleibt von der [gefilterten Lesesicht](../../../docs/adr/0040-gefilterte-ereignissicht.md) und dem gemeinsamen Host abhängig. Laufidentität und Umgebungstrennung aus #301 und #302 wurden gemeinsam geprüft. Bei Erweiterungsereignissen stammt die Umgebung aus der geprüften Herkunft, bei Kernereignissen aus dem jeweils festgelegten Vertrag.
 
+### Integration am 22.12.2026
+
+[Gemeinsamer Stand, Konflikte und Prüfwege](../research/integration-292.md). #289 und #304 sind in main `5e353b026` enthalten. B1–B3 sind in #292 korrigiert. 18 Studio-Aufträge warten auf Abnahme. Unter den übrigen 30 haben 05, 07, 15, 18, 27, 28 und 38 nutzbare Teilumsetzungen. Eine Teilumsetzung gibt keine produktiven Schreibrechte frei.
+
 ### Abgleich der 31 weiteren Studio-Aufträge
 
 Stand 21.12.2026 auf main `f55e43140`, Ausgangsstand von #292 `0027580be`. [Prüfprotokoll und Ausführungsfolge](../research/blocker-292.md). Die vier Vorarbeiten der Projektkarte sind auf #292 umgesetzt. 14 ist im Produkt erreichbar und steht mit 17 weiteren Studio-Aufträgen in der Prüfspalte. Für 38 funktionieren lokale Einträge einschließlich bestätigter Löschung, die Anbindung an alle Eigentümer und den gemeinsamen Katalog ist noch offen. Von den ursprünglichen 31 verbleiben 30 mit mindestens einer offenen Voraussetzung.
 
 | Erste offene Grundlage | Direkt und nachgelagert betroffene Tickets | Voraussetzung |
 |---|---|---|
-| Gemeinsamer Host und Lesesicht | 05, 07, 15, 18, 19, 20, 21, 22, 23 | Nach Integration der Korrekturen in #289 müssen erweiterungen/51 und testarchitektur/95 den Vertrag für reine Anzeigen belegen. 19 benötigt zusätzlich workflows/21. |
+| Gemeinsamer Host und Lesesicht | 05, 07, 15, 18, 19, 20, 21, 22, 23 | Nach den Korrekturen in #292 müssen erweiterungen/51 und testarchitektur/95 den Vertrag für reine Anzeigen belegen. 19 benötigt zusätzlich workflows/21. |
 | Produktive Projektkarte | 14 | In #292 über projektkarte/02–05 umgesetzt. Feature und Ticket verweisen mit dem gleichen Schlüssel auf dieselbe Definition. |
 | Whiteboard und gemeinsame Bearbeitung | 25, 26 | whiteboard-canvas/27 und /28 sowie der Dienst in workflows/26. Lokale Konfliktprüfung über 04 und 24 bleibt nutzbar. |
 | Rekonstruktion und Abnahme | 27, 28, 29, 30, 31, 32 | Laufzeitquellen, Projektkarte, Whiteboard und für 29 die produktive Grundlage aus #163. Keine Abnahmekopien aus dem Prototyp ableiten. |
@@ -45,7 +49,7 @@ Die Prüfung verglich die geöffneten PRs, die Ticketdateien ihrer Git-Stände u
 | [#268](https://github.com/MichaelKayos/Minimap/pull/268) · 2058a44da | Der Entwurf stammt aus #268. Ideen, Graph, Seite und Liste wurden in #292 implementiert. | Für 14 die beiden Wege zu derselben Definition und den Fall ohne Bezug prüfen. |
 | [#288](https://github.com/MichaelKayos/Minimap/pull/288) · integriert in main | Stand 499e3d8a0 vom 21.12.2026. [Integrationsprobe gegen #292](../../architecture/specs/plugin-app-core.md). | prozesse-und-zusammenbau/13 ordnet die kollidierenden Nummern zu. Für 07 und 18 die tatsächlichen Dienste und Tests auf dem Zielzweig prüfen. |
 | [#280](https://github.com/MichaelKayos/Minimap/pull/280) · 9b9ca7015 | Auf dem Quellzweig sind agenten-zugriff/07 und /14 in der Prüfspalte. /15 und /16 sind noch offen. Der Katalog fehlt in #292. | 33 setzt die Übernahme des gemeinsamen Katalogs und seiner Rechteprüfung voraus. 35 benötigt zusätzlich /15 und /16. Keine zweite Tür aufbauen. |
-| [#289](https://github.com/MichaelKayos/Minimap/pull/289) · 0c88f33d1 | Gemeinsamer Stand mit main f55e43140. Die Studio-Assistenten sind umgezogen. B1–B3 schlagen weiter fehl. | Vor 34 die nachgewiesenen Fehler aus erweiterungen/45–46 beheben und den gemeinsamen Host absichern. |
+| [#289](https://github.com/MichaelKayos/Minimap/pull/289) · integriert | Der Host und die Korrekturen aus 45/46 liegen gemeinsam vor. | Vor 34 die gemeinsame Prüfung 95 und die Rechteumstellung 51 abschließen. |
 | [#276](https://github.com/MichaelKayos/Minimap/pull/276) · integriert | workflows/29–32 stehen auch in #292 in der Prüfspalte. | Für 23 bleibt die Abnahme der vier Aufgaben offen. |
 | [#79](https://github.com/MichaelKayos/Minimap/pull/79) · 77c279746 | Mergekonflikt. whiteboard-canvas/27–30 warten auf Klärung. | 25 braucht 27 und 28 für Quellen und Auswahl. /29 und /30 betreffen spätere Actor- und Abnahmewege. |
 | [#72](https://github.com/MichaelKayos/Minimap/pull/72) · b5b1c416d | Mergekonflikt. Teamräume und Übergaben sind Ideen ohne ausführbare Dienstaufgabe. workflows/26 wartet auf den Koordinationsdienst. | Keine verteilte Exklusivität ohne vereinbarten Dienst. |
@@ -66,9 +70,9 @@ Die bestehenden Workflow-Module und `verified-delivery` liefern bereits Code. Ei
 | [02 · Komponenten und Systeme registrieren](../issues/02-register.md) | task | 01 | Autopilot | Vertrag und negative Fälle mit zwei Anbietern. |
 | [03 · Sicht aus Fachquellen aufbauen](../issues/03-projektion.md) | task | 02 | Autopilot | Startstand und Lücken per Testquelle prüfbar. |
 | [04 · Änderungen und Varianten speichern](../issues/04-revisionen.md) | task | 01, 02 | Autopilot | Konflikt und Wiederanlauf mit temporärer Ablage. |
-| [05 · Ereignisse mit dem Kern verbinden](../issues/05-ereignisse.md) | task | 03, testarchitektur/95, erweiterungen/51 | Klärung | Gemeinsamen Stand und Leserechte prüfen, danach neu triagieren. |
+| [05 · Ereignisse mit dem Kern verbinden](../issues/05-ereignisse.md) | task | 03, testarchitektur/95, erweiterungen/51 | Teilumsetzung | Die Projektkarte liest ticket.created über die gefilterte Sicht des Katalogs. Gleiche und verspätete Meldungen aktualisieren den Stand nicht doppelt. Der Adapter fordert bei abgelaufenem Cursor eine Neulesung an. Der Weg zu echten Folgeaufträgen bleibt bis erweiterungen/51 und testarchitektur/95 gesperrt. |
 | [06 · Laufzeiten erfassen und abgleichen](../issues/06-runtimes.md) | task | 03 | Autopilot | Registrierung je Start mit Testanbietern. |
-| [07 · Watcher und Abonnements bilanzieren](../issues/07-watcher.md) | task | 05, 06 | Klärung | Der Verteiler aus architecture/137 ist in #292 bestätigt. Vor der Bilanzierung muss 05 den gefilterten Ereigniszugang bereitstellen. |
+| [07 · Watcher und Abonnements bilanzieren](../issues/07-watcher.md) | task | 05, 06 | Teilumsetzung | Der vorhandene Verteiler bilanziert Dateiwächter und deren Verbraucher je Umgebung einschließlich letzter Meldung und Abmeldung. Andere Abonnements, Timer und Polling bleiben offen. |
 | [08 · Simulation und Ereignisspur](../issues/08-simulation.md) | task | 03, 04 | Autopilot | Virtuelle Uhr und isolierte Spur ohne produktiven Bus. |
 | [09 · Studio-Bibliothek und Inspektor](../issues/09-bibliothek.md) | task | 03, 04 | Autopilot | Statische Beispiele und gesperrte Werte sind prüfbar. |
 | [10 · Regelgraph visuell bearbeiten](../issues/10-editor.md) | task | 08, 09, 36 | Autopilot | Schema aus 36, vorhandene Canvas-Bedienung. |
@@ -76,10 +80,10 @@ Die bestehenden Workflow-Module und `verified-delivery` liefern bereits Code. Ei
 | [12 · Kopien vergleichen und lokal aktivieren](../issues/12-varianten.md) | task | 04, 11 | Autopilot | Original und Kopie mit festem Punktepaar. |
 | [13 · Visualisierungen und Animationen ableiten](../issues/13-visualisierung.md) | task | 08, 09 | Autopilot | Gleiche Schritt-ID für Liste und Wiedergabe. |
 | [14 · Projektkarte mit Studio verbinden](../issues/14-projektkarte.md) | task | 09, 13, projektkarte/04, projektkarte/05 | Prüfspalte | In #292 mit produktiver Karte und Liste verbunden. |
-| [15 · Inventar im Studio untersuchen](../issues/15-inventar.md) | task | 06, 07, 09 | Autopilot | Projektion aus 06/07, keine Live-Prozesssuche. |
+| [15 · Inventar im Studio untersuchen](../issues/15-inventar.md) | task | 06, 07, 09 | Teilumsetzung | Unter Studio → Produktmodell → Laufzeiten lassen sich Anbieter, beobachtete Instanzen und Verbraucher eines Dateiwächters filtern und aktualisieren. Quellnavigation mit Revision und der Zuordnungsdialog stehen aus. |
 | [16 · BPMN und ECS zusammenführen](../issues/16-workflow-modell.md) | task | 03, 09 | Autopilot | BPMN-Modell ist im Zielzweig vorhanden. |
 | [17 · Workflow-Varianten und Veröffentlichung](../issues/17-workflow-version.md) | task | 04, 16 | Autopilot | Fassungsvergleich und Validierung sind definiert. |
-| [18 · Workflow-Auslöser und Wartepunkte](../issues/18-workflow-ausloeser.md) | task | 05, 17 | Klärung | Die Laufereignisse und Auslöser aus architecture/128 und /129 sind bestätigt. Auf die Integration der freigegebenen ECS-Sicht über 05 warten. |
+| [18 · Workflow-Auslöser und Wartepunkte](../issues/18-workflow-ausloeser.md) | task | 05, 17 | Teilumsetzung | Das Workflow-Modell zeigt Auslöser, Nachholregel und Wartepunkte am jeweiligen Diagrammknoten. Die Vorschau aktiviert keinen Ablauf. Produktive Freigabe und Wiederaufnahme bleiben beim Workflow-Dienst. |
 | [19 · Menschen, Prompts und Agenten binden](../issues/19-workflow-akteure.md) | task | 17, 18, workflows/21 | Autopilot | Verwaltete Auswahl braucht workflows/21. |
 | [20 · Dienste, Git und Kompensation absichern](../issues/20-workflow-dienste.md) | task | 17, 18 | Autopilot | Bestehende Dienstwege mit Testadaptern prüfen. |
 | [21 · Kontrollfluss und Laufgrenzen abbilden](../issues/21-workflow-steuerung.md) | task | 08, 19, 20 | Autopilot | Nur Projektion vorhandener Engine-Zustände. |
@@ -88,8 +92,8 @@ Die bestehenden Workflow-Module und `verified-delivery` liefern bereits Code. Ei
 | [24 · Visualisierung aus der Produktidee vorschlagen](../issues/24-ideen.md) | task | 04, 10, 13 | Autopilot | Modellantworten mit Testadapter reproduzierbar. |
 | [25 · Whiteboard-Platzierungen anbinden](../issues/25-whiteboard.md) | task | 01, 13, 24, whiteboard-canvas/27, whiteboard-canvas/28 | Autopilot | Bezug und Auswahl aus #79 fehlen noch. |
 | [26 · Parallele Beiträge und Teamübergaben](../issues/26-team.md) | task | 04, 19, 24, 25, workflows/26 | Klärung | Lokal über 04 und 24. Fernübergabe wartet auf den Koordinationsdienst aus workflows/26 und #72. |
-| [27 · Bestehende Projekte erschließen](../issues/27-rekonstruktion.md) | task | 03, 11, 15, 24 | Autopilot | Fünf Referenzfälle mit Codefundstellen. |
-| [28 · Lebende Dokumentation mit Standvergleich](../issues/28-dokumentation.md) | task | 05, 13, 27 | Autopilot | Offlineabgleich und Standvergleich sind prüfbar. |
+| [27 · Bestehende Projekte erschließen](../issues/27-rekonstruktion.md) | task | 03, 11, 15, 24 | Teilumsetzung | Die lokale Quellenprüfung der Markierungsregel ermittelt Pfad, Zeile und Version aus Code, Test und Ticket. Fehlende oder mehrdeutige Treffer bleiben offen. Agentische Rekonstruktion und alle fünf Fälle sind noch ausstehend. |
+| [28 · Lebende Dokumentation mit Standvergleich](../issues/28-dokumentation.md) | task | 05, 13, 27 | Teilumsetzung | Erneute Prüfung vergleicht die Versionen innerhalb der geöffneten Ansicht. Ein dauerhafter Vergleich über Neustarts, die Zuordnung zu Releases und der Export fehlen noch. |
 | [29 · Methoden und Abnahmen versionieren](../issues/29-abnahme.md) | task | 04, 24, 25, 28 | Klärung | Nur ECS-Anbindung. Produktive Deliverables und Abnahmekopien aus #163 fehlen. Vor Freigabe den Implementierungsauftrag binden. |
 | [30 · Aufträge für den Autopiloten ableiten](../issues/30-autopilot.md) | task | 19, 29, always-on-agents/23, always-on-agents/24, always-on-agents/27 | Autopilot | Nach Übernahme von main Anspruch, Prüfbremse und Vorlagen auf dem Zielzweig bestätigen. 29 wartet weiter auf die produktive Grundlage aus #163. |
 | [31 · Prüfnachweise an Verhalten binden](../issues/31-nachweise.md) | task | 22, 29 | Autopilot | Vorhandene Belegbasis und fester Standvergleich. |
@@ -123,6 +127,4 @@ Zur Kontrolle die 48 Markdown-Dateien mit readTicket und die Auswahl mit autopil
 
 Im Probelauf mit den vorgeschlagenen Rollen startete allein 01. Die 39 anderen Aufgaben in Ready blieben gesperrt. Bei serieller Ausführung und angenommener Abnahme jeder jeweils verfügbaren Arbeit, aber ohne Auflösung der fremden Blocker und Klärfälle, ergab sich im Prüfszenario die Folge 01 → 02 → 03 → 04 → 06 → 08 → 09 → 13 → 16 → 17 → 36 → 10 → 11 → 12 → 24 → 37 → 39. Das ist keine Ausführung der Tickets.
 
-Es fehlen acht fremde Ticketdateien im Studio-Zweig. Das sind whiteboard-canvas/27–28, agenten-zugriff/07 und /14–16 sowie erweiterungen/26 und /35. Die produktive Projektkarte ist in #292 enthalten. workflows/21 und workflows/26 sind weiterhin offen.
-
-Der zusätzliche Plan für App, Kern und Erweiterungen führt zwei weitere, hier noch nicht vorliegende Vorgänger aus #289 ein (erweiterungen/25 und /37). Damit fehlen zehn Ticketdateien im Gesamtplan. Eine vorhandene Datei in der Prüfspalte bleibt ein offener Vorgänger.
+Die vier externen Erweiterungsaufträge 25, 26, 35 und 37 liegen seit #289 vor. Sechs externe Ticketdateien fehlen weiter (whiteboard-canvas/27–28, agenten-zugriff/07 und /14–16). Eine vorhandene Datei in der Prüfspalte bleibt ein offener Vorgänger. workflows/21 und workflows/26 sind weiter offen.

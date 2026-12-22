@@ -25,4 +25,6 @@ Gemeinsamer Integrationsstand aus #288 und #289. In src/renderer/src/plugins, ex
 
 ## Comments
 
+22.12.2026 · Die Fensterbeiträge für Modell, Assistenten, Worktrees, Inbox und Pull Requests wurden an das Register gebunden. Der Abgleich aller Aktivierungszustände und die manuelle Fokusprüfung bleiben offen. [Integrationsstand und Prüfprotokoll](../../studio-ecs/research/integration-292.md#prüfprotokoll).
+
 21.12.2026 · Vor der Triage den Zielstand prüfen. Ist die Korrektur dort bereits enthalten, mit dem angegebenen Gegenfall belegen und keine zweite Implementation anlegen.

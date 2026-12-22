@@ -1,5 +1,7 @@
 # Abhängigkeiten der 31 offenen Studio-Aufträge
 
+**Historischer Abgleich.** [Stand nach der Integration von #289 und #304](integration-292.md)
+
 21. Dezember 2026 · [Einzelplan mit allen Kanten](../specs/autopilot.md) · [Kartenentwurf](../../projektkarte/spec.md) · [Host und Kern](../../architecture/specs/plugin-app-core.md)
 
 Verglichen wurden main `f55e43140`, der Ausgangsstand `0027580be` von #292 und die Quellstände der offenen PRs. Änderungen in einem Quellzweig gelten erst nach Übernahme als verfügbare Schnittstelle. Eine Abnahme in der Prüfspalte ist weiterhin offen. Die ursprünglichen 48 Nummern bleiben erhalten.

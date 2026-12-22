@@ -25,4 +25,8 @@ Bestandsfund und Laufzeitmeldung getrennt filtern. Nur Quellen des gewählten St
 
 ## Comments
 
+![Gemeinsamer Wächter für workflow.config und workflow.board](assets/15-inventar-1.png)
+
+22.12.2026 · Unter Studio → Produktmodell → Laufzeiten lassen sich Anbieter, beobachtete Instanzen und Verbraucher eines Dateiwächters filtern und aktualisieren. Quellnavigation mit Revision und der Zuordnungsdialog stehen aus. [Prüfweg und Grenzen](../research/integration-292.md).
+
 21.12.2026 · Übergabe an den Autopilot. Projektion aus 06/07, keine Live-Prozesssuche.
