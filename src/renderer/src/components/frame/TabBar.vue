@@ -6,13 +6,17 @@
  * schließt, Umschalt+F10 öffnet das Menü. Workspace-Tabs tragen das Symbol der Teilung, der lose Tab steht kursiv;
  * ein Doppelklick behält ihn, ein Mittelklick schließt einen Tab. Titel, Name und Tasten: `frame/tab-bar.ts`.
  * „+“ öffnet einen unbenannten Workspace-Tab; „Als Workspace speichern …“ und „Umbenennen …“ (auch Doppelklick auf
- * einen gespeicherten) fragen im Namensdialog der Bibliothek nach dem Namen (app-rahmen/93).
+ * einen gespeicherten) fragen im Namensdialog der Bibliothek nach dem Namen (app-rahmen/93). Die Reihe rollt, der
+ * vordere Tab bleibt im Bild (`use-tab-row.ts`); Ziehen ordnet um (`use-tab-drag.ts`); „Alle Tabs“ öffnet die Liste
+ * mit Suche (`TabAllList.vue`, app-rahmen/99).
  */
 import { computed, nextTick, ref, useTemplateRef, watch } from 'vue'
 import { useMessages } from '../../composables/use-i18n'
 import { useAnchoredMenu } from '../../composables/use-row-menu'
 import { useTabAttention } from '../../composables/use-tab-attention'
+import { useTabDrag } from '../../composables/use-tab-drag'
 import { useTabNames } from '../../composables/use-tab-names'
+import { useTabRow } from '../../composables/use-tab-row'
 import { useWorkspacePickerActions } from '../../composables/use-workspace-picker-actions'
 import { toStored } from '../../frame/layout-memory'
 import { tabNeedsYou, tabNeedsYouWord } from '../../frame/tab-attention'
@@ -24,6 +28,7 @@ import { useWorkspaceLibraryStore } from '../../stores/workspace-library'
 import { layoutOf } from '../../frame/view-reducer'
 import AppIcon from '../ui/AppIcon.vue'
 import ContextMenu from '../ui/ContextMenu.vue'
+import TabAllList from './TabAllList.vue'
 import TabStatus from './TabStatus.vue'
 import WorkspaceNameDialog from './WorkspaceNameDialog.vue'
 
@@ -58,16 +63,19 @@ watch(
   () => (focused.value = undefined)
 )
 
+const ids = () => rows.value.map(({ id }) => id)
+const { reveal, onWheel } = useTabRow({ row: () => bar.value, front: () => view.frontTab?.id, ids })
+const drag = useTabDrag({ ids, elements: () => [...(bar.value?.children ?? [])] as HTMLElement[], move: view.moveTab })
+
 async function focusTab(id: number | undefined): Promise<void> {
   focused.value = id
   await nextTick()
-  const element = bar.value?.querySelector<HTMLElement>(`[data-tab="${id ?? stop.value}"]`)
-  element?.focus()
-  element?.scrollIntoView?.({ block: 'nearest', inline: 'nearest' })
+  bar.value?.querySelector<HTMLElement>(`[data-tab="${id ?? stop.value}"]`)?.focus()
+  reveal(id ?? stop.value)
 }
 
 /** Zeigt den Tab; mit der Tastatur bleibt der Fokus in der Leiste, Tab führt weiter in den Inhalt. */
-async function show(row: Row, keepFocus = false): Promise<void> {
+async function show(row: Pick<Row, 'id'>, keepFocus = false): Promise<void> {
   await view.showTab(row.id)
   if (keepFocus) await focusTab(row.id)
 }
@@ -153,24 +161,36 @@ function openMenuBelow(row: Row, element: HTMLElement): void {
 
 <template>
   <div class="tab-bar">
-    <div ref="bar" class="tab-row" role="tablist" :aria-label="t.tabs.bar">
+    <div
+      ref="bar"
+      class="tab-row"
+      role="tablist"
+      :aria-label="t.tabs.bar"
+      @wheel="onWheel"
+      @dragover="drag.over"
+      @dragleave="drag.leave"
+      @drop="drag.drop"
+    >
       <div
         v-for="(row, index) in rows"
         :key="row.id"
         role="tab"
         class="tab"
-        :class="{ active: row.front, loose: row.kind === 'loose' }"
+        :class="[{ active: row.front, loose: row.kind === 'loose' }, drag.lineAt(index)]"
         :data-tab="row.id"
         :aria-selected="row.front"
         :aria-label="row.label"
         :title="row.label"
         :tabindex="row.id === stop ? 0 : -1"
+        draggable="true"
         @click="show(row)"
         @auxclick="onAuxclick($event, row)"
         @mousedown.middle.prevent
         @dblclick="onDblclick(row)"
         @contextmenu.prevent="openMenuAt($event, row)"
         @keydown="onKeydown($event, row, index)"
+        @dragstart="drag.start(row.id, $event)"
+        @dragend="drag.end"
       >
         <AppIcon v-if="row.kind === 'workspace'" class="tab-icon" name="split" />
         <span class="tab-title truncate">{{ row.title }}</span>
@@ -197,6 +217,7 @@ function openMenuBelow(row: Row, element: HTMLElement): void {
     >
       <AppIcon name="plus" />
     </button>
+    <TabAllList :rows="rows" @show="(id, keyboard) => show({ id }, keyboard)" />
     <ContextMenu
       v-if="menu && menuRow"
       :key="menu.id"
@@ -272,6 +293,20 @@ function openMenuBelow(row: Row, element: HTMLElement): void {
   height: 2px;
   background: var(--line-accent);
   content: '';
+}
+
+/* Der Strich zeigt beim Ziehen, wohin der Tab fällt. */
+.tab.drop-before::after,
+.tab.drop-after::after {
+  position: absolute;
+  inset: 4px auto 4px 0;
+  width: 2px;
+  background: var(--accent);
+  content: '';
+}
+
+.tab.drop-after::after {
+  inset: 4px 0 4px auto;
 }
 
 .tab:focus-visible {
