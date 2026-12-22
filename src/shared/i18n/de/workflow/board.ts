@@ -38,6 +38,35 @@ export const board = {
     stone: 'Stein'
   },
   features: {
+    workPackage: {
+      show: 'Arbeitsstand öffnen',
+      open: 'Arbeitspaket',
+      new: 'Neues Arbeitspaket',
+      name: 'Name des Arbeitspakets',
+      create: 'Arbeitspaket erstellen',
+      add: 'Tickets hinzufügen',
+      back: 'Zurück zum Backlog',
+      clear: 'Auswahl leeren',
+      hint: 'Offene Tickets auswählen. Spätere Änderungen am Backlog erweitern das Paket nicht.',
+      withPr: 'Minimap legt Arbeitsstand, Worktree, Branch und einen unveröffentlichten PR an.',
+      showPr: 'PR öffnen',
+      createPr: 'Lokalen PR anlegen',
+      prFailure:
+        'Die Tickets sind verknüpft. Der PR wurde nicht gespeichert. Prüfe den Branch und gleiche abweichende Ticketfassungen in der Arbeitskopie ab.',
+      automatic: 'Minimap legt einen eigenen Worktree und einen Arbeitsstand an.',
+      empty: 'Keine weiteren offenen Tickets verfügbar.',
+      saving: 'Speichern …',
+      saved: 'Arbeitspaket gespeichert',
+      retry: 'Erneut versuchen',
+      failure: 'Speichern fehlgeschlagen. Prüfe das Git-Repository und die Arbeitsstände.',
+      incomplete: 'Der Worktree wurde nur teilweise angelegt. Prüfe ihn unter Arbeitsstände.',
+      selected: 'Ausgewählte Tickets',
+      capacity: 'Freie Verknüpfungen',
+      loose: 'Weitere Features',
+      target: 'Ziel',
+      assigned: 'Aktive Arbeitspakete',
+      loadFailed: 'Verknüpfungen konnten nicht geladen werden.'
+    },
     title: 'Feature Backlog',
     open: 'Feature Backlog',
     openHint: 'Features und Tickets dieses Ordners',
@@ -73,7 +102,6 @@ export const board = {
     /** Epics im Feature Backlog (workflow-board/49). */
     epics: {
       sectionTitle: 'Epics',
-      sectionNote: 'Thematisch zusammengehörige Features. Ein Klick öffnet das Epic mit allen seinen Features.',
       looseTitle: 'Weitere Features',
       /** Die Überschrift eines Abschnitts als Schalter. */
       toggle: (title: string, open: boolean) => `${title} ${open ? 'einklappen' : 'ausklappen'}`,
@@ -91,6 +119,8 @@ export const board = {
       needsYou: 'braucht dich:',
       running: 'läuft:',
       more: (count: number) => `+${count}`,
+      /** Der Schalter „Autopilot“ am Epic, wenn nur einige seiner Features ihn an haben: „2/5“ (workflow-board/62). */
+      autopilotShare: (on: number, of: number) => `${on}/${of}`,
       inEpic: 'in',
       searchAll: 'Features und Epics suchen',
       searchEpic: 'Features in diesem Epic suchen',
@@ -129,6 +159,21 @@ export const board = {
       epic: 'Epic …',
       removeFromEpic: 'Aus Epic entfernen',
       sunset: 'Das Feature ist eingestellt.'
+    },
+    /** Epics und Features ordnen (workflow-board/61): Kontextmenü, Ansage der Stelle, Grund, wenn nichts geschrieben wurde. */
+    priority: {
+      moveUp: 'Nach oben',
+      moveDown: 'Nach unten',
+      /** Ohne `.minimap/workflow.json`: Die Reihenfolge gilt nur auf diesem Rechner (Q93). */
+      local: 'lokal gespeichert',
+      position: (title: string, at: number, of: number) => `${title}: Position ${at} von ${of}`,
+      refused: {
+        'not-ready': 'Reihenfolge nicht gespeichert: Die Konfiguration wird noch gelesen.',
+        unlisted: 'Reihenfolge nicht gespeichert: Das Epic steht nicht in workflow.json.',
+        changed: 'Reihenfolge nicht gespeichert: Die Konfiguration wurde inzwischen geändert.',
+        invalid: 'Reihenfolge nicht gespeichert: Die Konfiguration ist ungültig.',
+        failed: 'Reihenfolge nicht gespeichert: Schreiben gescheitert.'
+      }
     }
   },
   counts: {
@@ -142,11 +187,31 @@ export const board = {
     label: 'Tickets je Zustand'
   },
   board: {
+    assignmentFailed: 'Ursprünglicher Auftrag nicht gesichert',
     newTicket: 'Neues Ticket',
     newBug: 'Neuer Bug',
+    reviewDecision: {
+      current: 'aktuell',
+      stale: 'veraltet',
+      missing: 'ohne Beleg',
+      unknown: 'unbekannt',
+      verified: 'Nachgewiesen',
+      reported: 'Gemeldet',
+      attention: 'Klärungsbedarf',
+      empty: 'Keine Abnahmekriterien'
+    },
     search: 'Tickets suchen',
     openOnly: 'Nur offene',
     layout: 'Ansicht',
+    reviewNoteStatus: {
+      draft: 'Entwurf',
+      open: 'Offen',
+      handedOff: 'Übergeben',
+      inProgress: 'In Bearbeitung',
+      ready: 'Bereit zur Prüfung',
+      done: 'Erledigt',
+      stale: 'veraltet'
+    },
     layoutBoard: 'Board',
     layoutList: 'Liste',
     listLabel: 'Tickets als Liste',

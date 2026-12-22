@@ -9,9 +9,16 @@ import { confirmsInTerminal, type Failure } from '../../../shared/failure'
 import { m } from '../composables/use-i18n'
 import { readableFailure } from '../errors/readable-error'
 import * as steps from '../sessions/start-steps'
-import { terminalRequest, type LaunchRequest, type DialogPreset, type SessionLink } from '../sessions/dialog-preset'
+import {
+  templatePreset,
+  terminalRequest,
+  type LaunchRequest,
+  type DialogPreset,
+  type SessionLink
+} from '../sessions/dialog-preset'
 import { failedStart, progressUpdate } from './new-session-outcome'
 import { createStartFollowUps } from './new-session-follow-ups'
+import { useWorkflowStateStore } from './workflow-state'
 import { useDialogsStore } from './dialogs'
 import { useDrawerStore } from './drawer'
 import { useNoticesStore } from './notices'
@@ -26,6 +33,7 @@ import { sameContent, type Pane } from '../frame/layout'
 import { useViewStore, type DropTarget } from './view'
 import { followCommands } from '../menus/window-commands'
 import type { SessionId } from '../../../shared/brands'
+import { usePersonalTargetStore } from './personal-target'
 import { retryRequest } from '../sessions/new-session-form'
 
 type StartDestination = Pick<NewSessionState, 'onStarted'>
@@ -88,6 +96,14 @@ export const useNewSessionStore = defineStore('newSession', () => {
   function onQuickStart(route: () => boolean): void {
     quickStartInWorktree = route
   }
+  /**
+   * Der native Schnellstart (M15, Ticket 58, D47): `true`, wenn er bei nativem Standard einen Chat
+   * rechts geöffnet hat; sonst bleibt es beim Dialog.
+   */
+  let nativeQuickStart: (() => Promise<boolean>) | undefined
+  function onNativeQuickStart(start: () => Promise<boolean>): void {
+    nativeQuickStart = start
+  }
 
   /**
    * Der Start im Vollbild. Eine offene Anordnung kommt hinter das Raster
@@ -113,11 +129,15 @@ export const useNewSessionStore = defineStore('newSession', () => {
     return request || ticket ? startBackground(request, ticket) : quickStart(false)
   }
 
+  async function startNativeOrAsk(fromMenu: boolean) {
+    if (!startup.sessionBlock && nativeQuickStart && (await nativeQuickStart())) return
+    const shown = fromMenu ? view.worktree : undefined
+    return openDialog(shown && { name: '', prompt: '', worktree: shown.path ?? NO_WORKTREE })
+  }
   async function quickStart(fromMenu: boolean) {
     if (fromMenu || !providerSettings.current) await providerSettings.refreshBackground()
     if (!providerSettings.backgroundDefault || settings.values.preferredSessionKind === 'native') {
-      const shown = fromMenu ? view.worktree : undefined
-      return openDialog(shown && { name: '', prompt: '', worktree: shown.path ?? NO_WORKTREE })
+      return startNativeOrAsk(fromMenu)
     }
     if (fromMenu && quickStartInWorktree?.()) return
     await startBackground()
@@ -198,16 +218,33 @@ export const useNewSessionStore = defineStore('newSession', () => {
 
   /** Eine gestartete Session behält Aufbau und Ticket, auch wenn ihr Ziel inzwischen belegt ist. */
   async function launch(state: NewSessionState, terminal?: StartScreen, target?: BackgroundTarget): Promise<void> {
-    const result = await api.newSession
-      .start(startInput(state, terminal))
-      .catch((error: unknown) => ({ ok: false as const, failure: readableFailure(error) }))
+    const result = await launchRequest(state, terminal, target)
     const current = terminals.newSession?.requestId === state.requestId ? terminals.newSession : state
     if (!result.ok) {
       if (target) return backgroundFailed(current, result, target)
       return fullscreenFailed(current, result, terminal)
     }
-    const { sessionId } = result
-    void providerSettings.remember(state.request?.providerId === 'gemini' ? targets.gemini : targets.background)
+    completeStart(current, result.sessionId, target)
+  }
+
+  async function launchRequest(
+    state: NewSessionState,
+    terminal?: StartScreen,
+    target?: BackgroundTarget
+  ): Promise<StartSessionResult> {
+    if (state.ticket && 'path' in state.ticket) {
+      if (!(await useWorkflowStateStore().beginAssignment(state.ticket.path)))
+        return { ok: false, failure: { kind: 'invalid-input', message: m().workflow.board.assignmentFailed } }
+      if (!target && (terminals.newSession?.requestId !== state.requestId || terminals.newSession.build.cancelling))
+        return { ok: false, failure: { kind: 'worktree-cancelled', message: m().start.steps.cancelled.worktree } }
+    }
+    return usePersonalTargetStore().startTerminal(
+      startInput(state, terminal),
+      () => !!target || terminals.newSession?.requestId === state.requestId
+    )
+  }
+  function completeStart(current: NewSessionState, sessionId: SessionId, target?: BackgroundTarget) {
+    void providerSettings.remember(current.request?.providerId === 'gemini' ? targets.gemini : targets.background)
     // Ein schon angehängtes Terminal setzt seine Schritte fort.
     terminals.builds.set(
       sessionId,
@@ -454,16 +491,20 @@ export const useNewSessionStore = defineStore('newSession', () => {
       'new-session': () => void quickStart(true),
       'new-session-dialog': () => openDialog()
     }),
+    // Eine Erweiterung startet eine Session über den Ablauf „Neue Session“ (API v1, erweiterungen/09): nur der Dialog.
+    api.extensionApi.onStartAsked(({ template }) =>
+      openDialog({ name: template.name, prompt: template.prompt, ...templatePreset(template) })
+    ),
     api.sessions.onProgress((progress) => {
       const next = progressUpdate(terminals.newSession, progress, performance.now())
       if (next) terminals.newSession = next
     }),
     // Jedes Ende ohne Schlüssel; hier zählt nur das des Start-Terminals.
     api.terminal.onExit(({ kind, connection, exit }) => {
-      const id = startConnection?.connection === connection ? startConnection?.requestId : undefined
+      if (kind !== 'start' || !startConnection || startConnection.connection !== connection) return
       const current = terminals.newSession
-      if (kind !== 'start' || id === undefined || !current?.inTerminal || current.requestId !== id) return
-      if (exit.kind === 'host-lost' && exit.restartBlocked) blockedRequest = id
+      if (!current?.inTerminal || current.requestId !== startConnection.requestId) return
+      if (exit.kind === 'host-lost' && exit.restartBlocked) blockedRequest = current.requestId
     })
   ])
 
@@ -485,6 +526,7 @@ export const useNewSessionStore = defineStore('newSession', () => {
     onTicketSessionStarted,
     onSessionLaunched,
     onQuickStart,
+    onNativeQuickStart,
     openDialog,
     startHandoff,
     showAgent,

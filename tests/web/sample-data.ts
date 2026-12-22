@@ -1,8 +1,9 @@
 import { sampleProviders } from './sample-providers'
-import { sampleMonitor } from './sample-monitor'
+import { samplePlugins } from './plugin-samples'
 import { reviewVersion } from '../../src/renderer/src/preview/review-anchor'
 import { toLf } from '../../src/shared/text-shape'
 import { sampleHandoff } from './sample-handoff'
+import { sampleCosts } from './sample-costs'
 /**
  * Feste Beispieldaten für `npm run dev:web` (testing/16): ein Transport ohne
  * Hauptprozess, der die Oberfläche in einem Browser zeigt. Er beantwortet nur,
@@ -11,8 +12,6 @@ import { sampleHandoff } from './sample-handoff'
  * mit einigen Tickets. Bewusst nicht: Terminals mit Ausgabe, Wächter, Schreiben
  * von Tickets, mehrere Fenster. Alles andere bekommt `undefined`.
  */
-import { initialMemory } from '../../src/shared/agent-inbox/view-memory'
-import { defaultDeliverySettings } from '../../src/shared/agent-inbox/delivery'
 import chart from '../../fixtures/markdown/chart.svg?raw'
 import formulas from '../../fixtures/markdown/formulas.md?raw'
 import { sampleReviews } from './sample-reviews'
@@ -32,6 +31,7 @@ import type { ExplorerEntry, ExplorerListing, PreviewUpdate } from '../../src/sh
 import { messagesFor } from '../../src/shared/i18n'
 import type { Session } from '../../src/shared/session'
 import { sampleFolder, sampleSettings } from './sample-settings'
+import { sampleProjectStatus } from './sample-mcp-project'
 import type { SetupStatus } from '../../src/shared/setup/model'
 import { defaultConfig } from '../../src/shared/workflow/config'
 import type { Feature, Ticket, WorkflowConfigState, WorkflowSnapshot } from '../../src/shared/workflow/model'
@@ -204,7 +204,8 @@ const feature: Feature = {
   sunsetReason: '',
   epic: '',
   sessions: [],
-  specHash: 'spec'
+  specHash: 'spec',
+  autopilot: false
 }
 
 const exportFeature: Feature = {
@@ -284,8 +285,11 @@ function sampleMarkdown(mib: number): string {
 /** `host`: das System, für das die Oberfläche zeichnet; die Clickdummy-Werkbank wählt es (user-interface/17). */
 export function createSampleTransport(view: WebView, language: 'de' | 'en' = 'de', host: HostInfo = { id: 'linux' }) {
   const fake = createFakeTransport({ host, language })
+  // Der Kern abonniert jeden Namen des Katalogs (architecture/123).
+  fake.answer(contract.events.subscribe, () => ({ refused: [] }))
   sampleProviders(fake, environment.path)
-  sampleMonitor(fake)
+  // Die Beispieldaten der Kern-Erweiterungen, je eine Datei unter `plugins/` (erweiterungen/05).
+  samplePlugins(fake)
   const { answer, emit } = fake
   const {
     app,
@@ -326,21 +330,24 @@ export function createSampleTransport(view: WebView, language: 'de' | 'en' = 'de
   answer(clipboard.writeText, same({ ok: true }))
   answer(app.environment, same(view === 'start' ? null : environment))
   answer(app.trayAvailable, same(true))
+  // Ohne Hauptprozess hat keine Erweiterung laufende Arbeit: Abschalten geht ohne Rückfrage (erweiterungen/08).
+  answer(app.mayDisablePlugin, same(true))
+  answer(app.pluginFailures, same([]))
+  // Die Gruppe „Erweiterungen“ der Einstellungen: keine Nutzer-Erweiterungen, kein abgesicherter Start.
+  answer(contract.userExtensions.list, same([]))
+  answer(contract.userExtensions.mode, same({ safeMode: false, announce: false }))
   answer(app.language, same(language))
   answer(settings.all, sampleSettings)
-  answer(contract.inbox.viewMemory, initialMemory)
-  answer(contract.inbox.deferrals, () => ({ revision: 0, entries: {} }))
-  answer(contract.inbox.list, () => ({ revision: 1, baseline: 1, threads: [], profiles: [], diagnostics: [] }))
-  answer(contract.inbox.deliveries, () => ({
-    revision: 1,
-    deliveries: [],
-    settings: defaultDeliverySettings,
-    pausedThreads: [],
-    authStatus: 'unknown',
-    journalAvailable: false
-  }))
   answer(environments.recent, same(recent))
   answer(contract.native.overview, () => ({ revision: 0, sessions: [] }))
+  // Der MCP-Endpunkt ab Werk aus, ohne Clients (mcp-server/07); der Clickdummy mcp-server/einstellungen ersetzt das.
+  const idle = { mounted: false, tools: [], callCount: 0, calls: [] }
+  answer(contract.mcpEndpoint.state, same({ state: 'off' }))
+  answer(contract.mcpEndpoint.monitor, same({ clients: [], servers: { extensions: idle, inbox: idle } }))
+  answer(contract.mcpEndpoint.token, same({ token: `mm_${'S'.repeat(43)}` }))
+  answer(contract.mcpEndpoint.startupHint, same(null))
+  // Die Einrichtung im Projekt (mcp-server/08): `.mcp.json` fehlt, Einrichten legt sie an (Diff ohne Hauptprozess).
+  answer(contract.mcpProject.status, same(sampleProjectStatus()))
   answer(sessionRoutes.list, () => ({ revision: ++revision, sessions: view === 'start' ? [] : sessions }))
   answer(
     sessionRoutes.overviews,
@@ -355,6 +362,7 @@ export function createSampleTransport(view: WebView, language: 'de' | 'en' = 'de
   answer(terminal.showElsewhere, same(false))
   answer(setup.status, same(status))
   answer(workflow.config, same(configState))
+  sampleCosts(fake, { board: snapshot, sessions, config })
   answer(workflow.pendingLinks, same([]))
   answer(workflow.templates, same({ repo: [], local: [], invalid: [] }))
   answer(workflow.checkRoot, same(null))

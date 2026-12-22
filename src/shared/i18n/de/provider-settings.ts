@@ -7,6 +7,8 @@ export const providerSettings = {
     account: 'CLI-Konto',
     chat: 'Letzte Chatmeldung',
     antigravity: 'Antigravity',
+    // Ollama läuft auf dem Rechner (G21): kein Konto, kein Kontingent, kein Preis.
+    local: 'lokal',
     failed: 'Kontingente nicht verfügbar',
     weekly: 'Wöchentlich',
     hours: (n: number) => `${n} Stunden`,
@@ -40,13 +42,10 @@ export const providerSettings = {
   blocked: 'Dieses Ziel ist nicht verfügbar. Prüfe die Anbietereinstellungen oder wähle ein anderes Ziel.',
   directFailed: 'Das Terminal konnte nicht gestartet werden. Dein Entwurf bleibt erhalten.',
   linkUnsupported: 'Dieses Terminal kann noch nicht mit einem Ticket, Feature oder Worktree verknüpft werden.',
-  defaults: 'Vorgaben',
   defaultProvider: 'Standard-Anbieter',
   defaultProviderHint:
     'Wird im Dialog „Neue Session“ vorausgewählt, sofern keine Vorlage einen anderen Anbieter vorgibt.',
   cliOverview: 'CLI-Status',
-  global: 'Für alle Ordner',
-  folder: 'Für diesen Ordner',
   inherit: 'Globale Vorgabe',
   remember: 'Letzte Auswahl pro Ordner merken',
   installations: 'Installationen',
@@ -88,21 +87,63 @@ export const providerSettings = {
   claudeShort: 'Claude',
   gemini: 'Gemini',
   codex: 'Codex',
+  ollama: 'Ollama',
+  // Die Zustände der Probe ohne Modellanfrage, je `OllamaAvailability['state']` (ollama-integration/04).
+  ollamaModelsUnreadable: 'Modelle nicht lesbar',
+  ollamaStates: {
+    ready: 'Bereit',
+    'not-running': 'Läuft nicht',
+    'not-installed': 'Nicht installiert'
+  },
+  // Der Eintrag „Ollama“ unter Anbieter (ollama-integration/09, G23).
+  ollamaSettings: {
+    state: 'Zustand',
+    port: 'Port',
+    model: 'Standardmodell',
+    none: 'Keine Vorgabe',
+    contexts: 'Kontext je Modell',
+    context: (model: string) => `Kontext für ${model}`,
+    tools: 'Werkzeuge',
+    chatOnly: 'Nur Chat',
+    recheck: 'Erneut prüfen',
+    // Eigene MCP-Server der Schleife (ollama-integration/11, G12).
+    servers: 'MCP-Server',
+    server: 'MCP-Server',
+    addServer: 'Server hinzufügen',
+    edit: 'Bearbeiten',
+    remove: 'Entfernen',
+    save: 'Speichern',
+    cancel: 'Abbrechen',
+    name: 'Name',
+    scope: 'Geltung',
+    transport: 'Verbindung',
+    stdio: 'Programm (stdio)',
+    http: 'HTTP',
+    command: 'Befehl',
+    args: 'Argumente je Zeile',
+    env: 'Variablen je Zeile (NAME=Wert)',
+    url: 'URL',
+    failures: {
+      invalid: {
+        name: 'Name ungültig',
+        command: 'Befehl ungültig',
+        args: 'Argumente ungültig',
+        env: 'Variable ungültig',
+        url: 'Adresse ungültig'
+      },
+      duplicate: 'Name schon vergeben'
+    }
+  },
   active: 'Aktiv',
   inactive: 'Deaktiviert',
-  pathNote: 'Eine geprüfte Dateiwahl gilt sofort für neue Terminals.',
   terminal: 'Terminal',
   diagnostics: 'Lokale Diagnose',
   inspect: 'Lokal prüfen',
   preview: 'Bericht ansehen',
   hidePreview: 'Bericht ausblenden',
-  privateNote:
-    'Die letzten zwei Prüfungen sind nur hier sichtbar. Nichts wird verschickt. Prüfe den Inhalt vor dem Kopieren.',
   claudeChat: 'Claude Code · Chat',
   qualified: 'Protokoll unterstützt Einzelfreigaben',
   compatible: 'Nur lesen. Einzelfreigaben wurden für diese Installation nicht bestätigt.',
-  localNote:
-    'Prüft die lokalen CLI-Versionen und Protokolle ohne Modellaufruf. Konto und Ordnerregeln können die verfügbaren Rechte weiter einschränken.',
   capabilities: 'Chat-Protokoll und Fähigkeiten',
   signInAgain: 'Melde dich für den Chat an und prüfe die Verbindung erneut.',
   expired: 'Die Anmeldung ist abgelaufen. Melde dich erneut an.',

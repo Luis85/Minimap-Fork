@@ -1,28 +1,78 @@
+import { jsonProfile } from '@src/main/adapters/app-data/profile'
+import { memoryAppData } from '@tests/fakes/app-data'
 import { onTestFinished } from 'vitest'
 import { routeAll, type RouteDependencies } from '@src/main/ipc/routes/all'
-import { createWindowScopes } from '@src/main/page/window-scope'
-import type { Page } from '@src/main/ports/page'
+import { createConnectionScopes } from '@src/main/page/connection-scope'
+import type { WindowConnection as Page } from '@src/main/ports/connection'
 import { routeHarness } from '@tests/support/route-harness'
 
 /** Ungenutzte Abhängigkeiten sind Platzhalter, die Routen greifen erst beim Aufruf darauf zu. */
 export function allRoutes(parts: Record<string, unknown> = {}) {
   return routeHarness<Page>((router) => {
+    const appData = memoryAppData().appData
+    const profile = jsonProfile(appData, { error: () => {} }, 'posix')
     const routes = routeAll(router, {
       platform: { id: 'linux' },
       cli: {},
+      reviewProfile: profile.reviews,
+      extensionProfile: profile.extensions,
+      costProfile: profile.costs,
+      inboxProfile: profile.inbox,
+      studioProfile: profile.studio,
+      editor: profile.editor,
+      research: profile.research,
+      workflows: profile.workflows,
+      automations: profile.automations,
+      sessionChoices: profile.sessionChoices,
+      boardConfig: profile.boardConfig,
+      recentItems: profile.recents.items,
       data: {},
       sessionIdOf: () => undefined,
       pty: {},
       preview: { studio: {} },
+      // Die Gäste des Kerns (erweiterungen/30); das Studio meldet sich erst beim Start an (36). Die Assistenten des
+      // Studios (erweiterungen/31) starten es mit, darum melden Gäste und Ollama-Werkzeug sich an und ab.
+      guests: {
+        studio: { onHostEvent: () => ({ dispose() {} }) },
+        register: () => ({ dispose() {} }),
+        isChat: () => false
+      },
+      localTools: { offerStudio: () => ({ dispose() {} }) },
+      // Die Inbox baut ihre Dienste beim Start (erweiterungen/08): ihr Journal antwortet nicht. Das Studio legt seine
+      // Aufnahmen erst bei Gebrauch ab.
+      ports: { inboxJournal: () => async () => ({ reason: 'unavailable' }), captureStore: () => ({}) },
+      agentProvider: {},
+      policy: {},
+      log: { error: () => {}, warn: () => {}, info: () => {} },
       sessions: {},
-      nativeSessions: { mailProviders: [], overview: { onChanged: () => ({ dispose() {} }) } },
+      // Mithören an nativen Sessions meldet sich beim Zusammenbau an (Ticket 62).
+      nativeSessions: {
+        mailProviders: [],
+        overview: { onChanged: () => ({ dispose() {} }) },
+        observe: () => ({ dispose() {} })
+      },
       windows: {},
+      // Git (`git.*`, architecture/131) und die Erweiterung Worktrees (architecture/127) hören beim Start auf die Listen der Wächter.
+      worktrees: { onViewsChanged: () => ({ dispose() {} }) },
+      // Das Innenleben der Erweiterung Git aus ihrer Zusammenbau-Datei (architecture/134), dieselben Platzhalter.
+      gitInternals: { worktrees: { onViewsChanged: () => ({ dispose() {} }) } },
       files: {},
-      scopes: createWindowScopes(() => {}),
+      scopes: createConnectionScopes(() => {}),
       system: {},
       appFiles: { file: (name: string) => `/profil/${name}` },
       claudeReady: {},
       opener: {},
+      // Melden sich beim Zusammenbau an (Tickets 62, 58): Meldung neuer Fakten und erledigter Versände.
+      workContexts: { onFacts: () => ({ dispose() {} }), onSettled: () => ({ dispose() {} }) },
+      // Der Schalter der Liste (erweiterungen/07): keine Erweiterung aus, auch die standardmäßig aus (erweiterungen/32).
+      settings: {
+        get: (key: string) => (key === 'pluginSwitches' ? { 'extension-development': 'on' } : []),
+        onSet: () => () => {}
+      },
+      // `events_since` schließt sich beim Zusammenbau an (architecture/126); Grants hat die Erweiterungs-Entwicklung.
+      extensionToolAnswers: { connectEvents: () => {} },
+      quitting: () => false,
+      sessionTools: { all: () => [] },
       ...parts
     } as unknown as RouteDependencies)
     onTestFinished(() => routes.dispose())

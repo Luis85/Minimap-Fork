@@ -12,9 +12,11 @@ import type {
   CatchUp
 } from '../../../shared/contract/workflow-runs'
 import type { EffectPlan } from '../../../shared/workflows/effects'
+import type { RepeatInput, BackgroundStatus } from '../../../shared/workflow/repeat-check'
 
 export const useWorkflowRunsStore = defineStore('workflow-runs', () => {
   const items = shallowRef<MonitoredRun[]>([])
+  const background = shallowRef<BackgroundStatus[]>([])
   const busy = ref(false)
   const problem = ref<RunReason>()
   const plan = shallowRef<EffectPlan>()
@@ -49,17 +51,22 @@ export const useWorkflowRunsStore = defineStore('workflow-runs', () => {
     try {
       const result = await api.workflowRuns.list()
       if (generation !== ticket) return
+      background.value = 'items' in result ? (result.background ?? []) : []
       if ('reason' in result) {
         items.value = []
         problem.value = result.reason
       } else items.value = result.items
     } catch {
-      if (generation === ticket) problem.value = 'unavailable'
+      if (generation === ticket) {
+        items.value = []
+        problem.value = 'unavailable'
+      }
     }
   }
   const follow = followOnce(() => {
-    const unsubscribe = api.workflowRuns.onChanged((id) => {
-      if (!id) void loadTriggers()
+    // Der Teil der Ansicht, dessen Revision kam (architecture/135).
+    const unsubscribe = api.workflowRuns.onChanged(({ part }) => {
+      if (part === 'triggers') void loadTriggers()
       else void refresh()
     })
     void refresh()
@@ -130,6 +137,16 @@ export const useWorkflowRunsStore = defineStore('workflow-runs', () => {
     return !!response && 'ok' in response
   }
   return {
+    background,
+    async repeat(input: RepeatInput) {
+      try {
+        const answer = await api.workflowRuns.repeat(input)
+        if ('runId' in answer) await refresh()
+        return answer
+      } catch {
+        return { reason: 'unavailable' as const }
+      }
+    },
     automation,
     loadTriggers,
     configure,

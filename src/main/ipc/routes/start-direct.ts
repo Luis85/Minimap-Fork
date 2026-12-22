@@ -1,10 +1,12 @@
+import { gitFolder } from '../../../shared/git/worktrees'
+import { sameFolder } from '../../../shared/path-containment'
 import type { Disposable } from '../../ports/disposable'
 import type { CheckoutWriter, NativeFolders } from '../../ports/native-folders'
 import { randomUUID } from 'node:crypto'
 import type * as v from 'valibot'
 import { ROOT_ENTRY, sessionIdFrom, type AbsolutePath } from '../../../shared/brands'
 import type { shell } from '../../../shared/contract/shell'
-import type { Page } from '../../ports/page'
+import type { WindowConnection } from '../../ports/connection'
 import type { ProviderPolicy, ProviderRegistry, SessionOwnership } from '../../providers'
 import type { ShellDependencies } from './shell'
 
@@ -37,6 +39,11 @@ interface Transfer {
 
 function destination(parts: ShellDependencies, root: AbsolutePath, input: Input, handoff?: Transfer) {
   return async () => {
+    if (input.worktree) {
+      if (input.folder || handoff) return undefined
+      const known = parts.worktrees.rootsOf(root).find((path) => sameFolder(path, input.worktree!, parts.pathPlatform))
+      return known ? gitFolder(known) : undefined
+    }
     if (!handoff || handoff.cwd === root) return target(parts.files, root, input.folder)
     return parts.worktrees.rootsOf(root).includes(handoff.cwd) ? handoff.cwd : undefined
   }
@@ -47,7 +54,7 @@ async function reserveDirect(
   direct: DirectParts,
   root: AbsolutePath,
   cwd: AbsolutePath,
-  page: Page,
+  page: WindowConnection,
   owner: CheckoutWriter,
   handoff?: Transfer
 ) {
@@ -60,12 +67,12 @@ async function reserveDirect(
 /** Nur die lokale PTY bekommt eine ID. Ein späteres Öffnen bindet ausschließlich diese PTY wieder an. */
 export async function startDirect(
   parts: ShellDependencies,
-  page: Page,
+  page: WindowConnection,
   input: Input,
   handoff?: Transfer
 ): Promise<Output> {
   const { direct, registry, scopeOf } = parts
-  const root = !page.isDestroyed() && registry.environmentOf(page)?.path
+  const root = !page.isClosed() && registry.environmentOf(page)?.path
   if (!root) return { reason: 'no-environment' }
   const scope = scopeOf(page)
   const terminal = direct?.providers.resolve(input.instanceId)?.terminal
@@ -76,7 +83,7 @@ export async function startDirect(
   const allowed = () =>
     (!handoff || handoff.permitted()) &&
     scope.alive &&
-    !page.isDestroyed() &&
+    !page.isClosed() &&
     registry.environmentOf(page)?.path === root &&
     direct.providers.resolve(input.instanceId)?.terminal === terminal &&
     direct.policy.allows(root, { instanceId: input.instanceId, kind: 'terminal' }, cwd)

@@ -7,9 +7,10 @@ import { useEnvironmentFollowers } from '../../composables/use-environment-follo
 import { useEnvironmentLifecycle } from '../../composables/use-environment-lifecycle'
 import { useGoCommands } from '../../composables/use-go-commands'
 import { useRibbonAreas } from '../../composables/use-ribbon-areas'
-import { useSidebarActions } from '../../composables/use-sidebar-actions'
+import { pluginWindowCommands, providePluginSlots } from '../../plugins'
 import { useSidebarDrawer } from '../../composables/use-sidebar-drawer'
 import { useTerminalSlots } from '../../composables/use-terminal-slots'
+import { useUserExtensionCommands } from '../../composables/use-user-extension-commands'
 import { useWorkspaceSidebarDrop } from '../../composables/use-workspace-sidebar-drop'
 import { workspaceFocus } from '../../frame/workspace-focus'
 import { useMainArea } from '../../composables/use-main-area'
@@ -22,7 +23,6 @@ import { useGitBarStore } from '../../stores/git-bar'
 import { useSessionsStore } from '../../stores/sessions'
 import { useTerminalsStore } from '../../stores/terminals'
 import { useViewStore } from '../../stores/view'
-import { useWorkspaceLibraryStore } from '../../stores/workspace-library'
 import { useWorkspaceSwitcherStore } from '../../stores/workspace-switcher'
 import EnvironmentDialogs from '../dialogs/EnvironmentDialogs.vue'
 import AppRibbon from './AppRibbon.vue'
@@ -32,9 +32,9 @@ import EnvironmentTerminals from './EnvironmentTerminals.vue'
 import LayoutArea from './LayoutArea.vue'
 import MainPages from './MainPages.vue'
 import OperationStack from './OperationStack.vue'
+import EnvironmentRightSidebar from './EnvironmentRightSidebar.vue'
 import RightSidebarContent from './RightSidebarContent.vue'
 import RightSidebarDrop from './RightSidebarDrop.vue'
-import SidebarResizer from './SidebarResizer.vue'
 import SessionOverview from '../sessions/SessionOverview.vue'
 import SidePanel from './SidePanel.vue'
 import StartingSessionPane from './StartingSessionPane.vue'
@@ -52,7 +52,6 @@ const drag = useDragStore()
 const drawer = useDrawerStore()
 const mainView = useViewStore()
 const workspaceSwitcher = useWorkspaceSwitcherStore()
-const workspace = useWorkspaceLibraryStore()
 const t = useMessages()
 const content = ref<HTMLElement>()
 const overview = useTemplateRef('overview')
@@ -71,7 +70,7 @@ const { newSessionOpen, fullscreen, overviewHidden, showLayout, activeContextSes
   dialogs
 )
 
-const { focusWorkspace, focusActiveWorkspace, openArrangement, backToGrid } = workspaceFocus({
+const { focusWorkspace, focusActiveWorkspace, backToGrid } = workspaceFocus({
   paneElement: (inside) => (content.value ? activePaneElement(mainView.activePane, inside, content.value) : undefined),
   fullscreen: () => fullscreen.value,
   overviewHidden: () => overviewHidden.value,
@@ -80,7 +79,6 @@ const { focusWorkspace, focusActiveWorkspace, openArrangement, backToGrid } = wo
   restoreOverview: () => overview.value?.restoreFocus(),
   navigate: (type) => mainView.navigate({ type }),
   closeDrawers: () => sidebarDrawer.closeDrawers(),
-  openActive: () => workspace.openActive(),
   rendered: () => nextTick()
 })
 
@@ -102,10 +100,14 @@ const {
 } = useWorkspaceSidebarDrop()
 
 const { project, background } = useEnvironmentLifecycle(() => props.environment.path)
+// Stores, Suche und Einstellungen bekommen die Beiträge der Erweiterungen (erweiterungen/05).
+providePluginSlots()
+// Kürzel und Menü-Einträge der Nutzer-Erweiterungen (erweiterungen/28), mit „Gehe zu“ ihrer Bereiche (29).
+useUserExtensionCommands(areas.show)
 useEnvironmentFollowers({
   'sidebar-toggle': () => void sidebarDrawer.toggleSidebar(),
   'git-bar-toggle': () => useGitBarStore().toggle(),
-  'system-monitor': useSidebarActions().systemMonitor,
+  ...pluginWindowCommands(),
   ...useGoCommands({
     backToGrid,
     showArea: areas.show,
@@ -160,7 +162,6 @@ useEnvironmentFollowers({
           ref="overview"
           :hidden="overviewHidden"
           :environment-path="environment.path"
-          @open-layout="openArrangement"
           @slot="(id, slot) => setSlot(tileSlots, id, slot)"
           @shell-slot="(id, slot) => setSlot(shellSlots, id, slot)"
         />
@@ -195,14 +196,7 @@ useEnvironmentFollowers({
       :aria-label="t.sidebar.rightLabel"
       :inert="drag.pickerBlocks"
     >
-      <RightSidebarContent ref="rightSidebar" :sessions="sessions" />
-      <SidebarResizer
-        v-if="drawer.rightExpanded"
-        right
-        :label="t.sidebar.resizer.rightLabel"
-        :title="t.sidebar.resizer.title"
-        :value-text="t.sidebar.resizer.value"
-      />
+      <EnvironmentRightSidebar><RightSidebarContent ref="rightSidebar" :sessions="sessions" /></EnvironmentRightSidebar>
     </aside>
     <RightSidebarDrop />
     <EnvironmentStatusBar :path="environment.path" :inert="statusBarInert" />

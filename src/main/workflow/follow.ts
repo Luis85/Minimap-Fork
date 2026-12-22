@@ -11,11 +11,11 @@ import type { WorkflowConfigState } from '../../shared/workflow/model'
 import type { pendingLinks } from '../../shared/workflow/pending-links'
 import { LOCAL_TEMPLATES_FOLDER, type TemplateFileOrigin } from '../../shared/workflow/templates'
 import { publish } from '../page/publish'
-import type { AppData } from '../ports/app-data'
+import type { BoardConfig } from '../ports/board-config'
 import type { Disposable } from '../ports/disposable'
 import type { EnvironmentFiles } from '../ports/environment-files'
 import type { Logger } from '../ports/logger'
-import type { Page } from '../ports/page'
+import type { Connection } from '../ports/connection'
 import type { WindowRegistry } from '../ports/window-registry'
 import { disposeAll } from '../lifecycle'
 import type { Board } from './board'
@@ -27,7 +27,7 @@ interface FollowParts {
   files: EnvironmentFiles
   /** Das Board: Gedächtnis des Lesens, Warteschlange und Wächter der Fenster (architecture/94). */
   board: Board
-  appData: AppData
+  boardConfig: BoardConfig
   /** Wo die App ihre eigenen Dateien ablegt (`AppFiles.file`). */
   appFiles: { file(...parts: string[]): AbsolutePath }
   log: Logger
@@ -51,18 +51,23 @@ export const localTemplates = (parts: Pick<FollowParts, 'appFiles'>): LocalTempl
 
 /** Die Konfiguration der Umgebung und woher sie kommt: `.minimap/workflow.json` oder die lokale (workflow-board/41). */
 export const workflowState = (
-  parts: Pick<FollowParts, 'appData' | 'files'>,
+  parts: Pick<FollowParts, 'boardConfig' | 'files'>,
   environmentPath: AbsolutePath
-): Promise<WorkflowConfigState> => workflowConfigState(parts.appData, parts.files, environmentPath, processLanguage())
+): Promise<WorkflowConfigState> =>
+  workflowConfigState(parts.boardConfig, parts.files, environmentPath, processLanguage())
 
 /** Nur die Konfiguration der Umgebung, ohne ihre Herkunft. */
 export const workflowConfigOf = async (
-  parts: Pick<FollowParts, 'appData' | 'files'>,
+  parts: Pick<FollowParts, 'boardConfig' | 'files'>,
   environmentPath: AbsolutePath
 ): Promise<WorkflowConfigState['config']> => (await workflowState(parts, environmentPath)).config
 
 /** Liest die Vorlagen für ein Fenster und schickt sie ihm. */
-async function publishTemplatesTo(parts: FollowParts, contents: Page, environmentPath: AbsolutePath): Promise<void> {
+async function publishTemplatesTo(
+  parts: FollowParts,
+  contents: Connection,
+  environmentPath: AbsolutePath
+): Promise<void> {
   const lists = await readTemplateLists(parts.files, environmentPath, localTemplates(parts))
   publish(contents, workflow.templatesChanged, lists)
 }
@@ -83,11 +88,11 @@ export function publishTemplates(parts: PublishParts, origin: TemplateFileOrigin
 
 function publishConfigTo(
   parts: FollowParts,
-  contents: Page,
+  contents: Connection,
   environmentPath: AbsolutePath,
   state: WorkflowConfigState
 ): void {
-  if (contents.isDestroyed()) return
+  if (contents.isClosed()) return
   publish(contents, workflow.configChanged, state)
   parts.board.watch.showWorkflow(environmentPath, state.config.root, contents)
 }

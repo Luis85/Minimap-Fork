@@ -55,8 +55,8 @@ it('wiederholt Fake-Stufe und test:web, ohne beim ersten roten Durchgang aufzuh�
 
 it('baut vor den Durchgängen den Piloten der Clickdummy-Werkbank, den test:web über file:/// öffnet', () => {
   const steps = jobs.flakes.steps.map(({ name, run }) => name ?? run)
-  expect(steps.indexOf('npm run clickdummy:build -- hotkeys-anzeigen/uebersicht')).toBeGreaterThan(-1)
-  expect(steps.indexOf('npm run clickdummy:build -- hotkeys-anzeigen/uebersicht')).toBeLessThan(
+  expect(steps.indexOf('npm run clickdummy:build -- hotkeys-anzeigen/uebersicht --app')).toBeGreaterThan(-1)
+  expect(steps.indexOf('npm run clickdummy:build -- hotkeys-anzeigen/uebersicht --app')).toBeLessThan(
     steps.indexOf('Wiederhole Fake-Stufe und test:web')
   )
 })
@@ -68,4 +68,16 @@ it('wertet auch nach roten Durchgängen aus und lädt die Liste immer hoch', () 
   expect(named('Werte die Durchgänge aus')).toMatchObject({ if: 'always()' })
   expect(named('Werte die Durchgänge aus')?.run).toContain('node scripts/measure/flakes.mjs')
   expect(named('Lade die Flake-Liste hoch')).toMatchObject({ if: 'always()' })
+})
+
+it('fährt test:web nicht unter Linux, wo der Rauchtest nicht gilt (testarchitektur/23, testarchitektur/67)', () => {
+  const groups = Object.fromEntries(
+    jobs.flakes.strategy.matrix.include.map(({ platform, groups }) => [platform, groups])
+  )
+  expect(groups).toEqual({ linux: 'fake', windows: 'fake,web', macos: 'fake,web' })
+  const install = jobs.flakes.steps.find(({ run }) => run?.startsWith('npx playwright install'))
+  expect(install?.if).toBe("matrix.browsers != ''")
+  expect(jobs.flakes.steps.find(({ run }) => run?.startsWith('npm run clickdummy:build'))?.if).toContain('web')
+  expect(named('Wiederhole Fake-Stufe und test:web')?.run).toContain('[[ ",$GRUPPEN," == *,web,* ]] || continue')
+  expect(named('Werte die Durchgänge aus')?.run).toContain('--groups=${{ matrix.groups }}')
 })

@@ -36,7 +36,14 @@ export function capabilities(
       bypass: bypass ? 'confirmed' : 'unsupported',
       sandbox: 'confirmed',
       'file-approval': approval ? 'confirmed' : 'unconfirmed',
-      'command-approval': approval ? 'confirmed' : 'unconfirmed'
+      'command-approval': approval ? 'confirmed' : 'unconfirmed',
+      // Minimap bietet der CLI keine Werkzeuge für Arbeitsstände an (keine MCP-Server, Forschung 46): Textweg.
+      'work-context-tools': 'unsupported',
+      // compact_boundary wird erkannt (isoliert getestet), aber ohne autorisierten echten Nachweis;
+      // einen Auftrag mit korreliertem Abschluss bietet Minimap der CLI nicht an (Forschung 46, Ticket 71).
+      'compaction-observe': 'unconfirmed',
+      'compaction-request': 'unsupported',
+      'compaction-completion': 'unsupported'
     }
   }
 }
@@ -56,10 +63,10 @@ function writeTools({ profile, shell }: NativeStart['config']): { ask: string[];
   return { ask: [], allow: [] }
 }
 
-export function printArgs({ sessionId, config }: NativeStart, resume: boolean) {
-  const { ask, allow } = writeTools(config)
+export function printArgs({ sessionId, config }: NativeStart, resume: boolean, sealed = false) {
+  const { ask, allow } = sealed ? { ask: [], allow: [] } : writeTools(config)
   const deny = ['Bash', 'Edit', 'Write'].filter((name) => !ask.includes(name) && !allow.includes(name))
-  const mode = permissionMode(config.profile)
+  const mode = sealed ? 'default' : permissionMode(config.profile)
   return [
     ...isolated,
     // 2.1.347 lehnt bypassPermissions mit --restricted ab. Die Einstellungen halten --safe-mode und
@@ -73,7 +80,8 @@ export function printArgs({ sessionId, config }: NativeStart, resume: boolean) {
     'stream-json',
     '--include-partial-messages',
     '--tools',
-    [readTools, ...ask, ...allow].join(','),
+    sealed ? '' : [readTools, ...ask, ...allow].join(','),
+    ...(sealed ? ['--no-session-persistence'] : []),
     ...(deny.length ? ['--disallowedTools', deny.join(',')] : []),
     '--disable-slash-commands',
     '--permission-prompt-tool',

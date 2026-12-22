@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { ribbonAreaCommands, ribbonResetCommands, ribbonShowCommands } from '@src/shared/ribbon-menu-commands'
-import { studioAddCommands, studioMenuCommands } from '@src/shared/studio-menu-commands'
+import * as studioMenus from '@src/shared/studio/menu-commands'
 import { appMenuCommands, appMenuKeys, menuLettersWithCtrlShift } from '@src/shared/app-menu-commands'
 import {
   boardNewMenuCommands,
@@ -16,7 +16,6 @@ import {
   shellMenuCommands,
   treeHeadingCommands,
   uiCommands,
-  worktreeMenuCommands,
   type Group,
   type Handlers,
   type SessionMenuState,
@@ -55,12 +54,13 @@ describe('Befehls-Register (user-interface/05)', () => {
       featureMenuCommands,
       epicMenuCommands,
       paneMenuCommands,
-      worktreeMenuCommands,
+      // Das Menü ⋯ eines Worktrees prüft tests/unit/shared/commands.worktrees.test.ts gegen diese Gruppen: Es geht mit
+      // der Kern-Erweiterung Worktrees (Probe „Entfernen“, erweiterungen/22).
       shellMenuCommands,
       folderMenuCommands,
       boardNewMenuCommands,
       entryMenuCommands,
-      ...[studioMenuCommands, studioAddCommands, ribbonAreaCommands, ribbonShowCommands, ribbonResetCommands],
+      ...[...Object.values(studioMenus), ribbonAreaCommands, ribbonShowCommands, ribbonResetCommands],
       uiCommands
     ]
     const all = groups.flatMap((group) => Object.keys(group))

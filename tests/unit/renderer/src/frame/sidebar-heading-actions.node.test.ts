@@ -8,9 +8,11 @@ const services = (more: Partial<HeadingActionServices> = {}): HeadingActionServi
   newSessionDialog: vi.fn(),
   newFeature: vi.fn(),
   newWorkflow: vi.fn(),
-  addPrototype: vi.fn(),
+  addWorkContext: vi.fn(),
+  addInArea: vi.fn(),
   canAddWorkspace: true,
   newSessionTitle: 'Neue Session … (Strg+Umschalt+N)',
+  reviewing: false,
   ...more
 })
 
@@ -25,11 +27,15 @@ describe('Kopfzeile der Seitenleiste: Aktionen je Bereich (app-rahmen/66)', () =
     ['inbox', []],
     ['workflows', ['plus']],
     ['explorer', ['collapse']],
-    ['worktrees', []],
+    ['workContexts', ['plus']],
     ['studio', ['plus']],
     ['settings', []]
   ] as const)('„%s“ zeigt %j in dieser Reihenfolge', (area, expected) => {
     expect(keys(area)).toEqual(expected)
+  })
+
+  it('Features: in der Prüfansicht kein Plus', () => {
+    expect(headingActions('features', services({ reviewing: true }))).toEqual([])
   })
 
   it('Workspace: das Plus öffnet den Dialog, gesperrt, solange kein Workspace angelegt werden kann', () => {
@@ -77,11 +83,14 @@ describe('Kopfzeile der Seitenleiste: Aktionen je Bereich (app-rahmen/66)', () =
     run('workflows')
     run('explorer')
     run('studio')
+    run('workContexts')
     expect(s.addWorkspace).toHaveBeenCalledOnce()
     expect(s.newSessionDialog).toHaveBeenCalledOnce()
     expect(s.collapse).toHaveBeenCalledTimes(2)
     expect(s.newFeature).toHaveBeenCalledOnce()
     expect(s.newWorkflow).toHaveBeenCalledOnce()
-    expect(s.addPrototype).toHaveBeenCalledWith(opener)
+    // Das „+“ des Studios kommt aus seinen Daten (`add`, erweiterungen/36) und öffnet das Menü seiner Liste.
+    expect(s.addInArea).toHaveBeenCalledWith(opener)
+    expect(s.addWorkContext).toHaveBeenCalledOnce()
   })
 })

@@ -1,15 +1,17 @@
 /**
  * Der Autopilot des Fensters (always-on-agents/08): der Stand des Wächters
  * mit den letzten Läufen (`autopilot.state`, `autopilot.changed`), die
- * gespeicherte Konfiguration und was Knopf und Dialog „Autopilot“ ändern.
- * „Einschalten“, „Ausschalten“ und „Fortsetzen“ wirken sofort (Q39), dabei
- * liest der Store die gespeicherte Konfiguration neu und ändert nur den
- * Schalter; „Übernehmen“ speichert die Einstellungen mit dem gespeicherten
- * Schalter (Q31). „Erneut starten“ startet genau ein Ticket (Q36). Der
+ * gespeicherte Konfiguration und was Knopf, Dialog „Autopilot“ und der
+ * Abschnitt Autopilot der Einstellungen ändern. „Einschalten“, „Ausschalten“
+ * und „Fortsetzen“ wirken sofort (Q39), dabei liest der Store die gespeicherte
+ * Konfiguration neu und ändert nur den Schalter; `apply` speichert die
+ * Einstellungen des Abschnitts mit dem gespeicherten Schalter (app-rahmen/89). „Erneut starten“ startet genau ein Ticket (Q36). Der
  * Dialog meldet, ob er offen ist: Dann liest der Wächter auch ausgeschaltet (Q47).
  */
 import { defineStore } from 'pinia'
 import { ref, shallowRef } from 'vue'
+import type { PrOptionRequest } from '../../../shared/autopilot/pr-options'
+import type { PrBatch } from '../../../shared/autopilot/pull-request'
 import type { AutopilotConfig } from '../../../shared/autopilot/config'
 import type { AutopilotView } from '../../../shared/autopilot/runs'
 import type { RetryOutcome } from '../../../shared/autopilot/watch'
@@ -21,7 +23,7 @@ import { followOnce } from '../composables/use-followers'
 import { readableError, type ReadableError } from '../errors/readable-error'
 import { reportError } from '../errors/report-error'
 
-/** Wie eine Änderung endete: gespeichert oder mit dem Fehler für den Dialog. */
+/** Wie eine Änderung endete: gespeichert oder mit dem Fehler für Dialog und Abschnitt. */
 export type AutopilotOutcome = { ok: true } | { ok: false; failure: ReadableError }
 
 const OK: AutopilotOutcome = { ok: true }
@@ -82,7 +84,7 @@ export const useAutopilotStore = defineStore('autopilot', () => {
     return outcomeOf(() => api.autopilot.resume())
   }
 
-  /** „Übernehmen“ (Q31): die Einstellungen, der Schalter bleibt, wie er gespeichert ist. */
+  /** Die Einstellungen des Abschnitts (app-rahmen/89): Der Schalter bleibt, wie er gespeichert ist. */
   function apply(draft: AutopilotDraft): Promise<AutopilotOutcome> {
     return outcomeOf(() => save((saved) => appliedConfig(draft, saved)))
   }
@@ -121,5 +123,23 @@ export const useAutopilotStore = defineStore('autopilot', () => {
     }
   }
 
-  return { view, config, follow, loadConfig, switchTo, resume, apply, retry, dialogOpen, isRetrying, refusalOf }
+  const previewPullRequest = (id: string) => api.autopilot.prPreview({ id })
+  const startPullRequest = (batch: PrBatch) => api.autopilot.prStart(batch)
+  return {
+    prOptions: (id: string) => api.autopilot.prOptions({ id }),
+    savePrOptions: (input: PrOptionRequest) => api.autopilot.savePrOptions(input),
+    previewPullRequest,
+    startPullRequest,
+    view,
+    config,
+    follow,
+    loadConfig,
+    switchTo,
+    resume,
+    apply,
+    retry,
+    dialogOpen,
+    isRetrying,
+    refusalOf
+  }
 })

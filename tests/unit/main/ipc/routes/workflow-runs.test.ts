@@ -1,10 +1,12 @@
+import { jsonBoardConfig } from '@src/main/adapters/app-data/board-config'
+import { jsonWorkflows } from '@src/main/adapters/app-data/workflow-profile'
 import { mkdtempSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { createAppData } from '@src/main/adapters/app-data'
 import { routeWorkflowRuns } from '@src/main/ipc/routes/workflow-runs'
-import type { Page } from '@src/main/ports/page'
+import type { WindowConnection as Page } from '@src/main/ports/connection'
 import type { WindowRegistry } from '@src/main/ports/window-registry'
 import type { Disposable } from '@src/main/ports/disposable'
 import { createWorkflowLibrary, type WorkflowExecutor } from '@src/main/workflows'
@@ -12,7 +14,7 @@ import { absolutePath } from '@src/shared/brands'
 import { workflowRuns } from '@src/shared/contract/workflow-runs'
 import type { WorkflowDefinition } from '@src/shared/workflows/model'
 import { routeHarness } from '@tests/support/route-harness'
-import { fakePage } from '@tests/fakes/page'
+import { fakePage } from '@tests/fakes/connection'
 import { memoryFiles } from '@tests/fakes/memory-files'
 
 let folder = ''
@@ -94,11 +96,13 @@ async function bind(kind: 'human' | 'prompt' | 'wait') {
   }))
   const authority = { allowed: true, connected: true, level: 'edit' as const }
   const { call } = routeHarness<Page>((router) => {
+    const data = createAppData((name) => join(folder, name))
     bound = routeWorkflowRuns(router, {
+      boardConfig: jsonBoardConfig(data),
       registry,
       files,
-      appData: createAppData((name) => join(folder, name)),
-      gitCli: { head: async () => ({ reason: 'failed' }) },
+      workflows: jsonWorkflows(data),
+      git: { workflow: { head: async () => ({ reason: 'failed' }) } },
       workflowActors:
         kind === 'wait' ? undefined : { executors: [{ available: () => true, execute }], authority: () => authority }
     })
@@ -128,8 +132,8 @@ it('teilt einen Monitor je Projekt, trennt fremde Fenster und meldet gemessene l
     usage: [{ estimate: { cost: 0, tokens: 0 }, measured: { cost: 0.1, tokens: 2 } }]
   })
   expect(await items(other)).toEqual([])
-  expect(sender.send).toHaveBeenCalledWith(workflowRuns.changed.channel, runId)
-  expect(peer.send).toHaveBeenCalledWith(workflowRuns.changed.channel, runId)
+  expect(sender.send).toHaveBeenCalledWith(workflowRuns.changed.channel, { part: 'runs', revision: 1 })
+  expect(peer.send).toHaveBeenCalledWith(workflowRuns.changed.channel, { part: 'runs', revision: 1 })
   expect(other.send).not.toHaveBeenCalled()
   expect(await call(workflowRuns.control, { runId, sequence: 2, kind: 'restart' }, other)).toEqual({
     reason: 'missing'
@@ -147,7 +151,7 @@ it('verweigert den Start nach Entzug der zuvor geprüften Rechte', async () => {
 
 it('lässt einen Auftrag aus einer geschlossenen Seite nicht von einem anderen Fenster ausführen', async () => {
   const { call, sender, input, execute, last } = await setup()
-  sender.isDestroyed = () => true
+  sender.isClosed = () => true
   checked(await call(workflowRuns.start, input, sender))
   await vi.waitFor(async () => expect((await last())?.blockedBy).toBe('denied'), { timeout: 5000 })
   expect(execute).not.toHaveBeenCalled()

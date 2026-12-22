@@ -3,24 +3,33 @@ import { vi } from 'vitest'
 import { createSessions } from '@src/main/sessions/sessions'
 import type { LocatedSession, TranscriptChange } from '@src/main/ports/claude-data'
 import type { WindowRegistry } from '@src/main/ports/window-registry'
-import type { SessionId } from '@src/shared/brands'
-import { fakeAppData } from './app-data'
+import type { EventSink } from '@src/main/ports/event-sink'
+import type { AbsolutePath, SessionId } from '@src/shared/brands'
+import { memoryAppData } from './app-data'
+import { jsonProfile } from '@src/main/adapters/app-data/profile'
 import { fakeClaudeData, fakeDesktopArchive, fakeTranscriptIndex } from './claude-data'
 
 export type EnvironmentPage = ReturnType<WindowRegistry['environmentPages']>[number]
 
 /** Die Worktrees der Umgebung (worktree-management/08, 11); ohne Angabe keine, wie ohne Git. */
 interface FakeWorktrees {
+  headlessRoot?: AbsolutePath
   enabled?: () => boolean
   roots?: string[]
   removed?: string[]
   sessionCwdsChanged?: (path: string) => void
+  /** Der Sink der Ereignisse (erweiterungen/14, 20); ohne meldet die Abfrage nichts. */
+  events?: Pick<EventSink, 'publish'>
+  /** Die Kennungen im Register der nativen Sessions (session-ereignisse/02, Q11). */
+  nativeClaudeIds?: () => SessionId[]
+  /** Die Sessions, die Erweiterungen selbst führen. */
+  pluginSessions?: () => Promise<ReadonlySet<SessionId>>
 }
 
 export function sessionsWithFakes(
   environmentPages: () => EnvironmentPage[] = () => [],
   listSessions: () => Promise<LocatedSession[]> = async () => [],
-  { roots = [], removed = [], sessionCwdsChanged, enabled = () => true }: FakeWorktrees = {}
+  { roots = [], removed = [], sessionCwdsChanged, enabled = () => true, events, ...ownedElsewhere }: FakeWorktrees = {}
 ) {
   const transcripts = fakeTranscriptIndex()
   const archive = fakeDesktopArchive()
@@ -33,7 +42,7 @@ export function sessionsWithFakes(
     platform: { id: 'win32' },
     cli: { listAgents },
     data,
-    appData: fakeAppData(),
+    origins: jsonProfile(memoryAppData().appData, { error: vi.fn() }, 'posix').origins,
     registry: { startPage: () => null, environmentPages, showAttention: vi.fn(), focusedPage: () => null },
     onFocus: () => ({ dispose: vi.fn() }),
     isAttached: () => false,
@@ -47,6 +56,8 @@ export function sessionsWithFakes(
     worktreeRootsOf: () => roots,
     removedWorktreesOf: () => removed,
     ...(sessionCwdsChanged && { sessionCwdsChanged }),
+    ...ownedElsewhere,
+    events,
     log: { error: vi.fn(), info: vi.fn() }
   })
   return {

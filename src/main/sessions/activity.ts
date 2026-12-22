@@ -18,7 +18,8 @@ import { timeOperation } from '../../shared/util/timing'
 import type { ClaudeData } from '../ports/claude-data'
 import type { Logger } from '../ports/logger'
 import { createDeviationLog } from './deviation-log'
-import type { SessionId } from '../../shared/brands'
+import { sessionChanges, type SessionChange } from '../../shared/sessions/session-changes'
+import type { AbsolutePath, SessionId } from '../../shared/brands'
 import type { pendingBackground } from './background-writer'
 
 /** Nach so vielen Fehlern am Stück ist der alte Stand zu alt, um ihn zu zeigen. */
@@ -123,6 +124,8 @@ export function watchActivity(
     background?: ReturnType<typeof pendingBackground>
     data: Pick<ClaudeData, 'readHostApp'>
     log: Pick<Logger, 'error' | 'info'>
+    /** Bekommt jede Änderung an Status und Liste; `session.*` entstehen dort (session-ereignisse/01). */
+    events?: { cliChanged(change: SessionChange, cwd: AbsolutePath | undefined): void } | undefined
   },
   wanted: () => boolean,
   changed: () => void,
@@ -133,6 +136,16 @@ export function watchActivity(
 ): ActivityWatch {
   /** Die gelisteten Sessions. `undefined`, solange nichts bekannt ist. */
   let sessions: Map<SessionId, TrackedActivity> | undefined
+  /** Der Stand, gegen den `report` zuletzt verglich. */
+  let reported: Map<SessionId, TrackedActivity> | undefined
+
+  /** Gibt der Quelle der Ereignisse, was sich seit dem letzten Vergleich an Status und Liste geändert hat. */
+  function report(): void {
+    const changes = sessionChanges(reported, sessions)
+    reported = sessions
+    if (disposed) return
+    for (const change of changes) sources.events?.cliChanged(change, sessions?.get(change.sessionId)?.cwd)
+  }
   /** Nach der ID der Session ihr frühester bekannter Start. */
   const firstStarts = new Map<SessionId, number>()
   /** Fehlgeschlagene Abfragen am Stück. */
@@ -349,11 +362,13 @@ export function watchActivity(
   async function pollOnce(startedAt: number): Promise<void> {
     const before = visibleState(sessions)
     if (!wanted()) {
-      // Nach einer Pause wäre der alte Stand falsch.
+      // Nach einer Pause wäre der alte Stand falsch; auch als Vergleich für die Ereignisse.
       sessions = undefined
+      reported = undefined
       forgotten.clear()
     } else {
       const settled = await refresh(startedAt)
+      report()
       // Auch bei gleichem Stand: Der vergessene Ort gilt wieder. Nach dem Abbau hört niemand mehr.
       const different = visibleState(sessions) !== before
       if (different) changedAt = Date.now()
@@ -431,6 +446,7 @@ export function watchActivity(
       // Stand sichtbar machen, dann die zugehörige Startreservierung abgeben.
       if (reconcile && !disposed && latest?.snapshot === listed) {
         sessions = listed
+        report()
         await reconcile(listed, () => list(true))
         if (!disposed) changed()
       }

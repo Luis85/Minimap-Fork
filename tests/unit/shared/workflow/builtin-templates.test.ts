@@ -27,10 +27,10 @@ const languages: Language[] = ['de', 'en']
 const byId = (set: SessionTemplate[], id: string): SessionTemplate => set.find((template) => template.id === id)!
 
 describe('eingebauter Satz', () => {
-  it.each(languages)('hat in %s achtzehn Vorlagen mit stabilen IDs und Herkunft builtin', (language) => {
+  it.each(languages)('hat in %s neunzehn Vorlagen mit stabilen IDs und Herkunft builtin', (language) => {
     const set = builtinTemplates(language, config)
     expect(set.map(({ id }) => id)).toEqual([...builtinTemplateIds])
-    expect(set).toHaveLength(18)
+    expect(set).toHaveLength(19)
     expect(
       set.every(({ origin, name, description, prompt }) => origin === 'builtin' && name && description && prompt)
     ).toBe(true)
@@ -336,13 +336,31 @@ describe('Vorlagen des Autopiloten', () => {
     expect(filled(language, 'bug-automatisch-beheben', 'bug')).toContain('stage: verify')
   })
 
-  it('gibt feste Antworten statt Rückfragen: Worktree, Basis HEAD, kein Merge, kein Push', () => {
+  it('gibt feste Antworten statt Rückfragen: Worktree, Basis HEAD, Push und Draft-PR ohne Merge', () => {
     for (const id of autoIds) {
       const de = byId(builtinTemplates('de', config), id).prompt
-      for (const word of ['Autopilot', 'Worktree', 'HEAD', 'kein Merge', 'kein Push', 'Subagents', 'Unklarheit'])
+      for (const word of [
+        'Autopilot',
+        'Worktree',
+        'HEAD',
+        'kein Merge',
+        'Pushe zuerst',
+        'Draft-PR',
+        'Subagents',
+        'Unklarheit'
+      ])
         expect(de).toContain(word)
       const en = byId(builtinTemplates('en', config), id).prompt
-      for (const word of ['Autopilot', 'worktree', 'HEAD', 'no merge', 'no push', 'subagents', 'ambiguity'])
+      for (const word of [
+        'Autopilot',
+        'worktree',
+        'HEAD',
+        'no merge',
+        'Push first',
+        'draft PR',
+        'subagents',
+        'ambiguity'
+      ])
         expect(en).toContain(word)
     }
   })

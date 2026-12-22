@@ -7,7 +7,8 @@
  * Anordnung, auch wenn sie gerade hinter dem Raster oder einem Board behalten ist: Eine
  * Session mit Titel und Statuswort in seiner Farbe, eine Datei mit ihrem Namen; ein Klick
  * macht das Feld aktiv und zeigt die Anordnung (`useSidebarActions().activatePane`). Eine
- * gespeicherte Ansicht hat ein Kontextmenü mit Umbenennen, Duplizieren und Löschen.
+ * gespeicherte Ansicht hat ein Kontextmenü mit Umbenennen, Duplizieren und Löschen, die
+ * ungespeicherte eines mit Löschen.
  */
 import { computed, shallowRef, useTemplateRef, watch } from 'vue'
 import { worktreeName } from '../../../../shared/git/worktrees'
@@ -17,6 +18,7 @@ import { useWorkspacePickerActions } from '../../composables/use-workspace-picke
 import { toStored } from '../../frame/layout-memory'
 import { paneRows } from '../../frame/sidebar-lists'
 import { workspaceRows, workspaceTarget } from '../../frame/sidebar-workspace-rows'
+import type { WorkspaceMenuEntry } from '../../frame/workspace-switcher'
 import { titleOf } from '../../sessions/status'
 import { useNoticesStore } from '../../stores/notices'
 import { useSessionsStore } from '../../stores/sessions'
@@ -79,20 +81,29 @@ function open(key: string): void {
 }
 
 interface Menu {
-  entry: { id: string; name: string; kind: 'view' }
+  entry: WorkspaceMenuEntry
   opener: HTMLElement
   x: number
   y: number
 }
 const menu = shallowRef<Menu>()
 
-/** Nur eine gespeicherte Ansicht hat ein Menü; die Arbeitsanordnung und der Entwurf nicht. */
-function showMenu(key: string, opener: HTMLElement): void {
+/** Der Eintrag zur Zeile mit Menü: eine gespeicherte oder die ungespeicherte Ansicht. */
+function menuEntry(key: string): WorkspaceMenuEntry | undefined {
   const target = workspaceTarget(key)
-  const entry = target?.kind === 'workspace' && library.views.find(({ id }) => id === target.id)
+  if (target?.kind !== 'workspace' || !target.id) return undefined
+  const draft = library.draft
+  if (draft?.id === target.id) return { id: draft.id, name: draft.name, kind: 'draft' }
+  const saved = library.views.find(({ id }) => id === target.id)
+  return saved && { id: saved.id, name: saved.name, kind: 'view' }
+}
+
+/** Die Arbeitsanordnung hat kein Menü; eine Ansicht, gespeichert oder nicht, eines. */
+function showMenu(key: string, opener: HTMLElement): void {
+  const entry = menuEntry(key)
   if (!entry || library.pending || !library.ready) return
   const box = opener.getBoundingClientRect()
-  menu.value = { entry: { id: entry.id, name: entry.name, kind: 'view' }, opener, x: box.left, y: box.bottom }
+  menu.value = { entry, opener, x: box.left, y: box.bottom }
 }
 
 /** Esc gibt den Fokus an die Zeile zurück; eine gewählte Aktion öffnet ihren Dialog. */

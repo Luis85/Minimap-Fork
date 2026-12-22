@@ -149,7 +149,7 @@ describe('AppRibbon anpassen: Ziehen', () => {
     const fire = dragging(wrapper)
     await fire('#ribbon-workspace', 'dragstart')
     await fire('nav', 'dragover', 900)
-    expect(wrapper.get('.drop-after button').attributes('id')).toBe('ribbon-studio')
+    expect(wrapper.get('.drop-after button').attributes('id')).toBe('ribbon-monitor')
     await fire('nav', 'dragover', 5)
     expect(wrapper.find('.drop-before, .drop-after').exists()).toBe(false)
     await fire('nav', 'drop', 5)

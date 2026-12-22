@@ -12,19 +12,22 @@
  * Test gilt eine frische Fake-API (`tests/unit/setup-dom.ts`), die der Test mit
  * `fakeApi()` bekommt.
  */
-import { initialMemory } from '@src/shared/agent-inbox/view-memory'
 import { vi, type Mock } from 'vitest'
 import { contract, type MinimapApi } from '../../src/shared/contract'
 import { createApi } from '../../src/shared/contract/client'
+import type { CoreEventName, PayloadOf } from '../../src/shared/contract/events'
 import { createFakeTransport, type FakeTransport } from '../support/fake-transport'
+import { pluginDefaults } from '../web/plugin-samples'
 import { nameOf, type Entry, type EventEntry } from '../../src/shared/contract/define'
 import type { HostInfo } from '../../src/shared/host'
 import type { Language } from '../../src/shared/i18n'
 import { settingDefaults } from '../../src/shared/settings'
 import { targets } from '../../src/shared/provider-settings'
 import { models, efforts } from '../../src/shared/new-session'
+import { emptyCostData } from '../fakes/cost-data'
 
-type Section = keyof typeof contract
+/** Die Bereiche mit Einträgen je Name; `events` ist `events.on` (erweiterungen/14). */
+type Section = Exclude<keyof typeof contract, 'events'>
 type Contract = typeof contract
 
 /** Die Ereignisse eines Bereichs, ohne `on`: `'sessions.changed'`; `Keyed` wählt die mit oder ohne Schlüssel. */
@@ -54,12 +57,17 @@ type Mocked<T> = {
 export type FakeApi = Mocked<Omit<MinimapApi, 'host' | 'language'>> & {
   host: HostInfo
   language: Language
+  /** Meldet ein Ereignis des Katalogs an `events.on`, mit Hülle (`id` fortlaufend, `at` 0). */
+  emitEvent<N extends CoreEventName>(name: N, payload: PayloadOf<N>): void
   /** Meldet ein Ereignis des Hauptprozesses an alle Anmeldungen. */
   emit<N extends EventName<false>>(name: N, value: EventValue<N>): void
   /** Meldet ein Ereignis mit Schlüssel (`terminal.onData` und Verwandte); das Feld des Schlüssels setzt es selbst. */
   emitFor<N extends EventName<true>>(name: N, key: string, value: EventValue<N>): void
-  /** Wie viele Anmeldungen ein Ereignis gerade hat; bei einem mit Schlüssel zählt je Schlüssel eine. */
-  listeners(name: EventName): number
+  /**
+   * Wie viele Anmeldungen ein Ereignis gerade hat; bei einem mit Schlüssel zählt je Schlüssel eine. Ein Ereignis des
+   * Katalogs zählt die Anmeldungen über `events.on`.
+   */
+  listeners(name: EventName | CoreEventName): number
   /**
    * Beantwortet eine Anfrage oder nimmt eine Nachricht an, wie der Hauptprozess:
    * Eingabe und Ergebnis prüft der Fake-Transport gegen den Vertrag. Die Funktion
@@ -78,7 +86,11 @@ export type FakeApiOverrides = {
 
 export function createFakeApi(overrides: FakeApiOverrides = {}): FakeApi {
   const fake = createFakeTransport()
+  // Ohne Vorgabe abonniert der Kern jeden Namen des Katalogs (architecture/123).
+  fake.answer(contract.events.subscribe, () => ({ refused: [] }))
   // Die Einstellungen liest fast jedes Fenster; ohne Vorgabe des Tests gelten die Vorgaben der Liste.
+  fake.answer(contract.workflow.beginAssignment, () => true)
+  fake.answer(contract.workflow.returnHistory, () => ({ entries: [] }))
   fake.answer(contract.native.overview, () => ({ revision: 0, sessions: [] }))
   fake.answer(contract.settings.all, settingDefaults)
   fake.answer(contract.providers.preferences, () => ({
@@ -112,11 +124,49 @@ export function createFakeApi(overrides: FakeApiOverrides = {}): FakeApi {
   }))
   // Die Suche lädt beim Öffnen, was zuletzt verwendet wurde (suche/05); ohne Vorgabe ist nichts gemerkt.
   fake.answer(contract.recent.list, () => [])
+  // Arbeitsstände (M15, Ticket 53): Die Seitenleiste lädt die Liste, sobald ihr Bereich zu sehen ist.
+  fake.answer(contract.workContexts.list, () => ({ value: [] }))
+  // Die Probe-Erweiterung ersetzt alle Kern-Erweiterungen, dann fehlt auch der PR-Kanal.
+  if ('pullRequests' in contract) fake.answer(contract.pullRequests.personal, () => ({ reason: 'unsupported' }))
+  if ('pullRequests' in contract)
+    fake.answer(contract.pullRequests.list, () => ({
+      value: { items: [], invalid: 0, revision: 0, login: null, syncedAt: null }
+    }))
+  // Ein Entwurf, den ein Test nebenbei sichert, gilt als gesichert: Sonst lehnte `save` nach dem Test unbehandelt ab.
+  fake.answer(contract.workContexts.saveDraft, ({ draft }) => ({ value: { ...draft, saved: 0 } }))
   fake.answer(contract.environments.recent, () => [])
-  fake.answer(contract.inbox.deferrals, () => ({ revision: 0, entries: {} }))
-  fake.answer(contract.inbox.search, () => [])
-  fake.answer(contract.inbox.viewMemory, initialMemory)
-  fake.answer(contract.inbox.updateView, () => true)
+  // Ohne Vorgabe gibt es keine Nutzer-Erweiterungen (erweiterungen/10).
+  fake.answer(contract.userExtensions.list, () => [])
+  // Ohne Vorgabe hat keine Erweiterung Felder oder laufende Arbeit: Sie darf aus (erweiterungen/08).
+  fake.answer(contract.app.mayDisablePlugin, () => true)
+  // Ohne Vorgabe schlug der Start keiner Kern-Erweiterung fehl (erweiterungen/07).
+  fake.answer(contract.app.pluginFailures, () => [])
+  // Kein abgesicherter Start (erweiterungen/12).
+  fake.answer(contract.userExtensions.mode, () => ({ safeMode: false, announce: false }))
+  // Entwicklermodus aus, ohne Entwicklungsordner (erweiterungen/13).
+  // Der MCP-Endpunkt ab Werk: aus, ohne Clients und Aufrufe (mcp-server/07); der Token in der Form des Vertrags.
+  fake.answer(contract.mcpEndpoint.state, () => ({ state: 'off' }))
+  fake.answer(contract.mcpEndpoint.monitor, () => ({
+    clients: [],
+    servers: {
+      extensions: { mounted: false, tools: [], callCount: 0, calls: [] },
+      inbox: { mounted: false, tools: [], callCount: 0, calls: [] }
+    }
+  }))
+  fake.answer(contract.mcpEndpoint.token, () => ({ token: `mm_${'A'.repeat(43)}` }))
+  // Die Einrichtung im Projekt ohne offenen Ordner (mcp-server/08); Tests mit Ordner antworten selbst.
+  fake.answer(contract.mcpProject.status, () => ({ reason: 'folder-not-open' }))
+  // Die Antworten der Kern-Erweiterungen, je eine Datei unter `tests/web/plugins/` (erweiterungen/05).
+  pluginDefaults(fake)
+  // Die Ansicht „Kosten“ (kosten/06): ein Ordner ohne Sessions; Speichern als CSV bricht ab.
+  fake.answer(contract.costs.snapshot, () => emptyCostData())
+  fake.answer(contract.costs.exportCsv, () => ({ kind: 'cancelled' }))
+  fake.answer(contract.costs.saveTeamSnapshot, () => ({ kind: 'saved', file: '.minimap/usage/rechner.json' }))
+  fake.answer(contract.costs.machineLabel, () => ({ label: 'Rechner' }))
+  fake.answer(contract.costs.renameMachine, ({ label }) => ({ kind: 'saved', label: label.trim() }))
+  // „Preise konfigurieren“ (kosten/08): keine eigenen Preise; Übernehmen gelingt.
+  fake.answer(contract.costs.prices, () => emptyCostData().prices)
+  fake.answer(contract.costs.setPrices, () => ({ kind: 'saved' }))
   fake.answer(contract.preview.reviewNotes, () => ({ notes: [], invalid: 0 }))
   fake.answer(contract.preview.readMarkdownDraft, () => ({ draft: null }))
   fake.answer(contract.preview.writeMarkdownDraft, ({ draft }) => ({ revision: draft ? 'test' : null }))
@@ -133,7 +183,20 @@ export function createFakeApi(overrides: FakeApiOverrides = {}): FakeApi {
     onListenerError: vi.fn(real.onListenerError),
     pathOfFile: vi.fn(() => '')
   }
+  api['events'] = {
+    on: vi.fn((name: CoreEventName, handler: never, options?: never) => {
+      counts.set(name, (counts.get(name) ?? 0) + 1)
+      const off = real.events.on(name, handler, options)
+      let active = true
+      return () => {
+        if (active) counts.set(name, (counts.get(name) ?? 1) - 1)
+        active = false
+        off()
+      }
+    })
+  }
   for (const [section, entries] of Object.entries(contract)) {
+    if (section === 'events') continue
     const part = real[section as Section] as Record<string, (...args: never[]) => unknown>
     api[section] = mockSection(section, entries, part, counts, keyed)
   }
@@ -144,6 +207,9 @@ export function createFakeApi(overrides: FakeApiOverrides = {}): FakeApi {
     const entry = entryOf(name)
     fake.emitChannel(entry.channel, { ...value, [entry.key ?? '']: key })
   }
+  let eventCount = 0
+  api['emitEvent'] = (name: CoreEventName, payload: unknown) =>
+    fake.emitChannel(name, { name, id: `test:${++eventCount}`, at: 0, payload })
   api['listeners'] = (name: string) => (counts.get(name) ?? 0) + (keyed.get(name)?.size ?? 0)
   api['answer'] = fake.answer
 

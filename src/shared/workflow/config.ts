@@ -14,6 +14,7 @@ import {
   type WorkflowEpic
 } from './model'
 import { relativePath } from './paths'
+import { featureIdList } from './priority'
 import { defaultBoardPrompts, defaultFeaturePrompts, defaultPrompts } from './prompt'
 
 const DEFAULT_ROOT = '.scratch'
@@ -96,12 +97,14 @@ export function defaultConfig(
     featurePrompt,
     boardPrompt,
     epics: [],
+    looseFeatures: [],
     worktreeDefault: false,
     worktreeLocation: ''
   }
 }
 
-const COLUMN_ID = /^[a-z0-9][a-z0-9_-]{0,39}$/
+/** Die Form einer Spalten-ID (und Epic-ID): Kleinbuchstaben, Ziffern, `-` und `_`, höchstens 40 Zeichen. */
+export const COLUMN_ID = /^[a-z0-9][a-z0-9_-]{0,39}$/
 
 /** Eine Epic-ID wie eine Spalten-ID: Kleinbuchstaben, Ziffern, `-` und `_`, höchstens 40 Zeichen (Entscheidung 17). */
 export const isEpicId = (id: unknown): id is string => typeof id === 'string' && COLUMN_ID.test(id)
@@ -141,7 +144,10 @@ function normalizeColumns(raw: unknown): WorkflowColumn[] {
   return parsed.map(({ id, title }, index) => ({ id, title, color: colors[index]! }))
 }
 
-/** Ein Epic-Eintrag: ID und Titel müssen taugen (Entscheidung 17); eine zu lange Beschreibung wird gekürzt. */
+/**
+ * Ein Epic-Eintrag: ID und Titel müssen taugen (Entscheidung 17); eine zu lange Beschreibung wird gekürzt.
+ * `features`: die Priorität seiner Features (workflow-board/60), ungültige Einträge fallen weg.
+ */
 const epicSchema = v.object({
   id: v.pipe(v.string(), v.regex(COLUMN_ID)),
   title: v.pipe(v.string(), v.trim(), v.nonEmpty(), v.maxLength(MAX_EPIC_TITLE)),
@@ -155,7 +161,8 @@ const epicSchema = v.object({
       ''
     ),
     ''
-  )
+  ),
+  features: v.optional(v.pipe(v.unknown(), v.transform(featureIdList)), [])
 })
 
 /** Ein Epic-Eintrag, wenn ID und Titel taugen. */
@@ -237,7 +244,12 @@ export function normalizeConfig(value: unknown, fallback: WorkflowConfig): Workf
     featureSession: switchOf(input.featureSession, fallback.featureSession),
     featurePrompt: templateOf(input.featurePrompt, fallback.featurePrompt),
     boardPrompt: templateOf(input.boardPrompt, fallback.boardPrompt),
-    epics: Array.isArray(input.epics) ? normalizeEpics(input.epics) : fallback.epics.map((epic) => ({ ...epic })),
+    epics: Array.isArray(input.epics)
+      ? normalizeEpics(input.epics)
+      : fallback.epics.map((epic) => ({ ...epic, features: [...epic.features] })),
+    looseFeatures: Array.isArray(input.looseFeatures)
+      ? featureIdList(input.looseFeatures)
+      : [...fallback.looseFeatures],
     worktreeDefault: switchOf(input.worktreeDefault, fallback.worktreeDefault),
     worktreeLocation: locationOf(input.worktreeLocation, fallback.worktreeLocation)
   }
@@ -261,10 +273,11 @@ const configKeys: Record<keyof WorkflowConfig | 'version', true> = {
   featurePrompt: true,
   boardPrompt: true,
   epics: true,
+  looseFeatures: true,
   worktreeDefault: true,
   worktreeLocation: true
 }
-const epicKeys: Record<keyof WorkflowEpic, true> = { id: true, title: true, description: true }
+const epicKeys: Record<keyof WorkflowEpic, true> = { id: true, title: true, description: true, features: true }
 const knownConfigKeys: ReadonlySet<string> = new Set(Object.keys(configKeys))
 const knownEpicKeys: ReadonlySet<string> = new Set(Object.keys(epicKeys))
 

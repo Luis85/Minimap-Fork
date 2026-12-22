@@ -4,6 +4,7 @@ import type { Language } from '@src/shared/i18n'
 import type { WindowKind } from '@src/shared/key-catalog'
 import { mountWithApp } from '@tests/unit/mount'
 import KeyOverviewDialog from '@src/renderer/src/components/dialogs/KeyOverviewDialog.vue'
+import { useSettingsStore } from '@src/renderer/src/stores/settings'
 
 interface Options {
   windowKind?: WindowKind
@@ -46,6 +47,18 @@ async function type(mounted: Mounted, text: string): Promise<void> {
 }
 
 describe('KeyOverviewDialog (hotkeys-anzeigen/03)', () => {
+  it('ohne die Befehle abgeschalteter Erweiterungen; eingeschaltet erscheinen sie wieder (erweiterungen/07)', async () => {
+    const mounted = mountOverview()
+    const monitor = (): string | undefined => mounted.rows().find((row) => row.startsWith('Systemmonitor'))
+    expect(monitor()).toBeDefined()
+    useSettingsStore(mounted.pinia).set('pluginSwitches', { 'system-monitor': 'off' })
+    await mounted.wrapper.vm.$nextTick()
+    expect(monitor()).toBeUndefined()
+    useSettingsStore(mounted.pinia).set('pluginSwitches', {})
+    await mounted.wrapper.vm.$nextTick()
+    expect(monitor()).toBeDefined()
+  })
+
   it('öffnet modal mit Titel, Filter mit Fokus und Schließen; benannt über den Titel', () => {
     const mounted = mountOverview()
     const dialog = mounted.wrapper.get('dialog')
@@ -123,7 +136,8 @@ describe('KeyOverviewDialog (hotkeys-anzeigen/03)', () => {
     const mounted = mountOverview()
     await type(mounted, 'board')
     expect(mounted.wrapper.get('#key-area-board mark').text()).toBe('Board')
-    expect(mounted.wrapper.get('#key-area-board').element.closest('section')!.querySelectorAll('li')).toHaveLength(5)
+    // Mit „Nach oben“ und „Nach unten“ im Feature Backlog (workflow-board/61).
+    expect(mounted.wrapper.get('#key-area-board').element.closest('section')!.querySelectorAll('li')).toHaveLength(7)
     mounted.wrapper.unmount()
   })
 
@@ -208,5 +222,29 @@ describe('KeyOverviewDialog (hotkeys-anzeigen/03)', () => {
     expect(document.activeElement).toBe(mounted.field)
     expect(press(close, 'Enter').defaultPrevented).toBe(false)
     mounted.wrapper.unmount()
+  })
+})
+
+describe('Kürzel der Nutzer-Erweiterungen in der Übersicht (erweiterungen/28)', () => {
+  it('unter overview.area, vor before, mit lang der Sprache ihres Katalogs; auf der Startseite nicht', async () => {
+    const { contract } = await import('@src/shared/contract')
+    const { useUserExtensionsStore } = await import('@src/renderer/src/stores/user-extensions')
+    const manifest = (await import('@fixtures/erweiterungen/manifeste/gueltig/mit-menue.json')).default
+    const mounted = mountOverview({ host: 'linux' })
+    mounted.api.answer(contract.userExtensions.list, () => [
+      { id: 'menue-zaehler', place: 'user', state: { kind: 'ready' }, manifest }
+    ])
+    await useUserExtensionsStore().load()
+    await mounted.wrapper.vm.$nextTick()
+    const rows = mounted.rows()
+    const own = rows.findIndex((row) => row.startsWith('Zählen'))
+    expect(rows[own]).toBe('Zählen Ctrl+Alt+K')
+    expect(rows[own + 1]).toMatch(/^Tastenkürzel/)
+    const shown = mounted.wrapper.findAll('.action').find((one) => one.text() === 'Show count')
+    expect(shown?.attributes('lang')).toBe('en')
+    mounted.wrapper.unmount()
+    const start = mountOverview({ windowKind: 'start', host: 'linux' })
+    expect(start.rows().some((row) => row.startsWith('Zählen'))).toBe(false)
+    start.wrapper.unmount()
   })
 })

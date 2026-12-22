@@ -3,9 +3,9 @@ import { outsideImport } from '../../../shared/contract/outside-import'
 import { messages } from '../../../shared/i18n/current'
 import type { ImportResult } from '../../../shared/outside-import'
 import type { Imports } from '../../outside-file-sync'
-import type { ScopeOf } from '../../page/window-scope'
+import type { ScopeOf } from '../../page/connection-scope'
 import type { DialogHost } from '../../ports/host-dialog'
-import type { Page } from '../../ports/page'
+import type { WindowConnection } from '../../ports/connection'
 import type { WindowRegistry } from '../../ports/window-registry'
 import type { AppRouter } from '../sender'
 import { environmentPathIn } from './window'
@@ -15,7 +15,7 @@ type Control = v.InferOutput<typeof outsideImport.control.input>
 const unavailable = { reason: 'storage' } as const
 const cancelled = { reason: 'cancelled' } as const
 
-async function confirm(dialog: DialogHost, page: Page, paths: string[]) {
+async function confirm(dialog: DialogHost, page: WindowConnection, paths: string[]) {
   if (!paths.length) return false
   const m = messages().outsideImport
   return (
@@ -38,15 +38,15 @@ export function routeImports(
   dialog: DialogHost
 ) {
   const root = environmentPathIn(registry)
-  const session = (page: Page) => imports?.session(scopeOf(page), root(page))
-  async function previous(page: Page, id: string): Promise<ImportResult<string[]>> {
+  const session = (page: WindowConnection) => imports?.session(scopeOf(page), root(page))
+  async function previous(page: WindowConnection, id: string): Promise<ImportResult<string[]>> {
     if (!imports) return unavailable
     const loaded = await imports.state(root(page))
     if ('reason' in loaded) return loaded
     const run = loaded.value.runs.find((r) => r.id === id)
     return run ? { value: run.sources } : { reason: 'missing' }
   }
-  async function select({ kind, paths, id }: Select, page: Page) {
+  async function select({ kind, paths, id }: Select, page: WindowConnection) {
     const current = session(page)
     if (!current) return unavailable
     let sources = paths
@@ -63,7 +63,7 @@ export function routeImports(
     if (!sources.length || current !== session(page)) return cancelled
     return { value: current.grant(sources, kind === 'repeat' ? id : undefined) }
   }
-  async function control({ id, action }: Control, page: Page) {
+  async function control({ id, action }: Control, page: WindowConnection) {
     if (!imports) return unavailable
     const env = root(page)
     switch (action) {

@@ -1,3 +1,4 @@
+import { jsonProfile } from '@src/main/adapters/app-data/profile'
 /**
  * Ersatzteile für die Tests des Zusammenbaus unter `tests/unit/main/app/compose*.test.ts`
  * (architecture/64): Hülle, Fenster, Menüs, Aufzeichnung, PTY und Plattform als Attrappen.
@@ -8,8 +9,9 @@ import { join } from 'node:path'
 import { afterEach, beforeEach, vi } from 'vitest'
 import { createAppData } from '@src/main/adapters/app-data'
 import { claudeProvider } from '@src/main/adapters/claude-provider'
-import type { AppParts } from '@src/main/app/compose'
-import type { ScopeOf } from '@src/main/page/window-scope'
+import type { AppParts } from '@src/main/app/app-parts'
+import { costParts, type CostBookNeeds } from '@src/main/app/cost-parts'
+import type { ScopeOf } from '@src/main/page/connection-scope'
 import type { MenuParts } from '@src/main/menu/menu'
 import type { Diagnostics } from '@src/main/ports/diagnostics'
 import type { MenuHost } from '@src/main/ports/menu-host'
@@ -25,12 +27,19 @@ import type { PtyPort } from '@src/main/ports/pty'
 import type { AppIpcEvent } from '@src/main/ipc/sender'
 import type { AppWindows, WindowParts } from '@src/main/windows/windows'
 import { memoryFiles } from '@tests/fakes/memory-files'
+import { memoryWorkContextStore } from '@tests/fakes/work-context-store'
 import { fakeSystemHost } from '@tests/unit/fake-system-host'
 import { fakeFileWatcher } from '@tests/fakes/file-watcher'
 import { fakeCaptureStore } from '@tests/fakes/capture-store'
 import { fakeBrowserHost } from '@tests/fakes/browser-host'
 import { fakeTextSearch } from '@tests/fakes/text-search'
+import { memoryMarkdownSource } from '@tests/fakes/markdown-source'
+import { memoryImportPlanner } from '@tests/fakes/import-planner'
 import { fakeProcessMetrics } from '@tests/fakes/process-metrics'
+import { memoryJournal } from '@tests/fakes/event-journal'
+import { channelMain } from '@tests/connection-ipc/node-port'
+import { coreConnectionIpc } from '@src/main/adapters/electron/core-connection'
+import { fakeMcpHttpHost, memoryTokenFile } from '@tests/fakes/mcp-endpoint'
 
 /** Was beim Start geschieht, in dieser Reihenfolge: Hülle, Fenster, Menü und die Prüfung von Claude Code. */
 export const started = { order: [] as string[], pages: [] as unknown[], visible: true }
@@ -208,7 +217,7 @@ export function fakeShell({
   /** Schickt eine Nachricht aus dem Hauptrahmen der Seite `page`, wie die Oberfläche es täte. */
   const send = (channel: string, page: object, ...args: unknown[]): void => {
     const frame = { url: 'app://index.html' }
-    const sender = { isDestroyed: () => false, ...page, mainFrame: frame }
+    const sender = { kind: 'window', isClosed: () => false, ...page, mainFrame: frame }
     ;(listeners.get(channel) as (event: unknown, ...given: unknown[]) => void)({ sender, senderFrame: frame }, ...args)
   }
   return { shell: shell as AppShell<AppIpcEvent>, spy: shell, emit, registered, permissions, send }
@@ -237,28 +246,57 @@ export function parts(id: PlatformId = 'linux') {
   const pty = fakePty()
   const platform = platformFor(id)
   const { data } = fakeClaudeData()
+  // Die Ports der Kern-Erweiterungen als eigenes Objekt, nicht als Literal in `satisfies AppParts`: Ohne eine von
+  // ihnen (Probe „Entfernen“, erweiterungen/22) bleibt ihr Port übrig, statt dass der Ersatz nicht übersetzt.
+  const pluginPorts = {
+    pullRequestGit: {
+      inspect: async () => ({ reason: 'unavailable' as const }),
+      sync: async () => ({ reason: 'offline' as const }),
+      run: async () => ({ reason: 'unsupported' as const })
+    },
+    processMetrics: fakeProcessMetrics(),
+    systemProcesses: { list: async () => undefined },
+    inboxJournal: () => async () => ({ reason: 'unavailable' as const }),
+    captureStore: () => fakeCaptureStore()
+  }
   return {
     system,
     pty: vi.fn(() => pty),
     platform,
     files: memoryFiles({}),
-    inboxJournal: () => async () => ({ reason: 'unavailable' }),
     watcher: fakeFileWatcher(),
     textSearch: fakeTextSearch(),
+    workflowPorts: { markdownSource: memoryMarkdownSource({}), importPlanner: memoryImportPlanner() },
     imageNetwork: async () => ({ reason: 'blocked' as const }),
+    costs: (needs: CostBookNeeds) =>
+      costParts({ usageTranscripts: { read: async () => ({ sessions: {} }) }, platform }, needs),
     gitFiles: {} as GitFiles & WorktreeFiles & PreparationFiles,
     gitCli: fakeGitCli(),
     setupShell: fakeSetupShell(),
-    captureStore: () => fakeCaptureStore(),
-    appData: createAppData,
+    profile: (file, log, paths) => jsonProfile(createAppData(file, log), log, paths),
+    workContexts: () => memoryWorkContextStore(),
+    eventJournal: () => memoryJournal(),
+    mcpEndpoint: () => ({ http: fakeMcpHttpHost(), tokenFile: memoryTokenFile() }),
     browserHost: () => fakeBrowserHost(),
     native: { codex: () => ({ ...fakeNativeProvider(), dispose: vi.fn() }) },
     windows: fakeWindows,
     menus: fakeMenus(),
     menu: fakeMenu,
     diagnostics: fakeDiagnostics,
-    processMetrics: fakeProcessMetrics(),
-    systemProcesses: { list: async () => undefined },
+    github: {
+      login: async () => undefined,
+      remotePulls: async () => new Map<string, string>(),
+      nativeAction: async () => ({ reason: 'failed' as const }),
+      list: async () => ({ reason: 'offline' as const }),
+      inspect: async () => ({ reason: 'offline' as const }),
+      publish: async () => ({ reason: 'offline' as const }),
+      merge: async () => ({ reason: 'offline' as const }),
+      pair: async () => ({ reason: 'offline' as const }),
+      interact: async () => ({ reason: 'offline' as const })
+    },
+    // Die Kern-Erweiterungen sprechen ihre API v1 über ein Kanalpaar von Node (erweiterungen/19).
+    coreConnection: coreConnectionIpc(channelMain),
+    pluginPorts,
     logged: vi.fn(() => ({
       agentProvider: claudeProvider(platform, fakeCli(), data),
       sessionPreferences: data,

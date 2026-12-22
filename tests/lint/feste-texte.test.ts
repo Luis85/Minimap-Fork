@@ -22,15 +22,35 @@ const allowed: { file: string; text: string; why: string }[] = [
     text: 'http://localhost:5173/',
     why: 'Beispieladresse im Feld, kein Satz (design-studio/08)'
   },
+  {
+    file: 'src/shared/workflow/review-verdict.ts',
+    text: 'zurückgeben',
+    why: 'Festes Schlüsselwort für das maschinenlesbare Urteil im Ticket (Q14)'
+  },
+  { file: '**/check-plan.ts', text: 'Prüfung:', why: 'Kennzeichen des Prüfplans in einer Ticketdatei' },
+  { file: '**/ticket-body.ts', text: 'Prüfung:', why: 'Kennzeichen im Markdown des Tickets, kein Oberflächentext' },
   { file: '**/studio-handoffs.ts', text: 'Auftrag zurückhalten', why: 'Log: Name der Anfrage im Protokoll' },
   { file: '**/studio-notes.ts', text: 'Löschen', why: 'Log: Name der Anfrage im Protokoll' },
   { file: '**/stores/studio.ts', text: 'Prototyp öffnen', why: 'Log: Name der Anfrage im Protokoll' },
+  { file: '**/studio-design-system-apply.ts', text: 'Übernehmen-Auftrag', why: 'Log: Name der Anfrage im Protokoll' },
+  { file: '**/studio-design-system-apply.ts', text: 'Hash zurücksetzen', why: 'Log: Name der Anfrage im Protokoll' },
+  { file: '**/studio-design-system-apply.ts', text: 'Verknüpfung ändern', why: 'Log: Name der Anfrage im Protokoll' },
   {
     file: 'src/main/adapters/app-data/inbox-key-format.ts',
     text: ':3: der',
     why: 'Node-Kennung für Distinguished Encoding Rules (PKCS#8 und SPKI), kein deutscher Artikel und kein Oberflächentext'
   },
   { file: '**/terminal.ts', text: 'Keine kurze ID', why: 'Log, erste Zeile des Satzes' },
+  {
+    file: '**/event-sink.ts',
+    text: 'not-kernel:',
+    why: 'Log: Grund als Wort mit dem Namen des Ereignisses, geht nur ins Protokoll (architecture/135)'
+  },
+  {
+    file: '**/local-events.ts',
+    text: 'im Hauptprozess',
+    why: 'Log: Name des Vorgangs im Protokoll, wenn ein Zuhörer im Hauptprozess wirft (architecture/135)'
+  },
   {
     file: '**/unix.ts',
     text: 'Variablen der Login-Shell',
@@ -81,7 +101,9 @@ const allowed: { file: string; text: string; why: string }[] = [
     'Das Ticket ist für',
     'die Dokumentation zum Feature',
     'Wir beginnen das Feature',
-    'Prüfe nach, was umgesetzt wurde'
+    'Prüfe nach, was umgesetzt wurde',
+    'Review: zurückgeben',
+    'Prüfung: <Art>'
   ].map((text) => ({
     file: '**/prompt.ts',
     text,
@@ -161,11 +183,6 @@ const allowed: { file: string; text: string; why: string }[] = [
     text: 'Hake danach jedes erfüllte',
     why: 'Text für claude: Bau-Auftrag endet in „Nachprüfen“ (workflow-board/40)'
   },
-  {
-    file: '**/prompt.ts',
-    text: 'Zurück heißt: Setze im Frontmatter',
-    why: 'Text für claude: Nachprüfen gibt nach „Bauen“ zurück (workflow-board/40)'
-  },
   // Der Absatz über den Worktree steht in der ersten Nachricht an `claude`, deutsch oder englisch (Q24).
   ...['Du arbeitest im Worktree', 'ohne Branch', 'Committe auf diesem Branch', 'Dein Ticket liegt im Worktree'].map(
     (text) => ({
@@ -183,6 +200,62 @@ const allowed: { file: string; text: string; why: string }[] = [
     file: '**/prompt.ts',
     text: 'noch keine Features',
     why: 'Text für claude: Epic ohne Features in der ersten Nachricht (workflow-board/57)'
+  },
+  {
+    file: 'src/shared/workflow/independent-review.ts',
+    text: 'Prüfe unabhängig.',
+    why: 'Text für claude: Auftrag der unabhängigen Review je Sprache, wie reviewTasks (verified-delivery/09)'
+  },
+  {
+    file: '**/event-journal/index.ts',
+    text: 'Journal der Ereignisse schreiben',
+    why: 'Log: Name des Vorgangs im Protokoll (erweiterungen/14)'
+  },
+  ...[
+    'Einstellungen einer Erweiterung lesen',
+    'Einstellung einer Erweiterung speichern',
+    'Daten einer Erweiterung lesen',
+    'Daten einer Erweiterung speichern'
+  ].map((text) => ({
+    file: 'src/main/adapters/app-data/extension-profile.ts',
+    text,
+    why: 'Log: Name des Vorgangs im Protokoll, wenn das Lesen oder Schreiben scheitert'
+  })),
+  { file: '**/stores/extension-trust.ts', text: 'Vertrauen zurücknehmen', why: 'Log: Name der Anfrage im Protokoll' },
+  ...['Teile aus dem Manifest fehlen im Bündel', 'Zähler ${area} gescheitert'].map((text) => ({
+    file: '**/extension-api/lazy.ts',
+    text,
+    why: 'Log der Erweiterung (`api.logger.error`) für ihren Autor, nicht der Oberfläche (erweiterungen/29)'
+  })),
+  {
+    file: '**/extension-api/client.ts',
+    text: 'steht nicht in uses',
+    why: 'Log der Erweiterung (`api.logger.warn`) für ihren Autor, nicht der Oberfläche'
+  },
+  {
+    file: '**/adapters/mcp-server-process.ts',
+    text: 'Minimap-MCP-Server: Die Eingabe',
+    why: 'Diagnose auf stderr des MCP-Prozesses für `claude` und die CI, nicht der Oberfläche'
+  },
+  {
+    file: '**/contract/manifest.ts',
+    text: 'Manifest für',
+    why: 'Diagnose: Ein Eintrag des Vertrags lässt sich nicht als JSON Schema beschreiben (Programmierfehler)'
+  },
+  ...['Kanal außerhalb des Vertrags', 'serve gehört nicht in eine Erweiterung'].map((text) => ({
+    file: 'src/main/ipc/plugins/core-activation.ts',
+    text,
+    why: 'Programmierfehler beim Start einer Kern-Erweiterung (erweiterungen/19); der Start fängt ihn und protokolliert'
+  })),
+  {
+    file: 'src/main/ipc/plugins/core-context.ts',
+    text: 'keine Verbindung des Kerns',
+    why: 'Programmierfehler: `context.api` ohne Client im Zusammenbau (erweiterungen/19); nie an der Oberfläche'
+  },
+  {
+    file: 'src/main/ipc/plugins/define.ts',
+    text: 'läuft nicht',
+    why: 'Start einer Kern-Erweiterung ohne ihre `uses`; `activate` fängt ihn, protokolliert und meldet `load-failed`'
   }
 ]
 

@@ -15,13 +15,6 @@ function commandFor(id: AgentProviderId, state: ProviderCheckState | undefined):
   return undefined
 }
 
-function hintFor(id: AgentProviderId, state: ProviderCheckState | undefined): string | undefined {
-  if (state === 'signed-out' || state === 'unavailable') {
-    return t.value.sessionDialogs.newSession.providerHints[id][state]
-  }
-  return undefined
-}
-
 function rowFor(id: AgentProviderId) {
   const entry = startup.providers.find((item) => item.id === id)
   const state: ProviderCheckState | undefined =
@@ -33,7 +26,6 @@ function rowFor(id: AgentProviderId) {
     state,
     stateLabel: state ? t.value.sessionDialogs.newSession.providerStates[state] : words.value.idle,
     version: entry?.version,
-    hint: hintFor(id, state),
     command: commandFor(id, state)
   }
 }
@@ -53,7 +45,6 @@ const cliRows = computed(() => AGENT_PROVIDER_IDS.map(rowFor))
               }}<template v-if="row.version"> · {{ words.version }} {{ row.version }}</template></span
             >
           </div>
-          <small v-if="row.hint" class="cli-hint">{{ row.hint }}</small>
           <code v-if="row.command">{{ row.command }}</code>
         </li>
       </ul>
@@ -75,10 +66,6 @@ summary {
   gap: 8px;
   padding: 8px 0 2px 17px;
   overflow-wrap: anywhere;
-}
-small {
-  color: var(--muted);
-  font-size: var(--text-s);
 }
 code {
   display: block;

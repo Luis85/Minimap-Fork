@@ -1,3 +1,4 @@
+import type { DirectBindings } from '../ports/session-origins'
 import type { SessionId } from '../../shared/brands'
 import { composeSessionParts } from './aggregate-sessions'
 import { targets } from '../../shared/provider-settings'
@@ -17,10 +18,11 @@ import type { NativeAgentProvider } from '../ports/native-agent-provider'
 import type { ProviderInstance } from '../ports/provider-instance'
 import type { AppParts } from './app-parts'
 import type { AppFiles } from '../host'
-import type { AppData } from '../ports/app-data'
+import type { ProviderProfile } from '../ports/provider-profile'
 import type { createLifecycle } from './lifecycle'
 import type { ProviderTarget } from '../../shared/sessions/provider-offer'
 import type { Broadcast } from '../page/publish'
+import type { EndpointVariables } from '../mcp-endpoint'
 import {
   createProviderPreferences,
   createProviderRegistry,
@@ -136,38 +138,43 @@ export function composeProviders(
   {
     agentProvider: background,
     sessionPreferences,
-    additionalProviders: configuredProviders
+    additionalProviders: configuredProviders,
+    localServers
   }: ReturnType<AppParts['logged']>,
-  appData: AppData,
+  profile: ProviderProfile,
+  bindings: DirectBindings,
   appFiles: AppFiles,
   own: ReturnType<typeof createLifecycle>['own'],
   settings: () => Settings,
-  status: () => ClaudeStatus
+  status: () => ClaudeStatus,
+  environment?: EndpointVariables
 ) {
   function fallback(): ProviderTarget {
     if (settings().get('preferredSessionKind') === 'native') return targets.chat
     return settings().get('defaultProvider') === 'gemini' ? targets.gemini : targets.background
   }
-  const preferences = createProviderPreferences(appData, fallback, () => providers.targets('all'), parts.resolveCodex)
+  const preferences = createProviderPreferences(profile, fallback, () => providers.targets('all'), parts.resolveCodex)
   const owners = parts.native.owners?.(appFiles)
-  const nativeProvider = own(parts.native.codex(appFiles, owners))
+  const nativeProvider = own(parts.native.codex(appFiles, owners, environment))
   const providers: ProviderRegistry = appProviders(
     background,
     nativeProvider,
     status,
     preferences.active,
     parts.directTerminal?.(preferences.codexTerminal),
-    parts.native.claude && own(parts.native.claude(owners)),
+    parts.native.claude && own(parts.native.claude(owners, environment)),
     parts.accountQuotas?.(() => preferences.codexTerminal().file)
   )
   own(providers.quota)
   const agentProvider = backgroundProvider(providers, background.id)
   registerAdditional(providers, configuredProviders)
+  // Gespräche und MCP-Server der Schleife von Ollama enden mit der App, nach den nativen Sessions (später angemeldet).
+  if (localServers) own(localServers)
   const ownership = createSessionOwnership()
-  const session = composeSessionParts(agentProvider, providers, sessionPreferences, appData, ownership)
+  const session = composeSessionParts(agentProvider, providers, sessionPreferences, bindings, ownership)
   void parts.platform.gitSupport?.check()
   const policy = createProviderPolicy(
-    appData,
+    profile.rules,
     pathPlatformFor(parts.platform.id),
     agentProvider.id,
     preferences.enabled,

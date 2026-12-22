@@ -3,7 +3,6 @@ export const workspace = {
   switchFrom: (name: string) => `Workspace: ${name}, switch`,
   add: 'New workspace …',
   addTitle: 'New workspace …: save the current layout under a new name',
-  menu: 'Open Workspace menu',
   title: 'Layouts',
   search: 'Search layouts …',
   currentGroup: 'Working layout',

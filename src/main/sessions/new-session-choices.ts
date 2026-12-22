@@ -1,34 +1,14 @@
-/** Merkt sich in einer JSON-Datei je Umgebung die Wahl aus dem Dialog. */
 import type { AbsolutePath } from '../../shared/brands'
-import * as v from 'valibot'
-import { agentProviderIdSchema, geminiModeSchema } from '../../shared/agent-provider'
-import { efforts, permissionModes, sessionModelSchema, type NewSessionChoices } from '../../shared/new-session'
+import type { NewSessionChoices } from '../../shared/new-session'
 import { resolveFolder } from '../environment'
-import { asObject, isRecord } from '../../shared/util/as-object'
-import { orUndefined } from '../../shared/util/lenient'
-import { APP_FILES, type AppData } from '../ports/app-data'
+import { toChoices, type SessionChoices } from '../ports/session-choices'
 import type { EnvironmentFiles } from '../ports/environment-files'
-
-/** Nach dem Pfad der Umgebung. */
-const readAll = (data: AppData): Record<string, unknown> => asObject(data.read(APP_FILES.newSession))
-
-const choicesSchema = v.object({
-  folder: v.optional(v.fallback(v.string(), ''), ''),
-  providerId: orUndefined(agentProviderIdSchema),
-  model: orUndefined(sessionModelSchema),
-  effort: orUndefined(v.picklist(efforts)),
-  permissionMode: orUndefined(v.picklist(permissionModes)),
-  mode: orUndefined(geminiModeSchema)
-})
-
-/** Übernimmt nur, was der Dialog auch anbietet. */
-export function toChoices(value: unknown): NewSessionChoices {
-  return v.parse(choicesSchema, isRecord(value) ? value : {})
-}
+export { toChoices }
 
 /** Ohne gemerkten Eintrag steht überall „Standard“. */
-export function rememberedChoices(data: AppData, environmentPath: AbsolutePath): NewSessionChoices {
-  const choices = toChoices(readAll(data)[environmentPath])
+export function rememberedChoices(data: SessionChoices, environmentPath: AbsolutePath): NewSessionChoices {
+  const read = data.load(environmentPath)
+  const choices = 'reason' in read ? toChoices(undefined) : read.value
   // Auch beim Lesen: Die Datei lässt sich von Hand ändern.
   return choices.permissionMode === 'bypassPermissions' ? { ...choices, permissionMode: undefined } : choices
 }
@@ -37,18 +17,20 @@ export function rememberedChoices(data: AppData, environmentPath: AbsolutePath):
  * `bypassPermissions` gilt nur für den einen Start. Gemerkt bleibt dann der
  * Modus von vorher, sonst fiele der Schnellstart auf „Standard“ zurück.
  */
-export function rememberChoices(data: AppData, environmentPath: AbsolutePath, choices: NewSessionChoices): void {
+export function rememberChoices(data: SessionChoices, environmentPath: AbsolutePath, choices: NewSessionChoices) {
   const next = toChoices(choices)
   if (next.permissionMode === 'bypassPermissions') {
-    next.permissionMode = rememberedChoices(data, environmentPath).permissionMode
+    const previous = data.load(environmentPath)
+    if ('reason' in previous) return previous
+    const mode = previous.value.permissionMode
+    next.permissionMode = mode === 'bypassPermissions' ? undefined : mode
   }
-  data.setKey(APP_FILES.newSession, environmentPath, next)
+  return data.save(environmentPath, next)
 }
 
 /** „Zurücksetzen“ im Dialog: Ab jetzt gilt überall wieder „Standard“ (U10). */
-export function forgetChoices(data: AppData, environmentPath: AbsolutePath): void {
-  if (!(environmentPath in readAll(data))) return
-  data.setKey(APP_FILES.newSession, environmentPath, undefined)
+export function forgetChoices(data: SessionChoices, environmentPath: AbsolutePath) {
+  return data.save(environmentPath, undefined)
 }
 
 /**
@@ -56,7 +38,7 @@ export function forgetChoices(data: AppData, environmentPath: AbsolutePath): voi
  * inzwischen, gilt die Umgebung.
  */
 export async function startChoices(
-  data: AppData,
+  data: SessionChoices,
   files: EnvironmentFiles,
   environmentPath: AbsolutePath
 ): Promise<NewSessionChoices> {

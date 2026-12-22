@@ -5,10 +5,17 @@
 // Ein Worker teilt sich eine App über alle Spec-Dateien; scheitert ein Fall, startet Playwright
 // einen neuen Worker und damit die App neu (siehe docs/electron-testing.md).
 import { _electron, expect, test as base } from '@playwright/test'
-import { appendFileSync } from 'node:fs'
+import { execFile } from 'node:child_process'
+import { existsSync } from 'node:fs'
 import { mkdir } from 'node:fs/promises'
 import { join, resolve } from 'node:path'
+import { impactClosing, impactLaunched, impactTestEnded, impactTestStarted } from './impact.mjs'
+import { forwardLogs } from './forward-logs.mjs'
+import { explainLaunchFailure } from './profile-holder.mjs'
+import { beginCaseErrors, drainLogs, errorsOnlyWarn, finishCaseErrors } from './logged-errors.mjs'
+import { caseErrorOutcome } from '../../../scripts/lib/e2e-log-errors.mjs'
 import { saveTexts, watchTexts } from './seen-texts.mjs'
+import { beginCaseTrace, finishCaseTrace, startTracing, suspendCaseTrace } from './trace.mjs'
 import { fixWindowSize } from './window-size.mjs'
 
 export { expect }
@@ -41,24 +48,31 @@ function definedEnvironment() {
 
 /**
  * Startet Minimap mit dem Testprofil, wie zuvor der Electron-Dienst von WebdriverIO.
- * `env`: Variablen nur für diesen Start, etwa `MINIMAP_E2E_TRAY` (app-rahmen/79).
+ * `env`: Variablen nur für diesen Start, etwa `MINIMAP_E2E_TRAY` (app-rahmen/79); `args`: Schalter nur für diesen
+ * Start, etwa `--safe-mode` (erweiterungen/12).
+ * @param {Record<string, string>} [env]
+ * @param {string[]} [args]
  */
-async function launch(env = {}) {
+async function launch(env = {}, args = []) {
   // MINIMAP_E2E_OUT: ein anderer Bau, etwa für den Vergleich zweier Fassungen bei der Messung.
   const out =
     process.env.MINIMAP_E2E_OUT ?? resolve(import.meta.dirname, `../../../${real ? 'out-e2e-real' : 'out-e2e'}`)
   const entry = join(out, 'main', 'index.js')
   session.launchedAt = Date.now()
+  const profile = join(e2eRoot, 'profile')
   // MINIMAP_E2E_SCALE: eine andere Skalierung des Bildschirms, etwa 1.5 für die Aufnahmen (design-studio/14).
-  const app = await _electron.launch({
-    args: [
-      entry,
-      `--user-data-dir=${join(e2eRoot, 'profile')}`,
-      `--force-device-scale-factor=${process.env.MINIMAP_E2E_SCALE ?? '1'}`
-    ],
-    env: { ...definedEnvironment(), ...env },
-    timeout: 30_000
-  })
+  const app = await _electron
+    .launch({
+      args: [
+        entry,
+        `--user-data-dir=${profile}`,
+        `--force-device-scale-factor=${process.env.MINIMAP_E2E_SCALE ?? '1'}`,
+        ...args
+      ],
+      env: { ...definedEnvironment(), ...env },
+      timeout: 30_000
+    })
+    .catch(async (error) => Promise.reject(await explainLaunchFailure(error, profile)))
   const background = process.env.MINIMAP_E2E_BACKGROUND === '1'
   forwardLogs(app)
   if (process.env.MINIMAP_E2E_FOCUS_EMULATION === '1' || background) {
@@ -66,6 +80,8 @@ async function launch(env = {}) {
     app.on('window', emulateFocus)
   }
   session.app = app
+  impactLaunched(app)
+  await startTracing(app)
   await fixWindowSize(app)
   // Ein neuer Windows-Renderer brauchte unter Last bis zu 60 s (performance/06).
   const first = await app.firstWindow({ timeout: process.platform === 'win32' ? 60_000 : 30_000 })
@@ -92,6 +108,10 @@ async function shutdown() {
   // Ein abgestürzter Hauptprozess (`host.process.crashMain`) ist fort: nichts zu fragen, nichts zu schließen.
   const ended = () => process.exitCode !== null || process.signalCode !== null
   if (ended()) return
+  await impactClosing()
+  // Endet die App mitten in einem Fall (`restartApp`), gehört ihr Teil des Traces noch zu ihm. Von einem
+  // abgestürzten Hauptprozess ist nichts mehr zu holen: Dann fehlt der Teil.
+  await suspendCaseTrace(app)
   try {
     await answerQuitQuestion(app)
   } catch (error) {
@@ -106,7 +126,22 @@ async function shutdown() {
   const inTime = await Promise.race([closed, new Promise((done) => setTimeout(() => done(false), 15_000))])
   if (inTime || process.exitCode !== null) return
   console.warn('[harness] Die App endete nicht binnen 15 s und wird hart beendet.')
-  process.kill()
+  await killHard(process, ended)
+}
+
+/**
+ * Beendet die App samt ihren Kindprozessen und wartet, bis der Hauptprozess wirklich fort ist. Erst dann gibt er die
+ * Sperre auf das Profil frei; ein früherer Start endete sofort mit Code 0 (`compose.ts`), und unter Windows schied
+ * so jeder weitere Fall des Teils aus (testarchitektur/82).
+ */
+async function killHard(process, ended) {
+  const exited = new Promise((done) => process.once('exit', () => done(true)))
+  if (globalThis.process.platform === 'win32' && process.pid)
+    await new Promise((done) => execFile('taskkill', ['/PID', String(process.pid), '/T', '/F'], () => done(undefined)))
+  else process.kill('SIGKILL')
+  if (ended()) return
+  const gone = await Promise.race([exited, new Promise((done) => setTimeout(() => done(false), 10_000))])
+  if (!gone) console.warn('[harness] Der Hauptprozess lebt auch 10 s nach dem harten Beenden noch.')
 }
 
 /**
@@ -139,40 +174,6 @@ async function answerQuitQuestion(app) {
   ])
   // Ein Fenster, das gerade schließt oder hängt, hält das Beenden nicht auf.
   await Promise.race([armed.catch(() => {}), pause(2_000)])
-}
-
-/**
- * Die Stufe einer Meldung: Der Hauptprozess schreibt jede Zeile als JSON mit `level` über
- * `console.log` auf stdout (architecture/120); sonst gilt die Art des Aufrufs (`warning`, `error`).
- */
-function levelOf(source, message) {
-  if (source !== 'main' || message.type() !== 'log') return message.type()
-  try {
-    const level = JSON.parse(message.text())?.level
-    return level === 'warn' ? 'warning' : level === 'error' ? 'error' : 'log'
-  } catch {
-    return 'log'
-  }
-}
-
-/** Gibt Warnungen und Fehler aus Haupt- und Renderer-Prozess aus (wie `captureMainProcessLogs`). */
-function forwardLogs(app) {
-  const show = (source, message) => {
-    const level = levelOf(source, message)
-    if (level === 'warning' || level === 'error') {
-      console.log(`[${source}:${level}] ${message.text()}`)
-    }
-    // Eine Abweichung vom Vertrag, die der Hauptprozess protokolliert (`src/main/page/outgoing.ts`,
-    // im E2E-Build an): `run.mjs` lässt die Stufe scheitern, sobald die Datei etwas enthält
-    // (testing/29). Synchron: Die Zeile muss stehen, bevor der Worker endet.
-    const mismatches = process.env.MINIMAP_E2E_MISMATCHES
-    if (mismatches && source === 'main' && level === 'error' && message.text().includes('passt nicht zum Vertrag'))
-      appendFileSync(mismatches, message.text().split('\n')[0] + '\n')
-  }
-  app.on('console', (message) => show('main', message))
-  const follow = (page) => page.on('console', (message) => show('renderer', message))
-  app.windows().forEach(follow)
-  app.on('window', follow)
 }
 
 /**
@@ -249,8 +250,12 @@ export async function clickClosingWindow(locator) {
  */
 export const launchedAt = () => session.launchedAt
 
-/** Beendet die App und startet sie mit demselben Profil neu (früher `reloadSession`). */
-export async function restartApp({ afterCrash = false, env = {} } = {}) {
+/**
+ * Beendet die App und startet sie mit demselben Profil neu (früher `reloadSession`), mit `args` als Schaltern;
+ * `whileClosed` läuft, solange die App zu ist.
+ * @param {{ afterCrash?: boolean, env?: Record<string, string>, args?: string[], whileClosed?: () => Promise<void> }} [options]
+ */
+export async function restartApp({ afterCrash = false, env = {}, args = [], whileClosed } = {}) {
   if (afterCrash) {
     const process = electronApp().process()
     await waitUntil(() => process.exitCode !== null || process.signalCode !== null, {
@@ -258,8 +263,8 @@ export async function restartApp({ afterCrash = false, env = {} } = {}) {
       timeoutMsg: 'Der absichtlich abgestürzte Hauptprozess wurde nicht beendet.'
     })
   }
-  await shutdown()
-  await launch(env)
+  await shutdown().then(whileClosed)
+  await launch(env, args)
 }
 
 /**
@@ -627,33 +632,60 @@ export const test = base.extend(
       },
       { scope: 'worker', auto: true, timeout: process.platform === 'win32' ? 100_000 : 60_000 }
     ],
-    // Je Fall: gesehene Texte (MINIMAP_E2E_SEEN, Feinschliff 23) und bei einem Fehler
-    // ein Bild. Der Abbau läuft nach den afterEach der Describe-Blöcke, wie früher `afterTest`.
+    // Je Fall: gesehene Texte (MINIMAP_E2E_SEEN, Feinschliff 23), die Fehler im Protokoll
+    // (support/logged-errors.mjs) und bei einem Fehler ein Bild und der Trace (support/trace.mjs).
+    // Der Abbau läuft nach den afterEach der Describe-Blöcke, wie früher `afterTest`.
     minimapTest: [
       // oxlint-disable-next-line no-empty-pattern -- Playwright liest die Fixture-Abhängigkeiten aus dem Muster.
       async ({}, use, testInfo) => {
         if (journey.test(testInfo.file)) testInfo.setTimeout(journeyTimeout)
         if (process.env.MINIMAP_E2E_SEEN) await watchTexts(session.app).catch(() => {})
+        await impactTestStarted(testInfo.file)
+        await beginCaseTrace(session.app, testInfo)
+        beginCaseErrors({ claudeMissing: existsSync(join(e2eRoot, 'claude-fehlt')) })
         try {
           await use()
         } finally {
+          await impactTestEnded()
           for (const release of testEnd.splice(0).reverse())
             await release().catch((error) => console.warn(`Freigabe am Ende des Falls: ${error?.message ?? error}`))
         }
         if (process.env.MINIMAP_E2E_SEEN) await saveTexts(session.app, stage, testInfo.title).catch(() => {})
-        if (testInfo.status === testInfo.expectedStatus) return
-        const name = testInfo.title
-          .toLowerCase()
-          .replace(/[^a-z0-9]+/g, '-')
-          .replace(/-$/, '')
-        try {
-          await mkdir(process.env.MINIMAP_E2E_ARTIFACTS ?? '', { recursive: true })
-          await screenshot(join(process.env.MINIMAP_E2E_ARTIFACTS ?? '', `${name}.png`))
-        } catch (error) {
-          console.warn('Fehlerbild konnte nicht gespeichert werden', error instanceof Error ? error.message : error)
-        }
+        await drainLogs(session.app)
+        // Ein übersprungener Fall (`test.fixme` zur Laufzeit) meldet seine Fehler nur (scripts/lib/e2e-log-errors.mjs).
+        const skipped = testInfo.status === 'skipped'
+        const errors = finishCaseErrors({ skipped })
+        const failedBefore = testInfo.status !== testInfo.expectedStatus
+        const outcome = caseErrorOutcome({
+          hasErrors: errors.length > 0,
+          failedBefore,
+          skipped,
+          onlyWarn: errorsOnlyWarn
+        })
+        if (outcome === 'warn') console.warn(errors.join('\n'))
+        // Unerwartete Fehler im Protokoll lassen einen sonst grünen Fall scheitern (testarchitektur/75), mit Trace und Bild.
+        const errorFailure = outcome === 'fail'
+        const failed = failedBefore || errorFailure
+        // Den Trace (testarchitektur/73) behält nur ein gescheiterter Fall, als Anhang `trace` im Bericht.
+        await finishCaseTrace(session.app, testInfo, failed)
+        if (failed) await saveFailureImage(testInfo)
+        if (errorFailure) throw new Error(errors.join('\n'))
       },
       { auto: true }
     ]
   })
 )
+
+/** Das Bild des aktuellen Fensters nach einem gescheiterten Fall, unter MINIMAP_E2E_ARTIFACTS. */
+async function saveFailureImage(testInfo) {
+  const name = testInfo.title
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/-$/, '')
+  try {
+    await mkdir(process.env.MINIMAP_E2E_ARTIFACTS ?? '', { recursive: true })
+    await screenshot(join(process.env.MINIMAP_E2E_ARTIFACTS ?? '', `${name}.png`))
+  } catch (error) {
+    console.warn('Fehlerbild konnte nicht gespeichert werden', error instanceof Error ? error.message : error)
+  }
+}

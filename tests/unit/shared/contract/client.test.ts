@@ -25,8 +25,8 @@ const area = {
   open: request('area.open', { in: v.string(), out: v.boolean() }),
   start: request('area.start', { in: v.optional(v.number()), out: nothing }),
   write: message('area.write', { in: v.object({ id: v.string(), data: v.string() }) }),
-  changed: event('area.changed', v.array(v.string())),
-  output: event('area.output', v.object({ id: v.string(), data: v.string() }), { key: 'id' })
+  changed: event('area.changed', v.array(v.string()), { role: 'state' }),
+  output: event('area.output', v.object({ id: v.string(), data: v.string() }), { key: 'id', role: 'stream' })
 }
 
 describe('apiOf', () => {
@@ -96,7 +96,7 @@ describe('apiOf', () => {
 
   it('nimmt als Schlüssel nur ein Feld mit Text', () => {
     // @ts-expect-error `data` ist eine Zahl: danach lässt sich nicht zuordnen.
-    event('area.bad', v.object({ id: v.string(), data: v.number() }), { key: 'data' })
+    event('area.bad', v.object({ id: v.string(), data: v.number() }), { key: 'data', role: 'stream' })
   })
 })
 
@@ -263,10 +263,8 @@ describe('createApi', () => {
     expect(Object.keys(api).sort()).toEqual([...Object.keys(contract), 'host', 'language', 'onListenerError'].sort())
     expect(Object.keys(api.git).sort()).toEqual([
       'cancelPreparation',
-      'cleanUp',
-      'cleanUpPreview',
-      'deleteKeptBranch',
       'discardIncomplete',
+      'fileReview',
       'markdownHead',
       'onBranch',
       'onCheckout',
@@ -274,21 +272,19 @@ describe('createApi', () => {
       'onPreparation',
       'onWorktreeSupport',
       'onWorktrees',
-      'openFolder',
       'openWorktreeFile',
       'prepareWorktree',
-      'removeEntries',
-      'removeEntriesPreview',
-      'removeWorktree',
+      'reviewDiff',
       'revokeSetupApproval',
+      'saveFileReview',
       'setupApproval',
       'showWorktreeFile',
       'watchBranch',
       'watchCheckout',
       'watchWorktrees',
-      'worktreeCommit',
       'worktreeDetails',
-      'worktreeDiff'
+      'worktreeDiff',
+      'worktreeText'
     ])
   })
 

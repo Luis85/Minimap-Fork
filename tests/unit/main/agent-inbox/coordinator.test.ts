@@ -22,11 +22,9 @@ describe('Ein Schreiber pro bestätigter Inbox', () => {
   function start(desktop: boolean, failReceipt = () => false) {
     const host = inboxHost((...names) => absolutePath(join(base, 'userdata', ...names)))
     const listWorktrees = async () => ({
-      stdout: [root, ...worktrees]
+      value: [root, ...worktrees]
         .map((path) => `worktree ${path}\nHEAD ${head}\nbranch refs/heads/${branch}\n\n`)
-        .join(''),
-      stderr: '',
-      exitCode: 0
+        .join('')
     })
     const service = createInboxCoordinator({
       host: {
@@ -50,7 +48,7 @@ describe('Ein Schreiber pro bestätigter Inbox', () => {
       desktop,
       gitFiles,
       listWorktrees,
-      trackedInbox: async () => ({ stdout: tracked, stderr: '', exitCode: 0 }),
+      trackedInbox: async () => ({ value: tracked }),
       writer: createInboxThreadWriter(files),
       files
     })
@@ -81,6 +79,17 @@ describe('Ein Schreiber pro bestätigter Inbox', () => {
   afterEach(async () => {
     await Promise.all(services.splice(0).map((service) => service.dispose()))
     await rm(base, { recursive: true, force: true })
+  })
+
+  it('ordnet beide Prüfverläufe nur dem registrierten Hauptordner zu', async () => {
+    const desktop = start(true)
+    expect(await desktop.reviewRoot(worktrees[0]!)).toHaveProperty('reason')
+    const registered = await desktop.reviewRoot(root)
+    if ('reason' in registered) throw new Error(registered.reason)
+    for (const context of worktrees) {
+      expect(await desktop.reviewRoot(context)).toMatchObject({ value: { root, context, id: registered.value.id } })
+    }
+    expect(await readdir(root)).toEqual(['.git'])
   })
 
   it('repariert ausschließlich die noch ausstehende Bestätigung nach einem Schreibfehler', async () => {

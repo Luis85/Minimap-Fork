@@ -4,14 +4,14 @@ import { handoffDraft, handoffRequest } from '@src/shared/sessions/native-handof
 import { chatTerminal } from '@src/main/ipc/routes/handoff-terminal'
 import { dependencies, folder, releaseNewSessionsOf, pageId } from '@tests/unit/main/sessions/new-session-fakes'
 import { sid } from '@tests/fakes/session-id'
-import { fakePage } from '@tests/fakes/page'
+import { fakePage } from '@tests/fakes/connection'
 import { fakePtyPort } from '@tests/fakes/pty'
-import { createWindowScopes } from '@src/main/page/window-scope'
+import { createConnectionScopes } from '@src/main/page/connection-scope'
 import { createSessionOwnership } from '@src/main/providers'
 import { appProviders, registeredChat } from '@src/main/app/provider-registry'
-import { createNativeSessions, createHandoffs } from '@src/main/sessions'
+import { createHandoffs } from '@src/main/sessions'
 import { parts } from '@tests/unit/main/app/compose-fakes'
-import { nativeAppData } from '@tests/fakes/native-app-data'
+import { nativeAppData, testSessions } from '@tests/fakes/native-app-data'
 import { fakeNativeProvider } from '@tests/fakes/native-agent-provider'
 import { fakeNativeFolders } from '@tests/fakes/native-folders'
 import { createTerminals } from '@src/main/terminal'
@@ -26,7 +26,7 @@ import type { NewSessionDependencies } from '@src/main/sessions'
 function launch(options?: Partial<NewSessionDependencies>) {
   const owner = fakePage(pageId())
   const ptys = fakePtyPort()
-  const scopes = createWindowScopes(vi.fn())
+  const scopes = createConnectionScopes(vi.fn())
   const terminals = createTerminals({
     attachSession: vi.fn(),
     pty: ptys.port,
@@ -113,8 +113,7 @@ async function prepare(kind: 'terminal' | 'native', id: string) {
   const chat = registeredChat(providers, provider.id, () => true)
   const folders = fakeNativeFolders()
   const data = nativeAppData()
-  const registry = () =>
-    createNativeSessions(data, chat.provider, folders, undefined, chat.allows, undefined, chat.others)
+  const registry = () => testSessions(data, chat.provider, folders, undefined, chat.allows, undefined, chat.others)
   const sessions = registry()
   const handoffs = createHandoffs(sessions)
   const opened = await sessions.open(folder)

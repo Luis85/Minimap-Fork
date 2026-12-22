@@ -9,7 +9,7 @@ import type {
   ImportRun,
   ImportState
 } from '../../shared/outside-import'
-import type { WindowScope } from '../page/window-scope'
+import type { ConnectionScope } from '../page/connection-scope'
 import type { ImportStore } from '../ports/import-store'
 import type { OutsideFiles } from '../ports/outside-files'
 
@@ -135,7 +135,12 @@ function canPlan(scan: Scan, decisions: ImportDecision[]) {
   return scan.done && !scan.reason && decisions.length > 0
 }
 
-function createSession(parts: ImportParts, jobs: ReturnType<typeof writers>, scope: WindowScope, env: AbsolutePath) {
+function createSession(
+  parts: ImportParts,
+  jobs: ReturnType<typeof writers>,
+  scope: ConnectionScope,
+  env: AbsolutePath
+) {
   let selection: { token: string; sources: string[]; repeat?: string | undefined } | undefined
   let preview: Scan | undefined
   function dispose() {
@@ -211,10 +216,10 @@ function createSession(parts: ImportParts, jobs: ReturnType<typeof writers>, sco
 
 export function createImports(parts: ImportParts) {
   const jobs = writers(parts.store)
-  const pages = new WeakMap<WindowScope, ReturnType<typeof createSession>>()
+  const pages = new WeakMap<ConnectionScope, ReturnType<typeof createSession>>()
   return {
     ...jobs,
-    session(scope: WindowScope, env: AbsolutePath) {
+    session(scope: ConnectionScope, env: AbsolutePath) {
       const current = pages.get(scope)
       if (current?.env === env) return current
       current?.dispose()

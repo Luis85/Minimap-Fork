@@ -1,9 +1,10 @@
 import * as v from 'valibot'
-import { inboxIdSchema, profileIdSchema } from './model'
+import { inboxIdSchema } from './model'
+import { profileIdSchema } from '../agent-profiles/model'
 
-export const inboxTabs = ['messages', 'jobs', 'agents', 'settings'] as const
+/** Die Reiter der Inbox; „Einstellungen“ führt seit app-rahmen/87 zur Seite Einstellungen und ist kein Reiter mehr. */
+export const inboxTabs = ['messages', 'jobs', 'agents'] as const
 export const inboxFilters = ['needs', 'unread', 'all', 'running', 'failed', 'later', 'halted', 'archive'] as const
-export const inboxSections = ['general', 'limits', 'rights', 'alerts', 'mcp', 'files', 'diagnosis'] as const
 const offset = v.pipe(v.number(), v.minValue(0), v.maxValue(1_000_000_000))
 const ids = v.array(inboxIdSchema)
 export const agentSymbols = ['◇', '□', '△', '○', '◆'] as const
@@ -24,10 +25,10 @@ const archiveDays = v.picklist([0, 30, 90, 180])
 export type InboxLabel = v.InferOutput<typeof label>
 export type SavedView = v.InferOutput<typeof saved>
 const preference = v.object({
-  tab: v.picklist(inboxTabs),
+  // Ein gespeicherter Reiter „settings“ von vor app-rahmen/87 führt zu den Nachrichten, statt das Gedächtnis zu verwerfen.
+  tab: v.fallback(v.picklist(inboxTabs), 'messages'),
   label: v.optional(labelName),
   overview: v.optional(v.boolean()),
-  section: v.picklist(inboxSections),
   filter: v.nullable(v.picklist(inboxFilters)),
   search: v.pipe(v.string(), v.maxLength(1000)),
   selected: v.nullable(inboxIdSchema),
@@ -75,7 +76,6 @@ export function initialMemory(): InboxMemory {
   return {
     preferences: {
       tab: 'messages',
-      section: 'general',
       filter: null,
       search: '',
       selected: null,

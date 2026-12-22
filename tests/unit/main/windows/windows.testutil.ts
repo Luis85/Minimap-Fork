@@ -1,11 +1,13 @@
+import { jsonWindowProfile } from '@src/main/adapters/app-data/window-profile'
 import type { Mock } from 'vitest'
 import { vi } from 'vitest'
 import { absolutePath } from '@src/shared/brands'
-import { createWindowScopes } from '@src/main/page/window-scope'
+import { createConnectionScopes } from '@src/main/page/connection-scope'
 import { createFakeWindow, type FakeWindow } from '../../fake-window'
 import { fakeAppData } from '@tests/fakes/app-data'
 import type { PlatformId } from '@src/main/ports/host-platform'
 import type { AppWindows } from '@src/main/windows/windows'
+import type { EventSink } from '@src/main/ports/event-sink'
 
 // Gemeinsamer Aufbau der Tests der Fenster (windows*.test.ts). Die Mocks stehen in jeder Testdatei,
 // weil vi.mock nur dort vor die Importe gehoben wird; ihr Gerüst baut `electronModule`.
@@ -58,14 +60,14 @@ export function electronModule(electron: ElectronFake) {
 }
 
 export type Windows = typeof import('@src/main/adapters/electron/windows') & AppWindows
-export const appData = fakeAppData()
+export const appData = jsonWindowProfile(fakeAppData(), { error: vi.fn() }).bounds
 export const dialog = { message: vi.fn() }
 /** Die Rückfrage vor dem Schließen, ersetzt; der Zusammenbau reicht sie (architecture/94). */
 export const leave = { askToLeave: vi.fn(), stillAllowed: vi.fn(() => true), closed: vi.fn() }
 /** Die Rückfrage nach Shells mit laufendem Programm (terminal/44), ersetzt; ohne solche `true`. */
 export const mayCloseShells = vi.fn(async (_page: unknown) => true)
 /** Die Bereiche der Fenster, wie der Zusammenbau sie reicht. */
-export const scopes = createWindowScopes(vi.fn())
+export const scopes = createConnectionScopes(vi.fn())
 
 /** Die gewählte Sprache der App; ein Test stellt sie mit `mockReturnValue` um. */
 export const chosenLanguage = vi.fn((): 'de' | 'en' => 'de')
@@ -90,7 +92,8 @@ export const closeHint = {
 export function loaderFor(electron: ElectronFake, quitting: () => boolean, hides: () => boolean = () => false) {
   return async function load(
     host: PlatformId = 'win32',
-    onEnvironmentOpen = () => ({ dispose() {} })
+    onEnvironmentOpen = () => ({ dispose() {} }),
+    events?: Pick<EventSink, 'publish'>
   ): Promise<Windows> {
     const adapter = await import('@src/main/adapters/electron/windows')
     const { createWindows } = await import('@src/main/windows/windows')
@@ -104,13 +107,14 @@ export function loaderFor(electron: ElectronFake, quitting: () => boolean, hides
           bundled: (...parts: string[]) => ['C:/repo', ...parts].join('/'),
           logFolder: () => 'C:/Users/x/AppData/Roaming/Minimap/logs'
         },
-        appData,
+        bounds: appData,
         language: { chosenLanguage },
         dialog,
         scopeOf: scopes.scopeOf,
         leave,
         mayCloseShells,
         onEnvironmentOpen,
+        events,
         log,
         workAreas: () => workAreas,
         quitting,

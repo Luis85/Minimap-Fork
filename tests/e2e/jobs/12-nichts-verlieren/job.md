@@ -11,7 +11,7 @@ Aus Nordlicht (`seedFixtures`): Umgebung Nordlicht, die beendete Session „Star
 `ausgangslage.mjs` legt je Journey zusätzlich an und räumt in `afterEach` wieder weg:
 
 - **Dateien** in Nordlicht (`fenster.txt`, `wechsel.txt`) und den leeren Ordner `andere-umgebung` neben Nordlicht (Use Case 1).
-- **Sessions im Hintergrund** in `agents.json`: `…0002` als `busy` im Hintergrund statt im Terminal, ihr Eintrag aus der Vorlage weicht (Use Case 2); „Rückgängig-Probe“ (`…0016`, `idle`) mit eigenem Transkript (Use Case 3). `afterEach` schreibt `agents.json` der Vorlage zurück (aus `seedFixtures`, nicht von der Platte) und löscht Transkript und Mitschriften `eingabe-<attachId>`.
+- **Sessions im Hintergrund** in `agents.json`: „Abschluss prüfen“ (`…0034`, `busy`) mit eigenem Transkript, eine eigene Session statt `…0002`, damit keine Session der Vorlage im Hintergrund liegt (Use Case 2, testarchitektur/75); „Rückgängig-Probe“ (`…0016`, `idle`) mit eigenem Transkript (Use Case 3). `afterEach` schreibt `agents.json` der Vorlage zurück (aus `seedFixtures`, nicht von der Platte) und löscht Transkript und Mitschriften `eingabe-<attachId>`.
 
 ## 1. Ungespeichertes beim Schließen
 
@@ -76,7 +76,40 @@ Datei: `beendete-session-zurueckholen.e2e.mjs`
 4. „Fortsetzen“ → der Hinweis ist weg.
 5. Ohne Rückfrage zum geteilten Ordner (ADR 0024) → Mitschrift `eingabe-weiter16`: das Terminal der fortgesetzten Session hängt an.
 
-## 4. Fenster schließen, während eine Shell läuft
+## 4. Arbeitsstand über einen Neustart
+
+Datei: `arbeitsstand-ueber-neustart.e2e.mjs` (M15, Ticket 53)
+
+- **Auslöser:** Einen Arbeitsstand anlegen, einen Eintrag bestätigen, einen weiteren nur tippen; dann Minimap neu starten.
+- **Ergebnis:** Der Stand steht in der Liste mit Zustand als Wort; der Editor zeigt den bestätigten Eintrag und den offenen Entwurf.
+- **Grenzen:** Bestand der Arbeitsstände im Profil (`work-contexts.sqlite`, Hauptprozess), Neustart von Electron mit demselben Profil. Der Name trägt die Zeit des Laufs; der Bestand bleibt bis zum nächsten frischen Profil.
+
+### Journey: Bestätigter Inhalt und offener Entwurf stehen nach dem Neustart wieder im Editor
+
+1. Umgebung Nordlicht öffnen, Gehe zu › Arbeitsstände (ein Klick im Ribbon klappte einen gemerkten Bereich ein) → Bereich gewählt, Überschrift „Arbeitsstände“.
+2. Plus „Arbeitsstand anlegen“, Namen eingeben, „Anlegen“ → der Editor mit dem Namen als Überschrift.
+3. Abschnitt „Ziel und Beschreibung“ mit dem Stift öffnen, „Eintrag hinzufügen“ (ohne gewählte Vorlage: Feature-Entwicklung, Ticket 54), Text tippen → „Entwurf gesichert“.
+4. „Bestätigen“ → „Bestätigt · Version 2“.
+5. Noch einen Eintrag tippen, nicht bestätigen → „Entwurf gesichert“.
+6. App neu starten, Nordlicht öffnen, Gehe zu › Arbeitsstände → der Stand steht in der Liste, mit „Aktiv“.
+7. Den Stand öffnen → bestätigter Text und Entwurf sind da, der Zustand nennt den Entwurf.
+
+## 5. Aufgaben eines Arbeitsstands
+
+Datei: `arbeitsstand-aufgaben.e2e.mjs` (M15, Ticket 54, Clickdummy Weg 01, D42)
+
+- **Auslöser:** Einen Arbeitsstand aus einer Vorlage anlegen und im rechten Bereich die erste Aufgabe mit Priorität anlegen; dann Minimap neu starten.
+- **Ergebnis:** Ohne Aufgaben steht „Noch keine Aufgaben“ ohne Balken; danach stimmen Zähler, Balken und Priorität, auch nach dem Neustart.
+- **Grenzen:** wie Use Case 4. Die Aufgabe ändert den bestätigten Inhalt sofort; kein Board-Ticket ist beteiligt.
+
+### Journey: Die erste Aufgabe aus dem rechten Bereich zählt und bleibt über den Neustart
+
+1. Nordlicht öffnen, Gehe zu › Arbeitsstände, „Arbeitsstand anlegen“, Namen, Vorlage „Bugfix“ und Ziel → Editor mit den Abschnitten der Vorlage.
+2. Rechten Bereich öffnen → „Noch keine Aufgaben“, kein Balken.
+3. „Aufgabe anlegen“, Beschreibung, Priorität P1, „Aufgabe anlegen“ → „0 von 1 erledigt“, Balken, „P1“.
+4. Neu starten, den Stand öffnen → Zähler und Priorität stehen wieder rechts; das Ziel im Editor.
+
+## 6. Fenster schließen, während eine Shell läuft
 
 Datei: `schliessen-verbirgt-das-fenster.e2e.mjs`
 
@@ -97,3 +130,15 @@ Die Journey startet die App mit dem Ersatz des Trays neu und danach ohne ihn; oh
 7. Hinweis schließen, Fenster schließen, Linksklick auf den Tray → das Fenster, ohne Hinweis.
 8. Fenster schließen, „Beenden“ im Tray → Rückfrage „… 1 Terminal wird geschlossen.“
 9. „Abbrechen“ → die Rückfrage ist weg, alle Fenster bleiben.
+
+## 7. Priorität von Pull Requests
+
+- **Auslöser:** In der PR-Übersicht einen lokalen Entwurf vorziehen.
+- **Ergebnis:** Das Projekt zeigt die neue Rangfolge auch nach dem Neustart.
+- **Grenzen:** Zwei Markdown-Dateien im Projekt, IPC, Speicherung der Reihenfolge im Profil und Neustart von Electron.
+
+### Journey: Der vorgezogene Pull Request bleibt nach dem Neustart auf Rang 1
+
+1. Nordlicht mit zwei lokalen Entwürfen öffnen, „Gehe zu → Pull Requests“ wählen.
+2. Die Exportvorschau vor den CSV-Export ziehen, ihre neue Rangzahl prüfen.
+3. Neu starten und die Ränge beider PRs in der Übersicht erneut prüfen.

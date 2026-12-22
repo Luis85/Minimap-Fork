@@ -5,6 +5,7 @@ import { byRole, expect, find, keys, test } from '../../support/harness.mjs'
 import { chooseInEntryMenu, menuOf, project } from '../../support/shared.mjs'
 import { deleteKeys, pinFolder, primaryKey } from '../../support/system.mjs'
 import { nordlicht } from '../../support/nordlicht.mjs'
+import { expectMainError } from '../../support/logged-errors.mjs'
 import { ask, useStartState, editor, fileRow, inProject, onDisk, showFiles } from './ausgangslage.mjs'
 
 const question = (name) => `„${name}“ in den Papierkorb verschieben?`
@@ -48,6 +49,9 @@ nordlicht(({ openProject }) => {
 
       await test.step('loeschen-1.txt ist nicht mehr im Ordner', async () => {
         await expect.poll(() => onDisk('loeschen-1.txt')).toBe(false)
+        // Erst nach dem Neulesen setzt der Baum die Auswahl des vorigen Löschvorgangs zurück.
+        await expect(fileRow('loeschen-1.txt')).not.toBeAttached()
+        await expect(byRole('tree', 'Nordlicht')).toHaveAttribute('aria-busy', 'false')
       })
 
       await test.step('loeschen-2.txt öffnen', async () => {
@@ -58,6 +62,7 @@ nordlicht(({ openProject }) => {
       await test.step('Mit der Kürzeltaste auf loeschen-3.txt klicken', async () => {
         await fileRow('loeschen-3.txt').click({ modifiers: [primaryKey] })
         await expect(fileRow('loeschen-3.txt')).toHaveAttribute('aria-selected', 'true')
+        await expect(byRole('tree', 'Nordlicht')).toBeFocused()
       })
 
       await test.step('Taste zum Löschen', async () => {
@@ -78,6 +83,8 @@ nordlicht(({ openProject }) => {
     })
 
     test('Ohne Papierkorb fragt die App eigens; erst „Endgültig löschen“ löscht', async () => {
+      // Gewollt: Der fehlende Papierkorb steht im Protokoll.
+      expectMainError({ operation: 'In den Papierkorb: ohne-papierkorb.txt' })
       await test.step('Umgebung Nordlicht öffnen, der Papierkorb fehlt', async () => {
         await make('ohne-papierkorb.txt', 'bleibt?\n')
         const trash = await mockShell('trash')
@@ -123,6 +130,8 @@ nordlicht(({ openProject }) => {
     })
 
     test('Was sich nicht löschen lässt, nennt ein Hinweis mit Grund; vor .minimap warnt die Rückfrage', async () => {
+      // Gewollt: Das festgehaltene `.minimap` lässt sich nicht in den Papierkorb legen.
+      expectMainError({ operation: 'In den Papierkorb: .minimap' })
       await test.step('Umgebung Nordlicht öffnen, .minimap lässt sich nicht bewegen', async () => {
         await make('.minimap/test.json', '{}\n')
         track('.minimap')

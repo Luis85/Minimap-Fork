@@ -17,8 +17,7 @@
  * ohne Werkzeug am Leben.
  */
 import { randomBytes, randomUUID } from 'node:crypto'
-import * as v from 'valibot'
-import { sessionIdSchema, type AbsolutePath, type SessionId } from '../../shared/brands'
+import type { AbsolutePath, SessionId } from '../../shared/brands'
 import { sameFolder, type PathPlatform } from '../../shared/path-containment'
 import type { HandoffRecord, ResultWay } from '../../shared/studio/handoff'
 import type { HandoffBodyWords } from '../../shared/studio/handoff-result'
@@ -26,27 +25,17 @@ import { MAX_CHECKS, type CheckEvidence } from '../../shared/studio/check-tab'
 import type { StudioRefusal } from '../../shared/studio/studio-refusal'
 import { studioMcpConfig } from '../../shared/studio/studio-tool'
 import { isRecord } from '../../shared/util/as-object'
-import { APP_FILES, type AppData } from '../ports/app-data'
+import type { StudioProfile, ToolSession } from '../ports/studio-profile'
 import type { Disposable } from '../ports/disposable'
 import type { EnvironmentFiles } from '../ports/environment-files'
+import type { StudioToolCalls } from '../ports/local-tools'
 import type { Logger } from '../ports/logger'
 import type { StudioPipeListener, StudioToolHost } from '../ports/studio-tool'
-import { createHandoffJournal } from './handoff-journal'
 import { createToolGateway, type ToolGatewayParts, type ToolGrant } from './tool-gateway'
 import { reportResult } from './tool-report'
 
-/** So viele Sessions mit Werkzeug merkt sich die App höchstens. */
-const MAX_SESSIONS = 500
 /** So viele Abweisungen stehen je Auftrag im Verlauf. */
 const MAX_REFUSALS = 10
-
-const absolute = v.pipe(v.string(), v.nonEmpty(), v.brand('AbsolutePath'))
-const toolSessionSchema = v.object({
-  key: v.pipe(v.string(), v.regex(/^[a-z0-9-]{1,64}$/)),
-  environment: absolute,
-  root: absolute
-})
-type ToolSession = v.InferOutput<typeof toolSessionSchema>
 
 /** Ein Start mit Werkzeug: die Datei für `--mcp-config`, danach `bind` mit der Session oder `cancel`. */
 interface ToolStart {
@@ -57,7 +46,7 @@ interface ToolStart {
 
 interface StudioToolParts {
   host: StudioToolHost | undefined
-  appData: AppData
+  studioProfile: StudioProfile
   files: EnvironmentFiles
   platform: PathPlatform
   /** Die PID der Session laut `claude agents`. */
@@ -73,14 +62,16 @@ interface StudioToolParts {
 }
 
 export function createStudioTool(parts: StudioToolParts) {
-  const { host, appData, log } = parts
-  const journal = createHandoffJournal(appData)
+  const { host, studioProfile, log } = parts
+  const journal = studioProfile.journal
   const listeners = new Set<(environment: AbsolutePath) => void>()
   /** Der jüngste Grant je Datei; ein neuer ersetzt ihn (`superseded`). */
   const current = new Map<string, ToolGrant>()
   /** Das letzte Schreiben je Datei: nie zwei zugleich, sie teilten sich `<key>.json.part`. */
   const writing = new Map<string, Promise<AbsolutePath | undefined>>()
   let listening: Promise<StudioPipeListener | undefined> | undefined
+  /** Nach `dispose` gibt das Werkzeug keinen Grant mehr (erweiterungen/36). */
+  let disposed = false
 
   const gateway = createToolGateway({
     now: parts.now ?? (() => Date.now()),
@@ -98,30 +89,9 @@ export function createStudioTool(parts: StudioToolParts) {
     approvalEnded: (grant, end) => parts.approvalEnded?.(grant, end)
   })
 
-  function sessions(): Record<string, ToolSession> {
-    try {
-      const all = appData.read(APP_FILES.studioTool)
-      if (!isRecord(all)) return {}
-      const out: Record<string, ToolSession> = {}
-      for (const [id, entry] of Object.entries(all).slice(-MAX_SESSIONS)) {
-        const parsed = v.safeParse(toolSessionSchema, entry)
-        if (v.is(sessionIdSchema, id) && parsed.success) out[id] = parsed.output
-      }
-      return out
-    } catch {
-      return {}
-    }
-  }
-
-  function remember(session: SessionId, entry: ToolSession): void {
-    try {
-      appData.update(APP_FILES.studioTool, (now) => {
-        const kept = Object.entries(isRecord(now) ? now : {}).filter(([id]) => id !== session)
-        return Object.fromEntries([...kept.slice(-(MAX_SESSIONS - 1)), [session, entry]])
-      })
-    } catch (error) {
-      log.error('Studio-Werkzeug merken', error)
-    }
+  const sessions = studioProfile.sessions
+  function remember(session: SessionId, entry: ToolSession) {
+    if (!studioProfile.remember(session, entry)) log.error('Studio-Werkzeug merken', 'io')
   }
 
   function listen(): Promise<StudioPipeListener | undefined> {
@@ -200,12 +170,32 @@ export function createStudioTool(parts: StudioToolParts) {
     }))
   }
 
+  /** Der Grant der Session, wenn er aus diesem Lauf der App stammt und trägt. */
+  function liveGrant(session: SessionId): ToolGrant | undefined {
+    const entry = sessions()[session]
+    const grant = entry && current.get(entry.key)
+    return grant && grant.session === session && gateway.live(grant.id) ? grant : undefined
+  }
+
+  /**
+   * `report_result` direkt im Prozess (ollama-integration/10, G12): für die Schleife von Ollama. Das Recht ist der
+   * Grant der Session wie über die Pipe (G28); eine Session, die das Studio nicht mit Werkzeug gestartet hat, hat keins.
+   */
+  const inProcess: StudioToolCalls = {
+    granted: (session) => !!liveGrant(session),
+    async report(session, input) {
+      const grant = liveGrant(session)
+      return grant ? gateway.report(grant.id, input) : { reason: 'not-bound' }
+    }
+  }
+
   return {
+    inProcess,
     /** Ob dieser Build den MCP-Prozess starten kann. */
     available: (): boolean => !!host?.server,
     /** Ein Start aus dem Studio: die Datei für `--mcp-config`; `undefined` ohne Werkzeug (Dateiweg). */
     async start(environment: AbsolutePath, root: AbsolutePath): Promise<ToolStart | undefined> {
-      if (!host?.server) return undefined
+      if (!host?.server || disposed) return undefined
       const entry: ToolSession = { key: randomUUID(), environment, root }
       const issued = await issue(entry)
       if (!issued) return undefined
@@ -225,17 +215,14 @@ export function createStudioTool(parts: StudioToolParts) {
     /** Vor dem Wecken einer Session mit Werkzeug: nur der Inhalt ihrer Datei, mit neuem Token. */
     async wake(session: SessionId): Promise<void> {
       const entry = sessions()[session]
-      if (entry) await issue(entry, session)
+      if (entry && !disposed) await issue(entry, session)
     },
     /** Wie das Ergebnis eines Auftrags an diese Session zurückkommt (Q15, N4, N15). */
     resultWay(session: SessionId): ResultWay {
       const entry = sessions()[session]
       if (!entry) return { kind: 'file', reason: 'not-studio-started' }
       // Nur mit einem Grant aus diesem Lauf der App: nach einem Neustart hängt der MCP-Prozess an einer toten Pipe.
-      const grant = current.get(entry.key)
-      return grant && grant.session === session && gateway.live(grant.id)
-        ? { kind: 'tool' }
-        : { kind: 'file', reason: 'unavailable' }
+      return liveGrant(session) ? { kind: 'tool' } : { kind: 'file', reason: 'unavailable' }
     },
     /**
      * Der jüngste Grant der Session, wenn er aus diesem Lauf der App stammt und
@@ -265,7 +252,15 @@ export function createStudioTool(parts: StudioToolParts) {
       listeners.add(listener)
       return { dispose: () => listeners.delete(listener) }
     },
+    /**
+     * Ende mit der App oder beim Abschalten des Studios (erweiterungen/36): Die Pipe schließt, die Grants dieses Laufs
+     * sind widerrufen, und weder `start` noch `wake` geben einen neuen. Die Dateien bleiben; wieder eingeschaltet weckt
+     * ein neues Werkzeug die Sessions mit neuem Token.
+     */
     dispose(): void {
+      disposed = true
+      for (const grant of current.values()) gateway.revoke(grant.id, 'revoked')
+      current.clear()
       listeners.clear()
       void listening?.then((listener) => listener?.dispose())
       listening = undefined

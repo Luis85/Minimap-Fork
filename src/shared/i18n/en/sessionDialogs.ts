@@ -3,6 +3,10 @@ import type { SessionDialogsMessages } from '../de/sessionDialogs'
 export const sessionDialogs: SessionDialogsMessages = {
   closeDialog: 'Close dialog',
   cancel: 'Cancel',
+  /** Die Rollenwahl in „Neue Session“ und im nativen Team (erweiterungen/26). */
+  agentRole: 'Agent role',
+  noAgentRole: 'No preset role',
+  roleDetails: 'Full role instructions',
   newSession: {
     native: {
       failed: 'Could not save the agent session.',
@@ -13,10 +17,6 @@ export const sessionDialogs: SessionDialogsMessages = {
       newTerminalSession: 'New terminal session',
       preference: 'Preferred session type',
       settings: 'Settings',
-      save: 'Save',
-      nativeDescription:
-        'Choose Claude Code with your local sign-in or Codex for chat. Codex requires Windows x64, a compatible Codex CLI and a ChatGPT account with Codex access.',
-      terminalDescription: 'Work with Claude Code in the terminal. Claude Code must be installed.',
       alternative: 'You can choose an agent session under “Session type”.',
       chooseFolder: 'Choose a working folder',
       missingFolder: 'This worktree is unavailable. Choose an existing working folder.',
@@ -38,6 +38,8 @@ export const sessionDialogs: SessionDialogsMessages = {
       },
       folder: 'Working folder',
       model: 'Model',
+      notPermitted: 'Not allowed for this folder',
+      gitRequired: (state: string, minimum: string) => `${state} · requires ${minimum} or later`,
       ready: 'Signed in',
       checking: 'Checking connection …',
       signIn: 'Sign in with browser',
@@ -59,6 +61,24 @@ export const sessionDialogs: SessionDialogsMessages = {
       readOnly: 'Read only',
       busy: 'In use',
       resumeFailed: 'Could not resume the session. Check your account and working folder.'
+    },
+    ollama: {
+      model: 'Model',
+      think: 'Think',
+      states: {
+        missing: 'Not installed',
+        stopped: 'Not running',
+        empty: 'No models',
+        unreadable: 'Models unreadable',
+        'no-tools': 'No model with tools',
+        ready: 'Ready'
+      },
+      abilities: { tools: 'Tools', chatOnly: 'Chat only' },
+      context: (tokens: string) => `Context ${tokens}`,
+      copy: 'Copy',
+      copied: 'Copied',
+      recheck: 'Check again',
+      install: 'ollama.com/download'
     },
     title: 'New session',
     folder: 'Start folder',
@@ -141,6 +161,7 @@ export const sessionDialogs: SessionDialogsMessages = {
     prompt: 'First message',
     optional: '(optional)',
     link: 'Link to',
+    workContexts: 'Work context access',
     noLink: 'Nothing',
     linkHits: 'Tickets and features',
     clearLink: 'Remove link',

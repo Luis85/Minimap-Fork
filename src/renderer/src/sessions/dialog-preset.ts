@@ -1,11 +1,14 @@
 import type { AgentProviderId } from '../../../shared/agent-provider'
 import type { SessionId } from '../../../shared/brands'
+import type { ExtensionTarget } from '../../../shared/extension-tools/tools'
 import { models, type NewSessionChoices, type NewSessionRequest, type SessionModel } from '../../../shared/new-session'
 import type { ProviderTarget } from '../../../shared/sessions/provider-offer'
 import type { TemplateAgent } from '../../../shared/workflow/template-agent'
 import type { SessionTemplate } from '../../../shared/workflow/templates'
 import type { Feature } from '../../../shared/workflow/model'
+import { MAX_DESIGN_SYSTEM_NAME } from '../../../shared/studio/design-system'
 import { m } from '../composables/use-i18n'
+import type { DesignSystemStart } from '../studio/design-system-start'
 import { anyLinkable } from '../workflow/link-ticket'
 import { NO_WORKTREE } from './worktree-choice'
 
@@ -20,10 +23,23 @@ interface FeatureLink {
   feature: string
 }
 
-/** Womit eine neue Session nach dem Start verknüpft wird: ein Ticket oder ein Feature. */
-export type SessionLink = TicketLink | FeatureLink
+/**
+ * Das Epic, an das eine Session aus „Neue Session in diesem Epic“ kommt
+ * (kosten/13): nur lokal in den App-Daten, nie im Repo, und nicht im
+ * Sessions-Reiter (workflow-board, Entscheidung 14).
+ */
+interface EpicLink {
+  epic: string
+}
+
+/** Woran eine Session im Board hängt: ein Ticket oder ein Feature (`sessions:` im Repo). */
+export type BoardLink = TicketLink | FeatureLink
+
+/** Womit eine neue Session nach dem Start verknüpft wird: ein Ticket, ein Feature oder ein Epic. */
+export type SessionLink = BoardLink | EpicLink
 
 export const isFeatureLink = (link: SessionLink): link is FeatureLink => 'feature' in link
+export const isEpicLink = (link: SessionLink): link is EpicLink => 'epic' in link
 
 /**
  * Womit der Dialog „Neue Session“ beginnt: für ein Ticket, oder nur mit einem
@@ -64,6 +80,17 @@ export interface DialogPreset {
   /** Die Zuordnung beim Öffnen, auch wenn ein anderes Fenster sie während des Starts ändert. */
   expectedSession?: SessionId | null
   createPrototype?: true
+  /**
+   * Ein neues Designsystem (design-systems/06, D8, D21): Der Dialog zeigt die
+   * Beschreibung, und der Startauftrag folgt Name und Beschreibung, bis er von
+   * Hand geändert ist. Nur zusammen mit `prototype` und `createPrototype`.
+   */
+  designSystem?: DesignSystemStart | undefined
+  /**
+   * Die Vorlage „Neue Erweiterung“ (erweiterungen/13, Q25): Die Session baut diese Erweiterung und bekommt dafür den
+   * Werkzeugsatz „extensions“. Nie zusammen mit `prototype`.
+   */
+  extension?: ExtensionTarget | undefined
 }
 type PresetTicket = NonNullable<DialogPreset['ticket']>
 
@@ -157,19 +184,29 @@ export interface StudioLaunch {
   prototype: string
   expected: SessionId | null
   create: boolean
+  /** Statt eines Prototyps entsteht ein Designsystem: Ordner `id`, Name aus dem Dialog (design-systems/06). */
+  designSystem?: { id: string; name: string }
 }
 
 export type LaunchRequest = NewSessionRequest & { studioLaunch?: StudioLaunch }
 
 export function dialogRequest(request: NewSessionRequest, preset?: DialogPreset): LaunchRequest {
+  if (preset?.extension && !preset.prototype) return { ...request, extension: preset.extension }
   if (!preset?.prototype) return request
   const studioLaunch = {
     id: crypto.randomUUID(),
     prototype: preset.prototype,
     expected: preset.expectedSession ?? null,
-    create: !!preset.createPrototype
+    create: !!preset.createPrototype,
+    ...(preset.designSystem && { designSystem: launchedDesignSystem(preset, request) })
   }
   return { ...request, studio: true, studioLaunch }
+}
+
+/** Der Name des neuen Designsystems: der der Session, sonst der vorbelegte, gekürzt. */
+function launchedDesignSystem(preset: DialogPreset, request: NewSessionRequest): { id: string; name: string } {
+  const name = (request.name.trim() || preset.name.trim()).replace(/\s+/gu, ' ').slice(0, MAX_DESIGN_SYSTEM_NAME)
+  return { id: preset.designSystem!.id, name }
 }
 
 /** Nur der Werkzeugwunsch geht über IPC. Die Zuordnung gehört diesem Fenster. */

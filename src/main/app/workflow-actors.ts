@@ -1,6 +1,5 @@
 import type { WorkflowHttp } from '../ports/workflow-http'
 import type { WorktreeFiles } from '../ports/git-files'
-import { readCheckout } from '../git'
 import { permitsSessionReuse } from '../../shared/workflows/effects'
 import { gitAction } from '../../shared/workflows/git'
 import { writesCheckout } from '../../shared/workflows/checkout'
@@ -23,15 +22,13 @@ async function localMessage(parts: RouteDependencies, input: WorkflowExecution):
   const action = serviceAction(input.node)
   // Keine Zustellung an Agenten ohne bestätigte logische Inbox und aktuelle Verbindung.
   if (action?.kind !== 'message' || action.target !== 'human:local' || input.signal?.aborted) return { kind: 'reject' }
-  const chat = await parts.inboxWriter.create(input.environment, {
-    kind: 'message',
-    body: action.text,
-    to: [action.target],
-    mode: 'addressed',
-    expectsResponse: false,
-    references: []
-  })
-  return 'reason' in chat ? { kind: 'unknown' } : { kind: 'complete', outputs: { threadId: chat.id } }
+  // Die Zustellung bietet eine Erweiterung als Fähigkeit (erweiterungen/26); ohne Anbieter, oder wenn er nicht
+  // erreichbar ist, wie ohne Inbox.
+  const delivery = parts.capabilities?.get('message-delivery')
+  if (!delivery) return { kind: 'reject' }
+  const sent = await delivery.deliver({ environment: input.environment, text: action.text, target: action.target })
+  if ('value' in sent) return { kind: 'complete', outputs: { threadId: sent.value.threadId } }
+  return sent.reason === 'uncertain' ? { kind: 'unknown' } : { kind: 'reject' }
 }
 
 function localAuthority(parts: RouteDependencies): WorkflowAuthority {
@@ -50,12 +47,18 @@ function localAuthority(parts: RouteDependencies): WorkflowAuthority {
 }
 
 function gitFor(parts: RouteDependencies, gitFiles: Pick<WorktreeFiles, 'realPath'>) {
-  const { gitCli: cli, worktrees, list, terminals } = parts
+  const { worktrees, list, terminals } = parts
   return createWorkflowGit({
-    cli,
-    data: parts.appData,
+    // Erst beim Schritt gelesen, wie jede Abhängigkeit der Routen.
+    get git() {
+      return parts.git.workflow
+    },
+    data: parts.workflows,
     hash: (text) => parts.files.hash.sha256OfText(text),
-    status: (folder) => readCheckout(folder, { cli, files: parts.gitFiles }),
+    async status(folder) {
+      const status = await parts.git.checkout.status(folder)
+      return 'value' in status ? status.value : null
+    },
     real: (path) => gitFiles.realPath(path),
     async create(root, base, short, signal) {
       const tree = await worktrees.create(root, { kind: 'new', base, short }, signal)

@@ -3,6 +3,7 @@ import type { Session, SessionList } from '../../shared/session'
 import { nativeStatus, type NativeEvent } from '../../shared/sessions/native-session'
 import type { NativeReply } from '../ports/native-agent-provider'
 import type { NativeEntry } from './native-store'
+import { createStateSource } from '../page/state-source'
 import type { NativeReason } from '../../shared/sessions/native-values'
 
 /** Von hinten lesen, damit lange Antworten nur bis zum Vorschaulimit Arbeit machen. */
@@ -16,6 +17,11 @@ function recentText(events: readonly NativeEvent[] = []) {
     remaining -= event.text.length
   }
   return text.length ? [text.join('')] : []
+}
+
+/** Eine fortgesetzte Session steht nie unsichtbar im Archiv. */
+function archived({ archived, conversation }: NativeEntry) {
+  return !!archived && conversation.snapshot.phase === 'ended'
 }
 
 function summary(entry: NativeEntry, accountNumber: number): Session {
@@ -32,7 +38,7 @@ function summary(entry: NativeEntry, accountNumber: number): Session {
     hasNativeDraft: hasDraft(entry),
     cwd: entry.cwd,
     worktree: entry.cwd === entry.environment ? undefined : entry.cwd,
-    archived: false,
+    archived: archived(entry),
     status: uncertain ? undefined : nativeStatus(snapshot),
     location: uncertain ? undefined : snapshot.phase === 'ended' ? 'nowhere' : 'app',
     origin: 'app',
@@ -79,10 +85,9 @@ export function nativeOverview(
     return row
   }
   const listeners = new Map<Listener, AbsolutePath>()
-  const changes = new Set<(root: AbsolutePath) => void>()
+  const changes = createStateSource<[root: AbsolutePath]>()
   function onChanged(listener: (root: AbsolutePath) => void) {
-    changes.add(listener)
-    return { dispose: () => void changes.delete(listener) }
+    return changes.on(listener)
   }
   function list(root: AbsolutePath): Overview {
     const read = entries()
@@ -101,7 +106,7 @@ export function nativeOverview(
   }
   function changed(root: AbsolutePath) {
     revision++
-    for (const listener of changes) listener(root)
+    changes.emit(root)
     for (const [listener, path] of listeners) if (root === path) listener(list(path))
   }
   function rename(root: AbsolutePath, id: SessionId, title: string): NativeReply<true> {

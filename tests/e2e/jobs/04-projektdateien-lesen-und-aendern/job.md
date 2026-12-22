@@ -204,7 +204,23 @@ Datei: `im-standardprogramm-oeffnen.e2e.mjs`
 4. Noch einmal, die Vorgabe → im Ordner gezeigt, nicht gestartet.
 5. Noch einmal, „Öffnen“ → erst jetzt gestartet.
 
-## 7. Ordner importieren
+## 7. Eine Datei in der Ansicht einer Erweiterung lesen
+
+Datei: `eigene-ansicht-einer-erweiterung.e2e.mjs`
+
+- **Auslöser:** Klick auf eine Datei, deren Endung eine Nutzer-Erweiterung als Inhaltsart belegt (`contributes.paneKinds`, erweiterungen/24); die Erweiterung geht aus oder an.
+- **Ergebnis:** Das Feld zeigt die Datei in der Ansicht der Erweiterung; ihr Bündel lädt erst dann. Ist sie aus, öffnet die Datei als Text, wieder an in der Ansicht. Das Schließen eines sichtbaren Felds mit dem Hinweis als Wort prüft `tests/unit/renderer/src/plugins/pane-kinds-closing.node.test.ts`; hier verdecken die Einstellungen die Felder.
+- **Grenzen:** Lader der Nutzer-Erweiterungen und Adresse `minimap-extension://` (Hauptprozess), `vue` vom Host; die Probe `fixtures/erweiterungen/ansicht-probe` liegt in den Nutzerdaten, `stand.count` in Nordlicht.
+
+### Journey: `stand.count` steht in der Ansicht der Probe; abgeschaltet Text, wieder an die Ansicht
+
+1. Die Probe in die Nutzerdaten, `stand.count` mit „Stand 7“ in Nordlicht; Umgebung Nordlicht öffnen, Ribbon „Dateien“.
+2. `stand.count` öffnen → die Ansicht der Probe zeigt „stand.count: Stand 7“.
+3. „Einstellungen“, „Erweiterungen“, „Ansicht-Probe“ abhaken → keine Ansicht der Probe mehr.
+4. `stand.count` öffnen → ihr Text im Editor.
+5. „Ansicht-Probe“ anhaken, `stand.count` öffnen → wieder die Ansicht der Probe.
+
+## 8. Ordner importieren
 
 Datei: `ordner-importieren.e2e.mjs`
 

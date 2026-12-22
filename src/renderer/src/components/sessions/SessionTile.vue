@@ -201,13 +201,21 @@ function retry(): void {
       <p class="in-layout" :hidden="!placed">
         {{ placedText }}
       </p>
-      <TicketLink v-if="isSettled(session, provisional)" :session-id="session.id" />
+      <TicketLink v-if="isSettled(session, provisional)" :session-id="session.id" :status="session.status" />
     </footer>
   </article>
 </template>
 
 <style scoped>
 /* Rahmen, Kopf, Fläche und Fußzeile wie jede Kachel: `.tile` in styles/components.css. */
+/*
+ * Im Feld steht unter dem Terminal einer Session ihre Fußzeile (SessionFooter.vue): Die Vorschau
+ * rechnet sie mit, damit Kachel und Feld gleich viele Zeilen zeigen. Eine Shell hat keine.
+ */
+.session {
+  --terminal-footer-height: var(--session-footer-height);
+}
+
 .session.status-needs-you {
   --frame: var(--amber-line-strong);
   background: var(--amber-bg);
@@ -313,6 +321,17 @@ function retry(): void {
 
 .starting-tile {
   cursor: pointer;
+}
+
+/* Der zusätzliche Chip bleibt in derselben Fußzeile. */
+.tile-meta:has(.review-chip) {
+  gap: 5px;
+}
+.tile-meta:has(.review-chip) .location {
+  min-width: 0;
+  flex-shrink: 1;
+  overflow: hidden;
+  white-space: nowrap;
 }
 
 /* Das Ticket steht immer ganz rechts, mit und ohne Ort und Subagents. */

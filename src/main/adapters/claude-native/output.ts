@@ -46,7 +46,7 @@ export function readOutput(id: SessionId, send: (text: string) => void, stop: ()
   let count = 0
   let streamed = 0
   const actions = activities(extra)
-  const context = contextUsage(extra?.usage)
+  const context = contextUsage(extra?.usage, extra?.compacted)
   const content = messages(actions, delta, context)
 
   function invalidate() {
@@ -89,7 +89,8 @@ export function readOutput(id: SessionId, send: (text: string) => void, stop: ()
     if (!read.success) return invalidate()
     const { type, subtype, session_id } = read.output
     if (session_id !== undefined && session_id !== id) return invalidate()
-    if (type === 'control_request' || type === 'control_cancel_request') return extra?.control(data)
+    if (type === 'control_request' || type === 'control_cancel_request')
+      return extra ? extra.control(data) : invalidate()
     if (type === 'system') return system(data, subtype, session_id)
     if (type === 'rate_limit_event' && bound) return extra?.quota?.(data)
     if (!['stream_event', 'assistant', 'user', 'result'].includes(type)) return

@@ -2,42 +2,42 @@
 /**
  * Die Studio-Ansicht im Hauptbereich (design-studio/09, Q2): Tableiste,
  * Navigation, Modusleiste und darunter die Seite oder eine Fehlerfläche. Beim
- * ersten Zeigen kommen die Tabs der Umgebung zurück (Q18).
+ * ersten Zeigen kommen die Tabs der Umgebung zurück (Q18). Ist ein Reiter mit Bühne aus `design-studio.tabs` offen
+ * (erweiterungen/36; etwa das Interview der Assistenten, erweiterungen/31), steht er statt Tableiste und Seite. Auf
+ * der leeren Bühne stehen die Knöpfe `start` der Reiter (etwa „Ideen“) vor „Prototyp öffnen“.
  */
 import { computed, nextTick, onMounted, useTemplateRef } from 'vue'
-import { addressOf } from '../../../../shared/browser'
-import { surfaceOf } from '../../browser/tabs'
-import { useInterviewsStore } from '../../stores/interviews'
+import { openWith, partComponent, providedTabs, useStudioTabs } from '../../composables/use-studio-tabs'
 import { useMessages } from '../../composables/use-i18n'
 import { useKeys } from '../../composables/use-keys'
 import { useBrowserMarkingStore } from '../../stores/browser-marking'
 import { useBrowserTabsStore } from '../../stores/browser-tabs'
-import { useResearchPoolStore } from '../../stores/research-pool'
-import { useStudioIdeasStore } from '../../stores/studio-ideas'
 import { useStudioStore } from '../../stores/studio'
 import { useStudioHandoffsStore } from '../../stores/studio-handoffs'
-import NoteMarkers from './NoteMarkers.vue'
 import { useStudioNotesStore } from '../../stores/studio-notes'
 import BrowserModeBar from './BrowserModeBar.vue'
+import StudioComparison from './StudioComparison.vue'
+import CompareBar from './CompareBar.vue'
+import { useVisualReviewStore } from '../../stores/visual-review'
 import BrowserNavBar from './BrowserNavBar.vue'
 import BrowserTabBar from './BrowserTabBar.vue'
 import StudioDraftActions from './StudioDraftActions.vue'
-import GuestProblem from './GuestProblem.vue'
-import GuestSurface from './GuestSurface.vue'
-import StudioInterview from '../studio/StudioInterview.vue'
-import StudioNotesColumn from '../studio/StudioNotesColumn.vue'
+import StudioStage from './StudioStage.vue'
+import StudioSideColumn from '../studio/StudioSideColumn.vue'
+import StudioDesignSystemBar from '../studio/StudioDesignSystemBar.vue'
+import StudioDesignSystemApplyPreview from '../studio/StudioDesignSystemApplyPreview.vue'
+import StudioDesignSystems from '../studio/StudioDesignSystems.vue'
+import { useStudioDesignSystemTabStore } from '../../stores/studio-design-system-tab'
 
 const props = withDefaults(defineProps<{ hidden?: boolean }>(), { hidden: false })
 defineEmits<{ back: [] }>()
 const store = useBrowserTabsStore()
+const comparison = useVisualReviewStore()
 const marking = useBrowserMarkingStore()
 const studio = useStudioStore()
-const ideas = useStudioIdeasStore()
-const pool = useResearchPoolStore()
 
 function showPrototypes(): void {
-  pool.visible = false
-  ideas.visible = false
+  for (const tab of providedTabs()) if (tab.panel && tab.open()) tab.close()
   studio.showList()
 }
 
@@ -49,13 +49,17 @@ const secondary = computed(() => !!notes.draftNote || !!handoffs.preview)
 const showColumn = computed(
   () => notes.placement === 'column' && !notes.columnClosed && !!store.active?.prototypeId && !store.active.chat
 )
-const interviews = useInterviewsStore()
 const t = useMessages()
 const nav = useTemplateRef('nav')
+const tabs = useStudioTabs()
+const staged = computed(() => openWith(tabs.value, 'stage'))
+const stageView = computed(() => staged.value?.stage && partComponent(staged.value.stage))
+/** Die Knöpfe der Reiter auf der leeren Bühne. */
+const starts = computed(() => tabs.value.filter((tab) => tab.start !== undefined))
 
-const visibleTab = computed(() => (interviews.visible ? undefined : store.active))
-const surface = computed(() => (store.active ? surfaceOf(store.active) : undefined))
-const address = computed(() => store.active?.rejected ?? (store.active?.source ? addressOf(store.active.source) : ''))
+const visibleTab = computed(() => (stageView.value ? undefined : store.active))
+/** Ein Designsystem als Tab (design-systems/07): die Leiste und unter ihr die Vorschau von „Übernehmen“. */
+const designSystem = useStudioDesignSystemTabStore()
 
 onMounted(async () => {
   await store.restore()
@@ -75,61 +79,45 @@ async function changeAddress(): Promise<void> {
 
 // Esc wirkt im Studio wie in der App, auch wenn es aus dem Gast kommt (Ereignis `escape`):
 // zuerst die Auswahl leeren, dann den Markiermodus verlassen (design-studio/13).
-useKeys({ 'studio-escape': () => !props.hidden && !interviews.visible && marking.escape() })
+useKeys({ 'studio-escape': () => !props.hidden && !stageView.value && marking.escape() })
 </script>
 
 <template>
   <section class="studio" aria-labelledby="studio-title">
     <h1 id="studio-title" class="visually-hidden">{{ t.browser.heading }}</h1>
-    <StudioInterview v-if="interviews.visible" />
+    <component :is="stageView" v-if="stageView" :key="staged?.key" />
     <template v-else>
       <BrowserTabBar @new-tab="newTab" />
       <StudioDraftActions />
+      <CompareBar />
     </template>
-    <template v-if="visibleTab">
+    <StudioComparison v-if="!stageView && comparison.pair && comparison.here" />
+    <template v-else-if="visibleTab">
       <BrowserNavBar ref="nav">
         <button v-if="reopenNotes" type="button" class="button notes-toggle" @click="notes.columnClosed = false">
           {{ t.studio.notes.heading(notes.count) }}
         </button>
       </BrowserNavBar>
       <BrowserModeBar :secondary="secondary" />
+      <StudioDesignSystemBar />
+      <!-- „Übernehmen“ am Prototyp: die Vorschau unter der Leiste (design-systems/09); am Designsystem steht sie in „Prototypen“. -->
+      <StudioDesignSystemApplyPreview v-if="designSystem.prototype" />
       <div class="body">
         <div class="stage">
-          <GuestSurface
-            v-if="surface === 'guest'"
-            :tab-id="visibleTab.id"
-            :hidden="props.hidden"
-            :viewport="visibleTab.viewport"
-            ><template #markers="{ page }"><NoteMarkers :page="page" /></template
-          ></GuestSurface>
-          <GuestProblem
-            v-else-if="surface && surface !== 'blank'"
-            :surface="surface"
-            :address="address"
-            @reload="store.reload()"
-            @close="store.closeTab(visibleTab.id)"
-            @change-address="changeAddress"
-          />
+          <StudioStage :tab="visibleTab" :hidden="props.hidden" @change-address="changeAddress" />
         </div>
         <!-- Die Spalte „Rückmeldungen“ neben der Seite, nie darüber (design-studio/15, N6). -->
-        <StudioNotesColumn v-if="showColumn" class="notes" />
+        <StudioSideColumn v-if="showColumn" class="notes" />
       </div>
     </template>
-    <div v-else-if="!interviews.visible" class="stage-state">
+    <div v-else-if="!stageView" class="stage-state">
       <div class="state-card">
         <h2>{{ t.browser.empty.title }}</h2>
         <div class="row-buttons">
-          <button
-            type="button"
-            class="button primary"
-            data-idea-open
-            @click="
-              showPrototypes();
-              ideas.show()
-            "
-          >
-            {{ t.studio.ideas.heading }}
-          </button>
+          <!-- Vor dem Klick des Knopfs: die Liste und keine offene Seitenleiste eines Reiters. -->
+          <span v-for="tab in starts" :key="tab.key" class="tab-start" @click.capture="showPrototypes()">
+            <component :is="tab.start" />
+          </span>
           <button type="button" class="button open-prototype" @click="showPrototypes()">
             {{ t.browser.empty.open }}
           </button>
@@ -137,12 +125,20 @@ useKeys({ 'studio-escape': () => !props.hidden && !interviews.visible && marking
             {{ t.studio.menu.create }}
           </button>
         </div>
+        <!-- Derselbe Abschnitt wie in der Seitenleiste, kompakt (D14, D39). -->
+        <section class="overview-systems" data-design-systems-overview :aria-label="t.studio.designSystems.heading">
+          <StudioDesignSystems overview />
+        </section>
       </div>
     </div>
   </section>
 </template>
 
 <style scoped>
+.tab-start {
+  display: contents;
+}
+
 .studio {
   position: relative;
   display: flex;
@@ -204,6 +200,15 @@ useKeys({ 'studio-escape': () => !props.hidden && !interviews.visible && marking
   color: var(--muted);
   font: var(--text-s) var(--mono);
   overflow-wrap: anywhere;
+}
+
+.overview-systems {
+  justify-self: stretch;
+  width: min(320px, 100%);
+  margin: 14px auto 0;
+  padding-top: 6px;
+  text-align: start;
+  border-top: 1px solid var(--line);
 }
 
 :deep(.state-card .row-buttons) {

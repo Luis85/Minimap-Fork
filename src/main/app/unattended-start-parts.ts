@@ -11,9 +11,10 @@ import type { AppFiles } from '../host'
 import { processLanguage } from '../../shared/i18n/current'
 import type { SessionId } from '../../shared/brands'
 import { pathPlatformFor, sameFolder } from '../../shared/path-containment'
-import type { AppData } from '../ports/app-data'
+import type { BoardConfig } from '../ports/board-config'
 import type { ClaudeData } from '../ports/claude-data'
 import type { HostPlatform } from '../ports/host-platform'
+import type { Connection } from '../ports/connection'
 import type { WindowRegistry } from '../ports/window-registry'
 import { localTemplates, readTemplateLists, workflowConfigOf } from '../workflow'
 
@@ -24,17 +25,19 @@ export interface UnattendedStartParts extends Omit<
 > {
   platform: UnattendedStartDependencies['platform'] & Pick<HostPlatform, 'shellVariables'>
   data: UnattendedStartDependencies['data'] & Pick<ClaudeData, 'autoModeHidden' | 'settingsVariables'>
-  appData: AppData
+  boardConfig: BoardConfig
   appFiles: Pick<AppFiles, 'file'>
+  local?: Connection | undefined
   registry: Pick<WindowRegistry, 'environmentPages'>
   /** Merkt die Session als „automatisch“ (`markAutomatic` der Sessions-Daten); wirft nie. */
   markAutomatic(sessionId: SessionId): void
 }
 
 export function unattendedStartOf({
-  appData,
+  boardConfig,
   appFiles,
   registry,
+  local,
   markAutomatic,
   ...parts
 }: UnattendedStartParts): UnattendedStart {
@@ -42,10 +45,12 @@ export function unattendedStartOf({
   const pathPlatform = pathPlatformFor(platform.id)
   const unattended = createUnattendedStart({
     ...parts,
-    workflowConfigOf: (environmentPath) => workflowConfigOf({ appData, files }, environmentPath),
+    withoutWindow: !!local,
+    workflowConfigOf: (environmentPath) => workflowConfigOf({ boardConfig, files }, environmentPath),
     templatesOf: (environmentPath) => readTemplateLists(files, environmentPath, localTemplates({ appFiles })),
     language: processLanguage,
     ownerOf: (environmentPath) =>
+      local ??
       registry.environmentPages().find(({ environment }) => sameFolder(environment.path, environmentPath, pathPlatform))
         ?.page,
     // Mit den Variablen der Login-Shell, wie „Standard (Wert)“ im Dialog: `CLAUDE_CONFIG_DIR` kann dort stehen.

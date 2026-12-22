@@ -1,3 +1,4 @@
+import { jsonInbox } from '@src/main/adapters/app-data/inbox-profile'
 import type { FileWatcher } from '@src/main/ports/file-watcher'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { mkdir, mkdtemp, realpath, rm, writeFile, readFile } from 'node:fs/promises'
@@ -93,10 +94,10 @@ describe('Postfächer über das lokale Inbox-MCP', { timeout: 60000 }, () => {
       // Der Teststamm ist kein Repository. Bei jedem Auftrag bis zum Laufwerksstamm
       // nach .git zu suchen, würde die Laufzeit vom Inhalt des Testrechners abhängig machen.
       gitFiles: { kind: async () => undefined, readText: async () => undefined },
-      listWorktrees: async () => ({ stdout: '', stderr: '', exitCode: 0 }),
+      listWorktrees: async () => ({ value: '' }),
       writer: createInboxThreadWriter(files)
     })
-    const data = createAppData(file)
+    const data = jsonInbox(createAppData(file))
     access = createInboxAccess(data, coordinator)
     const claims = createInboxClaims(coordinator)
     coordinator.onCommand(createInboxMcp({ coordinator, access, claims, files, data, watcher }).handle)
@@ -104,7 +105,8 @@ describe('Postfächer über das lokale Inbox-MCP', { timeout: 60000 }, () => {
   afterEach(async () => {
     for (const connection of connections.splice(0)) connection.close()
     await coordinator.dispose()
-    await rm(root, { recursive: true, force: true })
+    // Unter Windows kann das Schließen des letzten Besitzers noch kurz in den Testordner schreiben.
+    await rm(root, { recursive: true, force: true, maxRetries: 3 })
   })
 
   it('verweigert fremde Anfragen ohne Lesen von Profilen oder Verlauf', async () => {

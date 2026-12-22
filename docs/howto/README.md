@@ -5,10 +5,12 @@ Je Rezept die Dateien in der Reihenfolge, in der man sie ändert, mit einem Beis
 | Rezept | Dateien ohne Tests (gezählt) |
 |---|---|
 | [Anfrage oder Ereignis hinzufügen](anfrage-oder-ereignis.md) | Anfrage 3 bis 5, Ereignis 3 (auch je Session) |
+| [Profilspeicher wechseln](profilspeicher.md) | Je nach bestehendem Port und Adapter |
 | [Port mit Adapter](port-mit-adapter.md) | 5 bis 8 |
 | [Agentenanbieter ergänzen](agent-provider.md) | Zielrezept nach ADR 0020, abhängig von den Fähigkeiten |
 | [Ansicht im Hauptbereich](ansicht-im-hauptbereich.md) | 3 bis 6, mit „Gehe zu“ 7 bis 8 |
 | [Kürzel in der Übersicht](kuerzel-in-der-uebersicht.md) | Befehl 1 (mit Ort 3) zusätzlich, ortsgebunden 3 |
+| [Neue Kern-Erweiterung](neue-kern-erweiterung.md) | 3 Listen (shared, Haupt, Renderer), dazu die eigenen Dateien des Bereichs |
 | [Gespeicherte Einstellung](gespeicherte-einstellung.md) | 2 bis 3 (vor app-rahmen/50: 8 bis 9) |
 | [Menübefehl mit Kürzel](menuebefehl-mit-kuerzel.md) | 4, dazu 1 Test mit fester Liste (vor app-rahmen/49: 8 bis 9) |
 | [Dialog](dialog.md) | 4 bis 6, mit Menü und Kürzel 8 (vor app-rahmen/49: 12) |
@@ -21,4 +23,4 @@ Je Rezept die Dateien in der Reihenfolge, in der man sie ändert, mit einem Beis
 | [Live-Prüfung der echten App](live-pruefung.md) | keine: prüft eine Änderung in der laufenden Dev-App |
 | [Beta-Release anlegen](beta-release.md) | keine: startet den Workflow „Pakete“ und veröffentlicht den Entwurf |
 
-Vor dem Commit: `npm run format`, `npm run lint`, `npm run typecheck`, gezielte Tests mit `npx vitest run <pfad>`; vor der Prüfspalte `npm run check` und `npm run quality:change` (siehe `CLAUDE.md`).
+Vor dem Commit: `npm run format`, `npm run lint`, `npm run typecheck`, gezielte Tests mit `npx vitest run <pfad>`; vor der Prüfspalte `npm run check:fast`, `npm run quality:change` und `node tests/e2e/run.mjs --affected`, dann der grüne CI-Lauf des gepushten Commits; `npm run check` lokal nur auf Verlangen oder ohne CI (siehe `CLAUDE.md`).

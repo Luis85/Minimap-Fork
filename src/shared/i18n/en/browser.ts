@@ -38,7 +38,6 @@ export const browser: BrowserMessages = {
     elements: 'Mark elements',
     area: 'Mark area'
   },
-  leaveMode: 'Stop marking',
   loading: 'Loading',
   empty: {
     title: 'No tab open',

@@ -7,6 +7,7 @@ import { is } from 'valibot'
 import { stagedArgs, rootDelta } from './publish-status'
 import { workflowCommit } from './confirmed-commit'
 import { markdownPath } from '../../../shared/markdown-draft'
+import { reviewPath } from '../../../shared/git/review-diff'
 import { isSafeRefName } from '../../../shared/git/ref-name'
 import { MAX_DETAIL_COMMITS } from '../../../shared/git/worktree-details'
 import type { GitCli, GitRun } from '../../ports/git-cli'
@@ -53,6 +54,19 @@ export function gitCliOn(platform: Pick<HostPlatform, 'runGit'>): GitCli {
   /** Wie `inRepo`, aber nur, wenn jeder Name von Branch, Basis oder Commit sicher ist. */
   const withRefs = (refs: readonly string[], run: () => Promise<GitRun>) =>
     refs.every(isSafeRefName) ? run() : Promise.resolve(REFUSED)
+  const review = (folder: string, range: string[], paths: readonly string[]) =>
+    paths.length > 0 && paths.length <= 2 && paths.every(reviewPath)
+      ? inRepo(folder, [
+          '--literal-pathspecs',
+          'diff',
+          '--no-color',
+          '--no-ext-diff',
+          '--no-textconv',
+          ...range,
+          '--',
+          ...paths
+        ])
+      : Promise.resolve(REFUSED)
   // ADR 0021. Nur für den einzelnen Aufruf. Keine Hooks, Signaturen, automatische Stashes oder weiteren Ref-Updates.
   const isolated = [
     '-c',
@@ -83,6 +97,44 @@ export function gitCliOn(platform: Pick<HostPlatform, 'runGit'>): GitCli {
       }),
     ...gitWriteOn(platform),
     ...gitBarCommands(inRepo),
+    checkUpstream: (repo, remote, ref) =>
+      withRefs([remote, ref], () => inRepo(repo, ['ls-remote', '--exit-code', '--refs', '--', remote, ref])),
+    upstream: (repo) =>
+      inRepo(repo, [
+        'for-each-ref',
+        '--format=%(HEAD)%00%(refname)%00%(upstream:remotename)%00%(upstream:remoteref)',
+        'refs/heads'
+      ]),
+    fetch: (repo, remote) =>
+      withRefs([remote], () =>
+        inRepo(
+          repo,
+          [
+            '-c',
+            'core.hooksPath=/dev/null',
+            'fetch',
+            '--prune',
+            '--no-prune-tags',
+            '--no-recurse-submodules',
+            '--no-write-fetch-head',
+            '--',
+            remote
+          ],
+          WORKTREE_WRITE_TIMEOUT_MS
+        )
+      ),
+    remoteTip: (repo, remote, branch) =>
+      withRefs([remote, branch], () =>
+        inRepo(repo, ['rev-parse', '--verify', '--quiet', 'refs/remotes/' + remote + '/' + branch + '^{commit}'])
+      ),
+    fastForward: (repo, commit) =>
+      commit !== undefined && !FULL_HASH.test(commit)
+        ? Promise.resolve(REFUSED)
+        : inRepo(
+            repo,
+            [...isolated, 'merge', '--ff-only', '--no-autostash', '--no-overwrite-ignore', commit ?? '@{upstream}'],
+            WORKTREE_WRITE_TIMEOUT_MS
+          ),
     effectiveRoot: (repo) => inRepo(repo, ['rev-parse', '--show-toplevel']),
     pushRemotes: (repo) => inRepo(repo, ['remote', '-v']),
     pushConfig: (repo, remote) =>
@@ -200,6 +252,9 @@ export function gitCliOn(platform: Pick<HostPlatform, 'runGit'>): GitCli {
           '--'
         ])
       ),
+    branchPatch: (repo, base, branch, paths) =>
+      withRefs([base, branch], () => review(repo, ['-M', base + '...' + branch], paths)),
+    openPatch: (folder, paths) => review(folder, ['HEAD'], paths),
     changedFiles: (repo, base, branch) =>
       withRefs([base, branch], () =>
         inRepo(repo, [

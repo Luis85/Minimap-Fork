@@ -1,10 +1,15 @@
 import type { InboxCoordinator } from './coordinator'
-import * as v from 'valibot'
 import type { AbsolutePath } from '../../shared/brands'
 import type { Disposable } from '../ports/disposable'
-import { APP_FILES, type AppData } from '../ports/app-data'
-import type { AppTrayInbox } from '../ports/app-tray'
+import type { InboxProfile } from '../ports/inbox-profile'
 import type { InboxDelivery } from './delivery-service'
+
+/** Die Einträge der Inbox im Hintergrund: Zähler für die Zeile mit dem Status. */
+export interface AppTrayInbox {
+  roots: number
+  running: number
+  paused: number
+}
 
 /**
  * Der Platz der Inbox im Tray der App (ADR 0025, app-rahmen/78): Sie liefert
@@ -16,7 +21,7 @@ export interface InboxTraySlot {
   inbox(entries: (AppTrayInbox & { emergency(): Promise<boolean> }) | undefined): void
 }
 interface Parts {
-  data: AppData
+  data: InboxProfile
   delivery: Pick<InboxDelivery, 'subscribe' | 'read' | 'emergency' | 'runningCount'>
   tray: InboxTraySlot
 }
@@ -64,12 +69,7 @@ export function createInboxBackground({ data, delivery, tray }: Parts) {
       redraw()
     })
   }
-  function saved(id: string) {
-    const record = data.readChecked(APP_FILES.inboxBackground)
-    if (!record.ok) return undefined
-    if (record.value === undefined) return false
-    return v.is(v.literal(true), record.value[id])
-  }
+  const saved = (id: string) => data.background(id)
   function apply(root: AbsolutePath, id: string, enabled?: boolean): Status {
     if (closed || !tray.available()) return 'unavailable'
     if (enabled === false) {
@@ -81,7 +81,7 @@ export function createInboxBackground({ data, delivery, tray }: Parts) {
       if (previous === undefined) return 'unavailable'
       const requested = enabled ?? (previous && !blocked.has(id))
       if (requested !== previous && enabled !== undefined) {
-        data.setKey(APP_FILES.inboxBackground, id, requested)
+        if (!data.setBackground(id, requested)) return 'unavailable'
         if (saved(id) !== requested) {
           detach(id)
           return 'unavailable'

@@ -1,8 +1,16 @@
 // Welche Spec-Dateien der ersten Stufe ein Diff berührt (`node tests/e2e/run.mjs --affected`).
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
-import { AREAS, affectedSpecs } from '../../../scripts/lib/e2e-affected.mjs'
-import { stageSpecs } from '../../../scripts/lib/e2e-plan.mjs'
+import {
+  AREAS,
+  CI_PARTS,
+  CI_PART_SECONDS,
+  affectedSpecs,
+  ciSelection,
+  ciSelectionLine,
+  ciSelectionOutput
+} from '../../../scripts/lib/e2e-affected.mjs'
+import { KERN, stageSpecs, timedShard } from '../../../scripts/lib/e2e-plan.mjs'
 
 const specs = stageSpecs(join(import.meta.dirname, '../../e2e'))
 const job07 = 'jobs/07-backlog-steuern/'
@@ -37,14 +45,52 @@ describe('affectedSpecs', () => {
     ['src/renderer/src/components/sessions/SessionFilterMenu.vue', ['jobs/02-']],
     ['src/renderer/src/sessions/session-flat-list.ts', ['jobs/02-']],
     ['src/renderer/src/components/frame/SidebarFeatureList.vue', ['jobs/07-']],
-    ['src/renderer/src/components/frame/SidebarInboxList.vue', ['jobs/09-']],
-    ['src/renderer/src/components/frame/SettingsPage.vue', ['jobs/16-']],
-    ['src/renderer/src/components/settings/SettingsGeneral.vue', ['jobs/16-']],
-    ['src/renderer/src/stores/settings-page.ts', ['jobs/16-']]
+    ['src/renderer/src/components/agent-inbox/SidebarInboxList.vue', ['jobs/09-']],
+    ['src/renderer/src/components/settings/SettingsPage.vue', ['jobs/16-']],
+    ['src/renderer/src/components/settings/SettingsGeneralSection.vue', ['jobs/16-']],
+    ['src/renderer/src/settings/settings-sections.ts', ['jobs/16-']],
+    ['src/renderer/src/stores/settings-page.ts', ['jobs/16-']],
+    ['src/renderer/src/composables/use-settings-navigation.ts', ['jobs/16-']],
+    ['src/renderer/src/composables/use-save-soon.ts', ['jobs/16-']]
   ] as const)('ordnet %s den Jobs %j zu', (path, jobs) => {
     expect(affectedSpecs([path], specs)).toEqual({
       scope: 'files',
       files: specs.filter((name) => jobs.some((job) => name.startsWith(job)))
+    })
+  })
+
+  // Bereiche, die die Tabelle bis testarchitektur/71 nicht kannte (vorher die ganze Stufe).
+  const browser = [
+    'jobs/02-sehen-wo-ich-gebraucht-werde/beendete-nachlesen',
+    'jobs/03-mit-einer-session-arbeiten/links-aus-der-ausgabe',
+    'jobs/04-projektdateien-lesen-und-aendern/fremde-inhalte',
+    `${job07}studio-vergleich`,
+    'jobs/11-eine-shell-nutzen/ausgabe-der-shell-nutzen',
+    'jobs/17-'
+  ]
+  const studio = [...browser, 'jobs/16-minimap-einstellen/leiste-anpassen']
+  const autopilot = ['jobs/07-', 'jobs/09-agenten-koordinieren/autopilot']
+  it.each([
+    ['src/main/studio/handoff-queue.ts', studio],
+    ['src/renderer/src/studio/notes.ts', studio],
+    ['src/renderer/src/components/studio/StudioPanel.vue', studio],
+    ['src/renderer/src/stores/studio-assistants/personas.ts', studio],
+    ['src/renderer/src/components/studio-assistants/StudioInterview.vue', studio],
+    ['src/renderer/src/composables/use-studio-draft.ts', studio],
+    ['src/renderer/src/browser/tabs.ts', browser],
+    ['src/renderer/src/components/browser/StudioView.vue', browser],
+    ['src/renderer/src/git-bar/diff-rows.ts', ['jobs/06-', 'jobs/07-', 'jobs/13-']],
+    ['src/renderer/src/autopilot/rows.ts', autopilot],
+    ['src/renderer/src/components/autopilot/AutopilotPanel.vue', autopilot],
+    ['src/renderer/src/components/dialogs/AutopilotDialog.vue', autopilot],
+    [
+      'src/renderer/src/system-monitor/load.ts',
+      ['jobs/02-', 'jobs/06-', 'jobs/07-', 'jobs/09-', 'jobs/14-', 'jobs/16-']
+    ]
+  ] as const)('ordnet %s den Specs %j zu', (path, prefixes) => {
+    expect(affectedSpecs([path], specs)).toEqual({
+      scope: 'files',
+      files: specs.filter((name) => prefixes.some((prefix) => name.startsWith(prefix)))
     })
   })
 
@@ -88,7 +134,13 @@ describe('affectedSpecs', () => {
     'src/main/index.ts',
     'src/shared/i18n/de/app.ts',
     'src/preload/index.ts',
+    'src/shared/studio/studio-tool.ts',
+    'src/main/chat-preview/guest-tabs.ts',
     'src/renderer/src/stores/view.ts',
+    'src/renderer/src/stores/studio-ideas.ts',
+    'src/renderer/src/stores/interviews.ts',
+    'src/renderer/src/stores/browser-tabs.ts',
+    'src/renderer/src/stores/autopilot.ts',
     'src/renderer/src/components/ui/ModalDialog.vue',
     'tests/e2e/support/harness.mjs',
     'tests/e2e/fixtures/fixtures.mjs',
@@ -122,5 +174,41 @@ describe('affectedSpecs', () => {
       (prefix) => !specs.some((name) => name.startsWith(prefix))
     )
     expect(missing).toEqual([])
+  })
+})
+
+// Die Auswahl eines Entwurfs in der CI (scripts/quality/e2e-auswahl.mjs, testarchitektur/65).
+describe('ciSelection', () => {
+  const timings = Object.fromEntries(specs.map((spec) => [spec, 30]))
+
+  it('fährt bei Unbekanntem die ganze Stufe in drei Teilen, ohne Dateiliste', () => {
+    const selection = ciSelection(['src/shared/x.ts'], specs, timings)
+    expect(selection).toEqual({ scope: 'all', reason: 'src/shared/x.ts', files: [], parts: CI_PARTS })
+    expect(ciSelectionOutput(selection)).toBe('dateien=\nteile=[1,2,3]\n')
+  })
+
+  it('fährt ohne Treffer den Kern als genaue Dateien', () => {
+    const selection = ciSelection(['docs/x.md'], specs, Object.fromEntries(specs.map((spec) => [spec, 5])))
+    expect(selection.scope).toBe('core')
+    expect(selection.files).toEqual(specs.filter((spec) => KERN.some((name) => spec.startsWith(name))))
+    expect(selection.parts).toBe(1)
+    expect(ciSelectionLine(selection)).toMatch(/^Betroffen: keine Spec-Datei, es läuft der Kern, in 1 Teil: /)
+  })
+
+  it('nimmt so viele Teile, wie die gemessene Zeit braucht, höchstens drei', () => {
+    const spec = 'jobs/07-backlog-steuern/ticket-anlegen.e2e.mjs'
+    expect(ciSelection([`tests/e2e/${spec}`], specs, timings)).toEqual({ scope: 'files', files: [spec], parts: 1 })
+    const many = ciSelection(['src/renderer/src/sessions/x.ts'], specs, timings)
+    expect(many.parts).toBe(Math.min(CI_PARTS, Math.ceil((many.files.length * 30) / CI_PART_SECONDS)))
+  })
+
+  it('startet keinen leeren Teil: nie mehr Teile als Dateien', () => {
+    const spec = 'eigenschaften/shell-unter-last.e2e.mjs'
+    const selection = ciSelection([`tests/e2e/${spec}`], specs, { [spec]: 900 })
+    expect(selection.parts).toBe(1)
+    const job = ciSelection([`tests/e2e/${job07}ausgangslage.mjs`], specs, timings)
+    expect(job.parts).toBe(CI_PARTS)
+    for (let index = 1; index <= job.parts; index++)
+      expect(timedShard(job.files, timings, index, job.parts), String(index)).not.toEqual([])
   })
 })

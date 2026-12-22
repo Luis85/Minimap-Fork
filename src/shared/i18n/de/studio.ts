@@ -1,6 +1,5 @@
-import { personaMessages } from './studio-personas'
-import { insight } from './studio-insight'
-import { interviewMessages } from './studio-interview'
+import { designSystems } from './studio-design-systems'
+import { designSystemHandoffWords } from './studio-design-system-apply'
 /** Der Reiter „Studio“ der Seitenleiste und seine Dialoge (design-studio/08, Q7, Q8, Q17). */
 import type { StudioWriteReason } from '../../studio/model'
 import type { NoteReview } from '../../studio/note'
@@ -11,92 +10,13 @@ import type { StudioRefusal } from '../../studio/studio-refusal'
 import type { ApprovalEnd, ApproveReason, CHECK_OFF_REASONS, CheckScope } from '../../studio/check-tab'
 
 export const studio = {
-  ...interviewMessages,
-  insight,
-  ideaConsent: {
-    generate: 'Clickdummy erstellen?',
-    both: 'Clickdummy und Recherche starten?',
-    detail:
-      'Der KI-Anbieter erhält die Idee und bei Änderungen den gewählten Entwurf mit Feedback. Er darf Projektdateien lesen. Pro Aufgabe startet eine eigene Sitzung. Es können Kosten entstehen. Minimap speichert Idee, Feedback und HTML unter .minimap/studio/ideas/ und öffnet die Seite im Studio.',
-    allow: 'Einmal erlauben',
-    cancel: 'Abbrechen'
-  },
-  ...personaMessages,
-  pool: {
-    missingPersona: 'Profil fehlt',
-    entry: 'Research',
-    heading: 'Research-Pool',
-    back: 'Zurück',
-    local: 'Notizen bleiben lokal auf diesem Gerät und gehören nur zu diesem Projektordner.',
-    empty: 'Noch keine Notizen',
-    add: 'Notiz anlegen',
-    kind: 'Art',
-    kinds: { interview: 'Interview', observation: 'Beobachtung' },
-    source: 'Quelle oder Fallkürzel',
-    text: 'Wortlaut',
-    save: 'Speichern',
-    cancel: 'Abbrechen',
-    list: 'Zurück zur Liste',
-    filter: 'Zuordnung',
-    all: 'Alle Notizen',
-    unassigned: 'Ohne Persona',
-    count: (n: number) => (n === 1 ? '1 Notiz' : `${n} Notizen`),
-    unassignedCount: (n: number) => `${n} ohne Persona`,
-    identifier: 'Kennung',
-    loading: 'Notizen werden geladen …',
-    saving: 'Wird gespeichert …',
-    retry: 'Erneut versuchen',
-    readError: 'Lesen fehlgeschlagen',
-    writeError: 'Speichern fehlgeschlagen',
-    error: {
-      corrupt: 'Die Sammlung ist beschädigt.',
-      newer: 'Die Sammlung benötigt eine neuere Version von Minimap.',
-      unavailable: 'Der Research-Pool ist nicht verfügbar.',
-      failed: 'Bitte versuche es erneut.'
-    }
-  },
-  ideas: {
-    heading: 'Idee ausprobieren',
-    close: 'Zurück zu Prototypen',
-    idea: 'Deine Idee',
-    placeholder: 'Was soll jemand ausprobieren können?',
-    feedback: 'Was soll sich ändern?',
-    next: 'Nächste Version erstellen',
-    create: 'Clickdummy erstellen',
-    fresh: 'Neue Idee',
-    retry: 'Erneut versuchen',
-    cancel: 'Abbrechen',
-    running: 'Entwurf entsteht …',
-    waiting: 'Warte auf Freigabe …',
-    history: 'Verlauf',
-    research: 'Parallel recherchieren',
-    sources: 'KI-Analyse von Idee, README.md und PRODUCT.md',
-    off: 'Recherche aus',
-    add: 'Ins Feedback übernehmen',
-    stop: 'Recherche abbrechen',
-    status: {
-      done: 'Recherche abgeschlossen',
-      running: 'Recherche läuft',
-      cancelled: 'Recherche abgebrochen',
-      failed: 'Recherche fehlgeschlagen'
-    },
-    error: {
-      auth: 'Anmeldung erforderlich',
-      denied: 'Nicht freigegeben',
-      cancelled: 'Abgebrochen',
-      failed: 'Erstellung fehlgeschlagen',
-      storage: 'Speichern fehlgeschlagen',
-      busy: 'Ein Entwurf wird bereits erstellt',
-      missing: 'Ausgangsversion fehlt',
-      sensitive: 'Vertrauliche Angaben entfernen',
-      invalid: 'Ungültiger Entwurf oder ungültige Eingabe',
-      unavailable: 'Modell nicht verfügbar'
-    },
-    prototype: (n: number, idea: string) => `v${n} · ${idea.replace(/\s+/gu, ' ')}`,
-    version: (n: number) => `Version ${n}`,
-    change: (from: number, to: number) => `v${from} → v${to}`,
-    historyFailed: 'Verlauf nicht verfügbar'
-  },
+  designSystems,
+  /** Name der Kern-Erweiterung in der Liste der Erweiterungen (erweiterungen/36). */
+  title: 'Design-Studio',
+  /** Name des Ribbon-Bereichs, seiner Kopfzeile und unter „Gehe zu“ (erweiterungen/36). */
+  area: 'Studio',
+  /** Esc im Studio (`studio-escape`, design-studio/09); in der Übersicht der Kürzel mit „Studio“ (`area`). */
+  leaveMode: 'Markieren beenden',
   heading: 'Prototypen',
   add: 'Prototyp hinzufügen',
   empty: 'Keine Prototypen',
@@ -118,6 +38,7 @@ export const studio = {
     assign: 'Session zuordnen …',
     change: 'Session wechseln …',
     newSession: 'Neue Session …',
+    chooseDesignSystem: 'Designsystem wählen …',
     remove: 'Entfernen',
     addDevUrl: 'Dev-URL hinzufügen …',
     create: 'Prototyp erstellen …'
@@ -240,6 +161,11 @@ export const studio = {
   },
   /** Auftrag und Zustellung an eine Terminal-Session (design-studio/17, Q10, N2, N5). */
   handoff: {
+    /** Rückfrage vor dem Beenden oder Abschalten (erweiterungen/36): Aufträge, die warten oder gerade getippt werden. */
+    closing: (count: number) =>
+      count === 1
+        ? '1 Auftrag des Studios wird nicht zugestellt.'
+        : `${count} Aufträge des Studios werden nicht zugestellt.`,
     create: 'Auftrag erstellen …',
     heading: 'Auftrag',
     back: 'Zurück zur Liste',
@@ -307,6 +233,7 @@ export const studio = {
     },
     /** Der Text der Auftragsdatei und der getippte Verweis. */
     document: {
+      ...designSystemHandoffWords,
       title: (name: string) => `Auftrag: ${name}`,
       prototype: (name: string, source: string) => `Prototyp: ${name} (${source})`,
       prototypeWithout: (name: string) => `Prototyp: ${name}`,

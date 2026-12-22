@@ -11,7 +11,8 @@ import { claudeCli } from '@src/main/adapters/claude-cli'
 import { watchActivity, type ActivityWatch } from '@src/main/sessions/activity'
 import { cacheSessionList } from '@src/main/sessions/session-inventory'
 import { overviewOf, sessionsOf } from '@src/main/sessions/session-list'
-import { createStartedFromScanner, createStartedFromStore } from '@src/main/sessions/started-from'
+import { createStartedFromScanner } from '@src/main/sessions/started-from'
+import { createStartedFromStore } from '@src/main/adapters/app-data/started-from'
 import { fakeFileWatcher } from '../../../fakes/file-watcher'
 import { sid } from '@tests/fakes/session-id'
 
@@ -184,7 +185,7 @@ describe('Lesemodell aus Beispieldateien', () => {
       ...listed,
       { sessionId: stored, cwd: environment, summary: 'Inbox aus dem Inventar', lastModified: 1 }
     ])
-    const withInbox = { ...folders, inboxSessionIds: new Set([stored, running]) }
+    const withInbox = { ...folders, hiddenSessionIds: new Set([stored, running]) }
     const activity: ActivityWatch = {
       ...ended,
       inBackground: () => [[running, { cwd: environment, name: 'Inbox aus der laufenden Liste' }]],

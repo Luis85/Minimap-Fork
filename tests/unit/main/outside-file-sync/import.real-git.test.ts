@@ -8,7 +8,7 @@ import { spawnGit } from '@src/main/adapters/platform/git-launch'
 import { outsideFiles } from '@src/main/adapters/node-files/outside-files'
 import { createImportStore } from '@src/main/adapters/sqlite/import-store'
 import { createImports } from '@src/main/outside-file-sync'
-import { WindowScope } from '@src/main/page/window-scope'
+import { ConnectionScope } from '@src/main/page/connection-scope'
 import { realGitRepo } from '../git/real-git'
 
 function value<T>(res: ImportResult<T>) {
@@ -31,7 +31,7 @@ it('prüft künftige Ziele mit Git und schützt die lokale Bearbeitung beim erne
     git: importGit({ runGit: (args, options) => spawnGit('git', args, { ...options, env }) })
   })
   onTestFinished(() => imports.dispose())
-  const session = imports.session(new WindowScope(vi.fn()), project)
+  const session = imports.session(new ConnectionScope(vi.fn()), project)
   const { token } = session.grant([source])
   async function scan() {
     const id = value(session.scan({ token, options: { ...defaultImportOptions(), contents: true } }))

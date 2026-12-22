@@ -2,22 +2,23 @@ import { verifyPreview } from '../../sessions'
 import type { AbsolutePath, SessionId } from '../../../shared/brands'
 import type { LaunchTransfer } from './handoff-terminal'
 import { createHandoffs } from '../../sessions'
-import { native } from '../../../shared/contract/native'
+import { native, type NativeArchiveReply } from '../../../shared/contract/native'
 import { targets } from '../../../shared/provider-settings'
 import type { NativeConnection } from '../../../shared/sessions/native-provider'
 import type { NativeSnapshot } from '../../../shared/sessions/native-session'
 import { publish } from '../../page/publish'
-import { WindowPart, type ScopeOf } from '../../page/window-scope'
+import { WindowPart, type ScopeOf } from '../../page/connection-scope'
 import type { Disposable } from '../../ports/disposable'
 import type { NativeAgentProvider, NativeReply } from '../../ports/native-agent-provider'
-import type { Page } from '../../ports/page'
+import type { Connection } from '../../ports/connection'
 import type { WindowRegistry } from '../../ports/window-registry'
 import type { NativeSessions, NativeAutomations } from '../../sessions'
 import { createNativeTeam, createNativeMail } from '../../sessions'
 import type { AppRouter } from '../sender'
-import type { ChatPreview } from '../../browser'
+import type { ChatPreview } from '../../chat-preview'
 import type { NativeExtensions } from '../../ports/native-extensions'
 import { routeExtensions } from './extensions'
+import { chainGates, withoutContext, type ContextGate } from '../../work-contexts'
 
 type Item = Extract<ReturnType<NativeSessions['find']>, { value: unknown }>['value']
 type ProviderId = NativeSnapshot['providerId']
@@ -46,26 +47,32 @@ export function routeNative(
   launchTransfer?: LaunchTransfer,
   jobs?: NativeAutomations,
   preview?: ChatPreview,
-  extensions?: NativeExtensions
+  extensions?: NativeExtensions,
+  // Grundkontext (58), dann Wissensquellen (63): verkettet auf einem Auftrag.
+  ...gates: ContextGate[]
 ) {
+  const gate = gates.length > 0 ? chainGates(gates) : undefined
   const transfers = createHandoffs(sessions)
   const overviews = new WindowPart<Disposable>()
   const team = createNativeTeam(sessions)
   const follows = new WindowPart<ReturnType<typeof subscriptions>>()
   // Nur die Bedienung der Ansicht endet mit dem Abonnement. Der Auftrag bleibt beim Session-Manager.
-  const controls = new Map<SessionId, Page>()
-  const observing = (page: Page, id: SessionId) => controls.has(id) && controls.get(id) !== page
-  const rootOf = (page: Page) => (page.isDestroyed() ? undefined : registry.environmentOf(page)?.path)
+  const controls = new Map<SessionId, Connection>()
+  const observing = (page: Connection, id: SessionId) => controls.has(id) && controls.get(id) !== page
+  const rootOf = (page: Connection) => (page.isClosed() ? undefined : registry.environmentOf(page)?.path)
+  // Der neue Stand der Post an das Fenster, das die Session bedient, wie es ihn mit `mail` läse (architecture/135).
   const mail = createNativeMail(sessions, (id) => {
     const page = controls.get(id)
     const root = page && rootOf(page)
-    if (page && root && 'value' in sessions.find(root, id)) publish(page, native.mailChanged, id)
+    const found = page && root ? sessions.find(root, id) : undefined
+    if (!page || !found || !('value' in found)) return
+    publish(page, native.mailChanged, { sessionId: id, mail: mail.state(found.value, mailOwner(page, found.value)) })
   })
-  function mailOwner(page: Page, item: Item) {
+  function mailOwner(page: Connection, item: Item) {
     const scope = scopeOf(page)
     return (id: SessionId) => scope.alive && rootOf(page) === item.entry.environment && !observing(page, id)
   }
-  function capabilities(page: Page, id: ProviderId) {
+  function capabilities(page: Connection, id: ProviderId) {
     const root = rootOf(page)
     const provider = sessions.providerFor(id)
     if (!root || !provider) return missing
@@ -81,7 +88,7 @@ export function routeNative(
   const managesLogin = (id: string) => id !== targets.background.instanceId
   let owner: ReturnType<ScopeOf> | undefined
   function access(
-    page: Page,
+    page: Connection,
     id: ProviderId,
     method: 'connection' | 'signIn' | 'signOut' | 'cancelSignIn'
   ): NativeConnection | Promise<NativeConnection> {
@@ -99,7 +106,7 @@ export function routeNative(
   }
 
   function login(
-    page: Page,
+    page: Connection,
     provider: NativeAgentProvider,
     method: 'signIn' | 'signOut' | 'cancelSignIn'
   ): NativeConnection | Promise<NativeConnection> {
@@ -122,7 +129,7 @@ export function routeNative(
   }
 
   async function within<T>(
-    page: Page,
+    page: Connection,
     action: (root: AbsolutePath) => NativeReply<T> | Promise<NativeReply<T>>
   ): Promise<NativeReply<T>> {
     const root = rootOf(page)
@@ -132,17 +139,22 @@ export function routeNative(
     return scope.alive && rootOf(page) === root ? result : missing
   }
 
-  function run<T>(page: Page, id: SessionId, action: (item: Item) => NativeReply<T> | Promise<NativeReply<T>>) {
+  /** Ein verlorenes Fenster oder eine andere Umgebung meldet die Session als weg. */
+  async function shelve(page: Connection, action: (root: AbsolutePath) => NativeArchiveReply) {
+    const done = await within(page, (root) => ({ value: action(root) }))
+    return 'reason' in done ? { reason: 'gone' as const } : done.value
+  }
+  function run<T>(page: Connection, id: SessionId, action: (item: Item) => NativeReply<T> | Promise<NativeReply<T>>) {
     return within<T>(page, (root) => {
       const found = sessions.find(root, id)
       return 'reason' in found ? found : action(found.value)
     })
   }
 
-  function write<T>(page: Page, id: SessionId, action: (item: Item) => NativeReply<T> | Promise<NativeReply<T>>) {
+  function write<T>(page: Connection, id: SessionId, action: (item: Item) => NativeReply<T> | Promise<NativeReply<T>>) {
     return run<T>(page, id, (item) => (observing(page, id) ? { reason: 'busy' } : action(item)))
   }
-  function gitGuard(page: Page, item: Item, writing: boolean) {
+  function gitGuard(page: Connection, item: Item, writing: boolean) {
     const scope = scopeOf(page)
     return () =>
       scope.alive &&
@@ -151,13 +163,13 @@ export function routeNative(
       sessions.gitAllowed(item, writing)
   }
 
-  function transferGuard(page: Page, item: Item) {
+  function transferGuard(page: Connection, item: Item) {
     const scope = scopeOf(page)
     return () =>
       scope.alive && rootOf(page) === item.entry.environment && controls.get(item.snapshot.sessionId) === page
   }
 
-  function watch(page: Page, item: Item) {
+  function watch(page: Connection, item: Item) {
     const scope = scopeOf(page)
     const { listeners } = follows.of(scope, subscriptions)
     const { sessionId } = item.snapshot
@@ -180,7 +192,7 @@ export function routeNative(
     }
   }
 
-  function previewGuard(page: Page, item: Item) {
+  function previewGuard(page: Connection, item: Item) {
     const scope = scopeOf(page)
     return (writing: boolean) =>
       scope.alive &&
@@ -252,18 +264,50 @@ export function routeNative(
       const folder = typeof input === 'string' ? undefined : input.folder
       return within(page, (root) => sessions.open(root, folder, id))
     },
-    resume: (id, page) => write(page, id, (item) => item.resume()),
-    start: (draft, page) =>
-      write(page, draft.sessionId, (item) => {
+    resume: (id, page) =>
+      write(page, id, async (item) => {
+        const resumed = await item.resume()
+        if ('value' in resumed) sessions.revive(item)
+        return resumed
+      }),
+    start: (input, page) =>
+      write(page, input.sessionId, async (item) => {
         const scope = scopeOf(page)
-        const alive = async () =>
-          scope.alive && rootOf(page) === item.entry.environment && !observing(page, draft.sessionId)
-        return item.start(draft, alive, !draft.after)
+        // Der Grundkontext (M15, Ticket 58) entsteht im selben Schritt wie der Auftrag und wird dort geprüft.
+        const prepared = gate ? await gate.prepare(item, input) : withoutContext(input)
+        if ('reason' in prepared) return prepared
+        // Sperrt erst der Arbeitsstand unmittelbar vor der Übergabe, ist das keine Frage des Rechteprofils.
+        let locked = false
+        const alive = async () => {
+          if (!scope.alive || rootOf(page) !== item.entry.environment || observing(page, input.sessionId)) return false
+          locked = !(await prepared.allowed())
+          return !locked
+        }
+        // Wirft der Start, bleibt offen, ob der Auftrag hinausging: ungewiss, nie erneut (D22).
+        let reply: Awaited<ReturnType<typeof item.start>> | { reason: 'unclear' } = { reason: 'unclear' }
+        // Ein Speicherfehler vor `provider.start` ist eine Ablehnung, danach ungewiss (D22).
+        let handedOver = false
+        try {
+          reply = await item.start(prepared.draft, alive, !input.after, undefined, () => {
+            handedOver = true
+          })
+          if (locked && 'reason' in reply && reply.reason === 'permission-required') reply = { reason: 'wrong-request' }
+          return reply
+        } finally {
+          await prepared.settle(reply, handedOver)
+        }
       }),
     interrupt: (input, page) => write(page, input.sessionId, (item) => item.interrupt(input)),
+    // Eine beobachtende Ansicht verdichtet nicht (`write`); lesen darf sie das Protokoll.
+    compact: (id, page) => write(page, id, (item) => item.compact()),
+    compactAgain: (id, page) => write(page, id, (item) => item.compact(true)),
+    compactionDone: (id, page) => write(page, id, (item) => item.compactionDone()),
+    compactions: (id, page) => run(page, id, (item) => item.compactions()),
     answer: (input, page) => write(page, input.sessionId, (item) => item.answer(input)),
     close: (id, page) => write(page, id, (item) => item.close()),
     deleteHistory: (id, page) => within(page, (root) => sessions.deleteHistory(root, id)),
+    archive: (id, page) => shelve(page, (root) => sessions.archive(root, id)),
+    unarchive: (id, page) => shelve(page, (root) => sessions.unarchive(root, id)),
     files: (id, page) => run(page, id, (item) => item.files()),
     inventory: (id, page) => write(page, id, (item) => sessions.inventory(item)),
     automations: (id, page) => write(page, id, (item) => jobs?.list(item) ?? missing),
@@ -274,6 +318,8 @@ export function routeNative(
         return jobs?.command(item, input, live) ?? missing
       }),
     skills: (id, page) => write(page, id, (item) => item.skills()),
+    folderFiles: (id, page) => within(page, (root) => sessions.folderFiles(root, id)),
+    folderSkills: (id, page) => within(page, (root) => sessions.folderSkills(root, id)),
     terminalSource: (id, page) => within(page, (root) => transfers.terminalSource(root, id)),
     saveTransfer: (input, page) =>
       write(page, input.sessionId, (item) => {
@@ -317,10 +363,11 @@ export function routeNative(
     snapshot: (id, page) =>
       run(page, id, (item) => {
         watch(page, item)
+        const grants = item.grants().length ? { grants: [...item.grants()] } : {}
         return {
           value: observing(page, id)
-            ? { ...item.entry.conversation, observing: true as const }
-            : { ...item.entry.conversation, ...(item.entry.draft ? { draft: item.entry.draft } : {}) }
+            ? { ...item.entry.conversation, ...grants, observing: true as const }
+            : { ...item.entry.conversation, ...grants, ...(item.entry.draft ? { draft: item.entry.draft } : {}) }
         }
       }),
     replay: ({ sessionId, after }, page) =>

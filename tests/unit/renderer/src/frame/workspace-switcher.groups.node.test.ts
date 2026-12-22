@@ -41,6 +41,12 @@ describe('pickerGroups: Gruppen der Workspace-Auswahl (app-rahmen/60, infrastruc
     expect(presets!.rows[0]!.layout).toBeDefined()
   })
 
+  it('gibt auch der ungespeicherten Ansicht ein Menü, nur der Arbeitsanordnung keines', () => {
+    const [current, drafts] = groups({ draft })
+    expect(drafts!.rows[0]).toMatchObject({ key: 'd1', manage: 'draft' })
+    expect(current!.rows[0]!.manage).toBeUndefined()
+  })
+
   it('zeigt mit offenem Workspace die behaltene Anordnung, sonst die im Hauptbereich', () => {
     const arrangement = { kind: 'pane', id: 'p1' } as unknown as PickerSources['arrangement']
     expect(groups({ arrangement })[0]!.rows[0]).toMatchObject({ key: 'current', id: null, layout: arrangement })

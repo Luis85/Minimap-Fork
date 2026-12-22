@@ -1,3 +1,5 @@
+import { jsonStudio } from '@src/main/adapters/app-data/studio-profile'
+import { createHandoffJournal } from '@src/main/adapters/app-data/handoff-journal'
 /**
  * Das Studio-Werkzeug je Session (design-studio/24, S4, S8, S10): Datei für
  * `--mcp-config` je Session, neues Token vor jedem Wecken, `report_result`
@@ -8,7 +10,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { environmentFiles as files } from '@src/main/adapters/node-files/text-files'
-import { createHandoffJournal, createStudioTool } from '@src/main/studio'
+import { createStudioTool } from '@src/main/studio'
 import { APP_FILES, type AppData, type AppFile } from '@src/main/ports/app-data'
 import { absolutePath, type AbsolutePath } from '@src/shared/brands'
 import { messagesFor } from '@src/shared/i18n'
@@ -51,7 +53,7 @@ function toolWith(server = fakeStudioToolHost(), pid?: number) {
   host = server
   return createStudioTool({
     host,
-    appData,
+    studioProfile: jsonStudio(appData),
     files,
     platform: pathPlatformFor(process.platform),
     pidOf: async () => pid,
@@ -183,7 +185,7 @@ describe('Start und Wecken (S4)', () => {
     expect(toolWith(host).resultWay(session)).toEqual({ kind: 'file', reason: 'unavailable' })
     const fresh = createStudioTool({
       host,
-      appData,
+      studioProfile: jsonStudio(appData),
       files,
       platform: pathPlatformFor(process.platform),
       pidOf: async () => undefined,
@@ -202,6 +204,24 @@ describe('Start und Wecken (S4)', () => {
     await fresh.wake(session)
     now += 60 * 60_000
     expect(fresh.resultWay(session)).toEqual({ kind: 'file', reason: 'unavailable' })
+  })
+
+  it('nach dem Ende (Abschalten des Studios, erweiterungen/36): kein neuer Grant, der alte trägt nicht mehr', async () => {
+    const tool = toolWith()
+    const started = await tool.start(env, env)
+    const key = keyOf(started!.config)
+    started!.bind(session)
+    const first = await redeem('token-1')
+    await vi.waitFor(() => expect(host.tokenOf(key)).toBe(''))
+    tool.dispose()
+    await tool.wake(session)
+    expect(host.tokenOf(key)).toBe('')
+    expect(await tool.start(env, env)).toBeUndefined()
+    expect(tool.resultWay(session)).toEqual({ kind: 'file', reason: 'unavailable' })
+    expect(await tool.inProcess.report(session, {})).toEqual({ reason: 'not-bound' })
+    expect(await first.call({ task, feedback: note, change: 'x' })).toMatchObject({ id: 2, reason: expect.any(String) })
+    // Die Datei der Session bleibt: Wieder eingeschaltet weckt ein neues Werkzeug sie mit neuem Token.
+    expect(appData.read(APP_FILES.studioTool)).toEqual({ [session]: { key, environment: env, root: env } })
   })
 
   it('ein gescheiterter Start widerruft und entfernt die Datei', async () => {
@@ -305,5 +325,27 @@ describe('report_result schreibt über den Hauptprozess (S8)', () => {
     })
     const text = await readFile(join(worktree, '.minimap', 'studio', 'handoffs', `${task}.md`), 'utf8')
     expect(text).toContain('im Worktree')
+  })
+})
+
+describe('report_result im Prozess (ollama-integration/10, G12, G28)', () => {
+  it('nur mit tragendem Grant der Session, mit denselben Prüfungen wie am Gateway', async () => {
+    const tool = toolWith()
+    expect(tool.inProcess.granted(session)).toBe(false)
+    expect(await tool.inProcess.report(session, { task, feedback: note, change: 'x' })).toEqual({ reason: 'not-bound' })
+    ;(await tool.start(env, env))!.bind(session)
+    await sentHandoff()
+    expect(tool.inProcess.granted(session)).toBe(true)
+    expect(tool.inProcess.granted(stranger)).toBe(false)
+    expect(await tool.inProcess.report(session, { task, feedback: note, change: 'x', sessionId: stranger })).toEqual({
+      reason: 'foreign-session'
+    })
+    expect(await tool.inProcess.report(session, { task, feedback: note, change: 'Knopf größer' })).toEqual({
+      ok: true,
+      result: { accepted: true, task, feedback: note, check: 'unchecked' }
+    })
+    expect(createHandoffJournal(appData).of(env)[0]?.refusals).toEqual([
+      { reason: 'foreign-session', at: new Date(1_000).toISOString() }
+    ])
   })
 })

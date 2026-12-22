@@ -5,10 +5,10 @@ import { outsideImport } from '@src/shared/contract/outside-import'
 import { defaultImportOptions, type ImportItem, type ImportState } from '@src/shared/outside-import'
 import { routeImports } from '@src/main/ipc/routes/outside-import'
 import { routeHarness } from '@tests/support/route-harness'
-import { fakePage } from '@tests/fakes/page'
-import type { Page } from '@src/main/ports/page'
+import { fakePage } from '@tests/fakes/connection'
+import type { WindowConnection } from '@src/main/ports/connection'
 import { createImports } from '@src/main/outside-file-sync'
-import { WindowScope } from '@src/main/page/window-scope'
+import { ConnectionScope } from '@src/main/page/connection-scope'
 
 const root = absolutePath('/a')
 const options = defaultImportOptions()
@@ -25,7 +25,7 @@ const item: ImportItem = {
   status: 'pending'
 }
 function setup() {
-  const scope = new WindowScope(vi.fn())
+  const scope = new ConnectionScope(vi.fn())
   const state: ImportState = { runs: [], profiles: [], budget: 10 }
   const result = async () => ({ value: true })
   const execute = vi.fn(result)
@@ -64,7 +64,7 @@ it('bindet die Freigabe an Seite und Ordner und beendet sie beim Neuladen', asyn
   const { imports, scope, session } = setup()
   const { token } = session.grant(['/b'])
   const scan = { token, options }
-  expect(await imports.session(new WindowScope(vi.fn()), root).scan(scan)).toEqual({ reason: 'denied' })
+  expect(await imports.session(new ConnectionScope(vi.fn()), root).scan(scan)).toEqual({ reason: 'denied' })
   expect(await imports.session(scope, absolutePath('/c')).scan(scan)).toEqual({ reason: 'denied' })
   scope.reload()
   expect(await session.scan(scan)).toEqual({ reason: 'denied' })
@@ -93,7 +93,9 @@ it('liest nur die bestätigte Liste aus Dialog, Zwischenablage oder Verlauf', as
   const registry = { environmentOf: () => ({ name: 'Ordner', path: root }) }
   const message = vi.fn(async () => 0)
   const dialog = { message, chooseImport: async () => ['/auswahl'], chooseFolder: async () => null, fatal: vi.fn() }
-  const harness = routeHarness<Page>((router) => routeImports(router, imports, registry, () => scope, dialog))
+  const harness = routeHarness<WindowConnection>((router) =>
+    routeImports(router, imports, registry, () => scope, dialog)
+  )
   const select = (kind: 'files' | 'paths' | 'repeat') =>
     harness.call(outsideImport.select, { id: 'a', kind, paths: ['/fremd'] }, page)
   expect(await select('paths')).toEqual({ reason: 'cancelled' })

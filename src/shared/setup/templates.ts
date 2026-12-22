@@ -22,24 +22,28 @@ interface BuiltinTemplate {
 
 const files = import.meta.glob<string>('./content/*/*.md', { query: '?raw', import: 'default', eager: true })
 
-/** Der Inhalt einer Datei unter `content/`, mit LF, auch wenn Git sie mit CRLF ausgecheckt hat. */
-function content(language: Language, id: SetupTemplateId): string {
-  const text = files[`./content/${language}/${id}.md`]
-  if (text === undefined) throw new Error(`setup template missing: ${language}/${id}`)
+/**
+ * Der Inhalt einer Datei `content/<sprache>/<name>.md`, mit LF, auch wenn Git sie mit CRLF
+ * ausgecheckt hat. Neben den Vorlagen auch der Standard-Skill `minimap-tickets` (setup-onboarding/07).
+ */
+export function content(language: Language, name: string): string {
+  const text = files[`./content/${language}/${name}.md`]
+  if (text === undefined) throw new Error(`setup template missing: ${language}/${name}`)
   return text.replace(/\r\n/g, '\n')
 }
 
 /** Die Fassung je Vorlage. */
-const versions: Record<SetupTemplateId, number> = Object.fromEntries(setupTemplateIds.map((id) => [id, 1])) as Record<
-  SetupTemplateId,
-  number
->
+const versions: Partial<Record<SetupTemplateId, number>> = {
+  'agents-section': 2,
+  'issue-tracker': 3,
+  'triage-labels': 2
+}
 
 export const builtinTemplates: Record<SetupTemplateId, BuiltinTemplate> = Object.fromEntries(
   setupTemplateIds.map((id) => [
     id,
     {
-      version: versions[id],
+      version: versions[id] ?? 1,
       text: Object.fromEntries(LANGUAGES.map((language: Language) => [language, content(language, id)])) as Record<
         Language,
         string

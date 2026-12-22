@@ -16,6 +16,29 @@ describe('Reihenfolge des Ribbons (app-rahmen/77)', () => {
     expect(isCustomised(RIBBON_AREAS, ['studio'])).toBe(true)
   })
 
+  it('ein gemerktes „worktrees“ steht als Arbeitsstände an seiner Stelle; die Vorgabe von früher bleibt die Vorgabe (M15, 74)', () => {
+    const before = ['workspace', 'features', 'inbox', 'workflows', 'explorer', 'worktrees', 'studio'] as const
+    expect(orderedAreas(before)).toEqual(RIBBON_AREAS)
+    expect(orderedAreas([...before, 'monitor'])).toEqual(RIBBON_AREAS)
+    expect(orderedAreas(['studio', ...before])).toEqual([
+      'studio',
+      'workspace',
+      'features',
+      'inbox',
+      'workflows',
+      'explorer',
+      'workContexts',
+      'pull-requests',
+      'monitor'
+    ])
+    expect(isCustomised(orderedAreas(before), [])).toBe(false)
+    expect(orderedAreas(['studio', 'worktrees', 'workContexts'])).toEqual([
+      'studio',
+      'workContexts',
+      ...RIBBON_AREAS.filter((area) => area !== 'studio' && area !== 'workContexts')
+    ])
+  })
+
   it('setzt einen Bereich an eine Lücke, auch an den Anfang und ans Ende', () => {
     const order: RibbonArea[] = ['workspace', 'workflows', 'features', 'inbox']
     expect(placeArea(order, order, 'inbox', 0)).toEqual(['inbox', 'workspace', 'workflows', 'features'])
