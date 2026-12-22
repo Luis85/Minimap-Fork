@@ -36,6 +36,7 @@ export async function showEntryMenu(
     reload,
     paneLocked,
     paneLayout,
+    paneTab,
     newSession,
     newSessionFiles
   }: Omit<EntryMenuOffer, 'canOpenDefault'>,
@@ -81,6 +82,7 @@ export async function showEntryMenu(
     'entry-lock-pane': () => answer(explorer.paneLockChosen),
     'entry-move-pane': () => changeLayout('move'),
     'entry-balance-panes': () => changeLayout('balance'),
+    'entry-move-tab': () => changeLayout('tab'),
     'entry-beside': () => beside('right'),
     'entry-below': () => beside('bottom'),
     'entry-open-default': () =>
@@ -105,6 +107,7 @@ export async function showEntryMenu(
       reload,
       paneLocked,
       paneLayout,
+      paneTab,
       newSession,
       newSessionFiles,
       canStartSession: parts.claudeReady(),

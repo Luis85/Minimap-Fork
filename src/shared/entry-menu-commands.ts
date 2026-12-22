@@ -2,7 +2,7 @@
 import type { Group } from './commands'
 import type { HostInfo } from './host'
 
-export type EntryPaneAction = 'move' | 'balance'
+export type EntryPaneAction = 'move' | 'balance' | 'tab'
 
 export interface EntryMenuOffer {
   /** „In Session einfügen“ ist wählbar. */
@@ -32,6 +32,8 @@ export interface EntryMenuOffer {
   paneLocked?: boolean | undefined
   /** Geteilter Workspace im Kopfmenü der Datei. */
   paneLayout?: 'free' | undefined
+  /** „In Tab verschieben …“ steht im Kopfmenü der Datei (app-rahmen/100): Ihr Feld kann in einen anderen Tab umziehen. */
+  paneTab?: boolean | undefined
   /** „Im Standardprogramm öffnen“ ist wählbar: Es gibt ein Ziel in der Umgebung. */
   canOpenDefault: boolean
   /** Der Eintrag ist ein Ordner der Umgebung: „Terminal hier öffnen“ steht im Menü (terminal/46). Entscheidet der Hauptprozess. */
@@ -77,6 +79,11 @@ export const entryMenuCommands = {
   'entry-move-pane': {
     title: (m) => m.environment.pane.move.action,
     visible: (s) => s.paneLayout === 'free',
+    enabled: (s) => !s.paneLocked
+  },
+  'entry-move-tab': {
+    title: (m) => m.tabs.moveToTab,
+    visible: (s) => !!s.paneTab,
     enabled: (s) => !s.paneLocked
   },
   'entry-balance-panes': {

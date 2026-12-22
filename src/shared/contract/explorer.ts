@@ -85,6 +85,7 @@ export const explorer = {
       reload: v.optional(v.boolean()),
       paneLocked: v.optional(v.boolean()),
       paneLayout: v.optional(v.picklist(['free'])),
+      paneTab: v.optional(v.boolean()),
       inPane: v.optional(v.boolean()),
       newSession: v.boolean(),
       newSessionFiles: v.optional(v.pipe(v.number(), v.integer(), v.minValue(1), v.maxValue(MAX_DELETED)))
@@ -101,7 +102,7 @@ export const explorer = {
   reloadChosen: event('explorer.reload-chosen', v.string(), { role: 'command' }),
   paneLayoutChosen: event(
     'explorer.pane-layout-chosen',
-    v.object({ path: v.string(), action: v.picklist(['move', 'balance']) }),
+    v.object({ path: v.string(), action: v.picklist(['move', 'balance', 'tab']) }),
     { role: 'command' }
   ),
   besideChosen: event('explorer.beside-chosen', v.object({ path: v.string(), edge: v.picklist(['right', 'bottom']) }), {

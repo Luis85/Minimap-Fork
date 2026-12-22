@@ -94,6 +94,31 @@ describe('FilePreview', () => {
       scope.stop()
     })
 
+    it('„In Tab verschieben …“ im Kopfmenü zeigt die Ziele und bringt das Feld in den gewählten Tab (app-rahmen/100)', async () => {
+      const { wrapper, api } = await open(text('x'))
+      const view = useViewStore()
+      await view.showWorkspace()
+      await view.open({ kind: 'file', path: 'andere.txt' })
+      const target = view.frontTab!.id
+      await view.newWorkspaceTab()
+      await view.navigate({ type: 'open', content: { kind: 'file', path: 'docs/notiz.txt' }, edge: 'right' })
+      const pane = view.paneOfFile('docs/notiz.txt')!
+      await wrapper.setProps({ pane })
+      const scope = effectScope()
+      scope.run(() => useEntryMenuStore().follow())
+      await wrapper.get('button.more').trigger('click')
+      expect(api.explorer.showMenu).toHaveBeenLastCalledWith(expect.objectContaining({ paneTab: true }))
+      api.emit('explorer.paneLayoutChosen', { path: 'docs/notiz.txt', action: 'tab' })
+      await flushPromises()
+      const choices = wrapper.findAll('[role="menu"] [role="menuitem"]')
+      expect(choices.map((choice) => choice.text())).toEqual(['Workspace', 'Neuer Workspace-Tab'])
+      await choices[0]!.trigger('click')
+      await flushPromises()
+      expect(view.frontTab!.id).toBe(target)
+      expect(view.paneOfFile('docs/notiz.txt')).toBe(pane)
+      scope.stop()
+    })
+
     it('zeigt Namen und Pfad der Datei', async () => {
       const { wrapper } = await open(text('x'), { path: 'docs/unter/notiz.txt' })
       expect(wrapper.get('h1.name').text()).toBe('notiz.txt')

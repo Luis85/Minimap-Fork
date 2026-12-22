@@ -92,6 +92,7 @@ export const useEntryMenuStore = defineStore('entryMenu', () => {
         sessionFiles: { path: string; mention: string }[]
         pane?: PaneId | undefined
         movePane?: (() => void) | undefined
+        moveToTab?: (() => void) | undefined
         reload?: (() => void) | undefined
         restoreCount: number
       }
@@ -115,6 +116,7 @@ export const useEntryMenuStore = defineStore('entryMenu', () => {
       inPane = false,
       pane,
       movePane,
+      moveToTab,
       reload
     }: {
       targets?: string[]
@@ -122,14 +124,27 @@ export const useEntryMenuStore = defineStore('entryMenu', () => {
       inPane?: boolean
       pane?: PaneId | undefined
       movePane?: () => void
+      /** „In Tab verschieben …“: nur im Kopfmenü der Vorschau, deren Feld umziehen kann (app-rahmen/100). */
+      moveToTab?: () => void
       /** „Neu laden“: nur im Kopfmenü der Vorschau, die die Datei zeigt. */
       reload?: () => void
     } = {}
   ): void {
-    entryMenu = { path, mention, targets, sessionFiles, pane, movePane, reload, restoreCount: view.restorations }
+    entryMenu = {
+      path,
+      mention,
+      targets,
+      sessionFiles,
+      pane,
+      movePane,
+      moveToTab,
+      reload,
+      restoreCount: view.restorations
+    }
     const target = insertTargetId.value
     const canInsert = mention !== undefined && target !== undefined
     const paneLayout = movePane && filePaneLayout(path, pane)
+    const paneTab = !!moveToTab && pane !== undefined && view.paneOfFile(path) === pane && view.canMoveToTab(pane)
     api.explorer.showMenu({
       ...originOption(path),
       path,
@@ -139,6 +154,7 @@ export const useEntryMenuStore = defineStore('entryMenu', () => {
       ...(inPane ? { inPane } : {}),
       ...(reload ? { reload: true } : {}),
       ...(paneLayout && { paneLayout }),
+      ...(paneTab && { paneTab }),
       ...(pane !== undefined && view.paneOfFile(path) === pane ? { paneLocked: view.isPaneLocked(pane) } : {}),
       newSession: sessionFiles.length > 0,
       ...(sessionFiles.length > 0 ? { newSessionFiles: sessionFiles.length } : {})
@@ -225,7 +241,9 @@ export const useEntryMenuStore = defineStore('entryMenu', () => {
     const menu = entryMenu
     if (menu?.path !== path) return
     entryMenu = undefined
-    if (!menu.movePane || menu.restoreCount !== view.restorations) return
+    if (menu.restoreCount !== view.restorations) return
+    if (action === 'tab' && menu.pane !== undefined && view.canMoveToTab(menu.pane)) return menu.moveToTab?.()
+    if (!menu.movePane) return
     const layout = filePaneLayout(path, menu.pane)
     if (action === 'balance' && layout) view.balancePanes()
     if (action === 'move' && layout === 'free' && !view.isPaneLocked(menu.pane)) menu.movePane()
