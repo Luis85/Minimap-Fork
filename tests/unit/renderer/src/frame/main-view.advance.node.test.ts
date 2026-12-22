@@ -8,7 +8,6 @@ import {
   mountedLayoutsOf,
   viewOf,
   workspaceFrame,
-  withRemembered,
   type Frame,
   type Step
 } from '@src/renderer/src/frame/main-view'
@@ -174,19 +173,6 @@ describe('der zuletzt benutzte Workspace-Tab (Entscheidung 20)', () => {
     const after = advance(inWorkspace(), { type: 'leave' })
     expect(kinds(after)).toEqual(['workspace', 'loose'])
     expect(viewOf(after)).toEqual({ kind: 'grid' })
-  })
-
-  it('beim Start kommt die gemerkte Anordnung als Workspace-Tab hinter das Raster', () => {
-    const start = withRemembered(initialTabsFrame(), two)
-    expect(viewOf(start)).toEqual({ kind: 'grid' })
-    expect(arrangementOf(start)).toBe(two)
-    expect(kinds(start)).toEqual(['loose', 'workspace'])
-  })
-
-  it('der zuletzt aktive gespeicherte Workspace kommt beim Start als sein Tab dahinter', () => {
-    const start = withRemembered(initialTabsFrame(), two, 'w1')
-    expect(start.tabs.list[1]).toMatchObject({ kind: 'workspace', workspaceId: 'w1' })
-    expect(withRemembered(initialTabsFrame(), two).tabs.list[1]).toMatchObject({ number: 1 })
   })
 
   it('ein gespeicherter Workspace füllt den Workspace-Tab und bringt ihn nach vorn', () => {

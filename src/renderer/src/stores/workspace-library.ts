@@ -55,6 +55,8 @@ export const useWorkspaceLibraryStore = defineStore('workspaceLibrary', () => {
   const nextLoad = latest()
   const nextPresetRead = latest()
   let persistedDraftId: string | undefined
+  /** Der zuletzt aktive gespeicherte Workspace laut Bibliothek; nur für einen alten Eintrag in `layouts.json`. */
+  let lastActive: string | null = null
   let retryDraft: { original: WorkspaceDraft; previous: WorkspaceDraft | null } | undefined
   let hydrated = Promise.resolve(false)
   let requests: Promise<unknown> = Promise.resolve()
@@ -92,10 +94,8 @@ export const useWorkspaceLibraryStore = defineStore('workspaceLibrary', () => {
   function capture(): Promise<Result> | undefined {
     if (!ready.value) return
     const id = activeId.value
-    if (id === null) {
-      memory.capture(view.arrangement)
-      return
-    }
+    // Einen unbenannten Workspace-Tab merkt `layout-memory.ts` mit allen Tabs (app-rahmen/95).
+    if (id === null) return
     const entry = find(id)
     if (!entry || view.newSessionShown) return
     const layout = layoutNow() ?? {
@@ -380,18 +380,20 @@ export const useWorkspaceLibraryStore = defineStore('workspaceLibrary', () => {
     draft.value = saved.draft
     persistedDraftId = saved.draft?.id
     for (const entry of [...saved.views, ...(saved.draft ? [saved.draft] : [])]) lastSent.set(entry.id, entry.layout)
-    const entry = find(saved.active)
-    if (!entry || view.arrangement) return
-    const facts = await resolve(entry.layout)
-    if (!valid() || view.arrangement) return
-    view.offerRemembered(entry.layout, facts.resolve, true, entry.id)
+    lastActive = saved.active
+  }
+
+  /** Ein gespeicherter Workspace-Tab aus den gemerkten Tabs (app-rahmen/95): seine Anordnung, wie sie heute aufgeht. */
+  async function savedLayout(id: string) {
+    const entry = find(id)
+    return entry && { layout: entry.layout, resolve: (await resolve(entry.layout)).resolve }
   }
 
   const follow = followOnce(() => {
     const valid = nextLoad()
     ready.value = false
     const loaded = load(valid)
-    const readUnnamed = memory.follow({ ready: loaded, isUnnamed: () => activeId.value === null })
+    const readUnnamed = memory.follow({ ready: loaded, saved: savedLayout, active: () => lastActive })
     hydrated = Promise.allSettled([loaded, readUnnamed]).then(() => {
       if (!valid()) return false
       ready.value = true
