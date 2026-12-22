@@ -108,6 +108,7 @@ export const cliCalls = {
     providers: { claude: 'Claude Code', codex: 'Codex', antigravity: 'Antigravity' },
     resetAll: 'Alle zurücksetzen',
     program: 'Programm',
+    version: 'Version',
     automatic: 'Automatisch',
     chosen: 'Gewählt',
     choose: 'Datei wählen',
@@ -180,7 +181,10 @@ export const cliCalls = {
       removed: 'entfernt',
       fixed: 'fest',
       perCall: 'je Aufruf',
-      ready: 'Bereit'
+      ready: 'Bereit',
+      /** Ein Zusatzargument, das `--help` der CLI nicht nennt, oder ohne lesbare Hilfe (Q18). */
+      unknown: 'unbekannt',
+      unchecked: 'nicht prüfbar'
     },
     /** Ein Grund als Wort (`CliCallReason` und `unsaved`), wie im Autopiloten. */
     reasons: {

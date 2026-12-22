@@ -108,6 +108,7 @@ export const cliCalls: CliCallMessages = {
     providers: { claude: 'Claude Code', codex: 'Codex', antigravity: 'Antigravity' },
     resetAll: 'Reset all',
     program: 'Program',
+    version: 'Version',
     automatic: 'Automatic',
     chosen: 'Chosen',
     choose: 'Choose file',
@@ -176,7 +177,10 @@ export const cliCalls: CliCallMessages = {
       removed: 'removed',
       fixed: 'fixed',
       perCall: 'per call',
-      ready: 'Ready'
+      ready: 'Ready',
+      /** Ein Zusatzargument, das `--help` der CLI nicht nennt, oder ohne lesbare Hilfe (Q18). */
+      unknown: 'unknown',
+      unchecked: 'not checkable'
     },
     reasons: {
       'program-missing': 'Program missing',

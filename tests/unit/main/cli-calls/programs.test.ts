@@ -172,3 +172,34 @@ describe('Migration des Pfads der Codex-Terminals', () => {
     expect(stored()).toMatchObject({ version: 99 })
   })
 })
+
+describe('Version und Hilfe für den Teil „Aufruf“ (cli-aufrufe/10)', () => {
+  it('nennt die Version des gefundenen Programms, je Stand der Datei einmal gefragt', async () => {
+    const search = programs({ '/usr/bin/claude': '2.1.352 (Claude Code)\n' }, { claude: '/usr/bin/claude' })
+    const found = lookup(search)
+    expect(await found.version('claude')).toBe('2.1.352')
+    expect(await found.version('claude')).toBe('2.1.352')
+    expect(search.version).toHaveBeenCalledTimes(1)
+  })
+
+  it('ohne Programm oder lesbare Version keine Version', async () => {
+    expect(await lookup(programs()).version('codex')).toBeUndefined()
+    const found = lookup(programs({ '/opt/agy': 'kaputt' }, { antigravity: '/opt/agy' }))
+    expect(await found.version('antigravity')).toBeUndefined()
+  })
+
+  it('fragt die Hilfe je Weg beim Programm seines Anbieters, merkt sie und nimmt keine Ausgabe ohne Flag', async () => {
+    const search = programs({ '/opt/codex': 'codex-cli 0.178.0' }, { codex: '/opt/codex' })
+    const help = vi.fn(async (_provider: ProgramProvider, _file: string, path: string) =>
+      path === 'codex.terminal' ? 'kein Flag' : 'Options:\n  --listen <url>\n'
+    )
+    const found = lookup({ ...search, help })
+    expect(await found.help('codex.chat')).toContain('--listen')
+    expect(await found.help('codex.chat')).toContain('--listen')
+    expect(help).toHaveBeenCalledTimes(1)
+    expect(help).toHaveBeenCalledWith('codex', '/opt/codex', 'codex.chat', {})
+    expect(await found.help('codex.terminal')).toBeUndefined()
+    expect(await found.help('minimap.inbox')).toBeUndefined()
+    expect(await lookup(programs()).help('claude.chat')).toBeUndefined()
+  })
+})

@@ -48,6 +48,11 @@ export interface AgentPrograms {
    * (`PROBE_PATHS`); `undefined`, wenn das Programm nicht lief.
    */
   version(provider: ProgramProvider, file: string, overrides?: PathOverrides): Promise<string | undefined>
+  /**
+   * Die Ausgabe von `--help` aus der Probe des Katalogs für einen Weg (bei Codex die Hilfe seines Unterbefehls, Q14),
+   * mit den gespeicherten Abweichungen der Probe; `undefined`, wenn das Programm nicht lief (cli-aufrufe/10).
+   */
+  help?(provider: ProgramProvider, file: string, path: string, overrides?: PathOverrides): Promise<string | undefined>
   /** Der Stand der Datei, damit eine Prüfung nur nach einer Änderung neu läuft; `undefined`: keine Datei. */
   identity(file: string): Promise<string | undefined>
 }

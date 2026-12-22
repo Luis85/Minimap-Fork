@@ -74,6 +74,10 @@ function flagProblem(arg: string, rules: ExtraRules): CliCallReason | undefined 
   return rules.known && !rules.known.has(name) ? 'flag-unknown' : undefined
 }
 
+/** Die Flags, die `--help` nennt; ohne lesbare Hilfe `undefined`. */
+const knownFlags = (help: string | undefined) =>
+  help === undefined ? undefined : new Set(help.match(/--?[A-Za-z][A-Za-z0-9-]*/g))
+
 const rulesOf = (path: CallPath, known?: Set<string>): ExtraRules => ({
   locked: lockedFlags(path),
   config: lockedConfig(path),
@@ -86,7 +90,7 @@ export function extraArgsProblem(
   extra: readonly string[],
   help: string | undefined
 ): CliCallReason | undefined {
-  const known = help === undefined ? undefined : new Set(help.match(/--?[A-Za-z][A-Za-z0-9-]*/g))
+  const known = knownFlags(help)
   const rules = rulesOf(path, known)
   for (const [index, arg] of extra.entries()) {
     const problem = extraProblem(arg, extra[index - 1], rules)
@@ -104,4 +108,28 @@ export function extraProblems(pathId: string, extra: readonly string[]): (CliCal
   if (!path) return extra.map(() => 'path-unsupported')
   const rules = rulesOf(path)
   return extra.map((arg, index) => extraProblem(arg, extra[index - 1], rules))
+}
+
+/** Der Zustand eines gespeicherten Zusatzarguments gegen die Hilfe der CLI (cli-aufrufe/10): unbekannt oder nicht prüfbar. */
+export type ExtraState = 'flag-unknown' | 'unchecked'
+
+/** Ein Flag, das beim Start gegen `--help` geprüft würde: kein Schlüssel hinter `-c` und nicht fest. */
+const helpChecked = (arg: string, previous: string | undefined, rules: ExtraRules) =>
+  arg.startsWith('-') && configKey(arg, previous) === undefined && flagProblem(arg, rules) === undefined
+
+/**
+ * Je gespeichertem Zusatzargument eines Wegs sein Zustand gegen `help` wie beim Start (`extraArgsProblem`): ein Flag,
+ * das sie nicht nennt, `flag-unknown`; ohne lesbare Hilfe jedes Flag `unchecked`. `null` an der Stelle eines Werts,
+ * eines bekannten Flags und auf Wegen ohne Hilfe (Minimap).
+ */
+export function extraStates(pathId: string, extra: readonly string[], help: string | undefined): (ExtraState | null)[] {
+  const path = cliCallPath(pathId)
+  if (!path || path.provider === 'minimap') return extra.map(() => null)
+  const rules = rulesOf(path)
+  const known = knownFlags(help)
+  return extra.map((arg, index) => {
+    if (!helpChecked(arg, extra[index - 1], rules)) return null
+    if (!known) return 'unchecked'
+    return flagProblem(arg, { ...rules, known }) === 'flag-unknown' ? 'flag-unknown' : null
+  })
 }

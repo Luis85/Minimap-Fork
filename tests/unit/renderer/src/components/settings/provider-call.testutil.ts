@@ -3,7 +3,7 @@
  * Prüfung aus `shared/cli-calls` wie `createCliCallOverrides`, geheime Werte nur als „gesetzt“ wie die Route (Q22),
  * jede Änderung als `cliCalls.changed`.
  */
-import { entryProblem, extraProblems, variableProblem } from '@src/shared/cli-calls/compose'
+import { entryProblem, extraProblems, extraStates, variableProblem } from '@src/shared/cli-calls/compose'
 import { previewCall, previewCalls } from '@src/shared/cli-calls/preview'
 import { profileEntryProblem, withProfileSource } from '@src/shared/cli-calls/profile-overrides'
 import { previewProfiles } from '@src/shared/cli-calls/profile-preview'
@@ -63,7 +63,17 @@ function keptVariables(current: PathOverrides | undefined, list: Variables): Ext
   return variables
 }
 
-export function fakeCallsMain(initial: Record<string, PathOverrides> = {}, host: HostInfo = { id: 'darwin' }) {
+/** Was die installierte CLI sagt: ihre Hilfe (fehlt: nicht lesbar) und die Version je Anbieter. */
+export interface FakeCli {
+  help?: string
+  versions?: Record<string, string>
+}
+
+export function fakeCallsMain(
+  initial: Record<string, PathOverrides> = {},
+  host: HostInfo = { id: 'darwin' },
+  cli: FakeCli = {}
+) {
   const paths: Record<string, PathOverrides | undefined> = { ...initial }
   const api = createFakeApi({ host })
   const programs: Record<string, string | undefined> = { claude: '/usr/local/bin/claude' }
@@ -82,7 +92,9 @@ export function fakeCallsMain(initial: Record<string, PathOverrides> = {}, host:
       overrides: plain(overrides),
       profiles: JSON.parse(JSON.stringify(previewProfiles(path, shown))),
       ...(calls && { calls: JSON.parse(JSON.stringify(calls)) }),
-      variables: usedVariables(overrides)
+      variables: usedVariables(overrides),
+      // Wie die Route: der Zustand je Zusatzargument gegen die Hilfe, nur mit Zusätzen (Q18).
+      ...(overrides.extra?.length && { extraStates: extraStates(path, overrides.extra, cli.help) })
     }
   })
   api.answer(contract.cliCalls.setOverride, ({ path, change }) => {
@@ -132,7 +144,9 @@ export function fakeCallsMain(initial: Record<string, PathOverrides> = {}, host:
     }
     if (action === 'reset') chosen[provider] = false
     const file = programs[provider]
-    return file ? { file, chosen: !!chosen[provider] } : { reason: 'program-missing', chosen: !!chosen[provider] }
+    const version = cli.versions?.[provider]
+    if (!file) return { reason: 'program-missing', chosen: !!chosen[provider] }
+    return { file, chosen: !!chosen[provider], ...(version && { version }) }
   })
   return { api, paths }
 }

@@ -3,11 +3,13 @@
  * „Zusatzargumente“ eines Wegs (cli-aufrufe/10, Q4, Q21): ein Feld, das die Eingabe in Wörter trennt (nie Shell-Text),
  * „Übernehmen“ und „Zurücksetzen“; gespeichert wird erst mit „Übernehmen“. Ein abgewiesenes Speichern (`flag-locked`,
  * `value-invalid`) steht als Wort am Wort, das es auslöst, gespeichert wird nichts. Ein gespeichertes Wort mit einer
- * Vorlagenvariable, die der Weg nicht kennt, trägt den Grund der Vorschau (Q26); nur diese Wörter stehen unter dem
- * Feld, die übrigen nicht ein zweites Mal.
+ * Vorlagenvariable, die der Weg nicht kennt, trägt den Grund der Vorschau (Q26); ein gespeichertes Flag, das `--help`
+ * der CLI nicht nennt, „unbekannt“ (`flag-unknown` beim Start), ohne lesbare Hilfe „nicht prüfbar“ (Q18). Nur diese
+ * Wörter stehen unter dem Feld, die übrigen nicht ein zweites Mal.
  */
 import { computed, ref, watch } from 'vue'
 import { extraProblems } from '../../../../shared/cli-calls/compose'
+import type { ExtraState } from '../../../../shared/cli-calls/extras'
 import type { CliCallReason } from '../../../../shared/cli-calls/types'
 import { useCliCallMessages } from '../../composables/use-cli-call-messages'
 import { joinWords, splitWords } from '../../settings/call-view'
@@ -19,6 +21,8 @@ const props = defineProps<{
   pathId: string
   extra: readonly string[]
   unavailable?: { reason: CliCallReason; extra: number[] } | undefined
+  /** Je gespeichertem Wort sein Zustand gegen die Hilfe der CLI (Q18). */
+  states?: (ExtraState | null)[] | undefined
 }>()
 const t = useCliCallMessages()
 const words = computed(() => t.value.cliCalls.view)
@@ -38,17 +42,34 @@ watch(
 )
 
 const dirty = computed(() => joinWords(splitWords(draft.value)) !== joinWords(props.extra))
-/** Gespeicherte Wörter, die der Weg so nicht nimmt (Q26). */
-const unavailableWords = computed(() => {
+interface Check {
+  word: string
+  label: string
+  error: boolean
+}
+
+/** Das Wort zum Zustand eines gespeicherten Worts: Grund der Vorschau (Q26) vor dem Zustand gegen die Hilfe (Q18). */
+function savedCheck(index: number): Omit<Check, 'word'> | undefined {
   const unavailable = props.unavailable
-  if (!unavailable) return []
-  return unavailable.extra.flatMap((index) => {
-    const word = props.extra[index]
-    return word === undefined ? [] : [{ word, reason: unavailable.reason }]
+  if (unavailable?.extra.includes(index)) return { label: words.value.reasons[unavailable.reason], error: true }
+  const state = props.states?.[index]
+  if (state === 'flag-unknown') return { label: words.value.states.unknown, error: true }
+  return state === 'unchecked' ? { label: words.value.states.unchecked, error: false } : undefined
+}
+
+/** Gespeicherte Wörter mit einem Zustand. */
+const savedChecks = computed(() =>
+  props.extra.flatMap((word, index): Check[] => {
+    const check = savedCheck(index)
+    return check ? [{ word, ...check }] : []
   })
-})
-/** Abgewiesene Wörter nach „Übernehmen“, sonst die Wörter, die die Vorschau nicht füllen kann (Q26). */
-const checks = computed(() => (refusedWords.value.length ? refusedWords.value : unavailableWords.value))
+)
+/** Abgewiesene Wörter nach „Übernehmen“, sonst die gespeicherten mit Zustand. */
+const checks = computed(() =>
+  refusedWords.value.length
+    ? refusedWords.value.map(({ word, reason }) => ({ word, label: words.value.reasons[reason], error: true }))
+    : savedChecks.value
+)
 
 function touched(): void {
   refused.value = undefined
@@ -93,9 +114,9 @@ async function reset(): Promise<void> {
     </span>
   </form>
   <ul v-if="checks.length" class="call-checks" :role="refusedWords.length ? 'status' : undefined">
-    <li v-for="item in checks" :key="item.word">
+    <li v-for="(item, index) in checks" :key="index">
       <code>{{ item.word }}</code>
-      <span class="state error">{{ words.reasons[item.reason] }}</span>
+      <span class="state" :class="{ error: item.error }">{{ item.label }}</span>
     </li>
   </ul>
 </template>

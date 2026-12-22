@@ -7,7 +7,7 @@ import type { CallProvider, SavedVariable } from '../settings/call-view'
 
 /** Das Programm eines Anbieters, wie `cliCalls.program` es liefert. */
 type ProgramState =
-  | { file: string; chosen: boolean }
+  | { file: string; chosen: boolean; version?: string | undefined }
   | { reason: 'program-missing' | 'program-incompatible' | 'unsaved' | 'canceled'; chosen: boolean }
 
 type Saved = { saved: true } | { reason: CliCallReason | 'unsaved' }

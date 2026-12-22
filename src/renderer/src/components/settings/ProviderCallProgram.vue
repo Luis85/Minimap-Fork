@@ -1,7 +1,7 @@
 <script setup lang="ts">
 /**
  * „Programm“ im Teil „Aufruf“ (cli-aufrufe/10, Q2, Spec „Programmsuche“): der gefundene oder gewählte Pfad mit Zustand
- * als Wort, „Datei wählen“ (nur der Dateidialog des Fensters liefert den Pfad) und „Zurücksetzen“ auf automatisch.
+ * als Wort und, wenn `--version` sie lesbar nennt, der Version (Q18), „Datei wählen“ (nur der Dateidialog des Fensters liefert den Pfad) und „Zurücksetzen“ auf automatisch.
  * Ersetzt den Teil „Programm“ der Codex-Terminals in Verbindungen und Diagnose, für jeden Anbieter.
  */
 import { computed, ref } from 'vue'
@@ -17,8 +17,9 @@ const busy = ref(false)
 const program = computed(() => store.programs[props.provider])
 const file = computed(() => (program.value && 'file' in program.value ? program.value.file : undefined))
 const reason = computed(() => (program.value && 'reason' in program.value ? program.value.reason : undefined))
+const version = computed(() => (program.value && 'version' in program.value ? program.value.version : undefined))
 const stateWord = computed(() => {
-  if (file.value) return words.value.states.ready
+  if (file.value) return words.value.states.ready + (version.value ? ` · ${words.value.version} ${version.value}` : '')
   return reason.value && reason.value !== 'canceled' ? words.value.reasons[reason.value] : ''
 })
 

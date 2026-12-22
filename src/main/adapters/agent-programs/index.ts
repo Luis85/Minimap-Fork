@@ -76,16 +76,21 @@ async function search(platform: ProgramPlatform, provider: 'codex' | 'antigravit
 }
 
 /**
- * Die Probe `--version` des Anbieters aus dem Katalog mit den gespeicherten Abweichungen ihres Wegs (Vorschau = Start;
- * bei Claude auch `safe-mode`, Q29).
+ * Die Proben `--version` und `--help` des Anbieters aus dem Katalog mit den gespeicherten Abweichungen ihres Wegs
+ * (Vorschau = Start; bei Claude auch `safe-mode`, Q29). Die Hilfe von Codex ist die seines Unterbefehls: `codex --help`
+ * für das Terminal, sonst `codex app-server --help` (Q14).
  */
-function versionProbe(provider: ProgramProvider, overrides: PathOverrides) {
-  const path = PROBE_PATHS[provider]
-  return composeCall(path, overrides, { values: versionValues(provider) })
+function probeOf(provider: ProgramProvider, values: CallValues, overrides: PathOverrides) {
+  return composeCall(PROBE_PATHS[provider], overrides, { values })
 }
 const versionValues = (provider: ProgramProvider): CallValues => {
   if (provider === 'claude') return { version: 'present' }
   return provider === 'codex' ? codexProbeValues('version') : agyProbeValues('version')
+}
+const helpValues = (provider: ProgramProvider, path: string): CallValues => {
+  if (provider === 'claude') return { help: 'present' }
+  if (provider === 'antigravity') return agyProbeValues('help')
+  return codexProbeValues(path === 'codex.terminal' ? 'terminal-help' : 'chat-help')
 }
 
 /**
@@ -98,6 +103,27 @@ function launchOf(provider: ProgramProvider, file: string, id: PlatformId, args:
   return programLaunch(file, args, id)
 }
 
+/** Führt eine Probe einmal aus; `undefined`, wenn sie sich nicht zusammensetzen lässt oder das Programm nicht lief. */
+async function runProbe(
+  provider: ProgramProvider,
+  file: string,
+  probe: ReturnType<typeof probeOf>,
+  id: PlatformId
+): Promise<string | undefined> {
+  const launch = 'reason' in probe ? undefined : launchOf(provider, file, id, probe.args)
+  if ('reason' in probe || !launch) return undefined
+  try {
+    const { stdout } = await promisify(execFile)(launch.file, launch.args, {
+      env: launchEnvironment(probe, process.env),
+      windowsHide: true,
+      timeout: 10_000
+    })
+    return String(stdout)
+  } catch {
+    return undefined
+  }
+}
+
 export function agentPrograms(platform: ProgramPlatform, home: () => string = homedir): AgentPrograms {
   return {
     async find(provider, chosen) {
@@ -105,21 +131,10 @@ export function agentPrograms(platform: ProgramPlatform, home: () => string = ho
       const file = chosen ?? (await search(platform, provider, home()))
       return file && (await isProgram(file, platform.id)) ? { file } : undefined
     },
-    async version(provider, file, overrides = {}) {
-      const probe = versionProbe(provider, overrides)
-      const launch = 'reason' in probe ? undefined : launchOf(provider, file, platform.id, probe.args)
-      if ('reason' in probe || !launch) return undefined
-      try {
-        const { stdout } = await promisify(execFile)(launch.file, launch.args, {
-          env: launchEnvironment(probe, process.env),
-          windowsHide: true,
-          timeout: 10_000
-        })
-        return String(stdout)
-      } catch {
-        return undefined
-      }
-    },
+    version: (provider, file, overrides = {}) =>
+      runProbe(provider, file, probeOf(provider, versionValues(provider), overrides), platform.id),
+    help: (provider, file, path, overrides = {}) =>
+      runProbe(provider, file, probeOf(provider, helpValues(provider, path), overrides), platform.id),
     async identity(file) {
       const info = await stat(file).catch(() => undefined)
       return info?.isFile() ? JSON.stringify([file, info.ino, info.size, info.mtimeMs, info.ctimeMs]) : undefined

@@ -14,6 +14,7 @@ import type { Disposable } from '../../ports/disposable'
 import type { WindowRegistry } from '../../ports/window-registry'
 import type { AppRouter } from '../sender'
 import type { ProfilePreview } from '../../../shared/cli-calls/profile-preview'
+import { extraStates } from '../../../shared/cli-calls/compose'
 import { previewTemplate } from '../../../shared/cli-calls/template'
 import { processLanguage } from '../../../shared/i18n/current'
 import { isoDay } from '../../../shared/template-variables/app'
@@ -93,9 +94,22 @@ async function program(
     const scope = scopeOf(page)
     const file = await (dialog?.chooseExecutable?.(page) ?? Promise.resolve(null))
     if (file === null || !scope.alive) return reply(canceled)
-    return reply(await lookup.choose(provider, file))
+    return withVersion(lookup, provider, reply(await lookup.choose(provider, file)))
   }
-  return reply(await lookup.locate(provider))
+  return withVersion(lookup, provider, reply(await lookup.locate(provider)))
+}
+
+/** Ein gefundenes Programm mit seiner Version, wenn sie sich lesen lässt (cli-aufrufe/10). */
+async function withVersion<Reply extends object>(lookup: ProgramLookup, provider: ProgramProvider, found: Reply) {
+  if (!('file' in found)) return found
+  const version = await lookup.version(provider)
+  return version === undefined ? found : { ...found, version }
+}
+
+/** Je gespeichertem Zusatzargument sein Zustand gegen die Hilfe der CLI (Q18); ohne Zusätze oder Programme keiner. */
+async function extraStatesOf(parts: ProgramParts | undefined, path: string, extra: readonly string[] | undefined) {
+  if (!parts || !extra?.length) return undefined
+  return extraStates(path, extra, await parts.lookup.help(path))
 }
 
 export function routeCliCalls(
@@ -107,7 +121,7 @@ export function routeCliCalls(
   const broadcast = broadcaster(() => registry.pages())
   const unfollow = overrides.onChanged((paths) => broadcast(contract.changed, { paths: [...paths] }))
   const area = router.area(contract, {
-    preview({ path, profile, shell }, sender) {
+    async preview({ path, profile, shell }, sender) {
       // Vorlagenvariablen mit der Umgebung des Fensters, was erst der Start kennt als Platzhalter (cli-aufrufe/35); auf
       // jedem Weg (Q26): Was ein Weg nicht kennt, nennt die Vorschau in `unavailable`.
       const environment = registry.environmentOf(sender)?.path
@@ -116,12 +130,15 @@ export function routeCliCalls(
       const preview = overrides.preview(path, profile && { id: profile, shell }, template)
       if ('reason' in preview) return preview
       const calls = overrides.calls(path, template)
+      const own = overrides.of(path)
+      const states = await extraStatesOf(programs, path, own.extra)
       return {
         preview,
-        overrides: plain(overrides.of(path)),
+        overrides: plain(own),
         profiles: plainProfiles(overrides.profiles(path)),
         ...(calls && { calls }),
-        variables: overrides.variables(path)
+        variables: overrides.variables(path),
+        ...(states && { extraStates: states })
       }
     },
     program: ({ provider, action }, sender) => program(programs, provider, action, sender),

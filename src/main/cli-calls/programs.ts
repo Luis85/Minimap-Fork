@@ -13,6 +13,7 @@
  * schreiben (neuere Fassung), wirkt der alte Pfad weiter.
  */
 import * as v from 'valibot'
+import { cliCallPath } from '../../shared/cli-calls/catalog'
 import {
   PROBE_PATHS,
   programVersion,
@@ -26,7 +27,7 @@ import { executableFile } from '../../shared/provider-settings'
 import type { AgentPrograms, FoundProgram, ProgramReason } from '../ports/agent-cli'
 import type { CallFiles } from '../ports/call-files'
 import type { Logger } from '../ports/logger'
-import type { StoredOverrides } from '../../shared/cli-calls/types'
+import type { PathOverrides, StoredOverrides } from '../../shared/cli-calls/types'
 
 type Located = FoundProgram | Refused<ProgramReason>
 type Saved = { saved: true } | Refused<'unsaved'>
@@ -34,6 +35,9 @@ type Saved = { saved: true } | Refused<'unsaved'>
 const missing = { reason: 'program-missing' } as const
 const incompatible = { reason: 'program-incompatible' } as const
 const unsaved = { reason: 'unsaved' } as const
+
+/** Ohne ein einziges Flag ist eine Ausgabe keine Hilfe; sonst wäre jedes Zusatzargument unbekannt. */
+const isHelp = (output: string) => /(^|\s)--?[A-Za-z]/.test(output)
 
 export function createProgramLookup({
   files,
@@ -124,12 +128,54 @@ export function createProgramLookup({
     return (await programs.find(provider, file)) ?? missing
   }
 
+  /** Das Programm des Anbieters für jeden seiner Wege: gewählt und geprüft, sonst automatisch gefunden. */
+  async function locate(provider: ProgramProvider): Promise<Located> {
+    const file = current()[provider]
+    if (file) return take(provider, file)
+    return (await programs.find(provider)) ?? missing
+  }
+
+  /** Die Ausgaben der Proben für den Teil „Aufruf“ je Programm, Stand der Datei und Abweichungen der Probe. */
+  const probed = new Map<string, string>()
+
+  /**
+   * Eine Probe beim Programm des Anbieters, gemerkt, solange Datei und Abweichungen gleich sind; eine Ausgabe, die
+   * `valid` nicht nimmt (etwa eine Hilfe ohne Flag), fragt das nächste Mal neu.
+   */
+  async function probe(
+    provider: ProgramProvider,
+    kind: string,
+    run: (file: string, overrides: PathOverrides) => Promise<string | undefined>,
+    valid: (output: string) => boolean = () => true
+  ): Promise<string | undefined> {
+    const located = await locate(provider)
+    if ('reason' in located) return undefined
+    const overrides = stored(PROBE_PATHS[provider])
+    const key = JSON.stringify([provider, kind, (await programs.identity(located.file)) ?? located.file, overrides])
+    const known = probed.get(key)
+    if (known !== undefined) return known
+    const output = await run(located.file, overrides).catch(() => undefined)
+    if (output === undefined || !valid(output)) return undefined
+    probed.set(key, output)
+    return output
+  }
+
   return {
-    /** Das Programm des Anbieters für jeden seiner Wege: gewählt und geprüft, sonst automatisch gefunden. */
-    async locate(provider: ProgramProvider): Promise<Located> {
-      const file = current()[provider]
-      if (file) return take(provider, file)
-      return (await programs.find(provider)) ?? missing
+    locate,
+    /** Die Version des Programms (cli-aufrufe/10); `undefined` ohne Programm oder lesbare Ausgabe. */
+    async version(provider: ProgramProvider): Promise<string | undefined> {
+      const output = await probe(provider, 'version', (file, overrides) => programs.version(provider, file, overrides))
+      return output === undefined ? undefined : programVersion(provider, output)
+    },
+    /**
+     * Die Hilfe der CLI für einen Weg (cli-aufrufe/10, Q9), gegen die der Start seine Zusatzargumente prüft;
+     * `undefined`: nicht lesbar, also „nicht prüfbar“. Minimaps eigene Wege fragen keine.
+     */
+    async help(path: string): Promise<string | undefined> {
+      const provider = cliCallPath(path)?.provider
+      const read = programs.help
+      if (!provider || provider === 'minimap' || !read) return undefined
+      return probe(provider, path, (file, overrides) => read(provider, file, path, overrides), isHelp)
     },
     /** Der gewählte Pfad; `undefined`: automatisch. */
     chosen: (provider: ProgramProvider): string | undefined => current()[provider],

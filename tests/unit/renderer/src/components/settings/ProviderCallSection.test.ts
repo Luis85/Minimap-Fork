@@ -10,7 +10,7 @@ import type { HostInfo } from '@src/shared/host'
 import { contract } from '@src/shared/contract'
 import ProviderCallSection from '@src/renderer/src/components/settings/ProviderCallSection.vue'
 import { useSettingsPageStore } from '@src/renderer/src/stores/settings-page'
-import { fakeCallsMain } from './provider-call.testutil'
+import { fakeCallsMain, type FakeCli } from './provider-call.testutil'
 
 let mounted: { unmount(): void } | undefined
 afterEach(() => {
@@ -18,8 +18,13 @@ afterEach(() => {
   mounted = undefined
 })
 
-async function section(initial: Record<string, PathOverrides> = {}, host?: HostInfo, language: 'de' | 'en' = 'de') {
-  const world = fakeCallsMain(initial, host)
+async function section(
+  initial: Record<string, PathOverrides> = {},
+  host?: HostInfo,
+  language: 'de' | 'en' = 'de',
+  cli?: FakeCli
+) {
+  const world = fakeCallsMain(initial, host, cli)
   const result = mountWithApp(ProviderCallSection, { language, api: world.api })
   mounted = result.wrapper
   await flushPromises()
@@ -110,8 +115,31 @@ describe('Anbieter › Aufruf (cli-aufrufe/10)', () => {
   it('nennt eine Variable, die der Weg nicht kennt, als Wort am Zusatzargument (Q26)', async () => {
     const { wrapper } = await section({ 'claude.probe': { extra: ['--notiz', '{{projekt}}'] } })
     await choosePath(wrapper, 'claude.probe')
-    expect(wrapper.get('.call-checks code').text()).toBe('{{projekt}}')
-    expect(wrapper.get('.call-checks .state').text()).toBe('Wert ungültig')
+    // Ohne lesbare Hilfe ist das Flag davor „nicht prüfbar“ (Q18).
+    expect(
+      wrapper.findAll('.call-checks li').map((item) => [item.get('code').text(), item.get('.state').text()])
+    ).toEqual([
+      ['--notiz', 'nicht prüfbar'],
+      ['{{projekt}}', 'Wert ungültig']
+    ])
+  })
+
+  it('nennt ein Flag, das die Hilfe nicht kennt, „unbekannt“, und ohne lesbare Hilfe „nicht prüfbar“ (Q18)', async () => {
+    const saved = { 'claude.chat': { extra: ['--add-dir', '../docs', '--frei'] } }
+    const known = await section(saved, undefined, 'de', { help: 'Usage: claude\n  --add-dir <dirs...>\n' })
+    const items = (wrapper: Wrapper) =>
+      wrapper.findAll('.call-checks li').map((item) => `${item.get('code').text()} ${item.get('.state').text()}`)
+    expect(items(known.wrapper)).toEqual(['--frei unbekannt'])
+    expect(known.wrapper.get('.call-checks .state').classes()).toContain('error')
+    known.wrapper.unmount()
+    const blind = await section(saved)
+    expect(items(blind.wrapper)).toEqual(['--add-dir nicht prüfbar', '--frei nicht prüfbar'])
+    expect(blind.wrapper.get('.call-checks .state').classes()).not.toContain('error')
+  })
+
+  it('zeigt die Version des Programms neben dem Zustand (Q18)', async () => {
+    const { wrapper } = await section({}, undefined, 'de', { versions: { claude: '2.1.352' } })
+    expect(wrapper.get('[data-setting=call-program] .state').text()).toBe('Bereit · Version 2.1.352')
   })
 
   it('bekommt geheime Werte nie, behält sie ohne Eingabe und ersetzt sie mit Eingabe (Q22)', async () => {

@@ -135,7 +135,9 @@ export const cliCalls = {
         profiles,
         calls: v.optional(calls),
         // Die Kennungen der Vorlagenvariablen, die die Zusätze des Wegs nennen (Q23).
-        variables: v.array(v.string())
+        variables: v.array(v.string()),
+        // Je gespeichertem Zusatzargument sein Zustand gegen `--help` der CLI (Q18); nie die Hilfe selbst.
+        extraStates: v.optional(v.array(v.nullable(v.picklist(['flag-unknown', 'unchecked']))))
       }),
       v.object({ reason: v.picklist(CLI_CALL_REASONS) })
     ]),
@@ -143,12 +145,13 @@ export const cliCalls = {
   }),
   /**
    * Das Programm eines Anbieters (cli-aufrufe/07): `read` sucht es (gewählt und geprüft, sonst automatisch), `choose`
-   * öffnet den Dateidialog des Fensters, `reset` kehrt zu automatisch zurück. `chosen`: ein Pfad ist gewählt.
+   * öffnet den Dateidialog des Fensters, `reset` kehrt zu automatisch zurück. `chosen`: ein Pfad ist gewählt;
+   * `version`: die Version des Programms, wenn `--version` sie lesbar nennt (cli-aufrufe/10).
    */
   program: request('cli-calls.program', {
     in: v.object({ provider: programProvider, action: v.picklist(['read', 'choose', 'reset']) }),
     out: v.union([
-      v.object({ file: v.string(), chosen: v.boolean() }),
+      v.object({ file: v.string(), chosen: v.boolean(), version: v.optional(v.string()) }),
       v.object({
         reason: v.picklist(['program-missing', 'program-incompatible', 'unsaved', 'canceled']),
         chosen: v.boolean()

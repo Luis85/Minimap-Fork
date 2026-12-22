@@ -114,6 +114,7 @@ onUnmounted(() => unfollow?.())
         :path-id="path"
         :extra="shown.overrides.extra ?? []"
         :unavailable="shown.preview.unavailable"
+        :states="shown.extraStates"
       />
       <ProviderCallVariables
         :key="path"

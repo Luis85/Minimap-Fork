@@ -17,7 +17,7 @@ import { routeHarness } from '@tests/support/route-harness'
 
 const codex = 'C:\\Tools\\codex.exe'
 
-function setup(options: { dialog?: string | null; alive?: boolean } = {}) {
+function setup(options: { dialog?: string | null; alive?: boolean; help?: string } = {}) {
   const { appData } = memoryAppData()
   const log = { info: vi.fn(), warn: vi.fn() }
   const overrides = createCliCallOverrides({ file: jsonCallFiles(appData).cliCalls, log })
@@ -26,7 +26,8 @@ function setup(options: { dialog?: string | null; alive?: boolean } = {}) {
     find: async (provider, chosen) =>
       chosen ? { file: chosen } : provider === 'claude' ? { file: '/bin/claude' } : undefined,
     version: async (_provider, file) => installed[file],
-    identity: async (file) => (file in installed ? file + '#1' : undefined)
+    identity: async (file) => (file in installed ? file + '#1' : undefined),
+    help: async () => options.help
   }
   const lookup = createProgramLookup({ files: jsonCallFiles(appData), programs: agentPrograms, log })
   const chooseExecutable = vi.fn(async () => (options.dialog === undefined ? codex : options.dialog))
@@ -116,7 +117,9 @@ describe('Teil „Aufruf“ im Fenster (cli-aufrufe/10)', () => {
       harness.call(contract.program, { provider, action }, page)
     await expect(program('claude', 'read')).resolves.toEqual({ file: '/bin/claude', chosen: false })
     await expect(program('codex', 'read')).resolves.toEqual({ reason: 'program-missing', chosen: false })
-    await expect(program('codex', 'choose')).resolves.toEqual({ file: codex, chosen: true })
+    // Mit lesbarer Version nennt das Fenster sie (Q18); ohne bleibt es beim Pfad.
+    await expect(program('codex', 'choose')).resolves.toEqual({ file: codex, chosen: true, version: '0.180.0' })
+    await expect(program('codex', 'read')).resolves.toEqual({ file: codex, chosen: true, version: '0.180.0' })
     expect(chooseExecutable).toHaveBeenCalledWith(page)
     await expect(program('codex', 'reset')).resolves.toEqual({ reason: 'program-missing', chosen: false })
   })
@@ -130,5 +133,26 @@ describe('Teil „Aufruf“ im Fenster (cli-aufrufe/10)', () => {
       reason: 'program-missing',
       chosen: false
     })
+  })
+
+  it('nennt je gespeichertem Zusatzargument flag-unknown gegen die Hilfe der CLI, ohne sie nicht prüfbar (Q18)', async () => {
+    const extra = { part: 'extra' as const, args: ['--add-dir', '../docs', '--frei'] }
+    const states = async (help?: string) => {
+      const { harness, page } = setup(help === undefined ? {} : { help })
+      await harness.call(contract.setOverride, { path: 'claude.chat', change: extra }, page)
+      const read = await harness.call(contract.preview, { path: 'claude.chat' }, page)
+      if ('reason' in read) throw new Error(read.reason)
+      expect(JSON.stringify(read)).not.toContain('Usage')
+      return read.extraStates
+    }
+    expect(await states('Usage: claude\n  --add-dir <dirs...>\n')).toEqual([null, null, 'flag-unknown'])
+    expect(await states()).toEqual(['unchecked', null, 'unchecked'])
+  })
+
+  it('fragt ohne Zusatzargumente keine Hilfe', async () => {
+    const { harness, page } = setup({ help: '--add-dir' })
+    const read = await harness.call(contract.preview, { path: 'claude.chat' }, page)
+    if ('reason' in read) throw new Error(read.reason)
+    expect(read.extraStates).toBeUndefined()
   })
 })
