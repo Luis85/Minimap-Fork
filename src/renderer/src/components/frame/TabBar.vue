@@ -8,10 +8,12 @@
  * „+“ öffnet einen unbenannten Workspace-Tab; „Als Workspace speichern …“ und „Umbenennen …“ (auch Doppelklick auf
  * einen gespeicherten) fragen im Namensdialog der Bibliothek nach dem Namen (app-rahmen/93). Die Reihe rollt, der
  * vordere Tab bleibt im Bild (`use-tab-row.ts`); Ziehen ordnet um (`use-tab-drag.ts`); „Alle Tabs“ öffnet die Liste
- * mit Suche (`TabAllList.vue`, app-rahmen/99).
+ * mit Suche (`TabAllList.vue`, app-rahmen/99). Ein Feld, an seiner Kopfzeile auf einen Workspace-Tab gezogen, kommt dorthin
+ * (`use-pane-tab-drop.ts`, app-rahmen/100).
  */
 import { computed, nextTick, ref, useTemplateRef, watch } from 'vue'
 import { useMessages } from '../../composables/use-i18n'
+import { usePaneTabDrop } from '../../composables/use-pane-tab-drop'
 import { useAnchoredMenu } from '../../composables/use-row-menu'
 import { useTabAttention } from '../../composables/use-tab-attention'
 import { useTabDrag } from '../../composables/use-tab-drag'
@@ -68,6 +70,7 @@ watch(
 const ids = () => rows.value.map(({ id }) => id)
 const { reveal, onWheel } = useTabRow({ row: () => bar.value, front: () => view.frontTab?.id, ids })
 const drag = useTabDrag({ ids, elements: () => [...(bar.value?.children ?? [])] as HTMLElement[], move: view.moveTab })
+const paneDrop = usePaneTabDrop()
 
 async function focusTab(id: number | undefined): Promise<void> {
   focused.value = id
@@ -182,7 +185,8 @@ function openMenuBelow(row: Row, element: HTMLElement): void {
           active: row.front,
           loose: row.kind === 'loose',
           'drop-before': drag.lineAt(index) === 'before',
-          'drop-after': drag.lineAt(index) === 'after'
+          'drop-after': drag.lineAt(index) === 'after',
+          'pane-drop': paneDrop.over.value === row.id
         }"
         :data-tab="row.id"
         :aria-selected="row.front"
@@ -198,6 +202,7 @@ function openMenuBelow(row: Row, element: HTMLElement): void {
         @keydown="onKeydown($event, row, index)"
         @dragstart="drag.start(row.id, $event)"
         @dragend="drag.end"
+        v-on="paneDrop.on(row.id)"
       >
         <AppIcon v-if="row.kind === 'workspace'" class="tab-icon" name="split" />
         <span class="tab-title truncate">{{ row.title }}</span>
@@ -317,6 +322,13 @@ function openMenuBelow(row: Row, element: HTMLElement): void {
   height: 2px;
   background: var(--line-accent);
   content: '';
+}
+
+/* Ein gezogenes Feld fällt in diesen Tab (app-rahmen/100): ohne Bewegung, nur Fläche und Rand. */
+.tab.pane-drop {
+  background: var(--accent-bg);
+  color: var(--text);
+  box-shadow: inset 0 0 0 2px var(--accent);
 }
 
 /* Der Strich zeigt beim Ziehen, wohin der Tab fällt. */
