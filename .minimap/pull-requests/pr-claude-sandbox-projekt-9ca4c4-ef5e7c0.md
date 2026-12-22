@@ -1,7 +1,7 @@
 ---
 schema_version: 3
 id: "pr-claude-sandbox-projekt-9ca4c4-ef5e7c0"
-title: "Sandbox-Projekt: Spec, Tickets, ADR 0039 und Clickdummy"
+title: "Sandbox-Projekt: Spec, Tickets, ADR 0045 und Clickdummy"
 stage: "refinement"
 claim:
   status: "claimed"
@@ -13,7 +13,7 @@ branch: "claude/sandbox-projekt-9ca4c4"
 base: "main"
 worktree: ".claude/worktrees/sandbox-projekt-9ca4c4"
 created_at: "2026-12-20T07:57:16Z"
-updated_at: "2026-12-22T13:51:45.529Z"
+updated_at: "2026-12-22T14:04:41.934Z"
 github:
   number: 278
   url: "https://github.com/MichaelKayos/Minimap/pull/278"
@@ -27,37 +27,37 @@ github:
     - "claimed"
     - "stage:refinement"
   milestone: null
-  head_sha: "512b49b2d23f6f315e608d1f5cacb988a4ffd880"
+  head_sha: "7adac72da801c28b1d744686bf4c81e3df24569a"
   head_repository: "MichaelKayos/Minimap"
   cross_repository: false
   maintainer_can_modify: false
-  mergeable: "mergeable"
-  merge_state: "clean"
+  mergeable: "conflicting"
+  merge_state: "dirty"
   auto_merge: false
   review_decision: null
   review_requests: []
   reviews: []
   checks:
-    passing: 11
+    passing: 0
     failing: 0
     pending: 0
-    skipped: 21
+    skipped: 0
     failing_names: []
-  additions: 1080
+  additions: 1162
   deletions: 0
-  changed_files: 21
-  commits: 3
+  changed_files: 22
+  commits: 4
   comments: 0
   closing_issues: []
   created_at: "2026-12-20T07:57:16Z"
-  updated_at: "2026-12-22T13:51:42Z"
+  updated_at: "2026-12-22T14:04:40Z"
   closed_at: null
   merged_at: null
   merged_by: null
-  synced_at: "2026-12-22T13:51:45.529Z"
+  synced_at: "2026-12-22T14:04:41.934Z"
 ---
 
-# Sandbox-Projekt: Spec, Tickets, ADR 0039 und Clickdummy
+# Sandbox-Projekt: Spec, Tickets, ADR 0045 und Clickdummy
 
 `pr-claude-sandbox-projekt-9ca4c4-ef5e7c0` · [#278](https://github.com/MichaelKayos/Minimap/pull/278) · Stufe: refinement
 
@@ -67,13 +67,13 @@ Entwurf des Bereichs **Sandbox-Projekt** (nur Planung, kein Produktcode): ein ei
 
 - Spec: `.scratch/sandbox-projekt/spec.md`, Entscheidungen 1–25 in `specs/sandbox-projekt.md`
 - Tickets 01–09: 01 (Clickdummy) geschlossen, 02–06, 08, 09 auf `ready-for-agent` für den Autopilot, 07 (Beispielprojekt) `needs-info`
-- ADR 0039: Sandboxes liegen im eigenen Sandbox-Ordner von Minimap (nicht im Temp-Ordner), gelöscht wird nur mit Markierung, ohne Verknüpfungen zu folgen und nie bei fremdem Schreiber; Daten der Anbieter bleiben unberührt (ADR 0028)
+- ADR 0045: Sandboxes liegen im eigenen Sandbox-Ordner von Minimap (nicht im Temp-Ordner), gelöscht wird nur mit Markierung, ohne Verknüpfungen zu folgen und nie bei fremdem Schreiber; Daten der Anbieter bleiben unberührt (ADR 0028)
 - Glossar: Sandbox-Projekt, Sandbox-Ordner, Verwaist
 - Clickdummy `.scratch/sandbox-projekt/prototype/start-und-beenden/` (Startseite, verwaiste Sandbox, Rückfrage beim Beenden)
 
 ## Hinweise
 
-- ADR-Nummer 0039: 0033–0038 sind auf anderen Zweigen vergeben; beim Mergen prüfen.
+- ADR-Nummer 0045: ursprünglich 0039, beim Abgleich mit `main` am 2026-12-22 umnummeriert, weil 0039 dort vergeben ist.
 - `ENVIRONMENT.md` kommt über die Einrichtung (PR #275), 02 wartet nicht darauf.
 - Geprüft: Clickdummy durchgeklickt (alle Zustände, 700 px, Englisch), `vitest --project clickdummy` grün, Typecheck ohne Fehler in den neuen Dateien.
 
