@@ -125,11 +125,11 @@ Die Tabelle nennt direkte Voraussetzungen. Ein Pfeil in der folgenden Übersicht
 
 | Auftrag | Direkte Vorgänger | Übergabe |
 | --- | --- | --- |
-| [49 · Geordnete Entscheidungstabellen prüfen und ausführen](../issues/49-entscheidungstabelle.md) | 02 | Umsetzung |
-| [50 · Zielzuordnung aus einer einzigen Definition ausführen](../issues/50-markierungsdefinition.md) | 11, 49 | Umsetzung |
-| [51 · Die entscheidende Zeile im Studio zeigen](../issues/51-entscheidung-erklaeren.md) | 10, 50 | Umsetzung |
-| [52 · Lokale Aktivierung an die geprüfte Fassung binden](../issues/52-regelbindung.md) | 12, 50 | Umsetzung |
-| [53 · Quellen und Entscheidungswege gemeinsam prüfen](../issues/53-regel-nachweise.md) | 14, 50 | Umsetzung |
+| [49 · Geordnete Entscheidungstabellen prüfen und ausführen](../issues/49-entscheidungstabelle.md) | 02 | Prüfspalte |
+| [50 · Zielzuordnung aus einer einzigen Definition ausführen](../issues/50-markierungsdefinition.md) | 11, 49 | Prüfspalte |
+| [51 · Die entscheidende Zeile im Studio zeigen](../issues/51-entscheidung-erklaeren.md) | 10, 50 | Prüfspalte |
+| [52 · Lokale Aktivierung an die geprüfte Fassung binden](../issues/52-regelbindung.md) | 12, 50 | Prüfspalte |
+| [53 · Quellen und Entscheidungswege gemeinsam prüfen](../issues/53-regel-nachweise.md) | 14, 50 | Prüfspalte |
 | [54 · Produktdefinitionen als typisierte Revisionen lesen](../issues/54-typisierte-definitionen.md) | 04, 52 | Nach Vorgängern |
 | [55 · Eingaben und Operatoren aus dem Vertrag ableiten](../issues/55-operatoren.md) | 49, 51 | Nach Vorgängern |
 | [56 · Tabellenkopien als bearbeitbaren Graphen speichern](../issues/56-regelentwurf.md) | 54, 55 | Nach Vorgängern |
@@ -144,6 +144,8 @@ Die Tabelle nennt direkte Voraussetzungen. Ein Pfeil in der folgenden Übersicht
 | [65 · Abnahme des deklarativen Produktwegs](../issues/65-deklarative-abnahme.md) | 57, 59, 61, 62, 63, 64 | Persönliche Prüfung |
 
 ### Ausführungsfolge
+
+Stand 819066e77 liegen 23 von 65 Studio-Aufträgen zur Prüfung vor, darunter 49–53. Kein Ticket wurde geschlossen. Die nächsten voneinander unabhängigen Arbeiten sind 54 (Revisionen), 55 (Operatoren) und 60 (Wiedergabe). Vor der automatischen Abholung bleiben die jeweils genannten Abnahmen erforderlich.
 
 Von 49–65 aus wurden auch die Vorgänger anderer Bereiche rekursiv verfolgt. Die 156 erreichbaren vorhandenen Karten sind kreisfrei. Nicht vorliegende Vorgänger sind whiteboard-canvas/27 und /28 sowie agenten-zugriff/07 und /14–16. Für diese Kanten ist der Stand des jeweiligen Quellzweigs beim späteren Zusammenführen fachlich zu bestätigen.
 
