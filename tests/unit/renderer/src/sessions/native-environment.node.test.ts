@@ -124,13 +124,13 @@ describe('producedFiles (Dateien der Session)', () => {
     ).toEqual({ added: 2, removed: 3 })
   })
 
-  it('ordnet neue, geänderte, gelöschte, nicht verfügbare; gelöschte öffnen nicht', () => {
+  it('ordnet neue, geänderte, gelöschte, nicht verfügbare; gelöschte und nicht verfügbare öffnen nicht', () => {
     const files = producedFiles(set, '/p/Minimap', 'posix')
     expect(files.map((file) => [file.name, file.folder, file.state, file.added, file.removed, file.open])).toEqual([
       ['README.md', '', 'added', 1, 0, '.wt/a/README.md'],
       ['geändert.ts', 'src', 'modified', 2, 1, '.wt/a/src/geändert.ts'],
       ['alt.ts', 'src', 'deleted', 0, 2, undefined],
-      ['bild.png', '', 'unavailable', 0, 0, '.wt/a/bild.png']
+      ['bild.png', '', 'unavailable', 0, 0, undefined]
     ])
   })
 

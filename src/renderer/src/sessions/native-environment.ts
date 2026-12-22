@@ -107,7 +107,7 @@ export function lineCounts(file: Pick<ChangeFile, 'hunks'>): { added: number; re
 export interface ProducedFile {
   /** Der Eintrag relativ zum Arbeitsordner der Session, wie die Änderungsprüfung ihn nennt. */
   entry: string
-  /** Zum Öffnen: relativ zur Umgebung; fehlt bei gelöschten und Dateien außerhalb der Umgebung. */
+  /** Zum Öffnen: relativ zur Umgebung; fehlt bei gelöschten, nicht verfügbaren und Dateien außerhalb der Umgebung. */
   open: string | undefined
   name: string
   folder: string
@@ -132,7 +132,7 @@ export function producedFiles(
       const inside = folder === undefined ? undefined : folder ? folder + '/' + file.entry : file.entry
       return {
         entry: file.entry,
-        open: file.state === 'deleted' ? undefined : inside,
+        open: file.state === 'deleted' || file.state === 'unavailable' ? undefined : inside,
         name: file.entry.slice(cut + 1),
         folder: cut < 0 ? '' : file.entry.slice(0, cut),
         state: file.state,
