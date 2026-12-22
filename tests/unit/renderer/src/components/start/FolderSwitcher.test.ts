@@ -208,6 +208,29 @@ describe('FolderSwitcher (app-rahmen/29)', () => {
   })
 
   describe('Sandbox-Projekt (ADR 0045)', () => {
+    it('trägt den Chip am Knopf und in der Liste, ein gewöhnlicher Ordner nicht', async () => {
+      const sandbox: RecentEnvironment = {
+        name: 'Sandbox · 22.12.2026 14:05',
+        path: 'C:/s',
+        openedAt: 4,
+        sandbox: true
+      }
+      const { wrapper } = mountWithApp(FolderSwitcher, {
+        props: { environment: { name: sandbox.name, path: sandbox.path, sandbox: true } },
+        attach: true,
+        api: { environments: { recent: () => Promise.resolve([sandbox, ...recent]) } }
+      })
+      mounted.push(wrapper)
+      const button = wrapper.get('button.switch')
+      expect(button.get('.name').text()).toBe(sandbox.name)
+      expect(button.get('.sandbox-chip').text()).toBe('Sandbox')
+      await button.trigger('click')
+      await flushPromises()
+      const rows = wrapper.findAll('[role="menuitemradio"]')
+      expect(rows.map((row) => row.find('.sandbox-chip').exists())).toEqual([true, false, false, false])
+      expect(mountSwitcher().wrapper.find('.sandbox-chip').exists()).toBe(false)
+    })
+
     const openSandbox = async (createBeside: () => Promise<SandboxReply>) => {
       const { wrapper, api } = mountWithApp(FolderSwitcher, {
         props: { environment: current },

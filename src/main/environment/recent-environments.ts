@@ -10,8 +10,9 @@ export type RecentEntry = RecentEnvironment & { path: AbsolutePath }
 
 /** Eine Sandbox heißt nach ihrer Entstehung, in der Sprache der App (ADR 0045), jeder andere Ordner wie er selbst. */
 export function toEnvironment<P extends string>(path: P, sandbox?: SandboxFacts): Environment & { path: P } {
+  if (sandbox) return { path, name: sandboxName(sandbox.createdAt), sandbox: true }
   // Die Wurzel „/“ hat keinen Ordnernamen.
-  return { path, name: sandbox ? sandboxName(sandbox.createdAt) : basename(path) || path }
+  return { path, name: basename(path) || path }
 }
 
 function readEntries(data: RecentEnvironments) {

@@ -79,7 +79,9 @@ const claudeStatus = schemaOf<ClaudeStatus>()(
 const language = schemaOf<Language>()(v.picklist(['de', 'en']))
 const languageSetting = schemaOf<LanguageSetting>()(v.picklist(['system', 'de', 'en']))
 
-const environment = schemaOf<Environment>()(v.object({ name: v.string(), path: v.string() }))
+const environment = schemaOf<Environment>()(
+  v.object({ name: v.string(), path: v.string(), sandbox: v.exactOptional(v.literal(true)) })
+)
 
 const quitQuestion = schemaOf<QuitQuestion>()(
   v.object({

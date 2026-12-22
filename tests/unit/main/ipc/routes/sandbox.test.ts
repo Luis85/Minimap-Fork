@@ -11,8 +11,15 @@ const path = absolutePath('/sandboxes/sandbox-abc234')
 
 function routes(created: { path: typeof path } | { reason: (typeof SANDBOX_FAILURES)[number] }) {
   const openEnvironment = vi.fn(async () => {})
-  const harness = routeHarness((router) => routeSandbox(router, { create: async () => created }, { openEnvironment }))
-  return { ...harness, openEnvironment }
+  const changesOf = vi.fn(async () => ({ commits: 1, stashes: 0, files: 2, worktrees: 0, total: 3 }))
+  const sandboxes = { create: async () => created, changesOf }
+  const recentEnvironments = () => [
+    { path, name: 'Sandbox', openedAt: 1, sandbox: true as const },
+    { path: absolutePath('/projekt'), name: 'projekt', openedAt: 1 }
+  ]
+  const opener = { openEnvironment, recentEnvironments }
+  const harness = routeHarness((router) => routeSandbox(router, sandboxes, opener))
+  return { ...harness, openEnvironment, changesOf }
 }
 
 it('öffnet die neue Sandbox wie einen Ordner; nur aus dem Umschalter bleibt das Fenster offen', async () => {
@@ -21,6 +28,14 @@ it('öffnet die neue Sandbox wie einen Ordner; nur aus dem Umschalter bleibt das
   expect(openEnvironment).toHaveBeenLastCalledWith(path, page, { keepOrigin: false })
   expect(await call(sandbox.createBeside, undefined, page)).toEqual({ created: true })
   expect(openEnvironment).toHaveBeenLastCalledWith(path, page, { keepOrigin: true })
+})
+
+it('gibt die Änderungen einer Sandbox der Liste weiter und liest keinen anderen Ordner', async () => {
+  const { call, changesOf } = routes({ path })
+  expect(await call(sandbox.changes, path, page)).toMatchObject({ commits: 1, files: 2, total: 3 })
+  for (const other of ['/projekt', '/fremd'])
+    expect(await call(sandbox.changes, other, page)).toEqual({ reason: 'unknown' })
+  expect(changesOf).toHaveBeenCalledExactlyOnceWith(path)
 })
 
 it.each(SANDBOX_FAILURES)('gibt den Grund %s weiter und öffnet nichts', async (reason) => {

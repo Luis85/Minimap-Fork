@@ -198,6 +198,21 @@ describe('Sandbox-Projekte in der Liste (ADR 0045)', () => {
     ])
   })
 
+  it('kennzeichnet nur sie und liest alte Einträge ohne die Angabe weiter', () => {
+    const entries = [
+      { path: '/alt', openedAt: 2 },
+      { path, openedAt: 1, sandbox }
+    ]
+    writeFileSync(file, JSON.stringify(entries))
+    expect(listRecentEnvironments(jsonRecents(data).environments)).toEqual([
+      { path: '/alt', name: 'alt', openedAt: 2 },
+      { path, name: 'Sandbox · 22.12.2026 14:05', openedAt: 1, sandbox: true }
+    ])
+    // Mit dem Eintrag geht auch die Kennzeichnung (sandbox-projekt/04 vergisst ihn beim Löschen).
+    jsonRecents(data).environments.forget(path)
+    expect(readFileSync(file, 'utf8')).not.toContain('sandbox')
+  })
+
   it('behält einen Eintrag mit unbrauchbaren Angaben als gewöhnlichen Ordner', () => {
     writeFileSync(file, JSON.stringify([{ path, openedAt: 1, sandbox: { createdAt: 'gestern' } }]))
     expect(listRecentEnvironments(jsonRecents(data).environments)).toEqual([

@@ -70,6 +70,13 @@ async function sandboxAnswer(args: readonly string[], cwd: string | undefined): 
   return { args: [...args], stdout: args.includes('rev-parse') ? `${'5'.repeat(40)}\n` : '' }
 }
 
+/** Der Stand einer fertigen Sandbox: immer unverändert. */
+function sandboxState(args: readonly string[], cwd: string | undefined): RecordedGit | undefined {
+  if (!cwd || !args.includes('--git-dir=.git') || basename(dirname(cwd)) !== 'Sandboxes') return undefined
+  if (args.includes('rev-list')) return { args: [...args], stdout: '0\n' }
+  return { args: [...args], stdout: args.includes('worktree') ? `worktree ${cwd}\0\0` : '' }
+}
+
 async function copyCheckedIn(repo: string, worktree: string): Promise<void> {
   for (const file of CHECKED_IN) {
     const text = await readFile(join(repo, file), 'utf8').catch(() => undefined)
@@ -369,7 +376,10 @@ export const platform: HostPlatform = {
       (text): RecordedGit[] => JSON.parse(text),
       () => []
     )
-    const recorded = (await sandboxAnswer(args, options.cwd)) ?? recordedAnswer(answers, args, options)
+    const recorded =
+      sandboxState(args, options.cwd) ??
+      (await sandboxAnswer(args, options.cwd)) ??
+      recordedAnswer(answers, args, options)
     if (recorded?.addsWorktree) await addWorktree(args, answers, options.cwd)
     if (recorded?.removesWorktree) await removeWorktree(args, answers)
     return recorded
