@@ -4,7 +4,9 @@
  * „Abbrechen“ und „Starten“ mit Tastaturkürzel. Wartet ein Start mit `full` auf
  * seine Bestätigung, steht sie an Stelle der Knöpfe (cli-aufrufe/41).
  */
+import { computed } from 'vue'
 import { useMessages } from '../../composables/use-i18n'
+import { confirmationLabel } from '../../sessions/new-session-options'
 import FullConfirmation from '../sessions/FullConfirmation.vue'
 
 defineProps<{
@@ -14,13 +16,13 @@ defineProps<{
   startHint: string | undefined
   startLabel: string
   enterShortcut: string
-  /** Ein Start mit `full` wartet auf seine Bestätigung; `fullLabel` benennt sie. */
+  /** Ein Start mit `full` wartet auf seine Bestätigung. */
   fullPending?: boolean
-  fullLabel?: string
 }>()
 defineEmits<{ reset: []; cancel: []; submit: []; confirmFull: []; cancelFull: [] }>()
 
 const t = useMessages()
+const fullLabel = computed(() => confirmationLabel(t.value))
 </script>
 
 <template>
@@ -28,7 +30,7 @@ const t = useMessages()
     <FullConfirmation
       autofocus
       class="full"
-      :label="fullLabel ?? ''"
+      :label="fullLabel"
       @confirm="$emit('confirmFull')"
       @cancel="$emit('cancelFull')"
     />

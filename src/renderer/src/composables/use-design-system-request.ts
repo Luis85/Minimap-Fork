@@ -20,5 +20,10 @@ export function useDesignSystemRequest(start: DesignSystemStart | undefined, inp
   })
   const edited = computed(() => input.prompt !== generated.value)
   const subtitle = computed(() => (start.from === 'derive' ? words.value.deriveSubtitle : words.value.describeSubtitle))
-  return { description, edited, subtitle, describes: start.from === 'describe', words }
+  // Die Beschriftung des Auftrags: Pflicht, von Hand geändert „angepasst“.
+  const caption = computed(() => ({
+    text: words.value.request,
+    edited: edited.value ? words.value.requestEdited : undefined
+  }))
+  return { description, edited, subtitle, caption, describes: start.from === 'describe', words }
 }

@@ -52,8 +52,8 @@ vi.mock('@src/main/adapters/codex/terminal', () => ({
 vi.mock('@src/main/adapters/ollama', () => ({ ollamaOn: fake.ollamaOn }))
 vi.mock('@src/main/adapters/mcp-client', () => ({ mcpClients: fake.mcpClients }))
 
-const { directTerminalOn, localAgentEnd, mcpClientsOn, ollamaParts, ptyOn, systemProcessesOn, trayOn } =
-  await import('@src/main/app/host-parts')
+const { directTerminalOn, ptyOn, systemProcessesOn, trayOn } = await import('@src/main/app/host-parts')
+const { localAgentEnd, mcpClientsOn, ollamaParts } = await import('@src/main/app/ollama-host-parts')
 const { noSystemProcesses } = await import('@src/main/adapters/node-pty/process-list')
 
 const log = {} as Logger

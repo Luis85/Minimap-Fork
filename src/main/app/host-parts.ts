@@ -31,13 +31,9 @@ import { workContextMcpHost } from '../adapters/work-context-mcp/host'
 import { claudeCli } from '../adapters/claude-cli'
 import { claudeProvider, claudeTurnSettings } from '../adapters/claude-provider'
 import { geminiProvider } from '../adapters/gemini-provider'
-import { ollamaOn } from '../adapters/ollama'
-import { mcpClients } from '../adapters/mcp-client'
-import { createToolRegistry, foreignServers, minimapTools, ownTools, type ForeignServers } from '../local-agent'
-import type { Disposable } from '../ports/disposable'
+import { foreignServers } from '../local-agent'
+import { localAgentEnd, mcpClientsOn, ollamaParts } from './ollama-host-parts'
 import type { AppFiles } from '../host'
-import type { SessionId } from '../../shared/brands'
-import type { LocalToolSources, ToolRun } from '../ports/local-tools'
 import { claudeAgentCli } from '../adapters/platform/agent-cli'
 import { createCliCalls, withStoredOverrides, type ReadBranches } from '../cli-calls'
 import { readBranchAndBase } from '../sessions'
@@ -117,14 +113,13 @@ import type { SavedGuestState } from '../../shared/interactions/guest-checkpoint
 import type { NetworkResult } from '../../shared/interactions/network-access'
 import type { HostPlatform, PlatformId } from '../ports/host-platform'
 import { createWindows } from '../windows'
-import { ollamaMcpServers, ollamaSettings } from '../settings'
+import { ollamaMcpServers } from '../settings'
 import type { AppParts } from './app-parts'
+import { programFile, promptsOf } from './call-host-parts'
 import { agentApiHostParts, nativeClaudeOn } from './agent-api-host-parts'
 import { costParts } from './cost-parts'
 import { envValue, readEnv } from '../../shared/env-catalog'
 import { SAFE_MODE_SWITCH } from '../../shared/extension-api/host-process'
-import type { PromptTextOf } from '../../shared/prompts/text-of'
-import type { PromptTextId } from '../../shared/prompts/texts/ids'
 
 /**
  * `platform`: das System, nach dem sich CLI, Dateien von Claude Code und PTY
@@ -270,68 +265,6 @@ export function hostParts(host: HostPlatform = systemPlatform): AppParts {
   }
 }
 
-/** Die Prompttexte der App, roh (`text`) und mit Bausteinen (`filled`); ohne Dienst keine. */
-function promptsOf(prompts: Parameters<AppParts['logged']>[5]) {
-  if (!prompts) return {}
-  return { text: (id: PromptTextId) => prompts().text(id), filled: (id: PromptTextId) => prompts().filled(id) }
-}
-
-/**
- * Das Ende der Schleife von Ollama mit der App: erst die Gespräche (ein Lauf endet, sein Werkzeug läuft zu Ende), dann
- * die MCP-Server, die ihre Werkzeuge noch brauchten (ollama-integration/11).
- */
-export function localAgentEnd(
-  ollama: { dispose(): Promise<void> },
-  foreign: Pick<ForeignServers, 'dispose'>
-): Disposable {
-  return { dispose: () => void ollama.dispose().then(async () => foreign.dispose()) }
-}
-
-/**
- * Der MCP-Client der eigenen Server (ollama-integration/11): Unter macOS und Linux bekommen sie je Start den PATH der
- * Login-Shell, denn eine aus dem Finder gestartete App kennt nur den des Systems. Unter Windows stimmt der des Prozesses.
- */
-export function mcpClientsOn(platform: Pick<HostPlatform, 'id' | 'shellVariables'>) {
-  if (platform.id === 'win32') return mcpClients({})
-  return mcpClients({ loginPath: () => platform.shellVariables(['PATH']).then((found) => found.PATH) })
-}
-
-/** Ollama nur als Chat (G1, ADR 0029); Port und `num_ctx` je Modell aus den Einstellungen (ollama-integration/09). */
-export function ollamaParts(
-  system: PlatformId,
-  appFiles: { file(...parts: string[]): string } | undefined,
-  settings: Parameters<typeof ollamaSettings>[0] | undefined,
-  localTools: (() => LocalToolSources) | undefined,
-  foreign: ForeignServers,
-  /** Die Prompttexte in der Sprache der App (cli-aufrufe/21); fehlt, gelten die englischen Vorgaben. */
-  promptText?: PromptTextOf
-) {
-  const stored = settings && ollamaSettings(settings)
-  const chat = appFiles && {
-    ...ollamaChatParts(appFiles, localTools, foreign),
-    contextLength: stored?.contextLength,
-    promptText
-  }
-  return ollamaOn(system, stored?.port, chat)
-}
-
-/**
- * Kontextdateien, `AGENTS.md` und die Werkzeuge der Schleife von Ollama: die eigenen (ollama-integration/05, /06),
- * Minimaps eigene MCP-Werkzeuge, die die Session gerade darf (ollama-integration/10, G12, G28), und zuletzt die
- * selbst eingetragener MCP-Server (ollama-integration/11); deren Server enden mit der Session (`ended`).
- */
-function ollamaChatParts(
-  appFiles: { file(...parts: string[]): string },
-  localTools: (() => LocalToolSources) | undefined,
-  foreign: ForeignServers
-) {
-  const own = ownTools({ files: environmentFiles, search: ripgrepTextSearch })
-  const tools = async (run: ToolRun) =>
-    createToolRegistry([...own, ...(await minimapTools(localTools?.() ?? {}, run)), ...(await foreign.tools(run))])
-  const ended = (sessionId: SessionId) => void foreign.end(sessionId)
-  return { folder: appFiles.file('ollama'), files: environmentFiles, tools, ended }
-}
-
 /** Unter Windows x64 startet Codex direkt im Terminal (`directTerminal`), sonst gibt es den Baustein nicht. */
 export function directTerminalOn(
   platform: HostPlatform,
@@ -348,14 +281,6 @@ export function directTerminalOn(
         (cwd) => readBranchAndBase(gitCliOn(platform), cwd),
         platform.id
       )
-  }
-}
-
-/** Der Pfad des Programms aus der Programmsuche (cli-aufrufe/07); ohne Suche oder ohne Fund keiner. */
-function programFile(locate: LocateProgram | undefined, provider: 'codex' | 'antigravity') {
-  return async () => {
-    const found = await locate?.(provider)
-    return found && 'file' in found ? found.file : undefined
   }
 }
 

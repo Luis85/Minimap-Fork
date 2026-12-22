@@ -15,7 +15,7 @@
  * `UnattendedStartReason`, der Worktree bleibt (Q14).
  */
 import { targetRefusal, triggerColumn } from '../../shared/autopilot/config'
-import { childEntry, ROOT_ENTRY, type AbsolutePath, type EntryPath } from '../../shared/brands'
+import { ROOT_ENTRY, type AbsolutePath, type EntryPath } from '../../shared/brands'
 import {
   autopilotEntryOf,
   autopilotPermissionMode,
@@ -31,18 +31,16 @@ import { promptForWorktree } from '../../shared/git/worktree-agent'
 import { launchFailure, preparationFailure } from './start-failures'
 import { gitFolder } from '../../shared/git/worktrees'
 import type { Language } from '../../shared/i18n'
-import { catalogueTexts } from '../../shared/prompts/text-of'
-import type { PromptTextId } from '../../shared/prompts/texts/ids'
 import type { WorktreeForm } from '../../shared/new-session'
 import { pathPlatformFor, sameFolder } from '../../shared/path-containment'
 import { canStartSession, columnOf, inTriage, sessionMove } from '../../shared/workflow/board'
 import { adoptsConfigPrompts, builtinTemplates } from '../../shared/workflow/builtin-templates'
-import { intoWorktree, startingTicket, sameRevision, type SelectedTicket } from './start-files'
+import { filledPrompt, type StartPrompts } from './start-prompt'
+import { featureOf, intoWorktree, neededFiles, startingTicket, sameRevision, type SelectedTicket } from './start-files'
 import type { Ticket, WorkflowConfig } from '../../shared/workflow/model'
-import { featureInfo } from '../../shared/workflow/markdown'
 import { relativePath } from '../../shared/workflow/paths'
 import { headlessNote } from '../../shared/workflow/builtin-templates'
-import { fillPrompt, sessionName, type PromptSubject } from '../../shared/workflow/prompt'
+import { sessionName } from '../../shared/workflow/prompt'
 import {
   mergeTemplates,
   templateTarget,
@@ -63,11 +61,8 @@ import { ticketTurn, type TicketTurns } from './ticket-turn'
 export interface UnattendedStartDependencies extends NewSessionDependencies, TicketTurns {
   /** Verknüpfungen auch beim erneuten Start und nach der Vorbereitung prüfen. */
   ticketAvailable?: (root: AbsolutePath, ticket: Ticket, verify?: () => Promise<boolean>) => Promise<boolean>
-  /**
-   * Der Dienst der Prompttexte (`createPrompts`) für Bausteine der Vorlage, mit den Abweichungen der Einstellungen
-   * (cli-aufrufe/23); fehlt er: die Vorgaben der Sprache.
-   */
-  prompts?: { filled(id: PromptTextId, language: Language): string }
+  /** Der Dienst der Prompttexte für Bausteine der Vorlage (cli-aufrufe/23); fehlt er: die Vorgaben der Sprache. */
+  prompts?: StartPrompts | undefined
   /** Dieselbe Schreibreservierung wie im nativen Chat, vor der Vorbereitung und bis zur Verknüpfung. */
   claimAutomationFolder?: (root: AbsolutePath, cwd: AbsolutePath) => Promise<Disposable | undefined>
   /** Dazu, was ein Start ohne Dialog vom Worktree des Tickets wissen muss. */
@@ -117,19 +112,6 @@ type StartFailure = Extract<UnattendedStartOutcome, { reason: string }>
 
 /** Ein Grund vor dem Worktree, ohne Ausgabe: Die Oberfläche nennt ihn als Wort (Q78). */
 const early = (reason: Exclude<UnattendedStartReason, 'no-window'>): StartFailure => ({ reason })
-
-/** Das Feature des Tickets für den Prompt: sein Ordner und ob es `spec.md` gibt. */
-async function featureOf(files: EnvironmentFiles, base: AbsolutePath, config: WorkflowConfig, ticket: Ticket) {
-  const root = relativePath(config.root)
-  const path = root && childEntry(root, ticket.feature)
-  if (path === undefined) return undefined
-  const spec = childEntry(path, 'spec.md')
-  const hasSpec = spec !== undefined && (await files.kind(base, spec)) === 'file'
-  // Titel und Epic für `{{feature}}` und `{{epic-titel}}` (cli-aufrufe/36), wie das Board sie liest.
-  const read = hasSpec ? await files.readText(base, spec) : undefined
-  const { title, epic } = featureInfo(ticket.feature, read && !('reason' in read) ? read.text : undefined)
-  return { path, hasSpec, title, epic }
-}
 
 /**
  * Was vor dem Worktree feststehen muss: Ticket, Vorlage, Auftrag, Zielspalte
@@ -207,25 +189,6 @@ async function planStart(
     input: autopilotStartInput(sessionName(ticket), prompt, settings),
     stage
   }
-}
-
-/** Die gefüllte Vorlage; Bausteine aus dem Dienst der Prompttexte in der Sprache des Starts (cli-aufrufe/23). */
-function filledPrompt(
-  { prompts }: Pick<UnattendedStartDependencies, 'prompts'>,
-  text: string,
-  subject: PromptSubject,
-  config: WorkflowConfig,
-  language: Language
-): string {
-  const texts = prompts ? (id: PromptTextId) => prompts.filled(id, language) : catalogueTexts(language)
-  return fillPrompt(text, subject, config, language, texts)
-}
-
-function neededFiles(fromMain: boolean, entry: EntryPath, feature: Awaited<ReturnType<typeof featureOf>>) {
-  const needed = fromMain ? [entry] : []
-  const spec = feature?.hasSpec ? childEntry(feature.path, 'spec.md') : undefined
-  if (spec !== undefined) needed.push(spec)
-  return needed
 }
 
 /**
