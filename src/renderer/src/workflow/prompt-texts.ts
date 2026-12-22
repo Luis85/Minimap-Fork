@@ -25,7 +25,7 @@ export const PROMPT_GROUPS = [
   'claude'
 ] as const
 
-export type PromptGroup = (typeof PROMPT_GROUPS)[number]
+type PromptGroup = (typeof PROMPT_GROUPS)[number]
 
 const isGroup = (name: string): name is PromptGroup => (PROMPT_GROUPS as readonly string[]).includes(name)
 
@@ -68,7 +68,7 @@ export function groupItems(items: readonly PromptItem[]): { group: PromptGroup; 
 /** Die erste Zeile eines Texts, für die Liste. */
 export const firstLine = (text: string): string => text.split('\n')[0] ?? ''
 
-export type ItemState = PromptTextView['state'] | 'fixed'
+type ItemState = PromptTextView['state'] | 'fixed'
 
 export const stateOf = (view: PromptTextView): ItemState => (view.fixed ? 'fixed' : view.state)
 
