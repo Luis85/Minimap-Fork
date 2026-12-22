@@ -301,8 +301,15 @@ type ShellMenuCommandId = keyof typeof shellMenuCommands
 export const folderMenuCommands = {
   'folder-choose': { title: (m) => m.environment.titleBar.folder.openFolder },
   'folder-sandbox': { title: (m) => m.sandbox.create },
-  'folder-start-page': { title: (m) => m.environment.titleBar.folder.startPage }
-} as const satisfies Group<string, void>
+  'folder-start-page': { title: (m) => m.environment.titleBar.folder.startPage },
+  // Nur im Fenster einer Sandbox (sandbox-projekt/08).
+  'folder-sandbox-remove': {
+    title: (m) => m.sandbox.removal.action,
+    visible: (s) => s.sandbox,
+    section: 'remove',
+    danger: true
+  }
+} as const satisfies Group<string, { sandbox: boolean }>
 
 export type FolderMenuCommandId = keyof typeof folderMenuCommands
 

@@ -141,6 +141,19 @@ export function createSandboxOrphans({ all, markerOf, changesOf, deletion, keepi
       await work?.done.catch(() => {})
     },
 
+    /**
+     * Löscht eine, die dieser Lauf benutzt, nach der Zustimmung (sandbox-projekt/08). `close` schließt vorher ihre
+     * Fenster; `false`: Eines blieb. Jedes Öffnen wartet so lange, und das Beenden der App auch.
+     */
+    async discard(path: AbsolutePath, close: (ending: AbortSignal) => Promise<boolean>): Promise<DeletionResult> {
+      const closeAndRemove = async (): Promise<DeletionResult> =>
+        (await close(ending.signal)) ? deletion.remove(path, ending.signal) : { reason: 'running' }
+      // Erst eintragen, dann schließen: Ein Öffnen oder das Ende der App dabei muss warten.
+      const result = await during(path, Promise.resolve().then(closeAndRemove))
+      if (!('reason' in result)) report()
+      return result
+    },
+
     /** Startet das Aufräumen, ohne zu warten. Das Ergebnis beendet es mit der App. */
     start() {
       void tidy().catch((error: unknown) => log.error('sandbox.tidy', error))

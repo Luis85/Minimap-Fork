@@ -96,7 +96,7 @@ const {
   listHasFocus: () => list.value?.contains(document.activeElement) ?? false
 })
 /** Jede Umgebung mit ihren Zahlen, verwaiste Sandboxes zuerst; `asked` fragt gerade vor dem Löschen. */
-const { cards, foreign, working, asked, ask, keep, remove } = useStartCards({
+const { cards, foreign, working, asked, checking, removing, ask, cancel, keep, remove } = useStartCards({
   environments,
   overviews,
   failure: actionFailure,
@@ -233,27 +233,30 @@ function moveFocus(event: KeyboardEvent): void {
     <LoadingNotice v-else-if="!environments" :label="t.start.loadingEnvironments" />
     <ul v-else ref="list" class="cards" aria-labelledby="recent-heading" @keydown="moveFocus">
       <RecentCard
-        v-for="({ environment, overview, changes: found, orphan }, index) in cards"
-        :key="environment.path"
-        :environment="environment"
-        :overview="overview"
-        :changes="found"
+        v-for="(card, index) in cards"
+        :key="card.environment.path"
+        :environment="card.environment"
+        :overview="card.overview"
+        :changes="card.changes"
         :opening="opening"
-        :orphan="orphan"
-        :foreign="foreign.has(environment.path)"
+        :orphan="card.orphan"
+        :foreign="foreign.has(card.environment.path)"
         :working="working"
-        @open="openRecent(environment.path)"
-        @forget="forget(environment, index)"
-        @keep="keep(environment.path)"
-        @remove="ask(environment.path)"
+        :checking="checking === card.environment.path"
+        :removing="removing.has(card.environment.path)"
+        @open="openRecent(card.environment.path)"
+        @forget="forget(card.environment, index)"
+        @keep="keep(card.environment.path)"
+        @remove="ask(card)"
       />
     </ul>
     <SandboxRemoveDialog
       v-if="asked"
-      :name="asked.environment.name"
+      :name="asked.name"
       :changes="asked.changes"
-      @cancel="ask()"
-      @remove="remove(asked.environment.path)"
+      :work="'work' in asked ? asked.work : undefined"
+      @cancel="cancel()"
+      @remove="remove(asked.path)"
     />
   </main>
 </template>

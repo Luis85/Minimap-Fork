@@ -1,7 +1,7 @@
 import { ref } from 'vue'
 import { followValue } from '../../../shared/contract/follow-value'
 import type { OrphanedSandbox, OrphanKeepReply, OrphanRemoveReply } from '../../../shared/sandbox/orphan'
-import { orphanKept, orphanRemoved, type ActionFailure } from '../start/start-page'
+import { orphanKept, sandboxRemoved, type ActionFailure } from '../start/start-page'
 import { latest } from '../util/latest'
 
 /** Woher die verwaisten kommen und wer sie behält oder löscht; die Startseite reicht API und Store herein. */
@@ -19,7 +19,7 @@ interface OrphanServices {
  */
 export function useOrphans(services: OrphanServices) {
   const orphans = ref<OrphanedSandbox[]>([])
-  /** Die Pfade, in denen jemand außerhalb von Minimap arbeitet. */
+  /** Die Pfade, in denen Fremdes arbeitet oder es sich nicht nachsehen lässt. */
   const foreign = ref<ReadonlySet<string>>(new Set())
   /** An dieser arbeitet Minimap gerade. */
   const working = ref<string>()
@@ -63,6 +63,6 @@ export function useOrphans(services: OrphanServices) {
     look,
     follow,
     keep: (path: string) => run(path, () => orphanKept(() => services.keep(path))),
-    remove: (path: string) => run(path, () => orphanRemoved(() => services.remove(path)))
+    remove: (path: string) => run(path, () => sandboxRemoved(() => services.remove(path)))
   }
 }

@@ -8,13 +8,15 @@ import { api } from '../../app/api'
 import { useMessages } from '../../composables/use-i18n'
 import { statusClass } from '../../sessions/status'
 import AppIcon from '../ui/AppIcon.vue'
+import RecentCardButtons from './RecentCardButtons.vue'
 import StartCardDetails from './StartCardDetails.vue'
 import StartCardLabel from './StartCardLabel.vue'
 
 /**
  * Ein zuletzt geöffneter Ordner auf der Startseite, mit seiner Übersicht, soweit es eine gibt. Eine Sandbox trägt ihren
- * Chip und, sobald sie bekannt sind, ihre Änderungen (sandbox-projekt/03). Eine verwaiste öffnet nichts, sie bietet
- * „Behalten …“ und „Löschen“ (sandbox-projekt/06).
+ * Chip und, sobald sie bekannt sind, ihre Änderungen (sandbox-projekt/03). Neben ✕ löscht ein Knopf sie
+ * nach Rückfrage (sandbox-projekt/08). Eine verwaiste öffnet nichts, sie bietet „Behalten …“ und „Löschen“
+ * (sandbox-projekt/06).
  */
 defineProps<{
   environment: RecentEnvironment
@@ -23,10 +25,14 @@ defineProps<{
   /** Der Ordner, der gerade geöffnet wird. Solange geht keine Karte. */
   opening?: string | undefined
   orphan?: OrphanedSandbox | undefined
-  /** In der verwaisten arbeitet jemand außerhalb von Minimap: Dann löscht Minimap sie nicht. */
+  /** In der verwaisten arbeitet Fremdes, oder es lässt sich nicht nachsehen: Dann löscht Minimap sie nicht. */
   foreign?: boolean
   /** Die verwaiste, an der Minimap gerade arbeitet. Solange geht an keiner etwas. */
   working?: string | undefined
+  /** Minimap sieht nach, was mit dieser Sandbox verloren ginge. */
+  checking?: boolean
+  /** Minimap löscht diese Sandbox gerade. */
+  removing?: boolean
 }>()
 defineEmits<{ open: []; forget: []; keep: []; remove: [] }>()
 const t = useMessages()
@@ -76,8 +82,8 @@ const forgetKey = commandKeys(api.host.id, 'recent-forget')
         type="button"
         class="card"
         :class="statusClass(overview?.status)"
-        :disabled="opening !== undefined"
-        :aria-busy="opening === environment.path"
+        :disabled="opening !== undefined || removing"
+        :aria-busy="opening === environment.path || checking || removing"
         :aria-keyshortcuts="forgetKey"
         data-entry
         @click="$emit('open')"
@@ -85,23 +91,21 @@ const forgetKey = commandKeys(api.host.id, 'recent-forget')
       >
         <AppIcon name="folder" class="folder" />
         <StartCardLabel :name="environment.name" :path="environment.path">
-          <StartCardDetails :environment="environment" :overview="overview" :changes="changes" />
+          <StartCardDetails :environment="environment" :overview="overview" :changes="changes" :removing="removing" />
         </StartCardLabel>
-        <!-- Platz für ✕, das über der Karte liegt: Name und Pfad laufen nicht darunter. -->
-        <span class="forget-slot" aria-hidden="true"></span>
-        <span v-if="opening === environment.path" class="spinner" aria-hidden="true"></span>
+        <!-- Platz für die Knöpfe, die über der Karte liegen (RecentCardButtons.vue): Name und Pfad laufen nicht darunter. -->
+        <span class="forget-slot" :class="{ two: environment.sandbox }" aria-hidden="true"></span>
+        <span v-if="opening === environment.path || checking || removing" class="spinner" aria-hidden="true"></span>
         <AppIcon v-else name="right" class="arrow" />
       </button>
-      <button
-        type="button"
-        class="button quiet forget"
-        :aria-label="t.start.forgetNamed(environment.name)"
-        :title="t.start.forget"
-        :disabled="opening !== undefined"
-        @click="$emit('forget')"
-      >
-        <AppIcon name="close" class="small" />
-      </button>
+      <RecentCardButtons
+        :name="environment.name"
+        :sandbox="environment.sandbox"
+        :remove-disabled="opening !== undefined || checking || removing"
+        :forget-disabled="opening !== undefined || removing"
+        @forget="$emit('forget')"
+        @remove="$emit('remove')"
+      />
     </template>
   </li>
 </template>
@@ -170,23 +174,8 @@ const forgetKey = commandKeys(api.host.id, 'recent-forget')
   width: 28px;
 }
 
-/* Ruhig, bis die Zeile gemeint ist: beim Zeigen auf die Karte oder mit der Tastatur. */
-.forget {
-  position: absolute;
-  top: 50%;
-  right: 41px;
-  width: 30px;
-  min-height: 30px;
-  height: 30px;
-  padding: 0;
-  transform: translateY(-50%);
-  opacity: 0;
-  transition: opacity 120ms ease;
-}
-
-.cards li:hover .forget,
-.forget:focus-visible {
-  opacity: 1;
+.forget-slot.two {
+  width: 60px;
 }
 
 /* Name und Pfad: StartCardLabel.vue, die Zeile darunter: StartCardDetails.vue. */
@@ -206,8 +195,7 @@ const forgetKey = commandKeys(api.host.id, 'recent-forget')
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .card,
-  .forget {
+  .card {
     transition: none;
   }
 }

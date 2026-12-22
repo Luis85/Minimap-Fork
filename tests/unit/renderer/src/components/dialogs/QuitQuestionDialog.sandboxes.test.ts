@@ -43,7 +43,7 @@ describe('Rückfrage beim Beenden mit Sessions, Terminals und Sandboxes zugleich
     expect(words(0)).toEqual(['3 Änderungen', '1 Worktree'])
     expect(words(1)).toEqual(['1 Session läuft', '2 Terminals laufen', 'Unverändert'])
     expect(words(2)).toEqual(['Änderungen unbekannt'])
-    expect(words(3)).toEqual(['Session außerhalb läuft', '1 Änderung'])
+    expect(words(3)).toEqual(['Vielleicht in Benutzung', '1 Änderung'])
     const choices = (index: number) =>
       rows[index]!.findAll('.segmented button').map((one) => [one.text(), one.attributes('aria-pressed')])
     expect(choices(0)).toEqual([

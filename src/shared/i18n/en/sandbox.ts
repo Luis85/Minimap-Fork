@@ -22,17 +22,24 @@ export const sandbox: SandboxMessages = {
   orphan: {
     orphaned: 'Orphaned',
     notDeleted: 'Not deleted',
-    outside: 'Session running outside',
+    outside: 'May be in use',
     worktrees: (n) => (n === 1 ? '1 worktree' : `${n} worktrees`),
     keep: 'Keep …',
     remove: 'Delete',
     removeTitle: (name) => `Delete “${name}”?`,
     cancel: 'Cancel'
   },
+  removal: {
+    action: 'Delete sandbox …',
+    named: (name) => `Delete ${name} …`,
+    checking: 'Checking …',
+    removing: 'Deleting …',
+    workUnknown: 'Sessions unknown'
+  },
   keepFailed: {
     'not-sandbox': `${notKept}: It is no longer a sandbox project.`,
     'outside-root': `${notKept}: It is not in the sandbox folder.`,
-    'foreign-writer': `${notKept}: A session outside Minimap is running there.`,
+    'foreign-writer': `${notKept}: It may still be in use.`,
     running: `${notKept}: It is still in use.`,
     busy: `${notKept}: A program is holding the folder.`,
     exists: `${notKept}: The folder already exists in the chosen location.`,
@@ -45,7 +52,7 @@ export const sandbox: SandboxMessages = {
   removeFailed: {
     'not-sandbox': `${notDeleted}: It is no longer a sandbox project.`,
     'outside-root': `${notDeleted}: It is not in the sandbox folder.`,
-    'foreign-writer': `${notDeleted}: A session outside Minimap is running there.`,
+    'foreign-writer': `${notDeleted}: It may still be in use.`,
     busy: `${notDeleted}: A program is holding the folder.`,
     failed: `${notDeleted}.`,
     changed: `${notDeleted}: It has changes.`,

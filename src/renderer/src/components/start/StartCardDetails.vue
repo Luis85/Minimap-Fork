@@ -20,8 +20,10 @@ defineProps<{
   overview?: SessionOverview | undefined
   changes?: SandboxChangesReply | undefined
   orphan?: OrphanedSandbox | undefined
-  /** In der verwaisten arbeitet jemand außerhalb von Minimap. */
+  /** In der verwaisten arbeitet Fremdes, oder es lässt sich nicht nachsehen. */
   foreign?: boolean
+  /** Minimap löscht sie gerade. */
+  removing?: boolean
 }>()
 const t = useMessages()
 </script>
@@ -31,6 +33,7 @@ const t = useMessages()
     <SandboxChip v-if="environment.sandbox" />
     <OrphanDetails v-if="orphan" :orphan="orphan" :changes="changes" :foreign="foreign" />
     <span v-else-if="environment.missing" class="missing-note">{{ t.start.missing }}</span>
+    <span v-else-if="removing" role="status">{{ t.sandbox.removal.removing }}</span>
     <template v-else>
       <template v-if="overview">
         <span>{{ t.start.sessionCount(overview.count) }}</span>

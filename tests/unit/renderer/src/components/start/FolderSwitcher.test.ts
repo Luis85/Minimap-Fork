@@ -4,6 +4,9 @@ import { mountWithApp } from '@tests/unit/mount'
 import type { Environment, RecentEnvironment } from '@src/shared/environment'
 import { de } from '@src/shared/i18n/de'
 import type { SandboxReply } from '@src/shared/sandbox/model'
+import type { SandboxRemoveReply } from '@src/shared/sandbox/removal'
+import type { FakeApiOverrides } from '@tests/unit/fake-api'
+import SandboxRemoveDialog from '@src/renderer/src/components/start/SandboxRemoveDialog.vue'
 import FolderSwitcher from '@src/renderer/src/components/start/FolderSwitcher.vue'
 
 const current = { name: 'Nordlicht', path: 'C:/projekte/Nordlicht' } as Environment
@@ -260,6 +263,109 @@ describe('FolderSwitcher (app-rahmen/29)', () => {
       await flushPromises()
       expect(wrapper.get('.failure p').text()).toBe(de.sandbox.failed['no-space'])
       expect(wrapper.get('button.switch').attributes('aria-busy')).toBe('false')
+    })
+  })
+
+  describe('Sandbox löschen … (sandbox-projekt/08)', () => {
+    const sandbox: Environment = { name: 'Sandbox · 22.12.2026 14:05', path: 'C:/s', sandbox: true }
+    const total = 3
+    const changes = { commits: 0, stashes: 0, files: total, worktrees: 0, total }
+    const mountSandbox = async (overrides: NonNullable<FakeApiOverrides['sandbox']> = {}, pick = true) => {
+      const result = mountWithApp(FolderSwitcher, {
+        props: { environment: sandbox },
+        attach: true,
+        // Der Ersatz für Teleport hängte die Rückfrage bei jedem Zeichnen neu ein.
+        stubs: { teleport: false },
+        api: {
+          environments: { recent: () => Promise.resolve([{ ...sandbox, openedAt: 4 }]) },
+          sandbox: {
+            changes: async () => changes,
+            work: async () => ({ sessions: 0, terminals: 0 }),
+            takeRefusal: async () => null,
+            ...overrides
+          }
+        }
+      })
+      mounted.push(result.wrapper)
+      await flushPromises()
+      if (pick) {
+        await result.wrapper.get('button.switch').trigger('click')
+        await flushPromises()
+        await result.wrapper.get('[data-command="folder-sandbox-remove"]').trigger('click')
+        await flushPromises()
+      }
+      return { ...result, dialog: result.wrapper.findComponent(SandboxRemoveDialog) }
+    }
+    const words = de.sandbox
+
+    it('steht nur im Fenster einer Sandbox, zuletzt und getrennt; die Tastatur erreicht es', async () => {
+      const plain = mountSwitcher().wrapper
+      await plain.get('button.switch').trigger('click')
+      await flushPromises()
+      expect(plain.find('[data-command="folder-sandbox-remove"]').exists()).toBe(false)
+      const { wrapper } = await mountSandbox({}, false)
+      const button = wrapper.get('button.switch')
+      await button.trigger('keydown', { key: 'Enter' })
+      await flushPromises()
+      await wrapper.get('[role="menu"]').trigger('keydown', { key: 'End' })
+      expect(focused()).toBe(words.removal.action)
+      expect(wrapper.findAll('.item.separated .text').map((item) => item.text())).toEqual([words.removal.action])
+    })
+
+    it('fragt mit Name, Änderungen und Laufendem; Abbrechen gibt den Fokus zurück und löscht nichts', async () => {
+      const { wrapper, api, dialog } = await mountSandbox({ work: async () => ({ sessions: 2, terminals: 1 }) })
+      expect(dialog.get('h1').text()).toBe(words.orphan.removeTitle(sandbox.name))
+      expect(dialog.get('.detail').text()).toBe('3 Änderungen · 2 Sessions laufen · 1 Terminal läuft')
+      expect(dialog.get('.danger').text()).toBe('Stoppen und löschen')
+      expect((dialog.get('.cancel').element as HTMLButtonElement).autofocus).toBe(true)
+      await dialog.get('.cancel').trigger('click')
+      expect(wrapper.findComponent(SandboxRemoveDialog).exists()).toBe(false)
+      expect(document.activeElement).toBe(wrapper.get('button.switch').element)
+      expect(api.sandbox.remove).not.toHaveBeenCalled()
+    })
+
+    it('fragt auch ohne Änderungen, und Unbekanntes heißt so', async () => {
+      const unchanged = await mountSandbox({ changes: async () => ({ ...changes, files: 0, total: 0 }) })
+      expect(unchanged.dialog.get('.detail').text()).toBe(words.unchanged)
+      expect(unchanged.dialog.get('.danger').text()).toBe(words.orphan.remove)
+      const unknown = await mountSandbox({
+        changes: () => Promise.reject(new Error('nein')),
+        work: async () => ({ reason: 'unknown' })
+      })
+      expect(unknown.dialog.get('.detail').text()).toBe(`${words.changesUnknown} · ${words.removal.workUnknown}`)
+      expect(unknown.dialog.get('.danger').text()).toBe(words.quit.stopAndRemove)
+    })
+
+    it('löscht nach der Zustimmung und sagt so lange, was geschieht; bleibt sie, steht der Grund da', async () => {
+      let finish!: (reply: SandboxRemoveReply) => void
+      const { wrapper, api, dialog } = await mountSandbox({
+        remove: () => new Promise((resolve) => (finish = resolve))
+      })
+      await dialog.get('.danger').trigger('click')
+      expect(api.sandbox.remove).toHaveBeenCalledExactlyOnceWith(sandbox.path)
+      expect(wrapper.get('.busy-word').text()).toBe(words.removal.removing)
+      finish({ reason: 'foreign-writer' })
+      await flushPromises()
+      expect(wrapper.get('.failure p').text()).toBe(words.removeFailed['foreign-writer'])
+      expect(wrapper.find('.busy-word').exists()).toBe(false)
+    })
+
+    it('sagt nichts, wenn der Nutzer Ungespeichertes behält', async () => {
+      const { wrapper, dialog } = await mountSandbox({ remove: async () => ({ cancelled: true }) })
+      await dialog.get('.danger').trigger('click')
+      await flushPromises()
+      expect(wrapper.find('.failure').exists()).toBe(false)
+    })
+
+    it('fragt nicht, wo Fremdes arbeitet, sondern nennt den Grund', async () => {
+      const { wrapper } = await mountSandbox({ work: async () => ({ reason: 'foreign-writer' }) })
+      expect(wrapper.findComponent(SandboxRemoveDialog).exists()).toBe(false)
+      expect(wrapper.get('.failure p').text()).toBe(words.removeFailed['foreign-writer'])
+    })
+
+    it('nennt nach dem Wiederöffnen, warum das Löschen scheiterte', async () => {
+      const { wrapper } = await mountSandbox({ takeRefusal: async () => 'busy' }, false)
+      expect(wrapper.get('.failure p').text()).toBe(words.removeFailed.busy)
     })
   })
 

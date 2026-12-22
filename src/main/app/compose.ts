@@ -53,6 +53,7 @@ import { createEvents } from '../page/event-sink'
 import { createImageResources } from '../page/image-resources'
 import { sandboxParts } from './sandbox-parts'
 import { sandboxQuitParts } from './sandbox-quit-parts'
+import { sandboxRemovalParts } from './sandbox-removal-parts'
 import { schemeParts } from './scheme-parts'
 import { hostOf } from './extension-host-parts'
 import { environmentEventSources } from './event-sources'
@@ -225,6 +226,10 @@ function build(parts: AppParts, shell: AppShell<AppIpcEvent>, failure: StartFail
     ...{ sandboxes, platform, windows, opener, dialog, broadcast },
     restarting: () => hosted.restarting()
   })
+  const sandboxRemoval = sandboxRemovalParts({
+    ...{ sandboxes, windows, opener, leave, dialog, scopeOf, broadcast, log },
+    quitting: () => quitting.isQuitting()
+  })
   const diagnostics = parts.diagnostics(appFiles, log)
   // Vor `ready`; die Berichte bleiben auf dem Rechner (reliability/11).
   if (!headless) diagnostics.startCrashReports()
@@ -342,7 +347,7 @@ function build(parts: AppParts, shell: AppShell<AppIpcEvent>, failure: StartFail
       system,
       appFiles,
       opener,
-      sandboxes: { ...sandboxes, moving: sandboxesAtQuit.moving },
+      sandboxes: { ...sandboxes, moving: sandboxesAtQuit.moving, removal: sandboxRemoval },
       language,
       claudeReady,
       settings

@@ -3,7 +3,7 @@
  * beendet und welche Daten zu ihm gehören. Wer schreibt, ohne dass es hier auffällt, steht in docs/sandbox-loeschen.md.
  */
 import type { AbsolutePath } from '../../shared/brands'
-import { containsPath, pathPlatformFor } from '../../shared/path-containment'
+import { containsPath, cwdMatches, pathPlatformFor } from '../../shared/path-containment'
 import type { AppFiles } from '../host'
 import type { AgentSessions } from '../ports/agent-provider'
 import type { AutopilotLocks } from '../ports/autopilot-locks'
@@ -158,7 +158,14 @@ export function sandboxEndings(
   const { folders, git } = sandbox
   const guard = createSandboxGuard({ files, folders, place, markerOf, workers })
   const shared = { files, folders, guard, planData, log }
+  /** Sie selbst, der Ordner ihrer Worktrees und jeder Worktree, den Git verzeichnet. */
+  async function insideOf(path: AbsolutePath): Promise<Inside> {
+    const checked = await guard.check(path)
+    const reach = 'reason' in checked ? [path] : (await guard.reachOf(checked)).reach
+    return (folder) => reach.some((one) => cwdMatches(one, folder, paths))
+  }
   return {
+    insideOf,
     all: createSandboxListing({ folders, place, guard, markerOf }),
     workOf: createSandboxWorkOf({ guard, workers }),
     closeIdle: (path: AbsolutePath) => workers.closeIdle([path]),
