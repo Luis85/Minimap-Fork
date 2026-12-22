@@ -1,11 +1,11 @@
 /** Vertrag für den Bereich Neue Session. */
 import { extensionTarget } from '../extension-tools/tools'
 import * as v from 'valibot'
-import { agentProviderIdSchema, geminiModeSchema } from '../agent-provider'
+import { agentProviderIdSchema } from '../agent-provider'
+import { PROFILE_IDS } from '../cli-calls/types'
 import {
   efforts,
   models,
-  permissionModes,
   sessionModelSchema,
   type ClaudeDefaults,
   type FolderList,
@@ -56,8 +56,7 @@ const newSessionRequest = schemaOf<NewSessionRequest>()(
     providerId: v.optional(agentProviderIdSchema),
     model: sessionModel,
     effort: v.optional(v.picklist(efforts)),
-    permissionMode: v.optional(v.picklist(permissionModes)),
-    mode: v.optional(geminiModeSchema),
+    profile: v.optional(v.picklist(PROFILE_IDS)),
     name,
     prompt,
     worktree: v.optional(worktreeRequest),
@@ -85,8 +84,7 @@ const choices = schemaOf<NewSessionChoices>()(
     providerId: v.optional(agentProviderIdSchema),
     model: sessionModel,
     effort: v.optional(v.picklist(efforts)),
-    permissionMode: v.optional(v.picklist(permissionModes)),
-    mode: v.optional(geminiModeSchema)
+    profile: v.optional(v.picklist(PROFILE_IDS))
   })
 )
 

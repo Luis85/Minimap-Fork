@@ -9,12 +9,13 @@
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { expect, it } from 'vitest'
-import { GEMINI_MODES } from '@src/shared/agent-provider'
 import { newSessionArguments, terminalCall } from '@src/shared/claude/claude-cli'
-import { antigravityTerminalInput, antigravityTerminalValues } from '@src/shared/cli-calls/antigravity'
+import { antigravityTerminalCall, antigravityTerminalInput } from '@src/shared/cli-calls/antigravity'
 import { backgroundStartCall } from '@src/shared/cli-calls/claude-runs'
 import { codexTurnPolicy } from '@src/shared/cli-calls/codex'
 import { composeCall } from '@src/shared/cli-calls/compose'
+import { ANTIGRAVITY_MODES } from '@src/shared/cli-calls/profiles'
+import { profileOfMode } from '@src/shared/cli-calls/start-profiles'
 import type { PerCall, ProfileId } from '@src/shared/cli-calls/types'
 import { permissionModes } from '@src/shared/new-session'
 
@@ -38,23 +39,33 @@ function args(path: string, call: ReturnType<typeof terminalCall> | PerCall) {
   return 'reason' in plan ? plan : plan.args
 }
 
-it.each(permissionModes)('claude --bg mit Modus %s wie aufgezeichnet', (permissionMode) => {
-  expectRecorded('claude-background/modus-' + permissionMode, {
-    args: newSessionArguments({ ...start, permissionMode })
-  })
+/**
+ * Seit cli-aufrufe/31 setzt der Dialog ein Profil statt des Worts; ein Wort mit Profil nimmt darum das Profil, Claudes
+ * `auto` und `dontAsk` bleiben das Wort des Autopiloten. Beides ergibt den aufgezeichneten Aufruf.
+ */
+const startWith = (mode: (typeof permissionModes)[number]) => {
+  const profile = profileOfMode('claude', mode)
+  if (profile) return { ...start, profile }
+  if (mode === 'bypassPermissions') throw new Error(mode)
+  return { ...start, permissionMode: mode }
+}
+
+it.each(permissionModes)('claude --bg mit Modus %s wie aufgezeichnet', (mode) => {
+  expectRecorded('claude-background/modus-' + mode, { args: newSessionArguments(startWith(mode)) })
 })
 
-it.each(permissionModes)('claude --bg in der PTY mit Modus %s wie aufgezeichnet', (permissionMode) => {
-  expectRecorded('claude-terminal/modus-' + permissionMode, {
-    args: args('claude.terminal', terminalCall({ ...start, permissionMode }))
-  })
+it.each(permissionModes)('claude --bg in der PTY mit Modus %s wie aufgezeichnet', (mode) => {
+  expectRecorded('claude-terminal/modus-' + mode, { args: args('claude.terminal', terminalCall(startWith(mode))) })
 })
 
-it.each(GEMINI_MODES)('agy -i mit Modus %s wie aufgezeichnet', (mode) => {
+it.each(ANTIGRAVITY_MODES)('agy -i mit Modus %s wie aufgezeichnet', (mode) => {
   const input = antigravityTerminalInput('Text')
   if ('reason' in input) throw new Error(input.reason)
   expectRecorded('antigravity-terminal/modus-' + mode, {
-    args: args('antigravity.terminal', { values: antigravityTerminalValues({ mode }), input })
+    args: args('antigravity.terminal', {
+      ...antigravityTerminalCall({ profile: profileOfMode('gemini', mode) }),
+      input
+    })
   })
 })
 

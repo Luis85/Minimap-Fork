@@ -72,13 +72,7 @@ export function useNewSessionStart(inputs: StartInputs, services: SubmitServices
   const selected = () => toValue(inputs.target.selected)
   const confirmed = ref(false)
   watch(
-    [
-      () => toValue(inputs.target.kind),
-      () => input.providerId,
-      () => input.mode,
-      () => input.permissionMode,
-      () => inputs.agent()?.profile
-    ],
+    [() => toValue(inputs.target.kind), () => input.providerId, () => input.profile, () => inputs.agent()?.profile],
     () => {
       confirmed.value = false
       cancelFull()

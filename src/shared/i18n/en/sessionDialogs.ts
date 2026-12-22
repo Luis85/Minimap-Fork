@@ -114,7 +114,6 @@ export const sessionDialogs: SessionDialogsMessages = {
     },
     provider: 'Provider',
     model: 'Model',
-    mode: 'Mode',
     effort: 'Effort',
     permissionMode: 'Permission mode',
     providerStates: {
@@ -165,8 +164,7 @@ export const sessionDialogs: SessionDialogsMessages = {
       provider: 'Provider',
       model: 'Model',
       effort: 'Effort',
-      permissionMode: 'Permissions',
-      mode: 'Mode'
+      permissionMode: 'Permissions'
     },
     standardShort: 'Default',
     change: 'change',

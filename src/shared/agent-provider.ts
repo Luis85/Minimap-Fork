@@ -13,10 +13,6 @@ export function resolveProviderId(value: unknown): AgentProviderId {
   return parsed.success ? parsed.output : DEFAULT_PROVIDER_ID
 }
 
-export const GEMINI_MODES = ['auto', 'accept-edits', 'plan'] as const
-export type GeminiMode = (typeof GEMINI_MODES)[number]
-export const geminiModeSchema = v.picklist(GEMINI_MODES)
-
 const providerCheckStateSchema = v.picklist(['checking', 'ready', 'signed-out', 'unavailable'])
 export type ProviderCheckState = v.InferOutput<typeof providerCheckStateSchema>
 

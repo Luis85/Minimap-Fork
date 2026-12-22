@@ -24,10 +24,7 @@ it('sperrt Schnellstart und Vorlage vor Worktree, Vorbereitung oder Prozess', as
   const base = dependencies(launch, async () => sid('test'))
   const create = vi.spyOn(base.worktrees, 'create')
   const prepare = vi.spyOn(base.worktrees, 'prepare')
-  for (const input of [
-    { folder: '' },
-    { folder: '', prompt: 'Vorlage', permissionMode: 'bypassPermissions' as const }
-  ]) {
+  for (const input of [{ folder: '' }, { folder: '', prompt: 'Vorlage', profile: 'full' as const }]) {
     const result = await startNewSession(
       { ...base, terminalAllowed },
       absolutePath('/a'),
@@ -367,7 +364,7 @@ describe('Start im Terminal, in dem Claude Code selbst fragt', () => {
 })
 
 describe('Start mit bypassPermissions: den Hinweis im Terminal bestätigen', () => {
-  const input = { folder: '', permissionMode: 'bypassPermissions' } as const
+  const input = { folder: '', profile: 'full' } as const
   const bgArgs = ['--bg', '--permission-mode=bypassPermissions']
   const disclaimer = {
     stdout: '',

@@ -122,7 +122,7 @@ it.each([true, false])('merkt nur eine wirklich gestartete neue Session, Erfolg 
   await Promise.all([submit(), submit()])
   await flushPromises()
   expect(api.newSession.start).toHaveBeenCalledExactlyOnceWith(
-    expect.objectContaining({ request: { prompt, name: '', folder: '', permissionMode: 'manual', remember: false } })
+    expect.objectContaining({ request: { prompt, name: '', folder: '', profile: 'approval', remember: false } })
   )
   expect(history).toHaveBeenCalledTimes(ok ? 2 : 1)
   if (ok) expect(history).toHaveBeenLastCalledWith(checkpoint)

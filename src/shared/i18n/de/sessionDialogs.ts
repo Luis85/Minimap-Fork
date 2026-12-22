@@ -129,7 +129,6 @@ export const sessionDialogs = {
     },
     provider: 'Anbieter',
     model: 'Modell',
-    mode: 'Modus',
     effort: 'Aufwand (Effort)',
     permissionMode: 'Berechtigungsmodus',
     providerStates: {
@@ -194,8 +193,7 @@ export const sessionDialogs = {
       provider: 'Anbieter',
       model: 'Modell',
       effort: 'Aufwand',
-      permissionMode: 'Rechte',
-      mode: 'Modus'
+      permissionMode: 'Rechte'
     },
     standardShort: 'Standard',
     change: 'ändern',

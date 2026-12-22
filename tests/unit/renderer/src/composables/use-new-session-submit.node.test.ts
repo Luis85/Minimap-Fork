@@ -106,9 +106,9 @@ describe('useNewSessionSubmit (Neue Session starten)', () => {
   })
 
   describe('Bestätigung von `full` bei jedem Start (cli-aufrufe/41)', () => {
-    const bypass: Partial<NewSessionInput> = { permissionMode: 'bypassPermissions' }
+    const bypass: Partial<NewSessionInput> = { profile: 'full' }
 
-    it('im Terminal mit „Alles erlauben“ startet erst nach „Bestätigen“, mit genau dieser Wahl', () => {
+    it('im Terminal mit „Ohne Rückfragen“ startet erst nach „Bestätigen“, mit genau dieser Wahl', () => {
       const { form, services } = setup('terminal', { input: bypass })
       form.submit()
       expect(services.start).not.toHaveBeenCalled()
@@ -118,10 +118,7 @@ describe('useNewSessionSubmit (Neue Session starten)', () => {
       form.confirmFull()
       expect(form.fullPending.value).toBe(false)
       expect(services.start).toHaveBeenCalledTimes(1)
-      expect(services.start).toHaveBeenCalledWith(
-        expect.objectContaining({ permissionMode: 'bypassPermissions' }),
-        expect.anything()
-      )
+      expect(services.start).toHaveBeenCalledWith(expect.objectContaining({ profile: 'full' }), expect.anything())
     })
 
     it('fragt bei jedem Start wieder, nichts bleibt gemerkt', () => {
@@ -150,14 +147,7 @@ describe('useNewSessionSubmit (Neue Session starten)', () => {
       }
     })
 
-    it('eine stehengebliebene Wahl fragt nicht, wo sie nicht mitgeht: Gemini, Chat, direkt', async () => {
-      const gemini = setup('terminal', { input: { ...bypass, providerId: 'gemini' } })
-      gemini.form.submit()
-      expect(gemini.form.fullPending.value).toBe(false)
-      expect(gemini.services.start).toHaveBeenCalledWith(
-        expect.not.objectContaining({ permissionMode: expect.anything() }),
-        expect.anything()
-      )
+    it('eine stehengebliebene Wahl fragt nicht, wo sie nicht mitgeht: Chat, direkt', async () => {
       for (const way of ['native', 'direct'] as const) {
         const { form } = setup(way, { input: bypass })
         form.submit()
@@ -165,23 +155,23 @@ describe('useNewSessionSubmit (Neue Session starten)', () => {
       }
     })
 
-    it('Gemini mit „Automatisch“ (`full` bei `agy -i`) fragt ebenso, andere Modi nicht', () => {
-      const auto = setup('terminal', { input: { providerId: 'gemini', mode: 'auto' } })
-      auto.form.submit()
-      expect(auto.form.fullPending.value).toBe(true)
-      expect(auto.services.start).not.toHaveBeenCalled()
-      auto.form.confirmFull()
-      expect(auto.services.start).toHaveBeenCalledWith(expect.objectContaining({ mode: 'auto' }), expect.anything())
-      const plan = setup('terminal', { input: { providerId: 'gemini', mode: 'plan' } })
-      plan.form.submit()
-      expect(plan.form.fullPending.value).toBe(false)
-      const claude = setup('terminal', { input: { mode: 'auto' } })
-      claude.form.submit()
-      expect(claude.form.fullPending.value).toBe(false)
+    it('Gemini mit full (`agy -i`) fragt ebenso, andere Profile nicht', () => {
+      const full = setup('terminal', { input: { providerId: 'gemini', profile: 'full' } })
+      full.form.submit()
+      expect(full.form.fullPending.value).toBe(true)
+      expect(full.services.start).not.toHaveBeenCalled()
+      full.form.confirmFull()
+      expect(full.services.start).toHaveBeenCalledWith(
+        expect.objectContaining({ providerId: 'gemini', profile: 'full' }),
+        expect.anything()
+      )
+      const readOnly = setup('terminal', { input: { providerId: 'gemini', profile: 'read-only' } })
+      readOnly.form.submit()
+      expect(readOnly.form.fullPending.value).toBe(false)
     })
 
-    it('ohne „Alles erlauben“ startet es sofort', () => {
-      const { form, services } = setup('terminal', { input: { permissionMode: 'acceptEdits' } })
+    it('ohne full startet es sofort', () => {
+      const { form, services } = setup('terminal', { input: { profile: 'workspace' } })
       form.submit()
       expect(form.fullPending.value).toBe(false)
       expect(services.start).toHaveBeenCalledTimes(1)

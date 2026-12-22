@@ -11,23 +11,23 @@ const button = (wrapper: Mounted, text: string) =>
 
 async function withBypass() {
   const mounted = await mountDialog()
-  await mounted.wrapper.findAll('#new-session-options select')[2]!.setValue('bypassPermissions')
+  await mounted.wrapper.findAll('#new-session-options select')[2]!.setValue('full')
   return mounted
 }
 
-describe('NewSessionDialog: Start mit „Alles erlauben“', () => {
+describe('NewSessionDialog: Start mit „Ohne Rückfragen“ (full)', () => {
   it('fragt an Ort und Stelle nach und startet erst mit „Bestätigen“', async () => {
     const { wrapper } = await withBypass()
     await startButton(wrapper).trigger('click')
     expect(wrapper.emitted('start')).toBeUndefined()
     const group = confirmation(wrapper)
-    expect(group.attributes('aria-label')).toBe('Alles erlauben')
+    expect(group.attributes('aria-label')).toBe('Ohne Rückfragen')
     expect(group.get('.state').text()).toBe('Bestätigung offen')
     expect(wrapper.find('button.start').exists()).toBe(false)
     expect(document.activeElement).toBe(button(wrapper, 'Bestätigen').element)
     await button(wrapper, 'Bestätigen').trigger('click')
     expect(wrapper.emitted('start')).toHaveLength(1)
-    expect(wrapper.emitted('start')![0]![0]).toMatchObject({ permissionMode: 'bypassPermissions' })
+    expect(wrapper.emitted('start')![0]![0]).toMatchObject({ profile: 'full' })
     wrapper.unmount()
   })
 
@@ -54,20 +54,20 @@ describe('NewSessionDialog: Start mit „Alles erlauben“', () => {
     wrapper.unmount()
   })
 
-  it('eine andere Berechtigung verwirft die offene Bestätigung', async () => {
+  it('ein anderes Profil verwirft die offene Bestätigung', async () => {
     const { wrapper } = await withBypass()
     await startButton(wrapper).trigger('click')
-    await wrapper.findAll('#new-session-options select')[2]!.setValue('plan')
+    await wrapper.findAll('#new-session-options select')[2]!.setValue('read-only')
     expect(confirmation(wrapper).exists()).toBe(false)
     await startButton(wrapper).trigger('click')
-    expect(wrapper.emitted('start')![0]![0]).toMatchObject({ permissionMode: 'plan' })
+    expect(wrapper.emitted('start')![0]![0]).toMatchObject({ profile: 'read-only' })
     wrapper.unmount()
   })
 
   it('fragt auch mit eingeklappten Optionen eines Tickets', async () => {
     const { wrapper } = await mountDialog(ticketPreset, {
       newSession: {
-        form: () => Promise.resolve({ choices: { folder: '', permissionMode: 'bypassPermissions' } })
+        form: () => Promise.resolve({ choices: { folder: '', profile: 'full' } })
       } as never
     })
     expect(wrapper.get('#new-session-options').isVisible()).toBe(false)
@@ -77,16 +77,16 @@ describe('NewSessionDialog: Start mit „Alles erlauben“', () => {
     wrapper.unmount()
   })
 
-  it('Gemini mit „Automatisch“ fragt ebenso, unter dem Namen dieser Wahl', async () => {
+  it('Gemini mit full fragt ebenso, unter dem Namen des Profils', async () => {
     const { wrapper } = await mountDialog()
     await wrapper.get('select.session-provider').setValue('gemini')
     await flushPromises()
-    await wrapper.findAll('#new-session-options select')[2]!.setValue('auto')
+    await wrapper.findAll('#new-session-options select')[2]!.setValue('full')
     await startButton(wrapper).trigger('click')
     expect(wrapper.emitted('start')).toBeUndefined()
-    expect(confirmation(wrapper).attributes('aria-label')).toBe('Automatisch')
+    expect(confirmation(wrapper).attributes('aria-label')).toBe('Ohne Rückfragen')
     await button(wrapper, 'Bestätigen').trigger('click')
-    expect(wrapper.emitted('start')![0]![0]).toMatchObject({ providerId: 'gemini', mode: 'auto' })
+    expect(wrapper.emitted('start')![0]![0]).toMatchObject({ providerId: 'gemini', profile: 'full' })
     wrapper.unmount()
   })
 })

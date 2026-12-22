@@ -13,7 +13,7 @@ import { antigravityInteractive } from '../prompts/encode/antigravity'
 import type { PromptReason } from '../prompts/reasons'
 import type { StartInput } from '../sessions/provider-io'
 import { ANTIGRAVITY_MODES, ANTIGRAVITY_PROFILES } from './profiles'
-import type { CallEntry, CallPath, CallValues } from './types'
+import type { CallEntry, CallPath, CallValues, PerCall } from './types'
 
 type Label = CallEntry['label']
 
@@ -119,14 +119,21 @@ export function antigravityTurnValues(
   }
 }
 
-/** Die Werte für den Start im Terminal; ein Modell aus Leerzeichen zählt nicht. */
-export function antigravityTerminalValues({ model, mode, effort }: Pick<StartInput, 'model' | 'mode' | 'effort'>) {
+/**
+ * Werte und Profil für den Start im Terminal; ein Modell aus Leerzeichen zählt nicht. Den Modus setzt das Profil über
+ * die Abbildung des Wegs mit ihren Abweichungen (cli-aufrufe/31, Q16).
+ */
+export function antigravityTerminalCall({
+  model,
+  profile,
+  effort
+}: Pick<StartInput, 'model' | 'profile' | 'effort'>): Pick<PerCall, 'values' | 'profile'> {
   const trimmed = model?.trim()
-  return {
+  const values = {
     ...(trimmed && { model: { value: trimmed } }),
-    ...(mode && { mode: { value: mode } }),
     ...(effort && { effort: { value: effort } })
   } satisfies CallValues
+  return { values, ...(profile && { profile: { id: profile } }) }
 }
 
 /**

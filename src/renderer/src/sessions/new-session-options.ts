@@ -1,11 +1,12 @@
 /**
  * Die Auswahl im Dialog „Neue Session“: Werte und Beschriftungen. Die Werte
  * gehen so an `claude` (Art C, .scratch/app-rahmen/specs/i18n.md) und hängen nie an der
- * Sprache. Modelle tragen ihren Namen, Berechtigungen einen Namen und eine
- * Zeile Erklärung aus dem Katalog (U11).
+ * Sprache. Modelle tragen ihren Namen, Profile den Namen aus dem Katalog (U11, cli-aufrufe/31).
  */
 import type { Messages } from '../../../shared/i18n'
-import { DEFAULT_PROVIDER_ID, GEMINI_MODES, type GeminiMode } from '../../../shared/agent-provider'
+import { AGENT_PROVIDER_IDS, DEFAULT_PROVIDER_ID, type AgentProviderId } from '../../../shared/agent-provider'
+import { profileOfMode, startProfiles } from '../../../shared/cli-calls/start-profiles'
+import type { ProfileId } from '../../../shared/cli-calls/types'
 import { confirmsProfile } from './native-options'
 import {
   efforts,
@@ -17,7 +18,6 @@ import {
   type Model,
   type NewSessionChoices,
   type NewSessionRequest,
-  type PermissionMode,
   type SessionModel
 } from '../../../shared/new-session'
 
@@ -25,9 +25,7 @@ export interface Option<Value extends string> {
   /** `''` heißt „Standard“: kein Schalter. */
   value: Value | ''
   label: string
-  /** Was die Wahl tut, eine Zeile. Nur bei Berechtigungen und Gemini-Modi. */
-  explanation?: string | undefined
-  /** Nur bei `bypassPermissions`. */
+  /** Nur bei `full`. */
   warning?: string | undefined
 }
 
@@ -35,8 +33,20 @@ export interface NewSessionOptions {
   models: Option<Model>[]
   geminiModels: Option<SessionModel>[]
   efforts: Option<Effort>[]
-  permissionModes: Option<PermissionMode>[]
-  geminiModes: Option<GeminiMode>[]
+  /** Je Anbieter die Profile seines Wegs (`claude.terminal`, `antigravity.terminal`), statt der Wörter der CLIs (Q16). */
+  profiles: Record<AgentProviderId, Option<ProfileId>[]>
+}
+
+/**
+ * Der Name dessen, was ohne Profil nach Claudes Einstellungen gälte: das Profil zum Modus, sonst Claudes eigener
+ * Name des Modus (`auto`, `dontAsk`), sonst das Wort.
+ */
+function standardMode(messages: Messages, mode: string | undefined): string | undefined {
+  const profile = profileOfMode('claude', mode)
+  if (profile) return messages.nativeOptions.profiles[profile]
+  return permissionModes.find((known) => known === mode)
+    ? messages.sessionDialogs.newSession.permissionModes[mode as (typeof permissionModes)[number]].name
+    : mode
 }
 
 export function newSessionOptions(messages: Messages, defaults: ClaudeDefaults): NewSessionOptions {
@@ -54,29 +64,22 @@ export function newSessionOptions(messages: Messages, defaults: ClaudeDefaults):
       ...values.map((value) => ({ value, label: nameOf(value) }))
     ]
   }
-  const modeOf = (mode: PermissionMode) => text.permissionModes[mode]
-  const geminiModeOf = (mode: GeminiMode) => text.geminiModes[mode]
+  const profilesOf = (providerId: AgentProviderId): Option<ProfileId>[] => [
+    {
+      value: '',
+      label: text.standard(providerId === 'claude' ? standardMode(messages, defaults.permissionMode) : undefined)
+    },
+    ...startProfiles(providerId).map((value) => ({
+      value,
+      label: messages.nativeOptions.profiles[value],
+      ...(confirmsProfile(value) && { warning: text.bypassWarning })
+    }))
+  ]
   return {
     models: list(models, (model) => modelAliases[model].name, defaults.model),
     geminiModels: [{ value: '', label: text.standard(undefined) }],
     efforts: list(efforts, (effort) => effort, defaults.effort),
-    permissionModes: list(permissionModes, (mode) => modeOf(mode).name, defaults.permissionMode).map((option) =>
-      option.value === ''
-        ? option
-        : {
-            ...option,
-            explanation: modeOf(option.value).explanation,
-            ...(option.value === 'bypassPermissions' ? { warning: text.bypassWarning } : {})
-          }
-    ),
-    geminiModes: [
-      { value: '', label: text.standard(undefined) },
-      ...GEMINI_MODES.map((mode) => ({
-        value: mode,
-        label: geminiModeOf(mode).name,
-        explanation: geminiModeOf(mode).explanation
-      }))
-    ]
+    profiles: Object.fromEntries(AGENT_PROVIDER_IDS.map((id) => [id, profilesOf(id)])) as NewSessionOptions['profiles']
   }
 }
 
@@ -87,38 +90,25 @@ export const differsFromStandard = (choices: NewSessionChoices): boolean =>
     (choices.providerId && choices.providerId !== DEFAULT_PROVIDER_ID) ||
     choices.model ||
     choices.effort ||
-    choices.permissionMode ||
-    choices.mode
+    choices.profile
   )
 
-/** Die gemerkte Wahl, blass auf der Karte „Neue Session“ (U10): „opus · plan · src/api“. */
+/** Die gemerkte Wahl, blass auf der Karte „Neue Session“ (U10): „opus · read-only · src/api“. */
 export function choiceSummary(choices: NewSessionChoices): string {
   const provider = choices.providerId && choices.providerId !== DEFAULT_PROVIDER_ID ? choices.providerId : undefined
-  return [provider, choices.model, choices.mode, choices.effort, choices.permissionMode, choices.folder]
-    .filter(Boolean)
-    .join(' · ')
-}
-
-/**
- * Das Profil, das ein Start im Terminal mitgibt, soweit es eines der Abbildung ist (Q16): bis der Dialog Profile anbietet
- * (Tickets 28, 31), steht hier ihre Vorgabe `full` → `bypassPermissions` bei Claude und `full` → `auto` bei `agy -i`.
- */
-function startProfile(request: Pick<NewSessionRequest, 'permissionMode' | 'mode'>): 'full' | undefined {
-  return request.permissionMode === 'bypassPermissions' || request.mode === 'auto' ? 'full' : undefined
+  return [provider, choices.model, choices.effort, choices.profile, choices.folder].filter(Boolean).join(' · ')
 }
 
 /**
  * Ob ein Start im Terminal erst nach der Bestätigung an Ort und Stelle losgeht (cli-aufrufe/41, Q16): bei jedem Start
- * mit dem Profil `full`. Entscheidet an der Anfrage selbst, so gehen Frage und Start nie auseinander; eine
- * stehengebliebene Wahl des anderen Anbieters fragt nicht, weil die Anfrage sie nicht mitgibt.
+ * mit dem Profil `full`, bei Claude wie bei `agy -i`, gleich wohin eine Abweichung den Modus setzt (Q11). Entscheidet
+ * an der Anfrage selbst, so gehen Frage und Start nie auseinander.
  */
-export function confirmsStart(request: Pick<NewSessionRequest, 'permissionMode' | 'mode'>): boolean {
-  const profile = startProfile(request)
-  return !!profile && confirmsProfile(profile)
+export function confirmsStart(request: Pick<NewSessionRequest, 'profile'>): boolean {
+  return !!request.profile && confirmsProfile(request.profile)
 }
 
-/** Der Name der Wahl, die bestätigt wird: „Alles erlauben“ bei Claude, „Automatisch“ bei Gemini. */
-export function confirmationLabel(messages: Messages, providerId: string): string {
-  const text = messages.sessionDialogs.newSession
-  return providerId === 'gemini' ? text.geminiModes.auto.name : text.permissionModes.bypassPermissions.name
+/** Der Name der Wahl, die bestätigt wird: das Profil `full` aus dem Katalog. */
+export function confirmationLabel(messages: Messages): string {
+  return messages.nativeOptions.profiles.full
 }

@@ -96,7 +96,7 @@ export function geminiProvider(platform: Pick<HostPlatform, 'id'>, watcher: File
         const effort = efforts.find((item) => item === options.effort)
         if (options.effort && !effort) return { reason: 'unavailable' as const }
         const reply = await sessions.startCommand(
-          { folder: '', model: options.model, mode: options.mode, effort, ...(prompt && { prompt }) },
+          { folder: '', model: options.model, profile: options.profile, effort, ...(prompt && { prompt }) },
           cwd,
           env
         )

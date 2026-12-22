@@ -123,7 +123,7 @@ describe('Was der Agent über seinen Worktree erfährt (worktree-management/07)'
       const result = await startNewSession(
         withWorktree(path, run),
         folder,
-        { folder: '', permissionMode: 'bypassPermissions' },
+        { folder: '', profile: 'full' },
         owner,
         () => {},
         vi.fn(started),

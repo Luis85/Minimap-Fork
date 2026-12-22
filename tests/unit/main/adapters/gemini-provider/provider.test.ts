@@ -76,7 +76,7 @@ describe('geminiProvider', () => {
     const cwd = absolutePath('/work')
     const launch = await provider.terminal.launch(
       cwd,
-      { model: 'gemini-4-neon-high', effort: 'high', mode: 'plan' },
+      { model: 'gemini-4-neon-high', effort: 'high', profile: 'read-only' },
       'Auftrag',
       { MINIMAP_WORKTREE: '/work' }
     )

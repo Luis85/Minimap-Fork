@@ -1,8 +1,9 @@
 /** Merkt sich in einer JSON-Datei je Umgebung die Wahl aus dem Dialog. */
 import type { AbsolutePath } from '../../shared/brands'
 import * as v from 'valibot'
-import { agentProviderIdSchema, geminiModeSchema } from '../../shared/agent-provider'
-import { efforts, permissionModes, sessionModelSchema, type NewSessionChoices } from '../../shared/new-session'
+import { agentProviderIdSchema, resolveProviderId } from '../../shared/agent-provider'
+import { offersStartProfile, profileOfMode } from '../../shared/cli-calls/start-profiles'
+import { efforts, sessionModelSchema, type NewSessionChoices } from '../../shared/new-session'
 import { resolveFolder } from '../environment'
 import { asObject, isRecord } from '../../shared/util/as-object'
 import { orUndefined } from '../../shared/util/lenient'
@@ -16,33 +17,40 @@ const choicesSchema = v.object({
   folder: v.optional(v.fallback(v.string(), ''), ''),
   providerId: orUndefined(agentProviderIdSchema),
   model: orUndefined(sessionModelSchema),
-  effort: orUndefined(v.picklist(efforts)),
-  permissionMode: orUndefined(v.picklist(permissionModes)),
-  mode: orUndefined(geminiModeSchema)
+  effort: orUndefined(v.picklist(efforts))
 })
 
-/** Übernimmt nur, was der Dialog auch anbietet. */
-export function toChoices(value: unknown): NewSessionChoices {
-  return v.parse(choicesSchema, isRecord(value) ? value : {})
+/**
+ * Das gemerkte Profil (cli-aufrufe/31): `profile`, sonst aus dem alten Wort (`permissionMode` bei Claude, `mode` bei
+ * Gemini) nach der Vorgabe der Abbildung; nur eines, das der Start des Anbieters anbietet, und nie `full`.
+ */
+function storedProfile(value: Record<string, unknown>) {
+  const providerId = resolveProviderId(value['providerId'])
+  const old = providerId === 'gemini' ? value['mode'] : value['permissionMode']
+  const profile = value['profile'] ?? profileOfMode(providerId, old)
+  return offersStartProfile(providerId, profile) && profile !== 'full' ? profile : undefined
 }
 
-/** Ohne gemerkten Eintrag steht überall „Standard“. */
+/** Übernimmt nur, was der Dialog auch anbietet; alte Einträge mit den Wörtern der CLIs bleiben lesbar. */
+export function toChoices(value: unknown): NewSessionChoices {
+  const record = isRecord(value) ? value : {}
+  const choices: NewSessionChoices = v.parse(choicesSchema, record)
+  const profile = storedProfile(record)
+  return profile ? { ...choices, profile } : choices
+}
+
+/** Ohne gemerkten Eintrag steht überall „Standard“; `full` liest sie nie, die Datei lässt sich von Hand ändern. */
 export function rememberedChoices(data: AppData, environmentPath: AbsolutePath): NewSessionChoices {
-  const choices = toChoices(readAll(data)[environmentPath])
-  // Auch beim Lesen: Die Datei lässt sich von Hand ändern.
-  return choices.permissionMode === 'bypassPermissions' ? { ...choices, permissionMode: undefined } : choices
+  return toChoices(readAll(data)[environmentPath])
 }
 
 /**
- * `bypassPermissions` gilt nur für den einen Start. Gemerkt bleibt dann der
- * Modus von vorher, sonst fiele der Schnellstart auf „Standard“ zurück.
+ * `full` gilt nur für den einen Start (bei Claude wie bei Gemini, Q11). Gemerkt bleibt dann das Profil von vorher,
+ * sonst fiele der Schnellstart auf „Standard“ zurück.
  */
 export function rememberChoices(data: AppData, environmentPath: AbsolutePath, choices: NewSessionChoices): void {
-  const next = toChoices(choices)
-  if (next.permissionMode === 'bypassPermissions') {
-    next.permissionMode = rememberedChoices(data, environmentPath).permissionMode
-  }
-  data.setKey(APP_FILES.newSession, environmentPath, next)
+  const kept = choices.profile === 'full' ? rememberedChoices(data, environmentPath).profile : choices.profile
+  data.setKey(APP_FILES.newSession, environmentPath, toChoices({ ...choices, profile: kept }))
 }
 
 /** „Zurücksetzen“ im Dialog: Ab jetzt gilt überall wieder „Standard“ (U10). */

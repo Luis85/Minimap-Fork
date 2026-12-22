@@ -116,7 +116,7 @@ export function createPromptPort(parts: Parts) {
         model,
         effort,
         prompt,
-        permissionMode: request.readOnly ? 'plan' : 'manual'
+        profile: request.readOnly ? 'read-only' : 'approval'
       })
       if (!result.ok || !(await allowed(request, alive))) return uncertain
       parts.list.schedulePush()

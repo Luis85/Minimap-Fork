@@ -10,6 +10,7 @@ import type { StartPhase } from '../../shared/session-progress'
 import type { AttachId, Backgrounded, StartInput } from '../ports/claude-cli'
 import type { RunInTerminal, NewSessionDependencies } from './new-session'
 import { backgroundedAttachId, commandNames, terminalCall } from '../../shared/claude/claude-cli'
+import { START_PATHS, startMode } from '../../shared/cli-calls/start-profiles'
 
 /** Zusätzliche Umgebungsvariablen für `claude`, etwa die des Worktrees. */
 type ExtraEnvironment = Readonly<Record<string, string>> | undefined
@@ -53,16 +54,21 @@ async function confirmBypassDisclaimer(
   return undefined
 }
 
-/** Wie `startInBackground`, aber im Terminal: Rückfragen beantwortet der Nutzer dort. */
+/**
+ * Wie `startInBackground`, aber im Terminal: Rückfragen beantwortet der Nutzer dort. Den Hinweis verlangt der Modus,
+ * den das Profil mit den gespeicherten Abweichungen von `claude.terminal` setzt, nicht die Kennung des Profils
+ * (cli-aufrufe/31): Die Probe über Pipes nimmt dann `full`, das dort fest `bypassPermissions` setzt.
+ */
 async function runInTerminal(
   run: RunInTerminal,
-  dependencies: Pick<NewSessionDependencies, 'cli' | 'data'>,
+  dependencies: Pick<NewSessionDependencies, 'cli' | 'data' | 'callOverrides'>,
   input: StartInput,
   cwd: string,
   env: ExtraEnvironment
 ): Promise<SessionResult<Backgrounded>> {
-  if (input.permissionMode === 'bypassPermissions') {
-    const started = await confirmBypassDisclaimer(run, dependencies, input, cwd, env)
+  const overrides = dependencies.callOverrides?.of(START_PATHS.claude) ?? {}
+  if (startMode('claude', input.profile, overrides) === 'bypassPermissions') {
+    const started = await confirmBypassDisclaimer(run, dependencies, { ...input, profile: 'full' }, cwd, env)
     if (started) return started
   }
   const call = terminalCall(input)

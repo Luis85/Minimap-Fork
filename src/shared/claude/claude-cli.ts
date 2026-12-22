@@ -36,8 +36,8 @@ export function newSessionArguments(input: StartInput): string[] {
   return 'reason' in plan ? [] : [...plan.args]
 }
 
-/** Ein Aufruf des Wegs `claude.terminal`: Werte, Eingabe und Kontext des Starts, die der Startdienst zusammensetzt. */
-export type TerminalCall = Pick<PerCall, 'values' | 'input' | 'template'>
+/** Ein Aufruf des Wegs `claude.terminal`: Werte, Profil, Eingabe und Kontext des Starts, die der Startdienst zusammensetzt. */
+export type TerminalCall = Pick<PerCall, 'values' | 'input' | 'template' | 'profile'>
 
 /**
  * Ein Start in der PTY (`claude.terminal`): `claude --bg` mit den Werten des Dialogs, oder `bypass-disclaimer`:

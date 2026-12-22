@@ -267,11 +267,14 @@ const clean = (value = ''): string => value.replaceAll('\0', '')
  * Die Werte je Aufruf eines Starts mit `--bg` (über Pipes und in der PTY) und sein Prompt als Argument, geformt vom
  * Kodierer `terminal` (cli-aufrufe/20): Nach „--“ ist auch ein Text mit „-“ am Anfang kein Schalter; ein einzelnes
  * Wort wie „update“ bekommt ein Leerzeichen und ist so kein Unterbefehl (`claude -- mcp` ruft `mcp` auf).
- * Steuerzeichen entfernt der Schutzsatz; Überlänge ist `too-large`, dann startet nichts.
+ * Steuerzeichen entfernt der Schutzsatz; Überlänge ist `too-large`, dann startet nichts. Den Modus setzt das Profil
+ * über die Abbildung des Wegs mit ihren Abweichungen (cli-aufrufe/31, Q16); nur ohne Profil gilt das Wort des Autopiloten.
  */
 export function backgroundStartCall(
   start: StartInput
-): (Pick<PerCall, 'values' | 'template'> & { input: { kind: 'argument'; value: string } }) | Refused<PromptReason> {
+):
+  | (Pick<PerCall, 'values' | 'template' | 'profile'> & { input: { kind: 'argument'; value: string } })
+  | Refused<PromptReason> {
   const option = (id: string, value: string | undefined): CallValues => (value ? { [id]: text(value) } : {})
   const mcp = start.mcpConfig ? STUDIO_TOOLS : start.extensionToolsConfig ? EXTENSION_ALLOWED_TOOLS : undefined
   const prompt = terminalArgument(start.prompt ?? '')
@@ -279,7 +282,7 @@ export function backgroundStartCall(
   const values: CallValues = {
     ...option('model', start.model),
     ...option('effort', start.effort),
-    ...option('permission-mode', start.permissionMode),
+    ...(!start.profile && option('permission-mode', start.permissionMode)),
     ...option('name', clean(start.name).trim()),
     ...(mcp && {
       'mcp-config': { value: [start.mcpConfig ?? start.extensionToolsConfig ?? ''] },
@@ -292,6 +295,7 @@ export function backgroundStartCall(
   return {
     values,
     input: { kind: 'argument', value: prompt.value },
+    ...(start.profile && { profile: { id: start.profile } }),
     ...(start.template && { template: start.template })
   }
 }

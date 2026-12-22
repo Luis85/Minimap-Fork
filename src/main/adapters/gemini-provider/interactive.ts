@@ -7,10 +7,10 @@
 import { readFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import type { SessionId } from '../../../shared/brands'
-import { antigravityTerminalInput, antigravityTerminalValues } from '../../../shared/cli-calls/antigravity'
+import { antigravityTerminalCall, antigravityTerminalInput } from '../../../shared/cli-calls/antigravity'
 import { composeCall } from '../../../shared/cli-calls/compose'
 import { withGitTemplate, type ReadBranches } from '../../../shared/cli-calls/template'
-import type { CallPlan, CallValues, PathOverrides } from '../../../shared/cli-calls/types'
+import type { CallPlan, PathOverrides } from '../../../shared/cli-calls/types'
 import { cwdMatches, pathPlatformFor } from '../../../shared/path-containment'
 import type { ListedAgent, StartInput } from '../../../shared/sessions/provider-io'
 import type { TemplateContext } from '../../../shared/template-variables/types'
@@ -32,24 +32,26 @@ function mergeEnvironment(env?: SessionEnv, baseEnv: BaseEnv = process.env): Rec
 }
 
 type TerminalInput = ReturnType<typeof antigravityTerminalInput>
+/** Werte und Profil eines Aufrufs (cli-aufrufe/31): das Profil setzt den Modus mit den Abweichungen des Wegs. */
+type TerminalValues = ReturnType<typeof antigravityTerminalCall>
 
 /** Der Aufruf des Wegs `antigravity.terminal`; `undefined`, wenn er sich nicht zusammensetzen lässt. */
 function terminalPlan(
-  values: CallValues,
+  call: TerminalValues,
   input: TerminalInput,
   overrides: PathOverrides = {},
   help?: string,
   template?: TemplateContext
 ) {
   if ('reason' in input) return undefined
-  const perCall = { values, input, ...(help !== undefined && { help }), ...(template && { template }) }
+  const perCall = { ...call, input, ...(help !== undefined && { help }), ...(template && { template }) }
   const plan = composeCall('antigravity.terminal', overrides, perCall)
   return 'reason' in plan ? undefined : plan
 }
 
 /** Die Argumente des Wegs `antigravity.terminal`; `undefined`, wenn sie sich nicht zusammensetzen lassen. */
-function terminalArgs(values: CallValues, input = antigravityTerminalInput(undefined)): string[] | undefined {
-  const plan = terminalPlan(values, input)
+function terminalArgs(call: TerminalValues, input = antigravityTerminalInput(undefined)): string[] | undefined {
+  const plan = terminalPlan(call, input)
   return plan && [...plan.args]
 }
 
@@ -60,8 +62,8 @@ function sentPrompt(prompt: string): string | undefined {
 }
 
 const startArgs = (input: StartInput) =>
-  terminalArgs(antigravityTerminalValues(input), antigravityTerminalInput(input.prompt))
-const resumeArgs = (sessionId: SessionId) => terminalArgs({ resume: { value: sessionId } })
+  terminalArgs(antigravityTerminalCall(input), antigravityTerminalInput(input.prompt))
+const resumeArgs = (sessionId: SessionId) => terminalArgs({ values: { resume: { value: sessionId } } })
 
 function command(binary: string, args: string[] | undefined, env?: SessionEnv, baseEnv?: BaseEnv): TerminalCommand {
   return { file: binary, args: args ?? [], env: mergeEnvironment(env, baseEnv), startMarker: null }
@@ -150,7 +152,7 @@ export function createGeminiDirectTerminal(
    * Kontext aus dem Startordner, Branch und Basis über `branches` (Q26).
    */
   async function planned(
-    values: CallValues,
+    call: TerminalValues,
     input: TerminalInput,
     cwd: string,
     template?: TemplateContext
@@ -159,11 +161,11 @@ export function createGeminiDirectTerminal(
     const help = overrides.extra?.length ? await stored.help?.().catch(() => undefined) : undefined
     const request = await withGitTemplate(
       'antigravity.terminal',
-      { values, overrides, ...(template && { template }) },
+      { values: call.values, overrides, ...(template && { template }) },
       cwd,
       stored.branches
     )
-    return terminalPlan(values, input, overrides, help, request.template)
+    return terminalPlan(call, input, overrides, help, request.template)
   }
 
   /** Ein Aufruf, der sich nicht zusammensetzen lässt, startet nicht; seine Zusatzvariablen kommen über die Session. */
@@ -185,11 +187,11 @@ export function createGeminiDirectTerminal(
   return {
     startCommand: (input, cwd, env) =>
       withBinary(
-        planned(antigravityTerminalValues(input), antigravityTerminalInput(input.prompt), cwd, input.template),
+        planned(antigravityTerminalCall(input), antigravityTerminalInput(input.prompt), cwd, input.template),
         env
       ),
     resumeCommand: (sessionId, cwd, env) =>
-      withBinary(planned({ resume: { value: sessionId } }, antigravityTerminalInput(undefined), cwd), env),
+      withBinary(planned({ values: { resume: { value: sessionId } } }, antigravityTerminalInput(undefined), cwd), env),
     async snapshotKnownIds(cwd) {
       const history = await readGeminiHistory(resolveDataDir())
       const known = new Set<SessionId>()

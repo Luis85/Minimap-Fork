@@ -1,7 +1,8 @@
 /** Was der Dialog „Neue Session“ zur Wahl stellt und was er zurückgibt. */
 import type { ExtensionTarget } from './extension-tools/tools'
 import * as v from 'valibot'
-import { efforts, type AgentProviderId, type GeminiMode } from './agent-provider'
+import { efforts, type AgentProviderId } from './agent-provider'
+import type { ProfileId } from './cli-calls/types'
 import type { WorktreeUnavailable } from './git/new-worktree'
 
 /**
@@ -47,8 +48,11 @@ export interface NewSessionChoices {
   providerId?: AgentProviderId | undefined
   model?: SessionModel | undefined
   effort?: Effort | undefined
-  permissionMode?: PermissionMode | undefined
-  mode?: GeminiMode | undefined
+  /**
+   * Das Profil des Starts (cli-aufrufe/31, Q16), eines der Profile des Wegs (`startProfiles`); die Abbildung des Wegs
+   * setzt den Modus der CLI (`--permission-mode` bei `claude --bg`, `--mode` bei `agy -i`).
+   */
+  profile?: ProfileId | undefined
 }
 
 /**

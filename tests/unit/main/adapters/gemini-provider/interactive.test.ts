@@ -33,7 +33,7 @@ describe('Gemini interaktive Befehle (interactive.ts)', () => {
         folder: '',
         providerId: 'gemini',
         model: 'gemini-4-neon-high',
-        mode: 'accept-edits',
+        profile: 'workspace',
         effort: 'high',
         prompt: 'Erkläre das Modul'
       },

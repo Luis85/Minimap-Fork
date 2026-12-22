@@ -59,8 +59,7 @@ const {
   environmentName,
   ready,
   optionSummary,
-  pickedMode,
-  pickedGeminiMode,
+  pickedProfile,
   selectedProviderBlocked,
   bypass,
   reset,
@@ -147,7 +146,7 @@ const {
   }
 )
 
-const fullLabel = computed(() => confirmationLabel(t.value, input.providerId))
+const fullLabel = computed(() => confirmationLabel(t.value))
 
 /** Das Zahnrad bei der Session-Art: schließt wie Abbrechen und springt zur Gruppe Anbieter (Entscheidung 28). */
 function openProviderSettings() {
@@ -253,12 +252,10 @@ function openProviderSettings() {
           v-show="optionsOpen"
           v-model:model="input.model"
           v-model:effort="input.effort"
-          v-model:permission-mode="input.permissionMode"
-          v-model:mode="input.mode"
+          v-model:profile="input.profile"
           :provider-id="input.providerId"
           :options="options"
-          :picked-mode="pickedMode"
-          :picked-gemini-mode="pickedGeminiMode"
+          :picked-profile="pickedProfile"
           :bypass="bypass"
         />
         <NewSessionWorkContexts v-model="input.workContexts" :provider-id="input.providerId" :disabled="locked" />

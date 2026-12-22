@@ -122,11 +122,12 @@ const terminalCases: Record<string, () => ReturnType<typeof buildGeminiStartComm
   'modell-modus-effort-prompt': () =>
     buildGeminiStartCommand(
       BINARY,
-      { folder: '', model: 'gemini-4-neon-high', mode: 'accept-edits', effort: 'high', prompt: 'Erkläre das Modul' },
+      { folder: '', model: 'gemini-4-neon-high', profile: 'workspace', effort: 'high', prompt: 'Erkläre das Modul' },
       worktree,
       baseEnv
     ),
-  'nur-modus': () => buildGeminiStartCommand(BINARY, { folder: '', model: '  ', mode: 'plan' }, undefined, baseEnv),
+  'nur-modus': () =>
+    buildGeminiStartCommand(BINARY, { folder: '', model: '  ', profile: 'read-only' }, undefined, baseEnv),
   'leerer-prompt': () => buildGeminiStartCommand(BINARY, { folder: '', prompt: '   ' }, worktree, baseEnv),
   fortsetzen: () => buildGeminiResumeCommand(BINARY, session, worktree, baseEnv)
 }

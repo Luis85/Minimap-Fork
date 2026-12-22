@@ -1,5 +1,5 @@
 import type { SessionId } from '../brands'
-import type { NewSessionChoices, NewSessionRequest } from '../new-session'
+import type { NewSessionChoices, NewSessionRequest, PermissionMode } from '../new-session'
 import type { TemplateContext } from '../template-variables/types'
 
 /** Die geprüfte ID für Übernehmen, Stoppen und Entfernen einer laufenden Session. */
@@ -36,10 +36,12 @@ export interface ListedAgent {
  * Datei des Arbeitsstand-Zugangs (Ticket 69), nur bei diesem ersten Start. `extension`: Die Session baut eine
  * Erweiterung (erweiterungen/17); `extensionToolsConfig`: die Datei des Werkzeugsatzes „extensions“ dafür.
  * `template`: der Kontext der Vorlagenvariablen aus dem Schritt des Starts, mit dem der Aufruf Zusatzargumente und
- * Zusatzvariablen füllt (cli-aufrufe/35).
+ * Zusatzvariablen füllt (cli-aufrufe/35). `permissionMode`: nur der Autopilot, mit Claudes eigenem Wort, weil sein
+ * Modus `auto` kein Profil hat (cli-aufrufe/31); mit `profile` gilt das Profil.
  */
 export type StartInput = NewSessionChoices &
   Partial<Pick<NewSessionRequest, 'name' | 'prompt' | 'studio' | 'workContexts' | 'extension'>> & {
+    permissionMode?: Exclude<PermissionMode, 'bypassPermissions'> | undefined
     mcpConfig?: string | undefined
     workContextConfig?: string | undefined
     extensionToolsConfig?: string | undefined

@@ -69,7 +69,7 @@ describe('useNewSessionStart (ob und wie der Dialog startet)', () => {
     expect(start.startBlocked.value).toBe(true)
     start.confirmed.value = true
     expect(start.startBlocked.value).toBe(false)
-    input.mode = 'yolo' as never
+    input.profile = 'read-only'
     await nextTick()
     expect(start.confirmed.value).toBe(false)
   })
@@ -108,12 +108,12 @@ describe('useNewSessionStart (ob und wie der Dialog startet)', () => {
     expect(services.start).toHaveBeenCalledTimes(1)
   })
 
-  it('ein Wechsel von Art, Anbieter oder Berechtigung verwirft die offene Bestätigung von `full` (cli-aufrufe/41)', async () => {
+  it('ein Wechsel von Art, Anbieter oder Profil verwirft die offene Bestätigung von `full` (cli-aufrufe/41)', async () => {
     const { start, input, state, services } = setup()
-    input.permissionMode = 'bypassPermissions'
+    input.profile = 'full'
     await nextTick()
     for (const change of [
-      () => (input.permissionMode = 'acceptEdits'),
+      () => (input.profile = 'workspace'),
       () => (input.providerId = 'gemini'),
       () => (state.kind.value = 'anders')
     ]) {
@@ -122,7 +122,7 @@ describe('useNewSessionStart (ob und wie der Dialog startet)', () => {
       change()
       await nextTick()
       expect(start.fullPending.value).toBe(false)
-      input.permissionMode = 'bypassPermissions'
+      input.profile = 'full'
       input.providerId = 'claude'
       await nextTick()
     }
