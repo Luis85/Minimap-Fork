@@ -14,18 +14,25 @@ it('führt Werkzeugstände zusammen, trennt Freigaben und lässt Überlegungen w
     { kind: 'steered', text: 'Mehr' },
     { kind: 'text-delta', text: 'Bearer ' },
     { kind: 'text-delta', text: 'hidden' },
-    { kind: 'usage', inputTokens: 15, outputTokens: 20 },
+    { kind: 'reasoning', text: 'hidden', observedAt: 27 },
+    { kind: 'usage', inputTokens: 15, outputTokens: 20, costUSD: 0.004 },
     { kind: 'completed' }
   ].map((e, i) => parse(nativeEvent, { ...e, runId: 'demo', sequence: i + 1, sessionId: session }))
   const info = { key: 'a', at: 1, ordinal: 1, session, provider: 'demo', ...summary(events, true) }
-  const result = nativeTurn(info, 'password=hidden', ['file'], events)
+  const result = nativeTurn(info, 'password=hidden', ['file'], events, { 2: 10, 3: 20, 4: 21, 5: 26, 11: 30 })
   expect(result).toMatchObject({
     tools: 1,
     status: 'completed',
     inputTokens: 15,
     outputTokens: 20,
     truncated: true,
-    steps: [{ state: 'approve' }, { state: 'completed' }, { output: 'Mehr' }]
+    endedAt: 30,
+    costUSD: 0.004,
+    steps: [
+      { state: 'approve', duration: 10 },
+      { state: 'completed', at: 21, duration: 5, action: 'command' },
+      { output: 'Mehr' }
+    ]
   })
   expect(JSON.stringify(result)).not.toContain('hidden')
   expect(summary([], true).status).toBe('active')

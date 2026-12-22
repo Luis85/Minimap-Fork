@@ -2,13 +2,14 @@
 import { computed, ref } from 'vue'
 import { useMessages } from '../../composables/use-i18n'
 import type { Turn } from '../../../../shared/harness/turns'
+import RunMetrics from './RunMetrics.vue'
 import HarnessActivity from './HarnessActivity.vue'
 const props = defineProps<{ frozen: boolean; turn: Turn; name: string; date: string }>()
 const emit = defineEmits<{ freeze: [] }>()
 const messages = useMessages()
 const c = computed(() => messages.value.harnessDetails)
 const stages = ['input', 'system', 'activity', 'output'] as const
-const stage = ref<(typeof stages)[number]>('system')
+const stage = ref<(typeof stages)[number]>(props.turn.steps.length ? 'activity' : 'system')
 const visible = ref(false)
 const guidance = computed(() => (props.frozen ? c.value.stable : c.value.inspect))
 const visibility = computed(() => (visible.value ? c.value.hide : c.value.reveal))
@@ -57,6 +58,7 @@ const response = computed(
   <article>
     <div class="meta">{{ turn.provider }} · {{ c.turn }} {{ turn.ordinal }} · {{ date }}</div>
     <h2>{{ name }}</h2>
+    <RunMetrics :turn="turn" />
     <div class="flow">
       <button v-for="(item, index) in stages" :key="item" :aria-pressed="item === stage" @click="choose(item)">
         <b>{{ String(index + 1).padStart(2, '0') }}</b>

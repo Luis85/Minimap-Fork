@@ -1,5 +1,5 @@
-import { gitCenter as de } from '../../i18n/de/git-center'
-import { gitCenter as en } from '../../i18n/en/git-center'
+import { gitCenterLink as de } from '../../i18n/de/git-center-link'
+import { gitCenterLink as en } from '../../i18n/en/git-center-link'
 import { definePlugin } from '../define'
 
 /** Die optionale Hauptseite nutzt dieselben Lesebefehle wie die feste Git-Leiste. */

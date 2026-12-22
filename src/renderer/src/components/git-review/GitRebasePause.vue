@@ -1,11 +1,11 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
 import type { WorkingState } from '../../../../shared/git/working-changes'
-import { useMessages } from '../../composables/use-i18n'
+import { useGitCenterMessages } from '../../composables/use-git-center-messages'
 import { useGitActionsStore } from '../../stores/git-actions'
 const props = defineProps<{ working: WorkingState }>()
 const emit = defineEmits<{ refresh: [] }>()
-const messages = useMessages()
+const messages = useGitCenterMessages()
 const c = computed(() => messages.value.gitCenter)
 const actions = useGitActionsStore()
 const text = ref('')

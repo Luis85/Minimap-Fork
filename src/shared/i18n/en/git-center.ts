@@ -1,3 +1,4 @@
+import { gitCenterLink } from './git-center-link'
 import type { gitCenter as de } from '../de/git-center'
 export const gitCenter: typeof de = {
   rebasePlan: 'Interactive rebase',
@@ -51,7 +52,7 @@ export const gitCenter: typeof de = {
   unattributed: 'No direct session attribution for this commit.',
   contextOnly: 'Related, authorship unverified',
   partialEvidence: 'Some work contexts could not be read.',
-  title: 'Git Control Center',
+  ...gitCenterLink,
   releaseBase: 'Clear base',
   previous: 'Previous',
   next: 'Next',

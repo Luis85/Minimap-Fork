@@ -1,3 +1,4 @@
+import { gitCenterLink } from './git-center-link'
 export const gitCenter = {
   rebasePlan: 'Interaktiver Rebase',
   planHint:
@@ -53,7 +54,7 @@ export const gitCenter = {
   unattributed: 'Keine direkte Session-Zuordnung für diesen Commit.',
   contextOnly: 'Verknüpft, Urheberschaft nicht belegt',
   partialEvidence: 'Nicht alle Arbeitsstände konnten gelesen werden.',
-  title: 'Git-Kontrollzentrum',
+  ...gitCenterLink,
   releaseBase: 'Basis lösen',
   previous: 'Vorige',
   next: 'Nächste',

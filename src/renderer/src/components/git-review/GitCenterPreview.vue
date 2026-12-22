@@ -3,14 +3,14 @@ import { computed, shallowRef, watch } from 'vue'
 import type { Inspection } from '../../../../shared/git/explore'
 import { api } from '../../app/api'
 import { useOpenFile } from '../../composables/use-open-file'
-import { useMessages } from '../../composables/use-i18n'
+import { useGitCenterMessages } from '../../composables/use-git-center-messages'
 import { reportError } from '../../errors/report-error'
 import { latest } from '../../util/latest'
 import GitCenterPaths from './GitCenterPaths.vue'
 const props = defineProps<{ query: Inspection }>()
 const openFile = useOpenFile()
 const emit = defineEmits<{ open: [path: string] }>()
-const messages = useMessages()
+const messages = useGitCenterMessages()
 const c = computed(() => messages.value.gitCenter)
 const result = shallowRef<Awaited<ReturnType<typeof api.gitBar.inspect>>>()
 const next = latest()

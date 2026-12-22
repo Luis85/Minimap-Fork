@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import { worktreeName, type WorktreeView } from '../../../../shared/git/worktrees'
-import { useMessages } from '../../composables/use-i18n'
+import { useGitCenterMessages } from '../../composables/use-git-center-messages'
 import { usePluginStates } from '../../composables/use-plugin-states'
 import { useSidebarActions } from '../../composables/use-sidebar-actions'
 import { worktreeStateText } from '../../sessions/worktree-facts'
@@ -10,7 +10,7 @@ import { sessionStatusWord, titleOf } from '../../sessions/status'
 import { useWorkflowStateStore } from '../../stores/workflow-state'
 import { useSessionsStore } from '../../stores/sessions'
 const props = defineProps<{ tree: WorktreeView }>()
-const messages = useMessages()
+const messages = useGitCenterMessages()
 const { running } = usePluginStates()
 const actions = useSidebarActions()
 const workflow = useWorkflowStateStore()

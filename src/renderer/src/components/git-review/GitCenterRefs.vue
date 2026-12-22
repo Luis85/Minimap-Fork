@@ -2,7 +2,7 @@
 import { computed } from 'vue'
 import type { ReferenceCatalog } from '../../git-bar/center-references'
 import GitCenterRemotes from './GitCenterRemotes.vue'
-import { useMessages } from '../../composables/use-i18n'
+import { useGitCenterMessages } from '../../composables/use-git-center-messages'
 import GitCenterWorktree from './GitCenterWorktree.vue'
 import { useWorktreesStore } from '../../stores/worktrees'
 import type { BranchesInfo, LocalBranch } from '../../../../shared/git/branches'
@@ -15,7 +15,7 @@ defineProps<{
 }>()
 defineEmits<{ retry: []; browse: [name: string] }>()
 const trees = useWorktreesStore()
-const messages = useMessages()
+const messages = useGitCenterMessages()
 const t = computed(() => messages.value.gitBar)
 const c = computed(() => messages.value.gitCenter)
 function tracking(b: LocalBranch) {

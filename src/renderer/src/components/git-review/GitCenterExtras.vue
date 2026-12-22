@@ -1,11 +1,11 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import { useGitStashesStore } from '../../stores/git-stashes'
-import { useMessages } from '../../composables/use-i18n'
+import { useGitCenterMessages } from '../../composables/use-git-center-messages'
 import { stashLabel, stashFileRows } from '../../git-bar/stash-rows'
 import type { GitDiffTarget } from '../../../../shared/git/git-bar'
 defineEmits<{ open: [target: GitDiffTarget]; ignored: [] }>()
-const t = useMessages()
+const t = useGitCenterMessages()
 const store = useGitStashesStore()
 const stashes = computed(() => (store.read.kind === 'read' ? store.read.stashes : undefined))
 const chosen = computed(() => stashes.value?.find(store.isSelected))

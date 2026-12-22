@@ -3,10 +3,10 @@ import { computed, ref, watch } from 'vue'
 import { lineIds, selectableHunks } from '../../../../shared/git/partial-index'
 import type { GitDiffTarget } from '../../../../shared/git/git-bar'
 import { useGitActionsStore } from '../../stores/git-actions'
-import { useMessages } from '../../composables/use-i18n'
+import { useGitCenterMessages } from '../../composables/use-git-center-messages'
 const props = defineProps<{ target: GitDiffTarget; source: string }>()
 const emit = defineEmits<{ refresh: [] }>()
-const messages = useMessages()
+const messages = useGitCenterMessages()
 const c = computed(() => messages.value.gitCenter)
 const actions = useGitActionsStore()
 const hunks = computed(() => selectableHunks(props.source, props.target.path))

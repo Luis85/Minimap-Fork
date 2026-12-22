@@ -8,6 +8,8 @@ const step = v.object({
   name: v.string(),
   state: v.string(),
   output: v.string(),
+  at: v.optional(v.number()),
+  action: v.optional(v.picklist(['command', 'file', 'read', 'other'])),
   duration: v.optional(v.number())
 })
 const row = v.object({
@@ -22,6 +24,8 @@ const row = v.object({
 })
 const turn = v.object({
   ...row.entries,
+  endedAt: v.optional(v.number()),
+  costUSD: v.optional(v.number()),
   prefix: v.optional(v.string()),
   prompt: v.string(),
   output: v.string(),
@@ -57,13 +61,30 @@ export function summary(events: readonly NativeEvent[], running: boolean) {
   }
   return { status, tools: tools.size, revision: events.at(-1)?.sequence ?? 0 }
 }
-function toolStep(tool: Extract<NativeEvent, { kind: 'tool' }>['tool']): Step {
+function elapsed(start?: number, end?: number) {
+  return start !== undefined && end !== undefined && end >= start ? end - start : undefined
+}
+function toolStart(end: number | undefined, duration: number | undefined, running: boolean) {
+  if (running) return end
+  if (end !== undefined && duration !== undefined && end >= duration) return end - duration
+  return undefined
+}
+function toolStep(
+  tool: Extract<NativeEvent, { kind: 'tool' }>['tool'],
+  previous: Step | undefined,
+  time: number | undefined
+): Step {
+  const end = tool.observedAt ?? time
+  const duration = tool.durationMs ?? elapsed(previous?.at, tool.status === 'running' ? undefined : end)
+  const at = previous?.at ?? toolStart(end, duration, tool.status === 'running')
   return {
     kind: 'tool',
     name: maskText(tool.target ?? tool.action).slice(0, 512),
     state: tool.provenance === 'proposal' ? 'proposal' : tool.status,
     output: maskText(tool.output?.text ?? tool.diff?.text ?? ''),
-    duration: tool.durationMs
+    duration,
+    at,
+    action: tool.action
   }
 }
 function blockText(block: Extract<NativeEvent, { kind: 'block' }>['block']) {
@@ -71,26 +92,35 @@ function blockText(block: Extract<NativeEvent, { kind: 'block' }>['block']) {
   if (block.type === 'code') return block.code
   return block.alt
 }
-function collect(events: readonly NativeEvent[]) {
+function collect(events: readonly NativeEvent[], observed: Record<string, number>) {
   const steps = new Map<string, Step>()
   for (const e of events) {
-    if (e.kind === 'tool') steps.set('tool:' + e.tool.actionId, toolStep(e.tool))
+    const at = observed[e.sequence]
+    if (e.kind === 'tool') {
+      const key = 'tool:' + e.tool.actionId
+      steps.set(key, toolStep(e.tool, steps.get(key), at))
+    }
     if (e.kind === 'requested')
       steps.set('ask:' + e.request.requestId, {
         kind: 'permission',
+        at,
         name: maskText(e.request.subject),
         state: 'pending',
         output: ''
       })
     if (e.kind === 'resolved') {
       const item = steps.get('ask:' + e.requestId)
-      if (item) item.state = e.decision
+      if (item) {
+        item.state = e.decision
+        item.duration = elapsed(item.at, at)
+      }
     }
     if (e.kind === 'steered')
-      steps.set('steer:' + e.sequence, { kind: 'steer', name: '', state: '', output: maskText(e.text) })
+      steps.set('steer:' + e.sequence, { kind: 'steer', at, name: '', state: '', output: maskText(e.text) })
     if (e.kind === 'block' && e.block.author === 'agent')
       steps.set('block:' + e.block.blockId, {
         kind: 'block',
+        at,
         name: e.block.type,
         state: e.block.status,
         output: maskText(blockText(e.block))
@@ -98,10 +128,17 @@ function collect(events: readonly NativeEvent[]) {
   }
   return [...steps.values()]
 }
-export function nativeTurn(info: TurnRow, prompt: string, references: string[], events: readonly NativeEvent[]): Turn {
+export function nativeTurn(
+  info: TurnRow,
+  prompt: string,
+  references: string[],
+  events: readonly NativeEvent[],
+  observed: Record<string, number> = {}
+): Turn {
   const start = events.find((e) => e.kind === 'started')
   const usage = events.findLast((e) => e.kind === 'usage')
-  const steps = collect(events)
+  const end = events.findLast((e) => e.kind === 'completed' || e.kind === 'failed' || e.kind === 'interrupted')
+  const steps = collect(events, observed)
   const output =
     events.flatMap((e) => (e.kind === 'text-delta' ? [e.text] : [])).join('') ||
     steps
@@ -110,6 +147,8 @@ export function nativeTurn(info: TurnRow, prompt: string, references: string[], 
       .join('\n\n')
   return {
     ...info,
+    endedAt: end && observed[end.sequence],
+    costUSD: usage?.costUSD,
     prompt: maskText(prompt).slice(0, 100000),
     references: references.map(maskText),
     model: start?.config.model ?? '',

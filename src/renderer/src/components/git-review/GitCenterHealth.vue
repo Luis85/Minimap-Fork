@@ -3,7 +3,8 @@ import { computed } from 'vue'
 import type { WorkingState } from '../../../../shared/git/working-changes'
 import type { BranchesInfo } from '../../../../shared/git/branches'
 import type { GitDiffTarget } from '../../../../shared/git/git-bar'
-import { useMessages, currentLocale } from '../../composables/use-i18n'
+import { useGitCenterMessages } from '../../composables/use-git-center-messages'
+import { currentLocale } from '../../composables/use-i18n'
 import { usePluginStates } from '../../composables/use-plugin-states'
 import { useSidebarActions } from '../../composables/use-sidebar-actions'
 import { usePullRequestsStore } from '../../stores/pull-requests'
@@ -15,7 +16,7 @@ import { openRequests } from '../../pull-requests/page'
 import { worktreeName } from '../../../../shared/git/worktrees'
 const props = defineProps<{ working: WorkingState; branches: BranchesInfo | undefined }>()
 defineEmits<{ browse: [name: string]; open: [file: GitDiffTarget] }>()
-const messages = useMessages()
+const messages = useGitCenterMessages()
 const c = computed(() => messages.value.gitCenter)
 const prs = usePullRequestsStore()
 const trees = useWorktreesStore()

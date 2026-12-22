@@ -67,6 +67,7 @@ const historyOf = (item?: typeof storedNativeEvent) =>
     v.strictObject({
       commandId: identifier,
       submittedAt: v.optional(v.pipe(v.number(), v.safeInteger(), v.minValue(0))),
+      observed: v.optional(v.record(v.string(), v.pipe(v.number(), v.safeInteger(), v.minValue(0)))),
       promptPrefix: v.optional(nativeMessage.prompt),
       prompt: nativeMessage.prompt,
       references: v.optional(nativeMessage.references),

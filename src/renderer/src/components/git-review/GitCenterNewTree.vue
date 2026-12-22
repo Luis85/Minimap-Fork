@@ -2,13 +2,13 @@
 import { computed, onBeforeUnmount, ref } from 'vue'
 import { useDialogsStore } from '../../stores/dialogs'
 import { useWorktreesStore } from '../../stores/worktrees'
-import { useMessages } from '../../composables/use-i18n'
+import { useGitCenterMessages } from '../../composables/use-git-center-messages'
 import { usePluginStates } from '../../composables/use-plugin-states'
 import { reportError } from '../../errors/report-error'
 const props = defineProps<{ hash: string }>()
 const dialogs = useDialogsStore()
 const store = useWorktreesStore()
-const messages = useMessages()
+const messages = useGitCenterMessages()
 const { running } = usePluginStates()
 const enabled = computed(() => running.value.has('worktrees') && store.available)
 const busy = ref(false)

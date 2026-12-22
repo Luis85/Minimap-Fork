@@ -16,6 +16,8 @@
       "src/main/ipc/plugins/git-control-center/**",
       "src/renderer/src/plugins/git-control-center/**",
       "src/shared/i18n/de/git-center.ts",
+      "src/shared/i18n/*/git-center-link.ts",
+      "src/renderer/src/composables/use-git-center-messages.ts",
       "src/shared/i18n/en/git-center.ts",
       "src/renderer/src/components/git-review/GitCenterDiff.vue",
       "src/renderer/src/components/git-review/GitCenterActions.vue",

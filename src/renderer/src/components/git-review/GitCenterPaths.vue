@@ -1,9 +1,9 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
-import { useMessages } from '../../composables/use-i18n'
+import { useGitCenterMessages } from '../../composables/use-git-center-messages'
 const props = defineProps<{ text: string; ignored: boolean }>()
 defineEmits<{ open: [path: string] }>()
-const messages = useMessages()
+const messages = useGitCenterMessages()
 const c = computed(() => messages.value.gitCenter)
 const query = ref('')
 const page = ref(0)

@@ -9,7 +9,7 @@ import type { Disposable } from '../ports/disposable'
 import type { NativeFolders } from '../ports/native-folders'
 import { prepareContext, type ContextFiles } from './native-context'
 import { nativeReads } from './native-reads'
-import { acceptsPlan, providerPrompt, checkCommand, refusedStart, steerTurn, interruptRun } from './native-commands'
+import { acceptsPlan, recordPrompt, checkCommand, refusedStart, steerTurn, interruptRun } from './native-commands'
 import { createReview } from './native-review'
 import { nativeChanges } from './native-changes'
 import type { NativeIndex } from '../ports/native-index'
@@ -288,7 +288,7 @@ export function createNativeConversation(
     currentPermission?: () => boolean,
     handover?: () => void
   ): Promise<NativeReply<Conversation>> {
-    const { commandId, sessionId, options, references, prompt } = draft
+    const { sessionId, options, references } = draft
     const { history } = entry.conversation
     const context = await prepareContext(provider, entry.cwd, contextFiles, draft, inspection.valid)
     if ('reason' in context) {
@@ -308,15 +308,7 @@ export function createNativeConversation(
       return { reason: 'permission-required' }
     }
     expected = parse(runId, randomUUID())
-    const sent = providerPrompt(draft)
-    history.push({
-      commandId,
-      prompt,
-      references,
-      events: [],
-      submittedAt: Date.now(),
-      ...(draft.planAction && { promptPrefix: sent.slice(0, sent.length - prompt.length).trimEnd() })
-    })
+    const sent = recordPrompt(history, draft)
     const saved = save()
     if ('reason' in saved) {
       history.pop()

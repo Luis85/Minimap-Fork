@@ -54,7 +54,9 @@ export function readTurns(sessions: NativeEntry[], input: { session?: string; ke
   const rows = recent.map(rowOf)
   const index = input.key ? rows.findIndex((row) => row.key === input.key) : 0
   const selected = recent[index]?.entry
-  const detail = selected ? nativeTurn(rows[index]!, selected.prompt, describe(selected), selected.events) : null
+  const detail = selected
+    ? nativeTurn(rows[index]!, selected.prompt, describe(selected), selected.events, selected.observed)
+    : null
   if (detail && selected?.promptPrefix) detail.prefix = maskText(selected.promptPrefix)
   return { rows, detail, more: total > rows.length }
 }

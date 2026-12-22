@@ -3,7 +3,7 @@ import { computed, ref } from 'vue'
 import { useGitSyncStore } from '../../stores/git-sync'
 import { useGitBarStore } from '../../stores/git-bar'
 import { useGitActionsStore } from '../../stores/git-actions'
-import { useMessages } from '../../composables/use-i18n'
+import { useGitCenterMessages } from '../../composables/use-git-center-messages'
 import { useDialogsStore } from '../../stores/dialogs'
 import { formatFetchedStand, remoteChoice } from '../../git-bar/sync-rules'
 import type { ReferenceCatalog } from '../../git-bar/center-references'
@@ -11,7 +11,7 @@ import type { RemoteBranchInfo } from '../../../../shared/git/branches'
 
 const props = defineProps<{ catalog: ReferenceCatalog; active: string; origin: RemoteBranchInfo[] }>()
 defineEmits<{ browse: [ref: string] }>()
-const messages = useMessages()
+const messages = useGitCenterMessages()
 const c = computed(() => messages.value.gitCenter)
 const sync = useGitSyncStore()
 const bar = useGitBarStore()

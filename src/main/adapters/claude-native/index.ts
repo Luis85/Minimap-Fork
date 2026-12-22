@@ -140,6 +140,17 @@ async function run(
     },
     settled: answers.settled,
     denied: answers.denied,
+    consumption(inputTokens, outputTokens, costUSD) {
+      session.emit({
+        kind: 'usage',
+        runId,
+        sessionId,
+        inputTokens,
+        outputTokens,
+        ...(costUSD !== undefined && { costUSD }),
+        sequence: ++session.state.sequence
+      })
+    },
     result: answers.end
   })
   const args = printArgs(input, session.resume, false, interactions)

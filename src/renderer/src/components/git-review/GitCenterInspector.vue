@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import type { GitDiffTarget } from '../../../../shared/git/git-bar'
 import type { CommitRead } from '../../stores/git-history'
-import { useMessages } from '../../composables/use-i18n'
+import { useGitCenterMessages } from '../../composables/use-git-center-messages'
 import GitCenterDiff from './GitCenterDiff.vue'
 import GitCommitDetails from './GitCommitDetails.vue'
 import GitCenterOrigins from './GitCenterOrigins.vue'
@@ -12,7 +12,7 @@ defineProps<{
   unborn: boolean
 }>()
 defineEmits<{ open: [target: GitDiffTarget]; retry: [hash: string]; refresh: [] }>()
-const t = useMessages()
+const t = useGitCenterMessages()
 </script>
 <template>
   <div v-if="selection" class="details" :class="{ split: target }">

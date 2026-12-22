@@ -6,7 +6,7 @@ import { usePullRequestsStore } from '../../stores/pull-requests'
 import { useSessionsStore } from '../../stores/sessions'
 import { useWorktreesStore } from '../../stores/worktrees'
 import { useRightSidebarStore } from '../../stores/right-sidebar'
-import { useMessages } from '../../composables/use-i18n'
+import { useGitCenterMessages } from '../../composables/use-git-center-messages'
 import { usePluginStates } from '../../composables/use-plugin-states'
 import { useSidebarActions } from '../../composables/use-sidebar-actions'
 import { nameOf } from '../../pull-requests/list'
@@ -14,7 +14,7 @@ import { titleOf } from '../../sessions/status'
 import { providerName, providerOf } from '../../sessions/session-identity'
 import { provenance } from '../../git-bar/center-health'
 const props = defineProps<{ hash: string }>()
-const messages = useMessages()
+const messages = useGitCenterMessages()
 const c = computed(() => messages.value.gitCenter)
 const contexts = useWorkContextsStore()
 const events = useWorkContextEventsStore()

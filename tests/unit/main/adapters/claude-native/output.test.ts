@@ -47,7 +47,9 @@ function setup(profile: 'read-only' | 'approval' = 'read-only', shell = false) {
   const denied = vi.fn((_id: string) => false)
   const send = vi.fn()
   const stop = vi.fn()
+  const consumption = vi.fn()
   const output = readOutput(session_id, send, stop, {
+    consumption,
     profile,
     shell,
     initialized,
@@ -63,8 +65,15 @@ function setup(profile: 'read-only' | 'approval' = 'read-only', shell = false) {
   function write(...items: unknown[]) {
     for (const item of items) output.read(line(item))
   }
-  return { output, write, send, stop, initialized, control, result, calls, trace, denied }
+  return { output, write, send, stop, initialized, control, result, calls, trace, denied, consumption }
 }
+it('übernimmt nur Kosten und Tokenzahlen des bestätigten Ergebnisses', () => {
+  const { write, output, consumption } = setup()
+  write(init, { ...terminal, usage: { input_tokens: 30, output_tokens: 15 }, total_cost_usd: 0.012 })
+  expect(consumption).not.toHaveBeenCalled()
+  expect(output.end(exit)).toEqual({ kind: 'completed' })
+  expect(consumption).toHaveBeenCalledWith(30, 15, 0.012)
+})
 const bashInit = { ...editInit, tools: [...editInit.tools, 'Bash'] }
 it('erkennt die abgelaufene Anmeldung nur bei einem bestätigten CLI-Fehler', () => {
   const result = 'Failed to authenticate: OAuth session expired and could not be refreshed'

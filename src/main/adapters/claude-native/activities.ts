@@ -23,6 +23,7 @@ export interface OutputHooks {
   compacted?(): void
   settled?(actionId: string): void
   denied?(actionId: string): boolean
+  consumption?(inputTokens: number, outputTokens: number, costUSD: number | undefined): void
   result?(): void
 }
 const initialization = v.object({

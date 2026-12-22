@@ -1,20 +1,36 @@
 <script setup lang="ts">
 import { computed } from 'vue'
-import { useMessages } from '../../composables/use-i18n'
+import { timeSpan, clockTime, formatElapsed } from './run-time'
+import { currentLocale, useMessages } from '../../composables/use-i18n'
 import type { Turn } from '../../../../shared/harness/turns'
-defineProps<{ turn: Turn; visible: boolean }>()
+const props = defineProps<{ turn: Turn; visible: boolean }>()
 const messages = useMessages()
 const c = computed(() => messages.value.harnessDetails)
+const scale = computed(() => timeSpan(props.turn))
+function duration(value?: number) {
+  return value == null ? c.value.unknown : formatElapsed(value, currentLocale(), c.value)
+}
+function position(step: Turn['steps'][number]) {
+  const { start, span } = scale.value
+  if (step.at == null || start === null || !span) return undefined
+  return { left: (100 * (step.at - start)) / span + '%', width: (100 * (step.duration ?? 0)) / span + '%' }
+}
 function state(text: string) {
   return Object.entries(c.value).find(([key]) => key === text)?.[1] ?? text
 }
 </script>
 <template>
+  <p>{{ scale.span ? c.overlap : c.noScale }}</p>
   <ol>
     <li v-for="(step, i) in turn.steps" :key="i">
-      <div>
-        {{ c[step.kind] }} <span v-if="step.state"> · {{ state(step.state) }}</span>
-        <span v-if="step.duration != null">{{ step.duration }} {{ c.ms }}</span>
+      <div class="action">
+        <time>{{ clockTime(step.at, currentLocale()) || c.undated }}</time>
+        <strong>{{ c[step.action ?? step.kind] }}</strong>
+        <span>{{ state(step.state) }}</span>
+        <span class="track" aria-hidden="true"
+          ><i v-if="position(step)" :style="position(step)" :class="[step.state, step.action ?? step.kind]"
+        /></span>
+        <span>{{ duration(step.duration) }}</span>
       </div>
       <template v-if="visible"
         ><strong>{{ step.name }}</strong>
@@ -26,18 +42,65 @@ function state(text: string) {
 </template>
 <style scoped>
 ol {
-  padding-left: 22px;
-  border-left: 1px solid var(--line);
-  margin-left: 8px;
+  padding: 0;
+  list-style: none;
+  font-variant-numeric: tabular-nums;
 }
 li {
-  padding: 6px;
-  list-style: circle;
+  padding: 12px 0;
+  border-top: 1px solid var(--line);
 }
-li::marker {
-  color: var(--accent);
+.action {
+  display: grid;
+  align-items: center;
+  gap: 12px;
+  grid-template-columns: minmax(7ch, auto) 1fr 1fr minmax(80px, 2fr) minmax(7ch, auto);
 }
-span {
+time,
+span,
+p {
   color: var(--muted);
+}
+.track {
+  position: relative;
+  background: var(--line);
+  height: 5px;
+  border-radius: 4px;
+  overflow: hidden;
+}
+i {
+  position: absolute;
+  height: 100%;
+  min-width: 3px;
+  background: var(--accent);
+  border-radius: 4px;
+}
+i.read {
+  background: var(--stage-teal);
+}
+i.permission,
+i.file {
+  background: var(--stage-violet);
+}
+i.failed {
+  background: var(--danger);
+}
+@container (max-width:980px) {
+  .action {
+    grid-template-columns: auto 1fr 1fr auto;
+    gap: 6px;
+  }
+  .track {
+    grid-row: 2;
+    grid-column: 1/-1;
+  }
+}
+@container (max-width:460px) {
+  .action {
+    grid-template-columns: 1fr 1fr;
+  }
+  .track {
+    grid-row: 3;
+  }
 }
 </style>

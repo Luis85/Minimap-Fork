@@ -2,11 +2,11 @@
 import { computed, ref, watch } from 'vue'
 import * as v from 'valibot'
 import { historyScope, repositoryScope, type HistoryScope } from '../../../../shared/git/explore'
-import { useMessages } from '../../composables/use-i18n'
+import { useGitCenterMessages } from '../../composables/use-git-center-messages'
 import type { ReferenceCatalog } from '../../git-bar/center-references'
 const props = defineProps<{ scope: HistoryScope; catalog: ReferenceCatalog }>()
 const emit = defineEmits<{ apply: [value: HistoryScope]; compare: [] }>()
-const messages = useMessages()
+const messages = useGitCenterMessages()
 const c = computed(() => messages.value.gitCenter)
 const draft = ref({ ...props.scope })
 const jump = ref('')

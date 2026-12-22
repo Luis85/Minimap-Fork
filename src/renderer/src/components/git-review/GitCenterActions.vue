@@ -4,7 +4,7 @@ import { useGitWorkingStore } from '../../stores/git-working'
 import { useGitBarStore } from '../../stores/git-bar'
 import { useGitSyncStore } from '../../stores/git-sync'
 import { useGitActionsStore } from '../../stores/git-actions'
-import { useMessages } from '../../composables/use-i18n'
+import { useGitCenterMessages } from '../../composables/use-git-center-messages'
 import type { GitDiffTarget } from '../../../../shared/git/git-bar'
 import type { CenterTool } from '../../git-bar/center-tools'
 import { shortHash } from '../../git-bar/commit-labels'
@@ -16,7 +16,7 @@ const props = defineProps<{
   pinned: string
 }>()
 defineEmits<{ pin: [hash: string]; compare: []; tool: [value: CenterTool]; history: [path: string, hash: string] }>()
-const messages = useMessages()
+const messages = useGitCenterMessages()
 const working = useGitWorkingStore()
 const bar = useGitBarStore()
 const sync = useGitSyncStore()

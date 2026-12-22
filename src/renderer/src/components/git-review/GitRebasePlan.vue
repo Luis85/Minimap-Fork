@@ -3,14 +3,14 @@ import { computed, ref, onMounted } from 'vue'
 import { api } from '../../app/api'
 import { useGitWorkingStore } from '../../stores/git-working'
 import { useGitActionsStore } from '../../stores/git-actions'
-import { useMessages } from '../../composables/use-i18n'
+import { useGitCenterMessages } from '../../composables/use-git-center-messages'
 import { maxPlan, steps, validOrder, type RebaseRow } from '../../../../shared/git/rebase-plan'
 import type { LineCommit } from '../../../../shared/git/history'
 import { shortHash } from '../../git-bar/commit-labels'
 import { latest } from '../../util/latest'
 const props = defineProps<{ hash: string }>()
 const emit = defineEmits<{ done: [] }>()
-const messages = useMessages()
+const messages = useGitCenterMessages()
 const c = computed(() => messages.value.gitCenter)
 const working = useGitWorkingStore()
 const actions = useGitActionsStore()

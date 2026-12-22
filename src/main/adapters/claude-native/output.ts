@@ -11,8 +11,11 @@ import { contextUsage } from './context-usage'
 const lineLimit = 512 * 1024
 const replyLimit = 256 * 1024
 const header = v.object({ type: v.string(), subtype: v.optional(v.string()), session_id: v.optional(v.string()) })
+const tokens = v.pipe(v.number(), v.safeInteger(), v.minValue(0))
 const final = v.object({
   is_error: v.boolean(),
+  usage: v.optional(v.fallback(v.optional(v.object({ input_tokens: tokens, output_tokens: tokens })), undefined)),
+  total_cost_usd: v.optional(v.fallback(v.optional(v.pipe(v.number(), v.finite(), v.minValue(0))), undefined)),
   error: v.optional(v.unknown()),
   subtype: v.string(),
   result: v.optional(v.string()),
@@ -153,6 +156,8 @@ export function readOutput(id: SessionId, send: (text: string) => void, stop: ()
     return confirmed(finalResult, result.exitCode)
   }
   function confirmed(response: v.InferOutput<typeof final>, exitCode: number): Outcome {
+    if (response.usage)
+      extra?.consumption?.(response.usage.input_tokens, response.usage.output_tokens, response.total_cost_usd)
     if (denied(response.permission_denials)) return { kind: 'failed', reason: 'permission-required', reusable: !!extra }
     if (response.is_error) {
       return { kind: 'failed', reason: failure(response), reusable: true }

@@ -5,6 +5,40 @@ import { mountWithApp } from '@tests/unit/mount'
 import { harnessDetails } from '@src/shared/contract/harness-details'
 import { terminalTurns } from '@src/shared/harness/turns'
 import HarnessPage from '@src/renderer/src/components/harness-details/HarnessPage.vue'
+it('zeigt parallele Werkzeuge auf derselben Achse, Kosten und Dauer auch ohne freigegebene Inhalte', async () => {
+  const api = createFakeApi()
+  const [row] = terminalTurns('s', 'demo', [{ kind: 'message', role: 'user', text: 'Frage' }])
+  const detail = {
+    ...row!,
+    at: 1000,
+    endedAt: 3000,
+    status: 'completed' as const,
+    costUSD: 0.25,
+    tools: 2,
+    steps: [1200, 1400].map((at) => ({
+      kind: 'tool' as const,
+      action: 'command' as const,
+      name: 'privat',
+      state: 'completed',
+      output: 'A',
+      at,
+      duration: 600
+    }))
+  }
+  api.answer(harnessDetails.turns, () => ({ rows: [detail], detail, more: false }))
+  const { wrapper } = mountWithApp(HarnessPage, { api, language: 'en' })
+  await flushPromises()
+  expect(wrapper.text()).toContain('Provider reported')
+  expect(wrapper.text()).toContain('600 ms')
+  expect(wrapper.text()).not.toContain('privat')
+  expect(wrapper.findAll('.track i').map((bar) => bar.attributes('style'))).toEqual([
+    'left: 10%; width: 30%;',
+    'left: 20%; width: 30%;'
+  ])
+  await wrapper.get('.heading button').trigger('click')
+  expect(wrapper.text()).toContain('privat')
+  wrapper.unmount()
+})
 it('verwirft eine verspätete Auswahl nach dem Zurückwechseln', async () => {
   const api = createFakeApi()
   const rows = terminalTurns('s', 'demo', [

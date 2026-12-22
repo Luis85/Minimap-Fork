@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
 import { api } from '../../app/api'
-import { useMessages } from '../../composables/use-i18n'
+import { useGitCenterMessages } from '../../composables/use-git-center-messages'
 import { useDiffRead } from '../../composables/use-diff-read'
 import { reportError } from '../../errors/report-error'
 import { commitFileRows } from '../../git-bar/file-rows'
@@ -11,7 +11,7 @@ import DiffBody from '../ui/DiffBody.vue'
 import GitDetailsFiles from './GitDetailsFiles.vue'
 import GitCenterPreview from './GitCenterPreview.vue'
 const props = defineProps<{ range: { base: string; tip: string } }>()
-const t = useMessages()
+const t = useGitCenterMessages()
 const target = ref<GitDiffTarget>()
 const loading = ref(false)
 const fixed = ref<{ base: string; tip: string }>()

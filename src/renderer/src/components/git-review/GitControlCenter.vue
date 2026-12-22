@@ -2,7 +2,7 @@
 import { computed, ref, useTemplateRef } from 'vue'
 import type { GitDiffTarget } from '../../../../shared/git/git-bar'
 import { useGitCenter } from '../../composables/use-git-center'
-import { useMessages } from '../../composables/use-i18n'
+import { useGitCenterMessages } from '../../composables/use-git-center-messages'
 import { repositoryScope, type HistoryScope } from '../../../../shared/git/explore'
 import type { CenterTool } from '../../git-bar/center-tools'
 import { referenceLabel } from '../../git-bar/center-references'
@@ -19,7 +19,7 @@ import GitCenterChanges from './GitCenterChanges.vue'
 import GitCenterRefs from './GitCenterRefs.vue'
 import GitCenterGraph from './GitCenterGraph.vue'
 defineEmits<{ back: [] }>()
-const messages = useMessages()
+const messages = useGitCenterMessages()
 const t = computed(() => messages.value.gitBar)
 const c = computed(() => messages.value.gitCenter)
 const bar = useGitBarStore()

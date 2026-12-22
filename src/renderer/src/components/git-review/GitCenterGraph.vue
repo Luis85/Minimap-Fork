@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, useTemplateRef } from 'vue'
-import { useMessages } from '../../composables/use-i18n'
+import { useGitCenterMessages } from '../../composables/use-git-center-messages'
 import { useRowCenters } from '../../composables/use-row-centers'
 import { shortHash } from '../../git-bar/commit-labels'
 import AppIcon from '../ui/AppIcon.vue'
@@ -18,7 +18,7 @@ function focusRow(index: number) {
   list.value?.querySelector<HTMLButtonElement>(`[data-row="${index}"]`)?.focus()
 }
 defineExpose({ focusRow })
-const messages = useMessages()
+const messages = useGitCenterMessages()
 const t = computed(() => messages.value.gitBar)
 const c = computed(() => messages.value.gitCenter)
 </script>

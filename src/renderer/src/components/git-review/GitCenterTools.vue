@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
-import { useMessages } from '../../composables/use-i18n'
+import { useGitCenterMessages } from '../../composables/use-git-center-messages'
 import { shortHash } from '../../git-bar/commit-labels'
 import GitCenterPreview from './GitCenterPreview.vue'
 import GitCenterCompare from './GitCenterCompare.vue'
@@ -13,7 +13,7 @@ import type { CenterTool } from '../../git-bar/center-tools'
 
 const props = defineProps<{ tool: CenterTool; refs: string[] }>()
 defineEmits<{ close: []; history: [path: string, hash: string]; done: [] }>()
-const messages = useMessages()
+const messages = useGitCenterMessages()
 const c = computed(() => messages.value.gitCenter)
 const file = ref('path' in props.tool ? props.tool.path : '')
 const blame = ref(false)

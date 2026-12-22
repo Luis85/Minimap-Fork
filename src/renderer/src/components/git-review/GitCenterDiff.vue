@@ -3,14 +3,14 @@ import { watch, computed } from 'vue'
 import type { GitDiffTarget } from '../../../../shared/git/git-bar'
 import { api } from '../../app/api'
 import { useDiffRead } from '../../composables/use-diff-read'
-import { useMessages } from '../../composables/use-i18n'
+import { useGitCenterMessages } from '../../composables/use-git-center-messages'
 import { reportError } from '../../errors/report-error'
 import { shortHash } from '../../git-bar/commit-labels'
 import DiffBody from '../ui/DiffBody.vue'
 import GitCenterPartial from './GitCenterPartial.vue'
 defineEmits<{ refresh: [] }>()
 const props = defineProps<{ target: GitDiffTarget; base: string | undefined; unborn: boolean }>()
-const t = useMessages()
+const t = useGitCenterMessages()
 const { load, view, truncated, reason, answer } = useDiffRead(
   () => api.gitBar.diff(props.target),
   (error) => reportError('Diff im Kontrollzentrum lesen', error)

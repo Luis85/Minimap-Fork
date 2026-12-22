@@ -5,13 +5,13 @@ import { toLf, stripBom } from '../../../../shared/text-shape'
 import { api } from '../../app/api'
 import { useGitActionsStore } from '../../stores/git-actions'
 import { useGitWorkingStore } from '../../stores/git-working'
-import { useMessages } from '../../composables/use-i18n'
+import { useGitCenterMessages } from '../../composables/use-git-center-messages'
 import { useDialogsStore } from '../../stores/dialogs'
 import { useEnvironmentStore } from '../../stores/environment'
 import { useGitCenterPosition } from '../../stores/git-center-position'
 import GitCenterPreview from './GitCenterPreview.vue'
 const props = defineProps<{ path: string }>()
-const messages = useMessages()
+const messages = useGitCenterMessages()
 const c = computed(() => messages.value.gitCenter)
 const actions = useGitActionsStore()
 const working = useGitWorkingStore()

@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed } from 'vue'
-import { useMessages } from '../../composables/use-i18n'
+import { useGitCenterMessages } from '../../composables/use-git-center-messages'
 import type { GitDiffTarget } from '../../../../shared/git/git-bar'
 import AppIcon from '../ui/AppIcon.vue'
 import GitStageButton from './GitStageButton.vue'
@@ -20,7 +20,7 @@ const groups = computed(() => {
   return all.filter(([, rows]) => rows.length)
 })
 
-const messages = useMessages()
+const messages = useGitCenterMessages()
 const t = computed(() => messages.value.gitBar)
 const c = computed(() => messages.value.gitCenter)
 </script>

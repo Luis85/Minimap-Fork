@@ -100,7 +100,13 @@ export const nativeEvent = v.variant('kind', [
   }),
   reasoning,
   // Verbrauch eines Laufs in Tokens, ohne Preis (G21): bei lokalen Modellen gibt es keinen.
-  v.strictObject({ ...runEvent, kind: v.literal('usage'), inputTokens: sequence, outputTokens: sequence }),
+  v.strictObject({
+    ...runEvent,
+    kind: v.literal('usage'),
+    inputTokens: sequence,
+    outputTokens: sequence,
+    costUSD: v.optional(v.pipe(v.number(), v.finite(), v.minValue(0)))
+  }),
   v.strictObject({ ...runEvent, kind: v.literal('tool'), tool }),
   v.strictObject({ ...runEvent, kind: v.literal('block'), block: nativeBlock }),
   v.strictObject({ ...runEvent, kind: v.literal('unknown-message'), interactive: v.boolean() }),
