@@ -157,6 +157,21 @@ function activeState(claim: InboxClaimRow, old?: DeliveryRecord): State | undefi
     return old?.status === 'running' ? { status: 'running' } : { status: 'uncertain', reason: 'interrupted' }
   if (claim.state === 'claimed') return { status: 'blocked', reason: 'claimed' }
 }
+
+/** Der Auftrag, der denselben Empfänger belegt. Eigene laufende Turns ordnet der Desktop schon selbst nacheinander. */
+export function blockerOf(
+  claim: InboxClaimRow,
+  occupied: readonly InboxClaimRow[],
+  deliveries: ReadonlyMap<string, Pick<DeliveryRecord, 'status'>>
+) {
+  return occupied.find(
+    (row) =>
+      row.recipient === claim.recipient &&
+      row.deliveryId !== claim.deliveryId &&
+      deliveries.get(row.deliveryId)?.status !== 'running'
+  )
+}
+
 function recipientBusy({ profile, blocker }: Candidate): State | undefined {
   // Ein Postfach arbeitet seine Aufträge selbst nacheinander ab. Erst ein unklarer Ausgang hält es auf.
   if (!blocker || (profile.provider === 'mailbox' && blocker.state !== 'uncertain')) return

@@ -9,7 +9,7 @@ import type { InboxCoordinator } from './coordinator'
 import type { DeliveryJournal, DeliveryRecord } from './delivery-journal'
 import type { EnvironmentFiles } from '../ports/environment-files'
 import { scanProfiles } from './scan'
-import { candidates, project, type Candidate, type DispatchSource } from './dispatch-plan'
+import { blockerOf, candidates, project, type Candidate, type DispatchSource } from './dispatch-plan'
 import { answerTargets, type InboxAnswer, type DeliveryRuntime } from './delivery-turn'
 import type { DeliveryStatus } from '../../shared/agent-inbox/delivery'
 
@@ -91,18 +91,11 @@ export function createInboxDispatch(
     const { rows, id, trust, verifiedCheckout } = result.value
     const occupied = await claims.occupied(context)
     if ('reason' in occupied) return false
-    // Eigene laufende Turns ordnet der Desktop schon selbst nacheinander.
-    const blockers = occupied.value.filter((row) => journal.deliveries.get(row.deliveryId)?.status !== 'running')
     const changes: DeliveryRecord[] = []
     for (const item of rows) {
       const old = journal.deliveries.get(item.claim.deliveryId)
       const next = project(
-        {
-          ...item,
-          blocker: blockers.find(
-            (row) => row.recipient === item.claim.recipient && row.deliveryId !== item.claim.deliveryId
-          )
-        },
+        { ...item, blocker: blockerOf(item.claim, occupied.value, journal.deliveries) },
         {
           inboxId: id,
           trust,
