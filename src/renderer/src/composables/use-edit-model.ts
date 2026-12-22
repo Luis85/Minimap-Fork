@@ -105,6 +105,22 @@ export function createEditModel(options: EditModelOptions) {
     notice.value = preview.kind === 'unavailable' && preview.reason === 'missing' ? 'missing' : 'unreadable'
   }
 
+  /**
+   * Eine neue Datei, die noch fehlt (native-agent-sessions/57): leer und bearbeitbar, erwartet beim Speichern weiter
+   * keine Datei (`hash` `null`), überschreibt also keine, die inzwischen entstand. `false`: Der Editor kennt schon
+   * einen Stand der Datei oder hält Änderungen an einer gelöschten; dann gilt `accept`.
+   */
+  function startNew(): boolean {
+    const current = base.value
+    if (current) return current.hash === null && current.text !== undefined
+    if (dirty.value) return false
+    base.value = { text: '', hash: null }
+    draft.value = ''
+    notice.value = undefined
+    failure.value = ''
+    return true
+  }
+
   /** „Neu laden“: Der Stand der Datei gilt, eigene Änderungen gehen. */
   function reload(): void {
     if (!latest.value) return
@@ -208,6 +224,7 @@ export function createEditModel(options: EditModelOptions) {
     latest,
     base,
     accept,
+    startNew,
     reload,
     keep,
     save,

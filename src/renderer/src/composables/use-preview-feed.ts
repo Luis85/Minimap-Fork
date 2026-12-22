@@ -23,7 +23,13 @@ export interface PreviewFeedServices {
   followSave: (save: () => void) => () => void
   /** Ein neuer Stand nimmt den Hinweis zum Öffnen im Standardprogramm weg. */
   clearFailure: () => void
+  /** Neue Dateien aus „Hinzufügen“ (`useEditingStore`): fehlt die Datei, beginnt ein leerer Editor. */
+  newFiles?: Pick<ReturnType<typeof useEditingStore>, 'isNewFile' | 'forgetNewFile'>
 }
+
+/** Was eine neue, noch fehlende Datei zeigt: leeren Text, bis sie gespeichert ist. */
+const blank: FilePreview = { kind: 'text', text: '', truncated: false, hash: '' }
+const isMissing = (update: FilePreview) => update.kind === 'unavailable' && update.reason === 'missing'
 
 interface PreviewFeedInputs {
   path: string
@@ -89,6 +95,10 @@ export function usePreviewFeed(inputs: PreviewFeedInputs, services: PreviewFeedS
   )
 
   function received(update: FilePreview): void {
+    if (services.newFiles?.isNewFile(inputs.path) && isMissing(update) && model.startNew()) {
+      preview.value = blank
+      return
+    }
     if (inputs.isMarkdown) firstVersion.value ??= comparisonBaseOf(inputs.path, update)
     const restoreCaret = keepCaret(inputs.area, inputs.focused)
     model.accept(update)
@@ -115,6 +125,7 @@ export function usePreviewFeed(inputs: PreviewFeedInputs, services: PreviewFeedS
   }
 
   function stop(): void {
+    services.newFiles?.forgetNewFile(inputs.path)
     cleanups.splice(0).forEach((cleanup) => cleanup())
     session.dispose()
     edits.unregister(inputs.pane, guard)

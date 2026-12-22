@@ -6,7 +6,7 @@ import type { PaneId } from '@src/shared/pane'
 const pane = 'main' as PaneId
 const text = (value: string, hash = value): FilePreview => ({ kind: 'text', text: value, truncated: false, hash })
 
-function setup(options: { markdown?: boolean; canSave?: boolean } = {}) {
+function setup(options: { markdown?: boolean; canSave?: boolean; fresh?: Set<string> } = {}) {
   let listener: ((update: { slot: string; path: string; preview: FilePreview }) => void) | undefined
   let save: (() => void) | undefined
   const services = {
@@ -29,7 +29,13 @@ function setup(options: { markdown?: boolean; canSave?: boolean } = {}) {
       save = next
       return () => (save = undefined)
     }),
-    clearFailure: vi.fn()
+    clearFailure: vi.fn(),
+    ...(options.fresh && {
+      newFiles: {
+        isNewFile: (path: string) => options.fresh!.has(path),
+        forgetNewFile: vi.fn((path: string) => options.fresh!.delete(path))
+      }
+    })
   }
   const feed = usePreviewFeed(
     {
@@ -107,5 +113,51 @@ describe('usePreviewFeed (die Datei einer Vorschau und ihr Stand)', () => {
     const { feed, services } = setup()
     feed.reload()
     expect(services.preview.show).toHaveBeenCalledWith({ slot: pane, path: 'Plan.md' })
+  })
+
+  describe('neue Datei aus „Hinzufügen“ (native-agent-sessions/57)', () => {
+    const missing: FilePreview = { kind: 'unavailable', reason: 'missing' }
+
+    it('zeigt einen leeren Editor und schreibt erst beim Speichern, ohne eine Datei zu erwarten', async () => {
+      const { feed, services, send, save } = setup({ fresh: new Set(['Plan.md']) })
+      feed.start()
+      send({ slot: pane, path: 'Plan.md', preview: missing })
+      expect(feed.preview.value).toMatchObject({ kind: 'text', text: '' })
+      expect(feed.session.model.editing.value).toBe(true)
+      expect(feed.session.model.dirty.value).toBe(false)
+      // Ein weiterer Stand „fehlt“ beim Tippen ist kein Hinweis.
+      feed.session.input('# Neu')
+      send({ slot: pane, path: 'Plan.md', preview: missing })
+      expect(feed.session.model.notice.value).toBeUndefined()
+      expect(services.edits.savePreview).not.toHaveBeenCalled()
+      save()
+      await vi.waitFor(() =>
+        expect(services.edits.savePreview).toHaveBeenCalledWith({
+          path: 'Plan.md',
+          text: '# Neu',
+          expectedHash: null,
+          overwrite: false
+        })
+      )
+      feed.stop()
+      expect(services.newFiles?.forgetNewFile).toHaveBeenCalledWith('Plan.md')
+    })
+
+    it('entsteht die Datei vorher, lädt der Editor sie wie jede Datei', () => {
+      const { feed, send } = setup({ fresh: new Set(['Plan.md']) })
+      feed.start()
+      send({ slot: pane, path: 'Plan.md', preview: missing })
+      send({ slot: pane, path: 'Plan.md', preview: text('# Von außen') })
+      expect(feed.session.model.draft.value).toBe('# Von außen')
+      expect(feed.session.model.base.value).toEqual({ text: '# Von außen', hash: '# Von außen' })
+    })
+
+    it('ohne „Hinzufügen“ bleibt eine fehlende Datei fehlend', () => {
+      const { feed, send } = setup()
+      feed.start()
+      send({ slot: pane, path: 'Plan.md', preview: missing })
+      expect(feed.preview.value).toEqual(missing)
+      expect(feed.session.model.editing.value).toBe(false)
+    })
   })
 })

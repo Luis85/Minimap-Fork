@@ -76,6 +76,7 @@ const feed = usePreviewFeed(
   },
   {
     edits: useEditingStore(),
+    newFiles: useEditingStore(),
     slots: previewSlots,
     preview: api.preview,
     followSave: (save) => followCommands({ save }),
