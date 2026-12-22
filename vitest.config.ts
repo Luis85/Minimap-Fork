@@ -152,6 +152,9 @@ export default defineConfig({
             // Die Proben verwenden getrennte Dateinamen und ändern die Konfiguration nicht.
             isolate: false,
             maxWorkers: 1,
+            // Typbasiertes ESLint über alle TypeScript-Projekte braucht mehr als die Vorgabe von Node; unter macOS brach
+            // der gemeinsame Prozess sonst am Heap ab (wie `lint:eslint`).
+            execArgv: ['--max-old-space-size=6144'],
             // Vitest verlangt je Gruppe dieselbe Workerzahl. Gruppe 1 ist für node-io reserviert.
             sequence: { groupOrder: 2 },
             include: ['tests/lint/**/*.test.ts'],
