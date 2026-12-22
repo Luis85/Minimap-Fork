@@ -51,6 +51,7 @@ import {
   settle,
   type TabFrame
 } from './tab-view'
+import { movePaneToTab } from './tab-move'
 import { viewKey, type Overlay, type View } from './view-history'
 import { activePaneOf, layoutOf, next, pageView, viaOf, viewOfVia, type ViewEvent } from './view-reducer'
 import type { SessionId } from '../../../shared/brands'
@@ -95,6 +96,11 @@ export type Step =
   | { type: 'front-tab'; tab: number }
   /** Schließt einen Tab; was dabei sein Feld verlässt, fragt vorher (`view-transitions.ts`). */
   | { type: 'close-tab'; tab: number }
+  /**
+   * Das Feld zieht in den Workspace-Tab `tab` um, ohne `tab` in einen neuen (app-rahmen/100, `tab-move.ts`): Es geht
+   * wie beim Schließen, kommt dort rechts neben das aktive Feld, und das Ziel kommt nach vorn. Nichts fragt.
+   */
+  | { type: 'move-to-tab'; pane: PaneId; tab?: number }
   /**
    * Zurück und Vor (app-rahmen/44, 96): Die Ansicht aus dem Verlauf des vorderen Tabs kommt in diesen Tab; was in
    * einem anderen Tab steht, bleibt dort, sein Feld leer. Was schon in einem Feld steht, bleibt dort (`adoptIds`).
@@ -388,6 +394,13 @@ function replaceIn(frame: Frame, step: Extract<Step, { type: 'replace' }>): Fram
   return elsewhere ? frame : applied(frame, step)
 }
 
+/** Ein Feld in einen anderen Tab: Das Ziel kommt nach vorn, das Vergrößern endet. */
+function moveToTab(frame: Frame, step: Extract<Step, { type: 'move-to-tab' }>): Frame {
+  let count = frame.paneCount
+  const tabs = movePaneToTab(frame.tabs, step.pane, step.tab, () => paneIdOf(++count))
+  return tabs === frame.tabs ? frame : { tabs, paneCount: count, maximized: undefined }
+}
+
 /** Was ein Schritt tut, bevor `settleTabs` die Regeln der Tabs hält: je Art ein Weg. */
 const ROUTES: { [K in Step['type']]: Route<K> } = {
   show: openContent,
@@ -418,6 +431,7 @@ const ROUTES: { [K in Step['type']]: Route<K> } = {
     tabs: closeTab(frame.tabs, step.tab),
     maximized: frontTab(frame.tabs)?.id === step.tab ? undefined : frame.maximized
   }),
+  'move-to-tab': moveToTab,
   restore: (frame, step) => restore(frame, step.view),
   reshape: (frame, step) => inFront(frame, (tab) => reshape(tab, step.change)),
   closeBoard: inFrontTab,
