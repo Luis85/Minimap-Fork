@@ -14,13 +14,13 @@ branch: "feature/outside-file-sync"
 base: "main"
 worktree: ".claude/worktrees/outside-file-sync"
 created_at: "2026-12-22T03:13:43.666Z"
-updated_at: "2026-12-22T03:15:38.326Z"
+updated_at: "2026-12-22T03:21:55.244Z"
 github:
   number: 304
   url: "https://github.com/MichaelKayos/Minimap/pull/304"
   node_id: "PR_kwDOWAAyNc8AAAABY5-uSQ"
   state: "open"
-  draft: true
+  draft: false
   author: "Luis85"
   assignees: []
   labels:
@@ -28,34 +28,34 @@ github:
     - "owner:Luis85"
     - "stage:in-review"
   milestone: null
-  head_sha: "f4390440381f31c28c89bbdd96a85a2009364684"
+  head_sha: "cc57c689b18c10f9f86f821c7caa0aee19c4edf3"
   head_repository: "MichaelKayos/Minimap"
   cross_repository: false
   maintainer_can_modify: false
-  mergeable: "conflicting"
-  merge_state: "dirty"
+  mergeable: "mergeable"
+  merge_state: "unstable"
   auto_merge: false
   review_decision: null
   review_requests: []
   reviews: []
   checks:
-    passing: 0
+    passing: 2
     failing: 0
-    pending: 0
-    skipped: 0
+    pending: 1
+    skipped: 24
     failing_names: []
-  additions: 4607
-  deletions: 25
+  additions: 4712
+  deletions: 22
   changed_files: 100
-  commits: 66
+  commits: 68
   comments: 0
   closing_issues: []
   created_at: "2026-12-22T03:14:21Z"
-  updated_at: "2026-12-22T03:14:22Z"
+  updated_at: "2026-12-22T03:19:38Z"
   closed_at: null
   merged_at: null
   merged_by: null
-  synced_at: "2026-12-22T03:15:38.326Z"
+  synced_at: "2026-12-22T03:21:55.244Z"
 ---
 
 # Import & Sync 1.0 – Externe Dateien und Ordner ins Projekt kopieren
@@ -97,7 +97,7 @@ Explorer oder Import & Sync
 ## Prüfung
 
 - Vor Integration von main bestanden unter Windows 15.708 Tests, 44 plattformbedingte Auslassungen und alle 163 Electron-Fälle mit Testdaten. Die fünf Fälle für Import, Löschen und Navigation bestanden auch im abschließenden Build.
-- Die Prüfung des integrierten Stands folgt.
+- Auf Basis von `3b7d25b25` bestanden 120 gezielte Tests, die Electron-Journeys für Import und Navigation sowie `npm run quality:change -- --base origin/main`. Die CI prüft die vollständige Linux-Suite am PR.
 
 ## Von Hand prüfen
 

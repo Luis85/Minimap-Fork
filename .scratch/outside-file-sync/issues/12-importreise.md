@@ -62,3 +62,12 @@ Nach der Testbereinigung und dem zusätzlichen Test für Einfügen und Drop best
 21.12.2026 · Geprüft auf Windows x64 bis ea52b59e5. `npm run check` und `npm run quality:change -- --base 30fb9f4c4` bestanden. Im Review bitte prüfen: Systemdialoge, Dateilisten aus dem Dateimanager, Wechseldatenträger und Rechte auf macOS und Linux gegenprüfen.
 
 Abschlussprüfung mit 1.633 Testdateien, 15.708 bestandenen Tests und 44 plattformbedingten Auslassungen. Fallow meldete keine neuen Befunde. Nach der letzten Aufteilung der Startfunktion bestanden im frischen Electron-Build erneut alle fünf Fälle zu Löschen, Import und Leiste. Die englische Übersicht und der leere Verlauf waren mit der Tastatur erreichbar. Die Tests zu Drop und Zwischenablage verwenden nachgebildete Dateilisten.
+
+22.12.2026 · PR #304 integriert main bis 3b7d25b25. 120 gezielte Tests bestanden, ebenso die beiden Electron-Journeys zum Import und zur Navigation. Beim ersten Zusammenführen war das Modul in der falschen Zone freigegeben. Der Zusammenbau kennt nun die öffentliche Schnittstelle. Der Dialogport verlangt nur die beiden verwendeten Methoden. Zwei Testdaten für Erweiterungen enthalten nun den zusätzlichen Navigationsknopf. Die erneute Prüfung mit `npm run quality:change -- --base origin/main` bestand.
+
+```text
+fallow architecture --boundaries --config .fallowrc.main.jsonc
+4 boundary violations (assembly → outside-file-sync)
+outside-import.test.ts(96,115): error TS2345: missing chooseSaveFile, writeChosenFile, chooseFile
+plugin-areas.node.test.ts(46,7), user-areas.node.test.ts(87,7): error TS2345: Property 'onImports' is missing
+```
