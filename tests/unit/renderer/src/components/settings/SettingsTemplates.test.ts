@@ -115,6 +115,38 @@ describe('Reiterleiste in Workflow › Vorlagen (cli-aufrufe/38)', () => {
   })
 })
 
+describe('Geltung im Kopf der Seite je Reiter (cli-aufrufe/25, Q39)', () => {
+  it('„Vorlagen“ und „Variablen“ gelten für den Ordner, „Prompt-Texte“ für „Dieser Rechner“', async () => {
+    panels.prompts = defineComponent({ render: () => h('p', { class: 'prompt-texts-probe' }, 'Probe') })
+    const { pinia } = seedWorkflow({ lists })
+    const { wrapper } = mountWithApp(SettingsPage, { pinia, attach: true })
+    mounted = wrapper
+    useEnvironmentStore().environment = { name: 'demo', path: absolutePath('/projekte/demo') }
+    useSettingsPageStore().open('workflow-templates')
+    await settled()
+    const scope = () => wrapper.get('.settings-page-head .scope').text()
+    expect(scope()).toBe('Dieser Ordner · demo')
+    await wrapper.get('[data-tab="prompts"]').trigger('click')
+    await settled()
+    expect(scope()).toBe('Dieser Rechner')
+    await wrapper.get('[data-tab="variables"]').trigger('click')
+    await settled()
+    expect(scope()).toBe('Dieser Ordner · demo')
+  })
+
+  it('ohne eingetragenen Reiter bleibt der Kopf beim Ordner, auch wenn der Store noch „Prompt-Texte“ hält', async () => {
+    const { pinia } = seedWorkflow({ lists })
+    const { wrapper } = mountWithApp(SettingsPage, { pinia, attach: true })
+    mounted = wrapper
+    useEnvironmentStore().environment = { name: 'demo', path: absolutePath('/projekte/demo') }
+    const page = useSettingsPageStore()
+    page.templatesTab = 'prompts'
+    page.open('workflow-templates')
+    await settled()
+    expect(wrapper.get('.settings-page-head .scope').text()).toBe('Dieser Ordner · demo')
+  })
+})
+
 describe('Sprung zu einer Variable (Q23, Q40)', () => {
   async function settingsPage() {
     const { pinia, workflow } = seedWorkflow({ lists })
