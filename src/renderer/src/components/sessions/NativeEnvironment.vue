@@ -6,18 +6,17 @@ import { useNativeEnvironment } from '../../composables/use-native-environment'
 import NativeEnvironmentFiles from './NativeEnvironmentFiles.vue'
 import NativeEnvironmentFolder from './NativeEnvironmentFolder.vue'
 
-const props = defineProps<{ snapshot: NativeSnapshot; cwd?: string | undefined; active?: boolean }>()
+// Ohne `active` gilt der Reiter als zu sehen (sonst machte Vue aus dem fehlenden Schalter `false`).
+const props = withDefaults(defineProps<{ snapshot: NativeSnapshot; cwd?: string | undefined; active?: boolean }>(), {
+  active: true
+})
 const view = useNativeEnvironment(props)
 </script>
 
 <template>
   <div class="native-environment">
-    <NativeEnvironmentFolder
-      :facts="view.facts.value"
-      :memory-failed="view.memoryFailed.value"
-      :actions="view.actions"
-    />
-    <NativeEnvironmentFiles v-if="view.files.value.length" :files="view.files.value" :actions="view.actions" />
+    <NativeEnvironmentFolder :view="view" />
+    <NativeEnvironmentFiles v-if="view.files.value.length" :view="view" />
   </div>
 </template>
 

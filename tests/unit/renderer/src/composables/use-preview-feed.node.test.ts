@@ -7,6 +7,7 @@ const pane = 'main' as PaneId
 const text = (value: string, hash = value): FilePreview => ({ kind: 'text', text: value, truncated: false, hash })
 
 function setup(options: { markdown?: boolean; canSave?: boolean; fresh?: Set<string> } = {}) {
+  const fresh = options.fresh ?? new Set<string>()
   let listener: ((update: { slot: string; path: string; preview: FilePreview }) => void) | undefined
   let save: (() => void) | undefined
   const services = {
@@ -15,7 +16,9 @@ function setup(options: { markdown?: boolean; canSave?: boolean; fresh?: Set<str
       askOverwrite: vi.fn(async () => false),
       autoSave: false,
       register: vi.fn(),
-      unregister: vi.fn()
+      unregister: vi.fn(),
+      isNewFile: (path: string) => fresh.has(path),
+      forgetNewFile: vi.fn((path: string) => fresh.delete(path))
     },
     slots: { claim: vi.fn(), release: vi.fn(() => true) },
     preview: {
@@ -29,13 +32,7 @@ function setup(options: { markdown?: boolean; canSave?: boolean; fresh?: Set<str
       save = next
       return () => (save = undefined)
     }),
-    clearFailure: vi.fn(),
-    ...(options.fresh && {
-      newFiles: {
-        isNewFile: (path: string) => options.fresh!.has(path),
-        forgetNewFile: vi.fn((path: string) => options.fresh!.delete(path))
-      }
-    })
+    clearFailure: vi.fn()
   }
   const feed = usePreviewFeed(
     {
@@ -140,7 +137,7 @@ describe('usePreviewFeed (die Datei einer Vorschau und ihr Stand)', () => {
         })
       )
       feed.stop()
-      expect(services.newFiles?.forgetNewFile).toHaveBeenCalledWith('Plan.md')
+      expect(services.edits.forgetNewFile).toHaveBeenCalledWith('Plan.md')
     })
 
     it('entsteht die Datei vorher, lädt der Editor sie wie jede Datei', () => {
@@ -161,7 +158,7 @@ describe('usePreviewFeed (die Datei einer Vorschau und ihr Stand)', () => {
       save()
       await vi.waitFor(() => expect(feed.session.model.base.value).toEqual({ text: '# Neu', hash: 'neu' }))
       send({ slot: pane, path: 'Plan.md', preview: text('# Neu', 'neu') })
-      expect(services.newFiles?.forgetNewFile).toHaveBeenCalledWith('Plan.md')
+      expect(services.edits.forgetNewFile).toHaveBeenCalledWith('Plan.md')
       expect(fresh.has('Plan.md')).toBe(false)
       expect(feed.firstVersion.value).toEqual({ path: 'Plan.md', revision: 'neu', text: '# Neu' })
       send({ slot: pane, path: 'Plan.md', preview: missing })

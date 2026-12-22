@@ -44,7 +44,20 @@ interface EditModelOptions {
   confirmOverwrite(): Promise<boolean>
   /** Die Ansicht soll diesen Stand der Datei zeigen. */
   show(preview: FilePreview): void
+  /**
+   * Eine neue Datei aus „Hinzufügen“ (native-agent-sessions/57): Solange `startsEmpty` gilt, beginnt eine fehlende Datei
+   * als leerer Editor (`startNew`); `found` meldet, dass es sie gibt (gespeichert oder von außen), danach zeigt ein
+   * späteres Löschen „fehlt“.
+   */
+  newFile?: { startsEmpty(): boolean; found(): void }
 }
+
+/**
+ * Was eine neue, noch fehlende Datei zeigt: leeren Text, bis sie gespeichert ist. Der Stand auf der Platte (`hash`
+ * `null`) steht im Editor (`startNew`); die erste Fassung für den Vergleich ist die erste gespeicherte.
+ */
+const blank: FilePreview = { kind: 'text', text: '', truncated: false, hash: '' }
+const isMissing = (preview: FilePreview) => preview.kind === 'unavailable' && preview.reason === 'missing'
 
 export function createEditModel(options: EditModelOptions) {
   const base = shallowRef<Base>()
@@ -69,6 +82,23 @@ export function createEditModel(options: EditModelOptions) {
 
   /** Nimmt einen Stand der Datei auf, wie ihn die Vorschau meldet. */
   function accept(preview: FilePreview): void {
+    if (!keptEmpty(preview)) acceptState(preview)
+  }
+
+  /** Eine neue Datei (`newFile`) bleibt leer, solange sie fehlt; `true`: Der Stand ist damit erledigt. */
+  function keptEmpty(preview: FilePreview): boolean {
+    const { newFile } = options
+    if (!newFile?.startsEmpty()) return false
+    if (!isMissing(preview)) {
+      newFile.found()
+      return false
+    }
+    if (!startNew()) return false
+    options.show(blank)
+    return true
+  }
+
+  function acceptState(preview: FilePreview): void {
     latest.value = preview
     // Beim Speichern ändert sich der Stand der Datei selbst. Erst danach lässt
     // sich sagen, ob ein Stand von außen kommt.
@@ -104,7 +134,7 @@ export function createEditModel(options: EditModelOptions) {
       options.show(preview)
       return
     }
-    notice.value = preview.kind === 'unavailable' && preview.reason === 'missing' ? 'missing' : 'unreadable'
+    notice.value = isMissing(preview) ? 'missing' : 'unreadable'
   }
 
   /**
@@ -129,7 +159,7 @@ export function createEditModel(options: EditModelOptions) {
     if (!latest.value) return
     base.value = undefined
     notice.value = undefined
-    accept(latest.value)
+    acceptState(latest.value)
   }
 
   /** „Meine Fassung behalten“: Der Text im Editor bleibt, die Datei gilt als bekannt. */
@@ -168,7 +198,7 @@ export function createEditModel(options: EditModelOptions) {
     saving.value = false
     if (deferred && latest.value) {
       deferred = false
-      accept(latest.value)
+      acceptState(latest.value)
     }
   }
 

@@ -5,15 +5,16 @@ import { computed, ref, useId } from 'vue'
 import { File, FileMinus, FilePlus, FileQuestion } from '@lucide/vue'
 import { useMessages } from '../../composables/use-i18n'
 import type { NativeEnvironmentView } from '../../composables/use-native-environment'
-import { limited, type ProducedFile } from '../../sessions/native-environment'
+import { limited } from '../../sessions/native-environment'
 import NativeEnvironmentMore from './NativeEnvironmentMore.vue'
 
-const props = defineProps<{ files: ProducedFile[]; actions: NativeEnvironmentView['actions'] }>()
+const props = defineProps<{ view: NativeEnvironmentView }>()
+const { actions } = props.view
 const messages = useMessages()
 const t = computed(() => messages.value.nativeEnvironment)
 const heading = useId()
 const allFiles = ref(false)
-const shown = computed(() => limited(props.files, allFiles.value))
+const shown = computed(() => limited(props.view.files.value, allFiles.value))
 const fileIcons = { added: FilePlus, modified: File, deleted: FileMinus, unavailable: FileQuestion }
 </script>
 

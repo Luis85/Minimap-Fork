@@ -63,7 +63,6 @@ const content = useTemplateRef('content')
 const conflict = useTemplateRef('conflict')
 const body = useTemplateRef<HTMLElement>('body')
 const navigation = useTemplateRef('navigation')
-const edits = useEditingStore()
 /** Der Text im Editor und was beim Speichern und bei Änderungen von außen gilt. */
 const feed = usePreviewFeed(
   {
@@ -76,8 +75,7 @@ const feed = usePreviewFeed(
     canSave: () => !conflict.value?.open && savesOnRequest(props.active, editable.value)
   },
   {
-    edits,
-    newFiles: { isNewFile: edits.isNewFile, forgetNewFile: edits.forgetNewFile },
+    edits: useEditingStore(),
     slots: previewSlots,
     preview: api.preview,
     followSave: (save) => followCommands({ save }),

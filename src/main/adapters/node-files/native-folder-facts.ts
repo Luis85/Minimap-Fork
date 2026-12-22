@@ -19,7 +19,8 @@ export function claudeProjectSlug(path: string): string {
   return path.replace(/[^a-zA-Z0-9]/g, '-')
 }
 
-const firstLine = (text: string | undefined) => text?.split(/\r?\n/)[0]?.trim() || undefined
+const lines = (text: string | undefined) => (text ?? '').split(/\r?\n/).map((line) => line.trim() || undefined)
+const firstLine = (text: string | undefined) => lines(text)[0]
 
 /**
  * Wo Claude Code das Gedächtnis eines Ordners sucht: am Hauptordner des Repositorys (alle Worktrees teilen eines),
@@ -28,8 +29,10 @@ const firstLine = (text: string | undefined) => text?.split(/\r?\n/)[0]?.trim() 
  * (`repo.git`) wäre sein übergeordneter Ordner ein fremder.
  */
 async function memoryCandidates(run: GitCall, cwd: AbsolutePath): Promise<string[]> {
-  const common = firstLine(await run(cwd, ['rev-parse', '--path-format=absolute', '--git-common-dir']))
-  const top = firstLine(await run(cwd, ['rev-parse', '--show-toplevel']))
+  // Eine Abfrage, zwei Zeilen: der gemeinsame Git-Ordner, dann die Wurzel der Arbeitskopie.
+  const [common, top] = lines(
+    await run(cwd, ['rev-parse', '--path-format=absolute', '--git-common-dir', '--show-toplevel'])
+  )
   const main = common && isAbsolute(common) && basename(common) === '.git' ? dirname(common) : undefined
   const roots = [main, top, cwd]
   return [...new Set(roots.filter((root): root is string => !!root))]
@@ -47,11 +50,12 @@ export function nativeFolderFactsReader(host: Host, shell: Pick<ShellHost, 'open
   async function memoryFile(provider: string, cwd: AbsolutePath): Promise<string | undefined> {
     const base = host.claudeDir()
     if (provider !== targets.claudeChat.instanceId || !base || !isAbsolute(base)) return undefined
-    for (const root of await memoryCandidates(run, cwd)) {
-      const file = join(base, 'projects', claudeProjectSlug(root), 'memory', 'MEMORY.md')
-      if (await isFile(file)) return file
-    }
-    return undefined
+    const files = (await memoryCandidates(run, cwd)).map((root) =>
+      join(base, 'projects', claudeProjectSlug(root), 'memory', 'MEMORY.md')
+    )
+    // Alle zugleich prüfen; es gilt die erste vorhandene in der Reihenfolge der Kandidaten.
+    const found = await Promise.all(files.map(isFile))
+    return files.find((_, index) => found[index])
   }
   // Git und Dateisystem melden Fehler sonst als Wurf: hier werden sie zum Grund.
   return {
@@ -64,16 +68,16 @@ export function nativeFolderFactsReader(host: Host, shell: Pick<ShellHost, 'open
         const repository = repositoryOf(firstLine(remote))
         return { value: { ...(repository ? { repository } : {}), memory: !!memory } }
       } catch {
-        return { reason: 'unreadable' }
+        return { reason: 'unavailable' }
       }
     },
     async openMemory(provider, cwd) {
       try {
         const file = await memoryFile(provider, cwd)
         if (!file) return { reason: 'missing' }
-        return (await shell.openPath(file)) === null ? { value: true } : { reason: 'unopened' }
+        return (await shell.openPath(file)) === null ? { value: true } : { reason: 'unavailable' }
       } catch {
-        return { reason: 'unopened' }
+        return { reason: 'unavailable' }
       }
     }
   }

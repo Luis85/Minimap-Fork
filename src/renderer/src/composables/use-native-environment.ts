@@ -10,13 +10,8 @@ import type { NativeChangeSet } from '../../../shared/sessions/native-changes'
 import type { NativeFolderFacts } from '../../../shared/sessions/native-folder-facts'
 import { entryInside, pathPlatformFor } from '../../../shared/path-containment'
 import { api } from '../app/api'
-import {
-  folderParts,
-  otherTrees,
-  producedFiles,
-  sessionBranch,
-  type ProducedFile
-} from '../sessions/native-environment'
+import { folderParts, joinEntry, otherTrees, producedFiles, type ProducedFile } from '../sessions/native-environment'
+import { folderName } from '../terminal/shell-facts'
 import { useEditingStore } from '../stores/editing'
 import { useEnvironmentStore } from '../stores/environment'
 import { useExplorerStore } from '../stores/explorer'
@@ -26,11 +21,18 @@ import { useViewStore } from '../stores/view'
 import { useWorktreesStore } from '../stores/worktrees'
 import { deskKey } from './use-native-desk'
 import { useOpenFile } from './use-open-file'
+import { useSessionBranch } from './use-session-branch'
 
 const INSTRUCTIONS = ['AGENTS.md', 'CLAUDE.md'] as const
 
-/** `active`: Der Reiter ist zu sehen; beim Zurückkommen liest er neu. */
+/** `active`: Der Reiter ist zu sehen; verborgen liest er nichts, beim Zurückkommen alles neu. */
 type Inputs = { snapshot: NativeSnapshot; cwd?: string | undefined; active?: boolean }
+
+/**
+ * Die Zeile „Anweisungen“: `open` die Datei im Ordner der Session, `add` keine da („Hinzufügen“), `outside` außerhalb
+ * der Umgebung (ohne Aktion); keine Zeile, solange unbekannt.
+ */
+type InstructionsRow = { kind: 'open'; name: string } | { kind: 'add' } | { kind: 'outside' }
 
 /** Der Ordner der Session: der des laufenden oder letzten Auftrags, sonst der beim Öffnen. */
 function folderOf(props: Inputs): string | undefined {
@@ -39,8 +41,10 @@ function folderOf(props: Inputs): string | undefined {
   return config?.cwd ?? props.cwd
 }
 
-async function settled<T>(reply: Promise<T>): Promise<T | undefined> {
-  return reply.catch(() => undefined)
+/** Der Wert einer Antwort des Hauptprozesses; `undefined` bei einem Grund oder wenn die Abfrage scheiterte. */
+async function valueOf<T>(reply: Promise<{ value: T } | { reason: string }>): Promise<T | undefined> {
+  const settled = await reply.catch(() => undefined)
+  return settled && 'value' in settled ? settled.value : undefined
 }
 
 export function useNativeEnvironment(props: Inputs) {
@@ -49,6 +53,7 @@ export function useNativeEnvironment(props: Inputs) {
   const git = useGitBranchStore()
   const worktrees = useWorktreesStore()
   const explorer = useExplorerStore()
+  const edits = useEditingStore()
   const openFile = useOpenFile()
   const desk = inject(deskKey, undefined)
   onScopeDispose(git.watch())
@@ -58,13 +63,8 @@ export function useNativeEnvironment(props: Inputs) {
   /** Relativ zur Umgebung, `undefined` außerhalb; die Umgebung selbst ist `''`. */
   const inside = (path: string | undefined) =>
     path === undefined || root.value === undefined ? undefined : entryInside(root.value, path, platform)
-  const prefix = computed(() => {
-    const entry = inside(folder.value)
-    return entry === undefined ? undefined : entry ? entry + '/' : ''
-  })
-  const branch = computed(() =>
-    sessionBranch(folder.value, worktrees.worktrees, { path: root.value, branch: git.branch }, platform)
-  )
+  const sessionEntry = computed(() => inside(folder.value))
+  const branch = useSessionBranch(() => folder.value)
   const trees = computed(() =>
     folder.value
       ? otherTrees(worktrees.worktrees, { folder: folder.value, root: root.value, rootBranch: git.branch }, platform)
@@ -77,13 +77,13 @@ export function useNativeEnvironment(props: Inputs) {
   const changes = shallowRef<NativeChangeSet>()
   const memoryFailed = ref(false)
   const files = computed(() => producedFiles(changes.value, root.value, platform))
-  const edits = useEditingStore()
 
   /** Die Anweisungen im Ordner der Session; scheitert die Abfrage, bleibt der vorige Stand (kein falsches „Hinzufügen“). */
   async function readInstructions(): Promise<string | null | undefined> {
-    const base = prefix.value
+    const base = sessionEntry.value
     if (base === undefined) return undefined
-    const found = await settled(api.explorer.existingFiles(INSTRUCTIONS.map((name) => base + name)))
+    const candidates = INSTRUCTIONS.map((name) => joinEntry(base, name))
+    const found = await api.explorer.existingFiles(candidates).catch(() => undefined)
     if (!found) return instructions.value
     return found.find((entry) => entry !== null) ?? null
   }
@@ -93,20 +93,32 @@ export function useNativeEnvironment(props: Inputs) {
     const run = ++latest
     const sessionId = props.snapshot.sessionId
     const [facts, changed, found] = await Promise.all([
-      settled(api.native.folderFacts(sessionId)),
-      settled(api.native.changes({ sessionId, scope: 'session' })),
+      valueOf(api.native.folderFacts(sessionId)),
+      valueOf(api.native.changes({ sessionId, scope: 'session' })),
       readInstructions()
     ])
     if (run !== latest) return
-    folderFacts.value = facts && 'value' in facts ? facts.value : undefined
-    changes.value = changed && 'value' in changed ? changed.value : undefined
+    folderFacts.value = facts
+    changes.value = changed
     instructions.value = found
   }
-  onMounted(() => void load())
+  /** Nur die Anweisungen; ein inzwischen begonnenes `load` hat Vorrang. */
+  async function loadInstructions() {
+    const run = latest
+    const found = await readInstructions()
+    if (run === latest) instructions.value = found
+  }
+  // Verborgen (`v-show`) liest der Reiter nichts: Beim Zurückkommen lädt er ohnehin alles neu.
+  const shown = () => props.active !== false
+  onMounted(() => {
+    if (shown()) void load()
+  })
   // Nach jedem Auftrag stimmt die Liste wieder mit der Änderungsprüfung überein. Getrennte Quellen: Ein gestreamter
   // Stand derselben Phase löst nichts aus.
-  watch([() => props.snapshot.phase, folder, root], () => void load())
-  // Der Reiter bleibt gemountet (`v-show`): Wer zurückkommt, sieht etwa, was in „Änderungen“ zurückgenommen wurde.
+  watch([() => props.snapshot.phase, folder, root], () => {
+    if (shown()) void load()
+  })
+  // Wer zurückkommt, sieht etwa, was in „Änderungen“ zurückgenommen wurde.
   watch(
     () => props.active,
     (active, before) => {
@@ -121,18 +133,21 @@ export function useNativeEnvironment(props: Inputs) {
     (pending, before) => {
       if (pending || !before) return
       added.value = undefined
-      void load()
+      if (shown()) void loadInstructions()
     }
   )
 
+  const instructionsRow = computed<InstructionsRow | undefined>(() => {
+    if (instructions.value) return { kind: 'open', name: folderName(instructions.value) }
+    if (instructions.value === null) return { kind: 'add' }
+    return folder.value !== undefined && sessionEntry.value === undefined ? { kind: 'outside' } : undefined
+  })
   const facts = computed(() => ({
     folder: folder.value ? { ...folderParts(folder.value), path: folder.value } : undefined,
     branch: branch.value,
     repository: folderFacts.value?.repository,
     trees: trees.value,
-    instructions: instructions.value,
-    /** Außerhalb der Umgebung lässt sich die Datei nicht in Minimap öffnen: die Zeile ohne Aktion. */
-    instructionsOutside: folder.value !== undefined && prefix.value === undefined,
+    instructions: instructionsRow.value,
     memory: !!folderFacts.value?.memory
   }))
 
@@ -147,17 +162,19 @@ export function useNativeEnvironment(props: Inputs) {
       const bar = useGitBarStore()
       if (!bar.open) bar.toggle()
     },
+    /** Die Adresse ist immer `https://` (Schema `nativeFolderFacts`). */
     openRepository() {
       const url = folderFacts.value?.repository?.url
-      if (url?.startsWith('https://')) api.app.openExternal({ url })
+      if (url) api.app.openExternal({ url })
     },
     async openInstructions() {
       if (instructions.value) await openFile(instructions.value)
     },
     /** Eine neue `AGENTS.md` im Editor; geschrieben wird erst beim Speichern. */
     async addInstructions() {
-      if (prefix.value === undefined || instructions.value !== null) return
-      const path = prefix.value + INSTRUCTIONS[0]
+      const base = sessionEntry.value
+      if (base === undefined || instructions.value !== null) return
+      const path = joinEntry(base, INSTRUCTIONS[0])
       edits.startNewFile(path)
       added.value = path
       await openFile(path)
@@ -165,8 +182,7 @@ export function useNativeEnvironment(props: Inputs) {
       if (!useViewStore().paneOfFile(path)) edits.forgetNewFile(path)
     },
     async openMemory() {
-      const reply = await settled(api.native.openMemory(props.snapshot.sessionId))
-      memoryFailed.value = !reply || 'reason' in reply
+      memoryFailed.value = (await valueOf(api.native.openMemory(props.snapshot.sessionId))) === undefined
     },
     async openProduced(file: ProducedFile) {
       if (file.open) await openFile(file.open)

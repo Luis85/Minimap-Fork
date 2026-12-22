@@ -1,6 +1,6 @@
 import { it, expect, vi } from 'vitest'
 import { native } from '@src/shared/contract/native'
-import { setup } from './native-harness'
+import { setup, setupWithFacts } from './native-harness'
 
 function reader() {
   return {
@@ -13,18 +13,7 @@ function reader() {
 
 it('liest Repository und Gedächtnis des Ordners einer Session, auch für ein beobachtendes Fenster', async () => {
   const reads = reader()
-  const { call, a, b, other } = setup(
-    'complete',
-    undefined,
-    undefined,
-    undefined,
-    undefined,
-    undefined,
-    undefined,
-    undefined,
-    undefined,
-    reads
-  )
+  const { call, a, b, other } = setupWithFacts(reads)
   const result = await call(native.open, { providerId: 'claude', folder: 'root' }, a)
   if ('reason' in result) throw Error(result.reason)
   const id = result.value.snapshot.sessionId
@@ -35,12 +24,8 @@ it('liest Repository und Gedächtnis des Ordners einer Session, auch für ein be
   })
   expect(reads.facts).toHaveBeenCalledWith('claude', '/root')
   expect(await call(native.openMemory, id, a)).toEqual({ value: true })
-  reads.openMemory.mockResolvedValueOnce({ reason: 'unopened' })
-  expect(await call(native.openMemory, id, a)).toEqual({ reason: 'unavailable' })
   reads.openMemory.mockResolvedValueOnce({ reason: 'missing' })
   expect(await call(native.openMemory, id, a)).toEqual({ reason: 'missing' })
-  reads.facts.mockResolvedValueOnce({ reason: 'unreadable' })
-  expect(await call(native.folderFacts, id, a)).toEqual({ reason: 'unavailable' })
 })
 
 it('ohne Leser: nicht unterstützt', async () => {

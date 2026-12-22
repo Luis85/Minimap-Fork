@@ -94,3 +94,19 @@ export function setup(
   }
   return { windows, a, b, other, data, provider, open, call, send, scopes, sessions, claude }
 }
+
+/** Wie `setup('complete')`, mit einem Leser für Repository und Gedächtnis (native-agent-sessions/57). */
+export function setupWithFacts(reads: import('@src/main/ports/native-folder-facts').FolderFactsReader) {
+  return setup(
+    'complete',
+    undefined,
+    undefined,
+    undefined,
+    undefined,
+    undefined,
+    undefined,
+    undefined,
+    undefined,
+    reads
+  )
+}

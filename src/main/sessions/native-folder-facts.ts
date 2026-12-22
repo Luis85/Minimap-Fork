@@ -5,20 +5,16 @@ import type { NativeConversation } from './native-conversation'
 
 /**
  * Repository und Gedächtnis des Ordners einer Session für den Reiter „Umgebung“ (native-agent-sessions/57). Ohne
- * Leser `unsupported`; die Gründe des Lesers werden zu denen einer nativen Session: nicht lesbar und nicht geöffnet
- * `unavailable`, kein Gedächtnis `missing`.
+ * Leser `unsupported`; sonst die Antwort des Lesers, dessen Gründe schon die einer nativen Session sind.
  */
 export function folderFactsOf(reader: FolderFactsReader | undefined) {
   async function folderFacts(item: NativeConversation): Promise<NativeReply<NativeFolderFacts>> {
     if (!reader) return { reason: 'unsupported' }
-    const read = await reader.facts(item.snapshot.providerId, item.entry.cwd)
-    return 'reason' in read ? { reason: 'unavailable' } : read
+    return reader.facts(item.snapshot.providerId, item.entry.cwd)
   }
   async function openMemory(item: NativeConversation): Promise<NativeReply<true>> {
     if (!reader) return { reason: 'unsupported' }
-    const opened = await reader.openMemory(item.snapshot.providerId, item.entry.cwd)
-    if (!('reason' in opened)) return opened
-    return { reason: opened.reason === 'missing' ? 'missing' : 'unavailable' }
+    return reader.openMemory(item.snapshot.providerId, item.entry.cwd)
   }
   return { folderFacts, openMemory }
 }
