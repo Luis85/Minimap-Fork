@@ -7,6 +7,7 @@ import { lastOutputLine, pushRejected } from '../../shared/git/action-outcome'
 import type { GitActionOutcome } from '../../shared/git/git-actions'
 import { isFullHash } from '../../shared/git/history'
 import { isSafeRefName } from '../../shared/git/ref-name'
+import { configuredRemoteNames } from '../../shared/git/remotes'
 import { stripVTControlCharacters } from '../../shared/terminal/vt-control'
 import { failure, output, readHead, type PanelRun } from './panel-run'
 
@@ -53,12 +54,7 @@ export async function firstPublication(cli: Pick<GitCli, 'pushRemotes' | 'pushCo
   if (text === undefined) return
   const mode = await configuration(cli, repo)
   if (!mode) return
-  const names = new Set(
-    text
-      .split(/\r?\n/)
-      .map((line) => line.split('\t')[0])
-      .filter((name): name is string => !!name && safe(name))
-  )
+  const names = configuredRemoteNames(text)
   const firstTargets = []
   for (const remote of names) {
     const specs = await configuration(cli, repo, remote)

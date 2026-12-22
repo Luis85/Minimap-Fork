@@ -25,6 +25,7 @@ import { interactionsRenderer } from './interactions'
 import { useAnswerPluginLeaving } from './leaving'
 import { systemMonitorRenderer } from './system-monitor'
 import { pullRequestsRenderer } from './pull-requests'
+import { githubControlCenterRenderer } from './github-control-center'
 import { worktreesRenderer } from './worktrees'
 
 export const rendererPlugins = {
@@ -36,6 +37,7 @@ export const rendererPlugins = {
   worktrees: worktreesRenderer,
   interactions: interactionsRenderer,
   'pull-requests': pullRequestsRenderer,
+  'github-control-center': githubControlCenterRenderer,
   'extension-development': extensionDevelopmentRenderer,
   'design-studio': designStudioRenderer,
   'studio-assistants': studioAssistantsRenderer

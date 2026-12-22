@@ -1,10 +1,11 @@
 <script setup lang="ts">
-import { computed, nextTick, ref, useTemplateRef } from 'vue'
+import { computed, ref, useTemplateRef } from 'vue'
 import type { GitDiffTarget } from '../../../../shared/git/git-bar'
 import { useGitCenter } from '../../composables/use-git-center'
 import { useMessages } from '../../composables/use-i18n'
 import { repositoryScope, type HistoryScope } from '../../../../shared/git/explore'
 import type { CenterTool } from '../../git-bar/center-tools'
+import { referenceLabel } from '../../git-bar/center-references'
 import GitCenterTools from './GitCenterTools.vue'
 import GitCenterFilters from './GitCenterFilters.vue'
 import GitCenterExtras from './GitCenterExtras.vue'
@@ -39,7 +40,13 @@ const {
   more,
   limited,
   scope,
-  filterHistory,
+  catalog,
+  filter,
+  shown,
+  rows,
+  activeIndex,
+  applyScope: changeHistory,
+  revealSelection,
   query,
   pinned
 } = useGitCenter()
@@ -51,28 +58,7 @@ const problem = computed(() =>
       ? t.value.reasons[workingReason.value]
       : undefined
 )
-const refs = computed(() => (snapshot.value?.refs?.ok ? snapshot.value.refs.text.split('\n').filter(Boolean) : []))
-const rows = computed(() =>
-  (history.value?.line ?? []).map((commit, block) => ({
-    commit,
-    block,
-    onLine: true,
-    expanded: !snapshot.value?.scope.firstParent,
-    more: 0
-  }))
-)
-const filter = computed(() => query.value.trim().toLowerCase())
-const shown = computed(() =>
-  filter.value
-    ? rows.value.filter(({ commit }) =>
-        [commit.author, commit.hash, commit.subject, ...commit.refs].some((text) =>
-          text.toLowerCase().includes(filter.value)
-        )
-      )
-    : rows.value
-)
 const inspector = useTemplateRef<HTMLElement>('inspector')
-const activeIndex = computed(() => shown.value.findIndex(({ commit }) => commit.hash === selection.value?.hash))
 const outside = computed(() => selection.value && activeIndex.value < 0 && !tool.value)
 const graph = useTemplateRef<InstanceType<typeof GitCenterGraph>>('graph')
 const branchLabel = computed(() => working.value?.branch ?? (working.value ? t.value.detached : ''))
@@ -80,11 +66,8 @@ const base = computed(() =>
   selection.value?.read.kind === 'read' ? selection.value.read.details.parents[0] : undefined
 )
 async function reveal() {
-  query.value = ''
-  if (selection.value && !rows.value.some((row) => row.commit.hash === selection.value?.hash))
-    await filterHistory({ ...repositoryScope(), ref: selection.value.hash })
-  await nextTick()
-  graph.value?.focusRow(activeIndex.value)
+  const index = await revealSelection()
+  graph.value?.focusRow(index)
 }
 function openCommit(hash: string, event: MouseEvent) {
   tool.value = undefined
@@ -93,19 +76,17 @@ function openCommit(hash: string, event: MouseEvent) {
 }
 const olderLabel = computed(() => (limited.value ? c.value.limited : t.value.history.olderLoad))
 const historyTitle = computed(() =>
-  snapshot.value?.scope.ref === 'all' ? c.value.all : t.value.history.label(snapshot.value?.scope.ref ?? 'HEAD')
+  snapshot.value?.scope.ref === 'all'
+    ? c.value.all
+    : t.value.history.label(referenceLabel(snapshot.value?.scope.ref ?? 'HEAD'))
 )
 const noResults = computed(() => (rows.value.length ? c.value.empty(rows.value.length) : c.value.noHistory))
-async function applyScope(value: HistoryScope) {
+function applyScope(value: HistoryScope) {
   tool.value = undefined
-  query.value = ''
-  reset()
-  await filterHistory(value)
-  const first = history.value?.line[0]
-  if (first && first.hash.startsWith(value.ref)) void select(first.hash)
+  void changeHistory(value)
 }
 function browse(name: string, path = '') {
-  void applyScope({ ...repositoryScope(), ref: name, path })
+  applyScope({ ...repositoryScope(), ref: name, path })
 }
 function compare() {
   const chosen = selection.value?.hash
@@ -142,12 +123,19 @@ function showFile(file: GitDiffTarget) {
         <GitCenterChanges :working="working" :target="target" @open="showFile" />
         <GitCenterExtras @open="showFile" @ignored="tool = { kind: 'ignored' }" />
         <GitCenterRequests :revision="scope.ref" :branch="working.branch" />
-        <GitCenterRefs :branches="branches" :reason="branchReason" @retry="refresh" @browse="browse" />
+        <GitCenterRefs
+          :active="scope.ref"
+          :catalog="catalog"
+          :branches="branches"
+          :reason="branchReason"
+          @retry="refresh"
+          @browse="browse"
+        />
       </aside>
       <section ref="logPane" class="log">
         <h2>{{ historyTitle }}</h2>
         <input v-model="query" type="search" class="git-mono-input" :placeholder="c.search" :aria-label="c.search" />
-        <GitCenterFilters :scope="scope" :refs="refs" @apply="applyScope" @compare="compare" />
+        <GitCenterFilters :scope="scope" :catalog="catalog" @apply="applyScope" @compare="compare" />
         <p v-if="!snapshot.history.ok" role="alert">
           {{ c.readError(t.history.title, t.reasons[snapshot.history.reason]) }}
           <button class="button small" @click="refresh">{{ t.retry }}</button>
@@ -179,7 +167,7 @@ function showFile(file: GitDiffTarget) {
           v-if="tool"
           :key="JSON.stringify(tool)"
           :tool="tool"
-          :refs="refs"
+          :refs="catalog.names"
           @close="tool = undefined"
           @history="(path, hash) => browse(hash, path)"
         />
@@ -319,6 +307,7 @@ aside,
   summary:hover {
     background: var(--hover);
   }
+  .row[aria-current='true'],
   .row[aria-pressed='true'] {
     background: var(--selected);
   }

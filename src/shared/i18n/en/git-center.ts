@@ -1,6 +1,10 @@
 import type { gitCenter as de } from '../de/git-center'
 export const gitCenter: typeof de = {
   title: 'Git Control Center',
+  releaseBase: 'Clear base',
+  previous: 'Previous',
+  next: 'Next',
+  pathRange: (first, last, total) => `${first}–${last} of ${total}`,
   createTree: 'Create worktree',
   treeHint: 'Create a working tree without starting a session or running setup commands?',
   treeFailed: 'Could not create the worktree. Check the worktree list.',
@@ -52,7 +56,12 @@ export const gitCenter: typeof de = {
   back: 'Back',
   refresh: 'Refresh',
   local: 'Local branches',
-  remote: 'origin · locally known',
+  remote: 'Remote branches',
+  tags: 'Tags',
+  source: 'Fetch from remote',
+  complete: 'Fetch full history',
+  completeHint: (name: string) =>
+    `Fetch the missing history from ${name}? This can download a large amount of data and use additional disk space.`,
   trees: 'Worktrees',
   search: 'Search loaded commits',
   empty: (count: number) => (count === 1 ? 'No matches in the loaded commit' : `No matches in ${count} loaded commits`),

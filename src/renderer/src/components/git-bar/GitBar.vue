@@ -4,9 +4,7 @@ import { computed, onBeforeUnmount, onMounted } from 'vue'
 import type { GitDiffTarget } from '../../../../shared/git/git-bar'
 import { useGitBarRefresh } from '../../composables/use-git-bar-refresh'
 import { useMessages } from '../../composables/use-i18n'
-import { ownerOf } from '../../../../shared/plugins/registry'
-import { usePluginRegisterStore } from '../../stores/plugin-register'
-import { pluginPageRuns } from '../../frame/pages'
+import PluginPageLink from '../frame/PluginPageLink.vue'
 import { gitDiffOf } from '../../frame/main-view'
 import { branchOutcomeText } from '../../git-bar/branch-rules'
 import { openConflictOperation } from '../../git-bar/conflict-rules'
@@ -19,7 +17,6 @@ import { useGitSyncStore } from '../../stores/git-sync'
 import { useGitWorkingStore } from '../../stores/git-working'
 import { useViewStore } from '../../stores/view'
 import LoadingNotice from '../ui/LoadingNotice.vue'
-import AppIcon from '../ui/AppIcon.vue'
 import GitBarDialogs from './GitBarDialogs.vue'
 import GitBarHeader from './GitBarHeader.vue'
 import GitBranchMenu from './GitBranchMenu.vue'
@@ -34,7 +31,6 @@ import GitSyncActions from './GitSyncActions.vue'
 import './git-bar-shared.css'
 
 const t = useMessages()
-const register = usePluginRegisterStore()
 const bar = useGitBarStore()
 const branches = useGitBranchesStore()
 const checkout = useGitCheckoutStore()
@@ -73,14 +69,6 @@ const showCommitField = computed(() => !!state.value && !openOperation.value)
 const shownDiff = computed(() => gitDiffOf(view.panes.find(({ id }) => id === view.activePane)?.content)?.target)
 
 const open = (target: GitDiffTarget): void => history.openDiff(target)
-const centerPage: string = 'gitControlCenter'
-const centerTitle = computed(() => {
-  if (view.page === centerPage || !pluginPageRuns(centerPage, register.running)) return undefined
-  return ownerOf(register.plugins, 'pages', centerPage)?.plugin.title?.(t.value)
-})
-async function openCenter(): Promise<void> {
-  if (await view.navigatePluginPage(centerPage)) bar.close()
-}
 </script>
 
 <template>
@@ -93,9 +81,7 @@ async function openCenter(): Promise<void> {
         <GitSyncActions :state="state" />
       </template>
     </GitBarHeader>
-    <button v-if="state && centerTitle" type="button" class="button small center-link" @click="openCenter">
-      <AppIcon name="expand" />{{ centerTitle }}
-    </button>
+    <PluginPageLink v-if="state" page="gitControlCenter" class="center-link" @opened="bar.close()" />
     <GitRunBar v-if="state" />
     <GitOutcomeBanner
       v-if="branchOutcome"

@@ -209,6 +209,18 @@ describe('eine schreibende Aktion je Ordner', () => {
 })
 
 describe('Fetch, Pull und Push sichtbar (I6)', () => {
+  it('holt nur konfigurierte Remotes und vervollständigt den flachen Klon über das sichtbare Terminal', async () => {
+    const cli = fakeGitCli({ pushRemotes: gitOutput('fork\thttps://example.invalid/project (fetch)\n') })
+    const { run, ptys } = setup(cli)
+    const unknown = await run({ kind: 'fetch', source: { remote: 'missing', unshallow: false } })
+    expect(unknown.ok).toBe(false)
+    expect(ptys.spawned).toHaveLength(0)
+    const pending = run({ kind: 'fetch', source: { remote: 'fork', unshallow: true } })
+    await tick()
+    expect(ptys.last().request.args).toEqual(['fetch', '--unshallow', '--', 'fork'])
+    ptys.last().exit({ code: 0 })
+    expect(await pending).toEqual({ ok: true })
+  })
   it('Pull nur vorspulen, auseinandergelaufen: diverged', async () => {
     const cli = fakeGitCli({ status: status(1, 1) })
     const { run, ptys } = setup(cli)

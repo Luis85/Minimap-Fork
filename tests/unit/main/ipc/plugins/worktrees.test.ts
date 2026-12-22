@@ -48,6 +48,7 @@ describe('Haupt-Teil der Worktrees (erweiterungen/08)', () => {
       'worktrees',
       'interactions',
       'pull-requests',
+      'github-control-center',
       'extension-development'
     ])
   })

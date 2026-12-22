@@ -51,7 +51,7 @@ export type GitAction =
   | ({ kind: 'stash-drop'; hash?: string; proof?: string } & StashAt)
   | { kind: 'abort'; operation: OpenOperation }
   | { kind: 'continue'; operation: OpenOperation }
-  | { kind: 'fetch' }
+  | { kind: 'fetch'; source?: { remote: string; unshallow: boolean } }
   | { kind: 'pull'; mode: PullMode }
   | { kind: 'push'; source?: CommitReview; through?: string }
   /** Erster Push eines Branches: `push -u <remote> <branch>` (I14). */

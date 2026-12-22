@@ -1,0 +1,72 @@
+<script setup lang="ts">
+import { computed } from 'vue'
+import { usePullRequestsStore } from '../../stores/pull-requests'
+import { useMessages } from '../../composables/use-i18n'
+import { usePrMessages } from '../../composables/use-pr-messages'
+import { active, matchesFilter, type Filter } from '../../pull-requests/list'
+import AppIcon from '../ui/AppIcon.vue'
+defineEmits<{ filter: [key: Filter] }>()
+const store = usePullRequestsStore()
+const messages = useMessages()
+const c = computed(() => messages.value.githubCenter)
+const pr = usePrMessages()
+const keys = ['review', 'blocked', 'mine', 'local'] as const
+const rows = computed(() =>
+  keys.map((key) => ({
+    key,
+    label: pr.value.pullRequests.filters[key],
+    count: store.items.filter((item) => active(item) && matchesFilter(item, key, store.snapshot?.login ?? null)).length
+  }))
+)
+const repositories = computed(() => [
+  ...new Set(store.items.flatMap((item) => (item.github ? [item.github.repository] : [])))
+])
+</script>
+<template>
+  <div class="overview">
+    <h2>{{ repositories.join(' · ') || c.summary }}</h2>
+    <p>{{ store.items.length ? c.guide : c.empty }}</p>
+    <div v-if="store.items.length" class="groups">
+      <button v-for="row in rows" :key="row.key" :disabled="!row.count" @click="$emit('filter', row.key)">
+        <span>{{ row.label }}</span><strong>{{ row.count }}</strong><AppIcon name="right" />
+      </button>
+    </div>
+    <p class="pr-muted">{{ c.offline }}</p>
+  </div>
+</template>
+<style scoped>
+.overview {
+  max-width: 60ch;
+  margin-inline: auto;
+  line-height: 1.55;
+}
+.groups {
+  border-top: 1px solid var(--line);
+  margin: 22px 0;
+}
+.groups button {
+  display: flex;
+  width: 100%;
+  gap: 12px;
+  align-items: center;
+  text-align: left;
+  background: none;
+  border: 0;
+  border-bottom: 1px solid var(--line);
+  padding: 12px 6px;
+  color: var(--text);
+  font: inherit;
+  cursor: pointer;
+}
+.groups strong {
+  margin-left: auto;
+  font-variant-numeric: tabular-nums;
+}
+.groups button:hover:enabled {
+  background: var(--hover);
+}
+.groups button:disabled {
+  color: var(--muted);
+  cursor: default;
+}
+</style>

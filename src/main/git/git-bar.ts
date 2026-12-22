@@ -291,13 +291,15 @@ export async function readSyncInfo(environment: string, sources: GitBarSources):
   if (!location) return { ok: false, reason: 'no-repo' }
   const gitDir = location.gitDir
   if (!gitDir) return { ok: true, fetchedAt: null, remotes: [] }
-  const [mtime, config] = await Promise.all([
+  const [mtime, config, shallow] = await Promise.all([
     sources.files.mtime ? sources.files.mtime(path.join(gitDir, 'FETCH_HEAD')) : Promise.resolve(undefined),
-    sources.readText(path.join(gitDir, 'config'), CONFIG_MAX_BYTES)
+    sources.readText(path.join(gitDir, 'config'), CONFIG_MAX_BYTES),
+    sources.files.kind(path.join(gitDir, 'shallow'))
   ])
   return {
     ok: true,
     fetchedAt: mtime ?? null,
+    ...(shallow === 'file' && { shallow: true as const }),
     remotes: config === undefined ? [] : remotesFromConfig(config)
   }
 }

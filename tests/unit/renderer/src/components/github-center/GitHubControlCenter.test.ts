@@ -1,0 +1,140 @@
+import { describe, it, expect, vi } from 'vitest'
+import { flushPromises } from '@vue/test-utils'
+import { createPinia, setActivePinia } from 'pinia'
+import { mountWithApp } from '@tests/unit/mount'
+import { createFakeApi } from '@tests/unit/fake-api'
+import { pullRequests } from '@src/shared/contract/pull-requests'
+import { contract } from '@src/shared/contract'
+import type { PullRequest, PrSnapshot, PrAction } from '@src/shared/pull-requests'
+import { useWorkContextsStore } from '@src/renderer/src/stores/work-contexts'
+import { usePullRequestsStore } from '@src/renderer/src/stores/pull-requests'
+import { useSettingsStore } from '@src/renderer/src/stores/settings'
+import { useViewStore } from '@src/renderer/src/stores/view'
+import GitHubControlCenter from '@src/renderer/src/components/github-center/GitHubControlCenter.vue'
+import PluginPageLink from '@src/renderer/src/components/frame/PluginPageLink.vue'
+const head = 'a'.repeat(40)
+const base = 'b'.repeat(40)
+const github = {
+  repository: 'org/demo',
+  author: 'Ada',
+  head,
+  number: 43,
+  url: 'https://github.com/org/demo/pull/43',
+  draft: true,
+  labels: ['ready-for-feedback']
+}
+const item: PullRequest = {
+  id: 'remote',
+  title: 'Map',
+  description: 'Map',
+  stage: 'in-review',
+  branch: 'map',
+  base: 'main',
+  github,
+  assignees: [],
+  contextId: null,
+  worktree: null,
+  local: false,
+  notes: [],
+  closed: false,
+  merged: false,
+  approval: null,
+  blockers: [],
+  tickets: [],
+  favorite: false
+}
+async function page(
+  items: PullRequest[] = [item, { ...item, id: 'only', title: 'Local work', branch: 'test', local: true, github: null }]
+) {
+  const api = createFakeApi()
+  const pinia = createPinia()
+  setActivePinia(pinia)
+  useWorkContextsStore().loaded = true
+  const snapshot: PrSnapshot = { items, revision: 7, login: 'Ada', syncedAt: 12345678, invalid: 0 }
+  const change = vi.fn((_input: { revision: number; action: PrAction }) => ({ value: snapshot }))
+  const inspect = vi.fn(() => ({
+    value: {
+      head,
+      base,
+      dirty: false,
+      diff: 'diff demo',
+      checksPassed: true,
+      checks: ['Linux ✓'],
+      comments: ['Question'],
+      commits: ['Map'],
+      repository: 'org/demo',
+      login: 'Ada',
+      discussion: {
+        repository: 'org/demo',
+        number: 43,
+        head,
+        login: 'Ada',
+        description: 'Map',
+        threads: [{ id: 7, title: 'Question' }]
+      }
+    }
+  }))
+  api.answer(pullRequests.list, () => ({ value: snapshot }))
+  api.answer(pullRequests.change, change)
+  api.answer(pullRequests.inspect, inspect)
+  api.answer(contract.gitBar.branches, () => ({ ok: true, local: [], remote: [], defaultRemote: null }))
+  const { wrapper } = mountWithApp(GitHubControlCenter, { api, pinia, language: 'en' })
+  await flushPromises()
+  const button = (label: string) => wrapper.findAll('button').find((b) => b.text().trim() === label)!
+  return { wrapper, store: usePullRequestsStore(), change, inspect, button }
+}
+describe('GitHub-Kontrollzentrum', () => {
+  it('nutzt die bekannte Liste und synchronisiert erst auf Wunsch', async () => {
+    const { wrapper, change, inspect, button } = await page()
+    expect(wrapper.text()).toContain('@Ada')
+    expect(wrapper.findAll('.request')).toHaveLength(2)
+    expect(inspect).not.toHaveBeenCalled()
+    expect(change).not.toHaveBeenCalled()
+    await wrapper.get('input[type=search]').setValue('ada')
+    expect(wrapper.findAll('.request')).toHaveLength(1)
+    await wrapper.get('input[type=search]').setValue('niemand')
+    await button('Reset filters').trigger('click')
+    expect(wrapper.findAll('.request')).toHaveLength(2)
+    await button('Sync GitHub').trigger('click')
+    expect(change).toHaveBeenCalledWith({ revision: 7, action: { kind: 'sync' } })
+  })
+  it('behält Auswahl und Entwurf bei Dateidiff, Diskussion und Vorschau', async () => {
+    const { wrapper, store, change, inspect, button } = await page()
+    await wrapper.get('.request').trigger('click')
+    await flushPromises()
+    expect(store.selected?.id).toBe('remote')
+    expect(wrapper.text()).toContain('Linux ✓')
+    await button('Changes').trigger('click')
+    expect(wrapper.text()).toContain('diff demo')
+    await button('Discussion').trigger('click')
+    await flushPromises()
+    const comment = wrapper.get('textarea[maxlength="10000"]')
+    await comment.setValue('Feedback')
+    await button('Changes').trigger('click')
+    await button('Discussion').trigger('click')
+    expect(wrapper.get('textarea[maxlength="10000"]').element).toHaveProperty('value', 'Feedback')
+    expect(change).not.toHaveBeenCalled()
+    expect(inspect).toHaveBeenCalledTimes(1)
+  })
+  it('zeigt auch ohne PR den Entwurf und erlaubt die Rückkehr zur Liste', async () => {
+    const { wrapper, store, button } = await page([])
+    expect(wrapper.text()).toContain('Sync GitHub')
+    await button('New PR').trigger('click')
+    await flushPromises()
+    expect(store.creating).toBe(true)
+    await button('Show pull requests').trigger('click')
+    expect(store.creating).toBe(false)
+  })
+  it('versteckt den Einstieg bei abgeschalteter PR-Erweiterung', async () => {
+    const { wrapper } = mountWithApp(PluginPageLink, { props: { page: 'githubControlCenter' } })
+    expect(wrapper.text()).toContain('GitHub-Kontrollzentrum')
+    await wrapper.get('button').trigger('click')
+    await flushPromises()
+    expect(useViewStore().page).toBe('githubControlCenter')
+    await useViewStore().navigate({ type: 'grid' })
+    const settings = useSettingsStore()
+    settings.values = { ...settings.values, pluginSwitches: { 'pull-requests': 'off' } }
+    await flushPromises()
+    expect(wrapper.find('button').exists()).toBe(false)
+  })
+})

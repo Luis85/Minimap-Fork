@@ -222,7 +222,13 @@ export const gitBar = {
     out: v.variant('ok', [
       v.object({
         ok: v.literal(true),
-        ...schemaOf<GitSyncInfo>()(v.object({ fetchedAt: v.nullable(time), remotes: v.array(v.string()) })).entries
+        ...schemaOf<GitSyncInfo>()(
+          v.object({
+            fetchedAt: v.nullable(time),
+            remotes: v.array(v.string()),
+            shallow: v.exactOptional(v.literal(true))
+          })
+        ).entries
       }),
       failed
     ]),

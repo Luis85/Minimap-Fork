@@ -20,6 +20,7 @@ const hash = 'a'.repeat(40)
 const commit = { hash, subject: 'Karte', author: 'Ada', parents: [], time: 1700000000000, refs: ['main'] }
 function repository() {
   const api = createFakeApi()
+  api.answer(contract.gitBar.syncInfo, () => ({ ok: true, fetchedAt: null, remotes: ['origin'] }))
   api.answer(contract.gitBar.inspect, () => ({ ok: true, text: 'refs/heads/main\nrefs/tags/v1\n', truncated: false }))
   api.answer(contract.gitBar.stashes, () => ({ ok: true, stashes: [] }))
   api.answer(contract.gitBar.workingState, () => ({
@@ -51,6 +52,44 @@ function repository() {
   return api
 }
 describe('Git-Kontrollzentrum', () => {
+  it('unterscheidet lokales Tag und entfernten Branch und liest nach einem Fetch die Referenzen neu', async () => {
+    const api = repository()
+    api.answer(contract.gitBar.inspect, () => ({
+      ok: true,
+      text: 'refs/heads/main\nrefs/tags/main\nrefs/remotes/fork/main\n',
+      truncated: false
+    }))
+    api.answer(contract.gitBar.syncInfo, () => ({
+      ok: true,
+      fetchedAt: null,
+      remotes: ['origin', 'fork'],
+      shallow: true
+    }))
+    api.answer(contract.gitActions.run, () => ({ ok: true }))
+    const { wrapper } = mountWithApp(GitControlCenter, { api })
+    useEnvironmentStore().environment = { name: 'Demo', path: '/demo' }
+    await flushPromises()
+    expect(wrapper.findAll('.refs .row').map((row) => row.text())).toEqual(['fork/main', 'main'])
+    await wrapper.get('.refs .row').trigger('click')
+    await flushPromises()
+    expect(api.gitBar.history).toHaveBeenLastCalledWith(
+      expect.objectContaining({ scope: expect.objectContaining({ ref: 'refs/remotes/fork/main' }) })
+    )
+    expect(api.gitActions.run).not.toHaveBeenCalled()
+    await wrapper.get('.remote-source select').setValue('fork')
+    const confirm = vi.spyOn(useDialogsStore(), 'confirm').mockResolvedValueOnce(false).mockResolvedValue(true)
+    await wrapper.get('.remote-tools > button').trigger('click')
+    await flushPromises()
+    expect(api.gitActions.run).not.toHaveBeenCalled()
+    const before = api.gitBar.history.mock.calls.length
+    await wrapper.get('.remote-tools > button').trigger('click')
+    await flushPromises()
+    expect(confirm).toHaveBeenCalledTimes(2)
+    expect(api.gitActions.run).toHaveBeenCalledWith(
+      expect.objectContaining({ action: { kind: 'fetch', source: { remote: 'fork', unshallow: true } } })
+    )
+    expect(api.gitBar.history.mock.calls.length).toBeGreaterThan(before)
+  })
   it('übergibt nur das bestätigte Ziel an die vorhandene Worktree-Verwaltung', async () => {
     const api = repository()
     const expected = { branch: 'test', path: '/repo.worktrees/test' }

@@ -81,7 +81,10 @@ const action = schemaOf<GitAction>()(
     }),
     v.object({ kind: v.literal('abort'), operation }),
     v.object({ kind: v.literal('continue'), operation }),
-    v.object({ kind: v.literal('fetch') }),
+    v.object({
+      kind: v.literal('fetch'),
+      source: v.exactOptional(v.strictObject({ remote: name, unshallow: v.boolean() }))
+    }),
     v.object({ kind: v.literal('pull'), mode: v.picklist(['ff-only', 'merge', 'rebase']) }),
     v.object({ kind: v.literal('push'), source: v.exactOptional(commitReview), through: v.exactOptional(fullHash) }),
     v.object({ kind: v.literal('push-upstream'), source: v.exactOptional(commitReview), ...remoteBranch }),

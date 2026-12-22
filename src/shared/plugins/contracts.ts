@@ -12,6 +12,7 @@ import { gitControlCenterWithContract } from './git-control-center/contract'
 import { inboxWithContract } from './inbox/contract'
 import { interactionsWithContract } from './interactions/contract'
 import { pullRequestsWithContract } from './pull-requests/contract'
+import { githubControlCenterWithContract } from './github-control-center/contract'
 import { studioAssistantsWithContract } from './studio-assistants/contract'
 import { systemMonitorWithContract } from './system-monitor/contract'
 import { worktreesWithContract } from './worktrees/contract'
@@ -27,6 +28,7 @@ export const corePluginsWithContract = [
   worktreesWithContract,
   interactionsWithContract,
   pullRequestsWithContract,
+  githubControlCenterWithContract,
   extensionDevelopmentWithContract
 ] as const satisfies readonly Plugin[]
 

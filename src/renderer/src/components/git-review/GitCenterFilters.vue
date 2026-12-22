@@ -3,7 +3,8 @@ import { computed, ref, watch } from 'vue'
 import * as v from 'valibot'
 import { historyScope, repositoryScope, type HistoryScope } from '../../../../shared/git/explore'
 import { useMessages } from '../../composables/use-i18n'
-const props = defineProps<{ scope: HistoryScope; refs: string[] }>()
+import type { ReferenceCatalog } from '../../git-bar/center-references'
+const props = defineProps<{ scope: HistoryScope; catalog: ReferenceCatalog }>()
 const emit = defineEmits<{ apply: [value: HistoryScope]; compare: [] }>()
 const messages = useMessages()
 const c = computed(() => messages.value.gitCenter)
@@ -39,7 +40,14 @@ const active = computed(() =>
     .join(' · ')
 )
 const extra = computed(
-  () => props.scope.ref !== 'all' && props.scope.ref !== 'HEAD' && !props.refs.includes(props.scope.ref)
+  () => props.scope.ref !== 'all' && props.scope.ref !== 'HEAD' && !props.catalog.names.includes(props.scope.ref)
+)
+const groups = computed(() =>
+  [
+    { label: c.value.local, items: props.catalog.local },
+    { label: c.value.remote, items: props.catalog.remote },
+    { label: c.value.tags, items: props.catalog.tags }
+  ].filter((group) => group.items.length)
 )
 </script>
 <template>
@@ -52,7 +60,9 @@ const extra = computed(
         <option value="all">{{ c.all }}</option>
         <option value="HEAD">{{ c.head }}</option>
         <option v-if="extra" :value="scope.ref">{{ scope.ref }}</option>
-        <option v-for="name in refs" :key="name" :value="name">{{ name.slice(5) }}</option>
+        <optgroup v-for="group in groups" :key="group.label" :label="group.label">
+          <option v-for="row in group.items" :key="row.ref" :value="row.ref">{{ row.label }}</option>
+        </optgroup>
       </select>
       <button class="button small" @click="emit('compare')">{{ c.compare }}</button>
     </div>

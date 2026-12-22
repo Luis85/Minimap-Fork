@@ -37,21 +37,19 @@ const revision = computed(() => props.hash ?? props.head)
 const tracked = computed(() =>
   props.target && props.target.kind !== 'stash' && props.target.kind !== 'untracked' ? props.target : undefined
 )
-const pinLabel = computed(() => (props.pinned ? c.value.base + ' · ' + shortHash(props.pinned) : c.value.choose))
 </script>
 <template>
   <div class="commands">
+    <small v-if="pinned" class="base"
+      >{{ c.base }} · {{ shortHash(pinned) }}
+      <button class="button small" @click="$emit('pin', '')">{{ c.releaseBase }}</button></small
+    >
     <button v-if="revision" class="button small" @click="$emit('tool', { kind: 'tree', hash: revision, path: '' })">
       {{ c.tree }}
     </button>
     <GitCenterNewTree v-if="hash" :key="hash" :hash="hash" />
-    <button
-      v-if="hash"
-      class="button small"
-      :aria-pressed="pinned === hash"
-      @click="$emit('pin', pinned === hash ? '' : hash)"
-    >
-      {{ pinLabel }}
+    <button v-if="hash && hash !== pinned" class="button small" @click="$emit('pin', hash)">
+      {{ c.choose }}
     </button>
     <button v-if="hash" class="button small" @click="$emit('compare')">{{ c.compare }}</button>
     <button v-if="canPublish" class="button small" :disabled="!!actions.running" @click="publish">
@@ -79,6 +77,9 @@ const pinLabel = computed(() => (props.pinned ? c.value.base + ' · ' + shortHas
   </div>
 </template>
 <style scoped>
+.base {
+  width: 100%;
+}
 .commands {
   display: flex;
   gap: 6px;

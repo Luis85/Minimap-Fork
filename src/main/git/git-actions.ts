@@ -1,4 +1,5 @@
 import { removeStash } from './panel-stash'
+import { configuredRemoteNames } from '../../shared/git/remotes'
 import { runRevision } from './revision-edit'
 import { deleteRemote } from './panel-delete'
 import { preview, discardFiles, type Selection } from './panel-discard'
@@ -110,6 +111,15 @@ function unsupported(action: GitAction) {
   return action.kind === 'force-push'
 }
 
+/** Keine URL und keine ausgedachte Gegenstelle aus der Oberfläche als Fetch-Quelle übernehmen. */
+async function selectedRemoteExists(run: PanelRun, action: VisibleAction) {
+  if (action.kind !== 'fetch' || !action.source) return true
+  const listed = await run.cli.pushRemotes(run.target.root)
+  return (
+    !('reason' in listed) && listed.exitCode === 0 && configuredRemoteNames(listed.stdout).has(action.source.remote)
+  )
+}
+
 export function createGitActions(parts: GitActionParts) {
   const paths = parts.paths ?? pathRulesFor(parts.platform)
   const resources = actionResources(parts.files, paths, parts.platform)
@@ -217,7 +227,7 @@ export function createGitActions(parts: GitActionParts) {
     if (action.kind === 'push' || action.kind === 'push-upstream') return push(run, action)
     const args = visibleArgs(action)
     if (!args) return fail('refused')
-    const end = await run.launch(args, async () => true)
+    const end = await run.launch(args, () => selectedRemoteExists(run, action))
     if ('reason' in end) {
       if (end.reason === 'lost') return fail('uncertain')
       if (end.reason === 'interrupted') return fail(action.kind === 'fetch' ? 'cancelled' : 'uncertain')

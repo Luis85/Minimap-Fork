@@ -9,6 +9,7 @@ export interface Allowed {
 
 export const ALLOWED: { readonly [id: string]: readonly Allowed[] } = {
   'git-control-center': [],
+  'github-control-center': [],
   git: [
     {
       member: 'registry',

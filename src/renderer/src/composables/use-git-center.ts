@@ -7,18 +7,18 @@ import type { GitDiffTarget } from '../../../shared/git/git-bar'
 import { api } from '../app/api'
 import { reportError } from '../errors/report-error'
 import { changeGroups, isShownDiff } from '../git-bar/file-rows'
+import { referenceCatalog } from '../git-bar/center-references'
 import { useGitWorkingStore } from '../stores/git-working'
+import { useGitSyncStore } from '../stores/git-sync'
+import { useGitActionsStore } from '../stores/git-actions'
+import { isVisibleAction } from '../../../shared/git/git-actions'
 import { useGitBranchesStore } from '../stores/git-branches'
 import { useGitBarRefresh } from './use-git-bar-refresh'
 import { readGitCommit, type CommitRead } from '../stores/git-history'
 import { latest } from '../util/latest'
 
-async function readRepository(count: number, scope: HistoryScope) {
-  const [history, refs] = await Promise.all([
-    api.gitBar.history({ count, scope: { ...scope } }),
-    api.gitBar.inspect({ kind: 'refs' })
-  ])
-  return { history, refs, scope }
+async function readHistoryPage(count: number, scope: HistoryScope) {
+  return { history: await api.gitBar.history({ count, scope: { ...scope } }), scope }
 }
 
 /** Die Seitenleiste kann unabhängig schließen und ihren eigenen Lesestand verwerfen. */
@@ -30,7 +30,20 @@ export function useGitCenter() {
   const query = ref(saved?.query ?? '')
   const pinned = ref(saved?.pinned ?? '')
   const scope = shallowRef<HistoryScope>(saved?.scope ?? repositoryScope())
-  const snapshot = shallowRef<Awaited<ReturnType<typeof readRepository>>>()
+  const snapshot = shallowRef<Awaited<ReturnType<typeof readHistoryPage>>>()
+  const catalog = shallowRef(referenceCatalog(''))
+  const nextRefs = latest()
+  async function loadReferences() {
+    const current = nextRefs()
+    try {
+      const read = await api.gitBar.inspect({ kind: 'refs' })
+      if (current()) catalog.value = referenceCatalog(read.ok ? read.text : '')
+    } catch (error) {
+      if (!current()) return
+      catalog.value = referenceCatalog('')
+      reportError('Git-Referenzen lesen', error)
+    }
+  }
   const failed = ref(false)
   const busy = ref(false)
   const count = ref(saved?.count ?? HISTORY_PAGE)
@@ -45,6 +58,26 @@ export function useGitCenter() {
   const branches = computed(() => (branchList.read.kind === 'read' ? branchList.read.info : undefined))
   const branchReason = computed(() => (branchList.read.kind === 'failed' ? branchList.read.reason : undefined))
   const history = computed(() => (snapshot.value?.history.ok ? snapshot.value.history : undefined))
+  const rows = computed(() =>
+    (history.value?.line ?? []).map((commit, block) => ({
+      commit,
+      block,
+      onLine: true,
+      expanded: !snapshot.value?.scope.firstParent,
+      more: 0
+    }))
+  )
+  const filter = computed(() => query.value.trim().toLowerCase())
+  const shown = computed(() =>
+    filter.value
+      ? rows.value.filter(({ commit }) =>
+          [commit.author, commit.hash, commit.subject, ...commit.refs].some((text) =>
+            text.toLowerCase().includes(filter.value)
+          )
+        )
+      : rows.value
+  )
+  const activeIndex = computed(() => shown.value.findIndex(({ commit }) => commit.hash === selection.value?.hash))
   function reset() {
     nextCommit()
     selection.value = undefined
@@ -64,11 +97,12 @@ export function useGitCenter() {
     const current = next()
     busy.value = true
     try {
-      const result = await readRepository(count.value, scope.value)
+      const result = await readHistoryPage(count.value, scope.value)
       if (!current()) return
 
       snapshot.value = result
       failed.value = false
+      return result
     } catch (error) {
       if (!current()) return
       reset()
@@ -101,10 +135,26 @@ export function useGitCenter() {
     scope.value = { ...value, skip: 0 }
     count.value = HISTORY_PAGE
     if (logPane.value) logPane.value.scrollTop = 0
-    await loadGraph()
+    return loadGraph()
+  }
+  async function applyScope(value: HistoryScope) {
+    query.value = ''
+    reset()
+    const result = await filterHistory(value)
+    if (!result?.history.ok) return
+    const first = result.history.line[0]
+    if (first?.hash.startsWith(value.ref)) void select(first.hash)
+  }
+  async function revealSelection() {
+    query.value = ''
+    const hash = selection.value?.hash
+    if (hash && !rows.value.some((row) => row.commit.hash === hash))
+      await filterHistory({ ...repositoryScope(), ref: hash })
+    await nextTick()
+    return activeIndex.value
   }
   watch(
-    snapshot,
+    () => (working.value ? snapshot.value : undefined),
     async (result) => {
       if (!result || !saved) return
       const hash = saved.hash
@@ -116,6 +166,7 @@ export function useGitCenter() {
   )
   onBeforeUnmount(() => {
     next()
+    nextRefs()
     nextCommit()
     positions.save(folder, {
       scope: scope.value,
@@ -126,14 +177,37 @@ export function useGitCenter() {
       scroll: logPane.value?.scrollTop ?? 0
     })
   })
-  const refresh = useGitBarRefresh(() => void loadGraph())
+  const sync = useGitSyncStore()
+  const actions = useGitActionsStore()
+  function reloadGraph() {
+    void loadReferences()
+    void loadGraph()
+  }
+  watch(
+    () => actions.last,
+    (last) => {
+      if (!last || !isVisibleAction(last.action)) return
+      void branchList.load()
+      reloadGraph()
+    }
+  )
+  const refresh = useGitBarRefresh(() => {
+    void sync.loadSyncInfo()
+    reloadGraph()
+  })
   return {
     workingReason,
     branchReason,
     pinned,
     query,
     scope,
-    filterHistory,
+    catalog,
+    filter,
+    shown,
+    rows,
+    activeIndex,
+    applyScope,
+    revealSelection,
     snapshot,
     working,
     branches,

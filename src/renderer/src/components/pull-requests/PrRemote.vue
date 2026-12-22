@@ -77,7 +77,6 @@ async function confirm() {
   }
   preview.value = undefined
   notice.value = request.op === 'comment' ? m.value.sent : m.value.changed
-  await store.inspect()
 }
 </script>
 <template>

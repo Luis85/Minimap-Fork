@@ -18,6 +18,7 @@ import { inboxMain } from './inbox'
 import { interactionsMain } from './interactions'
 import { systemMonitorMain } from './system-monitor'
 import { pullRequestsMain } from './pull-requests'
+import { githubControlCenterMain } from './github-control-center'
 import { worktreesMain } from './worktrees'
 
 export function mainPlugins(traces: TracePorts, gitMain: GitMain) {
@@ -30,6 +31,7 @@ export function mainPlugins(traces: TracePorts, gitMain: GitMain) {
     worktrees: worktreesMain,
     interactions: interactionsMain,
     'pull-requests': pullRequestsMain,
+    'github-control-center': githubControlCenterMain,
     'extension-development': extensionDevelopmentMain,
     'design-studio': designStudioMain,
     'studio-assistants': studioAssistantsMain

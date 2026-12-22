@@ -1,5 +1,9 @@
 export const gitCenter = {
   title: 'Git-Kontrollzentrum',
+  releaseBase: 'Basis lösen',
+  previous: 'Vorige',
+  next: 'Nächste',
+  pathRange: (first: number, last: number, total: number) => `${first}–${last} von ${total}`,
   createTree: 'Worktree anlegen',
   treeHint: 'Eine neue Arbeitskopie ohne Session und ohne Setup-Befehle anlegen?',
   treeFailed: 'Worktree konnte nicht angelegt werden. Prüfe die Worktree-Liste.',
@@ -51,7 +55,12 @@ export const gitCenter = {
   back: 'Zurück',
   refresh: 'Aktualisieren',
   local: 'Lokale Branches',
-  remote: 'origin · lokal bekannt',
+  remote: 'Remote-Branches',
+  tags: 'Tags',
+  source: 'Remote für Fetch',
+  complete: 'Historie vervollständigen',
+  completeHint: (name: string) =>
+    `Die fehlende Historie von ${name} laden? Das kann viele Daten übertragen und zusätzlichen Speicherplatz belegen.`,
   trees: 'Worktrees',
   search: 'Geladene Commits durchsuchen',
   empty: (count: number) =>

@@ -1,11 +1,18 @@
 <script setup lang="ts">
 import { computed } from 'vue'
+import type { ReferenceCatalog } from '../../git-bar/center-references'
+import GitCenterRemotes from './GitCenterRemotes.vue'
 import { useMessages } from '../../composables/use-i18n'
 import GitCenterWorktree from './GitCenterWorktree.vue'
 import { useWorktreesStore } from '../../stores/worktrees'
 import type { BranchesInfo, LocalBranch } from '../../../../shared/git/branches'
 import type { GitBarReason } from '../../../../shared/git/git-bar'
-defineProps<{ branches: BranchesInfo | undefined; reason: GitBarReason | undefined }>()
+defineProps<{
+  catalog: ReferenceCatalog
+  active: string
+  branches: BranchesInfo | undefined
+  reason: GitBarReason | undefined
+}>()
 defineEmits<{ retry: []; browse: [name: string] }>()
 const trees = useWorktreesStore()
 const messages = useMessages()
@@ -24,22 +31,18 @@ function tracking(b: LocalBranch) {
   <template v-if="branches">
     <details open>
       <summary>{{ c.local }} · {{ branches.local.length }}</summary>
-      <button class="row" v-for="b in branches.local" :key="b.name" @click="$emit('browse', 'refs/heads/' + b.name)">
+      <button
+        class="row"
+        :aria-current="active === 'refs/heads/' + b.name"
+        v-for="b in branches.local"
+        :key="b.name"
+        @click="$emit('browse', 'refs/heads/' + b.name)"
+      >
         {{ b.current ? c.head + ' · ' : '' }}{{ b.name }}
         <small>{{ tracking(b) }}</small>
       </button>
     </details>
-    <details>
-      <summary>{{ c.remote }} · {{ branches.remote.length }}</summary>
-      <button
-        class="row"
-        v-for="b in branches.remote"
-        :key="b.name"
-        @click="$emit('browse', 'refs/remotes/origin/' + b.name)"
-      >
-        {{ b.name }}<small>{{ b.subject }}</small>
-      </button>
-    </details>
+    <GitCenterRemotes :origin="branches.remote" :catalog="catalog" :active="active" @browse="$emit('browse', $event)" />
   </template>
   <p v-else-if="reason" role="alert">
     {{ c.readError(c.local, t.reasons[reason]) }}

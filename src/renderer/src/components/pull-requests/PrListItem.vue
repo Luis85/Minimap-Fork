@@ -4,7 +4,7 @@ import type { PullRequest } from '../../../../shared/pull-requests'
 import { usePrMessages } from '../../composables/use-pr-messages'
 import type { usePrRanking } from '../../composables/use-pr-ranking'
 import { usePullRequestsStore } from '../../stores/pull-requests'
-import { active, nameOf } from '../../pull-requests/list'
+import { active, nameOf, prState } from '../../pull-requests/list'
 import { useSidebarActions } from '../../composables/use-sidebar-actions'
 import PrSchedule from './PrSchedule.vue'
 import AppIcon from '../ui/AppIcon.vue'
@@ -29,13 +29,7 @@ const last = computed(() => busy.value || peers(props.pr).at(-1) === props.pr.id
 const subtitle = computed(() =>
   [props.context, props.pr.assignees.join(', ') || props.pr.github?.author].filter(Boolean).join(' · ')
 )
-const status = computed(() => {
-  const p = props.pr
-  if (p.merged) return m.value.merged
-  if (p.closed) return m.value.closed
-  if (!p.github) return m.value.unpublished
-  return p.github.draft ? m.value.draft : m.value.open
-})
+const status = computed(() => m.value[prState(props.pr)])
 </script>
 <template>
   <div

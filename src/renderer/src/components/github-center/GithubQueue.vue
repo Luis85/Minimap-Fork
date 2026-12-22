@@ -1,0 +1,142 @@
+<script setup lang="ts">
+import { computed, ref, useTemplateRef } from 'vue'
+import { useMessages } from '../../composables/use-i18n'
+import { usePrMessages } from '../../composables/use-pr-messages'
+import { usePullRequestsStore } from '../../stores/pull-requests'
+import { active, filters, matchesFilter, matchesRequest, nameOf, prState, type Filter } from '../../pull-requests/list'
+const selected = defineModel<Filter>({ required: true })
+defineEmits<{ overview: [] }>()
+const messages = useMessages()
+const c = computed(() => messages.value.githubCenter)
+const pr = usePrMessages()
+const words = computed(() => pr.value.pullRequests)
+const store = usePullRequestsStore()
+const query = ref('')
+const closed = ref(false)
+const input = useTemplateRef<HTMLInputElement>('input')
+const rows = computed(() =>
+  store.items.filter(
+    (item) =>
+      (closed.value || active(item)) &&
+      matchesFilter(item, selected.value, store.snapshot?.login ?? null) &&
+      matchesRequest(item, query.value)
+  )
+)
+function resetSearch() {
+  query.value = ''
+  closed.value = false
+}
+function reset() {
+  resetSearch()
+  selected.value = 'all'
+}
+defineExpose({ focus: () => input.value?.focus(), resetSearch })
+</script>
+<template>
+  <aside class="github-queue" :aria-label="c.queue">
+    <div class="filters">
+      <button class="button quiet" @click="$emit('overview')">{{ c.summary }}</button>
+      <input
+        ref="input"
+        type="search"
+        v-model="query"
+        :placeholder="c.searchShort"
+        :aria-label="c.search"
+        :title="c.search"
+      />
+      <div class="choices">
+        <select v-model="selected" :aria-label="words.filter">
+          <option v-for="key in filters" :key="key" :value="key">{{ words.filters[key] }}</option>
+        </select>
+        <label><input type="checkbox" v-model="closed" />{{ words.includeClosed }}</label>
+      </div>
+    </div>
+    <div class="list">
+      <p v-if="!store.items.length && !store.loading">{{ c.empty }}</p>
+      <p v-else-if="!rows.length">
+        {{ words.noResults }} <button class="button small" @click="reset">{{ words.reset }}</button>
+      </p>
+      <button
+        v-for="item in rows"
+        :key="item.id"
+        class="request"
+        :aria-current="store.id === item.id && !store.creating ? 'true' : undefined"
+        @click="store.open(item.id)"
+      >
+        <small>{{ item.github?.repository }} {{ words[prState(item)] }}</small>
+        <strong>{{ nameOf(item) }}</strong>
+        <small>{{ item.branch }} → {{ item.base }}</small>
+      </button>
+    </div>
+  </aside>
+</template>
+<style scoped>
+.github-queue {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  border-right: 1px solid var(--line);
+}
+.filters {
+  display: grid;
+  gap: 8px;
+  padding: 12px;
+  border-bottom: 1px solid var(--line);
+}
+.choices,
+.choices label {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.choices {
+  justify-content: space-between;
+}
+input[type='search'],
+select {
+  min-width: 0;
+  background: var(--inset);
+  color: var(--text);
+  border: 1px solid var(--field-line);
+  border-radius: var(--radius-s);
+  padding: 6px;
+  font: inherit;
+}
+.list {
+  overflow: auto;
+  min-height: 0;
+}
+.list p {
+  padding: 0 12px;
+  color: var(--muted);
+}
+.request {
+  display: grid;
+  width: 100%;
+  text-align: left;
+  gap: 4px;
+  padding: 12px 14px;
+  cursor: pointer;
+  background: transparent;
+  border: 0;
+  border-bottom: 1px solid var(--line);
+  color: inherit;
+  font: inherit;
+  overflow-wrap: anywhere;
+}
+.request small:last-child {
+  font-family: var(--mono);
+}
+.request:hover {
+  background: var(--hover);
+}
+.request[aria-current] {
+  background: var(--selected);
+  box-shadow: inset 3px 0 var(--accent);
+}
+.request:focus-visible {
+  outline-offset: -2px;
+}
+</style>
