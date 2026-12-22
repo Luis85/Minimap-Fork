@@ -1,3 +1,7 @@
+---
+stage: build
+---
+
 # 57: Umgebung und Dateien in der Begleitfläche
 
 **What to build:** Ein Reiter **Umgebung** in der Begleitfläche einer Agenten-Session (`NativeWorkspace.vue`, `NativeCompanions.vue`): wo die Session arbeitet und welche Dateien sie erzeugt hat, wie die Seitenleiste der Claude-Desktop-App. Die Hintergrundaufgaben folgen in 58.
@@ -34,3 +38,5 @@ Clickdummy: [prototype/umgebung](../prototype/umgebung/README.md) (`npm run clic
 Entscheidung im Lauf, 2026-12-22: Die Zeile Ordner (und die Worktree-Zeilen) zeigt den Ordner im eigenen Dateibaum von Minimap (`useExplorerStore().showEntry`), nicht im Dateimanager des Systems. Ordner außerhalb der Umgebung sind nicht wählbar.
 
 Entscheidung im Lauf, 2026-12-22: **Hinzufügen** öffnet eine neue `AGENTS.md` im Ordner der Session im normalen Editor, als leere Datei, die es noch nicht gibt (`useEditingStore().startNewFile`, `createEditModel().startNew`). Geschrieben wird erst beim Speichern, mit `expectedHash: null`: Entsteht die Datei inzwischen, überschreibt das Speichern sie nicht still, sondern meldet die Änderung von außen wie jeder Editor.
+
+2026-12-22: Gebaut in Welle 1 (implement-feature auf PR #165), Commits 4fe44a13b..1ed718516, zusammengeführt in c67e53514. Prüfung am Ende.
