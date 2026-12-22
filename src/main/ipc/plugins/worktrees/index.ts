@@ -1,3 +1,4 @@
+import type { CoreFields } from '../core-fields'
 /**
  * Haupt-Teil der Kern-Erweiterung Worktrees (erweiterungen/08, nur die Verwaltung): Er meldet den Bereich
  * `worktrees` mit den alten Kanälen an. Die Worktrees der Umgebungen (`core.worktrees`) und was sie hält
@@ -28,6 +29,14 @@ interface WorktreesCore {
 }
 
 export const worktreesMain = defineMainPlugin(worktreesWithContract, {
+  fields: {
+    worktrees: true,
+    gitFiles: true,
+    git: { checkout: true },
+    registry: true,
+    system: { shell: true },
+    worktreeHolds: { held: true }
+  } satisfies CoreFields<WorktreesCore>,
   provides: (context: CoreContext<WorktreesCore, Record<never, never>, typeof worktreesWithContract>) => {
     const { core } = context
     // Der Port Git erst beim Aufruf gelesen (architecture/134).

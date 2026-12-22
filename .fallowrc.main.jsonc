@@ -149,6 +149,11 @@
       // Der Haupt-Teil der Assistenten des Studios (erweiterungen/31) mit seinen Routen: der einzige Teil des
       // Zusammenbaus, der `src/main/studio-assistants` kennt. Er nutzt das Studio (`uses: ['design-studio']`).
       { "name": "studio-assistants-plugin", "patterns": ["src/main/ipc/plugins/studio-assistants/**"] },
+      // Nur diese beiden Einstiegspunkte binden die privaten Git-Adapter. Der allgemeine Host bleibt unabhängig.
+      {
+        "name": "git-entry",
+        "patterns": ["src/main/ipc/plugins/git-assembly.ts", "src/main/ipc/plugins/git-inbox.ts"]
+      },
       // Der Haupt-Teil der Interaktionsseiten (agent-driven-interactions/04): Für den Austausch mit dem Studio (Ticket 20)
       // legt er Prototypen an und kennt dazu `src/main/studio`.
       { "name": "interactions-plugin", "patterns": ["src/main/ipc/plugins/interactions/**"] },
@@ -278,6 +283,7 @@
         ]
       },
       // Der Host der Haupt-Teile kennt keine Erweiterung (Regel 2: `design-studio` steht nie hier).
+      { "from": "git-entry", "allow": ["git-plugin", "git-ports"] },
       { "from": "plugin-host", "allow": ["lifecycle", "page", "platform", "quit", "settings", "workflows"] },
       // Das Studio: seine Logik, die Gäste der Chat-Vorschau, Sessions, Terminals und der Host der Teile.
       {
@@ -369,6 +375,7 @@
           "pull-requests",
           "page",
           "git-plugin",
+          "git-entry",
           "design-studio",
           "studio-assistants-plugin",
           "interactions-plugin",

@@ -14,6 +14,27 @@
  * anderen bekommen den Verteiler gereicht. Das prüft `tests/lint/ein-dateiwaechter.test.ts`.
  */
 
+import type { AbsolutePath } from '../../shared/brands'
+
+/** Der Aufrufer kennt seine Umgebung. Niemals aus einem Pfad eine Berechtigung ableiten. */
+export interface WatchSource {
+  environment: AbsolutePath
+  owner: string
+}
+
+export interface WatchRegistration {
+  id: number
+  owner: string
+  root?: string
+  rule?: WatchRule
+  hub?: number
+  started: number
+  last?: { at: number; kind: WatchEvent['kind'] }
+  ended?: number
+}
+
+export type WatchInventory = (environment?: AbsolutePath) => WatchRegistration[]
+
 export type WatchEvent =
   /** An diesem Pfad unter der Wurzel (oder an der Wurzel selbst) hat sich etwas getan. */
   | { kind: 'touched'; path: string }
@@ -82,7 +103,7 @@ export interface FileWatcher {
    * sich an ihr etwas tut, merkt er das nicht: Wer das braucht, beobachtet neu.
    * `on` hört nach `close()` nichts mehr.
    */
-  watch(root: string, rule: WatchRule, on: (event: WatchEvent) => void): FileWatch
+  watch(root: string, rule: WatchRule, on: (event: WatchEvent) => void, source?: WatchSource): FileWatch
   /**
    * Nur der Verteiler: `root` ist die Wurzel einer Umgebung (oder eines Worktrees). Wer darunter beobachtet, hängt
    * am einen Wächter dieser Wurzel, bis das Ergebnis endet.

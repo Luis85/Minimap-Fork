@@ -41,8 +41,9 @@ const AREA_STEPS: Record<CoreRibbonArea, AreaStep> = {
   features: { overview: true, focus: false },
   workflows: { overview: true, focus: false },
   explorer: { overview: false, focus: true },
-  // Arbeitsstände zeigen ihre Übersicht und die Liste (M15, Ticket 53), wie das Studio (`focus` in seinen Daten).
-  workContexts: { overview: true, focus: true }
+  // Arbeitsstände zeigen ihre Übersicht und die Liste (M15, Ticket 53), wie Studio.
+  workContexts: { overview: true, focus: true },
+  projectMap: { overview: true, focus: false }
 }
 
 /** Ein Abschnitt in der Seitenleiste eines Bereichs, der früher ein eigener Bereich war. */

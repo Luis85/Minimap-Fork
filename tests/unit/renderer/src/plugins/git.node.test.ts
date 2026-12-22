@@ -33,13 +33,18 @@ describe('Renderer-Teil von Git (architecture/130)', () => {
 
   it('meldet die Felder aus Git an, statt dass der Rahmen sie importiert (architecture/134)', () => {
     const { panes } = slotsOf(Object.values(rendererPlugins))
-    expect(Object.keys(panes).sort()).toEqual(['gitDiff', 'gitRemote', 'ticketChanges', 'worktreeReview'])
-    expect(panes).toEqual(gitRenderer.panes)
+    expect(Object.keys(gitRenderer.panes ?? {}).sort()).toEqual([
+      'gitDiff',
+      'gitRemote',
+      'ticketChanges',
+      'worktreeReview'
+    ])
+    expect(panes).toMatchObject(gitRenderer.panes ?? {})
   })
 
   it('ohne die Erweiterung gibt es weder Eintrag noch Leiste noch Felder', () => {
     const slots = slotsOf(Object.values(rendererPlugins).filter((part) => part !== gitRenderer))
-    expect(slots.panes).toEqual({})
+    for (const name of Object.keys(gitRenderer.panes ?? {})) expect(slots.panes).not.toHaveProperty(name)
     expect(slots.rightBars).toEqual([])
     expect(slots.statusItems).not.toContain(gitRenderer.statusItems?.[0])
   })

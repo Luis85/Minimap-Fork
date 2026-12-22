@@ -224,3 +224,11 @@ Datei: `dev-browser-fassung.e2e.mjs`
 8. „Übernehmen“, Rückfrage „Fassung 2 übernehmen?“, „Übernehmen“ → die Nutzeransicht zeigt Fassung 2.
 
 Ablehnung, Ladefehler, Versionswechsel und Widerruf prüfen `tests/unit/main/studio/dev-refresh.test.ts` und `tests/unit/renderer/src/stores/studio-dev.test.ts`.
+
+## 12. Markierungsregel prüfen
+
+`regelentwurf.e2e.mjs` · Eigene Werte prüfen und nur die geänderte Regel speichern.
+
+1. Im Produktmodell von Nordlicht eine Tabellenkopie der Markierungsregel anlegen.
+2. Den Vergleich der ersten Zeile umkehren und eigene Punktwerte einsetzen. Die Vorschau zeigt beide Ergebnisse.
+3. Speichern und wieder öffnen. Die bearbeitete Bedingung bleibt erhalten, die Testwerte sind zurückgesetzt. Es gibt keine Aktivierung und keine Agentenanfrage.

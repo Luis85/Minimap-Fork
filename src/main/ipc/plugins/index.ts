@@ -11,28 +11,31 @@ import type { MainPartsById, PortsOf } from './define'
 import { designStudioMain } from './design-studio'
 import { studioAssistantsMain } from './studio-assistants'
 import { extensionDevelopmentMain } from './extension-development'
-import { gitMain } from './git'
+import type { TracePorts } from '../../diagnostics'
+import type { GitMain } from './git'
 import { inboxMain } from './inbox'
 import { interactionsMain } from './interactions'
 import { systemMonitorMain } from './system-monitor'
 import { pullRequestsMain } from './pull-requests'
 import { worktreesMain } from './worktrees'
 
-export const mainPlugins = {
-  git: gitMain,
-  'system-monitor': systemMonitorMain,
-  inbox: inboxMain,
-  canvas: canvasMain,
-  worktrees: worktreesMain,
-  interactions: interactionsMain,
-  'pull-requests': pullRequestsMain,
-  'extension-development': extensionDevelopmentMain,
-  'design-studio': designStudioMain,
-  'studio-assistants': studioAssistantsMain
-} as const satisfies MainPartsById<CorePluginsWithContract>
+export function mainPlugins(traces: TracePorts, gitMain: GitMain) {
+  const plugins = {
+    git: gitMain,
+    'system-monitor': systemMonitorMain(traces.openMonitor),
+    inbox: inboxMain,
+    canvas: canvasMain,
+    worktrees: worktreesMain,
+    interactions: interactionsMain,
+    'pull-requests': pullRequestsMain,
+    'extension-development': extensionDevelopmentMain,
+    'design-studio': designStudioMain,
+    'studio-assistants': studioAssistantsMain
+  } as const satisfies MainPartsById<CorePluginsWithContract>
 
-/** Die Haupt-Teile in der Folge von `corePlugins`, mit ihren genauen Typen: So liest `routeAll` sie. */
-export const orderedMainPlugins = inPluginOrder(corePluginsWithContract, mainPlugins)
+  /** Die Haupt-Teile in der Folge von `corePluginsWithContract`, mit ihren genauen Typen: So liest `routeAll` sie. */
+  return inPluginOrder(corePluginsWithContract, plugins)
+}
 
 /** Die Ports, die nur Erweiterungen brauchen; die Adapter baut `app/host-parts.ts` (erweiterungen/05). */
-export type PluginPorts = PortsOf<typeof orderedMainPlugins>
+export type PluginPorts = PortsOf<ReturnType<typeof mainPlugins>>

@@ -154,6 +154,7 @@ export function hostParts(host: HostPlatform = systemPlatform): AppParts {
         policy: createSourcePolicy({ files: environmentFiles, proxy: createDenyProxy() })
       }),
     watcher,
+    watchInventory: watcher.inventory,
     textSearch: ripgrepTextSearch,
     appTray: trayOn(platform.id),
     gitFiles: nodeGitFiles,

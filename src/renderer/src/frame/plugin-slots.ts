@@ -4,6 +4,10 @@
  * `plugin-slots` legt nur die zusammen, die der Schalter der Liste laufen lässt (erweiterungen/08). Dienste mit einer
  * Regel statt einer Summe sind Fähigkeiten (erweiterungen/26, Store `capabilities`).
  */
+import type { ApiOf } from '../../../shared/contract/define'
+import type { ideation } from '../../../shared/contract/ideation'
+import type { DesignSystemsMessages } from '../../../shared/i18n/de/studio-design-systems'
+import type { studioSidebar } from './studio-sidebar-follow'
 import type { SessionId } from '../../../shared/brands'
 import type { Language } from '../../../shared/i18n'
 import type { SearchSource } from '../search/app-search'
@@ -80,12 +84,33 @@ export interface RightBar {
  * Prüfung eines Tickets importieren diese Komponenten nicht selbst. Je Art ein Lader (`() => import(…)`): Das Feld
  * lädt erst, wenn es eins gibt; zur Komponente macht ihn der Store `plugin-slots`.
  */
-export type PluginPaneKind = 'worktreeReview' | 'gitDiff' | 'gitRemote' | 'ticketChanges'
+export type PluginPaneKind =
+  | 'worktreeReview'
+  | 'gitDiff'
+  | 'gitRemote'
+  | 'ticketChanges'
+  | 'productStudio'
+  | 'devBrowserEntry'
+  | 'devVersionOffer'
+  | 'worktreeGroup'
+  | 'inboxSettings'
+  | 'inboxExchange'
 export type PaneLoader = () => Promise<object>
 export type PluginPanes = Readonly<Partial<Record<PluginPaneKind, PaneLoader>>>
 
 /** Eine Komponente gleich (`component`) oder erst beim Zeigen (`load`), wie eine Seite (`PageLoader`). */
 export type PageAside = { readonly component: object } | { readonly load: () => Promise<{ default: object }> }
+
+/** Nur die aktive Studio-Erweiterung kann eine Session in der rechten Leiste zeigen oder ihre Entwürfe melden. */
+interface StudioFrame {
+  prototype(id: string): Pick<import('../../../shared/studio/model').StudioEntry, 'id' | 'name' | 'session'> | undefined
+  reveal(id: string, source: import('../../../shared/studio/source').PrototypeSource): void
+  devVersion(prototypeId: string): number | undefined
+  sidebar(): { readonly state: ReturnType<typeof studioSidebar>; readonly switches: number; stop(): void }
+  draft(): string | undefined
+  showChat(): void
+  designStart(): DesignSystemsMessages['start']
+}
 
 /** Die Behälter, in der Folge der Liste; Komponenten als `object` (`plugins/define.ts`). */
 export interface PluginSlots {
@@ -121,6 +146,9 @@ export interface PluginSlots {
   readonly rightBars: readonly RightBar[]
   /** Je Art eines Feldes die Komponente der ersten Erweiterung, die eine bietet (architecture/134). */
   readonly panes: PluginPanes
+  readonly studioFrame?: StudioFrame | undefined
+  /** Nur die aktiven Studio-Assistenten stellen den freigabepflichtigen Vorschlag bereit. */
+  readonly studioProposals?: ApiOf<typeof ideation>['proposals'] | undefined
   /**
    * Je Erweiterung (`id`) ihr eigener Abschnitt in den Einstellungen (erweiterungen/29): unter ihrer Zeile in der Liste
    * der Erweiterungen, unter den Feldern aus dem Schema. Ein Behälter für Kern und Nutzer; je `id` höchstens einer.
@@ -151,6 +179,8 @@ export function mergeSlots(list: readonly PluginSlots[]): PluginSlots {
     terminalSession: list.find((one) => one.terminalSession)?.terminalSession,
     studioOffer: list.find((one) => one.studioOffer)?.studioOffer,
     rightBars: list.flatMap((one) => one.rightBars),
+    studioFrame: list.find((one) => one.studioFrame)?.studioFrame,
+    studioProposals: list.find((one) => one.studioProposals)?.studioProposals,
     panes: Object.assign({}, ...list.map((one) => one.panes).reverse()) as PluginPanes,
     settingsSections: Object.assign({}, ...list.map((one) => one.settingsSections).reverse()) as Readonly<
       Record<string, object>

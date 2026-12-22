@@ -1,3 +1,4 @@
+import { createTraceStore } from '@src/main/diagnostics/trace-store'
 /**
  * Die Kennung des Vorgangs (architecture/120) gehört zur Anfrage, nicht zu der lang lebenden Arbeit, die in ihr
  * beginnt: das Messen des Systemmonitors. Aus tests/unit/main/diagnostics/request-context.test.ts hierher gezogen,
@@ -24,7 +25,9 @@ describe('Messen des Systemmonitors ohne die Kennung der Anfrage (architecture/1
     })
     const scopes = createConnectionScopes(vi.fn())
     // Wie im Zusammenbau: außerhalb jeder Anfrage angelegt.
+    const store = createTraceStore(context.current)
     const monitor = createSystemMonitor({
+      access: store.ports.openMonitor(),
       metrics,
       system: { list: async () => undefined },
       terminals: { processTrees: async () => [], terminalToShow: () => undefined },
@@ -32,8 +35,12 @@ describe('Messen des Systemmonitors ohne die Kennung der Anfrage (architecture/1
       scopeOf: scopes.scopeOf,
       log
     })
-    context.run('r1', () => monitor.watch(fakePage(1)))
+    context.run('deadbeef', () => monitor.watch(fakePage(1)))
     await vi.advanceTimersByTimeAsync(4_000)
+    const { samples } = store.read()
+    expect(samples.length).toBeGreaterThan(1)
+    expect(samples.every((sample) => !('requestId' in sample) && sample.outcome === 'failed')).toBe(true)
+    expect(new Set(samples.map((sample) => sample.traceId)).size).toBe(samples.length)
     const failures = lines.map((line) => JSON.parse(line) as Record<string, unknown>)
     expect(failures.filter(({ operation }) => operation === 'Systemmonitor messen').length).toBeGreaterThan(1)
     expect(failures.every((entry) => !('requestId' in entry))).toBe(true)

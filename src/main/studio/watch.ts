@@ -112,8 +112,14 @@ class StudioOfWindow implements Disposable {
     const studioFolder = join(environment, ...STUDIO_FOLDER.split('/'))
     const scratch = join(environment, CLICKDUMMY_ROOT)
     this.watches = [
-      this.parts.watcher.watch(studioFolder, { depth: 1 }, this.changed(studioFolder)),
-      this.parts.watcher.watch(scratch, CLICKDUMMIES_RULE, this.changed(scratch))
+      this.parts.watcher.watch(studioFolder, { depth: 1 }, this.changed(studioFolder), {
+        environment,
+        owner: 'studio.prototypes'
+      }),
+      this.parts.watcher.watch(scratch, CLICKDUMMIES_RULE, this.changed(scratch), {
+        environment,
+        owner: 'studio.clickdummies'
+      })
     ]
     void this.snapshot.refresh()
   }

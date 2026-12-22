@@ -17,6 +17,7 @@
  * - Neu starten (Q23): Der Neustart ist ein Schritt beim Beenden (`Shutdown`), damit er nur kommt, wenn die App über
  *   den Ablauf zum Beenden wirklich endet (Rückfrage bei laufenden Sessions).
  */
+import type { RuntimeObserver } from '../ports/runtime-observer'
 import type { AbsolutePath } from '../../shared/brands'
 import type { HostInfo } from '../../shared/host'
 import { corePlugins } from '../../shared/plugins'
@@ -68,6 +69,7 @@ export interface ExtensionHostAppParts {
 }
 
 interface Options {
+  runtime?: RuntimeObserver | undefined
   parts: ExtensionHostAppParts | undefined
   /** Die Verbindung der Kern-Erweiterungen im Prozess (erweiterungen/19, `AppParts.coreConnection`); ohne gibt es keine API. */
   core?: CoreConnectionIpc | undefined
@@ -172,12 +174,19 @@ export function extensionHostParts(options: Options): Disposable &
     environmentOf: userExtensions.environmentOf
   })
   const host = createExtensionHost({
+    runtime: parts ? options.runtime : undefined,
     start: () => (parts ? parts.ipc.start(build) : { dispose() {}, onExit() {} }),
     parts: async () => (parts ? userExtensions.mainParts() : []),
     disabled: () => switchedOff(corePlugins, settings.get('pluginSwitches')),
     safeMode: parts?.safeMode ?? false,
     // Was eine Nutzer-Erweiterung in `uses` nennen darf: die Kern-Erweiterungen nach dem Schalter (Q22).
     core: () => switchedOrder(corePlugins, switchedOff(corePlugins, settings.get('pluginSwitches'))).start,
+    environmentOf: userExtensions.environmentOf,
+    mayIntercept(part, environment) {
+      const root = userExtensions.environmentOf(part.key)
+      if (part.key !== part.id && root !== environment) return false
+      return userExtensions.keyOf(part.id, root) === part.key
+    },
     environmentOpen(key) {
       const pages = options.registry.environmentPages()
       const root = userExtensions.environmentOf(key)
@@ -209,6 +218,7 @@ export function extensionHostParts(options: Options): Disposable &
       capabilities: options.capabilities,
       host,
       keyOf: userExtensions.keyOf,
+      shownManifests: userExtensions.shownManifests,
       // Die Folge des Registers wie im Fenster (Nutzerdaten, dann Ordner), nicht die Startfolge des Hosts.
       order: () => userExtensions.readyManifests().map(({ id }) => id),
       log: options.log

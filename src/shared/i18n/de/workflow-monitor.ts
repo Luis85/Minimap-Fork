@@ -28,6 +28,7 @@ export const workflowMonitor = {
     choose: 'Termine prüfen',
     invalid: 'Auslöser oder Ziel prüfen.',
     manual: 'Manuell',
+    decision: 'Benannte Entscheidung',
     timer: 'Zeit abwarten',
     ticket: 'Ticket wird bereit für Agenten',
     feature: 'Feature wird angelegt',

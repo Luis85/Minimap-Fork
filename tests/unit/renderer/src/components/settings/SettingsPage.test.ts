@@ -31,15 +31,18 @@ async function page(
   language: 'de' | 'en' = 'de',
   tray = true
 ) {
+  const inboxAnswers = {
+    inboxExchange: { run: () => Promise.resolve({ state: 'templates' as const, items: [] }) },
+    inboxAccess: { list: () => Promise.resolve({ value: { trust: 'approval' as const, grants: [] } }) },
+    inbox: { reviewRoles: () => Promise.resolve({ value: [] }) }
+  }
   const result = mountWithApp(SettingsPage, {
     language,
     attach: true,
     api: {
       app: { trayAvailable: () => Promise.resolve(tray) },
       settings: { all: () => Promise.resolve({ ...settingDefaults(), ...values }) },
-      inboxExchange: { run: () => Promise.resolve({ state: 'templates', items: [] }) },
-      inboxAccess: { list: () => Promise.resolve({ value: { trust: 'approval', grants: [] } }) },
-      inbox: { reviewRoles: () => Promise.resolve({ value: [] }) }
+      ...inboxAnswers
     }
   })
   mounted = result.wrapper

@@ -86,6 +86,11 @@ const components: Record<PageKind, Component> = {
   archive: ArchiveList,
   ended: EndedList,
   workflows: WorkflowsView,
+  projectMap: defineAsyncComponent({
+    loader: () => import('../project-map/ProjectMapPage.vue'),
+    loadingComponent: PageLoading,
+    delay: PAGE_LOADING_DELAY_MS
+  }),
   settings: SettingsPage,
   ...pluginComponents,
   features: WorkflowView,

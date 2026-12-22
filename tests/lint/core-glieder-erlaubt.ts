@@ -10,10 +10,6 @@ export interface Allowed {
 export const ALLOWED: { readonly [id: string]: readonly Allowed[] } = {
   git: [
     {
-      member: 'gitInternals',
-      reason: 'Rohe Ports von Git und der Port `Git` (architecture/134); rohes Git schließt Q21 aus.'
-    },
-    {
       member: 'registry',
       reason: 'Ordner und Seiten der Fenster für Wächter und Prüfung; die API v1 kennt keine Fenster.'
     },
@@ -101,6 +97,10 @@ export const ALLOWED: { readonly [id: string]: readonly Allowed[] } = {
     }
   ],
   'design-studio': [
+    {
+      member: 'studioInventory',
+      reason: 'Projektbezogene Lesesicht auf Laufzeiten und Wächter. Die API v1 kennt keine Prozessregistrierungen.'
+    },
     {
       member: 'ports.captureStore',
       reason:

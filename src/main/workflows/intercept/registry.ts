@@ -15,6 +15,7 @@ export interface Interceptor {
   readonly id: string
   readonly level: InterceptLevel
   readonly reasons: readonly string[]
+  appliesTo?(environment: string): boolean
   handle(step: RunStep | TaskStep): Promise<InterceptReply>
 }
 
@@ -39,7 +40,7 @@ export interface Interceptors {
   /** Meldet einen Eingreifer einer Kern-Erweiterung an; `rank` ist ihr Platz in `corePlugins`. */
   add(interceptor: Interceptor, rank: number): Disposable
   /** Die Eingreifer einer Ebene in der Folge der Kette. */
-  list(level: InterceptLevel): readonly Interceptor[]
+  list(level: InterceptLevel, environment?: string): readonly Interceptor[]
 }
 
 export function createInterceptors(user: () => readonly Interceptor[] = () => []): Interceptors {
@@ -57,9 +58,12 @@ export function createInterceptors(user: () => readonly Interceptor[] = () => []
         }
       }
     },
-    list(level) {
+    list(level, environment) {
       const own = core.filter(({ interceptor }) => interceptor.level === level).map(({ interceptor }) => interceptor)
-      const users = user().filter((interceptor) => interceptor.level === level)
+      const users = user().filter(
+        (entry) =>
+          entry.level === level && (!entry.appliesTo || (environment !== undefined && entry.appliesTo(environment)))
+      )
       return own.length || users.length ? [...own, ...users] : []
     }
   }

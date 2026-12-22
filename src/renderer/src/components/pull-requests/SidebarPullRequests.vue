@@ -1,6 +1,7 @@
 <script setup lang="ts">
+import { openRequests } from '../../pull-requests/page'
 import { computed, onMounted } from 'vue'
-import { useMessages } from '../../composables/use-i18n'
+import { usePrMessages } from '../../composables/use-pr-messages'
 import { useSidebarActions } from '../../composables/use-sidebar-actions'
 import { usePullRequestsStore } from '../../stores/pull-requests'
 import { usePrRanking } from '../../composables/use-pr-ranking'
@@ -9,7 +10,7 @@ import type { PullRequest } from '../../../../shared/pull-requests'
 import AppIcon from '../ui/AppIcon.vue'
 import { nameOf } from '../../pull-requests/list'
 
-const t = useMessages()
+const t = usePrMessages()
 const m = computed(() => t.value.pullRequests)
 const actions = useSidebarActions()
 const store = usePullRequestsStore()
@@ -42,7 +43,7 @@ onMounted(() => {
   if (!store.snapshot && !store.loading) void store.load()
 })
 async function show(id?: string) {
-  if (!(await actions.openPage('pullRequests'))) return
+  if (!(await openRequests(actions))) return
   if (id) store.open(id)
   else store.showList('')
 }

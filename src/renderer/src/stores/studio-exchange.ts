@@ -5,7 +5,7 @@ import { interactionIdSchema, requestKeySchema, type InteractionId } from '../..
 import type { StudioExchangeReason } from '../../../shared/interactions/studio-exchange'
 import { api } from '../app/api'
 import { reportError } from '../errors/report-error'
-import { useStudioStore } from './studio'
+import { usePluginSlotsStore } from './plugin-slots'
 
 /** Die Absicht eines Dialogs „Zur Entscheidung stellen“: ein Prototyp und ein Schlüssel für genau eine Anlage. */
 interface Offering {
@@ -28,10 +28,14 @@ export const useStudioExchangeStore = defineStore('studio-exchange', () => {
   /** Kopiert die Fassung ins Studio und öffnet den neuen Prototyp; sonst der Grund. */
   async function toStudio(interactionId: string, version: number): Promise<StudioExchangeReason | undefined> {
     try {
+      const slots = usePluginSlotsStore()
+      const frame = slots.studioFrame
+      if (!frame) return 'unsupported'
       const id = v.parse(interactionIdSchema, interactionId)
       const result = await api.studioExchange.toStudio({ interactionId: id, version })
       if ('reason' in result) return result.reason
-      useStudioStore().reveal(result.prototypeId, result.source)
+      if (slots.studioFrame !== frame) return 'unsupported'
+      frame.reveal(result.prototypeId, result.source)
       return undefined
     } catch (error) {
       reportError('Fassung ins Studio', error)

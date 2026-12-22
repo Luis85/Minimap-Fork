@@ -16,7 +16,7 @@ import PersonalWorkContext from './PersonalWorkContext.vue'
 import WorkContextCreate from './WorkContextCreate.vue'
 import WorkContextList from './WorkContextList.vue'
 import WorkContextRelink from './WorkContextRelink.vue'
-import WorktreeGroup from './WorktreeGroup.vue'
+import { usePluginSlotsStore } from '../../stores/plugin-slots'
 
 const props = defineProps<{ shown: boolean }>()
 
@@ -26,7 +26,8 @@ const { running } = usePluginStates()
 const { query, state, archive, rows, total } = useWorkContextRows()
 const creating = ref(false)
 const list = useTemplateRef('list')
-const worktreeGroup = useTemplateRef('worktreeGroup')
+const plugins = usePluginSlotsStore()
+const worktreeGroup = useTemplateRef<{ focusList(): void }>('worktreeGroup')
 
 watch(
   () => props.shown,
@@ -76,7 +77,7 @@ defineExpose({
       @open="actions.openWorkContext"
     />
     <!-- Die Gruppe gehört zur Kern-Erweiterung Worktrees: abgeschaltet fehlt sie (erweiterungen/08). -->
-    <WorktreeGroup v-if="running.has('worktrees')" ref="worktreeGroup" />
+    <component :is="plugins.panes.worktreeGroup" v-if="plugins.panes.worktreeGroup" ref="worktreeGroup" />
   </section>
 </template>
 

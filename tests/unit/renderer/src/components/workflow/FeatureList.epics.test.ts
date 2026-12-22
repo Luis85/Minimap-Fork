@@ -1,3 +1,4 @@
+import { pullRequests } from '@src/shared/contract/pull-requests'
 import { flushPromises, type VueWrapper } from '@vue/test-utils'
 import { afterEach, describe, expect, it } from 'vitest'
 import { entryPath } from '@src/shared/brands'
@@ -209,7 +210,7 @@ it('speichert nach fehlgeschlagenem Git-Versuch die Auswahl und öffnet keinen w
     branch: 'minimap/package/ernte',
     base: 'main'
   }))
-  api.answer(contract.pullRequests.create, (input) => ({
+  api.answer(pullRequests.create, (input) => ({
     value: {
       ...input,
       id: 'ernte',

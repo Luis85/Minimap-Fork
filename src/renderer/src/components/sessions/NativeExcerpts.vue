@@ -6,7 +6,7 @@ import { usePrEntry } from '../../composables/use-pr-entry'
  * Agenten fortsetzen. Abbrechen und Schließen schreiben nichts; der Chat bleibt, wie er ist.
  */
 import { computed } from 'vue'
-import { useMessages } from '../../composables/use-i18n'
+import { usePrMessages } from '../../composables/use-pr-messages'
 import { useNativeExcerpts, type ExcerptProps } from '../../composables/use-native-excerpts'
 import { useSidebarActions } from '../../composables/use-sidebar-actions'
 import { ENTRY_LIMITS } from '../../../../shared/work-contexts/entries'
@@ -17,7 +17,7 @@ import ModalDialog from '../ui/ModalDialog.vue'
 const props = defineProps<ExcerptProps>()
 const emit = defineEmits<{ close: []; handoff: [id: string] }>()
 const prEntry = usePrEntry()
-const messages = useMessages()
+const messages = usePrMessages()
 const t = computed(() => messages.value.nativeExcerpts)
 const templates = computed(() => messages.value.workContextStructure.templates)
 const actions = useSidebarActions()

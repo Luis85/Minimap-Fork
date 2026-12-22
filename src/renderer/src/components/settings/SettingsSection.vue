@@ -29,18 +29,6 @@ const SECTIONS: Partial<Record<SectionId, Component>> = {
   // Anbieter › Ollama (ollama-integration/09, G23)
   ollama: lazy(() => import('./ProviderOllama.vue')),
 
-  // Inbox › Nachrichten (app-rahmen/87)
-  'inbox-messages': lazy(() => import('./SettingsInboxMessages.vue')),
-
-  // Inbox › Ausführung (app-rahmen/87)
-  'inbox-execution': lazy(() => import('./SettingsInboxExecution.vue')),
-
-  // Inbox › Kommunikation (app-rahmen/87)
-  'inbox-communication': lazy(() => import('./SettingsInboxCommunication.vue')),
-
-  // Inbox › Verbindungen und Diagnose (app-rahmen/87)
-  'inbox-connections': lazy(() => import('./SettingsInboxConnections.vue')),
-
   // Autopilot (app-rahmen/89)
   autopilot: lazy(() => import('./SettingsAutopilot.vue')),
 
@@ -64,5 +52,10 @@ const shown = computed(() => SECTIONS[props.section] ?? slots.settingsGroups[pro
 </script>
 
 <template>
-  <component :is="shown" />
+  <component v-if="shown" :is="shown" />
+  <component
+    v-else-if="section.startsWith('inbox-') && slots.panes.inboxSettings"
+    :is="slots.panes.inboxSettings"
+    :section="section"
+  />
 </template>

@@ -57,13 +57,18 @@ function watchEnvironment(environment: AbsolutePath, { watcher, events, log }: E
     everything = false
     for (const folder of batch) events.publish('files.changed', { environment, folder })
   })
-  const watch = watcher.watch(environment, RULE, (event: WatchEvent) => {
-    if (event.kind === 'error') return log.error(`Beobachten der Umgebung ${environment}`, event.message)
-    if (event.kind === 'ready') return
-    if (event.kind === 'rescan') everything = true
-    else folders.add(folderOf(environment, event.path))
-    collector.touch()
-  })
+  const watch = watcher.watch(
+    environment,
+    RULE,
+    (event: WatchEvent) => {
+      if (event.kind === 'error') return log.error(`Beobachten der Umgebung ${environment}`, event.message)
+      if (event.kind === 'ready') return
+      if (event.kind === 'rescan') everything = true
+      else folders.add(folderOf(environment, event.path))
+      collector.touch()
+    },
+    { environment, owner: 'files.changed' }
+  )
   return {
     close() {
       collector.cancel()

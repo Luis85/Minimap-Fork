@@ -2,11 +2,11 @@ import { jsonReviews } from '@src/main/adapters/app-data/review-profile'
 import { jsonBoardConfig } from '@src/main/adapters/app-data/board-config'
 import { jsonWorktrees } from '@src/main/adapters/app-data/worktree-profile'
 /**
- * Die echte Umsetzung des Ports `Git` (`createGit` aus der Erweiterung Git, architecture/134) über Ersätze der rohen
+ * Die echte Umsetzung des Ports `Git` (`assembleGit` aus der Erweiterung Git, architecture/134) über Ersätze der rohen
  * Ports: Eine Lage der Konformitätssuite wird zu Antworten von `GitCli`, so wie `git` sie gäbe. Liegt unter `tests/`,
  * weil die Spiegel der Unit-Tests die Erweiterung nicht importieren dürfen.
  */
-import { createGit } from '../../src/main/ipc/plugins/git/service'
+import { assembleGit } from '../../src/main/ipc/plugins/git-assembly'
 import type { Git } from '../../src/main/ports/git'
 import type { GitRun } from '../../src/main/ports/git-cli'
 import type { GitFiles, PreparationFiles, WorktreeFiles } from '../../src/main/ports/git-files'
@@ -65,8 +65,12 @@ function emptyGitFiles(): GitFiles & WorktreeFiles & PreparationFiles {
 
 /** Der Port, wie die App ihn baut, über die Antworten der Lage. */
 export function realGit(scene: GitScene, cli = cliOf(scene)): Git {
+  return gitAssembly(cli).git
+}
+
+export function gitAssembly(cli = cliOf({})) {
   const { appData } = memoryAppData()
-  return createGit({
+  return assembleGit({
     gitCli: cli,
     gitFiles: emptyGitFiles(),
     setupShell: fakeSetupShell(),
@@ -79,5 +83,5 @@ export function realGit(scene: GitScene, cli = cliOf(scene)): Git {
     log: { info: () => undefined, warn: () => undefined, error: () => undefined } as never,
     rootsChanged: () => undefined,
     occupied: async () => () => false
-  }).git
+  })
 }

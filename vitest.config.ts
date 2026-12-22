@@ -60,6 +60,7 @@ const ioSuites = [
   'adapters/sqlite/work-context-revisions',
   'adapters/sqlite/work-context-access',
   'agent-inbox/claims',
+  'agent-inbox/delivery-control',
   'agent-inbox/delivery-crash',
   'agent-inbox/publication',
   'agent-inbox/thread-writer',

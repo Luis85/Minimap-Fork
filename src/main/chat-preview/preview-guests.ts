@@ -19,6 +19,7 @@ export type GuestParts = Pick<Dependencies, 'watcher' | 'scopeOf' | 'log' | 'tab
  * Tabs des Studios werden weder gelesen noch gemerkt.
  */
 interface StudioRegistration {
+  activeMarking?(root: AbsolutePath): Promise<number | undefined>
   resolve: Dependencies['resolve']
   captureStore: CaptureStore
 }
@@ -290,6 +291,11 @@ export function previewGuests(parts: GuestParts) {
   }
   return {
     studio: guarded(studio, verify),
+    async activeMarking(root: AbsolutePath) {
+      const current = registered
+      const gap = await current?.activeMarking?.(root)
+      return current === registered ? gap : undefined
+    },
     isChat: (id: string) => studio.tabKind(id) === 'chat',
     host,
     verify,

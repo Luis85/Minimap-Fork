@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
-import { useMessages } from '../../composables/use-i18n'
+import { usePrMessages } from '../../composables/use-pr-messages'
 import PrFinding from './PrFinding.vue'
 import PrApproval from './PrApproval.vue'
 import PrNotes from './PrNotes.vue'
@@ -14,7 +14,7 @@ const props = defineProps<{ pr: PullRequest }>()
 const emit = defineEmits<{ prepare: [text: string] }>()
 const store = usePullRequestsStore()
 const workflow = useWorkflowStateStore()
-const t = useMessages()
+const t = usePrMessages()
 const m = computed(() => t.value.pullRequests)
 const inspection = computed(() => store.inspection)
 

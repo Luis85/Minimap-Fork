@@ -1,4 +1,6 @@
 /** Einstieg von src/main/studio: nur, was andere Ordner brauchen (architecture/108). */
+export { productModel, activeMarking } from './product-model'
+export { readModelEvidence } from './model-evidence'
 export { prototypeEntry, readStudio } from './read'
 export { createStudioWatch } from './watch'
 export { changePrototype, createPrototype, removePrototype } from './write'

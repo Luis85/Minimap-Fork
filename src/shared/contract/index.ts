@@ -33,6 +33,7 @@ import { sessions } from './sessions'
 import { settings } from './settings'
 import { setup } from './setup'
 import { shell } from './shell'
+import { projectMap } from './project-map'
 import { terminal } from './terminal'
 import { userExtensions } from './user-extensions'
 import { workflow } from './workflow'
@@ -80,6 +81,7 @@ const coreContract = {
   environmentFile,
   mcpProject,
   settings,
+  projectMap,
   autopilot,
   outsideImport,
   recent,

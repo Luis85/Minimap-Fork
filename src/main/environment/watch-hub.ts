@@ -20,7 +20,15 @@
  */
 import { dirname, resolve } from 'node:path'
 import type { Disposable } from '../ports/disposable'
-import type { FileWatch, FileWatcher, WatchEvent, WatchRule } from '../ports/file-watcher'
+import type {
+  FileWatch,
+  FileWatcher,
+  WatchEvent,
+  WatchRule,
+  WatchRegistration,
+  WatchInventory
+} from '../ports/file-watcher'
+import { watchLedger } from './watch-ledger'
 import { pathKey, placeUnder, routeTouched, ruleCovers, unionRule, type Placed } from './watch-hub-rules'
 
 interface HubParts {
@@ -34,6 +42,7 @@ interface HubParts {
 type Owed = 'ready' | 'rescan'
 
 interface Consumer {
+  readonly registration: WatchRegistration
   readonly root: string
   readonly rule: WatchRule
   readonly on: (event: WatchEvent) => void
@@ -63,6 +72,7 @@ async function realOf(path: string, realpath: HubParts['realpath']): Promise<str
 }
 
 class Hub {
+  readonly id: number
   readonly consumers = new Set<Consumer>()
   private active?: OsWatch | undefined
   private next?: OsWatch | undefined
@@ -75,10 +85,12 @@ class Hub {
   private readonly gone: (hub: Hub) => void
 
   constructor(
+    id: number,
     { root, real, followLinks }: { root: string; real: string | undefined; followLinks: boolean },
     watcher: FileWatcher,
     gone: (hub: Hub) => void
   ) {
+    this.id = id
     this.root = root
     this.real = real
     this.followLinks = followLinks
@@ -102,6 +114,7 @@ class Hub {
 
   /** Nimmt Verbraucher auf; danach `update`. */
   take(consumer: Consumer, placed: Placed, owed: Owed): void {
+    consumer.registration.hub = this.id
     consumer.hub = this
     consumer.placed = placed
     consumer.owed = owed
@@ -180,12 +193,15 @@ class Hub {
 }
 
 interface WatchHubs extends FileWatcher {
+  inventory: WatchInventory
   anchor(root: string): Disposable
 }
 
 /** Der Verteiler über dem Wächter des Adapters; einmal im Zusammenbau. */
 export function createWatchHubs({ watcher, realpath }: HubParts): WatchHubs {
   const hubs = new Map<string, Hub>()
+  let hubId = 0
+  const ledger = watchLedger()
   const anchors = new Map<string, { count: number; real: Promise<string | undefined> }>()
   const keyOf = (root: string, followLinks: boolean): string => `${followLinks ? 'L' : 'N'}${pathKey(root)}`
 
@@ -200,7 +216,7 @@ export function createWatchHubs({ watcher, realpath }: HubParts): WatchHubs {
     const key = keyOf(root, followLinks)
     const known = hubs.get(key)
     if (known) return known
-    const hub = new Hub({ root: resolve(root), real, followLinks }, watcher, (closed) => {
+    const hub = new Hub(++hubId, { root: resolve(root), real, followLinks }, watcher, (closed) => {
       if (hubs.get(key) === closed) hubs.delete(key)
     })
     hubs.set(key, hub)
@@ -269,12 +285,26 @@ export function createWatchHubs({ watcher, realpath }: HubParts): WatchHubs {
   }
 
   return {
-    watch(root, rule, on) {
-      const consumer: Consumer = { root, rule, on, closed: false, real: undefined }
+    inventory: ledger.read,
+    watch(root, rule, on, source) {
+      const registration = ledger.start(root, rule, source)
+      const consumer: Consumer = {
+        root,
+        rule,
+        registration,
+        closed: false,
+        real: undefined,
+        on(event) {
+          registration.last = { at: Date.now(), kind: event.kind }
+          on(event)
+        }
+      }
       void join(consumer)
       return {
         close() {
+          if (consumer.closed) return
           consumer.closed = true
+          ledger.end(registration)
           consumer.hub?.leave(consumer)
         }
       }

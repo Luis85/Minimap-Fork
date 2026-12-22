@@ -4,7 +4,9 @@
  * (architecture/130), was Worktrees hält, teilt sie mit ihr.
  */
 import { describe, expect, it, vi } from 'vitest'
-import { orderedMainPlugins } from '@src/main/ipc/plugins'
+import { createTraceStore } from '@src/main/diagnostics/trace-store'
+import { testGitMain } from './test-git-main'
+import { mainPlugins } from '@src/main/ipc/plugins'
 import { worktreesMain } from '@src/main/ipc/plugins/worktrees'
 import { absolutePath } from '@src/shared/brands'
 import { worktrees as area } from '@src/shared/contract/worktrees'
@@ -35,7 +37,7 @@ function setUp() {
 
 describe('Haupt-Teil der Worktrees (erweiterungen/08)', () => {
   it('steht in der Liste der Haupt-Teile, an der Stelle der Daten', () => {
-    expect(orderedMainPlugins.map(({ plugin }) => plugin.id)).toEqual([
+    expect(mainPlugins(createTraceStore().ports, testGitMain()).map(({ plugin }) => plugin.id)).toEqual([
       'git',
       'design-studio',
       'studio-assistants',

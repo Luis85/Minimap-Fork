@@ -160,7 +160,8 @@ export async function resumeDecisions(
   run: WorkflowRun,
   runs: ReturnType<typeof createWorkflowRuns>,
   accept: ReturnType<typeof createDispatch>['accept'],
-  page?: WindowConnection
+  page: WindowConnection | undefined,
+  owns: () => boolean
 ) {
   const port = decisions()
   const last = run.checkpoints.at(-1)
@@ -169,6 +170,7 @@ export async function resumeDecisions(
     const gate = gateOf(run, pending)
     if (!gate) continue
     const verdict = await verdictFor(port, environment, gate.asked, gate.wait)
+    if (!owns()) return
     if (verdict.kind === 'open') continue
     accept(runs.apply(stepFor(pending, verdict.kind === 'released'), last.sequence), page)
     // Der nächste Takt liest den neuen Prüfpunkt, bevor ein weiterer Zweig antwortet.

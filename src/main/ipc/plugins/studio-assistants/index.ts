@@ -1,3 +1,4 @@
+import type { CoreFields } from '../core-fields'
 /**
  * Haupt-Teil der Assistenten des Studios (erweiterungen/31): Interviews, Ideen, Personas und Recherche-Pool mit ihren
  * Routen. Sie nutzen das Design-Studio (`uses` in den Daten), das vorher startet: Den Hash der Leitlinien ihrer
@@ -57,6 +58,12 @@ function provide({ own, used }: Context) {
 }
 
 export const studioAssistantsMain = defineMainPlugin(studioAssistantsWithContract, {
+  fields: {
+    assistants: true,
+    research: true,
+    files: true,
+    registry: { environmentOf: true }
+  } satisfies CoreFields<AssistantsCore>,
   provides: provide,
   routes: (router, { core }, { provided }) => {
     const assistants = { ...core.assistants, turns: provided.turns }

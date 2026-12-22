@@ -12,3 +12,9 @@ export { interviewTurn } from './interview-turn'
 
 export { bindEvidence, readEvidence, validSources } from './persona-evidence'
 export { localDraft } from './persona-drafts'
+
+import type { ProviderPolicy, ProviderRegistry } from '../providers'
+export interface ModelSources {
+  providers?: Pick<ProviderRegistry, 'resolve'>
+  policy?: Pick<ProviderPolicy, 'allows'>
+}

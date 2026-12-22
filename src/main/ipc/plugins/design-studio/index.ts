@@ -1,3 +1,4 @@
+import type { CoreFields } from '../core-fields'
 /**
  * Haupt-Teil des Design-Studios (erweiterungen/36): Beim Start meldet es seine Quellen und seine Ablage der
  * Aufnahmen bei den Gästen des Kerns an (`./sources.ts`), baut das Werkzeug `report_result` mit den
@@ -33,7 +34,7 @@ import type { LocalToolHost } from '../../../ports/studio-tool'
 import type { WindowRegistry } from '../../../ports/window-registry'
 import type { Sessions } from '../../../sessions'
 import type { Terminals } from '../../../terminal'
-import { createHandoffsPending, studioSessionTools } from '../../../studio'
+import { activeMarking, createHandoffsPending, studioSessionTools } from '../../../studio'
 import type { FolderLog } from '../../../diagnostics'
 import type { CoreContext } from '../core-context'
 import { defineMainPlugin } from '../define'
@@ -52,6 +53,7 @@ interface DesignStudioPorts {
 
 /** Was der Teil aus dem Zusammenbau braucht (`core`); `routeAll` prüft beim Übersetzen, dass `RouteDependencies` es hat. */
 interface StudioCore {
+  studioInventory?: ReturnType<typeof import('../../../page/runtime-inventory').createRuntimeInventory>['read']
   ports: DesignStudioPorts
   studioProfile: StudioProfile
   appFiles: AppFiles
@@ -73,7 +75,14 @@ type Context = CoreContext<StudioCore, Record<never, never>, typeof designStudio
 
 function provide({ core, own }: Context) {
   const { guests, scopes } = core
-  own(browserTabsOf({ ...core, captureStore: core.ports.captureStore, sessions: core.list }))
+  own(
+    browserTabsOf({
+      ...core,
+      activeMarking: (root) => activeMarking(core.files, core.studioProfile, root),
+      captureStore: core.ports.captureStore,
+      sessions: core.list
+    })
+  )
   const browser = guests.studio
   const tool = own(
     createAppStudioTool({
@@ -97,6 +106,24 @@ function provide({ core, own }: Context) {
 }
 
 export const designStudioMain = defineMainPlugin(designStudioWithContract, {
+  fields: {
+    studioInventory: true,
+    ports: { captureStore: true, studioTool: true },
+    studioProfile: true,
+    appFiles: true,
+    files: true,
+    watcher: true,
+    registry: true,
+    log: true,
+    list: true,
+    terminals: true,
+    platform: { id: true },
+    cli: { listAgents: true },
+    scopes: { scopeOf: true },
+    system: { dialog: true },
+    guests: { register: true, studio: true, isChat: true },
+    localTools: { offerStudio: true }
+  } satisfies CoreFields<StudioCore>,
   provides: provide,
   routes: (router, { core }, { provided }) =>
     routeStudioAreas(router, {

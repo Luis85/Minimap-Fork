@@ -35,12 +35,13 @@ export const designStudioPlugin = definePlugin({
   events: [],
   // Die Prüfspalte fragt den Prüftab über `visual-check` (Entscheidung 3).
   capabilities: ['session-tools', 'visual-check'],
-  // Im Ribbon am Ende des Kerns, vor dem Systemmonitor (Folge in `corePlugins`); die Id ist gemerkt (`sidebarTabs`):
+  // Im Ribbon vor der Projektkarte; die Id ist gemerkt (`sidebarTabs`):
   // nie umbenennen. „Gehe zu“ zeigt Seite und Liste; das „+“ öffnet das Menü der Liste (`StudioPanel.vue`).
   ribbonAreas: {
     studio: {
       title: (m) => m.studio.area,
       icon: 'studio',
+      before: 'projectMap',
       searchIcon: 'code',
       overview: true,
       page: 'studio',

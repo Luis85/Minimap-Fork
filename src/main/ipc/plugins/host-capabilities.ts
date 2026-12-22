@@ -41,6 +41,8 @@ interface Options {
    * dieselbe Folge, mit der das Fenster „steht zurück“ rechnet.
    */
   order(): readonly string[]
+  /** Sicht des Zielfensters vor dem Zusammenfassen gleicher Kennungen. */
+  shownManifests(environment?: AbsolutePath): readonly { id: string }[]
   log: Pick<Logger, 'error'>
   /** Die Erklärungen der Fähigkeiten; ohne Angabe der Katalog des Kerns. */
   specs?: Readonly<Record<string, CapabilitySpec>> | undefined
@@ -73,9 +75,10 @@ export function hostCapabilities(options: Options): Disposable {
 
   /** Die Instanz für `environment`: von der ersten Erweiterung der Folge, die dort eine laufende Instanz hat (Q16). */
   function instanceFor(name: string, environment: AbsolutePath | undefined): string | undefined {
-    for (const id of providersOf(name)) {
+    for (const { id } of options.shownManifests(environment)) {
       const key = options.keyOf(id, environment)
-      if (key !== undefined && running.some((part) => part.key === key && offers(part, name))) return key
+      if (key !== undefined && running.some((part) => part.id === id && part.key === key && offers(part, name)))
+        return key
     }
     return undefined
   }

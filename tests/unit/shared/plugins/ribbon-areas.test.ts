@@ -1,7 +1,7 @@
 /**
  * Ribbon-Bereiche aus den Daten der Erweiterungen (erweiterungen/18): Name, Symbol, Platz, Übersicht und Seite
  * stehen in `ribbonAreas`; die Folge des Ribbons leitet `inRibbonOrder` ab. Ohne Erweiterung mit Bereich bleiben
- * die sieben Bereiche des Kerns, wie sie sind.
+ * die Bereiche des Kerns, wie sie sind.
  */
 import { describe, expect, it } from 'vitest'
 import { checkedPlugins, definePlugin } from '@src/shared/plugins/define'
@@ -32,15 +32,24 @@ describe('Ribbon-Bereiche aus der Liste (erweiterungen/18)', () => {
     expect(ribbonAreasOf([])).toEqual([])
   })
 
-  it('die Inbox bringt als Kern-Erweiterung ihren Bereich mit (erweiterungen/08), das Studio (erweiterungen/36) und der Systemmonitor ihre am Ende (systemmonitor/04), Arbeitsstände stehen im Kern (M15, 74)', () => {
+  it('die Inbox bringt als Kern-Erweiterung ihren Bereich mit (erweiterungen/08), das Studio (erweiterungen/36) und der Systemmonitor ihre vor der Projektkarte und am Ende (systemmonitor/04), Arbeitsstände stehen im Kern (M15, 74)', () => {
     expect(pluginRibbonAreas.map(({ id, before }) => ({ id, before }))).toEqual([
-      { id: 'studio', before: undefined },
+      { id: 'studio', before: 'projectMap' },
       { id: 'monitor', before: undefined },
       { id: 'inbox', before: 'workflows' },
       { id: 'pull-requests', before: 'studio' }
     ])
-    // Das Studio steht wie früher als Bereich des Kerns hinter den Arbeitsständen, vor dem Systemmonitor; die Pull Requests davor.
-    expect(RIBBON_AREAS).toEqual([...core, 'pull-requests', 'studio', 'monitor'])
+    expect(RIBBON_AREAS).toEqual([...core, 'pull-requests', 'studio', 'projectMap', 'monitor'])
+  })
+
+  it('ohne Studio bleibt der PR-Bereich vor der Projektkarte', () => {
+    const withoutStudio = pluginRibbonAreas.filter((area) => area.id !== 'studio')
+    expect(inRibbonOrder([...core.filter((id) => id !== 'inbox'), 'projectMap'], withoutStudio)).toEqual([
+      ...core,
+      'pull-requests',
+      'projectMap',
+      'monitor'
+    ])
   })
 
   it('der Platz im Ribbon: vor dem genannten Bereich des Kerns, ohne Angabe am Ende; ein unbekannter scheitert', () => {
@@ -123,6 +132,7 @@ describe('Ribbon-Bereiche von Nutzer-Erweiterungen (erweiterungen/29)', () => {
       'workContexts',
       'pull-requests',
       'studio',
+      'projectMap',
       'monitor',
       'notiz-stapel.stapel'
     ])

@@ -161,9 +161,11 @@
       { "name": "git-ports", "patterns": ["src/main/ports/git-cli.ts", "src/main/ports/git-write.ts"] },
       { "name": "ports", "patterns": ["src/main/ports/**"] },
       { "name": "adapters", "patterns": ["src/main/adapters/**"] },
-      // Die feste Erweiterung Git (architecture/130, 134): ihre eine Zusammenbau-Datei, die der Zusammenbau der App
-      // kennt (`createGit`), und ihr Haupt-Teil. Nur sie importieren `src/main/git` und die rohen Git-Ports. Eine
-      // eigene Zone statt der entdeckten `core-plugin-main/git`, damit die Regeln auch im Stand ohne den Ordner gelten.
+      // Nur der fachliche Zusammenbau darf an die internen Dateien der festen Erweiterung Git.
+      {
+        "name": "git-entry",
+        "patterns": ["src/main/ipc/plugins/git-assembly.ts", "src/main/ipc/plugins/git-inbox.ts"]
+      },
       {
         "name": "git-service",
         "patterns": ["src/main/ipc/plugins/git/service.ts", "src/main/ipc/plugins/git/standalone-inbox.ts"]
@@ -242,11 +244,10 @@
       { "from": "git-ports", "allow": ["shared"] },
       { "from": "ports", "allow": ["git-ports", "shared"] },
       { "from": "adapters", "allow": ["ports", "git-ports", "shared"] },
-      // `routeAll` reicht das Innenleben der Erweiterung Git (`GitInternals` aus ihrer Zusammenbau-Datei) an ihren
-      // Haupt-Teil weiter (architecture/134).
+      { "from": "git-entry", "allow": ["git-service", "git-plugin-main", "ports"] },
       {
         "from": "ipc",
-        "allow": ["plugin-host-main", "git-service", "main", "ports", "shared", "shared-plugin-list"]
+        "allow": ["plugin-host-main", "main", "ports", "shared", "shared-plugin-list"]
       },
       // Der Host der Haupt-Teile: startet die Teile aus der Liste und kennt die Routen.
       {
@@ -280,10 +281,10 @@
         "from": "git-service",
         "allow": ["ipc", "main", "main-git", "ports", "git-ports", "adapters", "shared", "core-plugin-shared"]
       },
-      // Der Zusammenbau baut den Port `Git` mit der Zusammenbau-Datei der Erweiterung Git (`createGit`).
+      // Der Zusammenbau baut den Port `Git` am Eingang der Erweiterung Git (`assembleGit`).
       {
         "from": "app",
-        "allow": ["plugin-host-main", "git-service", "main", "ipc", "ports", "adapters", "shared", "shared-plugin-list"]
+        "allow": ["plugin-host-main", "git-entry", "main", "ipc", "ports", "adapters", "shared", "shared-plugin-list"]
       },
       { "from": "main-git", "allow": ["main", "ports", "git-ports", "adapters", "shared", "shared-plugin-list"] },
       { "from": "main", "allow": ["ports", "adapters", "shared", "shared-plugin-list"] },
@@ -413,6 +414,7 @@
           "main-git",
           "git-ports",
           "git-service",
+          "git-entry",
           "git-plugin-main",
           "ipc",
           "main",
@@ -436,6 +438,7 @@
           "main-git",
           "git-ports",
           "git-service",
+          "git-entry",
           "git-plugin-main",
           "app",
           "main",

@@ -86,6 +86,7 @@ function setup(wait: Record<string, unknown> = gate, withPort = true, prep = fal
       return { value: { kind: 'complete' as const, ...(node.id === 'prep' && { outputs: { id: 'release-1' } }) } }
     })
   }
+  let owned = true
   const fresh = () =>
     createRunMonitor({
       data: jsonWorkflows(createAppData((name) => join(directory, name))),
@@ -94,6 +95,7 @@ function setup(wait: Record<string, unknown> = gate, withPort = true, prep = fal
       executors: [actor],
       authority: () => ({ allowed: true, level: 'full', connected: true, fingerprint: 'allowed' }),
       changed: vi.fn(),
+      owns: () => owned,
       decisions: () => (withPort ? decisions.port : undefined)
     })
   const monitor = fresh()
@@ -104,7 +106,7 @@ function setup(wait: Record<string, unknown> = gate, withPort = true, prep = fal
     return ok(await monitor.start({ plan: p, keys: p.permissions.map((row) => row.key), values: {} }))
   }
   const gatePending = () => last()?.state.pending.find((p) => p.nodeId === 'gate')
-  return { monitor, fresh, decisions, ran, list, last, start, gatePending }
+  return { monitor, fresh, decisions, ran, list, last, start, gatePending, leave: () => void (owned = false) }
 }
 
 type Setup = ReturnType<typeof setup>
@@ -124,6 +126,25 @@ function journalAnswer(
 }
 
 describe('Warten auf eine benannte Entscheidung', () => {
+  it('übernimmt nach einem Projektwechsel während der Prüfung keine Freigabe', async () => {
+    const { monitor, decisions, ran, start, gatePending, leave } = setup()
+    await start()
+    await vi.waitFor(() => expect(gatePending()?.status).toBe('waiting'))
+    await vi.waitFor(() => expect(ran).toEqual(['other', 'other2']))
+    decisions.answer('yes')
+    const port = decisions.port
+    decisions.port = {
+      async verdict(...args) {
+        const result = await port.verdict(...args)
+        leave()
+        return result
+      }
+    }
+    await monitor.tick()
+    expect(gatePending()?.status).toBe('waiting')
+    expect(ran).toEqual(['other', 'other2'])
+  })
+
   it('lässt nur den betroffenen Zweig warten, der unabhängige läuft weiter', async () => {
     const { monitor, ran, start, gatePending, last } = setup()
     await start()

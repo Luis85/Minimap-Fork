@@ -32,6 +32,7 @@ const settingKeys = [
   'workflowTicketSession',
   'workflowBugSession',
   'sidebarTabs',
+  'projectMapView',
   'requirementsImport'
 ]
 export const ticketTwo =
@@ -69,7 +70,7 @@ export function useStartState() {
     // Die Einstellungen gelten für alle Fenster; ein Fall davor kann Liste oder „Nur offene“ gewählt haben.
     settingsBefore = await inPage(() => window.minimap.settings.all())
     // Der Bereich der Seitenleiste gilt je Ordner und bleibt im Profil: jede Journey beginnt bei der Vorgabe.
-    await setSettings({ workflowOpenOnly: false, workflowLayout: 'board', sidebarTabs: {} })
+    await setSettings({ workflowOpenOnly: false, workflowLayout: 'board', sidebarTabs: {}, projectMapView: {} })
   })
   test.afterEach(async () => {
     await setSettings(Object.fromEntries(settingKeys.map((key) => [key, settingsBefore[key]])))

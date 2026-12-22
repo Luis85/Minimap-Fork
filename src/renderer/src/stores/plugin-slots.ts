@@ -49,7 +49,9 @@ export const usePluginSlotsStore = defineStore('plugin-slots', () => {
     const known = loaded.get(load)
     if (known) return known
     // Ein Lader liefert das Modul einer `.vue`-Datei (`plugins/<id>/index.ts`).
-    const component = defineAsyncComponent(load as AsyncComponentLoader)
+    // Diese Felder haben keinen Ladeplatzhalter. Auch beim Nachladen eines
+    // optionalen Beitrags braucht die Vorschau deshalb keinen Zeitgeber.
+    const component = defineAsyncComponent({ loader: load as AsyncComponentLoader, delay: 0 })
     loaded.set(load, component)
     return component
   }
@@ -123,6 +125,8 @@ export const usePluginSlotsStore = defineStore('plugin-slots', () => {
     studioOffer: computed(() => slots.value.studioOffer),
     /** Die offene Leiste der rechten Seitenleiste (architecture/130; Git); keine offen: `undefined`. */
     openRightBar: computed(() => slots.value.rightBars.find((bar) => bar.open())),
+    studioFrame: computed(() => slots.value.studioFrame),
+    studioProposals: computed(() => slots.value.studioProposals),
     /** Was ein Feld aus einer Erweiterung zeigt (architecture/134). */
     panes: computed(
       () =>

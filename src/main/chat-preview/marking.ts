@@ -47,10 +47,15 @@ export function createMarking(host: Host) {
      * Die Ziele auf dieser Dokumentgeneration wiederfinden (design-studio/19): eine
      * Abfrage der Seite für alle Anker, dann Bewertung und Entscheidung je Ziel.
      */
-    async reanchor(tabId: TabId, documentEpoch: number, anchors: AnchorFacts[]): Promise<Answer<TargetMatch[]>> {
+    async reanchor(
+      tabId: TabId,
+      documentEpoch: number,
+      anchors: AnchorFacts[],
+      gap?: number
+    ): Promise<Answer<TargetMatch[]>> {
       if (!anchors.length) return []
       const page = await host.pageFacts({ tabId, documentEpoch }, wantedBy(anchors))
-      return 'reason' in page ? page : reanchor(anchors, page)
+      return 'reason' in page ? page : reanchor(anchors, page, gap)
     }
   }
 }

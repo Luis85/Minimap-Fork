@@ -1,10 +1,10 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import { passed, type PrCheck } from '../../../../shared/pr-checks'
-import { useMessages } from '../../composables/use-i18n'
+import { usePrMessages } from '../../composables/use-pr-messages'
 
 const props = defineProps<{ checks: PrCheck[] }>()
-const messages = useMessages()
+const messages = usePrMessages()
 const words = computed(() => messages.value.prChecks)
 const required = computed(() => props.checks.filter((row) => row.required))
 const result = computed(() =>

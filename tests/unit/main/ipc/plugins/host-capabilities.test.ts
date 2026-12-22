@@ -30,14 +30,24 @@ function setup({
   keyOf = (id: string, _environment?: string): string | undefined => id,
   specs = undefined as Readonly<Record<string, CapabilitySpec>> | undefined,
   core = [] as string[],
-  order = [] as string[]
+  order = [] as string[],
+  shownManifests = (_environment?: string) =>
+    order.length ? order.map((id) => ({ id })) : parts.map(({ id }) => ({ id }))
 } = {}) {
   const supervisor = supervised([])
   let running = parts
   supervisor.setRead(async () => running)
   const capabilities = createCapabilities(() => core)
   const log = { error: vi.fn() }
-  const offered = hostCapabilities({ capabilities, host: supervisor.host, keyOf, order: () => order, log, specs })
+  const offered = hostCapabilities({
+    capabilities,
+    host: supervisor.host,
+    keyOf,
+    shownManifests,
+    order: () => order,
+    log,
+    specs
+  })
   /** Der letzte Aufruf einer Fähigkeit, den der Host bekam. */
   const lastCall = () => {
     const calls = supervisor.connection()?.send.mock.calls ?? []
@@ -125,6 +135,21 @@ describe('Stellvertreter für Haupt-Fähigkeiten im Erweiterungs-Host (erweiteru
     await vi.advanceTimersByTimeAsync(0)
     hosts.started[0]?.exit(1)
     expect(await crashed).toEqual({ reason: 'uncertain' })
+  })
+
+  it('beauftragt nach einer möglicherweise zugestellten Nachricht keinen Ersatzanbieter', async () => {
+    const { host, connect, capabilities, lastCall } = setup({
+      parts: [bote('erster'), bote('ersatz')],
+      order: ['erster', 'ersatz']
+    })
+    await host.refresh()
+    const connection = connect()
+    const result = capabilities.get('message-delivery')?.deliver(message)
+    await vi.advanceTimersByTimeAsync(HOST_ACTIVATE_MS)
+    expect(await result).toEqual({ reason: 'uncertain' })
+    expect(connection.send.mock.calls.filter(([name]) => name === contract.capability.channel)).toHaveLength(1)
+    expect(lastCall()?.key).toBe('erster')
+    host.dispose()
   })
 
   it('eine Methode, die nur liest, gibt auch nach dem Senden unavailable', async () => {
@@ -235,6 +260,36 @@ describe('Stellvertreter für Haupt-Fähigkeiten im Erweiterungs-Host (erweiteru
     expect(await delivery?.deliver({ ...message, environment: absolutePath('/ohne') })).toEqual({
       reason: 'unavailable'
     })
+  })
+
+  it.each([
+    ['z', 'a', 'z'],
+    ['a', 'z', 'z']
+  ])('nur die Reihenfolge im Zielordner zählt (%s, %s, %s)', async (...order) => {
+    const other = absolutePath('/anderes-projekt')
+    const visible = vi.fn((root?: string) => (root === environment ? [{ id: 'a' }, { id: 'z' }] : [{ id: 'z' }]))
+    const local = [bote('a.f2'), bote('z.f2')]
+    const { host, connect, capabilities, answer, lastCall, setRunning } = setup({
+      parts: [bote('z.f1'), ...local],
+      order,
+      shownManifests: visible,
+      keyOf: (id, root) => (root === environment ? id + '.f2' : root === other ? id + '.f1' : undefined)
+    })
+    await host.refresh()
+    connect()
+    for (const root of [other, environment, environment]) {
+      const sent = capabilities.get('message-delivery')?.deliver({ ...message, environment: root })
+      await answer({ output: { value: { threadId: 't' } } })
+      expect(await sent).toEqual({ value: { threadId: 't' } })
+      expect(lastCall()?.key).toBe(root === other ? 'z.f1' : 'a.f2')
+      if (visible.mock.calls.length === 2) {
+        setRunning(local)
+        await host.refresh()
+        connect()
+      }
+    }
+    visible.mockReturnValue([])
+    expect(await capabilities.get('message-delivery')?.deliver(message)).toEqual({ reason: 'unavailable' })
   })
 
   it('nach dispose ist kein Stellvertreter mehr angemeldet', async () => {

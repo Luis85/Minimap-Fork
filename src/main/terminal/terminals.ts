@@ -496,7 +496,8 @@ export function createTerminals({
         const tracked: Runtime = trackPty(
           effect.pty,
           open(effect.size, (data) => publishTerminalData(tracked, 'live', data)),
-          dispatchTerminal
+          dispatchTerminal,
+          ptyParts
         )
         announceTerminal(tracked)
         return tracked

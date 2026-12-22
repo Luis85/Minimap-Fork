@@ -214,10 +214,9 @@ export function createExtensionApi(
       if (!('reason' in result)) return result
       return { reason: result.reason === 'unknown-command' ? 'unknown-command' : 'failed' }
     }
-    if (allowedCommand(id)) return area.runCommand({ id })
-    return runnableCommandIds.some((candidate) => candidate === id)
-      ? { reason: 'not-allowed' }
-      : { reason: 'unknown-command' }
+    const command = runnableCommandIds.find((candidate) => candidate === id)
+    if (!command) return { reason: 'unknown-command' }
+    return allowedCommand(command) ? area.runCommand({ id: command }) : { reason: 'not-allowed' }
   }
 
   async function listSessions(raw: string) {

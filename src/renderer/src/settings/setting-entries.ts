@@ -1,3 +1,4 @@
+import { inboxLabels } from './inbox-labels'
 /**
  * Der Filterindex der Seite „Einstellungen“ (app-rahmen/84, Entscheidung 7): jede Einstellung, die das Filterfeld
  * findet, mit derselben Beschriftung wie ihre Zeile, ihrem Abschnitt und ihrer Zeile (`data-setting`). Eine Zeile, die
@@ -11,7 +12,7 @@ import { groupOf, shownGroups } from './settings-sections'
 
 const each = <K extends string>(keys: readonly K[], entry: (key: K) => SettingEntry): SettingEntry[] => keys.map(entry)
 
-function generalEntries(t: Messages): SettingEntry[] {
+function generalEntries(t: Messages, labels: ReturnType<typeof inboxLabels>): SettingEntry[] {
   const w = t.settingsPage
   return [
     { label: t.language.menu, section: 'general', setting: 'language' },
@@ -26,7 +27,16 @@ function generalEntries(t: Messages): SettingEntry[] {
       section: 'general' as const,
       setting: `context-threshold-${index}`
     })),
-    { label: t.inboxExchange.heading, section: 'general', setting: 'inbox-exchange', plugin: 'inbox' }
+    ...(labels
+      ? [
+          {
+            label: labels.inboxExchange.heading,
+            section: 'general' as const,
+            setting: 'inbox-exchange',
+            plugin: 'inbox'
+          }
+        ]
+      : [])
   ]
 }
 
@@ -86,7 +96,8 @@ function providerEntries(t: Messages): SettingEntry[] {
   ]
 }
 
-function inboxEntries(t: Messages): SettingEntry[] {
+function inboxEntries(t: ReturnType<typeof inboxLabels>): SettingEntry[] {
+  if (!t) return []
   const fields = t.inbox.delivery.settings.fields
   return [
     { label: t.inboxAlerts.enabled, section: 'inbox-messages', setting: 'alerts' },
@@ -96,8 +107,8 @@ function inboxEntries(t: Messages): SettingEntry[] {
     { label: t.settingsPage.background, section: 'inbox-messages', setting: 'background' },
     { label: t.settingsPage.backgroundTitle, section: 'inbox-messages', setting: 'background' },
     { label: t.inbox.delivery.settings.limits, section: 'inbox-execution', setting: 'limits' },
-    ...each(Object.keys(fields) as (keyof typeof fields)[], (key) => ({
-      label: fields[key],
+    ...Object.entries(fields).map(([key, label]): SettingEntry => ({
+      label,
       section: 'inbox-execution',
       setting: `limit-${key.toLowerCase()}`
     })),
@@ -157,12 +168,13 @@ function appEntries(t: Messages): SettingEntry[] {
 
 /** Alle Einträge in der Folge der Seite. */
 export function settingEntries(t: Messages): SettingEntry[] {
+  const labels = inboxLabels(t)
   return [
-    ...generalEntries(t),
+    ...generalEntries(t, labels),
     ...documentEntries(t),
     ...environmentEntries(t),
     ...providerEntries(t),
-    ...inboxEntries(t),
+    ...inboxEntries(labels),
     ...interactionEntries(t),
     ...folderEntries(t),
     ...appEntries(t)

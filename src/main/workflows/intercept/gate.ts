@@ -110,7 +110,7 @@ export function createGates(parts: Parts) {
 
   /** Vor dem Lauf; ohne Eingreifer sofort, mit den unveränderten Werten. */
   async function beforeRun(subject: RunSubject): Promise<RunVerdict> {
-    const list = subject.test ? [] : (parts.interceptors?.list('run') ?? [])
+    const list = subject.test ? [] : (parts.interceptors?.list('run', environment) ?? [])
     if (!list.length) return { values: subject.values, gate: { interventions: [] } }
     const first = stepOf(environment, subject)
     const verdict = await runChain(list, first, {
@@ -140,7 +140,7 @@ export function createGates(parts: Parts) {
     command: EngineCommand
   ): Promise<Verdict<TaskStep> | undefined> {
     if (run.testNodeId || command.kind !== 'execute' || !runsAsTask(node.kind)) return undefined
-    const list = parts.interceptors?.list('task') ?? []
+    const list = parts.interceptors?.list('task', environment) ?? []
     if (!list.length) return undefined
     const kind = node.kind as TaskKind
     const step: TaskStep = {

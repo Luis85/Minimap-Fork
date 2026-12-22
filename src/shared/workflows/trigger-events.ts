@@ -24,6 +24,7 @@ import type { ObservedWait, Trigger } from './triggers'
 interface Wake {
   readonly name: string
   readonly where: WhereData
+  readonly project?: string
 }
 
 const ENVIRONMENT_FIELD = 'environment'
@@ -36,6 +37,11 @@ function isCoreName(name: string): name is CoreEventName {
 function payloadFields(name: string): string[] {
   if (!isCoreName(name)) return []
   return Object.keys((coreEventEntry(name).payload as unknown as { entries?: Record<string, unknown> }).entries ?? {})
+}
+
+/** Nur die Ereignisse der Workflow-Läufe bezeichnen mit run einen Eintrag im Laufjournal. */
+export function carriesRun(name: string) {
+  return name.startsWith('workflow.') && payloadFields(name).includes('run')
 }
 
 /** Ob die Nutzlast des Ereignisses `name` die Umgebung nennt. */
@@ -61,6 +67,7 @@ function filesChanged(environment: string, path: string): Wake[] {
 
 /** Auch ein ausdrücklich gesetzter Filter darf die eigene Umgebung nur einschränken. */
 function eventWakes(name: string, own: WhereData, environment: string): Wake[] {
+  if (name.startsWith('ext.')) return [{ name, where: own, project: environment }]
   if (!carriesEnvironment(name)) return [{ name, where: own }]
   const filter = own[ENVIRONMENT_FIELD]
   if (filter !== undefined && !matchesWhere({ environment }, { environment: filter })) return []
@@ -92,8 +99,15 @@ export function wakesOf(trigger: Trigger | ObservedWait, environment: string): W
 }
 
 /** Ob das Ereignis einen der Filter trifft. */
-export function wakes(event: Pick<CoreEvent, 'name' | 'payload'>, list: readonly Wake[]): boolean {
-  return list.some((wake) => wake.name === event.name && matchesWhere(event.payload, wake.where))
+export function wakes(event: Pick<CoreEvent, 'name' | 'payload' | 'origin'>, list: readonly Wake[]): boolean {
+  return list.some((wake) => {
+    if (wake.name !== event.name) return false
+    if (wake.project !== undefined) {
+      const origin = event.origin
+      if (origin?.version !== 1 || (origin.environment !== null && origin.environment !== wake.project)) return false
+    }
+    return matchesWhere(event.payload, wake.where)
+  })
 }
 
 /**

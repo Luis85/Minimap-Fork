@@ -6,7 +6,14 @@
  */
 
 /** Die Ribbon-Bereiche des Kerns in der Reihenfolge des Ribbons. */
-export const CORE_RIBBON_AREAS = ['workspace', 'features', 'workflows', 'explorer', 'workContexts'] as const
+export const CORE_RIBBON_AREAS = [
+  'workspace',
+  'features',
+  'workflows',
+  'explorer',
+  'workContexts',
+  'projectMap'
+] as const
 
 /**
  * Die Ribbon-Bereiche der Kern-Erweiterungen (Inbox, Pull Requests, Design-Studio, Systemmonitor), vor die ein Nutzer-Bereich stehen
