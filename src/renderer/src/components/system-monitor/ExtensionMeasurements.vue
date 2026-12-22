@@ -25,7 +25,7 @@ const t = useHistoryMessages()
           <td>{{ sample.extension }} · {{ sample.generation }}</td>
           <td>{{ sample.operation }}</td>
           <td>{{ t.extensionResult[sample.outcome] }}</td>
-          <td>{{ sample.durationMs.toFixed(1) }} ms</td>
+          <td>{{ t.duration(sample.durationMs) }}</td>
           <td :title="sample.traceId">
             {{ new Date(sample.timestamp).toLocaleTimeString(currentLanguage()) }} · {{ sample.traceId.slice(0, 8) }}
           </td>
