@@ -1,4 +1,4 @@
-import { readFileSync } from 'node:fs'
+import { existsSync, readFileSync } from 'node:fs'
 import { mkdir, readFile, rm, writeFile } from 'node:fs/promises'
 import { basename, dirname, isAbsolute, join, resolve } from 'node:path'
 import { setTimeout as pause } from 'node:timers/promises'
@@ -70,10 +70,15 @@ async function sandboxAnswer(args: readonly string[], cwd: string | undefined): 
   return { args: [...args], stdout: args.includes('rev-parse') ? `${'5'.repeat(40)}\n` : '' }
 }
 
-/** Der Stand einer fertigen Sandbox: immer unverändert. */
+/** Diese Datei in einer Sandbox zählt als neu, jede andere nicht: So bestimmt eine Journey, was geändert ist. */
+const SANDBOX_CHANGE = 'geaendert.txt'
+
+/** Der Stand einer fertigen Sandbox: unverändert, bis `geaendert.txt` darin liegt. */
 function sandboxState(args: readonly string[], cwd: string | undefined): RecordedGit | undefined {
   if (!cwd || !args.includes('--git-dir=.git') || basename(dirname(cwd)) !== 'Sandboxes') return undefined
   if (args.includes('rev-list')) return { args: [...args], stdout: '0\n' }
+  if (args.includes('--others') && !args.includes('--ignored') && existsSync(join(cwd, SANDBOX_CHANGE)))
+    return { args: [...args], stdout: `${SANDBOX_CHANGE}\0` }
   return { args: [...args], stdout: args.includes('worktree') ? `worktree ${cwd}\0\0` : '' }
 }
 

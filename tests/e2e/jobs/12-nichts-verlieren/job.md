@@ -142,3 +142,18 @@ Die Journey startet die App mit dem Ersatz des Trays neu und danach ohne ihn; oh
 1. Nordlicht mit zwei lokalen Entwürfen öffnen, „Gehe zu → Pull Requests“ wählen.
 2. Die Exportvorschau vor den CSV-Export ziehen, ihre neue Rangzahl prüfen.
 3. Neu starten und die Ränge beider PRs in der Übersicht erneut prüfen.
+
+## 8. Beenden mit Sandbox-Projekten
+
+Datei: `beenden-mit-sandbox-projekten.e2e.mjs` (sandbox-projekt/09, ADR 0045)
+
+- **Auslöser:** Minimap beenden, während ein unverändertes und ein geändertes Sandbox-Projekt da sind.
+- **Ergebnis:** Die Rückfrage nennt nur das geänderte, mit „Löschen“ gewählt; Esc löscht nichts, „Beenden“ löscht beide.
+- **Grenzen:** Beenden aus dem Hauptprozess (`host.quit`), Ordner im Testprofil, Neustart von Electron. `git` ersetzt die Plattform des Testprofils: Nur `geaendert.txt` zählt als Änderung.
+
+### Journey: Die Rückfrage nennt nur die geänderte Sandbox; nach „Beenden“ sind beide Ordner fort
+
+1. Startseite, „Sandbox-Projekt“, dann im Umschalter noch eines; in das zweite `geaendert.txt` legen → beide Ordner sind da.
+2. Minimap beenden → eine Zeile mit „1 Änderung“, „Löschen“ ist gewählt.
+3. Esc → die Rückfrage ist weg, beide Fenster und Ordner bleiben.
+4. Noch einmal beenden, „Beenden“ → beide Ordner sind fort, solange die App zu ist.
