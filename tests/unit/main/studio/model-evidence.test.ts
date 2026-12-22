@@ -13,7 +13,7 @@ const requirement = '---\nstudio: "studio:assignTarget"\n---\n- [x] Entscheidung
 it('liest nur die drei bekannten Einträge des gewählten Projekts und liefert keine Inhalte', async () => {
   const text = new Map([
     [code, '// Privat\r\n' + rule],
-    [test, "describe('Vertrag der deklarativen Markierungsregel', () => {"],
+    [test, "describe('studio:assignTarget · Vertrag der deklarativen Markierungsregel', () => {"],
     [docs, requirement]
   ])
   const calls: string[] = []

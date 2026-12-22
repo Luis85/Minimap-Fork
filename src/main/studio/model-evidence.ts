@@ -12,7 +12,7 @@ const sources = [
   {
     kind: 'test',
     path: childEntry(ROOT_ENTRY, 'tests', 'unit', 'shared', 'studio', 'reanchor.test.ts'),
-    anchor: /^describe\(['"]Vertrag der deklarativen Markierungsregel['"],/
+    anchor: /^describe\(['"]studio:assignTarget\s+·/
   },
   {
     kind: 'docs',

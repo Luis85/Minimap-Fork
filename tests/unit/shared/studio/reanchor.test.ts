@@ -100,7 +100,7 @@ describe('Gewichte (Konzept §7, S3)', () => {
   })
 })
 
-describe('Vertrag der deklarativen Markierungsregel', () => {
+describe('studio:assignTarget · Vertrag der deklarativen Markierungsregel', () => {
   it.each([
     { top: 44.9, second: undefined, keyed: true, gap: 30, expected: 'missing' },
     { top: 45, second: undefined, keyed: false, gap: 30, expected: 'suggested' },
