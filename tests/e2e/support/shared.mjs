@@ -41,7 +41,7 @@ export const goTo = (command) => host.menu.clickIdOnPage(`go-${command}`, page()
  */
 export const backToGrid = () => goTo('backToGrid')
 /** Die Leiste der Tabs über dem Hauptbereich (app-rahmen/92). */
-export const tabBar = () => byRole('tablist', 'Tabs')
+const tabBar = () => byRole('tablist', 'Tabs')
 /** Ein Tab der Leiste nach seinem Namen: Titel, Art und Stelle („Workspace, 3 Felder, Tab 1 von 2“). */
 export const tabNamed = (name) => byRole('tab', name, tabBar())
 /** Die Namen der Tabs in der Reihenfolge der Leiste. */
