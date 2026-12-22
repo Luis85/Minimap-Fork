@@ -10,7 +10,7 @@ import type { Pipe, ServerSession } from './process'
 import { createRpc, type Observer, type Rpc } from './rpc'
 import { codexCapabilities } from './catalogue'
 import { mailTools } from './mail-tools'
-import { CODEX_THREAD_ANSWER, CODEX_THREAD_POLICY } from '../../../shared/cli-calls/codex'
+import { CODEX_THREAD_POLICY, codexThreadAnswer, type CodexThreadPolicy } from '../../../shared/cli-calls/codex'
 
 type Server = {
   verified?: boolean
@@ -123,16 +123,16 @@ export async function available(backend: Backend) {
   return { value: runtime.capabilities }
 }
 
-// Der Thread muss die Werte des Katalogs zurückmelden (`CODEX_THREAD_ANSWER`); sonst `invalid-result`.
-const thread = v.object({
-  cwd: v.string(),
-  approvalPolicy: v.literal(CODEX_THREAD_ANSWER.approvalPolicy),
-  sandbox: v.object({
-    type: v.literal(CODEX_THREAD_ANSWER.sandbox.type),
-    networkAccess: v.literal(CODEX_THREAD_ANSWER.sandbox.networkAccess)
-  }),
-  thread: v.object({ id: threadId, modelProvider: v.literal('openai_chatgpt_plan') })
-})
+// Der Thread muss die Werte des Profils zurückmelden (`codexThreadAnswer`, Q43); sonst `invalid-result`.
+function threadAnswer(policy: CodexThreadPolicy) {
+  const answer = codexThreadAnswer(policy)
+  return v.object({
+    cwd: v.string(),
+    approvalPolicy: v.literal(answer.approvalPolicy),
+    sandbox: v.object({ type: v.literal(answer.sandbox.type), networkAccess: v.literal(answer.sandbox.networkAccess) }),
+    thread: v.object({ id: threadId, modelProvider: v.literal('openai_chatgpt_plan') })
+  })
+}
 // Eine ID allein belegt weder das Ende eines alten Laufs noch einen freien
 // Thread. Nur die bestätigte Antwort auf das Fortsetzen zählt.
 const idle = v.object({
@@ -145,16 +145,17 @@ export async function bind(
   rpc: Rpc,
   cwd: string,
   id?: string,
-  mail = false
+  mail = false,
+  policy: CodexThreadPolicy = CODEX_THREAD_POLICY
 ): Promise<NativeReply<v.InferOutput<typeof threadId>>> {
   if (id && !(await rpc.claim(id))) return { reason: 'busy' }
-  // Die Parameter des Threads aus dem Katalog (`codex.chat`, nur lesend); die Antwort muss sie bestätigen.
-  const params = { ...CODEX_THREAD_POLICY, cwd, modelProvider: 'openai_chatgpt_plan' }
+  // Die Parameter des Threads aus der Abbildung des Profils (`codex.chat`, nur lesend); die Antwort muss sie bestätigen.
+  const params = { ...policy, cwd, modelProvider: 'openai_chatgpt_plan' }
   const result = id
     ? await rpc.call('thread/resume', { ...params, threadId: id })
     : await rpc.call('thread/start', { ...params, ...(mail && { dynamicTools: mailTools }) })
   if ('reason' in result) return result
-  const parsed = v.safeParse(thread, result.value)
+  const parsed = v.safeParse(threadAnswer(policy), result.value)
   if (!parsed.success) return { reason: 'invalid-result' } as const
   if (!sameFolder(cwd, parsed.output.cwd, 'win32')) return { reason: 'missing-folder' } as const
   if (id && parsed.output.thread.id !== id) return { reason: 'wrong-session' } as const
@@ -196,29 +197,35 @@ export function runtime(backend: Backend, account: string, observe: Observer, ma
     closed = true
     return retire()
   }
-  async function start(): Promise<(Instance & { reused: boolean }) | Refusal> {
+  /** Der laufende Prozess, wenn Token und Zugang passen; das Konto kann bei unverändertem Token Modelle verlieren. */
+  function reusable(state: State): (Instance & { reused: true }) | undefined {
+    if (current?.token !== state.token || current.key !== accessKey(state.server)) return undefined
+    const models = current.capabilities.models.filter((item) => state.models.includes(item.id))
+    return { ...current, capabilities: { ...current.capabilities, models }, reused: true }
+  }
+  /** Ein Prozess, der das Token in einer Nachricht zeigt, wird beendet. */
+  const guarded =
+    (token: string): Observer =>
+    (message) => {
+      if (current && message && JSON.stringify(message).includes(token)) {
+        current.rpc.close()
+        return
+      }
+      return current && observe(message)
+    }
+  /** `fresh`: einen neuen Prozess starten, auch wenn der laufende passt (neue Werte des Threads, Q43). */
+  async function start(fresh = false): Promise<(Instance & { reused: boolean }) | Refusal> {
     const state = await check(backend)
     if ('reason' in state) return state
     if (account !== state.account) return { reason: 'wrong-account' } as const
     if (closed) return { reason: 'connection-lost' } as const
-    if (current?.token === state.token && current.key === accessKey(state.server)) {
-      // Das Konto kann bei unverändertem Token Modelle verlieren.
-      const models = current.capabilities.models.filter((item) => state.models.includes(item.id))
-      return { ...current, capabilities: { ...current.capabilities, models }, reused: true }
-    }
+    const reused = fresh ? undefined : reusable(state)
+    if (reused) return reused
     if (!(await exited(retire())) || closed) return { reason: 'connection-lost' }
-    const next = await launch(
-      state,
-      backend,
-      (message) => {
-        if (current && message && JSON.stringify(message).includes(state.token)) {
-          current.rpc.close()
-          return
-        }
-        return current && observe(message)
-      },
-      { mail, session }
-    )
+    return adopt(await launch(state, backend, guarded(state.token), { mail, session }))
+  }
+  /** Ein neuer Prozess wird der laufende, außer das Gespräch ist inzwischen geschlossen. */
+  function adopt(next: Instance | Refusal): (Instance & { reused: false }) | Refusal {
     if ('reason' in next) return next
     if (closed) {
       next.rpc.close()

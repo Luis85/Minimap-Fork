@@ -4,7 +4,7 @@
  * Lockerung (`other`), nie umgekehrt. Ob ein Profil `full` warnt, hängt nie davon ab.
  */
 import { isRecord } from '../util/as-object'
-import { baseRow, profileTable } from './profile-overrides'
+import { profileRow, profileTable } from './profile-overrides'
 import type { CallValue, ProfileId } from './types'
 
 export const PROFILE_CONSEQUENCES = ['mode', 'tools', 'asks', 'folder', 'other'] as const
@@ -75,14 +75,18 @@ function folderLoosening(base: CallValue, value: CallValue): ProfileConsequence 
   return FOLDER_LIMITS.some((key) => limited(before, key) && !limited(after, key)) ? 'folder' : 'other'
 }
 
-/** Die Folge, wenn `value` als Wert von `entry` im Profil lockert; `undefined`, wenn er gleich bleibt oder strafft. */
+/**
+ * Die Folge, wenn `value` als Wert von `entry` in der Zeile des Profils (mit oder ohne Shell, Q42) lockert, gemessen an
+ * der Vorgabe dieser Zeile; `undefined`, wenn er gleich bleibt oder strafft.
+ */
 export function profileLoosening(
   id: string,
   profile: ProfileId,
   entry: string,
-  value: CallValue
+  value: CallValue,
+  shell = false
 ): ProfileConsequence | undefined {
-  const base = baseRow(profileTable(id).rows.filter((row) => row.profile === profile && row.entry === entry))?.value
+  const base = profileRow(profileTable(id).rows, profile, entry, shell)?.value
   if (base === undefined || JSON.stringify(base) === JSON.stringify(value)) return undefined
   if (typeof base === 'object' && 'source' in base) return 'other'
   if (entry === 'permission-mode' || entry === 'mode') return rank(value) > rank(base) ? 'mode' : undefined

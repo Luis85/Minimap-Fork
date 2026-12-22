@@ -89,10 +89,14 @@ describe('Zusammensetzung mit Abweichungen der Abbildung', () => {
     expect(flag(args(chat('approval', overrides)), '--permission-mode')).toBe('default')
   })
 
-  it('gilt für approval mit und ohne Unterwahl shell', () => {
+  it('gilt je Zeile: approval ohne Shell unter approval, mit Shell unter approval+shell (Q42)', () => {
     const overrides = { profiles: { approval: { tools: text('Read,Edit') } } }
     expect(flag(args(chat('approval', overrides)), '--tools')).toBe('Read,Edit')
-    expect(flag(args(chat('approval', overrides, true)), '--tools')).toBe('Read,Edit')
+    expect(flag(args(chat('approval', overrides, true)), '--tools')).toBe(
+      'Read,Glob,Grep,AskUserQuestion,Edit,Write,Bash'
+    )
+    const shell = { profiles: { 'approval+shell': { tools: text('Read,Bash') } } }
+    expect(flag(args(chat('approval', shell, true)), '--tools')).toBe('Read,Bash')
   })
 
   it('weist eine Abweichung auf read-only oder Codex-RPC ab, statt sie still zu nehmen', () => {

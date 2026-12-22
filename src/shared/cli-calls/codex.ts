@@ -2,8 +2,8 @@
  * Die Aufrufwege von Codex im Katalog (cli-aufrufe/04, ADR 0045): der App Server je Gespräch (`codex.chat`), die
  * Proben (`--version`, Protokollschema, `--help` je Unterbefehl), das Terminal und das Kontingent, Argument für
  * Argument der heutige Aufruf (`fixtures/cli-aufrufe/codex-*`). Jeder `-c`-Schlüssel ist ein Eintrag `config`, die
- * Parameter von `thread/start` und `turn/start` sind Einträge `rpc`, nur lesend (Q7): Codex meldet sie zurück, und
- * Minimap prüft die Rückmeldung (`adapters/codex/runtime.ts`).
+ * Parameter von `thread/start` und `turn/start` sind Einträge `rpc`, nur lesend (Q7) und je Profil (Q43): Codex meldet
+ * sie zurück, und Minimap prüft die Rückmeldung (`adapters/codex/runtime.ts`).
  */
 import { codexSessionServerConfig, type SessionServerCommand } from '../agent-api/session-server'
 import { CODEX_CHAT_PROFILES, profileValues } from './profiles'
@@ -27,16 +27,43 @@ const CODEX_ENVIRONMENT = [
 
 const MODEL_PROVIDER = 'openai_chatgpt_plan'
 
-/** Die Parameter von `thread/start` und `thread/resume`, fest: Der Thread muss sie so zurückmelden. */
-export const CODEX_THREAD_POLICY = { sandbox: 'read-only', approvalPolicy: 'never' } as const
-/** Wie der Thread `CODEX_THREAD_POLICY` zurückmeldet; `adapters/codex/runtime.ts` prüft genau diese Werte. */
-export const CODEX_THREAD_ANSWER = {
-  approvalPolicy: CODEX_THREAD_POLICY.approvalPolicy,
-  sandbox: { type: 'readOnly', networkAccess: false }
-} as const
-
 const parsed = (value: CallValue | undefined): unknown =>
   typeof value === 'object' && typeof value.value === 'string' ? JSON.parse(value.value) : undefined
+
+/** Die Parameter von `thread/start` und `thread/resume`; der Thread muss sie so zurückmelden. */
+export interface CodexThreadPolicy {
+  readonly sandbox: string
+  readonly approvalPolicy: string
+}
+
+/**
+ * `sandbox` und `approvalPolicy` des Threads aus der Abbildung des Profils (`CODEX_CHAT_PROFILES`, Q43); mit aktiver
+ * Shell wie der Turn (`codexTurnPolicy`).
+ */
+export function codexThreadPolicy(profile: ProfileId, shell: boolean): CodexThreadPolicy {
+  const own = profileValues(CODEX_CHAT_PROFILES, { id: profile, shell }) ?? {}
+  return {
+    sandbox: parsed(own['thread-sandbox']) as string,
+    approvalPolicy: parsed(own['thread-approval-policy']) as string
+  }
+}
+
+/** Vorgabe ohne Profil: das Leseprofil ohne Shell (Öffnen eines Gesprächs vor dem ersten Turn). */
+export const CODEX_THREAD_POLICY = codexThreadPolicy('read-only', false)
+
+/** Wie Codex den Modus der Sandbox als Richtlinie zurückmeldet; ohne Netz. */
+const SANDBOX_ANSWERS: Readonly<Record<string, string>> = {
+  'read-only': 'readOnly',
+  'workspace-write': 'workspaceWrite'
+}
+
+/** Die Rückmeldung, die `bind` (`adapters/codex/runtime.ts`) zu diesen Parametern erwartet. */
+export function codexThreadAnswer(policy: CodexThreadPolicy) {
+  return {
+    approvalPolicy: policy.approvalPolicy,
+    sandbox: { type: SANDBOX_ANSWERS[policy.sandbox] ?? policy.sandbox, networkAccess: false }
+  }
+}
 
 /**
  * `approvalPolicy` und `sandboxPolicy` eines Turns aus der Abbildung des Profils (`CODEX_CHAT_PROFILES`,
@@ -157,8 +184,9 @@ const readOnlyTurn = codexTurnPolicy({ profile: 'read-only', cwd: '' }, false)
 const chatEntries: CallEntry[] = [
   ...appServer,
   ...chatConfig,
-  rpc('thread-sandbox', 'thread/start.sandbox', 'protocol', CODEX_THREAD_POLICY.sandbox),
-  rpc('thread-approval-policy', 'thread/start.approvalPolicy', 'protocol', CODEX_THREAD_POLICY.approvalPolicy),
+  // Thread und Turn folgen dem Profil (Q43); ohne Profil das Leseprofil.
+  rpc('thread-sandbox', 'thread/start.sandbox', 'call', CODEX_THREAD_POLICY.sandbox),
+  rpc('thread-approval-policy', 'thread/start.approvalPolicy', 'call', CODEX_THREAD_POLICY.approvalPolicy),
   rpc('turn-approval-policy', 'turn/start.approvalPolicy', 'call', readOnlyTurn.approvalPolicy),
   rpc('turn-sandbox-policy', 'turn/start.sandboxPolicy', 'call', readOnlyTurn.sandboxPolicy),
   inherit({ value: CODEX_ENVIRONMENT }),
