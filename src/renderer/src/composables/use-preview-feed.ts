@@ -13,7 +13,7 @@ export interface PreviewFeedServices {
   /** Speichern, Rückfrage, „Automatisch speichern“ und die Wächter der Felder (`useEditingStore`). */
   edits: Pick<
     ReturnType<typeof useEditingStore>,
-    'savePreview' | 'askOverwrite' | 'autoSave' | 'register' | 'unregister'
+    'savePreview' | 'askOverwrite' | 'autoSave' | 'register' | 'unregister' | 'isNewFile' | 'forgetNewFile'
   >
   /** Der Slot der Vorschau im Feld; `release` sagt, ob er noch diesem Wächter gehörte (`pane-slots.ts`). */
   slots: { claim: (pane: PaneId, owner: object) => void; release: (pane: PaneId, owner: object) => boolean }
@@ -23,16 +23,7 @@ export interface PreviewFeedServices {
   followSave: (save: () => void) => () => void
   /** Ein neuer Stand nimmt den Hinweis zum Öffnen im Standardprogramm weg. */
   clearFailure: () => void
-  /** Neue Dateien aus „Hinzufügen“ (`useEditingStore`): fehlt die Datei, beginnt ein leerer Editor. */
-  newFiles?: Pick<ReturnType<typeof useEditingStore>, 'isNewFile' | 'forgetNewFile'>
 }
-
-/**
- * Was eine neue, noch fehlende Datei zeigt: leeren Text, bis sie gespeichert ist. Der Stand auf der Platte (`hash`
- * `null`) steht im Editor (`startNew`); die erste Fassung für den Vergleich ist die erste gespeicherte.
- */
-const blank: FilePreview = { kind: 'text', text: '', truncated: false, hash: '' }
-const isMissing = (update: FilePreview) => update.kind === 'unavailable' && update.reason === 'missing'
 
 interface PreviewFeedInputs {
   path: string
@@ -86,7 +77,9 @@ export function usePreviewFeed(inputs: PreviewFeedInputs, services: PreviewFeedS
       preview.value = shown
       services.clearFailure()
     },
-    autoSave: () => edits.autoSave
+    autoSave: () => edits.autoSave,
+    // Neue Dateien aus „Hinzufügen“: Fehlt die Datei, beginnt ein leerer Editor.
+    newFile: { startsEmpty: () => edits.isNewFile(inputs.path), found: () => edits.forgetNewFile(inputs.path) }
   })
   const { model, guard } = session
   const cleanups: (() => void)[] = []
@@ -98,17 +91,6 @@ export function usePreviewFeed(inputs: PreviewFeedInputs, services: PreviewFeedS
   )
 
   function received(update: FilePreview): void {
-    const { newFiles } = services
-    if (newFiles?.isNewFile(inputs.path)) {
-      // Gibt es die Datei (nach dem ersten Speichern oder von außen), ist sie nicht mehr neu: Ein späteres Löschen
-      // zeigt dann „fehlt“ statt eines leeren Editors.
-      if (!isMissing(update)) newFiles.forgetNewFile(inputs.path)
-      else if (model.startNew()) {
-        preview.value = blank
-        services.clearFailure()
-        return
-      }
-    }
     if (inputs.isMarkdown) firstVersion.value ??= comparisonBaseOf(inputs.path, update)
     const restoreCaret = keepCaret(inputs.area, inputs.focused)
     model.accept(update)
@@ -135,7 +117,7 @@ export function usePreviewFeed(inputs: PreviewFeedInputs, services: PreviewFeedS
   }
 
   function stop(): void {
-    services.newFiles?.forgetNewFile(inputs.path)
+    edits.forgetNewFile(inputs.path)
     cleanups.splice(0).forEach((cleanup) => cleanup())
     session.dispose()
     edits.unregister(inputs.pane, guard)

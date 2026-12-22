@@ -44,7 +44,20 @@ interface EditModelOptions {
   confirmOverwrite(): Promise<boolean>
   /** Die Ansicht soll diesen Stand der Datei zeigen. */
   show(preview: FilePreview): void
+  /**
+   * Eine neue Datei aus „Hinzufügen“ (native-agent-sessions/57): Solange `startsEmpty` gilt, beginnt eine fehlende Datei
+   * als leerer Editor (`startNew`); `found` meldet, dass es sie gibt (gespeichert oder von außen), danach zeigt ein
+   * späteres Löschen „fehlt“.
+   */
+  newFile?: { startsEmpty(): boolean; found(): void }
 }
+
+/**
+ * Was eine neue, noch fehlende Datei zeigt: leeren Text, bis sie gespeichert ist. Der Stand auf der Platte (`hash`
+ * `null`) steht im Editor (`startNew`); die erste Fassung für den Vergleich ist die erste gespeicherte.
+ */
+const blank: FilePreview = { kind: 'text', text: '', truncated: false, hash: '' }
+const isMissing = (preview: FilePreview) => preview.kind === 'unavailable' && preview.reason === 'missing'
 
 export function createEditModel(options: EditModelOptions) {
   const base = shallowRef<Base>()
@@ -69,6 +82,14 @@ export function createEditModel(options: EditModelOptions) {
 
   /** Nimmt einen Stand der Datei auf, wie ihn die Vorschau meldet. */
   function accept(preview: FilePreview): void {
+    const { newFile } = options
+    if (newFile?.startsEmpty()) {
+      if (!isMissing(preview)) newFile.found()
+      else if (startNew()) {
+        options.show(blank)
+        return
+      }
+    }
     latest.value = preview
     // Beim Speichern ändert sich der Stand der Datei selbst. Erst danach lässt
     // sich sagen, ob ein Stand von außen kommt.
@@ -104,7 +125,7 @@ export function createEditModel(options: EditModelOptions) {
       options.show(preview)
       return
     }
-    notice.value = preview.kind === 'unavailable' && preview.reason === 'missing' ? 'missing' : 'unreadable'
+    notice.value = isMissing(preview) ? 'missing' : 'unreadable'
   }
 
   /**
