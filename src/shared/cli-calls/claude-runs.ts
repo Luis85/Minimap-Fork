@@ -14,6 +14,8 @@ import type { StartInput } from '../sessions/provider-io'
 import { REPORT_RESULT_TOOL, STUDIO_TOOLS } from '../studio/studio-tool'
 import { call, CLAUDE_PRINT_ENVIRONMENT, flag, policy, protocol, setting, variable } from './claude'
 import {
+  CLAUDE_AUTOPILOT_MODES,
+  CLAUDE_AUTOPILOT_PROFILES,
   CLAUDE_BACKGROUND_MODES,
   CLAUDE_BACKGROUND_PROFILES,
   CLAUDE_BACKGROUND_START_PROFILES,
@@ -142,6 +144,20 @@ export const CLAUDE_RUN_PATHS: readonly CallPath[] = [
     // Jeder Dialogstart folgt dem Terminalprofil (Q44), auch über Pipes.
     { profiles: CLAUDE_BACKGROUND_START_PROFILES, modes: CLAUDE_BACKGROUND_MODES, profilesFrom: 'claude.terminal' }
   ),
+  // Der Start des Autopiloten (Q45): wie `--bg`, mit eigener Abbildung der Profile.
+  path(
+    'claude.autopilot',
+    'run',
+    'argument',
+    [
+      ...startEntries(flag('--bg', protocol('background'))),
+      promptArgument,
+      platformEnvironment,
+      ...endpoint,
+      ...worktree
+    ],
+    { profiles: CLAUDE_AUTOPILOT_PROFILES, modes: CLAUDE_AUTOPILOT_MODES }
+  ),
   // Über `claude -p` wie die Turns: `stop` und das Fortsetzen mit der Antwort nach `--`.
   path('claude.background-answer', 'run', 'argument', [
     flag('--bg', call('background')),
@@ -269,10 +285,12 @@ const clean = (value = ''): string => value.replaceAll('\0', '')
  * Kodierer `terminal` (cli-aufrufe/20): Nach „--“ ist auch ein Text mit „-“ am Anfang kein Schalter; ein einzelnes
  * Wort wie „update“ bekommt ein Leerzeichen und ist so kein Unterbefehl (`claude -- mcp` ruft `mcp` auf).
  * Steuerzeichen entfernt der Schutzsatz; Überlänge ist `too-large`, dann startet nichts. Den Modus setzt das Profil
- * über die Abbildung des Wegs mit ihren Abweichungen (cli-aufrufe/31, Q16); nur ohne Profil gilt das Wort des Autopiloten.
+ * über die Abbildung des Wegs mit ihren Abweichungen (cli-aufrufe/31, Q16); `mode` setzt ihn darüber, nur für den
+ * Start ohne Klick (`unattendedMode`: `acceptEdits`, wenn Claude `auto` ausblendet, nie `bypassPermissions`, Q45).
  */
 export function backgroundStartCall(
-  start: StartInput
+  start: StartInput,
+  mode?: string
 ):
   | (Pick<PerCall, 'values' | 'template' | 'profile'> & { input: { kind: 'argument'; value: string } })
   | Refused<PromptReason> {
@@ -283,7 +301,7 @@ export function backgroundStartCall(
   const values: CallValues = {
     ...option('model', start.model),
     ...option('effort', start.effort),
-    ...(!start.profile && option('permission-mode', start.permissionMode)),
+    ...option('permission-mode', mode),
     ...option('name', clean(start.name).trim()),
     ...(mcp && {
       'mcp-config': { value: [start.mcpConfig ?? start.extensionToolsConfig ?? ''] },

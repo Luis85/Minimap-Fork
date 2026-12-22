@@ -117,6 +117,7 @@ export const cliCalls = {
         'sealed-review': 'Prüfung ohne Werkzeuge',
         turn: 'Agenten-Turn',
         background: 'Hintergrund-Session',
+        autopilot: 'Autopilot',
         'background-answer': 'Antwort an Hintergrund-Session',
         terminal: 'Terminal',
         sessions: 'Befehle der Sessions',

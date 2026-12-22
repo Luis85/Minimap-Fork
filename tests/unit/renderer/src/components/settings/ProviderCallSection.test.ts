@@ -44,6 +44,7 @@ describe('Anbieter › Aufruf (cli-aufrufe/10)', () => {
       'Prüfung ohne Werkzeuge',
       'Agenten-Turn',
       'Hintergrund-Session',
+      'Autopilot',
       'Antwort an Hintergrund-Session',
       'Terminal',
       'Befehle der Sessions',

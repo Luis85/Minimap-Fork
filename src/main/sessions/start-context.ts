@@ -36,7 +36,7 @@ interface StartDependencies {
  * die PTY wartet nicht auf Git (`claude.terminal`, `antigravity.terminal`); `claude --bg` liest es sonst der Startdienst.
  */
 const START_PATHS: Readonly<Record<string, readonly string[]>> = {
-  claude: ['claude.background', 'claude.terminal'],
+  claude: ['claude.background', 'claude.autopilot', 'claude.terminal'],
   gemini: ['antigravity.terminal']
 }
 

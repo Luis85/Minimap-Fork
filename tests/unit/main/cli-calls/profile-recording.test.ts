@@ -9,14 +9,15 @@
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { expect, it } from 'vitest'
-import { newSessionArguments, terminalCall } from '@src/shared/claude/claude-cli'
+import { terminalCall } from '@src/shared/claude/claude-cli'
+import { AUTOPILOT_PATH, DEFAULT_AUTOPILOT_PROFILE } from '@src/shared/autopilot/autopilot-profile'
 import { antigravityTerminalCall, antigravityTerminalInput } from '@src/shared/cli-calls/antigravity'
 import { backgroundStartCall } from '@src/shared/cli-calls/claude-runs'
 import { codexThreadPolicy, codexTurnPolicy } from '@src/shared/cli-calls/codex'
 import { composeCall } from '@src/shared/cli-calls/compose'
 import { ANTIGRAVITY_MODES } from '@src/shared/cli-calls/profiles'
 import { profileOfMode } from '@src/shared/cli-calls/start-profiles'
-import type { PerCall, ProfileId } from '@src/shared/cli-calls/types'
+import type { PathOverrides, PerCall, ProfileId } from '@src/shared/cli-calls/types'
 import { permissionModes } from '@src/shared/new-session'
 
 const ROOT = join(import.meta.dirname, '../../../../fixtures/cli-aufrufe')
@@ -33,29 +34,39 @@ function expectRecorded(name: string, value: unknown) {
 
 const start = { folder: '/projekt', prompt: 'Text' }
 
-function args(path: string, call: ReturnType<typeof terminalCall> | PerCall) {
+function args(path: string, call: ReturnType<typeof terminalCall> | PerCall, overrides: PathOverrides = {}) {
   if ('reason' in call) return call
-  const plan = composeCall(path, {}, call)
+  const plan = composeCall(path, overrides, call)
   return 'reason' in plan ? plan : plan.args
 }
 
 /**
- * Seit cli-aufrufe/31 setzt der Dialog ein Profil statt des Worts; ein Wort mit Profil nimmt darum das Profil, Claudes
- * `auto` und `dontAsk` bleiben das Wort des Autopiloten. Beides ergibt den aufgezeichneten Aufruf.
+ * Seit cli-aufrufe/31 setzt der Dialog ein Profil statt des Worts, ein Wort ohne Profil der Vorgabe (`auto`,
+ * `dontAsk`) über eine Abweichung des Terminalprofils; die nimmt `claude --bg` über Pipes mit (Q44). Beides ergibt
+ * den aufgezeichneten Aufruf.
  */
 const startWith = (mode: (typeof permissionModes)[number]) => {
   const profile = profileOfMode('claude', mode)
-  if (profile) return { ...start, profile }
-  if (mode === 'bypassPermissions') throw new Error(mode)
-  return { ...start, permissionMode: mode }
+  if (profile) return { input: { ...start, profile }, overrides: {} }
+  const overrides = { profiles: { workspace: { 'permission-mode': { value: mode } } } }
+  return { input: { ...start, profile: 'workspace' as const }, overrides }
 }
 
 it.each(permissionModes)('claude --bg mit Modus %s wie aufgezeichnet', (mode) => {
-  expectRecorded('claude-background/modus-' + mode, { args: newSessionArguments(startWith(mode)) })
+  const { input, overrides } = startWith(mode)
+  expectRecorded('claude-background/modus-' + mode, {
+    args: args('claude.background', backgroundStartCall(input), overrides)
+  })
 })
 
 it.each(permissionModes)('claude --bg in der PTY mit Modus %s wie aufgezeichnet', (mode) => {
-  expectRecorded('claude-terminal/modus-' + mode, { args: args('claude.terminal', terminalCall(startWith(mode))) })
+  const { input, overrides } = startWith(mode)
+  expectRecorded('claude-terminal/modus-' + mode, { args: args('claude.terminal', terminalCall(input), overrides) })
+})
+
+it('der Autopilot startet ab Werk wie vorher mit auto (Q45)', () => {
+  const call = backgroundStartCall({ ...start, profile: DEFAULT_AUTOPILOT_PROFILE })
+  expect(args(AUTOPILOT_PATH, call)).toEqual(recorded('claude-background/modus-auto').args)
 })
 
 it.each(ANTIGRAVITY_MODES)('agy -i mit Modus %s wie aufgezeichnet', (mode) => {
@@ -113,11 +124,7 @@ it.each(Object.entries(agyModes))('agy -i mit Profil %s wie mit Modus %s', (prof
   )
 })
 
-it('lässt Claudes übrige Modi als Werte erreichbar, und agy -i bietet approval nicht an', () => {
-  for (const permissionMode of ['auto', 'dontAsk'] as const)
-    expect(newSessionArguments({ ...start, permissionMode })).toEqual(
-      recorded('claude-background/modus-' + permissionMode).args
-    )
+it('agy -i bietet approval nicht an', () => {
   const input = { kind: 'argument', value: '' } as const
   expect(composeCall('antigravity.terminal', {}, { values: {}, input, profile: { id: 'approval' } })).toEqual({
     reason: 'value-invalid'

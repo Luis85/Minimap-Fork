@@ -14,11 +14,11 @@
  * Nie eine Ausnahme für das, was scheitern kann: Ein Fehler ist ein Grund aus
  * `UnattendedStartReason`, der Worktree bleibt (Q14).
  */
+import { autopilotProfile } from '../../shared/autopilot/autopilot-profile'
 import { targetRefusal, triggerColumn } from '../../shared/autopilot/config'
 import { childEntry, ROOT_ENTRY, type AbsolutePath, type EntryPath } from '../../shared/brands'
 import {
   autopilotEntryOf,
-  autopilotPermissionMode,
   autopilotStartInput,
   autopilotTemplate,
   keptAffected,
@@ -160,7 +160,7 @@ interface StartPlan extends SelectedTicket {
   needed: EntryPath[]
   config: WorkflowConfig
   owner: WindowConnection
-  input: Omit<StartInput, 'permissionMode'>
+  input: StartInput
   stage: string | undefined
 }
 
@@ -497,11 +497,12 @@ async function launchSession(
     if ('failure' in turn) return { reason: 'start-failed', failure: turn.failure, worktree: place.path }
     return linkStarted(deps, environmentPath, plan, turn.sessionId, place.path)
   }
-  const permissionMode = autopilotPermissionMode(settings.permissionMode, await autoHidden(deps, place.path))
+  // Das Profil des Autopiloten über seinen Weg (Q45); `auto` fällt weg, wenn Claude es ausblendet.
+  const unattended = { autoHidden: await autoHidden(deps, place.path) }
   const started = await startNewSession(
     { ...deps, canLaunch },
     environmentPath,
-    { ...plan.input, permissionMode },
+    { ...plan.input, profile: autopilotProfile(settings.profile), unattended },
     plan.owner,
     (phase) => {
       if (phase === 'discovering') progress.launched = true

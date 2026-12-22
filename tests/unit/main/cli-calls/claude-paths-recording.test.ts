@@ -104,7 +104,7 @@ const start: StartInput = {
   folder: '/projekt',
   model: 'opus',
   effort: 'high',
-  permissionMode: 'plan',
+  profile: 'read-only',
   name: 'Entwurf',
   prompt: 'Text'
 }

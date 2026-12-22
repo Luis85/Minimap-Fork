@@ -26,6 +26,10 @@
   - Prüfung: standard · Unit- und Komponententest · manual
 - [ ] Q43: `thread/start` und `thread/resume` von Codex setzen Sandbox und Freigaben nach dem gewählten Profil; die Prüfung der Rückmeldung erwartet die Werte dieses Profils; die Vorschau zeigt `thread/start` je Profil.
   - Prüfung: standard · Unit-Test und Aufzeichnung unter `fixtures/cli-aufrufe/codex-chat/` · manual
+- [ ] Q44: Jeder Start aus „Neue Session“ nimmt die Berechtigung aus dem gewählten Profil mit den Abweichungen von `claude.terminal`, auch über Pipes (`claude.background`); `claude.background` bleibt ohne eigene Abweichung (Q28); die Vorschau von `claude.background` zeigt „aus Terminal“; die Prüfung der Antwort vergleicht weiter mit dem wirksamen Aufruf von `claude.turn`.
+  - Prüfung: standard · Unit-Test, Komponententest und E2E-Journey `profil-beim-start` (Aufruf über Pipes) · manual
+- [ ] Q45: Der Autopilot bietet die Profile seines Wegs `claude.autopilot` statt der Wörter der CLI; ab Werk `workspace` mit `--permission-mode auto` wie vorher (ohne `auto` in der Claude-Konfiguration `acceptEdits`), nie `full`/`bypassPermissions`; gespeicherte Wörter werden beim Lesen Profile; Eintrag in `docs/breaking-changes.md`.
+  - Prüfung: standard · Unit-Test, Komponententest und Aufzeichnung `claude-background/modus-auto` · manual
 
 ## Comments
 - 2026-12-22 (Abnahme Clickdummy, Orchestrator): Clickdummy 30 abgenommen (Q33); Bau erst nach 10 (Q38). Neue Kriterien aus Q36, Q37, Q41 ergänzt; „Wie im abgenommenen Clickdummy“ gilt mit der Änderung Q37 (Wahl „Profil“ auf jedem Weg).

@@ -94,6 +94,7 @@ it('nennt je Weg seine Art und was der Prozess erbt: die Allowlist von `claude -
   expect(kinds).toEqual({
     'claude.turn': 'pipe Allowlist',
     'claude.background': 'run alles',
+    'claude.autopilot': 'run alles',
     'claude.background-answer': 'run Allowlist',
     'claude.terminal': 'terminal alles',
     'claude.sessions': 'run alles',

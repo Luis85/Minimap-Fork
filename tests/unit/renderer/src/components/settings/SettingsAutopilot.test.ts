@@ -107,12 +107,12 @@ describe('Abschnitt Autopilot: sofort speichern (app-rahmen/89, Entscheidung 4)'
   it('eine Änderung schreibt nach der Frist über apply, der Schalter bleibt, wie er gespeichert ist', async () => {
     const { wrapper, api, main } = await mountSection({ ...DEFAULT_AUTOPILOT, on: true })
     await wrapper.get('select.concurrency').setValue('2')
-    await wrapper.get('select.permission-mode').setValue('plan')
+    await wrapper.get('select.permission-mode').setValue('read-only')
     await flushPromises()
     expect(api.autopilot.saveConfig).not.toHaveBeenCalled()
     await afterDelay()
     expect(api.autopilot.saveConfig).toHaveBeenCalledOnce()
-    expect(main.config).toEqual({ ...DEFAULT_AUTOPILOT, on: true, concurrency: 2, permissionMode: 'plan' })
+    expect(main.config).toEqual({ ...DEFAULT_AUTOPILOT, on: true, concurrency: 2, profile: 'read-only' })
     expect(wrapper.find('[role="status"]').exists()).toBe(false)
   })
 

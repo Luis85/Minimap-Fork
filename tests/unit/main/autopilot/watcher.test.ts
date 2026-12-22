@@ -135,10 +135,10 @@ describe('Gleichzeitigkeit (Q8)', () => {
     expect(started(w.start)).toEqual([path('01'), path('02')])
   })
 
-  it('gibt Modell, Effort, Modus und Vorlagen aus der Konfiguration an den Start', async () => {
+  it('gibt Modell, Effort, Profil und Vorlagen aus der Konfiguration an den Start', async () => {
     const w = world()
     w.board.tickets = [ticket('01')]
-    w.configure({ on: true, model: 'opus', effort: 'high', permissionMode: 'plan', templates: { 'auto-ticket': 'x' } })
+    w.configure({ on: true, model: 'opus', effort: 'high', profile: 'read-only', templates: { 'auto-ticket': 'x' } })
     w.open()
     await settled()
     expect(w.pending[0]!.settings).toEqual({
@@ -147,7 +147,7 @@ describe('Gleichzeitigkeit (Q8)', () => {
       trigger: 'ready',
       model: 'opus',
       effort: 'high',
-      permissionMode: 'plan'
+      profile: 'read-only'
     })
   })
 })

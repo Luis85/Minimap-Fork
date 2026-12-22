@@ -116,6 +116,7 @@ export const cliCalls: Messages['cliCalls'] = {
         'sealed-review': 'Review without tools',
         turn: 'Agent turn',
         background: 'Background session',
+        autopilot: 'Autopilot',
         'background-answer': 'Answer to background session',
         terminal: 'Terminal',
         sessions: 'Session commands',

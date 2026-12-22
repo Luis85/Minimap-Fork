@@ -9,7 +9,8 @@ import { agentProviderIdSchema } from '../agent-provider'
 import { MAX_CONCURRENCY, NO_TRIGGER_REASONS, nameSchema, scopeSchema, type AutopilotConfig } from '../autopilot/config'
 import { HOLD_REASONS } from '../autopilot/queue'
 import { MAX_RUNS, RUN_OUTCOMES, type AutopilotRunView, type AutopilotView } from '../autopilot/runs'
-import { affectedSchema, autopilotPermissionModes, UNATTENDED_START_REASONS } from '../autopilot/unattended-start'
+import { autopilotProfiles } from '../autopilot/autopilot-profile'
+import { affectedSchema, UNATTENDED_START_REASONS } from '../autopilot/unattended-start'
 import {
   pauseSchema,
   RETRY_REASONS,
@@ -38,7 +39,7 @@ const autopilotConfig = schemaOf<AutopilotConfig>()(
     provider: v.optional(agentProviderIdSchema),
     model: v.optional(sessionModelSchema),
     effort: v.optional(v.picklist(efforts)),
-    permissionMode: v.optional(v.picklist(autopilotPermissionModes))
+    profile: v.optional(v.picklist(autopilotProfiles))
   })
 )
 
