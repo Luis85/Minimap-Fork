@@ -239,9 +239,9 @@ export function tabWith(tabs: Tabs, target: Content | string, except?: number): 
 
 /**
  * `layout` ohne die Inhalte, die schon in einem anderen Tab als `except` stehen (ein Zuhause über alle Tabs,
- * app-rahmen/94): Ihr Feld bleibt leer stehen, der Inhalt bleibt, wo er ist, und sein Tab unverändert. So öffnet ein
- * gespeicherter Workspace als Tab, kommt eine Vorlage oder die gemerkte Anordnung, und so stellt Zurück eine Anordnung
- * her. Steht nichts woanders, bleibt die Anordnung dieselbe.
+ * app-rahmen/94): Ihr Feld bleibt leer stehen, der Inhalt bleibt, wo er ist, und sein Tab unverändert. So kommt eine
+ * Vorlage oder die gemerkte Anordnung, und so stellt Zurück eine Anordnung her. Steht nichts woanders, bleibt die
+ * Anordnung dieselbe. Ein gespeicherter Workspace als Tab nimmt seine Inhalte dagegen mit (`withHomesMovedTo`).
  */
 export function withoutHomesElsewhere(layout: Layout, tabs: Tabs, except?: number): Layout {
   return panes(layout).reduce(
@@ -249,4 +249,23 @@ export function withoutHomesElsewhere(layout: Layout, tabs: Tabs, except?: numbe
       content && tabWith(tabs, content, except) ? replace(current, id, undefined) : current,
     layout
   )
+}
+
+/**
+ * Die Tabs, nachdem die Inhalte von `layout` dorthin umziehen (ein gespeicherter Workspace öffnet als Tab, so wie er
+ * gespeichert ist; Entscheidung des Nutzers zu app-rahmen/94): Das Feld, das einen davon hielt, bleibt mit seiner ID
+ * leer stehen, und kein Tab schließt, auch einer mit nur leeren Feldern nicht. Hält kein Tab etwas davon, bleibt der
+ * Stand derselbe.
+ */
+export function withHomesMovedTo(tabs: Tabs, layout: Layout): Tabs {
+  const moving = panes(layout).flatMap(({ content }) => content ?? [])
+  const list = tabs.list.map((tab): Tab => {
+    if (tab.view.kind !== 'open') return tab
+    const emptied = moving.reduce((current, content) => {
+      const home = paneShowing(current, content)
+      return home ? replace(current, home.id, undefined) : current
+    }, tab.view.layout)
+    return emptied === tab.view.layout ? tab : { ...tab, view: { ...tab.view, layout: emptied } }
+  })
+  return list.some((tab, at) => tab !== tabs.list[at]) ? { ...tabs, list } : tabs
 }

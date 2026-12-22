@@ -17,7 +17,7 @@ interface Parked {
   guard: EditGuard
   /** Der Wächter der abgehängten Ansicht: Modell und Sicherung leben in ihm weiter. */
   origin: EditGuard
-  /** Ob das Feld die Datei noch in einem Tab des Fensters hält. */
+  /** Ob ein Tab des Fensters die Datei noch hält: in diesem Feld oder, nach einem Umzug (app-rahmen/94), in einem anderen. */
   held: () => boolean
 }
 
@@ -38,7 +38,8 @@ function parkedGuard(origin: EditGuard): EditGuard {
  * Entwürfe in Tabs dahinter (app-rahmen/94, Entscheidung 21): Geht ein Tab nach hinten, hängt sein Feld ab; eine
  * Datei mit Ungespeichertem bleibt je Pfad hier, ihr Wächter unter dem Feld eingetragen (`guards`). So fragen
  * Schließen des Tabs und des Fensters nach ihr wie nach einer montierten, und kehrt der Tab zurück, nimmt das Feld den
- * Entwurf still wieder auf (`take`). Hält kein Tab die Datei mehr in diesem Feld, ist der Eintrag weg.
+ * Entwurf still wieder auf (`take`); zieht die Datei mit einem gespeicherten Workspace in einen neuen Tab um, nimmt ihn
+ * deren neues Feld auf. Hält kein Tab die Datei mehr, ist der Eintrag weg.
  */
 export function createParkedDrafts(guards: Map<PaneId, EditGuard>) {
   const parked = new Map<string, Parked>()

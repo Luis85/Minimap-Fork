@@ -73,7 +73,7 @@ const feed = usePreviewFeed(
     area: () => content.value?.area,
     focused: () => document.activeElement,
     canSave: () => !conflict.value?.open && savesOnRequest(props.active, editable.value),
-    held: () => mainView.homeOf({ kind: 'file', path: props.path }) === props.pane
+    held: () => mainView.paneOfFile(props.path) !== undefined
   },
   {
     edits: useEditingStore(),

@@ -48,15 +48,39 @@ describe('ein Zuhause über alle Tabs (Entscheidung 3)', () => {
     expect(withoutHomesElsewhere(two, tabs, 0)).toBe(two)
   })
 
-  it('ein gespeicherter Workspace als Tab: Was schon in einem anderen Tab steht, bleibt dort, sein Feld kommt leer', () => {
+  it('ein gespeicherter Workspace als Tab öffnet wie gespeichert; was ein anderer Tab hielt, zieht um, sein Feld dort wird leer', () => {
     const saved = split(single('p1', terminal('s')), 'p1', 'right', 'p2', file('z.md'))
-    const after = advance(pageInFront(), { type: 'workspace-tab', workspaceId: 'w1', layout: saved })
+    const before = frameOf(
+      [
+        { kind: 'workspace', view: workspace },
+        { kind: 'loose', view: { kind: 'open', layout: single('p3', shell('1')) } },
+        { kind: 'kept', view: board }
+      ],
+      { front: 2, paneCount: 3 }
+    )
+    const after = advance(before, { type: 'workspace-tab', workspaceId: 'w1', layout: saved })
     expect(frontTab(after.tabs)?.workspaceId).toBe('w1')
-    expect(shown(after)).toEqual([undefined, file('z.md')])
-    expect(contents(after.tabs.list[0]!.view.kind === 'open' ? after.tabs.list[0]!.view.layout : undefined)).toEqual([
-      file('a.md'),
-      terminal('s')
-    ])
+    expect(shown(after)).toEqual([terminal('s'), file('z.md')])
+    // Die Felder des neuen Tabs bekommen neue IDs, wie `adoptIds` sie ohne Anordnung vergibt.
+    expect(panes(arrangementOf(after)!).map(({ id }) => id)).toEqual(['p4', 'p5'])
+    expect(after.paneCount).toBe(5)
+    // Der andere Tab bleibt offen, mit denselben Feldern; nur das Feld der Session ist leer, die Datei bleibt.
+    const first = after.tabs.list[0]!.view
+    expect(first.kind === 'open' && panes(first.layout).map(({ id }) => id)).toEqual(['p1', 'p2'])
+    expect(contents(first.kind === 'open' ? first.layout : undefined)).toEqual([file('a.md'), undefined])
+    // Was nichts mit dem Workspace zu tun hat, bleibt derselbe Stand.
+    expect(after.tabs.list[1]!.view).toBe(before.tabs.list[1]!.view)
+    expect(after.tabs.list[2]!.view).toBe(board)
+    expect(kinds(after)).toEqual(['workspace', 'loose', 'kept', 'workspace'])
+  })
+
+  it('ein gespeicherter Workspace, der alles eines anderen Tabs hält: Der Tab bleibt mit leeren Feldern offen', () => {
+    const before = frameOf([{ kind: 'workspace', view: workspace }])
+    const after = advance(before, { type: 'workspace-tab', workspaceId: 'w1', layout: two })
+    expect(shown(after)).toEqual([file('a.md'), terminal('s')])
+    expect(after.tabs.list).toHaveLength(2)
+    const first = after.tabs.list[0]!.view
+    expect(contents(first.kind === 'open' ? first.layout : undefined)).toEqual([undefined, undefined])
   })
 
   it('eine Vorlage im Workspace-Tab und die gemerkte Anordnung beim Start nehmen keinen Inhalt aus einem anderen Tab', () => {

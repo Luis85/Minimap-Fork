@@ -36,7 +36,10 @@ interface PreviewFeedInputs {
   focused: () => unknown
   /** Ob Cmd+S jetzt speichert: aktives Feld, bearbeitbar, keine offene Rückfrage. */
   canSave: () => boolean
-  /** Ob das Feld die Datei noch in einem Tab des Fensters hält: Beim Abbau steht sein Tab dann nur hinten. */
+  /**
+   * Ob ein Tab des Fensters die Datei noch hält: Beim Abbau steht ihr Tab dann nur hinten, oder sie zieht in ein Feld
+   * eines neuen Tabs um (app-rahmen/94), das ihren Entwurf aufnimmt.
+   */
   held: () => boolean
 }
 

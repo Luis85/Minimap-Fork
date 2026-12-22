@@ -9,7 +9,8 @@
  *   feste Tabs ersetzt nichts.
  * - Steht das Ziel schon in einem Tab, kommt dieser nach vorn, und sein Feld wird aktiv (ein Zuhause über alle
  *   Tabs, app-rahmen/94). Was in einem anderen Tab steht, kommt in kein zweites Feld: Ersetzen damit ändert nichts, und
- *   eine Anordnung, die von woanders kommt (gespeicherter Workspace, Vorlage, Verlauf), lässt dieses Feld leer.
+ *   eine Anordnung, die von woanders kommt (Vorlage, Verlauf), lässt dieses Feld leer. Ein gespeicherter Workspace als
+ *   Tab öffnet dagegen, wie er gespeichert ist: Sein Inhalt zieht aus dem anderen Tab um, dessen Feld wird leer.
  * - Öffnen neben dem aktiven Feld bleibt im Workspace-Tab, wenn einer vorn steht; sonst kommt es in den losen Tab
  *   (Entscheidung 22). Teilen im losen Tab macht ihn zum Workspace-Tab (`settleTabs`).
  * - Ein fester Tab bleibt (Entscheidung 23): „◀“ und Board schließen zeigen ihr Ziel im losen Tab.
@@ -34,6 +35,7 @@ import {
   tabById,
   tabOfWorkspace,
   tabWith,
+  withHomesMovedTo,
   withoutHomesElsewhere,
   withTabView,
   type Tab,
@@ -84,7 +86,8 @@ export type Step =
   /**
    * Ein Workspace-Tab (app-rahmen/93): Ist der gespeicherte Workspace `workspaceId` schon offen, kommt sein Tab nach
    * vorn; sonst entsteht rechts neben dem vorderen ein neuer mit `layout` (neue Feld-IDs) oder einem leeren Feld,
-   * ohne `workspaceId` unbenannt („+“). Kein anderer Tab ändert sich.
+   * ohne `workspaceId` unbenannt („+“). Was `layout` hält und in einem anderen Tab steht, zieht in den neuen um; das
+   * Feld dort bleibt leer stehen (app-rahmen/94). Sonst ändert sich kein anderer Tab.
    */
   | { type: 'workspace-tab'; workspaceId?: string; layout?: Layout }
   /** Ein fester Tab mit dem Ziel; steht es schon in einem Tab, kommt dieser nach vorn. */
@@ -221,10 +224,10 @@ function openWorkspaceTab(frame: Frame, step: Extract<Step, { type: 'workspace-t
   if (open) return toFront(frame, open.id)
   let count = frame.paneCount
   const fresh = (): PaneId => paneIdOf(++count)
-  // Was der gespeicherte Workspace hält und schon in einem anderen Tab steht, bleibt dort; sein Feld kommt leer.
-  const saved = step.layout && withoutHomesElsewhere(step.layout, frame.tabs)
-  const layout = saved ? layouts.adoptIds(saved, undefined, fresh) : layouts.single(fresh())
-  return { tabs: openTab(frame.tabs, 'workspace', { kind: 'open', layout }, step.workspaceId), paneCount: count }
+  // Er öffnet, wie er gespeichert ist: Was davon schon in einem anderen Tab steht, zieht um, sein Feld dort wird leer.
+  const layout = step.layout ? layouts.adoptIds(step.layout, undefined, fresh) : layouts.single(fresh())
+  const others = step.layout ? withHomesMovedTo(frame.tabs, step.layout) : frame.tabs
+  return { tabs: openTab(others, 'workspace', { kind: 'open', layout }, step.workspaceId), paneCount: count }
 }
 
 /**
