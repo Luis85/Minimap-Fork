@@ -37,7 +37,7 @@ import { broadcaster } from '../page/publish'
 import { ownQuitDrain } from './quit-drain'
 import { appQuitFlow } from './quit-parts'
 import { appEntry, prepareProcess } from './app-entry'
-import { closeBehavior } from './window-lifecycle'
+import { closeBehavior, quitsWhenAllClosed } from './window-lifecycle'
 import { startWhenReady } from './ready-parts'
 import { logUncaught, createStartReport, processStartClock } from '../diagnostics'
 import type { StartFailure } from './start-failure'
@@ -409,5 +409,11 @@ function build(parts: AppParts, shell: AppShell<AppIpcEvent>, failure: StartFail
     appMenu = menu
   })
 
+  // Mit bestätigter Hintergrundzustellung bleibt die App im Statusbereich, auf macOS sonst im Dock.
+  // Verbirgt Schließen, hält der Tray die App: Alle Fenster zu ist dann nur nach einem Absturz.
+  on('window-all-closed', () => {
+    const quitNow = !contributions.keepsAlive() && quitsWhenAllClosed(platform.id, windows.hidesOnClose())
+    historyGuard.lastWindowClosed(quitNow ? quitting.request : undefined)
+  })
   return lifecycle
 }
