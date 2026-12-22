@@ -7,6 +7,7 @@ Je Rezept die Dateien in der Reihenfolge, in der man sie ändert, mit einem Beis
 | [Anfrage oder Ereignis hinzufügen](anfrage-oder-ereignis.md) | Anfrage 3 bis 5, Ereignis 3 (auch je Session) |
 | [Port mit Adapter](port-mit-adapter.md) | 5 bis 8 |
 | [Agentenanbieter ergänzen](agent-provider.md) | Zielrezept nach ADR 0020, abhängig von den Fähigkeiten |
+| [Prompttext oder Weg zum Modell](prompttext.md) | Text 2 bis 4 (Kennung, de und en, wörtlicher Test), Weg mit Kodierer dazu 1 bis 2 |
 | [Ansicht im Hauptbereich](ansicht-im-hauptbereich.md) | 3 bis 6, mit „Gehe zu“ 7 bis 8 |
 | [Kürzel in der Übersicht](kuerzel-in-der-uebersicht.md) | Befehl 1 (mit Ort 3) zusätzlich, ortsgebunden 3 |
 | [Neue Kern-Erweiterung](neue-kern-erweiterung.md) | 3 Listen (shared, Haupt, Renderer), dazu die eigenen Dateien des Bereichs |

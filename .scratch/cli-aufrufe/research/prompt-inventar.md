@@ -1,5 +1,7 @@
 # Inventar: Wie Minimap Prompts und Eingaben für Modelle baut (Stand 2026-12-21)
 
+> **Stand vor der Migration.** Dieses Inventar hält fest, wie Minimap Prompts vor `cli-aufrufe/14` baute (Branch `feature/agenten-zugriff`, 21. Dezember 2026). Seitdem steht jeder Wortlaut im Katalog der Prompttexte `src/shared/prompts/` (ADR 0046) und ist unter `fixtures/prompts/` aufgezeichnet; die Aufzeichnungen und `docs/breaking-changes.md` nennen, was sich geändert hat. Die Datei bleibt Beleg des alten Stands.
+
 Erhoben read-only im Branch `feature/agenten-zugriff`. Es gibt kein gemeinsames Modul; Prompts entstehen an rund 18 Stellen. Kein `--system-prompt`/`--append-system-prompt` wird gesendet. Die einzigen Prompt-Dateien sind die Setup-Vorlagen `src/shared/setup/content/{de,en}/*.md`. „Inf.“ = abgeleitet.
 
 ## Übersicht
