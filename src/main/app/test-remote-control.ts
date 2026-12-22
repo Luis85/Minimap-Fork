@@ -1,15 +1,20 @@
+import { remoteText } from '../../shared/i18n/remote'
 import { randomUUID } from 'node:crypto'
 import { app, BrowserWindow } from 'electron'
 import { renderSVG } from 'uqr'
-import { messages, useLanguage } from '../../shared/i18n/current'
+import { processLanguage, useLanguage } from '../../shared/i18n/current'
 import { remoteHost } from './remote-host'
 
 /** Eigenständige Paketprobe ohne Projekt, Agenten oder Sitzungsdaten. */
 export async function testRemoteControl() {
   await app.whenReady()
   useLanguage(app.getLocale().startsWith('de') ? 'de' : 'en')
-  const t = messages().nativeChat.remote
+  const t = remoteText(processLanguage())
   const title = 'Minimap · ' + t.title + ' · ' + t.test
+  const window = openWindow(title)
+  await runProbe(window, title, t)
+}
+function openWindow(title: string) {
   const window = new BrowserWindow({
     title,
     width: 470,
@@ -20,6 +25,9 @@ export async function testRemoteControl() {
   })
   window.webContents.setWindowOpenHandler(() => ({ action: 'deny' }))
   window.webContents.on('will-navigate', (event) => event.preventDefault())
+  return window
+}
+async function runProbe(window: BrowserWindow, title: string, t: ReturnType<typeof remoteText>) {
   const current = () => !window.isDestroyed()
   const turns = [{ prompt: t.test, answer: t.connected }]
   const id = randomUUID()
@@ -60,10 +68,20 @@ export async function testRemoteControl() {
     stop()
   })
   if ('reason' in share) return show(t[share.reason])
+  await showScan(share, show, t)
+  if (!current()) return
+  follow(window, share, show, t, () => sequence > 0)
+}
+type Share = import('../ports/remote-control').RemoteShare
+type Show = (message: string, content?: string) => Promise<void>
+function networkStatus(info: ReturnType<NonNullable<Share['details']>> | undefined, t: ReturnType<typeof remoteText>) {
+  return info?.firewall === 'blocked' ? t.blocked : t.checked
+}
+function showScan(share: Share, show: Show, t: ReturnType<typeof remoteText>) {
   const svg = renderSVG(share.url + '/#' + share.code, { border: 4, ecc: 'M' })
   const info = share.details?.()
-  const check = info?.firewall === 'blocked' ? t.blocked : t.checked
-  await show(
+  const check = networkStatus(info, t)
+  return show(
     t.scan,
     svg +
       '<code>' +
@@ -76,10 +94,17 @@ export async function testRemoteControl() {
       (info?.fingerprint ?? '') +
       '</small></details>'
   )
-  if (!current()) return
+}
+function follow(
+  window: BrowserWindow,
+  share: Share,
+  show: Show,
+  t: ReturnType<typeof remoteText>,
+  received: () => boolean
+) {
   let paired = false
   const timer = setInterval(() => {
-    if (sequence) {
+    if (received()) {
       clearInterval(timer)
       void show(t.received)
     } else if (!paired && share.remembered()) {

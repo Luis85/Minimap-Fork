@@ -1,5 +1,6 @@
+import { remoteText } from '../../../shared/i18n/remote'
 import { X509Certificate } from 'node:crypto'
-import { messages } from '../../../shared/i18n/current'
+import { processLanguage } from '../../../shared/i18n/current'
 import { remoteCommand, remoteAction } from '../../../shared/remote'
 import { checkLocal, firewall } from './diagnostics'
 import { manifest, worker } from './install'
@@ -24,14 +25,8 @@ async function body(request: IncomingMessage) {
   return parsed.success ? parsed.output : undefined
 }
 
-async function respond(
-  request: IncomingMessage,
-  response: ServerResponse,
-  chat: RemoteChat,
-  devices: Awaited<ReturnType<typeof pairing>>,
-  icons?: Icons
-) {
-  const finish = (status: number, data: string | Buffer = '', kind = 'text/plain') => {
+function finishResponse(response: ServerResponse) {
+  return (status: number, data: string | Buffer = '', kind = 'text/plain') => {
     response.writeHead(status, {
       'Content-Type': kind + '; charset=utf-8',
       'Cache-Control': 'no-store',
@@ -42,75 +37,114 @@ async function respond(
     })
     response.end(data)
   }
-  const { headers, socket, method, url } = request
-  const host = socket.localAddress + ':' + socket.localPort
-  if (
-    (socket.remoteAddress !== '127.0.0.1' && !privateAddress(socket.remoteAddress ?? '')) ||
-    headers.host !== host ||
-    !chat.current()
-  )
-    return finish(403)
-  if (method === 'HEAD' && url === '/health') return finish(204)
-  if (method === 'GET' && url === '/manifest.webmanifest') return finish(200, manifest, 'application/manifest+json')
-  if (method === 'GET' && url === '/worker.js')
-    return finish(200, worker(messages().nativeChat.remote.offline), 'text/javascript')
-  if (method === 'GET' && icons && (url === '/icon-192.png' || url === '/icon-512.png'))
-    return finish(200, icons(url === '/icon-192.png' ? 192 : 512), 'image/png')
-  if (method === 'GET' && url === '/') return finish(200, mobilePage(devices.scope), 'text/html')
-  if (method === 'GET' && url === '/phone.js') return finish(200, script, 'text/javascript')
-  const token = headers.authorization?.match(/^Bearer ([0-9a-f]{32,64})$/)?.[1] ?? ''
-  if (method === 'POST' && url === '/pair' && headers.origin === 'https://' + host) {
-    const agent = headers['user-agent'] ?? ''
-    const name = agent.match(/iPhone|iPad|Android|Windows|Macintosh|Linux/i)?.[0] ?? ''
-    const credential = await devices.exchange(token, name)
-    if (!credential || !chat.current()) return finish(401)
-    return finish(200, credential)
+}
+type Devices = Awaited<ReturnType<typeof pairing>>
+type Finish = (status: number, data?: string | Buffer, kind?: string) => void
+interface RequestScope {
+  token: string
+  chat: RemoteChat
+  devices: Devices
+  finish: Finish
+  allowed(): boolean
+}
+
+function assets(url: string, devices: Devices, finish: Finish, icons?: Icons) {
+  switch (url) {
+    case '/manifest.webmanifest':
+      return finish(200, manifest, 'application/manifest+json')
+    case '/worker.js':
+      return finish(200, worker(remoteText(processLanguage()).offline), 'text/javascript')
+    case '/icon-192.png':
+    case '/icon-512.png':
+      return icons ? finish(200, icons(url === '/icon-192.png' ? 192 : 512), 'image/png') : finish(404)
+    case '/':
+      return finish(200, mobilePage(devices.scope), 'text/html')
+    case '/phone.js':
+      return finish(200, script, 'text/javascript')
+    default:
+      return false
   }
-  if (!devices.allows(token)) return finish(401)
-  if (method === 'GET' && url?.startsWith('/events/')) {
-    const id = url.slice(8)
-    if (id && !v.is(v.pipe(v.string(), v.uuid()), id)) return finish(400)
-    response.setHeader('X-Minimap-Device', devices.label(token) ?? '')
-    const control = devices.controls(token)
-    return stream(response, chat, id, () => devices.allows(token) && devices.controls(token) === control)
-  }
-  if (method === 'GET' && url === '/sessions') {
-    const rows = await chat.list()
-    if (!chat.current() || !devices.allows(token)) return finish(401)
-    return finish(200, JSON.stringify(rows), 'application/json')
-  }
-  if (method === 'GET' && url?.startsWith('/chat/')) {
-    const view = await chat.read(url.slice(6))
-    if (!chat.current() || !devices.allows(token)) return finish(401)
-    if (!view) return finish(404)
-    const control = devices.controls(token)
-    return finish(
-      200,
-      JSON.stringify({ ...view, control, ...(!control && { requests: undefined }) }),
-      'application/json'
-    )
-  }
-  if (
-    method !== 'POST' ||
-    (url !== '/prompt' && url !== '/action') ||
-    headers.origin !== 'https://' + host ||
-    headers['content-type'] !== 'application/json'
-  )
-    return finish(403)
-  const input = await body(request)
-  const allowed = () => chat.current() && devices.allows(token)
+}
+
+async function pair({ headers }: IncomingMessage, { chat, devices, token, finish }: RequestScope) {
+  const name = headers['user-agent']?.match(/iPhone|iPad|Android|Windows|Macintosh|Linux/i)?.[0] ?? ''
+  const credential = await devices.exchange(token, name)
+  if (!credential || !chat.current()) return finish(401)
+  finish(200, credential)
+}
+
+function changes(response: ServerResponse, id: string, { devices, token, finish, chat, allowed }: RequestScope) {
+  if (id && !v.is(v.pipe(v.string(), v.uuid()), id)) return finish(400)
+  response.setHeader('X-Minimap-Device', devices.label(token) ?? '')
+  const control = devices.controls(token)
+  return stream(response, chat, id, () => allowed() && devices.controls(token) === control)
+}
+
+async function readSession(id: string, { chat, allowed, devices, token, finish }: RequestScope) {
+  const view = await chat.read(id)
   if (!allowed()) return finish(401)
-  if (url === '/action') {
-    const action = v.safeParse(remoteAction, input)
-    if (!action.success) return finish(400)
-    const authorized = () => allowed() && devices.controls(token)
-    if (!authorized() || !chat.act) return finish(403)
-    return finish((await chat.act(action.output, authorized)) ? 204 : 409)
-  }
+  if (!view) return finish(404)
+  const control = devices.controls(token)
+  finish(200, JSON.stringify({ ...view, control, ...(!control && { requests: undefined }) }), 'application/json')
+}
+
+async function read(url: string, response: ServerResponse, scope: RequestScope) {
+  if (url.startsWith('/events/')) return changes(response, url.slice(8), scope)
+  if (url.startsWith('/chat/')) return readSession(url.slice(6), scope)
+  if (url !== '/sessions') return scope.finish(404)
+  const rows = await scope.chat.list()
+  if (!scope.allowed()) return scope.finish(401)
+  scope.finish(200, JSON.stringify(rows), 'application/json')
+}
+
+async function act(input: unknown, { allowed, devices, token, chat, finish }: RequestScope) {
+  const action = v.safeParse(remoteAction, input)
+  if (!action.success) return finish(400)
+  const authorized = () => allowed() && devices.controls(token)
+  if (!authorized() || !chat.act) return finish(403)
+  finish((await chat.act(action.output, authorized)) ? 204 : 409)
+}
+
+async function post(request: IncomingMessage, scope: RequestScope) {
+  const { chat, allowed, finish } = scope
+  if (request.headers['content-type'] !== 'application/json') return finish(403)
+  const input = await body(request)
+  if (!allowed()) return finish(401)
+  if (request.url === '/action') return act(input, scope)
+  if (request.url !== '/prompt') return finish(404)
   const parsed = v.safeParse(remoteCommand, input)
   if (!parsed.success) return finish(400)
-  const draft = parsed.output
-  finish((await chat.send(draft.id, draft.prompt, draft.sequence, allowed)) ? 204 : 409)
+  const { id, prompt, sequence } = parsed.output
+  finish((await chat.send(id, prompt, sequence, allowed)) ? 204 : 409)
+}
+
+function trusted(request: IncomingMessage, host: string) {
+  const address = request.socket.remoteAddress ?? ''
+  if (address !== '127.0.0.1' && !privateAddress(address)) return false
+  if (request.headers.host !== host) return false
+  return request.method !== 'POST' || request.headers.origin === 'https://' + host
+}
+
+async function respond(
+  request: IncomingMessage,
+  response: ServerResponse,
+  chat: RemoteChat,
+  devices: Devices,
+  icons?: Icons
+) {
+  const finish = finishResponse(response)
+  const { headers, socket, method, url = '' } = request
+  const host = socket.localAddress + ':' + socket.localPort
+  if (!trusted(request, host) || !chat.current()) return finish(403)
+  if (method === 'HEAD' && url === '/health') return finish(204)
+  if (method === 'GET' && assets(url, devices, finish, icons) !== false) return
+  const token = headers.authorization?.match(/^Bearer ([0-9a-f]{32,64})$/)?.[1] ?? ''
+  const scope = { token, chat, devices, finish, allowed: () => chat.current() && devices.allows(token) }
+  if (method === 'POST' && url === '/pair') return pair(request, scope)
+  if (!scope.allowed()) return finish(401)
+  if (method === 'GET') return read(url, response, scope)
+  if (method === 'POST') return post(request, scope)
+  finish(405)
 }
 export async function serveRemote(chat: RemoteChat, icons: Icons, platform: PlatformId): ReturnType<RemoteControl> {
   const folder = join(homedir(), '.minimap-remote')

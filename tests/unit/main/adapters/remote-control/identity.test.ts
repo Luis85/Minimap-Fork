@@ -18,7 +18,8 @@ it('koppelt über HTTPS nur einmal, merkt sich das Handy je Profil und widerruft
         current: () => true,
         list: async () => [],
         read: async () => ({ sequence: 1, status: 'free', writable: true, turns: [] }),
-        send: async () => true
+        send: async (_id, text) => text === 'Weiter',
+        act: async (_action, allowed) => allowed()
       },
       keys,
       devices,
@@ -26,14 +27,21 @@ it('koppelt über HTTPS nur einmal, merkt sich das Handy je Profil und widerruft
     )
     if ('reason' in server) throw Error()
     try {
-      function call(path: string, token: string, origin = serverUrl) {
+      function call(path: string, token: string, origin = serverUrl, body?: string) {
         return new Promise<{ status: number | undefined; data: string }>((resolve, reject) => {
           const req = request(
             serverUrl + path,
             {
-              method: path === '/pair' ? 'POST' : 'GET',
+              method: path === '/pair' || body !== undefined ? 'POST' : 'GET',
               ca: keys?.cert,
-              headers: { Origin: origin, Authorization: 'Bearer ' + token }
+              headers: {
+                ...(body !== undefined && {
+                  'Content-Type': 'application/json',
+                  'Content-Length': Buffer.byteLength(body)
+                }),
+                Origin: origin,
+                Authorization: 'Bearer ' + token
+              }
             },
             (res) => {
               let data = ''
@@ -44,13 +52,13 @@ it('koppelt über HTTPS nur einmal, merkt sich das Handy je Profil und widerruft
             }
           )
           req.on('error', reject)
-          req.end()
+          req.end(body)
         })
       }
       const serverUrl = server.url
       const code = server.code
       expect((await call('/chat', code)).status).toBe(401)
-      expect((await call('/pair', code, 'https://example.org')).status).toBe(401)
+      expect((await call('/pair', code, 'https://example.org')).status).toBe(403)
       const result = await call('/pair', code)
       expect(result.status).toBe(200)
       expect(server.code).toBe('')
@@ -61,8 +69,35 @@ it('koppelt über HTTPS nur einmal, merkt sich das Handy je Profil und widerruft
       expect(server.details?.().checked).toBe(true)
       expect(devices.controls(result.data)).toBe(false)
       const first = devices.devices()[0]!
+      const token = result.data
+      const message = { id: crypto.randomUUID(), sequence: 1, prompt: 'Weiter' }
+      const key = { id: message.id, sequence: 1, decision: 'key', key: 'up' }
+      for (const path of ['/', '/phone.js', '/manifest.webmanifest', '/worker.js', '/chat/' + message.id])
+        expect((await call(path, token)).status).toBe(200)
+      expect((await call('/prompt', token, serverUrl, JSON.stringify(message))).status).toBe(204)
+      expect((await call('/prompt', token, serverUrl, '{')).status).toBe(400)
+      expect((await call('/action', token, serverUrl, JSON.stringify(key))).status).toBe(403)
+      expect((await call('/action', token, serverUrl, '{}')).status).toBe(400)
+      expect((await call('/prompt', token, 'https://example.org', JSON.stringify(message))).status).toBe(403)
+      expect((await call('/missing', token)).status).toBe(404)
       await devices.manage(first.id, true)
       expect(devices.controls(result.data)).toBe(true)
+      expect((await call('/action', token, serverUrl, JSON.stringify(key))).status).toBe(204)
+      await new Promise<void>((resolve, reject) => {
+        const req = request(
+          serverUrl + '/events/',
+          { ca: keys?.cert, headers: { Authorization: 'Bearer ' + token } },
+          (res) => {
+            res.once('data', (chunk) => {
+              res.destroy()
+              if (String(chunk).includes('changed')) resolve()
+              else reject(Error('Keine Aktualisierung'))
+            })
+          }
+        )
+        req.on('error', reject)
+        req.end()
+      })
       devices.invite()
       const second = await call('/pair', devices.invitation())
       expect(second.status).toBe(200)

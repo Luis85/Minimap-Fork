@@ -5,12 +5,16 @@ import { setup } from './native-harness'
 
 async function share(mode: 'complete' | 'question' | 'wait' = 'complete') {
   const dispose = vi.fn()
+  const invite = vi.fn()
+  const manage = vi.fn(async () => {})
   const host = vi.fn(async (_chat: RemoteChat) => ({
     url: 'https://example.test',
     code: 'test',
     remembered: () => false,
     forget: async () => {},
-    dispose
+    dispose,
+    invite,
+    manage
   }))
   const { a, b, other, open, call, send, windows, provider } = setup(
     mode,
@@ -34,6 +38,8 @@ async function share(mode: 'complete' | 'question' | 'wait' = 'complete') {
   const id = rows[0]!.id
   return {
     chat,
+    invite,
+    manage,
     provider,
     id,
     dispose,
@@ -108,4 +114,16 @@ it('bindet Antworten an Gerät, Lauf, Anfrage und Aktion und meldet den Abschlus
   } finally {
     watch.dispose()
   }
+})
+
+it('verwaltet Geräte und liest auch einen neuen Chat ohne bisherigen Auftrag', async () => {
+  const { chat, a, call, open, invite, manage, id } = await share()
+  const device = crypto.randomUUID()
+  await call(native.remote, { enabled: true, invite: true }, a)
+  await call(native.remote, { enabled: true, device, control: true }, a)
+  expect(invite).toHaveBeenCalledOnce()
+  expect(manage).toHaveBeenCalledWith(device, true)
+  await open()
+  const fresh = (await chat.list()).find((row) => row.id !== id)!
+  expect(await chat.read(fresh.id)).toMatchObject({ status: 'free', turns: [] })
 })

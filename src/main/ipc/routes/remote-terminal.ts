@@ -20,6 +20,12 @@ const keys = {
 }
 const frame = (identity: string | undefined, screen: TerminalScreen) =>
   JSON.stringify([identity, screen.cursorRow, screen.cursorColumn, screen.rows])
+function acceptsInput(
+  listed: import('../../../shared/sessions/listed-activity').ListedNow | undefined,
+  screen: TerminalScreen
+) {
+  return listed?.location === 'background' && listed.status === 'free' && showsEmptyPrompt(screen, listed.name)
+}
 export function terminalAccess({ registry, list, terminals, permitted }: RemoteSources) {
   let sequence = 0
   const tickets = new Map<string, { sequence: number; frame: string; writable: boolean }>()
@@ -45,26 +51,21 @@ export function terminalAccess({ registry, list, terminals, permitted }: RemoteS
       const connection = current() ? terminals.terminalForInput(id) : undefined
       const screen = await connection?.screen()
       if (!live() || (screen && !current())) return
-      const answer =
-        screen?.rows
-          .map((row) => row.text.trimEnd())
-          .join('\n')
-          .trim() ||
-        session.recentMessages?.join('\n') ||
-        session.lastMessage ||
-        ''
-      const writable =
-        !!connection &&
-        !!screen &&
-        listed?.location === 'background' &&
-        status === 'free' &&
-        showsEmptyPrompt(screen, listed.name)
-
       if (!screen || !connection) {
+        const answer = session.recentMessages?.join('\n') || session.lastMessage || ''
         tickets.delete(key)
         return { sequence: 0, status, writable: false, turns: [{ prompt: '', answer: answer.slice(-16000) }] }
       }
-      const signature = frame(connection.identity, screen)
+      const writable = acceptsInput(listed, screen)
+      return rendered(screen, connection.identity, writable, status)
+    }
+    function rendered(
+      screen: TerminalScreen,
+      identity: string | undefined,
+      writable: boolean,
+      status: RemoteView['status']
+    ): RemoteView {
+      const signature = frame(identity, screen)
       const previous = tickets.get(key)
       const version = previous?.frame === signature && previous.writable === writable ? previous.sequence : ++sequence
       tickets.set(key, { sequence: version, frame: signature, writable })
@@ -81,20 +82,25 @@ export function terminalAccess({ registry, list, terminals, permitted }: RemoteS
         }
       }
     }
+    async function sameScreen(version: number, signature: string) {
+      const connection = terminals.terminalForInput(id)
+      if (!connection || !(await list.sessionInEnvironment(root, id))) return
+      const screen = await connection.screen()
+      if (
+        !screen ||
+        frame(connection.identity, screen) !== signature ||
+        !current() ||
+        tickets.get(key)?.sequence !== version
+      )
+        return
+      return connection
+    }
     async function apply(version: number, prompt?: string, keyInput?: string) {
       const ticket = tickets.get(key)
       if (!ticket || ticket.sequence !== version || !current() || !terminals.beginPrompt(id)) return false
       try {
-        const connection = terminals.terminalForInput(id)
-        if (!connection || !(await list.sessionInEnvironment(root, id))) return false
-        const screen = await connection.screen()
-        if (
-          !screen ||
-          frame(connection.identity, screen) !== ticket.frame ||
-          !current() ||
-          tickets.get(key)?.sequence !== version
-        )
-          return false
+        const connection = await sameScreen(version, ticket.frame)
+        if (!connection || !current()) return false
         tickets.delete(key)
         if (keyInput !== undefined) return connection.write(keyInput)
         if (!ticket.writable || !prompt) return false

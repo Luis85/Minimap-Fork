@@ -1,9 +1,10 @@
+import { remoteText } from '../../../shared/i18n/remote'
 import { phoneControls } from './phone-controls'
 import { messages, processLanguage } from '../../../shared/i18n/current'
 
 export function mobilePage(scope: string) {
-  const { nativeChat, status } = messages()
-  const t = nativeChat.remote
+  const { status } = messages()
+  const t = remoteText(processLanguage())
   return `<!doctype html><html lang="${processLanguage()}"><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#141719"><link rel="manifest" href="/manifest.webmanifest"><link rel="apple-touch-icon" href="/icon-192.png">

@@ -38,6 +38,10 @@ async function optionsFor(item: Item, sessions: NativeSessions) {
     const { model, effort, profile } = config
     return { model, effort, profile }
   }
+  return initialOptions(item, sessions)
+}
+async function initialOptions(item: Item, sessions: NativeSessions) {
+  const state = item.snapshot
   const root = item.entry.environment
   const provider = sessions.providerFor(state.providerId)
   if (!provider || !sessions.canProbe(root, state.providerId)) return
@@ -176,6 +180,34 @@ function directory(
   function live(environment: OpenEnvironment) {
     return current() && open().some((row) => row.environment.path === environment.path)
   }
+  function visible(session: Session) {
+    return (
+      !session.archived &&
+      session.status !== 'ended' &&
+      session.location !== 'nowhere' &&
+      !session.worktreeRemoved &&
+      !!(session.status || session.location)
+    )
+  }
+  function append(session: Session, environment: OpenEnvironment, rows: RemoteRow[], seen: Set<string>) {
+    if (!visible(session)) return
+    const { path: root } = environment
+    const kind = session.kind ?? 'terminal'
+    const identity = JSON.stringify([root, kind, session.id])
+    if (seen.has(identity)) return
+    seen.add(identity)
+    const id = keys.get(identity) ?? crypto.randomUUID()
+    keys.set(identity, id)
+    targets.set(id, { environment, session })
+    rows.push({
+      id,
+      kind,
+      project: environment.name,
+      provider: session.providerId ?? 'Claude',
+      status: session.status ?? 'running',
+      title: session.title || session.lastMessage?.slice(0, 100) || session.id.slice(0, 8)
+    })
+  }
   async function list() {
     const roots = new Map(open().map(({ environment }) => [environment.path, environment]))
     const rows: RemoteRow[] = []
@@ -185,24 +217,7 @@ function directory(
       const other = await sources.list.environmentList(root).catch(() => undefined)
       if (!live(environment)) continue
       for (const session of [...sessions.overview.list(root).sessions, ...(other?.sessions ?? [])]) {
-        if (session.archived || session.status === 'ended' || session.location === 'nowhere' || session.worktreeRemoved)
-          continue
-        if (!session.status && !session.location) continue
-        const kind = session.kind ?? 'terminal'
-        const identity = JSON.stringify([root, kind, session.id])
-        if (seen.has(identity)) continue
-        seen.add(identity)
-        const id = keys.get(identity) ?? crypto.randomUUID()
-        keys.set(identity, id)
-        targets.set(id, { environment, session })
-        rows.push({
-          id,
-          kind,
-          project: environment.name,
-          provider: session.providerId ?? 'Claude',
-          status: session.status ?? 'running',
-          title: session.title || session.lastMessage?.slice(0, 100) || session.id.slice(0, 8)
-        })
+        append(session, environment, rows, seen)
       }
     }
     for (const [identity, id] of keys)
@@ -291,21 +306,25 @@ export function remoteShares(
         }
       : ({ reason: 'off' } as const)
   }
+  async function manage({ device, invite, control }: Pick<RemoteSettings, 'device' | 'invite' | 'control'>) {
+    const share = slot?.share
+    if (!share) return { reason: 'off' } as const
+    if (device) await share.manage?.(device, control)
+    if (invite) share.invite?.()
+    return inspect()
+  }
   async function change({ enabled, forget, inspect: query, invite, device, control }: RemoteSettings) {
     if (query) return inspect()
-    if (device || invite) {
-      const share = slot?.share
-      if (!share) return { reason: 'off' } as const
-      if (device) await share.manage?.(device, control)
-      if (invite) share.invite?.()
-      return inspect()
-    }
+    if (device || invite) return manage({ device, invite, control })
     if (!enabled) {
       const old = slot?.share
       stop()
       if (forget) await old?.forget()
       return { reason: 'off' } as const
     }
+    return start()
+  }
+  async function start() {
     if (slot) return inspect()
     if (!host || !sources) return { reason: 'unavailable' } as const
     const owner: { share?: RemoteShare } = {}

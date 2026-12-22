@@ -53,5 +53,6 @@ it('sendet nur an die noch geöffnete Eingabe und lehnt Befehle und doppelte Ein
   expect(await access.act({ id: 'a', decision: 'key', key: 'escape', sequence: updated!.sequence })).toBe(true)
   attached = false
   expect(await access.send('Falsch', next!.sequence)).toBe(false)
+  expect(await access.read()).toMatchObject({ writable: false, turns: [{ prompt: '', answer: '' }] })
   expect(write.mock.calls).toEqual([['\x1b[200~Weiter\x1b[201~'], ['\r'], ['\x1b']])
 })

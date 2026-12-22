@@ -103,6 +103,14 @@ export function routeNative(
     if ((method === 'connection' || method === 'signIn') && !sessions.canProbe(root, id))
       return { state: 'unavailable', subscription: false, reason: 'permission-required' }
     if (method === 'connection') return provider.connection()
+    return changeLogin(page, id, provider, method)
+  }
+  function changeLogin(
+    page: Connection,
+    id: ProviderId,
+    provider: NativeAgentProvider,
+    method: 'signOut' | 'signIn' | 'cancelSignIn'
+  ): NativeConnection | Promise<NativeConnection> {
     if (method === 'signOut' && sessions.runningCount(undefined, id))
       return { state: 'unavailable', subscription: false, reason: 'busy' }
     if (method === 'signOut') mail.revokeProvider(id)
