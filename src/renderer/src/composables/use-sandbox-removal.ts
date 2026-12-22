@@ -1,14 +1,9 @@
 import { ref } from 'vue'
 import type { SandboxChangesReply } from '../../../shared/sandbox/changes'
-import type { SandboxRemoveReply, SandboxWorkReply } from '../../../shared/sandbox/removal'
+import type { SandboxWorkReply } from '../../../shared/sandbox/removal'
+import { api } from '../app/api'
 import { sandboxRemoved, type ActionFailure } from '../start/start-page'
-
-/** Wer nachsieht und löscht; Startseite und Ordnerumschalter reichen API und Store herein. */
-interface RemovalServices {
-  changes: (path: string) => Promise<SandboxChangesReply>
-  work: (path: string) => Promise<SandboxWorkReply>
-  remove: (path: string) => Promise<SandboxRemoveReply>
-}
+import { useSandboxStore } from '../stores/sandbox'
 
 /** Was die Rückfrage zeigt (SandboxRemoveDialog.vue). */
 interface RemovalQuestion {
@@ -19,7 +14,8 @@ interface RemovalQuestion {
 }
 
 /** „Sandbox löschen …“ (sandbox-projekt/08): nachsehen, fragen, löschen. */
-export function useSandboxRemoval(services: RemovalServices) {
+export function useSandboxRemoval() {
+  const sandboxes = useSandboxStore()
   const question = ref<RemovalQuestion>()
   /** Diese sieht Minimap gerade an; bis dahin fragt nichts. */
   const checking = ref<string>()
@@ -29,8 +25,8 @@ export function useSandboxRemoval(services: RemovalServices) {
     if (checking.value !== undefined || question.value) return undefined
     checking.value = path
     const [changes, work] = await Promise.all([
-      services.changes(path).catch((): SandboxChangesReply => ({ reason: 'unknown' })),
-      services.work(path).catch((): SandboxWorkReply => ({ reason: 'unknown' }))
+      api.sandbox.changes(path).catch((): SandboxChangesReply => ({ reason: 'unknown' })),
+      api.sandbox.work(path).catch((): SandboxWorkReply => ({ reason: 'unknown' }))
     ])
     checking.value = undefined
     if ('reason' in work && work.reason === 'foreign-writer') return { action: 'removeFailed', reason: work.reason }
@@ -42,7 +38,7 @@ export function useSandboxRemoval(services: RemovalServices) {
   async function remove(): Promise<ActionFailure | undefined> {
     const asked = question.value
     question.value = undefined
-    return asked && sandboxRemoved(() => services.remove(asked.path))
+    return asked && sandboxRemoved(() => sandboxes.remove(asked.path))
   }
 
   return { question, checking, ask, remove, cancel: (): void => void (question.value = undefined) }

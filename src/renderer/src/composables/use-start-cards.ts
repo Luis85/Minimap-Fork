@@ -43,11 +43,7 @@ export function useStartCards({ environments, overviews, failure, focusEntry }: 
     void look()
   })
 
-  const removal = useSandboxRemoval({
-    changes: (path) => api.sandbox.changes(path),
-    work: (path) => api.sandbox.work(path),
-    remove: (path) => useSandboxStore().remove(path)
-  })
+  const removal = useSandboxRemoval()
   /** Die Sandboxes, die Minimap gerade löscht, auch auf Wunsch eines anderen Fensters. */
   const removing = ref<ReadonlySet<string>>(new Set())
 

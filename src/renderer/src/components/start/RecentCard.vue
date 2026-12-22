@@ -8,6 +8,7 @@ import { api } from '../../app/api'
 import { useMessages } from '../../composables/use-i18n'
 import { statusClass } from '../../sessions/status'
 import AppIcon from '../ui/AppIcon.vue'
+import RecentCardButtons from './RecentCardButtons.vue'
 import StartCardDetails from './StartCardDetails.vue'
 import StartCardLabel from './StartCardLabel.vue'
 
@@ -92,32 +93,19 @@ const forgetKey = commandKeys(api.host.id, 'recent-forget')
         <StartCardLabel :name="environment.name" :path="environment.path">
           <StartCardDetails :environment="environment" :overview="overview" :changes="changes" :removing="removing" />
         </StartCardLabel>
-        <!-- Platz für ✕, das über der Karte liegt: Name und Pfad laufen nicht darunter. -->
+        <!-- Platz für die Knöpfe, die über der Karte liegen (RecentCardButtons.vue): Name und Pfad laufen nicht darunter. -->
         <span class="forget-slot" :class="{ two: environment.sandbox }" aria-hidden="true"></span>
         <span v-if="opening === environment.path || checking || removing" class="spinner" aria-hidden="true"></span>
         <AppIcon v-else name="right" class="arrow" />
       </button>
-      <button
-        v-if="environment.sandbox"
-        type="button"
-        class="button quiet forget remove"
-        :aria-label="t.sandbox.removal.named(environment.name)"
-        :title="t.sandbox.removal.action"
-        :disabled="opening !== undefined || checking || removing"
-        @click="$emit('remove')"
-      >
-        <AppIcon name="trash" class="small" />
-      </button>
-      <button
-        type="button"
-        class="button quiet forget"
-        :aria-label="t.start.forgetNamed(environment.name)"
-        :title="t.start.forget"
-        :disabled="opening !== undefined || removing"
-        @click="$emit('forget')"
-      >
-        <AppIcon name="close" class="small" />
-      </button>
+      <RecentCardButtons
+        :name="environment.name"
+        :sandbox="environment.sandbox"
+        :remove-disabled="opening !== undefined || checking || removing"
+        :forget-disabled="opening !== undefined || removing"
+        @forget="$emit('forget')"
+        @remove="$emit('remove')"
+      />
     </template>
   </li>
 </template>
@@ -190,29 +178,6 @@ const forgetKey = commandKeys(api.host.id, 'recent-forget')
   width: 60px;
 }
 
-/* Ruhig, bis die Zeile gemeint ist: beim Zeigen auf die Karte oder mit der Tastatur. */
-.forget {
-  position: absolute;
-  top: 50%;
-  right: 41px;
-  width: 30px;
-  min-height: 30px;
-  height: 30px;
-  padding: 0;
-  transform: translateY(-50%);
-  opacity: 0;
-  transition: opacity 120ms ease;
-}
-
-.forget.remove {
-  right: 73px;
-}
-
-.cards li:hover .forget,
-.forget:focus-visible {
-  opacity: 1;
-}
-
 /* Name und Pfad: StartCardLabel.vue, die Zeile darunter: StartCardDetails.vue. */
 .folder,
 .arrow {
@@ -230,8 +195,7 @@ const forgetKey = commandKeys(api.host.id, 'recent-forget')
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .card,
-  .forget {
+  .card {
     transition: none;
   }
 }

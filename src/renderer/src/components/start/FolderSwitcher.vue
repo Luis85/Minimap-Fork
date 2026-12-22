@@ -26,13 +26,12 @@ import { appShortcut } from '../../app/shortcut'
 import { useFolderActions } from '../../composables/use-folder-actions'
 import { useMessages } from '../../composables/use-i18n'
 import { usePopupMenu } from '../../composables/use-popup-menu'
-import { failureText } from '../../start/start-page'
 import { useGitBranchStore } from '../../stores/git-branch'
 import AppIcon from '../ui/AppIcon.vue'
 import BrandLogo from '../frame/BrandLogo.vue'
-import ErrorDetails from '../ui/ErrorDetails.vue'
 import SandboxChip from '../ui/SandboxChip.vue'
 import FolderEntryLabel from './FolderEntryLabel.vue'
+import FolderFailure from './FolderFailure.vue'
 import SandboxRemoveDialog from './SandboxRemoveDialog.vue'
 
 const props = defineProps<{ environment: Environment }>()
@@ -159,13 +158,7 @@ const runs: Handlers<FolderMenuCommandId, void> = {
       <span v-else-if="branch" class="branch truncate" :title="texts.branch(branch)">{{ branch }}</span>
       <AppIcon name="right" class="small chevron" />
     </button>
-    <div v-if="failure" class="failure" role="alert">
-      <p>{{ failureText(t, failure) }}</p>
-      <ErrorDetails v-if="failure.error" :error="failure.error" />
-      <button type="button" class="button quiet" @click="failure = undefined">
-        {{ t.environment.view.closeNotice }}
-      </button>
-    </div>
+    <FolderFailure v-if="failure" :failure="failure" @close="failure = undefined" />
     <div v-if="open" :id="menuId" ref="menu" class="menu" role="menu" :aria-label="texts.menu" @keydown="onMenuKey">
       <div class="label" aria-hidden="true">{{ title('folder-recent') }}</div>
       <button
@@ -184,22 +177,21 @@ const runs: Handlers<FolderMenuCommandId, void> = {
         <FolderEntryLabel :environment="entry" />
       </button>
       <hr />
-      <template v-for="entry in commands" :key="entry.id">
-        <hr v-if="entry.separated" />
-        <button
-          type="button"
-          class="item"
-          :class="{ danger: entry.danger }"
-          role="menuitem"
-          tabindex="-1"
-          :data-command="entry.id"
-          @click="execute(runs, entry.id, undefined)"
-        >
-          <AppIcon :name="icons[entry.id]" class="small icon" />
-          <span class="text">{{ entry.label }}</span>
-          <kbd v-if="entry.id === 'folder-choose'" class="menu-shortcut" aria-hidden="true">{{ folderShortcut }}</kbd>
-        </button>
-      </template>
+      <button
+        v-for="entry in commands"
+        :key="entry.id"
+        type="button"
+        class="item"
+        :class="{ danger: entry.danger, separated: entry.separated }"
+        role="menuitem"
+        tabindex="-1"
+        :data-command="entry.id"
+        @click="execute(runs, entry.id, undefined)"
+      >
+        <AppIcon :name="icons[entry.id]" class="small icon" />
+        <span class="text">{{ entry.label }}</span>
+        <kbd v-if="entry.id === 'folder-choose'" class="menu-shortcut" aria-hidden="true">{{ folderShortcut }}</kbd>
+      </button>
     </div>
     <Teleport v-if="question" to="body">
       <SandboxRemoveDialog
@@ -276,31 +268,6 @@ const runs: Handlers<FolderMenuCommandId, void> = {
   font-weight: 400;
   letter-spacing: 0;
   white-space: nowrap;
-}
-
-.failure {
-  position: absolute;
-  top: calc(100% + 4px);
-  left: 0;
-  z-index: 20;
-  display: grid;
-  justify-items: start;
-  gap: 6px;
-  box-sizing: border-box;
-  width: max-content;
-  max-width: min(480px, calc(100vw - 16px));
-  padding: 10px 12px;
-  color: var(--text);
-  font-size: var(--text-m);
-  background: var(--red-bg);
-  border: 1px solid var(--red-line);
-  border-radius: var(--radius-m);
-  overflow-wrap: anywhere;
-  -webkit-app-region: no-drag;
-}
-
-.failure p {
-  margin: 0;
 }
 
 .chevron {
@@ -380,6 +347,21 @@ const runs: Handlers<FolderMenuCommandId, void> = {
 .item .icon,
 .item .check {
   color: var(--hidden);
+}
+
+/* Die Linie über einem neuen Abschnitt, wie `hr`. */
+.item.separated {
+  position: relative;
+  margin-top: 11px;
+}
+
+.item.separated::before {
+  position: absolute;
+  top: -6px;
+  right: 6px;
+  left: 6px;
+  border-top: 1px solid var(--line);
+  content: '';
 }
 
 .item.danger,

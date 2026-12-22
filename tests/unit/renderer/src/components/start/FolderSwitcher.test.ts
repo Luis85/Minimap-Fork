@@ -309,7 +309,7 @@ describe('FolderSwitcher (app-rahmen/29)', () => {
       await flushPromises()
       await wrapper.get('[role="menu"]').trigger('keydown', { key: 'End' })
       expect(focused()).toBe(words.removal.action)
-      expect(wrapper.findAll('.menu hr')).toHaveLength(2)
+      expect(wrapper.findAll('.item.separated .text').map((item) => item.text())).toEqual([words.removal.action])
     })
 
     it('fragt mit Name, Änderungen und Laufendem; Abbrechen gibt den Fokus zurück und löscht nichts', async () => {

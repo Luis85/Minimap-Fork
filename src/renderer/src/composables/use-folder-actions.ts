@@ -21,11 +21,7 @@ export function useFolderActions(environment: () => Environment) {
     const { creating, removal: words } = t.value.sandbox
     return { opening: t.value.start.opening, creating, checking: words.checking, removing: words.removing }[doing.value]
   })
-  const removal = useSandboxRemoval({
-    changes: (path) => api.sandbox.changes(path),
-    work: (path) => api.sandbox.work(path),
-    remove: (path) => sandboxes.remove(path)
-  })
+  const removal = useSandboxRemoval()
 
   /** Das Löschen scheiterte, nachdem das Fenster schon zu war: Das neue nennt den Grund. */
   async function showRefusal(): Promise<void> {
