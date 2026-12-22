@@ -4,7 +4,7 @@
  * welche Platzhalter und gesperrten Teile ein Entwurf noch trägt. Ohne Vue.
  */
 import type { Language } from '../../../shared/i18n'
-import { placeholdersIn, type OverrideReason } from '../../../shared/prompts/catalogue'
+import { containsLocked, placeholdersIn, type OverrideReason } from '../../../shared/prompts/catalogue'
 import type { PromptTextView } from '../../../shared/prompts/prompt-file'
 import type { PromptTextId } from '../../../shared/prompts/texts/ids'
 
@@ -72,12 +72,12 @@ type ItemState = PromptTextView['state'] | 'fixed'
 
 export const stateOf = (view: PromptTextView): ItemState => (view.fixed ? 'fixed' : view.state)
 
-/** Was ein Entwurf von den Sperren des Texts noch trägt: je Platzhalter und gesperrtem Teil, ob er da ist (Q34). */
+/** Was ein Entwurf von den Sperren des Texts noch trägt: je Platzhalter und gesperrtem Teil, ob er da ist (Q34), wie `checkOverride` als ganzes Stück. */
 export function lockStatus(view: PromptTextView, draft: string): { text: string; present: boolean }[] {
   const names = placeholdersIn(draft)
   return [
     ...view.placeholders.map((name) => ({ text: `{{${name}}}`, present: names.includes(name) })),
-    ...view.locked.map((part) => ({ text: part, present: draft.includes(part) }))
+    ...view.locked.map((part) => ({ text: part, present: containsLocked(draft, part) }))
   ]
 }
 

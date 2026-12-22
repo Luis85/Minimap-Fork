@@ -99,6 +99,12 @@ describe('Sperren im Entwurf (Q34)', () => {
     expect(lockStatus(withLocked, draft)).toContainEqual({ text: part, present: false })
   })
 
+  it('zählt einen gesperrten Teil nur als ganzes Wort, wie die Prüfung beim Speichern', () => {
+    const decision = viewOf('turn.decision')
+    expect(lockStatus(decision, 'no_reply')).toContainEqual({ text: 'reply', present: false })
+    expect(lockStatus(decision, 'no_reply')).toContainEqual({ text: 'no_reply', present: true })
+  })
+
   it('nennt unbekannte Platzhalter, nicht aber Platzhalter und Variablen des Texts', () => {
     const draft = `${withPlaceholder.text} {{gibt-es-nicht}}`
     expect(unknownPlaceholders(withPlaceholder, draft)).toEqual(['{{gibt-es-nicht}}'])
