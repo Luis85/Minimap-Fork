@@ -87,6 +87,24 @@ describe('newlyNeeding', () => {
       )
     ).toEqual([])
   })
+
+  it('ein neuer Tab zählt ab seinem ersten Wert als bekannt (app-rahmen/97)', () => {
+    const appeared = new Map([
+      [1, 0],
+      [2, 0]
+    ])
+    expect(newlyNeeding(new Map([[1, 0]]), appeared, 1)).toEqual([])
+    expect(
+      newlyNeeding(
+        appeared,
+        new Map([
+          [1, 0],
+          [2, 1]
+        ]),
+        1
+      )
+    ).toEqual([2])
+  })
 })
 
 describe('attentionAnnouncement', () => {

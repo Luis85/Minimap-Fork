@@ -92,6 +92,22 @@ describe('TabBar: „braucht dich“ am Tab (app-rahmen/97)', () => {
     expect(liveText.value).toBe('Review braucht dich')
   })
 
+  it('ein später geöffneter Tab sagt beim Erscheinen nichts, danach wie jeder andere', async () => {
+    const { view, set } = await mountBar()
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
+    const sessions = useSessionsStore()
+    sessions.sessions = [...sessions.sessions!, session({ id: 'e', title: 'Später', status: 'running' })]
+    const workspace = view.frontTab!.id
+    await view.openInNewTab(sessionTab('e'))
+    await view.showTab(workspace)
+    await flushPromises()
+    vi.advanceTimersByTime(1000)
+    expect(liveText.value).toBe('')
+    await set({ e: 'needs-you' })
+    vi.advanceTimersByTime(1000)
+    expect(liveText.value).toBe('Später braucht dich')
+  })
+
   it('sagt beim ersten Laden nichts, auch wenn ein Tab dich schon braucht', async () => {
     mountWithApp(TabBar, { attach: true })
     vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
