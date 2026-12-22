@@ -1,3 +1,4 @@
+import { createExtensionTraces } from './extension-traces'
 import { observationSchema } from '../../shared/diagnostics/observation'
 import { observe, startOperationTrace, type Sample } from './operation-trace'
 
@@ -15,6 +16,7 @@ export function createTraceStore(
   now = () => performance.now(),
   wallTime = () => Date.now()
 ) {
+  const extensions = createExtensionTraces(now, wallTime)
   const samples: Sample[] = []
   let active = 0
   let dropped = 0
@@ -82,7 +84,8 @@ export function createTraceStore(
 
   return {
     open,
-    ports: { openMonitor: () => open('system-monitor') },
+    extensions,
+    ports: { openMonitor: () => ({ ...open('system-monitor'), extensionSamples: extensions.read }) },
     read: () => ({ samples: samples.slice(), active, dropped, missing })
   }
 }

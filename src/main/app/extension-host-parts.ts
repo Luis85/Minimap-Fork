@@ -29,6 +29,7 @@ import type { CoreConnectionIpc } from '../adapters/electron/core-connection'
 import type { ExtensionHostIpc } from '../adapters/electron/extension-host-port'
 import { coreApiClient, type CoreApiClient } from '../ipc/plugins/core-context'
 import type { Capabilities } from '../ipc/plugins/capabilities'
+import { bindExtensionDiagnostics } from '../ipc/plugins/extension-diagnostics'
 import { createExtensionHost, type ExtensionHost } from '../ipc/plugins/extension-host'
 import { createExtensionStatus } from '../ipc/plugins/extension-status'
 import { createExtensionSwitchEvents } from '../ipc/plugins/extension-switch-events'
@@ -69,6 +70,7 @@ export interface ExtensionHostAppParts {
 }
 
 interface Options {
+  diagnostics?: import('../diagnostics').ExtensionTraces | undefined
   runtime?: RuntimeObserver | undefined
   parts: ExtensionHostAppParts | undefined
   /** Die Verbindung der Kern-Erweiterungen im Prozess (erweiterungen/19, `AppParts.coreConnection`); ohne gibt es keine API. */
@@ -199,6 +201,11 @@ export function extensionHostParts(options: Options): Disposable &
     },
     log: options.log
   })
+  const diagnostics = bindExtensionDiagnostics(host, options.diagnostics, {
+    environmentOf: userExtensions.environmentOf,
+    keyOf: userExtensions.keyOf,
+    disabled: () => switchedOff(corePlugins, settings.get('pluginSwitches'))
+  })
   const userMenu = createUserMenu({
     extensions: userExtensions,
     failures: () => host.failures(),
@@ -272,6 +279,7 @@ export function extensionHostParts(options: Options): Disposable &
   const routed: ExtensionHost & HostRoutes = {
     checksReady,
     ...host,
+    diagnostic: diagnostics.receive,
     status: (key, word) => status.set(key, word),
     statusOf: (key) => status.wordOf(key),
     restart(safeMode) {
@@ -292,7 +300,15 @@ export function extensionHostParts(options: Options): Disposable &
     userMenu,
     start() {
       if (!parts) return
-      served = router.serve(parts.ipc, { build, boot: boot(), scopes: options.scopes, opened: host.opened })
+      served = router.serve(parts.ipc, {
+        build,
+        boot: boot(),
+        scopes: options.scopes,
+        opened: (sender) => {
+          host.opened(sender)
+          diagnostics.opened(sender)
+        }
+      })
       void checksReady()
     },
     closed(root) {
@@ -304,6 +320,7 @@ export function extensionHostParts(options: Options): Disposable &
       if (relaunch !== undefined) parts?.relaunch(relaunch)
     },
     dispose() {
+      diagnostics.dispose()
       userMenu.dispose()
       status.dispose()
       offered?.dispose()

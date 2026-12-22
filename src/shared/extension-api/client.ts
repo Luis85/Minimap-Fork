@@ -74,6 +74,8 @@ interface Options {
    * Setzt das Statuswort (`null` nimmt es weg): im Fenster im Store, im Erweiterungs-Host über
    * `extension-host.status`. Ohne ihn ist `status.set` `not-running`.
    */
+  readonly diagnostic?: (event: import('../diagnostics/extension').DiagnosticEvent) => void
+  readonly diagnosticNames?: readonly string[] | undefined
   readonly setStatus?: (word: string | null) => void | Promise<void>
 }
 
@@ -148,6 +150,9 @@ export function createExtensionApi(
   api: ExtensionApi
   dispose(): void
 } {
+  let liveDiagnostics = true
+  let nextSpan = 0
+  const diagnostic = options.diagnostic
   const { extensionApi: area } = client
   const extension = options.id
   const specs = options.settings ?? {}
@@ -318,6 +323,23 @@ export function createExtensionApi(
         return area.saveData({ extension, data: { ...data } })
       }
     },
+    ...(diagnostic && options.diagnosticNames?.length
+      ? {
+          diagnostics: {
+            start(operation: string) {
+              if (!liveDiagnostics || !options.diagnosticNames?.includes(operation)) return
+              const span = ++nextSpan
+              diagnostic({ phase: 'begin', span, operation })
+              let ended = false
+              return (outcome: 'ok' | 'failed') => {
+                if (ended || !liveDiagnostics) return
+                ended = true
+                diagnostic({ phase: 'end', span, outcome })
+              }
+            }
+          }
+        }
+      : {}),
     logger: {
       error: (text) => area.log({ extension, level: 'error', text }),
       warn: (text) => area.log({ extension, level: 'warn', text }),
@@ -366,6 +388,7 @@ export function createExtensionApi(
   return {
     api,
     dispose() {
+      liveDiagnostics = false
       for (const unsubscribe of [...owned]) {
         owned.delete(unsubscribe)
         unsubscribe()

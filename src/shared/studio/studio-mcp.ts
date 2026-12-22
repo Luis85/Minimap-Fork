@@ -4,6 +4,8 @@
  * `../mcp/stdio-server.ts`. Jeder Aufruf geht an das Gateway (`call`); der Server selbst entscheidet nichts und
  * schreibt nichts.
  */
+import { toJsonSchema } from '@valibot/to-json-schema'
+import { callEcs, ecsOperations } from './ecs-operations'
 import { answerMcpLine } from '../mcp/stdio-server'
 import { checkToolList } from './check-tab'
 import { devToolList } from './dev-browser'
@@ -24,9 +26,21 @@ export const reportResultTool = {
   inputSchema: reportResultInputSchema
 }
 
-const tools = [reportResultTool, ...checkToolList, ...devToolList]
+const publicTools = ecsOperations.map(({ tool, description, input }) => ({
+  name: tool,
+  description,
+  inputSchema: toJsonSchema(input)
+}))
+const tools = [reportResultTool, ...checkToolList, ...devToolList, ...publicTools]
 
 /** Die Antwort auf eine Zeile; `undefined` für eine Benachrichtigung oder eine Antwort des Clients. */
 export function answerMcp(text: string, call: StudioCall): Promise<object | undefined> {
-  return answerMcpLine(text, { name: 'minimap-studio', tools, call })
+  return answerMcpLine(text, {
+    name: 'minimap-studio',
+    tools,
+    call: async (name, input) => {
+      const operation = ecsOperations.find((entry) => entry.tool === name)
+      return operation ? callEcs(operation.id, input) : call(name, input)
+    }
+  })
 }

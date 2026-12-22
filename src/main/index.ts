@@ -7,7 +7,14 @@ import { mcpServerKind } from '../shared/mcp/server-switch'
 const mcpServer = mcpServerKind(process.argv)
 
 const args = process.argv.filter((arg) => arg !== '--ozone-platform=headless').slice(hostShell.info().packaged ? 1 : 2)
-if (args[0] === 'autopilot') {
+if (args[0] === 'ecs') {
+  void import('../shared/studio/ecs-operations')
+    .then(({ ecsCli }) => {
+      const reply = ecsCli(args.slice(1))
+      process.stdout.write(JSON.stringify(reply) + '\n', () => hostShell.exit('reason' in reply ? 1 : 0))
+    })
+    .catch(() => hostShell.exit(1))
+} else if (args[0] === 'autopilot') {
   prepareAutopilotProcess()
   void import('./app/autopilot-cli')
     .then(({ autopilotCommand }) =>

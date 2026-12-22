@@ -245,3 +245,10 @@ Die Journey legt die Erweiterung vor dem Fall in die Nutzerdaten und löscht dan
 2. „Ansicht › Notizen zeigen“ → das Bündel lädt, in der Statusleiste steht „gezeigt“.
 3. „Gehe zu › Notizen“ → der Bereich ist gewählt, seine Liste aus dem Bündel steht in der Seitenleiste.
 4. „Einstellungen“, „Erweiterungen“, Notiz-Stapel abhaken → „aus“; ohne Neustart fehlen beide Einträge im Menü, der Bereich im Ribbon und das Statuswort.
+
+## 12. Erweiterung messen
+
+`erweiterung-messen.e2e.mjs` · Die Messung aus dem Haupt-Teil einer Nutzer-Erweiterung erreicht den Monitor über die echte Host-Verbindung.
+
+1. Messprobe im Prüfprofil installieren, neu starten und Nordlicht öffnen.
+2. Unter „Diagnose“ den Systemmonitor öffnen. „Messungen von Erweiterungen“ aufklappen. Die Zeile nennt messprobe, abgleich und Erfolgreich.

@@ -126,7 +126,19 @@ async function prepareAll(
     // Das Statuswort des Haupt-Teils (erweiterungen/28): über den Kern an die Fenster der Instanz.
     const statusWords = manifest.contributes.status?.words ?? []
     const setStatus = (word: string | null) => area.status({ key: part.key, word })
-    const made = createExtensionApi(client, { ...manifest, enter, intercept, statusWords, setStatus }, repeat)
+    const made = createExtensionApi(
+      client,
+      {
+        ...manifest,
+        enter,
+        intercept,
+        statusWords,
+        setStatus,
+        diagnosticNames: manifest.diagnostics,
+        diagnostic: (event) => area.diagnostic({ key: part.key, event })
+      },
+      repeat
+    )
     const extension = lazyExtension(() => load(part), made.api)
     const dispose = () => (gate.close(), extension.dispose(), made.dispose(), intercepts.clear())
     running.set(part.key, {

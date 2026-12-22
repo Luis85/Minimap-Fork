@@ -147,7 +147,13 @@ describe('MCP über stdio', () => {
       'open_dev_browser',
       'dev_status',
       'dev_close',
-      'dev_feedback'
+      'dev_feedback',
+      'ecs_list',
+      'ecs_inspect',
+      'ecs_edit',
+      'ecs_simulate',
+      'ecs_explain',
+      'ecs_replay'
     ])
   })
 

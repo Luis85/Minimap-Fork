@@ -27,6 +27,7 @@ const manifest = (id: string, uses: string[] = [], activation: string[] = []) =>
   minAppVersion: '0.1.0',
   uses,
   activation: { events: activation },
+  diagnostics: ['refresh'],
   // Ein Statuswort für `api.status.set` (erweiterungen/28).
   contributes: { status: { words: ['counted'] } },
   messages: { en: { counted: 'counted' } }
@@ -319,6 +320,23 @@ describe('Erweiterungs-Host nach dem Verbinden (erweiterungen/12)', () => {
     core.close()
     expect(await done).toBe('closed')
     expect(deactivate).toHaveBeenCalledTimes(1)
+  })
+
+  it('meldet nur deklarierte Messungen und schließt eine Spanne genau einmal', async () => {
+    const activate = ({ api }: { api: import('@src/shared/extension-api/api').ExtensionApi }) => {
+      api.diagnostics?.start('unbekannt')
+      const end = api.diagnostics?.start('refresh')
+      end?.('ok')
+      end?.('failed')
+    }
+    const { core, call } = await hosted({ probe: { activate, contract: [count], handlers: { zaehlen: () => 1 } } })
+    call(1, 'probe')
+    await vi.waitFor(() =>
+      expect(core.messages.filter((m) => m.channel === extensionHost.diagnostic.channel).map((m) => m.input)).toEqual([
+        { key: 'probe', event: { phase: 'begin', span: 1, operation: 'refresh' } },
+        { key: 'probe', event: { phase: 'end', span: 1, outcome: 'ok' } }
+      ])
+    )
   })
 
   it('api.status.set geht als extension-host.status mit der Instanz an den Kern (erweiterungen/28)', async () => {

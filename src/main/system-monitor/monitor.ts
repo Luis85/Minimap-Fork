@@ -99,7 +99,12 @@ export function createSystemMonitor(parts: SystemMonitorParts) {
       same: () => false,
       async apply(snapshot, live) {
         if (live() && snapshot !== NOT_SHOWN && registry.pageShown(page.pageId)) {
-          publish(page, monitor.snapshot, { ...snapshot, instance })
+          const samples = parts.access.extensionSamples?.(registry.environmentOf(page)?.path)
+          publish(page, monitor.snapshot, {
+            ...snapshot,
+            instance,
+            ...(samples?.length && { extensionSamples: samples })
+          })
         }
         return true
       },
