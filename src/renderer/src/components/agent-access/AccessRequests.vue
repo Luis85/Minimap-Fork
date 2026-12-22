@@ -1,4 +1,4 @@
-<script setup lang="ts">
+﻿<script setup lang="ts">
 /**
  * Die offenen Anfragen im Stapel unten rechts (`OperationStack.vue`, agenten-zugriff/17): eine Karte zur Zeit, ihr
  * Kopf zählt die übrigen; nach „Erteilen“ oder „Ablehnen“ folgt die nächste. Hatte die Karte den Fokus, geht er
@@ -8,7 +8,7 @@
 import { computed } from 'vue'
 import type { AccessDuration, GrantLevel } from '../../../../shared/agent-api/access'
 import { holderKey } from '../../../../shared/agent-api/caller'
-import { useAccessRefocus } from '../../agent-access/access-focus'
+import { useAccessRefocus } from '../../composables/access-focus'
 import { useFollowers } from '../../composables/use-followers'
 import { useAgentAccessStore } from '../../stores/agent-access'
 import { useEnvironmentStore } from '../../stores/environment'

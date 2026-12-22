@@ -5,9 +5,8 @@
  * Session (`MINIMAP_AGENT_TOKEN`). Kein Token steht in Argumenten oder Konfiguration: Die Einträge nennen nur die
  * Variablen, der Client nimmt die Werte aus seiner Umgebung (wie der Server „studio“, design-studio/24). Rein.
  */
-import { AGENT_DOOR_VARIABLE } from './door-frames'
 import { AGENT_TOKEN_VARIABLE } from './caller-tokens'
-import { AGENT_API_SERVER } from './mcp-face'
+import { AGENT_API_SERVER, AGENT_DOOR_VARIABLE } from './server-identity'
 import type { SessionId } from '../brands'
 
 /** Wie der Client den Prozess startet: das Programm der App mit dem Startschalter (`mcpServerArguments`). */

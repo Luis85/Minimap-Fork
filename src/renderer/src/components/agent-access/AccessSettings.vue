@@ -1,4 +1,4 @@
-<script setup lang="ts">
+﻿<script setup lang="ts">
 /**
  * Abschnitt *Zugriff* der Gruppe „MCP-Server“ der Einstellungen (agenten-zugriff/17, Q2, Q3, Q9, Clickdummy 04), nach
  * *Server*: oben dieselbe Liste wie in der Statusleiste, darunter „Vorab erteilt“ je Minimap-Agent der Umgebung und je
@@ -9,7 +9,7 @@ import { computed, onBeforeUnmount, useId } from 'vue'
 import { ACCESS_LEVELS, type AccessLevel } from '../../../../shared/agent-api/access'
 import { holderKey } from '../../../../shared/agent-api/caller'
 import type { PreGrantRow } from '../../../../shared/agent-api/access-overview'
-import { useEndAccess } from '../../agent-access/access-focus'
+import { useEndAccess } from '../../composables/access-focus'
 import { preGrantOptions } from '../../agent-access/access-view'
 import { useFollowers } from '../../composables/use-followers'
 import { useMessages } from '../../composables/use-i18n'

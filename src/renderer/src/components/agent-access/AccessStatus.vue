@@ -1,4 +1,4 @@
-<script setup lang="ts">
+﻿<script setup lang="ts">
 /**
  * Das Wort in der Statusleiste (`EnvironmentStatusBar.vue`, agenten-zugriff/17, Spec „Sichtbar und widerrufbar“): wer
  * gerade liest, sieht oder steuert, mit „+n“ für weitere. Ohne Farbe: Amber und Blau meinen die Status der Sessions
@@ -7,7 +7,7 @@
  * der Karte den Fokus. Ohne Zugriff und ohne Anfrage steht nichts da.
  */
 import { computed, useId, watch } from 'vue'
-import { useEndAccess } from '../../agent-access/access-focus'
+import { useEndAccess } from '../../composables/access-focus'
 import { accessAnnouncement, askingWord, statusWord, wordParts } from '../../agent-access/access-view'
 import { announce } from '../../composables/use-announcer'
 import { useFollowers } from '../../composables/use-followers'
