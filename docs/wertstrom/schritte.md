@@ -2,6 +2,8 @@
 
 Allgemein gilt für jeden Schritt: **Fehler** eines Agenten bestätigt niemand; der Schritt wird wiederholt oder der Lauf angehalten. **Eskalation** geht an den Menschen am nächsten Gate. **Pause** ist jederzeit möglich, der Stand liegt in den Dateien. Verträge der Skills mit Abbruchregeln: [Skills](skills.md).
 
+**Festhalten** folgt in jeder Phase direkt auf die Entscheidung und schreibt Urteil, Grund und offene Befunde, auch wenn die Arbeit zurückgeht. So kennt der nächste Schritt den Grund. Erst danach verzweigt der Lauf.
+
 ## Die 20 Bereiche
 
 | Bereich | Phase | Schritt und Skill |
@@ -46,7 +48,7 @@ Allgemein gilt für jeden Schritt: **Fehler** eines Agenten bestätigt niemand; 
 | Problem, Hypothese, Ziel, Umfang | `frame-problem` | vier Abschnitte im Plan, Empfehlung | Gegenlesen |
 | Gegenlesen, unabhängig | `review-plan problem` | Befunde | Gate |
 | G1 und G2 | Mensch | Wert und Grund | weiter · forschen · überarbeiten · parken · verwerfen |
-| Festhalten | `run-value-stream` | Zeilen unter `## Gates` | Ende der Phase |
+| Festhalten | `run-value-stream` | Zeilen unter `## Gates`, Befunde | nach Entscheidung |
 
 ## Lösung · G3, G4, G5
 
@@ -61,7 +63,7 @@ Allgemein gilt für jeden Schritt: **Fehler** eines Agenten bestätigt niemand; 
 | Technik (nicht `fast`) | `technical-discovery` | Option, Risiken, bei Bedarf ADR | Prüfungen |
 | Zwei Prüfungen nebeneinander | `review-plan`, `review-quality-attributes plan` | Befunde | Gate |
 | G3 bis G5 | Mensch | Wert und Grund | weiter · anforderungen · entwurf · technik · zurueck |
-| Festhalten | `run-value-stream` | `## Gates` | Ende der Phase |
+| Festhalten | `run-value-stream` | `## Gates`, Befunde | nach Entscheidung |
 
 ## Verfeinerung · G6
 
@@ -71,9 +73,9 @@ Allgemein gilt für jeden Schritt: **Fehler** eines Agenten bestätigt niemand; 
 | --- | --- | --- | --- |
 | Schneiden | `slice-tickets` | Tickets mit Kriterien, Prüfplan, Blockern, Anforderungen | Abdeckung |
 | Abdeckung, unabhängig | `trace-value` | Lücken | Bereitschaft |
-| Bereitschaft | `ready-for-orchestrator` | Status je Ticket nach `DEFINITION_OF_READY.md` | Gate |
+| Bereitschaft, nur lesend | `ready-for-orchestrator`, Schritte 1 und 3 | baubar oder fehlender Punkt je Ticket nach `DEFINITION_OF_READY.md` | Gate |
 | G6 | Mensch | Wert und Grund | bereit · schneiden · zurueck |
-| Festhalten | `run-value-stream` | `## Gates` | Ende der Phase |
+| Festhalten | `run-value-stream` | `## Gates`, Befunde | nach Entscheidung |
 
 ## Lieferung · G7, G8, G9
 
@@ -81,16 +83,18 @@ Allgemein gilt für jeden Schritt: **Fehler** eines Agenten bestätigt niemand; 
 
 | Schritt | Skill | Ausgabe | Weiter |
 | --- | --- | --- | --- |
-| Umsetzen | `implement-feature`, `implement-ticket` | Commits, Tests, Belege | Prüfungen, bei `fast` Vorbereiten |
-| Zwei Prüfungen nebeneinander | `integration-review`, `review-quality-attributes aenderung` | Befunde | Politur |
-| Beheben und polieren | `product-review` | Korrekturen | Vorbereiten |
-| Vorbereiten | `prepare-pr-review` | PR, CI, Tickets in der Prüfspalte | Belegen |
-| Belegen, unabhängig | `prove-pr-done` | Urteil je Kriterium | Gate |
+| Umsetzen | `implement-feature`, `implement-ticket` | Commits, Tests, Belege | Politur, bei `fast` Vorbereiten |
+| Polieren | `product-review` | Korrekturen aus Nutzersicht | Vorbereiten |
+| Vorbereiten | `prepare-pr-review` | PR, geprüfter Commit, CI, Tickets in der Prüfspalte | bei roter CI Nachbessern, sonst Prüfungen, bei `fast` Belegen |
+| Zwei Prüfungen nebeneinander | `integration-review`, `review-quality-attributes aenderung` | Befunde zu diesem Commit | Eintragen |
+| Befunde eintragen | `run-value-stream` | `## Comments` der Tickets | Belegen |
+| Belegen, unabhängig | `prove-pr-done` | Urteil je Kriterium, Lücken | Gate |
 | G7 bis G9 | Mensch | Wert und Grund | fertig · nacharbeit · anforderung · zurueck |
-| Nachbessern | `implement-ticket` | fehlender Beleg | Vorbereiten |
-| Mergen, Tickets schließen | Mensch | `main` | Festhalten |
+| Festhalten | `run-value-stream` | `## Gates` im Pull Request | nach Entscheidung |
+| Nachbessern | `implement-ticket` | behobene Befunde | Vorbereiten, danach alle Prüfungen erneut |
+| Mergen, Tickets schließen | Mensch | `main` | Ende der Phase |
 
-„fertig“ führt nur mit grüner CI und vollständigem Beleg zum Mergen. „anforderung“ beendet die Phase; empfohlen ist dann Lösung.
+Geprüft wird der Stand, der gemergt wird: Jede Änderung am Code führt zurück zum Vorbereiten. „fertig“ führt nur mit vollständigem Beleg zum Mergen. „anforderung“ beendet die Phase; empfohlen ist dann Lösung. Wer nach G6 den Autopilot bauen lässt, übergibt mit `ready-for-orchestrator` und steigt danach mit `continue-pr` wieder ein; nie beides.
 
 ## Release · G10
 
@@ -101,10 +105,11 @@ Allgemein gilt für jeden Schritt: **Fehler** eines Agenten bestätigt niemand; 
 | Bereitschaft, Notizen | `release-readiness bereitschaft` | Empfehlung, Entwurf der Notes | Gegenprüfung |
 | Risiken, unabhängig | `review-quality-attributes` | Befunde | Gate |
 | G10 | Mensch | Wert und Grund | freigeben · nacharbeit · verschieben |
+| Festhalten | `run-value-stream` | `## Gates` auf eigenem Branch | nach Entscheidung |
 | Pakete bauen | Mensch auf GitHub | Release-Entwurf | Entwurf prüfen |
 | Entwurf prüfen | `release-readiness entwurf` | Prüfsummen, Herkunft, Text | Veröffentlichen, sonst Gate |
 | Veröffentlichen | Mensch | Version | Beobachten, sonst Gate |
-| Beobachten | `monitor-release` | Signale, Störung ja oder nein | Festhalten |
+| Beobachten | `monitor-release` | Signale, Störung ja oder nein | Ende der Phase |
 
 ## Wirkung · G11
 
@@ -114,6 +119,7 @@ Allgemein gilt für jeden Schritt: **Fehler** eines Agenten bestätigt niemand; 
 | --- | --- | --- | --- |
 | Messen | `evaluate-outcome` | `## Wirkung`, Empfehlung | Gate |
 | G11 | Mensch | erreicht · teilweise · verfehlt · unbekannt, Grund | Festhalten |
+| Festhalten | `run-value-stream` | `## Gates` auf eigenem Branch | Verbessern |
 | Verbessern | `improve-value-stream`, `pr-retro` | höchstens drei Tickets | Ende der Phase |
 
 ## Hotfix · G7, G8, G9
@@ -126,6 +132,8 @@ Allgemein gilt für jeden Schritt: **Fehler** eines Agenten bestätigt niemand; 
 | Weg | Mensch | beheben · zurueckziehen · normal | |
 | Korrektur | `implement-ticket` | Commit, Test zur Störung | Prüfungen, ohne grüne CI zurück zum Weg |
 | Zwei Prüfungen nebeneinander | `integration-review`, `review-quality-attributes` | Befunde | Freigabe |
-| Freigabe und Merge | Mensch | ja oder nein | Nachbereitung oder zurück zum Weg |
+| G7 bis G9 | Mensch | ja oder nein, Grund | Festhalten |
+| Festhalten | `run-value-stream` | Gates und Befunde im Bug-Ticket | Mergen oder zurück zum Weg |
+| Mergen | Mensch | `main` | Nachbereitung |
 | Zurückziehen | Mensch | Release entfernt | Nachbereitung |
 | Nachbereitung | `analyze-incident nachbereitung` | nachgeholte Gates, Prüfung gegen Wiederholung | Ende; nach „beheben“ empfohlen: Release |

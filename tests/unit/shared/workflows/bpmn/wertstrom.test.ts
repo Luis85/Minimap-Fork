@@ -20,9 +20,11 @@ const PASS: Script = {
   'lieferung/entscheid': [{ lieferEntscheid: 'fertig' }],
   'release/entscheid': [{ releaseEntscheid: 'freigeben' }],
   'release/beobachten': [{ stoerung: false }],
-  'wirkung/entscheid': [{ wirkung: 'erreicht', abgeschlossen: true }],
+  'wirkung/entscheid': [{ wirkung: 'erreicht' }],
   'hotfix/entscheid': [{ hotfixWeg: 'beheben' }]
 }
+const SUBJECT = { 'start.gegenstand': 'x.md', 'start.profil': 'standard', 'start.anlass': 'nächste offene Phase' }
+const WITH_FORK = ['wertstrom-loesung', 'wertstrom-lieferung', 'wertstrom-hotfix']
 const text = (value: unknown) => (typeof value === 'string' ? value : '')
 const calls = (steps: string[]) => steps.filter((s) => PHASES.includes(s))
 const outgoing = (def: WorkflowDefinition, id: string) => def.flows.filter((f) => f.sourceId === id)
@@ -57,11 +59,25 @@ describe.each(FILES)('Workflow %s', (id) => {
 
   it('prüft parallel nur lesend und verlangt von jeder Prüfung einen Befund', () => {
     const forks = def.nodes.filter((n) => n.kind === 'parallel' && outgoing(def, n.id).length > 1)
+    expect(forks.length > 0).toBe(WITH_FORK.includes(id))
     for (const target of forks.flatMap((n) => outgoing(def, n.id).map((f) => f.targetId))) {
       const node = def.nodes.find((n) => n.id === target)
       expect(node?.settings?.['rights'], target).toBe('read-only')
       expect(node && outputsOf(node).some((o) => o.required), target).toBe(true)
     }
+  })
+
+  it('verlangt von keiner neuen Session mehr Rechte, als die App ihr gibt', () => {
+    // `localAuthority` in src/main/app/workflow-actors.ts: Eine neue Session bekommt höchstens „edit“.
+    for (const node of def.nodes.filter((n) => n.kind === 'prompt'))
+      expect(['read-only', 'edit'], node.id).toContain(node.settings?.['rights'])
+  })
+
+  it('hält jede Entscheidung über ein Gate fest, bevor sie wirkt', () => {
+    if (id === MAIN) return
+    const gated = def.nodes.filter((n) => n.kind === 'human' && /^G\d/u.test(n.name))
+    expect(gated).toHaveLength(1)
+    for (const node of gated) expect(outgoing(def, node.id).map((f) => f.targetId)).toEqual(['festhalten'])
   })
 
   it('verlangt zu jeder Entscheidung eines Menschen einen Grund und zeigt Gegenstand und Folge', () => {
@@ -101,7 +117,7 @@ describe('Hauptworkflow und Teilworkflows', () => {
 
   it('startet jede Phase auch einzeln', () => {
     for (const name of PHASES) {
-      const alone = play(`${MAIN}-${name}`, { 'start.gegenstand': 'x.md', 'start.profil': 'standard' }, PASS)
+      const alone = play(`${MAIN}-${name}`, SUBJECT, PASS)
       expect(alone.status, name).toBe('completed')
     }
   })
@@ -147,6 +163,50 @@ it.each(NEW_SKILLS)('Skill %s hat einen für die App lesbaren Kopf und einen vol
   const rows = [...body.matchAll(/^\| ([A-Z][a-z ]+) \| \S/gmu)].map((m) => m[1])
   expect(rows).toEqual(expect.arrayContaining(CONTRACT))
   expect(body).toContain('Done when:')
+})
+
+/** Jede Bedingung jeder Phase einmal wahr und einmal falsch; danach geht es auf dem guten Weg zu Ende. */
+const BRANCHES: [phase: string, step: string, field: string, values: (string | boolean)[]][] = [
+  ['discovery', 'entscheid', 'discoveryEntscheid', ['forschen', 'ueberarbeiten', 'parken', 'verwerfen', 'x']],
+  ['loesung', 'entscheid', 'loesungEntscheid', ['anforderungen', 'entwurf', 'technik', 'zurueck', 'x']],
+  ['loesung', 'anforderungen', 'oberflaeche', [false]],
+  ['verfeinerung', 'entscheid', 'bereitEntscheid', ['schneiden', 'zurueck', 'x']],
+  ['lieferung', 'entscheid', 'lieferEntscheid', ['nacharbeit', 'anforderung', 'zurueck', 'x']],
+  ['lieferung', 'vorbereiten', 'ciGruen', [false]],
+  ['lieferung', 'belegen', 'belegt', [false]],
+  ['release', 'entscheid', 'releaseEntscheid', ['nacharbeit', 'verschieben', 'x']],
+  ['release', 'entwurf', 'entwurfGut', [false]],
+  ['release', 'veroeffentlichen', 'veroeffentlicht', [false]],
+  ['wirkung', 'entscheid', 'wirkung', ['teilweise', 'verfehlt', 'unbekannt', 'x']],
+  ['hotfix', 'entscheid', 'hotfixWeg', ['zurueckziehen', 'normal', 'x']],
+  ['hotfix', 'beheben', 'hotfixCi', [false]],
+  ['hotfix', 'freigabe', 'hotfixBelegt', [false]]
+]
+const CASES = BRANCHES.flatMap(([name, step, field, values]) =>
+  values.flatMap((value) => ['fast', 'standard'].map((profil) => ({ name, step, field, value, profil })))
+)
+
+describe('Jeder Weg endet', () => {
+  it.each(CASES)('$name, $step: $field = $value ($profil)', ({ name, step, field, value, profil }) => {
+    const key = `${name}/${step}`
+    const run = play(
+      `${MAIN}-${name}`,
+      { ...SUBJECT, 'start.profil': profil },
+      {
+        ...PASS,
+        [key]: [{ [field]: value }, PASS[key]?.[0] ?? { [field]: true }]
+      }
+    )
+    expect(run.status).toBe('completed')
+  })
+
+  it('deckt jede Bedingung der Phasen außer dem Profil ab', () => {
+    const used = new Set(CASES.map((c) => `${c.name} ${c.step}.${c.field}`))
+    const conditions = PHASES.flatMap((name) =>
+      definition(`${MAIN}-${name}`).flows.flatMap((f) => (f.condition ? [`${name} ${f.condition.split(' ')[0]}`] : []))
+    )
+    expect(conditions.filter((c) => !c.endsWith('start.profil') && !used.has(c))).toEqual([])
+  })
 })
 
 describe('Szenarien', () => {
@@ -197,8 +257,8 @@ describe('Szenarien', () => {
       'lieferung/vorbereiten',
       'lieferung/belegen',
       'lieferung/entscheid',
-      'lieferung/mergen',
       'lieferung/festhalten',
+      'lieferung/mergen',
       'wahl'
     ])
   })
@@ -244,10 +304,7 @@ describe('Szenarien', () => {
       ...PASS,
       aufnehmen: intake('standard'),
       wahl: phase('wirkung', 'discovery', 'loesung', 'verfeinerung', 'lieferung', 'release', 'wirkung', 'ende'),
-      'wirkung/entscheid': [
-        { wirkung: 'verfehlt', abgeschlossen: false },
-        { wirkung: 'erreicht', abgeschlossen: true }
-      ]
+      'wirkung/entscheid': [{ wirkung: 'verfehlt' }, { wirkung: 'erreicht' }]
     })
     expect(calls(run.steps)).toEqual([
       'wirkung',
@@ -264,7 +321,7 @@ describe('Szenarien', () => {
 
   it('7 · Unterbrochener Lauf: pausiert, als Datei gesichert und am selben Schritt fortgesetzt', () => {
     const def = definition(`${MAIN}-verfeinerung`)
-    const first = ok(startWorkflow(def, 'r', { 'start.gegenstand': 'x.md', 'start.profil': 'standard' }))
+    const first = ok(startWorkflow(def, 'r', SUBJECT))
     const cut = next(def, first.state, { kind: 'complete', ...ref(first.state) })
     const paused = next(def, cut.state, { kind: 'pause', runId: 'r', revision: cut.state.revision })
     const restored = structuredClone(paused.state)
@@ -290,11 +347,21 @@ describe('Szenarien', () => {
       aufnehmen: intake('fast'),
       wahl: phase('lieferung', 'ende'),
       'lieferung/vorbereiten': [{ ciGruen: false }, { ciGruen: true }],
-      'lieferung/belegen': [{ belegt: true }, { belegt: false }, { belegt: true }]
+      'lieferung/belegen': [{ belegt: false }, { belegt: true }]
     })
     expect(run.steps.filter((s) => s === 'lieferung/nachbessern')).toHaveLength(2)
-    expect(run.steps.filter((s) => s === 'lieferung/entscheid')).toHaveLength(3)
+    expect(run.steps.filter((s) => s === 'lieferung/entscheid')).toHaveLength(2)
     expect(run.steps.filter((s) => s === 'lieferung/mergen')).toHaveLength(1)
+  })
+
+  it('prüft nach jeder Nacharbeit den neuen Stand noch einmal unabhängig', () => {
+    const run = play(`${MAIN}-lieferung`, SUBJECT, {
+      'lieferung/entscheid': [{ lieferEntscheid: 'nacharbeit' }, { lieferEntscheid: 'fertig' }]
+    })
+    const last = run.steps.lastIndexOf('lieferung/nachbessern')
+    expect(run.steps.slice(last)).toEqual(
+      expect.arrayContaining(['lieferung/zusammenspiel', 'lieferung/qualitaet', 'lieferung/belegen'])
+    )
   })
 
   it('fragt nach einem Tippfehler noch einmal, statt weiterzugehen', () => {

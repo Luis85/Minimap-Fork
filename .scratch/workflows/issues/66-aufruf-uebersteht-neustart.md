@@ -10,7 +10,7 @@ Herkunft: [Wertstrom](../../../docs/wertstrom/luecken.md) · Lücke 2 · Einstie
 
 ## Was passiert
 
-Ein Lauf, der einen anderen Workflow aufruft, nimmt nach einem Neustart der App dessen Ergebnis samt Rückgabewerten nicht an, und ohne eigene Frist endet der Aufruf nach einer Minute.
+Ein Lauf, der einen anderen Workflow aufruft, nimmt nach einem Neustart der App dessen Ergebnis samt Rückgabewerten nicht an, und ohne eigene Frist endet der Aufruf nach einer Minute. Dasselbe geschieht ohne Neustart, sobald ein Schritt des Teillaufs kurz blockiert (belegter Ordner), scheitert oder abgelehnt wird: `finalOutcome` meldet „unbekannt“, obwohl der Teillauf nach „Wiederholen“ weiterläuft.
 
 ## Was passieren sollte
 
@@ -28,6 +28,8 @@ Der übergeordnete Lauf wartet weiter und übernimmt das Ergebnis des Teillaufs.
   - Prüfung: critical · Test des Monitors mit neuem Monitor auf denselben Daten · manual
 - [ ] Endete der Teillauf, während die App zu war oder A blockiert ist, übernimmt A sein belegtes Ergebnis.
   - Prüfung: critical · Test des Monitors · manual
+- [ ] Blockiert ein Schritt des Teillaufs und wird wiederholt, wartet A weiter und übernimmt das Ergebnis.
+  - Prüfung: critical · Test des Monitors mit blockiertem und wiederholtem Schritt · manual
 - [ ] Ein Aufruf ohne Frist läuft unbegrenzt; eine gesetzte Frist gilt weiter.
   - Prüfung: standard · Unit-Test der Fristen · manual
 - [ ] Die Schritte zum Nachstellen zeigen den Fehler nicht mehr.

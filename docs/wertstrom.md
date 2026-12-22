@@ -41,13 +41,13 @@ Die Reihenfolge ist eine Empfehlung. Nach jeder Phase wählt ein Mensch die näc
 ### In Minimap
 
 1. Öffne den Worktree des Pull Requests als Umgebung (`start-pr` legt ihn an). Die Schritte arbeiten im geöffneten Ordner, damit jede Phase die Dateien der vorigen sieht.
-2. Starte unter „Workflows“ die Phase, die ansteht, etwa „Wertstrom: Lieferung“. Eingaben: der Pfad von Plan oder Ticket und das Profil.
-3. Jeder Schritt öffnet eine Session. Beende sie, wenn sie fertig ist, und bestätige dann den Schritt mit seinen Werten. Solange eine schreibende Session den Ordner belegt, startet der nächste schreibende Schritt nicht.
-4. An einem Gate gibst du Wert und Grund ein. Ein unbekannter Wert führt immer zur selben Frage zurück, nie weiter.
+2. Starte unter „Workflows“ die Phase, die ansteht, etwa „Wertstrom: Lieferung“. Eingaben: der Pfad von Plan oder Ticket, das Profil und der Anlass, also warum diese Phase jetzt. Wer Gates auslässt, nennt sie dort mit Grund.
+3. Jeder Schritt öffnet eine Session. Beende sie, wenn sie fertig ist, und bestätige dann den Schritt mit seinen Werten. Solange irgendeine Session im Ordner offen ist, auch eine nur lesende oder dein eigener Chat, startet der nächste schreibende Schritt nicht. Der Lauf steht dann auf „Blockiert“: Session beenden und „Wiederholen“.
+4. An einem Gate gibst du Wert und Grund ein. Ein eigener Schritt hält beides samt offenen Befunden fest, bevor es weitergeht. Ein unbekannter Wert führt immer zur selben Frage zurück, nie weiter.
 
 Der Workflow **Wertstrom** verbindet alle Phasen zu einem Lauf. Vor seinem ersten Start muss jede Phase, die er aufruft, einmal selbst gestartet und dabei freigegeben worden sein; sonst weist Minimap den Aufruf ab ([Lücke 1](wertstrom/luecken.md)). Einzelne Phasen brauchen das nicht. Für den Anfang sind sie der einfachere Weg.
 
-Nach einem Neustart der App läuft eine Phase weiter. Der Hauptlauf steht dann auf „Blockiert“: erst die Phase zu Ende führen, dann beim Aufruf „Ausführung prüfen“ und als erledigt bestätigen.
+Der Hauptlauf löst sich von seiner Phase, wenn die App neu startet oder ein Schritt der Phase blockiert, scheitert oder abgelehnt wird ([Lücke 2](wertstrom/luecken.md)). Die Phase läuft weiter, der Hauptlauf steht auf „Blockiert“: erst die Phase zu Ende führen, dann beim Aufruf „Ausführung prüfen“ und als erledigt bestätigen.
 
 ### Ohne die Workflow-Steuerung
 
@@ -57,13 +57,15 @@ Nach einem Neustart der App läuft eine Phase weiter. Der Hauptlauf steht dann a
 
 Jeder Skill läuft allein, etwa `review-plan <Plan> anforderungen` oder `trace-value <Plan>`.
 
+Profil und Gegenstand gelten für den ganzen Hauptlauf. Ändert sich eines, etwa weil eine kleine Änderung doch einen Vertrag berührt, beende den Lauf und starte neu; der Stand liegt in den Dateien.
+
 ## Profile
 
 `intake-work` empfiehlt ein Profil, ein Mensch bestätigt es. Ein unbekannter Name läuft den vollen Weg.
 
 | Profil | Wofür | Einstieg | Was entfällt |
 | --- | --- | --- | --- |
-| `fast` | Kleiner Fehler, kleine Erweiterung, Pflege: Problem und Lösung bekannt, ein Bereich, umkehrbar, kein Vertrag, keine Daten, keine Rechte | Lieferung | G1 bis G6 mit Grund; Technikklärung; Integrations- und Qualitätsprüfung. Es bleibt: CI, unabhängiger Beleg durch `prove-pr-done`, Entscheidung |
+| `fast` | Kleiner Fehler, kleine Erweiterung, Pflege: Problem und Lösung bekannt, ein Bereich, umkehrbar, kein Vertrag, keine Daten, keine Rechte | Lieferung | G1 bis G6 mit Grund; Technikklärung; Politur; Prüfung von Zusammenspiel und Qualität. Es bleibt: CI, unabhängiger Beleg durch `prove-pr-done`, Entscheidung |
 | `standard` | Neues Feature, Erweiterung, Refactoring, UX-Verbesserung | Erste offene Phase | Recherche |
 | `discovery` | Neue Idee, Spike, Machbarkeitsnachweis | Discovery | Nichts. Endet oft nach G2 oder G5, das ist ein gültiges Ergebnis |
 | `komplex` | Neuer Vertrag, Migration, Sicherheitsgrenze, mehr als zwei Bereiche, schwer umkehrbar | Erste offene Phase | Nichts |
@@ -118,11 +120,13 @@ Nur Menschen mergen, schließen Tickets, starten Pakete, veröffentlichen und zi
 2. den Teilworkflow unter neuer Version veröffentlichen,
 3. im Hauptworkflow die Version des Aufrufs setzen und ihn ebenfalls neu veröffentlichen.
 
-Beim Bearbeiten gelten vier Regeln, die der Test prüft:
+Beim Bearbeiten gelten sechs Regeln, die der Test prüft:
 
+- Keine neue Session verlangt „Voll“: Minimap gibt ihr höchstens „Bearbeiten“, und der ganze Workflow startet sonst nicht.
+- Jede Entscheidung über ein Gate wird festgehalten, bevor sie wirkt.
 - Der Standardweg nach einer Entscheidung führt zur selben Frage zurück.
 - Parallele Schritte lesen nur.
 - Feldnamen der Ausgaben sind je Teilworkflow eindeutig.
 - Ein Auftrag beginnt nicht mit `/` oder `!`; Minimap sendet ihn sonst nicht.
 
-**Phase ergänzen:** neuer Teilworkflow mit den Eingaben `gegenstand` und `profil`, Aufruf im Hauptworkflow mit Frist (ohne eigene Frist endet ein Aufruf nach einer Minute), Zeile in `run-value-stream`.
+**Phase ergänzen:** neuer Teilworkflow mit den Eingaben `gegenstand`, `profil` und `anlass`, Aufruf im Hauptworkflow mit Frist (ohne eigene Frist endet ein Aufruf nach einer Minute), Zeile in `run-value-stream`.

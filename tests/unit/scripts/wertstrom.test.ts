@@ -1,5 +1,6 @@
 // Die Spur eines Plans (`npm run wertstrom:spur`): Anforderungen, Tickets, Belege und Gates an kleinen Beispielen.
 import { describe, expect, it } from 'vitest'
+import { readEvidence } from '@src/shared/workflow/evidence'
 import { readPlan, readTicket, report, trace } from '../../../scripts/lib/wertstrom.mjs'
 
 const PLAN = '.scratch/demo/specs/suche.md'
@@ -109,6 +110,49 @@ describe('Spur eines Plans', () => {
   it('übergeht Tickets anderer Pläne und verworfene', () => {
     const other = ticket('**Anforderungen:** A1\n\n- [ ] K').replace('suche.md', 'anderes.md')
     expect(run(other, ticket('**Anforderungen:** A1\n\n- [ ] K', 'wontfix')).coverage.requirements.withTicket).toBe(0)
+  })
+
+  it.each([
+    'test · grün · abc1234',
+    'manuell · angesehen',
+    'test',
+    'test · grün',
+    'manuell · ',
+    'foto · grün · abc1234',
+    'befehl · läuft · nicht-hex',
+    'test · a · abc1234 · b'
+  ])('zählt „%s“ als Beleg genau dann, wenn die App ihn liest', (evidence) => {
+    const { criteria } = readTicket(ticket(`- [x] K\n  - Beleg: ${evidence}`), '.scratch/demo/issues/01-x.md')
+    expect(criteria[0]?.evidence === 1).toBe(readEvidence(evidence) !== undefined)
+  })
+
+  it('zählt einen stehen gebliebenen Platzhalter nicht als Beleg', () => {
+    const { criteria } = readTicket(ticket('- [x] K\n  - Beleg: test · <text> · abc1234'), 'x.md')
+    expect(criteria[0]?.evidence).toBe(0)
+  })
+
+  it.each([
+    ['| G1 | d | nicht erfüllt | lm | Befund |', 'nicht erfüllt'],
+    ['| G1 | d | | lm | Befund |', 'ohne Urteil'],
+    ['| **G1** | d | erfüllt | l \\| m | |', 'ohne Beleg'],
+    ['| G1 | d | erfüllt | lm | – |', 'ohne Beleg'],
+    ['| G11 | d | verfehlt | lm | Interview |', undefined]
+  ])('liest das Gate %s', (row, text) => {
+    const { gaps } = trace(readPlan(`# X\n\n## Gates\n\n${row}\n`), PLAN, [])
+    expect(gaps.find((g) => g.kind === 'gate')?.text).toBe(text)
+  })
+
+  it('liest Umbruch, Bereiche und doppelte Kennungen und übergeht Kommentare', () => {
+    const text = `# X\r\n\r\n## Anforderungen\r\n\r\n- **A1** · muss · Lang\r\n  weiter · Quelle: ADR 1\r\n* **A2:** · muss · B · Quelle: ADR 1\r\n- **A2** · muss · C · Quelle: ADR 1\r\n<!--\r\n- **A8** · muss · D\r\n-->\r\n`
+    const read = readPlan(text)
+    expect(read.requirements.map((r) => [r.id, r.sourced])).toEqual([
+      ['A1', true],
+      ['A2', true],
+      ['A2', true]
+    ])
+    expect(trace(read, PLAN, []).gaps).toContainEqual({ kind: 'doppelt', where: 'A2', text: 'kommt mehrfach vor' })
+    for (const range of ['A1–A3', 'A1 bis A3', 'A1, A2, A3'])
+      expect(readTicket(ticket(`**Anforderungen:** ${range}`), 'x.md').requirements).toEqual(['A1', 'A2', 'A3'])
   })
 
   it('schreibt einen lesbaren Bericht', () => {

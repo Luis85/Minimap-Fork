@@ -6,15 +6,20 @@ import { readBpmn } from '@src/shared/workflows/bpmn'
 import { startWorkflow, type EngineState, type EngineValues } from '@src/shared/workflows/engine'
 import { serviceInputs } from '@src/shared/workflows/service'
 import type { WorkflowDefinition, WorkflowNode } from '@src/shared/workflows/model'
+import { inputs as childInputs } from '@src/main/workflows/monitor/inputs'
 import { next, ok, ref } from '../engine/graph.testutil'
 
 export const MAIN = 'wertstrom'
 export const PHASES = ['discovery', 'loesung', 'verfeinerung', 'lieferung', 'release', 'wirkung', 'hotfix']
 export const FILES = [MAIN, ...PHASES.map((p) => `${MAIN}-${p}`)]
 
+const known = new Map<string, WorkflowDefinition>()
 export function definition(id: string): WorkflowDefinition {
+  const cached = known.get(id)
+  if (cached) return cached
   const read = readBpmn(readFileSync(join(process.cwd(), '.minimap', 'workflows', `${id}.bpmn`), 'utf8'))
   if ('reason' in read) throw new Error(`${id}: ${read.reason}`)
+  known.set(id, read.definition)
   return read.definition
 }
 
@@ -41,6 +46,9 @@ function answer(script: Script, seen: Map<string, number>, key: string, node: Wo
   const turn = seen.get(key) ?? 0
   seen.set(key, turn + 1)
   const given = script[key]?.[Math.min(turn, script[key].length - 1)] ?? {}
+  const names = outputsOf(node).map((o) => o.name)
+  const unknown = Object.keys(given).find((name) => !names.includes(name))
+  if (unknown) throw new Error(`Drehbuch nennt ein unbekanntes Feld: ${key}.${unknown}`)
   const values: EngineValues = {}
   for (const field of outputsOf(node)) values[field.name] = given[field.name] ?? samples[field.type] ?? ''
   return values
@@ -65,12 +73,20 @@ export interface Play {
 }
 
 export function play(id: string, start: EngineValues, script: Script, limit = 200): Play {
+  for (const key of Object.keys(script)) {
+    const [phase = '', step] = key.split('/')
+    const def = definition(step ? `${MAIN}-${phase}` : MAIN)
+    if (!def.nodes.some((n) => n.id === (step ?? phase)))
+      throw new Error(`Drehbuch nennt einen unbekannten Schritt: ${key}`)
+  }
   const steps: string[] = []
   const seen = new Map<string, number>()
   function run(workflow: string, values: EngineValues): EngineState {
     const def = definition(workflow)
     const scope = workflow === MAIN ? '' : `${workflow.slice(MAIN.length + 1)}/`
-    let state = ok(startWorkflow(def, workflow, values)).state
+    const checked = childInputs(def, values)
+    if (!checked) throw new Error(`Eingaben passen nicht: ${workflow}`)
+    let state = ok(startWorkflow(def, workflow, checked)).state
     while (state.status === 'running' && state.pending.length) {
       const node = def.nodes.find((n) => n.id === state.pending[0]?.nodeId)
       if (!node || steps.length >= limit) throw new Error(`Kein Ende: ${steps.slice(-12).join(', ')}`)

@@ -29,6 +29,7 @@ export interface Gap {
   kind:
     | 'abschnitt'
     | 'beleg'
+    | 'doppelt'
     | 'gate'
     | 'gestrichen'
     | 'kriterien'

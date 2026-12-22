@@ -26,8 +26,9 @@ Jede Angabe steht genau einmal. Verbunden wird über Links, die es im Projekt sc
 npm run wertstrom:spur -- .scratch/<bereich>/specs/<plan>.md            # Tabelle und Lücken
 npm run wertstrom:spur -- .scratch/<bereich>/specs/<plan>.md --json     # zum Weiterverarbeiten
 npm run wertstrom:spur -- .scratch/<bereich>/specs/<plan>.md --streng   # Exit-Code 1 bei einer Lücke
+npm run wertstrom:spur -- .scratch/<bereich>/specs/<plan>.md --belegt   # auch bei einem Kriterium ohne Beleg (G8)
 ```
 
-Der Befehl liest nur. Er meldet fehlende Abschnitte, Anforderungen ohne Rang, Quelle oder Ticket, unbekannte und gestrichene Kennungen in Tickets, Häkchen ohne Beleg, geschlossene Tickets mit offenen Kriterien und Gates ohne Beleg. Ob ein Kriterium die Anforderung wirklich prüft, sieht er nicht; das tut `trace-value`.
+Der Befehl liest nur. Er meldet fehlende Abschnitte, Anforderungen ohne Rang oder Quelle, Muss-Anforderungen ohne Ticket, doppelte, unbekannte und gestrichene Kennungen in Tickets, Häkchen ohne Beleg, geschlossene Tickets mit offenen Kriterien und Gates, die offen, nicht erfüllt oder ohne Beleg sind. Ein Beleg zählt nach derselben Regel wie in der App: Art, Text und Commit, nur `manuell` ohne Commit. Ob ein Kriterium die Anforderung wirklich prüft, sieht er nicht; das tut `trace-value`.
 
 Pläne aus der Zeit davor haben keine Kennungen. Sie werden nicht umgeschrieben; ergänzt wird, wer wieder daran arbeitet.

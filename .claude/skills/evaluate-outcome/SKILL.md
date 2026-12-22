@@ -5,7 +5,7 @@ description: Compares what a released change caused with the goal and hypothesis
 
 # Evaluate the outcome
 
-Released is an output. This skill asks whether anything changed for the user.
+Released is an output. This skill asks whether anything changed for the user. If you built or orchestrated this work, or its author's reasoning is in your context, start a fresh read-only subagent with the path and this skill and pass its result on unchanged. You then write it down.
 
 ## Contract
 
@@ -16,7 +16,7 @@ Released is an output. This skill asks whether anything changed for the user.
 | Required input | Path of the plan |
 | Optional input | Feedback, usability notes, `monitor-release` report |
 | Tools | File reading, `gh` read-only, `npm run metriken`, questions to the user |
-| Allowed | Edit the section Wirkung and the gate row G11. Not: change the goal afterwards, invent users or numbers |
+| Allowed | Edit the section Wirkung and the gate row G11. Not: change the goal afterwards, invent users or numbers. The work is already on `main`: edit on a branch of its own from `origin/main` (`start-pr`) and offer the pull request |
 | Output | Recommendation erreicht, teilweise, verfehlt or unbekannt, and what follows |
 | Artifacts | `## Wirkung` of the plan; new ideas under `.scratch/ideen/` |
 | Quality | Goal and baseline as written before the build; evidence against is included |

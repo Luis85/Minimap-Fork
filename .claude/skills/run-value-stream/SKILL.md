@@ -1,6 +1,6 @@
 ---
 name: run-value-stream
-description: Orchestrates one piece of work through the value stream without the Minimap workflow engine, or resumes it - reads where it stands, picks the next skill for its profile, keeps gates and human decisions, runs independent reviews in subagents and handles changed requirements. Use to take an idea, feature, bug or refactoring from start to outcome, or to continue interrupted work ("Wertstrom fortsetzen", "wo stehen wir im Wertstrom", "führe das Vorhaben weiter", "von der Idee bis zum Release").
+description: Orchestrates one piece of work through the value stream without the Minimap workflow engine, or resumes it - reads where it stands, picks the next skill for its profile, keeps gates and human decisions, runs independent reviews in subagents and handles changed requirements. Use to take an idea, feature, bug or refactoring from start to outcome, or to continue interrupted work across phases; a known pull request resumes with `continue-pr` ("Wertstrom fortsetzen", "wo stehen wir im Wertstrom", "von der Idee bis zum Release").
 ---
 
 # Run the value stream
@@ -37,27 +37,27 @@ Done when: you can name the last proven gate, open work and who holds it.
 |---|---|---|
 | `discovery` | `feature-discovery-research` (or `continuous-product-intelligence` without a feature), `frame-problem`, `review-plan` | G1, G2 |
 | `loesung` | `define-requirements`, with a user interface `map-user-journey` and `ui-clickdummy`, `technical-discovery`, then `review-plan` and `review-quality-attributes` side by side | G3, G4, G5 |
-| `verfeinerung` | `slice-tickets`, `trace-value`, `ready-for-orchestrator` | G6 |
-| `lieferung` | `implement-feature` or `implement-ticket`, then `integration-review`, `review-quality-attributes` and `product-review` side by side, `prepare-pr-review`, `prove-pr-done` | G7, G8, G9 |
-| `release` | `release-readiness`, publishing by a person, `monitor-release` | G10 |
+| `verfeinerung` | `slice-tickets`, `trace-value`, `ready-for-orchestrator` steps 1 and 3 with `DEFINITION_OF_READY.md`, without handing over | G6 |
+| `lieferung` | `implement-feature` or `implement-ticket`, `product-review`, `prepare-pr-review`, then on that commit `integration-review` and `review-quality-attributes` side by side, `prove-pr-done` | G7, G8, G9 |
+| `release` | `release-readiness` `bereitschaft`, after G10 the packages by a person, `release-readiness` `entwurf`, publishing by a person, `monitor-release` | G10 |
 | `wirkung` | `evaluate-outcome`, `pr-retro`, `improve-value-stream` | G11 |
 | `hotfix` | `analyze-incident`, `implement-ticket`, reviews side by side, `analyze-incident` again | G7, G8, G9 |
 
-The profile says which steps may be left out (`docs/wertstrom.md`). Several pieces of work may be in different phases at once; one piece has one writer.
+The profile says which steps may be left out (`docs/wertstrom.md`). Several pieces of work may be in different phases at once; one piece has one writer. After G6 the user may hand the tickets to the Autopilot (`ready-for-orchestrator` steps 4 and 5) instead of `lieferung`, never both.
 
 Done when: the user knows the next phase and why it is next.
 
 ## 3. Run it
 
-Start each skill with the path of the subject, not a retelling. Reviews run in fresh read-only subagents that get subject and commit range, never your opinion. Parallel only what is independent and does not write the same files.
+Start each skill with the path of the subject, not a retelling. These judge work you orchestrated, so they run in fresh subagents that get subject and commit range, never your opinion: `review-plan`, `review-quality-attributes`, `integration-review`, `trace-value`, `ready-for-orchestrator` as a check, `prove-pr-done`, `evaluate-outcome`. They only read and return a verdict; you ask the user and do what goes outside (comments, labels). A change after a review needs the review again. Parallel only what is independent and does not write the same files.
 
 Done when: each skill's own completion criterion is met, and you checked at least one claim per report.
 
 ## 4. Hold the gate
 
-Show the evidence, the findings and your recommendation, then ask. Record verdict, date, name and evidence in `## Gates`. On `nicht erfüllt` go back to the skill the finding belongs to, not to the start.
+Show the evidence, the findings and your recommendation, then ask. Record verdict, date, name, evidence with commit and open findings in `## Gates`, also when the gate sends work back and before anything follows from it. G7 to G9 go into the pull request before the merge; after the proven commit only entries in plan and tickets may follow, and CI runs again. After the merge (G10, G11) use a branch of its own from `origin/main`. On `nicht erfüllt` go back to the skill the finding belongs to, not to the start.
 
-Done when: the row is written and committed.
+Done when: the row is written, committed and on its way to `main`.
 
 ## 5. On a change
 

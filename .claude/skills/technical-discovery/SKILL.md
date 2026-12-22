@@ -18,7 +18,7 @@ The result is a decision, not code. Code written here is a probe and is thrown a
 | Tools | Code search, `docs/architecture.md`, `docs/howto/`, read-only subagents; `mattpocock-skills:research` when installed |
 | Allowed | Edit Entwurf and Entscheidungen of the plan, add an ADR; probes only in the scratch directory or a throwaway worktree. Not: `src/` on the work's branch |
 | Output | Chosen option with reasons, affected contracts, risks with a check each, build order |
-| Artifacts | The plan, `docs/adr/NNNN-<slug>.md` for a hard-to-undo decision |
+| Artifacts | The plan, for a bare question `## Answer` of a `research` ticket; `docs/adr/NNNN-<slug>.md` for a hard-to-undo decision |
 | Quality | At least one serious alternative, including "change nothing"; claims about the code cite file:line |
 | Stop | The time box ends: report what is known and what is still open |
 | On failure | A probe refutes the plan: that is a result; go back to `define-requirements` with it |

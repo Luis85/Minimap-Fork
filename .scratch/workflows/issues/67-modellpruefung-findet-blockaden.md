@@ -1,6 +1,6 @@
 # 67: Modellprüfung findet Schritte, die sicher blockieren
 
-**What to build:** „Prüfen“ meldet zwei Fehler, die heute erst im Lauf auffallen: eine parallele Verzweigung mit mehreren Eingängen und mehreren Ausgängen ohne vorherige Aufteilung, und einen Auftrag, der mit `/` oder `!` beginnt und deshalb nie gesendet wird.
+**What to build:** „Prüfen“ meldet drei Fehler, die heute erst beim Start oder im Lauf auffallen: das Recht „Voll“ für einen Auftrag in einer neuen Session (die App gibt höchstens „Bearbeiten“, der Start scheitert), eine parallele Verzweigung mit mehreren Eingängen und mehreren Ausgängen ohne vorherige Aufteilung, und einen Auftrag, der mit `/` oder `!` beginnt und deshalb nie gesendet wird.
 
 **Type:** task
 
@@ -16,9 +16,11 @@ Als Autor eines Workflows möchte ich Sackgassen vor dem Veröffentlichen sehen,
   - Prüfung: standard · Unit-Test der Modellprüfung · manual
 - [ ] Ein Auftrag mit `/` oder `!` am Anfang ergibt einen Befund; `.minimap/workflows/autopilot.bpmn` ist entsprechend korrigiert.
   - Prüfung: standard · Unit-Test und Prüfung der Projekt-Workflows · manual
+- [ ] Ein Auftrag mit neuer Session und dem Recht „Voll“ ergibt einen Befund; `autopilot.bpmn` startet in der App.
+  - Prüfung: standard · Unit-Test gegen dieselbe Regel wie `localAuthority` · manual
 - [ ] Gültige Zusammenführungen paralleler Wege bleiben ohne Befund.
   - Prüfung: standard · Unit-Test · manual
 
 ## Comments
 
-22.12.2026 · Beide Fälle beim Bau des Wertstroms gefunden. `autopilot.bpmn` beginnt zwei Aufträge mit `/`.
+22.12.2026 · Alle drei Fälle beim Bau des Wertstroms gefunden. `autopilot.bpmn` beginnt zwei Aufträge mit `/`.

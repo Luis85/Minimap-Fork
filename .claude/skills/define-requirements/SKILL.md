@@ -45,7 +45,7 @@ Done when: every slice has its requirements and every requirement could fail a c
 
 ## 4. When a requirement changes
 
-Never edit silently. Strike the old one, add the new one with the next ID, and record who, when and why under Entscheidungen. Then run `npm run wertstrom:spur -- <plan>` to find the tickets that name the old ID and give each a note: stays, changes or stops. Work in progress stops only for affected tickets. Add a new `## Gates` row for every gate the change reopens (usually G3, with a user interface G4, with a contract G5).
+Never edit silently. Strike the old one, add the new one with the next ID, and record who, when and why under Entscheidungen. Then run `npm run wertstrom:spur -- <plan>` to find the tickets that name the old ID and give each a note (stays, changes or stops) and the new ID in its `**Anforderungen:**` line. Work in progress stops only for affected tickets. Add a new `## Gates` row with the verdict `offen` for every gate the change reopens (usually G3, with a user interface G4, with a contract G5).
 
 Done when: no open ticket names a struck requirement without a note, and the reopened gates are listed.
 

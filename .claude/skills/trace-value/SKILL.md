@@ -5,7 +5,7 @@ description: Checks the trace from requirement through tickets, criteria, eviden
 
 # Trace value through the chain
 
-The chain is read from the files that exist anyway. There is no trace matrix to maintain.
+The chain is read from the files that exist anyway. There is no trace matrix to maintain. If you built or orchestrated this work, or its author's reasoning is in your context, start a fresh read-only subagent with the path and this skill and pass its result on unchanged.
 
 ## Contract
 
@@ -30,6 +30,7 @@ The chain is read from the files that exist anyway. There is no trace matrix to 
 ```bash
 npm run wertstrom:spur -- .scratch/<area>/specs/<plan>.md            # table and gaps
 npm run wertstrom:spur -- .scratch/<area>/specs/<plan>.md --streng   # exit code 1 on a gap
+npm run wertstrom:spur -- .scratch/<area>/specs/<plan>.md --belegt   # for G8: also on a criterion without evidence
 ```
 
 Done when: you have the table and the list of gaps.

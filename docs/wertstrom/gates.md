@@ -4,7 +4,7 @@ Ein Gate stützt sich auf Belege, nicht auf Zustimmung. Vier Arten von Nachweis,
 
 - **Automatisch:** Skript oder CI. Kein Mensch kann es überstimmen, nur mit Grund überspringen.
 - **Agentenprüfung:** der Autor-Skill prüft seine eigenen Fertigkriterien. Zählt nie allein.
-- **Unabhängige Prüfung:** neue Session ohne Vorwissen, nur lesend (`prove-pr-done` darf sein Urteil als Entwurf schreiben).
+- **Unabhängige Prüfung:** neue Session ohne Vorwissen. Sie ändert am Gegenstand nichts. `prove-pr-done` setzt nach seiner eigenen Regel zusätzlich Label und Kommentar am Pull Request.
 - **Mensch:** entscheidet und nennt den Grund.
 
 | Gate | Automatisch | Unabhängige Prüfung | Mensch entscheidet | Belegt in |
@@ -16,10 +16,15 @@ Ein Gate stützt sich auf Belege, nicht auf Zustimmung. Vier Arten von Nachweis,
 | **G5** Architektur tragfähig | entfällt | `review-quality-attributes plan` | Ja, oder Technik | Plan, ADR |
 | **G6** Work Items bereit | Kein Muss ohne Ticket | `trace-value`, `ready-for-orchestrator` gegen `DEFINITION_OF_READY.md` | Bereit, oder neu schneiden | Tickets |
 | **G7** Implementierung abgeschlossen | `CI grün` auf dem letzten Commit | `integration-review` | Fertig, oder Nacharbeit | Pull Request |
-| **G8** Akzeptanzkriterien verifiziert | Jedes Kriterium mit `Beleg:` | `prove-pr-done` | Fertig, oder Nacharbeit | Tickets |
+| **G8** Akzeptanzkriterien verifiziert | `wertstrom:spur --belegt`: jedes Kriterium mit gültigem Beleg | `prove-pr-done` | Fertig, oder Nacharbeit | Tickets |
 | **G9** Qualitätsanforderungen erfüllt | `CI grün`, `npm run quality:change` | `review-quality-attributes aenderung`, `prove-pr-done` gegen `DEFINITION_OF_DONE.md` | Fertig, oder Nacharbeit | Pull Request |
 | **G10** Release freigegeben | CI, Nachtlauf, Prüfsummen | `review-quality-attributes`, `release-readiness` | Freigeben, Nacharbeit, verschieben | Plan, Release |
 | **G11** Kundennutzen evaluiert | entfällt | `evaluate-outcome` in neuer Session | Erreicht, teilweise, verfehlt, unbekannt | Plan |
+
+Zwei Ausnahmen, beide mit weniger Nachweis und darum begrenzt:
+
+- **`fast`:** Für G7 und G9 fehlen `integration-review` und `review-quality-attributes`. Unabhängig prüft nur `prove-pr-done`. Darum ist das Profil bei Verträgen, Daten, Rechten und Sicherheit nicht erlaubt.
+- **`hotfix`:** Für G8 ersetzt `integration-review` den Lauf von `prove-pr-done`; es prüft zuerst, ob der Test die Störung zeigt.
 
 ## Menschliche Freigabe ist Pflicht
 
@@ -34,4 +39,4 @@ Bei Risiko, Kosten, Unumkehrbarem oder geschäftskritischen Folgen entscheidet i
 
 ## Eintragen
 
-Der Schritt „Entscheidung festhalten“ schreibt die Zeile unter `## Gates` des Plans, bei einem Ticket ohne Plan unter `## Comments`. Format: [Planvorlage](../../.claude/skills/intake-work/plan-template.md). Ein wiederholtes Gate bekommt eine neue Zeile, die letzte zählt. Nur Minimap-Läufe haben zusätzlich ein Journal; es bleibt auf dem Rechner und enthält den Freitext der Bestätigung nicht.
+Der Schritt „Entscheidung festhalten“ schreibt vor jeder Folge die Zeile unter `## Gates` des Plans, bei einem Ticket ohne Plan unter `## Comments`. Format: [Planvorlage](../../.claude/skills/intake-work/plan-template.md). Ein wiederholtes Gate bekommt eine neue Zeile, die letzte zählt. Nur Minimap-Läufe haben zusätzlich ein Journal; es bleibt auf dem Rechner und enthält den Freitext der Bestätigung nicht.

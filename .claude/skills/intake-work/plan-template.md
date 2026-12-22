@@ -50,4 +50,4 @@ Stand <TT.MM.JJJJ> · Idee: [<NN>](../../ideen/<NN>-<slug>.md) · Profil: <fast|
 
 - **Requirement IDs** never change and are never reused. A dropped one stays, struck through with date and reason: `- ~~**A2** …~~ · entfallen <Datum>: <Grund>`.
 - **Tickets** name their plan (`Plan:` line) and the requirements they deliver: `**Anforderungen:** A1, A3`.
-- **Verdicts** in `## Gates`: `erfüllt`, `nicht erfüllt`, `übersprungen`. A repeated gate gets a new row; the last row of a gate counts.
+- **Verdicts** in `## Gates`: `erfüllt`, `nicht erfüllt`, `übersprungen`, or `offen` for a gate a change has reopened; for G11 `erreicht`, `teilweise`, `verfehlt`, `unbekannt`. Open findings of a review go as a short list under the table. A repeated gate gets a new row; the last row of a gate counts.

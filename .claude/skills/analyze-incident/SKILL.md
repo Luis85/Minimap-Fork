@@ -20,7 +20,7 @@ Limit the harm first, then understand, then fix. The cause is a condition in pro
 | Output | Severity, effect, containment, cause with proof, recommendation beheben, zurueckziehen or normal |
 | Artifacts | The `bug` ticket; follow-up tickets with `needs-triage` |
 | Quality | The cause explains every symptom, and removing it removes the symptom |
-| Stop | A vulnerability: no public ticket or issue; report to the user and follow `SECURITY.md` if there is one |
+| Stop | An unpublished vulnerability: no ticket, commit or issue that others can read. Use a file Git ignores (`docs/research/`, check with `git check-ignore`) in place of the ticket, report to the user, who names the private channel |
 | On failure | Not reproducible: write down what was tried and what would be needed; do not guess a cause |
 | Verification | A failing test or a repeatable step list, before the fix |
 | Next | `implement-ticket` on `beheben`, withdrawal by a person, or `intake-work` |
@@ -33,7 +33,7 @@ Limit the harm first, then understand, then fix. The cause is a condition in pro
 4. **Cause:** follow it to the change that brought it in (`git log -S`, `git bisect`) and ask why no gate caught it.
 5. **Recommend:** `beheben` with the smallest safe fix, `zurueckziehen`, or `normal`, with the risk of each.
 
-Done when: the ticket holds effect, steps, cause (or "unbekannt" with what was tried) and the recommendation.
+Done when: the ticket (or the ignored file that stands in for it) holds effect, steps, cause (or "unbekannt" with what was tried) and the recommendation.
 
 ## Mode nachbereitung
 

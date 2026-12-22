@@ -1,6 +1,6 @@
 ---
 name: release-readiness
-description: Prepares and checks a release decision - scope since the last release, traces, open defects, quality and platform runs, migration and way back, support and monitoring, plus a draft of the release notes; and afterwards checks the built draft. Starts and publishes nothing. Use before a beta or release ("Release vorbereiten", "können wir veröffentlichen", "Release Notes", "Go/No-Go", "Entwurf prüfen").
+description: Prepares and checks a release decision - scope since the last release, traces, open defects, quality and platform runs, migration and way back, support and monitoring, plus a draft of the release notes; and afterwards checks the built draft. Starts and publishes nothing. Use before a beta or release ("Release vorbereiten", "können wir veröffentlichen", "Release Notes", "Go/No-Go", "Release-Entwurf prüfen").
 ---
 
 # Check release readiness
@@ -16,7 +16,7 @@ You prepare the decision; a person takes it, starts the packages and publishes (
 | Required input | Mode `bereitschaft` with the commit, or `entwurf` with the draft release |
 | Optional input | Plans in the release, last release |
 | Tools | Git, `gh` read-only, `npm run wertstrom:spur`, the release howto |
-| Allowed | Read; write the note draft and the gate row in the plans. Not: start workflows, tag, publish, edit the GitHub draft |
+| Allowed | Read; write the note draft and the gate row in the plans. Not: start workflows, tag, publish, edit the GitHub draft. The work is already on `main`: edit on a branch of its own from `origin/main` (`start-pr`) and offer the pull request |
 | Output | Recommendation freigeben, nacharbeit or verschieben, risks, note draft |
 | Artifacts | `## Gates` row G10 in each plan of the release; notes as text for the person |
 | Quality | Every point has evidence on exactly this commit; notes name benefits and known limits |

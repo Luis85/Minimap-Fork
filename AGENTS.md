@@ -8,7 +8,7 @@ After implementing a ticket (also via `/implement`), tick the met acceptance cri
 
 ### Value stream
 
-`docs/wertstrom.md` describes the way from an idea to its evaluated outcome: phases, gates G1 to G11, profiles and the skill for each step. New work starts with `intake-work`, interrupted work with `run-value-stream`; every skill also runs alone. A plan carries requirements with IDs (`A1`…) and its `## Gates`; tickets name them in `**Anforderungen:**`. `npm run wertstrom:spur -- <plan>` lists requirements, evidence and gaps.
+`docs/wertstrom.md` describes the way from an idea to its evaluated outcome: phases, gates G1 to G11, profiles and the skill for each step. `intake-work` classifies new work, `start-pr` opens its branch, `run-value-stream` goes on across phases, `continue-pr` picks up a known pull request; every skill also runs alone. A plan carries requirements with IDs (`A1`…) and its `## Gates`; tickets name them in `**Anforderungen:**`. `npm run wertstrom:spur -- <plan>` lists requirements, evidence and gaps.
 
 ### Handoff to the Autopilot
 

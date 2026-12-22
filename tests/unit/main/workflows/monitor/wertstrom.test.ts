@@ -35,6 +35,7 @@ function value(result: object) {
 const ANSWERS: Record<string, string | boolean> = {
   gegenstand: '.scratch/demo/specs/x.md',
   profil: 'fast',
+  ticket: '.scratch/demo/issues/01-x.md',
   discoveryEntscheid: 'weiter',
   loesungEntscheid: 'weiter',
   bereitEntscheid: 'bereit',
@@ -42,7 +43,6 @@ const ANSWERS: Record<string, string | boolean> = {
   releaseEntscheid: 'freigeben',
   stoerung: false,
   wirkung: 'erreicht',
-  abgeschlossen: true,
   hotfixWeg: 'beheben'
 }
 
@@ -93,7 +93,12 @@ async function setup(phases: string[], asking?: string) {
       data: jsonWorkflows(createAppData((name) => join(folder, name))),
       environment,
       library,
-      authority: () => ({ allowed: true, level: 'full', connected: true }),
+      // Wie `localAuthority` in src/main/app/workflow-actors.ts: Eine neue Session bekommt höchstens „edit“.
+      authority: ({ effect }) => ({
+        allowed: true,
+        level: effect.right === 'prompt' ? 'edit' : 'full',
+        connected: true
+      }),
       executors: [executor, calls],
       changed: vi.fn()
     })
@@ -110,7 +115,11 @@ const statusOf = (monitor: Monitor, runId: string) =>
     .items.find((i) => i.run.runId === runId)
     ?.run.checkpoints.at(-1)?.state.status
 
-const CHILD = { 'start.gegenstand': '.scratch/demo/specs/x.md', 'start.profil': 'fast' }
+const CHILD = {
+  'start.gegenstand': '.scratch/demo/specs/x.md',
+  'start.profil': 'fast',
+  'start.anlass': 'nächste offene Phase'
+}
 const IDEA = { 'start.anliegen': 'Eine neue Idee' }
 
 async function approve(monitor: Monitor, phases: string[]) {
@@ -119,6 +128,12 @@ async function approve(monitor: Monitor, phases: string[]) {
     await vi.waitFor(() => expect(statusOf(monitor, runId), phase).toBe('completed'), WAIT)
   }
 }
+
+it('bekommt für jede Phase einen Startplan mit den Rechten, die die App einer neuen Session gibt', async () => {
+  const { open } = await setup([])
+  const monitor = open()
+  for (const id of FILES) expect(await monitor.preview({ id, version: VERSION }), id).toHaveProperty('plan')
+})
 
 it('führt den Hauptworkflow über freigegebene Teilläufe und kehrt nach jeder Phase zur Wahl zurück', async () => {
   const phases = ['verfeinerung', 'wirkung']
@@ -135,11 +150,15 @@ it('führt den Hauptworkflow über freigegebene Teilläufe und kehrt nach jeder 
 }, 30_000)
 
 it('startet keinen Teillauf, dessen Rechte noch niemand freigegeben hat', async () => {
-  const { open, steps } = await setup(['discovery'])
+  const { open, steps } = await setup(['wirkung', 'wirkung'])
   const monitor = open()
   const { runId } = await start(monitor, MAIN, IDEA)
   await vi.waitFor(() => expect(statusOf(monitor, runId)).toBe('rejected'), WAIT)
   expect(steps).toEqual([`${MAIN}/aufnehmen`, `${MAIN}/wahl`])
+  // Gegenprobe: Allein die Freigabe hat gefehlt.
+  await approve(monitor, ['wirkung'])
+  const again = await start(monitor, MAIN, IDEA)
+  await vi.waitFor(() => expect(statusOf(monitor, again.runId)).toBe('completed'), WAIT)
 })
 
 it('geht nach einem Neustart der App weiter: Teillauf beantworten, Aufruf abgleichen, nächste Wahl', async () => {

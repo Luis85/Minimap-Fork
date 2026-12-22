@@ -1,6 +1,6 @@
 ---
 name: improve-value-stream
-description: Improves how work flows - reads metrics, retros, gate logs and incidents across several pieces of work, finds the one constraint that costs most, and proposes a small, checkable change to a workflow, skill, script or document; also consolidates knowledge. Use regularly (for example monthly), after several retros, or when the same friction returns ("Prozess verbessern", "Engpass finden", "Skills verbessern", "Wissen konsolidieren").
+description: Improves how work flows - reads metrics, retros, gate logs and incidents across several pieces of work, finds the one constraint that costs most, and proposes a small, checkable change to a workflow, skill, script or document; also consolidates knowledge. Use regularly (for example monthly), after several retros, or when the same friction returns ("Ablauf über mehrere PRs verbessern", "Engpass finden", "Skills verbessern", "Wissen konsolidieren").
 ---
 
 # Improve the value stream
