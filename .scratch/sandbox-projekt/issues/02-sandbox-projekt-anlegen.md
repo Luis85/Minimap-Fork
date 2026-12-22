@@ -1,3 +1,7 @@
+---
+stage: build
+---
+
 # 02: Sandbox-Projekt anlegen und öffnen
 
 **What to build:** Ein Klick auf „Sandbox-Projekt“ auf der Startseite oder im Ordnerumschalter legt im Sandbox-Ordner einen eingerichteten Projektordner mit Git an, markiert ihn als Sandbox und öffnet ihn.
@@ -28,3 +32,4 @@ Plan: [Entscheidungen](../specs/sandbox-projekt.md) 2, 4, 5, 6, 15, 22; [ADR 004
 ## Comments
 
 - 2026-12-20: Übergabe an den Autopilot.
+- 2026-12-22: Gebaut in Welle 1 (cbc1bbe5d bis 539b6f5b8), Prüfung am Ende. Die Journey ist geschrieben und läuft zuerst in der CI. Das Anlegen baut in `.anlegen-<id>`; nach einem Absturz räumt 06 diese Reste auf.
