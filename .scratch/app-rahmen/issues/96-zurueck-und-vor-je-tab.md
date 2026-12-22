@@ -1,4 +1,5 @@
 ---
+stage: build
 references:
   - .scratch/app-rahmen/specs/tabs.md
   - docs/adr/0040-tabs-im-hauptbereich.md
@@ -31,3 +32,4 @@ Plan: Entscheidung 8. Heute ein Verlauf je Fenster (`stores/view-history.ts`, `u
 
 ## Comments
 - 2026-12-20: Übergabe an den Autopilot.
+- 2026-12-22: Gebaut in Welle 3 (9b534a48d, 9f0a719be, 3fcde24be), Prüfung am Ende. Verlauf je Tab (`frame/tab-history.ts`, `ViewChange.tabs`); ein Tabwechsel ist kein Schritt, Schließen verwirft den Verlauf, `reset` entfällt. Zurück stellt im vorderen Tab wieder her, auch in einem festen Tab; ein loser Tab, der durch Teilen zum Workspace-Tab wurde, erreicht seine früheren Seiten nicht mehr. E2E `zurueck-und-vor` lokal 3/3, Gegentest mit einem Verlauf je Fenster rot.
