@@ -4,7 +4,7 @@ import { parse } from 'yaml'
 import * as v from 'valibot'
 
 const slug = v.pipe(v.string(), v.regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/), v.maxLength(70))
-export const line = v.pipe(v.string(), v.trim(), v.nonEmpty(), v.maxLength(200), v.regex(/^[^\x00-\x1f]+$/))
+export const line = v.pipe(v.string(), v.trim(), v.nonEmpty(), v.maxLength(200), v.regex(/^[^\p{Cc}\p{Zl}\p{Zp}]+$/u))
 const named = { title: line, description: v.pipe(line, v.maxLength(160)) }
 const ticket = v.strictObject({
   file: v.pipe(v.string(), v.regex(/^\d{2,}-[a-z0-9]+(?:-[a-z0-9]+)*\.md$/)),
