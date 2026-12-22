@@ -5,15 +5,15 @@
  * Ein Schutzsatz für alle Argument-Wege, gleich für alle Anbieter (`USER_TEXT`, P5): Steuerzeichen außer `\n` und `\t`
  * (mit NUL) werden entfernt, Windows-Zeilenenden werden `\n`. Hinter `--` (das der Katalog des Wegs setzt) ist auch ein
  * Text mit `-` am Anfang kein Schalter; ein einzelnes Wort bekommt ein Leerzeichen und ist so kein Unterbefehl
- * (`endOfOptions`). Ein Text nur aus Leerraum wird kein Argument. Überlänge lehnen alle ab (P6); nur die Antwort an
- * eine Hintergrund-Session kürzt an Zeichengrenzen, wie bisher auf 32 000 Bytes begrenzt.
+ * (`endOfOptions`). Ein Text nur aus Leerraum wird kein Argument. Überlänge lehnen alle mit `too-large` ab (P6), auch
+ * die Antwort an eine Hintergrund-Session über 32 000 Bytes (Q25); gekürzt wird hier nichts.
  *
  * Die PTY: `!` und `/` am Anfang sind Befehle der CLI und werden abgelehnt; davor das Präfix `Skill <name>`, dahinter
  * je Verweis eine Zeile `@pfad`; eingefügt als Bracketed Paste, damit Zeilenumbrüche Text bleiben.
  */
 import { MAX_PROMPT } from '../../contract/values'
 import type { Refused } from '../../file-problem'
-import { clip, measure } from '../clip'
+import { measure } from '../clip'
 import { endOfOptions, guardText, USER_TEXT, type GuardRules } from '../guards'
 import { isControlCharacter } from '../input'
 import type { PromptReason } from '../reasons'
@@ -23,17 +23,15 @@ export type ArgumentValue = { value: string } | Refused<PromptReason>
 /** Der Startprompt als Argument: bis `MAX_PROMPT` Zeichen, Überlänge abgelehnt. */
 export const ARGUMENT_RULES: GuardRules = { limit: MAX_PROMPT, unit: 'chars', overflow: 'refuse', ...USER_TEXT }
 
-/** Die Antwort an eine Hintergrund-Session: 32 000 Bytes, darüber gekürzt; ohne Text gibt es nichts zu antworten. */
-const REPLY_RULES: GuardRules = { limit: 32_000, unit: 'bytes', overflow: 'clip', ...USER_TEXT, allowEmpty: false }
+/** Die Antwort an eine Hintergrund-Session: bis 32 000 Bytes, darüber abgelehnt (Q25); ohne Text nichts zu antworten. */
+const REPLY_RULES: GuardRules = { limit: 32_000, unit: 'bytes', overflow: 'refuse', ...USER_TEXT, allowEmpty: false }
 
 /** Text für die PTY: Befehle der CLI am Anfang und leerer Text abgelehnt. */
 const PTY_RULES: GuardRules = { ...ARGUMENT_RULES, allowEmpty: false, pty: true }
 
-/** Der fertige Wert in der Grenze des Wegs; die Grenze gilt nach Einzelwortschutz und Leerzeichen davor. */
+/** Der fertige Wert in der Grenze des Wegs, sonst `too-large`; die Grenze gilt nach Einzelwortschutz und Leerzeichen. */
 function fit(value: string, rules: GuardRules): ArgumentValue {
-  if (measure(value, rules.unit) <= rules.limit) return { value }
-  if (rules.overflow === 'refuse') return { reason: 'too-large' }
-  return { value: clip(value, rules.limit, rules.unit) }
+  return measure(value, rules.unit) <= rules.limit ? { value } : { reason: 'too-large' }
 }
 
 /**

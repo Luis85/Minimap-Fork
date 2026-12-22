@@ -119,20 +119,17 @@ describe('Fortsetzen der Claude-Hintergrundsession mit Ersatz-CLI', () => {
     expect(result).toEqual({ value: { attachId: '9ce28bec', copy: true } })
   })
 
-  it('kürzt die Antwort über den Schutzsatz auf 32 000 Bytes, ohne ein Mehrbytezeichen an der Grenze zu teilen', async () => {
+  it('sendet die Antwort bis 32 000 Bytes ganz und lehnt darüber mit too-large ab, ohne Prozess (Q25)', async () => {
     await save()
-    // Genau 32 000 Bytes: Das Zeichen aus vier Bytes endet an der Grenze; zwei Bytes mehr verlangen das Kürzen.
+    // Genau 32 000 Bytes: Das Zeichen aus vier Bytes endet an der Grenze; ein Byte mehr ist zu lang.
     const exact = 'a '.repeat(15_998) + '🛠'
     expect(Buffer.byteLength(exact)).toBe(32_000)
-    await adapter().resume(sessionId, attachId, cwd, exact, async () => true)
+    expect(await adapter().resume(sessionId, attachId, cwd, exact, async () => true)).toHaveProperty('value')
     expect(print.mock.calls.at(-1)?.[0].at(-1)).toBe(exact)
-    await adapter().resume(sessionId, attachId, cwd, exact + 'zz', async () => true)
-    const sent = print.mock.calls.at(-1)?.[0].at(-1) ?? ''
-    expect(Buffer.byteLength(sent)).toBeLessThanOrEqual(32_000)
-    expect(sent).not.toMatch(/[\uD800-\uDFFF]/u)
-    expect(sent.startsWith('a a ')).toBe(true)
-    expect(sent.endsWith('🛠zz')).toBe(true)
-    expect(sent).toContain('\n[…]\n')
+    print.mockClear()
+    for (const long of [exact + 'z', 'a b'.repeat(10_666) + '🛠'])
+      expect(await adapter().resume(sessionId, attachId, cwd, long, async () => true)).toEqual({ reason: 'too-large' })
+    expect(print).not.toHaveBeenCalled()
   })
 
   it('entfernt Steuerzeichen und sendet ohne Text keine Antwort', async () => {

@@ -44,12 +44,11 @@ export function createBackgroundTurns(
       return 'value' in result ? { value: true } : result
     },
     async resume(sessionId, stoppedId, cwd, answer, stillStopped) {
-      // Der Schutzsatz (Kodierer `terminal`, cli-aufrufe/20): Steuerzeichen entfernt, Einzelwortschutz, über
-      // 32 000 Bytes an Zeichengrenzen gekürzt; ohne Text gibt es nichts zu antworten.
+      // Der Schutzsatz (Kodierer `terminal`, cli-aufrufe/20): Steuerzeichen entfernt, Einzelwortschutz; über
+      // 32 000 Bytes `too-large` wie der Agenten-Turn (Q25), ohne Text gibt es nichts zu antworten.
       const reply = backgroundReply(answer)
-      if (!/^[\da-f]{8}(?:-[\da-f]{4}){3}-[\da-f]{12}$/i.test(sessionId) || 'reason' in reply) {
-        return { reason: 'failed' }
-      }
+      if (!/^[\da-f]{8}(?:-[\da-f]{4}){3}-[\da-f]{12}$/i.test(sessionId)) return { reason: 'failed' }
+      if ('reason' in reply) return { reason: reply.reason === 'too-large' ? 'too-large' : 'failed' }
       if (!(await policy.available().catch(() => false))) return { reason: 'unavailable' }
       const auth = await claudePrintAuth(calls, {
         cwd,

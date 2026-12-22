@@ -1,11 +1,11 @@
 /**
  * Kodierer `terminal` (cli-aufrufe/20, ADR 0046): Startprompt als Argument hinter `--` (`claude --bg`, Codex-Terminal),
  * Antwort an Hintergrund-Sessions und Text für die PTY. Ein Schutzsatz für alle Argument-Wege (`USER_TEXT`, P5):
- * Steuerzeichen entfernt, Windows-Zeilenenden zu `\n`, Einzelwortschutz; Überlänge abgelehnt, nur die Antwort kürzt.
+ * Steuerzeichen entfernt, Windows-Zeilenenden zu `\n`, Einzelwortschutz; Überlänge abgelehnt, auch bei der Antwort (Q25).
  */
 import { describe, expect, it } from 'vitest'
 import { MAX_PROMPT } from '@src/shared/contract/values'
-import { CLIP_MARK, measure } from '@src/shared/prompts/clip'
+import { measure } from '@src/shared/prompts/clip'
 import { backgroundReply, bracketedPaste, ptyText, terminalArgument } from '@src/shared/prompts/encode/terminal'
 
 describe('terminalArgument', () => {
@@ -49,42 +49,37 @@ describe('backgroundReply', () => {
     expect(backgroundReply('\0')).toEqual({ reason: 'empty' })
   })
 
-  it('kürzt auf 32 000 Bytes, mit Kopf, Marke und Ende', () => {
-    const text = 'Anfang ' + 'x'.repeat(40_000) + ' Ende'
-    const reply = backgroundReply(text)
-    if (!('value' in reply)) throw new Error('kein Wert')
-    expect(measure(reply.value, 'bytes')).toBeLessThanOrEqual(32_000)
-    expect(reply.value.startsWith('Anfang ')).toBe(true)
-    expect(reply.value.endsWith(' Ende')).toBe(true)
-    expect(reply.value).toContain(CLIP_MARK)
-    expect(backgroundReply('ä '.repeat(10_666))).toEqual({ value: 'ä '.repeat(10_666) })
+  it('lehnt über 32 000 Bytes mit too-large ab, statt zu kürzen (Q25)', () => {
+    // Genau an der Grenze geht der Text ganz durch, ein Byte darüber wird abgelehnt.
+    const exact = 'a '.repeat(16_000)
+    expect(measure(exact, 'bytes')).toBe(32_000)
+    expect(backgroundReply(exact)).toEqual({ value: exact })
+    expect(backgroundReply(exact + 'b')).toEqual({ reason: 'too-large' })
+    expect(backgroundReply('Anfang ' + 'x'.repeat(40_000) + ' Ende')).toEqual({ reason: 'too-large' })
   })
 
-  it('schneidet kein Mehrbytezeichen an der Grenze', () => {
-    // 31 998 Bytes ASCII, dann ein Zeichen aus vier Bytes über der Grenze, dann Text.
-    const text = 'a b'.repeat(10_666) + '🛠️' + 'z'.repeat(100)
-    const reply = backgroundReply(text)
-    if (!('value' in reply)) throw new Error('kein Wert')
-    expect(measure(reply.value, 'bytes')).toBeLessThanOrEqual(32_000)
-    expect(reply.value).not.toMatch(/[\uD800-\uDFFF]/u)
-    expect(Buffer.from(reply.value, 'utf8').toString('utf8')).toBe(reply.value)
-    // Nur Zeichen aus vier Bytes: Kopf und Ende bestehen aus ganzen Zeichen.
-    const wide = backgroundReply('🛠'.repeat(9000))
-    if (!('value' in wide)) throw new Error('kein Wert')
-    expect(measure(wide.value, 'bytes')).toBeLessThanOrEqual(32_000)
-    expect(wide.value.split(CLIP_MARK).every((part) => /^(?:🛠)+ ?$/u.test(part))).toBe(true)
-    // Genau an der Grenze bleibt der Text ganz, ein Byte darüber wird gekürzt.
+  it('ein Mehrbytezeichen an der Grenze: ganz drin oder abgelehnt, nie geteilt', () => {
+    // 31 996 Bytes ASCII und ein Zeichen aus vier Bytes enden genau an der Grenze.
     const exact = 'a '.repeat(15_998) + '🛠'
     expect(measure(exact, 'bytes')).toBe(32_000)
     expect(backgroundReply(exact)).toEqual({ value: exact })
-    expect(backgroundReply(exact + 'b')).not.toEqual({ value: exact + 'b' })
+    // 31 998 Bytes ASCII, dann ein Zeichen aus vier Bytes über der Grenze.
+    expect(backgroundReply('a b'.repeat(10_666) + '🛠')).toEqual({ reason: 'too-large' })
+    // Nur Zeichen aus mehreren Bytes: 6 400 × (vier Bytes und ein Leerzeichen).
+    const wide = '🛠 '.repeat(6400)
+    expect(backgroundReply(wide)).toEqual({ value: wide })
+    expect(backgroundReply(wide + 'ä')).toEqual({ reason: 'too-large' })
   })
 
-  it('ein einzelnes Wort an der Grenze bleibt mit Leerzeichen in der Grenze', () => {
-    const reply = backgroundReply('w'.repeat(32_000))
-    if (!('value' in reply)) throw new Error('kein Wert')
-    expect(measure(reply.value, 'bytes')).toBeLessThanOrEqual(32_000)
-    expect(reply.value).toMatch(/\s/u)
+  it('misst nach dem Schutzsatz: entfernte Steuerzeichen zählen nicht', () => {
+    const exact = 'a '.repeat(16_000)
+    expect(backgroundReply('\0\u001b' + exact.slice(0, -1) + '\r\n')).toEqual({ value: exact.slice(0, -1) + '\n' })
+    expect(backgroundReply(' '.repeat(40_000))).toEqual({ reason: 'empty' })
+  })
+
+  it('ein einzelnes Wort zählt mit seinem Leerzeichen zur Grenze', () => {
+    expect(backgroundReply('w'.repeat(31_999))).toEqual({ value: 'w'.repeat(31_999) + ' ' })
+    expect(backgroundReply('w'.repeat(32_000))).toEqual({ reason: 'too-large' })
   })
 })
 
