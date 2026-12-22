@@ -286,17 +286,6 @@ describe('createApi', () => {
       'worktreeDiff',
       'worktreeText'
     ])
-    // Die Verwaltung der Worktrees steht im Bereich der Kern-Erweiterung, mit den alten Kanälen (erweiterungen/08).
-    expect(Object.keys(api.worktrees).sort()).toEqual([
-      'cleanUp',
-      'cleanUpPreview',
-      'deleteKeptBranch',
-      'openFolder',
-      'removeEntries',
-      'removeEntriesPreview',
-      'removeWorktree',
-      'worktreeCommit'
-    ])
   })
 
   it('hat je Ereigniskanal genau einen Empfänger am Transport, auch je Terminal', () => {

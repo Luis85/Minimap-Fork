@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest'
-import { workflowObjects, workflowAreas, workflowChanges } from '@src/shared/studio/ecs-workflow'
+import { workflowObjects, workflowSignals, workflowAreas, workflowChanges } from '@src/shared/studio/ecs-workflow'
 import { editWorkflow } from '@src/shared/workflows/edit'
 import type { WorkflowDefinition } from '@src/shared/workflows/model'
 import concepts from '@fixtures/studio/workflow-concepts.json'
@@ -46,4 +46,44 @@ it('deckt alle 56 Bezüge des Prototyps genau einmal mit den zehn Workflow-Berei
   expect(ids.sort((a, b) => a - b)).toEqual(
     Array.from({ length: 58 }, (_, i) => i + 1).filter((id) => id !== 27 && id !== 28)
   )
+})
+
+function signals(trigger: unknown, wait: unknown) {
+  const definition: WorkflowDefinition = {
+    ...doc,
+    nodes: [
+      ...doc.nodes,
+      { ...box, id: 's', kind: 'start', settings: { trigger } },
+      { ...box, id: 'h', parentId: 'part', kind: 'human', settings: { completion: 'result', wait } }
+    ]
+  }
+  return workflowSignals(definition, '/a')
+}
+it('verknüpft den äußeren Start und einen eingebetteten Wartepunkt ohne Pfade oder Filterwerte', () => {
+  const links = signals({ kind: 'file', path: 'docs/secret.md' }, { kind: 'git' })
+  expect(links).toEqual([
+    { id: 's', role: 'start', source: { kind: 'file', events: ['files.changed'] } },
+    { id: 'h', role: 'wait', source: { kind: 'git', events: ['git.head-moved', 'git.branch-changed'] } }
+  ])
+  expect(workflowSignals(doc, '/a')).toEqual([])
+})
+it('nutzt die Projektgrenze des Ereigniskatalogs und meldet unsichtbare Pfade', () => {
+  const event = { kind: 'event', event: 'files.changed', where: { environment: '/a' } }
+  const links = signals(event, { ...event, where: { environment: '/b' } })
+  expect(links[0]?.source).toEqual({ kind: 'event', events: ['files.changed'] })
+  expect(links[1]?.source).toEqual({ kind: 'invalid' })
+  expect(signals({ kind: 'file', path: '.git/HEAD' }, {}).map((l) => l.source.kind)).toEqual([
+    'unwatchedPath',
+    'invalid'
+  ])
+})
+it('zeigt Zeitplan und Wartezeit ohne Uhr oder Aktivierung', () => {
+  expect(
+    signals({ kind: 'schedule', minutes: 30, limit: 2, missed: 'latest' }, { kind: 'timer', minutes: 15 }).map(
+      (l) => l.source
+    )
+  ).toEqual([
+    { kind: 'schedule', minutes: 30, missed: 'latest' },
+    { kind: 'timer', minutes: 15 }
+  ])
 })

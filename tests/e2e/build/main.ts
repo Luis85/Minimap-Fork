@@ -15,6 +15,7 @@ import { compose } from '../../../src/main/app/compose'
 import { hostParts, hostShell } from '../../../src/main/app/host-parts'
 import { exposedAppTray } from '../../fakes/app-tray'
 import { fakeAutopilotQuestionRuns } from '../../fakes/autopilot-questions'
+import type { PersonalGit } from '../../../src/main/ports/personal-git'
 import { fixtureRoot, platform, terminalFixture } from '../../fakes/platform'
 import { withEarlyAttachFailures } from '../../fakes/pty'
 import { replaceableSystemHost } from '../../fakes/system-host'
@@ -31,6 +32,16 @@ const turns = claudeTurns(platform.printClaude.bind(platform), {
   ...claudeTurnSettings(platform),
   managedMcpCommand: async () => resolve(import.meta.dirname, '../../tests/e2e/fixtures/fake-minimap-inbox.cjs')
 })
+// Die Ports der Kern-Erweiterungen als eigenes Objekt, nicht als Literal in `compose`: Ohne die Inbox (Probe
+// „Entfernen“, erweiterungen/22) bleibt ihr Ersatz übrig, statt dass der Testbuild nicht übersetzt.
+const prPersonalGit: PersonalGit = {
+  once: (_project, operation) => operation(),
+  username: async () => 'fixture',
+  checkout: async () => ({ reason: 'unsupported' }),
+  advance: async () => ({ reason: 'unavailable' })
+}
+// Die normalen Journeys simulieren ein Projekt ohne persönliches Git-Ziel (`prPersonalGit`).
+const pluginPorts = { ...parts.pluginPorts, prPersonalGit, autopilotQuestions: fakeAutopilotQuestionRuns(fixtureRoot) }
 compose(
   {
     ...parts,
@@ -65,17 +76,7 @@ compose(
       }
     },
     pty: (log, appFiles) => withEarlyAttachFailures(parts.pty(log, appFiles), terminalFixture),
-    pluginPorts: {
-      ...parts.pluginPorts,
-      // Die normalen Journeys simulieren ein Projekt ohne persönliches Git-Ziel.
-      prPersonalGit: {
-        once: (_project, operation) => operation(),
-        username: async () => 'fixture',
-        checkout: async () => ({ reason: 'unsupported' }),
-        advance: async () => ({ reason: 'unavailable' })
-      },
-      autopilotQuestions: fakeAutopilotQuestionRuns(fixtureRoot)
-    },
+    pluginPorts,
     // Ohne Tray schließt Schließen wie bisher (Ticket 81); darauf bauen die übrigen Fälle. Mit
     // `MINIMAP_E2E_TRAY=1` ein Tray, den der Treiber bedient (`host.tray`, app-rahmen/79).
     appTray: process.env['MINIMAP_E2E_TRAY'] === '1' ? exposedAppTray() : () => undefined,

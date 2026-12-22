@@ -3,27 +3,18 @@
  * Sessions, offene Ordner und Tray. Der Zusammenbau legt den Behälter einmal an und fragt nur ihn; welche
  * Erweiterung beiträgt, weiß er nicht. Gelesen wird bei jeder Frage neu, darum darf ein Beitrag nach Sessions,
  * Fenstern und Tray kommen (die Haupt-Teile starten mit den Routen). Ein Beitrag endet mit dem Bereich seiner
- * Erweiterung (`startMainPlugins`): Abschalten nimmt ihn heraus (Q11).
+ * Erweiterung (`switchMainPlugins`): Abschalten nimmt ihn heraus (Q11).
  *
- * Genau die Stellen, an denen heute die Inbox hängt (Spike 02, Abweichung 8); mehr nicht. Dazu Dienste, die der
- * Kern nutzt, ohne die Erweiterung zu importieren: die Zustellung einer Nachricht des Workflows (erweiterungen/18)
- * und die Gespräche der Prüfung, die Rückgabe, Abnahme und Notizen eines Tickets lesen (`reviewInbox`).
+ * Genau die Stellen, an denen heute die Inbox hängt (Spike 02, Abweichung 8); mehr nicht. Dienste mit einer Regel
+ * statt einer Summe (ein Anbieter oder viele) sind Fähigkeiten des Kerns (`src/shared/capabilities/`,
+ * `./capabilities.ts`, erweiterungen/26), etwa die Zustellung einer Nachricht des Workflows (`message-delivery`) und
+ * die Gespräche der Prüfung (`review-threads`, erweiterungen/27).
  */
 import type { AbsolutePath, SessionId } from '../../../shared/brands'
 import { disposeAll } from '../../lifecycle'
 import type { AppTraySection } from '../../ports/app-tray'
 import type { Disposable } from '../../ports/disposable'
 import type { Logger } from '../../ports/logger'
-import type { ReviewParts, ReturnSources } from '../../workflow'
-
-/** Eine Nachricht des Workflows an einen Menschen (Dienst `message`, etwa an `human:local`). */
-interface AgentMessage {
-  text: string
-  target: string
-}
-
-/** Zugestellt mit der ID des Gesprächs, oder ungewiss: Vielleicht ist sie geschrieben, vielleicht nicht. */
-type AgentDelivery = { ok: true; threadId: string } | { ok: false; failure: 'uncertain' }
 
 /** Was eine Erweiterung zu Diensten des Kerns beiträgt; jedes Feld ist frei. */
 export interface MainContributions {
@@ -44,17 +35,7 @@ export interface MainContributions {
   tray?(): AppTraySection | undefined
   /** Das Symbol des Trays kam nach dem Start (Linux, app-rahmen/81). */
   trayArrived?(): void
-  /** Stellt eine Nachricht des Workflows zu (Inbox: ein neues Gespräch, erweiterungen/18). */
-  agentDelivery?(environment: AbsolutePath, message: AgentMessage): Promise<AgentDelivery>
-  /** Die Gespräche der Prüfung für den Workflow (Inbox: Lesemodell und Wurzel des Ordners). */
-  reviewInbox?: ReviewInbox
 }
-
-/**
- * Die Gespräche der Prüfung (Inbox): ihr Stand je Ordner und die Wurzel, unter der Rückgabe, Abnahme und Notizen eines
- * Tickets stehen. Der Workflow fragt sie über den Behälter, ohne die Erweiterung zu kennen.
- */
-type ReviewInbox = ReturnSources['inbox'] & NonNullable<ReviewParts['inboxCoordinator']>
 
 /** Was eine Erweiterung im Behälter angemeldet hat, und je offenem Ordner, was ihr `environmentOpened` hält. */
 interface Entry {
@@ -94,7 +75,8 @@ export function createPluginContributions(log: Pick<Logger, 'error'>) {
      * `Disposable` nimmt sie heraus und gibt frei, was sie je offenem Ordner hielt; die Ordner bleiben offen.
      */
     add(id: string, contributions: MainContributions): Disposable {
-      const entry: Entry = { id, contributions: { ...contributions }, opened: new Map() }
+      // Nicht kopiert: Die Beiträge einer Erweiterung vor ihrem Start lesen erst beim Fragen (erweiterungen/19).
+      const entry: Entry = { id, contributions, opened: new Map() }
       all.add(entry)
       for (const root of roots) open(entry, root)
       return {
@@ -131,18 +113,7 @@ export function createPluginContributions(log: Pick<Logger, 'error'>) {
       }
     },
     tray: (): readonly AppTraySection[] => each().flatMap((one) => one.tray?.() ?? []),
-    trayArrived: (): void => each().forEach((one) => one.trayArrived?.()),
-    /**
-     * Die Zustellung der ersten Erweiterung, die eine bietet; ohne eine `undefined`: Der Workflow lehnt die
-     * Nachricht dann ab, wie ohne Inbox.
-     */
-    agentDelivery(environment: AbsolutePath, message: AgentMessage): Promise<AgentDelivery> | undefined {
-      return each()
-        .find((one) => one.agentDelivery)
-        ?.agentDelivery?.(environment, message)
-    },
-    /** Die Gespräche der Prüfung der ersten Erweiterung, die sie bietet; ohne eine `undefined`, wie ohne Inbox. */
-    reviewInbox: (): ReviewInbox | undefined => each().find((one) => one.reviewInbox)?.reviewInbox
+    trayArrived: (): void => each().forEach((one) => one.trayArrived?.())
   }
 }
 

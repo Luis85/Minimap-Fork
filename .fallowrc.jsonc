@@ -517,6 +517,9 @@
     "fixtures/**/*.css",
     // Proben der typbasierten Regeln (tests/lint/typbasiert.test.ts): oxlint liest sie als Dateien, kein Import.
     "tests/lint/typbasiert-proben/**",
+    // Mini-Projekt der Probe „Entfernen“ (tests/unit/scripts/plugin-removal.test.ts): die Probe liest es als
+    // Dateien in einer Kopie, kein Import.
+    "fixtures/erweiterungen/entfernen-probe/**",
     // Deklarationen des Typenpakets, erzeugt aus src/shared/ (erweiterungen/13, tests/lint/typenpaket.test.ts):
     // eine Kopie für das Gerüst einer Erweiterung, kein App-Code; Duplikate von src/shared/ mit Absicht.
     "packages/extension-api/types/**"

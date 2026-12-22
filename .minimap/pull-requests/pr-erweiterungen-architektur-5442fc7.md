@@ -3,18 +3,18 @@ schema_version: 2
 id: "pr-erweiterungen-architektur-5442fc7"
 title: "Erweiterungs-Architektur nachschärfen (Zwischenstand)"
 stage: "in-development"
-owner: null
+owner: "Luis85"
 claim:
-  status: "open"
-  since: null
+  status: "claimed"
+  since: "2026-12-21T16:57:48.334Z"
 collaborators: []
 blocked_by: []
 arbeitsstand: null
 branch: "erweiterungen/architektur-nachschaerfen"
 base: "main"
-worktree: null
+worktree: ".claude/worktrees/pr289"
 created_at: "2026-12-20T15:53:36Z"
-updated_at: "2026-12-21T08:03:48.059Z"
+updated_at: "2026-12-21T16:57:48.334Z"
 github:
   number: 289
   url: "https://github.com/MichaelKayos/Minimap/pull/289"
@@ -22,16 +22,19 @@ github:
   state: "open"
   draft: true
   author: "Luis85"
-  assignees: []
+  assignees:
+    - "Luis85"
   labels:
+    - "claimed"
+    - "owner:Luis85"
     - "stage:in-development"
   milestone: null
-  head_sha: "c7474ec88823467d11b70cda32883de41a8f67bf"
+  head_sha: "47e54ee8287e53b375a7f649a1a8aeb60d6f5a2c"
   head_repository: "MichaelKayos/Minimap"
   cross_repository: false
   maintainer_can_modify: false
-  mergeable: "conflicting"
-  merge_state: "dirty"
+  mergeable: "mergeable"
+  merge_state: "unstable"
   auto_merge: false
   review_decision: null
   review_requests: []
@@ -39,21 +42,21 @@ github:
   checks:
     passing: 0
     failing: 0
-    pending: 0
-    skipped: 0
+    pending: 2
+    skipped: 4
     failing_names: []
-  additions: 17415
-  deletions: 3256
-  changed_files: 407
+  additions: 27872
+  deletions: 6500
+  changed_files: 802
   commits: 100
   comments: 0
   closing_issues: []
   created_at: "2026-12-20T15:53:36Z"
-  updated_at: "2026-12-21T08:03:46Z"
+  updated_at: "2026-12-21T16:57:44Z"
   closed_at: null
   merged_at: null
   merged_by: null
-  synced_at: "2026-12-21T08:03:48.059Z"
+  synced_at: "2026-12-21T16:57:48.334Z"
 ---
 
 # Erweiterungs-Architektur nachschärfen (Zwischenstand)

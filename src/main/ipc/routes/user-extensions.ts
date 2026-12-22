@@ -24,6 +24,10 @@ export type HostRoutes = Pick<ExtensionHost, 'call' | 'failures' | 'refresh' | '
   restart(safeMode: boolean): void
   /** Die Eingreifer der Nutzer-Erweiterungen (architecture/136); ohne sie fragt die Kette nur Kern-Erweiterungen. */
   interceptors?: ExtensionHost['interceptors']
+  /** Setzt das Statuswort des Haupt-Teils einer Instanz (erweiterungen/28); ohne bleibt keins. */
+  status?(key: string, word: string | null): void
+  /** Das gesetzte Statuswort des Haupt-Teils einer Instanz (erweiterungen/28). */
+  statusOf?(key: string): string | undefined
 }
 
 export function routeUserExtensions(
@@ -36,11 +40,14 @@ export function routeUserExtensions(
   /** Den abgesicherten Start sagt nur das erste Fenster, das fragt, einmal je Lauf (Abnahme 06). */
   let announced = false
   /** Was die Aufsicht abschaltete, steht als fehlgeschlagen mit ihrem Grund: je Instanz, aus diesem Ordner. */
-  const withFailures = (listed: UserExtension[]): UserExtension[] => {
+  const withFailures = (listed: UserExtension[]): (UserExtension & { status?: string })[] => {
     const failures = host.failures()
     return listed.map((one) => {
       const reason = one.state.kind === 'ready' ? failures.get(instanceKeyOf(one)) : undefined
-      return reason ? { ...one, state: { kind: 'failed', reason } } : one
+      if (reason) return { ...one, state: { kind: 'failed', reason } }
+      // Das Wort des Haupt-Teils, für ein Fenster, das nach dem Setzen öffnet (erweiterungen/28).
+      const status = one.state.kind === 'ready' ? host.statusOf?.(instanceKeyOf(one)) : undefined
+      return status === undefined ? one : { ...one, status }
     })
   }
   /** Nach dem Lesen und Vertrauen: Welche Haupt-Teile laufen, gleicht die Aufsicht im Hintergrund ab. */

@@ -13,6 +13,7 @@ export const modelWorkflow = {
   assistant: 'Entwurf mit Agenten',
   publication: 'Veröffentlichung',
   skills: 'Skills',
+  eventPreview: 'Vorschau der Definition. Öffnen startet und aktiviert keinen Ablauf.',
   events: 'Start und Ereignisse',
   actors: 'Aufgaben und Rechte',
   routing: 'Ablaufsteuerung',

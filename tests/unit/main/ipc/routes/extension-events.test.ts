@@ -1,6 +1,6 @@
 import { jsonSettings } from '@src/main/adapters/app-data/settings'
 /**
- * Der Katalog eigener Ereignisse aus Lader, Aufsicht über den Host und dem Schalter `disabledPlugins`
+ * Der Katalog eigener Ereignisse aus Lader, Aufsicht über den Host und dem Schalter `pluginSwitches`
  * (erweiterungen/16): Ob eine Erweiterung für einen Absender läuft, entscheidet beim Host die Menge seiner Haupt-Teile,
  * beim Fenster die Instanz seines Ordners. Abgeschaltet, von der Aufsicht abgeschaltet oder im abgesicherten Start läuft
  * sie für niemanden; eine Verbindung ohne Fenster und ohne Host bekommt nie eins.
@@ -13,6 +13,7 @@ import { extensionEventsOf } from '@src/main/ipc/routes/extension-events'
 import type { OpenEnvironment } from '@src/main/ports/window-registry'
 import { createSettings } from '@src/main/settings'
 import { fakeAppData } from '@tests/fakes/app-data'
+import { switchesOff } from '@tests/support/switched-plugins'
 import { fakeConnection, fakePage } from '@tests/fakes/connection'
 
 function manifest(id: string): ExtensionManifest {
@@ -47,7 +48,7 @@ function setup({ disabled = [], failed = [], safeMode = false }: Setup = {}) {
     broadcast: vi.fn(),
     log: { error: vi.fn(), info: vi.fn() }
   })
-  settings.set('disabledPlugins', disabled)
+  settings.set('pluginSwitches', switchesOff(disabled))
   const part: MainPart = { key: 'zaehler', id: 'zaehler', manifest: zaehler, code: '' }
   const publishOwn = vi.fn(() => ({ id: eventIdOf('b', 1) }))
   const catalog = extensionEventsOf(
@@ -95,7 +96,7 @@ describe('Für wen eine Erweiterung läuft (erweiterungen/16)', () => {
     expect(catalog.accepts(event)).toBe(false)
     const scoped = { ...event, origin: { version: 1 as const, environment: folder } }
     expect(catalog.accepts(scoped)).toBe(true)
-    settings.set('disabledPlugins', ['team'])
+    settings.set('pluginSwitches', switchesOff(['team']))
     expect(catalog.accepts(scoped)).toBe(false)
     expect(await setup({ failed: ['team.1'] }).catalog.publish(window, send('team'))).toEqual({ reason: 'not-running' })
     await catalog.publish(host, send('zaehler'))

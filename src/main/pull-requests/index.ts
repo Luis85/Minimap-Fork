@@ -46,7 +46,7 @@ export interface PrParts {
   prProfile: PullRequestProfile
   workflows: WorkflowProfile
   workContexts: Pick<WorkContexts, 'projectId' | 'as' | 'assign' | 'assignments'>
-  ports: { pullRequestGit: PullRequestGit; prPersonalGit?: PersonalGit }
+  ports: { pullRequestGit: PullRequestGit; prPersonalGit?: PersonalGit | undefined }
 }
 interface Workspace {
   root: AbsolutePath

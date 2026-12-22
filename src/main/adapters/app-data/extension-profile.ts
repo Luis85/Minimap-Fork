@@ -22,7 +22,8 @@ function ownPart(stored: unknown, key: 'settings' | 'data'): Record<string, unkn
   return isRecord(own) ? own : file
 }
 
-const stored = v.object({ on: v.optional(v.boolean(), false), folder: v.optional(environment) })
+/** Ein `on` von vor erweiterungen/32 bleibt in der Datei, gilt aber nicht mehr. */
+const stored = v.object({ folder: v.optional(environment) })
 const grantSchema = v.object({ environment, target: extensionTarget })
 const failed = { reason: 'failed' } as const
 function grants(value: unknown) {
@@ -82,14 +83,14 @@ export function jsonExtensions(data: Pick<AppData, 'read' | 'update'>, log: Pick
     development() {
       const row = lookup(APP_FILES.extensionDevelopment, 'extension-development.read')
       const parsed = v.safeParse(stored, row.value)
-      if (!parsed.success) return { on: false }
-      const { on, folder } = parsed.output
-      return folder === undefined ? { on } : { on, folder }
+      if (!parsed.success) return {}
+      const { folder } = parsed.output
+      return folder === undefined ? {} : { folder }
     },
     saveDevelopment: (value) =>
       change(
         APP_FILES.extensionDevelopment,
-        (row) => ({ ...row, on: value.on, folder: value.folder }),
+        (row) => ({ ...row, folder: value.folder }),
         'extension-development.write'
       ),
     grants: () => grants(lookup(APP_FILES.extensionTools, 'extension-tools.read').value),

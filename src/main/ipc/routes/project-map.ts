@@ -1,3 +1,5 @@
+import { observeTicketFacts } from '../../studio'
+import type { EventsApi } from '../../../shared/contract/events/subscribe'
 import type { AbsolutePath } from '../../../shared/brands'
 import { projectMap } from '../../../shared/contract/project-map'
 import { projectGraph } from '../../../shared/project-graph'
@@ -25,7 +27,8 @@ type Parts = Pick<PrParts, 'files' | 'git'> & {
   nativeSessions: Pick<NativeSessions, 'overview'>
   worktrees: Pick<Git['worktrees'], 'viewsOf' | 'onViewsChanged'>
   autopilot: Pick<Autopilot, 'stateOf'>
-  localEvents?: Pick<LocalEvents, 'every'>
+  localEvents?: Pick<LocalEvents, 'every' | 'on'>
+  since: EventsApi['since']
   registry: Pick<WindowRegistry, 'environmentOf'>
   scopes: { scopeOf: ScopeOf }
 }
@@ -109,7 +112,12 @@ function view(parts: Parts, page: Connection, plugins: Running) {
       parts.board.watch.onSnapshot(refresh),
       parts.worktrees.onViewsChanged(refresh)
     )
+    if (parts.localEvents)
+      listeners.push(
+        observeTicketFacts({ on: parts.localEvents.on, since: parts.since }, root, live, () => refresh(root))
+      )
     const stop = parts.localEvents?.every(({ name, payload }) => {
+      if (name === 'ticket.created') return
       if (!/^(ticket|files|worktree|session|autopilot|pull-request|extension)\./.test(name)) return
       if (
         payload &&

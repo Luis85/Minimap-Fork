@@ -2,14 +2,34 @@
  * Woher jedes Ereignis des Katalogs kommt (architecture/126): `tests/lint/ereignisse-des-kerns.test.ts` prüft damit
  * Besitzer und die eine Stelle, an der es entsteht; `./event-catalog.ts` schreibt daraus die Herkunft in den Katalog
  * von `docs/ereignisse.md`. Ein neues Ereignis bekommt hier seine Zeile, sonst scheitert der Typ.
+ *
+ * Die Zeilen der Kern-Erweiterungen stehen in einer eigenen Tabelle und kommen per Spread dazu: Fehlt eine
+ * Erweiterung (Probe „Entfernen“, erweiterungen/22), ist ihre Zeile übrig, aber kein Fehler des Typs. Eine überholte
+ * Zeile fängt `tests/lint/ereignisse-des-kerns.test.ts` (kein Besitzer, keine Stelle).
  */
 import type { CoreEventName } from '@src/shared/contract/events'
+
+type Origin = readonly [extension: string, origin: string]
+
+/** Die Ereignisse der Kern-Erweiterungen; ohne Typ der Namen, damit eine entfernte Erweiterung nichts bricht. */
+const PLUGIN_ORIGINS = {
+  'git.branch-changed': ['git', 'src/main/ipc/plugins/git/events.ts'],
+  'git.head-moved': ['git', 'src/main/ipc/plugins/git/events.ts'],
+  'git.status-changed': ['git', 'src/main/ipc/plugins/git/events.ts'],
+  'git.upstream-changed': ['git', 'src/main/ipc/plugins/git/events.ts'],
+  'system-monitor.pressure-changed': ['system-monitor', 'src/main/ipc/plugins/system-monitor/index.ts'],
+  'inbox.message-received': ['inbox', 'src/main/ipc/plugins/inbox/events.ts'],
+  'inbox.message-answered': ['inbox', 'src/main/ipc/plugins/inbox/events.ts'],
+  'canvas.saved': ['canvas', 'src/main/ipc/plugins/canvas/index.ts'],
+  'worktrees.added': ['worktrees', 'src/main/ipc/plugins/worktrees/events.ts'],
+  'worktrees.removed': ['worktrees', 'src/main/ipc/plugins/worktrees/events.ts']
+} satisfies Record<string, Origin>
 
 /**
  * Ereignis → Erweiterung, der es gehört (`core` für den Kern), und Stelle, an der es entsteht; dieselbe Tabelle
  * steht in docs/ereignisse.md.
  */
-export const ORIGINS: Record<CoreEventName, readonly [extension: string, origin: string]> = {
+export const ORIGINS: Record<CoreEventName, Origin> = {
   'session.status-changed': ['core', 'src/main/sessions/session-events.ts'],
   'session.ended': ['core', 'src/main/sessions/session-events.ts'],
   'session.run-finished': ['core', 'src/main/sessions/session-events.ts'],
@@ -32,14 +52,5 @@ export const ORIGINS: Record<CoreEventName, readonly [extension: string, origin:
   'workflow.task-ended': ['core', 'src/main/workflows/runs/events.ts'],
   'workflow.activation-changed': ['core', 'src/main/workflows/triggers/storage.ts'],
   'mcp-endpoint.token-renewed': ['core', 'src/main/app/mcp-endpoint-parts.ts'],
-  'git.branch-changed': ['git', 'src/main/ipc/plugins/git/events.ts'],
-  'git.head-moved': ['git', 'src/main/ipc/plugins/git/events.ts'],
-  'git.status-changed': ['git', 'src/main/ipc/plugins/git/events.ts'],
-  'git.upstream-changed': ['git', 'src/main/ipc/plugins/git/events.ts'],
-  'system-monitor.pressure-changed': ['system-monitor', 'src/main/ipc/plugins/system-monitor/index.ts'],
-  'inbox.message-received': ['inbox', 'src/main/ipc/plugins/inbox/events.ts'],
-  'inbox.message-answered': ['inbox', 'src/main/ipc/plugins/inbox/events.ts'],
-  'canvas.saved': ['canvas', 'src/main/ipc/plugins/canvas/index.ts'],
-  'worktrees.added': ['worktrees', 'src/main/ipc/plugins/worktrees/events.ts'],
-  'worktrees.removed': ['worktrees', 'src/main/ipc/plugins/worktrees/events.ts']
+  ...PLUGIN_ORIGINS
 }

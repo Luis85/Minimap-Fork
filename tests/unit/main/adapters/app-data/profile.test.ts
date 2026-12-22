@@ -50,7 +50,7 @@ it('bestätigt bei neuerem Format weder Freigaben noch das Speichern von Kosten'
     log,
     'posix'
   )
-  expect(profile.extensions.saveDevelopment({ on: true })).toEqual({ reason: 'failed' })
+  expect(profile.extensions.saveDevelopment({})).toEqual({ reason: 'failed' })
   expect(profile.costs.saveMachine({ label: 'Neu', machineId: 'test' })).toBe(false)
   expect(profile.reviews.saveTimes(root, '.scratch', {})).toBe(false)
   for (const name of names) expect(readFileSync(join(folder, name), 'utf8')).toBe(text)

@@ -1,3 +1,6 @@
+import * as v from 'valibot'
+import { triggerOf, waitSchema, type Trigger, type WaitFor } from '../workflows/triggers'
+import { unwatchedPath, wakesOf } from '../workflows/trigger-events'
 import type { WorkflowDefinition } from '../workflows/model'
 import { isRecord } from '../util/as-object'
 
@@ -70,3 +73,35 @@ export const workflowAreas = [
   { id: 'journal', source: 'shared/workflows/journal.ts' },
   { id: 'exchange', source: 'shared/workflows/portable.ts' }
 ] as const
+
+/** Nur die Namen der Weckereignisse. Pfade, Filterwerte und Beteiligte bleiben im Workflow. */
+function preview(source: Trigger | WaitFor | undefined, environment: string) {
+  if (!source) return { kind: 'invalid' as const }
+  if (unwatchedPath(source)) return { kind: 'unwatchedPath' as const }
+  if (source.kind === 'schedule' || source.kind === 'timer')
+    return {
+      kind: source.kind,
+      minutes: source.minutes,
+      missed: source.kind === 'schedule' ? source.missed : undefined
+    }
+  const names = new Set(wakesOf(source, environment).map((wake) => wake.name))
+  if (source.kind === 'event' && !names.size) return { kind: 'invalid' as const }
+  return { kind: source.kind, events: [...names] }
+}
+
+/** Rein lesender Bezug zum selben Knoten wie im Diagramm. Die Aktivierung besitzt allein der Laufmonitor. */
+export function workflowSignals(doc: WorkflowDefinition, environment: string) {
+  const start = doc.nodes.find((node) => node.kind === 'start' && !node.parentId)
+  const links = []
+  if (start) links.push({ id: start.id, role: 'start' as const, source: preview(triggerOf(doc), environment) })
+  for (const node of doc.nodes) {
+    if (node.kind !== 'human' || node.settings?.['wait'] === undefined) continue
+    const wait = v.safeParse(waitSchema, node.settings['wait'])
+    links.push({
+      id: node.id,
+      role: 'wait' as const,
+      source: preview(wait.success ? wait.output : undefined, environment)
+    })
+  }
+  return links
+}

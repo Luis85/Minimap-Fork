@@ -5,10 +5,13 @@ import { jsonProfile } from '../adapters/app-data/profile'
  * Aufzeichnung, Dialoge, Shell und Zwischenablage von Electron, dazu die Hülle der App (`hostShell`).
  * Nur hier werden Adapter für den Zusammenbau gewählt (architecture/92).
  */
+import { outsideFiles } from '../adapters/node-files/outside-files'
+import { createImportStore } from '../adapters/sqlite/import-store'
+import { importGit } from '../adapters/git-cli/import-git'
 import { autopilotLocks } from '../adapters/app-data/autopilot-locks'
 import { join } from 'node:path'
 import { mkdirSync, readdirSync } from 'node:fs'
-import { app, safeStorage } from 'electron'
+import { app, MessageChannelMain, safeStorage } from 'electron'
 import { workflowHttp } from '../adapters/node-https/workflow-http'
 import { electronWorkflowCipher } from '../adapters/electron/workflow-cipher'
 import { appTray } from '../adapters/electron/app-tray'
@@ -30,6 +33,7 @@ import { ollamaOn } from '../adapters/ollama'
 import { mcpClients } from '../adapters/mcp-client'
 import { createToolRegistry, foreignServers, minimapTools, ownTools, type ForeignServers } from '../local-agent'
 import type { Disposable } from '../ports/disposable'
+import type { AppFiles } from '../host'
 import type { SessionId } from '../../shared/brands'
 import type { LocalToolSources, ToolRun } from '../ports/local-tools'
 import { nativeClaudeProvider } from '../adapters/claude-native'
@@ -40,6 +44,7 @@ import { codexProvider } from '../adapters/electron/codex-provider'
 import { checkoutOwners } from '../adapters/checkout-owners'
 import { codexTerminal, resolveCodex } from '../adapters/codex/terminal'
 import { electronAppShell } from '../adapters/electron/app-shell'
+import { coreConnectionIpc } from '../adapters/electron/core-connection'
 import { electronHostSpawn, extensionHostIpc } from '../adapters/electron/extension-host-port'
 import { relaunchApp } from '../adapters/electron/relaunch'
 import { electronBrowserHost } from '../adapters/electron/browser-host'
@@ -124,6 +129,7 @@ export function hostParts(host: HostPlatform = systemPlatform): AppParts {
     ...(host === systemPlatform && {
       accountQuotas: (configured: () => string | undefined) => accountQuotas(platform, configured)
     }),
+    imports: (root) => ({ store: createImportStore(root), files: outsideFiles(), git: importGit(platform) }),
     imageNetwork,
     costs: (needs) => costParts({ usageTranscripts: usageTranscripts(() => platform.claudeDir()), platform }, needs),
     files: environmentFiles,
@@ -134,6 +140,7 @@ export function hostParts(host: HostPlatform = systemPlatform): AppParts {
         policy: createSourcePolicy({ files: environmentFiles, proxy: createDenyProxy() })
       }),
     watcher,
+    watchInventory: watcher.inventory,
     textSearch: ripgrepTextSearch,
     appTray: trayOn(platform.id),
     gitFiles: nodeGitFiles,
@@ -179,19 +186,10 @@ export function hostParts(host: HostPlatform = systemPlatform): AppParts {
       // Dieselben Werkzeuge am MCP-Endpunkt unter `/mcp/extensions` (mcp-server/04) und im Prozess für die Schleife
       // von Ollama (ollama-integration/10).
       httpServer: extensionToolsHttpServer,
-      inProcess: extensionToolsInProcess,
-      // Die Werkzeuge „extensions“ für Agenten (erweiterungen/17): Pipe, Dateien für `--mcp-config` unter den
-      // Nutzerdaten und die Vorlage aus dem Typenpaket (erweiterungen/09).
-      tools: (appFiles) =>
-        extensionToolsHost({
-          folder: appFiles.file('extension-tools'),
-          packaged: appFiles.info().packaged,
-          system: platform.id,
-          execPath: process.execPath,
-          entry: mainEntry,
-          template: appFiles.bundled('packages', 'extension-api', 'template')
-        })
+      inProcess: extensionToolsInProcess
     },
+    // Die Kern-Erweiterungen sprechen ihre API v1 über ein Kanalpaar im Prozess (erweiterungen/19).
+    coreConnection: coreConnectionIpc(() => new MessageChannelMain()),
     windows: (parts, headless = false) =>
       createWindows(
         electronWindowHost({ headless, host: parts.host, packaged: parts.appFiles.info().packaged, log: parts.log }),
@@ -200,18 +198,7 @@ export function hostParts(host: HostPlatform = systemPlatform): AppParts {
     menus: electronMenuHost(platform.id),
     menu: installMenu,
     diagnostics: electronDiagnostics,
-    pluginPorts: pluginPortsOn(platform.id, processList, platform, github, host === systemPlatform),
-    // Die Quellpolicy der Gäste (S9): eigenes Schema für Projekt-HTML, abweisender Proxy (design-studio/11).
-    captureStore: studioCaptures,
-    // Das Studio-Werkzeug `report_result` (design-studio/24): Pipe und Dateien für `--mcp-config`.
-    studioTool: (appFiles) =>
-      studioToolHost({
-        folder: appFiles.file('studio-tool'),
-        packaged: appFiles.info().packaged,
-        system: platform.id,
-        execPath: process.execPath,
-        entry: mainEntry
-      }),
+    pluginPorts: pluginPortsOn(platform.id, processList, mainEntry, platform, github, host === systemPlatform),
     logged: (log, environment = noEndpointVariables, appFiles, settings, localTools) => {
       const data = claudeData(platform, log, watcher)
       // Turns und Hintergrund-Sessions ohne Terminal bekommen die Variablen des MCP-Endpunkts (mcp-server/03, Q9).
@@ -320,11 +307,34 @@ export function ptyOn(system: PlatformId, processList: SharedProcessList): AppPa
 function pluginPortsOn(
   system: PlatformId,
   processList: SharedProcessList,
+  mainEntry: string,
   platform: HostPlatform,
   github: GitHubClient,
   personal: boolean
 ) {
   return {
+    // Die Werkzeuge „extensions“ der Erweiterungs-Entwicklung (erweiterungen/17, 32): Pipe, Dateien für `--mcp-config`
+    // unter den Nutzerdaten und die Vorlage aus dem Typenpaket (erweiterungen/09).
+    extensionTools: (appFiles: Pick<AppFiles, 'file' | 'info' | 'bundled'>) =>
+      extensionToolsHost({
+        folder: appFiles.file('extension-tools'),
+        packaged: appFiles.info().packaged,
+        system,
+        execPath: process.execPath,
+        entry: mainEntry,
+        template: appFiles.bundled('packages', 'extension-api', 'template')
+      }),
+    // Die Aufnahmen des Design-Studios (design-studio/14, erweiterungen/36).
+    captureStore: studioCaptures,
+    // Das Studio-Werkzeug `report_result` (design-studio/24): Pipe und Dateien für `--mcp-config`.
+    studioTool: (appFiles: AppFiles) =>
+      studioToolHost({
+        folder: appFiles.file('studio-tool'),
+        packaged: appFiles.info().packaged,
+        system,
+        execPath: process.execPath,
+        entry: mainEntry
+      }),
     pullRequestGit: createPullRequestGit(platform, github),
     ...(personal && { prPersonalGit: createPersonalGit(platform, () => github.login()) }),
     processMetrics: electronProcessMetrics(system),

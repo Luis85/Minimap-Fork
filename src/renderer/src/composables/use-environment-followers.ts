@@ -18,12 +18,6 @@ import { useNativeAutomations } from '../stores/native-automations'
 import { useShellsStore } from '../stores/shells'
 import { useRightSidebarStore } from '../stores/right-sidebar'
 import { useSidebarStore } from '../stores/sidebar'
-import { useStudioStore } from '../stores/studio'
-import { useStudioDesignSystemsStore } from '../stores/studio-design-systems'
-import { useStudioNotesStore } from '../stores/studio-notes'
-import { useStudioAnchoringStore } from '../stores/studio-anchoring'
-import { useStudioHandoffsStore } from '../stores/studio-handoffs'
-import { useStudioCheckStore } from '../stores/studio-check'
 import { useTerminalsStore } from '../stores/terminals'
 import { useWorkflowBoardStore } from '../stores/workflow-board'
 import { useWorktreesStore } from '../stores/worktrees'
@@ -132,18 +126,7 @@ function laterFollowers() {
     // Die Browser-Tabs des Studios: Stand der Gäste, Esc im Gast; endet die Umgebung, schließen sie (design-studio/09).
     useBrowserTabsStore(),
     // Markieren im Studio: Esc aus dem Gast, zweistufig wie Esc in der App (design-studio/13).
-    useBrowserMarkingStore(),
-    // Der Reiter „Studio“ (design-studio/08).
-    useStudioStore(),
-    // Die Designsysteme des Studios und ihr Abschnitt in der Seitenleiste (design-systems/05).
-    useStudioDesignSystemsStore(),
-    // Die Rückmeldungen des Studios und „Kommentar hinzufügen“ (design-studio/15).
-    useStudioNotesStore(),
-    // Aufträge und ihr Zustelljournal (design-studio/17).
-    useStudioHandoffsStore(),
-    // Der Prüftab und seine Freigabe (design-studio/20).
-    useStudioCheckStore(),
-    // Ihre Ziele auf dem Dokument des aktiven Tabs wiederfinden (design-studio/19).
-    useStudioAnchoringStore()
+    useBrowserMarkingStore()
+    // Die Stores des Studios folgen über seine Erweiterung (`plugins/design-studio/followers.ts`, erweiterungen/36).
   ]
 }

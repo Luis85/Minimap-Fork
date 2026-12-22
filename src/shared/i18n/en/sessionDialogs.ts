@@ -3,6 +3,10 @@ import type { SessionDialogsMessages } from '../de/sessionDialogs'
 export const sessionDialogs: SessionDialogsMessages = {
   closeDialog: 'Close dialog',
   cancel: 'Cancel',
+  /** Die Rollenwahl in „Neue Session“ und im nativen Team (erweiterungen/26). */
+  agentRole: 'Agent role',
+  noAgentRole: 'No preset role',
+  roleDetails: 'Full role instructions',
   newSession: {
     native: {
       failed: 'Could not save the agent session.',

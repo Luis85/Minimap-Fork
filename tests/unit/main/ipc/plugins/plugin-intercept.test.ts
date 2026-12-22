@@ -31,7 +31,7 @@ describe('scope.workflows.intercept', () => {
   it('meldet eine erklärte Ebene an; abgeschaltet ist der Eingreifer weg', async () => {
     const interceptors = createInterceptors()
     const part = defineMainPlugin(guard, {
-      provides: (_parts, _used, scope) => {
+      provides: (scope) => {
         scope.workflows.intercept('task', (seen) => (seen.task === 't' ? { reject: 'locked' } : { allow: true }))
       },
       routes: () => ({})
@@ -49,7 +49,7 @@ describe('scope.workflows.intercept', () => {
     expectTypeOf<Parameters<PluginScope<typeof guard>['workflows']['intercept']>[0]>().toEqualTypeOf<'task'>()
     expectTypeOf<Parameters<PluginScope<typeof _quiet>['workflows']['intercept']>[0]>().toEqualTypeOf<never>()
     const part = defineMainPlugin(guard, {
-      provides: (_parts, _used, scope) => {
+      provides: (scope) => {
         // @ts-expect-error: `run` ist nicht unter `intercepts` erklärt.
         scope.workflows.intercept('run', () => ({ allow: true }))
         // @ts-expect-error: `other` ist kein erklärter Grund.
@@ -66,7 +66,7 @@ describe('scope.workflows.intercept', () => {
   it('ein Wurf des Handlers ist ein Absturz, keine Ausnahme im Kern', async () => {
     const interceptors = createInterceptors()
     const part = defineMainPlugin(guard, {
-      provides: (_parts, _used, scope) => {
+      provides: (scope) => {
         scope.workflows.intercept('task', () => {
           throw new Error('kaputt')
         })
@@ -82,7 +82,7 @@ describe('scope.workflows.intercept', () => {
     const second = definePlugin({ ...plain, id: 'second', intercepts: { task: { reasons: [] } } })
     const parts = [guard, second].map((plugin) =>
       defineMainPlugin(plugin, {
-        provides: (_parts, _used, scope) => void scope.workflows.intercept('task', () => ({ allow: true })),
+        provides: (scope) => void scope.workflows.intercept('task', () => ({ allow: true })),
         routes: () => ({})
       })
     )

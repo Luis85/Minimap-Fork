@@ -2,9 +2,11 @@
  * Die Route für eigene Ereignisse der Erweiterungen (erweiterungen/16, Vertrag `src/shared/contract/extension-events.ts`):
  * Fenster (Renderer-Teile) und der Erweiterungs-Host (Haupt-Teile) senden `ext.<id>.*`; der Katalog
  * (`plugins/extension-events.ts`) prüft Absender und Manifest und gibt es dem Sink. `extensionEventsOf` baut den
- * Katalog aus dem Lader, der Aufsicht über den Host und dem Schalter `disabledPlugins`.
+ * Katalog aus dem Lader, der Aufsicht über den Host und dem Schalter `pluginSwitches` (`switchedOff`).
  */
 import { extensionEvents } from '../../../shared/contract/extension-events'
+import { corePlugins } from '../../../shared/plugins'
+import { switchedOff } from '../../../shared/plugins/order'
 import type { OwnEventSink } from '../../page/event-sink'
 import type { Disposable } from '../../ports/disposable'
 import type { WindowRegistry } from '../../ports/window-registry'
@@ -31,7 +33,9 @@ export function extensionEventsOf(
 ): ExtensionEvents {
   const { userExtensions, extensionHost: host } = parts
   const off = (id: string) =>
-    host.safeMode || parts.settings.get('disabledPlugins').includes(id) || host.failures().has(id)
+    host.safeMode ||
+    switchedOff(corePlugins, parts.settings.get('pluginSwitches')).includes(id) ||
+    host.failures().has(id)
   function instance(id: string, environment?: import('../../../shared/brands').AbsolutePath) {
     if (off(id)) return
     const key = userExtensions.keyOf(id, environment)
@@ -48,6 +52,7 @@ export function extensionEventsOf(
       if (current?.origin.environment === origin.environment) return current.manifest
     },
     async runningFor(sender, id) {
+      if (sender.core) return
       if (sender.kind === 'window') return instance(id, registry.environmentOf(sender)?.path)
       if (sender.kind !== 'extension-host' || off(id)) return
       // Alte Host-Aufrufe tragen nur die ID. Bei mehreren Instanzen nie eine erraten.

@@ -2,6 +2,7 @@ import { randomUUID } from 'node:crypto'
 import type { AbsolutePath } from '../../shared/brands'
 import type { ProvidersCheckStatus } from '../../shared/agent-provider'
 import { targets } from '../../shared/provider-settings'
+import type { WatchInventory } from '../ports/file-watcher'
 import type { LocalEvents } from '../page/local-events'
 
 type Kind = 'terminal' | 'host' | 'session' | 'workflow' | 'turn'
@@ -131,7 +132,12 @@ function followWorkflows(events: Pick<LocalEvents, 'on'>, store: ReturnType<type
 
 /** Eine Sicht je App-Start. Ohne Umgebung sind nur prozessweite und nicht zugeordnete Einträge sichtbar.
  * Die Registrierung eines Anbieters belegt weder seine Anmeldung noch einen Lauf. */
-export function createRuntimeInventory(events: Pick<LocalEvents, 'on'>, registered: readonly string[], host: boolean) {
+export function createRuntimeInventory(
+  events: Pick<LocalEvents, 'on'>,
+  registered: readonly string[],
+  host: boolean,
+  watchers?: WatchInventory
+) {
   const providers = new Map<string, Availability>()
   for (const { instanceId } of Object.values(targets)) providers.set(instanceId, 'unavailable')
   for (const id of registered) providers.set(id, 'registered')
@@ -150,13 +156,40 @@ export function createRuntimeInventory(events: Pick<LocalEvents, 'on'>, register
       return {
         providers: Array.from(providers, ([id, availability]) => ({ id, availability })),
         host,
+        watchers: watchers?.(environment) ?? [],
         instances: store.read(environment)
       }
     },
     dispose() {
       for (const stop of stops.splice(0)) stop()
+      watchers = undefined
       providers.clear()
       store.close()
     }
+  }
+}
+
+// Nur die Spalten der Inventaransicht. Die Regeln, Ordner, Laufnamen und
+// Verbindungsdaten bleiben beim fachlichen Eigentümer.
+export function publicInventory(snapshot: ReturnType<ReturnType<typeof createRuntimeInventory>['read']>) {
+  const { providers, host, instances, watchers } = snapshot
+  return {
+    providers,
+    host,
+    instances: instances.map(({ instance, kind, state, owner }) => ({
+      instance,
+      kind,
+      state,
+      owner: providers.some((p) => p.id === owner) ? owner : kind
+    })),
+    watchers: watchers.map(({ id, owner, hub, started, ended, last, rule }) => ({
+      id,
+      owner,
+      hub,
+      started,
+      ended,
+      last,
+      depth: rule?.depth
+    }))
   }
 }

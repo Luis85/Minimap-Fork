@@ -8,6 +8,7 @@ import type { ModelEntry } from '../../../studio/model-library'
 import ModelActions from './ModelActions.vue'
 import ModelLibrary from './ModelLibrary.vue'
 
+const ModelInventory = defineAsyncComponent(() => import('./ModelInventory.vue'))
 const RuleVariants = defineAsyncComponent(() => import('./RuleVariants.vue'))
 const WorkflowModel = defineAsyncComponent(() => import('./WorkflowModel.vue'))
 const ObjectEditor = defineAsyncComponent(() => import('./ObjectEditor.vue'))
@@ -38,7 +39,7 @@ const {
   undoProposal,
   select
 } = useProductDocument(props.environment)
-const pages = ['library', 'idea', 'objects', 'rules', 'workflows'] as const
+const pages = ['library', 'idea', 'objects', 'rules', 'workflows', 'inventory'] as const
 type Page = (typeof pages)[number]
 const page = ref<Page>('library')
 
@@ -150,6 +151,7 @@ function close() {
             @edit="(value) => edit(value, 'copy')"
             @select="activate"
         /></ModelPanel>
+        <ModelInventory v-if="page === 'inventory'" :environment="environment" />
         <ModelPanel :active="page === 'workflows'"
           ><WorkflowModel :environment="environment" @state="(value) => (workflow = value)"
         /></ModelPanel>

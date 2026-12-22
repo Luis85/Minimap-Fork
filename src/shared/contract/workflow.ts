@@ -25,7 +25,7 @@ import {
   type FeatureAutopilotWrite,
   type WorkflowConfigState,
   type RootProblem,
-  type TicketChange,
+  type BoardTicketChange,
   type WorkflowConfig,
   type PublishedWorkflowSnapshot
 } from '../workflow/model'
@@ -112,32 +112,45 @@ const index = v.pipe(v.number(), v.integer(), v.minValue(0), v.maxValue(10_000))
 /** Wie die Datei es nennt; kann leer sein. */
 const criterionLabel = v.pipe(v.string(), v.maxLength(5_000))
 
-/** Eine Änderung an einem Ticket; auch für `writeTicket` der API v1 (erweiterungen/09). */
-export const ticketChange = schemaOf<TicketChange>()(
+/** Ein neues Kriterium, wie es in der Datei steht. */
+const criterionToAdd = v.pipe(v.string(), v.trim(), v.nonEmpty(), v.maxLength(500))
+
+/**
+ * Die Arten einer Änderung, die auch Erweiterungen schreiben (`writeTicket` der API v1, erweiterungen/34): ohne
+ * Prüfpläne und ohne Verknüpfung mit Sessions; `addCriterion` dort nur mit `label`.
+ */
+const sharedChanges = [
+  v.object({ kind: v.literal('stage'), stage: columnId }),
+  v.object({ kind: v.literal('criterion'), index, label: criterionLabel, checked: v.boolean() }),
+  v.object({ kind: v.literal('removeCriterion'), index, label: criterionLabel }),
+  v.object({ kind: v.literal('resolve') }),
+  v.object({ kind: v.literal('reopen') }),
+  v.object({ kind: v.literal('archive') }),
+  v.object({ kind: v.literal('restore') }),
+  v.object({ kind: v.literal('addReference'), path: filledPath }),
+  v.object({ kind: v.literal('removeReference'), path: filledPath }),
+  v.object({ kind: v.literal('status'), status: v.picklist(manualStatuses) })
+] as const
+
+/** Eine Änderung an einem Ticket, wie das Board sie schreibt. */
+const ticketChange = schemaOf<BoardTicketChange>()(
   v.variant('kind', [
-    v.object({ kind: v.literal('stage'), stage: columnId }),
-    v.object({ kind: v.literal('criterion'), index, label: criterionLabel, checked: v.boolean() }),
+    ...sharedChanges,
     v.object({ kind: v.literal('criterionPlan'), index, label: criterionLabel, plan: v.nullable(checkPlan) }),
-    v.object({
-      kind: v.literal('addCriterion'),
-      plan: v.optional(checkPlan),
-      label: v.pipe(v.string(), v.trim(), v.nonEmpty(), v.maxLength(500))
-    }),
-    v.object({ kind: v.literal('removeCriterion'), index, label: criterionLabel }),
-    v.object({ kind: v.literal('resolve') }),
-    v.object({ kind: v.literal('reopen') }),
-    v.object({ kind: v.literal('archive') }),
-    v.object({ kind: v.literal('restore') }),
-    v.object({ kind: v.literal('addReference'), path: filledPath }),
-    v.object({ kind: v.literal('removeReference'), path: filledPath }),
+    v.object({ kind: v.literal('addCriterion'), plan: v.optional(checkPlan), label: criterionToAdd }),
     v.object({ kind: v.literal('linkSession'), sessionId, stage: v.optional(columnId) }),
     v.object({
       kind: v.literal('unlinkSession'),
       sessionIds: v.pipe(v.array(sessionId), v.minLength(1), v.maxLength(50))
-    }),
-    v.object({ kind: v.literal('status'), status: v.picklist(manualStatuses) })
+    })
   ])
 )
+
+/** Eine Änderung an einem Ticket aus einer Erweiterung (`writeTicket` der API v1, erweiterungen/09 und 34). */
+export const extensionTicketChange = v.variant('kind', [
+  ...sharedChanges,
+  v.object({ kind: v.literal('addCriterion'), label: criterionToAdd })
+])
 
 /** Ein Bild für ein neues Bug-Ticket: Typ und Bytes, je höchstens `MAX_TICKET_IMAGE_BYTES`. */
 const image = v.object({

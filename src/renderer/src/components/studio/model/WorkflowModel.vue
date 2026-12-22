@@ -155,6 +155,7 @@ function publish(version: string) {
         />
       </div>
       <WorkflowObjects
+        :environment="environment"
         :definition="history.present"
         :selected="selected"
         :revision="document?.revision ?? ''"

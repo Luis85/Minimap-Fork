@@ -1,6 +1,6 @@
 /**
  * Ereignisse des Schalters der Erweiterungen (erweiterungen/20, Q29): Ursprung ist
- * `main/ipc/plugins/extension-switch-events.ts`, gespeist vom Schalter der Liste (`disabledPlugins`), von der
+ * `main/ipc/plugins/extension-switch-events.ts`, gespeist vom Schalter der Liste (`pluginSwitches`), von der
  * Aufsicht des Erweiterungs-Hosts, wenn sie eine Instanz nach Fehlschlägen abschaltet, und vom Werkzeug
  * `reload_extension` (erweiterungen/13, `extension.reloaded`, architecture/135).
  */
@@ -9,7 +9,7 @@ import { CLI_NAME } from '../../plugins/define'
 import { FAILURE_REASONS } from '../../plugins/failure'
 import { coreEvent, environment } from './define'
 
-/** Die ID einer Erweiterung, wie im Manifest und in `disabledPlugins`. */
+/** Die ID einer Erweiterung, wie im Manifest und in `pluginSwitches`. */
 export const extensionId = v.pipe(v.string(), v.maxLength(64), v.regex(CLI_NAME), v.brand('ExtensionId'))
 
 /** Kern-Erweiterung oder eine von Nutzern (Nutzerdaten oder `.minimap/extensions/` eines Ordners). */

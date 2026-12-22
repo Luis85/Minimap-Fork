@@ -34,7 +34,8 @@ export const systemMonitorPlugin = definePlugin({
       window: true,
       before: 'diagnostics-start',
       overview: { area: 'general', before: 'app-search' },
-      icon: 'list'
+      icon: 'list',
+      opens: 'monitor'
     }
   },
   // Misst nur, solange sie sichtbar ist: Die Seite will wissen, ob sie verdeckt ist.

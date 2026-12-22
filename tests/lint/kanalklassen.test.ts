@@ -97,6 +97,8 @@ const COMMANDS: Record<string, string> = {
     'Bitte um ein Lebenszeichen an den Host; ohne Wert, weil die Antwort alive selbst die Auskunft ist.',
   'app.command-requested':
     'Befehl aus dem Menü an das eine Fenster, das ihn ausführt (followCommands); er trägt die Kennung des Befehls.',
+  'app.user-command-requested':
+    'Befehl einer Nutzer-Erweiterung aus dem App-Menü an das eine Fenster, in dem gewählt wurde; er trägt <id>.<befehl>.',
   'app.leave-requested':
     'Frage an die Oberfläche, ob sie gehen darf, mit der Kennung der Antwort; die Antwort kommt als Anfrage zurück.',
   'terminal.opened': PAIRS['terminal.opened']![1],

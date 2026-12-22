@@ -14,6 +14,7 @@ export const modelWorkflow: typeof de = {
   assistant: 'Agent-assisted design',
   publication: 'Publication',
   skills: 'Skills',
+  eventPreview: 'Definition preview. Opening it does not start or enable a workflow.',
   events: 'Start and events',
   actors: 'Tasks and permissions',
   routing: 'Routing',

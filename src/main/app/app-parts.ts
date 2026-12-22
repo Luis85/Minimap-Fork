@@ -22,8 +22,8 @@ import type { PluginPorts } from '../ipc/plugins'
 import type { AppTray } from '../ports/app-tray'
 import type { AppCommands, MenuHost } from '../ports/menu-host'
 import type { NativeIndex } from '../ports/native-index'
-import type { StudioAppParts } from './studio-parts'
 import type { ExtensionHostAppParts } from './extension-host-parts'
+import type { CoreConnectionIpc } from '../adapters/electron/core-connection'
 import type { McpEndpointHostParts } from './mcp-endpoint-parts'
 import type { InventoryReader } from '../ports/native-inventory'
 import type { NativeExtensions } from '../ports/native-extensions'
@@ -35,12 +35,14 @@ import type { EventJournal } from '../ports/event-journal'
 import type { AgentProvider, AgentSessions } from '../ports/agent-provider'
 import type { SessionPreferences } from '../ports/claude-data'
 import type { EnvironmentFiles } from '../ports/environment-files'
-import type { FileWatcher } from '../ports/file-watcher'
+import type { FileWatcher, WatchInventory } from '../ports/file-watcher'
 import type { GitAdapters } from '../ports/git-adapters'
 import type { GitHubClient } from '../ports/github-client'
 import type { HostPlatform } from '../ports/host-platform'
 import type { Logger } from '../ports/logger'
 import type { PtyPort } from '../ports/pty'
+import type { ImportParts } from '../outside-file-sync'
+import type { BrowserHost } from '../ports/browser-host'
 import type { Disposable } from '../ports/disposable'
 import type { WorkContextStore } from '../ports/work-context-store'
 import type { WorkContextMcpHost } from '../ports/work-context-mcp'
@@ -49,7 +51,10 @@ import type { AbsolutePath } from '../../shared/brands'
 import type { EndpointVariables } from '../mcp-endpoint'
 
 /** Was der Hauptprozess von außen bekommt. */
-export interface AppParts extends StudioAppParts {
+export interface AppParts {
+  runtimeInventory?: (read: ReturnType<typeof import('../studio').createRuntimeInventory>['read']) => void
+  /** Die Gastseiten der Chat-Vorschau und der Browser-Tabs (Port `BrowserHost`, design-studio/09, erweiterungen/30). */
+  browserHost(log: Pick<Logger, 'error'>, consoleLine?: (tabId: string, line: string) => void): BrowserHost
   autopilotLocks?(directory: string): AutopilotLocks
   workflowHttp?: WorkflowHttp
   /**
@@ -59,6 +64,7 @@ export interface AppParts extends StudioAppParts {
   workflowPorts: { workflowCipher?: WorkflowCipher; markdownSource: MarkdownSource; importPlanner: ImportPlanner }
   resolveCodex?: ResolveExecutable
   directTerminal?: (settings: () => { enabled: boolean; file?: string }) => NonNullable<ProviderInstance['terminal']>
+  imports?: (root: string) => ImportParts
   imageNetwork: ImageNetwork
   /**
    * Das lokale Kostenbuch (kosten/05) über den Verbrauch aus den Transkripten von Claude Code (kosten/02,
@@ -71,6 +77,7 @@ export interface AppParts extends StudioAppParts {
   files: EnvironmentFiles
   /** Der eine Wächter der App: Explorer, Board und die Dateien von Claude Code (architecture/91). */
   watcher: FileWatcher
+  watchInventory?: WatchInventory
   textSearch: TextSearch
   /** Die Dateien des Git-Ordners; daraus und aus `gitCli` baut die Erweiterung Git den Port `Git` (architecture/134). */
   gitFiles: GitAdapters['gitFiles']
@@ -125,6 +132,11 @@ export interface AppParts extends StudioAppParts {
   appTray?: AppTray
   /** Der Erweiterungs-Host-Prozess für Haupt-Teile von Nutzer-Erweiterungen (erweiterungen/12); ohne ihn läuft keiner. */
   extensionHost?: ExtensionHostAppParts
+  /**
+   * Die Verbindung der Kern-Erweiterungen im Prozess für ihre API v1 (erweiterungen/19); ohne sie scheitert erst eine
+   * Kern-Erweiterung, die `api` nutzt.
+   */
+  coreConnection?: CoreConnectionIpc
   /**
    * Die Teile, die ins Protokoll schreiben. Den Ordner der Protokolle kennt erst
    * die Hülle; `compose` legt das Protokoll an und baut damit diese Teile (architecture/80). `environment`: die

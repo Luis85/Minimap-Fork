@@ -1,17 +1,30 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import type { WorkflowDefinition } from '../../../../../shared/workflows/model'
-import { workflowObjects, workflowAreas } from '../../../../../shared/studio/ecs-workflow'
+import { workflowObjects, workflowAreas, workflowSignals } from '../../../../../shared/studio/ecs-workflow'
 import { useMessages } from '../../../composables/use-i18n'
 import { useModelWorkflowMessages } from '../../../composables/use-model-workflow-messages'
 
-const props = defineProps<{ definition: WorkflowDefinition; revision: string; selected?: string | undefined }>()
+const props = defineProps<{
+  definition: WorkflowDefinition
+  environment?: string | undefined
+  revision: string
+  selected?: string | undefined
+}>()
 const emit = defineEmits<{ locate: [id: string] }>()
 const t = useModelWorkflowMessages()
 const messages = useMessages()
 const canvas = computed(() => messages.value.workflows.canvas)
 const items = computed(() => workflowObjects(props.definition, props.revision))
 const selected = computed(() => items.value.find((item) => item.id === props.selected))
+const triggers = computed(() => messages.value.workflows.monitor.triggers)
+const links = computed(() => {
+  const index = new Map(items.value.map((item) => [item.id, item]))
+  return workflowSignals(props.definition, props.environment ?? '').map((link) => ({
+    ...link,
+    item: index.get(link.id)
+  }))
+})
 </script>
 <template>
   <div class="elements">
@@ -34,12 +47,28 @@ const selected = computed(() => items.value.find((item) => item.id === props.sel
       {{ [...selected.path, selected.id].join(' / ') }}</small
     >
   </div>
+  <details v-if="links.length" data-workflow-signals>
+    <summary>{{ t.events }} · {{ links.length }}</summary>
+    <p>{{ t.eventPreview }}</p>
+    <ul>
+      <li v-for="{ id, item, role, source } in links" :key="item?.key ?? id">
+        <button type="button" class="button" :title="t.locate" @click="emit('locate', id)">
+          {{ item?.name || id }}
+        </button>
+        <div>{{ triggers[role] }} · {{ triggers[source.kind] }}</div>
+        <small v-if="source.events?.length">{{ source.events.join(' · ') }}</small>
+        <small v-if="source.minutes">{{ source.minutes }} {{ triggers.minutes }}</small>
+        <small v-if="source.missed">{{ triggers.missed }} · {{ triggers[source.missed] }}</small>
+      </li>
+    </ul>
+  </details>
   <details>
     <summary>{{ t.scope }}</summary>
     <ul>
       <li v-for="area in workflowAreas" :key="area.id">
         <strong>{{ t[area.id] }}</strong>
-        <span v-if="!['library', 'editor', 'publication'].includes(area.id)"> · {{ t.planned }}</span>
+        <span v-if="area.id === 'events'"> · {{ t.preview }}</span>
+        <span v-else-if="!['library', 'editor', 'publication'].includes(area.id)"> · {{ t.planned }}</span>
         <small>{{ t.source }} · {{ 'src/' + area.source }}</small>
       </li>
     </ul>

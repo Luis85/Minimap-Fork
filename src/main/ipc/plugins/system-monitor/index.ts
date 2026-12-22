@@ -16,10 +16,11 @@ import type { WindowRegistry } from '../../../ports/window-registry'
 import { createSystemMonitor } from '../../../system-monitor'
 import type { Terminals } from '../../../terminal'
 import { routeMonitor } from '../../routes/monitor'
+import type { CoreContext } from '../core-context'
 import { defineMainPlugin } from '../define'
 
-/** Was der Teil aus dem Zusammenbau braucht; `routeAll` prüft beim Übersetzen, dass `RouteDependencies` es hat. */
-interface MonitorParts {
+/** Was der Teil aus dem Zusammenbau braucht (`core`); `routeAll` prüft beim Übersetzen, dass `RouteDependencies` es hat. */
+interface MonitorCore {
   /** Seine Ports: Nur er braucht sie, darum stehen sie im Bündel der Erweiterungen (erweiterungen/05). */
   ports: {
     processMetrics: ProcessMetrics
@@ -33,19 +34,21 @@ interface MonitorParts {
 
 export function systemMonitorMain(openMonitor: () => import('../../../diagnostics').MonitorAccess) {
   return defineMainPlugin(systemMonitorPlugin, {
-    provides: (parts: MonitorParts, _used, scope) =>
-      scope.own(
+    provides: (context: CoreContext<MonitorCore, Record<never, never>, typeof systemMonitorPlugin>) => {
+      const { core, own } = context
+      return own(
         createSystemMonitor({
-          access: scope.own(openMonitor()),
-          metrics: parts.ports.processMetrics,
-          system: parts.ports.systemProcesses,
-          terminals: parts.terminals,
-          registry: parts.registry,
-          scopeOf: parts.scopes.scopeOf,
-          log: parts.log,
-          pressureChanged: (level) => void scope.publish('system-monitor.pressure-changed', { level })
+          access: own(openMonitor()),
+          metrics: core.ports.processMetrics,
+          system: core.ports.systemProcesses,
+          terminals: core.terminals,
+          registry: core.registry,
+          scopeOf: core.scopes.scopeOf,
+          log: core.log,
+          pressureChanged: (level) => void context.publish('system-monitor.pressure-changed', { level })
         })
-      ),
-    routes: (router, _parts: MonitorParts, { provided }) => ({ monitor: routeMonitor(router, provided) })
+      )
+    },
+    routes: (router, _context, { provided }) => ({ monitor: routeMonitor(router, provided) })
   })
 }

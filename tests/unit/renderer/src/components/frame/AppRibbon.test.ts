@@ -51,13 +51,14 @@ describe('AppRibbon: Bereiche, Einstellungen und Ein-/Ausklappen (app-rahmen/65)
       'Studio',
       'Projektkarte',
       'Systemmonitor',
+      'Import & Sync',
       'Einstellungen',
       'Leiste ausklappen'
     ])
     // Worktrees stehen als Gruppe unter Arbeitsstände, nicht als eigener Eintrag (M15, D46, 74).
     expect(wrapper.find('#ribbon-worktrees').exists()).toBe(false)
     // Einstellungen und Ausklappen stehen abgesetzt in einer eigenen Liste unten.
-    expect(wrapper.findAll('ul')[1]!.findAll('button')).toHaveLength(2)
+    expect(wrapper.findAll('ul')[1]!.findAll('button')).toHaveLength(3)
   })
 
   it('der gewählte Bereich trägt aria-current="true"; nur Dateien und Feature Backlog haben ein Kürzel', async () => {
@@ -66,7 +67,7 @@ describe('AppRibbon: Bereiche, Einstellungen und Ein-/Ausklappen (app-rahmen/65)
     // Das gemerkte „sessions“ wählt den Workspace.
     expect(all.map((button) => button.attributes('aria-current'))).toEqual([
       'true',
-      ...Array<undefined>(11).fill(undefined)
+      ...Array<undefined>(12).fill(undefined)
     ])
     // Strg+Umschalt+S bleibt unter „Gehe zu“, gehört aber zu keinem Knopf mehr.
     expect(wrapper.find('#ribbon-sessions').exists()).toBe(false)
@@ -101,7 +102,7 @@ describe('AppRibbon: Bereiche, Einstellungen und Ein-/Ausklappen (app-rahmen/65)
     // Neustart mit dem gemerkten Wert.
     const restarted = await ribbon({ ribbonExpanded: true })
     expect(restarted.wrapper.get('nav').classes()).toContain('open')
-    expect(restarted.wrapper.findAll('.label')).toHaveLength(12)
+    expect(restarted.wrapper.findAll('.label')).toHaveLength(13)
   })
 
   it('ein Klick auf einen Bereich geht an die Umgebung; der Fokus bleibt am Knopf', async () => {
@@ -129,6 +130,10 @@ describe('AppRibbon: Tastatur', () => {
     await wrapper.get('#ribbon-features').trigger('keydown', { key: 'End' })
     expect(focused()).toBe('ribbon-toggle')
     await wrapper.get('#ribbon-toggle').trigger('keydown', { key: 'ArrowUp' })
+    expect(focused()).toBe('ribbon-settings')
+    await wrapper.get('#ribbon-settings').trigger('keydown', { key: 'ArrowUp' })
+    expect(focused()).toBe('ribbon-imports')
+    await wrapper.get('#ribbon-imports').trigger('keydown', { key: 'ArrowDown' })
     expect(focused()).toBe('ribbon-settings')
     await wrapper.get('#ribbon-settings').trigger('keydown', { key: 'ArrowDown' })
     await wrapper.get('#ribbon-toggle').trigger('keydown', { key: 'ArrowDown' })

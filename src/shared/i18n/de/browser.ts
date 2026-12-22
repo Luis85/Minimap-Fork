@@ -38,7 +38,6 @@ export const browser = {
     elements: 'Elemente markieren',
     area: 'Bereich markieren'
   },
-  leaveMode: 'Markieren beenden',
   loading: 'Lädt',
   empty: {
     title: 'Kein Tab offen',

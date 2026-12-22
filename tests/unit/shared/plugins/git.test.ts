@@ -1,6 +1,7 @@
 /**
  * Git als feste Kern-Erweiterung (architecture/130): Vertrag, Texte und der Platz in der Liste kommen aus ihrem
- * Eintrag, unter den alten Kanälen. Sie hat keinen Schalter; `worktrees` nutzt sie und startet nach ihr.
+ * Eintrag, unter den alten Kanälen. Sie hat keinen Schalter; dass `worktrees` sie
+ * nutzt und nach ihr startet, prüft `worktrees.test.ts` (Probe „Entfernen“, erweiterungen/22).
  */
 import { describe, expect, it } from 'vitest'
 import { contract } from '@src/shared/contract'
@@ -10,9 +11,8 @@ import { gitBar } from '@src/shared/contract/git-bar'
 import { messagesFor } from '@src/shared/i18n'
 import { corePlugins } from '@src/shared/plugins'
 import { gitPlugin } from '@src/shared/plugins/git'
-import { effectiveDisabled, startOrder, switchedOrder } from '@src/shared/plugins/order'
+import { effectiveDisabled, switchedOrder } from '@src/shared/plugins/order'
 import { contractOf, settingsOf, stoppedCommands } from '@src/shared/plugins/registry'
-import { worktreesPlugin } from '@src/shared/plugins/worktrees'
 
 describe('Git als feste Kern-Erweiterung (architecture/130)', () => {
   it('steht in der Liste der Kern-Erweiterungen, fest, mit Namen aus ihrem Katalog', () => {
@@ -36,13 +36,6 @@ describe('Git als feste Kern-Erweiterung (architecture/130)', () => {
     expect(Object.keys(gitPlugin.messages.de)).toContain('gitBar')
     expect(messagesFor('de').gitBar.toggle).toBe(gitPlugin.messages.de.gitBar.toggle)
     expect(messagesFor('en').gitBar.toggle).toBe(gitPlugin.messages.en.gitBar.toggle)
-  })
-
-  it('`worktrees` nutzt sie und startet nach ihr', () => {
-    expect(worktreesPlugin.uses).toEqual(['git'])
-    const { start, states } = startOrder(corePlugins)
-    expect(start.indexOf('git')).toBeLessThan(start.indexOf('worktrees'))
-    expect(states.get('worktrees')).toEqual({ state: 'ready' })
   })
 
   it('ein gespeichertes „aus“ für `git` hat keine Wirkung, auch nicht auf `worktrees` und die Befehle', () => {

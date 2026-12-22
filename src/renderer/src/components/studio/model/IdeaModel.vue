@@ -5,7 +5,7 @@ import { useStudioModelStore } from '../../../stores/studio-model'
 import { localProposals } from '../../../studio/local-proposals'
 import { currentLanguage } from '../../../composables/use-i18n'
 import { useEnvironmentStore } from '../../../stores/environment'
-import { useStudioIdeasStore } from '../../../stores/studio-ideas'
+import { useIdeaDraftStore } from '../../../stores/idea-draft'
 import { modelIdeas as de } from '../../../../../shared/i18n/de/model-ideas'
 import { modelIdeas as en } from '../../../../../shared/i18n/en/model-ideas'
 import { proposalReader, previewIdea, type IdeaProposal, type ProposeIdea } from '../../../../../shared/studio/ecs-idea'
@@ -76,7 +76,8 @@ watch([() => props.revision, current], () => {
 onBeforeUnmount(reader.invalidate)
 function importDraft() {
   if (props.environment && useEnvironmentStore().environment?.path === props.environment) {
-    idea.value = useStudioIdeasStore().draft.slice(0, 4000)
+    const draft = useIdeaDraftStore().read(props.environment)
+    if (draft) idea.value = draft.slice(0, 4000)
   }
 }
 async function generate(agent = false) {

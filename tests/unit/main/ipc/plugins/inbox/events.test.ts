@@ -7,6 +7,8 @@ import { jsonSettings } from '@src/main/adapters/app-data/settings'
 import { describe, expect, it, vi } from 'vitest'
 import { createPluginContributions } from '@src/main/ipc/plugins/contributions'
 import { defineMainPlugin } from '@src/main/ipc/plugins/define'
+import { createCapabilities } from '@src/main/ipc/plugins/capabilities'
+import { inboxMessageDelivery } from '@src/main/ipc/plugins/inbox'
 import { createInboxEvents } from '@src/main/ipc/plugins/inbox/events'
 import { switchMainPlugins } from '@src/main/ipc/plugins/switch'
 import { createSettings } from '@src/main/settings'
@@ -25,8 +27,15 @@ function setUp() {
   let resolve = () => {}
   const delivered = { promise: new Promise<void>((done) => (resolve = done)), resolve: () => resolve() }
   const listeners = new Set<(root: AbsolutePath, snapshot: InboxSnapshot) => void>()
+  // Die Zustellung wie in der Inbox (`inboxMessageDelivery`): Das Gespräch ist erst bekannt, wenn der Test sie beendet.
+  const writer = {
+    create: vi.fn(async () => {
+      await delivered.promise
+      return { id: uid(900) }
+    })
+  }
   const part = defineMainPlugin(inboxPlugin, {
-    provides: (_parts: unknown, _used, scope) => createInboxEvents(scope),
+    provides: (context): ReturnType<typeof createInboxEvents> => createInboxEvents(context),
     routes: () => ({
       inbox: { dispose() {} },
       inboxAccess: { dispose() {} },
@@ -34,31 +43,32 @@ function setUp() {
       inboxExchange: { dispose() {} },
       inboxJobs: { dispose() {} }
     }),
-    contributes: ({ provided }) => ({
-      environmentOpened(opened) {
+    contributes: {
+      environmentOpened({ provided }, opened) {
         const listener = (at: AbsolutePath, state: InboxSnapshot) => at === opened && provided.receive(at, state)
         listeners.add(listener)
-        return { dispose: () => listeners.delete(listener) }
-      },
-      // Wie `inboxAgentDelivery`: Das Gespräch ist erst bekannt, wenn der Test die Zustellung beendet.
-      agentDelivery: async () => {
-        const running = provided.workflowDelivery()
-        await delivered.promise
-        running.done(uid(900))
-        return { ok: true, threadId: uid(900) }
+        return { dispose: () => void listeners.delete(listener) }
       }
-    })
+    },
+    capabilities: {
+      'message-delivery': ({ provided }) => inboxMessageDelivery(writer as never, provided.workflowDelivery),
+      // Die Gespräche der Prüfung braucht dieser Test nicht.
+      'review-threads': () => ({}) as never
+    }
   })
   const log = { error: vi.fn(), info: vi.fn() }
   const events = recordingEvents()
   const settings = createSettings({ store: jsonSettings(fakeAppData()), broadcast: vi.fn(), log })
   const contributions = createPluginContributions(log)
-  routeHarness((router) => switchMainPlugins([part], router, {}, log, { settings, events, contributions }))
+  const capabilities = createCapabilities(() => ['inbox'])
+  routeHarness((router) =>
+    switchMainPlugins([part], router, {}, log, { settings, events, contributions, capabilities })
+  )
   contributions.environmentOpened(root)
   const show = (...messages: InboxMessage[]) => {
     for (const listener of listeners) listener(root, snapshot(messages))
   }
-  return { events, settings, contributions, show, delivered }
+  return { events, settings, capabilities, show, delivered }
 }
 
 const old = (number: number, patch: Partial<InboxMessage> = {}) => message(number, { isNew: false, ...patch })
@@ -113,8 +123,10 @@ describe('Ereignisse der Inbox (architecture/127)', () => {
   })
 
   it('die erste Nachricht eines Gesprächs aus der Zustellung eines Workflows kommt vom Workflow', async () => {
-    const { events, contributions, show, delivered } = setUp()
-    const delivery = contributions.agentDelivery(root, { text: 'Bitte prüfen', target: 'agent:architekt' } as never)
+    const { events, capabilities, show, delivered } = setUp()
+    const delivery = capabilities
+      .get('message-delivery')
+      ?.deliver({ environment: root, text: 'Bitte prüfen', target: 'agent:architekt' })
     // Der Stand mit dem Gespräch kommt, bevor die Zustellung seine Kennung kennt: Die erste Nachricht wartet.
     const opener = message(900, { threadId: uid(900), from: 'human:owner' })
     const reply = message(901, { threadId: uid(900), replyTo: uid(900), correlationId: uid(900) })
@@ -135,10 +147,10 @@ describe('Ereignisse der Inbox (architecture/127)', () => {
 
   it('abgeschaltet meldet sie nichts, wieder eingeschaltet die nächste neue Nachricht', () => {
     const { events, settings, show } = setUp()
-    settings.set('disabledPlugins', ['inbox'])
+    settings.set('pluginSwitches', { inbox: 'off' })
     show(message(6))
     expect(events.events).toEqual([])
-    settings.set('disabledPlugins', [])
+    settings.set('pluginSwitches', {})
     show(old(6), message(7))
     expect(events.names()).toEqual(['inbox.message-received'])
     expectEvent(events, 'inbox.message-received', { message: uid(7) })

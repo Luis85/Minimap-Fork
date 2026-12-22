@@ -159,3 +159,13 @@ it('begrenzt beendete Einträge ohne laufende Terminals zu verdrängen', () => {
   expect(rows()).toHaveLength(256)
   inventory.dispose()
 })
+
+it('liest nur die angeforderte Umgebung vom Wächter und beendet die Sicht beim Abbau', () => {
+  const watchers = vi.fn(() => [{ id: 1, owner: 'explorer', started: 1 }])
+  const inventory = createRuntimeInventory(localEvents(vi.fn()), [], false, watchers)
+  expect(inventory.read(environment).watchers).toEqual([{ id: 1, owner: 'explorer', started: 1 }])
+  expect(watchers).toHaveBeenCalledWith(environment)
+  inventory.dispose()
+  expect(inventory.read(environment).watchers).toEqual([])
+  expect(watchers).toHaveBeenCalledTimes(1)
+})

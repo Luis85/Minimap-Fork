@@ -50,12 +50,13 @@ function setUp({ gitCli = {}, gitFiles = {}, ...overrides }: Record<string, unkn
     ...overrides
   }
   const owned: { dispose(): void }[] = []
-  const scope = {
+  const context = {
+    core: parts,
     own: <T extends { dispose(): void }>(resource: T): T => (owned.push(resource), resource),
     publish
   }
-  const provided = gitMain.provides!(parts, {} as never, scope as never)
-  const route = routeHarness((router) => gitMain.routes(router, parts, { provided, used: {} as never }))
+  const provided = gitMain.provides!(context as never)
+  const route = routeHarness((router) => gitMain.routes(router, context as never, { provided, used: {} as never }))
   return { approvals, owned, route }
 }
 

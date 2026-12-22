@@ -143,6 +143,12 @@ describe('FeatureList', () => {
     expect(workflow.featureId).toBe('alpha')
   })
 
+  it('trägt keinen Knopf „Interview“; ein Interview beginnt im Studio (erweiterungen/31, Entscheidung 5)', async () => {
+    const { wrapper } = await mountList()
+    expect(wrapper.find('[data-ideate-backlog]').exists()).toBe(false)
+    expect(wrapper.findAll('.actions button').map((button) => button.text())).not.toContain('Idee ausarbeiten')
+  })
+
   it('Strg+F setzt den Fokus in die Suche', async () => {
     const { wrapper } = await mountList()
     window.dispatchEvent(new KeyboardEvent('keydown', { key: 'f', ctrlKey: true, cancelable: true }))
@@ -151,7 +157,6 @@ describe('FeatureList', () => {
 
   it('„Neues Epic“ und „Neues Feature“ öffnen ihre Dialoge, „Workflow konfigurieren“ die Einstellungen bei Workflow › Board; ohne „Zurück“ (das ist die Seitenleiste)', async () => {
     const { wrapper } = await mountList()
-    expect(wrapper.get('[data-ideate-backlog]').text()).toBe('Idee ausarbeiten')
     expect(wrapper.get('[data-work-package]').text()).toBe('Arbeitspaket')
     const buttons = wrapper.findAll(
       '.actions button:not([data-work-package]):not([data-ideate-backlog]):not([data-open-costs]):not([aria-haspopup])'

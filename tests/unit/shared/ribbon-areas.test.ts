@@ -62,7 +62,7 @@ describe('Ribbon-Bereiche als Modell (app-rahmen/64)', () => {
   })
 
   it('die alten Reiter sind Ribbon-Bereiche mit derselben ID; ohne gemerkten gilt Workspace (app-rahmen/65)', () => {
-    expect(['explorer', 'studio'].every(isRibbonArea)).toBe(true)
+    expect(['explorer', 'studio'].every((id) => isRibbonArea(id))).toBe(true)
     expect(isRibbonArea('sessions')).toBe(false)
     expect(isRibbonArea('worktrees')).toBe(false)
     expect(isRibbonArea('nextNeedsYou')).toBe(false)

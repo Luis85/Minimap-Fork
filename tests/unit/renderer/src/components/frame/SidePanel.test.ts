@@ -116,7 +116,7 @@ describe('SidePanel: Inhalt des gewählten Ribbon-Bereichs (app-rahmen/65)', () 
     }
   )
 
-  it('wechselt den Inhalt, wenn sich der gewählte Bereich ändert', async () => {
+  it('wechselt den Inhalt, wenn sich der gewählte Bereich ändert, etwa zu Studio', async () => {
     const wrapper = await panel()
     useSidebarStore().setArea('/projekte/demo', 'workContexts')
     await flushPromises()

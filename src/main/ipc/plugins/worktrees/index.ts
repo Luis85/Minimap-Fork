@@ -1,20 +1,21 @@
 /**
  * Haupt-Teil der Kern-Erweiterung Worktrees (erweiterungen/08, nur die Verwaltung): Er meldet den Bereich
- * `worktrees` mit den alten Kanälen an. Die Worktrees der Umgebungen (`parts.worktrees`) und was sie hält
+ * `worktrees` mit den alten Kanälen an. Die Worktrees der Umgebungen (`core.worktrees`) und was sie hält
  * (`worktreeHolds`, mit einer laufenden Vorbereitung, geteilt mit der Erweiterung Git) bleiben Dienste des Kerns:
  * Sessions und Autopilot legen Worktrees auch ohne die Erweiterung an. Sie startet nach Git (`uses` in den Daten).
  * Abgeschaltet enden ihre Routen.
  *
  * `worktrees.added` und `worktrees.removed` (architecture/127) entstehen in `./events.ts` aus der Liste der Wächter
- * des Kerns; abgeschaltet hört sie nicht zu und meldet nichts.
+ * des Kerns; abgeschaltet hört sie nicht zu und meldet nichts. Ein offener Ordner startet sie (`environmentOpened`).
  */
 import { worktreesPlugin } from '../../../../shared/plugins/worktrees'
 import { routeWorktrees, type WorktreeManagementParts } from '../../routes/worktrees'
+import type { CoreContext } from '../core-context'
 import { defineMainPlugin } from '../define'
 import { createWorktreeEvents, type WorktreeGitFiles, type WorktreeLists } from './events'
 
 /** Was der Teil aus dem Zusammenbau braucht; `routeAll` prüft beim Übersetzen, dass es da ist. */
-interface WorktreesParts {
+interface WorktreesCore {
   worktrees: WorktreeManagementParts['worktrees'] & WorktreeLists
   /** Ob der Ordner der Umgebung da ist. */
   gitFiles: WorktreeGitFiles['files']
@@ -27,24 +28,26 @@ interface WorktreesParts {
 }
 
 export const worktreesMain = defineMainPlugin(worktreesPlugin, {
-  provides: (parts: WorktreesParts, _used, scope) =>
-    createWorktreeEvents(
-      parts.worktrees,
-      { files: parts.gitFiles, checkout: { idOfWorktree: (...args) => parts.git.checkout.idOfWorktree(...args) } },
-      scope
-    ),
-  routes: (router, parts: WorktreesParts) => ({
+  provides: (context: CoreContext<WorktreesCore, Record<never, never>, typeof worktreesPlugin>) => {
+    const { core } = context
+    // Der Port Git erst beim Aufruf gelesen (architecture/134).
+    const checkout: WorktreeGitFiles['checkout'] = {
+      idOfWorktree: (...args) => core.git.checkout.idOfWorktree(...args)
+    }
+    return createWorktreeEvents(core.worktrees, { files: core.gitFiles, checkout }, context)
+  },
+  routes: (router, { core }) => ({
     worktrees: routeWorktrees(router, {
-      worktrees: parts.worktrees,
-      registry: parts.registry,
-      shell: parts.system.shell,
-      held: parts.worktreeHolds.held
+      worktrees: core.worktrees,
+      registry: core.registry,
+      shell: core.system.shell,
+      held: core.worktreeHolds.held
     })
   }),
-  contributes: ({ provided }) => ({
-    environmentOpened(root) {
+  contributes: {
+    environmentOpened({ provided }, root) {
       provided.seed(root)
       return { dispose: () => undefined }
     }
-  })
+  }
 })

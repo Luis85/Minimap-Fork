@@ -1,5 +1,6 @@
 import { expect, it, vi } from 'vitest'
 import { projectMap } from '@src/shared/contract/project-map'
+import { switchesOff } from '@tests/support/switched-plugins'
 import { absolutePath, ROOT_ENTRY } from '@src/shared/brands'
 import { localEvents } from '@src/main/page/local-events'
 import { createEventSink } from '@src/main/page/event-sink'
@@ -25,7 +26,7 @@ function setup(disabled = false) {
   const sink = createEventSink({ boot: 'karte', now: () => 1, outlets: [local] })
   const route = allRoutes({
     localEvents: local,
-    settings: { get: () => (disabled ? ['pull-requests'] : []), onSet: () => () => {} },
+    settings: { get: () => switchesOff(disabled ? ['pull-requests'] : []), onSet: () => () => {} },
     git: { workflow: { listWorktrees }, nativeFolders: { list: async () => ({ value: [] }) } },
     files: memoryFiles({}),
     registry: { environmentOf: () => (active ? { path } : null) },

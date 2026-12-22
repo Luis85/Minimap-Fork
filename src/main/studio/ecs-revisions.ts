@@ -5,7 +5,7 @@ import { ecsObjectSchema } from '../../shared/studio/ecs-identity'
 import type { createEcsRegistry } from '../../shared/studio/ecs-registry'
 import { checkEcsChanges, ecsEditSchema, ecsExpectedSchema, ecsHistorySchema } from '../../shared/studio/ecs-revisions'
 import type { EnvironmentFiles } from '../ports/environment-files'
-import { STUDIO_FOLDER } from './read'
+import { STUDIO_FOLDER } from '../../shared/studio/folder'
 
 const folder = childEntry(STUDIO_FOLDER, 'ecs')
 const maxBytes = 1_000_000

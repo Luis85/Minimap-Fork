@@ -29,7 +29,20 @@ const issue = ref<'mapGap' | 'mapUnavailable'>()
 const gap = computed(() => (issue.value ? t.value.sidebar.ribbon[issue.value] : undefined))
 const covered = computed(() => !!props.hidden || !!entry.value)
 
+watch(
+  () => running.value.has('design-studio'),
+  (enabled) => {
+    if (!enabled && entry.value) {
+      issue.value = 'mapUnavailable'
+      void back()
+    }
+  }
+)
 function showStudio(node: MapNode) {
+  if (!running.value.has('design-studio')) {
+    issue.value = 'mapUnavailable'
+    return
+  }
   if (!node.studio) {
     issue.value = 'mapGap'
     return

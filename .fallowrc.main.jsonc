@@ -30,7 +30,13 @@
         "patterns": ["src/main/agent-inbox/**"],
         "publicFiles": ["src/main/agent-inbox/index.ts"]
       },
-      { "name": "browser", "patterns": ["src/main/browser/**"], "publicFiles": ["src/main/browser/index.ts"] },
+      // Die Chat-Vorschau der nativen Sessions und der Gast-Motor (erweiterungen/30): Kern, nicht Studio. Das Studio
+      // meldet seine Quellen und Aufnahmen über `register` an.
+      {
+        "name": "chat-preview",
+        "patterns": ["src/main/chat-preview/**"],
+        "publicFiles": ["src/main/chat-preview/index.ts"]
+      },
       {
         "name": "autopilot",
         "patterns": ["src/main/autopilot/**"],
@@ -53,6 +59,11 @@
         // `watch-hub.ts`: Der Verteiler der Wächter (architecture/137) auch für die stdio-Inbox, ohne die übrigen
         // Teile des Ordners in ihr Bündel zu ziehen.
         "publicFiles": ["src/main/environment/index.ts", "src/main/environment/watch-hub.ts"]
+      },
+      {
+        "name": "outside-file-sync",
+        "patterns": ["src/main/outside-file-sync/**"],
+        "publicFiles": ["src/main/outside-file-sync/index.ts"]
       },
       { "name": "explorer", "patterns": ["src/main/explorer/**"], "publicFiles": ["src/main/explorer/index.ts"] },
       // `port-commands.ts` auch einzeln: Die stdio-Inbox bündelt nur ihn, nicht den ganzen Einstieg (architecture/134).
@@ -90,6 +101,12 @@
       { "name": "rename", "patterns": ["src/main/rename/**"], "publicFiles": ["src/main/rename/index.ts"] },
       { "name": "sessions", "patterns": ["src/main/sessions/**"], "publicFiles": ["src/main/sessions/index.ts"] },
       { "name": "studio", "patterns": ["src/main/studio/**"], "publicFiles": ["src/main/studio/index.ts"] },
+      // Interviews, Personas, Ideen und Recherche-Pool (erweiterungen/30): Kern bis zur eigenen Erweiterung (31).
+      {
+        "name": "studio-assistants",
+        "patterns": ["src/main/studio-assistants/**"],
+        "publicFiles": ["src/main/studio-assistants/index.ts"]
+      },
       {
         "name": "system-monitor",
         "patterns": ["src/main/system-monitor/**"],
@@ -116,7 +133,26 @@
       // Die feste Erweiterung Git (architecture/134): Ihr Haupt-Teil mit seiner Zusammenbau-Datei `service.ts` ist der
       // einzige Teil des Zusammenbaus, der `src/main/git` und die rohen Git-Ports kennt.
       { "name": "git-plugin", "patterns": ["src/main/ipc/plugins/git/**"] },
-      // Zusammenbau, IPC und der Einstieg src/main/index.ts: kennen jede Funktion über ihren Einstieg, außer Git.
+      // Der Haupt-Teil des Design-Studios (erweiterungen/36) mit seinen Routen: der einzige Teil des Zusammenbaus, der
+      // `src/main/studio` kennt. Die Liste `plugins/index.ts` bleibt im Zusammenbau.
+      { "name": "design-studio", "patterns": ["src/main/ipc/plugins/design-studio/**"] },
+      // Der Haupt-Teil der Assistenten des Studios (erweiterungen/31) mit seinen Routen: der einzige Teil des
+      // Zusammenbaus, der `src/main/studio-assistants` kennt. Er nutzt das Studio (`uses: ['design-studio']`).
+      { "name": "studio-assistants-plugin", "patterns": ["src/main/ipc/plugins/studio-assistants/**"] },
+      // Der Host der Haupt-Teile (ohne die Liste `index.ts`) und der Router (erweiterungen/36): Haupt-Teile wie das
+      // Studio nutzen ihn, ohne den Zusammenbau zu kennen.
+      {
+        "name": "plugin-host",
+        "patterns": [
+          "src/main/ipc/plugins/[!i]*.ts",
+          "src/main/ipc/sender.ts",
+          "src/main/ipc/router.ts",
+          "src/main/ipc/frame-server.ts",
+          "src/main/ipc/routes/window.ts"
+        ]
+      },
+      // Zusammenbau, IPC und der Einstieg src/main/index.ts: kennen jede Funktion über ihren Einstieg, außer Git und
+      // Studio.
       { "name": "assembly", "patterns": ["src/main/app/**", "src/main/ipc/**", "src/main/*.ts"] }
     ],
     "rules": [
@@ -135,20 +171,26 @@
       { "from": "providers", "allow": [] },
       { "from": "rename", "allow": [] },
       { "from": "page", "allow": ["diagnostics", "lifecycle"] },
-      // Die Browser-Tabs des Studios melden ihren Stand über `publish` und schließen mit dem Fensterbereich.
-      { "from": "browser", "allow": ["page", "terminal"] },
+      // Die Gäste (Chat-Vorschau, Browser-Tabs des Studios) melden ihren Stand über `publish` und schließen mit dem
+      // Fensterbereich.
+      { "from": "chat-preview", "allow": ["page", "terminal"] },
       { "from": "environment", "allow": ["page"] },
+      { "from": "outside-file-sync", "allow": ["page"] },
       { "from": "platform", "allow": [] },
       { "from": "git", "allow": ["git-ports", "page", "platform", "terminal"] },
       { "from": "settings", "allow": ["page"] },
       { "from": "i18n", "allow": ["settings"] },
       { "from": "workflows", "allow": ["providers"] },
-      // Rückgabe, schnelle Abnahme und Hintergrundprüfungen lesen Worktrees, Laufjournal und Chat der Prüfung.
-      { "from": "workflow", "allow": ["agent-inbox", "lifecycle", "page", "workflows"] },
+      // Rückgabe, schnelle Abnahme und Hintergrundprüfungen lesen Laufjournal und Worktrees über den Port `Git`
+      // (architecture/134); die Gespräche der Prüfung kommen über die Fähigkeit `review-threads`, nicht aus der
+      // Inbox (erweiterungen/27).
+      { "from": "workflow", "allow": ["lifecycle", "page", "workflows"] },
       // Arbeitsstände (M15): nur Ports, kein anderer Ordner.
       { "from": "work-contexts", "allow": [] },
       { "from": "pull-requests", "allow": ["work-contexts", "workflows"] },
       { "from": "studio", "allow": ["page", "providers"] },
+      // Die Assistenten kennen das Studio nicht, nur den Ordner `.minimap/studio` aus shared und die Anbieter.
+      { "from": "studio-assistants", "allow": ["providers"] },
       // Der Systemmonitor schickt seinen Stand über `publish` und endet mit dem Fensterbereich (systemmonitor/01);
       // die Terminals nennen ihm ihre Prozessbäume und wohin „Zeigen“ führt (systemmonitor/02). Sein Messen
       // startet ohne die Kennung der Anfrage (diagnostics: `outsideRequests`, architecture/120).
@@ -179,7 +221,7 @@
         "allow": [
           "agent-inbox",
           "agent-profiles",
-          "browser",
+          "chat-preview",
           "autopilot",
           "claude-check",
           "costs",
@@ -200,6 +242,7 @@
           "settings",
           "setup",
           "studio",
+          "studio-assistants",
           "system-monitor",
           "terminal",
           "windows",
@@ -210,22 +253,37 @@
           "page",
           "platform",
           "assembly",
+          "plugin-host",
           "git",
           "git-ports"
         ]
+      },
+      // Der Host der Haupt-Teile kennt keine Erweiterung (Regel 2: `design-studio` steht nie hier).
+      { "from": "plugin-host", "allow": ["lifecycle", "page", "platform", "quit", "settings", "workflows"] },
+      // Das Studio: seine Logik, die Gäste der Chat-Vorschau, Sessions, Terminals und der Host der Teile.
+      {
+        "from": "design-studio",
+        "allow": ["chat-preview", "diagnostics", "host", "page", "sessions", "studio", "terminal", "plugin-host"]
+      },
+      // Die Assistenten: ihre Logik, das Studio, das sie nutzen (Designsystem der Ideen, Hash der Leitlinien), und der
+      // Host der Teile.
+      {
+        "from": "studio-assistants-plugin",
+        "allow": ["page", "studio", "studio-assistants", "terminal", "plugin-host"]
       },
       {
         "from": "assembly",
         "allow": [
           "agent-inbox",
           "agent-profiles",
-          "browser",
+          "chat-preview",
           "autopilot",
           "claude-check",
           "costs",
           "diagnostics",
           "environment",
           "explorer",
+          "outside-file-sync",
           "host",
           "i18n",
           "independent-review",
@@ -239,7 +297,6 @@
           "sessions",
           "settings",
           "setup",
-          "studio",
           "system-monitor",
           "terminal",
           "windows",
@@ -249,6 +306,9 @@
           "pull-requests",
           "page",
           "git-plugin",
+          "design-studio",
+          "studio-assistants-plugin",
+          "plugin-host",
           "platform"
         ]
       }

@@ -1,13 +1,13 @@
 import { noStoredTabs } from '../../../shared/browser'
 import { browser } from '../../../shared/contract/browser'
-import type { BrowserStudio } from '../../browser'
+import type { GuestTabs } from '../../chat-preview'
 import type { WindowRegistry } from '../../ports/window-registry'
 import type { AppRouter } from '../sender'
 
 /** Die Browser-Tabs des Studios (design-studio/09); jeder Aufruf gilt nur für Tabs des eigenen Fensters. */
 export function routeBrowser(
   router: AppRouter,
-  studio: BrowserStudio,
+  studio: GuestTabs,
   registry: Pick<WindowRegistry, 'environmentOf'>,
   activeRule?: (root: import('../../../shared/brands').AbsolutePath) => Promise<number | undefined>
 ) {

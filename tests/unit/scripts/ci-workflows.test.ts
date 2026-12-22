@@ -280,6 +280,36 @@ describe('Doku-PRs und das Tor „CI grün“ (infrastructure/23)', () => {
   })
 })
 
+describe('Probe „Entfernen“ je Kern-Erweiterung (erweiterungen/22)', () => {
+  const checks = jobsOf('checks.yml')
+
+  it('liest die Matrix mit --list ohne npm ci und läuft nur, wenn umfang probe meldet', () => {
+    expect(runList(checks, 'probe-liste')).toEqual([
+      'echo "ids=$(node scripts/quality/plugin-removal.mjs --list)" >> "$GITHUB_OUTPUT"'
+    ])
+    expect(checks['probe-liste']?.steps.map(({ uses }) => uses)).not.toContain('./.github/actions/setup')
+    for (const job of ['probe-liste', 'probe-entfernen']) {
+      expect(needsOf(checks[job]?.needs), job).toEqual(expect.arrayContaining(['schnellpruefung', 'umfang']))
+      expect(condition(checks, job), job).toBe("needs.umfang.outputs.probe == 'true'")
+    }
+    expect(runList(checks, 'umfang').join('\n')).toContain("printf 'code=true\\nabhaengigkeiten=true\\nprobe=true\\n'")
+  })
+
+  it('fährt je ID einen Job ohne fail-fast mit npm run probe:remove', () => {
+    expect(needsOf(checks['probe-entfernen']?.needs)).toContain('probe-liste')
+    expect(checks['probe-entfernen']?.strategy).toEqual({
+      'fail-fast': false,
+      matrix: { id: '${{ fromJSON(needs.probe-liste.outputs.ids) }}' }
+    })
+    expect(runList(checks, 'probe-entfernen')).toEqual(['npm run probe:remove -- ${{ matrix.id }}'])
+  })
+
+  it('blockiert „CI grün“ nicht, bis alle IDs grün sind (Entscheidung des Nutzers, 2026-12-19)', () => {
+    expect(needsOf(checks['gruen']?.needs)).not.toContain('probe-liste')
+    expect(needsOf(checks['gruen']?.needs)).not.toContain('probe-entfernen')
+  })
+})
+
 describe('Teile für pakete.yml (release-workflow/07)', () => {
   const checks = jobsOf('checks.yml')
   const text = readFileSync(new URL('../../../.github/workflows/checks.yml', import.meta.url), 'utf8')
@@ -381,7 +411,7 @@ describe('Setup sparen (infrastructure/21)', () => {
   })
 
   it('richtet jeden Job über die gemeinsame Aktion ein, mit npm ci nur dort', () => {
-    const light = ['screenshots', 'umfang', 'gruen', 'timings']
+    const light = ['screenshots', 'umfang', 'gruen', 'timings', 'probe-liste']
     for (const name of ['checks.yml', 'electron-e2e.yml', 'electron-e2e-plattform.yml', 'schnellpruefung.yml']) {
       const jobs = jobsOf(name)
       // Nur das Paket und der Plattform-Job bauen das Addon selbst: check-win-package.mjs vergleicht mit build/Release/.

@@ -233,6 +233,8 @@ async function run() {
         }
       },
       order: () => rows.map((r) => r.id),
+      // Das Fenster sieht nur die Instanzen des gewählten Ordners. Das globale Register bleibt unverändert.
+      shownManifests: (env) => rows.filter((r) => r.key.endsWith('.' + env)),
       keyOf: (id, env) => rows.find((r) => r.key === id + '.' + env)?.key,
       log: { error() {} },
       specs: { [cap]: { main: { methods: { deliver: { input: v.object({ environment: v.string() }) } } } } }

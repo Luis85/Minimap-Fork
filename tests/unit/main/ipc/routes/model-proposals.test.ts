@@ -1,3 +1,4 @@
+import { createTurns } from '@src/main/ipc/plugins/studio-assistants/turns'
 import { it, expect, vi } from 'vitest'
 import { absolutePath } from '@src/shared/brands'
 import { ideation } from '@src/shared/contract/ideation'
@@ -8,7 +9,7 @@ import type { WindowConnection } from '@src/main/ports/connection'
 import type { NativeAgentProvider } from '@src/main/ports/native-agent-provider'
 import { ConnectionScope } from '@src/main/page/connection-scope'
 import { environmentFiles } from '@src/main/adapters/node-files/text-files'
-import { routeIdeation } from '@src/main/ipc/routes/ideation'
+import { routeIdeation } from '@src/main/ipc/plugins/studio-assistants/ideation'
 
 const root = absolutePath('/testordner')
 const input = { environment: root, idea: 'Eine Anfrage', revision: 4, types: ['Lieferung'] }
@@ -21,6 +22,7 @@ const entry = {
   fields: [{ title: 'Ende', kind: 'date' }]
 }
 function setup() {
+  const turns = createTurns()
   const page = fakePage(1)
   const scope = new ConnectionScope(vi.fn())
   const env = { name: 'Test', path: root }
@@ -32,6 +34,7 @@ function setup() {
   const allowed = vi.fn(() => true)
   const { call } = routeHarness<WindowConnection>((router) =>
     routeIdeation(router, {
+      turns,
       dialog: { message: dialog },
       registry: { environmentOf: () => env },
       scopeOf: () => scope,
@@ -42,7 +45,7 @@ function setup() {
       policy: { allows: allowed }
     })
   )
-  return { request: () => call(ideation.proposals, input, page), env, scope, dialog, review, allowed }
+  return { turns, request: () => call(ideation.proposals, input, page), env, scope, dialog, review, allowed }
 }
 it('zeigt den genauen Kontext und sendet weder Projektordner noch Dateiinhalte an die isolierte Sitzung', async () => {
   const { request, dialog, review } = setup()
@@ -82,4 +85,16 @@ it('weist ungültige Antworten ab und bricht beim Schließen des Fensters ab', a
     return { value: JSON.stringify([entry, entry]) }
   })
   expect(await request()).toEqual({ reason: 'cancelled' })
+})
+
+it('zählt Vorschläge als laufende Arbeit und verwirft die Antwort beim Abschalten', async () => {
+  const { request, turns, review } = setup()
+  review.mockImplementationOnce(async ({ signal }) => {
+    expect(turns.count()).toBe(1)
+    turns.dispose()
+    expect(signal.aborted).toBe(true)
+    return { value: JSON.stringify([entry, entry]) }
+  })
+  expect(await request()).toEqual({ reason: 'cancelled' })
+  expect(turns.count()).toBe(0)
 })

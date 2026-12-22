@@ -263,8 +263,11 @@ export interface WorkflowSnapshot {
 /** Ein Stand, wie er ans Fenster geht: `revision` zählt je Fenster hoch, ein größerer Wert ist neuer (architecture/82). */
 export type PublishedWorkflowSnapshot = WorkflowSnapshot & { revision: number }
 
-/** Eine Änderung an einem Ticket, die der Hauptprozess auf den aktuellen Stand anwendet. */
-export type TicketChange =
+/**
+ * Eine Änderung an einem Ticket, die der Hauptprozess auf den aktuellen Stand anwendet. Die schmale Fassung der API v1
+ * ist `TicketChange` in `extension-api/api.ts` (erweiterungen/34).
+ */
+export type BoardTicketChange =
   | { kind: 'stage'; stage: string }
   /** `label` sagt, welches Kriterium gemeint ist; die Stelle allein kann sich verschoben haben. */
   | { kind: 'criterion'; index: number; label: string; checked: boolean }

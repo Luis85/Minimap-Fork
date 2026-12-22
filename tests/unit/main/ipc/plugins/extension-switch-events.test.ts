@@ -8,6 +8,7 @@ import { absolutePath } from '@src/shared/brands'
 import { createSettings } from '@src/main/settings'
 import { createExtensionSwitchEvents } from '@src/main/ipc/plugins/extension-switch-events'
 import { fakeAppData } from '@tests/fakes/app-data'
+import { switchesOff } from '@tests/support/switched-plugins'
 import { expectEvent, expectNoEvent, recordingEvents } from '@tests/fakes/event-sink'
 
 const log = { error: vi.fn(), info: vi.fn() }
@@ -15,13 +16,12 @@ const environment = absolutePath('/env')
 
 function setup(disabled: string[] = []) {
   const settings = createSettings({ store: jsonSettings(fakeAppData()), broadcast: vi.fn(), log })
-  settings.set('disabledPlugins', disabled)
+  settings.set('pluginSwitches', switchesOff(disabled))
   const events = recordingEvents()
   const switchEvents = createExtensionSwitchEvents({
     events,
     settings,
     isCore: (id) => id === 'system-monitor' || id === 'git',
-    isFixed: (id) => id === 'git',
     environmentOf: (key) => (key === 'zaehler.f1' ? environment : undefined)
   })
   return { settings, events, switchEvents }
@@ -31,8 +31,8 @@ describe('Ereignisse des Schalters der Erweiterungen', () => {
   it('der Stand beim Start meldet nichts; Aus und An in der Liste melden je ein Ereignis mit Art', () => {
     const { settings, events } = setup(['zaehler'])
 
-    settings.set('disabledPlugins', ['zaehler', 'system-monitor'])
-    settings.set('disabledPlugins', ['system-monitor'])
+    settings.set('pluginSwitches', { zaehler: 'off', 'system-monitor': 'off' })
+    settings.set('pluginSwitches', { 'system-monitor': 'off' })
 
     expect(events.names()).toEqual(['extension.disabled', 'extension.enabled'])
     // Ausgeschaltet gilt überall: ohne Feld `environment`.
@@ -43,17 +43,17 @@ describe('Ereignisse des Schalters der Erweiterungen', () => {
 
   it('ein gespeichertes „aus“ einer festen meldet nichts (architecture/130)', () => {
     const { settings, events } = setup()
-    settings.set('disabledPlugins', ['git'])
-    settings.set('disabledPlugins', [])
+    settings.set('pluginSwitches', { git: 'off' })
+    settings.set('pluginSwitches', {})
     expect(events.names()).toEqual([])
   })
 
   it('ein Setzen ohne Änderung und andere Einstellungen melden nichts; eine ungültige ID fällt weg', () => {
     const { settings, events } = setup(['zaehler'])
 
-    settings.set('disabledPlugins', ['zaehler'])
+    settings.set('pluginSwitches', { zaehler: 'off' })
     settings.set('autoSave', true)
-    settings.set('disabledPlugins', ['zaehler', 'Kein Name'])
+    settings.set('pluginSwitches', { zaehler: 'off', 'Kein Name': 'off' })
 
     expectNoEvent(events, 'extension.disabled')
     expectNoEvent(events, 'extension.enabled')
@@ -87,7 +87,7 @@ describe('Ereignisse des Schalters der Erweiterungen', () => {
   it('nach dispose meldet der Schalter nichts mehr', () => {
     const { settings, switchEvents, events } = setup()
     switchEvents.dispose()
-    settings.set('disabledPlugins', ['zaehler'])
+    settings.set('pluginSwitches', { zaehler: 'off' })
     expectNoEvent(events, 'extension.disabled')
     expect(events.names()).toEqual([])
   })

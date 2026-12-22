@@ -67,6 +67,11 @@ it('lädt ohne Umgebung nur ein Beispiel', () => {
 it('öffnet ohne Änderung und veröffentlicht getrennt mit der gelesenen Revision', async () => {
   const { api, wrapper, open } = setup()
   await open()
+  const preview = wrapper.get('[data-workflow-signals]')
+  expect(preview.text()).toContain('Manuell')
+  await preview.get('summary').trigger('click')
+  expect(api.workflowRuns.activate).not.toHaveBeenCalled()
+  expect(api.workflowRuns.start).not.toHaveBeenCalled()
   expect(api.workflows.save).not.toHaveBeenCalled()
   expect(api.workflows.publish).not.toHaveBeenCalled()
   await wrapper.get('[name=workflow-version]').setValue('v1')

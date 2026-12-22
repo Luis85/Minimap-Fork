@@ -12,6 +12,7 @@ import type { EventsApi } from '@src/shared/contract/events/subscribe'
 import { columnId } from '@src/shared/contract/events/ticket'
 import { entry } from '@src/shared/contract/values'
 import { defineMainPlugin, type PluginScope } from '@src/main/ipc/plugins/define'
+import { createPluginContributions } from '@src/main/ipc/plugins/contributions'
 import { switchMainPlugins } from '@src/main/ipc/plugins/switch'
 import { createEventSink } from '@src/main/page/event-sink'
 import { localEvents } from '@src/main/page/local-events'
@@ -35,20 +36,25 @@ function started() {
   const first: CoreEventOf<'ticket.moved'>[] = []
   let scope: PluginScope<typeof eventProbe> | undefined
   const probeMain = defineMainPlugin(eventProbe, {
-    provides: (_parts, _used, own) => {
+    provides: (own) => {
       scope = own
       own.events.on('ticket.moved', (event) => seen.push(event), { where: { to: 'verify' } })
       own.events.once('ticket.moved', (event) => first.push(event))
     },
-    routes: () => ({})
+    routes: () => ({}),
+    contributes: { environmentOpened: () => ({ dispose: () => undefined }) }
   })
+  const contributions = createPluginContributions(log)
   routeHarness<Page>((router) => {
     switchMainPlugins([probeMain], router, {}, log, {
       settings,
       events: sink,
+      contributions,
       feed: { on: local.on, since: (cursor) => journal.since(cursor) }
     })
   })
+  // Ein Kern-Teil startet beim ersten Gebrauch (erweiterungen/19): hier mit einem offenen Ordner (`environmentOpened`).
+  contributions.environmentOpened(absolutePath('/repo'))
   const move = (ticket: string, to: string) =>
     sink.publish('ticket.moved', {
       environment: absolutePath('/repo'),
@@ -73,11 +79,11 @@ describe('scope.events im Haupt-Teil einer Kern-Erweiterung', () => {
   it('abgeschaltet enden die Abos; eingeschaltet meldet provides sie neu an', () => {
     const { seen, settings, move } = started()
 
-    settings.set('disabledPlugins', ['probe'])
+    settings.set('pluginSwitches', { probe: 'off' })
     move('a.md', 'verify')
     expect(seen).toEqual([])
 
-    settings.set('disabledPlugins', [])
+    settings.set('pluginSwitches', {})
     move('b.md', 'verify')
     expect(seen.map(({ payload }) => payload.ticket)).toEqual(['b.md'])
   })
@@ -85,7 +91,7 @@ describe('scope.events im Haupt-Teil einer Kern-Erweiterung', () => {
   it('nach dem Ende meldet on nichts mehr an', () => {
     const { settings, move, scope } = started()
     const old = scope()
-    settings.set('disabledPlugins', ['probe'])
+    settings.set('pluginSwitches', { probe: 'off' })
     const late = vi.fn()
 
     old.events.on('ticket.moved', late)

@@ -1,0 +1,32 @@
+import * as v from 'valibot'
+
+const number = v.pipe(v.number(), v.safeInteger(), v.minValue(0))
+const instant = v.pipe(number, v.maxValue(8640000000000000))
+const provider = v.object({
+  id: v.string(),
+  availability: v.picklist(['registered', 'unavailable', 'ready', 'signed-out', 'checking'])
+})
+const instance = v.object({
+  instance: v.string(),
+  kind: v.picklist(['terminal', 'host', 'session', 'workflow', 'turn']),
+  owner: v.string(),
+  state: v.picklist(['running', 'waiting', 'ended', 'unknown'])
+})
+const watcher = v.object({
+  id: number,
+  owner: v.string(),
+  hub: v.optional(number),
+  started: instant,
+  ended: v.optional(instant),
+  last: v.optional(v.object({ kind: v.picklist(['touched', 'ready', 'rescan', 'error']), at: instant })),
+  depth: v.optional(v.pipe(number, v.maxValue(7)))
+})
+
+/** Für das Fenster nur Kennungen, Zustände und Zeitpunkte. Pfade und Inhalte entfallen. */
+export const studioInventorySchema = v.object({
+  providers: v.array(provider),
+  host: v.boolean(),
+  instances: v.array(instance),
+  watchers: v.array(watcher)
+})
+export type StudioInventory = v.InferOutput<typeof studioInventorySchema>

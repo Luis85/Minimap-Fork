@@ -9,6 +9,7 @@ export {
   type RunInTerminal,
   type StartInput
 } from './new-session'
+export { sessionToolsWaker, wakeSessionTools, type SessionToolsRegister } from './start-tools'
 export { resumeSession, type ResumeDependencies } from './resume'
 export { historyInEnvironment } from './session-history'
 export { createSessions, type Sessions } from './sessions'

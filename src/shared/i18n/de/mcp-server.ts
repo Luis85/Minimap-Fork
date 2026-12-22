@@ -146,6 +146,7 @@ export const mcpServer = {
       'app-not-running': 'App läuft nicht',
       'not-granted': 'nicht freigegeben',
       'not-development-folder': 'kein Entwicklungsordner',
+      'switched-off': 'Erweiterungs-Entwicklung aus',
       'not-found': 'nicht gefunden',
       'invalid-input': 'Eingabe ungültig',
       'unknown-tool': 'Werkzeug unbekannt',

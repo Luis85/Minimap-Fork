@@ -17,6 +17,7 @@ import { fakeAppData } from '@tests/fakes/app-data'
 import { fakePage } from '@tests/fakes/connection'
 import { expectEvent, expectNoEvent, recordingEvents } from '@tests/fakes/event-sink'
 import { routeHarness } from '@tests/support/route-harness'
+import { startSwitched } from '@tests/support/switched-plugins'
 
 const scopes = createConnectionScopes(vi.fn())
 afterEach(() => scopes.dispose())
@@ -31,9 +32,8 @@ function setUp() {
     scopes,
     log: { error: vi.fn() }
   }
-  const own = { scope: { own: vi.fn(<T>(resource: T) => resource), publish: vi.fn() } }
-  const provided = canvasMain.provides!(parts, {} as never, own.scope as never)
-  const route = routeHarness((router) => canvasMain.routes(router, parts, { provided, used: {} as never }))
+  // Über den Schalter wie im Zusammenbau: Die erste Anfrage startet sie, ihre Routen gehen über den aufzeichnenden Router.
+  const route = routeHarness((router) => void startSwitched([canvasMain], router, parts, parts.log))
   return { files, route }
 }
 
@@ -99,10 +99,10 @@ describe('Ereignis canvas.saved (architecture/127)', () => {
 
   it('abgeschaltet meldet sie nichts, wieder eingeschaltet wieder', async () => {
     const { events, settings, save } = switched(async () => ({ version: 'neu' }))
-    settings.set('disabledPlugins', ['canvas'])
+    settings.set('pluginSwitches', { canvas: 'off' })
     await expect(save()).rejects.toThrow()
     expectNoEvent(events, 'canvas.saved')
-    settings.set('disabledPlugins', [])
+    settings.set('pluginSwitches', { canvas: 'on' })
     await save()
     expect(events.names()).toEqual(['canvas.saved'])
   })

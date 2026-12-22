@@ -10,11 +10,15 @@ import { INTERCEPT_MS, type TaskStep } from '@src/shared/extension-api/intercept
 import type { MainPart } from '@src/main/ipc/plugins/user-extensions'
 import { createExtensionHost } from '@src/main/ipc/plugins/extension-host'
 import { createInterceptors } from '@src/main/workflows'
+import { readManifest } from '@src/shared/extension-api/manifest'
 import { fakeConnection } from '@tests/fakes/connection'
+import { probeManifest } from '@tests/support/user-probe'
 
+/** Ein Haupt-Teil mit gelesenem Manifest, wie die Aufsicht ihn bekommt (`readManifest`). */
 const part = (key: string, intercepts: object): MainPart => {
-  const manifest = { id: key, uses: [], intercepts } as unknown as MainPart['manifest']
-  return { key, id: key, manifest, code: `code ${key}` }
+  const read = readManifest(probeManifest(key, { intercepts }))
+  if ('reason' in read) throw new Error(read.reason)
+  return { key, id: key, manifest: read.manifest, code: `code ${key}` }
 }
 
 const step: TaskStep = {
@@ -129,6 +133,19 @@ describe('Eingreifer der Nutzer-Erweiterungen', () => {
     const failed = entry?.handle(step)
     host.reply(1, { reason: 'failed' })
     await expect(failed).resolves.toEqual({ failure: 'crash' })
+  })
+
+  it('entzieht der Instanz offene Antworten und weitere Aufrufe schon vor dem Abgleich', async () => {
+    const disabled: string[] = []
+    const { host, asked } = await supervised([part('wache', { task: { reasons: [] } })], undefined, () => disabled)
+    const entry = host.interceptors()[0]
+    const pending = entry?.handle(step)
+    disabled.push('wache')
+    host.reply(0, { output: { allow: true } })
+    await expect(pending).resolves.toEqual({ failure: 'crash' })
+    await expect(entry?.handle(step)).resolves.toEqual({ failure: 'crash' })
+    expect(asked()).toHaveLength(1)
+    host.dispose()
   })
 
   it('endet der Host während der Frage, ist das ein Absturz dieses Eingreifers', async () => {

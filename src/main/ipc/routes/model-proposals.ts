@@ -65,7 +65,7 @@ export async function proposeModel(
   const data = JSON.stringify({ idea: input.idea, revision: input.revision, types: input.types })
   if (hasCredentials(data)) return sensitive
   const labels = { de, en }[processLanguage()]
-  const consent = messages().studio.ideaConsent
+  const consent = messages().studioAssistants.ideaConsent
   const answer = await parts.dialog.message(page, {
     kind: 'question',
     message: labels.approve,

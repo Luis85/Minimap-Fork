@@ -21,6 +21,8 @@ export const useStudioModelStore = defineStore('studio-model', () => {
       api.workflows.save({ file, revision, definition }),
     publish: ({ file, revision }: WorkflowDocument, version: string) =>
       api.workflows.publish({ file, revision, version }),
+    evidence: (environment: string) => api.studio.evidence({ environment }),
+    inventory: (environment: string) => api.studio.inventory({ environment }),
     model: (environment: string, command: ProductCommand) =>
       api.studio.model({ environment, command: JSON.stringify(command) })
   }
