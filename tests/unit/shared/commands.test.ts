@@ -183,6 +183,15 @@ describe('Befehls-Register (user-interface/05)', () => {
     const paneMenu = (locked: boolean) => menuEntries(paneMenuCommands, de, { ...pane, locked }, 'win32')
     expect(paneMenu(false).find(({ id }) => id === 'pane-move')).toMatchObject({ enabled: true })
     expect(paneMenu(true).find(({ id }) => id === 'pane-move')).toMatchObject({ enabled: false })
+    // „In Tab verschieben …“ (app-rahmen/100): nur mit Inhalt, auch allein im Tab; gesperrt steht es aus.
+    const tabMove = (state: { locked: boolean; movableToTab?: boolean; closable?: boolean }) =>
+      menuEntries(paneMenuCommands, de, { ...pane, ...state }, 'win32').find(({ id }) => id === 'pane-move-tab')
+    expect(tabMove({ locked: false })).toBeUndefined()
+    expect(tabMove({ locked: false, movableToTab: true, closable: false })).toMatchObject({
+      label: 'In Tab verschieben …',
+      enabled: true
+    })
+    expect(tabMove({ locked: true, movableToTab: true })).toMatchObject({ enabled: false })
     // Teilen bleibt: Neben, über und unter einem gesperrten Feld entsteht weiter ein neues.
     const splits = paneMenu(true).filter(({ id }) => id.startsWith('pane-split-'))
     expect(splits.map(({ enabled }) => enabled)).toEqual([true, true])

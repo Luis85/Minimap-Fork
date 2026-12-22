@@ -107,3 +107,28 @@ it('ein gespeicherter Workspace mit dem Terminal eines anderen Tabs: Es zieht in
     unmount()
   }
 })
+
+it('ein Feld mit Terminal zieht in einen anderen Workspace-Tab um, ohne attach (app-rahmen/100)', async () => {
+  const { api, view, terminals, stageOf, settle, unmount } = mountTerminals()
+  try {
+    await view.showWorkspace()
+    await view.open(terminal('a'))
+    const target = view.frontTab!.id
+    await view.newWorkspaceTab()
+    await view.open(terminal('b'))
+    await view.open(terminal('c'))
+    const pane = view.paneOfTerminal(sid('c'))!
+    await settle(500)
+    const attaches = api.terminal.attach.mock.calls.length
+    expect(await view.moveToTab(pane, target)).toBe(true)
+    await settle(200)
+    expect(view.frontTab!.id).toBe(target)
+    expect(view.paneOfTerminal(sid('c'))).toBe(pane)
+    expect(stageOf.get(pane)!.querySelector('.terminal-host')).not.toBeNull()
+    expect(api.terminal.attach).toHaveBeenCalledTimes(attaches)
+    expect(api.terminal.detach).not.toHaveBeenCalled()
+    expect(terminals.openIds).toEqual([sid('a'), sid('b'), sid('c')])
+  } finally {
+    unmount()
+  }
+})

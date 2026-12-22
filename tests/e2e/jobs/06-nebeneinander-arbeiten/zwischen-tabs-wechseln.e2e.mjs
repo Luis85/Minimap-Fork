@@ -127,6 +127,25 @@ nordlicht(({ openProject }) => {
         await expect.poll(() => received('wechsel06')).toBe('x')
         expect(await attachStarts('wechsel06')).toBe(1)
       })
+
+      // Das Feld zieht um, das Terminal mit ihm: kein neues attach, die Eingabe geht weiter an dieselbe Session (app-rahmen/100).
+      await test.step('„Weitere Aktionen“ der Session, „In Tab verschieben …“, „Workspace 2“: sie steht dort rechts neben der Shell', async () => {
+        await byRole('button', 'Weitere Aktionen', shown().first()).click()
+        await byRole('menuitem', 'In Tab verschieben …').click()
+        await byRole('menuitem', 'Workspace 2').click()
+        await expect(secondTab()).toHaveAttribute('aria-selected', 'true')
+        await expect(shown()).toHaveCount(2)
+        await expect(shellPane(shown().first())).toBeVisible()
+        await expect(sessionTerminal(shown().nth(1))).toBeVisible()
+        await expect(firstTab()).toHaveAttribute('aria-label', /^Workspace, 1 Feld,/)
+      })
+
+      await test.step('„y“ ins umgezogene Terminal tippen: Mitschrift „xy“, weiter ein Start', async () => {
+        await terminalInput(shown().nth(1)).click()
+        await keys('y')
+        await expect.poll(() => received('wechsel06')).toBe('xy')
+        expect(await attachStarts('wechsel06')).toBe(1)
+      })
     })
 
     test('Eine geänderte Markdown-Datei übersteht den Wechsel ohne Rückfrage; erst Schließen des Tabs fragt', async () => {

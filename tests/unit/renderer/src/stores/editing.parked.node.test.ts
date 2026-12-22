@@ -160,6 +160,26 @@ describe('Entwürfe in Tabs dahinter', () => {
     expect(editing.takeParked('b.md')).toMatchObject({ draft: 'b.md!' })
   })
 
+  it('ein Feld mit geänderter Datei zieht in einen anderen Tab um (app-rahmen/100): keine Rückfrage, der Entwurf zieht mit', async () => {
+    await view.showWorkspace()
+    await view.open(file('x.md'))
+    const target = view.frontTab!.id
+    await view.newWorkspaceTab()
+    await view.open(file('a.md'))
+    const pane = view.activePane!
+    const guard = dirtyGuard('a.md')
+    editing.register(pane, guard)
+    expect(await view.moveToTab(pane, target)).toBe(true)
+    // Wie Vue: Das Feld hängt im alten Tab ab, ehe es im Ziel wieder aufgeht.
+    unmount(pane, guard)
+    expect(editing.asking).toBeUndefined()
+    expect(view.frontTab!.id).toBe(target)
+    expect(view.paneOfFile('a.md')).toBe(pane)
+    expect(editing.hasUnsaved()).toBe(true)
+    expect(editing.takeParked('a.md')).toMatchObject({ draft: 'a.md!', base: { text: 'a.md', hash: 'a.md' } })
+    expect(guard.discardDraft).not.toHaveBeenCalled()
+  })
+
   it('eine Datei allein fragt weiter mit ihrem Namen', async () => {
     await view.showWorkspace()
     await view.open(file('a.md'))

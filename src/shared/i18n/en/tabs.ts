@@ -21,6 +21,8 @@ export const tabs: TabsMessages = {
   saveAs: 'Save as workspace …',
   rename: 'Rename …',
   openInNewTab: 'Open in new tab',
+  moveToTab: 'Move to tab …',
+  moveTargets: 'Move to tab',
   menu: (title: string) => `Actions for ${title}`,
   page: 'Page',
   backgroundNeedsYou: (title: string) => `${title} needs you`,

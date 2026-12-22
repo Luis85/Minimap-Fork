@@ -34,6 +34,7 @@ import { shellOf } from '../../frame/main-view'
 import AppIcon from '../ui/AppIcon.vue'
 import ContextMenu from '../ui/ContextMenu.vue'
 import MovePaneDialog from './MovePaneDialog.vue'
+import MoveToTabMenu from './MoveToTabMenu.vue'
 
 const props = withDefaults(
   defineProps<{
@@ -64,6 +65,8 @@ const t = useMessages()
 const button = useTemplateRef('button')
 const at = ref<{ x: number; y: number }>()
 const moving = ref<PaneId>()
+/** Das Feld, für das „In Tab verschieben …“ seine Ziele zeigt (app-rahmen/100). */
+const tabMoving = ref<PaneId>()
 
 const items = computed(() => {
   const { pane, session, popup } = props
@@ -73,6 +76,7 @@ const items = computed(() => {
     inPane: pane !== undefined,
     session: !!session,
     shell: shell !== undefined,
+    movableToTab: view.canMoveToTab(pane),
     canMoveToSidebar:
       pane !== undefined &&
       (shell !== undefined ? sidebar.canMoveShell(shell) : !!session && sidebar.canMoveSession(session)),
@@ -111,6 +115,7 @@ const items = computed(() => {
     'pane-split-right': () => view.splitPane('right', pane),
     'pane-split-down': () => view.splitPane('bottom', pane),
     'pane-move': () => (moving.value = pane),
+    'pane-move-tab': () => (tabMoving.value = pane),
     'pane-balance': () => view.balancePanes(),
     'pane-maximize': () => view.toggleMaximized(pane),
     'pane-close': () => pane !== undefined && void terminals.closePane(pane),
@@ -161,6 +166,7 @@ defineExpose({ openAt })
   <Teleport v-if="at" to="body">
     <ContextMenu :items="items" :x="at.x" :y="at.y" :label="t.environment.pane.menu" @close="close" />
   </Teleport>
+  <MoveToTabMenu v-if="tabMoving !== undefined" :pane="tabMoving" :anchor="button" @close="tabMoving = undefined" />
   <Teleport v-if="moving !== undefined" to="body">
     <MovePaneDialog :pane="moving" @close="closeMove" />
   </Teleport>
