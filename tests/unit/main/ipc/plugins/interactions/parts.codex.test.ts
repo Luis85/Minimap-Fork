@@ -20,6 +20,8 @@ const OTHER = 'dddddddd-4141-4141-8141-414141414141'
 const PROCESSES = 30_000
 const WAITING = 'wait_for_response'
 const PULL = ['turn/start', 'turn/steer', 'thread/resume', 'thread/start']
+/** Der Codex-Adapter gilt nur unter Windows (`platformOs: 'windows'`, Ordnervergleich nach win32), wie die App ihn anbietet. */
+const windows = describe.runIf(process.platform === 'win32')
 
 const choice = {
   requestKey: 'pilot',
@@ -92,7 +94,7 @@ function threadId(snapshot: Awaited<ReturnType<ReturnType<typeof codex>['open']>
   return snapshot.value.threadId
 }
 
-describe.each([
+windows.each([
   {
     name: 'Quick',
     input: choice,
@@ -150,7 +152,7 @@ describe.each([
   )
 })
 
-describe('Codex-Adapter ohne Fähigkeit', () => {
+windows('Codex-Adapter ohne Fähigkeit', () => {
   it(
     'ein Server ohne Qualifikation bekommt weder Grant noch config, und die Fähigkeit heißt nicht unterstützt',
     async () => {
@@ -195,7 +197,7 @@ describe('Codex-Adapter ohne Fähigkeit', () => {
   )
 })
 
-describe('Abrufweg und Schreiber', () => {
+windows('Abrufweg und Schreiber', () => {
   it(
     'ohne Push: die Antwort wartet gespeichert, Minimap weckt keinen Zug, ein späterer Zug holt sie ab',
     async () => {
