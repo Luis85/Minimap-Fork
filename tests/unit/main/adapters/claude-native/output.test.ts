@@ -80,6 +80,29 @@ it('übernimmt nur Kosten und Tokenzahlen des bestätigten Ergebnisses', () => {
   expect(consumption).toHaveBeenCalledWith(30, 15, 0.012, { calls: [], models: [{ model: 'demo', costUSD: 0.012 }] })
 })
 const bashInit = { ...editInit, tools: [...editInit.tools, 'Bash'] }
+it('misst nur abgeschlossene Modellaufrufe und verwirft Unteragenten und fremde Preise', () => {
+  const { write, output, consumption } = setup()
+  const stream = (type: string, model: string, parent_tool_use_id: string | null = null) => ({
+    type: 'stream_event',
+    session_id,
+    parent_tool_use_id,
+    event: { type, message: { model } }
+  })
+  write(
+    init,
+    stream('message_start', 'demo'),
+    stream('message_start', 'child', 'sub'),
+    stream('message_stop', 'child', 'sub'),
+    stream('message_stop', 'demo'),
+    stream('message_start', 'open'),
+    { ...terminal, usage: { input_tokens: 30, output_tokens: 15 }, modelUsage: { demo: { costUSD: -1 }, bad: 'bad' } }
+  )
+  expect(output.end(exit)).toEqual({ kind: 'completed' })
+  expect(consumption).toHaveBeenCalledWith(30, 15, undefined, {
+    calls: [{ model: 'demo', at: expect.any(Number), duration: expect.any(Number) }],
+    models: []
+  })
+})
 it('erkennt die abgelaufene Anmeldung nur bei einem bestätigten CLI-Fehler', () => {
   const result = 'Failed to authenticate: OAuth session expired and could not be refreshed'
   const failed = setup()

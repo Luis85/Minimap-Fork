@@ -1,6 +1,7 @@
 import { harnessDetailsLink } from './harness-details-link'
 export const harnessDetails = {
   trace: 'Ablauf',
+  copyImage: 'Bild kopieren',
   allSteps: 'Alle Schritte zeigen',
   refreshSummary: 'Statistik aktualisieren',
   diff: 'Änderungen',

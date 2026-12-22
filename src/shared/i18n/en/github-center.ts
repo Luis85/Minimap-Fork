@@ -1,5 +1,6 @@
 import type { githubCenter as German } from '../de/github-center'
 export const githubCenter: typeof German = {
+  openCommit: 'View local commit',
   traceSession: 'Session trace',
   stacks: 'PR stacks and merge order',
   stackHint:

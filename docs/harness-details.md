@@ -19,6 +19,14 @@ Eine Zeile oder einen Schritt wählen. Der Stand ist damit fixiert. Der Verlauf 
 
 ## Messgrenzen
 
+„Ablauf“ ordnet Modellantworten, Werkzeuge, Freigaben und Ausgabeblöcke auf einer gemeinsamen Zeitachse. Das erste sichtbare Ausgabestück markiert die Antwortlatenz. Die Summe einer Gruppe zählt überlappende Intervalle nur einmal. Nur ein gemeldetes Paar aus Beginn und Ende gilt als Modellaufruf. Ein erneuter Versuch ist eine Werkzeugaktion mit demselben Ziel nach einem Fehler. Das ist ein Hinweis, keine Aussage über die Absicht des Agenten.
+
+„Änderungen“ zeigt Blöcke nur für lückenlos geprüfte Änderungen des Auftrags. Die Prüfstände bleiben im begrenzten Arbeitsspeicher des Hauptprozesses. Nach Verdrängung oder Neustart bleibt gegebenenfalls nur der Dateihinweis. Der heutige Dateiinhalt ersetzt keinen früheren Prüfstand. Shell-Befehle können weitere Dateien verändert haben. „Commits und Pull Requests suchen“ liest lokale Fakten und den bekannten PR-Stand. Eine Beziehung zur Session belegt keine Urheberschaft für einen einzelnen Zug. Die Sprünge öffnen die Session, die lokale Revision oder den PR im jeweiligen Kontrollzentrum.
+
+„Vergleich“ hält einen Ausgangslauf fest, auch über die Sessionauswahl hinweg. „Trends“ zeigt genau die links aufgeführten Züge, mit dem ältesten zuerst. Für eine ausgewählte native Session lädt „Ganze Session“ zusätzlich die Kennzahlen aller Seiten ohne Nachrichtentexte. „Systemkarte“ folgt der Live-Auswahl. Ein Klick filtert den Ablauf auf die gewählte Art und fixiert ihn.
+
+„Bericht“ kopiert eine Grafik oder Markdown mit Kennzahlen und Status. Die Ausgabe enthält keine Prompts, Antworten, Konten, Sitzungsnamen, Pfade, Modellnamen, Werkzeugausgaben oder Kennungen. „Kosten“ zeigt gemeldete Beträge je Modell, wenn der Anbieter sie übermittelt. Die Zeitmessung des Claude-Adapters beginnt beim beobachteten Start einer Antwort und endet beim zugehörigen Stoppsignal.
+
 Zeit und Kosten gehören zum einzelnen Zug. Kosten in USD stammen aus dem Ergebnis von Claude oder sind bei vorhandenem Modellpreis als Schätzung für Eingabe und Ausgabe gekennzeichnet. Die Schätzung berücksichtigt keine Cache- und Zusatzkosten. Unbekannte Beträge werden nicht als null angesetzt. Es gibt keine anteilige Umrechnung der Sessionkosten auf einzelne Werkzeuge.
 
 Ältere Einträge ohne Absendezeit lassen sich nur innerhalb einer Session sicher ordnen. Terminalverläufe liefern eine Nachrichtenfolge ohne verlässliche Laufzeiten. Die native Ansicht liest den vorhandenen Verlauf der Umgebung ohne Übernahme der Session. Sie führt kein zweites Inhaltsjournal. Entwürfe, versteckte Überlegungen und binäre Anhänge gehören nicht zur Ansicht. Pro Zug zeigt sie höchstens 150 Schritte und je 100.000 Zeichen für Eingabe und Antwort. Werkzeugausgaben können bereits im Journal gekürzt sein.

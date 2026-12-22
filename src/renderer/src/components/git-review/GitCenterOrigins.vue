@@ -83,7 +83,13 @@ async function load(event: Event) {
       {{ contexts.contexts.find((ctx) => ctx.id === id)?.title ?? id }}
     </button>
     <div v-for="pr in links.linked" :key="pr.id">
-      <strong>{{ nameOf(pr) }}</strong>
+      <button
+        class="row"
+        :disabled="!navigation.available('githubControlCenter')"
+        @click="navigation.open('githubControlCenter', pr.id)"
+      >
+        {{ nameOf(pr) }}
+      </button>
       <button v-for="path in pr.tickets" :key="path" class="row" @click="actions.openTicket(path)">{{ path }}</button>
     </div>
     <small v-for="tree in links.trees" :key="tree.path">{{ c.trees }} · {{ tree.path }}</small>

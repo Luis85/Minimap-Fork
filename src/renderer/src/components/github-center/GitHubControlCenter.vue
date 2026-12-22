@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, nextTick, ref, useTemplateRef, watch } from 'vue'
 import { useInvestigation } from '../../composables/use-investigation'
+import { isFullHash } from '../../../../shared/git/history'
 import { usePageHeading } from '../../composables/use-page-heading'
 import { usePrWorkspace } from '../../composables/use-pr-workspace'
 import { usePrMessages } from '../../composables/use-pr-messages'
@@ -43,6 +44,15 @@ watch([() => store.id, () => store.creating], async () => {
   if (!listing.value) content.value?.focus({ preventScroll: true })
 })
 const navigation = useInvestigation()
+const runs = computed(() => {
+  const remote = store.selected?.github
+  const login = store.snapshot?.login
+  return remote && login ? { remote, login } : undefined
+})
+const localHead = computed(() => {
+  const head = store.selected?.github?.head
+  return head && isFullHash(head) && navigation.available('gitControlCenter') ? head : undefined
+})
 navigation.receive(
   'githubControlCenter',
   () => !!store.snapshot,
@@ -71,6 +81,9 @@ const sessions = computed(() => (navigation.available('harnessDetails') ? (store
           <PrDetail :key="store.selected.id" :pr="store.selected">
             <template #status
               ><GithubChecks v-if="store.inspection" :inspection="store.inspection" />
+              <button v-if="localHead" class="button small" @click="navigation.open('gitControlCenter', localHead)">
+                {{ c.openCommit }} · {{ localHead.slice(0, 10) }}
+              </button>
               <button
                 v-for="session in sessions"
                 :key="session"
@@ -79,11 +92,7 @@ const sessions = computed(() => (navigation.available('harnessDetails') ? (store
               >
                 {{ c.traceSession }} · {{ session }}
               </button>
-              <GithubRuns
-                v-if="store.selected.github && store.snapshot?.login"
-                :key="store.selected.github.head + store.snapshot.login"
-                :remote="store.selected.github"
-                :login="store.snapshot.login"
+              <GithubRuns v-if="runs" :key="runs.remote.head + runs.login" :remote="runs.remote" :login="runs.login"
             /></template>
           </PrDetail>
         </template>

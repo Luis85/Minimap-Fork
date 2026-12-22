@@ -4,6 +4,11 @@ import { nativeMessage } from '@src/shared/sessions/native-provider'
 import { nativeHistoryEntry } from '@src/main/ports/native-history'
 import { readTurns } from '@src/main/ipc/plugins/harness-details/turns'
 import { retainTimings } from '@src/main/sessions/native-store'
+import { routeHarness } from '@tests/support/route-harness'
+import { fakePage } from '@tests/fakes/connection'
+import { harnessDetailsMain } from '@src/main/ipc/plugins/harness-details'
+import { harnessDetails } from '@src/shared/contract/harness-details'
+import { nativeEvent } from '@src/shared/sessions/native-session'
 const sessionId = 'b26ed63f-8ae6-4daa-9320-9e234eacb754'
 function entry(id: string, count: number) {
   return parse(nativeHistoryEntry, {
@@ -30,6 +35,59 @@ function entry(id: string, count: number) {
     }
   })
 }
+it('bindet Prüfdaten an Session, Revision und Fenster und überträgt nur die maskierten Blöcke', async () => {
+  const item = entry(sessionId, 1)
+  const turn = item.conversation.history[0]!
+  turn.events.push(
+    parse(nativeEvent, {
+      sessionId,
+      runId: 'demo',
+      sequence: 1,
+      kind: 'tool',
+      tool: { actionId: 'one', action: 'file', target: 'a.ts', status: 'completed', provenance: 'provider' }
+    })
+  )
+  let folder = '/tmp'
+  let reads = 0
+  let move = false
+  const evidence = async (id: string, revision: number) => {
+    expect([id, revision]).toEqual(['0', 1])
+    reads++
+    if (move) folder = '/other'
+    return {
+      partial: false,
+      files: [
+        {
+          entry: 'a.ts',
+          origin: 'agent',
+          sequence: 1,
+          before: 'privat',
+          after: 'privat',
+          hunks: [{ start: 1, removed: ['alt'], added: ['token=vertraulich'] }]
+        }
+      ]
+    }
+  }
+  const core = {
+    registry: { environmentOf: () => ({ path: folder }) },
+    nativeSessions: {
+      relations: () => ({ value: [item] }),
+      retainRunLogs: () => ({ dispose() {} }),
+      find: () => ({ value: { evidence } })
+    }
+  }
+  const route = routeHarness((router) => harnessDetailsMain.routes(router, { core, own: () => {} } as never))
+  const read = (rowsOnly: boolean) => route.call(harnessDetails.turns, { rowsOnly }, fakePage(1))
+  expect((await read(true))?.detail).toBeNull()
+  expect(reads).toBe(0)
+  const snapshot = await read(false)
+  expect(snapshot?.detail?.changes).toMatchObject([
+    { path: 'a.ts', verified: true, added: 1, removed: 1, patch: '@@ 1 @@\n- alt\n+ token=•••' }
+  ])
+  expect(JSON.stringify(snapshot)).not.toMatch(/privat|vertraulich/)
+  move = true
+  expect(await read(false)).toBeNull()
+})
 it('lädt nur den angeforderten Zug, auch bei gleicher Befehlskennung in anderen Sessions', () => {
   const a = entry(sessionId, 102)
   a.conversation.history.at(-1)!.references = parse(nativeMessage.references, [

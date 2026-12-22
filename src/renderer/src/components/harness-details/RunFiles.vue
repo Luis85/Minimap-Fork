@@ -22,7 +22,7 @@ const fileTitle = (file: NonNullable<Turn['changes']>[number]) =>
       {{ visible ? c.hide : c.sensitive }}
     </button>
 
-    <details v-for="file in patches" :key="file.sequence">
+    <details v-for="file in patches" :key="file.sequence ?? file.path">
       <summary>{{ file.path }} · {{ fileTitle(file) }}</summary>
       <pre
         v-if="file.patch"

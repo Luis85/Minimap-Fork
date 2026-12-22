@@ -85,8 +85,8 @@ li {
 .action {
   display: grid;
   align-items: center;
-  gap: 12px;
-  grid-template-columns: minmax(7ch, auto) 1fr 1fr minmax(80px, 2fr) minmax(7ch, auto);
+  gap: 6px;
+  grid-template-columns: auto 1fr 1fr auto;
 }
 time,
 span,
@@ -94,6 +94,8 @@ p {
   color: var(--muted);
 }
 .track {
+  grid-row: 2;
+  grid-column: 1/-1;
   position: relative;
   background: var(--line);
   height: 5px;
@@ -119,16 +121,6 @@ i.file {
 }
 i.failed {
   background: var(--danger);
-}
-@container (min-width:0px) {
-  .action {
-    grid-template-columns: auto 1fr 1fr auto;
-    gap: 6px;
-  }
-  .track {
-    grid-row: 2;
-    grid-column: 1/-1;
-  }
 }
 @container (max-width:460px) {
   .action {

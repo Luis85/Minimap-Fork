@@ -5,6 +5,10 @@ import { createFakeApi } from '@tests/unit/fake-api'
 import { harnessDetails } from '@src/shared/contract/harness-details'
 import { terminalTurns } from '@src/shared/harness/turns'
 import HarnessPage from '@src/renderer/src/components/harness-details/HarnessPage.vue'
+import { useViewStore } from '@src/renderer/src/stores/view'
+import { useWorkContextsStore } from '@src/renderer/src/stores/work-contexts'
+import { usePullRequestsStore } from '@src/renderer/src/stores/pull-requests'
+import SessionSummary from '@src/renderer/src/components/harness-details/SessionSummary.vue'
 async function setup() {
   const api = createFakeApi()
   const rows = terminalTurns('session', 'demo', [
@@ -43,6 +47,66 @@ async function setup() {
   const button = (name: string) => wrapper.findAll('button').find((b) => b.text().trim() === name)!
   return { api, wrapper, button }
 }
+it('liest Seiten ohne Inhalt bis zur ersten Eingabe für die Sessionauswertung', async () => {
+  const api = createFakeApi()
+  const history = Array.from({ length: 105 }, () => ({
+    kind: 'message' as const,
+    role: 'user' as const,
+    text: 'Frage'
+  }))
+  api.answer(harnessDetails.turns, ({ through, rowsOnly }) => {
+    expect(rowsOnly).toBe(true)
+    const rows = terminalTurns('s', 'demo', history, through)
+    return { rows, detail: null, more: rows.at(-1)!.ordinal > 1 }
+  })
+  const { wrapper } = mountWithApp(SessionSummary, { api, language: 'en', props: { session: 's' } })
+  await wrapper.get('button').trigger('click')
+  await flushPromises()
+  expect(wrapper.text()).toContain('105')
+  wrapper.unmount()
+})
+it('öffnet die verbundene PR ohne Schreibauftrag', async () => {
+  const { wrapper, button } = await setup()
+  useWorkContextsStore().loaded = true
+  usePullRequestsStore().snapshot = {
+    revision: 1,
+    login: null,
+    syncedAt: null,
+    invalid: 0,
+    items: [
+      {
+        id: 'linked',
+        local: true,
+        title: 'Karte',
+        description: '',
+        assignees: [],
+        stage: null,
+        worktree: null,
+        base: 'main',
+        branch: 'topic',
+        contextId: null,
+        github: null,
+        closed: false,
+        merged: false,
+        blockers: [],
+        tickets: ['ticket.md'],
+        notes: [],
+        sessions: ['session'],
+        favorite: false,
+        approval: null
+      }
+    ]
+  }
+  const open = vi.spyOn(useViewStore(), 'navigatePluginPage').mockResolvedValue(true)
+  await button('Changes').trigger('click')
+  await button('Find commits and pull requests').trigger('click')
+  await flushPromises()
+  expect(wrapper.text()).toContain('ticket.md')
+  await wrapper.get('.graph button').trigger('click')
+  await flushPromises()
+  expect(open).toHaveBeenCalledWith('githubControlCenter')
+  wrapper.unmount()
+})
 it('hält die Diffs verdeckt, vergleicht zwei Stände und zeigt Trends und Systeme', async () => {
   const { wrapper, button } = await setup()
   expect(wrapper.text()).toContain('Time to first output')
@@ -51,6 +115,8 @@ it('hält die Diffs verdeckt, vergleicht zwei Stände und zeigt Trends und Syste
   await button('Reveal text and file paths').trigger('click')
   expect(wrapper.text()).toContain('Verified diff')
   expect(wrapper.text()).toContain('+ new')
+  expect(wrapper.get('pre .remove').text()).toBe('- old')
+  expect(wrapper.get('pre .add').text()).toBe('+ new')
   await button('Compare').trigger('click')
   await button('Set baseline').trigger('click')
   await wrapper.findAll('.rows button')[1]!.trigger('click')
@@ -63,6 +129,10 @@ it('hält die Diffs verdeckt, vergleicht zwei Stände und zeigt Trends und Syste
   expect(wrapper.text()).toContain('1.75')
   await button('System map').trigger('click')
   expect(wrapper.get('.nodes').text()).toContain('Tool')
+  await wrapper.get('.nodes button').trigger('click')
+  expect(wrapper.text()).toContain('Show all steps')
+  await button('Show all steps').trigger('click')
+  expect(wrapper.get('.axis').text()).toContain('ms')
   await button('Trends').trigger('click')
   expect(wrapper.text()).toContain('Average duration')
   wrapper.unmount()

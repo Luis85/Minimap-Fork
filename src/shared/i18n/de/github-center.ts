@@ -1,4 +1,5 @@
 export const githubCenter = {
+  openCommit: 'Commit lokal ansehen',
   traceSession: 'Session-Ablauf',
   stacks: 'PR-Stapel und Reihenfolge',
   stackHint:

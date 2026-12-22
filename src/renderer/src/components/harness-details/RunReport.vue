@@ -5,6 +5,7 @@ import type { Turn } from '../../../../shared/harness/turns'
 import { metrics, timings } from '../../../../shared/harness/metrics'
 import { api } from '../../app/api'
 import { formatUsd } from '../../costs/format'
+import ReportImage from './ReportImage.vue'
 const messages = useHarnessMessages()
 const c = computed(() => messages.value.harnessDetails)
 const props = defineProps<{ turn: Turn }>()
@@ -43,9 +44,10 @@ async function copy() {
 <template>
   <section>
     <p>{{ c.reportHint }}</p>
-    <pre>{{ report }}</pre>
+    <ReportImage :turn="turn" />
     <button class="button small" @click="copy">{{ c.copy }}</button>
     <span role="status">{{ notice }}</span>
+    <pre>{{ report }}</pre>
   </section>
 </template>
 <style scoped>

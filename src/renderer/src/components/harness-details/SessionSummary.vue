@@ -41,7 +41,13 @@ async function load() {
     const rows = await history()
     if (rows) {
       summary.value = totals(rows)
-      const groups = Map.groupBy(rows, (row) => row.metrics?.model || row.provider)
+      const groups = new Map<string, TurnRow[]>()
+      for (const row of rows) {
+        const key = row.metrics?.model || row.provider
+        const list = groups.get(key) ?? []
+        list.push(row)
+        groups.set(key, list)
+      }
       models.value = Array.from(groups, ([name, list]) => ({ name, stats: totals(list) }))
     } else failed.value = true
   } catch {
