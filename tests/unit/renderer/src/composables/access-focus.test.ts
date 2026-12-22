@@ -1,6 +1,6 @@
-/** Wohin der Fokus geht, wenn sein Knopf mit Karte oder Eintrag verschwindet (agenten-zugriff/17). */
+﻿/** Wohin der Fokus geht, wenn sein Knopf mit Karte oder Eintrag verschwindet (agenten-zugriff/17). */
 import { afterEach, expect, it } from 'vitest'
-import { endButtonNear, focusAfterAccess } from '@src/renderer/src/agent-access/access-focus'
+import { endButtonNear, focusAfterAccess } from '@src/renderer/src/composables/access-focus'
 
 afterEach(() => document.body.replaceChildren())
 
