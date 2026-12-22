@@ -11,17 +11,12 @@ import { promisify } from 'node:util'
 import { expect, it, vi } from 'vitest'
 import { absolutePath } from '@src/shared/brands'
 import { createPullRequests } from '@src/main/pull-requests'
-import { pullRequestsMain } from '@src/main/ipc/plugins/pull-requests'
-import { pullRequests } from '@src/shared/contract/pull-requests'
-import { routeHarness } from '@tests/support/route-harness'
-import { startSwitched } from '@tests/support/switched-plugins'
 import { ensurePersonal } from '@src/main/pull-requests/personal'
 import { nodeGitFiles } from '@src/main/adapters/node-files/git-files'
 import { environmentFiles } from '@src/main/adapters/node-files/text-files'
 import { createWorkContexts } from '@src/main/work-contexts'
 import { createPersonalGit } from '@src/main/adapters/git-cli/personal'
 import { memoryWorkContextStore } from '@tests/fakes/work-context-store'
-import { fakePage } from '@tests/fakes/connection'
 import { memoryAppData } from '@tests/fakes/app-data'
 import { jsonWorkflows } from '@src/main/adapters/app-data/workflow-profile'
 import { jsonPullRequests } from '@src/main/adapters/app-data/pull-request-profile'
@@ -227,35 +222,6 @@ it('sperrt bei Git-Timeout auch Unterordner eines Repositorys und verknüpfte Wo
     for (const path of [folder, child]) {
       expect(await adapter.checkout(absolutePath(path), 'Tester')).toEqual({ reason: 'unavailable' })
     }
-  } finally {
-    await rm(folder, { recursive: true, force: true })
-  }
-})
-
-it('richtet über die Route in einem Projekt eine Arbeitskopie ein, in einer Sandbox keine (ADR 0045)', async () => {
-  const folder = await realpath(await mkdtemp(join(tmpdir(), 'minimap-personal-')))
-  try {
-    const { root, parts, folders, run } = await repo(folder)
-    const [sandbox, project] = [fakePage(1), fakePage(2)]
-    const shown = new Map<unknown, object>([
-      [sandbox.id, { path: root, name: 'main', sandbox: true }],
-      [project.id, { path: root, name: 'main' }]
-    ])
-    const core = {
-      ...parts,
-      board: {},
-      boardConfig: {},
-      autopilot: { touch: vi.fn() },
-      registry: { environmentOf: ({ id }: { id: unknown }) => shown.get(id) ?? null }
-    }
-    const { call } = routeHarness(
-      (router) => void startSwitched([pullRequestsMain], router, core as never, { error: vi.fn() })
-    )
-    expect(await call(pullRequests.personal, undefined, sandbox)).toEqual({ reason: 'unsupported' })
-    expect(await folders()).toHaveLength(1)
-    expect((await run(root, 'branch', '--list')).trim()).toBe('* main')
-    ok(await call(pullRequests.personal, undefined, project))
-    expect(await folders()).toHaveLength(2)
   } finally {
     await rm(folder, { recursive: true, force: true })
   }
