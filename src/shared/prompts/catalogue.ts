@@ -4,7 +4,7 @@
  *
  * Ein überschriebener Text geht durch den Schutzsatz (`guardText`: Steuerzeichen, leer, Grenze in Zeichen) und dann
  * durch die Sperren, in fester Folge: ganz gesperrt, unbekannter Platzhalter, fehlender Pflichtplatzhalter,
- * gesperrter Teil.
+ * gesperrter Teil (als ganzes Stück, `containsLocked`).
  */
 import type { Refused } from '../file-problem'
 import type { Language } from '../i18n'
@@ -41,6 +41,25 @@ export function placeholdersIn(text: string): string[] {
   return [...new Set(Array.from(text.matchAll(/\{\{([^{}]+)\}\}/g), (match) => match[1]!))]
 }
 
+const WORD = /[\p{L}\p{N}_]/u
+const JOINED = /[\p{L}\p{N}_-]/u
+
+/**
+ * Ob `part` in `text` als ganzes Stück steht: Beginnt oder endet der Teil mit einem Wortzeichen, darf dort kein
+ * Wortzeichen und kein Bindestrich angrenzen (`reply` steht nicht in `no_reply`, `old` nicht in „Hold“). Ein Rand mit
+ * Satzzeichen (`- Korrektur: <ID>@<`, `{"notes":[string]}`) braucht keine Grenze. Prüft jedes Vorkommen.
+ */
+export function containsLocked(text: string, part: string): boolean {
+  const open = WORD.test(part.charAt(0))
+  const close = WORD.test(part.charAt(part.length - 1))
+  for (let at = text.indexOf(part); at >= 0; at = text.indexOf(part, at + 1)) {
+    const before = text.charAt(at - 1)
+    const after = text.charAt(at + part.length)
+    if ((!open || !JOINED.test(before)) && (!close || !JOINED.test(after))) return true
+  }
+  return false
+}
+
 export const textLimit = (spec: PromptTextSpec): number => spec.limit ?? PROMPT_TEXT_LIMIT
 
 /** Prüft einen Text, der die Vorgabe von `id` ersetzen soll; der Wert ist der Text, wie er gespeichert wird. */
@@ -61,6 +80,6 @@ export function checkOverride(
   const allowed = [...spec.placeholders, ...(spec.templateVariables ?? [])]
   if (names.some((name) => !allowed.includes(name))) return { reason: 'placeholder-unknown' }
   if (spec.placeholders.some((name) => !names.includes(name))) return { reason: 'placeholder-missing' }
-  if ((spec.locked ?? []).some((part) => !guarded.text.includes(part.text))) return { reason: 'locked-part' }
+  if ((spec.locked ?? []).some((part) => !containsLocked(guarded.text, part.text))) return { reason: 'locked-part' }
   return guarded
 }

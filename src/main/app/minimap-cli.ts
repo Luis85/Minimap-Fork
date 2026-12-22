@@ -18,6 +18,7 @@
  * schreibt sonst nichts auf die Platte, die App gar nichts.
  */
 import { writeFile } from 'node:fs/promises'
+import { ecsCli } from '../../shared/studio/ecs-operations'
 import { resolve } from 'node:path'
 import { AGENT_OPERATIONS } from '../../shared/agent-api/catalog'
 import { cliHelp, cliLanguage, cliOutput, parseCli, type CliOutput } from '../../shared/agent-api/cli-face'
@@ -66,6 +67,12 @@ async function askDoor(door: AgentDoorClient, frame: object): Promise<DoorReply>
 
 /** Ein Aufruf des Programms: was es ausgibt und mit welchem Exitcode es endet. */
 export async function runMinimapCli(run: MinimapCliRun): Promise<CliOutput> {
+  // Der bestehende öffentliche Studio-Befehl arbeitet ausschließlich auf gelieferten Daten.
+  // Auch das eigenständige Programm verwendet genau den Handler des App-Einstiegs.
+  if (!run.operations && run.argv[0] === 'ecs') {
+    const reply = ecsCli(run.argv.slice(1))
+    return { stdout: JSON.stringify(reply) + '\n', stderr: '', exitCode: 'reason' in reply ? 1 : 0 }
+  }
   const operations = run.operations ?? AGENT_OPERATIONS
   const words = messagesFor(cliLanguage(run.env, run.locale)).agentCli
   const request = parseCli(operations, run.argv)

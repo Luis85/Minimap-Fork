@@ -292,3 +292,14 @@ describe('minimap mit Bild (agenten-zugriff/09)', () => {
     })
   })
 })
+
+it('erhält den öffentlichen ECS-Befehl ohne Verbindung zur App und lehnt Projektpfade ab', async () => {
+  const { door, asked } = await withApp()
+  const cli = (argv: string[]) => runMinimapCli({ argv, cwd: resolve('/arbeit'), env: {}, locale: 'de', door })
+  const result = await cli(['ecs', 'inspect'])
+  expect(result.exitCode).toBe(0)
+  if (typeof result.stdout !== 'string') throw new Error('Textausgabe erwartet')
+  expect(JSON.parse(result.stdout)).toMatchObject({ ok: true, result: { id: 'studio:assignTarget' } })
+  expect((await cli(['ecs', 'inspect', '{"environment":"/a"}'])).exitCode).toBe(1)
+  expect(asked).toEqual([])
+})

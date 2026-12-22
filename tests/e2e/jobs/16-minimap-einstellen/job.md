@@ -285,3 +285,10 @@ Die Journey setzt Abweichungen und gemerkte Wahl über die App zurück, stellt `
 5. Profil „Arbeitsordner freigeben“, „Starten“ → Claude Code fragt im Terminal nach dem Vertrauen.
 6. → der Versuch über Pipes und das Terminal starteten `claude --bg --permission-mode=dontAsk` (Q44).
 7. „j“ → Claude Code hat die Session angelegt (agents.json).
+
+## 14. Erweiterung messen
+
+`erweiterung-messen.e2e.mjs` · Die Messung aus dem Haupt-Teil einer Nutzer-Erweiterung erreicht den Monitor über die echte Host-Verbindung.
+
+1. Messprobe im Prüfprofil installieren, neu starten und Nordlicht öffnen.
+2. Unter „Diagnose“ den Systemmonitor öffnen. „Messungen von Erweiterungen“ aufklappen. Die Zeile nennt messprobe, abgleich und Erfolgreich.

@@ -53,7 +53,8 @@ export const preferencesReply = v.union([
   v.strictObject({ value: preferences }),
   v.strictObject({ reason: settingsReason })
 ])
-export const executableAction = v.picklist(['test', 'choose', 'reset'])
+/** Nur „prüfen“: Wählen und Zurücksetzen des Programms gehen über `cliCalls.program` (cli-aufrufe/07). */
+export const executableAction = v.picklist(['test'])
 export const executableReply = v.union([
   v.strictObject({ value: v.nullable(executableFile) }),
   v.strictObject({ reason: settingsReason })

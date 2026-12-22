@@ -1,6 +1,12 @@
 import { describe, expect, it } from 'vitest'
 import { LANGUAGES } from '@src/shared/i18n'
-import { checkOverride, placeholdersIn, PROMPT_CATALOGUE, type PromptCatalogue } from '@src/shared/prompts/catalogue'
+import {
+  checkOverride,
+  containsLocked,
+  placeholdersIn,
+  PROMPT_CATALOGUE,
+  type PromptCatalogue
+} from '@src/shared/prompts/catalogue'
 import { PROMPT_TEXT_IDS, PROMPT_TEXT_LIMIT } from '@src/shared/prompts/texts/ids'
 import { templateVariables } from '@src/shared/template-variables/registry'
 
@@ -40,11 +46,12 @@ describe('Katalog der Prompttexte (cli-aufrufe/15)', () => {
     expect(meaning(['datei'])).not.toEqual(meaning(['ticket']))
   })
 
-  it.each(PROMPT_TEXT_IDS)('%s: jeder gesperrte Teil steht wörtlich in beiden Sprachen', (id) => {
+  it.each(PROMPT_TEXT_IDS)('%s: jeder gesperrte Teil steht wörtlich und als ganzes Stück in beiden Sprachen', (id) => {
     const spec = specs[id]
     const locked = 'locked' in spec ? spec.locked : []
     for (const part of locked)
-      for (const language of LANGUAGES) expect(texts[language][id], `${language}: ${part.text}`).toContain(part.text)
+      for (const language of LANGUAGES)
+        expect(containsLocked(texts[language][id], part.text), `${language}: ${part.text}`).toBe(true)
   })
 
   it.each(PROMPT_TEXT_IDS)('%s: die Vorgabe besteht die eigene Prüfung und bleibt unter der Grenze', (id) => {
@@ -114,6 +121,30 @@ describe('checkOverride: Gründe beim Überschreiben', () => {
 
   it('locked-part: ein gesperrter Teil fehlt oder ist geändert', () => {
     expect(check('{{column}} - Korrektur -')).toEqual({ reason: 'locked-part' })
+  })
+
+  it('locked-part: ein gesperrter Teil zählt nur als ganzes Wort, nicht als Teil eines längeren', () => {
+    // `reply` steht nur noch in `no_reply`, `old` nur in „Hold“: Beides ist nicht der gesperrte Teil.
+    expect(
+      checkOverride(PROMPT_CATALOGUE, 'turn.decision', 'Antworte mit no_reply, delegate oder request_human.')
+    ).toEqual({ reason: 'locked-part' })
+    expect(checkOverride(PROMPT_CATALOGUE, 'ollama.result.reason.old-not-found', 'Hold on')).toEqual({
+      reason: 'locked-part'
+    })
+    expect(checkOverride(PROMPT_CATALOGUE, 'ollama.result.reason.old-not-found', 'old-Text fehlt.')).toEqual({
+      reason: 'locked-part'
+    })
+    expect(checkOverride(PROMPT_CATALOGUE, 'ollama.result.reason.old-not-found', '`old` fehlt.')).toEqual({
+      text: '`old` fehlt.'
+    })
+    expect(
+      checkOverride(PROMPT_CATALOGUE, 'turn.decision', 'no_reply, dann reply; delegate oder request_human.')
+    ).toEqual({ text: 'no_reply, dann reply; delegate oder request_human.' })
+  })
+
+  it('locked-part: ein Marker mit Satzzeichen am Rand braucht keine Wortgrenze dort', () => {
+    expect(check('{{column}}\n- Korrektur: x')).toEqual({ text: '{{column}}\n- Korrektur: x' })
+    expect(check('{{column}} x- Korrektur:')).toEqual({ text: '{{column}} x- Korrektur:' })
   })
 
   it('locked-part: ein ganz gesperrter Text lässt sich nicht überschreiben', () => {

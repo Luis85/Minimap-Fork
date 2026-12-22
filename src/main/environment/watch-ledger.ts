@@ -13,12 +13,13 @@ export function watchLedger() {
         id: ++sequence,
         started: Date.now(),
         owner: source?.owner ?? 'unknown',
-        ...(source && { root, rule: structuredClone(rule) })
+        ...(source?.owner && { root, rule: structuredClone(rule) })
       }
       rows.set(row, source?.environment)
       return row
     },
     end(row: WatchRegistration) {
+      if (row.ended !== undefined) return
       row.ended = Date.now()
       ended.push(row)
       if (ended.length > 256) rows.delete(ended.shift()!)

@@ -26,8 +26,9 @@ export const usePromptTextsStore = defineStore('prompt-texts', () => {
     if (read?.texts) views.value = read.texts
   }
 
+  let first: Promise<void> | undefined
   const follow = followOnce(() => {
-    void load()
+    first = load()
     return [api.prompts.onChanged(() => void load())]
   })
 
@@ -35,6 +36,17 @@ export const usePromptTextsStore = defineStore('prompt-texts', () => {
   function textsOf(language: Language): PromptTextOf {
     follow()
     return viewTexts(views.value, language)
+  }
+
+  /**
+   * Die Texte in `language`, sobald das erste Lesen fertig ist: für Prompts, die beim Öffnen einmal entstehen
+   * (Dokument-Prüfprompt, Frage zum Dokument, Auftrag einer PR-Prüfung; cli-aufrufe/22). Scheitert das Lesen, gelten
+   * die Vorgaben; nie eine Ausnahme.
+   */
+  async function textsReady(language: Language): Promise<PromptTextOf> {
+    follow()
+    await first
+    return textsOf(language)
   }
 
   /** Alle Sichten beider Sprachen, für den Reiter „Prompt-Texte“ (cli-aufrufe/25); beginnt das Lesen wie `textsOf`. */
@@ -60,5 +72,5 @@ export const usePromptTextsStore = defineStore('prompt-texts', () => {
     return reply
   }
 
-  return { textsOf, allViews, load, save, reset }
+  return { textsOf, textsReady, allViews, load, save, reset }
 })

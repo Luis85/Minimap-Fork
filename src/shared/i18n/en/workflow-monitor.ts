@@ -139,6 +139,8 @@ export const workflowMonitor = {
     secret: 'Secret'
   },
   interventions: {
+    permission: 'The extension needs your approval to review, change or reject this step.',
+    authorize: (id: string) => `Allow ${id} for this run`,
     allowed: 'allowed',
     changed: 'changed',
     rejected: 'rejected',

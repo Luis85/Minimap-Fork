@@ -1,3 +1,4 @@
+import { createActivityLedger } from '@src/shared/registration'
 /**
  * Der Haupt-Teil der Inbox (erweiterungen/08): Er steht in `mainPlugins`, baut seine Dienste selbst (`provides`),
  * meldet seine fünf Vertragsbereiche an und reicht seine Beiträge (Tray, Beenden, Sessions, Hintergrund,
@@ -81,6 +82,7 @@ function activate(offered: Offered): void {
 }
 
 function start(extra: Record<string, unknown> = {}) {
+  const ledger = createActivityLedger()
   const added = new Map<string, MainContributions>()
   const offered: Offered = new Map()
   const sink = { add: (id: string, given: MainContributions) => (added.set(id, given), { dispose: vi.fn() }) }
@@ -95,12 +97,12 @@ function start(extra: Record<string, unknown> = {}) {
       router,
       parts(extra),
       { error: vi.fn() },
-      { contributions: sink, capabilities }
+      { contributions: sink, capabilities, trackActivity: ledger.start }
     )
     const started = starter.start('inbox')
     scope = started?.ok ? started.scope : undefined
   })
-  return { added, offered, route, scope: scope!, starter: starter! }
+  return { ledger, added, offered, route, scope: scope!, starter: starter! }
 }
 
 /** Die eigenen Sessions, die der Beitrag `given` meldet; ohne Beitrag keine. */
@@ -238,7 +240,7 @@ describe('Haupt-Teil der Inbox (erweiterungen/08)', () => {
       [APP_FILES.autopilotDecisions]: { [folderKey(root, 'posix')]: [run] }
     })
     const verdict = vi.fn(async () => ({ kind: 'open', cause: 'missing' }) as const)
-    const given = start({
+    const { added, ledger } = start({
       autopilotDecisions: createAutopilotDecisionStore(appData, { error: vi.fn() }, 'posix'),
       agentProvider: { sessions: { listAgents: vi.fn(), backgroundTurns: { stop: vi.fn(), resume: vi.fn() } } },
       terminals: {
@@ -248,12 +250,14 @@ describe('Haupt-Teil der Inbox (erweiterungen/08)', () => {
       registry: { focusedPage: () => undefined },
       watcher: { watch: () => ({ close() {}, dispose() {} }) },
       contributions: { workflowDecisions: () => ({ verdict }) }
-    }).added.get('inbox')
-    const opened = given?.environmentOpened?.(root)
+    })
+    const opened = added.get('inbox')?.environmentOpened?.(root)
+    expect(ledger.read(root)).toMatchObject([{ source: { owner: 'inbox', name: 'attention', kind: 'observers' } }])
     try {
       await vi.waitFor(() => expect(verdict).toHaveBeenCalledWith(root, 'release-1', run.release))
     } finally {
       opened?.dispose()
+      expect(ledger.read(root)[0]?.ended).toBeDefined()
     }
   })
 

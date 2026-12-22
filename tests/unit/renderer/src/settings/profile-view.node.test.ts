@@ -6,8 +6,11 @@
 import { describe, expect, it } from 'vitest'
 import { previewProfiles } from '@src/shared/cli-calls/profile-preview'
 import { OLLAMA_TABLE } from '@src/shared/cli-calls/profile-overrides'
+import { de } from '@src/shared/i18n/de'
+import { cliCallMessages } from '@src/shared/i18n/cli-calls'
 import {
   entryLines,
+  modeName,
   modesOf,
   profileEditor,
   profileSummary,
@@ -136,5 +139,17 @@ describe('Werte und Zustände', () => {
     expect(startsOpen(profileOf('claude.background', 'full'))).toBe(false)
     expect(startsOpen(profileOf('codex.chat', 'workspace'))).toBe(false)
     expect(previewProfiles(OLLAMA_TABLE, {}).map(startsOpen)).toEqual([false, false])
+  })
+})
+
+describe('modeName: Name eines Modus in der Wahl (Q41)', () => {
+  const words = { ...de.sessionDialogs.newSession, modes: cliCallMessages.de.cliCalls.view.modes }
+
+  it('nennt die Modi von Claude und von agy mit ihren Namen, eigene Wörter und sonst das Wort selbst', () => {
+    expect(modeName(words, 'claude.terminal', 'bypassPermissions')).toBe('Alles erlauben')
+    expect(modeName(words, 'antigravity.terminal', 'accept-edits')).toBe('Änderungen annehmen')
+    expect(modeName(words, 'claude.background', 'default')).toBe('Nachfragen')
+    expect(modeName(words, 'claude.terminal', 'accept-edits')).toBe('accept-edits')
+    expect(modeName(words, 'claude.terminal', 'constructor')).toBe('constructor')
   })
 })

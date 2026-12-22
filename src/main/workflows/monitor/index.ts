@@ -306,6 +306,19 @@ export function createRunMonitor(parts: Parts) {
     return delivery.accept(runs.restart(run.runId, sequence, newRunId, gate), page)
   }
 
+  function prepareRecheck(last: WorkflowRun['checkpoints'][number], input: Extract<RunControl, { kind: 'intercept' }>) {
+    const failed = last.interventions?.findLast((item) => item.result === 'failed')
+    if (input.skip) return !input.authorize && input.skip === failed?.interceptor
+    if (!input.authorize) return true
+    if (failed?.failure !== 'permission' || failed.interceptor !== input.authorize) return false
+    const level = failed.task ? 'task' : 'run'
+    const check = parts.interceptors?.list(level, environment).find((item) => item.id === input.authorize)
+    if (!check?.authorize) return false
+    // Nach einem Hostwechsel fehlt die Anfrage. Die neue Prüfung hält dann erneut zur Zustimmung an.
+    check.authorize(environment, input.runId)
+    return true
+  }
+
   /**
    * Ein Lauf oder eine Aufgabe, die ein ausgefallener Eingreifer anhielt: noch einmal prüfen, auf Wunsch ohne den
    * Eingreifer `skip` (architecture/136). Das Überspringen steht im Journal.
@@ -313,6 +326,7 @@ export function createRunMonitor(parts: Parts) {
   async function recheck(run: WorkflowRun, input: Extract<RunControl, { kind: 'intercept' }>, page?: WindowConnection) {
     const last = run.checkpoints.at(-1)
     if (!last) return { reason: 'conflict' } as const
+    if (!prepareRecheck(last, input)) return { reason: 'denied' } as const
     if (intercepted(run) === 'held') {
       const skip = skippedBefore(run.checkpoints)
       if (input.skip) skip.add(input.skip)

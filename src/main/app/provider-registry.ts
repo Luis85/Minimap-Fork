@@ -248,16 +248,9 @@ export function legacySafeMode(settings: () => Pick<Settings, 'get' | 'set'>) {
   return { get: () => settings().get('claudeSafeMode'), clear: () => settings().set('claudeSafeMode', false) }
 }
 
-/** Das Programm von Codex für die Einstellung „Programm“ (`providers.executable`); ohne Programmsuche keine. */
+/** Das Programm von Codex für „Installation prüfen“ (`providers.executable`); ohne Programmsuche keins. */
 function codexOf(programs: ProgramLookup | undefined): CodexProgram | undefined {
-  return (
-    programs && {
-      chosen: () => programs.chosen('codex'),
-      locate: () => programs.locate('codex'),
-      choose: (file) => programs.choose('codex', file),
-      reset: () => programs.reset('codex')
-    }
-  )
+  return programs && { chosen: () => programs.chosen('codex'), locate: () => programs.locate('codex') }
 }
 
 /** Verbindet die bisherige Claude-Prüfung mit der anbieteragnostischen Startprüfung (gemini-integration/02). */

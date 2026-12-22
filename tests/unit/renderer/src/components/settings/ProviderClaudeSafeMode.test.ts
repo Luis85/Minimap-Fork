@@ -67,6 +67,23 @@ describe('Anbieter › Vorgaben: abgesicherter Modus von Claude Code (agenten-zu
     expect(box.element.checked).toBe(false)
   })
 
+  it('zeigt „Nicht gespeichert“, wenn einer der vier Wege nicht gespeichert wird, und schreibt die übrigen', async () => {
+    const { wrapper, api, paths } = await row()
+    api.answer(contract.cliCalls.setOverride, ({ path, change }) => {
+      if (path === 'claude.probe') return { reason: 'unsaved' }
+      if (change.part === 'entry') paths[path] = { entries: { [change.entry]: change.value } }
+      return { saved: true }
+    })
+    expect(wrapper.find('[role=status]').exists()).toBe(false)
+    await wrapper.get<HTMLInputElement>('input[type=checkbox]').setValue(true)
+    await flushPromises()
+    expect(wrapper.get('[role=status]').text()).toBe('Nicht gespeichert')
+    expect(Object.keys(paths)).toEqual(['claude.chat', 'claude.sealed-review', 'claude.quota'])
+    await wrapper.get<HTMLInputElement>('input[type=checkbox]').setValue(false)
+    await flushPromises()
+    expect(wrapper.find('[role=status]').exists()).toBe(false)
+  })
+
   it('folgt cli-calls.json und spricht Englisch', async () => {
     const { wrapper, api, paths } = await row({ 'claude.chat': { entries: { 'safe-mode': 'present' } } }, 'en')
     expect(wrapper.get<HTMLInputElement>('input[type=checkbox]').element.checked).toBe(true)

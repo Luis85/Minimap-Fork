@@ -1,6 +1,7 @@
 import { defineStore } from 'pinia'
 import { reactive } from 'vue'
 import type { CallValue, CliCallReason, ProfileId, ProfileSource } from '../../../shared/cli-calls/types'
+import { CLAUDE_SAFE_MODE_PATHS } from '../../../shared/cli-calls/safe-mode'
 import { api } from '../app/api'
 import type { CallProvider, SavedVariable } from '../settings/call-view'
 
@@ -65,6 +66,22 @@ export const useCliCallsStore = defineStore('cli-calls', () => {
     return saved(() => api.cliCalls.resetOverride(target))
   }
 
+  /**
+   * Der Schalter „abgesicherter Modus“ von Claude (cli-aufrufe/08, Q29): setzt `safe-mode` auf allen Wegen von
+   * `CLAUDE_SAFE_MODE_PATHS` oder setzt ihn dort zurück. Ein Ergebnis für alle: gespeichert nur, wenn jeder Weg es ist,
+   * sonst der erste Grund; die übrigen Wege werden trotzdem geschrieben.
+   */
+  async function setClaudeSafeMode(on: boolean): Promise<Saved> {
+    let result: Saved = { saved: true }
+    for (const path of CLAUDE_SAFE_MODE_PATHS) {
+      const written = await (on
+        ? setEntry(path, 'safe-mode', 'present')
+        : reset({ scope: 'entry', path, entry: 'safe-mode' }))
+      if ('reason' in written && 'saved' in result) result = written
+    }
+    return result
+  }
+
   /** Liest, wählt (Dateidialog des Fensters) oder setzt das Programm zurück; ein Abbruch ändert nichts. */
   async function program(provider: CallProvider, action: 'read' | 'choose' | 'reset'): Promise<void> {
     const reply = await Promise.resolve()
@@ -74,5 +91,5 @@ export const useCliCallsStore = defineStore('cli-calls', () => {
     programs[provider] = reply
   }
 
-  return { programs, setEntry, setProfileEntry, setExtra, setVariables, reset, program }
+  return { programs, setEntry, setProfileEntry, setExtra, setVariables, reset, setClaudeSafeMode, program }
 })

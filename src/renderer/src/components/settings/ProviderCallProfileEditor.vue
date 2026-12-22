@@ -6,7 +6,14 @@
  */
 import { computed } from 'vue'
 import { useCliCallMessages } from '../../composables/use-cli-call-messages'
-import { isUserRules, modesOf, profileEditor, valueText, type ProfileRowView } from '../../settings/profile-view'
+import {
+  isUserRules,
+  modeName,
+  modesOf,
+  profileEditor,
+  valueText,
+  type ProfileRowView
+} from '../../settings/profile-view'
 
 export type ProfileValue = 'present' | 'absent' | { value: string }
 
@@ -34,13 +41,7 @@ const userRules = computed(() => isUserRules(props.row.value))
 const text = computed(() => valueText(props.row.value) ?? '')
 const modes = computed(() => modesOf(props.pathId, text.value))
 
-function modeName(id: string): string {
-  const dialog = t.value.sessionDialogs.newSession
-  const names: Record<string, { name: string } | undefined> = props.pathId.startsWith('antigravity.')
-    ? dialog.geminiModes
-    : dialog.permissionModes
-  return names[id]?.name ?? (words.value.modes as Record<string, string>)[id] ?? id
-}
+const modeWords = computed(() => ({ ...t.value.sessionDialogs.newSession, modes: words.value.modes }))
 
 const typed = (event: Event) => (event.target as HTMLInputElement | HTMLSelectElement).value
 const checked = (event: Event) => (event.target as HTMLInputElement).checked
@@ -60,7 +61,7 @@ const checked = (event: Event) => (event.target as HTMLInputElement).checked
     :value="text"
     @change="emit('save', { value: typed($event) })"
   >
-    <option v-for="id in modes" :key="id" :value="id">{{ modeName(id) }}</option>
+    <option v-for="id in modes" :key="id" :value="id">{{ modeName(modeWords, pathId, id) }}</option>
   </select>
   <input
     v-else

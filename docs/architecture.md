@@ -6,7 +6,21 @@ Die App verbindet die Adapter. Jeder Haupt-Teil benennt in `fields` seine Dienst
 
 [Die Laufzeitbeobachtung](../src/main/page/runtime-inventory.ts) folgt den vorhandenen Ereignissen der App. Die [Registrierungen von Dateiwächtern](../src/main/environment/watch-ledger.ts) gehören dem gemeinsamen Verteiler. Das Studio stellt eine Momentaufnahme im Fenster der angefragten Umgebung dar. Die [Lesesicht](../src/shared/extension-api/event-view.ts) filtert nach Katalogeintrag, Projekt und Berechtigung vor der Übergabe an die Anzeige.
 
+### Aktivität und Nachweise im Studio
+
+Die [Registrierung einer Plugin-Aktivität](howto/plugin-aktivitaet.md) gehört zum Scope des Haupt-Teils. Der Eigentümer meldet die Lebensdauer seiner echten Ressource. Der Host bindet die Identität und gibt nur deklarierte Metadaten weiter. Der Renderer gruppiert die freigegebene Projektsicht. Die Bilanz ist eine Momentaufnahme. Eine statisch gefundene Stelle, eine registrierte Quelle und ein beobachteter Lauf sind unterschiedliche Aussagen.
+
+Die Markierungsregel hat drei [bekannte Quellen](../src/main/studio/model-evidence.ts). Nach „Quellen prüfen“ lässt sich der gelesene Stand im Produktentwurf vormerken. Erst das Speichern des Modells schreibt die Versionskennungen als `local:markingSources` in die [bestehende Revision](../src/shared/studio/product-definitions.ts). Verglichen wird bei jeder ausdrücklichen Abfrage gegen den gespeicherten Stand. Eine fehlende oder mehrdeutige Quelle bleibt unbekannt und verhindert das unbeabsichtigte Ersetzen ihres früheren Stands. Die Regel, ihr Test und die Anforderung haben getrennte Hinweise zur Nachprüfung. Daraus folgt keine Testfreigabe. Die Zuordnung zu Releases, die automatische Bewertung echter Testläufe und die Übergabe an CLI und MCP bleiben Zielarchitektur.
+
+### Erweiterungsmessungen und Agentenzugänge
+
+Die [Messungen der Nutzer-Erweiterungen](howto/erweiterung-messen.md) laufen über den bestehenden Host und den Zeitgeber des Hauptprozesses. Nur deklarierte Vorgänge werden zu Messspannen. Die Leseansicht wird beim Senden an das jeweilige Monitorfenster nach Ordner gefiltert. Ein Plugin kann über diesen Zugang keine fremde Messung lesen.
+
+Der [öffentliche ECS-Katalog](howto/ecs-cli-mcp.md) verbindet den CLI-Einstieg und den Studio-MCP-Server. Er verwendet den fachlichen Auswerter für explizite Eingaben. Die API hat weder Datei- noch Fensterzugriff. Für die spätere Projektintegration über #280 muss die Zugriffsprüfung vor dem Handler liegen. Ein an die CLI übergebener Projektpfad ist keine Autorisierung.
+
 ## Einstieg über eine Änderung
+
+[Eine Architekturänderung prüfen](howto/architektur-pruefen.md) ordnet die Zuständigkeiten der Schichten und die Gegenproben für eine zweite Verwendung, Widerruf, Abbau und veraltete Nachweise zu.
 
 Für eine Änderung an der Entscheidung „Ziel zuordnen“ zuerst die [versionierte Tabelle](../src/shared/studio/marking-definition.ts) und [ADR 0041](adr/0041-deklarative-entscheidungen.md) lesen. Das Fachmodul bewertet Kandidaten, der reine Auswerter entscheidet und das Studio zeigt die tatsächlich geprüften Zeilen. [Aufträge 49–65](../.scratch/studio-ecs/specs/autopilot.md#deklarative-systeme) trennen den heutigen Weg von der geplanten freien Bearbeitung.
 
@@ -249,7 +263,7 @@ Jede Regel hat genau ein Werkzeug (architecture/107). **fallow** (`boundaries` i
 
 `npm run quality` (`scripts/quality/quality.mjs`) blockiert bei totem Code, Zyklen und Grenzen (beide Läufe), bei Duplikaten und bei jeder Funktion über einer Schwelle für Komplexität oder CRAP (`MAX_HEALTH_FINDINGS` ist 0, gemessen mit der Coverage aus `npm test`; ohne gemessene Coverage wird lokal nicht geprüft, mit `CI=true` scheitert der Lauf; quality/25, quality/39). Bis zum 12. Dezember 2026 galten für Komplexität, CRAP und lange Dateien Deckel als Zahl, die nur fallen durften, und Duplikate wurden nur berichtet; seit alle Befunde abgebaut sind, ist jeder ein Fehler (Entscheidung vom 10. Dezember 2026). `npm run quality:change` blockiert jeden neuen Befund gegenüber der Basis und danach jeden Befund des Laufs mit `.fallowrc.main.jsonc`.
 
-Zeilen je Datei: ESLint meldet mehr als 400 Codezeilen je Datei unter `src/` und 450 unter `tests/` als Fehler (`max-lines` ohne Leer- und Kommentarzeilen, quality/37, quality/38; `eslint.config.js` ist ausgenommen). Einzige Ausnahme unter `src/`: die Kompositionswurzel `src/main/app/compose.ts` darf 450 Codezeilen haben, weil sie alle Dienste an einem Ort verdrahtet (cli-aufrufe). Wer eine Datei über die Grenze bringt, teilt sie entlang einer echten Naht: reine Logik in ein eigenes Modul, ein Abschnitt der Vorlage in eine Kindkomponente, Tests nach Thema in mehrere Dateien mit gemeinsamer Hilfsdatei. Nur als Hinweis, ohne Sperre: Mutationstests mit Stryker laufen nur von Hand: `npm run test:mutation -- --mutate "src/shared/workflow/**/*.ts"` (`stryker.config.mjs`, Vitest über `vitest.mutation.config.ts` ohne die Lint-Tests; Bericht unter `reports/mutation/`; nicht in `check` und nicht in der CI, testing/103).
+Zeilen je Datei: ESLint meldet mehr als 400 Codezeilen je Datei unter `src/` und 450 unter `tests/` als Fehler (`max-lines` ohne Leer- und Kommentarzeilen, quality/37, quality/38; `eslint.config.js` ist ausgenommen). Wer eine Datei über die Grenze bringt, teilt sie entlang einer echten Naht: reine Logik in ein eigenes Modul, ein Abschnitt der Vorlage in eine Kindkomponente, Tests nach Thema in mehrere Dateien mit gemeinsamer Hilfsdatei. Nur als Hinweis, ohne Sperre: Mutationstests mit Stryker laufen nur von Hand: `npm run test:mutation -- --mutate "src/shared/workflow/**/*.ts"` (`stryker.config.mjs`, Vitest über `vitest.mutation.config.ts` ohne die Lint-Tests; Bericht unter `reports/mutation/`; nicht in `check` und nicht in der CI, testing/103).
 
 Vor dem Verschieben einer Datei: `eslint-suppressions.json` zählt je Datei; ein Umzug einer Datei mit Ausnahme bricht die Ratsche. Die Lint-Tests nennen keine echten Dateien unter `src/` (quality/33).
 

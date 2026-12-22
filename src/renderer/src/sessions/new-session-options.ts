@@ -12,7 +12,6 @@ import {
   efforts,
   modelAliases,
   models,
-  permissionModes,
   type ClaudeDefaults,
   type Effort,
   type Model,
@@ -44,9 +43,15 @@ export interface NewSessionOptions {
 function standardMode(messages: Messages, mode: string | undefined): string | undefined {
   const profile = profileOfMode('claude', mode)
   if (profile) return messages.nativeOptions.profiles[profile]
-  return permissionModes.find((known) => known === mode)
-    ? messages.sessionDialogs.newSession.permissionModes[mode as (typeof permissionModes)[number]].name
-    : mode
+  return namedMode(messages.sessionDialogs.newSession.permissionModes, mode) ?? mode
+}
+
+/** Der Name eines Modus aus einer Tabelle des Katalogs (`permissionModes`, `geminiModes`); fehlt er, `undefined`. */
+export function namedMode(
+  names: Readonly<Record<string, { readonly name: string }>>,
+  mode: string | undefined
+): string | undefined {
+  return mode !== undefined && Object.hasOwn(names, mode) ? names[mode]?.name : undefined
 }
 
 export function newSessionOptions(messages: Messages, defaults: ClaudeDefaults): NewSessionOptions {
