@@ -2,6 +2,15 @@
 
 Stand 22.12.2026 · [Bereich](../spec.md) · [Prüfwege im Clickdummy](../../projektkarte/prototype/projektkarte/README.md)
 
+## Aktueller Implementierungsplan nach #292
+
+[Abgleich aller 36 Restaufträge und 21 fremden PRs](../research/abgleich-317.md) auf main `a389db1d1`. Die folgenden älteren Abholproben dokumentieren frühere Stände. Bei Abweichungen gilt diese Reihenfolge zusammen mit den direkten Sperren in den Ticketdateien.
+
+1. **Jetzt in #317** die gespeicherte Spur aus 60 mit der gewählten Abstandskopie vergleichen ([66](../issues/66-spurvergleich.md)). Manuell begonnen, ohne Änderung an der automatischen Abholung. Kein neuer Speicher, keine Ausführung.
+2. **Ereignisse zuerst absichern.** testarchitektur/95 und erweiterungen/51 klären und prüfen. Danach 05 → 07 → 15 → 27 → 28 → 59. Parallel ab 05 die Workflow-Aufträge 18–23 und getrennt die Freigabe 57 bearbeiten. Bei 59 die Gegenprobe aus 66 nutzen, sobald sie abgenommen ist.
+3. **Nach Integration der externen Verträge** ab #79 die Whiteboard-Anbindung 25, ab #280 den Katalog 33 und die Adapter 34–35 sowie 38 → 40 bearbeiten. Für 26 bleibt die Teamübergabe gesperrt. 29 wartet zusätzlich auf die produktive Grundlage zu #163.
+4. **Übergabe und Veröffentlichung getrennt prüfen.** 29 führt über 30 und 31 zu 32 und 41. Aus 41 folgen 61 und mit den Adaptern 42 → 47. 62 braucht denselben Katalog. 43 führt zu 44, 45 und 63, danach folgt aus 44 und 45 der Marktplatz 46. 48 und 65 bleiben persönliche Prüfungen.
+
 ## Grundlage
 
 **Erweiterung am 22.12.2026.** Zu den ursprünglichen 48 Tickets kommen [17 Aufträge für deklarative Systeme](#deklarative-systeme). Die ursprünglichen Nummern und die früheren Abholproben bleiben erhalten. Die Markierungsregel ist der erste Fachfall. Die neue Serie verwendet die Fähigkeiten aus 02, 04, 10–12 und 14. Bereits bestehende Freigaben gelten weiter.

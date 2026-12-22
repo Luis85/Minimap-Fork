@@ -21,4 +21,6 @@
 
 ## Comments
 
+#317 · [66](66-spurvergleich.md) prüft denselben Eingabestand lokal. Eine gleiche Entscheidung bestätigt weder die Aktualität der Quelle noch eine Abnahme. Für Karte, Detail und Export bleiben 28 und 58 erforderlich.
+
 22.12.2026 · Die Vorgänger im Plan müssen vor der automatischen Abholung abgenommen sein.

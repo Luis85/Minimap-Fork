@@ -232,3 +232,4 @@ Ablehnung, Ladefehler, Versionswechsel und Widerruf prüfen `tests/unit/main/stu
 1. Im Produktmodell von Nordlicht eine Tabellenkopie der Markierungsregel anlegen.
 2. Den Vergleich der ersten Zeile umkehren und eigene Punktwerte einsetzen. Die Vorschau zeigt beide Ergebnisse.
 3. Speichern und wieder öffnen. Die bearbeitete Bedingung bleibt erhalten, die Testwerte sind zurückgesetzt. Es gibt keine Aktivierung und keine Agentenanfrage.
+4. Eine Spur bei Mindestabstand 32 festhalten und bei 30 wiederholen. Nur die gewählte Regel ordnet zu. Bei 32 zeigen wieder beide „Mehrdeutig“.

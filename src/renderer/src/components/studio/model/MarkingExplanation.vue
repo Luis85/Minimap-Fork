@@ -111,7 +111,7 @@ const rows = computed(() => {
         </table>
       </div>
     </template>
-    <MarkingReplay :inputs="inputs" :gap="gap" />
+    <MarkingReplay :inputs="inputs" :plan="plan" />
   </details>
 </template>
 <style scoped>
