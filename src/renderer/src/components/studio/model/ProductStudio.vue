@@ -1,9 +1,8 @@
 <script setup lang="ts">
 import ModelPanel from './ModelPanel.vue'
-import { sourceBaseline } from './source-baseline'
 import { computed, defineAsyncComponent, provide, ref } from 'vue'
 import { useProductMessages } from '../../../composables/use-product-messages'
-import { useProductDocument } from '../../../composables/use-product-document'
+import { useProductDocument, sourceBaseline } from '../../../composables/use-product-document'
 import { useStudioAnchoringStore } from '../../../stores/studio-anchoring'
 import type { ModelEntry } from '../../../studio/model-library'
 import ModelActions from './ModelActions.vue'

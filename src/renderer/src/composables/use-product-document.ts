@@ -1,14 +1,23 @@
-import { computed, ref, shallowRef, onScopeDispose } from 'vue'
+import { computed, ref, shallowRef, onScopeDispose, type InjectionKey } from 'vue'
 import * as v from 'valibot'
 import { useStudioModelStore } from '../stores/studio-model'
 import {
   emptyModel,
   productResponseSchema,
+  type SourceBaseline,
   type ProductCommand,
   type ProductResponse,
   type ProductModel,
   type ProductView
 } from '../../../shared/studio/product-model'
+
+/** Eine Bearbeitung im selben Entwurf wie alle übrigen Änderungen, ohne eigenen Schreibkanal. */
+export const sourceBaseline: InjectionKey<{
+  readonly saved: SourceBaseline | undefined
+  readonly draft: SourceBaseline | undefined
+  readonly editable: boolean
+  stage(value: SourceBaseline): void
+}> = Symbol('sourceBaseline')
 
 type Reason = Extract<ProductResponse, { reason: string }>['reason']
 type Origin = Extract<ProductCommand, { action: 'save' }>['origin']

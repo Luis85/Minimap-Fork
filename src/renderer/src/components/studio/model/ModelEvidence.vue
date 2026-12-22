@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { sourceBaseline } from './source-baseline'
+import { sourceBaseline } from '../../../composables/use-product-document'
 import type { SourceBaseline } from '../../../../../shared/studio/product-model'
 import { computed, inject, ref, watch } from 'vue'
 import { currentLanguage } from '../../../composables/use-i18n'
@@ -69,42 +69,56 @@ const canStage = computed(() => {
   if (kinds.some((kind) => baseline.saved?.[kind] && !observed.value[kind])) return false
   return kinds.some((kind) => observed.value[kind] !== baseline.draft?.[kind])
 })
-const rows = computed(() =>
-  kinds.map((kind) => {
-    const source = current.value?.find((s) => s.kind === kind)
-    const reference = baseline?.saved
-    const before = reference ? reference[kind] : previous.value?.find((s) => s.kind === kind)?.revision
-    const change = before ? (before === source?.revision ? t.value.same : t.value.changed) : t.value.found
-    return { kind, source, before, change: reference || previous.value ? change : '' }
-  })
-)
+const button = computed(() => ({
+  disabled: !props.environment || state.value === 'pending',
+  label: current.value ? t.value.repeat : t.value.check
+}))
+function stage() {
+  if (canStage.value && !state.value) baseline?.stage(observed.value)
+}
+function describe(kind: (typeof kinds)[number]) {
+  const source = current.value?.find((s) => s.kind === kind)
+  const reference = baseline?.saved
+  const before = reference ? reference[kind] : previous.value?.find((s) => s.kind === kind)?.revision
+  const change = before ? (before === source?.revision ? t.value.same : t.value.changed) : t.value.found
+  const action = source ? t.value.review[kind] : t.value.unavailable
+  return {
+    kind,
+    source,
+    before,
+    action: before && before !== source?.revision ? action : undefined,
+    change: reference || previous.value ? change : ''
+  }
+}
+const rows = computed(() => kinds.map(describe))
 </script>
 <template>
   <section class="evidence">
     <h3>{{ t.title }}</h3>
     <p>{{ t.description }}</p>
-    <button type="button" class="button quiet" :disabled="!environment || state === 'pending'" @click="check">
-      {{ current ? t.repeat : t.check }}
+    <button type="button" class="button quiet" :disabled="button.disabled" @click="check">
+      {{ button.label }}
     </button>
     <p v-if="baseline?.saved">{{ t.baseline }}</p>
     <p v-if="state" role="status">{{ t[state] }}</p>
-    <dl v-else-if="current">
-      <template v-for="{ kind, source, change, before } in rows" :key="kind">
-        <dt>{{ t[kind] }}</dt>
-        <dd v-if="source">
-          <code>{{ source.path }}:{{ source.line }}</code> <span>{{ change }}</span><br /><small>{{
-            source.revision
-          }}</small>
-        </dd>
-        <dd v-else>{{ t.missing }}</dd>
-        <dd v-if="before && before !== source?.revision" class="previous">
-          {{ t.previous }} · <small>{{ before }}</small>
-          <div>{{ source ? t.review[kind] : t.unavailable }}</div>
-        </dd>
-      </template>
-    </dl>
-    <template v-if="baseline && current && !state">
-      <button v-if="canStage" type="button" class="button quiet" @click="baseline.stage(observed)">{{ t.pin }}</button>
+    <template v-else-if="current"
+      ><dl>
+        <template v-for="{ kind, source, change, before, action } in rows" :key="kind">
+          <dt>{{ t[kind] }}</dt>
+          <dd v-if="source">
+            <code>{{ source.path }}:{{ source.line }}</code> <span>{{ change }}</span><br /><small>{{
+              source.revision
+            }}</small>
+          </dd>
+          <dd v-else>{{ t.missing }}</dd>
+          <dd v-if="action" class="previous">
+            {{ t.previous }} · <small>{{ before }}</small>
+            <div>{{ action }}</div>
+          </dd>
+        </template>
+      </dl>
+
+      <button v-if="canStage" type="button" class="button quiet" @click="stage">{{ t.pin }}</button>
       <p v-if="staged" role="status">{{ t.staged }}</p>
     </template>
   </section>

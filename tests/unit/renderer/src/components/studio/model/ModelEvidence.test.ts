@@ -1,5 +1,5 @@
 import { defineComponent, h, provide } from 'vue'
-import { sourceBaseline } from '@src/renderer/src/components/studio/model/source-baseline'
+import { sourceBaseline } from '@src/renderer/src/composables/use-product-document'
 import { it, expect, vi } from 'vitest'
 import { flushPromises } from '@vue/test-utils'
 import { mountWithApp } from '@tests/unit/mount'
