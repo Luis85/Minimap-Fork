@@ -67,7 +67,7 @@ github:
 
 ## Tickets
 
-- `.scratch/infrastructure/issues/28-entwicklungsmetriken-erfassen.md`: gebaut, wartet auf CI
+- `.scratch/infrastructure/issues/28-entwicklungsmetriken-erfassen.md`: gebaut, zwei Kriterien erst nach dem Merge prüfbar
 - `.scratch/infrastructure/issues/29-entwicklungsmetriken-im-produkt.md`: offen (Ansicht im Produkt)
 
 ## Änderungen
@@ -83,7 +83,7 @@ github:
 - [x] `npm run check:fast`
 - [ ] `node tests/e2e/run.mjs --affected`: nicht gelaufen, keine Änderung an der App
 - [x] `npm run quality:change`
-- [ ] `CI grün` auf dem letzten Commit
+- [x] `CI grün` auf 5298a54e8, danach nur Ticket und Datensatz geändert
 - [ ] Regeln aus `DEFINITION_OF_DONE.md` erfüllt oder unten begründet
 
 ## Von Hand prüfen
