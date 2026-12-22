@@ -1,3 +1,4 @@
+import { remoteAddress } from './administration'
 import { actionResources } from './action-resources'
 import { repositoryScope, type HistoryScope, type Inspection, type Comparison } from '../../shared/git/explore'
 import { pathsOf } from './worktree-diff'
@@ -196,6 +197,10 @@ export function readInspection(
   sources: GitBarSources
 ): Promise<Answer<InspectionText>> {
   return inCheckout<InspectionText>(environment, sources, async (top) => {
+    if (query.kind === 'address') {
+      const url = await remoteAddress(sources.cli, top, query.remote)
+      return url ? { ok: true, text: url, truncated: false } : { ok: false, reason: 'unknown' }
+    }
     if (query.kind === 'working') {
       const text = await workingText(top, query.path, sources)
       if (text === undefined) return { ok: false, reason: 'unknown' }

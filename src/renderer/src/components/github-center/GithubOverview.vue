@@ -4,6 +4,7 @@ import { usePullRequestsStore } from '../../stores/pull-requests'
 import { usePrMessages } from '../../composables/use-pr-messages'
 import { active } from '../../pull-requests/list'
 import { matchesQueue, type QueueFilter } from '../../pull-requests/attention'
+import GithubStacks from './GithubStacks.vue'
 import AppIcon from '../ui/AppIcon.vue'
 defineEmits<{ filter: [key: QueueFilter] }>()
 const store = usePullRequestsStore()
@@ -32,6 +33,7 @@ const repositories = computed(() => [
       </button>
     </div>
     <p class="pr-muted">{{ c.inboxHint }}</p>
+    <GithubStacks />
   </div>
 </template>
 <style scoped>

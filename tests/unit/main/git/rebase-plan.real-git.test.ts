@@ -41,6 +41,56 @@ async function example() {
   return { repo, cli, git, plan, tip, run, sources }
 }
 describe('Interaktiver Rebase über den Schreibdienst', () => {
+  it(
+    'rettet eine Reflog-Spitze ohne Checkout und prüft Remote und Tag vor jeder Änderung',
+    { timeout: 120000 },
+    async () => {
+      const { plan, run, git, repo, sources, tip } = await example()
+      const { head, branch, base } = plan
+      const remote = 'second'
+      const url = 'https://example.invalid/team/project.git'
+      const revision = { head, branch, operation: 'admin' } as const
+      const read = await readInspection(repo, { kind: 'reflog' }, sources)
+      if (!read.ok) throw Error(read.reason)
+      expect(read.text).toContain(head)
+      expect(
+        await run({ kind: 'revision', edit: { operation: 'branch', branch, head, name: 'recovered', target: base } })
+      ).toEqual({ ok: true })
+      expect(await tip()).toBe(head)
+      expect((await git('rev-parse', 'recovered')).trim()).toBe(base)
+      expect(await run({ kind: 'revision', edit: { ...revision, change: { op: 'addRemote', remote, url } } })).toEqual({
+        ok: true
+      })
+      expect(await readInspection(repo, { kind: 'address', remote }, sources)).toMatchObject({ ok: true, text: url })
+      const rename = { ...revision, change: { op: 'renameRemote' as const, remote, name: 'renamed', previous: url } }
+      expect(
+        await run({ kind: 'revision', edit: rename }, async () => {
+          await git('remote', 'set-url', remote, url + '2')
+          return true
+        })
+      ).toMatchObject({ reason: 'refused' })
+      expect(
+        await run({
+          kind: 'revision',
+          edit: { ...revision, change: { op: 'setRemote', remote, previous: url + '2', url } }
+        })
+      ).toEqual({ ok: true })
+      expect(await run({ kind: 'revision', edit: rename })).toEqual({ ok: true })
+      expect(
+        await run({
+          kind: 'revision',
+          edit: { ...revision, change: { op: 'removeRemote', remote: 'renamed', previous: url } }
+        })
+      ).toEqual({ ok: true })
+      await git('tag', 'v1')
+      const remove = { ...revision, change: { op: 'deleteTag' as const, name: 'v1', object: head } }
+      expect(
+        await run({ kind: 'revision', edit: { ...remove, change: { ...remove.change, object: base } } })
+      ).toMatchObject({ reason: 'refused' })
+      expect(await run({ kind: 'revision', edit: remove })).toEqual({ ok: true })
+      expect((await git('tag', '--list')).trim()).toBe('')
+    }
+  )
   it('ordnet um, ändert die Nachricht und lässt einen Commit weg', { timeout: 120000 }, async () => {
     const { git, plan, run } = await example()
     const [a, b, c] = plan.rows

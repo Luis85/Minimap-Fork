@@ -1,12 +1,6 @@
 import type { NativeEntry } from '../../../ports/native-history'
-import {
-  logLimit,
-  summary,
-  nativeTurn,
-  maskText,
-  type TurnRow,
-  type TurnSnapshot
-} from '../../../../shared/harness/turns'
+import { maskText } from '../../../../shared/util/mask-secrets'
+import { logLimit, summary, nativeTurn, type TurnRow, type TurnSnapshot } from '../../../../shared/harness/turns'
 type Entry = NativeEntry['conversation']['history'][number]
 interface Indexed {
   entry: Entry
@@ -25,9 +19,12 @@ function rowOf({ entry, session, ordinal }: Indexed): TurnRow {
     ...summary(entry.events, active)
   }
 }
+function pathLabel(ref: Extract<NonNullable<Entry['references']>[number], { entry: string }>) {
+  return ref.kind === 'lines' ? ref.entry + ' · ' + ref.from + '–' + ref.to : ref.entry
+}
 function describe(entry: Entry) {
   return (entry.references ?? []).map((ref) => {
-    if ('entry' in ref) return ref.kind === 'lines' ? ref.entry + ' · ' + ref.from + '–' + ref.to : ref.entry
+    if ('entry' in ref) return pathLabel(ref)
     if (ref.kind === 'attachment') return ref.name
     if (ref.kind === 'skill') return ref.id
     return ref.kind

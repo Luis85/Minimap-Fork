@@ -50,6 +50,22 @@ export function scopedHistory(run: Run, repo: string, count: number, scope: Hist
 }
 function inspectArgs(q: Exclude<Inspection, { kind: 'working' | 'ignored' | 'published' }>): string[] {
   switch (q.kind) {
+    case 'reflog':
+      return [
+        'reflog',
+        'show',
+        '-n',
+        '100',
+        '--no-color',
+        '--date=iso-strict',
+        '--format=%H%x09%gD%x09%gs',
+        'HEAD',
+        '--'
+      ]
+    case 'tagObject':
+      return ['rev-parse', '--verify', '--end-of-options', 'refs/tags/' + q.name]
+    case 'address':
+      return ['remote', 'get-url', '--all', q.remote]
     case 'refs':
       return ['for-each-ref', '--sort=refname', '--format=%(refname)', 'refs/heads', 'refs/remotes', 'refs/tags']
     case 'tree':

@@ -1,3 +1,4 @@
+import { workflowRequest, workflowResult } from '../pr-actions'
 import * as v from 'valibot'
 import {
   personalTargetSchema,
@@ -13,6 +14,10 @@ import { none, request } from './define'
 const refusal = v.object({ reason: v.picklist(prReasons) })
 const snapshot = v.union([v.object({ value: prSnapshotSchema }), refusal])
 export const pullRequests = {
+  workflows: request('pull-requests.workflows', {
+    in: workflowRequest,
+    out: v.union([v.object({ value: workflowResult }), refusal])
+  }),
   personal: request('pull-requests.personal', {
     in: none,
     out: v.union([v.object({ value: personalTargetSchema }), refusal])

@@ -12,8 +12,8 @@ import { useSidebarActions } from '../../composables/use-sidebar-actions'
 import { nameOf } from '../../pull-requests/list'
 import { titleOf } from '../../sessions/status'
 import { providerName, providerOf } from '../../sessions/session-identity'
-import { provenance } from '../../git-bar/center-health'
-const props = defineProps<{ hash: string }>()
+import { provenance, fileSessions } from '../../git-bar/center-health'
+const props = defineProps<{ hash: string; file?: string | undefined }>()
 const messages = useGitCenterMessages()
 const c = computed(() => messages.value.gitCenter)
 const contexts = useWorkContextsStore()
@@ -33,7 +33,8 @@ const links = computed(() =>
 )
 const sections = computed(() => [
   { label: c.value.recorded, ids: links.value.sessions },
-  { label: c.value.contextOnly, ids: links.value.related }
+  { label: c.value.contextOnly, ids: links.value.related },
+  { label: c.value.fileEvidence + ' · ' + props.file, ids: fileSessions(props.file, facts.value) }
 ])
 const known = computed(() => new Map((sessions.sessions ?? []).map((session) => [String(session.id), session])))
 function sessionName(id: string) {

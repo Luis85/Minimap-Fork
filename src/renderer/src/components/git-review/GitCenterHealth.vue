@@ -43,15 +43,9 @@ const operation = computed(() => checkout.checkout?.operation)
 const stamp = computed(() =>
   snapshot.value?.syncedAt ? new Date(snapshot.value.syncedAt).toLocaleString(currentLocale()) : c.value.unknown
 )
+const needsRequests = computed(() => enabled.value && !snapshot.value && !prs.loading)
 function toggle(event: Event) {
-  if (
-    event.target instanceof HTMLDetailsElement &&
-    event.target.open &&
-    enabled.value &&
-    !snapshot.value &&
-    !prs.loading
-  )
-    void prs.load()
+  if (event.target instanceof HTMLDetailsElement && event.target.open && needsRequests.value) void prs.load()
 }
 async function openRequest(id: string) {
   if (enabled.value && (await openRequests(actions))) prs.open(id)

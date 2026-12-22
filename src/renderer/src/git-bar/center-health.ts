@@ -49,3 +49,11 @@ export function provenance(
   const related = [...new Set(linked.flatMap((pr) => pr.sessions ?? []))].filter((id) => !sessions.includes(id))
   return { sessions, related, linked, contexts: [...contexts], trees: trees.filter((tree) => tree.head === hash) }
 }
+/** Dateibeobachtungen sind Hinweise zur Datei, keine Zuschreibung eines Commits. */
+export function fileSessions(path: string | undefined, facts: readonly Fact[]) {
+  if (!path) return []
+  const matches = facts.filter(
+    (fact) => fact.kind === 'files' && fact.state !== 'discarded' && fact.subject.replaceAll('\\', '/') === path
+  )
+  return [...new Set(matches.flatMap((fact) => (fact.session ? [fact.session] : [])))]
+}

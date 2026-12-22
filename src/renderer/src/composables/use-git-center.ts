@@ -8,7 +8,7 @@ import { api } from '../app/api'
 import { reportError } from '../errors/report-error'
 import { changeGroups, isShownDiff } from '../git-bar/file-rows'
 import { referenceCatalog } from '../git-bar/center-references'
-import { useGitWorkingStore } from '../stores/git-working'
+import { useRepositoryState } from './use-repository-state'
 import { useGitSyncStore } from '../stores/git-sync'
 import { useGitActionsStore } from '../stores/git-actions'
 import { isVisibleAction } from '../../../shared/git/git-actions'
@@ -47,16 +47,12 @@ export function useGitCenter() {
   const failed = ref(false)
   const busy = ref(false)
   const count = ref(saved?.count ?? HISTORY_PAGE)
-  const changes = useGitWorkingStore()
+  const { working, workingReason, branches, branchReason } = useRepositoryState()
   const branchList = useGitBranchesStore()
   const next = latest()
   const nextCommit = latest()
   const selection = shallowRef<{ hash: string; read: CommitRead }>()
   const target = shallowRef<GitDiffTarget>()
-  const working = computed(() => (changes.read.kind === 'read' ? changes.read.state : undefined))
-  const workingReason = computed(() => (changes.read.kind === 'failed' ? changes.read.reason : undefined))
-  const branches = computed(() => (branchList.read.kind === 'read' ? branchList.read.info : undefined))
-  const branchReason = computed(() => (branchList.read.kind === 'failed' ? branchList.read.reason : undefined))
   const history = computed(() => (snapshot.value?.history.ok ? snapshot.value.history : undefined))
   const rows = computed(() =>
     (history.value?.line ?? []).map((commit, block) => ({

@@ -1,3 +1,5 @@
+import { adminCurrent, adminDescription } from './administration'
+import { executePlan } from './operation-plan'
 import type { RevisionEdit } from '../../shared/git/revision-edit'
 import { workingStateOf } from '../../shared/git/working-changes'
 import type { GitCli } from '../ports/git-cli'
@@ -14,6 +16,7 @@ export async function revisionCurrent(cli: Pick<GitCli, 'status'>, repo: string,
   const state = workingStateOf(run.stdout, empty, empty)
   if (!state || state.head !== edit.head || state.branch !== edit.branch) return false
   switch (edit.operation) {
+    case 'admin':
     case 'branch':
     case 'tag':
     case 'rename':
@@ -44,11 +47,12 @@ function revisionGuard(run: PanelRun, edit: RevisionEdit, join: (...parts: strin
     return (
       operationFrom(present) === expected &&
       (await revisionCurrent(run.cli, run.target.root, edit)) &&
-      (await run.validate())
+      (edit.operation !== 'admin' || (await adminCurrent(run, edit.change)))
     )
   }
 }
 function description(edit: RevisionEdit) {
+  if (edit.operation === 'admin') return adminDescription(edit.change)
   const t = messages().gitActions.revision
   if (edit.operation === 'resume') return edit.process + ' · ' + t[edit.step]
   if (edit.operation === 'stash-files') return edit.paths.join('\n')
@@ -62,13 +66,14 @@ export async function runRevision(
   execute: (validate: () => Promise<boolean>) => Promise<GitActionOutcome>
 ): Promise<GitActionOutcome> {
   const validate = revisionGuard(run, edit, join)
-  if (!run.cli.guarded || !(await validate())) return { ok: false, reason: 'refused' }
   const words = messages().gitActions.revision
-  const action = edit.operation === 'resume' ? words[edit.step] : words[edit.operation]
-  const body = [run.target.root, edit.branch ?? 'HEAD', edit.head, description(edit), words.hints[edit.operation]].join(
-    '\n'
-  )
-  if (!(await run.confirm({ title: action, action, body }))) return { ok: false, reason: 'cancelled' }
-  if (!run.current() || !(await validate())) return { ok: false, reason: 'refused' }
-  return execute(validate)
+  const action =
+    edit.operation === 'admin'
+      ? messages().gitActions.admin[edit.change.op]
+      : edit.operation === 'resume'
+        ? words[edit.step]
+        : words[edit.operation]
+  const hint = edit.operation === 'admin' ? messages().gitActions.admin.warning : words.hints[edit.operation]
+  const body = [edit.branch ?? 'HEAD', edit.head, description(edit), hint].join('\n')
+  return executePlan(run, { title: action, action, body }, validate, execute)
 }

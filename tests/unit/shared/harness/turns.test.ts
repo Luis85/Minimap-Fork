@@ -1,7 +1,8 @@
 import { it, expect } from 'vitest'
 import { parse } from 'valibot'
 import { nativeEvent } from '@src/shared/sessions/native-session'
-import { nativeTurn, summary, maskText, terminalTurns } from '@src/shared/harness/turns'
+import { nativeTurn, summary, terminalTurns } from '@src/shared/harness/turns'
+import { maskText } from '@src/shared/util/mask-secrets'
 it('führt Werkzeugstände zusammen, trennt Freigaben und lässt Überlegungen weg', () => {
   const session = 'b26ed63f-8ae6-4daa-9320-9e234eacb754'
   const tool = { action: 'command', actionId: 'tool', target: 'git status', provenance: 'provider' }

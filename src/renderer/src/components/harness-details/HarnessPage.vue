@@ -6,7 +6,8 @@ import { useTurnLog } from '../../composables/use-turn-log'
 import LogPreferences from './LogPreferences.vue'
 import SessionPages from './SessionPages.vue'
 import HarnessFlow from './HarnessFlow.vue'
-import { logLimit, maskText } from '../../../../shared/harness/turns'
+import { logLimit } from '../../../../shared/harness/turns'
+import { maskText } from '../../../../shared/util/mask-secrets'
 const props = defineProps<{ hidden?: boolean }>()
 defineEmits<{ back: [] }>()
 const messages = useHarnessMessages()

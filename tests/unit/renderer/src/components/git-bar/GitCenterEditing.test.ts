@@ -9,6 +9,12 @@ import { useGitWorkingStore } from '@src/renderer/src/stores/git-working'
 import GitConflictEditor from '@src/renderer/src/components/git-review/GitConflictEditor.vue'
 import GitRebasePlan from '@src/renderer/src/components/git-review/GitRebasePlan.vue'
 import GitCenterOrigins from '@src/renderer/src/components/git-review/GitCenterOrigins.vue'
+import GitRebasePause from '@src/renderer/src/components/git-review/GitRebasePause.vue'
+import GitCenterHealth from '@src/renderer/src/components/git-review/GitCenterHealth.vue'
+import GitCenterRecovery from '@src/renderer/src/components/git-review/GitCenterRecovery.vue'
+import GitCenterAdmin from '@src/renderer/src/components/git-review/GitCenterAdmin.vue'
+import { referenceCatalog } from '@src/renderer/src/git-bar/center-references'
+import { useGitSyncStore } from '@src/renderer/src/stores/git-sync'
 import { useWorkContextsStore } from '@src/renderer/src/stores/work-contexts'
 import { usePullRequestsStore } from '@src/renderer/src/stores/pull-requests'
 const head = 'a'.repeat(40)
@@ -32,6 +38,64 @@ function setup() {
   }))
   return { api, pinia, working, run }
 }
+const state = { head, branch: 'main', changes: [], upstream: null }
+it('prüft den letzten PR-Stand erst beim Aufklappen des Zustands', async () => {
+  const { api, pinia } = setup()
+  const load = vi.spyOn(usePullRequestsStore(), 'load').mockResolvedValue(undefined)
+  const { wrapper } = mountWithApp(GitCenterHealth, { api, pinia, props: { working: state, branches: undefined } })
+  const panel = wrapper.get('details')
+  await panel.trigger('toggle')
+  expect(load).not.toHaveBeenCalled()
+  panel.element.open = true
+  await panel.trigger('toggle')
+  expect(load).toHaveBeenCalled()
+})
+it('öffnet die Rebase-Pause zum Aufteilen', async () => {
+  const { api, pinia, run } = setup()
+  const { wrapper } = mountWithApp(GitRebasePause, {
+    api,
+    pinia,
+    props: { working: { ...state, rebasePause: { split: true, stamp: head } } }
+  })
+  await wrapper.get('button').trigger('click')
+  expect(run).toHaveBeenCalledWith({ kind: 'interactive-rebase', edit: { mode: 'split', head } })
+})
+it('bietet die gewählte Reflog-Spitze als neuen Branch an', async () => {
+  const { api, pinia, run } = setup()
+  api.answer(contract.gitBar.inspect, () => ({ ok: true, text: older + '\tHEAD@{1}\treset', truncated: false }))
+  const { wrapper } = mountWithApp(GitCenterRecovery, { api, pinia, props: { working: state } })
+  await wrapper.get('button').trigger('click')
+  await flushPromises()
+  await wrapper.get('.log-entries button').trigger('click')
+  expect(wrapper.emitted('browse')).toEqual([[older]])
+  await wrapper.get('input').setValue('rettung')
+  await wrapper.get('form').trigger('submit')
+  expect(run.mock.calls[0]?.[0]).toMatchObject({ edit: { name: 'rettung', target: older, operation: 'branch' } })
+})
+it('bindet die Remote-Verwaltung an die gelesene Adresse und Tag-ID', async () => {
+  const { api, pinia, run } = setup()
+  const url = 'https://example.invalid/demo.git'
+  useGitSyncStore().remotes = ['origin']
+  api.answer(contract.gitBar.inspect, (q) => ({ ok: true, text: q.kind === 'address' ? url : head, truncated: false }))
+  const { wrapper } = mountWithApp(GitCenterAdmin, {
+    api,
+    pinia,
+    props: { working: state, catalog: referenceCatalog('refs/tags/v1\n') }
+  })
+  await wrapper.get('select').setValue('renameRemote')
+  await wrapper.findAll('select')[1]!.setValue('origin')
+  await flushPromises()
+  await wrapper.get('input').setValue('weiter')
+  await wrapper.get('form').trigger('submit')
+  expect(run.mock.calls[0]?.[0]).toMatchObject({
+    edit: { change: { op: 'renameRemote', previous: url, name: 'weiter' } }
+  })
+  await wrapper.get('select').setValue('deleteTag')
+  await wrapper.findAll('select')[1]!.setValue('v1')
+  await flushPromises()
+  await wrapper.get('form').trigger('submit')
+  expect(run.mock.calls[1]?.[0]).toMatchObject({ edit: { change: { op: 'deleteTag', name: 'v1', object: head } } })
+})
 it('liest die Herkunft erst beim Aufklappen und lädt dabei keine entfernten Daten', async () => {
   const { api, pinia } = setup()
   const contexts = vi.spyOn(useWorkContextsStore(), 'load').mockResolvedValue([])

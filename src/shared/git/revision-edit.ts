@@ -1,3 +1,4 @@
+import { adminEdit, adminArgs } from './administration'
 import * as v from 'valibot'
 import { FULL_HASH } from './history'
 import { isSafeRefName } from './ref-name'
@@ -9,6 +10,7 @@ const path = v.pipe(v.string(), v.check(isSafeRepoPath))
 export const revisions = ['cherry-pick', 'revert', 'merge', 'rebase', 'soft', 'mixed'] as const
 const expected = { head: hash, branch: v.nullable(name) }
 export const revisionEdit = v.variant('operation', [
+  v.object({ ...expected, operation: v.literal('admin'), change: adminEdit }),
   v.object({ ...expected, operation: v.picklist(['branch', 'tag']), target: hash, name }),
   v.object({ ...expected, operation: v.literal('rename'), name }),
   v.object({
@@ -46,6 +48,7 @@ const local = [
   'protocol.allow=never'
 ]
 function args(edit: RevisionEdit): string[] | undefined {
+  if (edit.operation === 'admin') return adminArgs(edit.change)
   if (edit.operation === 'rename') return edit.branch ? ['branch', '-m', '--', edit.branch, edit.name] : undefined
   if (edit.operation === 'stash-files') return ['--literal-pathspecs', 'stash', 'push', '-u', '--', ...edit.paths]
   if (edit.operation === 'resume')

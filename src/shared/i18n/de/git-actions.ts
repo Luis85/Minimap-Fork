@@ -2,6 +2,16 @@
 import type { GitActionReason } from '../../git/git-actions'
 
 export const gitActions = {
+  admin: {
+    addRemote: 'Remote hinzufügen',
+    renameRemote: 'Remote umbenennen',
+    setRemote: 'Remote-URL ändern',
+    removeRemote: 'Remote entfernen',
+    deleteTag: 'Lokales Tag löschen',
+    publishTag: 'Tag veröffentlichen',
+    warning:
+      'Ändert die lokale Konfiguration oder Referenzen. Beim Entfernen eines Remotes entfallen auch seine Tracking-Branches.'
+  },
   rewrite: {
     title: 'Lokalen Verlauf neu schreiben?',
     start: 'Rebase starten',

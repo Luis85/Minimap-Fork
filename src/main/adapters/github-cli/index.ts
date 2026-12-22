@@ -1,3 +1,4 @@
+import { workflows } from './actions'
 import type { GitHubClient } from '../../ports/github-client'
 import { systemGh, type GitHubCall } from './command'
 import { authenticatedInteraction, pairRemote } from './pr-interact'
@@ -7,6 +8,7 @@ import { githubAction, remotePulls } from './publish'
 /** Eine Instanz pro App. Die Anmeldung wird bei jedem Zugriff neu ermittelt. */
 export function createGitHubClient(gh: GitHubCall = systemGh): GitHubClient {
   return {
+    workflows: (repository, input) => workflows(gh, repository, input),
     login: () => loginOf(gh),
     remotePulls: (url, base) => remotePulls(url, base, gh),
     nativeAction: (status, input, baseHash, allowed) => githubAction(gh, status, input, baseHash, allowed),

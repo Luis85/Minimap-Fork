@@ -1,3 +1,4 @@
+import { remoteName } from './administration'
 import * as v from 'valibot'
 import { isRelativeInside } from '../path-containment'
 import { FULL_HASH } from './history'
@@ -49,6 +50,9 @@ export const repositoryScope = (): HistoryScope => ({
 export const comparison = v.object({ base: revision, tip: revision, path: v.exactOptional(file) })
 export type Comparison = v.InferOutput<typeof comparison>
 export const inspection = v.variant('kind', [
+  v.object({ kind: v.literal('reflog') }),
+  v.object({ kind: v.literal('address'), remote: remoteName }),
+  v.object({ kind: v.literal('tagObject'), name: v.pipe(text, v.check(isSafeRefName)) }),
   v.object({ kind: v.literal('published'), hash }),
   v.object({ kind: v.literal('refs') }),
   v.object({ kind: v.literal('ignored') }),

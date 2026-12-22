@@ -1,6 +1,15 @@
 import type { gitActions as German } from '../de/git-actions'
 
 export const gitActions: typeof German = {
+  admin: {
+    addRemote: 'Add remote',
+    renameRemote: 'Rename remote',
+    setRemote: 'Change remote URL',
+    removeRemote: 'Remove remote',
+    deleteTag: 'Delete local tag',
+    publishTag: 'Publish tag',
+    warning: 'Changes local configuration or references. Removing a remote also removes its tracking branches.'
+  },
   rewrite: {
     title: 'Rewrite local history?',
     start: 'Start rebase',

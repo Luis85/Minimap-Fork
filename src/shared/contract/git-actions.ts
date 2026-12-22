@@ -1,3 +1,4 @@
+import { publishTag } from '../git/administration'
 /**
  * Vertrag für die schreibenden Aktionen der Git-Leiste (ADR 0022,
  * git-integration/04). Ein eigener Bereich neben `git`: Lesen bleibt dort,
@@ -92,6 +93,7 @@ const action = schemaOf<GitAction>()(
     v.object({ kind: v.literal('pull'), mode: v.picklist(['ff-only', 'merge', 'rebase']) }),
     v.object({ kind: v.literal('push'), source: v.exactOptional(commitReview), through: v.exactOptional(fullHash) }),
     v.object({ kind: v.literal('push-upstream'), source: v.exactOptional(commitReview), ...remoteBranch }),
+    publishTag,
     v.object({ kind: v.literal('force-push') }),
     v.object({
       kind: v.literal('delete-remote-branch'),

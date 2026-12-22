@@ -10,6 +10,9 @@ import GitCenterTools from './GitCenterTools.vue'
 import GitCenterFilters from './GitCenterFilters.vue'
 import GitCenterExtras from './GitCenterExtras.vue'
 import GitCenterActions from './GitCenterActions.vue'
+import GitCenterAdmin from './GitCenterAdmin.vue'
+import GitCenterRecovery from './GitCenterRecovery.vue'
+import GitTreeCompare from './GitTreeCompare.vue'
 import GitCenterHealth from './GitCenterHealth.vue'
 import GitCenterRequests from './GitCenterRequests.vue'
 import GitCenterEdit from './GitCenterEdit.vue'
@@ -97,6 +100,10 @@ function applyScope(value: HistoryScope) {
 function browse(name: string, path = '') {
   applyScope({ ...repositoryScope(), ref: name, path })
 }
+function compareTrees(base: string, tip: string) {
+  tool.value = { kind: 'compare', base, tip }
+  inspector.value?.focus()
+}
 function compare() {
   const chosen = selection.value?.hash
   tool.value = {
@@ -131,6 +138,9 @@ function showFile(file: GitDiffTarget) {
         <GitCenterChanges :working="ready.state" :target="target" @open="showFile" />
         <GitCenterExtras @open="showFile" @ignored="tool = { kind: 'ignored' }" />
         <GitCenterRequests :revision="scope.ref" :branch="ready.state.branch" />
+        <GitTreeCompare :head="ready.state.head" @compare="compareTrees" />
+        <GitCenterRecovery :working="ready.state" @browse="browse" @refresh="refresh" />
+        <GitCenterAdmin :working="ready.state" :catalog="catalog" @refresh="refresh" />
         <GitCenterRefs
           :active="scope.ref"
           :catalog="catalog"

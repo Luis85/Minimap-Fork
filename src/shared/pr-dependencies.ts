@@ -63,3 +63,25 @@ function acyclic(start: Node, parents: ReturnType<typeof graph>) {
   }
   return true
 }
+/** Nur eindeutige offene Bezüge ordnen. Kreise und Mehrdeutigkeiten bekommen keine scheinbare Reihenfolge. */
+export function stackOrder<T extends Node>(items: readonly T[]) {
+  const parents = graph(items)
+  const rows = items.map((item) => ({ item, links: parents(item) }))
+  const through = new Set<string>()
+  const result: { item: T; level: number | null; parents: string[] }[] = []
+  let level = 1
+  while (through.size < items.length) {
+    const next = rows.filter(
+      (row) =>
+        !through.has(row.item.id) && row.links.every((link) => link === undefined || (!!link && through.has(link.id)))
+    )
+    if (!next.length) break
+    for (const row of next) {
+      through.add(row.item.id)
+      result.push({ item: row.item, level, parents: row.links.flatMap((link) => (link ? [link.id] : [])) })
+    }
+    level++
+  }
+  for (const item of items) if (!through.has(item.id)) result.push({ item, level: null, parents: [] })
+  return result
+}

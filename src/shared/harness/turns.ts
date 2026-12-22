@@ -1,3 +1,4 @@
+import { maskText } from '../util/mask-secrets'
 import * as v from 'valibot'
 import type { NativeEvent } from '../sessions/native-session'
 import type { HistoryEntry } from '../session'
@@ -44,15 +45,6 @@ export type TurnRow = v.InferOutput<typeof row>
 export type TurnSnapshot = v.InferOutput<typeof turnSnapshot>
 type Step = v.InferOutput<typeof step>
 
-export function maskText(value: string) {
-  return value
-    .replace(
-      /(Bearer\s+|(?:api[-_]?key|token|password|secret|authorization)["']?\s*[:=]\s*["']?)(?:Bearer\s+)?[^\s"',;]+/gi,
-      '$1•••'
-    )
-    .replace(/\b(?:gh[pousr]_|github_pat_|sk-)[\w-]{10,}/g, '•••')
-    .replace(/-----BEGIN [^-]*PRIVATE KEY-----[\s\S]*?(?:-----END [^-]*PRIVATE KEY-----|$)/g, '•••')
-}
 export function summary(events: readonly NativeEvent[], running: boolean) {
   const tools = new Set<string>()
   let status: TurnRow['status'] = running ? 'active' : 'unknown'

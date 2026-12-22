@@ -1,5 +1,25 @@
 import { gitCenterLink } from './git-center-link'
 export const gitCenter = {
+  administration: 'Remotes und Tags verwalten',
+  address: 'Adresse',
+  addressHint:
+    'Eine HTTPS-Adresse ohne Zugangsdaten oder git@host:pfad verwenden. Für Änderungen müssen Abruf- und Push-Adresse übereinstimmen.',
+  remoteName: 'Remote-Name',
+  nextName: 'Neuer Name',
+  tagName: 'Lokales Tag',
+  reviewAdmin: 'Vorschau öffnen',
+  operation: 'Aktion',
+  recoveryLog: 'Wiederherstellung · Reflog',
+  recoveryHint:
+    'Die letzten 100 lokalen HEAD-Wechsel. Einen Stand zuerst prüfen und dann auf einem neuen Branch sichern. Die Arbeitskopie bleibt unverändert.',
+  recoverBranch: 'Auf neuem Branch sichern',
+  branchName: 'Neuer Branch',
+  compareTrees: 'Worktrees vergleichen',
+  committedTips:
+    'Verglichen werden die beiden gesicherten Commit-Stände. Lokale Änderungen sind nicht im Diff enthalten.',
+  checkout: 'Aktueller Checkout',
+  historyForFile: 'Datei im Verlauf suchen',
+  fileEvidence: 'Aktivität am selben Dateipfad, kein Commit-Nachweis',
   rebasePlan: 'Interaktiver Rebase',
   planHint:
     'Wähle den ältesten zu bearbeitenden Commit. Die Reihenfolge läuft von oben nach unten. Änderungen bleiben lokal.',

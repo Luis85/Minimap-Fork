@@ -1,3 +1,4 @@
+import { executePlan } from './operation-plan'
 import { historyLogOf } from '../../shared/git/history'
 import { matchesPlan, type RebaseEdit } from '../../shared/git/rebase-plan'
 import { workingStateOf } from '../../shared/git/working-changes'
@@ -5,7 +6,7 @@ import { OPERATION_MARKERS, operationFrom } from '../../shared/git/checkout-stat
 import type { GitActionOutcome } from '../../shared/git/git-actions'
 import { stagedStamp } from './commit-review'
 import { messages } from '../../shared/i18n/current'
-import { failure, output, type PanelRun } from './panel-run'
+import { output, type PanelRun } from './panel-run'
 
 type Join = (...parts: string[]) => string
 async function markers(run: PanelRun, join: Join) {
@@ -56,10 +57,5 @@ export async function runRebasePlan(
   join: Join,
   execute: (verify: () => Promise<boolean>) => Promise<GitActionOutcome>
 ) {
-  const verify = async () => (await valid(run, edit, join)) && (await run.validate()) && run.current()
-  if (!run.cli.guarded || !(await verify())) return failure('refused')
-  const ask = question(edit)
-  if (!(await run.confirm({ ...ask, body: run.target.root + '\n' + ask.body }))) return failure('cancelled')
-  if (!(await verify())) return failure('refused')
-  return execute(verify)
+  return executePlan(run, question(edit), () => valid(run, edit, join), execute)
 }

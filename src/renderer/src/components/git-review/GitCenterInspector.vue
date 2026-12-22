@@ -16,7 +16,7 @@ const t = useGitCenterMessages()
 </script>
 <template>
   <div v-if="selection" class="details" :class="{ split: target }">
-    <GitCenterOrigins :key="selection.hash" :hash="selection.hash" />
+    <GitCenterOrigins :key="selection.hash" :hash="selection.hash" :file="target?.path" />
     <GitCommitDetails
       :key="selection.hash"
       :hash="selection.hash"

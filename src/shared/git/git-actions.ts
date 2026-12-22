@@ -31,6 +31,7 @@ interface StashAt {
  * `isSafeRefName` sie annimmt.
  */
 export type GitAction =
+  | { kind: 'publish-tag'; name: string; object: string; remote: string; previous: string }
   | { kind: 'interactive-rebase'; edit: import('./rebase-plan').RebaseEdit }
   | { kind: 'resolve-file'; resolution: import('./conflict-blocks').ConflictResolution }
   | { kind: 'partial-index'; selection: import('./partial-index').IndexSelection }
@@ -66,7 +67,15 @@ export type GitAction =
 export type GitActionKind = GitAction['kind']
 
 /** Die Aktionen, die sichtbar in node-pty laufen, weil Git dabei nach einer Anmeldung fragen kann (I6). */
-const VISIBLE_ACTIONS = ['fetch', 'pull', 'push', 'push-upstream', 'force-push', 'delete-remote-branch'] as const
+const VISIBLE_ACTIONS = [
+  'publish-tag',
+  'fetch',
+  'pull',
+  'push',
+  'push-upstream',
+  'force-push',
+  'delete-remote-branch'
+] as const
 
 export type VisibleAction = Extract<GitAction, { kind: (typeof VISIBLE_ACTIONS)[number] }>
 
@@ -107,6 +116,7 @@ const GUARDED: Readonly<Record<GitActionKind, boolean>> = {
   pull: true,
   push: false,
   'push-upstream': false,
+  'publish-tag': false,
   'force-push': false,
   'delete-remote-branch': false
 }

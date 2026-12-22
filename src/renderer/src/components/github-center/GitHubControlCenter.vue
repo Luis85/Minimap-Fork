@@ -8,6 +8,7 @@ import PrDetail from '../pull-requests/PrDetail.vue'
 import PrComposer from '../pull-requests/PrComposer.vue'
 import GithubQueue from './GithubQueue.vue'
 import GithubOverview from './GithubOverview.vue'
+import GithubRuns from './GithubRuns.vue'
 import GithubChecks from './GithubChecks.vue'
 import '../pull-requests/pull-requests.css'
 import type { QueueFilter } from '../../pull-requests/attention'
@@ -60,7 +61,14 @@ watch([() => store.id, () => store.creating], async () => {
         </template>
         <template v-else-if="store.selected">
           <PrDetail :key="store.selected.id" :pr="store.selected">
-            <template #status><GithubChecks v-if="store.inspection" :inspection="store.inspection" /></template>
+            <template #status
+              ><GithubChecks v-if="store.inspection" :inspection="store.inspection" />
+              <GithubRuns
+                v-if="store.selected.github && store.snapshot?.login"
+                :key="store.selected.github.head + store.snapshot.login"
+                :remote="store.selected.github"
+                :login="store.snapshot.login"
+            /></template>
           </PrDetail>
         </template>
         <p v-else-if="store.id && !store.loading">{{ words.missing }}</p>

@@ -54,7 +54,8 @@ export const systemGh: GitHubCall = async (args) => {
       maxBuffer: 2 * 1024 * 1024,
       encoding: 'utf8'
     })
-    if (args[0] === 'auth') return true
+    if (args[0] === 'auth' || (args[0] === 'api' && args.at(-1) === '--silent')) return true
+    if (args[0] === 'run' && args[1] === 'view') return stdout
     const value: unknown = JSON.parse(stdout)
     return value
   } catch {

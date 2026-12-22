@@ -22,7 +22,7 @@ const conflictCount = computed(() =>
 const cannotContinue = computed(() => !!actions.running || conflictCount.value > 0)
 const messages = useMessages()
 const words = computed(() => messages.value.gitActions.revision)
-type Operation = Exclude<RevisionEdit['operation'], 'resume'>
+type Operation = Exclude<RevisionEdit['operation'], 'resume' | 'admin'>
 const operation = ref<Operation>('branch')
 const name = ref('')
 const paths = ref<string[]>([])

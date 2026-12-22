@@ -1,3 +1,4 @@
+import { sendTag } from './administration'
 import { removeStash } from './panel-stash'
 import { saveConflict } from './conflict-resolution'
 import { runRebasePlan } from './rebase-plan'
@@ -243,6 +244,7 @@ export function createGitActions(parts: GitActionParts) {
   function dispatch(action: GitAction, request: Request, run: PanelRun) {
     if (action.kind === 'amend' || (action.kind === 'commit' && action.manual)) return panelCommit(run, action)
     if (action.kind === 'stash-pop' || action.kind === 'stash-drop') return removeStash(run, action)
+    if (action.kind === 'publish-tag') return sendTag(run, action)
     if (action.kind === 'delete-remote-branch') return deleteRemote(run, action)
     if (action.kind === 'discard' && action.untracked.length) return discardFiles(run, action)
     if (isVisibleAction(action)) return visible(run, action, request)

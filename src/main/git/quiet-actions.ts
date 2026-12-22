@@ -15,7 +15,11 @@ type Validate = () => Promise<boolean>
 
 const REFUSED: GitRun = { reason: 'refused' }
 
-/** Startet die Aktion im Ordner `repo` (Wurzel des Checkouts) und gibt Git's Antwort. */
+type Recovery = Extract<QuietAction, { kind: `stash-${string}` | 'abort' | 'continue' }>
+function recovery(action: QuietAction): action is Recovery {
+  return action.kind.startsWith('stash-') || action.kind === 'abort' || action.kind === 'continue'
+}
+/** Startet die Aktion im Ordner des Checkouts und gibt die Antwort von Git zurück. */
 export function runQuiet(
   cli: GitCli,
   repo: string,
@@ -23,6 +27,7 @@ export function runQuiet(
   current: Current = () => true,
   validate: Validate = async () => true
 ): Promise<QuietRun> {
+  if (recovery(action)) return runStashOrOperation(cli, repo, action, current, validate)
   switch (action.kind) {
     case 'interactive-rebase':
       return cli.interactiveRebase(repo, action.edit)
@@ -50,13 +55,6 @@ export function runQuiet(
       return cli.deleteLocalBranch(repo, action.branch, action.force === true)
     case 'discard':
       return discardTracked(cli, repo, action)
-    case 'stash-push':
-    case 'stash-apply':
-    case 'stash-pop':
-    case 'stash-drop':
-    case 'abort':
-    case 'continue':
-      return runStashOrOperation(cli, repo, action, current, validate)
   }
 }
 function discardTracked(cli: GitCli, repo: string, action: Extract<GitAction, { kind: 'discard' }>) {
@@ -77,7 +75,7 @@ async function applySelection(
 function runStashOrOperation(
   cli: GitCli,
   repo: string,
-  action: Extract<QuietAction, { kind: `stash-${string}` | 'abort' | 'continue' }>,
+  action: Recovery,
   current: Current,
   validate: Validate
 ): Promise<QuietRun> {

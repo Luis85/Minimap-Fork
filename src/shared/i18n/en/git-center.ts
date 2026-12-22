@@ -1,6 +1,24 @@
 import { gitCenterLink } from './git-center-link'
 import type { gitCenter as de } from '../de/git-center'
 export const gitCenter: typeof de = {
+  administration: 'Manage remotes and tags',
+  address: 'Address',
+  addressHint: 'Use an HTTPS URL without credentials or git@host:path. Fetch and push URLs must match for edits.',
+  remoteName: 'Remote name',
+  nextName: 'New name',
+  tagName: 'Local tag',
+  reviewAdmin: 'Preview change',
+  operation: 'Action',
+  recoveryLog: 'Recovery · Reflog',
+  recoveryHint:
+    'Last 100 local HEAD changes. Inspect a commit and save it on a new branch without changing the working tree.',
+  recoverBranch: 'Recover on new branch',
+  branchName: 'New branch',
+  compareTrees: 'Compare worktrees',
+  committedTips: 'Compares the two recorded commits. Uncommitted changes are excluded from the diff.',
+  checkout: 'Current checkout',
+  historyForFile: 'Find file in history',
+  fileEvidence: 'Same-path activity, no confirmed commit link',
   rebasePlan: 'Interactive rebase',
   planHint: 'Choose the oldest commit to edit. Git applies the list from top to bottom. Changes stay local.',
   planLimit: 'Choose up to 50 consecutive non-merge commits on the current branch. The first commit needs a parent.',

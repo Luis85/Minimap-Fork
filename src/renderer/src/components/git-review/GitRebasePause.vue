@@ -20,8 +20,10 @@ async function submit() {
     ? { mode: 'split' as const, head }
     : { mode: 'part' as const, head, message: text.value, stamp: pause.stamp }
   const result = await actions.run({ kind: 'interactive-rebase', edit })
-  if (result.ok) text.value = ''
-  error.value = result.ok ? '' : messages.value.gitActions.reasons[result.reason]
+  if (result.ok) {
+    text.value = ''
+    error.value = ''
+  } else error.value = messages.value.gitActions.reasons[result.reason]
   emit('refresh')
 }
 </script>

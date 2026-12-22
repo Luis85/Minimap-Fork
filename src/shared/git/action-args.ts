@@ -105,6 +105,7 @@ export function visibleArgs(action: VisibleAction, upstream?: { remote: string; 
     case 'force-push':
       // Der alte Auftrag enthält weder das bestätigte Ziel noch dessen erwarteten Stand.
       return undefined
+    case 'publish-tag':
     case 'delete-remote-branch':
       // Der lokale Stand belegt weder das aktuelle Remote-Ziel noch dessen Standardbranch.
       return undefined
