@@ -18,12 +18,14 @@
  * - Was ein Feld betrifft, geht an den Tab mit diesem Feld; eine Session mit neuer ID folgt in allen Tabs.
  */
 import { paneIdOf, type PaneId } from '../../../shared/pane'
+import { displacedFrom } from './displaced'
 import * as layouts from './layout'
 import type { Content, Layout } from './layout'
 import {
   bringToFront,
   closeTab,
   frontTab,
+  frontView,
   keepTab,
   linkWorkspace,
   looseTab,
@@ -34,6 +36,7 @@ import {
   tabById,
   tabOfWorkspace,
   tabWith,
+  withDisplaced,
   withHomesMovedTo,
   withoutHomesElsewhere,
   withTabView,
@@ -358,7 +361,11 @@ function restoreLayout(frame: Frame, target: Extract<View, { kind: 'open' }>): F
   const front = frontTab(frame.tabs)
   const here = { ...target, layout: withoutHomesElsewhere(target.layout, frame.tabs, front?.id) }
   if (!front) return inLoose(frame, (tab) => restoreIn(tab, here))
-  return inFront(frame, (tab) => restoreIn(tab, here))
+  const restored = inFront(frame, (tab) => restoreIn(tab, here))
+  // Ein leer gebliebenes Feld ist keine Änderung des Nutzers (`displaced.ts`).
+  const shown = layoutOf(frontView(restored.tabs))
+  const lost = shown ? displacedFrom(target.layout, here.layout, shown) : []
+  return { ...restored, tabs: withDisplaced(restored.tabs, restored.tabs.front, lost) }
 }
 
 type Route<K extends Step['type']> = (frame: Frame, step: Extract<Step, { type: K }>) => Frame
@@ -477,7 +484,8 @@ export function workspaceFrame(frame: Frame, target: Layout | undefined, workspa
     ? bringToFront(withTabView(frame.tabs, home.id, view), home.id)
     : openTab(frame.tabs, 'workspace', view, workspaceId)
   const linked = home && workspaceId !== undefined ? linkWorkspace(tabs, home.id, workspaceId) : tabs
-  return { tabs: settleTabs(linked), paneCount: count }
+  const lost = target && own ? displacedFrom(target, own, layout) : []
+  return { tabs: settleTabs(withDisplaced(linked, home?.id ?? linked.front, lost)), paneCount: count }
 }
 
 /** Die Felder von `before`, die gehen: Ihr Inhalt steht danach in keinem Feld von `after` mehr. */

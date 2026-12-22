@@ -13,6 +13,7 @@ import {
 import { api } from '../app/api'
 import { followOnce } from '../composables/use-followers'
 import { useWorkspaceRestore } from '../composables/use-workspace-restore'
+import { withDisplacedBack } from '../frame/displaced'
 import { fromStored, toStored } from '../frame/layout-memory'
 import { layoutOf } from '../frame/view-reducer'
 import { draftChanged, fillWorkspace, workspaceUsage } from '../frame/workspace-plan'
@@ -66,7 +67,9 @@ export const useWorkspaceLibraryStore = defineStore('workspaceLibrary', () => {
   const find = (id: string | null): SavedView | WorkspaceDraft | undefined =>
     !id ? undefined : draft.value?.id === id ? draft.value : viewOf(id)
   const activeName = computed(() => find(activeId.value)?.name)
-  const layoutNow = () => (view.arrangement ? toStored(view.arrangement, true) : undefined)
+  /** Die Anordnung, wie der Nutzer sie eingerichtet hat: Was die Regel „ein Zuhause“ leerte, zählt mit (`displaced.ts`). */
+  const layoutNow = () =>
+    view.arrangement ? toStored(withDisplacedBack(view.arrangement, view.arrangementTab?.displaced), true) : undefined
 
   function write(change: WorkspaceChange): Promise<Result> {
     if (!v.is(workspaceChange, change)) return Promise.resolve(fail('invalid-layout'))
