@@ -1,3 +1,4 @@
+import type { InventoryRoutes } from '../../page/runtime-inventory'
 /**
  * Was der Zusammenbau den Routen gibt (`app/compose.ts`), aus `all.ts` gezogen, damit beide unter der Grenze der
  * Zeilen bleiben; jede Route nimmt sich ihren Teil.
@@ -66,8 +67,13 @@ import type { AgentDoorDependencies } from './agent-door'
  * `ImportSources`: Quelle und Planer von „Anforderungen importieren“ (workflow-board/60).
  */
 export interface RouteDependencies
-  extends ImportSources, ProfileRoutes, AgentAccessDependencies, ClientTokensDependencies, AgentDoorDependencies {
-  studioInventory?: ReturnType<typeof import('../../page/runtime-inventory').createRuntimeInventory>['read']
+  extends
+    ImportSources,
+    ProfileRoutes,
+    InventoryRoutes,
+    AgentAccessDependencies,
+    ClientTokensDependencies,
+    AgentDoorDependencies {
   /** Die Abos der Ereignisse des Katalogs je Verbindung (erweiterungen/14). */
   liveEvents: Pick<LiveEvents, 'subscribe' | 'ack'>
   /** Das Journal der Ereignisse zum Nachlesen (erweiterungen/15). */

@@ -62,7 +62,7 @@ export function harness(
     available: () => true,
     execute: vi.fn(async () => ({ value: { kind: 'complete' as const } }))
   }
-  const source = { now: 1_000_000, stamp: 'baseline', fingerprint: 'allowed', reads: 0 }
+  const source = { refreshTickets: vi.fn(), now: 1_000_000, stamp: 'baseline', fingerprint: 'allowed', reads: 0 }
   const sink = recordingEvents()
   const journal = memoryJournal()
   const record = () => {
@@ -91,6 +91,7 @@ export function harness(
           source.reads++
           return source.stamp
         },
+        refreshTickets: source.refreshTickets,
         latest: () => sink.events.at(-1)?.id,
         since: (cursor) => journal.since(cursor)
       }

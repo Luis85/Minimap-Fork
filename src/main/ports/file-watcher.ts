@@ -19,7 +19,8 @@ import type { AbsolutePath } from '../../shared/brands'
 /** Der Aufrufer kennt seine Umgebung. Niemals aus einem Pfad eine Berechtigung ableiten. */
 export interface WatchSource {
   environment: AbsolutePath
-  owner: string
+  /** Bei bekannter Umgebung bleibt eine fehlende Zuordnung sichtbar. */
+  owner: string | undefined
 }
 
 export interface WatchRegistration {

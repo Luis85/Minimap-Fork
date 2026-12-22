@@ -1,3 +1,4 @@
+import { createActivityLedger } from '@src/shared/registration'
 import { jsonBoardConfig } from '@src/main/adapters/app-data/board-config'
 import { jsonWorkflows } from '@src/main/adapters/app-data/workflow-profile'
 import { mkdtempSync, rmSync } from 'node:fs'
@@ -104,9 +105,11 @@ async function bind(kind: 'human' | 'prompt' | 'wait' | 'decision', decisions?: 
     measured: { cost: 0.1, tokens: 2 }
   }))
   const authority = { allowed: true, connected: true, level: 'workspace' as const }
+  const activity = createActivityLedger()
   const { call } = routeHarness<Page>((router) => {
     const data = createAppData((name) => join(folder, name))
     bound = routeWorkflowRuns(router, {
+      trackActivity: activity.start,
       boardConfig: jsonBoardConfig(data),
       registry,
       files,
@@ -118,7 +121,7 @@ async function bind(kind: 'human' | 'prompt' | 'wait' | 'decision', decisions?: 
     })
   })
   const source = { id: definition.id, version: 'v1', file: published.file }
-  return { call, sender, peer, other, execute, authority, switchProject, source, registry }
+  return { call, sender, peer, other, execute, authority, switchProject, source, registry, activity, root }
 }
 async function setup(kind: 'human' | 'prompt' = 'human') {
   const { call, sender, peer, other, execute, authority, switchProject, source } = await bind(kind)
@@ -228,3 +231,13 @@ it('gibt dem Monitor die Entscheidungen aus dem Behälter der Beiträge; ohne si
   await vi.waitFor(async () => expect((await items())[0]?.run.checkpoints.at(-1)?.state.status).toBe('waiting'))
   expect(given.execute).not.toHaveBeenCalled()
 }, 10000)
+
+it('teilt eine regelmäßige Abfrage zwischen Fenstern derselben Umgebung und beendet sie beim Abbau', async () => {
+  const { call, activity, root, sender, peer } = await bind('human')
+  await call(workflowRuns.list, undefined, sender)
+  await call(workflowRuns.list, undefined, peer)
+  expect(activity.read(root.path)).toMatchObject([{ source: 'workflowTick', deliveries: 1 }])
+  bound?.dispose()
+  bound = undefined
+  expect(activity.read(root.path)[0]?.ended).toBeDefined()
+})

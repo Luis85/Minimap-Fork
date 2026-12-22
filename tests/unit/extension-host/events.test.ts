@@ -80,6 +80,30 @@ describe('hostEvents mit where', () => {
     expect(invalid).not.toHaveBeenCalled()
   })
 
+  it('liefert zwei Journalseiten und den parallelen Eingang einmal in Folge, Abmeldung wirkt sofort', async () => {
+    const { fake, events } = connected()
+    const seen: string[] = []
+    const first: string[] = []
+    events.on('ticket.moved', ({ id }) => seen.push(id))
+    const stop = events.on('ticket.moved', ({ id }) => {
+      first.push(id)
+      stop()
+    })
+    const at = (i: number) => moved(i, 'a.md', 'verify')
+    let page = 0
+    fake.answerChannel('events.since', () =>
+      ++page === 1 ? { events: [at(2)], more: true } : { events: [at(3)], more: false }
+    )
+    const reading = events.catchUp(eventIdOf('b', 1))
+    fake.emitChannel('ticket.moved', at(3))
+    fake.emitChannel('ticket.moved', at(4))
+    await reading
+    fake.emitChannel('ticket.moved', at(5))
+    expect(page).toBe(2)
+    expect(seen).toEqual(['b:2', 'b:3', 'b:4', 'b:5'])
+    expect(first).toEqual(['b:2'])
+  })
+
   it('gibt auch bei leerem Journal das einzige live empfangene Ereignis weiter', async () => {
     const { fake, events } = connected()
     const seen: string[] = []

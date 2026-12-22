@@ -102,12 +102,19 @@ describe('agentDoorHost mit Zugriffsliste', () => {
     { timeout: 60_000 },
     async () => {
       root = await mkdtemp(join(tmpdir(), 'agent-door-acl-'))
+      let diagnostic = 'nicht gestartet'
       const listener = await agentDoorHost({
         file: join(root, 'door.json'),
         system: 'win32',
-        access: ownerOnlyPipeAccess()
+        access: ownerOnlyPipeAccess(async (script) => {
+          const output = await windowsPowerShell(script)
+          // Keine Konto- oder Rechnerkennung ins CI-Protokoll übernehmen.
+          const acl = output?.trim().split(/\r?\n/)[1]
+          diagnostic = acl?.replace(/S-1-[0-9-]+/g, 'SID').slice(0, 120) ?? 'keine ACL-Ausgabe'
+          return output
+        })
       }).open(async () => ({ da: true }))
-      if ('reason' in listener) throw new Error('Tür nicht offen')
+      if ('reason' in listener) throw new Error(`Tür nicht offen (${listener.reason}, ${diagnostic})`)
       listeners.push(listener)
       // Unabhängig vom Lauf der App nachlesen, und nach neuen Instanzen der Pipe noch einmal.
       const read = async () => {
