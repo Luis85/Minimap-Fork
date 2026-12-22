@@ -1,12 +1,12 @@
 // Der Datensatz eines Pull Requests unter .minimap/pull-requests/<id>.md: reine Auswertung, ohne Dateien und gh.
-// Der Datensatz ist der PR (lokal zuerst): eigene ID, Stufe, Besitzer, Mitarbeitende, Arbeitsstand, Branch, Basis,
+// Der Datensatz ist der PR (lokal zuerst): eigene ID, Stufe, Zuweisungen, Mitarbeitende, Arbeitsstand, Branch, Basis,
 // Worktree, Kommentare; `github` bleibt null, bis der PR auf GitHub verknüpft ist. Das Kommandozeilenprogramm dazu ist
 // .claude/skills/claim-pr/pr-record.mjs. Fassung 1 (Datei <nummer>-<slug>.md, GitHub-Felder oben) wird beim Lesen
-// zu Fassung 2.
+// zu Fassung 3.
 import { createHash } from 'node:crypto'
 import { parse } from 'yaml'
 
-const SCHEMA_VERSION = 2
+const SCHEMA_VERSION = 3
 
 export const FIELDS =
   'number,title,url,id,state,isDraft,closed,closedAt,createdAt,updatedAt,mergedAt,mergedBy,author,assignees,labels,milestone,baseRefName,headRefName,headRefOid,headRepository,headRepositoryOwner,isCrossRepository,maintainerCanModify,mergeable,mergeStateStatus,reviewDecision,reviewRequests,latestReviews,statusCheckRollup,additions,deletions,changedFiles,commits,closingIssuesReferences,autoMergeRequest,comments,body'
@@ -146,7 +146,7 @@ export function newMeta({
   title,
   branch,
   base = 'main',
-  owner = null,
+  assignee = null,
   worktree = null,
   stage = 'ideation',
   now,
@@ -157,9 +157,9 @@ export function newMeta({
     id: idFor(branch, seed ?? `${branch}@${now}`),
     title,
     stage,
-    owner,
+    assignees: assignee ? [assignee] : [],
     collaborators: [],
-    claim: { status: owner ? 'claimed' : 'open', since: owner ? now : null },
+    claim: { status: assignee ? 'claimed' : 'open', since: assignee ? now : null },
     blocked_by: [],
     arbeitsstand: null,
     branch,
@@ -174,14 +174,25 @@ export function newMeta({
 const contributors = (labels) => labels.filter((l) => l.startsWith('contributor:')).map((l) => l.slice(12))
 const union = (...lists) => [...new Set(lists.flat().filter(Boolean))]
 
-/** Fassung 1 (GitHub-Felder oben, `claim` mit Besitzer und Worktree) als Fassung 2. Fassung 2 bleibt, wie sie ist. */
+/** Fassung 1 (GitHub-Felder oben, `claim` mit Besitzer und Worktree) als Fassung 3. Danach übernimmt Fassung 3 die Zuweisungen. */
 export function migrate(meta, body = '') {
   if (meta.schema_version === SCHEMA_VERSION) return meta
+  if (meta.schema_version === 2) {
+    const { owner, ...rest } = meta
+    const next = { ...rest, schema_version: SCHEMA_VERSION }
+    if (!next.github) next.assignees = owner ? [owner] : []
+    else {
+      next.github = { ...next.github, assignees: next.github.assignees ?? [] }
+      if (owner && !next.github.assignees.some((name) => lower(name) === lower(owner)))
+        next.claim = { ...next.claim, pending_assignees: [owner] }
+    }
+    return next
+  }
   const labels = meta.labels ?? []
   const { number, url, node_id, state, draft, author, assignees, milestone, head_sha, synced_at } = meta
   const rest = { head_repository: meta.head_repository, cross_repository: meta.cross_repository }
-  return {
-    schema_version: SCHEMA_VERSION,
+  return migrate({
+    schema_version: 2,
     id: idFromBody(body) ?? idFor(meta.head ?? meta.title, node_id ?? number),
     title: meta.title,
     stage: stageOf(labels),
@@ -200,7 +211,7 @@ export function migrate(meta, body = '') {
       ...pick(meta, GITHUB_TAIL),
       synced_at
     }
-  }
+  })
 }
 
 const GITHUB_TAIL = [
@@ -227,20 +238,40 @@ function pick(object, keys) {
   return Object.fromEntries(keys.filter((k) => k in object).map((k) => [k, object[k]]))
 }
 
-/**
- * Anspruch nach einem Ereignis: `released` gibt frei, `owner` beansprucht, sonst gilt das Label `owner:<login>`
- * (auf einem verknüpften PR) oder der vorhandene Anspruch (lokal und beim ersten Verknüpfen). Derselbe Besitzer behält
- * `since`.
- */
-export function claimOf(previous, { event, owner, labels, now }) {
-  if (event === 'released') return { owner: null, claim: { status: 'released', since: null } }
-  const labelOwner = labels?.find((l) => l.startsWith('owner:'))?.slice(6)
-  const linked = labels !== undefined && !!previous?.github
-  const next = owner ?? labelOwner ?? (linked ? null : previous?.owner) ?? null
-  if (!next)
-    return { owner: null, claim: { status: previous?.claim?.status === 'released' ? 'released' : 'open', since: null } }
-  const since = previous?.owner === next && previous.claim?.since ? previous.claim.since : owner ? now : null
-  return { owner: next, claim: { status: 'claimed', since } }
+/** Eine lokale Zuweisung gilt bis zur Verknüpfung. Ausstehende Übernahmen sind keine GitHub-Zuweisungen. */
+export function claimOf(previous, { event = undefined, assignee = undefined, assignees, now }) {
+  const prior = previous?.claim
+  const before = previous?.github?.assignees ?? previous?.assignees ?? []
+  const local = assignee ? [assignee] : before
+  const next = assignees ?? (event === 'released' ? [] : local)
+  const pending = (prior?.pending_assignees ?? []).filter((name) => !next.some((a) => lower(a) === lower(name)))
+  const active = union(next, pending)
+  if (!active.length) {
+    const released = event === 'released' || prior?.status === 'released'
+    return { status: released ? 'released' : 'open', since: null }
+  }
+  const old = union(before, prior?.pending_assignees ?? [])
+  const same = active.length === old.length && active.every((a) => old.includes(a))
+  const since = same ? (prior?.since ?? null) : assignee && next.includes(assignee) ? now : null
+  return { status: 'claimed', since, ...(pending.length ? { pending_assignees: pending } : {}) }
+}
+
+/** Kleiner Abgleich aus der PR-Liste. Alle übrigen Felder bleiben beim letzten vollständigen Stand. */
+export function triageMeta(previous, pr, now) {
+  const github = previous.github
+  if (!github || github.number !== pr.number || github.url !== pr.html_url || pr.state !== 'open') return null
+  if (!Array.isArray(pr.labels) || !Array.isArray(pr.assignees)) return null
+  const labels = pr.labels.map((label) => label?.name)
+  const assignees = pr.assignees.map((person) => person?.login)
+  if ([...labels, ...assignees].some((name) => typeof name !== 'string' || !name)) return null
+  if (JSON.stringify([labels, assignees]) === JSON.stringify([github.labels, github.assignees])) return previous
+  return {
+    ...previous,
+    updated_at: now,
+    stage: stageOf(labels) ?? previous.stage,
+    claim: claimOf(previous, { assignees, now }),
+    github: { ...github, labels, assignees }
+  }
 }
 
 /** Art eines Blockers aus seinem Verweis: PR-ID oder `#<n>`, Ticketpfad unter `.scratch/`, Issue-URL, sonst `other`. */
@@ -282,7 +313,7 @@ function fromGitHub(pr, now) {
 }
 
 /**
- * Fassung 2 nach einem Schritt. `pr`: die Ausgabe von `gh pr view --json` oder null (nur lokal). `options`: `owner`,
+ * Fassung 3 nach einem Schritt. `pr`: die Ausgabe von `gh pr view --json` oder null (nur lokal). `options`: `assignee`,
  * `event`, `contributor`, `worktree`, `stage` (ausdrücklich gesetzt), `block`, `reason`, `unblock`, `now`. Die ID und das Erstelldatum bleiben.
  */
 export function updateMeta(previous, pr, options) {
@@ -290,12 +321,16 @@ export function updateMeta(previous, pr, options) {
   const remote = fromGitHub(pr, now)
   const kept = previous ?? {}
   const latest = (key) => remote[key] ?? kept[key] ?? null
+  const github = latest('github')
+  const local = options.assignee ? [options.assignee] : (kept.assignees ?? [])
+  const assignees = github?.assignees ?? (options.event === 'released' ? [] : local)
   return {
     schema_version: SCHEMA_VERSION,
     id: kept.id ?? remote.id,
     title: latest('title'),
     stage: options.stage ?? (remote.labels && stageOf(remote.labels)) ?? kept.stage ?? null,
-    ...claimOf(previous, { event: options.event, owner: options.owner, labels: remote.labels, now }),
+    ...(github ? {} : { assignees }),
+    claim: claimOf(previous, { ...options, assignees }),
     collaborators: union(kept.collaborators ?? [], contributors(remote.labels ?? []), options.contributor),
     blocked_by: blockersOf(kept.blocked_by, options),
     arbeitsstand: kept.arbeitsstand ?? null,
@@ -304,11 +339,11 @@ export function updateMeta(previous, pr, options) {
     worktree: options.worktree ?? kept.worktree ?? null,
     created_at: kept.created_at ?? remote.created_at ?? now,
     updated_at: now,
-    github: latest('github')
+    github
   }
 }
 
-/** Liest einen Datensatz: Frontmatter (als Fassung 2), Beschreibung und die behaltenen Abschnitte. */
+/** Liest einen Datensatz: Frontmatter (als Fassung 3), Beschreibung und die behaltenen Abschnitte. */
 export function parseRecord(text) {
   const normalized = text.replace(/\r\n/g, '\n')
   const match = /^---\n([\s\S]*?)\n---\n/.exec(normalized)
@@ -407,4 +442,9 @@ export function findRecord(records, { id, number, branch, marker }) {
     (marker && by((m) => m.id === marker)) ||
     null
   )
+}
+
+/** Nur das Frontmatter ersetzen, auch bei älteren Notizen mit eigenen Abschnitten. */
+export function replaceFrontmatter(text, meta) {
+  return text.replace(/^---\r?\n[\s\S]*?\r?\n---\r?\n/, () => ['---', yaml(meta), '---', ''].join('\n'))
 }

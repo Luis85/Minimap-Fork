@@ -1,9 +1,8 @@
 ---
-schema_version: 2
+schema_version: 3
 id: "pr-claude-sandbox-projekt-9ca4c4-ef5e7c0"
 title: "Sandbox-Projekt: Spec, Tickets, ADR 0039 und Clickdummy"
 stage: "refinement"
-owner: null
 claim:
   status: "open"
   since: null

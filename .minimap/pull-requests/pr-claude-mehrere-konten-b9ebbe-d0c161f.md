@@ -1,9 +1,8 @@
 ---
-schema_version: 2
+schema_version: 3
 id: "pr-claude-mehrere-konten-b9ebbe-d0c161f"
 title: "Mehrere Konten: Recherche, Entwurf und Tickets"
 stage: "refinement"
-owner: null
 claim:
   status: "open"
   since: null

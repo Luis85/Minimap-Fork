@@ -56,7 +56,7 @@ Per ticket one line in the form of `docs/agents/issue-tracker.md`:
 Draft one PR comment with the table of step 4 and the verdict lines, show it to the user and post it on their yes (`gh pr comment <pr> --body-file -`). The ticket owner adds the lines to `## Comments`; this skill does not edit the tickets.
 
 - All tickets `abnehmen` and every rule of the Definition of Done `belegt`: create the label `done` if missing (`gh label create done --color 1D76DB --description "Proven done, ready to merge"`), then `gh pr edit <pr> --add-label done`. The stage stays `in-review`, so the PR keeps exactly one; the review is over.
-- Any `zurückgeben` or a rule `nicht belegt`: move it back with `stage-pr in-development`, and add `ready-for-dev` (`gh pr edit <pr> --add-label ready-for-dev`) only when nobody claims it; a claimed PR goes back to its owner.
+- Any `zurückgeben` or a rule `nicht belegt`: move it back with `stage-pr in-development`, and add `ready-for-dev` (`gh pr edit <pr> --add-label ready-for-dev`) only when nobody claims it; a claimed PR goes back to its assignees.
 
 Remove the proof worktree (`npm run worktree:remove -- .claude/worktrees/proof-<number>`).
 

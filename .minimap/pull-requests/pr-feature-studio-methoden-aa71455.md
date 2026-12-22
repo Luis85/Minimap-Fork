@@ -1,9 +1,8 @@
 ---
-schema_version: 2
+schema_version: 3
 id: "pr-feature-studio-methoden-aa71455"
 title: "Studio-Methoden: Grilling zu Deliverables, Methoden und Artefakten"
 stage: "design"
-owner: null
 claim:
   status: "open"
   since: null

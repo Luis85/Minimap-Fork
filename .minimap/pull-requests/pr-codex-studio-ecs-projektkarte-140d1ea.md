@@ -1,9 +1,8 @@
 ---
-schema_version: 2
+schema_version: 3
 id: "pr-codex-studio-ecs-projektkarte-140d1ea"
 title: "Studio aus der Projektkarte erkunden · ECS-Clickdummy, Review und 48 Umsetzungstickets"
 stage: "design"
-owner: null
 claim:
   status: "open"
   since: null

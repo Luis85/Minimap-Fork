@@ -1,9 +1,8 @@
 ---
-schema_version: 2
+schema_version: 3
 id: "pr-codex-agent-driven-interactions-8738cb3"
 title: "Agent Driven Interactions – Spezifikation und interaktiver Clickdummy"
 stage: "design"
-owner: null
 claim:
   status: "open"
   since: null

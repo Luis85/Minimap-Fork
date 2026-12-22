@@ -1,9 +1,8 @@
 ---
-schema_version: 2
+schema_version: 3
 id: "pr-erweiterungen-architektur-5442fc7"
 title: "Erweiterungs-Architektur nachschärfen (Zwischenstand)"
 stage: "in-development"
-owner: "Luis85"
 claim:
   status: "claimed"
   since: "2026-12-21T16:57:48.334Z"

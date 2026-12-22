@@ -1,9 +1,8 @@
 ---
-schema_version: 2
+schema_version: 3
 id: "pr-claude-workspace-tabs-c4b6df-cca7f66"
 title: "app-rahmen: Tabs im Hauptbereich (Plan, ADR 0040, Tickets 91–100, Clickdummy)"
 stage: "refinement"
-owner: null
 claim:
   status: "open"
   since: null

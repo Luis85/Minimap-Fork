@@ -1,9 +1,8 @@
 ---
-schema_version: 2
+schema_version: 3
 id: "pr-claude-composer-feature-f131915"
 title: "Composer als Feature im neuen Epic „User Interface“, mit Clickdummy des aktuellen Stands"
 stage: "design"
-owner: null
 claim:
   status: "open"
   since: null

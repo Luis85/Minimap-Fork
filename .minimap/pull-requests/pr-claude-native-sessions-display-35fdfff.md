@@ -1,9 +1,8 @@
 ---
-schema_version: 2
+schema_version: 3
 id: "pr-claude-native-sessions-display-35fdfff"
 title: "native-agent-sessions: Reiter Umgebung (Clickdummy, Tickets 57–59)"
 stage: "refinement"
-owner: null
 claim:
   status: "open"
   since: null
