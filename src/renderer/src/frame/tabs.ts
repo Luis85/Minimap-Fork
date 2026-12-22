@@ -143,14 +143,6 @@ function numbered(list: Tab[]): Tab[] {
   )
 }
 
-/** Die `View` des vorderen Tabs; ändert sie sich nicht, bleibt der Stand derselbe. Ohne Tab entsteht ein loser. */
-export function withFrontView(tabs: Tabs, view: View): Tabs {
-  const front = frontTab(tabs)
-  if (!front) return openLoose(tabs, view)
-  if (front.view === view) return tabs
-  return withTab(tabs, front.id, (tab) => ({ ...tab, view }))
-}
-
 export function bringToFront(tabs: Tabs, id: number): Tabs {
   if (tabs.front === id || !tabs.list.some((tab) => tab.id === id)) return tabs
   return { ...tabs, front: id }

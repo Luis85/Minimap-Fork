@@ -14,7 +14,7 @@ import {
   settleTabs,
   tabOfWorkspace,
   tabWith,
-  withFrontView,
+  withTabView,
   type Tabs
 } from '@src/renderer/src/frame/tabs'
 import type { Content } from '@src/renderer/src/frame/layout'
@@ -181,18 +181,6 @@ describe('Nach vorn und umordnen', () => {
   })
 })
 
-describe('Ansicht des vorderen Tabs', () => {
-  it('schreibt nur in den vorderen Tab', () => {
-    const tabs = withFrontView(three(1), board)
-    expect(tabs.list.map(({ view }) => view)).toEqual([grid, board, archive])
-  })
-
-  it('bleibt derselbe Stand, wenn sich die Ansicht nicht ändert', () => {
-    const tabs = three()
-    expect(withFrontView(tabs, frontView(tabs))).toBe(tabs)
-  })
-})
-
 describe('tabWith', () => {
   const tabs = openTab(
     openTab(initialTabs(), 'workspace', openView(terminal('a'), { side: 'right', content: file('/x.md') })),
@@ -252,13 +240,13 @@ describe('Regeln nach jedem Schritt (app-rahmen/92)', () => {
   const shared = openView(terminal('a'), { side: 'right', content: file('/x.md') })
 
   it('ein geteilter loser oder fester Tab wird zum Workspace-Tab und der zuletzt benutzte', () => {
-    const tabs = settleTabs(withFrontView(initialTabs(), shared))
+    const tabs = settleTabs(withTabView(initialTabs(), 0, shared))
     expect(kinds(tabs)).toEqual(['workspace'])
     expect(tabs.workspace).toBe(0)
   })
 
   it('ein Workspace-Tab trägt kein Overlay', () => {
-    const tabs = settleTabs(withFrontView(initialTabs(), { ...shared, overlay: { from: 3 } }))
+    const tabs = settleTabs(withTabView(initialTabs(), 0, { ...shared, overlay: { from: 3 } }))
     expect(frontView(tabs)).toEqual(shared)
   })
 
