@@ -4,6 +4,7 @@ import { computed, onBeforeUnmount, onMounted } from 'vue'
 import type { GitDiffTarget } from '../../../../shared/git/git-bar'
 import { useGitBarRefresh } from '../../composables/use-git-bar-refresh'
 import { useMessages } from '../../composables/use-i18n'
+import { usePluginStates } from '../../composables/use-plugin-states'
 import { gitDiffOf } from '../../frame/main-view'
 import { branchOutcomeText } from '../../git-bar/branch-rules'
 import { openConflictOperation } from '../../git-bar/conflict-rules'
@@ -16,6 +17,7 @@ import { useGitSyncStore } from '../../stores/git-sync'
 import { useGitWorkingStore } from '../../stores/git-working'
 import { useViewStore } from '../../stores/view'
 import LoadingNotice from '../ui/LoadingNotice.vue'
+import AppIcon from '../ui/AppIcon.vue'
 import GitBarDialogs from './GitBarDialogs.vue'
 import GitBarHeader from './GitBarHeader.vue'
 import GitBranchMenu from './GitBranchMenu.vue'
@@ -30,6 +32,7 @@ import GitSyncActions from './GitSyncActions.vue'
 import './git-bar-shared.css'
 
 const t = useMessages()
+const { running } = usePluginStates()
 const bar = useGitBarStore()
 const branches = useGitBranchesStore()
 const checkout = useGitCheckoutStore()
@@ -68,6 +71,9 @@ const showCommitField = computed(() => !!state.value && !openOperation.value)
 const shownDiff = computed(() => gitDiffOf(view.panes.find(({ id }) => id === view.activePane)?.content)?.target)
 
 const open = (target: GitDiffTarget): void => history.openDiff(target)
+async function openCenter(): Promise<void> {
+  if (await view.navigate({ type: 'page', kind: 'gitControlCenter' })) bar.close()
+}
 </script>
 
 <template>
@@ -80,6 +86,14 @@ const open = (target: GitDiffTarget): void => history.openDiff(target)
         <GitSyncActions :state="state" />
       </template>
     </GitBarHeader>
+    <button
+      v-if="state && running.has('git-control-center') && view.page !== 'gitControlCenter'"
+      type="button"
+      class="button small center-link"
+      @click="openCenter"
+    >
+      <AppIcon name="expand" />{{ t.gitCenter.title }}
+    </button>
     <GitRunBar v-if="state" />
     <GitOutcomeBanner
       v-if="branchOutcome"
@@ -113,6 +127,9 @@ const open = (target: GitDiffTarget): void => history.openDiff(target)
 </template>
 
 <style scoped>
+.center-link {
+  margin: 6px 12px;
+}
 .git-bar {
   flex: 1;
   display: flex;

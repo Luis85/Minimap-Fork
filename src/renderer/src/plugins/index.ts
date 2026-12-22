@@ -19,6 +19,7 @@ import { designStudioRenderer } from './design-studio'
 import { studioAssistantsRenderer } from './studio-assistants'
 import { extensionDevelopmentRenderer } from './extension-development'
 import { gitRenderer } from './git'
+import { gitControlCenterRenderer } from './git-control-center'
 import { inboxRenderer } from './inbox'
 import { interactionsRenderer } from './interactions'
 import { useAnswerPluginLeaving } from './leaving'
@@ -28,6 +29,7 @@ import { worktreesRenderer } from './worktrees'
 
 export const rendererPlugins = {
   git: gitRenderer,
+  'git-control-center': gitControlCenterRenderer,
   'system-monitor': systemMonitorRenderer,
   inbox: inboxRenderer,
   canvas: canvasRenderer,

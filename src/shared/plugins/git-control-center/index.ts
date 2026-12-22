@@ -1,0 +1,15 @@
+import { gitCenter as de } from '../../i18n/de/git-center'
+import { gitCenter as en } from '../../i18n/en/git-center'
+import { definePlugin } from '../define'
+
+/** Die optionale Hauptseite nutzt dieselben Lesebefehle wie die feste Git-Leiste. */
+export const gitControlCenterPlugin = definePlugin({
+  id: 'git-control-center',
+  title: (m) => m.gitCenter.title,
+  uses: ['git'],
+  messages: { de: { gitCenter: de }, en: { gitCenter: en } },
+  settings: {},
+  menuCommands: {},
+  pages: { gitControlCenter: {} },
+  events: []
+})

@@ -8,6 +8,7 @@ import { designStudioWithContract } from './design-studio/contract'
 import { extensionDevelopmentWithContract } from './extension-development/contract'
 import type { Plugin } from './define'
 import { gitWithContract } from './git/contract'
+import { gitControlCenterWithContract } from './git-control-center/contract'
 import { inboxWithContract } from './inbox/contract'
 import { interactionsWithContract } from './interactions/contract'
 import { pullRequestsWithContract } from './pull-requests/contract'
@@ -17,6 +18,7 @@ import { worktreesWithContract } from './worktrees/contract'
 
 export const corePluginsWithContract = [
   gitWithContract,
+  gitControlCenterWithContract,
   designStudioWithContract,
   studioAssistantsWithContract,
   systemMonitorWithContract,

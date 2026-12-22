@@ -91,6 +91,12 @@ async function mountBar(options: { working?: 'no-repo' } = {}) {
 }
 
 describe('GitBar (git/06)', () => {
+  it('öffnet das Kontrollzentrum im Hauptbereich', async () => {
+    const { wrapper } = await mountBar()
+    await wrapper.get('.center-link').trigger('click')
+    await flushPromises()
+    expect(useViewStore().page).toBe('gitControlCenter')
+  })
   it('zeigt Kopf, Änderungen und den Verlauf mit aufgeklapptem Merge', async () => {
     const { wrapper } = await mountBar()
     expect(wrapper.get('.git-head').text()).toContain('main')
