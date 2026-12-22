@@ -15,6 +15,7 @@ import {
   chatRow,
   chatText,
   conversation,
+  filterButton,
   newChatButton,
   newChats,
   openInbox,
@@ -121,7 +122,14 @@ nordlicht(({ openProject }) => {
         await expect(deliveryButton('E2E Wiederholer')).toContainText('gescheitert')
       })
 
-      await test.step('Zustellung öffnen, „Klären“', async () => {
+      await test.step('Zurück zur Liste, Filter „Braucht dich“', async () => {
+        await openInbox()
+        await filterButton('Braucht dich').click()
+        await expect(chatRow('INBOX_FAIL')).toBeVisible()
+      })
+
+      await test.step('Unterhaltung und Zustellung öffnen, „Klären“', async () => {
+        await chatRow('INBOX_FAIL').click()
         await deliveryButton('E2E Wiederholer').click()
         await byRole('button', 'Klären', deliveryDialog()).click()
         await expect(job().getByRole('combobox', { name: 'Auftrag' })).toHaveValue('again')
@@ -131,6 +139,13 @@ nordlicht(({ openProject }) => {
         await job().getByRole('textbox', { name: 'Grund oder Ergebnis' }).fill('INBOX_REPLY')
         await byRole('button', 'Übernehmen', job()).click()
         await expect(conversation('INBOX_FAIL')).toContainText('Antwort der Ersatz-CLI')
+      })
+
+      await test.step('Unter „Braucht dich“ steht die Unterhaltung nicht mehr', async () => {
+        await openInbox()
+        await expect(chatRow('INBOX_FAIL')).toBeVisible()
+        await filterButton('Braucht dich').click()
+        await expect(chatRow('INBOX_FAIL')).toHaveCount(0)
       })
 
       await test.step('Im Chat-Ordner liegen die Frage, genau ein neuer Auftrag und eine Antwort', async () => {
