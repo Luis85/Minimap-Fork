@@ -6,7 +6,7 @@ import { describe, expect, it } from 'vitest'
 import kontext from '@fixtures/vorlagenvariablen/kontext.json'
 import { composeCall } from '@src/shared/cli-calls/compose'
 import { previewCall } from '@src/shared/cli-calls/preview'
-import { overridesNeedGit } from '@src/shared/cli-calls/template'
+import { overridesNeedGit, usedVariables } from '@src/shared/cli-calls/template'
 import type { PathOverrides } from '@src/shared/cli-calls/types'
 import { templateVariables } from '@src/shared/template-variables/registry'
 import type { TemplateContext } from '@src/shared/template-variables/types'
@@ -116,5 +116,20 @@ describe('Vorlagenvariablen im Aufruf (cli-aufrufe/35)', () => {
     const started = argsOf(compose(overrides))
     const extra = (args: readonly string[]) => args.slice(args.indexOf('--add-dir'), args.indexOf('--add-dir') + 3)
     expect(extra(preview.args)).toEqual(extra(started.args))
+  })
+})
+
+describe('Die benutzten Variablen eines Wegs (cli-aufrufe/10, Q23)', () => {
+  it('nennt jede Variable aus Zusatzargumenten und Zusatzvariablen einmal, auch aus geheimen Werten', () => {
+    const overrides: PathOverrides = {
+      extra: ['--name', '{{projekt}}-{{branch}}', '{{branch}}'],
+      env: [{ name: 'TOKEN', value: '{{datum}}', secret: true }]
+    }
+    expect(usedVariables(overrides)).toEqual(['project', 'branch', 'date'])
+    expect(usedVariables({ extra: ['--verbose'] })).toEqual([])
+  })
+
+  it('übergeht Variablen mit Ticketinhalt, die Zusätze nicht nehmen', () => {
+    expect(usedVariables({ extra: ['{{ticket}}'] })).toEqual([])
   })
 })

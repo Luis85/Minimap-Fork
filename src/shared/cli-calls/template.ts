@@ -84,6 +84,9 @@ const usedIn = (text: string): string[] => (hasPlaceholder(text) ? substitute(te
 export const overridesNeedGit = (overrides: PathOverrides): boolean =>
   texts(overrides).some((text) => usedIn(text).some((id) => id === 'branch' || id === 'base'))
 
+/** Die Kennungen der Variablen, die Zusatzargumente und Zusatzvariablen eines Wegs nennen, je einmal (Q23). */
+export const usedVariables = (overrides: PathOverrides): string[] => [...new Set(texts(overrides).flatMap(usedIn))]
+
 /** Nennen Zusatzargumente oder Zusatzvariablen überhaupt eine Variable? Ohne braucht der Aufruf keinen Kontext. */
 export const overridesNeedTemplate = (overrides: PathOverrides): boolean => texts(overrides).some(hasPlaceholder)
 

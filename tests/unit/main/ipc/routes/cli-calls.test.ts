@@ -87,7 +87,8 @@ describe('Vertrag cliCalls.* (cli-aufrufe/08)', () => {
     const read = await harness.call(contract.preview, { path: 'claude.chat' }, page)
     if ('reason' in read) throw new Error(read.reason)
     expect(read.preview.env[0]).toEqual({ name: 'HTTPS_PROXY', value: '…', secret: true, fixed: false })
-    expect(read.overrides.env).toEqual(variables.variables)
+    // Den Wert einer geheimen Zusatzvariable bekommt das Fenster nie (Q22).
+    expect(read.overrides.env).toEqual([{ name: 'HTTPS_PROXY', secret: true, set: true }])
     const locked = { part: 'extra' as const, args: ['--permission-mode', 'acceptEdits'] }
     await expect(harness.call(contract.setOverride, { path: 'claude.chat', change: locked }, page)).resolves.toEqual({
       reason: 'flag-locked'
