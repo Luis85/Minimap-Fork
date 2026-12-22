@@ -13,6 +13,8 @@ import type { HistoryQuery, HistoryPage } from '../../../shared/sessions/provide
 import { qualified } from './protocol'
 import { createTurn } from './turn'
 import { runtime, inspectRuntime, bind, status, available, type Backend } from './runtime'
+import { codexThreadPolicy } from '../../../shared/cli-calls/codex'
+import type { ProfileId } from '../../../shared/cli-calls/types'
 
 const id = v.parse(providerId, 'codex')
 type Emit = (event: NativeEvent) => void
@@ -34,6 +36,9 @@ function conversation(
   let current: Awaited<ReturnType<typeof server.start>> | undefined
   let busy = false
   let closed: Promise<void> | undefined
+  // Das Profil, dessen Werte der Thread trägt (Q43): vor dem ersten Turn das Leseprofil; `bound` die gesendeten Werte.
+  let threadProfile: ProfileId = 'read-only'
+  let bound: string | undefined
   const server = runtime(
     backend,
     accountId,
@@ -58,17 +63,34 @@ function conversation(
     return closed
   }
 
-  async function connect() {
-    const next = await server.start()
+  type Started = Exclude<Awaited<ReturnType<typeof server.start>>, { reason: unknown }>
+  /** Die Werte des Threads für ein Profil; mit Shell, wenn die Laufzeit Freigaben anbietet (wie der Turn). */
+  const threadPolicy = (instance: Started, profile: ProfileId) =>
+    codexThreadPolicy(profile, instance.capabilities.profiles.includes('approval'))
+
+  async function connect(fresh = false) {
+    const next = await server.start(fresh)
     current = next
     if ('reason' in next || next.reused) return next
-    const bound = await bind(next.rpc, cwd, threadId, !!supportsMail())
-    if ('reason' in bound) {
+    const policy = threadPolicy(next, threadProfile)
+    const result = await bind(next.rpc, cwd, threadId, !!supportsMail(), policy)
+    if ('reason' in result) {
       void close('connection-lost')
-      return bound
+      return result
     }
-    threadId = bound.value
+    threadId = result.value
+    bound = JSON.stringify(policy)
     return next
+  }
+
+  /**
+   * Der Thread folgt dem Profil des Turns (Q43): Andere Werte setzen denselben Thread in einem neuen Prozess fort,
+   * denn ein zweites Fortsetzen im laufenden fände den eigenen Anspruch auf den Thread belegt.
+   */
+  async function follow(next: Started, profile: ProfileId) {
+    if (JSON.stringify(threadPolicy(next, profile)) === bound) return next
+    threadProfile = profile
+    return connect(true)
   }
 
   async function open(): Promise<NativeReply<NativeSnapshot>> {
@@ -100,6 +122,12 @@ function conversation(
     if (effort && !selected.efforts.includes(effort)) return { reason: 'unsupported' }
     if (!selected.images && input.references.some((ref) => imageNameOf(ref) !== undefined))
       return { reason: 'unsupported' }
+    return run(input, await follow(next, profile))
+  }
+
+  async function run(input: NativeStart, next: Awaited<ReturnType<typeof connect>>): Promise<NativeReply<true>> {
+    if ('reason' in next) return next
+    if (!threadId || closed) return { reason: 'connection-lost' }
     const turn = createTurn(
       input,
       next.rpc,

@@ -131,16 +131,24 @@ export const ANTIGRAVITY_PROFILES: readonly ProfileEntry[] = [
 ]
 
 const readOnlySandbox = { type: 'readOnly', networkAccess: false }
-/** Mit Shell stellt Codex Anfragen auch im Leseprofil, und Minimap lehnt sie dort stets ab. */
-const askWithShell = (profile: ProfileId) => rows(profile, { 'turn-approval-policy': json('untrusted') }, true)
+/** Mit Shell stellt Codex Anfragen auch im Leseprofil, und Minimap lehnt sie dort stets ab; der Thread wie der Turn (Q43). */
+const askWithShell = (profile: ProfileId) =>
+  rows(profile, { 'thread-approval-policy': json('untrusted'), 'turn-approval-policy': json('untrusted') }, true)
 const readOnlyTurn = (profile: ProfileId) => [
-  ...rows(profile, { 'turn-approval-policy': json('never'), 'turn-sandbox-policy': json(readOnlySandbox) }),
+  ...rows(profile, {
+    'thread-sandbox': json('read-only'),
+    'thread-approval-policy': json('never'),
+    'turn-approval-policy': json('never'),
+    'turn-sandbox-policy': json(readOnlySandbox)
+  }),
   ...askWithShell(profile)
 ]
 
 /** Schreiben nur im Arbeitsordner, ohne Netz; `writableRoots` setzt der Turn (`codexTurnPolicy`). */
 const workspaceTurn = (profile: ProfileId) =>
   rows(profile, {
+    'thread-sandbox': json('workspace-write'),
+    'thread-approval-policy': json('never'),
     'turn-approval-policy': json('never'),
     'turn-sandbox-policy': json({
       type: 'workspaceWrite',
@@ -152,10 +160,11 @@ const workspaceTurn = (profile: ProfileId) =>
   })
 
 /**
- * Codex-Chat (`codex.chat`): `approvalPolicy` und `sandboxPolicy` je Turn, Art `rpc`, nur lesend (Q7). `workspace`
- * und `full` („Ohne Rückfragen“, Q31) schreiben nur im Arbeitsordner und fragen nie, auch mit Shell. `approval` bleibt
- * lesend wie vor dem Umzug: es fragt nur mit Shell. Die Laufzeit bietet `full` nicht an (`adapters/codex/runtime.ts`);
- * die Zeile gilt für die Vorschau. Fest, weil Codex beide Werte zurückmelden muss (`runtime.ts`).
+ * Codex-Chat (`codex.chat`): `sandbox` und `approvalPolicy` des Threads (Q43) und `approvalPolicy` und `sandboxPolicy`
+ * je Turn, Art `rpc`, nur lesend (Q7). `workspace` und `full` („Ohne Rückfragen“, Q31) schreiben nur im Arbeitsordner
+ * und fragen nie, auch mit Shell. `approval` bleibt lesend wie vor dem Umzug: es fragt nur mit Shell. Die Laufzeit
+ * bietet `full` nicht an (`adapters/codex/runtime.ts`); die Zeile gilt für die Vorschau. Fest, weil Codex die Werte
+ * zurückmelden muss (`runtime.ts`).
  */
 export const CODEX_CHAT_PROFILES: readonly ProfileEntry[] = fixed([
   ...readOnlyTurn('read-only'),

@@ -38,13 +38,16 @@ describe('Zeilen je Eintrag', () => {
     expect(lines.every((line) => line.shell === undefined)).toBe(true)
   })
 
-  it('stellt bei Codex die Freigaben mit Shell als Zwilling dazu', () => {
+  it('stellt bei Codex die Freigaben von Thread und Turn mit Shell als Zwilling dazu (Q43)', () => {
     const lines = entryLines(profileOf('codex.chat', 'read-only'))
     expect(lines.map((line) => [line.row.entry, line.row.shell])).toEqual([
+      ['thread-sandbox', false],
+      ['thread-approval-policy', false],
       ['turn-approval-policy', false],
       ['turn-sandbox-policy', false]
     ])
-    expect(lines[0]!.shell?.value).toEqual({ value: '"untrusted"' })
+    expect(lines[1]!.shell?.value).toEqual({ value: '"untrusted"' })
+    expect(lines[2]!.shell?.value).toEqual({ value: '"untrusted"' })
   })
 })
 
