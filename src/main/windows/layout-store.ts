@@ -110,11 +110,11 @@ export type LayoutStore = ReturnType<typeof createLayoutStore>
 
 const tabsOf = (read: RememberedTabs | null | 'unavailable') => (read && read !== 'unavailable' ? read.tabs : read)
 
-/** Die Anordnungen der gemerkten Tabs; ein gespeicherter Workspace-Tab hat seine in der Bibliothek. */
+/** Die Anordnungen der gemerkten Tabs; ein gespeicherter Workspace-Tab die, die er zuletzt zeigte (app-rahmen/94). */
 function layoutsOf(stored: StoredTabs): StoredLayout[] {
   return stored.tabs.flatMap((tab) => {
-    if (tab.kind === 'workspace') return [tab.layout]
-    return tab.kind !== 'saved' && tab.view.kind === 'layout' ? [tab.view.layout] : []
+    if (tab.kind === 'workspace' || tab.kind === 'saved') return tab.layout ?? []
+    return tab.view.kind === 'layout' ? [tab.view.layout] : []
   })
 }
 

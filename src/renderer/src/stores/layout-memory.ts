@@ -24,12 +24,12 @@ interface LayoutOwner {
   active(): string | null
 }
 
-/** Die Anordnungen der Tabs, die nicht aus der Bibliothek kommen. */
+/** Die Anordnungen, die die Tabs selbst merken; ein gespeicherter Workspace-Tab die, die er zuletzt zeigte. */
 const ownLayouts = (stored: StoredTabs): StoredLayout[] =>
   stored.tabs.flatMap((tab) =>
-    tab.kind === 'workspace'
-      ? [tab.layout]
-      : tab.kind !== 'saved' && tab.view.kind === 'layout'
+    tab.kind === 'workspace' || tab.kind === 'saved'
+      ? (tab.layout ?? [])
+      : tab.view.kind === 'layout'
         ? [tab.view.layout]
         : []
   )

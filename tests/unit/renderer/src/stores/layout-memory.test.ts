@@ -382,10 +382,15 @@ describe('Tabs je Ordner (app-rahmen/95)', () => {
     })
   })
 
-  it('ein unveränderter Stand wird nicht neu geschrieben; ein gespeicherter Workspace-Tab holt seine Anordnung aus der Bibliothek', async () => {
+  it('ein unveränderter Stand wird nicht neu geschrieben; ein gespeicherter Workspace-Tab zeigt, was er zeigte', async () => {
+    const shown: StoredLayout = {
+      root: { kind: 'pane', content: { kind: 'file', path: 's.md' } },
+      active: 0,
+      durable: true
+    }
     const withSaved: StoredTabs = {
       version: 2,
-      tabs: [...three.tabs.slice(0, 1), { kind: 'saved', workspace: saved }],
+      tabs: [...three.tabs.slice(0, 1), { kind: 'saved', workspace: saved, layout: shown }],
       front: 1,
       workspace: 1
     }

@@ -15,6 +15,7 @@ import { followOnce } from '../composables/use-followers'
 import { useWorkspaceRestore } from '../composables/use-workspace-restore'
 import { withDisplacedBack } from '../frame/displaced'
 import { fromStored, toStored } from '../frame/layout-memory'
+import type { Tabs } from '../frame/tabs'
 import { layoutOf } from '../frame/view-reducer'
 import { draftChanged, fillWorkspace, workspaceUsage } from '../frame/workspace-plan'
 import { latest } from '../util/latest'
@@ -95,13 +96,30 @@ export const useWorkspaceLibraryStore = defineStore('workspaceLibrary', () => {
   }
 
   function capture(): Promise<Result> | undefined {
-    if (!ready.value) return
     const id = activeId.value
     // Einen unbenannten Workspace-Tab merkt `layout-memory.ts` mit allen Tabs (app-rahmen/95).
-    if (id === null) return
+    if (id === null || view.newSessionShown) return
+    return captureOf(id, layoutNow())
+  }
+
+  /**
+   * Ein Workspace-Tab dahinter änderte sich durch den Nutzer, etwa weil ein Feld aus ihm in einen anderen Tab zog
+   * (app-rahmen/100): Die Bibliothek merkt es wie im vorderen. Neu aufgebaute Tabs (Neustart) schreiben nichts.
+   */
+  function captureHidden(now: Tabs, before: Tabs | undefined): void {
+    const front = view.arrangementTab?.id
+    for (const tab of now.list) {
+      const old = before?.list.find(({ id }) => id === tab.id)
+      if (tab.id === front || !tab.workspaceId || !old || old.view === tab.view || tab.view.kind !== 'open') continue
+      void captureOf(tab.workspaceId, toStored(withDisplacedBack(tab.view.layout, tab.displaced), true))
+    }
+  }
+
+  function captureOf(id: string, shown: StoredLayout | undefined): Promise<Result> | undefined {
+    if (!ready.value) return
     const entry = find(id)
-    if (!entry || view.newSessionShown) return
-    const layout = layoutNow() ?? {
+    if (!entry) return
+    const layout = shown ?? {
       root: { kind: 'pane' },
       active: 0,
       ...(isDurable(entry.layout) && { durable: true })
@@ -405,6 +423,10 @@ export const useWorkspaceLibraryStore = defineStore('workspaceLibrary', () => {
     watch([() => view.arrangement, () => view.dividerMoving], () => {
       if (activeId.value !== null && !view.dividerMoving) void capture()
     })
+    watch(
+      () => view.tabs,
+      (now, before) => captureHidden(now, before)
+    )
     return [
       () => {
         nextLoad()

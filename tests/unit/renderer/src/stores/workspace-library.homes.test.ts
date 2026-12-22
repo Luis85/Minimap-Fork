@@ -87,4 +87,20 @@ describe('Inhalte, die in einen anderen Tab umzogen', () => {
     expect(writesOf(compact)).toEqual([{ kind: 'update-view', id: compact, layout: expected }])
     expect(workspace.views.find(({ id }) => id === compact)?.layout).toEqual(expected)
   })
+
+  it('zieht ein Feld aus dem Tab in einen anderen, merkt die Bibliothek das, obwohl der Tab dann hinten steht', async () => {
+    const { view, workspace } = await setup({ views: [{ id: compact, name: 'Review kompakt', layout: compactLayout }] })
+    await workspace.openView(compact)
+    const compactTab = view.frontTab!.id
+    expect(await view.newWorkspaceTab()).toBe(true)
+    const target = view.frontTab!.id
+    await view.showTab(compactTab)
+    await flushPromises()
+    fakeApi().app.changeWorkspace.mockClear()
+    expect(await view.moveToTab(view.paneOfFile('f.md')!, target)).toBe(true)
+    await flushPromises()
+    expect(view.frontTab!.id).toBe(target)
+    const expected: StoredLayout = { root: file('s.md'), active: 0 }
+    expect(writesOf(compact)).toEqual([{ kind: 'update-view', id: compact, layout: expected }])
+  })
 })

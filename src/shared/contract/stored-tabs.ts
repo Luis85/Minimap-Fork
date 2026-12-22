@@ -2,8 +2,10 @@
  * Die gemerkten Tabs einer Umgebung (app-rahmen/95, Plan `.scratch/app-rahmen/specs/tabs.md`, Entscheidungen 7
  * und 17): alle Tabs des Fensters in ihrer Reihenfolge, der vordere, der zuletzt benutzte Workspace-Tab und je Tab
  * seine Art und was er zeigt. Ein unbenannter Workspace-Tab trägt seine Anordnung samt leerer Felder und seine Zahl
- * („Workspace 2“); ein gespeicherter nur die ID seines Workspace in `workspace-library.json`, denn seine Anordnung
- * merkt die Bibliothek selbst. Der Verlauf je Tab (app-rahmen/96) wird nicht gemerkt.
+ * („Workspace 2“); ein gespeicherter die ID seines Workspace in `workspace-library.json`, die seine Anordnung merkt,
+ * und daneben, was er zuletzt zeigte (`layout`): Was die Regel „ein Zuhause“ in einen anderen Tab zog, steht dort leer
+ * (app-rahmen/94). Ohne sie, oder ist sie kaputt, gilt die der Bibliothek. Der Verlauf je Tab (app-rahmen/96) wird
+ * nicht gemerkt.
  *
  * Steht als Eintrag der Fassung 2 je Umgebung in `layouts.json`, an der Stelle der früheren einen Anordnung
  * (`stored-layout.ts`, Fassung 1 ohne `version` im Eintrag). `rememberedTabs` liest beide: Ein alter Eintrag wird
@@ -47,7 +49,7 @@ type StoredTabView<Id = SessionId> = { kind: 'layout'; layout: StoredLayout<Id> 
 export type StoredWindowTab<Id = SessionId> =
   | { kind: 'loose' | 'kept'; view: StoredTabView<Id> }
   | { kind: 'workspace'; layout: StoredLayout<Id>; number?: number }
-  | { kind: 'saved'; workspace: string }
+  | { kind: 'saved'; workspace: string; layout?: StoredLayout<Id> }
 
 export interface StoredTabs<Id = SessionId> {
   version: typeof TABS_VERSION
@@ -102,7 +104,11 @@ const storedTab = schemaOf<StoredWindowTab>()(
       layout: storedLayout,
       number: v.exactOptional(v.pipe(v.number(), v.integer(), v.minValue(1), v.maxValue(MAX_STORED_TABS)))
     }),
-    v.object({ kind: v.literal('saved'), workspace: v.pipe(v.string(), v.uuid()) })
+    v.object({
+      kind: v.literal('saved'),
+      workspace: v.pipe(v.string(), v.uuid()),
+      layout: v.exactOptional(storedLayout)
+    })
   ])
 )
 
@@ -111,10 +117,14 @@ const place = v.pipe(v.number(), v.integer(), v.minValue(0), v.maxValue(MAX_STOR
 const countPanes = (node: StoredNode): number =>
   node.kind === 'pane' ? 1 : node.children.reduce((sum, child) => sum + countPanes(child), 0)
 
-/** Die Felder eines gemerkten Tabs; ein gespeicherter zählt keins. */
+/** Die Felder eines gemerkten Tabs; ein gespeicherter zählt die, die er zuletzt zeigte. */
 function storedTabPanes(tab: StoredWindowTab): number {
-  if (tab.kind === 'saved') return 0
-  const layout = tab.kind === 'workspace' ? tab.layout : tab.view.kind === 'layout' ? tab.view.layout : undefined
+  const layout =
+    tab.kind === 'saved' || tab.kind === 'workspace'
+      ? tab.layout
+      : tab.view.kind === 'layout'
+        ? tab.view.layout
+        : undefined
   return layout ? countPanes(layout.root) : 0
 }
 
@@ -162,6 +172,14 @@ function placeAfter(kept: readonly number[], at: number): number {
   return right >= 0 ? right : kept.length - 1
 }
 
+/** Ein gemerkter Tab; ein gespeicherter mit kaputter Anordnung bleibt ohne sie, mit der seines Workspace. */
+function parsedTab(candidate: unknown) {
+  const tab = v.safeParse(storedTab, candidate)
+  if (tab.success || !isRecord(candidate) || candidate['kind'] !== 'saved') return tab
+  const { layout: _broken, ...rest } = candidate
+  return v.safeParse(storedTab, rest)
+}
+
 /**
  * Liest einen Eintrag aus `layouts.json`: Fassung 2 mit den gültigen Tabs (ein kaputter fällt weg, die Grenze der
  * Felder schneidet hinten ab), Fassung 1 als ein unbenannter Workspace-Tab. Ein kaputter oder unbekannter Eintrag und
@@ -179,7 +197,7 @@ export function rememberedTabs(raw: unknown): RememberedTabs | undefined {
   const tabs: StoredWindowTab[] = []
   let panes = 0
   parsed.output.tabs.forEach((candidate, at) => {
-    const tab = v.safeParse(storedTab, candidate)
+    const tab = parsedTab(candidate)
     if (!tab.success || panes + storedTabPanes(tab.output) > MAX_STORED_PANES) return
     panes += storedTabPanes(tab.output)
     kept.push(at)
