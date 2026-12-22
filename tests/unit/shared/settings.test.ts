@@ -63,6 +63,7 @@ describe('Liste der Einstellungen (app-rahmen/50)', () => {
       mcpEndpointPort: 47615,
       mcpServerExtensions: true,
       mcpServerInbox: true,
+      alwaysSaveLogs: false,
       interactionsDefault: false,
       interactionsSkill: false,
       ollamaPort: 11434,

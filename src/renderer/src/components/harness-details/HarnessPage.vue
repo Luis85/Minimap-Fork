@@ -1,20 +1,27 @@
 <script setup lang="ts">
 import { computed, ref, useTemplateRef } from 'vue'
-import { useMessages } from '../../composables/use-i18n'
+import { useHarnessMessages } from '../../composables/use-harness-messages'
 import { usePageHeading } from '../../composables/use-page-heading'
 import { useTurnLog } from '../../composables/use-turn-log'
+import LogPreferences from './LogPreferences.vue'
+import SessionPages from './SessionPages.vue'
 import HarnessFlow from './HarnessFlow.vue'
-import { maskText } from '../../../../shared/harness/turns'
+import { logLimit, maskText } from '../../../../shared/harness/turns'
 const props = defineProps<{ hidden?: boolean }>()
 defineEmits<{ back: [] }>()
-const messages = useMessages()
+const messages = useHarnessMessages()
 const c = computed(() => messages.value.harnessDetails)
 usePageHeading(useTemplateRef<HTMLElement>('title'))
-const { sessions, scope, terminal, log, detail, frozen, changed, failed, inspect, follow, reload } = useTurnLog(
-  () => !!props.hidden
-)
+const { sessions, scope, through, page, terminal, log, detail, frozen, changed, failed, inspect, follow, reload } =
+  useTurnLog(() => !!props.hidden)
 const rolling = ref(false)
-const rows = computed(() => log.value?.rows.slice(0, rolling.value ? 100 : 5) ?? [])
+const full = computed(() => !!scope.value && rolling.value)
+const logTitle = computed(() => (scope.value ? c.value.sessionLog : c.value.log))
+function latest() {
+  rolling.value = false
+  if (through.value) page()
+}
+const rows = computed(() => log.value?.rows.slice(0, rolling.value ? logLimit : 5) ?? [])
 const current = computed(() => log.value?.rows.find((row) => row.key === detail.value?.key))
 const missing = computed(() => frozen.value && !current.value)
 const updateNotice = computed(() => {
@@ -26,8 +33,8 @@ const updateNotice = computed(() => {
 const hint = computed(() =>
   terminal.value ? c.value.terminal : rows.value.some((row) => row.at === null) ? c.value.legacy : ''
 )
-const limit = computed(() => (rolling.value ? (log.value?.more ? c.value.more : c.value.limit) : ''))
-const mode = computed(() => (frozen.value ? c.value.pinned : c.value.live))
+const limit = computed(() => (rolling.value && !scope.value ? (log.value?.more ? c.value.more : c.value.limit) : ''))
+const mode = computed(() => (frozen.value ? c.value.pinned : through.value ? c.value.sessionLog : c.value.live))
 const titleText = computed(() => (log.value ? c.value.empty : c.value.loading))
 function label(id: string) {
   const name = sessions.value.find((item) => item.id === id)?.title
@@ -44,6 +51,7 @@ function date(at: number | null) {
     <header>
       <button class="button small" @click="$emit('back')">{{ c.back }}</button>
       <h1 ref="title" tabindex="-1">{{ c.title }}</h1>
+      <LogPreferences :terminal="terminal" />
       <select v-model="scope" :aria-label="c.session">
         <option value="">{{ c.all }}</option>
         <option v-for="s in sessions" :key="s.id" :value="s.id">{{ label(s.id) }}</option>
@@ -55,13 +63,14 @@ function date(at: number | null) {
     <div class="layout">
       <aside>
         <div class="tabs">
-          <button :aria-pressed="!rolling" @click="rolling = false">{{ c.latest }}</button>
-          <button :aria-pressed="rolling" @click="rolling = true">{{ c.log }}</button>
+          <button :aria-pressed="!rolling" @click="latest">{{ c.latest }}</button>
+          <button :aria-pressed="rolling" @click="rolling = true">{{ logTitle }}</button>
         </div>
+        <SessionPages v-if="full" :rows="rows" :through="through" @page="page" />
         <p v-if="limit">{{ limit }}</p>
         <p v-if="hint">{{ hint }}</p>
         <p v-if="missing">{{ c.emptyLog }}</p>
-        <div class="rows">
+        <div class="rows" :key="through">
           <button v-for="row in rows" :key="row.key" :aria-current="row.key === detail?.key" @click="inspect(row.key)">
             <span>{{ row.provider }} · {{ c.turn }} {{ row.ordinal }}</span>
             <strong>{{ label(row.session) }}</strong>

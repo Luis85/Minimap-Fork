@@ -8,6 +8,7 @@ import { terminalTurns, type Turn, type TurnSnapshot } from '../../../shared/har
 export function useTurnLog(hidden: () => boolean) {
   const store = useSessionsStore()
   const sessions = computed(() => store.sessions ?? [])
+  const through = ref<number>()
   const scope = ref('')
   const selected = computed(() => sessions.value.find((item) => item.id === scope.value))
   const terminal = computed(() => !!selected.value && selected.value.kind !== 'native')
@@ -21,14 +22,24 @@ export function useTurnLog(hidden: () => boolean) {
   async function read(key: string | undefined, rowsOnly: boolean) {
     const session = selected.value
     if (terminal.value && session) {
-      const turns = terminalTurns(session.id, providerOf(session), await api.sessions.history(session.id))
+      const turns = terminalTurns(
+        session.id,
+        providerOf(session),
+        await api.sessions.history(session.id),
+        through.value
+      )
       return {
         rows: turns,
         detail: (key ? turns.find((t) => t.key === key) : turns[0]) ?? null,
         more: (turns[0]?.ordinal ?? 0) > turns.length
       }
     }
-    return api.harnessDetails.turns({ rowsOnly, ...(scope.value && { session: scope.value }), ...(key && { key }) })
+    return api.harnessDetails.turns({
+      rowsOnly,
+      ...(through.value && { through: through.value }),
+      ...(scope.value && { session: scope.value }),
+      ...(key && { key })
+    })
   }
   function update(value: TurnSnapshot, replace: boolean) {
     const first = log.value?.rows[0]
@@ -62,7 +73,14 @@ export function useTurnLog(hidden: () => boolean) {
     }
     void refresh(key, true)
   }
+  let latestOrdinal = 0
+  function page(end?: number) {
+    if (!through.value) latestOrdinal = log.value?.rows[0]?.ordinal ?? 0
+    through.value = end && end < latestOrdinal ? end : undefined
+    void refresh(frozen.value ? detail.value?.key : undefined)
+  }
   function follow() {
+    through.value = undefined
     frozen.value = false
     changed.value = false
     detail.value = undefined
@@ -89,5 +107,5 @@ export function useTurnLog(hidden: () => boolean) {
     3000,
     () => !hidden()
   )
-  return { sessions, scope, terminal, log, detail, frozen, changed, failed, inspect, follow, reload }
+  return { sessions, scope, through, page, terminal, log, detail, frozen, changed, failed, inspect, follow, reload }
 }

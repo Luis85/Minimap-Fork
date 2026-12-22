@@ -5,6 +5,55 @@ import { mountWithApp } from '@tests/unit/mount'
 import { harnessDetails } from '@src/shared/contract/harness-details'
 import { terminalTurns } from '@src/shared/harness/turns'
 import HarnessPage from '@src/renderer/src/components/harness-details/HarnessPage.vue'
+import { useSessionsStore } from '@src/renderer/src/stores/sessions'
+import { session } from '@tests/unit/builders'
+it('blättert bis zum ersten Auftrag und lässt die fixierte Eingabe beim Rückweg stehen', async () => {
+  const api = createFakeApi()
+  const history = Array.from({ length: 203 }, (_, i) => ({
+    kind: 'message' as const,
+    role: 'user' as const,
+    text: 'Text ' + (i + 1)
+  }))
+  api.answer(harnessDetails.turns, ({ through, key, rowsOnly }) => {
+    const rows = terminalTurns('s', 'demo', history, through)
+    return {
+      rows,
+      detail: rowsOnly ? null : ((key ? rows.find((row) => row.key === key) : rows[0]) ?? null),
+      more: rows.length === 100
+    }
+  })
+  const { wrapper } = mountWithApp(HarnessPage, { api, language: 'en' })
+  useSessionsStore().sessions = [session({ id: 's', kind: 'native', title: 'Karte' })]
+  await flushPromises()
+  await wrapper.get('select').setValue('s')
+  await flushPromises()
+  await wrapper.findAll('.tabs button')[1]!.trigger('click')
+  for (let i = 0; i < 2; i++) {
+    await wrapper.findAll('nav button').at(-1)!.trigger('click')
+    await flushPromises()
+  }
+  expect(wrapper.get('nav').text()).toContain('Turns 1 to 3')
+  await wrapper.findAll('.rows button').at(-1)!.trigger('click')
+  await flushPromises()
+  await wrapper.findAll('.flow button')[0]!.trigger('click')
+  await wrapper.get('.heading button').trigger('click')
+  expect(wrapper.get('pre').text()).toBe('Text 1')
+  await wrapper.get('nav button').trigger('click')
+  await flushPromises()
+  expect(wrapper.get('nav').text()).toContain('Turns 104 to 203')
+  expect(wrapper.get('pre').text()).toBe('Text 1')
+  wrapper.unmount()
+})
+it('speichert die ausdrückliche Entscheidung in den Einstellungen des Profils', async () => {
+  const api = createFakeApi()
+  api.answer(harnessDetails.turns, () => ({ rows: [], detail: null, more: false }))
+  const { wrapper } = mountWithApp(HarnessPage, { api, language: 'en' })
+  const keep = wrapper.get('input[type=checkbox]')
+  expect(wrapper.text()).toContain('Always save logs')
+  await keep.setValue(true)
+  expect(api.settings.set).toHaveBeenLastCalledWith({ key: 'alwaysSaveLogs', value: true })
+  wrapper.unmount()
+})
 it('zeigt parallele Werkzeuge auf derselben Achse, Kosten und Dauer auch ohne freigegebene Inhalte', async () => {
   const api = createFakeApi()
   const [row] = terminalTurns('s', 'demo', [{ kind: 'message', role: 'user', text: 'Frage' }])

@@ -25,7 +25,7 @@ import { createSessionOwnership } from '../providers'
 import { createNativeConversation, type NativeConversation } from './native-conversation'
 import { nativeObservers } from './native-observer'
 import type { SessionEventSource } from './session-events'
-import { newEntry, restored, type NativeEntry, type NativeSeed } from './native-store'
+import { newEntry, restored, retainTimings, type NativeEntry, type NativeSeed } from './native-store'
 
 type Current = NativeEntry['conversation']
 type Registry = Map<SessionId, NativeConversation>
@@ -47,6 +47,15 @@ export function createNativeSessions(
   { index, readInventory, sessions }: NativeExtras = {}
 ) {
   const observers = nativeObservers()
+  let keepTimings: (() => boolean) | undefined
+  function retainRunLogs(enabled: () => boolean) {
+    keepTimings = enabled
+    return {
+      dispose() {
+        if (keepTimings === enabled) keepTimings = undefined
+      }
+    }
+  }
   const providers = new Map([primary, ...others].map((item) => [item.id, item]))
   const providerFor = (id: NativeSnapshot['providerId']) => providers.get(id)
   function accessFor(instanceId: NativeSnapshot['providerId']) {
@@ -67,7 +76,8 @@ export function createNativeSessions(
   const { save, discard, unsaved, ...history } = nativeCheckpoints(write, (root) => overview.changed(root))
   function write(): NativeReply<true> {
     if (!loaded || 'reason' in loaded || disposed) return { reason: 'storage' }
-    return store.replace(Array.from(loaded.value.values(), (item) => item.entry))
+    const keep = keepTimings?.() ?? false
+    return store.replace(Array.from(loaded.value.values(), (item) => retainTimings(item.entry, keep)))
   }
 
   // Ein gespeicherter Thread bleibt an seinen Anbieter gebunden. Ohne Adapter
@@ -393,6 +403,7 @@ export function createNativeSessions(
     claimFolder: folders.claim,
     claimWriter: folders.claimWriter,
     relations,
+    retainRunLogs,
     permits: (root: AbsolutePath, use: ProviderUse, cwd: AbsolutePath) =>
       !disposed && (!allows || allows(root, use, cwd)),
     saveLinks: () => save(),

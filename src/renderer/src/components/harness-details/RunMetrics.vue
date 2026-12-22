@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, onMounted, shallowRef } from 'vue'
-import { currentLocale, useMessages } from '../../composables/use-i18n'
+import { useHarnessMessages } from '../../composables/use-harness-messages'
+import { currentLocale } from '../../composables/use-i18n'
 import type { Turn } from '../../../../shared/harness/turns'
 import { clockTime, formatElapsed } from './run-time'
 import { useCostPricesStore } from '../../stores/cost-prices'
@@ -9,7 +10,7 @@ import { noTokens } from '../../../../shared/claude-data/usage-sums'
 import { priceTableOf } from '../../costs/money'
 import { formatUsd } from '../../costs/format'
 const props = defineProps<{ turn: Turn }>()
-const messages = useMessages()
+const messages = useHarnessMessages()
 const c = computed(() => messages.value.harnessDetails)
 const store = useCostPricesStore()
 const prices = shallowRef<PriceTable>()

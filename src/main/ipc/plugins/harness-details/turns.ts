@@ -42,15 +42,16 @@ function ordered(a: Indexed, b: Indexed) {
 /** Nur die Darstellung des gewählten Zugs verlässt den Hauptprozess. Kein Abo, keine Übernahme der Session. */
 export function readTurns(
   sessions: NativeEntry[],
-  input: { session?: string; key?: string; rowsOnly?: boolean }
+  input: { session?: string; key?: string; through?: number; rowsOnly?: boolean }
 ): TurnSnapshot {
   const entries: Indexed[] = []
   let total = 0
   for (const session of sessions) {
     if (input.session ? session.conversation.snapshot.sessionId !== input.session : session.archived) continue
     const history = session.conversation.history
-    total += history.length
-    for (let i = Math.max(0, history.length - logLimit); i < history.length; i++)
+    const end = input.session ? Math.min(input.through ?? history.length, history.length) : history.length
+    total += end
+    for (let i = Math.max(0, end - logLimit); i < end; i++)
       entries.push({ session, entry: history[i]!, ordinal: i + 1 })
   }
   const recent = entries.sort(ordered).slice(0, logLimit)

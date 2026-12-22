@@ -1,3 +1,4 @@
+import { harnessDetailsLink } from './harness-details-link'
 import type { harnessDetails as German } from '../de/harness-details'
 export const harnessDetails: typeof German = {
   timeline: 'Timeline',
@@ -24,7 +25,17 @@ export const harnessDetails: typeof German = {
   complete: 'Completed',
   streaming: 'Streaming',
   incomplete: 'Incomplete',
-  title: 'Harness details',
+  ...harnessDetailsLink,
+  storage: 'Retention',
+
+  retention:
+    'Keep timing details for every native turn in this local profile, even when this page is closed. Otherwise the latest 100 per session are kept. Saved details remain until you delete the session.',
+  sessionLog: 'Full session',
+  older: 'Older turns',
+  newer: 'Newer turns',
+  recent: 'Back to live log',
+  interval: (from: number, to: number) => 'Turns ' + from + ' to ' + to,
+  transcript: 'Terminal history comes from the provider. This setting applies only to native sessions.',
   back: 'Back',
   all: 'All native sessions',
   session: 'Session',

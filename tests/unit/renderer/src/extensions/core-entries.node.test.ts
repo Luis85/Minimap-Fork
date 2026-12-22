@@ -79,6 +79,14 @@ describe('Einträge der Kern-Erweiterungen für die Liste (erweiterungen/07)', (
       },
       {
         id: 'harness-details',
+        settings: [
+          {
+            key: 'alwaysSaveLogs',
+            kind: 'boolean',
+            label: { de: 'Protokolle immer speichern', en: 'Always save logs' },
+            value: false
+          }
+        ],
         name: { de: 'Harness-Details', en: 'Harness details' },
         origin: 'core',
         state: { kind: 'on' },

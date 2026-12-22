@@ -1,3 +1,4 @@
+import { harnessDetailsLink } from './harness-details-link'
 export const harnessDetails = {
   timeline: 'Zeitverlauf',
   command: 'Befehl',
@@ -23,7 +24,17 @@ export const harnessDetails = {
   complete: 'Abgeschlossen',
   streaming: 'Läuft',
   incomplete: 'Unvollständig',
-  title: 'Harness-Details',
+  ...harnessDetailsLink,
+  storage: 'Aufbewahrung',
+
+  retention:
+    'Behält Zeitmessungen für alle Züge nativer Sessions im lokalen Profil, auch bei geschlossener Ansicht. Sonst bleiben die letzten 100 je Session. Bereits aufbewahrte Daten bleiben bis zum Löschen der Session erhalten.',
+  sessionLog: 'Ganze Session',
+  older: 'Ältere Züge',
+  newer: 'Neuere Züge',
+  recent: 'Zum Live-Verlauf',
+  interval: (from: number, to: number) => 'Züge ' + from + ' bis ' + to,
+  transcript: 'Der Terminalverlauf kommt vom Anbieter. Die Einstellung gilt nur für native Sessions.',
   back: 'Zurück',
   all: 'Alle nativen Sessions',
   session: 'Session',

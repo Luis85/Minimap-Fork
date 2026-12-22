@@ -1,10 +1,11 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import { timeSpan, clockTime, formatElapsed } from './run-time'
-import { currentLocale, useMessages } from '../../composables/use-i18n'
+import { useHarnessMessages } from '../../composables/use-harness-messages'
+import { currentLocale } from '../../composables/use-i18n'
 import type { Turn } from '../../../../shared/harness/turns'
 const props = defineProps<{ turn: Turn; visible: boolean }>()
-const messages = useMessages()
+const messages = useHarnessMessages()
 const c = computed(() => messages.value.harnessDetails)
 const scale = computed(() => timeSpan(props.turn))
 function duration(value?: number) {

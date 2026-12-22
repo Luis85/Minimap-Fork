@@ -1,12 +1,12 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
-import { useMessages } from '../../composables/use-i18n'
+import { useHarnessMessages } from '../../composables/use-harness-messages'
 import type { Turn } from '../../../../shared/harness/turns'
 import RunMetrics from './RunMetrics.vue'
 import HarnessActivity from './HarnessActivity.vue'
 const props = defineProps<{ frozen: boolean; turn: Turn; name: string; date: string }>()
 const emit = defineEmits<{ freeze: [] }>()
-const messages = useMessages()
+const messages = useHarnessMessages()
 const c = computed(() => messages.value.harnessDetails)
 const stages = ['input', 'system', 'activity', 'output'] as const
 const stage = ref<(typeof stages)[number]>(props.turn.steps.length ? 'activity' : 'system')

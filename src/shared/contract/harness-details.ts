@@ -7,6 +7,7 @@ export const harnessDetails = {
     in: v.object({
       session: v.exactOptional(v.string()),
       key: v.exactOptional(v.string()),
+      through: v.exactOptional(v.pipe(v.number(), v.safeInteger(), v.minValue(1))),
       rowsOnly: v.exactOptional(v.boolean())
     }),
     out: v.nullable(turnSnapshot)

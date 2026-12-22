@@ -1,11 +1,13 @@
 import { definePlugin } from '../define'
-import { harnessDetails as de } from '../../i18n/de/harness-details'
-import { harnessDetails as en } from '../../i18n/en/harness-details'
+import * as v from 'valibot'
+import { harnessDetailsLink as de } from '../../i18n/de/harness-details-link'
+import { harnessDetailsLink as en } from '../../i18n/en/harness-details-link'
 export const harnessDetailsPlugin = definePlugin({
   id: 'harness-details',
   title: (m) => m.harnessDetails.title,
   messages: { de: { harnessDetails: de }, en: { harnessDetails: en } },
-  settings: {},
+  settings: { alwaysSaveLogs: v.optional(v.boolean(), false) },
+  settingLabels: (m) => ({ alwaysSaveLogs: m.harnessDetails.alwaysSave }),
   menuCommands: {},
   pages: { harnessDetails: { hidden: true } },
   events: []

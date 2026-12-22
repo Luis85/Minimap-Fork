@@ -168,12 +168,20 @@ export function nativeTurn(
   }
 }
 
-/** Terminals liefern eine geordnete Historie ohne Zeitstempel oder Laufkennungen. */
-export function terminalTurns(session: string, provider: string, history: HistoryEntry[]): Turn[] {
+function terminalStep(item: Extract<HistoryEntry, { kind: 'tool' }>): Step {
+  return { kind: item.subagent ? 'subagent' : 'tool', name: maskText(item.name), state: 'unknown', output: '' }
+}
+/** Terminals liefern eine geordnete Historie ohne Zeitstempel oder Laufkennungen.
+ * Nur Nachrichten der angeforderten Seite in die Darstellung übernehmen. */
+export function terminalTurns(session: string, provider: string, history: HistoryEntry[], through?: number): Turn[] {
   const turns: Turn[] = []
-  for (const item of history) {
+  const starts = history.flatMap((item, i) => (item.kind === 'message' && item.role === 'user' ? [i] : []))
+  const end = Math.min(starts.length, through ?? starts.length)
+  const first = Math.max(0, end - logLimit)
+  const page = history.slice(starts[first] ?? history.length, starts[end])
+  for (const item of page) {
     if (item.kind === 'message' && item.role === 'user') {
-      const ordinal = turns.length + 1
+      const ordinal = first + turns.length + 1
       turns.push({
         key: JSON.stringify([session, ordinal]),
         session,
@@ -199,14 +207,9 @@ export function terminalTurns(session: string, provider: string, history: Histor
     if (!current) continue
     if (item.kind === 'tool') {
       current.tools++
-      current.steps.push({
-        kind: item.subagent ? 'subagent' : 'tool',
-        name: maskText(item.name),
-        state: 'unknown',
-        output: ''
-      })
+      current.steps.push(terminalStep(item))
     } else current.output += (current.output ? '\n\n' : '') + maskText(item.text)
     current.revision++
   }
-  return turns.slice(-logLimit).reverse()
+  return turns.reverse()
 }
