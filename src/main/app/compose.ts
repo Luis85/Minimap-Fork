@@ -43,6 +43,7 @@ import { logUncaught, createStartReport, processStartClock } from '../diagnostic
 import { failStart, type StartFailure } from './start-failure'
 import { createRouter } from '../ipc/router'
 import { withWorkflowActors } from './workflow-actors'
+import { createImports } from '../outside-file-sync'
 import { routeAll, type RouteDependencies } from '../ipc/routes/all'
 import { autopilotWiring, incrementsOf } from './autopilot-parts'
 import { fromAppWindow, type AppIpcEvent } from '../ipc/sender'
@@ -302,6 +303,7 @@ function build(parts: AppParts, shell: AppShell<AppIpcEvent>, failure: StartFail
   function handleRequests(): void {
     const contextFiles = { appFiles, gitFiles, files, own, parts, platform, cli }
     const dependencies: RouteDependencies = {
+      ...(parts.imports && { imports: own(createImports(parts.imports(appFiles.file('outside-file-sync')))) }),
       automaticReview: own(
         wireReviews({ board, boardConfig, reviewProfile, nativeSessions, files, registry, events, log, git })
       ),

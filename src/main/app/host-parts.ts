@@ -5,6 +5,9 @@ import { jsonProfile } from '../adapters/app-data/profile'
  * Aufzeichnung, Dialoge, Shell und Zwischenablage von Electron, dazu die Hülle der App (`hostShell`).
  * Nur hier werden Adapter für den Zusammenbau gewählt (architecture/92).
  */
+import { outsideFiles } from '../adapters/node-files/outside-files'
+import { createImportStore } from '../adapters/sqlite/import-store'
+import { importGit } from '../adapters/git-cli/import-git'
 import { autopilotLocks } from '../adapters/app-data/autopilot-locks'
 import { join } from 'node:path'
 import { mkdirSync, readdirSync } from 'node:fs'
@@ -126,6 +129,7 @@ export function hostParts(host: HostPlatform = systemPlatform): AppParts {
     ...(host === systemPlatform && {
       accountQuotas: (configured: () => string | undefined) => accountQuotas(platform, configured)
     }),
+    imports: (root) => ({ store: createImportStore(root), files: outsideFiles(), git: importGit(platform) }),
     imageNetwork,
     costs: (needs) => costParts({ usageTranscripts: usageTranscripts(() => platform.claudeDir()), platform }, needs),
     files: environmentFiles,

@@ -45,6 +45,8 @@ export const sidebar = {
   },
   /** Das Ribbon links der Seitenleiste (app-rahmen/65): Bereiche, Einstellungen, Ein- und Ausklappen. */
   ribbon: {
+    warning: 'Prüfen',
+    imports: 'Import & Sync',
     label: 'Bereiche',
     /** Der Name eines Bereichs für Vorleser, mit dem Wort seines Zählers (app-rahmen/69). */
     areaLabel: (name: string, count: string) => `${name}, ${count}`,
