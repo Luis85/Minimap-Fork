@@ -141,8 +141,14 @@ export interface PathOverrides {
   readonly profiles?: ProfileOverrides
 }
 
-/** Je Profil die geänderten oder entfernten Werte seiner Abbildung (`paths.<weg>.profiles`, cli-aufrufe/29). */
-export type ProfileOverrides = Readonly<Partial<Record<ProfileId, CallValues>>>
+/**
+ * Wo die Abweichungen einer Zeile der Abbildung stehen (Q42): `<profil>` für die Zeilen ohne Shell, `<profil>+shell`
+ * für die mit `shell: true`.
+ */
+export type ProfileKey = ProfileId | `${ProfileId}+shell`
+
+/** Je Profil und Zeile die geänderten oder entfernten Werte seiner Abbildung (`paths.<weg>.profiles`, cli-aufrufe/29). */
+export type ProfileOverrides = Readonly<Partial<Record<ProfileKey, CallValues>>>
 
 /** Die gespeicherten Abweichungen eines Wegs, wie der Startdienst sie je Start fragt. */
 export type StoredOverrides = (pathId: string) => PathOverrides

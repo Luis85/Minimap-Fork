@@ -21,7 +21,7 @@ import {
   readCliCallPaths,
   withEntry,
   withPaths,
-  withProfile,
+  withoutProfile,
   withProfileEntry,
   type StoredPaths
 } from '../../shared/cli-calls/stored'
@@ -60,7 +60,7 @@ type OverrideChange =
   | { part: 'entry'; entry: string; value: CallValue }
   | { part: 'extra'; args: readonly string[] }
   | { part: 'env'; variables: readonly (ExtraVariable | KeptVariable)[] }
-  | { part: 'profile'; profile: ProfileId; entry: string; value: CallValue }
+  | { part: 'profile'; profile: ProfileId; entry: string; value: CallValue; shell?: boolean | undefined }
 
 /** Die Änderung mit den Zusatzvariablen fertig: Eine geheime mit `keep` nimmt ihren gespeicherten Wert, ein unbekannter ist `undefined`. */
 type ResolvedChange = Exclude<OverrideChange, { part: 'env' }> | { part: 'env'; variables: readonly ExtraVariable[] }
@@ -86,7 +86,7 @@ function resolved(change: OverrideChange, current: PathOverrides | undefined): R
  */
 type OverrideReset =
   | { scope: 'entry'; path: string; entry: string }
-  | { scope: 'profile-entry'; path: string; profile: ProfileId; entry: string }
+  | { scope: 'profile-entry'; path: string; profile: ProfileId; entry: string; shell?: boolean | undefined }
   | { scope: 'profile'; path: string; profile: ProfileId }
   | { scope: 'extra' | 'env' | 'profiles' | 'path'; path: string }
   | { scope: 'provider'; provider: CallPath['provider'] }
@@ -100,7 +100,7 @@ function changeProblem(path: string, change: ResolvedChange): CliCallReason | un
     const problem =
       change.part === 'entry'
         ? entryProblem(path, change.entry, change.value)
-        : profileEntryProblem(path, change.profile, change.entry, change.value)
+        : profileEntryProblem(path, change.profile, change.entry, change.value, change.shell)
     return problem === 'unknown' ? 'value-invalid' : problem
   }
   if (change.part === 'extra') return extraProblems(path, change.args).find((reason) => reason !== undefined)
@@ -110,7 +110,8 @@ function changeProblem(path: string, change: ResolvedChange): CliCallReason | un
 function changed(current: PathOverrides | undefined, change: ResolvedChange): PathOverrides {
   if (change.part === 'entry') return withEntry(current, change.entry, change.value)
   if (change.part === 'extra') return { ...current, extra: change.args }
-  if (change.part === 'profile') return withProfileEntry(current, change.profile, change.entry, change.value)
+  if (change.part === 'profile')
+    return withProfileEntry(current, change.profile, change.entry, change.value, change.shell)
   return { ...current, env: change.variables }
 }
 
@@ -120,8 +121,8 @@ function reset(paths: StoredPaths, target: OverrideReset): Record<string, PathOv
   if (target.scope === 'path') return { [target.path]: undefined }
   if (target.scope === 'entry') return { [target.path]: withEntry(current, target.entry, undefined) }
   if (target.scope === 'profile-entry')
-    return { [target.path]: withProfileEntry(current, target.profile, target.entry, undefined) }
-  if (target.scope === 'profile') return { [target.path]: withProfile(current, target.profile, undefined) }
+    return { [target.path]: withProfileEntry(current, target.profile, target.entry, undefined, target.shell) }
+  if (target.scope === 'profile') return { [target.path]: withoutProfile(current, target.profile) }
   return { [target.path]: { ...current, [target.scope]: undefined } }
 }
 

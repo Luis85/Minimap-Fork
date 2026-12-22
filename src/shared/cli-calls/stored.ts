@@ -3,7 +3,7 @@
  *
  * Form: `paths.<weg>` mit `entries` (Richtlinieneinträge: geändert oder `absent`), `extra` (Zusatzargumente) und `env`
  * (Zusatzvariablen, optional `secret`) und `profiles` (Abweichungen der Profilabbildung je Profil, cli-aufrufe/29,
- * geprüft in `profile-overrides.ts`). Jeder Teil wird für sich gelesen
+ * geprüft in `profile-overrides.ts`; die Zeilen mit Shell unter `<profil>+shell`, Q42). Jeder Teil wird für sich gelesen
  * (Valibot) und mit denselben Regeln geprüft wie beim Speichern: Ein ungültiger Teil fällt weg und steht in `invalid`,
  * der Rest wirkt. Eine Abweichung für einen Weg oder Eintrag, den der Katalog nicht kennt oder der jetzt fest ist,
  * wirkt nicht und fällt beim nächsten Schreiben weg. Geschrieben wird nur `paths`; `programs` (cli-aufrufe/07) und
@@ -13,7 +13,7 @@ import * as v from 'valibot'
 import { asObject, isRecord } from '../util/as-object'
 import { CLI_CALL_PATHS, cliCallPath } from './catalog'
 import { entryProblem, extraProblems, variableProblem } from './compose'
-import { profileEntryProblem } from './profile-overrides'
+import { profileEntryProblem, profileKey, profileTable } from './profile-overrides'
 import {
   PROFILE_IDS,
   type CallPath,
@@ -23,6 +23,7 @@ import {
   type ExtraVariable,
   type PathOverrides,
   type ProfileId,
+  type ProfileKey,
   type ProfileOverrides
 } from './types'
 
@@ -34,6 +35,8 @@ interface InvalidPathPart {
   part?: 'entries' | 'extra' | 'env' | 'profiles'
   /** Nur eine Kennung aus `PROFILE_IDS`; ein unbekanntes Profil steht ohne Namen da. */
   profile?: ProfileId
+  /** Die Zeile mit Shell (`<profil>+shell`, Q42). */
+  shell?: true
   entry?: string
   reason: 'shape' | 'unknown-path' | 'unknown-profile' | 'unknown-entry' | CliCallReason
 }
@@ -88,10 +91,16 @@ function readEnv(pathId: string, stored: unknown, invalid: Invalid): readonly Ex
   return kept.length ? kept : undefined
 }
 
-const isProfile = (key: string): key is ProfileId => (PROFILE_IDS as readonly string[]).includes(key)
+/** Das Profil und die Zeile eines Schlüssels unter `profiles` (`<profil>` oder `<profil>+shell`); fehlt, wenn unbekannt. */
+function parseKey(key: string): { profile: ProfileId; shell: boolean } | undefined {
+  const shell = key.endsWith('+shell')
+  const profile = shell ? key.slice(0, -'+shell'.length) : key
+  return (PROFILE_IDS as readonly string[]).includes(profile) ? { profile: profile as ProfileId, shell } : undefined
+}
 
-function readProfile(pathId: string, profile: ProfileId, stored: unknown, invalid: Invalid): CallValues | undefined {
-  const where = { path: pathId, part: 'profiles', profile } as const
+function readProfile(pathId: string, key: { profile: ProfileId; shell: boolean }, stored: unknown, invalid: Invalid) {
+  const { profile, shell } = key
+  const where = { path: pathId, part: 'profiles', profile, ...(shell && { shell }) } as const
   if (!isRecord(stored)) return void invalid.push({ ...where, reason: 'shape' })
   const values: Record<string, CallValue> = {}
   for (const [entry, value] of Object.entries(stored)) {
@@ -99,25 +108,50 @@ function readProfile(pathId: string, profile: ProfileId, stored: unknown, invali
       invalid.push({ ...where, entry, reason: 'shape' })
       continue
     }
-    const problem = profileEntryProblem(pathId, profile, entry, value)
+    const problem = profileEntryProblem(pathId, profile, entry, value, shell)
     if (problem) invalid.push({ ...where, entry, reason: unknownEntry(problem) })
     else values[entry] = value
   }
-  return Object.keys(values).length ? values : undefined
+  return values
+}
+
+/** Die Einträge, die das Profil eines Wegs in einer Zeile mit Shell setzt. */
+const shellEntries = (pathId: string, profile: ProfileId) =>
+  profileTable(pathId)
+    .rows.filter((row) => row.profile === profile && row.shell)
+    .map((row) => row.entry)
+
+/**
+ * Vor Q42 galt eine Abweichung für beide Zeilen: Fehlt `<profil>+shell`, stehen die Abweichungen der Einträge mit
+ * einer Zeile mit Shell gelesen auch dort, soweit die Zeile sie nimmt.
+ */
+function legacyShell(pathId: string, profile: ProfileId, base: CallValues): CallValues {
+  const kept = Object.entries(base).filter(
+    ([entry, value]) =>
+      shellEntries(pathId, profile).includes(entry) &&
+      profileEntryProblem(pathId, profile, entry, value, true) === undefined
+  )
+  return Object.fromEntries(kept)
 }
 
 function readProfiles(pathId: string, stored: unknown, invalid: Invalid): ProfileOverrides | undefined {
   if (stored === undefined) return undefined
   if (!isRecord(stored)) return void invalid.push({ path: pathId, part: 'profiles', reason: 'shape' })
-  const profiles: Partial<Record<ProfileId, CallValues>> = {}
-  for (const [profile, values] of Object.entries(stored)) {
-    if (!isProfile(profile)) invalid.push({ path: pathId, part: 'profiles', reason: 'unknown-profile' })
+  const profiles: Partial<Record<ProfileKey, CallValues>> = {}
+  for (const [key, values] of Object.entries(stored)) {
+    const parsed = parseKey(key)
+    if (!parsed) invalid.push({ path: pathId, part: 'profiles', reason: 'unknown-profile' })
     else {
-      const read = readProfile(pathId, profile, values, invalid)
-      if (read) profiles[profile] = read
+      const read = readProfile(pathId, parsed, values, invalid)
+      if (read) profiles[profileKey(parsed.profile, parsed.shell)] = read
     }
   }
-  return Object.keys(profiles).length ? profiles : undefined
+  for (const profile of PROFILE_IDS) {
+    const base = profiles[profile]
+    if (base && !(profileKey(profile, true) in stored))
+      profiles[profileKey(profile, true)] = legacyShell(pathId, profile, base)
+  }
+  return compactProfiles(pathId, profiles)
 }
 
 function readPath(pathId: string, stored: unknown, invalid: Invalid): PathOverrides | undefined {
@@ -150,16 +184,31 @@ export function readCliCallPaths(value: unknown): { paths: StoredPaths; invalid:
   return { paths, invalid }
 }
 
-/** Ohne leere Profile; `undefined`, wenn keines bleibt. */
-function compactProfiles(profiles: ProfileOverrides | undefined): ProfileOverrides | undefined {
-  const kept = Object.entries(profiles ?? {}).filter(([, values]) => values && Object.keys(values).length)
+/**
+ * Ohne leere Profile; `undefined`, wenn keines bleibt. Ein leeres `<profil>+shell` bleibt, solange `<profil>` einen
+ * Eintrag mit einer Zeile mit Shell ändert: Es zeigt, dass die Abweichung nur für die Zeile ohne Shell gilt (Q42).
+ */
+function compactProfiles(pathId: string, profiles: ProfileOverrides | undefined): ProfileOverrides | undefined {
+  if (!profiles) return undefined
+  const kept = PROFILE_IDS.flatMap((profile) => keptProfile(pathId, profile, profiles))
   return kept.length ? Object.fromEntries(kept) : undefined
 }
 
+const filled = (values: CallValues | undefined): values is CallValues => !!values && Object.keys(values).length > 0
+
+/** Die Teile eines Profils, die bleiben: `<profil>` mit Werten, `<profil>+shell` mit Werten oder als Zeichen. */
+function keptProfile(pathId: string, profile: ProfileId, profiles: ProfileOverrides): [ProfileKey, CallValues][] {
+  const base = profiles[profile]
+  const shell = profiles[profileKey(profile, true)]
+  const kept: [ProfileKey, CallValues][] = filled(base) ? [[profile, base]] : []
+  const marks = filled(base) && Object.keys(base).some((entry) => shellEntries(pathId, profile).includes(entry))
+  return filled(shell) || marks ? [...kept, [profileKey(profile, true), shell ?? {}]] : kept
+}
+
 /** Ohne leere Teile; ein Weg ohne Abweichung ist keiner. */
-function compact(overrides: PathOverrides): PathOverrides | undefined {
+function compact(pathId: string, overrides: PathOverrides): PathOverrides | undefined {
   const { entries, extra, env } = overrides
-  const profiles = compactProfiles(overrides.profiles)
+  const profiles = compactProfiles(pathId, overrides.profiles)
   const read = {
     ...(entries && Object.keys(entries).length && { entries }),
     ...(extra?.length && { extra }),
@@ -181,7 +230,7 @@ export function withPaths(
   const current = readCliCallPaths(content).paths
   const merged: Record<string, PathOverrides> = {}
   for (const [pathId, overrides] of Object.entries({ ...current, ...change(current) })) {
-    const kept = overrides && compact(overrides)
+    const kept = overrides && compact(pathId, overrides)
     if (kept) merged[pathId] = kept
   }
   return Object.keys(merged).length ? { ...rest, paths: merged } : rest
@@ -193,26 +242,25 @@ export function withEntry(overrides: PathOverrides | undefined, id: string, valu
   return { ...overrides, entries: value === undefined ? others : { ...others, [id]: value } }
 }
 
-/** Eine Abweichung der Profilabbildung ändern (`value`) oder zurücksetzen (`undefined`). */
+/** Eine Abweichung der Profilabbildung in der Zeile mit oder ohne Shell ändern (`value`) oder zurücksetzen (`undefined`). */
 export function withProfileEntry(
   overrides: PathOverrides | undefined,
   profile: ProfileId,
   entry: string,
-  value: CallValue | undefined
+  value: CallValue | undefined,
+  shell = false
 ): PathOverrides {
-  const { [entry]: _old, ...others } = overrides?.profiles?.[profile] ?? {}
+  const key = profileKey(profile, shell)
+  const { [key]: current, ...profiles } = overrides?.profiles ?? {}
+  const { [entry]: _old, ...others } = current ?? {}
   const next = value === undefined ? others : { ...others, [entry]: value }
-  return withProfile(overrides, profile, Object.keys(next).length ? next : undefined)
+  return { ...overrides, profiles: Object.keys(next).length ? { ...profiles, [key]: next } : profiles }
 }
 
-/** Die Abweichungen eines Profils setzen; `undefined` setzt das ganze Profil zurück. */
-export function withProfile(
-  overrides: PathOverrides | undefined,
-  profile: ProfileId,
-  values: CallValues | undefined
-): PathOverrides {
-  const { [profile]: _old, ...others } = overrides?.profiles ?? {}
-  return { ...overrides, profiles: values === undefined ? others : { ...others, [profile]: values } }
+/** Setzt ein Profil zurück, beide Zeilen (Q42). */
+export function withoutProfile(overrides: PathOverrides | undefined, profile: ProfileId): PathOverrides {
+  const { [profile]: _old, [profileKey(profile, true)]: _shell, ...others } = overrides?.profiles ?? {}
+  return { ...overrides, profiles: others }
 }
 
 /** Die Wege eines Anbieters, für „Alle zurücksetzen“. */

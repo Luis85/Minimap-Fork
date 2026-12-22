@@ -154,7 +154,7 @@ describe('Sprung zu einer Variable (Q23, Q40)', () => {
     page.open('workflow-templates', 'variable-branch')
     await settled()
     expect(wrapper.get('[data-tab="variables"]').attributes('aria-selected')).toBe('true')
-    expect(wrapper.get('[data-setting="variable-branch"]').attributes('data-flash')).toBe('')
+    await vi.waitFor(() => expect(wrapper.get('[data-setting="variable-branch"]').attributes('data-flash')).toBe(''))
   })
 
   it('aus dem Verweis unter dem Prompt: derselbe Weg, auch mit gesetztem Filter', async () => {
@@ -172,7 +172,7 @@ describe('Sprung zu einer Variable (Q23, Q40)', () => {
     await link.trigger('click')
     await settled()
     expect(wrapper.get('[data-tab="variables"]').attributes('aria-selected')).toBe('true')
-    expect(wrapper.get('[data-setting="variable-branch"]').attributes('data-flash')).toBe('')
+    await vi.waitFor(() => expect(wrapper.get('[data-setting="variable-branch"]').attributes('data-flash')).toBe(''))
     expect(page.variableFilter).toEqual({ query: '', use: '' })
   })
 })

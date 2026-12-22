@@ -10,15 +10,24 @@ import { isUserRules, modesOf, profileEditor, valueText, type ProfileRowView } f
 
 export type ProfileValue = 'present' | 'absent' | { value: string }
 
-const props = defineProps<{ row: ProfileRowView; pathId: string; label: string; invalid: boolean }>()
+const props = defineProps<{
+  row: ProfileRowView
+  /** Zur Zeile mit Shell die ohne: ihre Form, wo die Zeile mit Shell ohne Wert ist (Q42). */
+  twin?: ProfileRowView | undefined
+  pathId: string
+  label: string
+  invalid: boolean
+}>()
 const emit = defineEmits<{ save: [value: ProfileValue] }>()
 const t = useMessages()
 const words = computed(() => t.value.cliCalls.view)
 
 const absent = computed(() => props.row.value === 'absent')
+/** Entfernt hat der Nutzer; eine Zeile ohne Vorgabe (mit Shell, Q42) bleibt ein leeres Feld zum Setzen. */
+const removed = computed(() => absent.value && props.row.default !== 'absent')
 /** Ein entfernter Modus ist ein leeres Feld wie jeder entfernte Wert. */
 const editor = computed(() => {
-  const kind = profileEditor(props.row)
+  const kind = profileEditor(props.row, props.twin)
   return kind === 'mode' && absent.value ? 'text' : kind
 })
 const userRules = computed(() => isUserRules(props.row.value))
@@ -58,7 +67,7 @@ const checked = (event: Event) => (event.target as HTMLInputElement).checked
     class="call-profile-input"
     :aria-label="label"
     :aria-invalid="invalid || undefined"
-    :disabled="absent"
+    :disabled="removed"
     :value="text"
     :placeholder="userRules ? words.userRules : undefined"
     spellcheck="false"

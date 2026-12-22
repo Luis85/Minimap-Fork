@@ -1,6 +1,6 @@
 /**
  * Reine Logik des Blocks „Profile“ im Teil „Aufruf“ (cli-aufrufe/31, aus dem Clickdummy 30), ohne Vue: Zeilen je
- * Eintrag (mit dem Zwilling der Unterwahl `shell`), Bedienelement, Modi zur Wahl, Text eines Werts, Zustand je Zeile
+ * Eintrag (die Zeile der Unterwahl `shell` fest als Zwilling, einstellbar für sich, Q42), Bedienelement, Modi zur Wahl, Text eines Werts, Zustand je Zeile
  * und das Wort je Profil. Liest nur, was `cliCalls.preview` als `profiles` liefert (wie `ProfilePreview`,
  * `shared/cli-calls/profile-preview.ts`); Zustand, Folge und Warnung rechnet der Hauptprozess.
  */
@@ -28,18 +28,27 @@ export interface ProfileView {
   readonly rows: readonly ProfileRowView[]
 }
 
-/** Ein Eintrag des Profils: die Zeile ohne `shell` und, wenn es sie gibt, ihr Zwilling mit `shell`. */
+/**
+ * Eine Zeile des Blocks. `shell`: die feste Zeile mit Shell, lesend darunter. `twin`: zur einstellbaren Zeile mit
+ * Shell die ohne; ihre Vorgabe gibt die Form, wo die Zeile mit Shell ohne Wert ist (Q42).
+ */
 export interface EntryLine {
   readonly row: ProfileRowView
   readonly shell?: ProfileRowView | undefined
+  readonly twin?: ProfileRowView | undefined
 }
 
-/** Die Zeilen je Eintrag in der Folge der Abbildung; eine Zeile nur mit `shell` steht für sich. */
+/** Je Eintrag eine Zeile in der Folge der Abbildung; eine einstellbare Zeile mit Shell steht für sich darunter. */
 export function entryLines(profile: ProfileView): EntryLine[] {
   const base = profile.rows.filter((row) => !row.shell)
   const twins = profile.rows.filter((row) => row.shell)
+  const withTwin = (row: ProfileRowView): EntryLine[] => {
+    const shell = twins.find((twin) => twin.entry === row.entry)
+    if (!shell) return [{ row }]
+    return shell.state === 'locked' ? [{ row, shell }] : [{ row }, { row: shell, twin: row }]
+  }
   return [
-    ...base.map((row) => ({ row, shell: twins.find((twin) => twin.entry === row.entry) })),
+    ...base.flatMap(withTwin),
     ...twins.filter((twin) => !base.some((row) => row.entry === twin.entry)).map((row) => ({ row }))
   ]
 }
@@ -48,10 +57,14 @@ export const isUserRules = (value: Value): value is ProfileSource => typeof valu
 
 type ProfileEditor = 'switch' | 'mode' | 'text' | 'rules'
 
-/** Schalter bleibt Schalter, Modus ist eine Wahl, Nutzerregeln ein Text (JSON), sonst ein Textfeld. */
-export function profileEditor(row: ProfileRowView): ProfileEditor {
-  if (isUserRules(row.default)) return 'rules'
-  if (row.default === 'present' || row.default === 'absent') return 'switch'
+/**
+ * Schalter bleibt Schalter, Modus ist eine Wahl, Nutzerregeln ein Text (JSON), sonst ein Textfeld. Eine Zeile mit
+ * Shell ohne Vorgabe nimmt die Form ihres Zwillings (`twin`).
+ */
+export function profileEditor(row: ProfileRowView, twin?: ProfileRowView): ProfileEditor {
+  const form = row.default === 'absent' && twin ? twin.default : row.default
+  if (isUserRules(form)) return 'rules'
+  if (form === 'present' || form === 'absent') return 'switch'
   if (row.entry === 'permission-mode' || row.entry === 'mode') return 'mode'
   return 'text'
 }

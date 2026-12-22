@@ -2,7 +2,7 @@
  * Aufzeichnung der Abbildung der Berechtigungsprofile (cli-aufrufe/28) je Weg und Modus, aufgezeichnet vor dem Umzug
  * der Abbildung in den Aufrufkatalog unter `fixtures/cli-aufrufe/<weg>/modus-<modus>.json` und seither damit
  * verglichen: `claude --bg` über Pipes und in der PTY mit jedem Modus des Dialogs, `agy -i` mit jedem Modus und die
- * Turn-Parameter von Codex je Profil, mit und ohne Shell. Chat, Agenten-Turn und `agy`-Turn je Profil stehen in den
+ * Turn-Parameter von Codex je Profil, mit und ohne Shell, dazu die Thread-Parameter je Profil (Q43, seit 31). Chat, Agenten-Turn und `agy`-Turn je Profil stehen in den
  * Aufzeichnungen ihrer Wege. Dazu der Vergleich: Ein Profil aus der Abbildung des Katalogs ergibt denselben Aufruf
  * wie das Wort der CLI, das ihm nach der Spec (Q16) entspricht. Neu geschrieben wird nur mit `UPDATE_GOLDEN=1`.
  */
@@ -12,7 +12,7 @@ import { expect, it } from 'vitest'
 import { newSessionArguments, terminalCall } from '@src/shared/claude/claude-cli'
 import { antigravityTerminalCall, antigravityTerminalInput } from '@src/shared/cli-calls/antigravity'
 import { backgroundStartCall } from '@src/shared/cli-calls/claude-runs'
-import { codexTurnPolicy } from '@src/shared/cli-calls/codex'
+import { codexThreadPolicy, codexTurnPolicy } from '@src/shared/cli-calls/codex'
 import { composeCall } from '@src/shared/cli-calls/compose'
 import { ANTIGRAVITY_MODES } from '@src/shared/cli-calls/profiles'
 import { profileOfMode } from '@src/shared/cli-calls/start-profiles'
@@ -75,6 +75,14 @@ it.each(codexProfiles.flatMap((profile) => [false, true].map((shell) => [profile
   (profile, shell) => {
     const policy = codexTurnPolicy({ profile, cwd: 'C:\\repo' }, shell)
     expectRecorded('codex-chat/profil-' + profile + (shell ? '-shell' : ''), JSON.stringify(policy))
+  }
+)
+
+it.each(codexProfiles.flatMap((profile) => [false, true].map((shell) => [profile, shell] as const)))(
+  'Codex-Thread mit Profil %s, Shell %s wie aufgezeichnet (Q43)',
+  (profile, shell) => {
+    const policy = codexThreadPolicy(profile, shell)
+    expectRecorded('codex-chat/thread-' + profile + (shell ? '-shell' : ''), JSON.stringify(policy))
   }
 )
 

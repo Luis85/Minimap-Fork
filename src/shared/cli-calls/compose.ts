@@ -79,7 +79,7 @@ function applyProfile(
   profile: PerCall['profile']
 ) {
   if (!profile) return undefined
-  const problem = profileOverridesProblem(path.id, profile.id, overrides.profiles?.[profile.id])
+  const problem = profileOverridesProblem(path.id, profile.id, overrides)
   if (problem) return problem
   const values = effectiveProfile(path.id, profile, overrides)
   return values ? applyValues(byId, effective, values) : 'value-invalid'

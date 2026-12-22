@@ -5,7 +5,12 @@ import type { MailToolHandler, NativeAgentProvider, NativeReply } from '../../po
 import type { Disposable } from '../../ports/disposable'
 import type { SessionId } from '../../../shared/brands'
 import { nativeEvent, type NativeEvent, type NativeSnapshot } from '../../../shared/sessions/native-session'
-import type { NativeOpen, NativeResume, NativeStart } from '../../../shared/sessions/native-provider'
+import type {
+  NativeCapabilities,
+  NativeOpen,
+  NativeResume,
+  NativeStart
+} from '../../../shared/sessions/native-provider'
 import { providerId } from '../../../shared/sessions/native-values'
 import { listSkills } from './context'
 import { createDiscovery } from './discovery'
@@ -13,10 +18,26 @@ import type { HistoryQuery, HistoryPage } from '../../../shared/sessions/provide
 import { qualified } from './protocol'
 import { createTurn } from './turn'
 import { runtime, inspectRuntime, bind, status, available, type Backend } from './runtime'
+import { codexThreadPolicy } from '../../../shared/cli-calls/codex'
+import type { ProfileId } from '../../../shared/cli-calls/types'
 
 const id = v.parse(providerId, 'codex')
 type Emit = (event: NativeEvent) => void
 type Conversation = ReturnType<typeof conversation>
+
+/** Ob die Laufzeit Modell, Profil und Aufwand des Turns anbietet. */
+function offered(capabilities: NativeCapabilities, { profile, model, effort }: NativeStart['config']) {
+  const selected = capabilities.models.find((m) => m.id === model)
+  if (!selected || !capabilities.profiles.includes(profile)) return undefined
+  return !effort || selected.efforts.includes(effort) ? selected : undefined
+}
+
+/** Ob die Laufzeit den Turn nimmt: angebotenes Modell, Skills nur bestätigt, Bilder nur mit einem Modell für Bilder. */
+function supports(capabilities: NativeCapabilities, { config, references }: NativeStart): boolean {
+  if (capabilities.features.skills !== 'confirmed' && references.some((item) => item.kind === 'skill')) return false
+  const selected = offered(capabilities, config)
+  return !!selected && (selected.images || !references.some((ref) => imageNameOf(ref) !== undefined))
+}
 
 function conversation(
   backend: Backend,
@@ -34,6 +55,9 @@ function conversation(
   let current: Awaited<ReturnType<typeof server.start>> | undefined
   let busy = false
   let closed: Promise<void> | undefined
+  // Das Profil, dessen Werte der Thread trägt (Q43): vor dem ersten Turn das Leseprofil; `bound` die gesendeten Werte.
+  let threadProfile: ProfileId = 'read-only'
+  let bound: string | undefined
   const server = runtime(
     backend,
     accountId,
@@ -58,17 +82,34 @@ function conversation(
     return closed
   }
 
-  async function connect() {
-    const next = await server.start()
+  type Started = Exclude<Awaited<ReturnType<typeof server.start>>, { reason: unknown }>
+  /** Die Werte des Threads für ein Profil; mit Shell, wenn die Laufzeit Freigaben anbietet (wie der Turn). */
+  const threadPolicy = (instance: Started, profile: ProfileId) =>
+    codexThreadPolicy(profile, instance.capabilities.profiles.includes('approval'))
+
+  async function connect(fresh = false) {
+    const next = await server.start(fresh)
     current = next
     if ('reason' in next || next.reused) return next
-    const bound = await bind(next.rpc, cwd, threadId, !!supportsMail())
-    if ('reason' in bound) {
+    const policy = threadPolicy(next, threadProfile)
+    const result = await bind(next.rpc, cwd, threadId, !!supportsMail(), policy)
+    if ('reason' in result) {
       void close('connection-lost')
-      return bound
+      return result
     }
-    threadId = bound.value
+    threadId = result.value
+    bound = JSON.stringify(policy)
     return next
+  }
+
+  /**
+   * Der Thread folgt dem Profil des Turns (Q43): Andere Werte setzen denselben Thread in einem neuen Prozess fort,
+   * denn ein zweites Fortsetzen im laufenden fände den eigenen Anspruch auf den Thread belegt.
+   */
+  async function follow(next: Started, profile: ProfileId) {
+    if (JSON.stringify(threadPolicy(next, profile)) === bound) return next
+    threadProfile = profile
+    return connect(true)
   }
 
   async function open(): Promise<NativeReply<NativeSnapshot>> {
@@ -92,14 +133,13 @@ function conversation(
     const next = await connect()
     if ('reason' in next) return next
     if (!threadId || closed) return { reason: 'connection-lost' }
-    const { profile, model, effort } = input.config
-    if (next.capabilities.features.skills !== 'confirmed' && input.references.some((item) => item.kind === 'skill'))
-      return { reason: 'unsupported' }
-    const selected = next.capabilities.models.find((m) => m.id === model)
-    if (!selected || !next.capabilities.profiles.includes(profile)) return { reason: 'unsupported' }
-    if (effort && !selected.efforts.includes(effort)) return { reason: 'unsupported' }
-    if (!selected.images && input.references.some((ref) => imageNameOf(ref) !== undefined))
-      return { reason: 'unsupported' }
+    if (!supports(next.capabilities, input)) return { reason: 'unsupported' }
+    return run(input, await follow(next, input.config.profile))
+  }
+
+  async function run(input: NativeStart, next: Awaited<ReturnType<typeof connect>>): Promise<NativeReply<true>> {
+    if ('reason' in next) return next
+    if (!threadId || closed) return { reason: 'connection-lost' }
     const turn = createTurn(
       input,
       next.rpc,

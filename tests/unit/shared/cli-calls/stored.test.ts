@@ -11,7 +11,7 @@ import {
   readCliCallPaths,
   withEntry,
   withPaths,
-  withProfile,
+  withoutProfile,
   withProfileEntry
 } from '@src/shared/cli-calls/stored'
 
@@ -129,7 +129,7 @@ describe('Abweichungen der Profilabbildung lesen (cli-aufrufe/29)', () => {
     const both = withProfileEntry(set, 'full', 'permission-mode', { value: 'acceptEdits' })
     const without = withProfileEntry(both, 'workspace', 'tools', undefined)
     expect(without.profiles).toEqual({ full: { 'permission-mode': { value: 'acceptEdits' } } })
-    const next = withPaths({}, () => ({ 'claude.chat': withProfile(both, 'full', undefined) }))
+    const next = withPaths({}, () => ({ 'claude.chat': withoutProfile(both, 'full') }))
     expect(next).toEqual({ paths: { 'claude.chat': { profiles: { workspace: { tools: { value: 'Read' } } } } } })
   })
 })
