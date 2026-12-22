@@ -1,3 +1,7 @@
+---
+stage: build
+---
+
 # 05: Sandbox-Projekt behalten
 
 **What to build:** „Behalten …“ verschiebt eine Sandbox an einen gewählten Ort und macht sie zu einem gewöhnlichen Ordner; ein Baustein im Hauptprozess, den 06 und 09 aufrufen.
@@ -25,3 +29,4 @@ Plan: [Entscheidungen](../specs/sandbox-projekt.md) 10, 13, 20, 24; [ADR 0045](.
 
 - Prüfung von Hand vor dem Schließen: eine Sandbox mit Worktree auf ein zweites echtes Laufwerk behalten.
 - 2026-12-20: Übergabe an den Autopilot.
+- 2026-12-22: Gebaut in Welle 3 (e927c521a bis 06342366d), Prüfung am Ende. Offen bis dahin: Behalten auf ein zweites echtes Laufwerk von Hand; macOS mit exFAT ungeprüft.
