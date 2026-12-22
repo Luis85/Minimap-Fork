@@ -14,7 +14,6 @@ import { sandboxDeletion, type RunningWork } from '@src/main/app/sandbox-deletio
 import { absolutePath, type AbsolutePath } from '@src/shared/brands'
 import type { ListedAgent } from '@src/shared/claude/claude-cli'
 import { sandboxMarkerText } from '@src/shared/sandbox/marker'
-import { fakeSandboxGit } from '@tests/fakes/sandbox-git'
 import { sid } from '@tests/fakes/session-id'
 import { agent, never, snapshot } from '../sandbox/deletion.testutil'
 
@@ -87,18 +86,17 @@ function setup() {
   const appFiles = { file: (...parts: string[]) => absolutePath(join(temp, 'userData', ...parts)) }
   const deletion = sandboxDeletion(
     {
-      platform: { id: process.platform },
+      platform: { id: process.platform as 'win32' | 'darwin' | 'linux' },
       files: environmentFiles,
       sandbox: {
         folders: sandboxFolders(),
-        git: fakeSandboxGit(),
         data: (file, logger, paths) => jsonFolderData(createAppData(file, logger), file, logger, paths)
       }
-    } as Parameters<typeof sandboxDeletion>[0],
+    },
     { appFiles, log, running: () => running } as unknown as Parameters<typeof sandboxDeletion>[1],
     {
       place: { root: absolutePath(join(temp, 'userData', 'Sandboxes')), profile: 'profil' },
-      markerOf: async () => ({ id: 'abc234', createdAt: 1, profile: 'profil', firstCommit: 'a'.repeat(40) })
+      markerOf: async () => ({ version: 1, id: 'abc234', createdAt: 1, profile: 'profil', firstCommit: 'a'.repeat(40) })
     }
   )
   return { state, calls, log, ...deletion }

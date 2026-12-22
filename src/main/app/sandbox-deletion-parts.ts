@@ -38,8 +38,14 @@ function listingsOf({ agentProvider, providers }: RunningWork) {
   })
 }
 
+interface Needs {
+  platform: Pick<AppParts['platform'], 'id'>
+  files: AppParts['files']
+  sandbox: Pick<AppParts['sandbox'], 'folders' | 'data'>
+}
+
 export function sandboxDeletion(
-  { platform, files, sandbox }: Pick<AppParts, 'platform' | 'files' | 'sandbox'>,
+  { platform, files, sandbox }: Needs,
   { appFiles, log, running }: { appFiles: AppFiles; log: Logger; running: () => RunningWork },
   { place, markerOf }: { place: SandboxPlace; markerOf: Sandboxes['markerOf'] }
 ) {
