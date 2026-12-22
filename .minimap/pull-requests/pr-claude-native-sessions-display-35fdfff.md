@@ -2,7 +2,7 @@
 schema_version: 3
 id: "pr-claude-native-sessions-display-35fdfff"
 title: "native-agent-sessions: Reiter Umgebung (Clickdummy, Tickets 57–59)"
-stage: "refinement"
+stage: "in-development"
 claim:
   status: "claimed"
   since: "2026-12-22T13:18:26.178Z"
@@ -13,7 +13,7 @@ branch: "claude/native-sessions-display-aaa928"
 base: "main"
 worktree: ".claude/worktrees/claude-native-sessions-display-aaa928"
 created_at: "2026-12-19T11:34:25Z"
-updated_at: "2026-12-22T13:18:26.178Z"
+updated_at: "2026-12-22T14:24:12.757Z"
 github:
   number: 165
   url: "https://github.com/MichaelKayos/Minimap/pull/165"
@@ -25,41 +25,41 @@ github:
     - "Luis85"
   labels:
     - "claimed"
-    - "stage:refinement"
+    - "stage:in-development"
   milestone: null
-  head_sha: "5e220b2a7c736a9152bd8aaf77526e5dd4ec9f80"
+  head_sha: "fb1ad1fe487f57857747016d02662f38eb095a42"
   head_repository: "MichaelKayos/Minimap"
   cross_repository: false
   maintainer_can_modify: false
   mergeable: "mergeable"
-  merge_state: "clean"
+  merge_state: "unstable"
   auto_merge: false
   review_decision: null
   review_requests: []
   reviews: []
   checks:
-    passing: 11
+    passing: 4
     failing: 0
-    pending: 0
-    skipped: 24
+    pending: 15
+    skipped: 9
     failing_names: []
-  additions: 827
-  deletions: 0
-  changed_files: 10
-  commits: 4
+  additions: 838
+  deletions: 9
+  changed_files: 11
+  commits: 6
   comments: 0
   closing_issues: []
   created_at: "2026-12-19T11:34:25Z"
-  updated_at: "2026-12-22T13:18:10Z"
+  updated_at: "2026-12-22T14:24:11Z"
   closed_at: null
   merged_at: null
   merged_by: null
-  synced_at: "2026-12-22T13:18:26.178Z"
+  synced_at: "2026-12-22T14:24:12.757Z"
 ---
 
 # native-agent-sessions: Reiter Umgebung (Clickdummy, Tickets 57–59)
 
-`pr-claude-native-sessions-display-35fdfff` · [#165](https://github.com/MichaelKayos/Minimap/pull/165) · Stufe: refinement
+`pr-claude-native-sessions-display-35fdfff` · [#165](https://github.com/MichaelKayos/Minimap/pull/165) · Stufe: in-development
 
 ## Worum es geht
 
