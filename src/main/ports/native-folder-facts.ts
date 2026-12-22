@@ -2,10 +2,13 @@ import type { AbsolutePath } from '../../shared/brands'
 import type { Refused } from '../../shared/file-problem'
 import type { NativeFolderFacts } from '../../shared/sessions/native-folder-facts'
 
-/** Repository und Gedächtnis ließen sich nicht lesen (Git oder Dateisystem scheiterten unerwartet). */
-type FolderFactsResult = { value: NativeFolderFacts } | Refused<'unreadable'>
-/** `missing`: kein Gedächtnis für diesen Anbieter und Ordner; `unopened`: das Standardprogramm öffnete es nicht. */
-type MemoryOpened = { value: true } | Refused<'missing' | 'unopened'>
+/**
+ * Die Gründe heißen wie die einer nativen Session (`NativeReason`). `unavailable`: Repository und Gedächtnis ließen
+ * sich nicht lesen (Git oder Dateisystem scheiterten unerwartet), oder das Standardprogramm öffnete das Gedächtnis
+ * nicht; `missing`: kein Gedächtnis für diesen Anbieter und Ordner.
+ */
+type FolderFactsResult = { value: NativeFolderFacts } | Refused<'unavailable'>
+type MemoryOpened = { value: true } | Refused<'missing' | 'unavailable'>
 
 /**
  * Repository und Gedächtnis des Ordners einer nativen Session (native-agent-sessions/57), das Gedächtnis vom Anbieter.

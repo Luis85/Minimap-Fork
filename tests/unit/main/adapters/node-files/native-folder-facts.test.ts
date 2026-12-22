@@ -42,7 +42,7 @@ it('liest Repository und Gedächtnis am Hauptordner, auch aus einem Worktree', a
   const file = await memoryOf(main)
   const shell = { openPath: vi.fn(async () => null) }
   const git = host({
-    'rev-parse': join(main, '.git') + '\n',
+    'rev-parse': join(main, '.git') + '\n' + tree + '\n',
     'remote get-url origin': 'git@github.com:MichaelKayos/Minimap.git\n'
   })
   const facts = nativeFolderFactsReader(git, shell)
@@ -82,11 +82,7 @@ it('Bare-Repository mit Worktrees: nicht der Ordner über repo.git, sondern die 
   const shell = { openPath: vi.fn(async () => null) }
   const git = host({})
   git.runGit.mockImplementation(async (args: readonly string[]) => {
-    const stdout = args.includes('--git-common-dir')
-      ? join(base, 'repo.git')
-      : args.includes('--show-toplevel')
-        ? tree
-        : ''
+    const stdout = args.includes('--git-common-dir') ? join(base, 'repo.git') + '\n' + tree : ''
     return stdout ? { stdout: stdout + '\n', stderr: '', exitCode: 0 } : { stdout: '', stderr: 'fatal', exitCode: 128 }
   })
   const facts = nativeFolderFactsReader(git, shell)
@@ -94,13 +90,13 @@ it('Bare-Repository mit Worktrees: nicht der Ordner über repo.git, sondern die 
   expect(shell.openPath).toHaveBeenCalledWith(own)
 })
 
-it('meldet Gründe statt Würfen: nicht lesbar, nicht geöffnet', async () => {
+it('meldet Gründe statt Würfen: nicht lesbar und nicht geöffnet sind „nicht verfügbar“', async () => {
   const folder = absolutePath(join(base, 'notizen'))
   await memoryOf(folder)
   const broken = { claudeDir: () => join(base, 'claude'), runGit: vi.fn(async () => Promise.reject(Error('kaputt'))) }
   expect(await nativeFolderFactsReader(broken, { openPath: async () => null }).facts('claude', folder)).toEqual({
-    reason: 'unreadable'
+    reason: 'unavailable'
   })
   const refusing = nativeFolderFactsReader(host({}), { openPath: async () => 'kein Programm' })
-  expect(await refusing.openMemory('claude', folder)).toEqual({ reason: 'unopened' })
+  expect(await refusing.openMemory('claude', folder)).toEqual({ reason: 'unavailable' })
 })
