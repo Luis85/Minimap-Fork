@@ -1,3 +1,7 @@
+---
+stage: verify
+---
+
 # 15: Aufrufer erkennen: Token je Session und fremde Agenten
 
 **What to build:** Minimap setzt in jede Session, die es startet, `MINIMAP_AGENT_TOKEN` (gebunden an Agent, Session und Umgebung), und das Tor der Agenten-API erkennt daraus den Aufrufer `minimap-agent`; fremde Clients kommen mit einem benannten Client-Token, das der Nutzer mit `minimap auth` erteilt (Q3).
@@ -10,7 +14,7 @@
 
 ## Abnahmekriterien
 
-- [ ] Token je Session für Terminal-Sessions, Claude nativ und Codex, gebunden an `agentId`, `sessionId` und Umgebung; endet oder wechselt die Session, ist es ungültig (`access-revoked`). → verschoben nach agenten-zugriff/21 (2026-12-22)
+- [x] Token je Session für Terminal-Sessions, Claude nativ und Codex, gebunden an `agentId`, `sessionId` und Umgebung; endet oder wechselt die Session, ist es ungültig (`access-revoked`). → verschoben nach agenten-zugriff/21 (2026-12-22)
   - Prüfung: standard · Test je Anbieter mit Fake-Session · manual
 - [ ] Das Mini-Brain ruft das Tor ohne Session als `minimap-agent` mit `agentId`; Freigaben hängen am Agenten und an der Umgebung, alle Sessions des Agenten erben sie. → verschoben nach agenten-zugriff/22 (2026-12-22)
   - Prüfung: standard · Test: Freigabe des Agenten gilt in zwei Sessions, endet mit dem Widerruf in beiden · manual
@@ -32,3 +36,4 @@
 - 2026-12-21 (Umsetzung, Writer): 15.1 für Claude nativ: Jeder Turn nennt seiner Plattform die Session (`ClaudePrintOptions.agentSession`, wie `agentSession` der PTY), und `withPrintSessionTokens` bindet das Token daran; es endet mit dem Turn, der nächste Turn derselben Session bekommt ein neues, ein altes antwortet `access-revoked`. Die Kennung kennt schon der erste Turn, denn Minimap gibt sie selbst mit `--session-id` vor (`printArgs` in `src/main/adapters/claude-native/request.ts`); aus dem `init` muss sie nicht kommen. Prüfung, Anmeldung und Prüfstart ohne Werkzeuge nennen keine Session und bekommen kein Token mehr. Tests: `tests/unit/main/mcp-endpoint/session-tokens.test.ts`, `tests/unit/main/adapters/claude-native/session-token.test.ts` (neuer Turn und `--resume`).
 - 2026-12-22 (Aufteilung, Orchestrator): Kriterium 1 (Token der Claude-Turns ohne `sessionId`) ist ins Folgeticket [21](21-token-der-claude-turns-mit-session-id.md) verschoben; hier bleibt es ungehakt.
 - 2026-12-22 (Aufteilung, Orchestrator): Kriterium 2 (Mini-Brain als `minimap-agent`) ist ins Folgeticket [22](22-mini-brain-ruft-das-tor-als-minimap-agent.md) verschoben, das an agents-actors-and-personas/69–71 hängt; hier bleibt es ungehakt.
+- 2026-12-22 (Prüfung, Orchestrator): 15.1 abgehakt: gebaut laut Kommentar vom 2026-12-21 (`session-tokens.test.ts`, `session-token.test.ts`), CI grün auf c25b1897c (https://github.com/MichaelKayos/Minimap/actions/runs/51082065132). agenten-zugriff/21 ist damit erledigt (schließt der Nutzer). 15.2 ist nach 22 verschoben. In die Prüfspalte.
