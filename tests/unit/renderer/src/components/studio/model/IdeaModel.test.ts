@@ -1,3 +1,5 @@
+import { useIdeaDraftStore } from '@src/renderer/src/stores/idea-draft'
+import { useEnvironmentStore } from '@src/renderer/src/stores/environment'
 import { mount, flushPromises } from '@vue/test-utils'
 import { it, expect, vi } from 'vitest'
 import { usePluginSlotsStore } from '@src/renderer/src/stores/plugin-slots'
@@ -128,5 +130,28 @@ it('nutzt ohne Assistenten weiter lokale Vorlagen und sendet nichts zum Anbieter
   await wrapper.get('.sources button').trigger('click')
   await flushPromises()
   expect(wrapper.find('.proposals').exists()).toBe(true)
+  wrapper.unmount()
+})
+
+it('übernimmt nur einen ausdrücklich gewählten Entwurf der aktuellen Umgebung', async () => {
+  const { wrapper } = mountWithApp(IdeaModel, {
+    api: createFakeApi(),
+    props: { environment: '/a', model: emptyModel(), revision: 1 }
+  })
+  const env = useEnvironmentStore()
+  const draft = useIdeaDraftStore()
+  const field = wrapper.get('textarea')
+  await field.setValue('Eigener Text')
+  const take = () => wrapper.get('.idea-model > div button').trigger('click')
+  env.environment = { path: '/b', name: 'B' }
+  draft.set('/b', 'Fremd')
+  await take()
+  expect(field.element.value).toBe('Eigener Text')
+  env.environment = { path: '/a', name: 'A' }
+  await take()
+  expect(field.element.value).toBe('Eigener Text')
+  draft.set('/a', 'Skizze')
+  await take()
+  expect(field.element.value).toBe('Skizze')
   wrapper.unmount()
 })

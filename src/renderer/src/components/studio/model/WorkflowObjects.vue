@@ -1,8 +1,9 @@
 <script setup lang="ts">
+import WorkflowScope from './WorkflowScope.vue'
 import WorkflowSignals from './WorkflowSignals.vue'
 import { computed } from 'vue'
 import type { WorkflowDefinition } from '../../../../../shared/workflows/model'
-import { workflowObjects, workflowAreas } from '../../../../../shared/studio/ecs-workflow'
+import { workflowObjects } from '../../../../../shared/studio/ecs-workflow'
 import { useMessages } from '../../../composables/use-i18n'
 import { useModelWorkflowMessages } from '../../../composables/use-model-workflow-messages'
 
@@ -17,6 +18,10 @@ const t = useModelWorkflowMessages()
 const messages = useMessages()
 const canvas = computed(() => messages.value.workflows.canvas)
 const items = computed(() => workflowObjects(props.definition, props.revision))
+function label(item: ReturnType<typeof workflowObjects>[number]) {
+  const kind = item.kind === 'flow' ? canvas.value.sequence : canvas.value.kinds[item.kind]
+  return [kind, item.name || item.id, item.id].join(' · ')
+}
 const selected = computed(() => items.value.find((item) => item.id === props.selected))
 </script>
 <template>
@@ -31,8 +36,7 @@ const selected = computed(() => items.value.find((item) => item.id === props.sel
     >
       <option value="" disabled>{{ t.locate }}</option>
       <option v-for="item in items" :key="item.key" :value="item.id">
-        {{ item.kind === 'flow' ? canvas.sequence : canvas.kinds[item.kind] }} · {{ item.name || item.id }} ·
-        {{ item.id }}
+        {{ label(item) }}
       </option>
     </select>
     <small v-if="selected"
@@ -46,17 +50,7 @@ const selected = computed(() => items.value.find((item) => item.id === props.sel
     :items="items"
     @locate="emit('locate', $event)"
   />
-  <details>
-    <summary>{{ t.scope }}</summary>
-    <ul>
-      <li v-for="area in workflowAreas" :key="area.id">
-        <strong>{{ t[area.id] }}</strong>
-        <span v-if="area.id === 'events'"> · {{ t.preview }}</span>
-        <span v-else-if="!['library', 'editor', 'publication'].includes(area.id)"> · {{ t.planned }}</span>
-        <small>{{ t.source }} · {{ 'src/' + area.source }}</small>
-      </li>
-    </ul>
-  </details>
+  <WorkflowScope />
 </template>
 <style scoped>
 .elements {
@@ -77,15 +71,5 @@ small {
   display: block;
   color: var(--muted);
   overflow-wrap: anywhere;
-}
-summary {
-  cursor: pointer;
-}
-ul {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(230px, 100%), 1fr));
-  gap: 10px;
-  list-style: none;
-  padding: 0;
 }
 </style>
