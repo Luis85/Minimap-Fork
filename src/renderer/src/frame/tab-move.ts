@@ -30,10 +30,13 @@ function sourceOf(tabs: Tabs, pane: PaneId): { tab: Tab; view: Arrangement; pane
   return undefined
 }
 
-/** Ob das Feld umziehen kann: Es zeigt etwas, ist nicht gesperrt und steht nicht in einem Overlay. */
+/**
+ * Ob das Feld umziehen kann: Es zeigt etwas und steht nicht in einem Overlay. Ein gesperrtes bleibt trotzdem, wo es
+ * ist (`movePaneToTab`); das Menü zeigt den Eintrag dann gesperrt.
+ */
 export function canMoveToTab(tabs: Tabs, pane: PaneId): boolean {
   const source = sourceOf(tabs, pane)
-  return !!source?.pane.content && !source.pane.locked && !source.view.overlay
+  return !!source?.pane.content && !source.view.overlay
 }
 
 /** Die Workspace-Tabs, in die das Feld umziehen kann, in der Folge der Leiste. */
@@ -73,7 +76,7 @@ const emptied = (tab: Tab | undefined): boolean => {
  */
 export function movePaneToTab(tabs: Tabs, pane: PaneId, target: number | undefined, fresh: () => PaneId): Tabs {
   const source = sourceOf(tabs, pane)
-  if (!source || !canMoveToTab(tabs, pane)) return tabs
+  if (!source || source.pane.locked || !canMoveToTab(tabs, pane)) return tabs
   const goal = target === undefined ? undefined : tabById(tabs, target)
   const into =
     goal?.kind === 'workspace' && goal.id !== source.tab.id && goal.view.kind === 'open' ? goal.view : undefined

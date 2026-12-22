@@ -26,6 +26,10 @@ export const tabs = {
   rename: 'Umbenennen …',
   /** Im Kontextmenü von Kachel, Baum und Explorer (Entscheidung 5). */
   openInNewTab: 'In neuem Tab öffnen',
+  /** Im ⋯-Menü eines Felds (app-rahmen/100): öffnet die Liste der Ziele, die Workspace-Tabs und einen neuen. */
+  moveToTab: 'In Tab verschieben …',
+  /** Name der Liste der Ziele. */
+  moveTargets: 'In Tab verschieben',
   menu: (title: string) => `Aktionen für ${title}`,
   /** Titel, wenn der Tab nichts Benanntes zeigt. */
   page: 'Seite',

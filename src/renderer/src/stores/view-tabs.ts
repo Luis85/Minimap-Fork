@@ -173,7 +173,7 @@ export function useTabWays({ tabs, navigate, freshPane }: TabHost) {
     keepTab: (tab: number): Promise<boolean> => navigate({ type: 'keep-tab', tab }),
     /** Mod+Umschalt+Bild auf/ab (app-rahmen/98, 99): verschiebt den Tab an die Stelle `to`; kein Weg, kein Schritt im Verlauf. */
     moveTab: (tab: number, to: number): void => void (tabs.value = moveTab(tabs.value, tab, to)),
-    /** Ob das Feld in einen anderen Tab umziehen kann (app-rahmen/100): Es zeigt etwas und ist nicht gesperrt. */
+    /** Ob das Feld in einen anderen Tab umziehen kann (app-rahmen/100): Es zeigt etwas; gesperrt bleibt es trotzdem. */
     canMoveToTab: (pane: PaneId | undefined): boolean => pane !== undefined && canMoveToTab(tabs.value, pane),
     /** Die IDs der Workspace-Tabs, in die das Feld umziehen kann, in der Folge der Leiste. */
     moveTargets: (pane: PaneId): number[] => moveTargetsOf(tabs.value, pane).map(({ id }) => id),
