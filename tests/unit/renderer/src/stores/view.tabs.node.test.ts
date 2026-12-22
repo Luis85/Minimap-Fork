@@ -118,4 +118,21 @@ describe('Wege der Tabs für die Leiste (app-rahmen/92)', () => {
     expect(view.tabList).toHaveLength(1)
     expect(view.view).toEqual({ kind: 'grid' })
   })
+
+  it('kennt keine Grenze der Zahl: fünfzig Tabs bleiben offen, keiner schließt sich selbst (app-rahmen/99)', async () => {
+    for (let n = 0; n < 50; n++) await view.newWorkspaceTab()
+    expect(view.tabList).toHaveLength(51)
+    expect(view.frontTab?.id).toBe(view.tabList.at(-1)!.id)
+  })
+
+  it('Verschieben ändert weder die Ansicht noch den vorderen Tab (app-rahmen/99)', async () => {
+    await view.openInNewTab({ view: { kind: 'archive' } })
+    await view.newWorkspaceTab()
+    const front = view.frontTab!.id
+    const shown = view.view
+    view.moveTab(front, 0)
+    expect(view.tabList[0]!.id).toBe(front)
+    expect(view.frontTab!.id).toBe(front)
+    expect(view.view).toBe(shown)
+  })
 })

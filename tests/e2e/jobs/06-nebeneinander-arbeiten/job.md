@@ -236,7 +236,7 @@ Datei: `im-losen-tab-nachsehen.e2e.mjs`
 
 Datei: `zwischen-tabs-wechseln.e2e.mjs`
 
-- **Auslöser:** Klick auf einen anderen Workspace-Tab, Strg+Tab und Strg+Bild auf aus dem Terminal, „Neuer Workspace-Tab“, „Tab schließen“ im Kontextmenü eines Tabs.
+- **Auslöser:** Klick auf einen anderen Workspace-Tab, Strg+Tab, Strg+Bild auf und Mod+Umschalt+Bild ab aus dem Terminal, „Alle Tabs“ mit Suche, „Neuer Workspace-Tab“, „Tab schließen“ im Kontextmenü eines Tabs.
 - **Ergebnis:** Sessions und Shells in Tabs dahinter laufen weiter, ohne neues `attach` und ohne neue Shell; eine geänderte Datei übersteht den Wechsel ohne Rückfrage und steht danach unverändert da; erst Schließen ihres Tabs fragt, einmal (app-rahmen/94, Entscheidung 21).
 - **Grenzen:** PTY der Session (nachgebautes `attach`, das seine Starts in `eingabe-<attachId>.starts` zählt), Shells im Hauptprozess (`shell.kept()`), Rückfrage im Fenster, Datei auf der Platte.
 
@@ -247,8 +247,10 @@ Datei: `zwischen-tabs-wechseln.e2e.mjs`
 3. „Neuer Workspace-Tab“, „Neues Terminal“ im leeren Feld → „Workspace 2“ vorn mit der Shell, eine Shell im Hauptprozess.
 4. Viermal zwischen den beiden Tabs wechseln → jeweils das Terminal der Session oder die Shell im vorderen Tab.
 5. Im ersten Tab ins Terminal klicken, Strg+Tab, dann Strg+Bild auf → „Workspace 2“ vorn, dann wieder der erste; nichts geht an `claude` (app-rahmen/98).
-6. Starts von `attach` → genau einer; Shells im Hauptprozess → dieselbe eine.
-7. Zurück im ersten Tab „x“ ins Terminal tippen → Mitschrift `x`, weiter ein Start.
+6. Ins Terminal klicken, Mod+Umschalt+Bild ab → der erste Tab steht an zweiter Stelle und bleibt vorn; nichts geht an `claude` (app-rahmen/99).
+7. „Alle Tabs“, „2“ ins Suchfeld, Enter → die Liste ist zu, „Workspace 2“ vorn (app-rahmen/99).
+8. Starts von `attach` → genau einer; Shells im Hauptprozess → dieselbe eine.
+9. Zurück im ersten Tab „x“ ins Terminal tippen → Mitschrift `x`, weiter ein Start.
 
 ### Journey: Eine geänderte Markdown-Datei übersteht den Wechsel ohne Rückfrage; erst Schließen des Tabs fragt
 

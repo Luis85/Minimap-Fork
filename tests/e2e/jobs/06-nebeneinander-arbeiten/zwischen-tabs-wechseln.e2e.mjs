@@ -7,6 +7,7 @@ import { join } from 'node:path'
 import { Key, byRole, expect, find, keys, test } from '../../support/harness.mjs'
 import { chooseInEntryMenu, menuOf, project, restoreMenus, sidebarTab, tabNamed } from '../../support/shared.mjs'
 import { attachStarts } from '../../support/start-state.mjs'
+import { primaryKey } from '../../support/system.mjs'
 import { nordlicht } from '../../support/nordlicht.mjs'
 import {
   useStartState,
@@ -94,6 +95,24 @@ nordlicht(({ openProject }) => {
         await expect(secondTab()).toHaveAttribute('aria-selected', 'true')
         await keys(Key.Ctrl, Key.PageUp)
         await expect(firstTab()).toHaveAttribute('aria-selected', 'true')
+      })
+
+      // Auch Mod+Umschalt+Bild ab geht nicht an `claude`: Die Mitschrift unten hat nur „x“ (app-rahmen/99).
+      await test.step('Im Terminal Mod+Umschalt+Bild ab: der erste Tab steht an zweiter Stelle', async () => {
+        await terminalInput(shown().first()).click()
+        await keys(primaryKey, Key.Shift, Key.PageDown)
+        await expect(firstTab()).toHaveAttribute('aria-label', /, Tab 2 von 2$/)
+        await expect(firstTab()).toHaveAttribute('aria-selected', 'true')
+      })
+
+      await test.step('„Alle Tabs“, „2“ suchen, Enter: „Workspace 2“ steht vorn', async () => {
+        await byRole('button', 'Alle Tabs').click()
+        await expect(byRole('searchbox', 'Tabs suchen')).toBeFocused()
+        await keys('2')
+        await expect(byRole('option', /^Workspace 2, /)).toHaveAttribute('aria-selected', 'true')
+        await keys(Key.Enter)
+        await expect(byRole('dialog', 'Alle Tabs')).toHaveCount(0)
+        await expect(secondTab()).toHaveAttribute('aria-selected', 'true')
       })
 
       await test.step('attach startete einmal, die Shell ist dieselbe', async () => {
