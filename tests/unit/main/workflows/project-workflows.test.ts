@@ -1,4 +1,5 @@
-import { realpath } from 'node:fs/promises'
+import { readFile, realpath } from 'node:fs/promises'
+import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { describe, expect, it } from 'vitest'
 import { createWorkflowLibrary } from '@src/main/workflows'
@@ -53,5 +54,28 @@ describe('Projekt-Workflows', () => {
       ['grün', 'polish.checkGreen == true'],
       ['rot', undefined]
     ])
+  })
+
+  it('Wertstrom liegt mit allen Phasen startbar vor, Fassung für Fassung gleich dem Entwurf', async () => {
+    const { listing, library } = await projectLibrary()
+    const items = listing.items.filter((item) => item.id.startsWith('wertstrom'))
+    const drafts = items.filter((item) => !item.version)
+    expect(drafts).toHaveLength(8)
+    // Prüft auch die Bindung an jede Phase: Datei, Fassung und Prüfsumme.
+    expect(await library.version({ id: 'wertstrom', version: '1.0.0' })).toHaveProperty('definition')
+    // Version und gebundene Dateien setzt das Veröffentlichen selbst, alles andere muss gleich sein.
+    const content = async (file: string | undefined) => {
+      const doc = readBpmn(await readFile(join('.minimap', 'workflows', file ?? ''), 'utf8'))
+      if ('reason' in doc) throw new Error(`${file}: ${doc.reason}`)
+      const nodes = doc.definition.nodes.map((node) => ({
+        ...node,
+        settings: { ...node.settings, calledFile: undefined }
+      }))
+      return { nodes, flows: doc.definition.flows }
+    }
+    for (const { id, file } of drafts) {
+      const published = items.find((item) => item.id === id && item.version === '1.0.0')
+      expect(await content(published?.file), id).toEqual(await content(file))
+    }
   })
 })
