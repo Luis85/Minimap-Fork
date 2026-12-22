@@ -1,12 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import {
-  advance,
-  arrangementOf,
-  viewOf,
-  withRemembered,
-  workspaceFrame,
-  type Frame
-} from '@src/renderer/src/frame/main-view'
+import { advance, arrangementOf, viewOf, workspaceFrame, type Frame } from '@src/renderer/src/frame/main-view'
 import { panes, single, split, type Content, type Layout } from '@src/renderer/src/frame/layout'
 import { frontTab, withoutHomesElsewhere } from '@src/renderer/src/frame/tabs'
 import type { View } from '@src/renderer/src/frame/view-history'
@@ -83,15 +76,13 @@ describe('ein Zuhause über alle Tabs (Entscheidung 3)', () => {
     expect(contents(first.kind === 'open' ? first.layout : undefined)).toEqual([undefined, undefined])
   })
 
-  it('eine Vorlage im Workspace-Tab und die gemerkte Anordnung beim Start nehmen keinen Inhalt aus einem anderen Tab', () => {
+  it('eine Vorlage im Workspace-Tab nimmt keinen Inhalt aus einem anderen Tab (die gemerkten Tabs: tab-memory)', () => {
     const kept = frameOf([
       { kind: 'workspace', view: workspace },
       { kind: 'kept', view: { kind: 'open', layout: single('p5', file('k.md')) } }
     ])
     const preset = workspaceFrame(kept, split(single('p1', file('k.md')), 'p1', 'right', 'p2', file('a.md')))
     expect(shown(preset)).toEqual([undefined, file('a.md')])
-    const loose = frameOf([{ kind: 'loose', view: { kind: 'open', layout: single('p5', file('k.md')) } }])
-    expect(contents(arrangementOf(withRemembered(loose, single('p1', file('k.md')))))).toEqual([undefined])
   })
 
   it('Ersetzen mit einem Inhalt, der in einem anderen Tab steht, ändert nichts', () => {

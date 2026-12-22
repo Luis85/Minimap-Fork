@@ -1,0 +1,205 @@
+/**
+ * Die gemerkten Tabs einer Umgebung (app-rahmen/95, Plan `.scratch/app-rahmen/specs/tabs.md`, Entscheidungen 7
+ * und 17): alle Tabs des Fensters in ihrer Reihenfolge, der vordere, der zuletzt benutzte Workspace-Tab und je Tab
+ * seine Art und was er zeigt. Ein unbenannter Workspace-Tab trägt seine Anordnung samt leerer Felder und seine Zahl
+ * („Workspace 2“); ein gespeicherter nur die ID seines Workspace in `workspace-library.json`, denn seine Anordnung
+ * merkt die Bibliothek selbst. Der Verlauf je Tab (app-rahmen/96) wird nicht gemerkt.
+ *
+ * Steht als Eintrag der Fassung 2 je Umgebung in `layouts.json`, an der Stelle der früheren einen Anordnung
+ * (`stored-layout.ts`, Fassung 1 ohne `version` im Eintrag). `rememberedTabs` liest beide: Ein alter Eintrag wird
+ * ein unbenannter Workspace-Tab hinter dem Raster, wie bisher beim Start; ein kaputter Tab fällt weg, ein kaputter
+ * oder unbekannter Eintrag gilt als nicht lesbar. Damit eine ältere App den neuen Eintrag ohne Absturz liest, steht
+ * daneben die Anordnung eines unbenannten Workspace-Tabs in der alten Form (`legacyMirror`): Das alte Schema
+ * übergeht die übrigen Felder.
+ */
+import * as v from 'valibot'
+import type { SessionId } from '../brands'
+import { isRecord } from '../util/as-object'
+import { MAX_STORED_PANES, storedLayout, type StoredLayout, type StoredNode } from './stored-layout'
+import { schemaOf } from './define'
+import { MAX_PATH } from './values'
+
+/** Die Fassung des Eintrags je Umgebung; Fassung 1 ist die eine Anordnung ohne `version`. */
+const TABS_VERSION = 2
+
+/** So viele Tabs merkt die App höchstens; zusammen haben sie höchstens `MAX_STORED_PANES` Felder. */
+const MAX_STORED_TABS = MAX_STORED_PANES
+
+/**
+ * Eine Seite eines losen oder festen Tabs, wie `View` in `renderer/src/frame/view-history.ts` ohne Anordnung: die
+ * Art und ihre Angaben. Welche Arten es gibt, weiß nur die Oberfläche; eine unbekannte fällt dort weg.
+ */
+export interface StoredPage {
+  kind: string
+  path?: string | null
+  epic?: string
+  feature?: string
+  id?: string
+  definition?: string
+  run?: string
+  create?: true
+  scope?: { kind: 'epic' | 'feature' | 'ticket' | 'session'; id: string } | { kind: 'without-ticket' }
+}
+
+type StoredTabView<Id = SessionId> = { kind: 'layout'; layout: StoredLayout<Id> } | { kind: 'page'; page: StoredPage }
+
+/** Ein gemerkter Tab; `saved` ist ein gespeicherter Workspace-Tab, nur mit der ID seines Workspace. */
+export type StoredWindowTab<Id = SessionId> =
+  | { kind: 'loose' | 'kept'; view: StoredTabView<Id> }
+  | { kind: 'workspace'; layout: StoredLayout<Id>; number?: number }
+  | { kind: 'saved'; workspace: string }
+
+export interface StoredTabs<Id = SessionId> {
+  version: typeof TABS_VERSION
+  tabs: StoredWindowTab<Id>[]
+  /** Der vordere Tab, als Stelle in `tabs`. */
+  front: number
+  /** Der zuletzt benutzte Workspace-Tab (Entscheidung 20), als Stelle in `tabs`. */
+  workspace?: number
+}
+
+/** Was aus `layouts.json` gelesen wurde; `legacy`: Es war ein alter Eintrag der Fassung 1. */
+export interface RememberedTabs {
+  tabs: StoredTabs
+  legacy?: true
+}
+
+const text = v.pipe(v.string(), v.nonEmpty(), v.maxLength(MAX_PATH))
+const name = v.pipe(v.string(), v.nonEmpty(), v.maxLength(200))
+
+const page = schemaOf<StoredPage>()(
+  v.object({
+    kind: v.pipe(v.string(), v.regex(/^[a-zA-Z][a-zA-Z0-9.-]*$/), v.maxLength(64)),
+    path: v.exactOptional(v.nullable(text)),
+    epic: v.exactOptional(name),
+    feature: v.exactOptional(name),
+    id: v.exactOptional(name),
+    definition: v.exactOptional(name),
+    run: v.exactOptional(name),
+    create: v.exactOptional(v.literal(true)),
+    scope: v.exactOptional(
+      v.variant('kind', [
+        v.object({ kind: v.picklist(['epic', 'feature', 'ticket', 'session']), id: text }),
+        v.object({ kind: v.literal('without-ticket') })
+      ])
+    )
+  })
+)
+
+const tabView = schemaOf<StoredTabView>()(
+  v.variant('kind', [
+    v.object({ kind: v.literal('layout'), layout: storedLayout }),
+    v.object({ kind: v.literal('page'), page })
+  ])
+)
+
+/** Ein gemerkter Tab, wie die Datei und der Vertrag ihn annehmen. */
+const storedTab = schemaOf<StoredWindowTab>()(
+  v.variant('kind', [
+    v.object({ kind: v.picklist(['loose', 'kept']), view: tabView }),
+    v.object({
+      kind: v.literal('workspace'),
+      layout: storedLayout,
+      number: v.exactOptional(v.pipe(v.number(), v.integer(), v.minValue(1), v.maxValue(MAX_STORED_TABS)))
+    }),
+    v.object({ kind: v.literal('saved'), workspace: v.pipe(v.string(), v.uuid()) })
+  ])
+)
+
+const place = v.pipe(v.number(), v.integer(), v.minValue(0), v.maxValue(MAX_STORED_TABS - 1))
+
+const countPanes = (node: StoredNode): number =>
+  node.kind === 'pane' ? 1 : node.children.reduce((sum, child) => sum + countPanes(child), 0)
+
+/** Die Felder eines gemerkten Tabs; ein gespeicherter zählt keins. */
+function storedTabPanes(tab: StoredWindowTab): number {
+  if (tab.kind === 'saved') return 0
+  const layout = tab.kind === 'workspace' ? tab.layout : tab.view.kind === 'layout' ? tab.view.layout : undefined
+  return layout ? countPanes(layout.root) : 0
+}
+
+/** Gemerkte Tabs, wie der Vertrag sie annimmt: mindestens einer, die Stellen in der Liste, Felder in der Grenze. */
+export const storedTabs = schemaOf<StoredTabs>()(
+  v.pipe(
+    v.object({
+      version: v.literal(TABS_VERSION),
+      tabs: v.pipe(v.array(storedTab), v.minLength(1), v.maxLength(MAX_STORED_TABS)),
+      front: place,
+      workspace: v.exactOptional(place)
+    }),
+    v.check(
+      ({ tabs, front, workspace }) =>
+        front < tabs.length &&
+        (workspace === undefined || workspace < tabs.length) &&
+        tabs.reduce((sum, tab) => sum + storedTabPanes(tab), 0) <= MAX_STORED_PANES
+    )
+  )
+)
+
+/** Ein alter Eintrag (Fassung 1): das Raster vorn, dahinter die eine Anordnung als unbenannter Workspace-Tab. */
+function fromLegacy(layout: StoredLayout): StoredTabs {
+  return {
+    version: TABS_VERSION,
+    tabs: [
+      { kind: 'loose', view: { kind: 'page', page: { kind: 'grid' } } },
+      { kind: 'workspace', layout }
+    ],
+    front: 0,
+    workspace: 1
+  }
+}
+
+const envelope = v.object({
+  version: v.literal(TABS_VERSION),
+  tabs: v.pipe(v.array(v.unknown()), v.maxLength(MAX_STORED_TABS)),
+  front: place,
+  workspace: v.exactOptional(place)
+})
+
+/** Die Stelle `at` nach dem Wegfallen der Tabs, die `kept` nicht enthält: sie selbst, sonst ihr rechter, sonst ihr linker Nachbar. */
+function placeAfter(kept: readonly number[], at: number): number {
+  const right = kept.findIndex((old) => old >= at)
+  return right >= 0 ? right : kept.length - 1
+}
+
+/**
+ * Liest einen Eintrag aus `layouts.json`: Fassung 2 mit den gültigen Tabs (ein kaputter fällt weg, die Grenze der
+ * Felder schneidet hinten ab), Fassung 1 als ein unbenannter Workspace-Tab. Ein kaputter oder unbekannter Eintrag und
+ * einer ohne gültigen Tab ergeben `undefined`.
+ */
+export function rememberedTabs(raw: unknown): RememberedTabs | undefined {
+  if (!isRecord(raw)) return undefined
+  if (!Object.hasOwn(raw, 'version')) {
+    const legacy = v.safeParse(storedLayout, raw)
+    return legacy.success ? { tabs: fromLegacy(legacy.output), legacy: true } : undefined
+  }
+  const parsed = v.safeParse(envelope, raw)
+  if (!parsed.success) return undefined
+  const kept: number[] = []
+  const tabs: StoredWindowTab[] = []
+  let panes = 0
+  parsed.output.tabs.forEach((candidate, at) => {
+    const tab = v.safeParse(storedTab, candidate)
+    if (!tab.success || panes + storedTabPanes(tab.output) > MAX_STORED_PANES) return
+    panes += storedTabPanes(tab.output)
+    kept.push(at)
+    tabs.push(tab.output)
+  })
+  if (!tabs.length) return undefined
+  const { front, workspace } = parsed.output
+  const last = workspace === undefined ? -1 : kept.indexOf(workspace)
+  return {
+    tabs: { version: TABS_VERSION, tabs, front: placeAfter(kept, front), ...(last >= 0 && { workspace: last }) }
+  }
+}
+
+/**
+ * Die Anordnung, die eine ältere App aus dem Eintrag liest: die des zuletzt benutzten unbenannten Workspace-Tabs,
+ * sonst des ersten. Ohne unbenannten Workspace-Tab keine; die ältere App findet dann einen nicht lesbaren Eintrag,
+ * zeigt nichts und überschreibt ihn nicht.
+ */
+export function legacyMirror(stored: StoredTabs): StoredLayout | undefined {
+  const last = stored.workspace === undefined ? undefined : stored.tabs[stored.workspace]
+  const unnamed = last?.kind === 'workspace' ? last : stored.tabs.find((tab) => tab.kind === 'workspace')
+  return unnamed?.kind === 'workspace' ? unnamed.layout : undefined
+}

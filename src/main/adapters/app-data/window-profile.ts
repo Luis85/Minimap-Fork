@@ -1,7 +1,7 @@
 import { createRightSidebarStore } from './right-sidebar-store'
 import * as v from 'valibot'
 import { readStoredBrowserTabs } from '../../../shared/browser'
-import { storedLayout } from '../../../shared/contract/stored-layout'
+import { legacyMirror, rememberedTabs } from '../../../shared/contract/stored-tabs'
 import { asObject } from '../../../shared/util/as-object'
 import { APP_FILES, type AppData, type AppFile } from '../../ports/app-data'
 import { savedSchema } from '../../ports/window-bounds'
@@ -50,10 +50,11 @@ export function jsonWindowProfile(data: AppData, log: Pick<Logger, 'error'>): Wi
         const read = data.readChecked(APP_FILES.layouts)
         if (!read.ok) return 'unavailable'
         if (!read.value || !Object.hasOwn(read.value, root)) return null
-        const parsed = v.safeParse(storedLayout, read.value[root])
-        return parsed.success ? parsed.output : 'unavailable'
+        // Ein kaputter oder unbekannter Eintrag bleibt stehen und wird nicht gelesen (app-rahmen/55, 95).
+        return rememberedTabs(read.value[root]) ?? 'unavailable'
       },
-      save: (root, value) => save(APP_FILES.layouts, root, value)
+      // Neben den Tabs die Anordnung in der alten Form: So liest eine ältere App den Eintrag ohne Absturz.
+      save: (root, value) => save(APP_FILES.layouts, root, value && { ...legacyMirror(value), ...value })
     },
     tabs: {
       read(root) {

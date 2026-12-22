@@ -10,7 +10,6 @@ import {
   moveTab,
   openTab,
   openLoose,
-  addBehind,
   retainedTab,
   settleTabs,
   tabOfWorkspace,
@@ -274,12 +273,6 @@ describe('Regeln nach jedem Schritt (app-rahmen/92)', () => {
   it('ändert sich nichts, bleibt der Stand derselbe', () => {
     const tabs = initialTabs()
     expect(settleTabs(tabs)).toBe(tabs)
-  })
-
-  it('addBehind legt einen Tab rechts neben den vorderen, ohne ihn nach vorn zu bringen', () => {
-    const tabs = addBehind(initialTabs(), 'workspace', shared)
-    expect(ids(tabs)).toEqual([0, 1])
-    expect(tabs.front).toBe(0)
   })
 })
 

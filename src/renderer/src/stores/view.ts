@@ -17,9 +17,9 @@ import {
   type NodePath
 } from '../frame/layout'
 import { paneShowing } from '../frame/pane-showing'
-import { fromStored, storedPaneCount, type Resolve } from '../frame/layout-memory'
+import { withRememberedTabs, type RememberedFacts } from '../frame/tab-memory'
 import { edgeDropBox, moveToEdge, splitAtEdge, type DropTarget } from '../frame/edge-drop'
-import type { StoredLayout } from '../../../shared/contract/stored-layout'
+import type { StoredTabs } from '../../../shared/contract/stored-tabs'
 import {
   advance,
   arrangementOf,
@@ -29,7 +29,6 @@ import {
   mountedLayoutsOf,
   readingOf,
   terminalOf,
-  withRemembered,
   type Frame,
   type NavigationStep
 } from '../frame/main-view'
@@ -172,15 +171,15 @@ export const useViewStore = defineStore('view', () => {
   )
 
   /**
-   * Die gemerkte Anordnung der Umgebung steht bereit (`layouts.json`), mit neuen IDs: ein Workspace-Tab hinter dem
-   * vorderen (bis Ticket 95 alle Tabs merkt), mit `workspaceId` als Tab dieses gespeicherten Workspace. Hat das
-   * Fenster inzwischen schon einen, bleibt es bei dem.
+   * Die gemerkten Tabs der Umgebung stehen bereit (`layouts.json`, app-rahmen/95), mit neuen IDs: Zeigt das Fenster
+   * noch nur das Raster, ersetzen sie es, sonst kommen sie dahinter (`withRememberedTabs`). Eintritt und Austritt
+   * hören davon wie von einem Wechsel, ohne dass die Anordnung als bewusst geändert gilt. `true`: Etwas Gemerktes fiel
+   * weg.
    */
-  function offerRemembered(stored: StoredLayout, resolve: Resolve, durable = false, workspaceId?: string): void {
-    if (arrangement.value) return
-    const restored = fromStored(stored, paneCount + 1, resolve, durable)
-    paneCount += storedPaneCount(stored)
-    if (restored) tabs.value = withRemembered(frameNow(), restored, workspaceId).tabs
+  function offerRemembered(stored: StoredTabs, facts: RememberedFacts): boolean {
+    const { frame, dropped } = withRememberedTabs(frameNow(), stored, facts)
+    commit(frame, false, false)
+    return dropped
   }
   /** Alle Felder in Lesereihenfolge; ohne Anordnung keins. */
   const panes = computed(() => (layout.value ? panesOf(layout.value) : []))

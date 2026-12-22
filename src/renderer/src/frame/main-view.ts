@@ -21,7 +21,6 @@ import { paneIdOf, type PaneId } from '../../../shared/pane'
 import * as layouts from './layout'
 import type { Content, Layout } from './layout'
 import {
-  addBehind,
   bringToFront,
   closeTab,
   frontTab,
@@ -465,17 +464,6 @@ export function workspaceFrame(frame: Frame, target: Layout | undefined, workspa
     : openTab(frame.tabs, 'workspace', view, workspaceId)
   const linked = home && workspaceId !== undefined ? linkWorkspace(tabs, home.id, workspaceId) : tabs
   return { tabs: settleTabs(linked), paneCount: count }
-}
-
-/**
- * Die gemerkte Anordnung beim Start (`layouts.json` oder der zuletzt aktive gespeicherte Workspace `workspaceId`):
- * ein Workspace-Tab hinter dem vorderen, bis man ihn öffnet.
- */
-export function withRemembered(frame: Frame, layout: Layout, workspaceId?: string): Frame {
-  const own = withoutHomesElsewhere(layout, frame.tabs)
-  const tabs = addBehind(frame.tabs, 'workspace', { kind: 'open', layout: own }, workspaceId)
-  const added = tabs.list.find(({ id }) => id === frame.tabs.next)!
-  return { ...frame, tabs: settleTabs({ ...tabs, workspace: added.id }) }
 }
 
 /** Die Felder von `before`, die gehen: Ihr Inhalt steht danach in keinem Feld von `after` mehr. */

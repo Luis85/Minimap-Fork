@@ -81,14 +81,6 @@ export function withTabView(tabs: Tabs, id: number, view: View): Tabs {
 const newTab = (id: number, kind: TabKind, view: View, workspaceId?: string): Tab =>
   kind === 'workspace' && workspaceId !== undefined ? { id, kind, view, workspaceId } : { id, kind, view }
 
-/** Legt einen Tab rechts neben dem vorderen an, ohne ihn nach vorn zu bringen, etwa die gemerkte Anordnung beim Start. */
-export function addBehind(tabs: Tabs, kind: Exclude<TabKind, 'loose'>, view: View, workspaceId?: string): Tabs {
-  const front = frontTab(tabs)
-  const at = front ? tabs.list.indexOf(front) + 1 : 0
-  const tab = newTab(tabs.next, kind, view, workspaceId)
-  return { ...tabs, list: [...tabs.list.slice(0, at), tab, ...tabs.list.slice(at)], next: tabs.next + 1 }
-}
-
 /** Zeigt `view` im losen Tab und bringt ihn nach vorn; gibt es keinen, entsteht er rechts neben dem vorderen. */
 export function openLoose(tabs: Tabs, view: View): Tabs {
   const loose = tabs.list.find(({ kind }) => kind === 'loose')

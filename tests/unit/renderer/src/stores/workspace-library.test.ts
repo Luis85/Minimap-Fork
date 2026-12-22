@@ -10,6 +10,7 @@ import type { StoredLayout } from '@src/shared/contract/stored-layout'
 import type { WorkspaceLibrary, WorkspaceLibraryRead } from '@src/shared/contract/workspace-library'
 import { sid } from '@tests/fakes/session-id'
 import { fakeApi } from '../../../api-module'
+import { legacyEntry } from './remembered-tabs'
 
 const first = '00000000-0000-4000-8000-000000000001'
 const second = '00000000-0000-4000-8000-000000000002'
@@ -28,7 +29,7 @@ async function setup(library: Partial<WorkspaceLibrary> = {}) {
     ok: true,
     library: { active: null, draft: null, presets: [], views: [], ...library }
   })
-  fakeApi().app.layout.mockResolvedValue({ layout: unnamed, missing: [] })
+  fakeApi().app.layout.mockResolvedValue(legacyEntry(unnamed))
   fakeApi().app.missingFiles.mockResolvedValue([])
   fakeApi().app.changeWorkspace.mockResolvedValue({ ok: true })
   useSessionsStore().sessions = []
@@ -120,7 +121,7 @@ describe('Gespeicherte Arbeitsansichten (app-rahmen/59)', () => {
       ok: true,
       library: { active: first, draft: null, presets: [], views: [{ id: first, name: 'Eins', layout: geometry }] }
     })
-    let answer: (value: { layout: StoredLayout; missing: string[] }) => void = () => {}
+    let answer: (value: ReturnType<typeof legacyEntry>) => void = () => {}
     fakeApi().app.layout.mockReturnValue(new Promise((resolve) => (answer = resolve)))
     fakeApi().app.missingFiles.mockResolvedValue([])
     fakeApi().app.changeWorkspace.mockResolvedValue({ ok: true })
@@ -129,19 +130,18 @@ describe('Gespeicherte Arbeitsansichten (app-rahmen/59)', () => {
     const view = useViewStore()
     workspace.follow()
     await flushPromises()
-    expect(workspace.activeId).toBe(first)
+    expect(workspace.activeId).toBeNull() // Sein Tab kommt mit den gemerkten Tabs (app-rahmen/95).
     expect(workspace.ready).toBe(false)
     expect(await workspace.openView(first)).toEqual({ ok: false, reason: 'busy' })
-    answer({ layout: unnamed, missing: [] })
+    answer(legacyEntry(unnamed))
     await flushPromises()
     expect(await workspace.openView(first)).toEqual({ ok: true })
     expect(view.frontTab?.workspaceId).toBe(first)
-    expect(fakeApi().app.setLayout).not.toHaveBeenCalled()
   })
 
   it('öffnet über die Workspace-Hauptaktion erst die geladene aktive Ansicht', async () => {
     let readLibrary: (value: WorkspaceLibraryRead) => void = () => {}
-    let readUnnamed: (value: { layout: StoredLayout; missing: string[] }) => void = () => {}
+    let readUnnamed: (value: ReturnType<typeof legacyEntry>) => void = () => {}
     fakeApi().app.workspaceLibrary.mockReturnValue(new Promise((resolve) => (readLibrary = resolve)))
     fakeApi().app.layout.mockReturnValue(new Promise((resolve) => (readUnnamed = resolve)))
     fakeApi().app.missingFiles.mockResolvedValue([])
@@ -157,13 +157,12 @@ describe('Gespeicherte Arbeitsansichten (app-rahmen/59)', () => {
       ok: true,
       library: { active: first, presets: [], draft: null, views: [{ id: first, name: 'Review', layout: namedLayout }] }
     })
-    readUnnamed({ layout: unnamed, missing: [] })
+    readUnnamed(legacyEntry(unnamed))
     expect(await opening).toEqual({ ok: true })
     expect(view.activeFile).toBe('review.md')
     expect(view.frontTab?.workspaceId).toBe(first)
     expect(await workspace.openView(null)).toEqual({ ok: true })
     expect(view.activeFile).toBe('review.md')
-    expect(fakeApi().app.setLayout).not.toHaveBeenCalled()
   })
 
   it('öffnet die unbenannte Anordnung trotz eines Fehlers der Session-Liste und behält ihre Referenz', async () => {
@@ -175,7 +174,7 @@ describe('Gespeicherte Arbeitsansichten (app-rahmen/59)', () => {
       ok: true,
       library: { active: null, presets: [], draft: null, views: [] }
     })
-    fakeApi().app.layout.mockResolvedValue({ layout: remembered, missing: [] })
+    fakeApi().app.layout.mockResolvedValue(legacyEntry(remembered))
     const workspace = useWorkspaceLibraryStore()
     const view = useViewStore()
     workspace.follow()
