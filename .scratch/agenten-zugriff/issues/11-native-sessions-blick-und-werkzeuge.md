@@ -12,7 +12,7 @@
 
 - [x] Verweisart „Bild“ in `native-references.ts`; der Composer hat einen Knopf, der den Blick des eigenen Fensters anhängt, nur bei Anbietern mit bestätigter Bildfähigkeit, sonst steht der Grund als Wort da.
   - Prüfung: standard · Komponententest mit und ohne Fähigkeit · manual
-- [ ] Nach E9: Claude nativ bekommt `minimap` über `--mcp-config` mit Token je Session (wie „studio“); `--strict-mcp-config` bleibt, sonst nichts in der Konfiguration. → verschoben nach agenten-zugriff/20 (2026-12-22)
+- [ ] Nach E9: Claude nativ bekommt `minimap` über `--mcp-config` mit Token je Session (wie „studio“); `--strict-mcp-config` bleibt, sonst nichts in der Konfiguration. → verschoben nach agenten-zugriff/20 (2026-12-22), dort aufgegangen in agenten-zugriff/27 (2026-12-22)
   - Prüfung: review · Test der Argumente in `request.ts` · manual
 - [x] Codex nativ bekommt denselben Server über die Konfiguration seines App Servers; Antigravity bleibt aus, bis `agy acp` MCP live geprüft ist.
   - Prüfung: standard · Test der Startoptionen je Anbieter · manual
