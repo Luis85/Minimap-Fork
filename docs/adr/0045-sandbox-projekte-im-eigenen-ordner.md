@@ -1,6 +1,6 @@
 # Sandbox-Projekte liegen im eigenen Ordner von Minimap und nur Minimap löscht sie
 
-20. Dezember 2026 · Entschieden im Grilling des Bereichs [Sandbox-Projekt](../../.scratch/sandbox-projekt/specs/sandbox-projekt.md) (Entscheidungen 4, 7, 8, 11, 12, 13). Umgesetzt sind das Anlegen (sandbox-projekt/02), das Anzeigen mit den Änderungen (sandbox-projekt/03) und der Baustein zum Löschen (sandbox-projekt/04), noch ohne Oberfläche; Behalten und Aufräumen beim Start noch nicht.
+20. Dezember 2026 · Entschieden im Grilling des Bereichs [Sandbox-Projekt](../../.scratch/sandbox-projekt/specs/sandbox-projekt.md) (Entscheidungen 4, 7, 8, 11, 12, 13). Umgesetzt sind das Anlegen (sandbox-projekt/02), das Anzeigen mit den Änderungen (sandbox-projekt/03) und die Bausteine zum Löschen (sandbox-projekt/04) und zum Behalten (sandbox-projekt/05), beide noch ohne Oberfläche; Aufräumen beim Start noch nicht.
 
 ## Anlass
 
@@ -36,6 +36,8 @@ Ob eine Sandbox Änderungen hat, liest Minimap mit eigenen Befehlen (`src/main/a
 - `git stash list --format=%H` und `git worktree list --porcelain -z`: Stashes und Worktrees. Dazu zählt, was in `<sandbox>.worktrees/` liegt, ohne dass Git es kennt.
 
 Die Dateien liest Minimap vor den Commits, damit ein Commit dazwischen nicht durchfällt. Scheitert ein Befehl, läuft er in das Zeitlimit oder warnt er nur, ist das Ergebnis `unknown`, nie „Unverändert“; eine verborgene Datei ebenso.
+
+Zieht eine Sandbox beim Behalten um ([Ablauf](../sandbox-behalten.md)), läuft danach im neuen Hauptordner `git worktree repair -- <Worktrees>` mit denselben Einstellungen: Repository und Worktrees verweisen mit vollen Pfaden aufeinander.
 
 ## Folgen
 

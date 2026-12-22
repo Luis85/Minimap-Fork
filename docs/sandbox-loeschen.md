@@ -1,6 +1,6 @@
 # Ein Sandbox-Projekt löschen
 
-Was beim Löschen einer Sandbox geht, was bleibt und was Minimap dabei nicht erkennt. Die Entscheidung steht in [ADR 0045](adr/0045-sandbox-projekte-im-eigenen-ordner.md), der Code in `src/main/sandbox/` (`delete.ts`, `workers.ts`, `remainders.ts`), verdrahtet in `src/main/app/sandbox-deletion-parts.ts`.
+Was beim Löschen einer Sandbox geht, was bleibt und was Minimap dabei nicht erkennt. Die Entscheidung steht in [ADR 0045](adr/0045-sandbox-projekte-im-eigenen-ordner.md), der Code in `src/main/sandbox/` (`delete.ts`, `guard.ts`, `workers.ts`, `remainders.ts`), verdrahtet in `src/main/app/sandbox-deletion-parts.ts`.
 
 ## Was geht
 
@@ -44,6 +44,8 @@ Minimap beendet nur, was es in diesem Lauf der App nachweislich selbst gestartet
 - den Fall, dass sich die Liste eines Anbieters nicht lesen lässt: Zeitüberschreitung, Fehler, unlesbare Einträge, eine zu alte Fassung.
 
 Fehlt Claude Code sicher, zählt es als Anbieter ohne Sessions; sonst könnte niemand löschen, der nur Codex benutzt. Sicher heißt: Unter Windows liegt in keinem Ordner aus dem PATH und nicht in `~/.local/bin` etwas mit dem Namen `claude`; unter macOS und Linux sagt die Login-Shell ausdrücklich, dass sie `claude` nicht kennt. Ist etwas da, das nicht startet, oder scheitert die Suche, bleibt die Sandbox. Gemini nennt ohne sein Programm keine Sessions.
+
+Behält Minimap die Sandbox gerade ([Ablauf](sandbox-behalten.md)), löscht es sie nicht (`busy`) und merkt sich das nicht in der Markierung.
 
 ## Löschen ohne Rückfrage
 
