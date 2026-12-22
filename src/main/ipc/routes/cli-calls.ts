@@ -11,7 +11,7 @@ import type { Disposable } from '../../ports/disposable'
 import type { WindowRegistry } from '../../ports/window-registry'
 import type { AppRouter } from '../sender'
 import type { ProfilePreview } from '../../../shared/cli-calls/profile-preview'
-import { previewTemplate, takesStartContext } from '../../../shared/cli-calls/template'
+import { previewTemplate } from '../../../shared/cli-calls/template'
 import { processLanguage } from '../../../shared/i18n/current'
 import { isoDay } from '../../../shared/template-variables/app'
 import { environmentContext } from '../../../shared/template-variables/environment'
@@ -56,13 +56,11 @@ export function routeCliCalls(
   const unfollow = overrides.onChanged((paths) => broadcast(contract.changed, { paths: [...paths] }))
   const area = router.area(contract, {
     preview({ path, profile, shell }, sender) {
-      // Vorlagenvariablen mit der Umgebung des Fensters, was erst der Start kennt als Platzhalter (cli-aufrufe/35); nur
-      // auf Wegen, denen der Start seinen Kontext gibt, sonst zeigt die Vorschau den Text, den der Aufruf bekommt.
+      // Vorlagenvariablen mit der Umgebung des Fensters, was erst der Start kennt als Platzhalter (cli-aufrufe/35); auf
+      // jedem Weg (Q26): Was ein Weg nicht kennt, nennt die Vorschau in `unavailable`.
       const environment = registry.environmentOf(sender)?.path
       const app = { date: isoDay(new Date()), language: processLanguage() }
-      const template = takesStartContext(path)
-        ? previewTemplate(environment ? environmentContext(environment) : undefined, app)
-        : undefined
+      const template = previewTemplate(environment ? environmentContext(environment) : undefined, app)
       const preview = overrides.preview(path, profile && { id: profile, shell }, template)
       if ('reason' in preview) return preview
       return { preview, overrides: plain(overrides.of(path)), profiles: plainProfiles(overrides.profiles(path)) }

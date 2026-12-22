@@ -120,11 +120,11 @@ describe('Vertrag cliCalls.* (cli-aufrufe/08)', () => {
     expect(await harness.call(contract.preview, { path: 'claude.chat' }, page)).toMatchObject({ overrides: {} })
   })
 
-  it('die Vorschau füllt Vorlagenvariablen mit der Umgebung des Fensters, was erst der Start kennt als Platzhalter (cli-aufrufe/35)', async () => {
+  it('die Vorschau füllt Vorlagenvariablen mit der Umgebung des Fensters, was erst der Start kennt als Platzhalter, auf jedem Weg (cli-aufrufe/35, Q26)', async () => {
     const { harness, page } = setup('/projekte/minimap')
     const extra = { part: 'extra' as const, args: ['--add-dir', '{{umgebung}}/{{branch}}', '--notiz={{ticket-titel}}'] }
     const env = { part: 'env' as const, variables: [{ name: 'PROJEKT', value: '{{projekt}} {{modell}}' }] }
-    for (const path of ['claude.background', 'claude.chat']) {
+    for (const path of ['claude.background', 'claude.chat', 'claude.probe']) {
       await harness.call(contract.setOverride, { path, change: extra }, page)
       await harness.call(contract.setOverride, { path, change: env }, page)
     }
@@ -137,9 +137,15 @@ describe('Vertrag cliCalls.* (cli-aufrufe/08)', () => {
       expect.arrayContaining([expect.objectContaining({ name: 'PROJEKT', value: 'minimap <model>' })])
     )
     expect(read.overrides.extra).toEqual(extra.args)
-    // Claude-Chat bekommt keinen Kontext des Starts: Die Vorschau zeigt, was der Aufruf bekommt, wörtlich.
+    // Jeder Weg füllt (Q26), auch Claude-Chat.
     const chat = await harness.call(contract.preview, { path: 'claude.chat' }, page)
     if ('reason' in chat) throw new Error(chat.reason)
-    expect(chat.preview.args).toEqual(expect.arrayContaining(['--add-dir', '{{umgebung}}/{{branch}}']))
+    expect(chat.preview.args).toEqual(expect.arrayContaining(['--add-dir', '/projekte/minimap/<branch>']))
+    expect(chat.preview.unavailable).toBeUndefined()
+    // Die Probe kennt weder Umgebung noch Modell: Die Vorschau nennt das, statt zu füllen.
+    const probe = await harness.call(contract.preview, { path: 'claude.probe' }, page)
+    if ('reason' in probe) throw new Error(probe.reason)
+    expect(probe.preview.unavailable).toEqual({ reason: 'value-invalid', extra: [1], env: ['PROJEKT'] })
+    expect(probe.preview.args).not.toContain('/projekte/minimap/<branch>')
   })
 })

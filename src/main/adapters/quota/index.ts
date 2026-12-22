@@ -6,6 +6,7 @@ import { execFile } from 'node:child_process'
 import { tmpdir } from 'node:os'
 import { promisify } from 'node:util'
 import { composeCall } from '../../../shared/cli-calls/compose'
+import { callTemplate } from '../../../shared/cli-calls/template'
 import { launchEnvironment } from '../../../shared/cli-calls/environment'
 import { parsedJson } from '../../../shared/workflow/repo-config'
 import type { AccountQuota } from '../../ports/account-quota'
@@ -25,7 +26,11 @@ async function fileOf(locate: LocateProgram, provider: 'codex' | 'antigravity') 
 /** `agy usage --json` aus dem Weg `antigravity.quota` des Katalogs (cli-aufrufe/05); erbt die Umgebung. */
 async function antigravity(locate: LocateProgram, signal: AbortSignal, stored: StoredOverrides) {
   const file = await fileOf(locate, 'antigravity')
-  const plan = composeCall('antigravity.quota', stored('antigravity.quota'), { values: {} })
+  // Vorlagenvariablen der Zusätze mit Datum und Sprache der App (cli-aufrufe/35, Q26).
+  const plan = composeCall('antigravity.quota', stored('antigravity.quota'), {
+    values: {},
+    template: callTemplate(undefined)
+  })
   // Ein `agy.cmd` startet über sein Ziel (Q30).
   const launch = !file || 'reason' in plan ? undefined : programLaunch(file, plan.args)
   if (!launch || 'reason' in plan) return []

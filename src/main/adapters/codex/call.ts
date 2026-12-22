@@ -11,6 +11,7 @@ import { promisify } from 'node:util'
 import { codexProbeValues } from '../../../shared/cli-calls/codex'
 import { composeCall } from '../../../shared/cli-calls/compose'
 import { launchEnvironment } from '../../../shared/cli-calls/environment'
+import { overridesNeedTemplate, withGitTemplate, type ReadBranches } from '../../../shared/cli-calls/template'
 import type { CallPlan, CallRequest, CliCallReason } from '../../../shared/cli-calls/types'
 import type { Refused } from '../../../shared/file-problem'
 
@@ -50,18 +51,29 @@ async function codexHelp(file: string, path: CodexPath): Promise<string | undefi
   }
 }
 
+/** Wo ein Aufruf startet, für Vorlagenvariablen in seinen Zusätzen (cli-aufrufe/35, Q26). */
+export interface CodexPlace {
+  cwd?: string | undefined
+  branches?: ReadBranches | undefined
+}
+
 /**
- * Setzt den Aufruf eines Wegs zusammen. Ohne Zusatzargumente sofort, damit ein Start so synchron bleibt wie bisher;
- * mit Zusatzargumenten erst nach der Hilfe des installierten Programms.
+ * Setzt den Aufruf eines Wegs zusammen. Ohne Zusatzargumente und Variablen sofort, damit ein Start so synchron bleibt
+ * wie bisher; mit Zusatzargumenten erst nach der Hilfe des installierten Programms, mit Variablen nach ihrem Kontext.
  */
 export function codexCall(
   path: CodexPath,
   file: string,
-  request: CallRequest,
-  platform: string
+  given: CallRequest,
+  platform: string,
+  place: CodexPlace = {}
 ): Composed | Promise<Composed> {
-  const { overrides = {}, ...perCall } = request
-  const compose = (help?: string) =>
+  const compose = ({ overrides = {}, ...perCall }: CallRequest, help?: string) =>
     composeCall(path, overrides, { ...perCall, system: codexSystem(platform), ...(help !== undefined && { help }) })
-  return overrides.extra?.length ? codexHelp(file, path).then(compose) : compose()
+  const extra = !!given.overrides?.extra?.length
+  if (!extra && !overridesNeedTemplate(given.overrides ?? {})) return compose(given)
+  return Promise.all([
+    withGitTemplate(path, given, place.cwd, place.branches),
+    extra ? codexHelp(file, path) : undefined
+  ]).then(([request, help]) => compose(request, help))
 }

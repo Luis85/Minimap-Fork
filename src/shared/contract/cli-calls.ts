@@ -70,7 +70,11 @@ const preview = v.object({
   env: v.array(v.object({ name: v.string(), value: v.string(), secret: v.boolean(), fixed: v.boolean() })),
   inherits: v.union([v.literal('all'), v.literal('none'), v.array(v.string())]),
   stdin: v.string(),
-  rpc: v.optional(v.record(v.string(), v.string()))
+  rpc: v.optional(v.record(v.string(), v.string())),
+  // Zusätze mit einer Variable, die der Weg nicht kennt (cli-aufrufe/35, Q26).
+  unavailable: v.optional(
+    v.object({ reason: v.picklist(CLI_CALL_REASONS), extra: v.array(v.number()), env: v.array(v.string()) })
+  )
 })
 
 const done = v.object({ saved: v.literal(true) })

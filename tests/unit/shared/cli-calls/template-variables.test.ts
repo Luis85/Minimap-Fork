@@ -68,11 +68,15 @@ describe('Vorlagenvariablen im Aufruf (cli-aufrufe/35)', () => {
     expect(plan.stdin).toBe(input.value)
   })
 
-  it('ohne Kontext bleiben Zusatzargumente und Zusatzvariablen wörtlich, wie vor cli-aufrufe/35', () => {
-    const overrides = { extra: ['--add-dir', '{{umgebung}}/docs'], env: [{ name: 'A', value: '{{datum}}' }] }
+  it('füllt auch ohne Kontext (Q26): was der Aufruf nicht nennt, wird leer, ein leeres Argument fällt weg', () => {
+    const overrides = {
+      extra: ['--add-dir', 'docs', '{{umgebung}}', 'x-{{datum}}'],
+      env: [{ name: 'A', value: '{{datum}}' }]
+    }
     const plan = argsOf(composeCall('claude.chat', overrides, { values, input }))
-    expect(plan.args).toEqual(expect.arrayContaining(['--add-dir', '{{umgebung}}/docs']))
-    expect(plan.env).toMatchObject({ A: '{{datum}}' })
+    expect(plan.args).toEqual(expect.arrayContaining(['--add-dir', 'docs', 'x-']))
+    expect(plan.args.some((arg) => arg.includes('{{'))).toBe(false)
+    expect(plan.env).not.toHaveProperty('A')
   })
 
   it('nennt, ob Zusatzargumente oder Zusatzvariablen Git brauchen', () => {
@@ -86,10 +90,7 @@ describe('Vorlagenvariablen im Aufruf (cli-aufrufe/35)', () => {
     expect(plan.env).toMatchObject({ A: 'claude' })
   })
 
-  it('prüft nach dem Füllen: ein leeres Argument ist ungültig, ein gesperrtes Flag bleibt gesperrt', () => {
-    expect(compose({ extra: ['{{modell}}'] }, { environment: context.environment })).toEqual({
-      reason: 'value-invalid'
-    })
+  it('prüft nach dem Füllen: ein gesperrtes Flag bleibt gesperrt', () => {
     expect(compose({ extra: ['{{branch}}'] }, { git: { branch: '--permission-mode', base: 'main' } })).toEqual({
       reason: 'flag-locked'
     })

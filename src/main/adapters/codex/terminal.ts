@@ -4,6 +4,7 @@ import type { ProviderInstance } from '../../ports/provider-instance'
 import { launchEnvironment } from '../../../shared/cli-calls/environment'
 import { terminalArgument } from '../../../shared/prompts/encode/terminal'
 import type { StoredOverrides } from '../../../shared/cli-calls/types'
+import type { ReadBranches } from '../../../shared/cli-calls/template'
 import { codexCall } from './call'
 
 type Settings = () => { enabled: boolean }
@@ -29,7 +30,9 @@ export function codexTerminal(
   resolve: Resolve,
   environment: () => NodeJS.ProcessEnv,
   /** Die gespeicherten Abweichungen je Weg (cli-aufrufe/08), je Start gefragt. */
-  stored: StoredOverrides = () => ({})
+  stored: StoredOverrides = () => ({}),
+  /** Branch und Basis des Startordners für Vorlagenvariablen in den Zusätzen (cli-aufrufe/35, Q26). */
+  branches?: ReadBranches
 ): Direct {
   const disabled = { reason: 'unavailable' } as const
   async function executable() {
@@ -43,7 +46,7 @@ export function codexTerminal(
       const result = await executable()
       return 'reason' in result ? result : { value: { models: [] } }
     },
-    async launch(_cwd, options, prompt = '') {
+    async launch(cwd, options, prompt = '') {
       // Der Schutzsatz aller Argument-Wege (Kodierer `terminal`, cli-aufrufe/20): Steuerzeichen entfernt,
       // Einzelwortschutz; Überlänge ist eine ungültige Eingabe.
       const argument = terminalArgument(prompt)
@@ -53,7 +56,7 @@ export function codexTerminal(
       // Der Prompt steht nach `--` (Katalog `codex.terminal`); ein Grund der Zusammensetzung ist eine ungültige Eingabe.
       const input = { kind: 'argument', value: argument.value } as const
       const request = { values: {}, input, overrides: stored('codex.terminal') }
-      const plan = await codexCall('codex.terminal', result.value, request, process.platform)
+      const plan = await codexCall('codex.terminal', result.value, request, process.platform, { cwd, branches })
       if ('reason' in plan) return { reason: 'invalid' }
       const env = launchEnvironment(plan, environment())
       return { value: { file: result.value, args: [...plan.args], env, startMarker: null } }

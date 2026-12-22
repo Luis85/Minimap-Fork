@@ -31,7 +31,8 @@ import type { SessionId } from '../../shared/brands'
 import type { LocalToolSources, ToolRun } from '../ports/local-tools'
 import { nativeClaudeProvider } from '../adapters/claude-native'
 import { claudeAgentCli } from '../adapters/platform/agent-cli'
-import { createCliCalls, withStoredOverrides } from '../cli-calls'
+import { createCliCalls, withStoredOverrides, type ReadBranches } from '../cli-calls'
+import { readBranchAndBase } from '../sessions'
 import type { StoredOverrides } from '../../shared/cli-calls/types'
 import { accountQuotas } from '../adapters/quota'
 import { nativeInventory } from '../adapters/node-files/native-inventory'
@@ -123,7 +124,9 @@ export function hostParts(host: HostPlatform = systemPlatform): AppParts {
   // Das Hauptbündel neben `extension-host.js`: Beim Entwickeln startet Electron damit die MCP-Prozesse (P1-9).
   const mainEntry = join(import.meta.dirname, 'index.js')
   const processList = sharedProcessList(listProcesses)
-  const claudeCalls = createCliCalls(claudeAgentCli(platform))
+  // Branch und Basis für Vorlagenvariablen in den Zusätzen jedes Wegs (cli-aufrufe/35, Q26).
+  const branches: ReadBranches = (cwd) => readBranchAndBase(gitCliOn(platform), cwd)
+  const claudeCalls = createCliCalls(claudeAgentCli(platform), undefined, branches)
   return {
     platform,
     claudeCalls,
@@ -203,7 +206,7 @@ export function hostParts(host: HostPlatform = systemPlatform): AppParts {
           withAgentEnvironment(platform, environment),
           sessionTokens && agentApi && tokensWithServer(sessionTokens, agentApi)
         )
-        const calls = createCliCalls(claudeAgentCli(printing), stored)
+        const calls = createCliCalls(claudeAgentCli(printing), stored, branches)
         return nativeClaudeProvider(
           printing,
           undefined,
@@ -270,15 +273,16 @@ export function hostParts(host: HostPlatform = systemPlatform): AppParts {
       const promptText = prompts && ((id: PromptTextId) => prompts().text(id))
       // Turns und Hintergrund-Sessions ohne Terminal bekommen die Variablen des MCP-Endpunkts (mcp-server/03, Q9),
       // aber kein Token je Session: Sie bekommen den Server `minimap` nicht (agenten-zugriff/15, `session-servers.ts`).
-      const agents = createCliCalls(claudeAgentCli(withAgentEnvironment(platform, environment)), stored)
+      const agents = createCliCalls(claudeAgentCli(withAgentEnvironment(platform, environment)), stored, branches)
       const claude = claudeProvider(agents, claudeCli(agents), data, claudeTurnSettings(platform), promptText)
       const findBinary = programFile(locate, 'antigravity')
       const gemini = geminiProvider(platform, fileWatcher, {
         environment,
         promptText,
-        launch: createCliCalls,
+        launch: (cli) => createCliCalls(cli, undefined, branches),
         findBinary,
-        stored
+        stored,
+        branches
       })
       // Eigene MCP-Server nur aus Minimaps Einstellungen (ollama-integration/11, G12); sie enden mit der App.
       const foreign = foreignServers(mcpClientsOn(platform), settings ? ollamaMcpServers(settings) : () => [])
@@ -370,7 +374,13 @@ export function directTerminalOn(
   if (platform.id !== 'win32' || arch !== 'x64') return {}
   return {
     directTerminal: (settings, locate, stored) =>
-      codexTerminal(settings, terminalProgram(locate), () => platform.shellTerminal().env, stored)
+      codexTerminal(
+        settings,
+        terminalProgram(locate),
+        () => platform.shellTerminal().env,
+        stored,
+        (cwd) => readBranchAndBase(gitCliOn(platform), cwd)
+      )
   }
 }
 

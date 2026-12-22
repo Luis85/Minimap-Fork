@@ -8,8 +8,8 @@
  */
 import type { Refused } from '../file-problem'
 import { cliCallPath } from './catalog'
-import { composeCall } from './compose'
-import { filledOverrides } from './template'
+import { composeFilled } from './compose'
+import { fillExtras, type UnavailableExtras } from './template'
 import type {
   CallEntry,
   CallPath,
@@ -40,6 +40,11 @@ interface CallPreview {
   /** `<prompt>`, wenn die Eingabe auf stdin geht; sonst leer. */
   readonly stdin: string
   readonly rpc?: Readonly<Record<string, string>>
+  /**
+   * Zusätze mit einer Vorlagenvariable, die der Weg nicht kennt (Q26): Der Start lehnt mit `reason` ab; die Vorschau
+   * zeigt sie nicht gefüllt, sondern nennt sie hier (Zusatzargumente nach Stelle, Zusatzvariablen nach Namen).
+   */
+  readonly unavailable?: UnavailableExtras
 }
 
 /** Ein Platzhalter für den Wert je Aufruf mit dieser Kennung. */
@@ -80,14 +85,9 @@ function inherits(path: CallPath): CallPreview['inherits'] {
   return typeof inherit === 'object' ? [inherit.value].flat() : 'none'
 }
 
-function variables(
-  path: CallPath,
-  overrides: PathOverrides,
-  sample: PerCall['env'],
-  template: PerCall['template']
-): PreviewVariable[] {
+function variables(path: CallPath, filled: PathOverrides, sample: PerCall['env']): PreviewVariable[] {
   const own = path.entries.filter((entry) => entry.kind === 'env' && entry.name !== '*')
-  const extra = (filledOverrides(path, overrides, template).env ?? []).map(({ name, value, secret }) => ({
+  const extra = (filled.env ?? []).map(({ name, value, secret }) => ({
     name,
     value: secret ? shortSecret(value) : value,
     secret: !!secret,
@@ -104,7 +104,7 @@ function variables(
 /**
  * Die Vorschau eines Wegs mit den Abweichungen `overrides`; `sample`: ein Aufruf, dessen Werte als Platzhalter
  * erscheinen; `template`: der Kontext, mit dem Zusatzargumente und Zusatzvariablen ihre Vorlagenvariablen gefüllt
- * zeigen, wie der Start sie nimmt (cli-aufrufe/35). Ohne Hilfe der CLI: `flag-unknown` gibt es erst beim Start.
+ * zeigen, wie der Start sie nimmt (cli-aufrufe/35, Q26). Ohne Hilfe der CLI: `flag-unknown` gibt es erst beim Start.
  */
 export function previewCall(
   pathId: string,
@@ -126,14 +126,16 @@ export function previewCall(
     ...(chosen && { profile: chosen }),
     ...(template && { template })
   }
-  const plan = composeCall(pathId, overrides, perCall)
+  const filled = fillExtras(path, overrides, template, values)
+  const plan = composeFilled(pathId, filled.overrides, perCall)
   if ('reason' in plan) return plan
   return {
     path: pathId,
     args: [...plan.args],
-    env: variables(path, overrides, sample?.env, template),
+    env: variables(path, filled.overrides, sample?.env),
     inherits: inherits(path),
     stdin: plan.stdin,
-    ...(plan.rpc && { rpc: plan.rpc })
+    ...(plan.rpc && { rpc: plan.rpc }),
+    ...(filled.unavailable && { unavailable: filled.unavailable })
   }
 }

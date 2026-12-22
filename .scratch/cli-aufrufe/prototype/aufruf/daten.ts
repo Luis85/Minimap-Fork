@@ -10,7 +10,7 @@ import { entryProblem, extraProblems, variableProblem } from '@src/shared/cli-ca
 import { previewCall } from '@src/shared/cli-calls/preview'
 import { profileEntryProblem } from '@src/shared/cli-calls/profile-overrides'
 import { previewProfiles } from '@src/shared/cli-calls/profile-preview'
-import { previewTemplate, takesStartContext } from '@src/shared/cli-calls/template'
+import { previewTemplate } from '@src/shared/cli-calls/template'
 import { cliCallPath } from '@src/shared/cli-calls/catalog'
 import {
   pathsOf as providerPaths,
@@ -133,7 +133,8 @@ export function installCliCalls(sample: SampleTransport, options: { host: string
   sample.answer(contract.cliCalls.preview, ({ path, profile, shell }) => {
     const overrides = paths[path] ?? {}
     const app = { date: new Date().toISOString().slice(0, 10), language: 'de' as const }
-    const template = takesStartContext(path) ? previewTemplate(environmentContext(ENVIRONMENT), app) : undefined
+    // Wie die Route: auf jedem Weg (cli-aufrufe/35, Q26).
+    const template = previewTemplate(environmentContext(ENVIRONMENT), app)
     const preview = previewCall(path, overrides, undefined, profile && { id: profile, shell }, template)
     if ('reason' in preview) return preview
     // Einfache Daten wie `plain` und `plainProfiles` der Route im Hauptprozess.

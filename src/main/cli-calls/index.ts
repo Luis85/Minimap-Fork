@@ -9,6 +9,11 @@
  * Hat ein Weg von Claude Zusatzargumente, fragt der Dienst vor dem Start `claude --help` (Probe des Katalogs); ein
  * Flag, das die Hilfe nicht nennt, ist `flag-unknown`. Der Befehl für die PTY entsteht ohne Warten: Er nimmt die
  * Hilfe der letzten Probe, ohne eine gilt „nicht prüfbar“.
+ *
+ * Nennen die Zusätze eines Wegs Vorlagenvariablen (cli-aufrufe/35, Q26), gibt der Dienst jedem Aufruf ihren Kontext
+ * (`callTemplate`): Datum und Sprache, die Umgebung aus dem Startordner, darüber, was der Aufrufer weiß; Branch und
+ * Basis liest er über `branches` im Startordner, wenn die Zusätze sie nennen. Der Befehl für die PTY wartet nicht:
+ * Er nimmt Branch und Basis nur aus dem Kontext des Aufrufers (`fillStartInput`).
  */
 import { composeCall } from '../../shared/cli-calls/compose'
 import { inheritance } from '../../shared/cli-calls/environment'
@@ -22,6 +27,7 @@ import type {
   StoredOverrides
 } from '../../shared/cli-calls/types'
 import { cliCallPath } from '../../shared/cli-calls/catalog'
+import { withCallTemplate, withGitTemplate, type ReadBranches } from '../../shared/cli-calls/template'
 import type { AgentCli, CliCalls } from '../ports/agent-cli'
 
 type Launcher = 'spawn' | 'run' | 'terminal'
@@ -61,7 +67,7 @@ function merged(own: PathOverrides, given: PathOverrides | undefined): PathOverr
 
 const HELP_LIMIT = 131072
 
-export function createCliCalls(cli: AgentCli, stored: StoredOverrides = () => ({})): CliCalls {
+export function createCliCalls(cli: AgentCli, stored: StoredOverrides = () => ({}), branches?: ReadBranches): CliCalls {
   let lastHelp: string | undefined
 
   /**
@@ -69,7 +75,12 @@ export function createCliCalls(cli: AgentCli, stored: StoredOverrides = () => ({
    * sich nicht lesen lässt.
    */
   async function claudeHelp(): Promise<string | undefined> {
-    const probe = composeCall('claude.probe', stored('claude.probe'), { values: { help: 'present' } })
+    const overrides = stored('claude.probe')
+    const probe = composeCall(
+      'claude.probe',
+      overrides,
+      withCallTemplate({ values: { help: 'present' }, overrides }, undefined)
+    )
     if ('reason' in probe) return undefined
     let text = ''
     const options = { deadline: Date.now() + 10000, signal: AbortSignal.timeout(10000) }
@@ -88,8 +99,8 @@ export function createCliCalls(cli: AgentCli, stored: StoredOverrides = () => ({
   const needsHelp = (path: string, request: CallRequest) =>
     request.help === undefined && !!request.overrides?.extra?.length && cliCallPath(path)?.provider === 'claude'
 
-  async function prepared(path: string, given: CallRequest): Promise<CallRequest> {
-    const request = checked(path, given)
+  async function prepared(path: string, given: CallRequest, cwd: string | undefined): Promise<CallRequest> {
+    const request = await withGitTemplate(path, checked(path, given), cwd, branches)
     if (!needsHelp(path, request)) return request
     const help = await claudeHelp().catch(() => undefined)
     return help === undefined ? request : { ...request, help }
@@ -99,16 +110,16 @@ export function createCliCalls(cli: AgentCli, stored: StoredOverrides = () => ({
     pipes: cli.pipes ?? true,
     profile: (path, chosen) => effectiveProfile(path, chosen, stored(path)),
     async start(path, request, options, stdout) {
-      const plan = planned(path, await prepared(path, request), 'spawn')
+      const plan = planned(path, await prepared(path, request, options.cwd), 'spawn')
       return 'reason' in plan ? plan : cli.spawn(plan, options, stdout)
     },
     async run(path, request, options) {
-      const plan = planned(path, await prepared(path, request), 'run')
+      const plan = planned(path, await prepared(path, request, options?.cwd), 'run')
       if ('reason' in plan) return plan
       return cli.run ? cli.run(plan, options) : unsupported
     },
     terminal(path, given) {
-      const request = checked(path, given)
+      const request = withCallTemplate(checked(path, given), undefined)
       const help = needsHelp(path, request) ? lastHelp : undefined
       const plan = planned(path, help === undefined ? request : { ...request, help }, 'terminal')
       if ('reason' in plan) return plan
@@ -136,5 +147,6 @@ export function withStoredOverrides(calls: CliCalls, stored?: StoredOverrides): 
   }
 }
 
+export type { ReadBranches } from '../../shared/cli-calls/template'
 export { createProgramLookup, type ProgramLookup } from './programs'
 export { createCliCallOverrides, type CliCallOverrides } from './overrides'

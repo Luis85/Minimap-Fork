@@ -18,6 +18,7 @@ import { geminiTurns, type GeminiPrintRunner } from './turns'
 import type { PromptText } from '../../../shared/prompts/compose'
 import type { AgentCli, CliCalls } from '../../ports/agent-cli'
 import type { StoredOverrides } from '../../../shared/cli-calls/types'
+import type { ReadBranches } from '../../../shared/cli-calls/template'
 
 interface GeminiProviderDeps extends GeminiCliDeps {
   print?: GeminiPrintRunner | undefined
@@ -29,6 +30,8 @@ interface GeminiProviderDeps extends GeminiCliDeps {
   launch: (cli: AgentCli) => CliCalls
   /** Die gespeicherten Abweichungen je Weg (cli-aufrufe/08), für Turns und Terminal je Start gefragt. */
   stored?: StoredOverrides | undefined
+  /** Branch und Basis des Startordners für Vorlagenvariablen in den Zusätzen beim Fortsetzen (cli-aufrufe/35, Q26). */
+  branches?: ReadBranches | undefined
 }
 
 const EMPTY_DESKTOP_ARCHIVE: DesktopArchive = {
@@ -72,7 +75,8 @@ export function geminiProvider(platform: Pick<HostPlatform, 'id'>, watcher: File
 
   const sessions = createGeminiDirectTerminal(() => cli.resolveBinary(), resolveDataDir, platform.id, {
     overrides: () => deps.stored?.('antigravity.terminal') ?? {},
-    help: () => cli.help()
+    help: () => cli.help(),
+    ...(deps.branches && { branches: deps.branches })
   })
   return {
     instanceId: 'gemini',

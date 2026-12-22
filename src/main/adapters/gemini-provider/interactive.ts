@@ -9,6 +9,7 @@ import { join } from 'node:path'
 import type { SessionId } from '../../../shared/brands'
 import { antigravityTerminalInput, antigravityTerminalValues } from '../../../shared/cli-calls/antigravity'
 import { composeCall } from '../../../shared/cli-calls/compose'
+import { withGitTemplate, type ReadBranches } from '../../../shared/cli-calls/template'
 import type { CallPlan, CallValues, PathOverrides } from '../../../shared/cli-calls/types'
 import { cwdMatches, pathPlatformFor } from '../../../shared/path-containment'
 import type { ListedAgent, StartInput } from '../../../shared/sessions/provider-io'
@@ -135,19 +136,34 @@ export function createGeminiDirectTerminal(
   resolveDataDir: () => string,
   platformId: PlatformId,
   /** Die gespeicherten Abweichungen des Wegs (cli-aufrufe/08) und die Hilfe von `agy` für Zusatzargumente (Q9). */
-  stored: { overrides: () => PathOverrides; help?: () => Promise<string | undefined> } = { overrides: () => ({}) }
+  stored: {
+    overrides: () => PathOverrides
+    help?: () => Promise<string | undefined>
+    /** Branch und Basis des Startordners für Vorlagenvariablen in den Zusätzen (cli-aufrufe/35, Q26). */
+    branches?: ReadBranches
+  } = { overrides: () => ({}) }
 ): DirectTerminalSessions {
   const pathPlatform = pathPlatformFor(platformId)
 
-  /** `template`: der Kontext des Starts für Zusatzargumente und Zusatzvariablen (cli-aufrufe/35). */
+  /**
+   * `template`: der Kontext des Starts für Zusatzargumente und Zusatzvariablen (cli-aufrufe/35); Fortsetzen nimmt den
+   * Kontext aus dem Startordner, Branch und Basis über `branches` (Q26).
+   */
   async function planned(
     values: CallValues,
     input: TerminalInput,
+    cwd: string,
     template?: TemplateContext
   ): Promise<CallPlan | undefined> {
     const overrides = stored.overrides()
     const help = overrides.extra?.length ? await stored.help?.().catch(() => undefined) : undefined
-    return terminalPlan(values, input, overrides, help, template)
+    const request = await withGitTemplate(
+      'antigravity.terminal',
+      { values, overrides, ...(template && { template }) },
+      cwd,
+      stored.branches
+    )
+    return terminalPlan(values, input, overrides, help, request.template)
   }
 
   /** Ein Aufruf, der sich nicht zusammensetzen lässt, startet nicht; seine Zusatzvariablen kommen über die Session. */
@@ -167,13 +183,13 @@ export function createGeminiDirectTerminal(
   }
 
   return {
-    startCommand: (input, _cwd, env) =>
+    startCommand: (input, cwd, env) =>
       withBinary(
-        planned(antigravityTerminalValues(input), antigravityTerminalInput(input.prompt), input.template),
+        planned(antigravityTerminalValues(input), antigravityTerminalInput(input.prompt), cwd, input.template),
         env
       ),
-    resumeCommand: (sessionId, _cwd, env) =>
-      withBinary(planned({ resume: { value: sessionId } }, antigravityTerminalInput(undefined)), env),
+    resumeCommand: (sessionId, cwd, env) =>
+      withBinary(planned({ resume: { value: sessionId } }, antigravityTerminalInput(undefined), cwd), env),
     async snapshotKnownIds(cwd) {
       const history = await readGeminiHistory(resolveDataDir())
       const known = new Set<SessionId>()

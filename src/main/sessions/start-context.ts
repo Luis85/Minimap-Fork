@@ -13,7 +13,7 @@ import { isoDay } from '../../shared/template-variables/app'
 import { environmentContext } from '../../shared/template-variables/environment'
 import { fillStartPlaceholders, startNeedsGit } from '../../shared/template-variables/start'
 import type { TemplateContext } from '../../shared/template-variables/types'
-import { overridesNeedGit, START_CONTEXT_PATHS } from '../../shared/cli-calls/template'
+import { overridesNeedGit } from '../../shared/cli-calls/template'
 import type { PathOverrides } from '../../shared/cli-calls/types'
 import { readBranchAndBase, type BranchReads } from './branch-and-base'
 import type { StartInput } from '../ports/claude-cli'
@@ -31,13 +31,20 @@ interface StartDependencies {
   callOverrides?: { of(path: string): PathOverrides } | undefined
 }
 
+/**
+ * Die Wege, die ein Start einer Session je Anbieter nimmt und die ihren Kontext nur von hier bekommen: Der Befehl für
+ * die PTY wartet nicht auf Git (`claude.terminal`, `antigravity.terminal`); `claude --bg` liest es sonst der Startdienst.
+ */
+const START_PATHS: Readonly<Record<string, readonly string[]>> = {
+  claude: ['claude.background', 'claude.terminal'],
+  gemini: ['antigravity.terminal']
+}
+
 /** Braucht der Start Git: außerhalb eines Worktrees, wenn der Prompt oder die Zusatzargumente des Anbieters es nennen. */
 function needsGit(dependencies: StartDependencies, prompt: string | undefined, provider: string): boolean {
   const { callOverrides } = dependencies
   if (prompt !== undefined && startNeedsGit(prompt)) return true
-  return (
-    !!callOverrides && (START_CONTEXT_PATHS[provider] ?? []).some((path) => overridesNeedGit(callOverrides.of(path)))
-  )
+  return !!callOverrides && (START_PATHS[provider] ?? []).some((path) => overridesNeedGit(callOverrides.of(path)))
 }
 
 /**
