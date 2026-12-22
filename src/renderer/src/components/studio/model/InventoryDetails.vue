@@ -51,7 +51,7 @@ const watchFields = computed(() => {
       </template>
       <template v-if="registration">
         <dt>{{ t.condition }}</dt>
-        <dd>{{ t.filters[registration.source] }}</dd>
+        <dd>{{ item.condition }}</dd>
         <dt>{{ t.deliveries }}</dt>
         <dd>{{ registration.deliveries }}</dd>
         <dt>{{ t.event }}</dt>

@@ -211,13 +211,22 @@ function provideInbox(core: InboxCore, scope: PluginScope<typeof inboxWithContra
   const events = createInboxEvents(scope)
   function environmentOpened(root: AbsolutePath) {
     let active = true
-    const attention = watchInbox(root, (ids) => core.registry.showPluginAttention?.(root, ids), events.receive)
+    const activity = scope.observeActivity?.(root, { kind: 'observers', name: 'attention' })
+    const attention = watchInbox(
+      root,
+      (ids) => {
+        activity?.notify()
+        core.registry.showPluginAttention?.(root, ids)
+      },
+      events.receive
+    )
     // Ticketläufe der Umgebung, die auf eine benannte Entscheidung warten (agent-driven-interactions/22).
     const decisions = services.autopilotDecisions?.follow(root)
     if (inboxCoordinator) void inboxBackground.change(inboxCoordinator, root, () => active)
     return {
       dispose() {
         active = false
+        activity?.dispose()
         attention.dispose()
         decisions?.dispose()
       }

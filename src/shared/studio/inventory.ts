@@ -1,5 +1,5 @@
 import * as v from 'valibot'
-import { registrationSources, type RegistrationSource } from '../registration'
+import { pluginSourceSchema, registrationSources, type RegistrationSource } from '../registration'
 
 const number = v.pipe(v.number(), v.safeInteger(), v.minValue(0))
 const instant = v.pipe(number, v.maxValue(8640000000000000))
@@ -35,9 +35,12 @@ export const studioInventorySchema = v.object({
     v.array(
       v.object({
         id: number,
-        source: v.custom<RegistrationSource>(
-          (value) => typeof value === 'string' && Object.hasOwn(registrationSources, value)
-        ),
+        source: v.union([
+          pluginSourceSchema,
+          v.custom<RegistrationSource>(
+            (value) => typeof value === 'string' && Object.hasOwn(registrationSources, value)
+          )
+        ]),
         started: instant,
         ended: v.optional(instant),
         last: v.optional(instant),

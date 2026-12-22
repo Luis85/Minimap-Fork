@@ -42,6 +42,7 @@ import {
 } from './core-context'
 
 export type { PluginScope } from './core-context'
+import { scopedActivity } from './scoped-activity'
 import { publishPluginEvent } from './plugin-events'
 import { scopedEvents, type PluginEventFeed } from './plugin-scope-events'
 
@@ -166,6 +167,7 @@ type CapabilitySink = {
 }
 
 export interface StartOptions {
+  trackActivity?: import('../../../shared/registration').TrackActivity | undefined
   parent?: ParentScope | undefined
   contributions?: ContributionSink | undefined
   capabilities?: CapabilitySink | undefined
@@ -203,7 +205,17 @@ export function mainPluginStarter<L extends readonly AnyMainPlugin[]>(
   router: AppRouter,
   parts: PartsOf<L>,
   log: Pick<Logger, 'error'>,
-  { parent, contributions, capabilities, onFailed, coreApi, events, feed, interceptors }: StartOptions = {}
+  {
+    parent,
+    contributions,
+    capabilities,
+    onFailed,
+    coreApi,
+    events,
+    feed,
+    interceptors,
+    trackActivity
+  }: StartOptions = {}
 ) {
   // Je Teil mit seinen eigenen Typen; hier zählt nur, dass `parts` allen genügt (geprüft an der Signatur).
   type Runnable = MainPlugin<Plugin, PartsOf<L>, unknown, Readonly<Record<string, unknown>>>
@@ -239,6 +251,7 @@ export function mainPluginStarter<L extends readonly AnyMainPlugin[]>(
   function pluginScope(id: string, plugin: Plugin, scope: Scope): PluginScope {
     return {
       workflows: workflows(id, plugin, scope),
+      observeActivity: scopedActivity(id, scope, trackActivity),
       own: scope.own,
       // An die `id` gebunden: Sie meldet nur ihre eigenen, und nur, solange ihr Bereich lebt.
       publish: (name, payload) =>

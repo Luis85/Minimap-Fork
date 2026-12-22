@@ -34,3 +34,22 @@ it('trennt nicht verfügbare Anbieter, laufende Instanzen und geschlossene Abos 
   expect(otherConsumers(watchers, watchers[1]!, labels)).toEqual([])
   expect(otherConsumers(watchers, watchers[2]!, labels)).toEqual(['explorer · 4'])
 })
+
+it('zeigt weitere Erweiterungen ohne neue Zuordnung in der Oberfläche und verwirft freie Pfade', () => {
+  const base = { providers: [], instances: [], watchers: [], host: true }
+  const source = { owner: 'canvas', name: 'document', kind: 'polling', interval: 500 }
+  const input = (name: string) => ({
+    ...base,
+    registrations: [{ id: 1, started: 0, deliveries: 1, source: { ...source, name } }]
+  })
+  const data = v.parse(studioInventorySchema, input('document'))
+  const entries = inventoryEntries(data, productModel.activity)
+  expect(entries.at(-1)).toMatchObject({
+    name: 'canvas.document',
+    kind: 'canvas',
+    activeCount: 1,
+    group: 'polling',
+    condition: productModel.activity.interval(500)
+  })
+  expect(v.safeParse(studioInventorySchema, input('/privat')).success).toBe(false)
+})

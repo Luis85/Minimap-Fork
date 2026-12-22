@@ -20,6 +20,8 @@ export const productModel: typeof de = {
     reactive: 'Reactive subscriptions',
     unassigned: 'Unassigned',
     owner: 'Owner',
+    environment: 'This environment',
+    interval: (ms) => `This environment · base interval ${ms} ms`,
     condition: 'Filter',
     deliveries: 'Notifications',
     activeOnly: 'Active registrations only',

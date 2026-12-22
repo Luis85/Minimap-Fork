@@ -1,3 +1,20 @@
+import type { AbsolutePath } from './brands'
+import * as v from 'valibot'
+
+// Die Erweiterung liefert nur technische Kennungen. Die Identität ergänzt der Host.
+const identifier = v.pipe(v.string(), v.maxLength(64), v.regex(/^[a-z][a-z0-9-]*$/))
+export const pluginSourceSchema = v.strictObject({
+  owner: identifier,
+  name: identifier,
+  kind: v.picklist(['observers', 'polling', 'timers', 'subscriptions']),
+  interval: v.optional(v.pipe(v.number(), v.safeInteger(), v.minValue(1)))
+})
+type PluginSource = v.InferOutput<typeof pluginSourceSchema>
+export type ObserveActivity = (
+  environment: AbsolutePath,
+  source: Omit<PluginSource, 'owner'>
+) => ReturnType<TrackActivity> | undefined
+
 // Nur feste Quellenbezeichner verlassen das Inventar. Keine Pfade, Nutzlasten oder Rückrufe.
 export const registrationSources = {
   boardSnapshot: { kind: 'observers', owner: 'projectMap' },
@@ -15,7 +32,7 @@ export const registrationSources = {
 export type RegistrationSource = keyof typeof registrationSources
 interface Registration {
   id: number
-  source: RegistrationSource
+  source: RegistrationSource | PluginSource
   started: number
   last?: number
   ended?: number
@@ -30,7 +47,7 @@ export function createActivityLedger() {
   const rows = new Map<Registration, string>()
   const recent: Registration[] = []
   return {
-    start(environment: string, source: RegistrationSource) {
+    start(environment: string, source: RegistrationSource | PluginSource) {
       const row: Registration = { id: ++next, source, started: Date.now(), deliveries: 0 }
       rows.set(row, environment)
       return {
@@ -49,7 +66,7 @@ export function createActivityLedger() {
     },
     read(environment: string) {
       const selected: Registration[] = []
-      for (const [row, root] of rows) if (root === environment) selected.push({ ...row })
+      for (const [row, root] of rows) if (root === environment) selected.push(structuredClone(row))
       return selected
     },
     clear() {

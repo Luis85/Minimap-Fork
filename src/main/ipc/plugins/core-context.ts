@@ -57,6 +57,8 @@ export interface PluginWorkflows<P extends Plugin = Plugin> {
  * mit ihr; eingeschaltet startet sie erst wieder, wenn das fertig ist, sonst öffnete sie es zweimal (erweiterungen/08).
  */
 export interface PluginScope<P extends Plugin = Plugin> extends Pick<Scope, 'own'> {
+  /** Die Bilanz endet spätestens bei der Abmeldung dieser Instanz. */
+  observeActivity?: import('../../../shared/registration').ObserveActivity | undefined
   closes<T extends Closable>(resource: T): T
   /**
    * Meldet ein Ereignis aus `events` der Daten (architecture/123, `./plugin-events.ts`): Zurück kommt seine `id`,
@@ -150,6 +152,7 @@ export function coreContext<Core, Used>(options: ContextOptions<Core, Used>): Co
       return built.api
     },
     own: scope.own,
+    observeActivity: scope.observeActivity,
     closes: (resource) => scope.closes(resource),
     publish: scope.publish,
     events: scope.events,

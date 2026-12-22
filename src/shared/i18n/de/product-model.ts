@@ -18,6 +18,8 @@ export const productModel = {
     reactive: 'Reaktive Abos',
     unassigned: 'Offene Zuordnung',
     owner: 'Zuständig',
+    environment: 'Diese Umgebung',
+    interval: (ms: number) => `Diese Umgebung · Grundintervall ${ms} ms`,
     condition: 'Filter',
     deliveries: 'Meldungen',
     activeOnly: 'Nur aktive Registrierungen',
