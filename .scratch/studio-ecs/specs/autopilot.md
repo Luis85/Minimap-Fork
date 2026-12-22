@@ -4,6 +4,8 @@ Stand 22.12.2026 · [Bereich](../spec.md) · [Prüfwege im Clickdummy](../../pro
 
 ## Grundlage
 
+**Erweiterung am 22.12.2026.** Zu den ursprünglichen 48 Tickets kommen [17 Aufträge für deklarative Systeme](#deklarative-systeme). Die ursprünglichen Nummern und die früheren Abholproben bleiben erhalten. Die Markierungsregel ist der erste Fachfall. Die neue Serie verwendet die Fähigkeiten aus 02, 04, 10–12 und 14. Bereits bestehende Freigaben gelten weiter.
+
 **Umsetzung in #292 ab 21.12.2026.** Die Arbeitskopie enthält die zwölf weiteren Studio-Aufträge 08–13, 16, 17, 24, 36, 37 und 39. In der App unter Studio → Produktmodell öffnen. Die Bibliothek führt zu Regeln, Projektobjekten und dem eingebetteten Workflow-Editor. Für Ideen stehen zwei lokale Vorlagen und optional eine isolierte Claude-Anfrage zur Verfügung. Diese zeigt den zu sendenden Inhalt und verlangt eine einmalige Freigabe. Die Tests verwenden einen Testanbieter. Kein echter Dienst wurde aufgerufen.
 
 Die allgemeine Freigabe fremder Pakete bleibt von der [gefilterten Lesesicht](../../../docs/adr/0040-gefilterte-ereignissicht.md) und dem gemeinsamen Host abhängig. Laufidentität und Umgebungstrennung aus #301 und #302 wurden gemeinsam geprüft. Bei Erweiterungsereignissen stammt die Umgebung aus der geprüften Herkunft, bei Kernereignissen aus dem jeweils festgelegten Vertrag.
@@ -114,6 +116,44 @@ Die bestehenden Workflow-Module und `verified-delivery` liefern bereits Code. Ei
 | [46 · Marktplatz für deklarative Pakete](../issues/46-marktplatz.md) | task | 44, 45 | Klärung | Betrieb und Transport hängen vom Ergebnis 45 ab. Vor Implementierung Dienst, Endpunkte und autorisierte Testumgebung festlegen. |
 | [47 · Umstellung eingebauter Funktionen planen und prüfen](../issues/47-migration.md) | task | 12, 15, 16, 42 | Autopilot | Inventar und verlinkte Lücken kontrollierbar. |
 | [48 · Gesamtabnahme von der Idee zum Nachweis](../issues/48-gesamtabnahme.md) | review | 26, 32, 41, 42, 44, 47 | Person | Abnahme und Beurteilung durch Beteiligte erforderlich. |
+
+## Deklarative Systeme
+
+[ADR 0041](../../../docs/adr/0041-deklarative-entscheidungen.md) · [Untersuchung und Vergleichsversuch](../research/deklarative-systeme.md)
+
+Die Tabelle nennt direkte Voraussetzungen. Ein Pfeil in der folgenden Übersicht bedeutet „vorher umsetzen und prüfen“. Für den Autopiloten zählt weiterhin die Abnahme jedes Vorgängers. Der vom Nutzer beauftragte erste Durchstich wurde in #292 auf dem bereits integrierten Code begonnen. Er schließt keinen Prüfauftrag automatisch.
+
+| Auftrag | Direkte Vorgänger | Übergabe |
+| --- | --- | --- |
+| [49 · Geordnete Entscheidungstabellen prüfen und ausführen](../issues/49-entscheidungstabelle.md) | 02 | Umsetzung |
+| [50 · Zielzuordnung aus einer einzigen Definition ausführen](../issues/50-markierungsdefinition.md) | 11, 49 | Umsetzung |
+| [51 · Die entscheidende Zeile im Studio zeigen](../issues/51-entscheidung-erklaeren.md) | 10, 50 | Umsetzung |
+| [52 · Lokale Aktivierung an die geprüfte Fassung binden](../issues/52-regelbindung.md) | 12, 50 | Umsetzung |
+| [53 · Quellen und Entscheidungswege gemeinsam prüfen](../issues/53-regel-nachweise.md) | 14, 50 | Umsetzung |
+| [54 · Produktdefinitionen als typisierte Revisionen lesen](../issues/54-typisierte-definitionen.md) | 04, 52 | Nach Vorgängern |
+| [55 · Eingaben und Operatoren aus dem Vertrag ableiten](../issues/55-operatoren.md) | 49, 51 | Nach Vorgängern |
+| [56 · Tabellenkopien als bearbeitbaren Graphen speichern](../issues/56-regelentwurf.md) | 54, 55 | Nach Vorgängern |
+| [57 · Ausführbare Pläne und erlaubte Wirkungen trennen](../issues/57-freigabeplan.md) | 05, 52, 56, erweiterungen/51 | Nach Vorgängern |
+| [58 · Betroffene Regeln und Nachweise bestimmen](../issues/58-wirkungsgraph.md) | 03, 53, 54 | Nach Vorgängern |
+| [59 · Nachweise bei fachlichen Änderungen gezielt entwerten](../issues/59-beleg-gueltigkeit.md) | 28, 58 | Nach Vorgängern |
+| [60 · Entscheidungen mit aufgezeichneten Eingaben wiederholen](../issues/60-deterministische-wiedergabe.md) | 08, 16, 53 | Nach Vorgängern |
+| [61 · Orchestrator-Aufträge aus verifizierten Beispielen erzeugen](../issues/61-pruefauftrag.md) | 41, 58, 60 | Nach Vorgängern |
+| [62 · Entscheidungen über denselben Katalog erklären](../issues/62-entscheidungszugang.md) | 33, 34, 35, 51, 60 | Nach Vorgängern |
+| [63 · Deklarative Systeme samt Prüfbeispielen transportieren](../issues/63-paketvertrag.md) | 43, 54, 60 | Nach Vorgängern |
+| [64 · Änderungskosten mit einer zweiten Entscheidung prüfen](../issues/64-aenderungskosten.md) | 51, 53, 55 | Nach Vorgängern |
+| [65 · Abnahme des deklarativen Produktwegs](../issues/65-deklarative-abnahme.md) | 57, 59, 61, 62, 63, 64 | Persönliche Prüfung |
+
+### Ausführungsfolge
+
+Von 49–65 aus wurden auch die Vorgänger anderer Bereiche rekursiv verfolgt. Die 156 erreichbaren vorhandenen Karten sind kreisfrei. Nicht vorliegende Vorgänger sind whiteboard-canvas/27 und /28 sowie agenten-zugriff/07 und /14–16. Für diese Kanten ist der Stand des jeweiligen Quellzweigs beim späteren Zusammenführen fachlich zu bestätigen.
+
+Der Abgleich mit `readTicket` am 22.12.2026 findet 65 eindeutige Studio-Tickets, 51 Prüfpläne in den 17 neuen Aufträgen und keinen Kreis innerhalb des Bereichs. Alle neuen direkten Kanten sind im Zweig vorhanden. Die sechs externen Lücken der ursprünglichen Serie bleiben für die nachgelagerten Schritte wirksam. Die Nummern mit einem Bereich davor, etwa erweiterungen/51, bezeichnen andere Aufträge als die gleich nummerierten Studio-Tickets.
+
+1. **49 → 50 → 51, 52 und 53.** Die drei letzten Aufträge sind nach dem gemeinsamen Auswerter parallel prüfbar. Weder der Agentenkatalog noch ein Teamdienst ist für den ersten Fall nötig. Der manuelle Prüfweg führt über Studio → Produktmodell → Regeln → Kopie anlegen → Mindestabstand 32 → Wie kommt die Entscheidung zustande? Bei 95 und 64 mit Schlüssel die erste passende Zeile mit der aktiven Vorgabe vergleichen, speichern, ausdrücklich aktivieren und zurücksetzen.
+2. **54 und 55 parallel.** Die typisierten Revisionen hängen von der lokalen Bindung ab. Der Operatorenkatalog benötigt die Anzeige. Nach beiden folgt 56. Mit 55 und 53 kann 64 die Kosten einer zweiten Entscheidung prüfen, auch wenn produktive Rechte noch fehlen.
+3. **58 und 60 unabhängig von 56.** Der Wirkungsindex braucht typisierte Revisionen und Quellen. Die Wiedergabe braucht die bestehende Simulation und Ablaufspur. Die dauerhafte Gültigkeitsanzeige 59 wartet zusätzlich auf den Bestandsabgleich 28.
+4. **57, 61, 62 und 63 getrennt freigeben.** Für produktive Wirkungen gelten 05 und erweiterungen/51. Der Orchestrator-Auftrag baut auf 41 auf. Die lesende Operation für alle Zugänge setzt den gemeinsamen Katalog 33 und dessen Adapter 34–35 aus dem Umfeld von #280 voraus. Pakettransport wartet auf 43. Keiner dieser Schritte umgeht Widerruf, Eigentümer oder Abnahme.
+5. **65 ist eine persönliche Abnahme.** 48 bleibt die bisherige Gesamtabnahme. 65 bewertet zusätzlich die Wiederverwendung des deklarativen Ansatzes, bevor weitere Systeme migriert werden. Die vorhandenen Karten 18–23 bleiben Eigentümer der Workflow-Semantik.
 
 ## Abholreihenfolge
 

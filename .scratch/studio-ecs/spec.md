@@ -6,6 +6,8 @@ epic: "software-design"
 
 # Studio für interaktive Produktmodelle
 
+**Deklarative Systeme ab 22.12.2026.** Die Zielzuordnung ist die erste integrierte Entscheidung mit einer gemeinsamen Datendefinition für Produkt, Erklärung und Simulation. [Zielarchitektur](../../docs/adr/0041-deklarative-entscheidungen.md) · [Untersuchung](research/deklarative-systeme.md) · [Arbeitsfolge 49–65](specs/autopilot.md#deklarative-systeme)
+
 [Clickdummy und Prüfwege](../projektkarte/prototype/projektkarte/README.md) · [Review und Feinschliff](research/review.md) · [Architektur](../architecture/research/ecs.md) · [Produktmodell](../architecture/research/ecs-studio.md)
 
 **Stand 03 und 04.** [Lesesicht und Varianten](../../docs/howto/architektur-einstieg.md#vom-fachobjekt-zur-variante) sind getrennte Dienste im Hauptprozess. Die Tests verwenden Fachadapter und temporäre Projektordner. Die produktive Verkabelung mit Fachquellen und Editor folgt separat.

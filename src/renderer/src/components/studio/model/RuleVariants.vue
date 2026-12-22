@@ -32,6 +32,11 @@ const disabled = computed(() => props.dirty || !standard.value)
 const minimum = computed(() => copy.value?.gap ?? THRESHOLDS.gap)
 const incompatible = computed(() => !!copy.value && copy.value.major !== markingTable.version.major)
 const showMarking = computed(() => standard.value || incompatible.value)
+const preview = computed(() => ({
+  gap: minimum.value,
+  variant: copy.value ? t.value.copy : t.value.original,
+  activeGap: props.environment ? (props.active?.gap ?? THRESHOLDS.gap) : undefined
+}))
 const rows = computed(() => {
   const base: { label: string; gap: number }[] = [{ label: t.value.original, gap: THRESHOLDS.gap }]
   if (copy.value) {
@@ -71,13 +76,7 @@ function change(gap: number) {
       </header>
       <p v-if="incompatible" role="alert">{{ t.incompatible }}</p>
       <RuleComparison :rows="rows" />
-      <MarkingExplanation
-        v-if="!incompatible"
-        :key="environment ?? ''"
-        :gap="minimum"
-        :variant="copy ? t.copy : t.original"
-        :active-gap="environment ? (active?.gap ?? THRESHOLDS.gap) : undefined"
-      />
+      <MarkingExplanation v-if="!incompatible" :key="environment ?? ''" v-bind="preview" />
       <RuleActivation
         v-if="environment"
         :copy="copy"

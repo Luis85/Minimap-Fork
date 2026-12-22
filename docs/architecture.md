@@ -8,6 +8,8 @@ Die App verbindet die Adapter. Jeder Haupt-Teil benennt in `fields` seine Dienst
 
 ## Einstieg über eine Änderung
 
+Für eine Änderung an der Entscheidung „Ziel zuordnen“ zuerst die [versionierte Tabelle](../src/shared/studio/marking-definition.ts) und [ADR 0041](adr/0041-deklarative-entscheidungen.md) lesen. Das Fachmodul bewertet Kandidaten, der reine Auswerter entscheidet und das Studio zeigt die tatsächlich geprüften Zeilen. [Aufträge 49–65](../.scratch/studio-ecs/specs/autopilot.md#deklarative-systeme) trennen den heutigen Weg von der geplanten freien Bearbeitung.
+
 Die [Schichten und ihre Zuständigkeiten](howto/architektur-einstieg.md) zeigen am Systemmonitor den Weg vom Fenster über den Vertrag zum fachlichen Eigentümer und zurück. Für neue Funktionen gilt die kürzeste Regel zuerst. Eine fachliche Entscheidung hat genau einen Eigentümer. Die App verbindet ihn mit den nötigen Adaptern. Die Oberfläche zeigt das Ergebnis.
 
 | Ich möchte … | Erster Einstieg |
