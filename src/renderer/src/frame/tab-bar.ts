@@ -70,6 +70,7 @@ const PAGE_TITLES: Partial<Record<Page['kind'], (view: Page, m: Messages) => str
   ended: (_view, m) => m.sessionDialogs.lists.ended,
   settings: (_view, m) => m.sidebar.ribbon.settings,
   imports: (_view, m) => m.sidebar.ribbon.imports,
+  projectMap: (_view, m) => m.sidebar.ribbon.areas.projectMap,
   features: (_view, m) => m.sidebar.ribbon.areas.features,
   board: (view) => (view.kind === 'board' ? fileName(view.feature) : ''),
   review: (_view, m) => m.sidebar.pageContext.pages.review,
@@ -81,7 +82,7 @@ const PAGE_TITLES: Partial<Record<Page['kind'], (view: Page, m: Messages) => str
   starting: (_view, m) => m.sidebar.newSession
 }
 
-/** Der Name einer Seite; die Seiten der Erweiterungen nennt `names.page`. */
+/** Der Name einer Seite; die Seiten der Erweiterungen nennt `names.page` (ihr `title`, ihr Ribbon-Bereich). */
 function pageTitle(view: Page, m: Messages, names: TabNames): string {
   return PAGE_TITLES[view.kind]?.(view, m) ?? names.page(view.kind) ?? m.tabs.page
 }
