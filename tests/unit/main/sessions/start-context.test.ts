@@ -71,9 +71,35 @@ describe('fillStartInput (cli-aufrufe/36)', () => {
   it('lässt einen wörtlichen Prompt und einen Start ohne Prompt unverändert', async () => {
     const gitCli = repo()
     const literal = input({ prompt: '{{branch}} {{datum}}' })
-    expect(await fillStartInput({ gitCli, literalPrompt: true }, literal, place, today)).toBe(literal)
+    expect((await fillStartInput({ gitCli, literalPrompt: true }, literal, place, today)).prompt).toBe(literal.prompt)
     const none = input({ name: 'x' })
-    expect(await fillStartInput({ gitCli }, none, place, today)).toBe(none)
+    const filled = await fillStartInput({ gitCli }, none, place, today)
+    expect(filled).toMatchObject({ name: 'x' })
+    expect(filled.prompt).toBeUndefined()
     expect(gitCli.calls).toEqual([])
+  })
+})
+
+describe('Kontext des Starts für Zusatzargumente und Zusatzvariablen (cli-aufrufe/35)', () => {
+  it('gibt den Kontext jedem Start mit, auch einem wörtlichen und einem ohne Prompt', async () => {
+    const started = input({ providerId: 'gemini', model: 'pro' })
+    const filled = await fillStartInput({ literalPrompt: true }, started, place, today)
+    expect(filled.template).toMatchObject({
+      environment: { name: 'minimap', path: '/projekte/minimap' },
+      date: '2026-12-21',
+      language: 'de',
+      provider: 'gemini',
+      model: 'pro'
+    })
+  })
+
+  it('liest Git für Branch oder Basis in gespeicherten Zusatzargumenten des Anbieters, sonst nicht', async () => {
+    const gitCli = repo()
+    const callOverrides = { of: (path: string) => (path === 'claude.background' ? { extra: ['--x={{branch}}'] } : {}) }
+    const filled = await fillStartInput({ gitCli, callOverrides }, input({ prompt: 'ohne' }), place, today)
+    expect(filled.template?.git).toEqual({ branch: 'feature/x', base: 'main' })
+    const gemini = repo()
+    await fillStartInput({ gitCli: gemini, callOverrides }, input({ providerId: 'gemini' }), place, today)
+    expect(gemini.calls).toEqual([])
   })
 })

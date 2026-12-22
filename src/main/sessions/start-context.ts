@@ -1,8 +1,10 @@
 /**
  * Der Schritt jedes Starts, bevor der Prompt an die CLI geht (cli-aufrufe/36):
  * setzt Worktree, Branch, Basis, Projekt, Umgebung, Datum, Sprache, Anbieter
- * und Modell ein (`fillStartPlaceholders`). Außerhalb eines Worktrees liest er
- * Branch und Basis über den Git-Port im Startordner, nur wenn der Text sie nennt.
+ * und Modell ein (`fillStartPlaceholders`) und gibt denselben Kontext dem Aufruf
+ * für Zusatzargumente und Zusatzvariablen mit (cli-aufrufe/35). Außerhalb eines
+ * Worktrees liest er Branch und Basis über den Git-Port im Startordner, nur wenn
+ * der Prompt oder die gespeicherten Zusatzargumente des Anbieters sie nennen.
  */
 import { DEFAULT_PROVIDER_ID } from '../../shared/agent-provider'
 import type { AgentWorktree } from '../../shared/git/worktree-agent'
@@ -11,6 +13,8 @@ import { isoDay } from '../../shared/template-variables/app'
 import { environmentContext } from '../../shared/template-variables/environment'
 import { fillStartPlaceholders, startNeedsGit } from '../../shared/template-variables/start'
 import type { TemplateContext } from '../../shared/template-variables/types'
+import { overridesNeedGit } from '../../shared/cli-calls/template'
+import type { PathOverrides } from '../../shared/cli-calls/types'
 import { readBranchAndBase, type BranchReads } from './branch-and-base'
 import type { StartInput } from '../ports/claude-cli'
 
@@ -20,17 +24,41 @@ interface StartPlace {
   worktree: AgentWorktree | undefined
 }
 
-/** Ein wörtlicher Prompt (Übergabe an ein Terminal) und ein Start ohne Prompt bleiben, wie sie sind. */
+/** Die Wege, über die ein Start eines Anbieters seine CLI ruft; ihre Zusatzargumente nehmen den Kontext des Starts. */
+const START_PATHS: Record<string, readonly string[]> = {
+  claude: ['claude.background', 'claude.terminal'],
+  gemini: ['antigravity.terminal']
+}
+
+interface StartDependencies {
+  gitCli?: BranchReads | undefined
+  literalPrompt?: boolean | undefined
+  /** Die gespeicherten Abweichungen je Weg (cli-aufrufe/08): Nennen sie Branch oder Basis, liest der Start Git. */
+  callOverrides?: { of(path: string): PathOverrides } | undefined
+}
+
+/** Braucht der Start Git: außerhalb eines Worktrees, wenn der Prompt oder die Zusatzargumente des Anbieters es nennen. */
+function needsGit(dependencies: StartDependencies, prompt: string | undefined, provider: string): boolean {
+  const { callOverrides } = dependencies
+  if (prompt !== undefined && startNeedsGit(prompt)) return true
+  return !!callOverrides && (START_PATHS[provider] ?? []).some((path) => overridesNeedGit(callOverrides.of(path)))
+}
+
+/**
+ * Setzt die Variablen des Starts in den Prompt und gibt ihren Kontext dem Aufruf mit (`template`, cli-aufrufe/35).
+ * Ein wörtlicher Prompt (Übergabe an ein Terminal) und ein Start ohne Prompt behalten ihren Text.
+ */
 export async function fillStartInput(
-  dependencies: { gitCli?: BranchReads | undefined; literalPrompt?: boolean | undefined },
+  dependencies: StartDependencies,
   input: StartInput,
   place: StartPlace,
   now = new Date()
 ): Promise<StartInput> {
-  if (input.prompt === undefined || dependencies.literalPrompt) return input
+  const prompt = dependencies.literalPrompt ? undefined : input.prompt
   const { environmentPath, cwd, worktree } = place
+  const provider = input.providerId ?? DEFAULT_PROVIDER_ID
   const git =
-    !worktree && dependencies.gitCli && startNeedsGit(input.prompt)
+    !worktree && dependencies.gitCli && needsGit(dependencies, prompt, provider)
       ? await readBranchAndBase(dependencies.gitCli, cwd).catch(() => undefined)
       : undefined
   const context: TemplateContext = {
@@ -39,8 +67,12 @@ export async function fillStartInput(
     environment: environmentContext(environmentPath),
     date: isoDay(now),
     language: processLanguage(),
-    provider: input.providerId ?? DEFAULT_PROVIDER_ID,
+    provider,
     model: input.model
   }
-  return { ...input, prompt: fillStartPlaceholders(input.prompt, context) }
+  return {
+    ...input,
+    ...(prompt !== undefined && { prompt: fillStartPlaceholders(prompt, context) }),
+    template: context
+  }
 }

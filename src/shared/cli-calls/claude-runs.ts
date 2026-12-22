@@ -14,7 +14,7 @@ import type { StartInput } from '../sessions/provider-io'
 import { REPORT_RESULT_TOOL, STUDIO_TOOLS } from '../studio/studio-tool'
 import { call, CLAUDE_PRINT_ENVIRONMENT, flag, policy, protocol, setting, variable } from './claude'
 import { CLAUDE_BACKGROUND_PROFILES, CLAUDE_TURN_PROFILES } from './profiles'
-import type { CallEntry, CallPath, CallValues, ChosenProfile } from './types'
+import type { CallEntry, CallPath, CallValues, ChosenProfile, PerCall } from './types'
 
 type Label = CallEntry['label']
 const joined = (id: Label) => ({ ...call(id), joined: true }) as const
@@ -261,7 +261,7 @@ const clean = (value = ''): string => value.replaceAll('\0', '')
  */
 export function backgroundStartCall(
   start: StartInput
-): { values: CallValues; input: { kind: 'argument'; value: string } } | Refused<PromptReason> {
+): (Pick<PerCall, 'values' | 'template'> & { input: { kind: 'argument'; value: string } }) | Refused<PromptReason> {
   const option = (id: string, value: string | undefined): CallValues => (value ? { [id]: text(value) } : {})
   const mcp = start.mcpConfig ? STUDIO_TOOLS : start.extensionToolsConfig ? EXTENSION_ALLOWED_TOOLS : undefined
   const prompt = terminalArgument(start.prompt ?? '')
@@ -278,7 +278,12 @@ export function backgroundStartCall(
     }),
     ...option('work-context-config', start.workContextConfig)
   }
-  return { values, input: { kind: 'argument', value: prompt.value } }
+  // Der Kontext des Starts füllt Zusatzargumente und Zusatzvariablen (cli-aufrufe/35).
+  return {
+    values,
+    input: { kind: 'argument', value: prompt.value },
+    ...(start.template && { template: start.template })
+  }
 }
 
 /**

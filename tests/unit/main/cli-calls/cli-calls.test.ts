@@ -82,3 +82,29 @@ it('startet je Art über den passenden Weg des Ports: Pipes, einmal ausgeführt 
   expect(runClaude).toHaveBeenCalledTimes(2)
   expect(claudeTerminal).toHaveBeenCalledTimes(1)
 })
+
+it('füllt gespeicherte Zusatzargumente und Zusatzvariablen mit dem Kontext des Starts, für Start, Lauf und PTY (cli-aufrufe/35)', async () => {
+  const runClaude = vi.fn<ClaudeProcess['runClaude']>(async () => ({ stdout: '', stderr: '', exitCode: 0 }))
+  const claudeTerminal = vi.fn<ClaudeProcess['claudeTerminal']>((args) => ({
+    file: 'claude',
+    args: [...args],
+    env: {},
+    startMarker: null
+  }))
+  const stored = {
+    extra: ['--add-dir', '{{umgebung}}/docs'],
+    env: [{ name: 'ORT', value: '{{projekt}} {{ticket-titel}}' }]
+  }
+  const calls = cliCallsOn({ runClaude, claudeTerminal }, () => stored)
+  const template = {
+    environment: { name: 'minimap', path: '/projekte/minimap' },
+    date: '2026-12-22',
+    language: 'de' as const
+  }
+  const started = { values: {}, input: { kind: 'argument', value: '' }, template, help: '--add-dir' } as const
+  await calls.run('claude.background', started, { cwd: '/w' })
+  expect(runClaude.mock.calls[0]![0]).toEqual(expect.arrayContaining(['--add-dir', '/projekte/minimap/docs']))
+  expect(runClaude.mock.calls[0]![1]).toMatchObject({ env: { ORT: 'minimap {{ticket-titel}}' } })
+  const command = calls.terminal('claude.terminal', started)
+  expect('args' in command && command.args).toEqual(expect.arrayContaining(['--add-dir', '/projekte/minimap/docs']))
+})

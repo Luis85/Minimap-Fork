@@ -11,6 +11,7 @@ import { MAX_PROMPT } from '@src/shared/contract/values'
 import { backgroundStartCall as startCall, claudeTurnCall, CLAUDE_RUN_PATHS } from '@src/shared/cli-calls/claude-runs'
 import { CLI_CALL_PATHS, cliCallPath } from '@src/shared/cli-calls/catalog'
 import { composeCall } from '@src/shared/cli-calls/compose'
+import { terminalCall } from '@src/shared/claude/claude-cli'
 import type { CallPlan } from '@src/shared/cli-calls/types'
 import { sid } from '@tests/fakes/session-id'
 
@@ -144,4 +145,12 @@ it('weist Variablen ab, die der Weg nicht nennt, und ein Nullzeichen im Argument
   expect(composeCall('claude.sessions', {}, { values: {}, input: { kind: 'argument', value: '' } })).toEqual({
     reason: 'value-invalid'
   })
+})
+
+it('gibt den Kontext des Starts an den Aufruf von --bg und der PTY weiter (cli-aufrufe/35)', () => {
+  const template = { environment: { name: 'minimap', path: '/projekte/minimap' } }
+  const call = startCall({ folder: '', prompt: 'los', template })
+  expect('reason' in call ? call : call.template).toBe(template)
+  const terminal = terminalCall({ folder: '', template })
+  expect('reason' in terminal ? terminal : terminal.template).toBe(template)
 })

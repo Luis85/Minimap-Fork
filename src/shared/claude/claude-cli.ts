@@ -36,8 +36,8 @@ export function newSessionArguments(input: StartInput): string[] {
   return 'reason' in plan ? [] : [...plan.args]
 }
 
-/** Ein Aufruf des Wegs `claude.terminal`: Werte und Eingabe, die der Startdienst zusammensetzt. */
-export type TerminalCall = Pick<PerCall, 'values' | 'input'>
+/** Ein Aufruf des Wegs `claude.terminal`: Werte, Eingabe und Kontext des Starts, die der Startdienst zusammensetzt. */
+export type TerminalCall = Pick<PerCall, 'values' | 'input' | 'template'>
 
 /**
  * Ein Start in der PTY (`claude.terminal`): `claude --bg` mit den Werten des Dialogs, oder `bypass-disclaimer`:
@@ -51,7 +51,7 @@ export function terminalCall(start: StartInput | 'bypass-disclaimer'): TerminalC
     return { values: { 'dangerously-skip-permissions': 'present' }, input: { kind: 'argument', value: '' } }
   const call = backgroundStartCall(start)
   if ('reason' in call) return call
-  return { values: { background: 'present', ...call.values }, input: call.input }
+  return { ...call, values: { background: 'present', ...call.values } }
 }
 
 /**

@@ -1,5 +1,6 @@
 import type { SessionId } from '../brands'
 import type { NewSessionChoices, NewSessionRequest } from '../new-session'
+import type { TemplateContext } from '../template-variables/types'
 
 /** Die geprüfte ID für Übernehmen, Stoppen und Entfernen einer laufenden Session. */
 export type AttachId = string & { readonly __brand: 'AttachId' }
@@ -34,10 +35,13 @@ export interface ListedAgent {
  * Datei des Studio-Werkzeugs für diesen ersten Start, sobald es sie gibt; `workContextConfig`: die
  * Datei des Arbeitsstand-Zugangs (Ticket 69), nur bei diesem ersten Start. `extension`: Die Session baut eine
  * Erweiterung (erweiterungen/17); `extensionToolsConfig`: die Datei des Werkzeugsatzes „extensions“ dafür.
+ * `template`: der Kontext der Vorlagenvariablen aus dem Schritt des Starts, mit dem der Aufruf Zusatzargumente und
+ * Zusatzvariablen füllt (cli-aufrufe/35).
  */
 export type StartInput = NewSessionChoices &
   Partial<Pick<NewSessionRequest, 'name' | 'prompt' | 'studio' | 'workContexts' | 'extension'>> & {
     mcpConfig?: string | undefined
     workContextConfig?: string | undefined
     extensionToolsConfig?: string | undefined
+    template?: TemplateContext | undefined
   }

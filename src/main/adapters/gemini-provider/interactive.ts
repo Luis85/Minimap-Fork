@@ -12,6 +12,7 @@ import { composeCall } from '../../../shared/cli-calls/compose'
 import type { CallPlan, CallValues, PathOverrides } from '../../../shared/cli-calls/types'
 import { cwdMatches, pathPlatformFor } from '../../../shared/path-containment'
 import type { ListedAgent, StartInput } from '../../../shared/sessions/provider-io'
+import type { TemplateContext } from '../../../shared/template-variables/types'
 import type { DirectTerminalSessions, SessionResult, TerminalCommand } from '../../ports/agent-provider'
 import type { PlatformId } from '../../ports/host-platform'
 import { parseConversationsList } from './conversations'
@@ -31,9 +32,16 @@ function mergeEnvironment(env?: SessionEnv, baseEnv: BaseEnv = process.env): Rec
 type TerminalInput = ReturnType<typeof antigravityTerminalInput>
 
 /** Der Aufruf des Wegs `antigravity.terminal`; `undefined`, wenn er sich nicht zusammensetzen lässt. */
-function terminalPlan(values: CallValues, input: TerminalInput, overrides: PathOverrides = {}, help?: string) {
+function terminalPlan(
+  values: CallValues,
+  input: TerminalInput,
+  overrides: PathOverrides = {},
+  help?: string,
+  template?: TemplateContext
+) {
   if ('reason' in input) return undefined
-  const plan = composeCall('antigravity.terminal', overrides, { values, input, ...(help !== undefined && { help }) })
+  const perCall = { values, input, ...(help !== undefined && { help }), ...(template && { template }) }
+  const plan = composeCall('antigravity.terminal', overrides, perCall)
   return 'reason' in plan ? undefined : plan
 }
 
@@ -130,10 +138,15 @@ export function createGeminiDirectTerminal(
 ): DirectTerminalSessions {
   const pathPlatform = pathPlatformFor(platformId)
 
-  async function planned(values: CallValues, input: TerminalInput): Promise<CallPlan | undefined> {
+  /** `template`: der Kontext des Starts für Zusatzargumente und Zusatzvariablen (cli-aufrufe/35). */
+  async function planned(
+    values: CallValues,
+    input: TerminalInput,
+    template?: TemplateContext
+  ): Promise<CallPlan | undefined> {
     const overrides = stored.overrides()
     const help = overrides.extra?.length ? await stored.help?.().catch(() => undefined) : undefined
-    return terminalPlan(values, input, overrides, help)
+    return terminalPlan(values, input, overrides, help, template)
   }
 
   /** Ein Aufruf, der sich nicht zusammensetzen lässt, startet nicht; seine Zusatzvariablen kommen über die Session. */
@@ -151,7 +164,10 @@ export function createGeminiDirectTerminal(
 
   return {
     startCommand: (input, _cwd, env) =>
-      withBinary(planned(antigravityTerminalValues(input), antigravityTerminalInput(input.prompt)), env),
+      withBinary(
+        planned(antigravityTerminalValues(input), antigravityTerminalInput(input.prompt), input.template),
+        env
+      ),
     resumeCommand: (sessionId, _cwd, env) =>
       withBinary(planned({ resume: { value: sessionId } }, antigravityTerminalInput(undefined)), env),
     async snapshotKnownIds(cwd) {

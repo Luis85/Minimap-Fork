@@ -8,6 +8,7 @@ import { DEFAULT_PROVIDER_ID, type AgentProviderId } from '../../shared/agent-pr
 import type { AbsolutePath, SessionId } from '../../shared/brands'
 import type { DirectTerminalSessions } from '../ports/agent-provider'
 import type { BranchReads } from './branch-and-base'
+import type { PathOverrides } from '../../shared/cli-calls/types'
 import { Failed, failureOf, type Failure } from '../../shared/failure'
 import { messages } from '../../shared/i18n/current'
 import type { StartSessionResult } from '../../shared/session'
@@ -45,6 +46,8 @@ export interface NewSessionDependencies extends ManualWriter, StartToolParts {
   literalPrompt?: boolean
   /** Liest `{{branch}}` und `{{base}}` außerhalb eines Worktrees (cli-aufrufe/36); ohne ihn bleiben sie dort leer. */
   gitCli?: BranchReads | undefined
+  /** Die gespeicherten Abweichungen je Weg: Nennen Zusatzargumente Branch oder Basis, liest der Start Git (cli-aufrufe/35). */
+  callOverrides?: { of(path: string): PathOverrides } | undefined
   terminalAllowed?: (root: string, cwd?: string, model?: string, instanceId?: string) => boolean
   /** Bei verwalteten Starts unmittelbar vor dem CLI-Aufruf erneut prüfen. */
   canLaunch?: () => Promise<boolean>

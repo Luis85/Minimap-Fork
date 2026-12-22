@@ -107,6 +107,19 @@ describe('Gemini interaktive Befehle (interactive.ts)', () => {
     if (!resumed.ok) expect(resumed.failure.kind).toBe('not-started')
   })
 
+  it('füllt gespeicherte Zusatzargumente mit dem Kontext des Starts (cli-aufrufe/35)', async () => {
+    const stored = { overrides: () => ({ extra: ['--add-dir', '{{umgebung}}', '{{ticket-titel}}'] }) }
+    const direct = createGeminiDirectTerminal(
+      async () => '/agy',
+      () => '/tmp/unused',
+      'darwin',
+      stored
+    )
+    const template = { environment: { name: 'minimap', path: '/projekte/minimap' } }
+    const started = await direct.startCommand({ folder: '', template }, absolutePath('/repo'))
+    expect(started.ok && started.value.args).toEqual(['--add-dir', '/projekte/minimap', '{{ticket-titel}}'])
+  })
+
   it('startet nicht mit einem Startprompt über der Grenze (Schutzsatz, cli-aufrufe/20)', async () => {
     const direct = createGeminiDirectTerminal(
       async () => '/agy',
