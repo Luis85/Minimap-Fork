@@ -4,6 +4,9 @@
  * (`plugins/extension-events.ts`) prüft Absender und Manifest und gibt es dem Sink. `extensionEventsOf` baut den
  * Katalog aus dem Lader, der Aufsicht über den Host und dem Schalter `pluginSwitches` (`switchedOff`).
  */
+import type { CoreEvent } from '../../../shared/contract/events'
+import type { EventJournal } from '../../ports/event-journal'
+import type { ExtensionToolAnswers } from '../plugins/extension-tool-answers'
 import { extensionEvents } from '../../../shared/contract/extension-events'
 import { corePlugins } from '../../../shared/plugins'
 import { switchedOff } from '../../../shared/plugins/order'
@@ -70,4 +73,17 @@ export function routeExtensionEvents(router: AppRouter, catalog: Pick<ExtensionE
   return router.area(extensionEvents, {
     publish: (input, sender) => catalog.publish(sender, input)
   })
+}
+
+/** Der Werkzeugzugriff liest nur Ereignisse, die sowohl der Katalog als auch die Anfrage zulassen. */
+export function connectExtensionEvents(
+  parts: {
+    eventJournal: Pick<EventJournal, 'since'>
+    extensionToolAnswers: Pick<ExtensionToolAnswers, 'connectEvents'>
+  },
+  accepted: (event: CoreEvent) => boolean
+) {
+  parts.extensionToolAnswers.connectEvents((cursor, keep) =>
+    parts.eventJournal.since(cursor, (event) => accepted(event) && keep(event))
+  )
 }

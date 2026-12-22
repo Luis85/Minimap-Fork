@@ -87,7 +87,7 @@ import { createSerially } from '../../../shared/util/serially'
 import { routeWorkflowImport, type ImportSources } from './workflow-import'
 import { setupPolicy } from './setup-policy'
 import { routeEvents } from './events'
-import { extensionEventsOf, routeExtensionEvents } from './extension-events'
+import { connectExtensionEvents, extensionEventsOf, routeExtensionEvents } from './extension-events'
 import { routeExtensionApi } from './extension-api'
 import { extensionApiParts } from './extension-api-parts'
 import { routeUserExtensions, type HostRoutes } from './user-extensions'
@@ -245,12 +245,6 @@ function sessionRouteParts(
     terminalAllowed: parts.policy?.terminal
   }
 }
-function connectExtensionEvents(parts: RouteDependencies, accepted: (event: CoreEvent) => boolean) {
-  parts.extensionToolAnswers.connectEvents((cursor, keep) =>
-    parts.eventJournal.since(cursor, (event) => accepted(event) && keep(event))
-  )
-}
-
 /** Meldet alle Routen an. Der Abbau meldet sie wieder ab (architecture/64). */
 export function routeAll(
   router: AppRouter,
