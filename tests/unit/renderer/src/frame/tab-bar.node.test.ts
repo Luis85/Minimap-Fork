@@ -83,6 +83,12 @@ describe('tabLabel', () => {
     )
     expect(tabKind({ kind: 'workspace', panes: 1 }, de)).toBe('Workspace, 1 Feld')
   })
+
+  it('nennt „braucht dich“ vor der Stelle, wenn eine Session dich braucht (app-rahmen/97)', () => {
+    expect(tabLabel('Review', tabKind({ kind: 'workspace', panes: 3 }, de), 0, 2, de, '2 brauchen dich')).toBe(
+      'Review, Workspace, 3 Felder, 2 brauchen dich, Tab 1 von 2'
+    )
+  })
 })
 
 describe('tabKey', () => {

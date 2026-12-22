@@ -104,12 +104,13 @@ export function tabKind(tab: Pick<TabEntry, 'kind' | 'panes'>, m: Messages): str
 }
 
 /**
- * Der Name eines Tabs für Vorleser und Tooltip: Titel, Art und „Tab n von m“. Heißt ein Workspace-Tab nur
- * „Workspace“, steht das Wort einmal („Workspace, 3 Felder, Tab 1 von 2“).
+ * Der Name eines Tabs für Vorleser und Tooltip: Titel, Art, „braucht dich“, wenn eine Session dich braucht
+ * (app-rahmen/97, `needs`), und „Tab n von m“. Heißt ein Workspace-Tab nur „Workspace“, steht das Wort einmal
+ * („Workspace, 3 Felder, Tab 1 von 2“).
  */
-export function tabLabel(title: string, kind: string, index: number, count: number, m: Messages): string {
+export function tabLabel(title: string, kind: string, index: number, count: number, m: Messages, needs = ''): string {
   const parts = kind.startsWith(`${title},`) ? [kind] : [title, kind]
-  return [...parts, m.tabs.position(index + 1, count)].join(', ')
+  return [...parts, ...(needs ? [needs] : []), m.tabs.position(index + 1, count)].join(', ')
 }
 
 /** Was eine Taste auf einem Tab tut; `focus` bewegt nur den Fokus (manuelle Aktivierung). */

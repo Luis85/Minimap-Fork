@@ -9,24 +9,22 @@
  * einen gespeicherten) fragen im Namensdialog der Bibliothek nach dem Namen (app-rahmen/93).
  */
 import { computed, nextTick, ref, useTemplateRef, watch } from 'vue'
-import { pluginRibbonAreas } from '../../../../shared/ribbon-areas'
-import { currentLanguage, useMessages } from '../../composables/use-i18n'
+import { useMessages } from '../../composables/use-i18n'
 import { useAnchoredMenu } from '../../composables/use-row-menu'
+import { useTabAttention } from '../../composables/use-tab-attention'
+import { useTabNames } from '../../composables/use-tab-names'
 import { useWorkspacePickerActions } from '../../composables/use-workspace-picker-actions'
 import { toStored } from '../../frame/layout-memory'
-import { isUserPage } from '../../frame/pages'
-import { areaName } from '../../frame/ribbon'
-import { tabKey, tabKind, tabLabel, tabTitle, type TabEntry, type TabNames } from '../../frame/tab-bar'
+import { tabNeedsYou, tabNeedsYouWord } from '../../frame/tab-attention'
+import { tabKey, tabKind, tabLabel, tabTitle, type TabEntry } from '../../frame/tab-bar'
 import type { MenuItem } from '../../menus/menu-items'
-import { titleOf } from '../../sessions/status'
 import { useSessionsStore } from '../../stores/sessions'
-import { useShellsStore } from '../../stores/shells'
-import { useUserExtensionsStore } from '../../stores/user-extensions'
 import { useViewStore } from '../../stores/view'
 import { useWorkspaceLibraryStore } from '../../stores/workspace-library'
 import { layoutOf } from '../../frame/view-reducer'
 import AppIcon from '../ui/AppIcon.vue'
 import ContextMenu from '../ui/ContextMenu.vue'
+import TabStatus from './TabStatus.vue'
 import WorkspaceNameDialog from './WorkspaceNameDialog.vue'
 
 withDefaults(defineProps<{ folderName?: string }>(), { folderName: '' })
@@ -34,39 +32,23 @@ withDefaults(defineProps<{ folderName?: string }>(), { folderName: '' })
 const t = useMessages()
 const view = useViewStore()
 const sessions = useSessionsStore()
-const shells = useShellsStore()
-const extensions = useUserExtensionsStore()
 const library = useWorkspaceLibraryStore()
 const picker = useWorkspacePickerActions(() => {})
 const bar = useTemplateRef('bar')
+const names = useTabNames()
 
-const names: TabNames = {
-  session: (id) => {
-    const session = sessions.sessions?.find((one) => one.id === id)
-    return session && titleOf(session)
-  },
-  shell: (id) => (shells.byId(id) ? shells.titleOf(id) : undefined),
-  page: (kind) => {
-    const area = pluginRibbonAreas.find(({ page }) => page === kind)
-    if (area) return areaName(t.value.sidebar.ribbon.areas, area.id as Parameters<typeof areaName>[1])
-    return isUserPage(kind) ? extensions.pageTitle(kind, currentLanguage()).text : undefined
-  },
-  workspace: (id) => (library.draft?.id === id ? library.draft.name : library.views.find((one) => one.id === id)?.name)
-}
-
-/** Die Tabs mit Titel und Namen; `key` als Text für das Menü (`useAnchoredMenu`). */
+/** Die Tabs mit Titel, Namen und „braucht dich“ (app-rahmen/97); `key` als Text für das Menü (`useAnchoredMenu`). */
 const rows = computed(() =>
   view.tabList.map((tab: TabEntry, index, list) => {
     const title = tabTitle(tab, t.value, names)
-    return {
-      ...tab,
-      key: String(tab.id),
-      title,
-      label: tabLabel(title, tabKind(tab, t.value), index, list.length, t.value)
-    }
+    const needs = tabNeedsYou(tab.view, sessions.sessions)
+    const label = tabLabel(title, tabKind(tab, t.value), index, list.length, t.value, tabNeedsYouWord(needs, t.value))
+    return { ...tab, key: String(tab.id), title, needs, label }
   })
 )
 type Row = (typeof rows.value)[number]
+const ready = () => sessions.sessions !== undefined
+useTabAttention({ tabs: () => rows.value, front: () => view.frontTab?.id, ready })
 
 /* Ein Tabstopp: der zuletzt mit Pfeilen erreichte Tab, sonst der vordere. */
 const focused = ref<number>()
@@ -192,6 +174,7 @@ function openMenuBelow(row: Row, element: HTMLElement): void {
       >
         <AppIcon v-if="row.kind === 'workspace'" class="tab-icon" name="split" />
         <span class="tab-title truncate">{{ row.title }}</span>
+        <TabStatus v-if="row.needs" :count="row.needs" />
         <button
           type="button"
           class="tab-close"
@@ -260,6 +243,7 @@ function openMenuBelow(row: Row, element: HTMLElement): void {
   display: flex;
   flex: 0 1 240px;
   align-items: center;
+  container: tab / inline-size;
   gap: 6px;
   min-width: 120px;
   padding: 0 4px 0 10px;
