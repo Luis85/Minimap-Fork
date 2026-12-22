@@ -41,13 +41,20 @@ Minimap beendet nur, was es in diesem Lauf der App nachweislich selbst gestartet
 - eine Session aus einem früheren Lauf der App,
 - eine Session, die der Nutzer mit `claude --bg` oder in einer Shell von Minimap gestartet hat,
 - jede Session, deren Ordner die Liste nicht nennt, auch wenn sie woanders arbeitet,
-- den Fall, dass sich die Liste eines Anbieters nicht lesen lässt, etwa weil Claude Code nicht installiert ist.
+- den Fall, dass sich die Liste eines Anbieters nicht lesen lässt: Zeitüberschreitung, Fehler, unlesbare Einträge, eine zu alte Fassung.
+
+Fehlt Claude Code sicher, zählt es als Anbieter ohne Sessions; sonst könnte niemand löschen, der nur Codex benutzt. Sicher heißt: Unter Windows liegt in keinem Ordner aus dem PATH und nicht in `~/.local/bin` etwas mit dem Namen `claude`; unter macOS und Linux sagt die Login-Shell ausdrücklich, dass sie `claude` nicht kennt. Ist etwas da, das nicht startet, oder scheitert die Suche, bleibt die Sandbox. Gemini nennt ohne sein Programm keine Sessions.
+
+## Löschen ohne Rückfrage
+
+Wer ohne Rückfrage löscht, ruft `remove` mit `onlyUnchanged` auf. Minimap zählt die Änderungen dann noch einmal, nachdem die eigene Arbeit beendet ist, direkt vor dem Umbenennen. Gibt es welche oder lässt sich der Stand nicht lesen, bleibt alles liegen (`changed`). Das ist kein gescheitertes Löschen, darum steht es nicht als `notDeleted` in der Markierung.
 
 ## Was Minimap nicht erkennt
 
 | Wer schreibt | Windows | macOS und Linux |
 | --- | --- | --- |
 | Codex oder Ollama, außerhalb von Minimap gestartet | nicht erkannt | nicht erkannt |
+| Claude Code, das von einem Ort läuft, an dem Minimap es nicht findet, oder dessen Programm schon entfernt ist | nicht erkannt | nicht erkannt |
 | Gemini, wenn seine Liste einen Fehler verschweigt | nicht erkannt | nicht erkannt |
 | Editor, Terminal, Dev-Server des Nutzers | nur, wenn das Programm den Ordner hält: Dann scheitert das Umbenennen (`busy`) | nicht erkannt |
 | eine Shell von Minimap, die der Nutzer aus einem anderen Ordner hierher gewechselt hat | wie oben | nicht erkannt |

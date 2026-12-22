@@ -10,6 +10,7 @@ import { setupContext } from '@src/main/setup'
 import { absolutePath, type AbsolutePath, type SessionId } from '@src/shared/brands'
 import type { AttachId, ListedAgent } from '@src/shared/claude/claude-cli'
 import { pathPlatformFor } from '@src/shared/path-containment'
+import type { SandboxChangesReply } from '@src/shared/sandbox/changes'
 import { sandboxMarkerText } from '@src/shared/sandbox/marker'
 import { FAKE_COMMIT, fakeSandboxGit } from '@tests/fakes/sandbox-git'
 import { sid } from '@tests/fakes/session-id'
@@ -31,6 +32,14 @@ export function agent(cwd: unknown, changes: Partial<ListedAgent> = {}): ListedA
   return { ...listed, status: 'busy', state: 'working', waitingFor: undefined, ...changes }
 }
 
+export const changed = (files: number): SandboxChangesReply => ({
+  commits: 0,
+  stashes: 0,
+  files,
+  worktrees: 0,
+  total: files
+})
+
 /** Was in der Sandbox arbeitet; jede Angabe lässt sich im Fall ändern. */
 function fakeWork() {
   const work = {
@@ -42,7 +51,9 @@ function fakeWork() {
     /** Ob das Beenden wirkt. */
     ends: true,
     stopped: [] as SessionId[],
-    onEnd: async () => {}
+    onEnd: async () => {},
+    /** Was die Zählung der Änderungen sagt. */
+    changes: async (): Promise<SandboxChangesReply> => changed(0)
   }
   const parts: Pick<WorkerParts, 'listings' | 'heldElsewhere' | 'own'> = {
     listings: () => [async () => [], async () => (work.unreadable ? undefined : work.agents)],
@@ -98,6 +109,7 @@ export function deletionIn(root: AbsolutePath, changes: { folders?: Partial<Sand
     place,
     markerOf: sandboxes.markerOf,
     workers,
+    changesOf: () => work.changes(),
     planData,
     log,
     now: () => NOW + 1

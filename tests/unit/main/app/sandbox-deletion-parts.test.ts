@@ -15,7 +15,7 @@ import { absolutePath, type AbsolutePath } from '@src/shared/brands'
 import type { ListedAgent } from '@src/shared/claude/claude-cli'
 import { sandboxMarkerText } from '@src/shared/sandbox/marker'
 import { sid } from '@tests/fakes/session-id'
-import { agent, never, snapshot } from '../sandbox/deletion.testutil'
+import { agent, changed, never, snapshot } from '../sandbox/deletion.testutil'
 
 let temp: string
 let box: AbsolutePath
@@ -32,6 +32,8 @@ function setup() {
   const state = {
     claude: [] as ListedAgent[],
     unreadable: 0,
+    claudeFails: false,
+    claudeMissing: false,
     gemini: { ok: true, value: [] } as Awaited<ReturnType<RunningWork['agentProvider']['sessions']['listAgents']>>,
     startedHere: false,
     windows: [] as string[],
@@ -70,7 +72,7 @@ function setup() {
       sessions: {
         listAgents: async ({ onUnreadable }: { onUnreadable?: (count: number) => void } = {}) => {
           if (state.unreadable) onUnreadable?.(state.unreadable)
-          return { ok: true, value: state.claude }
+          return state.claudeFails ? FAILED : { ok: true, value: state.claude }
         }
       }
     },
@@ -86,7 +88,10 @@ function setup() {
   const appFiles = { file: (...parts: string[]) => absolutePath(join(temp, 'userData', ...parts)) }
   const deletion = sandboxDeletion(
     {
-      platform: { id: process.platform as 'win32' | 'darwin' | 'linux' },
+      platform: {
+        id: process.platform as 'win32' | 'darwin' | 'linux',
+        claudeMissing: async () => state.claudeMissing
+      },
       files: environmentFiles,
       sandbox: {
         folders: sandboxFolders(),
@@ -96,7 +101,14 @@ function setup() {
     { appFiles, log, running: () => running } as unknown as Parameters<typeof sandboxDeletion>[1],
     {
       place: { root: absolutePath(join(temp, 'userData', 'Sandboxes')), profile: 'profil' },
-      markerOf: async () => ({ version: 1, id: 'abc234', createdAt: 1, profile: 'profil', firstCommit: 'a'.repeat(40) })
+      markerOf: async () => ({
+        version: 1,
+        id: 'abc234',
+        createdAt: 1,
+        profile: 'profil',
+        firstCommit: 'a'.repeat(40)
+      }),
+      changesOf: async () => changed(0)
     }
   )
   return { state, calls, log, ...deletion }
@@ -109,6 +121,7 @@ describe('fremd oder eigen', () => {
   it.each<[string, (state: State) => void]>([
     ['eine Session im Hintergrund, die diese App nicht gestartet hat', (state) => (state.claude = [agent(box)])],
     ['ein Eintrag in der Liste, der sich nicht lesen lässt', (state) => (state.unreadable = 1)],
+    ['die Liste von Claude Code, die scheitert, obwohl es da ist', (state) => (state.claudeFails = true)],
     ['die Liste eines weiteren Anbieters, die scheitert', (state) => (state.gemini = FAILED)],
     ['eine Session eines weiteren Anbieters', (state) => (state.gemini = { ok: true, value: [agent(box)] })],
     ['ein Prozess aus einem früheren Lauf', (state) => (state.occupied = true)],
@@ -120,6 +133,20 @@ describe('fremd oder eigen', () => {
     expect(await target.remove(box, never())).toEqual({ reason: 'foreign-writer' })
     expect(target.calls).toEqual([])
     expect(await readdir(box)).toEqual(['.minimap'])
+  })
+
+  it('löscht, wenn Claude Code sicher fehlt: Dann hat es dort keine Session', async () => {
+    const target = setup()
+    target.state.claudeFails = true
+    target.state.claudeMissing = true
+    expect(await target.use(box, never())).toEqual({ use: 'free' })
+    expect(await target.remove(box, never())).toEqual({ deleted: true, remainder: false })
+  })
+
+  it('lässt ein fehlendes Claude Code nicht für die Liste eines anderen Anbieters gelten', async () => {
+    const target = setup()
+    Object.assign(target.state, { claudeFails: true, claudeMissing: true, gemini: FAILED })
+    expect(await target.remove(box, never())).toEqual({ reason: 'foreign-writer' })
   })
 
   it('beendet eine in diesem Lauf gestartete Session über den einen Weg und löscht dann samt Register', async () => {

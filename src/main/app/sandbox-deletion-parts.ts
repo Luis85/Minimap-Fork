@@ -11,7 +11,14 @@ import type { Logger } from '../ports/logger'
 import type { WindowRegistry } from '../ports/window-registry'
 import type { ProviderRegistry } from '../providers'
 import { stopRunning, type StopDependencies } from '../quit'
-import { createSandboxDeletion, createSandboxWorkers, type Inside, type SandboxPlace, type Sandboxes } from '../sandbox'
+import {
+  createSandboxDeletion,
+  createSandboxWorkers,
+  type Inside,
+  type SandboxChangesOf,
+  type SandboxPlace,
+  type Sandboxes
+} from '../sandbox'
 import type { NativeSessions } from '../sessions'
 import type { Terminals } from '../terminal'
 import type { AppParts } from './app-parts'
@@ -28,18 +35,28 @@ export interface RunningWork {
   locks: Pick<AutopilotLocks, 'busy'> | undefined
 }
 
-/** Jeder Anbieter für sich: Die gemeinsame Liste der App verschweigt, wenn einer ausfällt. */
-function listingsOf({ agentProvider, providers }: RunningWork) {
-  const all = [agentProvider.sessions, ...providers.agents().flatMap(({ sessions }) => sessions ?? [])]
-  return all.map((sessions) => async () => {
+/**
+ * Jeder Anbieter für sich: Die gemeinsame Liste der App verschweigt, wenn einer ausfällt. Fehlt Claude Code sicher, hat
+ * es keine Sessions; jeder andere Fehler seiner Liste bleibt einer. Gemini nennt ohne sein Programm selbst keine.
+ */
+function listingsOf({ agentProvider, providers }: RunningWork, claudeMissing: () => Promise<boolean>) {
+  const readable = async (sessions: Pick<AgentSessions, 'listAgents'>) => {
     let unreadable = 0
     const listed = await sessions.listAgents({ includeStopped: false, onUnreadable: (count) => (unreadable += count) })
-    return listed.ok && unreadable === 0 ? listed.value : undefined
-  })
+    if (!listed.ok) return { failed: true } as const
+    return { failed: false, agents: unreadable === 0 ? listed.value : undefined } as const
+  }
+  const claude = async () => {
+    const read = await readable(agentProvider.sessions)
+    if (!read.failed) return read.agents
+    return (await claudeMissing()) ? [] : undefined
+  }
+  const others = providers.agents().flatMap(({ sessions }) => sessions ?? [])
+  return [claude, ...others.map((sessions) => async () => (await readable(sessions)).agents)]
 }
 
 interface Needs {
-  platform: Pick<AppParts['platform'], 'id'>
+  platform: Pick<AppParts['platform'], 'id' | 'claudeMissing'>
   files: AppParts['files']
   sandbox: Pick<AppParts['sandbox'], 'folders' | 'data'>
 }
@@ -47,7 +64,7 @@ interface Needs {
 export function sandboxDeletion(
   { platform, files, sandbox }: Needs,
   { appFiles, log, running }: { appFiles: AppFiles; log: Logger; running: () => RunningWork },
-  { place, markerOf }: { place: SandboxPlace; markerOf: Sandboxes['markerOf'] }
+  { place, markerOf, changesOf }: { place: SandboxPlace; markerOf: Sandboxes['markerOf']; changesOf: SandboxChangesOf }
 ) {
   const paths = pathPlatformFor(platform.id)
   const data = sandbox.data(appFiles.file, log, paths)
@@ -59,7 +76,7 @@ export function sandboxDeletion(
   const workers = createSandboxWorkers({
     platform: paths,
     resolve: sandbox.folders.resolve,
-    listings: () => listingsOf(running()),
+    listings: () => listingsOf(running(), platform.claudeMissing),
     async heldElsewhere(folder) {
       const { previousWriter, locks, terminals } = running()
       if (await previousWriter?.(folder)) return true
@@ -104,6 +121,7 @@ export function sandboxDeletion(
     place,
     markerOf,
     workers,
+    changesOf,
     async planData(folders: readonly AbsolutePath[]) {
       const forget = await data.plan(folders)
       const inside: Inside = (path) => folders.some((folder) => containsPath(folder, path, paths))

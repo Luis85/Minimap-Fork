@@ -1,12 +1,12 @@
 // ADR 0045: eine Sandbox löschen. Echte Ordner und Verweise in einem Temp-Ordner; Sessions und Programme als Attrappen.
 import { mkdir, readdir, readFile, rename, rm, symlink, unlink, writeFile } from 'node:fs/promises'
-import { join, relative } from 'node:path'
+import { basename, join, relative } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { discardFolder } from '@src/main/adapters/node-files/discard-folder'
 import { sandboxFolders } from '@src/main/adapters/node-files/sandbox-folders'
 import { absolutePath, type AbsolutePath } from '@src/shared/brands'
 import { sid } from '@tests/fakes/session-id'
-import { agent, deletionIn, marked, never, NOW, snapshot, tempPlace } from './deletion.testutil'
+import { agent, changed, deletionIn, marked, never, NOW, snapshot, tempPlace } from './deletion.testutil'
 
 let temp: string
 let root: AbsolutePath
@@ -317,5 +317,64 @@ describe('Umbenennen und Frist', () => {
     }
     expect(await target.remove(path, never())).toEqual({ reason: 'foreign-writer' })
     expect(await readdir(path)).not.toContain('.minimap')
+  })
+})
+
+describe('ohne Rückfrage nur unverändert', () => {
+  const silent = { onlyUnchanged: true }
+
+  it('löscht eine unveränderte Sandbox', async () => {
+    const target = deletionIn(root)
+    const path = await target.sandbox()
+    expect(await target.remove(path, never(), silent)).toEqual({ deleted: true, remainder: false })
+    expect(await readdir(root)).toEqual([])
+  })
+
+  it('bleibt, wenn eine Änderung erst beim Beenden der eigenen Arbeit entsteht, ohne „Nicht gelöscht“', async () => {
+    const target = deletionIn(root)
+    const path = await target.sandbox()
+    target.work.open = true
+    target.work.onEnd = async () => {
+      await writeFile(join(path, 'neu.txt'), 'n')
+      target.work.changes = async () => changed(1)
+    }
+    const marker = await markerOf(path)
+    expect(await target.remove(path, never(), silent)).toEqual({ reason: 'changed' })
+    expect((await readdir(root)).sort()).toEqual([basename(path), `${basename(path)}.worktrees`])
+    expect(await readFile(join(path, 'neu.txt'), 'utf8')).toBe('n')
+    expect(await markerOf(path)).toEqual(marker)
+    expect(target.forget).not.toHaveBeenCalled()
+  })
+
+  it.each<[string, () => Promise<ReturnType<typeof changed>>]>([
+    ['unbekannt ist', async () => ({ reason: 'unknown' })],
+    ['sich nicht lesen lässt', () => Promise.reject(new Error('kaputt'))]
+  ])('bleibt, wenn der Stand %s', async (_name, changes) => {
+    const target = deletionIn(root)
+    const path = await target.sandbox()
+    target.work.changes = changes
+    const before = await snapshot(root)
+    expect(await target.remove(path, never(), silent)).toEqual({ reason: 'changed' })
+    expect(await snapshot(root)).toEqual(before)
+  })
+
+  it('wartet auf das Zählen nicht länger als die Frist', async () => {
+    const target = deletionIn(root)
+    const path = await target.sandbox()
+    const deadline = new AbortController()
+    target.work.changes = () => {
+      deadline.abort()
+      return new Promise(() => {})
+    }
+    expect(await target.remove(path, deadline.signal, silent)).toEqual({ reason: 'changed' })
+    expect(await readdir(root)).toHaveLength(2)
+  })
+
+  it('löscht nach einer Zustimmung auch, wenn gerade ein stilles Löschen an den Änderungen scheitert', async () => {
+    const target = deletionIn(root)
+    const path = await target.sandbox()
+    target.work.changes = async () => changed(1)
+    const results = await Promise.all([target.remove(path, never(), silent), target.remove(path, never())])
+    expect(results).toEqual([{ reason: 'changed' }, { deleted: true, remainder: false }])
   })
 })
