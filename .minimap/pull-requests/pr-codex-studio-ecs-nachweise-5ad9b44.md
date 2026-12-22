@@ -1,7 +1,7 @@
 ---
 schema_version: 3
 id: "pr-codex-studio-ecs-nachweise-5ad9b44"
-title: "Studio – gespeicherte Prüfspur mit der gewählten Markierungsregel vergleichen"
+title: "Studio – Prüfspuren vergleichen und Workflow-Eingriffe je Lauf freigeben"
 stage: "in-development"
 claim:
   status: "claimed"
@@ -13,7 +13,7 @@ branch: "codex/studio-ecs-nachweise"
 base: "main"
 worktree: null
 created_at: "2026-12-22T10:51:13.386Z"
-updated_at: "2026-12-22T10:56:50.063Z"
+updated_at: "2026-12-22T13:12:34.851Z"
 github:
   number: 317
   url: "https://github.com/MichaelKayos/Minimap/pull/317"
@@ -27,66 +27,73 @@ github:
     - "claimed"
     - "stage:in-development"
   milestone: null
-  head_sha: "3d7ad20066eb4c95e9bf37744abdd94d4ec229ef"
+  head_sha: "279cb9b01d1b18f14f4319be7750fba3e545123c"
   head_repository: "MichaelKayos/Minimap"
   cross_repository: false
   maintainer_can_modify: false
   mergeable: "mergeable"
-  merge_state: "unstable"
+  merge_state: "clean"
   auto_merge: false
   review_decision: null
   review_requests: []
   reviews: []
   checks:
-    passing: 5
+    passing: 23
     failing: 0
-    pending: 4
-    skipped: 23
+    pending: 0
+    skipped: 12
     failing_names: []
-  additions: 52
-  deletions: 0
-  changed_files: 1
-  commits: 1
+  additions: 717
+  deletions: 122
+  changed_files: 42
+  commits: 7
   comments: 0
   closing_issues: []
   created_at: "2026-12-22T10:51:41Z"
-  updated_at: "2026-12-22T10:56:48Z"
+  updated_at: "2026-12-22T13:12:30Z"
   closed_at: null
   merged_at: null
   merged_by: null
-  synced_at: "2026-12-22T10:56:50.063Z"
+  synced_at: "2026-12-22T13:12:34.851Z"
 ---
 
-# Studio – gespeicherte Prüfspur mit der gewählten Markierungsregel vergleichen
+# Studio – Prüfspuren vergleichen und Workflow-Eingriffe je Lauf freigeben
 
 `pr-codex-studio-ecs-nachweise-5ad9b44` · [#317](https://github.com/MichaelKayos/Minimap/pull/317) · Stufe: in-development
 
 ## Worum es geht
 
-Bei einer geänderten Regel möchte ich wissen, was aus einem früheren Beispiel wird. Das Studio prüft die gespeicherte Entscheidung und wertet die ausgewählte Abstandskopie mit denselben Fakten aus. Es zeigt auch einen Wechsel der Trefferzeile bei gleichem Ergebnis.
+Bei einer geänderten Regel lässt sich eine gespeicherte Probe mit der gewählten Abstandskopie vergleichen. Für echte Workflows zeigt der Monitor vor einem Eingriff, welche Nutzererweiterung eine Freigabe für diesen Lauf braucht. Eine reine Anzeige kann keine Antwort einspeisen.
 
 ## Tickets
 
-- `.scratch/studio-ecs/issues/66-spurvergleich.md` in Arbeit
-- Vorarbeit für 59. Die projektweite Nachweisgültigkeit bleibt offen.
+Alle vier Aufträge stehen in der Prüfspalte. Die persönliche Abnahme bleibt offen.
+
+- `.scratch/testarchitektur/issues/95-gemeinsamer-vertrag.md` · Hostwechsel, Journal und Ereignisreihenfolge
+- `.scratch/erweiterungen/issues/51-lesende-projektion.md` · Lesesicht, Freigabe je Lauf und Entzug
+- `.scratch/studio-ecs/issues/05-ereignisse.md` · Ticketereignisse am vorhandenen Auslöser
+- `.scratch/studio-ecs/issues/66-spurvergleich.md` · gespeicherte Entscheidung mit aktuellen Parametern prüfen
 
 ## Änderungen
 
-Abgleich aller 36 verbleibenden Aufträge mit main und offenen PRs. Lokaler Vergleich in der vorhandenen Wiedergabe ohne Aktivierung oder Schreibzugriff.
+- Der Host wartet auf die erste Registrierung. Er prüft die Freigabe vor dem Versand und verwirft veraltete Antworten. Im Workflow-Monitor erscheint der Wartegrund. Alte Manifeste behalten ihre Pflichtprüfung.
+- Projektkarte und Auslöser prüfen Ticketereignisse am selben Katalog. Eine abgelaufene Journalposition fordert eine Aktualisierung des Boards an. Überlappende Seiten erzeugen keine doppelten Aufträge.
+- [Implementierungsplan](https://github.com/MichaelKayos/Minimap/blob/codex/studio-ecs-nachweise/.scratch/studio-ecs/specs/autopilot.md) und [Prüfmatrix mit Migrationsweg](https://github.com/MichaelKayos/Minimap/blob/codex/studio-ecs-nachweise/.scratch/studio-ecs/research/ereignisse-317.md).
 
 ## Prüfung
 
-- Vier gezielte Tests zur Wiedergabe und zum Vergleich unter Windows bestanden.
-- `npm run build:e2e` und Electron-Journey `regelentwurf` unter Windows bestanden.
-- [Implementierungsplan](https://github.com/MichaelKayos/Minimap/blob/codex/studio-ecs-nachweise/.scratch/studio-ecs/specs/autopilot.md) und [Abgleich der Restaufträge](https://github.com/MichaelKayos/Minimap/blob/codex/studio-ecs-nachweise/.scratch/studio-ecs/research/abgleich-317.md).
+- [CI für 279cb9b01](https://github.com/MichaelKayos/Minimap/actions/runs/51055269095) bestanden. 28.384 Tests bestanden, 38 übersprungen. Der erste Lauf scheiterte am unveränderten Token-Test. Dessen Datei bestand lokal und der CI-Nachlauf war grün.
+- 14 Architekturvergleiche und der separate Git-Grenztest bestanden. Alle 220 Fälle der betroffenen Electron-Stufe bestanden unter Windows in zwei Teilen vor dem letzten Refactoring. Die drei Linux-Electron-Jobs liefen auf dem letzten Code-Commit.
+- `npm run check` unter Windows bestanden (28.355 bestanden, 60 übersprungen). `npm run quality:change -- --base origin/main` ohne neuen Befund. Alle 14 Architekturvergleiche auf 279cb9b01 bestanden.
 
 ## Von Hand prüfen
 
-Bei 95 und 64 Punkten mit Schlüssel und Abstand 32 eine Spur anlegen. Abstand auf 30 setzen und die gespeicherten Eingaben prüfen. Die gespeicherte Entscheidung bleibt mehrdeutig, die gewählte Regel ordnet zu.
+1. Im Studio unter Produktmodell → Regeln bei 95 und 64 Punkten mit Schlüssel und Mindestabstand 32 eine Spur festhalten. Abstand auf 30 setzen und die gespeicherten Eingaben prüfen. Die gespeicherte Entscheidung bleibt mehrdeutig, die gewählte Regel ordnet zu.
+2. In einem Prüfprofil mit ausführbarer Laufwache einen Workflow starten. Im Monitor die Warteposition prüfen und die Laufwache für diesen Lauf freigeben. Ein neuer Lauf braucht erneut die Zustimmung.
 
 ## Offen
 
-Ein gleiches Ergebnis für eine Probe belegt keine allgemeine Gleichwertigkeit. Keine automatische Abnahme.
+Ein gleiches Ergebnis für eine Probe belegt keine allgemeine Gleichwertigkeit. Die dauerhafte Gültigkeitsprüfung aus 59 bleibt offen. Die Freigabe gilt nur im aktuellen Host für dieselbe Instanz, Umgebung, Ebene und Laufkennung. Ein aktiver betrieblicher Auslöser kann gültige verpasste Ereignisse nachholen. Die Studio-Wiedergabe bleibt rein lesend.
 
 <!-- minimap-pr: pr-codex-studio-ecs-nachweise-5ad9b44 -->
 
