@@ -6,9 +6,8 @@
 /** Die Reiter des Abschnitts. */
 export type TemplatesTab = 'templates' | 'prompts' | 'variables'
 
-/** Die Reiter in ihrer Folge; „Prompt-Texte“ nur, wenn sein Inhalt eingetragen ist (bis cli-aufrufe/25 nicht). */
-export const templatesTabs = (prompts: boolean): TemplatesTab[] =>
-  prompts ? ['templates', 'prompts', 'variables'] : ['templates', 'variables']
+/** Die Reiter in ihrer Folge; „Prompt-Texte“ füllt cli-aufrufe/25. */
+export const TEMPLATES_TABS: readonly TemplatesTab[] = ['templates', 'prompts', 'variables']
 
 /** Der Anker eines Eintrags im Katalog: `id` und `data-setting`, Ziel von `page.open('workflow-templates', …)` (Q40). */
 export const VARIABLE_ANCHOR = 'variable-'

@@ -21,7 +21,6 @@ import {
 } from '../../settings/settings-sections'
 import { useEnvironmentStore } from '../../stores/environment'
 import { useSettingsPageStore } from '../../stores/settings-page'
-import { PROMPT_TEXTS_PANEL } from '../../composables/prompt-texts-panel'
 import SettingsNavigation from './SettingsNavigation.vue'
 import SettingsSection from './SettingsSection.vue'
 import './settings-page.css'
@@ -43,9 +42,7 @@ const headingId = useId()
 
 const parent = computed(() => parentTitle(words.value, page.section))
 /** Der Reiter „Prompt-Texte“ gilt für den ganzen Rechner (cli-aufrufe/25, Q39), der Rest von Workflow für den Ordner. */
-const machineWide = computed(
-  () => page.section === 'workflow-templates' && page.templatesTab === 'prompts' && PROMPT_TEXTS_PANEL !== undefined
-)
+const machineWide = computed(() => page.section === 'workflow-templates' && page.templatesTab === 'prompts')
 const scope = computed(() => {
   if (machineWide.value) return words.value.machineScope
   return isFolderSection(page.section) ? `${words.value.folderScope} · ${environment.environment?.name ?? ''}` : ''

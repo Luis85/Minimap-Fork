@@ -17,6 +17,8 @@ const reply = 'Antwort der Ersatz-CLI'
 
 const tabPanel = () => page().getByRole('tabpanel')
 const field = () => byRole('textbox', textId, tabPanel())
+/** Der Zustand des Texts als Wort unter dem Feld. */
+const textState = () => tabPanel().getByRole('status').first()
 /** Ein offener Chat, eine Region mit dem Namen seiner Überschrift. */
 const conversation = (heading) => byRole('region', heading)
 const deliveryButton = () => byRole('button', /^an E2E Prompttext/)
@@ -77,13 +79,13 @@ nordlicht(({ openProject }) => {
 
       await test.step('`inbox.section.role` zeigt die Vorgabe', async () => {
         await expect(field()).toHaveValue('Rolle:')
-        await expect(byRole('status', undefined, tabPanel())).toHaveText('Vorgabe')
+        await expect(textState()).toHaveText('Vorgabe')
       })
 
       await test.step('Geänderten Text speichern', async () => {
         await field().fill(changed)
         await byRole('button', 'Speichern', tabPanel()).click()
-        await expect(byRole('status', undefined, tabPanel())).toHaveText('geändert')
+        await expect(textState()).toHaveText('geändert')
       })
 
       await test.step('Der nächste Turn nimmt den gespeicherten Text', async () => {
@@ -95,7 +97,7 @@ nordlicht(({ openProject }) => {
         await openRoleText()
         await byRole('button', 'Zurücksetzen', tabPanel()).click()
         await expect(field()).toHaveValue('Rolle:')
-        await expect(byRole('status', undefined, tabPanel())).toHaveText('Vorgabe')
+        await expect(textState()).toHaveText('Vorgabe')
       })
 
       await test.step('Der Turn danach nimmt wieder die Vorgabe', async () => {
