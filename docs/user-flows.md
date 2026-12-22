@@ -400,7 +400,7 @@ Alle Kürzel zeigt die App selbst: **Hilfe → Tastenkürzel**, Cmd+/ (Windows u
 | Cmd+Shift+R | Ctrl+Shift+R | Gehe zu | Umgebungsfenster, auch aus dem Terminal | Zurück zum Raster (bis git/06 Cmd+Shift+G) |
 | Cmd+Shift+G | Ctrl+Shift+G | Ansicht | Umgebungsfenster, auch aus dem Terminal | Git-Leiste öffnen und schließen (git/06, G6) |
 | Cmd+Shift+F | Ctrl+Shift+F | Gehe zu | Umgebungsfenster, auch aus dem Terminal | Feature Backlog |
-| Cmd+[, Cmd+] | Alt+←, Alt+→ | – | Umgebungsfenster | Zurück und Vor im Verlauf der Ansichten |
+| Cmd+[, Cmd+] | Alt+←, Alt+→ | – | Umgebungsfenster | Zurück und Vor im Verlauf des vorderen Tabs: Jeder Tab hat seinen eigenen, ein Wechsel des Tabs ist kein Schritt, Schließen verwirft ihn (app-rahmen/96) |
 | Cmd+Shift+L | Ctrl+Shift+L | – | Umgebungsfenster | Workspace wechseln |
 | Cmd+, | Ctrl+, | Gehe zu | Umgebungsfenster, auch aus dem Terminal | Seite **Einstellungen**, Fokus in den Filter der Gliederung oder, ohne Gliederung, oben auf der Seite (app-rahmen/84) |
 | Cmd+Shift+E | Ctrl+Shift+E | Gehe zu | Umgebungsfenster, auch aus dem Terminal | Ribbon: Bereich **Dateien**, Fokus in den Baum; im schmalen Fenster öffnet die Schublade |

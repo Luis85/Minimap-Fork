@@ -3,7 +3,6 @@ import type { LeaveDecision } from '../explorer/edit-guard'
 import type { Layout } from './layout'
 import {
   advance,
-  arrangementOf,
   heldLayoutsOf,
   leavingOf,
   viewOf,
@@ -14,14 +13,10 @@ import {
 } from './main-view'
 import type { View } from './view-history'
 
-export interface WorkspaceHistory {
-  mode: 'record' | 'reset'
-  before: View
-}
-
 interface NavigationHost {
   frameNow(): Frame
-  commit(after: Frame, workspaceHistory?: WorkspaceHistory, edited?: boolean): void
+  /** `workspace`: Ein Workspace kam in seinen Tab, ein Eintrag in dessen Verlauf, auch wenn die Tabs gleich blieben. */
+  commit(after: Frame, workspace?: boolean, edited?: boolean): void
   restored(): void
   moved(): void
   guards: {
@@ -37,7 +32,6 @@ function exactRestore(step: Step): boolean {
 }
 
 interface WorkspaceSwitch {
-  history?: 'record' | 'reset'
   /** Der Entwurf, zu dem der Workspace-Tab danach gehört (app-rahmen/93). */
   workspaceId?: string
   valid?: () => boolean
@@ -110,7 +104,7 @@ export function createViewTransitions({ frameNow, commit, guards, restored, move
         before,
         planned,
         () => {
-          commit(planned, undefined, edited)
+          commit(planned, false, edited)
           restored()
         },
         how.valid
@@ -125,7 +119,7 @@ export function createViewTransitions({ frameNow, commit, guards, restored, move
     }
     const leaving = leavingPlan(before, planned)
     if (how.ask === false || !guards.hasUnsaved(leaving)) {
-      commit(planned, undefined, edited)
+      commit(planned, false, edited)
       if (list.some(({ type }) => type === 'restore')) restored()
       if (viewOf(before) !== viewOf(planned) && list.some(({ type }) => type === 'move')) moved()
       return Promise.resolve(true)
@@ -142,14 +136,12 @@ export function createViewTransitions({ frameNow, commit, guards, restored, move
     const shown = viewOf(before)
     if (shown.kind === 'starting') return false
     const after = workspaceFrame(before, target, options.workspaceId)
-    const previous = arrangementOf(before)
-    const historyBefore = previous && shown.kind !== 'open' ? { kind: 'open' as const, layout: previous } : shown
     return confirmWorkspace(
       before,
       after,
       () => {
         options.onCommit?.()
-        commit(after, { mode: options.history ?? 'record', before: historyBefore }, false)
+        commit(after, true, false)
         restored()
       },
       options.valid

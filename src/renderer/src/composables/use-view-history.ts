@@ -4,7 +4,7 @@
  * Zurück und Vor die gemerkte Ansicht wieder (user-interface/02). Zurück und Vor
  * selbst tragen die Titelzeile, die Kürzel und die Maustasten des Fensters.
  */
-import { computed, onBeforeUnmount, onMounted } from 'vue'
+import { onBeforeUnmount, onMounted } from 'vue'
 import { api } from '../app/api'
 import { directionOfButton, keyBelongsToTerminal } from '../frame/history-keys'
 import { terminalOf } from '../frame/main-view'
@@ -20,7 +20,8 @@ import { useViewHistoryStore } from '../stores/view-history'
 import { useWorkflowStateStore } from '../stores/workflow-state'
 import { useWorktreesStore } from '../stores/worktrees'
 import { useWorkContextsStore } from '../stores/work-contexts'
-import { contentsOf, historyView, viewKey, type ViewHistoryEntry, type View } from '../frame/view-history'
+import { restorableIn, tabStep } from '../frame/tab-history'
+import { contentsOf, viewKey, type ViewHistoryEntry, type View } from '../frame/view-history'
 import { useDomEvent } from './use-dom-event'
 import { useKeys, type KeyContext } from './use-keys'
 
@@ -35,8 +36,6 @@ export function useViewHistory(): void {
   const worktrees = useWorktreesStore()
   const workContexts = useWorkContextsStore()
   const costs = useCostsStore()
-
-  const current = computed(() => historyView(shown.view))
 
   const featureExists = (id: string): boolean => board.features.some((one) => one.id === id)
 
@@ -87,7 +86,10 @@ export function useViewHistory(): void {
   const worktreeExists = (shown: string | null): boolean =>
     shown === null || worktrees.worktrees.some(({ path }) => path === shown)
 
-  function resolves(view: View): boolean {
+  /** Ein Eintrag zählt nur, wenn es ihn noch gibt und er in den vorderen Tab zurückkommen kann (app-rahmen/96). */
+  const resolves = (view: View): boolean => restorableIn(shown.tabs, view) && exists(view)
+
+  function exists(view: View): boolean {
     if (view.kind === 'review') return ticketExists(view.path)
     if (view.kind === 'worktree') return worktreeExists(view.path)
     if (view.kind !== 'open') return pageResolves(view, facts)
@@ -153,17 +155,14 @@ export function useViewHistory(): void {
     return shown.navigate({ type: 'restore', view: target }, { valid })
   }
 
-  // Jeder Wechsel kommt in den Verlauf, sobald er steht: Ein Weg über mehrere
+  // Jeder Wechsel kommt in den Verlauf seines Tabs, sobald er steht: Ein Weg über mehrere
   // Schritte (erst zurück zum Raster, dann das Board) ist ein Aufruf von
-  // `navigate` und darum ein Eintrag.
+  // `navigate` und darum ein Eintrag. Ein Wechsel des Tabs ist keiner (app-rahmen/96).
   const settle = (change?: ViewChange): void => {
-    const workspace = change?.workspaceHistory
-    if (change && workspace) {
-      history.recordWorkspace(workspace.mode, workspace.before, change.after)
-      return
-    }
-    const view = current.value
-    if (view) history.record(view)
+    const after = change ? change.tabs.after : shown.tabs
+    history.keep(after.list.map(({ id }) => id))
+    const step = tabStep(change?.tabs.before, after, change?.workspace === true)
+    if (step) history.follow(step)
   }
 
   // Die Kürzel gelten im ganzen Fenster, außer ein Overlay liegt darüber (`useWindowKey`) oder das Terminal hat den Fokus.

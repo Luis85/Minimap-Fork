@@ -300,12 +300,21 @@ describe('Zurück und Vor', () => {
     expect(viewOf(after)).toEqual(board)
   })
 
-  it('eine Anordnung kommt in den Tab, der schon etwas von ihr zeigt; ohne neuen Tab', () => {
+  it('eine Anordnung kommt in den vorderen Tab und holt nichts aus einem anderen (app-rahmen/96)', () => {
     const page = advance(inWorkspace(), { type: 'grid' })
     const after = advance(page, { type: 'restore', view: { kind: 'open', layout: two } })
-    expect(frontTab(after.tabs)?.id).toBe(0)
+    expect(frontTab(after.tabs)?.id).toBe(1)
     expect(after.tabs.list).toHaveLength(2)
-    expect(contents(after)).toEqual([file('a.md'), file('b.md')])
+    expect(contents(after)).toEqual([undefined, undefined])
+    expect(after.tabs.list[0]!.view).toBe(page.tabs.list[0]!.view)
+  })
+
+  it('im Workspace-Tab kommt eine frühere Anordnung in ihn zurück', () => {
+    const earlier: View = { kind: 'open', layout: single('p1', file('a.md')) }
+    const after = advance(inWorkspace(), { type: 'restore', view: earlier })
+    expect(frontTab(after.tabs)?.id).toBe(0)
+    expect(kinds(after)).toEqual(['workspace'])
+    expect(contents(after)).toEqual([file('a.md')])
   })
 
   it('das Vergrößern endet', () => {

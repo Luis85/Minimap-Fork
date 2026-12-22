@@ -154,11 +154,14 @@ describe('fester Tab mit Seite (Entscheidung 23)', () => {
     expect(frontTab(after.tabs)?.kind).toBe('loose')
   })
 
-  it('eine Anordnung aus dem Verlauf ersetzt den festen Tab nicht', () => {
+  it('Zurück im festen Tab bleibt in ihm: Er geht seinen eigenen Verlauf (app-rahmen/96)', () => {
     const kept = frameOf([{ kind: 'kept', view: { kind: 'open', layout: single('p1', file('k.md')) } }])
     const after = advance(kept, { type: 'restore', view: { kind: 'open', layout: single('p2', file('r.md')) } })
-    expect(kinds(after)).toEqual(['kept', 'loose'])
+    expect(kinds(after)).toEqual(['kept'])
     expect(shown(after)).toEqual([file('r.md')])
+    const page = advance(kept, { type: 'restore', view: board })
+    expect(kinds(page)).toEqual(['kept'])
+    expect(viewOf(page)).toEqual(board)
   })
 
   it('ein Link öffnet im losen Tab; „In neuem Tab öffnen“ bleibt ein eigener fester Tab', () => {
