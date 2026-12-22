@@ -36,6 +36,7 @@ const t = useMessages()
 // Der Ordnerumschalter wird wie der Zähler erst in einer geöffneten Umgebung gebraucht.
 const FolderSwitcher = defineAsyncComponent(() => import('../start/FolderSwitcher.vue'))
 // Erst im Projekt braucht der Zähler die Stores der Sessions und der Erweiterungen.
+const RemoteControl = defineAsyncComponent(() => import('../sessions/RemoteControl.vue'))
 const TitleAttention = defineAsyncComponent(() => import('./TitleAttention.vue'))
 const drawer = useDrawerStore()
 const focus = useDocumentFocusStore()
@@ -104,6 +105,7 @@ onScopeDispose(drawer.handleRightFocus(() => rightToggleButton.value?.focus()))
       <ProjectSetup :environment-name="environment.name" />
     </div>
     <template #end>
+      <RemoteControl :inert="drawerOpen" />
       <button
         v-if="environment"
         ref="rightToggleButton"

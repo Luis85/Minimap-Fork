@@ -25,6 +25,10 @@ if (args[0] === 'autopilot') {
       (code) => hostShell.exit(code),
       () => hostShell.exit(1)
     )
+} else if (process.argv.includes('--test-remote-control')) {
+  void import('./app/test-remote-control')
+    .then(({ testRemoteControl }) => testRemoteControl())
+    .catch(() => hostShell.exit(1))
 } else if (process.argv.includes('--qualify-session-storage')) {
   // Die Paketprobe öffnet weder ein Fenster noch die produktiven App-Daten.
   void import('./app/qualify-session-storage')

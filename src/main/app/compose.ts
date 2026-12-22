@@ -321,7 +321,7 @@ function build(parts: AppParts, shell: AppShell<AppIpcEvent>, failure: StartFail
       sessions: actions,
       nativeSessions,
       preview,
-      extensions: parts.native.extensions,
+      ...chats.nativeTools(parts),
       providers,
       preferences,
       policy,
