@@ -48,6 +48,21 @@ function valueChange(
     : withProfileEntry(current, change.profile, change.entry, change.value)
 }
 
+/** Geheime Werte mit `keep` nehmen den gespeicherten Wert; fehlt er, `undefined`. */
+function keptVariables(current: PathOverrides | undefined, list: Variables): ExtraVariable[] | undefined {
+  const variables: ExtraVariable[] = []
+  for (const variable of list) {
+    if (!('keep' in variable)) {
+      variables.push(variable)
+      continue
+    }
+    const kept = current?.env?.find((stored) => stored.secret && stored.name === variable.keep)
+    if (!kept) return undefined
+    variables.push({ name: variable.name, value: kept.value, secret: true })
+  }
+  return variables
+}
+
 export function fakeCallsMain(initial: Record<string, PathOverrides> = {}, host: HostInfo = { id: 'darwin' }) {
   const paths: Record<string, PathOverrides | undefined> = { ...initial }
   const api = createFakeApi({ host })
@@ -81,15 +96,8 @@ export function fakeCallsMain(initial: Record<string, PathOverrides> = {}, host:
       paths[path] = { ...current, extra: change.args }
     }
     if (change.part === 'env') {
-      const variables: ExtraVariable[] = []
-      for (const variable of change.variables as Variables) {
-        if (!('keep' in variable)) variables.push(variable)
-        else {
-          const kept = current?.env?.find((stored) => stored.secret && stored.name === variable.keep)
-          if (!kept) return { reason: 'value-invalid' }
-          variables.push({ name: variable.name, value: kept.value, secret: true })
-        }
-      }
+      const variables = keptVariables(current, change.variables as Variables)
+      if (!variables) return { reason: 'value-invalid' }
       const problem = variables.map(variableProblem).find((reason) => reason !== undefined)
       if (problem) return { reason: problem }
       paths[path] = { ...current, env: variables }
