@@ -6,8 +6,6 @@ import type { PlatformId } from '../ports/host-platform'
 import type { Settings } from '../settings'
 import type { AppWindows, WindowParts } from '../windows'
 import type { AppTrayParts } from './tray-parts'
-import type { MenuHost } from '../ports/menu-host'
-import type { AppWindowShell } from '../ipc/routes/app'
 
 /**
  * Schließen verbirgt das Fenster, solange der Tray steht und die Einstellung
@@ -51,9 +49,4 @@ export function showOnActivate(
   const shows = activateShows({ open, anyVisible: windows.hasVisibleWindow() })
   if (shows === 'start') windows.showStartWindow()
   else if (shows === 'last') windows.bringAppToFront()
-}
-
-/** Startseite und App-Menü für die Routen der App: die Fenster und das native Menü. */
-export function windowShell(windows: Pick<AppWindows, 'showStartWindow'>, menus: MenuHost): AppWindowShell {
-  return { showStartPage: windows.showStartWindow, showMenu: (page, point) => menus.popupAppMenu(page, point) }
 }

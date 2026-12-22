@@ -1,4 +1,3 @@
-import { profileRoutes } from './route-resources'
 /**
  * Zusammenbau der App: Aus den Bausteinen von außen (Plattform, Dateien, Wächter,
  * CLI, PTY, App-Daten, Fenster, Menüs, Aufzeichnung) und der Hülle (`ports/app-shell.ts`) entsteht
@@ -16,12 +15,11 @@ import { profileRoutes } from './route-resources'
 import { pathPlatformFor } from '../../shared/path-containment'
 import type { SystemHost } from '../host'
 import { guardPreviewFrames } from '../explorer'
-import { explorerParts } from './explorer-parts'
 import { createGit } from '../ipc/plugins/git/service'
-import { createReviewBoard, wireReviews } from './wire-reviews'
+import { createReviewBoard } from './wire-reviews'
 import { createLanguage } from '../i18n'
 import type { AppCommands } from '../ports/menu-host'
-import { createQuit, runningShells } from '../quit'
+import { createQuit } from '../quit'
 import { composeContributions } from './contribution-parts'
 import { createSettings } from '../settings'
 import { createTerminals } from '../terminal'
@@ -36,15 +34,13 @@ import type { AppShell, AppShellEvents } from '../ports/app-shell'
 import { createEnvironmentOpener } from '../environment'
 import { broadcaster } from '../page/publish'
 import { ownQuitDrain } from './quit-drain'
-import { nothingToAsk, quitFlow, quitTimeouts } from './quit-flow'
+import { appQuitFlow } from './quit-parts'
 import { appEntry, prepareProcess } from './app-entry'
-import { closeBehavior, quitsWhenAllClosed, showOnActivate, windowShell } from './window-lifecycle'
+import { closeBehavior, quitsWhenAllClosed } from './window-lifecycle'
+import { startWhenReady } from './ready-parts'
 import { logUncaught, createStartReport, processStartClock } from '../diagnostics'
-import { failStart, type StartFailure } from './start-failure'
+import type { StartFailure } from './start-failure'
 import { createRouter } from '../ipc/router'
-import { withWorkflowActors } from './workflow-actors'
-import { createImports } from '../outside-file-sync'
-import { routeAll, type RouteDependencies } from '../ipc/routes/all'
 import { autopilotWiring, incrementsOf } from './autopilot-parts'
 import { fromAppWindow, type AppIpcEvent } from '../ipc/sender'
 import { messageFailedNotice } from '../page/window-notice'
@@ -53,20 +49,20 @@ import { createGuests } from './guest-parts'
 import { createConnectionScopes } from '../page/connection-scope'
 import { createEvents } from '../page/event-sink'
 import { createImageResources } from '../page/image-resources'
-import { handleSchemes, schemeParts } from './scheme-parts'
+import { schemeParts } from './scheme-parts'
 import { hostOf } from './extension-host-parts'
 import { environmentEventSources } from './event-sources'
 import { anyGuest, guardEveryPage } from '../page/page-guards'
 import { startHeadless, type HeadlessRun } from './headless'
-import { followWorkflow } from '../workflow'
-import { workContextParts, workContextStorage } from './work-context-parts'
+import { workContextStorage } from './work-context-parts'
+import { routeRequests } from './request-routes'
 import { createRemovalProtection } from './pr-removal'
 import type { AppParts } from './app-parts'
 
 export const { compose, composeHeadless } = appEntry(build)
 
 function build(parts: AppParts, shell: AppShell<AppIpcEvent>, failure: StartFailure, headless?: HeadlessRun) {
-  const { platform, files, watcher, gitFiles, setupShell, logged, startClock = processStartClock } = parts
+  const { platform, files, watcher, gitFiles, logged, startClock = processStartClock } = parts
   const setup = prepareProcess(parts, shell, failure, headless)
   if (setup.locked) return setup.lifecycle
   const { local, locks, appFiles, log, requests, lifecycle, own } = setup
@@ -306,85 +302,27 @@ function build(parts: AppParts, shell: AppShell<AppIpcEvent>, failure: StartFail
   let appMenu: AppCommands | undefined
 
   function handleRequests(): void {
-    const contextFiles = { appFiles, gitFiles, files, own, parts, platform, cli }
-    const dependencies: RouteDependencies = {
-      ...(parts.imports && { imports: own(createImports(parts.imports(appFiles.file('outside-file-sync')))) }),
-      automaticReview: own(
-        wireReviews({ board, boardConfig, reviewProfile, nativeSessions, files, registry, events, log, git })
-      ),
-      imageNetwork: parts.imageNetwork,
-      costs: own(parts.costs({ costProfile: profile.costs, worktrees: git.worktrees, log })),
-      platform,
-      cli,
-      directTerminalFor: session.directTerminalFor,
-      claudeStatus,
-      providersStatus,
-      data: claudeData,
-      sessionIdOf: sessions.sessionIdOfAttachId,
-      pty,
-      terminals,
-      sessions: actions,
-      nativeSessions,
-      preview,
-      extensions: parts.native.extensions,
-      providers,
-      preferences,
-      policy,
-      ownership,
-      ollama: loggedParts.ollama,
-      windows: windowShell(windows, parts.menus),
-      commands: { run: (page, id) => appMenu?.run(page, id), recording: () => appMenu?.recording() ?? false },
-      gitFiles,
-      git,
-      gitInternals,
-      worktrees: git.worktrees,
-      files,
-      watcher,
-      board,
-      leave,
-      quit,
-      registry,
-      scopes,
-      liveEvents,
-      eventJournal,
-      ownEvents,
-      events,
+    const direct = { platform, cli, directTerminalFor: session.directTerminalFor, claudeStatus, providersStatus, pty }
+    const held = { terminals, nativeSessions, preview, providers, preferences, policy, ownership, gitFiles, git }
+    const core = { files, watcher, board, leave, quit, registry, scopes, liveEvents, eventJournal, ownEvents, images }
+    const app = {
       localEvents,
       userExtensions,
-      ...hosted.routes,
-      images,
-      // Dateien, Vorschau, Suche und Checkout je Fenster.
-      ...explorerParts({ files, watcher, scopeOf, log, images, previewTickets, textSearch: parts.textSearch }),
       agentProvider,
-      assistantProvider: agentProvider.turns
-        ? { ...agentProvider, turns: policy.turns(agentProvider.turns) }
-        : agentProvider,
-      ...parts.workflowPorts,
       system,
-      menus: parts.menus,
       appFiles,
-      list: sessions,
       opener,
       language,
       claudeReady,
-      settings,
-      mcpEndpoint,
-      ...profileRoutes(profile, log),
-      log,
-      startReport,
-      tray,
-      autopilot,
-      // Arbeitsstände und ihr optionaler MCP-Zugang (M15, Tickets 49 und 69).
-      ...workContextParts({ ...contextFiles, workContexts, sessions, nativeSessions, broadcast }),
-      ports: parts.pluginPorts,
-      contributions,
-      capabilities,
-      sessionTools: capabilities,
-      guests,
-      localTools: offers
+      settings
     }
-    own(routeAll(router, withWorkflowActors(dependencies, setupShell, gitFiles, parts.workflowHttp)))
-    hosted.start()
+    const running = { mcpEndpoint, startReport, tray, autopilot, contributions, guests, gitInternals, list: sessions }
+    const wiring = { parts, profile, own, log, events, scopeOf, broadcast, sessions, actions, windows, hosted }
+    const late = { previewTickets, workContexts, offers, capabilities, router, appMenu: () => appMenu }
+    routeRequests(
+      { ...direct, ...held, ...core, ...app, ...running, data: claudeData, ollama: loggedParts.ollama },
+      { ...wiring, ...late }
+    )
   }
 
   shell.useDarkTheme()
@@ -401,27 +339,10 @@ function build(parts: AppParts, shell: AppShell<AppIpcEvent>, failure: StartFail
   const meanwhile = [{ name: 'diagnostics.stop', shutdown: diagnostics.finishDiagnostics }]
   ownQuitDrain(own, { pty, terminals, platform: platform.id }, meanwhile)
   // Ein Ablauf für das Beenden: Rückfrage, Schritte aus der Liste, genau ein app.quit() (reliability/08).
-  const quitting = quitFlow(
+  const quitParts = { quit, historyGuard, stop: actions.stop, sessions, terminals, nativeSessions, contributions }
+  const quitting = appQuitFlow(
     { on, quit: shell.quit.bind(shell) },
-    {
-      ask: () =>
-        historyGuard.ask(
-          quit.mayQuit({
-            ...actions.stop,
-            openSessions: sessions.openWindowSessions,
-            runningShells: () => runningShells(terminals),
-            runningNative: nativeSessions.runningCount,
-            runningWork: contributions.runningWork,
-            dialog,
-            windows: registry,
-            log
-          })
-        ),
-      quiet: nothingToAsk({ registry, terminals, contributions, nativeSessions }),
-      steps: lifecycle.quitSteps,
-      log,
-      ...quitTimeouts
-    }
+    { ...quitParts, dialog, registry, log, steps: lifecycle.quitSteps }
   )
 
   // Ein zweiter Start holt das vorhandene Fenster nach vorn (F-2), nicht während des Beendens.
@@ -429,57 +350,15 @@ function build(parts: AppParts, shell: AppShell<AppIpcEvent>, failure: StartFail
     if (shell.isReady() && !quitting.isQuitting()) windows.bringAppToFront()
   })
 
-  shell
-    .whenReady()
-    .then(() => {
-      // Abgebaut, bevor die Hülle bereit war: nichts mehr anmelden.
-      if (!lifecycle.alive) return
-      startReport.ready()
-      // Die Seite bekommt kein Recht, sie zeigt nur eigene Seiten. Auch Zwischenablage
-      // und Links laufen über den Vertrag, nicht über `navigator.clipboard`.
-      own(shell.restrictPermissions(() => false))
-      // Vor dem ersten Fenster: Getrennte Schemata für HTML-Rahmen, Bilder und Bündel der Nutzer-Erweiterungen.
-      handleSchemes(own, shell, { files, previewTickets, images, userExtensions })
-      language.useChosenLanguage()
-      // Unter Windows steht der Helfer für alle Terminals bereit, bevor das erste anhängt.
-      pty.warmUp()
-      handleRequests()
-      // Änderungen an workflow.json und Vorlagen gehen an alle Fenster (reliability/10).
-      own(followWorkflow({ files, board, boardConfig, appFiles, log }))
-      appMenu = own(
-        parts.menu({
-          menus: parts.menus,
-          shell,
-          platform,
-          appFiles,
-          settings,
-          opener,
-          broadcast,
-          diagnostics,
-          host: system,
-          windows,
-          registry,
-          language,
-          claudeReady,
-          events: localEvents,
-          log,
-          restartWithoutExtensions: () => hosted.host.restart(true),
-          userCommands: hosted.userMenu
-        })
-      )
-      // Der eine Tray der App (ADR 0025), solange sie läuft.
-      own(tray.start())
-      windows.showStartWindow()
-      startReport.window(registry.startPage()?.pageId)
-      // Nach dem ersten Fenster: Es lädt seine Projekte, während die Anbieter antworten.
-      startupStatus.start()
-      // Erst nach „bereit“: Wer die App über das Dock aktiviert (macOS), bekommt die Startseite
-      // oder, sind alle Fenster verborgen, das zuletzt benutzte (app-rahmen/79).
-      on('activate', () => {
-        if (!quitting.isQuitting()) showOnActivate(windows, registry.pages().length)
-      })
-    })
-    .catch((error: unknown) => failStart(error, failure, shell))
+  const schemes = { files, previewTickets, images, userExtensions }
+  const workflow = { files, board, boardConfig, appFiles, log }
+  const menuParts = { menus: parts.menus, platform, appFiles, settings, opener, broadcast, diagnostics, host: system }
+  const menuWindows = { windows, registry, language, claudeReady, events: localEvents, log }
+  const readyParts = { lifecycle, own, failure, on, startReport, schemes, language, pty, workflow, menu: parts.menu }
+  const afterReady = { hosted, tray, windows, registry, startupStatus, quitting, routeRequests: handleRequests }
+  startWhenReady(shell, { ...readyParts, ...afterReady, menuParts: { ...menuParts, ...menuWindows } }, (menu) => {
+    appMenu = menu
+  })
 
   // Mit bestätigter Hintergrundzustellung bleibt die App im Statusbereich, auf macOS sonst im Dock.
   // Verbirgt Schließen, hält der Tray die App: Alle Fenster zu ist dann nur nach einem Absturz.
