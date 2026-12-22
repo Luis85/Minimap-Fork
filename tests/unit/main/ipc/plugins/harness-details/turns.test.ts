@@ -9,6 +9,11 @@ import { fakePage } from '@tests/fakes/connection'
 import { harnessDetailsMain } from '@src/main/ipc/plugins/harness-details'
 import { harnessDetails } from '@src/shared/contract/harness-details'
 import { nativeEvent } from '@src/shared/sessions/native-session'
+import { nativeAppData, testSessions } from '@tests/fakes/native-app-data'
+import { fakeNativeFolders } from '@tests/fakes/native-folders'
+import { fakeNativeProvider } from '@tests/fakes/native-agent-provider'
+import { jsonNativeHistory } from '@src/main/adapters/app-data/native-history'
+import { attachEvidence } from '@src/main/ipc/plugins/harness-details/evidence'
 const sessionId = 'b26ed63f-8ae6-4daa-9320-9e234eacb754'
 function entry(id: string, count: number) {
   return parse(nativeHistoryEntry, {
@@ -87,6 +92,47 @@ it('bindet Prüfdaten an Session, Revision und Fenster und überträgt nur die m
   expect(JSON.stringify(snapshot)).not.toMatch(/privat|vertraulich/)
   move = true
   expect(await read(false)).toBeNull()
+})
+it('liest nach Neustart den ältesten Diff nur zur passenden Datei und Folgenummer', async () => {
+  const item = entry(sessionId, 105)
+  const data = nativeAppData()
+  item.conversation.snapshot.sequence = 3
+  const event = parse(nativeEvent, {
+    sessionId,
+    runId: 'demo',
+    sequence: 3,
+    kind: 'tool',
+    tool: { actionId: 'one', action: 'file', target: 'a.ts', status: 'completed', provenance: 'provider' }
+  })
+  item.conversation.history[0]!.events = [event]
+  const saved = {
+    path: 'a.ts',
+    sequence: 3,
+    verified: true as const,
+    patch: '@@ 1 @@\n- alt\n+ neu',
+    added: 1,
+    removed: 1,
+    clipped: false
+  }
+  item.verifiedDiffs = [{ commandId: '0', files: [saved] }]
+  expect(jsonNativeHistory(data).replace([item])).toEqual({ value: true })
+  const registry = testSessions(data, fakeNativeProvider(), fakeNativeFolders())
+  const found = registry.relations(item.environment)
+  if ('reason' in found) throw Error(found.reason)
+  async function inspect() {
+    const turn = readTurns([foundEntry], { session: sessionId, through: 1 }).detail!
+    await attachEvidence(registry, item.environment, [foundEntry], turn)
+    return turn
+  }
+  const foundEntry = found.value[0]!
+  expect(await inspect()).toMatchObject({ archivedDiffs: 1, changes: [saved] })
+  for (const change of [{ sequence: 2 }, { path: 'b.ts' }]) {
+    foundEntry.verifiedDiffs = [{ commandId: '0', files: [{ ...saved, ...change }] }]
+    expect(await inspect()).toMatchObject({ archivedDiffs: 0, changes: [{ patch: '', verified: false }] })
+  }
+  foundEntry.verifiedDiffs = [{ commandId: '1', files: [saved] }]
+  expect(await inspect()).toMatchObject({ archivedDiffs: 0, changes: [{ patch: '', verified: false }] })
+  registry.dispose()
 })
 it('lädt nur den angeforderten Zug, auch bei gleicher Befehlskennung in anderen Sessions', () => {
   const a = entry(sessionId, 102)

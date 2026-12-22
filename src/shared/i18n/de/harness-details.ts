@@ -15,7 +15,9 @@ export const harnessDetails = {
   noFiles: 'Keine geprüften Dateiänderungen für diesen Zug.',
   fileHint:
     'Die Ansicht verwendet nur Prüfstände des gewählten Zugs. Shell-Befehle können weitere Dateien geändert haben.',
-  memory: 'Prüfstände mit Quelltext bleiben im Arbeitsspeicher. Nach einem Neustart fehlen sie.',
+  memory:
+    '„Protokolle immer speichern“ bewahrt neue geprüfte Diffs im lokalen Profil auf. Ohne diese Einstellung können die Prüfstände verfallen.',
+  archivedDiffs: 'Im Sessionprotokoll',
   evidence: 'Bezüge der Session',
   linkNote: 'Bezüge der Session belegen keine Urheberschaft dieses einzelnen Zugs.',
   loadLinks: 'Commits und Pull Requests suchen',
@@ -95,7 +97,7 @@ export const harnessDetails = {
   storage: 'Aufbewahrung',
 
   retention:
-    'Behält Zeitmessungen für alle Züge nativer Sessions im lokalen Profil, auch bei geschlossener Ansicht. Sonst bleiben die letzten 100 je Session. Bereits aufbewahrte Daten bleiben bis zum Löschen der Session erhalten.',
+    'Speichert Laufzeiten und neue geprüfte Diffs mit Dateipfaden und geänderten Quelltextzeilen im lokalen Profil, auch bei geschlossener Ansicht. Die Maskierung schützt nicht alle Geheimnisse. Ausschalten beendet neue Aufzeichnungen. Gespeicherte Diffs bleiben bis zum Löschen des Sessionverlaufs erhalten.',
   sessionLog: 'Ganze Session',
   older: 'Ältere Züge',
   newer: 'Neuere Züge',

@@ -169,7 +169,7 @@ it('bindet Folgeaufträge an einen konkreten Abschluss und blockiert die Wiederh
 })
 
 async function fileApproval(deadline?: number, allows?: () => boolean) {
-  const { provider, item, sessionId, draft, emit, folders, readText } = await setup('wait', allows)
+  const { provider, item, sessionId, draft, emit, folders, readText, data, registry } = await setup('wait', allows)
   provider.capabilities = async () => ({
     value: {
       version: '1',
@@ -203,8 +203,51 @@ async function fileApproval(deadline?: number, allows?: () => boolean) {
   const answer = vi.spyOn(provider, 'answer').mockResolvedValue({ value: true })
   const approve = () => item.answer({ ...run, ...request, decision: 'approve' })
   const end = () => emit({ ...run, sequence: 5, kind: 'interrupted' })
-  return { approve, answer, folders, readText, end }
+  return { approve, answer, folders, readText, end, data, registry, emit, run, request }
 }
+
+it.each([true, false])('sichert geprüfte Blöcke ohne geöffnete Ansicht nur auf Wunsch (%s)', async (enabled) => {
+  const { approve, data, registry, emit, run, request, readText } = await fileApproval()
+  registry.retainRunLogs(() => enabled)
+  readText.mockResolvedValue({ text: 'unverändert\nalt\n', version: '1' })
+  expect(await approve()).toEqual({ value: true })
+  emit({
+    ...run,
+    kind: 'resolved',
+    actionId: request.actionId,
+    requestId: request.requestId,
+    decision: 'approve',
+    sequence: 5
+  })
+  readText.mockResolvedValue({ text: 'unverändert\ntoken=geheim\n', version: '2' })
+  emit({
+    ...run,
+    kind: 'tool',
+    sequence: 6,
+    tool: {
+      actionId: request.actionId,
+      action: 'file',
+      target: request.subject,
+      status: 'completed',
+      provenance: 'provider',
+      diff: { base: null, coverage: 'complete', text: '@@ -2 +2 @@\n-alt\n+token=geheim' }
+    }
+  })
+  emit({ ...run, kind: 'completed', sequence: 7 })
+  await registry.shutdown()
+  registry.dispose()
+  const next = testSessions(data, fakeNativeProvider(), fakeNativeFolders())
+  const found = next.relations(root)
+  if ('reason' in found) throw Error(found.reason)
+  const saved = found.value[0]!.verifiedDiffs
+  if (enabled)
+    expect(saved).toMatchObject([
+      { commandId: 'one', files: [{ path: 'src/a.ts', sequence: 6, patch: '@@ 2 @@\n- alt\n+ token=•••' }] }
+    ])
+  else expect(saved).toBeUndefined()
+  expect(JSON.stringify(saved ?? [])).not.toMatch(/unverändert|geheim/)
+  next.dispose()
+})
 
 it('prüft entzogene Rechte nach der Dateiprüfung erneut und gibt die Anfrage wieder frei', async () => {
   let allowed = true

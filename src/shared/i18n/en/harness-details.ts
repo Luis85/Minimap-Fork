@@ -15,7 +15,8 @@ export const harnessDetails: typeof German = {
   observed: 'File reported, checkpoint unavailable',
   noFiles: 'No verified file changes for this turn.',
   fileHint: 'Only checkpoints from this turn are shown. Shell commands may have changed other files.',
-  memory: 'Source checkpoints stay in memory and expire on restart.',
+  memory: 'Always save logs keeps new verified diffs in the local profile. Otherwise checkpoints can expire.',
+  archivedDiffs: 'In session log',
   evidence: 'Session links',
   linkNote: 'Session links do not establish authorship for this individual turn.',
   loadLinks: 'Find commits and pull requests',
@@ -95,7 +96,7 @@ export const harnessDetails: typeof German = {
   storage: 'Retention',
 
   retention:
-    'Keep timing details for every native turn in this local profile, even when this page is closed. Otherwise the latest 100 per session are kept. Saved details remain until you delete the session.',
+    'Save timing details and new verified diffs, including file paths and changed source lines, in the local profile even when this page is closed. Masking cannot catch every secret. Turning this off stops new captures. Saved diffs remain until you delete the session history.',
   sessionLog: 'Full session',
   older: 'Older turns',
   newer: 'Newer turns',

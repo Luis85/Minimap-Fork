@@ -1,3 +1,4 @@
+import { createRunLogs } from './native-run-logs'
 import type { HandoffRequest } from '../../shared/sessions/native-handoff'
 import type { NativeDraftWrite } from '../../shared/sessions/native-draft'
 import { independentReview } from './independent-review'
@@ -47,15 +48,6 @@ export function createNativeSessions(
   { index, readInventory, sessions }: NativeExtras = {}
 ) {
   const observers = nativeObservers()
-  let keepTimings: (() => boolean) | undefined
-  function retainRunLogs(enabled: () => boolean) {
-    keepTimings = enabled
-    return {
-      dispose() {
-        if (keepTimings === enabled) keepTimings = undefined
-      }
-    }
-  }
   const providers = new Map([primary, ...others].map((item) => [item.id, item]))
   const providerFor = (id: NativeSnapshot['providerId']) => providers.get(id)
   function accessFor(instanceId: NativeSnapshot['providerId']) {
@@ -74,9 +66,11 @@ export function createNativeSessions(
   let disposed = false
 
   const { save, discard, unsaved, ...history } = nativeCheckpoints(write, (root) => overview.changed(root))
+  const logs = createRunLogs(find, save)
+  observers.observe(logs.observe)
   function write(): NativeReply<true> {
     if (!loaded || 'reason' in loaded || disposed) return { reason: 'storage' }
-    const keep = keepTimings?.() ?? false
+    const keep = logs.enabled()
     return store.replace(Array.from(loaded.value.values(), (item) => retainTimings(item.entry, keep)))
   }
 
@@ -367,8 +361,9 @@ export function createNativeSessions(
   async function stop(root?: AbsolutePath) {
     await Promise.allSettled(active(root).map((item) => item.stop()))
   }
-  function shutdown() {
-    if (runningCount()) return stop()
+  async function shutdown() {
+    if (runningCount()) await stop()
+    await logs.flush()
   }
   function dispose() {
     history.flushHistory()
@@ -403,7 +398,7 @@ export function createNativeSessions(
     claimFolder: folders.claim,
     claimWriter: folders.claimWriter,
     relations,
-    retainRunLogs,
+    retainRunLogs: logs.retainRunLogs,
     permits: (root: AbsolutePath, use: ProviderUse, cwd: AbsolutePath) =>
       !disposed && (!allows || allows(root, use, cwd)),
     saveLinks: () => save(),

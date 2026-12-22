@@ -2,31 +2,22 @@ import type { NativeSessions } from '../../../sessions'
 import type { NativeEntry } from '../../../ports/native-history'
 import type { AbsolutePath } from '../../../../shared/brands'
 import type { Turn } from '../../../../shared/harness/turns'
-import { maskText } from '../../../../shared/util/mask-secrets'
+import { diffLimit, previewDiff, type SavedDiff } from '../../../../shared/sessions/native-diff'
 import type { ChangeFile } from '../../../../shared/sessions/native-changes'
 
-function projection(files: ChangeFile[]) {
-  let remaining = 64000
-  return files.map((file) => {
-    const patch = file.hunks
-      .map((h) =>
-        ['@@ ' + h.start + ' @@', ...h.removed.map((line) => '- ' + line), ...h.added.map((line) => '+ ' + line)].join(
-          '\n'
-        )
-      )
-      .join('\n')
-    const text = maskText(patch).slice(0, remaining)
-    remaining -= text.length
-    return {
-      path: maskText(file.entry),
-      verified: file.origin === 'agent',
-      sequence: file.sequence,
-      patch: text,
-      clipped: text.length < patch.length && remaining === 0,
-      added: file.hunks.reduce((n, h) => n + h.added.length, 0),
-      removed: file.hunks.reduce((n, h) => n + h.removed.length, 0)
-    }
+function projection(files: ChangeFile[], stored: SavedDiff | undefined) {
+  let remaining = diffLimit
+  let archivedDiffs = 0
+  const changes = files.map((file) => {
+    const live = previewDiff(file, remaining)
+    const saved = stored?.files.find((item) => item.sequence === live.sequence && item.path === live.path)
+    if (saved) archivedDiffs++
+    const chosen = saved ?? live
+    const patch = chosen.patch.slice(0, remaining)
+    remaining -= patch.length
+    return { ...chosen, patch, clipped: chosen.clipped || patch.length < chosen.patch.length }
   })
+  return { changes, archivedDiffs }
 }
 export async function attachEvidence(
   sessions: Pick<NativeSessions, 'find'>,
@@ -42,6 +33,7 @@ export async function attachEvidence(
   if ('reason' in current) return
   const evidence = await current.value.evidence(turn.commandId, detail.revision)
   if (!evidence) return
-  detail.changes = projection(evidence.files)
+  const stored = session.verifiedDiffs?.find((item) => item.commandId === turn.commandId)
+  Object.assign(detail, projection(evidence.files, stored))
   detail.incomplete = evidence.partial
 }

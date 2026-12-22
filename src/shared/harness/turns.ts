@@ -1,3 +1,4 @@
+import { diffPreview } from '../sessions/native-diff'
 import { runMeter } from '../sessions/native-meter'
 import { maskText } from '../util/mask-secrets'
 import * as v from 'valibot'
@@ -33,17 +34,9 @@ const row = v.object({
     })
   )
 })
-const change = v.object({
-  path: v.string(),
-  verified: v.boolean(),
-  sequence: v.nullable(v.number()),
-  patch: v.string(),
-  clipped: v.boolean(),
-  added: v.number(),
-  removed: v.number()
-})
 const turn = v.object({
-  changes: v.optional(v.array(change)),
+  archivedDiffs: v.optional(v.number()),
+  changes: v.optional(v.array(diffPreview)),
   incomplete: v.optional(v.boolean()),
   failure: v.optional(v.string()),
   startedAt: v.optional(v.number()),

@@ -107,12 +107,13 @@ export function nativeChanges(
 ) {
   const points = checkpoints(entry, files)
   /** Historische Prüfstände ohne Zugriff auf die heutige Arbeitskopie oder Schreibrechte. */
-  async function evidence(commandId: string, revision: number) {
+  async function evidence(commandId: string, revision: number, scope: 'turn' | 'latest-file' = 'turn') {
     const turn = entry.conversation.history.find((t) => t.commandId === commandId)
     if (!turn || turn.events.at(-1)?.sequence !== revision) return
     const { groups, partial } = grouped(entry.cwd, [turn])
     const changes = []
     for (const [path, events] of Array.from(groups).slice(-maxFiles)) {
+      if (scope === 'latest-file' && events.at(-1)?.event.sequence !== revision) continue
       const pair = await points.collect(events)
       const verified = pair?.verified && events.every((item) => item.event.tool.provenance !== 'proposal')
       changes.push(

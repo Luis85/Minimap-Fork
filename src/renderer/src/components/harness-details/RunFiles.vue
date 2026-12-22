@@ -16,6 +16,7 @@ const fileTitle = (file: NonNullable<Turn['changes']>[number]) =>
   <section>
     <h3>{{ c.diff }} · {{ files.length }}</h3>
     <p v-if="!files.length">{{ c.noFiles }}</p>
+    <p v-if="turn.archivedDiffs" class="caption">{{ c.archivedDiffs }} · {{ turn.archivedDiffs }}</p>
     <p class="caption">{{ c.memory }} {{ c.privacy }}</p>
     <p v-if="turn.incomplete" class="caption">{{ c.fileHint }}</p>
     <button v-if="files.length" class="button small" @click="visible = !visible">
