@@ -1,4 +1,4 @@
-/**
+﻿/**
  * Wohin der Fokus geht, wenn eine Karte der Anfrage oder ein Eintrag der Liste mit dem fokussierten Knopf verschwindet
  * (agenten-zugriff/17, Impeccable-Kritik): erst ins Nächstliegende (der Eintrag daneben in derselben Liste), sonst zur
  * nächsten Karte, zum Wort in der Statusleiste, zur Überschrift der Hauptansicht. Nie ins Leere, nie aus einem Feld,
@@ -7,7 +7,7 @@
 import { nextTick, watch, type WatchSource } from 'vue'
 import type { AccessHolder } from '../../../shared/agent-api/caller'
 import type { WindowAccess, WindowGrant } from '../../../shared/agent-api/access-overview'
-import { shownGrants } from './access-view'
+import { shownGrants } from '../agent-access/access-view'
 
 const TARGETS = ['[data-access-request]', '[data-access-status] button', 'main h1[tabindex="-1"]'] as const
 
