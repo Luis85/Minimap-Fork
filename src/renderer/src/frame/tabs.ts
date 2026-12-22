@@ -8,7 +8,7 @@
 import { panes, type Content } from './layout'
 import { contentsOf, viewKey, type View } from './view-history'
 
-export type TabKind = 'workspace' | 'loose' | 'kept'
+type TabKind = 'workspace' | 'loose' | 'kept'
 
 export interface Tab {
   /** Fest für die Lebenszeit des Tabs. */
@@ -69,12 +69,6 @@ export function withTabView(tabs: Tabs, id: number, view: View): Tabs {
   const tab = tabById(tabs, id)
   if (!tab || tab.view === view) return tabs
   return withTab(tabs, id, (one) => ({ ...one, view }))
-}
-
-/** Ein Tab wird zum Workspace-Tab, etwa wenn man im losen Tab teilt (Entscheidung 5). */
-export function asWorkspace(tabs: Tabs, id: number): Tabs {
-  if (!tabs.list.some((tab) => tab.id === id && tab.kind !== 'workspace')) return tabs
-  return withTab(tabs, id, (tab) => ({ ...tab, kind: 'workspace' }))
 }
 
 /** Legt einen Tab rechts neben dem vorderen an, ohne ihn nach vorn zu bringen, etwa die gemerkte Anordnung beim Start. */

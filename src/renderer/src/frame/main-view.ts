@@ -288,17 +288,27 @@ function openNewTab(frame: Frame, target: TabTarget): Frame {
 
 /** Zurück und Vor: in den Tab, der schon etwas davon zeigt, sonst wie ein Öffnen (siehe `Step`). */
 function restore(frame: Frame, target: View): Frame {
-  if (target.kind === 'open' && target.overlay) {
-    const content = activePaneOf(target)?.content
-    return content ? openOverlay(frame, content) : frame
-  }
-  if (target.kind !== 'open') {
-    const home = tabWith(frame.tabs, viewKey(target))
-    if (home) return inTab(toFront(frame, home.id), home.id, (tab) => restoreIn(tab, target))
-    const front = frontTab(frame.tabs)
-    if (front?.kind === 'loose') return inFront(frame, (tab) => restoreIn(tab, target))
-    return inLoose(frame, (tab) => restoreIn(tab, target))
-  }
+  if (target.kind !== 'open') return restorePage(frame, target)
+  if (!target.overlay) return restoreLayout(frame, target)
+  const content = activePaneOf(target)?.content
+  return content ? openOverlay(frame, content) : frame
+}
+
+/** Eine Seite: in ihren Tab, sonst in den losen. */
+function restorePage(frame: Frame, target: View): Frame {
+  const home = tabWith(frame.tabs, viewKey(target)) ?? looseOrFront(frame)
+  if (!home) return inLoose(frame, (tab) => restoreIn(tab, target))
+  return inTab(toFront(frame, home.id), home.id, (tab) => restoreIn(tab, target))
+}
+
+/** Der lose Tab, wenn er vorn steht. */
+function looseOrFront(frame: Frame): Tab | undefined {
+  const front = frontTab(frame.tabs)
+  return front?.kind === 'loose' ? front : undefined
+}
+
+/** Eine Anordnung: in den Tab, der einen ihrer Inhalte hält, sonst in den vorderen mit Anordnung, sonst den losen. */
+function restoreLayout(frame: Frame, target: View): Frame {
   const holds = (tab: Tab | undefined): boolean =>
     !!tab && contentsOf(target).some((content) => !!tabWith({ ...frame.tabs, list: [tab] }, content))
   const front = frontTab(frame.tabs)
@@ -308,71 +318,72 @@ function restore(frame: Frame, target: View): Frame {
   return inLoose(frame, (tab) => restoreIn(tab, target))
 }
 
-/** Was ein Schritt tut, bevor `settleTabs` die Regeln der Tabs hält. */
-function route(frame: Frame, step: Step): Frame {
-  switch (step.type) {
-    case 'show':
-    case 'open':
-      return openContent(frame, step)
-    case 'starting':
-      return frontTab(frame.tabs)?.kind === 'loose'
-        ? inFront(frame, (tab) => apply(tab, step))
-        : inLoose(frame, (tab) => apply(tab, step))
-    case 'leave':
-      return leave(frame)
-    case 'split':
-    case 'splitRoot':
-      return splitHere(frame, step)
-    case 'follow':
-      return follow(frame, step)
-    case 'activate':
-    case 'replace':
-    case 'empty-pane':
-    case 'close':
-    case 'move':
-      return inPaneTab(frame, step.pane, step, (tab) => apply(tab, step))
-    case 'lock-pane':
-      return inPaneTab(frame, step.pane, step, (tab) => lockPane(tab, step.pane, step.locked))
-    case 'close-pane':
-      return inPaneTab(frame, step.pane, step, (tab, workspace) => closePane(tab, step.pane, workspace))
-    case 'drop-pane':
-      return inPaneTab(frame, step.pane, step, (tab, workspace) => dropPane(tab, step.pane, workspace))
-    case 'move-to-sidebar':
-      return inPaneTab(frame, step.pane, step, (tab, workspace) => movePaneToSidebar(tab, step.pane, workspace))
-    case 'overlay':
-      return openOverlay(frame, step.content)
-    case 'workspace':
-      return openWorkspace(frame)
-    case 'open-tab':
-      return openNewTab(frame, step)
-    case 'keep-tab':
-      return { ...frame, tabs: keepTab(frame.tabs, step.tab) }
-    case 'front-tab':
-      return toFront(frame, step.tab)
-    case 'close-tab':
-      return frontTab(frame.tabs)?.id === step.tab
-        ? { ...frame, tabs: closeTab(frame.tabs, step.tab), maximized: undefined }
-        : { ...frame, tabs: closeTab(frame.tabs, step.tab) }
-    case 'restore':
-      return restore(frame, step.view)
-    case 'reshape':
-      return inFront(frame, (tab) => reshape(tab, step.change))
-    case 'closeBoard':
-    case 'arrange':
-      return inFront(frame, (tab) => apply(tab, step))
-    case 'features':
-    case 'board':
-      return toPage(frame, next(grid, step, paneIdOf(frame.paneCount + 1)))
-    case 'grid':
-    case 'page':
-    case 'review':
-    case 'costs':
-    case 'workflows':
-    case 'worktree':
-    case 'workContext':
-      return toPage(frame, pageView(step))
-  }
+type Route<K extends Step['type']> = (frame: Frame, step: Extract<Step, { type: K }>) => Frame
+/** Ein Schritt für genau ein Feld. */
+type PaneStep = Extract<Step, { pane: PaneId }>
+/** Ein Schritt zu einer Seite. */
+type PageStep = Parameters<typeof pageView>[0]
+
+/** Ein Schritt für ein Feld: an den Tab des Feldes, mit `change` für dessen Ansicht. */
+const paneRoute =
+  <S extends PaneStep>(change: (tab: TabFrame, step: S, workspace: boolean) => TabFrame) =>
+  (frame: Frame, step: S): Frame =>
+    inPaneTab(frame, step.pane, step, (tab, workspace) => change(tab, step, workspace))
+
+const toPageOf = (frame: Frame, step: PageStep): Frame => toPage(frame, pageView(step))
+const toBoard = (frame: Frame, step: Extract<Step, { type: 'features' | 'board' }>): Frame =>
+  toPage(frame, next(grid, step, paneIdOf(frame.paneCount + 1)))
+const inFrontTab = (frame: Frame, step: Extract<Step, { type: 'closeBoard' | 'arrange' }>): Frame =>
+  inFront(frame, (tab) => apply(tab, step))
+const applied = paneRoute<Extract<Step, { type: 'activate' | 'replace' | 'empty-pane' | 'close' | 'move' }>>(
+  (tab, step) => apply(tab, step)
+)
+
+/** Was ein Schritt tut, bevor `settleTabs` die Regeln der Tabs hält: je Art ein Weg. */
+const ROUTES: { [K in Step['type']]: Route<K> } = {
+  show: openContent,
+  open: openContent,
+  starting: (frame, step) =>
+    looseOrFront(frame) ? inFront(frame, (tab) => apply(tab, step)) : inLoose(frame, (tab) => apply(tab, step)),
+  leave: (frame) => leave(frame),
+  split: splitHere,
+  splitRoot: splitHere,
+  follow,
+  activate: applied,
+  replace: applied,
+  'empty-pane': applied,
+  close: applied,
+  move: applied,
+  'lock-pane': paneRoute<Extract<Step, { type: 'lock-pane' }>>((tab, step) => lockPane(tab, step.pane, step.locked)),
+  'close-pane': paneRoute((tab, step, workspace) => closePane(tab, step.pane, workspace)),
+  'drop-pane': paneRoute((tab, step, workspace) => dropPane(tab, step.pane, workspace)),
+  'move-to-sidebar': paneRoute((tab, step, workspace) => movePaneToSidebar(tab, step.pane, workspace)),
+  overlay: (frame, step) => openOverlay(frame, step.content),
+  workspace: (frame) => openWorkspace(frame),
+  'open-tab': openNewTab,
+  'keep-tab': (frame, step) => ({ ...frame, tabs: keepTab(frame.tabs, step.tab) }),
+  'front-tab': (frame, step) => toFront(frame, step.tab),
+  'close-tab': (frame, step) => ({
+    ...frame,
+    tabs: closeTab(frame.tabs, step.tab),
+    maximized: frontTab(frame.tabs)?.id === step.tab ? undefined : frame.maximized
+  }),
+  restore: (frame, step) => restore(frame, step.view),
+  reshape: (frame, step) => inFront(frame, (tab) => reshape(tab, step.change)),
+  closeBoard: inFrontTab,
+  arrange: inFrontTab,
+  features: toBoard,
+  board: toBoard,
+  grid: toPageOf,
+  page: toPageOf,
+  review: toPageOf,
+  costs: toPageOf,
+  workflows: toPageOf,
+  worktree: toPageOf,
+  workContext: toPageOf
 }
+
+const route = (frame: Frame, step: Step): Frame => (ROUTES[step.type] as Route<Step['type']>)(frame, step)
 
 /**
  * Der nächste Stand nach einem Schritt. Reine Funktion: `navigate` rechnet erst alle Schritte durch, fragt dann die
