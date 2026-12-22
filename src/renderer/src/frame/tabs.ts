@@ -55,7 +55,7 @@ export function openLoose(tabs: Tabs, view: View): Tabs {
 }
 
 /** Öffnet einen Tab rechts neben dem vorderen und bringt ihn nach vorn; ein loser ersetzt den bestehenden. */
-export function open(tabs: Tabs, kind: TabKind, view: View, workspaceId?: string): Tabs {
+export function openTab(tabs: Tabs, kind: TabKind, view: View, workspaceId?: string): Tabs {
   if (kind === 'loose') return openLoose(tabs, view)
   const id = tabs.next
   return insertRightOfFront(
@@ -78,7 +78,7 @@ export function bringToFront(tabs: Tabs, id: number): Tabs {
 }
 
 /** Der lose Tab wird fest („Tab behalten“); andere Tabs bleiben, wie sie sind. */
-export function keep(tabs: Tabs, id: number): Tabs {
+export function keepTab(tabs: Tabs, id: number): Tabs {
   if (!tabs.list.some((tab) => tab.id === id && tab.kind === 'loose')) return tabs
   return withTab(tabs, id, (tab) => ({ ...tab, kind: 'kept' }))
 }
@@ -87,7 +87,7 @@ export function keep(tabs: Tabs, id: number): Tabs {
  * Schließt einen Tab; der Platz vorn geht an den rechten, sonst den linken Nachbarn. War es der letzte, zeigt
  * ein loser Tab die Session-Übersicht (Entscheidung 16).
  */
-export function close(tabs: Tabs, id: number): Tabs {
+export function closeTab(tabs: Tabs, id: number): Tabs {
   const at = tabs.list.findIndex((tab) => tab.id === id)
   if (at < 0) return tabs
   const list = tabs.list.filter((tab) => tab.id !== id)
@@ -97,7 +97,7 @@ export function close(tabs: Tabs, id: number): Tabs {
 }
 
 /** Verschiebt einen Tab an die Stelle `to` (0-basiert, auf die Leiste begrenzt). */
-export function moveTo(tabs: Tabs, id: number, to: number): Tabs {
+export function moveTab(tabs: Tabs, id: number, to: number): Tabs {
   const tab = tabs.list.find((item) => item.id === id)
   if (!tab) return tabs
   const rest = tabs.list.filter((item) => item !== tab)
@@ -115,7 +115,7 @@ const isLayout = (view: View): boolean => view.kind === 'open' || view.kind === 
  * Der Tab, der schon hält, was gesucht ist: eine Session, Shell oder Datei in einem seiner Felder, oder eine
  * Seite mit dem Schlüssel `viewKey` (Anordnungen findet man über ihre Inhalte). `except` bleibt außen vor.
  */
-export function tabOf(tabs: Tabs, target: Content | string, except?: number): Tab | undefined {
+export function tabWith(tabs: Tabs, target: Content | string, except?: number): Tab | undefined {
   const others = tabs.list.filter(({ id }) => id !== except)
   if (typeof target === 'string') return others.find(({ view }) => !isLayout(view) && viewKey(view) === target)
   const wanted = contentKey(target)
