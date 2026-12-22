@@ -31,6 +31,9 @@ import {
   project
 } from './shared.mjs'
 
+/** Der vordere Tab in der Leiste über dem Hauptbereich (app-rahmen/92), gleich, was er zeigt. */
+const frontTab = '//*[@role="tablist" and @aria-label="Tabs"]//*[@role="tab" and @aria-selected="true"]'
+
 /**
  * Der Rahmen für alle Journeys und Eigenschaften mit dem Beispielprojekt: Jede Datei ruft ihn mit ihren Fällen auf;
  * der Titel der Gruppe bleibt derselbe, damit die Titel der Fälle gleich bleiben (architecture/106).
@@ -241,14 +244,17 @@ export function nordlicht(define) {
       return startWindow
     }
 
-    /** Die Umgebung ist offen, und die Startseite hat sich geschlossen. */
-    async function switchToProjectWindow() {
-      const projectWindow = await switchToNewWindow([startWindow], environmentReady)
+    /**
+     * Die Umgebung ist offen, und die Startseite hat sich geschlossen. `ready` ist das Zeichen dafür; ohne steht
+     * das Raster vorn.
+     */
+    async function switchToProjectWindow(ready = environmentReady) {
+      const projectWindow = await switchToNewWindow([startWindow], ready)
       await expectWindows(projectName)
       return projectWindow
     }
 
-    async function openProject() {
+    async function openProject(ready = environmentReady) {
       const kept = keptWindow
       keptWindow = undefined
       if (kept && !kept.isClosed()) {
@@ -256,7 +262,7 @@ export function nordlicht(define) {
         // Noch einmal neu laden: Die Seite liest dann Sessions und Dateien wie ein neues Fenster,
         // auch was der Fall oder sein `beforeEach` eben erst angelegt hat.
         await kept.reload()
-        await expect(find(environmentReady)).toBeVisible()
+        await expect(find(ready)).toBeVisible()
         await expectWindows(projectName)
         return kept
       }
@@ -265,17 +271,22 @@ export function nordlicht(define) {
       startWindow = page()
       // Unter macOS geht das Fenster mit der Karte gelegentlich noch während des Klicks zu.
       await clickClosingWindow(projectCard())
-      return switchToProjectWindow()
+      return switchToProjectWindow(ready)
     }
 
-    /** Startet Electron mit demselben Profil neu und öffnet Nordlicht von der frischen Startseite aus. */
-    async function restartAndOpenProject() {
+    /**
+     * Startet Electron mit demselben Profil neu (`options` wie bei `restartApp`) und öffnet Nordlicht von der frischen
+     * Startseite aus. Die Tabs
+     * überstehen den Neustart (app-rahmen/95): Vorn steht, was vorher vorn stand, nicht unbedingt das Raster.
+     * Bereit ist das Fenster darum, sobald der vordere Tab gewählt ist; was er zeigt, prüft der Fall.
+     */
+    async function restartAndOpenProject(options) {
       const previousWindow = page()
-      await restartApp()
+      await restartApp(options)
       expect(previousWindow.isClosed()).toBe(true)
       await expect(find('h1=Startseite')).toBeVisible()
       await expect(projectCard()).toBeEnabled()
-      return openProject()
+      return openProject(frontTab)
     }
 
     // Die Fälle lesen und setzen das Startfenster, das dieser Rahmen für den `afterEach` führt.

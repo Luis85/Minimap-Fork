@@ -3,7 +3,7 @@
 import { mkdir, readFile, rm, stat, utimes, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { byRole, e2eRoot, exists, test } from '../../support/harness.mjs'
-import { project, ribbonArea, sidebarTab } from '../../support/shared.mjs'
+import { backToGrid, project, ribbonArea, sidebarTab } from '../../support/shared.mjs'
 import { removeDecisions, storedQuestion, writeDecisions } from '../../support/decisions.mjs'
 import { restoreAgents, runAgents, setSettings, writeSettingsFile } from '../../support/start-state.mjs'
 
@@ -202,6 +202,17 @@ export async function seedReleaseSpec(text) {
 export const removeReleaseSpec = () => rm(join(project, '.scratch', 'release'), { recursive: true, force: true })
 
 export { removeDecisions }
+
+/**
+ * Nach dem Neustart Nordlicht öffnen und die Seite „Entscheidungen“ zeigen, wie vom Raster aus. Die Tabs
+ * überstehen den Neustart (app-rahmen/95): Der vordere Tab zeigt, was vorher vorn stand, nach einer Frage also
+ * „Entscheidungen“. „Zurück zu den Sessions“ führt von dort wie vom Raster aus immer ins Raster.
+ */
+export async function openDecisionsAfterRestart(restartAndOpenProject) {
+  await restartAndOpenProject()
+  await backToGrid()
+  await byRole('button', /^Entscheidungen/, byRole('main', 'Hauptbereich')).click()
+}
 
 /** Die Definitionen eigener Komponenten in den App-Daten (Use Case 10, agent-driven-interactions/60). */
 const componentsFile = join(e2eRoot, 'profile', 'interaction-components.json')
