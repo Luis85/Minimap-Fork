@@ -1,6 +1,6 @@
 import { defineStore } from 'pinia'
 import { reactive } from 'vue'
-import type { CliCallReason } from '../../../shared/cli-calls/types'
+import type { CallValue, CliCallReason, ProfileId, ProfileSource } from '../../../shared/cli-calls/types'
 import { api } from '../app/api'
 import type { CallProvider, SavedVariable } from '../settings/call-view'
 
@@ -15,7 +15,7 @@ type ResetTarget = Parameters<typeof api.cliCalls.resetOverride>[0]
 const unsaved = { reason: 'unsaved' } as const
 
 /**
- * Ändern und Zurücksetzen im Teil „Aufruf“ (cli-aufrufe/10): einzelne Werte sofort, Zusatzargumente und
+ * Ändern und Zurücksetzen im Teil „Aufruf“ (cli-aufrufe/10): einzelne Werte und Werte der Profile (cli-aufrufe/31) sofort, Zusatzargumente und
  * Zusatzvariablen mit „Übernehmen“ (Q21), dazu das Programm je Anbieter. Jede Änderung meldet der Hauptprozess als
  * `cli-calls.changed`; die Vorschau liest die Komponente danach neu. Ein Fehler der Verbindung ist „nicht gespeichert“.
  */
@@ -31,6 +31,22 @@ export const useCliCallsStore = defineStore('cli-calls', () => {
   /** Ein Richtlinienwert, sofort gespeichert. */
   function setEntry(path: string, entry: string, value: 'present' | 'absent' | { value: string }): Promise<Saved> {
     return saved(() => api.cliCalls.setOverride({ path, change: { part: 'entry', entry, value } }))
+  }
+
+  /**
+   * Ein Wert der Abbildung eines Profils, sofort gespeichert (cli-aufrufe/31, Q21, Q36: keine Rückfrage, auch wenn er
+   * lockert). Gleich der Vorgabe heißt zurücksetzen.
+   */
+  function setProfileEntry(
+    path: string,
+    profile: ProfileId,
+    entry: string,
+    value: 'present' | 'absent' | { value: string },
+    fallback: CallValue | ProfileSource
+  ): Promise<Saved> {
+    if (JSON.stringify(value) === JSON.stringify(fallback))
+      return reset({ scope: 'profile-entry', path, profile, entry })
+    return saved(() => api.cliCalls.setOverride({ path, change: { part: 'profile', profile, entry, value } }))
   }
 
   /** Die Zusatzargumente; leer heißt zurücksetzen. */
@@ -58,5 +74,5 @@ export const useCliCallsStore = defineStore('cli-calls', () => {
     programs[provider] = reply
   }
 
-  return { programs, setEntry, setExtra, setVariables, reset, program }
+  return { programs, setEntry, setProfileEntry, setExtra, setVariables, reset, program }
 })

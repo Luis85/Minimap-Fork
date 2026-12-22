@@ -140,6 +140,15 @@ export const cliCalls: Messages['cliCalls'] = {
     copy: 'Copy',
     copied: 'Copied',
     profile: 'Profile',
+    // Der Block „Profile“ (cli-aufrufe/31).
+    profiles: 'Profiles',
+    resetProfiles: 'Reset profiles',
+    /** Der Wert gilt nur mit der Unterwahl `shell` (Claude-Chat) oder dem Shell-Werkzeug (Codex). */
+    withShell: 'with shell',
+    /** Turn-`full`: die Regeln aus `settings.json` des Nutzers, erst zur Laufzeit bekannt. */
+    userRules: 'User rules',
+    /** Namen der Modi zur Wahl, die der Dialog „Neue Session“ nicht kennt (Q41: `default` im Chat und Turn). */
+    modes: { default: 'Ask' },
     inherits: 'Inherited variables',
     inheritsAll: 'Whole environment',
     inheritsNone: 'None',
