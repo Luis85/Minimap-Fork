@@ -28,6 +28,10 @@ Das Programm `minimap` und die lokale Tür sind gebaut ([agenten-zugriff/16](../
 
 Offen bleiben die Operationen ohne App (`needsApp: false`) und das Lesen und Schreiben von Features, Tickets und Sessions aus den Hinweisen oben. Dazu gehört je ein Anwendungsfall im Katalog.
 
+## Entschieden: Autopilot ohne Fenster (Grilling 2026-12-19)
+
+Ein erster, enger Schnitt dieses Bereichs; alles andere bleibt ungegrillt. `minimap autopilot <Ordner>` startet denselben Hauptprozess ohne Fenster mit Sperre je Ordner, läuft im Vordergrund, nimmt Einstellungen als Schalter, prüft beim Start Git, Claude, Vertrauen und Upstream; `minimap autopilot status` liest den Verlauf ohne Verbindung zur App. Kein Dienst-Installer. Plan in [always-on-agents/specs/rechneruebergreifend.md](../always-on-agents/specs/rechneruebergreifend.md) (Q91, Q92, Q95, Q102, Q103), [ADR 0030](../../docs/adr/0030-minimap-ohne-fenster.md), Tickets 01–06.
+
 ## Tickets
 
 [issues/](issues/)

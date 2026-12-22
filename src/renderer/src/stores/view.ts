@@ -38,12 +38,13 @@ import {
   type Step
 } from '../frame/main-view'
 import { overviewWorktreeOf, worktreeHereOf } from '../frame/worktree-here'
-import { pageOf } from '../frame/pages'
+import { pageOf, pluginPageRuns, type SimplePage } from '../frame/pages'
 import { createViewTransitions, type WorkspaceHistory } from '../frame/view-transitions'
 import type { LineTarget } from '../preview/line-target'
 import type { View } from '../frame/view-history'
 import { arrange, sideFor } from '../sessions/split-view'
 import { useNavigationGuards } from './leave-guards'
+import { usePluginRegisterStore } from './plugin-register'
 import type { SessionId } from '../../../shared/brands'
 
 export type { DropTarget } from '../frame/edge-drop'
@@ -85,7 +86,7 @@ export const useViewStore = defineStore('view', () => {
    * Die Anordnung, solange Raster, Liste oder Board sie verdecken (app-rahmen/43):
    * Zurück zum Raster gibt sie nicht auf. Ihre Felder bleiben im Fenster, mit
    * Terminals, Dateien samt ungespeicherten Änderungen und Canvas, und kommen
-   * über „Workspace öffnen“, eine Kachel oder den Explorer zurück. Nicht in
+   * über den Bereich Workspace, eine Kachel oder den Explorer zurück. Nicht in
    * `View`, also nicht im Verlauf. Es gibt höchstens eine Anordnung: gezeigt
    * (`layout`) oder behalten (`parked`).
    */
@@ -160,7 +161,7 @@ export const useViewStore = defineStore('view', () => {
     return navigate({ type: 'park' })
   }
 
-  /** „Workspace öffnen“: Die behaltene Anordnung kommt unverändert zurück, mit dem zuletzt aktiven Feld. */
+  /** Den Workspace öffnen: Die behaltene Anordnung kommt unverändert zurück, mit dem zuletzt aktiven Feld. */
   function unpark(): Promise<boolean> {
     return navigate({ type: 'unpark' })
   }
@@ -481,6 +482,15 @@ export const useViewStore = defineStore('view', () => {
     restorations.value += 1
   }
 
+  /**
+   * Zeigt die Seite einer laufenden Kern-Erweiterung beim Namen (erweiterungen/36, etwa `studio` aus dem Kern): Die
+   * Anordnung bleibt behalten. Läuft die Erweiterung nicht oder fehlt sie, `false`, und nichts ändert sich.
+   */
+  async function navigatePluginPage(name: string): Promise<boolean> {
+    if (!pluginPageRuns(name, usePluginRegisterStore().running)) return false
+    return navigate([{ type: 'park' }, { type: 'page', kind: name as SimplePage }])
+  }
+
   /** Etwas schwebt über einer Randzone, oder mit `undefined` nicht mehr. */
   function hover(target: DropTarget | undefined): void {
     hovering.value = target
@@ -490,6 +500,7 @@ export const useViewStore = defineStore('view', () => {
     /** Nur zum Lesen: Ändern geht über `navigate` oder `switchWorkspace`. */
     view: computed(() => view.value),
     navigate,
+    navigatePluginPage,
     switchWorkspace,
     onNavigated,
     /** Nur zum Lesen: Ändern geht über `navigate`. */

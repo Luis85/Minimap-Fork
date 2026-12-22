@@ -1,9 +1,11 @@
+import { jsonProviderProfile } from '@src/main/adapters/app-data/provider-profile'
+import { memoryAppData } from '@tests/fakes/app-data'
 import { describe, it, expect, vi } from 'vitest'
 import { parse, safeParse } from 'valibot'
 import { providers } from '@src/shared/contract/providers'
-import { providerTarget } from '@src/shared/sessions/provider-offer'
+import { providerTarget } from '@src/shared/sessions/provider-target'
 import { createProviderPreferences } from '@src/main/providers'
-import { APP_FILES, type AppData } from '@src/main/ports/app-data'
+import { APP_FILES } from '@src/main/ports/app-data'
 import { absolutePath } from '@src/shared/brands'
 
 const root = absolutePath('/a')
@@ -13,16 +15,10 @@ const primary = parse(providerTarget, { instanceId: 'claude', kind: 'terminal' }
 const baseline = { primary, folder: null, policy: null, remember: false, direct: false, disabled: [] }
 const initial = { ...baseline, expected: baseline, confirm: false }
 function setup() {
-  const saved = new Map<string, Record<string, unknown>>()
-  const data: Pick<AppData, 'readChecked' | 'setKey'> = {
-    readChecked: (file) => ({ ok: true, value: saved.get(file) }),
-    setKey(file, key, value) {
-      saved.set(file, { ...saved.get(file), [key]: value })
-    }
-  }
+  const { appData, files: saved } = memoryAppData()
   const resolve = vi.fn(async (file?: string) => ({ value: file ?? '/auto/codex' }))
   const preferences = createProviderPreferences(
-    data,
+    jsonProviderProfile(appData),
     () => primary,
     () => [primary, direct, chat, extra],
     resolve
@@ -34,9 +30,9 @@ describe('Lokale Anbietereinstellungen', () => {
   it.each(['io', 'corrupt', 'unsupported-version'] as const)(
     'sperrt bei %s den Zugriff und schreibt keine Ersatzwerte',
     (reason) => {
-      const setKey = vi.fn()
+      const update = vi.fn()
       const prefs = createProviderPreferences(
-        { readChecked: () => ({ ok: false, reason }), setKey },
+        jsonProviderProfile({ readChecked: () => ({ ok: false, reason }), update }),
         () => primary,
         () => [primary]
       )
@@ -44,7 +40,7 @@ describe('Lokale Anbietereinstellungen', () => {
       expect(prefs.active(primary.instanceId)).toBe(false)
       expect(prefs.enabled(primary)).toBe(false)
       expect(prefs.save(root, initial)).toEqual({ reason: 'storage' })
-      expect(setKey).not.toHaveBeenCalled()
+      expect(update).not.toHaveBeenCalled()
     }
   )
   it('lässt einen alten Entwurf im zweiten Fenster keine neuere Sperre überschreiben', () => {
@@ -117,4 +113,22 @@ describe('Lokale Anbietereinstellungen', () => {
     expect(preferences.codexTerminal()).toEqual({ enabled: false })
     expect(preferences.get(root)).toEqual({ reason: 'storage' })
   })
+})
+
+it('meldet einen Abbruch zwischen Vorgaben und Ordnerregel und behält die frühere Sperre', () => {
+  const { appData } = memoryAppData({ [APP_FILES.providerPolicy]: { [root]: { trusted: false } } })
+  const store = jsonProviderProfile(appData)
+  const prefs = createProviderPreferences(
+    store,
+    () => primary,
+    () => [primary]
+  )
+  const write = appData.update
+  appData.update = (file, change, options) => {
+    if (file !== APP_FILES.providerPolicy) write(file, change, options)
+  }
+  expect(prefs.save(root, { ...initial, expected: { ...baseline, policy: { trusted: false } } })).toEqual({
+    reason: 'storage'
+  })
+  expect(prefs.get(root)).toMatchObject({ value: { policy: { trusted: false } } })
 })

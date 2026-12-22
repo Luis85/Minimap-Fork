@@ -1,3 +1,4 @@
+import { jsonSessionChoices } from '@src/main/adapters/app-data/session-choices'
 import { absolutePath, type AbsolutePath } from '@src/shared/brands'
 import { mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
@@ -12,18 +13,18 @@ import {
 } from '@src/main/sessions/new-session-choices'
 import { createAppData } from '@src/main/adapters/app-data'
 import { environmentFiles } from '@src/main/adapters/node-files/text-files'
-import type { AppData } from '@src/main/ports/app-data'
+import type { SessionChoices } from '@src/main/ports/session-choices'
 
 let folder: string
 let file: string
-let data: AppData
+let data: SessionChoices
 let environment: AbsolutePath
 
 beforeEach(() => {
   // Wie in der App ein echter Pfad: Unter Windows nennt tmpdir() oft eine 8.3-Kurzform.
   folder = realpathSync.native(mkdtempSync(join(tmpdir(), 'minimap-choices-')))
   file = join(folder, 'new-session.json')
-  data = createAppData((name) => join(folder, name))
+  data = jsonSessionChoices(createAppData((name) => join(folder, name)))
   environment = absolutePath(join(folder, 'projekt'))
   mkdirSync(join(environment, 'app'), { recursive: true })
 })

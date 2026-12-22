@@ -193,7 +193,7 @@ export function resolveWith(
   }
 }
 
-/** Ein Feld der Miniatur im Knopf „Workspace öffnen“, in den Maßen von `MINIATURE`. */
+/** Ein Feld der Miniatur eines Workspace (`WorkspaceMiniature.vue`), in den Maßen von `MINIATURE`. */
 interface MiniatureRect {
   x: number
   y: number

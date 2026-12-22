@@ -13,20 +13,23 @@ import { settingDefaults, type SettingKey, type SettingValues } from '@src/share
 import { fakeMcpHttpHost, memoryTokenFile } from '@tests/fakes/mcp-endpoint'
 import * as v from 'valibot'
 import { absolutePath, sessionIdSchema } from '@src/shared/brands'
+import { recordingEvents } from '@tests/fakes/event-sink'
 
 function setup(values: Partial<SettingValues> = {}) {
   const http = fakeMcpHttpHost()
   const owned: Shutdown[] = []
   const broadcast = vi.fn()
+  const events = recordingEvents()
   const stored = { ...settingDefaults(), ...values }
   const endpoint = createAppMcpEndpoint({
     host: { http, tokenFile: memoryTokenFile() },
     log: { info: vi.fn(), error: vi.fn() },
     settings: () => ({ get: <K extends SettingKey>(key: K) => stored[key] }),
     broadcast,
+    events: () => events,
     own: (resource) => owned.push(resource)
   })
-  return { endpoint, http, owned, broadcast }
+  return { endpoint, http, owned, broadcast, events }
 }
 
 describe('MCP-Endpunkt im Zusammenbau', () => {
@@ -48,11 +51,14 @@ describe('MCP-Endpunkt im Zusammenbau', () => {
     expect(broadcast).toHaveBeenLastCalledWith(contract.stateChanged, { state: 'running', port: 47615 })
   })
 
-  it('meldet einen erneuerten Token allen Fenstern, ohne ihn mitzuschicken', async () => {
-    const { endpoint, broadcast } = setup()
+  it('meldet einen erneuerten Token als Ereignis des Katalogs, ohne ihn mitzuschicken (architecture/135)', async () => {
+    const { endpoint, broadcast, events } = setup()
     await endpoint.prepare()
     expect(await endpoint.renewToken()).toEqual({ ok: true })
-    expect(broadcast).toHaveBeenCalledWith(contract.tokenChanged, {})
+    expect(events.events.map(({ name, payload }) => ({ name, payload }))).toEqual([
+      { name: 'mcp-endpoint.token-renewed', payload: {} }
+    ])
+    expect(broadcast).not.toHaveBeenCalled()
   })
 
   it('meldet Änderungen der Überwachung gebündelt allen Fenstern, mit dem Bild', async () => {
@@ -103,6 +109,7 @@ describe('Endpunkt und PTY im Zusammenbau', () => {
       () => ({
         settings: { get: <K extends SettingKey>(key: K) => stored[key] },
         broadcast: vi.fn(),
+        events: recordingEvents(),
         openEnvironments: () => [],
         doorVariables: () => ({})
       })

@@ -20,17 +20,19 @@
  * dessen Fuse `runAsNode` aus ist (security/03). Beim Entwickeln steht das
  * Hauptbündel vorne, das Electron laden soll.
  */
-import { chmod, mkdir, rename, rm, writeFile } from 'node:fs/promises'
+import { chmod, mkdir, readdir, rename, rm, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { absolutePath, type AbsolutePath } from '../../../shared/brands'
 import { mcpServerArguments, type McpServerKind } from '../../../shared/mcp/server-switch'
 import type { StudioServerCommand } from '../../../shared/studio/studio-tool'
-import type { StudioPipeListener, StudioPipePeer, StudioToolHost } from '../../ports/studio-tool'
+import type { StudioPipeListener, StudioPipePeer, LocalToolHost } from '../../ports/studio-tool'
 import { listenForLines } from '../pipe-lines'
 
 /** Länger darf eine Zeile an der Pipe nicht werden; sonst endet die Verbindung. */
 const MAX_LINE = 1024 * 1024
 const KEY = /^[a-z0-9-]{1,64}$/
+/** Eine Datei dieses Ordners, auch eine halb geschriebene. */
+const CONFIG_FILE = /^[a-z0-9-]{1,64}\.json(\.part)?$/
 
 export interface HostOptions {
   /** Der Ordner der Konfigurationsdateien in den App-Daten. */
@@ -51,6 +53,11 @@ interface ServerOptions {
   /** Anfang des Namens der Pipe bzw. des Temp-Ordners, etwa `minimap-studio`. */
   prefix: string
   env?: Readonly<Record<string, string>>
+  /**
+   * Antworten in der Reihenfolge der Anfragen (Vorgabe: „studio“, „extensions“) oder nebeneinander
+   * (`false`: „interactions“ mit langen Warteaufrufen, agent-driven-interactions/02).
+   */
+  ordered?: boolean
 }
 
 /**
@@ -70,16 +77,18 @@ export function serverCommand(
   return { command: execPath, args, env: { ...env } }
 }
 
-export function studioToolHost(options: HostOptions): StudioToolHost {
+export function studioToolHost(options: HostOptions): LocalToolHost {
   return pipeToolHost(options, { kind: 'studio', prefix: 'minimap-studio' })
 }
 
 /**
  * Pipe, Dateien und Befehl für einen MCP-Prozess der App: auch für den Werkzeugsatz „extensions“
- * (erweiterungen/17, `../extension-tools/host.ts`), mit eigener Art im Startschalter und eigener Pipe.
+ * (erweiterungen/17, `../extension-tools/host.ts`) und `minimap-interactions`
+ * (agent-driven-interactions/02, `../interactions-mcp/host.ts`), mit eigener Art im Startschalter und eigener Pipe.
  */
-export function pipeToolHost(options: HostOptions, spec: ServerOptions): StudioToolHost {
+export function pipeToolHost(options: HostOptions, spec: ServerOptions): LocalToolHost {
   const { folder, system } = options
+  const ordered = spec.ordered ?? true
   const configPath = (key: string): string => join(folder, `${key}.json`)
 
   async function listen(accept: () => StudioPipePeer): Promise<StudioPipeListener | { reason: 'failed' }> {
@@ -89,6 +98,7 @@ export function pipeToolHost(options: HostOptions, spec: ServerOptions): StudioT
       folderPrefix: spec.prefix,
       socketName: 'gateway.sock',
       maxLine: MAX_LINE,
+      ordered,
       accept
     })
     return listening ? { address: listening.address, dispose: listening.close } : { reason: 'failed' }
@@ -113,6 +123,11 @@ export function pipeToolHost(options: HostOptions, spec: ServerOptions): StudioT
     },
     async removeConfig(key) {
       if (KEY.test(key)) await rm(configPath(key), { force: true }).catch(() => undefined)
+    },
+    async clearConfigs(prefix = '') {
+      const names = await readdir(folder).catch(() => [])
+      const stale = names.filter((name) => CONFIG_FILE.test(name) && name.startsWith(prefix))
+      await Promise.all(stale.map((name) => rm(join(folder, name), { force: true }).catch(() => undefined)))
     }
   }
 }

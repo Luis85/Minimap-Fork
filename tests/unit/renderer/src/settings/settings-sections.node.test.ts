@@ -24,6 +24,7 @@ describe('Register der Seite Einstellungen (app-rahmen/84, Entscheidungen 3, 13 
       'environment-file',
       'providers',
       'inbox',
+      'interactions',
       'autopilot',
       'workflow',
       'extensions',
@@ -64,13 +65,14 @@ describe('Register der Seite Einstellungen (app-rahmen/84, Entscheidungen 3, 13 
     expect(pickLabel(en, 'connections')).toBe('Providers › Connections and diagnosis')
   })
 
-  it('nur dieser Ordner: ENVIRONMENT.md, Inbox, Autopilot und Workflow als Ganzes', () => {
+  it('nur dieser Ordner: ENVIRONMENT.md, Inbox, Entscheidungen, Autopilot und Workflow als Ganzes', () => {
     expect(sectionIds.filter(isFolderSection)).toEqual([
       'environment-file',
       'inbox-messages',
       'inbox-execution',
       'inbox-communication',
       'inbox-connections',
+      'interactions',
       'autopilot',
       'workflow',
       'workflow-templates'

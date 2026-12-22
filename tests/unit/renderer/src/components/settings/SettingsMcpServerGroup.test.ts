@@ -135,7 +135,9 @@ describe('Einstellungen › MCP-Server: Ohne laufende App (stdio) (mcp-server/09
 
   it('zeigt die Beiträge der Erweiterungen zuletzt, zugeklappt; geht die Erweiterung aus, fehlt der Abschnitt', async () => {
     const { wrapper } = await group()
-    usePluginSlotsStore().parts = [{ id: 'inbox', slots: { ...mergeSlots([]), stdioSettings: [Probe] } }]
+    usePluginSlotsStore().parts = [
+      { id: 'inbox', slots: { ...mergeSlots([]), stdioSettings: [Probe] }, capabilities: {} }
+    ]
     await flushPromises()
     const section = wrapper.get('[data-section="stdio"]')
     expect(wrapper.findAll('section').at(-1)?.attributes('data-section')).toBe('stdio')

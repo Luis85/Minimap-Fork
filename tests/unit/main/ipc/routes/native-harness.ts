@@ -1,3 +1,4 @@
+import { jsonNativeHistory } from '@src/main/adapters/app-data/native-history'
 import { vi } from 'vitest'
 import { absolutePath } from '@src/shared/brands'
 import { native } from '@src/shared/contract/native'
@@ -26,7 +27,8 @@ export function setup(
   folders = fakeNativeFolders(),
   transfer?: Parameters<typeof routeNative>[4],
   provider: NativeAgentProvider = fakeNativeProvider(mode),
-  glance?: Parameters<typeof routeNative>[8]
+  remote?: import('@src/main/ports/remote-control').RemoteControl,
+  glance?: Parameters<typeof routeNative>[9]
 ) {
   const a = page(1),
     b = page(2),
@@ -39,12 +41,51 @@ export function setup(
   }
   const scopes = createConnectionScopes(vi.fn())
   const claude = fakeNativeProvider(mode, 'claude')
-  const sessions = createNativeSessions(data, provider, folders, undefined, allows, undefined, [claude], {
-    index,
-    readInventory: inventory
-  })
+  const sessions = createNativeSessions(
+    jsonNativeHistory(data),
+    provider,
+    folders,
+    undefined,
+    allows,
+    undefined,
+    [claude],
+    {
+      index,
+      readInventory: inventory
+    }
+  )
+  const windows = [a, b, other]
+  const sources = {
+    profile: 'test',
+    registry: { environmentPages: () => windows.map((page) => ({ page, environment: registry.environmentOf(page)! })) },
+    permitted: () => true,
+    list: {
+      environmentList: async () => ({ revision: 1, sessions: [] }),
+      listedNow: async () => undefined,
+      listedAfresh: async () => undefined,
+      sessionInEnvironment: async () => true
+    },
+    terminals: {
+      terminalOwner: () => undefined,
+      terminalForInput: () => undefined,
+      beginPrompt: () => false,
+      endPrompt: () => {},
+      isChanging: () => false
+    }
+  }
   const { call, send } = routeHarness<Page>((router) =>
-    routeNative(router, sessions, registry, scopes.scopeOf, transfer, undefined, undefined, undefined, glance)
+    routeNative(
+      router,
+      sessions,
+      registry,
+      scopes.scopeOf,
+      transfer,
+      undefined,
+      undefined,
+      undefined,
+      { ...sources, host: remote },
+      glance
+    )
   )
   async function open() {
     const result = await call(native.open, 'fake', a)
@@ -58,5 +99,5 @@ export function setup(
       prompt: 'Test'
     }
   }
-  return { a, b, other, data, provider, open, call, send, scopes, sessions, claude }
+  return { windows, a, b, other, data, provider, open, call, send, scopes, sessions, claude }
 }

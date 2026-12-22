@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { nativeStore, saveNative } from '@src/main/sessions/native-store'
+import journal from '@fixtures/native-agent-sessions/journal-thinking-delta.json'
+import { nativeStore, saveNative } from '@src/main/adapters/app-data/native-history'
 
 describe('Lokaler nativer Verlauf', () => {
   it('beginnt nur bei fehlender Datei leer', () => {
@@ -97,4 +98,18 @@ it('liest das Archiv: ohne Angabe nicht archiviert, eine ungültige Angabe fäll
   expect(read({})).not.toHaveProperty('value.0.archived')
   expect(read({ archived: true })).toHaveProperty('value.0.archived', true)
   expect(read({ archived: 'ja' })).toHaveProperty('value.0.archived', undefined)
+})
+
+it('liest einen alten Verlauf mit Denkschritten von Ollama (`thinking-delta`) als Überlegung, ohne Verlust', () => {
+  const read = nativeStore({ readChecked: () => ({ ok: true, value: structuredClone(journal) }) })
+  if (!('value' in read)) throw Error(read.reason)
+  const events = read.value[0]!.conversation.history[0]!.events
+  expect(events.map((event) => [event.kind, event.sequence])).toEqual([
+    ['reasoning', 1],
+    ['reasoning', 2],
+    ['text-delta', 3],
+    ['completed', 4]
+  ])
+  expect(events[0]).toMatchObject({ kind: 'reasoning', text: 'Hm, ', observedAt: 0 })
+  expect(events[1]).toMatchObject({ kind: 'reasoning', text: 'zwei plus zwei.' })
 })

@@ -7,27 +7,19 @@ import { app } from './app'
 import { browser } from './browser'
 import { autopilot } from './autopilot'
 import { workflowAssistant } from './workflow-assistant'
-import { interviews } from './interviews'
-import { ideation } from './ideation'
-import { personas } from './personas'
-import { researchPool } from './research-pool'
 import { clientTokens } from './client-tokens'
 import { clipboard } from './clipboard'
 import { costs } from './costs'
 import { entriesOf, type ApiOf } from './define'
-import { corePlugins } from '../plugins'
+import { corePluginsWithContract } from '../plugins/contracts'
 import { contractOf, withPlugins } from '../plugins/registry'
 import { environments } from './environments'
 import { coreEvents } from './events'
 import { events, type EventsApi } from './events/subscribe'
 import { explorer } from './explorer'
 import { extensionApi } from './extension-api'
-import { extensionDevelopment } from './extension-development'
 import { extensionEvents } from './extension-events'
 import { extensionHost } from './extension-host'
-import { git } from './git'
-import { gitActions } from './git-actions'
-import { gitBar } from './git-bar'
 import { mcpEndpoint } from './mcp-endpoint'
 import { environmentFile } from './environment-file'
 import { mcpProject } from './mcp-project'
@@ -37,17 +29,14 @@ import { ollama } from './ollama'
 import { extensions } from './extensions'
 import { preview } from './preview'
 import { providers } from './providers'
+import { outsideImport } from './outside-import'
 import { recent } from './recent'
 import { search } from './search'
 import { sessions } from './sessions'
 import { settings } from './settings'
 import { setup } from './setup'
 import { shell } from './shell'
-import { studio } from './studio'
-import { studioNotes } from './studio-notes'
-import { studioHandoffs } from './studio-handoffs'
-import { studioCheck } from './studio-check'
-import { studioDesignSystems } from './studio-design-systems'
+import { projectMap } from './project-map'
 import { terminal } from './terminal'
 import { userExtensions } from './user-extensions'
 import { view } from './view'
@@ -72,7 +61,6 @@ const coreContract = {
   extensionEvents,
   extensionHost,
   userExtensions,
-  extensionDevelopment,
   app,
   environments,
   sessions,
@@ -86,15 +74,8 @@ const coreContract = {
   preview,
   search,
   workflowAssistant,
-  interviews,
-  ideation,
-  personas,
-  researchPool,
   clipboard,
   costs,
-  git,
-  gitActions,
-  gitBar,
   workflow,
   workflows,
   workflowRuns,
@@ -104,12 +85,9 @@ const coreContract = {
   environmentFile,
   mcpProject,
   settings,
-  studio,
-  studioNotes,
-  studioHandoffs,
-  studioCheck,
-  studioDesignSystems,
+  projectMap,
   autopilot,
+  outsideImport,
   recent,
   view,
   agentAccess,
@@ -126,7 +104,7 @@ const coreContract = {
 }
 
 /** Der Vertrag: der Kern und die Bereiche der Kern-Erweiterungen (erweiterungen/03); ein Name beider scheitert beim Übersetzen. */
-export const contract = withPlugins(coreContract, contractOf(corePlugins))
+export const contract = withPlugins(coreContract, contractOf(corePluginsWithContract))
 
 /** Jeder Eintrag des Vertrags, flach, mit den Ereignissen des Katalogs (`./events`, erweiterungen/14). */
 export const contractEntries = [...entriesOf(contract), ...coreEvents]

@@ -37,6 +37,7 @@ function withGlance(shot: { value: string } | { reason: OwnGlanceReason }) {
     fakeNativeFolders(),
     undefined,
     provider,
+    undefined,
     glance
   )
   return { ...parts, glance, start: vi.spyOn(provider, 'start') }

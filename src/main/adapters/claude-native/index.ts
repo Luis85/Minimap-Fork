@@ -15,6 +15,7 @@ import type { NativeAgentProvider, NativeReply } from '../../ports/native-agent-
 import type { HostPlatform } from '../../ports/host-platform'
 import type { Disposable } from '../../ports/disposable'
 import type { CheckoutOwners } from '../../ports/checkout-owners'
+import type { InteractionLaunch, InteractionServerOutcome, PreparedInteractions } from '../../ports/interaction-launch'
 import { claudeTurnSettings } from '../claude-provider/turn-settings'
 import { sealedReview } from './sealed-review'
 import { inspectClaude, probeClaude, type ClaudeRuntime } from './protocol'
@@ -22,7 +23,7 @@ import { checkAccess, type Print } from './access'
 import { readOutput } from './output'
 import { quotaReports } from '../provider-quota'
 import { decisions } from './decisions'
-import { capabilities, printArgs, promptText } from './request'
+import { capabilities, interactionsFeature, printArgs, promptText, serversRequest } from './request'
 import { projectSkills, type SkillFiles } from './project-skills'
 import type { SessionAgentApi, SessionServerCommand } from '../../../shared/agent-api/session-server'
 
@@ -39,22 +40,30 @@ interface Session {
   pending: boolean
   /** Das Fehlen von `minimap` im init ist für diese Session schon gemeldet. */
   serverMissingReported?: boolean
-  active?:
-    | {
-        input: NativeStart
-        stop: AbortController
-        done: Promise<void>
-        answers: ReturnType<typeof decisions>
-        /** Der Server `minimap` für diesen Turn (agenten-zugriff/11), wenn die Session ihn bekommt. */
-        server?: SessionServerCommand | undefined
-        /** Meldet, dass `minimap` im init fehlt (`SessionAgentApi.missing`). */
-        missing?: (() => void) | undefined
-        /** Mit `--safe-mode` gestartet (Einstellung `claudeSafeMode`, agenten-zugriff/11). */
-        safeMode?: boolean
-      }
-    | undefined
+  active?: Active | undefined
+}
+interface Active {
+  input: NativeStart
+  stop: AbortController
+  done: Promise<void>
+  answers: ReturnType<typeof decisions>
+  /** Der Server `minimap-interactions` für genau diesen Lauf, falls die Umgebung ihn bekommt. */
+  interactions: PreparedInteractions | undefined
+  /** Was das init über den Server sagte; nur mit `interactions`. */
+  noted?(outcome: InteractionServerOutcome): void
+  /** Der Server `minimap` für diesen Turn (agenten-zugriff/11), wenn die Session ihn bekommt. */
+  server?: SessionServerCommand | undefined
+  /** Meldet, dass `minimap` im init fehlt (`SessionAgentApi.missing`). */
+  missing?: (() => void) | undefined
+  /** Mit `--safe-mode` gestartet (Einstellung `claudeSafeMode`, agenten-zugriff/11). */
+  safeMode?: boolean
 }
 type Result = NativeReply<true>
+/** Was ein Turn vor dem Start bekommt: den Server `minimap-interactions` und ob er mit `--safe-mode` läuft. */
+interface Turn {
+  interactions: PreparedInteractions | undefined
+  safe: boolean
+}
 const ok: Result = { value: true }
 
 function needsApproval(input: NativeStart) {
@@ -101,7 +110,7 @@ async function run(
   quota: (data: unknown) => void,
   owners?: CheckoutOwners
 ) {
-  const { input, answers, stop } = active
+  const { input, answers, stop, interactions } = active
   const { runId, sessionId, config } = input
   let bound = false
   const send = (text: string) =>
@@ -109,6 +118,8 @@ async function run(
   const output = readOutput(sessionId, send, () => stop.abort(), {
     profile: config.profile,
     shell: config.shell === true,
+    interactions: !!interactions,
+    servers: (outcome) => active.noted?.(outcome),
     agentApi: active.server !== undefined,
     serverMissing() {
       if (session.serverMissingReported) return
@@ -134,6 +145,11 @@ async function run(
         sequence: ++session.state.sequence
       })
     },
+    reasoning(text, redacted) {
+      const observedAt = Date.now()
+      const event = { kind: 'reasoning', text, observedAt, runId, sessionId } as const
+      session.emit({ ...event, ...(redacted ? { redacted } : {}), sequence: ++session.state.sequence })
+    },
     quota,
     usage(usage) {
       const stamped = usage && { ...usage, measuredAt: Date.now() }
@@ -146,7 +162,7 @@ async function run(
     denied: answers.denied,
     result: answers.end
   })
-  const args = printArgs(input, session.resume, false, active.server, active.safeMode)
+  const args = printArgs(input, session.resume, false, { interactions, server: active.server, safeMode: active.safeMode })
   const { accountId, threadId } = session.state
   let denied = false
   const beforeInput = async (pid: number | undefined, exited: Promise<void>) => {
@@ -160,7 +176,7 @@ async function run(
       cwd: config.cwd,
       agentSession: sessionId,
       deadline: Date.now() + 30 * 60 * 1000,
-      stdin,
+      stdin: interactions ? serversRequest(interactions.servers) + stdin : stdin,
       signal: stop.signal,
       onInput: answers.onInput,
       ...(owners && config.profile !== 'read-only' && { beforeInput })
@@ -179,7 +195,8 @@ export function nativeClaudeProvider(
   policy = claudeTurnSettings(platform),
   files?: SkillFiles,
   owners?: CheckoutOwners,
-  /** Die Agenten-API für die Turns (agenten-zugriff/11); ohne sie bleibt `--mcp-config` leer. */
+  interactions?: InteractionLaunch,
+  /** Die Agenten-API für die Turns (agenten-zugriff/11); ohne sie bekommt `--mcp-config` keinen Server `minimap`. */
   agentApi?: SessionAgentApi,
   /**
    * Die Einstellung `claudeSafeMode`, je Turn gelesen (agenten-zugriff/11): an, dann mit `--safe-mode` und ohne
@@ -191,6 +208,8 @@ export function nativeClaudeProvider(
   const reports = quotaReports()
   const sessions = new Map<SessionId, Session>()
   const lifetime = new AbortController()
+  /** Was die letzten Läufe mit Server zeigten; `--help` allein bestätigt die Fähigkeit nicht (Ticket 05, 10). */
+  let serverSeen: 'connected' | 'missing' | undefined
   const signal = lifetime.signal
   const available = () => policy.available()
   const connection = () => checkAccess(print, available, signal)
@@ -216,7 +235,8 @@ export function nativeClaudeProvider(
     sessions.set(key, session)
     return { value: { ...session.state } }
   }
-  function launch(print: Print, session: Session, input: NativeStart, stdin: string, safe: boolean): Promise<Result> {
+  function launch(print: Print, session: Session, input: NativeStart, stdin: string, turn: Turn): Promise<Result> {
+    const { interactions: prepared, safe } = turn
     const { runId, sessionId } = input
     session.previous = runId
     const stop = new AbortController()
@@ -231,7 +251,9 @@ export function nativeClaudeProvider(
       acknowledge = resolve
     })
     let accepted = false
-    const timer = setTimeout(() => stop.abort(), 30000)
+    // Mit dem Server startet `claude` erst den MCP-Prozess (das Programm der App), bevor es das init meldet; mit
+    // Claude Code 2.1.353 gemessen bis etwa 27 s beim Fortsetzen (Ticket 05). Darum dann mehr Zeit bis zum init.
+    const timer = setTimeout(() => stop.abort(), prepared ? 90000 : 30000)
     timer.unref()
     const accept = () => {
       clearTimeout(timer)
@@ -239,9 +261,23 @@ export function nativeClaudeProvider(
       acknowledge(ok)
     }
     // Vor dem ersten Ereignis ist der Schreibplatz reserviert, auch bei synchroner Test-CLI.
+    const noted = (outcome: InteractionServerOutcome) => {
+      serverSeen = outcome === 'connected' ? 'connected' : 'missing'
+      prepared?.report?.(outcome)
+    }
     const server = !safe && agentApi?.enabled(input.config.cwd) ? agentApi.server : undefined
     const missing = server && agentApi?.missing?.bind(agentApi)
-    const active = { input, stop, answers, done: Promise.resolve(), server, missing, safeMode: safe }
+    const active: Active = {
+      input,
+      stop,
+      answers,
+      done: Promise.resolve(),
+      interactions: prepared,
+      noted,
+      server,
+      missing,
+      safeMode: safe
+    }
     session.active = active
     active.done = Promise.resolve()
       .then(() => run(print, session, active, stdin, accept, reports.fromClaude, owners))
@@ -262,14 +298,31 @@ export function nativeClaudeProvider(
         if (outcome.kind === 'connection-lost') session.emit({ ...outcome, sessionId, sequence })
         else session.emit({ ...outcome, sessionId, sequence, runId })
       })
+      // Endet der Lauf, endet sein Token: Ein späterer Prozess mit derselben Datei ist `unauthorized`.
+      .then(
+        () => prepared?.release(),
+        () => prepared?.release()
+      )
     return started
   }
-  async function authorize(session: Session, input: NativeStart, safe: boolean): Promise<Result> {
+  async function authorize(
+    session: Session,
+    input: NativeStart,
+    safe: boolean
+  ): Promise<Result & { interactions?: boolean }> {
     const runtime = await probeClaude(print, available, signal, false, safe)
     if (runtime.protocol === 'blocked') return { reason: runtime.reason ?? 'incompatible' }
     if (runtime.protocol !== 'approval' && needsApproval(input)) return { reason: 'unsupported' }
     if (!supportsProfile(runtime, input.config)) return { reason: 'unsupported' }
-    return verify({ ...session.state, cwd: input.config.cwd })
+    const verified = await verify({ ...session.state, cwd: input.config.cwd })
+    return 'reason' in verified ? verified : { ...verified, interactions: runtime.interactions }
+  }
+  /** Nur eine aktivierte Umgebung mit passender CLI bekommt den Server; sonst startet der Lauf wie bisher. */
+  function prepare(input: NativeStart, supported: boolean | undefined) {
+    if (!supported || !interactions) return Promise.resolve(undefined)
+    const { runId, sessionId, config } = input
+    // Ein Fehler beim Vorbereiten steht schon im Protokoll (`interaction-mcp/launch.ts`).
+    return interactions.prepare({ cwd: config.cwd, sessionId, runId: String(runId) })
   }
   async function start(input: NativeStart): Promise<Result> {
     const session = sessions.get(input.sessionId)
@@ -287,8 +340,12 @@ export function nativeClaudeProvider(
       const safe = safeMode()
       const result = await authorize(session, input, safe)
       if ('reason' in result) return result
-      if (sessions.get(input.sessionId) !== session || signal.aborted) return { reason: 'connection-lost' }
-      return await launch(print, session, input, stdin, safe)
+      const prepared = await prepare(input, result.interactions)
+      if (sessions.get(input.sessionId) !== session || signal.aborted) {
+        await prepared?.release()
+        return { reason: 'connection-lost' }
+      }
+      return await launch(print, session, input, stdin, { interactions: prepared, safe })
     } finally {
       session.pending = false
     }
@@ -334,7 +391,9 @@ export function nativeClaudeProvider(
     async capabilities() {
       const runtime = await probeClaude(print, available, signal)
       if (runtime.protocol === 'blocked' || !runtime.version) return { reason: runtime.reason ?? 'incompatible' }
-      return { value: capabilities(!!files, runtime.version, runtime.protocol === 'approval', runtime.modes) }
+      const approval = runtime.protocol === 'approval'
+      const feature = interactionsFeature(runtime.interactions && !!interactions, serverSeen)
+      return { value: capabilities(!!files, runtime.version, approval, runtime.modes, feature) }
     },
     projectSkills: (cwd) => projectSkills(cwd, files).list(),
     async skills(sessionId) {

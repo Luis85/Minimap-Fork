@@ -1,31 +1,25 @@
 <script setup lang="ts">
 /**
  * Das Feature Backlog: Kopf mit Basisordner und Zählung, Aktionen und die
- * Liste der Features. Features, bei denen eine Session dich braucht, stehen
- * oben und sagen es („1 braucht dich“), danach die mit laufender Session.
+ * Liste der Features in der Reihenfolge der Priorität (workflow-board/60,
+ * `epics[].features` und `looseFeatures` der Konfiguration); wo eine Session
+ * dich braucht, sagt die Zeile „brauchen dich“ im Kopf und die Karte selbst.
  * Gibt es Epics (workflow-board/49), stehen ihre Karten in fester Reihenfolge
  * in einem Abschnitt „Epics“ über „Weitere Features“; ein Klick öffnet das Epic:
- * dieselbe Seite mit nur seinen Features. Mit Suchbegriff ist die Übersicht flach.
+ * dieselbe Seite mit nur seinen Features. Mit Suchbegriff ist die Übersicht flach
+ * und nach Dringlichkeit. Ohne Suchbegriff ordnet der Nutzer Epics und Features
+ * per Ziehen und Tastatur (workflow-board/61).
  */
-import { computed, useTemplateRef } from 'vue'
-import {
-  epicCardOf,
-  epicCards,
-  epicLabel,
-  looseFeatures,
-  needsYouEntries,
-  type BacklogInput
-} from '../../../../shared/workflow/backlog'
-import type { Feature } from '../../../../shared/workflow/model'
+import { computed, ref, useTemplateRef } from 'vue'
+import { epicCardOf, epicCards, needsYouEntries, type BacklogInput } from '../../../../shared/workflow/backlog'
 import { useKeys } from '../../composables/use-keys'
 import { useMessages } from '../../composables/use-i18n'
 import { useWorkflowStateStore } from '../../stores/workflow-state'
 import { useWorkflowSessionsStore } from '../../stores/workflow-sessions'
 import { useWorkflowNavigationStore } from '../../stores/workflow-navigation'
 import LoadingNotice from '../ui/LoadingNotice.vue'
-import EpicMemberList from './EpicMemberList.vue'
-import EpicSearchResults from './EpicSearchResults.vue'
-import EpicSections from './EpicSections.vue'
+import FeatureListResults from './FeatureListResults.vue'
+import WorkPackagePanel from './WorkPackagePanel.vue'
 import FeatureBacklogHeader from './FeatureBacklogHeader.vue'
 import FeatureEpicHeader from './FeatureEpicHeader.vue'
 import {
@@ -38,11 +32,11 @@ import {
 import { backlogSearch, firstHit } from '../../workflow/backlog-search'
 import FeatureFilters from './FeatureFilters.vue'
 import BacklogActivity from './BacklogActivity.vue'
-import PlainFeatureList from './PlainFeatureList.vue'
 
 /** `environmentPath`: Bezug für die gemerkten Abschnitte; ohne sie gilt der Zustand nur, solange die Ansicht offen ist. */
 defineProps<{ environmentPath?: string | undefined }>()
 
+const packaging = ref(false)
 const board = useWorkflowStateStore()
 const boardSessions = useWorkflowSessionsStore()
 const navigation = useWorkflowNavigationStore()
@@ -64,6 +58,7 @@ const openTotal = computed(() => openTotalOf(stats.value))
  * Features flach da, statt kurz als Epics ohne Eintrag.
  */
 const epics = computed(() => board.config?.epics ?? [])
+const looseOrder = computed(() => board.config?.looseFeatures ?? [])
 const input = computed<BacklogInput>(() => ({
   features: board.features,
   epics: epics.value,
@@ -85,7 +80,7 @@ const epicSunsetCount = computed(
 const filterable = computed(() => (openCard.value ? openCard.value.featureCount : board.features.length) > 0)
 const shownSunsetCount = computed(() => (openCard.value ? epicSunsetCount.value : sunsetCount.value))
 
-/** Die Treffer der Suche; ohne Epics wie heute eine flache Liste, nach Dringlichkeit. */
+/** Die Treffer der Suche; ohne Epics eine flache Liste, nach der Priorität, beim Suchen nach Dringlichkeit. */
 const backlog = computed(() =>
   backlogSearch(
     {
@@ -93,7 +88,8 @@ const backlog = computed(() =>
       input: input.value,
       openCard: openCard.value,
       epicMode: epicMode.value,
-      visible: visible.value
+      visible: visible.value,
+      looseOrder: looseOrder.value
     },
     t.value.workflow.features
   )
@@ -106,16 +102,11 @@ function openFirst(): void {
   if (hit?.kind === 'epic') navigation.showEpic(hit.id)
   else if (hit) navigation.showBoard(hit.id)
 }
-/** Mit Epics und Suchbegriff: flach, Epic-Karten und Features. */
-const searchingEpics = computed(() => epicMode.value && searching.value)
-const loose = computed(() => looseFeatures(visible.value, boardSessions.attentionOf))
-const epicFeatures = computed(() => visible.value.filter((feature) => feature.epic))
 const needsYou = computed(() =>
   epicMode.value && !searching.value && !openCard.value
     ? needsYouEntries(visible.value, epics.value, boardSessions.attentionOf)
     : []
 )
-const epicTitleOf = (feature: Feature): string | undefined => epicLabel(feature, epics.value)
 
 /* Hinweise zum Basisordner: Fehler gerahmt in Rot; ein fehlender Ordner ruhig, ohne Features im leeren Zustand. */
 const notices = computed(() => rootNotices(board.snapshot, board.features.length))
@@ -140,6 +131,7 @@ useKeys({
     <FeatureEpicHeader v-if="openCard" :card="openCard" :configure-title="configureTitle" />
     <FeatureBacklogHeader
       v-else
+      @package="packaging = true"
       :epic-mode="epicMode"
       :epic-count="cards.length"
       :visible-count="visible.length"
@@ -147,7 +139,8 @@ useKeys({
       :needs-you="needsYou"
       :configure-title="configureTitle"
     />
-    <div class="body">
+    <div v-if="packaging" class="body"><WorkPackagePanel @close="packaging = false" /></div>
+    <div v-else class="body">
       <LoadingNotice v-if="!board.snapshot" :label="t.workflow.features.loading" />
       <template v-else>
         <BacklogActivity
@@ -168,47 +161,19 @@ useKeys({
           {{ backlog.heading }}
         </p>
 
-        <!-- Die Seite eines Epics: seine Features nach Dringlichkeit. -->
-        <EpicMemberList
-          v-if="openCard"
-          :card="openCard"
-          :features="backlog.inEpic"
-          :stats="stats"
-          :query="backlog.query"
-          :sunset-count="epicSunsetCount"
-          :root="board.snapshot.root"
-        />
-        <EpicSearchResults
-          v-else-if="searchingEpics"
-          :found="backlog.found"
-          :stats="stats"
-          :epic-of="epicTitleOf"
-          :query="backlog.query"
-          :visible-count="visible.length"
-          :sunset-count="sunsetCount"
-          :missing-in-empty="missingInEmpty"
-          :root="board.snapshot.root"
-        />
-        <EpicSections
-          v-else-if="epicMode"
+        <FeatureListResults
+          :backlog="backlog"
           :cards="cards"
-          :epic-features="epicFeatures"
-          :loose="loose"
+          :open-card="openCard"
           :input="input"
+          :visible="visible"
           :stats="stats"
-          :environment-path="environmentPath"
-        />
-
-        <!-- Ohne Epics wie bisher. -->
-        <PlainFeatureList
-          v-else
-          :features="backlog.plain"
-          :stats="stats"
-          :query="backlog.query"
-          :visible-count="visible.length"
-          :sunset-count="sunsetCount"
+          :sunset-count="shownSunsetCount"
           :missing-in-empty="missingInEmpty"
           :root="board.snapshot.root"
+          :configured="!!board.config"
+          :loose-order="looseOrder"
+          :environment-path="environmentPath"
         />
       </template>
     </div>

@@ -90,6 +90,8 @@ describe('Arten von Clients über den ganzen Vertrag (architecture/113)', () => 
       'extension-api.set-setting',
       'extension-api.load-data',
       'extension-api.save-data',
+      // Git nur lesen (architecture/132).
+      'extension-api.git-state',
       'extension-api.log',
       // Eigene Ereignisse senden (erweiterungen/16): nur Fenster und Erweiterungs-Host.
       'extension-events.publish',
@@ -97,6 +99,8 @@ describe('Arten von Clients über den ganzen Vertrag (architecture/113)', () => 
       'extension-host.cursor',
       'extension-host.enter',
       'extension-host.failed',
+      // Das Statuswort eines Haupt-Teils (erweiterungen/28).
+      'extension-host.status',
       'extension-host.reply',
       'extension-host.alive'
     ])

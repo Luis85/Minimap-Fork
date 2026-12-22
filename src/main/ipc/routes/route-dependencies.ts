@@ -4,77 +4,92 @@
  */
 import type { NativeExtensions } from '../../ports/native-extensions'
 import type { AppFiles, SystemHost } from '../../host'
-import type { BrowserStudio, ChatPreview } from '../../browser'
-import type { CheckApprovals, StudioTool } from '../../studio'
+import type { ChatPreview, PreviewGuests } from '../../chat-preview'
+import type { StudioToolCalls } from '../../ports/local-tools'
 import type { ExplorerWatch, FileSearch, PreviewWatch, TextSearches } from '../../explorer'
-import type { BranchWatch, GitCheckoutWatch, SetupApprovals, WorktreePreparation, Worktrees } from '../../git'
 import type { ClaudeReady, ClaudeStatusKeeper, ProviderStatusKeeper } from '../../claude-check'
 import type { AppLanguage } from '../../i18n'
 import type { EnvironmentFile, EnvironmentOpener } from '../../environment'
-import type { AppData } from '../../ports/app-data'
+import type { ProfileRoutes } from '../profile-routes'
 import type { ClaudeCli } from '../../ports/claude-cli'
 import type { ClaudeData } from '../../ports/claude-data'
 import type { EnvironmentFiles } from '../../ports/environment-files'
 import type { FileWatcher } from '../../ports/file-watcher'
-import type { GitCli } from '../../ports/git-cli'
+import type { Git } from '../../ports/git'
 import type { GitFiles } from '../../ports/git-files'
 import type { HostPlatform } from '../../ports/host-platform'
 import type { AppCommands, MenuHost } from '../../ports/menu-host'
-import type { FolderLog, StartReporter } from '../../diagnostics'
+import type { FolderLog, StartReporter, TracePorts } from '../../diagnostics'
 import type { PtyPort } from '../../ports/pty'
 import type { WindowRegistry } from '../../ports/window-registry'
 import type { NativeSessions, Sessions } from '../../sessions'
 import type { Settings } from '../../settings'
-import type { Board } from '../../workflow'
 import type { Autopilot } from '../../autopilot'
-import type { LayoutStore, Leave, RightSidebarStore, WorkspaceLibraryStore } from '../../windows'
+import type { Leave } from '../../windows'
 import type { Quit } from '../../quit'
+import type { AppRouter } from '../sender'
+import type { Disposable } from '../../ports/disposable'
 import type { ImageResources } from '../../page/image-resources'
 import type { ConnectionScopes } from '../../page/connection-scope'
 import type { Terminals } from '../../terminal'
 import type { AgentProvider } from '../../ports/agent-provider'
-import type { PluginPorts } from '../plugins'
-import type { PluginContributions } from '../plugins/contributions'
-import type { ExtensionTools } from '../plugins/extension-tools'
+import type { Capabilities } from '../plugins/capabilities'
+import type { SessionToolsRegister } from '../../sessions'
+import type { CoreContributions } from '../plugins/contributions'
+import type { ExtensionToolAnswers } from '../plugins/extension-tool-answers'
+import type { CoreApiClient } from '../plugins/core-context'
 import type { ProviderRegistry, ProviderPolicy, ProviderPreferencesPort } from '../../providers'
+import type { Imports } from '../../outside-file-sync'
 import type { McpAccess, WorkContexts } from '../../work-contexts'
 import type { UserExtensions } from '../plugins/user-extensions'
 import type { LiveEvents, OwnEventSink } from '../../page/event-sink'
+import type { EventSink } from '../../ports/event-sink'
+import type { LocalEvents } from '../../page/local-events'
+import type { EventId } from '../../../shared/brands'
+import type { CoreEvent } from '../../../shared/contract/events'
 import type { EventJournal } from '../../ports/event-journal'
+import type { Board } from '../../workflow'
 import type { AppWindowShell } from './app'
-import type { WorktreeRouteParts } from './git'
-import type { WorktreeManagementParts } from './worktrees'
+import type { PluginPorts } from '../plugins'
 import type { NewSessionRouteDependencies } from './new-session'
 import type { SessionsDependencies } from './sessions'
-import type { routeMcpEndpoint } from './mcp-endpoint'
-import type { AgentAccessDependencies } from './agent-access'
-import type { ClientTokensDependencies } from './client-tokens'
-import type { AgentDoorDependencies } from './agent-door'
 import type { WorkflowParts } from './workflow'
 import type { RunActors } from './workflow-runs'
 import type { ImportSources } from './workflow-import'
 import type { HostRoutes } from './user-extensions'
+import type { routeMcpEndpoint } from './mcp-endpoint'
 import type { routeExtensionHost } from './extension-host'
+import type { AgentAccessDependencies } from './agent-access'
+import type { ClientTokensDependencies } from './client-tokens'
+import type { AgentDoorDependencies } from './agent-door'
 
 /**
  * Was der Zusammenbau den Routen gibt (`app/compose.ts`); jede Route nimmt sich ihren Teil.
  * `ImportSources`: Quelle und Planer von „Anforderungen importieren“ (workflow-board/60).
  */
 export interface RouteDependencies
-  extends ImportSources, AgentAccessDependencies, ClientTokensDependencies, AgentDoorDependencies {
+  extends ImportSources, ProfileRoutes, AgentAccessDependencies, ClientTokensDependencies, AgentDoorDependencies {
+  studioInventory?: ReturnType<typeof import('../../page/runtime-inventory').createRuntimeInventory>['read']
   /** Die Abos der Ereignisse des Katalogs je Verbindung (erweiterungen/14). */
   liveEvents: Pick<LiveEvents, 'subscribe' | 'ack'>
   /** Das Journal der Ereignisse zum Nachlesen (erweiterungen/15). */
   eventJournal: Pick<EventJournal, 'since'>
   /** Der Sink für eigene Ereignisse der Erweiterungen (erweiterungen/16). */
   ownEvents: OwnEventSink
+  /** Der Sink für Ereignisse des Kerns, die eine Route selbst feststellt (Workflow-Läufe, architecture/128). */
+  events: Pick<EventSink, 'publish'>
+  /** Abonnenten im Hauptprozess: die Haupt-Teile der Kern-Erweiterungen (architecture/124). */
+  localEvents?: Pick<LocalEvents, 'on' | 'every'>
   /** Der Lader der Nutzer-Erweiterungen (erweiterungen/10), mit dem Entwicklermodus (erweiterungen/13). */
   userExtensions: Pick<
     UserExtensions,
-    'list' | 'trust' | 'revokeTrust' | 'keyOf' | 'manifestOf' | 'readyManifests' | 'development'
+    'list' | 'trust' | 'revokeTrust' | 'keyOf' | 'environmentOf' | 'manifestOf' | 'readyManifests' | 'exemptionChanged'
   >
   /** Die Aufsicht über den Erweiterungs-Host-Prozess und der Neustart der App (erweiterungen/12). */
   extensionHost: HostRoutes & Parameters<typeof routeExtensionHost>[1]
+  /** Der Client der API v1 für die Kern-Erweiterungen (erweiterungen/19); ohne ihn scheitert erst ein Zugriff auf `api`. */
+  coreApi?: CoreApiClient | undefined
+  remote?: import('../../ports/remote-control').RemoteControl | undefined
   extensions?: NativeExtensions | undefined
   preview: ChatPreview
   workflowActors?: RunActors | undefined
@@ -93,29 +108,15 @@ export interface RouteDependencies
   windows: AppWindowShell
   /** Befehle des App-Menüs aus der Suche (suche/02). */
   commands: AppCommands
+  imports?: Imports
   imageNetwork: import('../../ports/image-network').ImageNetwork
   /** Kostenbuch (kosten/05) und Preise (kosten/03) für die Ansicht „Kosten“ (kosten/06). */
   costs: import('../../costs').CostParts
   gitFiles: GitFiles
-  /** `git` für den Zustand des Checkouts (ADR 0017). */
-  gitCli: GitCli
-  /** Die Worktrees der Umgebungen (worktree-management/08), auch für die Erweiterung Worktrees (erweiterungen/08). */
-  worktrees: WorktreeRouteParts['worktrees'] &
-    WorktreeManagementParts['worktrees'] &
-    Pick<
-      Worktrees,
-      | 'reserveShellFolder'
-      | 'reserveWorktreeShell'
-      | 'create'
-      | 'form'
-      | 'locationFolderOf'
-      | 'noteUsed'
-      | 'ticketWorktree'
-      | 'viewsOf'
-    > &
-    Pick<WorktreePreparation, 'expectsSetup'>
-  /** Die Zustimmungen zur Vorbereitung je Ordner (Q34), zum Sehen und Entziehen (worktree-management/19). */
-  setupApprovals: Pick<SetupApprovals, 'commandsOf' | 'revoke'>
+  /** Der eine Weg zu Git (Port `Git`, architecture/134), gebaut in der festen Erweiterung Git. */
+  git: Git
+  /** Die Worktrees der Umgebungen (worktree-management/08), die Gruppe `worktrees` des Ports `Git`. */
+  worktrees: Git['worktrees']
   files: EnvironmentFiles
   /** Der Wächter der App (Port `FileWatcher`, architecture/91). */
   watcher: FileWatcher
@@ -140,12 +141,9 @@ export interface RouteDependencies
   assistantProvider?: AgentProvider
   /** Der Anbieter für Züge im Hintergrund, ohne Hülle der Richtlinie (Kern-Erweiterungen wie die Inbox). */
   agentProvider: AgentProvider
-  branches: BranchWatch
-  checkouts: GitCheckoutWatch
   system: SystemHost
   /** Kontextmenüs (Port `MenuHost`, architecture/93). */
   menus: MenuHost
-  appData: AppData
   appFiles: AppFiles
   nativeSessions: NativeSessions
   providers: ProviderRegistry
@@ -163,10 +161,7 @@ export interface RouteDependencies
   /** Der MCP-Endpunkt (mcp-server/03). */
   mcpEndpoint: Parameters<typeof routeMcpEndpoint>[1] & Pick<import('../../mcp-endpoint').McpEndpoint, 'mount'>
   /** Die Anordnung der Felder je Umgebung (app-rahmen/43). */
-  layouts: LayoutStore
   /** Die Wahl der rechten Seitenleiste je Umgebung (native-agent-sessions/53). */
-  rightSidebars: RightSidebarStore
-  workspaceLibrary: WorkspaceLibraryStore
   /** Das Protokoll des Prozesses (architecture/80). */
   log: FolderLog
   /** Die Zeile `start` im Protokoll (performance/03). */
@@ -175,21 +170,30 @@ export interface RouteDependencies
   tray: { available(): boolean; refresh(): void }
   /** Die Wächter des Autopilots je Ordner (always-on-agents/04). */
   autopilot: Autopilot
-  /** Die Browser-Tabs des Studios (design-studio/09). */
-  browser: BrowserStudio
-  /** Das Studio-Werkzeug `report_result` (design-studio/24) mit den Prüftab-Freigaben (design-studio/20). */
-  studioTool: StudioTool & { checks: Pick<CheckApprovals, 'state' | 'approve' | 'revoke'> }
+  /** Die Gäste des Kerns (erweiterungen/30): Browser-Tabs der Chat-Vorschau; das Studio meldet sich an (36). */
+  guests: Pick<PreviewGuests, 'register' | 'studio' | 'isChat'> & Partial<Pick<PreviewGuests, 'activeMarking'>>
+  /** Minimaps eigene Werkzeuge für Ollama: Das Studio bietet seines an, solange es läuft (erweiterungen/36). */
+  localTools: { offerStudio(calls: StudioToolCalls): Disposable }
   /** Die Arbeitsstände je Projekt (M15, Ticket 49). */
   workContexts: WorkContexts
   /** Der optionale lokale MCP-Zugang der Arbeitsstände (M15, Ticket 69). */
   workContextMcp: McpAccess
-  /** Der Werkzeugsatz „extensions“ für Sessions, die eine Erweiterung bauen (erweiterungen/17). */
-  extensionTools?: Pick<ExtensionTools, 'start'>
-  /** Die Ports, die nur Erweiterungen brauchen (`AppParts.pluginPorts`, erweiterungen/05). */
-  ports: PluginPorts
   /**
-   * Der Behälter für die Beiträge der Erweiterungen zu Diensten des Kerns (erweiterungen/05), dazu die Zustellung
-   * für den Workflow (erweiterungen/18).
+   * Die Regeln der Antworten der Werkzeuge „extensions“ (erweiterungen/17, 32); `events_since` liest mit dem Katalog
+   * zur Laufzeit nach (architecture/126). Grants und Pipe gehören der Erweiterungs-Entwicklung.
    */
-  contributions?: Pick<PluginContributions, 'add' | 'agentDelivery' | 'runningWorkOf' | 'reviewInbox' | 'ownSessions'>
+  extensionToolAnswers: Pick<ExtensionToolAnswers, 'answer' | 'folderOf' | 'keyOf' | 'connectEvents'>
+  /** Ob die App gerade endet (`quitFlow`). */
+  quitting(): boolean
+  /** Die Ports, die nur Erweiterungen brauchen (`AppParts.pluginPorts`, erweiterungen/05). */
+  ports: PluginPorts & import('../../pull-requests').PrParts['ports']
+  /** Der Behälter für die Beiträge der Erweiterungen zu Diensten des Kerns (erweiterungen/05). */
+  contributions?: CoreContributions
+  /** Die Fähigkeiten des Kerns mit ihren Anbietern (erweiterungen/26), etwa die Zustellung für den Workflow. */
+  capabilities?: Pick<Capabilities, 'add' | 'get' | 'all'>
+  /**
+   * Die Anbieter von Werkzeugsätzen für Sessions (`session-tools`, erweiterungen/32 und 36), aus dem Register der
+   * Fähigkeiten. Start, Inbox und Autopilot lesen nur diese.
+   */
+  sessionTools: SessionToolsRegister
 }

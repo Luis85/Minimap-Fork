@@ -1,6 +1,11 @@
 import type { NativeCapabilities, NativeStart } from '../../../shared/sessions/native-provider'
 import { efforts } from '../../../shared/new-session'
 import { imageNameOf, maxContextBytes } from '../../../shared/sessions/native-context'
+import {
+  INTERACTIONS_SERVER,
+  interactionsStartArguments,
+  type InteractionsMcpServers
+} from '../../../shared/interactions/mcp'
 import { isolated, SAFE_MODE } from './access'
 import type { ClaudeModes } from './protocol'
 import {
@@ -14,11 +19,24 @@ const readTools = 'Read,Glob,Grep,AskUserQuestion'
 
 const none: ClaudeModes = { workspace: false, bypass: false }
 
+type Support = NonNullable<NativeCapabilities['features']['interactions']>
+
+/**
+ * Die Fähigkeit „Interaktionen“ (Ticket 10): ohne `--allowedTools` oder ohne Server dieses Builds nicht
+ * unterstützt; sonst unbestätigt, bis ein init den Server nennt. Zeigte der letzte Lauf keinen Server oder lehnte
+ * die CLI `mcp_set_servers` ab, gilt sie als nicht unterstützt, bis ein späterer Lauf ihn wieder bekommt.
+ */
+export function interactionsFeature(offered: boolean, seen: 'connected' | 'missing' | undefined): Support {
+  if (!offered || seen === 'missing') return 'unsupported'
+  return seen === 'connected' ? 'confirmed' : 'unconfirmed'
+}
+
 export function capabilities(
   projectSkills: boolean,
   version: string,
   approval: boolean,
-  modes: ClaudeModes = none
+  modes: ClaudeModes = none,
+  interactions: Support = 'unsupported'
 ): NativeCapabilities {
   const workspace = approval && modes.workspace
   const bypass = approval && modes.bypass
@@ -42,7 +60,8 @@ export function capabilities(
       sandbox: 'confirmed',
       'file-approval': approval ? 'confirmed' : 'unconfirmed',
       'command-approval': approval ? 'confirmed' : 'unconfirmed',
-      // Minimap bietet der CLI keine Werkzeuge für Arbeitsstände an (keine MCP-Server, Forschung 46): Textweg.
+      interactions,
+      // Minimap bietet der CLI keine Werkzeuge für Arbeitsstände an (kein MCP-Server dafür, Forschung 46): Textweg.
       'work-context-tools': 'unsupported',
       // compact_boundary wird erkannt (isoliert getestet), aber ohne autorisierten echten Nachweis;
       // einen Auftrag mit korreliertem Abschluss bietet Minimap der CLI nicht an (Forschung 46, Ticket 71).
@@ -69,17 +88,52 @@ function writeTools({ profile, shell }: NativeStart['config']): { ask: string[];
 }
 
 /**
- * `server`: der Server `minimap` der Agenten-API für diesen Turn (agenten-zugriff/11), nur er in `--mcp-config` und
- * neben `--strict-mcp-config`; seine Werkzeuge ohne Rückfrage, denn ob sie etwas dürfen, entscheidet das Tor. Die
- * werkzeuglose Prüfung (`sealed`) bekommt ihn nie. `safeMode`: die Einstellung `claudeSafeMode` setzt `--safe-mode`;
- * er nimmt auch `minimap` aus `--mcp-config`, darum gibt der Aufrufer dann keinen Server (agenten-zugriff/11).
+ * Die MCP-Konfiguration: `--strict-mcp-config` hält die Server des Nutzers fern. In `--mcp-config` steht höchstens der
+ * Server `minimap` der Agenten-API (agenten-zugriff/11), sonst eine leere Liste. Mit `interactions` bekommt der Lauf
+ * genau die Werkzeuge von `minimap-interactions` (`--allowedTools`); diesen Server meldet `serversRequest` über stdin,
+ * denn `--safe-mode` (Einstellung `claudeSafeMode`) ließe Server aus `--mcp-config` weg (Ticket 05, Claude Code
+ * 2.1.353).
  */
+function mcpArgs(interactions: boolean, minimap: SessionServerCommand | undefined) {
+  return [
+    '--strict-mcp-config',
+    '--mcp-config',
+    minimap ? claudeSessionServerConfig(minimap) : JSON.stringify({ mcpServers: {} }),
+    ...(interactions ? interactionsStartArguments() : [])
+  ]
+}
+
+/**
+ * Die erste Zeile auf stdin eines Laufs mit Interaktionen: die Steueranfrage `mcp_set_servers` mit genau dem Server
+ * `minimap-interactions`. Sie wirkt auch unter `--safe-mode`; das Token steht so in keiner Befehlszeile.
+ */
+export function serversRequest(servers: InteractionsMcpServers): string {
+  const request = { subtype: 'mcp_set_servers', servers }
+  return JSON.stringify({ type: 'control_request', request_id: INTERACTIONS_SERVER, request }) + '\n'
+}
+
+/** Was ein Turn über die Werkzeuge der CLI hinaus bekommt. */
+export interface TurnServers {
+  /** Der Server `minimap-interactions` dieses Laufs. */
+  interactions?: { servers: InteractionsMcpServers } | undefined
+  /**
+   * Der Server `minimap` der Agenten-API für diesen Turn (agenten-zugriff/11); seine Werkzeuge ohne Rückfrage, denn
+   * ob sie etwas dürfen, entscheidet das Tor.
+   */
+  server?: SessionServerCommand | undefined
+  /**
+   * Die Einstellung `claudeSafeMode` setzt `--safe-mode`; er nimmt auch `minimap` aus `--mcp-config`, darum gibt der
+   * Aufrufer dann keinen Server (agenten-zugriff/11).
+   */
+  safeMode?: boolean | undefined
+}
+
+/** `sealed`: die werkzeuglose Review (`sealed-review.ts`), nie mit `minimap-interactions` oder `minimap`. */
 export function printArgs(
   { sessionId, config }: NativeStart,
   resume: boolean,
   sealed = false,
-  server?: SessionServerCommand,
-  safeMode = false
+  { interactions, server, safeMode = false }: TurnServers = {}
 ) {
   const { ask, allow: writes } = sealed ? { ask: [], allow: [] } : writeTools(config)
   const minimap = sealed ? undefined : server
@@ -109,9 +163,7 @@ export function printArgs(
     '--permission-mode',
     mode,
     ...(mode === 'bypassPermissions' ? ['--allow-dangerously-skip-permissions'] : []),
-    '--strict-mcp-config',
-    '--mcp-config',
-    minimap ? claudeSessionServerConfig(minimap) : JSON.stringify({ mcpServers: {} }),
+    ...mcpArgs(!sealed && !!interactions, minimap),
     '--no-chrome',
     '--settings',
     JSON.stringify({

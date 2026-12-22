@@ -1,5 +1,5 @@
 import { defineStore } from 'pinia'
-import { ref } from 'vue'
+import { ref, shallowRef } from 'vue'
 import type { SectionId } from '../settings/settings-sections'
 
 /**
@@ -12,6 +12,8 @@ export const useSettingsPageStore = defineStore('settings-page', () => {
   const query = ref('')
   /** Die Zeile (`data-setting`), zu der der letzte Treffer springt; die Seite löst sie einmal ein. */
   const target = ref<{ setting: string }>()
+  /** Die Zeile einer Erweiterung, die die Liste aufklappt und deren Abschnitt den Fokus bekommt (erweiterungen/32). */
+  const expand = shallowRef<{ readonly id: string }>()
   /** Der Fokus soll in den Filter; der sichtbare Filter löst das einmal ein. */
   const filterFocus = ref(false)
 
@@ -28,6 +30,12 @@ export const useSettingsPageStore = defineStore('settings-page', () => {
     return setting
   }
 
+  /** Zeigt die Liste der Erweiterungen mit der Zeile von `id` offen (`opens: { settings: true }`). */
+  function openExtension(id: string): void {
+    open('extensions')
+    expand.value = { id }
+  }
+
   function requestFilter(): void {
     filterFocus.value = true
   }
@@ -39,5 +47,5 @@ export const useSettingsPageStore = defineStore('settings-page', () => {
     return wanted
   }
 
-  return { section, query, target, filterFocus, open, takeTarget, requestFilter, takeFilter }
+  return { section, query, target, filterFocus, expand, open, openExtension, takeTarget, requestFilter, takeFilter }
 })

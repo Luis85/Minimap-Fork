@@ -1,4 +1,5 @@
 import type { inboxJobs as German } from '../de/inbox-jobs'
+import { agentMessages } from './agent-messages'
 export const inboxJobs: typeof German = {
   search: 'Search jobs',
   continuation: 'Continuation',
@@ -19,14 +20,7 @@ export const inboxJobs: typeof German = {
   missing: 'No other recipients',
   pending: 'Publication pending',
   action: { complete: 'Complete', decline: 'Decline', block: 'Block', ask: 'Ask a question', reassign: 'Reassign' },
-  outcome: {
-    resolve: 'End confirmed',
-    complete: 'Completed',
-    decline: 'Declined',
-    block: 'Blocked',
-    ask: 'Follow-up question',
-    reassign: 'Reassigned'
-  },
+  outcome: agentMessages.jobOutcome,
   state: {
     queued: 'Waiting',
     claimed: 'Claimed',
