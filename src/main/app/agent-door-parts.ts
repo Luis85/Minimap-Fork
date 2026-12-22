@@ -10,7 +10,8 @@
  * Profil die Tür findet, und zwar ab dem Zusammenbau, nicht erst, wenn die Tür lauscht (P2-8).
  */
 import { join } from 'node:path'
-import { AGENT_DOOR_FILE, AGENT_DOOR_VARIABLE } from '../../shared/agent-api/door-frames'
+import { AGENT_DOOR_FILE } from '../../shared/agent-api/door-frames'
+import { AGENT_DOOR_VARIABLE } from '../../shared/agent-api/server-identity'
 import type { AgentDoorClosedReason, AgentDoorState } from '../../shared/agent-api/door-state'
 import { agentDoorHost, agentDoorOptions } from '../adapters/agent-api-door/host'
 import { callerOfTokens, createAgentDoor, type AgentApiGate, type ClientTokens, type SessionTokens } from '../agent-api'

@@ -8,7 +8,8 @@
  * Protokolls (`-32602`): Der Port `McpToolServer` wirft nie, und das Modell kann so selbst nachbessern.
  */
 import type { OperationCatalog } from '../../shared/agent-api/define-operation'
-import { AGENT_API_SERVER, agentApiReply, agentApiTools, operationOfTool } from '../../shared/agent-api/mcp-face'
+import { agentApiReply, agentApiTools, operationOfTool } from '../../shared/agent-api/mcp-face'
+import { AGENT_API_SERVER } from '../../shared/agent-api/server-identity'
 import type { McpToolServer } from '../ports/mcp-endpoint'
 import type { AgentApiGate, CallerOf } from './gate'
 
