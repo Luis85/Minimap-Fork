@@ -5,7 +5,7 @@ import { api } from '../app/api'
 import type { CallProvider, SavedVariable } from '../settings/call-view'
 
 /** Das Programm eines Anbieters, wie `cliCalls.program` es liefert. */
-export type ProgramState =
+type ProgramState =
   | { file: string; chosen: boolean }
   | { reason: 'program-missing' | 'program-incompatible' | 'unsaved' | 'canceled'; chosen: boolean }
 

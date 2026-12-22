@@ -55,6 +55,18 @@ function reasonAt(row: VariableRow, index: number): Reason | undefined {
   return props.unavailable?.env.includes(row.name) && !dirty.value ? props.unavailable.reason : undefined
 }
 
+/** Der Grund einer Zeile als Wort, sonst nichts. */
+function reasonWord(row: VariableRow, index: number): string | undefined {
+  const reason = reasonAt(row, index)
+  return reason && words.value.reasons[reason]
+}
+
+/** Ein gespeicherter geheimer Wert kommt nie ins Fenster (Q22): das Feld nennt nur, ob er gesetzt ist. */
+function secretHint(row: VariableRow): string | undefined {
+  if (!row.keep || !row.secret) return undefined
+  return row.set ? words.value.secretSet : words.value.secretUnset
+}
+
 function touched(): void {
   refused.value = undefined
   marked.value = []
@@ -99,14 +111,14 @@ const inheritsWord = computed(() => {
       class="call-variable"
       role="group"
       :aria-label="row.name || words.name"
-      :data-invalid="reasonAt(row, index) ? '' : undefined"
+      :data-invalid="reasonWord(row, index) === undefined ? undefined : ''"
     >
       <input
         v-model="row.name"
         class="call-variable-name"
         :name="`${id}-name-${index}`"
         :aria-label="words.name"
-        :aria-invalid="reasonAt(row, index) ? 'true' : undefined"
+        :aria-invalid="reasonWord(row, index) !== undefined || undefined"
         spellcheck="false"
         autocomplete="off"
         @input="touched"
@@ -117,7 +129,7 @@ const inheritsWord = computed(() => {
         :type="row.secret ? 'password' : 'text'"
         :name="`${id}-value-${index}`"
         :aria-label="words.value"
-        :placeholder="row.keep && row.secret ? (row.set ? words.secretSet : words.secretUnset) : undefined"
+        :placeholder="secretHint(row)"
         spellcheck="false"
         autocomplete="off"
         @input="touched"
@@ -126,9 +138,7 @@ const inheritsWord = computed(() => {
         <input v-model="row.secret" type="checkbox" :name="`${id}-secret-${index}`" @change="touched" />
         {{ words.secret }}
       </label>
-      <span v-if="reasonAt(row, index)" class="state error" role="status">{{
-        words.reasons[reasonAt(row, index)!]
-      }}</span>
+      <span v-if="reasonWord(row, index)" class="state error" role="status">{{ reasonWord(row, index) }}</span>
       <button class="button quiet" type="button" @click="remove(index)">{{ words.remove }}</button>
     </div>
     <div class="call-variables-actions">

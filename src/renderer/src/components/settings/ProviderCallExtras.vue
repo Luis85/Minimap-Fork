@@ -47,6 +47,8 @@ const unavailableWords = computed(() => {
     return word === undefined ? [] : [{ word, reason: unavailable.reason }]
   })
 })
+/** Abgewiesene Wörter nach „Übernehmen“, sonst die Wörter, die die Vorschau nicht füllen kann (Q26). */
+const checks = computed(() => (refusedWords.value.length ? refusedWords.value : unavailableWords.value))
 
 function touched(): void {
   refused.value = undefined
@@ -90,14 +92,8 @@ async function reset(): Promise<void> {
       <button v-if="extra.length" class="button quiet" type="button" @click="reset">{{ words.reset }}</button>
     </span>
   </form>
-  <ul v-if="refusedWords.length" class="call-checks" role="status">
-    <li v-for="item in refusedWords" :key="item.word">
-      <code>{{ item.word }}</code>
-      <span class="state error">{{ words.reasons[item.reason] }}</span>
-    </li>
-  </ul>
-  <ul v-else-if="unavailableWords.length" class="call-checks">
-    <li v-for="item in unavailableWords" :key="item.word">
+  <ul v-if="checks.length" class="call-checks" :role="refusedWords.length ? 'status' : undefined">
+    <li v-for="item in checks" :key="item.word">
       <code>{{ item.word }}</code>
       <span class="state error">{{ words.reasons[item.reason] }}</span>
     </li>

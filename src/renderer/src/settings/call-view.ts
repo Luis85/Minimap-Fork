@@ -41,7 +41,7 @@ export function entryName(entry: CallEntry): string {
   return entry.name
 }
 
-export type EntryState = 'default' | 'changed' | 'removed'
+type EntryState = 'default' | 'changed' | 'removed'
 
 export function entryState(override: CallValue | undefined): EntryState {
   if (override === undefined) return 'default'
@@ -52,7 +52,7 @@ export function entryState(override: CallValue | undefined): EntryState {
  * Das Bedienelement folgt der Form der Vorgabe (`valueProblem`): ein Schalter bleibt ein Schalter; `true`/`false` in
  * `--settings` oder `-c` ein Haken mit Wert; sonst ein Textfeld.
  */
-export type Editor = 'switch' | 'boolean' | 'text'
+type Editor = 'switch' | 'boolean' | 'text'
 
 export function editorOf(entry: CallEntry): Editor {
   if (entry.default === 'present' || entry.default === 'absent') return 'switch'
@@ -78,7 +78,7 @@ const LOOSENING = {
     value === 'absent' || (typeof value === 'object' && value.value === 'false'),
   'windows-sandbox': (value: CallValue, fallback: CallValue) => !same(value, fallback)
 } as const
-export type Loosening = keyof typeof LOOSENING
+type Loosening = keyof typeof LOOSENING
 
 const isLoosening = (label: string): label is Loosening => label in LOOSENING
 

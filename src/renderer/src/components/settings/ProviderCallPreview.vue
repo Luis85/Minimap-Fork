@@ -42,6 +42,27 @@ const command = computed(
   () => props.program ?? { claude: 'claude', codex: 'codex', antigravity: 'agy' }[props.provider]
 )
 const lines = computed(() => (props.calls ?? [{ call: '', preview: props.preview }]).map((item) => item.preview))
+/** Die Wörter jeder Zeile zum Zeigen: Variablen vorn, dann Programm, Argumente und Eingabe. */
+const shown = computed(() =>
+  lines.value.map((line) => [
+    ...line.env.map((variable) => ({
+      kind: 'variable',
+      prefix: variable.name + '=',
+      parts: wordParts(shownWord(variable.value)),
+      long: false
+    })),
+    { kind: 'program', prefix: '', parts: [{ text: command.value, kind: 'plain' }], long: command.value.length > 40 },
+    ...line.args.map((word) => ({
+      kind: 'arg',
+      prefix: '',
+      parts: wordParts(shownWord(word)),
+      long: word.length > 40
+    })),
+    ...(line.stdin
+      ? [{ kind: 'stdin', prefix: '', parts: [{ text: '< ' + line.stdin, kind: 'placeholder' }], long: false }]
+      : [])
+  ])
+)
 const rpc = computed(() => Object.entries(props.preview.rpc ?? {}))
 const named = computed(() => props.variables.map((id) => ({ id, name: variableName(id, currentLanguage()) })))
 
@@ -67,26 +88,13 @@ function open(id: string): void {
       <button class="button quiet" type="button" @click="copy">{{ words.copy }}</button>
     </span>
   </h2>
-  <code v-for="(line, index) in lines" :key="index" class="call-line" :aria-label="words.call"
-    ><template v-for="variable in line.env" :key="variable.name"
-      ><span class="call-word call-variable-word"
-        >{{ variable.name }}=<span
-          v-for="(part, at) in wordParts(shownWord(variable.value))"
-          :key="at"
-          :data-kind="part.kind"
-          >{{ part.text }}</span
-        ></span
-      >{{ ' ' }}</template
-    ><span class="call-word call-program-word" :data-long="command.length > 40 ? '' : undefined">{{ command }}</span
-    ><template v-for="(word, at) in line.args" :key="at"
-      >{{ ' '
-      }}<span class="call-word" :data-long="word.length > 40 ? '' : undefined"
-        ><span v-for="(part, partAt) in wordParts(shownWord(word))" :key="partAt" :data-kind="part.kind">{{
-          part.text
-        }}</span></span
+  <code v-for="(line, index) in shown" :key="index" class="call-line" :aria-label="words.call"
+    ><template v-for="(word, at) in line" :key="at"
+      >{{ at ? ' ' : ''
+      }}<span class="call-word" :data-word="word.kind" :data-long="word.long ? '' : undefined"
+        >{{ word.prefix
+        }}<span v-for="(part, partAt) in word.parts" :key="partAt" :data-kind="part.kind">{{ part.text }}</span></span
       ></template
-    ><template v-if="line.stdin"
-      >{{ ' ' }}<span class="call-word" data-kind="placeholder">&lt; {{ line.stdin }}</span></template
     ></code
   >
   <p v-if="named.length" class="call-template-variables" data-setting="call-template-variables">
@@ -143,11 +151,11 @@ function open(id: string): void {
   white-space: nowrap;
 }
 
-.call-program-word {
+.call-word[data-word='program'] {
   font-weight: 600;
 }
 
-.call-variable-word {
+.call-word[data-word='variable'] {
   color: var(--muted);
 }
 

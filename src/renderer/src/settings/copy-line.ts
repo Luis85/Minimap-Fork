@@ -4,9 +4,9 @@
  * Platzhalter (`<model>`) und Gekürztes (`…`) stehen wie in der Vorschau, in Anführungszeichen, wo die Shell sie sonst
  * deuten würde.
  */
-export type CopyShell = 'powershell' | 'posix'
+type CopyShell = 'powershell' | 'posix'
 
-export interface CopyCall {
+interface CopyCall {
   program: string
   env: readonly { name: string; value: string }[]
   args: readonly string[]
@@ -18,7 +18,7 @@ export interface CopyCall {
 export const shellOf = (host: string): CopyShell => (host === 'win32' ? 'powershell' : 'posix')
 
 /** Ein Wort für eine POSIX-Shell: leer als `''`, mit Leerraum oder Sonderzeichen in einfachen Anführungszeichen. */
-export function posixWord(word: string): string {
+function posixWord(word: string): string {
   if (/^[\w@%+=:,./…-]+$/.test(word)) return word
   return "'" + word.replaceAll("'", "'\\''") + "'"
 }
@@ -28,7 +28,7 @@ export function posixWord(word: string): string {
  * verdoppelt). `--` steht immer in Anführungszeichen, sonst nimmt PowerShell es als Ende der Parameter; ein Flag mit
  * `.` oder `:` ebenso, sonst trennt Windows PowerShell es.
  */
-export function powershellWord(word: string): string {
+function powershellWord(word: string): string {
   const plain = /^[\w.\\/:=+-]+$/.test(word) && word !== '--' && !(/^-/.test(word) && /[.:=\\/]/.test(word))
   if (plain) return word
   return "'" + word.replace(/['‘’‚‛]/g, '$&$&') + "'"

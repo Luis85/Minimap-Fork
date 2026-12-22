@@ -38,17 +38,51 @@ const fixed = computed(() => entries.value.filter((entry) => entry.role !== 'pol
 
 const label = (entry: CallEntry) => t.value.cliCalls.entries[entry.label]
 const effective = (entry: CallEntry): CallValue => props.overrides[entry.id] ?? entry.default
-const consequence = (entry: CallEntry) => {
-  const key = looseningOf(entry, props.overrides[entry.id])
-  return key ? words.value.consequences[key] : undefined
-}
-const safeModeNote = (entry: CallEntry) =>
-  entry.label === 'safe-mode' && effective(entry) === 'present'
-    ? t.value.providerSettings.claudeSafeModeNote
-    : undefined
-const stateWord = (entry: CallEntry) => words.value.states[entryState(props.overrides[entry.id])]
 
-const fixedWord = (entry: CallEntry) => words.value.states[fixedState(entry, props.locked)]
+/** Die Folge einer Lockerung, sonst beim abgesicherten Modus der Satz, den die App schon hat. */
+function noteOf(entry: CallEntry, value: CallValue): string | undefined {
+  const key = looseningOf(entry, props.overrides[entry.id])
+  if (key) return words.value.consequences[key]
+  return entry.label === 'safe-mode' && value === 'present' ? t.value.providerSettings.claudeSafeModeNote : undefined
+}
+
+/** Alles, was eine Zeile zeigt, vorab: die Vorlage bindet nur noch. */
+const rows = computed(() =>
+  policy.value.map((entry) => {
+    const value = effective(entry)
+    const reason = refused[entry.id]
+    const state = entryState(props.overrides[entry.id])
+    return {
+      entry,
+      label: label(entry),
+      name: entryName(entry),
+      note: noteOf(entry, value),
+      state,
+      word: reason ? words.value.reasons[reason] : words.value.states[state],
+      error: reason !== undefined,
+      editor: editorOf(entry),
+      absent: value === 'absent',
+      present: value === 'present',
+      text: value === 'absent' ? '' : textOf(value),
+      changed: props.overrides[entry.id] !== undefined
+    }
+  })
+)
+
+/** Die festen Werte mit Zustand; je Aufruf gesetzte Werte zeigen ihren Platzhalter. */
+const fixedRows = computed(() =>
+  fixed.value.map((entry) => {
+    const state = fixedState(entry, props.locked)
+    const value = fixedValue(entry)
+    return {
+      entry,
+      label: label(entry),
+      call: value ? entryName(entry) + ' ' + value : entryName(entry),
+      state,
+      word: words.value.states[state]
+    }
+  })
+)
 
 function fixedValue(entry: CallEntry): string {
   if (entry.role === 'call' || entry.perCall) return '<' + entry.id + '>'
@@ -76,78 +110,75 @@ const typed = (event: Event) => (event.target as HTMLInputElement).value
 </script>
 
 <template>
-  <h2 v-if="policy.length || fixed.length" data-setting="call-values">{{ words.values }}</h2>
+  <h2 v-if="rows.length || fixedRows.length" data-setting="call-values">{{ words.values }}</h2>
   <div
-    v-for="entry in policy"
-    :key="entry.id"
+    v-for="row in rows"
+    :key="row.entry.id"
     class="settings-row call-entry"
     role="group"
-    :aria-labelledby="`${id}-${entry.id}`"
-    :data-setting="`call-${entry.id}`"
-    :data-state="entryState(overrides[entry.id])"
+    :aria-labelledby="`${id}-${row.entry.id}`"
+    :data-setting="`call-${row.entry.id}`"
+    :data-state="row.state"
   >
     <span class="settings-row-label">
-      <span :id="`${id}-${entry.id}`">{{ label(entry) }}</span>
-      <code class="call-name">{{ entryName(entry) }}</code>
-      <small v-if="consequence(entry) ?? safeModeNote(entry)" class="settings-row-scope settings-row-note">{{
-        consequence(entry) ?? safeModeNote(entry)
-      }}</small>
+      <span :id="`${id}-${row.entry.id}`">{{ row.label }}</span>
+      <code class="call-name">{{ row.name }}</code>
+      <small v-if="row.note" class="settings-row-scope settings-row-note">{{ row.note }}</small>
     </span>
     <span class="settings-row-control call-entry-control">
-      <span class="state" :class="{ error: refused[entry.id] }" role="status">{{
-        refused[entry.id] ? words.reasons[refused[entry.id]!] : stateWord(entry)
-      }}</span>
+      <span class="state" :class="{ error: row.error }" role="status">{{ row.word }}</span>
       <input
-        v-if="editorOf(entry) === 'switch'"
+        v-if="row.editor === 'switch'"
         type="checkbox"
-        :name="`call-${entry.id}`"
-        :aria-label="label(entry)"
-        :checked="effective(entry) === 'present'"
-        @change="save(entry, checked($event) ? 'present' : 'absent')"
+        :name="`call-${row.entry.id}`"
+        :aria-label="row.label"
+        :checked="row.present"
+        @change="save(row.entry, checked($event) ? 'present' : 'absent')"
       />
-      <template v-else>
-        <input
-          v-if="editorOf(entry) === 'boolean'"
-          type="checkbox"
-          :name="`call-${entry.id}`"
-          :aria-label="label(entry)"
-          :disabled="effective(entry) === 'absent'"
-          :checked="textOf(effective(entry)) === 'true'"
-          @change="save(entry, { value: checked($event) ? 'true' : 'false' })"
-        />
-        <input
-          v-else
-          class="call-value"
-          :name="`call-${entry.id}`"
-          :aria-label="label(entry)"
-          :aria-invalid="refused[entry.id] ? 'true' : undefined"
-          :disabled="effective(entry) === 'absent'"
-          :value="effective(entry) === 'absent' ? '' : textOf(effective(entry))"
-          :placeholder="effective(entry) === 'absent' ? undefined : `''`"
-          spellcheck="false"
-          @change="save(entry, { value: typed($event) })"
-        />
-        <button v-if="effective(entry) !== 'absent'" class="button quiet" type="button" @click="save(entry, 'absent')">
-          {{ words.remove }}
-        </button>
-      </template>
-      <button v-if="overrides[entry.id] !== undefined" class="button quiet" type="button" @click="reset(entry)">
+      <input
+        v-else-if="row.editor === 'boolean'"
+        type="checkbox"
+        :name="`call-${row.entry.id}`"
+        :aria-label="row.label"
+        :disabled="row.absent"
+        :checked="row.text === 'true'"
+        @change="save(row.entry, { value: checked($event) ? 'true' : 'false' })"
+      />
+      <input
+        v-else
+        class="call-value"
+        :name="`call-${row.entry.id}`"
+        :aria-label="row.label"
+        :aria-invalid="row.error || undefined"
+        :disabled="row.absent"
+        :value="row.text"
+        :placeholder="row.absent ? undefined : `''`"
+        spellcheck="false"
+        @change="save(row.entry, { value: typed($event) })"
+      />
+      <button
+        v-if="row.editor !== 'switch' && !row.absent"
+        class="button quiet"
+        type="button"
+        @click="save(row.entry, 'absent')"
+      >
+        {{ words.remove }}
+      </button>
+      <button v-if="row.changed" class="button quiet" type="button" @click="reset(row.entry)">
         {{ words.reset }}
       </button>
     </span>
   </div>
 
-  <details v-if="fixed.length" class="call-fixed" :open="readOnly">
-    <summary>{{ words.fixedValues }} · {{ fixed.length }}</summary>
+  <details v-if="fixedRows.length" class="call-fixed" :open="readOnly">
+    <summary>{{ words.fixedValues }} · {{ fixedRows.length }}</summary>
     <ul>
-      <li v-for="entry in fixed" :key="entry.id">
+      <li v-for="row in fixedRows" :key="row.entry.id">
         <span class="call-fixed-label">
-          <span>{{ label(entry) }}</span>
-          <code class="call-name"
-            >{{ entryName(entry) }}<template v-if="fixedValue(entry)"> {{ fixedValue(entry) }}</template></code
-          >
+          <span>{{ row.label }}</span>
+          <code class="call-name">{{ row.call }}</code>
         </span>
-        <span class="state" :data-state="fixedState(entry, locked)">{{ fixedWord(entry) }}</span>
+        <span class="state" :data-state="row.state">{{ row.word }}</span>
       </li>
     </ul>
   </details>
