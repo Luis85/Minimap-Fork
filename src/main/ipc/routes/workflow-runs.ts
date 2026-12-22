@@ -90,8 +90,14 @@ async function reviewedHead(parts: Options, environment: AbsolutePath, item: Tic
 export function routeWorkflowRuns(router: AppRouter, parts: Options) {
   const path = environmentPathIn(parts.registry)
   let closed = false
-  const polls = new Set<() => void>()
-  const monitors = new Map<AbsolutePath, ReturnType<typeof createRunMonitor>>()
+  const monitors = new Map<
+    AbsolutePath,
+    {
+      local: ReturnType<typeof createRunMonitor>
+      timer: ReturnType<typeof poll>
+      ticks: import('../../ports/disposable').Disposable | undefined
+    }
+  >()
   const pageOf = (environment: AbsolutePath) =>
     parts.registry.environmentPages().find((item) => item.environment.path === environment)?.page
   /** Das neueste Ereignis, das der Hauptprozess sah: Cursor neuer Aktivierungen und Warteknoten. */
@@ -110,7 +116,7 @@ export function routeWorkflowRuns(router: AppRouter, parts: Options) {
   // Ein Ereignis weckt die Auslöser jeder Umgebung mit Fenster; ein Fenster, das eine Umgebung zeigt, holt nach.
   const listening = parts.feed?.every((event) => {
     latest = event.id
-    for (const [environment, local] of monitors) {
+    for (const [environment, { local }] of monitors) {
       const page = pageOf(environment)
       if (!page) continue
       const opened = event.name === 'environment.opened' && asObject(event.payload)['environment'] === environment
@@ -120,7 +126,7 @@ export function routeWorkflowRuns(router: AppRouter, parts: Options) {
   function monitor(sender: WindowConnection) {
     const environment = path(sender)
     const existing = monitors.get(environment)
-    if (existing) return existing
+    if (existing) return existing.local
     const local = createRunMonitor({
       manualRepeat: (ticket) => parts.board?.state.reviewHistory?.record(environment, ticket, 'repeat'),
       environment,
@@ -147,9 +153,6 @@ export function routeWorkflowRuns(router: AppRouter, parts: Options) {
       // Ohne Lauf meldet der Monitor die Aktivierungen.
       changed: (runId) => changed(environment, runId ? 'runs' : 'triggers')
     })
-    monitors.set(environment, local)
-    // Das erste Fenster seit dem Start der App: nachlesen und einmal vergleichen.
-    void local.open(sender).catch(() => undefined)
     const ticks = parts.trackActivity?.(environment, 'workflowTick')
     const timer = poll({
       ms: 5000,
@@ -166,10 +169,9 @@ export function routeWorkflowRuns(router: AppRouter, parts: Options) {
         /* Beim nächsten Poll bleibt der letzte dauerhafte Prüfpunkt maßgeblich. */
       }
     })
-    polls.add(() => {
-      timer.close()
-      ticks?.dispose()
-    })
+    monitors.set(environment, { local, timer, ticks })
+    // Das erste Fenster seit dem Start der App: nachlesen und einmal vergleichen.
+    void local.open(sender).catch(() => undefined)
     return local
   }
   function live(root: AbsolutePath, sender: WindowConnection) {
@@ -239,7 +241,7 @@ export function routeWorkflowRuns(router: AppRouter, parts: Options) {
     async reviewBusy(root: AbsolutePath, ticket: string) {
       if (checks.busy(root, ticket)) return true
       const owner = parts.registry.environmentPages().find(({ environment }) => environment.path === root)?.page
-      const local = monitors.get(root) ?? (owner && live(root, owner) ? monitor(owner) : undefined)
+      const local = monitors.get(root)?.local ?? (owner && live(root, owner) ? monitor(owner) : undefined)
       await local?.ready
       return checks.busy(root, ticket) || runningInJournal(parts.workflows, root, ticket)
     },
@@ -248,8 +250,11 @@ export function routeWorkflowRuns(router: AppRouter, parts: Options) {
       listening?.()
       watch?.dispose()
       trees?.dispose()
-      for (const stop of polls) stop()
-      polls.clear()
+      for (const { timer, ticks } of monitors.values()) {
+        timer.close()
+        ticks?.dispose()
+      }
+      monitors.clear()
       routes.dispose()
     }
   }
