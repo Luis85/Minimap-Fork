@@ -188,5 +188,3 @@ export function createSandboxDeletion({
       finishRemainders(options).catch(failedWith<RemainderReport>({ finished: [], remaining: [] }))
   }
 }
-
-export type SandboxDeletion = ReturnType<typeof createSandboxDeletion>

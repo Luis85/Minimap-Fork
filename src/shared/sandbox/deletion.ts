@@ -1,5 +1,6 @@
 /** Das Löschen einer Sandbox (ADR 0045): die Gründe, aus denen sie bleibt. */
 import * as v from 'valibot'
+import type { Refused } from '../file-problem'
 import { createdAtSchema } from './model'
 
 /**
@@ -7,12 +8,12 @@ import { createdAtSchema } from './model'
  * `foreign-writer`: Dort läuft etwas, das Minimap nicht selbst gestartet hat, oder es lässt sich nicht nachsehen.
  * `busy`: Eigenes endete nicht rechtzeitig, oder ein Programm hält den Ordner.
  */
-export const DELETION_REFUSALS = ['not-sandbox', 'outside-root', 'foreign-writer', 'busy', 'failed'] as const
+const DELETION_REFUSALS = ['not-sandbox', 'outside-root', 'foreign-writer', 'busy', 'failed'] as const
 
 export type DeletionRefusal = (typeof DELETION_REFUSALS)[number]
 
 /** `remainder`: Die Sandbox ist weg, Teile liegen noch als `.loeschen-<Kennung>` im Sandbox-Ordner. */
-export type DeletionResult = { deleted: true; remainder: boolean } | { reason: DeletionRefusal }
+export type DeletionResult = { deleted: true; remainder: boolean } | Refused<DeletionRefusal>
 
 /** Warum und wann das Löschen zuletzt nicht ging, für „Nicht gelöscht: …“ auf dem Startbildschirm. */
 export const notDeletedSchema = v.object({ reason: v.picklist(DELETION_REFUSALS), at: createdAtSchema })

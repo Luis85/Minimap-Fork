@@ -98,21 +98,29 @@ export function createRemainders({ files, folders, place, workers, planData, rep
     return discardBoth({ folders, report }, folder, worktrees, signal)
   }
 
-  return async function finishRemainders({ signal, staging }: RemainderOptions): Promise<RemainderReport> {
+  /** Ob der Rest weg ist; `undefined`: Der Name gehört zu keinem Rest. */
+  async function clear(
+    root: AbsolutePath,
+    name: string,
+    { signal, staging }: RemainderOptions
+  ): Promise<boolean | undefined> {
+    const deleted = deletedIdOf(name)
+    const staged = stagingIdOf(name)
+    if (deleted === undefined && staged === undefined) return undefined
+    if (signal.aborted) return false
+    if (deleted !== undefined) return finish(root, deleted, signal)
+    if (staged === undefined || (await staging?.(staged)) !== true) return false
+    return (await folders.discard(absolutePath(join(root, name)), { signal })) === 'removed'
+  }
+
+  return async function finishRemainders(options: RemainderOptions): Promise<RemainderReport> {
     const done: RemainderReport = { finished: [], remaining: [] }
     const root = await folders.resolve(place.root)
     const names = root === undefined ? [] : await folders.names(root)
     if (root === undefined || 'reason' in names) return done
     for (const name of names) {
-      const deleted = deletedIdOf(name)
-      const staged = stagingIdOf(name)
-      if (deleted === undefined && staged === undefined) continue
-      let gone = false
-      if (signal.aborted) gone = false
-      else if (deleted !== undefined) gone = await finish(root, deleted, signal)
-      else if (staged !== undefined && (await staging?.(staged)) === true)
-        gone = (await folders.discard(absolutePath(join(root, name)), { signal })) === 'removed'
-      done[gone ? 'finished' : 'remaining'].push(name)
+      const gone = await clear(root, name, options)
+      if (gone !== undefined) done[gone ? 'finished' : 'remaining'].push(name)
     }
     return done
   }
