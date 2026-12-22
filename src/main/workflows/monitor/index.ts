@@ -4,6 +4,7 @@ import { createTriggers, assigned } from '../triggers'
 import { createActivations } from '../triggers/storage'
 import { waitExecutor } from '../triggers/wait'
 import { automaticQuestion } from '../../../shared/workflows/triggers'
+import { decisionExecutor, manualRelease, waitsForDecision, type DecisionSource } from '../triggers/decision-wait'
 import type { TriggerSources } from '../triggers/sources'
 import type { AbsolutePath } from '../../../shared/brands'
 import type { RunControl, RunStart, RunReason, MonitoredRun } from '../../../shared/contract/workflow-runs'
@@ -32,6 +33,8 @@ import { intercepted, type WorkflowRun } from '../../../shared/workflows/journal
 interface Parts {
   manualRepeat?: (path: string) => void
   triggers?: TriggerSources
+  /** Die Entscheidungen der Interaktionsseiten (agent-driven-interactions/22); abgeschaltet keine. */
+  decisions?: DecisionSource | undefined
   data: WorkflowProfile
   environment: AbsolutePath
   owns?: (page: WindowConnection | undefined) => boolean
@@ -84,7 +87,8 @@ const none = [undefined, undefined, undefined] as const
 export function createRunMonitor(parts: Parts) {
   const { data, environment, library } = parts
   const source = parts.triggers ?? { now: Date.now, read: async () => undefined }
-  const executors = [waitExecutor(source), ...parts.executors]
+  const decisions: DecisionSource = () => parts.decisions?.()
+  const executors = [decisionExecutor(decisions), waitExecutor(source), ...parts.executors]
   const actors = createActivations(data, environment)
   const secrets = createSecretGuard(data, environment, parts.cipher)
   const runs = createWorkflowRuns(data, environment, { containsSecret: secrets.contains, events: parts.events })
@@ -160,6 +164,7 @@ export function createRunMonitor(parts: Parts) {
         executors.some((e) => e.available(n))
     )
     if (!executable) return { reason: 'unavailable' }
+    if (!decisions() && doc.definition.nodes.some(waitsForDecision)) return { reason: 'unavailable' }
     return policy.preview({ ...version, file: doc.file })
   }
 
@@ -248,6 +253,7 @@ export function createRunMonitor(parts: Parts) {
       if (secrets.contains(input.answer)) return { reason: 'sensitive' }
       if (automaticQuestion(input.questionId)) return { reason: 'denied' }
     }
+    if (manualRelease(input, runs)) return { reason: 'denied' }
     return applyControl(input, page)
   }
 
@@ -356,6 +362,7 @@ export function createRunMonitor(parts: Parts) {
   const triggers = createTriggers({
     ...parts,
     source,
+    decisions,
     runs,
     preview,
     policy,

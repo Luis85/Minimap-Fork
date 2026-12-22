@@ -1,4 +1,4 @@
-import { triggerSchema, waitSchema } from './triggers'
+import { observedWaitSchema, triggerSchema, waitSchema } from './triggers'
 import { unwatchedPath } from './trigger-events'
 import * as v from 'valibot'
 import { parseCondition, templateReferences } from './bindings'
@@ -133,7 +133,7 @@ function allowedEvents(node: WorkflowNode, settings: TaskSettings) {
 
 /** Ein Pfad, den der Wächter der Umgebung nicht sieht, bekäme nie ein Ereignis (architecture/129). */
 function unwatched(settings: TaskSettings) {
-  return [v.safeParse(triggerSchema, settings['trigger']), v.safeParse(waitSchema, settings['wait'])].some(
+  return [v.safeParse(triggerSchema, settings['trigger']), v.safeParse(observedWaitSchema, settings['wait'])].some(
     (parsed) => parsed.success && unwatchedPath(parsed.output)
   )
 }

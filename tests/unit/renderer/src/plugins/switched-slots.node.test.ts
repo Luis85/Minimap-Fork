@@ -36,9 +36,9 @@ describe('Behälter des Rahmens mit dem Schalter der Liste (erweiterungen/08)', 
     })
     // Die Worktrees tragen ebenso bei (erweiterungen/08): eine Quelle; ihre Liste steht unter Arbeitsstände (M15, 74).
     // Der Systemmonitor bringt nur seine Liste (systemmonitor/04), das Studio Liste und Zähler (erweiterungen/36). Git (architecture/130, fest) trägt den Eintrag der
-    // Fußzeile bei.
+    // Fußzeile bei. Die Interaktionsseiten bringen ihren Store.
     const on = {
-      followers: ['design-studio', 'inbox', 'pull-requests'],
+      followers: ['design-studio', 'inbox', 'interactions', 'pull-requests'],
       sources: 2,
       status: 2,
       // Die Inbox hat seit app-rahmen/87 ihre eigene Gruppe der Einstellungen statt eines Verweises.
@@ -53,7 +53,7 @@ describe('Behälter des Rahmens mit dem Schalter der Liste (erweiterungen/08)', 
     usePluginStates().setEnabled('inbox', false)
     await nextTick()
     expect(filled()).toEqual({
-      followers: ['design-studio', 'pull-requests'],
+      followers: ['design-studio', 'interactions', 'pull-requests'],
       sources: 1,
       status: 1,
       stdio: 0,

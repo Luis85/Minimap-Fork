@@ -48,7 +48,7 @@ import { orderedMainPlugins, type PluginPorts } from '../plugins'
 import type { Capabilities } from '../plugins/capabilities'
 import type { SessionToolsRegister } from '../../sessions'
 import type { GitInternals } from '../plugins/git/service'
-import type { PluginContributions } from '../plugins/contributions'
+import type { CoreContributions } from '../plugins/contributions'
 import type { ExtensionToolAnswers } from '../plugins/extension-tool-answers'
 import type { CoreApiClient } from '../plugins/core-context'
 import { pluginEventCatalog } from '../plugins/plugin-events'
@@ -225,7 +225,7 @@ export interface RouteDependencies extends ImportSources, ProfileRoutes {
   /** Die Ports, die nur Erweiterungen brauchen (`AppParts.pluginPorts`, erweiterungen/05). */
   ports: PluginPorts
   /** Der Behälter für die Beiträge der Erweiterungen zu Diensten des Kerns (erweiterungen/05). */
-  contributions?: Pick<PluginContributions, 'add' | 'runningWorkOf' | 'ownSessions'>
+  contributions?: CoreContributions
   /** Die Fähigkeiten des Kerns mit ihren Anbietern (erweiterungen/26), etwa die Zustellung für den Workflow. */
   capabilities?: Pick<Capabilities, 'add' | 'get' | 'all'>
   /**
@@ -243,7 +243,9 @@ function sessionRouteParts(
     ...parts,
     holdBackground: parts.list?.holdBackground,
     chatAllowed: setupAllowed,
-    terminalAllowed: parts.policy?.terminal
+    terminalAllowed: parts.policy?.terminal,
+    // Der Server `minimap-interactions` für Starts aus dem Dialog im Terminal und Hintergrund (Q96).
+    interactionsTool: parts.contributions?.interactionSessions
   }
 }
 function connectExtensionEvents(parts: RouteDependencies, accepted: (event: CoreEvent) => boolean) {

@@ -7,6 +7,7 @@ import { contract } from '@src/shared/contract'
 import { messagesFor } from '@src/shared/i18n'
 import { corePlugins } from '@src/shared/plugins'
 import { designStudioPlugin } from '@src/shared/plugins/design-studio'
+import { designStudioWithContract } from '@src/shared/plugins/design-studio/contract'
 import { switchedOff } from '@src/shared/plugins/order'
 
 describe('Design-Studio als Kern-Erweiterung (erweiterungen/36)', () => {
@@ -18,15 +19,17 @@ describe('Design-Studio als Kern-Erweiterung (erweiterungen/36)', () => {
   })
 
   it('die Bereiche und der Katalog behalten ihre Namen', () => {
-    expect(Object.keys(designStudioPlugin.contract)).toEqual([
+    expect(Object.keys(designStudioWithContract.contract)).toEqual([
       'studio',
       'studioNotes',
       'studioHandoffs',
       'studioCheck',
-      'studioDesignSystems'
+      'studioDesignSystems',
+      // Der Dev-Browser aus der Session (agent-driven-interactions/61).
+      'studioDev'
     ])
     expect(contract.studio.show.channel).toBe('studio.show')
-    expect(contract.studioCheck).toBe(designStudioPlugin.contract.studioCheck)
+    expect(contract.studioCheck).toBe(designStudioWithContract.contract.studioCheck)
     expect(messagesFor('de').studio.title).toBe('Design-Studio')
     expect(messagesFor('en').studio.title).toBe('Design Studio')
     expect(designStudioPlugin.capabilities).toEqual(['session-tools', 'visual-check'])

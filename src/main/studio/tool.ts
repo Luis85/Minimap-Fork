@@ -24,13 +24,14 @@ import type { HandoffBodyWords } from '../../shared/studio/handoff-result'
 import { MAX_CHECKS, type CheckEvidence } from '../../shared/studio/check-tab'
 import type { StudioRefusal } from '../../shared/studio/studio-refusal'
 import { studioMcpConfig } from '../../shared/studio/studio-tool'
+import { NO_MCP_SERVERS } from '../../shared/mcp/server-switch'
 import { isRecord } from '../../shared/util/as-object'
 import type { StudioProfile, ToolSession } from '../ports/studio-profile'
 import type { Disposable } from '../ports/disposable'
 import type { EnvironmentFiles } from '../ports/environment-files'
 import type { StudioToolCalls } from '../ports/local-tools'
 import type { Logger } from '../ports/logger'
-import type { StudioPipeListener, StudioToolHost } from '../ports/studio-tool'
+import type { StudioPipeListener, LocalToolHost } from '../ports/studio-tool'
 import { createToolGateway, type ToolGatewayParts, type ToolGrant } from './tool-gateway'
 import { reportResult } from './tool-report'
 
@@ -45,7 +46,7 @@ interface ToolStart {
 }
 
 interface StudioToolParts {
-  host: StudioToolHost | undefined
+  host: LocalToolHost | undefined
   studioProfile: StudioProfile
   files: EnvironmentFiles
   platform: PathPlatform
@@ -59,6 +60,12 @@ interface StudioToolParts {
   check?: ToolGatewayParts['check']
   /** Eine Prüftab-Freigabe endete. */
   approvalEnded?: ToolGatewayParts['approvalEnded']
+  /** Die Werkzeuge des Dev-Browsers nach allen Prüfungen der Identität (agent-driven-interactions/61). */
+  dev?: ToolGatewayParts['dev']
+  /** Die letzte Verbindung eines Grants ist zu. */
+  connectionEnded?: ToolGatewayParts['connectionEnded']
+  /** Die zuletzt geprüfte Fassung eines Prototyps unter einem Grant (agent-driven-interactions/63). */
+  checkedVersion?: (grantId: string, prototype: string) => number | undefined
 }
 
 export function createStudioTool(parts: StudioToolParts) {
@@ -78,15 +85,23 @@ export function createStudioTool(parts: StudioToolParts) {
     token: parts.token ?? (() => randomBytes(32).toString('base64url')),
     platform: parts.platform,
     pidOf: parts.pidOf,
-    report: (grant, input) => reportResult({ files: parts.files, journal, words: parts.words, log }, grant, input),
+    report: (grant, input) =>
+      reportResult(
+        { files: parts.files, journal, words: parts.words, log, checkedVersion: parts.checkedVersion },
+        grant,
+        input
+      ),
     // Nach dem Einlösen braucht die Datei das Token nicht mehr; vor dem nächsten Wecken kommt ein neues.
     redeemed: (grant) => {
       const still = (): boolean => current.get(grant.key) === grant
       if (still()) void rewrite(grant.key, '', still)
     },
     refused: noteRefusal,
-    check: (grant, tool, input) => parts.check?.(grant, tool, input) ?? Promise.resolve({ reason: 'no-check-tab' }),
-    approvalEnded: (grant, end) => parts.approvalEnded?.(grant, end)
+    check: (grant, tool, input, serial) =>
+      parts.check?.(grant, tool, input, serial) ?? Promise.resolve({ reason: 'no-check-tab' }),
+    approvalEnded: (grant, end) => parts.approvalEnded?.(grant, end),
+    dev: (grant, tool, input) => parts.dev?.(grant, tool, input) ?? Promise.resolve({ reason: 'unknown-tool' }),
+    connectionEnded: (grant) => parts.connectionEnded?.(grant)
   })
 
   const sessions = studioProfile.sessions
@@ -205,10 +220,12 @@ export function createStudioTool(parts: StudioToolParts) {
           gateway.bind(issued.grant.id, session)
           remember(session, entry)
         },
+        // Auch ein Start, der als gescheitert gilt, kann laufen: Die Datei bleibt ohne Server, sonst endet die
+        // Session beim Wecken an ihrem `--mcp-config` (R1).
         cancel() {
           gateway.revoke(issued.grant.id, 'revoked')
           current.delete(entry.key)
-          void host.removeConfig(entry.key)
+          void host.writeConfig(entry.key, NO_MCP_SERVERS)
         }
       }
     },
@@ -241,11 +258,24 @@ export function createStudioTool(parts: StudioToolParts) {
       endApproval: gateway.endApproval,
       approval: gateway.approval,
       allows: gateway.allows,
+      stepRefusal: gateway.stepRefusal,
       revoke: gateway.revoke
     },
-    /** Ein App-geprüfter Beleg aus dem Prüftab am Auftrag: Daraus folgt „im Prüftab geprüft“ (ticket 18). */
-    recordCheck(grant: ToolGrant, task: string | undefined, evidence: CheckEvidence): void {
-      patchRecord(grant, task, (now) => ({ ...now, checks: [...(now.checks ?? []), evidence].slice(-MAX_CHECKS) }))
+    /**
+     * Ein App-geprüfter Beleg aus dem Prüftab am Auftrag: Daraus folgt „im Prüftab geprüft“ (ticket 18). Die Fassung
+     * (agent-driven-interactions/63) trägt er nur, wenn der Auftrag dem Prototyp des Prüftabs gilt: Derselbe Schlüssel
+     * wie der Nachweis in `report_result`.
+     */
+    recordCheck(
+      grant: ToolGrant,
+      task: string | undefined,
+      evidence: CheckEvidence,
+      at?: { prototype: string; version: number }
+    ): void {
+      patchRecord(grant, task, (now) => {
+        const stamped = at && now.prototype === at.prototype ? { ...evidence, version: at.version } : evidence
+        return { ...now, checks: [...(now.checks ?? []), stamped].slice(-MAX_CHECKS) }
+      })
     },
     /** Das Journal einer Umgebung hat sich geändert (eine Abweisung steht im Verlauf). */
     onChanged(listener: (environment: AbsolutePath) => void): Disposable {

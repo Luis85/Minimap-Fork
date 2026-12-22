@@ -26,7 +26,7 @@ import { fakeCaptureStore } from '@tests/fakes/capture-store'
 import { fakePage } from '@tests/fakes/connection'
 import { fakeFileWatcher } from '@tests/fakes/file-watcher'
 import { memoryFiles } from '@tests/fakes/memory-files'
-import { fakeStudioToolHost } from '@tests/fakes/studio-tool-host'
+import { fakeLocalToolHost } from '@tests/fakes/local-tool-host'
 import { routeHarness } from '@tests/support/route-harness'
 import { deferred } from '../routes/terminal-route-harness'
 
@@ -91,7 +91,7 @@ function started() {
   }
   const core = {
     // Das Studio, das die Assistenten nutzen (erweiterungen/36).
-    ports: { captureStore: () => fakeCaptureStore(), studioTool: () => fakeStudioToolHost() },
+    ports: { captureStore: () => fakeCaptureStore(), studioTool: () => fakeLocalToolHost() },
     studioProfile: jsonStudio(memoryAppData().appData),
     appFiles: { file: (...parts: string[]) => absolutePath(`/daten/${parts.join('/')}`) },
     watcher: fakeFileWatcher(),

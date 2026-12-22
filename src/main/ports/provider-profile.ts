@@ -1,6 +1,6 @@
 import type { InferOutput } from 'valibot'
 import type { AbsolutePath } from '../../shared/brands'
-import type { ProviderTarget } from '../../shared/sessions/provider-offer'
+import type { ProviderTarget } from '../../shared/sessions/provider-target'
 import type { EnvironmentPolicy } from '../../shared/sessions/provider-policy'
 import type { globalPreferences, ProviderPreferences, SavePreferences } from '../../shared/provider-settings'
 

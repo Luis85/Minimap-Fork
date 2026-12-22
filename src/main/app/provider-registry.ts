@@ -16,11 +16,12 @@ import type { HostPlatform } from '../ports/host-platform'
 import type { Logger } from '../ports/logger'
 import type { NativeAgentProvider } from '../ports/native-agent-provider'
 import type { ProviderInstance } from '../ports/provider-instance'
+import type { InteractionLaunch } from '../ports/interaction-launch'
 import type { AppParts } from './app-parts'
 import type { AppFiles } from '../host'
 import type { ProviderProfile } from '../ports/provider-profile'
 import type { createLifecycle } from './lifecycle'
-import type { ProviderTarget } from '../../shared/sessions/provider-offer'
+import type { ProviderTarget } from '../../shared/sessions/provider-target'
 import type { Broadcast } from '../page/publish'
 import type { EndpointVariables } from '../mcp-endpoint'
 import {
@@ -147,7 +148,8 @@ export function composeProviders(
   own: ReturnType<typeof createLifecycle>['own'],
   settings: () => Settings,
   status: () => ClaudeStatus,
-  environment?: EndpointVariables
+  /** Für die Prozesse der Anbieter: die Variablen des MCP-Endpunkts und die Vorbereitung für `minimap-interactions`. */
+  { environment, interactions }: { environment?: EndpointVariables; interactions?: InteractionLaunch } = {}
 ) {
   function fallback(): ProviderTarget {
     if (settings().get('preferredSessionKind') === 'native') return targets.chat
@@ -162,7 +164,7 @@ export function composeProviders(
     status,
     preferences.active,
     parts.directTerminal?.(preferences.codexTerminal),
-    parts.native.claude && own(parts.native.claude(owners, environment)),
+    parts.native.claude && own(parts.native.claude(owners, environment, interactions)),
     parts.accountQuotas?.(() => preferences.codexTerminal().file)
   )
   own(providers.quota)

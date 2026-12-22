@@ -7,7 +7,6 @@
  * ihr Speichern die Datei schrieb. Abgeschaltet meldet sie nichts.
  */
 import type { AbsolutePath, EntryPath } from '../../../../shared/brands'
-import { canvasPlugin } from '../../../../shared/plugins/canvas'
 import type { ConnectionScopes } from '../../../page/connection-scope'
 import type { ImageResources } from '../../../page/image-resources'
 import type { EnvironmentFiles } from '../../../ports/environment-files'
@@ -16,6 +15,7 @@ import type { WindowRegistry } from '../../../ports/window-registry'
 import { routeCanvas } from './routes'
 import { createCanvasWatch } from './watch'
 import type { CoreContext } from '../core-context'
+import { canvasWithContract } from '../../../../shared/plugins/canvas/contract'
 import { defineMainPlugin } from '../define'
 
 /** Was der Teil aus dem Zusammenbau braucht (`core`); `routeAll` prüft beim Übersetzen, dass `RouteDependencies` es hat. */
@@ -27,9 +27,9 @@ interface CanvasCore {
   log: Pick<Logger, 'error'>
 }
 
-export const canvasMain = defineMainPlugin(canvasPlugin, {
+export const canvasMain = defineMainPlugin(canvasWithContract, {
   // Die Wächter gehören dem Bereich der Erweiterung: Abgeschaltet enden sie in allen Fenstern (Q11).
-  provides: (context: CoreContext<CanvasCore, Record<never, never>, typeof canvasPlugin>) => {
+  provides: (context: CoreContext<CanvasCore, Record<never, never>, typeof canvasWithContract>) => {
     const { core, own } = context
     return {
       watch: own(

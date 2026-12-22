@@ -40,7 +40,13 @@ export function allRoutes(parts: Record<string, unknown> = {}) {
       localTools: { offerStudio: () => ({ dispose() {} }) },
       // Die Inbox baut ihre Dienste beim Start (erweiterungen/08): ihr Journal antwortet nicht. Das Studio legt seine
       // Aufnahmen erst bei Gebrauch ab.
-      ports: { inboxJournal: () => async () => ({ reason: 'unavailable' }), captureStore: () => ({}) },
+      // Die Interaktionsseiten: der Speicher der Fragen ist leer.
+      ports: {
+        inboxJournal: () => async () => ({ reason: 'unavailable' }),
+        captureStore: () => ({}),
+        interactionStore: () => ({}),
+        canonicalPath: async (path: string) => path
+      },
       agentProvider: {},
       policy: {},
       log: { error: () => {}, warn: () => {}, info: () => {} },

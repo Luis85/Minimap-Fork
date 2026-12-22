@@ -8,9 +8,9 @@
  * `worktrees.added` und `worktrees.removed` (architecture/127) entstehen in `./events.ts` aus der Liste der Wächter
  * des Kerns; abgeschaltet hört sie nicht zu und meldet nichts. Ein offener Ordner startet sie (`environmentOpened`).
  */
-import { worktreesPlugin } from '../../../../shared/plugins/worktrees'
 import { routeWorktrees, type WorktreeManagementParts } from '../../routes/worktrees'
 import type { CoreContext } from '../core-context'
+import { worktreesWithContract } from '../../../../shared/plugins/worktrees/contract'
 import { defineMainPlugin } from '../define'
 import { createWorktreeEvents, type WorktreeGitFiles, type WorktreeLists } from './events'
 
@@ -27,8 +27,8 @@ interface WorktreesCore {
   worktreeHolds: { held: WorktreeManagementParts['held'] }
 }
 
-export const worktreesMain = defineMainPlugin(worktreesPlugin, {
-  provides: (context: CoreContext<WorktreesCore, Record<never, never>, typeof worktreesPlugin>) => {
+export const worktreesMain = defineMainPlugin(worktreesWithContract, {
+  provides: (context: CoreContext<WorktreesCore, Record<never, never>, typeof worktreesWithContract>) => {
     const { core } = context
     // Der Port Git erst beim Aufruf gelesen (architecture/134).
     const checkout: WorktreeGitFiles['checkout'] = {

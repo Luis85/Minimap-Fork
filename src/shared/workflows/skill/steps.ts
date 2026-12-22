@@ -97,6 +97,7 @@ function waitEvent(r: Render, wait: NonNullable<SkillTaskSettings['wait']>): str
   if (wait.kind === 'timer') return r.t.events.timer(wait.minutes)
   if (wait.kind === 'git') return r.t.events.git
   if (wait.kind === 'event') return r.t.events.event(code(wait.event))
+  if (wait.kind === 'decision') return r.t.events.decision(code(wait.interactionId))
   return r.t.events[wait.kind](code(wait.path))
 }
 

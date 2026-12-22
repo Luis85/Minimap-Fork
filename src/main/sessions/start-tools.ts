@@ -1,7 +1,8 @@
 /**
  * Dateien für `--mcp-config` zum ersten Start einer Session, die Minimap startet: die Werkzeugsätze der Anbieter von
  * `session-tools` (erweiterungen/32 und 36: „studio“ für Starts aus dem Studio, design-studio/24; „extensions“ der
- * Erweiterungs-Entwicklung) und der Arbeitsstand-Zugang über lokales MCP (M15, Ticket 69). Alle gibt es nur bei
+ * Erweiterungs-Entwicklung), der Arbeitsstand-Zugang über lokales MCP (M15, Ticket 69) und der Server
+ * `minimap-interactions` (Q96, nur dazu, ohne Einschränkungen). Alle gibt es nur bei
  * diesem ersten Start; danach `bind` mit der Session oder `cancel`. Vor jedem Fortsetzen fragt `wakeSessionTools`
  * jeden Anbieter (neues Token des Studios). Eine laufende Session bekommt keines, und keine Konfiguration von Claude
  * Code ändert sich.
@@ -11,6 +12,7 @@ import type { AbsolutePath, SessionId } from '../../shared/brands'
 import type { ImplOf } from '../../shared/capabilities'
 import type { SessionToolConfig } from '../../shared/capabilities/session-tools'
 import type { StartInput } from '../ports/claude-cli'
+import type { InteractionSessions } from '../ports/interaction-launch'
 
 type SessionToolsProvider = ImplOf<'session-tools', 'main'>
 
@@ -31,11 +33,19 @@ export interface StartToolParts {
   sessionTools?: SessionToolsRegister | undefined
   /** Der Arbeitsstand-Zugang (Ticket 69): Wählt der Nutzer ihn beim Start, die Datei; sonst startet die Session ohne. */
   workContextMcp?: { start(environment: AbsolutePath, cwd: AbsolutePath): Promise<ToolStart | undefined> } | undefined
+  /**
+   * Der Server `minimap-interactions` (Q96): Ein Claude-Start im Terminal oder Hintergrund bekommt seine Datei, wenn die
+   * Interaktionen für die Umgebung des Arbeitsordners an sind; Studio und Erweiterung bleiben bei ihrem eigenen Server.
+   */
+  interactionsTool?: Pick<InteractionSessions, 'start'> | undefined
 }
 
-/** Die Dateien eines Starts: `toolConfigs` für die Werkzeugsätze der Anbieter, `workContextConfig` für die Arbeitsstände. */
+/**
+ * Die Dateien eines Starts: `toolConfigs` für die Werkzeugsätze der Anbieter, `workContextConfig` für die
+ * Arbeitsstände, `interactionsConfig` für `minimap-interactions`.
+ */
 export interface StartTools {
-  configs: Pick<StartInput, 'toolConfigs' | 'workContextConfig'>
+  configs: Pick<StartInput, 'toolConfigs' | 'workContextConfig' | 'interactionsConfig'>
   bind(session: SessionId): void
   cancel(): void
 }
@@ -44,12 +54,11 @@ export interface StartTools {
  * Ob ein Start den Arbeitsstand-Zugang bekommt: gewählt, Claude im Terminal, nicht aus dem Studio und
  * nicht beim Bau einer Erweiterung (beide starten nur mit ihrem eigenen Server, `--strict-mcp-config`).
  */
-const withWorkContexts = (input: StartInput, direct: boolean) =>
-  !!input.workContexts &&
-  !input.studio &&
-  !input.extension &&
-  !direct &&
-  (input.providerId ?? DEFAULT_PROVIDER_ID) === DEFAULT_PROVIDER_ID
+const withWorkContexts = (input: StartInput, direct: boolean) => !!input.workContexts && withOwnServers(input, direct)
+
+/** Claude im Terminal, nicht aus dem Studio und nicht beim Bau einer Erweiterung: Die Session darf weitere Server haben. */
+const withOwnServers = (input: StartInput, direct: boolean) =>
+  !input.studio && !input.extension && !direct && (input.providerId ?? DEFAULT_PROVIDER_ID) === DEFAULT_PROVIDER_ID
 
 /** Ein Werkzeugsatz eines Anbieters für diesen Start, mit dem Anbieter für `bind` und `cancel`. */
 interface ProvidedTools {
@@ -117,18 +126,22 @@ export async function startTools(
   const access = withWorkContexts(input, place.direct)
     ? await parts.workContextMcp?.start(place.environment, place.cwd)
     : undefined
+  const interactions = withOwnServers(input, place.direct) ? await parts.interactionsTool?.start(place.cwd) : undefined
   return {
     configs: {
       ...(provided.length > 0 && { toolConfigs: provided.map(({ tools }) => tools) }),
-      ...(access && { workContextConfig: access.config })
+      ...(access && { workContextConfig: access.config }),
+      ...(interactions && { interactionsConfig: interactions.config })
     },
     bind(session) {
       access?.bind(session)
       each(provided, ({ provider, tools }) => provider.bind({ config: tools.config, sessionId: session }))
+      interactions?.bind(session)
     },
     cancel() {
       access?.cancel()
       each(provided, ({ provider, tools }) => provider.cancel({ config: tools.config }))
+      interactions?.cancel()
     }
   }
 }

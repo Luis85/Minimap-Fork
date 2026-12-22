@@ -18,6 +18,8 @@ import type { AbsolutePath, SessionId } from '../../../../shared/brands'
 import type { AppFiles } from '../../../host'
 import type { AgentProvider } from '../../../ports/agent-provider'
 import type { AutopilotQuestionRuns } from '../../../ports/autopilot-questions'
+import type { WorkflowDecisions } from '../../../ports/workflow-decisions'
+import type { AutopilotDecisionRuns } from '../../../ports/autopilot-decisions'
 import type { EnvironmentFiles } from '../../../ports/environment-files'
 import type { FileWatcher } from '../../../ports/file-watcher'
 import type { Git } from '../../../ports/git'
@@ -29,7 +31,7 @@ import type { OpenInboxJournal } from '../../../ports/inbox-journal'
 import type { Logger } from '../../../ports/logger'
 import type { Sessions } from '../../../sessions'
 import type { Terminals } from '../../../terminal'
-import { appAutopilotQuestions } from './autopilot'
+import { appAutopilotDecisions, appAutopilotQuestions } from './autopilot'
 import type { ProviderRegistry, ProviderPolicy } from '../../../providers'
 import { inboxTurnContext } from './turn-context'
 
@@ -53,6 +55,10 @@ type Parts = {
   terminals: Pick<Terminals, 'isAttached' | 'withBackgroundLease'>
   /** Vor dem Fortsetzen einer gestoppten Session: neues Token für das Studio-Werkzeug (design-studio/24). */
   wake?: ((session: SessionId) => Promise<void>) | undefined
+  /** Die Entscheidungen der Interaktionsseiten für wartende Autopilot-Läufe (agent-driven-interactions/22). */
+  decisions?: (() => WorkflowDecisions | undefined) | undefined
+  /** Die Entscheidungsläufe des Autopiloten im Profil (`AutopilotProfile.decisions`). */
+  decisionRuns: AutopilotDecisionRuns
 }
 
 function desktopHandlers(
@@ -169,6 +175,14 @@ export function createAppInbox(
     providerSessions: agentProvider.sessions,
     automation: parts.policy.automation
   })
+  const autopilotDecisions = appAutopilotDecisions({
+    ...parts,
+    sessions,
+    providerSessions: agentProvider.sessions,
+    automation: parts.policy.automation,
+    decisionRuns: parts.decisionRuns,
+    decisions: () => parts.decisions?.()
+  })
   const notices =
     parts.notify &&
     createInboxNotices({
@@ -220,5 +234,14 @@ export function createAppInbox(
       }
     }
   }
-  return { inbox, inboxWriter, inboxDelivery, autopilotInbox, watchInbox, inboxCoordinator, inboxAccess }
+  return {
+    inbox,
+    inboxWriter,
+    inboxDelivery,
+    autopilotInbox,
+    autopilotDecisions,
+    watchInbox,
+    inboxCoordinator,
+    inboxAccess
+  }
 }

@@ -21,7 +21,7 @@ import { fakeAppData, memoryAppData } from '@tests/fakes/app-data'
 import { fakeCaptureStore } from '@tests/fakes/capture-store'
 import { fakeFileWatcher } from '@tests/fakes/file-watcher'
 import { memoryFiles } from '@tests/fakes/memory-files'
-import { fakeStudioToolHost } from '@tests/fakes/studio-tool-host'
+import { fakeLocalToolHost } from '@tests/fakes/local-tool-host'
 import { routeHarness } from '@tests/support/route-harness'
 
 const environment = absolutePath('/projekt')
@@ -32,7 +32,7 @@ function started(switches: PluginSwitches) {
   settings.set('pluginSwitches', switches)
   const capabilities = createCapabilities(() => ['design-studio'])
   const contributions = createPluginContributions(log)
-  const host = fakeStudioToolHost()
+  const host = fakeLocalToolHost()
   const listening = vi.spyOn(host, 'listen')
   const registration = { dispose: vi.fn() }
   const offer = { dispose: vi.fn() }

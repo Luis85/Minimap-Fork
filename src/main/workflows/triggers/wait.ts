@@ -8,15 +8,16 @@ import * as v from 'valibot'
 import { eventIdSchema } from '../../../shared/brands'
 import type { CoreEvent } from '../../../shared/contract/events'
 import {
-  waitSchema,
+  observedWaitSchema,
   waitMarker as marker,
   automaticQuestion,
   detects,
-  type WaitFor
+  type ObservedWait
 } from '../../../shared/workflows/triggers'
 import { wakes, wakesOf } from '../../../shared/workflows/trigger-events'
 import type { WorkflowExecutor } from '../executor'
 import type { TriggerSources } from './sources'
+import { waitsForDecision } from './decision-wait'
 import type { createWorkflowRuns } from '../runs'
 import type { createDispatch } from '../monitor/dispatch'
 import type { WindowConnection } from '../../ports/connection'
@@ -29,20 +30,20 @@ type WaitCheck = { kind: 'tick' } | { kind: 'open' } | { kind: 'event'; event: C
 type WaitSources = TriggerSources & { environment: string }
 
 /** Ob ein Ereignis nach dem Cursor `stamp` zum Warteknoten passt; ohne gültigen Cursor jedes passende. */
-function fits(sources: WaitSources, wait: WaitFor, stamp: string, event: CoreEvent) {
+function fits(sources: WaitSources, wait: ObservedWait, stamp: string, event: CoreEvent) {
   const cursor = v.safeParse(eventIdSchema, stamp)
   return after(event.id, cursor.success ? cursor.output : undefined) && wakes(event, wakesOf(wait, sources.environment))
 }
 
 /** Nachlesen für `kind: 'event'`: das erste passende Ereignis nach dem Cursor, höchstens eine Seite weit. */
-async function replayed(sources: WaitSources, wait: WaitFor, stamp: string) {
+async function replayed(sources: WaitSources, wait: ObservedWait, stamp: string) {
   const cursor = v.safeParse(eventIdSchema, stamp)
   if (!cursor.success || !sources.since) return false
   const page = await sources.since(cursor.output)
   return !('reason' in page) && page.events.some((event) => fits(sources, wait, stamp, event))
 }
 
-async function ready(sources: WaitSources, wait: WaitFor, id: string, check: WaitCheck) {
+async function ready(sources: WaitSources, wait: ObservedWait, id: string, check: WaitCheck) {
   const parsed = v.safeParse(marker, id)
   if (!parsed.success) return false
   if (wait.kind === 'timer') return check.kind === 'tick' && sources.now() >= parsed.output.due
@@ -55,17 +56,18 @@ async function ready(sources: WaitSources, wait: WaitFor, id: string, check: Wai
   return current !== undefined && detects(wait.kind, stamp, current)
 }
 
-async function stampOf(sources: TriggerSources, wait: WaitFor) {
+async function stampOf(sources: TriggerSources, wait: ObservedWait) {
   if (wait.kind === 'timer') return ''
   if (wait.kind === 'event') return sources.latest?.() ?? ''
   return sources.read(wait)
 }
 
+/** Eine Entscheidung (`decision-wait.ts`) liest der Port der Interaktionsseiten, nicht dieser Ausführer. */
 export function waitExecutor(sources: TriggerSources): WorkflowExecutor {
   return {
-    available: (node) => node.kind === 'human' && node.settings?.['wait'] !== undefined,
+    available: (node) => node.kind === 'human' && node.settings?.['wait'] !== undefined && !waitsForDecision(node),
     async execute({ node, command, questionId }) {
-      const parsed = v.safeParse(waitSchema, node.settings?.['wait'])
+      const parsed = v.safeParse(observedWaitSchema, node.settings?.['wait'])
       if (!parsed.success) return { value: { kind: 'reject' } }
       const wait = parsed.output
       if (command.kind === 'resume') {
@@ -94,7 +96,7 @@ export async function resumeWaits(
   for (const pending of last.state.pending) {
     if (pending.status !== 'waiting' || !pending.questionId || !automaticQuestion(pending.questionId)) continue
     const node = run.definition.nodes.find((n) => n.id === pending.nodeId)
-    const parsed = v.safeParse(waitSchema, node?.settings?.['wait'])
+    const parsed = v.safeParse(observedWaitSchema, node?.settings?.['wait'])
     if (!parsed.success || !(await ready(sources, parsed.output, pending.questionId, check))) continue
     const { runId, revision, invocationId, questionId } = pending
     accept(

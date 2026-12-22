@@ -8,7 +8,7 @@ import { workflowAssistant } from './workflow-assistant'
 import { clipboard } from './clipboard'
 import { costs } from './costs'
 import { entriesOf, type ApiOf } from './define'
-import { corePlugins } from '../plugins'
+import { corePluginsWithContract } from '../plugins/contracts'
 import { contractOf, withPlugins } from '../plugins/registry'
 import { environments } from './environments'
 import { coreEvents } from './events'
@@ -94,7 +94,7 @@ const coreContract = {
 }
 
 /** Der Vertrag: der Kern und die Bereiche der Kern-Erweiterungen (erweiterungen/03); ein Name beider scheitert beim Übersetzen. */
-export const contract = withPlugins(coreContract, contractOf(corePlugins))
+export const contract = withPlugins(coreContract, contractOf(corePluginsWithContract))
 
 /** Jeder Eintrag des Vertrags, flach, mit den Ereignissen des Katalogs (`./events`, erweiterungen/14). */
 export const contractEntries = [...entriesOf(contract), ...coreEvents]

@@ -7,7 +7,6 @@
  * `system-monitor.pressure-changed` (architecture/127) entsteht hier: Der Dienst sagt, wenn die Stufe der Last
  * wechselt, die Erweiterung meldet es mit ihrem `scope`. Abgeschaltet misst und meldet sie nichts.
  */
-import { systemMonitorPlugin } from '../../../../shared/plugins/system-monitor'
 import type { ConnectionScopes } from '../../../page/connection-scope'
 import type { Logger } from '../../../ports/logger'
 import type { ProcessMetrics } from '../../../ports/process-metrics'
@@ -17,6 +16,7 @@ import { createSystemMonitor } from '../../../system-monitor'
 import type { Terminals } from '../../../terminal'
 import { routeMonitor } from '../../routes/monitor'
 import type { CoreContext } from '../core-context'
+import { systemMonitorWithContract } from '../../../../shared/plugins/system-monitor/contract'
 import { defineMainPlugin } from '../define'
 
 /** Was der Teil aus dem Zusammenbau braucht (`core`); `routeAll` prüft beim Übersetzen, dass `RouteDependencies` es hat. */
@@ -29,8 +29,8 @@ interface MonitorCore {
   log: Pick<Logger, 'error'>
 }
 
-export const systemMonitorMain = defineMainPlugin(systemMonitorPlugin, {
-  provides: (context: CoreContext<MonitorCore, Record<never, never>, typeof systemMonitorPlugin>) => {
+export const systemMonitorMain = defineMainPlugin(systemMonitorWithContract, {
+  provides: (context: CoreContext<MonitorCore, Record<never, never>, typeof systemMonitorWithContract>) => {
     const { core, own } = context
     return own(
       createSystemMonitor({

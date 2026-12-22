@@ -14,6 +14,11 @@ import { createConnectionScopes } from '@src/main/page/connection-scope'
 import { messages } from '@src/shared/i18n/current'
 import { contractOf } from '@src/shared/plugins/registry'
 import { routeHarness } from '@tests/support/route-harness'
+import { APP_FILES } from '@src/main/ports/app-data'
+import { absolutePath } from '@src/shared/brands'
+import { folderKey } from '@src/shared/path-containment'
+import { memoryAppData } from '@tests/fakes/app-data'
+import { createAutopilotDecisionStore } from '@src/main/adapters/app-data/decision-store'
 
 /** Die kleinsten Teile: Die Dienste halten sie nur, bis eine Anfrage kommt. */
 /** Eine Zeile im Journal: eine Zustellung mit ihrer Session (wie `agent-inbox/claims.test.ts`). */
@@ -51,7 +56,7 @@ const journal = vi.fn(() =>
 /** Der Host der Inbox: Ihn baut nur ihr Start. */
 const inboxHost = vi.fn(() => undefined)
 
-function parts() {
+function parts(extra: Record<string, unknown> = {}) {
   return {
     ports: { inboxJournal: journal, inboxHost },
     policy: {},
@@ -60,7 +65,8 @@ function parts() {
     appFiles: { file: (name: string) => `/profil/${name}` },
     scopes: createConnectionScopes(() => {}),
     tray: { available: () => false, refresh: vi.fn() },
-    log: { error: vi.fn(), warn: vi.fn(), info: vi.fn() }
+    log: { error: vi.fn(), warn: vi.fn(), info: vi.fn() },
+    ...extra
   } as unknown as Parameters<typeof inboxMain.routes>[1]['core']
 }
 
@@ -72,7 +78,7 @@ function activate(offered: Offered): void {
   void threads?.links({ id: '00000000-0000-4000-8000-000000000001' })
 }
 
-function start() {
+function start(extra: Record<string, unknown> = {}) {
   const added = new Map<string, MainContributions>()
   const offered: Offered = new Map()
   const sink = { add: (id: string, given: MainContributions) => (added.set(id, given), { dispose: vi.fn() }) }
@@ -82,7 +88,13 @@ function start() {
   let scope: { dispose(): void } | undefined
   let starter: ReturnType<typeof mainPluginStarter> | undefined
   const route = routeHarness((router) => {
-    starter = mainPluginStarter([inboxMain], router, parts(), { error: vi.fn() }, { contributions: sink, capabilities })
+    starter = mainPluginStarter(
+      [inboxMain],
+      router,
+      parts(extra),
+      { error: vi.fn() },
+      { contributions: sink, capabilities }
+    )
     const started = starter.start('inbox')
     scope = started?.ok ? started.scope : undefined
   })
@@ -129,7 +141,18 @@ describe('Haupt-Teil der Inbox (erweiterungen/08)', () => {
     const { added } = start()
     const given = added.get('inbox')
     expect(Object.keys(given ?? {}).sort()).toEqual(
-      ['closing', 'environmentOpened', 'keepsAlive', 'ownSessions', 'running', 'tray', 'trayArrived'].sort()
+      [
+        'closing',
+        // Entscheidungen, die auf eine Übergabe warten, und die Übergabe über die Inbox (agent-driven-interactions/21).
+        'decisionWaits',
+        'environmentOpened',
+        'handoverInbox',
+        'keepsAlive',
+        'ownSessions',
+        'running',
+        'tray',
+        'trayArrived'
+      ].sort()
     )
     // Ohne laufende Zustellung hält die Inbox nichts auf und hat noch keinen Tray-Abschnitt; ihre Sessions stehen im Journal.
     expect(given?.running?.()).toBe(0)
@@ -194,6 +217,82 @@ describe('Haupt-Teil der Inbox (erweiterungen/08)', () => {
     inboxNotice(show)(2)
     const text = messages().inboxAlerts
     expect(show).toHaveBeenCalledWith({ title: text.title, body: text.count(2) })
+  })
+
+  it('folgt beim Öffnen der Umgebung ihren Entscheidungsläufen und fragt dabei `workflowDecisions` (Ticket 22)', async () => {
+    const root = absolutePath('/repo')
+    const run = {
+      ticket: '.scratch/feature/issues/01.md',
+      startedAt: 1,
+      checkout: null,
+      cwd: root,
+      sessionId: 'session-1',
+      actor: 'agent:orchestrator',
+      interactionId: 'release-1',
+      release: { field: 'optionId', values: ['yes'] },
+      phase: 'active'
+    }
+    const { appData } = memoryAppData({
+      [APP_FILES.autopilotDecisions]: { [folderKey(root, 'posix')]: [run] }
+    })
+    const verdict = vi.fn(async () => ({ kind: 'open', cause: 'missing' }) as const)
+    const given = start({
+      autopilotDecisions: createAutopilotDecisionStore(appData, { error: vi.fn() }, 'posix'),
+      agentProvider: { sessions: { listAgents: vi.fn(), backgroundTurns: { stop: vi.fn(), resume: vi.fn() } } },
+      terminals: {
+        withBackgroundLease: (_id: unknown, work: () => Promise<unknown>) => work(),
+        isAttached: () => false
+      },
+      registry: { focusedPage: () => undefined },
+      watcher: { watch: () => ({ close() {}, dispose() {} }) },
+      contributions: { workflowDecisions: () => ({ verdict }) }
+    }).added.get('inbox')
+    const opened = given?.environmentOpened?.(root)
+    try {
+      await vi.waitFor(() => expect(verdict).toHaveBeenCalledWith(root, 'release-1', run.release))
+    } finally {
+      opened?.dispose()
+    }
+  })
+
+  it('meldet die blockierende Frage eines Autopilot-Laufs aus `decisionWaits` an (Ticket 22, Q94)', async () => {
+    const root = absolutePath('/repo')
+    const { appData, files } = memoryAppData()
+    const stateOf = vi.fn(() => ({
+      runs: [
+        {
+          ticket: '.scratch/f/issues/03.md',
+          start: 500,
+          result: 'running',
+          sessionId: 'session-1',
+          worktree: '/repo/w'
+        }
+      ]
+    }))
+    const given = start({
+      autopilotDecisions: createAutopilotDecisionStore(appData, { error: vi.fn() }, 'posix'),
+      autopilot: { stateOf },
+      agentProvider: { sessions: { listAgents: vi.fn(), backgroundTurns: { stop: vi.fn(), resume: vi.fn() } } },
+      terminals: {
+        withBackgroundLease: (_id: unknown, work: () => Promise<unknown>) => work(),
+        isAttached: () => false
+      },
+      contributions: { workflowDecisions: () => undefined }
+    }).added.get('inbox')
+    const interaction = { id: 'frage-1', purpose: 'decision', mode: 'blocking' }
+    given?.decisionWaits?.({
+      kind: 'waiting',
+      caller: { environmentId: root, principal: 'claude', sessionId: 'session-1' },
+      interaction
+    } as unknown as Parameters<NonNullable<MainContributions['decisionWaits']>>[0])
+    await vi.waitFor(() =>
+      expect(files.get(APP_FILES.autopilotDecisions)).toEqual({
+        [folderKey(root, 'posix')]: [
+          expect.objectContaining({ sessionId: 'session-1', interactionId: 'frage-1', startedAt: 500 })
+        ]
+      })
+    )
+    expect(stateOf).toHaveBeenCalledWith(root)
   })
 
   it('die Zustellung eines Workflows nennt das angelegte Gespräch für die Ereignisse (architecture/127)', async () => {

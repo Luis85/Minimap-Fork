@@ -71,6 +71,11 @@ export interface QueueInput {
   doneInMain?: readonly string[] | undefined
   worktrees: readonly QueueWorktree[]
   sessions: readonly QueueSession[]
+  /**
+   * Die Sessions mit offener Entscheidungsanmeldung (Q94): angehalten und frei, halten ihr Ticket aber, bis der
+   * Nutzer antwortet. Sie zählen als arbeitend, ihr Ticket ist nicht hängengeblieben.
+   */
+  deciding?: readonly string[] | undefined
 }
 
 /**
@@ -245,7 +250,9 @@ function ticketState(ticket: Ticket, input: QueueInput, column: string | undefin
   const worktree = ticketWorktreeAmong(input.worktrees, ticket)
   const inside = worktree ? input.sessions.filter((session) => session.worktree === worktree.path) : []
   const claim = ticketClaim(ticket, find)?.reason ?? (inside.some(isLiveSession) ? 'live' : undefined)
-  const working = inside.some(isWorkingSession) || linkedSessions(ticket, find).some(isWorkingSession)
+  const deciding = input.deciding ?? []
+  const holds = (session: QueueSession) => isWorkingSession(session) || deciding.includes(session.id)
+  const working = inside.some(holds) || linkedSessions(ticket, find).some(holds)
   return stateOf(ticket, { input, column, worktree, claim, working })
 }
 

@@ -12,6 +12,8 @@ Die Journey zu Use Case 10 kopiert Designsysteme und einen verknüpften Prototyp
 
 `ausgangslage.mjs` löscht vor und nach jeder Journey `.minimap/studio/` in Nordlicht (Ideen mit ihren Versionen, Personas) und die Studio-Dateien im Profil der App (`studio.json`, `studio-handoffs.json`, `research-pool.json`, `persona-evidence.json`, `persona-drafts.json`, `studio-interviews.json`, `browser-tabs.json`) und stellt die Seitenleiste wieder auf „Dateien“. `placePersona(id, name)` legt eine Persona im ersten Format (`schema: 1`) von außen an.
 
+Die Journey zu Use Case 11 legt den Prototyp „Anmeldung“ (Datei `.minimap/studio/anmeldung.html`), einen gesendeten Auftrag an die Session des Agenten in `studio-handoffs.json` und `mcp-agent.json` im Testprofil an; `afterEach` beendet den nachgebauten Agenten und löscht `mcp-agent.json`.
+
 Ersatzteile: Der Clickdummy entsteht mit der Ersatz-CLI; die Rückfrage zur Freigabe des Anbieters ist ein Dialog des Systems, den `withDialogs` beantwortet.
 
 ## 1. Idee zur spielbaren Version entwickeln
@@ -201,3 +203,24 @@ Datei: `designsystem-am-prototyp.e2e.mjs`
 5. Die Leitlinien der DESIGN.md auf der Platte ändern → die Zeile zeigt wieder „Designsystem geändert“.
 
 „Übernehmen“ mit Vorschau und Auftrag an die Session prüfen die Komponenten- und Hauptprozesstests (`tests/unit/renderer/src/components/studio/StudioDesignSystemApply.test.ts`, `tests/unit/main/studio/design-system-prototype.test.ts`).
+
+## 11. Neue Fassung im Dev-Browser prüfen und übernehmen
+
+Datei: `dev-browser-fassung.e2e.mjs`
+
+- **Auslöser:** „Neue Session …“ am Prototyp; der nachgebaute Agent ruft `open_dev_browser`, `dev_status` und `dev_refresh` über den Server „studio“ aus `--mcp-config` (`tests/fakes/mcp-agent.ts`, docs/electron-testing.md); „Prüftab freigeben …“, „Übernehmen“.
+- **Ergebnis:** Der Prüftab zeigt die neue Fassung; die Nutzeransicht behält Fassung 1 samt Eingabe, bis der Nutzer die Übernahme bestätigt (agent-driven-interactions/63, Q34).
+- **Grenzen:** Start über `claude --bg` mit `--mcp-config` (nachgebaut), MCP-Prozess der App über stdio und Pipe, Gäste des Studios, Dateisystem (Quelle von außen geändert).
+
+### Journey: Die neue Fassung steht im Prüftab; die Nutzeransicht behält Fassung 1 mit Eingabe bis zur Übernahme
+
+1. Prototyp „Anmeldung“ (Datei) und gesendeten Auftrag anlegen, Nordlicht öffnen, Studio.
+2. Rechtsklick auf „Anmeldung“, „Neue Session …“, „Starten“ → der Agent startet mit dem Server „studio“.
+3. Der Agent ruft `open_dev_browser` → die Nutzeransicht zeigt Fassung 1.
+4. Der Nutzer tippt „Mein Name“ ins Feld → `dev_status` nennt weder Eingabe noch Inhalt.
+5. „Prüftab freigeben …“, „Lesen und testen“, „Freigeben“ → Prüftab „aktiv“.
+6. Der Agent ändert die Quelle und ruft `dev_refresh` → Fassung 2 im Prüftab, die Nutzeransicht behält Fassung 1 mit „Mein Name“.
+7. Zum Tab der Nutzeransicht → „Fassung 2 im Prüftab“, Fassung 1 mit „Mein Name“.
+8. „Übernehmen“, Rückfrage „Fassung 2 übernehmen?“, „Übernehmen“ → die Nutzeransicht zeigt Fassung 2.
+
+Ablehnung, Ladefehler, Versionswechsel und Widerruf prüfen `tests/unit/main/studio/dev-refresh.test.ts` und `tests/unit/renderer/src/stores/studio-dev.test.ts`.

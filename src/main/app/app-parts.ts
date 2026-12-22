@@ -20,6 +20,7 @@ import type { MarkdownSource } from '../ports/markdown-source'
 import type { ImportPlanner } from '../ports/import-planner'
 import type { PluginPorts } from '../ipc/plugins'
 import type { AppTray } from '../ports/app-tray'
+import type { LocalToolHost } from '../ports/studio-tool'
 import type { AppCommands, MenuHost } from '../ports/menu-host'
 import type { NativeIndex } from '../ports/native-index'
 import type { ExtensionHostAppParts } from './extension-host-parts'
@@ -44,6 +45,7 @@ import type { PtyPort } from '../ports/pty'
 import type { ImportParts } from '../outside-file-sync'
 import type { BrowserHost } from '../ports/browser-host'
 import type { Disposable } from '../ports/disposable'
+import type { InteractionLaunch } from '../ports/interaction-launch'
 import type { WorkContextStore } from '../ports/work-context-store'
 import type { WorkContextMcpHost } from '../ports/work-context-mcp'
 import type { EnvReading, EnvValues } from '../../shared/env-catalog'
@@ -110,7 +112,12 @@ export interface AppParts {
       owners?: CheckoutOwners,
       environment?: EndpointVariables
     ): NativeAgentProvider & Disposable
-    claude?(owners?: CheckoutOwners, environment?: EndpointVariables): NativeAgentProvider & Disposable
+    /** `interactions`: die Vorbereitung eines Laufs für `minimap-interactions` (Erweiterung Interaktionsseiten). */
+    claude?(
+      owners?: CheckoutOwners,
+      environment?: EndpointVariables,
+      interactions?: InteractionLaunch
+    ): NativeAgentProvider & Disposable
   }
   /** Die Fenster der App (`windows/windows.ts` über den Port `WindowHost`). */
   windows(parts: WindowParts, headless?: boolean): AppWindows
@@ -127,6 +134,11 @@ export interface AppParts {
    * `inboxHost`, `systemNotice` und `autopilotQuestions` (erweiterungen/08).
    */
   pluginPorts: PluginPorts
+  /**
+   * Pipe und Dateien des Servers `minimap-interactions` für den Kern: Ist die Erweiterung „Interaktionen“ aus, leert er
+   * damit vor dem Wecken die Datei einer Session (R5). Die Erweiterung bekommt ihren eigenen aus `pluginPorts`.
+   */
+  interactionsTool?(appFiles: AppFiles): LocalToolHost
   /** Der eine Tray der App (ADR 0025); Erweiterungen liefern ihm Abschnitte zu (erweiterungen/05). */
   appTray?: AppTray
   /** Der Erweiterungs-Host-Prozess für Haupt-Teile von Nutzer-Erweiterungen (erweiterungen/12); ohne ihn läuft keiner. */

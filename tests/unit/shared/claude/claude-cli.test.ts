@@ -136,6 +136,15 @@ describe('Argumente für eine neue Claude-Session', () => {
       'mcp__studio__check_capture',
       'mcp__studio__check_open',
       'mcp__studio__check_click',
+      'mcp__studio__check_fill',
+      'mcp__studio__check_select',
+      'mcp__studio__check_scroll',
+      'mcp__studio__dev_resize',
+      'mcp__studio__dev_refresh',
+      'mcp__studio__open_dev_browser',
+      'mcp__studio__dev_status',
+      'mcp__studio__dev_close',
+      'mcp__studio__dev_feedback',
       '--',
       'Los '
     ])

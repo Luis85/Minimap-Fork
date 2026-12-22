@@ -7,10 +7,6 @@
  * `personas.*` und `research-pool.*`, der Katalog `studioAssistants` und die Formate unter `.minimap/studio/`. Der
  * Workflow-Assistent bleibt Kern (Entscheidung 2).
  */
-import { ideation } from '../../contract/ideation'
-import { interviews } from '../../contract/interviews'
-import { personas } from '../../contract/personas'
-import { researchPool } from '../../contract/research-pool'
 import { studioAssistants as de } from '../../i18n/de/studio-assistants'
 import { studioAssistants as en } from '../../i18n/en/studio-assistants'
 import { definePlugin } from '../define'
@@ -19,7 +15,6 @@ export const studioAssistantsPlugin = definePlugin({
   id: 'studio-assistants',
   title: (m) => m.studioAssistants.title,
   uses: ['design-studio'],
-  contract: { interviews, ideation, personas, researchPool },
   messages: { de: { studioAssistants: de }, en: { studioAssistants: en } },
   settings: {},
   menuCommands: {},

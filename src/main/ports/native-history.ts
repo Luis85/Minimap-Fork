@@ -5,7 +5,7 @@ import { mailJob } from '../../shared/sessions/native-mail'
 import { name } from '../../shared/contract/values'
 import { parentLink } from '../../shared/sessions/native-team'
 import { compactionLog } from '../../shared/sessions/native-compaction'
-import { conversation } from '../../shared/contract/native'
+import { storedConversation } from '../../shared/contract/native'
 import { cwd, identifier, nativeReason } from '../../shared/sessions/native-values'
 import type { NativeReply } from './native-agent-provider'
 
@@ -24,7 +24,7 @@ export const nativeHistoryEntry = v.strictObject({
   lastActivity: v.optional(v.number()),
   folder: v.optional(v.pipe(v.string(), v.nonEmpty(), v.maxLength(200))),
   cwd,
-  conversation,
+  conversation: storedConversation,
   /** Verdichtungen dieser Session mit Herkunft und Werten davor und danach (M15, Ticket 71). */
   // Ein unlesbares Protokoll fällt weg, statt das ganze Register unlesbar zu machen.
   compactions: v.optional(v.fallback(v.optional(compactionLog), undefined))

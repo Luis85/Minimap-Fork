@@ -90,19 +90,12 @@ export const allowedModules = {
     tests: true,
     message: 'Das Agent SDK ist nur über ClaudeData erreichbar (src/main/adapters/claude-data).'
   },
-  tanstackProvider: {
-    patterns: { regex: '^@tanstack/ai(?:-(?!vue$)|/)' },
-    source: '^@tanstack\\x2fai(?:-(?!vue$)|\\x2f)',
-    allowed: ['src/main/adapters/tanstack-ai/**'],
-    tests: true,
-    message: 'TanStack AI für Anbieter bleibt hinter seinem Adapter.'
-  },
+  // ADR 0019 und 0044: Anbieter und Anzeige verwenden eigene Typen; TanStack AI gibt es nirgends.
   tanstackAi: {
-    patterns: { regex: '^@tanstack/ai(?:-vue)?$' },
-    source: '^@tanstack\\x2fai(?:-vue)?$',
-    allowed: ['src/main/adapters/tanstack-ai/**', 'src/renderer/src/composables/use-native-stream.ts'],
+    patterns: { regex: '^@tanstack/ai(?:$|[-/])' },
+    source: '^@tanstack\\x2fai(?:$|-|\\x2f)',
     tests: true,
-    message: 'TanStack AI ist nur im Anbieter-Adapter und im Anzeigeadapter für native Sessions erreichbar.'
+    message: 'TanStack AI ist abgelöst (ADR 0044): Anbieter und nativer Chat verwenden eigene Typen und Schemas.'
   },
   claudeFiles: {
     patterns: ['**/adapters/claude-data/*'],
@@ -696,6 +689,8 @@ export default tseslint.config(
   },
   // Playwright-Tests; die Rückrufe von inPage laufen in der Seite.
   { files: ['tests/e2e/**/*.mjs'], languageOptions: { globals: globals.browser } },
+  // Gastseiten unter fixtures/ laufen im Browser (Interaktionsgast, agent-driven-interactions/03).
+  { files: ['fixtures/**/*.js'], languageOptions: { globals: globals.browser } },
   // Zeilen mit `tests: 'only'` für Testhilfen, tests/lint und E2E; die Spiegel unter tests/unit: Blöcke je Ort.
   { files: ['tests/**/*.{ts,mjs,cjs}'], rules: { 'no-restricted-imports': ['error', { patterns: testPatterns }] } },
   {

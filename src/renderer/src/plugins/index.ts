@@ -20,6 +20,7 @@ import { studioAssistantsRenderer } from './studio-assistants'
 import { extensionDevelopmentRenderer } from './extension-development'
 import { gitRenderer } from './git'
 import { inboxRenderer } from './inbox'
+import { interactionsRenderer } from './interactions'
 import { useAnswerPluginLeaving } from './leaving'
 import { systemMonitorRenderer } from './system-monitor'
 import { pullRequestsRenderer } from './pull-requests'
@@ -31,6 +32,7 @@ export const rendererPlugins = {
   inbox: inboxRenderer,
   canvas: canvasRenderer,
   worktrees: worktreesRenderer,
+  interactions: interactionsRenderer,
   'pull-requests': pullRequestsRenderer,
   'extension-development': extensionDevelopmentRenderer,
   'design-studio': designStudioRenderer,

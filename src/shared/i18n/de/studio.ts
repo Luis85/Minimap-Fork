@@ -25,6 +25,13 @@ export const studio = {
   noSession: 'ohne Session',
   openNotes: (count: number) => (count === 1 ? '1 offen' : `${count} offen`),
   newer: 'Mit neuerer Version gespeichert',
+  /**
+   * Die Herkunft eines Prototyps aus einer Frage der Entscheidungen (agent-driven-interactions/20); das Studio zeigt sie,
+   * darum steht sie in seinem Katalog.
+   */
+  origin: (version: number, at: string) => `Aus Version ${version}, ${at}`,
+  /** Mit dem Titel der Ausgangsfrage. */
+  originOf: (title: string, version: number, at: string) => `Aus „${title}“, Version ${version}, ${at}`,
   problems: (count: number) => (count === 1 ? '1 Datei fehlerhaft' : `${count} Dateien fehlerhaft`),
   problem: {
     conflicted: 'Konflikt in der Datei',
@@ -41,7 +48,9 @@ export const studio = {
     chooseDesignSystem: 'Designsystem wählen …',
     remove: 'Entfernen',
     addDevUrl: 'Dev-URL hinzufügen …',
-    create: 'Prototyp erstellen …'
+    create: 'Prototyp erstellen …',
+    /** Steht nur, solange die Entscheidungen laufen (agent-driven-interactions/20). */
+    offer: 'Zur Entscheidung stellen …'
   },
   /** Die rechte Seitenleiste im Studio (design-studio/16). */
   sidebar: {
@@ -221,7 +230,13 @@ export const studio = {
       'approval-expired': 'Freigabe abgelaufen',
       'approval-revoked': 'Freigabe beendet',
       'outside-scope': 'braucht „Lesen und testen“',
-      'no-check-tab': 'kein Prüftab offen'
+      'no-check-tab': 'kein Prüftab offen',
+      'no-prototype': 'kein Prototyp der Session',
+      'ambiguous-prototype': 'mehrere Prototypen, keiner gewählt',
+      'no-window': 'kein Fenster der Umgebung offen',
+      'draft-open': 'Entwurf im Studio offen',
+      'view-failed': 'Ansicht nicht geöffnet',
+      'no-view': 'keine Ansicht offen'
     } satisfies Record<StudioRefusal, string>,
     missingFile: 'Datei nicht gefunden',
     state: { waiting: 'Wartet', sent: 'Gesendet', held: 'Zurückgehalten', discarded: 'Verworfen' },

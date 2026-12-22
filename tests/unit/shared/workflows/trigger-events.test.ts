@@ -2,7 +2,7 @@ import * as v from 'valibot'
 import { describe, expect, it } from 'vitest'
 import { readBpmn } from '@src/shared/workflows/bpmn'
 import type { WorkflowDefinition } from '@src/shared/workflows/model'
-import { triggerOf, triggerSchema, waitSchema } from '@src/shared/workflows/triggers'
+import { observedWaitSchema, triggerOf, triggerSchema } from '@src/shared/workflows/triggers'
 import { unwatchedPath, wakes, wakesOf } from '@src/shared/workflows/trigger-events'
 import { validateWorkflow } from '@src/shared/workflows/validation'
 
@@ -43,7 +43,7 @@ describe('Gespeicherte Kurzformen werden auf Ereignisse abgebildet (architecture
     if (!trigger) throw new Error('Auslöser fehlt')
     expect(trigger.kind).toBe(kind)
     expect(wakesOf(trigger, env)).toEqual(expected[kind])
-    const wait = v.parse(waitSchema, definition.nodes.find((node) => node.id === 'Wait')?.settings?.['wait'])
+    const wait = v.parse(observedWaitSchema, definition.nodes.find((node) => node.id === 'Wait')?.settings?.['wait'])
     expect(wakesOf(wait, env)).toEqual(kind === 'completion' ? [] : expected[kind])
   })
 

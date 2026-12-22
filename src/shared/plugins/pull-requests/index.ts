@@ -1,4 +1,3 @@
-import { pullRequests } from '../../contract/pull-requests'
 import { pullRequests as de } from '../../i18n/de/pull-requests'
 import { pullRequests as en } from '../../i18n/en/pull-requests'
 import { prChecks as checksDe } from '../../i18n/de/pr-checks'
@@ -10,7 +9,6 @@ import { definePlugin } from '../define'
 export const pullRequestsPlugin = definePlugin({
   id: 'pull-requests',
   title: (m) => m.pullRequests.title,
-  contract: { pullRequests },
   events: [],
   messages: {
     de: { pullRequests: de, prChecks: checksDe, prDependencies: depsDe },

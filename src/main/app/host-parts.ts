@@ -6,6 +6,7 @@ import { jsonProfile } from '../adapters/app-data/profile'
  * Aufzeichnung, Dialoge, Shell und Zwischenablage von Electron, dazu die Hülle der App (`hostShell`).
  * Nur hier werden Adapter für den Zusammenbau gewählt (architecture/92).
  */
+import { realpath } from 'node:fs/promises'
 import { outsideFiles } from '../adapters/node-files/outside-files'
 import { createImportStore } from '../adapters/sqlite/import-store'
 import { importGit } from '../adapters/git-cli/import-git'
@@ -51,8 +52,14 @@ import { relaunchApp } from '../adapters/electron/relaunch'
 import { electronBrowserHost } from '../adapters/electron/browser-host'
 import { createSourcePolicy } from '../adapters/electron/guest-policy'
 import { createDenyProxy } from '../adapters/electron/guest-proxy'
+import { createInteractionPolicy } from '../adapters/electron/interaction-policy'
+import { frozenSnapshots, interactionPackages, packageFiles } from '../adapters/node-files/interaction-packages'
+import { interactionFileCopies, readFileCopy } from '../adapters/node-files/interaction-file-copies'
+import { interactionsToolHost } from '../adapters/interactions-mcp/host'
 import { electronClipboard } from '../adapters/electron/clipboard'
 import { electronDialog } from '../adapters/electron/dialog'
+import { electronExportRenderer } from '../adapters/electron/export-renderer'
+import { exportFiles } from '../adapters/node-files/export-file'
 import { electronDiagnostics } from '../adapters/electron/diagnostics'
 import { electronProcessMetrics } from '../adapters/electron/process-metrics'
 import { electronMenuHost } from '../adapters/electron/menus'
@@ -96,7 +103,13 @@ import { ripgrepTextSearch } from '../adapters/ripgrep/text-search'
 import type { AppIpcEvent } from '../ipc/sender'
 import { installMenu } from '../menu'
 import type { AppShell } from '../ports/app-shell'
+import type { BrowserHost } from '../ports/browser-host'
+import type { GuestCopies } from '../ports/interaction-packages'
 import type { AppTray } from '../ports/app-tray'
+import type { Logger } from '../ports/logger'
+import type { GuestProposal } from '../../shared/interactions/guest-bridge'
+import type { SavedGuestState } from '../../shared/interactions/guest-checkpoint'
+import type { NetworkResult } from '../../shared/interactions/network-access'
 import type { HostPlatform, PlatformId } from '../ports/host-platform'
 import { createWindows } from '../windows'
 import { ollamaMcpServers, ollamaSettings } from '../settings'
@@ -169,8 +182,14 @@ export function hostParts(host: HostPlatform = systemPlatform): AppParts {
       owners: (appFiles) => checkoutOwners(appFiles.file('checkout-writers'), nodeGitFiles),
       codex: (appFiles, owners, environment) =>
         codexProvider(platform.id, appFiles.file('codex'), appFiles.info().version, owners, environment),
-      claude: (owners, environment = noEndpointVariables) =>
-        nativeClaudeProvider(withAgentEnvironment(platform, environment), undefined, environmentFiles, owners)
+      claude: (owners, environment = noEndpointVariables, interactions) =>
+        nativeClaudeProvider(
+          withAgentEnvironment(platform, environment),
+          undefined,
+          environmentFiles,
+          owners,
+          interactions
+        )
     },
     workflowHttp,
     workflowPorts: {
@@ -200,6 +219,7 @@ export function hostParts(host: HostPlatform = systemPlatform): AppParts {
     menu: installMenu,
     diagnostics: electronDiagnostics,
     pluginPorts: pluginPortsOn(platform.id, processList, mainEntry, platform, github, host === systemPlatform),
+    interactionsTool: interactionsToolOn(platform.id, mainEntry),
     logged: (log, environment = noEndpointVariables, appFiles, settings, localTools) => {
       const data = claudeData(platform, log, watcher)
       // Turns und Hintergrund-Sessions ohne Terminal bekommen die Variablen des MCP-Endpunkts (mcp-server/03, Q9).
@@ -343,8 +363,85 @@ function pluginPortsOn(
     inboxJournal,
     inboxHost,
     inboxHttpServer,
-    systemNotice: showSystemNotice
+    systemNotice: showSystemNotice,
+    ...interactionPorts(system, mainEntry)
   }
+}
+
+/** Die Interaktionsseiten (agent-driven-interactions/02–04): Speicher, eigener Gast-Host, eigene Pipe. */
+function interactionPorts(system: PlatformId, mainEntry: string) {
+  type Proposals = (instance: string, proposal: GuestProposal) => void
+  type Restore = (instance: string) => SavedGuestState | undefined
+  type Network = {
+    of(instance: string): Readonly<Record<string, NetworkResult>> | undefined
+    released(instance: string): void
+  }
+  /**
+   * Ein Gast-Host je Prozess, auch wenn die Erweiterung aus- und wieder angeht: Sein Vorrat an Partitionen merkt sich,
+   * welche noch geleert wird, und gibt sie erst danach wieder aus. Vorschläge gehen an den App-Rahmen, der gerade läuft.
+   */
+  let guests: BrowserHost | undefined
+  let current: Proposals = () => {}
+  let currentCopies: GuestCopies | undefined
+  let currentRestore: Restore = () => undefined
+  let currentNetwork: Network | undefined
+  return {
+    canonicalPath: (path: string) => realpath(path).catch(() => undefined),
+    interactionGuests(
+      log: Pick<Logger, 'error'>,
+      proposals: Proposals,
+      copies?: GuestCopies,
+      restored?: Restore,
+      network?: Network
+    ): BrowserHost {
+      current = proposals
+      currentCopies = copies
+      currentRestore = restored ?? (() => undefined)
+      currentNetwork = network
+      guests ??= electronBrowserHost({
+        log,
+        policy: createInteractionPolicy({
+          files: packageFiles,
+          proxy: createDenyProxy(),
+          proposals: (instance, proposal) => current(instance, proposal),
+          restored: (instance) => currentRestore(instance),
+          network: {
+            of: (instance) => currentNetwork?.of(instance),
+            released: (instance) => currentNetwork?.released(instance)
+          },
+          // Wie `proposals`: Nach einem Neustart der Erweiterung gilt der neue Zusammenbau.
+          copies: {
+            of: (instance) => currentCopies?.of(instance),
+            shared: (instance) => currentCopies?.shared(instance),
+            read: readFileCopy,
+            released: (instance) => currentCopies?.released(instance)
+          }
+        })
+      })
+      return guests
+    },
+    interactionPackages: (appFiles: AppFiles) => interactionPackages(appFiles.file('interaction-packages')),
+    interactionSnapshots: (appFiles: AppFiles) => frozenSnapshots(appFiles.file('interaction-packages')),
+    interactionFileCopies: (appFiles: AppFiles) => interactionFileCopies(appFiles.file('interaction-packages')),
+    interactionExportRenderer: electronExportRenderer,
+    interactionExportFiles: () => exportFiles(),
+    interactionsTool: interactionsToolOn(system, mainEntry)
+  }
+}
+
+/**
+ * Pipe und Dateien für `--mcp-config` des Servers `minimap-interactions`: für die Erweiterung (`pluginPorts`) und für
+ * den Kern, der damit bei abgeschalteter Erweiterung die Datei einer Session vor dem Wecken leert (R5).
+ */
+function interactionsToolOn(system: PlatformId, mainEntry: string) {
+  return (appFiles: AppFiles) =>
+    interactionsToolHost({
+      folder: appFiles.file('interactions-tool'),
+      packaged: appFiles.info().packaged,
+      system,
+      execPath: process.execPath,
+      entry: mainEntry
+    })
 }
 
 export function systemProcessesOn(system: PlatformId, processList: SharedProcessList): SystemProcesses {

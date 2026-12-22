@@ -16,7 +16,14 @@ import type { GitWorktrees } from '../ports/git'
 import type { HeadlessRun } from './headless'
 import type { AutopilotLocks } from '../ports/autopilot-locks'
 import { createPullRequests, incrementReader, type PrParts } from '../pull-requests'
-import { automaticLimit, cleanupOwned, ownedWorktrees, createAutopilot, type UnattendedStart } from '../autopilot'
+import {
+  automaticLimit,
+  cleanupOwned,
+  ownedWorktrees,
+  createAutopilot,
+  decidingSessions,
+  type UnattendedStart
+} from '../autopilot'
 import type { NativeSessions, Sessions } from '../sessions'
 import { ticketClaim } from '../../shared/autopilot/queue'
 import { sessionLookup } from '../../shared/workflow/board'
@@ -135,6 +142,8 @@ function autopilotOf({
     sessionsOf: activity.sessionsOf,
     ticketWorktree: (environmentPath, ticket) => worktrees.ticketWorktree(environmentPath, ticket),
     markAutomatic: (sessionId) => sessions.markAutomatic(sessionId),
+    // Wessen Session wartet auf eine Entscheidung (Q94)? Dieselben Läufe wie beim Koordinator der Inbox.
+    decidingSessions: (environmentPath) => decidingSessions(pilotProfile.decisions, environmentPath),
     // Der Umzug der lokalen Auswahl (always-on-agents/20, Q109) markiert über den Schreibweg der Spec.
     markFeatures: async (environmentPath, features) =>
       setFeatureAutopilot(

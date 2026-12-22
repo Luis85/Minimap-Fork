@@ -61,6 +61,7 @@ describe('Seitenleiste auf der Seite Einstellungen (app-rahmen/84, Entscheidunge
       'Ordner',
       'Anbieter',
       'Inbox',
+      'Entscheidungen',
       'Autopilot',
       'Workflow',
       'Erweiterungen',
@@ -129,7 +130,7 @@ describe('Seitenleiste auf der Seite Einstellungen (app-rahmen/84, Entscheidunge
     expect(document.activeElement).toBe(filter.element)
     await filter.trigger('keydown', { key: 'Escape' })
     expect(useSettingsPageStore().query).toBe('')
-    expect(groups(wrapper)).toHaveLength(9)
+    expect(groups(wrapper)).toHaveLength(10)
   })
 
   it('ein Treffer öffnet Abschnitt und Zeile; danach ist der Filter leer', async () => {
@@ -181,6 +182,7 @@ describe('Seitenleiste auf der Seite Einstellungen (app-rahmen/84, Entscheidunge
       'Folder',
       'Providers',
       'Inbox',
+      'Decisions',
       'Autopilot',
       'Workflow',
       'Extensions',

@@ -72,6 +72,8 @@ describe('Einstellungen im Hauptprozess (app-rahmen/50)', () => {
       mcpEndpointPort: 47615,
       mcpServerExtensions: true,
       mcpServerInbox: true,
+      interactionsDefault: false,
+      interactionsSkill: false,
       ollamaPort: 11434,
       ollamaModel: null,
       ollamaFolderModels: {},

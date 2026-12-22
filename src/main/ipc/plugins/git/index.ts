@@ -7,7 +7,6 @@
  * Sessions und Autopilot bleiben bei ihren Besitzern im Zusammenbau.
  */
 import { pathPlatformFor } from '../../../../shared/path-containment'
-import { gitPlugin } from '../../../../shared/plugins/git'
 import { createBranchWatch, createCheckoutWatch } from '../../../git'
 import type { ConnectionScopes } from '../../../page/connection-scope'
 import type { DialogHost } from '../../../ports/host-dialog'
@@ -21,6 +20,7 @@ import { routeGitBarAreas, type GitBarRouteParts } from './routes/git-bar-routes
 import { gitWriterAuthorization } from './routes/git-writer'
 import type { WorktreeHoldChecks } from '../../routes/worktree-holds'
 import type { CoreContext } from '../core-context'
+import { gitWithContract } from '../../../../shared/plugins/git/contract'
 import { defineMainPlugin } from '../define'
 import { createGitEvents } from './events'
 import type { GitInternals } from './service'
@@ -47,10 +47,10 @@ interface GitCore {
   worktreeHolds: WorktreeHoldChecks
 }
 
-export const gitMain = defineMainPlugin(gitPlugin, {
+export const gitMain = defineMainPlugin(gitWithContract, {
   // Die Wächter von Branch und Checkout je Fenster: einmal je Start, sie enden mit der Erweiterung. Was sie und der
   // Beobachter der Worktrees sehen, meldet sie als `git.*` (architecture/131).
-  provides: (context: CoreContext<GitCore, Record<never, never>, typeof gitPlugin>) => {
+  provides: (context: CoreContext<GitCore, Record<never, never>, typeof gitWithContract>) => {
     const { core: parts, own } = context
     const events = own(createGitEvents(context))
     own(followLinkedCheckouts(parts.gitInternals.worktrees, parts.gitInternals.files, events))
