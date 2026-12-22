@@ -77,9 +77,13 @@ export function createSandboxOrphans(parts: OrphanParts) {
     if (isUsed(one) || ending.signal.aborted) return
     const yields = new AbortController()
     const signal = AbortSignal.any([ending.signal, yields.signal])
-    const result = await during(one.path, deletion.remove(one.path, signal, { onlyUnchanged: true }), yields)
-    if ('reason' in result) await show(one)
-    else report()
+    const removeOrShow = async (): Promise<void> => {
+      const result = await deletion.remove(one.path, signal, { onlyUnchanged: true })
+      if ('reason' in result) await show(one)
+      else report()
+    }
+    // Das Zeigen gehört dazu: Gab das Löschen auf, weil die App endet, findet ihr eigener Schritt sie noch in der Liste.
+    await during(one.path, removeOrShow(), yields)
   }
 
   async function tidy(): Promise<void> {
