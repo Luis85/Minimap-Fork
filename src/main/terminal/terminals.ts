@@ -20,7 +20,6 @@ import { endingOf, type LifecycleEffect, type LifecycleEvent } from '../../share
 import type { Connection, WindowConnection } from '../ports/connection'
 import type { AttachSessionResult, ShellKept, TerminalScreen, TerminalSize } from '../../shared/terminal'
 import { keptShellsOf } from './shell-queries'
-import { shellAccess } from './shell-access'
 import type { AttachId } from '../adapters/claude-cli'
 import type { RenameTerminal } from '../rename'
 import type { Disposable } from '../ports/disposable'
@@ -540,7 +539,6 @@ export function createTerminals({
       return kept ? { shell: kept.shell, folder: kept.folder } : { shell: command.name, folder: cwd }
     },
     shellsOf: keptShells,
-    ...shellAccess(() => state.terminals.shells, runtimes),
     ...work,
     /** Die offenen Terminals mit den Prozessen darunter, für den Systemmonitor (systemmonitor/02). */
     processTrees: () => terminalTreesOf(state.terminals, runtimes),

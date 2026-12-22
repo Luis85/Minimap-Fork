@@ -1,12 +1,13 @@
 /**
  * Was Minimap selbst in einem Ordner laufen hat (ADR 0045): Das Löschen einer Sandbox beendet nur das. Shells und
  * direkte Terminals sind eigene PTYs; bei Sessions im Hintergrund belegt erst der Start in diesem Lauf der App, dass
- * sie nicht vom Nutzer stammen (`claude --bg` sieht in der Liste genauso aus).
+ * sie nicht vom Nutzer stammen (`claude --bg` sieht in der Liste genauso aus). Dazu die Fragen nach den Shells.
  */
 import type { AttachId } from '../../shared/claude/claude-cli'
 import type { SessionId } from '../../shared/brands'
 import type { SessionAccess } from '../../shared/sessions/session-access-model'
 import type { LifecycleEvent } from '../../shared/terminal/terminal-lifecycle'
+import { shellAccess } from './shell-access'
 import type { Runtime } from './terminal-runtime'
 
 type Inside = (folder: string) => boolean
@@ -29,6 +30,7 @@ export function folderWork(
     })
 
   return {
+    ...shellAccess(() => state().terminals.shells, runtimes),
     /** Ein Start oder Fortsetzen durch Minimap; Anhängen an eine laufende Session zählt nicht. */
     noteStarted: (attachId: AttachId): void => void started.add(attachId),
     startedHere: (attachId: AttachId): boolean => started.has(attachId),

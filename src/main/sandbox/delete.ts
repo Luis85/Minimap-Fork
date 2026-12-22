@@ -3,14 +3,15 @@
  * beenden, noch einmal sehen, die Schlüssel der eigenen Daten berechnen, noch einmal prüfen, umbenennen, löschen, eigene
  * Daten entfernen. Bis zum Umbenennen bleibt alles, wie es ist; danach ist die Sandbox für den Nutzer weg.
  */
-import { basename, dirname, join } from 'node:path'
-import { absolutePath, type AbsolutePath } from '../../shared/brands'
+import { basename, dirname } from 'node:path'
+import type { AbsolutePath } from '../../shared/brands'
 import type { DeletionRefusal, DeletionResult } from '../../shared/sandbox/deletion'
 import { deletedFolderName, worktreesFolderName } from '../../shared/sandbox/folder-name'
 import { SANDBOX_MARKER_PATH, withNotDeleted } from '../../shared/sandbox/marker'
 import type { EnvironmentFiles } from '../ports/environment-files'
 import type { Logger } from '../ports/logger'
 import type { SandboxFolders } from '../ports/sandbox-folders'
+import { folderIn } from './folder-in'
 import { linkedWorktrees } from './linked-worktrees'
 import type { SandboxPlace } from './place'
 import { createRemainders, discardBoth, type RemainderOptions, type RemainderReport } from './remainders'
@@ -73,10 +74,10 @@ export function createSandboxDeletion({
     const [root, path] = await Promise.all([folders.resolve(place.root), folders.resolve(asked)])
     if (root === undefined || path === undefined || dirname(path) !== root) return refusal('outside-root')
     // Ein Verweis auf eine echte Sandbox ist keine: Gelöscht würde sonst ein Ordner, den niemand genannt hat.
-    if ((await folders.kind(absolutePath(dirname(asked)), basename(asked))) !== 'folder') return refusal('not-sandbox')
+    if ((await folders.kind(folderIn(dirname(asked)), basename(asked))) !== 'folder') return refusal('not-sandbox')
     const marker = await markerOf(path)
     if (!marker) return refusal('not-sandbox')
-    const worktrees = absolutePath(join(root, worktreesFolderName(basename(path))))
+    const worktrees = folderIn(root, worktreesFolderName(basename(path)))
     return { id: marker.id, root, path, worktrees }
   }
 
@@ -176,7 +177,7 @@ export function createSandboxDeletion({
      * ihrem Ort liegt, und das Ergebnis erst nach dem Umzug aufrufen. Der Aufrufer weiß, dass es eine Sandbox ist.
      */
     planData: (sandbox: AbsolutePath): Promise<() => Promise<void>> =>
-      planData([sandbox, absolutePath(join(dirname(sandbox), worktreesFolderName(basename(sandbox))))]),
+      planData([sandbox, folderIn(dirname(sandbox), worktreesFolderName(basename(sandbox)))]),
 
     /**
      * Räumt auf, was früheres Löschen übrig ließ (`.loeschen-<Kennung>`), samt Daten. Ein Ordner ohne passende

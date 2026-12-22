@@ -1,6 +1,6 @@
 /** Reste im Sandbox-Ordner (ADR 0045): ein abgebrochenes Löschen zu Ende bringen, ein abgebrochenes Anlegen wegräumen. */
-import { basename, dirname, join } from 'node:path'
-import { absolutePath, type AbsolutePath } from '../../shared/brands'
+import { basename, dirname } from 'node:path'
+import type { AbsolutePath } from '../../shared/brands'
 import {
   deletedFolderName,
   deletedIdOf,
@@ -11,6 +11,7 @@ import {
 import { parseSandboxMarker, SANDBOX_MARKER_PATH } from '../../shared/sandbox/marker'
 import type { EnvironmentFiles } from '../ports/environment-files'
 import type { SandboxFolders } from '../ports/sandbox-folders'
+import { folderIn } from './folder-in'
 import type { SandboxPlace } from './place'
 import type { SandboxWorkers } from './workers'
 
@@ -54,7 +55,7 @@ export async function discardBoth(
 export function createRemainders({ files, folders, place, workers, planData, report }: RemainderParts) {
   /** Ob unter dem Namen zum Löschen wirklich eine Sandbox dieses Profils liegt oder nur noch ihre leere Hülle. */
   async function isRemainder(folder: AbsolutePath, id: string): Promise<boolean> {
-    if ((await folders.kind(absolutePath(dirname(folder)), basename(folder))) !== 'folder') return false
+    if ((await folders.kind(folderIn(dirname(folder)), basename(folder))) !== 'folder') return false
     const read = await files.readText(folder, SANDBOX_MARKER_PATH)
     if (!('reason' in read)) {
       const marker = parseSandboxMarker(read.text)
@@ -65,7 +66,7 @@ export function createRemainders({ files, folders, place, workers, planData, rep
       return !('reason' in names) && names.every((name) => name === except)
     }
     const markerFolder = dirname(SANDBOX_MARKER_PATH)
-    return (await isEmpty(folder, markerFolder)) && (await isEmpty(absolutePath(join(folder, markerFolder))))
+    return (await isEmpty(folder, markerFolder)) && (await isEmpty(folderIn(folder, markerFolder)))
   }
 
   /** Den Ordner der Worktrees, der beim Umbenennen stehen blieb, wenn dort niemand mehr arbeitet. */
@@ -75,10 +76,10 @@ export function createRemainders({ files, folders, place, workers, planData, rep
     signal: AbortSignal
   ): Promise<AbsolutePath | 'busy' | undefined> {
     const aside = worktreesFolderName(deletedFolderName(id))
-    if ((await folders.kind(root, aside)) !== 'missing') return absolutePath(join(root, aside))
+    if ((await folders.kind(root, aside)) !== 'missing') return folderIn(root, aside)
     const name = worktreesFolderName(sandboxFolderName(id))
     if ((await folders.kind(root, name)) === 'missing' || (await folders.has(root, sandboxFolderName(id)))) return
-    const path = absolutePath(join(root, name))
+    const path = folderIn(root, name)
     if ((await workers.look([path], signal)) !== 'free') return 'busy'
     const moved = await folders.move(path, root, aside, signal)
     return 'reason' in moved ? 'busy' : moved.path
@@ -86,13 +87,13 @@ export function createRemainders({ files, folders, place, workers, planData, rep
 
   /** Bringt ein abgebrochenes Löschen zu Ende, auch für die Daten: Der frühere Lauf kam vielleicht nicht mehr dazu. */
   async function finish(root: AbsolutePath, id: string, signal: AbortSignal): Promise<boolean> {
-    const folder = absolutePath(join(root, deletedFolderName(id)))
+    const folder = folderIn(root, deletedFolderName(id))
     if (!(await isRemainder(folder, id))) return false
     const worktrees = await worktreesLeft(root, id, signal)
     if (worktrees === 'busy') return false
     const former = sandboxFolderName(id)
     if (!(await folders.has(root, former))) {
-      const forget = await planData([former, worktreesFolderName(former)].map((name) => absolutePath(join(root, name))))
+      const forget = await planData([former, worktreesFolderName(former)].map((name) => folderIn(root, name)))
       await forget()
     }
     return discardBoth({ folders, report }, folder, worktrees, signal)
@@ -110,7 +111,7 @@ export function createRemainders({ files, folders, place, workers, planData, rep
     if (signal.aborted) return false
     if (deleted !== undefined) return finish(root, deleted, signal)
     if (staged === undefined || (await staging?.(staged)) !== true) return false
-    return (await folders.discard(absolutePath(join(root, name)), { signal })) === 'removed'
+    return (await folders.discard(folderIn(root, name), { signal })) === 'removed'
   }
 
   return async function finishRemainders(options: RemainderOptions): Promise<RemainderReport> {
