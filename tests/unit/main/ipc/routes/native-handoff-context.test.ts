@@ -64,7 +64,7 @@ function boot(data: ReturnType<typeof nativeAppData>, contexts: ReturnType<typeo
       sessions,
       registry,
       scopes.scopeOf,
-      ...[undefined, undefined, undefined, undefined, undefined],
+      ...[undefined, undefined, undefined, undefined, undefined, undefined],
       {
         prepare: (item, draft) => contexts.gate.prepare(item, draft)
       }

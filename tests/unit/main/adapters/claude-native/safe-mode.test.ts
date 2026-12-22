@@ -54,6 +54,7 @@ function setup(safeMode: boolean, text = help) {
     { available: async () => true, permissions: async () => ({}) },
     undefined,
     undefined,
+    undefined,
     agentApi,
     () => safeMode
   )

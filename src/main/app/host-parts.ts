@@ -38,7 +38,6 @@ import type { Disposable } from '../ports/disposable'
 import type { AppFiles } from '../host'
 import type { SessionId } from '../../shared/brands'
 import type { LocalToolSources, ToolRun } from '../ports/local-tools'
-import { nativeClaudeProvider } from '../adapters/claude-native'
 import { accountQuotas } from '../adapters/quota'
 import { nativeInventory } from '../adapters/node-files/native-inventory'
 import { nativeExtensions } from '../adapters/extensions'
@@ -97,15 +96,8 @@ import { extensionToolsInProcess } from '../adapters/extension-tools/in-process'
 import { nodeMcpHttpHost } from '../adapters/mcp-http/http-host'
 import { nodeMcpTokenFile } from '../adapters/mcp-http/token-file'
 import { mcpTokenPath } from './mcp-endpoint-parts'
-import {
-  noEndpointVariables,
-  withAgentEnvironment,
-  withPrintSessionTokens,
-  type SessionVariables
-} from '../mcp-endpoint'
-import { nodeClientTokenFile } from '../adapters/app-data/client-token-file'
-import type { ClaudeProcess } from '../ports/claude-cli'
-import { serverCommand, studioToolHost } from '../adapters/studio-tool/host'
+import { noEndpointVariables, withAgentEnvironment } from '../mcp-endpoint'
+import { studioToolHost } from '../adapters/studio-tool/host'
 import { ripgrepTextSearch } from '../adapters/ripgrep/text-search'
 import type { AppIpcEvent } from '../ipc/sender'
 import { installMenu } from '../menu'
@@ -121,11 +113,8 @@ import type { HostPlatform, PlatformId } from '../ports/host-platform'
 import { createWindows } from '../windows'
 import { ollamaMcpServers, ollamaSettings } from '../settings'
 import type { AppParts } from './app-parts'
-import { agentDoorHost, agentDoorOptions } from '../adapters/agent-api-door/host'
-import { electronWindowCapture } from '../adapters/electron/window-capture'
-import { AGENT_DOOR_FILE } from '../../shared/agent-api/door-frames'
+import { agentApiHostParts, nativeClaudeOn } from './agent-api-host-parts'
 import { costParts } from './cost-parts'
-import { tokensWithServer } from './session-servers'
 import { envValue, readEnv } from '../../shared/env-catalog'
 import { SAFE_MODE_SWITCH } from '../../shared/extension-api/host-process'
 
@@ -133,11 +122,6 @@ import { SAFE_MODE_SWITCH } from '../../shared/extension-api/host-process'
  * `platform`: das System, nach dem sich CLI, Dateien von Claude Code und PTY
  * richten. Der E2E-Einstieg gibt einen Ersatz (`tests/fakes/platform.ts`).
  */
-/** Die Plattform mit Token je Session für `claude -p`, wenn der Zusammenbau Tokens vergibt (agenten-zugriff/15). */
-function withSessionTokensOf<P extends Pick<ClaudeProcess, 'printClaude'>>(platform: P, tokens?: SessionVariables): P {
-  return tokens ? withPrintSessionTokens(platform, tokens) : platform
-}
-
 export function hostParts(host: HostPlatform = systemPlatform): AppParts {
   const platform = withRequiredGit(host)
   const github = host === systemPlatform ? createGitHubClient() : createGitHubClient(async () => undefined)
@@ -191,22 +175,7 @@ export function hostParts(host: HostPlatform = systemPlatform): AppParts {
     eventJournal: (folder, log) => fileEventJournal({ folder, log }),
     // Der MCP-Endpunkt (mcp-server/03): ab Werk aus; die Token-Datei liegt unter den Nutzerdaten.
     mcpEndpoint: (appFiles) => ({ http: nodeMcpHttpHost(), tokenFile: nodeMcpTokenFile(mcpTokenPath(appFiles)) }),
-    // Die Client-Tokens fremder Clients (agenten-zugriff/15): nur Hashes, unter den Nutzerdaten.
-    clientTokenFile: (appFiles) => nodeClientTokenFile(appFiles.file('agent-api', 'clients.json')),
-    agentDoorHost: (appFiles, system) => agentDoorHost(agentDoorOptions(appFiles.file(...AGENT_DOOR_FILE), system)),
-    windowCapture: electronWindowCapture(),
-    // Der Server `minimap` für eigene Sessions (agenten-zugriff/11): das Programm der App über stdio, eigenes Profil.
-    agentApiServer: (appFiles) =>
-      serverCommand(
-        {
-          folder: appFiles.file('agent-api', 'server'),
-          packaged: appFiles.info().packaged,
-          system: platform.id,
-          execPath: process.execPath,
-          entry: mainEntry
-        },
-        { kind: 'minimap' }
-      ),
+    ...agentApiHostParts(platform.id, mainEntry),
     native: {
       remote: remoteHost,
       inventory: nativeInventory(platform, environmentFiles),
@@ -215,20 +184,7 @@ export function hostParts(host: HostPlatform = systemPlatform): AppParts {
       owners: (appFiles) => checkoutOwners(appFiles.file('checkout-writers'), nodeGitFiles),
       codex: (appFiles, owners, environment, agentApi) =>
         codexProvider(platform.id, appFiles.file('codex'), appFiles.info().version, owners, environment, agentApi),
-      // Ein Turn mit dem Server `minimap` bekommt dazu sein Token je Session (agenten-zugriff/15), sonst keins.
-      claude: (owners, environment = noEndpointVariables, { interactions, sessionTokens, agentApi, safeMode } = {}) =>
-        nativeClaudeProvider(
-          withSessionTokensOf(
-            withAgentEnvironment(platform, environment),
-            sessionTokens && agentApi && tokensWithServer(sessionTokens, agentApi)
-          ),
-          undefined,
-          environmentFiles,
-          owners,
-          interactions,
-          agentApi,
-          safeMode
-        )
+      claude: nativeClaudeOn(platform, environmentFiles)
     },
     workflowHttp,
     workflowPorts: {

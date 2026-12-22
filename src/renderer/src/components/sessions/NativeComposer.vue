@@ -88,11 +88,8 @@ const interruptDisabled = computed(() => props.busy || props.snapshot?.phase !==
 const skills = computed(() => props.capabilities?.features.skills === 'confirmed')
 /** „Interaktiv darstellen …“ der Erweiterung, nur wenn der Anbieter den Server annehmen kann (Ticket 41). */
 const interaction = computed(() => (offersInteractions(props.capabilities) ? slots.nativeChat?.composer : undefined))
-const { messages, t, labels, texts, sendLabel, sendTitle, inputTitle } = useNativeComposerTexts(
-  props.sessionId,
-  draft,
-  skills
-)
+const composerTexts = useNativeComposerTexts(props.sessionId, draft, skills)
+const { messages, t, labels, texts, sendLabel, sendTitle, inputTitle } = composerTexts
 const referenceInput = useNativeReferences(props, draft, field, (range) => {
   if (!allowed.value) return false
   props.mail?.open('targets', range)
@@ -127,7 +124,6 @@ watch(
   },
   { immediate: true, flush: 'post' }
 )
-
 function togglePicker() {
   if (problem.value || !query.value) return openPicker('files')
   dismiss()

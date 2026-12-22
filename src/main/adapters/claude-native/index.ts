@@ -162,7 +162,11 @@ async function run(
     denied: answers.denied,
     result: answers.end
   })
-  const args = printArgs(input, session.resume, false, { interactions, server: active.server, safeMode: active.safeMode })
+  const args = printArgs(input, session.resume, false, {
+    interactions,
+    server: active.server,
+    safeMode: active.safeMode
+  })
   const { accountId, threadId } = session.state
   let denied = false
   const beforeInput = async (pid: number | undefined, exited: Promise<void>) => {

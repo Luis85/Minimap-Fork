@@ -37,7 +37,7 @@ import { broadcaster } from '../page/publish'
 import { ownQuitDrain } from './quit-drain'
 import { appQuitFlow } from './quit-parts'
 import { appEntry, prepareProcess } from './app-entry'
-import { closeBehavior, quitsWhenAllClosed } from './window-lifecycle'
+import { closeBehavior } from './window-lifecycle'
 import { startWhenReady } from './ready-parts'
 import { logUncaught, createStartReport, processStartClock } from '../diagnostics'
 import type { StartFailure } from './start-failure'
@@ -210,7 +210,8 @@ function build(parts: AppParts, shell: AppShell<AppIpcEvent>, failure: StartFail
   // Die Agenten-API (agenten-zugriff/08): Register der Zugriffe (17), Client-Tokens (15), Tor und Server `minimap` (14).
   // Dahinter die lokale Tür der CLI (16); `agentApi.clientTokens` nimmt die Route der Client-Tokens (15b).
   const clientTokenFile = parts.clientTokenFile(appFiles)
-  const door = { host: parts.agentDoorHost(appFiles, platform.id), userData: appFiles.file() }
+  // Ohne Fenster keine Tür: Der Autopilot teilt das Profil mit der App und überschriebe ihre Datei.
+  const door = headless ? undefined : { host: parts.agentDoorHost(appFiles, platform.id), userData: appFiles.file() }
   const agentApi = composeAgentApiWiring(
     { events, settings, files, registry, own, platform: platform.id },
     {

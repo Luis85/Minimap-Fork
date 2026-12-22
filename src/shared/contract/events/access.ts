@@ -13,17 +13,27 @@ const holder = { holder: accessHolderSchema }
 const level = v.picklist(GRANT_LEVELS)
 
 export const accessEvents = [
-  coreEvent('access.requested', 'A caller of the agent API asked for an access level it does not hold yet.', {
-    environment,
-    ...holder,
-    level
-  }),
-  coreEvent('access.granted', 'The user granted a caller of the agent API an access level for a period.', {
-    environment,
-    ...holder,
-    level,
-    duration: v.picklist(ACCESS_DURATIONS)
-  }),
+  coreEvent(
+    'access.requested',
+    'A caller of the agent API asked for an access level it does not hold yet.',
+    {
+      environment,
+      ...holder,
+      level
+    },
+    { environment: '/projects/demo', holder: { kind: 'agent', agentId: 'claude-code' }, level: 'see' }
+  ),
+  coreEvent(
+    'access.granted',
+    'The user granted a caller of the agent API an access level for a period.',
+    {
+      environment,
+      ...holder,
+      level,
+      duration: v.picklist(ACCESS_DURATIONS)
+    },
+    { environment: '/projects/demo', holder: { kind: 'client', clientId: 'c-7f3a' }, level: 'control', duration: '15m' }
+  ),
   coreEvent(
     'access.ended',
     'An access of the agent API ended: its period ran out, the user revoked it, or the user declined the request.',
@@ -32,6 +42,12 @@ export const accessEvents = [
       ...holder,
       level,
       ending: v.picklist(ACCESS_ENDINGS)
+    },
+    {
+      environment: '/projects/demo',
+      holder: { kind: 'agent', agentId: 'claude-code' },
+      level: 'see',
+      ending: 'expired'
     }
   )
 ] as const

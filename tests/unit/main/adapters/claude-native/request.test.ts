@@ -88,7 +88,7 @@ it.each(['read-only', 'bypass'])(
   (profile) => {
     const turn = input({ config: { ...config, profile } })
     expect(printArgs(turn, false)).not.toContain('--safe-mode')
-    const safe = printArgs(turn, false, false, undefined, true)
+    const safe = printArgs(turn, false, false, { safeMode: true })
     expect(safe.filter((arg) => arg === '--safe-mode')).toHaveLength(1)
     expect(safe).toEqual(expect.arrayContaining(['--strict-mcp-config', '--setting-sources']))
     expect(flag(safe, '--setting-sources')).toBe('')
@@ -101,7 +101,7 @@ it('gibt den Server minimap nur mit Befehl, ohne Token, und erlaubt nur seine We
     command: 'C:\\Minimap\\Minimap.exe',
     args: ['--minimap-mcp-server=minimap', '--user-data-dir=C:\\d']
   }
-  const args = printArgs(input(), false, false, server)
+  const args = printArgs(input(), false, false, { server })
   expect(args).toContain('--strict-mcp-config')
   expect(args.filter((arg) => arg === '--mcp-config')).toHaveLength(1)
   expect(JSON.parse(flag(args, '--mcp-config'))).toEqual({
@@ -117,7 +117,7 @@ it('gibt den Server minimap nur mit Befehl, ohne Token, und erlaubt nur seine We
   expect(args.join(' ')).not.toMatch(/mma_/)
   expect(JSON.parse(flag(args, '--settings')).permissions.allow).toEqual(['mcp__minimap__*'])
   expect(flag(args, '--tools').split(',')).toEqual(['Read', 'Glob', 'Grep', 'AskUserQuestion'])
-  const sealed = printArgs(input(), false, true, server)
+  const sealed = printArgs(input(), false, true, { server })
   expect(JSON.parse(flag(sealed, '--mcp-config'))).toEqual({ mcpServers: {} })
 })
 

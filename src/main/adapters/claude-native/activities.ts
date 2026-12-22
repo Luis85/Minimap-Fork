@@ -176,7 +176,9 @@ export function activities(hooks: OutputHooks | undefined) {
   function initialize(data: unknown) {
     const parsed = v.safeParse(initialization, data)
     if (!parsed.success || !serversAllowed(parsed.output.mcp_servers, hooks)) return false
-    const server = parsed.output.mcp_servers.some((entry) => v.is(namedServer, entry) && entry.name === INTERACTIONS_SERVER)
+    const server = parsed.output.mcp_servers.some(
+      (entry) => v.is(namedServer, entry) && entry.name === INTERACTIONS_SERVER
+    )
     if (!parsed.output.tools.every((name) => permittedTool(name, hooks, server))) return false
     if (!expectedMode(parsed.output.permissionMode, hooks)) return false
     for (const name of parsed.output.tools) names.add(name)

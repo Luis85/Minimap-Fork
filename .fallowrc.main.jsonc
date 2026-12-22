@@ -252,7 +252,6 @@
       {
         "from": "git-plugin",
         "allow": [
-          "agent-api",
           "agent-inbox",
           "agent-profiles",
           "chat-preview",
@@ -339,7 +338,6 @@
           "studio",
           "system-monitor",
           "terminal",
-          "view",
           "windows",
           "workflow",
           "workflows",
@@ -354,6 +352,7 @@
       {
         "from": "assembly",
         "allow": [
+          "agent-api",
           "agent-inbox",
           "agent-profiles",
           "chat-preview",
@@ -387,6 +386,7 @@
           "work-contexts",
           "pull-requests",
           "page",
+          "view",
           "git-plugin",
           "git-entry",
           "design-studio",

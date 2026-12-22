@@ -189,7 +189,14 @@ export function composeProviders(
     preferences.active,
     parts.directTerminal?.(preferences.codexTerminal),
     parts.native.claude &&
-      own(parts.native.claude(owners, environment, { interactions, sessionTokens, agentApi: agentApis?.claude, safeMode: claudeSafeMode })),
+      own(
+        parts.native.claude(owners, environment, {
+          interactions,
+          sessionTokens,
+          agentApi: agentApis?.claude,
+          safeMode: claudeSafeMode
+        })
+      ),
     parts.accountQuotas?.(() => preferences.codexTerminal().file)
   )
   own(providers.quota)

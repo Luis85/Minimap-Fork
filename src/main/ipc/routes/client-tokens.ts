@@ -5,7 +5,7 @@
  * weder protokolliert noch gehalten.
  */
 import { clientTokens as contract, type ClientTokenRow } from '../../../shared/contract/client-tokens'
-import { pathPlatformFor, sameFolder } from '../../../shared/path-containment'
+import { pathPlatformFor, sameFolder, type PathPlatform } from '../../../shared/path-containment'
 import type { ClientTokenEntry, ClientTokens } from '../../agent-api'
 import type { HostPlatform } from '../../ports/host-platform'
 import type { WindowRegistry } from '../../ports/window-registry'
@@ -26,6 +26,18 @@ const rowOf = ({ clientId, name, hint, createdAt }: ClientTokenEntry): ClientTok
   createdAt
 })
 
+/** Die Zeilen der Client-Tokens einer Umgebung, älteste zuerst; für `list` und `client-tokens.changed`. */
+export function clientTokenRowsIn(
+  entries: readonly ClientTokenEntry[],
+  environment: string,
+  platform: PathPlatform
+): ClientTokenRow[] {
+  return entries
+    .filter((entry) => sameFolder(entry.environment, environment, platform))
+    .sort((a, b) => a.createdAt - b.createdAt)
+    .map(rowOf)
+}
+
 export function routeClientTokens(
   router: AppRouter,
   parts: ClientTokenRouteParts | undefined,
@@ -34,14 +46,12 @@ export function routeClientTokens(
 ) {
   const platform = pathPlatformFor(platformId)
   const environmentOf = (sender: Parameters<WindowRegistry['environmentOf']>[0]) => registry.environmentOf(sender)?.path
-  const entriesIn = (environment: string): ClientTokenEntry[] =>
-    (parts?.list() ?? [])
-      .filter((entry) => sameFolder(entry.environment, environment, platform))
-      .sort((a, b) => a.createdAt - b.createdAt)
+  const rowsIn = (environment: string): ClientTokenRow[] =>
+    clientTokenRowsIn(parts?.list() ?? [], environment, platform)
   return router.area(contract, {
     list: (_input, sender) => {
       const environment = environmentOf(sender)
-      return environment ? entriesIn(environment).map(rowOf) : []
+      return environment ? rowsIn(environment) : []
     },
     create: async ({ name }, sender) => {
       const environment = environmentOf(sender)
@@ -56,7 +66,7 @@ export function routeClientTokens(
       const environment = environmentOf(sender)
       if (!environment) return { reason: 'no-environment' as const }
       if (!parts) return { reason: 'not-loaded' as const }
-      if (!entriesIn(environment).some((entry) => entry.clientId === clientId))
+      if (!rowsIn(environment).some((entry) => entry.clientId === clientId))
         return { reason: 'unknown-client' as const }
       const revoked = await parts.revoke(clientId)
       if (!('reason' in revoked)) return revoked

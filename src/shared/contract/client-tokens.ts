@@ -43,6 +43,9 @@ export const clientTokens = {
     in: v.object({ clientId: clientIdSchema }),
     out: v.union([v.object({ ok: v.literal(true) }), v.object({ reason: v.picklist(REVOKE_CLIENT_TOKEN_REASONS) })])
   }),
-  /** Ein Token kam dazu oder ist widerrufen, auch aus einem anderen Fenster: die Liste neu lesen. */
-  changed: event('client-tokens.changed', v.object({}))
+  /**
+   * Ein Token kam dazu oder ist widerrufen, auch aus einem anderen Fenster: die Liste der Umgebung dieses Fensters,
+   * wie `list` sie gibt (Zustand, architecture/135).
+   */
+  changed: event('client-tokens.changed', v.array(clientTokenRowSchema), { role: 'state' })
 }

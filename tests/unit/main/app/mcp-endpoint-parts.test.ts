@@ -145,6 +145,7 @@ describe('Endpunkt und PTY im Zusammenbau', () => {
       () => ({
         settings: { get: <K extends SettingKey>(key: K) => settingDefaults()[key] },
         broadcast: vi.fn(),
+        events: recordingEvents(),
         openEnvironments: () => [absolutePath('/u')],
         doorVariables: () => ({ MINIMAP_AGENT_DOOR: 'tuer-1' })
       })
