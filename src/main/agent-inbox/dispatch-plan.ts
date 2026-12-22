@@ -18,8 +18,8 @@ export type DispatchSource = {
   reviewRequired?: boolean
   resumeOf?: string
 }
-export type Candidate = DispatchSource & { claim: InboxClaimRow }
-type State = Pick<Delivery, 'status' | 'reason'>
+export type Candidate = DispatchSource & { claim: InboxClaimRow; blocker?: InboxClaimRow | undefined }
+type State = Pick<Delivery, 'status' | 'reason' | 'blockedBy'>
 
 function senderPolicy(input: InboxAccessSnapshot, profiles: AgentProfile[], message: Source, target: string) {
   if (message.from === 'human:owner') return 'allowed'
@@ -126,6 +126,8 @@ function confirmedStop(claim: InboxClaimRow, old?: DeliveryRecord) {
 function projectState(candidate: Candidate, trust: InboxAccessSnapshot['trust'], old?: DeliveryRecord): State {
   const { claim } = candidate
   if (confirmedStop(claim, old)) return { status: 'canceled', reason: 'canceled' }
+  if (claim.state === 'failed' && claim.decision?.action.kind === 'resolve')
+    return { status: 'failed', reason: 'resolved' }
   if (claim.state === 'completed' || claim.state === 'failed' || claim.state === 'uncertain')
     return { status: claim.state }
   if (claim.state === 'reassigned' || claim.state === 'declined') return { status: 'canceled' }
@@ -146,19 +148,28 @@ function activeState(claim: InboxClaimRow, old?: DeliveryRecord): State | undefi
     return old?.status === 'running' ? { status: 'running' } : { status: 'uncertain', reason: 'interrupted' }
   if (claim.state === 'claimed') return { status: 'blocked', reason: 'claimed' }
 }
+function recipientBusy({ profile, blocker }: Candidate): State | undefined {
+  // Ein Postfach arbeitet seine Aufträge selbst nacheinander ab. Erst ein unklarer Ausgang hält es auf.
+  if (!blocker || (profile.provider === 'mailbox' && blocker.state !== 'uncertain')) return
+  const { threadId, messageId } = blocker
+  return { status: 'blocked', reason: 'recipient-busy', blockedBy: { threadId, messageId } }
+}
+
 function queuedState(candidate: Candidate, trust: InboxAccessSnapshot['trust'], old?: DeliveryRecord): State {
   const { profile, publication, manual } = candidate
   if (candidate.reviewRequired) return { status: 'blocked', reason: 'unauthorized' }
-  if (profile.provider === 'mailbox') return { status: 'blocked', reason: 'mailbox' }
+  const occupied = recipientBusy(candidate)
+  if (profile.provider === 'mailbox') return occupied ?? { status: 'blocked', reason: 'mailbox' }
   if (!old?.approved) {
     if (publication.origin === 'approval' && trust !== 'trusted')
       return { status: 'awaiting_approval', reason: 'file-approval' }
     if (manual) return { status: 'awaiting_approval', reason: 'manual' }
   }
+  if (occupied) return occupied
   if (
     old?.status === 'blocked' &&
     old.reason &&
-    !['mailbox', 'claimed', 'received', 'unauthorized'].includes(old.reason)
+    !['mailbox', 'recipient-busy', 'claimed', 'received', 'unauthorized'].includes(old.reason)
   )
     return { status: 'blocked', reason: old.reason }
   return { status: 'queued' }
@@ -181,7 +192,8 @@ function sameProjection(candidate: Candidate, current: DeliveryRecord | undefine
   return (
     current?.managed?.revision === candidate.claim.revision &&
     current.status === state.status &&
-    current.reason === state.reason
+    current.reason === state.reason &&
+    current.blockedBy?.messageId === state.blockedBy?.messageId
   )
 }
 

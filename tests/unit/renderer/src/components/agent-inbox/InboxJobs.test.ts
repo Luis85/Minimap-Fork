@@ -89,6 +89,22 @@ it('löst den unklaren Ausgang nur mit begründeter Bestätigung auf', async () 
   })
   wrapper.unmount()
 })
+it('bietet nach dem Scheitern nur neuen Auftrag, Abschluss und Neuzuweisung an', async () => {
+  const { wrapper, change } = show('failed')
+  await flushPromises()
+  await wrapper.get('tbody button').trigger('click')
+  const options = wrapper.findAll('dialog select option').map((option) => option.text())
+  expect(options).toEqual(['Erneut beauftragen', 'Erledigen', 'Neu zuweisen'])
+  await wrapper.get('dialog textarea').setValue('Noch einmal')
+  await wrapper.get('[data-apply]').trigger('click')
+  await flushPromises()
+  expect(change).toHaveBeenCalledWith({
+    deliveryId,
+    revision: 1,
+    action: { kind: 'reassign', target: recipient, note: 'Noch einmal', confirmed: true }
+  })
+  wrapper.unmount()
+})
 it('behält bei unklarem Ausgang den Sprung zum Ursprung', async () => {
   const { wrapper } = show('uncertain')
   await flushPromises()

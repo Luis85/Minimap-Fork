@@ -120,15 +120,20 @@ export class DeliveryEngine {
     await this.serial(async () => {
       if (!this.enabled || input !== this.input) return
       await input.reconcile(this.journal, this.runtime.uuid, this.now())
-      if (snapshot.checkout !== undefined && input.hasCoordinated) {
-        await this.runtime.dispatch?.reconcile(this.root, snapshot, this.journal, this.now(), this.runtime.uuid)
-      }
+      await this.reproject()
       for (const turn of this.active.values()) {
         if (input.revokesDelivery(turn.row, turn.profile, this.journal)) this.controls.abort(turn, 'shutdown')
       }
       this.changed()
       await this.pump()
     })
+  }
+
+  private async reproject(): Promise<void> {
+    const { snapshot, hasCoordinated } = this.input
+    if (snapshot.checkout === undefined || !hasCoordinated) return
+    if (await this.runtime.dispatch?.reconcile(this.root, snapshot, this.journal, this.now(), this.runtime.uuid))
+      this.changed()
   }
 
   refresh(): Promise<void> {
@@ -306,7 +311,11 @@ export class DeliveryEngine {
           () => this.enabled && this.input.canDeliver(row, this.journal)
         )
       : this.runtime.uuid()
-    if (!runId) return
+    if (!runId) {
+      // Den Grund, etwa einen belegten Empfänger, kennt nur der gemeinsame Anspruch.
+      if (row.managed) await this.reproject()
+      return
+    }
     const run = { sessionId, runId, ...reservedTask(source.message, row, now) }
     const saved = await this.set(
       { ...row, ...run, attempt: row.attempt + 1, firstStartedAt: row.firstStartedAt ?? now },

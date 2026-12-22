@@ -14,6 +14,7 @@ import {
   reserveSchema,
   acknowledgmentSchema,
   conflict,
+  settlesFailure,
   type InboxClaimRow,
   type Claims,
   type ClaimResult,
@@ -29,6 +30,8 @@ const unauthorized = { reason: 'unauthorized' } as const
 const invalid = { reason: 'invalid_input' } as const
 const expired = { reason: 'expired' } as const
 
+const occupies = ({ state }: InboxClaimRow) => ['claimed', 'running', 'uncertain'].includes(state)
+
 function reserve(row: InboxClaimRow, command: Reservation, claims: Claims, now: number): ClaimResult {
   if (row.revision !== command.expectedRevision) return conflict
   if (row.resumeOf && command.via !== 'automatic') return unauthorized
@@ -36,8 +39,7 @@ function reserve(row: InboxClaimRow, command: Reservation, claims: Claims, now: 
   const expiresAt = Math.min(now + command.leaseMs, command.deadline ?? Number.MAX_SAFE_INTEGER)
   if (expiresAt <= now) return expired
   for (const entry of claims.deliveries.values()) {
-    if (entry.row.recipient === row.recipient && ['claimed', 'running', 'uncertain'].includes(entry.row.state))
-      return { reason: 'busy' }
+    if (entry.row.recipient === row.recipient && occupies(entry.row)) return { reason: 'busy' }
   }
   if (row.state !== 'queued') return conflict
   return {
@@ -49,11 +51,15 @@ function acknowledge(row: InboxClaimRow, command: Acknowledgment, now: number): 
   if (!row.expiresAt || row.expiresAt <= now) return expired
   if (row.claimId !== command.claimId) return conflict
   const next = { ...row, revision: row.revision + 1 }
+  // Nur ein externer Teilnehmer verlängert seine Frist. Einen eigenen Turn begrenzt die Kette.
+  const extended = row.via === 'mailbox' && command.leaseMs ? now + command.leaseMs : 0
+  const expiresAt = Math.max(row.expiresAt, extended)
   if (command.resultId && command.phase !== 'completed') return invalid
   if (command.phase === 'received' && ['claimed', 'running'].includes(row.state))
     return { value: { ...next, receivedAt: row.receivedAt ?? now } }
   if (command.phase === 'started' && row.state === 'claimed')
-    return { value: { ...next, state: 'running', startedAt: now } }
+    return { value: { ...next, state: 'running', startedAt: now, expiresAt } }
+  if (command.phase === 'working' && row.state === 'running') return { value: { ...next, expiresAt } }
   if (row.state === 'running' && (command.phase === 'completed' || command.phase === 'failed')) {
     return { value: { ...next, state: command.phase, resultId: command.resultId } }
   }
@@ -88,9 +94,15 @@ function replay(claims: Claims, row: InboxClaimRow, key: string, content: string
   const previous = claims.receipts.get(key)
   if (!previous) return
   if (previous.operation?.content !== content) return conflict
-  if (previous.row.claimId !== row.claimId || row.decision?.action.kind === 'resolve') return expired
+  if (previous.row.claimId !== row.claimId || row.decision) return expired
   if (row.state === 'uncertain') return { reason: 'uncertain' }
   return { value: row }
+}
+
+function decidable({ state }: InboxClaimRow, kind: JobCommand['action']['kind']) {
+  if (kind === 'resolve') return state === 'uncertain'
+  if (state === 'failed') return settlesFailure(kind)
+  return ['queued', 'declined', 'blocked', 'question'].includes(state)
 }
 
 async function decideOnce(claims: Claims, row: InboxClaimRow, command: JobCommand, at: number): Promise<ClaimResult> {
@@ -100,9 +112,8 @@ async function decideOnce(claims: Claims, row: InboxClaimRow, command: JobComman
   }
   if (row.revision !== revision) return conflict
   const resolving = action.kind === 'resolve'
-  if (resolving ? row.state !== 'uncertain' : !['queued', 'declined', 'blocked', 'question'].includes(row.state))
-    return conflict
-  if (row.decision && !row.decision.notificationId) return conflict
+  if (!decidable(row, action.kind)) return conflict
+  if (row.decision && row.decision.action.kind !== 'resolve' && !row.decision.notificationId) return conflict
   const decision = { id: randomUUID(), revision, action, language: processLanguage(), at }
   return claims.append({ ...row, state: resolving ? 'failed' : 'blocked', revision: revision + 1, decision })
 }
@@ -261,8 +272,15 @@ export function createInboxClaims(coordinator: InboxCoordinator, now: () => numb
       await journal.close()
     }
   }
+  /** Belegte Empfänger über alle Checkouts, weil auch der Anspruch keinen Checkout unterscheidet. */
+  function occupied(context: AbsolutePath) {
+    return run<InboxClaimRow[]>(context, async (_, claims) => ({
+      value: [...claims.deliveries.values()].map((entry) => entry.row).filter(occupies)
+    }))
+  }
   return {
     list,
+    occupied,
     decide,
     offer,
     owns,

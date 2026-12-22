@@ -399,6 +399,53 @@ describe('Zustellung über den gemeinsamen Anspruch', () => {
     expect(service.snapshot().deliveries[0]).toMatchObject({ reason: 'claimed' })
     expect(starts).toEqual([])
   }, 30000)
+  it('nennt den belegenden Auftrag und startet nach dessen Klärung von selbst', async () => {
+    await profile()
+    const first = await publish()
+    const offered = await dispatch().offer(root)
+    if ('reason' in offered || !offered.value[0]) throw new Error('Zustellung fehlt')
+    const { deliveryId, revision } = offered.value[0]
+    const common = { deliveryId, actor: target, holder: 'kunde' }
+    const reserved = await claims.reserve(
+      root,
+      { ...common, expectedRevision: revision, via: 'mailbox', leaseMs: 60000, idempotencyKey: 'extern' },
+      live
+    )
+    if ('reason' in reserved || !reserved.value.claimId) throw new Error('Anspruch fehlt')
+    const { claimId } = reserved.value
+    expect(
+      await claims.acknowledge(root, { ...common, claimId, phase: 'started', idempotencyKey: 'beginn' }, live)
+    ).toHaveProperty('value')
+    const second = await publish()
+    const service = await engine()
+    const waiting = () => service.snapshot().deliveries.find((row) => row.messageId === second.messageId)
+    const blocked = {
+      status: 'blocked',
+      reason: 'recipient-busy',
+      blockedBy: { threadId: first.threadId, messageId: first.messageId }
+    }
+    await observe(service)
+    expect(waiting()).toMatchObject(blocked)
+
+    claims = createInboxClaims(coordinator, () => Date.now() + 120_000)
+    const lost = await claims.list(root)
+    const row = 'value' in lost ? lost.value.find((item) => item.deliveryId === deliveryId) : undefined
+    expect(row?.state).toBe('uncertain')
+    await observe(service)
+    expect(waiting()).toMatchObject(blocked)
+    expect(starts).toEqual([])
+
+    const action = { kind: 'resolve', confirmed: true, note: 'Beendet' } as const
+    expect(await claims.decide(root, { deliveryId, revision: row!.revision, action }, live)).toHaveProperty('value')
+    await observe(service)
+    await vi.waitFor(() => expect(waiting()?.status).toBe('completed'), { timeout: 15000 })
+    expect(waiting()?.blockedBy).toBeUndefined()
+    expect(service.snapshot().deliveries.find((item) => item.id === deliveryId)).toMatchObject({
+      status: 'failed',
+      reason: 'resolved'
+    })
+    expect(starts).toHaveLength(1)
+  }, 45000)
   it('verweigert den automatischen Start nach Übernahme und bei fehlender Antworterwartung', async () => {
     await profile()
     await publish(false)

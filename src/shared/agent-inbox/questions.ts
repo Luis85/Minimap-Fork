@@ -72,6 +72,8 @@ function deliveryAttentionKind({
     return reason === 'permission-required' ? undefined : 'approval'
   }
   if (status === 'blocked' && isChainLimit(reason)) return 'limit'
+  // Das bestätigte Ende ist schon eine Entscheidung.
+  if (reason === 'resolved') return undefined
   if ((attempt > 0 || coordinated) && needsIntervention(status)) return status
   return undefined
 }

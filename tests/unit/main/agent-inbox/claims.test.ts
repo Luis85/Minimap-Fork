@@ -57,7 +57,11 @@ describe('Ein Anspruch je Zustellung', () => {
   }
   const reserve = () =>
     claims().reserve(context, { ...mailbox, deliveryId: row.deliveryId, expectedRevision: row.revision }, live)
-  const ack = async (claim: InboxClaimRow, phase: 'received' | 'started' | 'completed', resultId?: string) => {
+  const ack = async (
+    claim: InboxClaimRow,
+    phase: 'received' | 'started' | 'completed' | 'failed',
+    resultId?: string
+  ) => {
     const input = {
       deliveryId: claim.deliveryId,
       actor,
@@ -233,12 +237,12 @@ describe('Ein Anspruch je Zustellung', () => {
   const jobs = () => createInboxJobs(coordinator, claims(), files)
   const target = 'agent:tester'
   const transfer = { kind: 'reassign', target, note: 'Übernehmen', confirmed: true } as const
-  async function recipient() {
+  async function recipient(id = 'tester') {
     const agents = join(context, '.minimap', 'agents')
     await mkdir(agents, { recursive: true })
     await writeFile(
-      join(agents, 'tester.md'),
-      '---\nschema_version: 2\nid: tester\nname: Test\nprovider: mailbox\nactivation: mailbox\ncapability_profile: read-only\nallowed_targets: [human:owner]\n---\n'
+      join(agents, id + '.md'),
+      `---\nschema_version: 2\nid: ${id}\nname: Test\nprovider: mailbox\nactivation: mailbox\ncapability_profile: read-only\nallowed_targets: [human:owner]\n---\n`
     )
   }
   function change(action: JobAction, revision = row.revision) {
@@ -271,6 +275,82 @@ describe('Ein Anspruch je Zustellung', () => {
       await claims().reserve(context, { ...auto, expectedRevision: next.revision, deliveryId: next.deliveryId }, live)
     ).toHaveProperty('value')
   }, 30000)
+
+  it('verlängert den externen Anspruch bei Beginn und Lebenszeichen, nie den eigenen Turn', async () => {
+    const claim = accepted(await reserve())
+    const send = (phase: 'started' | 'working' | 'completed', key: string, leaseMs?: number) =>
+      claims().acknowledge(
+        context,
+        { deliveryId: row.deliveryId, actor, holder, claimId: claim.claimId!, phase, idempotencyKey: key, leaseMs },
+        live
+      )
+    expect(await send('working', 'zu früh', 5000)).toEqual({ reason: 'conflict' })
+    expect(accepted(await send('started', 'beginn', 5000)).expiresAt).toBe(now + 5000)
+    now += 4000
+    expect(accepted(await send('working', 'weiter', 5000)).expiresAt).toBe(now + 5000)
+    expect(accepted(await send('working', 'kürzer', 10)).expiresAt).toBe(now + 5000)
+    now += 4999
+    expect(accepted(await send('completed', 'fertig')).state).toBe('completed')
+
+    const next = await offered()
+    const own = accepted(
+      await claims().reserve(context, { ...auto, expectedRevision: next.revision, deliveryId: next.deliveryId }, live)
+    )
+    const started = await claims().acknowledge(
+      context,
+      {
+        deliveryId: next.deliveryId,
+        actor,
+        claimId: own.claimId!,
+        phase: 'started',
+        idempotencyKey: 'eigener Beginn',
+        leaseMs: 5000
+      },
+      live
+    )
+    expect(accepted(started).expiresAt).toBe(own.expiresAt)
+  }, 30000)
+
+  async function failed() {
+    const claim = accepted(await reserve())
+    accepted(await ack(claim, 'started'))
+    return accepted(await ack(claim, 'failed'))
+  }
+  it('schließt einen gescheiterten Auftrag ab, ohne ihn erneut zu starten', async () => {
+    const failure = await failed()
+    expect(await change({ kind: 'decline', note: 'Nein' }, failure.revision)).toEqual({ reason: 'conflict' })
+    const done = accepted(await change({ kind: 'complete', note: 'Selbst erledigt' }, failure.revision))
+    expect(done.state).toBe('completed')
+    expect(accepted(await claims().list(context))).toMatchObject([{ state: 'completed' }])
+    expect(await reserve()).toHaveProperty('reason')
+  }, 30000)
+  it('beauftragt nach dem Scheitern denselben Empfänger mit genau einem neuen Auftrag', async () => {
+    await recipient('reviewer')
+    const failure = await failed()
+    const again = { kind: 'reassign', target: actor, note: 'Noch einmal', confirmed: true } as const
+    const moved = accepted(await change(again, failure.revision))
+    expect(moved.state).toBe('reassigned')
+    expect(await change(again, failure.revision)).toEqual({ value: moved })
+    const messages = (await createInboxScanner(files, context)()).threads.flatMap((t) => t.messages)
+    expect(messages.filter((m) => m.kind === 'assignment' && m.id !== row.messageId)).toMatchObject([
+      { id: moved.decision?.replacementId, to: [actor], expectsResponse: true }
+    ])
+  }, 30000)
+  it('verweigert vor dem ersten Versuch einen zweiten Auftrag an denselben Empfänger', async () => {
+    await recipient('reviewer')
+    expect(await change({ kind: 'reassign', target: actor, note: 'Doppelt', confirmed: true })).toEqual({
+      reason: 'unauthorized'
+    })
+  }, 30000)
+  it('schließt einen geklärten Auftrag nachträglich ab', async () => {
+    const claim = accepted(await reserve())
+    accepted(await ack(claim, 'started'))
+    now = claim.expiresAt!
+    const uncertain = accepted(await claims().list(context))[0]!
+    const resolved = accepted(await change({ kind: 'resolve', confirmed: true, note: 'Beendet' }, uncertain.revision))
+    expect(accepted(await change({ kind: 'complete', note: 'Fertig' }, resolved.revision)).state).toBe('completed')
+  }, 30000)
+
   it('sperrt laufende und unklare Arbeit auch nach Verbindungsverlust', async () => {
     await recipient()
     const taken = accepted(await reserve())
