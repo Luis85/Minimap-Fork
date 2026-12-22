@@ -22,6 +22,7 @@ const pull = v.object({
   state: v.picklist(['open', 'closed']),
   merged_at: v.nullable(v.string()),
   user: v.nullable(user),
+  assignees: v.optional(v.array(user), []),
   labels: v.array(v.object({ name: v.string() })),
   head: ref,
   base: ref
@@ -33,13 +34,12 @@ export function api(gh: GitHubCall, path: string, ...args: string[]) {
 export function item(repository: string, p: Entry): PullRequest {
   const labels = p.labels.map((l) => l.name)
   const stage = prStages.find((s) => labels.includes('stage:' + s)) ?? null
-  const owner = labels.find((l) => l.startsWith('owner:'))?.slice(6) ?? null
   return {
     id: 'github-' + repository.toLowerCase().replace('/', '--') + '-' + p.number,
     title: p.title,
     description: p.body ?? '',
     stage,
-    owner,
+    assignees: p.assignees.map((person) => person.login),
     branch: p.head.ref,
     base: p.base.ref,
     contextId: null,
@@ -76,7 +76,7 @@ export async function list(
       gh,
       'repos/' + repository + '/pulls?state=all&sort=created&direction=asc&per_page=50&page=' + page,
       '--jq',
-      'map({number,title,body,draft,state,merged_at,user:{login:.user.login},labels:[.labels[]|{name}],head:{ref:.head.ref,sha:.head.sha,repo:.head.repo|if . then {full_name} else null end},base:{ref:.base.ref,sha:.base.sha,repo:{full_name:.base.repo.full_name}}})'
+      'map({number,title,body,draft,state,merged_at,user:{login:.user.login},assignees:[.assignees[]|{login}],labels:[.labels[]|{name}],head:{ref:.head.ref,sha:.head.sha,repo:.head.repo|if . then {full_name} else null end},base:{ref:.base.ref,sha:.base.sha,repo:{full_name:.base.repo.full_name}}})'
     )
     const pulls = v.safeParse(v.array(pull), result)
     if (!pulls.success) return { reason: 'offline' }
@@ -116,6 +116,7 @@ const roots = v.array(
   v.object({
     id: v.pipe(v.number(), v.safeInteger(), v.minValue(1)),
     user: v.nullable(user),
+    assignees: v.optional(v.array(user), []),
     body: v.string(),
     in_reply_to_id: v.nullish(v.number())
   })

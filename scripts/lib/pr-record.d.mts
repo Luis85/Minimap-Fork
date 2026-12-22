@@ -1,13 +1,13 @@
 export type Stage = 'ideation' | 'design' | 'refinement' | 'in-development' | 'in-review'
 
 export interface PrMeta {
-  schema_version: 2
+  schema_version: 3
   id: string
   title: string
   stage: Stage | null
-  owner: string | null
+  assignees?: string[]
   collaborators: string[]
-  claim: { status: 'claimed' | 'open' | 'released'; since: string | null }
+  claim: { status: 'claimed' | 'open' | 'released'; since: string | null; pending_assignees?: string[] }
   /** Was den PR aufhält; leer heißt nicht blockiert. */
   blocked_by: Blocker[]
   /** Verweis auf den Arbeitsstand (M15), sobald Minimap ihn führt. */
@@ -17,7 +17,12 @@ export interface PrMeta {
   worktree: string | null
   created_at: string
   updated_at: string
-  github: ({ number: number; url: string; node_id: string; labels: string[] } & Record<string, unknown>) | null
+  github:
+    | ({ number: number; url: string; node_id: string; labels: string[]; assignees: string[] } & Record<
+        string,
+        unknown
+      >)
+    | null
 }
 
 export type BlockerKind = 'pr' | 'ticket' | 'issue' | 'other'
@@ -37,7 +42,7 @@ export interface ParsedRecord {
 
 export interface UpdateOptions {
   now: string
-  owner?: string
+  assignee?: string
   event?: string
   contributor?: string
   worktree?: string
@@ -62,7 +67,7 @@ export declare function newMeta(input: {
   title: string
   branch: string
   base?: string
-  owner?: string | null
+  assignee?: string | null
   worktree?: string | null
   stage?: string
   now: string
@@ -71,8 +76,8 @@ export declare function newMeta(input: {
 export declare function migrate(meta: Record<string, unknown>, body?: string): PrMeta
 export declare function claimOf(
   previous: PrMeta | null,
-  input: { event?: string; owner?: string; labels?: string[]; now: string }
-): Pick<PrMeta, 'owner' | 'claim'>
+  input: { event?: string; assignee?: string; assignees: string[]; now: string }
+): PrMeta['claim']
 export declare function updateMeta(
   previous: PrMeta | null,
   pr: Record<string, unknown> | null,
@@ -88,3 +93,5 @@ export declare function findRecord<R extends { meta: PrMeta }>(
   records: R[],
   key: { id?: string; number?: number; branch?: string; marker?: string | null }
 ): R | null
+export declare function triageMeta(previous: PrMeta, pr: Record<string, unknown>, now: string): PrMeta | null
+export declare function replaceFrontmatter(text: string, meta: PrMeta): string

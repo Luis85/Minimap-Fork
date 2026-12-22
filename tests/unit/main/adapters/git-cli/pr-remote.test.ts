@@ -21,7 +21,8 @@ function entry(number: number) {
     state: 'open',
     merged_at: null,
     user: { login: 'Kim' },
-    labels: [{ name: 'stage:in-review' }, { name: 'owner:Kim' }],
+    assignees: [{ login: 'Kim' }, { login: 'Alex' }],
+    labels: [{ name: 'stage:in-review' }, { name: 'owner:alt' }],
     head: { sha: head, ref: 'feature', repo: { full_name: 'kim/example' } },
     base: { sha: base, ref: 'main', repo: { full_name: repository } }
   }
@@ -101,7 +102,7 @@ describe('GitHub-PRs ohne Arbeitskopie', () => {
     const { git, pr, list, gh } = await setup()
     expect(list.items).toHaveLength(51)
     expect(list.items.at(-1)?.merged).toBe(true)
-    expect(pr).toMatchObject({ stage: 'in-review', owner: 'Kim', local: false })
+    expect(pr).toMatchObject({ stage: 'in-review', assignees: ['Kim', 'Alex'], local: false })
     expect(await git.inspect('env', pr)).toEqual({
       value: {
         head,

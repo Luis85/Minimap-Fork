@@ -38,7 +38,7 @@ type FilterRule = (p: PullRequest, login: string | null) => boolean
 const filtersByName: Record<Filter, FilterRule> = {
   all: () => true,
   favorites: (p) => p.favorite,
-  mine: (p, login) => login !== null && (p.owner === login || p.github?.author === login),
+  mine: (p, login) => login !== null && (p.assignees.includes(login) || p.github?.author === login),
   participating: (p, login) => login !== null && !!p.github?.labels.includes('contributor:' + login),
   review: (p) => p.stage === 'in-review' || !!p.github?.labels.includes('ready-for-feedback'),
   local: (p) => !p.github,

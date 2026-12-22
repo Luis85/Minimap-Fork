@@ -1,9 +1,8 @@
 ---
-schema_version: 2
+schema_version: 3
 id: "pr-codex-studio-ecs-projektkarte-140d1ea"
 title: "Projektkarte, Produktmodell und Systemmonitor im Studio"
 stage: "in-development"
-owner: null
 claim:
   status: "open"
   since: null

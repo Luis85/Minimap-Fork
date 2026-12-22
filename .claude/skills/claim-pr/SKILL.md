@@ -1,18 +1,18 @@
 ---
 name: claim-pr
-description: Claims a GitHub pull request for the user (labels `claimed` and `owner:<login>`), opens a worktree for it or reuses one, records it in `.minimap/pull-requests/`, summarizes its state and offers the next steps toward merge. Use when asked to claim, take over, pick up or continue a PR ("PR übernehmen", "PR beanspruchen"), or to hand a claimed PR on to someone else.
+description: Claims a GitHub pull request for the user (GitHub assignment and `claimed`), opens a worktree for it or reuses one, records it in `.minimap/pull-requests/`, summarizes its state and offers the next steps toward merge. Use when asked to claim, take over, pick up or continue a PR ("PR übernehmen", "PR beanspruchen"), or to hand a claimed PR on to someone else.
 ---
 
 # Claim a pull request
 
-A **claim** says on GitHub who works on a PR right now: the label `claimed` plus `owner:<login>`. One owner at a time, so two people never push to the same branch. The claim travels with the PR, and so does its **record**: `.minimap/pull-requests/<id>.md` on the PR branch (the PR itself, see `start-pr`), with owner, stage, branch, worktree and GitHub metadata as frontmatter, the description, comments and hand-over notes as body. The worktree is local to this machine. Run the steps in order; each ends on its criterion.
+A **claim** says on GitHub who works on a PR right now: GitHub assignees and the label `claimed`. One writer at a time, so two people never push to the same branch. The claim travels with the PR, and so does its **record**: `.minimap/pull-requests/<id>.md` on the PR branch (the PR itself, see `start-pr`), with assignees, stage, branch, worktree and GitHub metadata as frontmatter, the description, comments and hand-over notes as body. The worktree is local to this machine. Run the steps in order; each ends on its criterion.
 
 ## 1. Find the PR
 
 The argument is a number, URL or branch; without one, take the PR of the current branch (`gh pr view`) or ask. Read it once:
 
 ```bash
-gh pr view <pr> --json number,title,url,state,isDraft,author,headRefName,headRepositoryOwner,baseRefName,labels,mergeable,mergeStateStatus,reviewDecision,statusCheckRollup,body
+gh pr view <pr> --json number,title,url,state,isDraft,author,headRefName,headRepositoryOwner,baseRefName,assignees,labels,mergeable,mergeStateStatus,reviewDecision,statusCheckRollup,body
 gh api user --jq .login
 ```
 
@@ -20,21 +20,16 @@ Done when: the PR is open and you know its head branch, base, labels and the use
 
 ## 2. Claim it
 
-Read the labels:
-
-- `owner:<login>` of the user: already theirs, go on.
-- `owner:<someone else>`: someone holds it. Show who and since when (`gh api "repos/{owner}/{repo}/issues/<number>/events" --jq '.[]|select(.event=="labeled")|[.label.name,.actor.login,.created_at]'`) and ask the user whether to take it over or only contribute (`contribute-to-pr`, which leaves the claim as it is). Take over only on their yes: remove the other owner label and leave a comment naming the takeover.
-- no owner: claim it.
-
-Labels missing in the repository are created first (`gh label list --search claimed`), then set:
+Read all GitHub assignees. If a legacy assignment label or pending assignment remains, resolve it with `triage-prs` first. If another person is assigned, offer `contribute-to-pr`. Never remove other assignees automatically. A takeover needs explicit agreement on the people to replace. Recheck the assignment immediately before editing. If already assigned, skip the assignment step.
 
 ```bash
-gh label create claimed --color FBCA04 --description "Someone is actively working on this PR"
-gh label create "owner:<login>" --color C5DEF5 --description "Claimed by <login>"
-gh pr edit <pr> --add-label claimed --add-label "owner:<login>"
+gh pr edit <pr> --add-assignee <login>
+gh pr view <pr> --json assignees,labels
 ```
 
-Done when: `gh pr view <pr> --json labels` shows `claimed` and exactly one `owner:` label, the user's.
+Once verified, add the workflow marker `claimed` if missing and remove `ready-for-dev` if present. Leave any unrelated labels alone. If GitHub rejects the assignment, stop before claiming or pushing.
+
+Done when the user is assigned, the marker is present and the team has agreed on a single writer.
 
 ## 3. Open the workspace
 
@@ -56,13 +51,13 @@ Write the record in the worktree with the script next to this file, then commit 
 
 ```bash
 S=<this skill folder>/pr-record.mjs
-gh pr view <pr> --json "$(node $S --fields)" | node $S --owner <login> --worktree <worktree, relative to the repo root> --dir <worktree>
+gh pr view <pr> --json "$(node $S --fields)" | node $S --assignee <login> --worktree <worktree, relative to the repo root> --dir <worktree>
 git -C <worktree> add .minimap/pull-requests && git -C <worktree> commit -m "PR #<number> beansprucht von <login>" && git -C <worktree> push
 ```
 
 The script finds the record by GitHub number or branch (or writes a new one), refreshes frontmatter, description and the mirror of GitHub comments, and keeps `## Kommentare`, `## Übergaben` and `## Mitarbeit`. A PR whose branch the user may not push to (`maintainer_can_modify: false` on a fork) keeps the record uncommitted; say so.
 
-Done when: the record exists, its `owner` is the user, and the commit is on the PR (or the reason it is not is named).
+Done when: the record exists, its `github.assignees` includes the user, and the commit is on the PR (or the reason it is not is named).
 
 ## 5. Summarize
 
@@ -100,8 +95,8 @@ When the user stops on the PR without finishing it:
 
 1. Commit and push the work in progress.
 2. Comment on the PR: what is done, what is open, the next concrete step, and anything the next person must know (`gh pr comment <pr> --body-file -`).
-3. Release the claim: `gh pr edit <pr> --remove-label claimed --remove-label "owner:<login>"`.
+3. Follow the assignment removal rules in `release-pr`.
 4. Update the record with `--event released` (step 4), add the same note under `## Übergaben` as `### <date> · <login>`, commit and push.
 5. Keep the worktree unless the user asks to remove it (`npm run worktree:remove`, see step 3).
 
-Done when: the branch is pushed, the comment is on the PR, both labels are gone and the record says `status: "released"`.
+Done when: the branch is pushed, the comment is on the PR, the user is no longer assigned and the record says `status: "released"`.

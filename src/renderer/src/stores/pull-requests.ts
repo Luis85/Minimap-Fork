@@ -20,9 +20,9 @@ export const usePullRequestsStore = defineStore('pull-requests', () => {
   const query = ref('')
   const context = ref('')
   const grouped = ref(false)
-  const sort = ref<'rank' | 'owner' | 'context' | 'name' | 'stage'>('rank')
+  const sort = ref<'rank' | 'assignee' | 'context' | 'name' | 'stage'>('rank')
   const stage = ref('')
-  const owner = ref('')
+  const assignee = ref('')
   const includeClosed = ref(false)
   const tab = ref<'overview' | 'development' | 'changes' | 'discussion' | 'review' | 'history'>('overview')
   const scroll = ref(0)
@@ -109,7 +109,7 @@ export const usePullRequestsStore = defineStore('pull-requests', () => {
       query.value = ''
       filter.value = 'all'
       stage.value = ''
-      owner.value = ''
+      assignee.value = ''
       context.value = contextId
       scroll.value = 0
     }
@@ -136,7 +136,7 @@ export const usePullRequestsStore = defineStore('pull-requests', () => {
     grouped,
     sort,
     stage,
-    owner,
+    assignee,
     includeClosed,
     tab,
     scroll,

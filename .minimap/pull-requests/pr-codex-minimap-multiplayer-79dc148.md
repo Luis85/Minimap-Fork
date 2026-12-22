@@ -1,9 +1,8 @@
 ---
-schema_version: 2
+schema_version: 3
 id: "pr-codex-minimap-multiplayer-79dc148"
 title: "Minimap Multiplayer – Epic und erste Ideen für die Zusammenarbeit im Team"
 stage: "ideation"
-owner: null
 claim:
   status: "open"
   since: null

@@ -1,9 +1,8 @@
 ---
-schema_version: 2
+schema_version: 3
 id: "pr-claude-releases-22f8fff"
 title: "Releases: Spec, ADR 0042 und Tickets"
 stage: "refinement"
-owner: null
 claim:
   status: "open"
   since: null

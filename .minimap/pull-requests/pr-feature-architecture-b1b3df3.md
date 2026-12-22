@@ -1,9 +1,8 @@
 ---
-schema_version: 2
+schema_version: 3
 id: "pr-feature-architecture-b1b3df3"
 title: "architecture: Ereignisse je Erweiterung, Workflows und Git (123–138)"
 stage: "in-development"
-owner: null
 claim:
   status: "open"
   since: null

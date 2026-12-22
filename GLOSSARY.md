@@ -105,7 +105,7 @@ _Avoid_: Arbeitsbereich, Workspace, Sandbox, Kopie (allein; das ist eine Umsetzu
 _English_: Worktree
 
 **Pull Request** (PR):
-Ein **Inkrement**, das das Team dem Produkt hinzufügen will, und der Einstieg dazu, wie es gebaut wurde. Er entsteht lokal und so früh wie möglich (Skill `start-pr`): Sein Datensatz `.minimap/pull-requests/<id>.md` ist der PR, mit eindeutiger, nie wiederverwendeter ID (`pr-<slug>-<hash>`), einem Besitzer, optional Mitarbeitenden, einer *Stufe*, seinem *Arbeitsstand* (Feld `arbeitsstand`, ein Verweis, sobald Minimap Arbeitsstände führt), Branch, Basis und Worktree (je PR einer, damit mehrere Inkremente nebeneinander laufen), Kommentaren und, sobald gepusht, der Verknüpfung mit GitHub (Nummer und Adresse, sonst keine). Regeln für bereit und fertig in `DEFINITION_OF_READY.md` und `DEFINITION_OF_DONE.md`, Labels in `.minimap/pr-labels.json`.
+Ein **Inkrement**, das das Team dem Produkt hinzufügen will, und der Einstieg dazu, wie es gebaut wurde. Er entsteht lokal und so früh wie möglich (Skill `start-pr`): Sein Datensatz `.minimap/pull-requests/<id>.md` ist der PR, mit eindeutiger, nie wiederverwendeter ID (`pr-<slug>-<hash>`), Zuweisungen (GitHub `assignees`), optional Mitarbeitenden, einer *Stufe*, seinem *Arbeitsstand* (Feld `arbeitsstand`, ein Verweis, sobald Minimap Arbeitsstände führt), Branch, Basis und Worktree (je PR einer, damit mehrere Inkremente nebeneinander laufen), Kommentaren und, sobald gepusht, der Verknüpfung mit GitHub (Nummer und Adresse, sonst keine). Regeln für bereit und fertig in `DEFINITION_OF_READY.md` und `DEFINITION_OF_DONE.md`, Labels in `.minimap/pr-labels.json`.
 _Avoid_: Merge Request, Änderung (allein), Branch (das ist nur sein Teil im Git)
 _English_: pull request
 

@@ -1,12 +1,13 @@
 ---
-schema_version: 2
+schema_version: 3
 id: "pr-feature-outside-file-sync-235319d"
 title: "Import & Sync 1.0 – Externe Dateien und Ordner ins Projekt kopieren"
 stage: "in-review"
-owner: "Luis85"
 claim:
   status: "claimed"
   since: "2026-12-22T03:13:43.666Z"
+  pending_assignees:
+    - "Luis85"
 collaborators: []
 blocked_by: []
 arbeitsstand: null

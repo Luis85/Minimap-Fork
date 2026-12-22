@@ -39,7 +39,7 @@ function item(overrides: Partial<PullRequest> = {}): PullRequest {
     stage: 'design',
     branch: 'feature/csv',
     base: 'main',
-    owner: null,
+    assignees: [],
     contextId: 'work',
     worktree: '/tree',
     merged: false,

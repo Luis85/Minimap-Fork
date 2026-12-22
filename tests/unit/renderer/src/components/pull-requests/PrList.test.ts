@@ -19,7 +19,7 @@ function item(id: string): PullRequest {
     id,
     title: id,
     description: '',
-    owner: null,
+    assignees: [],
     stage: 'design',
     branch: id,
     base: 'main',
@@ -55,6 +55,20 @@ async function prepare() {
 }
 
 describe('PR-Liste', () => {
+  it('findet einen PR auch über die zweite zugewiesene Person', async () => {
+    const { store, pinia } = await prepare()
+    store.snapshot = {
+      ...store.snapshot!,
+      login: 'Alex',
+      items: [{ ...item('Ziel'), assignees: ['Kim', 'Alex'] }, item('Andere')]
+    }
+    store.filter = 'mine'
+    store.assignee = 'Alex'
+    const wrapper = mount(PrList, { global: { plugins: [pinia] } })
+    expect(wrapper.text()).toContain('Kim, Alex')
+    expect(wrapper.text()).not.toContain('Andere')
+  })
+
   it('zeigt die Teilauswahl und übernimmt neue Tickets erst nach erneuter Freigabe', async () => {
     const { store, pinia } = await prepare()
     const pr = {

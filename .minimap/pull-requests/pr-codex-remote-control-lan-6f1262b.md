@@ -1,12 +1,13 @@
 ---
-schema_version: 2
+schema_version: 3
 id: "pr-codex-remote-control-lan-6f1262b"
 title: "Remote Control: laufende Sessions im lokalen Netz vom Handy aus bedienen"
 stage: "in-review"
-owner: "Luis85"
 claim:
   status: "claimed"
   since: "2026-12-22T05:18:12.892Z"
+  pending_assignees:
+    - "Luis85"
 collaborators: []
 blocked_by: []
 arbeitsstand: null

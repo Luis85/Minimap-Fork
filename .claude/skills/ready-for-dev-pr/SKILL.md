@@ -10,12 +10,12 @@ description: Labels a GitHub pull request `ready-for-dev`, so developers can pic
 ## 1. Read the PR
 
 ```bash
-gh pr view <pr> --json number,title,url,state,isDraft,labels,body,headRefName
+gh pr view <pr> --json number,title,url,state,isDraft,assignees,labels,body,headRefName
 ```
 
 - Closed or merged: end with that answer.
 - `stage:in-review`: development is done. Ask whether it really goes back to development; on yes, step 3 moves it to `in-development`.
-- A claim (`owner:<login>`) of someone other than the user: name the owner and ask whether they agreed.
+- GitHub assignees other than the user: name them and ask whether they agreed.
 
 Done when: the PR is open, and any of the cases above is settled with the user.
 
@@ -38,4 +38,4 @@ A PR in `stage:in-review` goes back with `stage-pr in-development`; any other st
 
 Draft a short comment with the tickets to build and the first step, show it to the user, and post it on their yes (`gh pr comment <pr> --body-file -`). Refresh the record if the PR has one: `gh pr view <pr> --json "$(node .claude/skills/claim-pr/pr-record.mjs --fields)" | node .claude/skills/claim-pr/pr-record.mjs --sync --dir <checkout>`.
 
-Done when: `gh pr view <pr> --json labels` shows `ready-for-dev` and a stage other than `stage:in-review`, and the comment is posted or declined.
+Done when: `gh pr view <pr> --json assignees,labels` shows `ready-for-dev` and a stage other than `stage:in-review`, and the comment is posted or declined.

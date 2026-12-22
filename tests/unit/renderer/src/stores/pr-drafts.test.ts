@@ -31,7 +31,7 @@ const pr: PullRequest = {
   contextId: id,
   worktree: '/export',
   github: null,
-  owner: null,
+  assignees: [],
   stage: 'ideation',
   merged: false,
   closed: false,

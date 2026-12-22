@@ -1,12 +1,13 @@
 ---
-schema_version: 2
+schema_version: 3
 id: "pr-codex-profil-persistenz-0f72640"
 title: "Profilspeicher hinter fachlichen Ports isolieren"
 stage: "in-review"
-owner: "Luis85"
 claim:
   status: "claimed"
   since: "2026-12-21T12:53:10.631Z"
+  pending_assignees:
+    - "Luis85"
 collaborators: []
 blocked_by: []
 arbeitsstand: null

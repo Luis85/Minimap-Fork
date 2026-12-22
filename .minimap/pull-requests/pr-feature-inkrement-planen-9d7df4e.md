@@ -1,12 +1,13 @@
 ---
-schema_version: 2
+schema_version: 3
 id: "pr-feature-inkrement-planen-9d7df4e"
 title: "Inkremente im Backlog planen und den Autopiloten nach PR-Rang steuern"
 stage: "in-review"
-owner: "Luis85"
 claim:
   status: "claimed"
   since: "2026-12-21T15:33:58.333Z"
+  pending_assignees:
+    - "Luis85"
 collaborators: []
 blocked_by: []
 arbeitsstand: null

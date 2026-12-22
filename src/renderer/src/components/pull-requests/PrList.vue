@@ -19,17 +19,19 @@ const contextName = (p: PullRequest) =>
 const stageName = (p: PullRequest) => (p.stage ? m.value.stages[p.stage] : m.value.unknown)
 const sort = computed(() => store.sort)
 function sortValue(p: PullRequest) {
-  return { rank: '', name: p.title, context: contextName(p), owner: p.owner ?? '', stage: stageName(p) }[sort.value]
+  return { rank: '', name: p.title, context: contextName(p), assignee: p.assignees.join(', '), stage: stageName(p) }[
+    sort.value
+  ]
 }
 function matches(p: PullRequest) {
   if (store.context && store.context !== p.contextId) return false
   if (store.stage && store.stage !== p.stage) return false
-  if (store.owner && store.owner !== p.owner) return false
+  if (store.assignee && !p.assignees.includes(store.assignee)) return false
   return matchesSearch(p)
 }
 function matchesSearch(p: PullRequest) {
   if (!matchesFilter(p, store.filter, store.snapshot?.login ?? null)) return false
-  const text = [nameOf(p), p.owner, contextName(p), p.branch, p.github?.repository].join(' ')
+  const text = [nameOf(p), ...p.assignees, contextName(p), p.branch, p.github?.repository].join(' ')
   return text.toLowerCase().includes(store.query.trim().toLowerCase())
 }
 const rows = computed(() => {
@@ -53,14 +55,16 @@ const { marker, changed } = ranking
 const scope = computed(() => {
   if (changed.value) return m.value.rank + ' ' + store.ranks.get(changed.value)
   if (store.grouped) return m.value.within
-  return store.filter !== 'all' || store.query || store.context || store.stage || store.owner ? m.value.restricted : ''
+  return store.filter !== 'all' || store.query || store.context || store.stage || store.assignee
+    ? m.value.restricted
+    : ''
 })
 function reset() {
   store.filter = 'all'
   store.query = ''
   store.context = ''
   store.stage = ''
-  store.owner = ''
+  store.assignee = ''
   store.includeClosed = true
 }
 </script>
