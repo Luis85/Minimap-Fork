@@ -224,6 +224,22 @@ describe('Nachholen beim Öffnen der Umgebung', () => {
     expect(context.list()).toHaveLength(2)
   })
 
+  it('reserviert bei überlappenden Seiten des Betriebsjournals jede Ticket-ID nur einmal', async () => {
+    const context = harness(directory, { kind: 'event', event: 'ticket.created' })
+    const payload = { environment, ticket: moved.ticket }
+    context.happen('ticket.created', payload)
+    ok(await context.activate())
+    const first = context.happen('ticket.created', payload)
+    const second = context.happen('ticket.created', { ...payload, ticket: '.scratch/a/issues/02-b.md' })
+    vi.spyOn(context.journal, 'since')
+      .mockResolvedValueOnce({ events: [first], more: true })
+      .mockResolvedValueOnce({ events: [first, second], more: false })
+    const reopened = context.fresh()
+    await reopened.open()
+    await reopened.wake(second)
+    expect(context.list()).toHaveLength(2)
+  })
+
   it('startet bei abgelaufenem Cursor nichts nach und hört danach weiter', async () => {
     const context = harness(directory, { kind: 'event', event: 'ticket.moved' })
     context.happen('ticket.created', { environment: '/a', ticket: moved.ticket })

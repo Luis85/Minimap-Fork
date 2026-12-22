@@ -182,16 +182,18 @@ async function replay(row: Activation, source: TriggerSources, all: WorkflowRun[
   }
   if (!row.cursor || !source.since) return restart
   const events: Occurrence[] = []
-  let cursor = row.cursor
+  let cursor: EventId = row.cursor
+  // Überlappende Seiten dürfen denselben Auftrag nicht zweimal erzeugen.
+  function accept(event: CoreEvent) {
+    if (!after(event.id, cursor)) return
+    if (matchesEvent(source, row.environment, row.trigger, cursor, event, all))
+      events.push(...occurrence(row, event, all))
+    cursor = event.id
+  }
   for (let page = 0; page < REPLAY_PAGES; page++) {
     const result = await source.since(cursor)
     if ('reason' in result) return gap()
-    for (const event of result.events) {
-      if (!after(event.id, cursor)) continue
-      if (matchesEvent(source, row.environment, row.trigger, cursor, event, all))
-        events.push(...occurrence(row, event, all))
-      cursor = event.id
-    }
+    for (const event of result.events) accept(event)
     if (!result.more) return advanced(row, cursor, events)
   }
   return gap()
