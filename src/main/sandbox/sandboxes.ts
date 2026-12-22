@@ -38,6 +38,8 @@ interface SandboxParts {
   /** Ob die Richtlinie Schreiben durch die Einrichtung in diesem Ordner zulässt. */
   setupAllowed: (root: string) => boolean
   log: Pick<Logger, 'error'>
+  /** Hört jede Kennung, bevor ihr Ordner entsteht: Das Aufräumen lässt sie in Ruhe. */
+  creating?: (id: string) => void
   now?: () => number
   newId?: () => string
 }
@@ -55,6 +57,7 @@ export function createSandboxes({
   setup,
   setupAllowed,
   log,
+  creating,
   now = Date.now,
   newId = () => sandboxIdFrom(randomBytes(SANDBOX_ID_LENGTH))
 }: SandboxParts) {
@@ -105,7 +108,9 @@ export function createSandboxes({
     const root = await folders.ensure(place.root)
     if ('reason' in root) return { reason: sandboxFailureOf(root.reason), detail: place.root }
     for (let tries = 0; tries < ID_TRIES; tries++) {
-      const result = await attempt(root.path, newId())
+      const id = newId()
+      creating?.(id)
+      const result = await attempt(root.path, id)
       if (result !== 'taken') return result
     }
     return { reason: 'failed', detail: 'Keine freie Kennung' }

@@ -1,0 +1,176 @@
+/**
+ * Aufräumen beim Start (ADR 0045, Entscheidung 11): Sandboxes aus einem früheren Lauf. Unveränderte gehen still, alle
+ * anderen sind verwaist und warten auf „Behalten …“ oder „Löschen“. Was dieser Lauf anlegt oder öffnet, gehört nicht dazu;
+ * ob eine andere Instanz läuft, sagt die Sperre.
+ */
+import type { AbsolutePath } from '../../shared/brands'
+import type { DeletionRefusal, DeletionResult } from '../../shared/sandbox/deletion'
+import type { KeepRefusal, KeepResult } from '../../shared/sandbox/keeping'
+import { sandboxName } from '../../shared/sandbox/name'
+import type { OrphanedSandbox } from '../../shared/sandbox/orphan'
+import type { WindowConnection } from '../ports/connection'
+import type { InstanceLock } from '../ports/instance-lock'
+import type { Logger } from '../ports/logger'
+import type { SandboxChangesOf } from './changes'
+import type { createSandboxDeletion } from './delete'
+import type { createSandboxKeeping } from './keep'
+import type { ListedSandbox } from './listing'
+import type { Sandboxes } from './sandboxes'
+import { untilAborted } from './until-aborted'
+
+interface OrphanParts {
+  all: () => Promise<ListedSandbox[]>
+  markerOf: Sandboxes['markerOf']
+  changesOf: SandboxChangesOf
+  deletion: ReturnType<typeof createSandboxDeletion>
+  keeping: Pick<ReturnType<typeof createSandboxKeeping>, 'choosePlace' | 'move'>
+  lock: Pick<InstanceLock, 'acquire'>
+  /** Die Liste der verwaisten oder „Zuletzt geöffnet“ hat sich geändert. */
+  changed: () => void
+  log: Pick<Logger, 'error'>
+}
+
+export function createSandboxOrphans({ all, markerOf, changesOf, deletion, keeping, lock, changed, log }: OrphanParts) {
+  /** Endet mit der App: Was noch läuft, hört an der nächsten sicheren Stelle auf. */
+  const ending = new AbortController()
+  const created = new Set<string>()
+  const opened = new Set<string>()
+  const orphans = new Map<string, ListedSandbox>()
+  /** Woran gerade gelöscht oder verschoben wird. `yields`: stilles Löschen, das dem Öffnen weicht. */
+  const working = new Map<string, { done: Promise<unknown>; yields?: AbortController }>()
+
+  const isUsed = ({ path, marker }: ListedSandbox) => opened.has(path) || created.has(marker.id)
+
+  const report = (): void => {
+    if (!ending.signal.aborted) changed()
+  }
+
+  async function during<T>(path: string, work: Promise<T>, yields?: AbortController): Promise<T> {
+    working.set(path, { done: work, ...(yields && { yields }) })
+    try {
+      return await work
+    } finally {
+      working.delete(path)
+    }
+  }
+
+  /** Nimmt sie mit ihrer jetzigen Markierung in die Liste; ist sie keine Sandbox mehr oder benutzt, fehlt sie dort. */
+  async function show(one: ListedSandbox): Promise<void> {
+    const marker = await markerOf(one.path)
+    if (marker && !isUsed(one)) orphans.set(one.path, { path: one.path, marker })
+    else orphans.delete(one.path)
+    report()
+  }
+
+  async function removeSilently(one: ListedSandbox): Promise<void> {
+    if (isUsed(one) || ending.signal.aborted) return
+    const yields = new AbortController()
+    const signal = AbortSignal.any([ending.signal, yields.signal])
+    const result = await during(one.path, deletion.remove(one.path, signal, { onlyUnchanged: true }), yields)
+    if ('reason' in result) await show(one)
+    else report()
+  }
+
+  async function tidy(): Promise<void> {
+    if (!lock.acquire()) return
+    const found = await all()
+    const unchanged: ListedSandbox[] = []
+    // Erst alle ansehen: Geänderte stehen so sofort da, das Löschen wartet auf die Listen der Anbieter.
+    for (const one of found) {
+      if (isUsed(one)) continue
+      const changes = await untilAborted(changesOf(one.path), ending.signal, { reason: 'unknown' as const })
+      if (ending.signal.aborted) return
+      if ('reason' in changes || changes.total > 0) await show(one)
+      else unchanged.push(one)
+    }
+    for (const one of unchanged) await removeSilently(one)
+    if (ending.signal.aborted) return
+    await deletion.finishRemainders({ signal: ending.signal, staging: (id) => !created.has(id) })
+  }
+
+  async function remove(path: AbsolutePath): Promise<DeletionResult> {
+    const one = orphans.get(path)
+    if (!one) return { reason: 'not-sandbox' }
+    const result = await during(path, deletion.remove(path, ending.signal))
+    if ('reason' in result) await show(one)
+    else {
+      orphans.delete(path)
+      report()
+    }
+    return result
+  }
+
+  async function keep(
+    path: AbsolutePath,
+    page: WindowConnection
+  ): Promise<KeepResult | { cancelled: true } | { reason: KeepRefusal }> {
+    if (!orphans.has(path)) return { reason: 'not-sandbox' }
+    const chosen = await keeping.choosePlace(path, page)
+    if (!('place' in chosen)) return chosen
+    // Während der Wahl kann sie jemand geöffnet oder gelöscht haben.
+    if (!orphans.has(path)) return { reason: opened.has(path) ? 'running' : 'not-sandbox' }
+    const result = await during(path, keeping.move(path, chosen.place, { signal: ending.signal }))
+    if ('reason' in result) return result
+    orphans.delete(path)
+    report()
+    return result
+  }
+
+  return {
+    /** Diese Kennung legt dieser Lauf an. */
+    creating: (id: string): void => void created.add(id),
+
+    /**
+     * Vor jedem Öffnen eines Ordners: Die Sandbox gehört ab jetzt diesem Lauf. Ein stilles Löschen gibt auf; war es
+     * schon zu weit oder löscht oder verschiebt der Nutzer sie, wartet das Öffnen, bis feststeht, ob es sie noch gibt.
+     */
+    async claim(path: AbsolutePath): Promise<void> {
+      opened.add(path)
+      if (orphans.delete(path)) report()
+      const work = working.get(path)
+      work?.yields?.abort()
+      await work?.done.catch(() => {})
+    },
+
+    /** Startet das Aufräumen, ohne zu warten. Das Ergebnis beendet es mit der App. */
+    start() {
+      void tidy().catch((error: unknown) => log.error('sandbox.tidy', error))
+      return {
+        name: 'sandbox.tidy',
+        /**
+         * Wartet nur auf begonnenes Löschen und Verschieben. Nachsehen hört einfach auf, und einen angefangenen Rest
+         * bringt der nächste Start zu Ende.
+         */
+        shutdown(): Promise<void> | void {
+          ending.abort()
+          const begun = [...working.values()].map(({ done }) => done)
+          if (begun.length > 0) return Promise.allSettled(begun).then(() => {})
+        },
+        dispose: () => ending.abort()
+      }
+    },
+
+    /** Die verwaisten, neueste zuerst, mit dem Namen in der Sprache der App. */
+    list: (): OrphanedSandbox[] =>
+      [...orphans.values()]
+        .map(({ path, marker: { createdAt, notDeleted } }) => ({
+          path,
+          name: sandboxName(createdAt),
+          createdAt,
+          notDeleted: notDeleted !== undefined
+        }))
+        .sort((a, b) => b.createdAt - a.createdAt),
+    has: (path: string): boolean => orphans.has(path),
+
+    /** Ob dort jemand arbeitet, den Minimap nicht beenden darf; nur für verwaiste. */
+    async hasForeignWriter(path: AbsolutePath): Promise<boolean> {
+      if (!orphans.has(path)) return false
+      const seen: { use: string } | { reason: DeletionRefusal } = await deletion.use(path, ending.signal)
+      return 'use' in seen && seen.use === 'foreign'
+    },
+    keep,
+    remove
+  }
+}
+
+export type SandboxOrphans = ReturnType<typeof createSandboxOrphans>
