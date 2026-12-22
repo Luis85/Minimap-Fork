@@ -235,8 +235,19 @@ it('liest neu, wenn der Reiter wieder zu sehen ist', async () => {
   expect(changes).toHaveBeenCalledTimes(1)
 })
 
+it('verborgen liest der Reiter nichts, auch nicht nach einem neuen Ordner; beim Zeigen einmal alles', async () => {
+  const { wrapper, folderFacts, changes, existingFiles } = await setup({ active: false })
+  mounted.push(wrapper)
+  await wrapper.setProps({ cwd: root + '/.wt/a' })
+  await flushPromises()
+  for (const mock of [folderFacts, changes, existingFiles]) expect(mock).not.toHaveBeenCalled()
+  await wrapper.setProps({ active: true })
+  await flushPromises()
+  for (const mock of [folderFacts, changes, existingFiles]) expect(mock).toHaveBeenCalledTimes(1)
+})
+
 it('nach dem ersten Speichern der neuen AGENTS.md zeigt die Zeile die Datei statt „Hinzufügen“', async () => {
-  const { wrapper, existingFiles, rows } = await setup({ cwd: root + '/.wt/a' })
+  const { wrapper, existingFiles, folderFacts, changes, rows } = await setup({ cwd: root + '/.wt/a' })
   mounted.push(wrapper)
   vi.spyOn(useViewStore(), 'showFile').mockResolvedValue()
   vi.spyOn(useViewStore(), 'paneOfFile').mockReturnValue('p1')
@@ -244,11 +255,16 @@ it('nach dem ersten Speichern der neuen AGENTS.md zeigt die Zeile die Datei stat
   await flushPromises()
   expect(useEditingStore().isNewFile('.wt/a/AGENTS.md')).toBe(true)
   existingFiles.mockResolvedValue(['.wt/a/AGENTS.md', null])
-  // So meldet das Feld das erste Speichern (`use-preview-feed.ts`).
+  folderFacts.mockClear()
+  changes.mockClear()
+  // So meldet das Feld das erste Speichern (`use-edit-model.ts`).
   useEditingStore().forgetNewFile('.wt/a/AGENTS.md')
   await flushPromises()
   expect(wrapper.find('[data-action=add]').exists()).toBe(false)
   expect(rows('instructions')[0]!.text()).toBe('AnweisungenAGENTS.md')
+  // Nur die Anweisungen können sich geändert haben.
+  expect(folderFacts).not.toHaveBeenCalled()
+  expect(changes).not.toHaveBeenCalled()
 })
 
 it('ohne Feld für die neue Datei bleibt sie nicht „neu“', async () => {
