@@ -1,6 +1,6 @@
 # Sandbox-Projekte liegen im eigenen Ordner von Minimap und nur Minimap löscht sie
 
-20. Dezember 2026 · Entschieden im Grilling des Bereichs [Sandbox-Projekt](../../.scratch/sandbox-projekt/specs/sandbox-projekt.md) (Entscheidungen 4, 7, 8, 11, 12, 13). Umgesetzt ist das Anlegen (sandbox-projekt/02); Löschen, Behalten und Aufräumen noch nicht.
+20. Dezember 2026 · Entschieden im Grilling des Bereichs [Sandbox-Projekt](../../.scratch/sandbox-projekt/specs/sandbox-projekt.md) (Entscheidungen 4, 7, 8, 11, 12, 13). Umgesetzt sind das Anlegen (sandbox-projekt/02) und das Anzeigen mit den Änderungen (sandbox-projekt/03); Löschen, Behalten und Aufräumen noch nicht.
 
 ## Anlass
 
@@ -25,6 +25,16 @@ Beim Anlegen braucht Minimap Befehle, die `src/main/ports/git-cli.ts` nicht hat 
 - `git rev-parse --verify HEAD`: Sein Hash steht in der Markierung.
 
 Jeder Aufruf außer `--version` bekommt seine Einstellungen mit `-c`: Name und Adresse „Minimap“, keine Signatur, keine Hooks, keine Ignorier- und Attributdatei des Nutzers, keine Umwandlung der Zeilenenden, kein Hintergrundprozess (er hielte unter Windows den Ordner fest). So gelingt der Commit auch ohne Git-Identität, und die Konfiguration des Nutzers bleibt unberührt. Die Markierung entsteht nach dem Commit, weil sie seinen Hash trägt; `.git/info/exclude` nimmt sie aus, damit eine neue Sandbox keine Änderungen zeigt.
+
+Ob eine Sandbox Änderungen hat, liest Minimap mit eigenen Befehlen (`src/main/adapters/git-cli/sandbox-state.ts`, bewertet in `src/main/sandbox/changes.ts`). Sie bekommen dieselben Einstellungen, dazu `--no-optional-locks`, `--no-replace-objects` und ein festes Repository (`--git-dir=.git --work-tree=.`): Fehlt `.git`, fände Git sonst eines weiter oben.
+
+- `git status --porcelain=v2 -z --untracked-files=no --ignore-submodules=none --no-renames`: geänderte Dateien.
+- `git ls-files -z --others --exclude-per-directory=.gitignore --exclude=/.minimap/sandbox.json`: neue Dateien. Nur die `.gitignore` der Sandbox nimmt etwas aus, nicht die Ignorierdatei des Nutzers und nicht `.git/info/exclude`.
+- `git ls-files -z -v`: Dateien, deren Änderungen Git nicht mehr zeigen soll (`assume-unchanged`, `skip-worktree`).
+- `git cat-file -e <erster Commit>` und `git rev-list --count --exclude=refs/stash --all --not <erster Commit>`: Commits auf jedem Ref und jedem HEAD. Fehlt der erste Commit, ist die Geschichte umgeschrieben und das eine Änderung.
+- `git stash list --format=%H` und `git worktree list --porcelain -z`: Stashes und Worktrees. Dazu zählt, was in `<sandbox>.worktrees/` liegt, ohne dass Git es kennt.
+
+Die Dateien liest Minimap vor den Commits, damit ein Commit dazwischen nicht durchfällt. Scheitert ein Befehl, läuft er in das Zeitlimit oder warnt er nur, ist das Ergebnis `unknown`, nie „Unverändert“; eine verborgene Datei ebenso.
 
 ## Folgen
 
