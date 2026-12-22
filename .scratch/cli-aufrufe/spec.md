@@ -74,7 +74,7 @@ Ein Aufrufweg hat die Kennung `<anbieter>.<weg>`. Vorschlag nach dem Inventar:
 
 | Anbieter | Wege |
 |---|---|
-| `claude` | `chat` (nativ, je Turn), `sealed-review`, `turn` („Agenten-Turn“: Autopilot, Inbox, Antwort nur lesend; ein Weg, Q6), `background` (`--bg` Start und Fortsetzen), `background-answer`, `terminal`, `sessions` (`agents --json`, `attach`, `stop`, `rm`), `probe` (`--version`, `--help`, `auth status --json`), `quota`, `commit-suggestion` |
+| `claude` | `chat` (nativ, je Turn), `sealed-review`, `turn` („Agenten-Turn“: Autopilot, Inbox, Antwort nur lesend; ein Weg, Q6), `background` (`--bg` Start und Fortsetzen), `autopilot` (`--bg` des Autopiloten mit eigener Abbildung, Q45), `background-answer`, `terminal`, `sessions` (`agents --json`, `attach`, `stop`, `rm`), `probe` (`--version`, `--help`, `auth status --json`), `quota`, `commit-suggestion` |
 | `codex` | `chat` (App Server je Gespräch), `probe` (mit `--help`, Q9), `terminal`, `quota` |
 | `antigravity` | `turn`, `probe` (mit `--help`, Q9), `terminal`, `quota` |
 | `minimap` | `mcp-server` (`--minimap-mcp-server=<art>`), `inbox` (Inbox-Programm `inbox --environment <pfad>`; Minimap startet es nie selbst, sondern schreibt den Aufruf in den Eintrag für Clients und in die MCP-Konfiguration der Inbox-Turns, siehe Migration) |
