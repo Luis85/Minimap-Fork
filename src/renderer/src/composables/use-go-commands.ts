@@ -2,13 +2,16 @@ import type { RibbonArea } from '../../../shared/ribbon-areas'
 import type { GoCommand } from '../../../shared/app-menu-commands'
 import type { Session } from '../../../shared/session'
 import { goHandlers, planGo, type AreaSection, type PaneAction } from '../frame/go-commands'
+import { planTab, type TabAction, type TabStep } from '../frame/tab-keys'
 import { canOpen } from '../sessions/session-facts'
+import { useAppCommandsStore } from '../stores/app-commands'
 import { useDragStore } from '../stores/drag'
 import { useNoticesStore } from '../stores/notices'
 import { useOverlaysStore } from '../stores/overlays'
 import { useTerminalsStore } from '../stores/terminals'
 import { useViewStore } from '../stores/view'
 import { useMessages } from './use-i18n'
+import { useTabKeys } from './use-tab-keys'
 import { useOpenSession, useSidebarActions } from './use-sidebar-actions'
 import type { SessionId } from '../../../shared/brands'
 
@@ -45,6 +48,7 @@ export function useGoCommands(context: GoContext): ReturnType<typeof goHandlers>
   const notices = useNoticesStore()
   const t = useMessages()
   const actions = useSidebarActions()
+  const appCommands = useAppCommandsStore()
 
   /** Teilen, Vergrößern, Schließen und Nachbarfeld wählen am aktiven Feld (aus `planGo`). */
   function goInPane(action: PaneAction): void {
@@ -54,6 +58,28 @@ export function useGoCommands(context: GoContext): ReturnType<typeof goHandlers>
     // Das neue Feld ist leer und aktiv; es zeigt „Session wählen“, „Neue Session“ und „Datei wählen“.
     drag.closePicker()
     mainView.splitPane(action.split)
+  }
+
+  /** Je Schritt an den Tabs sein Handler (app-rahmen/98). */
+  const tabSteps: { [Do in TabStep['do']]: (step: Extract<TabStep, { do: Do }>) => void } = {
+    nothing: () => {},
+    show: ({ tab }) => void mainView.showTab(tab),
+    new: () => void mainView.newWorkspaceTab(),
+    // Mit denselben Rückfragen wie ✕ (`closeTab`).
+    close: ({ tab }) => void mainView.closeTab(tab),
+    // Am letzten Tab das Fenster wie sein ✕: Der Hauptprozess fragt und verbirgt es (ADR 0025, ADR 0040).
+    closeWindow: () => appCommands.run('window-close'),
+    move: ({ tab, to }) => mainView.moveTab(tab, to)
+  }
+
+  /** In der Folge der Leiste (`planTab`). */
+  function goInTab(action: TabAction): void {
+    const step = planTab(
+      action,
+      mainView.tabList.map(({ id }) => id),
+      mainView.frontTab?.id
+    )
+    ;(tabSteps[step.do] as (step: TabStep) => void)(step)
   }
 
   /** Je Schritt aus `planGo` sein Handler; eine Tabelle statt einer Weiche (CRAP-Grenze). */
@@ -77,7 +103,8 @@ export function useGoCommands(context: GoContext): ReturnType<typeof goHandlers>
     },
     // „Nächste Session, die dich braucht“ und „Rechts teilen“ ohne Anordnung: ein Hinweis.
     notice: (plan) => notices.showNotice(t.value.environment.view[plan.notice]),
-    pane: (plan) => goInPane(plan.action)
+    pane: (plan) => goInPane(plan.action),
+    tab: (plan) => goInTab(plan.action)
   }
 
   function goTo(command: GoCommand): void {
@@ -93,6 +120,9 @@ export function useGoCommands(context: GoContext): ReturnType<typeof goHandlers>
     // Die Tabelle ist je Schritt typisiert; TypeScript verbindet `run[plan.do]` nicht mit `plan`.
     ;(run[plan.do] as (plan: GoPlan) => void)(plan)
   }
+
+  // Mod+1 bis 8 haben keinen Befehl; die übrigen Tasten der Tabs gehen wie das Menü über `planGo`.
+  useTabKeys((key) => ('index' in key ? goInTab({ index: key.index }) : goTo(key.command)))
 
   return goHandlers(goTo)
 }

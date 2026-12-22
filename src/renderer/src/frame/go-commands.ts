@@ -15,6 +15,7 @@ import {
 import type { PluginAreaInfo } from '../../../shared/plugins/registry'
 import type { Session } from '../../../shared/session'
 import type { Edge } from './layout'
+import { tabActionOf, type TabAction } from './tab-keys'
 
 /** Was das aktive Feld tut: vergrößern, schließen, teilen oder das Nachbarfeld in Richtung `edge` aktiv machen (app-rahmen/41). */
 export type PaneAction = 'maximize' | 'close' | { split: 'right' | 'bottom' } | { focus: Edge }
@@ -93,6 +94,8 @@ type GoPlan =
   | { do: 'notice'; notice: 'noneNeedsYou' | 'besideNeedsContent' }
   /** Am aktiven Feld: teilen (das neue Feld ist leer und aktiv, app-rahmen/38), vergrößern und wiederherstellen (app-rahmen/42), schließen oder das Nachbarfeld wählen (app-rahmen/41). */
   | { do: 'pane'; action: PaneAction }
+  /** An den Tabs (app-rahmen/98): wechseln, öffnen, schließen, verschieben. */
+  | { do: 'tab'; action: TabAction }
 
 export interface GoState {
   /** Dialog oder Dateisuche liegt darüber (user-interface/03). */
@@ -183,5 +186,13 @@ export function planGo(command: GoCommand, state: GoState): GoPlan {
     case 'paneUp':
     case 'paneDown':
       return planPane(command, state)
+    case 'nextTab':
+    case 'previousTab':
+    case 'lastTab':
+    case 'newTab':
+    case 'closeTab':
+    case 'moveTabLeft':
+    case 'moveTabRight':
+      return { do: 'tab', action: tabActionOf(command) }
   }
 }
