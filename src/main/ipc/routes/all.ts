@@ -453,13 +453,7 @@ export function routeAll(
       ...routeWorkContextAreas(router, parts),
       routeAutopilot(router, parts.autopilot, registry, prAutomation(parts)),
       routeTerminal(router, {
-        data,
-        sessions: list,
-        registry,
-        terminals,
-        scopes,
-        log,
-        pty,
+        ...{ data, sessions: list, registry, terminals, scopes, log, pty },
         terminalAllowed: parts.policy?.attach
       }),
       routeShell(router, shellParts),
