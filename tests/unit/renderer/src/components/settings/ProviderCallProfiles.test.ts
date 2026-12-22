@@ -193,12 +193,12 @@ describe('Profile im Teil „Aufruf“ (cli-aufrufe/31)', () => {
     const terminal = { profiles: { workspace: { 'permission-mode': { value: 'dontAsk' } } } }
     const { wrapper } = await section({ 'claude.terminal': terminal })
     await choose(wrapper, 'select[name=call-path]', 'claude.background')
-    expect(profile(wrapper, 'workspace').get('[data-from]').text()).toBe('aus Terminal')
+    expect(profile(wrapper, 'workspace').get('[role=status]').text()).toBe('aus Terminal · fest')
     expect(row(wrapper, 'workspace', 'permission-mode').get('.call-profile-value').text()).toBe('dontAsk')
     await choose(wrapper, 'select[name=call-profile]', 'workspace')
     expect(line(wrapper)).toContain('--permission-mode=dontAsk')
     await choose(wrapper, 'select[name=call-path]', 'claude.terminal')
-    expect(wrapper.find('[data-from]').exists()).toBe(false)
+    expect(profile(wrapper, 'workspace').get('[role=status]').text()).toBe('geändert · 1')
   })
 
   it('zeigt englische Wörter', async () => {

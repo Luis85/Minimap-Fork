@@ -6,7 +6,7 @@
  * („Vorgabe“, „geändert · n“, „fest“), dazu „Zurücksetzen“ je Profil und „Profile zurücksetzen“ für alle Profile des
  * Wegs. Keine Rückfrage vor einer Lockerung, nur die Zeile mit der Folge (Q36). Feste Profile (`read-only`, Codex-RPC,
  * `claude.background`, Ollama) beginnen zugeklappt (Q41). Kommen die Werte aus dem Profil eines anderen Wegs (Q44:
- * `claude.background` aus „Terminal“), steht das als Wort in der Kopfzeile. Ohne `pathId` (Ollama) nur lesend und ohne Flags.
+ * `claude.background` aus „Terminal“), steht das als Wort vor dem Zustand. Ohne `pathId` (Ollama) nur lesend und ohne Flags.
  */
 import { computed, reactive } from 'vue'
 import { cliCallPath } from '../../../../shared/cli-calls/catalog'
@@ -55,8 +55,8 @@ const groups = computed(() =>
     return {
       item,
       state,
-      word: summaryWord(state, count),
-      from: fromWord(item.from),
+      // Kommen die Werte aus einem anderen Weg, steht das vor dem Zustand: „aus Terminal · fest“ (Q44).
+      word: [fromWord(item.from), summaryWord(state, count)].filter(Boolean).join(' · '),
       resettable: !!props.pathId && state === 'changed',
       lines: entryLines(item)
     }
@@ -98,7 +98,7 @@ function resetAll(): void {
       </span>
     </h2>
     <details
-      v-for="{ item, state, word, from, resettable: own, lines } in groups"
+      v-for="{ item, state, word, resettable: own, lines } in groups"
       :key="item.profile"
       class="call-profile"
       :data-profile="item.profile"
@@ -114,7 +114,6 @@ function resetAll(): void {
           <span v-if="item.warns" class="state call-profile-warning">{{
             t.sessionDialogs.newSession.bypassWarning
           }}</span>
-          <span v-if="from" class="state" data-from>{{ from }}</span>
           <span class="state" role="status">{{ word }}</span>
           <button
             v-if="own"
