@@ -36,3 +36,9 @@ it('filtert die Umgebung genau mit der Allowlist des Katalogs, dazu LC_*', () =>
   const base = Object.fromEntries(names.map((name) => [name, 'x']))
   expect(Object.keys(printEnvironment(base))).toEqual([...CLAUDE_PRINT_ENVIRONMENT, 'LC_ALL'])
 })
+
+it('lässt run und terminal weg, wenn die Plattform sie nicht kann; der Startdienst nennt dann path-unsupported', () => {
+  const cli = claudeAgentCli({ printClaude: vi.fn<PrintClaude>() })
+  expect(cli.run).toBeUndefined()
+  expect(cli.terminal).toBeUndefined()
+})
