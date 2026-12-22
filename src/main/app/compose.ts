@@ -359,7 +359,7 @@ function build(parts: AppParts, shell: AppShell<AppIpcEvent>, failure: StartFail
       appFiles,
       opener,
       costs,
-      sandboxes: { ...sandboxes, moving: sandboxesAtQuit.moving, removal: sandboxRemoval },
+      sandboxes: { ...sandboxes, ...sandboxesAtQuit.shown, removal: sandboxRemoval },
       language,
       claudeReady,
       settings

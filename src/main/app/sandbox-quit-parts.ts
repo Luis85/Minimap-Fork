@@ -61,7 +61,7 @@ export async function closeWindowsIn(
 }
 
 export function sandboxQuitParts({ sandboxes, platform, windows, opener, dialog, broadcast, restarting }: Parts) {
-  const { all, changesOf, workOf, closeIdle, deletion, keeping, orphans } = sandboxes
+  const { all, changesOf, workOf, insideOf, closeIdle, deletion, keeping, orphans } = sandboxes
   let moving: string[] = []
   /** Eine, die in diesem Lauf entstand, zählt auch, wenn sie nicht mehr in der Liste steht. */
   const present = () =>
@@ -71,6 +71,7 @@ export function sandboxQuitParts({ sandboxes, platform, windows, opener, dialog,
     all,
     changesOf,
     workOf,
+    insideOf,
     closeIdle,
     remove: deletion.remove,
     noteForeignWriter: deletion.noteForeignWriter,
@@ -101,6 +102,7 @@ export function sandboxQuitParts({ sandboxes, platform, windows, opener, dialog,
     ...atQuit,
     /** Ob beim Beenden wegen einer Sandbox zu fragen sein kann: Es braucht dafür ein bereites Fenster. */
     mayAsk: () => atQuit.mayAsk() && windows.registry.pages().some(readyToAsk),
-    moving: () => moving
+    /** Was die Fenster vom Umzug zeigen, und ihr „Abbrechen“. */
+    shown: { moving: () => moving, stopMoving: atQuit.stopMoving }
   }
 }

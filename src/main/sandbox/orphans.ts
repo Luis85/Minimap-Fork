@@ -4,8 +4,7 @@
  * ob eine andere Instanz läuft, sagt die Sperre.
  */
 import type { AbsolutePath } from '../../shared/brands'
-import { cwdMatches, type PathPlatform } from '../../shared/path-containment'
-import { worktreesFolderName } from '../../shared/sandbox/folder-name'
+import type { PathPlatform } from '../../shared/path-containment'
 import type { DeletionRefusal, DeletionResult } from '../../shared/sandbox/deletion'
 import type { KeepRefusal, KeepResult } from '../../shared/sandbox/keeping'
 import { sandboxName } from '../../shared/sandbox/name'
@@ -15,6 +14,7 @@ import type { InstanceLock } from '../ports/instance-lock'
 import type { Logger } from '../ports/logger'
 import type { SandboxChangesOf } from './changes'
 import type { createSandboxDeletion } from './delete'
+import { insideByPath } from './inside'
 import type { createSandboxKeeping } from './keep'
 import type { ListedSandbox } from './listing'
 import type { Sandboxes } from './sandboxes'
@@ -33,10 +33,6 @@ interface OrphanParts {
   log: Pick<Logger, 'error'>
 }
 
-/** Zu einer Sandbox gehören ihr Ordner und der ihrer Worktrees, mit allem darin. */
-const belongsTo = (sandbox: string, folder: string, platform: PathPlatform): boolean =>
-  [sandbox, worktreesFolderName(sandbox)].some((one) => cwdMatches(one, folder, platform))
-
 export function createSandboxOrphans(parts: OrphanParts) {
   const { all, markerOf, changesOf, deletion, keeping, lock, platform, changed, log } = parts
   /** Endet mit der App: Was noch läuft, hört an der nächsten sicheren Stelle auf. */
@@ -49,7 +45,7 @@ export function createSandboxOrphans(parts: OrphanParts) {
   /** Woran gerade gelöscht oder verschoben wird. `yields`: stilles Löschen, das dem Öffnen weicht. */
   const working = new Map<string, { done: Promise<unknown>; yields?: AbortController }>()
 
-  const isOpened = (sandbox: string) => [...opened].some((folder) => belongsTo(sandbox, folder, platform))
+  const isOpened = (sandbox: string) => [...opened].some((folder) => insideByPath(sandbox, platform)(folder))
   const isUsed = ({ path, marker }: ListedSandbox) => isOpened(path) || created.has(marker.id)
 
   const report = (): void => {
@@ -149,10 +145,10 @@ export function createSandboxOrphans(parts: OrphanParts) {
      */
     async claim(folder: AbsolutePath): Promise<void> {
       opened.add(folder)
-      const mine = [...orphans.keys()].filter((path) => belongsTo(path, folder, platform))
+      const mine = [...orphans.keys()].filter((path) => insideByPath(path, platform)(folder))
       for (const path of mine) orphans.delete(path)
       if (mine.length > 0) report()
-      const begun = [...working].filter(([path]) => belongsTo(path, folder, platform)).map(([, work]) => work)
+      const begun = [...working].filter(([path]) => insideByPath(path, platform)(folder)).map(([, work]) => work)
       for (const { yields } of begun) yields?.abort()
       await Promise.allSettled(begun.map(({ done }) => done))
     },

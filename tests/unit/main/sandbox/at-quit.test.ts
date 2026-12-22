@@ -6,10 +6,10 @@ import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { createSandboxesAtQuit, createSandboxOrphans } from '@src/main/sandbox'
 import { absolutePath, type AbsolutePath } from '@src/shared/brands'
-import { pathPlatformFor } from '@src/shared/path-containment'
+import { cwdMatches, pathPlatformFor } from '@src/shared/path-containment'
 import type { QuitSandboxChoice } from '@src/shared/sandbox/quitting'
 import { session } from '@tests/unit/builders'
-import { agent, changed, deletionIn, tempPlace } from './deletion.testutil'
+import { agent, changed, deletionIn, snapshot, tempPlace } from './deletion.testutil'
 
 let root: AbsolutePath
 let temp: string
@@ -20,7 +20,7 @@ afterEach(() => clean())
 function setup(limits = { lookMs: 5_000, removeMs: 5_000 }) {
   const target = deletionIn(root)
   const calls: string[] = []
-  const state = { present: true, restarting: false, closes: true, orphans: [] as AbsolutePath[] }
+  const state = { present: true, restarting: false, closes: true, orphans: [] as AbsolutePath[], elsewhere: '' }
   const refused = vi.fn(async (_name: string, _reason: string) => {})
   const quitting = createSandboxesAtQuit({
     all: target.all,
@@ -28,6 +28,10 @@ function setup(limits = { lookMs: 5_000, removeMs: 5_000 }) {
     workOf: target.workOf,
     remove: target.remove,
     noteForeignWriter: target.noteForeignWriter,
+    insideOf: async (path) => (folder) =>
+      [path, `${path}.worktrees`, ...(state.elsewhere ? [state.elsewhere] : [])].some((one) =>
+        cwdMatches(one, folder, pathPlatformFor(process.platform))
+      ),
     closeIdle: (path) => target.workers.closeIdle([path]),
     keeping: {
       choosePlace: target.keeping.choosePlace,
@@ -115,6 +119,15 @@ describe('Welche Sandboxes in der Rückfrage stehen', () => {
       rows: [expect.objectContaining({ id: idOf(path), stays: true })],
       outside: [foreign]
     })
+  })
+
+  it('rechnet eine Session in einem Worktree, der anderswo liegt, zur Zeile ihrer Sandbox', async () => {
+    const target = setup()
+    await target.sandbox()
+    change(target)
+    target.state.elsewhere = join(temp, 'anderswo')
+    const there = session({ id: 'a', cwd: join(temp, 'anderswo', 'src') })
+    expect(await target.look([there])).toEqual({ rows: [expect.objectContaining({ sessions: 1 })], outside: [] })
   })
 
   it('was nach der Zeitgrenze nicht feststeht, gilt als geändert, und die Session darin gehört trotzdem zur Zeile', async () => {
@@ -365,6 +378,44 @@ describe('Behalten beim Beenden', () => {
     expect(await target.quitting.moveKept(Symbol())).toBe(false)
     expect(target.calls).toEqual(['fenster'])
     expect(target.refused).toHaveBeenCalledWith(expect.any(String), 'running')
+  })
+
+  it('„Abbrechen“ hält beim laufenden Verschieben an: Verschobene bleiben dort, alles andere bleibt, wie es war', async () => {
+    const target = setup()
+    const { paths, place } = await chosen(target, 2)
+    const removed = await target.sandbox()
+    await target.look()
+    const [first, second] = paths as [AbsolutePath, AbsolutePath]
+    await target.answer({ [idOf(first)]: 'keep', [idOf(second)]: 'keep', [idOf(removed)]: 'remove' })
+    const before = await snapshot(second)
+    // Beim zweiten Umzug, nachdem der erste fertig ist.
+    target.planData.mockImplementationOnce(async () => target.forget)
+    target.planData.mockImplementationOnce(async () => (target.quitting.stopMoving(), target.forget))
+    expect(await target.quitting.moveKept(Symbol())).toBe(false)
+    expect(target.calls.at(-1)).toBe('zeigt 0')
+    expect(target.refused).not.toHaveBeenCalled()
+    expect(existsSync(first)).toBe(false)
+    expect(existsSync(join(place, first.slice(root.length + 1), 'inhalt.txt'))).toBe(true)
+    expect(await snapshot(second)).toEqual(before)
+    expect(existsSync(join(place, second.slice(root.length + 1)))).toBe(false)
+    expect(existsSync(removed)).toBe(true)
+
+    // Beim nächsten Beenden gilt der Abbruch nicht mehr.
+    target.quitting.withdraw()
+    await target.look()
+    await target.answer({ [idOf(second)]: 'keep' })
+    expect(await target.quitting.moveKept(Symbol())).toBe(true)
+    expect(existsSync(second)).toBe(false)
+  })
+
+  it('„Abbrechen“ hält das Beenden auch dann auf, wenn das letzte Verschieben schon fertig wird', async () => {
+    const target = setup()
+    const { paths } = await chosen(target)
+    target.forget.mockImplementationOnce(async () => (target.quitting.stopMoving(), true))
+    expect(await target.quitting.moveKept(Symbol())).toBe(false)
+    expect(target.refused).not.toHaveBeenCalled()
+    expect(existsSync(paths[0]!)).toBe(false)
+    expect(target.calls).toContain('liste')
   })
 
   it('das Ende der Sitzung bricht ein langsames Verschieben ab; die geänderte Sandbox ist noch da', async () => {

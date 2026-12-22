@@ -329,7 +329,7 @@ describe('App', () => {
   it('zeigt, was beim Beenden noch umzieht, auch in einem Fenster, das erst dann entsteht (sandbox-projekt/09)', async () => {
     const { wrapper, api } = await mountApp(null, ok, {
       attach: true,
-      api: { sandbox: { moving: () => Promise.resolve(['Sandbox · A', 'Sandbox · B']) } }
+      api: { sandbox: { moving: async () => ['Sandbox · A', 'Sandbox · B'], stopMoving: async () => {} } }
     })
     await vi.dynamicImportSettled()
     await flushPromises()
@@ -338,7 +338,11 @@ describe('App', () => {
       'Sandbox · AWird verschoben',
       'Sandbox · BWird verschoben'
     ])
-    expect(dialog.find('button').exists()).toBe(false)
+    expect(dialog.get('[role="status"]').element.tagName).toBe('DIV')
+    const cancel = dialog.get('button')
+    await cancel.trigger('click')
+    expect(api.sandbox.stopMoving).toHaveBeenCalledOnce()
+    expect(cancel.attributes('disabled')).toBeDefined()
     await dialog.trigger('cancel')
     expect(wrapper.find('dialog.sandbox-moving').exists()).toBe(true)
     api.emit('sandbox.movingChanged', ['Sandbox · B'])

@@ -32,7 +32,9 @@ function routes(created: { path: typeof path } | { reason: (typeof SANDBOX_FAILU
     removing: () => [path],
     takeRefusal: vi.fn(() => 'busy' as const)
   }
-  const sandboxes = { create: async () => created, changesOf, orphans, moving: () => ['Sandbox · A'], removal }
+  const stopMoving = vi.fn()
+  const moving = () => ['Sandbox · A']
+  const sandboxes = { create: async () => created, changesOf, orphans, moving, stopMoving, removal }
   const recentEnvironments = () => [
     { path, name: 'Sandbox', openedAt: 1, sandbox: true as const },
     { path: absolutePath('/projekt'), name: 'projekt', openedAt: 1 }
@@ -47,7 +49,7 @@ function routes(created: { path: typeof path } | { reason: (typeof SANDBOX_FAILU
   }
   const opener = { openEnvironment, recentEnvironments }
   const harness = routeHarness((router) => routeSandbox(router, sandboxes, opener, registry))
-  return { ...harness, openEnvironment, changesOf, orphans, removal }
+  return { ...harness, openEnvironment, changesOf, orphans, removal, stopMoving }
 }
 
 it('öffnet die neue Sandbox wie einen Ordner; nur aus dem Umschalter bleibt das Fenster offen', async () => {
@@ -64,6 +66,12 @@ it('gibt die Änderungen einer Sandbox der Liste weiter und liest keinen anderen
   for (const other of ['/projekt', '/fremd'])
     expect(await call(sandbox.changes, other, page)).toEqual({ reason: 'unknown' })
   expect(changesOf).toHaveBeenCalledExactlyOnceWith(path)
+})
+
+it('hält den Umzug auf Wunsch an', async () => {
+  const { call, stopMoving } = routes({ path })
+  await call(sandbox.stopMoving, undefined, page)
+  expect(stopMoving).toHaveBeenCalledOnce()
 })
 
 it('nennt einem Fenster, das erst währenddessen entsteht, was gerade umzieht', async () => {

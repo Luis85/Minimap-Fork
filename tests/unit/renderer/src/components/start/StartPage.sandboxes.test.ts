@@ -44,6 +44,7 @@ it('fragt mit Änderungen und Laufendem; Abbrechen löscht nichts und gibt den F
   const dialog = wrapper.get('.sandbox-remove')
   expect(dialog.get('.detail').text()).toBe('2 Änderungen · 1 Worktree · 1 Session läuft')
   expect(dialog.get('.danger').text()).toBe(words.quit.stopAndRemove)
+  expect(dialog.get('.close').attributes('aria-label')).toBe(de.sessionDialogs.closeDialog)
   await dialog.get('.cancel').trigger('click')
   await flushPromises()
   expect(wrapper.find('.sandbox-remove').exists()).toBe(false)

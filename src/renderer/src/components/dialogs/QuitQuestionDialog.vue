@@ -30,6 +30,12 @@ const choices = ref<Record<string, QuitSandboxChoice>>(
   )
 )
 
+const describedBy =
+  [
+    ...(props.question.detail ? ['quit-question-detail'] : []),
+    ...(props.question.sandboxes?.length ? ['quit-question-sandboxes'] : [])
+  ].join(' ') || undefined
+
 const cancel = (): void => emit('answer', props.question.requestId, 'cancel')
 
 function quit(choice: 'keep' | 'stop'): void {
@@ -50,7 +56,7 @@ onMounted(() => emit('shown', props.question.requestId))
     class="modal-dialog question-dialog quit-question"
     role="alertdialog"
     aria-labelledby="quit-question-title"
-    :aria-describedby="props.question.detail ? 'quit-question-detail' : undefined"
+    :aria-describedby="describedBy"
     @close="cancel"
   >
     <header class="dialog-heading">
@@ -60,7 +66,12 @@ onMounted(() => emit('shown', props.question.requestId))
       </button>
     </header>
     <p v-if="props.question.detail" id="quit-question-detail" class="detail">{{ props.question.detail }}</p>
-    <QuitSandboxRows v-if="props.question.sandboxes?.length" v-model="choices" :sandboxes="props.question.sandboxes" />
+    <QuitSandboxRows
+      v-if="props.question.sandboxes?.length"
+      id="quit-question-sandboxes"
+      v-model="choices"
+      :sandboxes="props.question.sandboxes"
+    />
     <!--
       Vorgewählt ist, was nichts beendet: Enter lässt die Sessions im
       Hintergrund weiterlaufen. Das Beenden steht abgesetzt links. Schließt die

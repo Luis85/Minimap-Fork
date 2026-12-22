@@ -36,7 +36,7 @@ const details = computed(() => [...lossTexts(t.value, props.changes ?? { reason:
   >
     <header class="dialog-heading">
       <h1 id="sandbox-remove-title">{{ t.sandbox.orphan.removeTitle(name) }}</h1>
-      <button type="button" class="button quiet close" :aria-label="t.sandbox.orphan.cancel" @click="close">
+      <button type="button" class="button quiet close" :aria-label="t.sessionDialogs.closeDialog" @click="close">
         <AppIcon name="close" />
       </button>
     </header>

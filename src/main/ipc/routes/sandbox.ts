@@ -14,6 +14,7 @@ export function routeSandbox(
   sandboxes: Pick<Sandboxes, 'create'> & {
     changesOf: SandboxChangesOf
     moving(): string[]
+    stopMoving(): void
     removal: SandboxRemoval
     orphans: Pick<SandboxOrphans, 'list' | 'find' | 'hasForeignWriter' | 'keep' | 'remove'>
   },
@@ -40,6 +41,7 @@ export function routeSandbox(
     create: (_input, sender) => create(sender, false),
     createBeside: (_input, sender) => create(sender, true),
     moving: () => sandboxes.moving(),
+    stopMoving: () => sandboxes.stopMoving(),
     // Nur für Einträge der Liste: Ein fremder Pfad startet kein Git.
     changes: async (path, sender) => {
       const known = inRecent(path) ?? named(path, sender) ?? sandboxes.orphans.find(path)
