@@ -16,6 +16,7 @@ import { localServer } from '@src/main/adapters/codex/process'
 import { probeProtocol } from '@src/main/adapters/codex/protocol'
 import { codexTerminal } from '@src/main/adapters/codex/terminal'
 import { codexQuota } from '@src/main/adapters/quota/codex'
+import type { PlatformId } from '@src/main/ports/host-platform'
 
 const { access, mkdir, mkdtemp, stat, rm, readFile, execFile, spawn } = vi.hoisted(() => ({
   access: vi.fn(),
@@ -238,7 +239,7 @@ it('Kontingent wie aufgezeichnet: erbt die ganze Umgebung, Anfragen auf stdin', 
   const quota = child()
   spawn.mockReturnValueOnce(quota)
   const signal = new AbortController()
-  const answer = codexQuota(codex, signal.signal)
+  const answer = codexQuota(codex, signal.signal, process.platform as PlatformId)
   const stdin = String(quota.stdin.read())
   signal.abort()
   expect(await answer).toEqual([])

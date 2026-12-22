@@ -9,6 +9,7 @@ import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 import { promisify } from 'node:util'
 import { expect, it, vi } from 'vitest'
+import type { PlatformId } from '@src/main/ports/host-platform'
 
 const started = vi.hoisted(() => [] as { file: string; args: readonly string[]; options: Record<string, unknown> }[])
 
@@ -44,7 +45,9 @@ it('Kontingent wie aufgezeichnet', async () => {
     const binary = join(root, 'agy', 'bin', 'agy.exe')
     await mkdir(dirname(binary), { recursive: true })
     await writeFile(binary, '', { mode: 0o755 })
-    const source = accountQuotas(async () => ({ file: binary })).find((item) => item.id === 'antigravity')
+    const source = accountQuotas(async () => ({ file: binary }), process.platform as PlatformId).find(
+      (item) => item.id === 'antigravity'
+    )
     const signal = new AbortController().signal
     expect(await source?.read(signal)).toEqual([])
     expect(started).toHaveLength(1)

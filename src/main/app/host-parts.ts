@@ -137,7 +137,7 @@ export function hostParts(host: HostPlatform = systemPlatform): AppParts {
     ...directTerminalOn(platform),
     ...(host === systemPlatform && {
       accountQuotas: (locate: LocateProgram, stored?: StoredOverrides) =>
-        accountQuotas(locate, withStoredOverrides(claudeCalls, stored), stored)
+        accountQuotas(locate, platform.id, withStoredOverrides(claudeCalls, stored), stored)
     }),
     imageNetwork,
     costs: (needs) => costParts({ usageTranscripts: usageTranscripts(() => platform.claudeDir()), platform }, needs),
@@ -270,7 +270,7 @@ export function hostParts(host: HostPlatform = systemPlatform): AppParts {
     logged: (log, environment = noEndpointVariables, appFiles, settings, localTools, prompts, locate, stored) => {
       const data = claudeData(platform, log, fileWatcher)
       // Die Entscheidung der Turns in der Sprache der App (cli-aufrufe/17); der Dienst entsteht nach diesen Teilen.
-      const promptText = prompts && ((id: PromptTextId) => prompts().text(id))
+      const { text: promptText, filled } = promptsOf(prompts)
       // Turns und Hintergrund-Sessions ohne Terminal bekommen die Variablen des MCP-Endpunkts (mcp-server/03, Q9),
       // aber kein Token je Session: Sie bekommen den Server `minimap` nicht (agenten-zugriff/15, `session-servers.ts`).
       const agents = createCliCalls(claudeAgentCli(withAgentEnvironment(platform, environment)), stored, branches)
@@ -286,21 +286,14 @@ export function hostParts(host: HostPlatform = systemPlatform): AppParts {
       })
       // Eigene MCP-Server nur aus Minimaps Einstellungen (ollama-integration/11, G12); sie enden mit der App.
       const foreign = foreignServers(mcpClientsOn(platform), settings ? ollamaMcpServers(settings) : () => [])
-      const ollama = ollamaParts(
-        platform.id,
-        appFiles,
-        settings,
-        localTools,
-        foreign,
-        prompts && ((id) => prompts().filled(id))
-      )
+      const ollama = ollamaParts(platform.id, appFiles, settings, localTools, foreign, filled)
       return {
         agentProvider: claude,
         additionalProviders: [gemini, ollama.instance],
         ollama,
         localServers: localAgentEnd(ollama, foreign),
         // Die Werkzeugergebnisse an Claude (cli-aufrufe/42); die nativen Sessions entstehen erst danach.
-        promptText: prompts && ((id: PromptTextId) => prompts().filled(id)),
+        promptText: filled,
         sessionPreferences: data,
         dialog: electronDialog(windowOfPage),
         shell: electronShell,
@@ -308,6 +301,12 @@ export function hostParts(host: HostPlatform = systemPlatform): AppParts {
       }
     }
   }
+}
+
+/** Die Prompttexte der App, roh (`text`) und mit Bausteinen (`filled`); ohne Dienst keine. */
+function promptsOf(prompts: Parameters<AppParts['logged']>[5]) {
+  if (!prompts) return {}
+  return { text: (id: PromptTextId) => prompts().text(id), filled: (id: PromptTextId) => prompts().filled(id) }
 }
 
 /**
@@ -379,7 +378,8 @@ export function directTerminalOn(
         terminalProgram(locate),
         () => platform.shellTerminal().env,
         stored,
-        (cwd) => readBranchAndBase(gitCliOn(platform), cwd)
+        (cwd) => readBranchAndBase(gitCliOn(platform), cwd),
+        platform.id
       )
   }
 }
