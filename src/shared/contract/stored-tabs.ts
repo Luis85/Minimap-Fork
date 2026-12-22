@@ -23,7 +23,7 @@ import { MAX_PATH } from './values'
 const TABS_VERSION = 2
 
 /** So viele Tabs merkt die App höchstens; zusammen haben sie höchstens `MAX_STORED_PANES` Felder. */
-const MAX_STORED_TABS = MAX_STORED_PANES
+export const MAX_STORED_TABS = MAX_STORED_PANES
 
 /**
  * Eine Seite eines losen oder festen Tabs, wie `View` in `renderer/src/frame/view-history.ts` ohne Anordnung: die
@@ -156,10 +156,34 @@ const envelope = v.object({
   workspace: v.exactOptional(place)
 })
 
-/** Die Stelle `at` nach dem Wegfallen der Tabs, die `kept` nicht enthält: sie selbst, sonst ihr rechter, sonst ihr linker Nachbar. */
-function placeAfter(kept: readonly number[], at: number): number {
+/**
+ * Die Stelle `at` nach dem Wegfallen der Tabs, die `kept` (die alten Stellen der bleibenden, aufsteigend) nicht
+ * enthält: sie selbst, sonst ihr rechter, sonst ihr linker Nachbar. Beim Lesen (`rememberedTabs`) und beim Merken
+ * (`toStoredTabs` in `renderer/src/frame/tab-memory.ts`).
+ */
+export function placeAfter(kept: readonly number[], at: number): number {
   const right = kept.findIndex((old) => old >= at)
   return right >= 0 ? right : kept.length - 1
+}
+
+/** Ein Tab, der allein mehr als `MAX_STORED_PANES` Felder hat, passt nie in den Vertrag. */
+export const tooLargeAlone = (tab: StoredWindowTab): boolean => storedTabPanes(tab) > MAX_STORED_PANES
+
+/**
+ * Die Stellen der Tabs, die in die Grenzen des Vertrags passen: der Reihe nach höchstens `MAX_STORED_TABS`; ein Tab,
+ * mit dem die Felder zusammen über `MAX_STORED_PANES` kämen, fällt weg. Beim Lesen und beim Merken dieselbe Regel,
+ * damit ein Fenster mit sehr vielen Tabs nicht den ganzen Eintrag verliert.
+ */
+export function fittingTabs(tabs: readonly StoredWindowTab[]): number[] {
+  const kept: number[] = []
+  let panes = 0
+  tabs.forEach((tab, at) => {
+    const more = storedTabPanes(tab)
+    if (kept.length >= MAX_STORED_TABS || panes + more > MAX_STORED_PANES) return
+    panes += more
+    kept.push(at)
+  })
+  return kept
 }
 
 /**
@@ -175,16 +199,13 @@ export function rememberedTabs(raw: unknown): RememberedTabs | undefined {
   }
   const parsed = v.safeParse(envelope, raw)
   if (!parsed.success) return undefined
-  const kept: number[] = []
-  const tabs: StoredWindowTab[] = []
-  let panes = 0
-  parsed.output.tabs.forEach((candidate, at) => {
+  const valid = parsed.output.tabs.flatMap((candidate, at) => {
     const tab = v.safeParse(storedTab, candidate)
-    if (!tab.success || panes + storedTabPanes(tab.output) > MAX_STORED_PANES) return
-    panes += storedTabPanes(tab.output)
-    kept.push(at)
-    tabs.push(tab.output)
+    return tab.success ? [{ at, tab: tab.output }] : []
   })
+  const fit = fittingTabs(valid.map(({ tab }) => tab)).map((index) => valid[index]!)
+  const kept = fit.map(({ at }) => at)
+  const tabs = fit.map(({ tab }) => tab)
   if (!tabs.length) return undefined
   const { front, workspace } = parsed.output
   const last = workspace === undefined ? -1 : kept.indexOf(workspace)

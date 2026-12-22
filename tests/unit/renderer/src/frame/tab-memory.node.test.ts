@@ -1,7 +1,9 @@
 /** Die Tabs merken und nach dem Neustart wiederherstellen (app-rahmen/95, Plan `tabs.md`, Entscheidungen 7 und 17). */
 import { describe, expect, it } from 'vitest'
 import type { StoredLayout } from '@src/shared/contract/stored-layout'
-import type { StoredTabs } from '@src/shared/contract/stored-tabs'
+import * as v from 'valibot'
+import { MAX_STORED_PANES } from '@src/shared/contract/stored-layout'
+import { storedTabs, type StoredTabs } from '@src/shared/contract/stored-tabs'
 import { panes, single, split, type Content, type Layout } from '@src/renderer/src/frame/layout'
 import { resolveWith, type Resolve } from '@src/renderer/src/frame/layout-memory'
 import { initialTabs } from '@src/renderer/src/frame/tabs'
@@ -118,6 +120,27 @@ describe('toStoredTabs', () => {
     const stored = toStoredTabs(frame.tabs)
     expect(stored?.tabs.map(({ kind }) => kind)).toEqual(['kept', 'kept'])
     expect(stored?.front).toBe(1)
+  })
+
+  it('schneidet 300 Tabs auf die Grenzen des Vertrags, statt den ganzen Eintrag zu verlieren', () => {
+    const many = Array.from({ length: 300 }, (_, at) => ({
+      kind: 'workspace' as const,
+      view: { kind: 'open' as const, layout: single(`p${at}`, file(`f${at}.md`)) }
+    }))
+    const frame = frameOf(many, { front: 299 })
+    const numbered = {
+      ...frame.tabs,
+      list: frame.tabs.list.map((tab, at) => (at > 0 ? { ...tab, number: at + 1 } : tab))
+    }
+    const stored = toStoredTabs(numbered)
+    expect(v.safeParse(storedTabs, stored).success).toBe(true)
+    expect(stored?.tabs).toHaveLength(MAX_STORED_PANES)
+    // Der vordere Tab fiel hinten weg: Der linke Nachbar steht vorn.
+    expect(stored?.front).toBe(MAX_STORED_PANES - 1)
+    expect(stored?.tabs.at(-1)).toEqual({ kind: 'workspace', layout: expect.anything(), number: 256 })
+    // Eine Zahl über der Grenze merkt der Vertrag nicht; der Tab bleibt ohne sie.
+    const high = { ...frame.tabs, list: [{ ...frame.tabs.list[0]!, number: 300 }], front: 0 }
+    expect(toStoredTabs(high)?.tabs).toEqual([{ kind: 'workspace', layout: expect.anything() }])
   })
 })
 
