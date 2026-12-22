@@ -131,9 +131,12 @@ export function createCliCalls(cli: AgentCli, given: StoredOverrides = () => ({}
       if ('reason' in plan) return plan
       return cli.run ? cli.run(plan, options) : unsupported
     },
-    async terminalHelp(path) {
-      if (!needsHelp(path, checked(path, { values: {} })) || freshHelp() !== undefined) return
-      await claudeHelp().catch(() => undefined)
+    terminalHelp(path) {
+      if (!needsHelp(path, checked(path, { values: {} })) || freshHelp() !== undefined) return undefined
+      return claudeHelp().then(
+        () => undefined,
+        () => undefined
+      )
     },
     terminal(path, given) {
       const request = withCallTemplate(checked(path, given), undefined)

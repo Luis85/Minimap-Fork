@@ -50,9 +50,11 @@ export async function runInStartTerminal(
   env?: Readonly<Record<string, string>>
 ): Promise<ShellResult & { failure?: Failure }> {
   if (owner.isClosed()) return { stdout: '', stderr: '', exitCode: 1 }
-  // Zusatzargumente gegen `claude --help`, bevor die PTY startet (cli-aufrufe/08).
-  await calls.terminalHelp?.('claude.terminal')
-  if (owner.isClosed()) return { stdout: '', stderr: '', exitCode: 1 }
+  // Zusatzargumente gegen `claude --help`, bevor die PTY startet (cli-aufrufe/08); ohne Zusätze oder mit frischer
+  // Hilfe startet sie ohne Warten.
+  const help = calls.terminalHelp?.('claude.terminal')
+  if (help) await help
+  if (help && owner.isClosed()) return { stdout: '', stderr: '', exitCode: 1 }
   const command = calls.terminal('claude.terminal', call)
   // Der Grund des Startdiensts mit seinem Wort (cli-aufrufe/08); gestartet wird nichts.
   if ('reason' in command) return { stdout: '', stderr: '', exitCode: 1, failure: refusalFailure(command.reason) }

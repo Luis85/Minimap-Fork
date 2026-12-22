@@ -97,9 +97,10 @@ export interface CliCalls {
   run(path: string, request: CallRequest, options?: AgentRunOptions): Promise<ShellResult | Refused<CliCallReason>>
   /**
    * Fragt vor einem Befehl für die PTY die Hilfe der CLI, wenn der Weg Zusatzargumente hat (zwischengespeichert);
-   * `terminal` prüft sie danach gegen sie (`flag-unknown`). Ohne lesbare Hilfe bleibt es „nicht prüfbar“.
+   * `terminal` prüft sie danach gegen sie (`flag-unknown`). Ohne lesbare Hilfe bleibt es „nicht prüfbar“;
+   * `undefined`: nichts zu fragen, der Befehl entsteht ohne Warten.
    */
-  terminalHelp(path: string): Promise<void>
+  terminalHelp(path: string): Promise<void> | undefined
   /** Der Befehl für die PTY eines Wegs `terminal`. */
   terminal(path: string, request: CallRequest): TerminalCommand | Refused<CliCallReason>
 }
