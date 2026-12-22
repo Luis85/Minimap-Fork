@@ -1,8 +1,9 @@
 import type { NativeDraft } from '../../../shared/contract/native'
 import type { NativeSessions } from '../../sessions'
 import { withoutContext, type ContextGate } from '../../work-contexts'
-import type { GlanceSource } from '../../sessions/native-context'
 type Item = Extract<ReturnType<NativeSessions['find']>, { value: unknown }>['value']
+/** Der Blick des eigenen Fensters für den Turn (agenten-zugriff/11), wie `item.start` ihn nimmt. */
+type GlanceSource = NonNullable<Parameters<Item['start']>[5]>
 
 export async function startNative(
   item: Item,
