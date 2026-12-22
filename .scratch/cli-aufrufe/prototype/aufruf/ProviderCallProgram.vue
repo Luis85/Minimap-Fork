@@ -3,7 +3,7 @@
  * „Programm“ im Teil „Aufruf“ (cli-aufrufe/09, Q2, Spec „Programmsuche“): der gefundene oder gewählte Pfad mit Version
  * und Zustand als Wort, „Datei wählen“ (nur der Dateidialog des Fensters liefert den Pfad) und „Zurücksetzen“ auf
  * automatisch. Nach `ProviderExecutable.vue`, für jeden Anbieter statt nur für die Codex-Terminals; die Knöpfe und
- * Wörter kommen aus `providerSettings`.
+ * Wörter kommen aus `texte.ts`, die Version aus `providerSettings`.
  */
 import { computed, ref } from 'vue'
 import { useMessages } from '@src/renderer/src/composables/use-i18n'
@@ -47,9 +47,9 @@ async function run(action: 'choose' | 'reset'): Promise<void> {
         >
       </span>
       <span class="call-program-actions">
-        <button class="button" type="button" :disabled="busy" @click="run('choose')">{{ p.choose }}</button>
+        <button class="button" type="button" :disabled="busy" @click="run('choose')">{{ words.choose }}</button>
         <button class="button quiet" type="button" :disabled="busy || !program.chosen" @click="run('reset')">
-          {{ p.reset }}
+          {{ words.reset }}
         </button>
       </span>
     </span>

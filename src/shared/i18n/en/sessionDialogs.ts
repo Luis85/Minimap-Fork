@@ -138,22 +138,19 @@ export const sessionDialogs: SessionDialogsMessages = {
       }
     },
     geminiModes: {
-      auto: { name: 'Automatic', explanation: 'Decides which actions run without asking.' },
-      'accept-edits': { name: 'Accept edits', explanation: 'Edits files without asking, asks before commands.' },
-      plan: { name: 'Plan only', explanation: 'Reads and proposes, changes nothing.' }
+      auto: { name: 'Automatic' },
+      'accept-edits': { name: 'Accept edits' },
+      plan: { name: 'Plan only' }
     },
     standard: (current) => (current ? `Default (currently ${current})` : 'Default'),
     bypassWarning: 'without any prompts',
     permissionModes: {
-      manual: { name: 'Ask', explanation: 'Asks before every file change and every command.' },
-      acceptEdits: { name: 'Accept edits', explanation: 'Edits files without asking, asks before commands.' },
-      plan: { name: 'Plan only', explanation: 'Reads and proposes, changes nothing.' },
-      auto: { name: 'Automatic', explanation: 'Decides what is safe without asking and asks about risky steps.' },
-      dontAsk: { name: "Don't ask", explanation: 'Never asks. Skips whatever is not allowed beforehand.' },
-      bypassPermissions: {
-        name: 'Allow everything',
-        explanation: 'Does everything without any prompt, risky steps too.'
-      }
+      manual: { name: 'Ask' },
+      acceptEdits: { name: 'Accept edits' },
+      plan: { name: 'Plan only' },
+      auto: { name: 'Automatic' },
+      dontAsk: { name: "Don't ask" },
+      bypassPermissions: { name: 'Allow everything' }
     },
     reset: 'Reset',
     resetHint: 'Forget the remembered choice for quick start',
