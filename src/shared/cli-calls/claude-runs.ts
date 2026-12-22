@@ -13,7 +13,7 @@ import type { PromptReason } from '../prompts/reasons'
 import type { StartInput } from '../sessions/provider-io'
 import { REPORT_RESULT_TOOL, STUDIO_TOOLS } from '../studio/studio-tool'
 import { call, CLAUDE_PRINT_ENVIRONMENT, flag, policy, protocol, setting, variable } from './claude'
-import { CLAUDE_BACKGROUND_PROFILES, CLAUDE_TURN_PROFILES } from './profiles'
+import { CLAUDE_BACKGROUND_PROFILES, CLAUDE_BACKGROUND_START_PROFILES, CLAUDE_TURN_PROFILES } from './profiles'
 import type { CallEntry, CallPath, CallValues, ChosenProfile, PerCall } from './types'
 
 type Label = CallEntry['label']
@@ -131,7 +131,7 @@ export const CLAUDE_RUN_PATHS: readonly CallPath[] = [
       ...endpoint,
       ...worktree
     ],
-    CLAUDE_BACKGROUND_PROFILES
+    CLAUDE_BACKGROUND_START_PROFILES
   ),
   // Über `claude -p` wie die Turns: `stop` und das Fortsetzen mit der Antwort nach `--`.
   path('claude.background-answer', 'run', 'argument', [

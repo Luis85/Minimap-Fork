@@ -48,7 +48,7 @@ describe('Prüfung einer Abweichung', () => {
     expect(profileEntryProblem('claude.chat', 'workspace', 'permission-mode', text('dontAsk'))).toBeUndefined()
     expect(profileEntryProblem('claude.chat', 'approval', 'permissions-ask', json(['Edit']))).toBeUndefined()
     expect(profileEntryProblem('claude.chat', 'full', 'allow-dangerously-skip-permissions', 'absent')).toBeUndefined()
-    expect(profileEntryProblem('claude.background', 'approval', 'permission-mode', text('auto'))).toBeUndefined()
+    expect(profileEntryProblem('claude.terminal', 'approval', 'permission-mode', text('auto'))).toBeUndefined()
     expect(profileEntryProblem('antigravity.terminal', 'workspace', 'mode', text('plan'))).toBeUndefined()
     expect(profileEntryProblem('claude.turn', 'full', 'permissions', json({ allow: ['Bash(git:*)'] }))).toBeUndefined()
   })
@@ -138,7 +138,7 @@ describe('Folge einer Lockerung', () => {
   it.each([
     ['claude.chat', 'workspace', 'permission-mode', text('bypassPermissions'), 'mode'],
     ['claude.chat', 'approval', 'permission-mode', text('dontAsk'), 'mode'],
-    ['claude.background', 'approval', 'permission-mode', text('auto'), 'mode'],
+    ['claude.terminal', 'approval', 'permission-mode', text('auto'), 'mode'],
     ['antigravity.turn', 'workspace', 'mode', text('auto'), 'mode'],
     ['claude.chat', 'workspace', 'tools', text('Read,Glob,Grep,AskUserQuestion,Edit,Write,Bash'), 'tools'],
     ['claude.chat', 'workspace', 'tools', 'absent', 'tools'],

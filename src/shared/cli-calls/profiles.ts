@@ -88,9 +88,12 @@ export const CLAUDE_TURN_PROFILES: readonly ProfileEntry[] = [
   ...rows('full', { 'permission-mode': text('dontAsk'), permissions: { source: 'user-rules' } })
 ]
 
+/** Werte, die das Protokoll prüft oder die nur lesend gezeigt werden: in jedem Profil fest (cli-aufrufe/29, Q16). */
+const fixed = (table: readonly ProfileEntry[]): ProfileEntry[] => table.map((row) => ({ ...row, role: 'protocol' }))
+
 /**
- * `claude --bg` im Dialog „Neue Session“, über Pipes und in der PTY (Q16). Claudes übrige Modi (`auto`, `dontAsk`)
- * sind Werte, auf die eine Abbildung geändert werden kann (cli-aufrufe/29), keine eigenen Profile.
+ * `claude --bg` im Dialog „Neue Session“ in der PTY (`claude.terminal`, Q16). Claudes übrige Modi (`auto`, `dontAsk`)
+ * sind Werte, auf die eine Abbildung dort geändert werden kann (cli-aufrufe/29), keine eigenen Profile.
  */
 export const CLAUDE_BACKGROUND_PROFILES: readonly ProfileEntry[] = [
   ...rows('read-only', { 'permission-mode': text('plan') }),
@@ -99,15 +102,18 @@ export const CLAUDE_BACKGROUND_PROFILES: readonly ProfileEntry[] = [
   ...rows('full', { 'permission-mode': text('bypassPermissions') })
 ]
 
+/**
+ * Dieselbe Abbildung für `claude --bg` über Pipes (`claude.background`), dort fest (Q28): Die Antwort an
+ * Hintergrund-Sessions erwartet einen bekannten Modus (`CLAUDE_RESPAWN_FLAGS`), also ändert keine Abweichung ihn.
+ */
+export const CLAUDE_BACKGROUND_START_PROFILES: readonly ProfileEntry[] = fixed(CLAUDE_BACKGROUND_PROFILES)
+
 /** `agy --mode` im Turn und mit `-i` (Q16): `read-only`, `workspace`, `full`. */
 export const ANTIGRAVITY_PROFILES: readonly ProfileEntry[] = [
   ...rows('read-only', { mode: text('plan') }),
   ...rows('workspace', { mode: text('accept-edits') }),
   ...rows('full', { mode: text('auto') })
 ]
-
-/** Werte, die das Protokoll prüft oder die nur lesend gezeigt werden: in jedem Profil fest (cli-aufrufe/29, Q16). */
-const fixed = (table: readonly ProfileEntry[]): ProfileEntry[] => table.map((row) => ({ ...row, role: 'protocol' }))
 
 const readOnlySandbox = { type: 'readOnly', networkAccess: false }
 /** Mit Shell stellt Codex Anfragen auch im Leseprofil, und Minimap lehnt sie dort stets ab. */

@@ -83,14 +83,13 @@ describe('paths lesen (cli-aufrufe/08)', () => {
 })
 
 describe('Abweichungen der Profilabbildung lesen (cli-aufrufe/29)', () => {
-  it('ein ungültiger Wert fällt weg, der Rest wirkt; read-only und Codex-RPC wirken nie', () => {
+  it('ein ungültiger Wert fällt weg, der Rest wirkt; read-only, Codex-RPC und der Modus auf --bg wirken nie', () => {
     const { paths, invalid } = readCliCallPaths(fixture('profile.json'))
     expect(paths).toEqual({
       'claude.chat': {
         entries: { 'safe-mode': 'present' },
         profiles: { workspace: { 'permission-mode': { value: 'dontAsk' } } }
-      },
-      'claude.background': { profiles: { approval: { 'permission-mode': { value: 'auto' } } } }
+      }
     })
     expect(invalid).toEqual([
       { path: 'claude.chat', part: 'profiles', profile: 'workspace', entry: 'tools', reason: 'value-invalid' },
@@ -98,6 +97,13 @@ describe('Abweichungen der Profilabbildung lesen (cli-aufrufe/29)', () => {
       { path: 'claude.chat', part: 'profiles', profile: 'read-only', entry: 'tools', reason: 'flag-locked' },
       { path: 'claude.chat', part: 'profiles', reason: 'unknown-profile' },
       { path: 'claude.chat', part: 'profiles', profile: 'full', reason: 'shape' },
+      {
+        path: 'claude.background',
+        part: 'profiles',
+        profile: 'approval',
+        entry: 'permission-mode',
+        reason: 'flag-locked'
+      },
       {
         path: 'codex.chat',
         part: 'profiles',
