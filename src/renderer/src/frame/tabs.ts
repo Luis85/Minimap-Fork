@@ -212,7 +212,7 @@ function withStillDisplaced(tab: Tab): Tab {
 }
 
 /** Der Tab zeigt `layout`, das ihm Inhalte nahm, die woanders stehen: Er merkt sie (`displaced.ts`). */
-export function withDisplacedLayout(tab: Tab, layout: Layout): Tab {
+function withDisplacedLayout(tab: Tab, layout: Layout): Tab {
   if (tab.view.kind !== 'open' || tab.view.layout === layout) return tab
   const displaced = displacedBetween(tab.view.layout, layout, tab.displaced)
   const view = { ...tab.view, layout }

@@ -147,25 +147,33 @@ function displacedOf(saved: StoredLayout, layout: Layout): Displaced[] {
   })
 }
 
+/**
+ * Ein gespeicherter Workspace-Tab: was er zuletzt zeigte (app-rahmen/94), sonst die Anordnung der Bibliothek. Was in
+ * einem anderen Tab steht, bleibt dort, auch nach dem Neustart; der Tab merkt es als verdrängt.
+ */
+function rebuiltSaved(
+  state: Building,
+  entry: Extract<StoredWindowTab, { kind: 'saved' }>,
+  facts: RememberedFacts
+): Omit<Tab, 'id'> | undefined {
+  const saved = facts.saved(entry.workspace)
+  if (!saved) return undefined
+  const layout = entry.layout
+    ? rebuilt(state, entry.layout, facts.resolve, true)
+    : rebuilt(state, saved.layout, saved.resolve, true)
+  if (!layout) return undefined
+  const displaced = displacedOf(saved.layout, layout)
+  return {
+    kind: 'workspace',
+    view: { kind: 'open', layout },
+    workspaceId: entry.workspace,
+    ...(displaced.length && { displaced })
+  }
+}
+
 /** Art, Ansicht und Workspace des gemerkten Tabs, oder nichts, wenn er wegfällt. */
 function rebuiltTab(state: Building, entry: StoredWindowTab, facts: RememberedFacts): Omit<Tab, 'id'> | undefined {
-  if (entry.kind === 'saved') {
-    const saved = facts.saved(entry.workspace)
-    if (!saved) return undefined
-    // Was er zuletzt zeigte (app-rahmen/94): Was in einem anderen Tab steht, bleibt dort, auch nach dem Neustart.
-    const layout = entry.layout
-      ? rebuilt(state, entry.layout, facts.resolve, true)
-      : rebuilt(state, saved.layout, saved.resolve, true)
-    const displaced = layout ? displacedOf(saved.layout, layout) : []
-    return (
-      layout && {
-        kind: 'workspace',
-        view: { kind: 'open', layout },
-        workspaceId: entry.workspace,
-        ...(displaced.length && { displaced })
-      }
-    )
-  }
+  if (entry.kind === 'saved') return rebuiltSaved(state, entry, facts)
   if (entry.kind === 'workspace') {
     const layout = rebuilt(state, entry.layout, facts.resolve, facts.keepUnresolved)
     const taken = state.tabs.list.some(({ number }) => number === entry.number)
