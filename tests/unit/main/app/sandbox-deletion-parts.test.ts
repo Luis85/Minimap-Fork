@@ -39,6 +39,9 @@ function setup() {
     claudeMissing: false,
     gemini: { ok: true, value: [] } as Awaited<ReturnType<RunningWork['agentProvider']['sessions']['listAgents']>>,
     startedHere: false,
+    direct: [] as string[],
+    programs: 0,
+    native: 0,
     windows: [] as string[],
     occupied: false,
     locked: false
@@ -50,7 +53,8 @@ function setup() {
       startedHere: () => state.startedHere,
       isStartingAt: () => false,
       hasShellsIn: () => false,
-      directTerminalsIn: () => [],
+      directTerminalsIn: () => state.direct,
+      programsIn: async () => state.programs,
       closeShellsIn: async () => true,
       // `stopRunning` geht über den einen Weg der Terminals.
       stopSession: async (id: string) => {
@@ -63,6 +67,8 @@ function setup() {
     nativeSessions: {
       inFolders: {
         isOpen: () => false,
+        runningIn: () => state.native,
+        closeIdle: async () => void calls.push('chats zu'),
         end: async () => true,
         forget: (inside: (folder: string) => boolean) => {
           calls.push(`forget ${inside(box)} ${inside(`${box}5`)}`)
@@ -91,7 +97,7 @@ function setup() {
   const appFiles = { file: (...parts: string[]) => absolutePath(join(temp, 'userData', ...parts)) }
   const data = createAppData(appFiles.file, log)
   const { environments: recents } = jsonRecents(data)
-  const { deletion, keeping } = sandboxEndings(
+  const { deletion, keeping, workOf, closeIdle } = sandboxEndings(
     {
       platform: {
         id: process.platform as 'win32' | 'darwin' | 'linux',
@@ -123,7 +129,7 @@ function setup() {
       changesOf: async () => changed(0)
     }
   )
-  return { state, calls, log, data, recents, keeping, ...deletion }
+  return { state, calls, log, data, recents, keeping, workOf, closeIdle, ...deletion }
 }
 type State = ReturnType<typeof setup>['state']
 
@@ -233,4 +239,16 @@ it('behält nicht, solange ein eigenes Fenster offen ist oder jemand Fremdes dor
   target.state.startedHere = true
   expect(await target.keeping.move(box, place, ending)).toMatchObject({ kept: true, gaps: [] })
   expect(target.calls).toEqual([`stop ${sid('s1')}`, 'forget true false'])
+})
+
+it('zählt fürs Beenden gelistete, direkte und native Sessions einmal und Shells mit Programm (sandbox-projekt/09)', async () => {
+  const target = setup()
+  target.state.windows = [box]
+  expect(await target.workOf(box, never())).toEqual({ sessions: 0, terminals: 0 })
+  const listed = agent(box)
+  Object.assign(target.state, { claude: [listed], startedHere: true, direct: [listed.sessionId, sid('s2')] })
+  Object.assign(target.state, { native: 1, programs: 2 })
+  expect(await target.workOf(box, never())).toEqual({ sessions: 3, terminals: 2 })
+  await target.closeIdle(box)
+  expect(target.calls).toEqual(['chats zu'])
 })

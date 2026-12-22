@@ -2,6 +2,7 @@
  * Das Löschen und Behalten von Sandboxen im Zusammenbau (ADR 0045): Woran Minimap eigene Arbeit in einem Ordner erkennt, wie es sie
  * beendet und welche Daten zu ihm gehören. Wer schreibt, ohne dass es hier auffällt, steht in docs/sandbox-loeschen.md.
  */
+import type { AbsolutePath } from '../../shared/brands'
 import { containsPath, pathPlatformFor } from '../../shared/path-containment'
 import type { AppFiles } from '../host'
 import type { AgentSessions } from '../ports/agent-provider'
@@ -17,6 +18,7 @@ import {
   createSandboxGuard,
   createSandboxKeeping,
   createSandboxListing,
+  createSandboxWorkOf,
   createSandboxWorkers,
   type Inside,
   type PlanData,
@@ -27,6 +29,9 @@ import {
 import type { NativeSessions } from '../sessions'
 import type { Terminals } from '../terminal'
 import type { AppParts } from './app-parts'
+
+/** So lange wartet das Zählen auf die Prozesse unter den Shells; was dann nicht feststeht, zählt als laufend. */
+const PROGRAMS_LIMIT_MS = 2_000
 
 /** Was in der App läuft. Entsteht nach den Sandboxen; gefragt wird erst beim Nachsehen und Löschen. */
 export interface RunningWork {
@@ -125,6 +130,16 @@ export function sandboxEndings(
         ])
         return ended.every(Boolean)
       },
+      async running(inside, listed) {
+        const { terminals, nativeSessions } = running()
+        const direct = terminals.directTerminalsIn(inside).filter((id) => !listed.has(id))
+        const starting = terminals.isStartingAt(inside) ? 1 : 0
+        return {
+          sessions: direct.length + starting + nativeSessions.inFolders.runningIn(inside),
+          terminals: await terminals.programsIn(inside, PROGRAMS_LIMIT_MS)
+        }
+      },
+      closeIdle: (inside) => running().nativeSessions.inFolders.closeIdle(inside),
       stop: async (sessionId) => (await stopRunning(running().stop, sessionId)).ok
     }
   })
@@ -145,6 +160,8 @@ export function sandboxEndings(
   const shared = { files, folders, guard, planData, log }
   return {
     all: createSandboxListing({ folders, place, guard, markerOf }),
+    workOf: createSandboxWorkOf({ guard, workers }),
+    closeIdle: (path: AbsolutePath) => workers.closeIdle([path]),
     deletion: createSandboxDeletion({ ...shared, place, workers, changesOf }),
     keeping: createSandboxKeeping({ ...shared, git, dialog, recents, platform: paths })
   }
