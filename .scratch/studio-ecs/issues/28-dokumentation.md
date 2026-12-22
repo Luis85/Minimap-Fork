@@ -25,6 +25,12 @@ Nach Offlineänderung und bei Versionswechsel die bestätigten Quellen erneut le
 
 ## Comments
 
+#317 · [Coverage und fallow auf 8eb45130d](https://github.com/MichaelKayos/Minimap/actions/runs/51104124840/job/157814201607) meldete weiterhin `ModelEvidence.vue:97 <template>` über dem Grenzwert. Die Gegenüberstellung der Quellen liegt jetzt in EvidenceSources.vue. Der Abruf und das Vormerken bleiben im übergeordneten Bedienablauf.
+
+#317 · [ESLint](https://github.com/MichaelKayos/Minimap/actions/runs/51101118616/job/157797731825) meldete den Vue-Import in source-baseline.ts, [Coverage und fallow](https://github.com/MichaelKayos/Minimap/actions/runs/51101118616/job/157803770247) meldete `ModelEvidence.vue:84 <template>` über dem Grenzwert. Der reaktive Zugang liegt nun beim Produktdokument. Die Zeilenbeschreibung und die Knopfzustände werden vor der Darstellung abgeleitet.
+
+#317 · In 645972aff lässt sich der gelesene Stand der drei Markierungsquellen im Produktmodell vormerken und mit dessen normalem Speichern versionieren. Die Electron-Journey `quellenvergleich.e2e.mjs` prüft eine externe Änderung nach erneutem Öffnen. Projektweite Erfassung, Zuordnung zu Releases und Export bleiben offen.
+
 22.12.2026 · Erneute Prüfung vergleicht die Versionen innerhalb der geöffneten Ansicht. Ein dauerhafter Vergleich über Neustarts, die Zuordnung zu Releases und der Export fehlen noch. [Prüfweg und Grenzen](../research/integration-292.md).
 
 21.12.2026 · Übergabe an den Autopilot. Offlineabgleich und Standvergleich sind prüfbar.

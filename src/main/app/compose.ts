@@ -332,7 +332,16 @@ function build(parts: AppParts, shell: AppShell<AppIpcEvent>, failure: StartFail
 
   // Der Erweiterungs-Host-Prozess (erweiterungen/12): Kern und Host mit demselben Build; er startet nach den Routen.
   const needs = { router, scopes, userExtensions, settings, liveEvents, events, localEvents, log, appFiles }
-  const hostOptions = { runtime: runtimes.host, capabilities, platform, language, registry, mcpEndpoint, broadcast }
+  const hostOptions = {
+    diagnostics: { open: traces.extensions.open },
+    runtime: runtimes.host,
+    capabilities,
+    platform,
+    language,
+    registry,
+    mcpEndpoint,
+    broadcast
+  }
   const hosted = own(hostOf(parts, () => quitting, { ...needs, ...hostOptions }))
 
   /** Das Menü der App; es entsteht erst nach den Routen, darum fragt `app.runCommand` es erst beim Aufruf. */
@@ -363,6 +372,7 @@ function build(parts: AppParts, shell: AppShell<AppIpcEvent>, failure: StartFail
       autopilot,
       contributions,
       guests,
+      trackActivity: runtimes.trackActivity,
       studioInventory: runtimes.read,
       list: sessions
     }

@@ -6,6 +6,10 @@ Je Rezept die Dateien in der Reihenfolge, in der man sie ändert, mit einem Beis
 
 | Rezept | Dateien ohne Tests (gezählt) |
 |---|---|
+| [Nutzer-Erweiterung messen](erweiterung-messen.md) | Manifest und Haupt-Teil |
+| [ECS über CLI und MCP](ecs-cli-mcp.md) | Ein Katalog für beide Zugänge |
+| [Aktivität einer Kern-Erweiterung anzeigen](plugin-aktivitaet.md) | 1 bis 2 bei vorhandener Art |
+| [Architekturänderung prüfen](architektur-pruefen.md) | Änderungskosten am zweiten Verbraucher messen |
 | [Anfrage oder Ereignis hinzufügen](anfrage-oder-ereignis.md) | Anfrage 3 bis 5, Ereignis 3 (auch je Session) |
 | [Profilspeicher wechseln](profilspeicher.md) | Je nach bestehendem Port und Adapter |
 | [Port mit Adapter](port-mit-adapter.md) | 5 bis 8 |

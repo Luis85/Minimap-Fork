@@ -95,6 +95,7 @@ describe('Arten von Clients über den ganzen Vertrag (architecture/113)', () => 
       'extension-api.log',
       // Eigene Ereignisse senden (erweiterungen/16): nur Fenster und Erweiterungs-Host.
       'extension-events.publish',
+      'extension-host.diagnostic',
       'extension-host.parts',
       'extension-host.cursor',
       'extension-host.enter',

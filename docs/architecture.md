@@ -6,7 +6,21 @@ Die App verbindet die Adapter. Jeder Haupt-Teil benennt in `fields` seine Dienst
 
 [Die Laufzeitbeobachtung](../src/main/page/runtime-inventory.ts) folgt den vorhandenen Ereignissen der App. Die [Registrierungen von Dateiwächtern](../src/main/environment/watch-ledger.ts) gehören dem gemeinsamen Verteiler. Das Studio stellt eine Momentaufnahme im Fenster der angefragten Umgebung dar. Die [Lesesicht](../src/shared/extension-api/event-view.ts) filtert nach Katalogeintrag, Projekt und Berechtigung vor der Übergabe an die Anzeige.
 
+### Aktivität und Nachweise im Studio
+
+Die [Registrierung einer Plugin-Aktivität](howto/plugin-aktivitaet.md) gehört zum Scope des Haupt-Teils. Der Eigentümer meldet die Lebensdauer seiner echten Ressource. Der Host bindet die Identität und gibt nur deklarierte Metadaten weiter. Der Renderer gruppiert die freigegebene Projektsicht. Die Bilanz ist eine Momentaufnahme. Eine statisch gefundene Stelle, eine registrierte Quelle und ein beobachteter Lauf sind unterschiedliche Aussagen.
+
+Die Markierungsregel hat drei [bekannte Quellen](../src/main/studio/model-evidence.ts). Nach „Quellen prüfen“ lässt sich der gelesene Stand im Produktentwurf vormerken. Erst das Speichern des Modells schreibt die Versionskennungen als `local:markingSources` in die [bestehende Revision](../src/shared/studio/product-definitions.ts). Verglichen wird bei jeder ausdrücklichen Abfrage gegen den gespeicherten Stand. Eine fehlende oder mehrdeutige Quelle bleibt unbekannt und verhindert das unbeabsichtigte Ersetzen ihres früheren Stands. Die Regel, ihr Test und die Anforderung haben getrennte Hinweise zur Nachprüfung. Daraus folgt keine Testfreigabe. Die Zuordnung zu Releases, die automatische Bewertung echter Testläufe und die Übergabe an CLI und MCP bleiben Zielarchitektur.
+
+### Erweiterungsmessungen und Agentenzugänge
+
+Die [Messungen der Nutzer-Erweiterungen](howto/erweiterung-messen.md) laufen über den bestehenden Host und den Zeitgeber des Hauptprozesses. Nur deklarierte Vorgänge werden zu Messspannen. Die Leseansicht wird beim Senden an das jeweilige Monitorfenster nach Ordner gefiltert. Ein Plugin kann über diesen Zugang keine fremde Messung lesen.
+
+Der [öffentliche ECS-Katalog](howto/ecs-cli-mcp.md) verbindet den CLI-Einstieg und den Studio-MCP-Server. Er verwendet den fachlichen Auswerter für explizite Eingaben. Die API hat weder Datei- noch Fensterzugriff. Für die spätere Projektintegration über #280 muss die Zugriffsprüfung vor dem Handler liegen. Ein an die CLI übergebener Projektpfad ist keine Autorisierung.
+
 ## Einstieg über eine Änderung
+
+[Eine Architekturänderung prüfen](howto/architektur-pruefen.md) ordnet die Zuständigkeiten der Schichten und die Gegenproben für eine zweite Verwendung, Widerruf, Abbau und veraltete Nachweise zu.
 
 Für eine Änderung an der Entscheidung „Ziel zuordnen“ zuerst die [versionierte Tabelle](../src/shared/studio/marking-definition.ts) und [ADR 0041](adr/0041-deklarative-entscheidungen.md) lesen. Das Fachmodul bewertet Kandidaten, der reine Auswerter entscheidet und das Studio zeigt die tatsächlich geprüften Zeilen. [Aufträge 49–65](../.scratch/studio-ecs/specs/autopilot.md#deklarative-systeme) trennen den heutigen Weg von der geplanten freien Bearbeitung.
 
