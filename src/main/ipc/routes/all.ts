@@ -433,7 +433,7 @@ export function routeAll(
         pathPlatform: pathPlatformFor(platform.id),
         log
       }),
-      routeSandbox(router, parts.sandboxes, parts.opener),
+      routeSandbox(router, parts.sandboxes, parts.opener, registry),
       routeSetup(router, {
         files,
         settings: parts.settings,

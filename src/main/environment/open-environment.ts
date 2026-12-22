@@ -121,6 +121,11 @@ export function createEnvironmentOpener({
     windows.showRecent(recentEnvironments())
   }
 
+  /** Diese Ordner sind gelöscht: „Rückgängig“ holt ihren Eintrag nicht zurück (sandbox-projekt/08). */
+  function dropForgotten(gone: (path: string) => boolean): void {
+    for (const path of forgotten.keys()) if (gone(path)) forgotten.delete(path)
+  }
+
   /** Ob der Eintrag jetzt offen werden kann. Räumte das Aufräumen ihn eben weg, zeigt die Startseite die neue Liste. */
   async function reserve(path: string): Promise<boolean> {
     const entry = recentEnvironments().find((recent) => recent.path === path)
@@ -258,6 +263,7 @@ export function createEnvironmentOpener({
     refreshMissing,
     forgetRecentEnvironment,
     restoreRecentEnvironment,
+    dropForgotten,
     openRecentEnvironment,
     openRecentEnvironmentBeside,
     openEnvironment,

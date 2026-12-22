@@ -5,6 +5,7 @@ import { SANDBOX_FAILURES, type SandboxReply } from '../sandbox/model'
 import { DELETION_REFUSALS } from '../sandbox/deletion'
 import { KEEP_GAPS, KEEP_REFUSALS } from '../sandbox/keeping'
 import type { OrphanedSandbox, OrphanKeepReply, OrphanRemoveReply } from '../sandbox/orphan'
+import type { SandboxRemoveReply, SandboxWorkReply } from '../sandbox/removal'
 import { event, none, request, schemaOf } from './define'
 import { filledPath } from './values'
 
@@ -37,6 +38,21 @@ const removed = schemaOf<OrphanRemoveReply>()(
   v.union([v.object({ deleted: v.literal(true) }), v.object({ reason: v.picklist(DELETION_REFUSALS) })])
 )
 
+const work = schemaOf<SandboxWorkReply>()(
+  v.union([
+    v.object({ sessions: count, terminals: count }),
+    v.object({ reason: v.picklist(['foreign-writer', 'unknown']) })
+  ])
+)
+
+const removedNow = schemaOf<SandboxRemoveReply>()(
+  v.union([
+    v.object({ deleted: v.literal(true) }),
+    v.object({ cancelled: v.literal(true) }),
+    v.object({ reason: v.picklist(DELETION_REFUSALS) })
+  ])
+)
+
 /** Die Namen der Sandboxes, die vor dem Beenden noch umziehen; leer: keine. */
 const moving = v.array(v.string())
 
@@ -47,11 +63,20 @@ export const sandbox = {
   createBeside: request('sandbox.create-beside', { in: none, out: reply }),
   /** Was an dieser Sandbox der zuletzt geöffneten Ordner oder an dieser verwaisten seit ihrem ersten Commit anders ist; sonst `unknown`. */
   changes: request('sandbox.changes', { in: filledPath, out: changes, reads: true }),
+  /** Was in dieser Sandbox läuft, für die Rückfrage vor „Sandbox löschen …“ (sandbox-projekt/08). */
+  work: request('sandbox.work', { in: filledPath, out: work, reads: true }),
+  /** Löscht die Sandbox dieses Fensters oder eine aus der Liste der Startseite; die Oberfläche hat vorher gefragt. */
+  remove: request('sandbox.remove', { in: filledPath, out: removedNow }),
+  /** Die Pfade, die gerade gelöscht werden: Die Startseite kann erst dabei entstehen. */
+  removing: request('sandbox.removing', { in: none, out: v.array(v.string()), reads: true }),
+  removingChanged: event('sandbox.removing-changed', v.array(v.string()), { role: 'state' }),
+  /** Warum das Löschen der Sandbox dieses Fensters scheiterte, nachdem es wieder aufging; nur einmal, sonst `null`. */
+  takeRefusal: request('sandbox.take-refusal', { in: none, out: v.nullable(v.picklist(DELETION_REFUSALS)) }),
   /** Die verwaisten Sandboxes, neueste zuerst (sandbox-projekt/06). */
   orphans: request('sandbox.orphans', { in: none, out: orphans, reads: true }),
   /** Jede neue Liste der verwaisten. */
   orphansChanged: event('sandbox.orphans-changed', orphans, { role: 'state' }),
-  /** Ob in dieser verwaisten jemand außerhalb von Minimap arbeitet; für jeden anderen Pfad `false`. */
+  /** Ob in dieser verwaisten Fremdes arbeitet oder es sich nicht nachsehen lässt; für jeden anderen Pfad `false`. */
   foreignWriter: request('sandbox.foreign-writer', { in: filledPath, out: v.boolean(), reads: true }),
   /** „Behalten …“: fragt nach dem Ort und verschiebt eine verwaiste dorthin. */
   keepOrphan: request('sandbox.keep-orphan', { in: filledPath, out: kept }),

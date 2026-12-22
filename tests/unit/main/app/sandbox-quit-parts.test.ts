@@ -25,7 +25,11 @@ function setup(others: number, closes = true) {
     }
   } as unknown as Parameters<typeof closeWindowsIn>[0]
   const transition = Symbol()
-  return { calls, run: () => closeWindowsIn(windows, (folder) => folder.startsWith('/box'), transition, 300) }
+  return {
+    calls,
+    run: (showStart = false) =>
+      closeWindowsIn(windows, (folder) => folder.startsWith('/box'), transition, { limitMs: 300, showStart })
+  }
 }
 
 it('wartet, bis die Fenster zu sind; ist sonst keines da, kommt zuerst die Startseite, sonst endete die App', async () => {
@@ -35,6 +39,9 @@ it('wartet, bis die Fenster zu sind; ist sonst keines da, kommt zuerst die Start
   const beside = setup(1)
   expect(await beside.run()).toBe(true)
   expect(beside.calls).toEqual(['zu 1', 'zu 2'])
+  const asked = setup(1)
+  expect(await asked.run(true)).toBe(true)
+  expect(asked.calls).toEqual(['start', 'zu 1', 'zu 2'])
 })
 
 it('nennt ein Fenster, das offen bleibt', async () => {

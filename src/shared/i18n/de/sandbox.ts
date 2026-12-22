@@ -25,17 +25,27 @@ export const sandbox = {
   orphan: {
     orphaned: 'Verwaist',
     notDeleted: 'Nicht gelöscht',
-    outside: 'Session außerhalb läuft',
+    /** Dort arbeitet Fremdes, oder eine Liste ließ sich nicht lesen. */
+    outside: 'Vielleicht in Benutzung',
     worktrees: (n: number) => (n === 1 ? '1 Worktree' : `${n} Worktrees`),
     keep: 'Behalten …',
     remove: 'Löschen',
     removeTitle: (name: string) => `„${name}“ löschen?`,
     cancel: 'Abbrechen'
   },
+  /** Jederzeit löschen (sandbox-projekt/08). */
+  removal: {
+    action: 'Sandbox löschen …',
+    named: (name: string) => `${name} löschen …`,
+    checking: 'Wird geprüft …',
+    removing: 'Wird gelöscht …',
+    /** Was dort läuft, ließ sich nicht rechtzeitig lesen. */
+    workUnknown: 'Sessions unbekannt'
+  },
   keepFailed: {
     'not-sandbox': `${notKept}: Es ist kein Sandbox-Projekt mehr.`,
     'outside-root': `${notKept}: Es liegt nicht im Sandbox-Ordner.`,
-    'foreign-writer': `${notKept}: Dort läuft eine Session außerhalb von Minimap.`,
+    'foreign-writer': `${notKept}: Es ist vielleicht noch in Benutzung.`,
     running: `${notKept}: Es ist noch in Benutzung.`,
     busy: `${notKept}: Ein Programm hält den Ordner fest.`,
     exists: `${notKept}: Am gewählten Ort gibt es den Ordner schon.`,
@@ -48,7 +58,7 @@ export const sandbox = {
   removeFailed: {
     'not-sandbox': `${notDeleted}: Es ist kein Sandbox-Projekt mehr.`,
     'outside-root': `${notDeleted}: Es liegt nicht im Sandbox-Ordner.`,
-    'foreign-writer': `${notDeleted}: Dort läuft eine Session außerhalb von Minimap.`,
+    'foreign-writer': `${notDeleted}: Es ist vielleicht noch in Benutzung.`,
     busy: `${notDeleted}: Ein Programm hält den Ordner fest.`,
     failed: `${notDeleted}.`,
     changed: `${notDeleted}: Es hat Änderungen.`,
