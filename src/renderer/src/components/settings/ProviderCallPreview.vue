@@ -14,7 +14,8 @@ import { currentLanguage, useMessages } from '../../composables/use-i18n'
 import { shownWord, variableLink, variableName, wordParts, type CallProvider } from '../../settings/call-view'
 import { copyLine, shellOf } from '../../settings/copy-line'
 import { useSettingsPageStore } from '../../stores/settings-page'
-import SettingsRow from './SettingsRow.vue'
+import ProviderCallLine from './ProviderCallLine.vue'
+import ProviderCallRpc from './ProviderCallRpc.vue'
 
 interface Preview {
   env: { name: string; value: string }[]
@@ -88,15 +89,7 @@ function open(id: string): void {
       <button class="button quiet" type="button" @click="copy">{{ words.copy }}</button>
     </span>
   </h2>
-  <code v-for="(line, index) in shown" :key="index" class="call-line" :aria-label="words.call"
-    ><template v-for="(word, at) in line" :key="at"
-      >{{ at ? ' ' : ''
-      }}<span class="call-word" :data-word="word.kind" :data-long="word.long ? '' : undefined"
-        >{{ word.prefix
-        }}<span v-for="(part, partAt) in word.parts" :key="partAt" :data-kind="part.kind">{{ part.text }}</span></span
-      ></template
-    ></code
-  >
+  <ProviderCallLine v-for="(line, index) in shown" :key="index" :words="line" :label="words.call" />
   <p v-if="named.length" class="call-template-variables" data-setting="call-template-variables">
     <span class="call-template-label">{{ words.templateVariables }}</span>
     <a
@@ -109,61 +102,10 @@ function open(id: string): void {
       >{{ variable.name }}</a
     >
   </p>
-  <template v-if="rpc.length">
-    <SettingsRow v-if="profiles.length" :label="words.profile" setting="call-profile">
-      <select v-model="profile" name="call-profile">
-        <option :value="undefined">–</option>
-        <option v-for="id in profiles" :key="id" :value="id">{{ t.nativeOptions.profiles[id] }}</option>
-      </select>
-    </SettingsRow>
-    <dl class="call-rpc">
-      <div v-for="[name, value] in rpc" :key="name" class="call-rpc-row">
-        <dt>
-          <code>{{ name }}</code>
-        </dt>
-        <dd>
-          <code
-            ><span v-for="(part, at) in wordParts(value)" :key="at" :data-kind="part.kind">{{ part.text }}</span></code
-          >
-          <span class="state">{{ words.states.fixed }}</span>
-        </dd>
-      </div>
-    </dl>
-  </template>
+  <ProviderCallRpc v-if="rpc.length" v-model:profile="profile" :rpc="rpc" :profiles="profiles" />
 </template>
 
 <style scoped>
-.call-line {
-  display: block;
-  margin: 10px 0 4px;
-  padding: 10px 12px;
-  background: var(--inset);
-  border: 1px solid var(--line);
-  border-radius: var(--radius-m);
-  font: var(--text-s) / 1.6 var(--mono);
-  white-space: pre-wrap;
-  overflow-wrap: anywhere;
-  user-select: text;
-}
-
-/* Kurze Wörter brechen nie am Bindestrich; lange (JSON in `--settings`) brechen, wo sie müssen. */
-.call-word:not([data-long]) {
-  white-space: nowrap;
-}
-
-.call-word[data-word='program'] {
-  font-weight: 600;
-}
-
-.call-word[data-word='variable'] {
-  color: var(--muted);
-}
-
-.call-line [data-kind='placeholder'],
-.call-line [data-kind='secret'] {
-  color: var(--muted);
-}
-
 .call-template-variables {
   display: flex;
   flex-wrap: wrap;
@@ -179,45 +121,5 @@ function open(id: string): void {
 
 .call-template-link {
   font-family: var(--mono);
-}
-
-.call-rpc {
-  display: grid;
-  margin: 0;
-}
-
-.call-rpc-row {
-  display: grid;
-  gap: 2px;
-  padding: 8px 0;
-  border-bottom: 1px solid var(--line);
-}
-
-.call-rpc dt code,
-.call-rpc dd code {
-  font: var(--text-s) / 1.4 var(--mono);
-  overflow-wrap: anywhere;
-}
-
-.call-rpc dd {
-  display: flex;
-  justify-content: space-between;
-  align-items: baseline;
-  gap: 16px;
-  min-width: 0;
-  margin: 0;
-}
-
-.call-rpc dd code {
-  min-width: 0;
-}
-
-.call-rpc [data-kind='placeholder'] {
-  color: var(--muted);
-}
-
-.call-rpc .state {
-  color: var(--muted);
-  font-size: var(--text-s);
 }
 </style>
