@@ -70,7 +70,7 @@ export interface ExtensionHostAppParts {
 }
 
 interface Options {
-  diagnostics?: import('../diagnostics').ExtensionTraces | undefined
+  diagnostics?: Pick<import('../diagnostics').ExtensionTraces, 'open'> | undefined
   runtime?: RuntimeObserver | undefined
   parts: ExtensionHostAppParts | undefined
   /** Die Verbindung der Kern-Erweiterungen im Prozess (erweiterungen/19, `AppParts.coreConnection`); ohne gibt es keine API. */

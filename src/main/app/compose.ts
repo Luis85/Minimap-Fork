@@ -301,7 +301,7 @@ function build(parts: AppParts, shell: AppShell<AppIpcEvent>, failure: StartFail
   // Der Erweiterungs-Host-Prozess (erweiterungen/12): Kern und Host mit demselben Build; er startet nach den Routen.
   const needs = { router, scopes, userExtensions, settings, liveEvents, events, localEvents, log, appFiles }
   const hostOptions = {
-    diagnostics: traces.extensions,
+    diagnostics: { open: traces.extensions.open },
     runtime: runtimes.host,
     capabilities,
     platform,

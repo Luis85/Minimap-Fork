@@ -1,10 +1,20 @@
-import type { ExtensionTraces } from '../../diagnostics'
 import type { Connection } from '../../ports/connection'
 import type { DiagnosticEvent } from '../../../shared/diagnostics/extension'
 import type { AbsolutePath } from '../../../shared/brands'
 import type { MainPart } from './user-extensions'
 import type { ExtensionHost } from './extension-host'
 
+// Der Host erhält nur den Schreibzugang, keine Messwerte anderer Instanzen.
+interface ExtensionTraces {
+  open(
+    extension: string,
+    root: AbsolutePath | undefined,
+    names: readonly string[]
+  ): {
+    receive(event: DiagnosticEvent): void
+    dispose(): void
+  }
+}
 type Access = {
   environmentOf(key: string): AbsolutePath | undefined
   keyOf(id: string, root?: AbsolutePath): string | undefined

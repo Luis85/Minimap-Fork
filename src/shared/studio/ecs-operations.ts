@@ -8,63 +8,52 @@ import { replayMarking } from './marking-replay'
 // Öffentliche Definitionen und ausdrücklich übergebene Daten. Keine Projektauflösung,
 // keine Aktivierung und keine implizite Berechtigung durch einen Werkzeugnamen.
 const version = v.optional(v.literal(1))
-const revision = v.pipe(v.number(), v.integer(), v.minValue(0), v.maxValue(2147483646))
-const source = v.optional(v.strictObject({ revision, draft: v.pipe(v.string(), v.maxLength(64000)) }))
+const revision = v.pipe(v.number(), v.integer(), v.minValue(0), v.maxValue(Number.MAX_SAFE_INTEGER))
+const snapshot = v.strictObject({ revision, draft: v.pipe(v.string(), v.maxLength(64000)) })
+const source = v.optional(snapshot)
 const score = v.pipe(v.number(), v.minValue(0), v.maxValue(100))
 const probe = v.strictObject({ version, source, top: score, second: v.nullable(score), keyed: v.boolean() })
 const list = v.strictObject({ version })
 const inspect = v.strictObject({ version, source, id: v.optional(v.picklist(['studio:candidate', markingTable.id])) })
 const edit = v.strictObject({ version, source, expectedRevision: revision, gap: markingGapSchema })
 const replay = v.strictObject({ version, record: v.pipe(v.string(), v.maxLength(65536)) })
-const inputs = { list, inspect, edit, simulate: probe, explain: probe, replay }
-type Verb = keyof typeof inputs
-type Input = v.InferOutput<(typeof inputs)[Verb]>
-const descriptions: Record<Verb, string> = {
-  list: 'List the public Studio marking definitions.',
-  inspect: 'Inspect the built-in marking table or a supplied draft.',
-  edit: 'Return a revised draft with a new minimum gap. Does not write or activate it.',
-  simulate: 'Simulate a marking decision on explicit scores.',
-  explain: 'Explain a marking decision with the matching row and ordered checks.',
-  replay: 'Verify a recorded decision using only its saved inputs.'
-}
-
-function operation(verb: Verb) {
-  return {
-    id: `ecs.${verb}`,
-    cli: verb,
-    tool: `ecs_${verb}`,
-    input: inputs[verb],
-    description: descriptions[verb],
-    version: 1,
-    scope: 'public-input',
-    effect: 'read',
-    window: false
-  } as const
-}
-export const ecsOperations = Object.keys(inputs)
-  .filter((key): key is Verb => Object.hasOwn(inputs, key))
-  .map(operation)
-
 const base = { version: 1, id: markingTable.id, operators: operatorVersion } as const
+const meta = { version: v.literal(1), id: v.literal(markingTable.id), operators: v.literal(operatorVersion) }
+const outcome = {
+  rule: v.string(),
+  decision: v.picklist(['attached', 'suggested', 'ambiguous', 'missing']),
+  trace: v.array(v.strictObject({ id: v.string(), matched: v.boolean() }))
+}
+const explained = v.strictObject({ ...meta, revision, ...outcome })
 const invalid = { reason: 'invalid' } as const
-function evaluate(input: Input) {
-  const supplied = 'source' in input ? input.source : undefined
-  if ('id' in input && input.id === 'studio:candidate') {
+
+function read(input: v.InferOutput<typeof inspect>) {
+  const supplied = input.source
+  if (input.id === 'studio:candidate') {
     if (supplied || !candidateDefinition) return invalid
     return { ok: true, result: { ...base, id: input.id, definition: structuredClone(candidateDefinition) } } as const
   }
   const draft = readMarkingDraft(supplied?.draft ?? copyMarkingDraft(markingTable.parameters.gap))
   if (!draft) return invalid
-  const current = supplied?.revision ?? 0
-  if ('gap' in input) {
-    if (current === 2147483646) return invalid
-    if (input.expectedRevision !== current) return { reason: 'conflict' } as const
-    const table = { ...draft.table, parameters: { ...draft.table.parameters, gap: input.gap } }
-    const raw = JSON.stringify({ ...draft, table })
-    if (!readMarkingDraft(raw)) return invalid
-    return { ok: true, result: { ...base, source: { revision: current + 1, draft: raw } } } as const
-  }
-  if (!('top' in input)) return { ok: true, result: { ...base, revision: current, table: draft.table } } as const
+  return { ok: true, result: { ...base, revision: supplied?.revision ?? 0, table: draft.table } } as const
+}
+
+function revise(input: v.InferOutput<typeof edit>) {
+  const current = input.source?.revision ?? 0
+  if (current === Number.MAX_SAFE_INTEGER) return invalid
+  if (input.expectedRevision !== current) return { reason: 'conflict' } as const
+  const draft = readMarkingDraft(input.source?.draft ?? copyMarkingDraft(markingTable.parameters.gap))
+  if (!draft) return invalid
+  const table = { ...draft.table, parameters: { ...draft.table.parameters, gap: input.gap } }
+  const raw = JSON.stringify({ ...draft, table })
+  if (!readMarkingDraft(raw)) return invalid
+  return { ok: true, result: { ...base, source: { revision: current + 1, draft: raw } } } as const
+}
+
+function evaluate(input: v.InferOutput<typeof probe>) {
+  const draft = readMarkingDraft(input.source?.draft ?? copyMarkingDraft(markingTable.parameters.gap))
+  if (!draft) return invalid
+  const current = input.source?.revision ?? 0
   const second = input.second ?? undefined
   if (markingInputError(input.top, second, input.keyed, draft.table.parameters.gap)) return invalid
   const plan = compileMarking(draft.table, draft.operators)
@@ -72,35 +61,84 @@ function evaluate(input: Input) {
   return { ok: true, result: { ...base, revision: current, ...plan.explain(input.top, second, input.keyed) } } as const
 }
 
-const handlers = {
-  list: () =>
-    ({
-      ok: true,
-      result: {
-        ...base,
-        definitions: [candidateDefinition, markingDefinition].flatMap((item) =>
-          item ? [{ id: item.owner + ':' + item.name, kind: item.kind, version: { ...item.version } }] : []
-        )
-      }
-    }) as const,
-  inspect: evaluate,
-  edit: evaluate,
-  simulate: evaluate,
-  explain: evaluate,
-  replay: (input: Input) => {
-    if (!('record' in input)) return invalid
+function define<
+  const Name extends string,
+  I extends v.GenericSchema,
+  R extends { ok: true; result: unknown } | { reason: 'invalid' | 'mismatch' | 'conflict' }
+>(cli: Name, description: string, input: I, output: v.GenericSchema, handler: (value: v.InferOutput<I>) => R) {
+  return {
+    id: `ecs.${cli}`,
+    cli,
+    tool: `ecs_${cli}`,
+    description,
+    input,
+    output,
+    version: 1,
+    scope: 'public-input',
+    effect: 'read',
+    needsApp: false,
+    call(value: unknown) {
+      const parsed = v.safeParse(input, value)
+      if (!parsed.success) return invalid
+      const answer = handler(parsed.output)
+      if ('ok' in answer && !v.is(output, answer.result)) return invalid
+      return answer
+    }
+  } as const
+}
+const ids = v.strictObject({
+  id: v.string(),
+  kind: v.picklist(['component', 'system']),
+  version: v.object({ major: v.number(), minor: v.number() })
+})
+const publicList = v.strictObject({ ...meta, definitions: v.array(ids) })
+const inspection = v.union([
+  v.strictObject({ ...meta, revision, table: v.object({ id: v.literal(markingTable.id) }) }),
+  v.strictObject({ ...meta, id: v.literal('studio:candidate'), definition: v.object({ kind: v.literal('component') }) })
+])
+const recorded = v.strictObject({
+  ...meta,
+  ...outcome,
+  gap: markingGapSchema,
+  facts: v.strictObject({ top: score, second: v.nullable(score), keyed: v.boolean() })
+})
+export const ecsOperations = [
+  define(
+    'list',
+    'List the public Studio marking definitions.',
+    list,
+    publicList,
+    () =>
+      ({
+        ok: true,
+        result: {
+          ...base,
+          definitions: [candidateDefinition, markingDefinition].flatMap((item) =>
+            item ? [{ id: item.owner + ':' + item.name, kind: item.kind, version: { ...item.version } }] : []
+          )
+        }
+      }) as const
+  ),
+  define('inspect', 'Inspect a public definition or a supplied draft.', inspect, inspection, read),
+  define(
+    'edit',
+    'Return a revised draft with a new minimum gap. Does not write or activate it.',
+    edit,
+    v.strictObject({ ...meta, source: snapshot }),
+    revise
+  ),
+  define('simulate', 'Simulate a marking decision on explicit scores.', probe, explained, evaluate),
+  define('explain', 'Explain a marking decision with the matching row and ordered checks.', probe, explained, evaluate),
+  define('replay', 'Verify a recorded decision using only its saved inputs.', replay, recorded, (input) => {
     const result = replayMarking(input.record)
     if (result.reason !== undefined) return { reason: result.reason } as const
     return { ok: true, result: { ...base, ...result.value } } as const
-  }
-} satisfies Record<Verb, (input: Input) => unknown>
+  })
+] as const
 
 export function callEcs(id: string, input: unknown) {
   const entry = ecsOperations.find((item) => item.id === id)
-  if (!entry) return { reason: 'unknown-operation' } as const
-  const read = v.safeParse(entry.input, input)
-  if (!read.success) return invalid
-  return handlers[entry.cli](read.output)
+  return entry ? entry.call(input) : ({ reason: 'unknown-operation' } as const)
 }
 
 /** Die CLI wählt ausschließlich das Verb. Es gibt keinen Dateizugriff über Argumente. */

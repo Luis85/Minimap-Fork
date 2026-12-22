@@ -203,11 +203,12 @@ const manifestSchema = v.object({
   activation: v.optional(v.object({ events: v.optional(names(v.pipe(v.string(), v.maxLength(200))), []) }), {
     events: []
   }),
+  /** Nur die benannten Vorgänge des Haupt-Teils können Messspannen liefern. */
+  diagnostics: v.optional(names(diagnosticName)),
   /**
    * Eingriffe in Workflows (architecture/136): je Ebene (`run` vor dem Lauf, `task` vor jeder Aufgabe) die
    * geschlossene Menge der Gründe einer Ablehnung. Nur erklärte Ebenen nimmt `api.workflows.intercept` an.
    */
-  diagnostics: v.optional(names(diagnosticName)),
   intercepts: v.optional(v.object({ run: v.optional(interceptSpec), task: v.optional(interceptSpec) }), {}),
   messages: v.object({ en: catalog, de: v.optional(catalog) })
 })

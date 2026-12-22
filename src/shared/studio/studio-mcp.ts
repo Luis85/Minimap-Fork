@@ -1,8 +1,8 @@
 /**
  * Der Server „studio“ als MCP über stdio (design-studio/24) mit `report_result`, den Werkzeugen des Prüftabs
  * (design-studio/20) und denen des Dev-Browsers (agent-driven-interactions/61); das Protokoll steht in
- * `../mcp/stdio-server.ts`. Jeder Aufruf geht an das Gateway (`call`); der Server selbst entscheidet nichts und
- * schreibt nichts.
+ * `../mcp/stdio-server.ts`. Aufrufe mit Projektrechten gehen an das Gateway. Die öffentlichen ECS-Operationen
+ * lesen nur mitgelieferte Definitionen und explizite Eingaben und schreiben nichts.
  */
 import { toJsonSchema } from '@valibot/to-json-schema'
 import { callEcs, ecsOperations } from './ecs-operations'
