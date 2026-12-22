@@ -37,7 +37,11 @@ it.each([
     }
   })
   emit({ ...run, kind: 'completed', sequence: 7 })
-  await registry.shutdown()
+  const pending = registry.shutdown()
+  if (enabled) expect(pending).toBeInstanceOf(Promise)
+  else expect(pending).toBeUndefined()
+  await pending
+  expect(registry.shutdown()).toBeUndefined()
   registry.dispose()
   const next = testSessions(data, fakeNativeProvider(), fakeNativeFolders())
   const found = next.relations(root)

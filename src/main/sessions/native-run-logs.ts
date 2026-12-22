@@ -70,5 +70,8 @@ export function createRunLogs(find: Lookup, save: (later: boolean, entry: Native
     const release = () => pending.delete(task)
     void task.then(release, release)
   }
-  return { observe, enabled, retainRunLogs, flush: () => Promise.allSettled(pending) }
+  function flush() {
+    if (pending.size) return Promise.allSettled(pending).then(() => undefined)
+  }
+  return { observe, enabled, retainRunLogs, flush }
 }

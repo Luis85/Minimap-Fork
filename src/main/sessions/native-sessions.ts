@@ -361,9 +361,8 @@ export function createNativeSessions(
   async function stop(root?: AbsolutePath) {
     await Promise.allSettled(active(root).map((item) => item.stop()))
   }
-  async function shutdown() {
-    if (runningCount()) await stop()
-    await logs.flush()
+  function shutdown() {
+    return runningCount() ? stop().then(logs.flush) : logs.flush()
   }
   function dispose() {
     history.flushHistory()
