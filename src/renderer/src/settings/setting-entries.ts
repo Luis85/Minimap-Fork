@@ -12,7 +12,7 @@ import type { SettingEntry } from './settings-filter'
 import { groupOf, shownGroups } from './settings-sections'
 
 /** Der Katalog samt den Texten des Teils „Aufruf“, die außerhalb des Katalogs stehen (`useCliCallMessages`). */
-export type EntryMessages = Messages & { cliCalls: CliCallMessages }
+type EntryMessages = Messages & { cliCalls: CliCallMessages }
 
 const each = <K extends string>(keys: readonly K[], entry: (key: K) => SettingEntry): SettingEntry[] => keys.map(entry)
 
