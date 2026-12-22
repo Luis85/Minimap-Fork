@@ -55,7 +55,15 @@ export function sandboxParts(
   const unsaved = unsavedTexts(parts, { appFiles, log, running })
   const changesOf = createSandboxChanges({ git: sandbox.git, markerOf, unsaved, log })
   const endings = sandboxEndings(parts, { appFiles, log, dialog, recents, running }, { place, markerOf, changesOf })
-  const orphans: SandboxOrphans = createSandboxOrphans({ ...endings, markerOf, changesOf, lock, changed, log })
+  const orphans: SandboxOrphans = createSandboxOrphans({
+    ...endings,
+    platform: pathPlatformFor(platform.id),
+    markerOf,
+    changesOf,
+    lock,
+    changed,
+    log
+  })
   return {
     ...sandboxes,
     async create() {

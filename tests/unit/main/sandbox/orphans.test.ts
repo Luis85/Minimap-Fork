@@ -8,6 +8,7 @@ import type { WindowConnection } from '@src/main/ports/connection'
 import { createSandboxOrphans } from '@src/main/sandbox'
 import type { AbsolutePath } from '@src/shared/brands'
 import type { SandboxChangesReply } from '@src/shared/sandbox/changes'
+import { pathPlatformFor } from '@src/shared/path-containment'
 import { parseSandboxMarker, withNotDeleted } from '@src/shared/sandbox/marker'
 import { environmentFiles } from '@src/main/adapters/node-files/text-files'
 import { SANDBOX_MARKER_PATH } from '@src/shared/sandbox/marker'
@@ -36,8 +37,10 @@ function setup(lock: { acquire(): boolean } = { acquire: () => true }) {
           .join()
       )
   )
+  const all = vi.fn(target.all)
   const orphans = createSandboxOrphans({
-    all: target.all,
+    all,
+    platform: pathPlatformFor(process.platform),
     markerOf: target.sandboxes.markerOf,
     changesOf: async (path) => changes.get(basename(path)) ?? changed(0),
     deletion: target,
@@ -61,7 +64,7 @@ function setup(lock: { acquire(): boolean } = { acquire: () => true }) {
     return report
   }
   const names = () => orphans.list().map(({ path }) => basename(path))
-  return { ...target, orphans, changes, onChanged, seen, tidied, settled, names }
+  return { ...target, all, orphans, changes, onChanged, seen, tidied, settled, names }
 }
 
 const box = (id: string, profile?: string) => marked(join(root, `sandbox-${id}`), id, profile)
@@ -109,7 +112,8 @@ describe('beim Start', () => {
       await box('abc234')
       await marked(join(root, '.loeschen-abc235'), 'abc235')
       target.orphans.start()
-      await new Promise((resolve) => setTimeout(resolve, 100))
+      // Ohne die Sperre endet das Aufräumen, bevor es zum ersten Mal wartet.
+      expect(target.all).not.toHaveBeenCalled()
       expect((await readdir(root)).sort()).toEqual(['.loeschen-abc235', 'sandbox-abc234'])
       expect(target.onChanged).not.toHaveBeenCalled()
     } finally {
@@ -199,6 +203,62 @@ describe('was dieser Lauf benutzt', () => {
     await target.tidied()
     expect(await there).toBe(false)
     expect(target.forget).toHaveBeenCalled()
+  })
+
+  describe.each([
+    ['ein Ordner darin', (path: string) => join(path, 'src', 'app')],
+    ['einer ihrer Worktrees', (path: string) => join(`${path}.worktrees`, 'zweig')]
+  ])('auch über einen Teil von ihr: %s', (_name, part) => {
+    const partOf = (path: string) => part(path) as AbsolutePath
+
+    it('lässt das Aufräumen sie in Ruhe und nimmt sie aus den verwaisten', async () => {
+      const target = setup()
+      const early = await box('abc234')
+      const late = await box('abc235')
+      target.changes.set('sandbox-abc235', changed(1))
+      await target.orphans.claim(partOf(early))
+      await target.tidied()
+      expect(existsSync(early)).toBe(true)
+      expect(target.names()).toEqual(['sandbox-abc235'])
+      await target.orphans.claim(partOf(late))
+      expect(target.names()).toEqual([])
+    })
+
+    it('gibt das stille Löschen auf', async () => {
+      const target = setup()
+      const path = await box('abc234')
+      target.planData.mockImplementationOnce(async () => {
+        void target.orphans.claim(partOf(path))
+        return target.forget
+      })
+      await target.tidied()
+      expect(await readdir(path)).toContain('inhalt.txt')
+      expect(target.names()).toEqual([])
+    })
+
+    it('wartet, bis ein Löschen feststeht', async () => {
+      const target = setup()
+      const path = await box('abc234')
+      const order: string[] = []
+      let claimed: Promise<unknown> | undefined
+      target.forget.mockImplementationOnce(async () => {
+        claimed = target.orphans.claim(partOf(path)).then(() => order.push('offen'))
+        await new Promise((resolve) => setImmediate(resolve))
+        order.push('gelöscht')
+        return true
+      })
+      await target.tidied()
+      await claimed
+      expect(order).toEqual(['gelöscht', 'offen'])
+    })
+  })
+
+  it('verwechselt sie nicht mit einem Nachbarn, dessen Name gleich beginnt', async () => {
+    const target = setup()
+    const path = await box('abc234')
+    await target.orphans.claim(`${path}x` as AbsolutePath)
+    await target.tidied()
+    expect(existsSync(path)).toBe(false)
   })
 
   it('nimmt eine geöffnete aus den verwaisten', async () => {

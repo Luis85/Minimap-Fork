@@ -4,6 +4,8 @@
  * ob eine andere Instanz läuft, sagt die Sperre.
  */
 import type { AbsolutePath } from '../../shared/brands'
+import { cwdMatches, type PathPlatform } from '../../shared/path-containment'
+import { worktreesFolderName } from '../../shared/sandbox/folder-name'
 import type { DeletionRefusal, DeletionResult } from '../../shared/sandbox/deletion'
 import type { KeepRefusal, KeepResult } from '../../shared/sandbox/keeping'
 import { sandboxName } from '../../shared/sandbox/name'
@@ -25,22 +27,30 @@ interface OrphanParts {
   deletion: ReturnType<typeof createSandboxDeletion>
   keeping: Pick<ReturnType<typeof createSandboxKeeping>, 'choosePlace' | 'move'>
   lock: Pick<InstanceLock, 'acquire'>
+  platform: PathPlatform
   /** Die Liste der verwaisten oder „Zuletzt geöffnet“ hat sich geändert. */
   changed: () => void
   log: Pick<Logger, 'error'>
 }
 
-export function createSandboxOrphans({ all, markerOf, changesOf, deletion, keeping, lock, changed, log }: OrphanParts) {
+/** Zu einer Sandbox gehören ihr Ordner und der ihrer Worktrees, mit allem darin. */
+const belongsTo = (sandbox: string, folder: string, platform: PathPlatform): boolean =>
+  [sandbox, worktreesFolderName(sandbox)].some((one) => cwdMatches(one, folder, platform))
+
+export function createSandboxOrphans(parts: OrphanParts) {
+  const { all, markerOf, changesOf, deletion, keeping, lock, platform, changed, log } = parts
   /** Endet mit der App: Was noch läuft, hört an der nächsten sicheren Stelle auf. */
   const ending = new AbortController()
   let holdsLock = false
   const created = new Set<string>()
+  /** Die geöffneten Ordner; einer davon kann in einer Sandbox oder einem ihrer Worktrees liegen. */
   const opened = new Set<string>()
   const orphans = new Map<string, ListedSandbox>()
   /** Woran gerade gelöscht oder verschoben wird. `yields`: stilles Löschen, das dem Öffnen weicht. */
   const working = new Map<string, { done: Promise<unknown>; yields?: AbortController }>()
 
-  const isUsed = ({ path, marker }: ListedSandbox) => opened.has(path) || created.has(marker.id)
+  const isOpened = (sandbox: string) => [...opened].some((folder) => belongsTo(sandbox, folder, platform))
+  const isUsed = ({ path, marker }: ListedSandbox) => isOpened(path) || created.has(marker.id)
 
   const report = (): void => {
     if (!ending.signal.aborted) changed()
@@ -111,7 +121,7 @@ export function createSandboxOrphans({ all, markerOf, changesOf, deletion, keepi
     const chosen = await keeping.choosePlace(one.path, page)
     if (!('place' in chosen)) return chosen
     // Während der Wahl kann sie jemand geöffnet oder gelöscht haben.
-    if (!orphans.has(path)) return { reason: opened.has(path) ? 'running' : 'not-sandbox' }
+    if (!orphans.has(path)) return { reason: isOpened(path) ? 'running' : 'not-sandbox' }
     const result = await during(path, keeping.move(one.path, chosen.place, { signal: ending.signal }))
     if ('reason' in result) return result
     orphans.delete(path)
@@ -130,15 +140,17 @@ export function createSandboxOrphans({ all, markerOf, changesOf, deletion, keepi
     creating: (id: string): void => void created.add(id),
 
     /**
-     * Vor jedem Öffnen eines Ordners: Die Sandbox gehört ab jetzt diesem Lauf. Ein stilles Löschen gibt auf; war es
-     * schon zu weit oder löscht oder verschiebt der Nutzer sie, wartet das Öffnen, bis feststeht, ob es sie noch gibt.
+     * Vor jedem Öffnen eines Ordners: Die Sandbox, zu der er gehört, ist ab jetzt eine dieses Laufs, auch wenn er nur
+     * in ihr oder einem ihrer Worktrees liegt. Ein stilles Löschen gibt auf; war es schon zu weit oder löscht oder verschiebt der Nutzer sie, wartet das Öffnen, bis feststeht, ob es sie noch gibt.
      */
-    async claim(path: AbsolutePath): Promise<void> {
-      opened.add(path)
-      if (orphans.delete(path)) report()
-      const work = working.get(path)
-      work?.yields?.abort()
-      await work?.done.catch(() => {})
+    async claim(folder: AbsolutePath): Promise<void> {
+      opened.add(folder)
+      const mine = [...orphans.keys()].filter((path) => belongsTo(path, folder, platform))
+      for (const path of mine) orphans.delete(path)
+      if (mine.length > 0) report()
+      const begun = [...working].filter(([path]) => belongsTo(path, folder, platform)).map(([, work]) => work)
+      for (const { yields } of begun) yields?.abort()
+      await Promise.allSettled(begun.map(({ done }) => done))
     },
 
     /**

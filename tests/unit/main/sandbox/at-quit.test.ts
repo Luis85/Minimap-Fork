@@ -256,6 +256,7 @@ describe('Löschen in den Schritten des Beendens', () => {
     const orphans = createSandboxOrphans({
       ...{ all: next.all, markerOf: next.sandboxes.markerOf, deletion: next, keeping: next.keeping, log: next.log },
       changesOf: async () => changed(3),
+      platform: pathPlatformFor(process.platform),
       lock: { acquire: () => true },
       changed: () => {}
     })

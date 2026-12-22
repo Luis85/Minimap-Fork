@@ -5,6 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { WindowConnection } from '@src/main/ports/connection'
 import { createSandboxOrphans, createSandboxRemoval } from '@src/main/sandbox'
 import type { AbsolutePath } from '@src/shared/brands'
+import { pathPlatformFor } from '@src/shared/path-containment'
 import { agent, changed, deletionIn, snapshot, tempPlace } from './deletion.testutil'
 
 let root: AbsolutePath
@@ -18,8 +19,12 @@ async function setup({ alone = true } = {}) {
   const target = deletionIn(root)
   const order: string[] = []
   const windows = { mayClose: true, closes: true, onClose: async () => {} }
+  const finish = target.finishRemainders
+  let tidied = !alone
+  target.finishRemainders = async (options) => finish(options).finally(() => (tidied = true))
   const orphans = createSandboxOrphans({
     all: target.all,
+    platform: pathPlatformFor(process.platform),
     markerOf: target.sandboxes.markerOf,
     changesOf: async () => changed(1),
     deletion: target,
@@ -58,7 +63,7 @@ async function setup({ alone = true } = {}) {
     limits: { lookMs: 2_000, checkMs: 2_000, settleMs: 300, pollMs: 10 }
   })
   // Nach dem Aufräumen angelegt, wie eine Sandbox dieses Laufs.
-  await new Promise((resolve) => setTimeout(resolve, 20))
+  await vi.waitFor(() => expect(tidied).toBe(true))
   const path = await target.sandbox()
   target.work.open = true
   target.work.changes = async () => changed(3)
