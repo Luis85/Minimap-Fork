@@ -1,0 +1,64 @@
+import { stat } from 'node:fs/promises'
+import { dirname, isAbsolute, join } from 'node:path'
+import type { AbsolutePath } from '../../../shared/brands'
+import { targets } from '../../../shared/provider-settings'
+import { repositoryOf } from '../../../shared/sessions/native-place'
+import type { HostPlatform } from '../../ports/host-platform'
+import type { ShellHost } from '../../ports/host-shell'
+import type { PlaceReader } from '../../ports/native-place'
+import { git } from '../git-cli/publish-access'
+import type { GitCall } from '../git-cli/publish-status'
+
+type Host = Pick<HostPlatform, 'claudeDir' | 'runGit'>
+
+/**
+ * Der Ordnername eines Projekts unter `~/.claude/projects/`, wie Claude Code ihn bildet: jedes Zeichen außer
+ * Buchstaben und Ziffern wird `-` (`/home/a/b` → `-home-a-b`, `C:\a\b` → `C--a-b`).
+ */
+export function claudeProjectSlug(path: string): string {
+  return path.replace(/[^a-zA-Z0-9]/g, '-')
+}
+
+const firstLine = (text: string | undefined) => text?.split(/\r?\n/)[0]?.trim() || undefined
+
+/**
+ * Wo Claude Code das Gedächtnis eines Ordners sucht: am Hauptordner des Repositorys (alle Worktrees teilen eines),
+ * dann an der Wurzel der Arbeitskopie, ohne Git am Ordner selbst. Die erste vorhandene `MEMORY.md` gilt.
+ */
+async function memoryCandidates(run: GitCall, cwd: AbsolutePath): Promise<string[]> {
+  const common = firstLine(await run(cwd, ['rev-parse', '--path-format=absolute', '--git-common-dir']))
+  const top = firstLine(await run(cwd, ['rev-parse', '--show-toplevel']))
+  const roots = [common && isAbsolute(common) ? dirname(common) : undefined, top, cwd]
+  return [...new Set(roots.filter((root): root is string => !!root))]
+}
+
+async function isFile(path: string): Promise<boolean> {
+  return stat(path).then(
+    (info) => info.isFile(),
+    () => false
+  )
+}
+
+export function nativePlace(host: Host, shell: Pick<ShellHost, 'openPath'>): PlaceReader {
+  const run = git(host)
+  async function memoryFile(provider: string, cwd: AbsolutePath): Promise<string | undefined> {
+    const base = host.claudeDir()
+    if (provider !== targets.claudeChat.instanceId || !base || !isAbsolute(base)) return undefined
+    for (const root of await memoryCandidates(run, cwd)) {
+      const file = join(base, 'projects', claudeProjectSlug(root), 'memory', 'MEMORY.md')
+      if (await isFile(file)) return file
+    }
+    return undefined
+  }
+  return {
+    async facts(provider, cwd) {
+      const [remote, memory] = await Promise.all([run(cwd, ['remote', 'get-url', 'origin']), memoryFile(provider, cwd)])
+      const repository = repositoryOf(firstLine(remote))
+      return { ...(repository ? { repository } : {}), memory: !!memory }
+    },
+    async openMemory(provider, cwd) {
+      const file = await memoryFile(provider, cwd)
+      return !!file && (await shell.openPath(file)) === null
+    }
+  }
+}

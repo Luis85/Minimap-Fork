@@ -27,6 +27,7 @@ import type { ExtensionHostAppParts } from './extension-host-parts'
 import type { CoreConnectionIpc } from '../adapters/electron/core-connection'
 import type { McpEndpointHostParts } from './mcp-endpoint-parts'
 import type { InventoryReader } from '../ports/native-inventory'
+import type { PlaceReader } from '../ports/native-place'
 import type { NativeExtensions } from '../ports/native-extensions'
 import type { NativeAgentProvider } from '../ports/native-agent-provider'
 import type { ImageNetwork } from '../ports/image-network'
@@ -108,6 +109,8 @@ export interface AppParts {
     remote?: import('../ports/remote-control').RemoteControl
     index?: NativeIndex
     inventory?: InventoryReader
+    /** Repository und Gedächtnis des Arbeitsordners einer Session (native-agent-sessions/57). */
+    place?: PlaceReader
     extensions?: NativeExtensions
     owners?(appFiles: AppFiles): CheckoutOwners
     /** `environment`: die Variablen des MCP-Endpunkts für die Prozesse, die der Anbieter startet (mcp-server/03). */
