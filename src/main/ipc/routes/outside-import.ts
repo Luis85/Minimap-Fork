@@ -10,12 +10,14 @@ import type { WindowRegistry } from '../../ports/window-registry'
 import type { AppRouter } from '../sender'
 import { environmentPathIn } from './window'
 
+type ImportDialog = Pick<DialogHost, 'chooseImport' | 'message'>
+
 type Select = v.InferOutput<typeof outsideImport.select.input>
 type Control = v.InferOutput<typeof outsideImport.control.input>
 const unavailable = { reason: 'storage' } as const
 const cancelled = { reason: 'cancelled' } as const
 
-async function confirm(dialog: DialogHost, page: WindowConnection, paths: string[]) {
+async function confirm(dialog: ImportDialog, page: WindowConnection, paths: string[]) {
   if (!paths.length) return false
   const m = messages().outsideImport
   return (
@@ -35,7 +37,7 @@ export function routeImports(
   imports: Imports | undefined,
   registry: Pick<WindowRegistry, 'environmentOf'>,
   scopeOf: ScopeOf,
-  dialog: DialogHost
+  dialog: ImportDialog
 ) {
   const root = environmentPathIn(registry)
   const session = (page: WindowConnection) => imports?.session(scopeOf(page), root(page))
