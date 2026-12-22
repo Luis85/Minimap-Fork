@@ -120,7 +120,7 @@ export function deletionIn(root: AbsolutePath, changes: { folders?: Partial<Sand
   const { work, parts } = fakeWork()
   const platform = pathPlatformFor(process.platform)
   const workers = createSandboxWorkers({ platform, resolve: folders.resolve, ...parts })
-  const forget = vi.fn(async () => true)
+  const forget = vi.fn(async (_to?: readonly AbsolutePath[]) => true)
   const planData = vi.fn(async (_folders: readonly AbsolutePath[]) => forget)
   const guard = createSandboxGuard({ files: environmentFiles, folders, place, markerOf: sandboxes.markerOf, workers })
   const workOf = createSandboxWorkOf({ guard, workers })

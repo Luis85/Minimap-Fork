@@ -73,28 +73,26 @@ export function createNativeSessions(
 
   // Ein gespeicherter Thread bleibt an seinen Anbieter gebunden. Ohne Adapter
   // bleibt er lesbar, reconnectThread verweigert eine abweichende Anbieter-ID.
+  const restore = (entry: NativeEntry): NativeConversation =>
+    createNativeConversation(
+      restored(entry),
+      providerFor(entry.conversation.snapshot.providerId) ?? primary,
+      save,
+      folders,
+      overview.changed,
+      ownership,
+      files,
+      index,
+      accessFor(entry.conversation.snapshot.providerId),
+      observers.notify,
+      sessions
+    )
   function registry(): NativeReply<Registry> {
     if (loaded) return loaded
     const read = store.load()
     if ('reason' in read) return read
     const value: Registry = new Map()
-    for (const entry of read.value)
-      value.set(
-        entry.conversation.snapshot.sessionId,
-        createNativeConversation(
-          restored(entry),
-          providerFor(entry.conversation.snapshot.providerId) ?? primary,
-          save,
-          folders,
-          overview.changed,
-          ownership,
-          files,
-          index,
-          accessFor(entry.conversation.snapshot.providerId),
-          observers.notify,
-          sessions
-        )
-      )
+    for (const entry of read.value) value.set(entry.conversation.snapshot.sessionId, restore(entry))
     loaded = { value }
     return loaded
   }
@@ -384,7 +382,7 @@ export function createNativeSessions(
     gitAllowed,
     find,
     ...shelf,
-    inFolders: nativeFolderWork(registry, save, changed, forgotten),
+    inFolders: nativeFolderWork(registry, save, changed, forgotten, { list: folders.list, restore }),
     fork,
     saveDraft,
     open,

@@ -28,11 +28,17 @@ export function pathMatcher(folders: readonly string[], platform: PathPlatform):
     folded.some((folder) => containsPath(folder, folderKey(text, platform), platform))
 }
 
+/** Der Pfad in einem Schlüssel wie `folder:<Pfad>` und was davor steht. */
+export function ownKeyPath(key: string): { prefix: string; path: string } {
+  const prefix = /^(?:folder|last):/.exec(key)?.[0] ?? ''
+  return { prefix, path: key.slice(prefix.length) }
+}
+
 export const keyMatcher = (isPath: Matcher['isPath'], hashes: ReadonlySet<string>): Matcher => ({
   isPath,
   isKey: (key) =>
     hashes.has(key) ||
-    isPath(key.replace(/^(?:folder|last):/, '')) ||
+    isPath(ownKeyPath(key).path) ||
     tupleOf(key).some((part) => typeof part === 'string' && isPath(part))
 })
 

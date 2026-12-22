@@ -18,6 +18,8 @@ export interface Place {
   isPath?: true
   /** Der Eintrag wird `null` statt zu verschwinden. */
   empties?: true
+  /** Felder in jeder Tiefe eines Eintrags, die den Ordner noch einmal nennen; beim Behalten ziehen sie mit um. */
+  nested?: readonly string[]
 }
 
 export type Rule = readonly Place[] | { kept: string }
@@ -89,7 +91,7 @@ export const FOLDER_RULES = {
   researchPool: listOf('environments', 'path'),
   studioTool: [{ at: [], owner: ['environment', 'root'] }],
   interactionSessions: [{ at: [], owner: ['cwd'] }],
-  interactions: listOf('environments'),
+  interactions: [{ at: ['environments'], nested: ['environmentId', 'workdir'] }],
   interactionTemplates: listOf('projects'),
   interactionComponents: listOf('environments'),
   extensionTools: listOf('grants', 'environment'),

@@ -3,6 +3,7 @@
  * beendet und welche Daten zu ihm gehören. Wer schreibt, ohne dass es hier auffällt, steht in docs/sandbox-loeschen.md.
  */
 import type { AbsolutePath } from '../../shared/brands'
+import { movedPath, type FolderMove } from '../../shared/moved-path'
 import { containsPath, cwdMatches, pathPlatformFor } from '../../shared/path-containment'
 import type { CostParts } from '../costs'
 import type { AppFiles } from '../host'
@@ -22,6 +23,7 @@ import {
   createSandboxListing,
   createSandboxWorkOf,
   createSandboxWorkers,
+  folderIn,
   type Inside,
   type PlanData,
   type SandboxChangesOf,
@@ -164,16 +166,25 @@ export function sandboxEndings(
     }
   })
 
+  const movedFolder = (move: FolderMove) => (folder: string) => {
+    const moved = movedPath(folder, move, paths)
+    return moved === undefined ? undefined : folderIn(moved)
+  }
   const planData: PlanData = async (folders) => {
     const forget = await data.plan(folders)
     const inside: Inside = (path) => folders.some((folder) => containsPath(folder, path, paths))
-    return async () => {
+    return async (to) => {
       // Zuerst, was seine Datei im Speicher hält und sie später wieder schriebe: das Register und das Kostenbuch.
       running().costBook.forget(inside)
-      const native = running().nativeSessions.inFolders.forget(inside)
-      if ('reason' in native) log.error('sandbox.data', new Error(`native Sessions: ${native.reason}`))
-      const { failed } = await forget()
-      return failed.length === 0 && !('reason' in native)
+      const { inFolders } = running().nativeSessions
+      const natives = [
+        ...(to ? [await inFolders.moveDrafts(inside, movedFolder({ from: folders, to }))] : []),
+        inFolders.forget(inside, { keepDrafts: !!to })
+      ]
+      for (const native of natives)
+        if ('reason' in native) log.error('sandbox.data', new Error(`native Sessions: ${native.reason}`))
+      const { failed } = await forget(to)
+      return failed.length === 0 && natives.every((native) => 'value' in native)
     }
   }
   const { folders, git } = sandbox

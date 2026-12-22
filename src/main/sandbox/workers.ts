@@ -16,7 +16,7 @@ export type Inside = (folder: string) => boolean
 type SeenAgent = Pick<ListedAgent, 'sessionId' | 'attachId' | 'cwd' | 'kind' | 'pid' | 'state'>
 
 /** Der Ordner, den ein Programm für seine Session nennt. */
-const folderSchema = v.pipe(v.string(), v.check(isAbsolute), v.brand('AbsolutePath'))
+export const folderSchema = v.pipe(v.string(), v.check(isAbsolute), v.brand('AbsolutePath'))
 
 /** `foreign` schlägt `own`; `free`: Dort läuft nichts, was Minimap sieht. */
 export type SandboxUse = 'foreign' | 'own' | 'free'

@@ -1,14 +1,14 @@
 /**
  * Welche Dateien der App Text halten, den der Nutzer schrieb und den es sonst nirgends gibt (ADR 0045, Entscheidung 9).
  * Er zählt als Änderung einer Sandbox: Ohne Frage verschwindet er nicht mit ihr. Jede Datei aus `APP_FILES` hat hier
- * eine Zeile, die zählt oder sagt, warum nicht. Im Zweifel zählt ein Eintrag.
+ * eine Zeile, die zählt oder sagt, warum nicht. Im Zweifel zählt ein Eintrag. Was zählt, zieht beim Behalten mit um.
  */
 import { APP_FILES, type AppData, type AppFile } from '../../ports/app-data'
 import { asObject, isRecord } from '../../../shared/util/as-object'
 import { isOwned, tupleOf, type Matcher } from './folder-match'
 import { FOLDER_RULES, type Place, type Rule } from './folder-rules'
 
-type Count = (entry: unknown, key: string) => number
+export type Count = (entry: unknown, key: string) => number
 
 /** Ob irgendwo darin ein Text steht, der nicht nur aus Leerraum besteht. */
 function hasText(value: unknown): boolean {
@@ -134,6 +134,12 @@ export const FOLDER_TEXTS: Record<keyof typeof APP_FILES, Count | NotCounted> = 
   interactionPins: 'no-folder',
   inboxBackground: 'no-folder'
 }
+
+/**
+ * Zählt, zieht aber nicht um: Ein Auftrag gilt nur mit seiner Session und der Kennung ihres Ordners. Er bleibt unter dem
+ * alten Pfad stehen.
+ */
+export const STAYS_BEHIND: ReadonlySet<string> = new Set<keyof typeof APP_FILES>(['nativeAutomations'])
 
 function containerAt(value: unknown, steps: readonly string[]): unknown {
   return steps.reduce((inner, step) => asObject(inner)[step], value)
