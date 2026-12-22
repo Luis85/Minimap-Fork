@@ -7,20 +7,24 @@ import type { CliCallMessages } from '../i18n/cli-calls'
 import type { ComposedInput } from '../prompts/compose'
 import type { TemplateContext } from '../template-variables/types'
 
-/** Gründe statt Ausnahmen (Spec „Gründe“), geschlossen. */
-export const CLI_CALL_REASONS = [
-  'program-missing',
+/**
+ * Die Gründe, die einen Lauf mit ihrem eigenen Wort anhalten; `program-missing` heißt dort wie ein fehlendes Programm.
+ * Ein Tupel aus Wörtern, kein gefiltertes Feld: `turnFailureReasonSchema` breitet es aus, und so steht im Typenpaket
+ * der Erweiterungs-API (`LastRunInfo.reason`) die Liste selbst, kein Verweis auf dieses Modul (erweiterungen/34).
+ */
+export const CLI_CALL_STOPS = [
   'program-incompatible',
   'flag-locked',
   'flag-unknown',
   'value-invalid',
   'path-unsupported'
 ] as const
+export type CliCallStop = (typeof CLI_CALL_STOPS)[number]
+
+/** Gründe statt Ausnahmen (Spec „Gründe“), geschlossen. */
+export const CLI_CALL_REASONS = ['program-missing', ...CLI_CALL_STOPS] as const
 export type CliCallReason = (typeof CLI_CALL_REASONS)[number]
 
-/** Die Gründe, die einen Lauf mit ihrem eigenen Wort anhalten; `program-missing` heißt dort wie ein fehlendes Programm. */
-export type CliCallStop = Exclude<CliCallReason, 'program-missing'>
-export const CLI_CALL_STOPS = CLI_CALL_REASONS.filter((reason): reason is CliCallStop => reason !== 'program-missing')
 /** Ein Grund als Grund eines Laufs: `program-missing` heißt dort `not-installed`, die übrigen behalten ihr Wort. */
 export const stopReasonOf = (reason: CliCallReason): CliCallStop | 'not-installed' =>
   reason === 'program-missing' ? 'not-installed' : reason
