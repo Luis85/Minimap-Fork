@@ -3,7 +3,7 @@
 // mit „ohne Rückfrage wechseln“ ergibt die Seite „Dateiwechsel v2“, sonst „Dateiwechsel v1“.
 import { readdir, readFile } from 'node:fs/promises'
 import { join } from 'node:path'
-import { byRole, expect } from '../../support/harness.mjs'
+import { byRole, expect, find } from '../../support/harness.mjs'
 import { project, sidebarTab } from '../../support/shared.mjs'
 
 /** Die Seitenleiste der Umgebung. */
@@ -17,8 +17,12 @@ export const ideaInput = () => byRole('textbox', /^(Deine Idee|Was soll sich än
 /** Eine Version im Verlauf: „Version 1“ oder eine Änderung „v1 → v2“. */
 export const version = (number) =>
   byRole('button', number === 1 ? /^Version 1/ : new RegExp(`^v${number - 1} → v${number}`), ideas())
-/** Ein Tab des Studios, nach dem Titel der Seite. */
-export const prototypeTab = (title) => byRole('tab', new RegExp(`^${title}`), byRole('tablist', 'Tabs'))
+/**
+ * Ein Tab des Studios, nach dem Titel der Seite. Die Leiste der Tabs über dem Hauptbereich heißt
+ * ebenfalls „Tabs“ (app-rahmen/92), daher in der Leiste des Studios gesucht.
+ */
+export const prototypeTab = (title) =>
+  byRole('tab', new RegExp(`^${title}`), byRole('tablist', 'Tabs', find('.studio-tabs')))
 
 /** Reiter Studio, „Idee ausprobieren“: Die Ansicht steht in der Seitenleiste. */
 export async function openIdeas() {
