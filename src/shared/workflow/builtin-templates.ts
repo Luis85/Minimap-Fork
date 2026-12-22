@@ -11,26 +11,11 @@
  * ist die Quelle, die der Reiter „Vorlagen“ als Dateien anlegt
  * (`seedBuiltinTemplates`). Rein: ohne Dateien und ohne Oberfläche.
  *
- * Platzhalter wie in `prompt.ts`, je Einstieg:
- * - Tickets (`ticket`, `bug-ticket`, `new-ticket`, `new-bug`, `auto-ticket`,
- *   `auto-bug-ticket`): `{{datei}}`,
- *   `{{spezifikation}}`, `{{referenzen}}`, `{{auftrag}}`, `{{ticket}}` (= Datei).
- * - Features (`new-feature`): `{{name}}`, `{{ordner}}`, `{{spezifikation}}`,
- *   `{{beschreibung}}`, `{{ticket}}`.
- * - Session im Feature (`feature-session`): `{{name}}`, `{{ordner}}`, `{{spezifikation}}`.
- * - Session im Epic (`epic-session`, workflow-board/57): `{{name}}`, `{{epic}}`,
- *   `{{beschreibung}}`, `{{features}}`.
- * - Session ohne Feature (`session`): nur `{{datei}}`, die Datei aus dem
- *   Explorer, sonst leer; ohne den Platzhalter steht sie am Anfang.
- * - Worktree (`worktree`, „Zusammenführen …“): `{{worktree}}`, `{{branch}}`,
- *   `{{base}}` (worktree-management/07), ohne Branch oder Basis leer.
- * - „Prototyp erstellen“ im Studio (`prototype`): ohne Platzhalter.
- * Dazu für Benutzervorlagen die Variablen aus cli-aufrufe/36 (Verzeichnis
- * `template-variables/registry.ts`): im Ticket, Feature und Epic etwa
- * `{{feature}}`, `{{ticket-titel}}`, `{{spalte}}`, `{{epic-titel}}`; beim Start
- * jeder Session `{{branch}}`, `{{base}}`, `{{projekt}}`, `{{datum}}`, `{{modell}}`.
- * Vorlagen für mehrere Arten von Einstiegen (Grilling, Recherche) nutzen nur
- * `{{ticket}}` und `{{spezifikation}}`, die in beiden gelten.
+ * Platzhalter: Welche Variablen es gibt, wie sie heißen und an welchem Einstieg sie gelten, steht im Verzeichnis
+ * `src/shared/template-variables/` (`registry.ts`, je Variable `names`, `uses` und `required`; Rezept
+ * `docs/howto/vorlagenvariable.md`), nicht hier. Die eingebauten Vorlagen nutzen nur die Variablen ihres Einstiegs;
+ * Vorlagen für mehrere Arten von Einstiegen (Grilling, Recherche) nur `{{ticket}}` und `{{spezifikation}}`, die in
+ * beiden gelten. Die Vorlage „Clickdummy“ für „Prototyp erstellen“ im Studio (`prototype`) hat keine.
  *
  * Für `session` gibt es eigene Vorlagen (session-templates/07), auch für
  * Grilling und Recherche: Eine Vorlage hat einen Text für alle ihre

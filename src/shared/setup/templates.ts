@@ -4,11 +4,10 @@
  * gehalten: eine Abschrift von `docs/agents/` und dem Abschnitt „Agent skills“
  * in `CLAUDE.md` von Minimap, ohne dessen Bereiche und Regeln.
  *
- * Platzhalter: `{{project}}` (Name des Ordners), `{{tickets}}` (der gewählte
- * Ticket-Ordner) und in `agents` `{{section}}` (der Minimap-Abschnitt, wie
- * `agents-section` ihn ergibt), dazu Bausteine des Prompt-Katalogs
- * (`{{baustein:…}}`, cli-aufrufe/23) mit den wirksamen Prompttexten. Eine gleichnamige Datei im Benutzerdatenordner
- * (`setup-templates/<id>.md`) ersetzt die eingebaute.
+ * Platzhalter: Welche Variablen in einer Setup-Vorlage gelten (`use` `setup`, in `agents` auch `setup-agents`), steht im
+ * Verzeichnis `src/shared/template-variables/` (`registry.ts`; Rezept `docs/howto/vorlagenvariable.md`), nicht hier;
+ * dazu Bausteine des Prompt-Katalogs (`{{baustein:…}}`, cli-aufrufe/23) mit den wirksamen Prompttexten. Eine
+ * gleichnamige Datei im Benutzerdatenordner (`setup-templates/<id>.md`) ersetzt die eingebaute.
  *
  * `version` steigt, sobald sich der Inhalt einer Vorlage ändert; eine spätere
  * Aktualisierung vergleicht damit (`templateVersion` in `setup.json`).

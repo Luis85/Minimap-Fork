@@ -1,5 +1,7 @@
 # Inventar: Platzhalter und Variablen in Vorlagen (Stand 2026-12-21)
 
+> **Stand vor der Migration.** Dieses Inventar hält fest, welche Ersetzungen und Platzhalter es vor `cli-aufrufe/34` gab: fünf Mechanismen mit eigenem Muster, keine gemeinsame Liste (Branch `feature/agenten-zugriff`, 21. Dezember 2026). Seitdem gibt es ein Verzeichnis `src/shared/template-variables/` und eine Ersetzung `substitute` (ADR 0046); `docs/breaking-changes.md` nennt die neu belegten Namen.
+
 Erhoben read-only im Branch `feature/agenten-zugriff`. Pfade relativ zu `src/`. „Inf.“ = abgeleitet. Es gibt fünf eigene Ersetzungen mit eigenem Muster und eigener Regel für Unbekanntes; keine gemeinsame Liste der Variablen. Der Katalog der UI-Texte (`shared/i18n/`) nutzt Funktionen statt Platzhalter (etwa `openFile: (name) => …` in `i18n/de/canvas.ts:9`) und gehört nicht dazu.
 
 ## Die Ersetzungen

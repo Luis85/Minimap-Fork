@@ -225,6 +225,11 @@ Die Einträge im Aufrufkatalog (`src/shared/cli-calls/`), die ein *Berechtigungs
 _Avoid_: Mapping, Preset
 _English_: mapping
 
+**Vorlagenvariable** (_English_: template variable):
+Ein `{{name}}` in einer *Vorlage* (Sitzungs- oder Setup-Vorlage), einem Prompttext oder einem Zusatzargument eines Aufrufs, das Minimap aus dem Kontext füllt: Ticket, Feature, Epic, Worktree, Branch und Basis, Projekt und Umgebung, Datum, Sprache, Anbieter und Modell. Jede hat einen deutschen und einen englischen Namen, beide gelten in jeder Vorlage, und steht einmal im Verzeichnis `src/shared/template-variables/` mit den Orten, an denen sie gilt. Unbekanntes bleibt stehen; eine bekannte Variable ohne Wert wird leer. Ein `{{baustein:<name>}}` setzt dagegen einen Prompttext ein, keinen Wert aus dem Kontext.
+_Avoid_: Platzhalter (das ist die Schreibweise `{{…}}`, nicht die Variable), Makro
+_English_: template variable
+
 **Autopilot**:
 Setzt die freigegebenen Tickets eines Ordners selbständig um: Der *Wächter* holt sie aus der *Auslöserspalte*, Minimap legt je Ticket einen Worktree an und startet darin einen *Orchestrator*; der Lauf endet in der Prüfspalte, ohne Merge. Eingeschaltet je Ordner, eingestellt lokal je Rechner im Dialog „Autopilot“ im Kopf von „Alle Sessions“. Plan in `.scratch/always-on-agents/spec.md`.
 _Avoid_: Always on (in der Oberfläche), Dauerbetrieb, Automatik
