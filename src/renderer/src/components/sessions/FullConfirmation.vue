@@ -24,7 +24,7 @@ onMounted(() => {
 defineExpose({ focus })
 </script>
 <template>
-  <div class="full-confirmation" :class="{ 'in-menu': item }" role="group" :aria-label="label">
+  <div class="full-confirmation control-row" :class="{ 'in-menu': item }" role="group" :aria-label="label">
     <span class="state">{{ t.pending }}</span>
     <button
       ref="confirm"
@@ -51,9 +51,6 @@ defineExpose({ focus })
 </template>
 <style scoped>
 .full-confirmation {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
   gap: 6px;
 }
 .full-confirmation.in-menu {
