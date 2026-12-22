@@ -101,8 +101,8 @@ export function useTabWays({ tabs, navigate, freshPane }: TabHost) {
   }
 
   return {
-    front,
-    retained,
+    frontTab: front,
+    retainedTab: retained,
     arrangementTab,
     tabOfWorkspace: (workspaceId: string): Tab | undefined => tabOfWorkspace(tabs.value, workspaceId),
     linkTab,
