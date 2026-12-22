@@ -2,6 +2,7 @@ import { ref } from 'vue'
 import { followValue } from '../../../shared/contract/follow-value'
 import type { OrphanedSandbox, OrphanKeepReply, OrphanRemoveReply } from '../../../shared/sandbox/orphan'
 import { orphanKept, sandboxRemoved, type ActionFailure } from '../start/start-page'
+import type { SandboxDoing } from '../start/sandbox-texts'
 import { latest } from '../util/latest'
 
 /** Woher die verwaisten kommen und wer sie behält oder löscht; die Startseite reicht API und Store herein. */
@@ -21,8 +22,8 @@ export function useOrphans(services: OrphanServices) {
   const orphans = ref<OrphanedSandbox[]>([])
   /** Die Pfade, in denen Fremdes arbeitet oder es sich nicht nachsehen lässt. */
   const foreign = ref<ReadonlySet<string>>(new Set())
-  /** An dieser arbeitet Minimap gerade. */
-  const working = ref<string>()
+  /** An dieser arbeitet Minimap gerade, und was es tut. */
+  const working = ref<{ path: string; doing: SandboxDoing }>()
   const next = latest()
 
   /** Eine nach der anderen; bis zur neuen Antwort gilt die alte. */
@@ -46,9 +47,13 @@ export function useOrphans(services: OrphanServices) {
   }
 
   /** Der Hinweis dazu, wenn es einen gibt. */
-  async function run(path: string, act: () => Promise<ActionFailure | undefined>): Promise<ActionFailure | undefined> {
+  async function run(
+    path: string,
+    doing: SandboxDoing,
+    act: () => Promise<ActionFailure | undefined>
+  ): Promise<ActionFailure | undefined> {
     if (working.value !== undefined) return undefined
-    working.value = path
+    working.value = { path, doing }
     try {
       return await act()
     } finally {
@@ -62,7 +67,7 @@ export function useOrphans(services: OrphanServices) {
     working,
     look,
     follow,
-    keep: (path: string) => run(path, () => orphanKept(() => services.keep(path))),
-    remove: (path: string) => run(path, () => sandboxRemoved(() => services.remove(path)))
+    keep: (path: string) => run(path, 'moving', () => orphanKept(() => services.keep(path))),
+    remove: (path: string) => run(path, 'removing', () => sandboxRemoved(() => services.remove(path)))
   }
 }

@@ -62,7 +62,8 @@ it('löscht nach der Zustimmung; danach steht der Fokus auf dem nächsten Eintra
   await flushPromises()
   const card = wrapper.get('.cards .card')
   expect(card.attributes('disabled')).toBeDefined()
-  expect(card.get('[role="status"]').text()).toBe(words.removal.removing)
+  expect(card.get('.doing').text()).toBe(words.removal.removing)
+  expect(wrapper.get('main > [role="status"]').text()).toBe(`Sandbox a: ${words.removal.removing}`)
   api.emit('environments.recentChanged', [project])
   api.emit('sandbox.removingChanged', [])
   finish({ deleted: true })
@@ -70,6 +71,13 @@ it('löscht nach der Zustimmung; danach steht der Fokus auf dem nächsten Eintra
   expect(wrapper.findAll('.cards .card')).toHaveLength(1)
   expect(document.activeElement).toBe(wrapper.get('.cards .card').element)
   expect(wrapper.find('.notice.error').exists()).toBe(false)
+})
+
+it('sagt, dass sie gerade geprüft wird, solange die Rückfrage noch fehlt', async () => {
+  const { wrapper, ask } = await mountPage({ work: () => new Promise(() => {}) })
+  await ask()
+  expect(wrapper.get('.cards .card .doing').text()).toBe(words.removal.checking)
+  expect(wrapper.get('main > [role="status"]').text()).toBe(`Sandbox a: ${words.removal.checking}`)
 })
 
 it('zeigt beim Öffnen der Startseite schon, was ein anderes Fenster gerade löscht', async () => {

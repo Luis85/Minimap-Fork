@@ -96,7 +96,7 @@ const {
   listHasFocus: () => list.value?.contains(document.activeElement) ?? false
 })
 /** Jede Umgebung mit ihren Zahlen, verwaiste Sandboxes zuerst; `asked` fragt gerade vor dem Löschen. */
-const { cards, foreign, working, asked, checking, removing, ask, cancel, keep, remove } = useStartCards({
+const { cards, foreign, working, asked, doing, doingNow, ask, cancel, keep, remove } = useStartCards({
   environments,
   overviews,
   failure: actionFailure,
@@ -206,6 +206,9 @@ function moveFocus(event: KeyboardEvent): void {
       @retry="loadOverviews()"
     />
 
+    <!-- Immer da, außerhalb der Karten: In einem Knopf und frisch eingefügt läse ihn nicht jeder Vorleser vor. -->
+    <p class="visually-hidden" role="status">{{ doingNow }}</p>
+
     <div class="section-head">
       <h2 id="recent-heading">{{ t.start.recent }}</h2>
       <!-- Was dich braucht, zuerst: das Wort mit der Farbe, nie die Farbe allein. -->
@@ -241,9 +244,8 @@ function moveFocus(event: KeyboardEvent): void {
         :opening="opening"
         :orphan="card.orphan"
         :foreign="foreign.has(card.environment.path)"
-        :working="working"
-        :checking="checking === card.environment.path"
-        :removing="removing.has(card.environment.path)"
+        :working="working !== undefined"
+        :doing="doing(card.environment.path)"
         @open="openRecent(card.environment.path)"
         @forget="forget(card.environment, index)"
         @keep="keep(card.environment.path)"

@@ -88,8 +88,23 @@ describe('RecentCard', () => {
       expect(await renderHtml(RecentCard, { environment: environment() })).not.toContain('löschen')
     })
 
+    it.each([
+      ['checking', 'Wird geprüft …'],
+      ['removing', 'Wird gelöscht …'],
+      ['moving', 'Wird verschoben']
+    ])('nennt als Wort, was Minimap gerade mit ihr tut: %s', async (doing, word) => {
+      const orphan = { path: 'C:\\Projekt', name: 'Projekt', createdAt: 0, notDeleted: false }
+      for (const props of [{ doing }, { doing, orphan, changes: counts(2) }]) {
+        const html = await renderHtml(RecentCard, { environment: environment({ sandbox: true }), ...props })
+        expect(html).toContain(`<span class="doing">${word}</span>`)
+        expect(html).toContain('aria-busy="true"')
+        // Eine Live-Region im Knopf der Karte läse nicht jeder Vorleser vor; sie steht auf der Seite.
+        expect(html).not.toContain('role="status"')
+      }
+    })
+
     it('sagt, dass sie gerade gelöscht wird, und lässt sich so lange nicht öffnen', async () => {
-      const props = { environment: environment({ sandbox: true }), removing: true, changes: counts(2) }
+      const props = { environment: environment({ sandbox: true }), doing: 'removing', changes: counts(2) }
       expect(await details(props)).toEqual(['Sandbox', 'Wird gelöscht …'])
       const html = await renderHtml(RecentCard, props)
       expect(html).toMatch(/<button type="button" class="card" disabled aria-busy="true"/)

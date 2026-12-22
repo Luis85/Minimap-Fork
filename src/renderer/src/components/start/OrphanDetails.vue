@@ -2,7 +2,7 @@
 import type { SandboxChangesReply } from '../../../../shared/sandbox/changes'
 import type { OrphanedSandbox } from '../../../../shared/sandbox/orphan'
 import { useMessages } from '../../composables/use-i18n'
-import { lossTexts } from '../../start/start-page'
+import { lossTexts } from '../../start/sandbox-texts'
 
 /** Die Angaben einer verwaisten Sandbox in `StartCardDetails.vue`: Zustand, Änderungen und Worktrees. */
 defineProps<{

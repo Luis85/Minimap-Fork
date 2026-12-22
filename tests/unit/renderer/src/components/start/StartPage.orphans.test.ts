@@ -145,6 +145,8 @@ describe('Löschen', () => {
     await flushPromises()
     expect(api.sandbox.removeOrphan).toHaveBeenCalledExactlyOnceWith('/sandboxes/sandbox-a')
     expect(cards()[0]!.attributes('aria-busy')).toBe('true')
+    expect(cards()[0]!.get('.doing').text()).toBe(de.sandbox.removal.removing)
+    expect(wrapper.get('main > [role="status"]').text()).toBe(`Sandbox a: ${de.sandbox.removal.removing}`)
     expect(button(1, words.keep).attributes('disabled')).toBeDefined()
     api.emit('sandbox.orphansChanged', [orphan('b')])
     finish({ deleted: true })

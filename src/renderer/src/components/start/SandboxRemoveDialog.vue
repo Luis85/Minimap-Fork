@@ -3,7 +3,7 @@ import type { SandboxChangesReply } from '../../../../shared/sandbox/changes'
 import type { SandboxWorkReply } from '../../../../shared/sandbox/removal'
 import { computed } from 'vue'
 import { useMessages } from '../../composables/use-i18n'
-import { lossTexts, workTexts } from '../../start/start-page'
+import { lossTexts, workTexts } from '../../start/sandbox-texts'
 import AppIcon from '../ui/AppIcon.vue'
 import ModalDialog from '../ui/ModalDialog.vue'
 
