@@ -230,7 +230,11 @@ function bytesOf(path: string): number {
 }
 
 /** Eine Verbindung je Arbeits-Thread; nach gescheitertem Öffnen versucht die nächste Anfrage es erneut. */
-export function workContextDatabase(path: string, steps: SchemaSteps = SCHEMA_STEPS) {
+export function workContextDatabase(
+  path: string,
+  steps: SchemaSteps = SCHEMA_STEPS,
+  mode: 'startup' | 'client' = 'startup'
+) {
   let connection: DatabaseSync | undefined
   const removals = removalsPath(path)
   /** Was das letzte Öffnen nach einer Rücksicherung erneut löschte und widerrief (S-61). */
@@ -251,8 +255,11 @@ export function workContextDatabase(path: string, steps: SchemaSteps = SCHEMA_ST
         if (removals) restored = reapplied(opened.db, removals)
         connection = opened.db
         // Tickets 58, 63, 70: Vormerkungen aus einem früheren Lauf gelten als ungewiss übermittelt.
-        settleOrphanedUses(connection)
-        settleOrphanedContinuations(connection)
+        // Ein zusätzlicher Client darf Vormerkungen der laufenden App nicht abrechnen.
+        if (mode === 'startup') {
+          settleOrphanedUses(connection)
+          settleOrphanedContinuations(connection)
+        }
       }
       if (request.op === 'store-info') return { bytes: bytesOf(path), restored }
       const result = execute(connection, request)

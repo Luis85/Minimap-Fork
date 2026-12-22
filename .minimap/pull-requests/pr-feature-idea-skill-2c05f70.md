@@ -63,7 +63,7 @@ github:
 
 ## Worum es geht
 
-Mit `/idea` beginnt eine Ideensession direkt in Claude oder über das Minimap-Menü. Der Skill legt früh einen lokalen PR an und fragt vor der Veröffentlichung als GitHub-Draft. Während Ideation und Grilling hält er Ergebnisse, Entscheidungen und offene Fragen nach jeder Antwort fest.
+`/idea` bietet bestehende Ideen zur Weiterarbeit an. Für eine neue Idee richtet ein Aufruf den Minimap-Arbeitsstand, einen Worktree vom aktuellen `origin/main`, eine Ideennotiz und einen unveröffentlichten PR ein. Die Veröffentlichung als GitHub-Draft und laufende Änderungen auf GitHub brauchen eine Freigabe. Sobald die erste Version umrissen ist, lassen sich Epic, Feature und Tickets bestätigen und verknüpfen.
 
 ## Tickets
 
@@ -71,22 +71,24 @@ Kein separates Ticket.
 
 ## Änderungen
 
-- `.claude/skills/idea/SKILL.md` führt durch beide Interviews, PR-Pflege und Übergabe.
+- `.claude/skills/idea/` enthält den Interviewablauf, die Befehle `list` und `start`, die Board-Zuordnung und einen Integrationstest.
 - `.minimap/templates/idea.md` startet den Skill mit optionalen Dateiverweisen.
+- `src/main/adapters/sqlite/work-context-worker.ts` lässt im Clientmodus Vormerkungen laufender App-Sessions unberührt.
 
 ## Prüfung
 
 - Skill-Validierung und Formatierung erfolgreich.
+- `node --test .claude/skills/idea/idea.test.mjs` mit isoliertem Profil, Git-Remote, Studio-Idee, Erstanlage, Wiederaufnahme und Board-Zuordnung bestanden.
+- 19 Tests zu Arbeitsständen und Fortsetzungen bestanden.
 - Vorlagenparser mit und ohne Dateiverweise geprüft.
-- Lokaler PR-Datensatz behält Gesprächsergebnisse beim Wechsel zu `design`.
 
 ## Von Hand prüfen
 
-`/idea` mit einer Idee starten, lokal bleiben und eine Frage beantworten. Im PR sollte die Antwort die offene Frage ablösen.
+`/idea` starten und eine neue Idee auswählen. Lokal bleiben, die erste Version abgrenzen und die Zuordnung bestätigen. Nach einer Pause über `/idea` denselben Entwurf fortsetzen.
 
 ## Offen
 
-Das vollständige Interview mit laufender GitHub-Synchronisierung wurde nicht live getestet.
+Das vollständige Interview mit laufender GitHub-Synchronisierung wurde nicht live getestet. Abweichende Profilordner lassen sich über `MINIMAP_IDEA_PROFILE` auswählen.
 
 <!-- minimap-pr: pr-feature-idea-skill-2c05f70 -->
 

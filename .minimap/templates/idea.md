@@ -1,6 +1,6 @@
 ---
 name: "Idee ausarbeiten mit /idea"
-description: "Eine Idee erkunden, Entscheidungen im Grilling prüfen und gemeinsam Tickets vorbereiten."
+description: "Eine Idee fortsetzen oder mit eigenem Arbeitsstand und lokalem PR beginnen."
 entries:
   - session
 provider: "claude"
