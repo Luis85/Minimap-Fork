@@ -1,6 +1,6 @@
 import { defineStore } from 'pinia'
 import * as v from 'valibot'
-import { shallowRef, watch } from 'vue'
+import { watch } from 'vue'
 import { storedLayout, type StoredLayout } from '../../../shared/contract/stored-layout'
 import type { Session } from '../../../shared/session'
 import { api } from '../app/api'
@@ -31,7 +31,6 @@ export const useLayoutMemoryStore = defineStore('layoutMemory', () => {
   const view = useViewStore()
   const sessionList = useWorkspaceSessionList()
   const shells = useShellsStore()
-  const remembered = shallowRef<StoredLayout | null>(null)
   let owner: LayoutOwner | undefined
   let restored = Promise.resolve()
   let capture = (_arrangement: Layout | undefined): void => {}
@@ -39,10 +38,6 @@ export const useLayoutMemoryStore = defineStore('layoutMemory', () => {
 
   function current(arrangement = view.arrangement): StoredLayout | null {
     return arrangement ? (toStored(arrangement) ?? null) : null
-  }
-
-  function preserveProjection(arrangement: Layout | undefined): void {
-    partialView = JSON.stringify(arrangement ? (toStored(arrangement) ?? null) : null)
   }
 
   /** Zeigt auch einen Ausschnitt. Nur bestätigte Referenzen erlauben späteres Speichern. */
@@ -64,7 +59,6 @@ export const useLayoutMemoryStore = defineStore('layoutMemory', () => {
     if (signal.aborted || found === 'unavailable' || found === undefined) return undefined
     if (found === null) return { confirmed: null, partial: false, normalising: false }
     const { layout } = found
-    remembered.value = layout
     if (owner && !owner.isUnnamed()) {
       return found.incomplete ? undefined : { confirmed: layout, partial: false, normalising: false }
     }
@@ -84,7 +78,6 @@ export const useLayoutMemoryStore = defineStore('layoutMemory', () => {
     const scope = new AbortController()
     let confirmed: LayoutRevision | undefined
     partialView = undefined
-    remembered.value = null
     let pending: LayoutRevision | undefined
     let sequence = 0
     let tooLargeReported = false
@@ -98,10 +91,7 @@ export const useLayoutMemoryStore = defineStore('layoutMemory', () => {
 
     /** Eine jüngere, noch ausstehende Anfrage kann scheitern. Maßgeblich ist, was schon gespeichert ist. */
     function acknowledge(write: LayoutRevision): void {
-      if (!scope.signal.aborted && confirmed && write.sequence > confirmed.sequence) {
-        confirmed = write
-        remembered.value = write.stored
-      }
+      if (!scope.signal.aborted && confirmed && write.sequence > confirmed.sequence) confirmed = write
     }
 
     async function writeLayout(write: LayoutRevision, input: Parameters<typeof api.app.setLayout>[0]): Promise<void> {
@@ -138,7 +128,6 @@ export const useLayoutMemoryStore = defineStore('layoutMemory', () => {
       .then((loaded) => {
         if (!loaded || scope.signal.aborted) return
         confirmed = { stored: loaded.confirmed, json: JSON.stringify(loaded.confirmed), sequence: 0 }
-        remembered.value = loaded.confirmed
         if (loaded.partial) partialView = JSON.stringify(current())
         else if (!owner || owner.isUnnamed()) {
           void save(current(), loaded.normalising ? (loaded.confirmed ?? undefined) : undefined)
@@ -156,5 +145,5 @@ export const useLayoutMemoryStore = defineStore('layoutMemory', () => {
     return restored
   }
 
-  return { remembered, capture: (arrangement: Layout | undefined) => capture(arrangement), follow, preserveProjection }
+  return { capture: (arrangement: Layout | undefined) => capture(arrangement), follow }
 })

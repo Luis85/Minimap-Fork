@@ -234,6 +234,21 @@ export const useWorkspaceLibraryStore = defineStore('workspaceLibrary', () => {
     return layout && toStored(layout, true)
   }
 
+  /** Der Entwurf, zu dem der Tab gehört, und ob er schon auf der Platte steht. */
+  function draftOfTab(tab: number): { id: string; persisted: boolean } | undefined {
+    const linked = view.tabs.list.find(({ id }) => id === tab)?.workspaceId
+    if (linked === undefined || linked !== draft.value?.id) return undefined
+    return { id: linked, persisted: linked === persistedDraftId }
+  }
+
+  /** Der Entwurf ist als Ansicht gespeichert: Er geht, ein ersetzter kommt zurück. */
+  function forgetSavedDraft({ id, persisted }: { id: string; persisted: boolean }): void {
+    lastSent.delete(id)
+    draft.value = retryDraft?.previous ?? null
+    retryDraft = undefined
+    if (persisted) persistedDraftId = undefined
+  }
+
   /**
    * „Als Workspace speichern …“ und „Neuer Workspace …“: nimmt die Anordnung des Workspace-Tabs `tab` (ohne ihn den
    * vorderen) unter `name` in die Bibliothek; danach gehört der Tab zu ihm und merkt seine Änderungen selbst.
@@ -245,20 +260,14 @@ export const useWorkspaceLibraryStore = defineStore('workspaceLibrary', () => {
       if (tab === undefined || !layout) return fail('invalid-layout')
       void capture()
       const entry = { id: crypto.randomUUID(), name: name.trim(), layout }
-      const linked = view.tabs.list.find(({ id }) => id === tab)?.workspaceId
-      const fromDraft = linked !== undefined && linked === draft.value?.id
-      const draftId = fromDraft && linked === persistedDraftId ? persistedDraftId : undefined
+      const fromDraft = draftOfTab(tab)
+      const draftId = fromDraft?.persisted ? fromDraft.id : undefined
       const result = await write({ kind: 'create-view', view: entry, ...(draftId && { draftId }) })
       if (!result.ok) return result
       void capture()
       updateView(entry)
       lastSent.set(entry.id, layout)
-      if (fromDraft) {
-        lastSent.delete(draft.value!.id)
-        draft.value = retryDraft?.previous ?? null
-        retryDraft = undefined
-        if (draftId) persistedDraftId = undefined
-      }
+      if (fromDraft) forgetSavedDraft(fromDraft)
       view.linkTab(tab, entry.id)
       view.retainWorkspaceSlots(tab)
       void capture()
