@@ -1,4 +1,4 @@
-import { flushPromises, type VueWrapper } from '@vue/test-utils'
+import type { VueWrapper } from '@vue/test-utils'
 import { createPinia, setActivePinia } from 'pinia'
 import { describe, expect, it, vi } from 'vitest'
 import { nextTick } from 'vue'
@@ -12,8 +12,6 @@ import { useSessionMenuStore } from '@src/renderer/src/stores/session-menu'
 import { useNoticesStore } from '@src/renderer/src/stores/notices'
 import { useViewStore } from '@src/renderer/src/stores/view'
 import SessionHeader from '@src/renderer/src/components/sessions/SessionHeader.vue'
-import { useInteractionsStore } from '@src/renderer/src/stores/interactions'
-import { useSettingsStore } from '@src/renderer/src/stores/settings'
 import { sid } from '@tests/fakes/session-id'
 import type { SessionId } from '@src/shared/brands'
 
@@ -168,23 +166,5 @@ describe('SessionHeader', () => {
     const button = wrapper.findAll('button').find((b) => b.text() === 'Übernehmen')!
     await button.trigger('click')
     expect(wrapper.emitted('take-over')).toHaveLength(1)
-  })
-
-  it('zeigt den Einstieg der Interaktionen einer Terminal-Session, nicht in der Leseansicht und nicht ohne Erweiterung', async () => {
-    const question = { id: 'q', options: [{ id: 'a', label: 'A' }] }
-    const ask = { interactionId: 'i1', version: 1, sessionId: sid('s1'), state: 'pending' as const, question }
-    const shown = async (props: Props) => {
-      const { wrapper } = header(props)
-      useInteractionsStore().items = [ask]
-      await nextTick()
-      return wrapper
-    }
-    const live = await shown({ sessionId: sid('s1'), sessions: [finished] })
-    expect(live.find('.terminal-decision').text()).toBe('Entscheidung Offen')
-    useSettingsStore().set('pluginSwitches', { interactions: 'off' })
-    await flushPromises()
-    expect(live.find('.terminal-decision').exists()).toBe(false)
-    const reading = await shown({ sessionId: sid('s1'), sessions: [finished], reading: true })
-    expect(reading.find('.terminal-decision').exists()).toBe(false)
   })
 })

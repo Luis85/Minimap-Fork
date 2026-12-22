@@ -37,7 +37,7 @@ export const studioMenuCommands = {
     reason: (m, s) => (s.editable ? undefined : m.studio.newer)
   },
   'studio-offer': {
-    title: (m) => m.studioExchange.offer,
+    title: (m) => m.studio.menu.offer,
     visible: (s) => !!s.offer,
     enabled: (s) => s.editable && s.hasSession
   },

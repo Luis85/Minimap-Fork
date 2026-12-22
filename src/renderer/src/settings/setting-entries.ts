@@ -113,7 +113,7 @@ function inboxEntries(t: Messages): SettingEntry[] {
 function interactionEntries(t: Messages): SettingEntry[] {
   return [
     { label: t.settingsPage.groups.interactions, section: 'interactions', setting: 'interactions' },
-    { label: t.interactionAccess.folder, section: 'interactions', setting: 'interactions' }
+    { label: t.settingsPage.interactionsFolder, section: 'interactions', setting: 'interactions' }
   ]
 }
 

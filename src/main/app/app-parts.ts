@@ -20,6 +20,7 @@ import type { MarkdownSource } from '../ports/markdown-source'
 import type { ImportPlanner } from '../ports/import-planner'
 import type { PluginPorts } from '../ipc/plugins'
 import type { AppTray } from '../ports/app-tray'
+import type { LocalToolHost } from '../ports/studio-tool'
 import type { AppCommands, MenuHost } from '../ports/menu-host'
 import type { NativeIndex } from '../ports/native-index'
 import type { ExtensionHostAppParts } from './extension-host-parts'
@@ -132,6 +133,11 @@ export interface AppParts {
    * `inboxHost`, `systemNotice` und `autopilotQuestions` (erweiterungen/08).
    */
   pluginPorts: PluginPorts
+  /**
+   * Pipe und Dateien des Servers `minimap-interactions` für den Kern: Ist die Erweiterung „Interaktionen“ aus, leert er
+   * damit vor dem Wecken die Datei einer Session (R5). Die Erweiterung bekommt ihren eigenen aus `pluginPorts`.
+   */
+  interactionsTool?(appFiles: AppFiles): LocalToolHost
   /** Der eine Tray der App (ADR 0025); Erweiterungen liefern ihm Abschnitte zu (erweiterungen/05). */
   appTray?: AppTray
   /** Der Erweiterungs-Host-Prozess für Haupt-Teile von Nutzer-Erweiterungen (erweiterungen/12); ohne ihn läuft keiner. */

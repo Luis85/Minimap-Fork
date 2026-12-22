@@ -3,7 +3,7 @@
  * „Entscheidungen“ (erst beim Öffnen geladen), der Store der Custom-Fragen, der dem Hauptprozess folgt, der
  * Knopf „Entscheidungen“ über dem Raster und „Gehe zu → Nächste Entscheidung“ (Ticket 07). Die Aktivierung je Ordner
  * (Ticket 10) steht in der Gruppe „Entscheidungen“ der Seite Einstellungen, die nur erscheint, solange die
- * Erweiterung läuft (`settings/settings-sections.ts`). Geht die Erweiterung aus, schließt die offene Seite zum Raster,
+ * Erweiterung läuft (`settings/settings-sections.ts`, Behälter `settingsGroup`). Geht die Erweiterung aus, schließt die offene Seite zum Raster,
  * der Store meldet sich ab, Knopf und Aktivierung sind weg.
  */
 import { interactionsPlugin } from '../../../../shared/plugins/interactions'
@@ -47,5 +47,7 @@ export const interactionsRenderer = defineRendererPlugin(interactionsPlugin, {
   terminalSession: { header: TerminalDecisionEntry, openLink: openTerminalLink },
   // Ein Studio-Stand zur Entscheidung (Ticket 20): Eintrag im Menü eines Prototyps; sein Dialog bei denen der Umgebung.
   studioOffer: { offer: (prototypeId) => useStudioExchangeStore().showOffer(prototypeId) },
-  dialogs: [StudioOfferDialog]
+  dialogs: [StudioOfferDialog],
+  // Die Gruppe „Entscheidungen“ der Seite Einstellungen: die Aktivierung in diesem Ordner (Ticket 10).
+  settingsGroup: () => import('../../components/interactions/InteractionsFolderSetting.vue')
 })

@@ -126,6 +126,8 @@ export interface PluginSlots {
    * der Erweiterungen, unter den Feldern aus dem Schema. Ein Behälter für Kern und Nutzer; je `id` höchstens einer.
    */
   readonly settingsSections: Readonly<Record<string, object>>
+  /** Je Erweiterung (`id`) der Abschnitt ihrer eigenen Gruppe auf der Seite Einstellungen, als Lader. */
+  readonly settingsGroups: Readonly<Record<string, PaneLoader>>
   /** Je Seite einer Erweiterung (Name im Register) ihre rechte Seitenleiste (erweiterungen/30). */
   readonly pageAsides: readonly (readonly [page: string, aside: PageAside])[]
 }
@@ -153,6 +155,7 @@ export function mergeSlots(list: readonly PluginSlots[]): PluginSlots {
     settingsSections: Object.assign({}, ...list.map((one) => one.settingsSections).reverse()) as Readonly<
       Record<string, object>
     >,
+    settingsGroups: Object.assign({}, ...list.map((one) => one.settingsGroups)) as Readonly<Record<string, PaneLoader>>,
     pageAsides: list.flatMap((one) => one.pageAsides)
   }
 }

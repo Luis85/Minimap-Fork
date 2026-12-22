@@ -15,6 +15,8 @@ export const studio: StudioMessages = {
   noSession: 'no session',
   openNotes: (count) => `${count} open`,
   newer: 'Saved by a newer version',
+  origin: (version: number, at: string) => `From version ${version}, ${at}`,
+  originOf: (title: string, version: number, at: string) => `From “${title}”, version ${version}, ${at}`,
   problems: (count) => (count === 1 ? '1 file has errors' : `${count} files have errors`),
   problem: {
     conflicted: 'Conflict in the file',
@@ -31,7 +33,8 @@ export const studio: StudioMessages = {
     chooseDesignSystem: 'Choose design system …',
     remove: 'Remove',
     addDevUrl: 'Add dev URL …',
-    create: 'Create prototype …'
+    create: 'Create prototype …',
+    offer: 'Put up for decision …'
   },
   sidebar: {
     noSession: 'No session',

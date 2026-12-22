@@ -10,12 +10,7 @@ export const studioExchange = {
   loading: 'Versionen werden geladen',
   /** Name des Prototyps, wenn die Frage keinen Titel hat. */
   untitled: 'Ohne Titel',
-  /** Die Herkunft eines Prototyps in der Liste des Studios. */
-  origin: (version: number, at: string) => `Aus Version ${version}, ${at}`,
-  /** Mit dem Titel der Ausgangsfrage. */
-  originOf: (title: string, version: number, at: string) => `Aus „${title}“, Version ${version}, ${at}`,
-  /** Der Eintrag im Menü eines Prototyps und sein Dialog. */
-  offer: 'Zur Entscheidung stellen …',
+  /** Der Dialog zum Eintrag „Zur Entscheidung stellen …“ im Menü eines Prototyps (`studio.menu.offer`). */
   offerHeading: (name: string) => `„${name}“ zur Entscheidung stellen`,
   recipient: 'Empfänger',
   noSession: 'Keine Session zugeordnet',

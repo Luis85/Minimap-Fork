@@ -47,7 +47,7 @@ function sourceText(source: PrototypeSource | null): string {
 /** Die Herkunft als Text: Ausgangsfrage, soweit ihr Titel bekannt ist, Version und Zeitpunkt der Kopie. */
 function originText({ title, version, copiedAt }: PrototypeOrigin): string {
   const at = new Date(copiedAt).toLocaleString()
-  const words = m().studioExchange
+  const words = m().studio
   return title === undefined ? words.origin(version, at) : words.originOf(title, version, at)
 }
 

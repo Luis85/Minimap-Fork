@@ -94,7 +94,7 @@ function build(parts: AppParts, shell: AppShell<AppIpcEvent>, failure: StartFail
     parts.appTray,
     { windows: () => windows, quitting: () => quitting, autopilot: () => autopilot, folders: () => hosted },
     (entry, value) => broadcast(entry, value),
-    { host: parts.pluginPorts.interactionsTool?.(appFiles), sessionFiles: profile.interactions.sessions }
+    { host: parts.interactionsTool?.(appFiles), sessionFiles: profile.interactions.sessions }
   )
   const { preferences, providers, agentProvider, nativeProvider, previousWriter, ownership, session, policy } =
     composeProviders(

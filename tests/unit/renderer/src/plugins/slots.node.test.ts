@@ -92,6 +92,14 @@ describe('Behälter des Rahmens (erweiterungen/05)', () => {
     defineRendererPlugin(probe, { pages: {}, settingsSections: { fremd: section } })
   })
 
+  it('der Abschnitt der eigenen Gruppe in den Einstellungen: unter der `id`, als Lader', () => {
+    const load = async () => ({ default: {} })
+    expect(slotsOf([defineRendererPlugin(probe, { pages: {}, settingsGroup: load })]).settingsGroups).toEqual({
+      probe: load
+    })
+    expect(slotsOf([defineRendererPlugin(probe, { pages: {} })]).settingsGroups).toEqual({})
+  })
+
   it('ein Teil ohne Beiträge trägt nichts bei; von den Kern-Erweiterungen von heute Git und die Inbox', () => {
     expect(slotsOf([defineRendererPlugin(probe, { pages: {} })]).statusItems).toEqual([])
     expect(slotsOf([defineRendererPlugin(probe, { pages: {} })]).rightBars).toEqual([])

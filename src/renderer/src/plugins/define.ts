@@ -10,6 +10,7 @@ import { nameIn, type Plugin } from '../../../shared/plugins/define'
 import {
   mergeSlots,
   type NativeChatParts,
+  type PaneLoader,
   type PaneKindView,
   type PluginSlots,
   type PluginPanes,
@@ -138,6 +139,11 @@ interface RendererPlugin<P extends Plugin = Plugin> {
    * Schlüssel (`id`); die Typprüfung erzwingt das.
    */
   readonly settingsSections?: { readonly [K in P['id']]?: object }
+  /**
+   * Der Abschnitt der eigenen Gruppe auf der Seite Einstellungen (`GROUP_PLUGINS` in `settings/settings-sections.ts`):
+   * Er heißt wie die Erweiterung (`id`) und lädt erst beim Zeigen; die Gruppe steht nur, solange sie läuft.
+   */
+  readonly settingsGroup?: PaneLoader
 }
 
 /** Die Renderer-Fähigkeiten, die die Daten nennen. */
@@ -179,6 +185,7 @@ type SlotPart = Pick<
   | 'rightBars'
   | 'panes'
   | 'settingsSections'
+  | 'settingsGroup'
 >
 
 /** Je Bereich oder Inhaltsart der Beitrag eines Teils, mit seinem Namen im Register (`nameIn`). */
@@ -213,6 +220,7 @@ const slotsOfOne = (one: SlotPart): PluginSlots => ({
   settingsSections: Object.fromEntries(
     Object.entries(one.settingsSections ?? {}).filter((entry): entry is [string, object] => entry[1] !== undefined)
   ),
+  settingsGroups: one.settingsGroup ? { [one.plugin.id]: one.settingsGroup } : {},
   pageAsides: perName<PageLoader>(one, byName(one.pageAside))
 })
 

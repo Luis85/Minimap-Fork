@@ -217,6 +217,7 @@ export function hostParts(host: HostPlatform = systemPlatform): AppParts {
     menu: installMenu,
     diagnostics: electronDiagnostics,
     pluginPorts: pluginPortsOn(platform.id, processList, mainEntry, platform, github, host === systemPlatform),
+    interactionsTool: interactionsToolOn(platform.id, mainEntry),
     logged: (log, environment = noEndpointVariables, appFiles, settings, localTools) => {
       const data = claudeData(platform, log, watcher)
       // Turns und Hintergrund-Sessions ohne Terminal bekommen die Variablen des MCP-Endpunkts (mcp-server/03, Q9).
@@ -422,15 +423,23 @@ function interactionPorts(system: PlatformId, mainEntry: string) {
     interactionFileCopies: (appFiles: AppFiles) => interactionFileCopies(appFiles.file('interaction-packages')),
     interactionExportRenderer: electronExportRenderer,
     interactionExportFiles: () => exportFiles(),
-    interactionsTool: (appFiles: AppFiles) =>
-      interactionsToolHost({
-        folder: appFiles.file('interactions-tool'),
-        packaged: appFiles.info().packaged,
-        system,
-        execPath: process.execPath,
-        entry: mainEntry
-      })
+    interactionsTool: interactionsToolOn(system, mainEntry)
   }
+}
+
+/**
+ * Pipe und Dateien für `--mcp-config` des Servers `minimap-interactions`: für die Erweiterung (`pluginPorts`) und für
+ * den Kern, der damit bei abgeschalteter Erweiterung die Datei einer Session vor dem Wecken leert (R5).
+ */
+function interactionsToolOn(system: PlatformId, mainEntry: string) {
+  return (appFiles: AppFiles) =>
+    interactionsToolHost({
+      folder: appFiles.file('interactions-tool'),
+      packaged: appFiles.info().packaged,
+      system,
+      execPath: process.execPath,
+      entry: mainEntry
+    })
 }
 
 export function systemProcessesOn(system: PlatformId, processList: SharedProcessList): SystemProcesses {

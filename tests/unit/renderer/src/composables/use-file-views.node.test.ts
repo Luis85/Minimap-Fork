@@ -46,6 +46,7 @@ function emptySlots() {
     rightBars: [],
     panes: {},
     settingsSections: {},
+    settingsGroups: {},
     pageAsides: []
   }
 }

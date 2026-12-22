@@ -45,6 +45,11 @@ export const settingsPage = {
   },
   /** Die Geltung als Wort (Entscheidungen 2 und 16). */
   folderScope: 'Dieser Ordner',
+  /**
+   * Die Zeile der Gruppe „Entscheidungen“ (agent-driven-interactions/10): Sie gehört der Seite, damit der Filterindex
+   * ohne den Katalog der Erweiterung auskommt.
+   */
+  interactionsFolder: 'Entscheidungen in diesem Ordner',
   allFolders: 'Alle Ordner',
   filter: 'Einstellungen filtern',
   noHits: 'Keine Einstellung',

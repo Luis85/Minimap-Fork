@@ -33,6 +33,7 @@ export const settingsPage: SettingsPageMessages = {
     'mcp-server': 'MCP servers'
   },
   folderScope: 'This folder',
+  interactionsFolder: 'Decisions in this folder',
   allFolders: 'All folders',
   filter: 'Filter settings',
   noHits: 'No setting',

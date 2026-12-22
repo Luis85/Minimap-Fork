@@ -132,6 +132,10 @@ export const usePluginSlotsStore = defineStore('plugin-slots', () => {
     ),
     /** Je Erweiterung (`id`) ihr eigener Abschnitt in den Einstellungen (erweiterungen/29, `ExtensionRow.vue`). */
     settingsSections: computed(() => slots.value.settingsSections),
+    /** Je Erweiterung (`id`) der Abschnitt ihrer eigenen Gruppe in den Einstellungen (`SettingsSection.vue`). */
+    settingsGroups: computed(() =>
+      Object.fromEntries(Object.entries(slots.value.settingsGroups).map(([id, load]) => [id, paneOf(load)]))
+    ),
     /** Hinweise über dem Raster „Alle Sessions“ (erweiterungen/08). */
     sessionOverviewItems: computed(() => slots.value.sessionOverviewItems),
     /** Knöpfe über dem Raster (`OverviewTop.vue`). */

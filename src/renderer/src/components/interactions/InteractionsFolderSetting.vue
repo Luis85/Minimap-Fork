@@ -26,7 +26,7 @@ onBeforeUnmount(() => stop?.())
 </script>
 
 <template>
-  <SettingsRow v-if="access.state && access.status" :label="t.interactionAccess.folder" setting="interactions">
+  <SettingsRow v-if="access.state && access.status" :label="t.settingsPage.interactionsFolder" setting="interactions">
     <select
       name="interactions-folder"
       :value="access.state.choice"

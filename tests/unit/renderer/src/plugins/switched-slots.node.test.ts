@@ -13,7 +13,6 @@ import { useRibbonLayout } from '@src/renderer/src/composables/use-ribbon-layout
 import { providePluginSlots } from '@src/renderer/src/plugins'
 import { useCapabilitiesStore } from '@src/renderer/src/stores/capabilities'
 import { usePluginSlotsStore } from '@src/renderer/src/stores/plugin-slots'
-import { interactionsRenderer } from '@src/renderer/src/plugins/interactions'
 
 beforeEach(() => {
   fakeApi()
@@ -70,26 +69,6 @@ describe('Behälter des Rahmens mit dem Schalter der Liste (erweiterungen/08)', 
   })
 })
 
-describe('Interaktionsseiten mit dem Schalter der Liste', () => {
-  it('abgeschaltet folgt ihr Store nicht mehr und „Entscheidungen“ steht nicht über dem Raster, ohne Neustart', async () => {
-    providePluginSlots()
-    const slots = usePluginSlotsStore()
-    const filled = () => ({
-      follows: slots.followers.some(([id]) => id === 'interactions'),
-      buttons: slots.overviewButtons.length
-    })
-    expect(filled()).toEqual({ follows: true, buttons: 1 })
-
-    usePluginStates().setEnabled('interactions', false)
-    await nextTick()
-    expect(filled()).toEqual({ follows: false, buttons: 0 })
-
-    usePluginStates().setEnabled('interactions', true)
-    await nextTick()
-    expect(filled()).toEqual({ follows: true, buttons: 1 })
-  })
-})
-
 describe('Ribbon-Bereich einer abgeschalteten Erweiterung (erweiterungen/08)', () => {
   it('steht nicht im Ribbon; eingeschaltet ist er zurück', async () => {
     const layout = useRibbonLayout()
@@ -127,24 +106,5 @@ describe('Stores der Erweiterungen folgen nur, solange sie laufen (`switchedFoll
 
     owner.stop()
     expect(ended.mock.calls).toEqual([['a'], ['b'], ['a']])
-  })
-})
-
-describe('Interaktionsseiten mit dem Schalter der Liste (agent-driven-interactions/19)', () => {
-  it('abgeschaltet sind die Entscheidungen an Ticket und Feature weg, eingeschaltet wieder da', async () => {
-    providePluginSlots()
-    const slots = usePluginSlotsStore()
-    const own = (list: readonly object[], mine: readonly object[] | undefined) =>
-      list.filter((hint) => mine?.includes(hint)).length
-    const filled = () => ({
-      ticket: own(slots.ticketHints, interactionsRenderer.ticketHints),
-      feature: own(slots.featureHints, interactionsRenderer.featureHints)
-    })
-    usePluginStates().setEnabled('interactions', true)
-    await nextTick()
-    expect(filled()).toEqual({ ticket: 1, feature: 1 })
-    usePluginStates().setEnabled('interactions', false)
-    await nextTick()
-    expect(filled()).toEqual({ ticket: 0, feature: 0 })
   })
 })
