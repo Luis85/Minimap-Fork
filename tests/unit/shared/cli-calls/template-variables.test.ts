@@ -6,6 +6,7 @@ import { describe, expect, it } from 'vitest'
 import kontext from '@fixtures/vorlagenvariablen/kontext.json'
 import { composeCall } from '@src/shared/cli-calls/compose'
 import { previewCall } from '@src/shared/cli-calls/preview'
+import { overridesNeedGit } from '@src/shared/cli-calls/template'
 import type { PathOverrides } from '@src/shared/cli-calls/types'
 import { templateVariables } from '@src/shared/template-variables/registry'
 import type { TemplateContext } from '@src/shared/template-variables/types'
@@ -65,6 +66,19 @@ describe('Vorlagenvariablen im Aufruf (cli-aufrufe/35)', () => {
   it('lässt die Eingabe und die Werte des Katalogs unberührt', () => {
     const plan = argsOf(compose({ extra: ['--add-dir', '{{umgebung}}'] }))
     expect(plan.stdin).toBe(input.value)
+  })
+
+  it('ohne Kontext bleiben Zusatzargumente und Zusatzvariablen wörtlich, wie vor cli-aufrufe/35', () => {
+    const overrides = { extra: ['--add-dir', '{{umgebung}}/docs'], env: [{ name: 'A', value: '{{datum}}' }] }
+    const plan = argsOf(composeCall('claude.chat', overrides, { values, input }))
+    expect(plan.args).toEqual(expect.arrayContaining(['--add-dir', '{{umgebung}}/docs']))
+    expect(plan.env).toMatchObject({ A: '{{datum}}' })
+  })
+
+  it('nennt, ob Zusatzargumente oder Zusatzvariablen Git brauchen', () => {
+    expect(overridesNeedGit({ extra: ['{{umgebung}}', '{{ticket-titel}}'] })).toBe(false)
+    expect(overridesNeedGit({ extra: ['--x={{branch}}'] })).toBe(true)
+    expect(overridesNeedGit({ env: [{ name: 'B', value: '{{base}}' }] })).toBe(true)
   })
 
   it('nimmt den Anbieter aus dem Weg, wenn der Kontext ihn nicht nennt', () => {

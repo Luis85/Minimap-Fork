@@ -9,7 +9,7 @@
 export const EMPTY = Symbol('empty')
 
 /** Was der Resolver zu einem Namen sagt: ein Wert (oder `EMPTY`) und wie viele Zeichen danach mitgehen. */
-export interface Replacement {
+interface Replacement {
   value: string | typeof EMPTY
   /** Nimmt vom Rest nach dem Platzhalter so viele Zeichen mit (das Zeilenende im Minimap-Abschnitt). */
   swallow?: (rest: string) => number
