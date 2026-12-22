@@ -22,7 +22,7 @@ const tabKeyCommands = ['nextTab', 'previousTab', 'lastTab', 'newTab', 'moveTabL
 type TabKeyCommand = (typeof tabKeyCommands)[number]
 
 /** Die Befehle der Tabs unter „Gehe zu“. */
-export type TabCommand = TabKeyCommand | 'closeTab'
+type TabCommand = TabKeyCommand | 'closeTab'
 
 /** Was eine Taste an den Tabs tut: ein Befehl unter „Gehe zu“ oder Tab `index` (0-basiert) zeigen. */
 export type TabKey = { command: TabKeyCommand } | { index: number }
@@ -42,6 +42,9 @@ const TAB_ACTIONS: Record<TabCommand, TabAction> = {
 
 export const tabActionOf = (command: TabCommand): TabAction => TAB_ACTIONS[command]
 
+/** Ein Befehl der Tabs unter „Gehe zu“? */
+export const isTabCommand = (command: string): command is TabCommand => Object.hasOwn(TAB_ACTIONS, command)
+
 /** Zweite Tasten neben denen im Register; sie stehen nur in der Übersicht, nicht im Menü. */
 const ALIASES: Partial<Record<TabKeyCommand, string>> = {
   nextTab: 'Control+PageDown',
@@ -53,10 +56,15 @@ const CLI_KEEPS: ReadonlySet<TabKeyCommand> = new Set(['lastTab', 'newTab'])
 
 type Press = KeyPress & { code?: string }
 
-/** Mod+1 bis Mod+9: die Ziffer, an der Zeichen oder an der Taste (`Digit1`, etwa unter AZERTY). */
+/** Nur Mod gedrückt: Cmd unter macOS, sonst Strg; kein Eingabe-Editor. */
+function onlyMod(press: Press, host: PlatformId): boolean {
+  const [mod, other] = host === 'darwin' ? [press.metaKey, press.ctrlKey] : [press.ctrlKey, press.metaKey]
+  return mod && !other && !press.altKey && !press.shiftKey && !press.isComposing
+}
+
+/** Mod+1 bis Mod+9: die Ziffer, am Zeichen oder an der Taste (`Digit1`, etwa unter AZERTY). */
 function digitOf(press: Press, host: PlatformId): number | undefined {
-  const mod = host === 'darwin' ? press.metaKey && !press.ctrlKey : press.ctrlKey && !press.metaKey
-  if (!mod || press.altKey || press.shiftKey || press.isComposing) return undefined
+  if (!onlyMod(press, host)) return undefined
   const digit = /^[1-9]$/.exec(press.key)?.[0] ?? /^Digit([1-9])$/.exec(press.code ?? '')?.[1]
   return digit === undefined ? undefined : Number(digit)
 }

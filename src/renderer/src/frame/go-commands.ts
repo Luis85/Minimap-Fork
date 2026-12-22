@@ -15,7 +15,7 @@ import {
 import type { PluginAreaInfo } from '../../../shared/plugins/registry'
 import type { Session } from '../../../shared/session'
 import type { Edge } from './layout'
-import { tabActionOf, type TabAction } from './tab-keys'
+import { isTabCommand, tabActionOf, type TabAction } from './tab-keys'
 
 /** Was das aktive Feld tut: vergrößern, schließen, teilen oder das Nachbarfeld in Richtung `edge` aktiv machen (app-rahmen/41). */
 export type PaneAction = 'maximize' | 'close' | { split: 'right' | 'bottom' } | { focus: Edge }
@@ -162,6 +162,8 @@ function planPane(command: PaneCommand, state: GoState): GoPlan {
 export function planGo(command: GoCommand, state: GoState): GoPlan {
   if (state.covered) return { do: 'nothing' }
   if (isRibbonArea(command)) return { do: 'area', area: command, ...areaStep(command) }
+  // Die Tabs (app-rahmen/98) aus ihrer Tabelle, damit die Weiche schmal bleibt.
+  if (isTabCommand(command)) return { do: 'tab', action: tabActionOf(command) }
   switch (command) {
     case 'sessions':
     case 'worktrees':
@@ -186,13 +188,5 @@ export function planGo(command: GoCommand, state: GoState): GoPlan {
     case 'paneUp':
     case 'paneDown':
       return planPane(command, state)
-    case 'nextTab':
-    case 'previousTab':
-    case 'lastTab':
-    case 'newTab':
-    case 'closeTab':
-    case 'moveTabLeft':
-    case 'moveTabRight':
-      return { do: 'tab', action: tabActionOf(command) }
   }
 }
