@@ -49,7 +49,9 @@ export const usePluginSlotsStore = defineStore('plugin-slots', () => {
     const known = loaded.get(load)
     if (known) return known
     // Ein Lader liefert das Modul einer `.vue`-Datei (`plugins/<id>/index.ts`).
-    const component = defineAsyncComponent(load as AsyncComponentLoader)
+    // Diese Felder haben keinen Ladeplatzhalter. Auch beim Nachladen eines
+    // optionalen Beitrags braucht die Vorschau deshalb keinen Zeitgeber.
+    const component = defineAsyncComponent({ loader: load as AsyncComponentLoader, delay: 0 })
     loaded.set(load, component)
     return component
   }
