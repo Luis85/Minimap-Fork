@@ -54,6 +54,7 @@ import {
   settle,
   type TabFrame
 } from './tab-view'
+import { paneShowing } from './pane-showing'
 import { movePaneToTab } from './tab-move'
 import { viewKey, type Overlay, type View } from './view-history'
 import { activePaneOf, layoutOf, next, pageView, viaOf, viewOfVia, type ViewEvent } from './view-reducer'
@@ -197,12 +198,24 @@ function toPage(frame: Frame, view: View): Frame {
   return inLoose(frame, (tab) => settle(tab, view))
 }
 
+/** Steht `content` nur unter dem Overlay des Tabs, zeigt er wieder, was darunter steht. */
+function uncovered(tab: TabFrame, content: Content): TabFrame {
+  const view = tab.view
+  const under = view.kind === 'open' ? view.overlay?.under : undefined
+  const shown = layoutOf(view)
+  const hidden = !shown || !paneShowing(shown, content)
+  return under && hidden ? settle(tab, under) : tab
+}
+
 /** Was allein gezeigt oder geöffnet wird; `alone`: ein Feld im losen Tab statt eines neuen im Workspace-Tab. */
 function openContent(frame: Frame, event: Extract<ViewEvent, { type: 'show' | 'open' }>): Frame {
   const home = tabWith(frame.tabs, event.content)
-  // Steht es schon in einem Tab, wird sein Feld aktiv (`open` ersetzt nichts, was schon steht).
+  // Steht es schon in einem Tab, wird sein Feld aktiv (`open` ersetzt nichts, was schon steht); unter einem Overlay
+  // kommt es hervor, das Overlay geht.
   if (home)
-    return inTab(toFront(frame, home.id), home.id, (tab) => apply(tab, { ...event, type: 'open', edge: 'right' }))
+    return inTab(toFront(frame, home.id), home.id, (tab) =>
+      apply(uncovered(tab, event.content), { ...event, type: 'open', edge: 'right' })
+    )
   const front = frontTab(frame.tabs)
   if (event.type === 'open' && isWorkspace(front)) return inFront(frame, (tab) => apply(tab, event))
   return inLoose(frame, (tab) => apply(tab, { type: 'show', content: event.content }))

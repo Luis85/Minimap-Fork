@@ -85,4 +85,31 @@ describe('Overlay über dem losen Tab', () => {
     expect(activePaneOf(viewOf(forward))?.content).toEqual(diff('x.md'))
     expect(viewOf(close(forward))).toEqual({ kind: 'archive' })
   })
+
+  it('was unter dem Overlay steht, hat dort sein Zuhause: Öffnen holt es dort hervor, statt es zu verdoppeln', () => {
+    const alone = frameOf(
+      [
+        { kind: 'workspace', view: { kind: 'open', layout: two } },
+        { kind: 'loose', view: { kind: 'open', layout: single('p3', file('f.md')) } }
+      ],
+      { front: 1 }
+    )
+    const over = advance(alone, { type: 'overlay', content: diff('x.md') })
+    const away = advance(over, { type: 'front-tab', tab: 0 })
+    const opened = advance(away, { type: 'open', content: file('f.md'), edge: 'right' })
+    const holding = (frame: Frame) =>
+      frame.tabs.list.filter(({ view }) => {
+        const under = view.kind === 'open' ? view.overlay?.under : undefined
+        return [view, under].some(
+          (one) =>
+            one &&
+            layoutOf(one) &&
+            panes(layoutOf(one)!).some(({ content }) => content?.kind === 'file' && content.path === 'f.md')
+        )
+      }).length
+    expect(holding(opened)).toBe(1)
+    expect(frontTab(opened.tabs)?.id).toBe(1)
+    expect(activePaneOf(viewOf(opened))?.content).toEqual(file('f.md'))
+    expect(arrangementOf(opened)).toBe(two)
+  })
 })

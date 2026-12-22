@@ -258,6 +258,13 @@ export function moveTab(tabs: Tabs, id: number, to: number): Tabs {
 
 const isLayout = (view: View): boolean => view.kind === 'open'
 
+/** Die Anordnungen, die ein Tab hält: seine und die unter seinem Overlay, die es beim Schließen wieder zeigt. */
+export function heldLayouts(view: View): Layout[] {
+  if (view.kind !== 'open') return []
+  const under = view.overlay?.under
+  return under?.kind === 'open' ? [view.layout, under.layout] : [view.layout]
+}
+
 /**
  * Der Tab, der schon hält, was gesucht ist: eine Session, Shell oder Datei in einem seiner Felder (wie `paneShowing`;
  * eine Session als Terminal oder Leseansicht), oder eine Seite mit dem Schlüssel `viewKey` (Anordnungen findet man über
@@ -266,7 +273,7 @@ const isLayout = (view: View): boolean => view.kind === 'open'
 export function tabWith(tabs: Tabs, target: Content | string, except?: number): Tab | undefined {
   const others = tabs.list.filter(({ id }) => id !== except)
   if (typeof target === 'string') return others.find(({ view }) => !isLayout(view) && viewKey(view) === target)
-  return others.find(({ view }) => view.kind === 'open' && !!paneShowing(view.layout, target))
+  return others.find(({ view }) => heldLayouts(view).some((layout) => !!paneShowing(layout, target)))
 }
 
 /**
@@ -291,13 +298,23 @@ export function withoutHomesElsewhere(layout: Layout, tabs: Tabs, except?: numbe
  */
 export function withHomesMovedTo(tabs: Tabs, layout: Layout): Tabs {
   const moving = panes(layout).flatMap(({ content }) => content ?? [])
-  const list = tabs.list.map((tab): Tab => {
-    if (tab.view.kind !== 'open') return tab
-    const emptied = moving.reduce((current, content) => {
+  const emptied = (from: Layout): Layout =>
+    moving.reduce((current, content) => {
       const home = paneShowing(current, content)
       return home ? replace(current, home.id, undefined) : current
-    }, tab.view.layout)
-    return withDisplacedLayout(tab, emptied)
+    }, from)
+  const list = tabs.list.map((tab): Tab => {
+    if (tab.view.kind !== 'open') return tab
+    const under = tab.view.overlay?.under
+    // Auch was unter einem Overlay steht, zieht um (`heldLayouts`).
+    const covered =
+      under?.kind === 'open' && emptied(under.layout) !== under.layout
+        ? {
+            ...tab,
+            view: { ...tab.view, overlay: { ...tab.view.overlay, under: { ...under, layout: emptied(under.layout) } } }
+          }
+        : tab
+    return withDisplacedLayout(covered, emptied(tab.view.layout))
   })
   return list.some((tab, at) => tab !== tabs.list[at]) ? { ...tabs, list } : tabs
 }
