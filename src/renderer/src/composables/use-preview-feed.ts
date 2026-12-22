@@ -27,7 +27,10 @@ export interface PreviewFeedServices {
   newFiles?: Pick<ReturnType<typeof useEditingStore>, 'isNewFile' | 'forgetNewFile'>
 }
 
-/** Was eine neue, noch fehlende Datei zeigt: leeren Text, bis sie gespeichert ist. */
+/**
+ * Was eine neue, noch fehlende Datei zeigt: leeren Text, bis sie gespeichert ist. Der Stand auf der Platte (`hash`
+ * `null`) steht im Editor (`startNew`); die erste Fassung für den Vergleich ist die erste gespeicherte.
+ */
 const blank: FilePreview = { kind: 'text', text: '', truncated: false, hash: '' }
 const isMissing = (update: FilePreview) => update.kind === 'unavailable' && update.reason === 'missing'
 
@@ -95,9 +98,16 @@ export function usePreviewFeed(inputs: PreviewFeedInputs, services: PreviewFeedS
   )
 
   function received(update: FilePreview): void {
-    if (services.newFiles?.isNewFile(inputs.path) && isMissing(update) && model.startNew()) {
-      preview.value = blank
-      return
+    const { newFiles } = services
+    if (newFiles?.isNewFile(inputs.path)) {
+      // Gibt es die Datei (nach dem ersten Speichern oder von außen), ist sie nicht mehr neu: Ein späteres Löschen
+      // zeigt dann „fehlt“ statt eines leeren Editors.
+      if (!isMissing(update)) newFiles.forgetNewFile(inputs.path)
+      else if (model.startNew()) {
+        preview.value = blank
+        services.clearFailure()
+        return
+      }
     }
     if (inputs.isMarkdown) firstVersion.value ??= comparisonBaseOf(inputs.path, update)
     const restoreCaret = keepCaret(inputs.area, inputs.focused)

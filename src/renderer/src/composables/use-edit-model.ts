@@ -107,8 +107,9 @@ export function createEditModel(options: EditModelOptions) {
 
   /**
    * Eine neue Datei, die noch fehlt (native-agent-sessions/57): leer und bearbeitbar, erwartet beim Speichern weiter
-   * keine Datei (`hash` `null`), überschreibt also keine, die inzwischen entstand. `false`: Der Editor kennt schon
-   * einen Stand der Datei oder hält Änderungen an einer gelöschten; dann gilt `accept`.
+   * keine Datei (`hash` `null`), überschreibt also keine, die inzwischen entstand. Speichern legt sie auch unverändert
+   * (leer) an. `false`: Der Editor kennt schon einen Stand der Datei oder hält Änderungen an einer gelöschten; dann
+   * gilt `accept`.
    */
   function startNew(): boolean {
     const current = base.value
@@ -172,7 +173,9 @@ export function createEditModel(options: EditModelOptions) {
   async function saveNow(silent: boolean, merge?: MergeChoice): Promise<boolean> {
     if (merge && !canMerge(merge)) return false
     const current = base.value
-    if (!current || !dirty.value) return true
+    // Eine neue Datei (`startNew`) entsteht auch leer: Ohne Stand auf der Platte gibt es auch unverändert zu speichern.
+    const unwritten = current?.hash === null && current.text !== undefined
+    if (!current || (!dirty.value && !unwritten)) return true
     saving.value = true
     failure.value = ''
     try {
