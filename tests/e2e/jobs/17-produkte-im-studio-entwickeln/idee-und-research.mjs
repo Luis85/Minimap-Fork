@@ -22,6 +22,7 @@ export const version = (number) =>
  * ebenfalls „Tabs“ (app-rahmen/92), daher in der Leiste des Studios gesucht.
  */
 export const prototypeTab = (title) =>
+  // ohne Namen: beide Leisten heißen „Tabs“, nur die Fläche des Studios trennt sie
   byRole('tab', new RegExp(`^${title}`), byRole('tablist', 'Tabs', find('.studio-tabs')))
 
 /** Reiter Studio, „Idee ausprobieren“: Die Ansicht steht in der Seitenleiste. */
