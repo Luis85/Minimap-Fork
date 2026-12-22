@@ -1,4 +1,5 @@
 ---
+stage: build
 references:
   - .scratch/app-rahmen/specs/tabs.md
   - docs/adr/0040-tabs-im-hauptbereich.md
@@ -29,3 +30,4 @@ Plan: [Tabs im Hauptbereich](../specs/tabs.md), Entscheidungen 1, 3, 5, 15, Absc
 
 ## Comments
 - 2026-12-20: Übergabe an den Autopilot.
+- 2026-12-22: Gebaut in Welle 1 (Commits d22536bfd, 75ce3db70, f79d17e2d; Merge a880613ee), Prüfung am Ende. Neu: `frame/tabs.ts` (30 Tests), Store schreibt die View des vorderen Tabs (4 Tests), kein bestehender Test geändert; `quality:change` ohne Befund. Volle Typprüfung (vue-tsc) und oxlint liefen lokal aus Speichermangel nicht, kommen aus der CI.
