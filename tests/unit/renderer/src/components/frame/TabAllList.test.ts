@@ -61,7 +61,7 @@ describe('„Alle Tabs“ (app-rahmen/99)', () => {
     const [, ticket, workspace] = options()
     expect(ticket!.querySelector('.tab-status-word')!.textContent).toBe('braucht dich')
     expect(ticket!.getAttribute('aria-label')).toBe('Ticket 92, Tab, braucht dich, Tab 2 von 3')
-    expect(workspace!.classList.contains('current')).toBe(true)
+    expect(workspace!.querySelector('.tab-all-title')!.classList.contains('current')).toBe(true)
     expect(workspace!.getAttribute('aria-current')).toBe('true')
     expect(marked()).toBe(2)
   })

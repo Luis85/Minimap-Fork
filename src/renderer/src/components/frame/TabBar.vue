@@ -40,6 +40,8 @@ const sessions = useSessionsStore()
 const library = useWorkspaceLibraryStore()
 const picker = useWorkspacePickerActions(() => {})
 const bar = useTemplateRef('bar')
+const allButton = useTemplateRef('allButton')
+const listOpen = ref(false)
 const names = useTabNames()
 
 /** Die Tabs mit Titel, Namen und „braucht dich“ (app-rahmen/97); `key` als Text für das Menü (`useAnchoredMenu`). */
@@ -176,7 +178,12 @@ function openMenuBelow(row: Row, element: HTMLElement): void {
         :key="row.id"
         role="tab"
         class="tab"
-        :class="[{ active: row.front, loose: row.kind === 'loose' }, drag.lineAt(index)]"
+        :class="{
+          active: row.front,
+          loose: row.kind === 'loose',
+          'drop-before': drag.lineAt(index) === 'before',
+          'drop-after': drag.lineAt(index) === 'after'
+        }"
         :data-tab="row.id"
         :aria-selected="row.front"
         :aria-label="row.label"
@@ -210,14 +217,31 @@ function openMenuBelow(row: Row, element: HTMLElement): void {
     </div>
     <button
       type="button"
-      class="tab-new"
+      class="tab-tool tab-new"
       :aria-label="t.tabs.newTab"
       :title="t.tabs.newTab"
       @click="view.newWorkspaceTab()"
     >
       <AppIcon name="plus" />
     </button>
-    <TabAllList :rows="rows" @show="(id, keyboard) => show({ id }, keyboard)" />
+    <button
+      ref="allButton"
+      type="button"
+      class="tab-tool tab-all"
+      aria-haspopup="dialog"
+      :aria-expanded="listOpen"
+      :aria-label="t.tabs.allTabs"
+      :title="t.tabs.allTabs"
+      @click="listOpen = !listOpen"
+    >
+      <AppIcon name="down" />
+    </button>
+    <TabAllList
+      v-model:open="listOpen"
+      :rows="rows"
+      :anchor="allButton"
+      @show="(id, keyboard) => show({ id }, keyboard)"
+    />
     <ContextMenu
       v-if="menu && menuRow"
       :key="menu.id"
@@ -358,7 +382,7 @@ function openMenuBelow(row: Row, element: HTMLElement): void {
   height: 14px;
 }
 
-.tab-new {
+.tab-tool {
   display: grid;
   flex: none;
   place-items: center;
@@ -369,17 +393,18 @@ function openMenuBelow(row: Row, element: HTMLElement): void {
   color: var(--muted);
 }
 
-.tab-new:hover {
+.tab-tool:hover,
+.tab-all[aria-expanded='true'] {
   background: var(--hover);
   color: var(--text);
 }
 
-.tab-new:focus-visible {
+.tab-tool:focus-visible {
   outline: 2px solid var(--accent);
   outline-offset: -2px;
 }
 
-.tab-new svg {
+.tab-tool svg {
   width: 14px;
   height: 14px;
 }
