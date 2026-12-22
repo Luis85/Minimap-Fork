@@ -63,7 +63,11 @@ function extraProblem(arg: string, previous: string | undefined, rules: ExtraRul
   if (!arg || arg.includes('\0')) return 'value-invalid'
   const key = configKey(arg, previous)
   if (key !== undefined && rules.config.some((locked) => touches(key, locked))) return 'flag-locked'
-  if (!arg.startsWith('-')) return undefined
+  return arg.startsWith('-') ? flagProblem(arg, rules) : undefined
+}
+
+/** Der Grund gegen ein Flag: fest unter seinem Namen oder als kurzes Flag mit Wert, sonst unbekannt in `--help`. */
+function flagProblem(arg: string, rules: ExtraRules): CliCallReason | undefined {
   const name = arg.split('=', 1)[0]!
   const short = shortName(arg)
   if (rules.locked.has(name) || (short !== undefined && rules.locked.has(short))) return 'flag-locked'

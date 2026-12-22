@@ -148,14 +148,15 @@ export function readOutput(id: SessionId, send: (text: string) => void, stop: ()
       return { kind: 'failed', reason: 'permission-required', reusable: true }
     }
     if (invalid) return lost
-    if ('reason' in result && result.reason === 'canceled') return { kind: 'interrupted' }
-    // Ein Grund des Startdiensts (cli-aufrufe/08): Es lief nichts; nach einer Änderung der Abweichung wiederholbar.
-    if ('reason' in result && isCliCallStop(result.reason))
-      return { kind: 'failed', reason: result.reason, reusable: true }
-    if ('reason' in result) return lost
+    if ('reason' in result) return stopped(result.reason)
     if (pending) read('\n')
     if (invalid || !finalResult) return lost
     return confirmed(finalResult, result.exitCode)
+  }
+  /** Ohne Ausgabe beendet; ein Grund des Startdiensts (cli-aufrufe/08): Es lief nichts, nach einer Änderung wiederholbar. */
+  function stopped(reason: Extract<NativePrintResult, { reason: unknown }>['reason']): Outcome {
+    if (reason === 'canceled') return { kind: 'interrupted' }
+    return isCliCallStop(reason) ? { kind: 'failed', reason, reusable: true } : lost
   }
   function confirmed(response: v.InferOutput<typeof final>, exitCode: number): Outcome {
     if (denied(response.permission_denials)) return { kind: 'failed', reason: 'permission-required', reusable: !!extra }
