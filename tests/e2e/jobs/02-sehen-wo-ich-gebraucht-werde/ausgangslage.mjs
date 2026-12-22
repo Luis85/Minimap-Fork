@@ -2,8 +2,8 @@
 // Sessions im Hintergrund, Subagents, Tickets und Zeilen in Transkripten. `afterEach` stellt alles zurück.
 import { mkdir, readFile, rm, stat, utimes, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
-import { byRole, e2eRoot, exists, expect, find, test } from '../../support/harness.mjs'
-import { backToGrid, environmentReady, project, ribbonArea, sidebarTab } from '../../support/shared.mjs'
+import { byRole, e2eRoot, exists, test } from '../../support/harness.mjs'
+import { project, ribbonArea, sidebarTab } from '../../support/shared.mjs'
 import { removeDecisions, storedQuestion, writeDecisions } from '../../support/decisions.mjs'
 import { restoreAgents, runAgents, setSettings, writeSettingsFile } from '../../support/start-state.mjs'
 
@@ -204,20 +204,12 @@ export const removeReleaseSpec = () => rm(join(project, '.scratch', 'release'), 
 export { removeDecisions }
 
 /**
- * Nach dem Neustart Nordlicht öffnen und die Seite „Entscheidungen“ zeigen, wie vom Raster aus. Die Tabs
- * überstehen den Neustart (app-rahmen/95): Der vordere Tab zeigt, was vorher vorn stand, nach einer Frage also
- * „Entscheidungen“. „Zurück zu den Sessions“ führt von dort wie vom Raster aus immer ins Raster. Das Fenster stellt
- * die Tabs erst nach dem ersten Bild wieder her; käme „Zurück zu den Sessions“ davor, holte die Wiederherstellung
- * die Seite wieder nach vorn. Darum so oft, bis das Raster steht.
+ * Neustart, dann „Entscheidungen“ über dem Raster. Die Fälle prüfen, was die Fragen über den Neustart behalten,
+ * nicht die Tabs (app-rahmen/95): Solange die App zu ist, fallen die gemerkten Tabs weg, damit das Fenster mit dem
+ * Raster beginnt und keine Wiederherstellung danach eine andere Seite nach vorn holt.
  */
 export async function openDecisionsAfterRestart(restartAndOpenProject) {
-  await restartAndOpenProject()
-  await expect
-    .poll(async () => {
-      await backToGrid()
-      return exists(find(environmentReady))
-    })
-    .toBe(true)
+  await restartAndOpenProject({ whileClosed: () => rm(join(e2eRoot, 'profile', 'layouts.json'), { force: true }) })
   await byRole('button', /^Entscheidungen/, byRole('main', 'Hauptbereich')).click()
 }
 
