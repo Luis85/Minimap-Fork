@@ -1,4 +1,4 @@
-/** Anfragen der Sandbox-Projekte (ADR 0045): anlegen und wie jeden Ordner öffnen, Änderungen lesen. */
+/** Anfragen der Sandbox-Projekte (ADR 0045): anlegen und wie jeden Ordner öffnen, Änderungen lesen, Umzug beim Beenden. */
 import { sandbox } from '../../../shared/contract/sandbox'
 import type { SandboxReply } from '../../../shared/sandbox/model'
 import type { EnvironmentOpener } from '../../environment'
@@ -9,7 +9,7 @@ import type { AppRouter } from '../sender'
 
 export function routeSandbox(
   router: AppRouter,
-  sandboxes: Pick<Sandboxes, 'create'> & { changesOf: SandboxChangesOf },
+  sandboxes: Pick<Sandboxes, 'create'> & { changesOf: SandboxChangesOf; moving(): string[] },
   opener: Pick<EnvironmentOpener, 'openEnvironment' | 'recentEnvironments'>
 ): Disposable {
   async function create(origin: WindowConnection, keepOrigin: boolean): Promise<SandboxReply> {
@@ -21,6 +21,7 @@ export function routeSandbox(
   return router.area(sandbox, {
     create: (_input, sender) => create(sender, false),
     createBeside: (_input, sender) => create(sender, true),
+    moving: () => sandboxes.moving(),
     // Nur für Einträge der Liste: Ein fremder Pfad startet kein Git.
     changes: async (path) => {
       const entry = opener.recentEnvironments().find((recent) => recent.path === path)

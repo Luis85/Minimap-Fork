@@ -38,12 +38,20 @@ export function sandboxParts(
     log
   })
   const { markerOf } = sandboxes
+  let createdNow = false
   const changesOf = createSandboxChanges({ git: sandbox.git, markerOf, log })
   const parts = { platform, files, sandbox }
   return {
     ...sandboxes,
+    async create() {
+      const created = await sandboxes.create()
+      if ('path' in created) createdNow = true
+      return created
+    },
+    /** Ob in diesem Lauf eine entstand. */
+    createdNow: () => createdNow,
     changesOf,
-    /** `all`: jede Sandbox des Profils; `deletion`: Löschen, Nachsehen und Reste; `keeping`: „Behalten …“. Für die Tickets 06, 08 und 09. */
+    /** `all`: jede Sandbox des Profils; `deletion`: Löschen, Nachsehen und Reste; `keeping`: „Behalten …“; `workOf` und `closeIdle` für das Beenden. */
     ...sandboxEndings(parts, { appFiles, log, dialog, recents, running }, { place, markerOf, changesOf })
   }
 }
