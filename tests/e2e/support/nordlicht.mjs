@@ -96,17 +96,23 @@ export function nordlicht(define) {
           // Was der Fall im Fenster eingestellt hat und ein Neuladen überlebt.
           await host.viewport.clear()
           await host.media.emulate({ reducedMotion: null })
-          // Jeder Fall beginnt ohne gemerkte Anordnung (app-rahmen/43): Das Neuladen schreibt, was wartet.
-          await inPage(() => window.minimap.app.setLayout(null))
           // Erst warten, bis der Hauptprozess die Sessions der Vorlage wieder als einzige kennt, dann neu
           // laden: Sonst zeigt die neu geladene Seite aus seiner letzten Abfrage noch die Kacheln der eben
           // entfernten Sessions und hängt sie an, und er protokolliert je Kachel „Keine kurze ID“ (testarchitektur/75).
           // Auch wenn `agents.json` jetzt wie vorher ist: Ein Fall kann sie geändert und im `finally` selbst
           // zurückgeschrieben haben. Ohne Änderung ist das eine Abfrage.
           await waitForSeededActivity()
-          // Neu laden beendet, was die Seite im Hauptprozess hielt (`page/window-scope.ts`), und
+          // Die neue Seite beendet, was die alte im Hauptprozess hielt (`page/connection-scope.ts`), und
           // Canvas schreibt Offenes weg, wie beim Schließen. Vor dem nächsten Fall, nicht in ihm.
-          await keptWindow.reload()
+          // Jeder Fall beginnt ohne gemerkte Tabs (app-rahmen/43, 95). Ein `setLayout(null)` aus der Seite hielte
+          // nicht: Die Seite kennt ihre Tabs noch und schreibt sie bei der nächsten Änderung wieder, etwa wenn ihr
+          // Ticket verschwindet; beim Neuladen schreibt der Hauptprozess, was wartet. Darum erst die Seite
+          // verlassen: Mit der neuen Seite endet ihr Bereich, ihr Schreiber schreibt, was wartet, und ist fort.
+          // Dann die Datei löschen, die keine Seite mehr überschreibt, und die Umgebung wieder laden.
+          const url = keptWindow.url()
+          await keptWindow.goto('about:blank')
+          await forgetLayouts()
+          await keptWindow.goto(url)
           return
         } catch (error) {
           // Der Weg von vorher über die Startseite. Er kostet mehr, geht aber immer.
