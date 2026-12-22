@@ -1,16 +1,26 @@
 /** Die Sandbox-Projekte im Zusammenbau (ADR 0045): Ort nach dem Profil, Inhalt aus der Einrichtung. */
 import { pathPlatformFor } from '../../shared/path-containment'
 import type { AppFiles } from '../host'
+import type { DialogHost } from '../ports/host-dialog'
 import type { Logger } from '../ports/logger'
+import type { RecentEnvironments } from '../ports/recents'
 import type { ProviderPolicy } from '../providers'
 import { createSandboxChanges, createSandboxes, sandboxPlace } from '../sandbox'
 import { setupContext } from '../setup'
 import type { AppParts } from './app-parts'
-import { sandboxDeletion, type RunningWork } from './sandbox-deletion-parts'
+import { sandboxEndings, type RunningWork } from './sandbox-deletion-parts'
+
+interface Host {
+  appFiles: AppFiles
+  policy: Pick<ProviderPolicy, 'setup'>
+  log: Logger
+  dialog: Pick<DialogHost, 'chooseFolder'>
+  recents: Pick<RecentEnvironments, 'remember'>
+}
 
 export function sandboxParts(
   { platform, files, sandbox }: Pick<AppParts, 'platform' | 'files' | 'sandbox'>,
-  { appFiles, policy, log }: { appFiles: AppFiles; policy: Pick<ProviderPolicy, 'setup'>; log: Logger },
+  { appFiles, policy, log, dialog, recents }: Host,
   running: () => RunningWork
 ) {
   const place = sandboxPlace(
@@ -33,7 +43,7 @@ export function sandboxParts(
   return {
     ...sandboxes,
     changesOf,
-    /** Löschen, Nachsehen, eigene Daten und Reste: Tickets 05, 06, 08 und 09. */
-    deletion: sandboxDeletion(parts, { appFiles, log, running }, { place, markerOf, changesOf })
+    /** `deletion`: Löschen, Nachsehen und Reste; `keeping`: „Behalten …“. Für die Tickets 06, 08 und 09. */
+    ...sandboxEndings(parts, { appFiles, log, dialog, recents, running }, { place, markerOf, changesOf })
   }
 }

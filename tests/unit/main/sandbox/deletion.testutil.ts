@@ -5,7 +5,15 @@ import { vi } from 'vitest'
 import { sandboxFolders } from '@src/main/adapters/node-files/sandbox-folders'
 import { environmentFiles } from '@src/main/adapters/node-files/text-files'
 import type { SandboxFolders } from '@src/main/ports/sandbox-folders'
-import { createSandboxDeletion, createSandboxes, createSandboxWorkers, type WorkerParts } from '@src/main/sandbox'
+import type { SandboxGit } from '@src/main/ports/sandbox-git'
+import {
+  createSandboxDeletion,
+  createSandboxes,
+  createSandboxGuard,
+  createSandboxKeeping,
+  createSandboxWorkers,
+  type WorkerParts
+} from '@src/main/sandbox'
 import { setupContext } from '@src/main/setup'
 import { absolutePath, type AbsolutePath, type SessionId } from '@src/shared/brands'
 import type { AttachId, ListedAgent } from '@src/shared/claude/claude-cli'
@@ -15,7 +23,7 @@ import { sandboxMarkerText } from '@src/shared/sandbox/marker'
 import { FAKE_COMMIT, fakeSandboxGit } from '@tests/fakes/sandbox-git'
 import { sid } from '@tests/fakes/session-id'
 
-// Gemeinsamer Aufbau für das Löschen von Sandboxes: echte Ordner in einem Temp-Ordner, Sessions als Attrappen.
+// Gemeinsamer Aufbau für das Löschen und Behalten von Sandboxes: echte Ordner in einem Temp-Ordner, Sessions als Attrappen.
 
 export const NOW = 1_800_000_000_000
 
@@ -76,9 +84,10 @@ function fakeWork() {
   return { work, parts }
 }
 
-export function deletionIn(root: AbsolutePath, changes: { folders?: Partial<SandboxFolders> } = {}) {
+export function deletionIn(root: AbsolutePath, changes: { folders?: Partial<SandboxFolders>; git?: SandboxGit } = {}) {
   const log = { error: vi.fn() }
   const folders = { ...sandboxFolders(undefined, async () => {}), ...changes.folders }
+  const git = { ...fakeSandboxGit(), ...changes.git }
   const place = { root, profile: 'profil' }
   const appFiles = {
     file: (...parts: string[]) => absolutePath(join(root, '..', ...parts)),
@@ -90,7 +99,7 @@ export function deletionIn(root: AbsolutePath, changes: { folders?: Partial<Sand
   const sandboxes = createSandboxes({
     files: environmentFiles,
     folders,
-    git: fakeSandboxGit(),
+    git,
     place,
     setup: () => setupContext(environmentFiles, appFiles),
     setupAllowed: () => true,
@@ -101,18 +110,34 @@ export function deletionIn(root: AbsolutePath, changes: { folders?: Partial<Sand
   const { work, parts } = fakeWork()
   const platform = pathPlatformFor(process.platform)
   const workers = createSandboxWorkers({ platform, resolve: folders.resolve, ...parts })
-  const forget = vi.fn(async () => {})
+  const forget = vi.fn(async () => true)
   const planData = vi.fn(async (_folders: readonly AbsolutePath[]) => forget)
+  const guard = createSandboxGuard({ files: environmentFiles, folders, place, markerOf: sandboxes.markerOf, workers })
   const deletion = createSandboxDeletion({
     files: environmentFiles,
     folders,
     place,
-    markerOf: sandboxes.markerOf,
+    guard,
     workers,
     changesOf: () => work.changes(),
     planData,
     log,
     now: () => NOW + 1
+  })
+  const chooseFolder = vi.fn(async (_page: unknown): Promise<string | null> => null)
+  const remember = vi.fn((_path: string, _openedAt: number): { value: true } | { reason: 'io' } => ({ value: true }))
+  const keeping = createSandboxKeeping({
+    files: environmentFiles,
+    folders,
+    git,
+    guard,
+    planData,
+    recents: { remember },
+    dialog: { chooseFolder },
+    platform,
+    log,
+    now: () => NOW + 2,
+    newToken: () => 'probe'
   })
   /** Eine Sandbox mit einem Worktree daneben; `created` legt sie mit Einrichtung an, das dauert Sekunden. */
   async function sandbox({ created = false } = {}) {
@@ -123,7 +148,7 @@ export function deletionIn(root: AbsolutePath, changes: { folders?: Partial<Sand
     await writeFile(join(worktree, 'w.txt'), 'w')
     return made.path
   }
-  return { ...deletion, sandbox, sandboxes, work, log, planData, forget }
+  return { ...deletion, keeping, chooseFolder, remember, git, sandbox, sandboxes, work, log, planData, forget }
 }
 
 /** Ein Ordner mit Markierung, ohne die Einrichtung einer echten Sandbox. */

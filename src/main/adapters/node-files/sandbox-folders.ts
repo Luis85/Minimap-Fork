@@ -3,10 +3,13 @@ import { lstat, mkdir, readdir, realpath, rename, rm } from 'node:fs/promises'
 import { join } from 'node:path'
 import { absolutePath, type AbsolutePath } from '../../../shared/brands'
 import type { SandboxFolders } from '../../ports/sandbox-folders'
+import { copyFolder, folderStamp } from './copy-folder'
 import { discardFolder, HELD, HELD_PAUSE_MS, pause, refused } from './discard-folder'
 import { codeOf } from './write'
 
 const MOVE_TRIES = 10
+
+const notMoved = (error: unknown) => (codeOf(error) === 'EXDEV' ? { reason: 'other-drive' as const } : refused(error))
 
 /** `rename` und die Pause als Schritte, damit ein Test einen gehaltenen Ordner nachstellen kann. */
 export function sandboxFolders(
@@ -55,11 +58,17 @@ export function sandboxFolders(
           await move(folder, target)
           return { path: absolutePath(target) }
         } catch (error) {
-          if (signal?.aborted || attempt >= MOVE_TRIES || !HELD.has(codeOf(error) ?? '')) return refused(error)
+          if (signal?.aborted || attempt >= MOVE_TRIES || !HELD.has(codeOf(error) ?? '')) return notMoved(error)
           await wait(HELD_PAUSE_MS)
         }
       }
     },
+    async copy(folder, parent, name, signal) {
+      const path = absolutePath(join(parent, name))
+      const copied = await copyFolder(folder, path, signal)
+      return 'reason' in copied ? copied : { path, ...copied }
+    },
+    stamp: (folder) => folderStamp(folder).catch(() => undefined),
     async remove(folder) {
       try {
         await rm(folder, { recursive: true, force: true, maxRetries: 5, retryDelay: HELD_PAUSE_MS })

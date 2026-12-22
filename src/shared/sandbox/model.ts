@@ -11,7 +11,7 @@ export type SandboxFailure = (typeof SANDBOX_FAILURES)[number]
 export type SandboxReply = { created: true } | { reason: SandboxFailure }
 
 /** Der Grund des Anlegens zu einem Grund des Datei-Ports. */
-export function sandboxFailureOf(reason: FileReason | undefined): SandboxFailure {
+export function sandboxFailureOf(reason: FileReason | 'other-drive' | undefined): SandboxFailure {
   if (reason === 'no-space') return 'no-space'
   return reason === 'denied' || reason === 'read-only' ? 'denied' : 'failed'
 }

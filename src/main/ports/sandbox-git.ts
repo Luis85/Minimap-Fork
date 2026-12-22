@@ -38,4 +38,9 @@ export interface SandboxGit {
     folder: AbsolutePath,
     options: { firstCommit: string; excluded: readonly string[] }
   ): Promise<SandboxGitState | SandboxGitRefusal>
+  /**
+   * Verbindet ein verschobenes Repository wieder mit seinen Worktrees, in beide Richtungen (`git worktree repair`).
+   * `worktrees`: ihre Ordner, wo sie jetzt liegen. `undefined`: Alle sind verbunden.
+   */
+  repair(folder: AbsolutePath, worktrees: readonly AbsolutePath[]): Promise<SandboxGitRefusal | undefined>
 }

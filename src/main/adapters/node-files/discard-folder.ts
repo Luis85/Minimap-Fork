@@ -46,7 +46,7 @@ interface Steps {
  * Ob an dem Ordner ein anderes Laufwerk hängt. `lstat` nennt unter Windows auch einen solchen Einhängepunkt einen
  * Ordner; erst `stat` geht hinein und kommt dann woanders an.
  */
-async function mounted(path: string, device: bigint): Promise<boolean> {
+export async function mounted(path: string, device: bigint): Promise<boolean> {
   const [itself, inside] = await Promise.all([lstat(path, { bigint: true }), stat(path, { bigint: true })])
   return itself.dev !== device || inside.dev !== itself.dev || inside.ino !== itself.ino
 }

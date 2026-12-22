@@ -15,6 +15,12 @@ export function sandboxGit(platform: Pick<HostPlatform, 'runGit'>): SandboxGit {
       const run = await platform.runGit(['--version'], { timeoutMs: TIMEOUT_MS })
       return !('reason' in run) && run.exitCode === 0
     },
+    async repair(folder, worktrees) {
+      // Das Repository steht fest wie beim Lesen des Stands; mit vollem Pfad, denn Git schreibt ihn in die Worktrees.
+      const main = [`--git-dir=${join(folder, '.git')}`, `--work-tree=${folder}`, '-c', 'core.longpaths=true']
+      const args = [...main, ...NEUTRAL, 'worktree', 'repair', '--', ...worktrees]
+      return refusalOf('worktree repair', await platform.runGit(args, { cwd: folder, timeoutMs: TIMEOUT_MS }))
+    },
     state: (folder, options) => readSandboxState(platform, folder, options),
     async firstCommit(folder, { message, excluded }) {
       const git = (...args: string[]) => platform.runGit([...NEUTRAL, ...args], { cwd: folder, timeoutMs: TIMEOUT_MS })

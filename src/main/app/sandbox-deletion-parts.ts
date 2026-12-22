@@ -1,20 +1,24 @@
 /**
- * Das Löschen von Sandboxen im Zusammenbau (ADR 0045): Woran Minimap eigene Arbeit in einem Ordner erkennt, wie es sie
+ * Das Löschen und Behalten von Sandboxen im Zusammenbau (ADR 0045): Woran Minimap eigene Arbeit in einem Ordner erkennt, wie es sie
  * beendet und welche Daten zu ihm gehören. Wer schreibt, ohne dass es hier auffällt, steht in docs/sandbox-loeschen.md.
  */
-import type { AbsolutePath } from '../../shared/brands'
 import { containsPath, pathPlatformFor } from '../../shared/path-containment'
 import type { AppFiles } from '../host'
 import type { AgentSessions } from '../ports/agent-provider'
 import type { AutopilotLocks } from '../ports/autopilot-locks'
+import type { DialogHost } from '../ports/host-dialog'
 import type { Logger } from '../ports/logger'
+import type { RecentEnvironments } from '../ports/recents'
 import type { WindowRegistry } from '../ports/window-registry'
 import type { ProviderRegistry } from '../providers'
 import { stopRunning, type StopDependencies } from '../quit'
 import {
   createSandboxDeletion,
+  createSandboxGuard,
+  createSandboxKeeping,
   createSandboxWorkers,
   type Inside,
+  type PlanData,
   type SandboxChangesOf,
   type SandboxPlace,
   type Sandboxes
@@ -58,12 +62,21 @@ function listingsOf({ agentProvider, providers }: RunningWork, claudeMissing: ()
 interface Needs {
   platform: Pick<AppParts['platform'], 'id' | 'claudeMissing'>
   files: AppParts['files']
-  sandbox: Pick<AppParts['sandbox'], 'folders' | 'data'>
+  sandbox: Pick<AppParts['sandbox'], 'folders' | 'data' | 'git'>
 }
 
-export function sandboxDeletion(
+interface Host {
+  appFiles: AppFiles
+  log: Logger
+  dialog: Pick<DialogHost, 'chooseFolder'>
+  recents: Pick<RecentEnvironments, 'remember'>
+  running: () => RunningWork
+}
+
+/** Die beiden Wege, auf denen eine Sandbox endet. Sie teilen sich die Prüfung: Nie läuft beides zugleich. */
+export function sandboxEndings(
   { platform, files, sandbox }: Needs,
-  { appFiles, log, running }: { appFiles: AppFiles; log: Logger; running: () => RunningWork },
+  { appFiles, log, dialog, recents, running }: Host,
   { place, markerOf, changesOf }: { place: SandboxPlace; markerOf: Sandboxes['markerOf']; changesOf: SandboxChangesOf }
 ) {
   const paths = pathPlatformFor(platform.id)
@@ -115,23 +128,22 @@ export function sandboxDeletion(
     }
   })
 
-  return createSandboxDeletion({
-    files,
-    folders: sandbox.folders,
-    place,
-    markerOf,
-    workers,
-    changesOf,
-    async planData(folders: readonly AbsolutePath[]) {
-      const forget = await data.plan(folders)
-      const inside: Inside = (path) => folders.some((folder) => containsPath(folder, path, paths))
-      return async () => {
-        // Zuerst das Register: Es hält seine Datei im Speicher und schriebe die Einträge sonst wieder hinein.
-        const native = running().nativeSessions.inFolders.forget(inside)
-        if ('reason' in native) log.error('sandbox.data', new Error(`native Sessions: ${native.reason}`))
-        await forget()
-      }
-    },
-    log
-  })
+  const planData: PlanData = async (folders) => {
+    const forget = await data.plan(folders)
+    const inside: Inside = (path) => folders.some((folder) => containsPath(folder, path, paths))
+    return async () => {
+      // Zuerst das Register: Es hält seine Datei im Speicher und schriebe die Einträge sonst wieder hinein.
+      const native = running().nativeSessions.inFolders.forget(inside)
+      if ('reason' in native) log.error('sandbox.data', new Error(`native Sessions: ${native.reason}`))
+      const { failed } = await forget()
+      return failed.length === 0 && !('reason' in native)
+    }
+  }
+  const { folders, git } = sandbox
+  const guard = createSandboxGuard({ files, folders, place, markerOf, workers })
+  const shared = { files, folders, guard, planData, log }
+  return {
+    deletion: createSandboxDeletion({ ...shared, place, workers, changesOf }),
+    keeping: createSandboxKeeping({ ...shared, git, dialog, recents, platform: paths })
+  }
 }

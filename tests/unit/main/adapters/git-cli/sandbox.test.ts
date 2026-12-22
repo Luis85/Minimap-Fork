@@ -65,6 +65,26 @@ describe('Repository einer Sandbox', () => {
   })
 })
 
+describe('Worktrees neu verbinden', () => {
+  it('nennt Git das Repository und jeden Ordner mit vollem Pfad', async () => {
+    const runGit = vi.fn(async (_args: readonly string[], _options: { cwd?: string }) => ok())
+    const worktree = absolutePath(join(folder, '-ast'))
+    expect(await sandboxGit({ runGit }).repair(folder, [worktree])).toBeUndefined()
+    const [args, options] = runGit.mock.calls[0] ?? []
+    expect(args?.slice(-4)).toEqual(['worktree', 'repair', '--', worktree])
+    expect(args).toContain(`--git-dir=${join(folder, '.git')}`)
+    expect(options).toMatchObject({ cwd: folder })
+  })
+
+  it('nennt den Grund, wenn einer sich nicht verbinden lässt', async () => {
+    const { git } = gitWith({ worktree: { stdout: '', stderr: 'error: kaputt', exitCode: 1 } })
+    expect(await git.repair(folder, [folder])).toEqual({
+      reason: 'failed',
+      detail: 'git worktree repair: error: kaputt'
+    })
+  })
+})
+
 describe('Stand einer Sandbox lesen', () => {
   const clean = { 'rev-list': ok('0\n'), worktree: ok(`worktree ${'/s/sandbox-abc234'}\0HEAD ${hash}\0\0`) }
   const read = (answers: Record<string, GitRun>) =>
