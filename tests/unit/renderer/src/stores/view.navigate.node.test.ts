@@ -208,7 +208,7 @@ describe('Workspace wechseln', () => {
     expect(editing.asking).toBeUndefined()
   })
 
-  it('„Abbrechen“ nach einer Speicherentscheidung lässt beide Entwürfe und den Zoom stehen', async () => {
+  it('eine Rückfrage für beide Dateien; „Abbrechen“ lässt beide Entwürfe und den Zoom stehen', async () => {
     const first = dirty('a.md')
     const second = dirty('b.md')
     editing.register(view.panes[0]!.id, first)
@@ -218,9 +218,9 @@ describe('Workspace wechseln', () => {
     const zoom = view.maximized
     const onCommit = vi.fn()
     const result = view.switchWorkspace(undefined, { history: 'reset', onCommit })
-    await answer('save')
     await answer('cancel')
     expect(await result).toBe(false)
+    expect(editing.asking).toBeUndefined()
     expect(first.autoSave).not.toHaveBeenCalled()
     expect(first.save).not.toHaveBeenCalled()
     expect(second.save).not.toHaveBeenCalled()

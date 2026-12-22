@@ -6,8 +6,6 @@ import {
   evenShares,
   neighbour,
   paneById,
-  paneOfFile as findFilePane,
-  paneOfSession as findSessionPane,
   panes as panesOf,
   setShare,
   setShares,
@@ -227,34 +225,17 @@ export const useViewStore = defineStore('view', () => {
     return content !== undefined
   }
 
-  /** Das Feld mit der Session, als Terminal oder Leseansicht. */
-  function paneOfSession(sessionId: SessionId): PaneId | undefined {
-    return layout.value && findSessionPane(layout.value, sessionId)?.id
-  }
-
-  /** Das Feld mit der Datei, relativ zur Umgebung. */
-  function paneOfFile(path: string): PaneId | undefined {
-    return layout.value && findFilePane(layout.value, path)?.id
-  }
-
-  /** Die Sessions, die in einem Feld stehen, als Terminal oder Leseansicht: Sie lassen sich nicht noch einmal öffnen. */
-  const sessionsInPanes = computed(
-    () => new Set(panes.value.flatMap(({ content }) => (content?.kind === 'session' ? content.id : [])))
-  )
-  /** Die Dateien, die in einem Feld stehen. */
-  const filesInPanes = computed(
-    () => new Set(panes.value.flatMap(({ content }) => (content?.kind === 'file' ? content.path : [])))
-  )
-
-  /** Das Feld mit dem Terminal der Session. */
-  function paneOfTerminal(sessionId: SessionId): PaneId | undefined {
+  /**
+   * Das Feld des vorderen Tabs mit dem Terminal der Session: wo es gerade gezeigt wird. Wo es sein Zuhause hat, auch
+   * in einem Tab dahinter, sagt `paneOfTerminal` (app-rahmen/94).
+   */
+  function shownPaneOfTerminal(sessionId: SessionId): PaneId | undefined {
     return panes.value.find(({ content }) => terminalOf(content) === sessionId)?.id
   }
 
-  /** Ob das Terminal der Session die Tastatur bekommt: wenn es im aktiven Feld steht. */
+  /** Ob das Terminal der Session die Tastatur bekommt: wenn es im aktiven Feld des vorderen Tabs steht. */
   function hasKeys(sessionId: SessionId): boolean {
-    const pane = paneOfTerminal(sessionId)
-    return pane !== undefined && pane === activePane.value
+    return activeTerminal.value === sessionId
   }
 
   /** Das aktive Feld füllt den Hauptbereich, oder die Anordnung ist wieder da. Mit nur einem Feld geschieht nichts. */
@@ -352,26 +333,31 @@ export const useViewStore = defineStore('view', () => {
   }
 
   /**
-   * Zeigt die Datei im Hauptbereich (Explorer, Cmd+P, Board): in ihrem Feld oder
-   * in einem neuen (terminal/35), ohne Workspace-Tab vorn im losen Tab. Das
-   * Versprechen bleibt für Aufrufer, die danach den Fokus setzen.
-   * Mit `target` springt das Feld der Datei zu dieser Zeile (terminal/60), auch
-   * wenn es sie schon zeigt; jeder Aufruf ist ein neuer Sprung. Zeigt ein loser
-   * oder fester Tab eine Session oder ein Terminal allein, etwa nach dem Klick auf einen
-   * Pfad in dessen Ausgabe, kommt die Datei daneben wie bei „Rechts daneben
-   * öffnen“: Das Terminal bleibt sichtbar (terminal/59), der Tab wird zum Workspace-Tab.
+   * Zeigt die Datei im Hauptbereich (Explorer, Cmd+P, Board): in ihrem Feld, auch in einem Tab dahinter, mit
+   * Workspace-Tab vorn in einem neuen (terminal/35), sonst im losen Tab, dessen Inhalt sie ersetzt (Entscheidung 22).
+   * Das Versprechen bleibt für Aufrufer, die danach den Fokus setzen. Mit `target` springt das Feld der Datei zu
+   * dieser Zeile (terminal/60), auch wenn es sie schon zeigt; jeder Aufruf ist ein neuer Sprung.
    */
   async function showFile(path: string, target?: LineTarget): Promise<void> {
-    const content: Content = { kind: 'file', path }
-    const alone = front.value?.kind !== 'workspace' ? active.value?.content : undefined
-    const beside = alone !== undefined && alone.kind !== 'file'
-    const shown = beside ? await navigate({ type: 'split', edge: side(), content }) : await open(content)
+    const shown = await open({ kind: 'file', path })
+    if (shown && target) jumpTo(path, target)
+  }
+
+  /**
+   * Ein Pfad aus der Ausgabe eines Terminals (terminal/59): Zeigt der lose Tab eine Session oder ein Terminal allein,
+   * kommt die Datei daneben wie bei „Daneben öffnen“; das Terminal bleibt sichtbar, der Tab wird zum Workspace-Tab.
+   * Sonst wie `showFile`.
+   */
+  async function showFileFromTerminal(path: string, target?: LineTarget): Promise<void> {
+    const alone = front.value?.kind === 'loose' ? active.value?.content : undefined
+    if (alone === undefined || alone.kind === 'file') return showFile(path, target)
+    const shown = await navigate({ type: 'split', edge: side(), content: { kind: 'file', path } })
     if (shown && target) jumpTo(path, target)
   }
 
   /** Das Feld, das die Datei zeigt (zuerst das aktive), springt zu `target`. */
   function jumpTo(path: string, target: LineTarget): void {
-    const pane = activeFile.value === path ? activePane.value : paneOfFile(path)
+    const pane = activeFile.value === path ? activePane.value : tabWays.paneOfFile(path)
     if (pane !== undefined) queueJump(pane, path, target)
   }
 
@@ -412,7 +398,7 @@ export const useViewStore = defineStore('view', () => {
     splitAt(target, { kind: 'file', path })
   }
 
-  /** Eine Auswahl aus einem freien Feld darf nur dieses Feld befüllen. */
+  /** Eine Auswahl aus einem freien Feld darf nur dieses Feld befüllen; was in einem anderen Tab steht, nicht. */
   function fillPane(pane: PaneId, content: Content, stillWanted = (): boolean => true): Promise<boolean> {
     const owner = restorations.value
     const valid = (): boolean => {
@@ -424,6 +410,8 @@ export const useViewStore = defineStore('view', () => {
     if (!now || !valid()) return Promise.resolve(false)
     const existing = paneShowing(now, content)
     if (existing) return navigate({ type: 'activate', pane: existing.id }, { valid })
+    // Steht der Inhalt in einem anderen Tab, bleibt er dort (ein Zuhause, app-rahmen/94): Das freie Feld bleibt frei.
+    if (tabWays.homeOf(content) !== undefined) return Promise.resolve(false)
     return navigate(
       [
         { type: 'replace', pane, content },
@@ -518,11 +506,7 @@ export const useViewStore = defineStore('view', () => {
     hovering: computed(() => hovering.value),
     contentOf,
     canClosePane,
-    paneOfSession,
-    paneOfFile,
-    sessionsInPanes,
-    filesInPanes,
-    paneOfTerminal,
+    shownPaneOfTerminal,
     hasKeys,
     activate,
     activateNeighbour,
@@ -531,6 +515,7 @@ export const useViewStore = defineStore('view', () => {
     showOverlay,
     closeOverlay,
     showFile,
+    showFileFromTerminal,
     queueJump,
     jumpOf,
     takeJump,

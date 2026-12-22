@@ -52,9 +52,9 @@ const t = useMessages()
 const words = computed(() => t.value.environment.picker)
 const popup = useTemplateRef('popup')
 
-/** Jede Session ist höchstens einmal offen: Sessions in einem Feld sind ausgegraut. */
+/** Jede Session ist höchstens einmal offen: Sessions in einem Feld irgendeines Tabs sind ausgegraut (app-rahmen/94). */
 const openHere = computed(() =>
-  openHereIds(mainView.retainedPanes.map(({ content }) => (content?.kind === 'session' ? content.id : undefined)))
+  openHereIds(mainView.tabPanes.map(({ content }) => (content?.kind === 'session' ? content.id : undefined)))
 )
 /** Für ein leeres Feld: Die Session kommt hinein, statt daneben. */
 const into = computed(() => drag.pickerFor?.mode === 'into')

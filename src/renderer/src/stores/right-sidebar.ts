@@ -57,15 +57,16 @@ export const useRightSidebarStore = defineStore('rightSidebar', () => {
     return item?.kind === 'session' && !item.reading && terminals.openIds.includes(item.id) ? item.id : undefined
   })
 
+  // Das Feld in irgendeinem Tab: Zieht der Inhalt in die Seitenleiste, gibt er es frei (ein Zuhause, app-rahmen/94).
   const sessionPane = (id: Session['id']) =>
-    view.retainedPanes.find(({ content }) => content?.kind === 'session' && content.id === id)
+    view.tabPanes.find(({ content }) => content?.kind === 'session' && content.id === id)
   const shellPane = (id: string) =>
-    view.retainedPanes.find(({ content }) => content?.kind === 'shell' && content.shell === id)
+    view.tabPanes.find(({ content }) => content?.kind === 'shell' && content.shell === id)
 
   const canMoveSession = (session: Session): boolean =>
     openable(session, terminals.openIds) && !sessionPane(session.id)?.locked
   const canMoveShell = (id: string): boolean => !!shells.byId(id) && !shellPane(id)?.locked
-  const isHere = (session: Session): boolean => isReadOnly(session) || terminals.openIds.includes(session.id)
+  const isHere = (session: Session): boolean => isReadOnly(session) || terminals.isHere(session.id)
   const knownSession = (id: SessionId) => sessions.sessions?.find((session) => session.id === id)
 
   function itemInPane(pane: PaneId): SidebarDragItem | undefined {

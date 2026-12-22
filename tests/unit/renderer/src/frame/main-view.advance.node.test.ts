@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import {
   advance,
   arrangementOf,
-  closingOf,
+  heldLayoutsOf,
   leavingOf,
   leftContents,
   mountedLayoutsOf,
@@ -139,11 +139,15 @@ describe('Teilen macht den Tab zum Workspace-Tab', () => {
     expect(shared.tabs.workspace).toBe(0)
   })
 
-  it('Teilen ohne Anordnung vorn geht in den zuletzt benutzten Workspace-Tab', () => {
+  it('Teilen ohne Anordnung vorn: ein Inhalt kommt in den losen Tab (Entscheidung 22), ein leeres Feld in den Workspace-Tab', () => {
     const page = advance(inWorkspace(), { type: 'grid' })
-    const after = advance(page, { type: 'split', edge: 'right', content: file('c.md') })
-    expect(frontTab(after.tabs)?.id).toBe(0)
-    expect(contents(after)).toHaveLength(4)
+    const beside = advance(page, { type: 'split', edge: 'right', content: file('c.md') })
+    expect(frontTab(beside.tabs)?.kind).toBe('loose')
+    expect(contents(beside)).toEqual([file('c.md')])
+    expect(arrangementOf(beside)).toBe(three)
+    const empty = advance(page, { type: 'splitRoot', edge: 'right' })
+    expect(frontTab(empty.tabs)?.id).toBe(0)
+    expect(contents(empty)).toHaveLength(4)
   })
 })
 
@@ -224,11 +228,12 @@ describe('Workspace-Tabs (app-rahmen/93)', () => {
     expect(contents(after)).toEqual([undefined])
   })
 
-  it('Schließen eines Tabs dahinter nennt seine Felder, deren Inhalt das Fenster verlässt', () => {
+  it('Schließen eines Tabs dahinter nennt seine Felder, deren Inhalt das Fenster verlässt; ein Wechsel keins', () => {
     const opened = advance(inWorkspace(), { type: 'workspace-tab', workspaceId: 'w1', layout: saved })
     const closed = advance(opened, { type: 'close-tab', tab: 0 })
-    expect(closingOf(opened, closed, [0])).toEqual(['p1', 'p2', 'p3'])
-    expect(closingOf(opened, opened, [0])).toEqual([])
+    expect(leavingOf(heldLayoutsOf(opened), heldLayoutsOf(closed))).toEqual(['p1', 'p2', 'p3'])
+    const switched = advance(opened, { type: 'front-tab', tab: 0 })
+    expect(leavingOf(heldLayoutsOf(opened), heldLayoutsOf(switched))).toEqual([])
   })
 })
 

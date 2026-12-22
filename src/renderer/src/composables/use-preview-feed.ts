@@ -13,7 +13,7 @@ export interface PreviewFeedServices {
   /** Speichern, Rückfrage, „Automatisch speichern“ und die Wächter der Felder (`useEditingStore`). */
   edits: Pick<
     ReturnType<typeof useEditingStore>,
-    'savePreview' | 'askOverwrite' | 'autoSave' | 'register' | 'unregister'
+    'savePreview' | 'askOverwrite' | 'autoSave' | 'register' | 'unregister' | 'park' | 'takeParked'
   >
   /** Der Slot der Vorschau im Feld; `release` sagt, ob er noch diesem Wächter gehörte (`pane-slots.ts`). */
   slots: { claim: (pane: PaneId, owner: object) => void; release: (pane: PaneId, owner: object) => boolean }
@@ -36,6 +36,8 @@ interface PreviewFeedInputs {
   focused: () => unknown
   /** Ob Cmd+S jetzt speichert: aktives Feld, bearbeitbar, keine offene Rückfrage. */
   canSave: () => boolean
+  /** Ob das Feld die Datei noch in einem Tab des Fensters hält: Beim Abbau steht sein Tab dann nur hinten. */
+  held: () => boolean
 }
 
 /** Die erste Fassung einer Markdown-Datei für den Vergleich: nur ganzer, bearbeitbarer Text. */
@@ -81,6 +83,8 @@ export function usePreviewFeed(inputs: PreviewFeedInputs, services: PreviewFeedS
   })
   const { model, guard } = session
   const cleanups: (() => void)[] = []
+  // Kam der Tab des Feldes zurück (Entscheidung 21), steht der Entwurf wieder da, still und unverändert (`start`).
+  const parked = edits.takeParked(inputs.path)
 
   // Wird es eingeschaltet, während es Änderungen gibt, speichert es auch diese.
   watch(
@@ -99,6 +103,8 @@ export function usePreviewFeed(inputs: PreviewFeedInputs, services: PreviewFeedS
   }
 
   function start(): void {
+    // Erst beim Einhängen, nicht beim Aufbau: Die Darstellung des Markdown folgt nur einer Änderung des Textes.
+    if (parked) model.restore(parked)
     edits.register(inputs.pane, guard)
     cleanups.push(
       services.preview.onUpdate((update) => {
@@ -117,7 +123,8 @@ export function usePreviewFeed(inputs: PreviewFeedInputs, services: PreviewFeedS
   function stop(): void {
     cleanups.splice(0).forEach((cleanup) => cleanup())
     session.dispose()
-    edits.unregister(inputs.pane, guard)
+    // Geht nur der Tab nach hinten, bleibt ein Entwurf mit seinem Wächter (`parked-drafts.ts`); sonst meldet er sich ab.
+    if (!edits.park(inputs.pane, guard, inputs.held)) edits.unregister(inputs.pane, guard)
     // Hat eine neue Ansicht desselben Feldes den Slot schon genommen, bleibt ihr Wächter (`pane-slots.ts`).
     if (slots.release(inputs.pane, guard)) services.preview.show({ slot: inputs.pane })
   }
@@ -134,5 +141,8 @@ export function usePreviewFeed(inputs: PreviewFeedInputs, services: PreviewFeedS
   /** Der Stand auf der Platte, gegen den „Änderungen“ vergleicht; offen, solange eine Frage aussteht oder gespeichert wird. */
   const diskHash = computed(() => (model.notice.value || model.saving.value ? null : (model.base.value?.hash ?? null)))
 
-  return { preview, firstVersion, session, diskHash, start, stop, reload }
+  /** Die lokale Sicherung des aufgenommenen Entwurfs ist geschrieben (`use-markdown-draft.ts` liest erst danach). */
+  const settled = parked?.settled ?? Promise.resolve()
+
+  return { preview, firstVersion, session, diskHash, settled, start, stop, reload }
 }

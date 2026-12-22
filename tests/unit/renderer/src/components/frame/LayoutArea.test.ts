@@ -1,6 +1,6 @@
 import { flushPromises } from '@vue/test-utils'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { defineComponent, h } from 'vue'
+import { defineComponent, h, onMounted } from 'vue'
 import { mountWithApp } from '@tests/unit/mount'
 import { session } from '@tests/unit/builders'
 import type { EditGuard } from '@src/renderer/src/explorer/edit-guard'
@@ -25,10 +25,14 @@ const header = (title: string, pane: string, onClose: () => void) =>
     h(PaneCloseButton, { pane, showClose: useViewStore().canClosePane(pane), onClose })
   ])
 
+/** Je Aufbau einer Datei im Feld ihr Pfad: Was hier nicht dazukommt, wurde nicht neu aufgebaut. */
+const fileMounts: string[] = []
+
 const FileStub = defineComponent({
   props: { path: { type: String, required: true }, pane: { type: String, required: true } },
   emits: ['close'],
   setup(props, { emit }) {
+    onMounted(() => fileMounts.push(props.path))
     return () => h('div', { class: 'file-preview' }, [header(props.path, props.pane, () => emit('close'))])
   }
 })
@@ -46,6 +50,7 @@ const file = (path: string): Content => ({ kind: 'file', path })
 let mounted: { unmount(): void } | undefined
 beforeEach(() => {
   liveText.value = ''
+  fileMounts.length = 0
 })
 afterEach(() => {
   mounted?.unmount()
@@ -270,5 +275,32 @@ describe('LayoutArea: das aktive Feld kommt ins Bild, wenn der Hauptbereich roll
     await flushPromises()
     expect(activeIndex()).toBe(2)
     expect(lastScrolled()).toEqual({ pane: mainView.activePane, options: { block: 'nearest', inline: 'nearest' } })
+  })
+})
+
+describe('LayoutArea: Workspace → Seite → zurück baut nichts neu auf (app-rahmen/94, Entscheidung 20)', () => {
+  it('die Felder bleiben dieselben, montiert und unsichtbar hinter der Seite', async () => {
+    const { mainView, wrapper } = await mountArea(twoFields())
+    expect(fileMounts).toEqual(['README.md', 'zwei.md'])
+    const before = wrapper.findAll('section.field').map(({ element }) => element)
+    await mainView.navigate({ type: 'page', kind: 'archive' })
+    await flushPromises()
+    expect(mainView.frontTab?.kind).toBe('loose')
+    expect(wrapper.get('.arrangement').attributes('inert')).toBeDefined()
+    await mainView.showWorkspace()
+    await flushPromises()
+    expect(fileMounts).toEqual(['README.md', 'zwei.md'])
+    expect(wrapper.findAll('section.field').map(({ element }) => element)).toEqual(before)
+    expect(wrapper.find('.arrangement[inert]').exists()).toBe(false)
+  })
+
+  it('erst ein Wechsel zwischen zwei Workspace-Tabs baut die Felder des Ziels neu auf', async () => {
+    const { mainView } = await mountArea(twoFields())
+    const first = mainView.frontTab!.id
+    await mainView.newWorkspaceTab()
+    await flushPromises()
+    await mainView.showTab(first)
+    await flushPromises()
+    expect(fileMounts).toEqual(['README.md', 'zwei.md', 'README.md', 'zwei.md'])
   })
 })

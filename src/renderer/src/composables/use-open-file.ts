@@ -15,9 +15,12 @@ import { useViewStore } from '../stores/view'
  * aus einem Dateipfad im Terminal: die Datei in ihrem Feld oder daneben, mit
  * `target` an dieser Zeile (terminal/60), dazu im Baum; die Schublade geht zu
  * und die Tastatur in das Feld. Steht der Fokus dort schon (der Sprung setzt
- * ihn in den Editor), bleibt er.
+ * ihn in den Editor), bleibt er. Mit `fromTerminal` ein Pfad aus der Ausgabe eines Terminals: Er kommt neben die
+ * Session, statt den losen Tab zu ersetzen (`showFileFromTerminal`, Entscheidung 22).
  */
-export function useOpenFile(): (path: string, target?: LineTarget, slot?: PaneId, mode?: LinkMode) => Promise<void> {
+export function useOpenFile(
+  how: { fromTerminal?: boolean } = {}
+): (path: string, target?: LineTarget, slot?: PaneId, mode?: LinkMode) => Promise<void> {
   const mainView = useViewStore()
   const explorer = useExplorerStore()
   const drawer = useDrawerStore()
@@ -33,7 +36,7 @@ export function useOpenFile(): (path: string, target?: LineTarget, slot?: PaneId
       if (!(await mainView.fillPane(slot, { kind: 'file', path }))) return
       // `showFile` zählt schon von selbst (`use-recent-opens.ts`), das Feld der Wahl nicht.
       recent.note('file', path)
-    } else await mainView.showFile(path, target)
+    } else await (how.fromTerminal ? mainView.showFileFromTerminal : mainView.showFile)(path, target)
     explorer.reveal(path)
     drawer.close()
     await nextTick()

@@ -121,8 +121,7 @@ export function useViewHistory(): void {
   async function shownElsewhere(view: View, stillWanted: () => boolean): Promise<boolean> {
     for (const content of contentsOf(view)) {
       const id = terminalOf(content)
-      if (id && !terminals.openIds.includes(id) && (await terminals.showElsewhere(id, stillWanted)) !== 'unavailable')
-        return true
+      if (id && !terminals.isHere(id) && (await terminals.showElsewhere(id, stillWanted)) !== 'unavailable') return true
     }
     return false
   }

@@ -5,8 +5,9 @@
  * Höchstens ein Tab ist lose (Entscheidung 5); die Leiste ist nie leer (Entscheidung 16). Ein Workspace-Tab zeigt
  * immer eine Anordnung (`open`).
  */
-import { panes, type Content } from './layout'
-import { contentsOf, viewKey, type View } from './view-history'
+import { panes, replace, type Content, type Layout } from './layout'
+import { paneShowing } from './pane-showing'
+import { viewKey, type View } from './view-history'
 
 type TabKind = 'workspace' | 'loose' | 'kept'
 
@@ -223,19 +224,29 @@ export function moveTab(tabs: Tabs, id: number, to: number): Tabs {
   return { ...tabs, list: [...rest.slice(0, at), tab, ...rest.slice(at)] }
 }
 
-/** Eine Session ist dieselbe, ob als Terminal oder Leseansicht; alles andere gleicht sich im Ganzen. */
-const contentKey = (content: Content): string =>
-  content.kind === 'session' ? `session:${content.id}` : JSON.stringify(content)
-
 const isLayout = (view: View): boolean => view.kind === 'open'
 
 /**
- * Der Tab, der schon hält, was gesucht ist: eine Session, Shell oder Datei in einem seiner Felder, oder eine
- * Seite mit dem Schlüssel `viewKey` (Anordnungen findet man über ihre Inhalte). `except` bleibt außen vor.
+ * Der Tab, der schon hält, was gesucht ist: eine Session, Shell oder Datei in einem seiner Felder (wie `paneShowing`;
+ * eine Session als Terminal oder Leseansicht), oder eine Seite mit dem Schlüssel `viewKey` (Anordnungen findet man über
+ * ihre Inhalte). `except` bleibt außen vor.
  */
 export function tabWith(tabs: Tabs, target: Content | string, except?: number): Tab | undefined {
   const others = tabs.list.filter(({ id }) => id !== except)
   if (typeof target === 'string') return others.find(({ view }) => !isLayout(view) && viewKey(view) === target)
-  const wanted = contentKey(target)
-  return others.find(({ view }) => contentsOf(view).some((content) => contentKey(content) === wanted))
+  return others.find(({ view }) => view.kind === 'open' && !!paneShowing(view.layout, target))
+}
+
+/**
+ * `layout` ohne die Inhalte, die schon in einem anderen Tab als `except` stehen (ein Zuhause über alle Tabs,
+ * app-rahmen/94): Ihr Feld bleibt leer stehen, der Inhalt bleibt, wo er ist, und sein Tab unverändert. So öffnet ein
+ * gespeicherter Workspace als Tab, kommt eine Vorlage oder die gemerkte Anordnung, und so stellt Zurück eine Anordnung
+ * her. Steht nichts woanders, bleibt die Anordnung dieselbe.
+ */
+export function withoutHomesElsewhere(layout: Layout, tabs: Tabs, except?: number): Layout {
+  return panes(layout).reduce(
+    (current, { id, content }) =>
+      content && tabWith(tabs, content, except) ? replace(current, id, undefined) : current,
+    layout
+  )
 }

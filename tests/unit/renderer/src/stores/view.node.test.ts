@@ -321,7 +321,7 @@ describe('Datei aus einer Session in der Detailansicht (terminal/59)', () => {
   it('kommt neben die Session, die sichtbar bleibt, samt dem Sprung; der lose Tab wird Workspace-Tab, der andere bleibt', async () => {
     await view.navigate({ type: 'split', edge: 'right', content: file('b.md') })
     await view.showAlone(session('s1'))
-    await view.showFile('src/foo.ts', { line: 3 })
+    await view.showFileFromTerminal('src/foo.ts', { line: 3 })
     expect(view.frontTab?.kind).toBe('workspace')
     expect(view.terminalIds).toEqual(['s1'])
     expect(view.activeFile).toBe('src/foo.ts')
@@ -333,11 +333,44 @@ describe('Datei aus einer Session in der Detailansicht (terminal/59)', () => {
   it('aus einer Datei allein im losen Tab ersetzt sie diese dort (Entscheidung 22); der Workspace-Tab bleibt', async () => {
     await view.navigate({ type: 'split', edge: 'right', content: file('b.md') })
     await view.showAlone(file('c.md'))
-    await view.showFile('src/foo.ts')
+    await view.showFileFromTerminal('src/foo.ts')
     expect(inTabs('c.md')).toBe(false)
     expect(inTabs('a.md')).toBe(true)
     expect(view.frontTab?.kind).toBe('loose')
     expect(view.activeFile).toBe('src/foo.ts')
+  })
+})
+
+describe('Cmd+P und schlichtes Öffnen einer Datei (Entscheidung 22)', () => {
+  const inTabs = (path: string): boolean =>
+    view.tabPanes.some(({ content }) => content?.kind === 'file' && content.path === path)
+
+  it('aus einer Session allein im losen Tab ersetzt die Datei sie dort, statt zu teilen', async () => {
+    await view.showAlone(session('s1'))
+    await view.showFile('src/foo.ts', { line: 3 })
+    expect(view.frontTab?.kind).toBe('loose')
+    expect(view.panes.map(({ content }) => content)).toEqual([file('src/foo.ts')])
+    expect(view.jumpOf(view.paneOfFile('src/foo.ts')!)).toEqual({ path: 'src/foo.ts', line: 3 })
+  })
+
+  it('aus einem festen Tab mit einer Session allein in den losen Tab; der feste bleibt, wie er war', async () => {
+    await view.showAlone(session('s1'))
+    await view.keepTab(view.frontTab!.id)
+    const kept = view.frontTab!.id
+    await view.showFile('src/foo.ts')
+    expect(view.frontTab?.kind).toBe('loose')
+    expect(view.activeFile).toBe('src/foo.ts')
+    expect(view.tabList.find(({ id }) => id === kept)?.view).toMatchObject({ kind: 'open' })
+    expect(view.tabs.list.find(({ id }) => id === kept)?.kind).toBe('kept')
+    expect(view.tabPanes.filter(({ content }) => content?.kind === 'session')).toHaveLength(1)
+  })
+
+  it('ein Pfad aus dem Terminal in einem festen Tab geht ebenso in den losen Tab (Entscheidung 23)', async () => {
+    await view.showAlone(session('s1'))
+    await view.keepTab(view.frontTab!.id)
+    await view.showFileFromTerminal('src/foo.ts')
+    expect(view.frontTab?.kind).toBe('loose')
+    expect(inTabs('src/foo.ts')).toBe(true)
   })
 })
 

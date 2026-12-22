@@ -1,14 +1,17 @@
 /**
  * Die Wege der Tabs im View-Store (app-rahmen/92): was die Leiste liest (`tabList`, der vordere Tab, die montierten
- * Tabs) und auslöst (öffnen, behalten, nach vorn, schließen). Aus `view.ts` gelöst, damit der Store unter der Grenze
+ * Tabs) und auslöst (öffnen, behalten, nach vorn, schließen), dazu wo ein Inhalt sein Zuhause hat, über alle Tabs
+ * (app-rahmen/94). Aus `view.ts` gelöst, damit der Store unter der Grenze
  * der Zeilen bleibt; der Stand gehört weiter ihm.
  */
 import { computed, type ShallowRef } from 'vue'
+import type { SessionId } from '../../../shared/brands'
 import type { PaneId } from '../../../shared/pane'
-import { panes as panesOf, single } from '../frame/layout'
+import { paneById, panes as panesOf, single } from '../frame/layout'
 import { refresh, type Resolve } from '../frame/layout-memory'
-import type { Layout } from '../frame/layout'
-import type { NavigationStep, TabTarget } from '../frame/main-view'
+import type { Content, Layout } from '../frame/layout'
+import { terminalOf, type NavigationStep, type TabTarget } from '../frame/main-view'
+import { paneShowing } from '../frame/pane-showing'
 import { frontTab, linkWorkspace, retainedTab, tabOfWorkspace, withTabView, type Tab, type Tabs } from '../frame/tabs'
 import type { View } from '../frame/view-history'
 import { layoutOf } from '../frame/view-reducer'
@@ -39,12 +42,34 @@ export function useTabWays({ tabs, navigate, freshPane }: TabHost) {
       return tab && shown ? [{ id: tab.id, layout: shown, front: tab === front.value }] : []
     })
   )
+  /** Die Anordnungen aller Tabs, montiert oder nicht. */
+  const tabLayouts = computed(() => tabs.value.list.flatMap(({ view }) => layoutOf(view) ?? []))
   /** Die Felder aller Tabs: Eine Session, Shell oder Datei steht in höchstens einem (ein Zuhause, Entscheidung 3). */
-  const tabPanes = computed(() =>
-    tabs.value.list.flatMap(({ view }) => {
-      const layout = layoutOf(view)
-      return layout ? panesOf(layout) : []
-    })
+  const tabPanes = computed(() => tabLayouts.value.flatMap(panesOf))
+
+  /**
+   * Das Feld, in dem `content` sein Zuhause hat, in irgendeinem Tab des Fensters (app-rahmen/94, wie `paneShowing`).
+   * Ob es gerade zu sehen ist, sagt `inFront`.
+   */
+  function homeOf(content: Content): PaneId | undefined {
+    for (const layout of tabLayouts.value) {
+      const pane = paneShowing(layout, content)
+      if (pane) return pane.id
+    }
+    return undefined
+  }
+  /** Ob das Feld im vorderen Tab steht, also gezeigt wird. */
+  function inFront(pane: PaneId): boolean {
+    const layout = front.value && layoutOf(front.value.view)
+    return !!layout && !!paneById(layout, pane)
+  }
+  /** Die Sessions in einem Feld irgendeines Tabs, als Terminal oder Leseansicht: Sie lassen sich nicht noch einmal öffnen. */
+  const sessionsInPanes = computed(
+    () => new Set(tabPanes.value.flatMap(({ content }) => (content?.kind === 'session' ? content.id : [])))
+  )
+  /** Die Dateien in einem Feld irgendeines Tabs. */
+  const filesInPanes = computed(
+    () => new Set(tabPanes.value.flatMap(({ content }) => (content?.kind === 'file' ? content.path : [])))
   )
   /**
    * Die Tabs für die Leiste: Art, Ansicht (für den Titel), bei Anordnungen die Zahl der Felder und bei Workspace-Tabs
@@ -117,6 +142,18 @@ export function useTabWays({ tabs, navigate, freshPane }: TabHost) {
       navigate({ type: 'workspace-tab', workspaceId, ...(layout && { layout }) }, valid ? { valid } : {}),
     mountedTabs,
     tabPanes,
+    homeOf,
+    inFront,
+    /** Das Feld mit der Session, als Terminal oder Leseansicht, in irgendeinem Tab (ein Zuhause). */
+    paneOfSession: (sessionId: SessionId): PaneId | undefined =>
+      homeOf({ kind: 'session', id: sessionId, reading: false }),
+    /** Das Feld mit der Datei, relativ zur Umgebung, in irgendeinem Tab. */
+    paneOfFile: (path: string): PaneId | undefined => homeOf({ kind: 'file', path }),
+    /** Das Feld mit dem Terminal der Session (nicht der Leseansicht), in irgendeinem Tab; gezeigt: `shownPaneOfTerminal`. */
+    paneOfTerminal: (sessionId: SessionId): PaneId | undefined =>
+      tabPanes.value.find(({ content }) => terminalOf(content) === sessionId)?.id,
+    sessionsInPanes,
+    filesInPanes,
     tabList,
     editTab,
     refreshHidden,

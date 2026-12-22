@@ -303,7 +303,7 @@ describe('TerminalPane: Dateipfade als Links (terminal/59)', () => {
     api.answer(explorer.existingFiles, (entries) => entries.map((entry) => (files.includes(entry) ? entry : null)))
     const result = mountWithApp(TerminalPane, { props: { sessionId: sid('a'), fullscreen }, attach: true, api })
     useEnvironmentStore().environment = { name: 'umgebung', path: 'C:\\umgebung' }
-    const showFile = vi.spyOn(useViewStore(), 'showFile').mockResolvedValue()
+    const showFile = vi.spyOn(useViewStore(), 'showFileFromTerminal').mockResolvedValue()
     const reveal = vi.spyOn(useExplorerStore(), 'reveal')
     await flushPromises()
     const terminal = xterm.instances.at(-1)!
