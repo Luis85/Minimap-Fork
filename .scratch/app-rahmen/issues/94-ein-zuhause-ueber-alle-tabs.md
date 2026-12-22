@@ -1,4 +1,5 @@
 ---
+stage: build
 references:
   - .scratch/app-rahmen/specs/tabs.md
   - docs/adr/0040-tabs-im-hauptbereich.md
@@ -42,3 +43,4 @@ Plan: Entscheidungen 3, 15, 17, 20, 21, 22, 23, 26, Abschnitt „Zeichnen“, Ri
 ## Comments
 - 2026-12-20: Prüfung von Hand nach dem Bau (Nutzer): vier Terminal-Felder in zwei Tabs wechseln, Eindruck des Tempos; geänderte Markdown-Datei und Canvas über einen Wechsel.
 - 2026-12-20: Übergabe an den Autopilot.
+- 2026-12-22: Gebaut in Welle 3 in zwei Teilen (Merge f4c0b755a), Prüfung am Ende. A (e266a3ee1, dcd7ea687, 0588b7773, beba60f98): ein Zuhause über alle Tabs (Suche fensterweit, `withoutHomesElsewhere`), Randzonen aus für Inhalte anderer Tabs, Entscheidungen 22 und 23, `terminals.isHere`. B (42661b093, 054644c91, a3afe8891, ca217ff42, cd449db30, 1513e9da1): ein Wechsel des Tabs fragt nie, Entwürfe je Pfad geparkt und beim Einhängen zurück; Schließen fragt einmal für alle Dateien; Cmd+P ersetzt den losen Tab, nur ein Pfad aus dem Terminal kommt daneben. Messung (Entscheidung 26, `npm run live`, zwei Workspace-Tabs mit je vier Shells, 20 Wechsel): Median 72,5 ms bis zum ersten gezeichneten Bild, höchstens 78 ms; kein Rückfall nötig. E2E neu: `06-nebeneinander-arbeiten/zwischen-tabs-wechseln` (ein Attach über vier Wechsel; Entwurf ohne Rückfrage, Schließen fragt einmal). Offen: E2E für zwei Fenster nicht möglich (die App holt das vorhandene Fenster eines Ordners nach vorn), nur Unit-Tests; `ansichten-speichern` Journey 1 rot unter der Regel „ein Zuhause“ (Entscheidung beim Nutzer); Canvas verliert beim Wechsel Änderungen still, wenn das Schreiben scheitert (wie bisher beim Schließen).
