@@ -97,7 +97,7 @@ export const states: Record<string, string> = Object.fromEntries(
   Object.entries(SCENARIOS).map(([name, scenario]) => [name, scenario.label])
 )
 
-/** Lastdaten: jeder dritte Text deutsch geändert, jeder fünfte englisch, jeder siebte mit geänderter Vorgabe. */
+/** Lastdaten: jeder dritte Text deutsch geändert, jeder fünfte englisch, jeder einundzwanzigste deutsch mit geänderter Vorgabe. */
 export const LOAD: PromptFile['texts'] = Object.fromEntries(
   PROMPT_TEXT_IDS.filter((id) => !PROMPT_CATALOGUE.specs[id].fixed).flatMap((id, index) => {
     const entry: Partial<Record<Language, { text: string; base: string }>> = {}

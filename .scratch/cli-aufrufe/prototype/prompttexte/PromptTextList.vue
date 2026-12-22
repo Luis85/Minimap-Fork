@@ -1,10 +1,11 @@
 <script setup lang="ts">
 /**
  * Die Liste links im Reiter „Prompt-Texte“ (cli-aufrufe/24): Filter, dann die Texte nach Gruppen (Präfix der Kennung),
- * je Text Kennung, erste Zeile und, wo nicht Vorgabe, der Zustand je Sprache als Wort. Feste Höhe, rollt; der
+ * je Text Kennung, erste Zeile in der Sprache der App und, wo nicht Vorgabe, der Zustand je Sprache als Wort. Feste Höhe, rollt; der
  * gewählte Text rollt beim Öffnen in die Sicht. Was ein Klick öffnet, entscheidet der Reiter (`choose`).
  */
 import { computed, useTemplateRef, watch } from 'vue'
+import { currentLanguage } from '@src/renderer/src/composables/use-i18n'
 import { LANGUAGES } from '@src/shared/i18n'
 import type { PromptTextId } from '@src/shared/prompts/texts/ids'
 import { filterItems, firstLine, groupItems, stateOf, type PromptItem } from './prompt-view'
@@ -74,7 +75,7 @@ watch(
               @click="emit('choose', item.id)"
             >
               <code class="prompt-item-id">{{ item.id }}</code>
-              <span class="prompt-item-line">{{ firstLine(item.views.de.text) }}</span>
+              <span class="prompt-item-line">{{ firstLine(item.views[currentLanguage()].text) }}</span>
               <span v-if="marks(item).length" class="prompt-item-marks">
                 <span v-for="mark in marks(item)" :key="mark" class="prompt-mark">{{ mark }}</span>
               </span>

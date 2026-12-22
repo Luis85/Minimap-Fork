@@ -27,7 +27,7 @@ Der neue Reiter **Prompt-Texte** in Einstellungen › Workflow › Vorlagen, neb
 
 ## Durchklicken
 
-Durchgeklickt (Edge über Playwright, `file:///`, ohne Fehler in der Konsole): Text wählen, tippen („Entwurf“), „Speichern“ (Liste zeigt `DE · geändert`, Umschalter `Deutsch · geändert`), Sprache wechseln (Englisch bleibt „Vorgabe“), „Zurücksetzen“, Entwurf bleibt beim Wechsel des Texts, unbekannter Platzhalter als „unbekannt“ beim Tippen, „Verwerfen“, Filter mit und ohne Treffer, Wechsel der Reiter per Klick, alle Zustände, Randfall „nicht gespeichert“, Lastdaten, `lang=en`.
+Durchgeklickt (Edge über Playwright, `file:///`, ohne Fehler in der Konsole): Text wählen, tippen („Entwurf“), „Speichern“ (Liste zeigt `DE · geändert`, Umschalter `Deutsch · geändert`), Sprache wechseln (Englisch bleibt „Vorgabe“), „Zurücksetzen“, Entwurf bleibt beim Wechsel des Texts, unbekannter Platzhalter als „unbekannt“ beim Tippen, „Verwerfen“, Filter mit und ohne Treffer, Wechsel der Reiter per Klick und Pfeiltaste, alle Zustände, Randfall „nicht gespeichert“, Lastdaten, `lang=en`.
 
 1. `#vorgabe`: `turn.decision`, Deutsch, „Vorgabe“. Tippen macht einen Entwurf; „Speichern“ prüft im echten Katalog.
 2. Gründe stehen als Wort neben dem Zähler (rot), das Feld bekommt einen roten Rahmen; gespeichert wird nichts. Die Marken unter „Gesperrt“ zeigen schon beim Tippen „fehlt“ oder „unbekannt“.
@@ -50,7 +50,7 @@ Durchgeklickt (Edge über Playwright, `file:///`, ohne Fehler in der Konsole): T
 | `#gesperrt` | `block.untrusted` |
 | `#filter` | Filter „inbox“ |
 | `#vorlagen` | Reiter „Vorlagen“ (echte Komponente) |
-| `&last` | Lastdaten: jeder dritte Text deutsch geändert, jeder fünfte englisch, jeder siebte mit „Vorgabe geändert“ |
+| `&last` | Lastdaten: jeder dritte Text deutsch geändert, jeder fünfte englisch, jeder einundzwanzigste deutsch mit „Vorgabe geändert“ |
 | `&nicht-gespeichert` | Randfall: `prompts.json` von neuerer Fassung, Speichern und Zurücksetzen ergeben `unsaved` |
 | `&lang=en` | englische Oberfläche (die Sprache des Texts folgt ihr zu Beginn) |
 
