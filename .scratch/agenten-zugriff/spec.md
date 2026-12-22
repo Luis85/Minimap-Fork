@@ -13,7 +13,7 @@ Stand: 2026-12-20 · gegrillt (Q1–Q17), nichts gebaut · Umsetzungsplan für A
 Minimap soll ein gemeinsames Werkzeug für drei Arten von Beteiligten sein: den Menschen, Agenten in Minimap (native Sessions und von Minimap gestartete Terminal-Sessions) und Agenten außerhalb (Claude Code im eigenen Terminal, Codex, andere Clients am MCP-Endpunkt). Dieser Bereich beschreibt, wie Agenten sehen, was der Nutzer sieht, ein Bild davon aufnehmen und die App bedienen. Ohne Freigabe dürfen sie nichts davon.
 
 - Recherche zu OpenAI Skydive: [research/skydive/README.md](research/skydive/README.md)
-- Tickets: [issues/](issues/), zuerst 01 (Grilling, mit D1–D7 der API), 02 (ADR), 03 (Spike) und 04 (Clickdummy). Danach kommt die Grundlage der API: 14 (Katalog und MCP), 15 (Aufrufer) und 16 (CLI). Anwendungsfall 1 sind 05–09 und 11. „Zeigen“ (10), die Einrichtung (12) und Skydive (13) warten auf die API.
+- Tickets: [issues/](issues/), zuerst 01 (Grilling, mit D1–D7 der API), 02 (ADR), 03 (Spike) und 04 (Clickdummy). Danach kommt die Grundlage der API: 14 (Katalog und MCP), 15 (Aufrufer) und 16 (CLI). Anwendungsfall 1 sind 05–09 und 11. „Zeigen“ (10), die Einrichtung (12) und Skydive (13) warten auf die API. Ein Server `minimap` für Agenten-API und Interaktionsseiten ([ADR 0047](../../docs/adr/0047-ein-server-minimap-fuer-agenten-api-und-interaktionen.md), Vorgeschlagen): 23–29; 20 ist darin aufgegangen.
 
 ## Entscheidungen (Grilling 2026-12-20)
 
