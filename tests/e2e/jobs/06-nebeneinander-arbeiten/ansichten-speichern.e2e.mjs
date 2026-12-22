@@ -26,8 +26,9 @@ const savedNames = () =>
     const read = await window.minimap.app.workspaceLibrary()
     return read.ok ? read.library.views.map(({ name }) => name) : []
   })
-/** Ein Workspace-Tab nach seinem Titel, wo er auch steht. */
-const workspaceTab = (title) => tabNamed(new RegExp(`^${title}, Workspace, `))
+/** Ein Workspace-Tab nach seinem Titel, wo er auch steht; „Workspace“ allein steht im Namen nur einmal. */
+const workspaceTab = (title) =>
+  tabNamed(new RegExp(title === 'Workspace' ? '^Workspace, \\d' : `^${title}, Workspace, `))
 // ohne Namen: Das Feld einer Shell hat keinen Namen, nur ihr Terminal.
 const shellPane = (within) => find('.shell-pane', within)
 
@@ -170,7 +171,7 @@ nordlicht(({ openProject, restartAndOpenProject, startPage }) => {
      * 3. „Neuer Workspace-Tab“ → „Workspace 2“ vorn, ein leeres Feld; „Review breit“ bleibt in der Leiste.
      * 4. „Datei wählen“, zweite-notiz.md; „Als Ansicht speichern …“, „Review kompakt“ → der Tab heißt so.
      * 5. Klick auf den Tab „Review breit“ → notiz.txt; Klick auf „Review kompakt“ → zweite-notiz.md.
-     * 6. ✕ am Tab „Review breit“ → der Tab ist weg; die Seitenleiste nennt „Review breit“ ohne „offen“.
+     * 6. Kontextmenü des Tabs „Review breit“, „Tab schließen“ → der Tab ist weg; die Seitenleiste nennt ihn ohne „offen“.
      * 7. „Review breit“ in der Seitenleiste → sein Tab vorn mit notiz.txt; die Bibliothek im Hauptprozess kennt beide.
      */
     test('Zwei Workspaces stehen als eigene Tabs nebeneinander; ein geschlossener öffnet aus der Seitenleiste wieder', async () => {
@@ -211,8 +212,9 @@ nordlicht(({ openProject, restartAndOpenProject, startPage }) => {
         await expect(byRole('heading', second, field(0))).toBeVisible()
       })
 
-      await test.step(`✕ am Tab ${wideView}`, async () => {
-        await byRole('button', 'Tab schließen', workspaceTab(wideView)).click()
+      await test.step(`„Tab schließen“ am Tab ${wideView}`, async () => {
+        await workspaceTab(wideView).click({ button: 'right' })
+        await byRole('menuitem', 'Tab schließen').click()
         await expect(workspaceTab(wideView)).toHaveCount(0)
         await sidebarTab('workspace').click()
         await expect(listRow(wideView)).toBeVisible()

@@ -170,7 +170,7 @@ Datei: `zurueck-und-vor.e2e.mjs`
 
 Datei: `ansichten-speichern.e2e.mjs`
 
-- **Auslöser:** Workspace-Menü: „Neue Vorlage …“, eine Vorlage wählen, „Als Ansicht speichern …“, eine Ansicht wählen; am Tab „Als Workspace speichern …“, „Neuer Workspace-Tab“, ✕; eine Ansicht in der Seitenleiste.
+- **Auslöser:** Workspace-Menü: „Neue Vorlage …“, eine Vorlage wählen, „Als Ansicht speichern …“, eine Ansicht wählen; am Tab „Als Workspace speichern …“, „Neuer Workspace-Tab“, „Tab schließen“; eine Ansicht in der Seitenleiste.
 - **Ergebnis:** Eine Vorlage legt leere Plätze an; eine Ansicht stellt Felder, Teilerlage und aktives Feld wieder her, mit derselben Shell, auch nach dem Neustart; was fehlt, steht als Lücke da. Jede Ansicht öffnet als eigener Workspace-Tab oder bringt ihren Tab nach vorn; ein geschlossener bleibt in der Bibliothek (app-rahmen/93).
 - **Grenzen:** Dialoge im Fenster, Shells im Hauptprozess, `workspace-library.json`, Neustart.
 
@@ -203,7 +203,7 @@ Datei: `ansichten-speichern.e2e.mjs`
 3. „Neuer Workspace-Tab“ → „Workspace 2“ vorn, ein leeres Feld; „Review breit“ bleibt in der Leiste.
 4. „Datei wählen“, `zweite-notiz.md`; „Als Ansicht speichern …“, „Review kompakt“ → der Tab heißt „Review kompakt“.
 5. Klick auf den Tab „Review breit“ → `notiz.txt`; Klick auf „Review kompakt“ → `zweite-notiz.md`.
-6. ✕ am Tab „Review breit“ → der Tab ist weg; die Seitenleiste nennt „Review breit“ ohne „offen“, „Review kompakt“ mit „offen · 1 Feld“.
+6. Kontextmenü des Tabs „Review breit“, „Tab schließen“ → der Tab ist weg; die Seitenleiste nennt „Review breit“ ohne „offen“, „Review kompakt“ mit „offen · 1 Feld“.
 7. „Review breit“ in der Seitenleiste → sein Tab vorn mit `notiz.txt`, „offen“; die Bibliothek im Hauptprozess kennt beide.
 
 ## 7. Im losen Tab nachsehen
