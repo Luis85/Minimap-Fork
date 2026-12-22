@@ -43,7 +43,7 @@ export function useStartActions(services: StartActionServices) {
   let focusAfterForget: number | undefined
 
   async function attempt(
-    action: Exclude<ActionFailure['action'], 'sandboxFailed'>,
+    action: 'openFailed' | 'forgetFailed' | 'restoreFailed',
     task: () => Promise<unknown>
   ): Promise<void> {
     actionFailure.value = undefined

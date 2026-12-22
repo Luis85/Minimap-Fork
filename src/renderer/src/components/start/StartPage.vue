@@ -5,6 +5,7 @@ import type { WindowNotice } from '../../../../shared/contract/app'
 import { api } from '../../app/api'
 import { useMessages } from '../../composables/use-i18n'
 import { useDomEvent } from '../../composables/use-dom-event'
+import { useOrphans } from '../../composables/use-orphans'
 import { useSandboxChanges } from '../../composables/use-sandbox-changes'
 import { useStartActions } from '../../composables/use-start-actions'
 import { useStartEnvironments } from '../../composables/use-start-environments'
@@ -30,6 +31,7 @@ import LoadingNotice from '../ui/LoadingNotice.vue'
 import StartupChecklist from '../frame/StartupChecklist.vue'
 import { loadPlan, type LoadRow } from '../../composables/use-load-plan'
 import RecentCard from './RecentCard.vue'
+import SandboxRemoveDialog from './SandboxRemoveDialog.vue'
 import StartNotices from './StartNotices.vue'
 
 defineProps<{ initialSteps?: LoadRow[] }>()
@@ -63,14 +65,41 @@ watch([environments, failure], ([list, error]) => {
 })
 /** Erst nach der Liste; wer aus einer Sandbox zurückkommt, sieht ihren neuen Stand. */
 const { changes, load: loadChanges } = useSandboxChanges((path) => api.sandbox.changes(path))
-watch(environments, (list) => void loadChanges(list))
-useDomEvent('window', 'focus', () => void loadChanges(environments.value))
-/** Jede Umgebung mit ihrer Übersicht und ihren Änderungen, soweit es sie schon gibt. */
-const cards = computed(() => startCards(environments.value, overviews.value, changes.value))
+/** Sandboxes aus einem früheren Lauf, die das Aufräumen stehen ließ (sandbox-projekt/06). */
+const {
+  orphans,
+  foreign,
+  working,
+  look: lookForWriters,
+  follow: followOrphans,
+  keep: keepOrphan,
+  remove: removeOrphan
+} = useOrphans({
+  subscribe: (listener) => api.sandbox.onOrphansChanged(listener),
+  request: () => api.sandbox.orphans(),
+  foreignWriter: (path) => api.sandbox.foreignWriter(path),
+  keep: (path) => useSandboxStore().keepOrphan(path),
+  remove: (path) => useSandboxStore().removeOrphan(path)
+})
+/** Jede Umgebung mit ihrer Übersicht und ihren Änderungen, soweit es sie schon gibt; verwaiste zuerst. */
+const cards = computed(() => startCards(environments.value, overviews.value, changes.value, orphans.value))
+const readChanges = () => void loadChanges(cards.value?.map(({ environment }) => environment))
+watch([environments, orphans], readChanges)
+watch(orphans, () => void lookForWriters())
+useDomEvent('window', 'focus', () => {
+  readChanges()
+  void lookForWriters()
+})
+/** Die Sandbox, deren „Löschen“ gerade fragt; verschwindet sie, schließt sich die Frage. */
+const asked = ref<string>()
+const askedIndex = computed(
+  () => cards.value?.findIndex(({ orphan }) => orphan !== undefined && orphan.path === asked.value) ?? -1
+)
+const askedCard = computed(() => cards.value?.[askedIndex.value])
 /** Wie viele Ordner eine Session haben, die dich braucht: Das steht zuerst da. */
 const needYou = computed(() => needYouCount(cards.value))
 /** Die Liste ist geladen und leer. */
-const noEnvironments = computed(() => listIsEmpty(environments.value))
+const noEnvironments = computed(() => listIsEmpty(cards.value))
 /** Die Zahlen fehlen, obwohl es Karten gibt, die sie zeigen würden. */
 const overviewFailed = computed(() => numbersMissing(overviewUnavailable.value, cards.value))
 const unsubscribe: (() => void)[] = []
@@ -79,6 +108,7 @@ const shortcut = shortcutsFor(api.host)
 /** Eine Meldung des Hauptprozesses für dieses Fenster, etwa ein Ordner, der sich nicht öffnen ließ (U8). */
 const notice = ref<WindowNotice>()
 const list = useTemplateRef<HTMLUListElement>('list')
+const createButton = useTemplateRef<HTMLButtonElement>('createButton')
 const notices = useTemplateRef<InstanceType<typeof StartNotices>>('notices')
 /** Öffnen, Entfernen und Rückgängig; scheitert etwas, steht ein Hinweis über der Liste, die Karten bleiben. */
 const {
@@ -116,6 +146,7 @@ onMounted(() => {
   // Die Zahlen der Karten kommen nach der Liste; bis dahin nennt sie der Statusbereich (app-rahmen/32).
   void useStartupStore().track('overviews', loadOverviews())
   followEnvironments()
+  unsubscribe.push(followOrphans())
 })
 onUnmounted(() => {
   stopEnvironments()
@@ -138,6 +169,27 @@ async function restoreFocus(): Promise<void> {
   target?.focus()
 }
 
+/**
+ * „Behalten …“ oder „Löschen“ einer verwaisten. Danach steht die Tastatur an derselben Stelle der Liste, außer der
+ * Nutzer ist inzwischen woanders.
+ */
+async function settleOrphan(index: number, act: () => ReturnType<typeof keepOrphan>): Promise<void> {
+  actionFailure.value = undefined
+  actionFailure.value = await act()
+  await nextTick()
+  const active = document.activeElement
+  if (active && active !== document.body && !list.value?.contains(active)) return
+  const items = entries()
+  const target = items[indexAfterForget(index, items.length)] ?? createButton.value
+  target?.focus()
+}
+
+function removeAsked(path: string): void {
+  const index = askedIndex.value
+  asked.value = undefined
+  void settleOrphan(index, () => removeOrphan(path))
+}
+
 /** Pfeil hoch und runter, Pos1 und Ende gehen durch die Liste; Tab bleibt beim Wechsel zwischen Karte und ✕. */
 function moveFocus(event: KeyboardEvent): void {
   focusNextEntry(event, entries(), document.activeElement as HTMLElement)
@@ -151,6 +203,7 @@ function moveFocus(event: KeyboardEvent): void {
       <h1 class="page-title">{{ t.start.title }}</h1>
       <span class="buttons">
         <button
+          ref="createButton"
           type="button"
           class="button"
           :disabled="creatingSandbox"
@@ -222,16 +275,28 @@ function moveFocus(event: KeyboardEvent): void {
     <LoadingNotice v-else-if="!environments" :label="t.start.loadingEnvironments" />
     <ul v-else ref="list" class="cards" aria-labelledby="recent-heading" @keydown="moveFocus">
       <RecentCard
-        v-for="({ environment, overview, changes: found }, index) in cards"
+        v-for="({ environment, overview, changes: found, orphan }, index) in cards"
         :key="environment.path"
         :environment="environment"
         :overview="overview"
         :changes="found"
         :opening="opening"
+        :orphan="orphan"
+        :foreign="foreign.has(environment.path)"
+        :working="working"
         @open="openRecent(environment.path)"
         @forget="forget(environment, index)"
+        @keep="settleOrphan(index, () => keepOrphan(environment.path))"
+        @remove="asked = environment.path"
       />
     </ul>
+    <SandboxRemoveDialog
+      v-if="askedCard"
+      :name="askedCard.environment.name"
+      :changes="askedCard.changes"
+      @cancel="asked = undefined"
+      @remove="removeAsked(askedCard.environment.path)"
+    />
   </main>
 </template>
 

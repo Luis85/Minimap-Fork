@@ -1,14 +1,16 @@
 <script setup lang="ts">
 /**
  * Die Zeile der Angaben auf der Karte eines Ordners (RecentCard.vue): an einer Sandbox zuerst ihr Chip, dann Sessions
- * und Status, ihre Änderungen und die Zeit; fehlt der Ordner, nur das. Was noch nicht bekannt ist, steht nicht da (L3).
+ * und Status, ihre Änderungen und die Zeit; fehlt der Ordner, nur das. An einer verwaisten stehen Zustand, Änderungen
+ * und Worktrees. Was noch nicht bekannt ist, steht nicht da (L3).
  */
 import type { RecentEnvironment } from '../../../../shared/environment'
 import type { SandboxChangesReply } from '../../../../shared/sandbox/changes'
+import type { OrphanedSandbox } from '../../../../shared/sandbox/orphan'
 import type { SessionOverview } from '../../../../shared/session'
 import { useMessages } from '../../composables/use-i18n'
 import { sessionStatusWord, statusHint } from '../../sessions/status'
-import { changesText } from '../../start/start-page'
+import { changesText, lossTexts } from '../../start/start-page'
 import { formatTime, formatWhen } from '../../util/format'
 import SandboxChip from '../ui/SandboxChip.vue'
 
@@ -16,6 +18,9 @@ defineProps<{
   environment: RecentEnvironment
   overview?: SessionOverview | undefined
   changes?: SandboxChangesReply | undefined
+  orphan?: OrphanedSandbox | undefined
+  /** In der verwaisten arbeitet jemand außerhalb von Minimap. */
+  foreign?: boolean
 }>()
 const t = useMessages()
 </script>
@@ -23,7 +28,19 @@ const t = useMessages()
 <template>
   <span class="card-details">
     <SandboxChip v-if="environment.sandbox" />
-    <span v-if="environment.missing" class="missing-note">{{ t.start.missing }}</span>
+    <template v-if="orphan">
+      <span class="state-word status-label">
+        <span class="status-dot" aria-hidden="true"></span>
+        <span class="status-word">{{
+          orphan.notDeleted ? t.sandbox.orphan.notDeleted : t.sandbox.orphan.orphaned
+        }}</span>
+      </span>
+      <span v-if="foreign">{{ t.sandbox.orphan.outside }}</span>
+      <template v-if="changes">
+        <span v-for="text in lossTexts(t, changes)" :key="text" class="changes">{{ text }}</span>
+      </template>
+    </template>
+    <span v-else-if="environment.missing" class="missing-note">{{ t.start.missing }}</span>
     <template v-else>
       <template v-if="overview">
         <span>{{ t.start.sessionCount(overview.count) }}</span>

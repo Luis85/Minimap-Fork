@@ -5,5 +5,8 @@ import { api } from '../app/api'
 export const useSandboxStore = defineStore('sandbox', () => ({
   create: () => api.sandbox.create(),
   /** Das fragende Fenster bleibt offen. */
-  createBeside: () => api.sandbox.createBeside()
+  createBeside: () => api.sandbox.createBeside(),
+  /** Eine verwaiste behalten oder löschen (sandbox-projekt/06). */
+  keepOrphan: (path: string) => api.sandbox.keepOrphan(path),
+  removeOrphan: (path: string) => api.sandbox.removeOrphan(path)
 }))

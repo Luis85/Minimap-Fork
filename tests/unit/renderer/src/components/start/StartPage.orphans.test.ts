@@ -1,0 +1,221 @@
+// Verwaiste Sandboxes auf der Startseite (sandbox-projekt/06): Karte, Rückfrage, Tastatur und Hinweise.
+import { flushPromises } from '@vue/test-utils'
+import { describe, expect, it, vi } from 'vitest'
+import { mountWithApp } from '@tests/unit/mount'
+import type { RecentEnvironment } from '@src/shared/environment'
+import { de } from '@src/shared/i18n/de'
+import type { SandboxChangesReply } from '@src/shared/sandbox/changes'
+import { DELETION_REFUSALS } from '@src/shared/sandbox/deletion'
+import { KEEP_REFUSALS } from '@src/shared/sandbox/keeping'
+import type { OrphanedSandbox, OrphanKeepReply, OrphanRemoveReply } from '@src/shared/sandbox/orphan'
+import StartPage from '@src/renderer/src/components/start/StartPage.vue'
+
+const words = de.sandbox.orphan
+const orphan = (id: string, notDeleted = false): OrphanedSandbox => ({
+  path: `/sandboxes/sandbox-${id}`,
+  name: `Sandbox ${id}`,
+  createdAt: Date.parse('2026-12-01T10:00:00Z'),
+  notDeleted
+})
+const project: RecentEnvironment = { name: 'Nordlicht', path: '/projekte/Nordlicht', openedAt: 1 }
+const counts = (total: number, worktrees = 0): SandboxChangesReply => ({
+  commits: total - worktrees,
+  stashes: 0,
+  files: 0,
+  worktrees,
+  total
+})
+
+async function mountPage(
+  orphans: OrphanedSandbox[],
+  sandbox: {
+    changes?: (path: string) => Promise<SandboxChangesReply>
+    foreignWriter?: (path: string) => Promise<boolean>
+    keepOrphan?: (path: string) => Promise<OrphanKeepReply>
+    removeOrphan?: (path: string) => Promise<OrphanRemoveReply>
+  } = {},
+  recent: RecentEnvironment[] = [project]
+) {
+  const mounted = mountWithApp(StartPage, {
+    attach: true,
+    api: {
+      environments: { recent: () => Promise.resolve(recent) },
+      sessions: { overviews: () => Promise.resolve({}) },
+      sandbox: {
+        orphans: () => Promise.resolve(orphans),
+        changes: async () => counts(4, 1),
+        foreignWriter: async () => false,
+        ...sandbox
+      }
+    }
+  })
+  await flushPromises()
+  const cards = () => mounted.wrapper.findAll('.card')
+  const button = (card: number, text: string) =>
+    cards()
+      [card]!.findAll('button')
+      .find((one) => one.text() === text)!
+  const inDialog = (text: string) =>
+    [...document.querySelectorAll<HTMLButtonElement>('.sandbox-remove button')].find((one) =>
+      one.textContent!.includes(text)
+    )!
+  return { ...mounted, cards, button, inDialog }
+}
+
+describe('Karte', () => {
+  it('steht vor allen Ordnern, auch ohne Eintrag, mit Wort, Änderungen und Worktrees; sie öffnet nichts', async () => {
+    const listed: RecentEnvironment = { ...project, name: 'alt', path: '/sandboxes/sandbox-b', sandbox: true }
+    const { wrapper, cards } = await mountPage([orphan('a'), orphan('b', true)], {}, [project, listed])
+    expect(cards().map((card) => card.get('.name').text())).toEqual(['Sandbox a', 'Sandbox b', 'Nordlicht'])
+    const [first, second] = cards()
+    expect(first!.element.tagName).toBe('DIV')
+    expect(first!.classes()).toContain('status-needs-you')
+    expect(first!.get('.status-word').text()).toBe(words.orphaned)
+    expect(first!.findAll('.changes').map((one) => one.text())).toEqual(['3 Änderungen', '1 Worktree'])
+    expect(second!.get('.status-word').text()).toBe(words.notDeleted)
+    wrapper.unmount()
+  })
+
+  it('steht auch da, wenn sonst kein Ordner in der Liste ist', async () => {
+    const { wrapper, cards } = await mountPage([orphan('a')], {}, [])
+    expect(cards()).toHaveLength(1)
+    expect(wrapper.find('.empty').exists()).toBe(false)
+    wrapper.unmount()
+  })
+
+  it('sperrt „Löschen“, solange jemand außerhalb arbeitet, und sieht beim Zurückkommen neu nach', async () => {
+    const foreignWriter = vi.fn(async () => true)
+    const { wrapper, cards, button } = await mountPage([orphan('a')], { foreignWriter })
+    expect(cards()[0]!.text()).toContain(words.outside)
+    expect(button(0, words.remove).attributes('disabled')).toBeDefined()
+    expect(button(0, words.keep).attributes('disabled')).toBeUndefined()
+    foreignWriter.mockResolvedValue(false)
+    window.dispatchEvent(new Event('focus'))
+    await flushPromises()
+    expect(cards()[0]!.text()).not.toContain(words.outside)
+    expect(button(0, words.remove).attributes('disabled')).toBeUndefined()
+    wrapper.unmount()
+  })
+
+  it('folgt der Liste des Hauptprozesses', async () => {
+    const { wrapper, api, cards } = await mountPage([])
+    expect(cards()).toHaveLength(1)
+    api.emit('sandbox.orphansChanged', [orphan('a')])
+    await flushPromises()
+    expect(cards()).toHaveLength(2)
+    expect(cards()[0]!.findAll('.changes')).toHaveLength(2)
+    api.emit('sandbox.orphansChanged', [])
+    await flushPromises()
+    expect(cards()).toHaveLength(1)
+    wrapper.unmount()
+  })
+})
+
+describe('Löschen', () => {
+  it('fragt mit Name, Änderungen und Worktrees; der Fokus liegt auf „Abbrechen“ und kommt danach zurück', async () => {
+    const { wrapper, api, button, inDialog } = await mountPage([orphan('a')])
+    ;(button(0, words.remove).element as HTMLElement).focus()
+    await button(0, words.remove).trigger('click')
+    await flushPromises()
+    const dialog = document.querySelector('.sandbox-remove')!
+    expect(dialog.getAttribute('role')).toBe('alertdialog')
+    expect(dialog.querySelector('h1')!.textContent).toBe('„Sandbox a“ löschen?')
+    expect(dialog.querySelector('.detail')!.textContent).toBe('3 Änderungen · 1 Worktree')
+    // happy-dom folgt `autofocus` nicht; im Browser liegt der Fokus damit auf „Abbrechen“ (E2E).
+    expect(inDialog(words.cancel).autofocus).toBe(true)
+    expect(inDialog(words.remove).autofocus).toBe(false)
+    inDialog(words.cancel).click()
+    await flushPromises()
+    expect(document.querySelector('.sandbox-remove')).toBeNull()
+    expect(document.activeElement).toBe(button(0, words.remove).element)
+    expect(api.sandbox.removeOrphan).not.toHaveBeenCalled()
+    wrapper.unmount()
+  })
+
+  it('löscht erst nach „Löschen“, zeigt die Arbeit an der Karte und setzt den Fokus auf den nächsten Eintrag', async () => {
+    let finish!: (reply: OrphanRemoveReply) => void
+    const { wrapper, api, cards, button, inDialog } = await mountPage([orphan('a'), orphan('b')], {
+      removeOrphan: () => new Promise((resolve) => (finish = resolve))
+    })
+    await button(0, words.remove).trigger('click')
+    await flushPromises()
+    inDialog(words.remove).click()
+    await flushPromises()
+    expect(api.sandbox.removeOrphan).toHaveBeenCalledExactlyOnceWith('/sandboxes/sandbox-a')
+    expect(cards()[0]!.attributes('aria-busy')).toBe('true')
+    expect(button(1, words.keep).attributes('disabled')).toBeDefined()
+    api.emit('sandbox.orphansChanged', [orphan('b')])
+    finish({ deleted: true })
+    await flushPromises()
+    expect(document.activeElement).toBe(button(0, words.keep).element)
+    expect(wrapper.find('.notice.error').exists()).toBe(false)
+    wrapper.unmount()
+  })
+
+  it('schließt die Frage, wenn es die Sandbox inzwischen nicht mehr gibt', async () => {
+    const { wrapper, api, button } = await mountPage([orphan('a')])
+    await button(0, words.remove).trigger('click')
+    await flushPromises()
+    api.emit('sandbox.orphansChanged', [])
+    await flushPromises()
+    expect(document.querySelector('.sandbox-remove')).toBeNull()
+    wrapper.unmount()
+  })
+
+  it.each(DELETION_REFUSALS)('nennt den Grund %s, und die Karte bleibt', async (reason) => {
+    const { wrapper, cards, button, inDialog } = await mountPage([orphan('a')], {
+      removeOrphan: async () => ({ reason })
+    })
+    await button(0, words.remove).trigger('click')
+    await flushPromises()
+    inDialog(words.remove).click()
+    await flushPromises()
+    expect(wrapper.get('.notice.error p').text()).toBe(de.sandbox.removeFailed[reason])
+    expect(cards()).toHaveLength(2)
+    expect(document.activeElement).toBe(button(0, words.keep).element)
+    wrapper.unmount()
+  })
+})
+
+describe('Behalten', () => {
+  const keepWith = async (reply: OrphanKeepReply) => {
+    const mounted = await mountPage([orphan('a')], { keepOrphan: async () => reply })
+    await mounted.button(0, words.keep).trigger('click')
+    await flushPromises()
+    return mounted
+  }
+
+  it.each(KEEP_REFUSALS)('nennt den Grund %s', async (reason) => {
+    const { wrapper } = await keepWith({ reason })
+    expect(wrapper.get('.notice.error p').text()).toBe(de.sandbox.keepFailed[reason])
+    wrapper.unmount()
+  })
+
+  it.each<OrphanKeepReply>([
+    { cancelled: true },
+    { kept: true, path: '/neu', gaps: [] },
+    { kept: true, path: '/neu', gaps: ['marker', 'data', 'source'] }
+  ])('sagt nichts bei %j', async (reply) => {
+    const { wrapper, api } = await keepWith(reply)
+    expect(api.sandbox.keepOrphan).toHaveBeenCalledExactlyOnceWith('/sandboxes/sandbox-a')
+    expect(wrapper.find('.notice.error').exists()).toBe(false)
+    wrapper.unmount()
+  })
+
+  it.each(['recents', 'links', 'worktrees'] as const)('nennt die Lücke %s mit dem neuen Ort', async (gap) => {
+    const { wrapper } = await keepWith({ kept: true, path: '/neu/sandbox-a', gaps: ['data', gap] })
+    expect(wrapper.get('.notice.error p').text()).toBe(de.sandbox.keptWithout[gap]('/neu/sandbox-a'))
+    wrapper.unmount()
+  })
+
+  it('ist mit den Pfeiltasten erreichbar', async () => {
+    const { wrapper, button } = await mountPage([orphan('a')])
+    const keep = button(0, words.keep)
+    ;(keep.element as HTMLElement).focus()
+    await keep.trigger('keydown', { key: 'ArrowDown' })
+    expect(document.activeElement).toBe(wrapper.get('button.card').element)
+    await wrapper.get('button.card').trigger('keydown', { key: 'ArrowUp' })
+    expect(document.activeElement).toBe(keep.element)
+    wrapper.unmount()
+  })
+})

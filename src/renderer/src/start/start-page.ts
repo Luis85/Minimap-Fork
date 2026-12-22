@@ -7,6 +7,9 @@ import { readableError, type ReadableError } from '../errors/readable-error'
 import type { RecentEnvironment } from '../../../shared/environment'
 import type { Messages } from '../../../shared/i18n'
 import type { SandboxChangesReply } from '../../../shared/sandbox/changes'
+import type { KeepRefusal } from '../../../shared/sandbox/keeping'
+import type { DeletionRefusal } from '../../../shared/sandbox/deletion'
+import type { OrphanedSandbox, OrphanKeepReply, OrphanRemoveReply } from '../../../shared/sandbox/orphan'
 import type { SandboxFailure, SandboxReply } from '../../../shared/sandbox/model'
 import type { SessionOverview, SessionOverviews } from '../../../shared/session'
 
@@ -20,10 +23,17 @@ interface SandboxNotCreated {
   error?: ReadableError
 }
 
+/** Was nach „Behalten …“ und „Löschen“ einer verwaisten Sandbox zu sagen bleibt. */
+type OrphanNotice =
+  | { action: 'keepFailed'; reason: KeepRefusal; error?: ReadableError }
+  | { action: 'removeFailed'; reason: DeletionRefusal; error?: ReadableError }
+  | { action: 'keptWithout'; gap: 'recents' | 'links' | 'worktrees'; path: string; error?: ReadableError }
+
 /** Öffnen, Anlegen, Entfernen oder Rückgängig scheiterte: ein Hinweis über der Liste, die Karten bleiben. */
 export type ActionFailure =
   | { action: 'openFailed' | 'forgetFailed' | 'restoreFailed'; error: ReadableError }
   | SandboxNotCreated
+  | OrphanNotice
 
 /** Legt eine Sandbox an; `undefined`, wenn sie offen ist, sonst der Hinweis. */
 export async function sandboxFailure(create: () => Promise<SandboxReply>): Promise<SandboxNotCreated | undefined> {
@@ -35,9 +45,44 @@ export async function sandboxFailure(create: () => Promise<SandboxReply>): Promi
   }
 }
 
+/** Behält eine verwaiste; der Hinweis, wenn sie blieb oder der Nutzer sonst etwas suchte. Abbrechen ist keiner. */
+export async function orphanKept(keep: () => Promise<OrphanKeepReply>): Promise<OrphanNotice | undefined> {
+  try {
+    const reply = await keep()
+    if ('reason' in reply) return { action: 'keepFailed', reason: reply.reason }
+    if ('cancelled' in reply) return undefined
+    const gap = (['worktrees', 'links', 'recents'] as const).find((one) => reply.gaps.includes(one))
+    return gap && { action: 'keptWithout', gap, path: reply.path }
+  } catch (error) {
+    return { action: 'keepFailed', reason: 'failed', error: readableError(error) }
+  }
+}
+
+/** Löscht eine verwaiste; der Hinweis, wenn sie blieb. */
+export async function orphanRemoved(remove: () => Promise<OrphanRemoveReply>): Promise<OrphanNotice | undefined> {
+  try {
+    const reply = await remove()
+    return 'reason' in reply ? { action: 'removeFailed', reason: reply.reason } : undefined
+  } catch (error) {
+    return { action: 'removeFailed', reason: 'failed', error: readableError(error) }
+  }
+}
+
 /** Der Satz zu einem Hinweis. */
-export const failureText = (t: Messages, failure: ActionFailure): string =>
-  failure.action === 'sandboxFailed' ? t.sandbox.failed[failure.reason] : t.start[failure.action](failure.error.text)
+export function failureText(t: Messages, failure: ActionFailure): string {
+  switch (failure.action) {
+    case 'sandboxFailed':
+      return t.sandbox.failed[failure.reason]
+    case 'keepFailed':
+      return t.sandbox.keepFailed[failure.reason]
+    case 'removeFailed':
+      return t.sandbox.removeFailed[failure.reason]
+    case 'keptWithout':
+      return t.sandbox.keptWithout[failure.gap](failure.path)
+    default:
+      return t.start[failure.action](failure.error.text)
+  }
+}
 
 interface StartCard {
   environment: RecentEnvironment
@@ -45,25 +90,55 @@ interface StartCard {
   overview: SessionOverview | undefined
   /** Nur an einer Sandbox, und erst, wenn die Antwort da ist. */
   changes: SandboxChangesReply | undefined
+  /** Nur an einer verwaisten Sandbox. */
+  orphan?: OrphanedSandbox
+}
+
+/** Verwaiste zuerst (ADR 0045, Entscheidung 14), auch ohne Eintrag in der Liste; danach jeder andere Ordner. */
+function orphansFirst(
+  environments: RecentEnvironment[],
+  orphans: readonly OrphanedSandbox[]
+): Pick<StartCard, 'environment' | 'orphan'>[] {
+  const isOrphan = new Set(orphans.map(({ path }) => path))
+  const loose = orphans.map((orphan) => {
+    const { name, path, createdAt } = orphan
+    return { environment: { name, path, openedAt: createdAt, sandbox: true as const }, orphan }
+  })
+  return [...loose, ...environments.filter(({ path }) => !isOrphan.has(path)).map((environment) => ({ environment }))]
 }
 
 /** Jede Umgebung mit ihrer Übersicht; ohne Liste (noch nicht geladen) gibt es keine Karten. */
 export function startCards(
   environments: RecentEnvironment[] | undefined,
   overviews: SessionOverviews,
-  changes: Readonly<Record<string, SandboxChangesReply>> = {}
+  changes: Readonly<Record<string, SandboxChangesReply>> = {},
+  orphans: readonly OrphanedSandbox[] = []
 ): StartCard[] | undefined {
-  return environments?.map((environment) => ({
-    environment,
-    overview: overviews[environment.path],
-    changes: changes[environment.path]
-  }))
+  return (
+    environments &&
+    orphansFirst(environments, orphans).map((card) => ({
+      ...card,
+      overview: card.orphan ? undefined : overviews[card.environment.path],
+      changes: changes[card.environment.path]
+    }))
+  )
 }
 
 /** „Unverändert“ nur, wenn es feststeht. */
 export function changesText(t: Messages, changes: SandboxChangesReply): string {
   if ('reason' in changes) return t.sandbox.changesUnknown
   return changes.total === 0 ? t.sandbox.unchanged : t.sandbox.changes(changes.total)
+}
+
+/** Was mit einer Sandbox verloren ginge: Änderungen und Worktrees einzeln, keiner doppelt gezählt. */
+export function lossTexts(t: Messages, changes: SandboxChangesReply): string[] {
+  if ('reason' in changes || changes.total === 0) return [changesText(t, changes)]
+  const { total, worktrees } = changes
+  const others = total - worktrees
+  return [
+    ...(others > 0 ? [t.sandbox.changes(others)] : []),
+    ...(worktrees > 0 ? [t.sandbox.orphan.worktrees(worktrees)] : [])
+  ]
 }
 
 /** Wie viele Ordner eine Session haben, die dich braucht; ein fehlender Ordner zählt nicht. */
@@ -74,7 +149,7 @@ export function needYouCount(cards: StartCard[] | undefined): number {
 }
 
 /** Die Liste ist geladen und leer. */
-export const noEnvironments = (environments: RecentEnvironment[] | undefined): boolean => environments?.length === 0
+export const noEnvironments = (environments: readonly unknown[] | undefined): boolean => environments?.length === 0
 
 /** Die Zahlen fehlen, obwohl es Karten gibt, die sie zeigen würden. */
 export const overviewFailed = (unavailable: boolean, cards: StartCard[] | undefined): boolean =>
