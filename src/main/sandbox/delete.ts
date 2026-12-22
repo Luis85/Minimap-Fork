@@ -30,7 +30,7 @@ interface DeletionParts {
 }
 
 interface DeletionOptions {
-  /** Löscht nur, was nach dem Beenden der eigenen Arbeit sicher unverändert ist; sonst `changed`. */
+  /** Löscht nur, wo nichts läuft und sicher nichts geändert ist; sonst `running` oder `changed`. Beendet nichts. */
   onlyUnchanged?: boolean
 }
 
@@ -67,6 +67,16 @@ export function createSandboxDeletion({
     return !('reason' in changes) && changes.total === 0
   }
 
+  /** Ohne Rückfrage endet auch Eigenes nicht: Dort arbeitet der Nutzer gerade. */
+  async function inUse(
+    checked: CheckedSandbox,
+    signal: AbortSignal
+  ): Promise<'foreign-writer' | 'running' | undefined> {
+    const { use } = await guard.look(checked, signal)
+    if (use === 'free') return undefined
+    return use === 'own' ? 'running' : 'foreign-writer'
+  }
+
   /** Der letzte Schritt nach allen Prüfungen: umbenennen, löschen, eigene Daten entfernen. */
   async function discardNow(
     checked: CheckedSandbox,
@@ -100,13 +110,14 @@ export function createSandboxDeletion({
       await files.update(checked.path, SANDBOX_MARKER_PATH, (text) => withNotDeleted(text, { reason, at: now() }))
       return refusal(reason)
     }
-    const held = await guard.freed(checked, signal)
+    const held = onlyUnchanged ? await inUse(checked, signal) : await guard.freed(checked, signal)
+    if (held === 'running') return refusal(held)
     if (held) return refuse(held)
     const forget = await planData([checked.path, checked.worktrees])
     if (signal.aborted) return refuse('busy')
     const gone = await guard.recheck(asked, checked)
     if (gone) return gone === 'failed' ? refuse(gone) : refusal(gone)
-    // So spät wie möglich: Auch das Beenden der eigenen Arbeit kann noch etwas geschrieben haben.
+    // So spät wie möglich: Bis hierher kann noch etwas entstanden sein.
     if (onlyUnchanged && !(await isUnchanged(checked.path, signal))) return refusal('changed')
     return discardNow(checked, forget, refuse, signal)
   }
@@ -143,13 +154,13 @@ export function createSandboxDeletion({
      * Ausnahme. Wer das aufruft,
      * - hat den Nutzer gefragt, ob Änderungen in der Sandbox oder ihren Worktrees verloren gehen dürfen, oder gibt
      *   `onlyUnchanged` mit. Jedes Löschen ohne Rückfrage muss das: Zwischen einer Prüfung vorher und dem Umbenennen
-     *   kann noch etwas entstehen, etwa durch eine Session, die hier endet;
+     *   kann noch etwas entstehen;
      * - hat jedes Fenster der Sandbox geschlossen: Ein offenes hält Wächter und Terminals und ergibt `busy`;
      * - gibt mit `signal` die Frist vor (`AbortSignal.timeout`) und lässt danach noch Zeit für die eigenen Daten; beim
      *   Beenden der App also etwas weniger als die Frist des Schritts.
      *
-     * Bei einem Grund liegt alles noch da, und die Markierung nennt ihn (`notDeleted`), außer bei `changed`; eigene
-     * Sessions können schon beendet sein. Mit `remainder` räumt `finishRemainders` den Rest weg.
+     * Bei einem Grund liegt alles noch da, und die Markierung nennt ihn (`notDeleted`), außer bei `changed` und
+     * `running`; ohne `onlyUnchanged` können eigene Sessions schon beendet sein. Mit `remainder` räumt `finishRemainders` den Rest weg.
      */
     remove,
 

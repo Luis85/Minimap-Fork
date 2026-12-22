@@ -7,7 +7,7 @@ import type { SandboxGuard } from './guard'
 import type { SandboxPlace } from './place'
 import type { Sandboxes } from './sandboxes'
 
-export interface ListedSandbox {
+interface ListedSandbox {
   path: AbsolutePath
   marker: SandboxMarker
 }

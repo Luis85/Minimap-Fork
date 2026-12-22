@@ -49,7 +49,7 @@ Behält Minimap die Sandbox gerade ([Ablauf](sandbox-behalten.md)), löscht es s
 
 ## Löschen ohne Rückfrage
 
-Wer ohne Rückfrage löscht, ruft `remove` mit `onlyUnchanged` auf. Minimap zählt die Änderungen dann noch einmal, nachdem die eigene Arbeit beendet ist, direkt vor dem Umbenennen. Gibt es welche oder lässt sich der Stand nicht lesen, bleibt alles liegen (`changed`). Das ist kein gescheitertes Löschen, darum steht es nicht als `notDeleted` in der Markierung.
+Wer ohne Rückfrage löscht, ruft `remove` mit `onlyUnchanged` auf. Dann beendet Minimap nichts: Läuft dort eine eigene Session, eine Shell oder ist ein Fenster offen, bleibt die Sandbox (`running`). Direkt vor dem Umbenennen zählt es die Änderungen noch einmal. Gibt es welche oder lässt sich der Stand nicht lesen, bleibt alles liegen (`changed`). Beides ist kein gescheitertes Löschen, darum steht es nicht als `notDeleted` in der Markierung.
 
 ## Was Minimap nicht erkennt
 

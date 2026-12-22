@@ -330,14 +330,29 @@ describe('ohne Rückfrage nur unverändert', () => {
     expect(await readdir(root)).toEqual([])
   })
 
-  it('bleibt, wenn eine Änderung erst beim Beenden der eigenen Arbeit entsteht, ohne „Nicht gelöscht“', async () => {
+  it('beendet nichts Eigenes: Läuft dort etwas, bleibt sie, ohne „Nicht gelöscht“', async () => {
     const target = deletionIn(root)
     const path = await target.sandbox()
     target.work.open = true
-    target.work.onEnd = async () => {
+    target.work.onEnd = async () => expect.unreachable()
+    const before = await snapshot(root)
+    expect(await target.remove(path, never(), silent)).toEqual({ reason: 'running' })
+    target.work.open = false
+    target.work.agents = [agent(path)]
+    target.work.started.add('aaaa1111')
+    expect(await target.remove(path, never(), silent)).toEqual({ reason: 'running' })
+    expect(target.work.stopped).toEqual([])
+    expect(await snapshot(root)).toEqual(before)
+  })
+
+  it('bleibt, wenn eine Änderung erst kurz vor dem Umbenennen entsteht, ohne „Nicht gelöscht“', async () => {
+    const target = deletionIn(root)
+    const path = await target.sandbox()
+    target.planData.mockImplementationOnce(async () => {
       await writeFile(join(path, 'neu.txt'), 'n')
       target.work.changes = async () => changed(1)
-    }
+      return target.forget
+    })
     const marker = await markerOf(path)
     expect(await target.remove(path, never(), silent)).toEqual({ reason: 'changed' })
     expect((await readdir(root)).sort()).toEqual([basename(path), `${basename(path)}.worktrees`])
