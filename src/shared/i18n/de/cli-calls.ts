@@ -110,26 +110,33 @@ export const cliCalls = {
     chosen: 'Gewählt',
     choose: 'Datei wählen',
     path: 'Weg',
+    /** Die Namen der Wege je Anbieter (`<anbieter>.<weg>`). */
     paths: {
-      'claude.chat': 'Chat',
-      'claude.sealed-review': 'Prüfung ohne Werkzeuge',
-      'claude.turn': 'Agenten-Turn',
-      'claude.background': 'Hintergrund-Session',
-      'claude.background-answer': 'Antwort an Hintergrund-Session',
-      'claude.terminal': 'Terminal',
-      'claude.sessions': 'Befehle der Sessions',
-      'claude.probe': 'Proben',
-      'claude.quota': 'Kontingent',
-      'claude.commit-suggestion': 'Commit-Vorschlag',
-      'codex.chat': 'Chat',
-      'codex.probe': 'Proben',
-      'codex.terminal': 'Terminal',
-      'codex.quota': 'Kontingent',
-      'antigravity.turn': 'Agenten-Turn',
-      'antigravity.probe': 'Proben',
-      'antigravity.terminal': 'Terminal',
-      'antigravity.quota': 'Kontingent'
-    } as Record<string, string>,
+      claude: {
+        chat: 'Chat',
+        'sealed-review': 'Prüfung ohne Werkzeuge',
+        turn: 'Agenten-Turn',
+        background: 'Hintergrund-Session',
+        'background-answer': 'Antwort an Hintergrund-Session',
+        terminal: 'Terminal',
+        sessions: 'Befehle der Sessions',
+        probe: 'Proben',
+        quota: 'Kontingent',
+        'commit-suggestion': 'Commit-Vorschlag'
+      },
+      codex: {
+        chat: 'Chat',
+        probe: 'Proben',
+        terminal: 'Terminal',
+        quota: 'Kontingent'
+      },
+      antigravity: {
+        turn: 'Agenten-Turn',
+        probe: 'Proben',
+        terminal: 'Terminal',
+        quota: 'Kontingent'
+      }
+    },
     call: 'Aufruf',
     copy: 'Kopieren',
     copied: 'Kopiert',

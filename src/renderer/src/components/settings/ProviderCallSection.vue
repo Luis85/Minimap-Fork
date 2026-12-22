@@ -10,7 +10,7 @@ import { computed, onMounted, onUnmounted, ref, shallowRef, watch } from 'vue'
 import type { ProfileId } from '../../../../shared/cli-calls/types'
 import { api } from '../../app/api'
 import { useMessages } from '../../composables/use-i18n'
-import { CALL_PROVIDERS, lockedEntries, pathsOf, type CallProvider } from '../../settings/call-view'
+import { CALL_PROVIDERS, lockedEntries, pathName, pathsOf, type CallProvider } from '../../settings/call-view'
 import { useCliCallsStore } from '../../stores/cli-calls'
 import SettingsRow from './SettingsRow.vue'
 import ProviderCallEntries from './ProviderCallEntries.vue'
@@ -90,7 +90,7 @@ onUnmounted(() => unfollow?.())
     <SettingsRow :label="words.path" setting="call-path">
       <select v-model="path" name="call-path">
         <option v-for="candidate in paths" :key="candidate.id" :value="candidate.id">
-          {{ words.paths[candidate.id] ?? candidate.id }}
+          {{ pathName(words.paths, candidate) }}
         </option>
       </select>
     </SettingsRow>

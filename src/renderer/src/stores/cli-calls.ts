@@ -1,6 +1,5 @@
 import { defineStore } from 'pinia'
 import { reactive } from 'vue'
-import type { CallValue } from '../../../shared/cli-calls/types'
 import type { CliCallReason } from '../../../shared/cli-calls/types'
 import { api } from '../app/api'
 import type { CallProvider, SavedVariable } from '../settings/call-view'
@@ -29,8 +28,8 @@ export const useCliCallsStore = defineStore('cli-calls', () => {
       .then(write)
       .catch(() => unsaved)
 
-  /** Ein Wert; gleich der Vorgabe heißt zurücksetzen. */
-  function setEntry(path: string, entry: string, value: CallValue): Promise<Saved> {
+  /** Ein Richtlinienwert, sofort gespeichert. */
+  function setEntry(path: string, entry: string, value: 'present' | 'absent' | { value: string }): Promise<Saved> {
     return saved(() => api.cliCalls.setOverride({ path, change: { part: 'entry', entry, value } }))
   }
 

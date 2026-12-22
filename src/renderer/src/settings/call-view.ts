@@ -17,6 +17,15 @@ export type CallProvider = (typeof CALL_PROVIDERS)[number]
 export const pathsOf = (provider: CallProvider): CallPath[] =>
   CLI_CALL_PATHS.filter((path) => path.provider === provider)
 
+/** Der Name eines Wegs im Katalog der Texte (`cliCalls.view.paths`, je Anbieter); sonst seine Kennung. */
+export function pathName(
+  names: Readonly<Record<CallProvider, Readonly<Record<string, string>>>>,
+  path: CallPath
+): string {
+  if (path.provider === 'minimap') return path.id
+  return names[path.provider][path.id.slice(path.provider.length + 1)] ?? path.id
+}
+
 /**
  * Hat der Weg einen einstellbaren Eintrag (Richtlinienwert oder Wert eines Profils)? Sonst zeigt „Werte“ ihn nur lesend
  * (Q19); Zusatzargumente und Zusatzvariablen nimmt jeder Weg.

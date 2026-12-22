@@ -111,24 +111,30 @@ export const cliCalls: Messages['cliCalls'] = {
     choose: 'Choose file',
     path: 'Path',
     paths: {
-      'claude.chat': 'Chat',
-      'claude.sealed-review': 'Review without tools',
-      'claude.turn': 'Agent turn',
-      'claude.background': 'Background session',
-      'claude.background-answer': 'Answer to background session',
-      'claude.terminal': 'Terminal',
-      'claude.sessions': 'Session commands',
-      'claude.probe': 'Probes',
-      'claude.quota': 'Quota',
-      'claude.commit-suggestion': 'Commit suggestion',
-      'codex.chat': 'Chat',
-      'codex.probe': 'Probes',
-      'codex.terminal': 'Terminal',
-      'codex.quota': 'Quota',
-      'antigravity.turn': 'Agent turn',
-      'antigravity.probe': 'Probes',
-      'antigravity.terminal': 'Terminal',
-      'antigravity.quota': 'Quota'
+      claude: {
+        chat: 'Chat',
+        'sealed-review': 'Review without tools',
+        turn: 'Agent turn',
+        background: 'Background session',
+        'background-answer': 'Answer to background session',
+        terminal: 'Terminal',
+        sessions: 'Session commands',
+        probe: 'Probes',
+        quota: 'Quota',
+        'commit-suggestion': 'Commit suggestion'
+      },
+      codex: {
+        chat: 'Chat',
+        probe: 'Probes',
+        terminal: 'Terminal',
+        quota: 'Quota'
+      },
+      antigravity: {
+        turn: 'Agent turn',
+        probe: 'Probes',
+        terminal: 'Terminal',
+        quota: 'Quota'
+      }
     },
     call: 'Invocation',
     copy: 'Copy',
