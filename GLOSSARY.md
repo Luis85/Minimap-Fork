@@ -440,7 +440,7 @@ _Avoid_: Hälfte (das frühere Modell mit höchstens zwei), Kachel (die steht im
 Die Ansicht im Hauptbereich, in der der Nutzer in einem oder mehreren Feldern mit Sessions und Dateien arbeitet. „Workspace“ über „Alle Sessions“ zeigt die Zahl der Felder und öffnet die aktuelle Anordnung. Aus der Session-Übersicht führen der Bereich Workspace im Ribbon, „Gehe zu › Workspace“ und die Liste der Workspaces in der Seitenleiste zurück in den Workspace; einen eigenen Knopf im Raster gibt es nicht mehr.
 
 **Tab** (_English_: tab):
-Ein Eintrag der Leiste über dem Hauptbereich (geplant, `.scratch/app-rahmen/specs/tabs.md`, ADR 0040). Ein Tab hält eine Ansicht des Hauptbereichs: einen Workspace mit seiner Anordnung oder eine Seite, auch eine Session oder Datei allein. Jede Session, Datei und Seite steht in höchstens einem Tab; erneutes Öffnen bringt ihren Tab nach vorn. Gezeichnet wird der vordere Tab, dahinter bleibt der zuletzt gezeigte Workspace montiert. Tabs gehören zum Fenster des Ordners und werden je Ordner gemerkt. Am Tab steht nur „braucht dich“, als Punkt und Wort. Innerhalb eines Felds gibt es keine Tabs.
+Ein Eintrag der Leiste über dem Hauptbereich (geplant, `.scratch/app-rahmen/specs/tabs.md`, ADR 0040). Ein Tab hält eine Ansicht des Hauptbereichs: einen Workspace mit seiner Anordnung oder eine Seite, auch eine Session oder Datei allein. Jede Session, Datei und Seite steht in höchstens einem Tab; erneutes Öffnen bringt ihren Tab nach vorn. Gezeichnet wird der vordere Tab, dahinter bleibt der zuletzt gezeigte Workspace montiert. Tabs gehören zum Fenster des Ordners und werden je Ordner gemerkt. Am Tab steht nur „braucht dich“, als Punkt und Wort. Innerhalb eines Felds gibt es keine Tabs. Die Leiste ist `src/renderer/src/components/frame/TabBar.vue`.
 _Avoid_: Reiter, Registerkarte, Ansicht (allein)
 
 **Workspace-Tab** (_English_: workspace tab):
@@ -451,7 +451,7 @@ Der eine Tab, dessen Inhalt ersetzt wird, wenn Ribbon, Seitenleiste, Suche, Kach
 _Avoid_: Vorschau-Tab (die Vorschau zeigt Dateien), temporärer Tab
 
 **Detailansicht** (_English_: Item detail):
-Zeigt eine Session oder ein Terminal aus der Session-Übersicht oder der Seitenleiste oder eine Datei aus dem Explorer im ganzen Hauptbereich. Die Anordnung des Workspace bleibt dabei erhalten. Diffs und Remote-Branches aus der Git-Leiste erscheinen so als Overlay über der Ansicht davor (`showOverlay`): Ein weiterer Klick ersetzt den Inhalt, ✕ oder Esc führen zur Ansicht davor zurück, Teilen übernimmt es als Feld in die Anordnung.
+Abgelöst durch den **losen Tab** (app-rahmen/92): Was hier stand, zeigt heute der lose Tab. Zeigt eine Session oder ein Terminal aus der Session-Übersicht oder der Seitenleiste oder eine Datei aus dem Explorer im ganzen Hauptbereich. Die Anordnung des Workspace bleibt dabei erhalten. Diffs und Remote-Branches aus der Git-Leiste erscheinen so als Overlay über der Ansicht davor (`showOverlay`): Ein weiterer Klick ersetzt den Inhalt, ✕ oder Esc führen zur Ansicht davor zurück, Teilen übernimmt es als Feld in die Anordnung.
 
 **Anordnung** (_English_: Layout):
 Die Aufteilung der Felder im Workspace und die Auswahl des aktiven Felds. Mit einem Feld erscheint der Workspace im Vollbild. Minimap merkt sich die Anordnung je Umgebung in `layouts.json` im Benutzerdatenordner. Keine Tabs innerhalb eines Felds; mit den Tabs im Hauptbereich (geplant, `.scratch/app-rahmen/specs/tabs.md`) hat jeder **Workspace-Tab** seine eigene Anordnung.

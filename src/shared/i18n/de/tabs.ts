@@ -1,0 +1,23 @@
+/** Die Leiste der Tabs über dem Hauptbereich (app-rahmen/92, Plan `.scratch/app-rahmen/specs/tabs.md`). */
+export const tabs = {
+  /** Name der `tablist`. */
+  bar: 'Tabs',
+  /** Titel eines Workspace-Tabs; die Zählung kommt mit app-rahmen/93. */
+  workspace: 'Workspace',
+  /** Die Art im Namen eines Tabs, nach dem Titel. */
+  kinds: {
+    workspace: (panes: number) => `Workspace, ${panes === 1 ? '1 Feld' : `${panes} Felder`}`,
+    loose: 'loser Tab',
+    kept: 'Tab'
+  },
+  position: (n: number, of: number) => `Tab ${n} von ${of}`,
+  close: 'Tab schließen',
+  keep: 'Tab behalten',
+  /** Im Kontextmenü von Kachel, Baum und Explorer (Entscheidung 5). */
+  openInNewTab: 'In neuem Tab öffnen',
+  menu: (title: string) => `Aktionen für ${title}`,
+  /** Titel, wenn der Tab nichts Benanntes zeigt. */
+  page: 'Seite'
+}
+
+export type TabsMessages = typeof tabs
