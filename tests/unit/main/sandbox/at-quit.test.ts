@@ -20,7 +20,7 @@ afterEach(() => clean())
 function setup(limits = { lookMs: 5_000, removeMs: 5_000 }) {
   const target = deletionIn(root)
   const calls: string[] = []
-  const state = { present: true, restarting: false, closes: true }
+  const state = { present: true, restarting: false, closes: true, orphans: [] as AbsolutePath[] }
   const refused = vi.fn(async (_name: string, _reason: string) => {})
   const quitting = createSandboxesAtQuit({
     all: target.all,
@@ -34,6 +34,7 @@ function setup(limits = { lookMs: 5_000, removeMs: 5_000 }) {
     },
     platform: pathPlatformFor(process.platform),
     present: () => state.present,
+    isOrphan: (path) => state.orphans.includes(path),
     restarting: () => state.restarting,
     closeWindows: async () => (calls.push('fenster'), state.closes),
     refused,
@@ -90,6 +91,18 @@ describe('Welche Sandboxes in der Rückfrage stehen', () => {
       { ...nothing, id: idOf(two), changes: null, worktrees: 0 },
       { ...nothing, id: idOf(three), changes: 0, worktrees: 0, sessions: 1 }
     ])
+  })
+
+  it('keine verwaiste: Sie wartet auf der Startseite und bleibt beim Beenden liegen', async () => {
+    const target = setup()
+    const path = await target.sandbox()
+    change(target)
+    target.state.orphans = [path]
+    expect((await target.look()).rows).toEqual([])
+    await target.answer({ [idOf(path)]: 'remove' })
+    target.quitting.confirm()
+    await target.quitting.shutdown()
+    expect(existsSync(path)).toBe(true)
   })
 
   it('nennt eine mit fremdem Schreiber ohne Wahl und entscheidet nicht über ihre Session', async () => {

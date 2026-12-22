@@ -29,6 +29,8 @@ interface AtQuitParts {
   platform: PathPlatform
   /** Ohne Warten: ob diese Instanz Sandboxes löschen darf und es welche geben kann. Sonst hält nichts das Beenden an. */
   present(): boolean
+  /** Verwaist aus einem früheren Lauf und in diesem nicht geöffnet: Sie wartet auf der Startseite, nicht in der Rückfrage. */
+  isOrphan(path: AbsolutePath): boolean
   /** Die App startet gleich neu (Erweiterungen); für den Nutzer ist das kein Beenden. */
   restarting(): boolean
   /** Schließt die Fenster darin, ohne noch einmal zu fragen. `false`: Eines blieb offen. */
@@ -100,9 +102,9 @@ export function createSandboxesAtQuit(parts: AtQuitParts) {
     const signal = AbortSignal.timeout(limits.lookMs)
     const listed = await untilAborted(all(), signal, undefined)
     unlisted = listed === undefined
-    asked = (await Promise.all((listed ?? []).map((one) => entryOf(one, signal)))).filter(
-      (entry) => entry !== undefined
-    )
+    asked = (
+      await Promise.all((listed ?? []).filter(({ path }) => !parts.isOrphan(path)).map((one) => entryOf(one, signal)))
+    ).filter((entry) => entry !== undefined)
     return rowsFor
   }
 

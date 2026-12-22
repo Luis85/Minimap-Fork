@@ -51,7 +51,7 @@ Behält Minimap die Sandbox gerade ([Ablauf](sandbox-behalten.md)), löscht es s
 
 Der Code steht in `src/main/sandbox/at-quit.ts`, die Rückfrage in `src/main/quit/`, verdrahtet in `src/main/app/sandbox-quit-parts.ts`. Ein Fenster zu schließen löscht nichts. Der Neustart nach einer Änderung an den Erweiterungen fragt nicht nach Sandboxes und löscht keine.
 
-Minimap sieht nach, wenn eine Sandbox in „Zuletzt geöffnet“ steht, verwaist ist oder in diesem Lauf angelegt wurde; auch nach verwaisten fragt es. Hält diese Instanz die Sperre `sandboxes.lock` nicht, fragt sie nach keiner und löscht nichts.
+Minimap sieht nach, wenn eine Sandbox in „Zuletzt geöffnet“ steht, verwaist ist oder in diesem Lauf angelegt wurde. Nach verwaisten fragt es nicht: Sie warten weiter auf der Startseite, bis der Nutzer sie öffnet, behält oder löscht; eine inzwischen unveränderte geht still. Hält diese Instanz die Sperre `sandboxes.lock` nicht, fragt sie nach keiner und löscht nichts.
 
 | Beenden | unverändert | geändert oder Stand unbekannt | eigene Arbeit läuft | fremde Session |
 | --- | --- | --- | --- | --- |

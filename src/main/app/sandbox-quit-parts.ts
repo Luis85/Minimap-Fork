@@ -71,6 +71,7 @@ export function sandboxQuitParts({ sandboxes, platform, windows, opener, dialog,
     keeping,
     platform: pathPlatformFor(platform.id),
     present,
+    isOrphan: (path) => orphans.find(path) !== undefined,
     restarting,
     closeWindows: (inside, transition) => closeWindowsIn(windows, inside, transition),
     async refused(name, reason) {

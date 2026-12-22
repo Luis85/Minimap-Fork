@@ -1,3 +1,7 @@
+---
+stage: build
+---
+
 # 09: Sandbox-Projekte beim Beenden löschen, mit Rückfrage
 
 **What to build:** Beim Beenden der App löscht Minimap seine Sandboxes über den Baustein aus 04; mit Änderungen oder laufender Session fragt die vorhandene Rückfrage beim Beenden je Sandbox nach Löschen oder Behalten.
@@ -30,3 +34,4 @@ Plan: [Entscheidungen](../specs/sandbox-projekt.md) 8, 9, 10, 12, 20, 24, 25; Cl
 - 2026-12-20: Neu geschnitten aus dem früheren Ticket 04 (Entscheidung 25).
 - Prüfung von Hand vor dem Schließen: unter Windows abmelden mit geänderter Sandbox; sie steht beim nächsten Start als „Verwaist“.
 - 2026-12-20: Übergabe an den Autopilot.
+- 2026-12-22: Gebaut in Welle 4 (aea70f293 bis 9f59b3da6), Prüfung am Ende. Verwaiste aus einem früheren Lauf stehen nicht in der Rückfrage, sie warten auf der Startseite (Entscheidung 11). Offen bis dahin: Abmelden unter Windows, „Behalten …“ auf ein anderes Laufwerk, Beenden aus dem Tray ohne Fenster.
