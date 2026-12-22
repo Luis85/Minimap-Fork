@@ -1,11 +1,11 @@
-import { realpath } from 'node:fs/promises'
+import { readFile, realpath } from 'node:fs/promises'
+import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { describe, expect, it } from 'vitest'
 import { createWorkflowLibrary } from '@src/main/workflows'
 import { environmentFiles } from '@src/main/adapters/node-files/text-files'
 import { absolutePath } from '@src/shared/brands'
 import { readBpmn, writeBpmn } from '@src/shared/workflows/bpmn'
-import type { WorkflowDefinition } from '@src/shared/workflows/model'
 import { validateWorkflow } from '@src/shared/workflows/validation'
 
 // Die Workflows dieses Repos unter .minimap/workflows/, gelesen wie die Bibliothek im Editor.
@@ -58,18 +58,21 @@ describe('Projekt-Workflows', () => {
 
   it('Wertstrom liegt mit allen Phasen startbar vor, Fassung für Fassung gleich dem Entwurf', async () => {
     const { listing, library } = await projectLibrary()
-    const drafts = listing.items.filter((item) => item.id.startsWith('wertstrom') && !item.version)
+    const items = listing.items.filter((item) => item.id.startsWith('wertstrom'))
+    const drafts = items.filter((item) => !item.version)
     expect(drafts).toHaveLength(8)
-    // Nur diese Angaben setzt das Veröffentlichen selbst.
-    const content = (definition: WorkflowDefinition) => ({
-      nodes: definition.nodes.map(({ calledFile: _file, ...node }) => node),
-      flows: definition.flows
-    })
-    for (const draft of drafts) {
-      const open = await library.open({ file: draft.file })
-      const published = await library.version({ id: draft.id, version: '1.0.0' })
-      if ('reason' in open || 'reason' in published) throw new Error(draft.id)
-      expect(content(published.definition), draft.id).toEqual(content(open.definition))
+    // Prüft auch die Bindung an jede Phase: Datei, Fassung und Prüfsumme.
+    expect(await library.version({ id: 'wertstrom', version: '1.0.0' })).toHaveProperty('definition')
+    // Version und gebundene Dateien setzt das Veröffentlichen selbst, alles andere muss gleich sein.
+    const content = async (file: string | undefined) => {
+      const doc = readBpmn(await readFile(join('.minimap', 'workflows', file ?? ''), 'utf8'))
+      if ('reason' in doc) throw new Error(`${file}: ${doc.reason}`)
+      const nodes = doc.definition.nodes.map((node) => ({ ...node, calledFile: undefined }))
+      return { nodes, flows: doc.definition.flows }
+    }
+    for (const { id, file } of drafts) {
+      const published = items.find((item) => item.id === id && item.version === '1.0.0')
+      expect(await content(published?.file), id).toEqual(await content(file))
     }
   })
 })
