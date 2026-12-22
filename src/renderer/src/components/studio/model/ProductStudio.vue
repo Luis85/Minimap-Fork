@@ -1,8 +1,8 @@
 <script setup lang="ts">
 import ModelPanel from './ModelPanel.vue'
-import { computed, defineAsyncComponent, ref } from 'vue'
+import { computed, defineAsyncComponent, provide, ref } from 'vue'
 import { useProductMessages } from '../../../composables/use-product-messages'
-import { useProductDocument } from '../../../composables/use-product-document'
+import { useProductDocument, sourceBaseline } from '../../../composables/use-product-document'
 import { useStudioAnchoringStore } from '../../../stores/studio-anchoring'
 import type { ModelEntry } from '../../../studio/model-library'
 import ModelActions from './ModelActions.vue'
@@ -39,6 +39,20 @@ const {
   undoProposal,
   select
 } = useProductDocument(props.environment)
+provide(sourceBaseline, {
+  get saved() {
+    return base.value.model.sourceBaseline
+  },
+  get draft() {
+    return draft.value.sourceBaseline
+  },
+  get editable() {
+    return ready.value && !busy.value
+  },
+  stage(value) {
+    edit({ ...draft.value, sourceBaseline: value })
+  }
+})
 const pages = ['library', 'idea', 'objects', 'rules', 'workflows', 'inventory'] as const
 type Page = (typeof pages)[number]
 const page = ref<Page>('library')

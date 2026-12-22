@@ -11,9 +11,10 @@ import type { HostRoutes } from './user-extensions'
 export function routeExtensionHost(
   router: AppRouter,
   host: Pick<ExtensionHost, 'parts' | 'startsAtOnce' | 'cursor' | 'enter' | 'failed' | 'reply' | 'alive'> &
-    Pick<HostRoutes, 'status'>
+    Pick<HostRoutes, 'status' | 'diagnostic'>
 ): Disposable {
   return router.area(extensionHost, {
+    diagnostic: ({ key, event }, sender) => host.diagnostic?.(sender, key, event),
     parts: async () =>
       (await host.parts()).map((part) => ({
         key: part.key,

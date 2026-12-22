@@ -1,5 +1,7 @@
 # Workflows im Projekt
 
+Der mitgelieferte Ablauf dieses Repos von der Idee bis zur Wirkung: [Wertstrom](wertstrom.md).
+
 Im Reiter **Work** öffnet **Workflows** die Bibliothek. Der Eintrag **Feature Backlog** bleibt der Weg zu Tickets und ihren Spalten. Eine Workflow-Definition beschreibt den Ablauf. Ein Lauf ist eine einzelne Ausführung einer veröffentlichten Fassung.
 
 ## Einen ersten Ablauf prüfen

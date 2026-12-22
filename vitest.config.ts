@@ -83,7 +83,9 @@ const ioSuites = [
   'studio/handoff-results',
   'work-contexts/work-contexts',
   'workflow/import-existing',
-  'workflow/templates'
+  'workflow/templates',
+  'workflows/monitor/wertstrom',
+  'workflows/project-workflows'
 ].map((suite) => `tests/unit/main/${suite}.test.ts`)
 
 // Ohne MINIMAP_TEST_WORKERS lokal höchstens die Hälfte der Kerne (infrastructure/24): Mit der Vorgabe von Vitest (alle Kerne

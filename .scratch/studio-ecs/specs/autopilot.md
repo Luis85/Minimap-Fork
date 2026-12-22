@@ -2,6 +2,19 @@
 
 Stand 22.12.2026 · [Bereich](../spec.md) · [Prüfwege im Clickdummy](../../projektkarte/prototype/projektkarte/README.md)
 
+## Aktueller Implementierungsplan nach #292
+
+[Abgleich aller 36 Restaufträge und 21 fremden PRs](../research/abgleich-317.md) auf main `a389db1d1`. Die folgenden älteren Abholproben dokumentieren frühere Stände. Bei Abweichungen gilt diese Reihenfolge zusammen mit den direkten Sperren in den Ticketdateien.
+
+1. **Jetzt in #317** die gespeicherte Spur aus 60 mit der gewählten Abstandskopie vergleichen ([66](../issues/66-spurvergleich.md)). Manuell begonnen, ohne Änderung an der automatischen Abholung. Kein neuer Speicher, keine Ausführung.
+2. **Ereignisse in #317.** [Prüfmatrix und Migration](../research/ereignisse-317.md) für testarchitektur/95, erweiterungen/51 und 05 auf main nach #305. Die [Bilanz 07](../research/registrierungen-317.md) und die Ereignisintegration stehen zur Abnahme. [Inbox und Canvas](../../../docs/howto/plugin-aktivitaet.md) verwenden den gleichen Host-Vertrag. Die Prüfspalte bleibt eine Sperre für die automatische Abholung. Nach Abnahme der Vorgänger folgt 15 → 27 → 28 → 59. Parallel ab 05 die Workflow-Aufträge 18–23 und getrennt die Freigabe 57 bearbeiten. Bei 28 und 59 den gespeicherten Stand der drei Markierungsquellen aus #317 wiederverwenden. Bei 59 die Gegenprobe aus 66 nutzen, sobald sie abgenommen ist. Einen Vergleichsstand niemals als Testergebnis werten.
+3. **Nach Integration der externen Verträge** ab #79 die Whiteboard-Anbindung 25, ab #280 den Katalog 33 und die Adapter 34–35 sowie 38 → 40 bearbeiten. Für 26 bleibt die Teamübergabe gesperrt. 29 wartet zusätzlich auf die produktive Grundlage zu #163.
+4. **Übergabe und Veröffentlichung getrennt prüfen.** 29 führt über 30 und 31 zu 32 und 41. Aus 41 folgen 61 und mit den Adaptern 42 → 47. 62 braucht denselben Katalog. 43 führt zu 44, 45 und 63, danach folgt aus 44 und 45 der Marktplatz 46. 48 und 65 bleiben persönliche Prüfungen.
+
+### Öffentlicher Zugriff in #317
+
+Der [ECS-Katalog](../../../docs/howto/ecs-cli-mcp.md) deckt den öffentlichen Teil von 33, 35 und 62 ab. Für private Modelloperationen weiterhin die Identitäts- und Zugriffstickets in #280 abwarten. Bei der Übernahme die vorhandenen Definitionen und Paritätstests verwenden. Die [Erweiterungsmessungen](../../../docs/howto/erweiterung-messen.md) gehören der Host-Instanz. Sie geben kein Recht auf Eingriffe. Als nächstes unabhängiges Inkrement bietet sich der Weg von einer beobachteten Registrierung zur überprüften Quelle in 15 an.
+
 ## Grundlage
 
 **Erweiterung am 22.12.2026.** Zu den ursprünglichen 48 Tickets kommen [17 Aufträge für deklarative Systeme](#deklarative-systeme). Die ursprünglichen Nummern und die früheren Abholproben bleiben erhalten. Die Markierungsregel ist der erste Fachfall. Die neue Serie verwendet die Fähigkeiten aus 02, 04, 10–12 und 14. Bereits bestehende Freigaben gelten weiter.

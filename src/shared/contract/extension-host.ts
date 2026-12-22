@@ -11,6 +11,7 @@
  * Ordner (erweiterungen/11).
  */
 import * as v from 'valibot'
+import { diagnosticEvent } from '../diagnostics/extension'
 import { eventIdSchema } from '../brands'
 import { CAPABILITY_NAMES } from '../capabilities/names'
 import { CALL_REASONS } from '../extension-api/own-contract'
@@ -35,6 +36,10 @@ export const callAnswer = v.union([v.object({ output: v.unknown() }), v.object({
 const host = { clients: ['extension-host'] } as const
 
 export const extensionHost = {
+  diagnostic: message('extension-host.diagnostic', {
+    in: v.strictObject({ key: instanceKey, event: diagnosticEvent }),
+    ...host
+  }),
   /**
    * Die Haupt-Teile, die der Host startet: je Instanz das Manifest (gelesen mit `readManifest`) und der Code. Mit
    * `start` startet er sie gleich statt beim ersten Gebrauch (erweiterungen/19): Sie lief vor seinem Neustart, oder

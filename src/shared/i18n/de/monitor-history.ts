@@ -1,4 +1,7 @@
 export const monitorHistory = {
+  extensions: 'Messungen von Erweiterungen',
+  elapsed: 'Dauer',
+  extensionResult: { ok: 'Erfolgreich', failed: 'Fehlgeschlagen', aborted: 'Abgebrochen' },
   history: 'Diagnoseverlauf',
   source: 'Quelle',
   all: 'Alle',
