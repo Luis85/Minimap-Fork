@@ -2,7 +2,7 @@
 schema_version: 3
 id: "pr-claude-workspace-tabs-c4b6df-cca7f66"
 title: "app-rahmen: Tabs im Hauptbereich (Plan, ADR 0040, Tickets 91–100, Clickdummy)"
-stage: "refinement"
+stage: "in-development"
 claim:
   status: "claimed"
   since: "2026-12-22T08:30:01.001Z"
@@ -13,7 +13,7 @@ branch: "claude/workspace-tabs-c4b6df"
 base: "main"
 worktree: ".claude/worktrees/claude-workspace-tabs-c4b6df"
 created_at: "2026-12-20T07:45:42Z"
-updated_at: "2026-12-22T08:31:40.760Z"
+updated_at: "2026-12-22T08:38:12.464Z"
 github:
   number: 277
   url: "https://github.com/MichaelKayos/Minimap/pull/277"
@@ -25,9 +25,9 @@ github:
     - "Luis85"
   labels:
     - "claimed"
-    - "stage:refinement"
+    - "stage:in-development"
   milestone: null
-  head_sha: "dba018824bc8d3302449eac819a9d51d79d55a41"
+  head_sha: "5f6307e5c6abe53e1ceae4b9f2fa0853ea5cc161"
   head_repository: "MichaelKayos/Minimap"
   cross_repository: false
   maintainer_can_modify: false
@@ -38,28 +38,33 @@ github:
   review_requests: []
   reviews: []
   checks:
-    passing: 0
-    failing: 0
-    pending: 2
-    skipped: 6
-    failing_names: []
-  additions: 2144
-  deletions: 13
+    passing: 11
+    failing: 5
+    pending: 3
+    skipped: 12
+    failing_names:
+      - "Probe Entfernen (design-studio)"
+      - "Probe Entfernen (system-monitor)"
+      - "Probe Entfernen (inbox)"
+      - "Probe Entfernen (worktrees)"
+      - "Probe Entfernen (pull-requests)"
+  additions: 2150
+  deletions: 19
   changed_files: 26
-  commits: 8
+  commits: 9
   comments: 0
   closing_issues: []
   created_at: "2026-12-20T07:45:42Z"
-  updated_at: "2026-12-22T08:31:21Z"
+  updated_at: "2026-12-22T08:38:11Z"
   closed_at: null
   merged_at: null
   merged_by: null
-  synced_at: "2026-12-22T08:31:40.760Z"
+  synced_at: "2026-12-22T08:38:12.464Z"
 ---
 
 # app-rahmen: Tabs im Hauptbereich (Plan, ADR 0040, Tickets 91–100, Clickdummy)
 
-`pr-claude-workspace-tabs-c4b6df-cca7f66` · [#277](https://github.com/MichaelKayos/Minimap/pull/277) · Stufe: refinement
+`pr-claude-workspace-tabs-c4b6df-cca7f66` · [#277](https://github.com/MichaelKayos/Minimap/pull/277) · Stufe: in-development
 
 Plan, ADR und Clickdummy für **Tabs im Hauptbereich**; Tickets app-rahmen 91 bis 100 sind an den Autopilot übergeben. Kein Produktcode.
 
