@@ -20,3 +20,4 @@
   - Prüfung: standard · Screenshots im Ticket · studio
 
 ## Comments
+- 2026-12-22 (Interview, Orchestrator): Entscheidung Q27 in der Spec: der Einrichtungstext des Issue-Trackers (39) verweist auf den Variablenkatalog erst zusammen mit dem Reiter „Variablen“ aus diesem Ticket, mit einer Erhöhung der Vorlagenversion; der Text ändert sich also mit 38. Entscheidungen Q23 (Verweise aus „Aufruf“ auf Vorlagen › Variablen) betreffen diesen Reiter als Ziel.

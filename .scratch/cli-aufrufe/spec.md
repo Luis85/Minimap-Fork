@@ -6,7 +6,7 @@ description: "Ein Modul startet jede Agenten-CLI, eines baut jeden Prompt; Aufru
 
 # CLI-Aufrufe
 
-Stand: 2026-12-21 · entworfen nach den Antworten des Nutzers (Q1–Q9 zum Aufrufmodul, P1–P6 zum Prompt-Modul, Q10–Q17 zu Profilen, Bestätigung, Variablen, Ort und den übrigen Fragen); nichts gebaut · ADR [0045](../../docs/adr/0045-ein-modul-fuer-alle-cli-aufrufe.md) (Aufrufe und Profile) und [0046](../../docs/adr/0046-ein-modul-fuer-alle-prompts.md) (Prompts und Vorlagenvariablen), beide angenommen am 21. Dezember 2026 · Inventare: [Aufrufe](research/inventar.md), [Prompts](research/prompt-inventar.md), [Profile](research/profile-inventar.md), [Variablen](research/variablen-inventar.md) · Tickets: [issues/](issues/)
+Stand: 2026-12-21 · entworfen nach den Antworten des Nutzers (Q1–Q9 zum Aufrufmodul, P1–P6 zum Prompt-Modul, Q10–Q17 zu Profilen, Bestätigung, Variablen, Ort und den übrigen Fragen; Q18–Q32 aus dem Interview vom 2026-12-22); nichts gebaut · ADR [0045](../../docs/adr/0045-ein-modul-fuer-alle-cli-aufrufe.md) (Aufrufe und Profile) und [0046](../../docs/adr/0046-ein-modul-fuer-alle-prompts.md) (Prompts und Vorlagenvariablen), beide angenommen am 21. Dezember 2026 · Inventare: [Aufrufe](research/inventar.md), [Prompts](research/prompt-inventar.md), [Profile](research/profile-inventar.md), [Variablen](research/variablen-inventar.md) · Tickets: [issues/](issues/)
 
 Pläne in diesem Bereich: noch keiner unter `specs/`; diese Spec ist der Plan für alle vier Teile.
 
@@ -174,22 +174,23 @@ Einstellungen › Anbieter, je Anbieter (außer Ollama) ein Teil „Aufruf“:
 
 - **Programm:** gefundener Pfad und Version, „Wählen …“, „Zurücksetzen“ (auf automatisch). Baut auf `ProviderExecutable.vue` und `ProviderCliStatus.vue` auf.
 - **Weg:** Auswahl des Aufrufwegs.
-- **Aufruf:** der volle Aufruf als Vorschau, nur lesend, kopierbar; RPC-Werte von Codex darunter lesend, je gewähltem Profil.
+- **Aufruf:** der volle Aufruf als Vorschau, nur lesend, kopierbar (Windows: PowerShell-Schreibweise, sonst POSIX-Shell, Q24); RPC-Werte von Codex darunter lesend, je gewähltem Profil. Alle Wege des Anbieters erscheinen, auch Proben (je Aufruf eine eigene Zeile), Sitzungsbefehle und Kontingent; Wege ohne einstellbaren Eintrag nur lesend (Q19). Die Spalte ist 860 px breit (Q20).
 - **Werte:** je Richtlinieneintrag Name, Vorgabe, Zustand als Wort („Vorgabe“, „geändert“, „entfernt“), ändern, entfernen, „Zurücksetzen“. Protokolleinträge lesend und als „fest“ markiert. Vorbild `ProviderPolicyRows.vue`.
 - **Profile:** je Profil des Wegs seine Abbildung (drittes Teil), gleich bedient wie die Werte.
 - **Zusatzargumente:** ein Feld je Weg; ein Flag, das `--help` nicht nennt, trägt „unbekannt“, ohne lesbare Hilfe „nicht prüfbar“.
-- **Zusatzvariablen:** Name und Wert je Zeile, mit „geheim“; Minimaps eigene Variablen stehen gekürzt und „fest“ darunter.
+- **Zusatzvariablen:** Name und Wert je Zeile, mit „geheim“; das Fenster bekommt den Wert einer geheimen Variable nie, nur ob er gesetzt ist (Q22); Minimaps eigene Variablen stehen gekürzt und „fest“ darunter. Je Weg stehen nur die Namen der benutzten Variablen, mit Verweis auf Vorlagen › Variablen (Q23).
 - **„Alle zurücksetzen“** je Anbieter.
+- **Speichern:** einzelne Werte sofort, Zusatzargumente und Zusatzvariablen erst mit „Übernehmen“ (Q21). Der Modus des Weges `--bg` ist fest (Q28).
 
-Zuerst ein Clickdummy (Ticket 09). Keine erklärenden Sätze; nur die eine Zeile mit der Folge, wo die Isolation lockerer wird.
+Zuerst ein Clickdummy (Ticket 09, angenommen in Q18). Keine erklärenden Sätze; nur die eine Zeile mit der Folge, wo die Isolation lockerer wird.
 
 ## Sicherheit
 
-- Der Nutzer kann die Isolation lockern: `--setting-sources ''` entfernen liest Hooks und Einstellungen des Nutzers, `--strict-mcp-config` entfernen lädt seine MCP-Server, `disableAllHooks` aus lässt Hooks laufen, `-c windows.sandbox` entfernen ändert die Sandbox. Neben so einem Wert steht genau eine Zeile mit der Folge, etwa „Liest Hooks und Einstellungen aus deinem Claude-Profil.“ Nur wo die Folge echt ist; keine weiteren Hinweise. Der Text zu `--safe-mode` kommt aus der Arbeit an `claudeSafeMode`.
+- Der Nutzer kann die Isolation lockern: `--setting-sources ''` entfernen liest Hooks und Einstellungen des Nutzers, `--strict-mcp-config` entfernen lädt seine MCP-Server, `disableAllHooks` aus lässt Hooks laufen, `-c windows.sandbox` entfernen ändert die Sandbox. Neben so einem Wert steht genau eine Zeile mit der Folge, etwa „Liest Hooks und Einstellungen aus deinem Claude-Profil.“ Nur wo die Folge echt ist; keine weiteren Hinweise. Der Text zu `--safe-mode` kommt aus der Arbeit an `claudeSafeMode`. `--safe-mode` gilt auf Chat, versiegelter Prüfung, Probe und Kontingent (Q29).
 - **Wer schreiben darf:** Abweichungen, Zusatzargumente, Zusatzvariablen, Profilabbildungen, Prompttexte und Programmpfad nur aus dem Fenster (`clients: ['window']`). Weder Erweiterungs-Host noch CLI `minimap` noch Agenten-API dürfen sie setzen, sonst könnte ein Agent mit „Steuern“ seine eigene Isolation lockern.
 - Tokens und geheime Zusatzvariablen erscheinen nie ungekürzt in Vorschau, Protokoll oder Oberfläche.
 - Zusatzargumente und Zusatzvariablen gehen nie durch eine Shell.
-- Unbeaufsichtigte Läufe (Autopilot, Inbox) bekommen dieselbe Zusammensetzung; ein Grund wie `flag-unknown` hält den Lauf an und steht als Wort am Lauf.
+- Unbeaufsichtigte Läufe (Autopilot, Inbox) bekommen dieselbe Zusammensetzung; die Antwort an Hintergrund-Sessions über 32 000 Bytes lehnt `too-large` ab (Q25); ein Grund wie `flag-unknown` hält den Lauf an und steht als Wort am Lauf.
 
 ## Migration der Wege
 
@@ -410,12 +411,27 @@ Tickets: 33 (Grilling, erledigt), 34 (Verzeichnis und Ersetzung, genau wie heute
 - **Q15 ADRs:** ADR 0045 und ADR 0046 wie geschrieben angenommen. (Antwort im Grilling, empfohlen.)
 - **Q16 Rest der Profile:** `read-only` nicht einstellbar; Modi des Dialogs „Neue Session“ (`--bg`) und von `agy -i` gehören ins Profilmodell; die Abbildung von Ollama steht im Katalog; die Bestätigung von `full` gilt auch im Dialog „Neue Session“ (bei jedem Start) und beim Speichern eines Inbox-Agenten mit `full`. (Antwort im Grilling, empfohlen.)
 - **Q17 Variablen im Aufruf:** Zusatzargumente und Zusatzvariablen dürfen Variablen ohne Ticketinhalt nehmen (`projekt`, `umgebung`, `branch`, `base`, `anbieter`, `modell`, `datum`, `sprache`), keine Variablen aus Ticket oder Feature. (Antwort im Grilling, empfohlen.)
+- **Q18 Clickdummy „Aufruf“ (09):** wie gebaut angenommen (Klickdummy unter `.scratch/cli-aufrufe/prototype/aufruf/`); Abweichungen nur nach Q19–Q24. (Entscheidung des Nutzers, 2026-12-22.)
+- **Q19 Wege im Aufruf:** alle Wege eines Anbieters erscheinen, auch Proben, Sitzungsbefehle und Kontingent; Wege ohne einstellbaren Eintrag nur lesend. Proben zeigen je Aufruf eine eigene, echte Zeile statt der Vereinigung aller Wörter. (Entscheidung des Nutzers, 2026-12-22.)
+- **Q20 Breite:** die Spalte von „Aufruf“ ist 860 px breit wie „Vorlagen“. (Entscheidung des Nutzers, 2026-12-22.)
+- **Q21 Speichern:** einzelne Werte speichern sofort; Zusatzargumente und Zusatzvariablen erst mit „Übernehmen“. (Entscheidung des Nutzers, 2026-12-22.)
+- **Q22 Geheime Werte:** das Fenster bekommt den Wert einer geheimen Zusatzvariable nie, nur ob er gesetzt ist; Bearbeiten ersetzt ihn, gelesen wird er nicht zurück. (Entscheidung des Nutzers, 2026-12-22.)
+- **Q23 Variablen im Aufruf:** „Aufruf“ zeigt je Weg nur die Namen der dort benutzten Variablen, jeder mit Verweis auf seinen Eintrag in Vorlagen › Variablen; die volle Liste steht nur im Reiter. (Entscheidung des Nutzers, 2026-12-22.)
+- **Q24 Kopierzeile:** unter Windows in PowerShell-Schreibweise, sonst POSIX-Shell. (Entscheidung des Nutzers, 2026-12-22.)
+- **Q25 Antwort an Hintergrund-Sessions:** über 32 000 Bytes wird sie mit `too-large` abgelehnt wie der Agenten-Turn (P6), nicht mehr gekürzt. (Entscheidung des Nutzers, 2026-12-22.)
+- **Q26 Variablen in Zusätzen:** jeder Weg füllt Variablen in Zusatzargumenten und -variablen, auch Fortsetzen und Anhängen; kennt ein Weg eine Variable nicht, lehnt er sie dort ab, und die Vorschau zeigt das als Wort. Ein Argument, das nur aus einer leeren Variable besteht, fällt weg; der Aufruf läuft. (Entscheidung des Nutzers, 2026-12-22.)
+- **Q27 Einrichtungstext des Issue-Trackers (39):** verweist auf den Variablenkatalog erst zusammen mit dem Reiter „Variablen“ (38), mit einer Erhöhung der Vorlagenversion. (Entscheidung des Nutzers, 2026-12-22.)
+- **Q28 Modus im Hintergrund:** auf dem Weg `--bg` legt das Profil den `--permission-mode` fest, nicht einstellbar; auf den anderen Wegen bleibt er einstellbar. (Entscheidung des Nutzers, 2026-12-22.)
+- **Q29 Sicherer Modus:** gilt auf Chat, versiegelter Prüfung, Probe und Kontingent, wie die Spec sagt; der Code zieht nach. (Entscheidung des Nutzers, 2026-12-22.)
+- **Q30 Gewähltes Programm:** `agy.cmd` gilt unter Windows als gültige Wahl (Start über die Shell); ein gewähltes Codex unter 0.175 ist `program-incompatible`. (Entscheidung des Nutzers, 2026-12-22.)
+- **Q31 Codex App-Server:** das Profil `workspace` („Ohne Rückfragen“) gibt dem App-Server `workspaceWrite` wie dem Terminal; `readOnly` dort war ein Fehler. (Entscheidung des Nutzers, 2026-12-22.)
+- **Q32 Codex `-c`:** fest bleiben `model_provider`, die sechs Felder `model_providers.*` und `shell_environment_policy.exclude`; einstellbar sind die Wiederholungen, `windows.sandbox`, `unified_exec` und `shell_snapshot` (04). (Entscheidung des Nutzers, 2026-12-22.)
 
 ## Offene Fragen
 
 Keine. Die kleineren Fragen sind nach dem Vorschlag entschieden (Q14), die übrigen in Q15–Q17:
 
-- `respawnFlags` der Antwort an Hintergrund-Sessions: verglichen mit dem wirksamen Aufruf, sobald es Abweichungen gibt (03, 08). Vorschlag gilt (Q14).
+- `respawnFlags` der Antwort an Hintergrund-Sessions: verglichen mit dem wirksamen Aufruf, sobald es Abweichungen gibt (03, 08). Vorschlag gilt (Q14). Der Modus der Antwort auf dem Weg `--bg` ist nach Q28 fest, nicht einstellbar.
 - Aufruf des Inbox-Programms: 06 sucht die Stelle; startet Minimap es nicht selbst, ist nur der Eintrag für Clients ein Weg im Katalog. Vorschlag gilt (Q14). Geklärt in 06: Minimap startet es nicht selbst; der Weg `minimap.inbox` ist der Eintrag für Clients (siehe Migration).
 - Die Rolle `call` neben `protocol` und `policy` bleibt. Vorschlag gilt (Q14).
 - Epic des Bereichs: `integrations` (wie `agent-providers` und `agenten-zugriff`). Vorschlag gilt (Q14).

@@ -26,7 +26,9 @@
   - Prüfung: standard · Test: Datei mit `claudeSafeMode: true` ergibt `--safe-mode` in den Wegen, die es heute setzen · manual
 - [ ] Eine Änderung wirkt auf den nächsten Start; laufende Prozesse bleiben unberührt. Ein Grund hält einen Autopilot- oder Inbox-Lauf an und steht als Wort am Lauf.
   - Prüfung: standard · Test mit laufendem Fake-Prozess und unbeaufsichtigtem Lauf · manual
+- [ ] Nachtrag 2026-12-22 (Q29): `--safe-mode` gilt auf allen vier Wegen: Chat, versiegelte Prüfung, Probe und Kontingent, wie die Spec sagt; der Code (bisher nur Chat und versiegelte Prüfung) zieht nach.
 
 ## Comments
 
 - 2026-12-21 (Umsetzung, Writer): Abweichungen je Weg in `cli-calls.json` (`paths` mit `entries`, `extra`, `env`) gelesen mit Rückfall und `cli-calls.invalid` (`src/shared/cli-calls/stored.ts`), Vorschau mit derselben Zusammensetzung (`preview.ts`), Dienst `createCliCallOverrides` mit Ändern, Zurücksetzen je Wert, Teil, Weg und Anbieter und der Migration von `claudeSafeMode` nach `safe-mode` von `claude.chat` und `claude.sealed-review` (`src/main/cli-calls/overrides.ts`); die gespeicherten Abweichungen wirken lazy über `StoredOverrides` auf jeden Start (Claude, Codex, agy, Kontingent), Probe-Wege ohne Abweichungen. `flag-unknown` prüft Claude über eine eigene `--help`-Probe im Startdienst (Terminal nur mit gemerkter Hilfe), Codex und agy über die Proben aus 04/05. Vertrag `cliCalls.*` nur `window`, Route `src/main/ipc/routes/cli-calls.ts`, Test je Art der Verbindung. Gründe des Startdiensts sind Gründe des Turns und `FailureKind`, mit Wort an Autopilot-Ursache und Inbox-Zustellung. Der bestehende Schalter `ProviderClaudeSafeMode.vue` liest und schreibt jetzt `safe-mode` über `cliCalls.*` statt `claudeSafeMode`; sonst keine Oberfläche (10).
+- 2026-12-22 (Interview, Orchestrator): Entscheidung Q29 in der Spec; Nachtrag als offenes Kriterium. Q28 (Modus auf `--bg` fest) in 29.

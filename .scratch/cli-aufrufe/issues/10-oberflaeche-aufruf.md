@@ -22,5 +22,13 @@
   - Prüfung: standard · Komponententest mit der Fake-API · manual
 - [ ] Live geprüft bei 1280 und 1030 px.
   - Prüfung: standard · Screenshots im Ticket · studio
+- [ ] Alle Wege des Anbieters erscheinen, auch Proben, Sitzungsbefehle und Kontingent; Wege ohne einstellbaren Eintrag nur lesend; eine Probe zeigt je Aufruf eine eigene, echte Zeile statt der Vereinigung aller Wörter (Q19).
+- [ ] Die Spalte von „Aufruf“ ist 860 px breit wie „Vorlagen“ (Q20).
+- [ ] Einzelne Werte speichern sofort; Zusatzargumente und Zusatzvariablen erst mit „Übernehmen“ (Q21).
+- [ ] Das Fenster bekommt den Wert einer geheimen Zusatzvariable nie, nur ob er gesetzt ist; Bearbeiten ersetzt ihn, gelesen wird er nicht zurück (Q22).
+- [ ] „Aufruf“ zeigt je Weg nur die Namen der dort benutzten Variablen, jeder mit Verweis auf seinen Eintrag in Vorlagen › Variablen; die volle Liste steht nur im Reiter (Q23).
+- [ ] Die Kopierzeile ist unter Windows in PowerShell-Schreibweise, sonst POSIX-Shell (Q24).
+- [ ] Abweichungen vom Clickdummy nur nach Q19–Q24 (Q18).
 
 ## Comments
+- 2026-12-22 (Interview, Orchestrator): Entscheidungen Q18–Q24 in der Spec; Kriterien oben ergänzt.
