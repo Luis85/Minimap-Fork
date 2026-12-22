@@ -12,6 +12,7 @@ import { nativeChat } from './native-chat'
 import { nativeExtensions } from './native-extensions'
 import { nativePreviewControl } from './native-preview-control'
 import { nativeDesk } from './native-desk'
+import { nativeEnvironment } from './native-environment'
 import { nativeActions } from './native-actions'
 import { browser } from './browser'
 import { nativeHandoff } from './native-handoff'
@@ -67,6 +68,7 @@ const coreDe = {
   nativeExtensions,
   nativePreviewControl,
   nativeDesk,
+  nativeEnvironment,
   browser,
   nativeHandoff,
   nativeExcerpts,

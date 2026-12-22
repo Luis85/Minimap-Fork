@@ -1,0 +1,98 @@
+/**
+ * Reine Logik des Reiters „Umgebung“ einer nativen Session (native-agent-sessions/57): Listen mit höchstens vier
+ * Einträgen, Ordner mit übergeordnetem Pfad, die übrigen Worktrees und die Dateien der Session aus derselben
+ * Abfrage wie der Umfang „Session“ der Änderungsprüfung, mit Zeilen aus ihren Abschnitten.
+ */
+import type { ChangeFile, NativeChangeSet } from '../../../shared/sessions/native-changes'
+import type { WorktreeView } from '../../../shared/git/worktrees'
+import { entryInside, samePath, type PathPlatform } from '../../../shared/path-containment'
+
+/** Die Listen wachsen nicht mit den Einträgen: vier, der Rest hinter „n weitere anzeigen“. */
+export const LIST_LIMIT = 4
+
+/** Was eine Liste zeigt und wie viele hinter „n weitere anzeigen“ stehen. */
+export function limited<T>(items: readonly T[], all: boolean): { shown: readonly T[]; more: number } {
+  const more = Math.max(0, items.length - LIST_LIMIT)
+  return { shown: all || !more ? items : items.slice(0, LIST_LIMIT), more }
+}
+
+/** Name und übergeordneter Pfad eines Ordners, mit dem Trenner, wie er dasteht (`C:\a\b` → `b`, `C:\a`). */
+export function folderParts(path: string): { name: string; parent: string } {
+  const trimmed = path.length > 1 ? path.replace(/[\\/]+$/, '') : path
+  const cut = Math.max(trimmed.lastIndexOf('/'), trimmed.lastIndexOf('\\'))
+  if (cut < 0) return { name: trimmed, parent: '' }
+  const parent = trimmed.slice(0, cut)
+  return { name: trimmed.slice(cut + 1) || trimmed, parent: parent || trimmed.slice(0, 1) }
+}
+
+export interface OtherTree {
+  path: string
+  name: string
+  branch: string | null
+}
+
+/**
+ * Die übrigen Arbeitskopien des Repositorys, je eine Zeile mit Branch: alle Worktrees außer dem der Session, und
+ * arbeitet sie in einem Worktree, der Hauptordner der Umgebung zuerst.
+ */
+export function otherTrees(
+  trees: readonly WorktreeView[],
+  place: { folder: string; root: string | undefined; rootBranch: string | null },
+  platform: PathPlatform
+): OtherTree[] {
+  const rows = trees
+    .filter((tree) => !samePath(tree.path, place.folder, platform))
+    .map((tree) => ({ path: tree.path, name: folderParts(tree.path).name, branch: tree.branch }))
+  const { root } = place
+  if (!root || !trees.length || samePath(root, place.folder, platform)) return rows
+  return [{ path: root, name: folderParts(root).name, branch: place.rootBranch }, ...rows]
+}
+
+/** Die +/−-Zeilen einer Datei, aus ihren Abschnitten gezählt. */
+export function lineCounts(file: Pick<ChangeFile, 'hunks'>): { added: number; removed: number } {
+  let added = 0
+  let removed = 0
+  for (const hunk of file.hunks) {
+    added += hunk.added.length
+    removed += hunk.removed.length
+  }
+  return { added, removed }
+}
+
+export interface ProducedFile {
+  /** Der Eintrag relativ zum Arbeitsordner der Session, wie die Änderungsprüfung ihn nennt. */
+  entry: string
+  /** Zum Öffnen: relativ zur Umgebung; fehlt bei gelöschten und Dateien außerhalb der Umgebung. */
+  open: string | undefined
+  name: string
+  folder: string
+  state: ChangeFile['state']
+  added: number
+  removed: number
+}
+
+const order: Record<ChangeFile['state'], number> = { added: 0, modified: 1, deleted: 2, unavailable: 3 }
+
+/** Was die Session angelegt, geändert oder gelöscht hat: neue zuerst, dann geänderte, gelöschte, nicht verfügbare. */
+export function producedFiles(
+  set: NativeChangeSet | undefined,
+  root: string | undefined,
+  platform: PathPlatform
+): ProducedFile[] {
+  if (!set) return []
+  const folder = root === undefined ? undefined : entryInside(root, set.cwd, platform)
+  return set.files
+    .map((file) => {
+      const cut = file.entry.lastIndexOf('/')
+      const inside = folder === undefined ? undefined : folder ? folder + '/' + file.entry : file.entry
+      return {
+        entry: file.entry,
+        open: file.state === 'deleted' ? undefined : inside,
+        name: file.entry.slice(cut + 1),
+        folder: cut < 0 ? '' : file.entry.slice(0, cut),
+        state: file.state,
+        ...lineCounts(file)
+      }
+    })
+    .sort((a, b) => order[a.state] - order[b.state])
+}

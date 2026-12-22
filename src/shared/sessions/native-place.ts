@@ -33,7 +33,10 @@ function parts(url: string): { host: string; path: string } | undefined {
 export function repositoryOf(remote: string | undefined): Repository | undefined {
   const found = remote ? parts(remote.trim()) : undefined
   if (!found || !host.test(found.host)) return undefined
-  const segments = found.path.replace(/\/+$/, '').replace(/\.git$/, '').split('/')
+  const segments = found.path
+    .replace(/\/+$/, '')
+    .replace(/\.git$/, '')
+    .split('/')
   if (segments.length < 2 || segments.some((part) => !segment.test(part) || part === '.' || part === '..'))
     return undefined
   const name = segments.join('/')
