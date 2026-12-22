@@ -1,12 +1,11 @@
 /**
  * Abschnitt „Workflow › Vorlagen“ mit der gemeinsamen Reiterleiste (cli-aufrufe/38, Q38, Q40): Vorlagen · Prompt-Texte ·
- * Variablen als `.segmented` mit `role="tablist"`, „Prompt-Texte“ ausgeblendet, bis Ticket 25 seinen Inhalt einträgt;
- * `KeepAlive` hält Auswahl und Entwurf; ein Ziel `variable-<id>` wechselt auf „Variablen“ und springt zur Zeile, aus
+ * Variablen als `.segmented` mit `role="tablist"`, „Prompt-Texte“ aus Ticket 25 (hier eine Attrappe); im Kopf der Seite
+ * „Dieser Rechner“ nur für „Prompt-Texte“; `KeepAlive` hält Auswahl und Entwurf; ein Ziel `variable-<id>` wechselt auf „Variablen“ und springt zur Zeile, aus
  * einem anderen Abschnitt wie aus dem Verweis unter dem Prompt.
  */
 import { flushPromises } from '@vue/test-utils'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { defineComponent, h, type Component } from 'vue'
 import { createFakeApi } from '@tests/unit/fake-api'
 import { mountWithApp } from '@tests/unit/mount'
 import { ticket } from '@tests/unit/builders'
@@ -18,18 +17,19 @@ import SettingsPage from '@src/renderer/src/components/settings/SettingsPage.vue
 import SettingsTemplates from '@src/renderer/src/components/settings/SettingsTemplates.vue'
 import { seedWorkflow, templateFile } from '../workflow/test-support'
 
-const panels = vi.hoisted(() => ({ prompts: undefined as Component | undefined }))
-vi.mock('@src/renderer/src/components/settings/settings-templates-panels', () => ({
-  get PROMPT_TEXTS_PANEL() {
-    return panels.prompts
+// Den Reiter selbst prüft PromptTextsTab.test.ts; hier zählt, dass er an seinem Platz steht.
+vi.mock('@src/renderer/src/components/workflow/PromptTextsTab.vue', async () => {
+  const { defineComponent, h } = await import('vue')
+  return {
+    __esModule: true,
+    default: defineComponent({ render: () => h('p', { class: 'prompt-texts-probe' }, 'Probe') })
   }
-}))
+})
 
 let mounted: { unmount(): void } | undefined
 afterEach(() => {
   mounted?.unmount()
   mounted = undefined
-  panels.prompts = undefined
 })
 
 const settled = async (): Promise<void> => {
@@ -64,12 +64,13 @@ const tabNames = (wrapper: ReturnType<typeof mountSection>['wrapper']) =>
   wrapper.findAll('[role="tab"]').map((tab) => [tab.text(), tab.attributes('aria-selected')])
 
 describe('Reiterleiste in Workflow › Vorlagen (cli-aufrufe/38)', () => {
-  it('Vorlagen · Variablen als `.segmented` mit `role="tablist"`; „Prompt-Texte“ ausgeblendet', async () => {
+  it('Vorlagen · Prompt-Texte · Variablen als `.segmented` mit `role="tablist"`', async () => {
     const { wrapper } = mountSection()
     await settled()
     expect(wrapper.get('[role="tablist"]').classes()).toContain('segmented')
     expect(tabNames(wrapper)).toEqual([
       ['Vorlagen', 'true'],
+      ['Prompt-Texte', 'false'],
       ['Variablen', 'false']
     ])
     expect(wrapper.find('.config-templates').exists()).toBe(true)
@@ -78,9 +79,9 @@ describe('Reiterleiste in Workflow › Vorlagen (cli-aufrufe/38)', () => {
   it('Pfeiltasten wechseln den Reiter und geben ihm den Fokus; der Katalog zeigt die Beispielwerte', async () => {
     const { wrapper } = mountSection()
     await settled()
-    await wrapper.get('[role="tablist"]').trigger('keydown', { key: 'ArrowRight' })
+    await wrapper.get('[role="tablist"]').trigger('keydown', { key: 'ArrowLeft' })
     await settled()
-    expect(tabNames(wrapper)[1]).toEqual(['Variablen', 'true'])
+    expect(tabNames(wrapper)[2]).toEqual(['Variablen', 'true'])
     expect(document.activeElement?.getAttribute('data-tab')).toBe('variables')
     expect(wrapper.get('[data-setting="variable-branch"] .catalog-value').text()).toContain('feature/passwort')
     expect(wrapper.get('.catalog-source').text()).toContain('Ticket: Passwort vergessen')
@@ -105,13 +106,32 @@ describe('Reiterleiste in Workflow › Vorlagen (cli-aufrufe/38)', () => {
     ])
   })
 
-  it('eingetragen steht „Prompt-Texte“ zwischen Vorlagen und Variablen und zeigt seinen Inhalt', async () => {
-    panels.prompts = defineComponent({ render: () => h('p', { class: 'prompt-texts-probe' }, 'Probe') })
+  it('„Prompt-Texte“ steht zwischen Vorlagen und Variablen und zeigt seinen Inhalt', async () => {
     const { wrapper } = mountSection()
     await settled()
     expect(tabNames(wrapper).map(([name]) => name)).toEqual(['Vorlagen', 'Prompt-Texte', 'Variablen'])
     await wrapper.get('[role="tablist"]').trigger('keydown', { key: 'ArrowRight' })
+    await settled()
     expect(wrapper.find('.prompt-texts-probe').exists()).toBe(true)
+  })
+})
+
+describe('Geltung im Kopf der Seite je Reiter (cli-aufrufe/25, Q39)', () => {
+  it('„Vorlagen“ und „Variablen“ gelten für den Ordner, „Prompt-Texte“ für „Dieser Rechner“', async () => {
+    const { pinia } = seedWorkflow({ lists })
+    const { wrapper } = mountWithApp(SettingsPage, { pinia, attach: true })
+    mounted = wrapper
+    useEnvironmentStore().environment = { name: 'demo', path: absolutePath('/projekte/demo') }
+    useSettingsPageStore().open('workflow-templates')
+    await settled()
+    const scope = () => wrapper.get('.settings-page-head .scope').text()
+    expect(scope()).toBe('Dieser Ordner · demo')
+    await wrapper.get('[data-tab="prompts"]').trigger('click')
+    await settled()
+    expect(scope()).toBe('Dieser Rechner')
+    await wrapper.get('[data-tab="variables"]').trigger('click')
+    await settled()
+    expect(scope()).toBe('Dieser Ordner · demo')
   })
 })
 

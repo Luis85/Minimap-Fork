@@ -14,7 +14,7 @@ import {
   promptVariables,
   usesInRegistry
 } from '@src/renderer/src/workflow/template-variables-view'
-import { anchorOf, templatesTabs } from '@src/renderer/src/workflow/templates-tabs'
+import { anchorOf, TEMPLATES_TABS } from '@src/renderer/src/workflow/templates-tabs'
 
 const byId = (id: string): TemplateVariable => templateVariables.find((variable) => variable.id === id)!
 const describe_ = (variable: TemplateVariable): string => variable.description
@@ -169,8 +169,7 @@ describe('Variablen unter dem Prompt einer Vorlage (Q35)', () => {
 })
 
 describe('Reiter', () => {
-  it('„Prompt-Texte“ steht nur da, wenn sein Inhalt eingetragen ist', () => {
-    expect(templatesTabs(false)).toEqual(['templates', 'variables'])
-    expect(templatesTabs(true)).toEqual(['templates', 'prompts', 'variables'])
+  it('Vorlagen · Prompt-Texte · Variablen in dieser Folge', () => {
+    expect(TEMPLATES_TABS).toEqual(['templates', 'prompts', 'variables'])
   })
 })

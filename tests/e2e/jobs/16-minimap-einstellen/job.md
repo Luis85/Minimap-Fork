@@ -201,3 +201,23 @@ Was darunter liegt: Treffer, Tasten und Esc, Unterpunkte der Gliederung (`tests/
 2. Strg+, → die Seite Einstellungen mit dem Abschnitt „Allgemein“, der Filter der Gliederung hat den Fokus.
 3. „Sprache“ tippen → statt der Gruppen steht der Treffer „Sprache“ mit seinem Abschnitt da.
 4. Enter → das Auswahlfeld „Sprache“ hat den Fokus, der Filter ist leer, die Gruppen stehen wieder da.
+
+## 11. Einen Prompttext anpassen
+
+Datei: `prompttext-anpassen.e2e.mjs` (cli-aufrufe/25)
+
+- **Auslöser:** Workflow › Vorlagen, Reiter „Prompt-Texte“: einen Text wählen, ändern, „Speichern“; später „Zurücksetzen“.
+- **Ergebnis:** Im Kopf der Seite steht „Dieser Rechner“. Der gespeicherte Text steht als „geändert“ da, und der nächste Turn, der ihn nimmt, bekommt ihn im stdin der CLI; „Zurücksetzen“ bringt die Vorgabe, auch für den Turn danach.
+- **Grenzen:** IPC (`prompts.override.set` und `prompts.override.reset`), `prompts.json` im Profil über den Hauptprozess, der Turn der Inbox bis zur Eingabe der Ersatz-CLI (`printTurn` in `tests/fakes/platform.ts` antwortet nur mit `INBOX_REPLY` im stdin). Profil, Chats, `.gitignore` und `agents.json` stellt `useInboxTurnState` zurück, den Text die Journey selbst über die App.
+
+Was darunter liegt: Liste, Entwurf, Gründe als Wort, Marken und `block.untrusted` (`tests/unit/renderer/src/components/workflow/PromptTextsTab.test.ts`, `tests/unit/renderer/src/workflow/prompt-texts.node.test.ts`), die Geltung je Reiter (`tests/unit/renderer/src/components/settings/SettingsTemplates.test.ts`), Lesen und Schreiben der Abweichungen (`tests/unit/main/prompts/`).
+
+### Journey: Der gespeicherte Text geht mit dem nächsten Turn an die CLI; „Zurücksetzen“ bringt die Vorgabe
+
+1. Umgebung Nordlicht öffnen, Inbox, Rolle „E2E Prompttext“ freigeben → kein „Rollen prüfen“ mehr.
+2. „Einstellungen“, Workflow › Vorlagen, Reiter „Prompt-Texte“ → im Kopf „Dieser Rechner“.
+3. `inbox.section.role` wählen → das Feld zeigt „Rolle:“, Zustand „Vorgabe“.
+4. „Rolle (INBOX_REPLY):“ eintippen, „Speichern“ → Zustand „geändert“.
+5. Inbox, „Neue Unterhaltung“ an „E2E Prompttext“ mit „Bitte bestätigen“ → die Antwort der Ersatz-CLI steht im Chat.
+6. Einstellungen, `inbox.section.role`, „Zurücksetzen“ → das Feld zeigt „Rolle:“, Zustand „Vorgabe“.
+7. Inbox, „Neue Unterhaltung“ mit „Noch einmal bestätigen“ → die Zustellung ist erledigt, ohne Antwort.
