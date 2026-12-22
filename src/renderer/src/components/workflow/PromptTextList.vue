@@ -1,15 +1,15 @@
 <script setup lang="ts">
 /**
- * Die Liste links im Reiter „Prompt-Texte“ (cli-aufrufe/24): Filter, dann die Texte nach Gruppen (Präfix der Kennung),
- * je Text Kennung, erste Zeile in der Sprache der App und, wo nicht Vorgabe, der Zustand je Sprache als Wort. Feste Höhe, rollt; der
- * gewählte Text rollt beim Öffnen in die Sicht. Was ein Klick öffnet, entscheidet der Reiter (`choose`).
+ * Die Liste links im Reiter „Prompt-Texte“ (cli-aufrufe/25, Q39): Filter, dann die Texte nach Gruppen (Präfix der
+ * Kennung, `ollama.result.*` für sich), je Text Kennung, erste Zeile in der Sprache der App und, wo nicht Vorgabe, der
+ * Zustand je Sprache als Wort. Feste Höhe, rollt; der gewählte Text rollt beim Öffnen in die Sicht. Was ein Klick
+ * öffnet, entscheidet der Reiter (`choose`).
  */
 import { computed, useTemplateRef, watch } from 'vue'
-import { currentLanguage } from '@src/renderer/src/composables/use-i18n'
-import { LANGUAGES } from '@src/shared/i18n'
-import type { PromptTextId } from '@src/shared/prompts/texts/ids'
-import { filterItems, firstLine, groupItems, stateOf, type PromptItem } from './prompt-view'
-import { usePromptWords } from './texte'
+import { LANGUAGES } from '../../../../shared/i18n'
+import type { PromptTextId } from '../../../../shared/prompts/texts/ids'
+import { currentLanguage, useMessages } from '../../composables/use-i18n'
+import { filterItems, firstLine, groupItems, stateOf, type PromptItem } from '../../workflow/prompt-texts'
 
 const props = defineProps<{
   items: readonly PromptItem[]
@@ -20,7 +20,8 @@ const props = defineProps<{
 const emit = defineEmits<{ choose: [id: PromptTextId] }>()
 const filter = defineModel<string>('filter', { required: true })
 
-const words = usePromptWords()
+const t = useMessages()
+const words = computed(() => t.value.workflow.promptTexts)
 const list = useTemplateRef<HTMLElement>('list')
 const groups = computed(() => groupItems(filterItems(props.items, filter.value)))
 
@@ -63,7 +64,7 @@ watch(
       <p v-if="!groups.length" class="prompt-none">{{ words.noMatch }}</p>
       <section v-for="entry in groups" :key="entry.group" class="prompt-group">
         <h3 class="prompt-group-name">
-          {{ words.groups[entry.group] ?? entry.group }} <span class="prompt-count">{{ entry.items.length }}</span>
+          {{ words.groups[entry.group] }} <span class="prompt-count">{{ entry.items.length }}</span>
         </h3>
         <ul>
           <li v-for="item in entry.items" :key="item.id">

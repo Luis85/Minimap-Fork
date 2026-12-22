@@ -33,5 +33,11 @@ export const usePromptTextsStore = defineStore('prompt-texts', () => {
     return viewTexts(views.value, language)
   }
 
-  return { textsOf, load }
+  /** Alle Sichten beider Sprachen, für den Reiter „Prompt-Texte“ (cli-aufrufe/25); beginnt das Lesen wie `textsOf`. */
+  function allViews(): readonly PromptTextView[] {
+    follow()
+    return views.value
+  }
+
+  return { textsOf, allViews, load }
 })
