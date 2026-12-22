@@ -11,7 +11,7 @@ vi.mock('@src/renderer/src/preview/renderer', async () => (await import('./file-
 
 /** Der Tab des Feldes steht hinten: Das Feld `p1` hält die Datei weiter. */
 function heldInTabBehind(): void {
-  vi.spyOn(useViewStore(), 'homeOf').mockReturnValue('p1' as PaneId)
+  vi.spyOn(useViewStore(), 'paneOfFile').mockReturnValue('p1' as PaneId)
 }
 
 it('eine Textdatei behält ihren Entwurf über Abbau und Wiederaufbau, ohne zu fragen', async () => {

@@ -71,11 +71,16 @@ describe('Öffnen, was schon ein Zuhause hat', () => {
     expect(view.contentOf(empty)).toEqual(file('neu.md'))
   })
 
-  it('ein gespeicherter Workspace mit einer Datei aus einem anderen Tab öffnet mit leerem Feld dafür', async () => {
+  it('ein gespeicherter Workspace mit einer Datei aus einem anderen Tab nimmt sie mit; ihr Feld dort bleibt leer', async () => {
     const workspace = await workspaceBehindPage()
+    const before = view.paneOfFile('a.md')!
     await view.openWorkspaceTab('w1', single('p1', file('a.md')))
     expect(view.frontTab?.workspaceId).toBe('w1')
-    expect(view.panes.map(({ content }) => content)).toEqual([undefined])
+    expect(view.panes.map(({ content }) => content)).toEqual([file('a.md')])
+    expect(view.paneOfFile('a.md')).not.toBe(before)
+    expect(view.tabPanes.find(({ id }) => id === before)?.content).toBeUndefined()
+    expect(view.tabPanes.some(({ id }) => id === before)).toBe(true)
+    expect(view.paneOfTerminal(sid('s'))).toBeDefined()
     expect(view.tabList.find(({ id }) => id === workspace)?.panes).toBe(2)
   })
 })
