@@ -77,6 +77,10 @@ Keine Ereignisse.
 | --- | --- | --- | --- | --- |
 | `system-monitor.pressure-changed` | The memory pressure of the system changed to normal, high or critical. | `level`: `normal`, `high`, `critical` | `{"level":"high"}` | `src/main/ipc/plugins/system-monitor/index.ts` |
 
+### `harness-details`
+
+Keine Ereignisse.
+
 ### `inbox`
 
 | Ereignis | Was geschah | Nutzlast | Beispiel der Nutzlast | Herkunft |

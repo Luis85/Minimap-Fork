@@ -1,0 +1,60 @@
+import type { NativeEntry } from '../../../ports/native-history'
+import {
+  logLimit,
+  summary,
+  nativeTurn,
+  maskText,
+  type TurnRow,
+  type TurnSnapshot
+} from '../../../../shared/harness/turns'
+type Entry = NativeEntry['conversation']['history'][number]
+interface Indexed {
+  entry: Entry
+  session: NativeEntry
+  ordinal: number
+}
+function rowOf({ entry, session, ordinal }: Indexed): TurnRow {
+  const { snapshot } = session.conversation
+  const active = snapshot.phase === 'active' && ordinal === session.conversation.history.length
+  return {
+    key: JSON.stringify([snapshot.sessionId, entry.commandId]),
+    session: snapshot.sessionId,
+    provider: snapshot.providerId,
+    ordinal,
+    at: entry.submittedAt ?? null,
+    ...summary(entry.events, active)
+  }
+}
+function describe(entry: Entry) {
+  return (entry.references ?? []).map((ref) => {
+    if ('entry' in ref) return ref.kind === 'lines' ? ref.entry + ' · ' + ref.from + '–' + ref.to : ref.entry
+    if (ref.kind === 'attachment') return ref.name
+    if (ref.kind === 'skill') return ref.id
+    return ref.kind
+  })
+}
+function ordered(a: Indexed, b: Indexed) {
+  if (a.session === b.session) return b.ordinal - a.ordinal
+  const left = a.entry.submittedAt ?? 0,
+    right = b.entry.submittedAt ?? 0
+  return right - left || (b.session.lastActivity ?? 0) - (a.session.lastActivity ?? 0) || b.ordinal - a.ordinal
+}
+/** Nur die Darstellung des gewählten Zugs verlässt den Hauptprozess. Kein Abo, keine Übernahme der Session. */
+export function readTurns(sessions: NativeEntry[], input: { session?: string; key?: string }): TurnSnapshot {
+  const entries: Indexed[] = []
+  let total = 0
+  for (const session of sessions) {
+    if (input.session ? session.conversation.snapshot.sessionId !== input.session : session.archived) continue
+    const history = session.conversation.history
+    total += history.length
+    for (let i = Math.max(0, history.length - logLimit); i < history.length; i++)
+      entries.push({ session, entry: history[i]!, ordinal: i + 1 })
+  }
+  const recent = entries.sort(ordered).slice(0, logLimit)
+  const rows = recent.map(rowOf)
+  const index = input.key ? rows.findIndex((row) => row.key === input.key) : 0
+  const selected = recent[index]?.entry
+  const detail = selected ? nativeTurn(rows[index]!, selected.prompt, describe(selected), selected.events) : null
+  if (detail && selected?.promptPrefix) detail.prefix = maskText(selected.promptPrefix)
+  return { rows, detail, more: total > rows.length }
+}

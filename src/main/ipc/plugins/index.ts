@@ -17,6 +17,7 @@ import { gitControlCenterMain } from './git-control-center'
 import { inboxMain } from './inbox'
 import { interactionsMain } from './interactions'
 import { systemMonitorMain } from './system-monitor'
+import { harnessDetailsMain } from './harness-details'
 import { pullRequestsMain } from './pull-requests'
 import { githubControlCenterMain } from './github-control-center'
 import { worktreesMain } from './worktrees'
@@ -26,6 +27,7 @@ export function mainPlugins(traces: TracePorts, gitMain: GitMain) {
     git: gitMain,
     'git-control-center': gitControlCenterMain,
     'system-monitor': systemMonitorMain(traces.openMonitor),
+    'harness-details': harnessDetailsMain,
     inbox: inboxMain,
     canvas: canvasMain,
     worktrees: worktreesMain,

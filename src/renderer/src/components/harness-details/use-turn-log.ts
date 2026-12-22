@@ -1,0 +1,89 @@
+import { computed, ref, shallowRef, watch } from 'vue'
+import { api } from '../../app/api'
+import { useInterval } from '../../composables/use-dom-event'
+import { useSessionsStore } from '../../stores/sessions'
+import { providerOf } from '../../sessions/session-identity'
+import { terminalTurns, type Turn, type TurnSnapshot } from '../../../../shared/harness/turns'
+
+export function useTurnLog(hidden: () => boolean) {
+  const store = useSessionsStore()
+  const sessions = computed(() => store.sessions ?? [])
+  const scope = ref('')
+  const selected = computed(() => sessions.value.find((item) => item.id === scope.value))
+  const terminal = computed(() => !!selected.value && selected.value.kind !== 'native')
+  const log = shallowRef<TurnSnapshot>()
+  const detail = shallowRef<Turn>()
+  const frozen = ref(false)
+  const failed = ref(false)
+  const changed = ref(false)
+  const busy = ref(false)
+  let generation = 0
+  async function read(key?: string) {
+    const session = selected.value
+    if (terminal.value && session) {
+      const turns = terminalTurns(session.id, providerOf(session), await api.sessions.history(session.id))
+      return { rows: turns, detail: (key ? turns.find((t) => t.key === key) : turns[0]) ?? null, more: false }
+    }
+    return api.harnessDetails.turns({ ...(scope.value && { session: scope.value }), ...(key && { key }) })
+  }
+  function update(value: TurnSnapshot, replace: boolean) {
+    const first = log.value?.rows[0]
+    const next = value.rows[0]
+    if (replace || !frozen.value) {
+      detail.value = value.detail ?? (frozen.value ? detail.value : undefined)
+      changed.value = false
+    } else if (first?.key !== next?.key || first?.revision !== next?.revision) changed.value = true
+    log.value = value
+  }
+  async function refresh(key?: string, replace = false) {
+    const ticket = ++generation
+    busy.value = true
+    try {
+      const value = await read(key)
+      if (ticket !== generation) return
+      failed.value = !value
+      if (value) update(value, replace)
+    } catch {
+      if (ticket === generation) failed.value = true
+    } finally {
+      if (ticket === generation) busy.value = false
+    }
+  }
+  function inspect(key: string) {
+    frozen.value = true
+    if (key === detail.value?.key) {
+      ++generation
+      busy.value = false
+      return
+    }
+    void refresh(key, true)
+  }
+  function follow() {
+    frozen.value = false
+    changed.value = false
+    detail.value = undefined
+    void refresh()
+  }
+  function reload() {
+    void refresh(frozen.value ? detail.value?.key : undefined, true)
+  }
+  watch(scope, () => {
+    log.value = undefined
+    follow()
+  })
+  watch(
+    hidden,
+    (off) => {
+      if (!off) void refresh(detail.value && frozen.value ? detail.value.key : undefined)
+    },
+    { immediate: true }
+  )
+  useInterval(
+    () => {
+      if (!busy.value && !document.hidden) void refresh(frozen.value ? detail.value?.key : undefined)
+    },
+    3000,
+    () => !hidden()
+  )
+  return { sessions, scope, terminal, log, detail, frozen, changed, failed, inspect, follow, reload }
+}

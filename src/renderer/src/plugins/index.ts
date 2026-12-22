@@ -24,6 +24,7 @@ import { inboxRenderer } from './inbox'
 import { interactionsRenderer } from './interactions'
 import { useAnswerPluginLeaving } from './leaving'
 import { systemMonitorRenderer } from './system-monitor'
+import { harnessDetailsRenderer } from './harness-details'
 import { pullRequestsRenderer } from './pull-requests'
 import { githubControlCenterRenderer } from './github-control-center'
 import { worktreesRenderer } from './worktrees'
@@ -32,6 +33,7 @@ export const rendererPlugins = {
   git: gitRenderer,
   'git-control-center': gitControlCenterRenderer,
   'system-monitor': systemMonitorRenderer,
+  'harness-details': harnessDetailsRenderer,
   inbox: inboxRenderer,
   canvas: canvasRenderer,
   worktrees: worktreesRenderer,

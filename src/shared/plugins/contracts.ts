@@ -15,6 +15,7 @@ import { pullRequestsWithContract } from './pull-requests/contract'
 import { githubControlCenterWithContract } from './github-control-center/contract'
 import { studioAssistantsWithContract } from './studio-assistants/contract'
 import { systemMonitorWithContract } from './system-monitor/contract'
+import { harnessDetailsWithContract } from './harness-details/contract'
 import { worktreesWithContract } from './worktrees/contract'
 
 export const corePluginsWithContract = [
@@ -23,6 +24,7 @@ export const corePluginsWithContract = [
   designStudioWithContract,
   studioAssistantsWithContract,
   systemMonitorWithContract,
+  harnessDetailsWithContract,
   inboxWithContract,
   canvasWithContract,
   worktreesWithContract,

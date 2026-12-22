@@ -49,7 +49,7 @@ const response = v.object({
   })
 })
 function ci(state: string | undefined) {
-  switch (state) {
+  switch (state ?? '') {
     case 'ERROR':
     case 'FAILURE':
       return 'failed'

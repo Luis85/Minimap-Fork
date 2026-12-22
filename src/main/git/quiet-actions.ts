@@ -40,6 +40,31 @@ export function runQuiet(
       return commitReviewed(cli, repo, action, current, validate)
     case 'amend':
       return Promise.resolve(REFUSED)
+    default:
+      return runWorkingAction(cli, repo, action, current, validate)
+  }
+}
+function runWorkingAction(
+  cli: GitCli,
+  repo: string,
+  action: Exclude<
+    QuietAction,
+    {
+      kind:
+        | 'interactive-rebase'
+        | 'resolve-file'
+        | 'partial-index'
+        | 'revision'
+        | 'stage'
+        | 'unstage'
+        | 'commit'
+        | 'amend'
+    }
+  >,
+  current: Current,
+  validate: Validate
+): Promise<QuietRun> {
+  switch (action.kind) {
     case 'switch':
       return cli.switchBranch(repo, action.branch)
     case 'create-branch':

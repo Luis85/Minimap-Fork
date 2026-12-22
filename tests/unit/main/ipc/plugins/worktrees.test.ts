@@ -43,6 +43,7 @@ describe('Haupt-Teil der Worktrees (erweiterungen/08)', () => {
       'design-studio',
       'studio-assistants',
       'system-monitor',
+      'harness-details',
       'inbox',
       'canvas',
       'worktrees',

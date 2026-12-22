@@ -227,6 +227,19 @@
       "src/renderer/src/composables/use-history-messages.ts"
     ]
   },
+  "harness-details": {
+    "files": [
+      "src/shared/plugins/harness-details/**",
+      "src/main/ipc/plugins/harness-details/**",
+      "src/renderer/src/plugins/harness-details/**",
+      "src/shared/i18n/*/harness-details.ts",
+      "src/shared/contract/harness-details.ts",
+      "src/shared/harness/**",
+      "src/renderer/src/components/harness-details/**",
+      "tests/unit/renderer/src/components/harness-details/**",
+      "tests/unit/shared/harness/**"
+    ]
+  },
   "inbox": {
     "files": [
       "src/renderer/src/components/settings/SettingsInbox*.vue",

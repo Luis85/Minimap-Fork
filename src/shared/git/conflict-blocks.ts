@@ -29,6 +29,9 @@ export interface ConflictBlock {
   right: string
 }
 const marker = /^(<{7,}|\|{7,}|={7,}|>{7,})(?: (.*))?$/
+function finishBlock(ancestor: number, divider: number, end: number, found: RegExpExecArray) {
+  return divider < 0 ? undefined : { ancestor, divider, end, right: found[2] ?? '' }
+}
 function takeBlock(lines: string[], at: number, first: RegExpExecArray) {
   const width = first[1]!.length
   let ancestor = -1
@@ -37,18 +40,17 @@ function takeBlock(lines: string[], at: number, first: RegExpExecArray) {
     const found = marker.exec(lines[i]!)
     if (!found) continue
     if (found[1]!.length !== width) return
-    switch (found[1]![0]) {
+    const kind = found[1]!.charAt(0)
+    if (kind === '>') return finishBlock(ancestor, divider, i, found)
+    switch (kind) {
       case '|':
-        if (ancestor >= 0 || divider >= 0) return
+        if (Math.max(ancestor, divider) >= 0) return
         ancestor = i
         break
       case '=':
         if (divider >= 0) return
         divider = i
         break
-      case '>':
-        if (divider < 0) return
-        return { ancestor, divider, end: i, right: found[2] ?? '' }
       default:
         return
     }
@@ -87,7 +89,7 @@ export function resolveBlocks(text: string, blocks: ConflictBlock[], choices: Re
     if (!choice) continue
     for (let i = pos; i < block.start; i++) out.push(lines[i]!)
     const values = choice === 'both' ? [block.ours, block.theirs] : [block[choice]]
-    for (const value of values) if (value) for (const line of value) out.push(line)
+    for (const line of values.flat()) if (line !== undefined) out.push(line)
     pos = block.end + 1
   }
   return [...out, ...lines.slice(pos)].join('\n')

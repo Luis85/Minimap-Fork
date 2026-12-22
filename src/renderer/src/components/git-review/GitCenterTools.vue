@@ -17,6 +17,12 @@ const messages = useMessages()
 const c = computed(() => messages.value.gitCenter)
 const file = ref('path' in props.tool ? props.tool.path : '')
 const blame = ref(false)
+const preview = computed(() => {
+  const tool = props.tool
+  if (tool.kind !== 'tree') return undefined
+  return { kind: blame.value ? ('blame' as const) : ('file' as const), hash: tool.hash, path: file.value }
+})
+const fileAction = computed(() => (blame.value ? c.value.file : c.value.blame))
 const title = computed(() => c.value[props.tool.kind])
 const working = useGitWorkingStore()
 const conflict = computed(() => {
@@ -73,13 +79,11 @@ const versions = computed(() => {
           {{ c.backFiles }}
         </button>
         <button class="button small" :aria-pressed="blame" @click="blame = !blame">
-          {{ blame ? c.file : c.blame }}
+          {{ fileAction }}
         </button>
         <button class="button small" @click="$emit('history', file, tool.hash)">{{ c.fileLog }}</button>
       </div>
-      <GitCenterPreview
-        :query="blame ? { kind: 'blame', hash: tool.hash, path: file } : { kind: 'file', hash: tool.hash, path: file }"
-      />
+      <GitCenterPreview v-if="preview" :query="preview" />
     </template>
     <GitCenterPreview v-else :query="{ kind: 'tree', hash: tool.hash }" @open="file = $event" />
   </template>

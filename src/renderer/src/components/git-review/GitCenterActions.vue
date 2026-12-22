@@ -36,7 +36,7 @@ const c = computed(() => messages.value.gitCenter)
 const revision = computed(() => props.hash ?? props.head)
 const conflictPath = computed(() => {
   const file = props.target
-  if (!file || file.kind !== 'unstaged' || working.read.kind !== 'read') return
+  if (!file || file.kind !== 'unstaged' || working.read.kind !== 'read') return undefined
   return working.read.state.changes.find((change) => change.path === file.path && change.change === 'conflict')?.path
 })
 const tracked = computed(() =>
@@ -59,14 +59,16 @@ const tracked = computed(() =>
     <button v-if="revision" class="button small" @click="$emit('tool', { kind: 'tree', hash: revision, path: '' })">
       {{ c.tree }}
     </button>
-    <GitCenterNewTree v-if="hash" :key="hash" :hash="hash" />
-    <button v-if="hash" class="button small" @click="$emit('tool', { kind: 'rebasePlan', hash })">
-      {{ c.rebasePlan }}
-    </button>
-    <button v-if="hash && hash !== pinned" class="button small" @click="$emit('pin', hash)">
-      {{ c.choose }}
-    </button>
-    <button v-if="hash" class="button small" @click="$emit('compare')">{{ c.compare }}</button>
+    <template v-if="hash"
+      ><GitCenterNewTree :key="hash" :hash="hash" />
+      <button class="button small" @click="$emit('tool', { kind: 'rebasePlan', hash })">
+        {{ c.rebasePlan }}
+      </button>
+      <button v-if="hash !== pinned" class="button small" @click="$emit('pin', hash)">
+        {{ c.choose }}
+      </button>
+      <button class="button small" @click="$emit('compare')">{{ c.compare }}</button></template
+    >
     <button v-if="canPublish" class="button small" :disabled="!!actions.running" @click="publish">
       {{ messages.gitSync.through.action }}
     </button>

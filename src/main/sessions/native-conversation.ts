@@ -308,7 +308,15 @@ export function createNativeConversation(
       return { reason: 'permission-required' }
     }
     expected = parse(runId, randomUUID())
-    history.push({ commandId, prompt, references, events: [] })
+    const sent = providerPrompt(draft)
+    history.push({
+      commandId,
+      prompt,
+      references,
+      events: [],
+      submittedAt: Date.now(),
+      ...(draft.planAction && { promptPrefix: sent.slice(0, sent.length - prompt.length).trimEnd() })
+    })
     const saved = save()
     if ('reason' in saved) {
       history.pop()
@@ -321,7 +329,7 @@ export function createNativeConversation(
       sessionId,
       runId: expected,
       config: { ...options, cwd: entry.cwd },
-      prompt: providerPrompt(draft),
+      prompt: sent,
       references,
       ...(context.value.length ? { contents: context.value } : {})
     })

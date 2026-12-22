@@ -26,6 +26,18 @@ const enabled = computed(() => running.value.has('pull-requests'))
 const snapshot = computed(() => (enabled.value ? prs.snapshot : undefined))
 const health = computed(() => repositoryHealth(props.working, props.branches, trees.worktrees, snapshot.value))
 const groups = ['divergent', 'ahead', 'noTracking'] as const
+function branchCount(group: (typeof groups)[number]) {
+  return props.branches ? health.value[group].length : c.value.unknown
+}
+const failures = computed(() => (snapshot.value?.syncedAt ? health.value.failed.length : c.value.unknown))
+const reviewCount = computed(() => (snapshot.value ? health.value.reviews.length : c.value.unknown))
+const reviews = computed(() =>
+  health.value.reviews.map((pr) => ({
+    id: pr.id,
+    title: nameOf(pr),
+    suffix: pr.github?.signals?.ci === 'failed' ? c.value.ciFailed : ''
+  }))
+)
 const operation = computed(() => checkout.checkout?.operation)
 const stamp = computed(() =>
   snapshot.value?.syncedAt ? new Date(snapshot.value.syncedAt).toLocaleString(currentLocale()) : c.value.unknown
@@ -51,12 +63,8 @@ async function openRequest(id: string) {
       <span v-if="operation">{{ messages.gitBar.changes.operation[operation] }}</span>
       <span :class="{ warn: health.conflicts.length }">{{ c.conflictCount }} · {{ health.conflicts.length }}</span>
       <span>{{ c.dirty }} · {{ c.count(working.changes.length) }}</span>
-      <span :class="{ warn: health.divergent.length }"
-        >{{ c.divergent }} · {{ branches ? health.divergent.length : c.unknown }}</span
-      >
-      <span v-if="enabled" :class="{ warn: health.failed.length }"
-        >{{ c.ciFailed }} · {{ snapshot?.syncedAt ? health.failed.length : c.unknown }}</span
-      >
+      <span :class="{ warn: health.divergent.length }">{{ c.divergent }} · {{ branchCount('divergent') }}</span>
+      <span v-if="enabled" :class="{ warn: health.failed.length }">{{ c.ciFailed }} · {{ failures }}</span>
     </summary>
     <div class="columns">
       <section>
@@ -78,7 +86,7 @@ async function openRequest(id: string) {
       <section>
         <strong>{{ c.local }}</strong>
         <details v-for="group in groups" :key="group">
-          <summary>{{ c[group] }} · {{ branches ? health[group].length : c.unknown }}</summary>
+          <summary>{{ c[group] }} · {{ branchCount(group) }}</summary>
           <button
             v-for="branch in health[group]"
             :key="branch.name"
@@ -91,10 +99,10 @@ async function openRequest(id: string) {
         </details>
       </section>
       <section v-if="enabled">
-        <strong>{{ c.attention }} · {{ snapshot ? health.reviews.length : c.unknown }}</strong>
+        <strong>{{ c.attention }} · {{ reviewCount }}</strong>
         <small>{{ stamp }} · {{ c.unknownCi }} · {{ health.unknown.length }}</small>
-        <button v-for="pr in health.reviews" :key="pr.id" class="row" @click="openRequest(pr.id)">
-          {{ nameOf(pr) }} <small v-if="pr.github?.signals?.ci === 'failed'">{{ c.ciFailed }}</small>
+        <button v-for="pr in reviews" :key="pr.id" class="row" @click="openRequest(pr.id)">
+          {{ pr.title }} <small>{{ pr.suffix }}</small>
         </button>
       </section>
     </div>

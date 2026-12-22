@@ -24,6 +24,8 @@ const loading = ref(false)
 const warning = ref('')
 const saved = ref(false)
 const blocks = computed(() => conflictBlocks(result.value))
+const editable = computed(() => snapshot.value && !saved.value)
+const reloading = computed(() => loading.value || !!actions.running)
 const disabled = computed(
   () => !snapshot.value || blocks.value?.length !== 0 || !!actions.running || saved.value || loading.value
 )
@@ -92,7 +94,7 @@ void load()
     <p v-if="loading">{{ messages.gitBar.loading }}</p>
     <p v-if="warning" role="alert">{{ warning }}</p>
     <p v-if="saved" role="status">{{ c.savedResolution }}</p>
-    <template v-if="snapshot && !saved">
+    <template v-if="editable">
       <details>
         <summary>{{ c.common }}</summary>
         <GitCenterPreview :query="{ kind: 'index', path, stage: 1 }" />
@@ -119,7 +121,7 @@ void load()
       <label>{{ c.result }}<textarea v-model="result" spellcheck="false" :disabled="!!actions.running" /></label>
       <button class="button small primary" :disabled="disabled" @click="save">{{ c.writeResolution }}</button>
     </template>
-    <button v-if="!saved" class="button small" :disabled="loading || !!actions.running" @click="load(!!snapshot)">
+    <button v-if="!saved" class="button small" :disabled="reloading" @click="load(!!snapshot)">
       {{ c.reloadFile }}
     </button>
   </div>

@@ -75,6 +75,11 @@ function openCommit(hash: string, event: MouseEvent) {
   void select(hash)
   if (event.detail === 0) inspector.value?.focus()
 }
+function completeTool() {
+  tool.value = undefined
+  void refresh()
+}
+const hasMore = computed(() => history.value?.more)
 const olderLabel = computed(() => (limited.value ? c.value.limited : t.value.history.olderLoad))
 const historyTitle = computed(() =>
   snapshot.value?.scope.ref === 'all'
@@ -118,9 +123,7 @@ function showFile(file: GitDiffTarget) {
     <p v-if="problem" role="alert">
       {{ problem }} <button class="button small" @click="refresh">{{ t.retry }}</button>
     </p>
-    <p v-else-if="!snapshot" role="status">{{ t.loading }}</p>
-    <p v-else-if="!working" role="status">{{ t.loading }}</p>
-    <div v-else class="panels">
+    <div v-else-if="snapshot && working" class="panels">
       <aside>
         <GitCenterChanges :working="working" :target="target" @open="showFile" />
         <GitCenterExtras @open="showFile" @ignored="tool = { kind: 'ignored' }" />
@@ -151,7 +154,7 @@ function showFile(file: GitDiffTarget) {
           :active-index="activeIndex"
           @open="openCommit"
         />
-        <button v-if="history?.more" class="button small" :disabled="busy" @click="more">
+        <button v-if="hasMore" class="button small" :disabled="busy" @click="more">
           {{ olderLabel }}
         </button>
       </section>
@@ -171,10 +174,7 @@ function showFile(file: GitDiffTarget) {
           :tool="tool"
           :refs="catalog.names"
           @close="tool = undefined"
-          @done="
-            tool = undefined;
-            refresh()
-          "
+          @done="completeTool"
           @history="(path, hash) => browse(hash, path)"
         />
         <template v-else>
@@ -201,6 +201,7 @@ function showFile(file: GitDiffTarget) {
         </template>
       </section>
     </div>
+    <p v-else role="status">{{ t.loading }}</p>
   </section>
 </template>
 <style scoped>
