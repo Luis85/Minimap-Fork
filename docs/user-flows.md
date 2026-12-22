@@ -113,7 +113,7 @@ Durchgezogene Pfeile wechseln die Ansicht. Gestrichelte Pfeile öffnen einen Dia
 
 ## 4. Fenster schließen und App beenden
 
-- **Fenster schließen** (Cmd+W): ohne Rückfrage, außer eine Datei hat ungespeicherte Änderungen (Ablauf 18a). Sessions laufen im Hintergrund weiter. Unter macOS bleibt die App im Dock; ein Klick aufs Dock zeigt wieder die Startseite. Unter Windows beendet das letzte Fenster die App.
+- **Fenster schließen** (**Datei → Fenster schließen**, das ✕ des Fensters; Cmd+W nur auf der Startseite und am letzten Tab, sonst schließt es den Tab, siehe „Tastenkürzel“): ohne Rückfrage, außer eine Datei hat ungespeicherte Änderungen (Ablauf 18a). Sessions laufen im Hintergrund weiter. Unter macOS bleibt die App im Dock; ein Klick aufs Dock zeigt wieder die Startseite. Unter Windows beendet das letzte Fenster die App.
 - **Minimap beenden** (Cmd+Q): Hat in einem Fenster eine Datei ungespeicherte Änderungen, fragt die App zuerst danach (Ablauf 18a); „Abbrechen“ lässt die App offen. Haben offene Umgebungen Sessions mit Status *läuft*, fragt die App „Minimap beenden? N Sessions arbeiten noch.“
   - **Im Hintergrund weiterlaufen lassen** (Standard): Die App endet, die Sessions laufen weiter.
   - **N laufende beenden**: Die App beendet genau diese Sessions und dann sich selbst. Solange steht „N Sessions werden beendet …“ im Fenstertitel. Scheitert eine, nennt die App sie, sagt „Minimap bleibt offen.“ und bleibt offen.
@@ -370,6 +370,8 @@ Im Vollbild-Terminal gelten unter Windows die Tasten von Windows Terminal und VS
 
 Unter Linux gelten dieselben Tasten; ein Bild aus der Zwischenablage liest Claude Code dort mit Strg+V. AltGr-Zeichen und Akzent-Tasten fasst die App nicht an. Unter macOS gelten Cmd+C und Cmd+V.
 
+Ctrl+Tab, Ctrl+Shift+Tab und Ctrl+PageUp/PageDown wechseln auch im Terminal den Tab; Ctrl+T, Ctrl+W und Ctrl+1 bis 9 gehen im Terminal an `claude` (app-rahmen/98).
+
 F1 öffnet im Terminal einer Claude-Session die Übersicht **Tastenkürzel**. Im Terminal einer reinen Shell bleibt F1 bei der Shell (etwa die Hilfe der PowerShell); dort öffnen **Hilfe → Tastenkürzel** und `?` außerhalb des Terminals die Übersicht.
 
 ## Aktionen nach Ort
@@ -414,7 +416,12 @@ Alle Kürzel zeigt die App selbst: **Hilfe → Tastenkürzel**, Cmd+/ (Windows u
 | Cmd+0, Cmd+Plus, Cmd+- | Ctrl+0, Ctrl+Plus, Ctrl+- | Ansicht | Jedes Fenster | Originalgröße, Vergrößern, Verkleinern |
 | Cmd+/ | F1 | Hilfe | Jedes Fenster, auch aus dem Terminal; F1 nicht aus einer reinen Shell | Übersicht **Tastenkürzel** öffnen und wieder schließen; nicht über einem anderen Dialog, Popup oder Menü |
 | `?` | `?` | – | Jedes Fenster, nicht beim Tippen in Textfeld, Editor oder Terminal | Übersicht **Tastenkürzel** öffnen; dort und in ihrem Filter bleibt `?` ein Zeichen, im Terminal für `claude` |
-| Cmd+W | Ctrl+W | Datei | Jedes Fenster; unter Windows nicht aus dem Terminal | Fenster schließen |
+| Ctrl+Tab, Ctrl+Shift+Tab | dieselben | Gehe zu | Umgebungsfenster, auch aus dem Terminal | Nächster und voriger Tab in der Folge der Leiste, im Kreis (app-rahmen/98); in der Suche ihre Reiter |
+| Ctrl+PageDown, Ctrl+PageUp | dieselben | – | Umgebungsfenster, auch aus dem Terminal | Nächster und voriger Tab, wie Ctrl+Tab |
+| Cmd+1 bis Cmd+8, Cmd+9 | Ctrl+1 bis Ctrl+8, Ctrl+9 | Gehe zu (nur Cmd+9) | Umgebungsfenster; unter Windows und Linux nicht aus dem Terminal | Tab 1 bis 8, mit 9 der letzte Tab |
+| Cmd+T | Ctrl+T | Gehe zu | Umgebungsfenster; unter Windows und Linux nicht aus dem Terminal | Neuer Workspace-Tab, wie „+“ |
+| Cmd+W | Ctrl+W | Gehe zu | Jedes Fenster; unter Windows und Linux nicht aus dem Terminal | Vorderen Tab schließen, mit denselben Rückfragen wie ✕; am letzten Tab und auf der Startseite das Fenster schließen |
+| Cmd+Shift+PageUp, Cmd+Shift+PageDown | Ctrl+Shift+PageUp, Ctrl+Shift+PageDown | Gehe zu | Umgebungsfenster, auch aus dem Terminal | Vorderen Tab nach links oder rechts verschieben (app-rahmen/99) |
 | Cmd+Q | – | Minimap | App | App beenden, bei laufenden Sessions mit Rückfrage |
 | Alt-Klick auf **Neue Session** | Alt-Klick | – | Raster | Dialog „Neue Session“ |
 | Enter, Leertaste | Enter, Leertaste | – | Kachel, Explorer | Öffnen, Ordner auf- oder zuklappen |
@@ -434,6 +441,6 @@ Alle Kürzel zeigt die App selbst: **Hilfe → Tastenkürzel**, Cmd+/ (Windows u
 | Esc | Esc | – | Leseansicht, Datei-Vorschau | Ein vergrößertes Feld wiederherstellen, sonst zurück ins Raster, ohne Rückfrage; die Anordnung bleibt. Esc schließt nie ein Feld |
 | Esc | Esc | – | Rückfrage „Speichern, Verwerfen, Abbrechen“ | Abbrechen |
 
-Im Fenster der Startseite sind **Neue Session**, **Datei suchen**, **Speichern** und alles unter **Gehe zu** aus.
+Im Fenster der Startseite sind **Neue Session**, **Datei suchen**, **Speichern** und alles unter **Gehe zu** außer **Tab schließen** aus; Cmd+W schließt dort das Fenster.
 
-Im Vollbild-Terminal gehen die übrigen Tasten an `claude`, auch Esc, `?`, Ctrl+N, Ctrl+P, Ctrl+S, Ctrl+O und Ctrl+W. F1 geht unter Windows und Linux nicht an `claude`, sondern öffnet die Übersicht (im Terminal einer reinen Shell bleibt F1 bei der Shell); Ctrl+/ bleibt bei `claude` (das Terminal schickt dafür Ctrl+_, in Claude Code „Rückgängig“). Unter Windows nimmt Ctrl+Shift mit einem Buchstaben aus der Tabelle `claude` nichts weg: Das Terminal schickt dafür dasselbe Zeichen wie für Ctrl mit dem Buchstaben, und das bleibt bei `claude`. Darum öffnet unter Windows Ctrl+Shift+O den Ordner, denn Ctrl+O zeigt in Claude Code das Transcript.
+Im Vollbild-Terminal gehen die übrigen Tasten an `claude`, auch Esc, `?`, Ctrl+N, Ctrl+P, Ctrl+S, Ctrl+O, Ctrl+W, Ctrl+T und Ctrl+1 bis Ctrl+9 (Claude Code, Codex und Gemini belegen Ctrl+T, Codex und Gemini Ctrl+W). Ctrl+Tab, Ctrl+Shift+Tab, Ctrl+PageUp und Ctrl+PageDown (auch mit Shift) nimmt die App immer, auch unter macOS: Keine der CLIs belegt sie. F1 geht unter Windows und Linux nicht an `claude`, sondern öffnet die Übersicht (im Terminal einer reinen Shell bleibt F1 bei der Shell); Ctrl+/ bleibt bei `claude` (das Terminal schickt dafür Ctrl+_, in Claude Code „Rückgängig“). Unter Windows nimmt Ctrl+Shift mit einem Buchstaben aus der Tabelle `claude` nichts weg: Das Terminal schickt dafür dasselbe Zeichen wie für Ctrl mit dem Buchstaben, und das bleibt bei `claude`. Darum öffnet unter Windows Ctrl+Shift+O den Ordner, denn Ctrl+O zeigt in Claude Code das Transcript.

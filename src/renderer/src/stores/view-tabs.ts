@@ -12,7 +12,16 @@ import { refresh, type Resolve } from '../frame/layout-memory'
 import type { Content, Layout } from '../frame/layout'
 import { terminalOf, type NavigationStep, type TabTarget } from '../frame/main-view'
 import { paneShowing } from '../frame/pane-showing'
-import { frontTab, linkWorkspace, retainedTab, tabOfWorkspace, withTabView, type Tab, type Tabs } from '../frame/tabs'
+import {
+  frontTab,
+  linkWorkspace,
+  moveTab,
+  retainedTab,
+  tabOfWorkspace,
+  withTabView,
+  type Tab,
+  type Tabs
+} from '../frame/tabs'
 import type { View } from '../frame/view-history'
 import { layoutOf } from '../frame/view-reducer'
 
@@ -161,6 +170,8 @@ export function useTabWays({ tabs, navigate, freshPane }: TabHost) {
     openInNewTab: (target: TabTarget): Promise<boolean> => navigate({ type: 'open-tab', ...target }),
     /** „Tab behalten“ und Doppelklick: Der lose Tab wird fest. */
     keepTab: (tab: number): Promise<boolean> => navigate({ type: 'keep-tab', tab }),
+    /** Mod+Umschalt+Bild auf/ab (app-rahmen/98, 99): verschiebt den Tab an die Stelle `to`; kein Weg, kein Schritt im Verlauf. */
+    moveTab: (tab: number, to: number): void => void (tabs.value = moveTab(tabs.value, tab, to)),
     /** Ein Klick auf den Tab bringt ihn nach vorn. */
     showTab: (tab: number): Promise<boolean> => navigate({ type: 'front-tab', tab }),
     /** Schließt den Tab; verlässt dabei eine Datei mit Ungespeichertem ihr Feld, fragt sie vorher. */

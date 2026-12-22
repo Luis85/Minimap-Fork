@@ -72,7 +72,11 @@ useFollowers([
       api.app.onNotice(receiveNotice),
       api.app.onQuitQuestion((question) => (quitQuestion.value = question)),
       // Cmd+/ bzw. F1 und „Hilfe → Tastenkürzel“ schalten die Übersicht um, auch auf der Startseite (hotkeys-anzeigen/04).
-      followCommands({ 'key-overview': () => void dialogs.toggleKeyOverview() })
+      followCommands({
+        'key-overview': () => void dialogs.toggleKeyOverview(),
+        // Mod+W ohne Tabs (Startseite, Laden): das Fenster wie sein ✕; in einer Umgebung nimmt es `useGoCommands` (app-rahmen/98).
+        'go-closeTab': () => void (view.value !== 'environment' && api.app.runCommand('window-close'))
+      })
     ])
   }
 ])

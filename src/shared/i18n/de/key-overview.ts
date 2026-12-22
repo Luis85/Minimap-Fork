@@ -33,6 +33,7 @@ export const keyOverview = {
     openHit: 'Treffer öffnen',
     openHitBeside: 'Treffer daneben öffnen',
     nextTab: 'Nächster, voriger Reiter',
+    showTab: 'Tab 1 bis 8 zeigen',
     closeOverlay: 'Suche, Dialog oder Popup schließen',
     backToGrid: 'Zurück ins Raster',
     moveBetweenTiles: 'Zur Kachel daneben',

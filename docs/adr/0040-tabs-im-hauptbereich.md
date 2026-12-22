@@ -32,4 +32,5 @@ Entschieden im Grilling vom 20. Dezember 2026 (Fragen 1 bis 19). Plan und Ticket
 - „Aktuelle Anordnung“ ist kein eigener Eintrag mehr in Seitenleiste und Umschalter.
 - Ctrl+W bzw. Cmd+W verbirgt das Fenster nur noch, wenn ein Tab übrig ist (ADR 0025 bleibt sonst gültig).
 - Ctrl+Tab und Ctrl+PageUp/Down gehören der App und gehen nicht mehr an die CLI im Terminal; Ctrl+1 bis 9 und Ctrl+T nur außerhalb des Terminals.
+- **Mod+W (app-rahmen/98):** Die Rolle `close` von Electron entfällt. Mod+W ist der Befehl „Gehe zu › Tab schließen“ (`go-closeTab`, `window: true`): Das Menü nimmt die Taste und schickt sie ans Fenster, das entscheidet. Es schließt den vorderen Tab mit denselben Rückfragen wie ✕; am letzten Tab und auf der Startseite ruft es „Datei › Fenster schließen“ (`window-close`, ohne Kürzel), und der Hauptprozess schließt das Fenster wie sein ✕, also verbergen oder fragen nach ADR 0025. Das ✕ des Fensters, der Tray und Cmd+Q bleiben, wie sie sind. Im Terminal unter Windows und Linux geht Ctrl+W weiter an die CLI (Codex und Gemini löschen damit ein Wort).
 - DESIGN.md: Die Regel gegen Tab-Leisten bleibt; diese Leiste ist die eine begründete Ausnahme.
