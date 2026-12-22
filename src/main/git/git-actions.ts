@@ -111,7 +111,8 @@ function unsupported(action: GitAction) {
 }
 
 export function createGitActions(parts: GitActionParts) {
-  const resources = actionResources(parts.files, parts.paths ?? pathRulesFor(parts.platform), parts.platform)
+  const paths = parts.paths ?? pathRulesFor(parts.platform)
+  const resources = actionResources(parts.files, paths, parts.platform)
   const pendingReview = new Map<string, Set<string>>()
   const runs = new Map<string, Request>()
   let disposed = false
@@ -232,10 +233,11 @@ export function createGitActions(parts: GitActionParts) {
     if (action.kind === 'delete-remote-branch') return deleteRemote(run, action)
     if (action.kind === 'discard' && action.untracked.length) return discardFiles(run, action)
     if (isVisibleAction(action)) return visible(run, action, request)
+    return localAction(action, request, run)
+  }
+  function localAction(action: Exclude<GitAction, VisibleAction>, request: Request, run: PanelRun) {
     if (action.kind === 'revision')
-      return runRevision(run, action.edit, (parts.paths ?? pathRulesFor(parts.platform)).join, (validate) =>
-        quiet(run.target.root, action, request, validate)
-      )
+      return runRevision(run, action.edit, paths.join, (validate) => quiet(run.target.root, action, request, validate))
     return quiet(run.target.root, action, request, run.validate)
   }
 

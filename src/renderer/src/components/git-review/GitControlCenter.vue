@@ -9,6 +9,7 @@ import GitCenterTools from './GitCenterTools.vue'
 import GitCenterFilters from './GitCenterFilters.vue'
 import GitCenterExtras from './GitCenterExtras.vue'
 import GitCenterActions from './GitCenterActions.vue'
+import GitCenterRequests from './GitCenterRequests.vue'
 import GitCenterEdit from './GitCenterEdit.vue'
 import { useGitBarStore } from '../../stores/git-bar'
 import GitCenterInspector from './GitCenterInspector.vue'
@@ -25,6 +26,8 @@ const {
   snapshot,
   working,
   branches,
+  branchReason,
+  workingReason,
   history,
   failed,
   busy,
@@ -41,6 +44,13 @@ const {
   pinned
 } = useGitCenter()
 const tool = ref<CenterTool>()
+const problem = computed(() =>
+  failed.value
+    ? c.value.readError(c.value.title, t.value.reasons.git)
+    : workingReason.value
+      ? t.value.reasons[workingReason.value]
+      : undefined
+)
 const refs = computed(() => (snapshot.value?.refs?.ok ? snapshot.value.refs.text.split('\n').filter(Boolean) : []))
 const rows = computed(() =>
   (history.value?.line ?? []).map((commit, block) => ({
@@ -81,9 +91,6 @@ function openCommit(hash: string, event: MouseEvent) {
   void select(hash)
   if (event.detail === 0) inspector.value?.focus()
 }
-const branchReason = computed(() =>
-  snapshot.value && !snapshot.value.branches.ok ? snapshot.value.branches.reason : undefined
-)
 const olderLabel = computed(() => (limited.value ? c.value.limited : t.value.history.olderLoad))
 const historyTitle = computed(() =>
   snapshot.value?.scope.ref === 'all' ? c.value.all : t.value.history.label(snapshot.value?.scope.ref ?? 'HEAD')
@@ -126,17 +133,16 @@ function showFile(file: GitDiffTarget) {
       <button class="button small" :aria-pressed="bar.open" @click="bar.toggle">{{ t.toggle }}</button>
       <button class="button small" :disabled="busy" @click="refresh">{{ refreshLabel }}</button>
     </header>
-    <p v-if="failed" role="alert">
-      {{ c.readError(c.title, t.reasons.git) }} <button class="button small" @click="refresh">{{ t.retry }}</button>
+    <p v-if="problem" role="alert">
+      {{ problem }} <button class="button small" @click="refresh">{{ t.retry }}</button>
     </p>
     <p v-else-if="!snapshot" role="status">{{ t.loading }}</p>
-    <p v-else-if="!snapshot.working.ok" role="alert">
-      {{ t.reasons[snapshot.working.reason] }} <button class="button small" @click="refresh">{{ t.retry }}</button>
-    </p>
-    <div v-else-if="working" class="panels">
+    <p v-else-if="!working" role="status">{{ t.loading }}</p>
+    <div v-else class="panels">
       <aside>
         <GitCenterChanges :working="working" :target="target" @open="showFile" />
-        <GitCenterExtras :stashes="snapshot.stashes" @open="showFile" @ignored="tool = { kind: 'ignored' }" />
+        <GitCenterExtras @open="showFile" @ignored="tool = { kind: 'ignored' }" />
+        <GitCenterRequests :revision="scope.ref" :branch="working.branch" />
         <GitCenterRefs :branches="branches" :reason="branchReason" @retry="refresh" @browse="browse" />
       </aside>
       <section ref="logPane" class="log">

@@ -47,12 +47,10 @@ export function scopedHistory(run: Run, repo: string, count: number, scope: Hist
     ...(scope.path ? [scope.path] : [])
   ])
 }
-function inspectArgs(q: Exclude<Inspection, { kind: 'working' }>): string[] {
+function inspectArgs(q: Exclude<Inspection, { kind: 'working' | 'ignored' }>): string[] {
   switch (q.kind) {
     case 'refs':
       return ['for-each-ref', '--sort=refname', '--format=%(refname)', 'refs/heads', 'refs/remotes', 'refs/tags']
-    case 'ignored':
-      return ['ls-files', '--others', '--ignored', '--exclude-standard', '--directory', '-z', '--']
     case 'tree':
       return ['ls-tree', '-rz', '--name-only', q.hash, '--']
     case 'file':
@@ -68,6 +66,7 @@ function inspectArgs(q: Exclude<Inspection, { kind: 'working' }>): string[] {
   }
 }
 export function inspectRepository(run: Run, repo: string, query: Inspection): Promise<GitRun> {
-  if (!v.is(inspection, query) || query.kind === 'working') return Promise.resolve({ reason: 'refused' })
+  if (!v.is(inspection, query) || query.kind === 'working' || query.kind === 'ignored')
+    return Promise.resolve({ reason: 'refused' })
   return run(repo, [...read, ...inspectArgs(query)])
 }

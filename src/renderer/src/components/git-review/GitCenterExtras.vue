@@ -1,52 +1,35 @@
 <script setup lang="ts">
-import { shallowRef, computed } from 'vue'
-import { api } from '../../app/api'
+import { computed } from 'vue'
+import { useGitStashesStore } from '../../stores/git-stashes'
 import { useMessages } from '../../composables/use-i18n'
 import { stashLabel, stashFileRows } from '../../git-bar/stash-rows'
 import type { GitDiffTarget } from '../../../../shared/git/git-bar'
-import type { Stash } from '../../../../shared/git/stashes'
-import { latest } from '../../util/latest'
-import { reportError } from '../../errors/report-error'
-defineProps<{ stashes: Awaited<ReturnType<typeof api.gitBar.stashes>> }>()
 defineEmits<{ open: [target: GitDiffTarget]; ignored: [] }>()
 const t = useMessages()
-const chosen = shallowRef<Stash>()
-const result = shallowRef<Awaited<ReturnType<typeof api.gitBar.stashFiles>>>()
-const next = latest()
-const rows = computed(() => (chosen.value && result.value?.ok ? stashFileRows(chosen.value, result.value.files) : []))
-async function toggle(stash: Stash) {
-  const current = next()
-  result.value = undefined
-  if (chosen.value?.hash === stash.hash) {
-    chosen.value = undefined
-    return
-  }
-  chosen.value = stash
-  try {
-    const files = await api.gitBar.stashFiles({ hash: stash.hash, untracked: stash.untracked })
-    if (current()) result.value = files
-  } catch (error) {
-    if (current()) result.value = { ok: false, reason: 'git' }
-    reportError('Stash im Kontrollzentrum lesen', error)
-  }
-}
+const store = useGitStashesStore()
+const stashes = computed(() => (store.read.kind === 'read' ? store.read.stashes : undefined))
+const chosen = computed(() => stashes.value?.find(store.isSelected))
+const result = computed(() => store.selected?.read)
+const rows = computed(() =>
+  chosen.value && result.value?.kind === 'read' ? stashFileRows(chosen.value, result.value.files.files) : []
+)
 const notice = computed(() => {
-  if (!result.value) return t.value.gitBar.loading
-  if (!result.value.ok) return t.value.gitBar.reasons[result.value.reason]
-  if (result.value.fileCount > rows.value.length)
-    return t.value.gitStashes.moreFiles(result.value.fileCount - rows.value.length)
-  return rows.value.length ? '' : t.value.gitCenter.emptyResult
+  const read = result.value
+  if (!read || read.kind === 'reading') return t.value.gitBar.loading
+  if (read.kind === 'failed') return t.value.gitBar.reasons[read.reason]
+  const omitted = read.files.fileCount - rows.value.length
+  return omitted ? t.value.gitStashes.moreFiles(omitted) : ''
 })
 </script>
 <template>
   <button class="row ignored" @click="$emit('ignored')">{{ t.gitCenter.ignored }}</button>
-  <details v-if="stashes?.ok">
-    <summary>{{ t.gitCenter.stash }} · {{ stashes.stashes.length }}</summary>
-    <template v-for="stash in stashes.stashes" :key="stash.index">
-      <button class="row" :aria-expanded="chosen?.hash === stash.hash" @click="toggle(stash)">
+  <details v-if="stashes">
+    <summary>{{ t.gitCenter.stash }} · {{ stashes.length }}</summary>
+    <template v-for="stash in stashes" :key="stash.index">
+      <button class="row" :aria-expanded="store.isSelected(stash)" @click="store.toggleStash(stash)">
         {{ t.gitStashes.diffOrigin(stash.index) }} · {{ stashLabel(stash) }}
       </button>
-      <div v-if="chosen?.hash === stash.hash" class="files">
+      <div v-if="store.isSelected(stash)" class="files">
         <p v-if="notice">{{ notice }}</p>
         <button v-for="row in rows" :key="row.key" class="row" @click="$emit('open', row.target)">
           {{ row.path }}

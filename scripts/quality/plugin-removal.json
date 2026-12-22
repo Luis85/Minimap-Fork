@@ -19,6 +19,8 @@
       "src/shared/i18n/en/git-center.ts",
       "src/renderer/src/components/git-review/GitCenterDiff.vue",
       "src/renderer/src/components/git-review/GitCenterActions.vue",
+      "src/renderer/src/components/git-review/GitCenterRequests.vue",
+      "src/renderer/src/components/git-review/GitCenterWorktree.vue",
       "src/renderer/src/components/git-review/GitCenterPartial.vue",
       "src/renderer/src/components/git-review/GitCenterEdit.vue",
       "src/renderer/src/components/git-review/GitCenterCompare.vue",

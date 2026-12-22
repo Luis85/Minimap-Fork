@@ -1,6 +1,12 @@
 # Git-Kontrollzentrum · Funktionsvergleich
 
-**Stand 22. Dezember 2026.** Die erste Ansicht ist als nachgeladene [Hauptseite](../../../../src/renderer/src/components/git-review/GitControlCenter.vue) eingebaut. Einstieg über die Git-Leiste. Links stehen Arbeitskopie, Worktrees und Branches, in der Mitte der Verlauf von HEAD, rechts die gewählte Änderung. Der Knopf „Git-Leiste“ öffnet die bestehenden Aktionen daneben. [Nutzerberichte und Bedienproben](vergleich.md).
+**Stand 22. Dezember 2026.** Die erste Ansicht ist als nachgeladene [Hauptseite](../../../../src/renderer/src/components/git-review/GitControlCenter.vue) eingebaut. Einstieg über die Git-Leiste. Links stehen Arbeitskopie, Worktrees und Branches, in der Mitte der Verlauf aller Referenzen oder der gewählten Revision, rechts die gewählte Änderung. Der Knopf „Git-Leiste“ öffnet die bestehenden Aktionen daneben. [Nutzerberichte und Bedienproben](vergleich.md).
+
+## Integrationsgrenzen
+
+Die Hauptseite erweitert die feste Git-Erweiterung über die bestehenden Verträge `gitBar` und `gitActions`. Die Leiste und das Kontrollzentrum teilen sich Arbeitskopie, Branches, Stashes, Commitdetails und das Aktualisieren. Der Graph braucht eine eigene Auswahl. Der Hauptprozess prüft lokale Schreibaufträge über die bestehende Reservierung und Rückfrage ([ADR 0045](../../../../docs/adr/0045-kontrollzentrum-git.md)).
+
+Pull Requests kommen aus dem vorhandenen PR-Store. Die Liste zeigt lokale und mit GitHub verbundene offene PRs, auf einem gewählten Branch nur passende Einträge. „GitHub abgleichen“ verwendet die bestehende Sync-Aktion. Der Wechsel zur PR-Seite übergibt die ID, Freigabe und Integration bleiben dort ([ADR 0039](../../../../docs/adr/0039-pr-freigabe-und-merge.md)). Ohne die PR-Erweiterung bleibt Git lokal bedienbar.
 
 ## Was als Parität zählt
 
@@ -8,16 +14,16 @@
 
 | Aufgabe | Heute in Minimap | Noch zu prüfen oder zu bauen |
 | --- | --- | --- |
-| [Verlauf erkunden](https://www.jetbrains.com/help/idea/log-tab.html) | Graph ab HEAD, erste Eltern, Merge-Seitenlinien, Suche in geladenen Betreffzeilen, Namen, Refs und Hashes, ältere Seiten, Commitdetails und Diff | Gesamter Graph aller Refs einschließlich unverbundener Branches, Filter nach Ref, Pfad, Datum und Autor über den geladenen Ausschnitt hinaus, Sprung zu Hash, Vergleich zweier Stände, Baum einer Revision |
-| Änderungen verstehen | Konflikte, Index und weitere Änderungen getrennt, zwei Diffs für denselben Pfad, binäre und gekürzte Diffs über die gemeinsame Anzeige | Drei Versionen nebeneinander, Zeilen und Hunks vormerken, ignorierte Dateien, Umbenennungen verfolgen, Blame und Dateiverlauf |
+| [Verlauf erkunden](https://www.jetbrains.com/help/idea/log-tab.html) | Topologischer Graph aller Refs einschließlich getrennter Linien. Filter vor der Seitengrenze nach Ref, Datei, Autor, Nachricht und Datum. Sprung zu Hash, Vergleich zweier Stände, gemeinsame Basis, Baum und Text einer Revision | Mehr als 2.000 Treffer, Vergleich auf Dateiebene, Referenzabnahme |
+| Änderungen verstehen | HEAD, Index und Arbeitskopie, einzelne Abschnitte und Zeilen vor- und zurücknehmen, ignorierte Pfade, Blame, Dateiverlauf mit Umbenennungen auf einer Linie | Teilvormerkung für neue, umbenannte oder gelöschte Dateien, Sonderfälle ohne Schlussumbruch und Dateien über 128 Ki Zeichen |
 | Commit und Veröffentlichung | [Leiste](../../spec.md) mit Vormerken, Commit, Amend, Fetch, Pull, Push und expliziter Lease | Ausgewählte Commits veröffentlichen, bis zu einem Commit pushen, Signaturzustand anzeigen, Änderungen zwischen Vorschau und Bestätigung prüfen |
-| Branches und Remotes | Lokale Branches und lokal bekannte Branches auf origin, Worktree-Pfade, Upstream-Abstand. Wechsel über Leiste | Weitere Remotes verwalten, Tags anlegen und veröffentlichen, Branch umbenennen, divergente Branches vergleichen, ausgecheckten und betrachteten Branch getrennt markieren |
-| [Worktrees](https://git-scm.com/docs/git-worktree) | Status und Pfad, Verwaltung in den vorhandenen Minimap-Ansichten | Aus dem Graphen anlegen, Besitzer und laufende Sessions verknüpfen, Sperren und verwaiste Einträge mit Vorschau prüfen |
-| Stashes | Liste und Aktionen der Leiste einschließlich Apply, Pop und Drop | Auswahl einzelner Dateien, Vorschau neben dem Graphen, als Branch wiederherstellen, Sammelaktionen gesondert bewerten |
-| [Historie ändern](https://www.jetbrains.com/help/idea/edit-project-history.html) | Amend in der Leiste | Reset-Modi, Revert, Cherry-pick, interaktiver Rebase mit Reword, Drop, Fixup, Squash, Sortieren und Aufteilen. Vorher betroffene lokale und veröffentlichte Commits zeigen |
-| [Konflikte lösen](https://www.jetbrains.com/help/idea/resolve-conflicts.html) | Konfliktgruppe, bestehende Abläufe der Git-Leiste | Gemeinsame Basis und beide Seiten mit konkreten Ref-Namen, editierbares Ergebnis, Fortsetzen, Überspringen und Abbrechen je Vorgang einschließlich Neustart prüfen |
+| Branches und Remotes | Lokale Branches und lokal bekannte Branches auf origin, Worktree-Pfade, Upstream-Abstand. Wechsel über Leiste. Lokale Branches und Tags ab Commit anlegen, aktiven Branch umbenennen, getrennte Ziele für Betrachtung und Checkout, Vergleich über alle Remotes | Weitere Remotes verwalten und Tags veröffentlichen |
+| [Worktrees](https://git-scm.com/docs/git-worktree) | Status, Pfad, Besitzer, Sessionvorschau und Einstieg in die vorhandene Verwaltung | Aus dem Graphen anlegen, Sperren und verwaiste Einträge mit Vorschau prüfen |
+| Stashes | Liste und Aktionen der Leiste einschließlich Apply, Pop und Drop. Dateiauswahl für neue Stashes und Vorschau neben dem Graphen | Als Branch wiederherstellen, Sammelaktionen gesondert bewerten |
+| [Historie ändern](https://www.jetbrains.com/help/idea/edit-project-history.html) | Amend in der Leiste, Cherry-pick, Revert, Merge, Rebase, Soft und Mixed Reset mit Rückfrage | Weitere Reset-Modi, interaktiver Rebase mit Reword, Drop, Fixup, Squash, Sortieren und Aufteilen. Vorher betroffene lokale und veröffentlichte Commits zeigen |
+| [Konflikte lösen](https://www.jetbrains.com/help/idea/resolve-conflicts.html) | Konfliktgruppe, bestehende Abläufe der Git-Leiste, Fortsetzen und Abbrechen per Git-Marker, Überspringen außer bei Merge | Gemeinsame Basis und beide Seiten mit konkreten Ref-Namen, editierbares Ergebnis und Abnahme nach Neustart |
 | Repository einrichten | Die Seite setzt ein geöffnetes Repository voraus | Init, Clone, flachen Klon vervollständigen, Submodule und mehrere Wurzeln gegen Referenz prüfen |
-| [Eigenheiten von Rebased](https://github.com/DetachHead/rebased/blob/c43209530e16fd6c9ae6084610fd2b03e1e0b0d7/README.md#exclusive-features) | Verlauf in Hauptbereich und Leiste, kein neuer Projektordner oder Suchindex für diese Ansicht | Position und Auswahl pro Umgebung merken, Kosten von Dateisuche separat ausweisen, Vue-Hervorhebung im Diff prüfen. JetBrains-Marktplatz und TextMate-Kompatibilität als eigene Produktentscheidung behandeln |
+| [Eigenheiten von Rebased](https://github.com/DetachHead/rebased/blob/c43209530e16fd6c9ae6084610fd2b03e1e0b0d7/README.md#exclusive-features) | Verlauf in Hauptbereich und Leiste, Filter, Pin, Scrollposition und Commit pro Umgebung im Fenster, kein neuer Projektordner oder Suchindex | Wiederherstellung nach App-Neustart, Kosten von Dateisuche separat ausweisen, Vue-Hervorhebung im Diff prüfen. JetBrains-Marktplatz und TextMate-Kompatibilität als eigene Produktentscheidung behandeln |
 
 ## Reihenfolge und Abnahme
 

@@ -46,15 +46,18 @@ const local = [
   'protocol.allow=never'
 ]
 function args(edit: RevisionEdit): string[] | undefined {
+  if (edit.operation === 'rename') return edit.branch ? ['branch', '-m', '--', edit.branch, edit.name] : undefined
+  if (edit.operation === 'stash-files') return ['--literal-pathspecs', 'stash', 'push', '-u', '--', ...edit.paths]
+  if (edit.operation === 'resume')
+    return edit.process === 'merge' && edit.step === 'skip' ? undefined : [edit.process, '--' + edit.step]
+  return targetArgs(edit)
+}
+function targetArgs(edit: Extract<RevisionEdit, { target: string }>): string[] {
   switch (edit.operation) {
     case 'branch':
       return ['branch', '--no-track', '--', edit.name, edit.target]
     case 'tag':
       return ['-c', 'tag.gpgSign=false', '-c', 'tag.forceSignAnnotated=false', 'tag', '--', edit.name, edit.target]
-    case 'rename':
-      return edit.branch ? ['branch', '-m', '--', edit.branch, edit.name] : undefined
-    case 'stash-files':
-      return ['--literal-pathspecs', 'stash', 'push', '-u', '--', ...edit.paths]
     case 'cherry-pick':
     case 'revert':
       return [edit.operation, '--no-edit', edit.target]
@@ -65,8 +68,6 @@ function args(edit: RevisionEdit): string[] | undefined {
       return ['merge', '--no-edit', '--no-autostash', edit.target]
     case 'rebase':
       return ['rebase', '--no-autostash', edit.target]
-    case 'resume':
-      return edit.process === 'merge' && edit.step === 'skip' ? undefined : [edit.process, '--' + edit.step]
   }
 }
 export function revisionArgs(edit: RevisionEdit) {

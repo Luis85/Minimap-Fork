@@ -1,8 +1,8 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
 import type { WorkingState } from '../../../../shared/git/working-changes'
-import { revisions, type RevisionEdit } from '../../../../shared/git/revision-edit'
-import { isSafeRefName } from '../../../../shared/git/ref-name'
+import { revisionEdit, revisions, type RevisionEdit } from '../../../../shared/git/revision-edit'
+import { safeParse } from 'valibot'
 import { shortHash } from '../../git-bar/commit-labels'
 import { useGitActionsStore } from '../../stores/git-actions'
 import { useGitCheckoutStore } from '../../stores/git-checkout'
@@ -39,18 +39,16 @@ watch([operation, target], () => {
 })
 function request(): RevisionEdit | undefined {
   const { head, branch } = props.working
-  if (!head || !target.value || blocked.value) return
-  const chosen = operation.value
-  const expected = { head, branch }
-  if (chosen === 'stash-files')
-    return paths.value.length ? { ...expected, operation: chosen, paths: [...paths.value] } : undefined
-  if (chosen === 'rename')
-    return branch && isSafeRefName(name.value) ? { ...expected, operation: chosen, name: name.value } : undefined
-  if (chosen === 'branch' || chosen === 'tag')
-    return isSafeRefName(name.value)
-      ? { ...expected, operation: chosen, name: name.value, target: target.value }
-      : undefined
-  return { ...expected, operation: chosen, target: target.value }
+  if (blocked.value || (operation.value === 'rename' && !branch)) return
+  const parsed = safeParse(revisionEdit, {
+    head,
+    branch,
+    operation: operation.value,
+    name: name.value,
+    target: target.value,
+    paths: [...paths.value]
+  })
+  return parsed.success ? parsed.output : undefined
 }
 const edit = computed(request)
 async function run(value: RevisionEdit | undefined) {

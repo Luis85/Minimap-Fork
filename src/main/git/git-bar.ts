@@ -30,7 +30,8 @@ import { pathRulesFor } from '../platform'
 
 /** Was die Leiste von außen braucht. */
 export interface GitBarSources {
-  cli: GitBarCli & Pick<GitCli, 'status' | 'countCommits' | 'pushRemotes' | 'pushConfig' | 'pushTargets' | 'pushUrls'>
+  cli: GitBarCli &
+    Pick<GitCli, 'status' | 'listIgnored' | 'countCommits' | 'pushRemotes' | 'pushConfig' | 'pushTargets' | 'pushUrls'>
   files: GitFiles
   /** Die Pfadregeln, nach denen der Checkout gesucht wird. */
   platform: PathPlatform
@@ -134,6 +135,11 @@ function limitedText(text: string, separator: string): InspectionText {
   return { text: text.slice(0, end < 0 ? 0 : end + 1), truncated: true }
 }
 
+async function workingText(top: string, file: string, sources: GitBarSources) {
+  if (!isRelativeInside(file) || file.endsWith('/')) return undefined
+  const read = sources.readInside ?? sources.files.readTextInside
+  return read?.(top, file, MAX_PATCH_BYTES)
+}
 /** Revisionsinhalte bleiben Daten. Die Arbeitskopie liest ausschließlich der begrenzte Dateizugriff. */
 export function readInspection(
   environment: string,
@@ -142,12 +148,11 @@ export function readInspection(
 ): Promise<Answer<InspectionText>> {
   return inCheckout<InspectionText>(environment, sources, async (top) => {
     if (query.kind === 'working') {
-      if (!isRelativeInside(query.path)) return { ok: false, reason: 'unknown' }
-      const read = sources.readInside ?? sources.files.readTextInside
-      const text = await read?.(top, query.path, MAX_PATCH_BYTES)
+      const text = await workingText(top, query.path, sources)
       return text === undefined ? { ok: false, reason: 'unknown' } : { ok: true, text, truncated: false }
     }
-    const run = await sources.cli.inspectRepository(top, query)
+    const run =
+      query.kind === 'ignored' ? await sources.cli.listIgnored(top) : await sources.cli.inspectRepository(top, query)
     if ('reason' in run || run.exitCode !== 0) return { ok: false, reason: reasonOf(run) }
     const paths = query.kind === 'tree' || query.kind === 'ignored'
     if (!paths && run.stdout.includes('\0')) return { ok: false, reason: 'unknown' }
@@ -171,9 +176,7 @@ export function readCommit(environment: string, hash: string, sources: GitBarSou
 
 /** Eine neue Datei im Arbeitsordner, gelesen statt verglichen: Git kennt sie noch nicht. */
 async function untrackedPatch(top: string, file: string, sources: GitBarSources): Promise<Answer<GitPatch>> {
-  if (!isRelativeInside(file) || file.endsWith('/')) return { ok: false, reason: 'unknown' }
-  const read = sources.readInside ?? sources.files.readTextInside
-  const text = read ? await read(top, file, MAX_PATCH_BYTES) : undefined
+  const text = await workingText(top, file, sources)
   return text === undefined ? { ok: false, reason: 'unknown' } : { ok: true, ...cappedPatch(addedFilePatch(text)) }
 }
 

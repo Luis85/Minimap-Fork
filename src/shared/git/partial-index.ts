@@ -10,7 +10,7 @@ export const indexSelection = v.object({
   lines: v.pipe(v.array(lineNumber), v.minLength(1), v.maxLength(4096))
 })
 export type IndexSelection = v.InferOutput<typeof indexSelection>
-export interface SelectableHunk {
+interface SelectableHunk {
   header: string
   lines: string[]
 }

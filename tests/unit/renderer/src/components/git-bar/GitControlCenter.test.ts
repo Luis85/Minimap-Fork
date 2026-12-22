@@ -1,8 +1,10 @@
 import { flushPromises } from '@vue/test-utils'
-import { describe, it, expect } from 'vitest'
+import { describe, it, expect, vi } from 'vitest'
 import { mountWithApp } from '@tests/unit/mount'
 import { createFakeApi } from '@tests/unit/fake-api'
 import { contract } from '@src/shared/contract'
+import { pullRequests } from '@src/shared/contract/pull-requests'
+import { usePullRequestsStore } from '@src/renderer/src/stores/pull-requests'
 import GitControlCenter from '@src/renderer/src/components/git-review/GitControlCenter.vue'
 import GitBar from '@src/renderer/src/components/git-bar/GitBar.vue'
 import { useViewStore } from '@src/renderer/src/stores/view'
@@ -42,6 +44,40 @@ function repository() {
   return api
 }
 describe('Git-Kontrollzentrum', () => {
+  it('teilt Arbeitskopie, Stashes und Branches mit der Leiste und behält sie nach deren Schließen', async () => {
+    const api = repository()
+    api.answer(contract.gitBar.syncInfo, () => ({ ok: true, fetchedAt: null, remotes: ['origin'] }))
+    const center = mountWithApp(GitControlCenter, { api })
+    await flushPromises()
+    const bar = mountWithApp(GitBar, { api, pinia: center.pinia })
+    await flushPromises()
+    expect(api.gitBar.workingState).toHaveBeenCalledTimes(1)
+    expect(api.gitBar.branches).toHaveBeenCalledTimes(1)
+    expect(api.gitBar.stashes).toHaveBeenCalledTimes(1)
+    bar.wrapper.unmount()
+    await flushPromises()
+    expect(center.wrapper.get('aside').text()).toContain('app.ts')
+  })
+  it('nutzt die PR-Liste des Projekts und gleicht GitHub erst nach dem ausdrücklichen Klick ab', async () => {
+    const api = repository()
+    const snapshot = { items: [], revision: 3, login: null, syncedAt: null, invalid: 0 }
+    api.answer(pullRequests.list, () => ({ value: snapshot }))
+    const change = vi.fn(() => ({ value: snapshot }))
+    api.answer(pullRequests.change, change)
+    const { wrapper } = mountWithApp(GitControlCenter, { api })
+    await flushPromises()
+    const requests = wrapper.get('details.requests')
+    requests.element.setAttribute('open', '')
+    await requests.trigger('toggle')
+    await flushPromises()
+    expect(usePullRequestsStore().snapshot).toEqual(snapshot)
+    expect(change).not.toHaveBeenCalled()
+    await requests.get('.commands button:last-child').trigger('click')
+    expect(change).toHaveBeenCalledWith({ revision: 3, action: { kind: 'sync' } })
+    useSettingsStore().values = { ...useSettingsStore().values, pluginSwitches: { 'pull-requests': 'off' } }
+    await flushPromises()
+    expect(wrapper.find('details.requests').exists()).toBe(false)
+  })
   it('filtert nach einer Referenz und übergibt die Suchkriterien an Git, ohne auszuchecken', async () => {
     const { wrapper, api } = mountWithApp(GitControlCenter, { api: repository() })
     await flushPromises()
@@ -70,7 +106,7 @@ describe('Git-Kontrollzentrum', () => {
     await flushPromises()
     await wrapper.get('[data-row]').trigger('click')
     await flushPromises()
-    await wrapper.get('.commands button').trigger('click')
+    await wrapper.get('.inspector .commands button').trigger('click')
     await flushPromises()
     await wrapper.get('.paths button').trigger('click')
     await flushPromises()
