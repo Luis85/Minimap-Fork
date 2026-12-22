@@ -1,0 +1,55 @@
+# Ein Sandbox-Projekt löschen
+
+Was beim Löschen einer Sandbox geht, was bleibt und was Minimap dabei nicht erkennt. Die Entscheidung steht in [ADR 0045](adr/0045-sandbox-projekte-im-eigenen-ordner.md), der Code in `src/main/sandbox/` (`delete.ts`, `workers.ts`, `remainders.ts`), verdrahtet in `src/main/app/sandbox-deletion-parts.ts`.
+
+## Was geht
+
+- der Ordner der Sandbox und `<Sandbox>.worktrees` daneben, samt allem darin. Verknüpfungen und Junctions verschwinden selbst, ihr Ziel behält alles.
+- Minimaps eigene Daten zu diesen Pfaden im Benutzerdatenordner. Welche Datei wo einen Ordner nennt, steht je Datei in `src/main/adapters/app-data/folder-rules.ts`; Dateien, deren Name ein Hash des Pfads ist, in `folder-data.ts` daneben.
+
+Ein Worktree an einem anderen Ort bleibt liegen. Er verliert sein Repository.
+
+## Was bei den Anbietern bleibt
+
+Minimap liest und ändert diese Daten beim Löschen nicht ([ADR 0028](adr/0028-eigene-eintraege-in-projektdateien-von-agenten.md)). Sie nennen den Pfad der Sandbox weiter:
+
+- **Claude Code:** die Transkripte unter `~/.claude/projects/` und das Vertrauen in den Ordner in `~/.claude.json`.
+- **Codex:** die Sitzungen unter `~/.codex/sessions/` und das Vertrauen in `~/.codex/config.toml`.
+- **Gemini:** was es in seinem eigenen Datenordner über seine Gespräche führt.
+
+Wer sie loswerden will, löscht sie dort selbst. Jede Sandbox hat einen neuen Namen; altes Vertrauen gilt also nie für eine neue.
+
+## Was von Minimap bleibt
+
+| Bestand | Warum |
+| --- | --- |
+| `events/`, Protokolle, `diagnostics/` | nur angehängt, laufen von selbst ab |
+| `*.corrupt-<Zeit>` | Sicherungen beschädigter Dateien, damit nichts verloren geht |
+| `agent-inbox/backups/`, `inbox-history-*.json` | Sicherungen unter zufälligem Namen, ohne Zuordnung zu einem Ordner |
+| `inbox-runs/`, `inbox-clients/` | nur Kennungen |
+| `outside-file-sync/backups/` | Sicherungen von Importen unter zufälligem Namen, laufen ab |
+| `work-contexts.sqlite` | Arbeitsstände gehören dem Nutzer und nicht einem Ordner; eine Zuordnung kann den Pfad nennen |
+| `codex/threads/<Konto>/` | der Verlauf der Codex-Chats in Minimap; Format und Dateien gehören Codex |
+| `interaction-packages/` | eingefrorene Seiten je Frage, ohne Pfad |
+| `checkout-writers/` | Belege laufender Prozesse, räumen sich selbst auf |
+| `started-from.json`, `automatic-sessions.json`, `direct-aliases.json`, `interaction-links.json`, `interaction-pins.json` | nur Kennungen von Sessions und Fragen |
+
+## Wann Minimap nicht löscht
+
+Minimap beendet nur, was es in diesem Lauf der App nachweislich selbst gestartet hat: Shells, direkte Terminals, Chats und Sessions im Hintergrund, deren Start es sich gemerkt hat. Alles andere gilt als fremd, und die Sandbox bleibt. Das trifft auch
+
+- eine Session aus einem früheren Lauf der App,
+- eine Session, die der Nutzer mit `claude --bg` oder in einer Shell von Minimap gestartet hat,
+- jede Session, deren Ordner die Liste nicht nennt, auch wenn sie woanders arbeitet,
+- den Fall, dass sich die Liste eines Anbieters nicht lesen lässt, etwa weil Claude Code nicht installiert ist.
+
+## Was Minimap nicht erkennt
+
+| Wer schreibt | Windows | macOS und Linux |
+| --- | --- | --- |
+| Codex oder Ollama, außerhalb von Minimap gestartet | nicht erkannt | nicht erkannt |
+| Gemini, wenn seine Liste einen Fehler verschweigt | nicht erkannt | nicht erkannt |
+| Editor, Terminal, Dev-Server des Nutzers | nur, wenn das Programm den Ordner hält: Dann scheitert das Umbenennen (`busy`) | nicht erkannt |
+| eine Shell von Minimap, die der Nutzer aus einem anderen Ordner hierher gewechselt hat | wie oben | nicht erkannt |
+
+Für diese Fälle gibt es kein verlässliches Signal: Die Prozessliste nennt keinen Arbeitsordner. Minimap rät nicht. Eine selbst gestartete Session im Hintergrund, die später jemand außerhalb weckt, zählt weiter als eigene.
