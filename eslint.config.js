@@ -676,10 +676,6 @@ export default tseslint.config(
   // Zeilen je Datei ohne Leer- und Kommentarzeilen (quality/37): ein Fehler, seit keine Datei mehr darüber liegt.
   ...[
     ['src/**/*.{ts,vue}', 400],
-    // Die einzige Ausnahme: compose.ts ist die Kompositionswurzel des Hauptprozesses. Sie verdrahtet jeden
-    // Dienst mit seinen Abhängigkeiten an einem Ort; ein Teilen nur der Zeilen wegen verteilte die
-    // Verdrahtung und reichte Dienste über Hilfsmodule durch (cli-aufrufe).
-    ['src/main/app/compose.ts', 450],
     ['tests/**/*.{ts,mjs,cjs}', 450]
   ].map(([files, max]) => ({
     files: [files],
