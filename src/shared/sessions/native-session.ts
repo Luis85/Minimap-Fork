@@ -105,7 +105,7 @@ export const nativeEvent = v.variant('kind', [
     kind: v.literal('usage'),
     inputTokens: sequence,
     outputTokens: sequence,
-    costUSD: v.optional(v.pipe(v.number(), v.finite(), v.minValue(0)))
+    costUSD: v.optional(v.pipe(v.number(), v.minValue(0), v.maxValue(Number.MAX_VALUE)))
   }),
   v.strictObject({ ...runEvent, kind: v.literal('tool'), tool }),
   v.strictObject({ ...runEvent, kind: v.literal('block'), block: nativeBlock }),

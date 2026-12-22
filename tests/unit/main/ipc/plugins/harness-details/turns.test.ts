@@ -36,6 +36,7 @@ it('lädt nur den angeforderten Zug, auch bei gleicher Befehlskennung in anderen
   expect(result.more).toBe(true)
   expect(result.detail).toMatchObject({ prompt: 'Text 101', prefix: 'Plan' })
   expect(result.rows[0]).not.toHaveProperty('prompt')
+  expect(readTurns([a], { rowsOnly: true })).toMatchObject({ detail: null, more: true })
   const key = result.rows[2]!.key
   expect(readTurns([a], { key }).detail?.ordinal).toBe(100)
   expect(readTurns([b], { key }).detail).toBeNull()

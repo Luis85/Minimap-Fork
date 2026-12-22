@@ -25,6 +25,10 @@ Die spezialisierten Aufrufer für Chat und Workflows bleiben bestehen. Die Seite
 - [PluginPageLink](../../../src/renderer/src/components/frame/PluginPageLink.vue) fragt das Register nach Name und Verfügbarkeit. Bei fehlender Erweiterung verschwindet der Einstieg.
 - Das Git-Kontrollzentrum gruppiert seine [Referenzen](../../../src/renderer/src/git-bar/center-references.ts) nach vollständigem Namen. Der gleiche Kurzname eines Tags und eines lokalen Branches bezeichnet zwei verschiedene Ziele. Die Auswahl eines Branches auf einem fremden Remote ordnet ihm keine gleichnamige lokale PR zu.
 
+## Review-Eingang
+
+Beim ausdrücklichen Abgleich ergänzt der GitHub-Client die Liste mit einer gebündelten GraphQL-Abfrage für offene PRs. Konto, Repository und Commit müssen übereinstimmen. Fehlgeschlagene Checks, direkte Anfragen, Änderungswünsche, offene Threads und lokale Notizen führen zum zugehörigen PR. Bei mehr als 50 Anfragen oder 100 Threads ist die Angabe unvollständig. Ohne Antwort bleibt der Zustand unbekannt. Für die Freigabe gilt weiterhin die aktuelle Einzelprüfung.
+
 ## Bedienprobe
 
 Ein Projekt mit lokalem Entwurf und GitHub-PR öffnen. Zwischen beiden wechseln, nach Nummer und Autor suchen, den letzten Abgleich prüfen. Einen Kommentar vorbereiten und vor dem Senden die Ansicht wechseln. Beim Zurückkehren muss der Text noch vorhanden sein. Erst nach der Vorschau darf die explizite Bestätigung den Auftrag senden. Mit deaktivierter PR-Erweiterung darf kein Einstieg ins GitHub-Kontrollzentrum erscheinen. Ein lokaler Git-Verlauf muss weiterhin funktionieren.

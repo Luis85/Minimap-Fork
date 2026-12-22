@@ -12,6 +12,7 @@ export function timeSpan(turn: Turn) {
   const times = turn.steps.flatMap((step) => (step.at == null ? [] : [step.at, step.at + (step.duration ?? 0)]))
   if (turn.at != null) times.push(turn.at)
   if (turn.endedAt != null) times.push(turn.endedAt)
+  if (turn.sampledAt != null) times.push(turn.sampledAt)
   if (!times.length) return { start: null, span: 0 }
   const start = Math.min(...times)
   return { start, span: Math.max(...times) - start }

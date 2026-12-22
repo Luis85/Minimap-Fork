@@ -15,11 +15,12 @@ const { sessions, scope, terminal, log, detail, frozen, changed, failed, inspect
 )
 const rolling = ref(false)
 const rows = computed(() => log.value?.rows.slice(0, rolling.value ? 100 : 5) ?? [])
-const missing = computed(() => frozen.value && !log.value?.rows.some((r) => r.key === detail.value?.key))
+const current = computed(() => log.value?.rows.find((row) => row.key === detail.value?.key))
+const missing = computed(() => frozen.value && !current.value)
 const updateNotice = computed(() => {
   if (missing.value) return c.value.gone
   if (!frozen.value) return ''
-  if (log.value?.detail?.revision !== detail.value?.revision) return c.value.updated
+  if (current.value?.revision !== detail.value?.revision) return c.value.updated
   return changed.value ? c.value.changed : ''
 })
 const hint = computed(() =>

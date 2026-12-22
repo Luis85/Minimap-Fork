@@ -18,13 +18,17 @@ export function useTurnLog(hidden: () => boolean) {
   const changed = ref(false)
   const busy = ref(false)
   let generation = 0
-  async function read(key?: string) {
+  async function read(key: string | undefined, rowsOnly: boolean) {
     const session = selected.value
     if (terminal.value && session) {
       const turns = terminalTurns(session.id, providerOf(session), await api.sessions.history(session.id))
-      return { rows: turns, detail: (key ? turns.find((t) => t.key === key) : turns[0]) ?? null, more: false }
+      return {
+        rows: turns,
+        detail: (key ? turns.find((t) => t.key === key) : turns[0]) ?? null,
+        more: (turns[0]?.ordinal ?? 0) > turns.length
+      }
     }
-    return api.harnessDetails.turns({ ...(scope.value && { session: scope.value }), ...(key && { key }) })
+    return api.harnessDetails.turns({ rowsOnly, ...(scope.value && { session: scope.value }), ...(key && { key }) })
   }
   function update(value: TurnSnapshot, replace: boolean) {
     const first = log.value?.rows[0]
@@ -39,7 +43,7 @@ export function useTurnLog(hidden: () => boolean) {
     const ticket = ++generation
     busy.value = true
     try {
-      const value = await read(key)
+      const value = await read(key, frozen.value && !replace)
       if (ticket !== generation) return
       failed.value = !value
       if (value) update(value, replace)

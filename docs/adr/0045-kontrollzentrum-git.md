@@ -27,3 +27,10 @@ PR-Liste, Synchronisation, Veröffentlichung und Merge bleiben in der PR-Erweite
 ## Remote-Auswahl und flache Klone
 
 Die lokale Referenzliste enthält die vollständigen Namen aller Branches und Tags. Ein Eintrag unter `refs/remotes/` erlaubt für sich allein keinen Netzwerkzugriff. Für Fetch werden die konfigurierten Namen aus dem vorhandenen Sync-Stand angeboten. Der Hauptprozess prüft den ausgewählten Namen unmittelbar vor dem Start gegen die aktuelle Git-Liste. Für flache Klone kann der Benutzer nach Rückfrage `git fetch --unshallow` anfordern. Beide Wege verwenden das sichtbare Git-Terminal und dieselbe Reservierung wie der bisherige Fetch. Die ursprüngliche Aktion ohne Remote-Auswahl behält ihr Verhalten.
+## Lokale Änderungen und Nachweise
+
+Der Rebase-Plan nennt vollständige Commit-IDs und geschlossene Aktionen. Der Git-Adapter schreibt die Anweisungen in eine private temporäre Datei. Eine neue Commit-Nachricht wird als Daten übergeben. Erlaubt sind bis zu 50 lineare Commits mit Elterncommit am aktuellen Branch, die keine lokal bekannte Remote-Referenz enthält. Vor und nach der Rückfrage prüft der Hauptprozess den Bereich, die Spitze, den Arbeitsstand und die Reservierung. Ein Aufteilen hält zum Vormerken einzelner Teile an. Fortsetzen und Abbrechen verwenden die bestehende Wiederherstellung.
+
+Der Konflikteditor prüft die unaufgelösten Indexeinträge und den vollständigen Ausgangstext erneut. Die Arbeitsdatei erhält ihre bisherige Kodierungsmarke und Zeilenenden. Vormerken bleibt ausdrücklich getrennt.
+
+Die Repository-Übersicht liest die vorhandenen Git-, Worktree- und PR-Stände. Ein identischer Branch-Name belegt keine Urheberschaft. Die Herkunft zeigt bestätigte Commit-Ereignisse mit identischer Objekt-ID getrennt von zugehörigen Arbeitsständen und PRs.

@@ -10,10 +10,16 @@ const scale = computed(() => timeSpan(props.turn))
 function duration(value?: number) {
   return value == null ? c.value.unknown : formatElapsed(value, currentLocale(), c.value)
 }
+function measured(step: Turn['steps'][number]) {
+  if (step.duration != null) return step.duration
+  const end = props.turn.sampledAt
+  if (end == null || step.at == null || !['running', 'pending'].includes(step.state)) return undefined
+  return Math.max(0, end - step.at)
+}
 function position(step: Turn['steps'][number]) {
   const { start, span } = scale.value
   if (step.at == null || start === null || !span) return undefined
-  return { left: (100 * (step.at - start)) / span + '%', width: (100 * (step.duration ?? 0)) / span + '%' }
+  return { left: (100 * (step.at - start)) / span + '%', width: (100 * (measured(step) ?? 0)) / span + '%' }
 }
 function state(text: string) {
   return Object.entries(c.value).find(([key]) => key === text)?.[1] ?? text
@@ -30,7 +36,7 @@ function state(text: string) {
         <span class="track" aria-hidden="true"
           ><i v-if="position(step)" :style="position(step)" :class="[step.state, step.action ?? step.kind]"
         /></span>
-        <span>{{ duration(step.duration) }}</span>
+        <span>{{ duration(measured(step)) }}</span>
       </div>
       <template v-if="visible"
         ><strong>{{ step.name }}</strong>

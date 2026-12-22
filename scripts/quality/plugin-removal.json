@@ -51,6 +51,7 @@
       "tests/unit/renderer/src/git-bar/center-references.node.test.ts",
       "src/renderer/src/components/git-review/GitControlCenter.vue",
       "src/renderer/src/composables/use-git-center.ts",
+      "tests/unit/renderer/src/components/git-bar/GitCenterEditing.test.ts",
       "tests/unit/renderer/src/components/git-bar/GitControlCenter.test.ts"
     ]
   },

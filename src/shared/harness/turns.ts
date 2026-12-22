@@ -25,6 +25,7 @@ const row = v.object({
 const turn = v.object({
   ...row.entries,
   endedAt: v.optional(v.number()),
+  sampledAt: v.optional(v.number()),
   costUSD: v.optional(v.number()),
   prefix: v.optional(v.string()),
   prompt: v.string(),
@@ -147,6 +148,7 @@ export function nativeTurn(
       .join('\n\n')
   return {
     ...info,
+    sampledAt: info.status === 'active' ? Date.now() : undefined,
     endedAt: end && observed[end.sequence],
     costUSD: usage?.costUSD,
     prompt: maskText(prompt).slice(0, 100000),

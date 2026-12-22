@@ -50,18 +50,21 @@ let alive = true
 onBeforeUnmount(() => {
   alive = false
 })
+async function readEvidence() {
+  const list = contexts.loaded ? contexts.contexts : await contexts.load()
+  partial.value = !list
+  for (const ctx of list ?? []) {
+    if (!alive) return
+    if (!events.facts[ctx.id]) await events.load(ctx.id)
+    if (!events.facts[ctx.id]) partial.value = true
+  }
+}
 async function load(event: Event) {
   if (busy.value || !(event.target instanceof HTMLDetailsElement) || !event.target.open) return
   busy.value = true
   try {
     if (available.value && !requests.snapshot && !requests.loading) await requests.load()
-    const list = contexts.loaded ? contexts.contexts : await contexts.load()
-    partial.value = !list
-    for (const ctx of list ?? []) {
-      if (!alive) return
-      if (!events.facts[ctx.id]) await events.load(ctx.id)
-      if (!events.facts[ctx.id]) partial.value = true
-    }
+    await readEvidence()
   } catch {
     partial.value = true
   } finally {

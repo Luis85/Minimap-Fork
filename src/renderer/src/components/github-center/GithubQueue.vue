@@ -1,6 +1,5 @@
 <script setup lang="ts">
 import { computed, ref, useTemplateRef } from 'vue'
-import { useMessages } from '../../composables/use-i18n'
 import { usePrMessages } from '../../composables/use-pr-messages'
 import { usePullRequestsStore } from '../../stores/pull-requests'
 import { active, filters, matchesRequest, nameOf, prState } from '../../pull-requests/list'
@@ -8,10 +7,9 @@ import { attention, inboxFilters, matchesQueue, type QueueFilter } from '../../p
 import type { PullRequest } from '../../../../shared/pull-requests'
 const selected = defineModel<QueueFilter>({ required: true })
 defineEmits<{ overview: [] }>()
-const messages = useMessages()
+const messages = usePrMessages()
 const c = computed(() => messages.value.githubCenter)
-const pr = usePrMessages()
-const words = computed(() => pr.value.pullRequests)
+const words = computed(() => messages.value.pullRequests)
 const store = usePullRequestsStore()
 const query = ref('')
 const closed = ref(false)

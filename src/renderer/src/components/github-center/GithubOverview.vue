@@ -1,21 +1,19 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import { usePullRequestsStore } from '../../stores/pull-requests'
-import { useMessages } from '../../composables/use-i18n'
 import { usePrMessages } from '../../composables/use-pr-messages'
 import { active } from '../../pull-requests/list'
 import { matchesQueue, type QueueFilter } from '../../pull-requests/attention'
 import AppIcon from '../ui/AppIcon.vue'
 defineEmits<{ filter: [key: QueueFilter] }>()
 const store = usePullRequestsStore()
-const messages = useMessages()
+const messages = usePrMessages()
 const c = computed(() => messages.value.githubCenter)
-const pr = usePrMessages()
 const keys = ['inbox', 'requested', 'failed', 'unresolved', 'changesRequested', 'blocked', 'notes', 'local'] as const
 const rows = computed(() =>
   keys.map((key) => ({
     key,
-    label: key === 'blocked' || key === 'local' ? pr.value.pullRequests.filters[key] : c.value[key],
+    label: key === 'blocked' || key === 'local' ? messages.value.pullRequests.filters[key] : c.value[key],
     count: store.items.filter((item) => active(item) && matchesQueue(item, key, store.snapshot?.login ?? null)).length
   }))
 )

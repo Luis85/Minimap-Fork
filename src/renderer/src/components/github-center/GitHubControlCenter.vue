@@ -1,6 +1,5 @@
 <script setup lang="ts">
 import { computed, nextTick, ref, useTemplateRef, watch } from 'vue'
-import { useMessages } from '../../composables/use-i18n'
 import { usePageHeading } from '../../composables/use-page-heading'
 import { usePrWorkspace } from '../../composables/use-pr-workspace'
 import { usePrMessages } from '../../composables/use-pr-messages'
@@ -13,10 +12,9 @@ import GithubChecks from './GithubChecks.vue'
 import '../pull-requests/pull-requests.css'
 import type { QueueFilter } from '../../pull-requests/attention'
 defineEmits<{ back: [] }>()
-const messages = useMessages()
+const messages = usePrMessages()
 const c = computed(() => messages.value.githubCenter)
-const pr = usePrMessages()
-const words = computed(() => pr.value.pullRequests)
+const words = computed(() => messages.value.pullRequests)
 const { store, listing, refresh, created } = usePrWorkspace()
 const title = useTemplateRef<HTMLElement>('title')
 const content = useTemplateRef<HTMLElement>('content')

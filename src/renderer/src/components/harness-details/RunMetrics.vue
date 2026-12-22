@@ -26,8 +26,8 @@ const estimate = computed(() => {
   return amount.kind === 'estimated' ? amount.usd : undefined
 })
 const elapsed = computed(() => {
-  const { at, endedAt, status } = props.turn
-  if (status === 'active') return c.value.active
+  const { at } = props.turn
+  const endedAt = props.turn.endedAt ?? props.turn.sampledAt
   if (at == null || endedAt == null || endedAt < at) return c.value.unknown
   return formatElapsed(endedAt - at, currentLocale(), c.value)
 })

@@ -40,7 +40,10 @@ function ordered(a: Indexed, b: Indexed) {
   return right - left || (b.session.lastActivity ?? 0) - (a.session.lastActivity ?? 0) || b.ordinal - a.ordinal
 }
 /** Nur die Darstellung des gewählten Zugs verlässt den Hauptprozess. Kein Abo, keine Übernahme der Session. */
-export function readTurns(sessions: NativeEntry[], input: { session?: string; key?: string }): TurnSnapshot {
+export function readTurns(
+  sessions: NativeEntry[],
+  input: { session?: string; key?: string; rowsOnly?: boolean }
+): TurnSnapshot {
   const entries: Indexed[] = []
   let total = 0
   for (const session of sessions) {
@@ -52,11 +55,13 @@ export function readTurns(sessions: NativeEntry[], input: { session?: string; ke
   }
   const recent = entries.sort(ordered).slice(0, logLimit)
   const rows = recent.map(rowOf)
+  const more = total > rows.length
+  if (input.rowsOnly) return { rows, detail: null, more }
   const index = input.key ? rows.findIndex((row) => row.key === input.key) : 0
   const selected = recent[index]?.entry
   const detail = selected
     ? nativeTurn(rows[index]!, selected.prompt, describe(selected), selected.events, selected.observed)
     : null
   if (detail && selected?.promptPrefix) detail.prefix = maskText(selected.promptPrefix)
-  return { rows, detail, more: total > rows.length }
+  return { rows, detail, more }
 }
