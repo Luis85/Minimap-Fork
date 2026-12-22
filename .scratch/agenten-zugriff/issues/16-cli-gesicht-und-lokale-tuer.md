@@ -25,6 +25,8 @@
 
 ## Comments
 
+22.12.2026 · Bei der Integration mit #317 bestand die echte Windows-Pipe lokal, einschließlich erneuter ACL-Prüfung nach sechs Aufrufen. Der [frühere Windows-Lauf](https://github.com/MichaelKayos/Minimap/actions/runs/51141292623/job/157940411099) meldete „Tür nicht offen“. Der Test meldet nun den Grund und anonymisiert die ACL. Auf 0775f1803 mit ergänzter CLI-Probe bestanden 38 lokale Tests in vier Dateien. Der SEA-Bau und `minimap.exe ecs inspect` funktionierten lokal. [Schnellprüfung auf ddc776d46](https://github.com/MichaelKayos/Minimap/actions/runs/51157260363/job/157992949641) meldete TS2345 in minimap-cli.test.ts:301. Der Test unterscheidet vor dem JSON-Vergleich Text von Bilddaten.
+
 - 2026-12-20 (Prüfung, Integrationsreview P2-8): Offen: Die Adresse der Tür kann Sessions fehlen, die früh starten. `MINIMAP_AGENT_DOOR` kommt aus `door.variables()`, und die Tür öffnet asynchron; eine Session, deren Prozess vor dem Öffnen startet, bekommt die Variable nicht, und ihr Server `minimap` (stdio) sowie die CLI antworten dann `app-not-running`, bis die Session neu startet. Nicht in diesem Ticket behoben.
 - 2026-12-20 (Prüfung: Spec-Review, Kriterium 2): Mit `--out -` geht die Hülle auf stderr, weil stdout die Bytes des Bildes trägt. So gewollt; der Text des Kriteriums nennt es jetzt.
 - 2026-12-20 (Prüfung: Spec-Review, Kriterium 3): Die Exitcodes reichen jetzt von 0 bis 6, 6 heißt Konflikt (Nachtrag zu ADR 0024, `REASON_EXIT_CODES`); der Text des Kriteriums ist angepasst.
