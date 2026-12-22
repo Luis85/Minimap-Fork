@@ -333,20 +333,25 @@ export const useViewStore = defineStore('view', () => {
   }
 
   /**
-   * Zeigt die Datei im Hauptbereich (Explorer, Cmd+P, Board): in ihrem Feld oder
-   * in einem neuen (terminal/35), ohne Workspace-Tab vorn im losen Tab. Das
-   * Versprechen bleibt für Aufrufer, die danach den Fokus setzen.
-   * Mit `target` springt das Feld der Datei zu dieser Zeile (terminal/60), auch
-   * wenn es sie schon zeigt; jeder Aufruf ist ein neuer Sprung. Zeigt ein loser
-   * oder fester Tab eine Session oder ein Terminal allein, etwa nach dem Klick auf einen
-   * Pfad in dessen Ausgabe, kommt die Datei daneben wie bei „Rechts daneben
-   * öffnen“: Das Terminal bleibt sichtbar (terminal/59), der Tab wird zum Workspace-Tab.
+   * Zeigt die Datei im Hauptbereich (Explorer, Cmd+P, Board): in ihrem Feld, auch in einem Tab dahinter, mit
+   * Workspace-Tab vorn in einem neuen (terminal/35), sonst im losen Tab, dessen Inhalt sie ersetzt (Entscheidung 22).
+   * Das Versprechen bleibt für Aufrufer, die danach den Fokus setzen. Mit `target` springt das Feld der Datei zu
+   * dieser Zeile (terminal/60), auch wenn es sie schon zeigt; jeder Aufruf ist ein neuer Sprung.
    */
   async function showFile(path: string, target?: LineTarget): Promise<void> {
-    const content: Content = { kind: 'file', path }
-    const alone = front.value?.kind !== 'workspace' ? active.value?.content : undefined
-    const beside = alone !== undefined && alone.kind !== 'file'
-    const shown = beside ? await navigate({ type: 'split', edge: side(), content }) : await open(content)
+    const shown = await open({ kind: 'file', path })
+    if (shown && target) jumpTo(path, target)
+  }
+
+  /**
+   * Ein Pfad aus der Ausgabe eines Terminals (terminal/59): Zeigt der lose Tab eine Session oder ein Terminal allein,
+   * kommt die Datei daneben wie bei „Daneben öffnen“; das Terminal bleibt sichtbar, der Tab wird zum Workspace-Tab.
+   * Sonst wie `showFile`.
+   */
+  async function showFileFromTerminal(path: string, target?: LineTarget): Promise<void> {
+    const alone = front.value?.kind === 'loose' ? active.value?.content : undefined
+    if (alone === undefined || alone.kind === 'file') return showFile(path, target)
+    const shown = await navigate({ type: 'split', edge: side(), content: { kind: 'file', path } })
     if (shown && target) jumpTo(path, target)
   }
 
@@ -510,6 +515,7 @@ export const useViewStore = defineStore('view', () => {
     showOverlay,
     closeOverlay,
     showFile,
+    showFileFromTerminal,
     queueJump,
     jumpOf,
     takeJump,
