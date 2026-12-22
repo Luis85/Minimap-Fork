@@ -1,5 +1,6 @@
 import { remoteHost } from './remote-host'
 import { jsonProfile } from '../adapters/app-data/profile'
+import { jsonFolderData } from '../adapters/app-data/folder-data'
 /**
  * Die echten Bausteine für `compose`: Plattform des laufenden Systems, CLI, Agent SDK,
  * Dateien von Claude Code und der Umgebung, der Wächter (chokidar), die Textsuche (ripgrep), PTY, App-Daten, Fenster, Menüs und
@@ -161,7 +162,11 @@ export function hostParts(host: HostPlatform = systemPlatform): AppParts {
     appTray: trayOn(platform.id),
     gitFiles: nodeGitFiles,
     gitCli: gitCliOn(platform),
-    sandbox: { folders: sandboxFolders(), git: sandboxGit(platform) },
+    sandbox: {
+      folders: sandboxFolders(),
+      git: sandboxGit(platform),
+      data: (file, log, paths) => jsonFolderData(createAppData(file, log), file, log, paths)
+    },
     setupShell: setupShellOn(platform),
     pty: ptyOn(platform.id, processList),
     profile: (file, log, paths) => jsonProfile(createAppData(file, log), log, paths),

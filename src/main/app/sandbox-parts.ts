@@ -6,17 +6,32 @@ import type { ProviderPolicy } from '../providers'
 import { createSandboxes, sandboxPlace } from '../sandbox'
 import { setupContext } from '../setup'
 import type { AppParts } from './app-parts'
+import { sandboxDeletion, type RunningWork } from './sandbox-deletion-parts'
 
 export function sandboxParts(
   { platform, files, sandbox }: Pick<AppParts, 'platform' | 'files' | 'sandbox'>,
-  { appFiles, policy, log }: { appFiles: AppFiles; policy: Pick<ProviderPolicy, 'setup'>; log: Pick<Logger, 'error'> }
+  { appFiles, policy, log }: { appFiles: AppFiles; policy: Pick<ProviderPolicy, 'setup'>; log: Logger },
+  running: () => RunningWork
 ) {
-  return createSandboxes({
-    ...sandbox,
+  const place = sandboxPlace(
+    appFiles,
+    platform.defaultProfileDirs(),
+    pathPlatformFor(platform.id),
+    files.hash.sha256OfText
+  )
+  const sandboxes = createSandboxes({
+    folders: sandbox.folders,
+    git: sandbox.git,
     files,
-    place: sandboxPlace(appFiles, platform.defaultProfileDirs(), pathPlatformFor(platform.id), files.hash.sha256OfText),
+    place,
     setup: () => setupContext(files, appFiles),
     setupAllowed: policy.setup,
     log
   })
+  const parts = { platform, files, sandbox }
+  return {
+    ...sandboxes,
+    /** Löschen, Nachsehen, eigene Daten und Reste: Tickets 05, 06, 08 und 09. */
+    deletion: sandboxDeletion(parts, { appFiles, log, running }, { place, markerOf: sandboxes.markerOf })
+  }
 }

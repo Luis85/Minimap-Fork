@@ -1,4 +1,5 @@
 import { jsonProfile } from '@src/main/adapters/app-data/profile'
+import { jsonFolderData } from '@src/main/adapters/app-data/folder-data'
 /**
  * Ersatzteile für die Tests des Zusammenbaus unter `tests/unit/main/app/compose*.test.ts`
  * (architecture/64): Hülle, Fenster, Menüs, Aufzeichnung, PTY und Plattform als Attrappen.
@@ -277,7 +278,11 @@ export function parts(id: PlatformId = 'linux') {
     gitFiles: {} as GitFiles & WorktreeFiles & PreparationFiles,
     gitCli: fakeGitCli(),
     setupShell: fakeSetupShell(),
-    sandbox: { folders: sandboxFolders(), git: fakeSandboxGit() },
+    sandbox: {
+      folders: sandboxFolders(),
+      git: fakeSandboxGit(),
+      data: (file, log, paths) => jsonFolderData(createAppData(file, log), file, log, paths)
+    },
     profile: (file, log, paths) => jsonProfile(createAppData(file, log), log, paths),
     workContexts: () => memoryWorkContextStore(),
     eventJournal: () => memoryJournal(),
