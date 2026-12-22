@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, ref, shallowRef } from 'vue'
 import { currentLanguage, useMessages } from '../../composables/use-i18n'
-import { usePromptTexts } from '../../composables/use-prompt-texts'
+import { usePromptTextsStore } from '../../stores/prompt-texts'
 import type { PromptTextOf } from '../../../../shared/prompts/text-of'
 import type { SavedReview } from '../../../../shared/review-notes'
 import type { useDocumentReviews } from '../../composables/use-document-reviews'
@@ -17,6 +17,7 @@ import ModalDialog from '../ui/ModalDialog.vue'
 
 const props = defineProps<{ reviews: ReturnType<typeof useDocumentReviews>; selected: SavedReview[] }>()
 const emit = defineEmits<{ close: [] }>()
+const promptTexts = usePromptTextsStore()
 const t = useMessages()
 const labels = computed(() => t.value.reviewRequest)
 const language = currentLanguage()
@@ -45,7 +46,7 @@ async function prepare() {
     initial === undefined
       ? undefined
       : createPromptSnapshot(path.value, initial, props.selected).catch(() => undefined),
-    usePromptTexts(language).catch(() => undefined)
+    promptTexts.textsReady(language)
   ])
   if (!result?.items.length || !own) {
     failed.value = true

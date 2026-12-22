@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, ref, shallowRef } from 'vue'
 import { currentLanguage, useMessages } from '../../composables/use-i18n'
-import { usePromptTexts } from '../../composables/use-prompt-texts'
+import { usePromptTextsStore } from '../../stores/prompt-texts'
 import type { DocumentSelection } from '../../preview/document-selection'
 import { createPromptSnapshot, questionContext, type ReviewPromptSnapshot } from '../../preview/review-prompt'
 import ModalDialog from '../ui/ModalDialog.vue'
@@ -9,6 +9,7 @@ import ReviewHandoff from './ReviewHandoff.vue'
 
 const props = defineProps<{ path: string; source: string; selection: DocumentSelection; stale?: boolean }>()
 const emit = defineEmits<{ close: [] }>()
+const promptTexts = usePromptTextsStore()
 const messages = useMessages()
 const labels = computed(() => messages.value.reviewHandoff)
 const request = ref('')
@@ -17,7 +18,7 @@ const failed = ref(false)
 // Der Kontext braucht die Prompttexte aus dem Vertrag (cli-aufrufe/22); bis dahin gibt es nichts zu übergeben.
 const context = ref('')
 const prompt = computed(() => [request.value, context.value].join('\n\n'))
-void Promise.all([createPromptSnapshot(props.path, props.source, []), usePromptTexts(currentLanguage())]).then(
+void Promise.all([createPromptSnapshot(props.path, props.source, []), promptTexts.textsReady(currentLanguage())]).then(
   ([value, texts]) => {
     context.value = questionContext(props.path, props.selection, texts)
     snapshot.value = value

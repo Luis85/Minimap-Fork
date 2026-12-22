@@ -9,12 +9,15 @@ import type { PullRequest } from '../../../../shared/pull-requests'
 import { usePullRequestsStore } from '../../stores/pull-requests'
 import { useWorkflowStateStore } from '../../stores/workflow-state'
 import { active, nameOf } from '../../pull-requests/list'
-import { usePromptTexts } from '../../composables/use-prompt-texts'
+import { usePromptTextsStore } from '../../stores/prompt-texts'
 import { currentLanguage } from '../../composables/use-i18n'
 import type { PromptTextId } from '../../../../shared/prompts/texts/ids'
 
 const props = defineProps<{ pr: PullRequest }>()
 const emit = defineEmits<{ prepare: [text: string] }>()
+const promptTexts = usePromptTextsStore()
+// Das Lesen beginnt mit der Ansicht, damit „Vorbereiten“ die Abweichungen schon hat.
+void promptTexts.textsReady(currentLanguage())
 const store = usePullRequestsStore()
 const workflow = useWorkflowStateStore()
 const t = usePrMessages()
@@ -47,9 +50,10 @@ watch(
   }
 )
 async function prepare() {
-  const texts = await usePromptTexts(currentLanguage()).catch(() => undefined)
+  // Scheitert das Lesen, gilt die Vorgabe: Die Zeile des Auftrags fehlt nie.
+  const texts = await promptTexts.textsReady(currentLanguage())
   const request = [
-    texts?.(template.value),
+    texts(template.value),
     nameOf(props.pr),
     props.pr.branch + ' → ' + props.pr.base,
     head.value,
