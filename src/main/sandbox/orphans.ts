@@ -88,10 +88,10 @@ export function createSandboxOrphans({ all, markerOf, changesOf, deletion, keepi
     await deletion.finishRemainders({ signal: ending.signal, staging: (id) => !created.has(id) })
   }
 
-  async function remove(path: AbsolutePath): Promise<DeletionResult> {
+  async function remove(path: string): Promise<DeletionResult> {
     const one = orphans.get(path)
     if (!one) return { reason: 'not-sandbox' }
-    const result = await during(path, deletion.remove(path, ending.signal))
+    const result = await during(path, deletion.remove(one.path, ending.signal))
     if ('reason' in result) await show(one)
     else {
       orphans.delete(path)
@@ -101,15 +101,16 @@ export function createSandboxOrphans({ all, markerOf, changesOf, deletion, keepi
   }
 
   async function keep(
-    path: AbsolutePath,
+    path: string,
     page: WindowConnection
   ): Promise<KeepResult | { cancelled: true } | { reason: KeepRefusal }> {
-    if (!orphans.has(path)) return { reason: 'not-sandbox' }
-    const chosen = await keeping.choosePlace(path, page)
+    const one = orphans.get(path)
+    if (!one) return { reason: 'not-sandbox' }
+    const chosen = await keeping.choosePlace(one.path, page)
     if (!('place' in chosen)) return chosen
     // Während der Wahl kann sie jemand geöffnet oder gelöscht haben.
     if (!orphans.has(path)) return { reason: opened.has(path) ? 'running' : 'not-sandbox' }
-    const result = await during(path, keeping.move(path, chosen.place, { signal: ending.signal }))
+    const result = await during(path, keeping.move(one.path, chosen.place, { signal: ending.signal }))
     if ('reason' in result) return result
     orphans.delete(path)
     report()
@@ -160,12 +161,14 @@ export function createSandboxOrphans({ all, markerOf, changesOf, deletion, keepi
           notDeleted: notDeleted !== undefined
         }))
         .sort((a, b) => b.createdAt - a.createdAt),
-    has: (path: string): boolean => orphans.has(path),
+    /** Der eigene Pfad einer verwaisten: Nur was das Aufräumen selbst gefunden hat, gilt. */
+    find: (path: string): AbsolutePath | undefined => orphans.get(path)?.path,
 
     /** Ob dort jemand arbeitet, den Minimap nicht beenden darf; nur für verwaiste. */
-    async hasForeignWriter(path: AbsolutePath): Promise<boolean> {
-      if (!orphans.has(path)) return false
-      const seen: { use: string } | { reason: DeletionRefusal } = await deletion.use(path, ending.signal)
+    async hasForeignWriter(path: string): Promise<boolean> {
+      const one = orphans.get(path)
+      if (!one) return false
+      const seen: { use: string } | { reason: DeletionRefusal } = await deletion.use(one.path, ending.signal)
       return 'use' in seen && seen.use === 'foreign'
     },
     keep,

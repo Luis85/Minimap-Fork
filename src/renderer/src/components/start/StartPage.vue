@@ -4,10 +4,8 @@ import { computed, nextTick, onMounted, onUnmounted, ref, useTemplateRef, watch 
 import type { WindowNotice } from '../../../../shared/contract/app'
 import { api } from '../../app/api'
 import { useMessages } from '../../composables/use-i18n'
-import { useDomEvent } from '../../composables/use-dom-event'
-import { useOrphans } from '../../composables/use-orphans'
-import { useSandboxChanges } from '../../composables/use-sandbox-changes'
 import { useStartActions } from '../../composables/use-start-actions'
+import { useStartCards } from '../../composables/use-start-cards'
 import { useStartEnvironments } from '../../composables/use-start-environments'
 import { useStartOverviews } from '../../composables/use-start-overviews'
 import { focusNextEntry } from '../../menus/roving-focus'
@@ -17,8 +15,7 @@ import {
   indexAfterForget,
   needYouCount,
   noEnvironments as listIsEmpty,
-  overviewFailed as numbersMissing,
-  startCards
+  overviewFailed as numbersMissing
 } from '../../start/start-page'
 import { useEnvironmentStore } from '../../stores/environment'
 import { useSandboxStore } from '../../stores/sandbox'
@@ -63,45 +60,6 @@ const {
 watch([environments, failure], ([list, error]) => {
   if (recent.current.value?.state === 'running' && (list || error)) recent.end('recent', error ? 'failed' : 'done')
 })
-/** Erst nach der Liste; wer aus einer Sandbox zurückkommt, sieht ihren neuen Stand. */
-const { changes, load: loadChanges } = useSandboxChanges((path) => api.sandbox.changes(path))
-/** Sandboxes aus einem früheren Lauf, die das Aufräumen stehen ließ (sandbox-projekt/06). */
-const {
-  orphans,
-  foreign,
-  working,
-  look: lookForWriters,
-  follow: followOrphans,
-  keep: keepOrphan,
-  remove: removeOrphan
-} = useOrphans({
-  subscribe: (listener) => api.sandbox.onOrphansChanged(listener),
-  request: () => api.sandbox.orphans(),
-  foreignWriter: (path) => api.sandbox.foreignWriter(path),
-  keep: (path) => useSandboxStore().keepOrphan(path),
-  remove: (path) => useSandboxStore().removeOrphan(path)
-})
-/** Jede Umgebung mit ihrer Übersicht und ihren Änderungen, soweit es sie schon gibt; verwaiste zuerst. */
-const cards = computed(() => startCards(environments.value, overviews.value, changes.value, orphans.value))
-const readChanges = () => void loadChanges(cards.value?.map(({ environment }) => environment))
-watch([environments, orphans], readChanges)
-watch(orphans, () => void lookForWriters())
-useDomEvent('window', 'focus', () => {
-  readChanges()
-  void lookForWriters()
-})
-/** Die Sandbox, deren „Löschen“ gerade fragt; verschwindet sie, schließt sich die Frage. */
-const asked = ref<string>()
-const askedIndex = computed(
-  () => cards.value?.findIndex(({ orphan }) => orphan !== undefined && orphan.path === asked.value) ?? -1
-)
-const askedCard = computed(() => cards.value?.[askedIndex.value])
-/** Wie viele Ordner eine Session haben, die dich braucht: Das steht zuerst da. */
-const needYou = computed(() => needYouCount(cards.value))
-/** Die Liste ist geladen und leer. */
-const noEnvironments = computed(() => listIsEmpty(cards.value))
-/** Die Zahlen fehlen, obwohl es Karten gibt, die sie zeigen würden. */
-const overviewFailed = computed(() => numbersMissing(overviewUnavailable.value, cards.value))
 const unsubscribe: (() => void)[] = []
 const t = useMessages()
 const shortcut = shortcutsFor(api.host)
@@ -137,6 +95,19 @@ const {
   },
   listHasFocus: () => list.value?.contains(document.activeElement) ?? false
 })
+/** Jede Umgebung mit ihren Zahlen, verwaiste Sandboxes zuerst; `asked` fragt gerade vor dem Löschen. */
+const { cards, foreign, working, asked, ask, keep, remove } = useStartCards({
+  environments,
+  overviews,
+  failure: actionFailure,
+  focusEntry
+})
+/** Wie viele Ordner eine Session haben, die dich braucht: Das steht zuerst da. */
+const needYou = computed(() => needYouCount(cards.value))
+/** Die Liste ist geladen und leer. */
+const noEnvironments = computed(() => listIsEmpty(cards.value))
+/** Die Zahlen fehlen, obwohl es Karten gibt, die sie zeigen würden. */
+const overviewFailed = computed(() => numbersMissing(overviewUnavailable.value, cards.value))
 
 onMounted(() => {
   unsubscribe.push(
@@ -146,7 +117,6 @@ onMounted(() => {
   // Die Zahlen der Karten kommen nach der Liste; bis dahin nennt sie der Statusbereich (app-rahmen/32).
   void useStartupStore().track('overviews', loadOverviews())
   followEnvironments()
-  unsubscribe.push(followOrphans())
 })
 onUnmounted(() => {
   stopEnvironments()
@@ -169,25 +139,13 @@ async function restoreFocus(): Promise<void> {
   target?.focus()
 }
 
-/**
- * „Behalten …“ oder „Löschen“ einer verwaisten. Danach steht die Tastatur an derselben Stelle der Liste, außer der
- * Nutzer ist inzwischen woanders.
- */
-async function settleOrphan(index: number, act: () => ReturnType<typeof keepOrphan>): Promise<void> {
-  actionFailure.value = undefined
-  actionFailure.value = await act()
-  await nextTick()
+/** Nach „Behalten …“ und „Löschen“ einer verwaisten, außer der Nutzer ist inzwischen woanders. */
+function focusEntry(index: number): void {
   const active = document.activeElement
   if (active && active !== document.body && !list.value?.contains(active)) return
   const items = entries()
   const target = items[indexAfterForget(index, items.length)] ?? createButton.value
   target?.focus()
-}
-
-function removeAsked(path: string): void {
-  const index = askedIndex.value
-  asked.value = undefined
-  void settleOrphan(index, () => removeOrphan(path))
 }
 
 /** Pfeil hoch und runter, Pos1 und Ende gehen durch die Liste; Tab bleibt beim Wechsel zwischen Karte und ✕. */
@@ -286,16 +244,16 @@ function moveFocus(event: KeyboardEvent): void {
         :working="working"
         @open="openRecent(environment.path)"
         @forget="forget(environment, index)"
-        @keep="settleOrphan(index, () => keepOrphan(environment.path))"
-        @remove="asked = environment.path"
+        @keep="keep(environment.path)"
+        @remove="ask(environment.path)"
       />
     </ul>
     <SandboxRemoveDialog
-      v-if="askedCard"
-      :name="askedCard.environment.name"
-      :changes="askedCard.changes"
-      @cancel="asked = undefined"
-      @remove="removeAsked(askedCard.environment.path)"
+      v-if="asked"
+      :name="asked.environment.name"
+      :changes="asked.changes"
+      @cancel="ask()"
+      @remove="remove(asked.environment.path)"
     />
   </main>
 </template>

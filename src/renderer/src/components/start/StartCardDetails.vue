@@ -1,8 +1,8 @@
 <script setup lang="ts">
 /**
  * Die Zeile der Angaben auf der Karte eines Ordners (RecentCard.vue): an einer Sandbox zuerst ihr Chip, dann Sessions
- * und Status, ihre Änderungen und die Zeit; fehlt der Ordner, nur das. An einer verwaisten stehen Zustand, Änderungen
- * und Worktrees. Was noch nicht bekannt ist, steht nicht da (L3).
+ * und Status, ihre Änderungen und die Zeit; fehlt der Ordner, nur das. Eine verwaiste hat eigene
+ * (OrphanDetails.vue). Was noch nicht bekannt ist, steht nicht da (L3).
  */
 import type { RecentEnvironment } from '../../../../shared/environment'
 import type { SandboxChangesReply } from '../../../../shared/sandbox/changes'
@@ -10,9 +10,10 @@ import type { OrphanedSandbox } from '../../../../shared/sandbox/orphan'
 import type { SessionOverview } from '../../../../shared/session'
 import { useMessages } from '../../composables/use-i18n'
 import { sessionStatusWord, statusHint } from '../../sessions/status'
-import { changesText, lossTexts } from '../../start/start-page'
+import { changesText } from '../../start/start-page'
 import { formatTime, formatWhen } from '../../util/format'
 import SandboxChip from '../ui/SandboxChip.vue'
+import OrphanDetails from './OrphanDetails.vue'
 
 defineProps<{
   environment: RecentEnvironment
@@ -28,18 +29,7 @@ const t = useMessages()
 <template>
   <span class="card-details">
     <SandboxChip v-if="environment.sandbox" />
-    <template v-if="orphan">
-      <span class="state-word status-label">
-        <span class="status-dot" aria-hidden="true"></span>
-        <span class="status-word">{{
-          orphan.notDeleted ? t.sandbox.orphan.notDeleted : t.sandbox.orphan.orphaned
-        }}</span>
-      </span>
-      <span v-if="foreign">{{ t.sandbox.orphan.outside }}</span>
-      <template v-if="changes">
-        <span v-for="text in lossTexts(t, changes)" :key="text" class="changes">{{ text }}</span>
-      </template>
-    </template>
+    <OrphanDetails v-if="orphan" :orphan="orphan" :changes="changes" :foreign="foreign" />
     <span v-else-if="environment.missing" class="missing-note">{{ t.start.missing }}</span>
     <template v-else>
       <template v-if="overview">
@@ -69,14 +59,14 @@ const t = useMessages()
 }
 
 /* Der Punkt zwischen den Angaben entfällt, wenn eine Angabe fehlt. */
-.card-details > * + *::before {
+.card-details > :deep(* + *)::before {
   content: '·';
   margin: 0 6px;
   color: var(--hidden);
 }
 
 /* Punkt und Wort: `.status-label` und `.status-dot` in sessions/status.css. */
-.card-details > .state-word::before {
+.card-details > :deep(.state-word)::before {
   margin-right: 1px;
 }
 

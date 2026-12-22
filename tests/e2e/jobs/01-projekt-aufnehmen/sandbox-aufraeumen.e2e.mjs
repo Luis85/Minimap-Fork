@@ -52,7 +52,7 @@ nordlicht(({ startPage }) => {
         await expect.poll(sandboxFolders, { timeout: 30_000 }).toEqual([changed])
       })
 
-      const card = byRole('listitem').first()
+      const card = byRole('list', 'Zuletzt geöffnet').getByRole('listitem').first()
       await test.step('Startseite: Sie steht zuerst und ist „Verwaist“', async () => {
         await expect(card).toContainText('Verwaist')
         await expect(card).toContainText('1 Änderung')

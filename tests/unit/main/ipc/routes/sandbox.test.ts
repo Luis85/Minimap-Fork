@@ -17,7 +17,7 @@ function routes(created: { path: typeof path } | { reason: (typeof SANDBOX_FAILU
   const changesOf = vi.fn(async () => ({ commits: 1, stashes: 0, files: 2, worktrees: 0, total: 3 }))
   const orphans = {
     list: () => [{ path: orphan, name: 'Sandbox', createdAt: 1, notDeleted: false }],
-    has: (asked: string) => asked === orphan,
+    find: (asked: string) => (asked === orphan ? orphan : undefined),
     hasForeignWriter: vi.fn(async () => true),
     keep: vi.fn(async () => ({ kept: true as const, path, gaps: ['links' as const] })),
     remove: vi.fn(async () => ({ deleted: true as const, remainder: true }))
