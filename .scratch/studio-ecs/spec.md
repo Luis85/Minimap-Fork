@@ -6,6 +6,8 @@ epic: "software-design"
 
 # Studio für interaktive Produktmodelle
 
+**Regelentwürfe und Wiedergabe.** [Prüfweg mit Abbildungen](research/revisionen-und-regeln.md) für typisierte Revisionen, bearbeitbare Bedingungen, Reihenfolge, Wiederholung und Wirkungsanalyse. Das Speichern einer Tabelle aktiviert sie nicht.
+
 **Deklarative Systeme ab 22.12.2026.** Die Zielzuordnung ist die erste integrierte Entscheidung mit einer gemeinsamen Datendefinition für Produkt, Erklärung und Simulation. [Zielarchitektur](../../docs/adr/0041-deklarative-entscheidungen.md) · [Untersuchung](research/deklarative-systeme.md) · [Arbeitsfolge 49–65](specs/autopilot.md#deklarative-systeme)
 
 [Clickdummy und Prüfwege](../projektkarte/prototype/projektkarte/README.md) · [Review und Feinschliff](research/review.md) · [Architektur](../architecture/research/ecs.md) · [Produktmodell](../architecture/research/ecs-studio.md)

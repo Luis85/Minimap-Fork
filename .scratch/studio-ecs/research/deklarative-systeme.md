@@ -56,4 +56,6 @@ Der aktuelle Stand [819066e77](https://github.com/MichaelKayos/Minimap/actions/r
 
 ### Offene Arbeiten
 
+Nachtrag zum zweiten Durchgang in #292. [Revisionen und Regeln](revisionen-und-regeln.md) beschreibt den inzwischen vorhandenen Tabellenentwurf, die lokale Wiederholung und den zweiten Testfall zur Wiederverwendung des Auswerters. Die folgende Abgrenzung bezieht sich auf den ersten Durchstich bis 53.
+
 Die Tabelle ist als typisierte, serialisierbare Konstante ausgeliefert. Eine Änderung der eingebauten Tabelle erfordert weiter einen Build. Der Editor erklärt diese Tabelle und kann den freigegebenen Abstand einer Variante ändern. Freie Zeilenänderungen, allgemeiner Import, standübergreifende Wiedergabe und produktive Wirkungen folgen eigenen Prüfschritten. Der bisherige lokale Quellenvergleich ist auf die drei bekannten Dateien begrenzt. Die Übertragung auf Workflows soll deren bestehende Engine und deren Lebenszyklus nutzen.

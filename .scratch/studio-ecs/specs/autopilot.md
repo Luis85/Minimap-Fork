@@ -119,6 +119,12 @@ Die bestehenden Workflow-Module und `verified-delivery` liefern bereits Code. Ei
 
 ## Deklarative Systeme
 
+**Stand 68bf09d3b.** 29 der 65 Studio-Tickets stehen zur Abnahme. Für 54, 55, 56, 58, 60 und 64 liegen 18 Nachweise vor. Alle sechs bleiben bis zur persönlichen Prüfung offen. In der Serie ab 49 warten noch 57, 59, 61, 62, 63 und 65 auf ihre Voraussetzungen. Die frühere Übergabe der ersten 48 und die 23 zur Prüfung vorgelegten Aufgaben beim ersten Durchstich beschreiben historische Stände.
+
+[Zweiter Umsetzungsschritt mit Prüfbildern](../research/revisionen-und-regeln.md). Die Reihenfolge für die gemeinsame Umsetzung war 54, 55 und 60 parallel, 56 nach 54 und 55, 58 nach 54 sowie 64 nach 55. Die übrigen direkten Vorgänger waren bereits im Produkt vorhanden. Die persönliche Abnahme bleibt getrennt.
+
+Für die restlichen Aufgaben ist der kürzeste Weg zu einer produktiv verwendbaren eigenen Regel die Freigabe je Lauf mit Altbestandsprüfung in erweiterungen/51, der gemeinsame Nachweis in testarchitektur/95 und der Abschluss des Ereigniswegs 05 vor 57. Unabhängig davon kann das Inventar über 07 und 15 und die Rekonstruktion über 27 und 28 die Gültigkeitsanzeige 59 vorbereiten. 61, 62 und 63 warten weiter auf ihre Fachverträge. 65 bleibt bei einer Person.
+
 [ADR 0041](../../../docs/adr/0041-deklarative-entscheidungen.md) · [Untersuchung und Vergleichsversuch](../research/deklarative-systeme.md)
 
 Die Tabelle nennt direkte Voraussetzungen. Ein Pfeil in der folgenden Übersicht bedeutet „vorher umsetzen und prüfen“. Für den Autopiloten zählt weiterhin die Abnahme jedes Vorgängers. Der vom Nutzer beauftragte erste Durchstich wurde in #292 auf dem bereits integrierten Code begonnen. Er schließt keinen Prüfauftrag automatisch.
@@ -130,17 +136,17 @@ Die Tabelle nennt direkte Voraussetzungen. Ein Pfeil in der folgenden Übersicht
 | [51 · Die entscheidende Zeile im Studio zeigen](../issues/51-entscheidung-erklaeren.md) | 10, 50 | Prüfspalte |
 | [52 · Lokale Aktivierung an die geprüfte Fassung binden](../issues/52-regelbindung.md) | 12, 50 | Prüfspalte |
 | [53 · Quellen und Entscheidungswege gemeinsam prüfen](../issues/53-regel-nachweise.md) | 14, 50 | Prüfspalte |
-| [54 · Produktdefinitionen als typisierte Revisionen lesen](../issues/54-typisierte-definitionen.md) | 04, 52 | Nach Vorgängern |
-| [55 · Eingaben und Operatoren aus dem Vertrag ableiten](../issues/55-operatoren.md) | 49, 51 | Nach Vorgängern |
-| [56 · Tabellenkopien als bearbeitbaren Graphen speichern](../issues/56-regelentwurf.md) | 54, 55 | Nach Vorgängern |
+| [54 · Produktdefinitionen als typisierte Revisionen lesen](../issues/54-typisierte-definitionen.md) | 04, 52 | Prüfspalte |
+| [55 · Eingaben und Operatoren aus dem Vertrag ableiten](../issues/55-operatoren.md) | 49, 51 | Prüfspalte |
+| [56 · Tabellenkopien als bearbeitbaren Graphen speichern](../issues/56-regelentwurf.md) | 54, 55 | Prüfspalte |
 | [57 · Ausführbare Pläne und erlaubte Wirkungen trennen](../issues/57-freigabeplan.md) | 05, 52, 56, erweiterungen/51 | Nach Vorgängern |
-| [58 · Betroffene Regeln und Nachweise bestimmen](../issues/58-wirkungsgraph.md) | 03, 53, 54 | Nach Vorgängern |
+| [58 · Betroffene Regeln und Nachweise bestimmen](../issues/58-wirkungsgraph.md) | 03, 53, 54 | Prüfspalte |
 | [59 · Nachweise bei fachlichen Änderungen gezielt entwerten](../issues/59-beleg-gueltigkeit.md) | 28, 58 | Nach Vorgängern |
-| [60 · Entscheidungen mit aufgezeichneten Eingaben wiederholen](../issues/60-deterministische-wiedergabe.md) | 08, 16, 53 | Nach Vorgängern |
+| [60 · Entscheidungen mit aufgezeichneten Eingaben wiederholen](../issues/60-deterministische-wiedergabe.md) | 08, 16, 53 | Prüfspalte |
 | [61 · Orchestrator-Aufträge aus verifizierten Beispielen erzeugen](../issues/61-pruefauftrag.md) | 41, 58, 60 | Nach Vorgängern |
 | [62 · Entscheidungen über denselben Katalog erklären](../issues/62-entscheidungszugang.md) | 33, 34, 35, 51, 60 | Nach Vorgängern |
 | [63 · Deklarative Systeme samt Prüfbeispielen transportieren](../issues/63-paketvertrag.md) | 43, 54, 60 | Nach Vorgängern |
-| [64 · Änderungskosten mit einer zweiten Entscheidung prüfen](../issues/64-aenderungskosten.md) | 51, 53, 55 | Nach Vorgängern |
+| [64 · Änderungskosten mit einer zweiten Entscheidung prüfen](../issues/64-aenderungskosten.md) | 51, 53, 55 | Prüfspalte |
 | [65 · Abnahme des deklarativen Produktwegs](../issues/65-deklarative-abnahme.md) | 57, 59, 61, 62, 63, 64 | Persönliche Prüfung |
 
 ### Ausführungsfolge

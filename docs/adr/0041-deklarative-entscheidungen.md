@@ -53,6 +53,14 @@ Der Pfeil zur Wirkungsabsicht gilt für spätere aktive Systeme. Die Markierungs
 
 ## Lebenszyklus und Nachweise
 
+### Zweiter Umsetzungsschritt in #292
+
+Der [Projektspeicher](../../src/shared/studio/product-definitions.ts) schreibt nach ausdrücklichem Speichern eine geordnete Liste typisierter Definitionen. Der bestehende Revisionsvergleich schützt den Schreibvorgang. Die Ansichten erhalten nur gültige Definitionen. Unbekannte Zeilen und abhängige, nicht verwendbare Einträge bleiben im Dokument erhalten. Bei mehrdeutiger Identität der äußeren Hülle ist keine sichere Speicherung möglich.
+
+Die Markierungsregel hat zwei getrennte Wege. Die Abstandskopie kann lokal freigegeben werden. Ein [freier Entwurf](../../src/shared/studio/marking-draft.ts) besitzt die eigene Kennung `local:decisionDraft` und wird nur zur Vorschau gebunden. Der Graph leitet seine Kanten aus der geordneten Tabelle ab. Die Knöpfe zum Verschieben ändern die Priorität. Ein Ziehen ändert nur die Darstellung. Eine [Prüfspur](../../src/shared/studio/marking-replay.ts) hält die Werte der angezeigten Markierungsprobe und ihre wirksame Definition fest. Sie ersetzt weder eine Freigabe noch einen vertrauenswürdigen Ausführungsnachweis.
+
+Der [Wirkungsindex](../../src/shared/studio/impact-index.ts) verfolgt die tatsächlich verwendeten Definitionen aus der Bibliothek. Ein beidseitiger Navigationslink allein begründet keine fachliche Abhängigkeit. Die Sicht ergänzt die Ergebnisse der Quellenprüfung erst nach deren ausdrücklichem Abruf. [Prüfweg, Grenzen und Messung der Änderungskosten](../../.scratch/studio-ecs/research/revisionen-und-regeln.md).
+
 Die Zielreihenfolge ist Entwurf → validierte Fassung → Simulation → Vergleich → ausdrückliche Aktivierung → Beobachtung → Rücknahme. Bei inkompatiblen Änderungen bleiben alte Fassungen lesbar und die Aktivierung gesperrt. Die heutige lokale Rücknahme entfernt nur die Auswahl. Änderungen von außerhalb werden beim erneuten Lesen geprüft.
 
 Für reproduzierbare Läufe sollen weitere Systeme die Definition, Operatorversionen, Eingaben, fachliche Revision und erlaubte Wirkungen gemeinsam festhalten. Externe Antworten und Zeitpunkte sind gespeicherte Fakten. Wiedergabe liest sie ohne erneute Anfragen. Ein Ereignis ist eine festgestellte Tatsache, ein Befehl ein Auftrag an genau einen Eigentümer. Ausgaben aus Simulation und Wiedergabe gehen niemals an den produktiven Eingang. Für Lesesichten gilt [ADR 0040](0040-gefilterte-ereignissicht.md).
