@@ -51,7 +51,7 @@ interface CallPreview {
 /** Ein Platzhalter für den Wert je Aufruf mit dieser Kennung. */
 export const placeholder = (id: string) => '<' + id + '>'
 
-/** Ein geheimer Wert, gekürzt: lange zeigen ihren Anfang, kurze nichts. */
+/** Ein geheimer Wert Minimaps, gekürzt: lange zeigen ihren Anfang, kurze nichts. */
 const shortSecret = (value: string) => (value.length >= 16 ? value.slice(0, 4) + '…' : '…')
 
 /** In `--settings`, `-c` und RPC steht der Wert als JSON-Text; dort ist der Platzhalter ein JSON-Text. */
@@ -90,7 +90,8 @@ function variables(path: CallPath, filled: PathOverrides, sample: PerCall['env']
   const own = path.entries.filter((entry) => entry.kind === 'env' && entry.name !== '*')
   const extra = (filled.env ?? []).map(({ name, value, secret }) => ({
     name,
-    value: secret ? shortSecret(value) : value,
+    // Geheime Zusatzvariablen kommen nie ins Fenster, auch nicht ihr Anfang (cli-aufrufe/10, Q22).
+    value: secret ? '…' : value,
     secret: !!secret,
     fixed: false
   }))

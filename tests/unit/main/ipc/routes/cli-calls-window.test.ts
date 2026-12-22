@@ -56,6 +56,17 @@ describe('Teil „Aufruf“ im Fenster (cli-aufrufe/10)', () => {
     expect(JSON.stringify(read)).not.toContain(secret.value)
   })
 
+  it('schickt auch keinen Anfang des geheimen Werts, weder in der Vorschau noch je Aufruf einer Probe (Q22)', async () => {
+    const { harness, page } = setup()
+    const change = { part: 'env' as const, variables: [secret] }
+    for (const path of ['claude.chat', 'claude.probe']) {
+      await harness.call(contract.setOverride, { path, change }, page)
+      const read = await harness.call(contract.preview, { path }, page)
+      if ('reason' in read) throw new Error(read.reason)
+      expect(JSON.stringify(read), path).not.toContain(secret.value.slice(0, 4))
+    }
+  })
+
   it('behält einen geheimen Wert mit keep, auch unter neuem Namen, und ersetzt ihn mit value (Q22)', async () => {
     const { harness, page, appData } = setup()
     const set = (variables: unknown[]) =>

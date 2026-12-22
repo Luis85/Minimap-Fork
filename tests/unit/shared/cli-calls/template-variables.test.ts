@@ -110,7 +110,7 @@ describe('Vorlagenvariablen im Aufruf (cli-aufrufe/35)', () => {
     expect(preview.env).toEqual(
       expect.arrayContaining([
         expect.objectContaining({ name: 'MEIN_ORT', value: 'minimap' }),
-        expect.objectContaining({ name: 'GEHEIM', value: '/pro…' })
+        expect.objectContaining({ name: 'GEHEIM', value: '…' })
       ])
     )
     const started = argsOf(compose(overrides))
