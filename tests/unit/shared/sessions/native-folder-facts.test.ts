@@ -32,3 +32,12 @@ it('ergibt nichts für lokale, unverschlüsselte und seltsame Adressen', () => {
   ])
     expect(repositoryOf(remote)).toBeUndefined()
 })
+
+it('ergibt nichts, wenn Name oder Adresse für den Vertrag zu lang wären', () => {
+  const long = Array.from({ length: 30 }, (_, index) => 'gruppe' + index + 'abcd').join('/')
+  expect(long.length).toBeGreaterThan(300)
+  expect(repositoryOf('https://gitlab.example.org/' + long)).toBeUndefined()
+  const host = Array.from({ length: 40 }, () => 'a'.repeat(60)).join('.')
+  expect(repositoryOf('https://' + host + '/a/b')).toBeUndefined()
+  expect(repositoryOf('https://gitlab.example.org/' + long.slice(0, 290).replace(/\/$/, ''))).toBeDefined()
+})

@@ -28,7 +28,7 @@ function parts(url: string): { host: string; path: string } | undefined {
 /**
  * Die Webadresse eines Repositorys aus seiner Remote-Adresse (`git remote get-url`): HTTPS, SSH und die Kurzform
  * `git@host:owner/repo`, jeweils mit oder ohne `.git`. Ergebnis immer `https://host/pfad`, Name ist der Pfad.
- * Unverschlüsseltes `http://`, lokale Pfade und alles mit fremden Zeichen ergeben nichts.
+ * Unverschlüsseltes `http://`, lokale Pfade, alles mit fremden Zeichen und was das Schema zu lang findet ergeben nichts.
  */
 export function repositoryOf(remote: string | undefined): Repository | undefined {
   const found = remote ? parts(remote.trim()) : undefined
@@ -40,5 +40,7 @@ export function repositoryOf(remote: string | undefined): Repository | undefined
   if (segments.length < 2 || segments.some((part) => !segment.test(part) || part === '.' || part === '..'))
     return undefined
   const name = segments.join('/')
-  return { name, url: 'https://' + found.host.toLowerCase() + '/' + name }
+  const result = { name, url: 'https://' + found.host.toLowerCase() + '/' + name }
+  // Zu lang für den Vertrag: lieber kein Repository, als dass die ganze Antwort (auch das Gedächtnis) fehlt.
+  return v.is(repository, result) ? result : undefined
 }
