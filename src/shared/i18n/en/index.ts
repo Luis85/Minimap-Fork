@@ -35,6 +35,7 @@ import { setup } from './setup'
 import { settingsPage } from './settings-page'
 import { extensions } from './extensions'
 import { sessionFilters } from './session-filters'
+import { outsideImport } from './outside-import'
 import { sidebar } from './sidebar'
 import { start } from './start'
 import { status } from './status'
@@ -103,6 +104,7 @@ export const en: Messages = {
   workflows,
   workspace,
   setup,
+  outsideImport,
   sidebar,
   settingsPage,
   extensions,

@@ -40,6 +40,8 @@ const props = defineProps<{
   choose: (area: RibbonArea) => Promise<void>
 }>()
 
+import { useImportStore } from '../../stores/outside-import'
+const imports = useImportStore()
 const t = useMessages()
 const sidebar = useSidebarStore()
 const mainView = useViewStore()
@@ -74,6 +76,8 @@ const groups = computed(() =>
       host: api.host,
       current: current.value,
       visible: visible.value,
+      alertImports: imports.attention,
+      onImports: mainView.page === 'imports',
       onSettings: mainView.page === 'settings',
       expanded: expanded.value,
       narrow: drawer.narrow,
@@ -82,7 +86,12 @@ const groups = computed(() =>
       focused: focused.value,
       users: register.userAreas
     },
-    { pick, settings: () => actions.settings(), setExpanded: (open) => sidebar.setRibbonExpanded(open) }
+    {
+      pick,
+      imports: () => mainView.navigate({ type: 'page', kind: 'imports' }),
+      settings: () => actions.settings(),
+      setExpanded: (open) => sidebar.setRibbonExpanded(open)
+    }
   )
 )
 

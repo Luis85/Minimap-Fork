@@ -64,6 +64,8 @@ import { scheduledChecks } from './native-automation'
 import { routePreview } from './preview'
 import { routeProviderSection } from './provider-routes-parts'
 import type { ProviderRegistry, ProviderPolicy, ProviderPreferencesPort } from '../../providers'
+import { routeImports } from './outside-import'
+import type { Imports } from '../../outside-file-sync'
 import { routeRecent } from './recent'
 import { routeWorkContextAreas } from './work-context-areas'
 import type { McpAccess, WorkContexts } from '../../work-contexts'
@@ -140,6 +142,7 @@ export interface RouteDependencies extends ImportSources, ProfileRoutes {
   windows: AppWindowShell
   /** Befehle des App-Menüs aus der Suche (suche/02). */
   commands: AppCommands
+  imports?: Imports
   imageNetwork: import('../../ports/image-network').ImageNetwork
   /** Kostenbuch (kosten/05) und Preise (kosten/03) für die Ansicht „Kosten“ (kosten/06). */
   costs: import('../../costs').CostParts
@@ -416,6 +419,7 @@ export function routeAll(router: AppRouter, parts: RouteDependencies): Disposabl
         skillWrites: projectWrites
       }),
       routeSettings(router, parts.settings),
+      routeImports(router, parts.imports, registry, scopeOf, system.dialog),
       routeMcpEndpoint(router, parts.mcpEndpoint),
       routeMcpProject(router, { files, registry, port: () => parts.settings.get('mcpEndpointPort') }),
       routeEnvironmentFile(router, { environmentFile: parts.environmentFile, registry }),

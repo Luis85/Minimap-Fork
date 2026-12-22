@@ -38,11 +38,12 @@ import { broadcaster } from '../page/publish'
 import { ownQuitDrain } from './quit-drain'
 import { nothingToAsk, quitFlow, quitTimeouts } from './quit-flow'
 import { appEntry, prepareProcess } from './app-entry'
-import { closeBehavior, quitsWhenAllClosed, showOnActivate } from './window-lifecycle'
+import { closeBehavior, quitsWhenAllClosed, showOnActivate, windowShell } from './window-lifecycle'
 import { logUncaught, createStartReport, processStartClock } from '../diagnostics'
 import { failStart, type StartFailure } from './start-failure'
 import { createRouter } from '../ipc/router'
 import { withWorkflowActors } from './workflow-actors'
+import { createImports } from '../outside-file-sync'
 import { routeAll, type RouteDependencies } from '../ipc/routes/all'
 import { autopilotWiring, incrementsOf } from './autopilot-parts'
 import { fromAppWindow, type AppIpcEvent } from '../ipc/sender'
@@ -307,6 +308,7 @@ function build(parts: AppParts, shell: AppShell<AppIpcEvent>, failure: StartFail
   function handleRequests(): void {
     const contextFiles = { appFiles, gitFiles, files, own, parts, platform, cli }
     const dependencies: RouteDependencies = {
+      ...(parts.imports && { imports: own(createImports(parts.imports(appFiles.file('outside-file-sync')))) }),
       automaticReview: own(
         wireReviews({ board, boardConfig, reviewProfile, nativeSessions, files, registry, events, log, git })
       ),
@@ -330,10 +332,7 @@ function build(parts: AppParts, shell: AppShell<AppIpcEvent>, failure: StartFail
       policy,
       ownership,
       ollama: loggedParts.ollama,
-      windows: {
-        showStartPage: windows.showStartWindow,
-        showMenu: (page, point) => parts.menus.popupAppMenu(page, point)
-      },
+      windows: windowShell(windows, parts.menus),
       commands: { run: (page, id) => appMenu?.run(page, id), recording: () => appMenu?.recording() ?? false },
       gitFiles,
       git,

@@ -41,6 +41,7 @@ import type { GitHubClient } from '../ports/github-client'
 import type { HostPlatform } from '../ports/host-platform'
 import type { Logger } from '../ports/logger'
 import type { PtyPort } from '../ports/pty'
+import type { ImportParts } from '../outside-file-sync'
 import type { BrowserHost } from '../ports/browser-host'
 import type { Disposable } from '../ports/disposable'
 import type { InteractionLaunch } from '../ports/interaction-launch'
@@ -63,6 +64,7 @@ export interface AppParts {
   workflowPorts: { workflowCipher?: WorkflowCipher; markdownSource: MarkdownSource; importPlanner: ImportPlanner }
   resolveCodex?: ResolveExecutable
   directTerminal?: (settings: () => { enabled: boolean; file?: string }) => NonNullable<ProviderInstance['terminal']>
+  imports?: (root: string) => ImportParts
   imageNetwork: ImageNetwork
   /**
    * Das lokale Kostenbuch (kosten/05) über den Verbrauch aus den Transkripten von Claude Code (kosten/02,

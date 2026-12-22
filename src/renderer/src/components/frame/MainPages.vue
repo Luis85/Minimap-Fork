@@ -67,6 +67,11 @@ const current = useTemplateRef<ComponentPublicInstance>('current')
 
 /** Je Seite ihre Komponente. Eine neue Seite ohne Angaben bekommt hier ihre Zeile. */
 const components: Record<PageKind, Component> = {
+  imports: defineAsyncComponent({
+    loader: () => import('../outside-import/ImportView.vue'),
+    loadingComponent: PageLoading,
+    delay: PAGE_LOADING_DELAY_MS
+  }),
   review: defineAsyncComponent({
     loader: () => import('../workflow/ReviewPage.vue'),
     loadingComponent: PageLoading,

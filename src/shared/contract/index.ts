@@ -26,6 +26,7 @@ import { ollama } from './ollama'
 import { extensions } from './extensions'
 import { preview } from './preview'
 import { providers } from './providers'
+import { outsideImport } from './outside-import'
 import { recent } from './recent'
 import { search } from './search'
 import { sessions } from './sessions'
@@ -80,6 +81,7 @@ const coreContract = {
   mcpProject,
   settings,
   autopilot,
+  outsideImport,
   recent,
   workContexts,
   workContextSources,

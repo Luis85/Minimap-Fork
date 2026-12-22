@@ -28,6 +28,7 @@ export interface DialogHost {
   /** Über dem Fenster der Seite, ohne Seite für sich. Das Ergebnis ist der gewählte Knopf. */
   message(page: WindowConnection | null, message: DialogMessage): Promise<number>
   /** Ein Ordner, auch ein neu angelegter. `null`: abgebrochen. */
+  chooseImport?(page: WindowConnection, folders: boolean): Promise<string[]>
   chooseFolder(page: WindowConnection | null): Promise<string | null>
   chooseExecutable?(page: WindowConnection): Promise<string | null>
   /**

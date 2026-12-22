@@ -13,7 +13,7 @@ import { corePlugins } from '../../../shared/plugins'
 import { ownerOf, pageOptions, pagesOf } from '../../../shared/plugins/registry'
 
 /** Seiten ohne Angaben: Der Name allein ist die Ansicht; dazu die Seiten der Kern-Erweiterungen. */
-const simplePages = [...(['archive', 'ended', 'settings'] as const), ...pagesOf(corePlugins)] as const
+const simplePages = [...(['archive', 'ended', 'settings', 'imports'] as const), ...pagesOf(corePlugins)] as const
 
 /**
  * Die Seite einer Nutzer-Erweiterung (erweiterungen/10): `<id>.<seite>`, wie Nutzer-Erweiterungen Namen bekommen.

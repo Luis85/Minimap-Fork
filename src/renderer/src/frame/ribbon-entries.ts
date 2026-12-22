@@ -27,7 +27,7 @@ interface RibbonEntry {
   id: string
   /** Nur an einem Bereich: Er lässt sich ziehen und hat Aktionen im Kontextmenü. */
   area?: RibbonArea | undefined
-  icon: RibbonIcon | 'left' | 'right'
+  icon: RibbonIcon | 'imports' | 'left' | 'right'
   name: string
   /** Die Sprache des Namens, wenn er aus dem Katalog einer Nutzer-Erweiterung kommt (Q19, erweiterungen/29). */
   lang?: Language | undefined
@@ -50,6 +50,8 @@ export interface RibbonState {
   /** Die sichtbaren Bereiche in ihrer Reihenfolge (app-rahmen/77). */
   visible: readonly RibbonArea[]
   /** Die Einstellungen stehen im Hauptbereich. */
+  alertImports?: boolean
+  onImports: boolean
   onSettings: boolean
   expanded: boolean
   /** Im schmalen Fenster fehlt Ein-/Ausklappen. */
@@ -65,6 +67,7 @@ export interface RibbonState {
 /** Was ein Klick auf einen Knopf auslöst. */
 interface RibbonActions {
   pick: (area: RibbonArea) => unknown
+  imports: () => unknown
   settings: () => unknown
   setExpanded: (expanded: boolean) => unknown
 }
@@ -116,7 +119,18 @@ function endEntries(texts: RibbonTexts, state: RibbonState, actions: RibbonActio
     current: state.onSettings ? 'page' : undefined,
     run: () => actions.settings()
   }
-  if (state.narrow) return [settings]
+  const imports: RibbonEntry = {
+    id: 'ribbon-imports',
+    icon: 'imports',
+    name: texts.imports,
+    badge: state.alertImports ? '!' : undefined,
+    word: state.alertImports ? { text: texts.warning, tone: 'needs-you', spoken: true } : undefined,
+    label: state.alertImports ? texts.areaLabel(texts.imports, texts.warning) : texts.imports,
+    title: texts.imports,
+    current: state.onImports ? 'page' : undefined,
+    run: actions.imports
+  }
+  if (state.narrow) return [imports, settings]
   const toggleLabel = state.expanded ? texts.collapse : texts.expand
   const toggle: RibbonEntry = {
     id: 'ribbon-toggle',
@@ -127,7 +141,7 @@ function endEntries(texts: RibbonTexts, state: RibbonState, actions: RibbonActio
     controls: 'environment-ribbon',
     run: () => actions.setExpanded(!state.expanded)
   }
-  return [settings, toggle]
+  return [imports, settings, toggle]
 }
 
 /**

@@ -47,6 +47,7 @@ describe('Ribbon-Bereich einer Erweiterung in der Oberfläche (erweiterungen/18)
         host: { id: 'win32' },
         current: probe,
         visible: orderedAreas([]),
+        onImports: false,
         onSettings: false,
         expanded: true,
         narrow: false,
@@ -54,7 +55,7 @@ describe('Ribbon-Bereich einer Erweiterung in der Oberfläche (erweiterungen/18)
         badges: {},
         focused: undefined
       },
-      { pick: vi.fn(), settings: vi.fn(), setExpanded: vi.fn() }
+      { pick: vi.fn(), imports: vi.fn(), settings: vi.fn(), setExpanded: vi.fn() }
     )
     const entry = areas?.entries.find(({ id }) => id === 'ribbon-probe')
     expect(entry).toMatchObject({ area: 'probe', icon: 'list', name: 'Probe', current: 'true', tabindex: 0 })

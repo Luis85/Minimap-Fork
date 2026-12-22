@@ -88,6 +88,7 @@ describe('Bereiche von Nutzer-Erweiterungen im Rahmen (erweiterungen/29)', () =>
         host: { id: 'linux' },
         current: 'workspace',
         visible: ['workspace', 'notiz-stapel.liste'],
+        onImports: false,
         onSettings: false,
         expanded: true,
         narrow: false,
@@ -96,7 +97,7 @@ describe('Bereiche von Nutzer-Erweiterungen im Rahmen (erweiterungen/29)', () =>
         focused: undefined,
         users
       },
-      { pick: () => undefined, settings: () => undefined, setExpanded: () => undefined }
+      { pick: () => undefined, imports: () => undefined, settings: () => undefined, setExpanded: () => undefined }
     )
     const entry = top?.entries.find(({ area }) => area === 'notiz-stapel.liste')
     expect(entry).toMatchObject({ icon: 'list', name: 'Notizen', lang: 'de', title: 'Notizen', keys: undefined })
