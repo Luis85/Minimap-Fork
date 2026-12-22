@@ -1,5 +1,6 @@
 import { afterEach, expect, it, vi } from 'vitest'
 import { flushPromises } from '@vue/test-utils'
+import { defineComponent, h } from 'vue'
 import { parse } from 'valibot'
 import { mountWithApp } from '@tests/unit/mount'
 import { nativeSnapshot } from '@src/shared/sessions/native-session'
@@ -128,7 +129,7 @@ it('Hinzufügen öffnet eine neue AGENTS.md, ohne etwas zu schreiben', async () 
   mounted.push(wrapper)
   const show = vi.spyOn(useViewStore(), 'showFile').mockResolvedValue()
   vi.spyOn(useViewStore(), 'paneOfFile').mockReturnValue('p1')
-  await wrapper.get('.add').trigger('click')
+  await wrapper.get('[data-action=add]').trigger('click')
   await flushPromises()
   expect(useEditingStore().isNewFile('.wt/a/AGENTS.md')).toBe(true)
   expect(show).toHaveBeenCalledWith('.wt/a/AGENTS.md', undefined)
@@ -188,7 +189,7 @@ it('Dateien: aus dem Umfang „Session“, mit Statuswort und Zeilen; gelöschte
 it('ohne Dateien kein Abschnitt Dateien', async () => {
   const { wrapper } = await setup()
   mounted.push(wrapper)
-  expect(wrapper.find('#files-heading').exists()).toBe(false)
+  expect(wrapper.find('[data-section=files]').exists()).toBe(false)
   expect(wrapper.find('.file').exists()).toBe(false)
 })
 
@@ -239,14 +240,14 @@ it('nach dem ersten Speichern der neuen AGENTS.md zeigt die Zeile die Datei stat
   mounted.push(wrapper)
   vi.spyOn(useViewStore(), 'showFile').mockResolvedValue()
   vi.spyOn(useViewStore(), 'paneOfFile').mockReturnValue('p1')
-  await wrapper.get('.add').trigger('click')
+  await wrapper.get('[data-action=add]').trigger('click')
   await flushPromises()
   expect(useEditingStore().isNewFile('.wt/a/AGENTS.md')).toBe(true)
   existingFiles.mockResolvedValue(['.wt/a/AGENTS.md', null])
   // So meldet das Feld das erste Speichern (`use-preview-feed.ts`).
   useEditingStore().forgetNewFile('.wt/a/AGENTS.md')
   await flushPromises()
-  expect(wrapper.find('.add').exists()).toBe(false)
+  expect(wrapper.find('[data-action=add]').exists()).toBe(false)
   expect(rows('instructions')[0]!.text()).toBe('AnweisungenAGENTS.md')
 })
 
@@ -255,7 +256,7 @@ it('ohne Feld für die neue Datei bleibt sie nicht „neu“', async () => {
   mounted.push(wrapper)
   vi.spyOn(useViewStore(), 'showFile').mockResolvedValue()
   vi.spyOn(useViewStore(), 'paneOfFile').mockReturnValue(undefined)
-  await wrapper.get('.add').trigger('click')
+  await wrapper.get('[data-action=add]').trigger('click')
   await flushPromises()
   expect(useEditingStore().isNewFile('.wt/a/AGENTS.md')).toBe(false)
 })
@@ -276,5 +277,41 @@ it('scheitert die Abfrage der Anweisungen, bietet die Zeile kein „Hinzufügen�
   useEnvironmentStore().environment = { name: 'Minimap', path: root }
   await flushPromises()
   expect(existing).toHaveBeenCalled()
-  expect(ctx.wrapper.find('.add').exists()).toBe(false)
+  expect(ctx.wrapper.find('[data-action=add]').exists()).toBe(false)
+})
+
+it('Ordner außerhalb der Umgebung: die Zeile Anweisungen steht da, gesperrt, ohne „Hinzufügen“', async () => {
+  const { wrapper, rows, existingFiles } = await setup({ cwd: 'D:/anders/notizen' })
+  mounted.push(wrapper)
+  expect(existingFiles).not.toHaveBeenCalled()
+  expect(rows('instructions')).toHaveLength(1)
+  expect(rows('instructions')[0]!.attributes('disabled')).toBeDefined()
+  expect(wrapper.find('[data-action=add]').exists()).toBe(false)
+})
+
+it('mehrere Sessions: jede Überschrift hat ihre eigene Kennung', async () => {
+  const files = [changed('a.ts', 'added')]
+  const two = defineComponent(() => () => [
+    h(NativeEnvironment, { snapshot: snapshotOf('claude'), cwd: root }),
+    h(NativeEnvironment, { snapshot: snapshotOf('codex'), cwd: root })
+  ])
+  const { wrapper } = mountWithApp(two, {
+    api: {
+      native: {
+        folderFacts: vi.fn().mockResolvedValue({ value: { memory: false } }),
+        changes: vi
+          .fn()
+          .mockResolvedValue({ value: parse(nativeChangesResult, { cwd: root, partial: false, turns: [], files }) })
+      },
+      explorer: { existingFiles: vi.fn().mockResolvedValue([null, null]) }
+    }
+  })
+  mounted.push(wrapper)
+  useEnvironmentStore().environment = { name: 'Minimap', path: root }
+  await flushPromises()
+  const ids = wrapper.findAll('h3').map((heading) => heading.attributes('id'))
+  expect(ids).toHaveLength(4)
+  expect(new Set(ids).size).toBe(4)
+  for (const section of wrapper.findAll('section'))
+    expect(section.attributes('aria-labelledby')).toBe(section.get('h3').attributes('id'))
 })
