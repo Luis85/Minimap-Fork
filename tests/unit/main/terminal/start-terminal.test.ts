@@ -105,7 +105,7 @@ describe('claude --bg im Terminal des Fensters', () => {
     await run
   })
 
-  it('startet nichts, wenn sich der Aufruf nicht zusammensetzen lässt (cli-aufrufe/03)', async () => {
+  it('startet nichts, wenn sich der Aufruf nicht zusammensetzen lässt, und nennt den Grund als Wort (cli-aufrufe/03, 08)', async () => {
     const { owner } = window()
     const ptys = fakePorts()
     const spawn = vi.spyOn(ptys.port, 'spawn')
@@ -121,7 +121,7 @@ describe('claude --bg im Terminal des Fensters', () => {
       log,
       terminals
     )
-    expect(result).toMatchObject({ exitCode: 1, failure: { kind: 'cli-failed' } })
+    expect(result).toMatchObject({ exitCode: 1, failure: { kind: 'value-invalid', message: 'Wert ungültig' } })
     expect(spawn).not.toHaveBeenCalled()
   })
 

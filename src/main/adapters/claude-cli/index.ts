@@ -17,6 +17,7 @@ import { AUTOPILOT_PATH, DEFAULT_AUTOPILOT_PROFILE, unattendedMode } from '../..
 import { backgroundStartCall } from '../../../shared/cli-calls/claude-runs'
 import type { CallRequest, CallValues } from '../../../shared/cli-calls/types'
 import { Failed, failureOf } from '../../../shared/failure'
+import { refusalFailure } from '../../../shared/cli-calls/refusal'
 import type { SessionResult } from '../../ports/agent-provider'
 import type { AgentRunOptions, CliCalls } from '../../ports/agent-cli'
 import { messages } from '../../../shared/i18n/current'
@@ -42,18 +43,29 @@ export function checkedAttachId(value: string): AttachId {
 }
 
 type Calls = Pick<CliCalls, 'run' | 'terminal' | 'profile'>
-/** Ein Aufruf, der sich nicht zusammensetzen lässt, startet nicht und endet wie ein gescheiterter. */
-const refused: ShellResult = { stdout: '', stderr: '', exitCode: 1 }
 /** Den Startprompt weist nur Überlänge ab (Schutzsatz, cli-aufrufe/20); dann startet nichts. */
 const promptRefused = (): SessionResult<Backgrounded> => ({
   ok: false,
   failure: { kind: 'too-large', message: messages().failures.newSession.promptTooLong }
 })
 
-/** Ein Befehl der Sessions (`claude.sessions`), einmal mit der Umgebung der Plattform. */
+/**
+ * Ein Befehl der Sessions (`claude.sessions`), einmal mit der Umgebung der Plattform. Lässt er sich nicht
+ * zusammensetzen, startet nichts, und der Grund kommt als `Failed` mit seinem Wort (`refusalFailure`).
+ */
 async function session(calls: Calls, values: CallValues, options?: AgentRunOptions): Promise<ShellResult> {
   const result = await calls.run('claude.sessions', { values }, options)
-  return 'reason' in result ? refused : result
+  if ('reason' in result) throw new Failed(refusalFailure(result.reason))
+  return result
+}
+
+/** Die Proben der Prüfung beim Start: ein Grund ist ein gescheiterter Schritt mit seinem Wort statt einer Ausgabe. */
+async function probe(calls: Calls, values: CallValues, options?: AgentRunOptions): Promise<ShellResult> {
+  try {
+    return await session(calls, values, options)
+  } catch (error) {
+    return { stdout: '', stderr: failureOf(error).message, exitCode: 1 }
+  }
 }
 
 export function claudeCli(calls: Calls): ClaudeCli {
@@ -74,10 +86,10 @@ export function claudeCli(calls: Calls): ClaudeCli {
   }
 
   return {
-    probeList: () => session(calls, { agents: present, json: present }, { timing: 'agents' }),
-    probeAttach: () => session(calls, { attach: present, help: present }),
+    probeList: () => probe(calls, { agents: present, json: present }, { timing: 'agents' }),
+    probeAttach: () => probe(calls, { attach: present, help: present }),
     async version() {
-      const result = await session(calls, { version: present })
+      const result = await probe(calls, { version: present })
       return result.exitCode === 0 ? versionOf(result.stdout) : undefined
     },
     listAgents,
@@ -109,7 +121,7 @@ export function attachCommand(calls: Pick<CliCalls, 'terminal'>, attachId: Attac
   const values = { attach: { value: [checkedAttachId(attachId)] } }
   const template = cwd ? { template: { environment: environmentContext(cwd) } } : {}
   const command = calls.terminal('claude.terminal', { values, input: { kind: 'argument', value: '' }, ...template })
-  if ('reason' in command) throw new Failed('cli-failed', messages().failures.common.unexpectedId(attachId))
+  if ('reason' in command) throw new Failed(refusalFailure(command.reason))
   return command
 }
 
@@ -143,7 +155,8 @@ async function runInBackground(
   let result
   try {
     const ran = await calls.run(path, { ...request, ...(env && { env }) }, { cwd, timing: 'bg' })
-    result = 'reason' in ran ? refused : ran
+    if ('reason' in ran) return { ok: false, failure: refusalFailure(ran.reason) }
+    result = ran
   } catch (error) {
     return { ok: false, failure: failureOf(error) }
   }

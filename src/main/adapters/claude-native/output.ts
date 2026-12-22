@@ -1,7 +1,8 @@
 import * as v from 'valibot'
 import { parsedJson } from '../../../shared/workflow/repo-config'
 import type { SessionId } from '../../../shared/brands'
-import type { ClaudePrintResult } from '../../ports/claude-cli'
+import { isCliCallStop } from '../../../shared/cli-calls/types'
+import type { NativePrintResult } from './request'
 import type { NativeReason } from '../../../shared/sessions/native-values'
 import { INTERACTIONS_SERVER } from '../../../shared/interactions/mcp'
 import { activities, type OutputHooks } from './activities'
@@ -142,12 +143,16 @@ export function readOutput(id: SessionId, send: (text: string) => void, stop: ()
       if (line.trim()) parse(line)
     }
   }
-  function end(result: ClaudePrintResult): Outcome {
+  function end(result: NativePrintResult): Outcome {
     if (actions.blocked() && 'reason' in result && result.reason === 'canceled') {
       return { kind: 'failed', reason: 'permission-required', reusable: true }
     }
     if (invalid) return lost
-    if ('reason' in result) return result.reason === 'canceled' ? { kind: 'interrupted' } : lost
+    if ('reason' in result && result.reason === 'canceled') return { kind: 'interrupted' }
+    // Ein Grund des Startdiensts (cli-aufrufe/08): Es lief nichts; nach einer Änderung der Abweichung wiederholbar.
+    if ('reason' in result && isCliCallStop(result.reason))
+      return { kind: 'failed', reason: result.reason, reusable: true }
+    if ('reason' in result) return lost
     if (pending) read('\n')
     if (invalid || !finalResult) return lost
     return confirmed(finalResult, result.exitCode)

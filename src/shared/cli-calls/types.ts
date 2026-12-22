@@ -21,6 +21,9 @@ export type CliCallReason = (typeof CLI_CALL_REASONS)[number]
 /** Die Gründe, die einen Lauf mit ihrem eigenen Wort anhalten; `program-missing` heißt dort wie ein fehlendes Programm. */
 export type CliCallStop = Exclude<CliCallReason, 'program-missing'>
 export const CLI_CALL_STOPS = CLI_CALL_REASONS.filter((reason): reason is CliCallStop => reason !== 'program-missing')
+/** Ein Grund als Grund eines Laufs: `program-missing` heißt dort `not-installed`, die übrigen behalten ihr Wort. */
+export const stopReasonOf = (reason: CliCallReason): CliCallStop | 'not-installed' =>
+  reason === 'program-missing' ? 'not-installed' : reason
 export const isCliCallStop = (reason: unknown): reason is CliCallStop =>
   CLI_CALL_STOPS.some((known) => known === reason)
 

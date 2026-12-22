@@ -4,24 +4,25 @@ import type { NativeConnection } from '../../../shared/sessions/native-provider'
 import { accountId, type NativeReason } from '../../../shared/sessions/native-values'
 import { parsedJson } from '../../../shared/workflow/repo-config'
 import { CLAUDE_AUTH_STATUS } from '../../../shared/cli-calls/claude-runs'
-import { isCliCallRefusal, type CallValues } from '../../../shared/cli-calls/types'
+import { isCliCallRefusal, stopReasonOf, type CallValues } from '../../../shared/cli-calls/types'
 import type { AgentCliOptions, CliCalls } from '../../ports/agent-cli'
-import type { ClaudePrintResult, ClaudeProcess } from '../../ports/claude-cli'
+import type { ClaudeProcess } from '../../ports/claude-cli'
+import type { NativePrintResult } from './request'
 
 /** Proben und Anmeldung über den Startdienst (`claude.probe`, cli-aufrufe/03). */
 export type Probes = Pick<CliCalls, 'start'>
 /** Wie die Plattform `claude -p` startet; der Startdienst kommt darüber (`claudeAgentCli`). */
 export type Print = NonNullable<ClaudeProcess['printClaude']>
 
-/** Eine Probe; ein Aufruf, der sich nicht zusammensetzen lässt, startet nicht und gilt als nicht unterstützt. */
+/** Eine Probe; ein Aufruf, der sich nicht zusammensetzen lässt, startet nicht und behält seinen Grund (cli-aufrufe/08). */
 export async function probePrint(
   probes: Probes,
   values: CallValues,
   options: AgentCliOptions,
   stdout: (text: string) => void
-): Promise<ClaudePrintResult> {
+): Promise<NativePrintResult> {
   const result = await probes.start('claude.probe', { values }, options, stdout)
-  return isCliCallRefusal(result) ? { reason: 'unsupported' } : result
+  return isCliCallRefusal(result) ? { reason: stopReasonOf(result.reason) } : result
 }
 
 // Der Startdienst startet `claude -p` nur direkt aufgelöst in einer gefilterten Umgebung.

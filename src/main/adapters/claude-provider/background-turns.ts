@@ -1,6 +1,6 @@
 import { announcedCopy, attachIdFrom, backgroundedAttachId } from '../../../shared/claude/claude-cli'
 import { respawnModes } from '../../../shared/cli-calls/claude-runs'
-import type { CallRequest } from '../../../shared/cli-calls/types'
+import { isCliCallStop, type CallRequest } from '../../../shared/cli-calls/types'
 import { backgroundReply } from '../../../shared/prompts/encode/terminal'
 import type { BackgroundTurnControl, BackgroundTurnResult } from '../../ports/agent-provider'
 import type { CliCalls } from '../../ports/agent-cli'
@@ -27,7 +27,8 @@ export function createBackgroundTurns(
         output = (output + text).slice(-16_384)
       })
       if ('reason' in result) {
-        return result.reason === 'unsupported' || result.reason === 'not-installed'
+        // Ein Grund des Startdiensts: Es lief nichts, wie ohne CLI (cli-aufrufe/08).
+        return result.reason === 'unsupported' || result.reason === 'not-installed' || isCliCallStop(result.reason)
           ? { reason: 'unavailable' }
           : { reason: 'unclear' }
       }

@@ -11,6 +11,7 @@
 import { terminalLaunchFailure } from '../../shared/sessions/background-writer'
 import { messages } from '../../shared/i18n/current'
 import type { Failure } from '../../shared/failure'
+import { refusalFailure } from '../../shared/cli-calls/refusal'
 import { exitCodeOfPty, type StartScreen } from '../../shared/terminal'
 import { startFilter, steadyCursor } from '../../shared/terminal/terminal-output'
 import type { WindowConnection } from '../ports/connection'
@@ -50,10 +51,9 @@ export function runInStartTerminal(
 ): Promise<ShellResult & { failure?: Failure }> {
   if (owner.isClosed()) return Promise.resolve({ stdout: '', stderr: '', exitCode: 1 })
   const command = calls.terminal('claude.terminal', call)
-  if ('reason' in command) {
-    const failure: Failure = { kind: 'cli-failed', message: messages().failures.newSession.unclear }
-    return Promise.resolve({ stdout: '', stderr: '', exitCode: 1, failure })
-  }
+  // Der Grund des Startdiensts mit seinem Wort (cli-aufrufe/08); gestartet wird nichts.
+  if ('reason' in command)
+    return Promise.resolve({ stdout: '', stderr: '', exitCode: 1, failure: refusalFailure(command.reason) })
   return new Promise((resolve) => {
     let done = false
     let collected = ''
