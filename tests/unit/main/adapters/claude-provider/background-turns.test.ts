@@ -125,8 +125,10 @@ describe('Fortsetzen der Claude-Hintergrundsession mit Ersatz-CLI', () => {
     const exact = 'a '.repeat(15_998) + '🛠'
     expect(Buffer.byteLength(exact)).toBe(32_000)
     expect(await adapter().resume(sessionId, attachId, cwd, exact, async () => true)).toHaveProperty('value')
-    expect(print.mock.calls.at(-1)?.[0].at(-1)).toBe(exact)
+    expect(print.mock.calls.at(-1)?.[0]).toEqual(['--bg', '--resume', sessionId, '--', exact])
+    expect(Buffer.from(print.mock.calls.at(-1)?.[0].at(-1) ?? '', 'utf8').byteLength).toBe(32_000)
     print.mockClear()
+    expect(Buffer.byteLength(exact + 'z')).toBe(32_001)
     for (const long of [exact + 'z', 'a b'.repeat(10_666) + '🛠'])
       expect(await adapter().resume(sessionId, attachId, cwd, long, async () => true)).toEqual({ reason: 'too-large' })
     expect(print).not.toHaveBeenCalled()
