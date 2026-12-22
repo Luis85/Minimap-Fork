@@ -6,12 +6,19 @@ import { safeParse } from 'valibot'
 import { shortHash } from '../../git-bar/commit-labels'
 import { useGitActionsStore } from '../../stores/git-actions'
 import { useGitCheckoutStore } from '../../stores/git-checkout'
+import { useGitConflictsStore } from '../../stores/git-conflicts'
+import { conflictPaths, unresolved, openConflictOperation } from '../../git-bar/conflict-rules'
 import { useMessages } from '../../composables/use-i18n'
 
 const props = defineProps<{ working: WorkingState; hash: string | undefined }>()
 const emit = defineEmits<{ refresh: [] }>()
 const actions = useGitActionsStore()
 const checkout = useGitCheckoutStore()
+const conflicts = useGitConflictsStore()
+const conflictCount = computed(() =>
+  unresolved(conflictPaths(props.working.changes).length, checkout.checkout?.conflicts)
+)
+const cannotContinue = computed(() => !!actions.running || conflictCount.value > 0)
 const messages = useMessages()
 const words = computed(() => messages.value.gitActions.revision)
 type Operation = Exclude<RevisionEdit['operation'], 'resume'>
@@ -61,8 +68,16 @@ async function run(value: RevisionEdit | undefined) {
   if (result.ok) name.value = ''
   emit('refresh')
 }
-function resume(step: 'continue' | 'abort' | 'skip') {
+async function resume(step: 'continue' | 'abort' | 'skip') {
   const process = current.value
+  const existing = openConflictOperation(process)
+  if (existing && step !== 'skip') {
+    const execute = step === 'abort' ? conflicts.abort : conflicts.continueOperation
+    const done = await execute(existing, conflictCount.value)
+    feedback.value = conflicts.failure ? messages.value.gitActions.reasons[conflicts.failure.reason] : ''
+    if (done) emit('refresh')
+    return
+  }
   const { head, branch } = props.working
   if (process && process !== 'bisect' && head) void run({ operation: 'resume', process, step, head, branch })
 }
@@ -75,7 +90,7 @@ const disabled = computed(() => !edit.value || !!actions.running)
   <div class="edit">
     <div v-if="recovery" class="recovery">
       <strong>{{ messages.gitBar.changes.operation[recovery] }}</strong>
-      <button class="button small" :disabled="!!actions.running" @click="resume('continue')">
+      <button class="button small" :disabled="cannotContinue" @click="resume('continue')">
         {{ words.continue }}
       </button>
       <button v-if="current !== 'merge'" class="button small" :disabled="!!actions.running" @click="resume('skip')">

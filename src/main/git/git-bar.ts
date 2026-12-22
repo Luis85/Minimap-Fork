@@ -21,7 +21,7 @@ import { stashFilesOf, stashListOf, type Stash, type StashFiles } from '../../sh
 import { workingStateOf, type WorkingState } from '../../shared/git/working-changes'
 import { changedFilesOf } from '../../shared/git/worktree-details'
 import { commitCountOf } from '../../shared/git/worktree-output'
-import { isRelativeInside, type PathPlatform } from '../../shared/path-containment'
+import { entryInside, isRelativeInside, type PathPlatform } from '../../shared/path-containment'
 import type { GitBarCli, GitCli, GitRun } from '../ports/git-cli'
 import type { GitFiles } from '../ports/git-files'
 import { displayedPush, firstPublication } from './panel-push'
@@ -128,7 +128,7 @@ export function readHistory(
   })
 }
 
-type InspectionText = { text: string; truncated: boolean }
+type InspectionText = { text: string; truncated: boolean; entry?: string }
 function limitedText(text: string, separator: string): InspectionText {
   if (text.length <= MAX_PATCH_BYTES) return { text, truncated: false }
   const end = text.lastIndexOf(separator, MAX_PATCH_BYTES - 1)
@@ -149,7 +149,9 @@ export function readInspection(
   return inCheckout<InspectionText>(environment, sources, async (top) => {
     if (query.kind === 'working') {
       const text = await workingText(top, query.path, sources)
-      return text === undefined ? { ok: false, reason: 'unknown' } : { ok: true, text, truncated: false }
+      if (text === undefined) return { ok: false, reason: 'unknown' }
+      const entry = entryInside(environment, pathRulesFor(sources.platform).join(top, query.path), sources.platform)
+      return { ok: true, text, truncated: false, ...(entry && { entry }) }
     }
     const run =
       query.kind === 'ignored' ? await sources.cli.listIgnored(top) : await sources.cli.inspectRepository(top, query)

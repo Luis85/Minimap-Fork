@@ -25,7 +25,7 @@ function tracking(b: LocalBranch) {
     <details open>
       <summary>{{ c.local }} · {{ branches.local.length }}</summary>
       <button class="row" v-for="b in branches.local" :key="b.name" @click="$emit('browse', 'refs/heads/' + b.name)">
-        {{ b.current ? 'HEAD · ' : '' }}{{ b.name }}
+        {{ b.current ? c.head + ' · ' : '' }}{{ b.name }}
         <small>{{ tracking(b) }}</small>
       </button>
     </details>

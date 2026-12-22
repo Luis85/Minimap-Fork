@@ -56,7 +56,7 @@ function inspectArgs(q: Exclude<Inspection, { kind: 'working' | 'ignored' }>): s
     case 'file':
       return ['cat-file', 'blob', q.hash + ':' + q.path]
     case 'index':
-      return ['cat-file', 'blob', ':0:' + q.path]
+      return ['cat-file', 'blob', ':' + (q.stage ?? 0) + ':' + q.path]
     case 'blame':
       return ['blame', '--no-textconv', '--date=short', q.hash, '--', q.path]
     case 'compare':

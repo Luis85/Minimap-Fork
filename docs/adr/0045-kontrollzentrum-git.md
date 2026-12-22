@@ -15,3 +15,11 @@ Der bestehende Aktionsdienst reserviert Arbeitskopie und Repository. Branch, Tag
 ## Teilweises Vormerken
 
 Nur ein vollständiger Textdiff einer vorhandenen regulären Datei mit gleichem Modus ist geeignet. Git liefert den Diff noch einmal. Weicht er ab, entfällt der Auftrag. Die Auswahl besteht aus einem Abschnitt und geänderten Zeilen. Der Hauptprozess baut den Patch aus dem frisch gelesenen Diff und den gewählten Zeilennummern. Ein privates temporäres Verzeichnis nimmt ihn für git apply mit --cached, --recount und bei Bedarf --reverse auf. Der Vorgang ändert den Index und lässt die Arbeitsdatei stehen.
+
+## Gemeinsame Bedienwege
+
+Bei Konflikten zeigt der bestehende Indexzugriff die Stufen 1 bis 3. Nur eine Datei innerhalb der Umgebung erhält ein Ziel im vorhandenen Editor. Vormerken und Konfliktauflösung nutzen dieselben Stores und Knöpfe wie die Leiste. Abbruch und Fortsetzung von Merge oder Rebase laufen über die vorhandenen Aktionen. Das Kontrollzentrum ergänzt die fehlenden Schritte für Cherry-pick, Revert und das Überspringen beim Rebase.
+
+Ein Teil-Push erweitert [die manuelle Veröffentlichung](0025-manuell-committen-und-pushen.md). Der Auftrag trägt zusätzlich die gewählte Objekt-ID. Der Hauptprozess prüft, ob sie Vorfahr der geprüften Branchspitze ist. Die Freigabe benennt das bestehende Remote-Ziel, die übertragene Spitze und den Umfang. Laufende Prüfung, Zielwahl, Terminal und Prüfungen geänderter Commits sind dieselben wie beim vollständigen Push. Ein abgelehnter Teil-Push endet ohne Force-Angebot und ohne Wechsel des Upstreams.
+
+PR-Liste, Synchronisation, Veröffentlichung und Merge bleiben in der PR-Erweiterung mit dem gemeinsamen GitHub-Zugang. Das Kontrollzentrum zeigt den bekannten Stand und ruft die vorhandene Synchronisation nur auf ausdrückliche Auswahl auf.

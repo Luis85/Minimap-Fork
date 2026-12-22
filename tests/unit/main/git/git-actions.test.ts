@@ -241,6 +241,34 @@ describe('Fetch, Pull und Push sichtbar (I6)', () => {
     expect(await pushed).toEqual({ ok: false, reason: 'rejected', gitMessage: 'error: failed' })
   })
 
+  it('überträgt nur einen bestätigten Vorfahren an das bestehende Ziel und eskaliert nie auf Force', async () => {
+    const through = 'b'.repeat(40)
+    const cli = fakeGitCli({
+      status: status(2),
+      pushConfig: gitOutput('', 1),
+      pushUrls: () => gitOutput('push'),
+      pushTargets: gitOutput('*\0refs/heads/main\0origin\0refs/heads/main\0origin\n'),
+      containsCommit: (_repo, ancestor, head) => gitOutput('', ancestor === through && head === source.head ? 0 : 1)
+    })
+    const { actions, ptys } = setup(cli)
+    const caller = { page: 7, requestId: 1, output: vi.fn(), prompt: vi.fn(), confirm: vi.fn(async () => true) }
+    expect(await actions.run(repo, { kind: 'push', source, through: 'c'.repeat(40) }, caller)).toMatchObject({
+      reason: 'refused'
+    })
+    expect(caller.confirm).not.toHaveBeenCalled()
+    caller.confirm.mockResolvedValueOnce(false)
+    expect(await actions.run(repo, { kind: 'push', source, through }, caller)).toMatchObject({ reason: 'cancelled' })
+    expect(ptys.spawned).toHaveLength(0)
+    const pending = actions.run(repo, { kind: 'push', source, through }, caller)
+    await tick()
+    expect(caller.confirm).toHaveBeenCalledWith(expect.objectContaining({ body: expect.stringContaining(through) }))
+    expect(ptys.last().request.args.slice(-2)).toEqual(['origin', through + ':refs/heads/main'])
+    ptys.last().output('!\trefs/heads/main:refs/heads/main\t[rejected] (fetch first)\r\nDone\r\nerror: failed\r\n')
+    ptys.last().exit({ code: 1 })
+    expect(await pending).toMatchObject({ reason: 'rejected' })
+    expect(ptys.spawned).toHaveLength(1)
+  })
+
   it('Abfrage, Eingabe und Abbrechen erreichen den Lauf dieses Fensters', async () => {
     const { actions, run, ptys, events } = setup(fakeGitCli({ status: status(0) }))
     const fetched = run({ kind: 'fetch' }, 4)

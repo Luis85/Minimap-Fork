@@ -2,10 +2,12 @@
 import { computed, ref, shallowRef, watch } from 'vue'
 import type { Inspection } from '../../../../shared/git/explore'
 import { api } from '../../app/api'
+import { useOpenFile } from '../../composables/use-open-file'
 import { useMessages } from '../../composables/use-i18n'
 import { reportError } from '../../errors/report-error'
 import { latest } from '../../util/latest'
 const props = defineProps<{ query: Inspection }>()
+const openFile = useOpenFile()
 const emit = defineEmits<{ open: [path: string] }>()
 const messages = useMessages()
 const c = computed(() => messages.value.gitCenter)
@@ -74,6 +76,7 @@ const truncated = computed(() => result.value?.ok && result.value.truncated)
     :aria-label="c.compare"
   ><span v-for="(row,i) in lines" :key="i" :data-tone="row.tone">{{row.line+'\n'}}</span></pre>
   <pre v-else tabindex="0" :aria-label="c.file">{{ content }}</pre>
+  <button v-if="result?.ok && result.entry" class="button small" @click="openFile(result.entry)">{{ c.edit }}</button>
   <p v-if="truncated" role="status">{{ c.truncated }}</p>
 </template>
 <style scoped>

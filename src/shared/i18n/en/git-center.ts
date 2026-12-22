@@ -1,6 +1,11 @@
 import type { gitCenter as de } from '../de/git-center'
 export const gitCenter: typeof de = {
   title: 'Git Control Center',
+  head: 'HEAD',
+  edit: 'Open working file in editor',
+  common: 'Common base',
+  ours: 'HEAD · stage 2',
+  theirs: 'Incoming · stage 3',
   partial: 'Select hunk or lines',
   hunk: 'Whole hunk',
   stage: 'Stage',

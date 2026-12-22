@@ -49,7 +49,9 @@ function args(edit: RevisionEdit): string[] | undefined {
   if (edit.operation === 'rename') return edit.branch ? ['branch', '-m', '--', edit.branch, edit.name] : undefined
   if (edit.operation === 'stash-files') return ['--literal-pathspecs', 'stash', 'push', '-u', '--', ...edit.paths]
   if (edit.operation === 'resume')
-    return edit.process === 'merge' && edit.step === 'skip' ? undefined : [edit.process, '--' + edit.step]
+    return edit.process === 'merge' || (edit.process === 'rebase' && edit.step !== 'skip')
+      ? undefined
+      : [edit.process, '--' + edit.step]
   return targetArgs(edit)
 }
 function targetArgs(edit: Extract<RevisionEdit, { target: string }>): string[] {

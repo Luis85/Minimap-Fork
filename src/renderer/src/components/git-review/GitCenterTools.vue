@@ -4,7 +4,9 @@ import { useMessages } from '../../composables/use-i18n'
 import { shortHash } from '../../git-bar/commit-labels'
 import GitCenterPreview from './GitCenterPreview.vue'
 import GitCenterCompare from './GitCenterCompare.vue'
+import { useGitWorkingStore } from '../../stores/git-working'
 
+import type { Inspection } from '../../../../shared/git/explore'
 import type { CenterTool } from '../../git-bar/center-tools'
 
 const props = defineProps<{ tool: CenterTool; refs: string[] }>()
@@ -14,6 +16,37 @@ const c = computed(() => messages.value.gitCenter)
 const file = ref('path' in props.tool ? props.tool.path : '')
 const blame = ref(false)
 const title = computed(() => c.value[props.tool.kind])
+const working = useGitWorkingStore()
+const conflict = computed(() => {
+  const tool = props.tool
+  return (
+    tool.kind === 'versions' &&
+    working.read.kind === 'read' &&
+    working.read.state.changes.some((change) => change.path === tool.path && change.change === 'conflict')
+  )
+})
+const stages = computed(
+  () =>
+    [
+      { id: 1, label: c.value.common },
+      { id: 2, label: c.value.ours },
+      { id: 3, label: c.value.theirs }
+    ] as const
+)
+const versions = computed(() => {
+  const tool = props.tool
+  if (tool.kind !== 'versions') return []
+  const { path, hash } = tool
+  const list: { label: string; query: Inspection }[] = []
+  if (conflict.value) {
+    for (const stage of stages.value) list.push({ label: stage.label, query: { kind: 'index', path, stage: stage.id } })
+  } else {
+    if (hash) list.push({ label: c.value.head + ' · ' + shortHash(hash), query: { kind: 'file', path, hash } })
+    list.push({ label: c.value.index, query: { kind: 'index', path } })
+  }
+  list.push({ label: c.value.files, query: { kind: 'working', path } })
+  return list
+})
 </script>
 <template>
   <div class="toolbar">
@@ -49,13 +82,8 @@ const title = computed(() => c.value[props.tool.kind])
   <template v-else>
     <small class="location">{{ tool.path }}</small>
     <div class="versions">
-      <section v-if="tool.hash">
-        <strong>HEAD · {{ shortHash(tool.hash) }}</strong
-        ><GitCenterPreview :query="{ kind: 'file', hash: tool.hash, path: tool.path }" />
-      </section>
-      <section><strong>{{ c.index }}</strong><GitCenterPreview :query="{ kind: 'index', path: tool.path }" /></section>
-      <section>
-        <strong>{{ c.files }}</strong><GitCenterPreview :query="{ kind: 'working', path: tool.path }" />
+      <section v-for="version in versions" :key="version.label">
+        <strong>{{ version.label }}</strong><GitCenterPreview :query="version.query" />
       </section>
     </div>
   </template>

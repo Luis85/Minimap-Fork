@@ -152,7 +152,10 @@ const diffTarget = schemaOf<GitDiffTarget>()(
 export const gitBar = {
   inspect: request('git-bar.inspect', {
     in: inspection,
-    out: v.variant('ok', [v.object({ ok: v.literal(true), text: v.string(), truncated: v.boolean() }), failed]),
+    out: v.variant('ok', [
+      v.object({ ok: v.literal(true), text: v.string(), truncated: v.boolean(), entry: v.exactOptional(filledPath) }),
+      failed
+    ]),
     reads: true
   }),
   /** Branch, Upstream und die Dateien im Arbeitsordner („Änderungen“). */

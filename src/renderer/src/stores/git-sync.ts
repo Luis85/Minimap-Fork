@@ -196,14 +196,19 @@ export const useGitSyncStore = defineStore('git-sync', () => {
   }
 
   /** Ein abgewiesener Push endet hier. Für einen neuen Auftrag muss das Ziel erneut geprüft werden. */
-  async function push(options: { afterCommit?: boolean } = {}): Promise<boolean> {
+  async function push(options: { afterCommit?: boolean; through?: string } = {}): Promise<boolean> {
     failure.value = undefined
     const state = working.read.kind === 'read' ? working.read.state : undefined
+    if (options.through && (!state?.review?.push || !state.upstream)) return false
     if (state?.branch && state.upstream === null) return pushWithUpstream(state, options.afterCommit)
 
     const source = state?.review?.push?.choices ? await selectTarget(state.review) : state?.review
     if (state?.review && !source) return false
-    const action: VisibleAction = { kind: 'push', ...(source && { source }) }
+    const action: VisibleAction = {
+      kind: 'push',
+      ...(source && { source }),
+      ...(options.through && { through: options.through })
+    }
     const result = await actions.run(action)
     reloadAfterSync()
     if (result.ok) return true

@@ -13,7 +13,7 @@ import type { FolderSession } from '../git/main-folder-sessions'
 import { gitInstallation, gitRequirement } from '../git/git-requirement'
 import { sessionStatuses } from '../session'
 import { event, message, none, nothing, request, schemaOf } from './define'
-import { requestId, sessionId } from './values'
+import { requestId, sessionId, fullHash } from './values'
 import { revisionEdit } from '../git/revision-edit'
 import { indexSelection } from '../git/partial-index'
 
@@ -83,7 +83,7 @@ const action = schemaOf<GitAction>()(
     v.object({ kind: v.literal('continue'), operation }),
     v.object({ kind: v.literal('fetch') }),
     v.object({ kind: v.literal('pull'), mode: v.picklist(['ff-only', 'merge', 'rebase']) }),
-    v.object({ kind: v.literal('push'), source: v.exactOptional(commitReview) }),
+    v.object({ kind: v.literal('push'), source: v.exactOptional(commitReview), through: v.exactOptional(fullHash) }),
     v.object({ kind: v.literal('push-upstream'), source: v.exactOptional(commitReview), ...remoteBranch }),
     v.object({ kind: v.literal('force-push') }),
     v.object({

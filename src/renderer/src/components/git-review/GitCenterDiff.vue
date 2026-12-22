@@ -22,7 +22,7 @@ const origin = computed(() => {
   if (target.kind === 'stash') return t.value.gitStashes.diffOrigin(target.index) + ' · ' + shortHash(target.hash)
   if (target.kind === 'commit')
     return (props.base ? shortHash(props.base) : c.emptyTree) + ' → ' + shortHash(target.hash)
-  if (target.kind === 'staged') return (props.unborn ? c.emptyTree : 'HEAD') + ' → ' + c.index
+  if (target.kind === 'staged') return (props.unborn ? c.emptyTree : c.head) + ' → ' + c.index
   if (target.kind === 'unstaged') return c.index + ' → ' + c.files
   return c.files
 })

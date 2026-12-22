@@ -53,7 +53,7 @@ export type GitAction =
   | { kind: 'continue'; operation: OpenOperation }
   | { kind: 'fetch' }
   | { kind: 'pull'; mode: PullMode }
-  | { kind: 'push'; source?: CommitReview }
+  | { kind: 'push'; source?: CommitReview; through?: string }
   /** Erster Push eines Branches: `push -u <remote> <branch>` (I14). */
   | ({ kind: 'push-upstream'; source?: CommitReview } & RemoteBranch)
   /** Nur für frühere Aufträge. Der Hauptprozess verweigert Force Push ohne gebundene Freigabe. */

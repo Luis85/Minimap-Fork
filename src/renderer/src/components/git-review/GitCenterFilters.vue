@@ -47,7 +47,7 @@ const extra = computed(
     <div class="line">
       <select :aria-label="c.view" :value="scope.ref" @change="changeRef">
         <option value="all">{{ c.all }}</option>
-        <option value="HEAD">HEAD</option>
+        <option value="HEAD">{{ c.head }}</option>
         <option v-if="extra" :value="scope.ref">{{ scope.ref }}</option>
         <option v-for="name in refs" :key="name" :value="name">{{ name.slice(5) }}</option>
       </select>

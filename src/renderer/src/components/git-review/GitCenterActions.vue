@@ -1,5 +1,9 @@
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, nextTick } from 'vue'
+import { useGitWorkingStore } from '../../stores/git-working'
+import { useGitBarStore } from '../../stores/git-bar'
+import { useGitSyncStore } from '../../stores/git-sync'
+import { useGitActionsStore } from '../../stores/git-actions'
 import { useMessages } from '../../composables/use-i18n'
 import type { GitDiffTarget } from '../../../../shared/git/git-bar'
 import type { CenterTool } from '../../git-bar/center-tools'
@@ -12,6 +16,21 @@ const props = defineProps<{
 }>()
 defineEmits<{ pin: [hash: string]; compare: []; tool: [value: CenterTool]; history: [path: string, hash: string] }>()
 const messages = useMessages()
+const working = useGitWorkingStore()
+const bar = useGitBarStore()
+const sync = useGitSyncStore()
+const actions = useGitActionsStore()
+const canPublish = computed(
+  () => props.hash && working.read.kind === 'read' && working.read.state.upstream && working.read.state.review?.push
+)
+async function publish() {
+  const through = props.hash
+  if (!through || !canPublish.value) return
+  // Die Leiste besitzt die Zielauswahl und das sichtbare Terminal für die Anmeldung.
+  if (!bar.open) bar.toggle()
+  await nextTick()
+  if (bar.open && through === props.hash) await sync.push({ through })
+}
 const c = computed(() => messages.value.gitCenter)
 const revision = computed(() => props.hash ?? props.head)
 const tracked = computed(() =>
@@ -33,6 +52,9 @@ const pinLabel = computed(() => (props.pinned ? c.value.base + ' · ' + shortHas
       {{ pinLabel }}
     </button>
     <button v-if="hash" class="button small" @click="$emit('compare')">{{ c.compare }}</button>
+    <button v-if="canPublish" class="button small" :disabled="!!actions.running" @click="publish">
+      {{ messages.gitSync.through.action }}
+    </button>
     <template v-if="tracked">
       <button v-if="revision" class="button small" @click="$emit('history', tracked.path, revision)">
         {{ c.fileLog }}

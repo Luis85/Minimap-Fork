@@ -32,6 +32,33 @@ async function repository() {
   return { repo, cli, git, path, hash, write, sources, inspect }
 }
 describe('Git-Kontrollzentrum mit echtem Git', () => {
+  it('trennt alle drei Konfliktstufen vom Ergebnis der Arbeitskopie', { timeout: 60000 }, async () => {
+    const { cli, repo, git, write, inspect, path } = await repository()
+    await git('switch', '-c', 'topic')
+    await write('Thema\n')
+    await git('commit', '-am', 'Thema')
+    const target = (await git('rev-parse', 'HEAD')).trim()
+    await git('switch', 'main')
+    await write('Basiszweig\n')
+    await git('commit', '-am', 'Basiszweig')
+    const head = (await git('rev-parse', 'HEAD')).trim()
+    expect(await cli.editRevision(repo, { operation: 'merge', target, head, branch: 'main' })).toMatchObject({
+      exitCode: 1
+    })
+    for (const stage of [1, 2, 3] as const) {
+      expect(await inspect({ kind: 'index', path, stage })).toMatchObject({
+        ok: true,
+        text: ['eins\n', 'Basiszweig\n', 'Thema\n'][stage - 1]
+      })
+    }
+    expect(await inspect({ kind: 'working', path })).toMatchObject({
+      ok: true,
+      entry: path,
+      text: expect.stringContaining('<<<<<<<')
+    })
+    expect(await cli.abortOperation(repo, 'merge')).toMatchObject({ exitCode: 0 })
+    expect(await git('status', '--porcelain')).toBe('')
+  })
   it(
     'merkt einzelne Zeilen vor, hebt den Abschnitt auf und verweigert eine überholte Auswahl',
     { timeout: 60000 },

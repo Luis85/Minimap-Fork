@@ -7,7 +7,7 @@ import type { GitDiffTarget } from '../../../../shared/git/git-bar'
 import { isShownDiff, type GitFileRow as FileRow } from '../../git-bar/file-rows'
 import GitDiscardButton from './GitDiscardButton.vue'
 import GitFileRow from '../git-review/GitFileRow.vue'
-import GitStageButton from './GitStageButton.vue'
+import GitStageButton from '../git-review/GitStageButton.vue'
 
 defineProps<{
   groupKey: string

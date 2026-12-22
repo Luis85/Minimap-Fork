@@ -1,5 +1,10 @@
 export const gitCenter = {
   title: 'Git-Kontrollzentrum',
+  head: 'HEAD',
+  edit: 'Arbeitsdatei im Editor öffnen',
+  common: 'Gemeinsame Basis',
+  ours: 'HEAD · Stufe 2',
+  theirs: 'Gegenseite · Stufe 3',
   partial: 'Abschnitt oder Zeilen auswählen',
   hunk: 'Ganzer Abschnitt',
   stage: 'Vormerken',

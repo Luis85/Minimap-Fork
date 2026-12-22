@@ -18,7 +18,7 @@ import { failureReason, lastOutputLine } from '../../shared/git/action-outcome'
 import { visibleArgs } from '../../shared/git/action-args'
 import { parseCheckoutStatus } from '../../shared/git/checkout-status'
 import { panelCommit } from './panel-commit'
-import { intended, publishCommit } from './panel-push'
+import { intended, publishCommit, publishThrough } from './panel-push'
 import type { PanelRun, PanelQuestion } from './panel-run'
 import { actionResources, type Resources } from './action-resources'
 import { pathRulesFor } from '../platform'
@@ -205,6 +205,7 @@ export function createGitActions(parts: GitActionParts) {
     if (action.kind === 'push-upstream' && action.branch !== source.branch) return fail('refused')
     const to = await intended(run, source, action.kind === 'push-upstream' ? action.remote : undefined)
     if (!to) return fail('refused')
+    if (action.kind === 'push' && action.through) return publishThrough(run, to, source.head, action.through)
     return publishCommit(run, to, source.head)
   }
 

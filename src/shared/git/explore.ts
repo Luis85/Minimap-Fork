@@ -51,7 +51,7 @@ export const inspection = v.variant('kind', [
   v.object({ kind: v.literal('tree'), hash }),
   v.object({ kind: v.literal('file'), hash, path: file }),
   v.object({ kind: v.literal('blame'), hash, path: file }),
-  v.object({ kind: v.literal('index'), path: file }),
+  v.object({ kind: v.literal('index'), path: file, stage: v.exactOptional(v.picklist([1, 2, 3])) }),
   v.object({ kind: v.literal('working'), path: file }),
   v.object({ kind: v.literal('compare'), base: revision, tip: revision }),
   v.object({ kind: v.literal('mergeBase'), base: revision, tip: revision })
