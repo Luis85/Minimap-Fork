@@ -174,6 +174,21 @@ describe('Fortsetzen der Claude-Hintergrundsession mit Ersatz-CLI', () => {
       }
     )
 
+    // Q44: Der Dialogstart folgt dem Terminalprofil; die Antwort prüft weiter nur gegen claude.turn.
+    it('eine Abweichung des Terminalprofils erweitert die Modi der Antwort nicht', async () => {
+      const terminal: StoredOverrides = (path) =>
+        path === 'claude.terminal' ? { profiles: { workspace: { 'permission-mode': { value: 'auto' } } } } : {}
+      await save({ respawnFlags: withMode('auto') })
+      expect(await adapter(terminal).resume(sessionId, attachId, cwd, answer, async () => true)).toEqual({
+        reason: 'failed'
+      })
+    })
+
+    it('eine Session aus dem Dialog (ohne Isolation des Turns) bekommt keine Antwort, gleich welcher Modus', async () => {
+      await save({ respawnFlags: ['--permission-mode', 'dontAsk'] })
+      expect(await adapter().resume(sessionId, attachId, cwd, answer, async () => true)).toEqual({ reason: 'failed' })
+    })
+
     it('die Abweichung lockert die Prüfung der Isolation nicht', async () => {
       await save({ respawnFlags: withMode('acceptEdits').map((flag) => flag.replace('true', 'false')) })
       expect(await adapter(overridden).resume(sessionId, attachId, cwd, answer, async () => true)).toEqual({

@@ -1,5 +1,5 @@
 import type { SessionId } from '../brands'
-import type { NewSessionChoices, NewSessionRequest, PermissionMode } from '../new-session'
+import type { NewSessionChoices, NewSessionRequest } from '../new-session'
 import type { TemplateContext } from '../template-variables/types'
 import type { SessionToolConfig } from '../capabilities/session-tools'
 
@@ -38,12 +38,12 @@ export interface ListedAgent {
  * Start, auch der des Studios (erweiterungen/32, 36).
  * `interactionsConfig`: die Datei des Servers `minimap-interactions` für diesen ersten Start (Q96).
  * `template`: der Kontext der Vorlagenvariablen aus dem Schritt des Starts, mit dem der Aufruf Zusatzargumente und
- * Zusatzvariablen füllt (cli-aufrufe/35). `permissionMode`: nur der Autopilot, mit Claudes eigenem Wort, weil sein
- * Modus `auto` kein Profil hat (cli-aufrufe/31); mit `profile` gilt das Profil.
+ * Zusatzvariablen füllt (cli-aufrufe/35). `unattended`: der Start ohne Klick des Autopiloten (Q45) über seinen Weg
+ * `claude.autopilot` mit dem Profil daraus; `autoHidden`: die Claude-Konfiguration blendet `auto` aus.
  */
 export type StartInput = NewSessionChoices &
   Partial<Pick<NewSessionRequest, 'name' | 'prompt' | 'studio' | 'workContexts' | 'extension'>> & {
-    permissionMode?: Exclude<PermissionMode, 'bypassPermissions'> | undefined
+    unattended?: { autoHidden: boolean } | undefined
     workContextConfig?: string | undefined
     toolConfigs?: readonly SessionToolConfig[] | undefined
     interactionsConfig?: string | undefined

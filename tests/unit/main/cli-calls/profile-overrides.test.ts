@@ -172,3 +172,16 @@ describe('Wirkung auf den nächsten Start (cli-aufrufe/29)', () => {
     expect(modeOf(spawn.mock.calls[0]![0].args)).toBe('dontAsk')
   })
 })
+
+describe('Dialogstart folgt dem Terminalprofil (Q44)', () => {
+  it('Vorschau und Profile von claude.background zeigen die Abweichung des Terminals', () => {
+    const overrides = service()
+    expect(overrides.set('claude.terminal', mode('dontAsk'))).toEqual({ saved: true })
+    expect(overrides.set('claude.background', mode('auto'))).toEqual({ reason: 'flag-locked' })
+    const preview = overrides.preview('claude.background', { id: 'workspace' })
+    expect('args' in preview && preview.args).toContain('--permission-mode=dontAsk')
+    const workspace = overrides.profiles('claude.background').find((item) => item.profile === 'workspace')
+    expect(workspace).toMatchObject({ from: 'claude.terminal', locked: true })
+    expect(workspace?.rows[0]).toMatchObject({ value: { value: 'dontAsk' }, state: 'locked' })
+  })
+})

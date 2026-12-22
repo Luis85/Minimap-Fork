@@ -120,6 +120,11 @@ export interface CallPath {
   readonly profiles?: readonly ProfileEntry[]
   /** Die Modi, auf die eine Abweichung der Abbildung den Modus des Wegs setzen kann (Q16, Q41); ohne Modus fehlt es. */
   readonly modes?: readonly string[]
+  /**
+   * Der Weg, dessen Abbildung mit ihren Abweichungen die Werte des Profils hier gibt (Q44): `claude.background` nimmt
+   * die von `claude.terminal`. Die eigene Abbildung bleibt fest und dient nur der Anzeige.
+   */
+  readonly profilesFrom?: string
 }
 
 /** Eine Zusatzvariable des Nutzers; `secret`: in Vorschau und Protokoll gekürzt (Q14). */

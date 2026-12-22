@@ -2,7 +2,7 @@
  * Die Einstellungen des Autopilots (always-on-agents, Spec Q1, Q3, Q4, Q8,
  * Q10, Q15, Q16, Q26, Q35): Auslöserspalte, Geltungsbereich, Schalter,
  * Gleichzeitigkeit, Vorlage je Einstieg, Modell, Effort und
- * Berechtigungsmodus, alles, was der Dialog „Autopilot“ einstellt
+ * Profil (cli-aufrufe Q45), alles, was der Dialog „Autopilot“ einstellt
  * (always-on-agents/08). Gespeichert lokal je Rechner und Ordner im
  * Benutzerdatenordner, nie in `workflow.json` (Q4, always-on-agents/04);
  * gelesen mit `readAutopilotConfig`. Reine Funktionen.
@@ -15,12 +15,8 @@ import { asObject } from '../util/as-object'
 import { orUndefined } from '../util/lenient'
 import type { WorkflowConfig } from '../workflow/model'
 import { templateTarget, type SessionTemplate } from '../workflow/templates'
-import {
-  autopilotPermissionModes,
-  type AutopilotPermissionMode,
-  type AutopilotStartSettings,
-  type AutopilotTemplates
-} from './unattended-start'
+import { autopilotProfileOfMode, autopilotProfiles, type AutopilotProfile } from './autopilot-profile'
+import { type AutopilotStartSettings, type AutopilotTemplates } from './unattended-start'
 
 /**
  * Die alte lokale Auswahl (Q3): alle Features des Ordners oder die gewählten
@@ -56,8 +52,8 @@ export interface AutopilotConfig {
   /** Ohne Wert „Standard“ (Q16). */
   model?: SessionModel | undefined
   effort?: Effort | undefined
-  /** Ohne Wert „Automatisch“ (Q15); „Alles erlauben“ nie. */
-  permissionMode?: AutopilotPermissionMode | undefined
+  /** Das Profil seines Wegs `claude.autopilot` (cli-aufrufe Q45); ohne Wert `workspace` (`auto`). Nie `full`. */
+  profile?: AutopilotProfile | undefined
 }
 
 /** Höchstens so viele Sessions zugleich (Q8). */
@@ -109,7 +105,9 @@ const storedConfig = v.object({
   provider: orUndefined(agentProviderIdSchema),
   model: orUndefined(sessionModelSchema),
   effort: orUndefined(v.picklist(efforts)),
-  permissionMode: orUndefined(v.picklist(autopilotPermissionModes))
+  profile: orUndefined(v.picklist(autopilotProfiles)),
+  /** Vor cli-aufrufe Q45 das Wort der CLI; gelesen als Profil (`autopilotProfileOfMode`), geschrieben nie mehr. */
+  permissionMode: v.optional(v.unknown())
 })
 
 /**
@@ -119,7 +117,8 @@ const storedConfig = v.object({
 export function readAutopilotConfig(stored: unknown): AutopilotConfig {
   const parsed = v.safeParse(storedConfig, asObject(stored))
   if (!parsed.success) return DEFAULT_AUTOPILOT
-  const { trigger, scope, on, concurrency, templates, provider, model, effort, permissionMode } = parsed.output
+  const { trigger, scope, on, concurrency, templates, provider, model, effort } = parsed.output
+  const profile = parsed.output.profile ?? autopilotProfileOfMode(parsed.output.permissionMode)
   const ticket = templates?.['auto-ticket']
   const bug = templates?.['auto-bug-ticket']
   return {
@@ -137,20 +136,20 @@ export function readAutopilotConfig(stored: unknown): AutopilotConfig {
     ...(provider && { provider }),
     ...(model && { model }),
     ...(effort && { effort }),
-    ...(permissionMode && { permissionMode })
+    ...(profile && { profile })
   }
 }
 
 /** Was der Start ohne Klick aus der Konfiguration bekommt (always-on-agents/03). */
 export function startSettingsOf(config: AutopilotConfig): AutopilotStartSettings {
-  const { provider, model, effort, permissionMode, templates, trigger } = config
+  const { provider, model, effort, profile, templates, trigger } = config
   return {
     templates,
     trigger,
     ...(provider && { provider }),
     ...(model && { model }),
     ...(effort && { effort }),
-    ...(permissionMode && { permissionMode })
+    ...(profile && { profile })
   }
 }
 

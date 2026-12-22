@@ -1,6 +1,6 @@
 /**
  * Adapter „Claude-CLI“: ruft `claude` über den Startdienst auf (`claude.sessions`, `claude.background`,
- * `claude.terminal`, cli-aufrufe/03); die Argumente stehen im Aufrufkatalog (`shared/cli-calls/claude-runs.ts`). Das
+ * `claude.autopilot` für den Start ohne Klick (Q45), `claude.terminal`, cli-aufrufe/03); die Argumente stehen im Aufrufkatalog (`shared/cli-calls/claude-runs.ts`). Das
  * Lesen der Ausgabe steht rein in `src/shared/claude/claude-cli.ts`, die aufgezeichneten Ausgaben einer echten CLI
  * unter `fixtures/claude-cli/` im Wurzelordner.
  */
@@ -13,6 +13,7 @@ import {
   readAgents,
   versionOf
 } from '../../../shared/claude/claude-cli'
+import { AUTOPILOT_PATH, DEFAULT_AUTOPILOT_PROFILE, unattendedMode } from '../../../shared/autopilot/autopilot-profile'
 import { backgroundStartCall } from '../../../shared/cli-calls/claude-runs'
 import type { CallRequest, CallValues } from '../../../shared/cli-calls/types'
 import { Failed, failureOf } from '../../../shared/failure'
@@ -27,6 +28,7 @@ import type {
   ClaudeCli,
   ListedAgent,
   ShellResult,
+  StartInput,
   TerminalCommand
 } from '../../ports/claude-cli'
 
@@ -39,7 +41,7 @@ export function checkedAttachId(value: string): AttachId {
   return attachId
 }
 
-type Calls = Pick<CliCalls, 'run' | 'terminal'>
+type Calls = Pick<CliCalls, 'run' | 'terminal' | 'profile'>
 /** Ein Aufruf, der sich nicht zusammensetzen lässt, startet nicht und endet wie ein gescheiterter. */
 const refused: ShellResult = { stdout: '', stderr: '', exitCode: 1 }
 /** Den Startprompt weist nur Überlänge ab (Schutzsatz, cli-aufrufe/20); dann startet nichts. */
@@ -80,6 +82,7 @@ export function claudeCli(calls: Calls): ClaudeCli {
     },
     listAgents,
     startInBackground(input, cwd, env) {
+      if (input.unattended) return startUnattended(calls, input, cwd, env)
       const call = backgroundStartCall(input)
       if ('reason' in call) return Promise.resolve(promptRefused())
       return runInBackground(calls, call, cwd, commandNames.start, env)
@@ -110,17 +113,36 @@ export function attachCommand(calls: Pick<CliCalls, 'terminal'>, attachId: Attac
   return command
 }
 
+/**
+ * Der Start ohne Klick (Q45): über `claude.autopilot` mit seinem Profil (ab Werk `workspace`, also `auto`); der Modus
+ * des wirksamen Aufrufs nie `bypassPermissions` und ohne `auto`, wenn Claude es ausblendet (`unattendedMode`).
+ */
+function startUnattended(
+  calls: Calls,
+  input: StartInput,
+  cwd: string,
+  env: Readonly<Record<string, string>> | undefined
+): Promise<SessionResult<Backgrounded>> {
+  const profile = input.profile ?? DEFAULT_AUTOPILOT_PROFILE
+  const mode = calls.profile(AUTOPILOT_PATH, { id: profile })?.['permission-mode']
+  const effective = typeof mode === 'object' && typeof mode.value === 'string' ? mode.value : undefined
+  const call = backgroundStartCall({ ...input, profile }, unattendedMode(effective, !!input.unattended?.autoHidden))
+  if ('reason' in call) return Promise.resolve(promptRefused())
+  return runInBackground(calls, call, cwd, commandNames.start, env, AUTOPILOT_PATH)
+}
+
 /** Führt ein `claude --bg …` aus und liest die kurze ID der Session. `name` nennt den Befehl in der Fehlermeldung. */
 async function runInBackground(
   calls: Calls,
   request: CallRequest,
   cwd: string,
   name: string,
-  env?: Readonly<Record<string, string>>
+  env?: Readonly<Record<string, string>>,
+  path = 'claude.background'
 ): Promise<SessionResult<Backgrounded>> {
   let result
   try {
-    const ran = await calls.run('claude.background', { ...request, ...(env && { env }) }, { cwd, timing: 'bg' })
+    const ran = await calls.run(path, { ...request, ...(env && { env }) }, { cwd, timing: 'bg' })
     result = 'reason' in ran ? refused : ran
   } catch (error) {
     return { ok: false, failure: failureOf(error) }

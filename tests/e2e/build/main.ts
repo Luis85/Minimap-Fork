@@ -96,11 +96,22 @@ else
       // Ohne Tray schließt Schließen wie bisher (Ticket 81); darauf bauen die übrigen Fälle. Mit
       // `MINIMAP_E2E_TRAY=1` ein Tray, den der Treiber bedient (`host.tray`, app-rahmen/79).
       appTray: process.env['MINIMAP_E2E_TRAY'] === '1' ? exposedAppTray() : () => undefined,
-      logged: (log, environment, appFiles, settings, localTools) => {
-        // Ollama nur gegen den Ersatz (G24, tests/e2e/build/ollama.ts); sonst weder Anbieter noch Probe.
+      logged: (log, environment, appFiles, settings, localTools, _prompts, _locate, stored) => {
+        // Ollama nur gegen den Ersatz (G24, tests/e2e/build/ollama.ts); sonst weder Anbieter noch Probe. Die
+        // gespeicherten Abweichungen je Weg (`stored`, cli-aufrufe/08) wie in der App, damit `claude --bg` über Pipes
+        // sie nimmt (cli-aufrufe/31, Q44).
         const { ollama, ...services } = ollamaE2E
-          ? parts.logged(log, environment, appFiles, withFakeOllamaPort(settings), localTools)
-          : parts.logged(log, environment)
+          ? parts.logged(
+              log,
+              environment,
+              appFiles,
+              withFakeOllamaPort(settings),
+              localTools,
+              undefined,
+              undefined,
+              stored
+            )
+          : parts.logged(log, environment, undefined, undefined, undefined, undefined, undefined, stored)
         const system = replaceableSystemHost(log, files)
         const fakeClaude = { ...services.agentProvider, turns }
         const local = ollamaE2E

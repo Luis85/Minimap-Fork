@@ -1,6 +1,7 @@
 /**
  * Der Modus auf dem Weg `claude --bg` ist fest (cli-aufrufe/29, Nachtrag Q28): Das Profil legt `--permission-mode`
  * fest, eine Abweichung davon ist `flag-locked`, beim Speichern wie beim Lesen, und die Vorschau zeigt sie gesperrt.
+ * Die Werte des Profils kommen seit Q44 aus `claude.terminal` mit dessen Abweichungen.
  * Auf den anderen Wegen bleibt der Modus einstellbar.
  */
 import { describe, expect, it } from 'vitest'
@@ -29,14 +30,15 @@ describe('Modus auf --bg (Q28)', () => {
     expect(profileEntryProblem('claude.chat', 'workspace', 'permission-mode', text('dontAsk'))).toBeUndefined()
   })
 
-  it('die Vorschau zeigt den Modus auf --bg gesperrt, im Terminal geändert', () => {
+  // Seit Q44 zeigt --bg die Werte des Terminalprofils, gesperrt (siehe dialog-start-profile.test.ts).
+  it('die Vorschau zeigt den Modus auf --bg gesperrt mit dem Wert des Terminals, im Terminal geändert', () => {
     const overrides = { profiles: { workspace: { 'permission-mode': text('auto') } } }
     const rowOf = (path: string, profile: ProfileId) =>
       previewProfiles(path, overrides)
         .find((item) => item.profile === profile)!
         .rows.find((row) => row.entry === 'permission-mode')
     for (const profile of settable) expect(rowOf('claude.background', profile)).toMatchObject({ state: 'locked' })
-    expect(rowOf('claude.background', 'workspace')).toMatchObject({ value: { value: 'acceptEdits' } })
+    expect(rowOf('claude.background', 'workspace')).toMatchObject({ value: { value: 'auto' } })
     expect(previewProfiles('claude.background', overrides).every((item) => item.locked)).toBe(true)
     expect(rowOf('claude.terminal', 'workspace')).toMatchObject({ state: 'changed', value: { value: 'auto' } })
   })

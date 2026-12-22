@@ -5,9 +5,11 @@
  * eine zuklappbare Gruppe mit Name, Kennung, der Warnung bei `full` (gleich welche Abweichung) und einem Wort
  * („Vorgabe“, „geändert · n“, „fest“), dazu „Zurücksetzen“ je Profil und „Profile zurücksetzen“ für alle Profile des
  * Wegs. Keine Rückfrage vor einer Lockerung, nur die Zeile mit der Folge (Q36). Feste Profile (`read-only`, Codex-RPC,
- * `claude.background`, Ollama) beginnen zugeklappt (Q41). Ohne `pathId` (Ollama) nur lesend und ohne Flags.
+ * `claude.background`, Ollama) beginnen zugeklappt (Q41). Kommen die Werte aus dem Profil eines anderen Wegs (Q44:
+ * `claude.background` aus „Terminal“), steht das als Wort vor dem Zustand. Ohne `pathId` (Ollama) nur lesend und ohne Flags.
  */
 import { computed, reactive } from 'vue'
+import { cliCallPath } from '../../../../shared/cli-calls/catalog'
 import type { CliCallReason, ProfileId } from '../../../../shared/cli-calls/types'
 import { useMessages } from '../../composables/use-i18n'
 import {
@@ -17,6 +19,7 @@ import {
   type ProfileRowView,
   type ProfileView
 } from '../../settings/profile-view'
+import { pathName } from '../../settings/call-view'
 import { useCliCallsStore } from '../../stores/cli-calls'
 import type { ProfileValue } from './ProviderCallProfileEditor.vue'
 import ProviderCallProfileRow from './ProviderCallProfileRow.vue'
@@ -39,6 +42,12 @@ function summaryWord(state: 'fixed' | 'changed' | 'default', count: number): str
   return state === 'changed' ? `${words.value.states.changed} · ${count}` : words.value.states.default
 }
 
+/** Woher die Werte eines Profils kommen, als Wort mit dem Namen des Wegs (Q44); leer, wenn aus dem eigenen. */
+function fromWord(from: string | undefined): string | undefined {
+  const path = from === undefined ? undefined : cliCallPath(from)
+  return path && words.value.profilesFrom(pathName(words.value.paths, path))
+}
+
 /** Je Profil, was seine Kopfzeile zeigt, und seine Zeilen. */
 const groups = computed(() =>
   props.profiles.map((item) => {
@@ -46,7 +55,8 @@ const groups = computed(() =>
     return {
       item,
       state,
-      word: summaryWord(state, count),
+      // Kommen die Werte aus einem anderen Weg, steht das vor dem Zustand: „aus Terminal · fest“ (Q44).
+      word: [fromWord(item.from), summaryWord(state, count)].filter(Boolean).join(' · '),
       resettable: !!props.pathId && state === 'changed',
       lines: entryLines(item)
     }

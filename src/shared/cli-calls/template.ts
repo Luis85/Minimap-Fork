@@ -43,6 +43,7 @@ export const PATH_KNOWS: Readonly<Record<string, 'session' | 'app'>> = {
   'claude.sealed-review': 'session',
   'claude.turn': 'session',
   'claude.background': 'session',
+  'claude.autopilot': 'session',
   'claude.background-answer': 'session',
   'claude.terminal': 'session',
   'claude.commit-suggestion': 'session',

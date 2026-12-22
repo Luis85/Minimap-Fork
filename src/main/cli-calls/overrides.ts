@@ -14,7 +14,7 @@
  */
 import { entryProblem, extraProblems, variableProblem } from '../../shared/cli-calls/compose'
 import { previewCall, previewCalls } from '../../shared/cli-calls/preview'
-import { profileEntryProblem } from '../../shared/cli-calls/profile-overrides'
+import { profileEntryProblem, withProfileSource } from '../../shared/cli-calls/profile-overrides'
 import { previewProfiles } from '../../shared/cli-calls/profile-preview'
 import {
   pathsOf,
@@ -184,6 +184,8 @@ export function createCliCallOverrides({
   }
 
   const current = (): StoredPaths => paths ?? load()
+  /** Wie ein Start den Weg sieht: die Abweichungen der Profile mit `profilesFrom` von jenem Weg (Q44). */
+  const shown = (path: string): PathOverrides => withProfileSource(path, (id) => current()[id] ?? {})
 
   function saved(ids: readonly string[], change: Parameters<typeof write>[0]): Saved {
     if (!write(change)) return unsaved
@@ -201,11 +203,11 @@ export function createCliCallOverrides({
      * `template` die Vorlagenvariablen in Zusatzargumenten und Zusatzvariablen gefüllt (cli-aufrufe/35).
      */
     preview: (path: string, profile?: Pick<ChosenProfile, 'id' | 'shell'>, template?: TemplateContext) =>
-      previewCall(path, current()[path] ?? {}, undefined, profile, template),
+      previewCall(path, shown(path), undefined, profile, template),
     /** Die Abbildung der Profile eines Wegs mit Zustand, Folge einer Lockerung und Warnung. */
-    profiles: (path: string) => previewProfiles(path, current()[path] ?? {}),
+    profiles: (path: string) => previewProfiles(path, shown(path)),
     /** Je Aufruf eines Wegs mit festen Aufrufen (Proben, Befehle der Sessions) seine Vorschau (Q19). */
-    calls: (path: string, template?: TemplateContext) => previewCalls(path, current()[path] ?? {}, template),
+    calls: (path: string, template?: TemplateContext) => previewCalls(path, shown(path), template),
     /** Die Vorlagenvariablen, die die Zusätze eines Wegs nennen (Q23); auch aus geheimen Werten, ohne sie zu zeigen. */
     variables: (path: string): string[] => usedVariables(current()[path] ?? {}),
     /** Ändert einen Teil eines Wegs; eine Änderung, die Minimap nicht zulässt, wird nicht gespeichert. */

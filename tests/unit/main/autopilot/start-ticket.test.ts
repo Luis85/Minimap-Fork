@@ -166,12 +166,46 @@ describe('Start ohne Klick (always-on-agents/03)', () => {
   it('„Alles erlauben“ setzt er nie, auch nicht aus ungültigen Einstellungen', async () => {
     const runClaude = vi.fn<ClaudeProcess['runClaude']>(started)
     const { deps } = startDependencies(runClaude)
-    const settings = { permissionMode: 'bypassPermissions' } as unknown as AutopilotStartSettings
+    const settings = { profile: 'full' } as unknown as AutopilotStartSettings
 
     await startTicketUnattended(deps, environment, TICKET, settings)
 
     expect(launchOf(runClaude).args).toContain('--permission-mode=auto')
     expect(launchOf(runClaude).args).not.toContain('--permission-mode=bypassPermissions')
+  })
+
+  it('startet mit dem gewählten Profil über die Abbildung seines Wegs (cli-aufrufe Q45)', async () => {
+    const runClaude = vi.fn<ClaudeProcess['runClaude']>(started)
+    const { deps } = startDependencies(runClaude)
+
+    await startTicketUnattended(deps, environment, TICKET, { profile: 'approval' })
+
+    expect(launchOf(runClaude).args).toContain('--permission-mode=manual')
+  })
+
+  it('nimmt die Abweichungen von claude.autopilot, nicht die des Terminals (Q44, Q45)', async () => {
+    const runClaude = vi.fn<ClaudeProcess['runClaude']>(started)
+    const mode = (value: string) => ({ profiles: { workspace: { 'permission-mode': { value } } } })
+    const stored = (path: string) =>
+      path === 'claude.autopilot' ? mode('dontAsk') : path === 'claude.terminal' ? mode('plan') : {}
+    const { deps } = startDependencies(runClaude, { stored })
+
+    await startTicketUnattended(deps, environment, TICKET)
+
+    expect(launchOf(runClaude).args).toContain('--permission-mode=dontAsk')
+  })
+
+  it('eine Abweichung auf bypassPermissions setzt er nicht, sondern auto', async () => {
+    const runClaude = vi.fn<ClaudeProcess['runClaude']>(started)
+    const stored = (path: string) =>
+      path === 'claude.autopilot'
+        ? { profiles: { workspace: { 'permission-mode': { value: 'bypassPermissions' } } } }
+        : {}
+    const { deps } = startDependencies(runClaude, { stored })
+
+    await startTicketUnattended(deps, environment, TICKET)
+
+    expect(launchOf(runClaude).args).toContain('--permission-mode=auto')
   })
 
   it('nimmt die in den Einstellungen gewählte Vorlage des Einstiegs', async () => {

@@ -56,7 +56,7 @@ async function confirmBypassDisclaimer(
 /**
  * Wie `startInBackground`, aber im Terminal: Rückfragen beantwortet der Nutzer dort. Den Hinweis verlangt der Modus,
  * den das Profil mit den gespeicherten Abweichungen von `claude.terminal` setzt, nicht die Kennung des Profils
- * (cli-aufrufe/31): Die Probe über Pipes nimmt dann `full`, das dort fest `bypassPermissions` setzt.
+ * (cli-aufrufe/31). Die Probe über Pipes nimmt dasselbe Profil mit denselben Abweichungen (Q44), also denselben Modus.
  */
 async function runInTerminal(
   run: RunInTerminal,
@@ -66,7 +66,7 @@ async function runInTerminal(
   env: ExtraEnvironment
 ): Promise<SessionResult<Backgrounded>> {
   if (needsBypassDisclaimer(input.profile, dependencies.callOverrides)) {
-    const started = await confirmBypassDisclaimer(run, dependencies, { ...input, profile: 'full' }, cwd, env)
+    const started = await confirmBypassDisclaimer(run, dependencies, input, cwd, env)
     if (started) return started
   }
   const call = terminalCall(input)

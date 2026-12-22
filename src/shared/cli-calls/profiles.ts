@@ -103,10 +103,23 @@ export const CLAUDE_BACKGROUND_PROFILES: readonly ProfileEntry[] = [
 ]
 
 /**
- * Dieselbe Abbildung für `claude --bg` über Pipes (`claude.background`), dort fest (Q28): Die Antwort an
- * Hintergrund-Sessions erwartet einen bekannten Modus (`CLAUDE_RESPAWN_FLAGS`), also ändert keine Abweichung ihn.
+ * Dieselbe Abbildung für `claude --bg` über Pipes (`claude.background`), dort fest (Q28): keine eigene Abweichung.
+ * Die Werte kommen mit den Abweichungen aus `claude.terminal` (`profilesFrom`, Q44), damit jeder Dialogstart, über
+ * Pipes wie im Terminal, denselben Modus nimmt. Die Antwort an Hintergrund-Sessions prüft gegen `claude.turn`
+ * (`respawnModes`); eine Session aus dem Dialog hat dessen Isolation nicht und bekommt dort ohnehin keine Antwort.
  */
 export const CLAUDE_BACKGROUND_START_PROFILES: readonly ProfileEntry[] = fixed(CLAUDE_BACKGROUND_PROFILES)
+
+/**
+ * `claude --bg` des Autopiloten (`claude.autopilot`, Q45): eine eigene Abbildung, damit die Vorgabe `workspace` wie
+ * vorher `auto` setzt. Kein `full`: Der Autopilot startet nie mit „Alles erlauben“ (always-on-agents Q15), und ohne
+ * Klick fragt niemand nach (Q11).
+ */
+export const CLAUDE_AUTOPILOT_PROFILES: readonly ProfileEntry[] = [
+  ...rows('read-only', { 'permission-mode': text('plan') }),
+  ...rows('approval', { 'permission-mode': text('manual') }),
+  ...rows('workspace', { 'permission-mode': text('auto') })
+]
 
 /**
  * Die Modi zur Wahl je Weg, Feld `modes` neben der Abbildung (Q41): Claude im Chat und im Turn, `claude --bg` mit
@@ -121,6 +134,8 @@ export const CLAUDE_BACKGROUND_MODES = [
   'dontAsk',
   'bypassPermissions'
 ] as const
+/** Der Autopilot ohne `bypassPermissions` (always-on-agents Q15). */
+export const CLAUDE_AUTOPILOT_MODES = CLAUDE_BACKGROUND_MODES.filter((mode) => mode !== 'bypassPermissions')
 export const ANTIGRAVITY_MODES = ['plan', 'accept-edits', 'auto'] as const
 
 /** `agy --mode` im Turn und mit `-i` (Q16): `read-only`, `workspace`, `full`. */
