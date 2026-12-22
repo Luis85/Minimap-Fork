@@ -55,12 +55,11 @@ Datei: `shell-beenden.e2e.mjs`
 ### Journey: ✕ schließt nur das Feld, „Terminal schließen“ beendet die Shell
 
 1. Umgebung Nordlicht öffnen, „Neues Terminal“ → Kopfzeile „Terminal · Nordlicht“.
-2. ✕ „Feld schließen“ → leeres Feld mit „Session oder Terminal wählen“.
-3. Zurück zum Raster → Kachel mit „offen“.
-4. Kachel öffnen → die Tastatur ist in der Shell.
-5. „Weitere Aktionen“ → Menü mit „Terminal schließen“.
-6. „Terminal schließen“ → ohne Rückfrage; Kachel und Feld sind weg.
-7. Hauptprozess → hält keine Shell mehr.
+2. ✕ „Feld schließen“ → der lose Tab zeigt das Raster, die Kachel trägt „offen“; die Shell läuft weiter.
+3. Kachel öffnen → die Tastatur ist in der Shell.
+4. „Weitere Aktionen“ → Menü mit „Terminal schließen“.
+5. „Terminal schließen“ → ohne Rückfrage; Kachel und Feld sind weg.
+6. Hauptprozess → hält keine Shell mehr.
 
 ### Journey (Abzweig, Ende der PTY): `exit 3` lässt die Shell „beendet (Code 3)“ stehen, „Neu öffnen“ startet eine neue, `exit` nimmt sie mit
 

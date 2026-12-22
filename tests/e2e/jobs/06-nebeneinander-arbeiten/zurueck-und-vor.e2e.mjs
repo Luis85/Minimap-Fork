@@ -2,7 +2,7 @@
 // (`host.*`); was auf der Platte verschwindet, meldet der Dateiwächter.
 import { readFile, rm, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
-import { byRole, expect, find, inPage, keys, test } from '../../support/harness.mjs'
+import { byRole, expect, inPage, keys, test } from '../../support/harness.mjs'
 import { chooseInEntryMenu, goTo, menuOf, project, restoreMenus, sidebarTab } from '../../support/shared.mjs'
 import { nordlicht } from '../../support/nordlicht.mjs'
 import {
@@ -89,15 +89,13 @@ nordlicht(({ openProject }) => {
         await expect(editorIn(fields().nth(1))).toHaveValue('notiz neu')
       })
 
-      await test.step('„Zurück“ in die Detailansicht', async () => {
+      await test.step('„Zurück“ zu README.md allein fragt nach notiz.txt; „Abbrechen“', async () => {
+        // Ohne behaltene Anordnung (app-rahmen/92) verließe notiz.txt mit Ungespeichertem den Workspace-Tab.
         await back().click()
-        // ohne Namen: Die Detailansicht hat keinen eigenen Namen; sie zeigt die Datei allein.
-        await expect(find('.item-detail')).toContainText('README.md')
+        await expect(askDialog()).toContainText(note)
+        await byRole('button', 'Abbrechen', askDialog()).click()
         await expect(askDialog()).not.toBeAttached()
-      })
-
-      await test.step('„Vor“', async () => {
-        await forward().click()
+        await expect.poll(shownFiles).toEqual(['README.md', note])
         await expect(editorIn(fieldWith(note))).toHaveValue('notiz neu')
       })
 

@@ -12,6 +12,7 @@ Aus Nordlicht (`seedFixtures`): Umgebung Nordlicht mit `README.md` und `docs/Kon
 
 - **Sessions im Hintergrund:** „Startseite entwerfen“ (`…0003`) und, wo eine Journey zwei braucht, „Navigation abstimmen“ (`…0001`) als `background`, `idle` in `agents.json`, je Journey mit eigener `attachId`. `afterEach` schreibt `agents.json` der Vorlage zurück (aus `seedFixtures`, nicht von der Platte).
 - **Dateien:** `zweite-notiz.md` („zwei“), `dritte-notiz.md` („drei“) und `notiz.txt` („notiz“) im Projekt; `afterEach` schreibt sie zurück, `afterAll` löscht sie.
+- **Ticket:** Die Journey mit dem Board legt das Feature Alpha mit dem Ticket „Zwei“ unter `.scratch/alpha/` an (`ticketWithSession`); `afterEach` von Use Case 4 löscht `.scratch/`.
 - **Profil:** Breite und Bereich der Seitenleiste (`settings.json`) setzt `afterEach` auf die Vorlage zurück (keine gewählt): über die App, denn der Hauptprozess liest die Datei nur einmal, und in die Datei für den nächsten Start. `workspace-library.json` (Vorlagen und Ansichten) löscht Use Case 6 vor jeder Journey und am Ende, ohne Fenster der Umgebung. `layouts.json` setzt der Rahmen `nordlicht()` zurück.
 
 ## 1. Datei neben ein Terminal ziehen
@@ -64,7 +65,7 @@ Datei: `session-daneben-oeffnen.e2e.mjs`
 ### Journey: Ein Terminal daneben läuft ohne zweiten Prozess, ein neues kommt darunter
 
 1. Umgebung Nordlicht öffnen, Bereich „Dateien“ im Ribbon, Neues Terminal → Shell im Feld, eine Shell im Hauptprozess.
-2. Feld schließen (Gehe zu) → leeres Feld; die Shell läuft weiter.
+2. Feld schließen (Gehe zu) → der lose Tab zeigt das Raster; die Shell läuft weiter.
 3. `README.md` anklicken → die Datei im Feld.
 4. „Daneben“ → Popup mit „Neue Session“ und „Neues Terminal“ vorn, die Shell wählbar.
 5. Shell wählen, „Rechts öffnen“ → zwei Felder, die Shell im aktiven.
@@ -98,8 +99,8 @@ Datei: `felder-anordnen.e2e.mjs`
 
 Datei: `anordnung-behalten.e2e.mjs`
 
-- **Auslöser:** Zurück zum Raster, Fenster schließen, die App neu starten; danach Gehe zu › Workspace.
-- **Ergebnis:** Felder, Teilerlage, aktives Feld und ungespeicherte Änderungen stehen unverändert wieder da; nach dem Neustart aus `layouts.json`, mit Breite und Bereich der Seitenleiste.
+- **Auslöser:** Zurück zum Raster, Feature Backlog im Ribbon, Fenster schließen, die App neu starten; danach Gehe zu › Workspace oder ein Klick auf den Workspace-Tab.
+- **Ergebnis:** Das Raster, das Board und eine Session allein stehen im losen Tab, der Workspace bleibt als eigener Tab stehen (app-rahmen/92). Felder, Teilerlage, aktives Feld und ungespeicherte Änderungen stehen unverändert wieder da, ohne Zurück und ohne Umschalter; nach dem Neustart aus `layouts.json`, mit Breite und Bereich der Seitenleiste.
 - **Grenzen:** Menü des Hauptprozesses, Schließen des Fensters, `layouts.json` und `settings.json`, Neustart, Speichern auf die Platte.
 
 ### Journey: Felder, Teiler und Ungespeichertes stehen nach dem Raster unverändert wieder da
@@ -127,12 +128,20 @@ Datei: `anordnung-behalten.e2e.mjs`
 8. Bereich „Dateien“ ist gewählt → die Seitenleiste hat die neue Breite.
 9. Gehe zu › Workspace → zwei Felder, rechts aktiv `notiz.txt`.
 
+### Journey: Nach Board und Session eines Tickets stehen die drei Felder mit einem Klick auf ihren Tab wieder da
+
+1. Ticket „Zwei“ im Feature Alpha (`.scratch/alpha/`) nennt „Navigation abstimmen“; Umgebung Nordlicht öffnen, Bereich „Dateien“, `README.md` anklicken → Leiste „README.md, loser Tab, Tab 1 von 1“.
+2. `notiz.txt` rechts daneben, `zweite-notiz.md` darunter öffnen → drei Felder, Leiste „Workspace, 3 Felder, Tab 1 von 1“.
+3. Bereich „Feature Backlog“ im Ribbon, Feature Alpha → Board Alpha im losen Tab rechts neben dem Workspace-Tab.
+4. „Session zu #02 öffnen“ → Leseansicht im losen Tab „Navigation abstimmen, loser Tab, Tab 2 von 2“.
+5. Workspace-Tab anklicken → die drei Felder wie zuvor, `zweite-notiz.md` aktiv; der lose Tab bleibt daneben. Kein Zurück, kein Umschalter.
+
 ## 5. Frühere Anordnung zurückholen
 
 Datei: `zurueck-und-vor.e2e.mjs`
 
 - **Auslöser:** „Zurück“ und „Vor“ in der Titelleiste.
-- **Ergebnis:** Die frühere Anordnung steht mit ihrem aktiven Feld wieder da, ohne Rückfrage und ohne ungespeicherte Änderungen zu verlieren; was es nicht mehr gibt, fällt weg.
+- **Ergebnis:** Die frühere Anordnung steht mit ihrem aktiven Feld wieder da, ohne ungespeicherte Änderungen zu verlieren; was es nicht mehr gibt, fällt weg. Verließe eine Datei mit Ungespeichertem dabei den Workspace-Tab, fragt die App vorher (app-rahmen/92: keine behaltene Anordnung mehr).
 - **Grenzen:** Kontextmenü des Hauptprozesses, `layouts.json`, Dateiwächter, Rückfrage beim Verwerfen, Datei auf der Platte.
 
 ### Journey: Zurück und Vor stellen Anordnungen her, ohne Ungespeichertes zu verlieren
@@ -143,11 +152,10 @@ Datei: `zurueck-und-vor.e2e.mjs`
 4. Rechtsklick auf `zweite-notiz.md`, „Darunter öffnen“ → drei Felder.
 5. Gehe zu › Vergrößern → „Anordnung wiederherstellen“.
 6. „Zurück“ → zwei Felder, nicht vergrößert, keine Rückfrage, rechts „notiz neu“.
-7. „Zurück“ → `README.md` in der Detailansicht, keine Rückfrage.
-8. „Vor“ → zwei Felder, rechts „notiz neu“.
-9. `layouts.json` → `README.md` und `notiz.txt`, das rechte Feld aktiv.
-10. „Vor“ → drei Felder; „Vor“ ist aus.
-11. ✕ am Feld von `notiz.txt`, „Verwerfen“ → `notiz.txt` auf der Platte ist unverändert „notiz“.
+7. „Zurück“ zu `README.md` allein → Rückfrage zu `notiz.txt`; „Abbrechen“ → zwei Felder, rechts „notiz neu“.
+8. `layouts.json` → `README.md` und `notiz.txt`, das rechte Feld aktiv.
+9. „Vor“ → drei Felder; „Vor“ ist aus.
+10. ✕ am Feld von `notiz.txt`, „Verwerfen“ → `notiz.txt` auf der Platte ist unverändert „notiz“.
 
 ### Journey: Eine gelöschte Datei fällt beim Zurück weg, ihr Nachbar bekommt den Platz
 
@@ -187,3 +195,20 @@ Datei: `ansichten-speichern.e2e.mjs`
 4. App neu starten, Nordlicht öffnen → die Statusleiste nennt „Review breit“.
 5. Gehe zu › Workspace → drei Felder, im ersten „notiz“.
 6. Das zweite Feld → „Gespeichertes Terminal nicht verfügbar“, „Session oder Terminal wählen“ bedienbar; keine Shell im Hauptprozess.
+
+## 7. Im losen Tab nachsehen
+
+Datei: `im-losen-tab-nachsehen.e2e.mjs`
+
+- **Auslöser:** Klick auf eine Kachel im Raster oder eine Datei im Explorer.
+- **Ergebnis:** Das Ziel steht im losen Tab und ersetzt dessen Inhalt; gibt es keinen, entsteht er rechts neben dem aktiven Tab. Ein Workspace-Tab wird nie ersetzt (app-rahmen/92).
+- **Grenzen:** PTY der Session (nachgebautes `attach`), Kontextmenü des Hauptprozesses, Dateien auf der Platte.
+
+### Journey: Kachel und Explorer ersetzen den Inhalt des losen Tabs, der Workspace-Tab bleibt stehen
+
+1. „Startseite entwerfen“ läuft im Hintergrund; Umgebung Nordlicht öffnen, Kachel „Startseite entwerfen“ → Terminal, Leiste „Startseite entwerfen, loser Tab, Tab 1 von 1“.
+2. Zurück zu den Sessions, Kachel „Navigation abstimmen“ → Leseansicht, weiter ein loser Tab „Navigation abstimmen, loser Tab, Tab 1 von 1“.
+3. Bereich „Dateien“, Rechtsklick auf `README.md`, „Rechts daneben öffnen“ → zwei Felder, Leiste „Workspace, 2 Felder, Tab 1 von 1“.
+4. `notiz.txt` anklicken → Leiste „Workspace, 2 Felder, Tab 1 von 2“ und „notiz.txt, loser Tab, Tab 2 von 2“; ein Feld mit „notiz“.
+5. `zweite-notiz.md` anklicken → weiter zwei Tabs, der lose heißt „zweite-notiz.md, loser Tab, Tab 2 von 2“.
+6. Workspace-Tab anklicken → Session und `README.md` wie zuvor.
