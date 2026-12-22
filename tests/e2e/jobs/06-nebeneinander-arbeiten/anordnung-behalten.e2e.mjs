@@ -13,7 +13,9 @@ import {
   project,
   restoreMenus,
   ribbonArea,
-  sidebarTab
+  sidebarTab,
+  tabNamed,
+  tabNames
 } from '../../support/shared.mjs'
 import { nordlicht } from '../../support/nordlicht.mjs'
 import {
@@ -30,20 +32,31 @@ import {
   openWorkspace,
   panesOf,
   remembered,
+  removeTickets,
+  second,
   sessions,
-  settingsFile
+  settingsFile,
+  ticketWithSession
 } from './ausgangslage.mjs'
 
 const dividerAt = async () => Number(await divider().getAttribute('aria-valuenow'))
 const sidebarSeparator = () => byRole('separator', 'Breite der Seitenleiste')
 const savedWidth = async () => JSON.parse(await readFile(settingsFile, 'utf8').catch(() => '{}')).sidebarWidth
 const tileOf = (title) => findAll('article').filter({ has: openTile(title) })
+const main = () => byRole('main', 'Hauptbereich')
+const backlog = () => byRole('region', 'Feature Backlog', main())
+/** Der Name in der Kopfzeile des Bereichs Feature Backlog der Seitenleiste; er zeigt die Übersicht. */
+const backlogLink = () =>
+  byRole('button', /Feature Backlog$/, byRole('region', 'Feature Backlog', byRole('complementary', 'Seitenleiste')))
+const board = () => byRole('region', 'Alpha')
+const workspaceTab = (count, of) => tabNamed(`Workspace, ${count} Felder, Tab 1 von ${of}`)
 
 nordlicht(({ openProject, restartAndOpenProject }) => {
   test.describe('Nebeneinander arbeiten › Die Anordnung behalten', () => {
     useStartState()
     test.afterEach(async () => {
       await restoreMenus()
+      await removeTickets()
       // Die Breite der Seitenleiste bleibt im Profil: Enter am Trenner stellt die Voreinstellung wieder her.
       if (await exists(sidebarSeparator()).catch(() => false)) {
         await sidebarSeparator().focus()
@@ -201,6 +214,64 @@ nordlicht(({ openProject, restartAndOpenProject }) => {
       await test.step('„Gehe zu › Workspace“', async () => {
         await openWorkspace()
         await expect(activeField()).toContainText(note)
+      })
+    })
+
+    // Die Session des Tickets ist „Navigation abstimmen“ aus Nordlicht; sie öffnet als Leseansicht.
+    test('Nach Board und Session eines Tickets stehen die drei Felder mit einem Klick auf ihren Tab wieder da', async () => {
+      test.setTimeout(120_000)
+
+      await test.step('Ticket „Zwei“ nennt „Navigation abstimmen“, Umgebung Nordlicht öffnen, README.md anklicken', async () => {
+        await ticketWithSession(sessions.second.id)
+        await openProject()
+        await sidebarTab('explorer').click()
+        await fileRow('README.md').click()
+        await expect.poll(tabNames).toEqual(['README.md, loser Tab, Tab 1 von 1'])
+      })
+
+      await test.step(`${note} rechts daneben, ${second} darunter öffnen`, async () => {
+        await menuOf(fileRow(note))
+        await chooseInEntryMenu('Rechts daneben öffnen')
+        await menuOf(fileRow(second))
+        await chooseInEntryMenu('Darunter öffnen')
+        await expect(fields()).toHaveCount(3)
+        await expect.poll(tabNames).toEqual(['Workspace, 3 Felder, Tab 1 von 1'])
+      })
+
+      await test.step('Bereich „Feature Backlog“ im Ribbon, Feature Alpha', async () => {
+        await ribbonArea('features').click()
+        await expect(backlogLink()).toBeVisible()
+        if ((await backlogLink().getAttribute('aria-current')) !== 'page') await backlogLink().click()
+        await find('button*=Alpha', backlog()).click()
+        await expect(board()).toBeVisible()
+        // Der Workspace bleibt als eigener Tab stehen, das Board steht im losen Tab rechts daneben.
+        await expect
+          .poll(tabNames)
+          .toEqual(['Workspace, 3 Felder, Tab 1 von 2', expect.stringMatching(/, loser Tab, Tab 2 von 2$/)])
+      })
+
+      await test.step('„Session zu #02 öffnen“', async () => {
+        await byRole('button', 'Session zu #02 öffnen', board()).click()
+        // ohne Namen: Die Leseansicht hat keinen eigenen Namen.
+        await expect(find('.reading')).toBeVisible()
+        await expect
+          .poll(tabNames)
+          .toEqual(['Workspace, 3 Felder, Tab 1 von 2', `${sessions.second.title}, loser Tab, Tab 2 von 2`])
+      })
+
+      await test.step('Workspace-Tab anklicken: die drei Felder wie zuvor, ohne Zurück und ohne Umschalter', async () => {
+        await workspaceTab(3, 2).click()
+        await expect(workspaceTab(3, 2)).toHaveAttribute('aria-selected', 'true')
+        await expect(fields()).toHaveCount(3)
+        await expect(fields().nth(0)).toContainText('README.md')
+        await expect(editorIn(fields().nth(1))).toHaveValue('notiz')
+        await expect(fields().nth(2)).toContainText(second)
+        await expect(activeField()).toContainText(second)
+        // Der lose Tab mit der Session bleibt rechts daneben.
+        await expect(tabNamed(`${sessions.second.title}, loser Tab, Tab 2 von 2`)).toHaveAttribute(
+          'aria-selected',
+          'false'
+        )
       })
     })
   })
