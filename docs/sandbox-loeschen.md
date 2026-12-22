@@ -51,7 +51,7 @@ Behält Minimap die Sandbox gerade ([Ablauf](sandbox-behalten.md)), löscht es s
 
 Der Code steht in `src/main/sandbox/at-quit.ts`, die Rückfrage in `src/main/quit/`, verdrahtet in `src/main/app/sandbox-quit-parts.ts`. Ein Fenster zu schließen löscht nichts. Der Neustart nach einer Änderung an den Erweiterungen fragt nicht nach Sandboxes und löscht keine.
 
-Es zählen die Sandboxes aus „Zuletzt geöffnet“ und die in diesem Lauf angelegten.
+Minimap sieht nach, wenn eine Sandbox in „Zuletzt geöffnet“ steht oder in diesem Lauf angelegt wurde; sonst prüft der nächste Start.
 
 | Beenden | unverändert | geändert oder Stand unbekannt | eigene Arbeit läuft | fremde Session |
 | --- | --- | --- | --- | --- |
@@ -59,7 +59,7 @@ Es zählen die Sandboxes aus „Zuletzt geöffnet“ und die in diesem Lauf ange
 | ohne bereites Fenster oder mit dem Dialog des Systems | geht still | bleibt | bleibt | bleibt |
 | Abmelden von Windows (`session-end`) | geht still, wenn kein Fenster offen ist | bleibt | bleibt | bleibt |
 
-Was bleibt, findet der nächste Start. Ohne Zusage in der Rückfrage löscht Minimap nur mit `onlyUnchanged`. Der Blick auf alle Sandboxes hat 4 Sekunden; was bis dahin offen ist, gilt als geändert.
+Was bleibt, findet der nächste Start. Ohne Zusage löscht Minimap nur mit `onlyUnchanged` und nie, was in der Rückfrage stand, auch wenn die Arbeit darin inzwischen geendet hat. Der Blick auf alle Sandboxes hat 4 Sekunden; was bis dahin offen ist, gilt als geändert. Fehlt die Liste selbst, geht nichts.
 
 Gelöscht wird, nachdem die Terminals geendet haben, alle Sandboxes nebeneinander und mit 8 Sekunden Frist, unter den 10 Sekunden des Schritts. „Behalten …“ wählt den Ordner, bevor etwas endet, und verschiebt vor den Schritten des Beendens ohne diese Frist. Bricht der Nutzer die Wahl ab oder scheitert ein Umzug, läuft die App weiter.
 

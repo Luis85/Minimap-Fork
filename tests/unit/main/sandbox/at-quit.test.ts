@@ -150,6 +150,28 @@ describe('Löschen in den Schritten des Beendens', () => {
     expect(existsSync(path)).toBe(true)
   })
 
+  it('ohne Zusage bleibt, wo bei der Frage noch Eigenes lief, auch wenn es bis zum Schritt geendet hat', async () => {
+    const target = setup()
+    const path = await target.sandbox()
+    target.work.started.add('aaaa1111')
+    target.work.agents = [agent(path)]
+    expect((await target.look()).rows).toHaveLength(1)
+    // Der Dialog des Systems antwortet ohne Wahl je Sandbox.
+    expect(await target.quitting.choosePlaces(undefined, null)).toBe(true)
+    target.quitting.confirm()
+    target.work.agents = []
+    await target.quitting.shutdown()
+    expect(existsSync(path)).toBe(true)
+  })
+
+  it('löscht nichts ohne Zusage, wenn nicht einmal die Liste rechtzeitig kam', async () => {
+    const target = setup({ lookMs: 0, removeMs: 5_000 })
+    const path = await target.sandbox()
+    expect((await target.look()).rows).toEqual([])
+    await target.quitting.shutdown()
+    expect(existsSync(path)).toBe(true)
+  })
+
   it('löscht Geändertes und stoppt Eigenes erst nach Zustimmung und Beschluss', async () => {
     const target = setup()
     const path = await target.sandbox()
@@ -191,15 +213,16 @@ describe('Löschen in den Schritten des Beendens', () => {
     expect(target.chooseFolder).not.toHaveBeenCalled()
   })
 
-  it('eine Zustimmung zu einer bleibenden gilt nicht, und sie heißt danach nicht gelöscht', async () => {
+  it('eine Zustimmung zu einer bleibenden gilt nicht, auch wenn der fremde Schreiber inzwischen fertig ist', async () => {
     const target = setup()
     const path = await target.sandbox()
     target.work.agents = [agent(path)]
     await target.look()
     await target.answer({ [idOf(path)]: 'remove' })
     target.quitting.confirm()
+    target.work.agents = []
     await target.quitting.shutdown()
-    expect(await target.sandboxes.markerOf(path)).toMatchObject({ notDeleted: { reason: 'foreign-writer' } })
+    expect(existsSync(path)).toBe(true)
   })
 
   it('nach einem abgebrochenen Beenden gilt keine Zustimmung mehr', async () => {

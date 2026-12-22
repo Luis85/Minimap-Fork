@@ -53,6 +53,8 @@ export function createSandboxesAtQuit(parts: AtQuitParts) {
   const { all, platform, keeping, limits } = parts
   /** Die Zeilen der letzten Rückfrage. */
   let asked: Entry[] = []
+  /** Die Liste kam nicht rechtzeitig: Was darin geschah, weiß niemand; ohne Zusage geht dann nichts. */
+  let unlisted = false
   let kept: { entry: Entry; place: AbsolutePath }[] = []
   /** Mit „Löschen“ beantwortet; gilt erst, wenn das Beenden beschlossen ist (`confirm`). */
   let answered: AbsolutePath[] = []
@@ -67,6 +69,7 @@ export function createSandboxesAtQuit(parts: AtQuitParts) {
 
   function withdraw(): void {
     asked = []
+    unlisted = false
     kept = []
     answered = []
     agreed = new Set()
@@ -98,9 +101,11 @@ export function createSandboxesAtQuit(parts: AtQuitParts) {
     withdraw()
     if (parts.restarting() || !parts.present()) return rowsFor
     const signal = AbortSignal.timeout(limits.lookMs)
-    // Kommt nicht einmal die Liste, fragt keine Zeile; dann geht auch nur Unverändertes.
-    const listed = await untilAborted(all(), signal, [])
-    asked = (await Promise.all(listed.map((one) => entryOf(one, signal)))).filter((entry) => entry !== undefined)
+    const listed = await untilAborted(all(), signal, undefined)
+    unlisted = listed === undefined
+    asked = (await Promise.all((listed ?? []).map((one) => entryOf(one, signal)))).filter(
+      (entry) => entry !== undefined
+    )
     return rowsFor
   }
 
@@ -173,9 +178,12 @@ export function createSandboxesAtQuit(parts: AtQuitParts) {
     // Bricht das Ende der Sitzung ein Verschieben ab, räumt es erst seine Kopie weg.
     await untilAborted(moving, signal, undefined)
     const listed = await untilAborted(all(), signal, [])
+    // Was in der Rückfrage stand, geht nur mit Zusage: Eine Shell darin hat bis hier geendet und fiele nicht mehr auf.
+    const untouched = new Set(asked.map((entry) => entry.path))
     await Promise.all(
       listed.map(async ({ path }) => {
         const onlyUnchanged = !agreed.has(path)
+        if (onlyUnchanged && (unlisted || untouched.has(path))) return
         if (onlyUnchanged) await untilAborted(parts.closeIdle(path), signal, undefined)
         await parts.remove(path, signal, { onlyUnchanged })
       })
