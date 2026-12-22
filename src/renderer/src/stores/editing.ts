@@ -176,12 +176,17 @@ export const useEditingStore = defineStore('editing', () => {
     if (!asking.length) return true
     const choice = await askAllUnsaved(asking)
     if (choice === 'cancel') return false
+    if (choice === 'save') return saveAll(asking)
     for (const guard of asking) {
-      if (choice === 'save') {
-        if (!(await guard.save())) return false
-      } else if (drafts) await rememberDiscard(guard, drafts)
+      if (drafts) await rememberDiscard(guard, drafts)
       else guard.discardDraft?.()
     }
+    return true
+  }
+
+  /** Speichert eine Datei nach der anderen; `false`, sobald eine scheitert. */
+  async function saveAll(open: readonly EditGuard[]): Promise<boolean> {
+    for (const guard of open) if (!(await guard.save())) return false
     return true
   }
 

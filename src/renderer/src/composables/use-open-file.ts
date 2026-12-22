@@ -36,8 +36,7 @@ export function useOpenFile(
       if (!(await mainView.fillPane(slot, { kind: 'file', path }))) return
       // `showFile` zählt schon von selbst (`use-recent-opens.ts`), das Feld der Wahl nicht.
       recent.note('file', path)
-    } else if (how.fromTerminal) await mainView.showFileFromTerminal(path, target)
-    else await mainView.showFile(path, target)
+    } else await (how.fromTerminal ? mainView.showFileFromTerminal : mainView.showFile)(path, target)
     explorer.reveal(path)
     drawer.close()
     await nextTick()
