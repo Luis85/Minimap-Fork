@@ -1,4 +1,5 @@
 ---
+stage: build
 references:
   - .scratch/app-rahmen/specs/tabs.md
   - docs/adr/0040-tabs-im-hauptbereich.md
@@ -31,3 +32,4 @@ Plan: Tickets, Entscheidung 18 (zuletzt). Vorbild: „Feld verschieben …“ (a
 
 ## Comments
 - 2026-12-20: Übergabe an den Autopilot.
+- 2026-12-22: Gebaut in Welle 4 (a6b441fae … 4814be047), Prüfung am Ende. `frame/tab-move.ts`, Schritt `move-to-tab`; „In Tab verschieben …“ als Menü am ⋯ (auch im nativen Kopfmenü einer Datei, daher Vertrag `explorer`); Ziehen der Kopfzeile auf einen Workspace-Tab bringt ihn nach 600 ms nach vorn, nur gültige Ziele reagieren. Das Ziel kommt nach vorn; ein leer gewordener unbenannter Workspace-Tab schließt, ein gespeicherter bleibt. Risiko: nach dem Verweilen ist die Quelle entmountet, `dragend` beim Loslassen außerhalb eines Tabs noch live zu prüfen. E2E-Schritte in `06/zwischen-tabs-wechseln`, lokal nicht gelaufen.
