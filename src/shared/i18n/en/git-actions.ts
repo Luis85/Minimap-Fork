@@ -1,6 +1,14 @@
 import type { gitActions as German } from '../de/git-actions'
 
 export const gitActions: typeof German = {
+  rewrite: {
+    title: 'Rewrite local history?',
+    start: 'Start rebase',
+    warning: 'Commit IDs will change. Dropped commits leave the branch. Other working trees stay unchanged.',
+    split: 'Split commit',
+    splitHint: 'Reset the index to the parent commit. Changes remain in the working tree.',
+    part: 'Commit staged part'
+  },
   revision: {
     branch: 'Create branch',
     tag: 'Create tag',

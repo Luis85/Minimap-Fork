@@ -3,19 +3,20 @@ import { computed } from 'vue'
 import { usePullRequestsStore } from '../../stores/pull-requests'
 import { useMessages } from '../../composables/use-i18n'
 import { usePrMessages } from '../../composables/use-pr-messages'
-import { active, matchesFilter, type Filter } from '../../pull-requests/list'
+import { active } from '../../pull-requests/list'
+import { matchesQueue, type QueueFilter } from '../../pull-requests/attention'
 import AppIcon from '../ui/AppIcon.vue'
-defineEmits<{ filter: [key: Filter] }>()
+defineEmits<{ filter: [key: QueueFilter] }>()
 const store = usePullRequestsStore()
 const messages = useMessages()
 const c = computed(() => messages.value.githubCenter)
 const pr = usePrMessages()
-const keys = ['review', 'blocked', 'mine', 'local'] as const
+const keys = ['inbox', 'requested', 'failed', 'unresolved', 'changesRequested', 'blocked', 'notes', 'local'] as const
 const rows = computed(() =>
   keys.map((key) => ({
     key,
-    label: pr.value.pullRequests.filters[key],
-    count: store.items.filter((item) => active(item) && matchesFilter(item, key, store.snapshot?.login ?? null)).length
+    label: key === 'blocked' || key === 'local' ? pr.value.pullRequests.filters[key] : c.value[key],
+    count: store.items.filter((item) => active(item) && matchesQueue(item, key, store.snapshot?.login ?? null)).length
   }))
 )
 const repositories = computed(() => [
@@ -32,7 +33,7 @@ const repositories = computed(() => [
         ><AppIcon :class="{ empty: !row.count }" name="right" />
       </button>
     </div>
-    <p class="pr-muted">{{ c.offline }}</p>
+    <p class="pr-muted">{{ c.inboxHint }}</p>
   </div>
 </template>
 <style scoped>

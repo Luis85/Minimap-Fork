@@ -11,7 +11,7 @@ import GithubQueue from './GithubQueue.vue'
 import GithubOverview from './GithubOverview.vue'
 import GithubChecks from './GithubChecks.vue'
 import '../pull-requests/pull-requests.css'
-import type { Filter } from '../../pull-requests/list'
+import type { QueueFilter } from '../../pull-requests/attention'
 defineEmits<{ back: [] }>()
 const messages = useMessages()
 const c = computed(() => messages.value.githubCenter)
@@ -21,7 +21,7 @@ const { store, listing, refresh, created } = usePrWorkspace()
 const title = useTemplateRef<HTMLElement>('title')
 const content = useTemplateRef<HTMLElement>('content')
 const queue = useTemplateRef<InstanceType<typeof GithubQueue>>('queue')
-const filter = ref<Filter | 'github'>('all')
+const filter = ref<QueueFilter>('all')
 usePageHeading(title)
 const account = computed(() => (store.snapshot?.login ? '@' + store.snapshot.login : c.value.unlinked))
 const accountHint = computed(() =>
@@ -32,7 +32,7 @@ async function showQueue() {
   await nextTick()
   queue.value?.focus()
 }
-function narrow(value: Filter) {
+function narrow(value: QueueFilter) {
   filter.value = value
   queue.value?.resetSearch()
   void showQueue()

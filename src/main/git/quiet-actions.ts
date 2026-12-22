@@ -24,6 +24,10 @@ export function runQuiet(
   validate: Validate = async () => true
 ): Promise<QuietRun> {
   switch (action.kind) {
+    case 'interactive-rebase':
+      return cli.interactiveRebase(repo, action.edit)
+    case 'resolve-file':
+      return Promise.resolve(REFUSED)
     case 'partial-index':
       return applySelection(cli, repo, action.selection)
     case 'revision':

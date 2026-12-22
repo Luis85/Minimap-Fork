@@ -3,8 +3,10 @@ import { computed, ref, useTemplateRef } from 'vue'
 import { useMessages } from '../../composables/use-i18n'
 import { usePrMessages } from '../../composables/use-pr-messages'
 import { usePullRequestsStore } from '../../stores/pull-requests'
-import { active, filters, matchesFilter, matchesRequest, nameOf, prState, type Filter } from '../../pull-requests/list'
-const selected = defineModel<Filter | 'github'>({ required: true })
+import { active, filters, matchesRequest, nameOf, prState } from '../../pull-requests/list'
+import { attention, inboxFilters, matchesQueue, type QueueFilter } from '../../pull-requests/attention'
+import type { PullRequest } from '../../../../shared/pull-requests'
+const selected = defineModel<QueueFilter>({ required: true })
 defineEmits<{ overview: [] }>()
 const messages = useMessages()
 const c = computed(() => messages.value.githubCenter)
@@ -18,12 +20,27 @@ const rows = computed(() =>
   store.items.filter(
     (item) =>
       (closed.value || active(item)) &&
-      (selected.value === 'github'
-        ? !!item.github
-        : matchesFilter(item, selected.value, store.snapshot?.login ?? null)) &&
+      matchesQueue(item, selected.value, store.snapshot?.login ?? null) &&
       matchesRequest(item, query.value)
   )
 )
+const inboxCount = computed(
+  () => store.items.filter((pr) => matchesQueue(pr, 'inbox', store.snapshot?.login ?? null)).length
+)
+function openInbox() {
+  resetSearch()
+  selected.value = 'inbox'
+}
+function reasons(pr: PullRequest) {
+  const signals = pr.github?.signals
+  const labels = attention(pr, store.snapshot?.login ?? null).map((key) => {
+    if (key === 'blocked' || key === 'review') return words.value.filters[key]
+    if (key === 'unresolved') return c.value.unresolved + ' · ' + signals?.unresolved
+    return c.value[key]
+  })
+  if (pr.github && active(pr) && (!signals || signals.partial)) labels.push(c.value.unknownReview)
+  return labels.join(' · ')
+}
 function resetSearch() {
   query.value = ''
   closed.value = false
@@ -39,6 +56,9 @@ defineExpose({ focus: () => input.value?.focus(), resetSearch })
     <div class="filters">
       <button v-if="store.id || store.creating" class="button quiet" @click="$emit('overview')">{{ c.summary }}</button>
       <strong v-else class="count">{{ words.title }} · {{ rows.length }}</strong>
+      <button class="button small inbox" :aria-pressed="selected === 'inbox'" @click="openInbox">
+        {{ c.inbox }} · {{ inboxCount }}
+      </button>
       <input
         ref="input"
         type="search"
@@ -51,6 +71,9 @@ defineExpose({ focus: () => input.value?.focus(), resetSearch })
         <select v-model="selected" :aria-label="words.filter">
           <option v-for="key in filters" :key="key" :value="key">{{ words.filters[key] }}</option>
           <option value="github">{{ c.linked }}</option>
+          <optgroup :label="c.inbox">
+            <option v-for="key in inboxFilters" :key="key" :value="key">{{ c[key] }}</option>
+          </optgroup>
         </select>
         <label><input type="checkbox" v-model="closed" />{{ words.includeClosed }}</label>
       </div>
@@ -70,11 +93,22 @@ defineExpose({ focus: () => input.value?.focus(), resetSearch })
         <small>{{ item.github?.repository }} {{ words[prState(item)] }}</small>
         <strong>{{ nameOf(item) }}</strong>
         <small>{{ item.branch }} → {{ item.base }}</small>
+        <small class="reasons">{{ reasons(item) }}</small>
       </button>
     </div>
   </aside>
 </template>
 <style scoped>
+.inbox[aria-pressed='true'] {
+  background: var(--selected);
+}
+.request .reasons {
+  color: var(--amber);
+  font-family: inherit;
+}
+.reasons:empty {
+  display: none;
+}
 .github-queue {
   display: flex;
   flex-direction: column;

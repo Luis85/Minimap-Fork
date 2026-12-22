@@ -4,6 +4,7 @@ import type { CommitRead } from '../../stores/git-history'
 import { useMessages } from '../../composables/use-i18n'
 import GitCenterDiff from './GitCenterDiff.vue'
 import GitCommitDetails from './GitCommitDetails.vue'
+import GitCenterOrigins from './GitCenterOrigins.vue'
 defineProps<{
   selection: { hash: string; read: CommitRead } | undefined
   target: GitDiffTarget | undefined
@@ -15,6 +16,7 @@ const t = useMessages()
 </script>
 <template>
   <div v-if="selection" class="details" :class="{ split: target }">
+    <GitCenterOrigins :key="selection.hash" :hash="selection.hash" />
     <GitCommitDetails
       :key="selection.hash"
       :hash="selection.hash"

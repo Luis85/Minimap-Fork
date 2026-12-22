@@ -2,6 +2,15 @@
 import type { GitActionReason } from '../../git/git-actions'
 
 export const gitActions = {
+  rewrite: {
+    title: 'Lokalen Verlauf neu schreiben?',
+    start: 'Rebase starten',
+    warning:
+      'Commit-IDs ändern sich. Weggelassene Commits verschwinden aus dem Branch. Andere Arbeitskopien bleiben unverändert.',
+    split: 'Commit aufteilen',
+    splitHint: 'Setzt den Index auf den Elterncommit zurück. Die Änderungen bleiben in der Arbeitskopie.',
+    part: 'Vorgemerkten Teil committen'
+  },
   revision: {
     branch: 'Branch anlegen',
     tag: 'Tag anlegen',

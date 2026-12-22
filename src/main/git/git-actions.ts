@@ -1,4 +1,6 @@
 import { removeStash } from './panel-stash'
+import { saveConflict } from './conflict-resolution'
+import { runRebasePlan } from './rebase-plan'
 import { configuredRemoteNames } from '../../shared/git/remotes'
 import { runRevision } from './revision-edit'
 import { deleteRemote } from './panel-delete'
@@ -247,6 +249,11 @@ export function createGitActions(parts: GitActionParts) {
     return localAction(action, request, run)
   }
   function localAction(action: Exclude<GitAction, VisibleAction>, request: Request, run: PanelRun) {
+    if (action.kind === 'interactive-rebase')
+      return runRebasePlan(run, action.edit, paths.join, (validate) =>
+        quiet(run.target.root, action, request, validate)
+      )
+    if (action.kind === 'resolve-file') return saveConflict(run, action.resolution)
     if (action.kind === 'revision')
       return runRevision(run, action.edit, paths.join, (validate) => quiet(run.target.root, action, request, validate))
     return quiet(run.target.root, action, request, run.validate)

@@ -16,6 +16,8 @@ import { event, message, none, nothing, request, schemaOf } from './define'
 import { requestId, sessionId, fullHash } from './values'
 import { revisionEdit } from '../git/revision-edit'
 import { indexSelection } from '../git/partial-index'
+import { rebaseEdit } from '../git/rebase-plan'
+import { conflictResolution } from '../git/conflict-blocks'
 
 const name = v.pipe(v.string(), v.minLength(1), v.maxLength(1024))
 const digest = v.pipe(v.string(), v.regex(/^[a-f0-9]{64}$/))
@@ -51,6 +53,8 @@ const action = schemaOf<GitAction>()(
     v.object({ kind: v.literal('stage'), paths }),
     v.object({ kind: v.literal('revision'), edit: revisionEdit }),
     v.object({ kind: v.literal('partial-index'), selection: indexSelection }),
+    v.object({ kind: v.literal('interactive-rebase'), edit: rebaseEdit }),
+    v.object({ kind: v.literal('resolve-file'), resolution: conflictResolution }),
     v.object({ kind: v.literal('unstage'), paths }),
     v.object({
       kind: v.literal('commit'),

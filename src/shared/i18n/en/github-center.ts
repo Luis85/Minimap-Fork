@@ -1,5 +1,15 @@
 import type { githubCenter as German } from '../de/github-center'
 export const githubCenter: typeof German = {
+  inbox: 'Review inbox',
+  requested: 'Requested from me',
+  failed: 'Failed checks',
+  unresolved: 'Unresolved discussions',
+  changesRequested: 'Changes requested',
+  pending: 'Checks pending',
+  unknownReview: 'Review status unavailable',
+  noAttention: 'No pending items',
+  inboxHint: 'Sync GitHub to refresh checks, review requests and unresolved discussions.',
+  notes: 'Open notes',
   title: 'GitHub Control Center',
   back: 'Back',
   search: 'Search by title, number, branch or author',

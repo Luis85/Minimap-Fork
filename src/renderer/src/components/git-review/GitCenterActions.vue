@@ -34,12 +34,24 @@ async function publish() {
 }
 const c = computed(() => messages.value.gitCenter)
 const revision = computed(() => props.hash ?? props.head)
+const conflictPath = computed(() => {
+  const file = props.target
+  if (!file || file.kind !== 'unstaged' || working.read.kind !== 'read') return
+  return working.read.state.changes.find((change) => change.path === file.path && change.change === 'conflict')?.path
+})
 const tracked = computed(() =>
   props.target && props.target.kind !== 'stash' && props.target.kind !== 'untracked' ? props.target : undefined
 )
 </script>
 <template>
   <div class="commands">
+    <button
+      v-if="conflictPath"
+      class="button small primary"
+      @click="$emit('tool', { kind: 'resolve', path: conflictPath })"
+    >
+      {{ c.resolve }}
+    </button>
     <small v-if="pinned" class="base"
       >{{ c.base }} · {{ shortHash(pinned) }}
       <button class="button small" @click="$emit('pin', '')">{{ c.releaseBase }}</button></small
@@ -48,6 +60,9 @@ const tracked = computed(() =>
       {{ c.tree }}
     </button>
     <GitCenterNewTree v-if="hash" :key="hash" :hash="hash" />
+    <button v-if="hash" class="button small" @click="$emit('tool', { kind: 'rebasePlan', hash })">
+      {{ c.rebasePlan }}
+    </button>
     <button v-if="hash && hash !== pinned" class="button small" @click="$emit('pin', hash)">
       {{ c.choose }}
     </button>

@@ -10,6 +10,7 @@ import GitCenterTools from './GitCenterTools.vue'
 import GitCenterFilters from './GitCenterFilters.vue'
 import GitCenterExtras from './GitCenterExtras.vue'
 import GitCenterActions from './GitCenterActions.vue'
+import GitCenterHealth from './GitCenterHealth.vue'
 import GitCenterRequests from './GitCenterRequests.vue'
 import GitCenterEdit from './GitCenterEdit.vue'
 import { useGitBarStore } from '../../stores/git-bar'
@@ -113,6 +114,7 @@ function showFile(file: GitDiffTarget) {
       <button class="button small" :aria-pressed="bar.open" @click="bar.toggle">{{ t.toggle }}</button>
       <button class="button small" :disabled="busy" @click="refresh">{{ refreshLabel }}</button>
     </header>
+    <GitCenterHealth v-if="working" :working="working" :branches="branches" @open="showFile" @browse="browse" />
     <p v-if="problem" role="alert">
       {{ problem }} <button class="button small" @click="refresh">{{ t.retry }}</button>
     </p>
@@ -169,6 +171,10 @@ function showFile(file: GitDiffTarget) {
           :tool="tool"
           :refs="catalog.names"
           @close="tool = undefined"
+          @done="
+            tool = undefined;
+            refresh()
+          "
           @history="(path, hash) => browse(hash, path)"
         />
         <template v-else>

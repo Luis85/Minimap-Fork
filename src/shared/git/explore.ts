@@ -49,6 +49,7 @@ export const repositoryScope = (): HistoryScope => ({
 export const comparison = v.object({ base: revision, tip: revision, path: v.exactOptional(file) })
 export type Comparison = v.InferOutput<typeof comparison>
 export const inspection = v.variant('kind', [
+  v.object({ kind: v.literal('published'), hash }),
   v.object({ kind: v.literal('refs') }),
   v.object({ kind: v.literal('ignored') }),
   v.object({ kind: v.literal('tree'), hash }),
@@ -56,6 +57,7 @@ export const inspection = v.variant('kind', [
   v.object({ kind: v.literal('blame'), hash, path: file }),
   v.object({ kind: v.literal('index'), path: file, stage: v.exactOptional(v.picklist([1, 2, 3])) }),
   v.object({ kind: v.literal('working'), path: file }),
+  v.object({ kind: v.literal('unmerged'), path: file }),
   v.object({ kind: v.literal('mergeBase'), base: revision, tip: revision })
 ])
 export type Inspection = v.InferOutput<typeof inspection>

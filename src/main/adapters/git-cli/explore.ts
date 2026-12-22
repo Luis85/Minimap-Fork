@@ -48,7 +48,7 @@ export function scopedHistory(run: Run, repo: string, count: number, scope: Hist
     ...(scope.path ? [scope.path] : [])
   ])
 }
-function inspectArgs(q: Exclude<Inspection, { kind: 'working' | 'ignored' }>): string[] {
+function inspectArgs(q: Exclude<Inspection, { kind: 'working' | 'ignored' | 'published' }>): string[] {
   switch (q.kind) {
     case 'refs':
       return ['for-each-ref', '--sort=refname', '--format=%(refname)', 'refs/heads', 'refs/remotes', 'refs/tags']
@@ -60,12 +60,14 @@ function inspectArgs(q: Exclude<Inspection, { kind: 'working' | 'ignored' }>): s
       return ['cat-file', 'blob', ':' + (q.stage ?? 0) + ':' + q.path]
     case 'blame':
       return ['blame', '--no-textconv', '--date=short', q.hash, '--', q.path]
+    case 'unmerged':
+      return ['ls-files', '--unmerged', '--', q.path]
     case 'mergeBase':
       return ['merge-base', q.base, q.tip]
   }
 }
 export function inspectRepository(run: Run, repo: string, query: Inspection): Promise<GitRun> {
-  if (!v.is(inspection, query) || query.kind === 'working' || query.kind === 'ignored')
+  if (!v.is(inspection, query) || query.kind === 'working' || query.kind === 'ignored' || query.kind === 'published')
     return Promise.resolve({ reason: 'refused' })
   return run(repo, [...read, ...inspectArgs(query)])
 }

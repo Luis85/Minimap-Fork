@@ -4,13 +4,15 @@ import { useMessages } from '../../composables/use-i18n'
 import { shortHash } from '../../git-bar/commit-labels'
 import GitCenterPreview from './GitCenterPreview.vue'
 import GitCenterCompare from './GitCenterCompare.vue'
+import GitRebasePlan from './GitRebasePlan.vue'
+import GitConflictEditor from './GitConflictEditor.vue'
 import { useGitWorkingStore } from '../../stores/git-working'
 
 import type { Inspection } from '../../../../shared/git/explore'
 import type { CenterTool } from '../../git-bar/center-tools'
 
 const props = defineProps<{ tool: CenterTool; refs: string[] }>()
-defineEmits<{ close: []; history: [path: string, hash: string] }>()
+defineEmits<{ close: []; history: [path: string, hash: string]; done: [] }>()
 const messages = useMessages()
 const c = computed(() => messages.value.gitCenter)
 const file = ref('path' in props.tool ? props.tool.path : '')
@@ -53,7 +55,9 @@ const versions = computed(() => {
     <strong>{{ title }}</strong>
     <button class="button small" @click="$emit('close')">{{ c.close }}</button>
   </div>
-  <GitCenterCompare v-if="tool.kind === 'compare'" :refs="refs" :base="tool.base" :tip="tool.tip" />
+  <GitRebasePlan v-if="tool.kind === 'rebasePlan'" :hash="tool.hash" @done="$emit('done')" />
+  <GitConflictEditor v-else-if="tool.kind === 'resolve'" :path="tool.path" />
+  <GitCenterCompare v-else-if="tool.kind === 'compare'" :refs="refs" :base="tool.base" :tip="tool.tip" />
   <GitCenterPreview v-else-if="tool.kind === 'ignored'" :query="tool" />
   <template v-else-if="tool.kind === 'tree'">
     <small class="location">{{ shortHash(tool.hash) }} · {{ file }}</small>

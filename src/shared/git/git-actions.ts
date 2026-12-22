@@ -31,6 +31,8 @@ interface StashAt {
  * `isSafeRefName` sie annimmt.
  */
 export type GitAction =
+  | { kind: 'interactive-rebase'; edit: import('./rebase-plan').RebaseEdit }
+  | { kind: 'resolve-file'; resolution: import('./conflict-blocks').ConflictResolution }
   | { kind: 'partial-index'; selection: import('./partial-index').IndexSelection }
   | { kind: 'revision'; edit: RevisionEdit }
   | { kind: 'stage'; paths: string[] }
@@ -82,6 +84,8 @@ export function isVisibleAction(action: GitAction): action is VisibleAction {
  * Branches und `stash drop` fragen nicht.
  */
 const GUARDED: Readonly<Record<GitActionKind, boolean>> = {
+  'interactive-rebase': true,
+  'resolve-file': true,
   'partial-index': false,
   revision: true,
   stage: false,

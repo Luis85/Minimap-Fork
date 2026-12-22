@@ -28,7 +28,7 @@ import { entryInside, isRelativeInside, type PathPlatform } from '../../shared/p
 import type { GitBarCli, GitCli, GitRun } from '../ports/git-cli'
 import type { GitFiles } from '../ports/git-files'
 import { displayedPush, firstPublication } from './panel-push'
-import { commitReviewOf } from './commit-review'
+import { commitReviewOf, stagedStamp } from './commit-review'
 import { pathRulesFor } from '../platform'
 
 /** Was die Leiste von außen braucht. */
@@ -38,6 +38,7 @@ export interface GitBarSources {
       GitCli,
       | 'status'
       | 'listIgnored'
+      | 'publishedRefs'
       | 'changedFiles'
       | 'fileDiff'
       | 'countCommits'
@@ -81,6 +82,12 @@ async function mergeSubject(sources: GitBarSources, gitDir: string | undefined) 
   return message?.split(/\r?\n/, 1)[0]?.trim()
 }
 
+async function rebasePause(state: WorkingState, sources: GitBarSources, dir: string, status: string) {
+  const read = sources.files.readTextInside
+  if (!read || !(await read(dir, 'rebase-merge/stopped-sha', 128))) return
+  const amend = await read(dir, 'rebase-merge/amend', 128)
+  state.rebasePause = { split: !!state.head && amend?.trim() === state.head, stamp: stagedStamp(status) }
+}
 /** Branch, Upstream und die Dateien im Arbeitsordner mit ihren Zeilen. */
 export function readWorkingState(environment: string, sources: GitBarSources): Promise<Answer<WorkingState>> {
   return inCheckout<WorkingState>(environment, sources, async (top, gitDir) => {
@@ -92,6 +99,7 @@ export function readWorkingState(environment: string, sources: GitBarSources): P
     if ('reason' in status || status.exitCode !== 0) return { ok: false, reason: reasonOf(status) }
     const state = workingStateOf(status.stdout, staged, unstaged)
     if (!state) return { ok: false, reason: 'git' }
+    if (!state.branch && gitDir) await rebasePause(state, sources, gitDir, status.stdout)
     const subject = await mergeSubject(sources, gitDir)
     if (subject) state.mergeSubject = subject
     const review = await commitReviewOf(top, sources.files, sources.platform, state, status.stdout)
@@ -194,8 +202,7 @@ export function readInspection(
       const entry = entryInside(environment, pathRulesFor(sources.platform).join(top, query.path), sources.platform)
       return { ok: true, text, truncated: false, ...(entry && { entry }) }
     }
-    const run =
-      query.kind === 'ignored' ? await sources.cli.listIgnored(top) : await sources.cli.inspectRepository(top, query)
+    const run = await inspectionRun(sources.cli, top, query)
     if ('reason' in run || run.exitCode !== 0) return { ok: false, reason: reasonOf(run) }
     const paths = query.kind === 'tree' || query.kind === 'ignored'
     if (!paths && run.stdout.includes('\0')) return { ok: false, reason: 'unknown' }
@@ -203,6 +210,11 @@ export function readInspection(
   })
 }
 
+function inspectionRun(cli: GitBarSources['cli'], top: string, query: Inspection) {
+  if (query.kind === 'ignored') return cli.listIgnored(top)
+  if (query.kind === 'published') return cli.publishedRefs(top, query.hash)
+  return cli.inspectRepository(top, query)
+}
 /** Nachricht und Dateien eines Commits; ein unbekannter Commit ist `git`. */
 export function readCommit(environment: string, hash: string, sources: GitBarSources): Promise<Answer<CommitDetails>> {
   return inCheckout<CommitDetails>(environment, sources, async (top) => {

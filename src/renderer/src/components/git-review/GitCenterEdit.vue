@@ -6,6 +6,7 @@ import { safeParse } from 'valibot'
 import { shortHash } from '../../git-bar/commit-labels'
 import { useGitActionsStore } from '../../stores/git-actions'
 import { useGitCheckoutStore } from '../../stores/git-checkout'
+import GitRebasePause from './GitRebasePause.vue'
 import { useGitConflictsStore } from '../../stores/git-conflicts'
 import { conflictPaths, unresolved, openConflictOperation } from '../../git-bar/conflict-rules'
 import { useMessages } from '../../composables/use-i18n'
@@ -88,6 +89,7 @@ const disabled = computed(() => !edit.value || !!actions.running)
 </script>
 <template>
   <div class="edit">
+    <GitRebasePause v-if="current === 'rebase'" :working="working" @refresh="emit('refresh')" />
     <div v-if="recovery" class="recovery">
       <strong>{{ messages.gitBar.changes.operation[recovery] }}</strong>
       <button class="button small" :disabled="cannotContinue" @click="resume('continue')">
