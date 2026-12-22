@@ -321,6 +321,7 @@ function build(parts: AppParts, shell: AppShell<AppIpcEvent>, failure: StartFail
       sessions: actions,
       nativeSessions,
       preview,
+      remote: parts.native.remote,
       extensions: parts.native.extensions,
       providers,
       preferences,

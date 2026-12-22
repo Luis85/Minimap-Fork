@@ -26,7 +26,8 @@ export function setup(
   index?: NativeIndex,
   folders = fakeNativeFolders(),
   transfer?: Parameters<typeof routeNative>[4],
-  provider: NativeAgentProvider = fakeNativeProvider(mode)
+  provider: NativeAgentProvider = fakeNativeProvider(mode),
+  remote?: import('@src/main/ports/remote-control').RemoteControl
 ) {
   const a = page(1),
     b = page(2),
@@ -52,8 +53,30 @@ export function setup(
       readInventory: inventory
     }
   )
+  const windows = [a, b, other]
+  const sources = {
+    profile: 'test',
+    registry: { environmentPages: () => windows.map((page) => ({ page, environment: registry.environmentOf(page)! })) },
+    permitted: () => true,
+    list: {
+      environmentList: async () => ({ revision: 1, sessions: [] }),
+      listedNow: async () => undefined,
+      listedAfresh: async () => undefined,
+      sessionInEnvironment: async () => true
+    },
+    terminals: {
+      terminalOwner: () => undefined,
+      terminalForInput: () => undefined,
+      beginPrompt: () => false,
+      endPrompt: () => {},
+      isChanging: () => false
+    }
+  }
   const { call, send } = routeHarness<Page>((router) =>
-    routeNative(router, sessions, registry, scopes.scopeOf, transfer)
+    routeNative(router, sessions, registry, scopes.scopeOf, transfer, undefined, undefined, undefined, {
+      ...sources,
+      host: remote
+    })
   )
   async function open() {
     const result = await call(native.open, 'fake', a)
@@ -67,5 +90,5 @@ export function setup(
       prompt: 'Test'
     }
   }
-  return { a, b, other, data, provider, open, call, send, scopes, sessions, claude }
+  return { windows, a, b, other, data, provider, open, call, send, scopes, sessions, claude }
 }

@@ -1,3 +1,5 @@
+import { startNative } from './start-native'
+import { remoteShares, type RemoteSources } from './remote-control'
 import { verifyPreview } from '../../sessions'
 import type { AbsolutePath, SessionId } from '../../../shared/brands'
 import type { LaunchTransfer } from './handoff-terminal'
@@ -18,7 +20,7 @@ import type { AppRouter } from '../sender'
 import type { ChatPreview } from '../../chat-preview'
 import type { NativeExtensions } from '../../ports/native-extensions'
 import { routeExtensions } from './extensions'
-import { chainGates, withoutContext, type ContextGate } from '../../work-contexts'
+import { chainGates, type ContextGate } from '../../work-contexts'
 
 type Item = Extract<ReturnType<NativeSessions['find']>, { value: unknown }>['value']
 type ProviderId = NativeSnapshot['providerId']
@@ -48,10 +50,12 @@ export function routeNative(
   jobs?: NativeAutomations,
   preview?: ChatPreview,
   extensions?: NativeExtensions,
+  remote?: RemoteSources,
   // Grundkontext (58), dann Wissensquellen (63): verkettet auf einem Auftrag.
   ...gates: ContextGate[]
 ) {
   const gate = gates.length > 0 ? chainGates(gates) : undefined
+  const shares = remoteShares(remote?.host, sessions, remote, gate)
   const transfers = createHandoffs(sessions)
   const overviews = new WindowPart<Disposable>()
   const team = createNativeTeam(sessions)
@@ -201,6 +205,7 @@ export function routeNative(
       sessions.gitAllowed(item, writing)
   }
   const nativeRoutes = router.area(native, {
+    remote: (input, page) => (page.isClosed() ? ({ reason: 'unavailable' } as const) : shares.change(input)),
     mail: (id, page) => write(page, id, (item) => mail.state(item, mailOwner(page, item))),
     mailCommand: (input, page) =>
       write(page, input.sessionId, (item) =>
@@ -273,29 +278,12 @@ export function routeNative(
     start: (input, page) =>
       write(page, input.sessionId, async (item) => {
         const scope = scopeOf(page)
-        // Der Grundkontext (M15, Ticket 58) entsteht im selben Schritt wie der Auftrag und wird dort geprüft.
-        const prepared = gate ? await gate.prepare(item, input) : withoutContext(input)
-        if ('reason' in prepared) return prepared
-        // Sperrt erst der Arbeitsstand unmittelbar vor der Übergabe, ist das keine Frage des Rechteprofils.
-        let locked = false
-        const alive = async () => {
-          if (!scope.alive || rootOf(page) !== item.entry.environment || observing(page, input.sessionId)) return false
-          locked = !(await prepared.allowed())
-          return !locked
-        }
-        // Wirft der Start, bleibt offen, ob der Auftrag hinausging: ungewiss, nie erneut (D22).
-        let reply: Awaited<ReturnType<typeof item.start>> | { reason: 'unclear' } = { reason: 'unclear' }
-        // Ein Speicherfehler vor `provider.start` ist eine Ablehnung, danach ungewiss (D22).
-        let handedOver = false
-        try {
-          reply = await item.start(prepared.draft, alive, !input.after, undefined, () => {
-            handedOver = true
-          })
-          if (locked && 'reason' in reply && reply.reason === 'permission-required') reply = { reason: 'wrong-request' }
-          return reply
-        } finally {
-          await prepared.settle(reply, handedOver)
-        }
+        return startNative(
+          item,
+          input,
+          gate,
+          () => scope.alive && rootOf(page) === item.entry.environment && !observing(page, input.sessionId)
+        )
       }),
     interrupt: (input, page) => write(page, input.sessionId, (item) => item.interrupt(input)),
     // Eine beobachtende Ansicht verdichtet nicht (`write`); lesen darf sie das Protokoll.
@@ -386,6 +374,7 @@ export function routeNative(
   })
   return {
     dispose() {
+      shares.dispose()
       tools.dispose()
       mail.dispose()
       nativeRoutes.dispose()

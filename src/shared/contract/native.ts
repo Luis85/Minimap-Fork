@@ -1,3 +1,4 @@
+import { remoteInfo, remoteSettings } from '../remote'
 import { verificationRequest, verificationOutcome } from '../sessions/native-verification'
 import * as v from 'valibot'
 import {
@@ -108,6 +109,11 @@ const draft = v.strictObject({
 export type NativeDraft = v.InferOutput<typeof draft>
 
 export const native = {
+  remote: request('native.remote', {
+    in: remoteSettings,
+    out: v.union([remoteInfo, v.strictObject({ reason: v.picklist(['certificate', 'network', 'unavailable', 'off']) })])
+  }),
+
   mail: request('native.mail', { in: sessionId, out: reply(mailState), reads: true }),
   mailCommand: request('native.mail-command', { in: mailCommand, out: reply(mailState) }),
   /**
