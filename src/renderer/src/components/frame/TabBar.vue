@@ -150,7 +150,7 @@ function openMenuBelow(row: Row, element: HTMLElement): void {
         @keydown="onKeydown($event, row, index)"
       >
         <AppIcon v-if="row.kind === 'workspace'" class="tab-icon" name="split" />
-        <span class="tab-title">{{ row.title }}</span>
+        <span class="tab-title truncate">{{ row.title }}</span>
         <button
           type="button"
           class="tab-close"
@@ -205,7 +205,7 @@ function openMenuBelow(row: Row, element: HTMLElement): void {
   padding: 0 4px 0 10px;
   border-right: 1px solid var(--line);
   color: var(--muted);
-  font-size: 13px;
+  font-size: var(--text-m);
   cursor: default;
   user-select: none;
 }
@@ -248,9 +248,6 @@ function openMenuBelow(row: Row, element: HTMLElement): void {
 .tab-title {
   flex: 1;
   min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
 }
 
 .tab-close {

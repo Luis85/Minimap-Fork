@@ -101,11 +101,7 @@ export function tabLabel(title: string, kind: string, index: number, count: numb
 }
 
 /** Was eine Taste auf einem Tab tut; `focus` bewegt nur den Fokus (manuelle Aktivierung). */
-export type TabKeyAction =
-  | { kind: 'focus'; index: number }
-  | { kind: 'activate' }
-  | { kind: 'close' }
-  | { kind: 'menu' }
+type TabKeyAction = { kind: 'focus'; index: number } | { kind: 'activate' } | { kind: 'close' } | { kind: 'menu' }
 
 type KeyFacts = Pick<KeyboardEvent, 'key' | 'shiftKey' | 'ctrlKey' | 'metaKey' | 'altKey'>
 
