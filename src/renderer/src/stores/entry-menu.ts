@@ -144,7 +144,6 @@ export const useEntryMenuStore = defineStore('entryMenu', () => {
     const target = insertTargetId.value
     const canInsert = mention !== undefined && target !== undefined
     const paneLayout = movePane && filePaneLayout(path, pane)
-    const paneTab = !!moveToTab && pane !== undefined && view.paneOfFile(path) === pane && view.canMoveToTab(pane)
     api.explorer.showMenu({
       ...originOption(path),
       path,
@@ -154,8 +153,7 @@ export const useEntryMenuStore = defineStore('entryMenu', () => {
       ...(inPane ? { inPane } : {}),
       ...(reload ? { reload: true } : {}),
       ...(paneLayout && { paneLayout }),
-      ...(paneTab && { paneTab }),
-      ...(pane !== undefined && view.paneOfFile(path) === pane ? { paneLocked: view.isPaneLocked(pane) } : {}),
+      ...paneOffer(path, pane, !!moveToTab),
       newSession: sessionFiles.length > 0,
       ...(sessionFiles.length > 0 ? { newSessionFiles: sessionFiles.length } : {})
     })
@@ -232,6 +230,12 @@ export const useEntryMenuStore = defineStore('entryMenu', () => {
     reload?.()
   }
 
+  /** Sperre und „In Tab verschieben …“ (app-rahmen/100) für das Feld, das die Datei zeigt. */
+  function paneOffer(path: string, pane: PaneId | undefined, tab: boolean): { paneLocked?: boolean; paneTab?: true } {
+    if (pane === undefined || view.paneOfFile(path) !== pane) return {}
+    return { paneLocked: view.isPaneLocked(pane), ...(tab && view.canMoveToTab(pane) && { paneTab: true as const }) }
+  }
+
   function filePaneLayout(path: string, pane: PaneId | undefined): 'free' | undefined {
     if (pane === undefined || !view.isSplit || view.view.kind !== 'open' || view.paneOfFile(path) !== pane) return
     return 'free'
@@ -242,9 +246,14 @@ export const useEntryMenuStore = defineStore('entryMenu', () => {
     if (menu?.path !== path) return
     entryMenu = undefined
     if (menu.restoreCount !== view.restorations) return
-    if (action === 'tab' && menu.pane !== undefined && view.canMoveToTab(menu.pane)) return menu.moveToTab?.()
+    if (action === 'tab') return void (view.canMoveToTab(menu.pane) && menu.moveToTab?.())
+    changePaneLayout(menu, action)
+  }
+
+  /** „Feld verschieben …“ und „Felder gleichmäßig verteilen“ aus dem Kopfmenü einer Datei (app-rahmen/45). */
+  function changePaneLayout(menu: NonNullable<typeof entryMenu>, action: 'move' | 'balance'): void {
     if (!menu.movePane) return
-    const layout = filePaneLayout(path, menu.pane)
+    const layout = filePaneLayout(menu.path, menu.pane)
     if (action === 'balance' && layout) view.balancePanes()
     if (action === 'move' && layout === 'free' && !view.isPaneLocked(menu.pane)) menu.movePane()
   }
