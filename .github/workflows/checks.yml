@@ -169,6 +169,16 @@ jobs:
       # Blockierend (scripts/quality/quality.mjs --health): jede Funktion über einer Schwelle für Komplexität oder
       # CRAP, gemessen mit der zusammengeführten Coverage (quality/19). Den Rest von fallow prüft die Schnellprüfung.
       - run: npm run quality:health
+      # Verlauf der Coverage für `npm run metriken` (infrastructure/28), nur auf main.
+      - run: node scripts/measure/coverage-summary.mjs
+        if: github.event_name == 'push'
+      - uses: actions/upload-artifact@v7
+        if: github.event_name == 'push'
+        with:
+          name: metriken-coverage
+          path: coverage/metriken-coverage.json
+          if-no-files-found: error
+          retention-days: 90
 
   # Neben den Teilen der Unit-Tests: Nichts davon braucht die Coverage.
   build:
