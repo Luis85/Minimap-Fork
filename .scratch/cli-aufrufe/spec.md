@@ -421,7 +421,7 @@ Tickets: 33 (Grilling, erledigt), 34 (Verzeichnis und Ersetzung, genau wie heute
 - **Q25 Antwort an Hintergrund-Sessions:** über 32 000 Bytes wird sie mit `too-large` abgelehnt wie der Agenten-Turn (P6), nicht mehr gekürzt. (Entscheidung des Nutzers, 2026-12-22.)
 - **Q26 Variablen in Zusätzen:** jeder Weg füllt Variablen in Zusatzargumenten und -variablen, auch Fortsetzen und Anhängen; kennt ein Weg eine Variable nicht, lehnt er sie dort ab, und die Vorschau zeigt das als Wort. Ein Argument, das nur aus einer leeren Variable besteht, fällt weg; der Aufruf läuft. (Entscheidung des Nutzers, 2026-12-22.)
 - **Q27 Einrichtungstext des Issue-Trackers (39):** verweist auf den Variablenkatalog erst zusammen mit dem Reiter „Variablen“ (38), mit einer Erhöhung der Vorlagenversion. (Entscheidung des Nutzers, 2026-12-22.)
-- **Q28 Modus im Hintergrund:** auf dem Weg `--bg` legt das Profil den `--permission-mode` fest, nicht einstellbar; auf den anderen Wegen bleibt er einstellbar. (Entscheidung des Nutzers, 2026-12-22.)
+- **Q28 Modus im Hintergrund:** auf dem Weg `--bg` legt das Profil den `--permission-mode` fest, nicht einstellbar; auf den anderen Wegen bleibt er einstellbar, auch auf `claude.terminal` und `claude.turn`. Antworten an Hintergrund-Sessions prüfen gegen den wirksamen Aufruf: Der Modus der `respawnFlags` muss dem wirksamen `--permission-mode` von `claude.turn` in `read-only` oder `full` mit den gespeicherten Abweichungen entsprechen; `--setting-sources ''`, `--strict-mcp-config` und `--settings` bleiben fest. (Entscheidungen des Nutzers, 2026-12-22.)
 - **Q29 Sicherer Modus:** gilt auf Chat, versiegelter Prüfung, Probe und Kontingent, wie die Spec sagt; der Code zieht nach. (Entscheidung des Nutzers, 2026-12-22.)
 - **Q30 Gewähltes Programm:** `agy.cmd` gilt unter Windows als gültige Wahl (Start über das Ziel des Shims, nicht über die Shell (wie Claude, ADR 0007); ein Shim ohne lesbares Ziel ist `program-incompatible`); ein gewähltes Codex unter 0.175 ist `program-incompatible`. (Entscheidung des Nutzers, 2026-12-22.)
 - **Q31 Codex App-Server:** das Profil `full` („Ohne Rückfragen“) zeigt für den Codex-App-Server in der Vorschau `workspaceWrite` mit `approvalPolicy: never` wie `workspace`, nicht `readOnly`; Codex bietet `full` zur Laufzeit nicht an. (Entscheidung des Nutzers, 2026-12-22.)
@@ -431,7 +431,7 @@ Tickets: 33 (Grilling, erledigt), 34 (Verzeichnis und Ersetzung, genau wie heute
 
 Keine. Die kleineren Fragen sind nach dem Vorschlag entschieden (Q14), die übrigen in Q15–Q17:
 
-- `respawnFlags` der Antwort an Hintergrund-Sessions: verglichen mit dem wirksamen Aufruf, sobald es Abweichungen gibt (03, 08). Vorschlag gilt (Q14). Der Modus der Antwort auf dem Weg `--bg` ist nach Q28 fest, nicht einstellbar.
+- `respawnFlags` der Antwort an Hintergrund-Sessions: der Modus verglichen mit dem wirksamen Aufruf von `claude.turn` (Q14, Q28, umgesetzt in 29); die Isolation bleibt fest.
 - Aufruf des Inbox-Programms: 06 sucht die Stelle; startet Minimap es nicht selbst, ist nur der Eintrag für Clients ein Weg im Katalog. Vorschlag gilt (Q14). Geklärt in 06: Minimap startet es nicht selbst; der Weg `minimap.inbox` ist der Eintrag für Clients (siehe Migration).
 - Die Rolle `call` neben `protocol` und `policy` bleibt. Vorschlag gilt (Q14).
 - Epic des Bereichs: `integrations` (wie `agent-providers` und `agenten-zugriff`). Vorschlag gilt (Q14).
