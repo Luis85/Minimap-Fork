@@ -429,7 +429,7 @@ _Avoid_: Worker, Scheduler, Wächter
 _English_: Dispatcher (Code)
 
 **Sandbox-Projekt** (_English_: sandbox project):
-Ein Wegwerf-Projekt, das Minimap auf Klick („Sandbox-Projekt“ auf der Startseite und im Ordnerumschalter) im **Sandbox-Ordner** anlegt, eingerichtet wie nach „Projekt einrichten …“ und mit Git, und beim Beenden der App wieder löscht; mit Änderungen oder laufender Session erst nach Rückfrage, „Behalten …“ macht es zu einem gewöhnlichen Ordner. Erkennbar an `.minimap/sandbox.json` und überall am Chip **Sandbox**. Spec `.scratch/sandbox-projekt/`, [ADR 0045](docs/adr/0045-sandbox-projekte-im-eigenen-ordner.md).
+Ein Wegwerf-Projekt, das Minimap auf Klick („Sandbox-Projekt“ auf der Startseite und im Ordnerumschalter) im **Sandbox-Ordner** anlegt, eingerichtet wie nach „Projekt einrichten …“ und mit Git, und beim Beenden der App wieder löscht; mit Änderungen oder laufender Session erst nach Rückfrage, „Sandbox löschen …“ löscht es jederzeit, „Behalten …“ macht es zu einem gewöhnlichen Ordner. Erkennbar an `.minimap/sandbox.json` und überall am Chip **Sandbox**. Spec `.scratch/sandbox-projekt/`, [ADR 0045](docs/adr/0045-sandbox-projekte-im-eigenen-ordner.md).
 _Avoid_: Sandbox allein (das ist auch der *Sandbox-Modus* von Codex, die Rechte eines Agenten), Temp-Projekt, Demo
 _English_: Sandbox project. _Not_: Temp project, Demo
 
@@ -438,7 +438,7 @@ Der lokale Ordner je Profil, in dem Minimap seine Sandbox-Projekte und deren Wor
 _Avoid_: Temp-Ordner
 
 **Verwaist** (eines Sandbox-Projekts; _English_: orphaned):
-Das Zustandswort einer Sandbox mit Änderungen, die beim Start keine laufende Instanz hält, meist nach einem Absturz; sie steht zuerst auf der Startseite mit „Behalten …“ und „Löschen“. **Nicht gelöscht** heißt eine, in der beim Beenden eine Session außerhalb von Minimap lief. Nicht zu verwechseln mit *Festgefahren* beim Autopilot.
+Das Zustandswort einer Sandbox mit Änderungen, die beim Start keine laufende Instanz hält, meist nach einem Absturz; sie steht zuerst auf der Startseite mit „Behalten …“ und „Löschen“. **Nicht gelöscht** heißt eine, deren Löschen scheiterte, etwa weil dort eine Session außerhalb von Minimap lief. Nicht zu verwechseln mit *Festgefahren* beim Autopilot.
 
 **Einrichtung**:
 Was „Projekt einrichten …“ in einer Umgebung anlegt, damit Agenten darin arbeiten können: die Agenten-Datei (`AGENTS.md` mit Inhalt und `CLAUDE.md` mit nur `@AGENTS.md`, oder ein gekennzeichneter Minimap-Abschnitt in einer vorhandenen, die noch nicht auf `docs/agents/` verweist), `GLOSSARY.md`, die Anleitungen unter `docs/agents/`, `docs/adr/README.md`, den Ticket-Ordner mit dem Feature „Erste Schritte“ (nur, wenn er noch keines hat), `.minimap/workflow.json` und die Startvorlagen. Die Inhalte sind eine allgemeine Abschrift der Anleitungen von Minimap selbst (`src/shared/setup/content/`). Beim ersten Öffnen eines nicht eingerichteten Ordners geht der Dialog einmal von selbst auf. Nur nach Bestätigung im Dialog, und nur was fehlt: Vorhandenes bleibt unverändert. Die Inhalte kommen aus eingebauten Vorlagen in der Sprache, die der Dialog wählt (vorbelegt mit der der App); eine gleichnamige Datei in `setup-templates/` im Benutzerdatenordner ersetzt eine eingebaute. Im Code `src/main/setup/`.

@@ -1,6 +1,6 @@
 # Ein Sandbox-Projekt löschen
 
-Was beim Löschen einer Sandbox geht, was bleibt und was Minimap dabei nicht erkennt. Die Entscheidung steht in [ADR 0045](adr/0045-sandbox-projekte-im-eigenen-ordner.md), der Code in `src/main/sandbox/` (`delete.ts`, `guard.ts`, `workers.ts`, `remainders.ts`, `orphans.ts`), verdrahtet in `src/main/app/sandbox-deletion-parts.ts`.
+Was beim Löschen einer Sandbox geht, was bleibt und was Minimap dabei nicht erkennt. Die Entscheidung steht in [ADR 0045](adr/0045-sandbox-projekte-im-eigenen-ordner.md), der Code in `src/main/sandbox/` (`delete.ts`, `guard.ts`, `workers.ts`, `remainders.ts`, `orphans.ts`, `remove-open.ts`), verdrahtet in `src/main/app/sandbox-deletion-parts.ts`.
 
 ## Was geht
 
@@ -64,6 +64,18 @@ Was bleibt, findet der nächste Start. Ohne Zusage löscht Minimap nur mit `only
 Gelöscht wird, nachdem die Terminals geendet haben, alle Sandboxes nebeneinander und mit 8 Sekunden Frist, unter den 10 Sekunden des Schritts. „Behalten …“ wählt den Ordner, bevor etwas endet, und verschiebt vor den Schritten des Beendens ohne diese Frist. Bricht der Nutzer die Wahl ab oder scheitert ein Umzug, läuft die App weiter.
 
 Unter Windows lässt sich ein Ordner nur umbenennen, wenn niemand ihn hält. Jeder Wächter auf einen Ordner einer Umgebung muss darum mit ihrem Fenster enden, sonst bleibt die Sandbox (`busy`).
+
+## Jederzeit löschen
+
+„Sandbox löschen …“ steht im Ordnerumschalter im Fenster einer Sandbox und an ihrer Karte auf der Startseite; eine verwaiste hat dort „Löschen“. Der Code steht in `src/main/sandbox/remove-open.ts`, verdrahtet in `src/main/app/sandbox-removal-parts.ts`. Ein Fenster darf nur die Sandbox nennen, die es zeigt, die Startseite nur eine aus „Zuletzt geöffnet“.
+
+1. **Rückfrage.** Sie kommt immer und nennt Änderungen, Worktrees und eigene Arbeit; mit eigener Arbeit heißt der Knopf „Stoppen und löschen“. Arbeitet dort Fremdes, lässt es sich nicht nachsehen oder hält diese Instanz die Sperre `sandboxes.lock` nicht, kommt statt der Frage der Grund.
+2. **Noch einmal nach Fremdem sehen.** Ist etwas da, bleibt alles offen und nichts endet.
+3. **Ungespeichertes.** Jedes Fenster der Sandbox und ihrer Worktrees fragt wie beim Schließen. Ein Nein beendet den Vorgang ohne Meldung.
+4. **Fenster zu.** Aus dem Fenster der Sandbox kommt zuerst die Startseite, sonst endete mit dem letzten Fenster die App. Ab hier heißt die Karte „Wird gelöscht …“, und jedes Öffnen wartet.
+5. **Löschen** mit dem Baustein von oben, samt Änderungen. Ein direktes Terminal endet mit seinem Fenster; bis es aus der Liste seines Anbieters verschwindet, wartet Minimap höchstens 5 Sekunden.
+
+Verweigert der Baustein nach Schritt 4, gehen die geschlossenen Fenster wieder auf, und das der Sandbox nennt den Grund. Eigene Sessions können dann schon beendet sein. Endet die App dabei, bricht das Löschen an der nächsten sicheren Stelle ab wie beim Aufräumen, und kein Fenster geht mehr auf.
 
 ## Löschen ohne Rückfrage
 

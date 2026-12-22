@@ -1,6 +1,6 @@
 # Sandbox-Projekte liegen im eigenen Ordner von Minimap und nur Minimap löscht sie
 
-20. Dezember 2026 · Entschieden im Grilling des Bereichs [Sandbox-Projekt](../../.scratch/sandbox-projekt/specs/sandbox-projekt.md) (Entscheidungen 4, 7, 8, 11, 12, 13). Umgesetzt sind das Anlegen (sandbox-projekt/02), das Anzeigen mit den Änderungen (sandbox-projekt/03), die Bausteine zum Löschen (sandbox-projekt/04) und zum Behalten (sandbox-projekt/05), das Aufräumen beim Start mit den verwaisten auf der Startseite (sandbox-projekt/06) und beides beim Beenden mit Rückfrage (sandbox-projekt/09).
+20. Dezember 2026 · Entschieden im Grilling des Bereichs [Sandbox-Projekt](../../.scratch/sandbox-projekt/specs/sandbox-projekt.md) (Entscheidungen 4, 7, 8, 11, 12, 13). Umgesetzt sind das Anlegen (sandbox-projekt/02), das Anzeigen mit den Änderungen (sandbox-projekt/03), die Bausteine zum Löschen (sandbox-projekt/04) und zum Behalten (sandbox-projekt/05), das Aufräumen beim Start mit den verwaisten auf der Startseite (sandbox-projekt/06), beides beim Beenden mit Rückfrage (sandbox-projekt/09) und „Sandbox löschen …“ jederzeit (sandbox-projekt/08). Offen ist nur das Beispielprojekt als Inhalt (sandbox-projekt/07).
 
 ## Anlass
 
@@ -12,7 +12,7 @@ Ein Sandbox-Projekt ist ein Wegwerf-Projekt, das Minimap anlegt und beim Beenden
 - **Markierung.** Eine Sandbox trägt `.minimap/sandbox.json` (gelesen mit Valibot). Minimap löscht nur, was im Sandbox-Ordner des eigenen Profils liegt und eine gültige Markierung trägt.
 - **Löschen ohne Verfolgen.** Das Löschen entfernt Verknüpfungen und Junctions, folgt ihnen aber nie aus dem Ordner heraus.
 - **Nur ohne fremden Schreiber.** Minimap stoppt vor dem Löschen nur Sessions, die es selbst gestartet hat. Schreibt ein Prozess außerhalb von Minimap im Ordner, löscht es nicht.
-- **Nicht ohne Frage, was Änderungen hat.** Ohne Änderungen löscht Minimap beim Beenden still; mit Änderungen oder laufender Session fragt es je Sandbox nach Löschen oder Behalten. Nach einem Absturz gilt dasselbe beim nächsten Start: unveränderte still, geänderte nur auf Klick.
+- **Nicht ohne Frage, was Änderungen hat.** Ohne Änderungen löscht Minimap beim Beenden still; mit Änderungen oder laufender Session fragt es je Sandbox nach Löschen oder Behalten. Nach einem Absturz gilt dasselbe beim nächsten Start: unveränderte still, geänderte nur auf Klick. „Sandbox löschen …“ geht jederzeit und fragt immer, auch ohne Änderungen.
 - **Eigene Daten mit, fremde nicht.** Mit der Sandbox gehen Minimaps eigene Daten zu ihrem Pfad im Benutzerdatenordner. Die Daten der Anbieter (Transkripte und Vertrauen bei Claude Code, Sitzungen und Vertrauen bei Codex) bleiben unberührt ([ADR 0028](0028-eigene-eintraege-in-projektdateien-von-agenten.md)).
 
 ## Git

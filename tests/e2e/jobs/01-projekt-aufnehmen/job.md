@@ -126,3 +126,21 @@ Datei: `sandbox-aufraeumen.e2e.mjs` (sandbox-projekt/06, [ADR 0045](../../../../
 3. Startseite → sie steht zuerst, als „Verwaist“ mit „1 Änderung“.
 4. „Löschen“ → Rückfrage mit den Änderungen, der Fokus liegt auf „Abbrechen“.
 5. „Löschen“ in der Rückfrage → Karte und Ordner sind fort.
+
+## 7. Sandbox-Projekt löschen
+
+Datei: `sandbox-loeschen.e2e.mjs` (sandbox-projekt/08, [ADR 0045](../../../../docs/adr/0045-sandbox-projekte-im-eigenen-ordner.md))
+
+- **Auslöser:** „Sandbox löschen …“ im Ordnerumschalter der Sandbox oder an ihrer Karte auf der Startseite.
+- **Ergebnis:** Nach der Rückfrage ist das Fenster der Sandbox zu, die Startseite steht da, Ordner und Karte sind fort.
+- **Grenzen:** Fenster (auch das letzte), Dateisystem (Löschen), Git (nachgebaut).
+- **Aufräumen:** wie Use Case 5.
+
+### Journey: Aus dem Umschalter und von der Karte: Fenster zu, Startseite da, Ordner fort
+
+1. Sandbox anlegen, eine Datei hineinlegen → nur ihr Fenster ist offen.
+2. Ordnerumschalter → „Sandbox löschen …“ → Rückfrage mit „1 Änderung“, der Fokus liegt auf „Abbrechen“.
+3. „Löschen“ → das Fenster ist zu, die Startseite steht da, Ordner und Karte sind fort.
+4. Neue Sandbox anlegen, Startseite daneben öffnen → ihre Karte steht da.
+5. „Sandbox löschen …“ an der Karte → Rückfrage, auch ohne Änderungen.
+6. „Löschen“ → nur die Startseite ist offen, Ordner und Karte sind fort.
