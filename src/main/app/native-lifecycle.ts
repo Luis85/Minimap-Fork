@@ -204,3 +204,7 @@ export function nativeOccupancy(
     }
   }
 }
+
+export function nativeTools({ native }: AppParts) {
+  return { extensions: native.extensions, remote: native.remote }
+}

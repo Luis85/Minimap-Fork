@@ -12,6 +12,7 @@ import type { Sessions } from '../sessions'
 import type { AppWindows } from '../windows'
 import type { AppParts } from './app-parts'
 import { explorerParts } from './explorer-parts'
+import { nativeTools } from './native-lifecycle'
 import type { hostOf } from './extension-host-parts'
 import type { createLifecycle } from './lifecycle'
 import type { localToolsOf } from './offered'
@@ -110,7 +111,7 @@ export function routeRequests(direct: DirectRoutes, wiring: RouteWiring): void {
     costs: own(parts.costs({ costProfile: profile.costs, worktrees: git.worktrees, log })),
     sessionIdOf: wiring.sessions.sessionIdOfAttachId,
     sessions: wiring.actions,
-    extensions: parts.native.extensions,
+    ...nativeTools(parts),
     windows: {
       showStartPage: wiring.windows.showStartWindow,
       showMenu: (page, point) => parts.menus.popupAppMenu(page, point)

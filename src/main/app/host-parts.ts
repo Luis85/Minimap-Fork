@@ -1,3 +1,4 @@
+import { remoteHost } from './remote-host'
 import { jsonProfile } from '../adapters/app-data/profile'
 /**
  * Die echten Bausteine für `compose`: Plattform des laufenden Systems, CLI, Agent SDK,
@@ -174,6 +175,7 @@ export function hostParts(host: HostPlatform = systemPlatform): AppParts {
     // Der MCP-Endpunkt (mcp-server/03): ab Werk aus; die Token-Datei liegt unter den Nutzerdaten.
     mcpEndpoint: (appFiles) => ({ http: nodeMcpHttpHost(), tokenFile: nodeMcpTokenFile(mcpTokenPath(appFiles)) }),
     native: {
+      remote: remoteHost,
       inventory: nativeInventory(platform, environmentFiles),
       extensions: nativeExtensions(platform, environmentFiles),
       index: nativeIndex(platform, github),

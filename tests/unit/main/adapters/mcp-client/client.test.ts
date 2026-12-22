@@ -100,9 +100,9 @@ describe('MCP-Client über stdio (ollama-integration/11)', () => {
 })
 
 describe.skipIf(process.platform === 'win32')('MCP-Client mit dem PATH der Login-Shell (ollama-integration/11)', () => {
-  // Nur über den eingegebenen PATH zu finden: `fake-mcp` und das `fake-node`, das es aufruft. Angelegt erst in
-  // beforeAll: Den Rumpf eines übersprungenen describe sammelt Vitest auch unter Windows, und dort scheitert symlinkSync.
+  // Nur über den eingegebenen PATH zu finden: `fake-mcp` und das `fake-node`, das es aufruft.
   const bin = join(folder, 'login-bin')
+  // Auch eine übersprungene Gruppe wird gesammelt. Den Unix-Link erst vor dem ersten Test anlegen.
   beforeAll(() => {
     mkdirSync(bin)
     symlinkSync(process.execPath, join(bin, 'fake-node'))

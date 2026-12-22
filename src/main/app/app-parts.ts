@@ -101,6 +101,7 @@ export interface AppParts {
   /** Der MCP-Endpunkt (mcp-server/03): HTTP-Host auf 127.0.0.1 und die Token-Datei unter den Nutzerdaten. */
   mcpEndpoint(appFiles: AppFiles): McpEndpointHostParts
   native: {
+    remote?: import('../ports/remote-control').RemoteControl
     index?: NativeIndex
     inventory?: InventoryReader
     extensions?: NativeExtensions

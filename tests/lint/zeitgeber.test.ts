@@ -13,6 +13,12 @@ const TIMERS: Record<string, string> = {
   'src/extension-host/run.ts':
     'Der Takt für files.poll der API v1: Eine Erweiterung sieht nach einer Datei, nicht nach einer Tatsache.',
   'src/main/adapters/electron/diagnostics.ts': 'Messwerte jede Sekunde, solange die Diagnose aufzeichnet.',
+  'src/main/adapters/remote-control/stream.ts':
+    'Das Lebenszeichen hält die Verbindung zum Handy offen und beendet sie auch ohne weitere Ausgabe nach Ablauf der Berechtigung.',
+  'src/main/app/test-remote-control.ts':
+    'Die isolierte Paketprobe beobachtet die Kopplung und erste Testnachricht ohne Anwendungsfenster oder Ereigniskatalog.',
+  'src/renderer/src/components/sessions/RemoteControl.vue':
+    'Nur bei geöffnetem Dialog: Kopplung und Ablauf der Geräte und Einmalcodes kommen vom lokalen HTTPS-Server, den der Ereigniskatalog nicht kennt.',
   'src/main/agent-inbox/autopilot-questions.ts':
     'Wiederholt das Übernehmen offener Fragen, das an einer belegten Hintergrund-Session oder am Lauf scheitern kann; ob sie frei ist, fragt inspect beim Anbieter, und der Stand des Laufs steht in einer Datei, die kein Ereignis meldet. Neue Stände der Inbox kommen über subscribe, nicht über die Uhr (architecture/138 geprüft).',
   'src/main/agent-inbox/autopilot-decisions.ts':
