@@ -61,7 +61,7 @@ export function useNativeEnvironment(props: Inputs) {
     return entry === undefined ? undefined : entry ? entry + '/' : ''
   })
   const branch = computed(() =>
-    sessionBranch(folder.value, worktrees.worktrees, { path: root.value, branch: git.branch })
+    sessionBranch(folder.value, worktrees.worktrees, { path: root.value, branch: git.branch }, platform)
   )
   const trees = computed(() =>
     folder.value

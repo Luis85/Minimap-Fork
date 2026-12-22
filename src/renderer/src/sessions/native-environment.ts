@@ -5,7 +5,7 @@
  */
 import type { ChangeFile, NativeChangeSet } from '../../../shared/sessions/native-changes'
 import type { WorktreeView } from '../../../shared/git/worktrees'
-import { entryInside, samePath, type PathPlatform } from '../../../shared/path-containment'
+import { cwdMatches, entryInside, type PathPlatform } from '../../../shared/path-containment'
 
 /** Die Listen wachsen nicht mit den Einträgen: vier, der Rest hinter „n weitere anzeigen“. */
 const LIST_LIMIT = 4
@@ -31,36 +31,66 @@ interface OtherTree {
   branch: string | null
 }
 
+type Tree = Pick<WorktreeView, 'path' | 'branch'>
+/** Der Hauptordner der Umgebung und sein Branch. */
+interface Root {
+  path: string | undefined
+  branch: string | null
+}
+
+/**
+ * Die Arbeitskopie, in der der Ordner einer Session liegt: der Hauptordner der Umgebung oder ein Worktree, auch für
+ * einen Unterordner davon. Liegt ein Worktree im Hauptordner (`.claude/worktrees/…`), gilt der tiefste. Nachsichtig
+ * nach `cwdMatches` (Schreibung unter Windows und macOS, `/` und `\`); keine Sicherheitsprüfung.
+ */
+function ownTree(
+  folder: string,
+  trees: readonly Tree[],
+  root: Root,
+  platform: PathPlatform
+): { tree: Tree; main: boolean } | undefined {
+  const candidates = [
+    ...(root.path === undefined ? [] : [{ tree: { path: root.path, branch: root.branch }, main: true }]),
+    ...trees.map((tree) => ({ tree, main: false }))
+  ]
+  let own: (typeof candidates)[number] | undefined
+  for (const item of candidates) {
+    // Beide enthalten den Ordner: Der längere Pfad ist der tiefere.
+    if (cwdMatches(item.tree.path, folder, platform) && (!own || item.tree.path.length > own.tree.path.length))
+      own = item
+  }
+  return own
+}
+
 /**
  * Die übrigen Arbeitskopien des Repositorys, je eine Zeile mit Branch: alle Worktrees außer dem der Session, und
- * arbeitet sie in einem Worktree, der Hauptordner der Umgebung zuerst.
+ * arbeitet sie nicht im Hauptordner, der Hauptordner der Umgebung zuerst.
  */
 export function otherTrees(
   trees: readonly WorktreeView[],
   session: { folder: string; root: string | undefined; rootBranch: string | null },
   platform: PathPlatform
 ): OtherTree[] {
-  const rows = trees
-    .filter((tree) => !samePath(tree.path, session.folder, platform))
-    .map((tree) => ({ path: tree.path, name: folderParts(tree.path).name, branch: tree.branch }))
   const { root } = session
-  if (!root || !trees.length || samePath(root, session.folder, platform)) return rows
+  const own = ownTree(session.folder, trees, { path: root, branch: session.rootBranch }, platform)
+  const rows = trees
+    .filter((tree) => tree !== own?.tree)
+    .map((tree) => ({ path: tree.path, name: folderParts(tree.path).name, branch: tree.branch }))
+  if (!root || !trees.length || own?.main) return rows
   return [{ path: root, name: folderParts(root).name, branch: session.rootBranch }, ...rows]
 }
 
 /**
- * Der Branch des Ordners einer Session: der seines Worktrees, im Hauptordner der der Umgebung; sonst unbekannt.
+ * Der Branch des Ordners einer Session: der der Arbeitskopie, in der er liegt (`ownTree`); sonst unbekannt.
  * Dieselbe Regel nutzt **Kontext** im Sessionkopf (`NativeContextDetails.vue`).
  */
 export function sessionBranch(
   folder: string | undefined,
-  trees: readonly Pick<WorktreeView, 'path' | 'branch'>[],
-  root: { path: string | undefined; branch: string | null }
+  trees: readonly Tree[],
+  root: Root,
+  platform: PathPlatform
 ): string | undefined {
-  const tree = trees.find((item) => item.path === folder)
-  if (tree?.branch) return tree.branch
-  if (folder && folder === root.path) return root.branch ?? undefined
-  return undefined
+  return (folder === undefined ? undefined : ownTree(folder, trees, root, platform)?.tree.branch) ?? undefined
 }
 
 /** Die +/−-Zeilen einer Datei, aus ihren Abschnitten gezählt. */

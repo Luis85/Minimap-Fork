@@ -6,6 +6,8 @@ import { useMessages } from '../../composables/use-i18n'
 import { referenceName, removeReference } from '../../sessions/native-references'
 import { statusClass } from '../../sessions/status'
 import { sessionBranch } from '../../sessions/native-environment'
+import { pathPlatformFor } from '../../../../shared/path-containment'
+import { api } from '../../app/api'
 import { useEnvironmentStore } from '../../stores/environment'
 import { useGitBranchStore } from '../../stores/git-branch'
 import { useNativeChatStore, type Draft } from '../../stores/native-chat'
@@ -28,8 +30,14 @@ const current = computed(() =>
   props.snapshot.phase === 'active' ? props.snapshot.config : props.snapshot.lastRun?.config
 )
 const folder = computed(() => current.value?.cwd ?? props.cwd)
+const platform = pathPlatformFor(api.host.id)
 const branch = computed(() =>
-  sessionBranch(folder.value, worktrees.worktrees, { path: environment.environment?.path, branch: git.branch })
+  sessionBranch(
+    folder.value,
+    worktrees.worktrees,
+    { path: environment.environment?.path, branch: git.branch },
+    platform
+  )
 )
 
 const references = computed(() =>
