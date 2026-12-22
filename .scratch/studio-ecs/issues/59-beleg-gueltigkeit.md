@@ -21,6 +21,8 @@
 
 ## Comments
 
+#317 · [Coverage und fallow auf 8eb45130d](https://github.com/MichaelKayos/Minimap/actions/runs/51104124840/job/157814201607) meldete weiterhin `ModelEvidence.vue:97 <template>` über dem Grenzwert. Die Gegenüberstellung der Quellen liegt jetzt in EvidenceSources.vue. Der Abruf und das Vormerken bleiben im übergeordneten Bedienablauf.
+
 #317 · [ESLint](https://github.com/MichaelKayos/Minimap/actions/runs/51101118616/job/157797731825) meldete den Vue-Import in source-baseline.ts, [Coverage und fallow](https://github.com/MichaelKayos/Minimap/actions/runs/51101118616/job/157803770247) meldete `ModelEvidence.vue:84 <template>` über dem Grenzwert. Der reaktive Zugang liegt nun beim Produktdokument. Die Zeilenbeschreibung und die Knopfzustände werden vor der Darstellung abgeleitet.
 
 #317 · Die Vergleichsfassung `local:markingSources` aus 645972aff unterscheidet geänderten Regelcode, Test und Anforderung. Die Ansicht zeigt die vorige Versionskennung und den nächsten Prüfschritt. Fehlende Quellen bleiben unbekannt. Das ist keine Entwertung eines echten Prüflaufs. Dessen Verknüpfung mit der fachlichen Fassung und der gemeinsame Export stehen aus.

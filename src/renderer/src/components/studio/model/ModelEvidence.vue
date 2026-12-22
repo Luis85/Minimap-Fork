@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import EvidenceSources from './EvidenceSources.vue'
 import { sourceBaseline } from '../../../composables/use-product-document'
 import type { SourceBaseline } from '../../../../../shared/studio/product-model'
 import { computed, inject, ref, watch } from 'vue'
@@ -76,21 +77,6 @@ const button = computed(() => ({
 function stage() {
   if (canStage.value && !state.value) baseline?.stage(observed.value)
 }
-function describe(kind: (typeof kinds)[number]) {
-  const source = current.value?.find((s) => s.kind === kind)
-  const reference = baseline?.saved
-  const before = reference ? reference[kind] : previous.value?.find((s) => s.kind === kind)?.revision
-  const change = before ? (before === source?.revision ? t.value.same : t.value.changed) : t.value.found
-  const action = source ? t.value.review[kind] : t.value.unavailable
-  return {
-    kind,
-    source,
-    before,
-    action: before && before !== source?.revision ? action : undefined,
-    change: reference || previous.value ? change : ''
-  }
-}
-const rows = computed(() => kinds.map(describe))
 </script>
 <template>
   <section class="evidence">
@@ -101,23 +87,8 @@ const rows = computed(() => kinds.map(describe))
     </button>
     <p v-if="baseline?.saved">{{ t.baseline }}</p>
     <p v-if="state" role="status">{{ t[state] }}</p>
-    <template v-else-if="current"
-      ><dl>
-        <template v-for="{ kind, source, change, before, action } in rows" :key="kind">
-          <dt>{{ t[kind] }}</dt>
-          <dd v-if="source">
-            <code>{{ source.path }}:{{ source.line }}</code> <span>{{ change }}</span><br /><small>{{
-              source.revision
-            }}</small>
-          </dd>
-          <dd v-else>{{ t.missing }}</dd>
-          <dd v-if="action" class="previous">
-            {{ t.previous }} · <small>{{ before }}</small>
-            <div>{{ action }}</div>
-          </dd>
-        </template>
-      </dl>
-
+    <template v-else-if="current">
+      <EvidenceSources :kinds="kinds" :t="t" :current="current" :previous="previous" :saved="baseline?.saved" />
       <button v-if="canStage" type="button" class="button quiet" @click="stage">{{ t.pin }}</button>
       <p v-if="staged" role="status">{{ t.staged }}</p>
     </template>
@@ -126,19 +97,5 @@ const rows = computed(() => kinds.map(describe))
 <style scoped>
 .evidence {
   overflow-wrap: anywhere;
-}
-dl {
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr);
-  gap: 0.6em 1em;
-}
-.previous {
-  grid-column: 2;
-}
-dt {
-  font-weight: 600;
-}
-dd {
-  margin: 0;
 }
 </style>
