@@ -15,7 +15,7 @@ import { isRecord } from '../util/as-object'
 import type { ComposedInput } from '../prompts/compose'
 import type { CallEntry, CallPath, CallPlan, CallValue, CliCallReason, PathOverrides, PerCall } from './types'
 
-export { extraProblems, extraStates, type ExtraState } from './extras'
+export { extraProblems, extraStates } from './extras'
 
 type Composed<T> = T | Refused<CliCallReason>
 const refuse = (reason: CliCallReason): Refused<CliCallReason> => ({ reason })
