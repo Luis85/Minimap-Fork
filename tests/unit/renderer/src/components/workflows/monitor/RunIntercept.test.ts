@@ -32,7 +32,7 @@ const definition: WorkflowDefinition = {
   ]
 }
 
-function held(): WorkflowRun {
+function held(failure: 'timeout' | 'permission' = 'timeout'): WorkflowRun {
   const started = startWorkflow(definition, 'run')
   if ('reason' in started) throw new Error(started.reason)
   const point: WorkflowCheckpoint = {
@@ -43,7 +43,7 @@ function held(): WorkflowRun {
     state: { ...started.state, status: 'blocked', pending: [], tokens: [] },
     interventions: [
       { interceptor: 'kern', result: 'changed', changes: [{ field: 'inputs.ziel', before: 'a', after: 'b' }] },
-      { interceptor: 'wache', result: 'failed', failure: 'timeout' }
+      { interceptor: 'wache', result: 'failed', failure }
     ]
   }
   return { runId: 'run', definition, checkpoints: [point] }
@@ -72,6 +72,22 @@ it('das Journal nennt Eingreifer, Ergebnis, Grund und Felder mit alt und neu; Ge
     'Eingriff · kern Fragen geändert prompt: verborgen · wache Fragen abgelehnt gesperrt'
   )
   expect(JSON.parse(runReport({ run, usage: [] }, de.workflows).json).steps[0].interventions).toHaveLength(2)
+})
+
+it('zeigt den Wartegrund und gibt nur den benannten Eingriff am aktuellen Prüfpunkt frei', async () => {
+  const api = createFakeApi()
+  const asked: unknown[] = []
+  api.answer(workflowRuns.list, () => ({ items: [] }))
+  api.answer(workflowRuns.control, (input) => (asked.push(input), { runId: 'run' }))
+  const run = held('permission')
+  const { wrapper } = mountWithApp(RunControls, { props: { run, point: run.checkpoints[0]! }, api, language: 'de' })
+  expect(wrapper.text()).toContain('erst nach deiner Freigabe')
+  const button = wrapper.get('[data-action="intercept"] button')
+  expect(button.text()).toBe('wache für diesen Lauf freigeben')
+  await button.trigger('click')
+  await flushPromises()
+  expect(asked).toEqual([{ runId: 'run', sequence: 1, kind: 'intercept', authorize: 'wache' }])
+  wrapper.unmount()
 })
 
 it('ein ausgefallener Eingreifer: erneut prüfen oder ihn überspringen', async () => {

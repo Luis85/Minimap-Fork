@@ -1,5 +1,8 @@
 <script setup lang="ts">
-import { computed, ref, watch } from 'vue'
+import EvidenceSources from './EvidenceSources.vue'
+import { sourceBaseline } from '../../../composables/use-product-document'
+import type { SourceBaseline } from '../../../../../shared/studio/product-model'
+import { computed, inject, ref, watch } from 'vue'
 import { currentLanguage } from '../../../composables/use-i18n'
 import { useStudioModelStore } from '../../../stores/studio-model'
 import { modelEvidence as de } from '../../../../../shared/i18n/de/model-evidence'
@@ -9,6 +12,7 @@ const props = defineProps<{ environment?: string | undefined }>()
 const emit = defineEmits<{ sources: [kinds: ('code' | 'docs' | 'test')[]] }>()
 const store = useStudioModelStore()
 const t = computed(() => ({ de, en })[currentLanguage()])
+const baseline = inject(sourceBaseline, undefined)
 const kinds = ['code', 'test', 'docs'] as const
 type ReadResult = Awaited<ReturnType<typeof store.evidence>>
 type Sources = Extract<ReadResult, { sources: unknown }>['sources']
@@ -18,12 +22,17 @@ const state = ref<'pending' | 'error'>()
 let epoch = 0
 watch(
   () => props.environment,
-  () => {
+  (root, _, cleanup) => {
+    if (root) {
+      const registration = store.activity.start(root, 'evidenceReset')
+      registration.notify()
+      cleanup(registration.dispose)
+    }
     epoch++
     current.value = previous.value = undefined
     state.value = undefined
   },
-  { flush: 'sync' }
+  { flush: 'sync', immediate: true }
 )
 async function check() {
   if (!props.environment || state.value === 'pending') return
@@ -48,49 +57,45 @@ async function check() {
     if (request === epoch) state.value = 'error'
   }
 }
-const rows = computed(() =>
-  kinds.map((kind) => {
-    const source = current.value?.find((s) => s.kind === kind)
-    const old = previous.value?.find((s) => s.kind === kind)
-    const change = old ? (old.revision === source?.revision ? t.value.same : t.value.changed) : t.value.found
-    return { kind, source, change: previous.value ? change : '' }
-  })
+const observed = computed<SourceBaseline>(() => {
+  const at = (kind: (typeof kinds)[number]) => current.value?.find((s) => s.kind === kind)?.revision ?? null
+  return { code: at('code'), test: at('test'), docs: at('docs') }
+})
+const staged = computed(
+  () => baseline?.draft !== undefined && kinds.some((kind) => baseline.draft?.[kind] !== baseline.saved?.[kind])
 )
+// Eine nicht lesbare Quelle darf einen früheren Vergleichsstand nicht löschen.
+const canStage = computed(() => {
+  if (!baseline?.editable || !current.value?.length) return false
+  if (kinds.some((kind) => baseline.saved?.[kind] && !observed.value[kind])) return false
+  return kinds.some((kind) => observed.value[kind] !== baseline.draft?.[kind])
+})
+const button = computed(() => ({
+  disabled: !props.environment || state.value === 'pending',
+  label: current.value ? t.value.repeat : t.value.check
+}))
+function stage() {
+  if (canStage.value && !state.value) baseline?.stage(observed.value)
+}
 </script>
 <template>
   <section class="evidence">
     <h3>{{ t.title }}</h3>
     <p>{{ t.description }}</p>
-    <button type="button" class="button quiet" :disabled="!environment || state === 'pending'" @click="check">
-      {{ current ? t.repeat : t.check }}
+    <button type="button" class="button quiet" :disabled="button.disabled" @click="check">
+      {{ button.label }}
     </button>
+    <p v-if="baseline?.saved">{{ t.baseline }}</p>
     <p v-if="state" role="status">{{ t[state] }}</p>
-    <dl v-else-if="current">
-      <template v-for="{ kind, source, change } in rows" :key="kind">
-        <dt>{{ t[kind] }}</dt>
-        <dd v-if="source">
-          <code>{{ source.path }}:{{ source.line }}</code> <span>{{ change }}</span><br /><small>{{
-            source.revision
-          }}</small>
-        </dd>
-        <dd v-else>{{ t.missing }}</dd>
-      </template>
-    </dl>
+    <template v-else-if="current">
+      <EvidenceSources :kinds="kinds" :t="t" :current="current" :previous="previous" :saved="baseline?.saved" />
+      <button v-if="canStage" type="button" class="button quiet" @click="stage">{{ t.pin }}</button>
+      <p v-if="staged" role="status">{{ t.staged }}</p>
+    </template>
   </section>
 </template>
 <style scoped>
 .evidence {
   overflow-wrap: anywhere;
-}
-dl {
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr);
-  gap: 0.6em 1em;
-}
-dt {
-  font-weight: 600;
-}
-dd {
-  margin: 0;
 }
 </style>

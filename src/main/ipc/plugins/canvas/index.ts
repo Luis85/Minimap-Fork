@@ -41,7 +41,13 @@ export const canvasMain = defineMainPlugin(canvasWithContract, {
     const { core, own } = context
     return {
       watch: own(
-        createCanvasWatch({ files: core.files, images: core.images, scopeOf: core.scopes.scopeOf, log: core.log })
+        createCanvasWatch({
+          observeActivity: context.observeActivity,
+          files: core.files,
+          images: core.images,
+          scopeOf: core.scopes.scopeOf,
+          log: core.log
+        })
       ),
       saved(environment: AbsolutePath, canvas: EntryPath): void {
         context.publish('canvas.saved', { environment, canvas })
