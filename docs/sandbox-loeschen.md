@@ -1,6 +1,6 @@
 # Ein Sandbox-Projekt löschen
 
-Was beim Löschen einer Sandbox geht, was bleibt und was Minimap dabei nicht erkennt. Die Entscheidung steht in [ADR 0045](adr/0045-sandbox-projekte-im-eigenen-ordner.md), der Code in `src/main/sandbox/` (`delete.ts`, `guard.ts`, `workers.ts`, `remainders.ts`), verdrahtet in `src/main/app/sandbox-deletion-parts.ts`.
+Was beim Löschen einer Sandbox geht, was bleibt und was Minimap dabei nicht erkennt. Die Entscheidung steht in [ADR 0045](adr/0045-sandbox-projekte-im-eigenen-ordner.md), der Code in `src/main/sandbox/` (`delete.ts`, `guard.ts`, `workers.ts`, `remainders.ts`, `orphans.ts`), verdrahtet in `src/main/app/sandbox-deletion-parts.ts`.
 
 ## Was geht
 
@@ -50,6 +50,22 @@ Behält Minimap die Sandbox gerade ([Ablauf](sandbox-behalten.md)), löscht es s
 ## Löschen ohne Rückfrage
 
 Wer ohne Rückfrage löscht, ruft `remove` mit `onlyUnchanged` auf. Dann beendet Minimap nichts: Läuft dort eine eigene Session, eine Shell oder ist ein Fenster offen, bleibt die Sandbox (`running`). Direkt vor dem Umbenennen zählt es die Änderungen noch einmal. Gibt es welche oder lässt sich der Stand nicht lesen, bleibt alles liegen (`changed`). Beides ist kein gescheitertes Löschen, darum steht es nicht als `notDeleted` in der Markierung.
+
+Bricht jemand dieses Löschen ab, etwa weil der Nutzer die Sandbox gerade öffnet, notiert Minimap das ebenso wenig.
+
+## Aufräumen beim Start
+
+Nach dem ersten Fenster sieht Minimap die Sandboxes seines Profils durch (`createSandboxOrphans`), ohne dass etwas darauf wartet. Fehler stehen nur im Protokoll. Der fensterlose Betrieb räumt nicht auf.
+
+1. **Sperre.** Minimap nimmt die Sperre `sandboxes.lock` im Benutzerdatenordner (`src/main/adapters/app-data/instance-lock.ts`) und hält sie, bis die App endet. Nach einem Absturz gibt das System sie frei. Hält eine andere Instanz sie, räumt diese hier nichts auf.
+2. **Benutzt.** Was dieser Lauf anlegt oder öffnet, bleibt unberührt, auch ein halber Ordner `.anlegen-<Kennung>`.
+3. **Ansehen.** Geänderte Sandboxes und solche mit unbekanntem Stand sind verwaist und stehen sofort zuerst in „Zuletzt geöffnet“.
+4. **Löschen.** Unveränderte gehen still, wie im vorigen Abschnitt. Gelingt das nicht, sind auch sie verwaist.
+5. **Reste.** Zuletzt gehen `.loeschen-<Kennung>` und `.anlegen-<Kennung>` aus früheren Läufen.
+
+Öffnet der Nutzer eine Sandbox, an der Schritt 4 gerade arbeitet, gibt das Löschen auf, und das Fenster geht auf. War es schon zu weit, wartet das Öffnen auf das Ende; dann verschwindet die Karte, ohne Meldung.
+
+Eine verwaiste heißt „Nicht gelöscht“, wenn `notDeleted` in der Markierung steht. „Behalten …“ und „Löschen“ nehmen nur Pfade an, die das Aufräumen selbst gefunden hat. Beim Beenden bricht Minimap das Aufräumen ab und wartet nur auf ein begonnenes Löschen oder Verschieben.
 
 ## Was Minimap nicht erkennt
 

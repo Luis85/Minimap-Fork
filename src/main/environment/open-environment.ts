@@ -56,6 +56,8 @@ interface EnvironmentOpenerParts {
   mayCloseShells(page: WindowConnection): Promise<ClosePermission | false>
   /** Was über den Ordner als Sandbox-Projekt gilt; `undefined` für jeden anderen (`sandbox/sandboxes.ts`). */
   sandboxOf?(path: AbsolutePath): Promise<SandboxFacts | undefined>
+  /** Läuft vor jedem Öffnen: Danach löscht oder verschiebt dort nichts mehr im Hintergrund (`sandbox/orphans.ts`). */
+  beforeOpen?(path: AbsolutePath): Promise<void>
 }
 
 /**
@@ -68,7 +70,8 @@ export function createEnvironmentOpener({
   registry,
   windows,
   mayCloseShells,
-  sandboxOf = async () => undefined
+  sandboxOf = async () => undefined,
+  beforeOpen = async () => {}
 }: EnvironmentOpenerParts) {
   /** Die Pfade, deren Ordner beim letzten Prüfen fehlte. Die Liste entsteht ohne Warten, „fehlt“ kommt nach. */
   const missing = new Set<string>()
@@ -118,13 +121,23 @@ export function createEnvironmentOpener({
     windows.showRecent(recentEnvironments())
   }
 
+  /** Ob der Eintrag jetzt offen werden kann. Räumte das Aufräumen ihn eben weg, zeigt die Startseite die neue Liste. */
+  async function reserve(path: string): Promise<boolean> {
+    const entry = recentEnvironments().find((recent) => recent.path === path)
+    if (!entry) return false
+    await beforeOpen(entry.path)
+    if (isRecentEnvironment(recents, path)) return true
+    windows.showRecent(recentEnvironments())
+    return false
+  }
+
   /**
    * Öffnet einen Eintrag der Liste. Pfade, die nicht in der Liste stehen, öffnet
    * die Oberfläche nicht: Neue Ordner kommen nur über den Dialog. Fehlt sein Ordner
    * inzwischen, zeigt die Startseite das an der Karte, ohne System-Dialog (U19).
    */
   async function openRecentEnvironment(path: string, origin: WindowConnection | null): Promise<void> {
-    if (!isRecentEnvironment(recents, path)) return
+    if (!(await reserve(path))) return
     if (!(await isFolderNow(path))) {
       missing.add(path)
       windows.showRecent(recentEnvironments())
@@ -139,7 +152,7 @@ export function createEnvironmentOpener({
    * Startseite ist ja nicht zu sehen.
    */
   async function openRecentEnvironmentBeside(path: string, origin: WindowConnection | null): Promise<void> {
-    if (!isRecentEnvironment(recents, path)) return
+    if (!(await reserve(path))) return
     await openEnvironment(path, origin, { keepOrigin: true })
   }
 
@@ -186,6 +199,7 @@ export function createEnvironmentOpener({
     try {
       // Ein Ordner hat so nur einen Pfad, auch wenn ein Verweis auf ihn zeigt.
       resolved = absolutePath(await realpath(path))
+      await beforeOpen(resolved)
       if (!(await stat(resolved)).isDirectory()) throw new Error(messages().dialogs.environment.notAFolder(path))
       // Ohne diese Rechte bliebe der Explorer leer.
       await access(resolved, constants.R_OK | constants.X_OK)

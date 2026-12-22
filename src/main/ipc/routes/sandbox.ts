@@ -1,15 +1,18 @@
-/** Anfragen der Sandbox-Projekte (ADR 0045): anlegen und wie jeden Ordner öffnen, Änderungen lesen. */
+/** Anfragen der Sandbox-Projekte (ADR 0045): anlegen und wie jeden Ordner öffnen, Änderungen lesen, verwaiste behalten oder löschen. */
 import { sandbox } from '../../../shared/contract/sandbox'
 import type { SandboxReply } from '../../../shared/sandbox/model'
 import type { EnvironmentOpener } from '../../environment'
 import type { Disposable } from '../../ports/disposable'
-import type { SandboxChangesOf, Sandboxes } from '../../sandbox'
+import type { SandboxChangesOf, Sandboxes, SandboxOrphans } from '../../sandbox'
 import type { WindowConnection } from '../../ports/connection'
 import type { AppRouter } from '../sender'
 
 export function routeSandbox(
   router: AppRouter,
-  sandboxes: Pick<Sandboxes, 'create'> & { changesOf: SandboxChangesOf },
+  sandboxes: Pick<Sandboxes, 'create'> & {
+    changesOf: SandboxChangesOf
+    orphans: Pick<SandboxOrphans, 'list' | 'find' | 'hasForeignWriter' | 'keep' | 'remove'>
+  },
   opener: Pick<EnvironmentOpener, 'openEnvironment' | 'recentEnvironments'>
 ): Disposable {
   async function create(origin: WindowConnection, keepOrigin: boolean): Promise<SandboxReply> {
@@ -24,7 +27,19 @@ export function routeSandbox(
     // Nur für Einträge der Liste: Ein fremder Pfad startet kein Git.
     changes: async (path) => {
       const entry = opener.recentEnvironments().find((recent) => recent.path === path)
-      return entry?.sandbox ? sandboxes.changesOf(entry.path) : { reason: 'unknown' }
+      const known = entry?.sandbox ? entry.path : sandboxes.orphans.find(path)
+      return known ? sandboxes.changesOf(known) : { reason: 'unknown' }
+    },
+    // Ein Pfad gilt nur, wenn das Aufräumen ihn selbst gefunden hat; das prüft `orphans` je Aufruf.
+    orphans: () => sandboxes.orphans.list(),
+    foreignWriter: (path) => sandboxes.orphans.hasForeignWriter(path),
+    keepOrphan: async (path, sender) => {
+      const result = await sandboxes.orphans.keep(path, sender)
+      return 'kept' in result ? { ...result, gaps: [...result.gaps] } : result
+    },
+    removeOrphan: async (path) => {
+      const result = await sandboxes.orphans.remove(path)
+      return 'reason' in result ? result : { deleted: true }
     }
   })
 }

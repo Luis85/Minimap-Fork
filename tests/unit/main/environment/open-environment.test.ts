@@ -38,6 +38,9 @@ const windows = {
 /** Die Rückfrage zu den Shells vor einem Wechsel (terminal/44); ohne Angabe darf das Fenster schließen. */
 const mayCloseShells = vi.fn(async (_page: Page): Promise<ClosePermission | false> => true)
 
+/** Was vor jedem Öffnen läuft (sandbox-projekt/06). */
+const beforeOpen = vi.fn(async (_path: string): Promise<void> => {})
+
 const showNotice = vi.hoisted(() => vi.fn())
 vi.mock('@src/main/page/window-notice', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@src/main/page/window-notice')>()),
@@ -69,6 +72,7 @@ const {
   registry: { closePage: windows.closePage, environmentOf: windows.environmentOf as never },
   windows: { show: windows.showEnvironmentWindow, showRecent: windows.recentShown },
   mayCloseShells,
+  beforeOpen: (path) => beforeOpen(path),
   sandboxOf: async (path) => (path.endsWith('sandbox-abc234') ? { createdAt: SANDBOX_CREATED } : undefined)
 })
 
@@ -96,6 +100,7 @@ beforeEach(() => {
   mkdirSync(electron.userData)
   vi.clearAllMocks()
   mayCloseShells.mockResolvedValue(true)
+  beforeOpen.mockResolvedValue(undefined)
   windows.environmentOf.mockReturnValue(null)
   useLanguage('de')
   windows.known.length = 0
@@ -472,5 +477,37 @@ describe('Sandbox-Projekt öffnen (ADR 0045)', () => {
     const name = 'Sandbox · 22.12.2026 14:05'
     expect(windows.showEnvironmentWindow).toHaveBeenCalledExactlyOnceWith({ path, name, sandbox: true })
     expect(recentEnvironments()).toMatchObject([{ path, name, sandbox: true }])
+  })
+})
+
+describe('Öffnen, während das Aufräumen läuft (sandbox-projekt/06)', () => {
+  it.each([
+    ['der Startseite', openRecentEnvironment],
+    ['dem Umschalter', openRecentEnvironmentBeside]
+  ])('aus %s: Ist die Sandbox eben verschwunden, zeigt sie nur die neue Liste', async (_name, open) => {
+    const gone = folder('sandbox-abc234')
+    const other = folder('projekt')
+    remember(gone, other)
+    beforeOpen.mockImplementation(async (path) => {
+      rmSync(path, { recursive: true })
+      remember(other)
+    })
+    await open(gone, null)
+    expect(beforeOpen).toHaveBeenCalledExactlyOnceWith(gone)
+    expect(windows.showEnvironmentWindow).not.toHaveBeenCalled()
+    expect(showNotice).not.toHaveBeenCalled()
+    expect(windows.recentShown).toHaveBeenLastCalledWith([expect.objectContaining({ path: other })])
+  })
+
+  it('wartet vor dem Fenster, auch beim Ordnerdialog, mit dem Pfad ohne Verweise', async () => {
+    const path = folder('sandbox-abc234')
+    let release!: () => void
+    beforeOpen.mockReturnValue(new Promise((resolve) => (release = resolve)))
+    const opening = openEnvironment(join(path, '.'), null)
+    await vi.waitFor(() => expect(beforeOpen).toHaveBeenCalledWith(path))
+    expect(windows.showEnvironmentWindow).not.toHaveBeenCalled()
+    release()
+    await opening
+    expect(windows.showEnvironmentWindow).toHaveBeenCalledOnce()
   })
 })

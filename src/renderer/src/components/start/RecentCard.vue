@@ -2,6 +2,7 @@
 import { commandKeys } from '../../../../shared/commands'
 import type { RecentEnvironment } from '../../../../shared/environment'
 import type { SandboxChangesReply } from '../../../../shared/sandbox/changes'
+import type { OrphanedSandbox } from '../../../../shared/sandbox/orphan'
 import type { SessionOverview } from '../../../../shared/session'
 import { api } from '../../app/api'
 import { useMessages } from '../../composables/use-i18n'
@@ -12,7 +13,8 @@ import StartCardLabel from './StartCardLabel.vue'
 
 /**
  * Ein zuletzt geöffneter Ordner auf der Startseite, mit seiner Übersicht, soweit es eine gibt. Eine Sandbox trägt ihren
- * Chip und, sobald sie bekannt sind, ihre Änderungen (sandbox-projekt/03).
+ * Chip und, sobald sie bekannt sind, ihre Änderungen (sandbox-projekt/03). Eine verwaiste öffnet nichts, sie bietet
+ * „Behalten …“ und „Löschen“ (sandbox-projekt/06).
  */
 defineProps<{
   environment: RecentEnvironment
@@ -20,16 +22,41 @@ defineProps<{
   changes?: SandboxChangesReply | undefined
   /** Der Ordner, der gerade geöffnet wird. Solange geht keine Karte. */
   opening?: string | undefined
+  orphan?: OrphanedSandbox | undefined
+  /** In der verwaisten arbeitet jemand außerhalb von Minimap: Dann löscht Minimap sie nicht. */
+  foreign?: boolean
+  /** Die verwaiste, an der Minimap gerade arbeitet. Solange geht an keiner etwas. */
+  working?: string | undefined
 }>()
-defineEmits<{ open: []; forget: [] }>()
+defineEmits<{ open: []; forget: []; keep: []; remove: [] }>()
 const t = useMessages()
 const forgetKey = commandKeys(api.host.id, 'recent-forget')
 </script>
 
 <template>
   <li>
+    <div v-if="orphan" class="card orphan status-needs-you" :aria-busy="working === environment.path">
+      <AppIcon name="folder" class="folder" />
+      <StartCardLabel :name="environment.name" :path="environment.path">
+        <StartCardDetails :environment="environment" :changes="changes" :orphan="orphan" :foreign="foreign" />
+      </StartCardLabel>
+      <span v-if="working === environment.path" class="spinner" aria-hidden="true"></span>
+      <span class="actions" role="group" :aria-label="environment.name">
+        <button type="button" class="button" data-entry :disabled="working !== undefined" @click="$emit('keep')">
+          {{ t.sandbox.orphan.keep }}
+        </button>
+        <button
+          type="button"
+          class="button quiet"
+          :disabled="foreign || working !== undefined"
+          @click="$emit('remove')"
+        >
+          {{ t.sandbox.orphan.remove }}
+        </button>
+      </span>
+    </div>
     <!-- Ein fehlender Ordner öffnet nichts. Die Karte sagt es und bietet das Entfernen an (U19). -->
-    <div v-if="environment.missing" class="card missing">
+    <div v-else-if="environment.missing" class="card missing">
       <AppIcon name="folder" class="folder" />
       <StartCardLabel :name="environment.name" :path="environment.path">
         <StartCardDetails :environment="environment" />
@@ -117,8 +144,21 @@ const forgetKey = commandKeys(api.host.id, 'recent-forget')
   background: var(--amber-bg-strong);
 }
 
-.card.missing {
+.card.missing,
+.card.orphan {
   cursor: default;
+}
+
+.actions {
+  display: inline-flex;
+  flex: none;
+  gap: 6px;
+}
+
+@media (max-width: 560px) {
+  .card.orphan {
+    flex-wrap: wrap;
+  }
 }
 
 .card.missing .folder {

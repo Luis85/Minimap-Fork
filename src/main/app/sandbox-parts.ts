@@ -3,9 +3,16 @@ import { pathPlatformFor } from '../../shared/path-containment'
 import type { AppFiles } from '../host'
 import type { DialogHost } from '../ports/host-dialog'
 import type { Logger } from '../ports/logger'
+import type { InstanceLock } from '../ports/instance-lock'
 import type { RecentEnvironments } from '../ports/recents'
 import type { ProviderPolicy } from '../providers'
-import { createSandboxChanges, createSandboxes, sandboxPlace } from '../sandbox'
+import {
+  createSandboxChanges,
+  createSandboxes,
+  createSandboxOrphans,
+  sandboxPlace,
+  type SandboxOrphans
+} from '../sandbox'
 import { setupContext } from '../setup'
 import type { AppParts } from './app-parts'
 import { sandboxEndings, type RunningWork } from './sandbox-deletion-parts'
@@ -16,11 +23,15 @@ interface Host {
   log: Logger
   dialog: Pick<DialogHost, 'chooseFolder'>
   recents: Pick<RecentEnvironments, 'remember'>
+  /** Die Sperre dieser Instanz für den Sandbox-Ordner des Profils. */
+  lock: Pick<InstanceLock, 'acquire'>
+  /** Was die Startseite über Sandboxes zeigt, hat sich geändert. */
+  changed: () => void
 }
 
 export function sandboxParts(
   { platform, files, sandbox }: Pick<AppParts, 'platform' | 'files' | 'sandbox'>,
-  { appFiles, policy, log, dialog, recents }: Host,
+  { appFiles, policy, log, dialog, recents, lock, changed }: Host,
   running: () => RunningWork
 ) {
   const place = sandboxPlace(
@@ -35,15 +46,20 @@ export function sandboxParts(
     place,
     setup: () => setupContext(files, appFiles),
     setupAllowed: policy.setup,
+    creating: (id) => orphans.creating(id),
     log
   })
   const { markerOf } = sandboxes
   const changesOf = createSandboxChanges({ git: sandbox.git, markerOf, log })
   const parts = { platform, files, sandbox }
+  const endings = sandboxEndings(parts, { appFiles, log, dialog, recents, running }, { place, markerOf, changesOf })
+  const orphans: SandboxOrphans = createSandboxOrphans({ ...endings, markerOf, changesOf, lock, changed, log })
   return {
     ...sandboxes,
     changesOf,
-    /** `all`: jede Sandbox des Profils; `deletion`: Löschen, Nachsehen und Reste; `keeping`: „Behalten …“. Für die Tickets 06, 08 und 09. */
-    ...sandboxEndings(parts, { appFiles, log, dialog, recents, running }, { place, markerOf, changesOf })
+    /** Was ein früherer Lauf stehen ließ: Aufräumen beim Start und die verwaisten (sandbox-projekt/06). */
+    orphans,
+    /** `all`: jede Sandbox des Profils; `deletion`: Löschen, Nachsehen und Reste; `keeping`: „Behalten …“. */
+    ...endings
   }
 }

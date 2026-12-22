@@ -109,3 +109,20 @@ Datei: `sandbox-anlegen.e2e.mjs` (sandbox-projekt/02, [ADR 0045](../../../../doc
 4. Ordnerumschalter → „Sandbox-Projekt“ → zweites Fenster mit einem anderen Ordner.
 5. Fenster → beide offen, das erste zeigt weiter seinen Ordner.
 6. Platte → im Sandbox-Ordner liegen genau diese beiden.
+
+## 6. Sandbox-Projekte nach einem Absturz
+
+Datei: `sandbox-aufraeumen.e2e.mjs` (sandbox-projekt/06, [ADR 0045](../../../../docs/adr/0045-sandbox-projekte-im-eigenen-ordner.md))
+
+- **Auslöser:** Minimap startet, nachdem es mit offenen Sandboxes abgestürzt ist.
+- **Ergebnis:** Unveränderte Sandboxes sind fort. Geänderte stehen zuerst unter „Zuletzt geöffnet“, als „Verwaist“, zum Behalten oder Löschen.
+- **Grenzen:** Absturz und Neustart, Sperre der Instanz, Dateisystem (Löschen), Git (nachgebaut).
+- **Aufräumen:** wie Use Case 5.
+
+### Journey: Die unveränderte ist fort, die geänderte ist „Verwaist“ und lässt sich löschen
+
+1. Startseite → zwei Sandboxes anlegen, beide liegen im Sandbox-Ordner.
+2. In die zweite eine Datei legen, Absturz, Neustart → nur die zweite liegt noch da.
+3. Startseite → sie steht zuerst, als „Verwaist“ mit „1 Änderung“.
+4. „Löschen“ → Rückfrage mit den Änderungen, der Fokus liegt auf „Abbrechen“.
+5. „Löschen“ in der Rückfrage → Karte und Ordner sind fort.

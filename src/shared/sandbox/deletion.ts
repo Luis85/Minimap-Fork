@@ -15,7 +15,9 @@ const NOTED_REFUSALS = ['not-sandbox', 'outside-root', 'foreign-writer', 'busy',
  * `changed`: Es sollte nur unverändert gelöscht werden, und sie hat Änderungen oder ihr Stand ist unbekannt.
  * `running`: ebenso, und dort läuft Eigenes. Kein gescheitertes Löschen: Die Markierung nennt beides nicht.
  */
-export type DeletionRefusal = (typeof NOTED_REFUSALS)[number] | 'changed' | 'running'
+export const DELETION_REFUSALS = [...NOTED_REFUSALS, 'changed', 'running'] as const
+
+export type DeletionRefusal = (typeof DELETION_REFUSALS)[number]
 
 /** `remainder`: Die Sandbox ist weg, Teile liegen noch als `.loeschen-<Kennung>` im Sandbox-Ordner. */
 export type DeletionResult = { deleted: true; remainder: boolean } | Refused<DeletionRefusal>

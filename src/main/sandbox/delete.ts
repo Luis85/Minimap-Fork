@@ -107,7 +107,9 @@ export function createSandboxDeletion({
     onlyUnchanged: boolean
   ): Promise<DeletionResult> {
     const refuse = async (reason: NotDeleted['reason']): Promise<DeletionResult> => {
-      await files.update(checked.path, SANDBOX_MARKER_PATH, (text) => withNotDeleted(text, { reason, at: now() }))
+      // Ohne Rückfrage abgebrochen, etwa weil der Nutzer sie gerade öffnet: Das ist kein gescheitertes Löschen.
+      if (!(onlyUnchanged && signal.aborted))
+        await files.update(checked.path, SANDBOX_MARKER_PATH, (text) => withNotDeleted(text, { reason, at: now() }))
       return refusal(reason)
     }
     const held = onlyUnchanged ? await inUse(checked, signal) : await guard.freed(checked, signal)
@@ -160,7 +162,7 @@ export function createSandboxDeletion({
      *   Beenden der App also etwas weniger als die Frist des Schritts.
      *
      * Bei einem Grund liegt alles noch da, und die Markierung nennt ihn (`notDeleted`), außer bei `changed` und
-     * `running`; ohne `onlyUnchanged` können eigene Sessions schon beendet sein. Mit `remainder` räumt `finishRemainders` den Rest weg.
+     * `running` und nach einem Abbruch mit `onlyUnchanged`; ohne `onlyUnchanged` können eigene Sessions schon beendet sein. Mit `remainder` räumt `finishRemainders` den Rest weg.
      */
     remove,
 

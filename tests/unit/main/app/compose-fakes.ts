@@ -282,7 +282,8 @@ export function parts(id: PlatformId = 'linux') {
     sandbox: {
       folders: sandboxFolders(),
       git: fakeSandboxGit(),
-      data: (file, log, paths) => jsonFolderData(createAppData(file, log), file, log, paths)
+      data: (file, log, paths) => jsonFolderData(createAppData(file, log), file, log, paths),
+      lock: () => ({ acquire: () => true, dispose: vi.fn() })
     },
     profile: (file, log, paths) => jsonProfile(createAppData(file, log), log, paths),
     workContexts: () => memoryWorkContextStore(),
