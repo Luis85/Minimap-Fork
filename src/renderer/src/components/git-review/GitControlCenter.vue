@@ -62,6 +62,9 @@ const problem = computed(() =>
 const inspector = useTemplateRef<HTMLElement>('inspector')
 const outside = computed(() => selection.value && activeIndex.value < 0 && !tool.value)
 const graph = useTemplateRef<InstanceType<typeof GitCenterGraph>>('graph')
+const ready = computed(() =>
+  snapshot.value && working.value ? { history: snapshot.value.history, state: working.value } : undefined
+)
 const branchLabel = computed(() => working.value?.branch ?? (working.value ? t.value.detached : ''))
 const base = computed(() =>
   selection.value?.read.kind === 'read' ? selection.value.read.details.parents[0] : undefined
@@ -123,11 +126,11 @@ function showFile(file: GitDiffTarget) {
     <p v-if="problem" role="alert">
       {{ problem }} <button class="button small" @click="refresh">{{ t.retry }}</button>
     </p>
-    <div v-else-if="snapshot && working" class="panels">
+    <div v-else-if="ready" class="panels">
       <aside>
-        <GitCenterChanges :working="working" :target="target" @open="showFile" />
+        <GitCenterChanges :working="ready.state" :target="target" @open="showFile" />
         <GitCenterExtras @open="showFile" @ignored="tool = { kind: 'ignored' }" />
-        <GitCenterRequests :revision="scope.ref" :branch="working.branch" />
+        <GitCenterRequests :revision="scope.ref" :branch="ready.state.branch" />
         <GitCenterRefs
           :active="scope.ref"
           :catalog="catalog"
@@ -141,14 +144,14 @@ function showFile(file: GitDiffTarget) {
         <h2>{{ historyTitle }}</h2>
         <input v-model="query" type="search" class="git-mono-input" :placeholder="c.search" :aria-label="c.search" />
         <GitCenterFilters :scope="scope" :catalog="catalog" @apply="applyScope" @compare="compare" />
-        <p v-if="!snapshot.history.ok" role="alert">
-          {{ c.readError(t.history.title, t.reasons[snapshot.history.reason]) }}
+        <p v-if="!ready.history.ok" role="alert">
+          {{ c.readError(t.history.title, t.reasons[ready.history.reason]) }}
           <button class="button small" @click="refresh">{{ t.retry }}</button>
         </p>
         <p v-else-if="!shown.length" role="status">{{ noResults }}</p>
         <GitCenterGraph
           ref="graph"
-          :head="working.head"
+          :head="ready.state.head"
           :shown="shown"
           :filter="filter"
           :active-index="activeIndex"
@@ -178,10 +181,10 @@ function showFile(file: GitDiffTarget) {
           @history="(path, hash) => browse(hash, path)"
         />
         <template v-else>
-          <GitCenterEdit :working="working" :hash="selection?.hash" @refresh="refresh" />
+          <GitCenterEdit :working="ready.state" :hash="selection?.hash" @refresh="refresh" />
           <GitCenterActions
             :hash="selection?.hash"
-            :head="working.head"
+            :head="ready.state.head"
             :target="target"
             :pinned="pinned"
             @pin="pinned = $event"
@@ -194,7 +197,7 @@ function showFile(file: GitDiffTarget) {
             :selection="selection"
             :target="target"
             :base="base"
-            :unborn="working.head === null"
+            :unborn="ready.state.head === null"
             @open="target = $event"
             @retry="select"
           />

@@ -10,6 +10,8 @@ const c = computed(() => messages.value.harnessDetails)
 const stages = ['input', 'system', 'activity', 'output'] as const
 const stage = ref<(typeof stages)[number]>('system')
 const visible = ref(false)
+const guidance = computed(() => (props.frozen ? c.value.stable : c.value.inspect))
+const visibility = computed(() => (visible.value ? c.value.hide : c.value.reveal))
 const metrics = computed(() => ({
   input: c.value.references + ' · ' + props.turn.references.length,
   system: props.turn.model || props.turn.provider,
@@ -62,11 +64,11 @@ const response = computed(
         <span>{{ metrics[item] }}</span>
       </button>
     </div>
-    <p>{{ frozen ? c.stable : c.inspect }}</p>
+    <p>{{ guidance }}</p>
     <p v-if="turn.truncated">{{ c.partial }}</p>
     <div class="heading">
       <h3>{{ c[stage] }}</h3>
-      <button v-if="stage !== 'system'" class="button small" @click="reveal">{{ visible ? c.hide : c.reveal }}</button>
+      <button v-if="stage !== 'system'" class="button small" @click="reveal">{{ visibility }}</button>
     </div>
     <dl v-if="stage === 'system'">
       <template v-for="[key, value] in system" :key="String(key)">
@@ -74,15 +76,13 @@ const response = computed(
         <dd>{{ metric(value) }}</dd>
       </template>
     </dl>
-    <template v-else>
-      <p>{{ c.privacy }}</p>
-      <HarnessActivity v-if="stage === 'activity'" :turn="turn" :visible="visible" />
-      <template v-else-if="visible"
-        ><section v-for="part in content" :key="part.title">
-          <h4 v-if="part.title">{{ part.title }}</h4>
-          <pre>{{ part.body }}</pre>
-        </section></template
-      >
+    <p v-else>{{ c.privacy }}</p>
+    <HarnessActivity v-if="stage === 'activity'" :turn="turn" :visible="visible" />
+    <template v-else-if="visible">
+      <section v-for="part in content" :key="part.title">
+        <h4 v-if="part.title">{{ part.title }}</h4>
+        <pre>{{ part.body }}</pre>
+      </section>
     </template>
   </article>
 </template>
