@@ -187,7 +187,7 @@ describe.each(['darwin', 'win32'] as const)('menuTemplate (%s)', (host) => {
     }
   })
 
-  it('Mod+W schließt den Tab: Das Menü nimmt die Taste und schickt sie ans Fenster, statt der Rolle `close` (ADR 0040)', () => {
+  it('Mod+W schließt den Tab: Das Menü nimmt die Taste und schickt sie ans Fenster, statt der Rolle `close` (ADR 0046)', () => {
     const entry = all.find((item) => item.id === 'go-closeTab')!
     expect(entry.accelerator).toBe(host === 'darwin' ? 'Command+W' : 'Control+W')
     expect(entry.registerAccelerator).toBeUndefined()

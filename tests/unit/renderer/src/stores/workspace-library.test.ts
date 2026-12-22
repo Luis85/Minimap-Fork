@@ -10,7 +10,7 @@ import type { StoredLayout } from '@src/shared/contract/stored-layout'
 import type { WorkspaceLibrary, WorkspaceLibraryRead } from '@src/shared/contract/workspace-library'
 import { sid } from '@tests/fakes/session-id'
 import { fakeApi } from '../../../api-module'
-import { legacyEntry } from './remembered-tabs'
+import { legacyEntry } from '../../../builders'
 
 const first = '00000000-0000-4000-8000-000000000001'
 const second = '00000000-0000-4000-8000-000000000002'

@@ -6,7 +6,15 @@
  * steht so, wie `resolve` sie auflöst (beendete als Leseansicht), eine Shell nur, solange das Fenster sie hat.
  */
 import type { StoredLayout } from '../../../shared/contract/stored-layout'
-import type { StoredPage, StoredWindowTab, StoredTabs } from '../../../shared/contract/stored-tabs'
+import {
+  fittingTabs,
+  MAX_STORED_TABS,
+  placeAfter,
+  tooLargeAlone,
+  type StoredPage,
+  type StoredWindowTab,
+  type StoredTabs
+} from '../../../shared/contract/stored-tabs'
 import { panes, type Layout } from './layout'
 import { fromStored, storedPaneCount, toStored, type Resolve } from './layout-memory'
 import type { Frame } from './main-view'
@@ -29,7 +37,10 @@ function storeTab(tab: Tab): StoredWindowTab | undefined {
     if (tab.workspaceId !== undefined) return { kind: 'saved', workspace: tab.workspaceId }
     if (tab.view.kind !== 'open') return undefined
     const layout = workspaceLayout(tab.view.layout)
-    return tab.number === undefined ? { kind: 'workspace', layout } : { kind: 'workspace', layout, number: tab.number }
+    // Eine Zahl über der Grenze merkt der Vertrag nicht; der Tab bekommt beim Wiederherstellen eine freie.
+    return tab.number === undefined || tab.number > MAX_STORED_TABS
+      ? { kind: 'workspace', layout }
+      : { kind: 'workspace', layout, number: tab.number }
   }
   if (tab.view.kind === 'open') {
     const layout = toStored(tab.view.layout)
@@ -39,30 +50,32 @@ function storeTab(tab: Tab): StoredWindowTab | undefined {
   return page && { kind: tab.kind, view: { kind: 'page', page } }
 }
 
-/** Die Stelle des Tabs `id` unter den gemerkten; fehlt er, die seines rechten, sonst seines linken Nachbarn. */
-function placeOf(kept: readonly Tab[], list: readonly Tab[], id: number | undefined): number | undefined {
-  const at = list.findIndex((tab) => tab.id === id)
-  if (at < 0) return undefined
-  const right = kept.findIndex((tab) => list.indexOf(tab) >= at)
-  return right >= 0 ? right : kept.length - 1
-}
-
 const isGrid = (tab: StoredWindowTab): boolean =>
   tab.kind === 'loose' && tab.view.kind === 'page' && tab.view.page.kind === 'grid'
 
 /**
  * Die Tabs, wie sie gemerkt werden. Ein gespeicherter Workspace-Tab verweist auf seinen Workspace; ein loser oder
- * fester Tab mit nichts Merkbarem fällt weg. Bleibt nur das Raster im losen Tab, wie ein neues Fenster, gibt es
- * nichts zu merken (`null`).
+ * fester Tab mit nichts Merkbarem fällt weg, ebenso was über die Grenzen des Vertrags ginge (`fittingTabs`: Tabs
+ * und Felder hinten), außer ein Tab ist allein zu groß. Bleibt nur das Raster im losen Tab, wie ein neues Fenster, gibt es nichts zu merken (`null`).
  */
 export function toStoredTabs(tabs: Tabs): StoredTabs | null {
-  const pairs = tabs.list.flatMap((tab) => {
+  const candidates = tabs.list.flatMap((tab, at) => {
     const stored = storeTab(tab)
-    return stored ? [{ tab, stored }] : []
+    return stored ? [{ tab, at, stored }] : []
   })
+  const all = candidates.map(({ stored }) => stored)
+  // Passt ein Tab allein nicht, bleibt alles drin: Der Vertrag weist den Eintrag ab, der Store meldet es einmal und
+  // behält das Gemerkte (`isStorable` in `stores/layout-memory.ts`), statt es still zu verlieren.
+  const pairs = all.some(tooLargeAlone) ? candidates : fittingTabs(all).map((index) => candidates[index]!)
   if (!pairs.length || (pairs.length === 1 && isGrid(pairs[0]!.stored))) return null
   const kept = pairs.map(({ tab }) => tab)
-  const front = placeOf(kept, tabs.list, tabs.list.find(({ id }) => id === tabs.front)?.id ?? tabs.list[0]?.id) ?? 0
+  const front = placeAfter(
+    pairs.map(({ at }) => at),
+    Math.max(
+      0,
+      tabs.list.findIndex(({ id }) => id === tabs.front)
+    )
+  )
   const last = tabs.workspace === undefined ? undefined : kept.findIndex(({ id }) => id === tabs.workspace)
   return {
     version: 2,

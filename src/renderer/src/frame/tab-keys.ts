@@ -95,7 +95,7 @@ export type TabStep =
   | { do: 'show'; tab: number }
   | { do: 'new' }
   | { do: 'close'; tab: number }
-  /** Mod+W am letzten Tab: das Fenster schließen wie sein ✕ (ADR 0025, ADR 0040). */
+  /** Mod+W am letzten Tab: das Fenster schließen wie sein ✕ (ADR 0025, ADR 0046). */
   | { do: 'closeWindow' }
   | { do: 'move'; tab: number; to: number }
 

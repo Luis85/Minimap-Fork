@@ -124,7 +124,7 @@ watch(query, () => {
     <div
       v-if="ui.open"
       :id="workspaceSwitcherId"
-      class="workspace-picker"
+      class="picker-popover workspace-picker"
       role="dialog"
       :aria-label="w.title"
       @keydown="onKeydown"

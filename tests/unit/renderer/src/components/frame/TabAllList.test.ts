@@ -55,6 +55,20 @@ describe('„Alle Tabs“ (app-rahmen/99)', () => {
     expect(titles()).toEqual(['Sessions', 'Ticket 92', 'Workspace'])
   })
 
+  it('das Suchfeld ist eine Combobox über der Liste: `aria-activedescendant` zeigt auf die gewählte Zeile', async () => {
+    const { wrapper } = await mountBar()
+    await openList(wrapper)
+    const field = search()
+    expect(field.getAttribute('role')).toBe('combobox')
+    expect(field.getAttribute('aria-expanded')).toBe('true')
+    expect(field.getAttribute('aria-autocomplete')).toBe('list')
+    const listbox = list()!.querySelector('[role="listbox"]')!
+    expect(field.getAttribute('aria-controls')).toBe(listbox.id)
+    const active = field.getAttribute('aria-activedescendant')
+    expect(active && document.getElementById(active)?.getAttribute('aria-selected')).toBe('true')
+    expect(list()!.classList).toContain('picker-popover')
+  })
+
   it('nennt den Status als Wort je Zeile und zeichnet den vorderen Tab aus', async () => {
     const { wrapper } = await mountBar()
     await openList(wrapper)

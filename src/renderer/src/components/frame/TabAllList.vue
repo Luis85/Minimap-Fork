@@ -101,7 +101,7 @@ watch(
     <div
       v-if="open"
       ref="panel"
-      class="tab-all-list"
+      class="picker-popover tab-all-list"
       role="dialog"
       :aria-label="t.tabs.allTabs"
       :style="{ top: `${place.top}px`, right: `${place.right}px` }"
@@ -113,9 +113,12 @@ watch(
         v-model="query"
         type="search"
         autocomplete="off"
+        role="combobox"
         :aria-label="t.tabs.search"
         :placeholder="t.tabs.search"
+        aria-expanded="true"
         aria-controls="all-tabs-results"
+        aria-autocomplete="list"
         :aria-activedescendant="active ? optionId(active.id) : undefined"
       />
       <ul id="all-tabs-results" class="tab-all-options" role="listbox" :aria-label="t.tabs.allTabs">
@@ -144,18 +147,10 @@ watch(
 </template>
 
 <style scoped>
-/* Wie die Bibliothek der Workspaces (`workspace-switcher.css`). */
+/* Fläche, Rahmen und Ecken wie die Bibliothek der Workspaces: `.picker-popover` (`styles/components.css`). */
 .tab-all-list {
-  position: fixed;
-  z-index: 55;
-  box-sizing: border-box;
   width: min(340px, calc(100vw - 16px));
   padding: 6px;
-  border: 1px solid var(--line-strong);
-  border-radius: var(--radius-l);
-  background: var(--sidebar);
-  color: var(--text);
-  -webkit-app-region: no-drag;
 }
 
 .tab-all-search {

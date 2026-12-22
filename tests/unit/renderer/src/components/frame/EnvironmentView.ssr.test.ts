@@ -66,7 +66,7 @@ describe('EnvironmentView', () => {
     expect(html.match(/<button type="button" class="icon-button square" data-action="collapse"/g)).toHaveLength(2)
     expect(html).not.toContain('data-workspace-quick')
     expect(html).toMatch(
-      /<main class="workspace" aria-label="[^"]+"> <div class="tab-bar".*?<\/div> <div class="content"> <div class="overview"> <div class="raster-top top"> <div class="overview-title"> <h1 tabindex="-1" class="page-title">Sessions<\/h1> <div class="list-buttons">/
+      /<main class="workspace" aria-label="[^"]+"> <div class="tab-bar".*?<\/div> <div id="main-tabpanel" class="content" role="tabpanel" aria-labelledby="main-tab-0"> <div class="overview"> <div class="raster-top top"> <div class="overview-title"> <h1 tabindex="-1" class="page-title">Sessions<\/h1> <div class="list-buttons">/
     )
     expect(html).not.toContain('context-top')
     expect(html).not.toContain('features-button')
@@ -143,7 +143,7 @@ describe('EnvironmentView', () => {
     terminals.openIds = sids('a')
     const html = await render()
     expect(html).toMatch(
-      /<main class="workspace" aria-label="[^"]+"> <div class="tab-bar".*?<\/div> <div class="content"> <div class="hidden overview">/
+      /<main class="workspace" aria-label="[^"]+"> <div class="tab-bar".*?<\/div> <div id="main-tabpanel" class="content" role="tabpanel" aria-labelledby="main-tab-0"> <div class="hidden overview">/
     )
     expect(html).not.toContain('context-top')
     // Allein im losen Tab (app-rahmen/92) nimmt das Feld selbst den Fokus.

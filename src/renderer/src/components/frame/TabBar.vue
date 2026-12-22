@@ -22,7 +22,7 @@ import { useTabRow } from '../../composables/use-tab-row'
 import { useWorkspacePickerActions } from '../../composables/use-workspace-picker-actions'
 import { toStored } from '../../frame/layout-memory'
 import { tabNeedsYou, tabNeedsYouWord } from '../../frame/tab-attention'
-import { tabKey, tabKind, tabLabel, tabTitle, type TabEntry } from '../../frame/tab-bar'
+import { tabElementId, tabKey, tabTexts, TAB_PANEL_ID, type TabEntry } from '../../frame/tab-bar'
 import type { MenuItem } from '../../menus/menu-items'
 import { useSessionsStore } from '../../stores/sessions'
 import { useViewStore } from '../../stores/view'
@@ -49,10 +49,9 @@ const names = useTabNames()
 /** Die Tabs mit Titel, Namen und „braucht dich“ (app-rahmen/97); `key` als Text für das Menü (`useAnchoredMenu`). */
 const rows = computed(() =>
   view.tabList.map((tab: TabEntry, index, list) => {
-    const title = tabTitle(tab, t.value, names)
     const needs = tabNeedsYou(tab.view, sessions.sessions)
-    const label = tabLabel(title, tabKind(tab, t.value), index, list.length, t.value, tabNeedsYouWord(needs, t.value))
-    return { ...tab, key: String(tab.id), title, needs, label }
+    const texts = tabTexts(tab, index, list.length, t.value, names, tabNeedsYouWord(needs, t.value))
+    return { ...tab, ...texts, key: String(tab.id), needs }
   })
 )
 type Row = (typeof rows.value)[number]
@@ -188,10 +187,12 @@ function openMenuBelow(row: Row, element: HTMLElement): void {
           'drop-after': drag.lineAt(index) === 'after',
           'pane-drop': paneDrop.over.value === row.id
         }"
+        :id="tabElementId(row.id)"
         :data-tab="row.id"
         :aria-selected="row.front"
+        :aria-controls="TAB_PANEL_ID"
         :aria-label="row.label"
-        :title="row.label"
+        :title="row.tooltip"
         :tabindex="row.id === stop ? 0 : -1"
         draggable="true"
         @click="show(row)"

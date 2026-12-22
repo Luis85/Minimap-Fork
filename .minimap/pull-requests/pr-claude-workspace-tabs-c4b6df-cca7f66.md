@@ -1,7 +1,7 @@
 ---
 schema_version: 3
 id: "pr-claude-workspace-tabs-c4b6df-cca7f66"
-title: "app-rahmen: Tabs im Hauptbereich (Plan, ADR 0040, Tickets 91–100, Clickdummy)"
+title: "app-rahmen: Tabs im Hauptbereich (Plan, ADR 0046, Tickets 91–100, Clickdummy)"
 stage: "in-development"
 claim:
   status: "claimed"
@@ -62,7 +62,7 @@ github:
   synced_at: "2026-12-22T08:38:12.464Z"
 ---
 
-# app-rahmen: Tabs im Hauptbereich (Plan, ADR 0040, Tickets 91–100, Clickdummy)
+# app-rahmen: Tabs im Hauptbereich (Plan, ADR 0046, Tickets 91–100, Clickdummy)
 
 `pr-claude-workspace-tabs-c4b6df-cca7f66` · [#277](https://github.com/MichaelKayos/Minimap/pull/277) · Stufe: in-development
 
@@ -71,7 +71,7 @@ Plan, ADR und Clickdummy für **Tabs im Hauptbereich**; Tickets app-rahmen 91 bi
 ## Was drin ist
 
 - **Plan:** `.scratch/app-rahmen/specs/tabs.md` mit Entscheidungen 1 bis 28 aus zwei Fragerunden.
-- **ADR 0040:** Tabs im Hauptbereich. Löst „Keine Tabs“ aus app-rahmen/01 und 36 sowie `felder.md` ab. Die Nummern 0033 bis 0039 sind auf anderen Zweigen vergeben.
+- **ADR 0046:** Tabs im Hauptbereich. Löst „Keine Tabs“ aus app-rahmen/01 und 36 sowie `felder.md` ab. Die Nummern 0033 bis 0039 sind auf anderen Zweigen vergeben.
 - **Tickets 91 bis 100:** alle `ready-for-agent`, Reihenfolge des Baus nach Nummer.
 - **Glossar:** neue Begriffe Tab, Workspace-Tab und Loser Tab; Anordnung und Ribbon-Bereich angepasst.
 - **Recherche:** `.scratch/app-rahmen/research/tabs/` mit einem Vergleich anderer Programme und der Stelle im Code, an der es heute steht.

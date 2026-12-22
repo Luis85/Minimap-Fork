@@ -2,7 +2,7 @@
 /**
  * „braucht dich“ an einem Tab (app-rahmen/97, Entscheidungen 9 und 27): Punkt in Amber und Wort, im schmalen Tab
  * (unter 200 px, Container `tab` in TabBar.vue) Punkt und Zahl. Vorleser hören das Wort im Namen des Tabs, darum
- * steht die Anzeige selbst `aria-hidden`. Keine Bewegung.
+ * steht die Anzeige selbst `aria-hidden`. Keine Bewegung. Punkt und Farbe aus `sessions/status.css`.
  */
 import { computed } from 'vue'
 import { useMessages } from '../../composables/use-i18n'
@@ -14,8 +14,8 @@ const word = computed(() => tabNeedsYouWord(props.count, t.value))
 </script>
 
 <template>
-  <span class="tab-status" aria-hidden="true">
-    <span class="tab-status-dot" />
+  <span class="tab-status status-needs-you" aria-hidden="true">
+    <span class="status-dot" />
     <span class="tab-status-word">{{ word }}</span>
     <span class="tab-status-count">{{ count }}</span>
   </span>
@@ -27,17 +27,10 @@ const word = computed(() => tabNeedsYouWord(props.count, t.value))
   flex: none;
   align-items: center;
   gap: 4px;
-  color: var(--amber);
+  color: var(--status-color);
   font-size: var(--text-s);
   font-weight: 600;
   white-space: nowrap;
-}
-
-.tab-status-dot {
-  width: 7px;
-  height: 7px;
-  border-radius: 50%;
-  background: var(--amber);
 }
 
 .tab-status-count {

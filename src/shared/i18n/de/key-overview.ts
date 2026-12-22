@@ -32,7 +32,7 @@ export const keyOverview = {
     chooseHit: 'Treffer wählen',
     openHit: 'Treffer öffnen',
     openHitBeside: 'Treffer daneben öffnen',
-    nextTab: 'Nächster, voriger Reiter',
+    nextSearchFilter: 'Nächster, voriger Filter der Suche',
     showTab: 'Tab 1 bis 8 zeigen',
     closeOverlay: 'Suche, Dialog oder Popup schließen',
     backToGrid: 'Zurück ins Raster',

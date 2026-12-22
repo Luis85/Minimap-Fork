@@ -64,7 +64,7 @@ export const keyCatalog = {
   'search-tabs': {
     area: 'search',
     keys: ['Control+Tab', 'Control+Shift+Tab'],
-    title: (m) => m.keyOverview.actions.nextTab,
+    title: (m) => m.keyOverview.actions.nextSearchFilter,
     windows: both
   },
   'search-close': { area: 'search', keys: ['Esc'], title: (m) => m.keyOverview.actions.closeOverlay, windows: both },
