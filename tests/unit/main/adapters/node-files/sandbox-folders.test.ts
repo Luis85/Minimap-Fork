@@ -50,11 +50,25 @@ describe('Ordner im Sandbox-Ordner', () => {
 
   it.each([
     ['ENOSPC', 'no-space'],
+    ['EXDEV', 'other-drive'],
     ['EIO', 'failed']
   ])('nennt %s ohne Wiederholung %s', async (code, reason) => {
     const move = vi.fn(async () => Promise.reject(failing(code)))
     expect(await sandboxFolders(move, noWait).move(at('neu'), root, 'x')).toEqual({ reason })
     expect(move).toHaveBeenCalledTimes(1)
+  })
+
+  it('kopiert unter einen neuen Namen mit demselben Stempel, auch nach dem Umbenennen der Quelle', async () => {
+    const folders = sandboxFolders()
+    await mkdir(at('alt', 'tief'), { recursive: true })
+    await writeFile(at('alt', 'tief', 'a.txt'), 'a')
+    const copied = await folders.copy(at('alt'), root, 'kopie', new AbortController().signal)
+    const stamp = await folders.stamp(at('alt'))
+    expect(copied).toEqual({ path: at('kopie'), stamp })
+    await folders.move(at('alt'), root, 'neu')
+    expect(await folders.stamp(at('neu'))).toBe(stamp)
+    expect(await folders.stamp(at('alt'))).toBeUndefined()
+    expect(await folders.copy(at('alt'), root, 'nichts', new AbortController().signal)).toEqual({ reason: 'failed' })
   })
 
   it('entfernt einen Ordner mit Inhalt; ein fehlender ist kein Fehler', async () => {

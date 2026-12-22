@@ -22,14 +22,31 @@ export interface SandboxFolders {
   names(folder: AbsolutePath): Promise<readonly string[] | FolderRefusal>
   /**
    * Benennt einen Ordner um; wiederholt kurz, solange ein anderes Programm ihn hält (Windows, dann `locked` oder
-   * `denied`). Nach `signal` kein weiterer Versuch.
+   * `denied`). Nach `signal` kein weiterer Versuch. `other-drive`: Das Ziel liegt auf einem anderen Laufwerk; dorthin
+   * geht nur `copy`.
    */
   move(
     folder: AbsolutePath,
     parent: AbsolutePath,
     name: string,
     signal?: AbortSignal
-  ): Promise<{ path: AbsolutePath } | FolderRefusal>
+  ): Promise<{ path: AbsolutePath } | FolderRefusal | Refused<'other-drive'>>
+  /**
+   * Kopiert einen Ordner unter einen freien Namen, auch auf ein anderes Laufwerk, und prüft die Kopie Byte für Byte.
+   * Verweise und Junctions werden wieder Verweise, gefolgt wird keinem. `stamp`: der kopierte Stand der Quelle, siehe
+   * dort; änderte sie sich beim Kopieren, `failed`. Bei jedem Grund liegt noch da, was schon kopiert ist.
+   */
+  copy(
+    folder: AbsolutePath,
+    parent: AbsolutePath,
+    name: string,
+    signal: AbortSignal
+  ): Promise<{ path: AbsolutePath; stamp: string } | FolderRefusal | Refused<'stopped'>>
+  /**
+   * Ein Kennzeichen für alles im Ordner: Namen, Größen, Änderungszeiten, Ziele der Verweise. Derselbe Wert heißt, dass
+   * sich nichts geändert hat, auch nach dem Umbenennen des Ordners. `undefined`: nicht lesbar.
+   */
+  stamp(folder: AbsolutePath): Promise<string | undefined>
   /** Entfernt den Ordner samt Inhalt, ohne Verweisen zu folgen. */
   remove(folder: AbsolutePath): Promise<'removed' | FolderRefusal>
   /**
