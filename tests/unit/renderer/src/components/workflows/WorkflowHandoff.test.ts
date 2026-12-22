@@ -23,7 +23,7 @@ it('erlaubt die manuelle Übergabe der sichtbaren Vorlage ohne Eingabe oder Sess
   }
   const doc: WorkflowDefinition = { id: 'w', name: 'Review', version: '1', nodes: [task], lanes: [], flows: [] }
   const { wrapper } = mountWithApp(WorkflowInspector, { api, props: { doc, selectedId: 'a', editable: false } })
-  const show = vi.spyOn(useViewStore(), 'showDetail').mockResolvedValue(true)
+  const show = vi.spyOn(useViewStore(), 'showAlone').mockResolvedValue(true)
   useSessionsStore().sessions = [
     {
       id: sid('abc'),

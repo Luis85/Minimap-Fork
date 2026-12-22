@@ -1,6 +1,7 @@
 import type { LinkMode } from '../preview/document-link'
 import { nextTick } from 'vue'
 import type { PaneId } from '../../../shared/pane'
+import type { Content } from '../frame/layout'
 import { activePaneElement } from '../frame/pane-element'
 import type { LineTarget } from '../preview/line-target'
 import { useDrawerStore } from '../stores/drawer'
@@ -42,6 +43,23 @@ export function useOpenFile(): (path: string, target?: LineTarget, slot?: PaneId
   }
 }
 
+/**
+ * Ein Ziel, das noch kein Feld hat, neben dem aktiven: Im losen Tab teilt es ihn, er wird Workspace-Tab, statt seinen
+ * Inhalt zu ersetzen (app-rahmen/92); mit Mittelklick bleibt das aktive Feld aktiv.
+ */
+async function placeBeside(view: ReturnType<typeof useViewStore>, content: Content, mode: LinkMode): Promise<void> {
+  const active = view.activePane
+  const splits = !!view.layout && view.frontTab?.kind === 'loose'
+  const beside = splits ? ({ type: 'split', content } as const) : ({ type: 'open', content } as const)
+  if (mode === 'background' && active) {
+    await view.navigate([
+      { ...beside, edge: 'right' },
+      { type: 'activate', pane: active }
+    ])
+  } else if (mode === 'beside' && splits) await view.navigate({ ...beside, edge: view.side() })
+  else await view.open(content)
+}
+
 /** Gemeinsam planen, damit Verlauf und Rückfrage genau einen Wechsel sehen. */
 async function placeLink(view: ReturnType<typeof useViewStore>, path: string, mode: LinkMode, source?: PaneId) {
   const existing = view.paneOfFile(path)
@@ -60,12 +78,6 @@ async function placeLink(view: ReturnType<typeof useViewStore>, path: string, mo
     ])
     return shown ? view.paneOfFile(path) : undefined
   }
-  const active = view.activePane
-  if (mode === 'background' && active) {
-    await view.navigate([
-      { type: 'open', edge: 'right', content },
-      { type: 'activate', pane: active }
-    ])
-  } else await view.open(content)
+  await placeBeside(view, { kind: 'file', path }, mode)
   return view.paneOfFile(path)
 }

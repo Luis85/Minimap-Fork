@@ -90,7 +90,7 @@ export function useViewHistory(): void {
   function resolves(view: View): boolean {
     if (view.kind === 'review') return ticketExists(view.path)
     if (view.kind === 'worktree') return worktreeExists(view.path)
-    if (view.kind !== 'open' && view.kind !== 'detail') return pageResolves(view, facts)
+    if (view.kind !== 'open') return pageResolves(view, facts)
     // Das Board unter dem Vollbild ist eine Seite wie jede andere (`pages.ts`).
     if (view.via && !pageResolves(view.via, facts)) return false
     // Eine Anordnung, von der noch etwas bleibt; was es nicht mehr gibt, fällt beim Wiederherstellen weg.
@@ -110,7 +110,7 @@ export function useViewHistory(): void {
    * gibt es keine Anordnung, nur das Board darunter oder das Raster.
    */
   async function restored(view: View): Promise<View> {
-    if (view.kind !== 'open' && view.kind !== 'detail') return view
+    if (view.kind !== 'open') return view
     const workspace = view.kind === 'open' && (view.restoreShares || view.layout.durable)
     const layout = refresh(view.layout, resolveToday(await missingFiles(view), workspace))
     if (layout) return { ...view, layout }
@@ -142,13 +142,13 @@ export function useViewHistory(): void {
       focused.matches('button.history-back:disabled, button.history-forward:disabled')
     )
     const origin = shown.view
-    const parked = shown.parked
+    const tabs = shown.tabs
     const zoom = shown.maximized
     const valid = (): boolean =>
-      stillWanted() && shown.view === origin && shown.parked === parked && shown.maximized === zoom
+      stillWanted() && shown.view === origin && shown.tabs === tabs && shown.maximized === zoom
     const target = await restored(view)
     // Fällt das einzige Leseziel weg, bleibt die aktuelle Ansicht. Andere Felder dürfen weiter aufgehen.
-    if (reading && target.kind !== 'open' && target.kind !== 'detail') return false
+    if (reading && target.kind !== 'open') return false
     if (!valid() || (await shownElsewhere(target, valid))) return false
     if (!valid()) return false
     return shown.navigate({ type: 'restore', view: target }, { valid })

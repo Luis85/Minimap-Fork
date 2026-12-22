@@ -6,8 +6,8 @@ import { useRecentItemsStore } from '../stores/recent-items'
 import { isReadOnly, useTerminalsStore } from '../stores/terminals'
 import { useViewStore } from '../stores/view'
 
-/** Die Detailansicht und ihr Fokus, aus der Übersicht oder der Seitenleiste. */
-export function useItemDetail() {
+/** Eine Session allein im losen Tab (app-rahmen/92) und der Fokus danach, aus der Übersicht oder der Seitenleiste. */
+export function useShowAlone() {
   const mainView = useViewStore()
   const drawer = useDrawerStore()
   const terminals = useTerminalsStore()
@@ -37,7 +37,7 @@ export function useItemDetail() {
     )
       return
     if (!stillWanted()) return
-    if (await mainView.showDetail({ kind: 'session', id: session.id, reading })) await focus()
+    if (await mainView.showAlone({ kind: 'session', id: session.id, reading })) await focus()
   }
 
   return { openSession, focus }

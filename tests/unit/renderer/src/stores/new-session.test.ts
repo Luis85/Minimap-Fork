@@ -248,7 +248,7 @@ describe('„Neue Session“ im leeren Feld (app-rahmen/38)', () => {
     const before = mainView.panes.map(({ id }) => id)
     await newSessions.startInPane('p2')
     expect(mainView.view.kind).toBe('starting')
-    expect(mainView.parked && mainView.arrangementPanes.map(({ id }) => id)).toEqual(before)
+    expect(mainView.retainedTab && mainView.arrangementPanes.map(({ id }) => id)).toEqual(before)
   })
 })
 
@@ -318,8 +318,9 @@ describe('Neue Session bekommt ein neues Feld neben dem aktiven (terminal/35)', 
     expect(mainView.activePane).toBe('p2')
   })
 
-  it('ohne Anordnung öffnet sie sich im Vollbild', async () => {
-    void mainView.navigate({ type: 'leave' })
+  it('ohne Workspace-Tab öffnet sie sich allein im losen Tab', async () => {
+    await mainView.closeTab(mainView.frontTab!.id)
+    expect(mainView.arrangement).toBeUndefined()
     api.newSession.start.mockResolvedValue({ ok: true, sessionId: sid('neu') })
     await newSessions.startNewSession()
     expect(mainView.panes).toHaveLength(1)
@@ -327,7 +328,7 @@ describe('Neue Session bekommt ein neues Feld neben dem aktiven (terminal/35)', 
   })
 
   it('aus dem Raster bekommt die behaltene Anordnung das neue Feld', async () => {
-    void mainView.park()
+    void mainView.navigate({ type: 'grid' })
     api.newSession.start.mockResolvedValue({ ok: true, sessionId: sid('neu') })
     await newSessions.startNewSession()
     expect(mainView.panes.map(({ content }) => content)).toEqual([
@@ -353,12 +354,12 @@ describe('Neue Session bekommt ein neues Feld neben dem aktiven (terminal/35)', 
   })
 
   it('scheitert ein Start, nachdem die Anordnung wieder geöffnet wurde, bleibt sie behalten', async () => {
-    void mainView.park()
+    void mainView.navigate({ type: 'grid' })
     let fail: (value: unknown) => void = () => {}
     api.newSession.start.mockReturnValue(new Promise((resolve) => (fail = resolve)) as never)
     const started = newSessions.startNewSession()
     expect(mainView.view.kind).toBe('starting')
-    void mainView.unpark()
+    void mainView.showWorkspace()
     expect(mainView.panes).toHaveLength(2)
     fail({ ok: false, failure: { kind: 'unexpected', message: 'kaputt' } })
     await started
@@ -404,23 +405,19 @@ describe('Start im Vollbild mit offener Anordnung: Sie wird behalten, nicht verw
   it('läuft schon ein Start im Vollbild, kommt er nach vorn, und die Anordnung bleibt; danach bekommt die Session ein Feld darin', async () => {
     let started!: (result: unknown) => void
     api.newSession.start.mockReturnValueOnce(new Promise((resolve) => (started = resolve)) as never)
-    void mainView.park()
+    void mainView.navigate({ type: 'grid' })
     const running = newSessions.startNewSession()
     expect(mainView.view.kind).toBe('starting')
-    // Inzwischen öffnet eine Datei die Anordnung wieder, dann „Neue Session“ noch einmal.
+    // Inzwischen zeigt der lose Tab eine Datei (app-rahmen/92), dann „Neue Session“ noch einmal.
     await useViewStore().showFile('b.md')
+    expect(mainView.frontTab?.kind).toBe('loose')
     await newSessions.startNewSession()
     expect(mainView.view.kind).toBe('starting')
-    expect(arrangement()).toEqual([file, canvas, { kind: 'file', path: 'b.md' }])
+    expect(arrangement()).toEqual([file, canvas])
     started({ ok: true, sessionId: 'neu' })
     await running
     expect(mainView.activeTerminal).toBe('neu')
-    expect(arrangement()).toEqual([
-      file,
-      canvas,
-      { kind: 'file', path: 'b.md' },
-      { kind: 'session', id: 'neu', reading: false }
-    ])
+    expect(arrangement()).toEqual([file, canvas, { kind: 'session', id: 'neu', reading: false }])
   })
 
   it('„Start zeigen“ behält die offene Anordnung ebenso', () => {
@@ -442,7 +439,7 @@ describe('Neue Session neben dem aktiven Feld: Wechsel während des Starts', () 
     api.newSession.start.mockReturnValueOnce(new Promise((resolve) => (started = resolve)) as never)
     const starting = newSessions.startNewSession()
     expect(mainView.panes).toHaveLength(2)
-    void mainView.park()
+    void mainView.navigate({ type: 'grid' })
     started({ ok: true, sessionId: 'neu' })
     await starting
     expect(mainView.arrangementPanes.map(({ content }) => content)).toEqual([
@@ -455,7 +452,7 @@ describe('Neue Session neben dem aktiven Feld: Wechsel während des Starts', () 
     let started!: (result: unknown) => void
     api.newSession.start.mockReturnValueOnce(new Promise((resolve) => (started = resolve)) as never)
     const starting = newSessions.startNewSession()
-    void mainView.park()
+    void mainView.navigate({ type: 'grid' })
     started({ ok: false, failure: { kind: 'cli-failed', message: 'geht nicht' } })
     await starting
     expect(mainView.arrangementPanes.map(({ content }) => content)).toEqual([{ kind: 'file', path: 'a.md' }])

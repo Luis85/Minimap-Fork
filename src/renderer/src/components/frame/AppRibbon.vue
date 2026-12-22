@@ -119,7 +119,8 @@ const shownArea = computed(() =>
       kind: mainView.view.kind,
       page: mainView.page,
       workflowView: mainView.workflowView,
-      fullscreen: isFullscreen(mainView)
+      fullscreen: isFullscreen(mainView),
+      tab: mainView.frontTab?.kind
     },
     register.userAreas
   )

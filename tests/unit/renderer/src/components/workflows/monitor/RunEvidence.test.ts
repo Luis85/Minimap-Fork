@@ -83,7 +83,7 @@ function open(artifact: string, completed = true) {
 it('öffnet die bekannte Session nur lesend und nur deklarierte relative Dateien', async () => {
   const { wrapper } = open('docs/check.md')
   const view = useViewStore()
-  const read = vi.spyOn(view, 'showDetail').mockResolvedValue(true)
+  const read = vi.spyOn(view, 'showAlone').mockResolvedValue(true)
   const file = vi.spyOn(view, 'showFile').mockResolvedValue(undefined)
   useSessionsStore().sessions = [
     {

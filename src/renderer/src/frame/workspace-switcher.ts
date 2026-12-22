@@ -40,7 +40,7 @@ const shape = (root: StoredNode): StoredLayout => ({ root, active: 0, durable: t
 /** Woraus die Auswahl der Workspaces ihre Gruppen baut. */
 export interface PickerSources {
   titles: Pick<Messages['workspace'], 'current' | 'currentGroup' | 'drafts' | 'views' | 'presets'>
-  /** Die behaltene Anordnung, solange ein gespeicherter Workspace offen ist. */
+  /** Die Anordnung des Workspace-Tabs, solange ein gespeicherter Workspace offen ist. */
   remembered: StoredLayout | null
   /** Die Anordnung im Hauptbereich. */
   arrangement: Layout | undefined

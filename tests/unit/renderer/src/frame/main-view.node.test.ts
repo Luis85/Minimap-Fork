@@ -1,14 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import {
-  activePaneOf,
-  fileOf,
-  layoutOf,
-  next,
-  readingOf,
-  terminalOf,
-  viaOf,
-  type ViewEvent
-} from '@src/renderer/src/frame/main-view'
+import { fileOf, readingOf, terminalOf } from '@src/renderer/src/frame/main-view'
+import { activePaneOf, layoutOf, next, viaOf, type ViewEvent } from '@src/renderer/src/frame/view-reducer'
 import { insertRoot, panes, single, split as splitLayout, type Content } from '@src/renderer/src/frame/layout'
 import type { View } from '@src/renderer/src/frame/view-history'
 import { openView } from '../../../builders'

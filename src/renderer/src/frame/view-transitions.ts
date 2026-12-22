@@ -5,7 +5,8 @@ import {
   advance,
   arrangementOf,
   leavingOf,
-  retainedLayoutOf,
+  mountedLayoutsOf,
+  viewOf,
   workspaceFrame,
   type Frame,
   type NavigationStep,
@@ -42,7 +43,7 @@ interface WorkspaceSwitch {
 }
 
 function sameFrame(a: Frame, b: Frame): boolean {
-  return a.view === b.view && a.parked === b.parked && a.maximized === b.maximized && a.paneCount === b.paneCount
+  return a.tabs === b.tabs && a.maximized === b.maximized && a.paneCount === b.paneCount
 }
 
 /**
@@ -105,17 +106,17 @@ export function createViewTransitions({ frameNow, commit, guards, restored, move
       )
     }
     if (!pageChecked && how.ask !== false) {
-      const answer = guards.confirmPage?.(planned.view)
+      const answer = guards.confirmPage?.(viewOf(planned))
       if (answer)
         return answer.then((ok) =>
           ok && sameFrame(before, frameNow()) ? navigateWithIntent(steps, how, edited, true) : false
         )
     }
-    const leaving = leavingOf(retainedLayoutOf(before), retainedLayoutOf(planned))
+    const leaving = leavingOf(mountedLayoutsOf(before), mountedLayoutsOf(planned))
     if (how.ask === false || !guards.hasUnsaved(leaving)) {
       commit(planned, undefined, edited)
       if (list.some(({ type }) => type === 'restore')) restored()
-      if (before.view !== planned.view && list.some(({ type }) => type === 'move')) moved()
+      if (viewOf(before) !== viewOf(planned) && list.some(({ type }) => type === 'move')) moved()
       return Promise.resolve(true)
     }
     return guards.confirm(leaving).then((allowed) => {
@@ -127,11 +128,11 @@ export function createViewTransitions({ frameNow, commit, guards, restored, move
   /** Wechselt den Workspace erst, wenn derselbe Plan noch gilt und alle Abgänge bestätigt sind. */
   async function switchWorkspace(target: Layout | undefined, options: WorkspaceSwitch = {}): Promise<boolean> {
     const before = frameNow()
-    if (before.view.kind === 'starting') return false
+    const shown = viewOf(before)
+    if (shown.kind === 'starting') return false
     const after = workspaceFrame(before, target)
     const previous = arrangementOf(before)
-    const historyBefore =
-      previous && before.view.kind !== 'open' ? { kind: 'open' as const, layout: previous } : before.view
+    const historyBefore = previous && shown.kind !== 'open' ? { kind: 'open' as const, layout: previous } : shown
     return confirmWorkspace(
       before,
       after,
@@ -151,9 +152,9 @@ export function createViewTransitions({ frameNow, commit, guards, restored, move
     valid?: () => boolean
   ): Promise<boolean> {
     const current = (): boolean => sameFrame(before, frameNow()) && (valid?.() ?? true)
-    const leaving = leavingOf(retainedLayoutOf(before), retainedLayoutOf(after))
+    const leaving = leavingOf(mountedLayoutsOf(before), mountedLayoutsOf(after))
     if (!current()) return false
-    const answer = guards.confirmPage?.(after.view)
+    const answer = guards.confirmPage?.(viewOf(after))
     if (answer && (!(await answer) || !current())) return false
     if (guards.hasUnsaved(leaving) && !(await finishPanes(guards, leaving, current))) return false
     accept()

@@ -34,7 +34,7 @@ async function copy() {
 }
 function open() {
   const session = destination.value
-  if (session) void view.showDetail({ kind: 'session', id: session.id, reading: true })
+  if (session) void view.showAlone({ kind: 'session', id: session.id, reading: true })
 }
 </script>
 <template>

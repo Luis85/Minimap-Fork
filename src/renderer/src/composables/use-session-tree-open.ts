@@ -19,7 +19,7 @@ interface TreeOpenServices {
   /** Hängt schon ein Terminal an der Session? Dann geht sie auch ohne bekannten Ort auf. */
   attached: (id: Session['id']) => boolean
   open: (session: Session) => void
-  /** Zeigt ein Terminal in der Detailansicht; wahr, wenn es dort steht. */
+  /** Zeigt ein Terminal allein im losen Tab; wahr, wenn es dort steht. */
   showShell: (id: string) => Promise<boolean>
   closeDrawer: () => void
   openShellHere: () => void
@@ -36,7 +36,7 @@ interface TreeOpenServices {
 
 /**
  * Öffnen aus dem Session-Baum (infrastructure/24): Eine Session geht im Vollbild auf, ein Terminal
- * in der Detailansicht, Überschriften klappen auf und zu. Lässt sich eine Session nicht
+ * allein im losen Tab, Überschriften klappen auf und zu. Lässt sich eine Session nicht
  * öffnen, zeigt ihre Zeile den Grund (`failedId`), bis sie weg ist oder sich öffnen lässt;
  * `failures` zählt mit, damit Vorleser auch einen wiederholten Fehlschlag melden. Bekommt
  * eine Session eine neue ID (Fortsetzen, `/bg`), wandert die alte in `replaces`; der Fehler
@@ -60,7 +60,7 @@ export function useSessionTreeOpen(services: TreeOpenServices) {
     services.open(session)
   }
 
-  /** Ein Terminal aus dem Baum öffnet sich in der Detailansicht. */
+  /** Ein Terminal aus dem Baum öffnet sich allein im losen Tab. */
   function openShell(id: string): void {
     services.hideTip()
     failedId.value = undefined

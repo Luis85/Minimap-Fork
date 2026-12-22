@@ -5,6 +5,8 @@
  */
 import { activate, single, split, type Content } from '../../src/renderer/src/frame/layout'
 import type { View } from '../../src/renderer/src/frame/view-history'
+import type { Frame } from '../../src/renderer/src/frame/main-view'
+import type { Tab, Tabs } from '../../src/renderer/src/frame/tabs'
 import { entryPath } from '../../src/shared/brands'
 import { sid, sids } from '../fakes/session-id'
 import type { Session } from '../../src/shared/session'
@@ -24,6 +26,20 @@ export function openView(
   const layout = beside ? split(single('p1', base), 'p1', beside.side, 'p2', beside.content) : single('p1', base)
   const active = beside?.active === 'base' ? activate(layout, 'p1') : layout
   return { kind: 'open', layout: active, ...(via ? { via } : {}) }
+}
+
+/**
+ * Ein Stand des Hauptbereichs (app-rahmen/92): die Tabs in dieser Reihenfolge mit IDs ab 0, vorn `front`. Der
+ * zuletzt benutzte Workspace-Tab ist der vordere, wenn er einer ist, sonst der erste Workspace-Tab.
+ */
+export function frameOf(
+  list: readonly (Pick<Tab, 'kind' | 'view'> & { workspaceId?: string })[],
+  { front = 0, paneCount = 9 }: { front?: number; paneCount?: number } = {}
+): Frame {
+  const tabs = list.map((tab, id) => ({ id, ...tab }))
+  const workspace = tabs[front]?.kind === 'workspace' ? front : tabs.find(({ kind }) => kind === 'workspace')?.id
+  const state: Tabs = { list: tabs, front, next: tabs.length, ...(workspace !== undefined && { workspace }) }
+  return { tabs: state, paneCount }
 }
 
 /** Felder zum Überschreiben; die IDs als Text, die Marke setzt der Baustein (`sid`). */

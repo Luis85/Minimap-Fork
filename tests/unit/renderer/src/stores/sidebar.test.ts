@@ -256,7 +256,7 @@ describe('Seitenleisten im Studio (design-studio/16, N6)', () => {
 
   const windowOf = (innerWidth: number) =>
     vi.stubGlobal('window', { innerWidth, addEventListener: vi.fn(), removeEventListener: vi.fn() })
-  const toStudio = () => useViewStore().navigate([{ type: 'park' }, { type: 'page', kind: 'studio' }])
+  const toStudio = () => useViewStore().navigate({ type: 'page', kind: 'studio' })
 
   it('klappt die linke Leiste unter 1440 px ein, ohne die Einstellung zu überschreiben', async () => {
     windowOf(1280)

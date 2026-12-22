@@ -1,15 +1,18 @@
 import { describe, expect, it } from 'vitest'
 import {
   bringToFront,
-  close,
+  closeTab,
   frontTab,
   frontView,
   initialTabs,
-  keep,
-  moveTo,
-  open,
+  keepTab,
+  moveTab,
+  openTab,
   openLoose,
-  tabOf,
+  addBehind,
+  retainedTab,
+  settleTabs,
+  tabWith,
   withFrontView,
   type Tabs
 } from '@src/renderer/src/frame/tabs'
@@ -32,7 +35,7 @@ const looseCount = (tabs: Tabs): number => tabs.list.filter(({ kind }) => kind =
 
 /** Drei Tabs: 0 lose (Raster), 1 Workspace, 2 fest (Archiv); vorn ist `front`. */
 function three(front = 1): Tabs {
-  const tabs = open(open(initialTabs(), 'workspace', openView(terminal('a'))), 'kept', archive)
+  const tabs = openTab(openTab(initialTabs(), 'workspace', openView(terminal('a'))), 'kept', archive)
   return bringToFront(tabs, front)
 }
 
@@ -47,20 +50,20 @@ describe('Anfangsstand der Tabs', () => {
 
 describe('Tab öffnen', () => {
   it('legt einen Workspace-Tab rechts neben dem aktiven an und bringt ihn nach vorn', () => {
-    const tabs = open(bringToFront(three(), 0), 'workspace', board, 'ws-1')
+    const tabs = openTab(bringToFront(three(), 0), 'workspace', board, 'ws-1')
     expect(ids(tabs)).toEqual([0, 3, 1, 2])
     expect(tabs.front).toBe(3)
     expect(frontTab(tabs)).toEqual({ id: 3, kind: 'workspace', view: board, workspaceId: 'ws-1' })
   })
 
   it('legt einen festen Tab ohne Workspace-ID an', () => {
-    const tabs = open(initialTabs(), 'kept', archive, 'ws-1')
+    const tabs = openTab(initialTabs(), 'kept', archive, 'ws-1')
     expect(frontTab(tabs)).toEqual({ id: 1, kind: 'kept', view: archive })
   })
 
   it('vergibt jede ID nur einmal, auch nach dem Schließen', () => {
-    const closed = close(three(), 2)
-    expect(frontTab(open(closed, 'kept', board))?.id).toBe(3)
+    const closed = closeTab(three(), 2)
+    expect(frontTab(openTab(closed, 'kept', board))?.id).toBe(3)
   })
 })
 
@@ -74,7 +77,7 @@ describe('Loser Tab', () => {
   })
 
   it('entsteht rechts neben dem aktiven, wenn es keinen gibt', () => {
-    const tabs = openLoose(keep(three(1), 0), board)
+    const tabs = openLoose(keepTab(three(1), 0), board)
     expect(kinds(tabs)).toEqual(['kept', 'workspace', 'loose', 'kept'])
     expect(tabs.front).toBe(3)
   })
@@ -82,14 +85,14 @@ describe('Loser Tab', () => {
   it('gibt es höchstens einmal, auch nach mehrfachem Öffnen', () => {
     let tabs = initialTabs()
     for (const view of [board, archive, grid]) tabs = openLoose(tabs, view)
-    tabs = open(tabs, 'kept', board)
+    tabs = openTab(tabs, 'kept', board)
     tabs = openLoose(tabs, archive)
     expect(looseCount(tabs)).toBe(1)
     expect(tabs.list).toHaveLength(2)
   })
 
-  it('„open“ mit Art „loose“ ersetzt ebenfalls den bestehenden losen Tab', () => {
-    const tabs = open(three(), 'loose', board)
+  it('„openTab“ mit Art „loose“ ersetzt ebenfalls den bestehenden losen Tab', () => {
+    const tabs = openTab(three(), 'loose', board)
     expect(looseCount(tabs)).toBe(1)
     expect(ids(tabs)).toEqual([0, 1, 2])
     expect(frontView(tabs)).toEqual(board)
@@ -98,54 +101,54 @@ describe('Loser Tab', () => {
 
 describe('Tab behalten', () => {
   it('macht den losen Tab fest', () => {
-    expect(kinds(keep(three(), 0))).toEqual(['kept', 'workspace', 'kept'])
+    expect(kinds(keepTab(three(), 0))).toEqual(['kept', 'workspace', 'kept'])
   })
 
   it('lässt Tabs anderer Art und unbekannte IDs, wie sie sind', () => {
     const tabs = three()
-    expect(keep(tabs, 1)).toBe(tabs)
-    expect(keep(tabs, 2)).toBe(tabs)
-    expect(keep(tabs, 99)).toBe(tabs)
+    expect(keepTab(tabs, 1)).toBe(tabs)
+    expect(keepTab(tabs, 2)).toBe(tabs)
+    expect(keepTab(tabs, 99)).toBe(tabs)
   })
 })
 
 describe('Tab schließen', () => {
   it('gibt den Platz an den rechten Nachbarn', () => {
-    const tabs = close(three(1), 1)
+    const tabs = closeTab(three(1), 1)
     expect(ids(tabs)).toEqual([0, 2])
     expect(tabs.front).toBe(2)
   })
 
   it('gibt den Platz an den linken Nachbarn, wenn rechts keiner ist', () => {
-    const tabs = close(three(2), 2)
+    const tabs = closeTab(three(2), 2)
     expect(ids(tabs)).toEqual([0, 1])
     expect(tabs.front).toBe(1)
   })
 
   it('lässt den vorderen Tab vorn, wenn ein anderer schließt', () => {
-    const tabs = close(three(2), 0)
+    const tabs = closeTab(three(2), 0)
     expect(ids(tabs)).toEqual([1, 2])
     expect(tabs.front).toBe(2)
   })
 
   it('ergibt beim letzten Tab die Session-Übersicht im losen Tab (Entscheidung 16)', () => {
-    const last = open(close(initialTabs(), 0), 'kept', board)
+    const last = openTab(closeTab(initialTabs(), 0), 'kept', board)
     expect(ids(last)).toEqual([1, 2])
-    const tabs = close(close(last, 1), 2)
+    const tabs = closeTab(closeTab(last, 1), 2)
     expect(tabs.list).toEqual([{ id: 3, kind: 'loose', view: grid }])
     expect(tabs.front).toBe(3)
   })
 
   it('macht aus dem letzten festen Tab wieder einen losen Tab mit dem Raster', () => {
-    const only = close(close(three(), 0), 1)
-    const tabs = close(only, 2)
+    const only = closeTab(closeTab(three(), 0), 1)
+    const tabs = closeTab(only, 2)
     expect(kinds(tabs)).toEqual(['loose'])
     expect(frontView(tabs)).toEqual(grid)
   })
 
   it('lässt den Stand bei einer unbekannten ID, wie er ist', () => {
     const tabs = three()
-    expect(close(tabs, 99)).toBe(tabs)
+    expect(closeTab(tabs, 99)).toBe(tabs)
   })
 })
 
@@ -164,16 +167,16 @@ describe('Nach vorn und umordnen', () => {
 
   it('verschiebt einen Tab an eine Stelle und begrenzt sie auf die Leiste', () => {
     const tabs = three()
-    expect(ids(moveTo(tabs, 0, 2))).toEqual([1, 2, 0])
-    expect(ids(moveTo(tabs, 2, 0))).toEqual([2, 0, 1])
-    expect(ids(moveTo(tabs, 1, 99))).toEqual([0, 2, 1])
-    expect(ids(moveTo(tabs, 1, -3))).toEqual([1, 0, 2])
-    expect(moveTo(tabs, 1, 2).front).toBe(1)
+    expect(ids(moveTab(tabs, 0, 2))).toEqual([1, 2, 0])
+    expect(ids(moveTab(tabs, 2, 0))).toEqual([2, 0, 1])
+    expect(ids(moveTab(tabs, 1, 99))).toEqual([0, 2, 1])
+    expect(ids(moveTab(tabs, 1, -3))).toEqual([1, 0, 2])
+    expect(moveTab(tabs, 1, 2).front).toBe(1)
   })
 
   it('lässt den Stand beim Verschieben einer unbekannten ID, wie er ist', () => {
     const tabs = three()
-    expect(moveTo(tabs, 99, 0)).toBe(tabs)
+    expect(moveTab(tabs, 99, 0)).toBe(tabs)
   })
 })
 
@@ -189,37 +192,37 @@ describe('Ansicht des vorderen Tabs', () => {
   })
 })
 
-describe('tabOf', () => {
-  const tabs = open(
-    open(initialTabs(), 'workspace', openView(terminal('a'), { side: 'right', content: file('/x.md') })),
+describe('tabWith', () => {
+  const tabs = openTab(
+    openTab(initialTabs(), 'workspace', openView(terminal('a'), { side: 'right', content: file('/x.md') })),
     'kept',
     archive
   )
 
   it('findet eine Session über alle Tabs, auch als Leseansicht', () => {
-    expect(tabOf(tabs, terminal('a'))?.id).toBe(1)
-    expect(tabOf(tabs, reading('a'))?.id).toBe(1)
-    expect(tabOf(tabs, terminal('b'))).toBeUndefined()
+    expect(tabWith(tabs, terminal('a'))?.id).toBe(1)
+    expect(tabWith(tabs, reading('a'))?.id).toBe(1)
+    expect(tabWith(tabs, terminal('b'))).toBeUndefined()
   })
 
   it('findet eine Datei über alle Tabs', () => {
-    expect(tabOf(tabs, file('/x.md'))?.id).toBe(1)
-    expect(tabOf(tabs, file('/y.md'))).toBeUndefined()
+    expect(tabWith(tabs, file('/x.md'))?.id).toBe(1)
+    expect(tabWith(tabs, file('/y.md'))).toBeUndefined()
   })
 
   it('findet eine Seite über ihren Schlüssel', () => {
-    expect(tabOf(tabs, viewKey(archive))?.id).toBe(2)
-    expect(tabOf(tabs, viewKey(grid))?.id).toBe(0)
-    expect(tabOf(tabs, viewKey(board))).toBeUndefined()
+    expect(tabWith(tabs, viewKey(archive))?.id).toBe(2)
+    expect(tabWith(tabs, viewKey(grid))?.id).toBe(0)
+    expect(tabWith(tabs, viewKey(board))).toBeUndefined()
   })
 
   it('findet keine Anordnung über ihren Schlüssel, nur über ihre Inhalte', () => {
-    expect(tabOf(tabs, viewKey(openView(terminal('a'))))).toBeUndefined()
+    expect(tabWith(tabs, viewKey(openView(terminal('a'))))).toBeUndefined()
   })
 
   it('lässt einen Tab aus', () => {
-    expect(tabOf(tabs, terminal('a'), 1)).toBeUndefined()
-    expect(tabOf(tabs, viewKey(archive), 2)).toBeUndefined()
+    expect(tabWith(tabs, terminal('a'), 1)).toBeUndefined()
+    expect(tabWith(tabs, viewKey(archive), 2)).toBeUndefined()
   })
 })
 
@@ -229,7 +232,7 @@ describe('Leere und unbekannte Stände', () => {
   it('wirft nicht bei einer leeren Liste', () => {
     expect(frontTab(empty)).toBeUndefined()
     expect(frontView(empty)).toEqual(grid)
-    expect(tabOf(empty, terminal('a'))).toBeUndefined()
+    expect(tabWith(empty, terminal('a'))).toBeUndefined()
   })
 
   it('legt in einer leeren Liste den neuen Tab an den Anfang', () => {
@@ -241,5 +244,39 @@ describe('Leere und unbekannte Stände', () => {
   it('zeigt bei unbekanntem vorderem Tab den ersten', () => {
     const tabs = { ...three(), front: 99 }
     expect(frontTab(tabs)?.id).toBe(0)
+  })
+})
+
+describe('Regeln nach jedem Schritt (app-rahmen/92)', () => {
+  const shared = openView(terminal('a'), { side: 'right', content: file('/x.md') })
+
+  it('ein geteilter loser oder fester Tab wird zum Workspace-Tab und der zuletzt benutzte', () => {
+    const tabs = settleTabs(withFrontView(initialTabs(), shared))
+    expect(kinds(tabs)).toEqual(['workspace'])
+    expect(tabs.workspace).toBe(0)
+  })
+
+  it('ein Workspace-Tab trägt kein Overlay', () => {
+    const tabs = settleTabs(withFrontView(initialTabs(), { ...shared, overlay: { from: 3 } }))
+    expect(frontView(tabs)).toEqual(shared)
+  })
+
+  it('der zuletzt benutzte Workspace-Tab bleibt, wenn ein anderer vorn steht, und fällt mit seinem Tab', () => {
+    const tabs = settleTabs(openTab(initialTabs(), 'workspace', shared))
+    const page = settleTabs(openLoose(bringToFront(tabs, 0), board))
+    expect(retainedTab(page)?.id).toBe(1)
+    expect(retainedTab(bringToFront(page, 1))).toBeUndefined()
+    expect(closeTab(page, 1).workspace).toBeUndefined()
+  })
+
+  it('ändert sich nichts, bleibt der Stand derselbe', () => {
+    const tabs = initialTabs()
+    expect(settleTabs(tabs)).toBe(tabs)
+  })
+
+  it('addBehind legt einen Tab rechts neben den vorderen, ohne ihn nach vorn zu bringen', () => {
+    const tabs = addBehind(initialTabs(), 'workspace', shared)
+    expect(ids(tabs)).toEqual([0, 1])
+    expect(tabs.front).toBe(0)
   })
 })

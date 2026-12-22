@@ -239,7 +239,8 @@ describe('Gespeicherte Arbeitsansichten (app-rahmen/59)', () => {
       views: [{ id: first, name: 'Eins', layout: { root: file('eins.md'), active: 0 } }]
     })
     await workspace.openView(first)
-    await view.navigate({ type: 'leave' })
+    // Das letzte Feld schließen leert den Workspace-Tab; Verlassen ließe ihn stehen (app-rahmen/92).
+    await view.navigate({ type: 'close-pane', pane: view.activePane! })
     await workspace.openView(null)
     await workspace.openView(first)
     expect(view.panes.map(({ content }) => content)).toEqual([undefined])

@@ -120,7 +120,7 @@ export function useTabs() {
     const home = model.homeOf(tabs.value, after, current.id)
     if (home) {
       tabs.value = model.withView(tabs.value, current.id, before)
-      if (home.view.kind === 'open' || home.view.kind === 'detail') void showHome(home, after)
+      if (home.view.kind === 'open') void showHome(home, after)
       else tabs.value = { ...tabs.value, active: home.id }
       return
     }

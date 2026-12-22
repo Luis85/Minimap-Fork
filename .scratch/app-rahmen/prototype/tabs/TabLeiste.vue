@@ -32,7 +32,7 @@ function fileName(path: string): string {
 function titleOf(tab: Tab): string {
   if (tab.kind === 'workspace') return tab.name ?? w.value.workspace(tab.number ?? 1)
   const view = tab.view
-  if (view.kind === 'detail' || view.kind === 'open') {
+  if (view.kind === 'open') {
     const pane = view.layout.root.kind === 'pane' ? view.layout.root : undefined
     const content = pane?.content
     if (content?.kind === 'session') return sessions.sessions?.find((s) => s.id === content.id)?.title ?? w.value.pages.page

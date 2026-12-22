@@ -73,12 +73,24 @@ describe('navigate: Wächter für ungespeicherte Dateien', () => {
     expect(view.panes).toHaveLength(3)
   })
 
-  it('zurück zum Raster fragt nicht: Die Anordnung bleibt behalten (app-rahmen/43)', () => {
+  it('zurück zum Raster fragt nicht: Der Workspace-Tab bleibt dahinter montiert (app-rahmen/92)', () => {
     editing.register('p1', dirty('a.md'))
-    void view.navigate({ type: 'park' })
+    void view.navigate({ type: 'leave' })
     expect(editing.asking).toBeUndefined()
     expect(view.view).toEqual({ kind: 'grid' })
-    expect(view.parked).toBeDefined()
+    expect(view.retainedPanes.map(({ id }) => id)).toEqual(['p1', 'p2'])
+  })
+
+  it('der Wechsel zurück zum Workspace-Tab fragt nicht; erst das Schließen des Tabs fragt', async () => {
+    editing.register('p1', dirty('a.md'))
+    await view.navigate({ type: 'page', kind: 'archive' })
+    void view.showTab(0)
+    expect(editing.asking).toBeUndefined()
+    expect(view.panes).toHaveLength(2)
+    const closing = view.closeTab(0)
+    await answer('cancel')
+    expect(await closing).toBe(false)
+    expect(view.tabs.list).toHaveLength(2)
   })
 
   it('Wege von selbst (`ask: false`) fragen nicht, auch mit Änderungen', () => {
@@ -149,17 +161,24 @@ describe('navigate: Eintritt und Austritt', () => {
 })
 
 describe('Dateien im Hauptbereich', () => {
-  it('gelöschte Dateien schließen ihre Felder, ohne zu fragen (dateien/24); bleibt keins, geht das Vollbild', () => {
+  it('gelöschte Dateien schließen ihre Felder, ohne zu fragen (dateien/24); bleibt keins, bleibt der Workspace-Tab leer', () => {
     editing.register('p1', dirty('a.md'))
     view.closeDeletedFiles((path) => path === 'a.md')
     expect(editing.asking).toBeUndefined()
     expect(view.panes.map(({ content }) => content)).toEqual([file('b.md')])
     view.closeDeletedFiles(() => true)
+    expect(view.panes.map(({ content }) => content)).toEqual([undefined])
+  })
+
+  it('eine gelöschte Datei allein im losen Tab führt zurück ins Raster', async () => {
+    await view.showAlone(file('c.md'))
+    view.closeDeletedFiles((path) => path === 'c.md')
     expect(view.layout).toBeUndefined()
   })
 
-  it('„Rechts daneben öffnen“ ohne Anordnung öffnet die Datei im Vollbild', async () => {
-    await view.navigate({ type: 'leave' }, { ask: false })
+  it('„Rechts daneben öffnen“ ohne Anordnung öffnet die Datei allein', async () => {
+    setActivePinia(createPinia())
+    view = useViewStore()
     view.showFileBeside('c.md')
     expect(view.panes.map(({ content }) => content)).toEqual([file('c.md')])
   })

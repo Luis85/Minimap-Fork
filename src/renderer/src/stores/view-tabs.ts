@@ -1,0 +1,100 @@
+/**
+ * Die Wege der Tabs im View-Store (app-rahmen/92): was die Leiste liest (`tabList`, der vordere Tab, die montierten
+ * Tabs) und auslöst (öffnen, behalten, nach vorn, schließen). Aus `view.ts` gelöst, damit der Store unter der Grenze
+ * der Zeilen bleibt; der Stand gehört weiter ihm.
+ */
+import { computed, type ShallowRef } from 'vue'
+import type { PaneId } from '../../../shared/pane'
+import { panes as panesOf, single } from '../frame/layout'
+import { refresh, type Resolve } from '../frame/layout-memory'
+import type { NavigationStep, TabTarget } from '../frame/main-view'
+import { frontTab, retainedTab, withTabView, type Tab, type Tabs } from '../frame/tabs'
+import type { View } from '../frame/view-history'
+import { layoutOf } from '../frame/view-reducer'
+
+interface TabHost {
+  tabs: ShallowRef<Tabs>
+  navigate(steps: NavigationStep | readonly NavigationStep[]): Promise<boolean>
+  /** Eine neue Feld-ID des Fensters. */
+  freshPane(): PaneId
+}
+
+export function useTabWays({ tabs, navigate, freshPane }: TabHost) {
+  /** Der vordere Tab. */
+  const front = computed<Tab | undefined>(() => frontTab(tabs.value))
+  /** Der zuletzt benutzte Workspace-Tab, solange ein anderer vorn steht: Er bleibt dahinter montiert (Entscheidung 20). */
+  const retained = computed<Tab | undefined>(() => retainedTab(tabs.value))
+  /**
+   * Die montierten Tabs mit Anordnung (`LayoutArea.vue`): der vordere und der zuletzt benutzte Workspace-Tab
+   * dahinter, dieser unsichtbar und ohne Tastatur.
+   */
+  const mountedTabs = computed(() =>
+    [front.value, retained.value].flatMap((tab) => {
+      const shown = tab && layoutOf(tab.view)
+      return tab && shown ? [{ id: tab.id, layout: shown, front: tab === front.value }] : []
+    })
+  )
+  /** Die Felder aller Tabs: Eine Session, Shell oder Datei steht in höchstens einem (ein Zuhause, Entscheidung 3). */
+  const tabPanes = computed(() =>
+    tabs.value.list.flatMap(({ view }) => {
+      const layout = layoutOf(view)
+      return layout ? panesOf(layout) : []
+    })
+  )
+  /** Die Tabs für die Leiste: Art, Ansicht (für den Titel) und bei Anordnungen die Zahl der Felder. */
+  const tabList = computed(() =>
+    tabs.value.list.map((tab) => ({
+      id: tab.id,
+      kind: tab.kind,
+      view: tab.view,
+      panes: tab.view.kind === 'open' ? panesOf(tab.view.layout).length : 0,
+      front: tab.id === front.value?.id
+    }))
+  )
+
+  /** Ändert den Tab `id` ohne Weg und ohne Rückfrage, etwa was es nicht mehr gibt. */
+  function editTab(id: number, change: (shown: View) => View): void {
+    const tab = tabs.value.list.find((one) => one.id === id)
+    if (tab) tabs.value = withTabView(tabs.value, id, change(tab.view))
+  }
+
+  /**
+   * Die Tabs hinter dem vorderen auf dem Stand von heute (`refresh`): Was es nicht mehr gibt, fällt weg. Bleibt
+   * nichts, zeigt ein Workspace-Tab ein leeres Feld, ein anderer Tab das Raster.
+   */
+  function refreshHidden(resolve: Resolve): void {
+    for (const tab of tabs.value.list) {
+      if (tab === front.value || tab.view.kind !== 'open') continue
+      editTab(tab.id, (shown) => {
+        if (shown.kind !== 'open') return shown
+        const today = refresh(shown.layout, resolve)
+        if (today === shown.layout) return shown
+        if (today) return { ...shown, layout: today }
+        return tab.kind === 'workspace' ? { kind: 'open', layout: single(freshPane()) } : { kind: 'grid' }
+      })
+    }
+  }
+
+  return {
+    front,
+    retained,
+    mountedTabs,
+    tabPanes,
+    tabList,
+    editTab,
+    refreshHidden,
+    /** „In neuem Tab öffnen“, Mod+Klick, Mittelklick: ein fester Tab; steht das Ziel schon in einem Tab, dieser. */
+    openInNewTab: (target: TabTarget): Promise<boolean> => navigate({ type: 'open-tab', ...target }),
+    /** „Tab behalten“ und Doppelklick: Der lose Tab wird fest. */
+    keepTab: (tab: number): Promise<boolean> => navigate({ type: 'keep-tab', tab }),
+    /** Ein Klick auf den Tab bringt ihn nach vorn. */
+    showTab: (tab: number): Promise<boolean> => navigate({ type: 'front-tab', tab }),
+    /** Schließt den Tab; verlässt dabei eine Datei mit Ungespeichertem ihr Feld, fragt sie vorher. */
+    closeTab: (tab: number): Promise<boolean> => navigate({ type: 'close-tab', tab }),
+    /**
+     * Der Bereich Workspace: Der zuletzt benutzte Workspace-Tab kommt unverändert nach vorn, mit dem zuletzt aktiven
+     * Feld; ohne ihn entsteht einer mit einem leeren Feld.
+     */
+    showWorkspace: (): Promise<boolean> => navigate({ type: 'workspace' })
+  }
+}

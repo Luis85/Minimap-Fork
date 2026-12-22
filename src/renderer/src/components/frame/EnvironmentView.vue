@@ -75,7 +75,7 @@ const { focusWorkspace, focusActiveWorkspace, backToGrid } = workspaceFocus({
   fullscreen: () => fullscreen.value,
   overviewHidden: () => overviewHidden.value,
   overlaid: () => newSessionOpen.value || drawerVisible.value,
-  hasDetail: () => !!mainView.detail,
+  alone: () => !!mainView.layout && mainView.frontTab?.kind !== 'workspace',
   restoreOverview: () => overview.value?.restoreFocus(),
   navigate: (type) => mainView.navigate({ type }),
   closeDrawers: () => sidebarDrawer.closeDrawers(),

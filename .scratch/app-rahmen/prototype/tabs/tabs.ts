@@ -29,7 +29,7 @@ export interface Tabs {
 export const contentKey = (content: Content): string =>
   content.kind === 'session' ? `session:${content.id}` : JSON.stringify(content)
 
-const isLayout = (view: View): boolean => view.kind === 'open' || view.kind === 'detail'
+const isLayout = (view: View): boolean => view.kind === 'open'
 
 /** Der Schlüssel einer Seite; Anordnungen haben keinen, sie sind über ihre Inhalte zu finden. */
 const pageKey = (view: View): string | undefined => (isLayout(view) ? undefined : viewKey(view))

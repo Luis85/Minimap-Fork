@@ -50,7 +50,7 @@ export const usePageContextStore = defineStore('pageContext', () => {
   }
 
   function viewSource(current: View): PageSource {
-    if (current.kind === 'open' || current.kind === 'detail') return contentSource(view.contentOf(view.activePane))
+    if (current.kind === 'open') return contentSource(view.contentOf(view.activePane))
     if (current.kind === 'board') return { kind: 'board', subject: current.feature }
     if (current.kind === 'features') return { kind: 'features', subject: current.epic }
     if (current.kind === 'review' || current.kind === 'worktree')
