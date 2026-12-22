@@ -132,6 +132,13 @@ function requirementGaps(row) {
   return gaps
 }
 
+/** Offen darf ein Kriterium nur sein, solange weder Häkchen noch Status etwas anderes behaupten. */
+function evidenceGaps({ file, criteria, status }) {
+  return criteria
+    .filter((c) => !proven(c) && (c.done || status === 'resolved'))
+    .map((c) => ({ kind: 'beleg', where: file, text: `ohne Beleg: ${c.text}` }))
+}
+
 function ticketGaps(ticket, known) {
   const gaps = []
   for (const id of ticket.requirements)
@@ -140,11 +147,7 @@ function ticketGaps(ticket, known) {
   if (known.size && !ticket.requirements.length)
     gaps.push({ kind: 'ohneBezug', where: ticket.file, text: 'nennt keine Anforderung' })
   if (!ticket.criteria.length) gaps.push({ kind: 'kriterien', where: ticket.file, text: 'hat keine Abnahmekriterien' })
-  const closed = ticket.status === 'resolved'
-  for (const c of ticket.criteria)
-    if (!proven(c) && (c.done || closed))
-      gaps.push({ kind: 'beleg', where: ticket.file, text: `ohne Beleg: ${c.text}` })
-  return gaps
+  return [...gaps, ...evidenceGaps(ticket)]
 }
 
 function gateGaps(gates) {

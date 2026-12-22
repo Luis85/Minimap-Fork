@@ -5,8 +5,8 @@ import { join } from 'node:path'
 import { readBpmn } from '@src/shared/workflows/bpmn'
 import { startWorkflow, type EngineState, type EngineValues } from '@src/shared/workflows/engine'
 import { serviceInputs } from '@src/shared/workflows/service'
+import { validFieldValue, type WorkflowField } from '@src/shared/workflows/settings'
 import type { WorkflowDefinition, WorkflowNode } from '@src/shared/workflows/model'
-import { inputs as childInputs } from '@src/main/workflows/monitor/inputs'
 import { next, ok, ref } from '../engine/graph.testutil'
 
 export const MAIN = 'wertstrom'
@@ -65,6 +65,17 @@ function returned(state: EngineState): EngineValues {
   return outputs
 }
 
+/** So streng wie `inputs` in src/main/workflows/monitor/inputs.ts, das diese Zone nicht kennen darf. */
+function checkInputs(def: WorkflowDefinition, values: EngineValues): void {
+  const list = def.settings?.['startFields']
+  const fields = Array.isArray(list) ? (list as WorkflowField[]) : []
+  const wrong = fields.filter((f) => !validFieldValue(f.type, values[`start.${f.name}`])).map((f) => f.name)
+  const names = fields.map((f) => `start.${f.name}`)
+  const unknown = Object.keys(values).filter((key) => !names.includes(key))
+  if (wrong.length || unknown.length)
+    throw new Error(`Eingaben passen nicht: ${def.id} ${[...wrong, ...unknown].join(', ')}`)
+}
+
 export interface Play {
   /** Alle erledigten Schritte in Reihenfolge, Teilworkflows eingerückt als `<phase>/<knoten>`. */
   steps: string[]
@@ -84,9 +95,8 @@ export function play(id: string, start: EngineValues, script: Script, limit = 20
   function run(workflow: string, values: EngineValues): EngineState {
     const def = definition(workflow)
     const scope = workflow === MAIN ? '' : `${workflow.slice(MAIN.length + 1)}/`
-    const checked = childInputs(def, values)
-    if (!checked) throw new Error(`Eingaben passen nicht: ${workflow}`)
-    let state = ok(startWorkflow(def, workflow, checked)).state
+    checkInputs(def, values)
+    let state = ok(startWorkflow(def, workflow, values)).state
     while (state.status === 'running' && state.pending.length) {
       const node = def.nodes.find((n) => n.id === state.pending[0]?.nodeId)
       if (!node || steps.length >= limit) throw new Error(`Kein Ende: ${steps.slice(-12).join(', ')}`)
