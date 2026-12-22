@@ -1,6 +1,6 @@
 # Skills des Wertstroms
 
-43 Skills unter `.claude/skills/`: 28 gab es, 15 sind neu. Neue entstanden nur, wo kein vorhandener die Fähigkeit abdeckte.
+46 Skills unter `.claude/skills/`: 31 kamen nicht aus dem Wertstrom, 15 sind neu. Neue entstanden nur, wo kein vorhandener die Fähigkeit abdeckte.
 
 ## Vertrag
 
@@ -32,6 +32,7 @@ Ihre Dateien sind unverändert. Der Vertrag steht hier, soweit die Kette ihn bra
 
 | Skill | Rolle in der Kette | Eingabe | Ausgabe | Grenze |
 | --- | --- | --- | --- | --- |
+| `idea`, `improve`, `invent` | Eine Idee im Interview ausarbeiten, statt sie nur einzuordnen | Thema oder vorhandene Idee | Ideennotiz, Arbeitsstand, lokaler Pull Request | führen das Interview selbst; danach weiter bei der ersten offenen Phase |
 | `continuous-product-intelligence` | Chancen, Markt, Wettbewerb | Thema | Wissensbasis | entscheidet nichts |
 | `feature-discovery-research` | Recherche zu einem Feature | Epic oder Feature | Dossier | baut nichts |
 | `ui-clickdummy` | Prototyp und Iteration | Ablauf, Fragen | Clickdummy | nicht `src/` |
@@ -64,4 +65,4 @@ Zusammengefasst, wo dieselbe Eingabe, derselbe Autor und dasselbe Ergebnis zusam
 
 ## Externe Skills
 
-Einige Skills nutzen `mattpocock-skills` (Grilling, Research, Diagnose), wenn das Plugin installiert ist. Keiner setzt es voraus. In Arbeit ist `/idea` ([Pull Request 325](https://github.com/MichaelKayos/Minimap/pull/325)); nach dem Merge kann `intake-work` das Anlegen einer Idee daran abgeben.
+Einige Skills nutzen `mattpocock-skills` (Grilling, Research, Diagnose), wenn das Plugin installiert ist. Keiner setzt es voraus.

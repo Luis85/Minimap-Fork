@@ -58,7 +58,8 @@ Done when: every skipped gate has either existing evidence (linked) or a reason 
 
 If the work needs a branch, run `start-pr` first and create the subject in its worktree; a file written in the old checkout is missing there.
 
-- **Idea without a feature:** the idea file (format in `docs/agents/issue-tracker.md`), then a plan in the area it would change, and the idea under `ideas:` in that area's `spec.md`.
+- **Idea the user wants to work out in an interview:** hand over to `idea`, which creates note, worktree and local pull request itself; do not create them twice.
+- **Idea without a feature, only to be recorded:** the idea file (format in `docs/agents/issue-tracker.md`), then a plan in the area it would change, and the idea under `ideas:` in that area's `spec.md`.
 - **Plan:** from [plan-template.md](plan-template.md), only the sections known today; list it in the area's `spec.md`.
 - **Bug, maintenance, small change:** a ticket. It needs no plan; its gates go under `## Comments`.
 - **Spike without a plan:** a `research` ticket; the answer goes under its `## Answer`.

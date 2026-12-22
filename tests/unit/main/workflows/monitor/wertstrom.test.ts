@@ -110,10 +110,24 @@ async function start(monitor: Monitor, id: string, values: Record<string, string
   const { plan } = value(await monitor.preview({ id, version: VERSION }))
   return value(await monitor.start({ plan, keys: plan.permissions.map((p) => p.key), values }))
 }
+type Listed = ReturnType<typeof runsOf>[number]
+const runsOf = (monitor: Monitor) => value(monitor.list()).items.map((item) => item.run)
 const statusOf = (monitor: Monitor, runId: string) =>
-  value(monitor.list())
-    .items.find((i) => i.run.runId === runId)
-    ?.run.checkpoints.at(-1)?.state.status
+  runsOf(monitor)
+    .find((run) => run.runId === runId)
+    ?.checkpoints.at(-1)?.state.status
+
+/** Der Lauf mit seinem letzten Stand und dem Schritt, auf den er wartet; fehlt etwas davon, scheitert der Test. */
+function waiting(monitor: Monitor, match: (run: Listed) => boolean) {
+  const run = runsOf(monitor).find(match)
+  const point = run?.checkpoints.at(-1)
+  const step = point?.state.pending[0]
+  if (!run || !point || !step) throw new Error('Kein wartender Lauf')
+  return {
+    status: point.state.status,
+    at: { runId: run.runId, sequence: point.sequence, invocationId: step.invocationId }
+  }
+}
 
 const CHILD = {
   'start.gegenstand': '.scratch/demo/specs/x.md',
@@ -167,38 +181,18 @@ it('geht nach einem Neustart der App weiter: Teillauf beantworten, Aufruf abglei
   const { open } = await setup(['verfeinerung'], `${MAIN}-verfeinerung/entscheid`)
   const first = open()
   const { runId } = await start(first, MAIN, IDEA)
-  const child = (monitor: Monitor) => value(monitor.list()).items.find((i) => i.run.source?.runId === runId)?.run
-  await vi.waitFor(() => expect(child(first)?.checkpoints.at(-1)?.state.status).toBe('waiting'), WAIT)
+  const child = (run: Listed) => run.source?.runId === runId
+  await vi.waitFor(() => expect(waiting(first, child).status).toBe('waiting'), WAIT)
 
   const second = open()
-  const waiting = child(second)
-  const point = waiting?.checkpoints.at(-1)
-  expect(point?.state.status).toBe('waiting')
+  const phase = waiting(second, child)
+  expect(phase.status).toBe('waiting')
   // Der Rückgabeweg des Aufrufs ging mit dem Neustart verloren: Die App rät nicht, sondern verlangt den Abgleich.
   expect(statusOf(second, runId)).toBe('blocked')
-  value(
-    await second.control({
-      kind: 'answer',
-      runId: waiting?.runId ?? '',
-      sequence: point?.sequence ?? 0,
-      invocationId: point?.state.pending[0]?.invocationId ?? 0,
-      questionId: 'frage',
-      answer: 'ja'
-    })
-  )
-  await vi.waitFor(() => expect(statusOf(second, waiting?.runId ?? '')).toBe('completed'), WAIT)
+  value(await second.control({ kind: 'answer', ...phase.at, questionId: 'frage', answer: 'ja' }))
+  await vi.waitFor(() => expect(statusOf(second, phase.at.runId)).toBe('completed'), WAIT)
 
-  const main = value(second.list())
-    .items.find((i) => i.run.runId === runId)
-    ?.run.checkpoints.at(-1)
-  value(
-    await second.control({
-      kind: 'reconcile',
-      runId,
-      sequence: main?.sequence ?? 0,
-      invocationId: main?.state.pending[0]?.invocationId ?? 0,
-      outcome: 'completed'
-    })
-  )
+  const main = waiting(second, (run) => run.runId === runId)
+  value(await second.control({ kind: 'reconcile', ...main.at, outcome: 'completed' }))
   await vi.waitFor(() => expect(statusOf(second, runId)).toBe('completed'), WAIT)
 }, 30_000)
