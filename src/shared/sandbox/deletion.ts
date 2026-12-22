@@ -6,7 +6,8 @@ import { createdAtSchema } from './model'
 /**
  * `not-sandbox`: keine gültige Markierung dieses Profils. `outside-root`: liegt nicht direkt im Sandbox-Ordner.
  * `foreign-writer`: Dort läuft etwas, das Minimap nicht selbst gestartet hat, oder es lässt sich nicht nachsehen.
- * `busy`: Eigenes endete nicht rechtzeitig, oder ein Programm hält den Ordner. Diese Gründe nennt die Markierung.
+ * `busy`: Eigenes endete nicht rechtzeitig, ein Programm hält den Ordner, oder Minimap behält
+ * die Sandbox gerade (das merkt sich die Markierung nicht). Diese Gründe nennt die Markierung.
  */
 const NOTED_REFUSALS = ['not-sandbox', 'outside-root', 'foreign-writer', 'busy', 'failed'] as const
 

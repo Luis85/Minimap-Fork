@@ -19,6 +19,8 @@ export const sandboxIdFrom = (bytes: Uint8Array): string =>
 export const sandboxFolderName = (id: string): string => `sandbox-${id}`
 export const stagingFolderName = (id: string): string => `.anlegen-${id}`
 export const deletedFolderName = (id: string): string => `.loeschen-${id}`
+/** Der Ordner am neuen Ort, in dem eine Kopie entsteht, bis sie geprüft ist. `token`: je Versuch ein anderer. */
+export const keepingFolderName = (id: string, token: string): string => `.behalten-${id}-${token}`
 /** Der Ordner neben einer Sandbox, in dem ihre Worktrees liegen, zu ihrem Namen vor oder nach dem Umbenennen. */
 export const worktreesFolderName = (folderName: string): string => `${folderName}.worktrees`
 

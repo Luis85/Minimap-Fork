@@ -268,7 +268,6 @@ const allowed: { file: string; text: string; why: string }[] = [
   // Löschen einer Sandbox (sandbox-projekt/04).
   ...[
     { file: 'src/main/app/sandbox-deletion-parts.ts', text: 'native Sessions:' },
-    { file: 'src/main/sandbox/delete.ts', text: 'zurück:' },
     { file: 'src/main/adapters/app-data/folder-data.ts', text: 'nicht lesbar' }
   ].map((entry) => ({ ...entry, why: 'Log: Der Fehler geht nur ins Protokoll' })),
   ...['gilt für die ganze App', 'nur Kennungen von Sessions', 'nach Kennung der Inbox', 'das Register im Speicher'].map(

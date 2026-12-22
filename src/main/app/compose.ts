@@ -194,10 +194,14 @@ function build(parts: AppParts, shell: AppShell<AppIpcEvent>, failure: StartFail
   const registry = windows.registry
   const images = createImageResources({ files, registry, scopeOf, rootsOf: (path) => git.worktrees.rootsOf(path) })
   const broadcast = broadcaster(() => registry.pages())
-  const sandboxes = sandboxParts(parts, { appFiles, policy, log }, () => ({
-    ...{ terminals, nativeSessions, registry, agentProvider, providers, previousWriter, locks },
-    stop: actions.stop
-  }))
+  const sandboxes = sandboxParts(
+    parts,
+    { appFiles, policy, log, dialog, recents: profile.recents.environments },
+    () => ({
+      ...{ terminals, nativeSessions, registry, agentProvider, providers, previousWriter, locks },
+      stop: actions.stop
+    })
+  )
   const opener = createEnvironmentOpener({
     recents: profile.recents.environments,
     dialog,

@@ -8,12 +8,15 @@ import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { createAppData } from '@src/main/adapters/app-data'
 import { jsonFolderData } from '@src/main/adapters/app-data/folder-data'
+import { jsonRecents } from '@src/main/adapters/app-data/recents'
 import { sandboxFolders } from '@src/main/adapters/node-files/sandbox-folders'
 import { environmentFiles } from '@src/main/adapters/node-files/text-files'
-import { sandboxDeletion, type RunningWork } from '@src/main/app/sandbox-deletion-parts'
+import { sandboxEndings, type RunningWork } from '@src/main/app/sandbox-deletion-parts'
+import { APP_FILES } from '@src/main/ports/app-data'
 import { absolutePath, type AbsolutePath } from '@src/shared/brands'
 import type { ListedAgent } from '@src/shared/claude/claude-cli'
 import { sandboxMarkerText } from '@src/shared/sandbox/marker'
+import { fakeSandboxGit } from '@tests/fakes/sandbox-git'
 import { sid } from '@tests/fakes/session-id'
 import { agent, changed, never, snapshot } from '../sandbox/deletion.testutil'
 
@@ -84,9 +87,11 @@ function setup() {
   }
   const terminals = running.terminals
   Object.assign(running.stop, { terminals })
-  const log = { error: vi.fn(), info: vi.fn(), warn: vi.fn() }
+  const log = { error: vi.fn(), info: vi.fn(), warn: vi.fn(), debug: vi.fn() }
   const appFiles = { file: (...parts: string[]) => absolutePath(join(temp, 'userData', ...parts)) }
-  const deletion = sandboxDeletion(
+  const data = createAppData(appFiles.file, log)
+  const { environments: recents } = jsonRecents(data)
+  const { deletion, keeping } = sandboxEndings(
     {
       platform: {
         id: process.platform as 'win32' | 'darwin' | 'linux',
@@ -95,10 +100,17 @@ function setup() {
       files: environmentFiles,
       sandbox: {
         folders: sandboxFolders(),
-        data: (file, logger, paths) => jsonFolderData(createAppData(file, logger), file, logger, paths)
+        git: fakeSandboxGit(),
+        data: (file, logger, paths) => jsonFolderData(data, file, logger, paths)
       }
     },
-    { appFiles, log, running: () => running } as unknown as Parameters<typeof sandboxDeletion>[1],
+    {
+      appFiles,
+      log,
+      recents,
+      dialog: { chooseFolder: async () => null },
+      running: () => running
+    } as unknown as Parameters<typeof sandboxEndings>[1],
     {
       place: { root: absolutePath(join(temp, 'userData', 'Sandboxes')), profile: 'profil' },
       markerOf: async () => ({
@@ -111,7 +123,7 @@ function setup() {
       changesOf: async () => changed(0)
     }
   )
-  return { state, calls, log, ...deletion }
+  return { state, calls, log, data, recents, keeping, ...deletion }
 }
 type State = ReturnType<typeof setup>['state']
 
@@ -186,4 +198,39 @@ it('lässt die Daten der Anbieter unverändert, auch wo sie die Sandbox nennen',
   vi.unstubAllEnvs()
   expect(await snapshot(home)).toEqual(before)
   expect(await readFile(join(home, '.claude.json'), 'utf8')).toContain('hasTrustDialogAccepted')
+})
+
+it('nimmt nach dem Behalten den neuen Ordner ohne Kennzeichen in die Liste und vergisst den alten Pfad', async () => {
+  const target = setup()
+  const place = absolutePath(join(temp, 'projekte'))
+  await mkdir(place)
+  target.recents.remember(box, 1, { createdAt: 1 })
+  target.recents.remember(place, 2)
+  target.data.update(APP_FILES.recentItems, () => ({ [box]: [{ kind: 'file', id: 'a.md', openedAt: 1 }] }))
+  const result = await target.keeping.move(box, place, { signal: never() })
+  const kept = join(place, 'sandbox-abc234')
+  expect(result).toEqual({ kept: true, path: kept, gaps: [] })
+  expect(target.recents.list()).toEqual({
+    value: [
+      { path: kept, openedAt: expect.any(Number), sandbox: undefined },
+      { path: place, openedAt: 2, sandbox: undefined }
+    ]
+  })
+  expect(await readFile(join(temp, 'userData', 'environments.json'), 'utf8')).not.toContain('createdAt')
+  expect(target.data.read(APP_FILES.recentItems)).toEqual({})
+  expect(target.calls).toEqual(['forget true false'])
+})
+
+it('behält nicht, solange ein eigenes Fenster offen ist oder jemand Fremdes dort arbeitet', async () => {
+  const target = setup()
+  const place = absolutePath(join(temp, 'projekte'))
+  await mkdir(place)
+  target.state.windows = [box]
+  expect(await target.keeping.move(box, place, { signal: never() })).toEqual({ reason: 'running' })
+  Object.assign(target.state, { windows: [], claude: [agent(box)] })
+  const ending = { signal: never(), endOwn: true }
+  expect(await target.keeping.move(box, place, ending)).toEqual({ reason: 'foreign-writer' })
+  target.state.startedHere = true
+  expect(await target.keeping.move(box, place, ending)).toMatchObject({ kept: true, gaps: [] })
+  expect(target.calls).toEqual([`stop ${sid('s1')}`, 'forget true false'])
 })
