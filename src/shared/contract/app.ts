@@ -13,6 +13,7 @@ import type { Language, LanguageSetting } from '../i18n'
 import * as v from 'valibot'
 import { event, message, none, nothing, request, schemaOf } from './define'
 import { MAX_STORED_PANES, storedLayout, storedSidebarContent } from './stored-layout'
+import { MAX_QUIT_SANDBOXES, quitSandboxAnswerSchema, quitSandboxSchema, type QuitSandbox } from '../sandbox/quitting'
 import { CLI_NAME } from '../plugins/define'
 import { FAILURE_REASONS } from '../plugins/failure'
 import { entry, MAX_PATH, requestId } from './values'
@@ -52,6 +53,8 @@ export interface QuitQuestion {
   cancel: string
   /** Der Fokus liegt auf „Abbrechen“: Die Antwort schließt Terminals, in denen ein Programm läuft (terminal/44). */
   focusCancel?: boolean
+  /** Sandbox-Projekte, über die der Nutzer entscheidet oder die bleiben (sandbox-projekt/09); nur beim Beenden. */
+  sandboxes?: QuitSandbox[]
 }
 
 /** Eine Stelle in der Seite, in CSS-Pixeln, ganzzahlig, wie sie ein Knopf liefert. */
@@ -91,7 +94,8 @@ const quitQuestion = schemaOf<QuitQuestion>()(
     keep: v.string(),
     stop: v.exactOptional(v.string()),
     cancel: v.string(),
-    focusCancel: v.exactOptional(v.boolean())
+    focusCancel: v.exactOptional(v.boolean()),
+    sandboxes: v.exactOptional(v.array(quitSandboxSchema))
   })
 )
 
@@ -301,8 +305,16 @@ export const app = {
    * ihnen geschieht (app-rahmen/27). Antwort mit `app.answerQuit`.
    */
   quitQuestion: event('app.quit-question', quitQuestion, { role: 'command' }),
-  /** Die Antwort auf `quitQuestion`. */
-  answerQuit: message('app.answer-quit', { in: v.object({ requestId, choice: v.picklist(QUIT_CHOICES) }) })
+  /** Die Rückfrage steht im Fenster: Das System fragt nicht mehr daneben, wie lange der Nutzer auch liest. */
+  quitQuestionShown: message('app.quit-question-shown', { in: v.object({ requestId }) }),
+  /** Die Antwort auf `quitQuestion`, mit der Wahl zu ihren Sandbox-Projekten. */
+  answerQuit: message('app.answer-quit', {
+    in: v.object({
+      requestId,
+      choice: v.picklist(QUIT_CHOICES),
+      sandboxes: v.exactOptional(v.pipe(v.array(quitSandboxAnswerSchema), v.maxLength(MAX_QUIT_SANDBOXES)))
+    })
+  })
 }
 
 export interface WindowNotice {

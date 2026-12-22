@@ -50,7 +50,7 @@ export interface AppRouteDependencies {
   shell: Pick<ShellHost, 'openUrl'>
   /** Die Rückfragen mit ihrem Zustand aus dem Zusammenbau (architecture/94). */
   leave: Pick<Leave, 'answerLeave' | 'checkingLeave'>
-  quit: Pick<Quit, 'quitAnswerReceived'>
+  quit: Pick<Quit, 'quitAnswerReceived' | 'quitQuestionShown'>
   /** Die Rückfragen vor dem Abschalten einer Kern-Erweiterung (erweiterungen/08). */
   switchOff: Pick<SwitchOff, 'mayDisable' | 'panesAnswered'>
   /** Die Kern-Erweiterungen, deren Start fehlschlug (`switchMainPlugins`, erweiterungen/07). */
@@ -149,6 +149,8 @@ export function routeApp(router: AppRouter, dependencies: AppRouteDependencies):
     showMenu: (point, sender) => windows.showMenu(sender, point),
     runCommand: (id, sender) => dependencies.commands.run(sender, id),
     recording: () => dependencies.commands.recording(),
-    answerQuit: ({ requestId, choice }, sender) => dependencies.quit.quitAnswerReceived(requestId, choice, sender)
+    quitQuestionShown: ({ requestId }, sender) => dependencies.quit.quitQuestionShown(requestId, sender),
+    answerQuit: ({ requestId, choice, sandboxes }, sender) =>
+      dependencies.quit.quitAnswerReceived(requestId, choice, sender, sandboxes)
   })
 }

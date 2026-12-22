@@ -22,7 +22,7 @@ import type { AbsolutePath } from '../../shared/brands'
 import type { Disposable } from '../ports/disposable'
 import type { WindowConnection } from '../ports/connection'
 import type { ScopeOf } from '../page/connection-scope'
-import type { ClosePermission, OpenEnvironment, WindowRegistry } from '../ports/window-registry'
+import type { CloseAgreement, OpenEnvironment, WindowRegistry } from '../ports/window-registry'
 import { createAttention } from './attention-window'
 import { createWindowTitles } from './window-title'
 import type { AppWindow, Rectangle, WindowHost, WindowState, ZoomStep } from '../ports/app-windows'
@@ -41,7 +41,7 @@ export interface WindowParts {
   /** Die Rückfrage vor dem Schließen; ihren Zustand baut der Zusammenbau (`createLeave`). */
   leave: Pick<Leave, 'askToLeave' | 'closed' | 'stillAllowed'>
   /** Fragt nach laufenden Shells und Aufträgen (terminal/44). */
-  mayCloseShells(page: WindowConnection): Promise<ClosePermission | false>
+  mayCloseShells(page: WindowConnection): Promise<CloseAgreement | false>
   /** Der Zusteller übersteht das Neuladen einer Seite, solange das Fenster offen bleibt. */
   onEnvironmentOpen?(root: AbsolutePath): Disposable
   /** Hier entstehen `environment.opened` und `environment.closed` (erweiterungen/14). */
@@ -96,7 +96,7 @@ export function createWindows(
   const closeHides = createCloseHides({ hidesOnClose, quitting, closeHint, menuBar: host === 'darwin' })
 
   /** Beim Wechsel schon eingeholte Zustimmung, nur für das nächste Schließen. */
-  const permissions = new Map<number, ClosePermission>()
+  const permissions = new Map<number, CloseAgreement>()
 
   /**
    * Schließt sich ein Umgebungs-Fenster, fragt es vorher bei ungespeicherten
@@ -112,12 +112,14 @@ export function createWindows(
     let asking = false
     window.on('closed', () => leave.closed(connection, confirmed || quitting() ? root : undefined))
 
-    async function closeIfAllowed(prior: ClosePermission | undefined) {
-      const transition = Symbol()
-      if (!(await leave.askToLeave(window.page, dialog, scopeOf, transition)) || window.isDestroyed()) return
+    async function closeIfAllowed(prior: CloseAgreement | undefined) {
+      const agreed = typeof prior === 'object' && 'transition' in prior ? prior.transition : undefined
+      const transition = agreed ?? Symbol()
+      if (!agreed && !(await leave.askToLeave(window.page, dialog, scopeOf, transition))) return
+      if (window.isDestroyed()) return
       const permission = prior ?? (await mayCloseShells(window.page))
       if (!permission || window.isDestroyed() || !leave.stillAllowed(window.page, transition)) return
-      if (permission !== true && (await permission.stop()) === false) return
+      if (permission !== true && 'stop' in permission && (await permission.stop()) === false) return
       if (window.isDestroyed() || !leave.stillAllowed(window.page, transition)) return
       confirmed = true
       window.close()
