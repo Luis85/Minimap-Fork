@@ -8,14 +8,13 @@ import { config } from '@tests/unit/shared/workflow/board.testutil'
 import { templateVariables } from '@src/shared/template-variables/registry'
 import type { TemplateContext, TemplateVariable } from '@src/shared/template-variables/types'
 import {
-  anchorOf,
   catalogGroups,
   exampleContext,
   exampleOf,
   promptVariables,
-  templatesTabs,
   usesInRegistry
 } from '@src/renderer/src/workflow/template-variables-view'
+import { anchorOf, templatesTabs } from '@src/renderer/src/workflow/templates-tabs'
 
 const byId = (id: string): TemplateVariable => templateVariables.find((variable) => variable.id === id)!
 const describe_ = (variable: TemplateVariable): string => variable.description

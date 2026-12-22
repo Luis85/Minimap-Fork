@@ -17,20 +17,10 @@ import type {
 import type { Language } from '../../../shared/i18n'
 import type { Feature, Ticket, WorkflowConfig } from '../../../shared/workflow/model'
 import { usesOfEntries, type TemplateEntry } from '../../../shared/workflow/templates'
+import { anchorOf } from './templates-tabs'
 
 /** Ein Name, wie er in einer Vorlage steht. */
 export const braced = (name: string): string => `{{${name}}}`
-
-/** Der Anker eines Eintrags im Katalog: `id` und `data-setting`, Ziel von `page.open('workflow-templates', …)` (Q40). */
-export const VARIABLE_ANCHOR = 'variable-'
-export const anchorOf = (id: string): string => `${VARIABLE_ANCHOR}${id}`
-
-/** Die Reiter von Einstellungen › Workflow › Vorlagen (Q13, Q38). */
-export type TemplatesTab = 'templates' | 'prompts' | 'variables'
-
-/** Die Reiter in ihrer Folge; „Prompt-Texte“ nur, wenn sein Inhalt eingetragen ist (bis cli-aufrufe/25 nicht). */
-export const templatesTabs = (prompts: boolean): TemplatesTab[] =>
-  prompts ? ['templates', 'prompts', 'variables'] : ['templates', 'variables']
 
 type VariableContext = TemplateVariable['context']
 type Registry = readonly TemplateVariable[]
