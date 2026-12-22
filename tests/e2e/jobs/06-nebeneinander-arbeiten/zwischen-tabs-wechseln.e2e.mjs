@@ -107,7 +107,7 @@ nordlicht(({ openProject }) => {
 
       await test.step('„Alle Tabs“, „2“ suchen, Enter: „Workspace 2“ steht vorn', async () => {
         await byRole('button', 'Alle Tabs').click()
-        await expect(byRole('searchbox', 'Tabs suchen')).toBeFocused()
+        await expect(byRole('combobox', 'Tabs suchen')).toBeFocused()
         await keys('2')
         await expect(byRole('option', /^Workspace 2, /)).toHaveAttribute('aria-selected', 'true')
         await keys(Key.Enter)
