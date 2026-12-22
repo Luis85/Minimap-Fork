@@ -26,5 +26,11 @@ export function usePrWorkspace() {
     await store.load()
     store.open(id)
   }
-  return { store, listing, refresh, created }
+  const listScroll = computed({
+    get: () => store.scroll,
+    set: (position: number) => {
+      store.scroll = position
+    }
+  })
+  return { store, listing, refresh, created, listScroll }
 }

@@ -2,7 +2,7 @@ import type { PullRequest } from '../../../shared/pull-requests'
 import { active, matchesFilter, type Filter } from './list'
 
 export const inboxFilters = ['inbox', 'requested', 'failed', 'unresolved', 'changesRequested', 'notes'] as const
-export type InboxFilter = (typeof inboxFilters)[number]
+type InboxFilter = (typeof inboxFilters)[number]
 export type QueueFilter = Filter | InboxFilter | 'github'
 export function attention(pr: PullRequest, login: string | null) {
   const reasons: (Exclude<InboxFilter, 'inbox'> | 'blocked' | 'review')[] = []

@@ -11,17 +11,17 @@ import './pull-requests.css'
 
 const t = usePrMessages()
 const m = computed(() => t.value.pullRequests)
-const { store, listing, refresh, created } = usePrWorkspace()
+const { store, listing, refresh, created, listScroll } = usePrWorkspace()
 const body = ref<HTMLElement>()
 usePageHeading(computed(() => body.value?.querySelector('h1') ?? null))
 watch([listing, () => store.id], async () => {
   await nextTick()
   if (!body.value) return
-  body.value.scrollTop = listing.value ? store.scroll : 0
+  body.value.scrollTop = listing.value ? listScroll.value : 0
   body.value.querySelector('h1')?.focus({ preventScroll: true })
 })
 function remember() {
-  if (listing.value && body.value) store.scroll = body.value.scrollTop
+  if (listing.value && body.value) listScroll.value = body.value.scrollTop
 }
 </script>
 <template>

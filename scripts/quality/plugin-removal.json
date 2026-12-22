@@ -231,11 +231,13 @@
     "files": [
       "src/shared/plugins/harness-details/**",
       "src/main/ipc/plugins/harness-details/**",
+      "tests/unit/main/ipc/plugins/harness-details/**",
       "src/renderer/src/plugins/harness-details/**",
       "src/shared/i18n/*/harness-details.ts",
       "src/shared/contract/harness-details.ts",
       "src/shared/harness/**",
       "src/renderer/src/components/harness-details/**",
+      "src/renderer/src/composables/use-turn-log.ts",
       "tests/unit/renderer/src/components/harness-details/**",
       "tests/unit/shared/harness/**"
     ]

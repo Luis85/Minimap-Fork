@@ -1,0 +1,45 @@
+import { it, expect } from 'vitest'
+import { parse } from 'valibot'
+import { nativeHistoryEntry } from '@src/main/ports/native-history'
+import { readTurns } from '@src/main/ipc/plugins/harness-details/turns'
+const sessionId = 'b26ed63f-8ae6-4daa-9320-9e234eacb754'
+function entry(id: string, count: number) {
+  return parse(nativeHistoryEntry, {
+    kind: 'native',
+    cwd: '/tmp',
+    environment: '/tmp',
+    conversation: {
+      snapshot: {
+        sessionId: id,
+        phase: 'free',
+        providerId: 'test',
+        accountId: 'user',
+        threadId: 'thread',
+        sequence: 0,
+        lastRun: null
+      },
+      history: Array.from({ length: count }, (_, i) => ({
+        commandId: String(i),
+        prompt: 'Text ' + i,
+        promptPrefix: 'Plan',
+        events: [],
+        ...(i && { submittedAt: i })
+      }))
+    }
+  })
+}
+it('lädt nur den angeforderten Zug, auch bei gleicher Befehlskennung in anderen Sessions', () => {
+  const a = entry(sessionId, 102)
+  const b = entry('b26ed63f-8ae6-4daa-9320-9e234eacb755', 2)
+  const result = readTurns([a, b], {})
+  expect(result.rows).toHaveLength(100)
+  expect(result.more).toBe(true)
+  expect(result.detail).toMatchObject({ prompt: 'Text 101', prefix: 'Plan' })
+  expect(result.rows[0]).not.toHaveProperty('prompt')
+  const key = result.rows[2]!.key
+  expect(readTurns([a], { key }).detail?.ordinal).toBe(100)
+  expect(readTurns([b], { key }).detail).toBeNull()
+  expect(readTurns([a, b], { session: b.conversation.snapshot.sessionId }).rows.at(-1)?.at).toBeNull()
+  b.archived = true
+  expect(readTurns([b], {}).rows).toHaveLength(0)
+})

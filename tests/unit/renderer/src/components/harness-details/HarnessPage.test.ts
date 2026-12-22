@@ -5,6 +5,33 @@ import { mountWithApp } from '@tests/unit/mount'
 import { harnessDetails } from '@src/shared/contract/harness-details'
 import { terminalTurns } from '@src/shared/harness/turns'
 import HarnessPage from '@src/renderer/src/components/harness-details/HarnessPage.vue'
+it('verwirft eine verspätete Auswahl nach dem Zurückwechseln', async () => {
+  const api = createFakeApi()
+  const rows = terminalTurns('s', 'demo', [
+    { kind: 'message', role: 'user', text: 'B' },
+    { kind: 'message', role: 'user', text: 'A' }
+  ])
+  let finish = () => {}
+  const pending = new Promise<void>((resolve) => {
+    finish = resolve
+  })
+  api.answer(harnessDetails.turns, async ({ key }) => {
+    if (key) await pending
+    return { rows, detail: rows[key ? 1 : 0]!, more: false }
+  })
+  const { wrapper } = mountWithApp(HarnessPage, { api, language: 'en' })
+  await flushPromises()
+  const buttons = wrapper.findAll('.rows button')
+  await buttons[1]!.trigger('click')
+  await buttons[0]!.trigger('click')
+  finish()
+  await flushPromises()
+  expect(wrapper.get('.meta').text()).toContain('Turn 2')
+  await wrapper.findAll('.flow button')[0]!.trigger('click')
+  await wrapper.get('.heading button').trigger('click')
+  expect(wrapper.get('pre').text()).toBe('A')
+  wrapper.unmount()
+})
 it('fixiert die Antwort auch nach dem Herausrollen und folgt erst auf Wunsch wieder', async () => {
   const api = createFakeApi()
   let count = 6

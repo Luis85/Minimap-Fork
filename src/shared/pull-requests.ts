@@ -23,7 +23,7 @@ export const prReasons = [
 export type PrReason = (typeof prReasons)[number]
 export type PrResult<T> = { value: T } | Refused<PrReason>
 
-export const reviewSignals = v.object({
+const reviewSignals = v.object({
   ci: v.picklist(['failed', 'pending', 'passed', 'unknown']),
   requested: v.boolean(),
   changesRequested: v.boolean(),

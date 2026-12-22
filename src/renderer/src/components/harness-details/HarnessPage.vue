@@ -2,7 +2,7 @@
 import { computed, ref, useTemplateRef } from 'vue'
 import { useMessages } from '../../composables/use-i18n'
 import { usePageHeading } from '../../composables/use-page-heading'
-import { useTurnLog } from './use-turn-log'
+import { useTurnLog } from '../../composables/use-turn-log'
 import HarnessFlow from './HarnessFlow.vue'
 import { maskText } from '../../../../shared/harness/turns'
 const props = defineProps<{ hidden?: boolean }>()

@@ -1,9 +1,9 @@
 import { computed, ref, shallowRef, watch } from 'vue'
-import { api } from '../../app/api'
-import { useInterval } from '../../composables/use-dom-event'
-import { useSessionsStore } from '../../stores/sessions'
-import { providerOf } from '../../sessions/session-identity'
-import { terminalTurns, type Turn, type TurnSnapshot } from '../../../../shared/harness/turns'
+import { api } from '../app/api'
+import { useInterval } from './use-dom-event'
+import { useSessionsStore } from '../stores/sessions'
+import { providerOf } from '../sessions/session-identity'
+import { terminalTurns, type Turn, type TurnSnapshot } from '../../../shared/harness/turns'
 
 export function useTurnLog(hidden: () => boolean) {
   const store = useSessionsStore()
