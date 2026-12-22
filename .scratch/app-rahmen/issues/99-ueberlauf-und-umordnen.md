@@ -1,4 +1,5 @@
 ---
+stage: build
 references:
   - .scratch/app-rahmen/specs/tabs.md
   - docs/adr/0040-tabs-im-hauptbereich.md
@@ -33,3 +34,4 @@ Plan: Entscheidungen 11, 12. Vorbild für Liste mit Suche: `WorkspaceSwitcher.vu
 
 ## Comments
 - 2026-12-20: Übergabe an den Autopilot.
+- 2026-12-22: Gebaut in Welle 3 (122f91bff, 9b709e2be, e6b2a77d9, 58db12cfb, 4b2f584fb, 2e14afea6), Prüfung am Ende. Reihe scrollt (Mausrad seitwärts), vorderer Tab bleibt sichtbar auch beim Schmalerwerden (ResizeObserver); „Alle Tabs“ (`TabAllList.vue`) mit Suche, ↑/↓, Enter, Esc; Ziehen mit eigenem MIME-Typ und Linie (`use-slot-drag.ts`, auch vom Band genutzt); Mod+Umschalt+Bild↑/↓ sagt „Verschoben: Tab n von m“ an, Ziehen sagt nichts an. Live geprüft mit 20 Tabs bei 1030 px: je 135 px, vorderer Tab sichtbar. E2E-Schritte in `06/zwischen-tabs-wechseln` lokal nicht gelaufen.
