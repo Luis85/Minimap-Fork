@@ -24,7 +24,7 @@ export interface ProfilePreview {
   readonly profile: ProfileId
   /** `full` warnt immer, gleich welche Abweichung. */
   readonly warns: boolean
-  /** Kein Wert einstellbar (`read-only`, Codex-RPC, Ollama). */
+  /** Kein Wert einstellbar (`read-only`, Codex-RPC, Ollama, `claude.background`). */
   readonly locked: boolean
   readonly rows: readonly ProfileRowPreview[]
 }

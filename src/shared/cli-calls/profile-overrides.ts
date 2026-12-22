@@ -2,8 +2,8 @@
  * Abweichungen der Profilabbildung (cli-aufrufe/29, ADR 0045, Q16): was ein Profil je Weg setzt, lässt sich in
  * `cli-calls.json` unter `paths.<weg>.profiles.<profil>` ändern oder entfernen. Einstellbar ist nur ein Wert, den das
  * Profil selbst setzt und der `policy` ist: `read-only` nie (Inbox, Studio, Antwort nur lesend und die Regel
- * `readOnly` der Umgebung verlassen sich darauf), Codex-RPC und das Werkzeugangebot von Ollama auch nicht (fest in der
- * Abbildung). Speichern, Lesen und Zusammensetzen prüfen mit derselben Regel; die Abweichung gilt für das Profil mit
+ * `readOnly` der Umgebung verlassen sich darauf), Codex-RPC, das Werkzeugangebot von Ollama und der Modus auf `--bg`
+ * (Q28) auch nicht (fest in der Abbildung). Speichern, Lesen und Zusammensetzen prüfen mit derselben Regel; die Abweichung gilt für das Profil mit
  * und ohne Unterwahl `shell`.
  */
 import { cliCallPath } from './catalog'

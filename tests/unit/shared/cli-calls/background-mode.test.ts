@@ -66,7 +66,16 @@ describe('gespeicherte Abweichung des Modus auf --bg (Q28)', () => {
     ])
   })
 
-  it('ändert die Flags des Starts nicht, die die Antwort an Hintergrund-Sessions wieder vorfindet', () => {
+  it('eine gespeicherte Abweichung des Eintrags fällt beim Lesen ebenso weg', () => {
+    const entries = { paths: { 'claude.background': { entries: { 'permission-mode': { value: 'dontAsk' } } } } }
+    const { paths, invalid } = readCliCallPaths(entries)
+    expect(paths).toEqual({})
+    expect(invalid).toMatchObject([
+      { path: 'claude.background', part: 'entries', entry: 'permission-mode', reason: 'flag-locked' }
+    ])
+  })
+
+  it('lässt den Modus im zusammengesetzten Start mit --bg unverändert', () => {
     const start = backgroundStartCall({ folder: '', prompt: 'los' })
     if ('reason' in start) throw new Error(start.reason)
     const perCall = { ...start, profile: { id: 'full' as const } }
