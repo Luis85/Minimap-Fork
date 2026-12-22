@@ -80,6 +80,22 @@ describe('RecentCard', () => {
       ])
     })
 
+    it('bietet „Sandbox löschen …“ neben ✕, ein gewöhnlicher Ordner nicht (sandbox-projekt/08)', async () => {
+      const html = await renderHtml(RecentCard, { environment: environment({ sandbox: true }) })
+      expect(html).toMatch(
+        /class="button quiet forget remove" aria-label="Projekt löschen …" title="Sandbox löschen …">/
+      )
+      expect(await renderHtml(RecentCard, { environment: environment() })).not.toContain('löschen')
+    })
+
+    it('sagt, dass sie gerade gelöscht wird, und lässt sich so lange nicht öffnen', async () => {
+      const props = { environment: environment({ sandbox: true }), removing: true, changes: counts(2) }
+      expect(await details(props)).toEqual(['Sandbox', 'Wird gelöscht …'])
+      const html = await renderHtml(RecentCard, props)
+      expect(html).toMatch(/<button type="button" class="card" disabled aria-busy="true"/)
+      expect(html.match(/ disabled/g)).toHaveLength(3)
+    })
+
     it('öffnet nichts, wenn ihr Ordner fehlt', async () => {
       const html = await renderHtml(RecentCard, { environment: environment({ sandbox: true, missing: true }) })
       expect(html).toMatch(/^<li>\n<div class="card missing">/)

@@ -8,7 +8,7 @@ import { lossTexts } from '../../start/start-page'
 defineProps<{
   orphan: OrphanedSandbox
   changes?: SandboxChangesReply | undefined
-  /** Dort arbeitet jemand außerhalb von Minimap. */
+  /** Dort arbeitet Fremdes, oder es lässt sich nicht nachsehen. */
   foreign?: boolean
 }>()
 const t = useMessages()

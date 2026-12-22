@@ -1,14 +1,25 @@
 <script setup lang="ts">
 import type { SandboxChangesReply } from '../../../../shared/sandbox/changes'
+import type { SandboxWorkReply } from '../../../../shared/sandbox/removal'
+import { computed } from 'vue'
 import { useMessages } from '../../composables/use-i18n'
-import { lossTexts } from '../../start/start-page'
+import { lossTexts, workTexts } from '../../start/start-page'
 import AppIcon from '../ui/AppIcon.vue'
 import ModalDialog from '../ui/ModalDialog.vue'
 
-/** Die Rückfrage vor dem Löschen einer verwaisten Sandbox (sandbox-projekt/06): ihr Name und was mit ihr verloren geht. */
-defineProps<{ name: string; changes: SandboxChangesReply | undefined }>()
+/**
+ * Die Rückfrage vor dem Löschen einer Sandbox (sandbox-projekt/06, 08): ihr Name, was mit ihr verloren geht und was
+ * darin läuft. In einer verwaisten läuft nichts Eigenes.
+ */
+const props = defineProps<{
+  name: string
+  changes: SandboxChangesReply | undefined
+  work?: SandboxWorkReply | undefined
+}>()
 defineEmits<{ cancel: []; remove: [] }>()
 const t = useMessages()
+const running = computed(() => workTexts(t.value, props.work))
+const details = computed(() => [...lossTexts(t.value, props.changes ?? { reason: 'unknown' }), ...running.value])
 </script>
 
 <template>
@@ -29,14 +40,14 @@ const t = useMessages()
         <AppIcon name="close" />
       </button>
     </header>
-    <p id="sandbox-remove-detail" class="detail">{{ lossTexts(t, changes ?? { reason: 'unknown' }).join(' · ') }}</p>
+    <p id="sandbox-remove-detail" class="detail">{{ details.join(' · ') }}</p>
     <!-- Der Fokus liegt auf „Abbrechen“: Enter löscht nichts. -->
     <div class="actions">
       <button type="button" class="button quiet cancel" autofocus @click="close">
         {{ t.sandbox.orphan.cancel }} <kbd>Esc</kbd>
       </button>
       <button type="button" class="button danger" @click="answer(() => $emit('remove'))">
-        {{ t.sandbox.orphan.remove }}
+        {{ running.length ? t.sandbox.quit.stopAndRemove : t.sandbox.orphan.remove }}
       </button>
     </div>
   </ModalDialog>

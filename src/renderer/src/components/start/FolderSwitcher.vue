@@ -2,8 +2,9 @@
 /**
  * Der Umschalter des Ordners in der Titelzeile einer Umgebung (app-rahmen/29):
  * Logo, Ordnername und Git-Branch. Er öffnet die zuletzt geöffneten Ordner,
- * „Ordner öffnen …“, „Sandbox-Projekt“ und „Startseite“. Ein anderer Ordner öffnet sich in seinem
- * Fenster; dieses bleibt offen und fragt nichts.
+ * „Ordner öffnen …“, „Sandbox-Projekt“ und „Startseite“, im Fenster einer
+ * Sandbox auch „Sandbox löschen …“ (sandbox-projekt/08). Ein anderer Ordner
+ * öffnet sich in seinem Fenster; dieses bleibt offen und fragt nichts.
  *
  * Das Menü ist Teil der Oberfläche, kein App-Menü des Systems; Tastatur und
  * Schließen kommen aus `usePopupMenu`, die Einträge aus dem Register.
@@ -21,18 +22,18 @@ import {
 } from '../../../../shared/commands'
 import type { Environment, RecentEnvironment } from '../../../../shared/environment'
 import { api } from '../../app/api'
-import { readableError } from '../../errors/readable-error'
 import { appShortcut } from '../../app/shortcut'
+import { useFolderActions } from '../../composables/use-folder-actions'
 import { useMessages } from '../../composables/use-i18n'
 import { usePopupMenu } from '../../composables/use-popup-menu'
-import { failureText, sandboxFailure, type ActionFailure } from '../../start/start-page'
+import { failureText } from '../../start/start-page'
 import { useGitBranchStore } from '../../stores/git-branch'
-import { useSandboxStore } from '../../stores/sandbox'
 import AppIcon from '../ui/AppIcon.vue'
 import BrandLogo from '../frame/BrandLogo.vue'
 import ErrorDetails from '../ui/ErrorDetails.vue'
 import SandboxChip from '../ui/SandboxChip.vue'
 import FolderEntryLabel from './FolderEntryLabel.vue'
+import SandboxRemoveDialog from './SandboxRemoveDialog.vue'
 
 const props = defineProps<{ environment: Environment }>()
 
@@ -42,11 +43,14 @@ const menuId = useId()
 const folderShortcut = appShortcut.command('open-folder')
 const title = (id: UiCommandId): string => commandTitle(t.value, id)
 /** Die Wege unter den Ordnern, aus dem Register. */
-const commands = computed(() => menuEntries(folderMenuCommands, t.value, undefined, api.host.id))
+const commands = computed(() =>
+  menuEntries(folderMenuCommands, t.value, { sandbox: props.environment.sandbox === true }, api.host.id)
+)
 const icons = {
   'folder-choose': 'folder',
   'folder-sandbox': 'spark',
-  'folder-start-page': 'back'
+  'folder-start-page': 'back',
+  'folder-sandbox-remove': 'trash'
 } as const satisfies Record<FolderMenuCommandId, string>
 
 const store = useGitBranchStore()
@@ -103,49 +107,30 @@ function onToggleClick(): void {
   else void show(undefined)
 }
 
-/** Ein anderer Ordner öffnet sich oder der Ordnerdialog ist offen; beides meldet der Aufruf erst am Ende. */
-const busy = ref(false)
-/** Das Öffnen scheiterte: ein Hinweis unter dem Knopf, bis er geschlossen wird. */
-const failure = ref<ActionFailure>()
-/** Es entsteht ein Sandbox-Projekt; nur mit `busy`. */
-const creatingSandbox = ref(false)
-const busyText = computed(() => (creatingSandbox.value ? t.value.sandbox.creating : t.value.start.opening))
-
-async function run(action: () => Promise<void>): Promise<void> {
-  if (busy.value) return
-  busy.value = true
-  failure.value = undefined
-  try {
-    await action()
-  } catch (error) {
-    failure.value = { action: 'openFailed', error: readableError(error) }
-  } finally {
-    busy.value = false
-  }
-}
+const { busy, failure, busyText, question, ...actions } = useFolderActions(() => props.environment)
 
 function openRecent(entry: Environment): void {
   hide(true)
   if (entry.path === props.environment.path) return
-  void run(() => api.environments.openBeside(entry.path))
+  void actions.open(entry.path)
 }
 
 const runs: Handlers<FolderMenuCommandId, void> = {
   'folder-choose': () => {
     hide(true)
-    void run(() => api.environments.chooseBeside())
+    void actions.choose()
   },
   'folder-sandbox': () => {
     hide(true)
-    void run(async () => {
-      creatingSandbox.value = true
-      failure.value = await sandboxFailure(() => useSandboxStore().createBeside())
-      creatingSandbox.value = false
-    })
+    void actions.createSandbox()
   },
   'folder-start-page': () => {
     hide(true)
     void api.app.showStartPage()
+  },
+  'folder-sandbox-remove': () => {
+    hide(true)
+    void actions.askRemoval()
   }
 }
 </script>
@@ -199,21 +184,32 @@ const runs: Handlers<FolderMenuCommandId, void> = {
         <FolderEntryLabel :environment="entry" />
       </button>
       <hr />
-      <button
-        v-for="entry in commands"
-        :key="entry.id"
-        type="button"
-        class="item"
-        role="menuitem"
-        tabindex="-1"
-        :data-command="entry.id"
-        @click="execute(runs, entry.id, undefined)"
-      >
-        <AppIcon :name="icons[entry.id]" class="small icon" />
-        <span class="text">{{ entry.label }}</span>
-        <kbd v-if="entry.id === 'folder-choose'" class="menu-shortcut" aria-hidden="true">{{ folderShortcut }}</kbd>
-      </button>
+      <template v-for="entry in commands" :key="entry.id">
+        <hr v-if="entry.separated" />
+        <button
+          type="button"
+          class="item"
+          :class="{ danger: entry.danger }"
+          role="menuitem"
+          tabindex="-1"
+          :data-command="entry.id"
+          @click="execute(runs, entry.id, undefined)"
+        >
+          <AppIcon :name="icons[entry.id]" class="small icon" />
+          <span class="text">{{ entry.label }}</span>
+          <kbd v-if="entry.id === 'folder-choose'" class="menu-shortcut" aria-hidden="true">{{ folderShortcut }}</kbd>
+        </button>
+      </template>
     </div>
+    <Teleport v-if="question" to="body">
+      <SandboxRemoveDialog
+        :name="question.name"
+        :changes="question.changes"
+        :work="question.work"
+        @cancel="actions.cancelRemoval()"
+        @remove="actions.removeSandbox()"
+      />
+    </Teleport>
   </div>
 </template>
 
@@ -384,6 +380,11 @@ const runs: Handlers<FolderMenuCommandId, void> = {
 .item .icon,
 .item .check {
   color: var(--hidden);
+}
+
+.item.danger,
+.item.danger .icon {
+  color: var(--red);
 }
 
 .item .check {

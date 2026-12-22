@@ -10,6 +10,7 @@ import type { SandboxChangesReply } from '../../../shared/sandbox/changes'
 import type { KeepRefusal } from '../../../shared/sandbox/keeping'
 import type { DeletionRefusal } from '../../../shared/sandbox/deletion'
 import type { OrphanedSandbox, OrphanKeepReply, OrphanRemoveReply } from '../../../shared/sandbox/orphan'
+import type { SandboxRemoveReply, SandboxWorkReply } from '../../../shared/sandbox/removal'
 import type { SandboxFailure, SandboxReply } from '../../../shared/sandbox/model'
 import type { SessionOverview, SessionOverviews } from '../../../shared/session'
 
@@ -58,8 +59,10 @@ export async function orphanKept(keep: () => Promise<OrphanKeepReply>): Promise<
   }
 }
 
-/** Löscht eine verwaiste; der Hinweis, wenn sie blieb. */
-export async function orphanRemoved(remove: () => Promise<OrphanRemoveReply>): Promise<OrphanNotice | undefined> {
+/** Löscht eine Sandbox; der Hinweis, wenn sie blieb. Abbrechen ist keiner. */
+export async function sandboxRemoved(
+  remove: () => Promise<OrphanRemoveReply | SandboxRemoveReply>
+): Promise<OrphanNotice | undefined> {
   try {
     const reply = await remove()
     return 'reason' in reply ? { action: 'removeFailed', reason: reply.reason } : undefined
@@ -84,7 +87,7 @@ export function failureText(t: Messages, failure: ActionFailure): string {
   }
 }
 
-interface StartCard {
+export interface StartCard {
   environment: RecentEnvironment
   /** Die Übersicht der Sessions, soweit es schon eine gibt. */
   overview: SessionOverview | undefined
@@ -141,6 +144,17 @@ export function lossTexts(t: Messages, changes: Loss): string[] {
   return [
     ...(others > 0 ? [t.sandbox.changes(others)] : []),
     ...(worktrees > 0 ? [t.sandbox.orphan.worktrees(worktrees)] : [])
+  ]
+}
+
+/** Was in einer Sandbox läuft und mit ihr endet. */
+export function workTexts(t: Messages, work: SandboxWorkReply | undefined): string[] {
+  if (!work) return []
+  if ('reason' in work) return [t.sandbox.removal.workUnknown]
+  const { sessions, terminals } = work
+  return [
+    ...(sessions > 0 ? [t.sandbox.quit.sessions(sessions)] : []),
+    ...(terminals > 0 ? [t.sandbox.quit.terminals(terminals)] : [])
   ]
 }
 

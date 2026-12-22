@@ -13,8 +13,9 @@ import StartCardLabel from './StartCardLabel.vue'
 
 /**
  * Ein zuletzt geöffneter Ordner auf der Startseite, mit seiner Übersicht, soweit es eine gibt. Eine Sandbox trägt ihren
- * Chip und, sobald sie bekannt sind, ihre Änderungen (sandbox-projekt/03). Eine verwaiste öffnet nichts, sie bietet
- * „Behalten …“ und „Löschen“ (sandbox-projekt/06).
+ * Chip und, sobald sie bekannt sind, ihre Änderungen (sandbox-projekt/03). Neben ✕ löscht ein Knopf sie
+ * nach Rückfrage (sandbox-projekt/08). Eine verwaiste öffnet nichts, sie bietet „Behalten …“ und „Löschen“
+ * (sandbox-projekt/06).
  */
 defineProps<{
   environment: RecentEnvironment
@@ -23,10 +24,14 @@ defineProps<{
   /** Der Ordner, der gerade geöffnet wird. Solange geht keine Karte. */
   opening?: string | undefined
   orphan?: OrphanedSandbox | undefined
-  /** In der verwaisten arbeitet jemand außerhalb von Minimap: Dann löscht Minimap sie nicht. */
+  /** In der verwaisten arbeitet Fremdes, oder es lässt sich nicht nachsehen: Dann löscht Minimap sie nicht. */
   foreign?: boolean
   /** Die verwaiste, an der Minimap gerade arbeitet. Solange geht an keiner etwas. */
   working?: string | undefined
+  /** Minimap sieht nach, was mit dieser Sandbox verloren ginge. */
+  checking?: boolean
+  /** Minimap löscht diese Sandbox gerade. */
+  removing?: boolean
 }>()
 defineEmits<{ open: []; forget: []; keep: []; remove: [] }>()
 const t = useMessages()
@@ -76,8 +81,8 @@ const forgetKey = commandKeys(api.host.id, 'recent-forget')
         type="button"
         class="card"
         :class="statusClass(overview?.status)"
-        :disabled="opening !== undefined"
-        :aria-busy="opening === environment.path"
+        :disabled="opening !== undefined || removing"
+        :aria-busy="opening === environment.path || checking || removing"
         :aria-keyshortcuts="forgetKey"
         data-entry
         @click="$emit('open')"
@@ -85,19 +90,30 @@ const forgetKey = commandKeys(api.host.id, 'recent-forget')
       >
         <AppIcon name="folder" class="folder" />
         <StartCardLabel :name="environment.name" :path="environment.path">
-          <StartCardDetails :environment="environment" :overview="overview" :changes="changes" />
+          <StartCardDetails :environment="environment" :overview="overview" :changes="changes" :removing="removing" />
         </StartCardLabel>
         <!-- Platz für ✕, das über der Karte liegt: Name und Pfad laufen nicht darunter. -->
-        <span class="forget-slot" aria-hidden="true"></span>
-        <span v-if="opening === environment.path" class="spinner" aria-hidden="true"></span>
+        <span class="forget-slot" :class="{ two: environment.sandbox }" aria-hidden="true"></span>
+        <span v-if="opening === environment.path || checking || removing" class="spinner" aria-hidden="true"></span>
         <AppIcon v-else name="right" class="arrow" />
+      </button>
+      <button
+        v-if="environment.sandbox"
+        type="button"
+        class="button quiet forget remove"
+        :aria-label="t.sandbox.removal.named(environment.name)"
+        :title="t.sandbox.removal.action"
+        :disabled="opening !== undefined || checking || removing"
+        @click="$emit('remove')"
+      >
+        <AppIcon name="trash" class="small" />
       </button>
       <button
         type="button"
         class="button quiet forget"
         :aria-label="t.start.forgetNamed(environment.name)"
         :title="t.start.forget"
-        :disabled="opening !== undefined"
+        :disabled="opening !== undefined || removing"
         @click="$emit('forget')"
       >
         <AppIcon name="close" class="small" />
@@ -170,6 +186,10 @@ const forgetKey = commandKeys(api.host.id, 'recent-forget')
   width: 28px;
 }
 
+.forget-slot.two {
+  width: 60px;
+}
+
 /* Ruhig, bis die Zeile gemeint ist: beim Zeigen auf die Karte oder mit der Tastatur. */
 .forget {
   position: absolute;
@@ -182,6 +202,10 @@ const forgetKey = commandKeys(api.host.id, 'recent-forget')
   transform: translateY(-50%);
   opacity: 0;
   transition: opacity 120ms ease;
+}
+
+.forget.remove {
+  right: 73px;
 }
 
 .cards li:hover .forget,
