@@ -86,6 +86,16 @@ nordlicht(({ openProject }) => {
         }
       })
 
+      // Gingen die Tasten an `claude`, stünde in der Mitschrift unten mehr als „x“ (app-rahmen/98, Entscheidung 25).
+      await test.step('Im ersten Tab ins Terminal, Strg+Tab und Strg+Bild auf: der Tab wechselt hin und zurück', async () => {
+        await firstTab().click()
+        await terminalInput(shown().first()).click()
+        await keys(Key.Ctrl, Key.Tab)
+        await expect(secondTab()).toHaveAttribute('aria-selected', 'true')
+        await keys(Key.Ctrl, Key.PageUp)
+        await expect(firstTab()).toHaveAttribute('aria-selected', 'true')
+      })
+
       await test.step('attach startete einmal, die Shell ist dieselbe', async () => {
         expect(await attachStarts('wechsel06')).toBe(1)
         expect(await keptShells()).toEqual(shells)

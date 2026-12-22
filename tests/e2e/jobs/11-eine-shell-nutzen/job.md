@@ -98,7 +98,7 @@ Datei: `shell-uebersteht-das-neuladen.e2e.mjs`
 
 Datei: `laufendes-programm-nicht-verlieren.e2e.mjs`
 
-- **Auslöser:** Minimap beenden, Fenster schließen oder die Umgebung wechseln, während in einer Shell ein Programm läuft.
+- **Auslöser:** Minimap beenden, Fenster schließen (auch Mod+W am letzten Tab) oder die Umgebung wechseln, während in einer Shell ein Programm läuft.
 - **Ergebnis:** Eine Rückfrage nennt das Terminal, bevor etwas endet; „Abbrechen“ lässt Fenster und Programm; beim Wechsel fragt sie, bevor das neue Fenster öffnet. Ohne laufendes Programm fragt nichts.
 - **Grenzen:** Prozessbaum (echtes Kindprogramm), Beenden der App, Schließen des Fensters, Ordnerwahl des Systems, neues Fenster.
 
@@ -116,6 +116,14 @@ Datei: `laufendes-programm-nicht-verlieren.e2e.mjs`
 2. Fenster schließen → Rückfrage „Fenster schließen? 1 Terminal wird geschlossen.“
 3. „Abbrechen“ → Rückfrage weg, das Fenster bleibt.
 4. Strg+C in der Shell → `WARTEN ENDE`.
+
+### Journey (Abzweig, Mod+W): Mod+W schließt erst den Tab; am letzten fragt es wie das Schließen des Fensters
+
+1. Umgebung Nordlicht öffnen, „Neues Terminal“, `warten` → `WARTEN` im Puffer, ein Tab.
+2. „Gehe zu › Neuer Workspace-Tab“, dann „Gehe zu › Tab schließen“ (Mod+W) → zwei Tabs, dann wieder einer, keine Rückfrage (app-rahmen/98).
+3. Mod+W am letzten Tab → Rückfrage „Fenster schließen? 1 Terminal wird geschlossen.“
+4. „Abbrechen“ → Rückfrage weg, das Fenster bleibt.
+5. In die Shell, Strg+C → `WARTEN ENDE`.
 
 ### Journey (Abzweig, Ordnerwahl und neues Fenster): Ein Wechsel der Umgebung fragt vor dem Öffnen nur mit laufendem Programm; „Fenster schließen“ öffnet ohne zweite Frage
 
