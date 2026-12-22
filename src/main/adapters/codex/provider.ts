@@ -2,6 +2,7 @@ import * as v from 'valibot'
 import { quotaReports } from '../provider-quota'
 import { imageFile } from '../../../shared/sessions/native-context'
 import type { MailToolHandler, NativeAgentProvider, NativeReply } from '../../ports/native-agent-provider'
+import type { InteractionLaunch } from '../../ports/interaction-launch'
 import type { Disposable } from '../../ports/disposable'
 import type { SessionId } from '../../../shared/brands'
 import { nativeEvent, type NativeEvent, type NativeSnapshot } from '../../../shared/sessions/native-session'
@@ -12,6 +13,7 @@ import { createDiscovery } from './discovery'
 import type { HistoryQuery, HistoryPage } from '../../../shared/sessions/provider-history'
 import { qualified } from './protocol'
 import { createTurn } from './turn'
+import { codexInteractions } from './interactions'
 import { runtime, inspectRuntime, bind, status, available, type Backend } from './runtime'
 
 const id = v.parse(providerId, 'codex')
@@ -24,9 +26,12 @@ function conversation(
   emit: Emit,
   remove: () => void,
   quota: (data: unknown) => void,
-  mail?: MailToolHandler
+  mail?: MailToolHandler,
+  interactions?: InteractionLaunch
 ) {
   const { sessionId, cwd, accountId } = input
+  // Der Server `minimap-interactions` je App-Server-Instanz (agent-driven-interactions/41).
+  const tools = codexInteractions(interactions, cwd, sessionId)
   let sequence = 'sequence' in input ? input.sequence : 0
   let threadId = 'threadId' in input ? input.threadId : undefined
   let active: ReturnType<typeof createTurn> | undefined
@@ -49,7 +54,7 @@ function conversation(
 
   function close(kind: 'closed' | 'connection-lost') {
     if (closed) return closed
-    closed = server.close().then(() => {
+    closed = Promise.all([server.close(), tools.release()]).then(() => {
       remove()
       if (threadId && kind === 'closed') emit({ kind, sessionId, sequence: ++sequence })
     })
@@ -61,12 +66,14 @@ function conversation(
     const next = await server.start()
     current = next
     if ('reason' in next || next.reused) return next
-    const bound = await bind(next.rpc, cwd, threadId, !!supportsMail())
+    const bound = await bind(next.rpc, cwd, threadId, !!supportsMail(), () => tools.config(next.interactions))
     if ('reason' in bound) {
       void close('connection-lost')
       return bound
     }
     threadId = bound.value
+    await tools.confirm(next.rpc, threadId)
+    next.capabilities.features.interactions = tools.support(next.interactions)
     return next
   }
 
@@ -201,7 +208,11 @@ function conversation(
   }
 }
 
-export function createCodex(backend: Backend): NativeAgentProvider & Disposable {
+/**
+ * `interactions`: die Vorbereitung für `minimap-interactions` (agent-driven-interactions/41); wirksam nur mit einem
+ * Server, der die Fähigkeit anbietet (`Backend.server().interactions`).
+ */
+export function createCodex(backend: Backend, interactions?: InteractionLaunch): NativeAgentProvider & Disposable {
   const conversations = new Map<SessionId, Conversation>()
   const reports = quotaReports()
   let handler: MailToolHandler | undefined
@@ -225,7 +236,8 @@ export function createCodex(backend: Backend): NativeAgentProvider & Disposable 
       emit,
       () => conversations.delete(key),
       reports.fromCodex,
-      handler && invoke
+      handler && invoke,
+      interactions
     )
     conversations.set(key, entry)
     const result = await entry.open()
@@ -270,7 +282,11 @@ export function createCodex(backend: Backend): NativeAgentProvider & Disposable 
       }
     },
     capabilities: async (sessionId) => {
-      if (!sessionId) return available(backend)
+      if (!sessionId) {
+        const read = await available(backend)
+        if ('value' in read && !interactions) read.value.features.interactions = 'unsupported'
+        return read
+      }
       const value = conversations.get(sessionId)?.capabilities()
       return value ? { value } : { reason: 'connection-lost' }
     },

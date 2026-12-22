@@ -8,7 +8,8 @@ import { describe, expect, it } from 'vitest'
 import { absolutePath } from '@src/shared/brands'
 import { extensionToolsHost } from '@src/main/adapters/extension-tools/host'
 import { studioToolHost } from '@src/main/adapters/studio-tool/host'
-import { extensionToolsMcpConfig, extensionToolsStartArguments } from '@src/shared/extension-tools/tools'
+import { sessionToolArguments } from '@src/shared/claude/claude-cli'
+import { EXTENSION_ALLOWED_TOOLS, extensionToolsMcpConfig } from '@src/shared/extension-tools/tools'
 
 const folder = absolutePath(join('/daten', 'extension-tools'))
 const options = {
@@ -33,11 +34,11 @@ describe('Befehl der MCP-Prozesse im Paket (Spec-Review P1-9)', () => {
         MINIMAP_EXTENSION_GRANT: '/g.json'
       }
     })
-    expect(extensionToolsStartArguments('/c.json').slice(0, 3)).toEqual([
-      '--mcp-config',
-      '/c.json',
-      '--strict-mcp-config'
-    ])
+    expect(
+      sessionToolArguments([
+        { server: 'extensions', config: '/c.json', allowedTools: [...EXTENSION_ALLOWED_TOOLS] }
+      ]).slice(0, 3)
+    ).toEqual(['--mcp-config', '/c.json', '--strict-mcp-config'])
   })
 
   it('beim Entwickeln derselbe Weg, mit dem Hauptbündel vorne', () => {

@@ -116,6 +116,7 @@ export const mcpServer: McpServerMessages = {
       'app-not-running': 'app not running',
       'not-granted': 'not granted',
       'not-development-folder': 'not the development folder',
+      'switched-off': 'extension development off',
       'not-found': 'not found',
       'invalid-input': 'invalid input',
       'unknown-tool': 'unknown tool',

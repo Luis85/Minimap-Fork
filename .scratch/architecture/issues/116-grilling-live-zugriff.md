@@ -18,7 +18,7 @@ Plan: [Kern und Client](../specs/kern-und-client.md), [ADR 0024](../../../docs/a
 
 - [ ] Entschieden: Live-Zugriff ja oder nein; wenn ja, für welche Bereiche (lesen, Tickets schreiben, Session starten) und nie für Terminals.
 - [ ] Entschieden: Wer ein Token bekommt; ob Agenten in Sessions, die Minimap startet, es sehen dürfen (Repo-Inhalte und Agentenausgaben gelten als nicht vertrauenswürdig).
-- [ ] Entschieden: was ohne laufende App geschieht (Fehler, App starten, ohne Fenster laufen; Bezug always-on-agents/09).
+- [ ] Entschieden: was ohne laufende App geschieht (Fehler, App starten, ohne Fenster laufen; Bezug autopilot-ohne-fenster/01).
 - [ ] Ergebnis in `the-minimap-cli/spec.md` und als Nachtrag zu ADR 0024; 243 entsprechend triagiert.
 
 ## Comments

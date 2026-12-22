@@ -15,7 +15,7 @@ import type { NativeAgentProvider, NativeReply } from '../ports/native-agent-pro
 import type { EnvironmentFiles } from '../ports/environment-files'
 import type { NativeFolders } from '../ports/native-folders'
 import type { NativeIndex } from '../ports/native-index'
-import type { AppData } from '../ports/app-data'
+import type { NativeHistory } from '../ports/native-history'
 import type { HistoryQuery, HistoryPage } from '../../shared/sessions/provider-history'
 import { nativeOverview } from './native-overview'
 import { nativeArchive } from './native-archive'
@@ -23,8 +23,9 @@ import { nativeFolderCatalog } from './native-folder-catalog'
 import { nativeCheckpoints } from './native-persistence'
 import { createSessionOwnership } from '../providers'
 import { createNativeConversation, type NativeConversation } from './native-conversation'
+import { nativeObservers } from './native-observer'
 import type { SessionEventSource } from './session-events'
-import { nativeStore, restored, saveNative, type NativeEntry, type NativeSeed } from './native-store'
+import { newEntry, restored, type NativeEntry, type NativeSeed } from './native-store'
 
 type Current = NativeEntry['conversation']
 type Registry = Map<SessionId, NativeConversation>
@@ -36,7 +37,7 @@ interface NativeExtras {
 }
 
 export function createNativeSessions(
-  data: Pick<AppData, 'readChecked' | 'update'>,
+  store: NativeHistory,
   primary: NativeAgentProvider,
   folders: NativeFolders,
   files?: Pick<EnvironmentFiles, 'readText'> & Partial<Pick<EnvironmentFiles, 'list'>>,
@@ -45,6 +46,7 @@ export function createNativeSessions(
   others: NativeAgentProvider[] = [],
   { index, readInventory, sessions }: NativeExtras = {}
 ) {
+  const observers = nativeObservers()
   const providers = new Map([primary, ...others].map((item) => [item.id, item]))
   const providerFor = (id: NativeSnapshot['providerId']) => providers.get(id)
   function accessFor(instanceId: NativeSnapshot['providerId']) {
@@ -65,17 +67,14 @@ export function createNativeSessions(
   const { save, discard, unsaved, ...history } = nativeCheckpoints(write, (root) => overview.changed(root))
   function write(): NativeReply<true> {
     if (!loaded || 'reason' in loaded || disposed) return { reason: 'storage' }
-    return saveNative(
-      data,
-      Array.from(loaded.value.values(), (item) => item.entry)
-    )
+    return store.replace(Array.from(loaded.value.values(), (item) => item.entry))
   }
 
   // Ein gespeicherter Thread bleibt an seinen Anbieter gebunden. Ohne Adapter
   // bleibt er lesbar, reconnectThread verweigert eine abweichende Anbieter-ID.
   function registry(): NativeReply<Registry> {
     if (loaded) return loaded
-    const read = nativeStore(data)
+    const read = store.load()
     if ('reason' in read) return read
     const value: Registry = new Map()
     for (const entry of read.value)
@@ -91,6 +90,7 @@ export function createNativeSessions(
           files,
           index,
           accessFor(entry.conversation.snapshot.providerId),
+          observers.notify,
           sessions
         )
       )
@@ -107,7 +107,16 @@ export function createNativeSessions(
     unsaved
   )
 
-  const shelf = nativeArchive(registry, save, (root) => overview.changed(root))
+  // Was der Anbieter selbst zur Session hält, geht mit ihrem Verlauf (Ollama: der volle Kontext, G10).
+  const shelf = nativeArchive(
+    registry,
+    save,
+    (root) => overview.changed(root),
+    (id, item) => {
+      const { providerId, threadId } = item.entry.conversation.snapshot
+      void providerFor(providerId)?.forget?.(id, threadId)
+    }
+  )
 
   function list(root: AbsolutePath): NativeReply<NativeSnapshot[]> {
     const entries = relations(root)
@@ -207,6 +216,14 @@ export function createNativeSessions(
     }
   }
 
+  const forgetThread = (provider: NativeAgentProvider, snapshot: NativeSnapshot) =>
+    provider.forget?.(snapshot.sessionId, snapshot.threadId)
+  /** Ein geöffnetes Gespräch, das nie eine Session wurde: Was der Anbieter dazu schrieb, geht mit (G10). */
+  async function abandon(provider: NativeAgentProvider, snapshot: NativeSnapshot) {
+    await provider.close(snapshot.sessionId)
+    await forgetThread(provider, snapshot)
+  }
+
   async function openBound(
     root: AbsolutePath,
     cwd: AbsolutePath,
@@ -233,7 +250,7 @@ export function createNativeSessions(
     const snapshot = reply.value
     const refused = checkBinding(snapshot, id, access.accountId, provider.id, allowed(root, cwd))
     if (refused) {
-      await provider.close(id)
+      await abandon(provider, snapshot)
       return { reason: refused }
     }
     return register(all.value, snapshot, root, cwd, folder, provider, seed)
@@ -264,28 +281,7 @@ export function createNativeSessions(
     const id = snapshot.sessionId
     const conversation: Current = { snapshot, history: [] }
     const item = createNativeConversation(
-      {
-        kind: 'native',
-        environment: root,
-        ...(provider.supportsMail?.(id) && { mailTools: true as const }),
-        cwd,
-        folder,
-        conversation,
-        lastActivity: Date.now(),
-        ...(seed
-          ? {
-              title: seed.name,
-              ...(seed.parentLink ? { parentLink: seed.parentLink } : {}),
-              draft: {
-                revision: randomUUID(),
-                text: seed.text,
-                quote: '',
-                items: [],
-                references: seed.references ?? []
-              }
-            }
-          : {})
-      },
+      newEntry({ environment: root, cwd, folder, conversation }, !!provider.supportsMail?.(id), seed),
       provider,
       save,
       folders,
@@ -294,11 +290,12 @@ export function createNativeSessions(
       files,
       index,
       accessFor(provider.id),
+      observers.notify,
       // Still bis `announce`: Scheitert das Speichern unten, kam nie ein Ereignis, auch kein `session.ended`.
       sessions && { watchNative: (origin) => sessions.watchNative(origin, 'announce') }
     )
     if (!item.attach(snapshot)) {
-      await provider.close(id)
+      await abandon(provider, snapshot)
       return { reason: 'busy' }
     }
     all.set(id, item)
@@ -306,6 +303,7 @@ export function createNativeSessions(
     if ('reason' in saved) {
       all.delete(id)
       await item.close()
+      await forgetThread(provider, snapshot)
       discard(item.entry)
       item.dispose()
       return saved
@@ -369,6 +367,7 @@ export function createNativeSessions(
   }
   return {
     name: 'native.stop',
+    observe: observers.observe,
     review: independentReview(providerFor, files, (root, use, cwd) => !disposed && !!allows?.(root, use, cwd)),
     shutdown,
     stop,

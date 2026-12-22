@@ -1,8 +1,10 @@
 /**
- * Der Startschalter der MCP-Prozesse „studio“ (design-studio/24) und „extensions“ (erweiterungen/17): `claude` startet
- * den Server über `--mcp-config` als stdio-Kommando, und das Kommando ist das Programm der App selbst mit diesem
- * Schalter (Spec-Review P1-9). Der Einstieg `src/main/index.ts` erkennt ihn vor allem anderen und betreibt dann nur
- * den Server, ohne Fenster, Tray und Sperre der einzigen Instanz.
+ * Der Startschalter der MCP-Prozesse „studio“ (design-studio/24), „extensions“ (erweiterungen/17) und
+ * „interactions“ (agent-driven-interactions/02) sowie „work-contexts“ (Arbeitsstände, M15 Ticket 69): `claude`
+ * startet den Server über `--mcp-config` als stdio-Kommando („interactions“ im nativen Lauf über stdin mit
+ * `mcp_set_servers`), und das Kommando ist das Programm der App selbst mit diesem Schalter (Spec-Review P1-9).
+ * Der Einstieg `src/main/index.ts` erkennt ihn vor allem anderen und betreibt dann nur den Server, ohne Fenster,
+ * Tray und Sperre der einzigen Instanz.
  *
  * Kein `ELECTRON_RUN_AS_NODE`: Das ausgelieferte Paket schaltet die Fuse `runAsNode` ab (security/03), und der
  * Schalter startet nur den festen Code der App, kein beliebiges Skript. Das eigene Profil (`--user-data-dir`) hält
@@ -11,7 +13,13 @@
 
 export const MCP_SERVER_SWITCH = '--minimap-mcp-server'
 
-const MCP_SERVER_KINDS = ['studio', 'extensions'] as const
+/**
+ * Der Inhalt einer Datei für `--mcp-config` ohne Server. Eine Session aus `claude --bg` behält den Pfad der Datei in
+ * ihren Startoptionen und endet beim Wecken, wenn die Datei fehlt; so läuft sie ohne Werkzeug weiter (Q96).
+ */
+export const NO_MCP_SERVERS = `${JSON.stringify({ mcpServers: {} }, null, 2)}\n`
+
+const MCP_SERVER_KINDS = ['studio', 'extensions', 'interactions', 'work-contexts'] as const
 export type McpServerKind = (typeof MCP_SERVER_KINDS)[number]
 
 /** Die Art aus der Kommandozeile (`--minimap-mcp-server=<art>`); ohne Schalter oder mit fremder Art `undefined`. */

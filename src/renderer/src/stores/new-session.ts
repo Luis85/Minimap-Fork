@@ -33,6 +33,7 @@ import { sameContent, type Pane } from '../frame/layout'
 import { useViewStore, type DropTarget } from './view'
 import { followCommands } from '../menus/window-commands'
 import type { SessionId } from '../../../shared/brands'
+import { usePersonalTargetStore } from './personal-target'
 import { retryRequest } from '../sessions/new-session-form'
 
 type StartDestination = Pick<NewSessionState, 'onStarted'>
@@ -95,6 +96,14 @@ export const useNewSessionStore = defineStore('newSession', () => {
   function onQuickStart(route: () => boolean): void {
     quickStartInWorktree = route
   }
+  /**
+   * Der native Schnellstart (M15, Ticket 58, D47): `true`, wenn er bei nativem Standard einen Chat
+   * rechts geöffnet hat; sonst bleibt es beim Dialog.
+   */
+  let nativeQuickStart: (() => Promise<boolean>) | undefined
+  function onNativeQuickStart(start: () => Promise<boolean>): void {
+    nativeQuickStart = start
+  }
 
   /**
    * Der Start im Vollbild. Eine offene Anordnung kommt hinter das Raster
@@ -120,11 +129,15 @@ export const useNewSessionStore = defineStore('newSession', () => {
     return request || ticket ? startBackground(request, ticket) : quickStart(false)
   }
 
+  async function startNativeOrAsk(fromMenu: boolean) {
+    if (!startup.sessionBlock && nativeQuickStart && (await nativeQuickStart())) return
+    const shown = fromMenu ? view.worktree : undefined
+    return openDialog(shown && { name: '', prompt: '', worktree: shown.path ?? NO_WORKTREE })
+  }
   async function quickStart(fromMenu: boolean) {
     if (fromMenu || !providerSettings.current) await providerSettings.refreshBackground()
     if (!providerSettings.backgroundDefault || settings.values.preferredSessionKind === 'native') {
-      const shown = fromMenu ? view.worktree : undefined
-      return openDialog(shown && { name: '', prompt: '', worktree: shown.path ?? NO_WORKTREE })
+      return startNativeOrAsk(fromMenu)
     }
     if (fromMenu && quickStartInWorktree?.()) return
     await startBackground()
@@ -225,9 +238,10 @@ export const useNewSessionStore = defineStore('newSession', () => {
       if (!target && (terminals.newSession?.requestId !== state.requestId || terminals.newSession.build.cancelling))
         return { ok: false, failure: { kind: 'worktree-cancelled', message: m().start.steps.cancelled.worktree } }
     }
-    return api.newSession
-      .start(startInput(state, terminal))
-      .catch((error: unknown) => ({ ok: false as const, failure: readableFailure(error) }))
+    return usePersonalTargetStore().startTerminal(
+      startInput(state, terminal),
+      () => !!target || terminals.newSession?.requestId === state.requestId
+    )
   }
   function completeStart(current: NewSessionState, sessionId: SessionId, target?: BackgroundTarget) {
     void providerSettings.remember(current.request?.providerId === 'gemini' ? targets.gemini : targets.background)
@@ -487,10 +501,10 @@ export const useNewSessionStore = defineStore('newSession', () => {
     }),
     // Jedes Ende ohne Schlüssel; hier zählt nur das des Start-Terminals.
     api.terminal.onExit(({ kind, connection, exit }) => {
-      const id = startConnection?.connection === connection ? startConnection?.requestId : undefined
+      if (kind !== 'start' || !startConnection || startConnection.connection !== connection) return
       const current = terminals.newSession
-      if (kind !== 'start' || id === undefined || !current?.inTerminal || current.requestId !== id) return
-      if (exit.kind === 'host-lost' && exit.restartBlocked) blockedRequest = id
+      if (!current?.inTerminal || current.requestId !== startConnection.requestId) return
+      if (exit.kind === 'host-lost' && exit.restartBlocked) blockedRequest = current.requestId
     })
   ])
 
@@ -512,6 +526,7 @@ export const useNewSessionStore = defineStore('newSession', () => {
     onTicketSessionStarted,
     onSessionLaunched,
     onQuickStart,
+    onNativeQuickStart,
     openDialog,
     startHandoff,
     showAgent,

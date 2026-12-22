@@ -33,8 +33,7 @@ function desk() {
   const { wrapper } = mountWithApp(NativeWorkspace, {
     props: { ...props, busy: false, sessionId, planPanel: undefined },
     slots: {
-      default: () =>
-        h(NativeChatHeader, { ...props, sessionId, status: 'free', viewOnly: false, rows: [], texts: new Map() })
+      default: () => h(NativeChatHeader, { ...props, sessionId, status: 'free', viewOnly: false, rows: [] })
     },
     stubs: {
       NativeChangesDialog: true,
@@ -48,7 +47,7 @@ function desk() {
   mounted.push(wrapper)
   const settings = useSettingsStore()
   const sidebar = useRightSidebarStore()
-  // Über das ⋯ des Feldes in der Kopfzeile (native-agent-sessions/55).
+  // Über das ⋯ des Feldes in der Kopfzeile (native-agent-sessions/80).
   async function show(name: NativeSessionAction) {
     await wrapper.get('button.pane-more').trigger('click')
     await wrapper.get('[data-command=pane-native-' + name + ']').trigger('click')

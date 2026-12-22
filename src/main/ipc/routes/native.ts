@@ -1,3 +1,5 @@
+import { startNative } from './start-native'
+import { remoteShares, type RemoteSources } from './remote-control'
 import { verifyPreview } from '../../sessions'
 import type { AbsolutePath, SessionId } from '../../../shared/brands'
 import type { LaunchTransfer } from './handoff-terminal'
@@ -15,9 +17,10 @@ import type { WindowRegistry } from '../../ports/window-registry'
 import type { NativeSessions, NativeAutomations } from '../../sessions'
 import { createNativeTeam, createNativeMail } from '../../sessions'
 import type { AppRouter } from '../sender'
-import type { ChatPreview } from '../../browser'
+import type { ChatPreview } from '../../chat-preview'
 import type { NativeExtensions } from '../../ports/native-extensions'
 import { routeExtensions } from './extensions'
+import { chainGates, type ContextGate } from '../../work-contexts'
 
 type Item = Extract<ReturnType<NativeSessions['find']>, { value: unknown }>['value']
 type ProviderId = NativeSnapshot['providerId']
@@ -46,8 +49,13 @@ export function routeNative(
   launchTransfer?: LaunchTransfer,
   jobs?: NativeAutomations,
   preview?: ChatPreview,
-  extensions?: NativeExtensions
+  extensions?: NativeExtensions,
+  remote?: RemoteSources,
+  // Grundkontext (58), dann Wissensquellen (63): verkettet auf einem Auftrag.
+  ...gates: ContextGate[]
 ) {
+  const gate = gates.length > 0 ? chainGates(gates) : undefined
+  const shares = remoteShares(remote?.host, sessions, remote, gate)
   const transfers = createHandoffs(sessions)
   const overviews = new WindowPart<Disposable>()
   const team = createNativeTeam(sessions)
@@ -56,10 +64,13 @@ export function routeNative(
   const controls = new Map<SessionId, Connection>()
   const observing = (page: Connection, id: SessionId) => controls.has(id) && controls.get(id) !== page
   const rootOf = (page: Connection) => (page.isClosed() ? undefined : registry.environmentOf(page)?.path)
+  // Der neue Stand der Post an das Fenster, das die Session bedient, wie es ihn mit `mail` läse (architecture/135).
   const mail = createNativeMail(sessions, (id) => {
     const page = controls.get(id)
     const root = page && rootOf(page)
-    if (page && root && 'value' in sessions.find(root, id)) publish(page, native.mailChanged, id)
+    const found = page && root ? sessions.find(root, id) : undefined
+    if (!page || !found || !('value' in found)) return
+    publish(page, native.mailChanged, { sessionId: id, mail: mail.state(found.value, mailOwner(page, found.value)) })
   })
   function mailOwner(page: Connection, item: Item) {
     const scope = scopeOf(page)
@@ -92,6 +103,14 @@ export function routeNative(
     if ((method === 'connection' || method === 'signIn') && !sessions.canProbe(root, id))
       return { state: 'unavailable', subscription: false, reason: 'permission-required' }
     if (method === 'connection') return provider.connection()
+    return changeLogin(page, id, provider, method)
+  }
+  function changeLogin(
+    page: Connection,
+    id: ProviderId,
+    provider: NativeAgentProvider,
+    method: 'signOut' | 'signIn' | 'cancelSignIn'
+  ): NativeConnection | Promise<NativeConnection> {
     if (method === 'signOut' && sessions.runningCount(undefined, id))
       return { state: 'unavailable', subscription: false, reason: 'busy' }
     if (method === 'signOut') mail.revokeProvider(id)
@@ -194,6 +213,7 @@ export function routeNative(
       sessions.gitAllowed(item, writing)
   }
   const nativeRoutes = router.area(native, {
+    remote: (input, page) => (page.isClosed() ? ({ reason: 'unavailable' } as const) : shares.change(input)),
     mail: (id, page) => write(page, id, (item) => mail.state(item, mailOwner(page, item))),
     mailCommand: (input, page) =>
       write(page, input.sessionId, (item) =>
@@ -263,14 +283,22 @@ export function routeNative(
         if ('value' in resumed) sessions.revive(item)
         return resumed
       }),
-    start: (draft, page) =>
-      write(page, draft.sessionId, (item) => {
+    start: (input, page) =>
+      write(page, input.sessionId, async (item) => {
         const scope = scopeOf(page)
-        const alive = async () =>
-          scope.alive && rootOf(page) === item.entry.environment && !observing(page, draft.sessionId)
-        return item.start(draft, alive, !draft.after)
+        return startNative(
+          item,
+          input,
+          gate,
+          () => scope.alive && rootOf(page) === item.entry.environment && !observing(page, input.sessionId)
+        )
       }),
     interrupt: (input, page) => write(page, input.sessionId, (item) => item.interrupt(input)),
+    // Eine beobachtende Ansicht verdichtet nicht (`write`); lesen darf sie das Protokoll.
+    compact: (id, page) => write(page, id, (item) => item.compact()),
+    compactAgain: (id, page) => write(page, id, (item) => item.compact(true)),
+    compactionDone: (id, page) => write(page, id, (item) => item.compactionDone()),
+    compactions: (id, page) => run(page, id, (item) => item.compactions()),
     answer: (input, page) => write(page, input.sessionId, (item) => item.answer(input)),
     close: (id, page) => write(page, id, (item) => item.close()),
     deleteHistory: (id, page) => within(page, (root) => sessions.deleteHistory(root, id)),
@@ -331,10 +359,11 @@ export function routeNative(
     snapshot: (id, page) =>
       run(page, id, (item) => {
         watch(page, item)
+        const grants = item.grants().length ? { grants: [...item.grants()] } : {}
         return {
           value: observing(page, id)
-            ? { ...item.entry.conversation, observing: true as const }
-            : { ...item.entry.conversation, ...(item.entry.draft ? { draft: item.entry.draft } : {}) }
+            ? { ...item.entry.conversation, ...grants, observing: true as const }
+            : { ...item.entry.conversation, ...grants, ...(item.entry.draft ? { draft: item.entry.draft } : {}) }
         }
       }),
     replay: ({ sessionId, after }, page) =>
@@ -353,6 +382,7 @@ export function routeNative(
   })
   return {
     dispose() {
+      shares.dispose()
       tools.dispose()
       mail.dispose()
       nativeRoutes.dispose()

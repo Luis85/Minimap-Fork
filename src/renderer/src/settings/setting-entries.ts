@@ -1,3 +1,4 @@
+import { inboxLabels } from './inbox-labels'
 /**
  * Der Filterindex der Seite „Einstellungen“ (app-rahmen/84, Entscheidung 7): jede Einstellung, die das Filterfeld
  * findet, mit derselben Beschriftung wie ihre Zeile, ihrem Abschnitt und ihrer Zeile (`data-setting`). Eine Zeile, die
@@ -11,7 +12,7 @@ import { groupOf, shownGroups } from './settings-sections'
 
 const each = <K extends string>(keys: readonly K[], entry: (key: K) => SettingEntry): SettingEntry[] => keys.map(entry)
 
-function generalEntries(t: Messages): SettingEntry[] {
+function generalEntries(t: Messages, labels: ReturnType<typeof inboxLabels>): SettingEntry[] {
   const w = t.settingsPage
   return [
     { label: t.language.menu, section: 'general', setting: 'language' },
@@ -19,7 +20,36 @@ function generalEntries(t: Messages): SettingEntry[] {
     { label: w.closeChoices.tray, section: 'general', setting: 'close-button' },
     { label: t.menu.file.autoSave, section: 'general', setting: 'auto-save' },
     { label: w.ribbon, section: 'general', setting: 'ribbon' },
-    { label: t.inboxExchange.heading, section: 'general', setting: 'inbox-exchange', plugin: 'inbox' }
+    // Die Kontexthinweise im nativen Chat (M15, D41).
+    { label: w.contextHints, section: 'general', setting: 'context-hints' },
+    ...([0, 1, 2] as const).map((index) => ({
+      label: w.contextHint[index],
+      section: 'general' as const,
+      setting: `context-threshold-${index}`
+    })),
+    ...(labels
+      ? [
+          {
+            label: labels.inboxExchange.heading,
+            section: 'general' as const,
+            setting: 'inbox-exchange',
+            plugin: 'inbox'
+          }
+        ]
+      : [])
+  ]
+}
+
+/** Ordner: die Felder von ENVIRONMENT.md (ADR 0038). */
+function environmentEntries(t: Messages): SettingEntry[] {
+  const words = t.environmentFile
+  return [
+    { label: 'ENVIRONMENT.md', section: 'environment-file', setting: 'environment-file' },
+    ...each(['name', 'docs', 'backlog', 'setup'] as const, (key) => ({
+      label: words.fields[key],
+      section: 'environment-file',
+      setting: 'environment-file'
+    }))
   ]
 }
 
@@ -56,11 +86,18 @@ function providerEntries(t: Messages): SettingEntry[] {
     { label: p.installations, section: 'providers', setting: 'installations' },
     { label: p.managed, section: 'providers', setting: 'managed' },
     { label: t.settingsPage.rules, section: 'providers', setting: 'policy' },
-    { label: p.cliOverview, section: 'connections', setting: 'cli' }
+    { label: p.cliOverview, section: 'connections', setting: 'cli' },
+    // Ollama (ollama-integration/09, G23)
+    { label: p.ollama, section: 'ollama', setting: 'ollama-state' },
+    { label: p.ollamaSettings.port, section: 'ollama', setting: 'ollama-port' },
+    { label: p.ollamaSettings.model, section: 'ollama', setting: 'ollama-model' },
+    { label: p.ollamaSettings.contexts, section: 'ollama', setting: 'ollama-contexts' },
+    { label: p.ollamaSettings.servers, section: 'ollama', setting: 'ollama-servers' }
   ]
 }
 
-function inboxEntries(t: Messages): SettingEntry[] {
+function inboxEntries(t: ReturnType<typeof inboxLabels>): SettingEntry[] {
+  if (!t) return []
   const fields = t.inbox.delivery.settings.fields
   return [
     { label: t.inboxAlerts.enabled, section: 'inbox-messages', setting: 'alerts' },
@@ -70,8 +107,8 @@ function inboxEntries(t: Messages): SettingEntry[] {
     { label: t.settingsPage.background, section: 'inbox-messages', setting: 'background' },
     { label: t.settingsPage.backgroundTitle, section: 'inbox-messages', setting: 'background' },
     { label: t.inbox.delivery.settings.limits, section: 'inbox-execution', setting: 'limits' },
-    ...each(Object.keys(fields) as (keyof typeof fields)[], (key) => ({
-      label: fields[key],
+    ...Object.entries(fields).map(([key, label]): SettingEntry => ({
+      label,
       section: 'inbox-execution',
       setting: `limit-${key.toLowerCase()}`
     })),
@@ -80,6 +117,14 @@ function inboxEntries(t: Messages): SettingEntry[] {
     { label: t.inboxAccess.heading, section: 'inbox-communication', setting: 'grants' },
     { label: t.inboxDiagnosis.check, section: 'inbox-connections', setting: 'diagnosis' },
     { label: t.inboxDiagnosis.recovery, section: 'inbox-connections', setting: 'diagnosis' }
+  ]
+}
+
+/** Entscheidungen (agent-driven-interactions/10): die Aktivierung in diesem Ordner. */
+function interactionEntries(t: Messages): SettingEntry[] {
+  return [
+    { label: t.settingsPage.groups.interactions, section: 'interactions', setting: 'interactions' },
+    { label: t.settingsPage.interactionsFolder, section: 'interactions', setting: 'interactions' }
   ]
 }
 
@@ -123,11 +168,14 @@ function appEntries(t: Messages): SettingEntry[] {
 
 /** Alle Einträge in der Folge der Seite. */
 export function settingEntries(t: Messages): SettingEntry[] {
+  const labels = inboxLabels(t)
   return [
-    ...generalEntries(t),
+    ...generalEntries(t, labels),
     ...documentEntries(t),
+    ...environmentEntries(t),
     ...providerEntries(t),
-    ...inboxEntries(t),
+    ...inboxEntries(labels),
+    ...interactionEntries(t),
     ...folderEntries(t),
     ...appEntries(t)
   ]

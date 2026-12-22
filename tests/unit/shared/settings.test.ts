@@ -33,6 +33,7 @@ describe('Liste der Einstellungen (app-rahmen/50)', () => {
       ribbonOrder: [],
       ribbonHidden: [],
       sidebarTabs: {},
+      projectMapView: {},
       nativeCompanions: {},
       defaultProvider: 'claude',
       preferredSessionKind: 'terminal',
@@ -54,14 +55,57 @@ describe('Liste der Einstellungen (app-rahmen/50)', () => {
       setupHintDismissed: [],
       setupOffered: [],
       setupAutoOffer: true,
+      contextThresholds: [70, 85, 95],
       closeHintShown: false,
       closeButton: 'tray',
-      disabledPlugins: [],
+      pluginSwitches: {},
       mcpEndpointAutoStart: false,
       mcpEndpointPort: 47615,
       mcpServerExtensions: true,
-      mcpServerInbox: true
+      mcpServerInbox: true,
+      interactionsDefault: false,
+      interactionsSkill: false,
+      ollamaPort: 11434,
+      ollamaModel: null,
+      ollamaFolderModels: {},
+      ollamaContexts: {},
+      ollamaMcpServers: [],
+      ollamaFolderMcpServers: {}
     })
+  })
+
+  it('MCP-Server für Ollama (ollama-integration/11): aus beiden Listen fallen nur die ungültigen Server', () => {
+    const docs = { name: 'docs', transport: { type: 'http', url: 'http://127.0.0.1:3000/mcp' } }
+    const files = { name: 'files', transport: { type: 'stdio', command: 'node', args: ['server.js'], env: { A: '1' } } }
+    const { values, invalid } = readSettings({
+      ollamaMcpServers: [docs, { name: 'kaputt', transport: { type: 'shell', command: 'x' } }, { name: '' }],
+      ollamaFolderMcpServers: { '/a': [files, { ...docs, transport: { type: 'http', url: 'ftp://x' } }], '/b': 'nein' }
+    })
+    expect(invalid).toEqual([])
+    expect(values.ollamaMcpServers).toEqual([docs])
+    expect(values.ollamaFolderMcpServers).toEqual({ '/a': [files] })
+  })
+
+  it('Ollama (ollama-integration/09): ein ungültiger Port oder ein ungültiges Modell gilt als Vorgabe', () => {
+    expect(readSettings({ ollamaPort: 11500, ollamaModel: 'qwen3:1.7b' }).values).toMatchObject({
+      ollamaPort: 11500,
+      ollamaModel: 'qwen3:1.7b'
+    })
+    expect(readSettings({ ollamaPort: 70000, ollamaModel: '' })).toMatchObject({
+      values: { ollamaPort: 11434, ollamaModel: null },
+      invalid: ['ollamaPort', 'ollamaModel']
+    })
+    expect(settingChange('ollamaPort', 1.5)).toBeUndefined()
+  })
+
+  it('Ollama (ollama-integration/09): aus Kontext je Modell und Modell je Ordner fallen nur die fremden Einträge', () => {
+    const { values, invalid } = readSettings({
+      ollamaContexts: { 'qwen3:1.7b': 16384, 'llama3.2:1b': 100, 'gemma3:1b': 'viel', '': 8192 },
+      ollamaFolderModels: { '/a': 'llama3.2:1b', '/b': 7 }
+    })
+    expect(invalid).toEqual([])
+    expect(values.ollamaContexts).toEqual({ 'qwen3:1.7b': 16384 })
+    expect(values.ollamaFolderModels).toEqual({ '/a': 'llama3.2:1b' })
   })
 
   it('Port des MCP-Endpunkts (mcp-server/03): außerhalb von 1024 bis 65535 gilt die Vorgabe', () => {
@@ -84,11 +128,35 @@ describe('Liste der Einstellungen (app-rahmen/50)', () => {
   it('abgeschaltete Erweiterungen (erweiterungen/07): eine fremde Kennung fällt weg, die übrigen bleiben', () => {
     const { values, invalid } = readSettings({ disabledPlugins: ['system-monitor', 'Kein Name', 7, 'inbox'] })
     expect(invalid).toEqual([])
-    expect(values.disabledPlugins).toEqual(['system-monitor', 'inbox'])
+    expect(values.pluginSwitches).toEqual({ 'system-monitor': 'off', inbox: 'off' })
     expect(readSettings({ disabledPlugins: 'system-monitor' })).toMatchObject({
-      values: { disabledPlugins: [] },
-      invalid: ['disabledPlugins']
+      values: { pluginSwitches: {} },
+      invalid: []
     })
+  })
+
+  it('Schalter mit Vorgabe (erweiterungen/37): ohne Eintrag leer, eine fremde Kennung oder ein fremder Zustand fällt weg', () => {
+    expect(readSettings({}).values.pluginSwitches).toEqual({})
+    const { values, invalid } = readSettings({
+      pluginSwitches: { inbox: 'off', canvas: 'on', 'Kein Name': 'off', worktrees: 'vielleicht' }
+    })
+    expect(invalid).toEqual([])
+    expect(values.pluginSwitches).toEqual({ inbox: 'off', canvas: 'on' })
+  })
+
+  it('ein gespeichertes disabledPlugins gilt als „aus“, ein ausdrücklicher Schalter gewinnt (erweiterungen/37)', () => {
+    const stored = { disabledPlugins: ['inbox', 'canvas'], pluginSwitches: { inbox: 'on' } }
+    expect(readSettings(stored).values.pluginSwitches).toEqual({ inbox: 'on', canvas: 'off' })
+    expect(readSettings(stored).values).not.toHaveProperty('disabledPlugins')
+  })
+
+  it('ausdrücklich gewinnt auch an der Grenze von 200 Einträgen; die alten füllen nur auf (erweiterungen/37)', () => {
+    const ids = Array.from({ length: 200 }, (_, index) => `alt-${index}`)
+    const explicit = { 'alt-199': 'on', neu: 'on' } as const
+    const switches = readSettings({ disabledPlugins: ids, pluginSwitches: explicit }).values.pluginSwitches
+    expect(Object.keys(switches)).toHaveLength(200)
+    expect(switches).toMatchObject(explicit)
+    expect(switches['alt-0']).toBe('off')
   })
 
   it('behält gültige Faltungen, wenn ein anderer Dateieintrag beschädigt ist', () => {
@@ -188,9 +256,35 @@ describe('Liste der Einstellungen (app-rahmen/50)', () => {
       expect(values).toMatchObject({ sidebarTabs: { '/b': 'inbox' }, ribbonOrder: ['studio'], ribbonHidden: [] })
     })
 
-    it('nimmt jeden der sieben Ribbon-Bereiche und das frühere „sessions“ an', () => {
+    it('ein Bereich einer Nutzer-Erweiterung bleibt gemerkt, auch wenn sie fehlt; andere Formen fallen weg (erweiterungen/29)', () => {
+      const { values, invalid } = readSettings({
+        sidebarTabs: { '/a': 'weg.liste', '/b': 'a.b.c', '/c': 'Weg.liste' },
+        ribbonOrder: ['studio', 'weg.liste', 'fremd', 'a.b.c'],
+        ribbonHidden: ['weg.liste', 'Weg.liste']
+      })
+      expect(invalid).toEqual([])
+      expect(values).toMatchObject({
+        sidebarTabs: { '/a': 'weg.liste' },
+        ribbonOrder: ['studio', 'weg.liste'],
+        ribbonHidden: ['weg.liste']
+      })
+    })
+
+    it('nimmt jeden der sieben Ribbon-Bereiche und die früheren „worktrees“ und „sessions“ an', () => {
       const stored = Object.fromEntries(STORED_RIBBON_AREAS.map((area) => [`/projekte/${area}`, area]))
       expect(readSettings({ sidebarTabs: stored }).values.sidebarTabs).toEqual(stored)
+    })
+
+    it('Arbeitsstände (M15, 53) lassen sich merken; ein gemerktes „worktrees“ bleibt in allen drei Werten lesbar (74)', () => {
+      const { values, invalid } = readSettings({
+        sidebarTabs: { '/a': 'workContexts', '/b': 'worktrees' },
+        ribbonOrder: ['workspace', 'features', 'inbox', 'workflows', 'explorer', 'workContexts', 'worktrees', 'studio'],
+        ribbonHidden: ['worktrees']
+      })
+      expect(invalid).toEqual([])
+      expect(values.sidebarTabs).toEqual({ '/a': 'workContexts', '/b': 'worktrees' })
+      expect(values.ribbonOrder).toHaveLength(8)
+      expect(values.ribbonHidden).toEqual(['worktrees'])
     })
   })
 

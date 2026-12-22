@@ -1,5 +1,8 @@
+import { pullRequests } from '@src/shared/contract/pull-requests'
 import { flushPromises, type VueWrapper } from '@vue/test-utils'
 import { afterEach, describe, expect, it } from 'vitest'
+import { entryPath } from '@src/shared/brands'
+import { contract } from '@src/shared/contract'
 import { defaultConfig } from '@src/shared/workflow/config'
 import { settingDefaults } from '@src/shared/settings'
 import type { FakeApiOverrides } from '@tests/unit/fake-api'
@@ -160,4 +163,82 @@ describe('Board aus einem Epic', () => {
     await flushPromises()
     expect(wrapper.find('.back-link').exists()).toBe(false)
   })
+})
+
+it('wählt im Backlog ein ganzes Epic, lässt einzelne Tickets weg und übernimmt spätere Zugänge nicht', async () => {
+  const { wrapper, api, workflow } = await mountList()
+  api.answer(contract.workContexts.list, () => ({ value: [] }))
+  await wrapper.get('[data-work-package]').trigger('click')
+  const group = wrapper.get('.package-panel .group')
+  const epic = group.get<HTMLInputElement>('label > input')
+  await epic.setValue(true)
+  const tickets = group.findAll<HTMLInputElement>('details input')
+  expect(tickets.length).toBeGreaterThan(1)
+  expect(tickets.every((item) => item.element.checked)).toBe(true)
+  await tickets[0]!.setValue(false)
+  expect(epic.element.indeterminate).toBe(true)
+  const first = workflow.tickets[0]!
+  workflow.snapshot = snapshot({
+    features: gameFeatures,
+    tickets: [
+      ...gameTickets,
+      { ...first, title: 'Später', path: entryPath('.scratch', first.feature, 'issues', '999-neu.md') }
+    ]
+  })
+  await flushPromises()
+  expect(wrapper.findAll<HTMLInputElement>('details input').filter((item) => item.element.checked)).toHaveLength(
+    tickets.length - 1
+  )
+})
+
+it('speichert nach fehlgeschlagenem Git-Versuch die Auswahl und öffnet keinen weiteren Stand', async () => {
+  const { wrapper, api } = await mountList()
+  const id = crypto.randomUUID()
+  const projectId = crypto.randomUUID()
+  api.answer(contract.workContexts.list, () => ({ value: [] }))
+  api.answer(contract.newSession.packageWorktree, () => ({ ok: false }))
+  await wrapper.get('[data-work-package]').trigger('click')
+  await wrapper.get('.package-panel input[type="text"]').setValue('Ernte')
+  await wrapper.get('.package-panel .feature input').setValue(true)
+  await wrapper.get('.package-panel .toolbar button:last-child').trigger('click')
+  await flushPromises()
+  expect(wrapper.get('.package-panel [role="alert"]').text()).toContain('Speichern fehlgeschlagen')
+  expect(api.workContexts.create).not.toHaveBeenCalled()
+  api.answer(contract.newSession.packageWorktree, () => ({
+    ok: true,
+    path: '/repo.worktrees/package-ernte',
+    branch: 'minimap/package/ernte',
+    base: 'main'
+  }))
+  api.answer(pullRequests.create, (input) => ({
+    value: {
+      ...input,
+      id: 'ernte',
+      worktree: '/repo.worktrees/package-ernte',
+      favorite: false,
+      blockers: [],
+      stage: 'ideation',
+      github: null,
+      assignees: [],
+      closed: false,
+      merged: false,
+      local: true,
+      approval: null,
+      notes: []
+    }
+  }))
+  api.answer(contract.workContexts.create, ({ title, entries }) => ({
+    value: { id, projectId, title, entries, revision: 1, created: 1, updated: 1, conflicts: [] }
+  }))
+  api.answer(contract.workContexts.assign, () => ({ value: true }))
+  api.answer(contract.workContexts.assignments, () => ({ value: [] }))
+  api.answer(contract.workContexts.links, () => ({ value: [] }))
+  api.answer(contract.workContexts.link, ({ link }) => ({
+    value: { ...link, id: crypto.randomUUID(), here: true, status: 'current', created: 1 }
+  }))
+  await wrapper.get('.package-panel code + button').trigger('click')
+  await flushPromises()
+  expect(wrapper.get('.package-panel [role="status"]').text()).toContain('Arbeitspaket gespeichert')
+  expect(api.workContexts.create).toHaveBeenCalledTimes(1)
+  expect(api.workContexts.link).toHaveBeenCalledTimes(1)
 })

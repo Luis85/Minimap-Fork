@@ -5,8 +5,10 @@ export const settingsPage: SettingsPageMessages = {
   groups: {
     general: 'General',
     documents: 'Documents',
+    'environment-file': 'Folder',
     providers: providerSettings.title,
     inbox: 'Inbox',
+    interactions: 'Decisions',
     autopilot: 'Autopilot',
     workflow: 'Workflow',
     extensions: 'Extensions',
@@ -15,12 +17,15 @@ export const settingsPage: SettingsPageMessages = {
   sections: {
     general: 'General',
     documents: 'Documents',
+    'environment-file': 'Folder',
     providers: 'Defaults',
     connections: 'Connections and diagnosis',
+    ollama: providerSettings.ollama,
     'inbox-messages': 'Messages',
     'inbox-execution': 'Execution',
     'inbox-communication': 'Communication',
     'inbox-connections': 'Connections and diagnosis',
+    interactions: 'Decisions',
     autopilot: 'Autopilot',
     workflow: 'Board',
     'workflow-templates': 'Templates',
@@ -28,6 +33,7 @@ export const settingsPage: SettingsPageMessages = {
     'mcp-server': 'MCP servers'
   },
   folderScope: 'This folder',
+  interactionsFolder: 'Decisions in this folder',
   allFolders: 'All folders',
   filter: 'Filter settings',
   noHits: 'No setting',
@@ -58,5 +64,7 @@ export const settingsPage: SettingsPageMessages = {
   decisions: { allow: 'Allowed', block: 'Blocked' },
   remove: 'Remove',
   removeHost: (host: string) => `Remove permission for ${host}`,
-  noImages: 'No permissions'
+  noImages: 'No permissions',
+  contextHints: 'Context alerts',
+  contextHint: { 0: 'Subtle (%)', 1: 'Offer handoff (%)', 2: 'Prominent (%)' }
 }

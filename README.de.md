@@ -13,26 +13,26 @@ Für die Entwicklung braucht Minimap [Git](https://git-scm.com/downloads) ab Ver
 Du öffnest ein Projektverzeichnis, in Minimap eine **Umgebung**. Dort hast du zweierlei nebeneinander:
 
 - **Dein Projekt.** Im Datei-Explorer bewegst du dich durch die Dateien und liest sie direkt in der App, etwa die Projektdokumentation in Markdown.
-- **Deine Agenten.** Du siehst alle Claude-Code-**Sessions** in diesem Verzeichnis, egal ob sie in der App oder außerhalb gestartet wurden. Mit ihnen entwickelst du das Projekt weiter.
+- **Deine Agenten.** Du siehst alle Agenten-**Sessions** in diesem Verzeichnis, von Claude Code, Codex, Gemini oder Ollama, egal ob sie in der App oder außerhalb gestartet wurden. Mit ihnen entwickelst du das Projekt weiter.
 
 Beides greift ineinander: Soll ein Agent mit einer Datei arbeiten, ziehst du sie aus dem Explorer einfach in den Chat. Du musst dafür nicht mehrere Werkzeuge offen haben und zwischen ihnen wechseln.
 
 Der Mittelpunkt ist dabei nicht der Code-Editor, sondern die Zusammenarbeit mit den Agenten. Du siehst sofort, wer dich braucht, und machst genau dort weiter.
 
-Minimap ist eine Open-Source-Desktop-App (MIT-Lizenz). Version 1 entstand als private App für einen Nutzer; das Repository ist inzwischen öffentlich, und Minimap richtet sich an Entwicklerteams, die mit Claude-Code-Agenten arbeiten.
+Minimap ist eine Open-Source-Desktop-App (MIT-Lizenz). Version 1 entstand als private App für einen Nutzer; das Repository ist inzwischen öffentlich, und Minimap richtet sich an Entwicklerteams, die mit Coding-Agenten arbeiten. Heute mit Claude Code, Codex, Gemini und Ollama; alle großen Anbieter sind geplant.
 
 ### Was Minimap leisten soll
 
 - **Überblick behalten.** Ein Fenster zeigt eine Umgebung mit ihren Sessions als Raster aus Kacheln. Was dich braucht, steht vorn.
 - **Den Stand sofort verstehen.** Jede Session hat einen **Status** (*braucht dich*, *frei*, *läuft*, *beendet*) und einen **Ort**. Der Status ist an Farbe und Wort erkennbar. Auch die Helfer einer Session, ihre **Subagents**, sollen sichtbar sein.
 - **Live zusehen.** Sessions im Hintergrund laufen sichtbar in ihrer Kachel mit. Ein Klick öffnet das Vollbild.
-- **Arbeiten wie gewohnt.** Im eingebetteten Terminal läuft das normale `claude`-Programm. Minimap baut Claude Code nicht nach.
+- **Arbeiten wie gewohnt.** Im eingebetteten Terminal läuft das normale Programm des Anbieters, etwa `claude` oder `codex`. Minimap baut die Agenten-Werkzeuge nicht nach.
 - **Sessions steuern.** Neue Sessions starten, fremde Sessions lesen oder übernehmen, Sessions beenden, fortsetzen und umbenennen.
 - **Das Projekt im Blick.** Der Datei-Explorer steht neben den Sessions: Dateien finden, ansehen und in den Chat einer Session ziehen.
 
 ### Grundsätze
 
-- **Zurückhaltend gegenüber Claude Code:** keine Hooks und keine Änderungen an der Claude-Konfiguration.
+- **Zurückhaltend gegenüber den Agenten-Werkzeugen:** keine Hooks und keine Änderungen an der Konfiguration eines Anbieters.
 - **Vorsicht mit laufender Arbeit:** Schließt du ein Fenster oder die App, laufen angehängte Sessions im Hintergrund weiter. Die App soll verhindern, dass zwei Prozesse in dieselbe Session schreiben.
 - **Ruhig statt aufdringlich:** Hinweise erscheinen im Fenster, ohne Mitteilungen und ohne Ton. Braucht dich eine Session, während Minimap nicht vorn ist, trägt der Fenstertitel die Zahl, und unter Windows blinkt der Knopf in der Taskleiste. Unter macOS springt das Dock-Symbol einmal und trägt die Zahl (nicht auf einem Mac geprüft). Der Status steht immer auch als Wort da, nie nur als Farbe.
 
@@ -67,6 +67,15 @@ Jedes Ticket nennt unter `**Früher:**` seine Nummer von vor der Einteilung in B
 **Nicht geprüft:** macOS. Alles nach Version 1 wurde nur unter Windows gebaut und geprüft, darunter node-pty `1.2.0-beta.19` ([ADR 0006](docs/adr/0006-node-pty-1-2-beta-wegen-gemeinsamem-pty-helfer.md)) und das neue Auflösen von `claude` über die Login-Shell ([ADR 0007](docs/adr/0007-claude-einmal-ueber-die-login-shell-aufloesen.md)). Unter macOS belegen das nur Unit-Tests. **CI läuft nicht:** GitHub Actions legt für das Repository keine Jobs an; geprüft wird lokal mit `npm run check` (siehe unten).
 
 Die Begriffe erklärt das [Glossar](GLOSSARY.md). Was die App heute kann, beschreiben die [User Flows](docs/user-flows.md) mit einer Sitemap und einer Tabelle der Kürzel. Entscheidungen stehen in [docs/adr/](docs/adr/).
+
+## Kosten und Verbrauch
+
+Die Seite „Kosten“ zeigt, was deine Claude-Code-Sessions verbraucht haben. Die Zahlen kommen aus den Transkripten, die Claude Code auf diesem Rechner ablegt; Minimap liest sie nur und schreibt nie hinein.
+
+- **Geld ist eine Schätzung.** Die Tokens werden zu den Listenpreisen der Claude API bewertet (US-Dollar je Million Tokens, mit dem Datum der Prüfung). Mit einem Abo zahlst du diesen Betrag nicht. Modelle ohne Preis und Tokens mit abweichender Stufe (`service_tier`), abweichendem Tempo (Fast Mode) oder Ort zeigen „Preis unbekannt“, nicht 0.
+- **Gemeldete Kosten** gibt Claude Code selbst für eine Session an. Sie enthalten Aufrufe im Hintergrund wie Verdichtungen, die man den Tokens nicht ansieht; darum weichen beide Beträge ab. Beide stehen nebeneinander, nie vermischt.
+- **Eigene Preise:** Lege eine `prices.json` in den Datenordner von Minimap (Electron-`userData`). Der Dialog „Preise konfigurieren“ schreibt dieselbe Datei. Format: `{ "models": { "<Modell-ID>": { "input": 4, "output": 20, "cacheWrite5m": 5, "cacheWrite1h": 8, "cacheRead": 0.2, "webSearchPer1k": 10, "provider": "bedrock", "asOf": "2026-12-20" } } }`. Alle Preise sind US-Dollar je Million Tokens (die Websuche je 1000 Anfragen). Ein Eintrag ersetzt das eingebaute Modell gleicher ID oder fügt eines hinzu. Ohne `provider` gilt er für alle Provider. Hat das Modell für diesen Provider einen eingebauten Preis, kommen fehlende Werte von dort; sonst braucht der Eintrag alle fünf Preise der Tokens. `asOf` ist ein Datum `JJJJ-MM-TT`. Ein ungültiger Eintrag wird übergangen (es gilt der eingebaute Preis), und die Seite weist darauf hin.
+- **Fürs Team:** „Für das Team speichern“ schreibt die Summen dieses Rechners nach `.minimap/usage/<Bezeichnung>.json` im Ordner, nur auf diesen Klick und ohne Commit. Committest du sie, sehen andere nach dem Pull mit „Team“ die Kosten des ganzen Teams je Ticket und Feature. Die Datei enthält nur Zahlen, keine Titel, Prompts oder Pfade. Die Bezeichnung ist vorgegeben der Hostname des Rechners; wer ihn nicht im Repository haben will, ändert sie vor dem Speichern mit dem Knopf neben „Für das Team speichern“. Format in `docs/agents/issue-tracker.md`.
 
 ## Lokal starten
 

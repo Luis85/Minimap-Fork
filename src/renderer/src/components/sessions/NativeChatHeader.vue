@@ -2,7 +2,7 @@
 /**
  * Die Kopfzeile einer Agenten-Session: Identität, Status, Kontext, ■ Beenden und
  * ein ⋯, das Menü des Feldes mit Umbenennen, den Aktionen der Session und Beenden
- * (native-agent-sessions/55). Rechtsklick öffnet dasselbe Menü. Die gewählte Aktion
+ * (native-agent-sessions/80). Rechtsklick öffnet dasselbe Menü. Die gewählte Aktion
  * öffnet `NativeActionDialog`; Beenden und Löschen fragen wie auf der Kachel zurück.
  */
 import { computed, inject, useTemplateRef } from 'vue'
@@ -39,10 +39,10 @@ const props = defineProps<{
   snapshot: NativeSnapshot | undefined
   capabilities?: NativeCapabilities | undefined
   viewOnly?: boolean
+  observing?: boolean
   draft: Draft
   cwd?: string | undefined
   rows: NativeRow[]
-  texts: Map<string, string>
 }>()
 const emit = defineEmits<{ focus: [] }>()
 const view = useViewStore()
@@ -96,6 +96,7 @@ function choose(command: NativePaneCommand, trigger: HTMLElement | null) {
       :cwd="cwd"
       :capabilities="capabilities"
       :view-only="viewOnly"
+      :observing="observing"
     />
     <NativeManagement v-if="status && !native.ended" :session="own" />
     <div class="pane-actions">
@@ -116,7 +117,6 @@ function choose(command: NativePaneCommand, trigger: HTMLElement | null) {
       :draft="draft"
       :title="title"
       :rows="rows"
-      :texts="texts"
       :cwd="cwd"
       :disabled="!!viewOnly"
       :capabilities="capabilities"

@@ -3,6 +3,7 @@ import { samplePlugins } from './plugin-samples'
 import { reviewVersion } from '../../src/renderer/src/preview/review-anchor'
 import { toLf } from '../../src/shared/text-shape'
 import { sampleHandoff } from './sample-handoff'
+import { sampleCosts } from './sample-costs'
 /**
  * Feste Beispieldaten für `npm run dev:web` (testing/16): ein Transport ohne
  * Hauptprozess, der die Oberfläche in einem Browser zeigt. Er beantwortet nur,
@@ -23,6 +24,7 @@ import typography from '../../fixtures/markdown/typography.md?raw'
 import technical from '../../fixtures/markdown/technical.md?raw'
 import edges from '../../fixtures/markdown/edges.md?raw'
 import { staticSvg } from '../../src/shared/diagram-file'
+import { projectGraph } from '../../src/shared/project-graph'
 import { contract } from '../../src/shared/contract'
 import type { Environment, RecentEnvironment } from '../../src/shared/environment'
 import type { HostInfo } from '../../src/shared/host'
@@ -203,7 +205,8 @@ const feature: Feature = {
   sunsetReason: '',
   epic: '',
   sessions: [],
-  specHash: 'spec'
+  specHash: 'spec',
+  autopilot: false
 }
 
 const exportFeature: Feature = {
@@ -283,6 +286,8 @@ function sampleMarkdown(mib: number): string {
 /** `host`: das System, für das die Oberfläche zeichnet; die Clickdummy-Werkbank wählt es (user-interface/17). */
 export function createSampleTransport(view: WebView, language: 'de' | 'en' = 'de', host: HostInfo = { id: 'linux' }) {
   const fake = createFakeTransport({ host, language })
+  // Der Kern abonniert jeden Namen des Katalogs (architecture/123).
+  fake.answer(contract.events.subscribe, () => ({ refused: [] }))
   sampleProviders(fake, environment.path)
   // Die Beispieldaten der Kern-Erweiterungen, je eine Datei unter `plugins/` (erweiterungen/05).
   samplePlugins(fake)
@@ -329,10 +334,9 @@ export function createSampleTransport(view: WebView, language: 'de' | 'en' = 'de
   // Ohne Hauptprozess hat keine Erweiterung laufende Arbeit: Abschalten geht ohne Rückfrage (erweiterungen/08).
   answer(app.mayDisablePlugin, same(true))
   answer(app.pluginFailures, same([]))
-  // Die Gruppe „Erweiterungen“ der Einstellungen: keine Nutzer-Erweiterungen, kein abgesicherter Start, Entwicklermodus aus.
+  // Die Gruppe „Erweiterungen“ der Einstellungen: keine Nutzer-Erweiterungen, kein abgesicherter Start.
   answer(contract.userExtensions.list, same([]))
   answer(contract.userExtensions.mode, same({ safeMode: false, announce: false }))
-  answer(contract.extensionDevelopment.state, same({ on: false, here: false }))
   answer(app.language, same(language))
   answer(settings.all, sampleSettings)
   answer(environments.recent, same(recent))
@@ -358,7 +362,22 @@ export function createSampleTransport(view: WebView, language: 'de' | 'en' = 'de
   answer(terminal.attach, same({ ok: true, attached: true }))
   answer(terminal.showElsewhere, same(false))
   answer(setup.status, same(status))
+  answer(contract.projectMap.show, ({ days }) =>
+    projectGraph({
+      board: snapshot,
+      config,
+      sessions,
+      ideas: [],
+      worktrees: [],
+      runs: [],
+      now: Date.now(),
+      days,
+      forkOf: () => undefined,
+      unassigned: messagesFor(language).costs.groups.noTicket
+    })
+  )
   answer(workflow.config, same(configState))
+  sampleCosts(fake, { board: snapshot, sessions, config })
   answer(workflow.pendingLinks, same([]))
   answer(workflow.templates, same({ repo: [], local: [], invalid: [] }))
   answer(workflow.checkRoot, same(null))

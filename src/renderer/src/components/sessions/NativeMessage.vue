@@ -14,6 +14,8 @@ defineProps<{
   kind: 'assistant' | 'user'
   text: string
   html: string | undefined
+  /** Beim Streamen der offene Rest als Klartext hinter den fertigen Blöcken (native-agent-sessions/55). */
+  rest?: string | undefined
   author: string | undefined
   copyLabel: string
   copied: boolean
@@ -68,7 +70,7 @@ function created(path: string) {
       <MarkdownView data-find-text class="answer" dir="auto" :html="html" :context="{ profile: 'chat' }" />
       <NativeCodeCopy :root="answer" :html="html" />
     </div>
-    <p v-else data-find-text dir="auto">{{ text }}</p>
+    <p v-if="!html || rest" data-find-text dir="auto" :class="{ rest }">{{ rest ?? text }}</p>
     <NativeSubmitted v-if="references?.length" :references="references" :cwd="cwd" />
     <button v-if="saved" type="button" class="button quiet saved" @click="open(saved!)">
       <AppIcon name="file" />{{ saved }}
@@ -85,7 +87,7 @@ function created(path: string) {
         <Check v-if="copied" aria-hidden="true" /><Copy v-else aria-hidden="true" />
       </button>
       <button
-        v-if="kind === 'assistant' && html !== undefined"
+        v-if="kind === 'assistant' && html !== undefined && rest === undefined"
         class="icon-button save"
         type="button"
         :aria-label="t.saveAnswer"
@@ -186,6 +188,7 @@ textarea {
 }
 .user .tools {
   justify-content: flex-end;
+  margin-inline-start: 0;
 }
 /* Kleine Symbolknöpfe unter der Nachricht, mit Abstand zur letzten Zeile. */
 .tools {
@@ -197,7 +200,8 @@ textarea {
   opacity: 0;
   pointer-events: none;
   flex-wrap: wrap;
-  margin-inline: -4px;
+  /* Nur zur Seite hin bündig, an der die Knöpfe stehen: nach rechts gezogen liefe der Verlauf in schmalen Feldern über (testarchitektur/84). */
+  margin-inline-start: -4px;
 }
 .tools .icon-button,
 .tools :slotted(.icon-button) {
@@ -279,6 +283,9 @@ article:focus-within .tools {
 }
 .answer :deep(> :last-child) {
   margin-bottom: 0;
+}
+.answer-host + .rest {
+  margin-top: 1em;
 }
 .answer :deep(table) {
   display: block;

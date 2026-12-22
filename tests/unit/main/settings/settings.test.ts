@@ -1,3 +1,4 @@
+import { jsonSettings } from '@src/main/adapters/app-data/settings'
 import { copyFileSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
@@ -20,7 +21,7 @@ const broadcast = vi.fn()
 
 /** Ein frisches Objekt: wie ein neuer Start der App. */
 const fresh = (appData: AppData = createAppData((name) => join(folder, name))) =>
-  createSettings({ appData, broadcast, log })
+  createSettings({ store: jsonSettings(appData), broadcast, log })
 
 beforeEach(() => {
   folder = mkdtempSync(join(tmpdir(), 'minimap-einstellungen-'))
@@ -36,10 +37,12 @@ describe('Einstellungen im Hauptprozess (app-rahmen/50)', () => {
     expect(fresh().all()).toEqual({
       ...stored,
       gitBar: {},
+      projectMapView: {},
       requirementsImport: {},
       rightSidebarWidth: null,
       markdownImageAccess: {},
       markdownPositions: {},
+      contextThresholds: [70, 85, 95],
       markdownHistory: { enabled: true, days: 30, perFile: 50, mib: 250 },
       markdownFolds: {},
       markdownSelection: true,
@@ -65,11 +68,19 @@ describe('Einstellungen im Hauptprozess (app-rahmen/50)', () => {
       closeButton: 'tray',
       ribbonOrder: [],
       ribbonHidden: [],
-      disabledPlugins: [],
+      pluginSwitches: {},
       mcpEndpointAutoStart: false,
       mcpEndpointPort: 47615,
       mcpServerExtensions: true,
-      mcpServerInbox: true
+      mcpServerInbox: true,
+      interactionsDefault: false,
+      interactionsSkill: false,
+      ollamaPort: 11434,
+      ollamaModel: null,
+      ollamaFolderModels: {},
+      ollamaContexts: {},
+      ollamaMcpServers: [],
+      ollamaFolderMcpServers: {}
     })
     expect(log.info).not.toHaveBeenCalled()
     expect(log.error).not.toHaveBeenCalled()
@@ -81,6 +92,18 @@ describe('Einstellungen im Hauptprozess (app-rahmen/50)', () => {
     const before = onDisk()
     fresh().set('workflowLayout', 'board')
     expect(onDisk()).toEqual({ ...before, workflowLayout: 'board' })
+  })
+
+  it('ein altes disabledPlugins bleibt in der Datei; eingeschaltet bleibt die Erweiterung über einen Neustart an (erweiterungen/37)', () => {
+    writeFileSync(file(), JSON.stringify({ disabledPlugins: ['inbox', 'canvas'] }))
+    const settings = fresh()
+    expect(settings.get('pluginSwitches')).toEqual({ inbox: 'off', canvas: 'off' })
+    settings.set('pluginSwitches', { ...settings.get('pluginSwitches'), inbox: 'on' })
+    expect(onDisk()).toMatchObject({
+      disabledPlugins: ['inbox', 'canvas'],
+      pluginSwitches: { inbox: 'on', canvas: 'off' }
+    })
+    expect(fresh().get('pluginSwitches')).toEqual({ inbox: 'on', canvas: 'off' })
   })
 
   it('merkt die Wahl im Lesemenü über einen Neustart', () => {
@@ -131,7 +154,8 @@ describe('Einstellungen im Hauptprozess (app-rahmen/50)', () => {
 
   it('liest die Datei einmal, erst bei der ersten Frage', () => {
     const read = vi.fn(() => ({ autoSave: true }))
-    const settings = fresh(fakeAppData({ read }))
+
+    const settings = fresh(fakeAppData({ readChecked: () => ({ ok: true, value: read() }) }))
     expect(read).not.toHaveBeenCalled()
     expect(settings.get('autoSave')).toBe(true)
     expect(settings.get('language')).toBe('system')
@@ -140,7 +164,7 @@ describe('Einstellungen im Hauptprozess (app-rahmen/50)', () => {
 
   it('ist die Datei nicht lesbar, gelten die Vorgaben und der Fehler steht im Protokoll', () => {
     expect(fresh(failingAppData({ read: new Error('EACCES') })).all()).toEqual(settingDefaults())
-    expect(log.error).toHaveBeenCalledWith('settings.read', expect.any(Error))
+    expect(log.error).toHaveBeenCalledWith('settings.read', 'io')
   })
 
   it('meldet eine Änderung allen Fenstern; ohne Änderung schreibt und meldet es nichts', () => {
@@ -177,7 +201,7 @@ describe('Einstellungen im Hauptprozess (app-rahmen/50)', () => {
     const settings = fresh(failingAppData({ write: new Error('voll') }))
     settings.set('autoSave', true)
     expect(settings.get('autoSave')).toBe(true)
-    expect(log.error).toHaveBeenCalledWith('settings.write', expect.any(Error))
+    expect(log.error).toHaveBeenCalledWith('settings.write', 'io')
     expect(broadcast).toHaveBeenCalledOnce()
   })
 })

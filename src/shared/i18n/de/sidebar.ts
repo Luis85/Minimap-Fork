@@ -25,6 +25,9 @@ const heldFailed = {
 export const sidebar = {
   label: 'Seitenleiste',
   rightLabel: 'Rechte Seitenleiste',
+  /** Der Schalter bei geschlossener rechter Seitenleiste mit vorhandenem Entwurf (M15, D53). */
+  rightDraft: 'Entwurf',
+  rightLabelDraft: 'Rechte Seitenleiste · Entwurf vorhanden',
   toRightSidebar: 'In rechte Seitenleiste verschieben',
   inRightSidebar: 'In rechter Seitenleiste',
   toWorkspace: 'In den Workspace verschieben',
@@ -42,16 +45,26 @@ export const sidebar = {
   },
   /** Das Ribbon links der Seitenleiste (app-rahmen/65): Bereiche, Einstellungen, Ein- und Ausklappen. */
   ribbon: {
+    warning: 'Prüfen',
+    imports: 'Import & Sync',
     label: 'Bereiche',
     /** Der Name eines Bereichs für Vorleser, mit dem Wort seines Zählers (app-rahmen/69). */
     areaLabel: (name: string, count: string) => `${name}, ${count}`,
+    mapGap: 'Für diesen Eintrag ist noch keine Funktion im Produktmodell verknüpft.',
+    mapBack: 'Zurück zur Projektkarte',
+    mapFeatures: 'Features auf der Karte',
+    mapDays: 'Verlauf in Tagen',
+    mapAll: '0 zeigt den gesamten Verlauf.',
+    mapEmpty: 'Keine Features im Projekt.',
+    mapUnavailable: 'Dieser Eintrag ist nicht mehr verfügbar.',
     areas: {
       workspace: 'Workspace',
       sessions: 'Sessions',
       features: 'Feature Backlog',
       workflows: 'Workflows',
       explorer: 'Dateien',
-      studio: 'Studio'
+      workContexts: 'Arbeitsstände',
+      projectMap: 'Projektkarte'
     },
     settings: 'Einstellungen',
     expand: 'Leiste ausklappen',

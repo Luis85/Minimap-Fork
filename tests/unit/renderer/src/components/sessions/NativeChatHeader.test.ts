@@ -41,7 +41,6 @@ function header(status: SessionStatus = 'free', pane?: PaneId, archived = false)
       snapshot,
       draft: newDraft(),
       rows: [],
-      texts: new Map(),
       viewOnly: false
     },
     stubs: { NativeContext: true, NativeChatIdentity: true, NativeTeam: true, NativeHandoff: true },
@@ -54,7 +53,7 @@ function header(status: SessionStatus = 'free', pane?: PaneId, archived = false)
 const entries = (wrapper: ReturnType<typeof header>['wrapper']) =>
   wrapper.findAll('[role=menuitem]').map((item) => item.attributes('data-command'))
 
-describe('Kopfzeile einer Agenten-Session (native-agent-sessions/55)', () => {
+describe('Kopfzeile einer Agenten-Session (native-agent-sessions/80)', () => {
   it('hat genau ein ⋯: das Menü des Feldes mit Umbenennen, Aktionen und Beenden', async () => {
     const { wrapper } = header()
     expect(wrapper.findAll('button.pane-more')).toHaveLength(1)
@@ -64,6 +63,7 @@ describe('Kopfzeile einer Agenten-Session (native-agent-sessions/55)', () => {
       'pane-rename',
       'pane-native-preview',
       'pane-native-handoff',
+      'pane-native-excerpts',
       'pane-native-team',
       'pane-native-automation',
       'pane-native-close'
@@ -81,6 +81,7 @@ describe('Kopfzeile einer Agenten-Session (native-agent-sessions/55)', () => {
       'pane-rename',
       'pane-native-preview',
       'pane-native-handoff',
+      'pane-native-excerpts',
       'pane-native-team',
       'pane-native-automation',
       'pane-beside',
@@ -162,7 +163,7 @@ describe('Kopfzeile einer Agenten-Session (native-agent-sessions/55)', () => {
     expect(api.native.deleteHistory).toHaveBeenCalledWith(sessionId)
   })
 
-  it('archiviert eine beendete Session über ⋯ und stellt eine archivierte wieder her (native-agent-sessions/56)', async () => {
+  it('archiviert eine beendete Session über ⋯ und stellt eine archivierte wieder her (native-agent-sessions/81)', async () => {
     const { wrapper, api } = header('ended')
     api.answer(native.archive, () => ({ value: true }))
     await wrapper.get('button.pane-more').trigger('click')

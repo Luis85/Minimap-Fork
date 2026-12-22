@@ -5,6 +5,7 @@
  * Ist der Name ein Weg zur Übersicht, steht sie gerade im Hauptbereich, und ist ein
  * Eintrag des Bereichs offen, dem der Pfeil zurück gilt?
  */
+import type { PluginAreaInfo } from '../../../shared/plugins/registry'
 import { pluginRibbonArea, type RibbonArea } from '../../../shared/ribbon-areas'
 
 /** Wem eine Kopfzeile gehört: einem Ribbon-Bereich oder dem Abschnitt Sessions im Workspace. */
@@ -20,6 +21,8 @@ export interface HeadingView {
   run?: string | undefined
   definition?: string | undefined
   create?: boolean | undefined
+  /** Der Arbeitsstand im Editor (M15, Ticket 53). */
+  id?: string | undefined
   /** Ein Feld zeigt eine Session, oder eine neue startet. */
   sessionOpen: boolean
 }
@@ -35,9 +38,8 @@ const workflowItem = (view: HeadingView): boolean => !!(view.run || view.definit
 /**
  * Je Bereich mit Übersicht, wann sie steht und wann ein Eintrag offen ist; Sessions ist der
  * Abschnitt im Workspace mit dem Raster „Alle Sessions“. Workspace (die
- * Felder sind schon die Seite), Dateien und Worktrees fehlen: Ihr Name bleibt Text. Studio
- * bekommt den Pfeil erst mit einer
- * Übersicht ohne gewählten Prototyp (Spec, Offen).
+ * Felder sind schon die Seite), Dateien fehlt: Sein Name bleibt Text. Ein Bereich einer
+ * Erweiterung (Inbox, Studio) folgt seiner Seite (`headingLink`).
  */
 const RULES: Partial<Record<HeadingArea, (view: HeadingView) => HeadingLink>> = {
   sessions: (view) => ({ current: view.kind === 'grid', back: view.sessionOpen }),
@@ -49,15 +51,23 @@ const RULES: Partial<Record<HeadingArea, (view: HeadingView) => HeadingLink>> = 
     const here = view.kind === 'workflows'
     return { current: here && !workflowItem(view), back: here && workflowItem(view) }
   },
-  studio: (view) => ({ current: view.kind === 'studio', back: false })
+  projectMap: (view) => ({ current: view.kind === 'projectMap', back: false }),
+  workContexts: (view) => {
+    const here = view.kind === 'workContext'
+    return { current: here && !view.id, back: here && !!view.id }
+  }
 }
 
 /**
  * Der Name als Weg zur Übersicht, oder `undefined`: Er bleibt Text. Ein Bereich einer Erweiterung mit Übersicht
  * wie die Inbox: aktuell, solange ihre Seite steht (erweiterungen/18).
  */
-export function headingLink(area: HeadingArea, view: HeadingView): HeadingLink | undefined {
-  const page = pluginRibbonArea(area)?.page
+export function headingLink(
+  area: HeadingArea,
+  view: HeadingView,
+  users: readonly PluginAreaInfo[] = []
+): HeadingLink | undefined {
+  const page = pluginRibbonArea(area, users)?.page
   return page ? { current: view.kind === page, back: false } : RULES[area]?.(view)
 }
 

@@ -19,14 +19,16 @@ function mark(entry: ArchiveItem['entry'], archived: boolean) {
 }
 
 /**
- * Was mit einer beendeten Agenten-Session geschieht (native-agent-sessions/56): archivieren,
+ * Was mit einer beendeten Agenten-Session geschieht (native-agent-sessions/81): archivieren,
  * wiederherstellen, den Verlauf lokal löschen. Jede Änderung gilt erst mit gespeichertem
  * Register; scheitert das Speichern, bleibt der vorige Stand.
  */
 export function nativeArchive<T extends ArchiveItem>(
   registry: () => NativeReply<Map<SessionId, T>>,
   save: () => NativeReply<true>,
-  changed: (root: AbsolutePath) => void
+  changed: (root: AbsolutePath) => void,
+  /** Nach dem Löschen des Verlaufs: was der Anbieter selbst zur Session hält, mit vergessen (ollama-integration/10). */
+  forgotten?: (id: SessionId, item: T) => void
 ) {
   function owned(root: AbsolutePath, id: SessionId) {
     const all = registry()
@@ -63,6 +65,7 @@ export function nativeArchive<T extends ArchiveItem>(
       return saved
     }
     item.dispose()
+    forgotten?.(id, item)
     changed(root)
     return saved
   }

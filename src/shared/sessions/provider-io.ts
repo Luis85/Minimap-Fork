@@ -1,5 +1,6 @@
 import type { SessionId } from '../brands'
 import type { NewSessionChoices, NewSessionRequest } from '../new-session'
+import type { SessionToolConfig } from '../capabilities/session-tools'
 
 /** Die geprüfte ID für Übernehmen, Stoppen und Entfernen einer laufenden Session. */
 export type AttachId = string & { readonly __brand: 'AttachId' }
@@ -30,12 +31,15 @@ export interface ListedAgent {
 
 /**
  * Was gestartet wird. Beim Schnellstart gibt es weder Namen noch Nachricht.
- * `studio`: Das Studio startet die Session (design-studio/24); `mcpConfig`: die
- * Datei des Studio-Werkzeugs für diesen ersten Start, sobald es sie gibt. `extension`: Die Session baut eine
- * Erweiterung (erweiterungen/17); `extensionToolsConfig`: die Datei des Werkzeugsatzes „extensions“ dafür.
+ * `studio`: Das Studio startet die Session (design-studio/24); `workContextConfig`: die
+ * Datei des Arbeitsstand-Zugangs (Ticket 69), nur bei diesem ersten Start. `extension`: Die Session baut eine
+ * Erweiterung (erweiterungen/17); `toolConfigs`: die Werkzeugsätze der Anbieter von `session-tools` für diesen ersten
+ * Start, auch der des Studios (erweiterungen/32, 36).
+ * `interactionsConfig`: die Datei des Servers `minimap-interactions` für diesen ersten Start (Q96).
  */
 export type StartInput = NewSessionChoices &
-  Partial<Pick<NewSessionRequest, 'name' | 'prompt' | 'studio' | 'extension'>> & {
-    mcpConfig?: string | undefined
-    extensionToolsConfig?: string | undefined
+  Partial<Pick<NewSessionRequest, 'name' | 'prompt' | 'studio' | 'workContexts' | 'extension'>> & {
+    workContextConfig?: string | undefined
+    toolConfigs?: readonly SessionToolConfig[] | undefined
+    interactionsConfig?: string | undefined
   }

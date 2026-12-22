@@ -1,3 +1,4 @@
+import { registeredArea } from '@tests/unit/renderer/src/frame/registered-area'
 import { describe, expect, it } from 'vitest'
 import { appMenuKeys } from '@src/shared/app-menu-commands'
 import type { Session } from '@src/shared/session'
@@ -39,8 +40,24 @@ describe('Gehe zu: Befehle aus dem Menü und über Kürzel', () => {
     expect(planGo('workspace', state())).toEqual({ do: 'area', area: 'workspace', overview: true, focus: false })
     expect(planGo('inbox', state())).toEqual({ do: 'area', area: 'inbox', overview: true, focus: false })
     expect(planGo('workflows', state())).toEqual({ do: 'area', area: 'workflows', overview: true, focus: false })
-    expect(planGo('worktrees', state())).toEqual({ do: 'area', area: 'worktrees', overview: false, focus: true })
-    expect(planGo('studio', state())).toEqual({ do: 'area', area: 'studio', overview: true, focus: true })
+    expect(planGo('workContexts', state())).toEqual({ do: 'area', area: 'workContexts', overview: true, focus: true })
+    expect(planGo(registeredArea('studio').id, state())).toEqual({
+      do: 'area',
+      area: 'studio',
+      overview: true,
+      focus: true
+    })
+    expect(planGo('projectMap', state())).toEqual({ do: 'area', area: 'projectMap', overview: true, focus: false })
+  })
+
+  it('„Gehe zu › Worktrees“ wählt Arbeitsstände und bringt den Fokus in die Gruppe Worktrees, ohne die Seite zu wechseln (M15, 74)', () => {
+    expect(planGo('worktrees', state())).toEqual({
+      do: 'area',
+      area: 'workContexts',
+      overview: false,
+      focus: true,
+      section: 'worktrees'
+    })
   })
 
   it('„Einstellungen“ öffnet die Seite Einstellungen; kein Ribbon-Bereich (app-rahmen/75)', () => {
@@ -53,7 +70,14 @@ describe('Gehe zu: Befehle aus dem Menü und über Kürzel', () => {
     expect(appMenuKeys('win32', 'go-sessions')).toBe('Control+Shift+S')
     expect(appMenuKeys('win32', 'go-features')).toBe('Control+Shift+F')
     expect(appMenuKeys('darwin', 'go-explorer')).toBe('Command+Shift+E')
-    for (const id of ['go-workspace', 'go-inbox', 'go-workflows', 'go-worktrees', 'go-studio'] as const) {
+    for (const id of [
+      'go-workspace',
+      'go-inbox',
+      'go-workflows',
+      'go-worktrees',
+      registeredArea('studio').command,
+      'go-projectMap'
+    ] as const) {
       expect(appMenuKeys('win32', id)).toBe('')
       expect(appMenuKeys('darwin', id)).toBe('')
     }
@@ -72,8 +96,8 @@ describe('Gehe zu: Befehle aus dem Menü und über Kürzel', () => {
       'workspace',
       'inbox',
       'workflows',
-      'worktrees',
-      'studio',
+      registeredArea('studio').id,
+      'projectMap',
       'nextNeedsYou',
       'splitRight',
       'splitDown',

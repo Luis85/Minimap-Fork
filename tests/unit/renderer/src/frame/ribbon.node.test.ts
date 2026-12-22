@@ -1,3 +1,4 @@
+import { registeredArea, registeredPage } from '@tests/unit/renderer/src/frame/registered-area'
 import { describe, expect, it } from 'vitest'
 import { areaOfPage, chooseArea, followedArea, hasOverview, type ShownPage } from '@src/renderer/src/frame/ribbon'
 import { RIBBON_AREAS } from '@src/shared/ribbon-areas'
@@ -14,7 +15,7 @@ describe('Ribbon: Bereich der Seite im Hauptbereich (app-rahmen/65)', () => {
   it('Inbox, Workflows (auch ein Lauf) und Studio gehören zu sich', () => {
     expect(areaOfPage({ ...grid, kind: 'inbox', page: 'inbox' })).toBe('inbox')
     expect(areaOfPage({ ...grid, kind: 'workflows', page: 'workflows' })).toBe('workflows')
-    expect(areaOfPage({ ...grid, kind: 'studio', page: 'studio' })).toBe('studio')
+    expect(areaOfPage({ ...grid, kind: 'studio', page: registeredPage('studio') })).toBe('studio')
   })
 
   it('Felder, Worktree, Archiv, Beendete und Einstellungen gehören zu keinem Bereich', () => {
@@ -25,6 +26,10 @@ describe('Ribbon: Bereich der Seite im Hauptbereich (app-rahmen/65)', () => {
     expect(areaOfPage({ ...grid, kind: 'ended', page: 'ended' })).toBeUndefined()
     expect(areaOfPage({ ...grid, kind: 'settings', page: 'settings' })).toBeUndefined()
   })
+
+  it('die Kosten gehören zu keinem Bereich: Man erreicht sie aus dem Raster wie aus dem Feature Backlog (kosten/06)', () => {
+    expect(areaOfPage({ ...grid, kind: 'costs', page: 'costs' })).toBeUndefined()
+  })
 })
 
 describe('Ribbon: der gewählte Bereich folgt der Seite (syncPlaceFromPage im Clickdummy)', () => {
@@ -32,12 +37,15 @@ describe('Ribbon: der gewählte Bereich folgt der Seite (syncPlaceFromPage im Cl
     // Etwa Mod+Shift+F, Zurück oder die Suche öffnen eine andere Seite.
     expect(followedArea('workspace', 'features')).toBe('features')
     expect(followedArea('features', 'workspace')).toBe('workspace')
-    expect(followedArea('studio', 'inbox')).toBe('inbox')
+    expect(followedArea(registeredArea('studio').id, 'inbox')).toBe('inbox')
   })
 
-  it('Dateien und Worktrees bleiben stehen', () => {
+  it('Dateien bleibt stehen; Arbeitsstände bleiben bei Session und Raster wie früher Worktrees (M15, 74)', () => {
     expect(followedArea('explorer', 'features')).toBeUndefined()
-    expect(followedArea('worktrees', 'workspace')).toBeUndefined()
+    expect(followedArea('workContexts', 'workspace')).toBeUndefined()
+    // Seiten anderer Bereiche wählen weiter ihren Bereich.
+    expect(followedArea('workContexts', 'inbox')).toBe('inbox')
+    expect(followedArea('workContexts', 'features')).toBe('features')
   })
 
   it('nichts zu tun ohne Bereich der Seite oder beim selben Bereich', () => {
@@ -54,7 +62,7 @@ describe('Ribbon: Klick auf einen Bereich (Entscheidung 4)', () => {
   it('ein anderer zeigt sich mit seiner Übersicht, wo es eine gibt', () => {
     expect(chooseArea('features', 'workspace')).toEqual({ do: 'show', area: 'features', overview: true })
     expect(chooseArea('explorer', 'workspace')).toEqual({ do: 'show', area: 'explorer', overview: false })
-    expect(chooseArea('worktrees', 'explorer')).toEqual({ do: 'show', area: 'worktrees', overview: false })
+    expect(chooseArea('workContexts', 'explorer')).toEqual({ do: 'show', area: 'workContexts', overview: true })
   })
 
   it('auf der Seite Einstellungen verlässt jeder Bereich die Seite, auch der gewählte, ohne einzuklappen (Entscheidung 28)', () => {
@@ -63,7 +71,7 @@ describe('Ribbon: Klick auf einen Bereich (Entscheidung 4)', () => {
     expect(chooseArea('explorer', 'explorer', true)).toEqual({ do: 'show', area: 'explorer', overview: false })
   })
 
-  it('Übersichten haben alle außer Dateien und Worktrees', () => {
-    expect(RIBBON_AREAS.filter((area) => !hasOverview(area))).toEqual(['explorer', 'worktrees'])
+  it('Übersichten haben alle außer Dateien', () => {
+    expect(RIBBON_AREAS.filter((area) => !hasOverview(area))).toEqual(['explorer'])
   })
 })

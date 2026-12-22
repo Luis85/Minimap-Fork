@@ -10,10 +10,13 @@
  * in ihren Daten (`pages` in `definePlugin`, erweiterungen/03).
  */
 import { corePlugins } from '../../../shared/plugins'
-import { pageOptions, pagesOf } from '../../../shared/plugins/registry'
+import { ownerOf, pageOptions, pagesOf } from '../../../shared/plugins/registry'
 
 /** Seiten ohne Angaben: Der Name allein ist die Ansicht; dazu die Seiten der Kern-Erweiterungen. */
-const simplePages = [...(['archive', 'ended', 'studio', 'settings'] as const), ...pagesOf(corePlugins)] as const
+const simplePages = [
+  ...(['archive', 'ended', 'settings', 'imports', 'projectMap'] as const),
+  ...pagesOf(corePlugins)
+] as const
 
 /**
  * Die Seite einer Nutzer-Erweiterung (erweiterungen/10): `<id>.<seite>`, wie Nutzer-Erweiterungen Namen bekommen.
@@ -26,8 +29,15 @@ export const isUserPage = (kind: string | undefined): kind is UserPage => kind !
 
 export type SimplePage = (typeof simplePages)[number] | UserPage
 
-/** Alle Hauptseiten einschließlich Board und Workflow-Bibliothek. */
-export type PageKind = SimplePage | 'features' | 'board' | 'workflows' | 'review'
+/** Alle Hauptseiten einschließlich Board, Workflow-Bibliothek, Arbeitsstand und Kosten. */
+export type PageKind = SimplePage | 'features' | 'board' | 'workflows' | 'workContext' | 'review' | 'costs'
+
+/**
+ * Der Umfang einer Kostenseite (kosten/06, 07). Ohne `scope` die Übersicht des
+ * Ordners (kosten/06); die Seiten für Epic, Feature, Ticket, Session und „Ohne
+ * Ticket“ (kosten/07) zeigt `components/costs/CostsPage.vue` je Art.
+ */
+export type CostScope = { kind: 'epic' | 'feature' | 'ticket' | 'session'; id: string } | { kind: 'without-ticket' }
 
 /** Eine Auswahl gehört zum Verlauf. Ein neuer Entwurf hat erst nach der Anlage eine ID. */
 export type WorkflowTarget =
@@ -39,6 +49,12 @@ export type WorkflowTarget =
 export interface PageFacts {
   featureExists(id: string): boolean
   epicExists(id: string): boolean
+  /** Den Arbeitsstand gibt es im Projekt dieses Fensters (M15, Ticket 53); ohne Angabe gilt er. */
+  workContextExists?(id: string): boolean
+  /** Das Ticket (Pfad) gibt es noch, für eine Kostenseite (kosten/07). */
+  ticketExists(path: string): boolean
+  /** Die Session hat noch Verbrauch im Stoff der Kosten (kosten/07). */
+  sessionExists(id: string): boolean
 }
 
 /** Die Angaben einer Seite, so weit eine Bedingung sie liest. */
@@ -46,13 +62,28 @@ interface PageView {
   kind: string
   feature?: string
   epic?: string
+  id?: string
+  scope?: CostScope
+}
+
+/** Je Umfang einer Kostenseite, ob es ihn noch gibt. */
+const COST_SCOPES: Record<Exclude<CostScope['kind'], 'without-ticket'>, (id: string, facts: PageFacts) => boolean> = {
+  epic: (id, facts) => facts.epicExists(id),
+  feature: (id, facts) => facts.featureExists(id),
+  ticket: (id, facts) => facts.ticketExists(id),
+  session: (id, facts) => facts.sessionExists(id)
 }
 
 /** Je Seite, wann Zurück und Vor sie noch zeigen dürfen; ohne Eintrag immer. */
 const resolvers: Partial<Record<PageKind, (view: PageView, facts: PageFacts) => boolean>> = {
   features: (view, facts) => !view.epic || facts.epicExists(view.epic),
   board: (view, facts) =>
-    view.feature !== undefined && facts.featureExists(view.feature) && (!view.epic || facts.epicExists(view.epic))
+    view.feature !== undefined && facts.featureExists(view.feature) && (!view.epic || facts.epicExists(view.epic)),
+  // Ein Stand eines anderen Projekts oder ein gelöschter wird übersprungen (D50).
+  workContext: (view, facts) => !view.id || (facts.workContextExists?.(view.id) ?? true),
+  // Die Kostenseite eines gelöschten Epics, Features, Tickets oder einer gelöschten Session fällt aus dem Verlauf (kosten/07).
+  costs: ({ scope }, facts) =>
+    scope && scope.kind !== 'without-ticket' ? COST_SCOPES[scope.kind](scope.id, facts) : true
 }
 
 /** Eine Seite ohne Angaben, etwa das Archiv. */
@@ -60,11 +91,26 @@ export const isSimplePage = (kind: string | undefined): kind is SimplePage =>
   (simplePages as readonly (string | undefined)[]).includes(kind) || isUserPage(kind)
 
 const isPage = (kind: string): kind is PageKind =>
-  kind === 'features' || kind === 'board' || kind === 'workflows' || kind === 'review' || isSimplePage(kind)
+  kind === 'features' ||
+  kind === 'board' ||
+  kind === 'workflows' ||
+  kind === 'workContext' ||
+  kind === 'review' ||
+  kind === 'costs' ||
+  isSimplePage(kind)
 
 /** Die Seite der Ansicht, oder `undefined` für Raster, Anordnung und Start. */
 export function pageOf(view: { kind: string }): PageKind | undefined {
   return isPage(view.kind) ? view.kind : undefined
+}
+
+/**
+ * Wann die Überschrift einer Seite beim Erscheinen den Fokus bekommt (`MainPages.vue`): bei jeder
+ * Seite ohne Angaben und bei jeder Kostenseite, auch beim Wechsel des Umfangs (kosten/07); sonst `undefined`.
+ */
+export function headingFocusKey(view: PageView): string | undefined {
+  if (isSimplePage(view.kind)) return view.kind
+  return view.kind === 'costs' ? JSON.stringify(['costs', view.scope ?? null]) : undefined
 }
 
 /** Ob die Seite noch zu zeigen ist: Das Feature gibt es, das Epic auch. Was keine Seite ist, gilt. */
@@ -80,9 +126,19 @@ export function pageResolves(view: PageView, facts: PageFacts): boolean {
 export const hasPageFilter = (kind: PageKind | undefined): boolean =>
   kind === 'board' || kind === 'features' || pageOptions(corePlugins, kind)?.filter === true
 
-/** Will die Seite wissen, ob sie verdeckt ist? Studio (die native View), `hidden` einer Kern-Erweiterung (Systemmonitor). */
+/**
+ * Läuft die Kern-Erweiterung, der die Seite `name` gehört (erweiterungen/36)? Der Kern nennt Seiten einer Erweiterung
+ * nur beim Namen, nie als Literal-Typ: Fehlt die Erweiterung (Probe „Entfernen“) oder ist sie aus, gibt es die Seite
+ * nicht. Seiten des Kerns gehören keiner Erweiterung: `false`.
+ */
+export function pluginPageRuns(name: string, running: ReadonlySet<string>): boolean {
+  const owner = ownerOf(corePlugins, 'pages', name)?.plugin.id
+  return owner !== undefined && running.has(owner)
+}
+
+/** Will die Seite wissen, ob sie verdeckt ist? `hidden` einer Kern-Erweiterung (Studio, Systemmonitor, Entscheidungen). */
 export const pageWantsHidden = (kind: PageKind | undefined): boolean =>
-  kind === 'studio' || pageOptions(corePlugins, kind)?.hidden === true
+  kind === 'projectMap' || pageOptions(corePlugins, kind)?.hidden === true
 
 /**
  * Nimmt der Filter der Seite Strg+F (suche/07, Q13)? Nur, wenn die Seite ihr Feld

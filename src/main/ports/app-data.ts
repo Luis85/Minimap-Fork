@@ -27,7 +27,14 @@ export const APP_FILES = {
   nativeSessions: 'native-sessions.json',
   nativeAutomations: 'native-automations.json',
   automaticSessions: 'automatic-sessions.json',
+  /** Die Sessions je Umgebung und Epic, die „Neue Session in diesem Epic“ startete (kosten/13). */
+  epicSessions: 'epic-sessions.json',
+  prices: 'prices.json',
+  /** Bezeichnung und Kennung dieses Rechners für die Momentaufnahme fürs Team (kosten/09). */
+  machineLabel: 'machine-label.json',
   layouts: 'layouts.json',
+  /** Die Wahl der rechten Seitenleiste je Umgebung (native-agent-sessions/53, D50). */
+  rightSidebar: 'right-sidebar.json',
   workspaceLibrary: 'workspace-library.json',
   worktrees: 'worktrees.json',
   worktreeSetup: 'worktree-setup.json',
@@ -41,6 +48,8 @@ export const APP_FILES = {
   workflowTriggers: 'workflow-triggers.json',
   autopilot: 'autopilot.json',
   autopilotRuns: 'autopilot-runs.json',
+  /** Die Autopilot-Läufe, die auf eine benannte Entscheidung warten (agent-driven-interactions/22, Q47). */
+  autopilotDecisions: 'autopilot-decisions.json',
   inboxDeferrals: 'inbox-deferrals.json',
   inboxBackground: 'inbox-background.json',
   inboxView: 'inbox-view.json',
@@ -57,7 +66,22 @@ export const APP_FILES = {
   studioHandoffs: 'studio-handoffs.json',
   /** Welche Session welche Datei für `--mcp-config` hat (design-studio/24, S4). */
   studioTool: 'studio-tool.json',
+  studioRules: 'studio-rules.json',
+  /** Welche Umgebung den MCP-Server `minimap-interactions` bekommt (agent-driven-interactions/02, Q75). */
+  interactionSettings: 'interaction-settings.json',
+  /** Welche Session aus `claude --bg` welche Datei für `--mcp-config` des Servers `minimap-interactions` hat (Q96). */
+  interactionSessions: 'interaction-sessions.json',
   recentItems: 'recent-items.json',
+  /** Stand, Antwortereignisse und Zustellaufträge der Interaktionen je Umgebung (agent-driven-interactions/06). */
+  interactions: 'interactions.json',
+  /** Die Verknüpfungen von Hand einer Interaktion mit Feature und Ticket (agent-driven-interactions/19, Q44). */
+  interactionLinks: 'interaction-links.json',
+  /** Angeheftete Favoriten und gespeicherte Werkzeuge der Interaktionen (agent-driven-interactions/23, Q59, Q69). */
+  interactionPins: 'interaction-pins.json',
+  /** Persönliche und Projektvorlagen der Interaktionen, bereinigt gespeichert (agent-driven-interactions/23, Q41). */
+  interactionTemplates: 'interaction-templates.json',
+  /** Definitionen eigener Komponenten je Umgebung, unveränderlich je Version (agent-driven-interactions/59, E12). */
+  interactionComponents: 'interaction-components.json',
   /** Vertrauen je Ordner in seine Erweiterungen, mit Hash je Erweiterung (erweiterungen/11, Q7). */
   extensionTrust: 'extension-trust.json',
   /** Die Grants der Werkzeuge „extensions“: welche Erweiterung welcher Umgebung eine Session baut (erweiterungen/17). */
@@ -75,6 +99,8 @@ export type AppFile =
   | `inbox-access-${string}.json`
   | `inbox-setup-${string}.json`
   | `inbox-history-${string}.json`
+  /** Das Kostenbuch einer Umgebung (kosten/05): eine Datei je Umgebung, damit ein großer Ordner nicht alle anderen neu schreibt. */
+  | `cost-book-${string}.json`
   | ExtensionFile
 /** Einstellungen und Daten einer Erweiterung, in ihrem eigenen Ordner (erweiterungen/09, Q18). */
 type ExtensionFile = `extension-data/${string}/settings.json` | `extension-data/${string}/data.json`
@@ -107,12 +133,13 @@ export interface AppData {
   /** `undefined` nur bei fehlender Datei. Unlesbare, kaputte oder neuere Dateien liefern einen Fehlergrund. */
   readChecked(file: AppFile): CheckedAppData
   /**
+   * Bei einer neueren Fassung meldet false das ausgelassene Schreiben.
    * Setzt einen Schlüssel der Datei (ein Objekt); die übrigen bleiben. `undefined` entfernt ihn.
    * Lesen, Ändern und Schreiben laufen ohne Unterbrechung: Zwei Schreiber derselben Datei
    * verlieren einander keine Schlüssel. Eine Datei, die kein JSON enthält, bleibt vorher als
    * `<name>.corrupt-<Zeitstempel>` erhalten und kommt ins Protokoll.
    */
-  setKey(file: AppFile, key: string, value: unknown): void
+  setKey(file: AppFile, key: string, value: unknown): false | void
   /**
    * Liest die Datei (`undefined`, wenn es sie nicht gibt oder sie kein JSON enthält), ruft `change`
    * mit dem Inhalt auf und ersetzt die Datei durch das Ergebnis, in einem Zug.

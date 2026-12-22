@@ -1,7 +1,7 @@
 import { it, expect, vi } from 'vitest'
 import * as v from 'valibot'
 import { threadId } from '@src/shared/sessions/native-values'
-import { nativeStart, nativeAnswer } from '@src/shared/sessions/native-provider'
+import { nativeStart, providerAnswer } from '@src/shared/sessions/native-provider'
 import { applyNativeEvent } from '@src/shared/sessions/native-session'
 import { createCodex } from '@src/main/adapters/codex/provider'
 import { open, config, bound, setup } from './test-server'
@@ -15,7 +15,7 @@ it('prüft bei gleichem Zugang erneut, ob das Konto das gewählte Modell verwend
   expect(latest().sent.some((event) => event['method'] === 'turn/start')).toBe(false)
 })
 
-it('misst das letzte Kontextfenster nur im gebundenen Lauf und verwirft den Stand nach Verdichtung', async () => {
+it('misst das letzte Kontextfenster mit Zeitpunkt nur im gebundenen Lauf, meldet Verdichtung als Beobachtung und verwirft den Stand', async () => {
   const { provider, events, emit, latest } = setup()
   await provider.open(open, emit)
   await provider.start(input)
@@ -39,11 +39,21 @@ it('misst das letzte Kontextfenster nur im gebundenen Lauf und verwirft den Stan
   latest().send(method, { ...bound, tokenUsage: { ...tokenUsage, last: { totalTokens: 0 } } })
   latest().send('thread/compacted', bound)
   expect(events.slice(1)).toMatchObject([
-    { kind: 'context-usage', usage: { used: 200, limit: 2048 }, sequence: 2, runId: 'one', sessionId: open.sessionId },
-    { kind: 'context-usage', usage: null, sequence: 3 },
-    { kind: 'context-usage', usage: { used: 0, limit: 2048 }, sequence: 4 },
-    { kind: 'context-usage', usage: null, sequence: 5 }
+    {
+      kind: 'context-usage',
+      usage: { used: 200, limit: 2048, origin: 'reported', measuredAt: expect.any(Number) },
+      sequence: 2,
+      runId: 'one',
+      sessionId: open.sessionId
+    },
+    // Erst die Beobachtung ohne Auftrags-ID, dann das Zurücksetzen der Messung (Ticket 71).
+    { kind: 'compacted', outcome: 'completed', sequence: 3, runId: 'one' },
+    { kind: 'context-usage', usage: null, sequence: 4 },
+    { kind: 'context-usage', usage: { used: 0, limit: 2048, origin: 'reported' }, sequence: 5 },
+    { kind: 'compacted', outcome: 'completed', sequence: 6 },
+    { kind: 'context-usage', usage: null, sequence: 7 }
   ])
+  expect(events.filter((event) => event.kind === 'compacted' && 'requestId' in event)).toEqual([])
   provider.dispose()
 })
 
@@ -180,7 +190,7 @@ it('beantwortet eine gebundene Befehlsanfrage einmal und wartet auf die Auflösu
   const request = events.at(-1)
   if (request?.kind !== 'requested') throw new Error('Anfrage fehlt')
   const { actionId, requestId, subject } = request.request
-  const answer = v.parse(nativeAnswer, {
+  const answer = v.parse(providerAnswer, {
     actionId,
     requestId,
     subject,
@@ -241,6 +251,17 @@ it('erkennt den Katalog und blockiert die ungeprüfte Ausführung', async () => 
   expect(await provider.capabilities()).toMatchObject({
     value: { version: '0.175.0', models: [{ id: config.model, efforts: ['low'] }], profiles: ['read-only'] }
   })
+  // Verdichtung: nur die Beobachtung ist erkannt, unbestätigt; Auftrag und Abschluss fehlen (Ticket 71).
+  expect(await provider.capabilities()).toMatchObject({
+    value: {
+      features: {
+        'compaction-observe': 'unconfirmed',
+        'compaction-request': 'unsupported',
+        'compaction-completion': 'unsupported'
+      }
+    }
+  })
+  expect('compact' in provider).toBe(false)
   await provider.open(open, emit)
   expect(await provider.start(v.parse(nativeStart, { ...input, config: { ...config, profile: 'approval' } }))).toEqual({
     reason: 'unsupported'

@@ -10,6 +10,7 @@ import { approvals } from './approvals'
 import { classify, type Message, type Rpc } from './rpc'
 import type { MailToolHandler } from '../../ports/native-agent-provider'
 import { mailRequests } from './mail-tools'
+import { reasoningStream } from './reasoning'
 
 const tokens = v.pipe(v.number(), v.safeInteger(), v.minValue(0))
 const reading = v.object({
@@ -54,6 +55,7 @@ export function createTurn(
   const decisions = approvals(input, rpc, emit)
   const handleMail = mailRequests(input, rpc, mail)
   const tools = createToolStream((tool) => emit({ kind: 'tool', tool }))
+  const reasoning = reasoningStream(emit)
   function completed(turn: Record<string, unknown>) {
     if (turn['error']) failure = classify(turn['error'])
     const status = turn['status']
@@ -90,23 +92,32 @@ export function createTurn(
     if (params['turnId'] !== turnId) return
     observe(method, params)
   }
+  /** Vom Anbieter gemeldet, nie von Minimap verlangt; danach ist die Belegung unbekannt (Ticket 71). */
+  function compacted() {
+    emit({ kind: 'compacted', outcome: 'completed' })
+    emit({ kind: 'context-usage', usage: null })
+  }
   function observe(method: string, params: Record<string, unknown>) {
     switch (method) {
       case 'thread/tokenUsage/updated': {
         const parsed = v.safeParse(reading, params['tokenUsage'])
         if (parsed.success) {
           const { last, modelContextWindow } = parsed.output
-          emit({ kind: 'context-usage', usage: { used: last.totalTokens, limit: modelContextWindow } })
+          emit({
+            kind: 'context-usage',
+            usage: { used: last.totalTokens, limit: modelContextWindow, origin: 'reported', measuredAt: Date.now() }
+          })
         }
         break
       }
       case 'thread/compacted':
-        emit({ kind: 'context-usage', usage: null })
+        compacted()
         break
       case 'item/agentMessage/delta':
         emit({ kind: 'text-delta', text: params['delta'] })
         break
       case 'item/started':
+        reasoning.started(params['item'])
         decisions.proposal(params['item'])
         tools.start(params['item'])
         break
@@ -117,14 +128,19 @@ export function createTurn(
         failure = classify(params['error'])
         break
       case 'item/completed':
-        if (v.is(compaction, params['item'])) emit({ kind: 'context-usage', usage: null })
+        if (v.is(compaction, params['item'])) compacted()
+        reasoning.completed(params['item'])
         tools.complete(params['item'])
+        break
+      case 'item/reasoning/summaryTextDelta':
+        reasoning.delta(params)
+        break
+      case 'item/reasoning/summaryPartAdded':
+        reasoning.part()
         break
       case 'turn/started':
       case 'turn/diff/updated':
       case 'item/reasoning/textDelta':
-      case 'item/reasoning/summaryTextDelta':
-      case 'item/reasoning/summaryPartAdded':
         break
       default:
         emit({ kind: 'unknown-message', interactive: false })

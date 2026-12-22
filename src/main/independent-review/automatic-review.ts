@@ -4,9 +4,9 @@ import { providerId } from '../../shared/sessions/native-values'
 import { columnOf, isReviewColumn, isOpenWork } from '../../shared/workflow/board'
 import type { Ticket, WorkflowConfig } from '../../shared/workflow/model'
 import type { IndependentState, IndependentSwitch } from '../../shared/workflow/independent-review'
-import type { AppData } from '../ports/app-data'
+import type { ReviewProfile } from '../ports/review-profile'
 import type { NativeSessions } from '../sessions'
-import { createIndependentStore, reviewKey as key } from './independent-store'
+import { reviewKey as key } from '../ports/review-profile'
 
 type Material = { brief: string; head: string; revision: string; binary?: readonly string[] }
 type Report = Extract<Awaited<ReturnType<NativeSessions['review']>>, { value: unknown }>['value']
@@ -17,13 +17,15 @@ function withBinary(report: Report, binary: readonly string[]): Report {
   return { ...report, unchecked: [...report.unchecked, ...missing.map((path) => `${path}: binary`)].slice(0, 100) }
 }
 interface Parts {
-  appData: AppData
+  reviewProfile: ReviewProfile
   finding?: (root: AbsolutePath, path: string) => void
   review: NativeSessions['review']
   material: (root: AbsolutePath, ticket: Ticket) => Promise<Material | undefined>
   notify: (root: AbsolutePath, path: string) => void
   /** Die Version der installierten CLI; `undefined` ohne Freigabe oder ohne erkennbare Version. */
   cliVersion?: (root: AbsolutePath) => Promise<string | undefined>
+  /** Das heutige Konto des Review-Anbieters; `undefined`, wenn es nicht bekannt ist (77.3). */
+  account?: (root: AbsolutePath) => Promise<string | undefined>
   now?: () => number
 }
 const claude = v.parse(providerId, 'claude')
@@ -41,20 +43,23 @@ function phase(item: Ticket, config: WorkflowConfig) {
 
 /**
  * Bericht und Abbruch hängen an der Code-Fassung (`revision` aus `review-material.ts`), nicht am
- * Ticket: Ein Kommentar oder eine übernommene Empfehlung macht den Bericht nicht veraltet.
+ * Ticket: Ein Kommentar oder eine übernommene Empfehlung macht den Bericht nicht veraltet. Ein
+ * Wechsel des Anbieterkontos schon (77.3): Der Bericht bleibt mit seiner Herkunft lesbar, gilt aber
+ * nicht mehr als aktueller Nachweis. Ein unbekanntes Konto oder ein Eintrag ohne Konto beweist keinen Wechsel.
  * Ein Lauf startet beim Übergang in die Prüfspalte; nach einer abgelehnten CLI-Version auch,
  * sobald eine andere Version installiert ist. Nur ein fertiger Bericht sperrt dieselbe Fassung.
  */
 export function createAutomaticReview({
-  appData,
+  reviewProfile,
   review,
   material,
   notify,
   finding,
   cliVersion,
+  account,
   now = Date.now
 }: Parts) {
-  const store = createIndependentStore(appData, now)
+  const store = reviewProfile.independent(now)
   const last = new Map<AbsolutePath, Map<string, Ticket>>()
   const running = new Map<string, AbortController>()
   const revisions = new Map<string, string>()
@@ -81,7 +86,14 @@ export function createAutomaticReview({
     const current = last.get(root)?.get(path)
     const live = current && (await material(root, current))
     if (live?.revision !== revision) return { ...state, head, report, state: 'stale' }
+    if (await otherAccount(root, saved.value.account)) return { ...state, head, report, state: 'stale' }
     return { ...state, head: live.head, report, state: report.unchecked.length ? 'incomplete' : 'complete' }
+  }
+
+  async function otherAccount(root: AbsolutePath, before: string | undefined) {
+    if (before === undefined || !account) return false
+    const current = await account(root)
+    return current !== undefined && current !== before
   }
 
   async function unsupported(root: AbsolutePath, path: string, { head, revision }: Material) {
@@ -98,6 +110,7 @@ export function createAutomaticReview({
     allowed: () => boolean
   ) {
     const { brief, revision, head } = input
+    const reviewer = await account?.(root)
     const result = await review(root, {
       providerId: claude,
       model: 'default',
@@ -114,7 +127,8 @@ export function createAutomaticReview({
     if (result.value.revision !== revision || !allowed()) return
     const current = await material(root, item)
     if (!allowed() || current?.revision !== revision) return
-    store.write(root, item.path, { head, revision, report: withBinary(result.value, input.binary ?? []) })
+    const done = withBinary(result.value, input.binary ?? [])
+    store.write(root, item.path, { head, revision, report: done, ...(reviewer !== undefined && { account: reviewer }) })
     if (result.value.verdict.verdict === 'return') finding?.(root, item.path)
   }
 

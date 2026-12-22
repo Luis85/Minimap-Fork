@@ -328,3 +328,15 @@ it('reserviert das Budget vor dem Start, schützt Lauf und Aufrufkennung und wid
   await vi.advanceTimersByTimeAsync(8 * 3600 * 1000)
   expect((await state()).grant).toBeUndefined()
 })
+
+it('schickt dem bedienenden Fenster den neuen Stand der Post, nicht nur „lies neu“ (architecture/135)', async () => {
+  const { send, act, tick, call, a, sessionId } = await scenario()
+  expect(await act(send())).toHaveProperty('value')
+  await tick()
+  const pushed = a.send.mock.calls
+    .filter(([channel]) => channel === native.mailChanged.channel)
+    .map(([, value]) => value)
+  expect(pushed.length).toBeGreaterThan(0)
+  // Derselbe Stand, den das Fenster mit `native.mail` läse.
+  expect(pushed.at(-1)).toEqual({ sessionId, mail: await call(native.mail, sessionId, a) })
+})
