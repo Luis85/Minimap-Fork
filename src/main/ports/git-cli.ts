@@ -90,6 +90,8 @@ export interface GitBarCli {
 
 /** Der Vergleich einer committeten Datei: der Branch (oder Commit) gegen seine Abzweigung von der Basis. */
 interface FileDiffRange {
+  /** Direkter Vergleich statt der Änderungen seit der Abzweigung. */
+  endpoints?: true
   base: string
   branch: string
 }
@@ -176,7 +178,7 @@ export interface GitCli extends GitWriteCommands, GitBarCli {
    * Zeilen, nur lesend (worktree-management/16). Drei Punkte: gegen die
    * Abzweigung, nicht gegen den heutigen Stand der Basis.
    */
-  changedFiles(repo: string, base: string, branch: string): Promise<GitRun>
+  changedFiles(repo: string, base: string, branch: string, mode?: 'endpoints'): Promise<GitRun>
   /**
    * Der Diff einer Datei aus der Ansicht eines Worktrees, nur lesend (worktree-management/30):
    * `git --literal-pathspecs diff --no-color --no-ext-diff --no-textconv -M <base>...<branch> -- <paths…>`

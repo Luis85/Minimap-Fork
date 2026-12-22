@@ -255,9 +255,10 @@ export function gitCliOn(platform: Pick<HostPlatform, 'runGit'>): GitCli {
     branchPatch: (repo, base, branch, paths) =>
       withRefs([base, branch], () => review(repo, ['-M', base + '...' + branch], paths)),
     openPatch: (folder, paths) => review(folder, ['HEAD'], paths),
-    changedFiles: (repo, base, branch) =>
+    changedFiles: (repo, base, branch, mode) =>
       withRefs([base, branch], () =>
         inRepo(repo, [
+          ...(mode === 'endpoints' ? ['--no-lazy-fetch', '--no-replace-objects'] : []),
           'diff',
           '--no-color',
           '--no-ext-diff',
@@ -266,13 +267,14 @@ export function gitCliOn(platform: Pick<HostPlatform, 'runGit'>): GitCli {
           '--raw',
           '--numstat',
           '-M',
-          `${base}...${branch}`,
+          mode === 'endpoints' ? `${base}..${branch}` : `${base}...${branch}`,
           '--'
         ])
       ),
     fileDiff: (folder, against, paths) => {
       const diff = (range: string) =>
         inRepo(folder, [
+          ...(against !== 'HEAD' && against.endpoints ? ['--no-lazy-fetch', '--no-replace-objects'] : []),
           '--literal-pathspecs',
           'diff',
           '--no-color',
@@ -286,7 +288,7 @@ export function gitCliOn(platform: Pick<HostPlatform, 'runGit'>): GitCli {
       if (paths.length === 0 || paths.includes('')) return Promise.resolve(REFUSED)
       if (against === 'HEAD') return diff('HEAD')
       const { base, branch } = against
-      return withRefs([base, branch], () => diff(`${base}...${branch}`))
+      return withRefs([base, branch], () => diff(against.endpoints ? `${base}..${branch}` : `${base}...${branch}`))
     },
     isMerged: (repo, branch, base) =>
       withRefs([branch, base], () => inRepo(repo, ['merge-base', '--is-ancestor', '--', branch, base])),

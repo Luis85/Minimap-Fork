@@ -3,7 +3,7 @@
  * sich ändert, meldet schon `git.checkout`; die Leiste fragt dann neu.
  */
 import * as v from 'valibot'
-import { historyScope, inspection } from '../git/explore'
+import { historyScope, inspection, comparison } from '../git/explore'
 import type { BranchesInfo, LocalBranch, RemoteBranchInfo } from '../git/branches'
 import type { CommitDetails } from '../git/commit-details'
 import { GIT_BAR_REASONS, WORKING_DIFF_KINDS, type GitDiffTarget } from '../git/git-bar'
@@ -150,6 +150,22 @@ const diffTarget = schemaOf<GitDiffTarget>()(
 )
 
 export const gitBar = {
+  compare: request('git-bar.compare', {
+    in: comparison,
+    out: v.variant('ok', [
+      v.object({
+        ok: v.literal(true),
+        base: hash,
+        tip: hash,
+        files: commitDetails.entries.files,
+        fileCount: count,
+        patch: v.string(),
+        truncated: v.boolean()
+      }),
+      failed
+    ]),
+    reads: true
+  }),
   inspect: request('git-bar.inspect', {
     in: inspection,
     out: v.variant('ok', [

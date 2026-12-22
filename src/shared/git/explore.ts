@@ -26,6 +26,7 @@ export function revisionAllowed(value: string): boolean {
 }
 const revision = v.pipe(text, v.check(revisionAllowed))
 export const historyScope = v.object({
+  skip: v.exactOptional(v.pipe(v.number(), v.integer(), v.minValue(0), v.maxValue(2147483647))),
   ref: v.union([v.literal('all'), revision]),
   author: text,
   subject: text,
@@ -45,6 +46,8 @@ export const repositoryScope = (): HistoryScope => ({
   firstParent: false
 })
 
+export const comparison = v.object({ base: revision, tip: revision, path: v.exactOptional(file) })
+export type Comparison = v.InferOutput<typeof comparison>
 export const inspection = v.variant('kind', [
   v.object({ kind: v.literal('refs') }),
   v.object({ kind: v.literal('ignored') }),
@@ -53,7 +56,6 @@ export const inspection = v.variant('kind', [
   v.object({ kind: v.literal('blame'), hash, path: file }),
   v.object({ kind: v.literal('index'), path: file, stage: v.exactOptional(v.picklist([1, 2, 3])) }),
   v.object({ kind: v.literal('working'), path: file }),
-  v.object({ kind: v.literal('compare'), base: revision, tip: revision }),
   v.object({ kind: v.literal('mergeBase'), base: revision, tip: revision })
 ])
 export type Inspection = v.InferOutput<typeof inspection>

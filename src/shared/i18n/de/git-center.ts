@@ -1,5 +1,8 @@
 export const gitCenter = {
   title: 'Git-Kontrollzentrum',
+  createTree: 'Worktree anlegen',
+  treeHint: 'Eine neue Arbeitskopie ohne Session und ohne Setup-Befehle anlegen?',
+  treeFailed: 'Worktree konnte nicht angelegt werden. Prüfe die Worktree-Liste.',
   head: 'HEAD',
   edit: 'Arbeitsdatei im Editor öffnen',
   common: 'Gemeinsame Basis',
@@ -63,7 +66,9 @@ export const gitCenter = {
   emptyTree: 'Leerer Baum',
   index: 'Index',
   files: 'Arbeitskopie',
-  limited: 'Ladegrenze erreicht',
+  limited: 'Mit älteren Commits fortfahren',
+  latest: 'Zum Anfang',
+  skipped: (count: number) => `${count} neuere Commits ausgeblendet`,
   merge: 'Merge',
   unknown: 'Stand unbekannt'
 }

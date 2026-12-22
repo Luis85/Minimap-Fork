@@ -3,7 +3,7 @@ import { writeFile, readFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { realGitRepo } from './real-git'
 import { nodeGitFiles } from '@src/main/adapters/node-files/git-files'
-import { readHistory, readInspection, type GitBarSources } from '@src/main/git/git-bar'
+import { readHistory, readInspection, readComparison, type GitBarSources } from '@src/main/git/git-bar'
 import { repositoryScope, type Inspection } from '@src/shared/git/explore'
 import { revisionCurrent } from '@src/main/git/revision-edit'
 import { runQuiet } from '@src/main/git/quiet-actions'
@@ -153,6 +153,11 @@ describe('Git-Kontrollzentrum mit echtem Git', () => {
       const head = await git('rev-parse', 'HEAD')
       const all = repositoryScope()
       expect(await readHistory(repo, 1, sources, all)).toMatchObject({ ok: true, more: true })
+      expect(await readHistory(repo, 1, sources, { ...all, skip: 1 })).toMatchObject({
+        ok: true,
+        more: false,
+        line: [{ hash: expect.any(String) }]
+      })
       const history = await readHistory(repo, 10, sources, all)
       expect(history.ok && history.line.map((row) => row.subject).sort()).toEqual(['Andere Linie', 'Start [1]'])
       expect(
@@ -169,9 +174,20 @@ describe('Git-Kontrollzentrum mit echtem Git', () => {
         line: [{ hash }]
       })
       expect(await inspect({ kind: 'refs' })).toMatchObject({ ok: true, text: expect.stringContaining('refs/tags/v1') })
-      expect(await inspect({ kind: 'compare', base: hash, tip: 'HEAD' })).toMatchObject({
+      expect(await readComparison(repo, { base: 'refs/tags/v1', tip: 'HEAD' }, sources)).toMatchObject({
         ok: true,
-        text: expect.stringContaining('+zwei')
+        base: hash,
+        tip: head.trim(),
+        fileCount: 1,
+        files: [{ path }]
+      })
+      expect(await readComparison(repo, { base: hash, tip: 'HEAD', path: 'unknown.txt' }, sources)).toMatchObject({
+        ok: false,
+        reason: 'unknown'
+      })
+      expect(await readComparison(repo, { base: hash, tip: 'HEAD', path }, sources)).toMatchObject({
+        ok: true,
+        patch: expect.stringContaining('+zwei')
       })
       expect(await inspect({ kind: 'mergeBase', base: hash, tip: 'HEAD' })).toMatchObject({ ok: false })
       expect(await git('rev-parse', 'HEAD')).toBe(head)

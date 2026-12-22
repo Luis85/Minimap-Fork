@@ -24,6 +24,7 @@ export {
   readCommit,
   readHistory,
   readInspection,
+  readComparison,
   readPatch,
   readStashes,
   readStashFiles,

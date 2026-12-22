@@ -8,6 +8,7 @@ import { useMessages } from '../../composables/use-i18n'
 import type { GitDiffTarget } from '../../../../shared/git/git-bar'
 import type { CenterTool } from '../../git-bar/center-tools'
 import { shortHash } from '../../git-bar/commit-labels'
+import GitCenterNewTree from './GitCenterNewTree.vue'
 const props = defineProps<{
   hash: string | undefined
   head: string | null
@@ -43,6 +44,7 @@ const pinLabel = computed(() => (props.pinned ? c.value.base + ' · ' + shortHas
     <button v-if="revision" class="button small" @click="$emit('tool', { kind: 'tree', hash: revision, path: '' })">
       {{ c.tree }}
     </button>
+    <GitCenterNewTree v-if="hash" :key="hash" :hash="hash" />
     <button
       v-if="hash"
       class="button small"

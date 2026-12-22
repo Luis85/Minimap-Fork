@@ -44,6 +44,9 @@ const extra = computed(
 </script>
 <template>
   <div class="filters">
+    <button v-if="scope.skip" class="button small" @click="apply(scope)">
+      {{ c.latest }} · {{ c.skipped(scope.skip) }}
+    </button>
     <div class="line">
       <select :aria-label="c.view" :value="scope.ref" @change="changeRef">
         <option value="all">{{ c.all }}</option>

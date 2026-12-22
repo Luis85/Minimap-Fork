@@ -21,6 +21,7 @@ const read = [
 const diff = ['--no-ext-diff', '--no-textconv', '--no-color']
 function filters(s: HistoryScope) {
   const args = ['--fixed-strings', '--regexp-ignore-case']
+  if (s.skip) args.push('--skip=' + s.skip)
   if (s.author) args.push('--author=' + s.author)
   if (s.subject) args.push('--grep=' + s.subject)
   if (s.since) args.push('--since-as-filter=' + s.since + 'T00:00:00')
@@ -59,8 +60,6 @@ function inspectArgs(q: Exclude<Inspection, { kind: 'working' | 'ignored' }>): s
       return ['cat-file', 'blob', ':' + (q.stage ?? 0) + ':' + q.path]
     case 'blame':
       return ['blame', '--no-textconv', '--date=short', q.hash, '--', q.path]
-    case 'compare':
-      return ['diff', ...diff, '--no-renames', '--no-relative', q.base, q.tip, '--']
     case 'mergeBase':
       return ['merge-base', q.base, q.tip]
   }

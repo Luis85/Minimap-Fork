@@ -87,12 +87,20 @@ export function useGitCenter() {
     if (current()) selection.value = { hash, read }
   }
   function more() {
+    if (count.value === MAX_HISTORY_COMMITS) {
+      scope.value = { ...scope.value, skip: (scope.value.skip ?? 0) + MAX_HISTORY_COMMITS }
+      count.value = HISTORY_PAGE
+      if (logPane.value) logPane.value.scrollTop = 0
+      void loadGraph()
+      return
+    }
     count.value = Math.min(MAX_HISTORY_COMMITS, count.value + HISTORY_PAGE)
     void loadGraph()
   }
   async function filterHistory(value: HistoryScope) {
-    scope.value = { ...value }
+    scope.value = { ...value, skip: 0 }
     count.value = HISTORY_PAGE
+    if (logPane.value) logPane.value.scrollTop = 0
     await loadGraph()
   }
   watch(

@@ -9,6 +9,13 @@ import GitControlCenter from '@src/renderer/src/components/git-review/GitControl
 import GitBar from '@src/renderer/src/components/git-bar/GitBar.vue'
 import { useViewStore } from '@src/renderer/src/stores/view'
 import { useSettingsStore } from '@src/renderer/src/stores/settings'
+import { useGitConflictsStore } from '@src/renderer/src/stores/git-conflicts'
+import { useGitCheckoutStore } from '@src/renderer/src/stores/git-checkout'
+import { useGitSyncStore } from '@src/renderer/src/stores/git-sync'
+import { useGitWorkingStore } from '@src/renderer/src/stores/git-working'
+import { useWorktreesStore } from '@src/renderer/src/stores/worktrees'
+import { useEnvironmentStore } from '@src/renderer/src/stores/environment'
+import { useDialogsStore } from '@src/renderer/src/stores/dialogs'
 const hash = 'a'.repeat(40)
 const commit = { hash, subject: 'Karte', author: 'Ada', parents: [], time: 1700000000000, refs: ['main'] }
 function repository() {
@@ -44,6 +51,154 @@ function repository() {
   return api
 }
 describe('Git-Kontrollzentrum', () => {
+  it('übergibt nur das bestätigte Ziel an die vorhandene Worktree-Verwaltung', async () => {
+    const api = repository()
+    const expected = { branch: 'test', path: '/repo.worktrees/test' }
+    api.answer(contract.newSession.worktreeForm, () => ({
+      short: 'test',
+      dirty: false,
+      bases: ['main'],
+      base: 'main',
+      names: { ...expected, name: 'test' }
+    }))
+    api.answer(contract.newSession.packageWorktree, () => ({ ok: true, ...expected, base: hash }))
+    const { wrapper } = mountWithApp(GitControlCenter, { api })
+    useWorktreesStore().support = 'git'
+    const confirm = vi.spyOn(useDialogsStore(), 'confirm').mockResolvedValueOnce(false).mockResolvedValue(true)
+    await flushPromises()
+    await wrapper.get('[data-row]').trigger('click')
+    await flushPromises()
+    await wrapper.get('.new-tree').trigger('click')
+    await flushPromises()
+    expect(api.newSession.packageWorktree).not.toHaveBeenCalled()
+    await wrapper.get('.new-tree').trigger('click')
+    await flushPromises()
+    expect(confirm).toHaveBeenCalledWith(expect.objectContaining({ body: expect.stringContaining(expected.path) }))
+    expect(api.newSession.packageWorktree).toHaveBeenCalledWith({ base: hash, short: 'test', expected })
+  })
+  it('übergibt den Teil-Push an die Git-Leiste und öffnet deren Terminal', async () => {
+    const { wrapper } = mountWithApp(GitControlCenter, { api: repository() })
+    await flushPromises()
+    useEnvironmentStore().environment = { name: 'repo', path: '/repo' }
+    const push = vi.spyOn(useGitSyncStore(), 'push').mockResolvedValue(true)
+    useGitWorkingStore().read = {
+      kind: 'read',
+      state: {
+        head: hash,
+        branch: 'main',
+        upstream: 'origin/main',
+        changes: [],
+        review: {
+          head: hash,
+          branch: 'main',
+          stamp: '1'.repeat(64),
+          location: '2'.repeat(64),
+          push: { target: 'main', remote: 'origin', endpoint: '3'.repeat(64) }
+        }
+      }
+    }
+    await wrapper.get('[data-row]').trigger('click')
+    await flushPromises()
+    await wrapper.get('.inspector .commands button:last-child').trigger('click')
+    await flushPromises()
+    expect(push).toHaveBeenCalledWith({ through: hash })
+  })
+  it('zeigt alle Konfliktstufen und nutzt den vorhandenen Merge-Abbruch', async () => {
+    const { api, wrapper } = mountWithApp(GitControlCenter, { api: repository() })
+    await flushPromises()
+    const checkout = useGitCheckoutStore()
+    checkout.checkout = { operation: 'merge', ahead: 0, behind: 0, changes: 1, conflicts: 1 }
+    api.answer(contract.gitBar.workingState, () => ({
+      ok: true,
+      head: hash,
+      branch: 'main',
+      upstream: null,
+      changes: [{ change: 'conflict', staged: null, unstaged: null, path: 'app.ts', from: null, staging: 'unstaged' }]
+    }))
+    const abort = vi.spyOn(useGitConflictsStore(), 'abort').mockResolvedValue(false)
+    await flushPromises()
+    expect(wrapper.get('.recovery button').attributes('disabled')).toBeDefined()
+    await wrapper.get('.recovery button:last-child').trigger('click')
+    expect(abort).toHaveBeenCalledWith('merge', 1)
+    await wrapper.get('aside .change .row').trigger('click')
+    await wrapper.get('.inspector .commands button:last-child').trigger('click')
+    await flushPromises()
+    for (const stage of [1, 2, 3])
+      expect(api.gitBar.inspect).toHaveBeenCalledWith({ kind: 'index', path: 'app.ts', stage })
+    expect(api.gitBar.inspect).toHaveBeenCalledWith({ kind: 'working', path: 'app.ts' })
+  })
+  it('übergibt lokale Aufträge und das Überspringen an die bestehende Git-Sperre', async () => {
+    const api = repository()
+    api.answer(contract.gitActions.run, () => ({ ok: true }))
+    const { wrapper } = mountWithApp(GitControlCenter, { api })
+    await flushPromises()
+    await wrapper.get('.edit input').setValue('new')
+    await wrapper.get('.edit form').trigger('submit')
+    await flushPromises()
+    expect(api.gitActions.run).toHaveBeenCalledWith(
+      expect.objectContaining({
+        action: {
+          kind: 'revision',
+          edit: { operation: 'branch', name: 'new', branch: 'main', head: hash, target: hash }
+        }
+      })
+    )
+    useGitCheckoutStore().checkout = { operation: 'rebase', ahead: 0, behind: 0, changes: 0, conflicts: 0 }
+    await flushPromises()
+    await wrapper.findAll('.recovery button')[1]!.trigger('click')
+    await flushPromises()
+    expect(api.gitActions.run).toHaveBeenLastCalledWith(
+      expect.objectContaining({
+        action: {
+          kind: 'revision',
+          edit: { operation: 'resume', process: 'rebase', step: 'skip', branch: 'main', head: hash }
+        }
+      })
+    )
+  })
+  it('zeigt die Dateien aus dem geteilten Stash-Store und öffnet den Stash-Diff', async () => {
+    const api = repository()
+    api.answer(contract.gitBar.stashes, () => ({
+      ok: true,
+      stashes: [{ hash, index: 0, branch: 'main', message: 'Arbeit', untracked: null, time: 1 }]
+    }))
+    api.answer(contract.gitBar.stashFiles, () => ({
+      ok: true,
+      files: [{ path: 'app.ts', change: 'modified', added: 1, deleted: 1, untracked: false, from: null }],
+      fileCount: 1
+    }))
+    const { wrapper } = mountWithApp(GitControlCenter, { api })
+    await flushPromises()
+    await wrapper.get('aside button[aria-expanded]').trigger('click')
+    await flushPromises()
+    await wrapper.get('aside .files button').trigger('click')
+    await flushPromises()
+    expect(api.gitBar.diff).toHaveBeenCalledWith({ kind: 'stash', hash, index: 0, from: null, path: 'app.ts' })
+  })
+  it('hält beim Vergleich beide Spitzen fest und zeigt die Datei im gemeinsamen Diff', async () => {
+    const api = repository()
+    const tip = 'b'.repeat(40)
+    api.answer(contract.gitBar.compare, (query) => ({
+      ok: true,
+      base: hash,
+      tip,
+      files: [{ path: 'app.ts', from: null, change: 'modified', added: 1, deleted: 1 }],
+      fileCount: 1,
+      truncated: false,
+      patch: query.path ? '@@ -1 +1 @@\n-alt\n+neu\n' : ''
+    }))
+    const { wrapper } = mountWithApp(GitControlCenter, { api })
+    await flushPromises()
+    await wrapper.get('.filters .line button').trigger('click')
+    await wrapper.get('.inspector form input[list]').setValue('refs/heads/main')
+    await wrapper.get('.inspector form label:last-of-type input').setValue('refs/tags/v1')
+    await wrapper.get('.inspector form').trigger('submit')
+    await flushPromises()
+    await wrapper.get('.inspector .file-row').trigger('click')
+    await flushPromises()
+    expect(api.gitBar.compare).toHaveBeenLastCalledWith({ base: hash, tip, path: 'app.ts' })
+    expect(wrapper.get('.inspector .diff').text()).toContain('neu')
+  })
   it('teilt Arbeitskopie, Stashes und Branches mit der Leiste und behält sie nach deren Schließen', async () => {
     const api = repository()
     api.answer(contract.gitBar.syncInfo, () => ({ ok: true, fetchedAt: null, remotes: ['origin'] }))

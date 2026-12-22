@@ -6,7 +6,7 @@ it('verweigert freie Ausdrücke, Optionen und ausbrechende Pfade vor dem Start',
   const cli = gitBarCommands(run)
   for (const ref of ['--all', 'foo', 'HEAD~2', 'refs/heads/../test', 'refs/tags/a\0b']) {
     expect(await cli.history('/repo', 5, { ...repositoryScope(), ref })).toEqual({ reason: 'refused' })
-    expect(await cli.inspectRepository('/repo', { kind: 'compare', base: 'HEAD', tip: ref })).toEqual({
+    expect(await cli.inspectRepository('/repo', { kind: 'mergeBase', base: 'HEAD', tip: ref })).toEqual({
       reason: 'refused'
     })
   }

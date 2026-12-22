@@ -1,5 +1,8 @@
 import { actionResources } from './action-resources'
-import type { HistoryScope, Inspection } from '../../shared/git/explore'
+import { repositoryScope, type HistoryScope, type Inspection, type Comparison } from '../../shared/git/explore'
+import { pathsOf } from './worktree-diff'
+import { isFullHash } from '../../shared/git/history'
+import type { CommittedFile } from '../../shared/git/worktree-details'
 import { stashStamp } from './panel-stash'
 import { qualifyRemote } from './panel-delete'
 /**
@@ -31,7 +34,18 @@ import { pathRulesFor } from '../platform'
 /** Was die Leiste von außen braucht. */
 export interface GitBarSources {
   cli: GitBarCli &
-    Pick<GitCli, 'status' | 'listIgnored' | 'countCommits' | 'pushRemotes' | 'pushConfig' | 'pushTargets' | 'pushUrls'>
+    Pick<
+      GitCli,
+      | 'status'
+      | 'listIgnored'
+      | 'changedFiles'
+      | 'fileDiff'
+      | 'countCommits'
+      | 'pushRemotes'
+      | 'pushConfig'
+      | 'pushTargets'
+      | 'pushUrls'
+    >
   files: GitFiles
   /** Die Pfadregeln, nach denen der Checkout gesucht wird. */
   platform: PathPlatform
@@ -129,6 +143,33 @@ export function readHistory(
 }
 
 type InspectionText = { text: string; truncated: boolean; entry?: string }
+type ComparisonResult = GitPatch & { base: string; tip: string; files: CommittedFile[]; fileCount: number }
+async function resolveRevision(cli: GitBarCli, top: string, ref: string) {
+  if (isFullHash(ref)) return ref
+  const log = await cli.history(top, 1, { ...repositoryScope(), ref })
+  return historyLogOf(log)?.[0]?.hash
+}
+/** Erst beide Spitzen festhalten. Die Liste bestimmt die erlaubten Pfade und bei Umbenennung den alten Namen. */
+export function readComparison(
+  environment: string,
+  query: Comparison,
+  sources: GitBarSources
+): Promise<Answer<ComparisonResult>> {
+  return inCheckout<ComparisonResult>(environment, sources, async (top) => {
+    const { cli } = sources
+    const [base, tip] = await Promise.all([resolveRevision(cli, top, query.base), resolveRevision(cli, top, query.tip)])
+    if (!base || !tip) return { ok: false, reason: 'unknown' }
+    const changes = changedFilesOf(await cli.changedFiles(top, base, tip, 'endpoints'))
+    if (!changes) return { ok: false, reason: 'git' }
+    const result = { base, tip, files: changes.slice(0, MAX_COMMIT_FILES), fileCount: changes.length }
+    if (!query.path) return { ok: true, ...result, patch: '', truncated: false }
+    const file = result.files.find((item) => item.path === query.path)
+    if (!file) return { ok: false, reason: 'unknown' }
+    const run = await cli.fileDiff(top, { base, branch: tip, endpoints: true }, pathsOf(file))
+    if ('reason' in run || run.exitCode !== 0) return { ok: false, reason: reasonOf(run) }
+    return { ok: true, ...result, ...cappedPatch(run.stdout) }
+  })
+}
 function limitedText(text: string, separator: string): InspectionText {
   if (text.length <= MAX_PATCH_BYTES) return { text, truncated: false }
   const end = text.lastIndexOf(separator, MAX_PATCH_BYTES - 1)

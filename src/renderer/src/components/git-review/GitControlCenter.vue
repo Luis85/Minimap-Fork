@@ -115,7 +115,6 @@ function compare() {
     tip: chosen || (scope.value.ref === 'all' ? '' : scope.value.ref)
   }
 }
-const cannotLoadMore = computed(() => busy.value || limited.value)
 const refreshLabel = computed(() => (busy.value ? t.value.loading : c.value.refresh))
 function showFile(file: GitDiffTarget) {
   tool.value = undefined
@@ -162,7 +161,7 @@ function showFile(file: GitDiffTarget) {
           :active-index="activeIndex"
           @open="openCommit"
         />
-        <button v-if="history?.more" class="button small" :disabled="cannotLoadMore" @click="more">
+        <button v-if="history?.more" class="button small" :disabled="busy" @click="more">
           {{ olderLabel }}
         </button>
       </section>

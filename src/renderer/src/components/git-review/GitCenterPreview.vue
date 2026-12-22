@@ -32,16 +32,10 @@ const paths = computed(() =>
   text.value.split('\0').filter((path) => path && path.toLowerCase().includes(filter.value.toLowerCase()))
 )
 const isList = computed(() => props.query.kind === 'tree' || props.query.kind === 'ignored')
-const lines = computed(() =>
-  text.value
-    .split('\n')
-    .map((line) => ({ line, tone: line.startsWith('+++') || line.startsWith('---') ? 'file' : line[0] }))
-)
 const error = computed(() =>
   props.query.kind === 'mergeBase' ? c.value.mergeBase + ' · ' + c.value.notAvailable : c.value.notAvailable
 )
-const content = computed(() => text.value || (props.query.kind === 'compare' ? c.value.noChanges : c.value.emptyResult))
-const comparison = computed(() => props.query.kind === 'compare' && !!text.value)
+const content = computed(() => text.value || c.value.emptyResult)
 const truncated = computed(() => result.value?.ok && result.value.truncated)
 </script>
 <template>
@@ -70,11 +64,6 @@ const truncated = computed(() => result.value?.ok && result.value.truncated)
       {{ path }}
     </button>
   </div>
-  <pre
-    v-else-if="comparison"
-    tabindex="0"
-    :aria-label="c.compare"
-  ><span v-for="(row,i) in lines" :key="i" :data-tone="row.tone">{{row.line+'\n'}}</span></pre>
   <pre v-else tabindex="0" :aria-label="c.file">{{ content }}</pre>
   <button v-if="result?.ok && result.entry" class="button small" @click="openFile(result.entry)">{{ c.edit }}</button>
   <p v-if="truncated" role="status">{{ c.truncated }}</p>
@@ -96,15 +85,6 @@ pre {
   font: var(--text-s)/1.6 var(--mono);
   tab-size: 4;
   user-select: text;
-}
-[data-tone='+'] {
-  color: var(--green);
-}
-[data-tone='-'] {
-  color: var(--red);
-}
-[data-tone='file'] {
-  font-weight: 600;
 }
 .paths input {
   position: sticky;

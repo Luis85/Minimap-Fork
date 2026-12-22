@@ -1,6 +1,9 @@
 import type { gitCenter as de } from '../de/git-center'
 export const gitCenter: typeof de = {
   title: 'Git Control Center',
+  createTree: 'Create worktree',
+  treeHint: 'Create a working tree without starting a session or running setup commands?',
+  treeFailed: 'Could not create the worktree. Check the worktree list.',
   head: 'HEAD',
   edit: 'Open working file in editor',
   common: 'Common base',
@@ -63,7 +66,9 @@ export const gitCenter: typeof de = {
   emptyTree: 'Empty tree',
   index: 'Index',
   files: 'Working tree',
-  limited: 'Load limit reached',
+  limited: 'Continue with older commits',
+  latest: 'Back to latest',
+  skipped: (count: number) => `${count} newer commits hidden`,
   merge: 'Merge',
   unknown: 'Unknown status'
 }

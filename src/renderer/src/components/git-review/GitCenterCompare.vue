@@ -2,7 +2,7 @@
 import { computed, ref } from 'vue'
 import { revisionAllowed } from '../../../../shared/git/explore'
 import { useMessages } from '../../composables/use-i18n'
-import GitCenterPreview from './GitCenterPreview.vue'
+import GitCenterComparison from './GitCenterComparison.vue'
 const props = defineProps<{ refs: string[]; base: string; tip: string }>()
 const messages = useMessages()
 const c = computed(() => messages.value.gitCenter)
@@ -31,10 +31,7 @@ if (valid.value && base.value !== tip.value) compare()
     <button type="button" class="button small" @click="swap">{{ c.swap }}</button>
     <button class="button small" :disabled="!valid">{{ c.compare }}</button>
   </form>
-  <template v-if="compared">
-    <GitCenterPreview :query="{ kind: 'mergeBase', ...compared }" :key="'base' + JSON.stringify(compared)" />
-    <GitCenterPreview :query="{ kind: 'compare', ...compared }" :key="JSON.stringify(compared)" />
-  </template>
+  <GitCenterComparison v-if="compared" :key="JSON.stringify(compared)" :range="compared" />
 </template>
 <style scoped>
 form {
