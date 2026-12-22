@@ -36,7 +36,7 @@ export function useShowAlone() {
     if (
       !provisional &&
       !reading &&
-      !terminals.openIds.includes(session.id) &&
+      !terminals.isHere(session.id) &&
       (await terminals.showElsewhere(session.id, stillWanted)) !== 'unavailable'
     )
       return undefined

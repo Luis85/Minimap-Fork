@@ -128,8 +128,13 @@ export const useTerminalsStore = defineStore('terminals', () => {
     return lastSessions.find(({ id }) => id === sessionId)
   }
 
-  /** Das Terminal der Session steht in einem Feld. */
+  /** Das Terminal der Session steht in einem Feld, auch in einem Tab dahinter (ein Zuhause, app-rahmen/94). */
   const shownInPane = (sessionId: SessionId): boolean => view.paneOfTerminal(sessionId) !== undefined
+  /**
+   * Die Session gehört zu diesem Fenster: ihr Terminal ist hier offen, oder es hat ein Feld in einem seiner Tabs, auch
+   * einem dahinter, der es noch nicht angehängt hat. Dann geht es nicht ins andere Fenster (`showElsewhere`).
+   */
+  const isHere = (sessionId: SessionId): boolean => openIds.value.includes(sessionId) || shownInPane(sessionId)
 
   function remove(sessionId: SessionId): void {
     failed.delete(sessionId)
@@ -341,8 +346,7 @@ export const useTerminalsStore = defineStore('terminals', () => {
   /** Jede Session ist in der App höchstens einmal offen. */
   async function open(sessionId: SessionId, stillWanted = newFocusIntent()): Promise<void> {
     if (!stillWanted() || replaced(sessionId)) return
-    const here = openIds.value.includes(sessionId)
-    if (!here && (await showElsewhere(sessionId, stillWanted)) !== 'unavailable') return
+    if (!isHere(sessionId) && (await showElsewhere(sessionId, stillWanted)) !== 'unavailable') return
     if (stillWanted() && !replaced(sessionId)) show(sessionId)
   }
 
@@ -585,6 +589,7 @@ export const useTerminalsStore = defineStore('terminals', () => {
     newFocusIntent,
     guardFocusOrder,
     showElsewhere,
+    isHere,
     show,
     turnKey,
     waitsForTurn,
