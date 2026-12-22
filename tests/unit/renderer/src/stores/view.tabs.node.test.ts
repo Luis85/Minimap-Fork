@@ -25,16 +25,15 @@ describe('View-Store über den vorderen Tab (app-rahmen/91)', () => {
     expect(frontTab(view.tabs)?.view).toBe(view.view)
     await view.navigate({ type: 'split', edge: 'right', content: file('b.md') })
     expect(frontTab(view.tabs)?.view).toBe(view.view)
-    await view.park()
+    await view.navigate({ type: 'leave' })
     expect(view.view).toEqual({ kind: 'grid' })
     expect(frontTab(view.tabs)?.view).toBe(view.view)
   })
 
-  it('legt mit einem Tab keinen zweiten an und ändert seine Art nicht', async () => {
+  it('was allein gezeigt wird, ersetzt den Inhalt des losen Tabs, ohne einen zweiten anzulegen', async () => {
     await view.navigate({ type: 'show', content: file('a.md') })
     await view.navigate({ type: 'show', content: file('b.md') })
-    await view.park()
-    await view.unpark()
+    await view.navigate({ type: 'grid' })
     expect(view.tabs.list).toHaveLength(1)
     expect(view.tabs.list[0]).toMatchObject({ id: 0, kind: 'loose' })
     expect(view.tabs.front).toBe(0)

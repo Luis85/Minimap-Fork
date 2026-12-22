@@ -7,7 +7,7 @@
  */
 import { computed, onUnmounted, useTemplateRef, watch } from 'vue'
 import { useMessages } from '../../composables/use-i18n'
-import { useItemDetail } from '../../composables/use-item-detail'
+import { useShowAlone } from '../../composables/use-show-alone'
 import { useSidebarDragSource } from '../../composables/use-sidebar-drag-source'
 import { useDialogsStore } from '../../stores/dialogs'
 import { useRightSidebarStore } from '../../stores/right-sidebar'
@@ -27,7 +27,7 @@ const emit = defineEmits<{
 const shells = useShellsStore()
 const dialogs = useDialogsStore()
 const t = useMessages()
-const { focus } = useItemDetail()
+const { focus } = useShowAlone()
 const title = computed(() => shells.titleOf(props.shell.id))
 /** Der Startordner relativ zur Umgebung, klein unter dem Titel (terminal/47). */
 const folder = computed(() => shells.folderOf(props.shell.id))

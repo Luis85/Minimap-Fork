@@ -108,7 +108,7 @@ export const useViewHistoryStore = defineStore('viewHistory', () => {
     if (!settled) return
     const reading = restoredReading(history.value, settled, direction)
     const entry: ViewHistoryEntry = settled
-    if (reading && (entry.kind === 'open' || entry.kind === 'detail')) {
+    if (reading && entry.kind === 'open') {
       positions.restore(reading)
       const positioned: ViewHistoryEntry = { ...entry, reading }
       history.value = replaceCurrent(history.value, positioned)

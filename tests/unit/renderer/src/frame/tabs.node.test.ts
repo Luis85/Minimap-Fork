@@ -9,6 +9,9 @@ import {
   moveTab,
   openTab,
   openLoose,
+  addBehind,
+  retainedTab,
+  settleTabs,
   tabWith,
   withFrontView,
   type Tabs
@@ -241,5 +244,39 @@ describe('Leere und unbekannte Stände', () => {
   it('zeigt bei unbekanntem vorderem Tab den ersten', () => {
     const tabs = { ...three(), front: 99 }
     expect(frontTab(tabs)?.id).toBe(0)
+  })
+})
+
+describe('Regeln nach jedem Schritt (app-rahmen/92)', () => {
+  const shared = openView(terminal('a'), { side: 'right', content: file('/x.md') })
+
+  it('ein geteilter loser oder fester Tab wird zum Workspace-Tab und der zuletzt benutzte', () => {
+    const tabs = settleTabs(withFrontView(initialTabs(), shared))
+    expect(kinds(tabs)).toEqual(['workspace'])
+    expect(tabs.workspace).toBe(0)
+  })
+
+  it('ein Workspace-Tab trägt kein Overlay', () => {
+    const tabs = settleTabs(withFrontView(initialTabs(), { ...shared, overlay: { from: 3 } }))
+    expect(frontView(tabs)).toEqual(shared)
+  })
+
+  it('der zuletzt benutzte Workspace-Tab bleibt, wenn ein anderer vorn steht, und fällt mit seinem Tab', () => {
+    const tabs = settleTabs(openTab(initialTabs(), 'workspace', shared))
+    const page = settleTabs(openLoose(bringToFront(tabs, 0), board))
+    expect(retainedTab(page)?.id).toBe(1)
+    expect(retainedTab(bringToFront(page, 1))).toBeUndefined()
+    expect(closeTab(page, 1).workspace).toBeUndefined()
+  })
+
+  it('ändert sich nichts, bleibt der Stand derselbe', () => {
+    const tabs = initialTabs()
+    expect(settleTabs(tabs)).toBe(tabs)
+  })
+
+  it('addBehind legt einen Tab rechts neben den vorderen, ohne ihn nach vorn zu bringen', () => {
+    const tabs = addBehind(initialTabs(), 'workspace', shared)
+    expect(ids(tabs)).toEqual([0, 1])
+    expect(tabs.front).toBe(0)
   })
 })

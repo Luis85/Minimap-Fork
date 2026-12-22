@@ -283,15 +283,18 @@ export const useShellsStore = defineStore('shells', () => {
     withStartHere((start) => fillWithShell(pane, start))
   }
 
-  /** Die neue Shell füllt das leere, nicht gesperrte Feld `pane`; ohne `start` im Hauptordner. */
+  /**
+   * Die neue Shell füllt das leere, nicht gesperrte Feld `pane` des vorderen Tabs, wie „Daneben“ nur in der
+   * gezeigten Anordnung; ohne `start` im Hauptordner.
+   */
   function fillWithShell(pane: PaneId, start: ShellStart | undefined): void {
-    if (!view.arrangementPanes.some(({ id, content, locked }) => id === pane && !content && !locked)) return
+    if (!view.panes.some(({ id, content, locked }) => id === pane && !content && !locked)) return
     void view.fillPane(pane, { kind: 'shell', shell: create(start) })
   }
 
-  /** Ein Klick auf die Kachel zeigt die Shell in der Detailansicht. */
+  /** Ein Klick auf die Kachel zeigt die Shell allein im losen Tab, oder ihren Tab, wenn sie schon in einem steht. */
   function show(id: string): Promise<boolean> {
-    return view.showDetail({ kind: 'shell', shell: id })
+    return view.showAlone({ kind: 'shell', shell: id })
   }
 
   /** Was der Hauptprozess beim Öffnen antwortet: Shell und Startordner, oder warum keine startet. */
@@ -331,14 +334,13 @@ export const useShellsStore = defineStore('shells', () => {
   }
 
   /**
-   * Kachel und Feld der Shell gehen: Ohne Teilung zeigt das Fenster wieder,
-   * was davor war; aus der Anordnung hinter dem Raster fällt sie ebenso.
+   * Kachel und Feld der Shell gehen: Ohne Teilung zeigt der lose Tab wieder,
+   * was davor war, ein Workspace-Tab ein leeres Feld; aus den Tabs dahinter fällt sie ebenso.
    */
   function remove(id: string): void {
     const pane = paneOf(id)
-    if (pane !== undefined && !view.keepMissing([pane]))
-      void view.navigate(view.isSplit ? { type: 'close', pane } : { type: 'leave' })
-    view.refreshParked((content) => (shellOf(content) === id ? undefined : content))
+    if (pane !== undefined && !view.keepMissing([pane])) void view.navigate({ type: 'drop-pane', pane })
+    view.refreshHidden((content) => (shellOf(content) === id ? undefined : content))
     shells.value = shells.value.filter((shell) => shell.id !== id)
     sentNumbers.delete(id)
   }
@@ -410,7 +412,7 @@ export const useShellsStore = defineStore('shells', () => {
       void view.navigate({ type: 'replace', pane, content })
       view.activate(pane)
     }
-    view.refreshParked((kept) => (shellOf(kept) === id ? content : kept))
+    view.refreshHidden((kept) => (shellOf(kept) === id ? content : kept))
   }
 
   /**

@@ -252,7 +252,7 @@ export const useDragStore = defineStore('drag', () => {
     terminals.openSessionInto(chosen.pane, sessionId)
   }
 
-  /** Eine Shell bleibt einmalig, auch wenn ihre Anordnung hinter einer Detailansicht wartet. */
+  /** Eine Shell bleibt einmalig, auch wenn ihr Workspace-Tab hinter dem vorderen wartet. */
   function shellAvailable(shellId: string): boolean {
     return (
       !!shells.byId(shellId) &&

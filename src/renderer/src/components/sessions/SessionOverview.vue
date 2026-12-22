@@ -10,7 +10,7 @@
  * (`worktree-view`, erweiterungen/08 und 26).
  */
 import { computed, ref, useTemplateRef, watch } from 'vue'
-import { useItemDetail } from '../../composables/use-item-detail'
+import { useShowAlone } from '../../composables/use-show-alone'
 import { useOverviewFocus } from '../../composables/use-overview-focus'
 import { useOverviewRaster } from '../../composables/use-overview-raster'
 import { newSessionWorktreeOf } from '../../composables/use-quick-start-here'
@@ -55,7 +55,7 @@ const shells = useShellsStore()
 const newSessions = useNewSessionStore()
 const mainView = useViewStore()
 const worktrees = useWorktreesStore()
-const { openSession } = useItemDetail()
+const { openSession } = useShowAlone()
 const overview = ref<HTMLElement>()
 const rasterTop = useTemplateRef('rasterTop')
 

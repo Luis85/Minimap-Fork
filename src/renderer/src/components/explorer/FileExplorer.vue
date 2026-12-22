@@ -71,7 +71,7 @@ const { clicked, pointed, dragStarted } = explorerPointer(
   {
     focusTree: () => tree.value?.focus({ preventScroll: true }),
     toggle: (path) => store.toggle(path),
-    showFile: (path) => mainView.showDetail({ kind: 'file', path }),
+    showFile: (path) => mainView.showAlone({ kind: 'file', path }),
     opened: (path) => emit('open-file', path),
     fileDragStarted: (path) => drag.fileDragStarted(path)
   }

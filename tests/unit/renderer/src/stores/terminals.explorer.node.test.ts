@@ -27,7 +27,7 @@ it('sperrt das Feld nur aus dem Dateimenü der Vorschau', async () => {
   const menu = useEntryMenuStore()
   const view = useViewStore()
   menu.follow()
-  await view.showDetail({ kind: 'file', path: 'a.md' })
+  await view.showAlone({ kind: 'file', path: 'a.md' })
   const pane = view.activePane
   menu.showEntryMenu('a.md', undefined, false)
   expect(api.explorer.showMenu.mock.lastCall?.[0]).not.toHaveProperty('paneLocked')
@@ -43,7 +43,7 @@ it('lädt die Datei nur aus dem Kopfmenü der Vorschau neu, die das Menü zeigte
   const menu = useEntryMenuStore()
   const view = useViewStore()
   menu.follow()
-  await view.showDetail({ kind: 'file', path: 'a.md' })
+  await view.showAlone({ kind: 'file', path: 'a.md' })
   const reload = vi.fn()
   menu.showEntryMenu('a.md', undefined, false)
   expect(api.explorer.showMenu.mock.lastCall?.[0]).not.toHaveProperty('reload')

@@ -2,7 +2,7 @@ import { createPinia, setActivePinia } from 'pinia'
 import { beforeEach, describe, expect, it } from 'vitest'
 import type { Content, Layout } from '@src/renderer/src/frame/layout'
 import { toStored } from '@src/renderer/src/frame/layout-memory'
-import type { ViewEvent } from '@src/renderer/src/frame/main-view'
+import type { ViewEvent } from '@src/renderer/src/frame/view-reducer'
 import { useViewStore } from '@src/renderer/src/stores/view'
 import { openView } from '../../../builders'
 import { sid } from '@tests/fakes/session-id'
@@ -189,18 +189,19 @@ describe('was der Hauptbereich zeigt', () => {
     expect(ids()).toEqual(['p2', 'p3', 'p4'])
   })
 
-  it('Zurück und Vor aus der Anordnung heraus behalten sie wie Zurück zum Raster; zurück kommt sie mit denselben Feldern (app-rahmen/44)', () => {
+  it('Zurück und Vor aus der Anordnung heraus lassen den Workspace-Tab stehen; zurück kommt er mit denselben Feldern (app-rahmen/44, 92)', () => {
     void view.navigate({ type: 'split', edge: 'right', content: file('b.md') })
     view.moveDivider([], 0, 30, () => 0)
     const shown = view.layout
     void view.navigate({ type: 'restore', view: { kind: 'grid' } })
     expect(view.view).toEqual({ kind: 'grid' })
-    expect(view.parked).toBe(shown)
+    expect(view.arrangement).toBe(shown)
     void view.navigate({
       type: 'restore',
       view: openView(file('a.md'), { side: 'right', content: file('b.md'), active: 'base' })
     })
-    expect(view.parked).toBeUndefined()
+    expect(view.frontTab?.kind).toBe('workspace')
+    expect(view.tabs.list).toHaveLength(2)
     expect(ids()).toEqual(['p1', 'p2'])
     expect(view.activePane).toBe('p1')
     expect(sharesOf(view.layout)).toEqual([30, 70])
@@ -222,11 +223,13 @@ describe('was der Hauptbereich zeigt', () => {
 })
 
 describe('Feld schließen', () => {
-  it('allein mit Inhalt hat das Feld ein ✕ und bleibt danach leer stehen, dann ohne ✕', async () => {
-    void view.navigate({
-      type: 'arrange',
-      layout: { root: { kind: 'pane', id: 'p1', content: file('a.md') }, active: 'p1' }
-    })
+  it('allein im Workspace-Tab mit Inhalt hat das Feld ein ✕ und bleibt danach leer stehen, dann ohne ✕', async () => {
+    setActivePinia(createPinia())
+    view = useViewStore()
+    void view.navigate([
+      { type: 'workspace' },
+      { type: 'arrange', layout: { root: { kind: 'pane', id: 'p1', content: file('a.md') }, active: 'p1' } }
+    ])
     expect(view.canClosePane('p1')).toBe(true)
     expect(view.canClosePane(undefined)).toBe(false)
     await view.navigate({ type: 'close-pane', pane: 'p1' })
@@ -276,6 +279,8 @@ describe('Feld vorübergehend vergrößern (app-rahmen/42)', () => {
       () => ({ type: 'leave' })
     ]
     for (const event of events) {
+      setActivePinia(createPinia())
+      view = useViewStore()
       void view.navigate({ type: 'show', content: file('a.md') })
       void view.navigate({ type: 'split', edge: 'right', content: file('b.md') })
       view.toggleMaximized()
@@ -310,21 +315,28 @@ describe('Feld vorübergehend vergrößern (app-rahmen/42)', () => {
 })
 
 describe('Datei aus einer Session in der Detailansicht (terminal/59)', () => {
-  it('kommt neben die Session, die sichtbar bleibt, samt dem Sprung; die Anordnung bleibt', async () => {
-    await view.showDetail(session('s1'))
+  const inTabs = (path: string): boolean =>
+    view.tabPanes.some(({ content }) => content?.kind === 'file' && content.path === path)
+
+  it('kommt neben die Session, die sichtbar bleibt, samt dem Sprung; der lose Tab wird Workspace-Tab, der andere bleibt', async () => {
+    await view.navigate({ type: 'split', edge: 'right', content: file('b.md') })
+    await view.showAlone(session('s1'))
     await view.showFile('src/foo.ts', { line: 3 })
-    expect(view.view.kind).toBe('open')
+    expect(view.frontTab?.kind).toBe('workspace')
     expect(view.terminalIds).toEqual(['s1'])
     expect(view.activeFile).toBe('src/foo.ts')
-    expect(view.paneOfFile('a.md')).toBeDefined()
+    expect(inTabs('a.md')).toBe(true)
+    expect(view.tabs.list.map(({ kind }) => kind)).toEqual(['workspace', 'workspace'])
     expect(view.jumpOf(view.paneOfFile('src/foo.ts')!)).toEqual({ path: 'src/foo.ts', line: 3 })
   })
 
-  it('aus einer Datei in der Detailansicht öffnet sie wie bisher in der Anordnung', async () => {
-    await view.showDetail(file('b.md'))
+  it('aus einer Datei allein im losen Tab ersetzt sie diese dort (Entscheidung 22); der Workspace-Tab bleibt', async () => {
+    await view.navigate({ type: 'split', edge: 'right', content: file('b.md') })
+    await view.showAlone(file('c.md'))
     await view.showFile('src/foo.ts')
-    expect(view.paneOfFile('b.md')).toBeUndefined()
-    expect(view.paneOfFile('a.md')).toBeDefined()
+    expect(inTabs('c.md')).toBe(false)
+    expect(inTabs('a.md')).toBe(true)
+    expect(view.frontTab?.kind).toBe('loose')
     expect(view.activeFile).toBe('src/foo.ts')
   })
 })
@@ -384,10 +396,11 @@ describe('Zur Zeile springen (terminal/60)', () => {
     expect(view.jumpOf(pane)).toBeUndefined()
   })
 
-  it('bleibt, solange die Anordnung nur behalten ist (zurück zum Raster)', async () => {
+  it('bleibt, solange der Workspace-Tab hinter dem Raster wartet', async () => {
+    await view.navigate({ type: 'split', edge: 'right', content: file('b.md') })
     await view.showFile('src/foo.ts', { line: 42 })
     const pane = view.paneOfFile('src/foo.ts')!
-    await view.park()
+    await view.navigate({ type: 'leave' })
     expect(view.jumpOf(pane)).toEqual({ path: 'src/foo.ts', line: 42 })
   })
 

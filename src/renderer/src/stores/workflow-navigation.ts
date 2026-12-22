@@ -8,7 +8,7 @@ import { defineStore } from 'pinia'
 import { computed, ref, shallowRef, watch } from 'vue'
 import { ticketOfSession } from '../../../shared/workflow/board'
 import type { SettingValues } from '../../../shared/settings'
-import { viaOf, type ViewEvent } from '../frame/main-view'
+import { viaOf, type ViewEvent } from '../frame/view-reducer'
 import type { TicketStart } from '../workflow/template-picker'
 import { pendingNotice } from '../workflow/workflow-notices'
 import { useSettingsStore } from './settings'
@@ -77,7 +77,7 @@ export const useWorkflowNavigationStore = defineStore('workflow-navigation', () 
    * dem Board behalten (app-rahmen/43). Ein Wechsel, auch im Verlauf.
    */
   function showPage(event: ViewEvent): void {
-    void mainView.navigate([{ type: 'park' }, event])
+    void mainView.navigate(event)
   }
 
   /** Die Seite eines Epics: dieselbe Übersicht mit nur seinen Features. */

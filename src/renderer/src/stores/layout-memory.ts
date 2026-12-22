@@ -22,7 +22,7 @@ interface LayoutOwner {
 
 /**
  * Merkt sich die Anordnung je Umgebung (app-rahmen/43): lädt sie beim Öffnen
- * der Umgebung als behaltene Anordnung (das Raster bleibt vorn) und meldet jede
+ * der Umgebung als Workspace-Tab hinter dem vorderen (das Raster bleibt vorn) und meldet jede
  * Änderung dem Hauptprozess, der gedrosselt in `layouts.json` schreibt.
  * Nur ein vollständiger Stand wird automatisch gemerkt. Ein angezeigter
  * Ausschnitt ersetzt die Datei erst durch eine bewusste Änderung.

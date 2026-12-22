@@ -107,7 +107,7 @@ const { describedBy, failedId, failures, openSession, newTerminal, retry, activa
     sessions: () => store.sessions,
     attached: (id) => terminals.openIds.includes(id),
     open: (session) => emit('open', session),
-    showShell: (id) => mainView.showDetail({ kind: 'shell', shell: id }),
+    showShell: (id) => mainView.showAlone({ kind: 'shell', shell: id }),
     closeDrawer: () => drawer.close({ focusWorkspace: true }),
     openShellHere: () => shells.openHere(),
     focusKey,

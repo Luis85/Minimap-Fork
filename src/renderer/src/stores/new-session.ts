@@ -106,13 +106,13 @@ export const useNewSessionStore = defineStore('newSession', () => {
   }
 
   /**
-   * Der Start im Vollbild. Eine offene Anordnung kommt hinter das Raster
-   * (app-rahmen/43), statt zu gehen: Dateien und Canvas behalten ihre
-   * Änderungen, und die Session bekommt danach ein Feld darin (`launch`).
+   * Der Start im losen Tab (app-rahmen/92). Ein Workspace-Tab bleibt stehen:
+   * Dateien und Canvas behalten ihre Änderungen, und die Session bekommt danach
+   * ein Feld darin (`showStartedSession`).
    */
   function showNewSession(state: NewSessionState): void {
     terminals.newSession = state
-    void view.navigate([{ type: 'park' }, { type: 'starting' }])
+    void view.navigate({ type: 'starting' })
   }
 
   function isStarting(): boolean {
@@ -275,8 +275,10 @@ export const useNewSessionStore = defineStore('newSession', () => {
   function showStartedSession(id: SessionId, { onStarted }: StartDestination): void {
     if (onStarted) return onStarted(id)
     if (!view.newSessionShown) return
-    if (view.parked) terminals.show(id)
-    else terminals.activate(id)
+    if (!view.arrangement) return terminals.activate(id)
+    // Zurück zum Workspace-Tab; die Session bekommt dort ein Feld neben dem aktiven.
+    void view.navigate([{ type: 'leave' }, { type: 'workspace' }])
+    terminals.show(id)
   }
 
   /** Rückfragen und halbe Worktrees brauchen das Vollbild. Ein laufender Start behält es. */
@@ -295,12 +297,12 @@ export const useNewSessionStore = defineStore('newSession', () => {
   /** Schnellstart für die rechte Seitenleiste. Nur bei einer Rückfrage wechselt der Hauptbereich. */
   async function startForSidebar(place: (id: SessionId, confirmed: boolean) => void): Promise<void> {
     if (!startup.requireClaude() || dialogs.busy() || isStarting()) return
-    const workspaceShown = view.view.kind === 'open'
+    const workspaceShown = view.frontTab?.kind === 'workspace'
     await launch(initialStart(), undefined, {
       wanted: () => true,
       place: (id) => place(id, false),
       onStarted: (id) => {
-        if (view.newSessionShown) void (workspaceShown ? view.unpark() : view.navigate({ type: 'leave' }))
+        if (view.newSessionShown) void (workspaceShown ? view.showWorkspace() : view.navigate({ type: 'leave' }))
         place(id, true)
       }
     })

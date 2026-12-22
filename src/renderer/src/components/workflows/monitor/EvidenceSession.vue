@@ -11,7 +11,7 @@ const view = useViewStore()
 const t = useMessages()
 const l = computed(() => t.value.workflows.evidence)
 function open(id: SessionId) {
-  if (knownSession(sessions.sessions ?? [], id)) void view.showDetail({ kind: 'session', id, reading: true })
+  if (knownSession(sessions.sessions ?? [], id)) void view.showAlone({ kind: 'session', id, reading: true })
 }
 </script>
 <template>
