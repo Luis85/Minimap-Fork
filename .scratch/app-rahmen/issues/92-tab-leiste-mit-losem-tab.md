@@ -1,4 +1,5 @@
 ---
+stage: build
 references:
   - .scratch/app-rahmen/specs/tabs.md
   - docs/adr/0040-tabs-im-hauptbereich.md
@@ -42,3 +43,4 @@ Plan: Entscheidungen 1, 2, 5, 12, 13, 15, 16; Clickdummy [`prototype/tabs/`](../
 ## Comments
 - 2026-12-20: Clickdummy [`prototype/tabs/`](../prototype/tabs/README.md) im echten Fenster der App: Leiste, loser Tab, ein Zuhause, Workspace-Tab durch Teilen, braucht dich, Überlauf und „Alle Tabs“. Vom Nutzer angenommen am 2026-12-20.
 - 2026-12-20: Übergabe an den Autopilot.
+- 2026-12-22: Gebaut in Welle 2 in drei Teilen, Prüfung am Ende. A Modell und Wege (9ed25472d, 687caf7c5, 9bc19f469, 799a69953, bf6c94b7a): Öffnen geht in den losen Tab, `parked` und die Detailansicht entfallen, die behaltene Anordnung ist der zuletzt benutzte Workspace-Tab (Entscheidung 20). B Leiste (f537f67cf, 4fcedf122, 773e2f862, 7a624e177, 08391b32c): `TabBar.vue`, Texte in `i18n/*/tabs.ts`, „In neuem Tab öffnen“ per Mod+Klick, Mittelklick und Menü; im Explorer bleibt Mod+Klick Auswahl, dort nur Mittelklick und Menü. C E2E (3299be539, 94b8e01ed, ad7b43cf0): Journeys in Job 06 und 11 umgestellt, neue Journey Workspace → Board → Session → Workspace-Tab. Geänderte Sicht: Zurück aus einem Workspace mit ungespeicherter Datei in einen Stand mit einem Feld fragt jetzt (die Datei verlässt das Fenster wirklich). Offen für 94: Entscheidung 22 (neue Session aus dem Raster geht noch in den behaltenen Workspace-Tab).
