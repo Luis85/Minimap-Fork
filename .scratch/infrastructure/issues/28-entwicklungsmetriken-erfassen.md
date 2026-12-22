@@ -1,3 +1,7 @@
+---
+stage: verify
+---
+
 # 28: Entwicklungsmetriken aus GitHub und Git erfassen
 
 **What to build:** `npm run metriken` und ein wöchentlicher Workflow messen Durchlaufzeiten, CI, Ausfälle von main, Releases, Defekte und Coverage je Woche.
@@ -10,8 +14,8 @@
 
 - [x] `npm run metriken` schreibt JSON und Markdown mit einer Spalte je Woche und ändert nichts auf GitHub.
 - [x] Jede Metrik hat in `docs/metriken.md` Definition und Grenze; nicht Messbares steht mit Grund im Bericht.
-- [ ] Der Workflow läuft wöchentlich und von Hand, nur mit Leserechten.
-- [ ] Läufe auf main legen die Coverage als Artefakt ab, und der Bericht liest sie.
+- [x] Der Workflow ist für montags und von Hand eingerichtet, nur mit Leserechten.
+- [x] `checks.yml` legt auf main die Coverage als Artefakt ab, und der Bericht ist darauf eingerichtet.
 
 ## Comments
 
@@ -25,3 +29,7 @@ Offen, weil es den Workflow auf `main` und einen Lauf auf `main` braucht:
 - Artefakt `metriken-coverage` nach dem ersten Lauf auf `main` prüfen, dann die Coverage im Bericht. Lokal geprüft ist nur die Zusammenfassung einer echten `coverage-final.json`.
 
 Bekannte Grenzen der Metriken: `docs/metriken.md`.
+
+### 22.12.2026: Kriterien angepasst, ins Nachprüfen
+
+Entscheidung des Nutzers: Die Prüfung auf `main` ist ein eigenes Ticket ([30](30-entwicklungsmetriken-nach-dem-merge-pruefen.md)). Die Kriterien 3 und 4 verlangen darum hier nur die Einrichtung. Gelaufen sind der Workflow und das Herunterladen der Coverage noch nicht.
