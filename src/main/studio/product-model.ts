@@ -105,7 +105,7 @@ export function productModel(files: EnvironmentFiles, profile: Selection, enviro
   }
   async function save(command: Save): Promise<ProductResponse> {
     const prepared = await prepare(command)
-    if ('reason' in prepared) return prepared
+    if (prepared.reason) return { reason: prepared.reason }
     const { document, stored } = prepared
     const { expected, origin } = command
     const raw = JSON.stringify({
