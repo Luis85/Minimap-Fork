@@ -42,6 +42,7 @@ import { pageOf, pluginPageRuns, type SimplePage } from '../frame/pages'
 import { createViewTransitions, type WorkspaceHistory } from '../frame/view-transitions'
 import type { LineTarget } from '../preview/line-target'
 import type { View } from '../frame/view-history'
+import { frontView, initialTabs, withFrontView, type Tabs } from '../frame/tabs'
 import { arrange, sideFor } from '../sessions/split-view'
 import { useNavigationGuards } from './leave-guards'
 import { usePluginRegisterStore } from './plugin-register'
@@ -69,7 +70,9 @@ export interface ViewChange {
  * zählt dieser Store hoch.
  */
 export const useViewStore = defineStore('view', () => {
-  const view = shallowRef<View>({ kind: 'grid' })
+  /** Die Tabs des Fensters (app-rahmen/91); der Hauptbereich zeigt die `View` des vorderen. */
+  const tabs = shallowRef<Tabs>(initialTabs())
+  const view = computed<View>(() => frontView(tabs.value))
   /** Über dieser Randzone schwebt gerade etwas, das man zieht. Noch ist nichts geteilt. */
   const hovering = ref<DropTarget>()
   /**
@@ -122,7 +125,7 @@ export const useViewStore = defineStore('view', () => {
   /** Setzt den neuen Stand, an der einen Stelle; hat sich die Anordnung oder Ansicht geändert, hören die Zuhörer davon. */
   function commit(after: Frame, workspaceHistory?: WorkspaceHistory, edited = true): void {
     const before = frameNow()
-    view.value = after.view
+    tabs.value = withFrontView(tabs.value, after.view)
     parked.value = after.parked
     maximized.value = after.maximized
     paneCount = after.paneCount
@@ -499,6 +502,8 @@ export const useViewStore = defineStore('view', () => {
   return {
     /** Nur zum Lesen: Ändern geht über `navigate` oder `switchWorkspace`. */
     view: computed(() => view.value),
+    /** Nur zum Lesen: Die Tabs ändern sich über `navigate` (app-rahmen/91). */
+    tabs: computed(() => tabs.value),
     navigate,
     navigatePluginPage,
     switchWorkspace,
