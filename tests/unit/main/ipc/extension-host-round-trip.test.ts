@@ -59,7 +59,14 @@ async function hosted(deliver: (input: unknown) => unknown) {
     log
   })
   const capabilities = createCapabilities(() => [])
-  const offered = hostCapabilities({ capabilities, host, keyOf: (id) => id, order: () => ['bote'], log })
+  const offered = hostCapabilities({
+    capabilities,
+    host,
+    keyOf: (id) => id,
+    order: () => ['bote'],
+    shownManifests: () => [{ id: 'bote' }],
+    log
+  })
   const router = createRouter(noWindows, () => false, vi.fn())
   routeExtensionHost(router, host)
   const scopes = createConnectionScopes(vi.fn())

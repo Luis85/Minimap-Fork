@@ -90,6 +90,7 @@ describe.each(['darwin', 'win32'] as const)('menuTemplate (%s)', (host) => {
       ['Worktrees', undefined],
       ['Pull Requests', undefined],
       ['Studio', undefined],
+      ['Projektkarte', undefined],
       ['Systemmonitor', undefined],
       // Strg+, bzw. Cmd+, öffnet die Einstellungen mit Fokus im Filter (app-rahmen/84).
       ['Einstellungen', `${mod}+,`],
@@ -141,6 +142,7 @@ describe.each(['darwin', 'win32'] as const)('menuTemplate (%s)', (host) => {
       'Worktrees',
       'Pull Requests',
       'Studio',
+      'Projektkarte',
       'Systemmonitor',
       'Einstellungen',
       'Rechts teilen',

@@ -9,7 +9,7 @@ import { computed, toRef } from 'vue'
 import type { Ticket } from '../../../../shared/workflow/model'
 import { statusLineWord as trackerStatus } from '../../../../shared/workflow/markdown'
 import { api } from '../../app/api'
-import { useMessages } from '../../composables/use-i18n'
+import { usePrMessages } from '../../composables/use-pr-messages'
 import { shortcutsFor } from '../../menus/shortcuts'
 import { useWorkflowTemplatesStore } from '../../stores/workflow-templates'
 import { useWorkflowWritesStore } from '../../stores/workflow-writes'
@@ -28,7 +28,7 @@ const workflowTemplates = useWorkflowTemplatesStore()
 const writes = useWorkflowWritesStore()
 const workflow = useWorkflowBoardStore()
 const prEntry = usePrEntry()
-const t = useMessages()
+const t = usePrMessages()
 const shortcut = shortcutsFor(api.host)
 
 const { refusal, next, openFirst, entry, template, primary } = useTicketNextStep(toRef(props, 'ticket'), {

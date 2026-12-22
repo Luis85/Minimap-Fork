@@ -32,12 +32,19 @@ const step: TaskStep = {
   fields: {}
 }
 
-async function supervised(parts: MainPart[]) {
+async function supervised(
+  parts: MainPart[],
+  read = async () => parts,
+  disabled = () => [] as string[],
+  allowed = () => true
+) {
   const exits: Array<(code: number, stderr: string) => void> = []
   const host = createExtensionHost({
     start: () => ({ dispose: vi.fn(), onExit: (listener) => void exits.push(listener) }),
-    parts: async () => parts,
-    disabled: () => [],
+    parts: read,
+    environmentOf: () => '/a',
+    mayIntercept: (entry, root) => allowed() && (entry.key === entry.id || root === '/a'),
+    disabled,
     safeMode: false,
     notify: vi.fn(),
     log: { error: vi.fn(), info: vi.fn() }
@@ -47,13 +54,78 @@ async function supervised(parts: MainPart[]) {
   host.opened(connection)
   const asked = () =>
     connection.send.mock.calls.filter(([channel]) => channel === contract.intercept.channel).map(([, value]) => value)
-  return { host, asked, exit: () => exits.at(-1)?.(1, '') }
+  return { host, asked, connection, exit: () => exits.at(-1)?.(1, '') }
 }
 
 beforeEach(() => vi.useFakeTimers())
 afterEach(() => vi.useRealTimers())
 
 describe('Eingreifer der Nutzer-Erweiterungen', () => {
+  it('bindet eine Ordnerprüfung an ihr Projekt und verwirft die Antwort nach Widerruf', async () => {
+    let grant = true
+    const parts = [{ ...part('wache', { task: { reasons: [] } }), key: 'wache.f1' }]
+    const { host, asked, connection } = await supervised(parts, undefined, undefined, () => grant)
+    const list = createInterceptors(() => host.interceptors())
+    expect(list.list('task', '/b')).toEqual([])
+    expect(list.list('task')).toEqual([])
+    const [guard] = list.list('task', '/a')
+    expect(await guard?.handle({ ...step, environment: '/b' })).toEqual({ failure: 'crash' })
+    expect(asked()).toHaveLength(0)
+    const reply = guard?.handle(step)
+    grant = false
+    host.reply(0, { output: 'alt' }, connection)
+    await expect(reply).resolves.toEqual({ failure: 'crash' })
+    expect(await guard?.handle(step)).toEqual({ failure: 'crash' })
+    expect(asked()).toHaveLength(1)
+    host.dispose()
+  })
+
+  it('hält beide Ebenen beim Neustart und nimmt nur Antworten der neuen Verbindung an', async () => {
+    const parts = [part('wache', { run: { reasons: [] }, task: { reasons: [] } })]
+    const read = vi.fn(async () => parts)
+    const { host, connection, exit } = await supervised(parts, read)
+    const list = createInterceptors(() => host.interceptors())
+    const first = list.list('task')[0]?.handle(step)
+    let resume!: () => void
+    read.mockImplementationOnce(
+      () =>
+        new Promise((resolve) => {
+          resume = () => resolve(parts)
+        })
+    )
+    exit()
+    await expect(first).resolves.toEqual({ failure: 'crash' })
+    expect(list.list('run')).toHaveLength(1)
+    await expect(list.list('task')[0]?.handle(step)).resolves.toEqual({ failure: 'crash' })
+    resume()
+    await host.refresh()
+    const next = fakeConnection('extension-host:2', 'extension-host')
+    host.opened(next)
+    const second = list.list('task')[0]?.handle(step)
+    host.reply(0, { output: 'alt' }, connection)
+    host.reply(1, { output: 'fremd' }, connection)
+    host.reply(1, { output: 'neu' }, next)
+    await expect(second).resolves.toEqual({ answer: 'neu' })
+    host.dispose()
+    expect(list.list('task')).toEqual([])
+  })
+
+  it('ein Ladefehler erhält die Pflicht, bewusstes Ausschalten hebt sie auf', async () => {
+    const disabled: string[] = []
+    const { host } = await supervised(
+      [part('wache', { task: { reasons: [] } }), part('ohne', {})],
+      undefined,
+      () => disabled
+    )
+    host.failed('wache', 'load-failed')
+    await host.refresh()
+    await expect(host.interceptors()[0]?.handle(step)).resolves.toEqual({ failure: 'crash' })
+    disabled.push('wache')
+    await host.refresh()
+    expect(host.interceptors()).toEqual([])
+    host.dispose()
+  })
+
   it('je Instanz und erklärter Ebene einer, nach den Kern-Erweiterungen', async () => {
     const { host } = await supervised([
       part('erste', { task: { reasons: ['a'] } }),
@@ -87,6 +159,19 @@ describe('Eingreifer der Nutzer-Erweiterungen', () => {
     const failed = entry?.handle(step)
     host.reply(1, { reason: 'failed' })
     await expect(failed).resolves.toEqual({ failure: 'crash' })
+  })
+
+  it('entzieht der Instanz offene Antworten und weitere Aufrufe schon vor dem Abgleich', async () => {
+    const disabled: string[] = []
+    const { host, asked } = await supervised([part('wache', { task: { reasons: [] } })], undefined, () => disabled)
+    const entry = host.interceptors()[0]
+    const pending = entry?.handle(step)
+    disabled.push('wache')
+    host.reply(0, { output: { allow: true } })
+    await expect(pending).resolves.toEqual({ failure: 'crash' })
+    await expect(entry?.handle(step)).resolves.toEqual({ failure: 'crash' })
+    expect(asked()).toHaveLength(1)
+    host.dispose()
   })
 
   it('endet der Host während der Frage, ist das ein Absturz dieses Eingreifers', async () => {

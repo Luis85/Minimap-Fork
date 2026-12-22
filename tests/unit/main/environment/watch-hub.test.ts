@@ -4,6 +4,7 @@
  */
 import { join, resolve } from 'node:path'
 import { describe, expect, it } from 'vitest'
+import { absolutePath } from '@src/shared/brands'
 import { createWatchHubs } from '@src/main/environment'
 import type { WatchEvent, WatchRule } from '@src/main/ports/file-watcher'
 import { fakeFileWatcher, type FakeFileWatcher } from '@tests/fakes/file-watcher'
@@ -261,5 +262,68 @@ describe('createWatchHubs', () => {
 
     expect(watcher.watches).toEqual([])
     expect(gone.events).toEqual([])
+  })
+})
+
+describe('Bilanz der Dateiwächter im Studio', () => {
+  const environment = absolutePath(env)
+  it('unterscheidet zehnmal zwei Verbraucher am selben Wächter, auch in umgekehrter Schließfolge', async () => {
+    const { hubs, watcher } = setup()
+    const active = () => hubs.inventory(environment).filter((row) => row.ended === undefined)
+    for (let cycle = 0; cycle < 10; cycle++) {
+      const deliveries: WatchEvent[] = []
+      const consumers = ['studio', 'explorer'].map((owner) =>
+        hubs.watch(env, { depth: 0 }, (event) => deliveries.push(event), { environment, owner })
+      )
+      await settled()
+      expect(open(watcher)).toHaveLength(1)
+      const rows = active()
+      expect(rows.map((row) => row.owner)).toEqual(['studio', 'explorer'])
+      expect(rows[0]?.hub).toBeDefined()
+      expect(rows[0]?.hub).toBe(rows[1]?.hub)
+      expect(rows[0]?.id).not.toBe(rows[1]?.id)
+      const source = open(watcher)[0]!
+      source.touch('a')
+      if (cycle % 2) consumers.reverse()
+      consumers[0]!.close()
+      consumers[0]!.close()
+      expect(active()).toHaveLength(1)
+      source.rescan()
+      consumers[1]!.close()
+      source.touch('b')
+      expect(deliveries.map(({ kind }) => kind)).toEqual(['ready', 'ready', 'touched', 'touched', 'rescan'])
+      expect(active()).toEqual([])
+      expect(open(watcher)).toEqual([])
+      const last = hubs.inventory(environment).slice(-2)
+      expect(last.map((row) => row.last?.kind).sort()).toEqual(['rescan', 'touched'])
+      expect(last.every((row) => row.ended !== undefined && row.ended >= row.started)).toBe(true)
+    }
+  })
+
+  it('zeigt nur ausdrücklich zugeordnete Quellen der Umgebung und keine Inhalte der Meldungen', async () => {
+    const { hubs, watcher } = setup()
+    const known = hubs.watch(env, { depth: 1 }, () => {}, { environment, owner: 'studio' })
+    const unknown = hubs.watch(env, { depth: 1 }, () => {})
+    await settled()
+    open(watcher)[0]!.emit({ kind: 'error', message: 'privat' })
+    expect(hubs.inventory(absolutePath(at('nested')))).toEqual([])
+    expect(hubs.inventory()[0]).toMatchObject({ owner: 'unknown', last: { kind: 'error' } })
+    expect(hubs.inventory()[0]).not.toHaveProperty('root')
+    expect(hubs.inventory()[0]).not.toHaveProperty('rule')
+    const rows = hubs.inventory(environment)
+    expect(JSON.stringify(rows)).not.toContain('privat')
+    rows[0]!.rule!.depth = 7
+    expect(hubs.inventory(environment)[0]).toMatchObject({ root: env, rule: { depth: 1 } })
+    known.close()
+    unknown.close()
+  })
+
+  it('begrenzt beendete Registrierungen auch beim Schließen vor dem Anhängen', async () => {
+    const { hubs, watcher } = setup()
+    for (let i = 0; i < 257; i++) hubs.watch(env, { depth: 0 }, () => {}).close()
+    await settled()
+    expect(watcher.watches).toEqual([])
+    expect(hubs.inventory()).toHaveLength(256)
+    expect(hubs.inventory()[0]?.id).toBe(2)
   })
 })

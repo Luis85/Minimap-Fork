@@ -115,7 +115,7 @@ describe('Zählregel: Wort je Bereich im ausgeklappten Ribbon (app-rahmen/69)', 
     expect(counts.workspace).toEqual({ text: '3', spoken: false })
     // Die Zahl der Worktrees steht seit M15, 74 am Kopf ihrer Gruppe unter Arbeitsstände, nicht im Ribbon.
     expect(counts.workContexts).toBeUndefined()
-    expect(counts.studio).toBeUndefined()
+    expect(counts).not.toHaveProperty('studio')
   })
 
   it('ohne geladene Daten und bei 0 steht kein Zähler, Dateien haben nie einen', () => {

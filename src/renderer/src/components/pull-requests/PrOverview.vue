@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { useMessages } from '../../composables/use-i18n'
+import { usePrMessages } from '../../composables/use-pr-messages'
 import { usePullRequestsStore } from '../../stores/pull-requests'
 import { active, nameOf, dependencies } from '../../pull-requests/list'
 import PrDependencies from './PrDependencies.vue'
@@ -10,7 +10,7 @@ import PrDescription from './PrDescription.vue'
 import PrAssignment from './PrAssignment.vue'
 const props = defineProps<{ pr: PullRequest }>()
 const store = usePullRequestsStore()
-const t = useMessages()
+const t = usePrMessages()
 const m = computed(() => t.value.pullRequests)
 const stack = computed(() => dependencies(store.items, props.pr))
 </script>

@@ -133,6 +133,8 @@ interface RendererPlugin<P extends Plugin = Plugin> {
    * Store `plugin-slots`.
    */
   readonly panes?: PluginPanes
+  readonly studioFrame?: PluginSlots['studioFrame']
+  readonly studioProposals?: PluginSlots['studioProposals']
   /**
    * Der eigene Abschnitt in den Einstellungen (erweiterungen/29): unter der Zeile der Erweiterung in der Liste der
    * Erweiterungen, unter den Feldern aus dem Schema, solange sie läuft und die Zeile offen ist. Nur mit dem eigenen
@@ -184,6 +186,8 @@ type SlotPart = Pick<
   | 'studioOffer'
   | 'rightBars'
   | 'panes'
+  | 'studioFrame'
+  | 'studioProposals'
   | 'settingsSections'
   | 'settingsGroup'
 >
@@ -216,6 +220,8 @@ const slotsOfOne = (one: SlotPart): PluginSlots => ({
   studioOffer: one.studioOffer,
   rightBars: orEmpty(one.rightBars),
   panes: one.panes ?? {},
+  studioFrame: one.studioFrame,
+  studioProposals: one.studioProposals,
   // Nur gesetzte Schlüssel (`exactOptionalPropertyTypes`): ein Abschnitt je `id`.
   settingsSections: Object.fromEntries(
     Object.entries(one.settingsSections ?? {}).filter((entry): entry is [string, object] => entry[1] !== undefined)

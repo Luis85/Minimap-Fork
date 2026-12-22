@@ -171,6 +171,12 @@ export function ticketLocation(path: string): { feature: string; file: string; n
   return { feature, file, number: pad(number) }
 }
 
+/** Eine Kennung, kein Link, Pfad oder Befehl. Unbekannte Ziele löst erst die Bibliothek auf. */
+function studioLink(value: string) {
+  const studio = value.trim()
+  return /^[\w.-]{1,100}(?::[\w.-]{1,120})?$/.test(studio) ? { studio } : {}
+}
+
 /** Liest ein Ticket. `path` relativ zur Umgebung, `hash` vom Leser. */
 export function readTicket(path: Ticket['path'], text: string, hash: string): Ticket | undefined {
   const location = ticketLocation(path)
@@ -190,6 +196,7 @@ export function readTicket(path: Ticket['path'], text: string, hash: string): Ti
     status: statusLineWord(statusText),
     statusText,
     stage: field('stage'),
+    ...studioLink(field('studio')),
     blockedBy:
       blockedByField === undefined
         ? legacyBlockers(legacyField(body, 'Blocked by'))
@@ -216,7 +223,10 @@ const AUTOPILOT_ON = v.picklist(['true', 'True', 'TRUE'])
 export function featureInfo(
   id: string,
   spec: string | undefined
-): Pick<Feature, 'title' | 'description' | 'sunset' | 'sunsetReason' | 'epic' | 'sessions' | 'autopilot'> {
+): Pick<
+  Feature,
+  'title' | 'description' | 'sunset' | 'sunsetReason' | 'epic' | 'ideas' | 'studio' | 'sessions' | 'autopilot'
+> {
   const { frontmatter, body } = splitMarkdown(normalize(spec ?? ''))
   const sunset = statusLineWord(fieldText(frontmatter, 'status') || legacyField(body, 'Status') || '') === 'sunset'
   const sunsetReason = sunset ? fieldText(frontmatter, 'sunset_reason') || legacyField(body, 'Sunset reason') || '' : ''
@@ -226,13 +236,26 @@ export function featureInfo(
   const description = fieldText(frontmatter, 'description')
   // Das Epic steht nur im Frontmatter (workflow-board/48).
   const epic = fieldText(frontmatter, 'epic').trim()
+  const ideas = [
+    ...new Set(readList(frontmatterField(frontmatter, 'ideas')).filter((id) => /^ideen\/\d{2,}$/.test(id)))
+  ]
   // Sessions am Feature selbst (sessions/54), wie `sessions:` im Ticket.
   const sessions = sessionIdsIn(readList(frontmatterField(frontmatter, 'sessions')))
   // Die Markierung „Autopilot“ (always-on-agents/20): roh gelesen, damit `"true"` als Text aus bleibt;
   // ein YAML-Kommentar dahinter (`#` nach Leerraum) zählt nicht.
   const rawAutopilot = frontmatterField(frontmatter, 'autopilot')
   const autopilot = typeof rawAutopilot === 'string' && v.is(AUTOPILOT_ON, rawAutopilot.replace(/[ \t]+#.*$/, ''))
-  return { title: title || fallback, description, sunset, sunsetReason, epic, sessions, autopilot }
+  return {
+    title: title || fallback,
+    description,
+    sunset,
+    sunsetReason,
+    epic,
+    ...(ideas.length && { ideas }),
+    ...studioLink(fieldText(frontmatter, 'studio')),
+    sessions,
+    autopilot
+  }
 }
 
 /**

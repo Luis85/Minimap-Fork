@@ -1,11 +1,12 @@
 <script setup lang="ts">
 import { computed } from 'vue'
-import { useMessages, currentLocale } from '../../composables/use-i18n'
+import { usePrMessages } from '../../composables/use-pr-messages'
+import { currentLocale } from '../../composables/use-i18n'
 import { usePullRequestsStore } from '../../stores/pull-requests'
 defineProps<{ listing: boolean }>()
 const emit = defineEmits<{ refresh: [] }>()
 const store = usePullRequestsStore()
-const t = useMessages()
+const t = usePrMessages()
 const m = computed(() => t.value.pullRequests)
 const busy = computed(() => store.saving || store.loading)
 </script>

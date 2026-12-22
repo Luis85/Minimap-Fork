@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, nextTick, onMounted, ref, watch } from 'vue'
 import { usePageHeading } from '../../composables/use-page-heading'
-import { useMessages } from '../../composables/use-i18n'
+import { usePrMessages } from '../../composables/use-pr-messages'
 import { usePullRequestsStore } from '../../stores/pull-requests'
 import { useWorkContextsStore } from '../../stores/work-contexts'
 import PrHeading from './PrHeading.vue'
@@ -10,7 +10,7 @@ import PrDetail from './PrDetail.vue'
 import PrComposer from './PrComposer.vue'
 import './pull-requests.css'
 
-const t = useMessages()
+const t = usePrMessages()
 const m = computed(() => t.value.pullRequests)
 const store = usePullRequestsStore()
 const contexts = useWorkContextsStore()

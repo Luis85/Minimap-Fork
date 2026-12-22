@@ -442,7 +442,7 @@ export const useBrowserTabsStore = defineStore('browser-tabs', () => {
   }
 
   const follow = followOnce(() => [
-    ...followDraft(() => useViewStore().page === 'studio'),
+    ...followDraft(() => useViewStore().page === STUDIO_PAGE),
     api.browser.onSnapshotChanged((snapshot) => {
       if (snapshot.seq <= seq) return
       seq = snapshot.seq

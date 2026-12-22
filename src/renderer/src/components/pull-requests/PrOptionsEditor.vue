@@ -10,13 +10,13 @@ import {
   type PrOptions
 } from '../../../../shared/autopilot/pr-options'
 import type { PullRequest } from '../../../../shared/pull-requests'
-import { useMessages } from '../../composables/use-i18n'
+import { usePrMessages } from '../../composables/use-pr-messages'
 import { useAutopilotStore } from '../../stores/autopilot'
 
 const props = defineProps<{ pr: PullRequest; busy: boolean }>()
 const emit = defineEmits<{ updated: [view: PrOptionView | undefined]; prepare: [text: string] }>()
 const pilot = useAutopilotStore()
-const t = useMessages()
+const t = usePrMessages()
 const m = computed(() => t.value.autopilot.pr)
 const view = ref<PrOptionView>()
 const scope = ref<(typeof scopes)[number]>('project')

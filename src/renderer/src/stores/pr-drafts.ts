@@ -1,3 +1,4 @@
+import { requestClient } from '../pull-requests/client'
 import { useStartTargetsStore } from './start-targets'
 import { defineStore } from 'pinia'
 import { reactive } from 'vue'
@@ -95,7 +96,7 @@ export const usePrDraftsStore = defineStore('pr-drafts', () => {
     return 'value' in context && (context.value.state ?? 'active') === 'active'
   }
   async function matches(pr: PullRequest) {
-    const listed = await api.pullRequests.list()
+    const listed = await requestClient(api).list()
     if (!('value' in listed)) return false
     return listed.value.items.some(
       (item) =>
@@ -131,7 +132,7 @@ export const usePrDraftsStore = defineStore('pr-drafts', () => {
   async function create(draft: PrDraft, context: string | undefined, fields: Omit<PrCreate, 'contextId'>) {
     const id = await prepareContext(draft, context, fields.title)
     if (!id) return
-    const result = await api.pullRequests.create({ ...fields, contextId: id })
+    const result = await requestClient(api).create({ ...fields, contextId: id })
     if ('reason' in result) {
       draft.error = result.reason === 'conflict' ? 'conflict' : 'create'
       return
@@ -230,7 +231,7 @@ export const usePrDraftsStore = defineStore('pr-drafts', () => {
   async function reviewTarget(pr: PullRequest | undefined, review: NonNullable<Submission['review']>) {
     if (!pr?.contextId || pr.worktree || !pr.github || !review.path) return
     if (!(await matches(pr))) return
-    const inspected = await api.pullRequests.inspect({ id: pr.id })
+    const inspected = await requestClient(api).inspect({ id: pr.id })
     if ('reason' in inspected || !sameReview(review, inspected.value)) return
     return { id: pr.contextId, path: review.path, pr }
   }

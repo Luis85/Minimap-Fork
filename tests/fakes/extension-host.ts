@@ -52,7 +52,10 @@ export function supervised(
   const log = { error: vi.fn(), info: vi.fn() }
   let parts = keys.map((key) => part(key))
   let reads = async (): Promise<readonly MainPart[]> => parts
+  const finish = vi.fn()
+  const runtime = vi.fn(() => finish)
   const host = createExtensionHost({
+    runtime,
     start: hosts.start,
     parts: () => reads(),
     disabled: () => off,
@@ -72,6 +75,8 @@ export function supervised(
   return {
     host,
     hosts,
+    runtime,
+    finish,
     notify,
     log,
     connect,

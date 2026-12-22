@@ -111,7 +111,7 @@ export function useNewSessionStart(inputs: StartInputs, services: SubmitServices
             status: toValue(inputs.target.status)
           },
           {
-            unsupported: t.value.studio.reasons['unsupported-session'],
+            unsupported: t.value.sessionDialogs.newSession.unsupportedStudio,
             alternative: t.value.sessionDialogs.newSession.native.alternative
           }
         )

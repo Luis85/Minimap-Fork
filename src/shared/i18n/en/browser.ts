@@ -3,6 +3,7 @@ import type { BrowserMessages } from '../de/browser'
 /** Texts: see ../index.ts. Section `browser`: the Studio browser view (design-studio/09). */
 export const browser: BrowserMessages = {
   heading: 'Studio',
+  model: 'Product model',
   tabs: 'Tabs',
   draftUnavailable: 'The source of this comment is unavailable.',
   resumeDraft: 'Resume comment',

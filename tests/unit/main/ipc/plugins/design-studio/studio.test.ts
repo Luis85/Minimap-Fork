@@ -49,14 +49,20 @@ describe('Route des Studios', () => {
   let watcher: ReturnType<typeof fakeFileWatcher>
   const page = fakePage(1)
 
-  function setUp() {
+  function setUp(current = () => env) {
     const scopes = createConnectionScopes(vi.fn())
     return routeHarness<Page>((router) =>
       routeStudio(router, {
         files: environmentFiles,
         watcher,
+        studioInventory: () => ({
+          providers: [],
+          host: true,
+          instances: [],
+          watchers: [{ id: 1, owner: 'board', root: env, started: 1 }]
+        }),
         studioProfile: jsonStudio(appData),
-        registry: { environmentOf: () => ({ path: env }) as never },
+        registry: { environmentOf: () => ({ path: current() }) as never },
         scopeOf: scopes.scopeOf,
         sessionsOf: async () => sessions,
         assignmentChanges: createAssignmentChanges(),
@@ -84,6 +90,32 @@ describe('Route des Studios', () => {
 
   afterEach(async () => {
     await rm(directory, { recursive: true, force: true })
+  })
+
+  it('begrenzt Inventar und Fundstellen auf die aktuelle Umgebung und entfernt Wurzeln', async () => {
+    const other = absolutePath(join(directory, 'anderes'))
+    const current = vi.fn(() => env)
+    const route = setUp(current)
+    expect(await route.call(studio.inventory, { environment: other }, page)).toBe('')
+    const data = await route.call(studio.inventory, { environment: env }, page)
+    expect(data).toContain('board')
+    expect(data).not.toContain('projekt')
+    expect(await route.call(studio.evidence, { environment: other }, page)).toEqual({ reason: 'unavailable' })
+    expect(await route.call(studio.evidence, { environment: env }, page)).toEqual({ sources: [] })
+    current.mockReturnValueOnce(env).mockReturnValueOnce(other)
+    expect(await route.call(studio.evidence, { environment: env }, page)).toEqual({ reason: 'unavailable' })
+  })
+  it('gibt ein geladenes Modell nur an die beim Aufruf und bei der Antwort passende Umgebung zurück', async () => {
+    const other = absolutePath(join(directory, 'anderes'))
+    const current = vi.fn(() => env)
+    const route = setUp(current)
+    const load = (environment: AbsolutePath) =>
+      route.call(studio.model, { environment, command: '{"action":"load"}' }, page)
+    const refused = JSON.stringify({ reason: 'unavailable' })
+    expect(await load(other)).toBe(refused)
+    expect(await load(env)).toContain('"model"')
+    current.mockReturnValueOnce(env).mockReturnValueOnce(other)
+    expect(await load(env)).toBe(refused)
   })
 
   it('legt einen Clickdummy als Prototyp an, ein zweiter Klick mit derselben ID bekommt exists', async () => {

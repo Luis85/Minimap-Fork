@@ -151,3 +151,18 @@ Ein Review aller Pläne der Tickets 19 und 22–35 fand Widersprüche zwischen d
 - Code von Nutzer-Erweiterungen läuft mit Node (Haupt-Teil) bzw. im App-Fenster (Renderer-Teil). Die Sicherheitsgurte aus Q6 halten ehrliche Erweiterungen, nicht böswillige. Der Renderer-Teil kann `window.minimap` ganz nutzen, auch `terminal.write` für Sessions, die das eigene Fenster hält (Research E-168). Schutz geben die Vertrauensfrage (Q7), der Vorrang lokal vor geteilt (Q16) und der abgesicherte Start (Q23).
 - Obsidian zeigte 2026, dass geteilte Ordner mit Plugins ein Weg für Schadcode sind; deshalb Q7 als Pflicht vor jedem Start aus einem Repository.
 - Eine API ohne Vorrangstufe bindet das Kernteam an Teile, die Erweiterungen nutzen; Q8 und Q27 halten das bis zur Veröffentlichung offen.
+
+## Integration von App, Kern und Erweiterungen
+
+[Gemeinsamer Implementierungsplan und Reihenfolge](../architecture/specs/plugin-app-core.md) · [Architekturreview](../architecture/research/plugin-app-core/README.md)
+
+- [42 · Live-Ereignisse beim Nachlesen einmal zustellen](issues/42-nachlesen-ohne-verlust.md)
+- [43 · Abonnement nach einem Transportfehler erneut anmelden](issues/43-abonnement-neuversuch.md)
+- [44 · Pflichtprüfungen beim Hostwechsel erhalten](issues/44-pflichtpruefung-hostwechsel.md)
+- [45 · Gepufferte Ereignisse geordnet an aktive Empfänger liefern](issues/45-aktivierung-in-eingangsfolge.md)
+- [46 · Anbieter nach Zielumgebung auswählen](issues/46-anbieter-je-umgebung.md)
+- [47 · Beschreiber, Verträge und Schalter zusammenführen](issues/47-gemeinsamer-beschreiber.md)
+- [48 · Aktivierung, Filter und Pflichtprüfungen im Host verbinden](issues/48-host-lebenszyklus.md)
+- [49 · Anbieter und Aktivierungsstatus im Fenster angleichen](issues/49-renderer-und-anbieter.md)
+- [50 · Lesen und Eingreifen für Erweiterungen verbindlich abgrenzen](issues/50-leserecht-und-eingriff.md)
+- [51 · Reine Anzeigen ohne Eingriffsmöglichkeit anbinden](issues/51-lesende-projektion.md)

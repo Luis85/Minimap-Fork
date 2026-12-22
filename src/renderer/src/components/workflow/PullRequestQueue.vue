@@ -1,8 +1,9 @@
 <script setup lang="ts">
+import { openRequests } from '../../pull-requests/page'
 import { computed, watch } from 'vue'
 import { usePluginStates } from '../../composables/use-plugin-states'
 import { useSidebarActions } from '../../composables/use-sidebar-actions'
-import { useMessages } from '../../composables/use-i18n'
+import { usePrMessages } from '../../composables/use-pr-messages'
 import { usePullRequestsStore } from '../../stores/pull-requests'
 import { active, matchesFilter } from '../../pull-requests/list'
 import AppIcon from '../ui/AppIcon.vue'
@@ -11,7 +12,7 @@ const plugins = usePluginStates()
 const enabled = computed(() => plugins.running.value.has('pull-requests'))
 const store = usePullRequestsStore()
 const actions = useSidebarActions()
-const t = useMessages()
+const t = usePrMessages()
 const count = computed(
   () => store.items.filter((pr) => active(pr) && matchesFilter(pr, 'review', store.snapshot?.login ?? null)).length
 )
@@ -24,7 +25,7 @@ watch(
 )
 
 async function show() {
-  if (!(await actions.openPage('pullRequests'))) return
+  if (!(await openRequests(actions))) return
   store.showList('')
   store.filter = 'review'
   store.includeClosed = false

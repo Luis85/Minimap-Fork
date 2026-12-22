@@ -4,6 +4,8 @@ import { jsonSettings } from '@src/main/adapters/app-data/settings'
  * selbst aus Teilen des Kerns und meldet den Bereich `canvas` an; der Zusammenbau kennt die Canvas nicht mehr.
  */
 import { afterEach, describe, expect, it, vi } from 'vitest'
+import { createTraceStore } from '@src/main/diagnostics/trace-store'
+import { testGitMain } from './test-git-main'
 import { mainPlugins } from '@src/main/ipc/plugins'
 import { canvasMain } from '@src/main/ipc/plugins/canvas'
 import { switchMainPlugins } from '@src/main/ipc/plugins/switch'
@@ -37,7 +39,7 @@ function setUp() {
 
 describe('Haupt-Teil der Canvas (erweiterungen/08)', () => {
   it('steht in der Liste der Haupt-Teile, an der Stelle der Daten', () => {
-    expect(Object.values(mainPlugins).map(({ plugin }) => plugin.id)).toContain('canvas')
+    expect(mainPlugins(createTraceStore().ports, testGitMain()).map(({ plugin }) => plugin.id)).toContain('canvas')
   })
 
   it('meldet den Bereich unter den alten Kanälen an: Speichern geht an die Dateien der Umgebung', async () => {

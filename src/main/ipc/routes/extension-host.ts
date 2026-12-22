@@ -24,7 +24,7 @@ export function routeExtensionHost(
     cursor: () => ({ cursor: host.cursor() ?? null }),
     enter: ({ key }) => host.enter(key),
     failed: ({ key, reason }) => host.failed(key, reason),
-    reply: ({ call, answer }) => host.reply(call, answer),
+    reply: ({ call, answer }, sender) => host.reply(call, answer, sender),
     // Das Statuswort eines Haupt-Teils (erweiterungen/28); die Aufsicht prüft es gegen das Manifest der Instanz.
     status: ({ key, word }) => host.status?.(key, word),
     alive: () => host.alive()

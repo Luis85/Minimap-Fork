@@ -20,7 +20,7 @@ import type { Git } from '../../ports/git'
 import type { GitFiles } from '../../ports/git-files'
 import type { HostPlatform } from '../../ports/host-platform'
 import type { AppCommands, MenuHost } from '../../ports/menu-host'
-import type { FolderLog, StartReporter } from '../../diagnostics'
+import type { FolderLog, StartReporter, TracePorts } from '../../diagnostics'
 import type { PtyPort } from '../../ports/pty'
 import type { WindowRegistry } from '../../ports/window-registry'
 import type { NativeSessions, Sessions } from '../../sessions'
@@ -40,14 +40,14 @@ import { routeWorkflowAssistant } from './workflow-assistant'
 import { assistantsOf } from './assistants'
 import { prAutomation } from './pr-automation'
 import { routeAutopilot } from './autopilot'
+import { routeProjectMap } from './project-map'
 import { routeClipboard } from './clipboard'
 import { costRequestsOf } from './cost-requests-parts'
 import { routeCosts } from './costs'
 import { disposeAll } from '../../lifecycle'
-import { orderedMainPlugins, type PluginPorts } from '../plugins'
+import { mainPlugins, type PluginPorts } from '../plugins'
 import type { Capabilities } from '../plugins/capabilities'
 import type { SessionToolsRegister } from '../../sessions'
-import type { GitInternals } from '../plugins/git/service'
 import type { CoreContributions } from '../plugins/contributions'
 import type { ExtensionToolAnswers } from '../plugins/extension-tool-answers'
 import type { CoreApiClient } from '../plugins/core-context'
@@ -87,7 +87,7 @@ import { createSerially } from '../../../shared/util/serially'
 import { routeWorkflowImport, type ImportSources } from './workflow-import'
 import { setupPolicy } from './setup-policy'
 import { routeEvents } from './events'
-import { extensionEventsOf, routeExtensionEvents } from './extension-events'
+import { connectExtensionEvents, extensionEventsOf, routeExtensionEvents } from './extension-events'
 import { routeExtensionApi } from './extension-api'
 import { extensionApiParts } from './extension-api-parts'
 import { routeUserExtensions, type HostRoutes } from './user-extensions'
@@ -105,6 +105,7 @@ import type { EventJournal } from '../../ports/event-journal'
  * `ImportSources`: Quelle und Planer von „Anforderungen importieren“ (workflow-board/60).
  */
 export interface RouteDependencies extends ImportSources, ProfileRoutes {
+  studioInventory?: ReturnType<typeof import('../../page/runtime-inventory').createRuntimeInventory>['read']
   /** Die Abos der Ereignisse des Katalogs je Verbindung (erweiterungen/14). */
   liveEvents: Pick<LiveEvents, 'subscribe' | 'ack'>
   /** Das Journal der Ereignisse zum Nachlesen (erweiterungen/15). */
@@ -118,7 +119,7 @@ export interface RouteDependencies extends ImportSources, ProfileRoutes {
   /** Der Lader der Nutzer-Erweiterungen (erweiterungen/10), mit dem Entwicklermodus (erweiterungen/13). */
   userExtensions: Pick<
     UserExtensions,
-    'list' | 'trust' | 'revokeTrust' | 'keyOf' | 'manifestOf' | 'readyManifests' | 'exemptionChanged'
+    'list' | 'trust' | 'revokeTrust' | 'keyOf' | 'environmentOf' | 'manifestOf' | 'readyManifests' | 'exemptionChanged'
   >
   /** Die Aufsicht über den Erweiterungs-Host-Prozess und der Neustart der App (erweiterungen/12). */
   extensionHost: HostRoutes & Parameters<typeof routeExtensionHost>[1]
@@ -150,8 +151,6 @@ export interface RouteDependencies extends ImportSources, ProfileRoutes {
   gitFiles: GitFiles
   /** Der eine Weg zu Git (Port `Git`, architecture/134), gebaut in der festen Erweiterung Git. */
   git: Git
-  /** Was nur der Haupt-Teil der Erweiterung Git bekommt: die rohen Ports und die Worktrees mit allem, was sie können. */
-  gitInternals: GitInternals
   /** Die Worktrees der Umgebungen (worktree-management/08), die Gruppe `worktrees` des Ports `Git`. */
   worktrees: Git['worktrees']
   files: EnvironmentFiles
@@ -208,7 +207,7 @@ export interface RouteDependencies extends ImportSources, ProfileRoutes {
   /** Die Wächter des Autopilots je Ordner (always-on-agents/04). */
   autopilot: Autopilot
   /** Die Gäste des Kerns (erweiterungen/30): Browser-Tabs der Chat-Vorschau; das Studio meldet sich an (36). */
-  guests: Pick<PreviewGuests, 'register' | 'studio' | 'isChat'>
+  guests: Pick<PreviewGuests, 'register' | 'studio' | 'isChat'> & Partial<Pick<PreviewGuests, 'activeMarking'>>
   /** Minimaps eigene Werkzeuge für Ollama: Das Studio bietet seines an, solange es läuft (erweiterungen/36). */
   localTools: { offerStudio(calls: StudioToolCalls): Disposable }
   /** Die Arbeitsstände je Projekt (M15, Ticket 49). */
@@ -223,7 +222,7 @@ export interface RouteDependencies extends ImportSources, ProfileRoutes {
   /** Ob die App gerade endet (`quitFlow`). */
   quitting(): boolean
   /** Die Ports, die nur Erweiterungen brauchen (`AppParts.pluginPorts`, erweiterungen/05). */
-  ports: PluginPorts
+  ports: PluginPorts & import('../../pull-requests').PrParts['ports']
   /** Der Behälter für die Beiträge der Erweiterungen zu Diensten des Kerns (erweiterungen/05). */
   contributions?: CoreContributions
   /** Die Fähigkeiten des Kerns mit ihren Anbietern (erweiterungen/26), etwa die Zustellung für den Workflow. */
@@ -248,14 +247,13 @@ function sessionRouteParts(
     interactionsTool: parts.contributions?.interactionSessions
   }
 }
-function connectExtensionEvents(parts: RouteDependencies, accepted: (event: CoreEvent) => boolean) {
-  parts.extensionToolAnswers.connectEvents((cursor, keep) =>
-    parts.eventJournal.since(cursor, (event) => accepted(event) && keep(event))
-  )
-}
-
 /** Meldet alle Routen an. Der Abbau meldet sie wieder ab (architecture/64). */
-export function routeAll(router: AppRouter, parts: RouteDependencies): Disposable {
+export function routeAll(
+  router: AppRouter,
+  parts: RouteDependencies,
+  traces: TracePorts,
+  gitMain: Parameters<typeof mainPlugins>[1]
+): Disposable {
   const { platform, claudeStatus, data, pty, terminals, sessions } = parts
   const { files, watcher, registry, system, reviewProfile, appFiles, list, log, scopes } = parts
   const { scopeOf } = scopes
@@ -282,9 +280,21 @@ export function routeAll(router: AppRouter, parts: RouteDependencies): Disposabl
   })
   // Was die Kern-Erweiterungen aus dem Zusammenbau bekommen; fehlt eine, bleibt der Rest unberührt. Die Routen von
   // Git meldet die feste Erweiterung Git an (architecture/130).
+  // Inbox und Worktrees brauchen nur Dateifakten. Index und Schreibzugänge
+  // bleiben bei der festen Git-Erweiterung.
+  const gitFiles: Pick<GitFiles, 'kind' | 'readText'> = {
+    kind: (path) => parts.gitFiles.kind(path),
+    readText: (path) => parts.gitFiles.readText(path)
+  }
   // Der Dienst der Assistenten (erweiterungen/31): für den Workflow-Assistenten und die Assistenten des Studios.
   const assistants = assistantsOf(parts)
-  const pluginParts = { ...parts, worktreeHolds, setupAllowed, assistants }
+  const pluginParts = {
+    ...parts,
+    gitFiles,
+    worktreeHolds,
+    setupAllowed,
+    assistants: { ...assistants, providers: parts.providers, policy: parts.policy }
+  }
   // Der Katalog eigener Ereignisse der Erweiterungen: Senden und Nachlesen (erweiterungen/16).
   const extensionEvents = extensionEventsOf(parts, registry)
   // Vor dem Abschalten einer Kern-Erweiterung: Felder aller Fenster, dann ihre laufende Arbeit (erweiterungen/08).
@@ -298,7 +308,7 @@ export function routeAll(router: AppRouter, parts: RouteDependencies): Disposabl
   const since = (cursor: EventId) => Promise.resolve().then(() => parts.eventJournal.since(cursor, accepted))
   // Die Routen der Kern-Erweiterungen, je eine in ihrem Bereich (erweiterungen/03), mit dem Schalter der Liste (07).
   const { contributions, capabilities, settings, coreApi } = parts
-  const plugins = switchMainPlugins(orderedMainPlugins, router, pluginParts, log, {
+  const plugins = switchMainPlugins(mainPlugins(traces, gitMain), router, pluginParts, log, {
     contributions,
     capabilities,
     settings,
@@ -312,7 +322,7 @@ export function routeAll(router: AppRouter, parts: RouteDependencies): Disposabl
   // `events_since` für Agenten liest mit demselben Katalog (architecture/126).
   connectExtensionEvents(parts, accepted)
   // Auslöser und Warteknoten der Workflows hören auf den Strom und lesen nach wie eine Verbindung (architecture/129).
-  const feed = parts.localEvents && { every: parts.localEvents.every, since }
+  const feed = parts.localEvents && { every: parts.localEvents.every, since, accepts: accepted }
   const runRoutes = routeWorkflowRuns(router, { ...parts, feed, interceptors })
   // Bibliothek und Einrichtung schreiben Skill-Ordner in einer Warteschlange je Projekt.
   const projectWrites = createSerially()
@@ -320,10 +330,12 @@ export function routeAll(router: AppRouter, parts: RouteDependencies): Disposabl
     [
       plugins,
       routeApp(router, { ...parts, claude: claudeStatus, shell: system.shell, switchOff, plugins }),
+      routeProjectMap(router, { ...parts, since }, plugins.running),
       routeClipboard(router, system.clipboard, registry, log),
       routeCosts(router, costRequestsOf(parts), parts.registry),
       routeEnvironments(router, parts.opener, log),
       routeEvents(router, parts.liveEvents, parts.eventJournal, {
+        environmentOf: (sender) => registry.environmentOf(sender)?.path,
         accepts: accepted,
         refusal: pluginEvents.refusal
       }),
@@ -459,7 +471,7 @@ export function routeAll(router: AppRouter, parts: RouteDependencies): Disposabl
         log
       }),
       // Der Bereich `browser.*` bleibt Kern: Die Chat-Vorschau nutzt ihn ohne Studio (erweiterungen/30).
-      routeBrowser(router, parts.guests.studio, registry)
+      routeBrowser(router, parts.guests.studio, registry, parts.guests.activeMarking)
     ],
     log
   )

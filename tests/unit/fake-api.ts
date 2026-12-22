@@ -1,3 +1,4 @@
+import { pullRequests } from '@src/shared/contract/pull-requests'
 /**
  * Eine typisierte Fake-API für Tests der Oberfläche, abgeleitet aus dem Vertrag
  * wie `apiOf` in `src/shared/contract/client.ts`: Anfragen geben ein `Promise` zurück
@@ -127,9 +128,10 @@ export function createFakeApi(overrides: FakeApiOverrides = {}): FakeApi {
   // Arbeitsstände (M15, Ticket 53): Die Seitenleiste lädt die Liste, sobald ihr Bereich zu sehen ist.
   fake.answer(contract.workContexts.list, () => ({ value: [] }))
   // Die Probe-Erweiterung ersetzt alle Kern-Erweiterungen, dann fehlt auch der PR-Kanal.
-  if ('pullRequests' in contract) fake.answer(contract.pullRequests.personal, () => ({ reason: 'unsupported' }))
+  fake.answer(contract.projectMap.show, () => ({ nodes: [], folded: {} }))
+  if ('pullRequests' in contract) fake.answer(pullRequests.personal, () => ({ reason: 'unsupported' }))
   if ('pullRequests' in contract)
-    fake.answer(contract.pullRequests.list, () => ({
+    fake.answer(pullRequests.list, () => ({
       value: { items: [], invalid: 0, revision: 0, login: null, syncedAt: null }
     }))
   // Ein Entwurf, den ein Test nebenbei sichert, gilt als gesichert: Sonst lehnte `save` nach dem Test unbehandelt ab.

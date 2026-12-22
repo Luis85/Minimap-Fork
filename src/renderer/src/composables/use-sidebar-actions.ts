@@ -262,7 +262,8 @@ export function useSidebarActions() {
       return true
     },
     workflows: () => actions.workflows(),
-    workContexts: () => actions.openWorkContext()
+    workContexts: () => actions.openWorkContext(),
+    projectMap: () => actions.openPage('projectMap')
   }
 
   /** Die Übersicht eines Bereichs einer Erweiterung: ihre Seite (etwa die Inbox oder das Studio). */

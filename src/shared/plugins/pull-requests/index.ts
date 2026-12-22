@@ -1,19 +1,11 @@
-import { pullRequests as de } from '../../i18n/de/pull-requests'
-import { pullRequests as en } from '../../i18n/en/pull-requests'
-import { prChecks as checksDe } from '../../i18n/de/pr-checks'
-import { prChecks as checksEn } from '../../i18n/en/pr-checks'
-import { prDependencies as depsDe } from '../../i18n/de/pr-dependencies'
-import { prDependencies as depsEn } from '../../i18n/en/pr-dependencies'
+import { pullRequestMessages } from '../../i18n/pull-requests'
 import { definePlugin } from '../define'
 
 export const pullRequestsPlugin = definePlugin({
   id: 'pull-requests',
   title: (m) => m.pullRequests.title,
   events: [],
-  messages: {
-    de: { pullRequests: de, prChecks: checksDe, prDependencies: depsDe },
-    en: { pullRequests: en, prChecks: checksEn, prDependencies: depsEn }
-  },
+  messages: pullRequestMessages,
   settings: {},
   menuCommands: {
     'new-pr-work-context': {
@@ -36,7 +28,8 @@ export const pullRequestsPlugin = definePlugin({
       searchIcon: 'branch',
       overview: true,
       page: 'pullRequests',
-      before: 'studio'
+      before: 'studio',
+      fallbackBefore: 'projectMap'
     }
   }
 })

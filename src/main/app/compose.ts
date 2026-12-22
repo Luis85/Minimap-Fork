@@ -15,7 +15,7 @@
 import { pathPlatformFor } from '../../shared/path-containment'
 import type { SystemHost } from '../host'
 import { guardPreviewFrames } from '../explorer'
-import { createGit } from '../ipc/plugins/git/service'
+import { assembleGit } from '../ipc/plugins/git-assembly'
 import { createReviewBoard } from './wire-reviews'
 import { createLanguage } from '../i18n'
 import type { AppCommands } from '../ports/menu-host'
@@ -45,6 +45,7 @@ import { autopilotWiring, incrementsOf } from './autopilot-parts'
 import { fromAppWindow, type AppIpcEvent } from '../ipc/sender'
 import { messageFailedNotice } from '../page/window-notice'
 import type { WindowConnection } from '../ports/connection'
+import { studioRuntimes } from './studio-parts'
 import { createGuests } from './guest-parts'
 import { createConnectionScopes } from '../page/connection-scope'
 import { createEvents } from '../page/event-sink'
@@ -65,7 +66,7 @@ function build(parts: AppParts, shell: AppShell<AppIpcEvent>, failure: StartFail
   const { platform, files, watcher, gitFiles, logged, startClock = processStartClock } = parts
   const setup = prepareProcess(parts, shell, failure, headless)
   if (setup.locked) return setup.lifecycle
-  const { local, locks, appFiles, log, requests, lifecycle, own } = setup
+  const { local, locks, appFiles, log, requests, traces, lifecycle, own } = setup
   /** Die Ereignisse der Hülle, so angemeldet, dass der Abbau sie wieder abmeldet. */
   const on = <E extends keyof AppShellEvents>(event: E, listener: AppShellEvents[E]): void =>
     void own(shell.on(event, listener))
@@ -107,7 +108,8 @@ function build(parts: AppParts, shell: AppShell<AppIpcEvent>, failure: StartFail
       () => settings,
       () => claudeStatus.status(),
       // Den MCP-Server `minimap-interactions` bereitet die Erweiterung Interaktionsseiten vor; ohne sie keiner.
-      { environment: mcpEndpoint.environment, interactions: { prepare: contributions.interactionLaunch } }
+      { environment: mcpEndpoint.environment, interactions: { prepare: contributions.interactionLaunch } },
+      (id, root, owner) => runtimes.turn(id, root, owner)
     )
   const { cli, data: claudeData, attach } = session
   // Die Bereiche der Verbindungen: Tabelle und Protokoll leben in diesem Objekt (architecture/84, 112);
@@ -118,10 +120,13 @@ function build(parts: AppParts, shell: AppShell<AppIpcEvent>, failure: StartFail
   // Das Journal (erweiterungen/15) ist ein weiterer Ausgang des Sinks; es schreibt unter `userData/events`.
   const eventJournal = own(parts.eventJournal(appFiles.file('events'), log.error))
   const { events, ownEvents, liveEvents, localEvents } = createEvents(scopeOf, log.error, eventJournal)
+  const runtimes = studioRuntimes(parts, localEvents, providers, own)
   // Die Gäste gehören dem Kern (erweiterungen/30): Die Chat-Vorschau läuft ohne Studio, das Studio meldet sich an.
   const guests = own(createGuests({ parts, watcher, log, tabStore: profile.windows.tabs, scopeOf }))
   // Die Terminals und der Zugang zu den Sessions: ein Zustand für alle Fenster (sessions/48).
   const terminals = createTerminals({
+    runtime: runtimes.terminal,
+    runtimeEnvironment: (owner) => registry.environmentOf(owner)?.path,
     ownership,
     attachSession: attach,
     pty,
@@ -207,7 +212,7 @@ function build(parts: AppParts, shell: AppShell<AppIpcEvent>, failure: StartFail
     { files, prProfile: profile.pullRequests, workflows: profile.workflows, workContexts, ports: parts.pluginPorts },
     () => git
   )
-  const gitService = createGit({
+  const gitService = assembleGit({
     protectRemoval,
     boardConfig,
     worktreeProfile: profile.worktrees,
@@ -222,7 +227,7 @@ function build(parts: AppParts, shell: AppShell<AppIpcEvent>, failure: StartFail
     // Erst bei einer Anfrage gefragt; die Sessions entstehen gleich darunter.
     occupied: chats.nativeOccupancy(platform, () => sessions, terminals)
   })
-  const { git, internals: gitInternals } = own(gitService)
+  const { git } = own(gitService)
   // Ändern sich die Worktrees einer Umgebung, liest ihr Board neu und beobachtet deren Ticket-Ordner.
   own(git.worktrees.onViewsChanged((environmentPath) => board.watch.worktreesChanged(environmentPath)))
   // Sessions und ihre Aktionen; Terminals und Worktrees nehmen beide aus demselben Behälter.
@@ -279,12 +284,12 @@ function build(parts: AppParts, shell: AppShell<AppIpcEvent>, failure: StartFail
   )
 
   // Anbieter werden im Hintergrund geprüft; kein Fenster wartet darauf (app-rahmen/32, gemini-integration/02).
-  const startupStatus = composeStartupStatus({ platform, cli, log, providers, broadcast })
+  const startupStatus = composeStartupStatus({ platform, cli, log, providers, broadcast, checked: runtimes.checked })
   const { claudeReady, claudeStatus, providersStatus } = startupStatus
 
   if (headless && local) {
     const context = { shell, language, claudeStatus, boardConfig, files, log, scopeOf }
-    startHeadless(headless, local, context, { sessions, worktrees: gitInternals.worktrees, board, autopilot })
+    startHeadless(headless, local, context, { sessions, worktrees: gitService.headless, board, autopilot })
     return lifecycle
   }
   const historyGuard = chats.nativeHistoryGuard(nativeSessions, registry, dialog)
@@ -295,7 +300,7 @@ function build(parts: AppParts, shell: AppShell<AppIpcEvent>, failure: StartFail
 
   // Der Erweiterungs-Host-Prozess (erweiterungen/12): Kern und Host mit demselben Build; er startet nach den Routen.
   const needs = { router, scopes, userExtensions, settings, liveEvents, events, localEvents, log, appFiles }
-  const hostOptions = { capabilities, platform, language, registry, mcpEndpoint, broadcast }
+  const hostOptions = { runtime: runtimes.host, capabilities, platform, language, registry, mcpEndpoint, broadcast }
   const hosted = own(hostOf(parts, () => quitting, { ...needs, ...hostOptions }))
 
   /** Das Menü der App; es entsteht erst nach den Routen, darum fragt `app.runCommand` es erst beim Aufruf. */
@@ -316,12 +321,21 @@ function build(parts: AppParts, shell: AppShell<AppIpcEvent>, failure: StartFail
       claudeReady,
       settings
     }
-    const running = { mcpEndpoint, startReport, tray, autopilot, contributions, guests, gitInternals, list: sessions }
+    const running = {
+      mcpEndpoint,
+      startReport,
+      tray,
+      autopilot,
+      contributions,
+      guests,
+      studioInventory: runtimes.read,
+      list: sessions
+    }
     const wiring = { parts, profile, own, log, events, scopeOf, broadcast, sessions, actions, windows, hosted }
     const late = { previewTickets, workContexts, offers, capabilities, router, appMenu: () => appMenu }
     routeRequests(
       { ...direct, ...held, ...core, ...app, ...running, data: claudeData, ollama: loggedParts.ollama },
-      { ...wiring, ...late }
+      { ...wiring, ...late, traces: traces.ports, gitMain: gitService.main }
     )
   }
 

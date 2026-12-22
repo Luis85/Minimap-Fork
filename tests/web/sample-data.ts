@@ -24,6 +24,7 @@ import typography from '../../fixtures/markdown/typography.md?raw'
 import technical from '../../fixtures/markdown/technical.md?raw'
 import edges from '../../fixtures/markdown/edges.md?raw'
 import { staticSvg } from '../../src/shared/diagram-file'
+import { projectGraph } from '../../src/shared/project-graph'
 import { contract } from '../../src/shared/contract'
 import type { Environment, RecentEnvironment } from '../../src/shared/environment'
 import type { HostInfo } from '../../src/shared/host'
@@ -361,6 +362,20 @@ export function createSampleTransport(view: WebView, language: 'de' | 'en' = 'de
   answer(terminal.attach, same({ ok: true, attached: true }))
   answer(terminal.showElsewhere, same(false))
   answer(setup.status, same(status))
+  answer(contract.projectMap.show, ({ days }) =>
+    projectGraph({
+      board: snapshot,
+      config,
+      sessions,
+      ideas: [],
+      worktrees: [],
+      runs: [],
+      now: Date.now(),
+      days,
+      forkOf: () => undefined,
+      unassigned: messagesFor(language).costs.groups.noTicket
+    })
+  )
   answer(workflow.config, same(configState))
   sampleCosts(fake, { board: snapshot, sessions, config })
   answer(workflow.pendingLinks, same([]))

@@ -42,7 +42,7 @@ type DirectRoutes = Pick<
   | 'ollama'
   | 'gitFiles'
   | 'git'
-  | 'gitInternals'
+  | 'studioInventory'
   | 'files'
   | 'watcher'
   | 'board'
@@ -74,6 +74,8 @@ type DirectRoutes = Pick<
 
 /** Was die Routen aus dem Zusammenbau erst ableiten oder unter anderem Namen bekommen. */
 interface RouteWiring {
+  traces: Parameters<typeof routeAll>[2]
+  gitMain: Parameters<typeof routeAll>[3]
   parts: AppParts
   profile: ReturnType<AppParts['profile']>
   own: ReturnType<typeof createLifecycle>['own']
@@ -157,6 +159,13 @@ export function routeRequests(direct: DirectRoutes, wiring: RouteWiring): void {
     sessionTools: wiring.capabilities,
     localTools: wiring.offers
   }
-  own(routeAll(wiring.router, withWorkflowActors(dependencies, parts.setupShell, parts.gitFiles, parts.workflowHttp)))
+  own(
+    routeAll(
+      wiring.router,
+      withWorkflowActors(dependencies, parts.setupShell, parts.gitFiles, parts.workflowHttp),
+      wiring.traces,
+      wiring.gitMain
+    )
+  )
   hosted.start()
 }

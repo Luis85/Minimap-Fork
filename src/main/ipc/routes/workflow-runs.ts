@@ -61,6 +61,7 @@ interface Options {
 
 /** Was die Auslöser vom Strom brauchen: jedes Ereignis und das Nachlesen, wie eine Verbindung es sieht. */
 export interface TriggerFeed {
+  accepts?(event: CoreEvent): boolean
   every(handler: (event: CoreEvent) => void): () => void
   since(cursor: EventId): Promise<JournalPage>
 }
@@ -127,7 +128,8 @@ export function routeWorkflowRuns(router: AppRouter, parts: Options) {
       triggers: {
         ...projectEvents(environment, parts.files, parts.git.workflow),
         latest: () => latest,
-        since: parts.feed?.since
+        since: parts.feed?.since,
+        accepts: parts.feed?.accepts
       },
       decisions: () => parts.contributions?.workflowDecisions(),
       owns: (page) => !closed && !!page && windowStillIn(parts.registry, page, environment),

@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed } from 'vue'
-import { useMessages } from '../../composables/use-i18n'
+import { usePrMessages } from '../../composables/use-pr-messages'
 import PrEvidence from './PrEvidence.vue'
 defineProps<{
   head: string
@@ -10,7 +10,7 @@ defineProps<{
 }>()
 const mode = defineModel<'product' | 'design' | 'code'>('mode', { required: true })
 const index = defineModel<number>('index', { required: true })
-const t = useMessages()
+const t = usePrMessages()
 const m = computed(() => t.value.pullRequests)
 </script>
 <template>

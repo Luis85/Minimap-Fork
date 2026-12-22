@@ -45,6 +45,7 @@ import { releasedGrants } from './handover'
 import { routeInteractions } from '../../routes/interactions'
 import { routeStudioExchange } from '../../routes/studio-exchange'
 import { routeStyleRules } from '../../routes/style-rules'
+import type { CoreFields } from '../core-fields'
 import type { CoreContext } from '../core-context'
 import { defineMainPlugin, type PluginScope } from '../define'
 import { composeInteractions, placesOf, type InteractionPorts } from './parts'
@@ -197,6 +198,32 @@ function provideInteractions(parts: InteractionParts, scope: PluginScope<typeof 
 }
 
 export const interactionsMain = defineMainPlugin(interactionsWithContract, {
+  fields: {
+    ports: {
+      canonicalPath: true,
+      interactionsTool: true,
+      interactionGuests: true,
+      interactionPackages: true,
+      interactionSnapshots: true,
+      interactionFileCopies: true,
+      networkTransport: true,
+      interactionExportRenderer: true,
+      interactionExportFiles: true
+    },
+    platform: { id: true },
+    interactionProfile: true,
+    studioProfile: { assignments: true },
+    appFiles: true,
+    log: true,
+    registry: true,
+    opener: { recentEnvironments: true },
+    worktrees: { rootsOf: true },
+    scopes: { scopeOf: true },
+    settings: { get: true, onSet: true },
+    files: { readText: true, update: true, makeFolder: true, createExclusive: true, remove: true, list: true },
+    contributions: { handoverInbox: true, decisionWaits: true },
+    system: { dialog: { chooseSaveFile: true } }
+  } satisfies CoreFields<InteractionParts>,
   provides: (context: CoreContext<InteractionParts, Record<never, never>, typeof interactionsWithContract>) =>
     provideInteractions(context.core, context),
   routes: (router, { core }, { provided }) => ({

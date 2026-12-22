@@ -23,6 +23,9 @@
       "src/renderer/src/components/browser/StudioDraftActions.vue",
       "src/renderer/src/components/browser/StudioStage.vue",
       "src/renderer/src/components/browser/StudioView.vue",
+      "src/renderer/src/components/browser/StudioWorkspace.vue",
+      "src/renderer/src/stores/studio-model.ts",
+      "src/renderer/src/composables/use-product-document.ts",
       "src/renderer/src/stores/studio-anchoring.ts",
       "src/renderer/src/stores/studio-check.ts",
       "src/renderer/src/stores/studio-design-system-apply.ts",
@@ -57,7 +60,25 @@
       "tests/unit/renderer/src/studio/design-system-delete.node.test.ts",
       "tests/unit/renderer/src/studio/design-system-rows.node.test.ts",
       "tests/unit/renderer/src/studio/design-system-tab.node.test.ts",
-      "tests/unit/shared/studio/menu-commands.test.ts"
+      "tests/unit/shared/studio/menu-commands.test.ts",
+      "src/renderer/src/stores/studio.ts",
+      "src/renderer/src/stores/studio-notes.ts",
+      "src/renderer/src/stores/studio-sidebar.ts",
+      "src/renderer/src/studio/studio-rows.ts",
+      "tests/unit/renderer/src/stores/new-session.studio.test.ts",
+      "tests/unit/renderer/src/stores/studio-leave.test.ts",
+      "tests/unit/renderer/src/stores/studio.test.ts",
+      "tests/unit/renderer/src/stores/studio-notes.test.ts",
+      "tests/unit/renderer/src/stores/studio-sidebar.test.ts",
+      "tests/unit/renderer/src/stores/git-bar.studio.test.ts",
+      "tests/unit/renderer/src/studio/studio-rows.node.test.ts",
+      "tests/unit/renderer/src/studio/handoffs.test.ts",
+      "tests/unit/renderer/src/composables/use-ribbon-counts.studio.test.ts",
+      "src/renderer/src/components/browser/DevVersionOffer.vue",
+      "src/renderer/src/stores/studio-dev.ts",
+      "tests/unit/main/ipc/plugins/design-studio-dev.test.ts",
+      "tests/unit/renderer/src/components/browser/DevVersionOffer.test.ts",
+      "tests/unit/renderer/src/stores/studio-dev.test.ts"
     ],
     "except": [
       {
@@ -104,10 +125,12 @@
       "tests/unit/shared/plugins/studio-assistants.test.ts",
       "tests/unit/main/ipc/plugins/studio-assistants.test.ts",
       "tests/unit/main/ipc/plugins/studio-assistants/**",
+      "tests/unit/main/ipc/routes/model-proposals.test.ts",
       "tests/unit/main/studio-assistants/**",
       "tests/unit/renderer/src/plugins/studio-assistants.node.test.ts",
       "tests/unit/renderer/src/components/studio-assistants/**",
-      "tests/unit/renderer/src/studio-assistants/**"
+      "tests/unit/renderer/src/studio-assistants/**",
+      "tests/unit/renderer/src/stores/browser-tabs.studio.test.ts"
     ],
     "except": [
       {
@@ -118,11 +141,6 @@
       {
         "pattern": "tests/unit/renderer/src/components/browser/StudioView*.test.ts",
         "why": "Ideen und Recherche auf der Bühne des Studios; die Reiter vorab geladen",
-        "followUp": "31"
-      },
-      {
-        "pattern": "tests/unit/renderer/src/stores/browser-tabs.test.ts",
-        "why": "Ein Browser-Tab schließt das Interview auf der Bühne",
         "followUp": "31"
       },
       {
@@ -163,11 +181,16 @@
       "tests/unit/renderer/src/system-monitor/**",
       "tests/unit/renderer/src/components/system-monitor/**",
       "tests/unit/renderer/src/components/frame/EnvironmentView.system-monitor.test.ts",
-      "tests/web/plugins/system-monitor.ts"
+      "tests/web/plugins/system-monitor.ts",
+      "src/renderer/src/composables/use-history-messages.ts"
     ]
   },
   "inbox": {
     "files": [
+      "src/renderer/src/components/settings/SettingsInbox*.vue",
+      "tests/unit/renderer/src/components/settings/SettingsInbox.test.ts",
+      "tests/unit/shared/i18n/inbox-settings-words.test.ts",
+      ".scratch/app-rahmen/prototype/einstellungen-neu/AbschnittInbox.vue",
       "src/shared/plugins/inbox/**",
       "src/main/ipc/plugins/inbox/**",
       "src/renderer/src/plugins/inbox/**",
@@ -445,6 +468,7 @@
   },
   "worktrees": {
     "files": [
+      "src/renderer/src/components/work-contexts/WorktreeGroup.vue",
       "src/shared/plugins/worktrees/**",
       "src/main/ipc/plugins/worktrees/**",
       "src/renderer/src/plugins/worktrees/**",

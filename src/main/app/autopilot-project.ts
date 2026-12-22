@@ -3,7 +3,7 @@ import { homedir } from 'node:os'
 import { join } from 'node:path'
 import * as v from 'valibot'
 import { pathPlatformFor, folderKey, type PathPlatform } from '../../shared/path-containment'
-import { gitStartChecks } from '../ipc/plugins/git/service'
+import { gitStartChecks } from '../ipc/plugins/git-assembly'
 import type { AppParts } from './app-parts'
 
 const profile = v.object({ projects: v.record(v.string(), v.unknown()) })

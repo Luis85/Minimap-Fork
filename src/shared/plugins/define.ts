@@ -106,6 +106,8 @@ type PluginRibbonArea<M, Page extends string> = {
   searchIcon?: SearchIcon
   /** Sein Platz im Ribbon: vor diesem Bereich des Kerns; ohne Angabe am Ende. */
   before?: string
+  /** Fehlt die optionale Erweiterung am Ziel, vor diesem Bereich des Kerns einordnen. */
+  fallbackBefore?: string
   /** „Gehe zu“ bringt den Fokus in seine Liste in der Seitenleiste. */
   focus?: true
   /**

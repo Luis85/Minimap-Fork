@@ -10,6 +10,7 @@ export const sessionDialogs = {
   noAgentRole: 'Ohne vorgegebene Rolle',
   roleDetails: 'Vollständige Rollenanweisung',
   newSession: {
+    unsupportedStudio: 'Studio-Rückmeldungen benötigen eine Claude-Code-Session im Hintergrundterminal.',
     native: {
       failed: 'Die Agenten-Session konnte nicht gespeichert werden.',
       options: 'Optionen',

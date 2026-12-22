@@ -1,8 +1,8 @@
 import type { WorktreeProfile } from '../../../ports/worktree-profile'
 import type { BoardConfig } from '../../../ports/board-config'
 /**
- * Zusammenbau des Ports `Git` (architecture/134, Plan E6): die eine Datei der festen Erweiterung Git, die der
- * Zusammenbau der App kennt. Aus den rohen Ports `GitCli`, `GitFiles` und `SetupShell` entstehen die Worktrees der
+ * Zusammenbau des Ports `Git` (architecture/134, Plan E6): Der Einstieg `git-assembly.ts` bindet die hier
+ * erzeugten Dienste an ihren Besitzer. Aus den rohen Ports `GitCli`, `GitFiles` und `SetupShell` entstehen die Worktrees der
  * Umgebungen (worktree-management/08), die Zustimmung zu Befehlen aus dem Repo (Q34), die Vorbereitung neuer
  * Worktrees (worktree-management/06) und die übrigen Gruppen des Ports. Ein schlichter Baustein, kein `provides`:
  * Terminals, Board, Bilder und Sessions brauchen die Worktrees, lange bevor `routeAll` die Erweiterungen startet.
@@ -38,20 +38,12 @@ import type { ReviewProfile } from '../../../ports/review-profile'
 import type { EnvironmentFiles } from '../../../ports/environment-files'
 import type { FileWatcher } from '../../../ports/file-watcher'
 import type { Git, GitWorktrees } from '../../../ports/git'
-import type { GitCli } from '../../../ports/git-cli'
-import type { GitFiles, PreparationFiles, WorktreeFiles } from '../../../ports/git-files'
+import type { GitAdapters } from '../../../ports/git-adapters'
+import type { WorktreeFiles } from '../../../ports/git-files'
 import type { HostPlatform } from '../../../ports/host-platform'
 import type { Logger } from '../../../ports/logger'
 import type { CheckoutWriter, NativeFolders } from '../../../ports/native-folders'
-import type { SetupShell } from '../../../ports/setup-shell'
 import { workflowConfigOf } from '../../../workflow'
-
-/** Die rohen Ports, aus denen der Port `Git` entsteht; `AppParts` nennt sie mit diesen Typen. */
-export interface GitAdapters {
-  gitCli: GitCli
-  gitFiles: GitFiles & WorktreeFiles & PreparationFiles
-  setupShell: SetupShell
-}
 
 interface GitServiceParts extends GitAdapters {
   protectRemoval?: ((root: string, branch: string | null, path?: string) => Promise<boolean>) | undefined
@@ -180,9 +172,8 @@ export function createGit(parts: GitServiceParts) {
 /** Was nur der Haupt-Teil der Erweiterung Git bekommt: die rohen Ports und die Worktrees mit allem, was sie können. */
 export type GitInternals = ReturnType<typeof createGit>['internals']
 
-export type GitAutomation = ReturnType<typeof createGit>['automation']
 /** Die CLI prüft den Ordner vor dem Aufbau der Wächter und ihrer Abonnements. */
-export function gitStartChecks({ gitCli }: Pick<GitAdapters, 'gitCli'>, root: string) {
+export function createStartupChecks({ gitCli }: Pick<GitAdapters, 'gitCli'>, root: string) {
   return {
     mainFolder: () => mainFolder(gitCli, root),
     reachable: () => reachable(gitCli, root)

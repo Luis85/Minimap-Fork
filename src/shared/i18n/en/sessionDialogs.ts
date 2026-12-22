@@ -8,6 +8,7 @@ export const sessionDialogs: SessionDialogsMessages = {
   noAgentRole: 'No preset role',
   roleDetails: 'Full role instructions',
   newSession: {
+    unsupportedStudio: 'Studio feedback requires a Claude Code background terminal session.',
     native: {
       failed: 'Could not save the agent session.',
       options: 'Options',

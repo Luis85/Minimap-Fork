@@ -14,8 +14,9 @@
  */
 import type { EventId } from '../shared/brands'
 import type { CoreEvent } from '../shared/contract/events'
-import { onceVia, type EventsApi, type OnOptions } from '../shared/contract/events/subscribe'
-import { matchesWhere, whereKey, type WhereData } from '../shared/contract/events/where'
+import { onceVia, type EventName, type EventsApi, type OnOptions } from '../shared/contract/events/subscribe'
+import { fitsWhere } from '../shared/contract/events/fits-where'
+import { matchesWhere, type WhereData } from '../shared/contract/events/where'
 import { catchUp } from '../shared/extension-api/catch-up'
 
 type Handler = (event: CoreEvent) => void
@@ -34,20 +35,16 @@ function after(id: EventId, cursor: EventId): boolean {
 }
 
 export interface HostEvents extends Pick<EventsApi, 'on' | 'once' | 'since'> {
+  /** Gibt den Eingang auch beim Start ohne Journalcursor frei. */
+  release(): void
   /** Liest ab `cursor` nach und gibt jedes Ereignis den Handlern, die es hören. */
   catchUp(cursor: EventId): Promise<{ readonly cursor: EventId } | { readonly reason: 'expired' }>
-  /** Hält, was live kommt, bis `catchUp` oder `release`: So kommt nichts doppelt, was das Nachlesen noch bringt. */
-  hold(): void
-  /** Gibt das Gehaltene ohne Nachlesen weiter. */
-  release(): void
 }
 
-export function hostEvents(events: EventsApi): HostEvents {
+export function hostEvents(events: EventsApi, bufferUntilCursor = false): HostEvents {
   const handlers = new Map<string, Map<Handler, WhereData | undefined>>()
-  /** Je Name und Filter beim Kern angemeldet. */
-  const asked = new Set<string>()
-  /** Während nachgelesen wird: was live kam. */
-  let waiting: CoreEvent[] | undefined
+  /** Schon während der Aktivierung kann die erste Anmeldung Ereignisse erhalten. */
+  let waiting: CoreEvent[] | undefined = bufferUntilCursor ? [] : undefined
   /** Das zuletzt nachgelesene Ereignis: Was live nicht danach kommt, hatten die Handler schon. */
   let caughtUp: EventId | undefined
   /** Das zuletzt live angekommene: Passt es zu mehreren Filtern, kommt es mehrfach hintereinander. */
@@ -58,20 +55,24 @@ export function hostEvents(events: EventsApi): HostEvents {
       if (matchesWhere(event.payload, where)) handler(event)
     }
   }
+  const deliver = (event: CoreEvent): void => {
+    if (!caughtUp || after(event.id, caughtUp)) dispatch(event)
+  }
   const live = (event: CoreEvent): void => {
     if (event.id === lastLive) return
     lastLive = event.id
     if (waiting) return void waiting.push(event)
-    if (!caughtUp || after(event.id, caughtUp)) dispatch(event)
+    deliver(event)
   }
 
-  function on(name: string, handler: Handler, options?: OnOptions<unknown>): () => void {
+  function on(name: EventName, handler: Handler, options?: OnOptions<unknown>): () => void {
     const where = options?.where as WhereData | undefined
-    const key = `${name}\n${whereKey(where)}`
-    if (!asked.has(key)) {
-      asked.add(key)
-      ;(events.on as (name: string, handler: Handler, options?: OnOptions<unknown>) => () => void)(name, live, options)
-    }
+    // Ein breiteres Abo darf einen ungültigen Filter nicht über die lokale Verteilung bedienen.
+    if (!fitsWhere(name, where)) return () => {}
+    // Nur eventsApi kennt den Erfolg des Transportabos. Dort teilen identische
+    // Filter eine Anfrage und dort wird die nächste nach einem Fehler möglich.
+    const listen = events.on as (name: string, handler: Handler, options?: OnOptions<unknown>) => () => void
+    const stop = listen(name, live, options)
     let known = handlers.get(name)
     if (!known) {
       known = new Map()
@@ -81,30 +82,38 @@ export function hostEvents(events: EventsApi): HostEvents {
     const own: Handler = (event) => handler(event)
     known.set(own, where)
     const mine = known
-    return () => void mine.delete(own)
+    return () => {
+      if (!mine.delete(own)) return
+      stop()
+      if (!mine.size) handlers.delete(name)
+    }
+  }
+
+  function release() {
+    const arrived = waiting
+    if (!arrived) return
+    try {
+      // Die Live-Doppel sind beim Eingang bereits ausgesiebt. Hier zählt nur der Journalstand.
+      for (const event of arrived) deliver(event)
+    } finally {
+      waiting = undefined
+    }
   }
 
   return {
+    release,
     on: on as EventsApi['on'],
     once: onceVia(on as EventsApi['on']),
     since: (cursor) => events.since(cursor),
-    hold() {
-      waiting ??= []
-    },
-    release() {
-      const arrived = waiting ?? []
-      waiting = undefined
-      for (const event of arrived) live(event)
-    },
     async catchUp(cursor) {
-      // Was schon gehalten wird (`hold`), bleibt dabei: Das Nachlesen entscheidet, was davon neu ist.
       waiting ??= []
-      const read = await catchUp(events, cursor, dispatch)
-      const arrived = waiting
-      waiting = undefined
-      caughtUp = 'reason' in read ? undefined : read.cursor
-      for (const event of arrived) live(event)
-      return read
+      try {
+        const read = await catchUp(events, cursor, dispatch)
+        caughtUp = 'reason' in read ? undefined : read.cursor
+        return read
+      } finally {
+        release()
+      }
     }
   }
 }

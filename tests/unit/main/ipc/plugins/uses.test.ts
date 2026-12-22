@@ -20,6 +20,7 @@ const reader = definePlugin({ ...plugin('reader', ['store']), contract: { reader
 const started = vi.fn<(id: string) => void>()
 const ended = vi.fn<(id: string) => void>()
 const storeMain = defineMainPlugin(store, {
+  fields: { initial: true },
   provides: ({ core, own }: CoreContext<{ initial: number }>) => {
     started('store')
     own({ dispose: () => ended('store') })

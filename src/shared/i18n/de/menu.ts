@@ -45,6 +45,7 @@ export const menu = {
     workflows: 'Workflows',
     workContexts: 'Arbeitsstände',
     worktrees: 'Worktrees',
+    projectMap: 'Projektkarte',
     settings: 'Einstellungen',
     splitRight: 'Rechts teilen',
     splitDown: 'Unten teilen',

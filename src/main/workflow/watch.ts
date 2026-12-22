@@ -180,7 +180,8 @@ class WorkflowOfWindow implements Disposable {
     this.configWatcher = this.fileWatcher.watch(
       join(environmentPath, ...REPO_CONFIG_PATH.split('/')),
       { depth: 0 },
-      changedOn(`${REPO_CONFIG_PATH} in ${environmentPath}`, () => configCollector.touch(), this.log)
+      changedOn(`${REPO_CONFIG_PATH} in ${environmentPath}`, () => configCollector.touch(), this.log),
+      { environment: environmentPath, owner: 'workflow.config' }
     )
   }
 
@@ -275,7 +276,8 @@ class WorkflowOfWindow implements Disposable {
       this.watcher = this.fileWatcher.watch(
         target,
         { depth: 2 },
-        changedOn(target, () => this.schedule(), this.log)
+        changedOn(target, () => this.schedule(), this.log),
+        { environment: environmentPath, owner: 'workflow.board' }
       )
     }
     this.watchWorktrees(environmentPath, root)

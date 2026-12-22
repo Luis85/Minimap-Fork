@@ -27,7 +27,7 @@ type Parts = Pick<
   HandoffParts,
   'files' | 'watcher' | 'studioProfile' | 'registry' | 'log' | 'sessions' | 'terminals' | 'platform'
 > &
-  Pick<Parameters<typeof routeStudio>[1], 'scopeOf'> & {
+  Pick<Parameters<typeof routeStudio>[1], 'scopeOf' | 'studioInventory'> & {
     browser: GuestTabs
     dialog: Parameters<typeof routeStudioDesignSystems>[1]['dialog']
     /** Mit Prüftab (design-studio/20) und Dev-Browser (agent-driven-interactions/61). */
@@ -43,6 +43,7 @@ export function routeStudioAreas(router: AppRouter, parts: Parts) {
   const studioFiles = { files, watcher, studioProfile, registry, log }
   const studioParts = {
     ...studioFiles,
+    ...(parts.studioInventory && { studioInventory: parts.studioInventory }),
     scopeOf,
     sessionsOf: (...args: Parameters<typeof sessions.environmentSessions>) => sessions.environmentSessions(...args),
     assignmentChanges: createAssignmentChanges(),

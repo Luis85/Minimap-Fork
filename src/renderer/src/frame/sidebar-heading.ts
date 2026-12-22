@@ -51,6 +51,7 @@ const RULES: Partial<Record<HeadingArea, (view: HeadingView) => HeadingLink>> = 
     const here = view.kind === 'workflows'
     return { current: here && !workflowItem(view), back: here && workflowItem(view) }
   },
+  projectMap: (view) => ({ current: view.kind === 'projectMap', back: false }),
   workContexts: (view) => {
     const here = view.kind === 'workContext'
     return { current: here && !view.id, back: here && !!view.id }

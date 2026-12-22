@@ -2,13 +2,14 @@
 import PrReplies from './PrReplies.vue'
 import PrHistory from './PrHistory.vue'
 import type { PullRequest } from '../../../../shared/pull-requests'
-import { useMessages, currentLocale } from '../../composables/use-i18n'
+import { usePrMessages } from '../../composables/use-pr-messages'
+import { currentLocale } from '../../composables/use-i18n'
 import { usePullRequestsStore } from '../../stores/pull-requests'
 import { computed } from 'vue'
 import { active } from '../../pull-requests/list'
 const props = defineProps<{ pr: PullRequest; head: string }>()
 const store = usePullRequestsStore()
-const t = useMessages()
+const t = usePrMessages()
 const m = computed(() => t.value.pullRequests)
 const notes = computed(() => props.pr.notes)
 const busy = computed(() => store.saving || store.loading)

@@ -29,6 +29,7 @@
  * Absturz; die App und die übrigen Erweiterungen stört das nicht. Im abgesicherten Start (`safeMode`) startet sie
  * nichts.
  */
+import type { RuntimeObserver } from '../../ports/runtime-observer'
 import type { EventId } from '../../../shared/brands'
 import type { CapabilityName } from '../../../shared/capabilities/names'
 import type { CallReason } from '../../../shared/extension-api/own-contract'
@@ -68,6 +69,7 @@ interface HostProcess extends Disposable {
 }
 
 interface Options {
+  runtime?: RuntimeObserver | undefined
   /** Startet einen neuen Host-Prozess (`extensionHostIpc(...).start(build)`). */
   start(): HostProcess
   /** Die Haupt-Teile der bereiten Erweiterungen (`UserExtensions.mainParts`). */
@@ -82,6 +84,8 @@ interface Options {
    * Nutzerdaten irgendeiner. Ohne Angabe keiner.
    */
   environmentOpen?(key: string): boolean
+  environmentOf?(key: string): string | undefined
+  mayIntercept?(part: MainPart, environment: string): boolean
   /** Meldet dem Fenster leise, dass eine Instanz (`<id>` oder `<id>.<scope>`) mit Grund abgeschaltet ist. */
   notify(key: string, reason: FailureReason): void
   log: Pick<Logger, 'error' | 'info'>
@@ -110,7 +114,7 @@ export interface ExtensionHost extends Disposable {
   startsAtOnce(part: MainPart): boolean
   enter(key: string): void
   failed(key: string, reason: 'load-failed'): void
-  reply(call: number, answer: Answer): void
+  reply(call: number, answer: Answer, sender?: Connection): void
   alive(): void
   /** Ruft `name` des eigenen Vertrags der Instanz `key`; ohne Instanz oder Host `not-running`. */
   call(key: string | undefined, name: string, input: unknown): Promise<Answer>
@@ -129,7 +133,7 @@ export interface ExtensionHost extends Disposable {
   /** Meldet jede Änderung der Haupt-Teile, die laufen sollen: Start, Ende, Fehlschlag, Abschalten, Ordner zu. */
   onParts(listener: (parts: readonly MainPart[]) => void): Disposable
   /**
-   * Die Eingreifer der laufenden Instanzen (architecture/136), in der Folge des Hosts: je Instanz und Ebene aus
+   * Die Eingreifer der vorgesehenen Instanzen (architecture/136), in der Folge des Hosts: je Instanz und Ebene aus
    * `intercepts` ihres Manifests einer, mit ihren Gründen.
    */
   interceptors(): readonly Interceptor[]
@@ -148,9 +152,14 @@ interface Failure {
 export function createExtensionHost(options: Options): ExtensionHost {
   const { log, safeMode } = options
   const failures = new Map<string, Failure>()
+  // Ein Ausfall nimmt der Instanz die Verbindung, nicht die Pflichtprüfung.
+  // Erst ein neuer Sollstand darf eine Erklärung entfernen (z. B. bewusst abgeschaltet).
+  let required: readonly { key: string; manifest: MainPart['manifest']; scope: string | null | undefined }[] = []
   const pending = new Map<number, { resolve(answer: Answer): void; timer: ReturnType<typeof setTimeout> }>()
   /** Der laufende Host und seine Haupt-Teile in Startfolge (`hostOrder`). */
-  let current: { readonly handle: Disposable; parts: readonly MainPart[] } | undefined
+  let current:
+    | { readonly handle: Disposable; finish: ReturnType<RuntimeObserver> | undefined; parts: readonly MainPart[] }
+    | undefined
   let connection: Connection | undefined
   /** Wann der Host zuletzt abstürzte bzw. wegen `slow-consumer` getrennt wurde, nur die jüngsten. */
   const crashes = recentTimes(CRASH_LIMIT.crashes, CRASH_LIMIT.withinMs)
@@ -236,12 +245,14 @@ export function createExtensionHost(options: Options): ExtensionHost {
     }
   }
 
-  function stop(): void {
+  function stop(outcome: 'ended' | 'unknown' = 'ended'): void {
     clearInterval(pinger)
     pinger = undefined
     connection = undefined
-    current?.handle.dispose()
+    const stopped = current
     current = undefined
+    stopped?.finish?.(outcome)
+    stopped?.handle.dispose()
     settleAll()
     partsChanged()
   }
@@ -292,8 +303,14 @@ export function createExtensionHost(options: Options): ExtensionHost {
 
   async function wanted(): Promise<readonly MainPart[]> {
     if (safeMode || disposed) return []
-    const off = new Set(options.disabled())
     const parts = await options.parts()
+    if (disposed) return []
+    const off = new Set(options.disabled())
+    required = ordered(parts.filter(({ id }) => !off.has(id))).map(({ key, id, manifest }) => ({
+      key,
+      manifest,
+      scope: key === id ? null : options.environmentOf?.(key)
+    }))
     forgetChanged(parts, off)
     failOversized(parts)
     failUnregistered(parts.filter(({ id }) => !off.has(id)))
@@ -303,7 +320,7 @@ export function createExtensionHost(options: Options): ExtensionHost {
   function start(parts: readonly MainPart[]): void {
     lastEntered = undefined
     const handle = options.start()
-    const started = { handle, parts }
+    const started = { handle, parts, finish: options.runtime?.('host') }
     current = started
     partsChanged()
     handle.onExit((code, stderr) => {
@@ -317,7 +334,7 @@ export function createExtensionHost(options: Options): ExtensionHost {
   async function lost(slowConsumer: boolean): Promise<void> {
     const parts = current?.parts ?? []
     const blamed = lastEntered
-    stop()
+    stop('unknown')
     const reason = slowConsumer ? 'too-slow' : 'crashed'
     if ((slowConsumer ? slow : crashes).tooOften())
       for (const { key, code } of blamed ? parts.filter((one) => one.key === blamed) : parts) record(key, reason, code)
@@ -372,11 +389,20 @@ export function createExtensionHost(options: Options): ExtensionHost {
 
   /** Fragt den Eingreifer der Instanz `key`; ohne Antwort in der Frist, ohne Host oder bei einem Fehler ein Absturz. */
   function intercept(key: string, level: InterceptLevel, step: RunStep | TaskStep): Promise<InterceptReply> {
-    if (!connection || !current?.parts.some((one) => one.key === key))
-      return Promise.resolve({ failure: 'crash' } as const)
+    const part = current?.parts.find((one) => one.key === key)
+    const sender = connection
+    // Ein Entzug gilt schon vor dem nächsten Abgleich der laufenden Haupt-Teile.
+    const active = () =>
+      part &&
+      connection === sender &&
+      current?.parts.includes(part) &&
+      !options.disabled().includes(part.id) &&
+      (options.mayIntercept?.(part, step.environment) ?? part.key === part.id)
+    if (!connection || !active()) return Promise.resolve({ failure: 'crash' } as const)
     const payload = (call: number) => ({ call, key, level, step })
     return sent(connection, extensionHost.intercept.channel, payload, INTERCEPT_MS, notRunning).then(
       (answer): InterceptReply => {
+        if (!active()) return { failure: 'crash' }
         if ('output' in answer) return { answer: answer.output }
         return { failure: answer.reason === 'timeout' ? 'timeout' : 'crash' }
       }
@@ -384,12 +410,15 @@ export function createExtensionHost(options: Options): ExtensionHost {
   }
 
   function interceptors(): readonly Interceptor[] {
-    return (current?.parts ?? []).flatMap(({ key, manifest }) =>
+    return required.flatMap(({ key, manifest, scope }) =>
       (['run', 'task'] as const).flatMap((level) => {
         const declared = manifest.intercepts[level]
         if (!declared) return []
         const handle = (step: RunStep | TaskStep) => intercept(key, level, step)
-        return [{ id: key, level, reasons: declared.reasons, handle }]
+        // Die Zuordnung bleibt auch beim Hostwechsel erhalten. Eine unbekannte
+        // Herkunft ist keine profilweite Erlaubnis.
+        const target = scope === null ? {} : { appliesTo: (environment: string) => scope === environment }
+        return [{ id: key, level, reasons: declared.reasons, handle, ...target }]
       })
     )
   }
@@ -428,7 +457,8 @@ export function createExtensionHost(options: Options): ExtensionHost {
       ran.add(key)
     },
     failed: fail,
-    reply(call, answer) {
+    reply(call, answer, sender) {
+      if (sender && sender !== connection) return
       const waiting = pending.get(call)
       if (!waiting) return
       clearTimeout(waiting.timer)
@@ -460,6 +490,7 @@ export function createExtensionHost(options: Options): ExtensionHost {
     },
     dispose() {
       disposed = true
+      required = []
       stop()
     }
   }

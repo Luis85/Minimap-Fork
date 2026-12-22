@@ -149,7 +149,8 @@ export function composeProviders(
   settings: () => Settings,
   status: () => ClaudeStatus,
   /** Für die Prozesse der Anbieter: die Variablen des MCP-Endpunkts und die Vorbereitung für `minimap-interactions`. */
-  { environment, interactions }: { environment?: EndpointVariables; interactions?: InteractionLaunch } = {}
+  { environment, interactions }: { environment?: EndpointVariables; interactions?: InteractionLaunch } = {},
+  runtime?: import('../ports/runtime-observer').RuntimeObserver
 ) {
   function fallback(): ProviderTarget {
     if (settings().get('preferredSessionKind') === 'native') return targets.chat
@@ -180,7 +181,8 @@ export function composeProviders(
     pathPlatformFor(parts.platform.id),
     agentProvider.id,
     preferences.enabled,
-    parts.platform.gitSupport?.ready
+    parts.platform.gitSupport?.ready,
+    runtime
   )
   return {
     preferences,
@@ -196,6 +198,7 @@ export function composeProviders(
 
 /** Verbindet die bisherige Claude-Prüfung mit der anbieteragnostischen Startprüfung (gemini-integration/02). */
 export function composeStartupStatus(parts: {
+  checked?: (status: import('../../shared/agent-provider').ProvidersCheckStatus) => void
   platform: HostPlatform
   cli: ClaudeCli
   log: Logger
@@ -221,6 +224,7 @@ export function composeStartupStatus(parts: {
     checkClaude: () => claudeStatus.recheck(),
     changed: (status) => {
       anyProviderReady = status.anyReady
+      parts.checked?.(status)
       updateReady()
       broadcast(appContract.providersStatusChanged, status)
     },

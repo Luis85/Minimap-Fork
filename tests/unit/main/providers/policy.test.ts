@@ -22,6 +22,39 @@ const rules = (value: Record<string, unknown>) =>
   createProviderPolicy(jsonProviderRules({ readChecked: () => ({ ok: true, value }) }), 'posix', 'test')
 const target = { instanceId: 'test', kind: 'terminal' } as const
 describe('Lokale Grenzen', () => {
+  it('meldet erst einen bestätigten Turn und bei ausbleibendem Abschluss einen unbekannten Ausgang', async () => {
+    const finish = vi.fn()
+    const start = vi.fn(() => finish)
+    const policy = createProviderPolicy(
+      jsonProviderRules({ readChecked: () => ({ ok: true, value: {} }) }),
+      'posix',
+      'test',
+      undefined,
+      undefined,
+      start
+    )
+    const provider = policy.turns(
+      {
+        async *startTurn() {
+          yield { kind: 'started' }
+          yield { kind: 'failure', reason: 'permission-required' }
+        }
+      },
+      'gemini'
+    )
+    const signal = new AbortController().signal
+    const stream = provider.startTurn(input, signal)[Symbol.asyncIterator]()
+    expect(start).not.toHaveBeenCalled()
+    await stream.next()
+    expect(start).toHaveBeenCalledWith(input.runId, root, 'gemini')
+    await stream.return?.()
+    expect(finish).toHaveBeenCalledWith('unknown')
+    const received = []
+    for await (const event of provider.startTurn(input, signal)) received.push(event.kind)
+    expect(received).toEqual(['started', 'failure'])
+    expect(finish).toHaveBeenLastCalledWith('ended')
+  })
+
   it('fehlendes Git sperrt neue Arbeit und Automatik, ohne eine laufende Sitzung abzutrennen', () => {
     let ready = false
     const policy = createProviderPolicy(

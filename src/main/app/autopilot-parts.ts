@@ -11,7 +11,7 @@ import type { AbsolutePath } from '../../shared/brands'
  * seines Ordners am Leben, bis es schließt oder neu lädt. `autopilotWiring` baut
  * davor den Start ohne Klick (always-on-agents/03, `unattended-start-parts.ts`).
  */
-import type { GitAutomation } from '../ipc/plugins/git/service'
+import type { GitAutomation } from '../ipc/plugins/git-assembly'
 import type { GitWorktrees } from '../ports/git'
 import type { HeadlessRun } from './headless'
 import type { AutopilotLocks } from '../ports/autopilot-locks'

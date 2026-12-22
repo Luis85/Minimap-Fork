@@ -33,6 +33,7 @@ interface Gauge {
 
 const closed = vi.fn<(root: string) => void>()
 const probeMain = defineMainPlugin(probe, {
+  fields: { ports: { gauge: true } },
   provides: ({ core }: CoreContext<{ ports: { gauge: Gauge } }>) => ({ level: () => core.ports.gauge.read() }),
   routes: (router, _context, { provided }) => ({
     probe: router.area(probe.contract.probe, { level: provided.level })

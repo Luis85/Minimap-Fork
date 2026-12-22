@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import { prStages, type PullRequest } from '../../../../shared/pull-requests'
-import { useMessages } from '../../composables/use-i18n'
+import { usePrMessages } from '../../composables/use-pr-messages'
 import { usePrRanking } from '../../composables/use-pr-ranking'
 import { usePullRequestsStore } from '../../stores/pull-requests'
 import { useWorkContextsStore } from '../../stores/work-contexts'
@@ -11,7 +11,7 @@ import PrFilters from './PrFilters.vue'
 
 const store = usePullRequestsStore()
 const contexts = useWorkContextsStore()
-const t = useMessages()
+const t = usePrMessages()
 const m = computed(() => t.value.pullRequests)
 const names = computed(() => new Map(contexts.contexts.map((c) => [c.id, c.title])))
 const contextName = (p: PullRequest) =>

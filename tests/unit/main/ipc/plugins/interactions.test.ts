@@ -8,6 +8,8 @@
 import { jsonSettings } from '@src/main/adapters/app-data/settings'
 import { describe, expect, it, vi } from 'vitest'
 import { mainPlugins } from '@src/main/ipc/plugins'
+import { createTraceStore } from '@src/main/diagnostics/trace-store'
+import { testGitMain } from './test-git-main'
 import { createPluginContributions } from '@src/main/ipc/plugins/contributions'
 import { interactionsMain } from '@src/main/ipc/plugins/interactions'
 import { switchMainPlugins } from '@src/main/ipc/plugins/switch'
@@ -105,7 +107,7 @@ async function connectedRun(given: ReturnType<typeof setUp>, asked: object = que
 
 describe('Haupt-Teil der Interaktionsseiten', () => {
   it('steht in der Liste der Haupt-Teile', () => {
-    expect(Object.keys(mainPlugins)).toContain('interactions')
+    expect(mainPlugins(createTraceStore().ports, testGitMain())).toContain(interactionsMain)
   })
 
   it('meldet jeden Kanal des Bereichs `interactions` genau einmal an', () => {

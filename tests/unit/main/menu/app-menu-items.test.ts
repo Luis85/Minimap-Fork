@@ -18,6 +18,7 @@ describe('Einträge, die das Menü der App nachschaltet (user-interface/05)', ()
       'go-paneLeft',
       'go-paneRight',
       'go-paneUp',
+      'go-projectMap',
       'go-pull-requests',
       'go-sessions',
       'go-settings',

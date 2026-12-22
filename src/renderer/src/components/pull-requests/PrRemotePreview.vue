@@ -1,9 +1,9 @@
 <script setup lang="ts">
 import { computed } from 'vue'
-import { useMessages } from '../../composables/use-i18n'
+import { usePrMessages } from '../../composables/use-pr-messages'
 import type { PrRemote } from '../../../../shared/pr-remote'
 import type { PullRequest } from '../../../../shared/pull-requests'
-const t = useMessages()
+const t = usePrMessages()
 const m = computed(() => t.value.pullRequests.remoteActions)
 defineProps<{ pr: PullRequest; preview: PrRemote; busy: boolean }>()
 const emit = defineEmits<{ cancel: []; confirm: [] }>()
