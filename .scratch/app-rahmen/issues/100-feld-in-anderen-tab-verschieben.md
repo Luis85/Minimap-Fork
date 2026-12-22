@@ -1,5 +1,5 @@
 ---
-stage: build
+stage: verify
 references:
   - .scratch/app-rahmen/specs/tabs.md
   - docs/adr/0046-tabs-im-hauptbereich.md
@@ -23,13 +23,14 @@ Plan: Tickets, Entscheidung 18 (zuletzt). Vorbild: „Feld verschieben …“ (a
 
 - [ ] Ziehen eines Felds auf einen Tab bringt diesen nach kurzer Verweildauer nach vorn; Loslassen auf dem Tab legt das Feld dort rechts neben das aktive Feld
   - Prüfung: standard · Komponententest, E2E · manual
-- [ ] „In Tab verschieben …“ bietet die offenen Workspace-Tabs und „Neuer Workspace-Tab“, per Tastatur bedienbar
+- [x] „In Tab verschieben …“ bietet die offenen Workspace-Tabs und „Neuer Workspace-Tab“, per Tastatur bedienbar
   - Prüfung: standard · Komponententest · studio
-- [ ] Die Session behält ihr Terminal ohne neues `attach`, eine Datei ihre ungespeicherten Änderungen; ein leer gewordener unbenannter Workspace-Tab schließt sich
+- [x] Die Session behält ihr Terminal ohne neues `attach`, eine Datei ihre ungespeicherten Änderungen; ein leer gewordener unbenannter Workspace-Tab schließt sich
   - Prüfung: standard · Store-Test · manual
-- [ ] `npm run check:fast`, betroffene E2E und `npm run quality:change` grün; CI grün
+- [x] `npm run check:fast`, betroffene E2E und `npm run quality:change` grün; CI grün
   - Prüfung: standard · CI grün auf dem Commit · manual
 
 ## Comments
 - 2026-12-20: Übergabe an den Autopilot.
 - 2026-12-22: Gebaut in Welle 4 (a6b441fae … 4814be047), Prüfung am Ende. `frame/tab-move.ts`, Schritt `move-to-tab`; „In Tab verschieben …“ als Menü am ⋯ (auch im nativen Kopfmenü einer Datei, daher Vertrag `explorer`); Ziehen der Kopfzeile auf einen Workspace-Tab bringt ihn nach 600 ms nach vorn, nur gültige Ziele reagieren. Das Ziel kommt nach vorn; ein leer gewordener unbenannter Workspace-Tab schließt, ein gespeicherter bleibt. Risiko: nach dem Verweilen ist die Quelle entmountet, `dragend` beim Loslassen außerhalb eines Tabs noch live zu prüfen. E2E-Schritte in `06/zwischen-tabs-wechseln`, lokal nicht gelaufen.
+- 2026-12-23: In die Prüfspalte. Gesamtstand 2026-12-23: CI grün auf f58974b25 (Prüfungen 51191213128: Unit-Tests mit Coverage, fallow, ESLint, Typprüfung, Linux-E2E der betroffenen Specs, Probe Entfernen für alle neun Erweiterungen); `npm run quality:change` gegen main ohne neuen Befund; lokal je Welle die Unit-Tests der berührten Ordner und eingeschränkte Typprüfung (der volle `check:fast` passt nicht in den Speicher dieses Rechners), E2E lokal für Job 02, 06, 08, 11. Drei Reviews (Spezifikation, Zusammenspiel, Standards) mit Befunden P0/P1 behoben. Offen: Komponententest grün, E2E nur über das Menü; offen: Loslassen außerhalb eines Tabs nach dem Verweilen (die Quelle ist entmountet, `dragend`) von Hand prüfen.
