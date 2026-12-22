@@ -3,10 +3,10 @@ import PrReviewSummary from './PrReviewSummary.vue'
 import { usePullRequestsStore } from '../../stores/pull-requests'
 import { passed } from '../../../../shared/pr-checks'
 import { computed } from 'vue'
-import { useMessages } from '../../composables/use-i18n'
+import { usePrMessages } from '../../composables/use-pr-messages'
 import type { PullRequest, PrInspection } from '../../../../shared/pull-requests'
 const store = usePullRequestsStore()
-const t = useMessages()
+const t = usePrMessages()
 const m = computed(() => t.value.pullRequests)
 const busy = computed(() => store.saving || store.loading)
 const props = defineProps<{ pr: PullRequest; inspection: PrInspection }>()

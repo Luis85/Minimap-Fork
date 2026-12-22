@@ -28,7 +28,7 @@ nordlicht(({ openProject }) => {
         await expect(buttons()).toHaveCount(13)
         await expect(ribbonArea('projectMap')).toHaveAccessibleName('Projektkarte')
         await expect(ribbonArea('pull-requests')).toBeAttached()
-        await expect(buttons().nth(9)).toHaveAccessibleName('Import & Sync')
+        await expect(buttons().nth(10)).toHaveAccessibleName('Import & Sync')
       })
 
       await test.step('„Studio“ vor „Workspace“ ziehen', async () => {

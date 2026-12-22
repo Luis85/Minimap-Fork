@@ -117,6 +117,7 @@ export const usePluginSlotsStore = defineStore('plugin-slots', () => {
     /** Die offene Leiste der rechten Seitenleiste (architecture/130; Git); keine offen: `undefined`. */
     openRightBar: computed(() => slots.value.rightBars.find((bar) => bar.open())),
     /** Was ein Feld aus einer Erweiterung zeigt (architecture/134). */
+    studioProposals: computed(() => slots.value.studioProposals),
     panes: computed(
       () =>
         Object.fromEntries(

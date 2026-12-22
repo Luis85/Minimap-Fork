@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import type { PullRequest } from '../../../../shared/pull-requests'
-import { useMessages } from '../../composables/use-i18n'
+import { usePrMessages } from '../../composables/use-pr-messages'
 import type { usePrRanking } from '../../composables/use-pr-ranking'
 import { usePullRequestsStore } from '../../stores/pull-requests'
 import { active, nameOf } from '../../pull-requests/list'
@@ -17,7 +17,7 @@ const props = defineProps<{
 }>()
 const store = usePullRequestsStore()
 const actions = useSidebarActions()
-const t = useMessages()
+const t = usePrMessages()
 const m = computed(() => t.value.pullRequests)
 const { editing, moving, marker, peers, move, step, start, over, drop, finish } = props.ranking
 const busy = computed(() => store.saving || store.loading)

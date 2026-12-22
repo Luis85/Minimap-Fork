@@ -23,6 +23,9 @@
       "src/renderer/src/components/browser/StudioDraftActions.vue",
       "src/renderer/src/components/browser/StudioStage.vue",
       "src/renderer/src/components/browser/StudioView.vue",
+      "src/renderer/src/components/browser/StudioWorkspace.vue",
+      "src/renderer/src/stores/studio-model.ts",
+      "src/renderer/src/composables/use-product-document.ts",
       "src/renderer/src/stores/studio-anchoring.ts",
       "src/renderer/src/stores/studio-check.ts",
       "src/renderer/src/stores/studio-design-system-apply.ts",
@@ -104,6 +107,7 @@
       "tests/unit/shared/plugins/studio-assistants.test.ts",
       "tests/unit/main/ipc/plugins/studio-assistants.test.ts",
       "tests/unit/main/ipc/plugins/studio-assistants/**",
+      "tests/unit/main/ipc/routes/model-proposals.test.ts",
       "tests/unit/main/studio-assistants/**",
       "tests/unit/renderer/src/plugins/studio-assistants.node.test.ts",
       "tests/unit/renderer/src/components/studio-assistants/**",
@@ -168,6 +172,10 @@
   },
   "inbox": {
     "files": [
+      "src/renderer/src/components/settings/SettingsInbox*.vue",
+      "tests/unit/renderer/src/components/settings/SettingsInbox.test.ts",
+      "tests/unit/shared/i18n/inbox-settings-words.test.ts",
+      ".scratch/app-rahmen/prototype/einstellungen-neu/AbschnittInbox.vue",
       "src/shared/plugins/inbox/**",
       "src/main/ipc/plugins/inbox/**",
       "src/renderer/src/plugins/inbox/**",
@@ -445,6 +453,7 @@
   },
   "worktrees": {
     "files": [
+      "src/renderer/src/components/work-contexts/WorktreeGroup.vue",
       "src/shared/plugins/worktrees/**",
       "src/main/ipc/plugins/worktrees/**",
       "src/renderer/src/plugins/worktrees/**",

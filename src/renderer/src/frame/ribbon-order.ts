@@ -24,7 +24,7 @@ export function orderedAreas(
   const areas = storedRibbonAreas(stored).filter((area) => known.includes(area))
   // Frühere vollständige Vorgaben übernehmen den neuen Platz. Eigene Reihenfolgen bleiben unverändert.
   const previous = known.filter((id) => id !== 'projectMap')
-  const legacy = previous.filter((id) => id !== 'pull-requests')
+  const legacy = previous.filter((id: string) => id !== 'pull-requests')
   const defaults = [previous, legacy, legacy.slice(0, -1)]
   if (defaults.some((order) => areas.length === order.length && areas.every((id, i) => order[i] === id)))
     return [...known]

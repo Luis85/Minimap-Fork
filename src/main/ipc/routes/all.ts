@@ -221,7 +221,7 @@ export interface RouteDependencies extends ImportSources, ProfileRoutes {
   /** Ob die App gerade endet (`quitFlow`). */
   quitting(): boolean
   /** Die Ports, die nur Erweiterungen brauchen (`AppParts.pluginPorts`, erweiterungen/05). */
-  ports: PluginPorts
+  ports: PluginPorts & import('../../pull-requests').PrParts['ports']
   /** Der Behälter für die Beiträge der Erweiterungen zu Diensten des Kerns (erweiterungen/05). */
   contributions?: Pick<PluginContributions, 'add' | 'runningWorkOf' | 'ownSessions'>
   /** Die Fähigkeiten des Kerns mit ihren Anbietern (erweiterungen/26), etwa die Zustellung für den Workflow. */

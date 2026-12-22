@@ -1,6 +1,8 @@
 import { pullRequestsPlugin } from '../../../../shared/plugins/pull-requests'
 import SidebarPullRequests from '../../components/pull-requests/SidebarPullRequests.vue'
-import { prEntryFollowers } from '../../composables/use-pr-entry'
+import { onScopeDispose } from 'vue'
+import { followCommands } from '../../menus/window-commands'
+import { usePrEntry } from '../../composables/use-pr-entry'
 import { defineRendererPlugin } from '../define'
 
 export const pullRequestsRenderer = defineRendererPlugin(pullRequestsPlugin, {
@@ -11,3 +13,18 @@ export const pullRequestsRenderer = defineRendererPlugin(pullRequestsPlugin, {
   // „Neuer Arbeitsstand mit PR“ beginnt den Entwurf, nicht nur die Seite (`prEntryFollowers`).
   followers: prEntryFollowers
 })
+
+/**
+ * „Neuer Arbeitsstand mit PR“ aus Menü und Kürzel: Er öffnet nicht nur die Seite, er beginnt den Entwurf. Darum folgt
+ * die Erweiterung dem Befehl als Store im eigenen Bereich (`followers`); abgeschaltet endet das Folgen (erweiterungen/19).
+ */
+function prEntryFollowers() {
+  const entry = usePrEntry()
+  return [
+    {
+      follow() {
+        onScopeDispose(followCommands({ 'new-pr-work-context': () => void entry.begin() }))
+      }
+    }
+  ]
+}

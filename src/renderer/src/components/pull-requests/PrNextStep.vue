@@ -1,12 +1,12 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
 import type { PullRequest } from '../../../../shared/pull-requests'
-import { useMessages } from '../../composables/use-i18n'
+import { usePrMessages } from '../../composables/use-pr-messages'
 import { usePullRequestsStore } from '../../stores/pull-requests'
 
 const props = defineProps<{ pr: PullRequest }>()
 const emit = defineEmits<{ prepare: [text: string] }>()
-const t = useMessages()
+const t = usePrMessages()
 const store = usePullRequestsStore()
 const m = computed(() => t.value.pullRequests)
 const choices = [

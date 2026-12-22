@@ -1,3 +1,4 @@
+import type { CoreFields } from '../core-fields'
 /**
  * Haupt-Teil des Systemmonitors (erweiterungen/04): Er baut seinen Dienst selbst aus den Ports `processMetrics` und
  * `systemProcesses` und aus Teilen des Kerns; der Zusammenbau kennt den Systemmonitor nicht. Der Dienst misst erst,
@@ -34,6 +35,13 @@ interface MonitorCore {
 
 export function systemMonitorMain(openMonitor: () => import('../../../diagnostics').MonitorAccess) {
   return defineMainPlugin(systemMonitorPlugin, {
+    fields: {
+      ports: { processMetrics: true, systemProcesses: true },
+      terminals: { processTrees: true, terminalToShow: true },
+      registry: { environmentOf: true, focusPage: true, pageShown: true },
+      scopes: { scopeOf: true },
+      log: { error: true }
+    } satisfies CoreFields<MonitorCore>,
     provides: (context: CoreContext<MonitorCore, Record<never, never>, typeof systemMonitorPlugin>) => {
       const { core, own } = context
       return own(

@@ -95,8 +95,8 @@ describe('Ribbon-Bereiche als Modell (app-rahmen/64)', () => {
 
   it('gemerkte Listen des Ribbons: „worktrees“ steht als Arbeitsstände an seiner Stelle, jeder Bereich einmal', () => {
     expect(LISTED_RIBBON_AREAS).toEqual([...RIBBON_AREAS, 'worktrees'])
-    expect(storedRibbonAreas(['studio', 'worktrees', 'inbox'])).toEqual(['studio', 'workContexts', 'inbox'])
-    expect(storedRibbonAreas(['worktrees', 'studio', 'workContexts'])).toEqual(['workContexts', 'studio'])
+    expect(storedRibbonAreas(['explorer', 'worktrees', 'features'])).toEqual(['explorer', 'workContexts', 'features'])
+    expect(storedRibbonAreas(['worktrees', 'explorer', 'workContexts'])).toEqual(['workContexts', 'explorer'])
     expect(storedRibbonAreas([])).toEqual([])
   })
 })

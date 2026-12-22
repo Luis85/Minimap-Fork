@@ -1,11 +1,11 @@
 <script setup lang="ts">
 import type { PullRequest } from '../../../../shared/pull-requests'
-import { useMessages } from '../../composables/use-i18n'
+import { usePrMessages } from '../../composables/use-pr-messages'
 import { usePullRequestsStore } from '../../stores/pull-requests'
 import { computed, ref } from 'vue'
 import type { PrInspection } from '../../../../shared/pull-requests'
 const store = usePullRequestsStore()
-const t = useMessages()
+const t = usePrMessages()
 const m = computed(() => t.value.pullRequests)
 type Intent = 'push' | 'publish' | 'merge'
 const strategy = ref<'squash' | 'merge'>('squash')

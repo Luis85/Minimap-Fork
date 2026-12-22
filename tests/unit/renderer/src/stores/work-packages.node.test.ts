@@ -1,3 +1,5 @@
+import { pullRequests } from '@src/shared/contract/pull-requests'
+import { requestClient } from '@src/renderer/src/pull-requests/client'
 import { createPinia, setActivePinia } from 'pinia'
 import { beforeEach, expect, it } from 'vitest'
 import { fakeApi } from '../../../api-module'
@@ -44,8 +46,8 @@ beforeEach(() => {
   api = fakeApi()
   setActivePinia(createPinia())
   api.answer(contract.newSession.packageWorktree, () => ({ ok: true, path, branch, base }))
-  api.answer(contract.pullRequests.list, () => ({ value: { ...snapshot, items: [] } }))
-  api.answer(contract.pullRequests.create, ({ tickets }) => ({ value: { ...draft, tickets } }))
+  api.answer(pullRequests.list, () => ({ value: { ...snapshot, items: [] } }))
+  api.answer(pullRequests.create, ({ tickets }) => ({ value: { ...draft, tickets } }))
   api.answer(contract.workContexts.list, () => ({ value: [{ ...context, purpose: 'package', state: 'active' }] }))
   api.answer(contract.workContexts.create, () => ({ value: context }))
   api.answer(contract.workContexts.assign, () => ({ value: true }))
@@ -86,7 +88,7 @@ it('legt bei überlappender Auswahl einen Worktree und einen Stand mit eindeutig
   expect(api.workContexts.create).toHaveBeenCalledTimes(1)
   expect(api.workContexts.assign).toHaveBeenCalledWith({ id, path })
   expect(api.workContexts.link).toHaveBeenCalledTimes(2)
-  expect(api.pullRequests.create).toHaveBeenCalledExactlyOnceWith({
+  expect(requestClient(api).create).toHaveBeenCalledExactlyOnceWith({
     title,
     contextId: id,
     description: '',
@@ -100,11 +102,11 @@ it('legt bei überlappender Auswahl einen Worktree und einen Stand mit eindeutig
 
 it('ergänzt ausschließlich fehlende Tickets ohne weiteren Stand oder Worktree', async () => {
   api.answer(contract.workContexts.links, () => ({ value: [link] }))
-  api.answer(contract.pullRequests.list, () => ({ value: snapshot }))
-  api.answer(contract.pullRequests.change, () => ({ value: snapshot }))
+  api.answer(pullRequests.list, () => ({ value: snapshot }))
+  api.answer(pullRequests.change, () => ({ value: snapshot }))
   expect(await useWorkPackagesStore().save('', id, [a, b])).toBe(true)
-  expect(api.pullRequests.create).not.toHaveBeenCalled()
-  expect(api.pullRequests.change).toHaveBeenCalledExactlyOnceWith({
+  expect(requestClient(api).create).not.toHaveBeenCalled()
+  expect(requestClient(api).change).toHaveBeenCalledExactlyOnceWith({
     revision: 2,
     action: { kind: 'edit', id: draft.id, title, description: '', tickets: [a, b], copyPackageTickets: [b] }
   })
@@ -128,7 +130,7 @@ it('ergänzt einen alten Paketstand auf seiner vorhandenen Arbeitskopie ohne neu
   api.answer(contract.workContexts.links, () => ({ value: [link] }))
   const store = useWorkPackagesStore()
   expect(await store.save('', id, [])).toBe(true)
-  expect(api.pullRequests.create).toHaveBeenCalledExactlyOnceWith({
+  expect(requestClient(api).create).toHaveBeenCalledExactlyOnceWith({
     title,
     contextId: id,
     description: '',
@@ -143,15 +145,15 @@ it('ergänzt einen alten Paketstand auf seiner vorhandenen Arbeitskopie ohne neu
 })
 it('hängt nach einem Fehler beim Draft denselben PR an, ohne zweite Anlage oder Freigabe', async () => {
   const store = useWorkPackagesStore()
-  api.answer(contract.pullRequests.create, () => ({ reason: 'busy' }))
+  api.answer(pullRequests.create, () => ({ reason: 'busy' }))
   expect(await store.save(title, '', [a])).toBe(false)
   expect(store.draftFailed).toBe(true)
   api.answer(contract.workContexts.links, () => ({ value: [link] }))
-  api.answer(contract.pullRequests.list, () => ({ value: snapshot }))
+  api.answer(pullRequests.list, () => ({ value: snapshot }))
   expect(await store.save(title, '', [a])).toBe(true)
   expect(store.savedPr?.scheduledTickets).toEqual([a])
-  expect(api.pullRequests.create).toHaveBeenCalledTimes(1)
-  expect(api.pullRequests.change).not.toHaveBeenCalled()
+  expect(requestClient(api).create).toHaveBeenCalledTimes(1)
+  expect(requestClient(api).change).not.toHaveBeenCalled()
   expect(api.workContexts.link).toHaveBeenCalledTimes(1)
   expect(api.newSession.packageWorktree).toHaveBeenCalledTimes(1)
 })
@@ -160,6 +162,6 @@ it('bleibt bei fehlender Zuordnung ohne zweite Kopie und lehnt ungültige Verwei
   expect(await store.save(title, '', [])).toBe(false)
   expect(await store.save(title, '', ['../fremd'])).toBe(false)
   expect(await store.save('', id, [a])).toBe(false)
-  expect(api.pullRequests.create).not.toHaveBeenCalled()
+  expect(requestClient(api).create).not.toHaveBeenCalled()
   expect(api.newSession.packageWorktree).not.toHaveBeenCalled()
 })

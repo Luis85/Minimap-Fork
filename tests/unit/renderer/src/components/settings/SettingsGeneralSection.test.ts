@@ -28,6 +28,7 @@ async function general(values: Partial<SettingValues> = {}, options: { language?
   })
   mounted = result.wrapper
   useSettingsStore().follow()
+  await vi.dynamicImportSettled()
   await flushPromises()
   return result
 }

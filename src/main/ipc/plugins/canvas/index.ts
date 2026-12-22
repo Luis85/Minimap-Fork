@@ -1,3 +1,4 @@
+import type { CoreFields } from '../core-fields'
 /**
  * Haupt-Teil der Canvas (erweiterungen/08): Er baut ihren Dienst, die Canvas je Fenster (`createCanvasWatch`), selbst
  * aus Teilen des Kerns und meldet den Bereich `canvas` an; der Zusammenbau kennt die Canvas nicht. Abgeschaltet
@@ -28,6 +29,13 @@ interface CanvasCore {
 }
 
 export const canvasMain = defineMainPlugin(canvasPlugin, {
+  fields: {
+    files: true,
+    images: true,
+    registry: { environmentOf: true },
+    scopes: { scopeOf: true },
+    log: { error: true }
+  } satisfies CoreFields<CanvasCore>,
   // Die Wächter gehören dem Bereich der Erweiterung: Abgeschaltet enden sie in allen Fenstern (Q11).
   provides: (context: CoreContext<CanvasCore, Record<never, never>, typeof canvasPlugin>) => {
     const { core, own } = context

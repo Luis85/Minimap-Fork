@@ -1,3 +1,4 @@
+import type { CoreFields } from '../core-fields'
 /**
  * Haupt-Teil der festen Kern-Erweiterung Git (architecture/130, Plan E3): Er meldet die Bereiche `git`,
  * `gitActions` und `gitBar` mit den alten Kanälen an und besitzt die Wächter von Branch und Checkout je Fenster
@@ -47,6 +48,21 @@ interface GitCore {
 
 export function bindGit(internals: GitInternals) {
   return defineMainPlugin(gitPlugin, {
+    fields: {
+      pty: true,
+      platform: true,
+      registry: true,
+      scopes: { scopeOf: true },
+      reviewProfile: true,
+      setupAllowed: true,
+      previews: true,
+      system: { shell: { openPath: true }, dialog: { message: true } },
+      list: { environmentSessions: true },
+      terminals: true,
+      sessions: { stop: true },
+      nativeSessions: { claimWriter: true },
+      worktreeHolds: true
+    } satisfies CoreFields<GitCore>,
     // Die Wächter von Branch und Checkout je Fenster: einmal je Start, sie enden mit der Erweiterung. Was sie und der
     // Beobachter der Worktrees sehen, meldet sie als `git.*` (architecture/131).
     provides: (scope: CoreContext<GitCore, Record<never, never>, typeof gitPlugin>) => {
@@ -92,3 +108,5 @@ export function bindGit(internals: GitInternals) {
     }
   })
 }
+
+export type GitMain = ReturnType<typeof bindGit>

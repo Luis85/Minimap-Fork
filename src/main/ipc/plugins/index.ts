@@ -11,13 +11,13 @@ import { designStudioMain } from './design-studio'
 import { studioAssistantsMain } from './studio-assistants'
 import { extensionDevelopmentMain } from './extension-development'
 import type { TracePorts } from '../../diagnostics'
-import type { bindGit } from './git'
+import type { GitMain } from './git'
 import { inboxMain } from './inbox'
 import { systemMonitorMain } from './system-monitor'
 import { pullRequestsMain } from './pull-requests'
 import { worktreesMain } from './worktrees'
 
-export function mainPlugins(traces: TracePorts, gitMain: ReturnType<typeof bindGit>) {
+export function mainPlugins(traces: TracePorts, gitMain: GitMain) {
   const plugins = {
     git: gitMain,
     'system-monitor': systemMonitorMain(traces.openMonitor),

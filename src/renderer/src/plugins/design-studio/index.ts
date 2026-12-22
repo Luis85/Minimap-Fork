@@ -13,6 +13,7 @@ import { studioVisualCheck } from './visual-check'
 
 export const designStudioRenderer = defineRendererPlugin(designStudioPlugin, {
   // Das Studio (design-studio/09) gehört erst beim Öffnen zum geladenen Code.
+  panes: { productStudio: () => import('../../components/studio/model/ProductStudio.vue') },
   pages: { studio: { load: () => import('../../components/browser/StudioView.vue') } },
   // Reiter, Rückmeldungen und die Karte des Tabs; die Vorgabe des Rahmens steht darin als Slot.
   pageAside: { studio: { load: () => import('../../components/studio/StudioPageAside.vue') } },

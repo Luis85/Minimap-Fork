@@ -1,3 +1,4 @@
+import type { CoreFields } from '../core-fields'
 /**
  * Haupt-Teil des Design-Studios (erweiterungen/36): Beim Start meldet es seine Quellen und seine Ablage der
  * Aufnahmen bei den Gästen des Kerns an (`./sources.ts`), baut das Werkzeug `report_result` mit den
@@ -103,6 +104,24 @@ function provide({ core, own }: Context) {
 }
 
 export const designStudioMain = defineMainPlugin(designStudioPlugin, {
+  fields: {
+    studioInventory: true,
+    ports: { captureStore: true, studioTool: true },
+    studioProfile: true,
+    appFiles: true,
+    files: true,
+    watcher: true,
+    registry: true,
+    log: true,
+    list: true,
+    terminals: true,
+    platform: { id: true },
+    cli: { listAgents: true },
+    scopes: { scopeOf: true },
+    system: { dialog: true },
+    guests: { register: true, studio: true, isChat: true },
+    localTools: { offerStudio: true }
+  } satisfies CoreFields<StudioCore>,
   provides: provide,
   routes: (router, { core }, { provided }) =>
     routeStudioAreas(router, {

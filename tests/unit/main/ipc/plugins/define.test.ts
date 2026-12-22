@@ -39,6 +39,7 @@ const other = definePlugin({
 
 const released = vi.fn<(what: string) => void>()
 const probeMain = defineMainPlugin(probe, {
+  fields: { answer: true },
   routes: (router, { core }: CoreContext<{ answer: string }>) => ({
     probe: {
       dispose: ((area) => () => {
@@ -49,6 +50,7 @@ const probeMain = defineMainPlugin(probe, {
   })
 })
 const otherMain = defineMainPlugin(other, {
+  fields: { prefix: true },
   routes: (router, { core }: CoreContext<{ prefix: string }>) => ({
     other: router.area(other.contract.other, { echo: (input) => `${core.prefix}${input}` })
   })

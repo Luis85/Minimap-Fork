@@ -1,3 +1,4 @@
+import { requestClient } from '../pull-requests/client'
 import { computed, ref, shallowRef } from 'vue'
 import { defineStore } from 'pinia'
 import { api } from '../app/api'
@@ -43,7 +44,7 @@ export const usePullRequestsStore = defineStore('pull-requests', () => {
     const version = inspectionRead
     inspecting.value = true
     try {
-      const reply = await api.pullRequests.inspect({ id: target })
+      const reply = await requestClient(api).inspect({ id: target })
       if (version !== inspectionRead) return
       if ('reason' in reply) inspectionProblem.value = reply.reason
       else inspection.value = reply.value
@@ -59,7 +60,7 @@ export const usePullRequestsStore = defineStore('pull-requests', () => {
     loading.value = true
     problem.value = undefined
     try {
-      const reply = await api.pullRequests.list()
+      const reply = await requestClient(api).list()
       if (version !== read) return
       if ('reason' in reply) problem.value = reply.reason
       else snapshot.value = reply.value
@@ -74,7 +75,7 @@ export const usePullRequestsStore = defineStore('pull-requests', () => {
     saving.value = true
     problem.value = undefined
     try {
-      const reply = await api.pullRequests.change({ revision: snapshot.value.revision, action })
+      const reply = await requestClient(api).change({ revision: snapshot.value.revision, action })
       if ('reason' in reply) {
         problem.value = reply.reason
         return false

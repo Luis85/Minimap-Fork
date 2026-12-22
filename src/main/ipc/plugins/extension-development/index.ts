@@ -1,3 +1,4 @@
+import type { CoreFields } from '../core-fields'
 /**
  * Haupt-Teil der Erweiterungs-Entwicklung (erweiterungen/32): Er baut den Entwicklermodus (`./development.ts`) und das
  * Gateway der Werkzeuge „extensions“ (`./tools-gateway.ts`) aus Teilen des Kerns und gibt dem Fenster seine Routen.
@@ -61,6 +62,19 @@ interface Provided {
 type Context = CoreContext<DevelopmentCore, Record<never, never>, typeof extensionDevelopmentPlugin>
 
 export const extensionDevelopmentMain = defineMainPlugin(extensionDevelopmentPlugin, {
+  fields: {
+    ports: { extensionTools: true },
+    extensionProfile: true,
+    appFiles: { file: true, info: true, bundled: true },
+    files: { readText: true },
+    platform: { id: true },
+    registry: { environmentOf: true },
+    system: { dialog: { chooseFolder: true } },
+    userExtensions: { exemptionChanged: true },
+    extensionHost: { refresh: true },
+    extensionToolAnswers: { answer: true, folderOf: true, keyOf: true },
+    quitting: true
+  } satisfies CoreFields<DevelopmentCore>,
   provides: ({ core, closes }: Context): Provided => ({
     development: createExtensionDevelopment({
       data: core.extensionProfile,

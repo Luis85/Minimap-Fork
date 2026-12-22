@@ -4,6 +4,8 @@
  * `plugin-slots` legt nur die zusammen, die der Schalter der Liste laufen lässt (erweiterungen/08). Dienste mit einer
  * Regel statt einer Summe sind Fähigkeiten (erweiterungen/26, Store `capabilities`).
  */
+import type { ApiOf } from '../../../shared/contract/define'
+import type { ideation } from '../../../shared/contract/ideation'
 import type { Language } from '../../../shared/i18n'
 import type { SearchSource } from '../search/app-search'
 import type { PluginAreaCount } from './ribbon-counts'
@@ -49,7 +51,15 @@ export interface RightBar {
  * Prüfung eines Tickets importieren diese Komponenten nicht selbst. Je Art ein Lader (`() => import(…)`): Das Feld
  * lädt erst, wenn es eins gibt; zur Komponente macht ihn der Store `plugin-slots`.
  */
-export type PluginPaneKind = 'worktreeReview' | 'gitDiff' | 'gitRemote' | 'ticketChanges'
+export type PluginPaneKind =
+  | 'worktreeReview'
+  | 'gitDiff'
+  | 'gitRemote'
+  | 'ticketChanges'
+  | 'productStudio'
+  | 'worktreeGroup'
+  | 'inboxSettings'
+  | 'inboxExchange'
 export type PaneLoader = () => Promise<object>
 export type PluginPanes = Readonly<Partial<Record<PluginPaneKind, PaneLoader>>>
 
@@ -80,6 +90,8 @@ export interface PluginSlots {
   readonly rightBars: readonly RightBar[]
   /** Je Art eines Feldes die Komponente der ersten Erweiterung, die eine bietet (architecture/134). */
   readonly panes: PluginPanes
+  /** Nur die aktiven Studio-Assistenten stellen den freigabepflichtigen Vorschlag bereit. */
+  readonly studioProposals?: ApiOf<typeof ideation>['proposals'] | undefined
   /**
    * Je Erweiterung (`id`) ihr eigener Abschnitt in den Einstellungen (erweiterungen/29): unter ihrer Zeile in der Liste
    * der Erweiterungen, unter den Feldern aus dem Schema. Ein Behälter für Kern und Nutzer; je `id` höchstens einer.
@@ -103,6 +115,7 @@ export function mergeSlots(list: readonly PluginSlots[]): PluginSlots {
     dialogs: list.flatMap((one) => one.dialogs),
     ticketHints: list.flatMap((one) => one.ticketHints),
     rightBars: list.flatMap((one) => one.rightBars),
+    studioProposals: list.find((one) => one.studioProposals)?.studioProposals,
     panes: Object.assign({}, ...list.map((one) => one.panes).reverse()) as PluginPanes,
     settingsSections: Object.assign({}, ...list.map((one) => one.settingsSections).reverse()) as Readonly<
       Record<string, object>

@@ -1,3 +1,5 @@
+import { pullRequests } from '@src/shared/contract/pull-requests'
+import { requestClient } from '@src/renderer/src/pull-requests/client'
 import { createPinia, setActivePinia } from 'pinia'
 import { describe, expect, it, vi } from 'vitest'
 import { parse } from 'valibot'
@@ -58,9 +60,9 @@ function setup() {
   const snapshot = { items: [pr], revision: 1, syncedAt: null, invalid: 0, login: null }
   api.answer(contract.workContexts.create, () => ({ value: context }))
   api.answer(contract.workContexts.read, () => ({ value: context }))
-  api.answer(contract.pullRequests.create, () => ({ value: pr }))
-  api.answer(contract.pullRequests.list, () => ({ value: snapshot }))
-  api.answer(contract.pullRequests.change, () => ({ value: snapshot }))
+  api.answer(pullRequests.create, () => ({ value: pr }))
+  api.answer(pullRequests.list, () => ({ value: snapshot }))
+  api.answer(pullRequests.change, () => ({ value: snapshot }))
   api.answer(contract.native.capabilities, () => ({
     value: {
       version: '1',
@@ -93,7 +95,7 @@ describe('Aufträge am PR', () => {
     expect(result?.pr?.id).toBe('local')
     expect(api.native.open).toHaveBeenCalledWith({ providerId: 'codex', folder: 'wt' })
     expect(links.choose).toHaveBeenCalledWith(sessionId, id)
-    expect(api.pullRequests.change).toHaveBeenCalledWith({
+    expect(requestClient(api).change).toHaveBeenCalledWith({
       revision: 1,
       action: { kind: 'link-session', id: 'local', session: sessionId }
     })
@@ -106,7 +108,7 @@ describe('Aufträge am PR', () => {
     expect(draft.prompt).toBe('CSV')
     expect(api.native.start).not.toHaveBeenCalled()
     await store.submit('new:', { fields })
-    for (const action of [api.workContexts.create, api.pullRequests.create, api.native.open, api.native.start])
+    for (const action of [api.workContexts.create, requestClient(api).create, api.native.open, api.native.start])
       expect(action).toHaveBeenCalledTimes(1)
   })
   it('sperrt nach der Anlage abweichende Metadaten und verwirft veraltete Arbeitskopien', async () => {
@@ -117,7 +119,7 @@ describe('Aufträge am PR', () => {
     draft.prompt = 'Andere Nachricht'
     await store.submit('new:', { fields: { ...fields, title: 'Geändert' } })
     expect(draft.error).toBe('conflict')
-    api.answer(contract.pullRequests.list, () => ({
+    api.answer(pullRequests.list, () => ({
       value: { items: [{ ...pr, worktree: '/anderes-ziel' }], revision: 2, syncedAt: null, invalid: 0, login: null }
     }))
     await store.submit('new:', { fields })
@@ -146,9 +148,9 @@ function remote() {
   const foreign = { ...pr, github, local: false, worktree: null }
   const review = { head: github.head, base: 'b'.repeat(40), path: '/export' }
   const snapshot = { items: [foreign], revision: 1, syncedAt: null, invalid: 0, login: null }
-  api.answer(contract.pullRequests.list, () => ({ value: snapshot }))
-  api.answer(contract.pullRequests.change, () => ({ value: snapshot }))
-  api.answer(contract.pullRequests.inspect, () => ({
+  api.answer(pullRequests.list, () => ({ value: snapshot }))
+  api.answer(pullRequests.change, () => ({ value: snapshot }))
+  api.answer(pullRequests.inspect, () => ({
     value: {
       head: review.head,
       base: review.base,
@@ -172,7 +174,7 @@ describe('Review ohne eigene PR-Arbeitskopie', () => {
         options: expect.objectContaining({ profile: 'read-only' })
       })
     )
-    expect(api.pullRequests.create).not.toHaveBeenCalled()
+    expect(requestClient(api).create).not.toHaveBeenCalled()
   })
   it('blockiert geänderte Diffs und Schreibprofile', async () => {
     const { api, store, draft, review, foreign } = remote()

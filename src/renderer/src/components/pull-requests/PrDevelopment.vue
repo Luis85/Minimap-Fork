@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { useSidebarActions } from '../../composables/use-sidebar-actions'
-import { useMessages } from '../../composables/use-i18n'
+import { usePrMessages } from '../../composables/use-pr-messages'
 import { useWorkflowStateStore } from '../../stores/workflow-state'
 import PrSchedule from './PrSchedule.vue'
 import PrAutomation from './PrAutomation.vue'
@@ -11,7 +11,7 @@ const emit = defineEmits<{ prepare: [text: string] }>()
 const props = defineProps<{ pr: PullRequest }>()
 const workflow = useWorkflowStateStore()
 const actions = useSidebarActions()
-const t = useMessages()
+const t = usePrMessages()
 const m = computed(() => t.value.pullRequests)
 const paths = computed(() =>
   props.pr.tickets.map((path) => ({ path, ticket: workflow.tickets.find((t) => t.path === path) }))

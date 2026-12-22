@@ -81,7 +81,11 @@ async function run() {
     }
     const started = mainPluginStarter([part], {}, { needed: {}, sibling: {} }, { error() {} }).start('probe')
     expect('M1 · Startfehler beendet Ressourcen', { closed, ok: started.ok }, { closed: 1, ok: false })
-    console.log('M2 · Sichtbare Schlüssel im Test eines Kern-Plugins', extras)
+    if (candidate && !eventsOnly) {
+      const { coreFields } = a('src/main/ipc/plugins/core-fields')
+      const visible = coreFields({ needed: {}, sibling: {} }, { needed: true })
+      expect('M2 · Freigegebene Schlüssel', Object.keys(visible), ['needed'])
+    } else console.log('M2 · Sichtbare Schlüssel im Test eines Kern-Plugins', extras)
   }
   if (!eventsOnly) {
     const { hostActivation } = b('src/extension-host/activation')

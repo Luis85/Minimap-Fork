@@ -2,6 +2,8 @@ import { useIdeaDraftStore } from '../idea-draft'
 import { defineStore } from 'pinia'
 import { computed, reactive, ref, shallowRef, watch } from 'vue'
 import type { IdeaFailure, IdeaRequest, IdeaVersion } from '../../../../shared/contract/ideation'
+import type { ApiOf } from '../../../../shared/contract/define'
+import type { ideation } from '../../../../shared/contract/ideation'
 import { api } from '../../app/api'
 import { m } from '../../composables/use-i18n'
 import {
@@ -13,6 +15,8 @@ import { useBrowserTabsStore } from '../browser-tabs'
 import { useEnvironmentStore } from '../environment'
 import { useStudioStore } from '../studio'
 import { useStudioDesignSystemsStore } from '../studio-design-systems'
+
+export const proposeModel: ApiOf<typeof ideation>['proposals'] = (input) => api.ideation.proposals(input)
 
 type Reason = IdeaFailure['reason']
 type Research = { id: string; status: 'running' | 'done' | 'failed' | 'cancelled'; insights: string[] }

@@ -1,5 +1,6 @@
 import { flushPromises } from '@vue/test-utils'
 import { expect, it, vi, onTestFinished } from 'vitest'
+import { usePluginSlotsStore } from '@src/renderer/src/stores/plugin-slots'
 import { mountWithApp } from '@tests/unit/mount'
 import { createFakeApi } from '@tests/unit/fake-api'
 import ProjectMapPage from '@src/renderer/src/components/project-map/ProjectMapPage.vue'
@@ -171,4 +172,21 @@ it('merkt Liste, Übersicht und Zeitgrenze je Ordner und verwirft ungültige Wer
   folder = '/a'
   const restored = useMapPreferences(() => folder)
   expect([restored.list.value, restored.overview.value, restored.days.value]).toEqual([true, false, 12])
+})
+
+it('kehrt beim Entfernen der Studio-Ansicht zur Karte zurück und lädt das Modell nicht neu', async () => {
+  const { wrapper, calls } = await setup()
+  await wrapper.get('[data-id="feature:design-studio"]').trigger('click')
+  await wrapper.get('.map-details .button:not(.primary)').trigger('click')
+  await vi.dynamicImportSettled()
+  await flushPromises()
+  expect(wrapper.find('.product').exists()).toBe(true)
+  const slots = usePluginSlotsStore()
+  slots.parts = slots.parts.filter((part) => part.id !== 'design-studio')
+  await flushPromises()
+  expect(wrapper.find('.product').exists()).toBe(false)
+  await wrapper.get('.map-details .button:not(.primary)').trigger('click')
+  await flushPromises()
+  expect(calls).toHaveBeenCalledOnce()
+  expect(wrapper.find('.product').exists()).toBe(false)
 })

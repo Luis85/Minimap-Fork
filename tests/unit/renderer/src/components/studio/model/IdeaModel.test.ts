@@ -1,5 +1,6 @@
 import { mount, flushPromises } from '@vue/test-utils'
 import { it, expect, vi } from 'vitest'
+import { usePluginSlotsStore } from '@src/renderer/src/stores/plugin-slots'
 import { mountWithApp } from '@tests/unit/mount'
 import { createFakeApi } from '@tests/unit/fake-api'
 import { ideation } from '@src/shared/contract/ideation'
@@ -106,5 +107,26 @@ it('entwertet lokale Vorschläge bei einer Entwurfsänderung ohne neue Fassung',
   await wrapper.setProps({ model: { ...model, groups: ['Geändert'] } })
   expect(wrapper.findAll('footer button')).toHaveLength(1)
   expect(wrapper.get('[role=status]').text()).toContain('geändert')
+  wrapper.unmount()
+})
+
+it('nutzt ohne Assistenten weiter lokale Vorlagen und sendet nichts zum Anbieter', async () => {
+  const api = createFakeApi()
+  const ask = vi.fn(() => ({ reason: 'denied' as const }))
+  api.answer(ideation.proposals, ask)
+  const { wrapper } = mountWithApp(IdeaModel, {
+    api,
+    props: { environment: '/projekt', model: emptyModel(), revision: 2 }
+  })
+  const slots = usePluginSlotsStore()
+  slots.parts = slots.parts.filter((part) => part.id !== 'studio-assistants')
+  await wrapper.get('textarea').setValue('Idee')
+  await wrapper.get('.sources button:last-child').trigger('click')
+  await flushPromises()
+  expect(ask).not.toHaveBeenCalled()
+  expect(wrapper.get('[role=alert]').text()).toContain('Keine Agentenvorschläge')
+  await wrapper.get('.sources button').trigger('click')
+  await flushPromises()
+  expect(wrapper.find('.proposals').exists()).toBe(true)
   wrapper.unmount()
 })

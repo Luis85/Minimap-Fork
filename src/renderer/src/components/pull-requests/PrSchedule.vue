@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
 import type { PullRequest, PrReason } from '../../../../shared/pull-requests'
-import { useMessages } from '../../composables/use-i18n'
+import { usePrMessages } from '../../composables/use-pr-messages'
 import { usePullRequestsStore } from '../../stores/pull-requests'
 import { useAutopilotStore } from '../../stores/autopilot'
 import { useWorkflowStateStore } from '../../stores/workflow-state'
@@ -9,7 +9,7 @@ const props = defineProps<{ pr: PullRequest; compact?: boolean }>()
 const prs = usePullRequestsStore()
 const pilot = useAutopilotStore()
 const workflow = useWorkflowStateStore()
-const messages = useMessages()
+const messages = usePrMessages()
 const words = computed(() => messages.value.pullRequests)
 const problem = ref<PrReason>()
 const available = computed(() => props.pr.local && props.pr.contextId && !props.pr.closed && !props.pr.merged)

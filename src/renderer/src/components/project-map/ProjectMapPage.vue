@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import { computed, defineAsyncComponent, nextTick, ref, useTemplateRef, watch } from 'vue'
+import { openRequests } from '../../pull-requests/page'
+import { computed, nextTick, ref, useTemplateRef, watch } from 'vue'
 import type { MapNode } from '../../../../shared/project-map'
 import { useMessages } from '../../composables/use-i18n'
 import { useSidebarActions } from '../../composables/use-sidebar-actions'
@@ -8,10 +9,12 @@ import { useEnvironmentStore } from '../../stores/environment'
 import { useMapPreferences, useProjectMapNavigation } from '../../stores/project-map-navigation'
 import { useSessionsStore } from '../../stores/sessions'
 import { usePullRequestsStore } from '../../stores/pull-requests'
+import { usePluginSlotsStore } from '../../stores/plugin-slots'
 import { useDrawerStore } from '../../stores/drawer'
 import ProjectMap from './ProjectMap.vue'
 
-const ProductStudio = defineAsyncComponent(() => import('../studio/model/ProductStudio.vue'))
+const slots = usePluginSlotsStore()
+const productStudio = computed(() => slots.panes.productStudio)
 const props = defineProps<{ hidden?: boolean }>()
 const env = useEnvironmentStore()
 const folder = computed(() => env.environment?.path ?? '')
@@ -29,17 +32,14 @@ const issue = ref<'mapGap' | 'mapUnavailable'>()
 const gap = computed(() => (issue.value ? t.value.sidebar.ribbon[issue.value] : undefined))
 const covered = computed(() => !!props.hidden || !!entry.value)
 
-watch(
-  () => running.value.has('design-studio'),
-  (enabled) => {
-    if (!enabled && entry.value) {
-      issue.value = 'mapUnavailable'
-      void back()
-    }
+watch(productStudio, (enabled) => {
+  if (!enabled && entry.value) {
+    issue.value = 'mapUnavailable'
+    void back()
   }
-)
+})
 function showStudio(node: MapNode) {
-  if (!running.value.has('design-studio')) {
+  if (!productStudio.value) {
     issue.value = 'mapUnavailable'
     return
   }
@@ -76,7 +76,7 @@ watch(
 async function openRequest(path: string) {
   const project = folder.value
   if (!running.value.has('pull-requests')) return false
-  if (!(await actions.openPage('pullRequests')) || project !== folder.value) return false
+  if (!(await openRequests(actions)) || project !== folder.value) return false
   requests.open(path)
   return true
 }
@@ -123,8 +123,9 @@ function open(node: MapNode) {
       @open="open"
       @studio="showStudio"
     />
-    <ProductStudio
-      v-if="entry"
+    <component
+      :is="productStudio"
+      v-if="entry && productStudio"
       :initial="entry"
       :environment="folder"
       :back-label="t.sidebar.ribbon.mapBack"

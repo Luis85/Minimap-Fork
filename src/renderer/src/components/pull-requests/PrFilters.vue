@@ -1,13 +1,13 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import { prStages } from '../../../../shared/pull-requests'
-import { useMessages } from '../../composables/use-i18n'
+import { usePrMessages } from '../../composables/use-pr-messages'
 import { usePullRequestsStore } from '../../stores/pull-requests'
 import { active, matchesFilter, filters } from '../../pull-requests/list'
 import AppIcon from '../ui/AppIcon.vue'
 const store = usePullRequestsStore()
 defineProps<{ names: ReadonlyMap<string, string> }>()
-const t = useMessages()
+const t = usePrMessages()
 const m = computed(() => t.value.pullRequests)
 const counts = computed(() => {
   const groups = new Map<string, { open: number; blocked: number }>()

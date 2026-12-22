@@ -1,3 +1,4 @@
+import type { CoreFields } from '../core-fields'
 import type { InboxProfile } from '../../../ports/inbox-profile'
 /**
  * Haupt-Teil der Agent Inbox (erweiterungen/08, vorher `app/inbox-lifecycle.ts`): `provides` baut ihre Dienste aus
@@ -224,6 +225,29 @@ function provideInbox(core: InboxCore, scope: PluginScope<typeof inboxPlugin>) {
 }
 
 export const inboxMain = defineMainPlugin(inboxPlugin, {
+  fields: {
+    ports: { systemNotice: true, inboxHost: true, inboxJournal: true, autopilotQuestions: true, inboxHttpServer: true },
+    policy: true,
+    inboxProfile: true,
+    reviewProfile: true,
+    appFiles: true,
+    files: true,
+    gitFiles: true,
+    git: { inbox: true, checkout: true },
+    watcher: true,
+    log: true,
+    agentProvider: true,
+    providers: true,
+    platform: { id: true },
+    terminals: { isAttached: true, withBackgroundLease: true },
+    sessionTools: true,
+    list: true,
+    registry: true,
+    scopes: { scopeOf: true },
+    tray: { available: true, refresh: true },
+    mcpEndpoint: { mount: true },
+    settings: { get: true, onSet: true }
+  } satisfies CoreFields<InboxCore>,
   provides: (context: CoreContext<InboxCore, Record<never, never>, typeof inboxPlugin>) =>
     provideInbox(context.core, context),
   routes: (router, { core }, { provided }) => {

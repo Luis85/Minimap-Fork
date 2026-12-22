@@ -6,7 +6,7 @@ import {
   type PageElement,
   type PageFacts
 } from '@src/shared/studio/reanchor'
-import { markerBoxes, targetWord } from '@src/renderer/src/studio/anchoring'
+import { markerBoxes, targetWord } from '@src/renderer/src/studio/target-markers'
 
 export const scenarios = ['unique', 'similar', 'confirmed', 'collision', 'hidden'] as const
 export type Scenario = (typeof scenarios)[number]

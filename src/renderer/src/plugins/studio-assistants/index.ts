@@ -4,10 +4,12 @@
  * schließt (`useStudioTabs`), ohne Neustart.
  */
 import { studioAssistantsPlugin } from '../../../../shared/plugins/studio-assistants'
+import { proposeModel } from '../../stores/studio-assistants/studio-ideas'
 import { defineRendererPlugin } from '../define'
 import { studioAssistantTabs } from './tabs'
 
 export const studioAssistantsRenderer = defineRendererPlugin(studioAssistantsPlugin, {
   pages: {},
+  studioProposals: proposeModel,
   capabilities: { 'design-studio.tabs': studioAssistantTabs }
 })

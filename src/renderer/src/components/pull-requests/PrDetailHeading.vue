@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { prStages, type PullRequest } from '../../../../shared/pull-requests'
 import { useSidebarActions } from '../../composables/use-sidebar-actions'
-import { useMessages } from '../../composables/use-i18n'
+import { usePrMessages } from '../../composables/use-pr-messages'
 import { usePullRequestsStore } from '../../stores/pull-requests'
 import { useWorkContextsStore } from '../../stores/work-contexts'
 import { computed } from 'vue'
@@ -10,7 +10,7 @@ const props = defineProps<{ pr: PullRequest }>()
 const store = usePullRequestsStore()
 const contexts = useWorkContextsStore()
 const actions = useSidebarActions()
-const t = useMessages()
+const t = usePrMessages()
 const m = computed(() => t.value.pullRequests)
 const context = computed(() => contexts.contexts.find((c) => c.id === props.pr.contextId))
 const busy = computed(() => store.saving || store.loading)

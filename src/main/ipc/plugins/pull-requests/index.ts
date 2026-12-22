@@ -1,3 +1,4 @@
+import type { CoreFields } from '../core-fields'
 /**
  * Haupt-Teil der Kern-Erweiterung Pull Requests (native-pull-requests): Er baut den Dienst der Pull Requests beim
  * ersten Gebrauch aus Teilen des Kerns (`createPullRequests`) und meldet den Bereich `pullRequests` an. Abgeschaltet
@@ -30,6 +31,18 @@ interface PullRequestsCore {
 type Context = CoreContext<PullRequestsCore, Record<never, never>, typeof pullRequestsPlugin>
 
 export const pullRequestsMain = defineMainPlugin(pullRequestsPlugin, {
+  fields: {
+    git: true,
+    files: true,
+    prProfile: true,
+    workflows: true,
+    workContexts: true,
+    board: true,
+    boardConfig: true,
+    ports: { pullRequestGit: true, prPersonalGit: true },
+    autopilot: { touch: true },
+    registry: { environmentOf: true }
+  } satisfies CoreFields<PullRequestsCore>,
   provides: ({ core }: Context) =>
     createPullRequests({ ...core, packageTickets: (root, target, id) => packageTickets(core, root, target, id) }),
   routes(router, { core }, { provided: service }) {

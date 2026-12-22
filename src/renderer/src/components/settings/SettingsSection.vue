@@ -6,9 +6,10 @@
 import { defineAsyncComponent, type Component } from 'vue'
 import type { SectionId } from '../../settings/settings-sections'
 
+import { usePluginSlotsStore } from '../../stores/plugin-slots'
 const lazy = defineAsyncComponent
-
-const SECTIONS: Record<SectionId, Component> = {
+const plugins = usePluginSlotsStore()
+const SECTIONS: Record<Exclude<SectionId, `inbox-${string}`>, Component> = {
   // Allgemein (app-rahmen/85)
   general: lazy(() => import('./SettingsGeneralSection.vue')),
 
@@ -27,18 +28,6 @@ const SECTIONS: Record<SectionId, Component> = {
   // Anbieter › Ollama (ollama-integration/09, G23)
   ollama: lazy(() => import('./ProviderOllama.vue')),
 
-  // Inbox › Nachrichten (app-rahmen/87)
-  'inbox-messages': lazy(() => import('./SettingsInboxMessages.vue')),
-
-  // Inbox › Ausführung (app-rahmen/87)
-  'inbox-execution': lazy(() => import('./SettingsInboxExecution.vue')),
-
-  // Inbox › Kommunikation (app-rahmen/87)
-  'inbox-communication': lazy(() => import('./SettingsInboxCommunication.vue')),
-
-  // Inbox › Verbindungen und Diagnose (app-rahmen/87)
-  'inbox-connections': lazy(() => import('./SettingsInboxConnections.vue')),
-
   // Autopilot (app-rahmen/89)
   autopilot: lazy(() => import('./SettingsAutopilot.vue')),
 
@@ -56,8 +45,12 @@ const SECTIONS: Record<SectionId, Component> = {
 }
 
 defineProps<{ section: SectionId }>()
+function core(id: SectionId): id is keyof typeof SECTIONS {
+  return Object.hasOwn(SECTIONS, id)
+}
 </script>
 
 <template>
-  <component :is="SECTIONS[section]" />
+  <component v-if="core(section)" :is="SECTIONS[section]" />
+  <component v-else-if="plugins.panes.inboxSettings" :is="plugins.panes.inboxSettings" :section="section" />
 </template>

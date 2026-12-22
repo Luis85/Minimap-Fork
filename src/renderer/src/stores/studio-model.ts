@@ -1,4 +1,5 @@
 import { defineStore } from 'pinia'
+import { usePluginSlotsStore } from './plugin-slots'
 import { api } from '../app/api'
 import type { WorkflowDocument } from '../../../shared/contract/workflows'
 import type { WorkflowDefinition } from '../../../shared/workflows/model'
@@ -15,7 +16,8 @@ export const useStudioModelStore = defineStore('studio-model', () => {
   }
   return {
     proposals: (environment: string, idea: string, revision: number, types: string[]) =>
-      api.ideation.proposals({ environment, idea, revision, types }),
+      usePluginSlotsStore().studioProposals?.({ environment, idea, revision, types }) ??
+      Promise.resolve({ reason: 'unavailable' as const }),
     create,
     save: ({ file, revision }: WorkflowDocument, definition: WorkflowDefinition) =>
       api.workflows.save({ file, revision, definition }),
