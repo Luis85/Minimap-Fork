@@ -25,7 +25,7 @@ export const keyOverview: KeyOverviewMessages = {
     chooseHit: 'Choose result',
     openHit: 'Open result',
     openHitBeside: 'Open result beside',
-    nextTab: 'Next, previous tab',
+    nextSearchFilter: 'Next, previous search filter',
     showTab: 'Show tab 1 to 8',
     closeOverlay: 'Close search, dialog or popup',
     backToGrid: 'Back to grid',
