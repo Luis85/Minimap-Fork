@@ -51,16 +51,24 @@ export function failures(turn: Turn) {
   const attempts = new Set<number>()
   const recovered = new Set<number>()
   turn.steps.forEach((s, i) => {
-    if (s.kind !== 'tool' || s.state === 'proposal') return
-    const previous = open.get(s.name)
+    if (
+      s.kind !== 'tool' ||
+      s.state === 'proposal' ||
+      s.name.includes('•••') ||
+      s.name.length >= 512 ||
+      s.action === s.name
+    )
+      return
+    const identity = JSON.stringify([s.action, s.name])
+    const previous = open.get(identity)
     if (previous != null && s.name) {
       attempts.add(i)
       if (s.state === 'completed') {
         recovered.add(i)
-        open.delete(s.name)
+        open.delete(identity)
       }
     }
-    if (s.state === 'failed') open.set(s.name, i)
+    if (s.state === 'failed') open.set(identity, i)
   })
   return {
     attempts,

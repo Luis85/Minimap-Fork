@@ -2,13 +2,14 @@
 import { computed, ref } from 'vue'
 import { useHarnessMessages } from '../../composables/use-harness-messages'
 import type { TurnRow } from '../../../../shared/harness/turns'
+import SessionSummary from './SessionSummary.vue'
 import { totals } from '../../../../shared/harness/metrics'
 import { formatElapsed } from './run-time'
 import { currentLocale } from '../../composables/use-i18n'
 import { formatUsd } from '../../costs/format'
 const messages = useHarnessMessages()
 const c = computed(() => messages.value.harnessDetails)
-const props = defineProps<{ rows: TurnRow[] }>()
+const props = defineProps<{ rows: TurnRow[]; selected: string; session: string; terminal: boolean }>()
 defineEmits<{ inspect: [key: string] }>()
 const options = ['duration', 'cost', 'tokens', 'tools', 'failures'] as const
 const metric = ref<(typeof options)[number]>('duration')
@@ -31,6 +32,8 @@ const chart = computed(() => {
 </script>
 <template>
   <section>
+    <SessionSummary v-if="session && !terminal" :key="session" :session="session" />
+    <strong>{{ c.currentPage }} · {{ rows.length }}</strong>
     <div class="measure">{{ c.progress }}<b>{{ summary.done }} / {{ summary.count }}</b></div>
     <div class="measure">
       {{ c.average
@@ -47,7 +50,12 @@ const chart = computed(() => {
         <option v-for="key in options" :key="key" :value="key">{{ c[key] }}</option>
       </select></label
     >
-    <button v-for="point in chart" :key="point.row.key" @click="$emit('inspect', point.row.key)">
+    <button
+      v-for="point in chart"
+      :key="point.row.key"
+      :aria-current="selected === point.row.key"
+      @click="$emit('inspect', point.row.key)"
+    >
       <span>{{ point.row.provider }} · {{ point.row.ordinal }}<br />{{ c[point.row.status] }}</span>
       <span class="rail"><i :style="{ width: point.width + '%' }" /></span>
       <b>{{ point.label }}</b>
@@ -76,6 +84,10 @@ button {
   border-bottom: 1px solid var(--line);
   padding: 6px;
   cursor: pointer;
+}
+button[aria-current='true'] {
+  background: var(--selected);
+  box-shadow: inset 3px 0 var(--accent);
 }
 button:hover {
   background: var(--hover);

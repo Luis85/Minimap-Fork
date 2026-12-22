@@ -2,6 +2,7 @@
 import { computed, ref, shallowRef, watch } from 'vue'
 import { useHarnessMessages } from '../../composables/use-harness-messages'
 import type { Turn } from '../../../../shared/harness/turns'
+import { runViews as tabs, type RunView } from '../../../../shared/harness/trace'
 import type { TurnRow } from '../../../../shared/harness/turns'
 import { pricesFor } from '../../../../shared/harness/metrics'
 import { priceTableOf } from '../../costs/money'
@@ -20,13 +21,25 @@ const props = defineProps<{
   turn: Turn
   baseline: Turn | undefined
   rows: TurnRow[]
+  session: string
+  terminal: boolean
   name: string
   date: string
   frozen: boolean
 }>()
 const emit = defineEmits<{ baseline: [value: Turn | undefined]; freeze: []; inspect: [key: string] }>()
-const tabs = ['trace', 'diff', 'costs', 'compare', 'trends', 'map', 'report'] as const
-const tab = ref<(typeof tabs)[number]>('trace')
+const tab = defineModel<RunView>('panel', { required: true })
+const group = ref<string>()
+watch(
+  () => props.turn.key,
+  () => {
+    group.value = undefined
+  }
+)
+function drill(kind?: string) {
+  show('trace')
+  group.value = kind
+}
 
 const store = useCostPricesStore()
 const rates = shallowRef<ReturnType<typeof priceTableOf>>()
@@ -41,6 +54,7 @@ watch(
 )
 const estimate = computed(() => pricesFor(props.turn, rates.value))
 function show(value: typeof tab.value) {
+  group.value = undefined
   tab.value = value
   if (!['map', 'trends'].includes(value)) emit('freeze')
 }
@@ -61,7 +75,15 @@ function remember() {
     <nav class="views" :aria-label="c.title">
       <button v-for="item in tabs" :key="item" :aria-pressed="tab === item" @click="show(item)">{{ c[item] }}</button>
     </nav>
-    <HarnessFlow v-if="tab === 'trace'" :key="turn.key" :turn="turn" :frozen="frozen" @freeze="emit('freeze')" />
+    <HarnessFlow
+      v-if="tab === 'trace'"
+      :key="turn.key"
+      :turn="turn"
+      :frozen="frozen"
+      :group="group"
+      @clear="group = undefined"
+      @freeze="emit('freeze')"
+    />
     <RunFiles v-else-if="tab === 'diff'" :key="turn.key" :turn="turn" />
     <RunCost v-else-if="tab === 'costs'" :turn="turn" :estimate="estimate" />
     <RunCompare
@@ -72,8 +94,15 @@ function remember() {
       @remember="remember"
       @clear="emit('baseline', undefined)"
     />
-    <RunTrends v-else-if="tab === 'trends'" :rows="rows" @inspect="inspect" />
-    <RunMap v-else-if="tab === 'map'" :turn="turn" :frozen="frozen" @trace="show('trace')" />
+    <RunTrends
+      v-else-if="tab === 'trends'"
+      :rows="rows"
+      :selected="turn.key"
+      :session="session"
+      :terminal="terminal"
+      @inspect="inspect"
+    />
+    <RunMap v-else-if="tab === 'map'" :turn="turn" :frozen="frozen" @trace="drill" />
     <RunReport v-else :key="turn.key" :turn="turn" />
   </article>
 </template>
@@ -135,5 +164,17 @@ h2 {
   display: block;
   background: var(--stage-teal);
   height: 100%;
+}
+@container (max-width:610px) {
+  h2 {
+    margin-bottom: 4px;
+  }
+  .views {
+    gap: 0 12px;
+    margin-bottom: 8px;
+  }
+  .views button {
+    padding: 5px 0;
+  }
 }
 </style>

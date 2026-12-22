@@ -8,6 +8,7 @@ import { useTurnLog } from '../../composables/use-turn-log'
 import LogPreferences from './LogPreferences.vue'
 import SessionPages from './SessionPages.vue'
 import RunExplorer from './RunExplorer.vue'
+import type { RunView } from '../../../../shared/harness/trace'
 import { logLimit } from '../../../../shared/harness/turns'
 import { maskText } from '../../../../shared/util/mask-secrets'
 const props = defineProps<{ hidden?: boolean }>()
@@ -23,6 +24,7 @@ useInvestigation().receive(
   'harnessDetails',
   () => !props.hidden,
   (id) => {
+    panel.value = 'trace'
     rolling.value = true
     if (scope.value === id) follow()
     else scope.value = id
@@ -34,7 +36,8 @@ function latest() {
   rolling.value = false
   if (through.value) page()
 }
-const historyRows = computed(() => log.value?.rows ?? [])
+const collapsed = ref(false)
+const panel = ref<RunView>('trace')
 const rows = computed(() => log.value?.rows.slice(0, rolling.value ? logLimit : 5) ?? [])
 const current = computed(() => log.value?.rows.find((row) => row.key === detail.value?.key))
 const missing = computed(() => frozen.value && !current.value)
@@ -61,10 +64,13 @@ function date(at: number | null) {
 }
 </script>
 <template>
-  <section class="harness">
+  <section class="harness" :class="{ collapsed }">
     <header>
       <button class="button small" @click="$emit('back')">{{ c.back }}</button>
       <h1 ref="title" tabindex="-1">{{ c.title }}</h1>
+      <button class="button small collapse" :aria-expanded="!collapsed" @click="collapsed = !collapsed">
+        {{ c.log }} · {{ rows.length }}
+      </button>
       <LogPreferences :terminal="terminal" />
       <select v-model="scope" :aria-label="c.session">
         <option value="">{{ c.all }}</option>
@@ -106,7 +112,10 @@ function date(at: number | null) {
           v-if="detail"
           :baseline="baseline"
           @baseline="baseline = $event"
-          :rows="historyRows"
+          :rows="rows"
+          v-model:panel="panel"
+          :session="scope"
+          :terminal="terminal"
           @inspect="inspect"
           :turn="detail"
           :frozen="frozen"
@@ -248,7 +257,36 @@ main {
   padding: 12% 0;
   text-align: center;
 }
+.collapse {
+  display: none;
+}
 @container (max-width:740px) {
+  .collapse {
+    display: block;
+  }
+  .collapsed aside {
+    display: none;
+  }
+  .collapsed .layout {
+    grid-template-rows: minmax(0, 1fr);
+  }
+  header {
+    gap: 6px;
+    padding: 8px 12px;
+  }
+  .controls {
+    gap: 6px;
+    margin-bottom: 8px;
+  }
+  .rows {
+    scroll-snap-type: x proximity;
+  }
+  .rows button {
+    scroll-snap-align: start;
+  }
+  main {
+    padding: 10px 12px;
+  }
   .layout {
     grid-template-columns: 100%;
     grid-template-rows: auto minmax(0, 1fr);

@@ -1,6 +1,8 @@
 import { harnessDetailsLink } from './harness-details-link'
 export const harnessDetails = {
   trace: 'Ablauf',
+  allSteps: 'Alle Schritte zeigen',
+  refreshSummary: 'Statistik aktualisieren',
   diff: 'Änderungen',
   costs: 'Kosten',
   compare: 'Vergleich',

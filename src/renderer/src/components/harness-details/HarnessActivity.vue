@@ -7,15 +7,18 @@ import { timeSpan, clockTime, formatElapsed } from './run-time'
 import { useHarnessMessages } from '../../composables/use-harness-messages'
 import { currentLocale } from '../../composables/use-i18n'
 import type { Turn } from '../../../../shared/harness/turns'
-const props = defineProps<{ turn: Turn; visible: boolean }>()
+const props = defineProps<{ turn: Turn; visible: boolean; group: string | undefined }>()
+defineEmits<{ clear: [] }>()
 const messages = useHarnessMessages()
 const c = computed(() => messages.value.harnessDetails)
 const scale = computed(() => timeSpan(props.turn))
+const legend = computed(() => (scale.value.span ? c.value.overlap : c.value.noScale))
+const ticks = computed(() => (scale.value.span ? [0, 0.5, 1] : []))
 function duration(value?: number) {
   return value == null ? c.value.unknown : formatElapsed(value, currentLocale(), c.value)
 }
 const incidents = computed(() => failures(props.turn))
-const steps = computed(() =>
+const all = computed(() =>
   waterfall(props.turn).map((step) => ({
     ...step,
     kindLabel: step.action ?? step.kind,
@@ -24,6 +27,7 @@ const steps = computed(() =>
     retry: incidents.value.recovered.has(step.index) ? c.value.recovered : c.value.retryCount
   }))
 )
+const steps = computed(() => (props.group ? all.value.filter((step) => step.kindLabel === props.group) : all.value))
 function position(step: Turn['steps'][number]) {
   const { start, span } = scale.value
   if (step.at == null || start === null || !span) return undefined
@@ -35,7 +39,11 @@ function state(text: string) {
 </script>
 <template>
   <RunIntervals :turn="turn" />
-  <p>{{ scale.span ? c.overlap : c.noScale }}</p>
+  <p class="caption">{{ legend }}</p>
+  <button class="button small" v-if="group" @click="$emit('clear')">{{ c.allSteps }}</button>
+  <div class="axis">
+    <span v-for="ratio in ticks" :key="ratio">{{ duration(scale.span * ratio) }}</span>
+  </div>
   <ol>
     <li v-for="(step, i) in steps" :key="i">
       <div class="action">
@@ -57,13 +65,21 @@ function state(text: string) {
   </ol>
 </template>
 <style scoped>
+.axis {
+  display: flex;
+  justify-content: space-between;
+  font-size: 12px;
+  border-bottom: 1px solid var(--line);
+  margin-top: 10px;
+}
 ol {
   padding: 0;
+  margin-top: 0;
   list-style: none;
   font-variant-numeric: tabular-nums;
 }
 li {
-  padding: 12px 0;
+  padding: 8px 0;
   border-top: 1px solid var(--line);
 }
 .action {
@@ -104,7 +120,7 @@ i.file {
 i.failed {
   background: var(--danger);
 }
-@container (max-width:980px) {
+@container (min-width:0px) {
   .action {
     grid-template-columns: auto 1fr 1fr auto;
     gap: 6px;

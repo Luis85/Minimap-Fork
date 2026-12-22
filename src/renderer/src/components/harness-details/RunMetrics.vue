@@ -62,7 +62,21 @@ p {
 }
 @container (max-width:610px) {
   dl {
-    grid-template-columns: 1fr 1fr;
+    gap: 4px 8px;
+    margin: 6px 0 0;
+    padding-top: 6px;
+  }
+  dd {
+    font-size: 12px;
+  }
+  p {
+    margin: 4px 0;
+  }
+  dl div:nth-child(2) {
+    display: none;
+  }
+  dl {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 }
 </style>

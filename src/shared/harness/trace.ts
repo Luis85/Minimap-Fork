@@ -1,4 +1,6 @@
 import type { Turn } from './turns'
+export const runViews = ['trace', 'diff', 'costs', 'compare', 'trends', 'map', 'report'] as const
+export type RunView = (typeof runViews)[number]
 import { maskText } from '../util/mask-secrets'
 type TraceStep = Turn['steps'][number] & { index: number; label: string }
 export function waterfall(turn: Turn): TraceStep[] {

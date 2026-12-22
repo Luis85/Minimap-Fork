@@ -3,13 +3,13 @@ import { computed, ref } from 'vue'
 import { useHarnessMessages } from '../../composables/use-harness-messages'
 import type { Turn } from '../../../../shared/harness/turns'
 import HarnessActivity from './HarnessActivity.vue'
-const props = defineProps<{ frozen: boolean; turn: Turn }>()
-const emit = defineEmits<{ freeze: [] }>()
+const props = defineProps<{ frozen: boolean; turn: Turn; group: string | undefined }>()
+const emit = defineEmits<{ freeze: []; clear: [] }>()
 const messages = useHarnessMessages()
 const c = computed(() => messages.value.harnessDetails)
 const stages = ['input', 'system', 'activity', 'output'] as const
 const stage = ref<(typeof stages)[number]>(
-  props.turn.steps.length || props.turn.status === 'active' || props.turn.meter?.calls.length ? 'activity' : 'system'
+  props.group || props.turn.steps.length || props.turn.status !== 'unknown' ? 'activity' : 'system'
 )
 const visible = ref(false)
 const guidance = computed(() => (props.frozen ? c.value.stable : c.value.inspect))
@@ -32,6 +32,7 @@ const system = computed(() => [
 ])
 function choose(item: typeof stage.value) {
   emit('freeze')
+  emit('clear')
   stage.value = item
   visible.value = false
 }
@@ -77,7 +78,13 @@ const response = computed(
       </template>
     </dl>
     <p v-else>{{ c.privacy }}</p>
-    <HarnessActivity v-if="stage === 'activity'" :turn="turn" :visible="visible" />
+    <HarnessActivity
+      v-if="stage === 'activity'"
+      :turn="turn"
+      :visible="visible"
+      :group="group"
+      @clear="emit('clear')"
+    />
     <template v-else-if="visible">
       <section v-for="part in content" :key="part.title">
         <h4 v-if="part.title">{{ part.title }}</h4>
@@ -156,7 +163,7 @@ strong {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  margin-top: 24px;
+  margin-top: 8px;
   border-bottom: 1px solid var(--line);
 }
 h3 {
@@ -183,10 +190,22 @@ dd {
 }
 @container (max-width:610px) {
   .flow {
-    grid-template-columns: 1fr 1fr;
+    gap: 4px;
   }
-  .flow button:nth-child(2)::after {
+  .flow b,
+  .flow span,
+  .flow button::after {
     display: none;
+  }
+  .flow strong {
+    font-size: 12px;
+    margin: 0;
+  }
+  .flow button {
+    padding: 6px 0;
+  }
+  p {
+    margin: 6px 0;
   }
 }
 </style>

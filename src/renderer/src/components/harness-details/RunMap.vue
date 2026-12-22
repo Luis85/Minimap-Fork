@@ -1,15 +1,16 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import { useHarnessMessages } from '../../composables/use-harness-messages'
+import { waterfall } from '../../../../shared/harness/trace'
 import type { Turn } from '../../../../shared/harness/turns'
 const messages = useHarnessMessages()
 const c = computed(() => messages.value.harnessDetails)
 const props = defineProps<{ turn: Turn; frozen: boolean }>()
-defineEmits<{ trace: [] }>()
+defineEmits<{ trace: [group?: string] }>()
 const nodes = computed(() => {
-  const groups = new Map<string, Turn['steps']>()
-  for (const step of props.turn.steps) {
-    const key = c.value[step.action ?? step.kind]
+  const groups = new Map<NonNullable<Turn['steps'][number]['action']> | Turn['steps'][number]['kind'], Turn['steps']>()
+  for (const step of waterfall(props.turn)) {
+    const key = step.action ?? step.kind
     const list = groups.get(key) ?? []
     list.push(step)
     groups.set(key, list)
@@ -30,8 +31,8 @@ const nodes = computed(() => {
         <span>{{ c.input }}</span><b>{{ turn.provider }}</b><span>{{ turn.model || c.unknown }}</span>
       </div>
       <div class="nodes">
-        <button v-for="node in nodes" :key="node.name" @click="$emit('trace')">
-          <b>{{ node.name }} · {{ node.count }}</b>
+        <button v-for="node in nodes" :key="node.name" @click="$emit('trace', node.name)">
+          <b>{{ c[node.name] }} · {{ node.count }}</b>
           <small>{{ c.active }} · {{ node.active }} &nbsp; {{ c.failed }} · {{ node.errors }}</small>
         </button>
         <p v-if="!nodes.length">{{ c.noActivity }}</p>
@@ -49,6 +50,25 @@ const nodes = computed(() => {
   align-items: center;
   margin: 24px 0;
   text-align: center;
+}
+.source,
+.sink {
+  position: relative;
+}
+.source::after,
+.sink::before {
+  content: '';
+  position: absolute;
+  top: 50%;
+  height: 1px;
+  width: 18px;
+  background: var(--line);
+}
+.source::after {
+  left: 100%;
+}
+.sink::before {
+  right: 100%;
 }
 b,
 small {
@@ -92,6 +112,10 @@ small {
   color: var(--stage-teal);
 }
 @container (max-width:720px) {
+  .source::after,
+  .sink::before {
+    display: none;
+  }
   .map {
     grid-template-columns: 1fr;
   }

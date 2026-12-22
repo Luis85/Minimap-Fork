@@ -2,6 +2,8 @@ import { harnessDetailsLink } from './harness-details-link'
 import type { harnessDetails as German } from '../de/harness-details'
 export const harnessDetails: typeof German = {
   trace: 'Trace',
+  allSteps: 'Show all steps',
+  refreshSummary: 'Refresh statistics',
   diff: 'Changes',
   costs: 'Costs',
   compare: 'Compare',
