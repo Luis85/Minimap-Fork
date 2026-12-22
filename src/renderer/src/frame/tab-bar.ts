@@ -31,6 +31,12 @@ export interface TabNames {
   workspace(id: string): string | undefined
 }
 
+/** Die ID des Hauptbereichs als `tabpanel` (`EnvironmentView.vue`); jeder Tab steuert ihn (`aria-controls`). */
+export const TAB_PANEL_ID = 'main-tabpanel'
+
+/** Die ID des Elements eines Tabs, auf die der Hauptbereich mit `aria-labelledby` zeigt. */
+export const tabElementId = (id: number): string => `main-tab-${id}`
+
 const fileName = (path: string): string => path.split(/[\\/]/).at(-1) || path
 
 type ContentTitles = {
@@ -80,6 +86,18 @@ function pageTitle(view: Page, m: Messages, names: TabNames): string {
   return PAGE_TITLES[view.kind]?.(view, m) ?? names.page(view.kind) ?? m.tabs.page
 }
 
+/** Der Name des gespeicherten Workspace eines Workspace-Tabs aus der Bibliothek, solange sie ihn kennt. */
+const savedName = (tab: Pick<TabEntry, 'workspaceId'>, names: TabNames): string | undefined =>
+  tab.workspaceId === undefined ? undefined : names.workspace(tab.workspaceId) || undefined
+
+/**
+ * Ob der Titel nur das Wort der Art ist: ein Workspace-Tab ohne bekannten Namen, der erste unbenannte („Workspace“).
+ * Sein Name sagt das Wort dann einmal („Workspace, 3 Felder“ statt „Workspace, Workspace, 3 Felder“).
+ */
+export function titleIsKind(tab: Pick<TabEntry, 'kind' | 'workspaceId' | 'number'>, names: TabNames): boolean {
+  return tab.kind === 'workspace' && savedName(tab, names) === undefined && (tab.number ?? 1) === 1
+}
+
 /**
  * Der Titel eines Tabs: ein gespeicherter Workspace-Tab nach seinem Namen in der Bibliothek, ein unbenannter
  * „Workspace n“ (app-rahmen/93), eine Seite wie im Ribbon, eine Session, ein Terminal oder eine Datei allein nach
@@ -90,8 +108,7 @@ export function tabTitle(
   m: Messages,
   names: TabNames
 ): string {
-  if (tab.kind === 'workspace')
-    return (tab.workspaceId !== undefined && names.workspace(tab.workspaceId)) || m.tabs.workspace(tab.number ?? 1)
+  if (tab.kind === 'workspace') return savedName(tab, names) || m.tabs.workspace(tab.number ?? 1)
   const { view } = tab
   if (view.kind !== 'open') return pageTitle(view, m, names)
   const root = view.layout.root
@@ -103,14 +120,26 @@ export function tabKind(tab: Pick<TabEntry, 'kind' | 'panes'>, m: Messages): str
   return tab.kind === 'workspace' ? m.tabs.kinds.workspace(tab.panes) : m.tabs.kinds[tab.kind]
 }
 
+/** Was der Name eines Tabs zusammensetzt: Titel, Art und ob der Titel schon das Wort der Art ist (`titleIsKind`). */
+export interface TabName {
+  title: string
+  kind: string
+  titleIsKind?: boolean
+}
+
 /**
- * Der Name eines Tabs für Vorleser und Tooltip: Titel, Art, „braucht dich“, wenn eine Session dich braucht
- * (app-rahmen/97, `needs`), und „Tab n von m“. Heißt ein Workspace-Tab nur „Workspace“, steht das Wort einmal
- * („Workspace, 3 Felder, Tab 1 von 2“).
+ * Der Name eines Tabs für Vorleser: Titel, Art, „braucht dich“, wenn eine Session dich braucht (app-rahmen/97,
+ * `needs`), und „Tab n von m“. Ist der Titel nur das Wort der Art, steht es einmal („Workspace, 3 Felder, Tab 1 von 2“).
+ * Den Tooltip baut `tabTooltip` ohne Art und Stelle.
  */
-export function tabLabel(title: string, kind: string, index: number, count: number, m: Messages, needs = ''): string {
-  const parts = kind.startsWith(`${title},`) ? [kind] : [title, kind]
+export function tabLabel(name: TabName, index: number, count: number, m: Messages, needs = ''): string {
+  const parts = name.titleIsKind ? [name.kind] : [name.title, name.kind]
   return [...parts, ...(needs ? [needs] : []), m.tabs.position(index + 1, count)].join(', ')
+}
+
+/** Der Tooltip eines Tabs: sein Titel und, wenn eine Session dich braucht, das Wort dazu (app-rahmen/97). */
+export function tabTooltip(title: string, needs = ''): string {
+  return needs ? `${title}, ${needs}` : title
 }
 
 /** Was eine Taste auf einem Tab tut; `focus` bewegt nur den Fokus (manuelle Aktivierung). */

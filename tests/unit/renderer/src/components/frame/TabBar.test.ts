@@ -29,6 +29,19 @@ describe('TabBar (app-rahmen/92)', () => {
     expect(tabsOf(wrapper).map((tab) => tab.attributes('aria-selected'))).toEqual(['false', 'false', 'true'])
   })
 
+  it('nennt im Tooltip nur den Titel; Art und Stelle stehen im Namen für Vorleser', async () => {
+    const { wrapper } = await mountBar()
+    expect(tabsOf(wrapper).map((tab) => tab.attributes('title'))).toEqual(['Sessions', 'Archiv', 'Workspace'])
+  })
+
+  it('jeder Tab steuert den Hauptbereich (`tabpanel`) und hat eine eigene ID, auf die er zeigt', async () => {
+    const { wrapper } = await mountBar()
+    const ids = tabsOf(wrapper).map((tab) => tab.attributes('id'))
+    expect(new Set(ids).size).toBe(3)
+    expect(ids.every((id) => id?.startsWith('main-tab-'))).toBe(true)
+    expect(tabsOf(wrapper).every((tab) => tab.attributes('aria-controls') === 'main-tabpanel')).toBe(true)
+  })
+
   it('steht auch mit nur einem Tab', async () => {
     const { wrapper } = mountWithApp(TabBar)
     await flushPromises()

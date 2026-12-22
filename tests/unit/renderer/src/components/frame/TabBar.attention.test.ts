@@ -54,7 +54,7 @@ describe('TabBar: „braucht dich“ am Tab (app-rahmen/97)', () => {
     expect(status.get('.tab-status-word').text()).toBe('braucht dich')
     expect(status.get('.tab-status-count').text()).toBe('1')
     expect(first!.attributes('aria-label')).toBe('Ticket 92, Tab, braucht dich, Tab 2 von 4')
-    expect(first!.attributes('title')).toBe(first!.attributes('aria-label'))
+    expect(first!.attributes('title')).toBe('Ticket 92, braucht dich')
     expect(second!.find('.tab-status').exists()).toBe(false)
   })
 
@@ -67,7 +67,7 @@ describe('TabBar: „braucht dich“ am Tab (app-rahmen/97)', () => {
     // Schmal blendet der Container `tab` das Wort aus und die Zahl ein; Name und Tooltip behalten das Wort.
     expect(front.get('.tab-status-count').text()).toBe('2')
     expect(front.attributes('aria-label')).toBe('Workspace, 2 Felder, 2 brauchen dich, Tab 4 von 4')
-    expect(front.attributes('title')).toBe(front.attributes('aria-label'))
+    expect(front.attributes('title')).toBe('Workspace, 2 brauchen dich')
   })
 
   it('sagt einen Tab im Hintergrund einmal an, gebündelt; der vordere sagt nichts', async () => {

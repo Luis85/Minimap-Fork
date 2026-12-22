@@ -15,6 +15,7 @@ import { useWorkspaceSidebarDrop } from '../../composables/use-workspace-sidebar
 import { workspaceFocus } from '../../frame/workspace-focus'
 import { useMainArea } from '../../composables/use-main-area'
 import { activePaneElement } from '../../frame/pane-element'
+import { TAB_PANEL_ID, tabElementId } from '../../frame/tab-bar'
 import { useDialogsStore } from '../../stores/dialogs'
 import { useDragStore } from '../../stores/drag'
 import { useDrawerStore } from '../../stores/drawer'
@@ -160,7 +161,13 @@ useEnvironmentFollowers({
     >
       <!-- Die Tabs über dem Hauptbereich, immer zu sehen (app-rahmen/92); außerhalb von `.content` und seiner Größe. -->
       <TabBar :folder-name="environment.name" />
-      <div ref="content" class="content">
+      <div
+        :id="TAB_PANEL_ID"
+        ref="content"
+        class="content"
+        role="tabpanel"
+        :aria-labelledby="mainView.frontTab ? tabElementId(mainView.frontTab.id) : undefined"
+      >
         <SessionOverview
           ref="overview"
           :hidden="overviewHidden"

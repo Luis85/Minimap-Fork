@@ -1,5 +1,14 @@
 import { describe, expect, it } from 'vitest'
-import { opensNewTab, tabKey, tabKind, tabLabel, tabTitle, type TabNames } from '@src/renderer/src/frame/tab-bar'
+import {
+  opensNewTab,
+  tabKey,
+  tabKind,
+  tabLabel,
+  tabTitle,
+  tabTooltip,
+  titleIsKind,
+  type TabNames
+} from '@src/renderer/src/frame/tab-bar'
 import { single } from '@src/renderer/src/frame/layout'
 import type { View } from '@src/renderer/src/frame/view-history'
 import { messagesFor } from '@src/shared/i18n'
@@ -37,7 +46,7 @@ describe('tabTitle', () => {
     expect(tabTitle({ kind: 'workspace', view, workspaceId: 'w1' }, de, names)).toBe('Review')
     // Fehlt der Name (die Bibliothek lädt noch), bleibt das Wort.
     expect(tabTitle({ kind: 'workspace', view, workspaceId: 'w9' }, de, names)).toBe('Workspace')
-    expect(tabLabel('Workspace 2', tabKind({ kind: 'workspace', panes: 1 }, de), 0, 2, de)).toBe(
+    expect(tabLabel({ title: 'Workspace 2', kind: tabKind({ kind: 'workspace', panes: 1 }, de) }, 0, 2, de)).toBe(
       'Workspace 2, Workspace, 1 Feld, Tab 1 von 2'
     )
   })
@@ -69,25 +78,45 @@ describe('tabTitle', () => {
 
 describe('tabLabel', () => {
   it('nennt Titel, Art und „Tab n von m“', () => {
-    expect(tabLabel('Archiv', tabKind({ kind: 'loose', panes: 0 }, de), 1, 3, de)).toBe(
+    expect(tabLabel({ title: 'Archiv', kind: tabKind({ kind: 'loose', panes: 0 }, de) }, 1, 3, de)).toBe(
       'Archiv, loser Tab, Tab 2 von 3'
     )
-    expect(tabLabel('Archive', tabKind({ kind: 'loose', panes: 0 }, en), 1, 3, en)).toBe(
+    expect(tabLabel({ title: 'Archive', kind: tabKind({ kind: 'loose', panes: 0 }, en) }, 1, 3, en)).toBe(
       'Archive, temporary tab, Tab 2 of 3'
     )
   })
 
   it('sagt „Workspace“ beim Workspace-Tab nur einmal, mit der Zahl der Felder', () => {
-    expect(tabLabel('Workspace', tabKind({ kind: 'workspace', panes: 3 }, de), 0, 2, de)).toBe(
-      'Workspace, 3 Felder, Tab 1 von 2'
-    )
+    const kind = tabKind({ kind: 'workspace', panes: 3 }, de)
+    expect(tabLabel({ title: 'Workspace', kind, titleIsKind: true }, 0, 2, de)).toBe('Workspace, 3 Felder, Tab 1 von 2')
     expect(tabKind({ kind: 'workspace', panes: 1 }, de)).toBe('Workspace, 1 Feld')
   })
 
   it('nennt „braucht dich“ vor der Stelle, wenn eine Session dich braucht (app-rahmen/97)', () => {
-    expect(tabLabel('Review', tabKind({ kind: 'workspace', panes: 3 }, de), 0, 2, de, '2 brauchen dich')).toBe(
+    const kind = tabKind({ kind: 'workspace', panes: 3 }, de)
+    expect(tabLabel({ title: 'Review', kind }, 0, 2, de, '2 brauchen dich')).toBe(
       'Review, Workspace, 3 Felder, 2 brauchen dich, Tab 1 von 2'
     )
+  })
+
+  it('entscheidet aus dem Tab, nicht aus dem Text, ob der Titel das Wort der Art ist', () => {
+    expect(titleIsKind({ kind: 'workspace' }, names)).toBe(true)
+    expect(titleIsKind({ kind: 'workspace', workspaceId: 'w9' }, names)).toBe(true)
+    expect(titleIsKind({ kind: 'workspace', number: 2 }, names)).toBe(false)
+    expect(titleIsKind({ kind: 'workspace', workspaceId: 'w1' }, names)).toBe(false)
+    expect(titleIsKind({ kind: 'loose' }, names)).toBe(false)
+    // Ein gespeicherter Workspace, der „Workspace, 3 Felder“ heißt, behält Titel und Art.
+    const kind = tabKind({ kind: 'workspace', panes: 3 }, de)
+    expect(tabLabel({ title: 'Workspace, 3 Felder', kind }, 0, 1, de)).toBe(
+      'Workspace, 3 Felder, Workspace, 3 Felder, Tab 1 von 1'
+    )
+  })
+})
+
+describe('tabTooltip', () => {
+  it('nennt den Titel und „braucht dich“, ohne Art und Stelle (die stehen nur im Namen für Vorleser)', () => {
+    expect(tabTooltip('Review')).toBe('Review')
+    expect(tabTooltip('Review', '2 brauchen dich')).toBe('Review, 2 brauchen dich')
   })
 })
 
