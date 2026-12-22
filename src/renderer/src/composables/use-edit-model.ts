@@ -64,6 +64,8 @@ export function createEditModel(options: EditModelOptions) {
   /** Die Datei ist bearbeitbar und der Editor zeigt sie. */
   const editing = computed(() => base.value !== undefined)
   const dirty = computed(() => !!base.value && (base.value.text === undefined || draft.value !== base.value.text))
+  /** Eine neue Datei (`startNew`) entsteht auch leer: Ohne Stand auf der Platte gibt es auch unverändert zu speichern. */
+  const needsSave = computed(() => dirty.value || (base.value?.hash === null && base.value.text !== undefined))
 
   /** Nimmt einen Stand der Datei auf, wie ihn die Vorschau meldet. */
   function accept(preview: FilePreview): void {
@@ -173,9 +175,7 @@ export function createEditModel(options: EditModelOptions) {
   async function saveNow(silent: boolean, merge?: MergeChoice): Promise<boolean> {
     if (merge && !canMerge(merge)) return false
     const current = base.value
-    // Eine neue Datei (`startNew`) entsteht auch leer: Ohne Stand auf der Platte gibt es auch unverändert zu speichern.
-    const unwritten = current?.hash === null && current.text !== undefined
-    if (!current || (!dirty.value && !unwritten)) return true
+    if (!current || !needsSave.value) return true
     saving.value = true
     failure.value = ''
     try {

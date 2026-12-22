@@ -5,7 +5,7 @@ import { randomUUID } from 'node:crypto'
 import { is, parse } from 'valibot'
 import type { InventoryReader } from '../ports/native-inventory'
 import type { FolderFactsReader } from '../ports/native-folder-facts'
-import { nativeFolderFacts } from './native-folder-facts'
+import { folderFactsOf } from './native-folder-facts'
 import { inventoryProvider, type Inventory } from '../../shared/sessions/native-inventory'
 import type { AbsolutePath, SessionId } from '../../shared/brands'
 import type { NativeSnapshot } from '../../shared/sessions/native-session'
@@ -386,7 +386,7 @@ export function createNativeSessions(
     list,
     discover,
     inventory,
-    ...nativeFolderFacts(readFolderFacts),
+    ...folderFactsOf(readFolderFacts),
     gitAllowed,
     find,
     ...shelf,

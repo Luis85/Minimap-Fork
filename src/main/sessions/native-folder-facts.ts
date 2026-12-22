@@ -8,7 +8,7 @@ import type { NativeConversation } from './native-conversation'
  * Leser `unsupported`; die Gründe des Lesers werden zu denen einer nativen Session: nicht lesbar und nicht geöffnet
  * `unavailable`, kein Gedächtnis `missing`.
  */
-export function nativeFolderFacts(reader: FolderFactsReader | undefined) {
+export function folderFactsOf(reader: FolderFactsReader | undefined) {
   async function folderFacts(item: NativeConversation): Promise<NativeReply<NativeFolderFacts>> {
     if (!reader) return { reason: 'unsupported' }
     const read = await reader.facts(item.snapshot.providerId, item.entry.cwd)
