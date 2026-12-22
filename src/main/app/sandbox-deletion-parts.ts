@@ -16,6 +16,7 @@ import {
   createSandboxDeletion,
   createSandboxGuard,
   createSandboxKeeping,
+  createSandboxListing,
   createSandboxWorkers,
   type Inside,
   type PlanData,
@@ -143,6 +144,7 @@ export function sandboxEndings(
   const guard = createSandboxGuard({ files, folders, place, markerOf, workers })
   const shared = { files, folders, guard, planData, log }
   return {
+    all: createSandboxListing({ folders, place, guard, markerOf }),
     deletion: createSandboxDeletion({ ...shared, place, workers, changesOf }),
     keeping: createSandboxKeeping({ ...shared, git, dialog, recents, platform: paths })
   }

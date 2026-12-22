@@ -43,7 +43,7 @@ export function sandboxParts(
   return {
     ...sandboxes,
     changesOf,
-    /** `deletion`: Löschen, Nachsehen und Reste; `keeping`: „Behalten …“. Für die Tickets 06, 08 und 09. */
+    /** `all`: jede Sandbox des Profils; `deletion`: Löschen, Nachsehen und Reste; `keeping`: „Behalten …“. Für die Tickets 06, 08 und 09. */
     ...sandboxEndings(parts, { appFiles, log, dialog, recents, running }, { place, markerOf, changesOf })
   }
 }

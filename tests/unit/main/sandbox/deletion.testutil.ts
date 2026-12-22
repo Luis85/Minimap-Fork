@@ -11,6 +11,7 @@ import {
   createSandboxes,
   createSandboxGuard,
   createSandboxKeeping,
+  createSandboxListing,
   createSandboxWorkers,
   type WorkerParts
 } from '@src/main/sandbox'
@@ -148,7 +149,8 @@ export function deletionIn(root: AbsolutePath, changes: { folders?: Partial<Sand
     await writeFile(join(worktree, 'w.txt'), 'w')
     return made.path
   }
-  return { ...deletion, keeping, chooseFolder, remember, git, sandbox, sandboxes, work, log, planData, forget }
+  const all = createSandboxListing({ folders, place, guard, markerOf: sandboxes.markerOf })
+  return { ...deletion, all, keeping, chooseFolder, remember, git, sandbox, sandboxes, work, log, planData, forget }
 }
 
 /** Ein Ordner mit Markierung, ohne die Einrichtung einer echten Sandbox. */
