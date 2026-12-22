@@ -2,7 +2,7 @@
  * Die Dateien der Aufrufe und Prompttexte (cli-aufrufe/07, /08, /17): Ein Fachmodul liest eine ganz und ändert sie in
  * einem Zug. Welche Datei es ist und wie sie liegt, weiß nur der Adapter.
  */
-export type StoredRead =
+type StoredRead =
   | { ok: true; value: Record<string, unknown> | undefined }
   | { ok: false; reason: 'corrupt' | 'unsupported-version' | 'io' }
 

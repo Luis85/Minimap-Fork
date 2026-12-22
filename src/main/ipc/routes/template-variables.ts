@@ -6,7 +6,8 @@ import { templateVariables as contract } from '../../../shared/contract/template
 import type { PathPlatform } from '../../../shared/path-containment'
 import type { Disposable } from '../../ports/disposable'
 import type { WindowRegistry } from '../../ports/window-registry'
-import { readTemplateExample, type ExampleReads } from '../../sessions'
+import { readTemplateExample } from '../../sessions'
+import type { ExampleReads } from '../../ports/git-reads'
 import type { AppRouter } from '../sender'
 import { environmentPathIn } from './window'
 

@@ -15,7 +15,8 @@ import { fillStartPlaceholders, startNeedsGit } from '../../shared/template-vari
 import type { TemplateContext } from '../../shared/template-variables/types'
 import { overridesNeedGit } from '../../shared/cli-calls/template'
 import type { PathOverrides } from '../../shared/cli-calls/types'
-import { readBranchAndBase, type BranchReads } from './branch-and-base'
+import { readBranchAndBase } from './branch-and-base'
+import type { BranchReads } from '../ports/git-reads'
 import type { StartInput } from '../ports/claude-cli'
 
 interface StartPlace {

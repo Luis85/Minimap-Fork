@@ -7,9 +7,7 @@
 import { mainBranchOf, remoteBranchesOf } from '../../shared/git/branches'
 import { branchesOf } from '../../shared/git/new-worktree'
 import { currentBranchOf } from '../../shared/git/worktree-output'
-import type { GitCli } from '../ports/git-cli'
-
-export type BranchReads = Pick<GitCli, 'currentBranch' | 'listBranches' | 'remoteBranches'>
+import type { BranchReads } from '../ports/git-reads'
 
 /** `undefined` ohne Repository oder ohne `git`; ohne Branch (detached) ist `branch` leer. */
 export async function readBranchAndBase(

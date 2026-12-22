@@ -8,10 +8,8 @@ import { sameFolder, type PathPlatform } from '../../shared/path-containment'
 import { isoDay } from '../../shared/template-variables/app'
 import { environmentContext } from '../../shared/template-variables/environment'
 import type { TemplateExample } from '../../shared/template-variables/types'
-import type { GitCli } from '../ports/git-cli'
-import { readBranchAndBase, type BranchReads } from './branch-and-base'
-
-export type ExampleReads = BranchReads & Pick<GitCli, 'listWorktrees'>
+import type { ExampleReads } from '../ports/git-reads'
+import { readBranchAndBase } from './branch-and-base'
 
 /** Ein angehängter Worktree: nicht der erste Eintrag von `git worktree list`. */
 async function isLinkedWorktree(cli: ExampleReads, folder: string, platform: PathPlatform): Promise<boolean> {

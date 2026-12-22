@@ -213,6 +213,7 @@ Wer im Hauptprozess auf eine Tatsache des Katalogs wartet, abonniert sie über `
 | `sessions.overview.onChanged` | `sessions/mail-queue.ts` | Die Post wartet auf den Stand einer nativen Session (bereit, belegt), den kein Ereignis trägt. |
 | `settings.onSet` | `ipc/plugins/extension-switch-events.ts`, `ipc/plugins/switch.ts`, `mcp-endpoint/switch.ts`, `menu/menu.ts` | Der erste ist Ursprung von `extension.*`; `switch.ts` setzt den Schalter selbst um (seine Fehlschläge melden `extension.disabled` mit `crashed`); die anderen hören auf Einstellungen ohne Ereignis (Port und Start des Endpunkts, Seitenleiste, automatisches Speichern). |
 | `claudeReady.onChanged`, Sprache, Tray, `tool.onChanged` | Menü, Fenster, Übergaben | Zustand der App, keine Tatsache des Katalogs; ihn tragen Kanäle der Klasse `state`. |
+| `callOverrides.onChanged`, `prompts.onChanged` | `ipc/routes/cli-calls.ts`, `ipc/routes/prompts.ts` | Die Abweichungen der Aufrufe und der Prompttexte (cli-aufrufe/08, 15), ein Zustand der Einstellungen; ihn tragen die Kanäle `cli-calls.changed` und `prompts.changed` der Klasse `state`. |
 
 ### Zeitgeber mit Grund
 
