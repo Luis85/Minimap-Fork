@@ -1,3 +1,7 @@
+---
+stage: build
+---
+
 # 04: Baustein: ein Sandbox-Projekt sicher löschen
 
 **What to build:** Ein Baustein im Hauptprozess (ohne Oberfläche) löscht eine Sandbox samt Worktrees und Minimaps eigenen Daten zu ihr, nur innerhalb des Sandbox-Ordners, ohne Verknüpfungen zu folgen, und verweigert es, solange ein fremder Prozess darin schreibt.
@@ -34,3 +38,4 @@ Plan: [Entscheidungen](../specs/sandbox-projekt.md) 4, 7, 8, 12, 13, 24, 25; [AD
 - 2026-12-20: Aus dem früheren Ticket „Sandbox-Projekte beim Beenden löschen“ geschnitten; die Rückfrage beim Beenden ist jetzt 09 (Entscheidung 25).
 - Prüfung von Hand vor dem Schließen: `claude` im eigenen Terminal in einer Sandbox starten, dann löschen lassen: Sandbox bleibt. Unter Windows eine Datei der Sandbox in einem Editor offen halten: Sandbox bleibt.
 - 2026-12-20: Übergabe an den Autopilot.
+- 2026-12-22: Gebaut in Welle 2 (7482c8c89 bis 332def2ec), Prüfung am Ende. Offen bis dahin: echte Verweise unter macOS und Linux, Löschen mit offenem Explorer oder Editor von Hand.
