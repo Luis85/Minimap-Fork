@@ -10,7 +10,7 @@ Die erste Ansicht beantwortet eine Frage. Was muss ich entscheiden, was kann ich
 
 ## Entwicklungsstand
 
-Die [Umsetzung](specs/umsetzung.md#vor-dem-ersten-lauf) umfasst 63 Aufträge in diesem Bereich und acht im nativen Chat. Die [Übergabe](specs/uebergabe.md) enthält Abhängigkeiten, Prüfschritte und die vier manuellen Nachweise. Alle Aufgaben bleiben in der Triage.
+Die [Umsetzung](specs/umsetzung.md#vor-dem-ersten-lauf) umfasst 63 Aufträge in diesem Bereich und acht im nativen Chat. Die [Übergabe](specs/uebergabe.md) enthält Abhängigkeiten, Prüfschritte und die vier manuellen Nachweise. Gebaut in PR #75 (2026-12-22): Die Aufträge stehen in der Prüfspalte (`stage: verify`); offen sind die Folgetickets 64 bis 68, die Prüfungen durch Personen (33, native N50) und die Produktfragen in den Kommentaren der Tickets.
 
 ## Pläne
 
