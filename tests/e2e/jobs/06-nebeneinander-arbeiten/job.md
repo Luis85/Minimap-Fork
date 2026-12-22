@@ -236,8 +236,8 @@ Datei: `im-losen-tab-nachsehen.e2e.mjs`
 
 Datei: `zwischen-tabs-wechseln.e2e.mjs`
 
-- **Auslöser:** Klick auf einen anderen Workspace-Tab, Strg+Tab, Strg+Bild auf und Mod+Umschalt+Bild ab aus dem Terminal, „Alle Tabs“ mit Suche, „Neuer Workspace-Tab“, „Tab schließen“ im Kontextmenü eines Tabs.
-- **Ergebnis:** Sessions und Shells in Tabs dahinter laufen weiter, ohne neues `attach` und ohne neue Shell; eine geänderte Datei übersteht den Wechsel ohne Rückfrage und steht danach unverändert da; erst Schließen ihres Tabs fragt, einmal (app-rahmen/94, Entscheidung 21).
+- **Auslöser:** Klick auf einen anderen Workspace-Tab, Strg+Tab, Strg+Bild auf und Mod+Umschalt+Bild ab aus dem Terminal, „Alle Tabs“ mit Suche, „Neuer Workspace-Tab“, „Tab schließen“ im Kontextmenü eines Tabs, „In Tab verschieben …“ im Menü eines Felds.
+- **Ergebnis:** Sessions und Shells in Tabs dahinter laufen weiter, ohne neues `attach` und ohne neue Shell, auch wenn ihr Feld in einen anderen Tab umzieht (app-rahmen/100); eine geänderte Datei übersteht den Wechsel ohne Rückfrage und steht danach unverändert da; erst Schließen ihres Tabs fragt, einmal (app-rahmen/94, Entscheidung 21).
 - **Grenzen:** PTY der Session (nachgebautes `attach`, das seine Starts in `eingabe-<attachId>.starts` zählt), Shells im Hauptprozess (`shell.kept()`), Rückfrage im Fenster, Datei auf der Platte.
 
 ### Journey: Terminals in Tabs dahinter laufen weiter: kein neues attach, keine zweite Shell
@@ -251,6 +251,8 @@ Datei: `zwischen-tabs-wechseln.e2e.mjs`
 7. „Alle Tabs“, „2“ ins Suchfeld, Enter → die Liste ist zu, „Workspace 2“ vorn (app-rahmen/99).
 8. Starts von `attach` → genau einer; Shells im Hauptprozess → dieselbe eine.
 9. Zurück im ersten Tab „x“ ins Terminal tippen → Mitschrift `x`, weiter ein Start.
+10. „Weitere Aktionen“ der Session, „In Tab verschieben …“, „Workspace 2“ → „Workspace 2“ vorn, die Session rechts neben der Shell; der erste Tab hat ein Feld (app-rahmen/100).
+11. „y“ ins umgezogene Terminal tippen → Mitschrift `xy`, weiter ein Start.
 
 ### Journey: Eine geänderte Markdown-Datei übersteht den Wechsel ohne Rückfrage; erst Schließen des Tabs fragt
 
