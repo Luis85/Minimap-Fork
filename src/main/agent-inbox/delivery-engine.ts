@@ -129,9 +129,9 @@ export class DeliveryEngine {
     })
   }
 
-  private async reproject(): Promise<void> {
+  private async reproject(managed = true): Promise<void> {
     const { snapshot, hasCoordinated } = this.input
-    if (snapshot.checkout === undefined || !hasCoordinated) return
+    if (!managed || snapshot.checkout === undefined || !hasCoordinated) return
     if (await this.runtime.dispatch?.reconcile(this.root, snapshot, this.journal, this.now(), this.runtime.uuid))
       this.changed()
   }
@@ -242,7 +242,7 @@ export class DeliveryEngine {
     if (!id) return
     const reservation = await this.reserve(row, id)
     // Den Grund, etwa einen belegten Empfänger, kennt nur der gemeinsame Anspruch.
-    if (!reservation) return row.managed ? this.reproject() : undefined
+    if (!reservation) return this.reproject(!!row.managed)
     const template = !bound ? await turnTemplate(this.runtime, this.root, profile) : undefined
     if (!bound && profile.template && template === undefined) {
       await this.set(reservation, 'blocked', 'provider-unavailable')

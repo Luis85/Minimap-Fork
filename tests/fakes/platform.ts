@@ -241,6 +241,8 @@ async function printTurn(
   if (!sessionId) return { reason: 'failed' }
   if (signal.aborted) return { reason: 'canceled' }
   const mode = /\bINBOX_(RETRY|WAIT|REPLY)\b/.exec(stdin)?.[1]
+  // Scheitert endgültig, bis ein neuer Auftrag INBOX_REPLY verlangt.
+  if (stdin.includes('INBOX_FAIL') && mode !== 'REPLY') return { exitCode: 1, stderr: 'Gescheitert' }
   if (mode === 'RETRY' && !failedPrintSessions.has(sessionId)) {
     failedPrintSessions.add(sessionId)
     return { exitCode: 1, stderr: 'ENOTFOUND' }

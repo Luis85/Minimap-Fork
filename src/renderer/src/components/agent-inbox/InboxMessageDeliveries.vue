@@ -4,13 +4,13 @@ import type { Delivery } from '../../../../shared/agent-inbox/delivery'
 import type { JobSummary } from '../../../../shared/agent-inbox/jobs'
 import type { SessionId } from '../../../../shared/brands'
 import type { InboxMessage } from '../../../../shared/agent-inbox/model'
-import { needsDecision } from '../../agent-inbox/delivery-state'
 import { nameOf } from '../../agent-inbox/threads'
 import { api } from '../../app/api'
 import { useMessages } from '../../composables/use-i18n'
 import { useInboxChatOpenStore } from '../../stores/inbox-chat-open'
 import { useInboxDelivery } from '../../stores/inbox-delivery'
 import { useInboxStore } from '../../stores/inbox'
+import InboxDeliveryActions from './InboxDeliveryActions.vue'
 import InboxDeliveryDialog from './InboxDeliveryDialog.vue'
 import InboxDeliveryStatus from './InboxDeliveryStatus.vue'
 import InboxJobDialog from './InboxJobDialog.vue'
@@ -71,21 +71,13 @@ function closeTranscript(): void {
   </ul>
   <InboxDeliveryDialog v-if="draft && !transcript && !job" :message="message" :deliveries="rows" @close="draft = false">
     <template #transcript="{ delivery: row }">
-      <button v-if="row.sessionId" class="button quiet" type="button" @click="openTranscript(row)">
-        {{ t.inbox.transcript.open }}
-      </button>
-      <button v-if="needsDecision(row)" class="button small" type="button" @click="openJob(row.id)">
-        {{ t.inbox.delivery.decide }}
-      </button>
-      <button
-        v-if="row.blockedBy"
-        class="button quiet"
-        type="button"
-        @click="jump(row.blockedBy.threadId, row.blockedBy.messageId)"
-      >
-        {{ t.inbox.delivery.openBlocker }}
-      </button>
-      <span v-if="jobFailed === row.id" role="alert">{{ t.inboxJobs.error.unavailable }}</span>
+      <InboxDeliveryActions
+        :delivery="row"
+        :failed="jobFailed === row.id"
+        @transcript="openTranscript(row)"
+        @decide="openJob(row.id)"
+        @open="jump"
+      />
     </template>
   </InboxDeliveryDialog>
   <InboxJobDialog
