@@ -2,7 +2,7 @@
 schema_version: 3
 id: "pr-feature-entwicklungsmetriken-3c0aff0"
 title: "Entwicklungsmetriken aus GitHub und Git erfassen"
-stage: "in-development"
+stage: "in-review"
 claim:
   status: "claimed"
   since: "2026-12-22T16:11:26.693Z"
@@ -13,53 +13,53 @@ branch: "feature/entwicklungsmetriken"
 base: "main"
 worktree: ".claude/worktrees/feature-entwicklungsmetriken"
 created_at: "2026-12-22T16:11:26.693Z"
-updated_at: "2026-12-22T16:51:27.838Z"
+updated_at: "2026-12-22T17:29:01.272Z"
 github:
   number: 326
   url: "https://github.com/MichaelKayos/Minimap/pull/326"
   node_id: "PR_kwDOWAAyNc8AAAABZIXjnw"
   state: "open"
-  draft: true
+  draft: false
   author: "Luis85"
   assignees:
     - "Luis85"
   labels:
     - "claimed"
-    - "stage:in-development"
+    - "stage:in-review"
   milestone: null
-  head_sha: "46a9f8996d346ed4fc8277a32abab787eaf842ea"
+  head_sha: "75a77c77c028a259a1722b4ef822f213de875dd9"
   head_repository: "MichaelKayos/Minimap"
   cross_repository: false
   maintainer_can_modify: false
   mergeable: "mergeable"
-  merge_state: "unstable"
+  merge_state: "clean"
   auto_merge: false
   review_decision: null
   review_requests: []
   reviews: []
   checks:
-    passing: 0
+    passing: 24
     failing: 0
-    pending: 2
-    skipped: 11
+    pending: 0
+    skipped: 13
     failing_names: []
-  additions: 1015
+  additions: 1096
   deletions: 1
-  changed_files: 16
-  commits: 1
+  changed_files: 17
+  commits: 4
   comments: 0
   closing_issues: []
   created_at: "2026-12-22T16:51:23Z"
-  updated_at: "2026-12-22T16:51:26Z"
+  updated_at: "2026-12-22T17:28:59Z"
   closed_at: null
   merged_at: null
   merged_by: null
-  synced_at: "2026-12-22T16:51:27.838Z"
+  synced_at: "2026-12-22T17:29:01.272Z"
 ---
 
 # Entwicklungsmetriken aus GitHub und Git erfassen
 
-`pr-feature-entwicklungsmetriken-3c0aff0` · [#326](https://github.com/MichaelKayos/Minimap/pull/326) · Stufe: in-development
+`pr-feature-entwicklungsmetriken-3c0aff0` · [#326](https://github.com/MichaelKayos/Minimap/pull/326) · Stufe: in-review
 
 ## Worum es geht
 
