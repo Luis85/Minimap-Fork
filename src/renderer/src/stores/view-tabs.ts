@@ -12,6 +12,7 @@ import { refresh, type Resolve } from '../frame/layout-memory'
 import type { Content, Layout } from '../frame/layout'
 import { terminalOf, type NavigationStep, type TabTarget } from '../frame/main-view'
 import { paneShowing } from '../frame/pane-showing'
+import { canMoveToTab, moveTargetsOf } from '../frame/tab-move'
 import {
   frontTab,
   linkWorkspace,
@@ -172,6 +173,16 @@ export function useTabWays({ tabs, navigate, freshPane }: TabHost) {
     keepTab: (tab: number): Promise<boolean> => navigate({ type: 'keep-tab', tab }),
     /** Mod+Umschalt+Bild auf/ab (app-rahmen/98, 99): verschiebt den Tab an die Stelle `to`; kein Weg, kein Schritt im Verlauf. */
     moveTab: (tab: number, to: number): void => void (tabs.value = moveTab(tabs.value, tab, to)),
+    /** Ob das Feld in einen anderen Tab umziehen kann (app-rahmen/100): Es zeigt etwas und ist nicht gesperrt. */
+    canMoveToTab: (pane: PaneId | undefined): boolean => pane !== undefined && canMoveToTab(tabs.value, pane),
+    /** Die IDs der Workspace-Tabs, in die das Feld umziehen kann, in der Folge der Leiste. */
+    moveTargets: (pane: PaneId): number[] => moveTargetsOf(tabs.value, pane).map(({ id }) => id),
+    /**
+     * Ziehen auf einen Tab und „In Tab verschieben …“: Das Feld zieht in den Workspace-Tab `tab` um, ohne `tab` in
+     * einen neuen; das Ziel kommt nach vorn. Terminal und Entwurf ziehen mit, nichts fragt.
+     */
+    moveToTab: (pane: PaneId, tab?: number): Promise<boolean> =>
+      navigate(tab === undefined ? { type: 'move-to-tab', pane } : { type: 'move-to-tab', pane, tab }),
     /** Ein Klick auf den Tab bringt ihn nach vorn. */
     showTab: (tab: number): Promise<boolean> => navigate({ type: 'front-tab', tab }),
     /** Schließt den Tab; verlässt dabei eine Datei mit Ungespeichertem ihr Feld, fragt sie vorher. */
