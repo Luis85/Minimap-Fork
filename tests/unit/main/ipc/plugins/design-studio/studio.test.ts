@@ -59,6 +59,7 @@ describe('Route des Studios', () => {
           providers: [],
           host: true,
           instances: [],
+          registrations: [],
           watchers: [{ id: 1, owner: 'board', root: env, started: 1 }]
         }),
         studioProfile: jsonStudio(appData),

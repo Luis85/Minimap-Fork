@@ -1,6 +1,9 @@
 import type { monitorHistory as de } from '../de/monitor-history'
 
 export const monitorHistory: typeof de = {
+  extensions: 'Extension measurements',
+  elapsed: 'Duration',
+  extensionResult: { ok: 'Succeeded', failed: 'Failed', aborted: 'Aborted' },
   history: 'Diagnostic history',
   source: 'Source',
   all: 'All',

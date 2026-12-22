@@ -7,6 +7,7 @@
 import { asObject } from '../../../shared/util/as-object'
 import type { EventId } from '../../../shared/brands'
 import type { CoreEvent } from '../../../shared/contract/events'
+import { projectEvent } from '../../../shared/extension-api/event-view'
 import type { WorkflowRun } from '../../../shared/workflows/journal'
 import { detects, scheduleDue, type Trigger, type ObservedWait } from '../../../shared/workflows/triggers'
 import { carriesRun, wakes, wakesOf } from '../../../shared/workflows/trigger-events'
@@ -130,6 +131,11 @@ export function matchesEvent(
   event: CoreEvent,
   all: WorkflowRun[]
 ) {
+  if (event.name === 'ticket.created') {
+    if (!projectEvent('ticket.created', environment, event)) return false
+    const latest = source.latest?.() ?? cursor
+    if (latest && latest.split(':')[0] !== event.id.split(':')[0]) return false
+  }
   // Eine mitgemeldete Kern-Umgebung darf auch ein ausdrückliches where nicht wechseln.
   if (!event.name.startsWith('ext.')) {
     const root = asObject(event.payload)['environment']
@@ -170,21 +176,27 @@ function advanced(row: Activation, cursor: EventId, events: Occurrence[]): Updat
 async function replay(row: Activation, source: TriggerSources, all: WorkflowRun[]): Promise<Update | undefined> {
   const latest = source.latest?.()
   const restart = latest && latest !== row.cursor ? { patch: { cursor: latest }, events: [] } : undefined
+  const gap = () => {
+    if (row.trigger.kind === 'event' && row.trigger.event === 'ticket.created') source.refreshTickets?.()
+    return restart
+  }
   if (!row.cursor || !source.since) return restart
   const events: Occurrence[] = []
-  let cursor = row.cursor
+  let cursor: EventId = row.cursor
+  // Überlappende Seiten dürfen denselben Auftrag nicht zweimal erzeugen.
+  function accept(event: CoreEvent) {
+    if (!after(event.id, cursor)) return
+    if (matchesEvent(source, row.environment, row.trigger, cursor, event, all))
+      events.push(...occurrence(row, event, all))
+    cursor = event.id
+  }
   for (let page = 0; page < REPLAY_PAGES; page++) {
     const result = await source.since(cursor)
-    if ('reason' in result) return restart
-    events.push(
-      ...result.events.flatMap((event) =>
-        matchesEvent(source, row.environment, row.trigger, row.cursor, event, all) ? occurrence(row, event, all) : []
-      )
-    )
-    cursor = result.events.at(-1)?.id ?? cursor
+    if ('reason' in result) return gap()
+    for (const event of result.events) accept(event)
     if (!result.more) return advanced(row, cursor, events)
   }
-  return restart
+  return gap()
 }
 
 /** Einmal je Öffnen der Umgebung: Verpasstes nachlesen und den Zustand mit dem Stempel vergleichen. */

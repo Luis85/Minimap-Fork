@@ -13,12 +13,12 @@ branch: "feature/entwicklungsmetriken"
 base: "main"
 worktree: ".claude/worktrees/feature-entwicklungsmetriken"
 created_at: "2026-12-22T16:11:26.693Z"
-updated_at: "2026-12-22T17:29:01.272Z"
+updated_at: "2026-12-22T19:03:16.140Z"
 github:
   number: 326
   url: "https://github.com/MichaelKayos/Minimap/pull/326"
   node_id: "PR_kwDOWAAyNc8AAAABZIXjnw"
-  state: "open"
+  state: "merged"
   draft: false
   author: "Luis85"
   assignees:
@@ -27,34 +27,34 @@ github:
     - "claimed"
     - "stage:in-review"
   milestone: null
-  head_sha: "75a77c77c028a259a1722b4ef822f213de875dd9"
+  head_sha: "6acf2c07ec32c71c7dc8cd607fc23de8fdd3337a"
   head_repository: "MichaelKayos/Minimap"
   cross_repository: false
   maintainer_can_modify: false
-  mergeable: "mergeable"
-  merge_state: "clean"
+  mergeable: "unknown"
+  merge_state: "unknown"
   auto_merge: false
   review_decision: null
   review_requests: []
   reviews: []
   checks:
-    passing: 24
+    passing: 30
     failing: 0
     pending: 0
-    skipped: 13
+    skipped: 7
     failing_names: []
   additions: 1096
   deletions: 1
   changed_files: 17
-  commits: 4
+  commits: 5
   comments: 0
   closing_issues: []
   created_at: "2026-12-22T16:51:23Z"
-  updated_at: "2026-12-22T17:28:59Z"
-  closed_at: null
-  merged_at: null
-  merged_by: null
-  synced_at: "2026-12-22T17:29:01.272Z"
+  updated_at: "2026-12-22T18:42:41Z"
+  closed_at: "2026-12-22T18:42:38Z"
+  merged_at: "2026-12-22T18:42:38Z"
+  merged_by: "Luis85"
+  synced_at: "2026-12-22T19:03:16.140Z"
 ---
 
 # Entwicklungsmetriken aus GitHub und Git erfassen

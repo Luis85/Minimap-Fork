@@ -1,3 +1,4 @@
+import { createActivityLedger } from '../../../shared/registration'
 import { defineStore } from 'pinia'
 import { usePluginSlotsStore } from './plugin-slots'
 import { api } from '../app/api'
@@ -8,6 +9,7 @@ import type { ProductCommand } from '../../../shared/studio/product-model'
 // Die Studio-Vorschau behält ihren eigenen Entwurf. Die Arbeitskopie im
 // Workflow-Bereich darf beim Speichern einer Variante nicht wechseln.
 export const useStudioModelStore = defineStore('studio-model', () => {
+  const activity = createActivityLedger()
   function create(next: string, definition: WorkflowDefinition, source?: WorkflowDocument) {
     const id = 'workflow-' + crypto.randomUUID()
     if (!source) return api.workflows.create({ file: next, definition: { ...definition, id, name: next.slice(0, -5) } })
@@ -15,6 +17,7 @@ export const useStudioModelStore = defineStore('studio-model', () => {
     return source.definition.version ? api.workflows.restore(input) : api.workflows.copy(input)
   }
   return {
+    activity,
     proposals: (environment: string, idea: string, revision: number, types: string[]) =>
       usePluginSlotsStore().studioProposals?.({ environment, idea, revision, types }) ??
       Promise.resolve({ reason: 'unavailable' as const }),

@@ -8,7 +8,8 @@
 import { jsonSettings } from '@src/main/adapters/app-data/settings'
 import * as v from 'valibot'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { eventIdOf } from '@src/shared/brands'
+import { createActivityLedger } from '@src/shared/registration'
+import { absolutePath, eventIdOf } from '@src/shared/brands'
 import type { CoreEvent } from '@src/shared/contract/events'
 import { request } from '@src/shared/contract/define'
 import { definePlugin } from '@src/shared/plugins/define'
@@ -89,8 +90,12 @@ function core(seen: CoreEvent[]) {
   )
   const since = vi.fn<(events: readonly CoreEvent[]) => void>()
   const probeMain = defineMainPlugin(probe, {
-    provides: ({ api }) => {
-      api.events.on('ticket.moved', (event) => void seen.push(event))
+    provides: ({ api, observeActivity }) => {
+      const row = observeActivity?.(absolutePath('/a'), { kind: 'subscriptions', name: 'ticket' })
+      api.events.on('ticket.moved', (event) => {
+        row?.notify()
+        seen.push(event)
+      })
       return {
         async read(from: string) {
           if (from === 'start') return 'bereit'
@@ -109,14 +114,15 @@ function core(seen: CoreEvent[]) {
     broadcast: vi.fn(),
     log: { error: vi.fn(), info: vi.fn() }
   })
-  switchMainPlugins([probeMain], router, {}, { error: vi.fn() }, { settings, coreApi })
-  return { sink, journal, settings, subscribed, since, call }
+  const ledger = createActivityLedger()
+  switchMainPlugins([probeMain], router, {}, { error: vi.fn() }, { settings, coreApi, trackActivity: ledger.start })
+  return { sink, journal, settings, subscribed, since, call, ledger }
 }
 
 describe('API v1 im Haupt-Teil einer Kern-Erweiterung (erweiterungen/19, Kriterium 4)', () => {
   it('hört mit events.on und liest mit since über denselben Strom und dasselbe Journal; abgeschaltet hört sie nicht mehr', async () => {
     const seen: CoreEvent[] = []
-    const { sink, journal, settings, subscribed, since, call } = core(seen)
+    const { sink, journal, settings, subscribed, since, call, ledger } = core(seen)
     // Vor dem ersten Gebrauch keine API, kein Abo.
     expect(subscribed).toEqual([])
 
@@ -137,5 +143,13 @@ describe('API v1 im Haupt-Teil einer Kern-Erweiterung (erweiterungen/19, Kriteri
     await vi.waitFor(() => expect(journal.events).toHaveLength(3))
     await new Promise((done) => setTimeout(done, 20))
     expect(seen).toHaveLength(2)
+    expect(ledger.read('/a')).toMatchObject([
+      {
+        source: { owner: 'kernprobe', name: 'ticket', kind: 'subscriptions' },
+        deliveries: 2,
+        ended: expect.any(Number)
+      }
+    ])
+    expect(ledger.read('/b')).toEqual([])
   })
 })
