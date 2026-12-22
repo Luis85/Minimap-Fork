@@ -34,3 +34,12 @@ Der Rebase-Plan nennt vollständige Commit-IDs und geschlossene Aktionen. Der Gi
 Der Konflikteditor prüft die unaufgelösten Indexeinträge und den vollständigen Ausgangstext erneut. Die Arbeitsdatei erhält ihre bisherige Kodierungsmarke und Zeilenenden. Vormerken bleibt ausdrücklich getrennt.
 
 Die Repository-Übersicht liest die vorhandenen Git-, Worktree- und PR-Stände. Ein identischer Branch-Name belegt keine Urheberschaft. Die Herkunft zeigt bestätigte Commit-Ereignisse mit identischer Objekt-ID getrennt von zugehörigen Arbeitsständen und PRs.
+## Gemeinsamer Stand, Planung und Wiederherstellung
+
+`useRepositoryState` fasst die beobachteten Zustände von Checkout, Arbeitskopie, Branches und Worktrees zusammen. Leiste, Kontrollzentren, Worktree-Ansicht und Ticketvergleich nutzen dieselben Quellen und zeigen fehlende Informationen als unbekannt. Die Ansicht ist kein atomarer Git-Lesevorgang. Für eine Schreibentscheidung gilt ausschließlich die erneute Prüfung im Hauptprozess.
+
+`executePlan` koordiniert Vorschau, Bestätigung und erneute Prüfung für lokale Revisionen, interaktiven Rebase und Tag-Veröffentlichung. Ein Reflog-Eintrag lässt sich als unveränderliche Objekt-ID in einen neuen Branch übernehmen. Ein Worktree-Vergleich pinnt beide bekannten Spitzen. Offene Dateien werden pro Seite separat über die Worktree-API gelesen.
+
+Remote-Änderungen akzeptieren einzelne HTTPS-Adressen ohne eingebettete Zugangsdaten oder die Form git@host:pfad. Abruf- und Push-Adresse müssen übereinstimmen. Eine Tag-Veröffentlichung nennt genau ein Objekt und ein Ziel unter refs/tags/. Ein abweichendes Ziel wird nicht überschrieben. Das lokale Löschen prüft die Objekt-ID auch im Git-Befehl.
+
+Die Beobachtung eines Dateipfads in einer Session steht getrennt vom bestätigten Commit-Nachweis. Ein gleicher Pfad allein belegt keine Urheberschaft.

@@ -29,6 +29,12 @@ Die spezialisierten Aufrufer für Chat und Workflows bleiben bestehen. Die Seite
 
 Beim ausdrücklichen Abgleich ergänzt der GitHub-Client die Liste mit einer gebündelten GraphQL-Abfrage für offene PRs. Konto, Repository und Commit müssen übereinstimmen. Fehlgeschlagene Checks, direkte Anfragen, Änderungswünsche, offene Threads und lokale Notizen führen zum zugehörigen PR. Bei mehr als 50 Anfragen oder 100 Threads ist die Angabe unvollständig. Ohne Antwort bleibt der Zustand unbekannt. Für die Freigabe gilt weiterhin die aktuelle Einzelprüfung.
 
+## Stapel und GitHub Actions
+
+Die Reihenfolge im Stapel folgt Basis-Branches und expliziten Blockern der offenen PRs. Kreise und nicht eindeutige Vorgänger bleiben ohne Stufennummer. Die Stufen sind eine Planungshilfe. Die tatsächliche Freigabe und die Sperren bleiben beim PR-Dienst. Ein Klick öffnet die bekannte Einzelansicht mit ihren Abhängigkeiten.
+
+„GitHub Actions“ am verknüpften PR lädt auf Wunsch bis zu 100 Läufe für dessen Kopf. Fehlerprotokolle kommen für den gewählten Versuch über [gh run view](https://cli.github.com/manual/gh_run_view). Die Anzeige ist auf das Ende des Protokolls begrenzt. Vor einer Wiederholung nennt die Rückfrage Konto, Ziel, Lauf, Versuch und Commit. Der Client prüft die Identität erneut und fordert über die [Workflow-Runs-API](https://docs.github.com/en/rest/actions/workflow-runs) die Wiederholung aller oder nur der fehlgeschlagenen Jobs an. Eine Bestätigung bedeutet, dass die Anfrage angenommen wurde. Das Ergebnis zeigt erst ein neuer Abruf.
+
 ## Bedienprobe
 
 Ein Projekt mit lokalem Entwurf und GitHub-PR öffnen. Zwischen beiden wechseln, nach Nummer und Autor suchen, den letzten Abgleich prüfen. Einen Kommentar vorbereiten und vor dem Senden die Ansicht wechseln. Beim Zurückkehren muss der Text noch vorhanden sein. Erst nach der Vorschau darf die explizite Bestätigung den Auftrag senden. Mit deaktivierter PR-Erweiterung darf kein Einstieg ins GitHub-Kontrollzentrum erscheinen. Ein lokaler Git-Verlauf muss weiterhin funktionieren.

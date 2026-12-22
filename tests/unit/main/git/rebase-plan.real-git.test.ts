@@ -6,6 +6,8 @@ import { nodeGitFiles } from '@src/main/adapters/node-files/git-files'
 import { readInspection, readWorkingState, type GitBarSources } from '@src/main/git/git-bar'
 import { matchesPlan, validOrder, type RebasePlan, type RebaseRow } from '@src/shared/git/rebase-plan'
 import { createGitActions } from '@src/main/git/git-actions'
+import { sendTag } from '@src/main/git/administration'
+import type { PanelRun } from '@src/main/git/panel-run'
 import { fakePtyPort } from '@tests/fakes/pty'
 import { absolutePath } from '@src/shared/brands'
 import type { GitAction } from '@src/shared/git/git-actions'
@@ -41,6 +43,42 @@ async function example() {
   return { repo, cli, git, plan, tip, run, sources }
 }
 describe('Interaktiver Rebase über den Schreibdienst', () => {
+  it(
+    'übergibt nur das gewählte Tag an den simulierten Transport und prüft das Ziel erneut',
+    { timeout: 120000 },
+    async () => {
+      const { repo, cli, git, plan } = await example()
+      const url = 'https://example.invalid/team/project.git'
+      await git('remote', 'add', 'tags', url)
+      await git('tag', 'v1')
+      const calls: string[][] = []
+      const run: PanelRun = {
+        cli,
+        files: nodeGitFiles,
+        target: { root: repo, gitDir: join(repo, '.git'), checkout: repo, repository: repo },
+        current: () => true,
+        validate: async () => true,
+        uncertain: () => {},
+        pendingReview: new Map(),
+        confirm: async () => true,
+        launch: async (args, verify) => {
+          if (!(await verify())) return { reason: 'refused' }
+          calls.push(args)
+          return { exitCode: 0, output: '' }
+        }
+      }
+      const input = { kind: 'publish-tag' as const, object: plan.head, remote: 'tags', name: 'v1', previous: url }
+      expect(await sendTag(run, input)).toEqual({ ok: true })
+      expect(calls[0]?.slice(-3)).toEqual(['--', 'tags', plan.head + ':refs/tags/v1'])
+      expect(await sendTag(run, { ...input, previous: 'file:///tmp' })).toEqual({ ok: false, reason: 'refused' })
+      run.confirm = async () => {
+        await git('remote', 'set-url', 'tags', url + '2')
+        return true
+      }
+      expect(await sendTag(run, input)).toEqual({ ok: false, reason: 'refused' })
+      expect(calls).toHaveLength(1)
+    }
+  )
   it(
     'rettet eine Reflog-Spitze ohne Checkout und prüft Remote und Tag vor jeder Änderung',
     { timeout: 120000 },

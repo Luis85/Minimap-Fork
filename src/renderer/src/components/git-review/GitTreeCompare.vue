@@ -5,6 +5,11 @@ import { useRepositoryState } from '../../composables/use-repository-state'
 import { isFullHash } from '../../../../shared/git/history'
 import { shortHash } from '../../git-bar/commit-labels'
 import { worktreeName } from '../../../../shared/git/worktrees'
+import GitTreeChanges from './GitTreeChanges.vue'
+const expanded = ref(false)
+function toggle(event: Event) {
+  if (event.target instanceof HTMLDetailsElement) expanded.value = event.target.open
+}
 const props = defineProps<{ head: string | null }>()
 const emit = defineEmits<{ compare: [base: string, tip: string] }>()
 const messages = useGitCenterMessages()
@@ -49,6 +54,18 @@ function compare() {
       </select></label
     >
     <button class="button small" :disabled="!left || !right || base === tip" @click="compare">{{ c.compare }}</button>
+    <details v-if="left && right && base !== tip" @toggle="toggle">
+      <summary>{{ c.dirty }}</summary>
+      <template v-if="expanded">
+        <GitTreeChanges :key="'left' + left.id + left.hash" :path="left.id" :head="left.hash" :label="left.name" />
+        <GitTreeChanges
+          :key="'right' + right.id + right.hash"
+          :path="right.id"
+          :head="right.hash"
+          :label="right.name"
+        />
+      </template>
+    </details>
   </details>
 </template>
 <style scoped>

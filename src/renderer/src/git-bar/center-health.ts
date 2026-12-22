@@ -45,9 +45,17 @@ export function provenance(
   )
   const sessions = [...new Set(direct.flatMap((fact) => (fact.session ? [fact.session] : [])))]
   const contexts = new Set(direct.map((fact) => fact.contextId))
-  const linked = requests.filter((pr) => pr.github?.head === hash || (!!pr.contextId && contexts.has(pr.contextId)))
+  const linked = requests.filter(
+    (pr) => (!!hash && pr.github?.head === hash) || (!!pr.contextId && contexts.has(pr.contextId))
+  )
   const related = [...new Set(linked.flatMap((pr) => pr.sessions ?? []))].filter((id) => !sessions.includes(id))
-  return { sessions, related, linked, contexts: [...contexts], trees: trees.filter((tree) => tree.head === hash) }
+  return {
+    sessions,
+    related,
+    linked,
+    contexts: [...contexts],
+    trees: trees.filter((tree) => !!hash && tree.head === hash)
+  }
 }
 /** Dateibeobachtungen sind Hinweise zur Datei, keine Zuschreibung eines Commits. */
 export function fileSessions(path: string | undefined, facts: readonly Fact[]) {

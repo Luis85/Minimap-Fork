@@ -29,6 +29,7 @@
       "src/renderer/src/components/git-review/GitCenterAdmin.vue",
       "src/renderer/src/components/git-review/GitCenterRecovery.vue",
       "src/renderer/src/components/git-review/GitTreeCompare.vue",
+      "src/renderer/src/components/git-review/GitTreeChanges.vue",
       "src/renderer/src/git-bar/center-health.ts",
       "tests/unit/renderer/src/git-bar/center-health.node.test.ts",
       "src/renderer/src/components/git-review/GitCenterNewTree.vue",

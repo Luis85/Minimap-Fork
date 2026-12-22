@@ -11,6 +11,7 @@ import { usePullRequestsStore } from '@src/renderer/src/stores/pull-requests'
 import { useSettingsStore } from '@src/renderer/src/stores/settings'
 import { useViewStore } from '@src/renderer/src/stores/view'
 import GitHubControlCenter from '@src/renderer/src/components/github-center/GitHubControlCenter.vue'
+import { useDialogsStore } from '@src/renderer/src/stores/dialogs'
 import PluginPageLink from '@src/renderer/src/components/frame/PluginPageLink.vue'
 const head = 'a'.repeat(40)
 const base = 'b'.repeat(40)
@@ -81,9 +82,44 @@ async function page(
   const { wrapper } = mountWithApp(GitHubControlCenter, { api, pinia, language: 'en' })
   await flushPromises()
   const button = (label: string) => wrapper.findAll('button').find((b) => b.text().trim() === label)!
-  return { wrapper, store: usePullRequestsStore(), change, inspect, button }
+  return { api, wrapper, store: usePullRequestsStore(), change, inspect, button }
 }
 describe('GitHub-Kontrollzentrum', () => {
+  it('lädt Actions auf Wunsch und wiederholt fehlgeschlagene Jobs nur nach Bestätigung', async () => {
+    const { api, wrapper } = await page()
+    const run = {
+      id: 71,
+      run_number: 4,
+      run_attempt: 2,
+      name: 'Prüfung',
+      head_sha: head,
+      event: 'push',
+      status: 'completed',
+      conclusion: 'failure',
+      created_at: '2026-01-03'
+    }
+    api.answer(pullRequests.workflows, ({ op }) => {
+      if (op === 'list') return { value: { kind: 'runs', runs: [run], more: false } }
+      if (op === 'logs') return { value: { kind: 'logs', text: 'Prüffehler', truncated: true } }
+      return { value: { kind: 'queued' } }
+    })
+    await wrapper.get('.request').trigger('click')
+    await flushPromises()
+    await wrapper.get('.runs button').trigger('click')
+    await flushPromises()
+    const buttons = wrapper.findAll('.runs article button')
+    await buttons[0]!.trigger('click')
+    await flushPromises()
+    expect(wrapper.get('.runs pre').text()).toBe('Prüffehler')
+    const confirm = vi.spyOn(useDialogsStore(), 'confirm').mockResolvedValueOnce(false).mockResolvedValueOnce(true)
+    await buttons[1]!.trigger('click')
+    await flushPromises()
+    expect(confirm).toHaveBeenCalledOnce()
+    expect(wrapper.find('.runs pre').exists()).toBe(true)
+    await buttons[1]!.trigger('click')
+    await flushPromises()
+    expect(wrapper.get('.runs').text()).toContain('Rerun requested')
+  })
   it('nutzt die bekannte Liste und synchronisiert erst auf Wunsch', async () => {
     const { wrapper, change, inspect, button } = await page()
     expect(wrapper.text()).toContain('@Ada')

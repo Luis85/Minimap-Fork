@@ -4,7 +4,7 @@ import { useWorkContextsStore } from '../../stores/work-contexts'
 import { useWorkContextEventsStore } from '../../stores/work-context-events'
 import { usePullRequestsStore } from '../../stores/pull-requests'
 import { useSessionsStore } from '../../stores/sessions'
-import { useWorktreesStore } from '../../stores/worktrees'
+import { useRepositoryState } from '../../composables/use-repository-state'
 import { useRightSidebarStore } from '../../stores/right-sidebar'
 import { useGitCenterMessages } from '../../composables/use-git-center-messages'
 import { usePluginStates } from '../../composables/use-plugin-states'
@@ -16,11 +16,12 @@ import { provenance, fileSessions } from '../../git-bar/center-health'
 const props = defineProps<{ hash: string; file?: string | undefined }>()
 const messages = useGitCenterMessages()
 const c = computed(() => messages.value.gitCenter)
+const attribution = computed(() => (props.hash ? c.value.unattributed : props.file))
 const contexts = useWorkContextsStore()
 const events = useWorkContextEventsStore()
 const requests = usePullRequestsStore()
 const sessions = useSessionsStore()
-const trees = useWorktreesStore()
+const { worktrees } = useRepositoryState()
 const sidebar = useRightSidebarStore()
 const actions = useSidebarActions()
 const { running } = usePluginStates()
@@ -29,7 +30,7 @@ const partial = ref(false)
 const available = computed(() => running.value.has('pull-requests'))
 const facts = computed(() => contexts.contexts.flatMap((ctx) => events.facts[ctx.id]?.facts ?? []))
 const links = computed(() =>
-  provenance(props.hash, facts.value, available.value ? requests.items : [], trees.worktrees)
+  provenance(props.hash, facts.value, available.value ? requests.items : [], worktrees.value)
 )
 const sections = computed(() => [
   { label: c.value.recorded, ids: links.value.sessions },
@@ -77,7 +78,7 @@ async function load(event: Event) {
   <details class="origins" @toggle="load">
     <summary>{{ c.provenance }}</summary>
     <p v-if="busy" role="status">{{ messages.gitBar.loading }}</p>
-    <p v-else-if="!links.sessions.length">{{ c.unattributed }}</p>
+    <p v-else-if="!links.sessions.length">{{ attribution }}</p>
     <p v-if="partial">{{ c.partialEvidence }}</p>
     <template v-for="section in sections" :key="section.label">
       <small v-if="section.ids.length">{{ section.label }}</small>

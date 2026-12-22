@@ -13,6 +13,8 @@ import GitRebasePause from '@src/renderer/src/components/git-review/GitRebasePau
 import GitCenterHealth from '@src/renderer/src/components/git-review/GitCenterHealth.vue'
 import GitCenterRecovery from '@src/renderer/src/components/git-review/GitCenterRecovery.vue'
 import GitCenterAdmin from '@src/renderer/src/components/git-review/GitCenterAdmin.vue'
+import GitTreeCompare from '@src/renderer/src/components/git-review/GitTreeCompare.vue'
+import { useWorktreesStore } from '@src/renderer/src/stores/worktrees'
 import { referenceCatalog } from '@src/renderer/src/git-bar/center-references'
 import { useGitSyncStore } from '@src/renderer/src/stores/git-sync'
 import { useWorkContextsStore } from '@src/renderer/src/stores/work-contexts'
@@ -39,6 +41,40 @@ function setup() {
   return { api, pinia, working, run }
 }
 const state = { head, branch: 'main', changes: [], upstream: null }
+it('vergleicht unveränderliche Worktree-Spitzen und liest offene Dateien getrennt', async () => {
+  const { api, pinia } = setup()
+  const worktrees = useWorktreesStore()
+  worktrees.worktrees = [
+    {
+      path: '/repo/feature',
+      branch: 'feature',
+      base: 'main',
+      owner: { kind: 'none' },
+      state: null,
+      since: 1,
+      head: older
+    }
+  ]
+  api.answer(contract.git.worktreeDetails, ({ path }) => ({
+    ok: true,
+    head: path ? older : head,
+    ahead: 1,
+    commits: [],
+    files: [],
+    fileCount: 0,
+    uncommitted: [{ path: path ? 'B.ts' : 'A.ts', from: null, staging: 'unstaged', change: 'modified' }]
+  }))
+  const { wrapper } = mountWithApp(GitTreeCompare, { api, pinia, props: { head } })
+  await wrapper.findAll('select')[1]!.setValue('/repo/feature')
+  await wrapper.get('button').trigger('click')
+  expect(wrapper.emitted('compare')).toEqual([[head, older]])
+  const local = wrapper.get('details details')
+  local.element.setAttribute('open', '')
+  await local.trigger('toggle')
+  await flushPromises()
+  expect(wrapper.text()).toContain('A.ts')
+  expect(wrapper.text()).toContain('B.ts')
+})
 it('prüft den letzten PR-Stand erst beim Aufklappen des Zustands', async () => {
   const { api, pinia } = setup()
   const load = vi.spyOn(usePullRequestsStore(), 'load').mockResolvedValue(undefined)

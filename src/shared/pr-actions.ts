@@ -23,11 +23,11 @@ export const workflowRun = v.object({
   event: v.string(),
   created_at: v.string()
 })
-export const workflowResult = v.variant('kind', [
+export const workflowReport = v.variant('kind', [
   v.object({ kind: v.literal('runs'), runs: v.array(workflowRun), more: v.boolean() }),
   v.object({ kind: v.literal('logs'), text: v.string(), truncated: v.boolean() }),
   v.object({ kind: v.literal('queued') })
 ])
 export type WorkflowRun = v.InferOutput<typeof workflowRun>
 export type WorkflowRequest = v.InferOutput<typeof workflowRequest>
-export type WorkflowResult = v.InferOutput<typeof workflowResult>
+export type WorkflowReport = v.InferOutput<typeof workflowReport>

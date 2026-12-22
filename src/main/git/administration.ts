@@ -5,6 +5,8 @@ import type { GitAction, GitActionOutcome } from '../../shared/git/git-actions'
 import type { GitCli } from '../ports/git-cli'
 import { output, failure, type PanelRun } from './panel-run'
 import { executePlan } from './operation-plan'
+import { publicationFailure } from '../../shared/git/panel-policy'
+import { pushRejected } from '../../shared/git/action-outcome'
 type Publish = Extract<GitAction, { kind: 'publish-tag' }>
 export async function remoteAddress(cli: Pick<GitCli, 'pushUrls'>, root: string, remote: string) {
   const [fetch, push] = await Promise.all(
@@ -48,18 +50,21 @@ export async function sendTag(run: PanelRun, input: Publish): Promise<GitActionO
         'protocol.ssh.allow=always',
         '-c',
         'push.followTags=false',
+        '-c',
+        'remote.' + remote + '.mirror=false',
         'push',
         '--porcelain',
         '--no-follow-tags',
         '--recurse-submodules=no',
         '--',
-        previous,
+        remote,
         object + ':refs/tags/' + name
       ],
       check,
       { publishing: true }
     )
-    if ('reason' in result) return failure(result.reason === 'refused' ? 'refused' : 'uncertain')
-    return result.exitCode === 0 ? { ok: true } : failure('rejected')
+    if ('reason' in result) return failure(publicationFailure(result.reason))
+    if (result.exitCode === 0) return { ok: true }
+    return failure(pushRejected(result.output) ? 'rejected' : 'failed')
   })
 }

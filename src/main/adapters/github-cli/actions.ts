@@ -1,14 +1,14 @@
 import * as v from 'valibot'
 import { stripVTControlCharacters } from 'node:util'
 import { maskText } from '../../../shared/util/mask-secrets'
-import { workflowRequest, workflowRun, type WorkflowRequest, type WorkflowResult } from '../../../shared/pr-actions'
+import { workflowRequest, workflowRun, type WorkflowRequest, type WorkflowReport } from '../../../shared/pr-actions'
 import type { PrReply } from '../../ports/pull-request-git'
 import type { GitHubCall } from './command'
 import { api, loginOf, readPull } from './pr-remote'
 const list = v.object({ workflow_runs: v.array(workflowRun), total_count: v.number() })
 const limit = 64000
 type Command = Exclude<WorkflowRequest, { op: 'list' }>
-async function logs(gh: GitHubCall, input: Command): Promise<PrReply<WorkflowResult>> {
+async function logs(gh: GitHubCall, input: Command): Promise<PrReply<WorkflowReport>> {
   const raw = await gh([
     'run',
     'view',
@@ -23,7 +23,7 @@ async function logs(gh: GitHubCall, input: Command): Promise<PrReply<WorkflowRes
   const clean = maskText(stripVTControlCharacters(raw))
   return { value: { kind: 'logs', text: clean.slice(-limit), truncated: clean.length > limit } }
 }
-async function runCommand(gh: GitHubCall, root: string, input: Command): Promise<PrReply<WorkflowResult>> {
+async function runCommand(gh: GitHubCall, root: string, input: Command): Promise<PrReply<WorkflowReport>> {
   const path = root + '/' + input.run
   const parsed = v.safeParse(workflowRun, await api(gh, path))
   if (!parsed.success) return { reason: 'unavailable' }
@@ -42,7 +42,7 @@ export async function workflows(
   gh: GitHubCall,
   repository: string,
   input: WorkflowRequest
-): Promise<PrReply<WorkflowResult>> {
+): Promise<PrReply<WorkflowReport>> {
   if (!v.is(workflowRequest, input) || input.repository !== repository || (await loginOf(gh)) !== input.login)
     return { reason: 'forbidden' }
   const pr = await readPull(gh, repository, input.number)

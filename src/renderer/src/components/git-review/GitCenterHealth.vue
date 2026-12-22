@@ -8,8 +8,7 @@ import { currentLocale } from '../../composables/use-i18n'
 import { usePluginStates } from '../../composables/use-plugin-states'
 import { useSidebarActions } from '../../composables/use-sidebar-actions'
 import { usePullRequestsStore } from '../../stores/pull-requests'
-import { useWorktreesStore } from '../../stores/worktrees'
-import { useGitCheckoutStore } from '../../stores/git-checkout'
+import { useRepositoryState } from '../../composables/use-repository-state'
 import { repositoryHealth } from '../../git-bar/center-health'
 import { nameOf } from '../../pull-requests/list'
 import { openRequests } from '../../pull-requests/page'
@@ -19,13 +18,12 @@ defineEmits<{ browse: [name: string]; open: [file: GitDiffTarget] }>()
 const messages = useGitCenterMessages()
 const c = computed(() => messages.value.gitCenter)
 const prs = usePullRequestsStore()
-const trees = useWorktreesStore()
-const checkout = useGitCheckoutStore()
+const { worktrees, operation } = useRepositoryState()
 const { running } = usePluginStates()
 const actions = useSidebarActions()
 const enabled = computed(() => running.value.has('pull-requests'))
 const snapshot = computed(() => (enabled.value ? prs.snapshot : undefined))
-const health = computed(() => repositoryHealth(props.working, props.branches, trees.worktrees, snapshot.value))
+const health = computed(() => repositoryHealth(props.working, props.branches, worktrees.value, snapshot.value))
 const groups = ['divergent', 'ahead', 'noTracking'] as const
 function branchCount(group: (typeof groups)[number]) {
   return props.branches ? health.value[group].length : c.value.unknown
@@ -39,7 +37,6 @@ const reviews = computed(() =>
     suffix: pr.github?.signals?.ci === 'failed' ? c.value.ciFailed : ''
   }))
 )
-const operation = computed(() => checkout.checkout?.operation)
 const stamp = computed(() =>
   snapshot.value?.syncedAt ? new Date(snapshot.value.syncedAt).toLocaleString(currentLocale()) : c.value.unknown
 )

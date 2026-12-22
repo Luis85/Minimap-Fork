@@ -28,6 +28,7 @@ const t = useGitCenterMessages()
       {{ t.gitBar.retry }}
     </button>
   </div>
+  <GitCenterOrigins v-else-if="target" :key="target.path" hash="" :file="target.path" />
   <GitCenterDiff
     v-if="target"
     :key="JSON.stringify(target)"
