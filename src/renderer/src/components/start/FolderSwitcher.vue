@@ -102,6 +102,7 @@ const busy = ref(false)
 const failure = ref<ActionFailure>()
 /** Es entsteht ein Sandbox-Projekt; nur mit `busy`. */
 const creatingSandbox = ref(false)
+const busyText = computed(() => (creatingSandbox.value ? t.value.sandbox.creating : t.value.start.opening))
 
 async function run(action: () => Promise<void>): Promise<void> {
   if (busy.value) return
@@ -160,7 +161,7 @@ const runs: Handlers<FolderMenuCommandId, void> = {
       <bdi class="name truncate">{{ environment.name }}</bdi>
       <span v-if="busy" class="busy-word" role="status">
         <span class="spinner small" aria-hidden="true"></span>
-        {{ creatingSandbox ? t.sandbox.creating : t.start.opening }}
+        {{ busyText }}
       </span>
       <span v-else-if="branch" class="branch truncate" :title="texts.branch(branch)">{{ branch }}</span>
       <AppIcon name="right" class="small chevron" />

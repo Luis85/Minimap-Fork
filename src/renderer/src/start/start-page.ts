@@ -13,7 +13,7 @@ import type { SessionOverview, SessionOverviews } from '../../../shared/session'
 export const UNDO_MS = 8000
 
 /** Ein Sandbox-Projekt ließ sich nicht anlegen; `error` nur, wenn schon der Aufruf scheiterte. */
-export interface SandboxNotCreated {
+interface SandboxNotCreated {
   action: 'sandboxFailed'
   reason: SandboxFailure
   error?: ReadableError

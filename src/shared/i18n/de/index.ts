@@ -103,7 +103,6 @@ const coreDe = {
   workflow,
   workflows,
   workspace,
-  sandbox,
   setup,
   outsideImport,
   sidebar,
@@ -117,7 +116,8 @@ const coreDe = {
   costs,
   costPrices,
   autopilot,
-  ...workContextsDe
+  ...workContextsDe,
+  sandbox
 }
 
 /** Der Katalog: der Kern und die Teile der Kern-Erweiterungen (erweiterungen/03); ein Name beider scheitert beim Übersetzen. */

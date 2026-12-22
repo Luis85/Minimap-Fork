@@ -68,7 +68,7 @@ export function createEnvironmentOpener({
   registry,
   windows,
   mayCloseShells,
-  sandboxOf
+  sandboxOf = async () => undefined
 }: EnvironmentOpenerParts) {
   /** Die Pfade, deren Ordner beim letzten Prüfen fehlte. Die Liste entsteht ohne Warten, „fehlt“ kommt nach. */
   const missing = new Set<string>()
@@ -193,7 +193,7 @@ export function createEnvironmentOpener({
       showError(origin, messages().dialogs.environment.cannotOpen, error)
       return
     }
-    const sandbox = await sandboxOf?.(resolved)
+    const sandbox = await sandboxOf(resolved)
     const closesOrigin = !keepOrigin && origin !== null
     const permission = closesOrigin ? await mayLeave(origin, resolved) : true
     if (!permission) return

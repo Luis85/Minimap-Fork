@@ -104,7 +104,6 @@ export const en: Messages = {
   workflow,
   workflows,
   workspace,
-  sandbox,
   setup,
   outsideImport,
   sidebar,
@@ -119,6 +118,7 @@ export const en: Messages = {
   costPrices,
   autopilot,
   ...workContextsEn,
+  sandbox,
   // Die Teile der Kern-Erweiterungen (erweiterungen/03); dass sie keinen Namen des Kerns tragen, prüft `de`.
   ...messagesOf(corePlugins, 'en')
 }

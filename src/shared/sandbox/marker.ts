@@ -11,7 +11,7 @@ import { createdAtSchema } from './model'
 export const SANDBOX_MARKER_PATH = childEntry(ROOT_ENTRY, '.minimap', 'sandbox.json')
 
 /** Die Fassung des Formats von `.minimap/sandbox.json`. */
-export const SANDBOX_MARKER_VERSION = 1
+const SANDBOX_MARKER_VERSION = 1
 
 const markerSchema = v.object({
   version: v.literal(SANDBOX_MARKER_VERSION),
