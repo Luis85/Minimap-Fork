@@ -10,7 +10,8 @@ import type { Messages } from '../i18n'
 import type { AttachId, ListedAgent, ShellResult, StartInput } from '../sessions/provider-io'
 import { backgroundStartCall } from '../cli-calls/claude-runs'
 import { composeCall } from '../cli-calls/compose'
-import type { PerCall } from '../cli-calls/types'
+import { START_PATHS, startMode } from '../cli-calls/start-profiles'
+import type { PathOverrides, PerCall } from '../cli-calls/types'
 import type { Refused } from '../file-problem'
 import type { PromptReason } from '../prompts/reasons'
 
@@ -52,6 +53,17 @@ export function terminalCall(start: StartInput | 'bypass-disclaimer'): TerminalC
   const call = backgroundStartCall(start)
   if ('reason' in call) return call
   return { ...call, values: { background: 'present', ...call.values } }
+}
+
+/**
+ * Ob ein Start im Terminal den Hinweis zu `bypassPermissions` verlangt: nach dem Modus, den das Profil mit den
+ * gespeicherten Abweichungen von `claude.terminal` setzt, nicht nach der Kennung des Profils (cli-aufrufe/31).
+ */
+export function needsBypassDisclaimer(
+  profile: StartInput['profile'],
+  overrides: { of(path: string): PathOverrides } | undefined
+): boolean {
+  return startMode('claude', profile, overrides?.of(START_PATHS.claude) ?? {}) === 'bypassPermissions'
 }
 
 /**

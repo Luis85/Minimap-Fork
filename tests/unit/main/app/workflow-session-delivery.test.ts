@@ -87,7 +87,7 @@ describe('Interaktive Zustellung im Fenster', () => {
     expect(await port.send(request)).toEqual({ sessionId })
     expect(start).toHaveBeenCalledWith(
       expect.objectContaining({ target: request.target, page: request.page }),
-      expect.objectContaining({ permissionMode: 'plan', prompt: 'Lies README.md' })
+      expect.objectContaining({ profile: 'read-only', prompt: 'Lies README.md' })
     )
     expect(request.page.send).toHaveBeenCalledWith('terminal.show', sessionId)
   })

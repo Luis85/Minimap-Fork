@@ -9,8 +9,7 @@ import { timeOperation } from '../../shared/util/timing'
 import type { StartPhase } from '../../shared/session-progress'
 import type { AttachId, Backgrounded, StartInput } from '../ports/claude-cli'
 import type { RunInTerminal, NewSessionDependencies } from './new-session'
-import { backgroundedAttachId, commandNames, terminalCall } from '../../shared/claude/claude-cli'
-import { START_PATHS, startMode } from '../../shared/cli-calls/start-profiles'
+import { backgroundedAttachId, commandNames, needsBypassDisclaimer, terminalCall } from '../../shared/claude/claude-cli'
 
 /** Zusätzliche Umgebungsvariablen für `claude`, etwa die des Worktrees. */
 type ExtraEnvironment = Readonly<Record<string, string>> | undefined
@@ -66,8 +65,7 @@ async function runInTerminal(
   cwd: string,
   env: ExtraEnvironment
 ): Promise<SessionResult<Backgrounded>> {
-  const overrides = dependencies.callOverrides?.of(START_PATHS.claude) ?? {}
-  if (startMode('claude', input.profile, overrides) === 'bypassPermissions') {
+  if (needsBypassDisclaimer(input.profile, dependencies.callOverrides)) {
     const started = await confirmBypassDisclaimer(run, dependencies, { ...input, profile: 'full' }, cwd, env)
     if (started) return started
   }
