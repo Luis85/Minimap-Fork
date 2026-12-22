@@ -6,7 +6,10 @@ interface SandboxChanges {
   /** Commits nach dem ersten, auf jedem Branch, Tag oder losgelösten HEAD; eine umgeschriebene Geschichte zählt mit. */
   commits: number
   stashes: number
-  /** Nicht committete Dateien samt neuen; was die `.gitignore` der Sandbox ausnimmt, zählt nicht. */
+  /**
+   * Nicht committete Dateien samt neuen. Was die `.gitignore` der Sandbox ausnimmt, zählt nicht; eine neue
+   * `.gitignore`, die sich selbst ausblendet, zählt.
+   */
   files: number
   /** Angemeldete Worktrees und was sonst noch im Ordner für Worktrees neben der Sandbox liegt. */
   worktrees: number

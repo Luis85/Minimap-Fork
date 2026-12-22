@@ -58,22 +58,34 @@ function reader(platform: Pick<HostPlatform, 'runGit'>, folder: AbsolutePath) {
 
 type Reader = ReturnType<typeof reader>
 
+/** Ohne Groß und klein: Auf Windows und macOS gilt auch `.GitIgnore`. */
+const IGNORE_FILE = /(?:^|\/)\.gitignore$/i
+
+/**
+ * Die Namen der neuen Dateien. Nur die `.gitignore` der Sandbox gilt, nicht `.git/info/exclude`: Dort stünde ein
+ * Eintrag, den niemand sieht. Eine neue `.gitignore` kann sich selbst ausblenden (`*`) und mit ihr alles Neue; darum
+ * zählt sie auch dann. `--directory`: Einen ausgenommenen Ordner wie `node_modules` nennt Git, ohne ihn zu durchsuchen.
+ */
+async function readUntracked({ read }: Reader, excluded: readonly string[]): Promise<string[] | SandboxGitRefusal> {
+  const others = ['-z', '--others', '--exclude-per-directory=.gitignore']
+  const [visible, ignored] = await Promise.all([
+    read('ls-files', ...others, ...excluded.map((entry) => `--exclude=/${entry}`)),
+    read('ls-files', ...others, '--ignored', '--directory')
+  ])
+  if ('reason' in visible) return visible
+  if ('reason' in ignored) return ignored
+  return [...parts(visible.text, '\0'), ...parts(ignored.text, '\0').filter((entry) => IGNORE_FILE.test(entry))]
+}
+
 /** Geänderte Dateien, ohne neue; und die Namen der neuen. */
 async function readFiles(
-  { read }: Reader,
+  git: Reader,
   excluded: readonly string[]
 ): Promise<{ changed: number; untracked: string[] } | SandboxGitRefusal> {
   const [status, untracked, index] = await Promise.all([
-    read('status', '--porcelain=v2', '-z', '--untracked-files=no', '--ignore-submodules=none', '--no-renames'),
-    // Nur die `.gitignore` der Sandbox gilt, nicht `.git/info/exclude`: Dort stünde ein Eintrag, den niemand sieht.
-    read(
-      'ls-files',
-      '-z',
-      '--others',
-      '--exclude-per-directory=.gitignore',
-      ...excluded.map((entry) => `--exclude=/${entry}`)
-    ),
-    read('ls-files', '-z', '-v')
+    git.read('status', '--porcelain=v2', '-z', '--untracked-files=no', '--ignore-submodules=none', '--no-renames'),
+    readUntracked(git, excluded),
+    git.read('ls-files', '-z', '-v')
   ])
   if ('reason' in status) return status
   if ('reason' in untracked) return untracked
@@ -81,7 +93,7 @@ async function readFiles(
   if (parts(index.text, '\0').some((line) => HIDDEN_FILE.test(line)))
     return { reason: 'failed', detail: 'git ls-files: hidden files' }
   const changed = parts(status.text, '\0').filter((line) => !line.startsWith('#')).length
-  return { changed, untracked: parts(untracked.text, '\0') }
+  return { changed, untracked }
 }
 
 /** Commits nach dem ersten auf jedem Ref und HEAD, auch dem der Worktrees; ohne den ersten zählen alle. */

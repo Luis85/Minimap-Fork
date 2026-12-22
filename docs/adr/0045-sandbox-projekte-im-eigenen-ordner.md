@@ -30,6 +30,7 @@ Ob eine Sandbox Änderungen hat, liest Minimap mit eigenen Befehlen (`src/main/a
 
 - `git status --porcelain=v2 -z --untracked-files=no --ignore-submodules=none --no-renames`: geänderte Dateien.
 - `git ls-files -z --others --exclude-per-directory=.gitignore --exclude=/.minimap/sandbox.json`: neue Dateien. Nur die `.gitignore` der Sandbox nimmt etwas aus, nicht die Ignorierdatei des Nutzers und nicht `.git/info/exclude`.
+- `git ls-files -z --others --exclude-per-directory=.gitignore --ignored --directory`: neue `.gitignore`, die sich selbst ausblenden (`*`) und mit sich alles Neue. Jede zählt als Änderung, auch die eines Werkzeugs in seinem Ordner (`.venv`, Caches): Lieber einmal zu oft fragen als still löschen. Einen Ordner, den eine Regel weiter oben ausnimmt (`node_modules/`), nennt Git nur und durchsucht ihn nicht; eine `.gitignore` darin zählt nicht.
 - `git ls-files -z -v`: Dateien, deren Änderungen Git nicht mehr zeigen soll (`assume-unchanged`, `skip-worktree`).
 - `git cat-file -e <erster Commit>` und `git rev-list --count --exclude=refs/stash --all --not <erster Commit>`: Commits auf jedem Ref und jedem HEAD. Fehlt der erste Commit, ist die Geschichte umgeschrieben und das eine Änderung.
 - `git stash list --format=%H` und `git worktree list --porcelain -z`: Stashes und Worktrees. Dazu zählt, was in `<sandbox>.worktrees/` liegt, ohne dass Git es kennt.

@@ -82,6 +82,49 @@ describe('Änderungen mit echtem Git', () => {
     expect(await changes()).toEqual({ ...none, files: 3, total: 3 })
   })
 
+  it.each<[string, string, string]>([
+    ['im Hauptordner mit `*`', '', '*\n'],
+    ['im Hauptordner, die sich selbst nennt', '', '.gitignore\nneu.txt\n'],
+    ['in einem neuen Ordner', 'tief/unten/', '*\n'],
+    ['in einem Ordner mit Dateien aus dem ersten Commit', '.minimap/', '*\n'],
+    ['in einer Umgebung wie `.venv`', '.venv/', '*\n']
+  ])('zählt eine neue `.gitignore`, die sich selbst ausblendet: %s', TIMEOUT, async (_name, folder, rules) => {
+    // Der Hauptordner hat hier noch keine; der erste Commit bleibt derselbe Vergleich.
+    if (!folder) {
+      await git('rm', '--quiet', '.gitignore')
+      await git('commit', '--quiet', '-m', 'ohne')
+      firstCommit = await git('rev-parse', 'HEAD')
+    }
+    await mkdir(join(path, folder, 'mehr'), { recursive: true })
+    await write(`${folder}neu.txt`)
+    await write(`${folder}mehr/neu.txt`)
+    await write(`${folder}.gitignore`, rules)
+    expect(await changes()).toEqual({ ...none, files: 1, total: 1 })
+  })
+
+  it(
+    'zählt eine sichtbare neue `.gitignore` einmal, eine geänderte auch, wenn sie alles Neue ausblendet',
+    TIMEOUT,
+    async () => {
+      await mkdir(join(path, 'src'))
+      await write('src/.gitignore', '*.log\n')
+      await write('src/lauf.log')
+      expect(await changes()).toEqual({ ...none, files: 1, total: 1 })
+      await rm(join(path, 'src'), { recursive: true })
+      await write('.gitignore', '*\n')
+      await write('neu.txt')
+      expect(await changes()).toEqual({ ...none, files: 1, total: 1 })
+    }
+  )
+
+  it('übergeht, was in einem Ordner liegt, den der erste Commit ausnimmt', TIMEOUT, async () => {
+    await mkdir(join(path, 'dist', 'paket'), { recursive: true })
+    await write('dist/.gitignore', '*\n')
+    await write('dist/paket/.gitignore', '*\n')
+    await write('dist/paket/index.js')
+    expect(await changes()).toEqual(none)
+  })
+
   it('zählt Commits auf jedem Branch und am losgelösten HEAD', TIMEOUT, async () => {
     await git('switch', '--quiet', '-c', 'idee')
     await git('commit', '--quiet', '--allow-empty', '-m', 'zwei')
