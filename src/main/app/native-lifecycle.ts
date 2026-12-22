@@ -61,6 +61,7 @@ export function nativeRegistry(
   return createNativeSessions(history, chat.provider, folders, files, chat.allows, ownership, chat.others, {
     index: native.index,
     readInventory: native.inventory,
+    readPlace: native.place,
     sessions
   })
 }

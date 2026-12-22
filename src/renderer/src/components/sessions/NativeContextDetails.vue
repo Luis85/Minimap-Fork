@@ -5,6 +5,7 @@ import { nativeStatus, type NativeSnapshot } from '../../../../shared/sessions/n
 import { useMessages } from '../../composables/use-i18n'
 import { referenceName, removeReference } from '../../sessions/native-references'
 import { statusClass } from '../../sessions/status'
+import { sessionBranch } from '../../sessions/native-environment'
 import { useEnvironmentStore } from '../../stores/environment'
 import { useGitBranchStore } from '../../stores/git-branch'
 import { useNativeChatStore, type Draft } from '../../stores/native-chat'
@@ -27,12 +28,9 @@ const current = computed(() =>
   props.snapshot.phase === 'active' ? props.snapshot.config : props.snapshot.lastRun?.config
 )
 const folder = computed(() => current.value?.cwd ?? props.cwd)
-const branch = computed(() => {
-  const tree = worktrees.worktrees.find((item) => item.path === folder.value)
-  if (tree?.branch) return tree.branch
-  if (folder.value && folder.value === environment.environment?.path) return git.branch
-  return undefined
-})
+const branch = computed(() =>
+  sessionBranch(folder.value, worktrees.worktrees, { path: environment.environment?.path, branch: git.branch })
+)
 
 const references = computed(() =>
   props.draft.references.map((item) => ({ label: referenceName(item, messages.value), skill: item.kind === 'skill' }))

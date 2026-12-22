@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, nextTick, useTemplateRef, watch } from 'vue'
-import { Monitor, Files, Users, ListChecks, PanelRightClose, PanelRightOpen } from '@lucide/vue'
+import { Monitor, Files, Users, FolderTree, ListChecks, PanelRightClose, PanelRightOpen } from '@lucide/vue'
 import type { PaneId } from '../../../../shared/pane'
 import { useViewStore } from '../../stores/view'
 import type { SessionId } from '../../../../shared/brands'
@@ -24,9 +24,11 @@ const { active, collapsed, visited, show, close } = useNativeDesk(
   () => props.cwd,
   () => !!props.planPanel
 )
-const icons = { preview: Monitor, changes: Files, team: Users, plan: ListChecks }
+const icons = { preview: Monitor, changes: Files, team: Users, environment: FolderTree, plan: ListChecks }
 const choices = computed<Companion[]>(() =>
-  props.planPanel ? ['preview', 'changes', 'team', 'plan'] : ['preview', 'changes', 'team']
+  props.planPanel
+    ? ['preview', 'changes', 'team', 'environment', 'plan']
+    : ['preview', 'changes', 'team', 'environment']
 )
 // Die geparkte Anordnung bleibt gemountet. Vor dem Seitenwechsel muss ihr
 // nativer Chat-Gast trotzdem verschwinden und die Freigabe erlöschen.
