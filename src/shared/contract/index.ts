@@ -38,6 +38,7 @@ import { extensions } from './extensions'
 import { preview } from './preview'
 import { prompts } from './prompts'
 import { cliCalls } from './cli-calls'
+import { templateVariables } from './template-variables'
 import { providers } from './providers'
 import { recent } from './recent'
 import { search } from './search'
@@ -88,6 +89,7 @@ const coreContract = {
   preview,
   prompts,
   cliCalls,
+  templateVariables,
   search,
   workflowAssistant,
   interviews,

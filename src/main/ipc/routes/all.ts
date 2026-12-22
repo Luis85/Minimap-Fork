@@ -60,6 +60,7 @@ import { routeExtensionApi } from './extension-api'
 import { routeExtensionDevelopment } from './extension-development'
 import { routePrompts } from './prompts'
 import { routeCliCalls } from './cli-calls'
+import { routeTemplateVariables } from './template-variables'
 import type { PromptTextOf } from '../../../shared/prompts/text-of'
 import { extensionApiParts } from './extension-api-parts'
 import { routeUserExtensions } from './user-extensions'
@@ -140,6 +141,8 @@ export function routeAll(router: AppRouter, parts: RouteDependencies): Disposabl
       // Die Prompttexte (cli-aufrufe/15); der Dienst entsteht im Zusammenbau, die Wege nehmen ihn von dort (17).
       routePrompts(router, parts.prompts, registry),
       routeCliCalls(router, parts.callOverrides, registry),
+      // Die Beispielwerte im Katalog der Vorlagenvariablen (cli-aufrufe/38).
+      routeTemplateVariables(router, gitCli, registry, pathPlatformFor(platform.id)),
       routeExtensionHost(router, parts.extensionHost),
       jobs,
       routeNative(
