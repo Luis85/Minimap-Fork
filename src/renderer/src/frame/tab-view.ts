@@ -60,9 +60,17 @@ function closeEventOf(view: View, workspace: boolean, pane: Pane): ViewEvent | u
   return { type: 'leave' }
 }
 
+/** Das Feld `id` in der Anordnung des Tabs, falls er eine hat. */
+function paneIn(view: View, id: PaneId): Pane | undefined {
+  const layout = layoutOf(view)
+  return layout && layouts.paneById(layout, id)
+}
+
+/** Steht das Feld allein in seinem Tab? */
+const alone = (view: View): boolean => layoutOf(view)?.root.kind === 'pane'
+
 export function closePane(frame: TabFrame, id: PaneId, workspace: boolean): TabFrame {
-  const layout = layoutOf(frame.view)
-  const pane = layout && layouts.paneById(layout, id)
+  const pane = paneIn(frame.view, id)
   if (!pane || pane.locked) return frame
   const event = closeEventOf(frame.view, workspace, pane)
   return event ? apply(frame, event) : frame
@@ -70,20 +78,23 @@ export function closePane(frame: TabFrame, id: PaneId, workspace: boolean): TabF
 
 /** Was das Feld zeigte, gibt es nicht mehr: wie ✕, nur auch für ein gesperrtes Feld. */
 export function dropPane(frame: TabFrame, id: PaneId, workspace: boolean): TabFrame {
-  const layout = layoutOf(frame.view)
-  const pane = layout && layouts.paneById(layout, id)
+  const pane = paneIn(frame.view, id)
   if (!pane) return frame
   const event = closeEventOf(frame.view, workspace, pane)
   return event ? apply(frame, event) : frame
 }
 
+/** Was vom Feld bleibt, wenn sein Inhalt in die rechte Seitenleiste zieht. */
+function sidebarEventOf(view: View, pane: PaneId, workspace: boolean): ViewEvent {
+  if (!alone(view)) return { type: 'close', pane }
+  return workspace ? { type: 'empty-pane', pane } : { type: 'leave' }
+}
+
 /** Gibt den Platz frei, auch wenn das Feld gerade in einem Tab dahinter wartet. */
 export function movePaneToSidebar(frame: TabFrame, pane: PaneId, workspace: boolean): TabFrame {
-  const layout = layoutOf(frame.view)
-  const moving = layout && layouts.paneById(layout, pane)
+  const moving = paneIn(frame.view, pane)
   if (!moving || moving.locked) return frame
-  if (layout.root.kind !== 'pane') return apply(frame, { type: 'close', pane })
-  return apply(frame, workspace ? { type: 'empty-pane', pane } : { type: 'leave' })
+  return apply(frame, sidebarEventOf(frame.view, pane, workspace))
 }
 
 export function lockPane(frame: TabFrame, pane: PaneId, locked: boolean): TabFrame {
