@@ -21,7 +21,7 @@ import {
 } from '../../settings/settings-sections'
 import { useEnvironmentStore } from '../../stores/environment'
 import { useSettingsPageStore } from '../../stores/settings-page'
-import { PROMPT_TEXTS_PANEL } from './settings-templates-panels'
+import { PROMPT_TEXTS_PANEL } from '../../composables/prompt-texts-panel'
 import SettingsNavigation from './SettingsNavigation.vue'
 import SettingsSection from './SettingsSection.vue'
 import './settings-page.css'

@@ -3,7 +3,7 @@
  * Der Reiter „Prompt-Texte“ in Einstellungen › Workflow › Vorlagen (cli-aufrufe/25, Q13, Q34, Q39; Entwurf aus dem
  * Clickdummy 24): links die Liste der Texte des Katalogs, rechts der Entwurf des gewählten in einer Sprache. Liest die
  * Texte aus dem Store `prompt-texts` (Vertrag `prompts.texts`, neu nach jedem `prompts.changed`); speichert
- * ausdrücklich mit `prompts.override.set` und setzt mit `prompts.override.reset` zurück, je Text und Sprache. Ein
+ * ausdrücklich über den Store (`prompts.override.set`) und setzt über ihn zurück (`prompts.override.reset`), je Text und Sprache. Ein
  * Entwurf bleibt je Text und Sprache, bis er gespeichert oder verworfen ist; ein abgewiesener behält seinen Grund als
  * Wort, gespeichert wird nichts. Die Sprache des Texts beginnt mit der Sprache der App und wird nicht gemerkt.
  * Ohne Props einsetzbar; Auswahl und Filter lassen sich binden (Clickdummy).
@@ -11,7 +11,6 @@
 import { computed, reactive, ref } from 'vue'
 import type { Language } from '../../../../shared/i18n'
 import type { PromptTextId } from '../../../../shared/prompts/texts/ids'
-import { api } from '../../app/api'
 import { currentLanguage } from '../../composables/use-i18n'
 import { usePromptTextsStore } from '../../stores/prompt-texts'
 import { draftIds, draftKey, itemsOf, type ReasonWord } from '../../workflow/prompt-texts'
@@ -47,10 +46,9 @@ async function save(): Promise<void> {
   const at = here.value
   busy.value = true
   try {
-    const reply = await api.prompts.setOverride({ id, language: textLanguage.value, text })
+    const reply = await store.save(id, textLanguage.value, text)
     if ('reason' in reply) refused.set(at, reply.reason)
     else {
-      await store.load()
       drafts.delete(at)
       refused.delete(at)
     }
@@ -65,12 +63,9 @@ async function reset(): Promise<void> {
   const at = here.value
   busy.value = true
   try {
-    const reply = await api.prompts.resetOverride({ id, language: textLanguage.value })
+    const reply = await store.reset(id, textLanguage.value)
     if ('reason' in reply) refused.set(at, reply.reason)
-    else {
-      await store.load()
-      refused.delete(at)
-    }
+    else refused.delete(at)
   } finally {
     busy.value = false
   }

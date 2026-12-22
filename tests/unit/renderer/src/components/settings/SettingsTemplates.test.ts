@@ -19,7 +19,7 @@ import SettingsTemplates from '@src/renderer/src/components/settings/SettingsTem
 import { seedWorkflow, templateFile } from '../workflow/test-support'
 
 const panels = vi.hoisted(() => ({ prompts: undefined as Component | undefined }))
-vi.mock('@src/renderer/src/components/settings/settings-templates-panels', () => ({
+vi.mock('@src/renderer/src/composables/prompt-texts-panel', () => ({
   get PROMPT_TEXTS_PANEL() {
     return panels.prompts
   }

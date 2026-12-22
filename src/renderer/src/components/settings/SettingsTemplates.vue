@@ -2,7 +2,7 @@
 /**
  * Abschnitt „Workflow › Vorlagen“ der Seite Einstellungen (app-rahmen/90; Reiter cli-aufrufe/38, Q13, Q38, Q40):
  * „Vorlagen“ mit Liste und Entwurf der Vorlagen (`ConfigTemplatesTab.vue`, eine geänderte Vorlage schreibt sich still in
- * ihre Datei), „Prompt-Texte“ (cli-aufrufe/25, ausgeblendet, bis `settings-templates-panels.ts` ihn einträgt) und
+ * ihre Datei), „Prompt-Texte“ (cli-aufrufe/25, ausgeblendet, bis `composables/prompt-texts-panel.ts` ihn einträgt) und
  * „Variablen“, der lesende Katalog der Vorlagenvariablen. Die Reiter bleiben mit `KeepAlive` stehen, damit Auswahl und
  * Entwurf beim Wechsel bleiben. Reiter und Filter stehen im Store der Seite: Ein Ziel `variable-<id>` wechselt dort auf
  * „Variablen“, bevor der Abschnitt lädt; ein Verweis unter dem Prompt geht denselben Weg.
@@ -14,7 +14,7 @@ import { useSettingsPageStore } from '../../stores/settings-page'
 import { anchorOf, templatesTabs, type TemplatesTab } from '../../workflow/templates-tabs'
 import ConfigTemplatesTab from '../workflow/ConfigTemplatesTab.vue'
 import TemplateVariableCatalog from '../workflow/TemplateVariableCatalog.vue'
-import { PROMPT_TEXTS_PANEL } from './settings-templates-panels'
+import { PROMPT_TEXTS_PANEL } from '../../composables/prompt-texts-panel'
 
 const t = useMessages()
 const page = useSettingsPageStore()

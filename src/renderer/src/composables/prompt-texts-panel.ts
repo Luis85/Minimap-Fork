@@ -6,5 +6,5 @@
 import { defineAsyncComponent, type Component } from 'vue'
 
 export const PROMPT_TEXTS_PANEL: Component | undefined = defineAsyncComponent(
-  () => import('../workflow/PromptTextsTab.vue')
+  () => import('../components/workflow/PromptTextsTab.vue')
 )
