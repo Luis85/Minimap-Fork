@@ -141,7 +141,7 @@ Datei: `anordnung-behalten.e2e.mjs`
 Datei: `zurueck-und-vor.e2e.mjs`
 
 - **Auslöser:** „Zurück“ und „Vor“ in der Titelleiste.
-- **Ergebnis:** Die frühere Anordnung steht mit ihrem aktiven Feld wieder da, ohne ungespeicherte Änderungen zu verlieren; was es nicht mehr gibt, fällt weg. Verließe eine Datei mit Ungespeichertem dabei den Workspace-Tab, fragt die App vorher (app-rahmen/92: keine behaltene Anordnung mehr).
+- **Ergebnis:** Zurück und Vor wirken nur im vorderen Tab, jeder Tab führt seinen eigenen Verlauf; ein Wechsel des Tabs ist kein Schritt (app-rahmen/96). Die frühere Anordnung steht mit ihrem aktiven Feld wieder da, ohne ungespeicherte Änderungen zu verlieren; was es nicht mehr gibt, fällt weg. Verließe eine Datei mit Ungespeichertem dabei den Workspace-Tab, fragt die App vorher (app-rahmen/92: keine behaltene Anordnung mehr).
 - **Grenzen:** Kontextmenü des Hauptprozesses, `layouts.json`, Dateiwächter, Rückfrage beim Verwerfen, Datei auf der Platte.
 
 ### Journey: Zurück und Vor stellen Anordnungen her, ohne Ungespeichertes zu verlieren
@@ -156,6 +156,15 @@ Datei: `zurueck-und-vor.e2e.mjs`
 8. `layouts.json` → `README.md` und `notiz.txt`, das rechte Feld aktiv.
 9. „Vor“ → drei Felder; „Vor“ ist aus.
 10. ✕ am Feld von `notiz.txt`, „Verwerfen“ → `notiz.txt` auf der Platte ist unverändert „notiz“.
+
+### Journey: Zurück und Vor wirken nur im vorderen Tab, jeder Tab mit seinem eigenen Verlauf
+
+1. Umgebung Nordlicht öffnen, Bereich „Dateien“ im Ribbon, `README.md` und dann `notiz.txt` anklicken → ein loser Tab `notiz.txt`; „Zurück“ ist an.
+2. „Neuer Workspace-Tab“ → der Workspace-Tab steht vorn; „Zurück“ und „Vor“ sind aus.
+3. Den losen Tab anklicken → „Zurück“ ist an.
+4. „Zurück“ → der lose Tab zeigt `README.md`, der Workspace-Tab bleibt; „Vor“ ist an.
+5. Den Workspace-Tab anklicken → „Zurück“ und „Vor“ sind aus; wieder den losen → „Vor“ ist an.
+6. „Vor“ → der lose Tab zeigt `notiz.txt`, weiter zwei Tabs.
 
 ### Journey: Eine gelöschte Datei fällt beim Zurück weg, ihr Nachbar bekommt den Platz
 
