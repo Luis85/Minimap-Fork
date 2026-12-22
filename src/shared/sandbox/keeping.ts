@@ -11,18 +11,21 @@ import type { Refused } from '../file-problem'
  * `invalid-place`: Der Ort liegt in der Sandbox, ihren Worktrees oder im Sandbox-Ordner, oder er ist kein Ordner.
  * `denied`: Dort darf Minimap nicht schreiben. `aborted`: Der Aufrufer brach ab.
  */
-export type KeepRefusal =
-  | 'not-sandbox'
-  | 'outside-root'
-  | 'foreign-writer'
-  | 'running'
-  | 'busy'
-  | 'exists'
-  | 'invalid-place'
-  | 'no-space'
-  | 'denied'
-  | 'aborted'
-  | 'failed'
+export const KEEP_REFUSALS = [
+  'not-sandbox',
+  'outside-root',
+  'foreign-writer',
+  'running',
+  'busy',
+  'exists',
+  'invalid-place',
+  'no-space',
+  'denied',
+  'aborted',
+  'failed'
+] as const
+
+export type KeepRefusal = (typeof KEEP_REFUSALS)[number]
 
 /**
  * Was nach dem Umzug nicht gelang. Der Ordner gilt trotzdem als behalten.
@@ -33,7 +36,9 @@ export type KeepRefusal =
  * außer jemand schrieb zuletzt noch hinein: Dann bleibt sie liegen.
  * `worktrees`: Die Worktrees liegen noch am alten Ort.
  */
-export type KeepGap = 'recents' | 'links' | 'marker' | 'data' | 'source' | 'worktrees'
+export const KEEP_GAPS = ['recents', 'links', 'marker', 'data', 'source', 'worktrees'] as const
+
+export type KeepGap = (typeof KEEP_GAPS)[number]
 
 /** `path`: der neue Ordner, ein gewöhnlicher. */
 export type KeepResult = { kept: true; path: AbsolutePath; gaps: readonly KeepGap[] } | Refused<KeepRefusal>

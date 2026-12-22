@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import type { QuitSandbox, QuitSandboxChoice } from '../../../../shared/sandbox/quitting'
 import { useMessages } from '../../composables/use-i18n'
+import { lossTexts } from '../../start/start-page'
 
 /**
  * Die Sandbox-Projekte in der Rückfrage beim Beenden (sandbox-projekt/09): je Zeile Name, Zustand als Wort und die
@@ -16,22 +17,19 @@ const choose = (id: string, choice: QuitSandboxChoice) => (choices.value = { ...
 function workIn({ stays, sessions, terminals }: QuitSandbox): { text: string; state: string }[] {
   const text = t.value.sandbox.quit
   return [
-    ...(stays ? [{ text: text.outside, state: 'status-needs-you' }] : []),
+    ...(stays ? [{ text: t.value.sandbox.orphan.outside, state: 'status-needs-you' }] : []),
     ...(sessions ? [{ text: text.sessions(sessions), state: 'status-running' }] : []),
     ...(terminals ? [{ text: text.terminals(terminals), state: 'status-running' }] : [])
   ]
 }
 
 function removeText({ sessions, terminals }: QuitSandbox): string {
-  const text = t.value.sandbox.quit
-  return sessions || terminals ? text.stopAndRemove : text.remove
+  return sessions || terminals ? t.value.sandbox.quit.stopAndRemove : t.value.sandbox.orphan.remove
 }
 
-function changesOf({ changes }: QuitSandbox): string {
-  const text = t.value.sandbox
-  if (changes === null) return text.changesUnknown
-  return changes ? text.changes(changes) : text.unchanged
-}
+/** Was verloren ginge, mit denselben Worten wie auf der Startseite. */
+const lossOf = ({ changes, worktrees }: QuitSandbox): string[] =>
+  lossTexts(t.value, changes === null ? { reason: 'unknown' } : { total: changes + worktrees, worktrees })
 </script>
 
 <template>
@@ -44,8 +42,7 @@ function changesOf({ changes }: QuitSandbox): string {
             <span class="status-dot" aria-hidden="true"></span>
             <span class="status-word">{{ text }}</span>
           </span>
-          <span>{{ changesOf(row) }}</span>
-          <span v-if="row.worktrees">{{ t.sandbox.quit.worktrees(row.worktrees) }}</span>
+          <span v-for="text in lossOf(row)" :key="text">{{ text }}</span>
         </span>
       </span>
       <span v-if="row.stays" class="stays">{{ t.sandbox.quit.stays }}</span>
@@ -54,7 +51,7 @@ function changesOf({ changes }: QuitSandbox): string {
           {{ removeText(row) }}
         </button>
         <button type="button" :aria-pressed="choices[row.id] === 'keep'" @click="choose(row.id, 'keep')">
-          {{ t.sandbox.quit.keep }}
+          {{ t.sandbox.orphan.keep }}
         </button>
       </span>
     </li>

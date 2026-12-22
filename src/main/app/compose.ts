@@ -24,6 +24,7 @@ import { composeContributions } from './contribution-parts'
 import { createSettings } from '../settings'
 import { createTerminals } from '../terminal'
 import { composeMcpEndpoint } from './mcp-endpoint-parts'
+import { sandbox as sandboxContract } from '../../shared/contract/sandbox'
 import { messages } from '../../shared/i18n/current'
 import * as chats from './native-lifecycle'
 import { wireSessions } from './session-wiring'
@@ -197,7 +198,15 @@ function build(parts: AppParts, shell: AppShell<AppIpcEvent>, failure: StartFail
   const broadcast = broadcaster(() => registry.pages())
   const sandboxes = sandboxParts(
     parts,
-    { appFiles, policy, log, dialog, recents: profile.recents.environments },
+    {
+      ...{ appFiles, policy, log, dialog, recents: profile.recents.environments },
+      // Bis zum Ende der App gehalten: Der Abbau gibt sie nach den Schritten des Beendens frei (sandbox-projekt/06).
+      lock: own(parts.sandbox.lock(appFiles.file('sandboxes.lock'))),
+      changed: () => {
+        broadcast(sandboxContract.orphansChanged, sandboxes.orphans.list())
+        windows.updateStartWindow(opener.recentEnvironments())
+      }
+    },
     () => ({
       ...{ terminals, nativeSessions, registry, agentProvider, providers, previousWriter, locks },
       stop: actions.stop
@@ -209,7 +218,8 @@ function build(parts: AppParts, shell: AppShell<AppIpcEvent>, failure: StartFail
     registry,
     windows: { show: windows.showEnvironmentWindow, showRecent: windows.updateStartWindow },
     mayCloseShells,
-    sandboxOf: sandboxes.markerOf
+    sandboxOf: sandboxes.markerOf,
+    beforeOpen: sandboxes.orphans.claim
   })
   const sandboxesAtQuit = sandboxQuitParts({
     ...{ sandboxes, platform, windows, opener, dialog, broadcast },
@@ -385,7 +395,10 @@ function build(parts: AppParts, shell: AppShell<AppIpcEvent>, failure: StartFail
   const menuParts = { menus: parts.menus, platform, appFiles, settings, opener, broadcast, diagnostics, host: system }
   const menuWindows = { windows, registry, language, claudeReady, events: localEvents, log }
   const readyParts = { lifecycle, own, failure, on, startReport, schemes, language, pty, workflow, menu: parts.menu }
-  const afterReady = { hosted, tray, windows, registry, startupStatus, quitting, routeRequests: handleRequests }
+  const afterReady = {
+    ...{ hosted, tray, windows, registry, startupStatus, quitting, routeRequests: handleRequests },
+    orphans: sandboxes.orphans
+  }
   startWhenReady(shell, { ...readyParts, ...afterReady, menuParts: { ...menuParts, ...menuWindows } }, (menu) => {
     appMenu = menu
   })

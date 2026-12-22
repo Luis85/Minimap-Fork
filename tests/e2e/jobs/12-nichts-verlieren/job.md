@@ -149,11 +149,11 @@ Datei: `beenden-mit-sandbox-projekten.e2e.mjs` (sandbox-projekt/09, ADR 0045)
 
 - **Auslöser:** Minimap beenden, während ein unverändertes und ein geändertes Sandbox-Projekt da sind.
 - **Ergebnis:** Die Rückfrage nennt nur das geänderte, mit „Löschen“ gewählt; Esc löscht nichts, „Beenden“ löscht beide.
-- **Grenzen:** Beenden aus dem Hauptprozess (`host.quit`), Ordner im Testprofil, Neustart von Electron. `git` ersetzt die Plattform des Testprofils: Nur `geaendert.txt` zählt als Änderung.
+- **Grenzen:** Beenden aus dem Hauptprozess (`host.quit`), Ordner im Testprofil, Neustart von Electron. `git` ersetzt die Plattform des Testprofils: Nur `notiz.md` zählt als Änderung.
 
 ### Journey: Die Rückfrage nennt nur die geänderte Sandbox; nach „Beenden“ sind beide Ordner fort
 
-1. Startseite, „Sandbox-Projekt“, dann im Umschalter noch eines; in das zweite `geaendert.txt` legen → beide Ordner sind da.
+1. Startseite, „Sandbox-Projekt“, dann im Umschalter noch eines; in das zweite `notiz.md` legen → beide Ordner sind da.
 2. Minimap beenden → eine Zeile mit „1 Änderung“, „Löschen“ ist gewählt.
 3. Esc → die Rückfrage ist weg, beide Fenster und Ordner bleiben.
 4. Noch einmal beenden, „Beenden“ → beide Ordner sind fort, solange die App zu ist.

@@ -18,9 +18,6 @@ import { untilAborted } from './until-aborted'
 import type { SandboxWorkOf } from './work'
 import type { Inside } from './workers'
 
-/** Ein Grund, den der Nutzer sieht; einen Abbruch durch das Ende der Sitzung sieht niemand. */
-type ShownKeepRefusal = Exclude<KeepRefusal, 'aborted'>
-
 interface AtQuitParts {
   all: ReturnType<typeof createSandboxListing>
   changesOf: SandboxChangesOf
@@ -30,17 +27,17 @@ interface AtQuitParts {
   closeIdle(path: AbsolutePath): Promise<void>
   keeping: Pick<ReturnType<typeof createSandboxKeeping>, 'choosePlace' | 'move'>
   platform: PathPlatform
-  /** Ohne Warten: ob es Sandboxes geben kann. Sonst hält nichts das Beenden an. */
+  /** Ohne Warten: ob diese Instanz Sandboxes löschen darf und es welche geben kann. Sonst hält nichts das Beenden an. */
   present(): boolean
   /** Die App startet gleich neu (Erweiterungen); für den Nutzer ist das kein Beenden. */
   restarting(): boolean
   /** Schließt die Fenster darin, ohne noch einmal zu fragen. `false`: Eines blieb offen. */
   closeWindows(inside: Inside, transition: symbol): Promise<boolean>
-  refused(name: string, reason: ShownKeepRefusal): Promise<void>
+  refused(name: string, reason: KeepRefusal): Promise<void>
   /** Die Namen derer, die noch umziehen; leer: keine mehr. */
   showMoving(names: string[]): void
-  /** Eine ist umgezogen: Die Liste „Zuletzt geöffnet“ ist neu. */
-  moved(): void
+  /** Sie ist umgezogen: Die Liste „Zuletzt geöffnet“ ist neu, und verwaist ist sie nicht mehr. */
+  moved(path: AbsolutePath): void
   limits: { lookMs: number; removeMs: number }
 }
 
@@ -153,7 +150,7 @@ export function createSandboxesAtQuit(parts: AtQuitParts) {
         parts.showMoving(kept.slice(index).map((one) => one.entry.row.name))
         const result = await keeping.move(entry.path, place, { signal: ending.signal, endOwn: true })
         if ('reason' in result) return { name: entry.row.name, reason: result.reason }
-        parts.moved()
+        parts.moved(entry.path)
       }
       return undefined
     } finally {

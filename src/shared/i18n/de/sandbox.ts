@@ -1,5 +1,7 @@
 /** Sandbox-Projekte (ADR 0045). */
 const notCreated = 'Das Sandbox-Projekt ließ sich nicht anlegen'
+const notKept = 'Das Sandbox-Projekt ließ sich nicht behalten'
+const notDeleted = 'Das Sandbox-Projekt ließ sich nicht löschen'
 
 export const sandbox = {
   create: 'Sandbox-Projekt',
@@ -19,34 +21,55 @@ export const sandbox = {
     denied: `${notCreated}: Die Schreibrechte fehlen.`,
     failed: `${notCreated}.`
   },
+  /** Verwaiste auf der Startseite (sandbox-projekt/06). */
+  orphan: {
+    orphaned: 'Verwaist',
+    notDeleted: 'Nicht gelöscht',
+    outside: 'Session außerhalb läuft',
+    worktrees: (n: number) => (n === 1 ? '1 Worktree' : `${n} Worktrees`),
+    keep: 'Behalten …',
+    remove: 'Löschen',
+    removeTitle: (name: string) => `„${name}“ löschen?`,
+    cancel: 'Abbrechen'
+  },
+  keepFailed: {
+    'not-sandbox': `${notKept}: Es ist kein Sandbox-Projekt mehr.`,
+    'outside-root': `${notKept}: Es liegt nicht im Sandbox-Ordner.`,
+    'foreign-writer': `${notKept}: Dort läuft eine Session außerhalb von Minimap.`,
+    running: `${notKept}: Es ist noch in Benutzung.`,
+    busy: `${notKept}: Ein Programm hält den Ordner fest.`,
+    exists: `${notKept}: Am gewählten Ort gibt es den Ordner schon.`,
+    'invalid-place': `${notKept}: Der gewählte Ort geht nicht.`,
+    'no-space': `${notKept}: Auf dem Laufwerk ist kein Platz mehr.`,
+    denied: `${notKept}: Die Schreibrechte fehlen.`,
+    aborted: `${notKept}: Abgebrochen.`,
+    failed: `${notKept}.`
+  },
+  removeFailed: {
+    'not-sandbox': `${notDeleted}: Es ist kein Sandbox-Projekt mehr.`,
+    'outside-root': `${notDeleted}: Es liegt nicht im Sandbox-Ordner.`,
+    'foreign-writer': `${notDeleted}: Dort läuft eine Session außerhalb von Minimap.`,
+    busy: `${notDeleted}: Ein Programm hält den Ordner fest.`,
+    failed: `${notDeleted}.`,
+    changed: `${notDeleted}: Es hat Änderungen.`,
+    running: `${notDeleted}: Es ist noch in Benutzung.`
+  },
+  /** Behalten, aber nicht ganz: nur, was der Nutzer sonst sucht. */
+  keptWithout: {
+    recents: (path: string) => `Behalten, fehlt aber in „Zuletzt geöffnet“: ${path}`,
+    links: (path: string) => `Behalten, aber Git findet die Worktrees nicht: ${path}`,
+    worktrees: (path: string) => `Behalten, aber die Worktrees liegen noch am alten Ort: ${path}`
+  },
   /** Die Rückfrage beim Beenden (sandbox-projekt/09). */
   quit: {
     button: 'Beenden',
-    remove: 'Löschen',
     stopAndRemove: 'Stoppen und löschen',
-    keep: 'Behalten …',
     stays: 'Bleibt',
-    outside: 'Session außerhalb läuft',
     sessions: (n: number) => (n === 1 ? '1 Session läuft' : `${n} Sessions laufen`),
     terminals: (n: number) => (n === 1 ? '1 Terminal läuft' : `${n} Terminals laufen`),
-    worktrees: (n: number) => (n === 1 ? '1 Worktree' : `${n} Worktrees`),
     choiceOf: (name: string) => `Was mit „${name}“ geschieht`,
     closing: 'Minimap wird beendet',
-    moving: 'Wird verschoben',
-    notKept: (name: string) => `„${name}“ ließ sich nicht behalten.`,
-    /** Warum eine Sandbox nicht umzog; `aborted` zeigt niemand. */
-    keepReasons: {
-      'not-sandbox': 'Der Ordner ist kein Sandbox-Projekt mehr.',
-      'outside-root': 'Der Ordner liegt nicht mehr im Sandbox-Ordner.',
-      'foreign-writer': 'Dort läuft eine Session außerhalb von Minimap.',
-      running: 'Dort läuft noch eine Session oder ein Fenster ist offen.',
-      busy: 'Ein Programm hält den Ordner.',
-      exists: 'Am gewählten Ort liegt schon ein Ordner mit diesem Namen.',
-      'invalid-place': 'Dieser Ort geht nicht.',
-      'no-space': 'Auf dem Laufwerk ist kein Platz mehr.',
-      denied: 'Die Schreibrechte fehlen.',
-      failed: 'Das Verschieben ist fehlgeschlagen.'
-    }
+    moving: 'Wird verschoben'
   }
 }
 

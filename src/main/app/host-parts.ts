@@ -12,6 +12,7 @@ import { outsideFiles } from '../adapters/node-files/outside-files'
 import { createImportStore } from '../adapters/sqlite/import-store'
 import { importGit } from '../adapters/git-cli/import-git'
 import { autopilotLocks } from '../adapters/app-data/autopilot-locks'
+import { instanceLock } from '../adapters/app-data/instance-lock'
 import { join } from 'node:path'
 import { app, MessageChannelMain, safeStorage } from 'electron'
 import { workflowHttp } from '../adapters/node-https/workflow-http'
@@ -165,7 +166,8 @@ export function hostParts(host: HostPlatform = systemPlatform): AppParts {
     sandbox: {
       folders: sandboxFolders(),
       git: sandboxGit(platform),
-      data: (file, log, paths) => jsonFolderData(createAppData(file, log), file, log, paths)
+      data: (file, log, paths) => jsonFolderData(createAppData(file, log), file, log, paths),
+      lock: instanceLock
     },
     setupShell: setupShellOn(platform),
     pty: ptyOn(platform.id, processList),

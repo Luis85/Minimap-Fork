@@ -12,7 +12,7 @@ useComposeFolder()
 
 const PAGE = { id: 'fenster', pageId: 1 }
 
-async function withSandbox(files: number) {
+async function withSandbox(files: number, { alone = true } = {}) {
   const target = fakeShell()
   const own = parts(process.platform as 'win32')
   const git = fakeSandboxGit({ state: { ...CLEAN_STATE, files } })
@@ -26,7 +26,7 @@ async function withSandbox(files: number) {
     {
       ...own,
       files: environmentFiles,
-      sandbox: { ...own.sandbox, git: { ...git, state } },
+      sandbox: { ...own.sandbox, git: { ...git, state }, lock: () => ({ acquire: () => alone, dispose: vi.fn() }) },
       pty: vi.fn(() => ({ ...pty, beginQuit }))
     },
     target.shell
@@ -37,7 +37,7 @@ async function withSandbox(files: number) {
   const root = join(run.folder, 'Sandboxes')
   const [name] = readdirSync(root).filter((one) => !one.startsWith('.'))
   started.order.length = 0
-  return { ...target, composed, path: join(root, name!) }
+  return { ...target, own, git, composed, path: join(root, name!) }
 }
 
 describe('Beenden mit Sandbox-Projekten im Zusammenbau', () => {
@@ -74,6 +74,51 @@ describe('Beenden mit Sandbox-Projekten im Zusammenbau', () => {
     await vi.waitFor(() => expect(spy.quit).toHaveBeenCalledOnce(), { timeout: 9_000 })
     expect(started.order).toContain('git.stand')
     expect(existsSync(path)).toBe(true)
+  })
+
+  it('hält eine andere Instanz die Sperre, fragt und löscht das Beenden nichts', async () => {
+    const { emit, spy, path } = await withSandbox(0, { alone: false })
+    started.pages = [asContents(createFakeWebContents())]
+    emit('before-quit', { preventDefault: vi.fn() })
+    emit('will-quit', { preventDefault: vi.fn() })
+    await settle()
+    expect(started.order).not.toContain('git.stand')
+    expect(existsSync(path)).toBe(true)
+    expect(spy.quit.mock.calls.length).toBeLessThanOrEqual(1)
+  })
+
+  it('ein begonnenes Aufräumen endet, bevor das Beenden selbst löscht', async () => {
+    const { composed, own, git, path } = await withSandbox(0)
+    composed.dispose()
+    // Der nächste Lauf findet sie unverändert; sein stilles Löschen hängt beim Umbenennen.
+    let release = () => {}
+    const held = new Promise<void>((resolve) => (release = resolve))
+    const { folders } = own.sandbox
+    const move = vi.fn(async (...given: Parameters<typeof folders.move>) => {
+      await held
+      return folders.move(...given)
+    })
+    const next = fakeShell()
+    const pty = own.pty()
+    const beginQuit = vi.fn(() => void started.order.push('terminals.trennen'))
+    compose(
+      {
+        ...own,
+        files: environmentFiles,
+        sandbox: { ...own.sandbox, git, folders: { ...folders, move } },
+        pty: vi.fn(() => ({ ...pty, beginQuit }))
+      },
+      next.shell
+    )
+    await vi.waitFor(() => expect(move).toHaveBeenCalled(), { timeout: 5_000 })
+    started.order.length = 0
+    next.emit('will-quit', { preventDefault: vi.fn() })
+    await settle()
+    expect(started.order).not.toContain('terminals.trennen')
+    release()
+    await vi.waitFor(() => expect(next.spy.quit).toHaveBeenCalledOnce(), { timeout: 9_000 })
+    expect(started.order).toContain('terminals.trennen')
+    expect(existsSync(path)).toBe(false)
   })
 
   it('Alle Fenster zu löscht nichts, solange die App weiterläuft', async () => {

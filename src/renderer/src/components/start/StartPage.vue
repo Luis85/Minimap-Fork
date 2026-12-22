@@ -4,9 +4,8 @@ import { computed, nextTick, onMounted, onUnmounted, ref, useTemplateRef, watch 
 import type { WindowNotice } from '../../../../shared/contract/app'
 import { api } from '../../app/api'
 import { useMessages } from '../../composables/use-i18n'
-import { useDomEvent } from '../../composables/use-dom-event'
-import { useSandboxChanges } from '../../composables/use-sandbox-changes'
 import { useStartActions } from '../../composables/use-start-actions'
+import { useStartCards } from '../../composables/use-start-cards'
 import { useStartEnvironments } from '../../composables/use-start-environments'
 import { useStartOverviews } from '../../composables/use-start-overviews'
 import { focusNextEntry } from '../../menus/roving-focus'
@@ -16,8 +15,7 @@ import {
   indexAfterForget,
   needYouCount,
   noEnvironments as listIsEmpty,
-  overviewFailed as numbersMissing,
-  startCards
+  overviewFailed as numbersMissing
 } from '../../start/start-page'
 import { useEnvironmentStore } from '../../stores/environment'
 import { useSandboxStore } from '../../stores/sandbox'
@@ -30,6 +28,7 @@ import LoadingNotice from '../ui/LoadingNotice.vue'
 import StartupChecklist from '../frame/StartupChecklist.vue'
 import { loadPlan, type LoadRow } from '../../composables/use-load-plan'
 import RecentCard from './RecentCard.vue'
+import SandboxRemoveDialog from './SandboxRemoveDialog.vue'
 import StartNotices from './StartNotices.vue'
 
 defineProps<{ initialSteps?: LoadRow[] }>()
@@ -61,24 +60,13 @@ const {
 watch([environments, failure], ([list, error]) => {
   if (recent.current.value?.state === 'running' && (list || error)) recent.end('recent', error ? 'failed' : 'done')
 })
-/** Erst nach der Liste; wer aus einer Sandbox zurückkommt, sieht ihren neuen Stand. */
-const { changes, load: loadChanges } = useSandboxChanges((path) => api.sandbox.changes(path))
-watch(environments, (list) => void loadChanges(list))
-useDomEvent('window', 'focus', () => void loadChanges(environments.value))
-/** Jede Umgebung mit ihrer Übersicht und ihren Änderungen, soweit es sie schon gibt. */
-const cards = computed(() => startCards(environments.value, overviews.value, changes.value))
-/** Wie viele Ordner eine Session haben, die dich braucht: Das steht zuerst da. */
-const needYou = computed(() => needYouCount(cards.value))
-/** Die Liste ist geladen und leer. */
-const noEnvironments = computed(() => listIsEmpty(environments.value))
-/** Die Zahlen fehlen, obwohl es Karten gibt, die sie zeigen würden. */
-const overviewFailed = computed(() => numbersMissing(overviewUnavailable.value, cards.value))
 const unsubscribe: (() => void)[] = []
 const t = useMessages()
 const shortcut = shortcutsFor(api.host)
 /** Eine Meldung des Hauptprozesses für dieses Fenster, etwa ein Ordner, der sich nicht öffnen ließ (U8). */
 const notice = ref<WindowNotice>()
 const list = useTemplateRef<HTMLUListElement>('list')
+const createButton = useTemplateRef<HTMLButtonElement>('createButton')
 const notices = useTemplateRef<InstanceType<typeof StartNotices>>('notices')
 /** Öffnen, Entfernen und Rückgängig; scheitert etwas, steht ein Hinweis über der Liste, die Karten bleiben. */
 const {
@@ -107,6 +95,19 @@ const {
   },
   listHasFocus: () => list.value?.contains(document.activeElement) ?? false
 })
+/** Jede Umgebung mit ihren Zahlen, verwaiste Sandboxes zuerst; `asked` fragt gerade vor dem Löschen. */
+const { cards, foreign, working, asked, ask, keep, remove } = useStartCards({
+  environments,
+  overviews,
+  failure: actionFailure,
+  focusEntry
+})
+/** Wie viele Ordner eine Session haben, die dich braucht: Das steht zuerst da. */
+const needYou = computed(() => needYouCount(cards.value))
+/** Die Liste ist geladen und leer. */
+const noEnvironments = computed(() => listIsEmpty(cards.value))
+/** Die Zahlen fehlen, obwohl es Karten gibt, die sie zeigen würden. */
+const overviewFailed = computed(() => numbersMissing(overviewUnavailable.value, cards.value))
 
 onMounted(() => {
   unsubscribe.push(
@@ -138,6 +139,15 @@ async function restoreFocus(): Promise<void> {
   target?.focus()
 }
 
+/** Nach „Behalten …“ und „Löschen“ einer verwaisten, außer der Nutzer ist inzwischen woanders. */
+function focusEntry(index: number): void {
+  const active = document.activeElement
+  if (active && active !== document.body && !list.value?.contains(active)) return
+  const items = entries()
+  const target = items[indexAfterForget(index, items.length)] ?? createButton.value
+  target?.focus()
+}
+
 /** Pfeil hoch und runter, Pos1 und Ende gehen durch die Liste; Tab bleibt beim Wechsel zwischen Karte und ✕. */
 function moveFocus(event: KeyboardEvent): void {
   focusNextEntry(event, entries(), document.activeElement as HTMLElement)
@@ -151,6 +161,7 @@ function moveFocus(event: KeyboardEvent): void {
       <h1 class="page-title">{{ t.start.title }}</h1>
       <span class="buttons">
         <button
+          ref="createButton"
           type="button"
           class="button"
           :disabled="creatingSandbox"
@@ -222,16 +233,28 @@ function moveFocus(event: KeyboardEvent): void {
     <LoadingNotice v-else-if="!environments" :label="t.start.loadingEnvironments" />
     <ul v-else ref="list" class="cards" aria-labelledby="recent-heading" @keydown="moveFocus">
       <RecentCard
-        v-for="({ environment, overview, changes: found }, index) in cards"
+        v-for="({ environment, overview, changes: found, orphan }, index) in cards"
         :key="environment.path"
         :environment="environment"
         :overview="overview"
         :changes="found"
         :opening="opening"
+        :orphan="orphan"
+        :foreign="foreign.has(environment.path)"
+        :working="working"
         @open="openRecent(environment.path)"
         @forget="forget(environment, index)"
+        @keep="keep(environment.path)"
+        @remove="ask(environment.path)"
       />
     </ul>
+    <SandboxRemoveDialog
+      v-if="asked"
+      :name="asked.environment.name"
+      :changes="asked.changes"
+      @cancel="ask()"
+      @remove="remove(asked.environment.path)"
+    />
   </main>
 </template>
 

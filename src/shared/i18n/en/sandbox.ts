@@ -1,6 +1,8 @@
 import type { SandboxMessages } from '../de/sandbox'
 
 const notCreated = 'The sandbox project could not be created'
+const notKept = 'The sandbox project could not be kept'
+const notDeleted = 'The sandbox project could not be deleted'
 
 export const sandbox: SandboxMessages = {
   create: 'Sandbox project',
@@ -17,31 +19,51 @@ export const sandbox: SandboxMessages = {
     denied: `${notCreated}: Write permission is missing.`,
     failed: `${notCreated}.`
   },
+  orphan: {
+    orphaned: 'Orphaned',
+    notDeleted: 'Not deleted',
+    outside: 'Session running outside',
+    worktrees: (n) => (n === 1 ? '1 worktree' : `${n} worktrees`),
+    keep: 'Keep …',
+    remove: 'Delete',
+    removeTitle: (name) => `Delete “${name}”?`,
+    cancel: 'Cancel'
+  },
+  keepFailed: {
+    'not-sandbox': `${notKept}: It is no longer a sandbox project.`,
+    'outside-root': `${notKept}: It is not in the sandbox folder.`,
+    'foreign-writer': `${notKept}: A session outside Minimap is running there.`,
+    running: `${notKept}: It is still in use.`,
+    busy: `${notKept}: A program is holding the folder.`,
+    exists: `${notKept}: The folder already exists in the chosen location.`,
+    'invalid-place': `${notKept}: The chosen location cannot be used.`,
+    'no-space': `${notKept}: The drive is full.`,
+    denied: `${notKept}: Write permission is missing.`,
+    aborted: `${notKept}: Canceled.`,
+    failed: `${notKept}.`
+  },
+  removeFailed: {
+    'not-sandbox': `${notDeleted}: It is no longer a sandbox project.`,
+    'outside-root': `${notDeleted}: It is not in the sandbox folder.`,
+    'foreign-writer': `${notDeleted}: A session outside Minimap is running there.`,
+    busy: `${notDeleted}: A program is holding the folder.`,
+    failed: `${notDeleted}.`,
+    changed: `${notDeleted}: It has changes.`,
+    running: `${notDeleted}: It is still in use.`
+  },
+  keptWithout: {
+    recents: (path) => `Kept, but missing from “Recently opened”: ${path}`,
+    links: (path) => `Kept, but Git cannot find the worktrees: ${path}`,
+    worktrees: (path) => `Kept, but the worktrees are still in the old location: ${path}`
+  },
   quit: {
     button: 'Quit',
-    remove: 'Delete',
     stopAndRemove: 'Stop and delete',
-    keep: 'Keep …',
     stays: 'Stays',
-    outside: 'Session running outside',
     sessions: (n) => (n === 1 ? '1 session running' : `${n} sessions running`),
     terminals: (n) => (n === 1 ? '1 terminal running' : `${n} terminals running`),
-    worktrees: (n) => (n === 1 ? '1 worktree' : `${n} worktrees`),
     choiceOf: (name) => `What happens to “${name}”`,
     closing: 'Quitting Minimap',
-    moving: 'Moving',
-    notKept: (name) => `“${name}” could not be kept.`,
-    keepReasons: {
-      'not-sandbox': 'The folder is no longer a sandbox project.',
-      'outside-root': 'The folder is no longer in the sandbox folder.',
-      'foreign-writer': 'A session outside Minimap is running there.',
-      running: 'A session is still running there or a window is open.',
-      busy: 'A program is holding the folder.',
-      exists: 'The chosen place already has a folder with this name.',
-      'invalid-place': 'This place cannot be used.',
-      'no-space': 'The drive is full.',
-      denied: 'Write permission is missing.',
-      failed: 'Moving failed.'
-    }
+    moving: 'Moving'
   }
 }

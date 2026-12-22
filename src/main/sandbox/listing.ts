@@ -7,7 +7,8 @@ import type { SandboxGuard } from './guard'
 import type { SandboxPlace } from './place'
 import type { Sandboxes } from './sandboxes'
 
-interface ListedSandbox {
+export interface ListedSandbox {
+  /** Ohne Verweise, wie in „Zuletzt geöffnet“. */
   path: AbsolutePath
   marker: SandboxMarker
 }
@@ -29,9 +30,11 @@ export const createSandboxListing =
       names.map(async (name) => {
         const path = folderIn(place.root, name)
         // `.anlegen-…` und `.loeschen-…` tragen ihre Markierung schon oder noch, sind aber keine Sandboxes.
-        if (name.startsWith('.') || 'reason' in (await guard.check(path))) return undefined
-        const marker = await markerOf(path)
-        return marker && { path, marker }
+        if (name.startsWith('.')) return undefined
+        const checked = await guard.check(path)
+        if ('reason' in checked) return undefined
+        const marker = await markerOf(checked.path)
+        return marker && { path: checked.path, marker }
       })
     )
     return found.filter((one) => one !== undefined)

@@ -1,3 +1,7 @@
+---
+stage: build
+---
+
 # 06: Sandbox-Projekte nach einem Absturz aufräumen
 
 **What to build:** Beim Start findet Minimap Sandboxes, die keine laufende Instanz hält, löscht unveränderte still und zeigt geänderte als „Verwaist“ und verweigerte als „Nicht gelöscht“ auf der Startseite.
@@ -24,3 +28,4 @@ Plan: [Entscheidungen](../specs/sandbox-projekt.md) 11, 12, 14, 19, 25; Clickdum
 ## Comments
 
 - 2026-12-20: Übergabe an den Autopilot.
+- 2026-12-22: Gebaut in Welle 4 (d5a297e7e bis 57f8502e4), Prüfung am Ende. Offen bis dahin: echter Absturz mit laufender Session, „Behalten …“ mit dem echten Ordnerdialog, die Karte unter 560 px.

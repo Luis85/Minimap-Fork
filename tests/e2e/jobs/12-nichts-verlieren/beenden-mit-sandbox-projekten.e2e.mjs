@@ -1,5 +1,5 @@
 // Job 12 „Nichts verlieren“, Use Case 8 (job.md). Ordner, Fenster und Löschen sind echt; `git` ersetzt die Plattform des
-// Testprofils: Nur `geaendert.txt` zählt als Änderung (`sandboxState` in tests/fakes/platform.ts).
+// Testprofils: Nur `notiz.md` zählt als Änderung (`sandboxState` in tests/fakes/platform.ts).
 import { existsSync } from 'node:fs'
 import { readdir, rm, writeFile } from 'node:fs/promises'
 import { basename, join } from 'node:path'
@@ -62,7 +62,7 @@ nordlicht(({ startPage }) => {
         await byRole('menuitem', 'Sandbox-Projekt').click()
         await switchToNewWindow([first], environmentReady)
         const changed = await shownFolder()
-        await writeFile(join(sandboxes, changed, 'geaendert.txt'), 'neu')
+        await writeFile(join(sandboxes, changed, 'notiz.md'), 'neu')
         both = [unchanged, changed].sort()
         expect(await sandboxFolders()).toEqual(both)
       })

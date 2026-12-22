@@ -56,10 +56,12 @@ export async function closeWindowsIn(
 }
 
 export function sandboxQuitParts({ sandboxes, platform, windows, opener, dialog, broadcast, restarting }: Parts) {
-  const { all, changesOf, workOf, closeIdle, deletion, keeping } = sandboxes
+  const { all, changesOf, workOf, closeIdle, deletion, keeping, orphans } = sandboxes
   let moving: string[] = []
   /** Eine, die in diesem Lauf entstand, zählt auch, wenn sie nicht mehr in der Liste steht. */
-  const present = () => sandboxes.createdNow() || opener.recentEnvironments().some(({ sandbox }) => sandbox)
+  const present = () =>
+    orphans.holdsLock() &&
+    (sandboxes.createdNow() || orphans.list().length > 0 || opener.recentEnvironments().some(({ sandbox }) => sandbox))
   const atQuit = createSandboxesAtQuit({
     all,
     changesOf,
@@ -72,18 +74,20 @@ export function sandboxQuitParts({ sandboxes, platform, windows, opener, dialog,
     restarting,
     closeWindows: (inside, transition) => closeWindowsIn(windows, inside, transition),
     async refused(name, reason) {
-      const text = messages().sandbox.quit
       await dialog.message(windows.registry.focusedPage(), {
         kind: 'error',
-        message: text.notKept(name),
-        detail: `${text.keepReasons[reason]}\n\n${messages().dialogs.quit.staysOpen}`
+        message: messages().sandbox.keepFailed[reason],
+        detail: `${name}\n\n${messages().dialogs.quit.staysOpen}`
       })
     },
     showMoving(names) {
       moving = names
       broadcast(contract.movingChanged, names)
     },
-    moved: () => windows.updateStartWindow(opener.recentEnvironments()),
+    moved(path) {
+      void orphans.claim(path)
+      windows.updateStartWindow(opener.recentEnvironments())
+    },
     limits: LIMITS
   })
   return {
