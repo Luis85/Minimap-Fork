@@ -52,11 +52,12 @@ describe('Profile im Teil „Aufruf“ (cli-aufrufe/31)', () => {
     expect(words(wrapper, 'read-only')).toContain('fest')
     expect(words(wrapper, 'approval')).toContain('Vorgabe')
     expect(words(wrapper, 'full')).toContain('ohne jede Rückfrage')
-    expect(shellRow(wrapper, 'approval', 'tools').text()).toContain('mit Shell')
-    expect(shellRow(wrapper, 'approval', 'tools').get('input').element.value).toBe(
-      'Read,Glob,Grep,AskUserQuestion,Edit,Write,Bash'
-    )
+    expect(shellRow(wrapper, 'approval', 'permissions-ask').text()).toContain('mit Shell')
+    expect(shellRow(wrapper, 'approval', 'permissions-ask').get('input').element.value).toBe('["Edit","Write","Bash"]')
+    // Q47: `--tools` prüft der `init`, die Zeile ist fest.
     expect(row(wrapper, 'approval', 'tools').text()).toContain('--tools')
+    expect(row(wrapper, 'approval', 'tools').text()).toContain('fest')
+    expect(row(wrapper, 'approval', 'tools').find('input').exists()).toBe(false)
   })
 
   it('speichert eine Lockerung sofort ohne Rückfrage, nur mit der Zeile der Folge (Q36)', async () => {
@@ -80,21 +81,22 @@ describe('Profile im Teil „Aufruf“ (cli-aufrufe/31)', () => {
   })
 
   it('setzt je Wert, je Profil und alle Profile zurück; die Vorschau folgt', async () => {
-    const changed = { tools: { value: 'Read' }, 'permission-mode': { value: 'plan' } }
+    const changed = { 'disallowed-tools': { value: 'Bash,Edit' }, 'permission-mode': { value: 'plan' } }
     const { wrapper, api, paths } = await section({
       'claude.chat': { profiles: { approval: changed, workspace: { 'permission-mode': { value: 'auto' } } } }
     })
     await choose(wrapper, 'select[name=call-profile]', 'approval')
-    expect(line(wrapper)).toContain('--tools Read')
-    await row(wrapper, 'approval', 'tools').findAll('button').at(-1)!.trigger('click')
+    expect(line(wrapper)).toContain('--disallowedTools Bash,Edit')
+    await row(wrapper, 'approval', 'disallowed-tools').findAll('button').at(-1)!.trigger('click')
     await flushPromises()
     expect(api.cliCalls.resetOverride).toHaveBeenCalledWith({
       scope: 'profile-entry',
       path: 'claude.chat',
       profile: 'approval',
-      entry: 'tools'
+      entry: 'disallowed-tools'
     })
-    expect(line(wrapper)).toContain('--tools Read,Glob,Grep,AskUserQuestion,Edit,Write')
+    expect(line(wrapper)).toContain('--disallowedTools Bash')
+    expect(line(wrapper)).not.toContain('Bash,Edit')
     await profile(wrapper, 'approval').get('[data-action=reset-profile]').trigger('click')
     await flushPromises()
     expect(paths['claude.chat']?.profiles?.approval).toBeUndefined()
@@ -106,12 +108,14 @@ describe('Profile im Teil „Aufruf“ (cli-aufrufe/31)', () => {
   })
 
   it('setzt einen Wert gleich der Vorgabe zurück statt ihn zu speichern', async () => {
-    const { wrapper, api } = await section({ 'claude.chat': { profiles: { workspace: { tools: 'absent' } } } })
-    expect(row(wrapper, 'workspace', 'tools').text()).toContain('entfernt')
-    await row(wrapper, 'workspace', 'tools').findAll('button').at(-1)!.trigger('click')
+    const { wrapper, api } = await section({
+      'claude.chat': { profiles: { workspace: { 'disallowed-tools': 'absent' } } }
+    })
+    expect(row(wrapper, 'workspace', 'disallowed-tools').text()).toContain('entfernt')
+    await row(wrapper, 'workspace', 'disallowed-tools').findAll('button').at(-1)!.trigger('click')
     await flushPromises()
-    expect(row(wrapper, 'workspace', 'tools').text()).toContain('Vorgabe')
-    await row(wrapper, 'workspace', 'tools').get('input').setValue('Read,Glob,Grep,AskUserQuestion,Edit,Write')
+    expect(row(wrapper, 'workspace', 'disallowed-tools').text()).toContain('Vorgabe')
+    await row(wrapper, 'workspace', 'disallowed-tools').get('input').setValue('Bash')
     await flushPromises()
     expect(api.cliCalls.setOverride).not.toHaveBeenCalled()
   })
@@ -204,7 +208,7 @@ describe('Profile im Teil „Aufruf“ (cli-aufrufe/31)', () => {
   it('zeigt englische Wörter', async () => {
     const { wrapper } = await section({}, 'en')
     expect(wrapper.get('[data-setting=call-profiles]').text()).toBe('Profiles')
-    expect(shellRow(wrapper, 'approval', 'tools').text()).toContain('with shell')
+    expect(shellRow(wrapper, 'approval', 'permissions-ask').text()).toContain('with shell')
   })
 })
 
@@ -235,20 +239,23 @@ describe('Zeile mit Shell für sich (Q42)', () => {
   it('setzt die Zeile mit Shell für sich zurück', async () => {
     const { wrapper, api } = await section({
       'claude.chat': {
-        profiles: { approval: { tools: { value: 'Read' } }, 'approval+shell': { tools: { value: 'Read,Bash' } } }
+        profiles: {
+          approval: { 'disallowed-tools': { value: 'Bash,Edit' } },
+          'approval+shell': { 'disallowed-tools': { value: 'Edit' } }
+        }
       }
     })
-    await shellRow(wrapper, 'approval', 'tools').findAll('button').at(-1)!.trigger('click')
+    await shellRow(wrapper, 'approval', 'disallowed-tools').findAll('button').at(-1)!.trigger('click')
     await flushPromises()
     expect(api.cliCalls.resetOverride).toHaveBeenCalledWith({
       scope: 'profile-entry',
       path: 'claude.chat',
       profile: 'approval',
-      entry: 'tools',
+      entry: 'disallowed-tools',
       shell: true
     })
-    expect(shellRow(wrapper, 'approval', 'tools').text()).toContain('Vorgabe')
-    expect(row(wrapper, 'approval', 'tools').text()).toContain('geändert')
+    expect(shellRow(wrapper, 'approval', 'disallowed-tools').text()).toContain('Vorgabe')
+    expect(row(wrapper, 'approval', 'disallowed-tools').text()).toContain('geändert')
   })
 
   it('bietet für die Zeile mit Shell ohne Vorgabe ein Feld wie ihr Zwilling und speichert es', async () => {

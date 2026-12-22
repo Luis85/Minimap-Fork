@@ -19,57 +19,64 @@ function rows(profile: ProfileId, values: Readonly<Record<string, Value>>, shell
   return Object.entries(values).map(([entry, value]) => ({ profile, entry, role, value, ...(shell && { shell }) }))
 }
 
+/** Diese Einträge sind in jedem Profil fest: Die Prüfung beim `init` erwartet sie (Q47, Werkzeuge des Chats). */
+const fixedEntries = (entries: readonly string[], table: readonly ProfileEntry[]): ProfileEntry[] =>
+  table.map((row) => (entries.includes(row.entry) ? { ...row, role: 'protocol' } : row))
+
 const readTools = 'Read,Glob,Grep,AskUserQuestion'
 const write = ['Edit', 'Write']
 const all = [...write, 'Bash']
 
 /**
- * Claude-Chat (`claude.chat`): Modus, Werkzeuge, gesperrte Werkzeuge und die Regeln in `--settings`. Der Modus muss im
- * `init` zurückkommen; `full` belegt dazu `--allow-dangerously-skip-permissions` und nimmt `--restricted` weg
+ * Claude-Chat (`claude.chat`): Modus, Werkzeuge, gesperrte Werkzeuge und die Regeln in `--settings`. Modus und
+ * Werkzeuge müssen im `init` zurückkommen, `tools` ist darum fest (Q47); `full` belegt dazu `--allow-dangerously-skip-permissions` und nimmt `--restricted` weg
  * (`dropWith` im Weg). Mit der Unterwahl `shell` fragt `approval` auch vor Befehlen.
  */
-export const CLAUDE_CHAT_PROFILES: readonly ProfileEntry[] = [
-  ...rows('read-only', {
-    tools: text(readTools),
-    'disallowed-tools': text('Bash,Edit,Write'),
-    'permission-mode': text('default'),
-    'permissions-ask': json([]),
-    'permissions-deny': json(['Bash', ...write])
-  }),
-  ...rows('approval', {
-    tools: text([readTools, ...write].join(',')),
-    'disallowed-tools': text('Bash'),
-    'permission-mode': text('default'),
-    'permissions-ask': json(write),
-    'permissions-deny': json(['Bash'])
-  }),
-  ...rows(
-    'approval',
-    {
+export const CLAUDE_CHAT_PROFILES: readonly ProfileEntry[] = fixedEntries(
+  ['tools'],
+  [
+    ...rows('read-only', {
+      tools: text(readTools),
+      'disallowed-tools': text('Bash,Edit,Write'),
+      'permission-mode': text('default'),
+      'permissions-ask': json([]),
+      'permissions-deny': json(['Bash', ...write])
+    }),
+    ...rows('approval', {
+      tools: text([readTools, ...write].join(',')),
+      'disallowed-tools': text('Bash'),
+      'permission-mode': text('default'),
+      'permissions-ask': json(write),
+      'permissions-deny': json(['Bash'])
+    }),
+    ...rows(
+      'approval',
+      {
+        tools: text([readTools, ...all].join(',')),
+        'disallowed-tools': absent,
+        'permissions-ask': json(all),
+        'permissions-deny': json([])
+      },
+      true
+    ),
+    ...rows('workspace', {
+      tools: text([readTools, ...write].join(',')),
+      'disallowed-tools': text('Bash'),
+      'permission-mode': text('acceptEdits'),
+      'permissions-ask': json([]),
+      'permissions-allow': json(write),
+      'permissions-deny': json(['Bash'])
+    }),
+    ...rows('full', {
       tools: text([readTools, ...all].join(',')),
-      'disallowed-tools': absent,
-      'permissions-ask': json(all),
+      'permission-mode': text('bypassPermissions'),
+      'allow-dangerously-skip-permissions': 'present',
+      'permissions-ask': json([]),
+      'permissions-allow': json(all),
       'permissions-deny': json([])
-    },
-    true
-  ),
-  ...rows('workspace', {
-    tools: text([readTools, ...write].join(',')),
-    'disallowed-tools': text('Bash'),
-    'permission-mode': text('acceptEdits'),
-    'permissions-ask': json([]),
-    'permissions-allow': json(write),
-    'permissions-deny': json(['Bash'])
-  }),
-  ...rows('full', {
-    tools: text([readTools, ...all].join(',')),
-    'permission-mode': text('bypassPermissions'),
-    'allow-dangerously-skip-permissions': 'present',
-    'permissions-ask': json([]),
-    'permissions-allow': json(all),
-    'permissions-deny': json([])
-  })
-]
+    })
+  ]
+)
 
 /** Nur Arbeitsordner, in jedem Profil außer Turn-`full`. */
 const ownFolder = json({ blockReadsOutsideWorkingDirectories: true, blockWritesOutsideWorkingDirectories: true })

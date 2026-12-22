@@ -7,7 +7,7 @@
       "profiles": {
         "workspace": {
           "permission-mode": { "value": "dontAsk" },
-          "tools": { "value": ["Read"] },
+          "disallowed-tools": { "value": ["Bash"] },
           "model": { "value": "opus" }
         },
         "read-only": { "tools": { "value": "Read,Glob,Grep,AskUserQuestion,Edit,Write,Bash" } },

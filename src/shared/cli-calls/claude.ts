@@ -118,7 +118,8 @@ function claudePrintEntries(sealed: boolean): CallEntry[] {
       ...fixedOr(sealed, 'allow-dangerously-skip-permissions', absent),
       help: false
     }),
-    flag('--strict-mcp-config', policy('strict-mcp-config')),
+    // Fest (Q47): Die Prüfung beim `init` erwartet genau die Server des Aufrufs.
+    flag('--strict-mcp-config', protocol('strict-mcp-config')),
     flag('--mcp-config', call('mcp-config')),
     // Genau die Werkzeuge von `minimap-interactions` (agent-driven-interactions/05, 10); den Server meldet die erste
     // Zeile auf stdin (`serversRequest`). Ohne den Schalter in `--help` bleibt die Fähigkeit aus, die CLI gilt weiter

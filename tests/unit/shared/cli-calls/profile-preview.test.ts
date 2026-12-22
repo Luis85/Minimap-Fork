@@ -12,8 +12,8 @@ import type { PathOverrides } from '@src/shared/cli-calls/types'
 
 const loosened: PathOverrides = {
   profiles: {
-    workspace: { 'permission-mode': { value: 'bypassPermissions' }, tools: { value: 'Read,Glob,Grep' } },
-    full: { 'permission-mode': { value: 'plan' }, tools: { value: 'Read' } }
+    workspace: { 'permission-mode': { value: 'bypassPermissions' }, 'disallowed-tools': { value: 'Bash,Edit' } },
+    full: { 'permission-mode': { value: 'plan' }, 'permissions-deny': { value: '["Bash"]' } }
   }
 }
 
@@ -33,9 +33,11 @@ describe('Profile in der Vorschau (cli-aufrufe/29)', () => {
       state: 'changed',
       loosens: 'mode'
     })
-    expect(workspace.rows.find((row) => row.entry === 'tools')).toMatchObject({ state: 'changed' })
-    expect(workspace.rows.find((row) => row.entry === 'tools')).not.toHaveProperty('loosens')
-    expect(workspace.rows.find((row) => row.entry === 'disallowed-tools')).toMatchObject({ state: 'default' })
+    expect(workspace.rows.find((row) => row.entry === 'disallowed-tools')).toMatchObject({ state: 'changed' })
+    expect(workspace.rows.find((row) => row.entry === 'disallowed-tools')).not.toHaveProperty('loosens')
+    expect(workspace.rows.find((row) => row.entry === 'permissions-deny')).toMatchObject({ state: 'default' })
+    // Q47: `--tools` prüft der `init`, die Zeile ist fest.
+    expect(workspace.rows.find((row) => row.entry === 'tools')).toMatchObject({ state: 'locked' })
   })
 
   it('die Warnung bei full bleibt, gleich welche Abweichung; nur full warnt', () => {

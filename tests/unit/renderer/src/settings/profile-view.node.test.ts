@@ -24,7 +24,6 @@ describe('Zeilen je Eintrag', () => {
     const lines = entryLines(profileOf('claude.chat', 'approval'))
     expect(lines.map((line) => [line.row.entry, line.row.shell])).toEqual([
       ['tools', false],
-      ['tools', true],
       ['disallowed-tools', false],
       ['disallowed-tools', true],
       ['permission-mode', false],
@@ -33,9 +32,10 @@ describe('Zeilen je Eintrag', () => {
       ['permissions-deny', false],
       ['permissions-deny', true]
     ])
-    expect(lines[1]!.row.value).toEqual({ value: 'Read,Glob,Grep,AskUserQuestion,Edit,Write,Bash' })
-    expect(lines[1]!.twin?.entry).toBe('tools')
-    expect(lines.every((line) => line.shell === undefined)).toBe(true)
+    // Q47: `tools` ist fest, die Zeile mit Shell steht als Zwilling an der ohne.
+    expect(lines[0]!.shell?.value).toEqual({ value: 'Read,Glob,Grep,AskUserQuestion,Edit,Write,Bash' })
+    expect(lines[2]!.twin?.entry).toBe('disallowed-tools')
+    expect(lines.slice(1).every((line) => line.shell === undefined)).toBe(true)
   })
 
   it('stellt bei Codex die Freigaben von Thread und Turn mit Shell als Zwilling dazu (Q43)', () => {
@@ -103,19 +103,26 @@ describe('Werte und Zustände', () => {
   })
 
   it('nennt je Zeile Vorgabe, geändert, entfernt oder fest', () => {
-    const overrides = { profiles: { workspace: { tools: 'absent', 'permission-mode': { value: 'auto' } } } }
+    const overrides = {
+      profiles: { workspace: { 'disallowed-tools': 'absent', 'permission-mode': { value: 'auto' } } }
+    }
     const states = Object.fromEntries(
       profileOf('claude.chat', 'workspace', overrides).rows.map((row) => [row.entry, rowState(row)])
     )
-    expect(states).toMatchObject({ tools: 'removed', 'permission-mode': 'changed', 'permissions-ask': 'default' })
+    expect(states).toMatchObject({
+      'disallowed-tools': 'removed',
+      'permission-mode': 'changed',
+      'permissions-ask': 'default',
+      tools: 'fixed'
+    })
     expect(rowState(profileOf('claude.chat', 'read-only').rows[0]!)).toBe('fixed')
   })
 
   it('zählt je Profil die geänderten Einträge, ein Zwilling zählt nicht doppelt', () => {
     const overrides = {
       profiles: {
-        approval: { tools: { value: 'Read' }, 'permissions-ask': { value: '[]' } },
-        'approval+shell': { tools: { value: 'Read,Bash' } }
+        approval: { 'disallowed-tools': { value: 'Bash,Edit' }, 'permissions-ask': { value: '[]' } },
+        'approval+shell': { 'disallowed-tools': { value: 'Edit' } }
       }
     }
     expect(profileSummary(profileOf('claude.chat', 'approval', overrides))).toEqual({ state: 'changed', count: 2 })

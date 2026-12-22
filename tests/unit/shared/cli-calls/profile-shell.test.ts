@@ -18,8 +18,9 @@ const args = (plan: CallPlan | { reason: string }) => {
   if ('reason' in plan) throw new Error(plan.reason)
   return plan.args
 }
-const flag = (list: readonly string[], name: string) => list[list.indexOf(name) + 1]
-const tools = (overrides: PathOverrides, shell: boolean) =>
+const flag = (list: readonly string[], name: string) => (list.includes(name) ? list[list.indexOf(name) + 1] : undefined)
+/** `--disallowedTools`: ohne Shell `Bash`, mit Shell entfernt; `--tools` ist fest (Q47). */
+const disallowed = (overrides: PathOverrides, shell: boolean) =>
   flag(
     args(
       composeCall('claude.chat', overrides, {
@@ -28,54 +29,62 @@ const tools = (overrides: PathOverrides, shell: boolean) =>
         input: { kind: 'stream-json', value: '' }
       })
     ),
-    '--tools'
+    '--disallowedTools'
   )
-const shellTools = 'Read,Glob,Grep,AskUserQuestion,Edit,Write,Bash'
 const read = (content: unknown) => readCliCallPaths(content).paths['claude.chat'] ?? {}
 
 describe('je Zeile eine eigene Abweichung (Q42)', () => {
   it('die Zeile ohne Shell und die mit Shell wirken getrennt', () => {
     const overrides = {
-      profiles: { approval: { tools: text('Read,Edit') }, 'approval+shell': { tools: text('Bash') } }
+      profiles: {
+        approval: { 'disallowed-tools': text('Read,Edit') },
+        'approval+shell': { 'disallowed-tools': text('Bash') }
+      }
     }
-    expect(tools(overrides, false)).toBe('Read,Edit')
-    expect(tools(overrides, true)).toBe('Bash')
+    expect(disallowed(overrides, false)).toBe('Read,Edit')
+    expect(disallowed(overrides, true)).toBe('Bash')
   })
 
   it('eine neue Abweichung ohne Shell lässt die Zeile mit Shell bei ihrer Vorgabe', () => {
     const next = withPaths({}, (paths) => ({
-      'claude.chat': withProfileEntry(paths['claude.chat'], 'approval', 'tools', text('Read,Edit'))
+      'claude.chat': withProfileEntry(paths['claude.chat'], 'approval', 'disallowed-tools', text('Read,Edit'))
     }))
-    expect(tools(read(next), false)).toBe('Read,Edit')
-    expect(tools(read(next), true)).toBe(shellTools)
+    expect(disallowed(read(next), false)).toBe('Read,Edit')
+    expect(disallowed(read(next), true)).toBeUndefined()
   })
 
   it('eine alte Abweichung ohne Teil für Shell gilt gelesen für beide Zeilen', () => {
-    const old = { paths: { 'claude.chat': { profiles: { approval: { tools: text('Read,Edit') } } } } }
-    expect(tools(read(old), false)).toBe('Read,Edit')
-    expect(tools(read(old), true)).toBe('Read,Edit')
+    const old = { paths: { 'claude.chat': { profiles: { approval: { 'disallowed-tools': text('Read,Edit') } } } } }
+    expect(disallowed(read(old), false)).toBe('Read,Edit')
+    expect(disallowed(read(old), true)).toBe('Read,Edit')
   })
 
   it('nach dem Umschreiben einer alten Datei bleibt die Zeile mit Shell, wenn sich nur die ohne ändert', () => {
-    const old = { paths: { 'claude.chat': { profiles: { approval: { tools: text('Read,Edit') } } } } }
+    const old = { paths: { 'claude.chat': { profiles: { approval: { 'disallowed-tools': text('Read,Edit') } } } } }
     const next = withPaths(old, (paths) => ({
-      'claude.chat': withProfileEntry(paths['claude.chat'], 'approval', 'tools', text('Read'))
+      'claude.chat': withProfileEntry(paths['claude.chat'], 'approval', 'disallowed-tools', text('Read'))
     }))
-    expect(tools(read(next), false)).toBe('Read')
-    expect(tools(read(next), true)).toBe('Read,Edit')
+    expect(disallowed(read(next), false)).toBe('Read')
+    expect(disallowed(read(next), true)).toBe('Read,Edit')
   })
 
   it('setzt die Zeile mit Shell für sich zurück; die ohne bleibt', () => {
-    const both = { approval: { tools: text('Read') }, 'approval+shell': { tools: text('Bash') } }
+    const both = {
+      approval: { 'disallowed-tools': text('Read') },
+      'approval+shell': { 'disallowed-tools': text('Bash') }
+    }
     const next = withPaths({ paths: { 'claude.chat': { profiles: both } } }, (paths) => ({
-      'claude.chat': withProfileEntry(paths['claude.chat'], 'approval', 'tools', undefined, true)
+      'claude.chat': withProfileEntry(paths['claude.chat'], 'approval', 'disallowed-tools', undefined, true)
     }))
-    expect(tools(read(next), false)).toBe('Read')
-    expect(tools(read(next), true)).toBe(shellTools)
+    expect(disallowed(read(next), false)).toBe('Read')
+    expect(disallowed(read(next), true)).toBeUndefined()
   })
 
   it('das Zurücksetzen eines Profils nimmt beide Zeilen', () => {
-    const both = { approval: { tools: text('Read') }, 'approval+shell': { tools: text('Bash') } }
+    const both = {
+      approval: { 'disallowed-tools': text('Read') },
+      'approval+shell': { 'disallowed-tools': text('Bash') }
+    }
     expect(withoutProfile({ profiles: both }, 'approval').profiles).toEqual({})
   })
 
@@ -90,14 +99,16 @@ describe('je Zeile eine eigene Abweichung (Q42)', () => {
   })
 
   it('liest eine ungültige Abweichung der Zeile mit Shell als ungültig, mit dem Profil', () => {
-    const content = { paths: { 'claude.chat': { profiles: { 'approval+shell': { tools: { value: ['Bash'] } } } } } }
+    const content = {
+      paths: { 'claude.chat': { profiles: { 'approval+shell': { 'disallowed-tools': { value: ['Bash'] } } } } }
+    }
     expect(readCliCallPaths(content).invalid).toEqual([
       {
         path: 'claude.chat',
         part: 'profiles',
         profile: 'approval',
         shell: true,
-        entry: 'tools',
+        entry: 'disallowed-tools',
         reason: 'value-invalid'
       }
     ])

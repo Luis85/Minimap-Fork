@@ -54,7 +54,9 @@ describe('Prüfung einer Abweichung', () => {
   })
 
   it('weist falsche Formen ab: Liste statt Text, kein JSON in --settings, NUL, Schalter statt Wert', () => {
-    expect(profileEntryProblem('claude.chat', 'workspace', 'tools', { value: ['Read'] })).toBe('value-invalid')
+    expect(profileEntryProblem('claude.chat', 'workspace', 'disallowed-tools', { value: ['Bash'] })).toBe(
+      'value-invalid'
+    )
     expect(profileEntryProblem('claude.chat', 'workspace', 'permissions-allow', text('Edit'))).toBe('value-invalid')
     expect(profileEntryProblem('claude.chat', 'workspace', 'permission-mode', text('a\0b'))).toBe('value-invalid')
     expect(profileEntryProblem('claude.chat', 'workspace', 'permission-mode', 'present')).toBe('value-invalid')
@@ -90,13 +92,11 @@ describe('Zusammensetzung mit Abweichungen der Abbildung', () => {
   })
 
   it('gilt je Zeile: approval ohne Shell unter approval, mit Shell unter approval+shell (Q42)', () => {
-    const overrides = { profiles: { approval: { tools: text('Read,Edit') } } }
-    expect(flag(args(chat('approval', overrides)), '--tools')).toBe('Read,Edit')
-    expect(flag(args(chat('approval', overrides, true)), '--tools')).toBe(
-      'Read,Glob,Grep,AskUserQuestion,Edit,Write,Bash'
-    )
-    const shell = { profiles: { 'approval+shell': { tools: text('Read,Bash') } } }
-    expect(flag(args(chat('approval', shell, true)), '--tools')).toBe('Read,Bash')
+    const overrides = { profiles: { approval: { 'disallowed-tools': text('Bash,Edit') } } }
+    expect(flag(args(chat('approval', overrides)), '--disallowedTools')).toBe('Bash,Edit')
+    expect(args(chat('approval', overrides, true))).not.toContain('--disallowedTools')
+    const shell = { profiles: { 'approval+shell': { 'disallowed-tools': text('Edit') } } }
+    expect(flag(args(chat('approval', shell, true)), '--disallowedTools')).toBe('Edit')
   })
 
   it('weist eine Abweichung auf read-only oder Codex-RPC ab, statt sie still zu nehmen', () => {

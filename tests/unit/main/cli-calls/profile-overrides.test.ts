@@ -86,7 +86,12 @@ describe('Profilabbildung ändern (cli-aufrufe/29)', () => {
 
   it('zurücksetzen je Wert, je Profil, alle Profile des Wegs, der Weg und der Anbieter', () => {
     const overrides = service()
-    const tools = { part: 'profile', profile: 'workspace', entry: 'tools', value: { value: 'Read' } } as const
+    const tools = {
+      part: 'profile',
+      profile: 'workspace',
+      entry: 'disallowed-tools',
+      value: { value: 'Bash,Edit' }
+    } as const
     const full = {
       part: 'profile',
       profile: 'full',
@@ -99,7 +104,7 @@ describe('Profilabbildung ändern (cli-aufrufe/29)', () => {
       overrides.set('claude.chat', full)
     }
     fill()
-    overrides.reset({ scope: 'profile-entry', path: 'claude.chat', profile: 'workspace', entry: 'tools' })
+    overrides.reset({ scope: 'profile-entry', path: 'claude.chat', profile: 'workspace', entry: 'disallowed-tools' })
     expect(overrides.of('claude.chat').profiles).toEqual({
       workspace: { 'permission-mode': { value: 'dontAsk' } },
       full: { 'permission-mode': { value: 'acceptEdits' } }
@@ -119,22 +124,36 @@ describe('Profilabbildung ändern (cli-aufrufe/29)', () => {
 
   it('speichert und setzt die Zeile mit Shell für sich zurück; eine alte Datei gilt für beide Zeilen (Q42)', () => {
     data.update(APP_FILES.cliCalls, () => ({
-      paths: { 'claude.chat': { profiles: { approval: { tools: { value: 'Read,Edit' } } } } }
+      paths: { 'claude.chat': { profiles: { approval: { 'disallowed-tools': { value: 'Bash,Edit' } } } } }
     }))
     const overrides = service()
-    const shellTools = { part: 'profile', profile: 'approval', entry: 'tools', value: { value: 'Read,Bash' } } as const
-    expect(overrides.set('claude.chat', { ...shellTools, shell: true })).toEqual({ saved: true })
+    const shellDisallowed = {
+      part: 'profile',
+      profile: 'approval',
+      entry: 'disallowed-tools',
+      value: { value: 'Edit' }
+    } as const
+    expect(overrides.set('claude.chat', { ...shellDisallowed, shell: true })).toEqual({ saved: true })
     expect(stored()['paths']).toEqual({
       'claude.chat': {
-        profiles: { approval: { tools: { value: 'Read,Edit' } }, 'approval+shell': { tools: { value: 'Read,Bash' } } }
+        profiles: {
+          approval: { 'disallowed-tools': { value: 'Bash,Edit' } },
+          'approval+shell': { 'disallowed-tools': { value: 'Edit' } }
+        }
       }
     })
-    expect(overrides.set('claude.chat', { ...shellTools, entry: 'permission-mode', shell: true })).toEqual({
+    expect(overrides.set('claude.chat', { ...shellDisallowed, entry: 'permission-mode', shell: true })).toEqual({
       reason: 'value-invalid'
     })
-    overrides.reset({ scope: 'profile-entry', path: 'claude.chat', profile: 'approval', entry: 'tools', shell: true })
+    overrides.reset({
+      scope: 'profile-entry',
+      path: 'claude.chat',
+      profile: 'approval',
+      entry: 'disallowed-tools',
+      shell: true
+    })
     expect(overrides.of('claude.chat').profiles).toEqual({
-      approval: { tools: { value: 'Read,Edit' } },
+      approval: { 'disallowed-tools': { value: 'Bash,Edit' } },
       'approval+shell': {}
     })
   })

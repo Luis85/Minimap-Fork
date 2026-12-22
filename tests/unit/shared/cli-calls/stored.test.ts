@@ -92,7 +92,13 @@ describe('Abweichungen der Profilabbildung lesen (cli-aufrufe/29)', () => {
       }
     })
     expect(invalid).toEqual([
-      { path: 'claude.chat', part: 'profiles', profile: 'workspace', entry: 'tools', reason: 'value-invalid' },
+      {
+        path: 'claude.chat',
+        part: 'profiles',
+        profile: 'workspace',
+        entry: 'disallowed-tools',
+        reason: 'value-invalid'
+      },
       { path: 'claude.chat', part: 'profiles', profile: 'workspace', entry: 'model', reason: 'unknown-entry' },
       { path: 'claude.chat', part: 'profiles', profile: 'read-only', entry: 'tools', reason: 'flag-locked' },
       { path: 'claude.chat', part: 'profiles', reason: 'unknown-profile' },
