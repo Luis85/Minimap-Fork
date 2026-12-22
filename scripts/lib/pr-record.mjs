@@ -174,24 +174,24 @@ export function newMeta({
 const contributors = (labels) => labels.filter((l) => l.startsWith('contributor:')).map((l) => l.slice(12))
 const union = (...lists) => [...new Set(lists.flat().filter(Boolean))]
 
-/** Fassung 1 (GitHub-Felder oben, `claim` mit Besitzer und Worktree) als Fassung 3. Danach übernimmt Fassung 3 die Zuweisungen. */
+/** Frühere Ansprüche getrennt von den auf GitHub bestätigten Zuweisungen aufbewahren. */
+function migrateAssignments({ owner, ...rest }) {
+  const next = { ...rest, schema_version: SCHEMA_VERSION }
+  if (!rest.github) return { ...next, assignees: owner ? [owner] : [] }
+  const assignees = rest.github.assignees ?? []
+  const github = { ...rest.github, assignees }
+  if (!owner || assignees.some((name) => lower(name) === lower(owner))) return { ...next, github }
+  return { ...next, github, claim: { ...rest.claim, pending_assignees: [owner] } }
+}
+
+/** Fassung 1 bündelt zuerst die GitHub-Felder wie Fassung 2. Beide übernehmen danach die Zuweisungen. */
 export function migrate(meta, body = '') {
   if (meta.schema_version === SCHEMA_VERSION) return meta
-  if (meta.schema_version === 2) {
-    const { owner, ...rest } = meta
-    const next = { ...rest, schema_version: SCHEMA_VERSION }
-    if (!next.github) next.assignees = owner ? [owner] : []
-    else {
-      next.github = { ...next.github, assignees: next.github.assignees ?? [] }
-      if (owner && !next.github.assignees.some((name) => lower(name) === lower(owner)))
-        next.claim = { ...next.claim, pending_assignees: [owner] }
-    }
-    return next
-  }
+  if (meta.schema_version === 2) return migrateAssignments(meta)
   const labels = meta.labels ?? []
   const { number, url, node_id, state, draft, author, assignees, milestone, head_sha, synced_at } = meta
   const rest = { head_repository: meta.head_repository, cross_repository: meta.cross_repository }
-  return migrate({
+  return migrateAssignments({
     schema_version: 2,
     id: idFromBody(body) ?? idFor(meta.head ?? meta.title, node_id ?? number),
     title: meta.title,
@@ -238,21 +238,26 @@ function pick(object, keys) {
   return Object.fromEntries(keys.filter((k) => k in object).map((k) => [k, object[k]]))
 }
 
-/** Eine lokale Zuweisung gilt bis zur Verknüpfung. Ausstehende Übernahmen sind keine GitHub-Zuweisungen. */
+function claimSince(previous, active, assignee, now) {
+  const before = previous?.github?.assignees ?? previous?.assignees ?? []
+  const old = union(before, previous?.claim?.pending_assignees ?? []).map(lower)
+  if (active.length === old.length && active.every((name) => old.includes(lower(name)))) {
+    return previous?.claim?.since ?? null
+  }
+  return assignee && active.includes(assignee) ? now : null
+}
+
+/** Ausstehende Übernahmen bleiben erhalten, bis GitHub die Zuweisung bestätigt. */
 export function claimOf(previous, { event = undefined, assignee = undefined, assignees, now }) {
   const prior = previous?.claim
-  const before = previous?.github?.assignees ?? previous?.assignees ?? []
-  const local = assignee ? [assignee] : before
-  const next = assignees ?? (event === 'released' ? [] : local)
-  const pending = (prior?.pending_assignees ?? []).filter((name) => !next.some((a) => lower(a) === lower(name)))
-  const active = union(next, pending)
+  const confirmed = assignees.map(lower)
+  const pending = (prior?.pending_assignees ?? []).filter((name) => !confirmed.includes(lower(name)))
+  const active = union(assignees, pending)
   if (!active.length) {
     const released = event === 'released' || prior?.status === 'released'
     return { status: released ? 'released' : 'open', since: null }
   }
-  const old = union(before, prior?.pending_assignees ?? [])
-  const same = active.length === old.length && active.every((a) => old.includes(a))
-  const since = same ? (prior?.since ?? null) : assignee && next.includes(assignee) ? now : null
+  const since = claimSince(previous, active, assignee, now)
   return { status: 'claimed', since, ...(pending.length ? { pending_assignees: pending } : {}) }
 }
 

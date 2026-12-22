@@ -76,7 +76,7 @@ export declare function newMeta(input: {
 export declare function migrate(meta: Record<string, unknown>, body?: string): PrMeta
 export declare function claimOf(
   previous: PrMeta | null,
-  input: { event?: string; assignee?: string; assignees?: string[]; now: string }
+  input: { event?: string; assignee?: string; assignees: string[]; now: string }
 ): PrMeta['claim']
 export declare function updateMeta(
   previous: PrMeta | null,

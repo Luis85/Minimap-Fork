@@ -211,6 +211,16 @@ describe('Anspruch', () => {
     expect(free.github?.assignees).toEqual([])
   })
 
+  it('übernimmt lokale Ansprüche und erkennt bereits zugewiesene Logins unabhängig von Großschreibung', () => {
+    const local = { schema_version: 2, owner: 'Luis', github: null }
+    expect(migrate(local).assignees).toEqual(['Luis'])
+    expect(migrate({ ...local, owner: null }).assignees).toEqual([])
+    const linked = migrate({ ...local, github: { assignees: ['luis'] }, claim: owned.claim })
+    expect(linked.claim).toEqual(owned.claim)
+    expect(claimOf(linked, { assignees: ['Luis'], now: 'später' }).since).toBe(now)
+    expect(updateMeta(null, gh(), { assignee: 'luis', now }).claim.since).toBe(now)
+  })
+
   it('bewahrt alte Ansprüche bis zur bestätigten Übernahme und trennt sie vom Spiegel', () => {
     const legacy = migrate({
       schema_version: 2,
