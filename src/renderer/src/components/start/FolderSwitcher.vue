@@ -31,6 +31,7 @@ import { useSandboxStore } from '../../stores/sandbox'
 import AppIcon from '../ui/AppIcon.vue'
 import BrandLogo from '../frame/BrandLogo.vue'
 import ErrorDetails from '../ui/ErrorDetails.vue'
+import SandboxChip from '../ui/SandboxChip.vue'
 
 const props = defineProps<{ environment: Environment }>()
 
@@ -159,6 +160,7 @@ const runs: Handlers<FolderMenuCommandId, void> = {
     >
       <BrandLogo />
       <bdi class="name truncate">{{ environment.name }}</bdi>
+      <SandboxChip v-if="environment.sandbox" />
       <span v-if="busy" class="busy-word" role="status">
         <span class="spinner small" aria-hidden="true"></span>
         {{ busyText }}
@@ -189,7 +191,10 @@ const runs: Handlers<FolderMenuCommandId, void> = {
       >
         <AppIcon name="check" class="small check" :class="{ shown: entry.path === environment.path }" />
         <span class="text">
-          <bdi class="entry-name">{{ entry.name }}</bdi>
+          <span class="entry-line">
+            <bdi class="entry-name truncate">{{ entry.name }}</bdi>
+            <SandboxChip v-if="entry.sandbox" />
+          </span>
           <span class="path">{{ entry.path }}</span>
         </span>
       </button>
@@ -379,6 +384,12 @@ const runs: Handlers<FolderMenuCommandId, void> = {
 .item .text > * {
   overflow: hidden;
   text-overflow: ellipsis;
+}
+
+.item .entry-line {
+  display: flex;
+  align-items: center;
+  gap: 8px;
 }
 
 .item .path {

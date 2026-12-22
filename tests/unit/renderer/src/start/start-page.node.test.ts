@@ -1,11 +1,13 @@
 import { describe, expect, it } from 'vitest'
 import type { RecentEnvironment } from '@src/shared/environment'
+import { en } from '@src/shared/i18n/en'
 import {
   ariaShortcut,
   indexAfterForget,
   needYouCount,
   noEnvironments,
   overviewFailed,
+  changesText,
   startCards,
   UNDO_MS
 } from '@src/renderer/src/start/start-page'
@@ -91,5 +93,17 @@ describe('overviewFailed', () => {
     expect(overviewFailed(false, cards)).toBe(false)
     expect(overviewFailed(true, [])).toBe(false)
     expect(overviewFailed(true, undefined)).toBe(false)
+  })
+})
+
+describe('changesText', () => {
+  it('sagt nur bei einer gelesenen Null „Unchanged“', () => {
+    const counts = (total: number) => ({ commits: 0, stashes: 0, files: 0, worktrees: total, total })
+    expect([counts(0), counts(1), counts(2), { reason: 'unknown' as const }].map((it) => changesText(en, it))).toEqual([
+      'Unchanged',
+      '1 change',
+      '2 changes',
+      'Changes unknown'
+    ])
   })
 })

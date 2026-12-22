@@ -360,3 +360,33 @@ describe('Sandbox-Projekt auf der Startseite (ADR 0045)', () => {
     wrapper.unmount()
   })
 })
+
+describe('Änderungen der Sandboxes (sandbox-projekt/03)', () => {
+  const counts = (total: number) => ({ commits: total, stashes: 0, files: 0, worktrees: 0, total })
+
+  it('zeigt die Liste sofort, die Änderungen danach und beim Zurückkommen neu', async () => {
+    let answer!: (reply: ReturnType<typeof counts>) => void
+    const changes = vi.fn(() => new Promise<ReturnType<typeof counts>>((resolve) => (answer = resolve)))
+    const { wrapper } = await mountPage(undefined, {
+      api: {
+        environments: { recent: () => Promise.resolve([env('Sandbox', { sandbox: true }), env('Nordlicht')]) },
+        sessions: { overviews: () => Promise.resolve({}) },
+        sandbox: { changes }
+      }
+    })
+    const card = wrapper.findAll('button.card')[0]!
+    expect(card.get('.sandbox-chip').text()).toBe('Sandbox')
+    expect(card.find('.changes').exists()).toBe(false)
+    expect(changes).toHaveBeenCalledExactlyOnceWith('/projekte/Sandbox')
+    answer(counts(0))
+    await flushPromises()
+    expect(card.get('.changes').text()).toBe(de.sandbox.unchanged)
+
+    window.dispatchEvent(new Event('focus'))
+    expect(changes).toHaveBeenCalledTimes(2)
+    answer(counts(2))
+    await flushPromises()
+    expect(card.get('.changes').text()).toBe('2 Änderungen')
+    wrapper.unmount()
+  })
+})

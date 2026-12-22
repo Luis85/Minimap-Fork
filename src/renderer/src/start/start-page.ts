@@ -6,6 +6,7 @@
 import { readableError, type ReadableError } from '../errors/readable-error'
 import type { RecentEnvironment } from '../../../shared/environment'
 import type { Messages } from '../../../shared/i18n'
+import type { SandboxChangesReply } from '../../../shared/sandbox/changes'
 import type { SandboxFailure, SandboxReply } from '../../../shared/sandbox/model'
 import type { SessionOverview, SessionOverviews } from '../../../shared/session'
 
@@ -42,14 +43,27 @@ interface StartCard {
   environment: RecentEnvironment
   /** Die Übersicht der Sessions, soweit es schon eine gibt. */
   overview: SessionOverview | undefined
+  /** Nur an einer Sandbox, und erst, wenn die Antwort da ist. */
+  changes: SandboxChangesReply | undefined
 }
 
 /** Jede Umgebung mit ihrer Übersicht; ohne Liste (noch nicht geladen) gibt es keine Karten. */
 export function startCards(
   environments: RecentEnvironment[] | undefined,
-  overviews: SessionOverviews
+  overviews: SessionOverviews,
+  changes: Readonly<Record<string, SandboxChangesReply>> = {}
 ): StartCard[] | undefined {
-  return environments?.map((environment) => ({ environment, overview: overviews[environment.path] }))
+  return environments?.map((environment) => ({
+    environment,
+    overview: overviews[environment.path],
+    changes: changes[environment.path]
+  }))
+}
+
+/** „Unverändert“ nur, wenn es feststeht. */
+export function changesText(t: Messages, changes: SandboxChangesReply): string {
+  if ('reason' in changes) return t.sandbox.changesUnknown
+  return changes.total === 0 ? t.sandbox.unchanged : t.sandbox.changes(changes.total)
 }
 
 /** Wie viele Ordner eine Session haben, die dich braucht; ein fehlender Ordner zählt nicht. */

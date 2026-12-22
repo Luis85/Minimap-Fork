@@ -33,3 +33,13 @@ describe('Fußzeile im abgesicherten Start (erweiterungen/12)', () => {
     wrapper.unmount()
   })
 })
+
+it('trägt an einer Sandbox den Chip hinter dem Pfad, sonst nicht (sandbox-projekt/03)', () => {
+  const mount = (sandbox?: true) => mountWithApp(EnvironmentStatusBar, { props: { path: '/repo', sandbox } }).wrapper
+  const wrapper = mount(true)
+  expect(wrapper.get('[title="/repo"] + .sandbox-chip').text()).toBe('Sandbox')
+  wrapper.unmount()
+  const plain = mount()
+  expect(plain.find('.sandbox-chip').exists()).toBe(false)
+  plain.unmount()
+})
