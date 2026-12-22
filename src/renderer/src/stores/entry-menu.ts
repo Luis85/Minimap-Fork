@@ -196,6 +196,13 @@ export const useEntryMenuStore = defineStore('entryMenu', () => {
     void view.showFile(path)
   }
 
+  /** „In neuem Tab öffnen“: ein fester Tab mit der Datei (app-rahmen/92). */
+  function entryNewTabChosen(path: string): void {
+    if (entryMenu?.path !== path) return
+    entryMenu = undefined
+    void view.openInNewTab({ content: { kind: 'file', path } })
+  }
+
   function entryPaneLockChosen(path: string): void {
     const pane = entryMenu?.path === path ? entryMenu.pane : undefined
     entryMenu = undefined
@@ -239,6 +246,7 @@ export const useEntryMenuStore = defineStore('entryMenu', () => {
     api.explorer.onInsertChosen(entryInsertChosen),
     api.explorer.onBesideChosen(entryBesideChosen),
     api.explorer.onActivateChosen(entryActivateChosen),
+    api.explorer.onNewTabChosen(entryNewTabChosen),
     api.explorer.onPaneLockChosen(entryPaneLockChosen),
     api.explorer.onReloadChosen(entryReloadChosen),
     api.explorer.onPaneLayoutChosen(entryPaneLayoutChosen),

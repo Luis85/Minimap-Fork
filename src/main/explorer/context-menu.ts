@@ -76,6 +76,7 @@ export async function showEntryMenu(
     'entry-studio': () => answer(explorer.studioChosen),
     // „Feld aktivieren“: derselbe Weg wie „In Session einfügen“.
     'entry-activate': () => answer(explorer.activateChosen),
+    'entry-new-tab': () => answer(explorer.newTabChosen),
     'entry-reload': () => answer(explorer.reloadChosen),
     'entry-lock-pane': () => answer(explorer.paneLockChosen),
     'entry-move-pane': () => changeLayout('move'),

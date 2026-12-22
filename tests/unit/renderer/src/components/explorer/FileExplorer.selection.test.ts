@@ -233,3 +233,24 @@ describe('FileExplorer: erste Taste vor der ersten Messung (dateien/27)', () => 
     expect(cursor(wrapper)).toBe('plan.canvas')
   })
 })
+
+describe('FileExplorer: in neuem Tab öffnen (app-rahmen/92)', () => {
+  it('ein Mittelklick öffnet die Datei in einem festen Tab; an Ordnern nichts', async () => {
+    const { wrapper } = await mountTree()
+    const view = useViewStore()
+    await row(wrapper, 'docs').trigger('auxclick', { button: 1 })
+    await row(wrapper, 'README.md').trigger('auxclick', { button: 1 })
+    await flushPromises()
+    expect(view.tabList.map(({ kind }) => kind)).toEqual(['loose', 'kept'])
+    expect(view.contentOf(view.activePane)).toEqual({ kind: 'file', path: 'README.md' })
+  })
+
+  it('Strg+Klick bleibt Auswahl und öffnet keinen Tab', async () => {
+    const { wrapper } = await mountTree()
+    const view = useViewStore()
+    await row(wrapper, 'start.txt').trigger('click', { ctrlKey: true })
+    await flushPromises()
+    expect(selected(wrapper)).toEqual(['start.txt'])
+    expect(view.tabList).toHaveLength(1)
+  })
+})

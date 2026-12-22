@@ -160,11 +160,12 @@ describe('SessionTree: Gruppe „Terminals“ (terminal/45)', () => {
     const items = wrapper.findAll('[role="menuitem"]')
     expect(wrapper.get('[role="menu"]').attributes('aria-label')).toContain('Terminal · Minimap')
     expect(items.map((item) => item.text())).toEqual([
+      'In neuem Tab öffnen',
       'Terminal umbenennen',
       'In rechte Seitenleiste verschieben',
       'Terminal schließen'
     ])
-    await items[2]!.trigger('click')
+    await items[3]!.trigger('click')
     await flushPromises()
     expect(shells.shells.map(({ id }) => id)).toEqual(['2'])
   })
@@ -177,6 +178,7 @@ describe('SessionTree: Gruppe „Terminals“ (terminal/45)', () => {
     const items = wrapper.findAll('[role="menuitem"]')
     expect(items.map((item) => item.text())).toEqual([
       'Neu öffnen',
+      'In neuem Tab öffnen',
       'Terminal umbenennen',
       'In rechte Seitenleiste verschieben',
       'Terminal schließen'

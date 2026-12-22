@@ -157,3 +157,15 @@ describe('Rechtsklick-Menü eines Eintrags: Einfügen und Daneben öffnen', () =
     expect(insert).not.toHaveBeenCalled()
   })
 })
+
+describe('In neuem Tab öffnen (app-rahmen/92)', () => {
+  it('öffnet die Datei des gezeigten Menüs in einem festen Tab; ein anderer Pfad tut nichts', async () => {
+    entryMenu.follow()
+    entryMenu.showEntryMenu('docs/plan.md', '@docs/plan.md', true)
+    api.emit('explorer.newTabChosen', 'anderes.md')
+    await vi.waitFor(() => expect(mainView.tabList).toHaveLength(1))
+    api.emit('explorer.newTabChosen', 'docs/plan.md')
+    await vi.waitFor(() => expect(mainView.tabList.map(({ kind }) => kind)).toEqual(['loose', 'kept']))
+    expect(mainView.contentOf(mainView.activePane)).toEqual({ kind: 'file', path: 'docs/plan.md' })
+  })
+})

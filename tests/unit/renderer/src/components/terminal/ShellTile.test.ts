@@ -41,6 +41,21 @@ describe('ShellTile (terminal/42)', () => {
     expect(view.contentOf(view.activePane)).toEqual({ kind: 'shell', shell: '1' })
   })
 
+  it('öffnet bei Mittelklick und Mod+Klick in einem festen Tab, der lose bleibt beim Raster (app-rahmen/92)', async () => {
+    const { wrapper } = mountWithApp(ShellTile, { props: { shell: entry } })
+    useShellsStore().shells = [entry]
+    const view = useViewStore()
+    await wrapper.trigger('auxclick', { button: 1 })
+    await vi.waitFor(() => expect(view.tabList.map(({ kind }) => kind)).toEqual(['loose', 'kept']))
+    expect(view.tabList[0]!.view).toEqual({ kind: 'grid' })
+    expect(view.contentOf(view.activePane)).toEqual({ kind: 'shell', shell: '1' })
+    // Ein zweites Mal kommt derselbe Tab nach vorn (ein Zuhause).
+    await view.showTab(view.tabList[0]!.id)
+    await wrapper.get('.open-session').trigger('click', { button: 0, ctrlKey: true, metaKey: true })
+    await vi.waitFor(() => expect(view.frontTab?.kind).toBe('kept'))
+    expect(view.tabList).toHaveLength(2)
+  })
+
   it('meldet die Stelle für sein Terminal', async () => {
     const { wrapper } = mountWithApp(ShellTile, { props: { shell: entry } })
     await wrapper.vm.$nextTick()
