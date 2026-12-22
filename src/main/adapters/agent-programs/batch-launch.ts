@@ -10,6 +10,7 @@
  * Solche Argumente starten nichts.
  */
 import { spawn, type ChildProcess } from 'node:child_process'
+import type { PlatformId } from '../../ports/host-platform'
 
 export interface ProgramLaunch {
   file: string
@@ -25,6 +26,8 @@ const META = /([()\][%!^"`<>&|;, *?])/g
 const UNCARRIABLE = /[\0\r\n]/
 
 const isBatch = (file: string) => /\.(?:cmd|bat)$/i.test(file)
+/** Mit Laufwerk oder UNC-Präfix: eine solche Datei gibt es nur unter Windows. */
+const isWindowsPath = (file: string) => /^(?:[A-Za-z]:[\\/]|\\\\)/.test(file)
 
 /** Ein Argument, wie ein Programm unter Windows es aus der Zeile liest, und zweimal für `cmd.exe` geschützt. */
 export function batchArgument(arg: string): string {
@@ -34,16 +37,17 @@ export function batchArgument(arg: string): string {
 
 /**
  * Der Start von `file` mit `args`; `undefined`, wenn eine Batch-Datei ein Argument nicht weitergeben kann.
- * `comSpec`: die Shell des Systems (`%ComSpec%`), sonst `cmd.exe`.
+ * `id`: das System; ohne Angabe zeigt der Pfad, ob es Windows ist (die Adapter der Starts kennen die Plattform nicht,
+ * ihr Programm kommt aus der Programmsuche). `comSpec`: die Shell des Systems (`%ComSpec%`), sonst `cmd.exe`.
  */
 export function programLaunch(
   file: string,
   args: readonly string[],
-  id: NodeJS.Platform = process.platform,
+  id: PlatformId | undefined = undefined,
   comSpec: string | undefined = process.env['ComSpec']
 ): ProgramLaunch | undefined {
-  if (id !== 'win32' || !isBatch(file))
-    return { file, args: [...args], windowsVerbatimArguments: false, viaShell: false }
+  const windows = id === undefined ? isWindowsPath(file) : id === 'win32'
+  if (!windows || !isBatch(file)) return { file, args: [...args], windowsVerbatimArguments: false, viaShell: false }
   if (args.some((arg) => UNCARRIABLE.test(arg))) return undefined
   const line = [file.replace(META, '^$1'), ...args.map(batchArgument)].join(' ')
   return {

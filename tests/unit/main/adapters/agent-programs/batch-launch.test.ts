@@ -1,11 +1,11 @@
-import { execFile } from 'node:child_process'
-import { mkdtempSync, rmSync, writeFileSync } from 'node:fs'
+import { execFile, spawn } from 'node:child_process'
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { promisify } from 'node:util'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { agentPrograms } from '@src/main/adapters/agent-programs'
-import { batchArgument, programLaunch } from '@src/main/adapters/agent-programs/batch-launch'
+import { batchArgument, programLaunch, stopProgram } from '@src/main/adapters/agent-programs/batch-launch'
 
 const windowsOnly = 'nur unter Windows: startet eine echte Batch-Datei über cmd.exe'
 
@@ -38,7 +38,10 @@ describe('Batch-Datei über die Shell (cli-aufrufe/07, Q30)', () => {
       windowsVerbatimArguments: true,
       viaShell: true
     })
-    expect(programLaunch('C:\\agy\\agy.BAT', [], 'win32')?.viaShell).toBe(true)
+    // Ohne Angabe des Systems zeigt der Pfad Windows: mit Laufwerk oder UNC-Präfix.
+    expect(programLaunch('C:\\agy\\agy.BAT', [])?.viaShell).toBe(true)
+    expect(programLaunch('\\\\server\\agy\\agy.cmd', [])?.viaShell).toBe(true)
+    expect(programLaunch('/opt/agy.cmd', [])?.viaShell).toBe(false)
   })
 
   it('Zeichen, die cmd.exe auswertet, stehen zweimal geschützt; \\ vor " verdoppelt', () => {
@@ -71,8 +74,9 @@ describe('Batch-Datei über die Shell (cli-aufrufe/07, Q30)', () => {
     skip(process.platform !== 'win32', windowsOnly)
     const script = join(root, 'echo.js')
     writeFileSync(script, 'process.stdout.write(JSON.stringify(process.argv.slice(2)))')
-    const shim = join(root, 'agy.cmd')
-    writeFileSync(shim, `@node "%~dp0echo.js" %*\r\n`)
+    mkdirSync(join(root, 'mit leer'))
+    const shim = join(root, 'mit leer', 'agy.cmd')
+    writeFileSync(shim, `@node "%~dp0..\\echo.js" %*\r\n`)
     const hostile = ['a & echo x', '%PATH%', 'sag "hallo"', 'ende\\', '!x!', '^b', '<in> | out', 'zwei Wörter', '']
     const launch = programLaunch(shim, hostile, 'win32')!
     const { stdout } = await promisify(execFile)(launch.file, launch.args, {
@@ -80,5 +84,27 @@ describe('Batch-Datei über die Shell (cli-aufrufe/07, Q30)', () => {
       windowsHide: true
     })
     expect(JSON.parse(String(stdout))).toEqual(hostile)
+  })
+
+  it('Beenden trifft über die Shell auch das Programm darunter', async ({ skip }) => {
+    skip(process.platform !== 'win32', windowsOnly)
+    const pidFile = join(root, 'pid')
+    writeFileSync(
+      join(root, 'wait.js'),
+      `require('fs').writeFileSync(process.argv[2], String(process.pid)); setInterval(() => {}, 1000)`
+    )
+    writeFileSync(join(root, 'agy.cmd'), `@node "%~dp0wait.js" %*\r\n`)
+    const launch = programLaunch(join(root, 'agy.cmd'), [pidFile], 'win32')!
+    const child = spawn(launch.file, launch.args, {
+      windowsVerbatimArguments: true,
+      windowsHide: true,
+      stdio: 'ignore'
+    })
+    await vi.waitFor(() => expect(readFileSync(pidFile, 'utf8')).toMatch(/^\d+$/), { timeout: 10_000 })
+    const inner = Number(readFileSync(pidFile, 'utf8'))
+    const closed = new Promise((resolve) => child.on('close', resolve))
+    stopProgram(child, launch, 'SIGTERM')
+    await closed
+    await vi.waitFor(() => expect(() => process.kill(inner, 0)).toThrow(), { timeout: 10_000 })
   })
 })
