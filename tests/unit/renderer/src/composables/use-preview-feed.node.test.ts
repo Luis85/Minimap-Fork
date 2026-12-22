@@ -1,22 +1,35 @@
 import { describe, expect, it, vi } from 'vitest'
 import { usePreviewFeed, type PreviewFeedServices } from '@src/renderer/src/composables/use-preview-feed'
+import type { EditGuard } from '@src/renderer/src/explorer/edit-guard'
+import { createParkedDrafts } from '@src/renderer/src/explorer/parked-drafts'
 import type { FilePreview } from '@src/shared/explorer'
 import type { PaneId } from '@src/shared/pane'
 
 const pane = 'main' as PaneId
 const text = (value: string, hash = value): FilePreview => ({ kind: 'text', text: value, truncated: false, hash })
 
-function setup(options: { markdown?: boolean; canSave?: boolean } = {}) {
+function fakeEdits() {
+  const guards = new Map<PaneId, EditGuard>()
+  const parked = createParkedDrafts(guards)
+  return {
+    guards,
+    savePreview: vi.fn(async () => ({ ok: true, hash: 'neu' })),
+    askOverwrite: vi.fn(async () => false),
+    autoSave: false,
+    register: vi.fn((at: PaneId, guard: EditGuard) => void guards.set(at, guard)),
+    unregister: vi.fn((at: PaneId, guard: EditGuard) => void (guards.get(at) === guard && guards.delete(at))),
+    park: vi.fn(parked.park),
+    takeParked: vi.fn(parked.take)
+  }
+}
+
+function setup(
+  options: { markdown?: boolean; canSave?: boolean; held?: () => boolean; edits?: ReturnType<typeof fakeEdits> } = {}
+) {
   let listener: ((update: { slot: string; path: string; preview: FilePreview }) => void) | undefined
   let save: (() => void) | undefined
   const services = {
-    edits: {
-      savePreview: vi.fn(async () => ({ ok: true, hash: 'neu' })),
-      askOverwrite: vi.fn(async () => false),
-      autoSave: false,
-      register: vi.fn(),
-      unregister: vi.fn()
-    },
+    edits: options.edits ?? fakeEdits(),
     slots: { claim: vi.fn(), release: vi.fn(() => true) },
     preview: {
       show: vi.fn(),
@@ -39,7 +52,8 @@ function setup(options: { markdown?: boolean; canSave?: boolean } = {}) {
       isMarkdown: options.markdown ?? true,
       area: () => undefined,
       focused: () => undefined,
-      canSave: () => options.canSave ?? true
+      canSave: () => options.canSave ?? true,
+      held: options.held ?? (() => false)
     },
     services as unknown as PreviewFeedServices
   )
@@ -101,6 +115,42 @@ describe('usePreviewFeed (die Datei einer Vorschau und ihr Stand)', () => {
     taken.feed.start()
     taken.feed.stop()
     expect(taken.services.preview.show).toHaveBeenCalledTimes(1)
+  })
+
+  it('geht nur der Tab nach hinten, bleibt der Entwurf je Pfad; das Feld nimmt ihn beim Zurückkehren still auf', () => {
+    let held = true
+    const first = setup({ held: () => held })
+    first.feed.start()
+    first.send({ slot: pane, path: 'Plan.md', preview: text('eins', 'h1') })
+    first.feed.session.input('eins!')
+    first.feed.stop()
+    const { edits } = first.services
+    expect(edits.unregister).not.toHaveBeenCalled()
+    expect(edits.guards.get(pane)?.isDirty()).toBe(true)
+    const back = setup({ held: () => held, edits })
+    expect(back.feed.session.model.draft.value).toBe('eins!')
+    back.feed.start()
+    back.send({ slot: pane, path: 'Plan.md', preview: text('eins', 'h1') })
+    expect(back.feed.session.model.draft.value).toBe('eins!')
+    expect(back.feed.session.model.dirty.value).toBe(true)
+    expect(back.feed.session.model.notice.value).toBeUndefined()
+    expect(edits.guards.get(pane)).toBe(back.feed.session.guard)
+    held = false
+    back.feed.stop()
+    expect(edits.guards.has(pane)).toBe(false)
+  })
+
+  it('ein gehaltener Entwurf, dessen Tab geschlossen wurde, zählt nicht mehr und kommt nicht wieder', () => {
+    let held = true
+    const first = setup({ held: () => held })
+    first.feed.start()
+    first.send({ slot: pane, path: 'Plan.md', preview: text('eins', 'h1') })
+    first.feed.session.input('eins!')
+    first.feed.stop()
+    held = false
+    const again = setup({ edits: first.services.edits })
+    expect(again.feed.session.model.dirty.value).toBe(false)
+    expect(first.services.edits.guards.has(pane)).toBe(false)
   })
 
   it('„Neu laden“ bittet den Hauptprozess erneut um die Datei', () => {

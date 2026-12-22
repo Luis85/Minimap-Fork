@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import {
   advance,
   arrangementOf,
-  closingOf,
+  heldLayoutsOf,
   leavingOf,
   leftContents,
   mountedLayoutsOf,
@@ -228,11 +228,12 @@ describe('Workspace-Tabs (app-rahmen/93)', () => {
     expect(contents(after)).toEqual([undefined])
   })
 
-  it('Schließen eines Tabs dahinter nennt seine Felder, deren Inhalt das Fenster verlässt', () => {
+  it('Schließen eines Tabs dahinter nennt seine Felder, deren Inhalt das Fenster verlässt; ein Wechsel keins', () => {
     const opened = advance(inWorkspace(), { type: 'workspace-tab', workspaceId: 'w1', layout: saved })
     const closed = advance(opened, { type: 'close-tab', tab: 0 })
-    expect(closingOf(opened, closed, [0])).toEqual(['p1', 'p2', 'p3'])
-    expect(closingOf(opened, opened, [0])).toEqual([])
+    expect(leavingOf(heldLayoutsOf(opened), heldLayoutsOf(closed))).toEqual(['p1', 'p2', 'p3'])
+    const switched = advance(opened, { type: 'front-tab', tab: 0 })
+    expect(leavingOf(heldLayoutsOf(opened), heldLayoutsOf(switched))).toEqual([])
   })
 })
 

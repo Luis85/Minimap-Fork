@@ -222,6 +222,8 @@ export const files = {
     keepMine: 'Meine Fassung behalten',
     saveFailed: (reason: string) => `Das Speichern ist fehlgeschlagen: ${reason}`,
     unsaved: (name: string) => `„${name}“ hat ungespeicherte Änderungen.`,
+    unsavedMany: (names: readonly string[]) =>
+      `${names.map((name) => `„${name}“`).join(', ')} haben ungespeicherte Änderungen.`,
     unsavedDetail: 'Speichern oder verwerfen?',
     changedOutside: (name: string) => `„${name}“ wurde außerhalb geändert.`,
     changedOutsideDetail: 'Speichern überschreibt die Änderungen von außen.',

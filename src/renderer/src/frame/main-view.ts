@@ -476,19 +476,7 @@ export function withRemembered(frame: Frame, layout: Layout, workspaceId?: strin
   return { ...frame, tabs: settleTabs({ ...tabs, workspace: added.id }) }
 }
 
-/**
- * Was beim Schließen von Tabs geht (app-rahmen/93): die Felder der geschlossenen Tabs, montiert oder nicht, deren
- * Inhalt danach in keinem Tab mehr steht. Eine Datei mit Ungespeichertem darin fragt vorher.
- */
-export function closingOf(before: Frame, after: Frame, closed: readonly number[]): PaneId[] {
-  const layoutsOf = closed.flatMap((id) => {
-    const tab = tabById(before.tabs, id)
-    return (tab && layoutOf(tab.view)) ?? []
-  })
-  return leavingOf(layoutsOf, heldLayoutsOf(after))
-}
-
-/** Die Felder von `before`, die gehen: Ihr Inhalt steht danach in keinem montierten Feld mehr. */
+/** Die Felder von `before`, die gehen: Ihr Inhalt steht danach in keinem Feld von `after` mehr. */
 export function leavingOf(before: readonly Layout[], after: readonly Layout[]): PaneId[] {
   const kept = after.flatMap(layouts.panes).flatMap(({ content }) => content ?? [])
   return before

@@ -1,0 +1,62 @@
+import { flushPromises } from '@vue/test-utils'
+import { expect, it, vi } from 'vitest'
+import { useEditingStore } from '@src/renderer/src/stores/editing'
+import { useViewStore } from '@src/renderer/src/stores/view'
+import type { PaneId } from '@src/shared/pane'
+import { open, sourceEditor, text } from './file-preview.testutil'
+
+/** Ein Entwurf übersteht den Wechsel des Tabs (app-rahmen/94, Entscheidung 21): Das Feld hängt ab und kommt still wieder. */
+
+vi.mock('@src/renderer/src/preview/renderer', async () => (await import('./file-preview-worker.testutil')).rendererMock)
+
+/** Der Tab des Feldes steht hinten: Das Feld `p1` hält die Datei weiter. */
+function heldInTabBehind(): void {
+  vi.spyOn(useViewStore(), 'homeOf').mockReturnValue('p1' as PaneId)
+}
+
+it('eine Textdatei behält ihren Entwurf über Abbau und Wiederaufbau, ohne zu fragen', async () => {
+  const first = await open(text('eins'))
+  heldInTabBehind()
+  await first.wrapper.get('textarea').setValue('eins und mehr')
+  first.wrapper.unmount()
+  const editing = useEditingStore()
+  expect(editing.asking).toBeUndefined()
+  expect(editing.hasUnsaved()).toBe(true)
+  const back = await open(text('eins'), { api: first.api, pinia: first.pinia })
+  expect(back.area().value).toBe('eins und mehr')
+  expect(back.wrapper.find('.dirty').exists()).toBe(true)
+  expect(back.wrapper.text()).not.toContain('außerhalb')
+  expect(first.api.preview.save).not.toHaveBeenCalled()
+})
+
+it('eine Markdown-Datei bietet ihre Sicherung danach nicht an: Sie gleicht dem Entwurf', async () => {
+  const path = 'Plan.md'
+  const first = await open(text('Datei'), { path })
+  heldInTabBehind()
+  let stored: unknown = null
+  first.api.preview.writeMarkdownDraft.mockImplementation(async ({ draft }) => {
+    stored = draft && { ...draft, revision: 'r1' }
+    return { revision: draft ? 'r1' : null }
+  })
+  first.api.preview.readMarkdownDraft.mockImplementation(async () => ({ draft: stored }) as never)
+  await first.wrapper.get('[data-mode=source]').trigger('click')
+  await vi.dynamicImportSettled()
+  const editor = await sourceEditor(first.wrapper)
+  editor.dispatch({ changes: { from: 0, insert: 'Neu ' } })
+  first.wrapper.unmount()
+  const back = await open(text('Datei'), { path, api: first.api, pinia: first.pinia })
+  await flushPromises()
+  expect(back.wrapper.find('.recover-draft').exists()).toBe(false)
+  expect(back.wrapper.find('.dirty').exists()).toBe(true)
+  expect(stored).toMatchObject({ text: 'Neu Datei', baseHash: 'h1' })
+  expect(first.api.preview.save).not.toHaveBeenCalled()
+})
+
+it('ohne Tab, der die Datei hält, geht der Wächter mit dem Feld', async () => {
+  const first = await open(text('eins'))
+  await first.wrapper.get('textarea').setValue('eins und mehr')
+  first.wrapper.unmount()
+  expect(useEditingStore().hasUnsaved()).toBe(false)
+  const back = await open(text('eins'), { api: first.api, pinia: first.pinia })
+  expect(back.area().value).toBe('eins')
+})

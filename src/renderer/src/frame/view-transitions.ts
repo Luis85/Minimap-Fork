@@ -4,9 +4,8 @@ import type { Layout } from './layout'
 import {
   advance,
   arrangementOf,
-  closingOf,
+  heldLayoutsOf,
   leavingOf,
-  mountedLayoutsOf,
   viewOf,
   workspaceFrame,
   type Frame,
@@ -46,14 +45,12 @@ interface WorkspaceSwitch {
 }
 
 /**
- * Die Felder, die ein Plan verlassen: was aus den montierten Anordnungen geht und, beim Schließen eines Tabs, jedes
- * seiner Felder, dessen Inhalt das Fenster verlässt, auch wenn der Tab gerade nicht montiert ist (app-rahmen/93).
+ * Die Felder, die ein Plan verlassen: deren Inhalt danach in keinem Tab des Fensters mehr steht, montiert oder nicht,
+ * etwa beim Schließen eines Tabs (app-rahmen/93). Ein Wechsel des Tabs verlässt nichts und fragt nie (Entscheidung 21):
+ * Ein Feld, das dabei abgehängt wird, behält seinen Entwurf (`editing.park`).
  */
-function leavingPlan(before: Frame, planned: Frame, steps: readonly Step[]): PaneId[] {
-  const mounted = leavingOf(mountedLayoutsOf(before), mountedLayoutsOf(planned))
-  const closed = steps.flatMap((step) => (step.type === 'close-tab' ? [step.tab] : []))
-  if (!closed.length) return mounted
-  return [...new Set([...mounted, ...closingOf(before, planned, closed)])]
+function leavingPlan(before: Frame, planned: Frame): PaneId[] {
+  return leavingOf(heldLayoutsOf(before), heldLayoutsOf(planned))
 }
 
 function sameFrame(a: Frame, b: Frame): boolean {
@@ -126,7 +123,7 @@ export function createViewTransitions({ frameNow, commit, guards, restored, move
           ok && sameFrame(before, frameNow()) ? navigateWithIntent(steps, how, edited, true) : false
         )
     }
-    const leaving = leavingPlan(before, planned, list)
+    const leaving = leavingPlan(before, planned)
     if (how.ask === false || !guards.hasUnsaved(leaving)) {
       commit(planned, undefined, edited)
       if (list.some(({ type }) => type === 'restore')) restored()
@@ -166,7 +163,7 @@ export function createViewTransitions({ frameNow, commit, guards, restored, move
     valid?: () => boolean
   ): Promise<boolean> {
     const current = (): boolean => sameFrame(before, frameNow()) && (valid?.() ?? true)
-    const leaving = leavingOf(mountedLayoutsOf(before), mountedLayoutsOf(after))
+    const leaving = leavingPlan(before, after)
     if (!current()) return false
     const answer = guards.confirmPage?.(viewOf(after))
     if (answer && (!(await answer) || !current())) return false
