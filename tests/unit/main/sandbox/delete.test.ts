@@ -1,6 +1,6 @@
 // ADR 0045: eine Sandbox löschen. Echte Ordner und Verweise in einem Temp-Ordner; Sessions und Programme als Attrappen.
 import { mkdir, readdir, readFile, rename, rm, symlink, unlink, writeFile } from 'node:fs/promises'
-import { join } from 'node:path'
+import { join, relative } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { discardFolder } from '@src/main/adapters/node-files/discard-folder'
 import { sandboxFolders } from '@src/main/adapters/node-files/sandbox-folders'
@@ -26,7 +26,7 @@ const notDeleted = (reason: string) => ({ notDeleted: { reason, at: NOW + 1 } })
 describe('Löschen nur mit Beleg', () => {
   it('entfernt die Sandbox, ihre Worktrees und danach die eigenen Daten; der Nachbar bleibt', async () => {
     const target = deletionIn(root)
-    const path = await target.sandbox()
+    const path = await target.sandbox({ created: true })
     const other = await target.sandbox()
     const before = await snapshot(other)
     expect(await target.remove(path, never())).toEqual({ deleted: true, remainder: false })
@@ -115,13 +115,35 @@ describe('Verweise', () => {
     const outside = at('anderswo', 'ast')
     await mkdir(outside, { recursive: true })
     await writeFile(join(outside, 'w.txt'), 'w')
-    const target = deletionIn(root, { worktreesOf: () => [outside] })
+    const target = deletionIn(root)
     const path = await target.sandbox()
+    await mkdir(join(path, '.git', 'worktrees', 'ast'), { recursive: true })
+    await writeFile(join(path, '.git', 'worktrees', 'ast', 'gitdir'), `${join(outside, '.git')}\n`)
     target.work.agents = [agent(outside)]
     expect(await target.remove(path, never())).toEqual({ reason: 'foreign-writer' })
     target.work.agents = []
     expect(await target.remove(path, never())).toEqual({ deleted: true, remainder: false })
     expect(await readFile(join(outside, 'w.txt'), 'utf8')).toBe('w')
+  })
+
+  it('bleibt, wenn das Verzeichnis der Worktrees sich nicht lesen lässt', async () => {
+    const target = deletionIn(root)
+    const path = await target.sandbox()
+    await mkdir(join(path, '.git', 'worktrees', 'ast'), { recursive: true })
+    await writeFile(join(path, '.git', 'worktrees', 'ast', 'gitdir'), '')
+    expect(await target.use(path, never())).toEqual({ use: 'foreign' })
+    expect(await target.remove(path, never())).toEqual({ reason: 'foreign-writer' })
+    expect(await readFile(join(path, '.git', 'worktrees', 'ast', 'gitdir'), 'utf8')).toBe('')
+  })
+
+  it('kennt einen Worktree auch mit relativem Pfad', async () => {
+    const target = deletionIn(root)
+    const path = await target.sandbox()
+    const entry = join(path, '.git', 'worktrees', 'ast')
+    await mkdir(entry, { recursive: true })
+    await writeFile(join(entry, 'gitdir'), join(relative(entry, at('anderswo', 'ast')), '.git'))
+    target.work.agents = [agent(at('anderswo', 'ast', 'src'))]
+    expect(await target.use(path, never())).toEqual({ use: 'foreign' })
   })
 })
 

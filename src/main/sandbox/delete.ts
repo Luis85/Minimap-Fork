@@ -11,6 +11,7 @@ import { SANDBOX_MARKER_PATH, withNotDeleted } from '../../shared/sandbox/marker
 import type { EnvironmentFiles } from '../ports/environment-files'
 import type { Logger } from '../ports/logger'
 import type { SandboxFolders } from '../ports/sandbox-folders'
+import { linkedWorktrees } from './linked-worktrees'
 import type { SandboxPlace } from './place'
 import { createRemainders, discardBoth, type RemainderOptions, type RemainderReport } from './remainders'
 import type { Sandboxes } from './sandboxes'
@@ -22,8 +23,6 @@ interface DeletionParts {
   place: SandboxPlace
   markerOf: Sandboxes['markerOf']
   workers: SandboxWorkers
-  /** Alle Worktrees, die Minimap zu diesem Ordner kennt, auch an anderen Orten. */
-  worktreesOf(sandbox: AbsolutePath): readonly AbsolutePath[]
   /**
    * Minimaps eigene Daten zu diesen Ordnern. Berechnet jetzt, solange es die Ordner gibt, was zu ihnen gehört;
    * entfernt es erst mit dem Aufruf des Ergebnisses. Wirft nicht.
@@ -52,7 +51,6 @@ export function createSandboxDeletion({
   place,
   markerOf,
   workers,
-  worktreesOf,
   planData,
   log,
   now = Date.now
@@ -82,17 +80,22 @@ export function createSandboxDeletion({
     return { id: marker.id, root, path, worktrees }
   }
 
-  /** Wo eine Session zur Sandbox zählt: sie selbst, der Ordner ihrer Worktrees und jeder bekannte Worktree. */
-  const reach = ({ path, worktrees }: Checked): AbsolutePath[] => [path, worktrees, ...worktreesOf(path)]
+  /** Eine Session zählt in der Sandbox, im Ordner ihrer Worktrees und in jedem Worktree, den Git verzeichnet. */
+  async function look({ path, worktrees }: Checked, signal: AbortSignal) {
+    const linked = await linkedWorktrees(files, folders, path)
+    const reach = [path, worktrees, ...(linked ?? [])]
+    // Ohne lesbares Verzeichnis könnte in einem unbekannten Worktree jemand arbeiten.
+    return { reach, use: linked ? await workers.look(reach, signal) : ('foreign' as const) }
+  }
 
   /** Beendet Eigenes; der Grund, wenn danach noch etwas läuft oder Fremdes da ist. */
   async function freed(checked: Checked, signal: AbortSignal): Promise<DeletionRefusal | undefined> {
-    const before = await workers.look(reach(checked), signal)
-    if (before === 'foreign') return 'foreign-writer'
-    const ended = before === 'free' || (await workers.end(reach(checked), signal))
+    const before = await look(checked, signal)
+    if (before.use === 'foreign') return 'foreign-writer'
+    const ended = before.use === 'free' || (await workers.end(before.reach, signal))
     // Reicht die Zeit nicht mehr zum Nachsehen, lag es am Beenden, nicht an Fremdem.
     if (signal.aborted) return 'busy'
-    const after = await workers.look(reach(checked), signal)
+    const { use: after } = await look(checked, signal)
     if (after === 'foreign') return signal.aborted ? 'busy' : 'foreign-writer'
     return ended && after === 'free' ? undefined : 'busy'
   }
@@ -143,7 +146,7 @@ export function createSandboxDeletion({
      */
     async use(path: AbsolutePath, signal: AbortSignal): Promise<{ use: SandboxUse } | { reason: DeletionRefusal }> {
       const checked = await check(path)
-      return 'reason' in checked ? checked : { use: await workers.look(reach(checked), signal) }
+      return 'reason' in checked ? checked : { use: (await look(checked, signal)).use }
     },
 
     /**

@@ -65,10 +65,7 @@ function fakeWork() {
   return { work, parts }
 }
 
-export function deletionIn(
-  root: AbsolutePath,
-  changes: { folders?: Partial<SandboxFolders>; worktreesOf?: () => AbsolutePath[] } = {}
-) {
+export function deletionIn(root: AbsolutePath, changes: { folders?: Partial<SandboxFolders> } = {}) {
   const log = { error: vi.fn() }
   const folders = { ...sandboxFolders(undefined, async () => {}), ...changes.folders }
   const place = { root, profile: 'profil' }
@@ -77,6 +74,8 @@ export function deletionIn(
     info: () => ({ version: '1' })
   }
   let next = 0
+  let lastId = ''
+  const newId = () => (lastId = `abc23${'abcdefgh'.charAt(next++)}`)
   const sandboxes = createSandboxes({
     files: environmentFiles,
     folders,
@@ -86,7 +85,7 @@ export function deletionIn(
     setupAllowed: () => true,
     log,
     now: () => NOW,
-    newId: () => `abc23${'abcdefgh'.charAt(next++)}`
+    newId
   })
   const { work, parts } = fakeWork()
   const platform = pathPlatformFor(process.platform)
@@ -99,19 +98,18 @@ export function deletionIn(
     place,
     markerOf: sandboxes.markerOf,
     workers,
-    worktreesOf: changes.worktreesOf ?? (() => []),
     planData,
     log,
     now: () => NOW + 1
   })
-  /** Eine angelegte Sandbox mit einem Worktree daneben. */
-  async function sandbox() {
-    const created = await sandboxes.create()
-    if ('reason' in created) throw new Error(created.reason)
-    const worktree = join(`${created.path}.worktrees`, 'ast')
+  /** Eine Sandbox mit einem Worktree daneben; `created` legt sie mit Einrichtung an, das dauert Sekunden. */
+  async function sandbox({ created = false } = {}) {
+    const made = created ? await sandboxes.create() : { path: await marked(join(root, `sandbox-${newId()}`), lastId) }
+    if ('reason' in made) throw new Error(made.reason)
+    const worktree = join(`${made.path}.worktrees`, 'ast')
     await mkdir(worktree, { recursive: true })
     await writeFile(join(worktree, 'w.txt'), 'w')
-    return created.path
+    return made.path
   }
   return { ...deletion, sandbox, sandboxes, work, log, planData, forget }
 }
