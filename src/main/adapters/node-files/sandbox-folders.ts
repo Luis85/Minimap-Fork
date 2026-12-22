@@ -9,6 +9,8 @@ import { codeOf } from './write'
 
 const MOVE_TRIES = 10
 
+const notMoved = (error: unknown) => (codeOf(error) === 'EXDEV' ? { reason: 'other-drive' as const } : refused(error))
+
 /** `rename` und die Pause als Schritte, damit ein Test einen gehaltenen Ordner nachstellen kann. */
 export function sandboxFolders(
   move: (from: string, to: string) => Promise<void> = rename,
@@ -56,8 +58,7 @@ export function sandboxFolders(
           await move(folder, target)
           return { path: absolutePath(target) }
         } catch (error) {
-          if (codeOf(error) === 'EXDEV') return { reason: 'other-drive' }
-          if (signal?.aborted || attempt >= MOVE_TRIES || !HELD.has(codeOf(error) ?? '')) return refused(error)
+          if (signal?.aborted || attempt >= MOVE_TRIES || !HELD.has(codeOf(error) ?? '')) return notMoved(error)
           await wait(HELD_PAUSE_MS)
         }
       }

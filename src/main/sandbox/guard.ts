@@ -77,8 +77,19 @@ export function createSandboxGuard({ files, folders, place, markerOf, workers }:
     return ended && after === 'free' ? undefined : 'busy'
   }
 
+  /** Direkt vor dem Umbenennen: der Grund, wenn dort nicht mehr dieselbe Sandbox liegt. */
+  async function recheck(
+    asked: AbsolutePath,
+    checked: CheckedSandbox
+  ): Promise<'outside-root' | 'not-sandbox' | 'failed' | undefined> {
+    const again = await check(asked)
+    if ('reason' in again) return again.reason
+    return again.path === checked.path ? undefined : 'failed'
+  }
+
   return {
     check,
+    recheck,
     reachOf,
     look,
     freed,

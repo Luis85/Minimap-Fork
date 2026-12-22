@@ -36,7 +36,7 @@ interface KeepingParts {
   newToken?: () => string
 }
 
-export interface KeepOptions {
+interface KeepOptions {
   signal: AbortSignal
   /** Beendet erst, was Minimap dort selbst gestartet hat; sonst bleibt sie mit `running`. Fremdes hält immer auf. */
   endOwn?: boolean
@@ -174,9 +174,8 @@ export function createSandboxKeeping({
   ): Promise<KeepResult> {
     let linked: LinkedPlace[] = []
     async function ready(): Promise<KeepRefusal | undefined> {
-      const again = await guard.check(asked)
-      if ('reason' in again) return again.reason
-      if (again.path !== checked.path) return 'failed'
+      const gone = await guard.recheck(asked, checked)
+      if (gone) return gone
       const seen = await guard.look(checked, signal)
       // Reicht die Zeit nicht zum Nachsehen, gilt alles als fremd; der Grund ist dann der Abbruch.
       if (signal.aborted) return 'aborted'

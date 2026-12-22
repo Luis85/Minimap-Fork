@@ -67,6 +67,23 @@ export function createSandboxDeletion({
     return !('reason' in changes) && changes.total === 0
   }
 
+  /** Der letzte Schritt nach allen Prüfungen: umbenennen, löschen, eigene Daten entfernen. */
+  async function discardNow(
+    checked: CheckedSandbox,
+    forget: () => Promise<boolean>,
+    refuse: (reason: NotDeleted['reason']) => Promise<DeletionResult>,
+    signal: AbortSignal
+  ): Promise<DeletionResult> {
+    const aside = await setAside({ folders, report }, checked, signal)
+    if ('reason' in aside) return refuse(isHeld(aside) ? 'busy' : 'failed')
+    // Ab hier ist die Sandbox weg: Kein Fehler macht daraus noch ein gescheitertes Löschen.
+    const discarded =
+      aside.worktrees !== 'left' &&
+      (await discardBoth({ folders, report }, aside.path, aside.worktrees, signal).catch(failedWith(false)))
+    await forget().catch(failedWith(false))
+    return { deleted: true, remainder: !discarded }
+  }
+
   async function run(asked: AbsolutePath, signal: AbortSignal, onlyUnchanged: boolean): Promise<DeletionResult> {
     const checked = await guard.check(asked)
     if ('reason' in checked) return checked
@@ -87,19 +104,11 @@ export function createSandboxDeletion({
     if (held) return refuse(held)
     const forget = await planData([checked.path, checked.worktrees])
     if (signal.aborted) return refuse('busy')
-    const again = await guard.check(asked)
-    if ('reason' in again) return again
-    if (again.path !== checked.path) return refuse('failed')
+    const gone = await guard.recheck(asked, checked)
+    if (gone) return gone === 'failed' ? refuse(gone) : refusal(gone)
     // So spät wie möglich: Auch das Beenden der eigenen Arbeit kann noch etwas geschrieben haben.
     if (onlyUnchanged && !(await isUnchanged(checked.path, signal))) return refusal('changed')
-    const aside = await setAside({ folders, report }, checked, signal)
-    if ('reason' in aside) return refuse(isHeld(aside) ? 'busy' : 'failed')
-    // Ab hier ist die Sandbox weg: Kein Fehler macht daraus noch ein gescheitertes Löschen.
-    const gone =
-      aside.worktrees !== 'left' &&
-      (await discardBoth({ folders, report }, aside.path, aside.worktrees, signal).catch(failedWith(false)))
-    await forget().catch(failedWith(false))
-    return { deleted: true, remainder: !gone }
+    return discardNow(checked, forget, refuse, signal)
   }
 
   function remove(

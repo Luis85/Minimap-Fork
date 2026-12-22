@@ -60,7 +60,7 @@ async function look(path: string): Promise<Found> {
   if (stats.isSymbolicLink()) return { kind: 'link', target: await targetOf(path) }
   if (stats.isFile()) return { kind: 'file', stats }
   if (stats.isDirectory()) return { kind: 'folder', stats }
-  throw new Error(`${path}: neither file nor folder`)
+  throw new Error(`${path}: special`)
 }
 
 /** Wie `look`, aber nie in ein eingehängtes Laufwerk hinein: Beim Löschen der Quelle bliebe es auch liegen. */
@@ -114,6 +114,15 @@ async function sameContent(a: string, b: string, signal: AbortSignal): Promise<b
     if (read !== expected || !one.subarray(0, read).equals(other.subarray(0, read))) return false
     if (read < BLOCK_BYTES) return true
   }
+}
+
+/** Ob zwei Einträge gleich sind: Ziel des Verweises, Inhalt der Datei oder die Namen im Ordner. */
+async function isLike(a: string, one: Found, b: string, other: Found, signal: AbortSignal): Promise<boolean> {
+  if (one.kind === 'link') return other.kind === 'link' && one.target === other.target
+  if (other.kind !== one.kind) return false
+  if (one.kind === 'file') return one.stats.size === other.stats.size && sameContent(a, b, signal)
+  const [names, others] = await Promise.all([readdir(a), readdir(b)])
+  return names.sort().join('\0') === others.sort().join('\0')
 }
 
 /**
@@ -182,23 +191,16 @@ export async function copyFolder(
   async function check(source: string, target: string): Promise<void> {
     signal.throwIfAborted()
     const [wanted, copied] = await Promise.all([look(source), look(target)])
-    const differs = () => new Error(`${target}: differs from its source`)
-    if (wanted.kind === 'link' && copied.kind === 'link' && wanted.target === copied.target) return
-    if (wanted.kind === 'link' || copied.kind === 'link' || wanted.kind !== copied.kind) throw differs()
-    if (wanted.kind === 'file') {
-      if (wanted.stats.size !== copied.stats.size || !(await sameContent(source, target, signal))) throw differs()
-    } else {
-      const [names, others] = await Promise.all([readdir(source), readdir(target)])
-      if (names.sort().join('\0') !== others.sort().join('\0')) throw differs()
-      await inGroups(names, 1, (name) => check(join(source, name), join(target, name)))
-    }
+    if (!(await isLike(source, wanted, target, copied, signal))) throw new Error(`${target}: differs`)
+    if (wanted.kind !== 'folder') return
+    await inGroups(await readdir(source), 1, (name) => check(join(source, name), join(target, name)))
   }
 
   try {
     const stamp = await folderStamp(from, signal)
     await copyEntry(from, to, await deviceOf(from))
     await check(from, to)
-    if ((await folderStamp(from, signal)) !== stamp) throw new Error(`${from}: changed while copying`)
+    if ((await folderStamp(from, signal)) !== stamp) throw new Error(`${from}: changed`)
     return { stamp }
   } catch (error) {
     return signal.aborted ? { reason: 'stopped' } : refused(error)
