@@ -52,7 +52,7 @@ async function codexHelp(file: string, path: CodexPath): Promise<string | undefi
 }
 
 /** Wo ein Aufruf startet, für Vorlagenvariablen in seinen Zusätzen (cli-aufrufe/35, Q26). */
-export interface CodexPlace {
+interface CodexPlace {
   cwd?: string | undefined
   branches?: ReadBranches | undefined
 }

@@ -118,6 +118,38 @@ const valueOf = (values: CallValues | undefined, id: string): string | undefined
 }
 
 /**
+ * Füllt jeden Text einer Liste: was der Weg nicht kennt, nennt `unavailable` (mit `key` des Elements), leer
+ * gewordene fallen weg.
+ */
+function fillAll<T, K>(
+  items: readonly T[],
+  text: (item: T) => string,
+  fill: (text: string) => Filled,
+  key: (item: T, index: number) => K,
+  rebuilt: (item: T, text: string) => T
+): { kept: T[]; unavailable: K[] } {
+  const kept: T[] = []
+  const unavailable: K[] = []
+  for (const [index, item] of items.entries()) {
+    const filled = fill(text(item))
+    if (filled === 'unavailable') unavailable.push(key(item, index))
+    else if (filled !== 'dropped') kept.push(rebuilt(item, filled.text))
+  }
+  return { kept, unavailable }
+}
+
+/** Der Kontext des Füllens: der Anbieter sonst aus dem Weg, das Modell sonst aus dem Wert je Aufruf `model`. */
+const fillContext = (
+  path: Pick<CallPath, 'provider'>,
+  given: TemplateContext | undefined,
+  values: CallValues | undefined
+): TemplateContext => ({
+  ...given,
+  provider: given?.provider ?? SESSION_PROVIDER[path.provider],
+  model: given?.model ?? valueOf(values, 'model')
+})
+
+/**
  * Die Abweichungen mit gefüllten Zusatzargumenten und Werten der Zusatzvariablen (Q26); Namen und Einträge bleiben.
  * `values`: die Werte je Aufruf, für das Modell, wenn der Kontext keines nennt.
  */
@@ -129,32 +161,30 @@ export function fillExtras(
 ): FilledExtras {
   if (!overridesNeedTemplate(overrides)) return { overrides }
   const known = knownVariables(path.id)
-  const context: TemplateContext = {
-    ...given,
-    provider: given?.provider ?? SESSION_PROVIDER[path.provider],
-    model: given?.model ?? valueOf(values, 'model')
-  }
-  const extra: string[] = []
-  const unavailableExtra: number[] = []
-  for (const [index, arg] of (overrides.extra ?? []).entries()) {
-    const filled = fillText(arg, known, context)
-    if (filled === 'unavailable') unavailableExtra.push(index)
-    else if (filled !== 'dropped') extra.push(filled.text)
-  }
-  const env: NonNullable<PathOverrides['env']>[number][] = []
-  const unavailableEnv: string[] = []
-  for (const variable of overrides.env ?? []) {
-    const filled = fillText(variable.value, known, context)
-    if (filled === 'unavailable') unavailableEnv.push(variable.name)
-    else if (filled !== 'dropped') env.push({ ...variable, value: filled.text })
-  }
+  const context = fillContext(path, given, values)
+  const fill = (text: string) => fillText(text, known, context)
+  const extra = fillAll(
+    overrides.extra ?? [],
+    (arg) => arg,
+    fill,
+    (_arg, index) => index,
+    (_arg, text) => text
+  )
+  const env = fillAll(
+    overrides.env ?? [],
+    (variable) => variable.value,
+    fill,
+    (variable) => variable.name,
+    (variable, value) => ({ ...variable, value })
+  )
   const filled = {
     ...overrides,
-    ...(overrides.extra && { extra }),
-    ...(overrides.env && { env })
+    ...(overrides.extra && { extra: extra.kept }),
+    ...(overrides.env && { env: env.kept })
   }
-  if (!unavailableExtra.length && !unavailableEnv.length) return { overrides: filled }
-  return { overrides: filled, unavailable: { reason: 'value-invalid', extra: unavailableExtra, env: unavailableEnv } }
+  if (!extra.unavailable.length && !env.unavailable.length) return { overrides: filled }
+  const unavailable = { reason: 'value-invalid' as const, extra: extra.unavailable, env: env.unavailable }
+  return { overrides: filled, unavailable }
 }
 
 /** Die Felder, die einen Wert haben: Ein Feld ohne Wert verdeckt keinen anderen. */
