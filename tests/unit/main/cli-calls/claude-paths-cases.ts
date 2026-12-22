@@ -16,6 +16,9 @@ import { absolutePath } from '@src/shared/brands'
 import { terminalCall } from '@src/shared/claude/claude-cli'
 import { fakeClaudeData } from '@tests/fakes/claude-data'
 import { cliCallsOn } from '@tests/fakes/cli-calls'
+import { CLAUDE_SAFE_MODE } from '@src/shared/cli-calls/claude'
+import { CLAUDE_SAFE_MODE_PATHS } from '@src/shared/cli-calls/safe-mode'
+import type { StoredOverrides } from '@src/shared/cli-calls/types'
 
 /** Ein festgehaltener Start an der Plattform. */
 export interface Recorded {
@@ -34,6 +37,9 @@ const policy = {
   permissions: async () => ({ allow: ['Read'], deny: ['Bash'] }),
   savedBackgroundOptions: async () => true
 }
+
+/** Der abgesicherte Modus, wie ihn der Schalter in `cli-calls.json` schreibt: `safe-mode` auf allen vier Wegen (Q29). */
+const safeStored: StoredOverrides = (path) => (CLAUDE_SAFE_MODE_PATHS.includes(path) ? CLAUDE_SAFE_MODE : {})
 
 export const claudeCase = {
   async turn(platform: Platform, input: TurnInput) {
@@ -54,7 +60,8 @@ export const claudeCase = {
       claudeCli(cliCallsOn(platform)),
       fakeClaudeData().data
     ).authStatus(),
-  access: (platform: Platform, cwd?: string) => checkAccess(cliCallsOn(platform), async () => true, signal(), cwd),
+  access: (platform: Platform, cwd?: string, safeMode = false) =>
+    checkAccess(cliCallsOn(platform, safeMode ? safeStored : undefined), async () => true, signal(), cwd),
   printAuth: (platform: Platform) =>
     claudePrintAuth(cliCallsOn(platform), {
       cwd: '/projekt',
@@ -62,8 +69,9 @@ export const claudeCase = {
       signal: signal()
     }),
   probe: (platform: Platform, safeMode: boolean) =>
-    probeClaude(cliCallsOn(platform), async () => true, signal(), false, safeMode),
-  quota: (platform: Platform) => claudeQuota(cliCallsOn(platform), signal()),
+    probeClaude(cliCallsOn(platform, safeMode ? safeStored : undefined), async () => true, signal(), false, safeMode),
+  quota: (platform: Platform, safeMode = false) =>
+    claudeQuota(cliCallsOn(platform, safeMode ? safeStored : undefined), signal()),
   commit: (platform: Platform, parts: Omit<Parameters<typeof createCommitSuggest>[0], 'calls'>) =>
     createCommitSuggest({ ...parts, calls: cliCallsOn(platform) }).suggest(absolutePath('/repo'), 1, 1)
 }

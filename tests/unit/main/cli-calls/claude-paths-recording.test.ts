@@ -200,9 +200,11 @@ const cases: Record<string, { path: string; run: (platform: Required<ClaudeProce
   'probe/anmeldung-ohne-ordner': { path: 'claude-probe', run: (p) => claudeCase.access(p) },
   'probe/anmeldung-anbieter': { path: 'claude-probe', run: (p) => claudeCase.printAuth(p) },
   'probe/version-hilfe': { path: 'claude-probe', run: (p) => claudeCase.probe(p, false) },
-  // `claudeSafeMode` ändert nur die Pflichtliste, nicht den Aufruf der Proben (wie vor der Migration).
+  // `safe-mode` gilt auf Chat, Prüfung, Proben und Kontingent (Q29): vorn `--safe-mode`, dazu in der Pflichtliste.
   'probe/version-hilfe-abgesichert': { path: 'claude-probe', run: (p) => claudeCase.probe(p, true) },
+  'probe/anmeldung-abgesichert': { path: 'claude-probe', run: (p) => claudeCase.access(p, '/projekt', true) },
   'quota/abfrage': { path: 'claude-quota', run: (p) => claudeCase.quota(p) },
+  'quota/abfrage-abgesichert': { path: 'claude-quota', run: (p) => claudeCase.quota(p, true) },
   'commit-suggestion/vorschlag': {
     path: 'claude-commit-suggestion',
     run: (p) =>

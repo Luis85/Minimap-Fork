@@ -103,7 +103,7 @@ it('nennt je Weg seine Art und was der Prozess erbt: die Allowlist von `claude -
   })
 })
 
-it('Proben und Kontingent kennen safe-mode nicht, wie vor der Migration; der Chat schon', () => {
+it('safe-mode gilt auf Chat, Prüfung, Proben und Kontingent (Q29), Vorgabe aus; vor --setting-sources', () => {
   const probe = { values: { version: 'present' } } as const
   const quota = { values: {}, input: { kind: 'stream-json', value: '{}\n' } } as const
   for (const [path, perCall] of [
@@ -111,8 +111,8 @@ it('Proben und Kontingent kennen safe-mode nicht, wie vor der Migration; der Cha
     ['claude.quota', quota]
   ] as const) {
     const off = composed(path, perCall, {})
-    expect(composed(path, perCall, CLAUDE_SAFE_MODE).args).toEqual(off.args)
     expect(off.args).not.toContain('--safe-mode')
+    expect(composed(path, perCall, CLAUDE_SAFE_MODE).args).toEqual(['--safe-mode', ...off.args])
   }
   const chat = {
     values: { tools: { value: 'Read' }, 'permission-mode': { value: 'default' } },

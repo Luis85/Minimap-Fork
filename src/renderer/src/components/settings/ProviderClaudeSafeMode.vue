@@ -3,17 +3,18 @@
  * Zeile „Claude Code im abgesicherten Modus starten“ in Anbieter › Vorgaben (agenten-zugriff/11, Entscheidung vom
  * 2026-12-21): setzt `--safe-mode` sofort, für alle Ordner, ohne den Entwurf des Abschnitts. Die Folge steht als ein
  * Satz darunter, weil sie nicht offensichtlich ist: Mit `--safe-mode` bekommen die Turns keinen MCP-Server.
- * Seit cli-aufrufe/08 steht der Wert als Eintrag `safe-mode` der Wege `claude.chat` und `claude.sealed-review` in
- * `cli-calls.json`; aus setzt beide auf die Vorgabe zurück. Die Zeile folgt `cliCalls.changed`.
+ * Seit cli-aufrufe/08 steht der Wert als Eintrag `safe-mode` von Chat, Prüfung, Proben und Kontingent in
+ * `cli-calls.json` (`CLAUDE_SAFE_MODE_PATHS`, Q29); ein Schalter für alle vier, aus setzt alle auf die Vorgabe zurück.
+ * Die Zeile folgt `cliCalls.changed`.
  */
 import { computed, onMounted, onUnmounted, ref } from 'vue'
+import { CLAUDE_SAFE_MODE_PATHS } from '../../../../shared/cli-calls/safe-mode'
 import { api } from '../../app/api'
 import { useMessages } from '../../composables/use-i18n'
 import SettingsRow from './SettingsRow.vue'
 
 const t = useMessages()
 const p = computed(() => t.value.providerSettings)
-const PATHS = ['claude.chat', 'claude.sealed-review'] as const
 const on = ref(false)
 
 async function load(): Promise<void> {
@@ -25,7 +26,7 @@ async function load(): Promise<void> {
 
 async function toggle(checked: boolean): Promise<void> {
   on.value = checked
-  for (const path of PATHS)
+  for (const path of CLAUDE_SAFE_MODE_PATHS)
     await (checked
       ? api.cliCalls.setOverride({ path, change: { part: 'entry', entry: 'safe-mode', value: 'present' } })
       : api.cliCalls.resetOverride({ scope: 'entry', path, entry: 'safe-mode' }))

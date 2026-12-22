@@ -64,9 +64,12 @@ const HELP_LIMIT = 131072
 export function createCliCalls(cli: AgentCli, stored: StoredOverrides = () => ({})): CliCalls {
   let lastHelp: string | undefined
 
-  /** `claude --help` über die Probe des Katalogs; `undefined`, wenn sie sich nicht lesen lässt. */
+  /**
+   * `claude --help` über die Probe des Katalogs mit ihren Abweichungen (etwa `safe-mode`, Q29); `undefined`, wenn sie
+   * sich nicht lesen lässt.
+   */
   async function claudeHelp(): Promise<string | undefined> {
-    const probe = composeCall('claude.probe', {}, { values: { help: 'present' } })
+    const probe = composeCall('claude.probe', stored('claude.probe'), { values: { help: 'present' } })
     if ('reason' in probe) return undefined
     let text = ''
     const options = { deadline: Date.now() + 10000, signal: AbortSignal.timeout(10000) }

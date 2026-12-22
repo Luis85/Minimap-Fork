@@ -173,8 +173,9 @@ export const CLAUDE_PATHS: readonly CallPath[] = [
 ]
 
 /**
- * `--safe-mode` als Abweichung (cli-aufrufe/08): Er steht in `cli-calls.json` als `safe-mode` von Chat und Prüfung;
- * damit verlangt die Probe ihn in `--help`, und ein Turn bekommt den Server `minimap` nicht (agenten-zugriff/11).
+ * `--safe-mode` als Abweichung (cli-aufrufe/08): Er steht in `cli-calls.json` als `safe-mode` von Chat, Prüfung,
+ * Proben und Kontingent (`CLAUDE_SAFE_MODE_PATHS`, Q29); damit verlangt die Probe ihn in `--help`, und ein Turn
+ * bekommt den Server `minimap` nicht (agenten-zugriff/11).
  */
 export const CLAUDE_SAFE_MODE: PathOverrides = { entries: { 'safe-mode': 'present' } }
 

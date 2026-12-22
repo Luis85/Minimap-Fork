@@ -27,8 +27,8 @@ export async function probePrint(
 // Der Startdienst startet `claude -p` nur direkt aufgelöst in einer gefilterten Umgebung.
 // --bare würde die Anmeldung des Nutzers abschalten und einen API-Schlüssel verlangen.
 // Mit `--setting-sources ''` lädt Claude Code 2.1.353 keine CLAUDE.md, Skills, Plugins oder Hooks des Nutzers (Messung
-// in `.scratch/agenten-zugriff/research/codex-messung/ergebnis.md`). Proben und Anmeldung laufen ohne `--safe-mode`;
-// ihr Aufruf steht im Aufrufkatalog (`shared/cli-calls/claude-runs.ts`).
+// in `.scratch/agenten-zugriff/research/codex-messung/ergebnis.md`). Proben und Anmeldung laufen mit `--safe-mode`,
+// wenn `cli-calls.json` ihn setzt (Q29); ihr Aufruf steht im Aufrufkatalog (`shared/cli-calls/claude-runs.ts`).
 const status = v.object({ loggedIn: v.boolean() })
 const subscription = v.object({
   authMethod: v.literal('claude.ai'),

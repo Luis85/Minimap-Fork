@@ -7,9 +7,10 @@
  * oder ein Teil ungültig, gelten dafür die Vorgaben, und das Protokoll sagt es als `cli-calls.invalid`, mit Weg, Teil
  * und Grund, nie mit einem Wert. Die gewählten Programme derselben Datei liest und meldet `programs.ts`.
  *
- * Migration von `claudeSafeMode`: Hat die Datei für `safe-mode` von Chat und Prüfung nichts und steht der alte
- * Schlüssel auf an, wird er beim ersten Lesen zu `safe-mode: present` beider Wege; erst wenn das geschrieben ist, fällt
- * der alte Schlüssel weg. Lässt sich `cli-calls.json` nicht schreiben (neuere Fassung), wirkt der alte Wert weiter.
+ * Migration von `claudeSafeMode`: Hat die Datei für `safe-mode` von Chat, Prüfung, Proben und Kontingent nichts und
+ * steht der alte Schlüssel auf an, wird er beim ersten Lesen zu `safe-mode: present` dieser Wege (Q29); erst wenn das
+ * geschrieben ist, fällt der alte Schlüssel weg. Lässt sich `cli-calls.json` nicht schreiben (neuere Fassung), wirkt
+ * der alte Wert weiter.
  */
 import { entryProblem, extraProblems, variableProblem } from '../../shared/cli-calls/compose'
 import { previewCall } from '../../shared/cli-calls/preview'
@@ -25,6 +26,7 @@ import {
   type StoredPaths
 } from '../../shared/cli-calls/stored'
 import { cliCallPath } from '../../shared/cli-calls/catalog'
+import { CLAUDE_SAFE_MODE_PATHS } from '../../shared/cli-calls/safe-mode'
 import type {
   CallPath,
   CallValue,
@@ -59,9 +61,6 @@ type OverrideReset =
   | { scope: 'profile'; path: string; profile: ProfileId }
   | { scope: 'extra' | 'env' | 'profiles' | 'path'; path: string }
   | { scope: 'provider'; provider: CallPath['provider'] }
-
-/** Die Wege, die heute `--safe-mode` setzen können (Einstellung `claudeSafeMode`, agenten-zugriff/11). */
-const SAFE_MODE_PATHS = ['claude.chat', 'claude.sealed-review'] as const
 
 const unsaved = { reason: 'unsaved' } as const
 const unsupported = { reason: 'path-unsupported' } as const
@@ -127,10 +126,10 @@ export function createCliCallOverrides({
 
   /** Zieht `claudeSafeMode` um; bleibt die Datei ungeschrieben, wirkt der alte Wert im Speicher. */
   function migrated(read: StoredPaths): StoredPaths {
-    const untouched = SAFE_MODE_PATHS.every((id) => read[id]?.entries?.['safe-mode'] === undefined)
+    const untouched = CLAUDE_SAFE_MODE_PATHS.every((id) => read[id]?.entries?.['safe-mode'] === undefined)
     if (!untouched || !legacySafeMode?.get()) return read
     const on = (current: StoredPaths) =>
-      Object.fromEntries(SAFE_MODE_PATHS.map((id) => [id, withEntry(current[id], 'safe-mode', 'present')]))
+      Object.fromEntries(CLAUDE_SAFE_MODE_PATHS.map((id) => [id, withEntry(current[id], 'safe-mode', 'present')]))
     if (!write(on)) return { ...read, ...on(read) }
     legacySafeMode.clear()
     return load()

@@ -47,6 +47,8 @@ const worktree = [
   variable('port-base', 'MINIMAP_PORT_BASE')
 ]
 const isolated = flag('--setting-sources', policy('setting-sources', { value: '' }))
+/** `--safe-mode` wie im Chat, Vorgabe aus; der Schalter in den Einstellungen setzt ihn auch auf Proben und Kontingent (Q29). */
+const safeMode = flag('--safe-mode', policy('safe-mode', 'absent'))
 
 /**
  * Der Agenten-Turn: nie die MCP-Server des Nutzers (`--strict-mcp-config`); mit `--mcp-config` nur das
@@ -171,8 +173,9 @@ export const CLAUDE_RUN_PATHS: readonly CallPath[] = [
     platformEnvironment,
     ...endpoint
   ]),
-  // Proben und Anmeldung ohne `--safe-mode` (agenten-zugriff/11); `claudeSafeMode` ändert nur die Pflichtliste.
+  // Proben und Anmeldung; mit `safe-mode` verlangt die Probe `--safe-mode` auch in `--help` (Pflichtliste des Chats).
   path('claude.probe', 'run', undefined, [
+    safeMode,
     isolated,
     flag('auth', call('auth')),
     flag('--json', call('json')),
@@ -181,8 +184,9 @@ export const CLAUDE_RUN_PATHS: readonly CallPath[] = [
     allowlist,
     ...endpoint
   ]),
-  // Steueranfrage des Agent SDK auf stdin; ohne `--safe-mode` startet die Abfrage ausdrücklich keinen MCP-Server.
+  // Steueranfrage des Agent SDK auf stdin; die Abfrage startet ausdrücklich keinen MCP-Server, auch ohne `--safe-mode`.
   path('claude.quota', 'run', 'stream-json', [
+    safeMode,
     isolated,
     flag('--strict-mcp-config', policy('strict-mcp-config')),
     flag('--mcp-config', policy('mcp-config', { value: JSON.stringify({ mcpServers: {} }) })),

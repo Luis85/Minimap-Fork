@@ -43,7 +43,7 @@ async function row(initial: Record<string, PathOverrides> = {}, language: 'de' |
 }
 
 describe('Anbieter › Vorgaben: abgesicherter Modus von Claude Code (agenten-zugriff/11, cli-aufrufe/08)', () => {
-  it('ist aus, nennt die Folge in einem Satz und setzt safe-mode für Chat und Prüfung in cli-calls.json', async () => {
+  it('ist aus, nennt die Folge in einem Satz und setzt safe-mode für Chat, Prüfung, Proben und Kontingent', async () => {
     const { wrapper, api, paths } = await row()
     const root = wrapper.get('[data-setting=claude-safe-mode]')
     expect(root.text()).toContain('Claude Code im abgesicherten Modus starten')
@@ -56,7 +56,9 @@ describe('Anbieter › Vorgaben: abgesicherter Modus von Claude Code (agenten-zu
     await flushPromises()
     expect(paths).toEqual({
       'claude.chat': { entries: { 'safe-mode': 'present' } },
-      'claude.sealed-review': { entries: { 'safe-mode': 'present' } }
+      'claude.sealed-review': { entries: { 'safe-mode': 'present' } },
+      'claude.probe': { entries: { 'safe-mode': 'present' } },
+      'claude.quota': { entries: { 'safe-mode': 'present' } }
     })
     expect(api.settings.set).not.toHaveBeenCalled()
     await box.setValue(false)

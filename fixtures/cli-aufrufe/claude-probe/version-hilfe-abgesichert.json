@@ -2,6 +2,7 @@
   {
     "launcher": "print",
     "args": [
+      "--safe-mode",
       "--setting-sources",
       "",
       "--version"
@@ -13,6 +14,7 @@
   {
     "launcher": "print",
     "args": [
+      "--safe-mode",
       "--setting-sources",
       "",
       "--help"

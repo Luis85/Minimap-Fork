@@ -2,13 +2,14 @@ import { it, expect, vi } from 'vitest'
 import { accountQuotas } from '@src/main/adapters/quota'
 import { claudeQuota } from '@src/main/adapters/quota/claude'
 import type { ClaudeProcess } from '@src/main/ports/claude-cli'
+import { CLAUDE_SAFE_MODE } from '@src/shared/cli-calls/claude'
 import { cliCallsOn } from '@tests/fakes/cli-calls'
 
 it('liest aufgeteilte Claude-Antworten ohne Prompt oder gespeicherte Session', async () => {
   const signal = new AbortController().signal
   const printClaude: ClaudeProcess['printClaude'] = async (args, options, write) => {
     expect(args).toContain('--no-session-persistence')
-    // Ohne --safe-mode, aber ohne MCP-Server des Nutzers (agenten-zugriff/11).
+    // Ohne Abweichung ohne --safe-mode, aber ohne MCP-Server des Nutzers (agenten-zugriff/11).
     expect(args).not.toContain('--safe-mode')
     expect(args).toContain('--strict-mcp-config')
     expect(JSON.parse(args[args.indexOf('--mcp-config') + 1]!)).toEqual({ mcpServers: {} })
@@ -32,6 +33,16 @@ it('liest aufgeteilte Claude-Antworten ohne Prompt oder gespeicherte Session', a
   }
   const windows = await claudeQuota(cliCallsOn({ printClaude }), signal)
   expect(windows).toMatchObject([{ minutes: 10080, used: 42 }])
+})
+it('startet die Abfrage mit --safe-mode, wenn cli-calls.json ihn für das Kontingent setzt (Q29)', async () => {
+  const seen: string[][] = []
+  const printClaude: ClaudeProcess['printClaude'] = async (args) => {
+    seen.push([...args])
+    return { exitCode: 0, stderr: '' }
+  }
+  const stored = (path: string) => (path === 'claude.quota' ? CLAUDE_SAFE_MODE : {})
+  await claudeQuota(cliCallsOn({ printClaude }, stored), new AbortController().signal)
+  expect(seen[0]?.slice(0, 3)).toEqual(['--safe-mode', '--setting-sources', ''])
 })
 it('verwirft fehlgeschlagene Claude-Abfragen', async () => {
   const windows = await claudeQuota(

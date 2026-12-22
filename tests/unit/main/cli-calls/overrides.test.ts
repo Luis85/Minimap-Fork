@@ -37,8 +37,13 @@ const chat = {
   values: { tools: { value: 'Read' }, 'permission-mode': { value: 'default' }, 'session-id': { value: 's' } },
   input: { kind: 'stream-json', value: '' }
 } as const
-const argsOf = (overrides: object) => {
-  const plan = composeCall('claude.chat', overrides, chat)
+const perCall = {
+  'claude.chat': chat,
+  'claude.probe': { values: { version: 'present' } },
+  'claude.quota': { values: {}, input: { kind: 'stream-json', value: '{}\n' } }
+} as const
+const argsOf = (overrides: object, path: keyof typeof perCall = 'claude.chat') => {
+  const plan = composeCall(path, overrides, perCall[path])
   return 'reason' in plan ? [] : plan.args
 }
 
@@ -145,7 +150,7 @@ describe('Ändern und Zurücksetzen (cli-aufrufe/08)', () => {
 })
 
 describe('Migration von claudeSafeMode (cli-aufrufe/08)', () => {
-  it('Datei mit claudeSafeMode: true ergibt --safe-mode in Chat und Prüfung; danach gilt nur cli-calls.json', () => {
+  it('Datei mit claudeSafeMode: true ergibt --safe-mode in Chat, Prüfung, Proben und Kontingent; danach gilt nur cli-calls.json', () => {
     fixture('settings-safe-mode-2026-12.json', APP_FILES.settings)
     const settings = createSettings({ appData: data, broadcast: () => {}, log })
     const legacy = { get: () => settings.get('claudeSafeMode'), clear: () => settings.set('claudeSafeMode', false) }
@@ -153,11 +158,15 @@ describe('Migration von claudeSafeMode (cli-aufrufe/08)', () => {
     expect(overrides.safeMode()).toBe(true)
     expect(argsOf(overrides.of('claude.chat'))).toContain('--safe-mode')
     expect(overrides.of('claude.sealed-review').entries).toEqual({ 'safe-mode': 'present' })
+    expect(argsOf(overrides.of('claude.probe'), 'claude.probe')).toContain('--safe-mode')
+    expect(argsOf(overrides.of('claude.quota'), 'claude.quota')).toContain('--safe-mode')
     expect(overrides.of('claude.turn')).toEqual({})
     expect(settings.get('claudeSafeMode')).toBe(false)
     expect(stored()['paths']).toEqual({
       'claude.chat': { entries: { 'safe-mode': 'present' } },
-      'claude.sealed-review': { entries: { 'safe-mode': 'present' } }
+      'claude.sealed-review': { entries: { 'safe-mode': 'present' } },
+      'claude.probe': { entries: { 'safe-mode': 'present' } },
+      'claude.quota': { entries: { 'safe-mode': 'present' } }
     })
     // Zurücksetzen holt den alten Schlüssel nicht zurück, auch nicht in einem neuen Lauf.
     overrides.reset({ scope: 'provider', provider: 'claude' })
@@ -222,5 +231,23 @@ describe('Wirkung auf den nächsten Start (cli-aufrufe/08)', () => {
     help = ''
     overrides.set('claude.turn', { part: 'extra', args: ['--erfunden'] })
     expect(await calls.start('claude.turn', turn, options, () => {})).toEqual({ exitCode: 0, stderr: '' })
+  })
+
+  it('die Hilfe für diese Prüfung fragt die Probe mit ihren Abweichungen, auch mit --safe-mode (Q29)', async () => {
+    const overrides = service()
+    overrides.set('claude.turn', { part: 'extra', args: ['--add-dir', '../docs'] })
+    overrides.set('claude.probe', { part: 'entry', entry: 'safe-mode', value: 'present' })
+    const spawn = vi.fn<AgentCli['spawn']>(async (plan, _options, stdout) => {
+      if (plan.args.includes('--help')) stdout('Usage: claude [options]\n  --add-dir <dirs>\n')
+      return { exitCode: 0, stderr: '' }
+    })
+    const calls = createCliCalls(pipeOnly(spawn), (path) => overrides.of(path))
+    const turn = {
+      values: { 'permission-mode': { value: 'plan' }, 'session-id': { value: 's' } },
+      input: { kind: 'stdin-text', value: 'x' }
+    } as const
+    const options = { deadline: Date.now() + 1000, signal: new AbortController().signal }
+    expect(await calls.start('claude.turn', turn, options, () => {})).toEqual({ exitCode: 0, stderr: '' })
+    expect(spawn.mock.calls[0]![0].args).toEqual(['--safe-mode', '--setting-sources', '', '--help'])
   })
 })
