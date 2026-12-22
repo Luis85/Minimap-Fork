@@ -222,3 +222,29 @@ Datei: `im-losen-tab-nachsehen.e2e.mjs`
 4. `notiz.txt` anklicken → Leiste „Workspace, 2 Felder, Tab 1 von 2“ und „notiz.txt, loser Tab, Tab 2 von 2“; ein Feld mit „notiz“.
 5. `zweite-notiz.md` anklicken → weiter zwei Tabs, der lose heißt „zweite-notiz.md, loser Tab, Tab 2 von 2“.
 6. Workspace-Tab anklicken → Session und `README.md` wie zuvor.
+
+## 8. Zwischen Workspace-Tabs wechseln
+
+Datei: `zwischen-tabs-wechseln.e2e.mjs`
+
+- **Auslöser:** Klick auf einen anderen Workspace-Tab, „Neuer Workspace-Tab“, „Tab schließen“ im Kontextmenü eines Tabs.
+- **Ergebnis:** Sessions und Shells in Tabs dahinter laufen weiter, ohne neues `attach` und ohne neue Shell; eine geänderte Datei übersteht den Wechsel ohne Rückfrage und steht danach unverändert da; erst Schließen ihres Tabs fragt, einmal (app-rahmen/94, Entscheidung 21).
+- **Grenzen:** PTY der Session (nachgebautes `attach`, das seine Starts in `eingabe-<attachId>.starts` zählt), Shells im Hauptprozess (`shell.kept()`), Rückfrage im Fenster, Datei auf der Platte.
+
+### Journey: Terminals in Tabs dahinter laufen weiter: kein neues attach, keine zweite Shell
+
+1. „Startseite entwerfen“ läuft im Hintergrund; Umgebung Nordlicht öffnen, Kachel „Startseite entwerfen“ → Terminal.
+2. Bereich „Dateien“, Rechtsklick auf `README.md`, „Rechts daneben öffnen“ → zwei Felder, der Workspace-Tab vorn.
+3. „Neuer Workspace-Tab“, „Neues Terminal“ im leeren Feld → „Workspace 2“ vorn mit der Shell, eine Shell im Hauptprozess.
+4. Viermal zwischen den beiden Tabs wechseln → jeweils das Terminal der Session oder die Shell im vorderen Tab.
+5. Starts von `attach` → genau einer; Shells im Hauptprozess → dieselbe eine.
+6. Zurück im ersten Tab „x“ ins Terminal tippen → Mitschrift `x`, weiter ein Start.
+
+### Journey: Eine geänderte Markdown-Datei übersteht den Wechsel ohne Rückfrage; erst Schließen des Tabs fragt
+
+1. Umgebung Nordlicht öffnen, Bereich „Dateien“, `zweite-notiz.md` anklicken, Rechtsklick auf `notiz.txt`, „Rechts daneben öffnen“ → zwei Felder im Workspace-Tab.
+2. „Quelltext“ in `zweite-notiz.md`, „ neu“ ans Ende tippen → „zwei neu“, das Feld zeigt Ungespeichertes.
+3. „Neuer Workspace-Tab“ → „Workspace 2“ vorn, keine Rückfrage.
+4. Ersten Tab anklicken → „zwei neu“ mit Ungespeichertem, keine Rückfrage; auf der Platte „zwei“.
+5. Wieder „Workspace 2“, am ersten Tab „Tab schließen“ → eine Rückfrage zu `zweite-notiz.md`; „Abbrechen“ → der Tab bleibt.
+6. Noch einmal „Tab schließen“, „Verwerfen“ → der Tab ist weg; `zweite-notiz.md` auf der Platte ist „zwei“.
