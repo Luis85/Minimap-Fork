@@ -24,6 +24,7 @@ Zwei Fälle auf demselben Stand durchspielen. Erst einen neuen Vertrag einführe
 
 - Englische Bezeichner, deutsche Kommentare und Testnamen. Sichtbare Texte in beiden Sprachkatalogen pflegen. Fremde Daten an der Grenze mit Valibot lesen. Fachfehler als Ergebnis mit geschlossenen Gründen liefern. Technische Fehler nach den bestehenden Regeln für Ports und IPC behandeln.
 - Ein Fachbereich besitzt seine Schreibwege. Die App verdrahtet, der Host begrenzt den Kontext, der Renderer zeigt den Stand. Ein Katalogeintrag erteilt keine Berechtigung. Siehe [Ereignissichten](../adr/0040-gefilterte-ereignissicht.md) und [deklarative Entscheidungen](../adr/0041-deklarative-entscheidungen.md).
+- Reine Renderer-Module importieren weder Vue noch Pinia. Auch ein Vue-Typ wie `InjectionKey` gehört zum Composable, das den reaktiven Vertrag besitzt. Der Vergleich zweier Versionskennungen braucht kein Framework.
 - Tests unter `tests/unit` spiegeln den Quellpfad. Reine Renderer-Logik bekommt einen Node-Test. Ein neuer Nutzerweg über Prozessgrenzen erhält eine [Journey](e2e-journey.md). Eine geänderte Oberfläche in der isolierten Live-App prüfen. Keine echten Nutzersessions verändern.
 - Die geltenden [Ticketregeln](../agents/issue-tracker.md) und die [Definition of Done](../../DEFINITION_OF_DONE.md) lesen. Prüfbefehle, Basis, Commit, Fehler und Nachlauf protokollieren. Die Akzeptanzkriterien erst nach den vorgeschriebenen Prüfungen markieren. Ein Review schließt keine Tickets.
 

@@ -28,3 +28,7 @@ Die Registrierungen enthalten feste Quellenkennungen, Anfang, letzte Meldung, An
 ## Grenzen
 
 Die Bilanz erfasst die genannten Anmeldestellen und die bereits zugeordneten Verbraucher der Dateiüberwachung. Sie durchsucht keine beliebigen Prozesse, fremden Erweiterungen oder Quellbäume nach weiteren Registrierungen. Die statischen Fundstellen mit Rückweg zur konkreten Dateifassung gehören zu [15](../issues/15-inventar.md). Ohne Projektzugriff liefert der Host keine Daten. Der lokale Fensteranteil wird nur nach erfolgreichem Abruf ergänzt.
+
+## Zweite Verwendung im Plugin-Host
+
+Ab 0369001a7 bindet der Host die Plugin-ID an die eingehende Beschreibung. Inbox meldet `inbox.attention` beim Beobachten des Ordners. Canvas meldet `canvas.document` beim Öffnen einer Canvas je Feld. Bei beiden zählt die Zustellung eines neuen Stands, keine bloße Zeitgeberauslösung. Die Registrierung endet mit dem Verbraucher oder spätestens beim Abbau der Erweiterung. [Schnittstelle und gemessene Änderungskosten](../../../docs/howto/plugin-aktivitaet.md).

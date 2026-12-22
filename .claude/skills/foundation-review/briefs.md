@@ -20,6 +20,14 @@ coding agents. Docs and tickets are mostly German.
 
 Your area: [dimension name]. Start from: [folders]. Find the rest yourself.
 
+Use the current repository conventions as testable checks. Sample an external value
+and follow its Valibot validation, closed refusal reason and localized UI outcome.
+Check layer direction, narrow ports, English identifiers, German comments and test
+names, both catalogs, test placement and the appropriate Electron journey.
+Check imports including types. Pure renderer modules must stay free of Vue and Pinia.
+Cite the enforcing rule or mark a check as manual. Treat a design goal as a gap
+until a real caller and a negative test support it.
+
 Answer:
 1. Previous findings in your area ([sections]): fixed in depth, or only to the letter?
    Read the code, not the tickets.

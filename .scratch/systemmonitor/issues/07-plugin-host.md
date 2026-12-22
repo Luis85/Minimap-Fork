@@ -21,4 +21,6 @@
 
 ## Comments
 
+#317 · [Interner Lebenszyklus für Plugin-Aktivitäten](../../../docs/howto/plugin-aktivitaet.md) in 0369001a7 mit Inbox und Canvas. Erfasst werden Anmeldungen im Studio. Eine öffentliche Diagnoseschnittstelle für Nutzer-Erweiterungen, deren Budgets und der Anschluss an Messspuren im Systemmonitor bleiben offen.
+
 21.12.2026 · Folgeauftrag. Kein Netzwerkexport und kein Zugriff auf echte Nutzerdaten für die Prüfung.
