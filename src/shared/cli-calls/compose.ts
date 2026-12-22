@@ -8,11 +8,14 @@
 import type { Refused } from '../file-problem'
 import { CLI_CALL_PATHS, cliCallPath } from './catalog'
 import { profileOverridesProblem, effectiveProfile } from './profile-overrides'
+import { extraArgsProblem } from './extras'
 import { fillExtras } from './template'
 import { hasNul, valueProblem } from './values'
 import { isRecord } from '../util/as-object'
 import type { ComposedInput } from '../prompts/compose'
 import type { CallEntry, CallPath, CallPlan, CallValue, CliCallReason, PathOverrides, PerCall } from './types'
+
+export { extraProblems } from './extras'
 
 type Composed<T> = T | Refused<CliCallReason>
 const refuse = (reason: CliCallReason): Refused<CliCallReason> => ({ reason })
@@ -181,62 +184,6 @@ function entryArgs(path: CallPath, effective: Map<string, CallValue>): Composed<
   return { head, tail }
 }
 
-/** Flags, die der Nutzer nicht setzen darf: Protokoll und Werte je Aufruf, auch unter dem Namen in `--help`. */
-function lockedFlags(path: CallPath): Set<string> {
-  const fixed = path.entries.filter((entry) => entry.kind === 'flag' && entry.role !== 'policy')
-  return new Set(fixed.flatMap((entry) => [entry.name, ...(entry.help ? [entry.help] : [])]))
-}
-
-/** Codex-Schlüssel, die der Nutzer nicht mit `-c` überschreiben darf: Protokoll und Werte je Aufruf. */
-function lockedConfig(path: CallPath): Set<string> {
-  return new Set(path.entries.filter((entry) => entry.kind === 'config' && entry.role !== 'policy').map((e) => e.name))
-}
-
-/** Der Schlüssel hinter `-c schlüssel=wert` oder `--config=schlüssel=wert`; sonst `undefined`. */
-function configKey(arg: string, previous: string | undefined): string | undefined {
-  if (previous === '-c' || previous === '--config') return arg.split('=', 1)[0]
-  const inline = /^(?:-c|--config)=(.*)$/.exec(arg)
-  return inline ? inline[1]!.split('=', 1)[0] : undefined
-}
-
-interface ExtraRules {
-  locked: Set<string>
-  config: Set<string>
-  known: Set<string> | undefined
-}
-
-/** Der Grund gegen ein Zusatzargument; `previous` ist das Argument davor (für `-c schlüssel=wert`). */
-function extraProblem(arg: string, previous: string | undefined, rules: ExtraRules): CliCallReason | undefined {
-  if (!arg || arg.includes('\0')) return 'value-invalid'
-  const key = configKey(arg, previous)
-  if (key !== undefined && rules.config.has(key)) return 'flag-locked'
-  if (!arg.startsWith('-')) return undefined
-  const name = arg.split('=', 1)[0]!
-  if (rules.locked.has(name)) return 'flag-locked'
-  return rules.known && !rules.known.has(name) ? 'flag-unknown' : undefined
-}
-
-function extraArgs(path: CallPath, extra: readonly string[], help: string | undefined): Composed<readonly string[]> {
-  const known = help === undefined ? undefined : new Set(help.match(/--?[A-Za-z][A-Za-z0-9-]*/g))
-  const rules = { locked: lockedFlags(path), config: lockedConfig(path), known }
-  for (const [index, arg] of extra.entries()) {
-    const problem = extraProblem(arg, extra[index - 1], rules)
-    if (problem) return refuse(problem)
-  }
-  return extra
-}
-
-/**
- * Der Grund gegen jedes Zusatzargument eines Wegs beim Speichern und Lesen (ohne `--help`: `flag-unknown` gibt es
- * erst beim Start); `undefined` an der Stelle eines gültigen.
- */
-export function extraProblems(pathId: string, extra: readonly string[]): (CliCallReason | undefined)[] {
-  const path = cliCallPath(pathId)
-  if (!path) return extra.map(() => 'path-unsupported')
-  const rules = { locked: lockedFlags(path), config: lockedConfig(path), known: undefined }
-  return extra.map((arg, index) => extraProblem(arg, extra[index - 1], rules))
-}
-
 /**
  * Der Grund gegen eine Abweichung eines Eintrags: `unknown` für einen Eintrag, den der Weg nicht kennt, `flag-locked`
  * für einen festen oder je Aufruf gesetzten, sonst `valueProblem` (Form der Vorgabe, NUL, JSON).
@@ -306,8 +253,9 @@ export function composeFilled(pathId: string, overrides: PathOverrides, perCall:
   if ('reason' in effective) return effective
   const args = entryArgs(path, effective)
   if ('reason' in args) return args
-  const extra = extraArgs(path, overrides.extra ?? [], perCall.help)
-  if ('reason' in extra) return extra
+  const extra = overrides.extra ?? []
+  const extraProblem = extraArgsProblem(path, extra, perCall.help)
+  if (extraProblem) return refuse(extraProblem)
   const variables = environment(path, overrides, perCall.env)
   if ('reason' in variables) return variables
   const { id, provider, mode } = path
