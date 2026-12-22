@@ -78,7 +78,8 @@ export function createNativeConversation(
     approvalAllowed
   })
 
-  function advance(event: NativeEvent, next: NativeSnapshot) {
+  function advance(confirmed: NativeEvent, next: NativeSnapshot) {
+    const event = answers.settle(current(), confirmed)
     const compacted = compactions.note(event, current(), next)
     entry.conversation.snapshot = next
     const transient = events.record(event)
@@ -95,6 +96,7 @@ export function createNativeConversation(
     save(transient, entry)
     if (!transient) changed(entry.environment)
     events.publish(event)
+    answers.follow(next)
     observe?.(entry, event)
     if (compacted) observe?.(entry, compacted)
   }
@@ -396,6 +398,7 @@ export function createNativeConversation(
     start,
     resume,
     answer: answers.answer,
+    grants: answers.grants,
     steer: (input: NativeSteer) =>
       steerTurn(provider, current(), input, attached && !closing && approvalAllowed(current())),
     interrupt,

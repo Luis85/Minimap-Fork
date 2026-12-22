@@ -27,6 +27,8 @@ const TICKETS = '.scratch'
 /** Die Nachrichten der Agent Inbox, nur im Wurzelordner (Muster mit `/`: vom Wurzelordner aus). */
 const CHATS = '.minimap/chats'
 
+const inTickets = (scope: string): boolean => scope === TICKETS || scope.startsWith(`${TICKETS}/`)
+
 /** Der Pfad zum Programm im Paket: aus `app.asar` wird `app.asar.unpacked`. */
 export function unpackedPath(path: string): string {
   return path.replace(`${sep}app.asar${sep}`, `${sep}app.asar.unpacked${sep}`)
@@ -41,7 +43,10 @@ type Part = 'tickets' | 'rest'
  * auch aus Elternordnern); der übrige Ordner beachtet sie, auch außerhalb von Git,
  * und lässt `.scratch` im Wurzelordner aus, das der erste Lauf schon sucht.
  */
-function ripgrepArgs({ query, perFile }: Pick<TextSearchRun, 'query' | 'perFile'>, part: Part): string[] {
+function ripgrepArgs(
+  { query, perFile, scope }: Pick<TextSearchRun, 'query' | 'perFile' | 'scope'>,
+  part: Part
+): string[] {
   return [
     '--json',
     '--no-config',
@@ -63,7 +68,8 @@ function ripgrepArgs({ query, perFile }: Pick<TextSearchRun, 'query' | 'perFile'
     '--regexp',
     query,
     '--',
-    part === 'tickets' ? TICKETS : '.'
+    // Einen ausdrücklich genannten Ordner sucht ripgrep ganz, auch gegen die Globs und `.gitignore` darüber.
+    scope ?? (part === 'tickets' ? TICKETS : '.')
   ]
 }
 
@@ -168,6 +174,8 @@ export async function runRipgrep(
   run: TextSearchRun,
   found: (matches: readonly TextLineMatch[]) => void
 ): Promise<TextSearchEnd> {
+  // Ein Lauf unter `scope`; in den Tickets ohne Ignore-Dateien wie sonst.
+  if (run.scope !== undefined) return runPart(program, run, inTickets(run.scope) ? 'tickets' : 'rest', found)
   if (existsSync(join(run.root, TICKETS))) {
     const tickets = await runPart(program, run, 'tickets', found)
     if ('reason' in tickets || !tickets.complete) return tickets

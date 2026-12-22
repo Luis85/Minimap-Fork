@@ -79,7 +79,7 @@ describe('Ein Anspruch je Zustellung', () => {
       gitFiles,
       desktop: true,
       writer: createInboxThreadWriter(files),
-      listWorktrees: async () => ({ stdout: '', stderr: '', exitCode: 0 })
+      listWorktrees: async () => ({ value: '' })
     })
     inboxId = accepted(await coordinator.resolve(context)).id
     now = 1000

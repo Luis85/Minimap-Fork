@@ -13,6 +13,7 @@ import {
   fields,
   fileRow,
   openTile,
+  gridHeading,
   openWorkspace,
   received,
   sessions,
@@ -99,11 +100,11 @@ nordlicht(({ openProject }) => {
 
       await test.step('Zurück zum Raster', async () => {
         await backToGrid()
-        await expect(openWorkspace()).toBeVisible()
+        await expect(gridHeading()).toBeVisible()
       })
 
-      await test.step('„Workspace öffnen“', async () => {
-        await openWorkspace().click()
+      await test.step('„Gehe zu › Workspace“', async () => {
+        await openWorkspace()
         await expect(fields()).toHaveCount(2)
         await expect.poll(dividerAt).toBe(dividerBefore)
       })

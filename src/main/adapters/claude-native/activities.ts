@@ -1,16 +1,23 @@
 import * as v from 'valibot'
 import { actionId, subject, type NativeProfile, type tool } from '../../../shared/sessions/native-values'
 import { stripVTControlCharacters } from '../../../shared/terminal/vt-control'
+import { INTERACTION_TOOL_NAMES, INTERACTIONS_SERVER } from '../../../shared/interactions/mcp'
 import type { ContextReading } from '../../../shared/sessions/native-context-usage'
 
 type Tool = v.InferOutput<typeof tool>
 export interface OutputHooks {
   profile: NativeProfile
   shell?: boolean
+  /** Der Lauf hat den Server `minimap-interactions` bekommen; nur dann gelten er und seine Werkzeuge. */
+  interactions?: boolean
+  /** Mit `interactions`: was das init und die Antwort auf `mcp_set_servers` über den Server sagen (Ticket 10). */
+  servers?(outcome: 'connected' | 'missing' | 'refused'): void
   initialized(): void
   quota?(data: unknown): void
   control(data: unknown): void
   activity(item: Tool): void
+  /** Überlegung des Modells (native-agent-sessions/56): leerer Text heißt Beginn oder Ende. */
+  reasoning?(text: string, redacted?: true): void
   usage?(value: ContextReading | null): void
   /** Der Hauptlauf meldet eine Verdichtung (compact_boundary); vor dem Zurücksetzen der Messung. */
   compacted?(): void
@@ -22,8 +29,15 @@ const initialization = v.object({
   tools: v.array(v.string()),
   apiKeySource: v.optional(v.picklist(['none', 'oauth'])),
   permissionMode: v.optional(v.picklist(['default', 'dontAsk', 'acceptEdits', 'bypassPermissions'])),
-  mcp_servers: v.optional(v.pipe(v.array(v.unknown()), v.empty()))
+  mcp_servers: v.optional(v.array(v.unknown()), [])
 })
+const interactionsServer = v.object({ name: v.literal(INTERACTIONS_SERVER) })
+
+/** Leer, oder mit Interaktionen genau der eine Server `minimap-interactions`; jeder andere bleibt verboten. */
+function serversAllowed(servers: readonly unknown[], hooks: OutputHooks | undefined) {
+  if (servers.length === 0) return true
+  return hooks?.interactions === true && servers.length === 1 && v.is(interactionsServer, servers[0])
+}
 const call = v.object({ id: actionId, name: v.string(), input: v.optional(v.unknown()) })
 const file = v.object({ file_path: subject })
 const bash = v.object({ command: subject })
@@ -50,8 +64,9 @@ type ShellOutput = v.InferOutput<typeof commandOutput>
 type Evidence = Pick<Tool, 'output' | 'exitCode'>
 const textParts = v.array(v.object({ type: v.literal('text'), text: v.string() }))
 
-function permitted(name: string, hooks: OutputHooks | undefined) {
+function permitted(name: string, hooks: OutputHooks | undefined, server = false) {
   if (!hooks) return false
+  if (INTERACTION_TOOL_NAMES.includes(name)) return server && hooks.interactions === true
   if (name === 'Bash') return hooks.profile === 'bypass' || (hooks.profile === 'approval' && hooks.shell === true)
   if (name === 'Edit' || name === 'Write') return hooks.profile !== 'read-only'
   return name === 'Read' || name === 'Glob' || name === 'Grep' || name === 'AskUserQuestion'
@@ -73,6 +88,8 @@ function describe(
   name: string,
   input: unknown
 ): Pick<Tool, 'action' | 'target' | 'exploration' | 'previewPath'> | undefined {
+  // Nur der Name: Inhalte einer Interaktion gehören nicht in den Verlauf der Werkzeuge.
+  if (INTERACTION_TOOL_NAMES.includes(name)) return { action: 'other', target: name }
   if (name === 'Bash') {
     const parsed = v.safeParse(bash, input)
     if (parsed.success) return { action: 'command', target: parsed.output.command }
@@ -131,7 +148,9 @@ export function activities(hooks: OutputHooks | undefined) {
   let lastResult: Tool['status'] | undefined
   function initialize(data: unknown) {
     const parsed = v.safeParse(initialization, data)
-    if (!parsed.success || !parsed.output.tools.every((name) => permitted(name, hooks))) return false
+    if (!parsed.success || !serversAllowed(parsed.output.mcp_servers, hooks)) return false
+    const server = parsed.output.mcp_servers.length > 0
+    if (!parsed.output.tools.every((name) => permitted(name, hooks, server))) return false
     if (!expectedMode(parsed.output.permissionMode, hooks)) return false
     for (const name of parsed.output.tools) names.add(name)
     return true

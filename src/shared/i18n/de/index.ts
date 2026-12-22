@@ -6,7 +6,6 @@ import { dialogs } from './dialogs'
 import { environment } from './environment'
 import { failures } from './failures'
 import { files } from './files'
-import { gitDe } from './git'
 import { language } from './language'
 import { menu } from './menu'
 import { nativeChat } from './native-chat'
@@ -19,6 +18,7 @@ import { nativeHandoff } from './native-handoff'
 import { nativeExcerpts } from './native-excerpts'
 import { nativeFork } from './native-fork'
 import { nativeExecution } from './native-execution'
+import { nativeReasoning } from './native-reasoning'
 import { nativeInventory } from './native-inventory'
 import { nativeAutomation } from './native-automation'
 import { nativePlan } from './native-plan'
@@ -29,13 +29,14 @@ import { nativeMail } from './native-mail'
 import { nativeGit } from './native-git'
 import { nativeReferences } from './native-references'
 import { sessionDialogs } from './sessionDialogs'
+import { agentDefaults } from './agentDefaults'
 import { setup } from './setup'
 import { settingsPage } from './settings-page'
 import { extensions } from './extensions'
 import { sessionFilters } from './session-filters'
+import { outsideImport } from './outside-import'
 import { sidebar } from './sidebar'
 import { start } from './start'
-import { studio } from './studio'
 import { status } from './status'
 import { workflow } from './workflow'
 import { workflows } from './workflows'
@@ -43,7 +44,9 @@ import { workspace } from './workspace'
 import { search } from './search'
 import { keyOverview } from './key-overview'
 import { workContextsDe } from './work-context-catalog'
+import { environmentFile } from './environment-file'
 import { mcpServer } from './mcp-server'
+import { agentMessages } from './agent-messages'
 import { costs } from './costs'
 import { costPrices } from './cost-prices'
 import { corePlugins } from '../../plugins'
@@ -56,6 +59,7 @@ const coreDe = {
   nativeGit,
   nativeReferences,
   providerSettings,
+  agentMessages,
   nativePlan,
   nativeOptions,
   nativeChat,
@@ -68,13 +72,17 @@ const coreDe = {
   nativeExcerpts,
   nativeFork,
   nativeExecution,
+  nativeReasoning,
   nativeInventory,
   nativeAutomation,
   nativeDecision: {
     command: 'Befehl ausführen?',
     file: 'Dateiänderung erlauben?',
     question: 'Rückfrage',
+    tool: 'Werkzeug ausführen?',
     approve: 'Einmal erlauben',
+    session: 'Für diese Session erlauben',
+    granted: { file: 'Bearbeiten erlaubt', tool: (name: string) => `${name} erlaubt` },
     deny: 'Ablehnen',
     reply: 'Antworten',
     waiting: 'Warte auf Bestätigung …',
@@ -89,19 +97,20 @@ const coreDe = {
   failures,
   environment,
   files,
-  ...gitDe,
   sessionDialogs,
+  agentDefaults,
   workflow,
   workflows,
   workspace,
   setup,
+  outsideImport,
   sidebar,
   settingsPage,
   extensions,
   sessionFilters,
-  studio,
   search,
   keyOverview,
+  environmentFile,
   mcpServer,
   costs,
   costPrices,

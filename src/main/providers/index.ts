@@ -6,14 +6,13 @@ export { createProviderPolicy, type ProviderPolicy } from './policy'
 import { nativeCapabilities, permittedNativeProfiles } from '../../shared/sessions/native-provider'
 import {
   acceptsOptions,
-  instanceId,
   providerOffer,
   terminalModels,
   terminalSources,
   type OfferRequest,
-  type ProviderOffer,
-  type ProviderTarget
+  type ProviderOffer
 } from '../../shared/sessions/provider-offer'
+import { instanceId, type ProviderTarget } from '../../shared/sessions/provider-target'
 import type { ProviderInstance } from '../ports/provider-instance'
 import type { NativeAgentProvider } from '../ports/native-agent-provider'
 export { createSessionOwnership, type SessionOwnership, type WriterLease } from './ownership'
