@@ -21,14 +21,14 @@ const choicesSchema = v.object({
 })
 
 /**
- * Das gemerkte Profil (cli-aufrufe/31): `profile`, sonst aus dem alten Wort (`permissionMode` bei Claude, `mode` bei
- * Gemini) nach der Vorgabe der Abbildung; nur eines, das der Start des Anbieters anbietet, und nie `full`.
+ * Das Profil (cli-aufrufe/31): `profile`, sonst aus dem alten Wort (`permissionMode` bei Claude, `mode` bei Gemini)
+ * nach der Vorgabe der Abbildung; nur eines, das der Start des Anbieters anbietet.
  */
 function storedProfile(value: Record<string, unknown>) {
   const providerId = resolveProviderId(value['providerId'])
   const old = providerId === 'gemini' ? value['mode'] : value['permissionMode']
   const profile = value['profile'] ?? profileOfMode(providerId, old)
-  return offersStartProfile(providerId, profile) && profile !== 'full' ? profile : undefined
+  return offersStartProfile(providerId, profile) ? profile : undefined
 }
 
 /** Übernimmt nur, was der Dialog auch anbietet; alte Einträge mit den Wörtern der CLIs bleiben lesbar. */
@@ -41,7 +41,8 @@ export function toChoices(value: unknown): NewSessionChoices {
 
 /** Ohne gemerkten Eintrag steht überall „Standard“; `full` liest sie nie, die Datei lässt sich von Hand ändern. */
 export function rememberedChoices(data: AppData, environmentPath: AbsolutePath): NewSessionChoices {
-  return toChoices(readAll(data)[environmentPath])
+  const { profile, ...choices } = toChoices(readAll(data)[environmentPath])
+  return profile && profile !== 'full' ? { ...choices, profile } : choices
 }
 
 /**

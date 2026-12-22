@@ -8,7 +8,7 @@ import type { AgentProviderId } from '../agent-provider'
 import { cliCallPath } from './catalog'
 import { effectiveProfile } from './profile-overrides'
 import { offeredProfiles } from './profiles'
-import { PROFILE_IDS, type PathOverrides, type ProfileId } from './types'
+import type { PathOverrides, ProfileId } from './types'
 
 /** Der Weg des Starts im Terminal je Anbieter. */
 export const START_PATHS = {
@@ -27,9 +27,6 @@ export const startProfiles = (providerId: AgentProviderId): ProfileId[] => offer
 /** Ob ein Wert ein Profil ist, das der Start dieses Anbieters anbietet. */
 export const offersStartProfile = (providerId: AgentProviderId, value: unknown): value is ProfileId =>
   startProfiles(providerId).some((profile) => profile === value)
-
-/** Ein Profil aus gespeicherten oder fremden Daten; sonst `undefined`. */
-export const asProfileId = (value: unknown): ProfileId | undefined => PROFILE_IDS.find((id) => id === value)
 
 /**
  * Das Profil zu einem alten Wort der CLI, nach der Vorgabe der Abbildung (Spec, Q16): bei Claude `plan`, `manual`,

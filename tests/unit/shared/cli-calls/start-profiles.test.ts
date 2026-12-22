@@ -7,13 +7,7 @@ import { describe, expect, it } from 'vitest'
 import { antigravityTerminalCall } from '@src/shared/cli-calls/antigravity'
 import { backgroundStartCall } from '@src/shared/cli-calls/claude-runs'
 import { composeCall } from '@src/shared/cli-calls/compose'
-import {
-  asProfileId,
-  offersStartProfile,
-  profileOfMode,
-  startMode,
-  startProfiles
-} from '@src/shared/cli-calls/start-profiles'
+import { offersStartProfile, profileOfMode, startMode, startProfiles } from '@src/shared/cli-calls/start-profiles'
 import type { CallPlan, PathOverrides } from '@src/shared/cli-calls/types'
 
 const args = (plan: CallPlan | { reason: string }) => ('reason' in plan ? plan : plan.args)
@@ -38,8 +32,6 @@ describe('Profile des Starts im Terminal', () => {
     expect(profileOfMode('gemini', 'accept-edits')).toBe('workspace')
     expect(profileOfMode('gemini', 'auto')).toBe('full')
     expect(profileOfMode('gemini', 7)).toBeUndefined()
-    expect(asProfileId('full')).toBe('full')
-    expect(asProfileId('bypass')).toBeUndefined()
   })
 
   it('der Modus eines Profils folgt der gespeicherten Abweichung', () => {

@@ -71,6 +71,11 @@ describe('toChoices', () => {
     expect(toChoices({ folder: '', permissionMode: 'dontAsk' }).profile).toBeUndefined()
   })
 
+  it('lässt full für den einen Start stehen; nur das Merken übergeht es', () => {
+    expect(toChoices({ folder: '', profile: 'full' }).profile).toBe('full')
+    expect(toChoices({ folder: '', providerId: 'gemini', profile: 'full' }).profile).toBe('full')
+  })
+
   it('nimmt nur ein Profil, das der Start des Anbieters anbietet', () => {
     expect(toChoices({ folder: '', providerId: 'gemini', profile: 'approval' }).profile).toBeUndefined()
     expect(toChoices({ folder: '', profile: 'approval' }).profile).toBe('approval')

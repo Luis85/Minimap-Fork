@@ -221,3 +221,23 @@ Was darunter liegt: Liste, Entwurf, Gründe als Wort, Marken und `block.untruste
 5. Inbox, „Neue Unterhaltung“ an „E2E Prompttext“ mit „Bitte bestätigen“ → die Antwort der Ersatz-CLI steht im Chat.
 6. Einstellungen, `inbox.section.role`, „Zurücksetzen“ → das Feld zeigt „Rolle:“, Zustand „Vorgabe“.
 7. Inbox, „Neue Unterhaltung“ mit „Noch einmal bestätigen“ → die Zustellung ist erledigt, ohne Antwort.
+
+## 12. Ein Profil beim Start abbilden
+
+Datei: `profil-beim-start.e2e.mjs` (cli-aufrufe/31, Q16)
+
+- **Auslöser:** Im Teil „Aufruf“ (Anbieter › Aufruf) auf dem Weg „Terminal“ von Claude Code den Modus eines Profils ändern; danach im Dialog „Neue Session“ dieses Profil wählen und starten.
+- **Ergebnis:** Der Dialog bietet die Profile statt der Wörter der CLI; der Start im Terminal nimmt den Modus der Abweichung, nicht die Vorgabe.
+- **Grenzen:** `cli-calls.json` über IPC und Hauptprozess, der Startdienst bis zum Prozess im Terminal (die Ersatz-CLI `fake-claude-bg.cjs` schreibt ihren Aufruf nach `start-args.json`; das Durchreichen des Aufrufs steht in `tests/fakes/platform.ts`). Über Pipes bleibt der Modus fest (Q28); der Start ohne erste Nachricht scheitert dort am Vertrauen und geht ins Terminal.
+
+Die Journey setzt Abweichungen und gemerkte Wahl über die App zurück, stellt `agents.json` wieder her und löscht `start-args.json`. Was darunter liegt: Profile, Namen, Warnung und Bestätigung im Dialog (`tests/unit/renderer/src/components/dialogs/NewSessionDialog.test.ts`, `NewSessionDialog.full.test.ts`), Abbildung, Abweichung und alte Wörter (`tests/unit/shared/cli-calls/start-profiles.test.ts`, `tests/unit/main/sessions/new-session-choices.test.ts`), der Hinweis zu `bypassPermissions` nach dem wirksamen Modus (`tests/unit/main/sessions/new-session-profile.test.ts`), `agy -i` (`tests/unit/main/cli-calls/profile-recording.test.ts`; im E2E gibt es keine Ersatz-CLI für `agy`).
+
+### Journey: Die Abweichung eines Profils aus „Aufruf“ steht im Aufruf der gestarteten Session
+
+1. Umgebung Nordlicht öffnen, „Einstellungen“, „Anbieter“ › „Aufruf“ → der Teil „Aufruf“ mit Claude Code.
+2. Weg „Terminal“ → der Block „Profile“ mit „Arbeitsordner freigeben“, Zustand „Vorgabe“.
+3. „Freigabemodus“ von „Arbeitsordner freigeben“ auf „Nicht fragen“ → Zustand „geändert · 1“.
+4. „Sessions“, „Mit Optionen“ → der Dialog „Neue Session“ bietet die Profile, nicht die Wörter der CLI.
+5. Profil „Arbeitsordner freigeben“, „Starten“ → Claude Code fragt im Terminal nach dem Vertrauen.
+6. → das Terminal startete `claude --bg --permission-mode=dontAsk`.
+7. „j“ → Claude Code hat die Session angelegt (agents.json).
