@@ -1,0 +1,15 @@
+/**
+ * Port: Minimaps eigene Daten zu Ordnern, die ganz verschwinden (ADR 0045), in jeder Datei des Nutzerdatenordners. Ein
+ * Port für alle Speicher statt einer Methode je Speicher: So steht an einer Stelle, was zu einem Ordner gehört, und eine
+ * neue Datei ohne Regel fällt auf (`adapters/app-data/folder-rules.ts`).
+ */
+import type { AbsolutePath } from '../../shared/brands'
+
+export interface FolderData {
+  /**
+   * Berechnet, was zu diesen Ordnern und allem darin gehört, solange es sie gibt: Manche Schlüssel sind ein Hash des
+   * Pfads, und die Namen der Worktrees stehen nur auf der Platte. Das Ergebnis entfernt die Daten; ein Speicher, der
+   * scheitert, steht im Protokoll und unter `failed`, die anderen gehen trotzdem. Beides wirft nie.
+   */
+  plan(folders: readonly AbsolutePath[]): Promise<() => Promise<{ failed: readonly string[] }>>
+}
