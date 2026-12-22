@@ -13,7 +13,13 @@ import type { PromptReason } from '../prompts/reasons'
 import type { StartInput } from '../sessions/provider-io'
 import { REPORT_RESULT_TOOL, STUDIO_TOOLS } from '../studio/studio-tool'
 import { call, CLAUDE_PRINT_ENVIRONMENT, flag, policy, protocol, setting, variable } from './claude'
-import { CLAUDE_BACKGROUND_PROFILES, CLAUDE_BACKGROUND_START_PROFILES, CLAUDE_TURN_PROFILES } from './profiles'
+import {
+  CLAUDE_BACKGROUND_MODES,
+  CLAUDE_BACKGROUND_PROFILES,
+  CLAUDE_BACKGROUND_START_PROFILES,
+  CLAUDE_MODES,
+  CLAUDE_TURN_PROFILES
+} from './profiles'
 import type { CallEntry, CallPath, CallValues, ChosenProfile, PerCall } from './types'
 
 type Label = CallEntry['label']
@@ -105,8 +111,8 @@ const path = (
   mode: CallPath['mode'],
   input: CallPath['input'],
   entries: readonly CallEntry[],
-  profiles?: CallPath['profiles']
-): CallPath => ({ id, provider: 'claude', mode, ...(input && { input }), entries, ...(profiles && { profiles }) })
+  mapping?: Pick<CallPath, 'profiles' | 'modes'>
+): CallPath => ({ id, provider: 'claude', mode, ...(input && { input }), entries, ...mapping })
 
 /** Der Prompt als Argument hinter `--`, nach den Zusatzargumenten; ein leerer entfällt. */
 const promptArgument: CallEntry = {
@@ -121,7 +127,7 @@ const promptArgument: CallEntry = {
 }
 
 export const CLAUDE_RUN_PATHS: readonly CallPath[] = [
-  path('claude.turn', 'pipe', 'stdin-text', turnEntries, CLAUDE_TURN_PROFILES),
+  path('claude.turn', 'pipe', 'stdin-text', turnEntries, { profiles: CLAUDE_TURN_PROFILES, modes: CLAUDE_MODES }),
   path(
     'claude.background',
     'run',
@@ -133,7 +139,7 @@ export const CLAUDE_RUN_PATHS: readonly CallPath[] = [
       ...endpoint,
       ...worktree
     ],
-    CLAUDE_BACKGROUND_START_PROFILES
+    { profiles: CLAUDE_BACKGROUND_START_PROFILES, modes: CLAUDE_BACKGROUND_MODES }
   ),
   // Über `claude -p` wie die Turns: `stop` und das Fortsetzen mit der Antwort nach `--`.
   path('claude.background-answer', 'run', 'argument', [
@@ -158,7 +164,7 @@ export const CLAUDE_RUN_PATHS: readonly CallPath[] = [
       ...endpoint,
       ...worktree
     ],
-    CLAUDE_BACKGROUND_PROFILES
+    { profiles: CLAUDE_BACKGROUND_PROFILES, modes: CLAUDE_BACKGROUND_MODES }
   ),
   path('claude.sessions', 'run', undefined, [
     flag('auth', call('auth')),

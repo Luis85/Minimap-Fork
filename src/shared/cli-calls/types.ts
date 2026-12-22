@@ -118,6 +118,8 @@ export interface CallPath {
   readonly entries: readonly CallEntry[]
   /** Die Abbildung der Profile, die der Weg anbietet (cli-aufrufe/28); ein anderes Profil ist `value-invalid`. */
   readonly profiles?: readonly ProfileEntry[]
+  /** Die Modi, auf die eine Abweichung der Abbildung den Modus des Wegs setzen kann (Q16, Q41); ohne Modus fehlt es. */
+  readonly modes?: readonly string[]
 }
 
 /** Eine Zusatzvariable des Nutzers; `secret`: in Vorschau und Protokoll gekürzt (Q14). */

@@ -6,7 +6,7 @@
  */
 import { claudeSessionServerConfig, SESSION_SERVER_TOOLS, type SessionServerCommand } from '../agent-api/session-server'
 import type { NativeStart } from '../sessions/native-provider'
-import { CLAUDE_CHAT_PROFILES } from './profiles'
+import { CLAUDE_CHAT_PROFILES, CLAUDE_MODES } from './profiles'
 import type { CallEntry, CallPath, CallValues, ChosenProfile, PathOverrides } from './types'
 
 /**
@@ -161,7 +161,8 @@ export const CLAUDE_PATHS: readonly CallPath[] = [
     mode: 'pipe',
     input: 'stream-json',
     entries: claudePrintEntries(false),
-    profiles: CLAUDE_CHAT_PROFILES
+    profiles: CLAUDE_CHAT_PROFILES,
+    modes: CLAUDE_MODES
   },
   {
     id: 'claude.sealed-review',

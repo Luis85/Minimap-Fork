@@ -12,7 +12,7 @@ import type { ComposedInput } from '../prompts/compose'
 import { antigravityInteractive } from '../prompts/encode/antigravity'
 import type { PromptReason } from '../prompts/reasons'
 import type { StartInput } from '../sessions/provider-io'
-import { ANTIGRAVITY_PROFILES } from './profiles'
+import { ANTIGRAVITY_MODES, ANTIGRAVITY_PROFILES } from './profiles'
 import type { CallEntry, CallPath, CallValues } from './types'
 
 type Label = CallEntry['label']
@@ -67,7 +67,8 @@ export const ANTIGRAVITY_PATHS: readonly CallPath[] = [
     mode: 'pipe',
     input: 'argument',
     entries: turnEntries,
-    profiles: ANTIGRAVITY_PROFILES
+    profiles: ANTIGRAVITY_PROFILES,
+    modes: ANTIGRAVITY_MODES
   },
   { id: 'antigravity.probe', provider: 'antigravity', mode: 'run', entries: [command('call'), inherited] },
   {
@@ -76,7 +77,8 @@ export const ANTIGRAVITY_PATHS: readonly CallPath[] = [
     mode: 'terminal',
     input: 'argument',
     entries: terminalEntries,
-    profiles: ANTIGRAVITY_PROFILES
+    profiles: ANTIGRAVITY_PROFILES,
+    modes: ANTIGRAVITY_MODES
   },
   {
     id: 'antigravity.quota',
