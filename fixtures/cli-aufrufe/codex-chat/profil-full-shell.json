@@ -1,1 +1,1 @@
-"{\"approvalPolicy\":\"untrusted\",\"sandboxPolicy\":{\"type\":\"readOnly\",\"networkAccess\":false}}"
+"{\"approvalPolicy\":\"never\",\"sandboxPolicy\":{\"type\":\"workspaceWrite\",\"writableRoots\":[\"C:\\\\repo\"],\"networkAccess\":false,\"excludeTmpdirEnvVar\":true,\"excludeSlashTmp\":true}}"

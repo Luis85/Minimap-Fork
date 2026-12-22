@@ -73,6 +73,9 @@ it('zeigt die RPC-Werte je Chat-Profil, wie Thread und Turn sie senden', () => {
       excludeSlashTmp: true
     })
   })
+  // „Ohne Rückfragen“ (`full`) schreibt wie `workspace` im Arbeitsordner, ohne Rückfrage, auch mit Shell (Q31).
+  expect(preview('full', false)).toEqual(preview('workspace', false))
+  expect(preview('full', true)).toEqual(preview('workspace', true))
   expect(CODEX_THREAD_POLICY).toEqual({ sandbox: 'read-only', approvalPolicy: 'never' })
   // Ohne Wert je Turn zeigt die Vorschau das Leseprofil.
   expect(composeCall('codex.chat', {}, onWindows)).toMatchObject({

@@ -56,6 +56,16 @@ describe('Profile in der Vorschau (cli-aufrufe/29)', () => {
     expect(previewProfiles('claude.sealed-review', {})).toEqual([])
   })
 
+  it('zeigt für „Ohne Rückfragen“ im Codex-Chat den Schreibzugriff im Arbeitsordner (Q31)', () => {
+    const sandbox = (profile: string) =>
+      previewProfiles('codex.chat', {})
+        .find((item) => item.profile === profile)!
+        .rows.filter((row) => row.entry === 'turn-sandbox-policy')
+        .map((row) => row.value)
+    expect(sandbox('full')).toEqual(sandbox('workspace'))
+    expect(JSON.stringify(sandbox('full'))).toContain('workspaceWrite')
+  })
+
   it('zeigt Turn-full mit den Nutzerregeln als Quelle', () => {
     const full = previewProfiles('claude.turn', {}).find((item) => item.profile === 'full')!
     expect(full.rows.find((row) => row.entry === 'permissions')).toMatchObject({

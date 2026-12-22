@@ -117,16 +117,9 @@ const readOnlyTurn = (profile: ProfileId) => [
   ...askWithShell(profile)
 ]
 
-/**
- * Codex-Chat (`codex.chat`): `approvalPolicy` und `sandboxPolicy` je Turn, Art `rpc`, nur lesend (Q7). `workspace`
- * schreibt nur im Arbeitsordner; `writableRoots` setzt der Turn (`codexTurnPolicy`). `approval` und `full` bleiben
- * lesend wie vor dem Umzug: Codex bietet `full` nicht an, und `approval` fragt nur mit Shell. Fest, weil Codex beide
- * Werte zurückmelden muss (`runtime.ts`).
- */
-export const CODEX_CHAT_PROFILES: readonly ProfileEntry[] = fixed([
-  ...readOnlyTurn('read-only'),
-  ...readOnlyTurn('approval'),
-  ...rows('workspace', {
+/** Schreiben nur im Arbeitsordner, ohne Netz; `writableRoots` setzt der Turn (`codexTurnPolicy`). */
+const workspaceTurn = (profile: ProfileId) =>
+  rows(profile, {
     'turn-approval-policy': json('never'),
     'turn-sandbox-policy': json({
       type: 'workspaceWrite',
@@ -135,8 +128,19 @@ export const CODEX_CHAT_PROFILES: readonly ProfileEntry[] = fixed([
       excludeTmpdirEnvVar: true,
       excludeSlashTmp: true
     })
-  }),
-  ...readOnlyTurn('full')
+  })
+
+/**
+ * Codex-Chat (`codex.chat`): `approvalPolicy` und `sandboxPolicy` je Turn, Art `rpc`, nur lesend (Q7). `workspace`
+ * und `full` („Ohne Rückfragen“, Q31) schreiben nur im Arbeitsordner und fragen nie, auch mit Shell. `approval` bleibt
+ * lesend wie vor dem Umzug: es fragt nur mit Shell. Die Laufzeit bietet `full` nicht an (`adapters/codex/runtime.ts`);
+ * die Zeile gilt für die Vorschau. Fest, weil Codex beide Werte zurückmelden muss (`runtime.ts`).
+ */
+export const CODEX_CHAT_PROFILES: readonly ProfileEntry[] = fixed([
+  ...readOnlyTurn('read-only'),
+  ...readOnlyTurn('approval'),
+  ...workspaceTurn('workspace'),
+  ...workspaceTurn('full')
 ])
 
 /**
