@@ -16,6 +16,7 @@
  * Ohne Node und Vue: Der Lader, die MCP-Werkzeuge (`validate_manifest`, erweiterungen/17) und der Client lesen dasselbe.
  */
 import * as v from 'valibot'
+import { diagnosticName } from '../diagnostics/extension'
 import { cliName } from '../contract/values'
 import { PAYLOAD_FIELDS, PAYLOAD_KEY, payloadWord, type ExtPayload } from '../contract/events/extension'
 import { coreEventNames } from '../contract/events'
@@ -202,6 +203,8 @@ const manifestSchema = v.object({
   activation: v.optional(v.object({ events: v.optional(names(v.pipe(v.string(), v.maxLength(200))), []) }), {
     events: []
   }),
+  /** Nur die benannten Vorgänge des Haupt-Teils können Messspannen liefern. */
+  diagnostics: v.optional(names(diagnosticName)),
   /**
    * Eingriffe in Workflows (architecture/136): je Ebene (`run` vor dem Lauf, `task` vor jeder Aufgabe) die
    * geschlossene Menge der Gründe einer Ablehnung. Nur erklärte Ebenen nimmt `api.workflows.intercept` an.

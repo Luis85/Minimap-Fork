@@ -1,3 +1,5 @@
+import { defineComponent, h, provide } from 'vue'
+import { sourceBaseline } from '@src/renderer/src/composables/use-product-document'
 import { it, expect, vi } from 'vitest'
 import { flushPromises } from '@vue/test-utils'
 import { mountWithApp } from '@tests/unit/mount'
@@ -27,5 +29,42 @@ it('liest nur bei Auftrag, vergleicht Fassungen und vergisst sie beim Wechsel', 
   expect(wrapper.text()).toContain(t.changed)
   await wrapper.setProps({ environment: '/b' })
   expect(wrapper.find('dl').exists()).toBe(false)
+  wrapper.unmount()
+})
+
+it('meldet Abweichungen bis zur expliziten Übernahme und schützt die alte Fassung bei fehlendem Zugriff', async () => {
+  const api = createFakeApi()
+  const saved = { code: 'v1', test: 'v2', docs: null }
+  const stage = vi.fn()
+  let missing = false
+  api.answer(studio.evidence, () => ({
+    sources: [
+      { kind: 'test' as const, path: 'a.test.ts', line: 9, revision: 'v2' },
+      ...(missing ? [] : [{ kind: 'code' as const, path: 'a.ts', line: 3, revision: 'v3' }])
+    ]
+  }))
+  const host = defineComponent({
+    setup() {
+      provide(sourceBaseline, { saved, draft: saved, editable: true, stage })
+      return () => h(ModelEvidence, { environment: '/a' })
+    }
+  })
+  const { wrapper } = mountWithApp(host, { api })
+  const check = async () => {
+    await wrapper.get('button').trigger('click')
+    await flushPromises()
+  }
+  await check()
+  await check()
+  expect(wrapper.text()).toContain(t.review.code)
+  expect(wrapper.text()).not.toContain(t.review.test)
+  expect(wrapper.text()).toContain('v1')
+  expect(stage).not.toHaveBeenCalled()
+  await wrapper.findAll('button')[1]!.trigger('click')
+  expect(stage).toHaveBeenCalledWith({ ...saved, code: 'v3' })
+  missing = true
+  await check()
+  expect(wrapper.text()).toContain(t.unavailable)
+  expect(wrapper.findAll('button')).toHaveLength(1)
   wrapper.unmount()
 })

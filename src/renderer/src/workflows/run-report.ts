@@ -27,6 +27,7 @@ function intervention(run: WorkflowRun, one: Intervention, labels: Labels): stri
   const changes = (one.changes ?? []).map(({ field, before, after, hidden }) =>
     hidden ? `${field}: ${words.hidden}` : `${field}: ${shown(before)} → ${shown(after)}`
   )
+  if (one.failure === 'permission') return [one.interceptor, words.permission].join(' · ')
   const why = one.failure ?? one.reason
   return [one.interceptor, one.task && taskName(run, one.task), words[one.result], why, ...changes]
     .filter(Boolean)

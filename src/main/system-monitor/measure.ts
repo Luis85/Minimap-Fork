@@ -12,7 +12,7 @@ import type { Terminals, TerminalTree } from '../terminal'
 import { claudeCodeEstimate } from './claude-code'
 
 export interface MeasurementParts {
-  access: Pick<MonitorAccess, 'run'>
+  access: Pick<MonitorAccess, 'run'> & Partial<Pick<MonitorAccess, 'extensionSamples'>>
   metrics: ProcessMetrics
   system: SystemProcesses
   terminals: Pick<Terminals, 'processTrees'>
