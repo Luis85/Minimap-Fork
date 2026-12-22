@@ -6,7 +6,7 @@
  * steht so, wie `resolve` sie auflöst (beendete als Leseansicht), eine Shell nur, solange das Fenster sie hat.
  */
 import type { StoredLayout } from '../../../shared/contract/stored-layout'
-import type { StoredPage, StoredTab, StoredTabs } from '../../../shared/contract/stored-tabs'
+import type { StoredPage, StoredWindowTab, StoredTabs } from '../../../shared/contract/stored-tabs'
 import { panes, type Layout } from './layout'
 import { fromStored, storedPaneCount, toStored, type Resolve } from './layout-memory'
 import type { Frame } from './main-view'
@@ -24,7 +24,7 @@ function workspaceLayout(layout: Layout): StoredLayout {
 const storedPage = (view: View): StoredPage | undefined =>
   view.kind === 'open' || view.kind === 'starting' ? undefined : { ...view }
 
-function storeTab(tab: Tab): StoredTab | undefined {
+function storeTab(tab: Tab): StoredWindowTab | undefined {
   if (tab.kind === 'workspace') {
     if (tab.workspaceId !== undefined) return { kind: 'saved', workspace: tab.workspaceId }
     if (tab.view.kind !== 'open') return undefined
@@ -47,7 +47,7 @@ function placeOf(kept: readonly Tab[], list: readonly Tab[], id: number | undefi
   return right >= 0 ? right : kept.length - 1
 }
 
-const isGrid = (tab: StoredTab): boolean =>
+const isGrid = (tab: StoredWindowTab): boolean =>
   tab.kind === 'loose' && tab.view.kind === 'page' && tab.view.page.kind === 'grid'
 
 /**
@@ -72,25 +72,31 @@ export function toStoredTabs(tabs: Tabs): StoredTabs | null {
   }
 }
 
-const text = (value: unknown): value is string => typeof value === 'string'
+const withEpic = (epic: string | undefined) => (epic === undefined ? {} : { epic })
+
+function workflowsPage({ run, create, definition }: StoredPage): View {
+  if (run !== undefined) return { kind: 'workflows', run }
+  if (create) return { kind: 'workflows', create }
+  return definition === undefined ? { kind: 'workflows' } : { kind: 'workflows', definition }
+}
+
+/** Je Seite mit Angaben, wie sie aus dem Gemerkten entsteht; ohne Pflichtangabe keine. */
+const pagesWithFields: Record<string, (page: StoredPage) => View | undefined> = {
+  grid: () => ({ kind: 'grid' }),
+  worktree: ({ path }) => (path === undefined ? undefined : { kind: 'worktree', path }),
+  review: ({ path }) => (typeof path === 'string' ? { kind: 'review', path } : undefined),
+  costs: ({ scope }) => (scope ? { kind: 'costs', scope } : { kind: 'costs' }),
+  workContext: ({ id }) => (id === undefined ? { kind: 'workContext' } : { kind: 'workContext', id }),
+  features: ({ epic }) => ({ kind: 'features', ...withEpic(epic) }),
+  board: ({ feature, epic }) => (feature === undefined ? undefined : { kind: 'board', feature, ...withEpic(epic) }),
+  workflows: workflowsPage
+}
 
 /** Eine gemerkte Seite als `View`; eine Seite, die es in dieser Fassung nicht gibt, fällt weg. */
 export function restoredPage(page: StoredPage): View | undefined {
-  const { kind, path, epic, feature, id, definition, run, create, scope } = page
-  const withEpic = epic === undefined ? {} : { epic }
-  if (kind === 'grid') return { kind }
-  if (kind === 'worktree') return path === undefined ? undefined : { kind, path }
-  if (kind === 'review') return text(path) ? { kind, path } : undefined
-  if (kind === 'costs') return scope ? { kind, scope } : { kind }
-  if (kind === 'workContext') return id === undefined ? { kind } : { kind, id }
-  if (kind === 'features') return { kind, ...withEpic }
-  if (kind === 'board') return feature === undefined ? undefined : { kind, feature, ...withEpic }
-  if (kind === 'workflows') {
-    if (run !== undefined) return { kind, run }
-    if (create) return { kind, create }
-    return definition === undefined ? { kind } : { kind, definition }
-  }
-  return isSimplePage(kind) ? { kind } : undefined
+  const build = Object.hasOwn(pagesWithFields, page.kind) ? pagesWithFields[page.kind] : undefined
+  if (build) return build(page)
+  return isSimplePage(page.kind) ? { kind: page.kind } : undefined
 }
 
 /** Wie die Inhalte der gemerkten Tabs heute aufgehen; ein gespeicherter Workspace mit seiner Anordnung. */
@@ -122,7 +128,7 @@ function rebuilt(state: Building, stored: StoredLayout, resolve: Resolve, durabl
 }
 
 /** Art, Ansicht und Workspace des gemerkten Tabs, oder nichts, wenn er wegfällt. */
-function rebuiltTab(state: Building, entry: StoredTab, facts: RememberedFacts): Omit<Tab, 'id'> | undefined {
+function rebuiltTab(state: Building, entry: StoredWindowTab, facts: RememberedFacts): Omit<Tab, 'id'> | undefined {
   if (entry.kind === 'saved') {
     const saved = facts.saved(entry.workspace)
     const layout = saved && rebuilt(state, saved.layout, saved.resolve, true)
@@ -151,7 +157,7 @@ const mapped = <T, R>(value: T | undefined, map: (value: T) => R): R | undefined
   value === undefined ? undefined : map(value)
 
 /** Ein Tab, den es schon gibt, kommt nicht dazu: ein zweiter loser und ein zweiter desselben gespeicherten Workspace. */
-const alreadyThere = (tabs: Tabs, entry: StoredTab): boolean =>
+const alreadyThere = (tabs: Tabs, entry: StoredWindowTab): boolean =>
   (entry.kind === 'loose' && tabs.list.some(({ kind }) => kind === 'loose')) ||
   (entry.kind === 'saved' && !!tabOfWorkspace(tabs, entry.workspace))
 

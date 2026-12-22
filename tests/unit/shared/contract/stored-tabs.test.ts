@@ -7,7 +7,7 @@ import {
   legacyMirror,
   rememberedTabs,
   storedTabs,
-  type StoredTab,
+  type StoredWindowTab,
   type StoredTabs
 } from '@src/shared/contract/stored-tabs'
 import { sid } from '@tests/fakes/session-id'
@@ -72,7 +72,7 @@ describe('Fassung 2', () => {
 
   it('die Felder aller Tabs zusammen bleiben in der Grenze; was darüber geht, fällt hinten weg', () => {
     const half = MAX_STORED_PANES / 2
-    const many: StoredTab[] = Array.from({ length: half + 1 }, () => ({ kind: 'workspace', layout: twoPanes }))
+    const many: StoredWindowTab[] = Array.from({ length: half + 1 }, () => ({ kind: 'workspace', layout: twoPanes }))
     const read = rememberedTabs({ version: 2, tabs: many, front: 0 })
     expect(read?.tabs.tabs).toHaveLength(half)
     expect(v.is(storedTabs, { version: 2, tabs: many.slice(0, half), front: 0 })).toBe(true)

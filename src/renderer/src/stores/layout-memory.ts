@@ -2,7 +2,7 @@ import { defineStore } from 'pinia'
 import * as v from 'valibot'
 import { watch } from 'vue'
 import type { StoredLayout } from '../../../shared/contract/stored-layout'
-import { storedTabs, type StoredTab, type StoredTabs } from '../../../shared/contract/stored-tabs'
+import { storedTabs, type StoredWindowTab, type StoredTabs } from '../../../shared/contract/stored-tabs'
 import { api } from '../app/api'
 import { followOnce } from '../composables/use-followers'
 import { resolveWith, storedHas, type Resolve } from '../frame/layout-memory'
@@ -48,7 +48,7 @@ const fresh: StoredTabs = {
  */
 function withActive(found: SavedTabs, active: string | null): StoredTabs {
   if (active === null || !found.legacy) return found.tabs
-  const tab: StoredTab = { kind: 'saved', workspace: active }
+  const tab: StoredWindowTab = { kind: 'saved', workspace: active }
   // Er war der aktive Workspace: Der Bereich Workspace bringt seinen Tab nach vorn.
   return { ...found.tabs, tabs: [...found.tabs.tabs, tab], workspace: found.tabs.tabs.length }
 }
@@ -69,20 +69,22 @@ export const useLayoutMemoryStore = defineStore('layoutMemory', () => {
 
   const current = (): StoredTabs | null => toStoredTabs(view.tabs)
 
-  /** Bietet die Tabs an; nur bestätigte Referenzen erlauben späteres Speichern. */
-  async function offerSaved(found: SavedTabs, signal: AbortSignal) {
-    const confirmed = found.tabs
-    const remembered = withActive(found, owner?.active() ?? null)
+  /** Was vor dem Wiederherstellen geklärt sein muss: die Sessions, die Shells des Fensters, die gespeicherten Workspaces. */
+  function references(remembered: StoredTabs, signal: AbortSignal) {
     const layouts = ownLayouts(remembered)
+    const has = (kind: 'session' | 'shell') => layouts.some(({ root }) => storedHas(root, kind))
     const savedIds = remembered.tabs.flatMap((tab) => (tab.kind === 'saved' ? [tab.workspace] : []))
-    const [list, kept, saved] = await Promise.all([
-      sessionList(
-        layouts.some(({ root }) => storedHas(root, 'session')),
-        signal
-      ),
-      layouts.some(({ root }) => storedHas(root, 'shell')) ? shells.restore() : new Set<string>(),
+    return Promise.all([
+      sessionList(has('session'), signal),
+      has('shell') ? shells.restore() : new Set<string>(),
       Promise.all(savedIds.map(async (id) => [id, await owner?.saved(id)] as const))
     ])
+  }
+
+  /** Bietet die Tabs an; nur bestätigte Referenzen erlauben späteres Speichern. */
+  async function offerSaved(found: SavedTabs, active: string | null, signal: AbortSignal) {
+    const remembered = withActive(found, active)
+    const [list, kept, saved] = await references(remembered, signal)
     if (signal.aborted) return undefined
     const facts: RememberedFacts = {
       resolve: resolveWith(list ?? [], isReadOnly, { missing: new Set(found.missing), ...(kept && { shells: kept }) }),
@@ -92,7 +94,7 @@ export const useLayoutMemoryStore = defineStore('layoutMemory', () => {
     const normalising = isFreshWindow(view.tabs)
     const dropped = view.offerRemembered(remembered, facts)
     if (found.incomplete || !list || !kept) return undefined
-    return { confirmed, partial: normalising && dropped, normalising }
+    return { confirmed: found.tabs, partial: normalising && dropped, normalising }
   }
 
   async function load(signal: AbortSignal) {
@@ -100,12 +102,11 @@ export const useLayoutMemoryStore = defineStore('layoutMemory', () => {
     await owner?.ready
     if (signal.aborted || found === 'unavailable' || found === undefined) return undefined
     const active = owner?.active() ?? null
-    if (found === null && active === null) return { confirmed: null, partial: false, normalising: false }
-    if (found === null) {
-      const offered = await offerSaved({ tabs: fresh, legacy: true, missing: [] }, signal)
-      return offered && { ...offered, confirmed: null }
-    }
-    return offerSaved(found, signal)
+    // Ohne Eintrag kommt höchstens der aktive gespeicherte Workspace; auf der Platte steht dann nichts.
+    const entry = found ?? (active === null ? null : { tabs: fresh, legacy: true as const, missing: [] })
+    if (entry === null) return { confirmed: null, partial: false, normalising: false }
+    const offered = await offerSaved(entry, active, signal)
+    return offered && found === null ? { ...offered, confirmed: null } : offered
   }
 
   /** Lädt die gemerkten Tabs und merkt sich jede Änderung, solange das Fenster offen ist. */

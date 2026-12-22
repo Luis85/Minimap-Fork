@@ -20,10 +20,10 @@ import { schemaOf } from './define'
 import { MAX_PATH } from './values'
 
 /** Die Fassung des Eintrags je Umgebung; Fassung 1 ist die eine Anordnung ohne `version`. */
-export const TABS_VERSION = 2
+const TABS_VERSION = 2
 
 /** So viele Tabs merkt die App höchstens; zusammen haben sie höchstens `MAX_STORED_PANES` Felder. */
-export const MAX_STORED_TABS = MAX_STORED_PANES
+const MAX_STORED_TABS = MAX_STORED_PANES
 
 /**
  * Eine Seite eines losen oder festen Tabs, wie `View` in `renderer/src/frame/view-history.ts` ohne Anordnung: die
@@ -41,19 +41,17 @@ export interface StoredPage {
   scope?: { kind: 'epic' | 'feature' | 'ticket' | 'session'; id: string } | { kind: 'without-ticket' }
 }
 
-export type StoredTabView<Id = SessionId> =
-  | { kind: 'layout'; layout: StoredLayout<Id> }
-  | { kind: 'page'; page: StoredPage }
+type StoredTabView<Id = SessionId> = { kind: 'layout'; layout: StoredLayout<Id> } | { kind: 'page'; page: StoredPage }
 
 /** Ein gemerkter Tab; `saved` ist ein gespeicherter Workspace-Tab, nur mit der ID seines Workspace. */
-export type StoredTab<Id = SessionId> =
+export type StoredWindowTab<Id = SessionId> =
   | { kind: 'loose' | 'kept'; view: StoredTabView<Id> }
   | { kind: 'workspace'; layout: StoredLayout<Id>; number?: number }
   | { kind: 'saved'; workspace: string }
 
 export interface StoredTabs<Id = SessionId> {
   version: typeof TABS_VERSION
-  tabs: StoredTab<Id>[]
+  tabs: StoredWindowTab<Id>[]
   /** Der vordere Tab, als Stelle in `tabs`. */
   front: number
   /** Der zuletzt benutzte Workspace-Tab (Entscheidung 20), als Stelle in `tabs`. */
@@ -96,7 +94,7 @@ const tabView = schemaOf<StoredTabView>()(
 )
 
 /** Ein gemerkter Tab, wie die Datei und der Vertrag ihn annehmen. */
-export const storedTab = schemaOf<StoredTab>()(
+const storedTab = schemaOf<StoredWindowTab>()(
   v.variant('kind', [
     v.object({ kind: v.picklist(['loose', 'kept']), view: tabView }),
     v.object({
@@ -114,7 +112,7 @@ const countPanes = (node: StoredNode): number =>
   node.kind === 'pane' ? 1 : node.children.reduce((sum, child) => sum + countPanes(child), 0)
 
 /** Die Felder eines gemerkten Tabs; ein gespeicherter zählt keins. */
-export function storedTabPanes(tab: StoredTab): number {
+function storedTabPanes(tab: StoredWindowTab): number {
   if (tab.kind === 'saved') return 0
   const layout = tab.kind === 'workspace' ? tab.layout : tab.view.kind === 'layout' ? tab.view.layout : undefined
   return layout ? countPanes(layout.root) : 0
@@ -178,7 +176,7 @@ export function rememberedTabs(raw: unknown): RememberedTabs | undefined {
   const parsed = v.safeParse(envelope, raw)
   if (!parsed.success) return undefined
   const kept: number[] = []
-  const tabs: StoredTab[] = []
+  const tabs: StoredWindowTab[] = []
   let panes = 0
   parsed.output.tabs.forEach((candidate, at) => {
     const tab = v.safeParse(storedTab, candidate)
