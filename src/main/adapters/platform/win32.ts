@@ -12,7 +12,7 @@ import type { HostPlatform } from '../../ports/host-platform'
 import { existsSync } from 'node:fs'
 import type { GitRun } from '../../ports/git-cli'
 import { findInFolders, gitEnvironment, gitRunner, gitTerminalCommand, hasGitOverrides, isFile } from './git-launch'
-import { claudeEnvironment, findClaudeLaunch, searchFoldersOf, type ClaudeLaunch } from './win32-launch'
+import { claudeAbsent, claudeEnvironment, findClaudeLaunch, searchFoldersOf, type ClaudeLaunch } from './win32-launch'
 import printWorker from './claude-print-process?modulePath'
 import {
   printEnvironment,
@@ -284,6 +284,7 @@ export function createWindowsPlatform(
       const found = findAfresh()
       return { stdout: found?.found ?? '', stderr: '', exitCode: found ? 0 : 1 }
     },
+    claudeMissing: async () => claudeAbsent(process.env['PATH'] ?? '', homedir()),
     async runClaude(args, { cwd, timing, env } = {}) {
       const used = launch()
       // Nur mit Variablen ein fünftes Argument: Sonst bleibt der Aufruf, wie er war.

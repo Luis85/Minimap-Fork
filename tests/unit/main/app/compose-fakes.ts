@@ -1,4 +1,5 @@
 import { jsonProfile } from '@src/main/adapters/app-data/profile'
+import { jsonFolderData } from '@src/main/adapters/app-data/folder-data'
 /**
  * Ersatzteile für die Tests des Zusammenbaus unter `tests/unit/main/app/compose*.test.ts`
  * (architecture/64): Hülle, Fenster, Menüs, Aufzeichnung, PTY und Plattform als Attrappen.
@@ -232,6 +233,7 @@ function platformFor(id: PlatformId): HostPlatform {
       started.order.push('claude.prüfen')
       return { stdout: '/bin/claude', stderr: '', exitCode: 0 }
     },
+    claudeMissing: async () => false,
     runClaude: async () => ({ stdout: '', stderr: '', exitCode: 0 }),
     readsLocalSettingsAtRepositoryRoot: false,
     shellVariables: async () => ({}),
@@ -277,7 +279,11 @@ export function parts(id: PlatformId = 'linux') {
     gitFiles: {} as GitFiles & WorktreeFiles & PreparationFiles,
     gitCli: fakeGitCli(),
     setupShell: fakeSetupShell(),
-    sandbox: { folders: sandboxFolders(), git: fakeSandboxGit() },
+    sandbox: {
+      folders: sandboxFolders(),
+      git: fakeSandboxGit(),
+      data: (file, log, paths) => jsonFolderData(createAppData(file, log), file, log, paths)
+    },
     profile: (file, log, paths) => jsonProfile(createAppData(file, log), log, paths),
     workContexts: () => memoryWorkContextStore(),
     eventJournal: () => memoryJournal(),

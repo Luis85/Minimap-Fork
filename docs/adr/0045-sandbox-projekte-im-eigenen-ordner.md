@@ -1,6 +1,6 @@
 # Sandbox-Projekte liegen im eigenen Ordner von Minimap und nur Minimap löscht sie
 
-20. Dezember 2026 · Entschieden im Grilling des Bereichs [Sandbox-Projekt](../../.scratch/sandbox-projekt/specs/sandbox-projekt.md) (Entscheidungen 4, 7, 8, 11, 12, 13). Umgesetzt sind das Anlegen (sandbox-projekt/02) und das Anzeigen mit den Änderungen (sandbox-projekt/03); Löschen, Behalten und Aufräumen noch nicht.
+20. Dezember 2026 · Entschieden im Grilling des Bereichs [Sandbox-Projekt](../../.scratch/sandbox-projekt/specs/sandbox-projekt.md) (Entscheidungen 4, 7, 8, 11, 12, 13). Umgesetzt sind das Anlegen (sandbox-projekt/02), das Anzeigen mit den Änderungen (sandbox-projekt/03) und der Baustein zum Löschen (sandbox-projekt/04), noch ohne Oberfläche; Behalten und Aufräumen beim Start noch nicht.
 
 ## Anlass
 
@@ -40,6 +40,6 @@ Die Dateien liest Minimap vor den Commits, damit ein Commit dazwischen nicht dur
 ## Folgen
 
 - Eine Sandbox überlebt Tage und Neustarts, bis Minimap sie löscht oder der Nutzer sie behält.
-- Jede neue Sandbox fragt beim Agenten nach Vertrauen und hinterlässt bei den Anbietern einen Eintrag; die Doku nennt das, die Oberfläche nicht.
+- Jede neue Sandbox fragt beim Agenten nach Vertrauen und hinterlässt bei den Anbietern einen Eintrag; die [Doku](../sandbox-loeschen.md) nennt das, die Oberfläche nicht.
 - Ausgeschlossen: Sandboxes im Temp-Ordner; Löschen außerhalb des Sandbox-Ordners oder ohne Markierung; Löschen, während ein fremder Prozess schreibt; Aufräumen in `~/.claude`, `~/.claude.json` oder `~/.codex`; Löschen mit Änderungen ohne Rückfrage.
 - Offen: ob eine spätere Fassung eine Kopie eines echten Projekts als Inhalt erlaubt (Geheimnisse, `.env`).

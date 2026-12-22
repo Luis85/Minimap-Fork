@@ -5,6 +5,8 @@
 import * as v from 'valibot'
 import { childEntry, ROOT_ENTRY } from '../brands'
 import { stripBom } from '../text-shape'
+import { isRecord } from '../util/as-object'
+import { notDeletedSchema, type NotDeleted } from './deletion'
 import { SANDBOX_ID } from './folder-name'
 import { createdAtSchema } from './model'
 
@@ -22,7 +24,9 @@ const markerSchema = v.object({
   /** Das Profil, das sie angelegt hat (`sandboxProfile`). */
   profile: v.pipe(v.string(), v.nonEmpty()),
   /** Der Hash des ersten Commits: der Stand, ab dem etwas eine Änderung ist. */
-  firstCommit: v.pipe(v.string(), v.regex(/^(?:[0-9a-f]{40}|[0-9a-f]{64})$/))
+  firstCommit: v.pipe(v.string(), v.regex(/^(?:[0-9a-f]{40}|[0-9a-f]{64})$/)),
+  /** Das letzte gescheiterte Löschen. Fehlt es oder ist es unlesbar, gilt die Markierung trotzdem. */
+  notDeleted: v.fallback(v.optional(notDeletedSchema), undefined)
 })
 
 export type SandboxMarker = v.InferOutput<typeof markerSchema>
@@ -38,3 +42,13 @@ export function parseSandboxMarker(text: string): SandboxMarker | undefined {
 
 export const sandboxMarkerText = (marker: Omit<SandboxMarker, 'version'>): string =>
   `${JSON.stringify({ version: SANDBOX_MARKER_VERSION, ...marker }, null, 2)}\n`
+
+/**
+ * Der Text der Markierung mit dem Grund eines gescheiterten Löschens; alles andere darin bleibt. `undefined`, wenn der
+ * Text keine gültige Markierung ist.
+ */
+export function withNotDeleted(text: string, notDeleted: NotDeleted): string | undefined {
+  if (!parseSandboxMarker(text)) return undefined
+  const marker: unknown = JSON.parse(stripBom(text))
+  return isRecord(marker) ? `${JSON.stringify({ ...marker, notDeleted }, null, 2)}\n` : undefined
+}

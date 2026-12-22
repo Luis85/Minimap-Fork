@@ -19,6 +19,7 @@ import type { NativeHistory } from '../ports/native-history'
 import type { HistoryQuery, HistoryPage } from '../../shared/sessions/provider-history'
 import { nativeOverview } from './native-overview'
 import { nativeArchive } from './native-archive'
+import { nativeFolderWork } from './native-folder-work'
 import { nativeFolderCatalog } from './native-folder-catalog'
 import { nativeCheckpoints } from './native-persistence'
 import { createSessionOwnership } from '../providers'
@@ -108,15 +109,12 @@ export function createNativeSessions(
   )
 
   // Was der Anbieter selbst zur Session hält, geht mit ihrem Verlauf (Ollama: der volle Kontext, G10).
-  const shelf = nativeArchive(
-    registry,
-    save,
-    (root) => overview.changed(root),
-    (id, item) => {
-      const { providerId, threadId } = item.entry.conversation.snapshot
-      void providerFor(providerId)?.forget?.(id, threadId)
-    }
-  )
+  const changed = (root: AbsolutePath) => overview.changed(root)
+  const forgotten = (id: SessionId, item: NativeConversation) => {
+    const { providerId, threadId } = item.entry.conversation.snapshot
+    void providerFor(providerId)?.forget?.(id, threadId)
+  }
+  const shelf = nativeArchive(registry, save, changed, forgotten)
 
   function list(root: AbsolutePath): NativeReply<NativeSnapshot[]> {
     const entries = relations(root)
@@ -386,6 +384,7 @@ export function createNativeSessions(
     gitAllowed,
     find,
     ...shelf,
+    inFolders: nativeFolderWork(registry, save, changed, forgotten),
     fork,
     saveDraft,
     open,

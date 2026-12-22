@@ -50,6 +50,12 @@ export interface HostPlatform extends ClaudeProcess {
   /** Prüft, ob Claude Code in der Benutzerumgebung erreichbar ist. */
   findClaude(): Promise<ShellResult>
   /**
+   * Ob Claude Code sicher fehlt: Dort, wo Minimap es sucht, liegt nichts mit seinem Namen. `false` auch bei jedem
+   * Zweifel, etwa wenn etwas da ist, aber nicht startet, oder die Suche scheitert. Strenger als `findClaude`, denn das
+   * Löschen einer Sandbox schließt daraus, dass dort keine Session läuft (ADR 0045).
+   */
+  claudeMissing(): Promise<boolean>
+  /**
    * Startet `git` aus dem PATH der Benutzerumgebung, ohne Shell und ohne Rückfrage
    * nach Zugangsdaten. Nur die Adapter von `GitCli`, `NativeIndex` und `SandboxGit` rufen das mit den
    * Befehlen aus ADR 0016, 0017, 0020, 0021 und 0045 auf. Unter macOS zählt `/usr/bin/git` nur mit den Command Line Tools.

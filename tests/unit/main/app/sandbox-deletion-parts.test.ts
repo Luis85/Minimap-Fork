@@ -1,0 +1,189 @@
+/**
+ * ADR 0045: das Löschen im Zusammenbau. Ordner und Daten echt in einem Temp-Ordner; Fenster, Terminals und Anbieter als
+ * Attrappen.
+ */
+import { mkdir, mkdtemp, readdir, readFile, realpath, rm, writeFile } from 'node:fs/promises'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { createAppData } from '@src/main/adapters/app-data'
+import { jsonFolderData } from '@src/main/adapters/app-data/folder-data'
+import { sandboxFolders } from '@src/main/adapters/node-files/sandbox-folders'
+import { environmentFiles } from '@src/main/adapters/node-files/text-files'
+import { sandboxDeletion, type RunningWork } from '@src/main/app/sandbox-deletion-parts'
+import { absolutePath, type AbsolutePath } from '@src/shared/brands'
+import type { ListedAgent } from '@src/shared/claude/claude-cli'
+import { sandboxMarkerText } from '@src/shared/sandbox/marker'
+import { sid } from '@tests/fakes/session-id'
+import { agent, changed, never, snapshot } from '../sandbox/deletion.testutil'
+
+let temp: string
+let box: AbsolutePath
+beforeEach(async () => {
+  temp = await realpath(await mkdtemp(join(tmpdir(), 'minimap-sandbox-parts-')))
+  box = absolutePath(join(temp, 'userData', 'Sandboxes', 'sandbox-abc234'))
+  await mkdir(join(box, '.minimap'), { recursive: true })
+  const text = sandboxMarkerText({ id: 'abc234', createdAt: 1, profile: 'profil', firstCommit: 'a'.repeat(40) })
+  await writeFile(join(box, '.minimap', 'sandbox.json'), text)
+})
+afterEach(() => rm(temp, { recursive: true, force: true, maxRetries: 3 }))
+
+function setup() {
+  const state = {
+    claude: [] as ListedAgent[],
+    unreadable: 0,
+    claudeFails: false,
+    claudeMissing: false,
+    gemini: { ok: true, value: [] } as Awaited<ReturnType<RunningWork['agentProvider']['sessions']['listAgents']>>,
+    startedHere: false,
+    windows: [] as string[],
+    occupied: false,
+    locked: false
+  }
+  const calls: string[] = []
+  const running = {
+    terminals: {
+      isDirectTerminal: () => false,
+      startedHere: () => state.startedHere,
+      isStartingAt: () => false,
+      hasShellsIn: () => false,
+      directTerminalsIn: () => [],
+      closeShellsIn: async () => true,
+      // `stopRunning` geht über den einen Weg der Terminals.
+      stopSession: async (id: string) => {
+        calls.push(`stop ${id}`)
+        state.claude = []
+        return { ok: true, stopped: true }
+      }
+    },
+    stop: {},
+    nativeSessions: {
+      inFolders: {
+        isOpen: () => false,
+        end: async () => true,
+        forget: (inside: (folder: string) => boolean) => {
+          calls.push(`forget ${inside(box)} ${inside(`${box}5`)}`)
+          return { value: true }
+        }
+      }
+    },
+    registry: { environmentPages: () => state.windows.map((path) => ({ environment: { path } })) },
+    agentProvider: {
+      sessions: {
+        listAgents: async ({ onUnreadable }: { onUnreadable?: (count: number) => void } = {}) => {
+          if (state.unreadable) onUnreadable?.(state.unreadable)
+          return state.claudeFails ? FAILED : { ok: true, value: state.claude }
+        }
+      }
+    },
+    providers: {
+      agents: () => [{ id: 'gemini', sessions: { listAgents: async () => state.gemini } }, { id: 'codex' }]
+    },
+    previousWriter: async () => state.occupied,
+    locks: { busy: () => state.locked }
+  }
+  const terminals = running.terminals
+  Object.assign(running.stop, { terminals })
+  const log = { error: vi.fn(), info: vi.fn(), warn: vi.fn() }
+  const appFiles = { file: (...parts: string[]) => absolutePath(join(temp, 'userData', ...parts)) }
+  const deletion = sandboxDeletion(
+    {
+      platform: {
+        id: process.platform as 'win32' | 'darwin' | 'linux',
+        claudeMissing: async () => state.claudeMissing
+      },
+      files: environmentFiles,
+      sandbox: {
+        folders: sandboxFolders(),
+        data: (file, logger, paths) => jsonFolderData(createAppData(file, logger), file, logger, paths)
+      }
+    },
+    { appFiles, log, running: () => running } as unknown as Parameters<typeof sandboxDeletion>[1],
+    {
+      place: { root: absolutePath(join(temp, 'userData', 'Sandboxes')), profile: 'profil' },
+      markerOf: async () => ({
+        version: 1,
+        id: 'abc234',
+        createdAt: 1,
+        profile: 'profil',
+        firstCommit: 'a'.repeat(40)
+      }),
+      changesOf: async () => changed(0)
+    }
+  )
+  return { state, calls, log, ...deletion }
+}
+type State = ReturnType<typeof setup>['state']
+
+const FAILED = { ok: false, failure: { kind: 'cli-failed', message: '' } } as const
+
+describe('fremd oder eigen', () => {
+  it.each<[string, (state: State) => void]>([
+    ['eine Session im Hintergrund, die diese App nicht gestartet hat', (state) => (state.claude = [agent(box)])],
+    ['ein Eintrag in der Liste, der sich nicht lesen lässt', (state) => (state.unreadable = 1)],
+    ['die Liste von Claude Code, die scheitert, obwohl es da ist', (state) => (state.claudeFails = true)],
+    ['die Liste eines weiteren Anbieters, die scheitert', (state) => (state.gemini = FAILED)],
+    ['eine Session eines weiteren Anbieters', (state) => (state.gemini = { ok: true, value: [agent(box)] })],
+    ['ein Prozess aus einem früheren Lauf', (state) => (state.occupied = true)],
+    ['der Autopilot einer anderen Instanz', (state) => (state.locked = true)]
+  ])('hält auf: %s', async (_name, change) => {
+    const target = setup()
+    change(target.state)
+    expect(await target.use(box, never())).toEqual({ use: 'foreign' })
+    expect(await target.remove(box, never())).toEqual({ reason: 'foreign-writer' })
+    expect(target.calls).toEqual([])
+    expect(await readdir(box)).toEqual(['.minimap'])
+  })
+
+  it('löscht, wenn Claude Code sicher fehlt: Dann hat es dort keine Session', async () => {
+    const target = setup()
+    target.state.claudeFails = true
+    target.state.claudeMissing = true
+    expect(await target.use(box, never())).toEqual({ use: 'free' })
+    expect(await target.remove(box, never())).toEqual({ deleted: true, remainder: false })
+  })
+
+  it('lässt ein fehlendes Claude Code nicht für die Liste eines anderen Anbieters gelten', async () => {
+    const target = setup()
+    Object.assign(target.state, { claudeFails: true, claudeMissing: true, gemini: FAILED })
+    expect(await target.remove(box, never())).toEqual({ reason: 'foreign-writer' })
+  })
+
+  it('beendet eine in diesem Lauf gestartete Session über den einen Weg und löscht dann samt Register', async () => {
+    const target = setup()
+    target.state.claude = [agent(box)]
+    target.state.startedHere = true
+    expect(await target.use(box, never())).toEqual({ use: 'own' })
+    expect(await target.remove(box, never())).toEqual({ deleted: true, remainder: false })
+    expect(target.calls).toEqual([`stop ${sid('s1')}`, 'forget true false'])
+    expect(target.log.error).not.toHaveBeenCalled()
+  })
+
+  it('bleibt mit busy, solange ein eigenes Fenster offen ist, auch wenn dessen Autopilot die Sperre hält', async () => {
+    const target = setup()
+    target.state.windows = [box]
+    target.state.locked = true
+    expect(await target.use(box, never())).toEqual({ use: 'own' })
+    expect(await target.remove(box, never())).toEqual({ reason: 'busy' })
+  })
+})
+
+it('lässt die Daten der Anbieter unverändert, auch wo sie die Sandbox nennen', async () => {
+  const home = join(temp, 'home')
+  vi.stubEnv('HOME', home)
+  vi.stubEnv('USERPROFILE', home)
+  vi.stubEnv('CLAUDE_CONFIG_DIR', join(home, '.claude'))
+  vi.stubEnv('CODEX_HOME', join(home, '.codex'))
+  const encoded = box.replaceAll(/[^A-Za-z0-9]/g, '-')
+  await mkdir(join(home, '.claude', 'projects', encoded), { recursive: true })
+  await mkdir(join(home, '.codex', 'sessions'), { recursive: true })
+  await writeFile(join(home, '.claude', 'projects', encoded, 'a.jsonl'), JSON.stringify({ cwd: box }))
+  await writeFile(join(home, '.claude.json'), JSON.stringify({ projects: { [box]: { hasTrustDialogAccepted: true } } }))
+  await writeFile(join(home, '.codex', 'config.toml'), `[projects.'${box}']\ntrust_level = "trusted"\n`)
+  await writeFile(join(home, '.codex', 'sessions', 'b.jsonl'), JSON.stringify({ cwd: box }))
+  const before = await snapshot(home)
+  expect(await setup().remove(box, never())).toEqual({ deleted: true, remainder: false })
+  vi.unstubAllEnvs()
+  expect(await snapshot(home)).toEqual(before)
+  expect(await readFile(join(home, '.claude.json'), 'utf8')).toContain('hasTrustDialogAccepted')
+})

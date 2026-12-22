@@ -41,6 +41,7 @@ import type { GitAdapters } from '../ports/git-adapters'
 import type { GitHubClient } from '../ports/github-client'
 import type { HostPlatform } from '../ports/host-platform'
 import type { Logger } from '../ports/logger'
+import type { FolderData } from '../ports/folder-data'
 import type { SandboxFolders } from '../ports/sandbox-folders'
 import type { SandboxGit } from '../ports/sandbox-git'
 import type { PtyPort } from '../ports/pty'
@@ -90,7 +91,12 @@ export interface AppParts {
   /** `git` aus dem PATH, nur mit den Befehlen aus ADR 0016 und 0017; nur für den Port `Git`. */
   gitCli: GitAdapters['gitCli']
   /** Ordner und Repository der Sandbox-Projekte (ADR 0045). */
-  sandbox: { folders: SandboxFolders; git: SandboxGit }
+  sandbox: {
+    folders: SandboxFolders
+    git: SandboxGit
+    /** Minimaps eigene Daten zu einem Ordner, der verschwindet. */
+    data(file: AppFiles['file'], log: Logger, paths: PathPlatform): FolderData
+  }
   /** Die Shell für die Befehle, die einen neuen Worktree vorbereiten (worktree-management/06). */
   setupShell: GitAdapters['setupShell']
   /**
