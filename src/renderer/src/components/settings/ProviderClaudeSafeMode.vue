@@ -11,9 +11,11 @@ import { computed, onMounted, onUnmounted, ref } from 'vue'
 import { CLAUDE_SAFE_MODE_PATHS } from '../../../../shared/cli-calls/safe-mode'
 import { api } from '../../app/api'
 import { useMessages } from '../../composables/use-i18n'
+import { useCliCallsStore } from '../../stores/cli-calls'
 import SettingsRow from './SettingsRow.vue'
 
 const t = useMessages()
+const calls = useCliCallsStore()
 const p = computed(() => t.value.providerSettings)
 const on = ref(false)
 
@@ -28,8 +30,8 @@ async function toggle(checked: boolean): Promise<void> {
   on.value = checked
   for (const path of CLAUDE_SAFE_MODE_PATHS)
     await (checked
-      ? api.cliCalls.setOverride({ path, change: { part: 'entry', entry: 'safe-mode', value: 'present' } })
-      : api.cliCalls.resetOverride({ scope: 'entry', path, entry: 'safe-mode' }))
+      ? calls.setEntry(path, 'safe-mode', 'present')
+      : calls.reset({ scope: 'entry', path, entry: 'safe-mode' }))
   await load()
 }
 
