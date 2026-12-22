@@ -40,3 +40,7 @@ Entscheidung im Lauf, 2026-12-22: Die Zeile Ordner (und die Worktree-Zeilen) zei
 Entscheidung im Lauf, 2026-12-22: **Hinzufügen** öffnet eine neue `AGENTS.md` im Ordner der Session im normalen Editor, als leere Datei, die es noch nicht gibt (`useEditingStore().startNewFile`, `createEditModel().startNew`). Geschrieben wird erst beim Speichern, mit `expectedHash: null`: Entsteht die Datei inzwischen, überschreibt das Speichern sie nicht still, sondern meldet die Änderung von außen wie jeder Editor.
 
 2026-12-22: Gebaut in Welle 1 (implement-feature auf PR #165), Commits 4fe44a13b..1ed718516, zusammengeführt in c67e53514. Prüfung am Ende.
+
+Entscheidung im Lauf, 2026-12-22: Der Reiter heißt in der Oberfläche **Umgebung** (en Environment), als einzige Ausnahme zur Glossarregel „Ordner“; GLOSSARY.md nennt die Ausnahme und den Begriff **Begleitfläche**.
+
+2026-12-22: Spec-, Integrations- und Standardprüfung (je ein unabhängiger Prüfer) ohne P0; alle P1 und die P2 bis auf das Zählen mehrerer Felder mit derselben neuen Datei behoben (64972ddbb..8eb4b02fa, zusammengeführt in 3aeb7a206).
