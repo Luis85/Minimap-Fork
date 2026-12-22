@@ -1,18 +1,23 @@
 <script setup lang="ts">
 import { commandKeys } from '../../../../shared/commands'
 import type { RecentEnvironment } from '../../../../shared/environment'
+import type { SandboxChangesReply } from '../../../../shared/sandbox/changes'
 import type { SessionOverview } from '../../../../shared/session'
 import { api } from '../../app/api'
-import { formatTime, formatWhen } from '../../util/format'
 import { useMessages } from '../../composables/use-i18n'
-import { statusClass, statusHint, sessionStatusWord } from '../../sessions/status'
+import { statusClass } from '../../sessions/status'
 import AppIcon from '../ui/AppIcon.vue'
+import StartCardDetails from './StartCardDetails.vue'
 import StartCardLabel from './StartCardLabel.vue'
 
-/** Ein zuletzt geöffneter Ordner auf der Startseite, mit seiner Übersicht, soweit es eine gibt. */
+/**
+ * Ein zuletzt geöffneter Ordner auf der Startseite, mit seiner Übersicht, soweit es eine gibt. Eine Sandbox trägt ihren
+ * Chip und, sobald sie bekannt sind, ihre Änderungen (sandbox-projekt/03).
+ */
 defineProps<{
   environment: RecentEnvironment
   overview?: SessionOverview | undefined
+  changes?: SandboxChangesReply | undefined
   /** Der Ordner, der gerade geöffnet wird. Solange geht keine Karte. */
   opening?: string | undefined
 }>()
@@ -27,7 +32,7 @@ const forgetKey = commandKeys(api.host.id, 'recent-forget')
     <div v-if="environment.missing" class="card missing">
       <AppIcon name="folder" class="folder" />
       <StartCardLabel :name="environment.name" :path="environment.path">
-        <span class="card-details missing-note">{{ t.start.missing }}</span>
+        <StartCardDetails :environment="environment" />
       </StartCardLabel>
       <button
         type="button"
@@ -53,19 +58,7 @@ const forgetKey = commandKeys(api.host.id, 'recent-forget')
       >
         <AppIcon name="folder" class="folder" />
         <StartCardLabel :name="environment.name" :path="environment.path">
-          <span class="card-details">
-            <template v-if="overview">
-              <span>{{ t.start.sessionCount(overview.count) }}</span>
-              <span v-if="overview.status" class="state-word status-label" :title="statusHint(overview.status)">
-                <span class="status-dot" aria-hidden="true"></span>
-                <span class="status-word">{{ sessionStatusWord(overview.status) }}</span>
-              </span>
-            </template>
-            <!-- Ohne Übersicht keine Zahl, kein „–“ (L3). -->
-            <time :datetime="new Date(environment.openedAt).toISOString()" :title="formatTime(environment.openedAt)">
-              {{ formatWhen(environment.openedAt) }}
-            </time>
-          </span>
+          <StartCardDetails :environment="environment" :overview="overview" :changes="changes" />
         </StartCardLabel>
         <!-- Platz für ✕, das über der Karte liegt: Name und Pfad laufen nicht darunter. -->
         <span class="forget-slot" aria-hidden="true"></span>
@@ -132,11 +125,6 @@ const forgetKey = commandKeys(api.host.id, 'recent-forget')
   color: var(--hidden);
 }
 
-.missing-note {
-  color: var(--red);
-  font-weight: 600;
-}
-
 .forget-slot {
   flex: none;
   width: 28px;
@@ -161,33 +149,7 @@ const forgetKey = commandKeys(api.host.id, 'recent-forget')
   opacity: 1;
 }
 
-/* Name und Pfad: StartCardLabel.vue. */
-.card-details {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 2px 0;
-  margin-top: 2px;
-  color: var(--muted);
-  font-size: var(--text-s);
-}
-
-/* Der Punkt zwischen den Angaben entfällt, wenn eine Angabe fehlt. */
-.card-details > * + *::before {
-  content: '·';
-  margin: 0 6px;
-  color: var(--hidden);
-}
-
-/* Punkt und Wort: `.status-label` und `.status-dot` in sessions/status.css. */
-.card-details > .state-word::before {
-  margin-right: 1px;
-}
-
-.card-details time {
-  font-variant-numeric: tabular-nums;
-}
-
+/* Name und Pfad: StartCardLabel.vue, die Zeile darunter: StartCardDetails.vue. */
 .folder,
 .arrow {
   color: var(--muted);

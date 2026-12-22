@@ -4,6 +4,8 @@ import { computed, nextTick, onMounted, onUnmounted, ref, useTemplateRef, watch 
 import type { WindowNotice } from '../../../../shared/contract/app'
 import { api } from '../../app/api'
 import { useMessages } from '../../composables/use-i18n'
+import { useDomEvent } from '../../composables/use-dom-event'
+import { useSandboxChanges } from '../../composables/use-sandbox-changes'
 import { useStartActions } from '../../composables/use-start-actions'
 import { useStartEnvironments } from '../../composables/use-start-environments'
 import { useStartOverviews } from '../../composables/use-start-overviews'
@@ -59,8 +61,12 @@ const {
 watch([environments, failure], ([list, error]) => {
   if (recent.current.value?.state === 'running' && (list || error)) recent.end('recent', error ? 'failed' : 'done')
 })
-/** Jede Umgebung mit ihrer Übersicht, soweit es schon eine gibt. */
-const cards = computed(() => startCards(environments.value, overviews.value))
+/** Erst nach der Liste; wer aus einer Sandbox zurückkommt, sieht ihren neuen Stand. */
+const { changes, load: loadChanges } = useSandboxChanges((path) => api.sandbox.changes(path))
+watch(environments, (list) => void loadChanges(list))
+useDomEvent('window', 'focus', () => void loadChanges(environments.value))
+/** Jede Umgebung mit ihrer Übersicht und ihren Änderungen, soweit es sie schon gibt. */
+const cards = computed(() => startCards(environments.value, overviews.value, changes.value))
 /** Wie viele Ordner eine Session haben, die dich braucht: Das steht zuerst da. */
 const needYou = computed(() => needYouCount(cards.value))
 /** Die Liste ist geladen und leer. */
@@ -216,10 +222,11 @@ function moveFocus(event: KeyboardEvent): void {
     <LoadingNotice v-else-if="!environments" :label="t.start.loadingEnvironments" />
     <ul v-else ref="list" class="cards" aria-labelledby="recent-heading" @keydown="moveFocus">
       <RecentCard
-        v-for="({ environment, overview }, index) in cards"
+        v-for="({ environment, overview, changes: found }, index) in cards"
         :key="environment.path"
         :environment="environment"
         :overview="overview"
+        :changes="found"
         :opening="opening"
         @open="openRecent(environment.path)"
         @forget="forget(environment, index)"

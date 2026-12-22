@@ -2,14 +2,24 @@
 import { mkdirSync } from 'node:fs'
 import { join } from 'node:path'
 import type { AbsolutePath } from '../../src/shared/brands'
-import type { SandboxGit, SandboxGitRefusal } from '../../src/main/ports/sandbox-git'
+import type { SandboxGit, SandboxGitRefusal, SandboxGitState } from '../../src/main/ports/sandbox-git'
 
 export const FAKE_COMMIT = 'c'.repeat(40)
 
-export function fakeSandboxGit({ ready = true, refusal }: { ready?: boolean; refusal?: SandboxGitRefusal } = {}) {
+/** Der Stand gleich nach dem Anlegen. */
+export const CLEAN_STATE: SandboxGitState = { commits: 0, stashes: 0, files: 0, worktrees: [] }
+
+interface FakeAnswers {
+  ready?: boolean
+  refusal?: SandboxGitRefusal
+  state?: SandboxGitState | SandboxGitRefusal
+}
+
+export function fakeSandboxGit({ ready = true, refusal, state = CLEAN_STATE }: FakeAnswers = {}) {
   const commits: { folder: AbsolutePath; message: string; excluded: readonly string[] }[] = []
   const git: SandboxGit = {
     ready: async () => ready,
+    state: async () => state,
     async firstCommit(folder, commit) {
       commits.push({ folder, ...commit })
       mkdirSync(join(folder, '.git'))

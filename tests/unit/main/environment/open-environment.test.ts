@@ -470,7 +470,7 @@ describe('Sandbox-Projekt öffnen (ADR 0045)', () => {
     const path = folder('sandbox-abc234')
     await openEnvironment(path, null)
     const name = 'Sandbox · 22.12.2026 14:05'
-    expect(windows.showEnvironmentWindow).toHaveBeenCalledExactlyOnceWith({ path, name })
-    expect(recentEnvironments()).toMatchObject([{ path, name }])
+    expect(windows.showEnvironmentWindow).toHaveBeenCalledExactlyOnceWith({ path, name, sandbox: true })
+    expect(recentEnvironments()).toMatchObject([{ path, name, sandbox: true }])
   })
 })

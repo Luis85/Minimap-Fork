@@ -1,8 +1,8 @@
 <script setup lang="ts">
 /**
- * Die Fußzeile einer Umgebung (EnvironmentView.vue): Pfad des Ordners, dahinter die Wörter der Erweiterungen
- * (erweiterungen/05), zuerst der Eintrag der festen Erweiterung Git mit Branch und Zustand des Checkouts
- * (architecture/130, `GitStatusToggle.vue`), und im abgesicherten Start das leise Wort „ohne Erweiterungen“
+ * Die Fußzeile einer Umgebung (EnvironmentView.vue): Pfad des Ordners, an einer Sandbox ihr Chip, dahinter die Wörter
+ * der Erweiterungen (erweiterungen/05), zuerst der Eintrag der festen Erweiterung Git mit Branch und Zustand des
+ * Checkouts (architecture/130, `GitStatusToggle.vue`), und im abgesicherten Start das leise Wort „ohne Erweiterungen“
  * (erweiterungen/12, Abnahme 06); hier hört das Fenster auch, wenn der Kern eine abschaltet.
  * Dazwischen die Kontingente der Anbieter (`ProviderQuota.vue`). Davor die Statuswörter der Nutzer-Erweiterungen
  * (erweiterungen/28): höchstens eins je Erweiterung, ohne eigene Farbe, mit `lang` der Sprache, in der es steht; der
@@ -14,9 +14,10 @@ import { useSidebarActions } from '../../composables/use-sidebar-actions'
 import { usePluginSlotsStore } from '../../stores/plugin-slots'
 import { useUserExtensionsStore } from '../../stores/user-extensions'
 import AppIcon from '../ui/AppIcon.vue'
+import SandboxChip from '../ui/SandboxChip.vue'
 import ProviderQuota from './ProviderQuota.vue'
 
-defineProps<{ path: string }>()
+defineProps<{ path: string; sandbox?: boolean | undefined }>()
 
 const t = useMessages()
 const slots = usePluginSlotsStore()
@@ -40,6 +41,7 @@ onBeforeUnmount(() => {
 <template>
   <footer class="statusbar">
     <AppIcon name="folder" /> <span :title="path">{{ path }}</span>
+    <SandboxChip v-if="sandbox" />
     <component :is="item" v-for="(item, index) in slots.statusItems" :key="index" />
     <button
       v-for="word in words"

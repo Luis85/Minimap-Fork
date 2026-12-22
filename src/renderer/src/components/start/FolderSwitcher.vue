@@ -31,6 +31,8 @@ import { useSandboxStore } from '../../stores/sandbox'
 import AppIcon from '../ui/AppIcon.vue'
 import BrandLogo from '../frame/BrandLogo.vue'
 import ErrorDetails from '../ui/ErrorDetails.vue'
+import SandboxChip from '../ui/SandboxChip.vue'
+import FolderEntryLabel from './FolderEntryLabel.vue'
 
 const props = defineProps<{ environment: Environment }>()
 
@@ -96,6 +98,11 @@ async function show(focus: 'current' | 'last' | undefined): Promise<void> {
   focusItem(focus === 'last' ? all.length - 1 : Math.max(0, current))
 }
 
+function onToggleClick(): void {
+  if (open.value) hide(false)
+  else void show(undefined)
+}
+
 /** Ein anderer Ordner öffnet sich oder der Ordnerdialog ist offen; beides meldet der Aufruf erst am Ende. */
 const busy = ref(false)
 /** Das Öffnen scheiterte: ein Hinweis unter dem Knopf, bis er geschlossen wird. */
@@ -154,11 +161,12 @@ const runs: Handlers<FolderMenuCommandId, void> = {
       :aria-expanded="open"
       :aria-controls="open ? menuId : undefined"
       :aria-busy="busy"
-      @click="open ? hide(false) : show(undefined)"
+      @click="onToggleClick"
       @keydown="onToggleKey"
     >
       <BrandLogo />
       <bdi class="name truncate">{{ environment.name }}</bdi>
+      <SandboxChip v-if="environment.sandbox" />
       <span v-if="busy" class="busy-word" role="status">
         <span class="spinner small" aria-hidden="true"></span>
         {{ busyText }}
@@ -188,10 +196,7 @@ const runs: Handlers<FolderMenuCommandId, void> = {
         @click="openRecent(entry)"
       >
         <AppIcon name="check" class="small check" :class="{ shown: entry.path === environment.path }" />
-        <span class="text">
-          <bdi class="entry-name">{{ entry.name }}</bdi>
-          <span class="path">{{ entry.path }}</span>
-        </span>
+        <FolderEntryLabel :environment="entry" />
       </button>
       <hr />
       <button
@@ -374,16 +379,6 @@ const runs: Handlers<FolderMenuCommandId, void> = {
   flex: 1;
   min-width: 0;
   text-align: left;
-}
-
-.item .text > * {
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.item .path {
-  color: var(--hidden);
-  font-size: var(--text-s);
 }
 
 .item .icon,

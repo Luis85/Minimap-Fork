@@ -5,6 +5,10 @@ const notCreated = 'The sandbox project could not be created'
 export const sandbox: SandboxMessages = {
   create: 'Sandbox project',
   creating: 'Creating sandbox project …',
+  chip: 'Sandbox',
+  unchanged: 'Unchanged',
+  changes: (n) => (n === 1 ? '1 change' : `${n} changes`),
+  changesUnknown: 'Changes unknown',
   name: (date, time) => `Sandbox · ${date} ${time}`,
   firstCommit: 'Create sandbox project',
   failed: {
