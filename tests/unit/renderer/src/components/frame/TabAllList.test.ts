@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import { enableAutoUnmount, flushPromises } from '@vue/test-utils'
 import { mountWithApp } from '@tests/unit/mount'
 import { session } from '@tests/unit/builders'
@@ -84,6 +84,9 @@ describe('„Alle Tabs“ (app-rahmen/99)', () => {
   it('↑/↓ wandern im Kreis; Enter bringt den Tab nach vorn, schließt die Liste und fokussiert den Tab', async () => {
     const { wrapper, view } = await mountBar()
     await openList(wrapper)
+    // Die markierte Zeile rollt in der Liste ins Bild.
+    const scroll = vi.fn()
+    options().forEach((option) => (option.scrollIntoView = scroll))
     await key(search(), 'ArrowDown')
     expect(marked()).toBe(0)
     await key(search(), 'ArrowUp')
@@ -91,6 +94,7 @@ describe('„Alle Tabs“ (app-rahmen/99)', () => {
     await key(search(), 'ArrowUp')
     expect(marked()).toBe(1)
     expect(search().getAttribute('aria-activedescendant')).toBe(options()[1]!.id)
+    expect(scroll.mock.contexts.at(-1)).toBe(options()[1])
     await key(search(), 'Enter')
     expect(list()).toBeNull()
     expect(view.frontTab?.kind).toBe('kept')

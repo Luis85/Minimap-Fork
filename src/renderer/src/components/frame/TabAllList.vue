@@ -85,6 +85,15 @@ function outside(event: PointerEvent): void {
 useDomEvent('window', 'pointerdown', outside, { capture: true })
 watch(open, (now) => void (now && opened()), { immediate: true })
 watch(query, () => (hit.value = 0))
+// Die markierte Zeile bleibt in der rollenden Liste zu sehen, sofort.
+watch(
+  () => open.value && active.value?.id,
+  (id) => {
+    if (id !== false && id !== undefined)
+      panel.value?.querySelector(`#${optionId(id)}`)?.scrollIntoView?.({ block: 'nearest' })
+  },
+  { flush: 'post' }
+)
 </script>
 
 <template>

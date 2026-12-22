@@ -96,6 +96,26 @@ describe('TabBar: Überlauf (app-rahmen/99)', () => {
     expect(scroll.mock.contexts.at(-1)).toBe(tabsOf(wrapper)[0]!.element)
   })
 
+  it('wird die Reihe schmaler, rollt sie den vorderen Tab wieder ins Bild', async () => {
+    let resized: (() => void) | undefined
+    vi.stubGlobal(
+      'ResizeObserver',
+      class {
+        constructor(callback: () => void) {
+          resized = callback
+        }
+        observe() {}
+        disconnect() {}
+      }
+    )
+    const { wrapper, view } = await mountBar()
+    const scroll = vi.fn()
+    tabsOf(wrapper).forEach((tab) => (tab.element.scrollIntoView = scroll))
+    resized!()
+    expect(scroll.mock.contexts.at(-1)).toBe(wrapper.get(`[data-tab="${view.frontTab?.id}"]`).element)
+    vi.unstubAllGlobals()
+  })
+
   it('das senkrechte Mausrad rollt die Reihe waagerecht', async () => {
     const { wrapper } = await mountBar()
     const row = wrapper.get<HTMLElement>('.tab-row')

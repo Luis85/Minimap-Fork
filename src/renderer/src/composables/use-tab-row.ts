@@ -1,4 +1,4 @@
-import { nextTick, watch } from 'vue'
+import { nextTick, onBeforeUnmount, onMounted, watch } from 'vue'
 import { wheelShift } from '../frame/tab-order'
 
 interface TabRow {
@@ -13,7 +13,7 @@ interface TabRow {
 /**
  * Die rollende Reihe der Tabs (app-rahmen/99, Plan Entscheidung 11): Werden die Tabs nicht schmaler als 120 px, rollt
  * sie waagerecht, auch mit dem senkrechten Mausrad; waagerechtes Wischen auf dem Touchpad rollt der Browser selbst.
- * Der vordere Tab steht nach jedem Wechsel und jedem Umordnen ganz im Bild, ohne weiches Rollen (also auch bei
+ * Der vordere Tab steht nach jedem Wechsel, jedem Umordnen und wenn die Reihe schmaler wird ganz im Bild, ohne weiches Rollen (also auch bei
  * „Bewegung reduzieren“). Hatte ein Tab beim Umordnen den Fokus, behält er ihn.
  */
 export function useTabRow({ row, front, ids }: TabRow) {
@@ -34,6 +34,16 @@ export function useTabRow({ row, front, ids }: TabRow) {
   }
 
   watch(front, (id) => void nextTick(() => reveal(id)), { immediate: true })
+
+  // Wird das Fenster oder die Seitenleiste breiter oder schmaler, rollte der vordere Tab sonst aus dem Bild.
+  let resize: ResizeObserver | undefined
+  onMounted(() => {
+    const element = row()
+    if (!element || typeof ResizeObserver === 'undefined') return
+    resize = new ResizeObserver(() => reveal(front()))
+    resize.observe(element)
+  })
+  onBeforeUnmount(() => resize?.disconnect())
 
   /** Der Tab mit dem Fokus, bevor die Reihe sich neu ordnet. */
   let focused: number | undefined
