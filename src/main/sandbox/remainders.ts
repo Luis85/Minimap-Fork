@@ -12,6 +12,7 @@ import { parseSandboxMarker, SANDBOX_MARKER_PATH } from '../../shared/sandbox/ma
 import type { EnvironmentFiles } from '../ports/environment-files'
 import type { SandboxFolders } from '../ports/sandbox-folders'
 import { folderIn } from './folder-in'
+import type { SandboxGuard } from './guard'
 import type { SandboxPlace } from './place'
 import type { SandboxWorkers } from './workers'
 
@@ -27,12 +28,20 @@ export interface RemainderReport {
   remaining: string[]
 }
 
+/**
+ * Minimaps eigene Daten zu diesen Ordnern. Berechnet jetzt, solange es die Ordner gibt, was zu ihnen gehört; entfernt es
+ * erst mit dem Aufruf des Ergebnisses: `true`, wenn alles weg ist. Beides wirft nicht.
+ */
+export type PlanData = (folders: readonly AbsolutePath[]) => Promise<() => Promise<boolean>>
+
 interface RemainderParts {
   files: Pick<EnvironmentFiles, 'readText'>
   folders: SandboxFolders
   place: SandboxPlace
+  /** Woran gerade gelöscht oder verschoben wird, das ist kein Rest. */
+  guard: Pick<SandboxGuard, 'isClaimed'>
   workers: Pick<SandboxWorkers, 'look'>
-  planData(folders: readonly AbsolutePath[]): Promise<() => Promise<void>>
+  planData: PlanData
   report(what: string): void
 }
 
@@ -52,7 +61,7 @@ export async function discardBoth(
   return true
 }
 
-export function createRemainders({ files, folders, place, workers, planData, report }: RemainderParts) {
+export function createRemainders({ files, folders, place, guard, workers, planData, report }: RemainderParts) {
   /** Ob unter dem Namen zum Löschen wirklich eine Sandbox dieses Profils liegt oder nur noch ihre leere Hülle. */
   async function isRemainder(folder: AbsolutePath, id: string): Promise<boolean> {
     if ((await folders.kind(folderIn(dirname(folder)), basename(folder))) !== 'folder') return false
@@ -109,7 +118,7 @@ export function createRemainders({ files, folders, place, workers, planData, rep
     const staged = stagingIdOf(name)
     if (deleted === undefined && staged === undefined) return undefined
     if (signal.aborted) return false
-    if (deleted !== undefined) return finish(root, deleted, signal)
+    if (deleted !== undefined) return !guard.isClaimed(deleted) && finish(root, deleted, signal)
     if (staged === undefined || (await staging?.(staged)) !== true) return false
     return (await folders.discard(folderIn(root, name), { signal })) === 'removed'
   }
