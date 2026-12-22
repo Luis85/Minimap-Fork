@@ -42,7 +42,7 @@ describe('Anordnung je Umgebung (app-rahmen/43)', () => {
     const view = useViewStore()
     void useLayoutMemoryStore().follow()
     await flushPromises()
-    expect(view.parked).toBeUndefined()
+    expect(view.arrangement).toBeUndefined()
     expect(fakeApi().app.setLayout).not.toHaveBeenCalled()
 
     useSessionsStore().sessions = [session({ id: 'a', location: 'nowhere', status: 'ended' })]
@@ -125,11 +125,12 @@ describe('Anordnung je Umgebung (app-rahmen/43)', () => {
       void useLayoutMemoryStore().follow()
       await flushPromises()
       expect(view.arrangementPanes).toHaveLength(1)
-      await view.unpark()
+      await view.showWorkspace()
       await flushPromises()
       expect(fakeApi().app.setLayout).not.toHaveBeenCalled()
 
-      await view.navigate({ type: 'leave' }, { ask: explicit })
+      // Das letzte Feld schließen leert den Workspace-Tab; Verlassen ließe ihn stehen (app-rahmen/92).
+      await view.navigate({ type: 'close-pane', pane: view.activePane! }, { ask: explicit })
       await flushPromises()
 
       expect(fakeApi().app.setLayout.mock.calls).toEqual(explicit ? [[null]] : [])
@@ -142,6 +143,8 @@ describe('Anordnung je Umgebung (app-rahmen/43)', () => {
     const view = useViewStore()
     void useLayoutMemoryStore().follow()
     await flushPromises()
+    // Was wiederhergestellt wird, kommt in den Workspace-Tab vorn; der lose Tab wird nicht gemerkt (app-rahmen/92).
+    await view.showWorkspace()
     const change = () => view.navigate({ type: 'restore', view: openView({ kind: 'file', path: 'neu.md' }) })
     await change()
     await flushPromises()
@@ -159,6 +162,7 @@ describe('Anordnung je Umgebung (app-rahmen/43)', () => {
     const view = useViewStore()
     void useLayoutMemoryStore().follow()
     await flushPromises()
+    await view.showWorkspace()
     const select = (path: string) => view.navigate({ type: 'restore', view: openView({ kind: 'file', path }) })
     await select('alt.md')
     await flushPromises()
@@ -184,6 +188,7 @@ describe('Anordnung je Umgebung (app-rahmen/43)', () => {
     const view = useViewStore()
     void useLayoutMemoryStore().follow()
     await flushPromises()
+    await view.showWorkspace()
     expect(setLayout).not.toHaveBeenCalled()
 
     const select = (path: string) => view.navigate({ type: 'restore', view: openView({ kind: 'file', path }) })
@@ -215,7 +220,7 @@ describe('Anordnung je Umgebung (app-rahmen/43)', () => {
     useSessionsStore().sessions = [session({ id: 'a', location: 'background' })]
     await flushPromises()
 
-    expect(view.parked).toBeUndefined()
+    expect(view.arrangement).toBeUndefined()
     expect(fakeApi().app.setLayout).not.toHaveBeenCalled()
   })
 
@@ -225,11 +230,11 @@ describe('Anordnung je Umgebung (app-rahmen/43)', () => {
     const view = useViewStore()
     void useLayoutMemoryStore().follow()
     await flushPromises()
-    const kept = view.parked
-    void view.unpark()
+    const kept = view.arrangement
+    void view.showWorkspace()
     expect(view.layout).toBe(kept)
     expect(view.activeTerminal).toBe('a')
-    expect(view.parked).toBeUndefined()
+    expect(view.frontTab?.kind).toBe('workspace')
   })
 
   it('lässt eine Anordnung stehen, die der Nutzer vor dem Laden schon hat, und meldet sie', async () => {
@@ -238,6 +243,7 @@ describe('Anordnung je Umgebung (app-rahmen/43)', () => {
     useSessionsStore().sessions = []
     const view = useViewStore()
     void useLayoutMemoryStore().follow()
+    void view.showWorkspace()
     void view.navigate({ type: 'restore', view: openView({ kind: 'file', path: 'neu.md' }) })
     await flushPromises()
     expect(fakeApi().app.setLayout).not.toHaveBeenCalled()
@@ -256,6 +262,7 @@ describe('Anordnung je Umgebung (app-rahmen/43)', () => {
     void useLayoutMemoryStore().follow()
     await flushPromises()
     expect(fakeApi().app.setLayout).not.toHaveBeenCalled()
+    await view.showWorkspace()
     void view.navigate({
       type: 'restore',
       view: openView({ kind: 'file', path: 'a.md' }, { side: 'right', content: { kind: 'file', path: 'b.md' } })
@@ -263,13 +270,13 @@ describe('Anordnung je Umgebung (app-rahmen/43)', () => {
     await flushPromises()
     expect(fakeApi().app.setLayout).toHaveBeenCalledTimes(1)
     view.toggleMaximized()
-    void view.park()
+    void view.navigate({ type: 'grid' })
     await flushPromises()
     expect(view.maximized).toBeUndefined()
     expect(fakeApi().app.setLayout).toHaveBeenCalledTimes(1)
-    void view.unpark()
-    void view.navigate({ type: 'close', pane: 'p2' })
-    void view.navigate({ type: 'leave' })
+    void view.showWorkspace()
+    void view.navigate({ type: 'close', pane: view.panes[1]!.id })
+    void view.navigate({ type: 'close-pane', pane: view.panes[0]!.id })
     await flushPromises()
     expect(fakeApi().app.setLayout).toHaveBeenLastCalledWith(null)
   })
@@ -330,7 +337,7 @@ it('wartet bei schneller nativer Übersicht mit dem Wiederherstellen auf die Ter
   const restored = useLayoutMemoryStore().follow()
   await flushPromises()
   expect(store.sessions).toEqual([agent])
-  expect(view.parked).toBeUndefined()
+  expect(view.arrangement).toBeUndefined()
   finish()
   await restored
   expect(view.arrangementPanes.map((pane) => pane.content)).toEqual([

@@ -139,11 +139,11 @@ describe('AppSearch: zuletzt verwendet (suche/05)', () => {
     const row = option(mounted, 'sessions:s1')
     expect(row.classes()).toContain('faded')
     expect(row.text()).toContain('archiviert')
-    const showDetail = vi.spyOn(useViewStore(), 'showDetail').mockResolvedValue(false)
+    const showAlone = vi.spyOn(useViewStore(), 'showAlone').mockResolvedValue(false)
     await row.trigger('click', { ctrlKey: true })
     await flushPromises()
     // Archiviert ohne Ort öffnet die Session weder hier noch daneben, wie aus ihrer Quelle.
-    expect(showDetail).not.toHaveBeenCalled()
+    expect(showAlone).not.toHaveBeenCalled()
     mounted.wrapper.unmount()
 
     const again = await mountSearch({ items: [opened('ticket', '.scratch/alpha/issues/05-zuletzt.md', 1)] })

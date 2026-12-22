@@ -104,10 +104,10 @@ describe('AppSearch: Sessions, Tickets, Chats und Terminals (suche/03)', () => {
 
   it('Enter öffnet die Session im Hauptbereich', async () => {
     const mounted = mountSearch('sessions')
-    const showDetail = vi.spyOn(useViewStore(), 'showDetail').mockResolvedValue(false)
+    const showAlone = vi.spyOn(useViewStore(), 'showAlone').mockResolvedValue(false)
     press(mounted.field, 'Enter')
     await flushPromises()
-    expect(showDetail).toHaveBeenCalledWith({ kind: 'session', id: 'neu', reading: true })
+    expect(showAlone).toHaveBeenCalledWith({ kind: 'session', id: 'neu', reading: true })
     mounted.wrapper.unmount()
   })
 

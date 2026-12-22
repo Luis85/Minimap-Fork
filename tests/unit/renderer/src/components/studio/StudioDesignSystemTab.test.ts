@@ -150,7 +150,7 @@ describe('Leiste über der Musterseite (design-systems/07, D22, D33)', () => {
     useSidebarStore().windowWidth = 1030
     useSidebarStore().setCollapsed(true)
     useDrawerStore().revealRight()
-    await useViewStore().navigate([{ type: 'park' }, { type: 'page', kind: 'studio' }])
+    await useViewStore().navigate({ type: 'page', kind: 'studio' })
     store.column = 'notes'
     await wrapper.find('[data-pending]').trigger('click')
     expect(notes.sidebarTab).toBe('prototypes')
@@ -219,7 +219,7 @@ describe('Rechte Leiste am Designsystem bei 1030 px (N6, D25)', () => {
     useSidebarStore().windowWidth = 1030
     useSidebarStore().setCollapsed(true)
     useDrawerStore().revealRight()
-    await useViewStore().navigate([{ type: 'park' }, { type: 'page', kind: 'studio' }])
+    await useViewStore().navigate({ type: 'page', kind: 'studio' })
     await flushPromises()
     const tabs = wrapper.findAll('[role="tab"]')
     expect(tabs.map((tab) => tab.text())).toEqual(['Chat', 'Rückmeldungen (0)', 'Prototypen (4)'])
@@ -238,7 +238,7 @@ describe('Rechte Leiste am Designsystem bei 1030 px (N6, D25)', () => {
     useSidebarStore().windowWidth = 1030
     useSidebarStore().setCollapsed(true)
     useDrawerStore().revealRight()
-    await useViewStore().navigate([{ type: 'park' }, { type: 'page', kind: 'studio' }])
+    await useViewStore().navigate({ type: 'page', kind: 'studio' })
     useStudioNotesStore().sidebarTab = 'prototypes'
     await useBrowserTabsStore().openTab(
       { kind: 'file', path: 'docs/pr-01m9k00000000000ba.html' },

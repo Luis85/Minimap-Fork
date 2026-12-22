@@ -70,6 +70,11 @@ describe('Kopfzeile: die Aktionen öffnen dasselbe wie vorher (app-rahmen/66)', 
     expect(plus.attributes('data-workspace-side')).toBeUndefined()
     expect(plus.attributes('disabled')).toBeDefined()
 
+    // Eine Datei allein im losen Tab ist keine Anordnung (app-rahmen/92); erst der Workspace-Tab.
+    await useViewStore().open({ kind: 'file', path: 'docs/plan.md' })
+    await flushPromises()
+    expect(plus.attributes('disabled')).toBeDefined()
+    await useViewStore().showWorkspace()
     await useViewStore().open({ kind: 'file', path: 'docs/plan.md' })
     await flushPromises()
     expect(plus.attributes('disabled')).toBeUndefined()

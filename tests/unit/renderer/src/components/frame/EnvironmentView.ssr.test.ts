@@ -142,10 +142,11 @@ describe('EnvironmentView', () => {
       /<main class="workspace" aria-label="[^"]+"> <div class="content"> <div class="hidden overview">/
     )
     expect(html).not.toContain('context-top')
+    // Allein im losen Tab (app-rahmen/92) nimmt das Feld selbst den Fokus.
     // Felder gehören zu keinem Bereich: Das Ribbon behält den gewählten, ohne gemerkten Workspace.
     expect(html).toMatch(/<button [^>]*id="ribbon-workspace"[^>]*aria-current="true"/)
     expect(html).toMatch(
-      /<div class="arrangement" role="group" aria-label="Workspace"> <div class="canvas" style="width:240px;height:160px;"> <section class="field" style="left:0px;top:0px;width:240px;height:160px;" id="workspace-pane-p1" data-pane="p1"> <div class="fullscreen" style=""> <header class="bar status-running"[^>]*>.*?<h1 class="title" title="Titel a">.*?<\/header> <div class="terminal-frame"> <div class="stage">/
+      /<div class="arrangement" role="group" aria-label="Workspace"> <div class="canvas" style="width:240px;height:160px;"> <section class="alone field" style="left:0px;top:0px;width:240px;height:160px;" tabindex="-1" id="workspace-pane-p1" data-pane="p1"> <div class="fullscreen" style=""> <header class="bar status-running"[^>]*>.*?<h1 class="title" title="Titel a">.*?<\/header> <div class="terminal-frame"> <div class="stage">/
     )
     // Unter dem Rahmen des Terminals die Fußzeile mit den Angaben der Session (sessions/65).
     expect(html).toMatch(

@@ -55,7 +55,7 @@ afterEach(() => {
 async function mountArea(layout: Layout, sessions: Session[] = []) {
   const result = mountWithApp(LayoutArea, {
     props: { sessions },
-    stubs: { FilePreview: FileStub, ReadingView: ReadingStub, ItemDetailView: true, EdgeDropZones: true },
+    stubs: { FilePreview: FileStub, ReadingView: ReadingStub, EdgeDropZones: true },
     attach: true
   })
   mounted = result.wrapper

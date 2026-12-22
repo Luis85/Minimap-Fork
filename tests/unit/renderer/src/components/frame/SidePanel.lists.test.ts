@@ -46,17 +46,19 @@ const savedView = { id: '00000000-0000-4000-8000-000000000004', name: 'Umsetzung
 const key = (event: string, target: Element) =>
   target.dispatchEvent(new KeyboardEvent('keydown', { key: event, bubbles: true, cancelable: true }))
 
-/** Zwei Sessions und eine Datei in der Anordnung, danach das Raster: Die Anordnung ist behalten. */
+/** Zwei Sessions und eine Datei im Workspace-Tab, danach das Raster: Der Workspace-Tab bleibt dahinter. */
 async function arrangement() {
   useSessionsStore().sessions = [
     session({ id: 'a', title: 'Spec schreiben', status: 'needs-you' }),
     session({ id: 'b', title: 'Tests', status: 'ended' })
   ]
   const view = useViewStore()
+  // Im Workspace-Tab (app-rahmen/92): Im losen Tab ersetzte jede Öffnung die vorige.
+  await view.showWorkspace()
   await view.open({ kind: 'session', id: 'a' as SessionId, reading: false })
   await view.open({ kind: 'session', id: 'b' as SessionId, reading: false })
   await view.open({ kind: 'file', path: 'docs/plan.md' })
-  await view.navigate([{ type: 'park' }, { type: 'grid' }])
+  await view.navigate({ type: 'grid' })
   await flushPromises()
   return view
 }

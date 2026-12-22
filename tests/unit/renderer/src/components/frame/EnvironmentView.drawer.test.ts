@@ -79,6 +79,7 @@ describe('Fokusmodus der Markdown-Datei', () => {
   async function fileView() {
     const { wrapper, terminals, api } = await view(false, true)
     const main = useViewStore()
+    await main.showWorkspace()
     await main.open({ kind: 'session', id: review.id, reading: false })
     await main.open({ kind: 'file', path: 'plan.md' })
     await flushPromises()
@@ -137,7 +138,7 @@ describe('Fokusmodus der Markdown-Datei', () => {
     await nextTick()
     expect(drawer.rightExpanded).toBe(true)
     await wrapper.get('button.document-focus').trigger('click')
-    await main.park()
+    await main.navigate({ type: 'grid' })
     await flushPromises()
     expect(drawer.rightExpanded).toBe(true)
     expect(wrapper.get('#environment-explorer').isVisible()).toBe(true)
@@ -182,17 +183,17 @@ describe('EnvironmentView: Schublade und Fokus im Arbeitsbereich (app-rahmen/51)
     expect(document.activeElement).toBe(wrapper.get('.overview h1').element)
   })
 
-  it('eine Session aus dem Baum öffnet die Detailansicht und schließt die Schublade', async () => {
+  it('eine Session aus dem Baum öffnet im losen Tab und schließt die Schublade', async () => {
     const { wrapper, drawer } = await narrowView()
     void useViewStore().navigate({ type: 'show', content: { kind: 'file', path: 'a.md' } })
     await flushPromises()
     drawer.open = true
     await useSidebarActions().open(review)
     await flushPromises()
-    expect(useViewStore().view.kind).toBe('detail')
+    expect(useViewStore().frontTab?.kind).toBe('loose')
     expect(useViewStore().activeTerminal).toBe(review.id)
     expect(drawer.visible).toBe(false)
-    expect(document.activeElement).toBe(wrapper.get('.item-detail .field').element)
+    expect(document.activeElement).toBe(wrapper.get('.field.alone').element)
   })
 
   it('Esc schließt die Schublade, der Fokus geht an den Knopf', async () => {
@@ -229,7 +230,7 @@ describe('EnvironmentView: Schublade und Fokus im Arbeitsbereich (app-rahmen/51)
     const main = useViewStore()
     const sidebar = useRightSidebarStore()
     await main.open({ kind: 'session', id: review.id, reading: false })
-    await main.park()
+    await main.navigate({ type: 'grid' })
     const open = terminals.openIds
 
     await sidebar.showSession(review)
@@ -352,19 +353,23 @@ describe('EnvironmentView: Schublade und Fokus im Arbeitsbereich (app-rahmen/51)
   })
 })
 
-it('Workspace im Ribbon stellt dieselbe Anordnung wieder her (app-rahmen/65)', async () => {
+it('Workspace im Ribbon stellt dieselbe Anordnung wieder her (app-rahmen/65, 92)', async () => {
   const { wrapper } = await view(true)
   const main = useViewStore()
+  await main.showWorkspace()
   await main.open({ kind: 'file', path: 'a.md' })
   await main.open({ kind: 'file', path: 'b.md' })
   await flushPromises()
   const workspace = main.arrangement
   const pane = wrapper.get(`[data-pane="${main.activePane}"]`).element
   main.toggleMaximized()
-  await main.showDetail({ kind: 'file', path: 'b.md' })
+  await main.showAlone({ kind: 'file', path: 'c.md' })
   await flushPromises()
   expect(main.maximized).toBeUndefined()
-  expect(wrapper.get('.item-detail .field').element).toBe(pane)
+  // Der Workspace-Tab bleibt hinter dem losen Tab montiert (Entscheidung 20).
+  expect(main.frontTab?.kind).toBe('loose')
+  expect(pane.isConnected).toBe(true)
+  expect(pane.closest('[inert]')).not.toBeNull()
   const row = wrapper.get('#ribbon-workspace')
   // Der Workspace trägt seit dem Zusammenlegen die Sessions, die dich brauchen, im Namen.
   expect(row.attributes('aria-label')).toMatch(/^Workspace(, |$)/)

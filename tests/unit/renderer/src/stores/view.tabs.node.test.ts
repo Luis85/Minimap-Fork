@@ -46,3 +46,66 @@ describe('View-Store über den vorderen Tab (app-rahmen/91)', () => {
     expect(view.tabs).toBe(before)
   })
 })
+
+describe('Wege der Tabs für die Leiste (app-rahmen/92)', () => {
+  const kinds = () => view.tabList.map(({ kind }) => kind)
+
+  it('tabList nennt Art, Ansicht, Zahl der Felder und den vorderen Tab', async () => {
+    await view.showWorkspace()
+    await view.open(file('a.md'))
+    await view.open(file('b.md'))
+    await view.navigate({ type: 'page', kind: 'archive' })
+    // Der Workspace-Tab entstand rechts neben dem losen Tab; die Seite kommt wieder in den losen.
+    expect(view.tabList).toEqual([
+      { id: 0, kind: 'loose', view: { kind: 'archive' }, panes: 0, front: true },
+      { id: 1, kind: 'workspace', view: view.tabs.list[1]!.view, panes: 2, front: false }
+    ])
+    expect(view.frontTab?.id).toBe(0)
+    expect(view.retainedTab?.id).toBe(1)
+  })
+
+  it('„In neuem Tab öffnen“ legt einen festen Tab an; steht das Ziel schon in einem Tab, kommt dieser nach vorn', async () => {
+    await view.openInNewTab({ content: file('a.md') })
+    expect(kinds()).toEqual(['loose', 'kept'])
+    expect(view.frontTab?.kind).toBe('kept')
+    expect(view.activeFile).toBe('a.md')
+    await view.showTab(view.tabList[0]!.id)
+    await view.openInNewTab({ content: file('a.md') })
+    expect(kinds()).toEqual(['loose', 'kept'])
+    expect(view.frontTab?.kind).toBe('kept')
+    await view.openInNewTab({ view: { kind: 'archive' } })
+    expect(kinds()).toEqual(['loose', 'kept', 'kept'])
+    expect(view.view).toEqual({ kind: 'archive' })
+  })
+
+  it('„Tab behalten“ macht den losen Tab fest; das Nächste öffnet wieder in einem losen', async () => {
+    await view.navigate({ type: 'show', content: file('a.md') })
+    await view.keepTab(view.frontTab!.id)
+    expect(kinds()).toEqual(['kept'])
+    await view.navigate({ type: 'show', content: file('b.md') })
+    expect(kinds()).toEqual(['kept', 'loose'])
+    expect(view.activeFile).toBe('b.md')
+  })
+
+  it('ein Klick auf den Tab bringt ihn nach vorn; Schließen holt den vorigen nach vorn', async () => {
+    await view.showWorkspace()
+    await view.open(file('a.md'))
+    const workspace = view.frontTab!.id
+    await view.navigate({ type: 'show', content: file('b.md') })
+    expect(view.frontTab?.kind).toBe('loose')
+    await view.showTab(workspace)
+    expect(view.activeFile).toBe('a.md')
+    await view.showTab(view.tabList.find(({ kind }) => kind === 'loose')!.id)
+    expect(view.activeFile).toBe('b.md')
+    expect(await view.closeTab(view.frontTab!.id)).toBe(true)
+    expect(kinds()).toEqual(['workspace'])
+    expect(view.activeFile).toBe('a.md')
+  })
+
+  it('der letzte Tab schließt nicht ins Leere: Die Leiste zeigt danach das Raster im losen Tab', async () => {
+    await view.navigate({ type: 'show', content: file('a.md') })
+    await view.closeTab(view.frontTab!.id)
+    expect(view.tabList).toHaveLength(1)
+    expect(view.view).toEqual({ kind: 'grid' })
+  })
+})
