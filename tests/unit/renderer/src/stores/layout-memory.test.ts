@@ -10,11 +10,10 @@ import { useSessionsStore } from '@src/renderer/src/stores/sessions'
 import { useViewStore } from '@src/renderer/src/stores/view'
 import { shell } from '@src/shared/contract/shell'
 import { MAX_STORED_PANES, type StoredLayout } from '@src/shared/contract/stored-layout'
-import { openView, session } from '../../../builders'
+import { behindGrid, legacyEntry, openView, session } from '../../../builders'
 import { fakeApi } from '../../../api-module'
 import { sid } from '@tests/fakes/session-id'
 import { tid } from '@tests/fakes/terminal-id'
-import { behindGrid, legacyEntry } from './remembered-tabs'
 import { rememberedTabs, type StoredTabs } from '@src/shared/contract/stored-tabs'
 
 vi.mock('@src/renderer/src/errors/report-error', () => ({ reportError: vi.fn() }))
