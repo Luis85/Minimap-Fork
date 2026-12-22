@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import ConditionChoice from './ConditionChoice.vue'
 import { computed } from 'vue'
 import { currentLanguage } from '../../../composables/use-i18n'
 import { useModelRules } from '../../../composables/use-model-rules'
@@ -36,40 +37,38 @@ function limit(index: number, check: Check, name: string) {
   if (check.op !== 'is' && (name === 'gap' || name === 'auto' || name === 'suggest'))
     replace(index, { ...check, value: name })
 }
-function selected(event: Event) {
-  return (event.target as HTMLSelectElement).value
+const limitLabels = computed(() => ({
+  auto: limits.value.auto + ' · ' + props.parameters.auto,
+  suggest: limits.value.suggest + ' · ' + props.parameters.suggest,
+  gap: limits.value.gap + ' · ' + props.parameters.gap
+}))
+const booleans = computed(() => ({ yes: words.value.yes, no: words.value.no }))
+function operand(check: Check) {
+  if (check.op !== 'is') return check.op
+  return check.value ? 'yes' : 'no'
 }
 </script>
 <template>
   <div v-for="(check, i) in row.when" :key="i" class="condition">
-    <label
-      >{{ words.check }} {{ i + 1 }}
-      <select :value="check.fact" @change="fact(i, check, selected($event))">
-        <option v-for="(label, key) in facts" :key="key" :value="key">{{ label }}</option>
-      </select></label
-    >
-    <label
-      >{{ words.operator }}
-      <select
-        v-if="check.op === 'is'"
-        :value="check.value ? 'yes' : 'no'"
-        @change="comparison(i, check, selected($event))"
-      >
-        <option value="yes">{{ words.yes }}</option>
-        <option value="no">{{ words.no }}</option>
-      </select>
-      <select v-else :value="check.op" @change="comparison(i, check, selected($event))">
-        <option v-for="op in decisionOperators.number.operators" :key="op" :value="op">
-          {{ decisionOperators.number.symbols[op] }}
-        </option>
-      </select></label
-    >
-    <label v-if="check.op !== 'is'"
-      >{{ words.limit }}
-      <select :value="check.value" @change="limit(i, check, selected($event))">
-        <option v-for="(label, key) in limits" :value="key" :key="key">{{ label }} · {{ parameters[key] }}</option>
-      </select></label
-    >
+    <ConditionChoice
+      :title="words.check + ' ' + (i + 1)"
+      :value="check.fact"
+      :options="facts"
+      @choose="fact(i, check, $event)"
+    />
+    <ConditionChoice
+      :title="words.operator"
+      :value="operand(check)"
+      :options="check.op === 'is' ? booleans : decisionOperators.number.symbols"
+      @choose="comparison(i, check, $event)"
+    />
+    <ConditionChoice
+      v-if="check.op !== 'is'"
+      :title="words.limit"
+      :value="check.value"
+      :options="limitLabels"
+      @choose="limit(i, check, $event)"
+    />
   </div>
 </template>
 <style scoped>
@@ -79,20 +78,5 @@ function selected(event: Event) {
   gap: 12px;
   flex-wrap: wrap;
   margin-block: 10px;
-}
-label {
-  display: grid;
-  gap: 4px;
-  color: var(--muted);
-  font-size: var(--text-s);
-  min-width: 0;
-}
-select {
-  padding: 6px;
-  color: var(--text);
-  background: var(--inset);
-  border: 1px solid var(--field-line);
-  border-radius: var(--radius-m);
-  min-width: 0;
 }
 </style>

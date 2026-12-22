@@ -45,6 +45,10 @@ export function impactIndex(project: string, canRead: (id: string) => boolean) {
     else contributions.delete(source)
   }
 
+  function follow(row: ImpactNode, missing: Set<string>, pending: Set<string>) {
+    for (const target of row.dependencies) if (canRead(target) && byId.get(target)?.size !== 1) missing.add(target)
+    for (const user of reverse.get(row.id) ?? []) if (canRead(user.id)) pending.add(user.id)
+  }
   function affected(environment: string, start: string) {
     const found = new Map<string, ImpactRole>()
     const missing = new Set<string>()
@@ -58,8 +62,7 @@ export function impactIndex(project: string, canRead: (id: string) => boolean) {
         continue
       }
       found.set(id, row.role)
-      for (const target of row.dependencies) if (canRead(target) && byId.get(target)?.size !== 1) missing.add(target)
-      for (const user of reverse.get(id) ?? []) if (canRead(user.id)) pending.add(user.id)
+      follow(row, missing, pending)
     }
     const items = [...found].sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0)).map(([id, role]) => ({ id, role }))
     return { items, gaps: [...missing].sort() }

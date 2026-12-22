@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import SimulationControls from './SimulationControls.vue'
 import { markingFields, markingInputError } from '../../../../../shared/studio/marking-contract'
 import { computed, ref, shallowRef, watch } from 'vue'
 import { previewRule, type RuleNode } from '../../../../../shared/studio/ecs-graph'
@@ -35,6 +36,10 @@ function answer(yes: boolean) {
   if (key) run.value?.answer(key, yes)
   refresh()
 }
+function cancel() {
+  run.value?.cancel()
+  refresh()
+}
 function changeGap(event: Event) {
   const n = (event.target as HTMLInputElement).valueAsNumber
   emit('gap', n)
@@ -60,26 +65,14 @@ function changeGap(event: Event) {
     </div>
     <p v-if="issue" role="alert">{{ feedback }}</p>
     <template v-if="snapshot && run">
-      <div class="line">
-        <template v-if="snapshot.question">
-          <button type="button" @click="answer(true)">{{ t.allow }}</button>
-          <button type="button" @click="answer(false)">{{ t.deny }}</button>
-        </template>
-        <template v-else>
-          <button type="button" :disabled="!valid" @click="advance(true)">{{ done ? t.restart : t.run }}</button>
-          <button type="button" :disabled="!valid" @click="advance(false)">{{ t.next }}</button>
-        </template>
-        <button
-          v-if="cancelable"
-          type="button"
-          @click="
-            run?.cancel();
-            refresh()
-          "
-        >
-          {{ t.cancel }}
-        </button>
-      </div>
+      <SimulationControls
+        :waiting="!!snapshot.question"
+        :done="done"
+        :cancelable="cancelable"
+        @advance="advance"
+        @answer="answer"
+        @cancel="cancel"
+      />
       <RulePlayback
         v-if="snapshot.trace.length > 1"
         :snapshot="snapshot"

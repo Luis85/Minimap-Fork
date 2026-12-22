@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import MarkingDraft from './MarkingDraft.vue'
-import { validMarkingGap, markingFields } from '../../../../../shared/studio/marking-contract'
-import { useModelRules } from '../../../composables/use-model-rules'
+import { validMarkingGap } from '../../../../../shared/studio/marking-contract'
+import MarkingParameter from './MarkingParameter.vue'
 import { computed, ref, watch } from 'vue'
 import RuleActivation from './RuleActivation.vue'
 import MarkingExplanation from './MarkingExplanation.vue'
@@ -29,7 +29,6 @@ const emit = defineEmits<{
 // Aktivieren sehen weiterhin ausschließlich die validierte Kopie.
 const pendingGap = ref<number>()
 const gapInvalid = computed(() => pendingGap.value !== undefined)
-const ruleText = useModelRules()
 watch(
   () => [props.environment, props.model.copy],
   () => {
@@ -81,25 +80,14 @@ function change(gap: number) {
 <template>
   <section class="variants">
     <div v-if="showMarking" class="marking">
-      <header>
-        <div>
-          <h3>{{ t.decision }}</h3>
-          <span>{{ t.ruleHelp }}</span>
-        </div>
-        <button v-if="!copy" type="button" class="button" @click="change(THRESHOLDS.gap)">{{ t.makeCopy }}</button>
-        <label v-else
-          >{{ t.minimum
-          }}<input
-            v-bind="markingFields.gap"
-            :aria-invalid="gapInvalid"
-            :disabled="incompatible"
-            :value="pendingGap ?? copy.gap"
-            @input="change(($event.target as HTMLInputElement).valueAsNumber)"
-        /></label>
-      </header>
-      <p v-if="incompatible" role="alert">{{ t.incompatible }}</p>
-      <p v-if="gapInvalid" role="alert">{{ ruleText.explanation.invalidGap }}</p>
-      <RuleComparison v-else :rows="rows" />
+      <MarkingParameter
+        :copy="copy"
+        :pending-gap="pendingGap"
+        :gap-invalid="gapInvalid"
+        :incompatible="incompatible"
+        @gap="change"
+      />
+      <RuleComparison v-if="!gapInvalid" :rows="rows" />
       <MarkingExplanation v-if="!incompatible" :key="environment ?? ''" v-bind="preview" />
       <RuleActivation
         v-if="environment"
@@ -140,25 +128,5 @@ function change(gap: number) {
   display: grid;
   min-width: 0;
   gap: 14px;
-}
-header,
-label {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  flex-wrap: wrap;
-}
-h3 {
-  margin: 0 0 4px;
-}
-header > div {
-  margin-right: auto;
-}
-span {
-  font-size: var(--text-s);
-  color: var(--muted);
-}
-input {
-  max-width: 84px;
 }
 </style>

@@ -29,7 +29,7 @@ function violations(text: string) {
   const file = ts.createSourceFile('decision-table.ts', text, ts.ScriptTarget.Latest, true)
   const found: string[] = []
   const paths: string[] = []
-  function visit(node: ts.Node) {
+  function checkEffects(node: ts.Node) {
     if (ts.isIdentifier(node) && forbidden.has(node.text)) found.push(node.text)
     if (
       ts.isImportDeclaration(node) &&
@@ -38,6 +38,9 @@ function violations(text: string) {
     )
       found.push(node.moduleSpecifier.text)
     if (node.kind === ts.SyntaxKind.ImportKeyword) found.push('import()')
+  }
+  function visit(node: ts.Node) {
+    checkEffects(node)
     if (ts.isPropertyAssignment(node) || ts.isMethodDeclaration(node)) {
       const name = node.name.getText(file)
       if (name === 'decide' || name === 'explain') checkPath(name, node)

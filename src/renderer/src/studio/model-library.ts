@@ -74,6 +74,26 @@ function builtins(t: Labels, hasCopy: boolean): ModelEntry[] {
 
 export function library(model: ProductModel, t: Labels): ModelEntry[] {
   const rows = builtins(t, model.copy?.major === markingTable.version.major)
+  rows.push(...objectEntries(model, t))
+  if (model.copy)
+    rows.push({
+      id: 'local:assignTarget',
+      title: t.copy,
+      kind: 'action',
+      text: t.decisionInfo(markingTable.parameters.auto),
+      own: true,
+      version: String(model.copy.major),
+      links: [markingTable.id, 'studio:candidate', 'studio:sample'],
+      dependsOn: [markingTable.id],
+      page: 'rules',
+      ...(model.copy.major !== markingTable.version.major && { status: 'old' })
+    })
+  rows.push(...groupEntries(model, t))
+  return rows
+}
+
+function objectEntries(model: ProductModel, t: Labels) {
+  const rows: ModelEntry[] = []
   const types = readObjects(model.objects)?.types ?? []
   for (const type of types) {
     const node = { own: true, type: type.id, page: 'objects' } as const
@@ -101,19 +121,11 @@ export function library(model: ProductModel, t: Labels): ModelEntry[] {
       })
     }
   }
-  if (model.copy)
-    rows.push({
-      id: 'local:assignTarget',
-      title: t.copy,
-      kind: 'action',
-      text: t.decisionInfo(markingTable.parameters.auto),
-      own: true,
-      version: String(model.copy.major),
-      links: [markingTable.id, 'studio:candidate', 'studio:sample'],
-      dependsOn: [markingTable.id],
-      page: 'rules',
-      ...(model.copy.major !== markingTable.version.major && { status: 'old' })
-    })
+  return rows
+}
+
+function groupEntries(model: ProductModel, t: Labels) {
+  const rows: ModelEntry[] = []
   const comparisons =
     model.copy?.major === markingTable.version.major ? [markingTable.id, 'local:assignTarget'] : [markingTable.id]
   model.groups.forEach((raw, i) => {

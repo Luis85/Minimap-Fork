@@ -68,3 +68,23 @@ it('behält unbekannte Entwürfe deaktiviert bis zur ausdrücklichen Entfernung'
   expect(raw.value).toBe('{"activation":true}')
   view.unmount()
 })
+
+it('wechselt zwischen Punktwert, Wahrheitswert und Grenze mit den vorgesehenen Feldern', async () => {
+  const { view, raw } = open(copyMarkingDraft(32))
+  const inputs = () => view.get('.condition').findAll('select')
+  const current = () => readMarkingDraft(raw.value!)!.table.rows[0]!.when[0]
+  await inputs()[0]!.setValue('keyed')
+  expect(inputs()).toHaveLength(2)
+  expect(current()).toEqual({ fact: 'keyed', op: 'is', value: true })
+  await inputs()[1]!.setValue('no')
+  expect(current()?.value).toBe(false)
+  await inputs()[0]!.setValue('second')
+  expect(current()).toEqual({ fact: 'second', op: 'gte', value: 'auto' })
+  await inputs()[2]!.setValue('gap')
+  await inputs()[0]!.setValue('distance')
+  expect(current()).toEqual({ fact: 'distance', op: 'gte', value: 'gap' })
+  await inputs()[2]!.setValue('suggest')
+  await inputs()[0]!.setValue('top')
+  expect(current()).toEqual({ fact: 'top', op: 'gte', value: 'suggest' })
+  view.unmount()
+})

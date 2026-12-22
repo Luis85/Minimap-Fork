@@ -88,19 +88,26 @@ export function productModel(files: EnvironmentFiles, profile: Selection, enviro
     return { model, expected: read.expected, active: active(read.revisions) }
   }
 
-  async function save(command: Extract<ProductCommand, { action: 'save' }>): Promise<ProductResponse> {
-    const { model, origin, expected } = command
+  type Save = Extract<ProductCommand, { action: 'save' }>
+  async function prepare({ model, expected }: Save) {
     const base = await versions.read()
-    if ('reason' in base && base.reason !== 'missing') return { reason: 'unavailable' }
+    if ('reason' in base && base.reason !== 'missing') return { reason: 'unavailable' } as const
     const current = 'reason' in base ? undefined : base
     if (current?.expected.version !== expected?.version || current?.expected.revision !== expected?.revision)
-      return { reason: 'conflict' }
+      return { reason: 'conflict' } as const
     const previous = current && readHead(current.head.graph)
-    if (current && !previous) return { reason: 'invalid' }
+    if (current && !previous) return { reason: 'invalid' } as const
     const document = encodeProductRevision(model, (current?.revisions.length ?? 0) + 1, previous)
-    if (!document) return { reason: 'invalid' }
+    if (!document) return { reason: 'invalid' } as const
     const stored = readProductRevision(document)
-    if (!stored) return { reason: 'invalid' }
+    if (!stored) return { reason: 'invalid' } as const
+    return { document, stored }
+  }
+  async function save(command: Save): Promise<ProductResponse> {
+    const prepared = await prepare(command)
+    if ('reason' in prepared) return prepared
+    const { document, stored } = prepared
+    const { expected, origin } = command
     const raw = JSON.stringify({
       id: 'studio:model',
       version: modelVersion,

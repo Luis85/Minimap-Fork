@@ -92,11 +92,22 @@ function blockedIds(types: ObjectType[], entries: ObjectEntry[]) {
     list.push(id)
     waiting.set(on, list)
   }
-  const index = new Map(types.map((t) => [t.id, t]))
   for (const row of types) {
     if (nameIssue(types, row) || row.fields.some((field) => fieldIssue(types, row.fields, field))) blocked.add(row.id)
     for (const field of row.fields) if (field.target) depends(row.id, field.target)
   }
+  checkEntries(types, entries, blocked, depends)
+  for (const id of blocked) for (const follower of waiting.get(id) ?? []) blocked.add(follower)
+  return blocked
+}
+
+function checkEntries(
+  types: ObjectType[],
+  entries: ObjectEntry[],
+  blocked: Set<string>,
+  depends: (id: string, on: string) => void
+) {
+  const index = new Map(types.map((t) => [t.id, t]))
   for (const row of entries) {
     const type = index.get(row.type)
     if (!type || !validEntry(entries, type, row)) {
@@ -106,8 +117,6 @@ function blockedIds(types: ObjectType[], entries: ObjectEntry[]) {
     depends(row.id, row.type)
     for (const field of type.fields) if (field.kind === 'reference') depends(row.id, row.values[field.id] ?? '')
   }
-  for (const id of blocked) for (const follower of waiting.get(id) ?? []) blocked.add(follower)
-  return blocked
 }
 
 function collect(rows: unknown[]) {
