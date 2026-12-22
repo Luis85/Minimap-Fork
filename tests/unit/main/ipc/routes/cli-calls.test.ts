@@ -122,18 +122,24 @@ describe('Vertrag cliCalls.* (cli-aufrufe/08)', () => {
 
   it('die Vorschau füllt Vorlagenvariablen mit der Umgebung des Fensters, was erst der Start kennt als Platzhalter (cli-aufrufe/35)', async () => {
     const { harness, page } = setup('/projekte/minimap')
-    const extra = { part: 'extra' as const, args: ['--add-dir', '{{umgebung}}/{{branch}}', '--name={{ticket-titel}}'] }
-    await harness.call(contract.setOverride, { path: 'claude.chat', change: extra }, page)
+    const extra = { part: 'extra' as const, args: ['--add-dir', '{{umgebung}}/{{branch}}', '--notiz={{ticket-titel}}'] }
     const env = { part: 'env' as const, variables: [{ name: 'PROJEKT', value: '{{projekt}} {{modell}}' }] }
-    await harness.call(contract.setOverride, { path: 'claude.chat', change: env }, page)
-    const read = await harness.call(contract.preview, { path: 'claude.chat' }, page)
+    for (const path of ['claude.background', 'claude.chat']) {
+      await harness.call(contract.setOverride, { path, change: extra }, page)
+      await harness.call(contract.setOverride, { path, change: env }, page)
+    }
+    const read = await harness.call(contract.preview, { path: 'claude.background' }, page)
     if ('reason' in read) throw new Error(read.reason)
     expect(read.preview.args).toEqual(
-      expect.arrayContaining(['--add-dir', '/projekte/minimap/<branch>', '--name={{ticket-titel}}'])
+      expect.arrayContaining(['--add-dir', '/projekte/minimap/<branch>', '--notiz={{ticket-titel}}'])
     )
     expect(read.preview.env).toEqual(
       expect.arrayContaining([expect.objectContaining({ name: 'PROJEKT', value: 'minimap <model>' })])
     )
     expect(read.overrides.extra).toEqual(extra.args)
+    // Claude-Chat bekommt keinen Kontext des Starts: Die Vorschau zeigt, was der Aufruf bekommt, wörtlich.
+    const chat = await harness.call(contract.preview, { path: 'claude.chat' }, page)
+    if ('reason' in chat) throw new Error(chat.reason)
+    expect(chat.preview.args).toEqual(expect.arrayContaining(['--add-dir', '{{umgebung}}/{{branch}}']))
   })
 })

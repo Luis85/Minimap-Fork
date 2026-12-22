@@ -22,6 +22,20 @@ const SESSION_PROVIDER: Record<CallPath['provider'], string | undefined> = {
   minimap: undefined
 }
 
+/**
+ * Die Wege, denen der Start einer Session seinen Kontext gibt (`StartInput.template`), je Anbieter der Session. Nur dort
+ * füllt der Aufruf Vorlagenvariablen, und nur dort zeigt die Vorschau sie gefüllt; andere Wege (Chat, Turns, Codex,
+ * Proben) nehmen Zusatzargumente und Zusatzvariablen wörtlich.
+ */
+export const START_CONTEXT_PATHS: Readonly<Record<string, readonly string[]>> = {
+  claude: ['claude.background', 'claude.terminal'],
+  gemini: ['antigravity.terminal']
+}
+
+/** Gibt der Start diesem Weg seinen Kontext? */
+export const takesStartContext = (path: string): boolean =>
+  Object.values(START_CONTEXT_PATHS).some((paths) => paths.includes(path))
+
 const hasPlaceholder = (text: string) => text.includes('{{')
 
 /** Die Texte, die Vorlagenvariablen nehmen: Zusatzargumente und Werte der Zusatzvariablen. */

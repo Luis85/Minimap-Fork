@@ -13,7 +13,7 @@ import { isoDay } from '../../shared/template-variables/app'
 import { environmentContext } from '../../shared/template-variables/environment'
 import { fillStartPlaceholders, startNeedsGit } from '../../shared/template-variables/start'
 import type { TemplateContext } from '../../shared/template-variables/types'
-import { overridesNeedGit } from '../../shared/cli-calls/template'
+import { overridesNeedGit, START_CONTEXT_PATHS } from '../../shared/cli-calls/template'
 import type { PathOverrides } from '../../shared/cli-calls/types'
 import { readBranchAndBase, type BranchReads } from './branch-and-base'
 import type { StartInput } from '../ports/claude-cli'
@@ -22,12 +22,6 @@ interface StartPlace {
   environmentPath: string
   cwd: string
   worktree: AgentWorktree | undefined
-}
-
-/** Die Wege, über die ein Start eines Anbieters seine CLI ruft; ihre Zusatzargumente nehmen den Kontext des Starts. */
-const START_PATHS: Record<string, readonly string[]> = {
-  claude: ['claude.background', 'claude.terminal'],
-  gemini: ['antigravity.terminal']
 }
 
 interface StartDependencies {
@@ -41,7 +35,9 @@ interface StartDependencies {
 function needsGit(dependencies: StartDependencies, prompt: string | undefined, provider: string): boolean {
   const { callOverrides } = dependencies
   if (prompt !== undefined && startNeedsGit(prompt)) return true
-  return !!callOverrides && (START_PATHS[provider] ?? []).some((path) => overridesNeedGit(callOverrides.of(path)))
+  return (
+    !!callOverrides && (START_CONTEXT_PATHS[provider] ?? []).some((path) => overridesNeedGit(callOverrides.of(path)))
+  )
 }
 
 /**

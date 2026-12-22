@@ -323,6 +323,7 @@ function build(parts: AppParts, shell: AppShell<AppIpcEvent>, failure: StartFail
         terminalAllowed: policy.automation,
         nativeFolders,
         gitCli,
+        callOverrides,
         prompts,
         changed: tray.refresh
       },
