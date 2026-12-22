@@ -80,6 +80,16 @@
       { "name": "host", "patterns": ["src/main/host/**"], "publicFiles": ["src/main/host/index.ts"] },
       { "name": "i18n", "patterns": ["src/main/i18n/**"], "publicFiles": ["src/main/i18n/index.ts"] },
       {
+        "name": "interaction-frame",
+        "patterns": ["src/main/interaction-frame/**"],
+        "publicFiles": ["src/main/interaction-frame/index.ts"]
+      },
+      {
+        "name": "interaction-mcp",
+        "patterns": ["src/main/interaction-mcp/**"],
+        "publicFiles": ["src/main/interaction-mcp/index.ts"]
+      },
+      {
         "name": "independent-review",
         "patterns": ["src/main/independent-review/**"],
         "publicFiles": ["src/main/independent-review/index.ts"]
@@ -139,6 +149,14 @@
       // Der Haupt-Teil der Assistenten des Studios (erweiterungen/31) mit seinen Routen: der einzige Teil des
       // Zusammenbaus, der `src/main/studio-assistants` kennt. Er nutzt das Studio (`uses: ['design-studio']`).
       { "name": "studio-assistants-plugin", "patterns": ["src/main/ipc/plugins/studio-assistants/**"] },
+      // Nur diese beiden Einstiegspunkte binden die privaten Git-Adapter. Der allgemeine Host bleibt unabhängig.
+      {
+        "name": "git-entry",
+        "patterns": ["src/main/ipc/plugins/git-assembly.ts", "src/main/ipc/plugins/git-inbox.ts"]
+      },
+      // Der Haupt-Teil der Interaktionsseiten (agent-driven-interactions/04): Für den Austausch mit dem Studio (Ticket 20)
+      // legt er Prototypen an und kennt dazu `src/main/studio`.
+      { "name": "interactions-plugin", "patterns": ["src/main/ipc/plugins/interactions/**"] },
       // Der Host der Haupt-Teile (ohne die Liste `index.ts`) und der Router (erweiterungen/36): Haupt-Teile wie das
       // Studio nutzen ihn, ohne den Zusammenbau zu kennen.
       {
@@ -162,6 +180,7 @@
       { "from": "agent-inbox", "allow": ["agent-profiles"] },
       { "from": "claude-check", "allow": [] },
       { "from": "diagnostics", "allow": [] },
+      // Ein Eintrag je Ordner in einer Datei der App-Daten (Autopilot, Interaktionsseiten).
       { "from": "host", "allow": [] },
       { "from": "lifecycle", "allow": [] },
       // Werkzeugregister und eigene Werkzeuge der eigenen Schleife (ollama-integration/05): nur Ports und shared.
@@ -211,6 +230,9 @@
       { "from": "independent-review", "allow": ["sessions"] },
       // Der Start ohne Klick (always-on-agents/03): der Start der Sessions und das Schreiben ins Ticket.
       { "from": "autopilot", "allow": ["sessions", "workflow"] },
+      { "from": "interaction-mcp", "allow": [] },
+      // Der Rahmen beantwortet Fragen über den Controller.
+      { "from": "interaction-frame", "allow": ["interaction-mcp"] },
       {
         "from": "menu",
         "allow": ["claude-check", "environment", "explorer", "host", "i18n", "page", "settings", "windows"]
@@ -230,6 +252,8 @@
           "explorer",
           "host",
           "i18n",
+          "interaction-frame",
+          "interaction-mcp",
           "independent-review",
           "lifecycle",
           "local-agent",
@@ -259,6 +283,7 @@
         ]
       },
       // Der Host der Haupt-Teile kennt keine Erweiterung (Regel 2: `design-studio` steht nie hier).
+      { "from": "git-entry", "allow": ["git-plugin", "git-ports"] },
       { "from": "plugin-host", "allow": ["lifecycle", "page", "platform", "quit", "settings", "workflows"] },
       // Das Studio: seine Logik, die Gäste der Chat-Vorschau, Sessions, Terminals und der Host der Teile.
       {
@@ -270,6 +295,48 @@
       {
         "from": "studio-assistants-plugin",
         "allow": ["page", "studio", "studio-assistants", "terminal", "plugin-host"]
+      },
+      // Die Interaktionsseiten: was der Zusammenbau kennt, dazu das Studio (Prototyp aus einem Stand, Ticket 20).
+      {
+        "from": "interactions-plugin",
+        "allow": [
+          "agent-inbox",
+          "agent-profiles",
+          "chat-preview",
+          "autopilot",
+          "claude-check",
+          "costs",
+          "diagnostics",
+          "environment",
+          "explorer",
+          "host",
+          "i18n",
+          "interaction-frame",
+          "interaction-mcp",
+          "independent-review",
+          "lifecycle",
+          "local-agent",
+          "mcp-endpoint",
+          "menu",
+          "providers",
+          "quit",
+          "rename",
+          "sessions",
+          "settings",
+          "setup",
+          "studio",
+          "system-monitor",
+          "terminal",
+          "windows",
+          "workflow",
+          "workflows",
+          "work-contexts",
+          "pull-requests",
+          "page",
+          "platform",
+          "assembly",
+          "plugin-host"
+        ]
       },
       {
         "from": "assembly",
@@ -286,6 +353,8 @@
           "outside-file-sync",
           "host",
           "i18n",
+          "interaction-frame",
+          "interaction-mcp",
           "independent-review",
           "lifecycle",
           "local-agent",
@@ -306,8 +375,10 @@
           "pull-requests",
           "page",
           "git-plugin",
+          "git-entry",
           "design-studio",
           "studio-assistants-plugin",
+          "interactions-plugin",
           "plugin-host",
           "platform"
         ]

@@ -6,12 +6,13 @@ import type { SessionId } from '../../../../shared/brands'
 import type { NativeCapabilities } from '../../../../shared/sessions/native-provider'
 import type { NativeSnapshot } from '../../../../shared/sessions/native-session'
 import { useNativeChatStore } from '../../stores/native-chat'
+import { usePluginSlotsStore } from '../../stores/plugin-slots'
 import { useNativeReferences, type ReferenceCatalog } from '../../composables/use-native-references'
 import NativeComposerContext from './NativeComposerContext.vue'
 import NativeContextMeter from './NativeContextMeter.vue'
 import NativeSessionWords from './NativeSessionWords.vue'
 import type { NativeGrant } from '../../../../shared/sessions/native-grants'
-import type { RunTokens } from '../../composables/use-native-stream'
+import type { RunTokens } from '../../sessions/native-run-tokens'
 import NativeSkillText from './NativeSkillText.vue'
 import NativeQueue from './NativeQueue.vue'
 import NativeOptions from './NativeOptions.vue'
@@ -22,7 +23,7 @@ import NativeAttachmentNotices from './NativeAttachmentNotices.vue'
 import NativeComposerWork from './NativeComposerWork.vue'
 import NativePageContext from './NativePageContext.vue'
 import { imageFile } from '../../../../shared/sessions/native-context'
-import { composerKey, composerSettings } from '../../sessions/native-composer'
+import { composerKey, composerSettings, composing, offersInteractions } from '../../sessions/native-composer'
 import { useNativeComposerTexts } from '../../composables/use-native-composer-texts'
 import { sessionModel, sessionTools } from '../../sessions/native-options'
 
@@ -41,6 +42,7 @@ const props = defineProps<{
   catalog?: ReferenceCatalog | undefined
 }>()
 const draft = useNativeChatStore().draftFor(props.sessionId)
+const slots = usePluginSlotsStore()
 const emit = defineEmits<{ submit: []; interrupt: []; context: [button: HTMLElement] }>()
 const allowed = computed(() => !!props.mail && !!props.snapshot && !props.busy && !props.mail.blocked.value)
 const sendable = computed(() => (draft.mail ? allowed.value && props.mail?.valid.value : props.canSend))
@@ -83,6 +85,8 @@ const lockedReview = computed(() => !!draft.review && (discardBlocked.value || !
 const pageLocked = computed(() => props.busy || lockedReview.value || props.snapshot?.phase === 'active')
 const interruptDisabled = computed(() => props.busy || props.snapshot?.phase !== 'active' || !!props.snapshot.control)
 const skills = computed(() => props.capabilities?.features.skills === 'confirmed')
+/** „Interaktiv darstellen …“ der Erweiterung, nur wenn der Anbieter den Server annehmen kann (Ticket 41). */
+const interaction = computed(() => (offersInteractions(props.capabilities) ? slots.nativeChat?.composer : undefined))
 const { messages, t, labels, texts, sendLabel, sendTitle, inputTitle } = useNativeComposerTexts(
   props.sessionId,
   draft,
@@ -131,7 +135,7 @@ function togglePicker() {
 const addressable = computed(() => allowed.value && query.value?.tab === 'files')
 defineExpose({ focus })
 function enter(event: KeyboardEvent) {
-  if (addressable.value && event.key === 'Tab' && !event.shiftKey && !event.isComposing) {
+  if (addressable.value && event.key === 'Tab' && !event.shiftKey && !composing(event)) {
     event.preventDefault()
     address()
     return
@@ -178,8 +182,9 @@ function leave(event: FocusEvent) {
       @open="openPicker"
       ><button v-if="allowed" type="button" class="button quiet" @click="address">
         <AtSign :size="14" />{{ labels.sessions }}
-      </button></NativeReferencePicker
-    >
+      </button>
+      <component :is="interaction" v-if="interaction" :session-id="sessionId"
+    /></NativeReferencePicker>
     <p v-if="alert" role="alert">{{ alert }}</p>
     <NativeAttachmentNotices
       :collision="draft.collisions[0]"

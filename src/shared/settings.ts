@@ -15,7 +15,7 @@
  */
 import * as v from 'valibot'
 import { agentProviderIdSchema, DEFAULT_PROVIDER_ID } from './agent-provider'
-import { historyPolicy } from './markdown-history'
+import { historyPolicy } from './markdown-history-policy'
 import {
   LISTED_RIBBON_AREAS,
   STORED_RIBBON_AREAS,
@@ -25,9 +25,9 @@ import {
 } from './ribbon-areas'
 import { GIT_BAR_MAX_WIDTH, GIT_BAR_MIN_WIDTH, SIDEBAR_MAX_WIDTH, SIDEBAR_MIN_WIDTH } from './sidebar-width'
 import { isRecord } from './util/as-object'
-import { providerTarget } from './sessions/provider-offer'
+import { providerTarget } from './sessions/provider-target'
 import { contextThresholdSchema, defaultContextThresholds } from './sessions/native-context-usage'
-import { BACKLOG_SECTIONS } from './workflow/backlog'
+import { BACKLOG_SECTIONS } from './workflow/backlog-sections'
 import { MCP_ENDPOINT_DEFAULT_PORT, MCP_ENDPOINT_MAX_PORT, MCP_ENDPOINT_MIN_PORT } from './mcp/endpoint'
 import {
   OLLAMA_DEFAULT_PORT,
@@ -198,6 +198,16 @@ const CORE_SETTINGS = {
    * Schlüssel bleibt aus der Zeit der Reiter; deren Werte gelten weiter (Entscheidung 14),
    * auch das frühere `sessions`, das die Oberfläche als Workspace liest (`ribbonAreaOf`).
    */
+  projectMapView: v.optional(
+    perFolder(
+      v.object({
+        list: v.boolean(),
+        overview: v.boolean(),
+        days: v.optional(v.pipe(v.number(), v.safeInteger(), v.minValue(0), v.maxValue(3650)), 30)
+      })
+    ),
+    () => ({})
+  ),
   sidebarTabs: v.optional(perFolder(v.union([v.picklist(STORED_RIBBON_AREAS), userArea])), () => ({})),
   /** Die Git-Leiste je Umgebung (git/06). */
   gitBar: v.optional(perFolder(gitBar), () => ({})),

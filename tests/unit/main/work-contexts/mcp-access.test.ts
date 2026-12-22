@@ -5,7 +5,7 @@ import { MCP_REDEEM_WINDOW_MS } from '@src/shared/work-contexts/mcp-access'
 import { absolutePath } from '@src/shared/brands'
 import { workContexts } from '@src/shared/contract/work-contexts'
 import { memoryWorkContextStore } from '@tests/fakes/work-context-store'
-import { fakeStudioToolHost } from '@tests/fakes/studio-tool-host'
+import { fakeLocalToolHost } from '@tests/fakes/local-tool-host'
 import { files, env, user, goal, note, denied, valueOf, setup } from './mcp-seed'
 
 describe('Lokaler MCP-Zugang (Ticket 69)', () => {
@@ -31,7 +31,7 @@ describe('Lokaler MCP-Zugang (Ticket 69)', () => {
         files,
         () => 1
       ),
-      host: { ...fakeStudioToolHost(), server: undefined },
+      host: { ...fakeLocalToolHost(), server: undefined },
       now: () => 1,
       token: () => 't',
       id: () => crypto.randomUUID(),

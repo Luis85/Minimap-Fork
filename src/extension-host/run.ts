@@ -128,7 +128,7 @@ async function prepareAll(
     const setStatus = (word: string | null) => area.status({ key: part.key, word })
     const made = createExtensionApi(client, { ...manifest, enter, intercept, statusWords, setStatus }, repeat)
     const extension = lazyExtension(() => load(part), made.api)
-    const dispose = () => (extension.dispose(), made.dispose(), intercepts.clear())
+    const dispose = () => (gate.close(), extension.dispose(), made.dispose(), intercepts.clear())
     running.set(part.key, {
       key: part.key,
       extension,
@@ -161,7 +161,7 @@ export async function runHost(session: HostSession, load: (part: MainPart) => Pr
   const running = new Map<string, Running>()
 
   area.onPing(() => area.alive())
-  const events = hostEvents(core.events)
+  const events = hostEvents(core.events, true)
   // Bereitlegen wartet zuerst auf `parts`; die Handler unten stehen vor der ersten Nachricht.
   const prepared = prepareAll(core, events, load, running)
   const notRunning = (id: number) => area.reply({ call: id, answer: { reason: 'not-running' } })
@@ -219,9 +219,8 @@ export async function runHost(session: HostSession, load: (part: MainPart) => Pr
 
   const { activation, atOnce } = await prepared
   // Gleich zu starten (`start`) der Reihe nach und vor dem Nachlesen: Ihre Handler aus `activate` bekommen die Lücke.
-  // Was solange live kommt, wartet (`hold`), sonst brächte das Nachlesen es ein zweites Mal. Aufrufe warten darauf
+  // Was solange live kommt, wartet ab der ersten Anmeldung, sonst brächte das Nachlesen es ein zweites Mal. Aufrufe warten darauf
   // nicht; ein hängendes `activate` hält nur die übrigen dieser Liste auf.
-  events.hold()
   for (const key of atOnce) await activation.activate(key)
   const resume = await area.cursor().catch(() => undefined)
   if (resume?.cursor) await events.catchUp(resume.cursor)

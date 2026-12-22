@@ -39,9 +39,6 @@ async function editor(id: string | undefined, stored: Record<string, WorkContext
     attach: true,
     props: { id },
     api: {
-      pullRequests: {
-        list: async () => ({ value: { items: [], revision: 0, invalid: 0, syncedAt: null, login: null } })
-      },
       workContexts: {
         read: ({ id: wanted }) => Promise.resolve({ value: contexts[wanted]! }),
         list: () => Promise.resolve({ value: [] }),

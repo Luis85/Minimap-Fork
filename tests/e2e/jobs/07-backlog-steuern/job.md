@@ -316,3 +316,14 @@ Datei: `inkrement-planen.e2e.mjs`
 2. Alpha als Paket „Lieferung“ speichern und die PR-Datei im zugehörigen Worktree prüfen.
 3. Das Paket vormerken und die beiden offenen Tickets in der Auswahl prüfen.
 4. Drei abwählen. Nur Zwei bleibt vorgemerkt. Kein Lauf hat begonnen.
+
+## Projektbezug im Studio nachlesen
+
+Auf der Projektkarte führt eine verknüpfte Aufgabe zur Regel im Produktmodell. Der Rückweg erhält die Auswahl. Eine Aufgabe ohne Bezug bleibt ohne Schreibwirkung auf der Karte.
+
+### Journey: Eine Regel über Feature und Ticket öffnen und zur Auswahl zurückkehren
+
+1. Über das Ribbon die Projektkarte öffnen und Alpha auswählen.
+2. Der Verknüpfung ins Studio folgen und zum Feature zurückkehren.
+3. In der Nahansicht die gleiche Regel am Ticket öffnen und die Auswahl wiederherstellen.
+4. Zu einer Aufgabe ohne Bezug wechseln und prüfen, dass die Dateien unverändert sind.

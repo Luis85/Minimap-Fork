@@ -13,8 +13,16 @@ const TIMERS: Record<string, string> = {
   'src/extension-host/run.ts':
     'Der Takt für files.poll der API v1: Eine Erweiterung sieht nach einer Datei, nicht nach einer Tatsache.',
   'src/main/adapters/electron/diagnostics.ts': 'Messwerte jede Sekunde, solange die Diagnose aufzeichnet.',
+  'src/main/adapters/remote-control/stream.ts':
+    'Das Lebenszeichen hält die Verbindung zum Handy offen und beendet sie auch ohne weitere Ausgabe nach Ablauf der Berechtigung.',
+  'src/main/app/test-remote-control.ts':
+    'Die isolierte Paketprobe beobachtet die Kopplung und erste Testnachricht ohne Anwendungsfenster oder Ereigniskatalog.',
+  'src/renderer/src/components/sessions/RemoteControl.vue':
+    'Nur bei geöffnetem Dialog: Kopplung und Ablauf der Geräte und Einmalcodes kommen vom lokalen HTTPS-Server, den der Ereigniskatalog nicht kennt.',
   'src/main/agent-inbox/autopilot-questions.ts':
     'Wiederholt das Übernehmen offener Fragen, das an einer belegten Hintergrund-Session oder am Lauf scheitern kann; ob sie frei ist, fragt inspect beim Anbieter, und der Stand des Laufs steht in einer Datei, die kein Ereignis meldet. Neue Stände der Inbox kommen über subscribe, nicht über die Uhr (architecture/138 geprüft).',
+  'src/main/agent-inbox/autopilot-decisions.ts':
+    'Setzt einen Ticketlauf nach seiner Entscheidung fort (Q94), wie die Übernahme offener Fragen: Ob die Hintergrund-Session frei ist, fragt inspect beim Anbieter, und der Stand des Laufs steht in einer Datei, die kein Ereignis meldet.',
   'src/main/agent-inbox/delivery-service.ts':
     'Sieht bei belegter Session oder fehlender Anmeldung erneut nach; beides meldet der Katalog nicht.',
   'src/main/agent-inbox/index.ts':
@@ -48,6 +56,7 @@ const TIMERS: Record<string, string> = {
   'src/main/studio/token-blocks.ts':
     'Wartende Token-Blöcke, bis die Session frisch gefragt frei ist und kein Auftrag wartet (design-systems/08); das fragt der Block selbst, session.status-changed trägt weder Aufträge noch andere Anbieter (architecture/138 geprüft).',
   'src/main/system-monitor/monitor.ts': 'Quelle von system-monitor.pressure-changed: Sie misst die Last des Systems.',
+  'src/renderer/src/components/interactions/QuizTimer.vue': 'Uhr der verbleibenden Zeit eines Quiz mit Frist.',
   'src/renderer/src/components/sessions/NativeAutomations.vue':
     'Liest die Automationen einer nativen Session alle 10 s nach, solange niemand bearbeitet; sie stehen in den Daten des Anbieters, nicht im Katalog.',
   'src/renderer/src/components/sessions/NativeElapsed.vue': 'Uhr der verstrichenen Zeit eines laufenden Werkzeugs.',

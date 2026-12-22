@@ -18,6 +18,7 @@ import { nativeHandoff } from './native-handoff'
 import { nativeExcerpts } from './native-excerpts'
 import { nativeFork } from './native-fork'
 import { nativeExecution } from './native-execution'
+import { nativeReasoning } from './native-reasoning'
 import { nativeInventory } from './native-inventory'
 import { nativeAutomation } from './native-automation'
 import { nativePlan } from './native-plan'
@@ -71,6 +72,7 @@ const coreDe = {
   nativeExcerpts,
   nativeFork,
   nativeExecution,
+  nativeReasoning,
   nativeInventory,
   nativeAutomation,
   nativeDecision: {

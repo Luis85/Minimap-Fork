@@ -9,6 +9,7 @@ import { contract } from '@src/shared/contract'
 import { messagesFor } from '@src/shared/i18n'
 import { corePlugins } from '@src/shared/plugins'
 import { studioAssistantsPlugin } from '@src/shared/plugins/studio-assistants'
+import { studioAssistantsWithContract } from '@src/shared/plugins/studio-assistants/contract'
 import { switchedOff, switchedOrder } from '@src/shared/plugins/order'
 
 describe('Assistenten des Studios als Kern-Erweiterung (erweiterungen/31)', () => {
@@ -26,7 +27,12 @@ describe('Assistenten des Studios als Kern-Erweiterung (erweiterungen/31)', () =
   })
 
   it('die Bereiche und der Katalog behalten ihre Namen', () => {
-    expect(Object.keys(studioAssistantsPlugin.contract)).toEqual(['interviews', 'ideation', 'personas', 'researchPool'])
+    expect(Object.keys(studioAssistantsWithContract.contract)).toEqual([
+      'interviews',
+      'ideation',
+      'personas',
+      'researchPool'
+    ])
     expect(contract.interviews.ask.channel).toBe('interviews.ask')
     expect(contract.ideation.start.channel).toBe('ideation.start')
     expect(contract.personas.list.channel).toBe('personas.list')

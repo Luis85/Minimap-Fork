@@ -7,6 +7,12 @@ export const SHARED_LIST = 'src/shared/plugins/index.ts'
 /** Die drei Listen der Kern-Erweiterungen ab der Wurzel: Daten, Haupt-Teile, Renderer-Teile. */
 export const PLUGIN_LISTS = [SHARED_LIST, 'src/main/ipc/plugins/index.ts', 'src/renderer/src/plugins/index.ts']
 
+/**
+ * Die vierte Liste: dieselben Daten samt Vertrag (`corePluginsWithContract`), je Erweiterung aus `./<id>/contract`.
+ * Fehlt sie in einem Stand (die Vorlage der Probe), bleibt sie aus.
+ */
+export const CONTRACT_LIST = 'src/shared/plugins/contracts.ts'
+
 /** Wo ein Kommentar ab `at` endet (Index nach ihm), sonst `at`. */
 function afterComment(text, at) {
   if (text.startsWith('//', at)) {

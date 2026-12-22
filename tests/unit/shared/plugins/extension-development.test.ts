@@ -6,6 +6,7 @@
 import { describe, expect, it } from 'vitest'
 import { corePlugins } from '@src/shared/plugins'
 import { extensionDevelopmentPlugin } from '@src/shared/plugins/extension-development'
+import { extensionDevelopmentWithContract } from '@src/shared/plugins/extension-development/contract'
 import { switchedOff } from '@src/shared/plugins/order'
 import { stoppedCommands } from '@src/shared/plugins/registry'
 import { uiCommands } from '@src/shared/commands'
@@ -21,7 +22,7 @@ describe('Erweiterungs-Entwicklung als Kern-Erweiterung (erweiterungen/32)', () 
 
   it('Vertrag unter dem alten Namen, Ausnahme von der Vertrauensfrage als Fähigkeit', () => {
     expect(
-      Object.values(extensionDevelopmentPlugin.contract.extensionDevelopment).map(({ channel }) => channel)
+      Object.values(extensionDevelopmentWithContract.contract.extensionDevelopment).map(({ channel }) => channel)
     ).toEqual(['extension-development.state', 'extension-development.choose-folder'])
     expect(extensionDevelopmentPlugin.capabilities).toEqual(['trust-exemption', 'session-tools'])
   })

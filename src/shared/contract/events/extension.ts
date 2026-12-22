@@ -13,7 +13,7 @@ import * as v from 'valibot'
 import { eventIdSchema } from '../../brands'
 import { CLI_NAME } from '../../plugins/define'
 import { coreEventSchema, type CoreEvent } from './index'
-import { eventTime, PAYLOAD_FIELDS, PAYLOAD_KEY, payloadWord } from './define'
+import { environment, eventTime, PAYLOAD_FIELDS, PAYLOAD_KEY, payloadWord } from './define'
 
 /** Ein Name `ext.<id>.<was-geschah>`: `<id>` ist die Kennung der Erweiterung, beide Teile wie ihre Befehle (CLI). */
 const EXT_EVENT_NAME = new RegExp(`^ext\\.${CLI_NAME.source.slice(1, -1)}\\.${CLI_NAME.source.slice(1, -1)}$`)
@@ -53,6 +53,7 @@ export const extEventNameSchema = v.pipe(v.string(), v.check(isExtEventName)) as
 /** Die Hülle eines eigenen Ereignisses, gleich welche Erweiterung es erklärt. */
 export const extEventSchema = v.object({
   name: extEventNameSchema,
+  origin: v.exactOptional(v.strictObject({ version: v.literal(1), environment: v.nullable(environment) })),
   id: eventIdSchema,
   at: eventTime,
   payload: v.pipe(v.record(v.pipe(v.string(), v.regex(PAYLOAD_KEY)), payloadWord), v.maxEntries(PAYLOAD_FIELDS))

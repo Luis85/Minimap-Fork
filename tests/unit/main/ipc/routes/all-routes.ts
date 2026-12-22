@@ -1,3 +1,5 @@
+import { testGitMain } from '../plugins/test-git-main'
+import { createTraceStore } from '@src/main/diagnostics/trace-store'
 import { jsonProfile } from '@src/main/adapters/app-data/profile'
 import { memoryAppData } from '@tests/fakes/app-data'
 import { onTestFinished } from 'vitest'
@@ -11,7 +13,7 @@ export function allRoutes(parts: Record<string, unknown> = {}) {
   return routeHarness<Page>((router) => {
     const appData = memoryAppData().appData
     const profile = jsonProfile(appData, { error: () => {} }, 'posix')
-    const routes = routeAll(router, {
+    const dependencies = {
       platform: { id: 'linux' },
       cli: {},
       reviewProfile: profile.reviews,
@@ -40,7 +42,13 @@ export function allRoutes(parts: Record<string, unknown> = {}) {
       localTools: { offerStudio: () => ({ dispose() {} }) },
       // Die Inbox baut ihre Dienste beim Start (erweiterungen/08): ihr Journal antwortet nicht. Das Studio legt seine
       // Aufnahmen erst bei Gebrauch ab.
-      ports: { inboxJournal: () => async () => ({ reason: 'unavailable' }), captureStore: () => ({}) },
+      // Die Interaktionsseiten: der Speicher der Fragen ist leer.
+      ports: {
+        inboxJournal: () => async () => ({ reason: 'unavailable' }),
+        captureStore: () => ({}),
+        interactionStore: () => ({}),
+        canonicalPath: async (path: string) => path
+      },
       agentProvider: {},
       policy: {},
       log: { error: () => {}, warn: () => {}, info: () => {} },
@@ -54,8 +62,6 @@ export function allRoutes(parts: Record<string, unknown> = {}) {
       windows: {},
       // Git (`git.*`, architecture/131) und die Erweiterung Worktrees (architecture/127) hören beim Start auf die Listen der Wächter.
       worktrees: { onViewsChanged: () => ({ dispose() {} }) },
-      // Das Innenleben der Erweiterung Git aus ihrer Zusammenbau-Datei (architecture/134), dieselben Platzhalter.
-      gitInternals: { worktrees: { onViewsChanged: () => ({ dispose() {} }) } },
       files: {},
       scopes: createConnectionScopes(() => {}),
       system: {},
@@ -74,7 +80,8 @@ export function allRoutes(parts: Record<string, unknown> = {}) {
       quitting: () => false,
       sessionTools: { all: () => [] },
       ...parts
-    } as unknown as RouteDependencies)
+    } as unknown as RouteDependencies
+    const routes = routeAll(router, dependencies, createTraceStore().ports, testGitMain())
     onTestFinished(() => routes.dispose())
   })
 }

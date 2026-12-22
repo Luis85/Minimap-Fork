@@ -11,6 +11,7 @@ import { gitBar } from '@src/shared/contract/git-bar'
 import { messagesFor } from '@src/shared/i18n'
 import { corePlugins } from '@src/shared/plugins'
 import { gitPlugin } from '@src/shared/plugins/git'
+import { gitWithContract } from '@src/shared/plugins/git/contract'
 import { effectiveDisabled, switchedOrder } from '@src/shared/plugins/order'
 import { contractOf, settingsOf, stoppedCommands } from '@src/shared/plugins/registry'
 
@@ -24,7 +25,7 @@ describe('Git als feste Kern-Erweiterung (architecture/130)', () => {
   })
 
   it('nimmt die Bereiche `git`, `gitActions` und `gitBar` des Vertrags mit, unter ihren Kanälen', () => {
-    expect(Object.keys(contractOf([gitPlugin]))).toEqual(['git', 'gitActions', 'gitBar'])
+    expect(Object.keys(contractOf([gitWithContract]))).toEqual(['git', 'gitActions', 'gitBar'])
     expect(contract.git).toBe(git)
     expect(contract.gitActions).toBe(gitActions)
     expect(contract.gitBar).toBe(gitBar)

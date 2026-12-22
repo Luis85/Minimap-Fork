@@ -1,3 +1,4 @@
+import { pullRequests } from '@src/shared/contract/pull-requests'
 import { mount } from '@vue/test-utils'
 import PersonalWorkContext from '@src/renderer/src/components/work-contexts/PersonalWorkContext.vue'
 import { useCheckoutSelectionStore } from '@src/renderer/src/stores/checkout-selection'
@@ -5,7 +6,6 @@ import { beforeEach, describe, it, expect, vi } from 'vitest'
 import { createPinia, setActivePinia } from 'pinia'
 import { useFakeApi } from '../../../api-module'
 import { createFakeApi, type FakeApi } from '../../../fake-api'
-import { contract } from '@src/shared/contract'
 import { useStartTargetsStore } from '@src/renderer/src/stores/start-targets'
 import { usePullRequestsStore } from '@src/renderer/src/stores/pull-requests'
 import { useWorkContextSessionsStore } from '@src/renderer/src/stores/work-context-sessions'
@@ -33,7 +33,7 @@ const target: PersonalTarget = {
     base: 'main',
     worktree: path,
     github: null,
-    owner: null,
+    assignees: [],
     stage: 'ideation',
     local: true,
     closed: false,
@@ -53,7 +53,7 @@ beforeEach(() => {
 })
 describe('Persönliche Arbeitskopie', () => {
   it('öffnet über den persönlichen Eintrag genau die zugehörige Arbeitskopie und den Arbeitsstand', async () => {
-    api.answer(contract.pullRequests.personal, () => ({ value: target }))
+    api.answer(pullRequests.personal, () => ({ value: target }))
     const store = usePersonalTargetStore()
     await store.refresh()
     const choose = vi.spyOn(useCheckoutSelectionStore(), 'choose')
@@ -65,7 +65,7 @@ describe('Persönliche Arbeitskopie', () => {
   })
   it('bündelt gleichzeitige Anfragen und prüft vor einem neuen Start erneut', async () => {
     const query = vi.fn(() => ({ value: target }))
-    api.answer(contract.pullRequests.personal, query)
+    api.answer(pullRequests.personal, query)
     const store = usePersonalTargetStore()
     await Promise.all([store.refresh(), store.refresh()])
     expect(query).toHaveBeenCalledTimes(1)
@@ -74,20 +74,20 @@ describe('Persönliche Arbeitskopie', () => {
   })
   it('bewahrt explizite Ziele ohne neue Abfrage', async () => {
     const query = vi.fn(() => ({ value: target }))
-    api.answer(contract.pullRequests.personal, query)
+    api.answer(pullRequests.personal, query)
     const store = usePersonalTargetStore()
     expect(await store.destination('/wahl')).toMatchObject({ path: '/wahl' })
     expect(query).not.toHaveBeenCalled()
   })
   it('blockiert bei einem Fehler, erhält aber das Verhalten ohne Git', async () => {
     const store = usePersonalTargetStore()
-    api.answer(contract.pullRequests.personal, () => ({ reason: 'busy' }))
+    api.answer(pullRequests.personal, () => ({ reason: 'busy' }))
     expect(await store.destination()).toBeNull()
-    api.answer(contract.pullRequests.personal, () => ({ reason: 'unsupported' }))
+    api.answer(pullRequests.personal, () => ({ reason: 'unsupported' }))
     expect(await store.destination()).toBeUndefined()
   })
   it('fragt bei eigener Arbeit und startet nach Abbruch nicht in main', async () => {
-    api.answer(contract.pullRequests.personal, () => ({ value: { ...target, sync: 'diverged' } }))
+    api.answer(pullRequests.personal, () => ({ value: { ...target, sync: 'diverged' } }))
     const store = usePersonalTargetStore()
     const ask = vi.spyOn(useDialogsStore(), 'confirm').mockResolvedValueOnce(false).mockResolvedValueOnce(true)
     expect(await store.destination()).toBeNull()
@@ -95,7 +95,7 @@ describe('Persönliche Arbeitskopie', () => {
     expect(ask).toHaveBeenCalledTimes(2)
   })
   it('beachtet den gewählten parallelen PR auch im persönlichen Arbeitsstand', async () => {
-    api.answer(contract.pullRequests.personal, () => ({ value: target }))
+    api.answer(pullRequests.personal, () => ({ value: target }))
     const store = usePersonalTargetStore()
     await store.refresh()
     const other = { ...target.pr, id: 'andere', worktree: '/parallel' }
@@ -132,7 +132,7 @@ describe('Persönliche Arbeitskopie', () => {
     expect(change).toHaveBeenCalledTimes(1)
   })
   it('übergibt die Kopie an Shell und Terminal und respektiert einen inzwischen abgebrochenen Start', async () => {
-    api.answer(contract.pullRequests.personal, () => ({ value: target }))
+    api.answer(pullRequests.personal, () => ({ value: target }))
     const store = usePersonalTargetStore()
     const start = vi.fn()
     store.shell(start)
@@ -150,9 +150,9 @@ describe('Persönliche Arbeitskopie', () => {
   })
   it('verweigert fehlende oder belegte Kopien und verwirft veraltete Antworten', async () => {
     const store = usePersonalTargetStore()
-    api.answer(contract.pullRequests.personal, () => ({ value: { ...target, sync: 'busy' } }))
+    api.answer(pullRequests.personal, () => ({ value: { ...target, sync: 'busy' } }))
     expect(await store.destination()).toBeNull()
-    api.answer(contract.pullRequests.personal, () => ({ value: { ...target, pr: { ...target.pr, worktree: null } } }))
+    api.answer(pullRequests.personal, () => ({ value: { ...target, pr: { ...target.pr, worktree: null } } }))
     expect(await store.destination()).toBeNull()
     expect(store.failed).toBe(true)
     const previous = store.refresh()
@@ -163,7 +163,7 @@ describe('Persönliche Arbeitskopie', () => {
   })
   it('ruft abgeschaltete Erweiterungen nicht auf', async () => {
     const query = vi.fn(() => ({ value: target }))
-    api.answer(contract.pullRequests.personal, query)
+    api.answer(pullRequests.personal, query)
     useSettingsStore().values.pluginSwitches = { 'pull-requests': 'off' }
     expect(await usePersonalTargetStore().destination()).toBeUndefined()
     expect(query).not.toHaveBeenCalled()

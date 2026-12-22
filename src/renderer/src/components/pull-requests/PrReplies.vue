@@ -1,11 +1,12 @@
 <script setup lang="ts">
 import { computed } from 'vue'
-import { useMessages, currentLocale } from '../../composables/use-i18n'
+import { usePrMessages } from '../../composables/use-pr-messages'
+import { currentLocale } from '../../composables/use-i18n'
 import { usePullRequestsStore } from '../../stores/pull-requests'
 import type { PullRequest } from '../../../../shared/pull-requests'
 const props = defineProps<{ pr: PullRequest; index: number }>()
 const store = usePullRequestsStore()
-const t = useMessages()
+const t = usePrMessages()
 const m = computed(() => t.value.pullRequests)
 const note = computed(() => props.pr.notes[props.index])
 const key = computed(() => JSON.stringify(['reply', props.pr.id, note.value?.createdAt]))

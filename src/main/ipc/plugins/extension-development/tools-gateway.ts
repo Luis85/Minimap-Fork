@@ -27,12 +27,12 @@ import {
   type ExtensionToolAnswer
 } from '../../../../shared/extension-tools/tools'
 import type { ExtensionProfile } from '../../../ports/extension-profile'
-import type { StudioPipeListener, StudioToolHost } from '../../../ports/studio-tool'
+import type { StudioPipeListener, LocalToolHost } from '../../../ports/studio-tool'
 import type { ExtensionToolAnswers, StoredGrant } from '../extension-tool-answers'
 
 interface Options {
   /** Pipe und Dateien (`extensionToolsHost`); ohne bekommt keine Session den Server. */
-  host: StudioToolHost | undefined
+  host: LocalToolHost | undefined
   /** Die Grants (`extension-tools.json`). */
   extensionProfile: Pick<ExtensionProfile, 'grants' | 'grant'>
   /** Die Regeln des Kerns für jede Frage. */

@@ -13,7 +13,10 @@ import { corePlugins } from '../../../shared/plugins'
 import { ownerOf, pageOptions, pagesOf } from '../../../shared/plugins/registry'
 
 /** Seiten ohne Angaben: Der Name allein ist die Ansicht; dazu die Seiten der Kern-Erweiterungen. */
-const simplePages = [...(['archive', 'ended', 'settings', 'imports'] as const), ...pagesOf(corePlugins)] as const
+const simplePages = [
+  ...(['archive', 'ended', 'settings', 'imports', 'projectMap'] as const),
+  ...pagesOf(corePlugins)
+] as const
 
 /**
  * Die Seite einer Nutzer-Erweiterung (erweiterungen/10): `<id>.<seite>`, wie Nutzer-Erweiterungen Namen bekommen.
@@ -133,8 +136,9 @@ export function pluginPageRuns(name: string, running: ReadonlySet<string>): bool
   return owner !== undefined && running.has(owner)
 }
 
-/** Will die Seite wissen, ob sie verdeckt ist? `hidden` einer Kern-Erweiterung (Studio, Systemmonitor). */
-export const pageWantsHidden = (kind: PageKind | undefined): boolean => pageOptions(corePlugins, kind)?.hidden === true
+/** Will die Seite wissen, ob sie verdeckt ist? `hidden` einer Kern-Erweiterung (Studio, Systemmonitor, Entscheidungen). */
+export const pageWantsHidden = (kind: PageKind | undefined): boolean =>
+  kind === 'projectMap' || pageOptions(corePlugins, kind)?.hidden === true
 
 /**
  * Nimmt der Filter der Seite Strg+F (suche/07, Q13)? Nur, wenn die Seite ihr Feld

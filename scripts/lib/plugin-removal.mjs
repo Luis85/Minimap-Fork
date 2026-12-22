@@ -100,11 +100,15 @@ const keyOf = (name) => (ts.isIdentifier(name) || ts.isStringLiteral(name) ? nam
 function isEntry(node, names) {
   if (ts.isIdentifier(node)) return names.has(node.text)
   if (ts.isShorthandPropertyAssignment(node)) return names.has(node.name.text)
-  return ts.isPropertyAssignment(node) && ts.isIdentifier(node.initializer) && names.has(node.initializer.text)
+  if (!ts.isPropertyAssignment(node)) return false
+  const value = node.initializer
+  const binding = ts.isCallExpression(value) ? value.expression : value
+  return ts.isIdentifier(binding) && names.has(binding.text)
 }
 
 /**
- * Nimmt Import und Eintrag der Erweiterung `id` aus dem Text einer Liste: den Import aus `./<id>` und jedes Element
+ * Nimmt Import und Eintrag der Erweiterung `id` aus dem Text einer Liste: den Import aus `./<id>` (oder `./<id>/contract`,
+ * die Liste samt Vertrag) und jedes Element
  * eines Array-Literals (auch als Argument eines Aufrufs wie `checkedPlugins([...])`) oder jede Eigenschaft eines
  * Objekt-Literals nach `id` (`'system-monitor': systemMonitorMain`), die eine Bindung des Imports nennt.
  */
@@ -117,26 +121,35 @@ export function withoutPlugin(text, id) {
     if (
       ts.isImportDeclaration(statement) &&
       ts.isStringLiteral(statement.moduleSpecifier) &&
-      statement.moduleSpecifier.text === `./${id}`
+      [`./${id}`, `./${id}/contract`].includes(statement.moduleSpecifier.text)
     ) {
       imports += 1
       ranges.push(importRange(text, statement))
       const bindings = statement.importClause?.namedBindings
       if (bindings && ts.isNamedImports(bindings)) for (const element of bindings.elements) names.add(element.name.text)
     }
+  // Der gebundene Haupt-Teil einer festen Erweiterung kann als Parameter
+  // seines importierten Typs in die Liste eingehen. Die Bindung gilt nur dort.
   let entries = 0
-  const visit = (node) => {
+  const visit = (node, bindings = names) => {
+    if (ts.isFunctionDeclaration(node)) {
+      bindings = new Set(bindings)
+      for (const { name, type } of node.parameters) {
+        if (ts.isIdentifier(name) && type && ts.isTypeReferenceNode(type) && names.has(type.typeName.getText(source)))
+          bindings.add(name.text)
+      }
+    }
     const list = ts.isArrayLiteralExpression(node)
       ? node.elements
       : ts.isObjectLiteralExpression(node)
         ? node.properties
         : undefined
     for (const [index, item] of (list ?? []).entries())
-      if (isEntry(item, names)) {
+      if (isEntry(item, bindings)) {
         entries += 1
         ranges.push(itemRange(text, list, index))
       }
-    ts.forEachChild(node, visit)
+    ts.forEachChild(node, (child) => visit(child, bindings))
   }
   visit(source)
   if (imports === 0 || entries === 0) return { reason: 'list-entry-missing' }

@@ -1,6 +1,9 @@
+import { useIdeaDraftStore } from '../idea-draft'
 import { defineStore } from 'pinia'
 import { computed, reactive, ref, shallowRef, watch } from 'vue'
 import type { IdeaFailure, IdeaRequest, IdeaVersion } from '../../../../shared/contract/ideation'
+import type { ApiOf } from '../../../../shared/contract/define'
+import type { ideation } from '../../../../shared/contract/ideation'
 import { api } from '../../app/api'
 import { m } from '../../composables/use-i18n'
 import {
@@ -12,6 +15,8 @@ import { useBrowserTabsStore } from '../browser-tabs'
 import { useEnvironmentStore } from '../environment'
 import { useStudioStore } from '../studio'
 import { useStudioDesignSystemsStore } from '../studio-design-systems'
+
+export const proposeModel: ApiOf<typeof ideation>['proposals'] = (input) => api.ideation.proposals(input)
 
 type Reason = IdeaFailure['reason']
 type Research = { id: string; status: 'running' | 'done' | 'failed' | 'cancelled'; insights: string[] }
@@ -53,6 +58,8 @@ export const useStudioIdeasStore = defineStore('studio-ideas', () => {
     get: () => drafts.get(selected.value ?? '') ?? '',
     set: (text: string) => drafts.set(selected.value ?? '', text)
   })
+  const currentDraft = useIdeaDraftStore()
+  watch(draft, (text) => currentDraft.set(env.environment?.path, text), { flush: 'sync' })
   const includeResearch = ref(false)
   const designSystems = useStudioDesignSystemsStore()
   /** Die Wahl „Designsystem“ (D19); `undefined`: die Vorbelegung, `null`: „Keins“. */
@@ -257,6 +264,7 @@ export const useStudioIdeasStore = defineStore('studio-ideas', () => {
       for (const state of studies.values()) if (state.status === 'running') stop(state.id)
       studies.clear()
       drafts.clear()
+      currentDraft.set(undefined, '')
       versions.value = []
       visible.value = false
       includeResearch.value = false

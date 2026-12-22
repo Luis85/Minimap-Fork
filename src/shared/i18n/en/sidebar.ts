@@ -46,13 +46,21 @@ export const sidebar: SidebarMessages = {
     imports: 'Import & Sync',
     label: 'Areas',
     areaLabel: (name: string, count: string) => `${name}, ${count}`,
+    mapGap: 'No function in the product model is linked to this item yet.',
+    mapBack: 'Back to project map',
+    mapFeatures: 'Features on the map',
+    mapDays: 'History in days',
+    mapAll: 'Use 0 for the entire history.',
+    mapEmpty: 'No features in this project.',
+    mapUnavailable: 'This item is no longer available.',
     areas: {
       workspace: 'Workspace',
       sessions: 'Sessions',
       features: 'Feature Backlog',
       workflows: 'Workflows',
       explorer: 'Files',
-      workContexts: 'Work Contexts'
+      workContexts: 'Work Contexts',
+      projectMap: 'Project map'
     },
     settings: 'Settings',
     expand: 'Expand bar',

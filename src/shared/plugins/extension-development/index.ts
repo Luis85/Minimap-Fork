@@ -8,7 +8,6 @@
  *
  * Die Namen bleiben (Entscheidung 5): Vertrag `extension-development.*`, Datei `userData/extension-development.json`.
  */
-import { extensionDevelopment } from '../../contract/extension-development'
 import { extensionDevelopment as de } from '../../i18n/de/extension-development'
 import { extensionDevelopment as en } from '../../i18n/en/extension-development'
 import { definePlugin } from '../define'
@@ -17,7 +16,6 @@ export const extensionDevelopmentPlugin = definePlugin({
   id: 'extension-development',
   title: (m) => m.extensionDevelopment.title,
   defaultSwitch: 'off',
-  contract: { extensionDevelopment },
   messages: { de: { extensionDevelopment: de }, en: { extensionDevelopment: en } },
   settings: {},
   menuCommands: {},

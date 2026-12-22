@@ -46,7 +46,7 @@ export const pullRequests = {
   favorite: 'Favorit',
   emptyFavorites: 'Keine Favoriten',
   sort: 'Sortierung',
-  owner: 'Verantwortlich',
+  assignee: 'Zugewiesen an',
   rank: 'Rang',
   stage: 'Stufe',
   context: 'Arbeitsstand',

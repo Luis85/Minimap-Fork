@@ -1,13 +1,13 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import { prStages } from '../../../../shared/pull-requests'
-import { useMessages } from '../../composables/use-i18n'
+import { usePrMessages } from '../../composables/use-pr-messages'
 import { usePullRequestsStore } from '../../stores/pull-requests'
 import { active, matchesFilter, filters } from '../../pull-requests/list'
 import AppIcon from '../ui/AppIcon.vue'
 const store = usePullRequestsStore()
 defineProps<{ names: ReadonlyMap<string, string> }>()
-const t = useMessages()
+const t = usePrMessages()
 const m = computed(() => t.value.pullRequests)
 const counts = computed(() => {
   const groups = new Map<string, { open: number; blocked: number }>()
@@ -26,7 +26,7 @@ function scope(id: string, title: string) {
     ? title + ' · ' + count.open + ' ' + m.value.open + ' · ' + count.blocked + ' ' + m.value.filters.blocked
     : title
 }
-const owners = computed(() => [...new Set(store.items.flatMap((p) => (p.owner ? [p.owner] : [])))].sort())
+const assignees = computed(() => [...new Set(store.items.flatMap((p) => p.assignees))].sort())
 </script>
 <template>
   <div class="pr-row filters">
@@ -43,12 +43,12 @@ const owners = computed(() => [...new Set(store.items.flatMap((p) => (p.owner ? 
       <option value="">{{ m.stage }} · {{ m.filters.all }}</option>
       <option v-for="s in prStages" :key="s" :value="s">{{ m.stages[s] }}</option>
     </select>
-    <select v-model="store.owner" :aria-label="m.owner">
-      <option value="">{{ m.owner }} · {{ m.filters.all }}</option>
-      <option v-for="name in owners" :key="name" :value="name">{{ name }}</option>
+    <select v-model="store.assignee" :aria-label="m.assignee">
+      <option value="">{{ m.assignee }} · {{ m.filters.all }}</option>
+      <option v-for="name in assignees" :key="name" :value="name">{{ name }}</option>
     </select>
     <select :aria-label="m.sort" v-model="store.sort">
-      <option v-for="key in ['rank', 'name', 'stage', 'owner', 'context'] as const" :key="key" :value="key">
+      <option v-for="key in ['rank', 'name', 'stage', 'assignee', 'context'] as const" :key="key" :value="key">
         {{ m[key] }}
       </option>
     </select>

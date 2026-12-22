@@ -1,3 +1,4 @@
+import { documentWords } from '@tests/support/studio-document'
 import { createHandoffJournal } from '@src/main/adapters/app-data/handoff-journal'
 import { cp, mkdir, mkdtemp, readFile, readdir, realpath, rm } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
@@ -9,7 +10,6 @@ import type { HandoffQueue, HandoffQueueParts } from '@src/main/studio/handoff-q
 import type { HandoffRequest } from '@src/main/studio/handoff-write'
 import { APP_FILES, type AppData, type AppFile } from '@src/main/ports/app-data'
 import { absolutePath, type AbsolutePath, type SessionId } from '@src/shared/brands'
-import { messages } from '@src/shared/i18n/current'
 import type { ListedNow } from '@src/shared/sessions/listed-activity'
 import type { TerminalScreen } from '@src/shared/terminal'
 import { sid } from '@tests/fakes/session-id'
@@ -82,7 +82,7 @@ function queueFor(world: World, extra: Partial<HandoffQueueParts> = {}): Handoff
     beginTyping: (id) => !typing.has(id) && !!typing.add(id),
     endTyping: (id) => void typing.delete(id),
     platform: process.platform === 'win32' ? 'win32' : 'posix',
-    words: () => messages().studio.handoff.document,
+    words: () => documentWords(),
     now: () => new Date('2026-12-12T10:00:00.000Z'),
     pause: async () => {},
     changed: () => {},
@@ -428,7 +428,7 @@ describe('Auftrag anlegen und zustellen (Q10, N5, S5, S8)', () => {
   })
 
   it('Session mit Studio-Werkzeug: der Auftrag bittet um report_result, nicht um die Datei (design-studio/24, S8)', async () => {
-    const words = messages().studio.handoff.document
+    const words = documentWords()
     const queue = make({ resultWay: () => ({ kind: 'tool' }) })
     await queue.send(world.env, await request(), kunde)
     const text = await readFile(handoffFile(world.env), 'utf8')
@@ -438,7 +438,7 @@ describe('Auftrag anlegen und zustellen (Q10, N5, S5, S8)', () => {
   })
 
   it('andere Sessions bleiben auf dem Dateiweg, mit Grund (Q15, N15)', async () => {
-    const words = messages().studio.handoff.document
+    const words = documentWords()
     const queue = make({ resultWay: () => ({ kind: 'file', reason: 'not-studio-started' }) })
     await queue.send(world.env, await request(), kunde)
     expect(await readFile(handoffFile(world.env), 'utf8')).toContain(words.resultHint)

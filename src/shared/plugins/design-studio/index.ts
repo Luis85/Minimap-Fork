@@ -8,20 +8,16 @@
  * `APP_FILES` und die Art `--minimap-mcp-server=studio`. Die Gäste der Chat-Vorschau und der Bereich `browser.*`
  * bleiben Kern (erweiterungen/30).
  */
-import { studio } from '../../contract/studio'
-import { studioCheck } from '../../contract/studio-check'
-import { studioDesignSystems } from '../../contract/studio-design-systems'
-import { studioHandoffs } from '../../contract/studio-handoffs'
-import { studioNotes } from '../../contract/studio-notes'
 import { studio as de } from '../../i18n/de/studio'
 import { studio as en } from '../../i18n/en/studio'
+import { studioDev as devDe } from '../../i18n/de/studio-dev'
+import { studioDev as devEn } from '../../i18n/en/studio-dev'
 import { definePlugin } from '../define'
 
 export const designStudioPlugin = definePlugin({
   id: 'design-studio',
   title: (m) => m.studio.title,
-  contract: { studio, studioNotes, studioHandoffs, studioCheck, studioDesignSystems },
-  messages: { de: { studio: de }, en: { studio: en } },
+  messages: { de: { studio: de, studioDev: devDe }, en: { studio: en, studioDev: devEn } },
   settings: {},
   menuCommands: {},
   uiCommands: {
@@ -39,12 +35,13 @@ export const designStudioPlugin = definePlugin({
   events: [],
   // Die Prüfspalte fragt den Prüftab über `visual-check` (Entscheidung 3).
   capabilities: ['session-tools', 'visual-check'],
-  // Im Ribbon am Ende des Kerns, vor dem Systemmonitor (Folge in `corePlugins`); die Id ist gemerkt (`sidebarTabs`):
+  // Im Ribbon vor der Projektkarte; die Id ist gemerkt (`sidebarTabs`):
   // nie umbenennen. „Gehe zu“ zeigt Seite und Liste; das „+“ öffnet das Menü der Liste (`StudioPanel.vue`).
   ribbonAreas: {
     studio: {
       title: (m) => m.studio.area,
       icon: 'studio',
+      before: 'projectMap',
       searchIcon: 'code',
       overview: true,
       page: 'studio',

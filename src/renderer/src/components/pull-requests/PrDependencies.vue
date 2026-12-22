@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, ref, useId, watch } from 'vue'
-import { useMessages } from '../../composables/use-i18n'
+import { usePrMessages } from '../../composables/use-pr-messages'
 import { usePullRequestsStore } from '../../stores/pull-requests'
 import type { PullRequest } from '../../../../shared/pull-requests'
 import { validDependencies, type PrDependency } from '../../../../shared/pr-dependencies'
@@ -8,7 +8,7 @@ import { api } from '../../app/api'
 import { active, dependencies } from '../../pull-requests/list'
 
 const props = defineProps<{ pr: PullRequest }>()
-const messages = useMessages()
+const messages = usePrMessages()
 const words = computed(() => messages.value.prDependencies)
 const store = usePullRequestsStore()
 const base = ref('')

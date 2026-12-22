@@ -2,9 +2,9 @@
 import { usePullRequestsStore } from '../../stores/pull-requests'
 import PrChecks from './PrChecks.vue'
 import { computed } from 'vue'
-import { useMessages } from '../../composables/use-i18n'
+import { usePrMessages } from '../../composables/use-pr-messages'
 const store = usePullRequestsStore()
-const t = useMessages()
+const t = usePrMessages()
 const m = computed(() => t.value.pullRequests)
 const inspection = computed(() => store.inspection)
 defineProps<{ mode: string }>()

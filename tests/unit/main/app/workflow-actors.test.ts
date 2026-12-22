@@ -39,7 +39,14 @@ function userDelivery(capabilities: Capabilities, callCapability: HostCall) {
   } as unknown as MainPart
   const onParts: ExtensionHost['onParts'] = (listener) => (listener([bote]), { dispose: () => {} })
   const host = { callCapability, onParts }
-  hostCapabilities({ capabilities, host, keyOf: (id) => id, order: () => ['bote'], log: { error: vi.fn() } })
+  hostCapabilities({
+    capabilities,
+    host,
+    keyOf: (id) => id,
+    order: () => ['bote'],
+    shownManifests: () => [{ id: 'bote' }],
+    log: { error: vi.fn() }
+  })
 }
 function message(target = 'human:local'): WorkflowExecution {
   const action = { kind: 'message', target, text: 'Prüfung abgeschlossen' }

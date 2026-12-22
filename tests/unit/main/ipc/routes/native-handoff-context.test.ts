@@ -59,9 +59,16 @@ function boot(data: ReturnType<typeof nativeAppData>, contexts: ReturnType<typeo
   )
   const scopes = createConnectionScopes(vi.fn())
   const { call } = routeHarness<Page>((router) => {
-    routeNative(router, sessions, registry, scopes.scopeOf, ...[undefined, undefined, undefined, undefined], {
-      prepare: (item, draft) => contexts.gate.prepare(item, draft)
-    })
+    routeNative(
+      router,
+      sessions,
+      registry,
+      scopes.scopeOf,
+      ...[undefined, undefined, undefined, undefined, undefined],
+      {
+        prepare: (item, draft) => contexts.gate.prepare(item, draft)
+      }
+    )
     routeWorkContexts(router, contexts, registry, sessions)
   })
   return { a, call, codex, claude }

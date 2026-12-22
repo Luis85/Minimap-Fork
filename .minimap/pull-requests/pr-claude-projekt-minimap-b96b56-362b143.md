@@ -1,9 +1,8 @@
 ---
-schema_version: 2
+schema_version: 3
 id: "pr-claude-projekt-minimap-b96b56-362b143"
 title: "Projektkarte: Spec, Clickdummy, Tickets 02–08, ADR 0036"
 stage: "refinement"
-owner: null
 claim:
   status: "open"
   since: null

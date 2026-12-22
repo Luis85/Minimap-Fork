@@ -10,6 +10,7 @@ import type { Disposable } from '../../../ports/disposable'
 import { createStudioSources } from '../../../studio'
 
 interface BrowserStudioParts {
+  activeMarking(root: AbsolutePath): Promise<number | undefined>
   captureStore(file: AppFiles['file']): CaptureStore
   appFiles: Pick<AppFiles, 'file'>
   files: Pick<EnvironmentFiles, 'list' | 'readText'>
@@ -41,5 +42,9 @@ export function browserTabsOf(parts: BrowserStudioParts): Disposable {
     registeredOrigin: sources.registeredOrigin,
     fileRoot: async (environment, prototypeId) => (await sources.fileRoot(environment, prototypeId)).root
   })
-  return guests.register({ captureStore: parts.captureStore(parts.appFiles.file), resolve })
+  return guests.register({
+    activeMarking: parts.activeMarking,
+    captureStore: parts.captureStore(parts.appFiles.file),
+    resolve
+  })
 }

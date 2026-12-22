@@ -8,6 +8,7 @@ export const settingsPage: SettingsPageMessages = {
     'environment-file': 'Folder',
     providers: providerSettings.title,
     inbox: 'Inbox',
+    interactions: 'Decisions',
     autopilot: 'Autopilot',
     workflow: 'Workflow',
     extensions: 'Extensions',
@@ -24,6 +25,7 @@ export const settingsPage: SettingsPageMessages = {
     'inbox-execution': 'Execution',
     'inbox-communication': 'Communication',
     'inbox-connections': 'Connections and diagnosis',
+    interactions: 'Decisions',
     autopilot: 'Autopilot',
     workflow: 'Board',
     'workflow-templates': 'Templates',
@@ -31,6 +33,7 @@ export const settingsPage: SettingsPageMessages = {
     'mcp-server': 'MCP servers'
   },
   folderScope: 'This folder',
+  interactionsFolder: 'Decisions in this folder',
   allFolders: 'All folders',
   filter: 'Filter settings',
   noHits: 'No setting',

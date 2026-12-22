@@ -1,3 +1,5 @@
+import { pullRequests } from '@src/shared/contract/pull-requests'
+import { requestClient } from '@src/renderer/src/pull-requests/client'
 import { mount, flushPromises } from '@vue/test-utils'
 import { createPinia, setActivePinia } from 'pinia'
 import { beforeEach, describe, it, expect, vi } from 'vitest'
@@ -32,7 +34,7 @@ const csv: PullRequest = {
   id: 'csv',
   title: 'CSV',
   description: '',
-  owner: null,
+  assignees: [],
   stage: 'design',
   branch: 'csv',
   base: 'main',
@@ -100,9 +102,9 @@ beforeEach(() => {
       features: { sandbox: 'confirmed', stream: 'confirmed' }
     }
   }))
-  api.answer(contract.pullRequests.list, () => ({ value: snapshot }))
-  api.answer(contract.pullRequests.change, () => ({ value: snapshot }))
-  api.answer(contract.pullRequests.inspect, () => ({ value: inspection }))
+  api.answer(pullRequests.list, () => ({ value: snapshot }))
+  api.answer(pullRequests.change, () => ({ value: snapshot }))
+  api.answer(pullRequests.inspect, () => ({ value: inspection }))
   api.answer(contract.workContexts.create, () => ({ value: context }))
   api.answer(contract.workContexts.list, () => ({ value: [context] }))
 })
@@ -139,7 +141,7 @@ describe('Vom Arbeitsstand zum PR-Entwurf', () => {
     store.showList('')
     await begin()
     expect(store.creating).toBe(false)
-    expect(fakeApi().pullRequests.create).not.toHaveBeenCalled()
+    expect(requestClient(fakeApi()).create).not.toHaveBeenCalled()
     wrapper.unmount()
   })
 
@@ -219,7 +221,7 @@ describe('Review und Weiterarbeit am Arbeitsstand', () => {
     await wrapper.get('button').trigger('click')
     await flushPromises()
     expect(fakeApi().workContexts.create).toHaveBeenCalledOnce()
-    expect(fakeApi().pullRequests.change).toHaveBeenCalledWith({
+    expect(requestClient(fakeApi()).change).toHaveBeenCalledWith({
       revision: 2,
       action: { kind: 'assign', id: foreign.id, contextId: id }
     })
@@ -296,7 +298,7 @@ describe('Review und Weiterarbeit am Arbeitsstand', () => {
 
   it('aktualisiert den Vergleich beim Wechsel des PRs und zeigt fehlende Prüfdaten als Status', async () => {
     const options = mountOptions()
-    fakeApi().answer(contract.pullRequests.inspect, ({ id: target }) =>
+    fakeApi().answer(pullRequests.inspect, ({ id: target }) =>
       target === csv.id ? { value: inspection } : { reason: 'missing' }
     )
     const wrapper = mount(WorkContextPullRequests, { ...options, props: { id, locked: false } })

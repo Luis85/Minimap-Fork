@@ -17,7 +17,8 @@ export const workflowSkill: typeof de = {
     ticket: (path) => `the ticket ${path} is ready`,
     feature: (path) => `the specification ${path} exists`,
     git: 'there is a new commit',
-    event: (name) => `the event ${name} occurs`
+    event: (name) => `the event ${name} occurs`,
+    decision: (id) => `the decision ${id} is approved`
   },
   about: (name, version) => `This skill describes the workflow "${name}" in its published version ${version}.`,
   standards: (files) => `Follow ${files}.`,

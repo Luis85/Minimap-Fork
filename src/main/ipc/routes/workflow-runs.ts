@@ -9,6 +9,7 @@ import type { WorkflowProfile } from '../../ports/workflow-profile'
 import type { EventSink } from '../../ports/event-sink'
 import type { EnvironmentFiles } from '../../ports/environment-files'
 import type { WorkflowCipher } from '../../ports/workflow-cipher'
+import type { WorkflowDecisions } from '../../ports/workflow-decisions'
 import { publish } from '../../page/publish'
 import {
   projectEvents,
@@ -45,6 +46,11 @@ interface Options {
   registry: WindowRegistry
   workflowCipher?: WorkflowCipher | undefined
   workflowActors?: RunActors | undefined
+  /**
+   * Benannte Entscheidungen der Interaktionsseiten für wartende Zweige (agent-driven-interactions/22), aus dem Behälter
+   * der Beiträge; fehlt er, startet kein Workflow mit einem Entscheidungsschritt.
+   */
+  contributions?: { workflowDecisions(): WorkflowDecisions | undefined } | undefined
   /** Ereignisse der Läufe, Aufgaben und Aktivierungen (architecture/128). */
   events?: Pick<EventSink, 'publish'> | undefined
   /** Der Strom im Hauptprozess und das Journal: Auslöser und Warteknoten hören darauf (architecture/129). */
@@ -55,6 +61,7 @@ interface Options {
 
 /** Was die Auslöser vom Strom brauchen: jedes Ereignis und das Nachlesen, wie eine Verbindung es sieht. */
 export interface TriggerFeed {
+  accepts?(event: CoreEvent): boolean
   every(handler: (event: CoreEvent) => void): () => void
   since(cursor: EventId): Promise<JournalPage>
 }
@@ -121,8 +128,10 @@ export function routeWorkflowRuns(router: AppRouter, parts: Options) {
       triggers: {
         ...projectEvents(environment, parts.files, parts.git.workflow),
         latest: () => latest,
-        since: parts.feed?.since
+        since: parts.feed?.since,
+        accepts: parts.feed?.accepts
       },
+      decisions: () => parts.contributions?.workflowDecisions(),
       owns: (page) => !closed && !!page && windowStillIn(parts.registry, page, environment),
       data: parts.workflows,
       library: createWorkflowLibrary(parts.files, environment),

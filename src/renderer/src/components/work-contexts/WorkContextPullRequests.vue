@@ -1,14 +1,16 @@
 <script setup lang="ts">
+import { requestClient } from '../../pull-requests/client'
+import { openRequests } from '../../pull-requests/page'
 import { computed, ref, onMounted, watch } from 'vue'
 import { api } from '../../app/api'
-import { useMessages } from '../../composables/use-i18n'
+import { usePrMessages } from '../../composables/use-pr-messages'
 import { useSidebarActions } from '../../composables/use-sidebar-actions'
 import { usePrDraftsStore } from '../../stores/pr-drafts'
 import { usePullRequestsStore } from '../../stores/pull-requests'
 import PrComposer from '../pull-requests/PrComposer.vue'
 import WorkContextSessions from './WorkContextSessions.vue'
 const props = defineProps<{ id: string; locked: boolean }>()
-const messages = useMessages()
+const messages = usePrMessages()
 const words = computed(() => messages.value.workContexts.prDraft)
 const actions = useSidebarActions()
 const prs = usePullRequestsStore()
@@ -36,7 +38,7 @@ watch(
     if (!pr) return
     changes.value = words.value.loading
     try {
-      const reply = await api.pullRequests.inspect({ id: pr.id })
+      const reply = await requestClient(api).inspect({ id: pr.id })
       if (generation !== before) return
       if ('reason' in reply) changes.value = messages.value.pullRequests.errors[reply.reason]
       else
@@ -52,7 +54,7 @@ watch(
 function open(id?: string) {
   if (id) prs.open(id)
   else prs.showList(props.id)
-  void actions.openPage('pullRequests')
+  void openRequests(actions)
 }
 onMounted(() => void prs.load())
 </script>

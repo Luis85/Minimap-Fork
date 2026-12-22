@@ -3,9 +3,9 @@ import PrExcerpt from './PrExcerpt.vue'
 import type { PullRequest } from '../../../../shared/pull-requests'
 import { usePullRequestsStore } from '../../stores/pull-requests'
 import { computed, ref, nextTick } from 'vue'
-import { useMessages } from '../../composables/use-i18n'
+import { usePrMessages } from '../../composables/use-pr-messages'
 const store = usePullRequestsStore()
-const t = useMessages()
+const t = usePrMessages()
 const m = computed(() => t.value.pullRequests)
 const inspection = computed(() => store.inspection)
 const verdict = ref<'accept' | 'question' | 'correction' | 'followUp' | 'skip'>('question')

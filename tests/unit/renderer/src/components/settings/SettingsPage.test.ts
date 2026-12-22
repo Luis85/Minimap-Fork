@@ -31,15 +31,18 @@ async function page(
   language: 'de' | 'en' = 'de',
   tray = true
 ) {
+  const inboxAnswers = {
+    inboxExchange: { run: () => Promise.resolve({ state: 'templates' as const, items: [] }) },
+    inboxAccess: { list: () => Promise.resolve({ value: { trust: 'approval' as const, grants: [] } }) },
+    inbox: { reviewRoles: () => Promise.resolve({ value: [] }) }
+  }
   const result = mountWithApp(SettingsPage, {
     language,
     attach: true,
     api: {
       app: { trayAvailable: () => Promise.resolve(tray) },
       settings: { all: () => Promise.resolve({ ...settingDefaults(), ...values }) },
-      inboxExchange: { run: () => Promise.resolve({ state: 'templates', items: [] }) },
-      inboxAccess: { list: () => Promise.resolve({ value: { trust: 'approval', grants: [] } }) },
-      inbox: { reviewRoles: () => Promise.resolve({ value: [] }) }
+      ...inboxAnswers
     }
   })
   mounted = result.wrapper
@@ -127,6 +130,7 @@ describe('Seite Einstellungen: ein Abschnitt zur Zeit (app-rahmen/84, Entscheidu
         ...[0, 1, 2].map((index) => `context-threshold-${index}`),
         'extension-system-monitor',
         'extension-inbox',
+        'extension-interactions',
         'extension-canvas',
         'extension-worktrees',
         'extension-pull-requests',
@@ -182,6 +186,7 @@ describe('Seite Einstellungen ohne Gliederung (app-rahmen/84, Entscheidung 3)', 
       'Inbox › Ausführung',
       'Inbox › Kommunikation',
       'Inbox › Verbindungen und Diagnose',
+      'Entscheidungen',
       'Autopilot',
       'Workflow › Board',
       'Workflow › Vorlagen',

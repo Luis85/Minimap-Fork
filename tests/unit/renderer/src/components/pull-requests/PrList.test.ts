@@ -1,3 +1,4 @@
+import { pullRequests } from '@src/shared/contract/pull-requests'
 import { mount, flushPromises } from '@vue/test-utils'
 import { createPinia, setActivePinia } from 'pinia'
 import { describe, expect, it, vi } from 'vitest'
@@ -11,7 +12,6 @@ import PrIntegration from '@src/renderer/src/components/pull-requests/PrIntegrat
 import PullRequestQueue from '@src/renderer/src/components/workflow/PullRequestQueue.vue'
 import { useViewStore } from '@src/renderer/src/stores/view'
 import { fakeApi } from '@tests/unit/api-module'
-import { contract } from '@src/shared/contract'
 const calls = { change: vi.fn() }
 
 function item(id: string): PullRequest {
@@ -19,7 +19,7 @@ function item(id: string): PullRequest {
     id,
     title: id,
     description: '',
-    owner: null,
+    assignees: [],
     stage: 'design',
     branch: id,
     base: 'main',
@@ -47,14 +47,28 @@ async function prepare() {
     syncedAt: null,
     invalid: 0
   }
-  fakeApi().answer(contract.pullRequests.list, () => ({ value: snapshot }))
-  fakeApi().answer(contract.pullRequests.change, (args) => calls.change(args))
+  fakeApi().answer(pullRequests.list, () => ({ value: snapshot }))
+  fakeApi().answer(pullRequests.change, (args) => calls.change(args))
   calls.change.mockReset().mockResolvedValue({ value: snapshot })
   await store.load()
   return { store, pinia }
 }
 
 describe('PR-Liste', () => {
+  it('findet einen PR auch über die zweite zugewiesene Person', async () => {
+    const { store, pinia } = await prepare()
+    store.snapshot = {
+      ...store.snapshot!,
+      login: 'Alex',
+      items: [{ ...item('Ziel'), assignees: ['Kim', 'Alex'] }, item('Andere')]
+    }
+    store.filter = 'mine'
+    store.assignee = 'Alex'
+    const wrapper = mount(PrList, { global: { plugins: [pinia] } })
+    expect(wrapper.text()).toContain('Kim, Alex')
+    expect(wrapper.text()).not.toContain('Andere')
+  })
+
   it('zeigt die Teilauswahl und übernimmt neue Tickets erst nach erneuter Freigabe', async () => {
     const { store, pinia } = await prepare()
     const pr = {
@@ -182,7 +196,7 @@ describe('PR-Liste', () => {
     const { store, pinia } = await prepare()
     const first = { ...item('a'), stage: 'in-review' as const }
     const snapshot = { ...store.snapshot!, items: [first, { ...first, id: 'b', closed: true }, item('c')] }
-    fakeApi().answer(contract.pullRequests.list, () => ({ value: snapshot }))
+    fakeApi().answer(pullRequests.list, () => ({ value: snapshot }))
     store.query = 'anderer Titel'
     store.includeClosed = true
     const wrapper = mount(PullRequestQueue, { global: { plugins: [pinia] } })

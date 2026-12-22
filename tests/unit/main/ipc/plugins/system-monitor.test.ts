@@ -1,14 +1,21 @@
+import type { CoreContext } from '@src/main/ipc/plugins/core-context'
 import { jsonSettings } from '@src/main/adapters/app-data/settings'
 /**
  * Der Haupt-Teil des Systemmonitors (erweiterungen/04): Er steht in `mainPlugins` und baut seinen Dienst selbst aus
  * den Ports `processMetrics` und `systemProcesses`; der Zusammenbau reicht nur diese Ports durch.
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { defineMainPlugin } from '@src/main/ipc/plugins/define'
+import { definePlugin } from '@src/shared/plugins/define'
+import { testGitMain } from './test-git-main'
 import { mainPlugins } from '@src/main/ipc/plugins'
 import { switchMainPlugins } from '@src/main/ipc/plugins/switch'
 import { systemMonitorMain } from '@src/main/ipc/plugins/system-monitor'
 import { createSettings } from '@src/main/settings'
+import { createTraceStore } from '@src/main/diagnostics/trace-store'
 import { createConnectionScopes } from '@src/main/page/connection-scope'
+import * as v from 'valibot'
+import { request } from '@src/shared/contract/define'
 import { monitor } from '@src/shared/contract/monitor'
 import { fakeAppData } from '@tests/fakes/app-data'
 import { fakePage } from '@tests/fakes/connection'
@@ -25,25 +32,75 @@ afterEach(() => {
   vi.useRealTimers()
 })
 
+const ping = request('probe.ping', { in: v.string(), out: v.string() })
 function setUp() {
   const processMetrics = fakeProcessMetrics()
   const systemProcesses = { list: vi.fn(async () => undefined) }
   const terminals = { processTrees: vi.fn(async () => []), terminalToShow: vi.fn(() => undefined) }
   const registry = { environmentOf: () => null, focusPage: vi.fn(), pageShown: () => true }
   const log = { error: vi.fn(), info: vi.fn() }
-  const parts = { ports: { processMetrics, systemProcesses }, terminals, registry, scopes, log }
+  const traces = createTraceStore()
+  const parts = {
+    ports: { processMetrics, systemProcesses },
+    terminals,
+    registry,
+    scopes,
+    log
+  }
   // Mit dem Schalter der Liste, wie im Zusammenbau (erweiterungen/07).
   const settings = createSettings({ store: jsonSettings(fakeAppData()), broadcast: vi.fn(), log })
   const events = recordingEvents()
+  type ProbeCore = { ports: Pick<typeof parts.ports, 'processMetrics'> }
+  const foreign = vi.fn<(shared: ProbeCore, scope: object) => void>()
+  const probe = definePlugin({
+    id: 'probe',
+    contract: { probe: { ping } },
+    messages: { de: {}, en: {} },
+    settings: {},
+    menuCommands: {},
+    pages: {}
+  })
+  const other = defineMainPlugin(probe, {
+    fields: { ports: { processMetrics: true } },
+    provides: (context: CoreContext<ProbeCore, Record<never, never>, typeof probe>) => {
+      foreign(context.core, context)
+    },
+    routes: (router) => ({ probe: router.area(probe.contract.probe, { ping: (input) => input }) })
+  })
   const route = routeHarness((router) =>
-    switchMainPlugins([systemMonitorMain], router, parts, log, { settings, events })
+    switchMainPlugins([systemMonitorMain(traces.ports.openMonitor), other], router, parts, log, { settings, events })
   )
-  return { processMetrics, systemProcesses, route, settings, events }
+  return { processMetrics, systemProcesses, route, settings, traces, foreign, events }
 }
 
 describe('Haupt-Teil des Systemmonitors (erweiterungen/04)', () => {
   it('steht in der Liste der Haupt-Teile', () => {
-    expect(Object.values(mainPlugins).map(({ plugin }) => plugin.id)).toContain('system-monitor')
+    expect(mainPlugins(createTraceStore().ports, testGitMain()).map(({ plugin }) => plugin.id)).toContain(
+      'system-monitor'
+    )
+  })
+
+  it('nur der Systemmonitor erhält seinen Diagnosezugang, auch nach erneutem Start', async () => {
+    const { traces, foreign, settings, route } = setUp()
+    const page = fakePage(1)
+    expect(foreign).not.toHaveBeenCalled()
+    await route.call(ping, 'a', page)
+    expect(traces.read().active).toBe(0)
+    await route.call(monitor.watch, undefined, page)
+    expect(foreign).toHaveBeenCalledOnce()
+    const [shared, scope] = foreign.mock.calls[0]!
+    expect(Object.keys(shared)).toEqual(['ports'])
+    expect(Object.keys(shared.ports)).toEqual(['processMetrics'])
+    expect(shared).not.toHaveProperty('openMonitor')
+    expect(scope).not.toHaveProperty('openMonitor')
+    expect(traces.read().active).toBe(1)
+    settings.set('pluginSwitches', { 'system-monitor': 'off' })
+    expect(traces.read().active).toBe(0)
+    settings.set('pluginSwitches', {})
+    expect(traces.read().active).toBe(0)
+    await route.call(monitor.watch, undefined, page)
+    expect(traces.read().active).toBe(1)
+    expect(foreign).toHaveBeenCalledOnce()
   })
 
   it('misst mit den Ports aus dem Zusammenbau, sobald ein Fenster das Abo beginnt', async () => {
@@ -58,13 +115,16 @@ describe('Haupt-Teil des Systemmonitors (erweiterungen/04)', () => {
   })
 
   it('abgeschaltet misst er nicht mehr; wieder eingeschaltet misst genau eine Messung je Takt (Q11)', async () => {
-    const { processMetrics, route, settings } = setUp()
+    const { processMetrics, route, settings, traces } = setUp()
     const page = fakePage(1)
     await route.call(monitor.watch, undefined, page)
     await vi.advanceTimersByTimeAsync(0)
     expect(processMetrics.measured).toBe(1)
 
+    expect(traces.read().active).toBe(1)
+    expect(traces.read().samples).toHaveLength(3)
     settings.set('pluginSwitches', { 'system-monitor': 'off' })
+    expect(traces.read().active).toBe(0)
     await vi.advanceTimersByTimeAsync(10_000)
     expect(processMetrics.measured).toBe(1)
 

@@ -20,11 +20,11 @@ function fakeEvents() {
     return () => void set.delete(handler)
   }
   const events = { on, since: vi.fn(), catchUp: vi.fn() } as unknown as HostEvents
-  const emit = (id: string) => {
-    const event = { name: 'environment.opened', id, at: 1, payload: { environment: '/p' } } as unknown as CoreEvent
+  const emit = (id: string, name = 'environment.opened') => {
+    const event = { name, id, at: 1, payload: { environment: '/p' } } as unknown as CoreEvent
     for (const handler of [...(handlers.get(event.name) ?? [])]) handler(event)
   }
-  return { events, emit }
+  return { events, emit, size: () => [...handlers.values()].reduce((sum, group) => sum + group.size, 0) }
 }
 
 const manifest = (id: string, uses: string[] = [], events: string[] = []) => {
@@ -56,6 +56,63 @@ describe('hostActivation (erweiterungen/19)', () => {
     expect(activate).toHaveBeenCalledOnce()
   })
 
+  it.each([true, false])(
+    'liefert Auslöser und andere Ereignisse in Eingangsfolge bei zweitem Auslöser %s',
+    async (both) => {
+      const { events, emit, size } = fakeEvents()
+      const activation = hostActivation(events, vi.fn())
+      const triggers = both ? ['environment.opened', 'environment.closed'] : ['environment.opened']
+      const gate = activation.gatedEvents(triggers)
+      const heard: string[] = []
+      const listen = ({ id }: CoreEvent) => void heard.push(id)
+      const activate = async () => {
+        const stop = gate.on('environment.opened', listen)
+        gate.on('environment.opened', listen)
+        gate.on('environment.closed', listen)
+        await Promise.resolve()
+        stop()
+        stop()
+        return true
+      }
+      activation.add({ key: 'demo', manifest: manifest('demo', [], triggers), activate }, gate)
+      emit('b:1')
+      emit('b:2', 'environment.closed')
+      emit('b:3')
+      expect(heard).toEqual([])
+      await activation.activate('demo')
+      emit('b:4')
+      expect(heard).toEqual(['b:1', 'b:2', 'b:3', 'b:4'])
+      gate.close()
+      emit('b:5')
+      expect(size()).toBe(0)
+      expect(heard).toHaveLength(4)
+    }
+  )
+
+  it('entfernt Auslöser und laufende Anmeldungen beim gescheiterten Start', async () => {
+    const { events, emit, size } = fakeEvents()
+    const listen = vi.fn()
+    for (let i = 0; i < 2; i++) {
+      const activation = hostActivation(events, vi.fn())
+      const gate = activation.gatedEvents(['environment.opened'])
+      activation.add(
+        {
+          key: 'demo',
+          manifest: manifest('demo', [], ['environment.opened']),
+          activate: async () => {
+            gate.on('environment.opened', listen)
+            return false
+          }
+        },
+        gate
+      )
+      emit('b:1')
+      expect(await activation.activate('demo')).toBe(false)
+      expect(size()).toBe(0)
+    }
+    expect(listen).not.toHaveBeenCalled()
+  })
+
   it('erst, was er nutzt; scheitert das, startet er nicht und meldet keinen eigenen Fehlschlag', async () => {
     const { events, emit } = fakeEvents()
     const failed = vi.fn()
@@ -81,6 +138,6 @@ describe('hostActivation (erweiterungen/19)', () => {
     const late = vi.fn()
     gate.on('environment.opened', late)
     emit('b:2')
-    expect(late).toHaveBeenCalledOnce()
+    expect(late).not.toHaveBeenCalled()
   })
 })

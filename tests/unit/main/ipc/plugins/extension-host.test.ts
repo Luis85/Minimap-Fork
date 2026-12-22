@@ -17,6 +17,18 @@ beforeEach(() => vi.useFakeTimers())
 afterEach(() => vi.useRealTimers())
 
 describe('Start des Erweiterungs-Hosts (erweiterungen/12)', () => {
+  it('meldet den verlorenen Host und seinen Nachfolger getrennt und jeweils nur einmal', async () => {
+    const { host, hosts, runtime, finish } = supervised(['zaehler'])
+    await host.refresh()
+    expect(runtime).toHaveBeenCalledWith('host')
+    hosts.started[0]?.exit(1)
+    await vi.waitFor(() => expect(runtime).toHaveBeenCalledTimes(2))
+    hosts.started[0]?.exit(1)
+    host.dispose()
+    host.dispose()
+    expect(finish.mock.calls).toEqual([['unknown'], ['ended']])
+  })
+
   it('startet ihn nur mit Haupt-Teilen; der Host holt genau diese', async () => {
     const empty = supervised([])
     await empty.host.refresh()

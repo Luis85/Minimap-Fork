@@ -1,3 +1,4 @@
+import { publicInventory } from '../../../page/runtime-inventory'
 /**
  * Anfragen des Bereichs Studio (design-studio/08). Es zählt nur die Umgebung
  * des Fensters (S8); geschrieben wird nur hier im Hauptprozess (S2). Nach
@@ -13,6 +14,8 @@ import type { StudioWriteReason } from '../../../../shared/studio/model'
 import type { Refused } from '../../../../shared/file-problem'
 import {
   changePrototype,
+  productModel,
+  readModelEvidence,
   createPrototype,
   createStudioSources,
   createStudioWatch,
@@ -38,6 +41,7 @@ interface StudioParts {
   files: EnvironmentFiles
   watcher: FileWatcher
   studioProfile: StudioProfile
+  studioInventory?: ReturnType<typeof import('../../../page/runtime-inventory').createRuntimeInventory>['read']
   registry: Pick<WindowRegistry, 'environmentOf'>
   scopeOf: ScopeOf
   /** Die Sessions der Umgebung, für den Arbeitsordner der zugeordneten Session (S12). */
@@ -113,6 +117,24 @@ export function routeStudio(router: AppRouter, parts: StudioParts): Disposable {
   }
 
   return router.area(studio, {
+    inventory: ({ environment }, sender) => {
+      const root = registry.environmentOf(sender)?.path
+      if (!root || root !== environment || !parts.studioInventory) return ''
+      return JSON.stringify(publicInventory(parts.studioInventory(root)))
+    },
+    evidence: async ({ environment }, sender) => {
+      const root = registry.environmentOf(sender)?.path
+      const denied = { reason: 'unavailable' } as const
+      if (!root || root !== environment) return denied
+      const sources = await readModelEvidence(files, root)
+      return registry.environmentOf(sender)?.path === root ? { sources } : denied
+    },
+    model: async ({ environment, command }, sender) => {
+      const root = registry.environmentOf(sender)?.path
+      if (!root || root !== environment) return JSON.stringify({ reason: 'unavailable' })
+      const result = await productModel(files, parts.studioProfile, root)(command)
+      return JSON.stringify(registry.environmentOf(sender)?.path === root ? result : { reason: 'unavailable' })
+    },
     show: (_input, sender) => {
       const environment = registry.environmentOf(sender)
       if (environment) watch.show(environment.path, sender)

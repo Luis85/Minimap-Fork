@@ -4,12 +4,12 @@ import PrRemoteDiscussion from './PrRemoteDiscussion.vue'
 import { computed, ref, watch } from 'vue'
 import type { PullRequest } from '../../../../shared/pull-requests'
 import type { PrRemote } from '../../../../shared/pr-remote'
-import { useMessages } from '../../composables/use-i18n'
+import { usePrMessages } from '../../composables/use-pr-messages'
 import { usePullRequestsStore } from '../../stores/pull-requests'
 
 const props = defineProps<{ pr: PullRequest }>()
 const store = usePullRequestsStore()
-const t = useMessages()
+const t = usePrMessages()
 const m = computed(() => t.value.pullRequests.remoteActions)
 const number = ref<number>()
 const reply = ref<number | null>(null)

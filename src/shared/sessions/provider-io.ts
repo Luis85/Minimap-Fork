@@ -35,9 +35,11 @@ export interface ListedAgent {
  * Datei des Arbeitsstand-Zugangs (Ticket 69), nur bei diesem ersten Start. `extension`: Die Session baut eine
  * Erweiterung (erweiterungen/17); `toolConfigs`: die Werkzeugsätze der Anbieter von `session-tools` für diesen ersten
  * Start, auch der des Studios (erweiterungen/32, 36).
+ * `interactionsConfig`: die Datei des Servers `minimap-interactions` für diesen ersten Start (Q96).
  */
 export type StartInput = NewSessionChoices &
   Partial<Pick<NewSessionRequest, 'name' | 'prompt' | 'studio' | 'workContexts' | 'extension'>> & {
     workContextConfig?: string | undefined
     toolConfigs?: readonly SessionToolConfig[] | undefined
+    interactionsConfig?: string | undefined
   }

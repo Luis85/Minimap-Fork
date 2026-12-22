@@ -17,7 +17,7 @@ import { switchMainPlugins } from '@src/main/ipc/plugins/switch'
 import type { WindowConnection as Page } from '@src/main/ports/connection'
 import { createSettings } from '@src/main/settings'
 import { fakeAppData, memoryAppData } from '@tests/fakes/app-data'
-import { fakeStudioToolHost } from '@tests/fakes/studio-tool-host'
+import { fakeLocalToolHost } from '@tests/fakes/local-tool-host'
 import { routeHarness } from '@tests/support/route-harness'
 
 const environment = absolutePath('/projekt')
@@ -28,7 +28,7 @@ function started(switches: PluginSwitches) {
   const settings = createSettings({ store: jsonSettings(fakeAppData()), broadcast: vi.fn(), log })
   settings.set('pluginSwitches', switches)
   const capabilities = createCapabilities(() => ['extension-development'])
-  const host = fakeStudioToolHost()
+  const host = fakeLocalToolHost()
   const answers = createExtensionToolAnswers({
     userFolder: absolutePath('/daten/extensions'),
     extensions: { list: async () => [], readyManifests: () => [] },

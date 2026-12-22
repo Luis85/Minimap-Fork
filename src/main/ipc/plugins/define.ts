@@ -1,3 +1,4 @@
+import { coreFields } from './core-fields'
 /**
  * Der Haupt-Teil einer Kern-Erweiterung (erweiterungen/03, Architektur §2, Spike 02; Form aus erweiterungen/19).
  * `provides` baut ihre Dienste aus dem Kontextobjekt (`./core-context.ts`: `{ api, own, closes, used, core }`),
@@ -84,6 +85,7 @@ type Idle<Core> = {
 
 interface MainPlugin<P extends Plugin, Core, Provided, U> {
   readonly plugin: P
+  readonly fields?: Parameters<typeof coreFields>[1]
   /**
    * Je Erweiterung aus `uses` der Daten ihr Haupt-Teil (Q22): Ihr Dienst kommt typisiert als `used`, gestartet
    * wird sie vorher. Zwei Teile, die sich gegenseitig nennen, übersetzen nicht (ein Kreis ohne Typ).
@@ -258,7 +260,7 @@ export function mainPluginStarter<L extends readonly AnyMainPlugin[]>(
   /** Die Antworten des Teils vor seinem Start, mit den Teilen des Kerns. */
   function idleOf(part: Runnable): IdleContributions {
     const sessions = part.idle?.ownSessions
-    return sessions ? { ownSessions: () => sessions(parts) } : {}
+    return sessions ? { ownSessions: () => sessions(coreFields(parts, part.fields)) } : {}
   }
 
   /** Je Haupt-Fähigkeit der Daten mit Umsetzung ihr Stellvertreter, der beim ersten Aufruf startet. */
@@ -272,7 +274,7 @@ export function mainPluginStarter<L extends readonly AnyMainPlugin[]>(
       return sink.add(
         id,
         name,
-        capabilityStandIn(name, started, activate, make, () => idle?.(parts))
+        capabilityStandIn(name, started, activate, make, () => idle?.(coreFields(parts, part.fields)))
       )
     })
   }
@@ -288,7 +290,7 @@ export function mainPluginStarter<L extends readonly AnyMainPlugin[]>(
       client: coreApi,
       scope: pluginScope(id, part.plugin, scope),
       used: used as never,
-      core: parts
+      core: coreFields(parts, part.fields)
     })
     const own = { provided: part.provides?.(context), used: used as never }
     provided.set(id, own.provided)

@@ -28,6 +28,7 @@ export const workflowMonitor = {
     choose: 'Review occurrences',
     invalid: 'Check the trigger and target.',
     manual: 'Manual',
+    decision: 'Named decision',
     timer: 'Wait for duration',
     ticket: 'Ticket becomes ready for agents',
     feature: 'Feature is created',

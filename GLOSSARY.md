@@ -105,7 +105,7 @@ _Avoid_: Arbeitsbereich, Workspace, Sandbox, Kopie (allein; das ist eine Umsetzu
 _English_: Worktree
 
 **Pull Request** (PR):
-Ein **Inkrement**, das das Team dem Produkt hinzufügen will, und der Einstieg dazu, wie es gebaut wurde. Er entsteht lokal und so früh wie möglich (Skill `start-pr`): Sein Datensatz `.minimap/pull-requests/<id>.md` ist der PR, mit eindeutiger, nie wiederverwendeter ID (`pr-<slug>-<hash>`), einem Besitzer, optional Mitarbeitenden, einer *Stufe*, seinem *Arbeitsstand* (Feld `arbeitsstand`, ein Verweis, sobald Minimap Arbeitsstände führt), Branch, Basis und Worktree (je PR einer, damit mehrere Inkremente nebeneinander laufen), Kommentaren und, sobald gepusht, der Verknüpfung mit GitHub (Nummer und Adresse, sonst keine). Regeln für bereit und fertig in `DEFINITION_OF_READY.md` und `DEFINITION_OF_DONE.md`, Labels in `.minimap/pr-labels.json`.
+Ein **Inkrement**, das das Team dem Produkt hinzufügen will, und der Einstieg dazu, wie es gebaut wurde. Er entsteht lokal und so früh wie möglich (Skill `start-pr`): Sein Datensatz `.minimap/pull-requests/<id>.md` ist der PR, mit eindeutiger, nie wiederverwendeter ID (`pr-<slug>-<hash>`), Zuweisungen (GitHub `assignees`), optional Mitarbeitenden, einer *Stufe*, seinem *Arbeitsstand* (Feld `arbeitsstand`, ein Verweis, sobald Minimap Arbeitsstände führt), Branch, Basis und Worktree (je PR einer, damit mehrere Inkremente nebeneinander laufen), Kommentaren und, sobald gepusht, der Verknüpfung mit GitHub (Nummer und Adresse, sonst keine). Regeln für bereit und fertig in `DEFINITION_OF_READY.md` und `DEFINITION_OF_DONE.md`, Labels in `.minimap/pr-labels.json`.
 _Avoid_: Merge Request, Änderung (allein), Branch (das ist nur sein Teil im Git)
 _English_: pull request
 
@@ -199,6 +199,16 @@ _English_: Feature Backlog
 Eine Datei `issues/NN-slug.md` in einem Feature, im Format des lokalen Trackers (`docs/agents/issue-tracker.md`). Ihr Pfad relativ zur Umgebung identifiziert sie; der *Triage-Status* steht in `Status:`, die Spalte des Boards optional als `stage` im Frontmatter.
 _Avoid_: Issue (in der Oberfläche), Karte (das ist nur seine Darstellung im Board), Aufgabe
 _English_: Ticket
+
+**Idee** (_English_: idea):
+Der Anfang eines Vorhabens auf Ebene des Produkts (warum, für wen), vor jedem Feature: eine Datei `.scratch/ideen/NN-slug.md` mit Titel, Beschreibung und Status. Ein Feature nennt seine Ideen mit `ideas:` in seiner `spec.md`; die Idee listet nichts. Status als Wort: *offen*, *verfolgt* (ein Feature nennt sie), *umgesetzt* (alle ihre Features geschlossen), *verworfen*; geschrieben werden nur *offen* und *verworfen*. Eine Idee ohne Feature heißt auf der *Projektkarte* *unerkundet*. Was die Ideation des Studios erzeugt, heißt in Doku und Code *Entwurf*, auch wenn das Studio „Neue Idee“ anbietet. Siehe [ADR 0036](docs/adr/0036-ideen-und-pull-requests-in-markdown.md).
+_Avoid_: Vorhaben, Wunsch, Epic (für eine Idee)
+_English_: Idea
+
+**Projektkarte** (_English_: Project map):
+Die Seite, die den Ordner von der *Idee* bis zum Merge zeigt: je Idee eine Bahn, Spalten Idee, Feature, Ticket, Session, Worktree und Pull Request, in den Zoomstufen *Weit* und *Nah*; dazu die Liste mit denselben Daten. Eine Auswahl zeigt ihre *Herkunft* (links davon) und *Folgen* (rechts davon). Die Karte liest nur. Ihre kleine Übersicht mit Sichtfenster unten links heißt *Übersicht der Karte*. Spec `.scratch/projektkarte/spec.md`.
+_Avoid_: Karte (allein, das ist die Karte eines Tickets im Board), Minimap (das ist die App), Graph, Canvas
+_English_: Project map
 
 **Import** (Anforderungen):
 Das einmalige Übernehmen fremder Anforderungen aus einem Ordner mit Markdown-Dateien (etwa einem Obsidian-Vault) in den Basisordner, über „Anforderungen importieren …“ im *Feature Backlog*. Je gefundenem Typ wählt der Nutzer Epic, Feature, Ticket oder „Nicht importieren“; der Elternteil kommt aus einem Feld der Frontmatter, nicht aus Ordnern. Der Import schreibt nur neue Dateien und neue Epics, nie in die Quelle, und gleicht danach nichts mehr ab. Was er anlegt, trägt in der Frontmatter `imported_from` (Pfad der Quelldatei relativ zur Quelle), Tickets dazu `source_id`; ein zweiter Import derselben Quelle überspringt diese Dateien und legt nichts doppelt an. Die übrige Frontmatter der Quelle steht im Abschnitt `## Herkunft` der Datei; das ist nicht die *Herkunft* einer Session. Spec `.scratch/workflow-board/specs/anforderungen-importieren.md`.

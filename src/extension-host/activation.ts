@@ -10,7 +10,8 @@
  * `activate` an Ereignissen kommt, wartet und kommt danach, in der Folge des Eingangs, ohne Doppel.
  */
 import type { CoreEvent } from '../shared/contract/events'
-import { onceVia, type EventsApi, type OnOptions } from '../shared/contract/events/subscribe'
+import { onceVia, type EventName, type EventsApi, type OnOptions } from '../shared/contract/events/subscribe'
+import { fitsWhere } from '../shared/contract/events/fits-where'
 import { matchesWhere, type WhereData } from '../shared/contract/events/where'
 import type { ExtensionManifest } from '../shared/extension-api/manifest'
 import type { HostEvents } from './events'
@@ -29,49 +30,68 @@ type State = 'idle' | Promise<boolean> | boolean
 
 /** Die Ereignisse einer Erweiterung, solange sie startet: Was ihre Handler verpassten, kommt danach. */
 function gatedEvents(events: HostEvents, triggers: ReadonlySet<string>) {
-  const handlers: { name: string; handler: Handler; where: WhereData | undefined }[] = []
-  const arrivals: CoreEvent[] = []
-  const waiting = new Map<Handler, CoreEvent[]>()
-  let open = false
-  /** Für die API der Erweiterung: wie `events.on` (mit `where`), aber bis zum Ende von `activate` aufgehalten. */
-  const on = ((name: string, handler: Handler, options?: OnOptions<unknown>) => {
-    handlers.push({ name, handler, where: options?.where as WhereData | undefined })
+  type Listener = { name: string; handler: Handler; where: WhereData | undefined }
+  const listeners = new Map<Listener, () => void>()
+  const stops: Array<() => void> = []
+  // Auslöser gelten auch für erst danach angemeldete Empfänger. Andere Ereignisse
+  // erreichen nur die bei ihrem Eingang bestehende Anmeldung.
+  const queue: { event: CoreEvent; target?: Listener }[] = []
+  let state: 'starting' | 'open' | 'closed' = 'starting'
+  const on = ((name: EventName, handler: Handler, options?: OnOptions<unknown>) => {
+    const where = options?.where as WhereData | undefined
+    if (state === 'closed' || !fitsWhere(name, where)) return () => {}
+    const target = { name, handler, where }
     const subscribe = events.on as (name: string, handler: Handler, options?: OnOptions<unknown>) => () => void
-    return subscribe(
+    const stop = subscribe(
       name,
       (event) => {
-        if (open) return handler(event)
-        // Ereignisse der Auslöser sammelt `arrived` vollständig; die übrigen je Handler.
-        if (!triggers.has(name)) waiting.set(handler, [...(waiting.get(handler) ?? []), event])
+        if (state === 'open') handler(event)
+        else if (state === 'starting' && !triggers.has(name)) queue.push({ event, target })
       },
       options
     )
+    listeners.set(target, stop)
+    return () => {
+      if (listeners.delete(target)) stop()
+    }
   }) as EventsApi['on']
+  function dispatch(event: CoreEvent, target?: Listener) {
+    if (target) {
+      if (listeners.has(target)) target.handler(event)
+      return
+    }
+    for (const listener of [...listeners.keys()]) {
+      if (listener.name === event.name && listeners.has(listener) && matchesWhere(event.payload, listener.where))
+        listener.handler(event)
+    }
+  }
   return {
     on,
     once: onceVia(on),
     since: ((cursor) => events.since(cursor)) as EventsApi['since'],
-    /** Ein Ereignis eines Auslösers kam, bevor sie lief. */
-    arrived(event: CoreEvent): void {
-      if (!open) arrivals.push(event)
+    listen(start: () => void): void {
+      const subscribe = events.on as (name: string, handler: Handler) => () => void
+      for (const name of triggers)
+        stops.push(
+          subscribe(name, (event) => {
+            queue.push({ event })
+            start()
+          })
+        )
     },
-    /** Gescheitert oder blockiert: nichts mehr sammeln, was nie ankommt. */
     close(): void {
-      open = true
-      arrivals.length = 0
-      waiting.clear()
+      state = 'closed'
+      queue.length = 0
+      for (const stop of stops.splice(0)) stop()
+      for (const stop of listeners.values()) stop()
+      listeners.clear()
     },
-    /** Nach `activate`: jedem Handler, was er verpasste, dann live. */
     flush(): void {
-      open = true
-      for (const { name, handler, where } of handlers) {
-        const missed = triggers.has(name)
-          ? arrivals.filter((event) => event.name === name && matchesWhere(event.payload, where))
-          : waiting.get(handler)
-        for (const event of missed ?? []) handler(event)
-      }
-      arrivals.length = 0
-      waiting.clear()
+      if (state !== 'starting') return
+      for (const { event, target } of queue) dispatch(event, target)
+      queue.length = 0
+      if (state === 'starting') state = 'open'
+      for (const stop of stops.splice(0)) stop()
     }
   }
 }
@@ -128,13 +148,8 @@ export function hostActivation(events: HostEvents, failed: (key: string) => void
   return {
     /** Legt einen Teil bereit, ohne ihn zu starten; seine Auslöser hören ab jetzt. `gate` gibt seiner API Ereignisse. */
     add(part: Activatable, gate: GatedEvents): void {
-      // Abgemeldet werden die Auslöser nie einzeln: Sie enden mit dem Host; gestartet tun sie nichts mehr.
-      for (const name of part.manifest.activation.events)
-        (events.on as (name: string, handler: Handler) => () => void)(name, (event) => {
-          gate.arrived(event)
-          void activate(part.key)
-        })
       parts.set(part.key, { part, state: 'idle', gate })
+      gate.listen(() => void activate(part.key))
     },
     activate,
     gatedEvents: (triggers: readonly string[]) => gatedEvents(events, new Set(triggers))

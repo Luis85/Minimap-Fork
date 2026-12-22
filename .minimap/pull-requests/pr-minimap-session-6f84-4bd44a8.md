@@ -1,9 +1,8 @@
 ---
-schema_version: 2
+schema_version: 3
 id: "pr-minimap-session-6f84-4bd44a8"
 title: "Autopilot über Rechner hinweg: Plan, ADR 0029/0030, Tickets"
 stage: "refinement"
-owner: null
 claim:
   status: "open"
   since: null

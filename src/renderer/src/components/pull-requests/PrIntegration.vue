@@ -3,14 +3,14 @@ import { computed, ref, watch } from 'vue'
 import type { PullRequest } from '../../../../shared/pull-requests'
 import { passed } from '../../../../shared/pr-checks'
 import { active } from '../../pull-requests/list'
-import { useMessages } from '../../composables/use-i18n'
+import { usePrMessages } from '../../composables/use-pr-messages'
 import { usePullRequestsStore } from '../../stores/pull-requests'
 import PrExternalMerge from './PrExternalMerge.vue'
 import PrConfirmation from './PrConfirmation.vue'
 
 const props = defineProps<{ pr: PullRequest }>()
 const store = usePullRequestsStore()
-const t = useMessages()
+const t = usePrMessages()
 const m = computed(() => t.value.pullRequests)
 type Intent = 'push' | 'publish' | 'merge'
 const intent = ref<Intent>()

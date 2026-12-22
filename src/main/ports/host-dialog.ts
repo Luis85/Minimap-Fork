@@ -33,7 +33,8 @@ export interface DialogHost {
   chooseExecutable?(page: WindowConnection): Promise<string | null>
   /**
    * Der Speichern-Dialog: ein Ort für eine neue Datei, `suggestedName` vorgeschlagen,
-   * `extension` (ohne Punkt) als Filter. `null`: abgebrochen.
+   * `extension` (ohne Punkt) als Filter, etwa für den Kosten-CSV oder die Zieldatei eines Exports
+   * (agent-driven-interactions/24). `null`: abgebrochen.
    */
   chooseSaveFile(
     page: WindowConnection | null,

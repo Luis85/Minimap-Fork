@@ -38,6 +38,15 @@ const editable = v.object({
   name: shownName,
   createdAt: isoTime,
   source: v.nullable(prototypeSourceSchema),
+  /** Aus welcher Interaktion (mit Titel) und Fassung kopiert (agent-driven-interactions/20); nur Anzeige. */
+  origin: v.optional(
+    v.object({
+      interactionId: v.pipe(v.string(), v.maxLength(64)),
+      title: v.optional(v.pipe(v.string(), v.maxLength(200))),
+      version: count,
+      copiedAt: isoTime
+    })
+  ),
   prototypeKind: v.optional(v.picklist(PROTOTYPE_KINDS)),
   designSystem: v.optional(
     v.object({
@@ -87,6 +96,28 @@ const writeResult = schemaOf<StudioWriteResult>()(
 )
 
 export const studio = {
+  inventory: request('studio.inventory', { in: v.object({ environment: path }), out: v.string(), reads: true }),
+  evidence: request('studio.evidence', {
+    in: v.object({ environment: path }),
+    out: v.union([
+      v.object({ reason: v.literal('unavailable') }),
+      v.object({
+        sources: v.array(
+          v.object({
+            path: v.string(),
+            line: v.number(),
+            revision: v.string(),
+            kind: v.picklist(['code', 'test', 'docs'])
+          })
+        )
+      })
+    ]),
+    reads: true
+  }),
+  model: request('studio.model', {
+    in: v.object({ environment: path, command: v.pipe(v.string(), v.maxLength(1000000)) }),
+    out: v.string()
+  }),
   /** Das Fenster zeigt das Studio; der Stand kommt über `snapshot`. */
   show: request('studio.show', { in: none, out: nothing, reads: true }),
   snapshot: event('studio.snapshot', snapshot, { role: 'state' }),

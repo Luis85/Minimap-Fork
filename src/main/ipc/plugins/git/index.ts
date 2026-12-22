@@ -1,3 +1,4 @@
+import type { CoreFields } from '../core-fields'
 /**
  * Haupt-Teil der festen Kern-Erweiterung Git (architecture/130, Plan E3): Er meldet die Bereiche `git`,
  * `gitActions` und `gitBar` mit den alten Kanälen an und besitzt die Wächter von Branch und Checkout je Fenster
@@ -7,7 +8,6 @@
  * Sessions und Autopilot bleiben bei ihren Besitzern im Zusammenbau.
  */
 import { pathPlatformFor } from '../../../../shared/path-containment'
-import { gitPlugin } from '../../../../shared/plugins/git'
 import { createBranchWatch, createCheckoutWatch } from '../../../git'
 import type { ConnectionScopes } from '../../../page/connection-scope'
 import type { DialogHost } from '../../../ports/host-dialog'
@@ -21,6 +21,7 @@ import { routeGitBarAreas, type GitBarRouteParts } from './routes/git-bar-routes
 import { gitWriterAuthorization } from './routes/git-writer'
 import type { WorktreeHoldChecks } from '../../routes/worktree-holds'
 import type { CoreContext } from '../core-context'
+import { gitWithContract } from '../../../../shared/plugins/git/contract'
 import { defineMainPlugin } from '../define'
 import { createGitEvents } from './events'
 import type { GitInternals } from './service'
@@ -28,8 +29,6 @@ import { followLinkedCheckouts } from './worktree-checkouts'
 
 /** Was der Teil aus dem Zusammenbau braucht (`core`); `routeAll` prüft beim Übersetzen, dass es da ist. */
 interface GitCore {
-  /** Die rohen Ports und die Worktrees aus dem Zusammenbau des Ports `Git` (`./service.ts`, architecture/134). */
-  gitInternals: GitInternals
   pty: GitBarRouteParts['pty']
   platform: GitBarRouteParts['platform'] & Pick<HostPlatform, 'id'>
   registry: GitBarRouteParts['registry'] & Parameters<typeof routeGit>[3]
@@ -47,49 +46,67 @@ interface GitCore {
   worktreeHolds: WorktreeHoldChecks
 }
 
-export const gitMain = defineMainPlugin(gitPlugin, {
-  // Die Wächter von Branch und Checkout je Fenster: einmal je Start, sie enden mit der Erweiterung. Was sie und der
-  // Beobachter der Worktrees sehen, meldet sie als `git.*` (architecture/131).
-  provides: (context: CoreContext<GitCore, Record<never, never>, typeof gitPlugin>) => {
-    const { core: parts, own } = context
-    const events = own(createGitEvents(context))
-    own(followLinkedCheckouts(parts.gitInternals.worktrees, parts.gitInternals.files, events))
-    const checkouts = own(createCheckoutWatch(events))
-    return { checkouts, branches: own(createBranchWatch(checkouts)) }
-  },
-  routes: (router, { core: parts }, { provided }) => {
-    const { files: gitFiles, cli: gitCli, worktrees, setupApprovals } = parts.gitInternals
-    const { registry, system } = parts
-    const { scopeOf } = parts.scopes
-    const pathPlatform = pathPlatformFor(parts.platform.id)
-    const { gitActions, gitBar } = routeGitBarAreas(router, {
-      authorize: gitWriterAuthorization(parts.nativeSessions, system.dialog, gitCli),
-      gitCli,
-      gitFiles,
-      pty: parts.pty,
-      platform: parts.platform,
-      pathPlatform,
-      registry,
-      scopeOf,
-      checkouts: provided.checkouts,
-      sessions: parts.list
-    })
-    return {
-      git: routeGit(router, gitFiles, gitCli, registry, scopeOf, provided.branches, provided.checkouts, {
-        reviewProfile: parts.reviewProfile,
-        worktrees,
-        platform: pathPlatform,
-        shell: system.shell,
-        sessions: parts.list,
-        terminals: parts.terminals,
-        stop: parts.sessions.stop,
-        holds: parts.worktreeHolds,
-        approvals: setupApprovals,
-        setupAllowed: parts.setupAllowed,
-        previews: parts.previews
-      }),
-      gitActions,
-      gitBar
+export function bindGit(internals: GitInternals) {
+  return defineMainPlugin(gitWithContract, {
+    fields: {
+      pty: true,
+      platform: true,
+      registry: true,
+      scopes: { scopeOf: true },
+      reviewProfile: true,
+      setupAllowed: true,
+      previews: true,
+      system: { shell: { openPath: true }, dialog: { message: true } },
+      list: { environmentSessions: true },
+      terminals: true,
+      sessions: { stop: true },
+      nativeSessions: { claimWriter: true },
+      worktreeHolds: true
+    } satisfies CoreFields<GitCore>,
+    // Die Wächter von Branch und Checkout je Fenster: einmal je Start, sie enden mit der Erweiterung. Was sie und der
+    // Beobachter der Worktrees sehen, meldet sie als `git.*` (architecture/131).
+    provides: (scope: CoreContext<GitCore, Record<never, never>, typeof gitWithContract>) => {
+      const events = scope.own(createGitEvents(scope))
+      scope.own(followLinkedCheckouts(internals.worktrees, internals.files, events))
+      const checkouts = scope.own(createCheckoutWatch(events))
+      return { checkouts, branches: scope.own(createBranchWatch(checkouts)) }
+    },
+    routes: (router, { core: parts }, { provided }) => {
+      const { files: gitFiles, cli: gitCli, worktrees, setupApprovals } = internals
+      const { registry, system } = parts
+      const { scopeOf } = parts.scopes
+      const pathPlatform = pathPlatformFor(parts.platform.id)
+      const { gitActions, gitBar } = routeGitBarAreas(router, {
+        authorize: gitWriterAuthorization(parts.nativeSessions, system.dialog, gitCli),
+        gitCli,
+        gitFiles,
+        pty: parts.pty,
+        platform: parts.platform,
+        pathPlatform,
+        registry,
+        scopeOf,
+        checkouts: provided.checkouts,
+        sessions: parts.list
+      })
+      return {
+        git: routeGit(router, gitFiles, gitCli, registry, scopeOf, provided.branches, provided.checkouts, {
+          reviewProfile: parts.reviewProfile,
+          worktrees,
+          platform: pathPlatform,
+          shell: system.shell,
+          sessions: parts.list,
+          terminals: parts.terminals,
+          stop: parts.sessions.stop,
+          holds: parts.worktreeHolds,
+          approvals: setupApprovals,
+          setupAllowed: parts.setupAllowed,
+          previews: parts.previews
+        }),
+        gitActions,
+        gitBar
+      }
     }
-  }
-})
+  })
+}
+
+export type GitMain = ReturnType<typeof bindGit>

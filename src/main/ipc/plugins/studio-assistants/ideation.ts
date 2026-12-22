@@ -15,8 +15,10 @@ import type { Terminals } from '../../../terminal'
 import type { AppRouter } from '../../sender'
 import { environmentPathIn } from '../../routes/window'
 import type { Turns } from './turns'
+import type { ModelSources } from '../../../studio-assistants'
+import { proposeModel } from './model-proposals'
 
-interface Parts {
+interface Parts extends ModelSources {
   provider: AgentProvider | undefined
   lease: Terminals['withBackgroundLease']
   registry: Pick<WindowRegistry, 'environmentOf'>
@@ -51,6 +53,7 @@ async function designSystemOf(
 
 /** Freigabe und Abbruch gehören zur Seite. Jede Teilaufgabe darf genau einmal starten. */
 function createGrants(turns?: Pick<Turns, 'track'>) {
+  const lifetime = new AbortController()
   const jobs = new Map<string, Grant>()
   function cancel(id: string) {
     jobs.get(id)?.stop.abort()
@@ -92,10 +95,20 @@ function createGrants(turns?: Pick<Turns, 'track'>) {
     }
   }
   return {
+    async proposal<T>(work: (signal: AbortSignal) => Promise<T>) {
+      const stop = new AbortController()
+      const untrack = turns?.track(stop)
+      try {
+        return await work(AbortSignal.any([lifetime.signal, stop.signal]))
+      } finally {
+        untrack?.()
+      }
+    },
     approve,
     run,
     cancel,
     dispose() {
+      lifetime.abort()
       for (const id of jobs.keys()) cancel(id)
     }
   }
@@ -111,6 +124,12 @@ export function routeIdeation(router: AppRouter, parts: Parts) {
     return { grants: windows.of(scope, () => createGrants(parts.turns)), current }
   }
   return router.area(ideation, {
+    proposals(input, page) {
+      const { grants, current } = context(page)
+      const root = registry.environmentOf(page)?.path
+      if (!root || root !== input.environment) return { reason: 'denied' as const }
+      return grants.proposal((signal) => proposeModel(parts, page, root, input, signal, () => current(root)))
+    },
     async start(request, page) {
       if (Boolean(request.parent) !== Boolean(request.feedback)) return { reason: 'invalid' }
       if (!parts.provider?.turns) return { reason: 'unavailable' }

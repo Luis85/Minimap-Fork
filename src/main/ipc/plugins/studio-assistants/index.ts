@@ -1,3 +1,4 @@
+import type { CoreFields } from '../core-fields'
 /**
  * Haupt-Teil der Assistenten des Studios (erweiterungen/31): Interviews, Ideen, Personas und Recherche-Pool mit ihren
  * Routen. Sie nutzen das Design-Studio (`uses` in den Daten), das vorher startet: Den Hash der Leitlinien ihrer
@@ -8,7 +9,7 @@
  * Abschalten fragen vorher; abgeschaltet brechen sie ab.
  */
 import { messages } from '../../../../shared/i18n/current'
-import { studioAssistantsPlugin } from '../../../../shared/plugins/studio-assistants'
+import { studioAssistantsWithContract } from '../../../../shared/plugins/studio-assistants/contract'
 import { isRecord } from '../../../../shared/util/as-object'
 import type { Disposable } from '../../../ports/disposable'
 import type { EnvironmentFiles } from '../../../ports/environment-files'
@@ -48,7 +49,7 @@ function guidanceSlot(studio: unknown): GuidanceSlot | undefined {
   return typeof slot['offer'] === 'function' ? (slot as unknown as GuidanceSlot) : undefined
 }
 
-type Context = CoreContext<AssistantsCore, { readonly 'design-studio': unknown }, typeof studioAssistantsPlugin>
+type Context = CoreContext<AssistantsCore, { readonly 'design-studio': unknown }, typeof studioAssistantsWithContract>
 
 function provide({ own, used }: Context) {
   const guidance = guidanceSlot(used['design-studio'])
@@ -56,7 +57,13 @@ function provide({ own, used }: Context) {
   return { turns: own(createTurns()) }
 }
 
-export const studioAssistantsMain = defineMainPlugin(studioAssistantsPlugin, {
+export const studioAssistantsMain = defineMainPlugin(studioAssistantsWithContract, {
+  fields: {
+    assistants: true,
+    research: true,
+    files: true,
+    registry: { environmentOf: true }
+  } satisfies CoreFields<AssistantsCore>,
   provides: provide,
   routes: (router, { core }, { provided }) => {
     const assistants = { ...core.assistants, turns: provided.turns }

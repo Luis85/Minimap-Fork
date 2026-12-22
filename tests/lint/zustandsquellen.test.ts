@@ -10,6 +10,10 @@ import { sources } from './quellen'
 
 /** Datei → warum sie eine eigene Menge von Zuhörern hält. */
 const LISTENER_SETS: Record<string, string> = {
+  'src/main/diagnostics/operation-trace.ts':
+    'Abschlüsse noch offener Messschritte. Beim Ende der Messung jeden Schritt genau einmal beenden.',
+  'src/main/diagnostics/trace-store.ts':
+    'Abbruch der laufenden Messungen beim Schließen eines Diagnosezugangs. Die Rückrufe räumen nur auf.',
   'src/main/page/state-source.ts': 'Die eine Form der Zustandsquellen selbst.',
   'src/main/page/local-events.ts': 'Die Abonnenten des Katalogs im Hauptprozess; über sie hört jeder auf Tatsachen.',
   'src/main/page/event-sink.ts':
@@ -48,7 +52,19 @@ const LISTENER_SETS: Record<string, string> = {
   'src/main/ipc/plugins/extension-host.ts':
     'Wer auf die Verbindung des Hosts wartet (callCapability) und wer die laufenden Haupt-Teile hört (onParts, Stellvertreter der Fähigkeiten, erweiterungen/35); ein Zustand der Aufsicht, kein Ereignis des Katalogs.',
   'src/main/workflow/watch.ts':
-    'Wächter der lokalen Vorlagen, die mehrere Fenster teilen; Rückrufe eines Wächters, keine Meldungen.'
+    'Wächter der lokalen Vorlagen, die mehrere Fenster teilen; Rückrufe eines Wächters, keine Meldungen.',
+  'src/main/interaction-frame/frame.ts':
+    'Der App-Rahmen meldet je Umgebung, dass sich eine gezeigte Frage änderte; daraus entsteht gesammelt interactions.changed.',
+  'src/main/interaction-mcp/book-controller.ts':
+    'Das Buch der Fragen meldet jede Änderung mit Fassung davor (onChange) und weckt wartende wait_for_response; ein Zustand mit Inhalt, den der Katalog nicht trägt.',
+  'src/main/interaction-mcp/book-wait.ts':
+    'Beginn und Antwort jedes Wartens an die Inbox (onWait, Q94); trägt Absender und Frage, beides nicht für den Katalog.',
+  'src/main/interaction-mcp/component-library.ts':
+    'Eine gespeicherte Definition eines Agenten (onSaved); daraus entsteht interactions.library-changed.',
+  'src/main/interaction-mcp/gateway.ts':
+    'Aufrufe, die je Grant auf bind warten; Rückrufe zum Freigeben, keine Meldungen.',
+  'src/main/interaction-mcp/publication.ts':
+    'Fortschritt der Prüfung einer neuen Fassung je Frage für den Kopf des Rahmens; daraus entsteht gesammelt interactions.changed.'
 }
 
 const LISTENER_SET = /\b(?:Set|Map)<\s*(?:\(|\w*(?:Listener|Handler|Callback)\b|string,\s*Set<\s*\()/

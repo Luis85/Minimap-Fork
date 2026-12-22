@@ -19,6 +19,7 @@ import type { NativeHistory } from './native-history'
 import type { SettingsStore } from './settings-store'
 
 import type { PullRequestProfile } from './pull-request-profile'
+import type { InteractionProfile } from './interaction-profile'
 
 /** Nur für den Zusammenbau. Fachmodule erhalten jeweils ihre eigenen Ausschnitte. */
 export interface Profile {
@@ -26,6 +27,7 @@ export interface Profile {
   extensions: ExtensionProfile
   reviews: ReviewProfile
   costs: CostProfile
+  interactions: InteractionProfile
   inbox: InboxProfile
   studio: StudioProfile
   research: ResearchProfile

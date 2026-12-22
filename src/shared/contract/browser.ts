@@ -25,17 +25,12 @@ import {
 } from '../browser-marking'
 import { MAX_REANCHOR, type AnchorFacts, type TargetMatch } from '../studio/reanchor'
 import { event, message, none, nothing, request, schemaOf } from './define'
-import { bytes } from './values'
+import { bytes, coordinate, generation, length, rect } from './values'
 
 const refused = v.object({ reason: browserReasonSchema })
 const opened = v.union([v.object({ documentEpoch: v.number() }), refused])
 const tab = v.object({ tabId: tabIdSchema })
 
-/** Grenzen statt `finite`: Das Manifest kennt keine Aktion `finite`. */
-const coordinate = v.pipe(v.number(), v.minValue(-100_000), v.maxValue(100_000))
-const length = v.pipe(v.number(), v.minValue(0), v.maxValue(100_000))
-const generation = v.pipe(v.number(), v.integer(), v.minValue(0))
-const rect = v.object({ x: coordinate, y: coordinate, width: length, height: length })
 /** Die Layoutgröße der Seite (Viewport-Preset, design-studio/12): ganze CSS-Pixel. */
 const layoutLength = v.pipe(v.number(), v.integer(), v.minValue(1), v.maxValue(100_000))
 const layout = v.object({ width: layoutLength, height: layoutLength })
@@ -134,11 +129,12 @@ export const browser = {
   closeTab: request('browser.close-tab', { in: tab, out: nothing }),
   /**
    * Das Rechteck der Gastfläche in CSS-Pixeln (ohne Zoom) oder verborgen, mit
-   * steigender Generation; `layout` ist die Layoutgröße eines Viewport-Presets.
+   * steigender Generation; `clip` ist ihr sichtbarer Teil, wenn ein rollender Vorfahr sie anschneidet, `layout` die
+   * Layoutgröße eines Viewport-Presets.
    */
   reportBounds: message('browser.report-bounds', {
     in: v.union([
-      v.object({ tabId: tabIdSchema, generation, rect, layout: v.exactOptional(layout) }),
+      v.object({ tabId: tabIdSchema, generation, rect, clip: v.exactOptional(rect), layout: v.exactOptional(layout) }),
       v.object({ tabId: tabIdSchema, generation, shown: v.literal(false) })
     ]),
     reads: true

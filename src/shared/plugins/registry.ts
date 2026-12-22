@@ -20,7 +20,7 @@ type Intersect<U> = (U extends unknown ? (x: U) => void : never) extends (x: inf
 /** Die Schnittmenge als ein Objekt; aus einer leeren Liste ein leeres. */
 type Merge<U> = [U] extends [never] ? Record<never, never> : { [K in keyof Intersect<U>]: Intersect<U>[K] }
 
-type ContractOf<L extends readonly Plugin[]> = Merge<L[number]['contract']>
+type ContractOf<L extends readonly Plugin[]> = Merge<NonNullable<L[number]['contract']>>
 type MessagesOf<L extends readonly Plugin[]> = Merge<L[number]['messages']['de']>
 
 /** Die Seiten der Liste mit ihrem Namen im Register (`NameIn`), distributiv. */
@@ -79,6 +79,7 @@ export interface PluginAreaInfo {
   title(m: CatalogPart): string
   icon: RibbonIcon
   before?: string | undefined
+  fallbackBefore?: string
   overview: boolean
   /** Seine Übersichtsseite, eine Seite der Erweiterung, mit ihrem Namen im Register (`nameIn`). */
   page?: string | undefined
@@ -150,7 +151,7 @@ const named = <V>(list: readonly Plugin[], part: (plugin: Plugin) => readonly (r
 
 export const contractOf = <L extends readonly Plugin[]>(list: L): ContractOf<L> =>
   merged(
-    list.map((plugin) => plugin.contract),
+    list.map((plugin) => plugin.contract ?? {}),
     'contract'
   )
 
@@ -273,6 +274,7 @@ function areaInfo(plugin: Plugin, id: string, area: NonNullable<Plugin['ribbonAr
     title: (m) => area.title(m),
     icon: area.icon,
     before: area.before,
+    ...(area.fallbackBefore && { fallbackBefore: area.fallbackBefore }),
     overview: area.overview,
     page: area.page === undefined ? undefined : nameIn(plugin, area.page),
     focus: area.focus === true,

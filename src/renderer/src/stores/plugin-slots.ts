@@ -49,7 +49,9 @@ export const usePluginSlotsStore = defineStore('plugin-slots', () => {
     const known = loaded.get(load)
     if (known) return known
     // Ein Lader liefert das Modul einer `.vue`-Datei (`plugins/<id>/index.ts`).
-    const component = defineAsyncComponent(load as AsyncComponentLoader)
+    // Diese Felder haben keinen Ladeplatzhalter. Auch beim Nachladen eines
+    // optionalen Beitrags braucht die Vorschau deshalb keinen Zeitgeber.
+    const component = defineAsyncComponent({ loader: load as AsyncComponentLoader, delay: 0 })
     loaded.set(load, component)
     return component
   }
@@ -114,8 +116,17 @@ export const usePluginSlotsStore = defineStore('plugin-slots', () => {
     dialogs: computed(() => slots.value.dialogs),
     /** Hinweise an einem Ticket (erweiterungen/08; die Worktrees). */
     ticketHints: computed(() => slots.value.ticketHints),
+    featureHints: computed(() => slots.value.featureHints),
+    /** Interaktionen im nativen Chat und ihr Eintrag im Plus-Menü (native-agent-sessions/47). */
+    nativeChat: computed(() => slots.value.nativeChat),
+    /** Eintrag im Sessionkopf und Verweise in die App aus dem Terminal (agent-driven-interactions/34). */
+    terminalSession: computed(() => slots.value.terminalSession),
+    /** „Zur Entscheidung stellen“ an einem Prototyp des Studios (agent-driven-interactions/20). */
+    studioOffer: computed(() => slots.value.studioOffer),
     /** Die offene Leiste der rechten Seitenleiste (architecture/130; Git); keine offen: `undefined`. */
     openRightBar: computed(() => slots.value.rightBars.find((bar) => bar.open())),
+    studioFrame: computed(() => slots.value.studioFrame),
+    studioProposals: computed(() => slots.value.studioProposals),
     /** Was ein Feld aus einer Erweiterung zeigt (architecture/134). */
     panes: computed(
       () =>
@@ -125,8 +136,14 @@ export const usePluginSlotsStore = defineStore('plugin-slots', () => {
     ),
     /** Je Erweiterung (`id`) ihr eigener Abschnitt in den Einstellungen (erweiterungen/29, `ExtensionRow.vue`). */
     settingsSections: computed(() => slots.value.settingsSections),
+    /** Je Erweiterung (`id`) der Abschnitt ihrer eigenen Gruppe in den Einstellungen (`SettingsSection.vue`). */
+    settingsGroups: computed(() =>
+      Object.fromEntries(Object.entries(slots.value.settingsGroups).map(([id, load]) => [id, paneOf(load)]))
+    ),
     /** Hinweise über dem Raster „Alle Sessions“ (erweiterungen/08). */
     sessionOverviewItems: computed(() => slots.value.sessionOverviewItems),
+    /** Knöpfe über dem Raster (`OverviewTop.vue`). */
+    overviewButtons: computed(() => slots.value.overviewButtons),
     /**
      * Die eigene Ansicht für eine Datei (`paneKinds`, erweiterungen/08), solange ihre Erweiterung läuft; sonst
      * `undefined`, das Feld zeigt sie als Text. Belegen zwei dieselbe Endung, gilt die frühere unter den laufenden

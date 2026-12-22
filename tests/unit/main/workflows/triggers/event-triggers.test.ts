@@ -1,3 +1,6 @@
+import { scanWait } from '@src/main/workflows/triggers/wait-journal'
+import { ownRun } from '@src/main/workflows/triggers/events'
+import { eventIdOf } from '@src/shared/brands'
 import { jsonWorkflows } from '@src/main/adapters/app-data/workflow-profile'
 import { afterEach, beforeEach, describe, it, expect, vi } from 'vitest'
 import { mkdtempSync, rmSync } from 'node:fs'
@@ -30,6 +33,31 @@ const rows = () =>
   createActivations(jsonWorkflows(createAppData((name) => join(directory, name))), environment).read()?.entries ?? []
 
 describe('Auslöser kind: event (architecture/129)', () => {
+  it.each([
+    ['workflow.run-ended', false],
+    ['workflow.task-started', false],
+    ['workflow.activation-changed', true],
+    ['git.head-moved', true],
+    ['ext.demo.done', true]
+  ] as const)('prüft run nur für Laufereignisse: %s', (name, expected) => {
+    expect(ownRun({ name, id: eventIdOf('a', 1), at: 1, payload: { run: 'finished' } }, [])).toBe(expected)
+  })
+
+  it('startet bei einem eigenen Feld run nur im gebundenen Ordner', async () => {
+    const context = harness(directory, { kind: 'event', event: 'ext.demo.done' })
+    ok(await context.activate())
+    const event = {
+      name: 'ext.demo.done',
+      id: eventIdOf('a', 1),
+      at: 1,
+      payload: { run: 'finished', environment: '/b' }
+    }
+    await context.monitor.wake(event)
+    expect(context.list()).toHaveLength(0)
+    await context.monitor.wake({ ...event, origin: { version: 1, environment } })
+    await vi.waitFor(() => expect(context.list()).toHaveLength(1))
+  })
+
   it('startet einmal je passendem Ereignis und meldet trigger: event; ein anderes where startet nichts', async () => {
     const context = harness(directory, { kind: 'event', event: 'ticket.moved', where: { to: 'done' } })
     ok(await context.activate())
@@ -187,6 +215,115 @@ describe('Nachholen beim Öffnen der Umgebung', () => {
     expect(rows()[0]?.cursor).toBe(context.sink.events.at(-1)?.id)
     await context.deliver('ticket.moved', moved, reopened)
     await vi.waitFor(() => expect(context.list()).toHaveLength(1))
+  })
+})
+
+describe('Wartepunkt nach dem Öffnen', () => {
+  const signal = (index: number, run: string) => ({
+    id: eventIdOf('boot', index),
+    at: 1,
+    name: 'workflow.run-ended',
+    payload: { environment, run, outcome: 'completed' }
+  })
+
+  it('nimmt nur den lokalen Lauf auf der zweiten Seite und antwortet trotz Wiederholung einmal', async () => {
+    const context = harness(directory, { kind: 'manual' }, { kind: 'event', event: 'workflow.run-ended' })
+    const plan = await context.plan()
+    const { runId } = ok(await context.monitor.start({ plan, keys: plan.permissions.map((p) => p.key), values: {} }))
+    const state = () => context.list()[0]?.run.checkpoints.at(-1)?.state.status
+    await vi.waitFor(() => expect(state()).toBe('waiting'))
+    const foreign = signal(2, 'fremd')
+    const local = signal(3, runId)
+    await context.monitor.wake({ ...local, payload: { ...local.payload, environment: '/b' } })
+    await context.monitor.wake(foreign)
+    expect(state()).toBe('waiting')
+    const read = vi
+      .spyOn(context.journal, 'since')
+      .mockResolvedValueOnce({ events: [foreign], more: true })
+      .mockResolvedValueOnce({ events: [foreign, local, local], more: false })
+    const opened = context.fresh()
+    await opened.open()
+    expect(read).toHaveBeenCalledTimes(2)
+    expect(read).toHaveBeenLastCalledWith(foreign.id)
+    await vi.waitFor(() => expect(state()).toBe('completed'))
+    const count = context.list()[0]?.run.checkpoints.length
+    await opened.open()
+    await opened.wake(local)
+    expect(context.list()[0]?.run.checkpoints.length).toBe(count)
+  })
+
+  it('holt zwei wartende parallele Zweige nach einer einzigen Öffnung je einmal nach', async () => {
+    const wait = (to: string) => ({ kind: 'event', event: 'ticket.moved', where: { to } })
+    const context = harness(directory, { kind: 'manual' }, wait('done'), {
+      ...shape,
+      id: 'second',
+      kind: 'human',
+      settings: { completion: 'result', wait: wait('review') }
+    })
+    const definition = context.document.definition
+    definition.nodes.push({ ...shape, id: 'fork', kind: 'parallel' }, { ...shape, id: 'join', kind: 'parallel' })
+    definition.flows = (
+      [
+        ['start', 'fork'],
+        ['fork', 'job'],
+        ['fork', 'second'],
+        ['job', 'join'],
+        ['second', 'join'],
+        ['join', 'end']
+      ] as const
+    ).map(([sourceId, targetId], i) => ({ id: 'f' + i, sourceId, targetId }))
+    const plan = await context.plan()
+    ok(await context.monitor.start({ plan, keys: plan.permissions.map((p) => p.key), values: {} }))
+    const state = () => context.list()[0]?.run.checkpoints.at(-1)?.state
+    const waiting = () => state()?.pending.filter((p) => p.status === 'waiting').length
+    await vi.waitFor(() => expect(waiting()).toBe(2))
+    context.happen('ticket.moved', moved)
+    context.happen('ticket.moved', { ...moved, to: 'review' })
+    const opened = context.fresh()
+    await opened.open()
+    await vi.waitFor(() => expect(waiting()).toBe(1))
+    await opened.tick()
+    await vi.waitFor(() => expect(state()?.status).toBe('completed'))
+    const count = context.list()[0]?.run.checkpoints.length
+    await opened.tick()
+    expect(context.list()[0]?.run.checkpoints.length).toBe(count)
+  })
+
+  it('liefert für Ablauf und Stillstand einen Grund statt einer Antwort', async () => {
+    const cursor = eventIdOf('boot', 1)
+    await expect(
+      scanWait(
+        cursor,
+        async () => ({ reason: 'expired' }),
+        () => true
+      )
+    ).resolves.toEqual({ reason: 'expired' })
+    await expect(
+      scanWait(
+        cursor,
+        async () => ({ events: [signal(1, 'eigener')], more: true }),
+        () => true
+      )
+    ).resolves.toEqual({ reason: 'stalled' })
+  })
+
+  it('setzt nach dem Seitenlimit an der letzten geprüften Kennung fort', async () => {
+    const matches = signal(22, 'eigener')
+    let index = 1
+    const first = await scanWait(
+      eventIdOf('boot', 1),
+      async () => ({ events: [signal(++index, 'fremd')], more: true }),
+      () => false
+    )
+    if (!('cursor' in first)) throw Error('Fortsetzung fehlt')
+    expect(first).toEqual({ reason: 'limit', cursor: eventIdOf('boot', 21) })
+    await expect(
+      scanWait(
+        first.cursor,
+        async () => ({ events: [matches], more: false }),
+        () => true
+      )
+    ).resolves.toEqual({ match: matches })
   })
 })
 

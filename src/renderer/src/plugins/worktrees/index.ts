@@ -10,12 +10,14 @@ import { worktreesPlugin } from '../../../../shared/plugins/worktrees'
 import TicketWorktreeHint from '../../components/worktrees/TicketWorktreeHint.vue'
 import WorktreeDialogs from '../../components/worktrees/WorktreeDialogs.vue'
 import WorktreeViewBelow from '../../components/worktrees/WorktreeViewBelow.vue'
+import WorktreeGroup from '../../components/work-contexts/WorktreeGroup.vue'
 import WorktreeTop from '../../components/sessions/WorktreeTop.vue'
 import { useWorktreeSearchSources } from '../../composables/use-worktree-search-sources'
 import { defineRendererPlugin } from '../define'
 
 export const worktreesRenderer = defineRendererPlugin(worktreesPlugin, {
   pages: {},
+  panes: { worktreeGroup: () => Promise.resolve(WorktreeGroup) },
   searchSources: useWorktreeSearchSources,
   dialogs: [WorktreeDialogs],
   ticketHints: [TicketWorktreeHint],

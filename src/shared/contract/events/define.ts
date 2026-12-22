@@ -11,7 +11,7 @@
  * (Q34): Es hat eigene Ströme mit Flusskontrolle (ADR 0026).
  */
 import * as v from 'valibot'
-import { eventIdSchema, type EventId } from '../../brands'
+import { eventIdSchema, type EventId, type AbsolutePath } from '../../brands'
 import { CLIENT_KINDS, type EventEntry } from '../define'
 
 /** Die Hülle eines Ereignisses, wie jede Verbindung es bekommt. */
@@ -22,6 +22,8 @@ export interface CoreEvent<Name extends string = string, Payload = unknown> {
   /** Wann der Sink es annahm, in Millisekunden seit 1970. */
   readonly at: number
   readonly payload: Payload
+  /** Nur aus der Instanzzuordnung im Kern. null bezeichnet die globale Installation. */
+  readonly origin?: { readonly version: 1; readonly environment: AbsolutePath | null }
 }
 
 /** Ein Eintrag des Katalogs: ein Ereignis des Vertrags mit Name, Satz und Schema der Nutzlast. */

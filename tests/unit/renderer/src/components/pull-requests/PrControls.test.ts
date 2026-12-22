@@ -1,3 +1,4 @@
+import { pullRequests } from '@src/shared/contract/pull-requests'
 import { mount, flushPromises, type VueWrapper } from '@vue/test-utils'
 import { createPinia, setActivePinia } from 'pinia'
 import { describe, it, expect } from 'vitest'
@@ -38,7 +39,7 @@ function item(overrides: Partial<PullRequest> = {}): PullRequest {
     stage: 'design',
     branch: 'feature/csv',
     base: 'main',
-    owner: null,
+    assignees: [],
     contextId: 'work',
     worktree: '/tree',
     merged: false,
@@ -71,12 +72,12 @@ function setup(pr = item()) {
   }
   const changes: PrAction[] = []
   const api = fakeApi()
-  api.answer(contract.pullRequests.list, () => ({ value: snapshot }))
-  api.answer(contract.pullRequests.change, ({ action }) => {
+  api.answer(pullRequests.list, () => ({ value: snapshot }))
+  api.answer(pullRequests.change, ({ action }) => {
     changes.push(action)
     return { value: snapshot }
   })
-  api.answer(contract.pullRequests.inspect, () => ({ value: inspection }))
+  api.answer(pullRequests.inspect, () => ({ value: inspection }))
   store.snapshot = snapshot
   store.open(pr.id)
   store.inspection = inspection
@@ -152,15 +153,15 @@ describe('PR-Details und bestätigte GitHub-Aktionen', () => {
     await store.inspect()
     expect(store.inspection).toBeUndefined()
     store.open('csv')
-    api.answer(contract.pullRequests.inspect, () => ({ reason: 'offline' }))
+    api.answer(pullRequests.inspect, () => ({ reason: 'offline' }))
     await store.inspect()
     expect(store.inspectionProblem).toBe('offline')
-    api.answer(contract.pullRequests.inspect, () => {
+    api.answer(pullRequests.inspect, () => {
       throw Error('Fehler')
     })
     await store.inspect()
     expect(store.inspectionProblem).toBe('unavailable')
-    api.answer(contract.pullRequests.inspect, () => ({ value: inspection }))
+    api.answer(pullRequests.inspect, () => ({ value: inspection }))
     const stale = store.inspect()
     store.open('andere')
     await stale
@@ -259,7 +260,7 @@ describe('Prüfung am Commit', () => {
     expect(changes[0]).toMatchObject({ text: expect.stringContaining('form.vue:13') })
     expect(store.drafts.has('k')).toBe(false)
     expect(view.get('[role=status]').text()).toContain('abc')
-    api.answer(contract.pullRequests.change, () => ({ reason: 'conflict' }))
+    api.answer(pullRequests.change, () => ({ reason: 'conflict' }))
     await view.get('textarea').setValue('Nicht gespeichert')
     await view.get('form').trigger('submit')
     await flushPromises()

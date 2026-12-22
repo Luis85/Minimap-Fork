@@ -35,7 +35,15 @@ export const toolSessionSchema = v.object({
 })
 export type ToolSession = v.InferOutput<typeof toolSessionSchema>
 
+interface RuleChoice {
+  gap: number
+  revision: number
+}
+
 export interface StudioProfile {
+  // Nur Altprofile aus der ersten Auslieferung haben noch keine gebundene Definition.
+  activeRule(environment: AbsolutePath): (RuleChoice & { definition?: string }) | undefined
+  selectRule(environment: AbsolutePath, choice: (RuleChoice & { definition: string }) | null): boolean
   journal: HandoffJournal
   assignments: StudioAssignments
   sessions(): Record<string, ToolSession>

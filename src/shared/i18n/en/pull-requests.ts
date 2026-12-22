@@ -48,7 +48,7 @@ export const pullRequests: PullRequestsMessages = {
   favorite: 'Favorite',
   emptyFavorites: 'No favorites',
   sort: 'Sort by',
-  owner: 'Owner',
+  assignee: 'Assignee',
   rank: 'Rank',
   stage: 'Stage',
   context: 'Work context',

@@ -1,3 +1,4 @@
+import type { CoreFields } from '../core-fields'
 import type { InboxProfile } from '../../../ports/inbox-profile'
 /**
  * Haupt-Teil der Agent Inbox (erweiterungen/08, vorher `app/inbox-lifecycle.ts`): `provides` baut ihre Dienste aus
@@ -10,7 +11,7 @@ import type { InboxProfile } from '../../../ports/inbox-profile'
 import type { AbsolutePath, SessionId } from '../../../../shared/brands'
 import type { ImplOf } from '../../../../shared/capabilities'
 import { messages } from '../../../../shared/i18n/current'
-import { inboxPlugin } from '../../../../shared/plugins/inbox'
+import { inboxWithContract } from '../../../../shared/plugins/inbox/contract'
 import {
   createInboxBackground,
   inspectSessionIds,
@@ -19,6 +20,7 @@ import {
   type InboxTraySlot
 } from '../../../agent-inbox'
 import { createAppInbox } from './parts'
+import { inboxHandover } from './handover'
 import { serveInboxOverHttp } from './http'
 import type { McpEndpoint } from '../../../mcp-endpoint'
 import type { Settings } from '../../../settings'
@@ -29,6 +31,7 @@ import type { AgentProvider } from '../../../ports/agent-provider'
 import type { ReviewProfile } from '../../../ports/review-profile'
 import type { AppTraySection } from '../../../ports/app-tray'
 import type { AutopilotQuestionRuns } from '../../../ports/autopilot-questions'
+import type { AutopilotDecisionRuns } from '../../../ports/autopilot-decisions'
 import type { EnvironmentFiles } from '../../../ports/environment-files'
 import type { FileWatcher } from '../../../ports/file-watcher'
 import type { Git } from '../../../ports/git'
@@ -46,7 +49,9 @@ import { routeInboxAccess } from '../../routes/inbox-access'
 import { routeInboxArtifacts } from '../../routes/inbox-artifacts'
 import { routeInboxExchange } from '../../routes/inbox-exchange'
 import { routeInboxJobs } from '../../routes/inbox-jobs'
-import type { MainContributions } from '../contributions'
+import type { Autopilot } from '../../../autopilot'
+import type { MainContributions, PluginContributions } from '../contributions'
+import { autopilotDecisionWaits } from './decision-waits'
 import type { CoreContext, PluginScope } from '../core-context'
 import { defineMainPlugin } from '../define'
 import { createInboxEvents } from './events'
@@ -89,6 +94,12 @@ interface InboxCore {
   /** Der MCP-Endpunkt und der Schalter `mcpServerInbox` (mcp-server/05). */
   mcpEndpoint: Pick<McpEndpoint, 'mount'>
   settings: Pick<Settings, 'get' | 'onSet'>
+  /** Die Entscheidungen der Interaktionsseiten (`workflowDecisions`), bei jedem Takt neu: abgeschaltet keine. */
+  contributions?: Pick<PluginContributions, 'workflowDecisions' | 'interactionSessions'> | undefined
+  /** Die Läufe des Autopiloten je Umgebung: Wessen Session wartet auf eine Entscheidung (Q94)? */
+  autopilot?: Pick<Autopilot, 'stateOf'> | undefined
+  /** Die Entscheidungsläufe des Autopiloten im Profil (agent-driven-interactions/22). */
+  autopilotDecisions: AutopilotDecisionRuns
 }
 
 type TrayEntries = AppTrayInbox & { emergency(): Promise<boolean> }
@@ -152,7 +163,7 @@ export function inboxMessageDelivery(
  * schließt ihre Journale mit `closes`: Wieder eingeschaltet startet die Inbox erst danach, sonst schrieben zwei
  * Zustellungen in ein Journal (erweiterungen/08).
  */
-function provideInbox(core: InboxCore, scope: PluginScope<typeof inboxPlugin>) {
+function provideInbox(core: InboxCore, scope: PluginScope<typeof inboxWithContract>) {
   const { own } = scope
   const { file } = core.appFiles
   let entries: TrayEntries | undefined
@@ -168,7 +179,13 @@ function provideInbox(core: InboxCore, scope: PluginScope<typeof inboxPlugin>) {
       ...core,
       data: core.inboxProfile,
       platform: core.platform.id,
-      wake: (id) => wakeSessionTools(core.sessionTools, id),
+      // Neue Tokens vor dem Wecken: Werkzeugsätze und `minimap-interactions` (Q96), sonst ruft die Session ins Leere.
+      wake: async (id) => {
+        await wakeSessionTools(core.sessionTools, id)
+        await core.contributions?.interactionSessions.wake(id)
+      },
+      decisions: () => core.contributions?.workflowDecisions(),
+      decisionRuns: core.autopilotDecisions,
       host: core.ports.inboxHost?.(file),
       notify: core.ports.systemNotice && inboxNotice(core.ports.systemNotice),
       focused: () => {
@@ -195,11 +212,14 @@ function provideInbox(core: InboxCore, scope: PluginScope<typeof inboxPlugin>) {
   function environmentOpened(root: AbsolutePath) {
     let active = true
     const attention = watchInbox(root, (ids) => core.registry.showPluginAttention?.(root, ids), events.receive)
+    // Ticketläufe der Umgebung, die auf eine benannte Entscheidung warten (agent-driven-interactions/22).
+    const decisions = services.autopilotDecisions?.follow(root)
     if (inboxCoordinator) void inboxBackground.change(inboxCoordinator, root, () => active)
     return {
       dispose() {
         active = false
         attention.dispose()
+        decisions?.dispose()
       }
     }
   }
@@ -210,7 +230,22 @@ function provideInbox(core: InboxCore, scope: PluginScope<typeof inboxPlugin>) {
     ownSessions: () => inboxDelivery.knownSessionIds(),
     environmentOpened,
     tray: () => entries && traySection(entries),
-    trayArrived: () => inboxBackground.trayArrived()
+    trayArrived: () => inboxBackground.trayArrived(),
+    // Empfänger und Zustellung einer Übergabe der Interaktionsseiten (agent-driven-interactions/21).
+    handoverInbox: inboxHandover({
+      current: (root) => services.inbox.current(root),
+      deliveries: (root) => inboxDelivery.read(root),
+      ...(inboxCoordinator && { writable: (context: AbsolutePath) => inboxCoordinator.writable(context) }),
+      writer: services.inboxWriter
+    }),
+    // Die blockierende Frage eines Autopilot-Laufs meldet den Lauf an (agent-driven-interactions/22, Q94).
+    ...(services.autopilotDecisions && {
+      decisionWaits: autopilotDecisionWaits({
+        coordinator: services.autopilotDecisions,
+        runsOf: (root) => core.autopilot?.stateOf(root).runs ?? [],
+        log: core.log
+      })
+    })
   } satisfies MainContributions
   // Die Gespräche der Prüfung für den Workflow; ohne Koordinator führt die Inbox keine (`root` → `none`).
   const reviewThreads = inboxReviewThreads({
@@ -223,8 +258,34 @@ function provideInbox(core: InboxCore, scope: PluginScope<typeof inboxPlugin>) {
   return { ...services, inboxBackground, contributions, reviewThreads, messageDelivery }
 }
 
-export const inboxMain = defineMainPlugin(inboxPlugin, {
-  provides: (context: CoreContext<InboxCore, Record<never, never>, typeof inboxPlugin>) =>
+export const inboxMain = defineMainPlugin(inboxWithContract, {
+  fields: {
+    ports: { systemNotice: true, inboxHost: true, inboxJournal: true, autopilotQuestions: true, inboxHttpServer: true },
+    policy: true,
+    inboxProfile: true,
+    reviewProfile: true,
+    appFiles: true,
+    files: true,
+    gitFiles: true,
+    git: { inbox: true, checkout: true },
+    watcher: true,
+    log: true,
+    agentProvider: true,
+    providers: true,
+    platform: { id: true },
+    terminals: { isAttached: true, withBackgroundLease: true },
+    sessionTools: true,
+    list: true,
+    registry: true,
+    scopes: { scopeOf: true },
+    tray: { available: true, refresh: true },
+    mcpEndpoint: { mount: true },
+    settings: { get: true, onSet: true },
+    contributions: { workflowDecisions: true, interactionSessions: true },
+    autopilot: { stateOf: true },
+    autopilotDecisions: true
+  } satisfies CoreFields<InboxCore>,
+  provides: (context: CoreContext<InboxCore, Record<never, never>, typeof inboxWithContract>) =>
     provideInbox(context.core, context),
   routes: (router, { core }, { provided }) => {
     const services = { ...core, ...provided }
@@ -259,7 +320,9 @@ export const inboxMain = defineMainPlugin(inboxPlugin, {
     ownSessions: ({ provided }) => provided.contributions.ownSessions(),
     environmentOpened: ({ provided }, root) => provided.contributions.environmentOpened(root),
     tray: ({ provided }) => provided.contributions.tray(),
-    trayArrived: ({ provided }) => provided.contributions.trayArrived()
+    trayArrived: ({ provided }) => provided.contributions.trayArrived(),
+    handoverInbox: ({ provided }) => provided.contributions.handoverInbox,
+    decisionWaits: ({ provided }, wait) => provided.contributions.decisionWaits?.(wait)
   },
   // Die Fähigkeiten aus den Daten; der Stellvertreter startet die Inbox beim ersten Aufruf (erweiterungen/26).
   capabilities: {

@@ -15,4 +15,6 @@ export interface ProfileRoutes extends Pick<
   recentItems: Profile['recents']['items']
   studioProfile: Profile['studio']
   inboxProfile: Profile['inbox']
+  interactionProfile: Profile['interactions']
+  autopilotDecisions: Profile['autopilot']['decisions']
 }

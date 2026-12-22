@@ -1,9 +1,10 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import type { PullRequest } from '../../../../shared/pull-requests'
-import { useMessages, currentLocale } from '../../composables/use-i18n'
+import { usePrMessages } from '../../composables/use-pr-messages'
+import { currentLocale } from '../../composables/use-i18n'
 defineProps<{ pr: PullRequest }>()
-const t = useMessages()
+const t = usePrMessages()
 const m = computed(() => t.value.pullRequests)
 </script>
 <template>

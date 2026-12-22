@@ -22,7 +22,12 @@ const PLUGIN_ORIGINS = {
   'inbox.message-answered': ['inbox', 'src/main/ipc/plugins/inbox/events.ts'],
   'canvas.saved': ['canvas', 'src/main/ipc/plugins/canvas/index.ts'],
   'worktrees.added': ['worktrees', 'src/main/ipc/plugins/worktrees/events.ts'],
-  'worktrees.removed': ['worktrees', 'src/main/ipc/plugins/worktrees/events.ts']
+  'worktrees.removed': ['worktrees', 'src/main/ipc/plugins/worktrees/events.ts'],
+  'interactions.changed': ['interactions', 'src/main/ipc/plugins/interactions/index.ts'],
+  'interactions.access-changed': ['interactions', 'src/main/ipc/plugins/interactions/index.ts'],
+  'interactions.library-changed': ['interactions', 'src/main/ipc/plugins/interactions/index.ts'],
+  'interactions.links-changed': ['interactions', 'src/main/ipc/plugins/interactions/index.ts'],
+  'interactions.pins-changed': ['interactions', 'src/main/ipc/plugins/interactions/index.ts']
 } satisfies Record<string, Origin>
 
 /**

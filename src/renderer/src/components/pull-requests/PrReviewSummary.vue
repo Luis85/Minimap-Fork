@@ -1,9 +1,10 @@
 <script setup lang="ts">
 import { computed } from 'vue'
-import { useMessages, currentLocale } from '../../composables/use-i18n'
+import { usePrMessages } from '../../composables/use-pr-messages'
+import { currentLocale } from '../../composables/use-i18n'
 import type { PullRequest, PrInspection } from '../../../../shared/pull-requests'
 const props = defineProps<{ pr: PullRequest; inspection: PrInspection }>()
-const messages = useMessages()
+const messages = usePrMessages()
 const m = computed(() => messages.value.pullRequests)
 const current = computed(() =>
   props.pr.notes.filter((note) => note.head === props.inspection.head && note.base === props.inspection.base)

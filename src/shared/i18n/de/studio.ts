@@ -1,5 +1,7 @@
 import { designSystems } from './studio-design-systems'
-import { designSystemHandoffWords } from './studio-design-system-apply'
+import { handoffDocument } from './studio-handoff-document'
+import { sessionDialogs } from './sessionDialogs'
+import { dialogs } from './dialogs'
 /** Der Reiter „Studio“ der Seitenleiste und seine Dialoge (design-studio/08, Q7, Q8, Q17). */
 import type { StudioWriteReason } from '../../studio/model'
 import type { NoteReview } from '../../studio/note'
@@ -25,6 +27,13 @@ export const studio = {
   noSession: 'ohne Session',
   openNotes: (count: number) => (count === 1 ? '1 offen' : `${count} offen`),
   newer: 'Mit neuerer Version gespeichert',
+  /**
+   * Die Herkunft eines Prototyps aus einer Frage der Entscheidungen (agent-driven-interactions/20); das Studio zeigt sie,
+   * darum steht sie in seinem Katalog.
+   */
+  origin: (version: number, at: string) => `Aus Version ${version}, ${at}`,
+  /** Mit dem Titel der Ausgangsfrage. */
+  originOf: (title: string, version: number, at: string) => `Aus „${title}“, Version ${version}, ${at}`,
   problems: (count: number) => (count === 1 ? '1 Datei fehlerhaft' : `${count} Dateien fehlerhaft`),
   problem: {
     conflicted: 'Konflikt in der Datei',
@@ -41,7 +50,9 @@ export const studio = {
     chooseDesignSystem: 'Designsystem wählen …',
     remove: 'Entfernen',
     addDevUrl: 'Dev-URL hinzufügen …',
-    create: 'Prototyp erstellen …'
+    create: 'Prototyp erstellen …',
+    /** Steht nur, solange die Entscheidungen laufen (agent-driven-interactions/20). */
+    offer: 'Zur Entscheidung stellen …'
   },
   /** Die rechte Seitenleiste im Studio (design-studio/16). */
   sidebar: {
@@ -221,7 +232,13 @@ export const studio = {
       'approval-expired': 'Freigabe abgelaufen',
       'approval-revoked': 'Freigabe beendet',
       'outside-scope': 'braucht „Lesen und testen“',
-      'no-check-tab': 'kein Prüftab offen'
+      'no-check-tab': 'kein Prüftab offen',
+      'no-prototype': 'kein Prototyp der Session',
+      'ambiguous-prototype': 'mehrere Prototypen, keiner gewählt',
+      'no-window': 'kein Fenster der Umgebung offen',
+      'draft-open': 'Entwurf im Studio offen',
+      'view-failed': 'Ansicht nicht geöffnet',
+      'no-view': 'keine Ansicht offen'
     } satisfies Record<StudioRefusal, string>,
     missingFile: 'Datei nicht gefunden',
     state: { waiting: 'Wartet', sent: 'Gesendet', held: 'Zurückgehalten', discarded: 'Verworfen' },
@@ -232,26 +249,7 @@ export const studio = {
       other: 'Nicht angelegt'
     },
     /** Der Text der Auftragsdatei und der getippte Verweis. */
-    document: {
-      ...designSystemHandoffWords,
-      title: (name: string) => `Auftrag: ${name}`,
-      prototype: (name: string, source: string) => `Prototyp: ${name} (${source})`,
-      prototypeWithout: (name: string) => `Prototyp: ${name}`,
-      instruction: 'Anweisung',
-      notes: 'Rückmeldungen',
-      result: 'Ergebnis',
-      resultHint:
-        'Schreibe hier je Rückmeldung unter `### <ID>` die Zeilen `- Änderung:`, `- Dateien:`, `- Prüfung:` und `- Offen:`.',
-      toolHint:
-        'Melde dein Ergebnis je Rückmeldung mit dem Werkzeug `report_result` des Servers „studio“; ändere diese Datei nicht.',
-      fields: { change: 'Änderung', files: 'Dateien', check: 'Prüfung', open: 'Offen' },
-      commit: 'Committe diese Auftragsdatei mit deiner Arbeit.',
-      area: (width: number, height: number) => `Bereich ${width} × ${height}`,
-      target: (role: string, name: string) => `${role} „${name}“`,
-      more: (count: number) => `und ${count} weitere`,
-      viewport: (width: number, height: number) => `${width} × ${height}`,
-      prompt: (path: string) => `Bearbeite den Auftrag ${path}`
-    }
+    document: handoffDocument
   },
   /** Der Prüftab und seine Freigabe (design-studio/20, Konzept §8, N15). */
   check: {
@@ -308,7 +306,7 @@ export const studio = {
     }
   },
   /** „Im Studio öffnen“ im Explorer und am Ticket. */
-  openInStudio: 'Im Studio öffnen',
+  openInStudio: dialogs.entryMenu.openInStudio,
   failed: 'Studio',
   reasons: {
     changed: 'Inzwischen geändert',
@@ -316,7 +314,7 @@ export const studio = {
     exists: 'Gibt es schon',
     'newer-version': 'Mit neuerer Version gespeichert',
     locked: 'Gesperrt',
-    'unsupported-session': 'Studio-Rückmeldungen benötigen eine Claude-Code-Session im Hintergrundterminal.',
+    'unsupported-session': sessionDialogs.newSession.unsupportedStudio,
     'invalid-source': 'Quelle abgewiesen',
     other: 'Nicht gespeichert'
   } satisfies Partial<Record<StudioWriteReason, string>> & { other: string }

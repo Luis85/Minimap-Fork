@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, nextTick, ref } from 'vue'
-import { useMessages } from '../../composables/use-i18n'
+import { usePrMessages } from '../../composables/use-pr-messages'
 import { usePullRequestsStore } from '../../stores/pull-requests'
 import PrRemote from './PrRemote.vue'
 import PrSessionHistory from './PrSessionHistory.vue'
@@ -15,7 +15,7 @@ import PrDevelopment from './PrDevelopment.vue'
 import PrChanges from './PrChanges.vue'
 const props = defineProps<{ pr: PullRequest }>()
 const store = usePullRequestsStore()
-const t = useMessages()
+const t = usePrMessages()
 const m = computed(() => t.value.pullRequests)
 const tabs = ['overview', 'development', 'changes', 'discussion', 'review', 'history'] as const
 const prompt = ref('')

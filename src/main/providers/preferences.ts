@@ -11,7 +11,7 @@ import {
   type executableReply,
   type preferencesReply
 } from '../../shared/provider-settings'
-import type { ProviderTarget } from '../../shared/sessions/provider-offer'
+import type { ProviderTarget } from '../../shared/sessions/provider-target'
 import type { ProviderUse } from '../../shared/sessions/provider-policy'
 import type { AbsolutePath } from '../../shared/brands'
 

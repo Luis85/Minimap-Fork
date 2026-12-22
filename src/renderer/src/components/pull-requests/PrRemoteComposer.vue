@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
 import type { PullRequest } from '../../../../shared/pull-requests'
-import { useMessages } from '../../composables/use-i18n'
+import { usePrMessages } from '../../composables/use-pr-messages'
 import { usePrDraftsStore } from '../../stores/pr-drafts'
 import { usePrDraft } from '../../composables/use-pr-draft'
 import { usePullRequestsStore } from '../../stores/pull-requests'
@@ -11,7 +11,7 @@ import PrAgentOptions from './PrAgentOptions.vue'
 import PrDraftContext from './PrDraftContext.vue'
 const props = defineProps<{ pr: PullRequest; draftKey: string }>()
 const draft = usePrDraft(() => props.draftKey)
-const messages = useMessages()
+const messages = usePrMessages()
 const words = computed(() => messages.value.workContexts.prDraft)
 const environment = useEnvironmentStore()
 const store = usePullRequestsStore()

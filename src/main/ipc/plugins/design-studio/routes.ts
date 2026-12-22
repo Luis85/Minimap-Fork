@@ -1,6 +1,6 @@
 /**
  * Die Routen des Design-Studios an einer Stelle (design-studio, erweiterungen/36): Quellen, Notizen, Designsysteme,
- * Aufträge und die Prüftab-Freigaben, je Bereich des Vertrags ein `Disposable`. Der Bereich `browser.*` bleibt Kern
+ * Aufträge, die Prüftab-Freigaben und der Dev-Browser, je Bereich des Vertrags ein `Disposable`. Der Bereich `browser.*` bleibt Kern
  * (`routeBrowser` in `routeAll`), weil die Chat-Vorschau ihn ohne Studio nutzt.
  */
 import type { GuestTabs } from '../../../chat-preview'
@@ -17,6 +17,7 @@ import { routeStudio } from './studio'
 import { routeStudioNotes } from './studio-notes'
 import { routeStudioHandoffs } from './studio-handoffs'
 import { routeStudioCheck } from './studio-check'
+import { routeStudioDev, type StudioDevParts } from './studio-dev'
 import { routeStudioDesignSystems } from './studio-design-systems'
 
 type HandoffParts = Parameters<typeof routeStudioHandoffs>[1]
@@ -26,10 +27,11 @@ type Parts = Pick<
   HandoffParts,
   'files' | 'watcher' | 'studioProfile' | 'registry' | 'log' | 'sessions' | 'terminals' | 'platform'
 > &
-  Pick<Parameters<typeof routeStudio>[1], 'scopeOf'> & {
+  Pick<Parameters<typeof routeStudio>[1], 'scopeOf' | 'studioInventory'> & {
     browser: GuestTabs
     dialog: Parameters<typeof routeStudioDesignSystems>[1]['dialog']
-    studioTool: StudioTool & { checks: Pick<CheckApprovals, 'state' | 'approve' | 'revoke'> }
+    /** Mit Prüftab (design-studio/20) und Dev-Browser (agent-driven-interactions/61). */
+    studioTool: StudioTool & { checks: Pick<CheckApprovals, 'state' | 'approve' | 'revoke' | 'adopt'> } & StudioDevParts
     /** Was aussteht, geteilt mit dem Beitrag `running` des Haupt-Teils. */
     handoffs: HandoffsPending
     /** Der Hash der Leitlinien einer Fassung, angeboten von den Assistenten (`./guidance.ts`). */
@@ -41,6 +43,7 @@ export function routeStudioAreas(router: AppRouter, parts: Parts) {
   const studioFiles = { files, watcher, studioProfile, registry, log }
   const studioParts = {
     ...studioFiles,
+    ...(parts.studioInventory && { studioInventory: parts.studioInventory }),
     scopeOf,
     sessionsOf: (...args: Parameters<typeof sessions.environmentSessions>) => sessions.environmentSessions(...args),
     assignmentChanges: createAssignmentChanges(),
@@ -63,6 +66,8 @@ export function routeStudioAreas(router: AppRouter, parts: Parts) {
       platform: parts.platform,
       tool: parts.studioTool
     }),
-    studioCheck: routeStudioCheck(router, () => parts.studioTool.checks, registry)
+    studioCheck: routeStudioCheck(router, () => parts.studioTool.checks, registry),
+    // Der Dev-Browser hängt wie der Prüftab am Server „studio“ (agent-driven-interactions/61).
+    studioDev: routeStudioDev(router, () => parts.studioTool, registry)
   } satisfies Record<string, Disposable>
 }

@@ -1,3 +1,5 @@
+import { requestClient } from '../pull-requests/client'
+import { isRequestsPage } from '../pull-requests/page'
 import { computed, shallowRef, watch } from 'vue'
 import { defineStore } from 'pinia'
 import { sameFolder, pathPlatformFor } from '../../../shared/path-containment'
@@ -69,7 +71,7 @@ export const usePersonalTargetStore = defineStore('personal-target', () => {
   }
   async function load(at: string): Promise<Choice> {
     try {
-      const reply = await api.pullRequests.personal()
+      const reply = await requestClient(api).personal()
       if (root.value !== at || !enabled.value) return null
       unavailable.value = ''
       if ('value' in reply) return setTarget(reply.value)
@@ -100,13 +102,14 @@ export const usePersonalTargetStore = defineStore('personal-target', () => {
   function chosenContext() {
     const view = useViewStore().view
     if (view.kind === 'workContext') return view.id
-    if (view.kind === 'pullRequests') return usePullRequestsStore().selected?.contextId ?? undefined
+    if (isRequestsPage(view.kind)) return usePullRequestsStore().selected?.contextId ?? undefined
     return undefined
   }
   function contextPath(id: string): Destination | undefined {
     const prs = usePullRequestsStore()
-    const selected =
-      useViewStore().view.kind === 'pullRequests' ? prs.selected?.id : useStartTargetsStore().selected.get(id)
+    const selected = isRequestsPage(useViewStore().view.kind)
+      ? prs.selected?.id
+      : useStartTargetsStore().selected.get(id)
     const linked = prs.items.filter((p) => p.contextId === id && !p.closed && !p.merged && p.worktree)
     const pr = linked.find((p) => p.id === selected) ?? linked[0]
     if (pr?.worktree) return { path: pr.worktree, contextId: id, prId: pr.id }

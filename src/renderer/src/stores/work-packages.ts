@@ -1,3 +1,4 @@
+import { requestClient } from '../pull-requests/client'
 import { defineStore } from 'pinia'
 import { computed, ref } from 'vue'
 import { LINK_LIMITS, validRef } from '../../../shared/work-contexts/links'
@@ -82,7 +83,7 @@ export const useWorkPackagesStore = defineStore('work-packages', () => {
     if (packagesPr(job.id).some((pr) => !pr.worktree)) return
     const source = job.source ?? legacySource(checkout)
     if (!source) return
-    const result = await api.pullRequests.create({
+    const result = await requestClient(api).create({
       contextId: job.id,
       title: job.title,
       description: '',

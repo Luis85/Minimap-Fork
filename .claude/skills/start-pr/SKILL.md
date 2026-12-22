@@ -1,11 +1,11 @@
 ---
 name: start-pr
-description: Starts a pull request at the very beginning of a piece of work: its own branch and worktree, a record in `.minimap/pull-requests/` with a unique id, the user as owner and a stage (default `ideation`), an initial commit, and a GitHub draft from `PULL_REQUEST_TEMPLATE.md` with its labels. Without GitHub it makes record and worktree only and links GitHub later. Use when work starts that has no PR yet ("PR starten", "neuen PR anlegen", "neues Vorhaben"), or when another skill needs a PR first.
+description: Starts a pull request at the very beginning of a piece of work: its own branch and worktree, a record in `.minimap/pull-requests/` with a unique id, the user as assignee and a stage (default `ideation`), an initial commit, and a GitHub draft from `PULL_REQUEST_TEMPLATE.md` with its labels. Without GitHub it makes record and worktree only and links GitHub later. Use when work starts that has no PR yet ("PR starten", "neuen PR anlegen", "neues Vorhaben"), or when another skill needs a PR first.
 ---
 
 # Start a pull request
 
-A **pull request** describes one increment the team wants to add to the product, and is the entry point to how it got built (**Pull Request** in `GLOSSARY.md`). It starts locally: the record `.minimap/pull-requests/<id>.md` is the PR, with its own id, owner, stage, branch, base and worktree; GitHub is a link that comes once it is pushed. One worktree per PR, so several increments run side by side without collisions. Open it as early as possible: before the first clickdummy, grilling or line of code. Arguments: `start-pr <title> [stage]`. Run the steps in order; each ends on its criterion.
+A **pull request** describes one increment the team wants to add to the product, and is the entry point to how it got built (**Pull Request** in `GLOSSARY.md`). It starts locally: the record `.minimap/pull-requests/<id>.md` is the PR, with its own id, assignee, stage, branch, base and worktree; GitHub is a link that comes once it is pushed. One worktree per PR, so several increments run side by side without collisions. Open it as early as possible: before the first clickdummy, grilling or line of code. Arguments: `start-pr <title> [stage]`. Run the steps in order; each ends on its criterion.
 
 ## 1. Name it
 
@@ -35,11 +35,11 @@ Done when: the worktree exists on the PR's branch, new at the base's head or the
 
 ## 3. Write the record
 
-The owner is the user's GitHub login (`gh api user --jq .login`); without GitHub, the login the user names.
+The assignee is the user's GitHub login (`gh api user --jq .login`); without GitHub, the login the user names.
 
 ```bash
 S=.claude/skills/claim-pr/pr-record.mjs
-node $S --new --title "<title>" --branch <branch> --base <base> --owner <login> --stage <stage> \
+node $S --new --title "<title>" --branch <branch> --base <base> --assignee <login> --stage <stage> \
   --worktree <worktree, relative to the repo root> --dir <worktree>
 git -C <worktree> add .minimap/pull-requests && git -C <worktree> commit -m "PR <id>: angelegt"
 ```
@@ -52,19 +52,19 @@ Done when: the record is committed on the branch and you have its id.
 
 Skip this step when `gh auth status` fails or the user wants to stay local; then the PR lives as record and worktree, and a rerun of this step (or `sync-prs`, which finds the record by its branch) links it later.
 
-1. Make sure the labels of `.minimap/pr-labels.json` exist (the loop of `sync-prs` step 4), plus `owner:<login>` (`gh label create "owner:<login>" --color C5DEF5 --description "Claimed by <login>"`).
+1. Make sure the labels of `.minimap/pr-labels.json` exist (the loop of `sync-prs` step 4).
 2. Write the body: the record's description, then the id marker `<!-- minimap-pr: <id> -->` as its last line, so every checkout finds the same record.
 3. Push and open:
 
 ```bash
 git -C <worktree> push -u origin <branch>
 gh pr create --draft --base <base> --head <branch> --title "<title>" --body-file <body> \
-  --label "stage:<stage>" --label claimed --label "owner:<login>"
-gh pr view <branch> --json "$(node $S --fields)" | node $S --id <id> --owner <login> --dir <worktree>
+  --label "stage:<stage>" --label claimed --assignee <login>
+gh pr view <branch> --json "$(node $S --fields)" | node $S --id <id> --assignee <login> --dir <worktree>
 git -C <worktree> commit -am "PR <id>: mit #<number> verknüpft" && git -C <worktree> push
 ```
 
-Done when: the draft exists with exactly one `stage:` label, `claimed` and `owner:<login>`, and the pushed record has `github.number` and `github.url`; or the user knows the PR is local only.
+Done when: the draft exists with exactly one `stage:` label, `claimed` and the user in `assignees`, and the pushed record has `github.number` and `github.url`; or the user knows the PR is local only.
 
 ## 5. Report
 

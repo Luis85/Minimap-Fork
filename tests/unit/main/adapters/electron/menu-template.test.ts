@@ -80,6 +80,7 @@ describe.each(['darwin', 'win32'] as const)('menuTemplate (%s)', (host) => {
       ['Explorer', `${mod}+Shift+E`],
       ['Sessions', `${mod}+Shift+S`],
       ['Nächste Session, die dich braucht', `${mod}+Shift+A`],
+      ['Nächste Entscheidung', `${mod}+Shift+K`],
       // Die übrigen Ribbon-Bereiche ohne Kürzel (app-rahmen/64, Entscheidung 16).
       ['Workspace', undefined],
       ['Inbox', undefined],
@@ -89,6 +90,7 @@ describe.each(['darwin', 'win32'] as const)('menuTemplate (%s)', (host) => {
       ['Worktrees', undefined],
       ['Pull Requests', undefined],
       ['Studio', undefined],
+      ['Projektkarte', undefined],
       ['Systemmonitor', undefined],
       // Strg+, bzw. Cmd+, öffnet die Einstellungen mit Fokus im Filter (app-rahmen/84).
       ['Einstellungen', `${mod}+,`],
@@ -132,6 +134,7 @@ describe.each(['darwin', 'win32'] as const)('menuTemplate (%s)', (host) => {
       'Explorer',
       'Sessions',
       'Nächste Session, die dich braucht',
+      'Nächste Entscheidung',
       'Workspace',
       'Inbox',
       'Workflows',
@@ -139,6 +142,7 @@ describe.each(['darwin', 'win32'] as const)('menuTemplate (%s)', (host) => {
       'Worktrees',
       'Pull Requests',
       'Studio',
+      'Projektkarte',
       'Systemmonitor',
       'Einstellungen',
       'Rechts teilen',

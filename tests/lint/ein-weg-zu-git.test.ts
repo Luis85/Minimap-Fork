@@ -3,7 +3,49 @@
 // ihre Stores (`stores/git-*`). Alle anderen lesen Git über `api.git*` und diese Stores; was sie aus Git zeigen
 // (Felder, Änderungen eines Tickets), meldet die Erweiterung als `panes` an.
 import { describe, expect, it } from 'vitest'
-import { rendererSources } from './quellen'
+import { posix } from 'node:path'
+import { rendererSources, sources } from './quellen'
+
+// Nur die zwei Einstiege binden Git. Die Liste nennt ausschließlich den Typ des gebundenen Teils.
+const plugins = 'src/main/ipc/plugins/'
+const entries = new Map([
+  [plugins + 'git-assembly.ts', ['git', 'git/service']],
+  [plugins + 'git-inbox.ts', ['git/standalone-inbox']],
+  [plugins + 'index.ts', ['git']]
+])
+
+function privateGitImports(file: string, text: string) {
+  if (file.startsWith(plugins + 'git/')) return []
+  return importsOf(text).filter((source) => {
+    const path = source.startsWith('.') ? posix.join(posix.dirname(file), source) : source.replace(/^@src\//, 'src/')
+    const target = path.replace(/\.ts$/, '')
+    if (target !== plugins + 'git' && !target.startsWith(plugins + 'git/')) return false
+    return !entries.get(file)?.includes(target.slice(plugins.length))
+  })
+}
+
+it('nur die Git-Einstiege und die Liste kennen das Innere der Erweiterung', () => {
+  const found = sources
+    .filter(({ file }) => file.startsWith('src/main/'))
+    .flatMap(({ file, text }) => privateGitImports(file, text).map((path) => file + ' → ' + path))
+  expect(found).toEqual([])
+})
+
+it('erkennt den Umweg über ein Sammelmodul und den Typimport', () => {
+  expect(
+    privateGitImports(
+      'src/main/app/probe.ts',
+      "import { createGit as connect } from '@src/main/ipc/plugins/git/service'"
+    )
+  ).toEqual(['@src/main/ipc/plugins/git/service'])
+  expect(privateGitImports('src/main/app/probe.ts', "import {assembleGit} from '../ipc/plugins/git-assembly'")).toEqual(
+    []
+  )
+  expect(privateGitImports(plugins + 'probe.ts', "export * from './git/service'")).toEqual(['./git/service'])
+  expect(privateGitImports('src/main/app/probe.ts', "import type {X} from '../ipc/plugins/git/service'")).toEqual([
+    '../ipc/plugins/git/service'
+  ])
+})
 
 const RENDERER = 'src/renderer/src/'
 /** Wo die Komponenten der Git-Leiste importiert werden dürfen. */

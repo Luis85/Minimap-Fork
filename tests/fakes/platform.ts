@@ -3,6 +3,7 @@ import { mkdir, readFile, rm, writeFile } from 'node:fs/promises'
 import { isAbsolute, join, resolve } from 'node:path'
 import { setTimeout as pause } from 'node:timers/promises'
 import { fakeAutopilotPrint, visibleFakeAgents } from './autopilot-questions'
+import { startMcpAgent, stopMcpAgent } from './mcp-agent'
 import { parsedJson } from '../../src/shared/workflow/repo-config'
 import { studioDecision } from './studio-idea'
 import type { ClaudePrintResult, ShellResult } from '../../src/main/ports/claude-cli'
@@ -166,6 +167,9 @@ async function startFakeBackground(args: readonly string[], cwd?: string): Promi
     return appendBackground(AUTOPILOT_SESSION, 'auto30', cwd, 0, name)
   }
   if (args.includes(SLOW_START_PROMPT)) return appendBackground(SLOW_START_SESSION, 'langsam', cwd, 1000)
+  // Ein Agent, der die Werkzeuge aus `--mcp-config` aufruft (tests/fakes/mcp-agent.ts).
+  const agent = await startMcpAgent(fixtureRoot, args, cwd)
+  if (agent) return appendBackground(agent.sessionId, agent.id, cwd, 0)
   if (args[0] === '--resume' && args[1] === RESUMABLE_SESSION)
     return appendBackground(RESUMABLE_SESSION, 'weiter16', cwd, 300)
 
@@ -182,6 +186,7 @@ async function stopFakeBackground(attachId: string | undefined): Promise<ShellRe
     await pause(300)
     return { stdout: '', stderr: 'Error: could not reach the session', exitCode: 1 }
   }
+  stopMcpAgent(attachId)
   await pause(1500)
   const agents: { id: string }[] = JSON.parse(await agentsText())
   await writeFile(agentsFile, JSON.stringify(agents.filter(({ id }) => id !== attachId)))

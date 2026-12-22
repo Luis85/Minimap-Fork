@@ -37,12 +37,13 @@ export function projectChecks(node, root, { incremental }) {
       file: node,
       args: [tsc, ...check('e2e', 'tests/e2e/tsconfig.e2e.json', incremental)]
     },
-    // vue-tsc erschöpfte unter macOS den Standard-Heap von Node 24.
+    // vue-tsc erschöpfte unter macOS den Standard-Heap von Node 24; mit den Interaktionsseiten und den Kern-Erweiterungen
+    // aus erweiterungen/36 braucht es gut 4,5 GB (gemessen mit `--extendedDiagnostics`), darum 6 GB.
     {
       name: 'Typen: Oberfläche (vue-tsc)',
       project: 'tsconfig.web.json',
       file: node,
-      args: ['--max-old-space-size=4096', vueTsc, ...check('web', 'tsconfig.web.json', incremental)]
+      args: ['--max-old-space-size=6144', vueTsc, ...check('web', 'tsconfig.web.json', incremental)]
     }
   ]
 }

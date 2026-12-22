@@ -39,6 +39,11 @@ export interface AutopilotDependencies extends SyncHooks {
    * Wurf zählt als vorhanden (Q84).
    */
   ticketWorktree(environmentPath: AbsolutePath, ticket: string): Promise<string | { reason: string } | undefined>
+  /**
+   * Die Sessions mit offener Entscheidungsanmeldung (agent-driven-interactions/22, Q94): angehalten, bis der Nutzer
+   * antwortet. Ohne gilt keine als wartend.
+   */
+  decidingSessions?(environmentPath: AbsolutePath): Promise<readonly string[]>
   /** Markiert Features für den Autopilot in ihrer `spec.md` (`setFeatureAutopilot`), für den Umzug (Q109). */
   markFeatures(environmentPath: AbsolutePath, features: readonly string[]): Promise<FeatureAutopilotWrite[]>
   /** Merkt eine Session als „automatisch“ (`sessions.markAutomatic`), die nach `launched` im Worktree auftauchte. */

@@ -1,3 +1,4 @@
+import { inPluginOrder } from '@src/shared/plugins/parts-by-id'
 import * as v from 'valibot'
 import { describe, expect, it, vi } from 'vitest'
 import { request } from '@src/shared/contract/define'
@@ -5,10 +6,11 @@ import { corePlugins } from '@src/shared/plugins'
 import { definePlugin } from '@src/shared/plugins/define'
 import { Scope } from '@src/main/lifecycle'
 import type { WindowConnection as Page } from '@src/main/ports/connection'
+import { createTraceStore } from '@src/main/diagnostics/trace-store'
+import { testGitMain } from './test-git-main'
 import { mainPlugins } from '@src/main/ipc/plugins'
 import type { CoreContext } from '@src/main/ipc/plugins/core-context'
 import { defineMainPlugin, type MainPartsById } from '@src/main/ipc/plugins/define'
-import { inPluginOrder } from '@src/shared/plugins/parts-by-id'
 import type { AppRouter } from '@src/main/ipc/sender'
 import { fakePage } from '@tests/fakes/connection'
 import { routeHarness } from '@tests/support/route-harness'
@@ -37,6 +39,7 @@ const other = definePlugin({
 
 const released = vi.fn<(what: string) => void>()
 const probeMain = defineMainPlugin(probe, {
+  fields: { answer: true },
   routes: (router, { core }: CoreContext<{ answer: string }>) => ({
     probe: {
       dispose: ((area) => () => {
@@ -47,6 +50,7 @@ const probeMain = defineMainPlugin(probe, {
   })
 })
 const otherMain = defineMainPlugin(other, {
+  fields: { prefix: true },
   routes: (router, { core }: CoreContext<{ prefix: string }>) => ({
     other: router.area(other.contract.other, { echo: (input) => `${core.prefix}${input}` })
   })
@@ -69,7 +73,7 @@ function started(parent?: Scope) {
 describe('Haupt-Teile der Erweiterungen (erweiterungen/03)', () => {
   it('die Liste der Haupt-Teile folgt den Kern-Erweiterungen', () => {
     // Breit typisiert: Auch eine leere Liste übersetzt, etwa ohne den Systemmonitor (Probe „Entfernen“, erweiterungen/04).
-    const parts: readonly { plugin: { id: string } }[] = inPluginOrder(corePlugins, mainPlugins)
+    const parts: readonly { plugin: { id: string } }[] = mainPlugins(createTraceStore().ports, testGitMain())
     const plugins: readonly { id: string }[] = corePlugins
     expect(parts.map(({ plugin }) => plugin.id)).toEqual(plugins.map(({ id }) => id))
   })

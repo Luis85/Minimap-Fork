@@ -3,14 +3,14 @@
 // ist eine Verknüpfung, die dazukommt. Die Logik steht in scripts/lib/pr-record.mjs, hier nur Dateien und Aufruf.
 //
 // Ohne GitHub (liest nichts von stdin):
-//   node pr-record.mjs --new --title <titel> --branch <branch> [--base <ref>] [--owner <login>] [--worktree <pfad>]
+//   node pr-record.mjs --new --title <titel> --branch <branch> [--base <ref>] [--assignee <login>] [--worktree <pfad>]
 //                      [--stage <stufe>] [--dir <worktree>]           legt den Datensatz an, gibt den Pfad aus
-//   node pr-record.mjs --set --id <id> [--stage <stufe>] [--owner <login> | --event released]
+//   node pr-record.mjs --set --id <id> [--stage <stufe>] [--assignee <login> | --event released]
 //                      [--contributor <login>] [--worktree <pfad>] [--dir <worktree>]   ändert ihn
 //                      [--block <verweis> [--reason <grund>] | --unblock <verweis|all>]  Blocker setzen oder lösen
-//   node pr-record.mjs --migrate [--dir <checkout>]                  hebt Datensätze der Fassung 1 auf Fassung 2
+//   node pr-record.mjs --migrate [--dir <checkout>]                  hebt Datensätze der Fassungen 1 und 2 auf Fassung 3
 // Mit GitHub (stdin: `gh pr view <pr> --json "$(node pr-record.mjs --fields)"`, mit --sync auch eine Liste):
-//   … | node pr-record.mjs [--owner <login> | --event released | --contributor <login> | --sync]
+//   … | node pr-record.mjs [--assignee <login> | --event released | --contributor <login> | --sync]
 //                          [--stage <stufe>] [--worktree <pfad>] [--id <id>] [--dir <worktree>]
 // Den Datensatz findet das Skript über --id, die GitHub-Nummer, den Branch eines noch nicht verknüpften Datensatzes
 // oder die Markierung `<!-- minimap-pr: <id> -->` in der Beschreibung; sonst legt es ihn an. Die Abschnitte
@@ -27,10 +27,12 @@ import {
   newMeta,
   parseRecord,
   renderRecord,
+  replaceFrontmatter,
+  triageMeta,
   updateMeta
 } from '../../../scripts/lib/pr-record.mjs'
 
-const FLAGS = ['new', 'set', 'migrate', 'sync', 'fields']
+const FLAGS = ['new', 'set', 'migrate', 'sync', 'fields', 'triage']
 const argv = process.argv.slice(2)
 const args = Object.fromEntries(
   argv.flatMap((arg, i) => (arg.startsWith('--') ? [[arg.slice(2), FLAGS.includes(arg.slice(2)) ? true : argv[i + 1]]] : []))
@@ -47,9 +49,13 @@ function readRecords() {
   if (!existsSync(folder)) return []
   return readdirSync(folder)
     .filter((name) => name.endsWith('.md'))
-    .map((name) => ({ file: join(folder, name), parsed: parseRecord(readFileSync(join(folder, name), 'utf8')) }))
+    .map((name) => {
+      const file = join(folder, name)
+      const text = readFileSync(file, 'utf8')
+      return { file, text, parsed: parseRecord(text) }
+    })
     .filter((r) => r.parsed)
-    .map((r) => ({ file: r.file, meta: r.parsed.meta, parsed: r.parsed }))
+    .map((r) => ({ ...r, meta: r.parsed.meta }))
 }
 
 /** Schreibt unter <id>.md; eine Datei unter altem Namen (Fassung 1) wird umbenannt, damit Git die Spur behält. */
@@ -72,8 +78,8 @@ function checkStage() {
 }
 
 function options() {
-  const { owner, event, contributor, worktree, stage, block, reason, unblock } = args
-  return { now, owner, event, contributor, worktree, stage, block, reason, unblock }
+  const { assignee, event, contributor, worktree, stage, block, reason, unblock } = args
+  return { now, assignee, event, contributor, worktree, stage, block, reason, unblock }
 }
 
 function create() {
@@ -92,9 +98,37 @@ function update() {
 }
 
 function migrateAll() {
-  return readRecords()
-    .filter((r) => !r.file.endsWith(`${r.meta.id}.md`) || !readFileSync(r.file, 'utf8').includes('schema_version: 2'))
-    .map((r) => write(r.meta, r.parsed.description, r.parsed.sections, '', r.file))
+  return readRecords().flatMap(({ file, meta, parsed }) => {
+    const text = readFileSync(file, 'utf8')
+    if (!file.endsWith(`${meta.id}.md`)) return [write(meta, parsed.description, parsed.sections, mirrorOf([]), file)]
+    if (/^---\r?\nschema_version: 3\r?$/m.test(text)) return []
+    writeFileSync(file, replaceFrontmatter(text, meta))
+    return [file]
+  })
+}
+
+// --triage liest die REST-Liste der offenen PRs, ohne einzelne Beschreibungen oder Kommentare abzurufen.
+function triage(input) {
+  const records = readRecords()
+  for (const pr of input.flat()) {
+    const matches = records.filter((r) => r.meta.github?.number === pr.number)
+    const found = matches[0]
+    const meta = matches.length === 1 && triageMeta(found.meta, pr, now)
+    if (!meta) {
+      process.stderr.write(`#${pr.number} separat prüfen\n`)
+      process.exitCode = 1
+      continue
+    }
+    if (meta === found.meta) continue
+    const text = readFileSync(found.file, 'utf8')
+    if (text !== found.text) {
+      process.stderr.write(`#${pr.number} lokal geändert, Abgleich ausgesetzt\n`)
+      process.exitCode = 1
+      continue
+    }
+    writeFileSync(found.file, replaceFrontmatter(text, meta))
+    process.stdout.write(`${found.file}\n`)
+  }
 }
 
 function fromGitHub(pr) {
@@ -112,5 +146,7 @@ else if (args.set) process.stdout.write(`${update()}\n`)
 else if (args.migrate) process.stdout.write(migrateAll().map((f) => `${f}\n`).join(''))
 else {
   const input = JSON.parse(readFileSync(0, 'utf8'))
-  for (const pr of Array.isArray(input) ? input : [input]) process.stdout.write(`${fromGitHub(pr)}\n`)
+  const list = Array.isArray(input) ? input : [input]
+  if (args.triage) triage(list)
+  else for (const pr of list) process.stdout.write(`${fromGitHub(pr)}\n`)
 }

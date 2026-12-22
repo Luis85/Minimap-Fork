@@ -6,13 +6,14 @@
  */
 import { computed, ref, watch } from 'vue'
 import { designSystemRequest, type DesignSystemStart } from '../studio/design-system-start'
-import { useMessages } from './use-i18n'
+import { usePluginSlotsStore } from '../stores/plugin-slots'
 
 export function useDesignSystemRequest(start: DesignSystemStart | undefined, input: { name: string; prompt: string }) {
   if (!start) return undefined
-  const t = useMessages()
+  const frame = usePluginSlotsStore().studioFrame
+  if (!frame) return undefined
   const description = ref('')
-  const words = computed(() => t.value.studio.designSystems.start)
+  const words = computed(() => frame.designStart())
   const generated = computed(() => designSystemRequest(start, input.name, description.value, words.value))
   watch(generated, (next, before) => {
     if (input.prompt === before) input.prompt = next

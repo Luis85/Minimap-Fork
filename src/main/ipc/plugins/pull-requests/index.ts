@@ -1,9 +1,10 @@
+import type { CoreFields } from '../core-fields'
 /**
  * Haupt-Teil der Kern-Erweiterung Pull Requests (native-pull-requests): Er baut den Dienst der Pull Requests beim
  * ersten Gebrauch aus Teilen des Kerns (`createPullRequests`) und meldet den Bereich `pullRequests` an. Abgeschaltet
  * enden seine Routen.
  */
-import { pullRequestsPlugin } from '../../../../shared/plugins/pull-requests'
+import { pullRequestsWithContract } from '../../../../shared/plugins/pull-requests/contract'
 import { pullRequests } from '../../../../shared/contract/pull-requests'
 import type { WindowRegistry } from '../../../ports/window-registry'
 import type { Connection } from '../../../ports/connection'
@@ -27,9 +28,21 @@ interface PullRequestsCore {
   registry: Pick<WindowRegistry, 'environmentOf'>
 }
 
-type Context = CoreContext<PullRequestsCore, Record<never, never>, typeof pullRequestsPlugin>
+type Context = CoreContext<PullRequestsCore, Record<never, never>, typeof pullRequestsWithContract>
 
-export const pullRequestsMain = defineMainPlugin(pullRequestsPlugin, {
+export const pullRequestsMain = defineMainPlugin(pullRequestsWithContract, {
+  fields: {
+    git: true,
+    files: true,
+    prProfile: true,
+    workflows: true,
+    workContexts: true,
+    board: true,
+    boardConfig: true,
+    ports: { pullRequestGit: true, prPersonalGit: true },
+    autopilot: { touch: true },
+    registry: { environmentOf: true }
+  } satisfies CoreFields<PullRequestsCore>,
   provides: ({ core }: Context) =>
     createPullRequests({ ...core, packageTickets: (root, target, id) => packageTickets(core, root, target, id) }),
   routes(router, { core }, { provided: service }) {

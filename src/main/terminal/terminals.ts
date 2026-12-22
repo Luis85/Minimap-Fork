@@ -436,6 +436,9 @@ export function createTerminals({
       dispatchTerminal({ type: 'cleared', sessionId, movedTo })
     },
 
+    observeOutput(id: SessionId, changed: () => void) {
+      return attachedRuntime(id)?.pty.onData(() => changed())
+    },
     /** Nur das Fenster, das gefragt wurde, darf antworten. */
     terminalScreenReceived(requestId: number, screen: TerminalScreen, from: WindowConnection): void {
       screens.received(requestId, screen, from)
@@ -444,11 +447,12 @@ export function createTerminals({
      * Das `attach` der Session für die automatisierte Eingabe. Lesen und Tippen gelten nur diesem:
      * Ist es durch ein anderes ersetzt, geschieht nichts mehr.
      */
-    terminalForInput(sessionId: SessionId): RenameTerminal | undefined {
+    terminalForInput(sessionId: SessionId): (RenameTerminal & { identity?: string }) | undefined {
       const attachment = attachedRuntime(sessionId)
       if (!attachment) return undefined
       const isCurrent = (): boolean => attachedRuntime(sessionId) === attachment
       return {
+        identity: attachment.terminalId,
         screen: async () => (isCurrent() ? screens.ask(attachment.owner, sessionId, attachment.connection) : undefined),
         // Derselbe Weg wie `write` (terminal/76): Ein gehaltenes Terminal (`away`) nimmt nichts an.
         write(data) {
@@ -492,7 +496,8 @@ export function createTerminals({
         const tracked: Runtime = trackPty(
           effect.pty,
           open(effect.size, (data) => publishTerminalData(tracked, 'live', data)),
-          dispatchTerminal
+          dispatchTerminal,
+          ptyParts
         )
         announceTerminal(tracked)
         return tracked

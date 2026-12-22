@@ -4,6 +4,7 @@
  */
 import { describe, expect, it, vi } from 'vitest'
 import { hostEvents } from '@src/extension-host/events'
+import { eventIdOf } from '@src/shared/brands'
 import { contract } from '@src/shared/contract'
 import { createApi } from '@src/shared/contract/client'
 import { createFakeTransport } from '@tests/support/fake-transport'
@@ -23,6 +24,94 @@ const moved = (id: number, ticket: string, to: string) => ({
 })
 
 describe('hostEvents mit where', () => {
+  it('fragt nach Transportfehler beim nächsten gleichen Filter erneut und löst beide Handler', async () => {
+    const { fake, events } = connected()
+    const ask = vi.fn(async () => ({ refused: [] }))
+    ask.mockRejectedValueOnce(new Error('offline'))
+    fake.answer(contract.events.subscribe, ask)
+    const receive = vi.fn()
+    const filter = { where: { to: 'verify' } }
+    const off = events.on('ticket.moved', receive, filter)
+    await new Promise((resolve) => setTimeout(resolve, 0))
+    const second = events.on('ticket.moved', receive, filter)
+    const third = events.on('ticket.moved', receive, filter)
+    expect(ask).toHaveBeenCalledTimes(2)
+    third()
+    fake.emitChannel('ticket.moved', moved(2, 'a.md', 'verify'))
+    off()
+    second()
+    fake.emitChannel('ticket.moved', moved(3, 'a.md', 'verify'))
+    expect(receive).toHaveBeenCalledTimes(2)
+    events.on('ticket.moved', receive, filter)
+    off()
+    fake.emitChannel('ticket.moved', moved(4, 'a.md', 'verify'))
+    expect(receive).toHaveBeenCalledTimes(3)
+  })
+
+  it('hört nach not-running weiter, während ein falscher Filter auch beim Nachlesen nichts liefert', async () => {
+    const { fake, events } = connected()
+    fake.answer(contract.events.subscribe, () => ({ refused: [{ name: 'ticket.moved', reason: 'not-running' }] }))
+    const receive = vi.fn()
+    const other = vi.fn()
+    events.on('ticket.moved', receive)
+    events.on('ticket.moved', other, { where: { to: 'fehlend' } })
+    await new Promise((resolve) => setTimeout(resolve, 0))
+    fake.emitChannel('ticket.moved', moved(1, 'a.md', 'verify'))
+    fake.answerChannel('events.since', () => ({ events: [moved(2, 'a.md', 'verify')], more: false }))
+    await events.catchUp(eventIdOf('b', 1))
+    expect(receive).toHaveBeenCalledTimes(2)
+    expect(other).not.toHaveBeenCalled()
+  })
+
+  it('gibt einem unzulässigen Präfix auf einer Auswahl auch über das ungefilterte Abo keinen Treffer', () => {
+    const { fake, events } = connected()
+    const receive = vi.fn()
+    const invalid = vi.fn()
+    events.on('session.status-changed', receive)
+    // @ts-expect-error Eine JavaScript-Erweiterung kann trotz der Auswahl ein Präfix schicken.
+    events.on('session.status-changed', invalid, { where: { status: { prefix: 'r' } } })
+    fake.emitChannel('session.status-changed', {
+      name: 'session.status-changed',
+      id: 'b:1',
+      at: 1,
+      payload: { sessionId: 's1', kind: 'cli', status: 'running' }
+    })
+    expect(receive).toHaveBeenCalledTimes(1)
+    expect(invalid).not.toHaveBeenCalled()
+  })
+
+  it('gibt auch bei leerem Journal das einzige live empfangene Ereignis weiter', async () => {
+    const { fake, events } = connected()
+    const seen: string[] = []
+    events.on('ticket.moved', ({ id }) => seen.push(id))
+    fake.answer(contract.events.since, () => ({ events: [], more: false }))
+    const pending = events.catchUp(eventIdOf('b', 1))
+    fake.emitChannel('ticket.moved', moved(2, 'a.md', 'verify'))
+    await pending
+    expect(seen).toEqual(['b:2'])
+  })
+
+  it('verbindet Nachlesen und Live-Folge je Filter einmal und leert den Puffer auch bei expired', async () => {
+    const { fake, events } = connected()
+    const all: string[] = []
+    const verify: string[] = []
+    events.on('ticket.moved', ({ id }) => all.push(id))
+    events.on('ticket.moved', ({ id }) => verify.push(id), { where: { to: 'verify' } })
+    const send = (i: number) => fake.emitChannel('ticket.moved', moved(i, 'a.md', 'verify'))
+    fake.answerChannel('events.since', () => ({ events: [moved(2, 'a.md', 'verify')], more: false }))
+    const first = events.catchUp(eventIdOf('b', 1))
+    send(2)
+    send(3)
+    await first
+    fake.answer(contract.events.since, () => ({ reason: 'expired' }))
+    const second = events.catchUp(eventIdOf('b', 3))
+    send(4)
+    await expect(second).resolves.toEqual({ reason: 'expired' })
+    send(5)
+    expect(all).toEqual(['b:2', 'b:3', 'b:4', 'b:5'])
+    expect(verify).toEqual(all)
+  })
+
   it('meldet je Filter beim Kern an und gibt jedem Handler nur Passendes, jedes Ereignis einmal', () => {
     const { fake, subscribed, events } = connected()
     const verify = vi.fn()

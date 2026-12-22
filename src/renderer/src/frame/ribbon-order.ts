@@ -22,12 +22,11 @@ export function orderedAreas(
 ): RibbonArea[] {
   const known = ribbonOrderWith(users)
   const areas = storedRibbonAreas(stored).filter((area) => known.includes(area))
-  // Frühere vollständige Vorgaben übernehmen den neuen Platz der Pull Requests. Eigene Reihenfolgen bleiben unverändert.
-  const previous = known.filter((id) => id !== 'pull-requests')
-  if (
-    (areas.length === previous.length || areas.length === previous.length - 1) &&
-    areas.every((id, i) => previous[i] === id)
-  )
+  // Frühere vollständige Vorgaben übernehmen den neuen Platz. Eigene Reihenfolgen bleiben unverändert.
+  const previous = known.filter((id) => id !== 'projectMap')
+  const legacy = previous.filter((id: string) => id !== 'pull-requests')
+  const defaults = [previous, legacy, legacy.slice(0, -1)]
+  if (defaults.some((order) => areas.length === order.length && areas.every((id, i) => order[i] === id)))
     return [...known]
   return [...new Set([...areas, ...known])]
 }

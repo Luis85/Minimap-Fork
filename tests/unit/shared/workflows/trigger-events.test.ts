@@ -1,8 +1,9 @@
+import { absolutePath } from '@src/shared/brands'
 import * as v from 'valibot'
 import { describe, expect, it } from 'vitest'
 import { readBpmn } from '@src/shared/workflows/bpmn'
 import type { WorkflowDefinition } from '@src/shared/workflows/model'
-import { triggerOf, triggerSchema, waitSchema } from '@src/shared/workflows/triggers'
+import { observedWaitSchema, triggerOf, triggerSchema } from '@src/shared/workflows/triggers'
 import { unwatchedPath, wakes, wakesOf } from '@src/shared/workflows/trigger-events'
 import { validateWorkflow } from '@src/shared/workflows/validation'
 
@@ -43,7 +44,7 @@ describe('Gespeicherte Kurzformen werden auf Ereignisse abgebildet (architecture
     if (!trigger) throw new Error('Auslöser fehlt')
     expect(trigger.kind).toBe(kind)
     expect(wakesOf(trigger, env)).toEqual(expected[kind])
-    const wait = v.parse(waitSchema, definition.nodes.find((node) => node.id === 'Wait')?.settings?.['wait'])
+    const wait = v.parse(observedWaitSchema, definition.nodes.find((node) => node.id === 'Wait')?.settings?.['wait'])
     expect(wakesOf(wait, env)).toEqual(kind === 'completion' ? [] : expected[kind])
   })
 
@@ -84,6 +85,18 @@ describe('Auslöser kind: event', () => {
     ])
   })
 
+  it('bindet eigene Ereignisse an die geprüfte Herkunft, unabhängig von gleichnamigen Nutzdaten', () => {
+    const trigger = { kind: 'event', event: 'ext.acme.done' } as const
+    const signal = { name: trigger.event, payload: { environment: '/b' } }
+    const scoped = { ...signal, origin: { version: 1 as const, environment: absolutePath('/a') } }
+    const global = { ...signal, origin: { version: 1 as const, environment: null } }
+    expect(wakes(signal, wakesOf(trigger, '/a'))).toBe(false)
+    expect(wakes(scoped, wakesOf(trigger, '/a'))).toBe(true)
+    expect(wakes(scoped, wakesOf(trigger, '/b'))).toBe(false)
+    expect(wakes(global, wakesOf(trigger, '/b'))).toBe(true)
+    expect(wakes(global, wakesOf({ ...trigger, where: { environment: '/a' } }, '/b'))).toBe(false)
+  })
+
   it('setzt die eigene Umgebung dazu, wenn die Nutzlast sie trägt', () => {
     expect(wakesOf({ kind: 'event', event: 'ticket.moved', where: { to: 'done' } }, env)).toEqual([
       { name: 'ticket.moved', where: { to: 'done', environment: env } }
@@ -91,7 +104,9 @@ describe('Auslöser kind: event', () => {
     expect(wakesOf({ kind: 'event', event: 'workflow.run-ended' }, env)).toEqual([
       { name: 'workflow.run-ended', where: { environment: env } }
     ])
-    expect(wakesOf({ kind: 'event', event: 'ext.acme.done' }, env)).toEqual([{ name: 'ext.acme.done', where: {} }])
+    expect(wakesOf({ kind: 'event', event: 'ext.acme.done' }, env)).toEqual([
+      { name: 'ext.acme.done', where: {}, project: env }
+    ])
   })
 })
 

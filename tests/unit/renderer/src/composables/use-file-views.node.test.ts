@@ -36,12 +36,17 @@ function emptySlots() {
     sidebarLists: [],
     ribbonCounts: {},
     sessionOverviewItems: [],
+    overviewButtons: [],
     paneKinds: [],
     dialogs: [],
     ticketHints: [],
+    featureHints: [],
+    nativeChat: undefined,
+    terminalSession: undefined,
     rightBars: [],
     panes: {},
     settingsSections: {},
+    settingsGroups: {},
     pageAsides: []
   }
 }
