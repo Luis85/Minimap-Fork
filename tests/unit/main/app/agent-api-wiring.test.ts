@@ -21,7 +21,7 @@ const U = absolutePath('/u')
 const V = absolutePath('/v')
 const page = fakePage(1)
 
-async function setup() {
+async function setup(headless = false) {
   const values: SettingValues = { ...settingDefaults() }
   const listeners: ((key: SettingKey) => void)[] = []
   const settings = {
@@ -52,7 +52,7 @@ async function setup() {
       views: noViews,
       capture: fakeWindowCapture().capture,
       log: { error: vi.fn() },
-      door: { host: door.host, userData: '/daten' }
+      door: headless ? undefined : { host: door.host, userData: '/daten' }
     }
   )
   let token = ''
@@ -92,6 +92,14 @@ describe('composeAgentApiWiring', () => {
     await vi.waitFor(() => expect(api.agentDoor.state()).toEqual({ state: 'open' }))
     const sent = page.send.mock.calls.filter(([channel]) => channel === agentDoorContract.stateChanged.channel)
     expect(sent.map(([, value]) => value)).toContainEqual({ state: 'open' })
+  })
+
+  it('ohne Fenster (Autopilot) öffnet keine Tür: keine Variablen, kein Zustandswechsel', async () => {
+    const { api, door } = await setup(true)
+    await Promise.resolve()
+    expect(door.isOpen()).toBe(false)
+    expect(api.doorVariables()).toEqual({})
+    expect(api.agentDoor.state()).toEqual({ state: 'opening' })
   })
 
   it('Widerruf: der Zugriff endet, der vorab erteilte Zugriff fällt aus der Einstellung, das Tor erkennt niemanden', async () => {

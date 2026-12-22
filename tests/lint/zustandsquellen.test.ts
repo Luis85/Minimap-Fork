@@ -63,6 +63,8 @@ const LISTENER_SETS: Record<string, string> = {
     'Eine gespeicherte Definition eines Agenten (onSaved); daraus entsteht interactions.library-changed.',
   'src/main/interaction-mcp/gateway.ts':
     'Aufrufe, die je Grant auf bind warten; Rückrufe zum Freigeben, keine Meldungen.',
+  'src/main/agent-api/access-register.ts':
+    'Jede Änderung des Registers (onChange) an das Fenster des Zugriffs, das agent-access.changed mit seinem Stand schickt; die Tatsachen kommen als access.* in den Katalog.',
   'src/main/interaction-mcp/publication.ts':
     'Fortschritt der Prüfung einer neuen Fassung je Frage für den Kopf des Rahmens; daraus entsteht gesammelt interactions.changed.'
 }
