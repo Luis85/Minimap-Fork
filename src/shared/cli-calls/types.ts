@@ -18,6 +18,12 @@ export const CLI_CALL_REASONS = [
 ] as const
 export type CliCallReason = (typeof CLI_CALL_REASONS)[number]
 
+/** Die Gründe, die einen Lauf mit ihrem eigenen Wort anhalten; `program-missing` heißt dort wie ein fehlendes Programm. */
+export type CliCallStop = Exclude<CliCallReason, 'program-missing'>
+export const CLI_CALL_STOPS = CLI_CALL_REASONS.filter((reason): reason is CliCallStop => reason !== 'program-missing')
+export const isCliCallStop = (reason: unknown): reason is CliCallStop =>
+  CLI_CALL_STOPS.some((known) => known === reason)
+
 /** Ein Ergebnis, das ein Grund des Startdiensts ist, nicht einer des gestarteten Prozesses. */
 export const isCliCallRefusal = (result: object): result is Refused<CliCallReason> =>
   'reason' in result && CLI_CALL_REASONS.some((reason) => reason === result.reason)
