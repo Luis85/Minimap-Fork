@@ -3,25 +3,63 @@ schema_version: 3
 id: "pr-feature-entwicklungsmetriken-3c0aff0"
 title: "Entwicklungsmetriken aus GitHub und Git erfassen"
 stage: "in-development"
-assignees:
-  - "Luis85"
-collaborators: []
 claim:
   status: "claimed"
   since: "2026-12-22T16:11:26.693Z"
+collaborators: []
 blocked_by: []
 arbeitsstand: null
 branch: "feature/entwicklungsmetriken"
 base: "main"
 worktree: ".claude/worktrees/feature-entwicklungsmetriken"
 created_at: "2026-12-22T16:11:26.693Z"
-updated_at: "2026-12-22T16:11:26.693Z"
-github: null
+updated_at: "2026-12-22T16:51:27.838Z"
+github:
+  number: 326
+  url: "https://github.com/MichaelKayos/Minimap/pull/326"
+  node_id: "PR_kwDOWAAyNc8AAAABZIXjnw"
+  state: "open"
+  draft: true
+  author: "Luis85"
+  assignees:
+    - "Luis85"
+  labels:
+    - "claimed"
+    - "stage:in-development"
+  milestone: null
+  head_sha: "46a9f8996d346ed4fc8277a32abab787eaf842ea"
+  head_repository: "MichaelKayos/Minimap"
+  cross_repository: false
+  maintainer_can_modify: false
+  mergeable: "mergeable"
+  merge_state: "unstable"
+  auto_merge: false
+  review_decision: null
+  review_requests: []
+  reviews: []
+  checks:
+    passing: 0
+    failing: 0
+    pending: 2
+    skipped: 11
+    failing_names: []
+  additions: 1015
+  deletions: 1
+  changed_files: 16
+  commits: 1
+  comments: 0
+  closing_issues: []
+  created_at: "2026-12-22T16:51:23Z"
+  updated_at: "2026-12-22T16:51:26Z"
+  closed_at: null
+  merged_at: null
+  merged_by: null
+  synced_at: "2026-12-22T16:51:27.838Z"
 ---
 
 # Entwicklungsmetriken aus GitHub und Git erfassen
 
-`pr-feature-entwicklungsmetriken-3c0aff0` · noch nicht auf GitHub · Stufe: in-development
+`pr-feature-entwicklungsmetriken-3c0aff0` · [#326](https://github.com/MichaelKayos/Minimap/pull/326) · Stufe: in-development
 
 ## Worum es geht
 
@@ -58,3 +96,9 @@ github: null
 - Uptime und Fehlerrate im Betrieb sind nicht messbar (Desktop-App ohne Telemetrie); der Bericht nennt den Grund.
 - Der Arbeitszeit-Anteil ist eine Obergrenze, die Stufen-Labels gibt es erst seit dem 21.12.2026.
 - Auf GitHub gelöschte Releases fehlen in der Deployment Frequency.
+
+🤖 Generated with [Claude Code](https://claude.com/claude-code)
+
+<!-- minimap-pr: pr-feature-entwicklungsmetriken-3c0aff0 -->
+
+## Kommentare
