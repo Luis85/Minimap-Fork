@@ -127,6 +127,10 @@ export function routeWorkflowRuns(router: AppRouter, parts: Options) {
       interceptors: parts.interceptors,
       triggers: {
         ...projectEvents(environment, parts.files, parts.git.workflow),
+        refreshTickets: () => {
+          const page = pageOf(environment)
+          if (page) parts.board?.watch.refreshWorkflow(page)
+        },
         latest: () => latest,
         since: parts.feed?.since,
         accepts: parts.feed?.accepts

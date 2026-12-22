@@ -313,6 +313,17 @@ export function createRunMonitor(parts: Parts) {
   async function recheck(run: WorkflowRun, input: Extract<RunControl, { kind: 'intercept' }>, page?: WindowConnection) {
     const last = run.checkpoints.at(-1)
     if (!last) return { reason: 'conflict' } as const
+    const failed = last.interventions?.findLast((item) => item.result === 'failed')
+    if (input.skip && input.skip !== failed?.interceptor) return { reason: 'denied' } as const
+    if (input.authorize) {
+      if (input.skip || failed?.failure !== 'permission' || failed.interceptor !== input.authorize)
+        return { reason: 'denied' } as const
+      const level = failed.task ? 'task' : 'run'
+      const check = parts.interceptors?.list(level, environment).find((item) => item.id === input.authorize)
+      if (!check?.authorize) return { reason: 'denied' } as const
+      // Nach einem Hostwechsel fehlt die Anfrage. Die neue Prüfung hält dann erneut zur Zustimmung an.
+      check.authorize(environment, run.runId)
+    }
     if (intercepted(run) === 'held') {
       const skip = skippedBefore(run.checkpoints)
       if (input.skip) skip.add(input.skip)

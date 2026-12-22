@@ -26,7 +26,7 @@ export const interceptorIdSchema = v.pipe(v.string(), v.maxLength(80), v.regex(I
 const rejectReasonSchema = v.pipe(v.string(), v.maxLength(64), v.regex(REJECT_REASON))
 
 /** Warum ein Eingreifer als ausgefallen gilt: keine Antwort in der Frist, Absturz, ungültige oder verbotene Antwort. */
-const INTERCEPT_FAILURES = ['timeout', 'crash', 'invalid', 'forbidden'] as const
+const INTERCEPT_FAILURES = ['timeout', 'crash', 'invalid', 'forbidden', 'permission'] as const
 
 /** So viele Zeichen eines alten oder neuen Werts stehen im Journal. */
 const VALUE_CHARS = 2_000

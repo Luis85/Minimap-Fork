@@ -264,7 +264,13 @@ export function extensionHostParts(options: Options): Disposable &
     if (connection.kind === 'extension-host' && !connection.core) host.slowConsumer(cursor)
   })
   let relaunch: boolean | undefined
+  // Die erste Pflichtprüfung wartet auch auf die Ermittlung der installierten Erweiterungen.
+  let initial: Promise<void> | undefined
+  function checksReady() {
+    return (initial ??= parts ? userExtensions.list().then(() => host.refresh()) : Promise.resolve())
+  }
   const routed: ExtensionHost & HostRoutes = {
+    checksReady,
     ...host,
     status: (key, word) => status.set(key, word),
     statusOf: (key) => status.wordOf(key),
@@ -287,7 +293,7 @@ export function extensionHostParts(options: Options): Disposable &
     start() {
       if (!parts) return
       served = router.serve(parts.ipc, { build, boot: boot(), scopes: options.scopes, opened: host.opened })
-      void userExtensions.list().then(() => host.refresh())
+      void checksReady()
     },
     closed(root) {
       userExtensions.release(root)

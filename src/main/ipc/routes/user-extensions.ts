@@ -24,6 +24,7 @@ export type HostRoutes = Pick<ExtensionHost, 'call' | 'failures' | 'refresh' | '
   restart(safeMode: boolean): void
   /** Die Eingreifer der Nutzer-Erweiterungen (architecture/136); ohne sie fragt die Kette nur Kern-Erweiterungen. */
   interceptors?: ExtensionHost['interceptors']
+  checksReady?(): Promise<void>
   /** Setzt das Statuswort des Haupt-Teils einer Instanz (erweiterungen/28); ohne bleibt keins. */
   status?(key: string, word: string | null): void
   /** Das gesetzte Statuswort des Haupt-Teils einer Instanz (erweiterungen/28). */

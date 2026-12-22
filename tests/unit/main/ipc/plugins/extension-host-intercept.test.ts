@@ -57,6 +57,12 @@ async function supervised(
   return { host, asked, connection, exit: () => exits.at(-1)?.(1, '') }
 }
 
+async function approve(host: ReturnType<typeof createExtensionHost>) {
+  const check = host.interceptors().find((item) => item.level === 'task')
+  expect(await check?.handle(step)).toEqual({ failure: 'permission' })
+  expect(check?.authorize?.(step.environment, step.run)).toBe(true)
+}
+
 beforeEach(() => vi.useFakeTimers())
 afterEach(() => vi.useRealTimers())
 
@@ -71,11 +77,14 @@ describe('Eingreifer der Nutzer-Erweiterungen', () => {
     const [guard] = list.list('task', '/a')
     expect(await guard?.handle({ ...step, environment: '/b' })).toEqual({ failure: 'crash' })
     expect(asked()).toHaveLength(0)
+    await approve(host)
     const reply = guard?.handle(step)
     grant = false
     host.reply(0, { output: 'alt' }, connection)
     await expect(reply).resolves.toEqual({ failure: 'crash' })
     expect(await guard?.handle(step)).toEqual({ failure: 'crash' })
+    grant = true
+    expect(await guard?.handle(step)).toEqual({ failure: 'permission' })
     expect(asked()).toHaveLength(1)
     host.dispose()
   })
@@ -85,6 +94,7 @@ describe('Eingreifer der Nutzer-Erweiterungen', () => {
     const read = vi.fn(async () => parts)
     const { host, connection, exit } = await supervised(parts, read)
     const list = createInterceptors(() => host.interceptors())
+    await approve(host)
     const first = list.list('task')[0]?.handle(step)
     let resume!: () => void
     read.mockImplementationOnce(
@@ -101,6 +111,7 @@ describe('Eingreifer der Nutzer-Erweiterungen', () => {
     await host.refresh()
     const next = fakeConnection('extension-host:2', 'extension-host')
     host.opened(next)
+    await approve(host)
     const second = list.list('task')[0]?.handle(step)
     host.reply(0, { output: 'alt' }, connection)
     host.reply(1, { output: 'fremd' }, connection)
@@ -142,8 +153,20 @@ describe('Eingreifer der Nutzer-Erweiterungen', () => {
     expect(interceptors.list('run').map(({ id }) => id)).toEqual(['zweite'])
   })
 
+  it('ein älteres Manifest hält den Lauf bis zur ausdrücklichen Freigabe an und erbt sie nicht', async () => {
+    const { host, asked } = await supervised([part('wache', { task: { reasons: [] } })])
+    const check = host.interceptors()[0]!
+    expect(check.authorize?.('/a', 'r')).toBe(false)
+    await approve(host)
+    expect(await check.handle({ ...step, run: 'neu' })).toEqual({ failure: 'permission' })
+    expect(await check.handle({ ...step, environment: '/b' })).toEqual({ failure: 'permission' })
+    expect(asked()).toEqual([])
+    host.dispose()
+  })
+
   it('fragt den Host und gibt seine Antwort weiter', async () => {
     const { host, asked } = await supervised([part('wache', { task: { reasons: ['x'] } })])
+    await approve(host)
     const reply = host.interceptors()[0]?.handle(step)
     expect(asked()).toEqual([{ call: 0, key: 'wache', level: 'task', step }])
     host.reply(0, { output: { reject: 'x' } })
@@ -153,6 +176,7 @@ describe('Eingreifer der Nutzer-Erweiterungen', () => {
   it('keine Antwort in fünf Sekunden ist eine Zeitüberschreitung, ein Fehler im Host ein Absturz', async () => {
     const { host } = await supervised([part('wache', { task: { reasons: [] } })])
     const [entry] = host.interceptors()
+    await approve(host)
     const late = entry?.handle(step)
     await vi.advanceTimersByTimeAsync(INTERCEPT_MS)
     await expect(late).resolves.toEqual({ failure: 'timeout' })
@@ -165,6 +189,7 @@ describe('Eingreifer der Nutzer-Erweiterungen', () => {
     const disabled: string[] = []
     const { host, asked } = await supervised([part('wache', { task: { reasons: [] } })], undefined, () => disabled)
     const entry = host.interceptors()[0]
+    await approve(host)
     const pending = entry?.handle(step)
     disabled.push('wache')
     host.reply(0, { output: { allow: true } })
@@ -176,6 +201,7 @@ describe('Eingreifer der Nutzer-Erweiterungen', () => {
 
   it('endet der Host während der Frage, ist das ein Absturz dieses Eingreifers', async () => {
     const { host, exit } = await supervised([part('wache', { task: { reasons: [] } })])
+    await approve(host)
     const reply = host.interceptors()[0]?.handle(step)
     exit()
     await expect(reply).resolves.toEqual({ failure: 'crash' })

@@ -11,18 +11,22 @@ import type { EventsApi } from '../contract/events/subscribe'
 import { isRecord } from '../util/as-object'
 import { catchUp } from './catch-up'
 
+export function projectEvent<N extends CoreEventName>(name: N, environment: string, raw: unknown) {
+  const read = v.safeParse(coreEventEntry(name).value, raw)
+  if (!read.success) return
+  const { payload } = read.output
+  return isRecord(payload) && payload['environment'] === environment ? read.output : undefined
+}
+
 export function eventView<N extends CoreEventName>(
   source: Pick<EventsApi, 'on' | 'since'>,
   name: N,
   environment: string,
   allowed: (event: CoreEventOf<N>) => boolean
 ) {
-  const entry = coreEventEntry(name)
   function project(raw: unknown) {
-    const read = v.safeParse(entry.value, raw)
-    if (!read.success) return
-    const { payload } = read.output
-    if (isRecord(payload) && payload['environment'] === environment && allowed(read.output)) return read.output
+    const event = projectEvent(name, environment, raw)
+    if (event && allowed(event)) return event
   }
 
   return Object.freeze({

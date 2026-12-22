@@ -58,6 +58,28 @@ describe('Auslöser kind: event (architecture/129)', () => {
     await vi.waitFor(() => expect(context.list()).toHaveLength(1))
   })
 
+  it('ticket.created startet nur einen freigegebenen Folgeauftrag und liest nach einer Lücke das Board neu', async () => {
+    const context = harness(directory, { kind: 'event', event: 'ticket.created' })
+    const payload = { environment, ticket: moved.ticket }
+    const initial = context.happen('ticket.created', payload)
+    ok(await context.activate())
+    await context.monitor.wake(initial)
+    await context.deliver('ticket.created', { ...payload, environment: '/b' })
+    const event = context.happen('ticket.created', payload)
+    await context.monitor.wake({ ...event, payload: { ticket: moved.ticket } })
+    await context.monitor.wake({ ...event, id: eventIdOf('old', 99) })
+    expect(context.list()).toHaveLength(0)
+    await Promise.all([context.monitor.wake(event), context.monitor.wake(event)])
+    await vi.waitFor(() => expect(context.list()).toHaveLength(1))
+    const missed = context.happen('ticket.created', payload)
+    context.journal.events.splice(0)
+    const reopened = context.fresh()
+    await reopened.open()
+    expect(context.source.refreshTickets).toHaveBeenCalledTimes(1)
+    await reopened.wake(missed)
+    expect(context.list()).toHaveLength(1)
+  })
+
   it('startet einmal je passendem Ereignis und meldet trigger: event; ein anderes where startet nichts', async () => {
     const context = harness(directory, { kind: 'event', event: 'ticket.moved', where: { to: 'done' } })
     ok(await context.activate())

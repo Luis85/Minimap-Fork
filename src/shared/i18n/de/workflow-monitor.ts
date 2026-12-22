@@ -140,6 +140,8 @@ export const workflowMonitor = {
     secret: 'Geheimnis'
   },
   interventions: {
+    permission: 'Die Erweiterung darf erst nach deiner Freigabe den Schritt prüfen, ändern oder ablehnen.',
+    authorize: (id: string) => `${id} für diesen Lauf freigeben`,
     allowed: 'erlaubt',
     changed: 'geändert',
     rejected: 'abgelehnt',

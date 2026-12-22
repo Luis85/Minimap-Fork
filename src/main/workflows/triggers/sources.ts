@@ -14,6 +14,8 @@ export type JournalPage = { events: CoreEvent[]; more: boolean } | { reason: 'ex
  * einer Kurzform (`read`) nur nach einem Ereignis oder einmal beim Öffnen, und das Journal der Ereignisse.
  */
 export interface TriggerSources {
+  /** Bei einer Lücke den Board-Stand erneuern, ohne daraus einen Auftrag zu erfinden. */
+  refreshTickets?: () => void
   accepts?: ((event: CoreEvent) => boolean) | undefined
   now: () => number
   read: (event: WatchedEvent) => Promise<string | undefined>

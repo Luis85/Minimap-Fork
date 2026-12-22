@@ -141,7 +141,8 @@ export interface ExtensionHost extends Disposable {
 
 const notRunning = { reason: 'not-running' } as const
 const notSent: NotSent = { reason: 'not-sent' }
-const signature = (parts: readonly MainPart[]) => parts.map(({ key, code }) => `${key}\n${code}`).join('\0')
+const signature = (parts: readonly MainPart[]) =>
+  parts.map(({ key, code, manifest }) => `${key}\n${JSON.stringify(manifest)}\n${code}`).join('\0')
 
 /** Ein Fehlschlag einer Instanz, mit dem Code, der scheiterte: Neuer Code versucht es neu. */
 interface Failure {
@@ -245,9 +246,14 @@ export function createExtensionHost(options: Options): ExtensionHost {
     }
   }
 
+  // Freigaben gelten nur in dieser Host-Verbindung. Verdrängung verlangt erneut Zustimmung.
+  const permissions = new Map<string, 'pending' | 'allowed'>()
+  const scopeKey = (key: string, level: InterceptLevel, environment: string, run: string) =>
+    JSON.stringify([key, level, environment, run])
   function stop(outcome: 'ended' | 'unknown' = 'ended'): void {
     clearInterval(pinger)
     pinger = undefined
+    permissions.clear()
     connection = undefined
     const stopped = current
     current = undefined
@@ -398,11 +404,21 @@ export function createExtensionHost(options: Options): ExtensionHost {
       current?.parts.includes(part) &&
       !options.disabled().includes(part.id) &&
       (options.mayIntercept?.(part, step.environment) ?? part.key === part.id)
-    if (!connection || !active()) return Promise.resolve({ failure: 'crash' } as const)
+    const scope = scopeKey(key, level, step.environment, step.run)
+    const revoked = () => {
+      if (sender === connection) permissions.delete(scope)
+      return { failure: 'crash' } as const
+    }
+    if (!connection || !active() || level !== step.level) return Promise.resolve(revoked())
+    if (permissions.get(scope) !== 'allowed') {
+      if (permissions.size >= 4096) permissions.delete(permissions.keys().next().value ?? '')
+      permissions.set(scope, 'pending')
+      return Promise.resolve({ failure: 'permission' })
+    }
     const payload = (call: number) => ({ call, key, level, step })
     return sent(connection, extensionHost.intercept.channel, payload, INTERCEPT_MS, notRunning).then(
       (answer): InterceptReply => {
-        if (!active()) return { failure: 'crash' }
+        if (!active() || permissions.get(scope) !== 'allowed') return revoked()
         if ('output' in answer) return { answer: answer.output }
         return { failure: answer.reason === 'timeout' ? 'timeout' : 'crash' }
       }
@@ -418,7 +434,14 @@ export function createExtensionHost(options: Options): ExtensionHost {
         // Die Zuordnung bleibt auch beim Hostwechsel erhalten. Eine unbekannte
         // Herkunft ist keine profilweite Erlaubnis.
         const target = scope === null ? {} : { appliesTo: (environment: string) => scope === environment }
-        return [{ id: key, level, reasons: declared.reasons, handle, ...target }]
+        const sender = connection
+        function authorize(environment: string, run: string) {
+          const id = scopeKey(key, level, environment, run)
+          if (!sender || sender !== connection || permissions.get(id) !== 'pending') return false
+          permissions.set(id, 'allowed')
+          return true
+        }
+        return [{ id: key, level, reasons: declared.reasons, handle, authorize, ...target }]
       })
     )
   }
@@ -429,6 +452,7 @@ export function createExtensionHost(options: Options): ExtensionHost {
     interceptors,
     opened(opened) {
       if (opened.kind !== 'extension-host' || !current) return
+      if (opened !== connection) permissions.clear()
       connection = opened
       watch()
       for (const check of [...awaiting]) check()

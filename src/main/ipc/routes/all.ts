@@ -301,7 +301,10 @@ export function routeAll(
   const switchOff = createSwitchOff({ ...parts, dialog: system.dialog })
   // Die Eingreifer vor Lauf und Aufgabe (architecture/136): erst die Kern-Erweiterungen, dann die Nutzer-Erweiterungen
   // im Erweiterungs-Host.
-  const interceptors = createInterceptors(() => parts.extensionHost.interceptors?.() ?? [])
+  const interceptors = createInterceptors(
+    () => parts.extensionHost.interceptors?.() ?? [],
+    parts.extensionHost.checksReady
+  )
   // Was zum Katalog zur Laufzeit gehört: nichts einer abgeschalteten Erweiterung (architecture/123, erweiterungen/16).
   const accepted = (event: CoreEvent) => extensionEvents.accepts(event) && pluginEvents.accepts(event)
   // Nachlesen wie eine Verbindung (architecture/124, 129); erst nach dem Zusammenbau gerufen, wenn der Katalog steht.

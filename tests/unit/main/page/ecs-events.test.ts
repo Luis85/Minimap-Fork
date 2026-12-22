@@ -12,10 +12,10 @@ function example() {
   const changed = vi.fn()
   let active = true
   const watch = observeTicketFacts(createApi(fake.transport).events, root, () => active, changed)
-  const created = (n: number, environment: string = root) =>
+  const created = (n: number, environment: string = root, boot = 'boot') =>
     fake.emitChannel('ticket.created', {
       name: 'ticket.created',
-      id: eventIdOf('boot', n),
+      id: eventIdOf(boot, n),
       at: 1,
       payload: { environment, ticket: '.scratch/board/issues/12-login.md' }
     })
@@ -36,6 +36,7 @@ it('liest pro neuer Tatsache einmal und ignoriert fremde, doppelte und verspäte
   created(2)
   created(2)
   created(1)
+  created(8, root, 'alt')
   created(4)
   watch.dispose()
   created(5)

@@ -18,7 +18,12 @@ const control = v.variant('kind', [
   v.object({ ...reference, kind: v.literal('answer'), invocationId: index, questionId: text, answer: text }),
   v.object({ ...reference, kind: v.literal('retry'), invocationId: index }),
   // Nach einem Ausfall eines Eingreifers: noch einmal prüfen, auf Wunsch ohne ihn (architecture/136).
-  v.object({ ...reference, kind: v.literal('intercept'), skip: v.optional(interceptorIdSchema) }),
+  v.object({
+    ...reference,
+    kind: v.literal('intercept'),
+    skip: v.optional(interceptorIdSchema),
+    authorize: v.optional(interceptorIdSchema)
+  }),
   v.object({
     ...reference,
     kind: v.literal('reconcile'),

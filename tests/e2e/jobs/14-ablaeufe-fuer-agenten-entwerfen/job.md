@@ -51,7 +51,7 @@ Datei: `ablauf-freigeben-und-ausfuehren.e2e.mjs`
 4. Im Dialog „Veröffentlichen“ → „Lauf starten“, der Dialog ist zu.
 5. `.minimap/workflows/` → genau eine `*.published.bpmn` mit `E2E_Human_Approval`.
 6. „Lauf starten“ → „Freigeben und starten“ gesperrt.
-7. Recht „Mensch · …“ ankreuzen, „Freigeben und starten“ → Laufmonitor „Wartet“.
+7. Recht „Mensch · …“ ankreuzen, „Freigeben und starten“ → die Laufwache wartet auf Freigabe. Das Journal zeigt den angehaltenen Lauf. „laufwache für diesen Lauf freigeben“ → Laufmonitor „Wartet“ auf die menschliche Entscheidung.
 8. „Bestätigen“ wählen, Nachweis eintragen → „Entscheidung abgeben“ frei.
 9. „Entscheidung abgeben“ → „Abgeschlossen“.
 10. → Laufbericht als JSON und Markdown zum Herunterladen.

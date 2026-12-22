@@ -8,13 +8,15 @@ import type { InterceptLevel, RunStep, TaskStep } from '../../../shared/extensio
 import type { Disposable } from '../../ports/disposable'
 
 /** Was ein Aufruf brachte: die Antwort (noch ungeprüft) oder warum keine kam. */
-export type InterceptReply = { readonly answer: unknown } | { readonly failure: 'crash' | 'timeout' }
+export type InterceptReply = { readonly answer: unknown } | { readonly failure: 'crash' | 'timeout' | 'permission' }
 
 /** Ein Eingreifer auf einer Ebene: Kennung, erklärte Gründe einer Ablehnung, der Aufruf. */
 export interface Interceptor {
   readonly id: string
   readonly level: InterceptLevel
   readonly reasons: readonly string[]
+  /** Nur die Aufsicht kann eine angeforderte Prüfung für diesen Lauf freigeben. */
+  authorize?(environment: string, run: string): boolean
   appliesTo?(environment: string): boolean
   handle(step: RunStep | TaskStep): Promise<InterceptReply>
 }
@@ -37,16 +39,21 @@ export function localInterceptor(
 }
 
 export interface Interceptors {
+  ready?: (() => Promise<void>) | undefined
   /** Meldet einen Eingreifer einer Kern-Erweiterung an; `rank` ist ihr Platz in `corePlugins`. */
   add(interceptor: Interceptor, rank: number): Disposable
   /** Die Eingreifer einer Ebene in der Folge der Kette. */
   list(level: InterceptLevel, environment?: string): readonly Interceptor[]
 }
 
-export function createInterceptors(user: () => readonly Interceptor[] = () => []): Interceptors {
+export function createInterceptors(
+  user: () => readonly Interceptor[] = () => [],
+  ready?: () => Promise<void>
+): Interceptors {
   const core: { interceptor: Interceptor; rank: number; order: number }[] = []
   let added = 0
   return {
+    ready,
     add(interceptor, rank) {
       const entry = { interceptor, rank, order: added++ }
       core.push(entry)
