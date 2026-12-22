@@ -1,7 +1,7 @@
 ---
 schema_version: 3
 id: "pr-feature-idea-skill-2c05f70"
-title: "/idea startet Ideation und Grilling mit laufend aktualisiertem PR"
+title: "/idea für Ideensessions und /invent für Werkzeuge in der Minimap-Umgebung"
 stage: "in-review"
 claim:
   status: "claimed"
@@ -57,13 +57,15 @@ github:
   synced_at: "2026-12-22T16:51:02.448Z"
 ---
 
-# /idea startet Ideation und Grilling mit laufend aktualisiertem PR
+# /idea für Ideensessions und /invent für Werkzeuge in der Minimap-Umgebung
 
 `pr-feature-idea-skill-2c05f70` · [#325](https://github.com/MichaelKayos/Minimap/pull/325) · Stufe: in-review
 
 ## Worum es geht
 
 `/idea` bietet bestehende Ideen zur Weiterarbeit an. Für eine neue Idee richtet ein Aufruf den Minimap-Arbeitsstand, einen Worktree vom aktuellen `origin/main`, eine Ideennotiz und einen unveröffentlichten PR ein. Die Veröffentlichung als GitHub-Draft und laufende Änderungen auf GitHub brauchen eine Freigabe. Sobald die erste Version umrissen ist, lassen sich Epic, Feature und Tickets bestätigen und verknüpfen.
+
+`/invent` prüft bei Blockaden zuerst vorhandene Funktionen, Einstellungen und Werkzeuge. Für verbleibende Lücken zeigt der Skill, wo wiederverwendbare Befehle hingehören und wie eine Erweiterung für das geöffnete Projekt entsteht.
 
 ## Tickets
 
@@ -74,17 +76,21 @@ Kein separates Ticket.
 - `.claude/skills/idea/` enthält den Interviewablauf, die Befehle `list` und `start`, die Board-Zuordnung und einen Integrationstest.
 - `.minimap/templates/idea.md` startet den Skill mit optionalen Dateiverweisen.
 - `src/main/adapters/sqlite/work-context-worker.ts` lässt im Clientmodus Vormerkungen laufender App-Sessions unberührt.
+- `.claude/skills/invent/` führt durch die Recherche und enthält eine Anleitung für Projekt-Erweiterungen. `.minimap/templates/invent.md` ergänzt das Session-Menü.
 
 ## Prüfung
 
 - Skill-Validierung und Formatierung erfolgreich.
 - `node --test .claude/skills/idea/idea.test.mjs` mit isoliertem Profil, Git-Remote, Studio-Idee, Erstanlage, Wiederaufnahme und Board-Zuordnung bestanden.
 - 19 Tests zu Arbeitsständen und Fortsetzungen bestanden.
-- Vorlagenparser mit und ohne Dateiverweise geprüft.
+- Beide Session-Vorlagen mit und ohne Dateiverweise geprüft.
+- 33 Tests zu Session-Vorlagen und Erweiterungs-API bestanden. Alle acht registrierten Erweiterungswerkzeuge sind im Leitfaden enthalten.
 
 ## Von Hand prüfen
 
 `/idea` starten und eine neue Idee auswählen. Lokal bleiben, die erste Version abgrenzen und die Zuordnung bestätigen. Nach einer Pause über `/idea` denselben Entwurf fortsetzen.
+
+`/invent Wie viele Tickets sind offen?` sollte zunächst vorhandene Werkzeuge prüfen und für eine einmalige Auskunft keine Erweiterung anlegen.
 
 ## Offen
 
