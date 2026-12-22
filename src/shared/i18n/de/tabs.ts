@@ -22,7 +22,11 @@ export const tabs = {
   openInNewTab: 'In neuem Tab öffnen',
   menu: (title: string) => `Aktionen für ${title}`,
   /** Titel, wenn der Tab nichts Benanntes zeigt. */
-  page: 'Seite'
+  page: 'Seite',
+  /** Die leise Ansage, wenn ein Tab im Hintergrund dich zu brauchen beginnt (app-rahmen/97), gebündelt. */
+  backgroundNeedsYou: (title: string) => `${title} braucht dich`,
+  backgroundNeedYouBoth: (first: string, second: string) => `${first} und ${second} brauchen dich`,
+  backgroundNeedYouMany: (n: number) => `${n} Tabs brauchen dich`
 }
 
 export type TabsMessages = typeof tabs

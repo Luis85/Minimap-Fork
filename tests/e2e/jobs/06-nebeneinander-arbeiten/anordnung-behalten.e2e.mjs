@@ -217,7 +217,7 @@ nordlicht(({ openProject, restartAndOpenProject }) => {
       })
     })
 
-    // Die Session des Tickets ist „Navigation abstimmen“ aus Nordlicht; sie öffnet als Leseansicht.
+    // Die Session des Tickets ist „Navigation abstimmen“ aus Nordlicht; sie öffnet als Leseansicht und braucht dich.
     test('Nach Board und Session eines Tickets stehen die drei Felder mit einem Klick auf ihren Tab wieder da', async () => {
       test.setTimeout(120_000)
 
@@ -256,7 +256,10 @@ nordlicht(({ openProject, restartAndOpenProject }) => {
         await expect(find('.reading')).toBeVisible()
         await expect
           .poll(tabNames)
-          .toEqual(['Workspace, 3 Felder, Tab 1 von 2', `${sessions.second.title}, loser Tab, Tab 2 von 2`])
+          .toEqual([
+            'Workspace, 3 Felder, Tab 1 von 2',
+            `${sessions.second.title}, loser Tab, braucht dich, Tab 2 von 2`
+          ])
       })
 
       await test.step('Workspace-Tab anklicken: die drei Felder wie zuvor, ohne Zurück und ohne Umschalter', async () => {
@@ -268,7 +271,7 @@ nordlicht(({ openProject, restartAndOpenProject }) => {
         await expect(fields().nth(2)).toContainText(second)
         await expect(activeField()).toContainText(second)
         // Der lose Tab mit der Session bleibt rechts daneben.
-        await expect(tabNamed(`${sessions.second.title}, loser Tab, Tab 2 von 2`)).toHaveAttribute(
+        await expect(tabNamed(`${sessions.second.title}, loser Tab, braucht dich, Tab 2 von 2`)).toHaveAttribute(
           'aria-selected',
           'false'
         )

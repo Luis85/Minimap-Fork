@@ -18,5 +18,8 @@ export const tabs: TabsMessages = {
   rename: 'Rename …',
   openInNewTab: 'Open in new tab',
   menu: (title: string) => `Actions for ${title}`,
-  page: 'Page'
+  page: 'Page',
+  backgroundNeedsYou: (title: string) => `${title} needs you`,
+  backgroundNeedYouBoth: (first: string, second: string) => `${first} and ${second} need you`,
+  backgroundNeedYouMany: (n: number) => `${n} tabs need you`
 }

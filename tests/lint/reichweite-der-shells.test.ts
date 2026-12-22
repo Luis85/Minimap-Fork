@@ -27,8 +27,6 @@ it('nur die benannten Ansichten und Aktionen für Shells lesen ihren Store', () 
     'components/frame/RightSidebarEmpty.vue',
     // Bereich Workspace der Seitenleiste: je Feld mit Shell Name und Zustandswort (app-rahmen/70).
     'components/frame/SidebarWorkspaceList.vue',
-    // Titel eines Tabs, der ein Terminal allein zeigt: nur der Name (app-rahmen/92).
-    'components/frame/TabBar.vue',
     'components/sessions/NewSessionCard.vue',
     // Das Raster, aus EnvironmentView.vue gezogen (app-rahmen/51).
     'components/sessions/SessionOverview.vue',
@@ -56,6 +54,8 @@ it('nur die benannten Ansichten und Aktionen für Shells lesen ihren Store', () 
     'composables/use-shell-menu.ts',
     // Aus ShellTerminal.vue gezogen (terminal/79).
     'composables/use-shell-terminal.ts',
+    // Titel eines Tabs, der ein Terminal allein zeigt: nur der Name (app-rahmen/92; aus TabBar.vue gezogen, 97).
+    'composables/use-tab-names.ts',
     'composables/use-view-history.ts',
     // Gemerkte Shell nur auflösen, solange sie im Fenster existiert (app-rahmen/59).
     'composables/use-workspace-restore.ts',
