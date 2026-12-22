@@ -1,3 +1,5 @@
+import { corePlugins } from '../../../shared/plugins'
+import { pageTitleOf } from '../../../shared/plugins/registry'
 import { pluginRibbonAreas } from '../../../shared/ribbon-areas'
 import { areaName } from '../frame/ribbon'
 import { isUserPage } from '../frame/pages'
@@ -26,6 +28,8 @@ export function useTabNames(): TabNames {
     },
     shell: (id) => (shells.byId(id) ? shells.titleOf(id) : undefined),
     page: (kind) => {
+      const own = pageTitleOf(corePlugins, kind, t.value)
+      if (own) return own
       const area = pluginRibbonAreas.find(({ page }) => page === kind)
       if (area) return areaName(t.value.sidebar.ribbon.areas, area.id as Parameters<typeof areaName>[1])
       return isUserPage(kind) ? extensions.pageTitle(kind, currentLanguage()).text : undefined

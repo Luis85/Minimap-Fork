@@ -58,6 +58,7 @@ describe('tabTitle', () => {
     expect(title({ kind: 'archive' })).toBe('Archiv')
     expect(title({ kind: 'features' })).toBe('Feature Backlog')
     expect(title({ kind: 'settings' })).toBe('Einstellungen')
+    expect(title({ kind: 'projectMap' })).toBe('Projektkarte')
     expect(title({ kind: 'board', feature: '.scratch/app-rahmen' })).toBe('app-rahmen')
     expect(title({ kind: registeredPage('inbox') })).toBe('Inbox')
   })
