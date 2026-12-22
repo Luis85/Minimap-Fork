@@ -121,7 +121,7 @@ export function tabKind(tab: Pick<TabEntry, 'kind' | 'panes'>, m: Messages): str
 }
 
 /** Was der Name eines Tabs zusammensetzt: Titel, Art und ob der Titel schon das Wort der Art ist (`titleIsKind`). */
-export interface TabName {
+interface TabName {
   title: string
   kind: string
   titleIsKind?: boolean
