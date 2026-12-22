@@ -6,6 +6,9 @@
 import { designStudioPlugin } from '../../../../shared/plugins/design-studio'
 import StudioDialogs from '../../components/studio/StudioDialogs.vue'
 import TicketStudioHint from '../../components/studio/TicketStudioHint.vue'
+import { m } from '../../composables/use-i18n'
+import { useStudioSidebarStore } from '../../stores/studio-sidebar'
+import { useStudioNotesStore } from '../../stores/studio-notes'
 import { defineRendererPlugin } from '../define'
 import { studioFollowers } from './followers'
 import { studioRibbonCount } from './ribbon-count'
@@ -20,6 +23,18 @@ export const designStudioRenderer = defineRendererPlugin(designStudioPlugin, {
   sidebarLists: { studio: { load: () => import('../../components/studio/StudioPanel.vue') } },
   ribbonCount: { studio: studioRibbonCount },
   followers: studioFollowers,
+  studioFrame: {
+    sidebar: () => useStudioSidebarStore(),
+    draft() {
+      const notes = useStudioNotesStore()
+      return notes.inSidebar ? notes.draft?.text : undefined
+    },
+    showChat() {
+      const notes = useStudioNotesStore()
+      if (notes.inSidebar) notes.sidebarTab = 'chat'
+    },
+    designStart: () => m().studio.designSystems.start
+  },
   // Dev-URL, Session zuordnen und die Dialoge der Designsysteme.
   dialogs: [StudioDialogs],
   // „Im Studio öffnen“ in den Details eines Tickets (vorher im Fuß der Details).

@@ -79,6 +79,7 @@ export interface PluginAreaInfo {
   title(m: CatalogPart): string
   icon: RibbonIcon
   before?: string | undefined
+  fallbackBefore?: string
   overview: boolean
   /** Seine Übersichtsseite, eine Seite der Erweiterung, mit ihrem Namen im Register (`nameIn`). */
   page?: string | undefined
@@ -273,6 +274,7 @@ function areaInfo(plugin: Plugin, id: string, area: NonNullable<Plugin['ribbonAr
     title: (m) => area.title(m),
     icon: area.icon,
     before: area.before,
+    ...(area.fallbackBefore && { fallbackBefore: area.fallbackBefore }),
     overview: area.overview,
     page: area.page === undefined ? undefined : nameIn(plugin, area.page),
     focus: area.focus === true,

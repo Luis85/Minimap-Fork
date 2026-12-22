@@ -303,6 +303,8 @@ describe('API v1 aus dem Vertrag (erweiterungen/09, Q21)', () => {
     expect(area.runCommand).not.toHaveBeenCalled()
     expect(await api.commands.run('file-search')).toEqual({ ran: true })
     expect(area.runCommand).toHaveBeenCalledWith({ id: 'file-search' })
+    expect(await api.commands.run('go-studio')).toEqual({ ran: true })
+    expect(area.runCommand).toHaveBeenCalledWith({ id: 'go-studio' })
   })
 
   it('Befehle zu Erweiterungen, Neustart, Diagnose und Einstellungen sind not-allowed (Q6)', async () => {

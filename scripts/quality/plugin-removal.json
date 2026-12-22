@@ -60,7 +60,21 @@
       "tests/unit/renderer/src/studio/design-system-delete.node.test.ts",
       "tests/unit/renderer/src/studio/design-system-rows.node.test.ts",
       "tests/unit/renderer/src/studio/design-system-tab.node.test.ts",
-      "tests/unit/shared/studio/menu-commands.test.ts"
+      "tests/unit/shared/studio/menu-commands.test.ts",
+      "src/renderer/src/stores/studio.ts",
+      "src/renderer/src/stores/studio-notes.ts",
+      "src/renderer/src/stores/studio-sidebar.ts",
+      "src/renderer/src/studio/studio-rows.ts",
+      "tests/unit/renderer/src/stores/new-session.studio.test.ts",
+      "tests/unit/renderer/src/stores/studio-leave.test.ts",
+      "tests/unit/renderer/src/stores/studio.test.ts",
+      "tests/unit/renderer/src/stores/studio-notes.test.ts",
+      "tests/unit/renderer/src/stores/studio-sidebar.test.ts",
+      "tests/unit/renderer/src/stores/browser-tabs.studio.test.ts",
+      "tests/unit/renderer/src/stores/git-bar.studio.test.ts",
+      "tests/unit/renderer/src/studio/studio-rows.node.test.ts",
+      "tests/unit/renderer/src/studio/handoffs.test.ts",
+      "tests/unit/renderer/src/composables/use-ribbon-counts.studio.test.ts"
     ],
     "except": [
       {
@@ -111,7 +125,8 @@
       "tests/unit/main/studio-assistants/**",
       "tests/unit/renderer/src/plugins/studio-assistants.node.test.ts",
       "tests/unit/renderer/src/components/studio-assistants/**",
-      "tests/unit/renderer/src/studio-assistants/**"
+      "tests/unit/renderer/src/studio-assistants/**",
+      "tests/unit/renderer/src/stores/browser-tabs.studio.test.ts"
     ],
     "except": [
       {
@@ -122,11 +137,6 @@
       {
         "pattern": "tests/unit/renderer/src/components/browser/StudioView*.test.ts",
         "why": "Ideen und Recherche auf der Bühne des Studios; die Reiter vorab geladen",
-        "followUp": "31"
-      },
-      {
-        "pattern": "tests/unit/renderer/src/stores/browser-tabs.test.ts",
-        "why": "Ein Browser-Tab schließt das Interview auf der Bühne",
         "followUp": "31"
       },
       {

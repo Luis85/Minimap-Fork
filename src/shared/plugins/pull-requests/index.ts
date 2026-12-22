@@ -30,7 +30,8 @@ export const pullRequestsPlugin = definePlugin({
       searchIcon: 'branch',
       overview: true,
       page: 'pullRequests',
-      before: 'studio'
+      before: 'studio',
+      fallbackBefore: 'projectMap'
     }
   }
 })

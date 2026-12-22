@@ -1,3 +1,4 @@
+import { documentWords } from '@tests/support/studio-document'
 /**
  * Der MCP-Prozess „studio“ (`--minimap-mcp-server=studio`) nach dem Abschalten des Design-Studios (erweiterungen/36,
  * Kriterium 4): `runStudioServer` im selben Prozess an der echten Pipe des Adapters und am echten Werkzeug. Schaltet
@@ -16,13 +17,12 @@ import { studioToolHost } from '@src/main/adapters/studio-tool/host'
 import { runStudioServer } from '@src/main/adapters/studio-tool/server-run'
 import { createStudioTool, type StudioTool } from '@src/main/studio'
 import { absolutePath, type AbsolutePath } from '@src/shared/brands'
-import { messagesFor } from '@src/shared/i18n'
 import { pathPlatformFor } from '@src/shared/path-containment'
 import { STUDIO_REFUSALS } from '@src/shared/studio/studio-refusal'
 import { memoryAppData } from '@tests/fakes/app-data'
 import { sid } from '@tests/fakes/session-id'
 
-const words = messagesFor('de').studio.handoff.document
+const words = documentWords('de')
 const session = sid('11111111-1111-4111-8111-111111111111')
 
 let directory: string

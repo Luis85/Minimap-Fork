@@ -49,7 +49,14 @@ export const USER_AREA = /^[a-z][a-z0-9-]*\.[a-z][a-z0-9-]*$/
  * einen einer Kern-Erweiterung (erweiterungen/29): erst die Kern-Erweiterungen, dann die Nutzer einordnen. Ein
  * unbekannter Platz lässt den Start scheitern.
  */
-export function inRibbonOrder(core: readonly string[], added: readonly Pick<PluginAreaInfo, 'id' | 'before'>[]) {
+export function inRibbonOrder(
+  core: readonly string[],
+  entries: readonly Pick<PluginAreaInfo, 'id' | 'before' | 'fallbackBefore'>[]
+) {
+  const anchors = new Set([...core, ...entries.map(({ id }) => id)])
+  const added = entries.map((area) =>
+    area.before && area.fallbackBefore && !anchors.has(area.before) ? { ...area, before: area.fallbackBefore } : area
+  )
   const nearCore = (one: Pick<PluginAreaInfo, 'before'>) => one.before === undefined || core.includes(one.before)
   const first = added.filter(nearCore)
   const later = added.filter((one) => !nearCore(one))

@@ -84,7 +84,7 @@ describe('useNewSessionStart (ob und wie der Dialog startet)', () => {
 
   it('kann das Studio nicht mit dem Ziel starten, sagt der Zustand das', () => {
     const { start } = setup({ prototype: 'p1' } as DialogPreset, nativeTarget)
-    expect(start.targetStatus.value).toBe(m().studio.reasons['unsupported-session'])
+    expect(start.targetStatus.value).toBe(m().sessionDialogs.newSession.unsupportedStudio)
     expect(start.chat.value).toBeUndefined()
   })
 

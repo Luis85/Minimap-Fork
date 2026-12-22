@@ -42,6 +42,16 @@ describe('Ribbon-Bereiche aus der Liste (erweiterungen/18)', () => {
     expect(RIBBON_AREAS).toEqual([...core, 'pull-requests', 'studio', 'projectMap', 'monitor'])
   })
 
+  it('ohne Studio bleibt der PR-Bereich vor der Projektkarte', () => {
+    const withoutStudio = pluginRibbonAreas.filter((area) => area.id !== 'studio')
+    expect(inRibbonOrder([...core.filter((id) => id !== 'inbox'), 'projectMap'], withoutStudio)).toEqual([
+      ...core,
+      'pull-requests',
+      'projectMap',
+      'monitor'
+    ])
+  })
+
   it('der Platz im Ribbon: vor dem genannten Bereich des Kerns, ohne Angabe am Ende; ein unbekannter scheitert', () => {
     expect(inRibbonOrder(core, [{ id: 'probe', before: 'workflows' }, { id: 'last' }])).toEqual([
       'workspace',

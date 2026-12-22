@@ -1,3 +1,4 @@
+import { registeredArea } from '@tests/unit/renderer/src/frame/registered-area'
 import { describe, expect, it } from 'vitest'
 import { appMenuKeys } from '@src/shared/app-menu-commands'
 import type { Session } from '@src/shared/session'
@@ -40,7 +41,12 @@ describe('Gehe zu: Befehle aus dem Menü und über Kürzel', () => {
     expect(planGo('inbox', state())).toEqual({ do: 'area', area: 'inbox', overview: true, focus: false })
     expect(planGo('workflows', state())).toEqual({ do: 'area', area: 'workflows', overview: true, focus: false })
     expect(planGo('workContexts', state())).toEqual({ do: 'area', area: 'workContexts', overview: true, focus: true })
-    expect(planGo('studio', state())).toEqual({ do: 'area', area: 'studio', overview: true, focus: true })
+    expect(planGo(registeredArea('studio').id, state())).toEqual({
+      do: 'area',
+      area: 'studio',
+      overview: true,
+      focus: true
+    })
     expect(planGo('projectMap', state())).toEqual({ do: 'area', area: 'projectMap', overview: true, focus: false })
   })
 
@@ -69,7 +75,7 @@ describe('Gehe zu: Befehle aus dem Menü und über Kürzel', () => {
       'go-inbox',
       'go-workflows',
       'go-worktrees',
-      'go-studio',
+      registeredArea('studio').command,
       'go-projectMap'
     ] as const) {
       expect(appMenuKeys('win32', id)).toBe('')
@@ -90,7 +96,7 @@ describe('Gehe zu: Befehle aus dem Menü und über Kürzel', () => {
       'workspace',
       'inbox',
       'workflows',
-      'studio',
+      registeredArea('studio').id,
       'projectMap',
       'nextNeedsYou',
       'splitRight',

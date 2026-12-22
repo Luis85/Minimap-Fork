@@ -1,3 +1,4 @@
+import { registeredArea } from '@tests/unit/renderer/src/frame/registered-area'
 import { DOMWrapper, flushPromises } from '@vue/test-utils'
 import { describe, expect, it, vi } from 'vitest'
 import { useDialogsStore } from '@src/renderer/src/stores/dialogs'
@@ -22,7 +23,7 @@ describe('Kopfzeile je Bereich: Name und genau seine Aktionen (app-rahmen/66)', 
     ['inbox', 'Inbox', []],
     ['workflows', 'Workflows', ['Neuer Workflow']],
     ['explorer', 'Dateien', ['Alle zuklappen']],
-    ['studio', 'Studio', ['Prototyp hinzufügen']]
+    [registeredArea('studio').id, 'Studio', ['Prototyp hinzufügen']]
   ] as const)('„%s“: h2 „%s“ benennt die Region, Aktionen %j', async (area, name, actions) => {
     const wrapper = await panel(area)
     const h2 = heading(wrapper, area).get('h2')
@@ -50,8 +51,8 @@ describe('Kopfzeile je Bereich: Name und genau seine Aktionen (app-rahmen/66)', 
   })
 
   it('keine eigene Kopfzeile mehr in Studio und keine Zeile mit der Anzahl in der Worktree-Liste', async () => {
-    const wrapper = await panel('studio')
-    expect(region(wrapper, 'studio').findAll('h2')).toHaveLength(1)
+    const wrapper = await panel(registeredArea('studio').id)
+    expect(region(wrapper, registeredArea('studio').id).findAll('h2')).toHaveLength(1)
     expect(wrapper.find('.studio-panel .head').exists()).toBe(false)
     expect(wrapper.find('.worktree-list .caption').exists()).toBe(false)
   })
@@ -140,8 +141,8 @@ describe('Kopfzeile: die Aktionen öffnen dasselbe wie vorher (app-rahmen/66)', 
   })
 
   it('Studio: das Plus öffnet das Menü „Prototyp hinzufügen“', async () => {
-    const wrapper = await panel('studio')
-    const plus = heading(wrapper, 'studio').get('[data-action="plus"]')
+    const wrapper = await panel(registeredArea('studio').id)
+    const plus = heading(wrapper, registeredArea('studio').id).get('[data-action="plus"]')
     expect(plus.attributes('aria-haspopup')).toBe('menu')
     expect(plus.attributes('aria-expanded')).toBe('false')
     expect(plus.attributes('aria-controls')).toBeUndefined()
@@ -226,7 +227,7 @@ describe('Kopfzeile: der Name führt zur Übersicht (app-rahmen/66, Entscheidung
 
   it.each([
     ['inbox', 'inbox'],
-    ['studio', 'studio']
+    [registeredArea('studio').id, 'studio']
   ] as const)('„%s“: ein Klick zeigt die Seite, dann `aria-current`, nie ein Pfeil', async (area, kind) => {
     const wrapper = await panel(area)
     expect(link(wrapper, area).attributes('aria-current')).toBeUndefined()

@@ -1,3 +1,5 @@
+import { onScopeDispose } from 'vue'
+import { followCommands } from '../menus/window-commands'
 import { openRequests } from '../pull-requests/page'
 import { usePluginStates } from './use-plugin-states'
 import { useSidebarActions } from './use-sidebar-actions'
@@ -48,4 +50,18 @@ export function usePrEntry() {
     return items
   }
   return { available, begin, withEntry }
+}
+/**
+ * „Neuer Arbeitsstand mit PR“ aus Menü und Kürzel: Er öffnet nicht nur die Seite, er beginnt den Entwurf. Darum folgt
+ * die Erweiterung dem Befehl als Store im eigenen Bereich (`followers`); abgeschaltet endet das Folgen (erweiterungen/19).
+ */
+export function prEntryFollowers() {
+  const entry = usePrEntry()
+  return [
+    {
+      follow() {
+        onScopeDispose(followCommands({ 'new-pr-work-context': () => void entry.begin() }))
+      }
+    }
+  ]
 }

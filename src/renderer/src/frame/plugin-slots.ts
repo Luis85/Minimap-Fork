@@ -6,6 +6,8 @@
  */
 import type { ApiOf } from '../../../shared/contract/define'
 import type { ideation } from '../../../shared/contract/ideation'
+import type { DesignSystemsMessages } from '../../../shared/i18n/de/studio-design-systems'
+import type { studioSidebar } from './studio-sidebar-follow'
 import type { Language } from '../../../shared/i18n'
 import type { SearchSource } from '../search/app-search'
 import type { PluginAreaCount } from './ribbon-counts'
@@ -66,6 +68,14 @@ export type PluginPanes = Readonly<Partial<Record<PluginPaneKind, PaneLoader>>>
 /** Eine Komponente gleich (`component`) oder erst beim Zeigen (`load`), wie eine Seite (`PageLoader`). */
 export type PageAside = { readonly component: object } | { readonly load: () => Promise<{ default: object }> }
 
+/** Nur die aktive Studio-Erweiterung kann eine Session in der rechten Leiste zeigen oder ihre Entwürfe melden. */
+interface StudioFrame {
+  sidebar(): { readonly state: ReturnType<typeof studioSidebar>; readonly switches: number; stop(): void }
+  draft(): string | undefined
+  showChat(): void
+  designStart(): DesignSystemsMessages['start']
+}
+
 /** Die Behälter, in der Folge der Liste; Komponenten als `object` (`plugins/define.ts`). */
 export interface PluginSlots {
   /** Je Erweiterung die Fabrik ihrer Stores, die dem Hauptprozess folgen. */
@@ -90,6 +100,7 @@ export interface PluginSlots {
   readonly rightBars: readonly RightBar[]
   /** Je Art eines Feldes die Komponente der ersten Erweiterung, die eine bietet (architecture/134). */
   readonly panes: PluginPanes
+  readonly studioFrame?: StudioFrame | undefined
   /** Nur die aktiven Studio-Assistenten stellen den freigabepflichtigen Vorschlag bereit. */
   readonly studioProposals?: ApiOf<typeof ideation>['proposals'] | undefined
   /**
@@ -115,6 +126,7 @@ export function mergeSlots(list: readonly PluginSlots[]): PluginSlots {
     dialogs: list.flatMap((one) => one.dialogs),
     ticketHints: list.flatMap((one) => one.ticketHints),
     rightBars: list.flatMap((one) => one.rightBars),
+    studioFrame: list.find((one) => one.studioFrame)?.studioFrame,
     studioProposals: list.find((one) => one.studioProposals)?.studioProposals,
     panes: Object.assign({}, ...list.map((one) => one.panes).reverse()) as PluginPanes,
     settingsSections: Object.assign({}, ...list.map((one) => one.settingsSections).reverse()) as Readonly<

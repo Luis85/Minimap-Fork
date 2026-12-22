@@ -1,3 +1,4 @@
+import { registeredArea } from '@tests/unit/renderer/src/frame/registered-area'
 /**
  * Ribbon-Bereiche von Nutzer-Erweiterungen im Rahmen (erweiterungen/29): Die reinen Regeln von Ribbon, Reihenfolge,
  * „Gehe zu“, Kopfzeile und Zähler nehmen die Bereiche aus dem Register als `users`. Ein gemerkter Bereich einer
@@ -23,11 +24,11 @@ const grid = { kind: 'grid', page: undefined, workflowView: undefined, fullscree
 
 describe('Bereiche von Nutzer-Erweiterungen im Rahmen (erweiterungen/29)', () => {
   it('gemerkt ohne die Erweiterung: fällt aus der Reihenfolge und gilt nicht als gewählt', () => {
-    expect(orderedAreas(['weg.liste', 'studio'])).not.toContain('weg.liste')
-    expect(orderedAreas(['weg.liste', 'studio'])[0]).toBe('studio')
+    expect(orderedAreas(['weg.liste', registeredArea('studio').id])).not.toContain('weg.liste')
+    expect(orderedAreas(['weg.liste', registeredArea('studio').id])[0]).toBe('studio')
     expect(areaRuns('weg.liste', new Set(['weg']))).toBe(false)
     // Mit der Erweiterung steht ihr Bereich an seinem gemerkten Platz.
-    expect(orderedAreas(['notiz-stapel.stapel', 'studio'], users).slice(0, 2)).toEqual([
+    expect(orderedAreas(['notiz-stapel.stapel', registeredArea('studio').id], users).slice(0, 2)).toEqual([
       'notiz-stapel.stapel',
       'studio'
     ])
@@ -48,7 +49,7 @@ describe('Bereiche von Nutzer-Erweiterungen im Rahmen (erweiterungen/29)', () =>
     })
     expect(areaName(areas(), 'notiz-stapel.liste', users)).toBe('Notizen')
     expect(areaLabel(areas(), 'notiz-stapel.stapel', users)).toEqual({ text: 'Stack', lang: 'en' })
-    expect(areaLabel(areas(), 'studio', users)).toEqual({ text: m().studio.area })
+    expect(areaLabel(areas(), registeredArea('studio').id, users)).toEqual({ text: 'Studio' })
     expect(headingLink('notiz-stapel.liste', { kind: 'notiz-stapel.uebersicht' } as never, users)).toEqual({
       current: true,
       back: false

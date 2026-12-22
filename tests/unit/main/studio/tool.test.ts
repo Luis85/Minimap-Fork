@@ -1,3 +1,4 @@
+import { documentWords } from '@tests/support/studio-document'
 import { jsonStudio } from '@src/main/adapters/app-data/studio-profile'
 import { createHandoffJournal } from '@src/main/adapters/app-data/handoff-journal'
 /**
@@ -13,7 +14,6 @@ import { environmentFiles as files } from '@src/main/adapters/node-files/text-fi
 import { createStudioTool } from '@src/main/studio'
 import { APP_FILES, type AppData, type AppFile } from '@src/main/ports/app-data'
 import { absolutePath, type AbsolutePath } from '@src/shared/brands'
-import { messagesFor } from '@src/shared/i18n'
 import { pathPlatformFor } from '@src/shared/path-containment'
 import { handoffText, type HandoffRecord } from '@src/shared/studio/handoff'
 import { readHandoffBody } from '@src/shared/studio/handoff-result'
@@ -21,8 +21,8 @@ import { splitHead } from '@src/shared/frontmatter'
 import { sid } from '@tests/fakes/session-id'
 import { fakeStudioToolHost, type FakeStudioToolHost } from '@tests/fakes/studio-tool-host'
 
-const de = messagesFor('de').studio.handoff.document
-const en = messagesFor('en').studio.handoff.document
+const de = documentWords('de')
+const en = documentWords('en')
 const session = sid('11111111-1111-4111-8111-111111111111')
 const stranger = sid('22222222-2222-4222-8222-222222222222')
 const task = 'ho-01m9j8wh4r6m9wcn36'

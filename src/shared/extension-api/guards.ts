@@ -19,6 +19,7 @@
  */
 
 import * as v from 'valibot'
+import type { CORE_PLUGIN_RIBBON_AREAS } from '../core-ribbon-areas'
 import type { RunnableCommandId } from '../app-menu-commands'
 
 /** Ordnernamen, unter denen nichts geschrieben wird, in jeder Tiefe. */
@@ -77,7 +78,8 @@ export function updateRefusal(entry: string, expect: Expectation | undefined): U
  * Einstellungen oder Beenden betrifft, was Dateien schreibt, Ordner wechselt oder einen Prozess ohne Rückfrage startet
  * (`save`, `open-folder`, `new-session`, `new-terminal`). Alles andere ist `not-allowed`.
  */
-const EXTENSION_COMMANDS = [
+type OptionalNavigation = `go-${(typeof CORE_PLUGIN_RIBBON_AREAS)[number]}`
+const EXTENSION_COMMANDS: ReadonlySet<string> = new Set([
   'new-session-dialog',
   'file-search',
   'sidebar-toggle',
@@ -101,10 +103,7 @@ const EXTENSION_COMMANDS = [
   'go-paneUp',
   'go-paneDown',
   'key-overview'
-] as const satisfies readonly RunnableCommandId[]
+] satisfies (RunnableCommandId | OptionalNavigation)[])
 
-type ExtensionCommandId = (typeof EXTENSION_COMMANDS)[number]
-
-/** Darf eine Erweiterung diesen Befehl des App-Menüs auslösen? */
-export const allowedCommand = (id: string): id is ExtensionCommandId =>
-  (EXTENSION_COMMANDS as readonly string[]).includes(id)
+/** Nur Befehle des tatsächlich gebauten Menüs kommen für die Freigabe infrage. */
+export const allowedCommand = (id: RunnableCommandId): boolean => EXTENSION_COMMANDS.has(id)
