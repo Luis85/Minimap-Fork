@@ -13,7 +13,7 @@ branch: "claude/workspace-tabs-c4b6df"
 base: "main"
 worktree: ".claude/worktrees/claude-workspace-tabs-c4b6df"
 created_at: "2026-12-20T07:45:42Z"
-updated_at: "2026-12-22T08:30:01.001Z"
+updated_at: "2026-12-22T08:31:40.760Z"
 github:
   number: 277
   url: "https://github.com/MichaelKayos/Minimap/pull/277"
@@ -27,34 +27,34 @@ github:
     - "claimed"
     - "stage:refinement"
   milestone: null
-  head_sha: "af0e20f454836d4b630a6f0d3f6a97c72642befa"
+  head_sha: "dba018824bc8d3302449eac819a9d51d79d55a41"
   head_repository: "MichaelKayos/Minimap"
   cross_repository: false
   maintainer_can_modify: false
-  mergeable: "conflicting"
-  merge_state: "dirty"
+  mergeable: "mergeable"
+  merge_state: "unstable"
   auto_merge: false
   review_decision: null
   review_requests: []
   reviews: []
   checks:
-    passing: 11
+    passing: 0
     failing: 0
-    pending: 0
-    skipped: 18
+    pending: 2
+    skipped: 6
     failing_names: []
-  additions: 2131
-  deletions: 2
-  changed_files: 25
-  commits: 6
+  additions: 2144
+  deletions: 13
+  changed_files: 26
+  commits: 8
   comments: 0
   closing_issues: []
   created_at: "2026-12-20T07:45:42Z"
-  updated_at: "2026-12-22T08:29:48Z"
+  updated_at: "2026-12-22T08:31:21Z"
   closed_at: null
   merged_at: null
   merged_by: null
-  synced_at: "2026-12-22T08:30:01.001Z"
+  synced_at: "2026-12-22T08:31:40.760Z"
 ---
 
 # app-rahmen: Tabs im Hauptbereich (Plan, ADR 0040, Tickets 91–100, Clickdummy)
