@@ -233,6 +233,7 @@ function platformFor(id: PlatformId): HostPlatform {
       started.order.push('claude.prüfen')
       return { stdout: '/bin/claude', stderr: '', exitCode: 0 }
     },
+    claudeMissing: async () => false,
     runClaude: async () => ({ stdout: '', stderr: '', exitCode: 0 }),
     readsLocalSettingsAtRepositoryRoot: false,
     shellVariables: async () => ({}),

@@ -12,7 +12,7 @@ import { homedir, hostname } from 'node:os'
 import { join } from 'node:path'
 import type { ShellResult } from '../../ports/claude-cli'
 import type { HostPlatform, PlatformId } from '../../ports/host-platform'
-import { parseClaudeRuntime, type ClaudeRuntime } from './darwin-runtime'
+import { parseClaudeRuntime, saysClaudeMissing, type ClaudeRuntime } from './darwin-runtime'
 import { findPosixGit, gitRunner, gitTerminalCommand, isFile, spawnGit } from './git-launch'
 import { runClaudePrint } from './claude-print-process'
 import { systemShellHost } from './shell-host'
@@ -150,6 +150,12 @@ export function createUnixPlatform(
       if (found.kind === 'shell') return { stdout: `claude: ${found.reason}`, stderr: '', exitCode: 0 }
       return { stdout: '', stderr: '', exitCode: 1 }
     },
+    // Eigener Aufruf statt der gemerkten Auflösung: Seitdem kann es installiert worden sein.
+    claudeMissing: () =>
+      shell(flavor.resolveScript).then(
+        ({ stdout }) => saysClaudeMissing(stdout),
+        () => false
+      ),
     async runClaude(args, options) {
       const found = await runtime().catch(() => undefined)
       if (found?.kind === 'direct') {

@@ -306,6 +306,7 @@ export const platform: HostPlatform = {
     if (missing) return { stdout: '', stderr: '', exitCode: 1 }
     return { stdout: '/demo/bin/claude', stderr: '', exitCode: 0 }
   },
+  claudeMissing,
   async runClaude(args, options) {
     // Ohne `claude` scheitert jeder Aufruf wie beim echten Fehlen (app-rahmen/32).
     if (await claudeMissing()) throw new Error('spawn claude ENOENT')
