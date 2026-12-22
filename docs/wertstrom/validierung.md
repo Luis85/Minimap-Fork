@@ -37,6 +37,8 @@ Drei unabhängige Prüfungen durch Agenten ohne Vorwissen (Workflows, Skills, Sk
 - **Die Spur meldete „Keine Lücke“ bei null Belegen** und zählte ungültige Belege. Beides korrigiert, die Regel für Belege ist gegen die App getestet.
 - **Schwachstellen** hätten in ein öffentliches Ticket geraten können.
 
+Eine zweite Prüfung nach dem Umbau fand keinen Blocker mehr, aber vier ernste Punkte, ebenfalls behoben: Tickets blieben nach G6 auf `needs-triage` und wären nicht gebaut worden; ohne grüne CI gab es keinen Ausgang für Menschen; G7 bis G9 konnten trotz fehlender Belege als erfüllt dastehen; Schwachstellen sind jetzt vom Hotfix-Lauf ausgenommen.
+
 Beim Bauen gefunden:
 
 - Eine parallele Verzweigung mit zwei Eingängen blockierte die Lösung bei jedem Profil. Korrigiert; die Modellprüfung meldet so etwas nicht ([Lücke 5](luecken.md)).

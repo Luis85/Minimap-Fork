@@ -49,6 +49,10 @@ Der Workflow **Wertstrom** verbindet alle Phasen zu einem Lauf. Vor seinem erste
 
 Der Hauptlauf löst sich von seiner Phase, wenn die App neu startet oder ein Schritt der Phase blockiert, scheitert oder abgelehnt wird ([Lücke 2](wertstrom/luecken.md)). Die Phase läuft weiter, der Hauptlauf steht auf „Blockiert“: erst die Phase zu Ende führen, dann beim Aufruf „Ausführung prüfen“ und als erledigt bestätigen.
 
+Profil und Gegenstand gelten für den ganzen Hauptlauf. Ändert sich eines, etwa weil eine kleine Änderung doch einen Vertrag berührt, beende den Lauf und starte neu; der Stand liegt in den Dateien.
+
+Eine unveröffentlichte Schwachstelle gehört in keinen Lauf: Lauf abbrechen und den privaten Weg wählen, bis die Korrektur veröffentlicht ist.
+
 ### Ohne die Workflow-Steuerung
 
 `run-value-stream <Plan oder Ticket>` in einer Session. Der Skill liest den Stand aus den Dateien, wählt den nächsten Skill und hält an jedem Gate. Er setzt auch unterbrochene Arbeit fort. Nicht beides zugleich für denselben Gegenstand.
@@ -56,8 +60,6 @@ Der Hauptlauf löst sich von seiner Phase, wenn die App neu startet oder ein Sch
 ### Ein einzelner Skill
 
 Jeder Skill läuft allein, etwa `review-plan <Plan> anforderungen` oder `trace-value <Plan>`.
-
-Profil und Gegenstand gelten für den ganzen Hauptlauf. Ändert sich eines, etwa weil eine kleine Änderung doch einen Vertrag berührt, beende den Lauf und starte neu; der Stand liegt in den Dateien.
 
 ## Profile
 

@@ -74,7 +74,7 @@ Allgemein gilt für jeden Schritt: **Fehler** eines Agenten bestätigt niemand; 
 | Schneiden | `slice-tickets` | Tickets mit Kriterien, Prüfplan, Blockern, Anforderungen | Abdeckung |
 | Abdeckung, unabhängig | `trace-value` | Lücken | Bereitschaft |
 | Bereitschaft, nur lesend | `ready-for-orchestrator`, Schritte 1 und 3 | baubar oder fehlender Punkt je Ticket nach `DEFINITION_OF_READY.md` | Gate |
-| G6 | Mensch | Wert und Grund | bereit · schneiden · zurueck |
+| G6 | Mensch | Wert und Grund; bei bereit setzt „Festhalten“ die Tickets auf `ready-for-agent` | bereit · schneiden · zurueck |
 | Festhalten | `run-value-stream` | `## Gates`, Befunde | nach Entscheidung |
 
 ## Lieferung · G7, G8, G9
@@ -85,7 +85,7 @@ Allgemein gilt für jeden Schritt: **Fehler** eines Agenten bestätigt niemand; 
 | --- | --- | --- | --- |
 | Umsetzen | `implement-feature`, `implement-ticket` | Commits, Tests, Belege | Politur, bei `fast` Vorbereiten |
 | Polieren | `product-review` | Korrekturen aus Nutzersicht | Vorbereiten |
-| Vorbereiten | `prepare-pr-review` | PR, geprüfter Commit, CI, Tickets in der Prüfspalte | bei roter CI Nachbessern, sonst Prüfungen, bei `fast` Belegen |
+| Vorbereiten | `prepare-pr-review` | PR, geprüfter Commit, CI, Tickets in der Prüfspalte | ohne grüne CI wählt ein Mensch (nachbessern · pruefen · zurueck), sonst Prüfungen, bei `fast` Belegen |
 | Zwei Prüfungen nebeneinander | `integration-review`, `review-quality-attributes aenderung` | Befunde zu diesem Commit | Eintragen |
 | Befunde eintragen | `run-value-stream` | `## Comments` der Tickets | Belegen |
 | Belegen, unabhängig | `prove-pr-done` | Urteil je Kriterium, Lücken | Gate |

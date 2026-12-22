@@ -18,6 +18,7 @@ const PASS: Script = {
   'loesung/entscheid': [{ loesungEntscheid: 'weiter' }],
   'verfeinerung/entscheid': [{ bereitEntscheid: 'bereit' }],
   'lieferung/entscheid': [{ lieferEntscheid: 'fertig' }],
+  'lieferung/ciWahl': [{ ciWeg: 'nachbessern' }],
   'release/entscheid': [{ releaseEntscheid: 'freigeben' }],
   'release/beobachten': [{ stoerung: false }],
   'wirkung/entscheid': [{ wirkung: 'erreicht' }],
@@ -70,12 +71,12 @@ describe.each(FILES)('Workflow %s', (id) => {
   it('verlangt von keiner neuen Session mehr Rechte, als die App ihr gibt', () => {
     // `localAuthority` in src/main/app/workflow-actors.ts: Eine neue Session bekommt höchstens „edit“.
     for (const node of def.nodes.filter((n) => n.kind === 'prompt'))
-      expect(['read-only', 'edit'], node.id).toContain(node.settings?.['rights'])
+      expect(text(node.settings?.['rights']), node.id).toMatch(/^(?:read-only|edit)$/u)
   })
 
   it('hält jede Entscheidung über ein Gate fest, bevor sie wirkt', () => {
     if (id === MAIN) return
-    const gated = def.nodes.filter((n) => n.kind === 'human' && /^G\d/u.test(n.name))
+    const gated = def.nodes.filter((n) => n.kind === 'human' && /^G\d/u.test(text(n.name)))
     expect(gated).toHaveLength(1)
     for (const node of gated) expect(outgoing(def, node.id).map((f) => f.targetId)).toEqual(['festhalten'])
   })
@@ -173,6 +174,7 @@ const BRANCHES: [phase: string, step: string, field: string, values: (string | b
   ['verfeinerung', 'entscheid', 'bereitEntscheid', ['schneiden', 'zurueck', 'x']],
   ['lieferung', 'entscheid', 'lieferEntscheid', ['nacharbeit', 'anforderung', 'zurueck', 'x']],
   ['lieferung', 'vorbereiten', 'ciGruen', [false]],
+  ['lieferung', 'ciWahl', 'ciWeg', ['nachbessern', 'pruefen', 'zurueck', 'x']],
   ['lieferung', 'belegen', 'belegt', [false]],
   ['release', 'entscheid', 'releaseEntscheid', ['nacharbeit', 'verschieben', 'x']],
   ['release', 'entwurf', 'entwurfGut', [false]],
@@ -194,6 +196,7 @@ describe('Jeder Weg endet', () => {
       { ...SUBJECT, 'start.profil': profil },
       {
         ...PASS,
+        ...(step === 'ciWahl' && { 'lieferung/vorbereiten': [{ ciGruen: false }, { ciGruen: true }] }),
         [key]: [{ [field]: value }, PASS[key]?.[0] ?? { [field]: true }]
       }
     )

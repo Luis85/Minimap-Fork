@@ -63,7 +63,7 @@ If the work needs a branch, run `start-pr` first and create the subject in its w
 - **Bug, maintenance, small change:** a ticket. It needs no plan; its gates go under `## Comments`.
 - **Spike without a plan:** a `research` ticket; the answer goes under its `## Answer`.
 - **Release:** no new file. The subject is the plan with the largest share in it, G10 goes into every plan of the release.
-- **Unpublished vulnerability:** a file Git ignores (`docs/research/`, check with `git check-ignore`). Report to the user, who names the private channel. Commit message and pull request stay neutral until the fix is published.
+- **Unpublished vulnerability:** a file Git ignores (`docs/research/`, check with `git check-ignore`). Report to the user, who names the private channel. No workflow run and no pull request in the public repository until then.
 
 Write profile, entry point and skipped gates with reasons into `## Gates`, for a ticket under `## Comments`.
 

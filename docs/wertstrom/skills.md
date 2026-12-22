@@ -40,7 +40,7 @@ Ihre Dateien sind unverändert. Der Vertrag steht hier, soweit die Kette ihn bra
 | `testing` | Teststrategie, richtige Ebene | Änderung | Tests | Referenz, kein Ablauf |
 | `live-check` | Ansehen in der echten App | Änderung | Bilder | eigenes Profil |
 | `integration-review` | Zusammenspiel, unabhängig | Commitbereich | Befunde | ändert nichts am Produkt; in der Kette „nur im Chat“ |
-| `product-review` | Nutzersicht und Politur | Feature | Korrekturen | nach der Prüfung |
+| `product-review` | Nutzersicht und Politur | Feature | Korrekturen | vor den Prüfungen |
 | `prepare-pr-review`, `prove-pr-done` | Übergabe, unabhängiger Beleg | Pull Request | CI, Urteil | Mensch mergt |
 | `pr-retro` | Retro eines Pull Requests | Pull Request | `docs/retros/` | ein PR |
 | `foundation-review`, `design-system-audit` | Wiederkehrende Prüfung des Ganzen | Repo | Bericht, Tickets | laufend, keine Phase |

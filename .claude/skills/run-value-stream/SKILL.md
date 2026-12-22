@@ -37,11 +37,11 @@ Done when: you can name the last proven gate, open work and who holds it.
 |---|---|---|
 | `discovery` | `feature-discovery-research` (or `continuous-product-intelligence` without a feature), `frame-problem`, `review-plan` | G1, G2 |
 | `loesung` | `define-requirements`, with a user interface `map-user-journey` and `ui-clickdummy`, `technical-discovery`, then `review-plan` and `review-quality-attributes` side by side | G3, G4, G5 |
-| `verfeinerung` | `slice-tickets`, `trace-value`, `ready-for-orchestrator` steps 1 and 3 with `DEFINITION_OF_READY.md`, without handing over | G6 |
+| `verfeinerung` | `slice-tickets`, `trace-value`, `ready-for-orchestrator` steps 1 and 3 with `DEFINITION_OF_READY.md`, without handing over; `needs-triage` is no defect here, after a passed G6 set the buildable tickets to `ready-for-agent` | G6 |
 | `lieferung` | `implement-feature` or `implement-ticket`, `product-review`, `prepare-pr-review`, then on that commit `integration-review` and `review-quality-attributes` side by side, `prove-pr-done` | G7, G8, G9 |
 | `release` | `release-readiness` `bereitschaft`, after G10 the packages by a person, `release-readiness` `entwurf`, publishing by a person, `monitor-release` | G10 |
 | `wirkung` | `evaluate-outcome`, `pr-retro`, `improve-value-stream` | G11 |
-| `hotfix` | `analyze-incident`, `implement-ticket`, reviews side by side, `analyze-incident` again | G7, G8, G9 |
+| `hotfix` | `analyze-incident`, `implement-ticket`, reviews side by side, gate and merge by a person, `analyze-incident` again | G7, G8, G9 |
 
 The profile says which steps may be left out (`docs/wertstrom.md`). Several pieces of work may be in different phases at once; one piece has one writer. After G6 the user may hand the tickets to the Autopilot (`ready-for-orchestrator` steps 4 and 5) instead of `lieferung`, never both.
 

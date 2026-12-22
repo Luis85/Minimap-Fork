@@ -31,7 +31,7 @@ function section(text, name) {
 function requirement(line) {
   const match = /^[-*]\s+(~~)?\*\*(A\d+):?\*\*(.*)$/u.exec(line.trim())
   if (!match) return undefined
-  const [, dropped, id, rest] = match
+  const [, dropped, id, rest = ''] = match
   const parts = rest.split(' · ').map((p) => p.trim())
   const source = parts
     .find((p) => p.startsWith('Quelle:'))
@@ -82,7 +82,7 @@ function criteriaOf(body) {
   const found = []
   for (const line of body.split('\n')) {
     const box = /^\s*[-*]\s+\[([ xX])\]\s+(.+)$/u.exec(line)
-    if (box) found.push({ text: box[2].trim(), done: box[1] !== ' ', evidence: 0 })
+    if (box) found.push({ text: (box[2] ?? '').trim(), done: box[1] !== ' ', evidence: 0 })
     const given = /^\s+[-*]\s+Beleg:(.*)$/u.exec(line)?.[1]
     const last = found.at(-1)
     if (last && given !== undefined && isEvidence(given)) last.evidence++

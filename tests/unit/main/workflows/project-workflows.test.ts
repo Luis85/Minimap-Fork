@@ -5,6 +5,7 @@ import { createWorkflowLibrary } from '@src/main/workflows'
 import { environmentFiles } from '@src/main/adapters/node-files/text-files'
 import { absolutePath } from '@src/shared/brands'
 import { readBpmn, writeBpmn } from '@src/shared/workflows/bpmn'
+import type { WorkflowDefinition } from '@src/shared/workflows/model'
 import { validateWorkflow } from '@src/shared/workflows/validation'
 
 // Die Workflows dieses Repos unter .minimap/workflows/, gelesen wie die Bibliothek im Editor.
@@ -53,5 +54,22 @@ describe('Projekt-Workflows', () => {
       ['grün', 'polish.checkGreen == true'],
       ['rot', undefined]
     ])
+  })
+
+  it('Wertstrom liegt mit allen Phasen startbar vor, Fassung für Fassung gleich dem Entwurf', async () => {
+    const { listing, library } = await projectLibrary()
+    const drafts = listing.items.filter((item) => item.id.startsWith('wertstrom') && !item.version)
+    expect(drafts).toHaveLength(8)
+    // Nur diese Angaben setzt das Veröffentlichen selbst.
+    const content = (definition: WorkflowDefinition) => ({
+      nodes: definition.nodes.map(({ calledFile: _file, ...node }) => node),
+      flows: definition.flows
+    })
+    for (const draft of drafts) {
+      const open = await library.open({ file: draft.file })
+      const published = await library.version({ id: draft.id, version: '1.0.0' })
+      if ('reason' in open || 'reason' in published) throw new Error(draft.id)
+      expect(content(published.definition), draft.id).toEqual(content(open.definition))
+    }
   })
 })
