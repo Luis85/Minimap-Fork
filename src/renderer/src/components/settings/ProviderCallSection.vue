@@ -4,7 +4,7 @@
  * Q19–Q24): je Anbieter außer Ollama Programm, Weg, Vorschau des Aufrufs, Werte, Zusatzargumente und Zusatzvariablen,
  * dazu „Alle zurücksetzen“. Alle Wege des Anbieters stehen zur Wahl (Q19). Liest die Vorschau über
  * `cliCalls.preview` und folgt `cliCalls.changed`; jede Änderung wirkt auf den nächsten Start. Ohne erklärende Sätze;
- * Zustände und Gründe stehen als Wort. Der Block „Profile“ (cli-aufrufe/31) kommt in den Platz `profiles`.
+ * Zustände und Gründe stehen als Wort. Unter den Werten der Block „Profile“ (cli-aufrufe/31).
  */
 import { computed, onMounted, onUnmounted, ref, shallowRef, watch } from 'vue'
 import type { ProfileId } from '../../../../shared/cli-calls/types'
@@ -16,6 +16,7 @@ import SettingsRow from './SettingsRow.vue'
 import ProviderCallEntries from './ProviderCallEntries.vue'
 import ProviderCallExtras from './ProviderCallExtras.vue'
 import ProviderCallPreview from './ProviderCallPreview.vue'
+import ProviderCallProfiles from './ProviderCallProfiles.vue'
 import ProviderCallProgram from './ProviderCallProgram.vue'
 import ProviderCallVariables from './ProviderCallVariables.vue'
 
@@ -24,7 +25,7 @@ const words = computed(() => t.value.cliCalls.view)
 const store = useCliCallsStore()
 const provider = ref<CallProvider>('claude')
 const path = ref('claude.chat')
-/** Das Profil der Vorschau; nur Wege mit RPC-Werten (Codex-Chat) zeigen die Wahl. */
+/** Das Profil der Vorschau, auf jedem Weg mit Abbildung (Q37); ein anderer Weg beginnt ohne. */
 const profile = ref<ProfileId>()
 
 type Reply = Awaited<ReturnType<typeof api.cliCalls.preview>>
@@ -47,9 +48,10 @@ async function load(): Promise<void> {
 function pick(next: CallProvider): void {
   provider.value = next
   if (!pathsOf(next).some((candidate) => candidate.id === path.value)) path.value = pathsOf(next)[0]?.id ?? ''
-  profile.value = undefined
 }
 
+// Ein anderer Weg beginnt ohne Profil: Das gewählte bietet er vielleicht nicht an (Agenten-Turn ohne `approval`).
+watch(path, () => (profile.value = undefined))
 watch([path, profile], () => void load(), { immediate: true })
 watch(provider, (next) => void store.program(next, 'read'), { immediate: true })
 let unfollow: (() => void) | undefined
@@ -106,7 +108,7 @@ onUnmounted(() => unfollow?.())
         :provider="provider"
       />
       <ProviderCallEntries :key="path" :path-id="path" :overrides="shown.overrides.entries ?? {}" :locked="locked" />
-      <slot name="profiles" :path="path" :profiles="shown.profiles" />
+      <ProviderCallProfiles :key="path" :path-id="path" :profiles="shown.profiles" />
       <ProviderCallExtras
         :key="path"
         :path-id="path"

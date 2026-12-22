@@ -90,3 +90,33 @@ it('liefert den Prüfungen der Adapter dieselben Werte', () => {
   expect(profileList(OLLAMA_PROFILES, 'full', 'tools')).toBeUndefined()
   expect(profileValues(OLLAMA_PROFILES, { id: 'workspace' })).toBeUndefined()
 })
+
+it('nennt je Weg mit Modus die Modi zur Wahl als Feld der Abbildung, mit jedem Modus der Abbildung (Q41)', () => {
+  expect(cliCallPath('claude.chat')?.modes).toEqual([
+    'plan',
+    'default',
+    'acceptEdits',
+    'auto',
+    'dontAsk',
+    'bypassPermissions'
+  ])
+  expect(cliCallPath('claude.turn')?.modes).toEqual(cliCallPath('claude.chat')?.modes)
+  expect(cliCallPath('claude.terminal')?.modes).toEqual([
+    'plan',
+    'manual',
+    'acceptEdits',
+    'auto',
+    'dontAsk',
+    'bypassPermissions'
+  ])
+  expect(cliCallPath('claude.background')?.modes).toEqual(cliCallPath('claude.terminal')?.modes)
+  expect(cliCallPath('antigravity.terminal')?.modes).toEqual(['plan', 'accept-edits', 'auto'])
+  expect(cliCallPath('antigravity.turn')?.modes).toEqual(['plan', 'accept-edits', 'auto'])
+  expect(cliCallPath('codex.chat')?.modes).toBeUndefined()
+  const modeRows = CLI_CALL_PATHS.flatMap((path) =>
+    (path.profiles ?? [])
+      .filter((row) => row.entry === 'permission-mode' || row.entry === 'mode')
+      .map((row) => ({ path, row }))
+  )
+  for (const { path, row } of modeRows) expect(path.modes, path.id).toContain((row.value as { value: string }).value)
+})

@@ -1,14 +1,15 @@
 /**
- * Ein falscher Hauptprozess für den Teil „Aufruf“ (cli-aufrufe/10): die Abweichungen je Weg im Speicher, Vorschau und
+ * Ein falscher Hauptprozess für den Teil „Aufruf“ (cli-aufrufe/10, Profile 31): die Abweichungen je Weg im Speicher, Vorschau und
  * Prüfung aus `shared/cli-calls` wie `createCliCallOverrides`, geheime Werte nur als „gesetzt“ wie die Route (Q22),
  * jede Änderung als `cliCalls.changed`.
  */
 import { entryProblem, extraProblems, variableProblem } from '@src/shared/cli-calls/compose'
 import { previewCall, previewCalls } from '@src/shared/cli-calls/preview'
+import { profileEntryProblem } from '@src/shared/cli-calls/profile-overrides'
 import { previewProfiles } from '@src/shared/cli-calls/profile-preview'
-import { pathsOf, withEntry } from '@src/shared/cli-calls/stored'
+import { pathsOf, withEntry, withProfile, withProfileEntry } from '@src/shared/cli-calls/stored'
 import { usedVariables } from '@src/shared/cli-calls/template'
-import type { ExtraVariable, PathOverrides } from '@src/shared/cli-calls/types'
+import type { CallValue, CliCallReason, ExtraVariable, PathOverrides, ProfileId } from '@src/shared/cli-calls/types'
 import { contract } from '@src/shared/contract'
 import type { HostInfo } from '@src/shared/host'
 import { createFakeApi } from '@tests/unit/fake-api'
@@ -27,6 +28,26 @@ const plain = (overrides: PathOverrides) =>
     })
   )
 
+type ValueChange =
+  | { part: 'entry'; entry: string; value: CallValue }
+  | { part: 'profile'; profile: ProfileId; entry: string; value: CallValue }
+
+/** Ein Wert oder ein Wert der Abbildung eines Profils, geprüft wie im Hauptprozess. */
+function valueChange(
+  path: string,
+  current: PathOverrides | undefined,
+  change: ValueChange
+): PathOverrides | { reason: CliCallReason } {
+  const problem =
+    change.part === 'entry'
+      ? entryProblem(path, change.entry, change.value)
+      : profileEntryProblem(path, change.profile, change.entry, change.value)
+  if (problem) return { reason: problem === 'unknown' ? 'value-invalid' : problem }
+  return change.part === 'entry'
+    ? withEntry(current, change.entry, change.value)
+    : withProfileEntry(current, change.profile, change.entry, change.value)
+}
+
 export function fakeCallsMain(initial: Record<string, PathOverrides> = {}, host: HostInfo = { id: 'darwin' }) {
   const paths: Record<string, PathOverrides | undefined> = { ...initial }
   const api = createFakeApi({ host })
@@ -34,9 +55,9 @@ export function fakeCallsMain(initial: Record<string, PathOverrides> = {}, host:
   const chosen: Record<string, boolean> = {}
   const changed = (ids: string[]) => api.emit('cliCalls.changed', { paths: ids })
 
-  api.answer(contract.cliCalls.preview, ({ path }) => {
+  api.answer(contract.cliCalls.preview, ({ path, profile, shell }) => {
     const overrides = paths[path] ?? {}
-    const preview = previewCall(path, overrides)
+    const preview = previewCall(path, overrides, undefined, profile && { id: profile, shell })
     if ('reason' in preview) return preview
     const calls = previewCalls(path, overrides)
     return {
@@ -49,10 +70,10 @@ export function fakeCallsMain(initial: Record<string, PathOverrides> = {}, host:
   })
   api.answer(contract.cliCalls.setOverride, ({ path, change }) => {
     const current = paths[path]
-    if (change.part === 'entry') {
-      const problem = entryProblem(path, change.entry, change.value)
-      if (problem) return { reason: problem === 'unknown' ? 'value-invalid' : problem }
-      paths[path] = withEntry(current, change.entry, change.value)
+    if (change.part === 'entry' || change.part === 'profile') {
+      const value = valueChange(path, current, change)
+      if ('reason' in value) return value
+      paths[path] = value
     }
     if (change.part === 'extra') {
       const problem = extraProblems(path, change.args).find((reason) => reason !== undefined)
@@ -85,7 +106,10 @@ export function fakeCallsMain(initial: Record<string, PathOverrides> = {}, host:
     }
     const current = paths[target.path]
     if (target.scope === 'entry') paths[target.path] = withEntry(current, target.entry, undefined)
-    else if (target.scope === 'extra' || target.scope === 'env')
+    else if (target.scope === 'profile-entry')
+      paths[target.path] = withProfileEntry(current, target.profile, target.entry, undefined)
+    else if (target.scope === 'profile') paths[target.path] = withProfile(current, target.profile, undefined)
+    else if (target.scope === 'extra' || target.scope === 'env' || target.scope === 'profiles')
       paths[target.path] = { ...current, [target.scope]: undefined }
     else delete paths[target.path]
     changed([target.path])

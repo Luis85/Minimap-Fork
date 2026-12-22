@@ -1,27 +1,19 @@
 <script setup lang="ts">
 /**
- * Bei Codex die RPC-Werte des Wegs unter dem Aufruf (cli-aufrufe/10, Q7): nur lesend, je gewähltem Profil.
+ * Bei Codex die RPC-Werte des Wegs unter dem Aufruf (cli-aufrufe/10, Q7): nur lesend, je gewähltem Profil (die Wahl
+ * steht seit cli-aufrufe/31 für jeden Weg mit Abbildung in `ProviderCallPreview`, Q37).
  */
 import { computed } from 'vue'
-import type { ProfileId } from '../../../../shared/cli-calls/types'
 import { useMessages } from '../../composables/use-i18n'
 import { wordParts } from '../../settings/call-view'
-import SettingsRow from './SettingsRow.vue'
 
-const props = defineProps<{ rpc: [string, string][]; profiles: ProfileId[] }>()
-const profile = defineModel<ProfileId | undefined>('profile')
+const props = defineProps<{ rpc: [string, string][] }>()
 const t = useMessages()
 const words = computed(() => t.value.cliCalls.view)
 const rows = computed(() => props.rpc.map(([name, value]) => ({ name, parts: wordParts(value) })))
 </script>
 
 <template>
-  <SettingsRow v-if="profiles.length" :label="words.profile" setting="call-profile">
-    <select v-model="profile" name="call-profile">
-      <option :value="undefined">–</option>
-      <option v-for="id in profiles" :key="id" :value="id">{{ t.nativeOptions.profiles[id] }}</option>
-    </select>
-  </SettingsRow>
   <dl class="call-rpc">
     <div v-for="row in rows" :key="row.name" class="call-rpc-row">
       <dt>

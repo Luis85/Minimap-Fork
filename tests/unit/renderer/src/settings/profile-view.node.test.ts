@@ -1,0 +1,112 @@
+/**
+ * Reine Logik des Blocks „Profile“ im Teil „Aufruf“ (cli-aufrufe/31, aus dem Clickdummy 30): Zeilen je Eintrag mit dem
+ * Zwilling der Unterwahl `shell`, Bedienelement, Modi zur Wahl aus der Abbildung (Q41), Text eines Werts, Zustand als
+ * Wort je Zeile und Profil, feste Profile zugeklappt.
+ */
+import { describe, expect, it } from 'vitest'
+import { previewProfiles } from '@src/shared/cli-calls/profile-preview'
+import { OLLAMA_TABLE } from '@src/shared/cli-calls/profile-overrides'
+import {
+  entryLines,
+  modesOf,
+  profileEditor,
+  profileSummary,
+  rowState,
+  startsOpen,
+  valueText
+} from '@src/renderer/src/settings/profile-view'
+
+const profileOf = (path: string, id: string, overrides = {}) =>
+  previewProfiles(path, overrides).find((item) => item.profile === id)!
+
+describe('Zeilen je Eintrag', () => {
+  it('stellt die Zeile mit Shell als Zwilling unter die ohne, in der Folge der Abbildung', () => {
+    const lines = entryLines(profileOf('claude.chat', 'approval'))
+    expect(lines.map((line) => line.row.entry)).toEqual([
+      'tools',
+      'disallowed-tools',
+      'permission-mode',
+      'permissions-ask',
+      'permissions-deny'
+    ])
+    expect(lines[0]!.shell?.value).toEqual({ value: 'Read,Glob,Grep,AskUserQuestion,Edit,Write,Bash' })
+    expect(lines.find((line) => line.row.entry === 'permission-mode')!.shell).toBeUndefined()
+  })
+
+  it('stellt bei Codex die Freigaben mit Shell als Zwilling dazu', () => {
+    const lines = entryLines(profileOf('codex.chat', 'read-only'))
+    expect(lines.map((line) => [line.row.entry, line.row.shell])).toEqual([
+      ['turn-approval-policy', false],
+      ['turn-sandbox-policy', false]
+    ])
+    expect(lines[0]!.shell?.value).toEqual({ value: '"untrusted"' })
+  })
+})
+
+describe('Bedienelement', () => {
+  it('Schalter bleibt Schalter, Modus ist eine Wahl, Nutzerregeln ein Text, sonst ein Feld', () => {
+    const editors = (path: string, id: string) =>
+      Object.fromEntries(entryLines(profileOf(path, id)).map(({ row }) => [row.entry, profileEditor(row)]))
+    expect(editors('claude.chat', 'full')).toMatchObject({
+      tools: 'text',
+      'permission-mode': 'mode',
+      'allow-dangerously-skip-permissions': 'switch'
+    })
+    expect(editors('claude.turn', 'full')).toEqual({ 'permission-mode': 'mode', permissions: 'rules' })
+    expect(editors('antigravity.terminal', 'workspace')).toEqual({ mode: 'mode' })
+  })
+})
+
+describe('Modi zur Wahl (Q41)', () => {
+  it('liest die Modi aus dem Feld der Abbildung des Wegs', () => {
+    expect(modesOf('claude.chat', 'default')).toEqual([
+      'plan',
+      'default',
+      'acceptEdits',
+      'auto',
+      'dontAsk',
+      'bypassPermissions'
+    ])
+    expect(modesOf('claude.terminal', 'manual')).toContain('manual')
+    expect(modesOf('claude.terminal', 'manual')).not.toContain('default')
+    expect(modesOf('antigravity.terminal', 'auto')).toEqual(['plan', 'accept-edits', 'auto'])
+  })
+
+  it('stellt einen gespeicherten Modus, den der Weg nicht nennt, vorn dazu', () => {
+    expect(modesOf('antigravity.turn', 'yolo')).toEqual(['yolo', 'plan', 'accept-edits', 'auto'])
+    expect(modesOf('claude.sessions', 'plan')).toEqual(['plan'])
+  })
+})
+
+describe('Werte und Zustände', () => {
+  it('zeigt Text und Listen als Text; Schalter und Nutzerregeln haben eigene Wörter', () => {
+    expect(valueText({ value: 'plan' })).toBe('plan')
+    expect(valueText({ value: ['none', 'required'] })).toBe('none, required')
+    expect(valueText('present')).toBeUndefined()
+    expect(valueText({ source: 'user-rules' })).toBeUndefined()
+  })
+
+  it('nennt je Zeile Vorgabe, geändert, entfernt oder fest', () => {
+    const overrides = { profiles: { workspace: { tools: 'absent', 'permission-mode': { value: 'auto' } } } }
+    const states = Object.fromEntries(
+      profileOf('claude.chat', 'workspace', overrides).rows.map((row) => [row.entry, rowState(row)])
+    )
+    expect(states).toMatchObject({ tools: 'removed', 'permission-mode': 'changed', 'permissions-ask': 'default' })
+    expect(rowState(profileOf('claude.chat', 'read-only').rows[0]!)).toBe('fixed')
+  })
+
+  it('zählt je Profil die geänderten Einträge, ein Zwilling zählt nicht doppelt', () => {
+    const overrides = { profiles: { approval: { tools: { value: 'Read' }, 'permissions-ask': { value: '[]' } } } }
+    expect(profileSummary(profileOf('claude.chat', 'approval', overrides))).toEqual({ state: 'changed', count: 2 })
+    expect(profileSummary(profileOf('claude.chat', 'approval'))).toEqual({ state: 'default', count: 0 })
+    expect(profileSummary(profileOf('claude.chat', 'read-only'))).toEqual({ state: 'fixed', count: 0 })
+  })
+
+  it('feste Profile beginnen zugeklappt, einstellbare offen (Q41)', () => {
+    expect(startsOpen(profileOf('claude.chat', 'workspace'))).toBe(true)
+    expect(startsOpen(profileOf('claude.chat', 'read-only'))).toBe(false)
+    expect(startsOpen(profileOf('claude.background', 'full'))).toBe(false)
+    expect(startsOpen(profileOf('codex.chat', 'workspace'))).toBe(false)
+    expect(previewProfiles(OLLAMA_TABLE, {}).map(startsOpen)).toEqual([false, false])
+  })
+})

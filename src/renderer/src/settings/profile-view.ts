@@ -1,0 +1,87 @@
+/**
+ * Reine Logik des Blocks „Profile“ im Teil „Aufruf“ (cli-aufrufe/31, aus dem Clickdummy 30), ohne Vue: Zeilen je
+ * Eintrag (mit dem Zwilling der Unterwahl `shell`), Bedienelement, Modi zur Wahl, Text eines Werts, Zustand je Zeile
+ * und das Wort je Profil. Liest nur, was `cliCalls.preview` als `profiles` liefert (wie `ProfilePreview`,
+ * `shared/cli-calls/profile-preview.ts`); Zustand, Folge und Warnung rechnet der Hauptprozess.
+ */
+import { cliCallPath } from '../../../shared/cli-calls/catalog'
+import type { ProfileConsequence } from '../../../shared/cli-calls/profile-loosening'
+import type { CallValue, ProfileId, ProfileSource } from '../../../shared/cli-calls/types'
+
+type Value = CallValue | ProfileSource
+
+/** Eine Zeile der Abbildung, wie der Vertrag sie liefert (`label` als Text). */
+export interface ProfileRowView {
+  readonly entry: string
+  readonly label?: string | undefined
+  readonly shell: boolean
+  readonly default: Value
+  readonly value: Value
+  readonly state: 'default' | 'changed' | 'locked'
+  readonly loosens?: ProfileConsequence | undefined
+}
+
+export interface ProfileView {
+  readonly profile: ProfileId
+  readonly warns: boolean
+  readonly locked: boolean
+  readonly rows: readonly ProfileRowView[]
+}
+
+/** Ein Eintrag des Profils: die Zeile ohne `shell` und, wenn es sie gibt, ihr Zwilling mit `shell`. */
+export interface EntryLine {
+  readonly row: ProfileRowView
+  readonly shell?: ProfileRowView | undefined
+}
+
+/** Die Zeilen je Eintrag in der Folge der Abbildung; eine Zeile nur mit `shell` steht für sich. */
+export function entryLines(profile: ProfileView): EntryLine[] {
+  const base = profile.rows.filter((row) => !row.shell)
+  const twins = profile.rows.filter((row) => row.shell)
+  return [
+    ...base.map((row) => ({ row, shell: twins.find((twin) => twin.entry === row.entry) })),
+    ...twins.filter((twin) => !base.some((row) => row.entry === twin.entry)).map((row) => ({ row }))
+  ]
+}
+
+export const isUserRules = (value: Value): value is ProfileSource => typeof value === 'object' && 'source' in value
+
+type ProfileEditor = 'switch' | 'mode' | 'text' | 'rules'
+
+/** Schalter bleibt Schalter, Modus ist eine Wahl, Nutzerregeln ein Text (JSON), sonst ein Textfeld. */
+export function profileEditor(row: ProfileRowView): ProfileEditor {
+  if (isUserRules(row.default)) return 'rules'
+  if (row.default === 'present' || row.default === 'absent') return 'switch'
+  if (row.entry === 'permission-mode' || row.entry === 'mode') return 'mode'
+  return 'text'
+}
+
+/** Die Modi zur Wahl aus dem Feld `modes` des Wegs (Q41); ein gespeicherter Modus, den der Weg nicht nennt, vorn. */
+export function modesOf(pathId: string, current: string): string[] {
+  const modes = [...(cliCallPath(pathId)?.modes ?? [])]
+  return modes.includes(current) ? modes : [current, ...modes]
+}
+
+/** Der Text eines Werts im Feld oder lesend; `undefined` für Schalter und Nutzerregeln (eigene Wörter). */
+export function valueText(value: Value): string | undefined {
+  if (value === 'present' || value === 'absent' || isUserRules(value)) return undefined
+  const own = value.value
+  return typeof own === 'string' ? own : own.join(', ')
+}
+
+/** Der Zustand einer Zeile als Wort des Katalogs (`cliCalls.view.states`). */
+export function rowState(row: ProfileRowView): 'default' | 'changed' | 'removed' | 'fixed' {
+  if (row.state === 'locked') return 'fixed'
+  if (row.state === 'changed') return row.value === 'absent' ? 'removed' : 'changed'
+  return 'default'
+}
+
+/** Das Wort je Profil: fest, geändert mit Zahl der Einträge (ein Zwilling zählt nicht doppelt), sonst Vorgabe. */
+export function profileSummary(profile: ProfileView): { state: 'fixed' | 'changed' | 'default'; count: number } {
+  if (profile.locked) return { state: 'fixed', count: 0 }
+  const count = new Set(profile.rows.filter((row) => row.state === 'changed').map((row) => row.entry)).size
+  return { state: count ? 'changed' : 'default', count }
+}
+
+/** Feste Profile (`read-only`, Codex, `claude.background`, Ollama) beginnen zugeklappt, einstellbare offen (Q41). */
+export const startsOpen = (profile: ProfileView): boolean => !profile.locked

@@ -5,7 +5,8 @@
  * beides leiser gesetzt. Lange Aufrufe brechen zwischen den Wörtern um und rollen nie seitlich. Proben und Befehle
  * der Sessions zeigen je Aufruf eine eigene Zeile (Q19). Kopiert wird unter Windows in PowerShell-Schreibweise, sonst
  * wie eine POSIX-Shell (Q24). Darunter die Vorlagenvariablen, die die Zusätze des Wegs nennen, mit Verweis auf ihren
- * Eintrag (Q23). Bei Codex stehen die RPC-Werte darunter, nur lesend, je gewähltem Profil (Q7).
+ * Eintrag (Q23). Auf jedem Weg mit Abbildung die Wahl „Profil“ (Q37, cli-aufrufe/31; Vorgabe kein Profil: Platzhalter),
+ * bei Codex darunter die RPC-Werte, nur lesend, je gewähltem Profil (Q7).
  */
 import { computed, ref } from 'vue'
 import type { ProfileId } from '../../../../shared/cli-calls/types'
@@ -16,6 +17,7 @@ import { copyLine, shellOf } from '../../settings/copy-line'
 import { useSettingsPageStore } from '../../stores/settings-page'
 import ProviderCallLine from './ProviderCallLine.vue'
 import ProviderCallRpc from './ProviderCallRpc.vue'
+import SettingsRow from './SettingsRow.vue'
 
 interface Preview {
   env: { name: string; value: string }[]
@@ -102,7 +104,13 @@ function open(id: string): void {
       >{{ variable.name }}</a
     >
   </p>
-  <ProviderCallRpc v-if="rpc.length" v-model:profile="profile" :rpc="rpc" :profiles="profiles" />
+  <SettingsRow v-if="profiles.length" :label="words.profile" setting="call-profile">
+    <select v-model="profile" name="call-profile">
+      <option :value="undefined">–</option>
+      <option v-for="id in profiles" :key="id" :value="id">{{ t.nativeOptions.profiles[id] }}</option>
+    </select>
+  </SettingsRow>
+  <ProviderCallRpc v-if="rpc.length" :rpc="rpc" />
 </template>
 
 <style scoped>

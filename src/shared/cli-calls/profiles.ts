@@ -108,6 +108,21 @@ export const CLAUDE_BACKGROUND_PROFILES: readonly ProfileEntry[] = [
  */
 export const CLAUDE_BACKGROUND_START_PROFILES: readonly ProfileEntry[] = fixed(CLAUDE_BACKGROUND_PROFILES)
 
+/**
+ * Die Modi zur Wahl je Weg, Feld `modes` neben der Abbildung (Q41): Claude im Chat und im Turn, `claude --bg` mit
+ * `manual` statt `default` (Q16), `agy` mit eigenen Namen. Jeder Modus der Abbildung steht darin.
+ */
+export const CLAUDE_MODES = ['plan', 'default', 'acceptEdits', 'auto', 'dontAsk', 'bypassPermissions'] as const
+export const CLAUDE_BACKGROUND_MODES = [
+  'plan',
+  'manual',
+  'acceptEdits',
+  'auto',
+  'dontAsk',
+  'bypassPermissions'
+] as const
+export const ANTIGRAVITY_MODES = ['plan', 'accept-edits', 'auto'] as const
+
 /** `agy --mode` im Turn und mit `-i` (Q16): `read-only`, `workspace`, `full`. */
 export const ANTIGRAVITY_PROFILES: readonly ProfileEntry[] = [
   ...rows('read-only', { mode: text('plan') }),
