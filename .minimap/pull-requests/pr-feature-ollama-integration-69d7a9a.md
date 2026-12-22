@@ -1,9 +1,8 @@
 ---
-schema_version: 2
+schema_version: 3
 id: "pr-feature-ollama-integration-69d7a9a"
 title: "Ollama als eigener Anbieter (ollama-integration)"
 stage: null
-owner: null
 claim:
   status: "open"
   since: null

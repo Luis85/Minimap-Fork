@@ -1,9 +1,8 @@
 ---
-schema_version: 2
+schema_version: 3
 id: "pr-worktree-overview-ohne-b67ac7b"
 title: "Workspace-Knopf über der Übersicht entfernt; ungespeicherte Ansicht löschbar"
 stage: "in-development"
-owner: null
 claim:
   status: "open"
   since: null

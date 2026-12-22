@@ -7,14 +7,14 @@ description: Prepares a GitHub pull request the user owns for review: brings it 
 
 A PR goes to review when its work is done and shown: base merged, checks green, tickets in the review column with evidence, a description a reviewer can follow. Afterwards `prove-pr-done` may run on it. Run the steps in order; each ends on its criterion.
 
-## 1. Check ownership and scope
+## 1. Check assignment and scope
 
 ```bash
-gh pr view <pr> --json number,title,url,state,isDraft,labels,headRefName,baseRefName,body
+gh pr view <pr> --json number,title,url,state,isDraft,assignees,labels,headRefName,baseRefName,body
 gh api user --jq .login
 ```
 
-The PR must carry `owner:<login>` of the user (otherwise offer `claim-pr`). Find its worktree (`git worktree list --porcelain`) or open one as in `contribute-to-pr` step 2. List the tickets it names (`.scratch/<area>/issues/NN-*.md` in body, branch and commits) with their unticked criteria.
+The GitHub assignees must include the user (otherwise offer `claim-pr`). Find its worktree (`git worktree list --porcelain`) or open one as in `contribute-to-pr` step 2. List the tickets it names (`.scratch/<area>/issues/NN-*.md` in body, branch and commits) with their unticked criteria.
 
 Done when: the claim is the user's, the worktree is at the PR's head, and you have the ticket list. A ticket with work still open ends here with what is missing, unless the user takes it out of the PR's scope.
 

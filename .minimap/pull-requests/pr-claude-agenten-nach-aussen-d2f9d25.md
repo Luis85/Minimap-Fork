@@ -1,9 +1,8 @@
 ---
-schema_version: 2
+schema_version: 3
 id: "pr-claude-agenten-nach-aussen-d2f9d25"
 title: "Agenten nach außen: Spec, ADR 0041, Tickets 69–73"
 stage: "refinement"
-owner: null
 claim:
   status: "open"
   since: null

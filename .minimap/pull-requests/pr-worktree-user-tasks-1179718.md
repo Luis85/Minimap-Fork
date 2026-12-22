@@ -1,9 +1,8 @@
 ---
-schema_version: 2
+schema_version: 3
 id: "pr-worktree-user-tasks-1179718"
 title: "Todos: Bereich, Discovery und erster Clickdummy"
 stage: "design"
-owner: null
 claim:
   status: "open"
   since: null

@@ -1,12 +1,13 @@
 ---
-schema_version: 2
+schema_version: 3
 id: "pr-claude-workflows-als-skills-0539178"
 title: "workflows: Workflows als Skills (Plan, ADR 0035, Tickets) und Clickdummy mit Projekt-Skills"
 stage: "in-review"
-owner: "Luis85"
 claim:
   status: "claimed"
   since: "2026-12-20T09:37:50.906Z"
+  pending_assignees:
+    - "Luis85"
 collaborators: []
 blocked_by: []
 arbeitsstand: null

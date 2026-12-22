@@ -1,9 +1,8 @@
 ---
-schema_version: 2
+schema_version: 3
 id: "pr-feature-agenten-zugriff-ecadda9"
 title: "Agenten-Zugriff: Ansicht sehen, Bildschirmfoto, Minimap steuern (Agenten-API)"
 stage: "in-development"
-owner: null
 claim:
   status: "open"
   since: null

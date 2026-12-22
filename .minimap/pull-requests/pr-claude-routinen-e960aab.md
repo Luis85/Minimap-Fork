@@ -1,9 +1,8 @@
 ---
-schema_version: 2
+schema_version: 3
 id: "pr-claude-routinen-e960aab"
 title: "Routinen: Spec, ADR 0043 und Tickets"
 stage: "refinement"
-owner: null
 claim:
   status: "open"
   since: null

@@ -1,9 +1,8 @@
 ---
-schema_version: 2
+schema_version: 3
 id: "pr-codex-arbeitspakete-09f01da"
 title: "Arbeitspakete im Feature Backlog anlegen und um Tickets erweitern"
 stage: "in-review"
-owner: null
 claim:
   status: "open"
   since: null

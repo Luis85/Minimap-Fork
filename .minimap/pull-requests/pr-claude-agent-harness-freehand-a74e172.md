@@ -1,9 +1,8 @@
 ---
-schema_version: 2
+schema_version: 3
 id: "pr-claude-agent-harness-freehand-a74e172"
 title: "Epic Agent Harness mit Bereichen und Tickets"
 stage: "refinement"
-owner: null
 claim:
   status: "open"
   since: null

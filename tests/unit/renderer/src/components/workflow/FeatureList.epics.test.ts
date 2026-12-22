@@ -218,7 +218,7 @@ it('speichert nach fehlgeschlagenem Git-Versuch die Auswahl und öffnet keinen w
       blockers: [],
       stage: 'ideation',
       github: null,
-      owner: null,
+      assignees: [],
       closed: false,
       merged: false,
       local: true,

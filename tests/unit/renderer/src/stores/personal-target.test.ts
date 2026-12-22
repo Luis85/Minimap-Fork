@@ -33,7 +33,7 @@ const target: PersonalTarget = {
     base: 'main',
     worktree: path,
     github: null,
-    owner: null,
+    assignees: [],
     stage: 'ideation',
     local: true,
     closed: false,

@@ -1,9 +1,8 @@
 ---
-schema_version: 2
+schema_version: 3
 id: "pr-worktree-projekt-dashboard-8cca9d9"
 title: "projekt-dashboard: Research und Clickdummy (Entwurf)"
 stage: "design"
-owner: null
 claim:
   status: "open"
   since: null

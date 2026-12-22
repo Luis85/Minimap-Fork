@@ -1,9 +1,8 @@
 ---
-schema_version: 2
+schema_version: 3
 id: "pr-codex-whiteboards-0b0217f"
 title: "Whiteboards: Clickdummy, Epic und Übergabe an den Autopilot"
 stage: "refinement"
-owner: null
 claim:
   status: "open"
   since: null

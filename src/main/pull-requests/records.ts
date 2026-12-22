@@ -5,11 +5,12 @@ import { prStages, type PrCreate, type PrGithub, type PullRequest } from '../../
 const words = v.array(v.string())
 const nullable = v.nullish(v.string(), null)
 const recordSchema = v.looseObject({
-  schema_version: v.literal(2),
+  schema_version: v.picklist([2, 3]),
   id: v.pipe(v.string(), v.regex(/^[a-zA-Z0-9][a-zA-Z0-9._-]{0,255}$/)),
   title: v.string(),
   stage: v.nullish(v.picklist(prStages), null),
-  owner: nullable,
+  owner: v.exactOptional(nullable),
+  assignees: v.exactOptional(words),
   collaborators: v.optional(words, []),
   branch: nullable,
   base: nullable,
@@ -25,6 +26,7 @@ const recordSchema = v.looseObject({
       head_repository: nullable,
       draft: v.optional(v.boolean(), false),
       labels: v.optional(words, []),
+      assignees: v.optional(words, []),
       merged_at: nullable
     }),
     null
@@ -57,7 +59,7 @@ export function newRecord(id: string, input: PrCreate): PullRequest {
     title: input.title,
     description: input.description,
     stage: 'ideation',
-    owner: null,
+    assignees: [],
     branch: input.branch,
     base: input.base,
     worktree: null,
@@ -72,6 +74,12 @@ export function newRecord(id: string, input: PrCreate): PullRequest {
     approval: null,
     local: true
   }
+}
+
+function assignments(meta: RecordContent['meta']) {
+  if (meta.github) return meta.github.assignees
+  if (meta.schema_version === 2 && meta.owner) return [meta.owner]
+  return meta.assignees ?? []
 }
 
 function ticketsIn(body: string) {
@@ -110,7 +118,7 @@ export function parseRecord(source: string): RecordContent | undefined {
     title: meta.title,
     stage: meta.stage,
     description: body,
-    owner: meta.owner,
+    assignees: assignments(meta),
     contributors: meta.collaborators,
     branch: meta.branch,
     base: meta.base,
@@ -150,6 +158,7 @@ function githubFields(item: PullRequest, original?: RecordContent) {
         draft: gh.draft,
         author: gh.author,
         labels: gh.labels,
+        assignees: item.assignees,
         head_repository: original?.meta.github?.head_repository ?? gh.repository,
         state: item.merged ? 'merged' : item.closed ? 'closed' : 'open'
       }
@@ -160,7 +169,7 @@ export function writeRecord(item: PullRequest, original?: RecordContent) {
   const now = new Date().toISOString()
   const gh = item.github
   const meta = {
-    schema_version: 2,
+    schema_version: 3,
     created_at: now,
     claim: { status: 'open', since: null },
     collaborators: [],
@@ -179,7 +188,7 @@ export function writeRecord(item: PullRequest, original?: RecordContent) {
     id: item.id,
     title: item.title,
     stage: item.stage,
-    owner: item.owner,
+    assignees: gh ? undefined : item.assignees,
     branch: item.branch,
     base: item.base,
     arbeitsstand: item.contextId,

@@ -32,7 +32,7 @@ const csv: PullRequest = {
   id: 'csv',
   title: 'CSV',
   description: '',
-  owner: null,
+  assignees: [],
   stage: 'design',
   branch: 'csv',
   base: 'main',

@@ -29,7 +29,7 @@ const draft = {
   blockers: [],
   stage: 'ideation' as const,
   github: null,
-  owner: null,
+  assignees: [],
   closed: false,
   merged: false,
   local: true,

@@ -10,7 +10,7 @@ The description follows `PULL_REQUEST_TEMPLATE.md` in the repository root: its `
 ## 1. Read template and PR
 
 ```bash
-gh pr view <pr> --json number,title,url,state,isDraft,body,headRefName,baseRefName,headRefOid,commits,statusCheckRollup,labels
+gh pr view <pr> --json number,title,url,state,isDraft,body,headRefName,baseRefName,headRefOid,commits,statusCheckRollup,assignees,labels
 ```
 
 Read `PULL_REQUEST_TEMPLATE.md` from the PR's head branch (`git show origin/<headRefName>:PULL_REQUEST_TEMPLATE.md`), falling back to the default branch. Without a template, end here and say so.
@@ -44,7 +44,7 @@ Make sure the labels of `.minimap/pr-labels.json` exist on GitHub as the list sa
 - No `stage:` label, or more than one: propose the stage the PR's state shows (tickets, draft, checks) and set it with `stage-pr` on the user's word.
 - `stage:in-review` on a draft, or `done` without `stage:in-review`: name it, and propose `prepare-pr-review` or `stage-pr`.
 - `ready-for-dev` together with `claimed`: remove `ready-for-dev`.
-- `claimed` without an `owner:` label, an `owner:` label without `claimed`, or more than one `owner:`: name it, change nothing. Claims are the owners' (`claim-pr`, `release-pr`).
+- Inconsistent `claimed` and GitHub assignees or legacy assignment labels require separate triage with `triage-prs`. Preserve all assignees.
 
 Done when: the label list exists on GitHub, and you have the PR's labels to add and remove, each with its rule.
 

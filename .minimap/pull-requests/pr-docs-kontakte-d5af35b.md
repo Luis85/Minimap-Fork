@@ -1,9 +1,8 @@
 ---
-schema_version: 2
+schema_version: 3
 id: "pr-docs-kontakte-d5af35b"
 title: "Kontakte: Plan und Tickets"
 stage: "refinement"
-owner: null
 claim:
   status: "open"
   since: null

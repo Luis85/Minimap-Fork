@@ -1,9 +1,8 @@
 ---
-schema_version: 2
+schema_version: 3
 id: "pr-codex-native-pull-requests-281fec0"
 title: "Pull Requests im Arbeitsstand entwickeln, priorisieren und prüfen"
 stage: "in-review"
-owner: null
 claim:
   status: "open"
   since: null

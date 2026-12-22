@@ -1,9 +1,8 @@
 ---
-schema_version: 2
+schema_version: 3
 id: "pr-feature-user-manuals-d4c7021"
 title: "Handbuch in Minimap lesen, durchsuchen und aus der Arbeit heraus öffnen"
 stage: "in-development"
-owner: null
 claim:
   status: "open"
   since: null

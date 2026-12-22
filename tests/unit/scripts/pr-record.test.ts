@@ -16,6 +16,8 @@ import {
   newMeta,
   parseRecord,
   renderRecord,
+  replaceFrontmatter,
+  triageMeta,
   stageOf,
   updateMeta
 } from '../../../scripts/lib/pr-record.mjs'
@@ -78,7 +80,8 @@ function gh(overrides: Record<string, unknown> = {}) {
     id: 'PR_xyz',
     state: 'OPEN',
     isDraft: true,
-    labels: [{ name: 'stage:design' }, { name: 'claimed' }, { name: 'owner:luis' }],
+    labels: [{ name: 'stage:design' }, { name: 'claimed' }],
+    assignees: [{ login: 'luis' }],
     headRefName: 'pr-lebenszyklus',
     baseRefName: 'main',
     createdAt: '2026-12-21T09:00:00Z',
@@ -88,7 +91,7 @@ function gh(overrides: Record<string, unknown> = {}) {
   }
 }
 
-describe('Fassung 1 wird zu Fassung 2', () => {
+describe('Fassung 1 wird zu Fassung 3', () => {
   const parsed = parseRecord(v1)
 
   it('gibt dem PR eine stabile ID aus der node_id und behält die Nummer unter github', () => {
@@ -98,11 +101,11 @@ describe('Fassung 1 wird zu Fassung 2', () => {
     expect(parsed?.meta.github?.['checks']).toMatchObject({ passing: 1 })
   })
 
-  it('übernimmt Besitzer, Mitarbeitende und Arbeitsstand', () => {
+  it('übernimmt Zuweisung, Mitarbeitende und Arbeitsstand', () => {
     expect(parsed?.meta).toMatchObject({
-      owner: 'luis',
+      github: { assignees: [] },
       collaborators: ['kim'],
-      claim: { status: 'claimed', since: '2026-12-20T09:37:50.906Z' },
+      claim: { status: 'claimed', pending_assignees: ['luis'], since: '2026-12-20T09:37:50.906Z' },
       branch: 'claude/workflows',
       base: 'main',
       worktree: '.claude/worktrees/workflows'
@@ -143,12 +146,12 @@ describe('Stufe aus Labels', () => {
 })
 
 describe('lokal zuerst', () => {
-  const local = newMeta({ title: 'PR-Lebenszyklus', branch: 'pr-lebenszyklus', owner: 'luis', now })
+  const local = newMeta({ title: 'PR-Lebenszyklus', branch: 'pr-lebenszyklus', assignee: 'luis', now })
 
-  it('legt den PR ohne GitHub an, Stufe ideation, beansprucht vom Besitzer', () => {
+  it('legt den PR ohne GitHub an, Stufe ideation, beansprucht durch die Zuweisung', () => {
     expect(local).toMatchObject({
       stage: 'ideation',
-      owner: 'luis',
+      assignees: ['luis'],
       claim: { status: 'claimed', since: now },
       github: null
     })
@@ -158,7 +161,7 @@ describe('lokal zuerst', () => {
 
   it('verknüpft GitHub später, behält ID und Erstellzeit und nimmt die Stufe vom Label', () => {
     const linked = updateMeta(local, gh(), { now: '2026-12-21T11:00:00.000Z' })
-    expect(linked).toMatchObject({ id: local.id, created_at: now, stage: 'design', owner: 'luis' })
+    expect(linked).toMatchObject({ id: local.id, created_at: now, stage: 'design', github: { assignees: ['luis'] } })
     expect(linked.github).toMatchObject({ number: 301, url: 'https://github.com/o/r/pull/301' })
     expect(linked.claim.since).toBe(now)
   })
@@ -188,28 +191,65 @@ describe('lokal zuerst', () => {
 })
 
 describe('Anspruch', () => {
-  const owned = newMeta({ title: 'T', branch: 'b', owner: 'luis', now })
+  const owned = newMeta({ title: 'T', branch: 'b', assignee: 'luis', now })
 
-  it('gibt frei', () => {
-    expect(claimOf(owned, { event: 'released', now })).toEqual({
-      owner: null,
+  it('gibt lokal frei und behält bei einem Stufenwechsel die Zuweisung', () => {
+    expect(updateMeta(owned, null, { event: 'released', now })).toMatchObject({
+      assignees: [],
       claim: { status: 'released', since: null }
     })
+    expect(updateMeta(owned, null, { stage: 'design', now }).assignees).toEqual(['luis'])
   })
 
-  it('folgt auf GitHub dem Label owner:<login>, derselbe Besitzer behält seit wann', () => {
-    expect(claimOf(owned, { labels: ['owner:luis'], now: 'später' }).claim.since).toBe(now)
-    expect(claimOf(owned, { labels: ['owner:kim'], now })).toEqual({
-      owner: 'kim',
-      claim: { status: 'claimed', since: null }
+  it('übernimmt alle GitHub-Zuweisungen und auch die leere Liste', () => {
+    const linked = updateMeta(owned, gh({ assignees: [{ login: 'kim' }, { login: 'luis' }] }), { now })
+    expect(linked.github?.assignees).toEqual(['kim', 'luis'])
+    expect(linked).not.toHaveProperty('assignees')
+    expect(claimOf(linked, { assignees: ['luis', 'kim'], now }).status).toBe('claimed')
+    const free = updateMeta(linked, gh({ assignees: [], labels: [{ name: 'owner:luis' }] }), { now })
+    expect(free.claim.status).toBe('open')
+    expect(free.github?.assignees).toEqual([])
+  })
+
+  it('übernimmt lokale Ansprüche und erkennt bereits zugewiesene Logins unabhängig von Großschreibung', () => {
+    const local = { schema_version: 2, owner: 'Luis', github: null }
+    expect(migrate(local).assignees).toEqual(['Luis'])
+    expect(migrate({ ...local, owner: null }).assignees).toEqual([])
+    const linked = migrate({ ...local, github: { assignees: ['luis'] }, claim: owned.claim })
+    expect(linked.claim).toEqual(owned.claim)
+    expect(claimOf(linked, { assignees: ['Luis'], now: 'später' }).since).toBe(now)
+    expect(updateMeta(null, gh(), { assignee: 'luis', now }).claim.since).toBe(now)
+  })
+
+  it('bewahrt alte Ansprüche bis zur bestätigten Übernahme und trennt sie vom Spiegel', () => {
+    const legacy = migrate({
+      schema_version: 2,
+      owner: 'luis',
+      claim: owned.claim,
+      github: { number: 301, url: gh().url, assignees: [] }
     })
-    const linked = updateMeta(owned, gh(), { now })
-    expect(claimOf(linked, { labels: [], now }).owner).toBeNull()
+    expect(legacy).not.toHaveProperty('owner')
+    expect(legacy.github?.assignees).toEqual([])
+    expect(legacy.claim.pending_assignees).toEqual(['luis'])
+    expect(updateMeta(legacy, gh(), { now: 'später' }).claim).toEqual(owned.claim)
   })
 
-  it('behält lokal den vorhandenen Besitzer, auch beim ersten Verknüpfen ohne Label', () => {
-    expect(claimOf(owned, { now }).owner).toBe('luis')
-    expect(claimOf(owned, { labels: [], now }).owner).toBe('luis')
+  it('gleicht nur passende PRs ab und lässt den Text und unveränderte Daten stehen', () => {
+    const linked = updateMeta(owned, gh(), { now })
+    const row = {
+      number: 301,
+      html_url: gh().url,
+      state: 'open',
+      labels: [{ name: 'priority:P1' }],
+      assignees: [{ login: 'kim' }]
+    }
+    expect(triageMeta(linked, { ...row, html_url: 'anders' }, now)).toBeNull()
+    expect(triageMeta(linked, { ...row, assignees: undefined }, now)).toBeNull()
+    const changed = triageMeta(linked, row, 'später')!
+    expect(changed.github).toMatchObject({ labels: ['priority:P1'], assignees: ['kim'], synced_at: now })
+    expect(triageMeta(changed, row, 'noch später')).toBe(changed)
+    const text = renderRecord(linked, 'Beschreibung', '## Übergaben', '## Kommentare auf GitHub')
+    expect(replaceFrontmatter(text, changed).split('---').at(-1)).toBe(text.split('---').at(-1))
   })
 })
 
@@ -235,7 +275,7 @@ describe('Kommentare', () => {
 })
 
 describe('migrate', () => {
-  it('lässt Fassung 2 unverändert', () => {
+  it('lässt Fassung 3 unverändert', () => {
     const meta = newMeta({ title: 'T', branch: 'b', now })
     expect(migrate(meta as unknown as Record<string, unknown>)).toBe(meta)
   })
