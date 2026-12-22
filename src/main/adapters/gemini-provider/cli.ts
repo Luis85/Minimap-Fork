@@ -13,6 +13,7 @@ import { composeCall } from '../../../shared/cli-calls/compose'
 import type { ShellResult } from '../../../shared/sessions/provider-io'
 import { isRecord } from '../../../shared/util/as-object'
 import { stripVTControlCharacters } from '../../../shared/terminal/vt-control'
+import { programLaunch } from '../agent-programs/batch-launch'
 
 interface GeminiModel {
   id: string
@@ -109,10 +110,17 @@ function runAgyCommand(
   options: { timeoutMs?: number } = {}
 ): Promise<GeminiCliRunOutput> {
   const timeout = options.timeoutMs ?? DEFAULT_TIMEOUT_MS
+  // Ein `agy.cmd` startet über die Shell (Q30); die Proben haben feste Argumente ohne Zeilenumbruch.
+  const launch = programLaunch(binary, args)
+  if (!launch) return Promise.resolve({ ok: false, code: 'EINVAL', message: 'agy call could not be started' })
+  const shell = launch.viaShell && { windowsVerbatimArguments: true }
   return new Promise((resolve) => {
-    execFile(binary, [...args], { timeout, windowsHide: true, maxBuffer: 4 * 1024 * 1024 }, (error, stdout, stderr) => {
-      resolve(toCliRunOutput(error, stdout, stderr))
-    })
+    execFile(
+      launch.file,
+      launch.args,
+      { timeout, windowsHide: true, maxBuffer: 4 * 1024 * 1024, ...shell },
+      (error, stdout, stderr) => resolve(toCliRunOutput(error, stdout, stderr))
+    )
   })
 }
 

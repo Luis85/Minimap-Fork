@@ -50,7 +50,7 @@ it('erkennt Antigravity über die Programmsuche, ohne die CLI zu starten (cli-au
   const missing = accountQuotas(async () => ({ reason: 'program-incompatible' }), cliCallsOn({}))
   expect(await missing.find((s) => s.id === 'antigravity')?.installed?.()).toBe(false)
   expect(await missing.find((s) => s.id === 'codex')?.read(new AbortController().signal)).toEqual([])
-  // Eine Batch-Datei startet ohne Shell nicht: kein Kontingent, wie vor der einen Suche.
+  // Ein `agy.cmd` gilt (Q30): es startet über die Shell.
   const batch = accountQuotas(async () => ({ file: 'C:\\npm\\agy.cmd' }), cliCallsOn({}))
-  expect(await batch.find((s) => s.id === 'antigravity')?.installed?.()).toBe(false)
+  expect(await batch.find((s) => s.id === 'antigravity')?.installed?.()).toBe(true)
 })

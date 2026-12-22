@@ -11,25 +11,26 @@ import { parsedJson } from '../../../shared/workflow/repo-config'
 import type { AccountQuota } from '../../ports/account-quota'
 import type { CliCalls, LocateProgram } from '../../ports/agent-cli'
 import type { StoredOverrides } from '../../../shared/cli-calls/types'
+import { programLaunch } from '../agent-programs/batch-launch'
 import { claudeQuota } from './claude'
 import { codexQuota } from './codex'
 import { antigravityWindows } from './parse'
 
-/**
- * Der Pfad des Programms; ohne Fund oder bei unpassendem gewähltem Pfad keiner. Eine Batch-Datei (`agy.cmd`) startet
- * `execFile` ohne Shell nicht; das Kontingent liest dann nichts, wie vor der einen Suche.
- */
+/** Der Pfad des Programms; ohne Fund oder bei unpassendem gewähltem Pfad keiner. */
 async function fileOf(locate: LocateProgram, provider: 'codex' | 'antigravity') {
   const found = await locate(provider)
-  return 'reason' in found || /\.(cmd|bat)$/i.test(found.file) ? undefined : found.file
+  return 'reason' in found ? undefined : found.file
 }
 
 /** `agy usage --json` aus dem Weg `antigravity.quota` des Katalogs (cli-aufrufe/05); erbt die Umgebung. */
 async function antigravity(locate: LocateProgram, signal: AbortSignal, stored: StoredOverrides) {
   const file = await fileOf(locate, 'antigravity')
   const plan = composeCall('antigravity.quota', stored('antigravity.quota'), { values: {} })
-  if (!file || 'reason' in plan) return []
-  const child = promisify(execFile)(file, plan.args, {
+  // Ein `agy.cmd` startet über die Shell (Q30).
+  const launch = !file || 'reason' in plan ? undefined : programLaunch(file, plan.args)
+  if (!launch || 'reason' in plan) return []
+  const child = promisify(execFile)(launch.file, launch.args, {
+    ...(launch.viaShell && { windowsVerbatimArguments: true }),
     // Zusatzvariablen des Wegs über der geerbten Umgebung; ohne sie bleibt es beim Erben wie bisher.
     ...(Object.keys(plan.env).length && { env: launchEnvironment(plan, process.env) }),
     cwd: tmpdir(),
