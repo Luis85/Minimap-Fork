@@ -76,6 +76,8 @@ export function allRoutes(parts: Record<string, unknown> = {}) {
         onSet: () => () => {}
       },
       // `events_since` schließt sich beim Zusammenbau an (architecture/126); Grants hat die Erweiterungs-Entwicklung.
+      // Keine Nutzer-Erweiterungen in der Grundprobe. Einzelne Fälle können die Aufsicht einsetzen.
+      extensionHost: { interceptors: () => [], checksReady: async () => {} },
       extensionToolAnswers: { connectEvents: () => {} },
       quitting: () => false,
       sessionTools: { all: () => [] },
