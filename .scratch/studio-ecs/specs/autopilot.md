@@ -11,6 +11,10 @@ Stand 22.12.2026 · [Bereich](../spec.md) · [Prüfwege im Clickdummy](../../pro
 3. **Nach Integration der externen Verträge** ab #79 die Whiteboard-Anbindung 25, ab #280 den Katalog 33 und die Adapter 34–35 sowie 38 → 40 bearbeiten. Für 26 bleibt die Teamübergabe gesperrt. 29 wartet zusätzlich auf die produktive Grundlage zu #163.
 4. **Übergabe und Veröffentlichung getrennt prüfen.** 29 führt über 30 und 31 zu 32 und 41. Aus 41 folgen 61 und mit den Adaptern 42 → 47. 62 braucht denselben Katalog. 43 führt zu 44, 45 und 63, danach folgt aus 44 und 45 der Marktplatz 46. 48 und 65 bleiben persönliche Prüfungen.
 
+### Öffentlicher Zugriff in #317
+
+Der [ECS-Katalog](../../../docs/howto/ecs-cli-mcp.md) deckt den öffentlichen Teil von 33, 35 und 62 ab. Für private Modelloperationen weiterhin die Identitäts- und Zugriffstickets in #280 abwarten. Bei der Übernahme die vorhandenen Definitionen und Paritätstests verwenden. Die [Erweiterungsmessungen](../../../docs/howto/erweiterung-messen.md) gehören der Host-Instanz. Sie geben kein Recht auf Eingriffe. Als nächstes unabhängiges Inkrement bietet sich der Weg von einer beobachteten Registrierung zur überprüften Quelle in 15 an.
+
 ## Grundlage
 
 **Erweiterung am 22.12.2026.** Zu den ursprünglichen 48 Tickets kommen [17 Aufträge für deklarative Systeme](#deklarative-systeme). Die ursprünglichen Nummern und die früheren Abholproben bleiben erhalten. Die Markierungsregel ist der erste Fachfall. Die neue Serie verwendet die Fähigkeiten aus 02, 04, 10–12 und 14. Bereits bestehende Freigaben gelten weiter.

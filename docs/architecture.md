@@ -12,6 +12,12 @@ Die [Registrierung einer Plugin-Aktivität](howto/plugin-aktivitaet.md) gehört 
 
 Die Markierungsregel hat drei [bekannte Quellen](../src/main/studio/model-evidence.ts). Nach „Quellen prüfen“ lässt sich der gelesene Stand im Produktentwurf vormerken. Erst das Speichern des Modells schreibt die Versionskennungen als `local:markingSources` in die [bestehende Revision](../src/shared/studio/product-definitions.ts). Verglichen wird bei jeder ausdrücklichen Abfrage gegen den gespeicherten Stand. Eine fehlende oder mehrdeutige Quelle bleibt unbekannt und verhindert das unbeabsichtigte Ersetzen ihres früheren Stands. Die Regel, ihr Test und die Anforderung haben getrennte Hinweise zur Nachprüfung. Daraus folgt keine Testfreigabe. Die Zuordnung zu Releases, die automatische Bewertung echter Testläufe und die Übergabe an CLI und MCP bleiben Zielarchitektur.
 
+### Erweiterungsmessungen und Agentenzugänge
+
+Die [Messungen der Nutzer-Erweiterungen](howto/erweiterung-messen.md) laufen über den bestehenden Host und den Zeitgeber des Hauptprozesses. Nur deklarierte Vorgänge werden zu Messspannen. Die Leseansicht wird beim Senden an das jeweilige Monitorfenster nach Ordner gefiltert. Ein Plugin kann über diesen Zugang keine fremde Messung lesen.
+
+Der [öffentliche ECS-Katalog](howto/ecs-cli-mcp.md) verbindet den CLI-Einstieg und den Studio-MCP-Server. Er verwendet den fachlichen Auswerter für explizite Eingaben. Die API hat weder Datei- noch Fensterzugriff. Für die spätere Projektintegration über #280 muss die Zugriffsprüfung vor dem Handler liegen. Ein an die CLI übergebener Projektpfad ist keine Autorisierung.
+
 ## Einstieg über eine Änderung
 
 [Eine Architekturänderung prüfen](howto/architektur-pruefen.md) ordnet die Zuständigkeiten der Schichten und die Gegenproben für eine zweite Verwendung, Widerruf, Abbau und veraltete Nachweise zu.

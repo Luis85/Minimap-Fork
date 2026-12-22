@@ -2,7 +2,7 @@
 schema_version: 3
 id: "pr-codex-studio-ecs-nachweise-5ad9b44"
 title: "Studio – Regeländerungen prüfen, Laufrechte und Plugin-Aktivitäten nachvollziehen"
-stage: "in-development"
+stage: "in-review"
 claim:
   status: "claimed"
   since: "2026-12-22T10:51:13.386Z"
@@ -13,21 +13,21 @@ branch: "codex/studio-ecs-nachweise"
 base: "main"
 worktree: null
 created_at: "2026-12-22T10:51:13.386Z"
-updated_at: "2026-12-22T16:01:11.915Z"
+updated_at: "2026-12-22T18:10:54.856Z"
 github:
   number: 317
   url: "https://github.com/MichaelKayos/Minimap/pull/317"
   node_id: "PR_kwDOWAAyNc8AAAABZBJVLA"
   state: "open"
-  draft: true
+  draft: false
   author: "Luis85"
   assignees:
     - "Luis85"
   labels:
     - "claimed"
-    - "stage:in-development"
+    - "stage:in-review"
   milestone: null
-  head_sha: "62375eb213318c3fdde941960d40c3467939926e"
+  head_sha: "ea16cc12d347a8b6418a169846b5ae00ea26da4c"
   head_repository: "MichaelKayos/Minimap"
   cross_repository: false
   maintainer_can_modify: false
@@ -38,47 +38,52 @@ github:
   review_requests: []
   reviews: []
   checks:
-    passing: 20
-    failing: 1
-    pending: 1
-    skipped: 12
-    failing_names:
-      - "ESLint (Linux)"
-  additions: 1920
-  deletions: 251
-  changed_files: 98
-  commits: 15
+    passing: 23
+    failing: 0
+    pending: 2
+    skipped: 24
+    failing_names: []
+  additions: 2803
+  deletions: 297
+  changed_files: 135
+  commits: 21
   comments: 0
   closing_issues: []
   created_at: "2026-12-22T10:51:41Z"
-  updated_at: "2026-12-22T16:01:08Z"
+  updated_at: "2026-12-22T18:10:30Z"
   closed_at: null
   merged_at: null
   merged_by: null
-  synced_at: "2026-12-22T16:01:11.915Z"
+  synced_at: "2026-12-22T18:10:54.856Z"
 ---
 
 # Studio – Regeländerungen prüfen, Laufrechte und Plugin-Aktivitäten nachvollziehen
 
-`pr-codex-studio-ecs-nachweise-5ad9b44` · [#317](https://github.com/MichaelKayos/Minimap/pull/317) · Stufe: in-development
+`pr-codex-studio-ecs-nachweise-5ad9b44` · [#317](https://github.com/MichaelKayos/Minimap/pull/317) · Stufe: in-review
 
 ## Worum es geht
 
 Bei einer geänderten Regel lässt sich eine gespeicherte Probe mit der gewählten Abstandskopie vergleichen. Für echte Workflows zeigt der Monitor vor einem Eingriff, welche Nutzererweiterung eine Freigabe für diesen Lauf braucht. Eine reine Anzeige kann keine Antwort einspeisen. Im Studio lassen sich außerdem aktive und beendete Registrierungen untersuchen und die Quellen der Regel mit einer gespeicherten Fassung vergleichen.
 
+Der Systemmonitor zeigt deklarierte Messungen aus Nutzer-Erweiterungen. CLI und Studio-MCP teilen sechs öffentliche ECS-Operationen.
+
 ## Tickets
 
-Diese fünf Aufträge stehen in der Prüfspalte. Die persönliche Abnahme bleibt offen.
+Diese sechs Aufträge stehen in der Prüfspalte. Die persönliche Abnahme bleibt offen.
 
 - `.scratch/testarchitektur/issues/95-gemeinsamer-vertrag.md` · Hostwechsel, Journal und Ereignisreihenfolge
 - `.scratch/erweiterungen/issues/51-lesende-projektion.md` · Lesesicht, Freigabe je Lauf und Entzug
 - `.scratch/studio-ecs/issues/05-ereignisse.md` · Ticketereignisse am vorhandenen Auslöser
 - `.scratch/studio-ecs/issues/66-spurvergleich.md` · gespeicherte Entscheidung mit aktuellen Parametern prüfen
 - `.scratch/studio-ecs/issues/07-watcher.md` · Dateiwächter und Abos je Umgebung
+- `.scratch/systemmonitor/issues/07-plugin-host.md` · Deklarierte Messungen je Nutzer-Erweiterung und Host-Generation
 
-Teilarbeiten zu `studio-ecs/28`, `studio-ecs/59` und `systemmonitor/07` bleiben offen.
+Teilarbeiten zu `studio-ecs/28`, `studio-ecs/33`, `studio-ecs/35`, `studio-ecs/59` und `studio-ecs/62` bleiben offen. Die projektgebundene Agenten-API aus #280 bleibt separat.
 
 ## Änderungen
+
+- [Diagnose für Nutzer-Erweiterungen](https://github.com/MichaelKayos/Minimap/blob/codex/studio-ecs-nachweise/docs/howto/erweiterung-messen.md) mit begrenzten Messspannen und getrennten Ordnern. Die Aufsicht verwirft veraltete Antworten. Freier Logtext gelangt nicht in den Messverlauf.
+- [ECS für CLI und Studio-MCP](https://github.com/MichaelKayos/Minimap/blob/codex/studio-ecs-nachweise/docs/howto/ecs-cli-mcp.md) mit Eingabe- und Ausgabeprüfung und dokumentiertem Übergang zu #280. `edit` gibt eine neue Kopie zurück.
 
 - [Aktivitätsbilanz](https://github.com/MichaelKayos/Minimap/blob/codex/studio-ecs-nachweise/.scratch/studio-ecs/research/registrierungen-317.md) mit Abmeldung, Filter und Besitzer. [Inbox und Canvas](https://github.com/MichaelKayos/Minimap/blob/codex/studio-ecs-nachweise/docs/howto/plugin-aktivitaet.md) nutzen denselben Host-Zugang. Pro weiterer Quelle braucht es keine Änderung am zentralen Ereigniskatalog oder an der Ansicht.
 - Die Revision des Produktmodells enthält auf Wunsch den Vergleichsstand von Regel, Test und Ticket 19. Wiederholtes Prüfen ersetzt ihn nicht.
@@ -89,6 +94,9 @@ Teilarbeiten zu `studio-ecs/28`, `studio-ecs/59` und `systemmonitor/07` bleiben 
 - [Implementierungsplan](https://github.com/MichaelKayos/Minimap/blob/codex/studio-ecs-nachweise/.scratch/studio-ecs/specs/autopilot.md) und [Prüfmatrix mit Migrationsweg](https://github.com/MichaelKayos/Minimap/blob/codex/studio-ecs-nachweise/.scratch/studio-ecs/research/ereignisse-317.md).
 
 ## Prüfung
+
+- [CI auf ea16cc12d](https://github.com/MichaelKayos/Minimap/actions/runs/51120439870) mit 28.406 bestandenen und 38 übersprungenen Tests. Ein isoliertes Windows-Profil zeigte die Messung der Erweiterung im echten Systemmonitor. Alle sechs Operationen lieferten im gebauten Programm dieselben fachlichen Antworten über CLI und MCP.
+- Vier Dateien des lokalen Schnelllaufs mit Fehlern vor und während der Vertragskorrektur. Im seriellen Nachlauf aller vier Dateien und der Prüfung der Oberflächentexte bestanden 49 Tests. Windows-Gesamtlauf mit zwei Zeitlimits in EnvironmentView.drawer und EnvironmentView.narrow. Alle 22 Tests beider Dateien bestanden im seriellen Nachlauf. Änderungsaudit ohne neuen Befund.
 
 - [Prüfung der Aktivitätsbilanz](https://github.com/MichaelKayos/Minimap/actions/runs/51077573016) bestanden. Beim lokalen Gesamtcheck liefen zwei Dateien in Zeitlimits. Beide bestanden im seriellen Nachlauf mit 23 Tests. Das Änderungsaudit blieb ohne neuen Befund.
 - Plugin-Zugang und Quellvergleich · 4.570 Tests im lokalen Schnelllauf, beide Electron-Journeys unter Windows bestanden. [Aktuelle PR-Prüfungen](https://github.com/MichaelKayos/Minimap/pull/317/checks).
@@ -103,10 +111,11 @@ Teilarbeiten zu `studio-ecs/28`, `studio-ecs/59` und `systemmonitor/07` bleiben 
 2. In einem Prüfprofil mit ausführbarer Laufwache einen Workflow starten. Im Monitor die Warteposition prüfen und die Laufwache für diesen Lauf freigeben. Ein neuer Lauf braucht erneut die Zustimmung.
 3. Projektkarte öffnen, dann im Studio unter Laufzeiten die abgemeldeten Ereignisabos prüfen. Nach Öffnen einer Canvas zeigt die Gruppe „Regelmäßige Abfragen“ die Quelle `canvas.document`.
 4. In einem Minimap-Projekt die Quellen prüfen, den Vergleichsstand vormerken und das Modell speichern. Nach einer Änderung der Regel die Ansicht neu öffnen und zweimal prüfen. Die Aufforderung zum erneuten Test bleibt erhalten.
+5. `minimap ecs inspect` und `ecs_inspect` mit leeren Argumenten vergleichen. Die in der Anleitung beschriebene Messprobe aktivieren und im Systemmonitor die Quelle und ihren erfolgreichen Abschluss prüfen.
 
 ## Offen
 
-Der Plugin-Zugang gilt für Kern-Erweiterungen. Die Quellenprüfung liest drei bekannte Dateien auf Anforderung. Sie bestätigt keinen erfolgreichen Testlauf. Ein gleiches Ergebnis für eine Probe belegt keine allgemeine Gleichwertigkeit. Die dauerhafte Gültigkeitsprüfung aus 59 bleibt offen. Die Freigabe gilt nur im aktuellen Host für dieselbe Instanz, Umgebung, Ebene und Laufkennung. Ein aktiver betrieblicher Auslöser kann gültige verpasste Ereignisse nachholen. Die Studio-Wiedergabe bleibt rein lesend.
+Die Anmeldungsbilanz gehört den Kern-Erweiterungen. Nutzer-Erweiterungen bekommen einen optionalen Diagnosezugang im Haupt-Teil. Öffentliches ECS arbeitet ausschließlich mit eingebauten und ausdrücklich gelieferten Daten. Private Projektzugriffe, persistente Schreibrechte und widerrufbare Agenten-Abos warten auf #280. Die Quellenprüfung liest drei bekannte Dateien auf Anforderung. Sie bestätigt keinen erfolgreichen Testlauf. Ein gleiches Ergebnis für eine Probe belegt keine allgemeine Gleichwertigkeit. Die dauerhafte Gültigkeitsprüfung aus 59 bleibt offen. Die Freigabe gilt nur im aktuellen Host für dieselbe Instanz, Umgebung, Ebene und Laufkennung. Ein aktiver betrieblicher Auslöser kann gültige verpasste Ereignisse nachholen. Die Studio-Wiedergabe bleibt rein lesend.
 
 <!-- minimap-pr: pr-codex-studio-ecs-nachweise-5ad9b44 -->
 
