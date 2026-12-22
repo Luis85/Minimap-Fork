@@ -586,7 +586,8 @@
     "files": [
       "src/shared/plugins/pull-requests/**",
       "src/main/ipc/plugins/pull-requests/**",
-      "src/renderer/src/plugins/pull-requests/**"
+      "src/renderer/src/plugins/pull-requests/**",
+      "tests/web/plugins/pull-requests.ts"
     ]
   },
   "extension-development": {

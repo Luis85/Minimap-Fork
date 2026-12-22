@@ -81,7 +81,16 @@ export function ownerOnlyScript(name: string): string {
     "  $security.AddAccessRule((New-Object System.IO.Pipes.PipeAccessRule($network, 'FullControl', 'Deny')))",
     "  $security.AddAccessRule((New-Object System.IO.Pipes.PipeAccessRule($me, 'FullControl', 'Allow')))",
     '  $pipe.SetAccessControl($security)',
-    "  [Console]::Out.Write($me.Value + [char]10 + $pipe.GetAccessControl().GetSecurityDescriptorSddlForm('Access'))",
+    '  $acl = $pipe.GetAccessControl()',
+    "  $sddl = $acl.GetSecurityDescriptorSddlForm('Access')",
+    // SDDL kürzt den lokalen Administrator als LA ab. Nur die tatsächlich hinterlegte SID
+    // der zweiten ACE einsetzen. Die Prüfung gegen das laufende Konto bleibt unverändert.
+    "  if ($sddl.EndsWith(';;;LA)')) {",
+    '    $raw = [System.Security.AccessControl.RawSecurityDescriptor]::new($acl.GetSecurityDescriptorBinaryForm(), 0)',
+    '    $trustee = $raw.DiscretionaryAcl[1].SecurityIdentifier.Value',
+    "    $sddl = $sddl.Replace(';;;LA)', ';;;' + $trustee + ')')",
+    '  }',
+    '  [Console]::Out.Write($me.Value + [char]10 + $sddl)',
     '} finally { $pipe.Dispose() }'
   ].join('\n')
 }

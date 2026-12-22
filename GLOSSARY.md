@@ -12,6 +12,14 @@ Im sichtbaren Text der Oberfläche heißt sie überall **Ordner** (_English_: fo
 _Avoid_: Workspace, Projekt (das ist, was im Ordner liegt, siehe *Projekt*), Repo
 _English_: Environment (im Code). _Not_: Workspace, Project
 
+**Wertstrom** (_English_: value stream):
+Der Weg eines Gegenstands (Plan oder Ticket) von der Idee bis zur bewerteten Wirkung beim Nutzer, in Phasen mit Gates. Die Reihenfolge ist eine Empfehlung, Rückwege gehören dazu. Als Workflows und Skills in `docs/wertstrom.md`.
+_Avoid_: Prozess, Pipeline
+
+**Gate**:
+Eine Entscheidung im *Wertstrom* (G1 bis G11), die ein Mensch auf Belege und eine unabhängige Prüfung stützt. Sie steht mit Datum, Urteil und Grund unter `## Gates` des Plans. Ein übersprungenes Gate braucht einen Grund.
+_Avoid_: Meilenstein, Freigabe (die ist nur ein mögliches Ergebnis)
+
 **Projekt** (_English_: project):
 Alles, was in einer Umgebung zusammengehört, um ein Produkt mit Agenten zu entwickeln: die nötige Dokumentation (Produkt, Glossar, Entscheidungen, Specs, Tickets unter `.scratch/`) und die Werkzeuge (Skills, Workflows, Agenten, MCP-Einträge, Skripte). Sein Zweck: alle Tätigkeiten sammeln und ordnen, die es braucht, um ein Produkt zu erforschen, zu entwickeln und auszuliefern. Ein Projekt lebt in einem Ordner, der Umgebung; seine Worktrees sind weitere Arbeitskopien desselben Projekts ([ADR 0027](docs/adr/0027-arbeitsstand-und-projekt.md)). Die Umgebung ist der Ort, das Projekt ihr Inhalt und sein Zweck. Seine Umgebung beschreibt und konfiguriert es in *ENVIRONMENT.md*.
 _Avoid_: Projekt für den Ordner allein (das ist die *Umgebung*), für einen Bereich oder ein Epic

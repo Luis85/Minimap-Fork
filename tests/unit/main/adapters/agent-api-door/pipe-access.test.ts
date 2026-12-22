@@ -31,6 +31,7 @@ describe('isOwnerOnly', () => {
   })
 
   it.each([
+    ['mit nicht aufgelöster Kontokennung', 'D:P(D;;FA;;;NU)(A;;FA;;;LA)'],
     ['ohne Schutz vor Vererbung', `D:(D;;FA;;;NU)(A;;FA;;;${user})`],
     ['mit Everyone', `D:P(D;;FA;;;NU)(A;;FA;;;${user})(A;;FR;;;WD)`],
     ['mit ANONYMOUS LOGON', `D:P(D;;FA;;;NU)(A;;FA;;;AN)`],
@@ -123,7 +124,12 @@ describe('agentDoorHost mit Zugriffsliste', () => {
           `$pipe = New-Object System.IO.Pipes.NamedPipeClientStream('.', '${name}', 'InOut')`,
           '$pipe.Connect(5000)',
           '$me = [System.Security.Principal.WindowsIdentity]::GetCurrent().User.Value',
-          "[Console]::Out.Write($me + [char]10 + $pipe.GetAccessControl().GetSecurityDescriptorSddlForm('Access'))",
+          '$acl = $pipe.GetAccessControl()',
+          // Gegenprobe über die .NET-Regeln, unabhängig vom binären Zugriff der Anwendung.
+          '$rules = $acl.GetAccessRules($true, $true, [System.Security.Principal.SecurityIdentifier])',
+          "if ($rules.Count -ne 2 -or $rules[1].IdentityReference.Value -ne $me) { throw 'Fremder Empfänger' }",
+          "$sddl = $acl.GetSecurityDescriptorSddlForm('Access').Replace(';;;LA)', ';;;' + $rules[1].IdentityReference.Value + ')')",
+          '[Console]::Out.Write($me + [char]10 + $sddl)',
           '$pipe.Dispose()'
         ].join('\n')
         return windowsPowerShell(script)

@@ -1,3 +1,7 @@
+---
+stage: verify
+---
+
 # 16: Agenten-API: CLI-Gesicht und lokale Tür
 
 **What to build:** Das eigene schlanke Programm `minimap` (Node SEA, Q5) leitet `minimap <bereich> <verb>` aus dem Katalog ab und spricht mit der laufenden App über eine versionierte lokale Tür (Q4); Operationen mit `needsApp: false` laufen ohne App.
@@ -16,14 +20,23 @@
   - Prüfung: standard · Schnappschusstest beider Formen · manual
 - [x] Exitcodes je Klasse der Gründe: 0 Erfolg, 1 sonst, 2 Eingabe, 3 Zugriff, 4 nicht da, 5 App, 6 Konflikt (Nachtrag zu ADR 0024).
   - Prüfung: standard · Test je Klasse · manual
-- [ ] Die lokale Tür spricht nur den Katalog mit `AGENT_API_VERSION`, nicht den internen Vertrag; Socket oder Named Pipe nur für den Nutzer (ADR 0024 „Auth“); eine andere Hauptnummer ergibt `api-version-mismatch`.
+- [x] Die lokale Tür spricht nur den Katalog mit `AGENT_API_VERSION`, nicht den internen Vertrag; Socket oder Named Pipe nur für den Nutzer (ADR 0024 „Auth“); eine andere Hauptnummer ergibt `api-version-mismatch`.
   - Prüfung: review · Konformitätstest der Tür, Nachtrag zu ADR 0024 · manual
+  - Beleg: test · door.test.ts prüft die Hauptnummer. pipe-access.test.ts prüft die echte Windows-ACL, ihre Abfrage nach sechs Aufrufen und den geschlossenen Fehlerfall. · a0975e371
 - [x] Ohne laufende App antwortet eine Operation mit `needsApp: true` sofort `app-not-running` (Exitcode 5), ohne die App zu starten.
   - Prüfung: standard · Test · manual
 - [x] `the-minimap-cli/spec.md` verweist auf den Entwurf und die Entscheidungen.
   - Prüfung: standard · Verweis vorhanden · manual
 
 ## Comments
+
+22.12.2026 · [Windows 2/2](https://github.com/MichaelKayos/Minimap/actions/runs/51164110244/job/158019238870) und [CI grün](https://github.com/MichaelKayos/Minimap/actions/runs/51164110244) auf a0975e371 bestanden. Lokale Windows-Gegenprobe 15/15. `npm run check` während des Abgleichs mit 14 betroffenen Dateien und 16 fehlgeschlagenen Tests, darunter `Test timed out in 5000ms`, `Hook timed out in 10000ms`, `EnvironmentTeardownError`, `expected 'false' to be 'true'` in SettingsInbox und `Zeitüberschreitung: Ende` im PTY-Test. Alle 183 Tests der 14 Dateien im seriellen Nachlauf bestanden. `npm run quality:change -- --base origin/main` ohne neuen blockierenden Befund.
+
+Der [Browserlauf](https://github.com/MichaelKayos/Minimap/actions/runs/51164110148/job/158019241206) endete nach 20 Minuten. Die Browser-Fixtures fehlten für Zugriff, Interaktionen und das persönliche Projektziel. Der Dateiknopf benennt inzwischen die Zeile. Nach der Korrektur bestanden die fünf statischen und die 13 betroffenen dynamischen Chromium-Proben lokal. Die vollständige Plattformprüfung bleibt am jeweiligen PR-Kopf abzulesen.
+
+22.12.2026 · [Windows 2/2 auf f3f976439](https://github.com/MichaelKayos/Minimap/actions/runs/51158812726/job/158000367218) · `access-list-failed, D:P(D;;0x1f019f;;;NU)(A;;0x1f019f;;;LA)`. Der Windows-Runner liefert den [SDDL-Kurznamen LA](https://learn.microsoft.com/en-us/windows/win32/secauthz/sid-strings) für den lokalen Administrator. Die Anwendung liest die echte SID aus der binären ACL, der Test verwendet zum Abgleich unabhängig davon die .NET-Zugriffsregeln. Ohne aufgelöste SID bleibt die Tür geschlossen. [Electron Windows 1/3](https://github.com/MichaelKayos/Minimap/actions/runs/51158812777/job/158003078469) meldete denselben Fehler beim App-Start.
+
+22.12.2026 · Bei der Integration mit #317 bestand die echte Windows-Pipe lokal, einschließlich erneuter ACL-Prüfung nach sechs Aufrufen. Der [frühere Windows-Lauf](https://github.com/MichaelKayos/Minimap/actions/runs/51141292623/job/157940411099) meldete „Tür nicht offen“. Der Test meldet nun den Grund und anonymisiert die ACL. Auf 0775f1803 mit ergänzter CLI-Probe bestanden 38 lokale Tests in vier Dateien. Der SEA-Bau und `minimap.exe ecs inspect` funktionierten lokal. [Schnellprüfung auf ddc776d46](https://github.com/MichaelKayos/Minimap/actions/runs/51157260363/job/157992949641) meldete TS2345 in minimap-cli.test.ts:301. Der Test unterscheidet vor dem JSON-Vergleich Text von Bilddaten.
 
 - 2026-12-20 (Prüfung, Integrationsreview P2-8): Offen: Die Adresse der Tür kann Sessions fehlen, die früh starten. `MINIMAP_AGENT_DOOR` kommt aus `door.variables()`, und die Tür öffnet asynchron; eine Session, deren Prozess vor dem Öffnen startet, bekommt die Variable nicht, und ihr Server `minimap` (stdio) sowie die CLI antworten dann `app-not-running`, bis die Session neu startet. Nicht in diesem Ticket behoben.
 - 2026-12-20 (Prüfung: Spec-Review, Kriterium 2): Mit `--out -` geht die Hülle auf stderr, weil stdout die Bytes des Bildes trägt. So gewollt; der Text des Kriteriums nennt es jetzt.

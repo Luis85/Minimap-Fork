@@ -290,6 +290,11 @@ export function createSampleTransport(view: WebView, language: 'de' | 'en' = 'de
   const fake = createFakeTransport({ host, language })
   // Der Kern abonniert jeden Namen des Katalogs (architecture/123).
   fake.answer(contract.events.subscribe, () => ({ refused: [] }))
+  // Wie im leeren App-Profil gibt es beim Start keine aktiven oder ausstehenden Zugriffe.
+  fake.answer(contract.workContexts.list, () => ({ value: [] }))
+  fake.answer(contract.agentAccess.list, () => ({ grants: [], requests: [] }))
+  fake.answer(contract.agentAccess.preGrants, () => [])
+  fake.answer(contract.clientTokens.list, () => [])
   sampleProviders(fake, environment.path)
   // Die Beispieldaten der Kern-Erweiterungen, je eine Datei unter `plugins/` (erweiterungen/05).
   samplePlugins(fake)
