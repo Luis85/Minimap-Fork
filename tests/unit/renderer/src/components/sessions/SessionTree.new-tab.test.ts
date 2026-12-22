@@ -1,5 +1,5 @@
 import { flushPromises, type VueWrapper } from '@vue/test-utils'
-import { afterEach, describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import { mountWithApp } from '@tests/unit/mount'
 import type { Session } from '@src/shared/session'
 import { useSessionsStore } from '@src/renderer/src/stores/sessions'
@@ -23,8 +23,8 @@ afterEach(() => {
   mounted = undefined
 })
 
-async function tree() {
-  const { wrapper } = mountWithApp(SessionTree, { attach: true, api: { host: { id: 'linux' } } })
+async function tree(terminal: Record<string, unknown> = {}) {
+  const { wrapper } = mountWithApp(SessionTree, { attach: true, api: { host: { id: 'linux' }, terminal } })
   mounted = wrapper
   useSessionsStore().sessions = [session('a')]
   await flushPromises()
@@ -80,5 +80,25 @@ describe('SessionTree: in neuem Tab öffnen (app-rahmen/92)', () => {
     await item.trigger('click')
     await flushPromises()
     expect(kinds(view)).toEqual(['loose', 'kept'])
+  })
+
+  it('steht die Session in einem anderen Fenster, kommt sie dort nach vorn, und es entsteht kein Tab (Entscheidung 17)', async () => {
+    const showElsewhere = vi.fn(() => Promise.resolve({ permit: 1 }))
+    const focusElsewhere = vi.fn(() => Promise.resolve(true))
+    const { wrapper, view } = await tree({ showElsewhere, focusElsewhere })
+    await rowOf(wrapper, 's:a').trigger('click', { button: 0, ctrlKey: true })
+    await flushPromises()
+    await rowOf(wrapper, 's:a').trigger('auxclick', { button: 1 })
+    await flushPromises()
+    await rowOf(wrapper, 's:a').trigger('contextmenu')
+    await flushPromises()
+    await wrapper
+      .findAll('[role="menuitem"]')
+      .find((one) => one.text() === 'In neuem Tab öffnen')!
+      .trigger('click')
+    await flushPromises()
+    expect(showElsewhere.mock.calls).toEqual([['a'], ['a'], ['a']])
+    expect(focusElsewhere).toHaveBeenCalledTimes(3)
+    expect(kinds(view)).toEqual(['loose'])
   })
 })
