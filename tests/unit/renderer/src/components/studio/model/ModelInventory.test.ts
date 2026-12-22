@@ -10,7 +10,7 @@ const sample = JSON.stringify({
   host: true,
   instances: [{ instance: 'a', kind: 'turn', owner: 'agent', state: 'ended' }],
   watchers: [
-    { id: 1, owner: 'studio', hub: 5, started: 1, depth: 0, last: { kind: 'rescan', at: 10 } },
+    { id: 1, owner: 'studio', hub: 5, started: 1, depth: 0, keep: 2, skip: 1, last: { kind: 'rescan', at: 10 } },
     { id: 2, owner: 'board', hub: 5, started: 2 },
     { id: 3, owner: 'alt', hub: 5, started: 2, ended: 4 }
   ]
@@ -31,6 +31,7 @@ it('zeigt zur Quelle nur aktive Verbraucher und vergisst Details bei Filterwechs
   expect(wrapper.get('article').text()).toContain('board')
   expect(wrapper.get('article').text()).not.toContain('alt')
   expect(wrapper.get('article').text()).toContain('Neu einlesen')
+  expect(wrapper.get('article').text()).toContain('2 Einschlussregeln · 1 Ausnahme')
   const search = wrapper.get('input')
   await search.setValue('unbekannt')
   expect(wrapper.text()).toContain('Keine passenden Einträge')
@@ -101,6 +102,8 @@ it('trennt Registrierungen nach Art, offenem Besitzer und Lebensdauer', async ()
     expect(wrapper.findAll('.list button')).toHaveLength(1)
   }
   expect(wrapper.get('.list').text()).toContain('Unbekannt')
+  await wrapper.get('.list button').trigger('click')
+  expect(wrapper.get('article').text()).toContain('Letzte MeldungKeine')
   await filter.setValue('subscriptions')
   await wrapper.get('.list button').trigger('click')
   expect(wrapper.get('article').text()).toContain('ticket.created')

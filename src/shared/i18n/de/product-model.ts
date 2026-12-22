@@ -24,7 +24,8 @@ export const productModel = {
     activeByOwner: 'Aktiv für diesen Besitzer',
     scopeHint:
       'Gezählt werden erfasste Registrierungen dieser Umgebung. Mehrere Abos können denselben Dateiwächter nutzen.',
-    rules: (keep: number, skip: number) => `${keep} Einschlussregeln · ${skip} Ausnahmen`,
+    rules: (keep: number, skip: number) =>
+      `${keep} ${keep === 1 ? 'Einschlussregel' : 'Einschlussregeln'} · ${skip} ${skip === 1 ? 'Ausnahme' : 'Ausnahmen'}`,
     owners: { projectMap: 'Projektkarte', workflowMonitor: 'Workflow-Monitor', studio: 'Studio' },
     sources: {
       boardSnapshot: 'Board-Stand',

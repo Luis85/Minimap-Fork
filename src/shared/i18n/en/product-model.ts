@@ -26,7 +26,8 @@ export const productModel: typeof de = {
     activeByOwner: 'Active for this owner',
     scopeHint:
       'Counts cover recorded registrations in this environment. Several subscriptions can share one file watcher.',
-    rules: (keep, skip) => `${keep} inclusion rules · ${skip} exclusions`,
+    rules: (keep, skip) =>
+      `${keep} ${keep === 1 ? 'inclusion rule' : 'inclusion rules'} · ${skip} ${skip === 1 ? 'exclusion' : 'exclusions'}`,
     owners: { projectMap: 'Project map', workflowMonitor: 'Workflow monitor', studio: 'Studio' },
     sources: {
       boardSnapshot: 'Board snapshot',
