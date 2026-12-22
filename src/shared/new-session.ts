@@ -36,7 +36,6 @@ export { efforts }
 export const permissionModes = ['manual', 'acceptEdits', 'plan', 'auto', 'dontAsk', 'bypassPermissions'] as const
 
 export type Effort = (typeof efforts)[number]
-export type PermissionMode = (typeof permissionModes)[number]
 
 /**
  * Was die App sich je Umgebung merkt. Fehlt ein Wert, gilt „Standard“: Dann
