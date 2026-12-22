@@ -20,8 +20,17 @@ interface ChangesParts {
   log: Pick<Logger, 'error'>
 }
 
-/** Die Änderungen der Sandbox an diesem Pfad (ohne Verweise, wie bei `markerOf`). */
-export type SandboxChangesOf = (path: AbsolutePath) => Promise<SandboxChangesReply>
+/** Eine Sandbox, die gerade beiseiteliegt: Unter diesem Namen gilt sie `markerOf` nicht mehr als eine. */
+interface AsideSandbox {
+  path: AbsolutePath
+  firstCommit: string
+}
+
+/**
+ * Die Änderungen der Sandbox an diesem Pfad (ohne Verweise, wie bei `markerOf`). Mit `aside` sieht es dort nach; was
+ * Minimap zu ihr hält, steht weiter unter ihrem Pfad. Ein Worktree zählt auch dann: Git nennt ihn mit seinem alten Ort.
+ */
+export type SandboxChangesOf = (path: AbsolutePath, aside?: AsideSandbox) => Promise<SandboxChangesReply>
 
 export function createSandboxChanges({ git, markerOf, unsaved, log }: ChangesParts): SandboxChangesOf {
   const unknown = (path: AbsolutePath, detail: string): SandboxChangesReply => {
@@ -29,18 +38,21 @@ export function createSandboxChanges({ git, markerOf, unsaved, log }: ChangesPar
     return { reason: 'unknown' }
   }
 
-  async function read(path: AbsolutePath): Promise<SandboxChangesReply> {
-    const marker = await markerOf(path)
-    if (!marker) return unknown(path, 'no valid marker')
+  async function read(path: AbsolutePath, aside?: AsideSandbox): Promise<SandboxChangesReply> {
+    const known = aside ?? (await markerOf(path))
+    if (!known) return unknown(path, 'no valid marker')
     // Vor Git: Speichert der Nutzer währenddessen, sieht das eine den Text oder das andere die Datei.
     const drafts = await unsaved([path, folderIn(worktreesFolderName(path))])
     if (typeof drafts === 'object') return unknown(path, drafts.reason)
-    const state = await git.state(path, { firstCommit: marker.firstCommit, excluded: [SANDBOX_MARKER_PATH] })
+    const state = await git.state(aside?.path ?? path, {
+      firstCommit: known.firstCommit,
+      excluded: [SANDBOX_MARKER_PATH]
+    })
     if ('reason' in state) return unknown(path, state.detail ?? state.reason)
     const { commits, stashes, files } = state
     const worktrees = state.worktrees.length
     return { commits, stashes, files, drafts, worktrees, total: commits + stashes + files + drafts + worktrees }
   }
 
-  return (path) => read(path).catch((error: unknown) => unknown(path, String(error)))
+  return (path, aside) => read(path, aside).catch((error: unknown) => unknown(path, String(error)))
 }

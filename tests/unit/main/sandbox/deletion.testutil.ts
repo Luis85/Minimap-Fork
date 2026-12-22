@@ -14,6 +14,7 @@ import {
   createSandboxListing,
   createSandboxWorkOf,
   createSandboxWorkers,
+  type SandboxChangesOf,
   type WorkerParts
 } from '@src/main/sandbox'
 import { setupContext } from '@src/main/setup'
@@ -68,7 +69,7 @@ function fakeWork() {
     stopped: [] as SessionId[],
     onEnd: async () => {},
     /** Was die Zählung der Änderungen sagt. */
-    changes: async (): Promise<SandboxChangesReply> => changed(0)
+    changes: (async () => changed(0)) as SandboxChangesOf
   }
   const parts: Pick<WorkerParts, 'listings' | 'heldElsewhere' | 'own'> = {
     listings: () => [async () => [], async () => (work.unreadable ? undefined : work.agents)],
@@ -129,7 +130,7 @@ export function deletionIn(root: AbsolutePath, changes: { folders?: Partial<Sand
     place,
     guard,
     workers,
-    changesOf: () => work.changes(),
+    changesOf: (...given) => work.changes(...given),
     planData,
     log,
     now: () => NOW + 1

@@ -1,7 +1,8 @@
 /**
  * Eine Sandbox endgültig löschen (ADR 0045). Die Reihenfolge trägt die Sicherheit: prüfen, nach Fremdem sehen, Eigenes
  * beenden, noch einmal sehen, die Schlüssel der eigenen Daten berechnen, noch einmal prüfen, umbenennen, löschen, eigene
- * Daten entfernen. Bis zum Umbenennen bleibt alles, wie es ist; danach ist die Sandbox für den Nutzer weg.
+ * Daten entfernen. Bis zum Umbenennen bleibt alles, wie es ist; danach ist die Sandbox für den Nutzer weg. Ohne Rückfrage
+ * zählt es nach dem Umbenennen noch einmal, erst dann kann niemand mehr hineinschreiben, und legt Geändertes zurück.
  */
 import type { AbsolutePath } from '../../shared/brands'
 import type { DeletionRefusal, DeletionResult, NotDeleted } from '../../shared/sandbox/deletion'
@@ -11,7 +12,7 @@ import type { Logger } from '../ports/logger'
 import type { SandboxFolders } from '../ports/sandbox-folders'
 import type { SandboxChangesOf } from './changes'
 import type { CheckedSandbox, SandboxGuard } from './guard'
-import { isHeld, setAside } from './move-pair'
+import { isHeld, restore, setAside } from './move-pair'
 import type { SandboxPlace } from './place'
 import { createRemainders, discardBoth, type PlanData, type RemainderOptions, type RemainderReport } from './remainders'
 import { untilAborted } from './until-aborted'
@@ -62,8 +63,8 @@ export function createSandboxDeletion({
   const finishRemainders = createRemainders({ files, folders, place, guard, workers, planData, report })
 
   /** Unbekannt zählt als geändert, auch wenn die Zeit zum Zählen nicht reicht. */
-  async function isUnchanged(path: AbsolutePath, signal: AbortSignal): Promise<boolean> {
-    const changes = await untilAborted(changesOf(path), signal, { reason: 'unknown' as const })
+  async function isUnchanged(signal: AbortSignal, ...where: Parameters<SandboxChangesOf>): Promise<boolean> {
+    const changes = await untilAborted(changesOf(...where), signal, { reason: 'unknown' as const })
     return !('reason' in changes) && changes.total === 0
   }
 
@@ -82,10 +83,16 @@ export function createSandboxDeletion({
     checked: CheckedSandbox,
     forget: () => Promise<boolean>,
     refuse: (reason: NotDeleted['reason']) => Promise<DeletionResult>,
-    signal: AbortSignal
+    signal: AbortSignal,
+    onlyUnchanged: boolean
   ): Promise<DeletionResult> {
     const aside = await setAside({ folders, report }, checked, signal)
     if ('reason' in aside) return refuse(isHeld(aside) ? 'busy' : 'failed')
+    const moved = { path: aside.path, firstCommit: checked.firstCommit }
+    if (onlyUnchanged && (aside.worktrees === 'left' || !(await isUnchanged(signal, checked.path, moved)))) {
+      await restore({ folders, report }, checked, aside)
+      return refusal('changed')
+    }
     // Ab hier ist die Sandbox weg: Kein Fehler macht daraus noch ein gescheitertes Löschen.
     const discarded =
       aside.worktrees !== 'left' &&
@@ -120,8 +127,8 @@ export function createSandboxDeletion({
     const gone = await guard.recheck(asked, checked)
     if (gone) return gone === 'failed' ? refuse(gone) : refusal(gone)
     // So spät wie möglich: Bis hierher kann noch etwas entstanden sein.
-    if (onlyUnchanged && !(await isUnchanged(checked.path, signal))) return refusal('changed')
-    return discardNow(checked, forget, refuse, signal)
+    if (onlyUnchanged && !(await isUnchanged(signal, checked.path))) return refusal('changed')
+    return discardNow(checked, forget, refuse, signal, onlyUnchanged)
   }
 
   function remove(

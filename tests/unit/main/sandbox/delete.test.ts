@@ -5,6 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { discardFolder } from '@src/main/adapters/node-files/discard-folder'
 import { sandboxFolders } from '@src/main/adapters/node-files/sandbox-folders'
 import { absolutePath, type AbsolutePath } from '@src/shared/brands'
+import { FAKE_COMMIT } from '@tests/fakes/sandbox-git'
 import { sid } from '@tests/fakes/session-id'
 import { agent, changed, deletionIn, marked, never, NOW, snapshot, tempPlace } from './deletion.testutil'
 
@@ -359,6 +360,70 @@ describe('ohne Rückfrage nur unverändert', () => {
     expect(await readFile(join(path, 'neu.txt'), 'utf8')).toBe('n')
     expect(await markerOf(path)).toEqual(marker)
     expect(target.forget).not.toHaveBeenCalled()
+  })
+
+  it('legt alles zurück, wenn zwischen dem Zählen und dem Umbenennen noch etwas gespeichert wurde', async () => {
+    const path = await deletionIn(root).sandbox()
+    const { move } = sandboxFolders(undefined, async () => {})
+    const target = deletionIn(root, {
+      folders: {
+        move: async (...given) => {
+          if (given[0] === path) {
+            await writeFile(join(path, 'neu.txt'), 'n')
+            target.work.changes = async () => changed(1)
+          }
+          return move(...given)
+        }
+      }
+    })
+    const marker = await markerOf(path)
+    expect(await target.remove(path, never(), silent)).toEqual({ reason: 'changed' })
+    expect((await readdir(root)).sort()).toEqual([basename(path), `${basename(path)}.worktrees`])
+    expect(await readFile(join(path, 'neu.txt'), 'utf8')).toBe('n')
+    expect(await readFile(join(`${path}.worktrees`, 'ast', 'w.txt'), 'utf8')).toBe('w')
+    expect(await markerOf(path)).toEqual(marker)
+    expect(target.forget).not.toHaveBeenCalled()
+  })
+
+  it('sieht am beiseitegelegten Ordner nach, mit dem ersten Commit der Markierung', async () => {
+    const target = deletionIn(root)
+    const path = await target.sandbox()
+    const looks: unknown[][] = []
+    target.work.changes = async (...given) => (looks.push(given), changed(0))
+    expect(await target.remove(path, never(), silent)).toEqual({ deleted: true, remainder: false })
+    const aside = { path: box(`.loeschen-${basename(path).slice(-6)}`), firstCommit: FAKE_COMMIT }
+    expect(looks).toEqual([[path], [path, aside]])
+  })
+
+  it.each<[string, (abort: () => void) => Promise<ReturnType<typeof changed>>]>([
+    ['nicht gelingt', async () => ({ reason: 'unknown' })],
+    ['an der Frist scheitert', (abort) => (abort(), new Promise(() => {}))]
+  ])('legt alles zurück, wenn der zweite Blick %s', async (_name, second) => {
+    const target = deletionIn(root)
+    const path = await target.sandbox()
+    const before = await snapshot(root)
+    const deadline = new AbortController()
+    target.work.changes = async (_path, aside) => (aside ? second(() => deadline.abort()) : changed(0))
+    expect(await target.remove(path, deadline.signal, silent)).toEqual({ reason: 'changed' })
+    expect(await snapshot(root)).toEqual(before)
+  })
+
+  it('geht es nicht zurück, hält kein späterer Start den geänderten Ordner für einen Rest', async () => {
+    const path = await deletionIn(root).sandbox()
+    const { move } = sandboxFolders(undefined, async () => {})
+    const target = deletionIn(root, {
+      folders: {
+        move: async (...given) => (given[0].includes('.loeschen-') ? { reason: 'locked' as const } : move(...given))
+      }
+    })
+    target.work.changes = async (_path, aside) => changed(aside ? 1 : 0)
+    expect(await target.remove(path, never(), silent)).toEqual({ reason: 'changed' })
+    expect(target.forget).not.toHaveBeenCalled()
+    const next = deletionIn(root)
+    const aside = `.loeschen-${basename(path).slice(-6)}`
+    expect(await next.finishRemainders({ signal: never() })).toEqual({ finished: [], remaining: [aside] })
+    expect(await readFile(box(aside, 'inhalt.txt'), 'utf8')).toBe('x')
+    expect(await readFile(box(`${aside}.worktrees`, 'ast', 'w.txt'), 'utf8')).toBe('w')
   })
 
   it.each<[string, () => Promise<ReturnType<typeof changed>>]>([
