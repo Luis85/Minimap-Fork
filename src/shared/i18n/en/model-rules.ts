@@ -12,6 +12,9 @@ export const modelRules = {
     skipped: 'Skipped',
     condition: 'Conditions',
     status: 'Check',
+    invalidGap: 'Enter a whole number from 0 to 100 for the minimum gap.',
+    unavailable: 'This version of the comparisons is unavailable.',
+    invalidOperand: 'The comparison does not match this field.',
     invalid:
       'Enter scores from 0 to 100 with at most one decimal place. The second score must not exceed the best score.',
     noKey: 'No matching key',

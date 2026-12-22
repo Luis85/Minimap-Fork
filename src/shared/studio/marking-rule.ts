@@ -1,3 +1,4 @@
+import { markingGapSchema, operatorVersion } from './marking-contract'
 import * as v from 'valibot'
 import { markingTable } from './marking-definition'
 import { decisionTableCompiler } from './decision-table'
@@ -36,7 +37,7 @@ export const markingDefinition = registry.find(markingTable.id)
 export const candidateDefinition = registry.find('studio:candidate')
 const outcomes = ['attached', 'suggested', 'ambiguous', 'missing'] as const
 export type MarkingDecision = (typeof outcomes)[number]
-const score = v.pipe(v.number(), v.safeInteger(), v.minValue(0), v.maxValue(100))
+const score = markingGapSchema
 const compile = decisionTableCompiler({
   id: markingTable.id,
   version,
@@ -59,10 +60,11 @@ function facts(top: number, second: number | undefined, keyed: boolean) {
 
 // Die Eingabe stammt aus der Anwendung oder der Vorschau. Die Validierung
 // erzeugt eine eigene Kopie. Nur die eingebaute Tabelle ist aktivierbar.
-export function compileMarking(input: unknown) {
-  const plan = compile(input)
-  if ('reason' in plan) return plan
+export function compileMarking(input: unknown, operators: number = operatorVersion) {
+  const plan = compile(input, operators)
+  if ('reason' in plan) return { reason: 'invalid-definition' } as const
   return {
+    table: plan.table,
     decide: (top: number, second: number | undefined, keyed: boolean) => plan.decide(facts(top, second, keyed)),
     explain: (top: number, second: number | undefined, keyed: boolean) => plan.explain(facts(top, second, keyed))
   }

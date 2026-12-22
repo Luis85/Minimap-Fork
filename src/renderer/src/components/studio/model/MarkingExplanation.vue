@@ -1,29 +1,42 @@
 <script setup lang="ts">
-import { validMarkingScore } from '../../../studio/marking-score'
+import MarkingReplay from './MarkingReplay.vue'
+import { markingFields, markingInputError, operatorVersion } from '../../../../../shared/studio/marking-contract'
+import { decisionOperators } from '../../../../../shared/studio/decision-operators'
 import { computed, ref } from 'vue'
 import { markingTable } from '../../../../../shared/studio/marking-definition'
-import { explainMarking, markingDistance } from '../../../../../shared/studio/marking-rule'
+import { compileMarking, explainMarking, markingDistance } from '../../../../../shared/studio/marking-rule'
 import { currentLanguage } from '../../../composables/use-i18n'
 import { useModelRules } from '../../../composables/use-model-rules'
 import { useProductMessages } from '../../../composables/use-product-messages'
 
-const props = defineProps<{ gap: number; variant: string; activeGap: number | undefined }>()
+const props = defineProps<{ gap: number; variant: string; activeGap: number | undefined; operators?: number }>()
 const t = useModelRules()
 const labels = useProductMessages()
 const words = computed(() => t.value.explanation)
-const top = ref(95)
-const second = ref(64)
+const scores = ref({ top: 95, second: 64 })
 const single = ref(false)
 const keyed = ref(true)
+const plan = computed(() =>
+  compileMarking({ ...markingTable, parameters: { ...markingTable.parameters, gap: props.gap } }, props.operators)
+)
+const issue = computed(() =>
+  markingInputError(scores.value.top, single.value ? undefined : scores.value.second, keyed.value, props.gap)
+)
+const error = computed(() => {
+  if (issue.value === 'gap') return words.value.invalidGap
+  if ((props.operators ?? operatorVersion) !== operatorVersion) return words.value.unavailable
+  if ('reason' in plan.value) return words.value.invalidOperand
+  if (issue.value) return words.value.invalid
+  return undefined
+})
 const inputs = computed(() => {
-  if (!validMarkingScore(top.value)) return undefined
-  if (!single.value && (!validMarkingScore(second.value) || second.value > top.value)) return undefined
-  return [top.value, single.value ? undefined : second.value, keyed.value] as const
+  if (error.value) return undefined
+  return [scores.value.top, single.value ? undefined : scores.value.second, keyed.value] as const
 })
 const sample = computed(() => {
   const values = inputs.value
-  if (!values) return undefined
-  const explanation = explainMarking(...values, props.gap)
+  if (!values || 'reason' in plan.value) return undefined
+  const explanation = plan.value.explain(...values)
   const active = props.activeGap
   const live = active === undefined || active === props.gap ? undefined : explainMarking(...values, active)
   const distance = markingDistance(values[0], values[1]).toLocaleString(currentLanguage(), { maximumFractionDigits: 1 })
@@ -31,13 +44,34 @@ const sample = computed(() => {
 })
 
 type Check = (typeof markingTable.rows)[number]['when'][number]
-const operators = { gte: '≥', lt: '<' }
-function condition(check: Check) {
+const symbols = decisionOperators.number.symbols
+function comparison(check: Check) {
   if (check.op === 'is') return check.value ? t.value[check.fact] : words.value.noKey
-  const fact = check.fact === 'distance' ? words.value.distance : t.value[check.fact]
   const threshold = { ...markingTable.parameters, gap: props.gap }[check.value]
-  return [fact, operators[check.op], threshold].join(' ')
+  return [symbols[check.op], threshold].join(' ')
 }
+function condition(check: Check) {
+  const text = comparison(check)
+  if (check.op === 'is') return text
+  const fact = check.fact === 'distance' ? words.value.distance : t.value[check.fact]
+  return [fact, text].join(' ')
+}
+const fields = computed(() => {
+  const checks = 'reason' in plan.value ? [] : markingTable.rows.flatMap<Check>((row) => row.when)
+  return (['top', 'second'] as const).map((key) => {
+    const thresholds = checks.filter((check) => check.fact === key).map(comparison)
+    const params = markingFields[key]
+    return {
+      key,
+      control: {
+        ...params,
+        max: key === 'second' ? scores.value.top : params.max,
+        disabled: key === 'second' && single.value
+      },
+      hint: thresholds.join(' · ')
+    }
+  })
+})
 const rows = computed(() => {
   const checks = sample.value?.explanation.trace
   const ordered = [...markingTable.rows, markingTable.fallback]
@@ -58,15 +92,16 @@ const rows = computed(() => {
     <summary>{{ words.title }}</summary>
     <p>{{ words.guide }}</p>
     <div class="examples">
-      <label>{{ t.top }} <input type="number" v-model.number="top" step="0.1" min="0" max="100" /></label>
-      <label
-        >{{ t.second }} <input type="number" v-model.number="second" step="0.1" min="0" :max="top" :disabled="single"
-      /></label>
+      <label v-for="{ key, control, hint } in fields" :key="key">
+        {{ t[key] }}
+        <input v-model.number="scores[key]" v-bind="control" :aria-invalid="issue === key" />
+        <small>{{ hint }}</small>
+      </label>
       <label><input type="checkbox" v-model="single" /> {{ words.single }}</label>
-      <label><input type="checkbox" v-model="keyed" /> {{ t.keyed }}</label>
+      <label><input v-bind="markingFields.keyed" v-model="keyed" /> {{ t.keyed }}</label>
     </div>
     <p v-if="single">{{ words.noSecond }}</p>
-    <p v-if="!sample" role="alert">{{ words.invalid }}</p>
+    <p v-if="!sample" role="alert">{{ error }}</p>
     <template v-else>
       <output>
         <small>{{ words.distance }} {{ sample.distance }}</small>
@@ -94,6 +129,7 @@ const rows = computed(() => {
         </table>
       </div>
     </template>
+    <MarkingReplay :inputs="inputs" :gap="gap" />
   </details>
 </template>
 <style scoped>
@@ -108,6 +144,7 @@ summary {
   font-weight: 600;
 }
 p,
+.examples small,
 thead {
   color: var(--muted);
 }

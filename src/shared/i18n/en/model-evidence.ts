@@ -1,4 +1,15 @@
 export const modelEvidence = {
+  impact: {
+    title: 'What would be affected?',
+    uses: 'Usage',
+    checks: 'Test case',
+    documents: 'Requirement',
+    gap: 'Unresolved reference',
+    empty: 'No other known uses.',
+    test: 'Marking rule test',
+    docs: 'Requirement from ticket 19',
+    description: 'This list shows what to check again after a change.'
+  },
   title: 'Marking rule',
   check: 'Check sources',
   repeat: 'Check again',

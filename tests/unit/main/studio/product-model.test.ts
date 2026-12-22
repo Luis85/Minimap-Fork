@@ -1,5 +1,6 @@
+import { copyMarkingDraft, readMarkingDraft, moveMarkingRow } from '@src/shared/studio/marking-draft'
 import { APP_FILES } from '@src/main/ports/app-data'
-import { mkdtemp, realpath, rm } from 'node:fs/promises'
+import { mkdir, readFile, writeFile, mkdtemp, realpath, rm } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { expect, it, onTestFinished } from 'vitest'
@@ -93,4 +94,74 @@ it('bindet die Auswahl an den Tabelleninhalt und aktiviert nie eine unbekannte F
   expect(profile().activeRule(root)).toEqual(choice)
   expect(await activate()).toMatchObject({ active: choice })
   expect(profile().activeRule(root)).toEqual(stored)
+})
+
+it('liest den Altstand bytegleich und erhält fremde Komponenten beim expliziten Speichern und Wiederherstellen', async () => {
+  const { root, run } = await open()
+  const dir = join(root, '.minimap', 'studio', 'ecs')
+  await mkdir(dir, { recursive: true })
+  const file = join(dir, files.hash.sha256OfText(JSON.stringify(['studio:model', 'product'])) + '.json')
+  const original = { ...emptyModel(), idea: 'Original' }
+  const revision = (number: number, document: unknown) => {
+    const raw = JSON.stringify({
+      id: 'studio:model',
+      version: { major: 1, minor: 0 },
+      payload: { document: JSON.stringify(document) }
+    })
+    return {
+      revision: number,
+      parent: number === 1 ? null : 1,
+      origin: 'manual',
+      graph: { nodes: [{ id: 'product', raw }], edges: [] }
+    }
+  }
+  const first = revision(1, original)
+  const history = { type: 'studio:model', id: 'product', schema_version: 1, generation: 1, head: 1, revisions: [first] }
+  const before = JSON.stringify(history, null, 2)
+  await writeFile(file, before)
+  const loaded = await run({ action: 'load' })
+  expect(loaded).toMatchObject({ model: original })
+  expect(await readFile(file, 'utf8')).toBe(before)
+  if ('reason' in loaded) throw Error('Altstand fehlt')
+  const model = { ...original, idea: 'Neu' }
+  await run({ action: 'save', expected: loaded.expected, origin: 'manual', model })
+  const stored = JSON.parse(await readFile(file, 'utf8'))
+  expect(stored.revisions[0]).toEqual(first)
+  const document = JSON.parse(JSON.parse(stored.revisions[1].graph.nodes[0].raw).payload.document)
+  expect(document).toMatchObject({ format: 2, definitions: [{ kind: 'idea', value: 'Neu' }] })
+  const unknown = { id: 'foreign', version: 4, kind: 'plugin', value: { name: 'Fremd' } }
+  document.definitions.push(unknown)
+  stored.revisions[1] = revision(2, document)
+  await writeFile(file, JSON.stringify(stored))
+  const current = await run({ action: 'load' })
+  if ('reason' in current) throw Error('Neue Fassung fehlt')
+  const restore = await run({ action: 'save', expected: current.expected, origin: 'manual', model: original })
+  expect(restore).toMatchObject({ model: original, expected: { revision: 3 } })
+  const final = JSON.parse(await readFile(file, 'utf8'))
+  expect(final.revisions.slice(0, 2)).toEqual(stored.revisions)
+  expect(JSON.parse(JSON.parse(final.revisions[2].graph.nodes[0].raw).payload.document).definitions).toContainEqual(
+    unknown
+  )
+})
+
+it('erhält die Reihenfolge im Entwurf beim erneuten Öffnen ohne aktivierbare Auswahl', async () => {
+  const { run, root, profile } = await open()
+  const template = readMarkingDraft(copyMarkingDraft(32))
+  if (!template) throw Error('Vorlage fehlt')
+  const moved = moveMarkingRow(template, 'attached', 1)
+  if (!moved) throw Error('Entwurf fehlt')
+  const model = { ...emptyModel(), decisionDraft: JSON.stringify(moved) }
+  const saved = await run({ action: 'save', origin: 'copy', expected: null, model })
+  if ('reason' in saved || !saved.expected) throw Error('Speichern fehlgeschlagen')
+  const loaded = await run({ action: 'load' })
+  if ('reason' in loaded || !loaded.model.decisionDraft) throw Error('Entwurf fehlt')
+  const draft = readMarkingDraft(loaded.model.decisionDraft)
+  expect(draft?.table.rows.map((row) => row.id)).toEqual(['missing', 'ambiguous', 'attached'])
+  expect(draft?.table.fallback).toEqual(template.table.fallback)
+  expect(await run({ action: 'activate', expected: saved.expected })).toEqual({ reason: 'incompatible' })
+  expect(await activeMarking(files, profile(), root)).toBeUndefined()
+  expect(
+    await run({ action: 'save', origin: 'manual', expected: saved.expected, model: { ...model, decisionDraft: '{}' } })
+  ).toEqual({ reason: 'invalid' })
+  expect(await run({ action: 'load' })).toEqual(loaded)
 })

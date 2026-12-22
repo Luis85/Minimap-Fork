@@ -33,8 +33,8 @@ const error = ref<'declined' | 'unavailable' | 'sensitive' | 'invalid'>()
 const pending = ref(false)
 const base = ref(0)
 const original = ref('')
-function snapshot({ objects, groups, copy, idea }: ProductModel) {
-  return JSON.stringify([objects, groups, copy && [copy.major, copy.base, copy.gap], idea])
+function snapshot({ objects, groups, copy, idea, decisionDraft }: ProductModel) {
+  return JSON.stringify([objects, groups, copy && [copy.major, copy.base, copy.gap], idea, decisionDraft])
 }
 const current = computed(() => snapshot(props.model))
 const baseline = ref('')

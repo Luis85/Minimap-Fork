@@ -141,6 +141,7 @@ function close() {
         /></ModelPanel>
         <ModelPanel :active="page === 'rules'"
           ><RuleVariants
+            :revision="revision"
             :model="draft"
             :active="base.active"
             :dirty="dirty"

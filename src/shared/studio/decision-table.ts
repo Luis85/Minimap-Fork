@@ -1,8 +1,9 @@
+import { decisionOperators } from './decision-operators'
 import * as v from 'valibot'
 
 type Condition<N extends string, B extends string, P extends string> =
-  | { fact: N; op: 'lt' | 'gte'; value: P }
-  | { fact: B; op: 'is'; value: boolean }
+  | { fact: N; op: (typeof decisionOperators.number.operators)[number]; value: P }
+  | { fact: B; op: (typeof decisionOperators.boolean.operators)[number]; value: boolean }
 type Facts<N extends string, B extends string> = Readonly<Record<N, number | undefined> & Record<B, boolean>>
 type Step = { id: string; matched: boolean }
 type Output<R extends string> = { id: string; result: R }
@@ -40,10 +41,14 @@ export function decisionTableCompiler<
   const id = v.pipe(v.string(), v.regex(/^[a-z][a-zA-Z0-9_-]{0,63}$/))
   const result = v.picklist(contract.results)
   const condition = v.union([
-    v.strictObject({ fact: v.picklist(contract.flags), op: v.literal('is'), value: v.boolean() }),
+    v.strictObject({
+      fact: v.picklist(contract.flags),
+      op: v.picklist(decisionOperators.boolean.operators),
+      value: v.boolean()
+    }),
     v.strictObject({
       fact: v.picklist(contract.numbers),
-      op: v.picklist(['lt', 'gte']),
+      op: v.picklist(decisionOperators.number.operators),
       value: v.picklist(contract.keys)
     })
   ])
@@ -59,10 +64,11 @@ export function decisionTableCompiler<
     }),
     v.check((table) => new Set([...table.rows.map((row) => row.id), table.fallback.id]).size === table.rows.length + 1)
   )
-  return (input: unknown) => {
+  return (input: unknown, version: number = decisionOperators.version) => {
+    if (version !== decisionOperators.version) return { reason: 'invalid-definition' } as const
     const parsed = v.safeParse(schema, input)
     if (!parsed.success) return { reason: 'invalid-definition' } as const
-    return compileDecisionTable<N, B, P, R>(parsed.output)
+    return { table: parsed.output, ...compileDecisionTable<N, B, P, R>(parsed.output) }
   }
 }
 

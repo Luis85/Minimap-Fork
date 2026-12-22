@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { markingTable } from '../../../../../shared/studio/marking-definition'
 import { computed, ref } from 'vue'
+import ModelImpact from './ModelImpact.vue'
 import LibraryDetail from './LibraryDetail.vue'
 import { useProductMessages } from '../../../composables/use-product-messages'
 import { library, visibleEntries, type EntryKind, type ModelEntry } from '../../../studio/model-library'
@@ -16,7 +17,8 @@ const emit = defineEmits<{ open: [entry: ModelEntry] }>()
 const t = useProductMessages()
 const filter = ref<EntryKind | 'all'>('all')
 const query = ref('')
-const rows = computed(() => library(props.model, t.value))
+const provided = computed(() => library(props.model, t.value))
+const rows = computed(() => provided.value.filter((row) => row.status !== 'denied'))
 const matches = computed(() => visibleEntries(rows.value, filter.value, query.value))
 const selected = ref(props.initial ?? markingTable.id)
 const previous = ref<string[]>([])
@@ -83,6 +85,14 @@ const kinds = ['all', 'object', 'property', 'action', 'test'] as const
           {{ display(entry) }}<small>{{ t[entry.kind] }} →</small>
         </button>
       </section>
+      <ModelImpact
+        v-if="environment"
+        :key="environment"
+        :environment="environment"
+        :entries="provided"
+        :selected="current.id"
+        @choose="choose"
+      />
     </LibraryDetail>
     <p v-else role="status">{{ t.missing }}</p>
   </div>

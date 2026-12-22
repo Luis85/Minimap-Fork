@@ -18,6 +18,7 @@ const entry = v.strictObject({
   revision: v.pipe(v.number(), v.safeInteger(), v.minValue(1)),
   values: v.record(id, v.string())
 })
+export { type as objectTypeSchema, entry as objectEntrySchema }
 const document = v.strictObject({ types: v.array(type), entries: v.array(entry) })
 export type ObjectModel = v.InferOutput<typeof document>
 export type ObjectType = v.InferOutput<typeof type>
@@ -37,7 +38,7 @@ function validModel({ types, entries }: ObjectModel) {
   return true
 }
 
-function validEntry(entries: ObjectEntry[], item: ObjectType, row: ObjectEntry) {
+export function validEntry(entries: ObjectEntry[], item: ObjectType, row: ObjectEntry) {
   const keys = new Set(item.fields.map((f) => f.id))
   return (
     Object.keys(row.values).every((key) => keys.has(key)) &&

@@ -6,6 +6,7 @@ import { modelEvidence as de } from '../../../../../shared/i18n/de/model-evidenc
 import { modelEvidence as en } from '../../../../../shared/i18n/en/model-evidence'
 
 const props = defineProps<{ environment?: string | undefined }>()
+const emit = defineEmits<{ sources: [kinds: ('code' | 'docs' | 'test')[]] }>()
 const store = useStudioModelStore()
 const t = computed(() => ({ de, en })[currentLanguage()])
 const kinds = ['code', 'test', 'docs'] as const
@@ -26,6 +27,7 @@ watch(
 )
 async function check() {
   if (!props.environment || state.value === 'pending') return
+  emit('sources', [])
   const request = ++epoch
   state.value = 'pending'
   try {
@@ -37,6 +39,10 @@ async function check() {
     }
     previous.value = current.value
     current.value = result.sources
+    emit(
+      'sources',
+      result.sources.map(({ kind }) => kind)
+    )
     state.value = undefined
   } catch {
     if (request === epoch) state.value = 'error'

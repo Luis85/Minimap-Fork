@@ -13,6 +13,8 @@ export interface ModelEntry {
   title: string
   kind: EntryKind
   text: string
+  // Navigation ist beidseitig. Nur fachliche Abhängigkeiten wirken rückwärts.
+  dependsOn?: string[]
   links: string[]
   own?: boolean
   status?: 'missing' | 'denied' | 'old'
@@ -22,7 +24,7 @@ export interface ModelEntry {
 }
 
 type Labels = typeof productModel
-function builtins(t: Labels): ModelEntry[] {
+function builtins(t: Labels, hasCopy: boolean): ModelEntry[] {
   const marker = 'studio:marker'
   const candidate = 'studio:candidate'
   const action = markingTable.id
@@ -35,6 +37,7 @@ function builtins(t: Labels): ModelEntry[] {
       kind: 'action',
       text: t.decisionInfo(markingTable.parameters.auto),
       links: [candidate, marker, test],
+      dependsOn: [candidate],
       page: 'rules',
       ...(!markingDefinition && { status: 'missing' })
     },
@@ -44,6 +47,7 @@ function builtins(t: Labels): ModelEntry[] {
       kind: 'object',
       text: t.description,
       links: [candidate, action, test],
+      dependsOn: hasCopy ? [action, 'local:assignTarget'] : [action],
       page: 'rules'
     },
     {
@@ -55,13 +59,21 @@ function builtins(t: Labels): ModelEntry[] {
       page: 'rules',
       ...(!candidateDefinition && { status: 'missing' })
     },
-    { id: test, title: t.testName, kind: 'test', text: t.testInfo, links: [marker, action, candidate], page: 'rules' },
+    {
+      id: test,
+      dependsOn: [action, marker],
+      title: t.testName,
+      kind: 'test',
+      text: t.testInfo,
+      links: [marker, action, candidate],
+      page: 'rules'
+    },
     { id: 'studio:workflow', title: t.flow, kind: 'object', text: t.flowInfo, links: [], page: 'workflows' }
   ]
 }
 
 export function library(model: ProductModel, t: Labels): ModelEntry[] {
-  const rows = builtins(t)
+  const rows = builtins(t, model.copy?.major === markingTable.version.major)
   const types = readObjects(model.objects)?.types ?? []
   for (const type of types) {
     const node = { own: true, type: type.id, page: 'objects' } as const
@@ -71,13 +83,22 @@ export function library(model: ProductModel, t: Labels): ModelEntry[] {
       kind: 'object',
       title: type.title,
       text: t.propertyInfo,
-      links: type.fields.map((f) => f.id)
+      links: type.fields.map((f) => f.id),
+      dependsOn: type.fields.map((f) => f.id)
     })
     for (const field of type.fields) {
       const links = [type.id]
       if (field.target) links.push(field.target)
       if (field.kind === 'status') rows.push(...approvalEntries(t, type.id, field.id, field.title))
-      rows.push({ ...node, id: field.id, title: field.title, kind: 'property', text: t.propertyInfo, links })
+      rows.push({
+        ...node,
+        id: field.id,
+        title: field.title,
+        kind: 'property',
+        text: t.propertyInfo,
+        links,
+        dependsOn: field.target ? [field.target] : []
+      })
     }
   }
   if (model.copy)
@@ -89,15 +110,19 @@ export function library(model: ProductModel, t: Labels): ModelEntry[] {
       own: true,
       version: String(model.copy.major),
       links: [markingTable.id, 'studio:candidate', 'studio:sample'],
+      dependsOn: [markingTable.id],
       page: 'rules',
       ...(model.copy.major !== markingTable.version.major && { status: 'old' })
     })
-  model.groups.forEach((raw) => {
+  const comparisons =
+    model.copy?.major === markingTable.version.major ? [markingTable.id, 'local:assignTarget'] : [markingTable.id]
+  model.groups.forEach((raw, i) => {
     const group = readGroup(raw)
     rows.push({
-      id: 'local:group.' + (group?.name ?? '') + '.' + groupKey(raw),
+      id: model.groupIds?.[i] ?? 'local:group.' + i + '.' + groupKey(raw),
       group: raw,
       title: group?.name || t.group,
+      dependsOn: group?.nodes.some((node) => node.kind === 'compare') ? comparisons : [],
       own: true,
       kind: 'action',
       text: t.group,
@@ -127,8 +152,22 @@ function approvalEntries(t: Labels, type: string, field: string, title: string):
   }
   const example = { page: 'rules', type, approval: true, text: t.approvalEffect, group: JSON.stringify(graph) } as const
   return [
-    { ...example, id: action, kind: 'action', title: t.approve + ' · ' + title, links: [type, field, test] },
-    { ...example, id: test, kind: 'test', title: t.approvalExample + ' · ' + title, links: [type, field, action] }
+    {
+      ...example,
+      id: action,
+      dependsOn: [type, field],
+      kind: 'action',
+      title: t.approve + ' · ' + title,
+      links: [type, field, test]
+    },
+    {
+      ...example,
+      id: test,
+      dependsOn: [action],
+      kind: 'test',
+      title: t.approvalExample + ' · ' + title,
+      links: [type, field, action]
+    }
   ]
 }
 
@@ -136,8 +175,9 @@ export function visibleEntries(rows: ModelEntry[], kind: EntryKind | 'all', quer
   const key = query.trim().toLocaleLowerCase()
   return rows.filter(
     (row) =>
+      row.status !== 'denied' &&
       (kind === 'all' || kind === row.kind) &&
-      (!key || (row.status !== 'denied' && (row.title + ' ' + row.text).toLocaleLowerCase().includes(key)))
+      (!key || (row.title + ' ' + row.text).toLocaleLowerCase().includes(key))
   )
 }
 

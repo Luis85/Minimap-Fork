@@ -18,6 +18,7 @@ const RuleSurface = defineAsyncComponent(() => import('./RuleSurface.vue'))
 const props = defineProps<{
   environment?: string | undefined
   minimumGap: number
+  pendingGap?: number | undefined
   groups?: readonly string[] | undefined
   openGroup?: string | undefined
 }>()
@@ -48,7 +49,7 @@ const current = computed(() => graph.value.nodes.find((n) => n.id === selected.v
 const kind = ref<RuleNode['kind']>('confirm')
 const revision = ref(1)
 const scope = computed(() => props.environment ?? '')
-const gap = computed(() => (standard.value ? props.minimumGap : testGap.value))
+const gap = computed(() => (standard.value ? (props.pendingGap ?? props.minimumGap) : testGap.value))
 const notice = computed(() => (standard.value ? t.value.activation : t.value.sandbox))
 const resetLabel = computed(() => (dirty.value ? t.value.discard : t.value.reset))
 const positions = ref<Record<string, { x: number; y: number }>>({})
@@ -219,7 +220,7 @@ watch([() => props.environment, () => props.openGroup], ([environment, raw], [be
     <strong v-if="checked.reason" role="status">{{ t[checked.reason] }}</strong>
     <RuleSimulation
       v-else-if="checked.path"
-      :key="'simulation:' + scope"
+      :key="JSON.stringify([scope, standard, checked.path[0]?.kind])"
       :path="checked.path"
       :names="names"
       :minimum-gap="gap"

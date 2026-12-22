@@ -11,6 +11,9 @@ export const modelRules = {
     skipped: 'Übersprungen',
     condition: 'Bedingungen',
     status: 'Prüfung',
+    invalidGap: 'Der Mindestabstand muss eine ganze Zahl von 0 bis 100 sein.',
+    unavailable: 'Diese Version der Vergleiche ist nicht verfügbar.',
+    invalidOperand: 'Der Vergleich passt nicht zu diesem Feld.',
     invalid:
       'Gib Werte von 0 bis 100 mit höchstens einer Nachkommastelle ein. Der zweite Treffer darf den besten nicht übertreffen.',
     noKey: 'Kein gleicher Schlüssel',

@@ -1,13 +1,11 @@
 import * as v from 'valibot'
 import type { AbsolutePath } from '../../shared/brands'
 import { markingTable } from '../../shared/studio/marking-definition'
-import { readObjects } from '../../shared/studio/ecs-objects'
-import { readGroup } from '../../shared/studio/ecs-graph'
+import { readProductRevision, encodeProductRevision } from '../../shared/studio/product-definitions'
 import { createEcsRegistry } from '../../shared/studio/ecs-registry'
 import {
   emptyModel,
   productCommandSchema,
-  productModelSchema,
   type ProductResponse,
   type ProductCommand
 } from '../../shared/studio/product-model'
@@ -29,7 +27,6 @@ registry.register('studio', [
     capabilities: []
   }
 ])
-const stored = v.pipe(v.string(), v.parseJson(), productModelSchema)
 const commandSchema = v.pipe(v.string(), v.parseJson(), productCommandSchema)
 
 type Selection = Pick<StudioProfile, 'activeRule' | 'selectRule'>
@@ -38,11 +35,16 @@ function documentOf(raw: string | undefined) {
   if (!raw) return
   const data = registry.read(raw)
   if ('reason' in data) return
-  const parsed = v.safeParse(stored, data.values['document'])
-  if (parsed.success && readObjects(parsed.output.objects)) return parsed.output
+  return readProductRevision(data.values['document'])
 }
 
-type VersionList = Array<{ graph: { nodes: Array<{ id: string; raw: string }> } }>
+type Graph = { nodes: Array<{ id: string; raw: string }>; edges: unknown[] }
+type VersionList = Array<{ graph: Graph }>
+function readHead({ nodes, edges }: Graph) {
+  const node = nodes[0]
+  if (!node || nodes.length !== 1 || node.id !== 'product' || edges.length) return
+  return documentOf(node.raw)
+}
 // Nur die ausgelieferte Definition ist ausführbar. Das Profil bindet die
 // Auswahl an deren Inhalt. Eine geänderte Tabelle benötigt eine neue Freigabe.
 function binding(files: EnvironmentFiles, gap: number) {
@@ -50,8 +52,8 @@ function binding(files: EnvironmentFiles, gap: number) {
 }
 function confirmed(files: EnvironmentFiles, choice: ReturnType<Selection['activeRule']>, history: VersionList) {
   if (!choice) return null
-  const node = history[choice.revision - 1]?.graph.nodes[0]
-  const copy = node?.id === 'product' && documentOf(node.raw)?.copy
+  const item = history[choice.revision - 1]
+  const copy = item && readHead(item.graph)?.model.copy
   if (!copy || copy.major !== markingTable.version.major || copy.gap !== choice.gap) return null
   const compatible =
     choice.definition === undefined
@@ -81,21 +83,28 @@ export function productModel(files: EnvironmentFiles, profile: Selection, enviro
       return read.reason === 'missing'
         ? { model: emptyModel(), expected: null, active: null }
         : { reason: 'unavailable' }
-    const { nodes, edges } = read.head.graph
-    const node = nodes[0]
-    if (!node || nodes.length !== 1 || node.id !== 'product' || edges.length) return { reason: 'invalid' }
-    const model = documentOf(node.raw)
+    const model = readHead(read.head.graph)?.model
     if (!model) return { reason: 'invalid' }
     return { model, expected: read.expected, active: active(read.revisions) }
   }
 
   async function save(command: Extract<ProductCommand, { action: 'save' }>): Promise<ProductResponse> {
     const { model, origin, expected } = command
-    if (!readObjects(model.objects) || model.groups.some((group) => !readGroup(group))) return { reason: 'invalid' }
+    const base = await versions.read()
+    if ('reason' in base && base.reason !== 'missing') return { reason: 'unavailable' }
+    const current = 'reason' in base ? undefined : base
+    if (current?.expected.version !== expected?.version || current?.expected.revision !== expected?.revision)
+      return { reason: 'conflict' }
+    const previous = current && readHead(current.head.graph)
+    if (current && !previous) return { reason: 'invalid' }
+    const document = encodeProductRevision(model, (current?.revisions.length ?? 0) + 1, previous)
+    if (!document) return { reason: 'invalid' }
+    const stored = readProductRevision(document)
+    if (!stored) return { reason: 'invalid' }
     const raw = JSON.stringify({
       id: 'studio:model',
       version: modelVersion,
-      payload: { document: JSON.stringify(model) }
+      payload: { document }
     })
     const result = await versions.edit({
       expected,
@@ -107,7 +116,7 @@ export function productModel(files: EnvironmentFiles, profile: Selection, enviro
       if (result.reason === 'conflict') return { reason: 'conflict' }
       return { reason: result.reason === 'too-large' ? 'full' : 'unavailable' }
     }
-    return { model, expected: result.expected, active: active(result.revisions) }
+    return { model: stored.model, expected: result.expected, active: active(result.revisions) }
   }
   async function activate(command: Extract<ProductCommand, { action: 'activate' }>): Promise<ProductResponse> {
     const current = await load()

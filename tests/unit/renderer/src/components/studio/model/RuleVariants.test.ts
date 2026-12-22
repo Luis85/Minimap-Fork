@@ -46,6 +46,9 @@ it('erhält den Vergleichswert der Kopie und lässt nur ganze Abstände von 0 bi
   await wrapper.setProps({ model: { ...model, copy } })
   const input = wrapper.get('input[type=number]')
   for (const gap of ['-1', '1.5', '101']) await input.setValue(gap)
+  expect(wrapper.get('[role=alert]').text()).toContain('100')
+  expect(input.attributes('aria-invalid')).toBe('true')
+  expect(wrapper.find('.explanation output').exists()).toBe(false)
   expect(wrapper.emitted('edit')).toHaveLength(1)
   await input.setValue('100')
   expect(wrapper.emitted('edit')?.[1]?.[0]).toEqual({ ...model, copy: { ...copy, gap: 100 } })
@@ -72,5 +75,39 @@ it('ordnet Eingabe, Verarbeitung und Ergebnis an und behält verschobene Knoten 
     { type: 'default', position, class: 'current', data: { label: 'Vergleich' } },
     { type: 'output' }
   ])
+  wrapper.unmount()
+})
+
+it('teilt ungültige Abstände in beiden Richtungen, erhält Spur und Rücknahme und schützt die Aktivierung', async () => {
+  const copy = { base: 30, major: 1, gap: 32 }
+  const model = { ...emptyModel(), copy }
+  const wrapper = mount(RuleVariants, {
+    props: { model, active: null, environment: '/a', dirty: false },
+    global: { stubs: { RuleSurface: true } }
+  })
+  const gap = wrapper.get('.marking header input')
+  const simulation = wrapper.findAll('.simulation input[type=number]')[2]!
+  const replay = wrapper.get('.replay textarea')
+  await replay.setValue('unveränderte Spur')
+  await wrapper.get('.draft button').trigger('click')
+  const draft = wrapper.emitted('edit')![0]![0] as typeof model
+  await wrapper.setProps({ model: draft })
+  const undo = wrapper.findAll('.draft button')[1]!
+  expect(undo.attributes('disabled')).toBeUndefined()
+  for (const field of [gap, simulation]) {
+    await field.setValue('101')
+    for (const input of [gap, simulation]) expect(input.attributes('aria-invalid')).toBe('true')
+    expect(wrapper.find('.explanation output').exists()).toBe(false)
+    expect(wrapper.find('.simulation button').exists()).toBe(false)
+    expect(wrapper.get('.marking footer button').attributes('disabled')).toBeDefined()
+    expect(wrapper.get('.draft').attributes('inert')).toBeDefined()
+    await field.setValue('32')
+    expect(wrapper.get('.marking footer button').attributes('disabled')).toBeUndefined()
+    expect(wrapper.get('.replay textarea').element).toBe(replay.element)
+    expect((replay.element as HTMLTextAreaElement).value).toBe('unveränderte Spur')
+    expect(undo.attributes('disabled')).toBeUndefined()
+  }
+  await undo.trigger('click')
+  expect(wrapper.emitted('edit')?.at(-1)?.[0]).toEqual(model)
   wrapper.unmount()
 })

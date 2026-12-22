@@ -92,3 +92,17 @@ it('fügt einen Baustein ein, wählt ihn aus und macht den Schritt rückgängig'
   expect(options()).toHaveLength(count)
   wrapper.unmount()
 })
+
+it('lässt eine unabhängige Prüfung nach fehlerhaften Markierungswerten sofort starten', async () => {
+  const wrapper = mount(RuleEditor, { props: { minimumGap: 30 }, global: { stubs: { RuleSurface: true } } })
+  await wrapper.get('.simulation input[type=number]').setValue('')
+  expect(wrapper.find('.simulation button').exists()).toBe(false)
+  await wrapper
+    .findAll('button')
+    .find((item) => item.text() === 'Neue Prüfung')!
+    .trigger('click')
+  expect(wrapper.find('.simulation input').exists()).toBe(false)
+  await wrapper.get('.simulation button').trigger('click')
+  expect(wrapper.text()).toContain('Unvollständig')
+  wrapper.unmount()
+})

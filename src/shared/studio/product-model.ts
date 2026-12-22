@@ -1,13 +1,18 @@
 import * as v from 'valibot'
 import { ecsExpectedSchema } from './ecs-revisions'
 
-const gap = v.pipe(v.number(), v.safeInteger(), v.minValue(0), v.maxValue(100))
+import { markingGapSchema as gap } from './marking-contract'
 const text = v.pipe(v.string(), v.maxLength(500_000))
 const revision = v.pipe(v.number(), v.safeInteger(), v.minValue(1))
+export const markingCopySchema = v.strictObject({ major: revision, base: gap, gap })
 export const productModelSchema = v.strictObject({
   objects: text,
   groups: v.pipe(v.array(text), v.maxLength(100)),
-  copy: v.nullable(v.strictObject({ major: revision, base: gap, gap })),
+  groupIds: v.exactOptional(
+    v.pipe(v.array(v.pipe(v.string(), v.startsWith('group:'), v.maxLength(128))), v.maxLength(100))
+  ),
+  decisionDraft: v.exactOptional(v.pipe(v.string(), v.maxLength(64_000))),
+  copy: v.nullable(markingCopySchema),
   idea: v.pipe(v.string(), v.maxLength(4000))
 })
 export type ProductModel = v.InferOutput<typeof productModelSchema>

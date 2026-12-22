@@ -1,4 +1,15 @@
 export const modelEvidence = {
+  impact: {
+    title: 'Was wäre betroffen?',
+    uses: 'Verwendung',
+    checks: 'Prüffall',
+    documents: 'Anforderung',
+    gap: 'Kein eindeutiger Verweis',
+    empty: 'Keine weiteren Verwendungen bekannt.',
+    test: 'Test der Markierungsregel',
+    docs: 'Anforderung aus Ticket 19',
+    description: 'Die Liste zeigt, was bei einer Änderung erneut geprüft werden sollte.'
+  },
   title: 'Markierungsregel',
   check: 'Quellen prüfen',
   repeat: 'Erneut prüfen',
