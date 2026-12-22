@@ -28,7 +28,7 @@ describe('Reihenfolge des Ribbons (app-rahmen/77)', () => {
       registeredArea('studio').id
     ] as const
     expect(orderedAreas(before)).toEqual(RIBBON_AREAS)
-    expect(orderedAreas([...before, 'monitor'])).toEqual(RIBBON_AREAS)
+    expect(orderedAreas([...before, registeredArea('monitor').id])).toEqual(RIBBON_AREAS)
     expect(orderedAreas([registeredArea('studio').id, ...before])).toEqual([
       'studio',
       'workspace',

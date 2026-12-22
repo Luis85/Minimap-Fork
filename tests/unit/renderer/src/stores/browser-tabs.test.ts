@@ -1,7 +1,8 @@
+import { studioNotes } from '@src/shared/contract/studio-notes'
 import { flushPromises } from '@vue/test-utils'
 import { useDialogsStore } from '@src/renderer/src/stores/dialogs'
 import { createPinia, setActivePinia } from 'pinia'
-import { beforeEach, describe, expect, it } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { browser } from '@src/shared/contract/browser'
 import { emptyGuest, type GuestState } from '@src/shared/browser'
 import { surfaceOf } from '@src/renderer/src/browser/tabs'
@@ -358,6 +359,10 @@ const note = {
 it.each(['letzter', 'links', 'eigener', 'rechts'])(
   'erhält den Entwurf beim Schließen (%s) bis zum Neustart',
   async (which) => {
+    const create = vi.fn(() => {
+      throw new Error('Keine Notiz beim Schließen')
+    })
+    fakeApi().answer(studioNotes.create, create)
     answerOpen()
     const store = useBrowserTabsStore()
     store.follow()
@@ -374,7 +379,7 @@ it.each(['letzter', 'links', 'eigener', 'rechts'])(
     expect(saved.draft).toEqual({ tab: origin, text: 'Abstand', note })
     expect(saved.tabs).toHaveLength(which === 'letzter' ? 0 : 2)
     expect(fakeApi().browser.discardCapture).not.toHaveBeenCalled()
-    expect(fakeApi().studioNotes.create).not.toHaveBeenCalled()
+    expect(create).not.toHaveBeenCalled()
     fakeApi().answer(browser.restore, () => saved)
     setActivePinia(createPinia())
     const restored = useBrowserTabsStore()

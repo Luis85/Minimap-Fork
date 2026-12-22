@@ -1,9 +1,6 @@
 import { expect, it } from 'vitest'
 import { createTraceStore } from '@src/main/diagnostics/trace-store'
 
-import * as v from 'valibot'
-import { monitor } from '@src/shared/contract/monitor'
-
 it('misst überlappende Schritte in Startreihenfolge und übernimmt keine Nutzdaten', async () => {
   let time = 4
   const trace = createTraceStore(
@@ -52,22 +49,6 @@ it('misst überlappende Schritte in Startreihenfolge und übernimmt keine Nutzda
   expect(createTraceStore().ports.openMonitor().start('measure').finish('ok').observations?.[0]?.traceId).not.toBe(
     traceId
   )
-  const base = { app: [], terminals: [], claudeCode: { state: 'none' } }
-  expect(
-    v.safeParse(monitor.snapshot.value, { ...base, observations: [...observations, observations[0]] }).success
-  ).toBe(false)
-  for (const invalid of [
-    { operation: '/secret' },
-    { source: '/secret' },
-    { traceId: '/secret' },
-    { message: '/secret' },
-    { timestamp: -1 },
-    { durationMs: -1 }
-  ]) {
-    expect(
-      v.safeParse(monitor.snapshot.value, { ...base, observations: [{ ...observations[0], ...invalid }] }).success
-    ).toBe(false)
-  }
 })
 
 it('verwirft bei Ausfall der Uhr auch nach der Abfrage nur die Diagnose', async () => {

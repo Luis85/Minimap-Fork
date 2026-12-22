@@ -1,7 +1,8 @@
 <script setup lang="ts">
+import WorkflowSignals from './WorkflowSignals.vue'
 import { computed } from 'vue'
 import type { WorkflowDefinition } from '../../../../../shared/workflows/model'
-import { workflowObjects, workflowAreas, workflowSignals } from '../../../../../shared/studio/ecs-workflow'
+import { workflowObjects, workflowAreas } from '../../../../../shared/studio/ecs-workflow'
 import { useMessages } from '../../../composables/use-i18n'
 import { useModelWorkflowMessages } from '../../../composables/use-model-workflow-messages'
 
@@ -17,14 +18,6 @@ const messages = useMessages()
 const canvas = computed(() => messages.value.workflows.canvas)
 const items = computed(() => workflowObjects(props.definition, props.revision))
 const selected = computed(() => items.value.find((item) => item.id === props.selected))
-const triggers = computed(() => messages.value.workflows.monitor.triggers)
-const links = computed(() => {
-  const index = new Map(items.value.map((item) => [item.id, item]))
-  return workflowSignals(props.definition, props.environment ?? '').map((link) => ({
-    ...link,
-    item: index.get(link.id)
-  }))
-})
 </script>
 <template>
   <div class="elements">
@@ -47,21 +40,12 @@ const links = computed(() => {
       {{ [...selected.path, selected.id].join(' / ') }}</small
     >
   </div>
-  <details v-if="links.length" data-workflow-signals>
-    <summary>{{ t.events }} · {{ links.length }}</summary>
-    <p>{{ t.eventPreview }}</p>
-    <ul>
-      <li v-for="{ id, item, role, source } in links" :key="item?.key ?? id">
-        <button type="button" class="button" :title="t.locate" @click="emit('locate', id)">
-          {{ item?.name || id }}
-        </button>
-        <div>{{ triggers[role] }} · {{ triggers[source.kind] }}</div>
-        <small v-if="source.events?.length">{{ source.events.join(' · ') }}</small>
-        <small v-if="source.minutes">{{ source.minutes }} {{ triggers.minutes }}</small>
-        <small v-if="source.missed">{{ triggers.missed }} · {{ triggers[source.missed] }}</small>
-      </li>
-    </ul>
-  </details>
+  <WorkflowSignals
+    :definition="definition"
+    :environment="environment"
+    :items="items"
+    @locate="emit('locate', $event)"
+  />
   <details>
     <summary>{{ t.scope }}</summary>
     <ul>

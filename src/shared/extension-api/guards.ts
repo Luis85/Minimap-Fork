@@ -72,14 +72,14 @@ export function updateRefusal(entry: string, expect: Expectation | undefined): U
   return blockedWrite(entry) ? 'blocked' : undefined
 }
 
+type OptionalNavigation = `go-${(typeof CORE_PLUGIN_RIBBON_AREAS)[number]}`
 /**
  * Die Befehle des App-Menüs, die `commands.run` auslösen darf: nur Ansicht und Navigation, und „Neue Session…“, das
  * den Dialog öffnet, in dem der Nutzer startet. Nicht dabei, was Erweiterungen, Vertrauen, Neustart, Diagnose,
  * Einstellungen oder Beenden betrifft, was Dateien schreibt, Ordner wechselt oder einen Prozess ohne Rückfrage startet
  * (`save`, `open-folder`, `new-session`, `new-terminal`). Alles andere ist `not-allowed`.
  */
-type OptionalNavigation = `go-${(typeof CORE_PLUGIN_RIBBON_AREAS)[number]}`
-const EXTENSION_COMMANDS: ReadonlySet<string> = new Set([
+const EXTENSION_COMMANDS = [
   'new-session-dialog',
   'file-search',
   'sidebar-toggle',
@@ -103,7 +103,10 @@ const EXTENSION_COMMANDS: ReadonlySet<string> = new Set([
   'go-paneUp',
   'go-paneDown',
   'key-overview'
-] satisfies (RunnableCommandId | OptionalNavigation)[])
+] as const satisfies readonly (RunnableCommandId | OptionalNavigation)[]
 
-/** Nur Befehle des tatsächlich gebauten Menüs kommen für die Freigabe infrage. */
-export const allowedCommand = (id: RunnableCommandId): boolean => EXTENSION_COMMANDS.has(id)
+type ExtensionCommandId = (typeof EXTENSION_COMMANDS)[number]
+
+/** Darf eine Erweiterung diesen Befehl des App-Menüs auslösen? */
+export const allowedCommand = (id: string): id is ExtensionCommandId =>
+  (EXTENSION_COMMANDS as readonly string[]).includes(id)

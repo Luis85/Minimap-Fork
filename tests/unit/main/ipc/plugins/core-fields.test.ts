@@ -20,7 +20,11 @@ it('liest nur die benannten Ports einschließlich verschachtelter Bündel', () =
   expect(Object.keys(one.ports)).toEqual(['needed'])
   expect(Object.keys(two.ports)).toEqual(['sibling'])
   expect(one.ports.needed).toBe(source.ports.needed)
+  expect(hidden).not.toHaveBeenCalled()
+  void two.ports.sibling
   expect(hidden).toHaveBeenCalledOnce()
+  source.ports.needed = vi.fn()
+  expect(one.ports.needed).toBe(source.ports.needed)
   expect(Reflect.set(one.ports, 'sibling', null)).toBe(false)
   expect(coreFields(source)).toEqual({})
 })

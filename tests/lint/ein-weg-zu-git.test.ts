@@ -32,6 +32,15 @@ it('nur die Git-Einstiege und die Liste kennen das Innere der Erweiterung', () =
 })
 
 it('erkennt den Umweg über ein Sammelmodul und den Typimport', () => {
+  expect(
+    privateGitImports(
+      'src/main/app/probe.ts',
+      "import { createGit as connect } from '@src/main/ipc/plugins/git/service'"
+    )
+  ).toEqual(['@src/main/ipc/plugins/git/service'])
+  expect(privateGitImports('src/main/app/probe.ts', "import {assembleGit} from '../ipc/plugins/git-assembly'")).toEqual(
+    []
+  )
   expect(privateGitImports(plugins + 'probe.ts', "export * from './git/service'")).toEqual(['./git/service'])
   expect(privateGitImports('src/main/app/probe.ts', "import type {X} from '../ipc/plugins/git/service'")).toEqual([
     '../ipc/plugins/git/service'

@@ -5,13 +5,18 @@ export type CoreFields<T> = { readonly [K in keyof T]-?: true | CoreFields<NonNu
 
 function select(source: unknown, fields: Selection): unknown {
   if (!source || typeof source !== 'object') return source
-  const entries = []
+  const view = {}
   for (const [name, selection] of Object.entries(fields)) {
     if (!Object.hasOwn(source, name)) continue
-    const value: unknown = Reflect.get(source, name)
-    entries.push([name, selection === true ? value : select(value, selection)])
+    // Der Dialogadapter kann während einer Registrierung wechseln. Nur für
+    // erlaubte Schlüssel den jeweils aktuellen Dienst lesen.
+    const get = () => (Object.hasOwn(source, name) ? Reflect.get(source, name) : undefined)
+    Object.defineProperty(view, name, {
+      enumerable: true,
+      get: selection === true ? get : () => select(get(), selection)
+    })
   }
-  return Object.freeze(Object.fromEntries(entries))
+  return Object.freeze(view)
 }
 
 // Die Typgrenze der internen Verdrahtung. Die generische öffentliche Plugin-API

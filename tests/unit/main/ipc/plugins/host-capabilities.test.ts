@@ -137,6 +137,21 @@ describe('Stellvertreter für Haupt-Fähigkeiten im Erweiterungs-Host (erweiteru
     expect(await crashed).toEqual({ reason: 'uncertain' })
   })
 
+  it('beauftragt nach einer möglicherweise zugestellten Nachricht keinen Ersatzanbieter', async () => {
+    const { host, connect, capabilities, lastCall } = setup({
+      parts: [bote('erster'), bote('ersatz')],
+      order: ['erster', 'ersatz']
+    })
+    await host.refresh()
+    const connection = connect()
+    const result = capabilities.get('message-delivery')?.deliver(message)
+    await vi.advanceTimersByTimeAsync(HOST_ACTIVATE_MS)
+    expect(await result).toEqual({ reason: 'uncertain' })
+    expect(connection.send.mock.calls.filter(([name]) => name === contract.capability.channel)).toHaveLength(1)
+    expect(lastCall()?.key).toBe('erster')
+    host.dispose()
+  })
+
   it('eine Methode, die nur liest, gibt auch nach dem Senden unavailable', async () => {
     const reading = {
       ...catalog['message-delivery'],

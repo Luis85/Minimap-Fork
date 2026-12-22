@@ -70,7 +70,6 @@
       "tests/unit/renderer/src/stores/studio.test.ts",
       "tests/unit/renderer/src/stores/studio-notes.test.ts",
       "tests/unit/renderer/src/stores/studio-sidebar.test.ts",
-      "tests/unit/renderer/src/stores/browser-tabs.studio.test.ts",
       "tests/unit/renderer/src/stores/git-bar.studio.test.ts",
       "tests/unit/renderer/src/studio/studio-rows.node.test.ts",
       "tests/unit/renderer/src/studio/handoffs.test.ts",
@@ -177,7 +176,8 @@
       "tests/unit/renderer/src/system-monitor/**",
       "tests/unit/renderer/src/components/system-monitor/**",
       "tests/unit/renderer/src/components/frame/EnvironmentView.system-monitor.test.ts",
-      "tests/web/plugins/system-monitor.ts"
+      "tests/web/plugins/system-monitor.ts",
+      "src/renderer/src/composables/use-history-messages.ts"
     ]
   },
   "inbox": {

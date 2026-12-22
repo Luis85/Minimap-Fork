@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import InventoryDetails from './InventoryDetails.vue'
 import ModelEvidence from './ModelEvidence.vue'
 import { computed, ref, shallowRef, watch } from 'vue'
 import * as v from 'valibot'
@@ -6,7 +7,7 @@ import { studioInventorySchema, type StudioInventory } from '../../../../../shar
 import { useStudioModelStore } from '../../../stores/studio-model'
 import { useProductMessages } from '../../../composables/use-product-messages'
 import { currentLanguage } from '../../../composables/use-i18n'
-import { inventoryEntries, otherConsumers } from '../../../studio/model-inventory'
+import { inventoryEntries } from '../../../studio/model-inventory'
 
 const props = defineProps<{ environment?: string | undefined }>()
 const messages = useProductMessages()
@@ -29,10 +30,6 @@ const rows = computed(() => {
     .filter((row) => [row.name, row.kind, row.state, row.key].some((value) => value.toLowerCase().includes(text)))
 })
 const item = computed(() => rows.value.find((row) => row.key === selected.value))
-const watcher = computed(() => item.value?.watcher)
-const others = computed(() =>
-  snapshot.value && watcher.value ? otherConsumers(snapshot.value.watchers, watcher.value, t.value) : []
-)
 const time = (stamp: number) => new Date(stamp).toLocaleString(currentLanguage())
 
 watch([query, filter], () => {
@@ -97,39 +94,7 @@ watch(
             <span>{{ row.state }}</span>
           </button>
         </div>
-        <article v-if="item" :aria-label="messages.details">
-          <h4>{{ item.name }}</h4>
-          <dl>
-            <dt>{{ messages.origin }}</dt>
-            <dd>{{ t[item.group] }}</dd>
-            <dt>{{ messages.itemCode }}</dt>
-            <dd>{{ item.key }}</dd>
-            <dt>{{ messages.status }}</dt>
-            <dd>{{ item.state }}</dd>
-            <template v-if="watcher">
-              <dt v-if="watcher.hub !== undefined">{{ t.watcher }}</dt>
-              <dd v-if="watcher.hub !== undefined">{{ watcher.hub }}</dd>
-              <dt>{{ t.since }}</dt>
-              <dd>{{ time(watcher.started) }}</dd>
-              <template v-if="watcher.ended !== undefined"
-                ><dt>{{ t.until }}</dt>
-                <dd>{{ time(watcher.ended) }}</dd></template
-              >
-              <template v-if="watcher.depth !== undefined"
-                ><dt>{{ t.depth }}</dt>
-                <dd>{{ watcher.depth }}</dd></template
-              >
-              <template v-if="watcher.last"
-                ><dt>{{ t.event }}</dt>
-                <dd>{{ t[watcher.last.kind] }} · {{ time(watcher.last.at) }}</dd></template
-              >
-            </template>
-          </dl>
-          <template v-if="watcher && watcher.hub !== undefined && watcher.ended === undefined">
-            <strong>{{ t.others }}</strong>
-            <p>{{ others.join(', ') || t.none }}</p>
-          </template>
-        </article>
+        <InventoryDetails v-if="item" :item="item" :snapshot="snapshot" />
       </div>
     </template>
     <ModelEvidence v-if="environment" :environment="environment" />
@@ -151,14 +116,12 @@ header,
 input {
   flex: 1 1 200px;
 }
-h3,
-h4 {
+h3 {
   margin: 0;
   font-size: var(--text-l);
 }
 p,
-small,
-dt {
+small {
   color: var(--muted);
 }
 small {
@@ -192,17 +155,6 @@ small {
 }
 .list button[aria-current='true'] {
   box-shadow: inset 3px 0 var(--accent);
-}
-article {
-  padding: 12px;
-}
-dl {
-  display: grid;
-  grid-template-columns: auto 1fr;
-  gap: 10px;
-}
-dd {
-  margin: 0;
 }
 @container (width < 620px) {
   .split {
