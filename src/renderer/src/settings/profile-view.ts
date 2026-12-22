@@ -79,7 +79,7 @@ export function modesOf(pathId: string, current: string): string[] {
 }
 
 /** Die Namen der Modi zur Wahl: die Modi von Claude und von `agy -i` aus dem Dialog „Neue Session“, dazu eigene. */
-export interface ModeWords {
+interface ModeWords {
   readonly permissionModes: Readonly<Record<string, { readonly name: string }>>
   readonly geminiModes: Readonly<Record<string, { readonly name: string }>>
   readonly modes: Readonly<Record<string, string>>

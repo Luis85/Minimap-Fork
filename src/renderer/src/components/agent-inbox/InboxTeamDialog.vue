@@ -19,7 +19,7 @@ import type { InboxProfileWrite } from '../../../../shared/agent-inbox/profile-e
 import type { InboxDiagnostic } from '../../../../shared/agent-inbox/model'
 import AppIcon from '../ui/AppIcon.vue'
 import ModalDialog from '../ui/ModalDialog.vue'
-import FullConfirmation from '../sessions/FullConfirmation.vue'
+import InboxTeamActions from './InboxTeamActions.vue'
 import InboxTeamReview from './InboxTeamReview.vue'
 import InboxTeamMember from './InboxTeamMember.vue'
 
@@ -172,18 +172,16 @@ const canReview = computed(
       <p v-if="!members.length">{{ t.inbox.noMatches }}</p>
       <p v-if="warning" role="alert">{{ profileProblem(warning, t) }}</p>
     </div>
-    <footer v-if="fullPending">
-      <FullConfirmation autofocus :label="words.capabilities.full" @confirm="apply(true)" @cancel="back" />
-    </footer>
-    <footer v-else>
-      <button class="button" :disabled="pending" @click="back">{{ words.cancel }}</button>
-      <button v-if="reviewing" class="button primary" data-team-apply :disabled="pending" @click="apply()">
-        {{ words.applyTeam }}
-      </button>
-      <button v-else class="button primary" data-team-review :disabled="!canReview" @click="inspect">
-        {{ words.reviewTeam }}
-      </button>
-    </footer>
+    <InboxTeamActions
+      :pending="pending"
+      :reviewing="reviewing"
+      :full-pending="fullPending"
+      :can-review="canReview"
+      @back="back"
+      @review="inspect"
+      @apply="apply()"
+      @confirm-full="apply(true)"
+    />
   </ModalDialog>
 </template>
 <style scoped>
