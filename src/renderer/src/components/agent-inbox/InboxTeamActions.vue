@@ -15,6 +15,7 @@ const t = useMessages()
   <footer v-if="fullPending">
     <FullConfirmation
       autofocus
+      class="full"
       :label="t.inboxProfile.capabilities.full"
       @confirm="emit('confirmFull')"
       @cancel="emit('back')"
@@ -30,3 +31,9 @@ const t = useMessages()
     </button>
   </footer>
 </template>
+
+<style scoped>
+.full {
+  flex: 1;
+}
+</style>

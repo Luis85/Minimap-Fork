@@ -348,6 +348,8 @@ describe('Bestätigung von Ohne Rückfragen in der Zeile der Wahl (cli-aufrufe/4
     const row = chat.get('.full-confirmation')
     expect(chat.find('[role=menu]').exists()).toBe(true)
     expect(row.text()).toContain('Bestätigung offen')
+    // Im Menü kleine Knöpfe wie die Einträge.
+    expect(row.findAll('button').every((item) => item.classes('small'))).toBe(true)
     expect(chat.get('[role=menu]').text()).toContain('ohne jede Rückfrage')
     expect(values.a.value.profile).toBe('read-only')
     expect(chat.get('.access').text()).toBe('Nur lesen')

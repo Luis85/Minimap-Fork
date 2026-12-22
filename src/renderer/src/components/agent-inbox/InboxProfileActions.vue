@@ -46,6 +46,5 @@ const t = useMessages()
 }
 .full {
   flex: 1;
-  padding: 0;
 }
 </style>

@@ -25,6 +25,8 @@ describe('NewSessionDialog: Start mit „Ohne Rückfragen“ (full)', () => {
     expect(group.get('.state').text()).toBe('Bestätigung offen')
     expect(wrapper.find('button.start').exists()).toBe(false)
     expect(document.activeElement).toBe(button(wrapper, 'Bestätigen').element)
+    // Die Knöpfe haben die Größe von „Starten“: Die Fußleiste springt nicht (cli-aufrufe/41, Live-Prüfung).
+    expect(group.findAll('button').map((item) => item.classes('small'))).toEqual([false, false])
     await button(wrapper, 'Bestätigen').trigger('click')
     expect(wrapper.emitted('start')).toHaveLength(1)
     expect(wrapper.emitted('start')![0]![0]).toMatchObject({ profile: 'full' })

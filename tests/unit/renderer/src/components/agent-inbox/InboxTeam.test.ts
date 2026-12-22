@@ -79,6 +79,9 @@ describe('Team und Kontakte', () => {
     const group = wrapper.get('.full-confirmation')
     expect(group.get('.state').text()).toBe('Bestätigung offen')
     expect(document.activeElement).toBe(group.get('.confirm').element)
+    // Wie in den übrigen Fußleisten: die ganze Breite, Knöpfe in voller Größe (Live-Prüfung).
+    expect(group.classes()).toContain('full')
+    expect(group.find('button.small').exists()).toBe(false)
     await group.get('.cancel').trigger('click')
     await flushPromises()
     expect(saveProfile).not.toHaveBeenCalled()
