@@ -4,7 +4,7 @@ import { delimiter, dirname, join } from 'node:path'
 import { afterEach, describe, expect, it } from 'vitest'
 import {
   chooseLaunch,
-  chosenClaudeLaunch,
+  chosenProgramLaunch,
   findClaudeLaunch,
   searchFoldersOf,
   shimTargetOf,
@@ -158,7 +158,7 @@ describe('gewählter Pfad für claude unter Windows (cli-aufrufe/07)', () => {
     const bin = folder()
     const file = join(bin, 'claude-2.exe')
     writeFileSync(file, '')
-    expect(chosenClaudeLaunch(file, '')).toEqual({ found: file, file, prefixArgs: [] })
+    expect(chosenProgramLaunch(file, '')).toEqual({ found: file, file, prefixArgs: [] })
   })
 
   it('startet eine gewählte Batch-Datei über ihr Ziel, mit dem node.exe daneben', () => {
@@ -167,13 +167,13 @@ describe('gewählter Pfad für claude unter Windows (cli-aufrufe/07)', () => {
     writeFileSync(file, npmShim)
     touch(cli(npm))
     writeFileSync(join(npm, 'node.exe'), '')
-    expect(chosenClaudeLaunch(file, '')).toEqual({ found: file, file: join(npm, 'node.exe'), prefixArgs: [cli(npm)] })
+    expect(chosenProgramLaunch(file, '')).toEqual({ found: file, file: join(npm, 'node.exe'), prefixArgs: [cli(npm)] })
   })
 
   it('startet weder eine fehlende Datei noch eine andere Art', () => {
     const bin = folder()
     writeFileSync(join(bin, 'claude.ps1'), '')
-    expect(chosenClaudeLaunch(join(bin, 'claude.exe'), '')).toBeUndefined()
-    expect(chosenClaudeLaunch(join(bin, 'claude.ps1'), '')).toBeUndefined()
+    expect(chosenProgramLaunch(join(bin, 'claude.exe'), '')).toBeUndefined()
+    expect(chosenProgramLaunch(join(bin, 'claude.ps1'), '')).toBeUndefined()
   })
 })

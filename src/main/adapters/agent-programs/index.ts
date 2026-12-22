@@ -18,7 +18,6 @@ import { launchEnvironment } from '../../../shared/cli-calls/environment'
 import type { ProgramProvider } from '../../../shared/cli-calls/overrides'
 import type { AgentPrograms } from '../../ports/agent-cli'
 import type { HostPlatform, PlatformId } from '../../ports/host-platform'
-import { chosenClaudeLaunch } from '../platform/win32-launch'
 import { programLaunch } from './batch-launch'
 
 type ProgramPlatform = Pick<HostPlatform, 'id' | 'shellVariables' | 'locateClaude'>
@@ -83,15 +82,13 @@ function versionProbe(provider: ProgramProvider) {
 }
 
 /**
- * Eine Batch-Datei von Claude startet ohne `cmd.exe` über ihr Ziel (ADR 0007), die von `agy` über die Shell (Q30,
- * `batch-launch.ts`). Codex startet nur direkt: Seine Wege kennen keine Batch-Datei, ein `codex.cmd` antwortet nicht
- * und ist damit `program-incompatible`.
+ * Eine Batch-Datei von Claude und `agy` startet ohne `cmd.exe` über ihr Ziel (ADR 0007, Q30, `batch-launch.ts`); ohne
+ * lesbares Ziel antwortet sie nicht und ist `program-incompatible`. Codex startet nur direkt: Seine Wege kennen keine
+ * Batch-Datei, auch ein `codex.cmd` antwortet nicht.
  */
 function launchOf(provider: ProgramProvider, file: string, id: PlatformId, args: readonly string[]) {
-  if (provider === 'codex') return { file, args: [...args], windowsVerbatimArguments: false }
-  if (provider === 'antigravity' || id !== 'win32') return programLaunch(file, args, id)
-  const claude = chosenClaudeLaunch(file, process.env['PATH'] ?? '')
-  return claude && programLaunch(claude.file, [...claude.prefixArgs, ...args], id)
+  if (provider === 'codex') return { file, args: [...args] }
+  return programLaunch(file, args, id)
 }
 
 export function agentPrograms(platform: ProgramPlatform, home: () => string = homedir): AgentPrograms {
@@ -108,7 +105,6 @@ export function agentPrograms(platform: ProgramPlatform, home: () => string = ho
       try {
         const { stdout } = await promisify(execFile)(launch.file, launch.args, {
           env: launchEnvironment(probe, process.env),
-          ...(launch.windowsVerbatimArguments && { windowsVerbatimArguments: true }),
           windowsHide: true,
           timeout: 10_000
         })

@@ -12,7 +12,7 @@ import { existsSync } from 'node:fs'
 import type { GitRun } from '../../ports/git-cli'
 import { findInFolders, gitEnvironment, gitRunner, gitTerminalCommand, hasGitOverrides, isFile } from './git-launch'
 import {
-  chosenClaudeLaunch,
+  chosenProgramLaunch,
   claudeEnvironment,
   findClaudeLaunch,
   searchFoldersOf,
@@ -226,7 +226,7 @@ function printInWorker(
 
 interface WindowsLaunchDependencies {
   find(): ClaudeLaunch | undefined
-  /** Wie ein gewählter Pfad startet (cli-aufrufe/07); ohne Angabe wie `chosenClaudeLaunch` mit dem PATH. */
+  /** Wie ein gewählter Pfad startet (cli-aufrufe/07); ohne Angabe wie `chosenProgramLaunch` mit dem PATH. */
   launchOf?(file: string): ClaudeLaunch | undefined
   exists(file: string): boolean
   /** `env` kommt zu den Variablen für `claude` dazu (worktree-management/07). */
@@ -266,7 +266,7 @@ export function createWindowsPlatform(
   let known: ClaudeLaunch | undefined
   /** Der gewählte Pfad aus der Programmsuche (cli-aufrufe/07); `undefined`: was die Suche findet. */
   let chosen: string | undefined
-  const launchOf = deps.launchOf ?? ((file: string) => chosenClaudeLaunch(file, process.env['PATH'] ?? ''))
+  const launchOf = deps.launchOf ?? ((file: string) => chosenProgramLaunch(file, process.env['PATH'] ?? ''))
 
   function findAfresh(): ClaudeLaunch | undefined {
     known = chosen ? launchOf(chosen) : deps.find()

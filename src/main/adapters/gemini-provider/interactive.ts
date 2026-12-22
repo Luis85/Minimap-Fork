@@ -18,6 +18,7 @@ import type { PlatformId } from '../../ports/host-platform'
 import { parseConversationsList } from './conversations'
 import { readGeminiHistory } from './history'
 import { inspectTranscript } from './transcript'
+import { programLaunch } from '../agent-programs/batch-launch'
 
 type SessionEnv = Readonly<Record<string, string>>
 type BaseEnv = Readonly<Record<string, string | undefined>>
@@ -155,9 +156,12 @@ export function createGeminiDirectTerminal(
     if (!binary) return { ok: false, failure: { kind: 'not-started', message: NOT_INSTALLED_MESSAGE } } as const
     const ready = await plan
     if (!ready) return { ok: false, failure: { kind: 'not-started', message: INVALID_CALL_MESSAGE } } as const
+    // Ein `agy.cmd` startet über sein Ziel (Q30), der Startprompt unverändert als Argument; ohne Ziel nichts.
+    const launch = programLaunch(binary, ready.args, platformId)
+    if (!launch) return { ok: false, failure: { kind: 'not-started', message: NOT_INSTALLED_MESSAGE } } as const
     const result: SessionResult<TerminalCommand> = {
       ok: true,
-      value: command(binary, [...ready.args], { ...env, ...ready.env })
+      value: command(launch.file, launch.args, { ...env, ...ready.env })
     }
     return result
   }

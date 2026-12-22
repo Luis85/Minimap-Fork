@@ -423,7 +423,7 @@ Tickets: 33 (Grilling, erledigt), 34 (Verzeichnis und Ersetzung, genau wie heute
 - **Q27 Einrichtungstext des Issue-Trackers (39):** verweist auf den Variablenkatalog erst zusammen mit dem Reiter „Variablen“ (38), mit einer Erhöhung der Vorlagenversion. (Entscheidung des Nutzers, 2026-12-22.)
 - **Q28 Modus im Hintergrund:** auf dem Weg `--bg` legt das Profil den `--permission-mode` fest, nicht einstellbar; auf den anderen Wegen bleibt er einstellbar. (Entscheidung des Nutzers, 2026-12-22.)
 - **Q29 Sicherer Modus:** gilt auf Chat, versiegelter Prüfung, Probe und Kontingent, wie die Spec sagt; der Code zieht nach. (Entscheidung des Nutzers, 2026-12-22.)
-- **Q30 Gewähltes Programm:** `agy.cmd` gilt unter Windows als gültige Wahl (Start über die Shell); ein gewähltes Codex unter 0.175 ist `program-incompatible`. (Entscheidung des Nutzers, 2026-12-22.)
+- **Q30 Gewähltes Programm:** `agy.cmd` gilt unter Windows als gültige Wahl (Start über das Ziel des Shims, nicht über die Shell (wie Claude, ADR 0007); ein Shim ohne lesbares Ziel ist `program-incompatible`); ein gewähltes Codex unter 0.175 ist `program-incompatible`. (Entscheidung des Nutzers, 2026-12-22.)
 - **Q31 Codex App-Server:** das Profil `workspace` („Ohne Rückfragen“) gibt dem App-Server `workspaceWrite` wie dem Terminal; `readOnly` dort war ein Fehler. (Entscheidung des Nutzers, 2026-12-22.)
 - **Q32 Codex `-c`:** fest bleiben `model_provider`, die sechs Felder `model_providers.*` und `shell_environment_policy.exclude`; einstellbar sind die Wiederholungen, `windows.sandbox`, `unified_exec` und `shell_snapshot` (04). (Entscheidung des Nutzers, 2026-12-22.)
 

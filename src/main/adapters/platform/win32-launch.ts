@@ -125,9 +125,10 @@ export function findClaudeLaunch(pathValue: string, home: string): ClaudeLaunch 
 
 /**
  * Wie ein gewählter Pfad startet (cli-aufrufe/07): eine `.exe` direkt, eine Batch-Datei über ihr Ziel wie bei der
- * Suche; Node dafür neben ihr oder im PATH. Anderes startet die App nicht.
+ * Suche; Node dafür neben ihr oder im PATH. Anderes startet die App nicht. Gilt für `claude.cmd` wie für `agy.cmd`
+ * (Q30): nie über `cmd.exe`.
  */
-export function chosenClaudeLaunch(
+export function chosenProgramLaunch(
   file: string,
   pathValue: string,
   lookup: LaunchLookup = fileSystem,

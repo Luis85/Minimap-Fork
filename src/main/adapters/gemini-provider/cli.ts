@@ -110,16 +110,17 @@ function runAgyCommand(
   options: { timeoutMs?: number } = {}
 ): Promise<GeminiCliRunOutput> {
   const timeout = options.timeoutMs ?? DEFAULT_TIMEOUT_MS
-  // Ein `agy.cmd` startet über die Shell (Q30); die Proben haben feste Argumente ohne Zeilenumbruch.
+  // Ein `agy.cmd` startet über sein Ziel (Q30); ohne lesbares Ziel startet nichts.
   const launch = programLaunch(binary, args)
   if (!launch) return Promise.resolve({ ok: false, code: 'EINVAL', message: 'agy call could not be started' })
-  const shell = launch.viaShell && { windowsVerbatimArguments: true }
   return new Promise((resolve) => {
     execFile(
       launch.file,
       launch.args,
-      { timeout, windowsHide: true, maxBuffer: 4 * 1024 * 1024, ...shell },
-      (error, stdout, stderr) => resolve(toCliRunOutput(error, stdout, stderr))
+      { timeout, windowsHide: true, maxBuffer: 4 * 1024 * 1024 },
+      (error, stdout, stderr) => {
+        resolve(toCliRunOutput(error, stdout, stderr))
+      }
     )
   })
 }

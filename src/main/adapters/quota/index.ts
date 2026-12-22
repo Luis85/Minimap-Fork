@@ -26,11 +26,10 @@ async function fileOf(locate: LocateProgram, provider: 'codex' | 'antigravity') 
 async function antigravity(locate: LocateProgram, signal: AbortSignal, stored: StoredOverrides) {
   const file = await fileOf(locate, 'antigravity')
   const plan = composeCall('antigravity.quota', stored('antigravity.quota'), { values: {} })
-  // Ein `agy.cmd` startet über die Shell (Q30).
+  // Ein `agy.cmd` startet über sein Ziel (Q30).
   const launch = !file || 'reason' in plan ? undefined : programLaunch(file, plan.args)
   if (!launch || 'reason' in plan) return []
   const child = promisify(execFile)(launch.file, launch.args, {
-    ...(launch.viaShell && { windowsVerbatimArguments: true }),
     // Zusatzvariablen des Wegs über der geerbten Umgebung; ohne sie bleibt es beim Erben wie bisher.
     ...(Object.keys(plan.env).length && { env: launchEnvironment(plan, process.env) }),
     cwd: tmpdir(),

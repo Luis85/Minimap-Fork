@@ -5,7 +5,7 @@
  */
 import { spawn, type ChildProcess } from 'node:child_process'
 import { isRecord } from '../../../shared/util/as-object'
-import { programLaunch, stopProgram, type ProgramLaunch } from '../agent-programs/batch-launch'
+import { programLaunch } from '../agent-programs/batch-launch'
 import * as v from 'valibot'
 import {
   callRefusalReason,
@@ -89,10 +89,19 @@ function errorCodeOf(error: unknown): string | undefined {
   return isRecord(error) && typeof error['code'] === 'string' ? error['code'] : undefined
 }
 
-/** Beendet `agy`, über die Shell gestartet (`agy.cmd`, Q30) samt Baum; nach der Frist hart. */
-function terminateChild(child: ChildProcess, launch: ProgramLaunch): NodeJS.Timeout {
-  stopProgram(child, launch, 'SIGTERM')
-  const force = setTimeout(() => stopProgram(child, launch, 'SIGKILL'), KILL_GRACE_MS)
+function terminateChild(child: ChildProcess): NodeJS.Timeout {
+  try {
+    child.kill('SIGTERM')
+  } catch {
+    // Kindprozess bereits beendet.
+  }
+  const force = setTimeout(() => {
+    try {
+      child.kill('SIGKILL')
+    } catch {
+      // Kindprozess bereits beendet.
+    }
+  }, KILL_GRACE_MS)
   force.unref()
   return force
 }
@@ -123,7 +132,7 @@ function spawnAgyPrint(
       resolve(result)
     }
 
-    // Ein `agy.cmd` startet über die Shell; ein Prompt mit Zeilenumbruch lässt sich dort nicht weitergeben.
+    // Ein `agy.cmd` startet über sein Ziel (Q30), die Argumente samt Prompt unverändert als Liste.
     const launch = programLaunch(binary, args)
     if (!launch) {
       resolve({ reason: 'failed' })
@@ -135,8 +144,7 @@ function spawnAgyPrint(
         cwd: options.cwd,
         ...(options.env && { env: { ...process.env, ...options.env } }),
         stdio: ['ignore', 'pipe', 'pipe'],
-        windowsHide: true,
-        ...(launch.viaShell && { windowsVerbatimArguments: true })
+        windowsHide: true
       })
     } catch (error) {
       resolve({ reason: errorCodeOf(error) === 'ENOENT' ? 'not-installed' : 'failed' })
@@ -145,11 +153,11 @@ function spawnAgyPrint(
 
     const onAbort = () => {
       canceled = true
-      forceKill ??= terminateChild(child, launch)
+      forceKill ??= terminateChild(child)
     }
     const deadlineTimer = setTimeout(() => {
       timedOut = true
-      forceKill ??= terminateChild(child, launch)
+      forceKill ??= terminateChild(child)
     }, remainingMs)
     deadlineTimer.unref()
     options.signal.addEventListener('abort', onAbort, { once: true })

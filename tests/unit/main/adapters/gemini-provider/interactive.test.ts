@@ -107,6 +107,26 @@ describe('Gemini interaktive Befehle (interactive.ts)', () => {
     if (!resumed.ok) expect(resumed.failure.kind).toBe('not-started')
   })
 
+  it('startet ein agy.cmd über sein Ziel, der Startprompt unverändert (cli-aufrufe/07, Q30)', async ({ skip }) => {
+    skip(process.platform !== 'win32', 'nur unter Windows: liest einen echten Shim')
+    const dir = await makeDataDir()
+    await writeFile(join(dir, 'agy.js'), '')
+    await writeFile(join(dir, 'agy.cmd'), '@"%_prog%"  "%dp0%\\agy.js" %*\r\n')
+    const direct = createGeminiDirectTerminal(
+      async () => join(dir, 'agy.cmd'),
+      () => dir,
+      'win32'
+    )
+    const prompt = 'Zeile eins\nZeile zwei & "%PATH%"'
+    const started = await direct.startCommand({ folder: '', prompt }, absolutePath('C:\\repo'))
+    expect(started.ok && started.value.file).toMatch(/node\.exe$/i)
+    expect(started.ok && started.value.args[0]).toBe(join(dir, 'agy.js'))
+    expect(started.ok && started.value.args.some((arg) => arg.includes(prompt))).toBe(true)
+    await writeFile(join(dir, 'agy.cmd'), '@echo kein Ziel\r\n')
+    const broken = await direct.startCommand({ folder: '' }, absolutePath('C:\\repo'))
+    expect(!broken.ok && broken.failure.kind).toBe('not-started')
+  })
+
   it('füllt gespeicherte Zusatzargumente mit dem Kontext des Starts (cli-aufrufe/35)', async () => {
     const stored = { overrides: () => ({ extra: ['--add-dir', '{{umgebung}}', '{{ticket-titel}}'] }) }
     const direct = createGeminiDirectTerminal(
