@@ -429,7 +429,7 @@ _Avoid_: Worker, Scheduler, Wächter
 _English_: Dispatcher (Code)
 
 **Sandbox-Projekt** (_English_: sandbox project):
-Ein Wegwerf-Projekt, das Minimap auf Klick („Sandbox-Projekt“ auf der Startseite und im Ordnerumschalter) im **Sandbox-Ordner** anlegt, eingerichtet wie nach „Projekt einrichten …“ und mit Git, und beim Beenden der App wieder löscht; mit Änderungen oder laufender Session erst nach Rückfrage, „Behalten …“ macht es zu einem gewöhnlichen Ordner. Erkennbar an `.minimap/sandbox.json` und überall am Chip **Sandbox**. Spec `.scratch/sandbox-projekt/`, [ADR 0039](docs/adr/0039-sandbox-projekte-im-eigenen-ordner.md).
+Ein Wegwerf-Projekt, das Minimap auf Klick („Sandbox-Projekt“ auf der Startseite und im Ordnerumschalter) im **Sandbox-Ordner** anlegt, eingerichtet wie nach „Projekt einrichten …“ und mit Git, und beim Beenden der App wieder löscht; mit Änderungen oder laufender Session erst nach Rückfrage, „Behalten …“ macht es zu einem gewöhnlichen Ordner. Erkennbar an `.minimap/sandbox.json` und überall am Chip **Sandbox**. Spec `.scratch/sandbox-projekt/`, [ADR 0045](docs/adr/0045-sandbox-projekte-im-eigenen-ordner.md).
 _Avoid_: Sandbox allein (das ist auch der *Sandbox-Modus* von Codex, die Rechte eines Agenten), Temp-Projekt, Demo
 _English_: Sandbox project. _Not_: Temp project, Demo
 

@@ -2,7 +2,7 @@
 
 **What to build:** Beim Start findet Minimap Sandboxes, die keine laufende Instanz hält, löscht unveränderte still und zeigt geänderte als „Verwaist“ und verweigerte als „Nicht gelöscht“ auf der Startseite.
 
-Plan: [Entscheidungen](../specs/sandbox-projekt.md) 11, 12, 14, 19, 25; Clickdummy-Zustände `verwaist`, `loeschen`; [ADR 0039](../../../docs/adr/0039-sandbox-projekte-im-eigenen-ordner.md).
+Plan: [Entscheidungen](../specs/sandbox-projekt.md) 11, 12, 14, 19, 25; Clickdummy-Zustände `verwaist`, `loeschen`; [ADR 0045](../../../docs/adr/0045-sandbox-projekte-im-eigenen-ordner.md).
 
 **Type:** task
 

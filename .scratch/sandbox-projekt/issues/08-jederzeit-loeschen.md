@@ -2,7 +2,7 @@
 
 **What to build:** „Sandbox löschen …“ im Ordnerumschalter und auf der Karte löscht eine offene Sandbox sofort, nicht erst beim Beenden.
 
-Plan: [Entscheidungen](../specs/sandbox-projekt.md) 8, 12, 16; [ADR 0039](../../../docs/adr/0039-sandbox-projekte-im-eigenen-ordner.md).
+Plan: [Entscheidungen](../specs/sandbox-projekt.md) 8, 12, 16; [ADR 0045](../../../docs/adr/0045-sandbox-projekte-im-eigenen-ordner.md).
 
 **Type:** task
 

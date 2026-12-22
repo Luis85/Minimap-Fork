@@ -2,7 +2,7 @@
 
 **What to build:** Beim Beenden der App löscht Minimap seine Sandboxes über den Baustein aus 04; mit Änderungen oder laufender Session fragt die vorhandene Rückfrage beim Beenden je Sandbox nach Löschen oder Behalten.
 
-Plan: [Entscheidungen](../specs/sandbox-projekt.md) 8, 9, 10, 12, 20, 24, 25; Clickdummy-Zustand `beenden`; [ADR 0039](../../../docs/adr/0039-sandbox-projekte-im-eigenen-ordner.md).
+Plan: [Entscheidungen](../specs/sandbox-projekt.md) 8, 9, 10, 12, 20, 24, 25; Clickdummy-Zustand `beenden`; [ADR 0045](../../../docs/adr/0045-sandbox-projekte-im-eigenen-ordner.md).
 
 **Type:** task
 

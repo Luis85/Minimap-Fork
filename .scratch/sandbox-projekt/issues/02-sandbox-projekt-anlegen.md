@@ -2,7 +2,7 @@
 
 **What to build:** Ein Klick auf „Sandbox-Projekt“ auf der Startseite oder im Ordnerumschalter legt im Sandbox-Ordner einen eingerichteten Projektordner mit Git an, markiert ihn als Sandbox und öffnet ihn.
 
-Plan: [Entscheidungen](../specs/sandbox-projekt.md) 2, 4, 5, 6, 15, 22; [ADR 0039](../../../docs/adr/0039-sandbox-projekte-im-eigenen-ordner.md).
+Plan: [Entscheidungen](../specs/sandbox-projekt.md) 2, 4, 5, 6, 15, 22; [ADR 0045](../../../docs/adr/0045-sandbox-projekte-im-eigenen-ordner.md).
 
 **Type:** task
 
