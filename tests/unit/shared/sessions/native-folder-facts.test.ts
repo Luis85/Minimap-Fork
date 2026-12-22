@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest'
-import { repositoryOf } from '@src/shared/sessions/native-place'
+import { repositoryOf } from '@src/shared/sessions/native-folder-facts'
 
 it('macht aus HTTPS, SSH und der Kurzform dieselbe Webadresse', () => {
   const expected = { name: 'MichaelKayos/Minimap', url: 'https://github.com/MichaelKayos/Minimap' }

@@ -306,7 +306,7 @@ export function routeNative(
     unarchive: (id, page) => shelve(page, (root) => sessions.unarchive(root, id)),
     files: (id, page) => run(page, id, (item) => item.files()),
     inventory: (id, page) => write(page, id, (item) => sessions.inventory(item)),
-    place: (id, page) => run(page, id, (item) => sessions.place(item)),
+    folderFacts: (id, page) => run(page, id, (item) => sessions.folderFacts(item)),
     openMemory: (id, page) => run(page, id, (item) => sessions.openMemory(item)),
     automations: (id, page) => write(page, id, (item) => jobs?.list(item) ?? missing),
     automation: (input, page) =>

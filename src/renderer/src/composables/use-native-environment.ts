@@ -1,13 +1,13 @@
 /**
  * Die Daten und Aktionen des Reiters „Umgebung“ einer nativen Session (native-agent-sessions/57): Ordner, Branch und
  * Worktrees aus Environment-, Git-Branch- und Worktree-Store, Repository und Gedächtnis vom Hauptprozess
- * (`native.place`), die Anweisungen im Ordner und die Dateien aus derselben Abfrage wie der Umfang „Session“ der
+ * (`native.folderFacts`), die Anweisungen im Ordner und die Dateien aus derselben Abfrage wie der Umfang „Session“ der
  * Änderungsprüfung. Schreibt nichts; „Hinzufügen“ öffnet eine neue `AGENTS.md`, die erst beim Speichern entsteht.
  */
 import { computed, inject, onMounted, onScopeDispose, ref, shallowRef, watch } from 'vue'
 import type { NativeSnapshot } from '../../../shared/sessions/native-session'
 import type { NativeChangeSet } from '../../../shared/sessions/native-changes'
-import type { NativePlace } from '../../../shared/sessions/native-place'
+import type { NativeFolderFacts } from '../../../shared/sessions/native-folder-facts'
 import { entryInside, pathPlatformFor } from '../../../shared/path-containment'
 import { api } from '../app/api'
 import {
@@ -69,7 +69,7 @@ export function useNativeEnvironment(props: Inputs) {
       : []
   )
 
-  const place = shallowRef<NativePlace>()
+  const folderFacts = shallowRef<NativeFolderFacts>()
   const instructions = ref<string | null>()
   const changes = shallowRef<NativeChangeSet>()
   const memoryFailed = ref(false)
@@ -84,11 +84,11 @@ export function useNativeEnvironment(props: Inputs) {
   async function load() {
     const sessionId = props.snapshot.sessionId
     const [facts, changed] = await Promise.all([
-      settled(api.native.place(sessionId)),
+      settled(api.native.folderFacts(sessionId)),
       settled(api.native.changes({ sessionId, scope: 'session' })),
       loadInstructions()
     ])
-    place.value = facts && 'value' in facts ? facts.value : undefined
+    folderFacts.value = facts && 'value' in facts ? facts.value : undefined
     changes.value = changed && 'value' in changed ? changed.value : undefined
   }
   onMounted(() => void load())
@@ -101,10 +101,10 @@ export function useNativeEnvironment(props: Inputs) {
   const facts = computed(() => ({
     folder: folder.value ? { ...folderParts(folder.value), path: folder.value } : undefined,
     branch: branch.value,
-    repository: place.value?.repository,
+    repository: folderFacts.value?.repository,
     trees: trees.value,
     instructions: instructions.value,
-    memory: !!place.value?.memory
+    memory: !!folderFacts.value?.memory
   }))
 
   const actions = {
@@ -119,7 +119,7 @@ export function useNativeEnvironment(props: Inputs) {
       if (!bar.open) bar.toggle()
     },
     openRepository() {
-      const url = place.value?.repository?.url
+      const url = folderFacts.value?.repository?.url
       if (url?.startsWith('https://')) api.app.openExternal({ url })
     },
     async openInstructions() {

@@ -52,7 +52,7 @@ const defaults = {
 }
 async function setup(options: Partial<typeof defaults> = {}) {
   const { cwd, providerId, files, instructions, memory, git } = { ...defaults, ...options }
-  const place = vi.fn().mockResolvedValue({ value: { ...(git && { repository }), memory } })
+  const folderFacts = vi.fn().mockResolvedValue({ value: { ...(git && { repository }), memory } })
   const changes = vi.fn().mockResolvedValue({
     value: parse(nativeChangesResult, { cwd, partial: false, turns: [], files })
   })
@@ -61,14 +61,14 @@ async function setup(options: Partial<typeof defaults> = {}) {
   const openExternal = vi.fn()
   const ctx = mountWithApp(NativeEnvironment, {
     props: { snapshot: snapshotOf(providerId), cwd },
-    api: { native: { place, changes, openMemory }, explorer: { existingFiles }, app: { openExternal } }
+    api: { native: { folderFacts, changes, openMemory }, explorer: { existingFiles }, app: { openExternal } }
   })
   useEnvironmentStore().environment = { name: 'Minimap', path: root }
   useGitBranchStore().branch = git ? 'main' : null
   useWorktreesStore().worktrees = git ? trees : []
   await flushPromises()
   const rows = (name: string) => ctx.wrapper.findAll(`[data-row=${name}]`)
-  return { ...ctx, place, changes, existingFiles, openMemory, openExternal, rows }
+  return { ...ctx, folderFacts, changes, existingFiles, openMemory, openExternal, rows }
 }
 const mounted: { unmount(): void }[] = []
 afterEach(() => {
@@ -135,9 +135,9 @@ it('Hinzufügen öffnet eine neue AGENTS.md, ohne etwas zu schreiben', async () 
 })
 
 it('Codex: keine Zeile Gedächtnis', async () => {
-  const { wrapper, rows, place } = await setup({ providerId: 'codex', memory: false })
+  const { wrapper, rows, folderFacts } = await setup({ providerId: 'codex', memory: false })
   mounted.push(wrapper)
-  expect(place).toHaveBeenCalled()
+  expect(folderFacts).toHaveBeenCalled()
   expect(rows('memory')).toHaveLength(0)
 })
 

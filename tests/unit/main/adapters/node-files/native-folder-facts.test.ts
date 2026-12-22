@@ -3,7 +3,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { absolutePath } from '@src/shared/brands'
-import { claudeProjectSlug, nativePlaceReader } from '@src/main/adapters/node-files/native-place'
+import { claudeProjectSlug, nativeFolderFactsReader } from '@src/main/adapters/node-files/native-folder-facts'
 
 let base: string
 beforeEach(async () => {
@@ -45,30 +45,30 @@ it('liest Repository und Gedächtnis am Hauptordner, auch aus einem Worktree', a
     'rev-parse': join(main, '.git') + '\n',
     'remote get-url origin': 'git@github.com:MichaelKayos/Minimap.git\n'
   })
-  const place = nativePlaceReader(git, shell)
-  expect(await place.facts('claude', tree)).toEqual({
+  const facts = nativeFolderFactsReader(git, shell)
+  expect(await facts.facts('claude', tree)).toEqual({
     repository: { name: 'MichaelKayos/Minimap', url: 'https://github.com/MichaelKayos/Minimap' },
     memory: true
   })
-  expect(await place.openMemory('claude', tree)).toBe(true)
+  expect(await facts.openMemory('claude', tree)).toBe(true)
   expect(shell.openPath).toHaveBeenCalledWith(file)
 })
 
 it('ohne Git: kein Repository, Gedächtnis am Ordner selbst', async () => {
   const folder = absolutePath(join(base, 'notizen'))
   await memoryOf(folder)
-  const place = nativePlaceReader(host({}), { openPath: async () => null })
-  expect(await place.facts('claude', folder)).toEqual({ memory: true })
+  const facts = nativeFolderFactsReader(host({}), { openPath: async () => null })
+  expect(await facts.facts('claude', folder)).toEqual({ memory: true })
 })
 
 it('Codex und fehlende Datei: kein Gedächtnis, nichts geöffnet, nichts geschrieben', async () => {
   const folder = absolutePath(join(base, 'leer'))
   await memoryOf(folder)
   const shell = { openPath: vi.fn(async () => null) }
-  const place = nativePlaceReader(host({}), shell)
-  expect(await place.facts('codex', folder)).toEqual({ memory: false })
-  expect(await place.openMemory('codex', folder)).toBe(false)
-  expect(await place.facts('claude', absolutePath(join(base, 'anders')))).toEqual({ memory: false })
+  const facts = nativeFolderFactsReader(host({}), shell)
+  expect(await facts.facts('codex', folder)).toEqual({ memory: false })
+  expect(await facts.openMemory('codex', folder)).toBe(false)
+  expect(await facts.facts('claude', absolutePath(join(base, 'anders')))).toEqual({ memory: false })
   expect(shell.openPath).not.toHaveBeenCalled()
   expect(await readdir(join(base, 'claude', 'projects'))).toEqual([claudeProjectSlug(folder)])
 })

@@ -1,14 +1,13 @@
-import type { NativePlace } from '../../shared/sessions/native-place'
+import type { NativeFolderFacts } from '../../shared/sessions/native-folder-facts'
 import type { NativeReply } from '../ports/native-agent-provider'
-import type { PlaceReader } from '../ports/native-place'
+import type { FolderFactsReader } from '../ports/native-folder-facts'
 import type { NativeConversation } from './native-conversation'
 
 /**
- * Der Ort einer Session für den Reiter „Umgebung“ (native-agent-sessions/57): Repository und Gedächtnis ihres
- * Arbeitsordners. Ohne Leser `unsupported`; ein Fehler beim Lesen ist `unavailable`, kein Wurf.
+ * Repository und Gedächtnis des Ordners einer Session für den Reiter „Umgebung“ (native-agent-sessions/57). Ohne Leser `unsupported`; ein Fehler beim Lesen ist `unavailable`, kein Wurf.
  */
-export function nativePlaces(reader: PlaceReader | undefined) {
-  async function place(item: NativeConversation): Promise<NativeReply<NativePlace>> {
+export function nativeFolderFacts(reader: FolderFactsReader | undefined) {
+  async function folderFacts(item: NativeConversation): Promise<NativeReply<NativeFolderFacts>> {
     if (!reader) return { reason: 'unsupported' }
     try {
       return { value: await reader.facts(item.snapshot.providerId, item.entry.cwd) }
@@ -21,5 +20,5 @@ export function nativePlaces(reader: PlaceReader | undefined) {
     const opened = await reader.openMemory(item.snapshot.providerId, item.entry.cwd).catch(() => false)
     return opened ? { value: true } : { reason: 'unavailable' }
   }
-  return { place, openMemory }
+  return { folderFacts, openMemory }
 }

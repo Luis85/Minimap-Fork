@@ -37,15 +37,15 @@ interface OtherTree {
  */
 export function otherTrees(
   trees: readonly WorktreeView[],
-  place: { folder: string; root: string | undefined; rootBranch: string | null },
+  session: { folder: string; root: string | undefined; rootBranch: string | null },
   platform: PathPlatform
 ): OtherTree[] {
   const rows = trees
-    .filter((tree) => !samePath(tree.path, place.folder, platform))
+    .filter((tree) => !samePath(tree.path, session.folder, platform))
     .map((tree) => ({ path: tree.path, name: folderParts(tree.path).name, branch: tree.branch }))
-  const { root } = place
-  if (!root || !trees.length || samePath(root, place.folder, platform)) return rows
-  return [{ path: root, name: folderParts(root).name, branch: place.rootBranch }, ...rows]
+  const { root } = session
+  if (!root || !trees.length || samePath(root, session.folder, platform)) return rows
+  return [{ path: root, name: folderParts(root).name, branch: session.rootBranch }, ...rows]
 }
 
 /**

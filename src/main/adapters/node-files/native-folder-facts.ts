@@ -2,10 +2,10 @@ import { stat } from 'node:fs/promises'
 import { dirname, isAbsolute, join } from 'node:path'
 import type { AbsolutePath } from '../../../shared/brands'
 import { targets } from '../../../shared/provider-settings'
-import { repositoryOf } from '../../../shared/sessions/native-place'
+import { repositoryOf } from '../../../shared/sessions/native-folder-facts'
 import type { HostPlatform } from '../../ports/host-platform'
 import type { ShellHost } from '../../ports/host-shell'
-import type { PlaceReader } from '../../ports/native-place'
+import type { FolderFactsReader } from '../../ports/native-folder-facts'
 import { git } from '../git-cli/publish-access'
 import type { GitCall } from '../git-cli/publish-status'
 
@@ -39,7 +39,7 @@ async function isFile(path: string): Promise<boolean> {
   )
 }
 
-export function nativePlaceReader(host: Host, shell: Pick<ShellHost, 'openPath'>): PlaceReader {
+export function nativeFolderFactsReader(host: Host, shell: Pick<ShellHost, 'openPath'>): FolderFactsReader {
   const run = git(host)
   async function memoryFile(provider: string, cwd: AbsolutePath): Promise<string | undefined> {
     const base = host.claudeDir()

@@ -1,6 +1,6 @@
 /**
- * Was der Hauptprozess über den Ort einer nativen Session weiß (native-agent-sessions/57): das Repository ihres
- * Ordners als Webadresse und ob der Anbieter ein Gedächtnis des Projekts hat (Claude Code). Pfade gehen nicht an die
+ * Repository und Gedächtnis des Ordners einer nativen Session (native-agent-sessions/57): das Repository als
+ * Webadresse und ob der Anbieter ein Gedächtnis des Projekts hat (Claude Code). Pfade gehen nicht an die
  * Oberfläche; das Gedächtnis öffnet der Hauptprozess selbst (`native.openMemory`).
  */
 import * as v from 'valibot'
@@ -9,8 +9,8 @@ const repository = v.strictObject({
   name: v.pipe(v.string(), v.nonEmpty(), v.maxLength(300)),
   url: v.pipe(v.string(), v.maxLength(2000), v.startsWith('https://'))
 })
-export const nativePlace = v.strictObject({ repository: v.optional(repository), memory: v.boolean() })
-export type NativePlace = v.InferOutput<typeof nativePlace>
+export const nativeFolderFacts = v.strictObject({ repository: v.optional(repository), memory: v.boolean() })
+export type NativeFolderFacts = v.InferOutput<typeof nativeFolderFacts>
 type Repository = v.InferOutput<typeof repository>
 
 const host = /^[a-zA-Z0-9](?:[a-zA-Z0-9.-]*[a-zA-Z0-9])?$/
