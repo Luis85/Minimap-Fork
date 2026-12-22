@@ -10,7 +10,8 @@ import { computed, useId } from 'vue'
 import type { TemplateContext, TemplateUseId, TemplateVariable } from '../../../../shared/template-variables/types'
 import { templateVariables } from '../../../../shared/template-variables/registry'
 import { currentLanguage, useMessages } from '../../composables/use-i18n'
-import { braced, catalogGroups, usesInRegistry } from '../../workflow/template-variables-view'
+import { catalogGroups, useLabel, usesInRegistry } from '../../workflow/template-variables-view'
+import TemplateVariableRow from './TemplateVariableRow.vue'
 
 const props = withDefaults(
   defineProps<{
@@ -35,29 +36,15 @@ const groups = computed(() =>
   catalogGroups(props.context, currentLanguage(), { query: query.value, use: use.value }, describe, props.variables)
 )
 const shown = computed(() => groups.value.reduce((sum, group) => sum + group.rows.length, 0))
-const uses = computed(() => usesInRegistry(props.variables))
 
-/** Ein Ort als Wort: die fünf Sitzungsvorlagen und der Worktree heißen wie ihr Einstieg. */
-function useName(use: TemplateUseId): string {
-  const entries = t.value.workflow.templates.manage.entryNames
-  const own = words.value.uses
-  switch (use) {
-    case 'ticket-session':
-      return entries.ticket
-    case 'feature-session':
-      return entries['new-feature']
-    case 'board-session':
-      return entries['feature-session']
-    case 'epic-session':
-      return entries['epic-session']
-    case 'free-session':
-      return entries.session
-    case 'worktree':
-      return entries.worktree
-    default:
-      return own[use]
-  }
-}
+/** Die Auswahl „Verfügbar in“: die Orte des Verzeichnisses als Wort. */
+const useOptions = computed(() =>
+  usesInRegistry(props.variables).map((use) => ({
+    use,
+    label: useLabel(use, t.value.workflow.templates.manage.entryNames, words.value.uses)
+  }))
+)
+const source = computed(() => (props.ticket ? words.value.ticket(props.ticket) : words.value.noTicket))
 </script>
 
 <template>
@@ -74,11 +61,11 @@ function useName(use: TemplateUseId): string {
       />
       <select v-model="use" class="catalog-use" :aria-label="words.usesFilter">
         <option value="">{{ words.allUses }}</option>
-        <option v-for="entry in uses" :key="entry" :value="entry">{{ useName(entry) }}</option>
+        <option v-for="option in useOptions" :key="option.use" :value="option.use">{{ option.label }}</option>
       </select>
       <span class="catalog-count" role="status">{{ words.count(shown, variables.length) }}</span>
       <span class="catalog-source">
-        <span>{{ ticket ? words.ticket(ticket) : words.noTicket }}</span>
+        <span>{{ source }}</span>
         <span v-if="!repository">{{ words.noRepository }}</span>
       </span>
     </div>
@@ -98,39 +85,7 @@ function useName(use: TemplateUseId): string {
         <span>{{ words.columns.example }}</span>
       </div>
       <dl class="catalog-rows">
-        <div
-          v-for="row in group.rows"
-          :id="row.anchor"
-          :key="row.id"
-          class="catalog-row"
-          :data-setting="row.anchor"
-          tabindex="-1"
-        >
-          <dt class="catalog-name">
-            <span class="names">
-              <code v-for="name in row.names" :key="name">{{ braced(name) }}</code>
-              <span v-for="alias in row.aliases" :key="alias" class="alias">
-                {{ words.alias }} <code>{{ braced(alias) }}</code>
-              </span>
-            </span>
-            <span class="description">{{ t.templateVariables[row.description] }}</span>
-          </dt>
-          <dd class="catalog-uses">
-            <span class="visually-hidden">{{ words.columns.uses }}</span>
-            <span v-for="(entry, index) in row.uses" :key="entry.use" class="use"
-              >{{ useName(entry.use) }}<span v-if="entry.required" class="required"> ({{ words.required }})</span
-              ><span v-if="index < row.uses.length - 1">, </span></span
-            >
-          </dd>
-          <dd class="catalog-value">
-            <span class="visually-hidden">{{ words.columns.example }}</span>
-            <span v-if="row.value.kind === 'empty'" class="empty">{{ words.empty }}</span>
-            <template v-else>
-              <code v-for="(line, index) in row.value.lines" :key="index">{{ line }}</code>
-              <span v-if="row.value.more" class="more">{{ words.more(row.value.more) }}</span>
-            </template>
-          </dd>
-        </div>
+        <TemplateVariableRow v-for="row in group.rows" :key="row.id" :row="row" />
       </dl>
     </section>
   </div>
@@ -138,6 +93,8 @@ function useName(use: TemplateUseId): string {
 
 <style scoped>
 .variable-catalog {
+  --catalog-columns: minmax(0, 1fr) minmax(0, 190px) minmax(0, 250px);
+
   display: grid;
   gap: 4px;
 }
@@ -192,14 +149,10 @@ function useName(use: TemplateUseId): string {
   font-weight: 700;
 }
 
-.catalog-head,
-.catalog-row {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 190px) minmax(0, 250px);
-  gap: 4px 16px;
-}
-
 .catalog-head {
+  display: grid;
+  grid-template-columns: var(--catalog-columns);
+  gap: 4px 16px;
   padding: 4px 0;
   color: var(--muted);
   font-size: var(--text-s);
@@ -211,106 +164,9 @@ function useName(use: TemplateUseId): string {
   margin: 0;
 }
 
-.catalog-row {
-  padding: 8px 0;
-  border-bottom: 1px solid var(--line);
-  scroll-margin: 48px;
-}
-
-.catalog-row:focus {
-  outline: none;
-}
-
-.catalog-row:focus-visible {
-  outline: 2px solid var(--line-accent);
-  outline-offset: -2px;
-}
-
-.catalog-name {
-  display: grid;
-  align-content: start;
-  gap: 2px;
-  min-width: 0;
-}
-
-.names {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  gap: 2px 10px;
-}
-
-.names code,
-.catalog-value code {
-  font: var(--text-s) / 1.4 var(--mono);
-  overflow-wrap: anywhere;
-}
-
-.names code:first-child {
-  color: var(--text);
-  font-weight: 600;
-}
-
-.names code + code,
-.alias {
-  color: var(--muted);
-}
-
-.alias {
-  font-size: var(--text-s);
-}
-
-.description {
-  color: var(--muted);
-  font-size: var(--text-s);
-}
-
-.catalog-uses {
-  margin: 0;
-  font-size: var(--text-s);
-}
-
-.use {
-  white-space: nowrap;
-}
-
-.use:not(:last-child)::after {
-  content: ' ';
-  white-space: normal;
-}
-
-.required {
-  color: var(--muted);
-}
-
-.catalog-value {
-  display: grid;
-  align-content: start;
-  gap: 0;
-  min-width: 0;
-  margin: 0;
-}
-
-.catalog-value code {
-  display: block;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.empty,
-.more {
-  color: var(--hidden);
-  font-size: var(--text-s);
-}
-
 @container settings (max-width: 640px) {
   .catalog-head {
     display: none;
-  }
-
-  .catalog-row {
-    grid-template-columns: minmax(0, 1fr);
   }
 
   .catalog-source {

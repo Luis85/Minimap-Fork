@@ -14,7 +14,15 @@ const props = defineProps<{ prompt: string; entries: readonly TemplateEntry[] }>
 const emit = defineEmits<{ reveal: [id: string] }>()
 const t = useMessages()
 const words = computed(() => t.value.workflow.templates.variables)
-const found = computed(() => promptVariables(props.prompt, props.entries))
+/** Je Platzhalter: Verweis (mit Kennung im Verzeichnis), Wort dahinter, Rot nur für „unbekannt“. */
+const found = computed(() =>
+  promptVariables(props.prompt, props.entries).map((item) => ({
+    name: item.name,
+    id: 'id' in item ? item.id : undefined,
+    word: item.kind === 'variable' ? '' : words.value[item.kind],
+    error: item.kind === 'unknown'
+  }))
+)
 </script>
 
 <template>
@@ -22,18 +30,11 @@ const found = computed(() => promptVariables(props.prompt, props.entries))
     <span class="caption">{{ words.inPrompt }}</span>
     <ul>
       <li v-for="item in found" :key="item.name">
-        <template v-if="item.kind === 'variable' || item.kind === 'elsewhere'">
-          <button type="button" class="link" @click="emit('reveal', item.id)">
-            <code>{{ braced(item.name) }}</code>
-          </button>
-          <span v-if="item.kind === 'elsewhere'" class="state">{{ words.elsewhere }}</span>
-        </template>
-        <template v-else>
+        <button v-if="item.id" type="button" class="link" @click="emit('reveal', item.id)">
           <code>{{ braced(item.name) }}</code>
-          <span class="state" :class="{ error: item.kind === 'unknown' }">{{
-            item.kind === 'unknown' ? words.unknown : words.baustein
-          }}</span>
-        </template>
+        </button>
+        <code v-else>{{ braced(item.name) }}</code>
+        <span v-if="item.word" class="state" :class="{ error: item.error }">{{ item.word }}</span>
       </li>
     </ul>
   </div>

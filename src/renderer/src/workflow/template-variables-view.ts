@@ -28,7 +28,7 @@ type Registry = readonly TemplateVariable[]
 /** So viele Zeilen eines Werts stehen da; der Rest als Zahl. */
 const VALUE_LINES = 3
 
-export type ExampleValue = { kind: 'empty' } | { kind: 'value'; lines: string[]; more: number }
+type ExampleValue = { kind: 'empty' } | { kind: 'value'; lines: string[]; more: number }
 
 export interface CatalogRow {
   id: string
@@ -41,12 +41,12 @@ export interface CatalogRow {
   value: ExampleValue
 }
 
-export interface CatalogGroup {
+interface CatalogGroup {
   context: VariableContext
   rows: CatalogRow[]
 }
 
-export interface CatalogFilter {
+interface CatalogFilter {
   query: string
   /** Nur Variablen, die hier gelten; leer: alle. */
   use: TemplateUseId | ''
@@ -151,7 +151,7 @@ export const usesInRegistry = (registry: Registry = templateVariables): Template
 ]
 
 /** Woraus der Kontext der Beispielwerte entsteht: die Antwort des Hauptprozesses und die Stores der Oberfläche. */
-export interface ExampleSources {
+interface ExampleSources {
   main?: TemplateExample | undefined
   config?: WorkflowConfig | undefined
   tickets: readonly Ticket[]
@@ -192,7 +192,7 @@ export function exampleContext(sources: ExampleSources): TemplateContext {
   }
 }
 
-export type PromptVariable =
+type PromptVariable =
   | { name: string; kind: 'variable'; id: string }
   | { name: string; kind: 'elsewhere'; id: string }
   | { name: string; kind: 'baustein' }
@@ -232,3 +232,23 @@ export function promptVariables(
   }
   return [...seen.values()]
 }
+
+/** Die Orte, die wie ein Einstieg der Vorlagen heißen: die fünf Sitzungsvorlagen und der Worktree. */
+const ENTRY_OF_USE = {
+  'ticket-session': 'ticket',
+  'feature-session': 'new-feature',
+  'board-session': 'feature-session',
+  'epic-session': 'epic-session',
+  'free-session': 'session',
+  worktree: 'worktree'
+} as const satisfies Partial<Record<TemplateUseId, TemplateEntry>>
+
+type EntryUse = keyof typeof ENTRY_OF_USE
+const isEntryUse = (use: TemplateUseId): use is EntryUse => Object.hasOwn(ENTRY_OF_USE, use)
+
+/** Ein Ort als Wort: wie sein Einstieg, sonst ein eigenes Wort (Start, Einrichtung, Agenten-Datei, Aufruf). */
+export const useLabel = (
+  use: TemplateUseId,
+  entryNames: Readonly<Record<TemplateEntry, string>>,
+  own: Readonly<Record<Exclude<TemplateUseId, EntryUse>, string>>
+): string => (isEntryUse(use) ? entryNames[ENTRY_OF_USE[use]] : own[use])
