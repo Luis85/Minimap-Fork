@@ -20,7 +20,7 @@ import type { Logger } from '../ports/logger'
 import type { WindowRegistry } from '../ports/window-registry'
 
 /** Die Sandbox-Projekte beim Beenden (sandbox-projekt/09, `sandbox/at-quit.ts`). Gelöscht wird erst in den Schritten. */
-export interface QuitSandboxes {
+interface QuitSandboxes {
   /** Sieht nach; zu den laufenden Sessions dann die Zeilen und die Sessions, über die keine Zeile entscheidet. */
   look(): Promise<(running: readonly Session[]) => { rows: QuitSandbox[]; outside: Session[] }>
   /**
@@ -170,10 +170,7 @@ async function askOnce(deps: QuitDependencies, pending: Pending): Promise<QuitRe
   return { choice }
 }
 
-async function finishQuit(deps: QuitDependencies, valid: () => boolean, transition: symbol): Promise<boolean> {
-  // Sonst endete die App vielleicht vor einem schon verlangten `claude stop`.
-  // Scheitert es, bleibt sie offen; die Meldung kommt vom Fenster.
-  if (!(await deps.terminals.stopsSucceeded())) return false
+async function pendingOf(deps: QuitDependencies): Promise<Pending> {
   // Ohne Stand keine Rückfrage: Mit der App endet keine Session von selbst.
   const [running, shells, rowsFor] = await Promise.all([
     runningSessions(deps).catch((error: unknown) => {
@@ -188,8 +185,15 @@ async function finishQuit(deps: QuitDependencies, valid: () => boolean, transiti
     deps.sandboxes?.look()
   ])
   const { rows, outside } = rowsFor?.(running) ?? { rows: [], outside: running }
-  const work = deps.runningWork?.() ?? []
-  const reply = await askOnce(deps, { running, outside, rows, shells, work, native: deps.runningNative?.() ?? 0 })
+  return { running, outside, rows, shells, work: deps.runningWork?.() ?? [], native: deps.runningNative?.() ?? 0 }
+}
+
+async function finishQuit(deps: QuitDependencies, valid: () => boolean, transition: symbol): Promise<boolean> {
+  // Sonst endete die App vielleicht vor einem schon verlangten `claude stop`.
+  // Scheitert es, bleibt sie offen; die Meldung kommt vom Fenster.
+  if (!(await deps.terminals.stopsSucceeded())) return false
+  const pending = await pendingOf(deps)
+  const reply = await askOnce(deps, pending)
   if (!reply) return true
   if (reply.choice === 'cancel') return false
   deps.decided?.()
@@ -198,6 +202,7 @@ async function finishQuit(deps: QuitDependencies, valid: () => boolean, transiti
   if (sandboxes && !(await sandboxes.choosePlaces(reply.sandboxes, deps.windows.focusedPage()))) return false
   if (!valid()) return false
   // Das System nannte alle Sessions, das Fenster nur die ohne Zeile.
-  if (reply.choice === 'stop' && !(await stopAll(deps, reply.sandboxes ? outside : running))) return false
+  if (reply.choice === 'stop' && !(await stopAll(deps, reply.sandboxes ? pending.outside : pending.running)))
+    return false
   return !sandboxes || (valid() && (await sandboxes.moveKept(transition)))
 }

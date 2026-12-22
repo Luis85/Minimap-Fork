@@ -3,7 +3,7 @@ import * as v from 'valibot'
 import { SANDBOX_ID } from './folder-name'
 
 /** `remove`: löschen, Eigenes darin endet. `keep`: an einen gewählten Ort verschieben. */
-export const QUIT_SANDBOX_CHOICES = ['remove', 'keep'] as const
+const QUIT_SANDBOX_CHOICES = ['remove', 'keep'] as const
 export type QuitSandboxChoice = (typeof QUIT_SANDBOX_CHOICES)[number]
 
 /** Eine Zeile der Rückfrage. */

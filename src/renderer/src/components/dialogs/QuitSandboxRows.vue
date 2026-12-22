@@ -12,6 +12,21 @@ const t = useMessages()
 
 const choose = (id: string, choice: QuitSandboxChoice) => (choices.value = { ...choices.value, [id]: choice })
 
+/** Was darin gerade läuft, je Art ein Wort. */
+function workIn({ stays, sessions, terminals }: QuitSandbox): { text: string; state: string }[] {
+  const text = t.value.sandbox.quit
+  return [
+    ...(stays ? [{ text: text.outside, state: 'status-needs-you' }] : []),
+    ...(sessions ? [{ text: text.sessions(sessions), state: 'status-running' }] : []),
+    ...(terminals ? [{ text: text.terminals(terminals), state: 'status-running' }] : [])
+  ]
+}
+
+function removeText({ sessions, terminals }: QuitSandbox): string {
+  const text = t.value.sandbox.quit
+  return sessions || terminals ? text.stopAndRemove : text.remove
+}
+
 function changesOf({ changes }: QuitSandbox): string {
   const text = t.value.sandbox
   if (changes === null) return text.changesUnknown
@@ -25,17 +40,9 @@ function changesOf({ changes }: QuitSandbox): string {
       <span class="label">
         <span class="name truncate" :title="row.name">{{ row.name }}</span>
         <span class="details">
-          <span v-if="row.stays" class="status-label status-needs-you">
+          <span v-for="{ text, state } in workIn(row)" :key="text" class="status-label" :class="state">
             <span class="status-dot" aria-hidden="true"></span>
-            <span class="status-word">{{ t.sandbox.quit.outside }}</span>
-          </span>
-          <span v-if="row.sessions" class="status-label status-running">
-            <span class="status-dot" aria-hidden="true"></span>
-            <span class="status-word">{{ t.sandbox.quit.sessions(row.sessions) }}</span>
-          </span>
-          <span v-if="row.terminals" class="status-label status-running">
-            <span class="status-dot" aria-hidden="true"></span>
-            <span class="status-word">{{ t.sandbox.quit.terminals(row.terminals) }}</span>
+            <span class="status-word">{{ text }}</span>
           </span>
           <span>{{ changesOf(row) }}</span>
           <span v-if="row.worktrees">{{ t.sandbox.quit.worktrees(row.worktrees) }}</span>
@@ -44,7 +51,7 @@ function changesOf({ changes }: QuitSandbox): string {
       <span v-if="row.stays" class="stays">{{ t.sandbox.quit.stays }}</span>
       <span v-else class="segmented" role="group" :aria-label="t.sandbox.quit.choiceOf(row.name)">
         <button type="button" :aria-pressed="choices[row.id] === 'remove'" @click="choose(row.id, 'remove')">
-          {{ row.sessions || row.terminals ? t.sandbox.quit.stopAndRemove : t.sandbox.quit.remove }}
+          {{ removeText(row) }}
         </button>
         <button type="button" :aria-pressed="choices[row.id] === 'keep'" @click="choose(row.id, 'keep')">
           {{ t.sandbox.quit.keep }}
@@ -98,7 +105,7 @@ function changesOf({ changes }: QuitSandbox): string {
   font-size: var(--text-s);
 }
 
-.details > * + *::before {
+.details > :not(:first-child)::before {
   content: '·';
   margin: 0 6px;
   color: var(--hidden);

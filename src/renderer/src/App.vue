@@ -7,6 +7,7 @@ import StartupChecklist from './components/frame/StartupChecklist.vue'
 import { useProjectStartStore } from './stores/project-start'
 import { useWindowStart } from './composables/use-window-start'
 import EnvironmentLoading from './components/frame/EnvironmentLoading.vue'
+import QuitDialogs from './components/dialogs/QuitDialogs.vue'
 import StartPage from './components/start/StartPage.vue'
 import TitleBarShell from './components/frame/TitleBarShell.vue'
 import { liveText } from './composables/use-announcer'
@@ -52,8 +53,6 @@ const AppSearch = defineAsyncComponent(() => import('./components/search/AppSear
 // Die Übersicht der Tastenkürzel ebenso (hotkeys-anzeigen/03).
 const KeyOverviewDialog = defineAsyncComponent(() => import('./components/dialogs/KeyOverviewDialog.vue'))
 const ClaudeTroubleshootDialog = defineAsyncComponent(() => import('./components/dialogs/ClaudeTroubleshootDialog.vue'))
-const QuitQuestionDialog = defineAsyncComponent(() => import('./components/dialogs/QuitQuestionDialog.vue'))
-const SandboxMovingDialog = defineAsyncComponent(() => import('./components/dialogs/SandboxMovingDialog.vue'))
 
 // `null`: Dieses Fenster zeigt die Startseite. `undefined`: noch nicht bekannt.
 const environments = useEnvironmentStore()
@@ -130,14 +129,12 @@ const { rows, retry } = useWindowStart()
     :window-kind="view === 'environment' ? 'environment' : 'start'"
     @close="dialogs.close('key-overview')"
   />
-  <QuitQuestionDialog
-    v-if="quitQuestion"
-    :key="quitQuestion.requestId"
+  <QuitDialogs
     :question="quitQuestion"
+    :moving="moving.names.value"
     @shown="(requestId) => api.app.quitQuestionShown({ requestId })"
     @answer="answerQuit"
   />
-  <SandboxMovingDialog v-if="moving.names.value.length" :names="moving.names.value" />
   <!-- Der eine Live-Bereich des Fensters: Schritte, Abschluss und Fehler (T17). -->
   <p id="live-region" class="visually-hidden" role="status">{{ liveText }}</p>
 </template>

@@ -19,7 +19,7 @@ import type { SandboxWorkOf } from './work'
 import type { Inside } from './workers'
 
 /** Ein Grund, den der Nutzer sieht; einen Abbruch durch das Ende der Sitzung sieht niemand. */
-export type ShownKeepRefusal = Exclude<KeepRefusal, 'aborted'>
+type ShownKeepRefusal = Exclude<KeepRefusal, 'aborted'>
 
 interface AtQuitParts {
   all: ReturnType<typeof createSandboxListing>

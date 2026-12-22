@@ -5,7 +5,7 @@ import { untilAborted } from './until-aborted'
 import type { RunningThere, SandboxWorkers } from './workers'
 
 /** `foreign`: Fremdes arbeitet dort, oder es lässt sich nicht nachsehen. `unknown`: Die Zeit reichte nicht. */
-export type SandboxWork = RunningThere | 'foreign' | 'unknown'
+type SandboxWork = RunningThere | 'foreign' | 'unknown'
 
 export type SandboxWorkOf = (path: AbsolutePath, signal: AbortSignal) => Promise<SandboxWork>
 
