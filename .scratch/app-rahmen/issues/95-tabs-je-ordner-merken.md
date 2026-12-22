@@ -1,4 +1,5 @@
 ---
+stage: build
 references:
   - .scratch/app-rahmen/specs/tabs.md
   - docs/adr/0040-tabs-im-hauptbereich.md
@@ -33,3 +34,4 @@ Plan: Entscheidungen 7, 17. Heute `layouts.json` (`src/main/windows/layout-store
 
 ## Comments
 - 2026-12-20: Übergabe an den Autopilot.
+- 2026-12-22: Gebaut in Welle 4 (0ed7e11a5, a8caf0b05, 04e3c5229, 4effd98b5), Prüfung am Ende. Eintrag `version: 2` je Ordner in `layouts.json` (Vertrag `src/shared/contract/stored-tabs.ts`), Dateiversion 1 bleibt; gespeicherte Workspace-Tabs nur mit ihrer ID (fehlt sie, fällt der Tab weg); daneben `root`/`active` des zuletzt genutzten unbenannten Workspace-Tabs für ältere Versionen. Alter Eintrag: Raster im losen Tab vorn, dahinter ein unbenannter Workspace-Tab, dazu der zuletzt aktive gespeicherte Workspace (löst den Hinweis aus 93). Ein Tab, dessen Inhalt ganz wegfiel, fällt mit (Plan, Entscheidung 7); ein absichtlich leerer Tab bleibt. Gemerkte Seiten werden beim Laden nicht auf Existenz geprüft. E2E mit Neustart in `06/anordnung-behalten`, lokal nicht gelaufen.
