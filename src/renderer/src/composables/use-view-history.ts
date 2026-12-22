@@ -159,13 +159,10 @@ export function useViewHistory(): void {
   // Schritte (erst zurück zum Raster, dann das Board) ist ein Aufruf von
   // `navigate` und darum ein Eintrag. Ein Wechsel des Tabs ist keiner (app-rahmen/96).
   const settle = (change?: ViewChange): void => {
-    const after = change?.tabs.after ?? shown.tabs
+    const after = change ? change.tabs.after : shown.tabs
     history.keep(after.list.map(({ id }) => id))
-    const step = tabStep(change?.tabs.before, after, !!change?.workspace)
-    if (step?.type === 'workspace') history.recordWorkspace(step.tab, step.before, step.after)
-    else if (step?.type === 'front') history.showTab(step.tab, step.view)
-    else if (step?.view) history.record(step.view, step.tab)
-    else if (step) history.showTab(step.tab)
+    const step = tabStep(change?.tabs.before, after, change?.workspace === true)
+    if (step) history.follow(step)
   }
 
   // Die Kürzel gelten im ganzen Fenster, außer ein Overlay liegt darüber (`useWindowKey`) oder das Terminal hat den Fokus.

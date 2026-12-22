@@ -1,7 +1,7 @@
 import { useReadingPositionsStore } from './reading-positions'
 import { defineStore } from 'pinia'
 import { computed, shallowRef } from 'vue'
-import { historyOf, keepTabs, withHistory, type TabHistories } from '../frame/tab-history'
+import { historyOf, keepTabs, withHistory, type TabHistories, type TabStep } from '../frame/tab-history'
 import {
   remember,
   restoredReading,
@@ -111,6 +111,13 @@ export const useViewHistoryStore = defineStore('viewHistory', () => {
     write(tab, before ? pushWorkspace(base, before, after) : push(empty, exactHistoryView(after)))
   }
 
+  /** Ein Wechsel der Tabs (`tabStep`) kommt in den Verlauf des Tabs, den er betrifft. */
+  function follow(change: TabStep): void {
+    if (change.type === 'workspace') return recordWorkspace(change.tab, change.before, change.after)
+    if (change.type === 'record' && change.view) return record(change.view, change.tab)
+    showTab(change.tab, change.type === 'front' ? change.view : undefined)
+  }
+
   async function step(direction: -1 | 1): Promise<void> {
     const attached = host.value
     if (!attached || restoring) return
@@ -177,5 +184,5 @@ export const useViewHistoryStore = defineStore('viewHistory', () => {
     }
   }
 
-  return { hasBack, hasForward, previous, jump, record, showTab, keep, recordWorkspace, back, forward, attach }
+  return { hasBack, hasForward, previous, jump, record, showTab, keep, follow, recordWorkspace, back, forward, attach }
 })
