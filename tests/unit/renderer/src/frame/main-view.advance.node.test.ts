@@ -116,7 +116,11 @@ describe('ein Zuhause', () => {
     expect(contents(opened)).toEqual([file('c.md')])
     const home = advance(page, { type: 'open-tab', content: file('a.md') })
     expect(frontTab(home.tabs)?.id).toBe(0)
-    expect(kinds(advance(page, { type: 'open-tab', view: { kind: 'inbox' } }))).toEqual(['workspace', 'loose', 'kept'])
+    expect(kinds(advance(page, { type: 'open-tab', view: { kind: 'archive' } }))).toEqual([
+      'workspace',
+      'loose',
+      'kept'
+    ])
   })
 
   it('„Tab behalten“ macht den losen Tab fest; die nächste Seite bekommt einen neuen losen', () => {

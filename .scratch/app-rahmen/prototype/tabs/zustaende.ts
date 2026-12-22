@@ -31,7 +31,7 @@ const grundstand = (): Tabs => ({
 })
 
 /** Feste Seiten, jede nur einmal (Entscheidung 15). */
-const pages: View[] = [{ kind: 'grid' }, { kind: 'settings' }, { kind: 'archive' }, { kind: 'ended' }, { kind: 'studio' }, { kind: 'costs' }]
+const pages: View[] = [{ kind: 'grid' }, { kind: 'settings' }, { kind: 'archive' }, { kind: 'ended' }, { kind: 'costs' }]
 
 /** Zwanzig Tabs für den Überlauf: Workspaces und feste Seiten gemischt. */
 function viele(): Tabs {

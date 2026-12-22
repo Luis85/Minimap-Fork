@@ -5,6 +5,7 @@ import type { View } from '@src/renderer/src/frame/view-history'
 import { messagesFor } from '@src/shared/i18n'
 import { paneIdOf } from '@src/shared/pane'
 import { sid } from '@tests/fakes/session-id'
+import { registeredPage } from '@tests/unit/renderer/src/frame/registered-area'
 
 const de = messagesFor('de')
 const en = messagesFor('en')
@@ -35,7 +36,7 @@ describe('tabTitle', () => {
     expect(title({ kind: 'features' })).toBe('Feature Backlog')
     expect(title({ kind: 'settings' })).toBe('Einstellungen')
     expect(title({ kind: 'board', feature: '.scratch/app-rahmen' })).toBe('app-rahmen')
-    expect(title({ kind: 'inbox' } as View)).toBe('Inbox')
+    expect(title({ kind: registeredPage('inbox') })).toBe('Inbox')
   })
 
   it('nennt eine Session, ein Terminal oder eine Datei allein nach Titel oder Dateinamen', () => {
