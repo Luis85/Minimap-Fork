@@ -168,9 +168,16 @@ export function keepTab(tabs: Tabs, id: number): Tabs {
   return withTab(tabs, id, (tab) => ({ ...tab, kind: 'kept' }))
 }
 
+/** Der nächste Workspace-Tab ab der Stelle `at`: rechts davon, sonst links (wie der Platz vorn beim Schließen). */
+function nearestWorkspace(list: readonly Tab[], at: number): Tab | undefined {
+  const isWorkspaceTab = (tab: Tab): boolean => tab.kind === 'workspace'
+  return list.slice(at).find(isWorkspaceTab) ?? list.slice(0, at).findLast(isWorkspaceTab)
+}
+
 /**
  * Schließt einen Tab; der Platz vorn geht an den rechten, sonst den linken Nachbarn. War es der letzte, zeigt
- * ein loser Tab die Session-Übersicht (Entscheidung 16).
+ * ein loser Tab die Session-Übersicht (Entscheidung 16). War er der zuletzt benutzte Workspace-Tab, wird es der
+ * nächste Workspace-Tab nach derselben Regel (Entscheidung 5): Der Bereich Workspace bringt ihn nach vorn.
  */
 export function closeTab(tabs: Tabs, id: number): Tabs {
   const at = tabs.list.findIndex((tab) => tab.id === id)
@@ -178,9 +185,10 @@ export function closeTab(tabs: Tabs, id: number): Tabs {
   const list = tabs.list.filter((tab) => tab.id !== id)
   const heir = list[at] ?? list[at - 1]
   if (!heir) return { list: [{ id: tabs.next, kind: 'loose', view: overview }], front: tabs.next, next: tabs.next + 1 }
-  const { workspace, ...rest } = tabs
+  const { workspace: last, ...rest } = tabs
   const closed = { ...rest, list, front: frontTab(tabs)?.id === id ? heir.id : tabs.front }
-  return workspace === undefined || workspace === id ? closed : { ...closed, workspace }
+  const workspace = last === id ? nearestWorkspace(list, at)?.id : last
+  return workspace === undefined ? closed : { ...closed, workspace }
 }
 
 /** Ein loser oder fester Tab mit mehr als einem Feld ist geteilt worden. */
