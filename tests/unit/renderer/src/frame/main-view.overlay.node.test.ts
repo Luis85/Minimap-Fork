@@ -74,13 +74,15 @@ describe('Overlay über dem losen Tab', () => {
     expect(closed.tabs.list[1]!.view).toEqual({ kind: 'archive' })
   })
 
-  it('Zurück und Vor setzen das Overlay wieder als Overlay', () => {
-    const over = advance(workspace, { type: 'overlay', content: diff('x.md') })
-    const back = advance(over, { type: 'restore', view: { kind: 'open', layout: two } })
-    expect(frontTab(back.tabs)?.id).toBe(0)
+  it('Zurück und Vor im losen Tab setzen das Overlay wieder als Overlay', () => {
+    const page = advance(workspace, { type: 'page', kind: 'archive' })
+    const over = advance(page, { type: 'overlay', content: diff('x.md') })
+    const back = advance(over, { type: 'restore', view: { kind: 'archive' } })
+    expect(frontTab(back.tabs)?.id).toBe(1)
+    expect(viewOf(back)).toEqual({ kind: 'archive' })
     const forward = advance(back, { type: 'restore', view: viewOf(over) })
+    expect(frontTab(forward.tabs)?.id).toBe(1)
     expect(activePaneOf(viewOf(forward))?.content).toEqual(diff('x.md'))
-    expect(viewOf(close(forward)).kind).toBe('open')
-    expect(frontTab(close(forward).tabs)?.id).toBe(0)
+    expect(viewOf(close(forward))).toEqual({ kind: 'archive' })
   })
 })

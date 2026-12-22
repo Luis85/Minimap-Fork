@@ -12,7 +12,8 @@
  *   eine Anordnung, die von woanders kommt (gespeicherter Workspace, Vorlage, Verlauf), lässt dieses Feld leer.
  * - Öffnen neben dem aktiven Feld bleibt im Workspace-Tab, wenn einer vorn steht; sonst kommt es in den losen Tab
  *   (Entscheidung 22). Teilen im losen Tab macht ihn zum Workspace-Tab (`settleTabs`).
- * - Ein fester Tab bleibt (Entscheidung 23): „◀“, Board schließen und Zurück zeigen ihr Ziel im losen Tab.
+ * - Ein fester Tab bleibt (Entscheidung 23): „◀“ und Board schließen zeigen ihr Ziel im losen Tab.
+ * - Zurück und Vor wirken nur im vorderen Tab, mit seinem eigenen Verlauf (Entscheidung 8, app-rahmen/96).
  * - Was ein Feld betrifft, geht an den Tab mit diesem Feld; eine Session mit neuer ID folgt in allen Tabs.
  */
 import { paneIdOf, type PaneId } from '../../../shared/pane'
@@ -49,7 +50,7 @@ import {
   settle,
   type TabFrame
 } from './tab-view'
-import { contentsOf, viewKey, type Overlay, type View } from './view-history'
+import { viewKey, type Overlay, type View } from './view-history'
 import { activePaneOf, layoutOf, next, pageView, viaOf, viewOfVia, type ViewEvent } from './view-reducer'
 import type { SessionId } from '../../../shared/brands'
 
@@ -93,9 +94,8 @@ export type Step =
   /** Schließt einen Tab; was dabei sein Feld verlässt, fragt vorher (`view-transitions.ts`). */
   | { type: 'close-tab'; tab: number }
   /**
-   * Zurück und Vor (app-rahmen/44): Die Ansicht aus dem Verlauf kommt in den Tab, der schon etwas von ihr zeigt,
-   * sonst eine Anordnung in den vorderen Tab mit Anordnung und eine Seite in den losen Tab. Was dort schon in einem
-   * Feld steht, bleibt dort (`adoptIds`).
+   * Zurück und Vor (app-rahmen/44, 96): Die Ansicht aus dem Verlauf des vorderen Tabs kommt in diesen Tab; was in
+   * einem anderen Tab steht, bleibt dort, sein Feld leer. Was schon in einem Feld steht, bleibt dort (`adoptIds`).
    */
   | { type: 'restore'; view: View }
   /** Die Anordnung ändert sich ohne neues Feld, etwa am Teiler. Kein Weg im Verlauf. */
@@ -325,9 +325,13 @@ function restore(frame: Frame, target: View): Frame {
   return content ? openOverlay(frame, content) : frame
 }
 
-/** Eine Seite: in ihren Tab, sonst in den losen. */
+/**
+ * Eine Seite: in ihren Tab, sonst in den vorderen, wenn er kein Workspace-Tab ist (der zeigt immer eine Anordnung),
+ * sonst in den losen. Aus dem Verlauf des vorderen Tabs kommt nur, was hier bleibt (`restorableIn`, app-rahmen/96).
+ */
 function restorePage(frame: Frame, target: View): Frame {
-  const home = tabWith(frame.tabs, viewKey(target)) ?? looseOrFront(frame)
+  const front = frontTab(frame.tabs)
+  const home = tabWith(frame.tabs, viewKey(target)) ?? (isWorkspace(front) ? undefined : front)
   if (!home) return inLoose(frame, (tab) => restoreIn(tab, target))
   return inTab(toFront(frame, home.id), home.id, (tab) => restoreIn(tab, target))
 }
@@ -339,19 +343,14 @@ function looseOrFront(frame: Frame): Tab | undefined {
 }
 
 /**
- * Eine Anordnung: in den Tab, der einen ihrer Inhalte hält, sonst in den vorderen Workspace-Tab, sonst den losen; ein
- * fester Tab bleibt (Entscheidung 23). Was dabei in einem anderen Tab steht, bleibt dort, sein Feld leer.
+ * Eine Anordnung: in den vorderen Tab, denn Zurück und Vor wirken nur dort (app-rahmen/96); ohne Tab in den losen.
+ * Was dabei in einem anderen Tab steht, bleibt dort, sein Feld leer (ein Zuhause, app-rahmen/94).
  */
 function restoreLayout(frame: Frame, target: Extract<View, { kind: 'open' }>): Frame {
-  const holds = (tab: Tab | undefined): boolean =>
-    !!tab && contentsOf(target).some((content) => !!tabWith({ ...frame.tabs, list: [tab] }, content))
   const front = frontTab(frame.tabs)
-  const home = holds(front) ? front : frame.tabs.list.find(holds)
-  const into = home ?? (isWorkspace(front) ? front : looseTab(frame.tabs))
-  const here = { ...target, layout: withoutHomesElsewhere(target.layout, frame.tabs, into?.id) }
-  if (home) return inTab(toFront(frame, home.id), home.id, (tab) => restoreIn(tab, here))
-  if (isWorkspace(front)) return inFront(frame, (tab) => restoreIn(tab, here))
-  return inLoose(frame, (tab) => restoreIn(tab, here))
+  const here = { ...target, layout: withoutHomesElsewhere(target.layout, frame.tabs, front?.id) }
+  if (!front) return inLoose(frame, (tab) => restoreIn(tab, here))
+  return inFront(frame, (tab) => restoreIn(tab, here))
 }
 
 type Route<K extends Step['type']> = (frame: Frame, step: Extract<Step, { type: K }>) => Frame

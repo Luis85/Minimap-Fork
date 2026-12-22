@@ -36,7 +36,7 @@ import {
 import { activePaneOf, layoutOf, viaOf } from '../frame/view-reducer'
 import { overviewWorktreeOf, worktreeHereOf } from '../frame/worktree-here'
 import { pageOf, pluginPageRuns, type SimplePage } from '../frame/pages'
-import { createViewTransitions, type WorkspaceHistory } from '../frame/view-transitions'
+import { createViewTransitions } from '../frame/view-transitions'
 import type { LineTarget } from '../preview/line-target'
 import type { View } from '../frame/view-history'
 import { frontView, initialTabs, type Tabs } from '../frame/tabs'
@@ -58,7 +58,10 @@ export interface ViewChange {
   left: readonly Content[]
   /** Eine bewusst veränderte Anordnung darf einen Teilstand der Wiederherstellung ersetzen. */
   arrangementEdited: boolean
-  workspaceHistory?: WorkspaceHistory
+  /** Die Tabs vorher und nachher: Der Verlauf je Tab (app-rahmen/96) unterscheidet so einen Wechsel des Tabs. */
+  tabs: { before: Tabs; after: Tabs }
+  /** Ein Workspace kam in seinen Tab (`switchWorkspace`): Davor und danach sind Einträge in dessen Verlauf. */
+  workspace?: true
 }
 
 /**
@@ -110,19 +113,20 @@ export const useViewStore = defineStore('view', () => {
   const frameNow = (): Frame => ({ tabs: tabs.value, maximized: maximized.value, paneCount })
 
   /** Setzt den neuen Stand, an der einen Stelle; hat sich ein Tab oder die Ansicht geändert, hören die Zuhörer davon. */
-  function commit(after: Frame, workspaceHistory?: WorkspaceHistory, edited = true): void {
+  function commit(after: Frame, workspace = false, edited = true): void {
     const before = frameNow()
     tabs.value = after.tabs
     maximized.value = after.maximized
     paneCount = after.paneCount
-    if (!workspaceHistory && after.tabs === before.tabs) return
+    if (!workspace && after.tabs === before.tabs) return
     dropStaleJumps(heldLayoutsOf(after).flatMap(panesOf))
     const change = {
       before: frontView(before.tabs),
       after: frontView(after.tabs),
       left: leftContents(heldLayoutsOf(before), heldLayoutsOf(after)),
       arrangementEdited: edited && arrangementOf(before) !== arrangementOf(after),
-      ...(workspaceHistory && { workspaceHistory })
+      tabs: { before: before.tabs, after: after.tabs },
+      ...(workspace && { workspace: true as const })
     }
     for (const listener of [...listeners]) listener(change)
   }

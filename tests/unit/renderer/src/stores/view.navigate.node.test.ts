@@ -153,7 +153,7 @@ describe('navigate: Eintritt und Austritt', () => {
 
   it('Zurück und Vor zählen jedes Wiederherstellen', () => {
     const now = view.view
-    void view.navigate({ type: 'restore', view: { kind: 'grid' } })
+    void view.navigate({ type: 'restore', view: { kind: 'open', layout: single('p1', file('a.md')) } })
     void view.navigate({ type: 'restore', view: now })
     expect(view.restorations).toBe(2)
     expect(view.panes.map(({ content }) => content)).toEqual([file('a.md'), file('b.md')])
@@ -217,7 +217,7 @@ describe('Workspace wechseln', () => {
     const before = view.view
     const zoom = view.maximized
     const onCommit = vi.fn()
-    const result = view.switchWorkspace(undefined, { history: 'reset', onCommit })
+    const result = view.switchWorkspace(undefined, { onCommit })
     await answer('cancel')
     expect(await result).toBe(false)
     expect(editing.asking).toBeUndefined()

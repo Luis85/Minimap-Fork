@@ -6,7 +6,6 @@ import { useLeaveGuardsStore } from '@src/renderer/src/stores/leave-guards'
 import { useSessionsStore } from '@src/renderer/src/stores/sessions'
 import { useViewStore } from '@src/renderer/src/stores/view'
 import { useWorkspaceLibraryStore } from '@src/renderer/src/stores/workspace-library'
-import type { ViewChange } from '@src/renderer/src/stores/view'
 import type { StoredLayout } from '@src/shared/contract/stored-layout'
 import type { WorkspaceLibrary, WorkspaceLibraryRead } from '@src/shared/contract/workspace-library'
 import { sid } from '@tests/fakes/session-id'
@@ -362,17 +361,19 @@ describe('Workspace-Tabs und Bibliothek (app-rahmen/93)', () => {
     { id: second, name: 'Zwei', layout: zwei }
   ]
 
-  it('Wahl, Speichern und Öffnen setzen den Verlauf nie zurück', async () => {
+  it('Wahl, Speichern und Öffnen ändern nur den vorderen Tab, keinen fremden Verlauf (app-rahmen/96)', async () => {
     const { workspace, view } = await setup({ views })
-    const changes: ViewChange[] = []
-    view.onNavigated((change) => changes.push(change))
+    // Je Wechsel: Jeder Tab außer dem vorderen blieb, wie er war.
+    const ownTab: boolean[] = []
+    view.onNavigated(({ tabs: { before, after } }) =>
+      ownTab.push(after.list.every((tab) => tab.id === after.front || before.list.includes(tab)))
+    )
     await workspace.openView(first)
     await workspace.openView(second)
     await view.newWorkspaceTab()
     expect(await workspace.saveView('Drei')).toEqual({ ok: true })
     await workspace.openView(first)
-    expect(changes.some(({ workspaceHistory }) => workspaceHistory?.mode === 'reset')).toBe(false)
-    expect(changes.length).toBeGreaterThan(0)
+    expect(ownTab.length > 0 && ownTab.every(Boolean)).toBe(true)
   })
 
   it('„+“ öffnet einen leeren, unbenannten Tab; „Als Workspace speichern …“ benennt ihn und nimmt ihn auf', async () => {

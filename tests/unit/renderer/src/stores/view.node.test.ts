@@ -189,22 +189,22 @@ describe('was der Hauptbereich zeigt', () => {
     expect(ids()).toEqual(['p2', 'p3', 'p4'])
   })
 
-  it('Zurück und Vor aus der Anordnung heraus lassen den Workspace-Tab stehen; zurück kommt er mit denselben Feldern (app-rahmen/44, 92)', () => {
+  it('Zurück und Vor im Workspace-Tab bleiben in ihm; das Feld, das bleibt, behält seine ID (app-rahmen/44, 96)', () => {
     void view.navigate({ type: 'split', edge: 'right', content: file('b.md') })
-    view.moveDivider([], 0, 30, () => 0)
-    const shown = view.layout
-    void view.navigate({ type: 'restore', view: { kind: 'grid' } })
-    expect(view.view).toEqual({ kind: 'grid' })
-    expect(view.arrangement).toBe(shown)
+    const workspace = view.frontTab?.id
+    void view.navigate({ type: 'restore', view: openView(file('a.md')) })
+    expect(view.frontTab?.id).toBe(workspace)
+    expect(view.frontTab?.kind).toBe('workspace')
+    expect(ids()).toEqual(['p1'])
     void view.navigate({
       type: 'restore',
       view: openView(file('a.md'), { side: 'right', content: file('b.md'), active: 'base' })
     })
-    expect(view.frontTab?.kind).toBe('workspace')
-    expect(view.tabs.list).toHaveLength(2)
-    expect(ids()).toEqual(['p1', 'p2'])
+    expect(view.frontTab?.id).toBe(workspace)
+    expect(view.tabs.list).toHaveLength(1)
+    expect(ids()[0]).toBe('p1')
+    expect(view.panes.map(({ content }) => content)).toEqual([file('a.md'), file('b.md')])
     expect(view.activePane).toBe('p1')
-    expect(sharesOf(view.layout)).toEqual([30, 70])
   })
 
   it('keine Grenze für die Zahl der Felder', () => {
