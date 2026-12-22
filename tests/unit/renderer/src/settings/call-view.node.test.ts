@@ -19,8 +19,11 @@ import {
   pathsOf,
   rowsOf,
   settablePath,
+  shownWord,
   splitWords,
   textOf,
+  variableLink,
+  variableName,
   variablesOf,
   wordParts
 } from '@src/renderer/src/settings/call-view'
@@ -95,6 +98,13 @@ describe('Wörter', () => {
     expect(wordParts('mma_…')).toEqual([{ text: 'mma_…', kind: 'secret' }])
   })
 
+  it('zeigt Wörter wie in der Shell, Platzhalter ohne Anführungszeichen', () => {
+    expect(shownWord('')).toBe("''")
+    expect(shownWord('<model>')).toBe('<model>')
+    expect(shownWord('{"a":1}')).toBe(`'{"a":1}'`)
+    expect(shownWord("it's")).toBe("'it'\\''s'")
+  })
+
   it('trennt die Eingabe der Zusatzargumente in Wörter und zurück', () => {
     expect(splitWords('--add-dir "../mit leer" \'x y\' --flag')).toEqual(['--add-dir', '../mit leer', 'x y', '--flag'])
     expect(splitWords(joinWords(['a b', '', '--c']))).toEqual(['a b', '', '--c'])
@@ -133,5 +143,13 @@ describe('Zeilen der Zusatzvariablen (Q22)', () => {
     const rows = rowsOf(saved)
     rows[0]!.secret = true
     expect(variablesOf(rows)[0]).toEqual({ name: 'OFFEN', value: 'sichtbar', secret: true })
+  })
+})
+
+describe('Benutzte Vorlagenvariablen (Q23)', () => {
+  it('nennt eine Variable in der Sprache der App und führt zu Vorlagen', () => {
+    expect(variableName('project', 'de')).toBe('{{projekt}}')
+    expect(variableName('project', 'en')).toBe('{{project}}')
+    expect(variableLink('project')).toEqual({ section: 'workflow-templates', setting: 'variable-project' })
   })
 })

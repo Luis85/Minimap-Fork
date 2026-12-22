@@ -6,6 +6,8 @@
  */
 import { CLI_CALL_PATHS } from '../../../shared/cli-calls/catalog'
 import type { CallEntry, CallPath, CallValue } from '../../../shared/cli-calls/types'
+import type { Language } from '../../../shared/i18n'
+import { templateVariables } from '../../../shared/template-variables/registry'
 
 /** Die Anbieter mit Teil „Aufruf“ (Spec „Oberfläche“: außer Ollama); Minimaps eigene Prozesse haben keinen. */
 export const CALL_PROVIDERS = ['claude', 'codex', 'antigravity'] as const
@@ -112,6 +114,16 @@ export function wordParts(word: string): { text: string; kind: WordKind }[] {
     .map((text) => ({ text, kind: /^<[a-z][a-z0-9._-]*>$/.test(text) ? 'placeholder' : 'plain' }))
 }
 
+/**
+ * Ein Wort, wie die Vorschau es zeigt: wie in einer Shell, leer als `''`, mit Leerraum oder Sonderzeichen in einfachen
+ * Anführungszeichen; Platzhalter und Gekürztes bleiben ohne. Die Zeile zum Kopieren schreibt `copy-line.ts` je System.
+ */
+export function shownWord(word: string): string {
+  if (word === '') return "''"
+  if (/^[\w@%+=:,./<>…-]+$/.test(word)) return word
+  return "'" + word.replaceAll("'", "'\\''") + "'"
+}
+
 /** Trennt die Eingabe der Zusatzargumente in Wörter; Anführungszeichen halten Leerraum zusammen. */
 export function splitWords(text: string): string[] {
   const words: string[] = []
@@ -157,4 +169,17 @@ export function variablesOf(rows: readonly VariableRow[]): SavedVariable[] {
       if (secret && keep && value === '') return { name, secret: true, keep }
       return secret ? { name, value, secret: true } : { name, value }
     })
+}
+
+/**
+ * Wohin der Verweis einer benutzten Vorlagenvariable führt (Q23): ihr Eintrag in Vorlagen › Variablen, Anker
+ * `variable-<Kennung im Verzeichnis>`. Ein Ziel, das so beginnt, öffnet dort den Reiter „Variablen“ (cli-aufrufe/38);
+ * bis dahin bleibt es beim Abschnitt Vorlagen. Nur hier ändern.
+ */
+export const variableLink = (id: string) => ({ section: 'workflow-templates', setting: 'variable-' + id }) as const
+
+/** Der Name einer Vorlagenvariable in der Sprache der App, wie man sie schreibt: `{{projekt}}`. */
+export function variableName(id: string, language: Language): string {
+  const variable = templateVariables.find((candidate) => candidate.id === id)
+  return '{{' + (variable?.names[language] ?? id) + '}}'
 }

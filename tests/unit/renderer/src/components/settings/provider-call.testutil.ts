@@ -1,0 +1,104 @@
+/**
+ * Ein falscher Hauptprozess für den Teil „Aufruf“ (cli-aufrufe/10): die Abweichungen je Weg im Speicher, Vorschau und
+ * Prüfung aus `shared/cli-calls` wie `createCliCallOverrides`, geheime Werte nur als „gesetzt“ wie die Route (Q22),
+ * jede Änderung als `cliCalls.changed`.
+ */
+import { entryProblem, extraProblems, variableProblem } from '@src/shared/cli-calls/compose'
+import { previewCall, previewCalls } from '@src/shared/cli-calls/preview'
+import { previewProfiles } from '@src/shared/cli-calls/profile-preview'
+import { pathsOf, withEntry } from '@src/shared/cli-calls/stored'
+import { usedVariables } from '@src/shared/cli-calls/template'
+import type { ExtraVariable, PathOverrides } from '@src/shared/cli-calls/types'
+import { contract } from '@src/shared/contract'
+import type { HostInfo } from '@src/shared/host'
+import { createFakeApi } from '@tests/unit/fake-api'
+
+type Variables = (ExtraVariable | { name: string; secret: true; keep: string })[]
+
+const plain = (overrides: PathOverrides) =>
+  JSON.parse(
+    JSON.stringify({
+      ...overrides,
+      ...(overrides.env && {
+        env: overrides.env.map(({ name, value, secret }) =>
+          secret ? { name, secret: true, set: value !== '' } : { name, value }
+        )
+      })
+    })
+  )
+
+export function fakeCallsMain(initial: Record<string, PathOverrides> = {}, host: HostInfo = { id: 'darwin' }) {
+  const paths: Record<string, PathOverrides | undefined> = { ...initial }
+  const api = createFakeApi({ host })
+  const programs: Record<string, string | undefined> = { claude: '/usr/local/bin/claude' }
+  const chosen: Record<string, boolean> = {}
+  const changed = (ids: string[]) => api.emit('cliCalls.changed', { paths: ids })
+
+  api.answer(contract.cliCalls.preview, ({ path }) => {
+    const overrides = paths[path] ?? {}
+    const preview = previewCall(path, overrides)
+    if ('reason' in preview) return preview
+    const calls = previewCalls(path, overrides)
+    return {
+      preview: JSON.parse(JSON.stringify(preview)),
+      overrides: plain(overrides),
+      profiles: JSON.parse(JSON.stringify(previewProfiles(path, overrides))),
+      ...(calls && { calls: JSON.parse(JSON.stringify(calls)) }),
+      variables: usedVariables(overrides)
+    }
+  })
+  api.answer(contract.cliCalls.setOverride, ({ path, change }) => {
+    const current = paths[path]
+    if (change.part === 'entry') {
+      const problem = entryProblem(path, change.entry, change.value)
+      if (problem) return { reason: problem === 'unknown' ? 'value-invalid' : problem }
+      paths[path] = withEntry(current, change.entry, change.value)
+    }
+    if (change.part === 'extra') {
+      const problem = extraProblems(path, change.args).find((reason) => reason !== undefined)
+      if (problem) return { reason: problem }
+      paths[path] = { ...current, extra: change.args }
+    }
+    if (change.part === 'env') {
+      const variables: ExtraVariable[] = []
+      for (const variable of change.variables as Variables) {
+        if (!('keep' in variable)) variables.push(variable)
+        else {
+          const kept = current?.env?.find((stored) => stored.secret && stored.name === variable.keep)
+          if (!kept) return { reason: 'value-invalid' }
+          variables.push({ name: variable.name, value: kept.value, secret: true })
+        }
+      }
+      const problem = variables.map(variableProblem).find((reason) => reason !== undefined)
+      if (problem) return { reason: problem }
+      paths[path] = { ...current, env: variables }
+    }
+    changed([path])
+    return { saved: true }
+  })
+  api.answer(contract.cliCalls.resetOverride, (target) => {
+    if (target.scope === 'provider') {
+      const ids = pathsOf(target.provider)
+      for (const id of ids) delete paths[id]
+      changed(ids)
+      return { saved: true }
+    }
+    const current = paths[target.path]
+    if (target.scope === 'entry') paths[target.path] = withEntry(current, target.entry, undefined)
+    else if (target.scope === 'extra' || target.scope === 'env')
+      paths[target.path] = { ...current, [target.scope]: undefined }
+    else delete paths[target.path]
+    changed([target.path])
+    return { saved: true }
+  })
+  api.answer(contract.cliCalls.program, ({ provider, action }) => {
+    if (action === 'choose') {
+      programs[provider] = '/opt/gewaehlt/' + provider
+      chosen[provider] = true
+    }
+    if (action === 'reset') chosen[provider] = false
+    const file = programs[provider]
+    return file ? { file, chosen: !!chosen[provider] } : { reason: 'program-missing', chosen: !!chosen[provider] }
+  })
+  return { api, paths }
+}

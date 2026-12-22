@@ -24,6 +24,9 @@ const SECTIONS: Record<SectionId, Component> = {
   // Anbieter › Verbindungen und Diagnose (app-rahmen/86)
   connections: lazy(() => import('./SettingsProviderChecks.vue')),
 
+  // Anbieter › Aufruf (cli-aufrufe/10)
+  calls: lazy(() => import('./ProviderCallSection.vue')),
+
   // Anbieter › Ollama (ollama-integration/09, G23)
   ollama: lazy(() => import('./ProviderOllama.vue')),
 

@@ -28,6 +28,8 @@ export const settingsPage = {
     'environment-file': 'Ordner',
     providers: 'Vorgaben',
     connections: 'Verbindungen und Diagnose',
+    /** Der Aufruf je Anbieter (cli-aufrufe/10). */
+    calls: 'Aufruf',
     /** Der Eintrag Ollama (ollama-integration/09, G23). */
     ollama: providerSettings.ollama,
     'inbox-messages': 'Nachrichten',
