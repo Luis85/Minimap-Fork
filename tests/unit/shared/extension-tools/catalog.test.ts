@@ -12,7 +12,11 @@ import { isExtEventName } from '@src/shared/contract/events/extension'
 import { corePlugins } from '@src/shared/plugins'
 
 /** Eine API ohne Verbindung: Nur ihre Bereiche und Methoden zählen hier. */
-const surface = createExtensionApi({} as ExtensionApiClient, { id: 'probe' }, () => () => {}).api
+const surface = createExtensionApi(
+  {} as ExtensionApiClient,
+  { id: 'probe', diagnosticNames: ['refresh'], diagnostic: () => {} },
+  () => () => {}
+).api
 
 describe('describe_api beschreibt die Fläche für Autoren (erweiterungen/17)', () => {
   const { areas } = describeApi()
