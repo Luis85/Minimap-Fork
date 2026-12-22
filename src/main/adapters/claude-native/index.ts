@@ -140,9 +140,10 @@ async function run(
     },
     settled: answers.settled,
     denied: answers.denied,
-    consumption(inputTokens, outputTokens, costUSD) {
+    consumption(inputTokens, outputTokens, costUSD, meter) {
       session.emit({
         kind: 'usage',
+        meter,
         runId,
         sessionId,
         inputTokens,

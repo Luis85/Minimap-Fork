@@ -1,8 +1,6 @@
 <script setup lang="ts">
 import { computed, ref, onBeforeUnmount } from 'vue'
-import { useWorkContextsStore } from '../../stores/work-contexts'
-import { useWorkContextEventsStore } from '../../stores/work-context-events'
-import { usePullRequestsStore } from '../../stores/pull-requests'
+import { useEvidence, useInvestigation } from '../../composables/use-investigation'
 import { useSessionsStore } from '../../stores/sessions'
 import { useRepositoryState } from '../../composables/use-repository-state'
 import { useRightSidebarStore } from '../../stores/right-sidebar'
@@ -17,9 +15,8 @@ const props = defineProps<{ hash: string; file?: string | undefined }>()
 const messages = useGitCenterMessages()
 const c = computed(() => messages.value.gitCenter)
 const attribution = computed(() => (props.hash ? c.value.unattributed : props.file))
-const contexts = useWorkContextsStore()
-const events = useWorkContextEventsStore()
-const requests = usePullRequestsStore()
+const { load: readEvidence, contexts, events, requests } = useEvidence()
+const navigation = useInvestigation()
 const sessions = useSessionsStore()
 const { worktrees } = useRepositoryState()
 const sidebar = useRightSidebarStore()
@@ -37,6 +34,9 @@ const sections = computed(() => [
   { label: c.value.contextOnly, ids: links.value.related },
   { label: c.value.fileEvidence + ' · ' + props.file, ids: fileSessions(props.file, facts.value) }
 ])
+const traces = computed(() =>
+  navigation.available('harnessDetails') ? [...new Set(sections.value.flatMap((s) => s.ids))] : []
+)
 const known = computed(() => new Map((sessions.sessions ?? []).map((session) => [String(session.id), session])))
 function sessionName(id: string) {
   const session = known.value.get(id)
@@ -52,21 +52,11 @@ let alive = true
 onBeforeUnmount(() => {
   alive = false
 })
-async function readEvidence() {
-  const list = contexts.loaded ? contexts.contexts : await contexts.load()
-  partial.value = !list
-  for (const ctx of list ?? []) {
-    if (!alive) return
-    if (!events.facts[ctx.id]) await events.load(ctx.id)
-    if (!events.facts[ctx.id]) partial.value = true
-  }
-}
 async function load(event: Event) {
   if (busy.value || !(event.target instanceof HTMLDetailsElement) || !event.target.open) return
   busy.value = true
   try {
-    if (available.value && !requests.snapshot && !requests.loading) await requests.load()
-    await readEvidence()
+    partial.value = await readEvidence(() => alive)
   } catch {
     partial.value = true
   } finally {
@@ -86,6 +76,9 @@ async function load(event: Event) {
         {{ sessionName(id) }}
       </button>
     </template>
+    <button class="row" v-for="session in traces" :key="session" @click="navigation.open('harnessDetails', session)">
+      {{ c.traceSession }} · {{ sessionName(session) }}
+    </button>
     <button class="row" v-for="id in links.contexts" :key="id" @click="actions.openWorkContext(id)">
       {{ contexts.contexts.find((ctx) => ctx.id === id)?.title ?? id }}
     </button>

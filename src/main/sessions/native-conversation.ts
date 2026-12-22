@@ -391,6 +391,7 @@ export function createNativeConversation(
     subscribe,
     replay,
     changes: changes.changes,
+    evidence: changes.evidence,
     changeFile: changes.changeFile,
     gitStatus: changes.gitStatus,
     gitAction: observeGitActions(changes.gitAction, entry, observe),

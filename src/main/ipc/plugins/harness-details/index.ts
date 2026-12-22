@@ -6,10 +6,11 @@ import type { WindowRegistry } from '../../../ports/window-registry'
 import type { CoreContext } from '../core-context'
 import type { CoreFields } from '../core-fields'
 import { defineMainPlugin } from '../define'
+import { attachEvidence } from './evidence'
 import { readTurns } from './turns'
 interface HarnessCore {
   registry: Pick<WindowRegistry, 'environmentOf'>
-  nativeSessions: Pick<NativeSessions, 'relations' | 'retainRunLogs'>
+  nativeSessions: Pick<NativeSessions, 'relations' | 'retainRunLogs' | 'find'>
   settings: Pick<Settings, 'get'>
 }
 type Context = CoreContext<HarnessCore, Record<never, never>, typeof harnessDetailsWithContract>
@@ -18,7 +19,7 @@ export const harnessDetailsMain = defineMainPlugin(harnessDetailsWithContract, {
   contributes: { environmentOpened: () => ({ dispose: () => undefined }) },
   fields: {
     registry: { environmentOf: true },
-    nativeSessions: { relations: true, retainRunLogs: true },
+    nativeSessions: { relations: true, retainRunLogs: true, find: true },
     settings: { get: true }
   } satisfies CoreFields<HarnessCore>,
   routes: (router, { core, own }: Context) => {
@@ -30,7 +31,9 @@ export const harnessDetailsMain = defineMainPlugin(harnessDetailsWithContract, {
           if (!root) return null
           const found = core.nativeSessions.relations(root)
           if ('reason' in found) return null
-          return readTurns(found.value, input)
+          const snapshot = readTurns(found.value, input)
+          if (snapshot.detail) await attachEvidence(core.nativeSessions, root, found.value, snapshot.detail)
+          return core.registry.environmentOf(sender)?.path === root ? snapshot : null
         }
       })
     }

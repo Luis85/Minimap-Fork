@@ -2,14 +2,15 @@
 import { computed, ref } from 'vue'
 import { useHarnessMessages } from '../../composables/use-harness-messages'
 import type { Turn } from '../../../../shared/harness/turns'
-import RunMetrics from './RunMetrics.vue'
 import HarnessActivity from './HarnessActivity.vue'
-const props = defineProps<{ frozen: boolean; turn: Turn; name: string; date: string }>()
+const props = defineProps<{ frozen: boolean; turn: Turn }>()
 const emit = defineEmits<{ freeze: [] }>()
 const messages = useHarnessMessages()
 const c = computed(() => messages.value.harnessDetails)
 const stages = ['input', 'system', 'activity', 'output'] as const
-const stage = ref<(typeof stages)[number]>(props.turn.steps.length ? 'activity' : 'system')
+const stage = ref<(typeof stages)[number]>(
+  props.turn.steps.length || props.turn.status === 'active' || props.turn.meter?.calls.length ? 'activity' : 'system'
+)
 const visible = ref(false)
 const guidance = computed(() => (props.frozen ? c.value.stable : c.value.inspect))
 const visibility = computed(() => (visible.value ? c.value.hide : c.value.reveal))
@@ -56,9 +57,6 @@ const response = computed(
 </script>
 <template>
   <article>
-    <div class="meta">{{ turn.provider }} · {{ c.turn }} {{ turn.ordinal }} · {{ date }}</div>
-    <h2>{{ name }}</h2>
-    <RunMetrics :turn="turn" />
     <div class="flow">
       <button v-for="(item, index) in stages" :key="item" :aria-pressed="item === stage" @click="choose(item)">
         <b>{{ String(index + 1).padStart(2, '0') }}</b>
@@ -94,17 +92,12 @@ article {
   overflow-wrap: anywhere;
   line-height: 1.55;
 }
-.meta,
 p,
 dt,
 span {
   color: var(--muted);
 }
-h2 {
-  font-size: var(--text-l, 16px);
-  margin: 4px 0 24px;
-  line-height: 1.3;
-}
+
 .flow {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));

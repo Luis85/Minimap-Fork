@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, ref, useTemplateRef } from 'vue'
 import type { GitDiffTarget } from '../../../../shared/git/git-bar'
+import { useInvestigation } from '../../composables/use-investigation'
 import { useGitCenter } from '../../composables/use-git-center'
 import { useGitCenterMessages } from '../../composables/use-git-center-messages'
 import { repositoryScope, type HistoryScope } from '../../../../shared/git/explore'
@@ -118,6 +119,11 @@ function showFile(file: GitDiffTarget) {
   reset()
   target.value = file
 }
+useInvestigation().receive(
+  'gitControlCenter',
+  () => !!ready.value,
+  (hash) => browse(hash)
+)
 </script>
 
 <template>

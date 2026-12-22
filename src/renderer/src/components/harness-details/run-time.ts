@@ -10,6 +10,7 @@ export function formatElapsed(ms: number, locale: string, c: { ms: string; secon
 }
 export function timeSpan(turn: Turn) {
   const times = turn.steps.flatMap((step) => (step.at == null ? [] : [step.at, step.at + (step.duration ?? 0)]))
+  for (const call of turn.meter?.calls ?? []) times.push(call.at, call.at + call.duration)
   if (turn.at != null) times.push(turn.at)
   if (turn.endedAt != null) times.push(turn.endedAt)
   if (turn.sampledAt != null) times.push(turn.sampledAt)

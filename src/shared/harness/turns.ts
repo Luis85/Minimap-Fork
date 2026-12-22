@@ -1,3 +1,4 @@
+import { runMeter } from '../sessions/native-meter'
 import { maskText } from '../util/mask-secrets'
 import * as v from 'valibot'
 import type { NativeEvent } from '../sessions/native-session'
@@ -5,7 +6,7 @@ import type { HistoryEntry } from '../session'
 
 export const logLimit = 100
 const step = v.object({
-  kind: v.picklist(['tool', 'permission', 'steer', 'context', 'subagent', 'block']),
+  kind: v.picklist(['tool', 'permission', 'steer', 'context', 'subagent', 'block', 'call']),
   name: v.string(),
   state: v.string(),
   output: v.string(),
@@ -21,10 +22,34 @@ const row = v.object({
   at: v.nullable(v.number()),
   status: v.picklist(['completed', 'active', 'interrupted', 'failed', 'unknown']),
   tools: v.number(),
-  revision: v.number()
+  revision: v.number(),
+  metrics: v.optional(
+    v.object({
+      duration: v.nullable(v.number()),
+      tokens: v.nullable(v.number()),
+      cost: v.nullable(v.number()),
+      model: v.string(),
+      failures: v.number()
+    })
+  )
+})
+const change = v.object({
+  path: v.string(),
+  verified: v.boolean(),
+  sequence: v.nullable(v.number()),
+  patch: v.string(),
+  clipped: v.boolean(),
+  added: v.number(),
+  removed: v.number()
 })
 const turn = v.object({
+  changes: v.optional(v.array(change)),
+  incomplete: v.optional(v.boolean()),
+  failure: v.optional(v.string()),
+  startedAt: v.optional(v.number()),
+  firstOutput: v.optional(v.number()),
   ...row.entries,
+  meter: v.optional(runMeter),
   endedAt: v.optional(v.number()),
   sampledAt: v.optional(v.number()),
   costUSD: v.optional(v.number()),
@@ -132,6 +157,7 @@ export function nativeTurn(
   const usage = events.findLast((e) => e.kind === 'usage')
   const end = events.findLast((e) => e.kind === 'completed' || e.kind === 'failed' || e.kind === 'interrupted')
   const steps = collect(events, observed)
+  const firstText = events.find((e) => e.kind === 'text-delta' || (e.kind === 'block' && e.block.author === 'agent'))
   const output =
     events.flatMap((e) => (e.kind === 'text-delta' ? [e.text] : [])).join('') ||
     steps
@@ -140,9 +166,13 @@ export function nativeTurn(
       .join('\n\n')
   return {
     ...info,
+    startedAt: start && observed[start.sequence],
+    firstOutput: firstText && observed[firstText.sequence],
+    failure: end?.kind === 'failed' ? end.reason : undefined,
     sampledAt: info.status === 'active' ? Date.now() : undefined,
     endedAt: end && observed[end.sequence],
     costUSD: usage?.costUSD,
+    meter: usage?.meter,
     prompt: maskText(prompt).slice(0, 100000),
     references: references.map(maskText),
     model: start?.config.model ?? '',

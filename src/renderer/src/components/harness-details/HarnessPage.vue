@@ -1,11 +1,13 @@
 <script setup lang="ts">
-import { computed, ref, useTemplateRef } from 'vue'
+import { computed, ref, shallowRef, useTemplateRef } from 'vue'
 import { useHarnessMessages } from '../../composables/use-harness-messages'
+import type { Turn } from '../../../../shared/harness/turns'
+import { useInvestigation } from '../../composables/use-investigation'
 import { usePageHeading } from '../../composables/use-page-heading'
 import { useTurnLog } from '../../composables/use-turn-log'
 import LogPreferences from './LogPreferences.vue'
 import SessionPages from './SessionPages.vue'
-import HarnessFlow from './HarnessFlow.vue'
+import RunExplorer from './RunExplorer.vue'
 import { logLimit } from '../../../../shared/harness/turns'
 import { maskText } from '../../../../shared/util/mask-secrets'
 const props = defineProps<{ hidden?: boolean }>()
@@ -15,13 +17,24 @@ const c = computed(() => messages.value.harnessDetails)
 usePageHeading(useTemplateRef<HTMLElement>('title'))
 const { sessions, scope, through, page, terminal, log, detail, frozen, changed, failed, inspect, follow, reload } =
   useTurnLog(() => !!props.hidden)
+const baseline = shallowRef<Turn>()
 const rolling = ref(false)
+useInvestigation().receive(
+  'harnessDetails',
+  () => !props.hidden,
+  (id) => {
+    rolling.value = true
+    if (scope.value === id) follow()
+    else scope.value = id
+  }
+)
 const full = computed(() => !!scope.value && rolling.value)
 const logTitle = computed(() => (scope.value ? c.value.sessionLog : c.value.log))
 function latest() {
   rolling.value = false
   if (through.value) page()
 }
+const historyRows = computed(() => log.value?.rows ?? [])
 const rows = computed(() => log.value?.rows.slice(0, rolling.value ? logLimit : 5) ?? [])
 const current = computed(() => log.value?.rows.find((row) => row.key === detail.value?.key))
 const missing = computed(() => frozen.value && !current.value)
@@ -89,9 +102,12 @@ function date(at: number | null) {
           </template>
           <button v-else class="button small" @click="frozen = true">{{ c.pin }}</button>
         </div>
-        <HarnessFlow
+        <RunExplorer
           v-if="detail"
-          :key="detail.key"
+          :baseline="baseline"
+          @baseline="baseline = $event"
+          :rows="historyRows"
+          @inspect="inspect"
           :turn="detail"
           :frozen="frozen"
           :name="label(detail.session)"

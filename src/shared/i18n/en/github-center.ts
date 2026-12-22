@@ -1,5 +1,6 @@
 import type { githubCenter as German } from '../de/github-center'
 export const githubCenter: typeof German = {
+  traceSession: 'Session trace',
   stacks: 'PR stacks and merge order',
   stackHint:
     'Review matching levels in parallel. Base branches and blockers determine order. Check approvals and unresolved blockers before merging.',

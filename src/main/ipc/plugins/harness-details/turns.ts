@@ -7,6 +7,21 @@ interface Indexed {
   session: NativeEntry
   ordinal: number
 }
+function metrics(entry: Entry) {
+  const start = entry.events.find((e) => e.kind === 'started')
+  const usage = entry.events.findLast((e) => e.kind === 'usage')
+  const end = entry.events.findLast((e) => ['completed', 'interrupted', 'failed'].includes(e.kind))
+  const at = end && entry.observed?.[end.sequence]
+  const duration = at != null && entry.submittedAt != null && at >= entry.submittedAt ? at - entry.submittedAt : null
+  const failures = entry.events.filter((e) => e.kind === 'tool' && e.tool.status === 'failed').length
+  return {
+    duration,
+    tokens: usage ? usage.inputTokens + usage.outputTokens : null,
+    cost: usage?.costUSD ?? null,
+    model: start?.config.model ?? '',
+    failures
+  }
+}
 function rowOf({ entry, session, ordinal }: Indexed): TurnRow {
   const { snapshot } = session.conversation
   const active = snapshot.phase === 'active' && ordinal === session.conversation.history.length
@@ -15,6 +30,7 @@ function rowOf({ entry, session, ordinal }: Indexed): TurnRow {
     session: snapshot.sessionId,
     provider: snapshot.providerId,
     ordinal,
+    metrics: metrics(entry),
     at: entry.submittedAt ?? null,
     ...summary(entry.events, active)
   }

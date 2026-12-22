@@ -29,7 +29,7 @@ it('blättert bis zum ersten Auftrag und lässt die fixierte Eingabe beim Rückw
   await flushPromises()
   await wrapper.findAll('.tabs button')[1]!.trigger('click')
   for (let i = 0; i < 2; i++) {
-    await wrapper.findAll('nav button').at(-1)!.trigger('click')
+    await wrapper.findAll('aside nav button').at(-1)!.trigger('click')
     await flushPromises()
   }
   expect(wrapper.get('nav').text()).toContain('Turns 1 to 3')

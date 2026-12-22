@@ -1,5 +1,8 @@
 <script setup lang="ts">
 import { computed } from 'vue'
+import { measured, failures } from '../../../../shared/harness/metrics'
+import { waterfall } from '../../../../shared/harness/trace'
+import RunIntervals from './RunIntervals.vue'
 import { timeSpan, clockTime, formatElapsed } from './run-time'
 import { useHarnessMessages } from '../../composables/use-harness-messages'
 import { currentLocale } from '../../composables/use-i18n'
@@ -11,40 +14,46 @@ const scale = computed(() => timeSpan(props.turn))
 function duration(value?: number) {
   return value == null ? c.value.unknown : formatElapsed(value, currentLocale(), c.value)
 }
-function measured(step: Turn['steps'][number]) {
-  if (step.duration != null) return step.duration
-  const end = props.turn.sampledAt
-  if (end == null || step.at == null || !['running', 'pending'].includes(step.state)) return undefined
-  return Math.max(0, end - step.at)
-}
+const incidents = computed(() => failures(props.turn))
+const steps = computed(() =>
+  waterfall(props.turn).map((step) => ({
+    ...step,
+    kindLabel: step.action ?? step.kind,
+    stamp: clockTime(step.at, currentLocale()) || c.value.undated,
+    status: step.label || state(step.state),
+    retry: incidents.value.recovered.has(step.index) ? c.value.recovered : c.value.retryCount
+  }))
+)
 function position(step: Turn['steps'][number]) {
   const { start, span } = scale.value
   if (step.at == null || start === null || !span) return undefined
-  return { left: (100 * (step.at - start)) / span + '%', width: (100 * (measured(step) ?? 0)) / span + '%' }
+  return { left: (100 * (step.at - start)) / span + '%', width: (100 * (measured(step, props.turn) ?? 0)) / span + '%' }
 }
 function state(text: string) {
   return Object.entries(c.value).find(([key]) => key === text)?.[1] ?? text
 }
 </script>
 <template>
+  <RunIntervals :turn="turn" />
   <p>{{ scale.span ? c.overlap : c.noScale }}</p>
   <ol>
-    <li v-for="(step, i) in turn.steps" :key="i">
+    <li v-for="(step, i) in steps" :key="i">
       <div class="action">
-        <time>{{ clockTime(step.at, currentLocale()) || c.undated }}</time>
-        <strong>{{ c[step.action ?? step.kind] }}</strong>
-        <span>{{ state(step.state) }}</span>
+        <time>{{ step.stamp }}</time>
+        <strong>{{ c[step.kindLabel] }}</strong>
+        <span>{{ step.status }}</span>
         <span class="track" aria-hidden="true"
-          ><i v-if="position(step)" :style="position(step)" :class="[step.state, step.action ?? step.kind]"
+          ><i v-if="position(step)" :style="position(step)" :class="[step.state, step.kindLabel]"
         /></span>
-        <span>{{ duration(measured(step)) }}</span>
+        <span>{{ duration(measured(step, props.turn)) }}</span>
       </div>
+      <small v-if="incidents.attempts.has(step.index)">{{ step.retry }}</small>
       <template v-if="visible"
         ><strong>{{ step.name }}</strong>
         <pre v-if="step.output">{{ step.output }}</pre>
       </template>
     </li>
-    <li v-if="!turn.steps.length">{{ c.unknown }}</li>
+    <li v-if="!steps.length">{{ c.unknown }}</li>
   </ol>
 </template>
 <style scoped>
@@ -81,6 +90,9 @@ i {
   min-width: 3px;
   background: var(--accent);
   border-radius: 4px;
+}
+i.call {
+  background: var(--stage-violet);
 }
 i.read {
   background: var(--stage-teal);

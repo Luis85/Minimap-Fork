@@ -1,3 +1,4 @@
+import { createMeter } from './meter'
 import * as v from 'valibot'
 import { parsedJson } from '../../../shared/workflow/repo-config'
 import type { SessionId } from '../../../shared/brands'
@@ -13,6 +14,7 @@ const replyLimit = 256 * 1024
 const header = v.object({ type: v.string(), subtype: v.optional(v.string()), session_id: v.optional(v.string()) })
 const tokens = v.pipe(v.number(), v.safeInteger(), v.minValue(0))
 const final = v.object({
+  modelUsage: v.optional(v.unknown()),
   is_error: v.boolean(),
   usage: v.optional(v.fallback(v.optional(v.object({ input_tokens: tokens, output_tokens: tokens })), undefined)),
   total_cost_usd: v.optional(v.fallback(v.optional(v.pipe(v.number(), v.finite(), v.minValue(0))), undefined)),
@@ -56,7 +58,8 @@ export function readOutput(id: SessionId, send: (text: string) => void, stop: ()
   let count = 0
   let streamed = 0
   const actions = activities(extra)
-  const context = contextUsage(extra?.usage, extra?.compacted)
+  const meter = createMeter()
+  const context = contextUsage(extra?.usage, extra?.compacted, meter.observe)
   let pondered = 0
   const content = messages(actions, delta, context, reasoning)
 
@@ -157,7 +160,12 @@ export function readOutput(id: SessionId, send: (text: string) => void, stop: ()
   }
   function confirmed(response: v.InferOutput<typeof final>, exitCode: number): Outcome {
     if (response.usage)
-      extra?.consumption?.(response.usage.input_tokens, response.usage.output_tokens, response.total_cost_usd)
+      extra?.consumption?.(
+        response.usage.input_tokens,
+        response.usage.output_tokens,
+        response.total_cost_usd,
+        meter.report(response)
+      )
     if (denied(response.permission_denials)) return { kind: 'failed', reason: 'permission-required', reusable: !!extra }
     if (response.is_error) {
       return { kind: 'failed', reason: failure(response), reusable: true }

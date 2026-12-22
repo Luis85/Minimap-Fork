@@ -1,4 +1,5 @@
 export const githubCenter = {
+  traceSession: 'Session-Ablauf',
   stacks: 'PR-Stapel und Reihenfolge',
   stackHint:
     'Gleiche Stufen können parallel geprüft werden. Basis und Blocker bestimmen die Reihenfolge. Vor dem Merge Freigaben und offene Blocker prüfen.',

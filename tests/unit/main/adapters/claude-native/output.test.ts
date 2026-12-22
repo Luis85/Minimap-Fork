@@ -69,10 +69,15 @@ function setup(profile: 'read-only' | 'approval' = 'read-only', shell = false) {
 }
 it('übernimmt nur Kosten und Tokenzahlen des bestätigten Ergebnisses', () => {
   const { write, output, consumption } = setup()
-  write(init, { ...terminal, usage: { input_tokens: 30, output_tokens: 15 }, total_cost_usd: 0.012 })
+  write(init, {
+    ...terminal,
+    usage: { input_tokens: 30, output_tokens: 15 },
+    total_cost_usd: 0.012,
+    modelUsage: { demo: { costUSD: 0.012 } }
+  })
   expect(consumption).not.toHaveBeenCalled()
   expect(output.end(exit)).toEqual({ kind: 'completed' })
-  expect(consumption).toHaveBeenCalledWith(30, 15, 0.012)
+  expect(consumption).toHaveBeenCalledWith(30, 15, 0.012, { calls: [], models: [{ model: 'demo', costUSD: 0.012 }] })
 })
 const bashInit = { ...editInit, tools: [...editInit.tools, 'Bash'] }
 it('erkennt die abgelaufene Anmeldung nur bei einem bestätigten CLI-Fehler', () => {

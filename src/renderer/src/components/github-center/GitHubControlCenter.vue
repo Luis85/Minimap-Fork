@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, nextTick, ref, useTemplateRef, watch } from 'vue'
+import { useInvestigation } from '../../composables/use-investigation'
 import { usePageHeading } from '../../composables/use-page-heading'
 import { usePrWorkspace } from '../../composables/use-pr-workspace'
 import { usePrMessages } from '../../composables/use-pr-messages'
@@ -41,6 +42,13 @@ watch([() => store.id, () => store.creating], async () => {
   if (content.value) content.value.scrollTop = 0
   if (!listing.value) content.value?.focus({ preventScroll: true })
 })
+const navigation = useInvestigation()
+navigation.receive(
+  'githubControlCenter',
+  () => !!store.snapshot,
+  (id) => store.open(id)
+)
+const sessions = computed(() => (navigation.available('harnessDetails') ? (store.selected?.sessions ?? []) : []))
 </script>
 <template>
   <section class="pr-page github-center">
@@ -63,6 +71,14 @@ watch([() => store.id, () => store.creating], async () => {
           <PrDetail :key="store.selected.id" :pr="store.selected">
             <template #status
               ><GithubChecks v-if="store.inspection" :inspection="store.inspection" />
+              <button
+                v-for="session in sessions"
+                :key="session"
+                class="button small"
+                @click="navigation.open('harnessDetails', session)"
+              >
+                {{ c.traceSession }} · {{ session }}
+              </button>
               <GithubRuns
                 v-if="store.selected.github && store.snapshot?.login"
                 :key="store.selected.github.head + store.snapshot.login"

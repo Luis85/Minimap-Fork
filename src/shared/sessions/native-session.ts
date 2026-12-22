@@ -1,3 +1,4 @@
+import { runMeter } from './native-meter'
 import * as v from 'valibot'
 import type { SessionStatus } from '../session'
 import { contextReading, contextUsage, lastKnown } from './native-context-usage'
@@ -103,6 +104,7 @@ export const nativeEvent = v.variant('kind', [
   v.strictObject({
     ...runEvent,
     kind: v.literal('usage'),
+    meter: v.optional(runMeter),
     inputTokens: sequence,
     outputTokens: sequence,
     costUSD: v.optional(v.pipe(v.number(), v.minValue(0), v.maxValue(Number.MAX_VALUE)))

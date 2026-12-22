@@ -37,7 +37,12 @@ export function nativeEvents(entry: NativeEntry, sessions?: Pick<SessionEventSou
   function remember(event: NativeEvent) {
     const turn = entry.conversation.history.at(-1)
     if (!turn) return
+    const previous = turn.events.at(-1)
     turn.events.push(display(event))
+    if (event.kind === 'text-delta' && previous?.kind !== 'text-delta') {
+      const times = (turn.observed ??= {})
+      times[event.sequence] = Date.now()
+    }
     if (
       ![
         'started',
