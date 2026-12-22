@@ -37,7 +37,7 @@ const all =
     reasons: T & ([ReasonOf<F>] extends [T[number]] ? unknown : { missing: Exclude<ReasonOf<F>, T[number]> })
   ): MethodSpec<F> => ({ signature, reasons })
 
-type Api<A extends Area, M extends keyof ExtensionApi[A]> = ExtensionApi[A][M]
+type Api<A extends Area, M extends keyof NonNullable<ExtensionApi[A]>> = NonNullable<ExtensionApi[A]>[M]
 
 const READ = ['not-open', 'missing', 'not-a-file', 'outside', 'too-large', 'not-text', 'failed'] as const
 const WRITE = ['expect-required', 'blocked', 'locked', 'changed', 'exists', 'denied', 'no-space', 'read-only'] as const
@@ -58,7 +58,7 @@ const TICKET = [
   'failed'
 ] as const
 
-export const API_SURFACE: { readonly [A in Area]: AreaSpec<ExtensionApi[A]> } = {
+export const API_SURFACE: { readonly [A in Area]: AreaSpec<NonNullable<ExtensionApi[A]>> } = {
   environment: {
     about: 'The active folder: of the window, in the extension host the one of the focused window.',
     methods: {
@@ -139,6 +139,13 @@ export const API_SURFACE: { readonly [A in Area]: AreaSpec<ExtensionApi[A]> } = 
     methods: {
       loadData: all<Api<'data', 'loadData'>>()('loadData() → { data }', ['unreadable']),
       saveData: all<Api<'data', 'saveData'>>()('saveData(data) → { saved: true }, up to 1 MB', ['failed', 'too-large'])
+    }
+  },
+  diagnostics: {
+    about:
+      'Optional for a main part with named diagnostics in its manifest. The host supplies identity and timing. Never send text or paths.',
+    methods: {
+      start: all<Api<'diagnostics', 'start'>>()("start(operation) → finish('ok' | 'failed') or undefined", [])
     }
   },
   logger: {

@@ -46,6 +46,7 @@ type DirectRoutes = Pick<
   | 'ollama'
   | 'gitFiles'
   | 'git'
+  | 'trackActivity'
   | 'studioInventory'
   | 'files'
   | 'watcher'
