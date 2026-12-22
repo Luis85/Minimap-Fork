@@ -10,7 +10,13 @@ import type { NativeChangeSet } from '../../../shared/sessions/native-changes'
 import type { NativePlace } from '../../../shared/sessions/native-place'
 import { entryInside, pathPlatformFor } from '../../../shared/path-containment'
 import { api } from '../app/api'
-import { folderParts, otherTrees, producedFiles, type ProducedFile } from '../sessions/native-environment'
+import {
+  folderParts,
+  otherTrees,
+  producedFiles,
+  sessionBranch,
+  type ProducedFile
+} from '../sessions/native-environment'
 import { useEditingStore } from '../stores/editing'
 import { useEnvironmentStore } from '../stores/environment'
 import { useExplorerStore } from '../stores/explorer'
@@ -54,12 +60,9 @@ export function useNativeEnvironment(props: Inputs) {
     const entry = inside(folder.value)
     return entry === undefined ? undefined : entry ? entry + '/' : ''
   })
-  const branch = computed(() => {
-    const tree = worktrees.worktrees.find((item) => item.path === folder.value)
-    if (tree?.branch) return tree.branch
-    if (folder.value && folder.value === root.value) return git.branch ?? undefined
-    return undefined
-  })
+  const branch = computed(() =>
+    sessionBranch(folder.value, worktrees.worktrees, { path: root.value, branch: git.branch })
+  )
   const trees = computed(() =>
     folder.value
       ? otherTrees(worktrees.worktrees, { folder: folder.value, root: root.value, rootBranch: git.branch }, platform)
@@ -140,3 +143,5 @@ export function useNativeEnvironment(props: Inputs) {
   }
   return { facts, files, memoryFailed, actions }
 }
+
+export type NativeEnvironmentView = ReturnType<typeof useNativeEnvironment>

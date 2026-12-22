@@ -3,7 +3,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { absolutePath } from '@src/shared/brands'
-import { claudeProjectSlug, nativePlace } from '@src/main/adapters/node-files/native-place'
+import { claudeProjectSlug, nativePlaceReader } from '@src/main/adapters/node-files/native-place'
 
 let base: string
 beforeEach(async () => {
@@ -45,7 +45,7 @@ it('liest Repository und Gedächtnis am Hauptordner, auch aus einem Worktree', a
     'rev-parse': join(main, '.git') + '\n',
     'remote get-url origin': 'git@github.com:MichaelKayos/Minimap.git\n'
   })
-  const place = nativePlace(git, shell)
+  const place = nativePlaceReader(git, shell)
   expect(await place.facts('claude', tree)).toEqual({
     repository: { name: 'MichaelKayos/Minimap', url: 'https://github.com/MichaelKayos/Minimap' },
     memory: true
@@ -57,7 +57,7 @@ it('liest Repository und Gedächtnis am Hauptordner, auch aus einem Worktree', a
 it('ohne Git: kein Repository, Gedächtnis am Ordner selbst', async () => {
   const folder = absolutePath(join(base, 'notizen'))
   await memoryOf(folder)
-  const place = nativePlace(host({}), { openPath: async () => null })
+  const place = nativePlaceReader(host({}), { openPath: async () => null })
   expect(await place.facts('claude', folder)).toEqual({ memory: true })
 })
 
@@ -65,7 +65,7 @@ it('Codex und fehlende Datei: kein Gedächtnis, nichts geöffnet, nichts geschri
   const folder = absolutePath(join(base, 'leer'))
   await memoryOf(folder)
   const shell = { openPath: vi.fn(async () => null) }
-  const place = nativePlace(host({}), shell)
+  const place = nativePlaceReader(host({}), shell)
   expect(await place.facts('codex', folder)).toEqual({ memory: false })
   expect(await place.openMemory('codex', folder)).toBe(false)
   expect(await place.facts('claude', absolutePath(join(base, 'anders')))).toEqual({ memory: false })

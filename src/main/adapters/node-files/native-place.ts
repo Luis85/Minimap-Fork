@@ -39,7 +39,7 @@ async function isFile(path: string): Promise<boolean> {
   )
 }
 
-export function nativePlace(host: Host, shell: Pick<ShellHost, 'openPath'>): PlaceReader {
+export function nativePlaceReader(host: Host, shell: Pick<ShellHost, 'openPath'>): PlaceReader {
   const run = git(host)
   async function memoryFile(provider: string, cwd: AbsolutePath): Promise<string | undefined> {
     const base = host.claudeDir()

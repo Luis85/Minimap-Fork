@@ -40,47 +40,32 @@ const changed = (entry: string, state: string, added: string[] = ['neu'], remove
   actions: []
 })
 
-interface Options {
-  cwd?: string
-  providerId?: string
-  files?: object[]
-  instructions?: (string | null)[]
-  memory?: boolean
-  repository?: boolean
-  git?: boolean
+const repository = { name: 'MichaelKayos/Minimap', url: 'https://github.com/MichaelKayos/Minimap' }
+const trees = ['a', 'b', 'c', 'd', 'e'].map((name) => tree(root + '/.wt/' + name, 'feature/' + name))
+const defaults = {
+  cwd: root,
+  providerId: 'claude',
+  files: [] as object[],
+  instructions: [null, null] as (string | null)[],
+  memory: true,
+  git: true
 }
-async function setup(options: Options = {}) {
-  const cwd = options.cwd ?? root
-  const git = options.git ?? true
-  const place = vi.fn().mockResolvedValue({
-    value: {
-      ...(git && options.repository !== false
-        ? { repository: { name: 'MichaelKayos/Minimap', url: 'https://github.com/MichaelKayos/Minimap' } }
-        : {}),
-      memory: options.memory ?? true
-    }
-  })
+async function setup(options: Partial<typeof defaults> = {}) {
+  const { cwd, providerId, files, instructions, memory, git } = { ...defaults, ...options }
+  const place = vi.fn().mockResolvedValue({ value: { ...(git && { repository }), memory } })
   const changes = vi.fn().mockResolvedValue({
-    value: parse(nativeChangesResult, { cwd, partial: false, turns: [], files: options.files ?? [] })
+    value: parse(nativeChangesResult, { cwd, partial: false, turns: [], files })
   })
-  const existingFiles = vi.fn().mockResolvedValue(options.instructions ?? [null, null])
+  const existingFiles = vi.fn().mockResolvedValue(instructions)
   const openMemory = vi.fn().mockResolvedValue({ value: true })
   const openExternal = vi.fn()
   const ctx = mountWithApp(NativeEnvironment, {
-    props: { snapshot: snapshotOf(options.providerId ?? 'claude'), cwd },
+    props: { snapshot: snapshotOf(providerId), cwd },
     api: { native: { place, changes, openMemory }, explorer: { existingFiles }, app: { openExternal } }
   })
   useEnvironmentStore().environment = { name: 'Minimap', path: root }
-  if (git) {
-    useGitBranchStore().branch = 'main'
-    useWorktreesStore().worktrees = [
-      tree(root + '/.wt/a', 'feature/a'),
-      tree(root + '/.wt/b', 'feature/b'),
-      tree(root + '/.wt/c', 'feature/c'),
-      tree(root + '/.wt/d', 'feature/d'),
-      tree(root + '/.wt/e', 'feature/e')
-    ]
-  }
+  useGitBranchStore().branch = git ? 'main' : null
+  useWorktreesStore().worktrees = git ? trees : []
   await flushPromises()
   const rows = (name: string) => ctx.wrapper.findAll(`[data-row=${name}]`)
   return { ...ctx, place, changes, existingFiles, openMemory, openExternal, rows }

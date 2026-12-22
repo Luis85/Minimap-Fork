@@ -8,7 +8,7 @@ import type { WorktreeView } from '../../../shared/git/worktrees'
 import { entryInside, samePath, type PathPlatform } from '../../../shared/path-containment'
 
 /** Die Listen wachsen nicht mit den Einträgen: vier, der Rest hinter „n weitere anzeigen“. */
-export const LIST_LIMIT = 4
+const LIST_LIMIT = 4
 
 /** Was eine Liste zeigt und wie viele hinter „n weitere anzeigen“ stehen. */
 export function limited<T>(items: readonly T[], all: boolean): { shown: readonly T[]; more: number } {
@@ -25,7 +25,7 @@ export function folderParts(path: string): { name: string; parent: string } {
   return { name: trimmed.slice(cut + 1) || trimmed, parent: parent || trimmed.slice(0, 1) }
 }
 
-export interface OtherTree {
+interface OtherTree {
   path: string
   name: string
   branch: string | null
@@ -46,6 +46,21 @@ export function otherTrees(
   const { root } = place
   if (!root || !trees.length || samePath(root, place.folder, platform)) return rows
   return [{ path: root, name: folderParts(root).name, branch: place.rootBranch }, ...rows]
+}
+
+/**
+ * Der Branch des Ordners einer Session: der seines Worktrees, im Hauptordner der der Umgebung; sonst unbekannt.
+ * Dieselbe Regel nutzt **Kontext** im Sessionkopf (`NativeContextDetails.vue`).
+ */
+export function sessionBranch(
+  folder: string | undefined,
+  trees: readonly Pick<WorktreeView, 'path' | 'branch'>[],
+  root: { path: string | undefined; branch: string | null }
+): string | undefined {
+  const tree = trees.find((item) => item.path === folder)
+  if (tree?.branch) return tree.branch
+  if (folder && folder === root.path) return root.branch ?? undefined
+  return undefined
 }
 
 /** Die +/−-Zeilen einer Datei, aus ihren Abschnitten gezählt. */

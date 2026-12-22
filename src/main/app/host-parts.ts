@@ -41,7 +41,7 @@ import type { LocalToolSources, ToolRun } from '../ports/local-tools'
 import { nativeClaudeProvider } from '../adapters/claude-native'
 import { accountQuotas } from '../adapters/quota'
 import { nativeInventory } from '../adapters/node-files/native-inventory'
-import { nativePlace } from '../adapters/node-files/native-place'
+import { nativePlaceReader } from '../adapters/node-files/native-place'
 import { nativeExtensions } from '../adapters/extensions'
 import { codexProvider } from '../adapters/electron/codex-provider'
 import { checkoutOwners } from '../adapters/checkout-owners'
@@ -179,7 +179,7 @@ export function hostParts(host: HostPlatform = systemPlatform): AppParts {
     native: {
       remote: remoteHost,
       inventory: nativeInventory(platform, environmentFiles),
-      place: nativePlace(platform, electronShell),
+      place: nativePlaceReader(platform, electronShell),
       extensions: nativeExtensions(platform, environmentFiles),
       index: nativeIndex(platform, github),
       owners: (appFiles) => checkoutOwners(appFiles.file('checkout-writers'), nodeGitFiles),

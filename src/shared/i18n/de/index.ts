@@ -68,7 +68,6 @@ const coreDe = {
   nativeExtensions,
   nativePreviewControl,
   nativeDesk,
-  nativeEnvironment,
   browser,
   nativeHandoff,
   nativeExcerpts,
@@ -117,7 +116,9 @@ const coreDe = {
   costs,
   costPrices,
   autopilot,
-  ...workContextsDe
+  ...workContextsDe,
+  // Der Reiter „Umgebung“ der Begleitfläche (native-agent-sessions/57).
+  nativeEnvironment
 }
 
 /** Der Katalog: der Kern und die Teile der Kern-Erweiterungen (erweiterungen/03); ein Name beider scheitert beim Übersetzen. */
