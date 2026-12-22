@@ -1,3 +1,7 @@
+---
+stage: build
+---
+
 # 03: Sandbox-Projekt erkennbar anzeigen
 
 **What to build:** Eine Sandbox trägt überall, wo ein Ordner genannt wird, den Chip „Sandbox“ und wird nie mit einem echten Projekt verwechselt.
@@ -24,3 +28,4 @@ Plan: [Entscheidungen](../specs/sandbox-projekt.md) 9, 14; [ADR 0045](../../../d
 ## Comments
 
 - 2026-12-20: Übergabe an den Autopilot.
+- 2026-12-22: Gebaut in Welle 2 (2dd263f58 bis c439ddc8d), Prüfung am Ende. Offen bis dahin: Ansicht bei 700 px und Vergleich mit dem Clickdummy; der Eintrag verschwindet mit dem Löschen aus 04.
