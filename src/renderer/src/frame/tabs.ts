@@ -7,9 +7,9 @@
 import type { Content } from './layout'
 import { contentsOf, viewKey, type View } from './view-history'
 
-export type TabKind = 'workspace' | 'loose' | 'kept'
+type TabKind = 'workspace' | 'loose' | 'kept'
 
-export interface Tab {
+interface Tab {
   /** Fest für die Lebenszeit des Tabs. */
   id: number
   kind: TabKind
