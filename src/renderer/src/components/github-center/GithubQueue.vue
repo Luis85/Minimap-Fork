@@ -4,7 +4,7 @@ import { useMessages } from '../../composables/use-i18n'
 import { usePrMessages } from '../../composables/use-pr-messages'
 import { usePullRequestsStore } from '../../stores/pull-requests'
 import { active, filters, matchesFilter, matchesRequest, nameOf, prState, type Filter } from '../../pull-requests/list'
-const selected = defineModel<Filter>({ required: true })
+const selected = defineModel<Filter | 'github'>({ required: true })
 defineEmits<{ overview: [] }>()
 const messages = useMessages()
 const c = computed(() => messages.value.githubCenter)
@@ -18,7 +18,9 @@ const rows = computed(() =>
   store.items.filter(
     (item) =>
       (closed.value || active(item)) &&
-      matchesFilter(item, selected.value, store.snapshot?.login ?? null) &&
+      (selected.value === 'github'
+        ? !!item.github
+        : matchesFilter(item, selected.value, store.snapshot?.login ?? null)) &&
       matchesRequest(item, query.value)
   )
 )
@@ -35,7 +37,8 @@ defineExpose({ focus: () => input.value?.focus(), resetSearch })
 <template>
   <aside class="github-queue" :aria-label="c.queue">
     <div class="filters">
-      <button class="button quiet" @click="$emit('overview')">{{ c.summary }}</button>
+      <button v-if="store.id || store.creating" class="button quiet" @click="$emit('overview')">{{ c.summary }}</button>
+      <strong v-else class="count">{{ words.title }} · {{ rows.length }}</strong>
       <input
         ref="input"
         type="search"
@@ -47,6 +50,7 @@ defineExpose({ focus: () => input.value?.focus(), resetSearch })
       <div class="choices">
         <select v-model="selected" :aria-label="words.filter">
           <option v-for="key in filters" :key="key" :value="key">{{ words.filters[key] }}</option>
+          <option value="github">{{ c.linked }}</option>
         </select>
         <label><input type="checkbox" v-model="closed" />{{ words.includeClosed }}</label>
       </div>
@@ -79,6 +83,7 @@ defineExpose({ focus: () => input.value?.focus(), resetSearch })
   border-right: 1px solid var(--line);
 }
 .filters {
+  min-width: 0;
   display: grid;
   gap: 8px;
   padding: 12px;
@@ -93,6 +98,9 @@ defineExpose({ focus: () => input.value?.focus(), resetSearch })
 }
 .choices {
   justify-content: space-between;
+}
+.count {
+  padding-block: 5px;
 }
 input[type='search'],
 select {

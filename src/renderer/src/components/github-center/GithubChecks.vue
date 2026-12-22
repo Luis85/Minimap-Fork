@@ -7,7 +7,7 @@ const props = defineProps<{ inspection: PrInspection }>()
 const messages = useMessages()
 const pr = usePrMessages()
 const status = computed(() => {
-  if (!props.inspection.checks.length) return messages.value.githubCenter.unavailable
+  if (props.inspection.checksPassed === undefined) return pr.value.pullRequests.unknown
   return props.inspection.checksPassed ? pr.value.pullRequests.ciReady : pr.value.pullRequests.ciOpen
 })
 </script>

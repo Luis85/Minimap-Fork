@@ -23,3 +23,7 @@ Bei Konflikten zeigt der bestehende Indexzugriff die Stufen 1 bis 3. Nur eine Da
 Ein Teil-Push erweitert [die manuelle Veröffentlichung](0025-manuell-committen-und-pushen.md). Der Auftrag trägt zusätzlich die gewählte Objekt-ID. Der Hauptprozess prüft, ob sie Vorfahr der geprüften Branchspitze ist. Die Freigabe benennt das bestehende Remote-Ziel, die übertragene Spitze und den Umfang. Laufende Prüfung, Zielwahl, Terminal und Prüfungen geänderter Commits sind dieselben wie beim vollständigen Push. Ein abgelehnter Teil-Push endet ohne Force-Angebot und ohne Wechsel des Upstreams.
 
 PR-Liste, Synchronisation, Veröffentlichung und Merge bleiben in der PR-Erweiterung mit dem gemeinsamen GitHub-Zugang. Das Kontrollzentrum zeigt den bekannten Stand und ruft die vorhandene Synchronisation nur auf ausdrückliche Auswahl auf.
+
+## Remote-Auswahl und flache Klone
+
+Die lokale Referenzliste enthält die vollständigen Namen aller Branches und Tags. Ein Eintrag unter `refs/remotes/` erlaubt für sich allein keinen Netzwerkzugriff. Für Fetch werden die konfigurierten Namen aus dem vorhandenen Sync-Stand angeboten. Der Hauptprozess prüft den ausgewählten Namen unmittelbar vor dem Start gegen die aktuelle Git-Liste. Für flache Klone kann der Benutzer nach Rückfrage `git fetch --unshallow` anfordern. Beide Wege verwenden das sichtbare Git-Terminal und dieselbe Reservierung wie der bisherige Fetch. Die ursprüngliche Aktion ohne Remote-Auswahl behält ihr Verhalten.

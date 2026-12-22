@@ -28,7 +28,8 @@ const repositories = computed(() => [
     <p>{{ store.items.length ? c.guide : c.empty }}</p>
     <div v-if="store.items.length" class="groups">
       <button v-for="row in rows" :key="row.key" :disabled="!row.count" @click="$emit('filter', row.key)">
-        <span>{{ row.label }}</span><strong>{{ row.count }}</strong><AppIcon name="right" />
+        <span>{{ row.label }}</span><strong>{{ row.count }}</strong
+        ><AppIcon :class="{ empty: !row.count }" name="right" />
       </button>
     </div>
     <p class="pr-muted">{{ c.offline }}</p>
@@ -43,6 +44,9 @@ const repositories = computed(() => [
 .groups {
   border-top: 1px solid var(--line);
   margin: 22px 0;
+}
+.empty {
+  visibility: hidden;
 }
 .groups button {
   display: flex;

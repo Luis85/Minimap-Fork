@@ -52,6 +52,24 @@ function repository() {
   return api
 }
 describe('Git-Kontrollzentrum', () => {
+  it('begrenzt die sichtbaren Pfade, durchsucht aber auch spätere Seiten', async () => {
+    const api = repository()
+    const list = Array.from({ length: 205 }, (_, index) => 'src/datei-' + index).join('\0')
+    api.answer(contract.gitBar.inspect, (query) => ({
+      ok: true,
+      truncated: false,
+      text: query.kind === 'tree' ? list : ''
+    }))
+    const { wrapper } = mountWithApp(GitControlCenter, { api })
+    await flushPromises()
+    await wrapper.get('.inspector .commands button').trigger('click')
+    await flushPromises()
+    expect(wrapper.findAll('.path-list button')).toHaveLength(100)
+    await wrapper.get('.pages button:last-child').trigger('click')
+    expect(wrapper.get('.path-list button').text()).toBe('src/datei-100')
+    await wrapper.get('.paths input').setValue('datei-204')
+    expect(wrapper.get('.path-list button').text()).toBe('src/datei-204')
+  })
   it('unterscheidet lokales Tag und entfernten Branch und liest nach einem Fetch die Referenzen neu', async () => {
     const api = repository()
     api.answer(contract.gitBar.inspect, () => ({

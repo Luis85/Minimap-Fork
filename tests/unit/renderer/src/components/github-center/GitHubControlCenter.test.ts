@@ -88,6 +88,10 @@ describe('GitHub-Kontrollzentrum', () => {
     const { wrapper, change, inspect, button } = await page()
     expect(wrapper.text()).toContain('@Ada')
     expect(wrapper.findAll('.request')).toHaveLength(2)
+    await wrapper.get('.choices select').setValue('github')
+    expect(wrapper.findAll('.request')).toHaveLength(1)
+    expect(wrapper.get('.request').text()).toContain('#43')
+    await wrapper.get('.choices select').setValue('all')
     expect(inspect).not.toHaveBeenCalled()
     expect(change).not.toHaveBeenCalled()
     await wrapper.get('input[type=search]').setValue('ada')
@@ -115,6 +119,29 @@ describe('GitHub-Kontrollzentrum', () => {
     expect(wrapper.get('textarea[maxlength="10000"]').element).toHaveProperty('value', 'Feedback')
     expect(change).not.toHaveBeenCalled()
     expect(inspect).toHaveBeenCalledTimes(1)
+    await button('Preview comment').trigger('click')
+    expect(wrapper.text()).toContain('Anyone with access can read this on GitHub')
+    expect(change).not.toHaveBeenCalled()
+    await button('Send to GitHub').trigger('click')
+    await flushPromises()
+    expect(change).toHaveBeenCalledExactlyOnceWith({
+      revision: 7,
+      action: {
+        kind: 'remote',
+        id: 'remote',
+        request: {
+          op: 'comment',
+          repository: 'org/demo',
+          number: 43,
+          login: 'Ada',
+          head,
+          body: 'Feedback',
+          reply: null
+        }
+      }
+    })
+    expect(inspect).toHaveBeenCalledTimes(2)
+    expect(wrapper.get('textarea[maxlength="10000"]').element).toHaveProperty('value', '')
   })
   it('zeigt auch ohne PR den Entwurf und erlaubt die Rückkehr zur Liste', async () => {
     const { wrapper, store, button } = await page([])
@@ -124,6 +151,19 @@ describe('GitHub-Kontrollzentrum', () => {
     expect(store.creating).toBe(true)
     await button('Show pull requests').trigger('click')
     expect(store.creating).toBe(false)
+  })
+  it('hält Projektfilter und PR-Auswahl getrennt und verwendet die vorhandenen Review-Regeln', async () => {
+    const { wrapper, store, button } = await page()
+    await wrapper.get('.groups button').trigger('click')
+    await flushPromises()
+    expect(wrapper.findAll('.request')).toHaveLength(2)
+    await wrapper.get('select').setValue('local')
+    await wrapper.get('.request').trigger('click')
+    await flushPromises()
+    expect(store.selected?.id).toBe('only')
+    await button('Review').trigger('click')
+    await flushPromises()
+    expect(store.tab).toBe('review')
   })
   it('versteckt den Einstieg bei abgeschalteter PR-Erweiterung', async () => {
     const { wrapper } = mountWithApp(PluginPageLink, { props: { page: 'githubControlCenter' } })

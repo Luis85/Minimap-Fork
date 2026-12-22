@@ -21,7 +21,7 @@ const { store, listing, refresh, created } = usePrWorkspace()
 const title = useTemplateRef<HTMLElement>('title')
 const content = useTemplateRef<HTMLElement>('content')
 const queue = useTemplateRef<InstanceType<typeof GithubQueue>>('queue')
-const filter = ref<Filter>('all')
+const filter = ref<Filter | 'github'>('all')
 usePageHeading(title)
 const account = computed(() => (store.snapshot?.login ? '@' + store.snapshot.login : c.value.unlinked))
 const accountHint = computed(() =>
