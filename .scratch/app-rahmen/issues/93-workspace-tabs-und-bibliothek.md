@@ -1,4 +1,5 @@
 ---
+stage: build
 references:
   - .scratch/app-rahmen/specs/tabs.md
   - docs/adr/0040-tabs-im-hauptbereich.md
@@ -35,3 +36,4 @@ Plan: Entscheidung 6. Heute `stores/workspace-library.ts` (`select`, `capture`, 
 
 ## Comments
 - 2026-12-20: Übergabe an den Autopilot.
+- 2026-12-22: Gebaut in Welle 3 (06a4efa76, 954d9a114, 79310ebaf, 8eebc5fac, 169808ed6, c5119f0e5; Merge d9ea71e26), Prüfung am Ende. Tabs kennen ihren gespeicherten Workspace (`tabOfWorkspace`, `linkWorkspace`, Nummer „Workspace n“); Wahl öffnet einen Tab oder bringt ihn nach vorn, ohne den Verlauf zurückzusetzen; „+“, „Als Workspace speichern …“, „Umbenennen …“, „Andere Tabs schließen“; „Aktuelle Anordnung“ entfällt, offene Workspaces heißen „offen“. Entscheidung des Orchestrators: Löschen eines gespeicherten Workspace mit offenem Tab lässt den Tab unbenannt offen. Offen für 94: Öffnen eines gespeicherten Workspace als Tab fragt noch, wenn der abgehängte Tab eine ungespeicherte Datei hält; ein Inhalt kann noch in zwei Tabs stehen. Offen für 95: die unbenannte Anordnung aus layouts.json ist bei aktivem gespeichertem Workspace nach dem Start nicht erreichbar.
