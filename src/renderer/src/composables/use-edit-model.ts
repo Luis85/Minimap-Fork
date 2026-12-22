@@ -82,14 +82,23 @@ export function createEditModel(options: EditModelOptions) {
 
   /** Nimmt einen Stand der Datei auf, wie ihn die Vorschau meldet. */
   function accept(preview: FilePreview): void {
+    if (!keptEmpty(preview)) acceptState(preview)
+  }
+
+  /** Eine neue Datei (`newFile`) bleibt leer, solange sie fehlt; `true`: Der Stand ist damit erledigt. */
+  function keptEmpty(preview: FilePreview): boolean {
     const { newFile } = options
-    if (newFile?.startsEmpty()) {
-      if (!isMissing(preview)) newFile.found()
-      else if (startNew()) {
-        options.show(blank)
-        return
-      }
+    if (!newFile?.startsEmpty()) return false
+    if (!isMissing(preview)) {
+      newFile.found()
+      return false
     }
+    if (!startNew()) return false
+    options.show(blank)
+    return true
+  }
+
+  function acceptState(preview: FilePreview): void {
     latest.value = preview
     // Beim Speichern ändert sich der Stand der Datei selbst. Erst danach lässt
     // sich sagen, ob ein Stand von außen kommt.
@@ -150,7 +159,7 @@ export function createEditModel(options: EditModelOptions) {
     if (!latest.value) return
     base.value = undefined
     notice.value = undefined
-    accept(latest.value)
+    acceptState(latest.value)
   }
 
   /** „Meine Fassung behalten“: Der Text im Editor bleibt, die Datei gilt als bekannt. */
@@ -189,7 +198,7 @@ export function createEditModel(options: EditModelOptions) {
     saving.value = false
     if (deferred && latest.value) {
       deferred = false
-      accept(latest.value)
+      acceptState(latest.value)
     }
   }
 

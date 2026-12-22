@@ -32,7 +32,7 @@ type Inputs = { snapshot: NativeSnapshot; cwd?: string | undefined; active?: boo
  * Die Zeile „Anweisungen“: `open` die Datei im Ordner der Session, `add` keine da („Hinzufügen“), `outside` außerhalb
  * der Umgebung (ohne Aktion); keine Zeile, solange unbekannt.
  */
-export type InstructionsRow = { kind: 'open'; name: string } | { kind: 'add' } | { kind: 'outside' }
+type InstructionsRow = { kind: 'open'; name: string } | { kind: 'add' } | { kind: 'outside' }
 
 /** Der Ordner der Session: der des laufenden oder letzten Auftrags, sonst der beim Öffnen. */
 function folderOf(props: Inputs): string | undefined {
