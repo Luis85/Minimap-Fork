@@ -34,7 +34,7 @@ function content(language: Language, id: SetupTemplateId): string {
 /** Die Fassung je Vorlage. */
 const versions: Partial<Record<SetupTemplateId, number>> = {
   'agents-section': 2,
-  'issue-tracker': 3,
+  'issue-tracker': 4,
   'triage-labels': 2
 }
 

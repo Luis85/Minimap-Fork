@@ -19,6 +19,17 @@ it.each(['de', 'en'] as const)('erklärt in %s das Urteil der schreibgeschützte
   expect(tracker).toContain(language === 'de' ? 'schreibgeschützt' : 'read-only')
 })
 
+it.each([
+  ['de', 'Einstellungen › Workflow › Vorlagen › Variablen'],
+  ['en', 'Settings › Workflow › Templates › Variables']
+] as const)('verweist in %s auf den Katalog der Vorlagenvariablen (cli-aufrufe/38, Q27)', (language, place) => {
+  const tracker = builtinSetupTemplates['issue-tracker']
+  expect(tracker.version).toBe(4)
+  expect(tracker.text[language]).toContain(place)
+  // Die Variablen des Katalogs bleiben in der Datei stehen, nur `{{tickets}}` und `{{project}}` setzt die Einrichtung ein.
+  expect(fillSetupPlaceholders(tracker.text[language], { project: 'P', tickets: 't' })).toContain('`{{branch}}`')
+})
+
 const templates = Object.fromEntries(
   setupTemplateIds.map((id) => [
     id,
@@ -201,7 +212,7 @@ describe('setup.json', () => {
         'GLOSSARY.md': { template: 'glossary', templateVersion: 1, source: 'builtin', mode: 'skipped' },
         'docs/agents/issue-tracker.md': {
           template: 'issue-tracker',
-          templateVersion: 3,
+          templateVersion: 4,
           source: 'builtin',
           mode: 'file',
           hash: hashText(templates['issue-tracker'].text)
