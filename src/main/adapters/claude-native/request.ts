@@ -113,7 +113,7 @@ export function serversRequest(servers: InteractionsMcpServers): string {
 }
 
 /** Was ein Turn über die Werkzeuge der CLI hinaus bekommt. */
-export interface TurnServers {
+interface TurnServers {
   /** Der Server `minimap-interactions` dieses Laufs. */
   interactions?: { servers: InteractionsMcpServers } | undefined
   /**

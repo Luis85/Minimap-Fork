@@ -60,7 +60,7 @@ import type { ClientTokens } from '../agent-api'
 
 /** Was der Hauptprozess von außen bekommt. */
 /** Was die Turns von Claude nativ über die Werkzeuge der CLI hinaus bekommen. */
-export interface ClaudeTurnParts {
+interface ClaudeTurnParts {
   /** Die Vorbereitung eines Laufs für `minimap-interactions` (Erweiterung Interaktionsseiten). */
   interactions?: InteractionLaunch | undefined
   /**
