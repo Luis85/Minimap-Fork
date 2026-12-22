@@ -1,4 +1,5 @@
 import { expect, it, vi } from 'vitest'
+import { createActivityLedger } from '@src/shared/registration'
 import { projectMap } from '@src/shared/contract/project-map'
 import { switchesOff } from '@tests/support/switched-plugins'
 import { absolutePath, ROOT_ENTRY } from '@src/shared/brands'
@@ -24,7 +25,9 @@ function setup(disabled = false) {
   const listWorktrees = vi.fn(async () => ({ value: '' }))
   const local = localEvents(vi.fn())
   const sink = createEventSink({ boot: 'karte', now: () => 1, outlets: [local] })
+  const activity = createActivityLedger()
   const route = allRoutes({
+    trackActivity: activity.start,
     localEvents: local,
     settings: { get: () => switchesOff(disabled ? ['pull-requests'] : []), onSet: () => () => {} },
     git: { workflow: { listWorktrees }, nativeFolders: { list: async () => ({ value: [] }) } },
@@ -49,6 +52,7 @@ function setup(disabled = false) {
   })
   return {
     route,
+    activity,
     sink,
     path,
     page,
@@ -61,6 +65,36 @@ function setup(disabled = false) {
     }
   }
 }
+it('bilanziert zehn Öffnungen, bündelt Doppellieferungen und beendet auch noch wartende Timer', async () => {
+  const { route, activity, page, path, sink, environmentList, touch, close } = setup()
+  const rows = () => activity.read(path)
+  const active = () => rows().filter((row) => row.ended === undefined)
+  const change = () => sink.publish('files.changed', { environment: path, folder: ROOT_ENTRY })
+  for (let n = 0; n < 10; n++) {
+    await route.call(projectMap.show, { days: 30 }, page)
+    expect(active()).toHaveLength(6)
+    change()
+    change()
+    expect(active().filter((r) => r.source === 'projectRefresh')).toHaveLength(1)
+    expect(active().find((r) => r.source === 'projectChanges')?.deliveries).toBe(2)
+    if (n === 0) await vi.waitFor(() => expect(environmentList).toHaveBeenCalledTimes(2))
+    await route.call(projectMap.hide, undefined, page)
+    const snapshot = rows()
+    touch()
+    change()
+    expect(active()).toEqual([])
+    expect(rows()).toEqual(snapshot)
+  }
+  expect(rows()).toHaveLength(70)
+  expect(rows().filter((r) => r.source === 'projectRefresh' && r.deliveries === 1)).toHaveLength(1)
+  expect(activity.read('/fremd')).toEqual([])
+  close()
+  expect(await route.call(projectMap.show, { days: 30 }, page)).toEqual({ reason: 'no-environment' })
+  await new Promise((resolve) => setTimeout(resolve, 80))
+  expect(environmentList).toHaveBeenCalledTimes(11)
+  expect(active()).toEqual([])
+})
+
 it('reagiert nur im eigenen Ordner auf Dateimeldungen und beendet den Empfang beim Ausblenden', async () => {
   const { route, page, path, sink, environmentList } = setup()
   await route.call(projectMap.show, { days: 30 }, page)

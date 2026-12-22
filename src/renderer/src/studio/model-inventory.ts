@@ -1,3 +1,4 @@
+import { registrationSources } from '../../../shared/registration'
 import type { StudioInventory } from '../../../shared/studio/inventory'
 import type { productModel } from '../../../shared/i18n/de/product-model'
 
@@ -8,11 +9,14 @@ interface InventoryEntry {
   name: string
   kind: string
   state: string
-  group: 'providers' | 'instances' | 'watchers'
+  group: 'providers' | 'instances' | 'watchers' | (typeof registrationSources)[keyof typeof registrationSources]['kind']
+  registration?: StudioInventory['registrations'][number]
+  unassigned?: boolean
+  activeCount?: number
   watcher?: Watcher
 }
 
-const owner = (name: string, labels: Labels) => (name === 'unknown' ? labels.unknown : name)
+const owner = (name: string, labels: Labels) => (!name || name === 'unknown' ? labels.unknown : name)
 
 function watcherState(row: Watcher, labels: Labels) {
   if (row.ended !== undefined) return labels.closed
@@ -21,6 +25,12 @@ function watcherState(row: Watcher, labels: Labels) {
 }
 
 export function inventoryEntries(data: StudioInventory, labels: Labels): InventoryEntry[] {
+  const counts = new Map<string, number>()
+  function count(owner: string, ended?: number) {
+    if (ended === undefined) counts.set(owner, (counts.get(owner) ?? 0) + 1)
+  }
+  for (const row of data.watchers) count(row.owner, row.ended)
+  for (const row of data.registrations) count(registrationSources[row.source].owner, row.ended)
   return [
     ...data.providers.map(({ id, availability }): InventoryEntry => ({
       key: 'provider:' + id,
@@ -43,12 +53,26 @@ export function inventoryEntries(data: StudioInventory, labels: Labels): Invento
       state: labels[state],
       group: 'instances'
     })),
+    ...data.registrations.map((registration): InventoryEntry => {
+      const { kind, owner } = registrationSources[registration.source]
+      return {
+        key: registration.source + ':' + registration.id,
+        name: labels.sources[registration.source],
+        kind: labels.owners[owner],
+        group: kind,
+        activeCount: counts.get(owner) ?? 0,
+        state: registration.ended === undefined ? labels.attached : labels.closed,
+        registration
+      }
+    }),
     ...data.watchers.map((watcher): InventoryEntry => ({
       key: 'watch:' + watcher.id,
       name: owner(watcher.owner, labels),
       kind: watcher.hub === undefined ? labels.consumer : labels.watcher + ' ' + watcher.hub,
       state: watcherState(watcher, labels),
       group: 'watchers',
+      unassigned: !watcher.owner || watcher.owner === 'unknown',
+      ...(watcher.owner && watcher.owner !== 'unknown' && { activeCount: counts.get(watcher.owner) ?? 0 }),
       watcher
     }))
   ]

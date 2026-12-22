@@ -1,3 +1,4 @@
+import type { RegistrationSource, TrackActivity } from '../../../shared/registration'
 import { observeTicketFacts } from '../../page/ecs-events'
 import type { EventsApi } from '../../../shared/contract/events/subscribe'
 import type { AbsolutePath } from '../../../shared/brands'
@@ -20,6 +21,7 @@ import type { AppRouter } from '../sender'
 import type { Git } from '../../ports/git'
 
 type Parts = Pick<PrParts, 'files' | 'git'> & {
+  trackActivity?: TrackActivity
   board: Pick<Board, 'read'> & { watch: Pick<Board['watch'], 'onSnapshot'> }
   boardConfig: BoardConfig
   costProfile: Pick<CostProfile, 'readBook'>
@@ -67,9 +69,12 @@ function view(parts: Parts, page: Connection, plugins: Running) {
   const listeners: Disposable[] = []
   let generation = 0
   let timer: ReturnType<typeof setTimeout> | undefined
+  let scheduled: ReturnType<TrackActivity> | undefined
   function dispose() {
     generation++
     clearTimeout(timer)
+    scheduled?.dispose()
+    scheduled = undefined
     timer = undefined
     for (const item of listeners.splice(0)) item.dispose()
   }
@@ -84,11 +89,16 @@ function view(parts: Parts, page: Connection, plugins: Running) {
     function refresh(environment: string) {
       if (root !== environment || !live()) return
       pending = true
-      if (!timer && !running)
+      if (!timer && !running) {
+        scheduled = parts.trackActivity?.(environment, 'projectRefresh')
         timer = setTimeout(() => {
+          scheduled?.notify()
+          scheduled?.dispose()
+          scheduled = undefined
           timer = undefined
           void load(true)
         }, 50)
+      }
     }
     async function load(update: boolean) {
       if (!root || !live()) return absent
@@ -106,30 +116,42 @@ function view(parts: Parts, page: Connection, plugins: Running) {
         if (pending) refresh(root)
       }
     }
+    const observe = (source: RegistrationSource) => {
+      const registration = parts.trackActivity?.(root, source)
+      if (registration) listeners.push(registration)
+      return (environment: string) => {
+        if (environment !== root || !live()) return
+        registration?.notify()
+        refresh(environment)
+      }
+    }
     listeners.push(
-      parts.list.onListed(refresh),
-      parts.nativeSessions.overview.onChanged(refresh),
-      parts.board.watch.onSnapshot(refresh),
-      parts.worktrees.onViewsChanged(refresh)
+      parts.list.onListed(observe('sessionList')),
+      parts.nativeSessions.overview.onChanged(observe('nativeSessions')),
+      parts.board.watch.onSnapshot(observe('boardSnapshot')),
+      parts.worktrees.onViewsChanged(observe('worktreeViews'))
     )
-    if (parts.localEvents)
+    if (parts.localEvents) {
+      const created = observe('ticketCreated')
       listeners.push(
-        observeTicketFacts({ on: parts.localEvents.on, since: parts.since }, root, live, () => refresh(root))
+        observeTicketFacts({ on: parts.localEvents.on, since: parts.since }, root, live, () => created(root))
       )
-    const stop = parts.localEvents?.every(({ name, payload }) => {
-      if (name === 'ticket.created') return
-      if (!/^(ticket|files|worktree|session|autopilot|pull-request|extension)\./.test(name)) return
-      if (
-        payload &&
-        typeof payload === 'object' &&
-        'environment' in payload &&
-        payload.environment &&
-        payload.environment !== root
-      )
-        return
-      refresh(root)
-    })
-    if (stop) listeners.push({ dispose: stop })
+      const changed = observe('projectChanges')
+      const stop = parts.localEvents.every(({ name, payload }) => {
+        if (name === 'ticket.created') return
+        if (!/^(ticket|files|worktree|session|autopilot|pull-request|extension)\./.test(name)) return
+        if (
+          payload &&
+          typeof payload === 'object' &&
+          'environment' in payload &&
+          payload.environment &&
+          payload.environment !== root
+        )
+          return
+        changed(root)
+      })
+      listeners.push({ dispose: stop })
+    }
     return load(false)
   }
   return { dispose, show }

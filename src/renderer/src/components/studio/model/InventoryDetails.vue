@@ -7,6 +7,8 @@ import { otherConsumers, type inventoryEntries } from '../../../studio/model-inv
 const props = defineProps<{ item: ReturnType<typeof inventoryEntries>[number]; snapshot: StudioInventory }>()
 const messages = useProductMessages()
 const t = computed(() => messages.value.activity)
+const registration = computed(() => props.item.registration)
+const lifetime = computed(() => props.item.registration ?? props.item.watcher)
 const watcher = computed(() => props.item.watcher)
 const others = computed(() => (watcher.value ? otherConsumers(props.snapshot.watchers, watcher.value, t.value) : []))
 const time = (stamp: number) => new Date(stamp).toLocaleString(currentLanguage())
@@ -21,23 +23,42 @@ const time = (stamp: number) => new Date(stamp).toLocaleString(currentLanguage()
       <dd>{{ item.key }}</dd>
       <dt>{{ messages.status }}</dt>
       <dd>{{ item.state }}</dd>
+      <template v-if="lifetime">
+        <dt>{{ t.owner }}</dt>
+        <dd>{{ watcher ? item.name : item.kind }}</dd>
+        <template v-if="item.activeCount !== undefined">
+          <dt>{{ t.activeByOwner }}</dt>
+          <dd>{{ item.activeCount }}</dd>
+        </template>
+        <dt>{{ t.since }}</dt>
+        <dd>{{ time(lifetime.started) }}</dd>
+        <template v-if="lifetime.ended !== undefined">
+          <dt>{{ t.until }}</dt>
+          <dd>{{ time(lifetime.ended) }}</dd>
+        </template>
+      </template>
+      <template v-if="registration">
+        <dt>{{ t.condition }}</dt>
+        <dd>{{ t.filters[registration.source] }}</dd>
+        <dt>{{ t.deliveries }}</dt>
+        <dd>{{ registration.deliveries }}</dd>
+        <dt>{{ t.event }}</dt>
+        <dd>{{ registration.last === undefined ? t.none : time(registration.last) }}</dd>
+      </template>
       <template v-if="watcher">
         <dt v-if="watcher.hub !== undefined">{{ t.watcher }}</dt>
         <dd v-if="watcher.hub !== undefined">{{ watcher.hub }}</dd>
-        <dt>{{ t.since }}</dt>
-        <dd>{{ time(watcher.started) }}</dd>
-        <template v-if="watcher.ended !== undefined"
-          ><dt>{{ t.until }}</dt>
-          <dd>{{ time(watcher.ended) }}</dd></template
-        >
+        <template v-if="watcher.keep || watcher.skip">
+          <dt>{{ t.condition }}</dt>
+          <dd>{{ t.rules(watcher.keep ?? 0, watcher.skip ?? 0) }}</dd>
+        </template>
         <template v-if="watcher.depth !== undefined"
           ><dt>{{ t.depth }}</dt>
           <dd>{{ watcher.depth }}</dd></template
         >
-        <template v-if="watcher.last"
-          ><dt>{{ t.event }}</dt>
-          <dd>{{ t[watcher.last.kind] }} · {{ time(watcher.last.at) }}</dd></template
-        >
+        <dt>{{ t.event }}</dt>
+        <dd v-if="watcher.last">{{ t[watcher.last.kind] }} · {{ time(watcher.last.at) }}</dd>
+        <dd v-else>{{ t.none }}</dd>
       </template>
     </dl>
     <template v-if="watcher && watcher.hub !== undefined && watcher.ended === undefined">
@@ -60,7 +81,7 @@ article {
 }
 dl {
   display: grid;
-  grid-template-columns: auto minmax(0, 1fr);
+  grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
   gap: 10px;
 }
 dd {

@@ -169,3 +169,27 @@ it('liest nur die angeforderte Umgebung vom Wächter und beendet die Sicht beim 
   expect(inventory.read(environment).watchers).toEqual([])
   expect(watchers).toHaveBeenCalledTimes(1)
 })
+
+it('hält aktive Beobachter und höchstens 256 Abmeldungen ohne Meldungstexte oder fremde Pfade', () => {
+  const { inventory } = setup()
+  const current = inventory.trackActivity(environment, 'boardSnapshot')
+  current.notify()
+  const snapshot = inventory.read(environment).registrations
+  current.notify()
+  expect(snapshot[0]?.deliveries).toBe(1)
+  expect(JSON.stringify(snapshot)).not.toContain(environment)
+  for (let i = 0; i < 257; i++) {
+    const timer = inventory.trackActivity(environment, 'projectRefresh')
+    timer.dispose()
+    timer.dispose()
+    timer.notify()
+  }
+  const rows = inventory.read(environment).registrations
+  expect(rows).toHaveLength(257)
+  expect(rows[0]).toMatchObject({ source: 'boardSnapshot', deliveries: 2 })
+  expect(rows.slice(1).every((row) => row.ended !== undefined && row.deliveries === 0)).toBe(true)
+  expect(inventory.read(absolutePath('/anders')).registrations).toEqual([])
+  expect(inventory.read().registrations).toEqual([])
+  inventory.dispose()
+  expect(inventory.read(environment).registrations).toEqual([])
+})

@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import InventoryList from './InventoryList.vue'
 import ModelEvidence from './ModelEvidence.vue'
-import { computed, ref, shallowRef, watch } from 'vue'
+import { computed, onScopeDispose, ref, shallowRef, watch } from 'vue'
 import * as v from 'valibot'
 import { studioInventorySchema, type StudioInventory } from '../../../../../shared/studio/inventory'
 import { useStudioModelStore } from '../../../stores/studio-model'
@@ -19,22 +19,54 @@ const error = ref<'denied' | 'invalid'>()
 const at = ref(0)
 const refresh = ref(0)
 const query = ref('')
-const filters = ['all', 'providers', 'instances', 'watchers'] as const
-const groups = computed(() => filters.map((id) => ({ id, label: id === 'all' ? messages.value.all : t.value[id] })))
+const activeOnly = ref(false)
+const filters = [
+  'all',
+  'providers',
+  'instances',
+  'watchers',
+  'polling',
+  'timers',
+  'observers',
+  'subscriptions',
+  'reactive',
+  'unassigned'
+] as const
+const entries = computed(() => (snapshot.value ? inventoryEntries(snapshot.value, t.value) : []))
+let activity: ReturnType<typeof store.activity.start> | undefined
+onScopeDispose(() => activity?.dispose())
+const groups = computed(() =>
+  filters.map((id) => {
+    const label = id === 'all' ? messages.value.all : t.value[id]
+    const count = entries.value.filter((row) => matches(row, id)).length
+    return { id, label: `${label} (${count})` }
+  })
+)
+function matches(row: ReturnType<typeof inventoryEntries>[number], id: (typeof filters)[number]) {
+  const item = row.registration ?? row.watcher
+  if (activeOnly.value && (!item || item.ended !== undefined)) return false
+  if (id === 'unassigned') return row.unassigned
+  return id === 'all' || id === row.group
+}
 const filter = ref<(typeof filters)[number]>('all')
 const loading = computed(() => !snapshot.value && !error.value)
 const rows = computed(() => {
   if (!snapshot.value) return []
   const text = query.value.trim().toLowerCase()
-  return inventoryEntries(snapshot.value, t.value)
-    .filter((row) => filter.value === 'all' || filter.value === row.group)
+  return entries.value
+    .filter((row) => matches(row, filter.value))
     .filter((row) => [row.name, row.kind, row.state, row.key].some((value) => value.toLowerCase().includes(text)))
 })
 const time = (stamp: number) => new Date(stamp).toLocaleString(currentLanguage())
 
 watch(
   [() => props.environment, refresh],
-  async ([environment], _, cleanup) => {
+  async ([environment], [previous], cleanup) => {
+    if (environment !== previous) {
+      activity?.dispose()
+      activity = environment ? store.activity.start(environment, 'inventoryRefresh') : undefined
+    }
+    activity?.notify()
     let stale = false
     cleanup(() => {
       stale = true
@@ -50,7 +82,10 @@ watch(
       return
     }
     at.value = Date.now()
-    snapshot.value = parsed.output
+    snapshot.value = {
+      ...parsed.output,
+      registrations: [...parsed.output.registrations, ...store.activity.read(environment)]
+    }
   },
   { immediate: true }
 )
@@ -76,6 +111,8 @@ watch(
           </option>
         </select>
       </div>
+      <label><input v-model="activeOnly" type="checkbox" /> {{ t.activeOnly }}</label>
+      <p>{{ t.scopeHint }}</p>
       <InventoryList :snapshot="snapshot" :rows="rows" />
     </template>
     <ModelEvidence v-if="environment" :environment="environment" />
@@ -104,7 +141,7 @@ header,
   flex-wrap: wrap;
   margin: 18px 0;
 }
-input {
+input[type='search'] {
   flex: 1 1 200px;
 }
 h3 {

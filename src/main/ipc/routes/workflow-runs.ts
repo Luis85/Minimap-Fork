@@ -36,6 +36,7 @@ export interface RunActors {
   authority: WorkflowAuthority
 }
 interface Options {
+  trackActivity?: import('../../../shared/registration').TrackActivity
   board?: Board
   worktrees?: Pick<GitWorktrees, 'details' | 'ticketWorktree'> & Partial<Pick<GitWorktrees, 'onViewsChanged'>>
   /** HEAD für die Auslöser auf Git und der geprüfte Commit eines Tickets (Port `Git`, architecture/134). */
@@ -89,7 +90,7 @@ async function reviewedHead(parts: Options, environment: AbsolutePath, item: Tic
 export function routeWorkflowRuns(router: AppRouter, parts: Options) {
   const path = environmentPathIn(parts.registry)
   let closed = false
-  const polls = new Set<ReturnType<typeof poll>>()
+  const polls = new Set<() => void>()
   const monitors = new Map<AbsolutePath, ReturnType<typeof createRunMonitor>>()
   const pageOf = (environment: AbsolutePath) =>
     parts.registry.environmentPages().find((item) => item.environment.path === environment)?.page
@@ -149,20 +150,26 @@ export function routeWorkflowRuns(router: AppRouter, parts: Options) {
     monitors.set(environment, local)
     // Das erste Fenster seit dem Start der App: nachlesen und einmal vergleichen.
     void local.open(sender).catch(() => undefined)
-    polls.add(
-      poll({
-        ms: 5000,
-        look: async () => parts.registry.environmentPages().find((item) => item.environment.path === environment)?.page,
-        same: () => false,
-        async apply(page, live) {
-          if (live()) await local.tick(page)
-          return true
-        },
-        failed: () => {
-          /* Beim nächsten Poll bleibt der letzte dauerhafte Prüfpunkt maßgeblich. */
+    const ticks = parts.trackActivity?.(environment, 'workflowTick')
+    const timer = poll({
+      ms: 5000,
+      look: async () => parts.registry.environmentPages().find((item) => item.environment.path === environment)?.page,
+      same: () => false,
+      async apply(page, live) {
+        if (live()) {
+          ticks?.notify()
+          await local.tick(page)
         }
-      })
-    )
+        return true
+      },
+      failed: () => {
+        /* Beim nächsten Poll bleibt der letzte dauerhafte Prüfpunkt maßgeblich. */
+      }
+    })
+    polls.add(() => {
+      timer.close()
+      ticks?.dispose()
+    })
     return local
   }
   function live(root: AbsolutePath, sender: WindowConnection) {
@@ -241,7 +248,8 @@ export function routeWorkflowRuns(router: AppRouter, parts: Options) {
       listening?.()
       watch?.dispose()
       trees?.dispose()
-      for (const timer of polls) timer.close()
+      for (const stop of polls) stop()
+      polls.clear()
       routes.dispose()
     }
   }

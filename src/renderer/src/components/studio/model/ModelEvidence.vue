@@ -18,12 +18,17 @@ const state = ref<'pending' | 'error'>()
 let epoch = 0
 watch(
   () => props.environment,
-  () => {
+  (root, _, cleanup) => {
+    if (root) {
+      const registration = store.activity.start(root, 'evidenceReset')
+      registration.notify()
+      cleanup(registration.dispose)
+    }
     epoch++
     current.value = previous.value = undefined
     state.value = undefined
   },
-  { flush: 'sync' }
+  { flush: 'sync', immediate: true }
 )
 async function check() {
   if (!props.environment || state.value === 'pending') return

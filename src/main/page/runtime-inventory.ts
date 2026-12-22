@@ -1,9 +1,15 @@
+import { createActivityLedger } from '../../shared/registration'
 import { randomUUID } from 'node:crypto'
 import type { AbsolutePath } from '../../shared/brands'
 import type { ProvidersCheckStatus } from '../../shared/agent-provider'
 import { targets } from '../../shared/provider-settings'
 import type { WatchInventory } from '../ports/file-watcher'
 import type { LocalEvents } from '../page/local-events'
+
+export interface InventoryRoutes {
+  trackActivity?: ReturnType<typeof createRuntimeInventory>['trackActivity']
+  studioInventory?: ReturnType<typeof createRuntimeInventory>['read']
+}
 
 type Kind = 'terminal' | 'host' | 'session' | 'workflow' | 'turn'
 type Outcome = 'ended' | 'unknown'
@@ -141,11 +147,13 @@ export function createRuntimeInventory(
   const providers = new Map<string, Availability>()
   for (const { instanceId } of Object.values(targets)) providers.set(instanceId, 'unavailable')
   for (const id of registered) providers.set(id, 'registered')
+  const activity = createActivityLedger()
   const store = instances()
   const stops = [...followSessions(events, store), ...followWorkflows(events, store)]
   const observer = (kind: 'terminal' | 'host' | 'turn') => (id: string, environment?: AbsolutePath, owner?: string) =>
     store.start(`${kind}:${id}`, kind, owner ?? kind, environment)
   return {
+    trackActivity: activity.start,
     turn: observer('turn'),
     terminal: observer('terminal'),
     host: observer('host'),
@@ -156,6 +164,7 @@ export function createRuntimeInventory(
       return {
         providers: Array.from(providers, ([id, availability]) => ({ id, availability })),
         host,
+        registrations: environment ? activity.read(environment) : [],
         watchers: watchers?.(environment) ?? [],
         instances: store.read(environment)
       }
@@ -164,6 +173,7 @@ export function createRuntimeInventory(
       for (const stop of stops.splice(0)) stop()
       watchers = undefined
       providers.clear()
+      activity.clear()
       store.close()
     }
   }
@@ -176,6 +186,7 @@ export function publicInventory(snapshot: ReturnType<ReturnType<typeof createRun
   return {
     providers,
     host,
+    registrations: snapshot.registrations,
     instances: instances.map(({ instance, kind, state, owner }) => ({
       instance,
       kind,
@@ -189,6 +200,8 @@ export function publicInventory(snapshot: ReturnType<ReturnType<typeof createRun
       started,
       ended,
       last,
+      keep: rule?.keep?.length,
+      skip: rule?.skip?.length,
       depth: rule?.depth
     }))
   }

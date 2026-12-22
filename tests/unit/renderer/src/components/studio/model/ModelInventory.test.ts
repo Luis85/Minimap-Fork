@@ -71,3 +71,48 @@ it('fragt im Beispiel keine Laufzeit ab', async () => {
   expect(api.studio.inventory).not.toHaveBeenCalled()
   wrapper.unmount()
 })
+
+it('trennt Registrierungen nach Art, offenem Besitzer und Lebensdauer', async () => {
+  const api = createFakeApi()
+  api.answer(studio.inventory, () =>
+    JSON.stringify({
+      providers: [],
+      host: false,
+      instances: [],
+      watchers: [
+        { id: 7, owner: 'unknown', started: 1 },
+        { id: 8, owner: 'board', started: 1, ended: 2 }
+      ],
+      registrations: ['boardSnapshot', 'workflowTick', 'ticketCreated', 'projectRefresh'].map((source, id) => ({
+        id,
+        source,
+        started: 1,
+        deliveries: 1,
+        last: 2,
+        ...(id === 3 ? { ended: 2 } : {})
+      }))
+    })
+  )
+  const { wrapper } = mountWithApp(ModelInventory, { api, props: { environment: '/a' } })
+  await flushPromises()
+  const filter = wrapper.get('select')
+  for (const kind of ['polling', 'timers', 'observers', 'subscriptions', 'unassigned']) {
+    await filter.setValue(kind)
+    expect(wrapper.findAll('.list button')).toHaveLength(1)
+  }
+  expect(wrapper.get('.list').text()).toContain('Unbekannt')
+  await filter.setValue('subscriptions')
+  await wrapper.get('.list button').trigger('click')
+  expect(wrapper.get('article').text()).toContain('ticket.created')
+  expect(wrapper.get('article').text()).toContain('Aktiv für diesen Besitzer2')
+  await filter.setValue('timers')
+  await wrapper.get('input[type=checkbox]').setValue(true)
+  expect(wrapper.find('article').exists()).toBe(false)
+  expect(wrapper.text()).toContain('Keine passenden Einträge')
+  await filter.setValue('reactive')
+  expect(wrapper.findAll('.list button')).toHaveLength(2)
+  await wrapper.get('header button').trigger('click')
+  await flushPromises()
+  expect(wrapper.findAll('.list button')).toHaveLength(2)
+  wrapper.unmount()
+})

@@ -328,6 +328,7 @@ function build(parts: AppParts, shell: AppShell<AppIpcEvent>, failure: StartFail
       autopilot,
       contributions,
       guests,
+      trackActivity: runtimes.trackActivity,
       studioInventory: runtimes.read,
       list: sessions
     }

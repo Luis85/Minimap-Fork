@@ -40,6 +40,7 @@ import { routeWorkflowAssistant } from './workflow-assistant'
 import { assistantsOf } from './assistants'
 import { prAutomation } from './pr-automation'
 import { routeAutopilot } from './autopilot'
+import type { InventoryRoutes } from '../../page/runtime-inventory'
 import { routeProjectMap } from './project-map'
 import { routeClipboard } from './clipboard'
 import { costRequestsOf } from './cost-requests-parts'
@@ -104,8 +105,7 @@ import type { EventJournal } from '../../ports/event-journal'
  * Was der Zusammenbau den Routen gibt (`app/compose.ts`); jede Route nimmt sich ihren Teil.
  * `ImportSources`: Quelle und Planer von „Anforderungen importieren“ (workflow-board/60).
  */
-export interface RouteDependencies extends ImportSources, ProfileRoutes {
-  studioInventory?: ReturnType<typeof import('../../page/runtime-inventory').createRuntimeInventory>['read']
+export interface RouteDependencies extends ImportSources, ProfileRoutes, InventoryRoutes {
   /** Die Abos der Ereignisse des Katalogs je Verbindung (erweiterungen/14). */
   liveEvents: Pick<LiveEvents, 'subscribe' | 'ack'>
   /** Das Journal der Ereignisse zum Nachlesen (erweiterungen/15). */
